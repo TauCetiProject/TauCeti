@@ -28,8 +28,8 @@ presented partial function.
   primitive recursive function to `(n, k)` and the finite oracle prefix `O 0, …, O (k - 1)`,
   uniformly for every total oracle `O`.
 * `TauCeti.Oracle.Single.Code.exists_code_answers_apply_bound`: a single oracle program applies
-  any primitive recursive function to `n` and the finite oracle prefix `O 0, …, O (b n - 1)` of
-  primitive recursive length `b n`, uniformly for every total oracle `O`.
+  any computable function to `n` and the finite oracle prefix `O 0, …, O (b n - 1)` of
+  computable length `b n`, uniformly for every total oracle `O`.
 * `TauCeti.Oracle.Single.Code.exists_code_rfindOpt_answers`: a single oracle program evaluates to
   the option-valued least search `Nat.rfindOpt` of a primitive recursive function on `(n, k)` and
   `O 0, …, O (k - 1)`, uniformly for every total oracle `O`.
@@ -190,18 +190,19 @@ theorem exists_code_answers_apply {g : ℕ × ℕ × List ℕ → ℕ} (hg : Pri
   rw [eval_comp, eval_pair, eval_pair_left_right, hca]
   simp [hcg, Seq.seq]
 
-/-- A program applying a primitive recursive function `g` to `n` and the finite oracle string
-`O 0, …, O (b n - 1)` of primitive recursive length `b n`, relative to every total oracle `O`. -/
+/-- A program applying a computable function `g` to `n` and the finite oracle string
+`O 0, …, O (b n - 1)` of computable length `b n`, relative to every total oracle `O`. -/
 theorem exists_code_answers_apply_bound {b : ℕ → ℕ} {g : ℕ → List ℕ → ℕ}
-    (hb : Primrec b) (hg : Primrec₂ g) :
+    (hb : Computable b) (hg : Computable₂ g) :
     ∃ c : Code, ∀ (O : ℕ → ℕ) n, eval (O : ℕ →. ℕ) c n =
       Part.some (g n ((List.range (b n)).map O)) := by
-  obtain ⟨d, hd⟩ := exists_code_answers_apply (g := fun p => g p.1 p.2.2)
-    (hg.comp Primrec.fst (Primrec.snd.comp Primrec.snd))
+  obtain ⟨ca, hca⟩ := exists_code_answers
   obtain ⟨pad, hpad⟩ := exists_code_of_computable (g := fun n => Nat.pair n (b n))
-    (Primrec₂.natPair.comp Primrec.id hb).to_comp
-  refine ⟨comp d pad, fun O n => ?_⟩
-  rw [eval_comp, hpad, PFun.some_bind, hd]
+    (Primrec₂.natPair.to_comp.comp Computable.id hb)
+  obtain ⟨cg, hcg⟩ := exists_code_of_computable₂ hg
+  refine ⟨comp cg (pair (pair left right) (comp ca pad)), fun O n => ?_⟩
+  rw [eval_comp, eval_pair, eval_pair_left_right, eval_comp, hpad, PFun.some_bind, hca]
+  simpa [Seq.seq] using hcg (O : ℕ →. ℕ) n ((List.range (b n)).map O)
 
 /-- A single program whose evaluation on `n`, relative to every total oracle `O`, is the
 option-valued least search `Nat.rfindOpt` of a primitive recursive function `g` on `(n, k)` and

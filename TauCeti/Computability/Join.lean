@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Computability.Primrec.List
 public import TauCeti.Computability.TuringDegree
 import Mathlib.Algebra.GroupWithZero.Indicator
 import TauCeti.Computability.Primrec.Basic
@@ -26,7 +25,7 @@ of a disjoint c.e. splitting of `B` have join of the same degree as `B`.
 ## Main definitions
 
 * `Set.join`: the parity join `A ⊕ B` of two sets of naturals.
-* `TauCeti.joinLeftPrefix`: extracts the length-`k` left (even-index) prefix from a finite prefix
+* `List.joinLeftPrefix`: extracts the length-`k` left (even-index) prefix from a finite prefix
   of a parity join.
 
 ## Main results
@@ -41,8 +40,9 @@ of a disjoint c.e. splitting of `B` have join of the same degree as `B`.
 * `Set.join_turingReducible_iff`: the join reduces to an oracle exactly when both sets do.
 * `Set.isLUB_degree_join`: in Mathlib's quotient of partial functions, the degree of the join is
   the least upper bound of the degrees of the two sets.
-* `TauCeti.primrec₂_joinLeftPrefix`, `TauCeti.joinLeftPrefix_map_range_indicator`: primitive
-  recursiveness and correctness of `TauCeti.joinLeftPrefix`.
+* `List.joinLeftPrefix_def`, `List.length_joinLeftPrefix`, `List.getElem_joinLeftPrefix`,
+  `List.primrec₂_joinLeftPrefix`, `List.joinLeftPrefix_map_range_indicator`: characterization,
+  primitive recursiveness, and correctness of `List.joinLeftPrefix`.
 
 ## References
 
@@ -166,12 +166,28 @@ theorem isLUB_degree_join (A B : Set ℕ) :
 
 end Set
 
-namespace TauCeti
+namespace List
 
 /-- Extract the length-`k` left (even-index) prefix from a finite prefix `l` of a parity join,
 defaulting out-of-range entries to `0`. -/
 def joinLeftPrefix (l : List ℕ) (k : ℕ) : List ℕ :=
   (List.range k).map fun x => l.getD (2 * x) 0
+
+/-- Definitional unfolding of `List.joinLeftPrefix`. -/
+theorem joinLeftPrefix_def (l : List ℕ) (k : ℕ) :
+    l.joinLeftPrefix k = (List.range k).map fun x => l.getD (2 * x) 0 := by
+  rw [joinLeftPrefix]
+
+/-- `l.joinLeftPrefix k` has length `k`. -/
+@[simp]
+theorem length_joinLeftPrefix (l : List ℕ) (k : ℕ) : (l.joinLeftPrefix k).length = k := by
+  simp [joinLeftPrefix]
+
+/-- Entry `i` of `l.joinLeftPrefix k` is `l.getD (2 * i) 0`. -/
+@[simp]
+theorem getElem_joinLeftPrefix {l : List ℕ} {k i : ℕ} (hi : i < (l.joinLeftPrefix k).length) :
+    (l.joinLeftPrefix k)[i] = l.getD (2 * i) 0 := by
+  simp [joinLeftPrefix]
 
 /-- Extracting the left (even-index) prefix of a parity join is primitive recursive. -/
 theorem primrec₂_joinLeftPrefix : Primrec₂ joinLeftPrefix :=
@@ -182,16 +198,16 @@ theorem primrec₂_joinLeftPrefix : Primrec₂ joinLeftPrefix :=
 /-- On a prefix of `(A.join B).indicator 1` of length at least `2 * k`, `joinLeftPrefix` recovers
 the length-`k` prefix of `A.indicator 1`. -/
 theorem joinLeftPrefix_map_range_indicator {A B : Set ℕ} {k L : ℕ} (hL : 2 * k ≤ L) :
-    joinLeftPrefix ((List.range L).map ((A.join B).indicator (1 : ℕ → ℕ))) k =
+    ((List.range L).map ((A.join B).indicator (1 : ℕ → ℕ))).joinLeftPrefix k =
       (List.range k).map (A.indicator (1 : ℕ → ℕ)) := by
-  refine List.ext_getElem (by simp [joinLeftPrefix]) fun x h1 h2 => ?_
+  refine List.ext_getElem (by simp) fun x h1 h2 => ?_
   have hx : x < k := by simpa only [List.length_map, List.length_range] using h2
   have hxL : 2 * x < L := by omega
-  simp only [joinLeftPrefix, List.getElem_map, List.getElem_range,
+  simp only [getElem_joinLeftPrefix, List.getElem_map, List.getElem_range,
     List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hxL,
     Option.map_some, Option.getD_some]
   by_cases hA : x ∈ A
   · rw [Set.indicator_of_mem (Set.two_mul_mem_join.2 hA), Set.indicator_of_mem hA]; rfl
   · rw [Set.indicator_of_notMem (mt Set.two_mul_mem_join.1 hA), Set.indicator_of_notMem hA]
 
-end TauCeti
+end List

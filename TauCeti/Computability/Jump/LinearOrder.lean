@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.Join
 public import TauCeti.Computability.Jump.Basic
+public import TauCeti.Computability.Jump.Hierarchy
 public import TauCeti.Computability.LinearOrder
 import Mathlib.Algebra.GroupWithZero.Indicator
 import TauCeti.Computability.Enumeration.Domain
@@ -35,16 +36,14 @@ the matrix program cannot depend on the oracles.
 
 ## Main definitions
 
-* `TauCeti.JumpHierarchy.col`, `TauCeti.JumpHierarchy.below`: columns and strict initial segments
-  of a coded hierarchy `J`.
 * `TauCeti.JumpHierarchy.IsJumpHierarchy`: jump hierarchy on an arbitrary `(D, lt)` relative to
-  `Y`.
+  `Y` (using `TauCeti.JumpHierarchy.col` and `TauCeti.JumpHierarchy.below` from
+  `TauCeti.Computability.Jump.Hierarchy`).
 * `TauCeti.JumpHierarchy.IsJumpHierarchyOn`: jump hierarchy on the indexed computable linear order
   `L_e^Y` relative to `Y`.
 
 ## Main results
 
-* `TauCeti.JumpHierarchy.col_turingReducible`: every column of a set reduces to the set.
 * `TauCeti.JumpHierarchy.IsJumpHierarchy.turingReducible_col`,
   `TauCeti.JumpHierarchy.IsJumpHierarchy.turingReducible_jump_col_of_lt`: each column `a ∈ D`
   computes `Y` and the jump of every strictly earlier column.
@@ -71,32 +70,7 @@ open Encodable Denumerable TauCeti.Oracle.Single
 
 namespace TauCeti.JumpHierarchy
 
-/-! ### Columns, initial segments, and jump hierarchies -/
-
-/-- The `a`-th column `{n | Nat.pair a n ∈ J}` of a coded hierarchy `J`. -/
-def col (J : Set ℕ) (a : ℕ) : Set ℕ :=
-  {n | Nat.pair a n ∈ J}
-
-/-- Membership in column `a` of `J`. -/
-@[simp]
-theorem mem_col {J : Set ℕ} {a n : ℕ} : n ∈ col J a ↔ Nat.pair a n ∈ J :=
-  Iff.rfl
-
-/-- The part `{p ∈ J | lt p.unpair.1 a}` of `J` in columns strictly below `a`. -/
-def below (lt : ℕ → ℕ → Prop) (J : Set ℕ) (a : ℕ) : Set ℕ :=
-  {p | p ∈ J ∧ lt p.unpair.1 a}
-
-/-- Membership in `below lt J a`. -/
-@[simp]
-theorem mem_below {lt : ℕ → ℕ → Prop} {J : Set ℕ} {a p : ℕ} :
-    p ∈ below lt J a ↔ p ∈ J ∧ lt p.unpair.1 a :=
-  Iff.rfl
-
-/-- Every column `col J a` is Turing reducible to `J`. -/
-theorem col_turingReducible (J : Set ℕ) (a : ℕ) :
-    TuringReducible (col J a).oracle J.oracle :=
-  J.oracle_preimage_turingReducible
-    (Primrec₂.natPair.comp (Primrec.const a) Primrec.id).to_comp
+/-! ### Jump hierarchies -/
 
 /-- `J` is a **jump hierarchy** on `(D, lt)` relative to `Y` when every element of `J` lies in a
 column in `D` and each column `a ∈ D` equals `(Y.join (below lt J a)).jump`. -/
@@ -155,15 +129,11 @@ theorem IsJumpHierarchy.turingReducible_col {Y D : Set ℕ} {lt : ℕ → ℕ �
 theorem IsJumpHierarchy.turingReducible_jump_col_of_lt {Y D : Set ℕ} {lt : ℕ → ℕ → Prop}
     {J : Set ℕ} (h : IsJumpHierarchy Y D lt J) {a b : ℕ} (ha : a ∈ D) (hba : lt b a) :
     TuringReducible (col J b).jump.oracle (col J a).oracle := by
-  have heq : col J b = Nat.pair b ⁻¹' below lt J a := by
+  have heq : col J b = col (below lt J a) b := by
     ext n; simp [hba]
-  have hred : TuringReducible (col J b).oracle (Y.join (below lt J a)).oracle := by
-    rw [heq]
-    exact ((below lt J a).oracle_preimage_turingReducible
-      (Primrec₂.natPair.comp (Primrec.const b) Primrec.id).to_comp).trans
-        Set.turingReducible_join_right
-  rw [h.col_eq ha]
-  exact Set.turingReducible_jump_jump hred
+  rw [h.col_eq ha, heq]
+  exact Set.turingReducible_jump_jump
+    ((col_turingReducible (below lt J a) b).trans Set.turingReducible_join_right)
 
 /-! ### Existence and uniqueness along well-founded orders -/
 
@@ -181,17 +151,19 @@ theorem IsJumpHierarchy.unique {Y D : Set ℕ} {lt : ℕ → ℕ → Prop}
     refine ⟨fun ⟨hp, hlt⟩ => ⟨?_, hlt⟩, fun ⟨hp, hlt⟩ => ⟨?_, hlt⟩⟩
     · have hx := ih ⟨p.unpair.1, h₁.mem_domain hp⟩ hlt
       rw [← Nat.pair_unpair p] at hp ⊢
-      exact Set.ext_iff.1 hx p.unpair.2 |>.1 hp
+      exact mem_col.1 ((Set.ext_iff.1 hx p.unpair.2).1 (mem_col.2 hp))
     · have hx := ih ⟨p.unpair.1, h₂.mem_domain hp⟩ hlt
       rw [← Nat.pair_unpair p] at hp ⊢
-      exact Set.ext_iff.1 hx p.unpair.2 |>.2 hp
+      exact mem_col.1 ((Set.ext_iff.1 hx p.unpair.2).2 (mem_col.2 hp))
   ext p
   rw [← Nat.pair_unpair p]
   constructor
   · intro hp
-    exact Set.ext_iff.1 (hcol ⟨p.unpair.1, h₁.mem_domain_of_pair_mem hp⟩) p.unpair.2 |>.1 hp
+    exact mem_col.1 ((Set.ext_iff.1 (hcol ⟨p.unpair.1, h₁.mem_domain_of_pair_mem hp⟩)
+      p.unpair.2).1 (mem_col.2 hp))
   · intro hp
-    exact Set.ext_iff.1 (hcol ⟨p.unpair.1, h₂.mem_domain_of_pair_mem hp⟩) p.unpair.2 |>.2 hp
+    exact mem_col.1 ((Set.ext_iff.1 (hcol ⟨p.unpair.1, h₂.mem_domain_of_pair_mem hp⟩)
+      p.unpair.2).2 (mem_col.2 hp))
 
 /-- Along a well-founded relation on `D`, a jump hierarchy relative to `Y` exists. -/
 theorem exists_isJumpHierarchy {Y D : Set ℕ} {lt : ℕ → ℕ → Prop}
@@ -236,7 +208,8 @@ theorem isJumpHierarchy_singleton_iff (Y : Set ℕ) (a : ℕ) (J : Set ℕ) :
   constructor
   · rintro ⟨hsupp, hcol⟩
     have ha := hcol a rfl
-    simp only [below, and_false, Set.ofPred_false] at ha
+    have hbelow : below (fun _ _ => False) J a = ∅ := by ext p; simp
+    rw [hbelow] at ha
     ext p
     constructor
     · intro hp
@@ -252,9 +225,10 @@ theorem isJumpHierarchy_singleton_iff (Y : Set ℕ) (a : ℕ) (J : Set ℕ) :
     · rintro _ ⟨n, -, rfl⟩; simp
     · intro b hb
       obtain rfl : b = a := hb
+      have hbelow : below (fun _ _ => False) (Nat.pair b '' (Y.join ∅).jump) b = ∅ := by
+        ext p; simp
       ext n
-      simp only [mem_col, Set.mem_image, Nat.pair_eq_pair, below, and_false, Set.ofPred_false,
-        true_and, exists_eq_right]
+      simp only [mem_col, Set.mem_image, Nat.pair_eq_pair, hbelow, true_and, exists_eq_right]
 
 /-- On a one-element order `{a}` relative to `∅`, the unique jump hierarchy is
 `{Nat.pair a n | n ∈ ∅'}`. -/
@@ -308,7 +282,7 @@ private def belowOraclePrefix (l : List ℕ) (e a s : ℕ) : List ℕ :=
     else
       let b := (z / 2).unpair.1
       if l.getD z 0 = 1 && decide (b ≠ a) &&
-        ComputableLinearOrder.leBool (TauCeti.joinLeftPrefix l (max b a)) e b a
+        ComputableLinearOrder.leBool (l.joinLeftPrefix (max b a)) e b a
       then 1 else 0
 
 private theorem primrec_belowOraclePrefix :
@@ -324,12 +298,12 @@ private theorem primrec_belowOraclePrefix :
   have hb : Primrec fun q : (List ℕ × ℕ × ℕ × ℕ) × ℕ => (q.2 / 2).unpair.1 :=
     Primrec.fst.comp (Primrec.unpair.comp (Primrec.nat_div.comp hz (Primrec.const 2)))
   have hle := ComputableLinearOrder.primrec_leBool.comp
-    ((TauCeti.primrec₂_joinLeftPrefix.comp hl (Primrec.nat_max.comp hb ha)).pair
+    ((List.primrec₂_joinLeftPrefix.comp hl (Primrec.nat_max.comp hb ha)).pair
       (he.pair (hb.pair ha)))
   have hcond : Primrec fun q : (List ℕ × ℕ × ℕ × ℕ) × ℕ =>
       (q.1.1.getD q.2 0 == 1) && decide ((q.2 / 2).unpair.1 ≠ q.1.2.2.1) &&
         ComputableLinearOrder.leBool
-          (TauCeti.joinLeftPrefix q.1.1 (max (q.2 / 2).unpair.1 q.1.2.2.1))
+          (q.1.1.joinLeftPrefix (max (q.2 / 2).unpair.1 q.1.2.2.1))
           q.1.2.1 (q.2 / 2).unpair.1 q.1.2.2.1 :=
     Primrec.and.comp (Primrec.and.comp
       (Primrec.beq.comp hget (Primrec.const 1))
@@ -338,7 +312,7 @@ private theorem primrec_belowOraclePrefix :
       if q.2 % 2 = 0 then q.1.1.getD q.2 0
       else if (q.1.1.getD q.2 0 == 1) && decide ((q.2 / 2).unpair.1 ≠ q.1.2.2.1) &&
         ComputableLinearOrder.leBool
-          (TauCeti.joinLeftPrefix q.1.1 (max (q.2 / 2).unpair.1 q.1.2.2.1))
+          (q.1.1.joinLeftPrefix (max (q.2 / 2).unpair.1 q.1.2.2.1))
           q.1.2.1 (q.2 / 2).unpair.1 q.1.2.2.1
       then 1 else 0 :=
     Primrec.ite
@@ -354,12 +328,12 @@ private theorem belowOraclePrefix_odd_eq {Y J : Set ℕ} {e a s L z : ℕ}
     (hL : 2 * max s a + 1 ≤ L) (hz_lt : z < s) (hz : z % 2 = 1) :
     (if (Y.join J).indicator (1 : ℕ → ℕ) z = 1 && decide ((z / 2).unpair.1 ≠ a) &&
         ComputableLinearOrder.leBool
-          (TauCeti.joinLeftPrefix ((List.range L).map ((Y.join J).indicator (1 : ℕ → ℕ)))
+          (((List.range L).map ((Y.join J).indicator (1 : ℕ → ℕ))).joinLeftPrefix
             (max (z / 2).unpair.1 a))
           e (z / 2).unpair.1 a then 1 else 0) =
       (Y.join (below (ComputableLinearOrder.lt Y e) J a)).indicator (1 : ℕ → ℕ) z := by
   have hble : (z / 2).unpair.1 ≤ z / 2 := Nat.unpair_left_le _
-  rw [TauCeti.joinLeftPrefix_map_range_indicator (by omega : 2 * max (z / 2).unpair.1 a ≤ L)]
+  rw [List.joinLeftPrefix_map_range_indicator (by omega : 2 * max (z / 2).unpair.1 a ≤ L)]
   have hlt_iff :
       (decide ((z / 2).unpair.1 ≠ a) &&
         ComputableLinearOrder.leBool ((List.range (max (z / 2).unpair.1 a)).map
@@ -488,17 +462,17 @@ private def hierarchyCheck (e m k : ℕ) (l : List ℕ) : Bool :=
   let q := m / 3
   match m % 3 with
   | 0 => !(l.getD (2 * q + 1) 0 == 1) ||
-      ComputableLinearOrder.memBool (TauCeti.joinLeftPrefix l q.unpair.1) e q.unpair.1
+      ComputableLinearOrder.memBool (l.joinLeftPrefix q.unpair.1) e q.unpair.1
   | 1 =>
     let a := q.unpair.1
     let n := q.unpair.2
-    !(ComputableLinearOrder.memBool (TauCeti.joinLeftPrefix l a) e a) ||
+    !(ComputableLinearOrder.memBool (l.joinLeftPrefix a) e a) ||
       !(l.getD (2 * q + 1) 0 == 1) || evalJumpStep e a n k l
   | _ =>
     let a := q.unpair.1
     let n := q.unpair.2.unpair.1
     let s := q.unpair.2.unpair.2
-    !(ComputableLinearOrder.memBool (TauCeti.joinLeftPrefix l a) e a) ||
+    !(ComputableLinearOrder.memBool (l.joinLeftPrefix a) e a) ||
       !(evalJumpStep e a n s l) || (l.getD (2 * Nat.pair a n + 1) 0 == 1)
 
 private theorem primrec_hierarchyCheck :
@@ -519,7 +493,7 @@ private theorem primrec_hierarchyCheck :
   have hs2 : Primrec fun p : (ℕ × ℕ × ℕ) × List ℕ => (p.1.2.1 / 3).unpair.2.unpair.2 :=
     Primrec.snd.comp (Primrec.unpair.comp hn1)
   have hmem := ComputableLinearOrder.primrec_memBool.comp
-    ((TauCeti.primrec₂_joinLeftPrefix.comp Primrec.snd ha).pair (he.pair ha))
+    ((List.primrec₂_joinLeftPrefix.comp Primrec.snd ha).pair (he.pair ha))
   have hbit (f : (ℕ × ℕ × ℕ) × List ℕ → ℕ) (hf : Primrec f) :
       Primrec fun p : (ℕ × ℕ × ℕ) × List ℕ => p.2.getD (2 * f p + 1) 0 == 1 :=
     Primrec.beq.comp
@@ -555,7 +529,7 @@ private theorem hierarchyCheck_zero_iff {Y J : Set ℕ} {e q k : ℕ} :
   simp only [hierarchyCheck, hmod, hdiv, Bool.or_eq_true, Bool.not_eq_true',
     Bool.eq_false_iff, ne_eq, beq_iff_eq,
     Set.getD_map_range_indicator_join_two_mul_add_one_eq_one_iff hodd,
-    TauCeti.joinLeftPrefix_map_range_indicator hqL,
+    List.joinLeftPrefix_map_range_indicator hqL,
     ComputableLinearOrder.memBool_range_map_iff le_rfl, imp_iff_not_or]
 
 private theorem hierarchyCheck_one_iff {Y J : Set ℕ} {e q k : ℕ} :
@@ -575,7 +549,7 @@ private theorem hierarchyCheck_one_iff {Y J : Set ℕ} {e q k : ℕ} :
   simp only [hierarchyCheck, hmod, hdiv, Bool.or_eq_true, Bool.not_eq_true',
     Bool.eq_false_iff, ne_eq, beq_iff_eq,
     Set.getD_map_range_indicator_join_two_mul_add_one_eq_one_iff hodd,
-    TauCeti.joinLeftPrefix_map_range_indicator hqL,
+    List.joinLeftPrefix_map_range_indicator hqL,
     ComputableLinearOrder.memBool_range_map_iff le_rfl,
     evalJumpStep_range_map_iff hstep]
   by_cases ha : q.unpair.1 ∈ ComputableLinearOrder.domain Y e <;>
@@ -603,7 +577,7 @@ private theorem hierarchyCheck_two_iff {Y J : Set ℕ} {e q k : ℕ} :
   have hstep : 2 * max s a + 1 ≤ hierarchyBound (3 * q + 2) k := by rw [hb]; omega
   have hget := Set.getD_map_range_indicator_join_two_mul_add_one_eq_one_iff
     (A := Y) (B := J) hodd
-  have hleft := TauCeti.joinLeftPrefix_map_range_indicator (A := Y) (B := J) haL
+  have hleft := List.joinLeftPrefix_map_range_indicator (A := Y) (B := J) haL
   have hmem := ComputableLinearOrder.memBool_range_map_iff
     (Y := Y) (e := e) (k := a) (s := a) le_rfl
   have hev := evalJumpStep_range_map_iff (Y := Y) (J := J) (e := e) (a := a) (n := n) (s := s) hstep
@@ -649,7 +623,7 @@ private theorem isJumpHierarchyOn_iff_forall_exists_hierarchyCheck {Y J : Set �
       · intro hn
         obtain ⟨k, hk⟩ := h (3 * Nat.pair a n + 1)
         exact mem_jump_below_iff_exists_evalJumpStep.2
-          ⟨k, by simpa using hierarchyCheck_one_iff.1 hk (by simpa using ha) hn⟩
+          ⟨k, by simpa using hierarchyCheck_one_iff.1 hk (by simpa using ha) (mem_col.1 hn)⟩
       · intro hn
         obtain ⟨s, hs⟩ := mem_jump_below_iff_exists_evalJumpStep.1 hn
         obtain ⟨k, hk⟩ := h (3 * Nat.pair a (Nat.pair n s) + 2)
@@ -677,7 +651,7 @@ theorem exists_code_bool_isJumpHierarchyOn :
       ((Primrec.fst.comp (Primrec.unpair.comp Primrec.fst)).pair
         ((Primrec.fst.comp (harg.comp Primrec.fst)).pair
           (Primrec.snd.comp (harg.comp Primrec.fst)))).pair Primrec.snd
-  obtain ⟨c, hc⟩ := Code.exists_code_answers_apply_bound hbnd hg
+  obtain ⟨c, hc⟩ := Code.exists_code_answers_apply_bound hbnd.to_comp hg.to_comp
   refine ⟨c, fun Y J e => ?_⟩
   have hev : ∀ m k,
       Code.eval (Y.join J).oracle c (Nat.pair e (Nat.pair m k)) =
@@ -700,25 +674,14 @@ theorem exists_code_isJumpHierarchyOn :
         ∀ m, ∃ k, (Code.eval (Y.join J).oracle c (Nat.pair e (Nat.pair m k))).Dom := by
   obtain ⟨cb, hcb⟩ := exists_code_bool_isJumpHierarchyOn
   have h1 : ComputablePred fun n : ℕ => n = 1 :=
-    ComputablePred.computable_iff.2 ⟨fun n => decide (n = 1),
-      (Primrec.eq.decide.comp Primrec.id (Primrec.const 1)).to_comp,
-      funext fun _ => propext decide_eq_true_iff.symm⟩
+    (Primrec.eq.comp Primrec.id (Primrec.const 1)).computablePred
   obtain ⟨guard, hguard⟩ := TauCeti.Enumeration.rePred_iff_exists_code.1 h1.to_re
   refine ⟨Code.comp guard.toSingleOracleCode cb, fun Y J e => ?_⟩
   rw [(hcb Y J e).2]
   refine forall_congr' fun m => exists_congr fun k => ?_
-  have hdom : Nat.pair e (Nat.pair m k) ∈
-      (Code.eval (Y.join J).oracle (Code.comp guard.toSingleOracleCode cb)).Dom ↔
-      Nat.pair e (Nat.pair m k) ∈
-        (Code.eval (Y.join J).oracle cb).preimage
-          (Code.eval (Y.join J).oracle guard.toSingleOracleCode).Dom := by
-    rw [Code.dom_eval_comp]
-  change 1 ∈ Code.eval (Y.join J).oracle cb (Nat.pair e (Nat.pair m k)) ↔
-    Nat.pair e (Nat.pair m k) ∈
-      (Code.eval (Y.join J).oracle (Code.comp guard.toSingleOracleCode cb)).Dom
-  rw [hdom, PFun.mem_preimage, Code.eval_toSingleOracleCode]
-  exact ⟨fun h => ⟨1, (hguard 1).1 rfl, h⟩,
-    fun ⟨y, hy1, hy⟩ => (hguard y).2 hy1 ▸ hy⟩
+  rw [Part.dom_iff_mem, ← PFun.mem_dom, Code.dom_eval_comp, PFun.mem_preimage,
+    Code.eval_toSingleOracleCode]
+  simp only [PFun.mem_dom, ← Part.dom_iff_mem, ← hguard, exists_eq_left]
 
 /-- Per-oracle corollary: for fixed `Y` and `J`, the set of indices `e` on which `J` is a jump
 hierarchy relative to `Y` is `Π⁰₂` in `Y.join J`. -/
