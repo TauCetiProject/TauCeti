@@ -29,6 +29,8 @@ equation.
 
 ## Main results
 
+* `TauCeti.SpinCStructure.gaugeVariation_add`, `TauCeti.SpinCStructure.gaugeVariation_smul`: the
+  variation is linear in the gauge function.
 * `TauCeti.SpinCStructure.metricDual_gaugeVariation`: the variation is
   `TauCeti.SeibergWitten.gaugeDirection`, read with vector fields in place of one-forms.
 * `TauCeti.SpinCStructure.curvatureRow_gaugeVariation`,
@@ -101,6 +103,35 @@ theorem gaugeVariation_snd (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (f
     (s.gaugeVariation ψ f).2 = fun y ↦ f y • Complex.I • ψ y :=
   (rfl)
 
+/-- The variation along the gauge action is additive in the gauge function. -/
+theorem gaugeVariation_add (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (f g : C^∞⟮IB, B; ℝ⟯) :
+    s.gaugeVariation ψ (f + g) = s.gaugeVariation ψ f + s.gaugeVariation ψ g := by
+  have h : SmoothForm.ofFunction (I := IB) (f + g) =
+      SmoothForm.ofFunction f + SmoothForm.ofFunction g :=
+    Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
+      simp [ContMDiffMap.coe_add]
+  refine Prod.ext ?_ (funext fun y ↦ ?_)
+  · rw [Prod.fst_add, gaugeVariation_fst, gaugeVariation_fst, gaugeVariation_fst, h, map_add,
+      smul_add]
+  · simp only [Prod.snd_add, Pi.add_apply, gaugeVariation_snd, ContMDiffMap.coe_add, add_smul]
+
+/-- The variation along the gauge action is homogeneous in the gauge function. -/
+theorem gaugeVariation_smul (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) (c : ℝ)
+    (f : C^∞⟮IB, B; ℝ⟯) : s.gaugeVariation ψ (c • f) = c • s.gaugeVariation ψ f := by
+  have h : SmoothForm.ofFunction (I := IB) (c • f) = c • SmoothForm.ofFunction f :=
+    Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
+      simp [ContMDiffMap.coe_smul]
+  refine Prod.ext ?_ (funext fun y ↦ ?_)
+  · rw [Prod.smul_fst, gaugeVariation_fst, gaugeVariation_fst, h, _root_.map_smul, smul_comm]
+  · simp only [Prod.smul_snd, Pi.smul_apply, gaugeVariation_snd, ContMDiffMap.coe_smul,
+      smul_eq_mul, mul_smul]
+
+/-- The variation along the zero gauge function vanishes. -/
+@[simp]
+theorem gaugeVariation_zero (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y) :
+    s.gaugeVariation ψ 0 = 0 := by
+  rw [← zero_smul ℝ (0 : C^∞⟮IB, B; ℝ⟯), gaugeVariation_smul, zero_smul]
+
 /-- The variation of a smooth spinor along the gauge action of a smooth function is smooth. -/
 theorem contMDiff_gaugeVariation_snd {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
     (hψ : Smooth[1] ψ) (f : C^∞⟮IB, B; ℝ⟯) : Smooth[1] (s.gaugeVariation ψ f).2 :=
@@ -135,9 +166,8 @@ are gauge invariant. -/
 theorem curvatureRow_gaugeVariation (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
     (f : C^∞⟮IB, B; ℝ⟯) (x : B) : s.curvatureRow ψ (s.gaugeVariation ψ f) x = 0 := by
   have hd : mextDerivₗ IB 1 (s.gaugeVariation ψ f).1 = 0 := by
-    rw [gaugeVariation_fst, _root_.map_smul,
-      show mextDerivₗ IB 1 (mextDerivₗ IB 0 (SmoothForm.ofFunction f)) = 0 from
-        LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ IB 0) _, smul_zero]
+    rw [gaugeVariation_fst, _root_.map_smul, ← LinearMap.comp_apply, mextDerivₗ_comp_mextDerivₗ,
+      LinearMap.zero_apply, smul_zero]
   -- `|q'(ψ, f i ψ)|² = f Re⟪i ψ, C(q'(ψ, f i ψ)) ψ⟫ / 2 = 0`.
   have hq : (s.twoFormEquiv hQ b x).symm (s.quadraticTwoFormPolarBundle o hQ b ρ hρ x (ψ x)
       ((s.gaugeVariation ψ f).2 x)) = 0 := by
@@ -193,8 +223,8 @@ theorem diracRow_gaugeVariation {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 
   have hθ : (s.gaugeVariation ψ f).1♯ x = (-2 : ℝ) • Manifold.mgradient IB f x := by
     have h' := congrFun (congrArg Prod.fst (s.metricDual_gaugeVariation ψ f)) x
     rwa [SeibergWitten.gaugeDirection_fst] at h'
-  rw [diracRow_apply, hθ, gaugeVariation_snd]
-  refine (congrArg (· + _) h).trans ?_
+  simp only [Pi.smul_def'] at h
+  rw [diracRow_apply, hθ, gaugeVariation_snd, h]
   -- The two terms with `c(grad f) ψ` cancel.
   rw [s.halfSpinorDiracOperator_complex_smul hs A' _ rfl _ Complex.I hψ, _root_.map_smul,
     _root_.map_smul, LinearMap.smul_apply, add_assoc, I_smul_add_I_div_two_smul_neg_two_smul,

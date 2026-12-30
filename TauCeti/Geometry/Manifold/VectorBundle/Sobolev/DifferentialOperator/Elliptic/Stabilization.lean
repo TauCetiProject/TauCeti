@@ -32,10 +32,13 @@ smooth sections of `U`, of the dimension of the cokernel of `D`, on which `R` is
 which `R N` is a complement of the range of `D`
 (`LinearMap.exists_isCompl_range_map_of_surjective_coprod`). By
 `TauCeti.IsSectionElliptic.isCompl_range_sobolevDifferentialOperatorCLM_map` the same space `N`
-serves for all Sobolev orders.
+serves for all Sobolev orders
+(`TauCeti.IsSectionElliptic.exists_forall_isCompl_range_sobolevDifferentialOperatorCLM_map`).
 
 ## Main results
 
+* `TauCeti.IsSectionElliptic.exists_forall_isCompl_range_sobolevDifferentialOperatorCLM_map`:
+  finitely many smooth directions complement the range in every Sobolev order.
 * `TauCeti.IsSectionElliptic.surjective_coprod_sobolevDifferentialOperatorCLM_iff`: surjectivity on
   Sobolev spaces is surjectivity on smooth sections.
 * `TauCeti.IsSectionElliptic.hasRightInverse_coprod_sobolevDifferentialOperatorCLM`: the bounded
@@ -92,6 +95,22 @@ variable {ι κ ν : Type*} [Fintype ι] [Fintype κ] [Fintype ν]
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); H, U⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ k)
   {q s t : ℝ}
 
+omit [FiniteDimensional ℝ H] [ContMDiffVectorBundle ∞ H U 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Finitely many smooth directions eliminate the cokernel, in every Sobolev order.** Let
+`D : Γ(V) → Γ(W)` be a real elliptic differential operator of order at most `m` on a compact
+manifold and `R : Γ(U) → Γ(W)` a linear map such that every smooth section of `W` is `D v + R u`.
+There is a space `N` of smooth sections of `U`, of the dimension of the cokernel of `D`, such that
+for every real `t` the image `R N` is a complement of the range of `D : H^(t + m)(V) → H^t(W)`. -/
+theorem exists_forall_isCompl_range_sobolevDifferentialOperatorCLM_map
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (hs : Function.Surjective (D.coprod R)) :
+    ∃ N : Submodule ℝ Cₛ^∞⟮I₀; H, U⟯, FiniteDimensional ℝ N ∧
+      finrank ℝ N = finrank ℝ (Cₛ^∞⟮I₀; G, W⟯ ⧸ LinearMap.range D) ∧
+      ∀ {t s : ℝ} (h : t + m = s), IsCompl (A.sobolevDifferentialOperatorCLM B hD h.le).range
+        ((N.map R).map (B.ofContMDiffSection t)) := by
+  have := finiteDimensional_coker hD hDe
+  obtain ⟨N, hN, hd, -, hc⟩ := D.exists_isCompl_range_map_of_surjective_coprod R hs
+  exact ⟨N, hN, hd, fun h ↦ hDe.isCompl_range_sobolevDifferentialOperatorCLM_map A B h hc⟩
+
 /-- **Surjectivity with additional directions does not depend on the Sobolev orders.** Let
 `D : Γ(V) → Γ(W)` be a real elliptic differential operator of order at most `m` on a compact
 manifold and `R : Γ(U) → Γ(W)` a differential operator of order at most `k`, not assumed elliptic.
@@ -124,11 +143,10 @@ theorem surjective_coprod_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionEll
       exact (add_sub_cancel_right _ _).symm
     obtain ⟨w, -, hw⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hvv'
     exact ⟨(w, u), by simp [hw]⟩
-  · have := finiteDimensional_coker hD hDe
-    obtain ⟨N, -, -, -, hN⟩ := D.exists_isCompl_range_map_of_surjective_coprod R hs
+  · obtain ⟨N, -, -, hN⟩ :=
+      hDe.exists_forall_isCompl_range_sobolevDifferentialOperatorCLM_map A B hs
     obtain ⟨_, ⟨v, rfl⟩, _, ⟨_, ⟨u, -, rfl⟩, rfl⟩, rfl⟩ := Submodule.mem_sup.1
-      ((hDe.isCompl_range_sobolevDifferentialOperatorCLM_map A B h hN).sup_eq_top ▸
-        Submodule.mem_top (x := f))
+      ((hN h).sup_eq_top ▸ Submodule.mem_top (x := f))
     exact ⟨(v, C.ofContMDiffSection q u), by simp [Dt, Rt]⟩
 
 /-- **A bounded right inverse on Sobolev spaces.** Let `D : Γ(V) → Γ(W)` be a real elliptic

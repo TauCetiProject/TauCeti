@@ -10,8 +10,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearizati
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Surjective
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
 
 /-!
 # Invertibility of the gauge-fixed linearized Seiberg–Witten equations at a large spinor
@@ -129,8 +127,6 @@ local instance instFactFinrankTangentSpaceLinearizationInvertible (x : X) :
       finrank_euclideanSpace_fin)⟩
 
 local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
-local notation "S⁻" => o.HalfSpinModel hQ b ρ hρ (-1)
-local notation "Λ⁺" => TwoFormModel.selfDual o hQ b
 
 /-- The smooth positive spinors. -/
 local notation "Γ(W⁺)" => Cₛ^∞⟮I₀; S⁺, SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 s⟯
@@ -177,12 +173,8 @@ theorem surjective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveH
   have : BorelSpace X := ⟨rfl⟩
   have hμ : HasSmoothPositiveDensity (CoordinateSpace n) (riemannianVolume I₀ X) :=
     hasSmoothPositiveDensity_riemannianVolume
-  let : InnerProductSpace ℝ S⁻ := InnerProductSpace.complexToReal
-  have hre {x : X} (u v : s.halfSpinorBundle o hQ b ρ hρ (-1) x) :
-      ⟪u, v⟫_ℝ = (⟪u, v⟫_ℂ).re := inner_real_eq_re_inner ℂ u v
-  let g := ((Bundle.Trivial.contMDiffRiemannianMetric I₀ ∞ X ℝ).prod
-    (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ Λ⁺ (s.selfDualTwoFormBundle o hQ b))).prod
-      (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ S⁻ (s.halfSpinorBundle o hQ b ρ hρ (-1)))
+  obtain ⟨g, hg⟩ := s.exists_contMDiffRiemannianMetric_gaugeFixedTargetBundle (o := o) (hQ := hQ)
+    (b := b) (ρ := ρ) (hρ := hρ)
   refine ((s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
     ).surjective_iff_forall_integral_inner_eq_zero hμ _ g).2 fun w hw ↦ ?_
   let v := ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _ w
@@ -202,12 +194,7 @@ theorem surjective_gaugeFixedLinearizationSection (h₂ : finrank ℂ (positiveH
       rw [hθ, hσ] at h
       simp only [ContMDiffSection.coeFn_mk] at h
       dsimp only
-      rw [← h, hβ, hf, LinearIsometry.inner_map_map]
-      simp only [g, ContMDiffRiemannianMetric.prod_inner,
-        Bundle.Trivial.contMDiffRiemannianMetric_inner_apply,
-        ContMDiffRiemannianMetric.ofInnerProductSpace_inner, hre]
-      refine congrArg₂ (· + ·) (congrArg₂ (· + ·) rfl (real_inner_comm _ _))
-        (inner_re_symm (𝕜 := ℂ) _ _)
+      rw [← h, hβ, hf, LinearIsometry.inner_map_map, hg]
   refine ContMDiffSection.ext fun x ↦ Prod.ext (Prod.ext ?_ ?_) (congrFun hχ₀ x)
   · exact (hf x).symm.trans (congrFun hf₀ x)
   · refine (s.selfDualTwoVector o hQ b x).injective ?_

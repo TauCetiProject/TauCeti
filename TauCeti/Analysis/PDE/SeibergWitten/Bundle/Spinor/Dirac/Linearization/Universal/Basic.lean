@@ -14,11 +14,8 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Surjective
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic.Stabilization
-import TauCeti.LinearAlgebra.LinearMap.Coprod
 
 /-!
 # The universal linearization of the Seiberg–Witten equations
@@ -40,9 +37,10 @@ manifold, the operator is onto on smooth sections exactly when no nonzero smooth
 nonzero on a dense set. Both conditions follow from unique continuation for the Dirac operator,
 which this file neither proves nor assumes.
 
-When the operator is onto, finitely many smooth perturbations suffice, and the same ones serve for
-every Sobolev order. As an operator `H^(t + 1) × H^q → H^t`, for `t ≤ q`, it has a bounded right
-inverse, and the projection from its kernel to the perturbations is Fredholm with the index of `ℒ`.
+The projection from the kernel of the operator `H^(t + 1) × H^q → H^t`, for `t ≤ q`, to the
+perturbations is always Fredholm. When the operator is onto, finitely many smooth perturbations
+suffice, and the same ones serve for every Sobolev order; it then has a bounded right inverse, and
+the projection has the index of `ℒ`.
 This is the linear input of the Sard–Smale argument for generic perturbations.
 
 ## Main definitions
@@ -63,8 +61,9 @@ This is the linear input of the Sard–Smale argument for generic perturbations.
 * `TauCeti.SpinCStructure.surjective_sobolev_universalLinearizationSection_iff` and
   `TauCeti.SpinCStructure.hasRightInverse_sobolev_universalLinearizationSection`: surjectivity and
   the bounded right inverse on Sobolev spaces.
-* `TauCeti.SpinCStructure.isFredholm_and_index_parameterProj_universalLinearizationSection`: the
-  projection to the perturbations is Fredholm of the index of `ℒ`.
+* `TauCeti.SpinCStructure.isFredholm_parameterProj_universalLinearizationSection` and
+  `TauCeti.SpinCStructure.index_parameterProj_universalLinearizationSection`: the projection to the
+  perturbations is Fredholm, of the index of `ℒ` when the operator is onto.
 
 ## References
 
@@ -316,7 +315,7 @@ theorem forall_integral_inner_universalLinearizationSection_eq_zero_iff [Preconn
       rw [← H (σ, 0)]
       refine integral_congr_ae (.of_forall fun x ↦ ?_)
       have h := s.pairing_universalLinearizationSection_of_eq_zero hs hA' ψ (hβ x) σ 0
-      rw [hθ, show (fun y ↦ (σ y).2) = φ from hσ] at h
+      rw [hθ, hσ, ContMDiffSection.coeFn_mk] at h
       exact h.symm
     exact ⟨fun x ↦ Prod.ext (congrFun hf₀ x) (hβ x), hχ⟩
   · rintro ⟨hw, hχ⟩ ⟨σ, h⟩
@@ -340,17 +339,8 @@ theorem surjective_universalLinearizationSection_iff [PreconnectedSpace X]
       ∀ χ : Γ(W⁻), (∀ x, (D⁻) χ x = 0) → (∀ x, ψ x ≠ 0 → χ x = 0) → χ = 0 := by
   let : MeasurableSpace X := borel X
   have : BorelSpace X := ⟨rfl⟩
-  let : InnerProductSpace ℝ S⁻ := InnerProductSpace.complexToReal
-  let g := ((Bundle.Trivial.contMDiffRiemannianMetric I₀ ∞ X ℝ).prod
-    (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ Λ⁺ (s.selfDualTwoFormBundle o hQ b))).prod
-      (ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ S⁻ (s.halfSpinorBundle o hQ b ρ hρ (-1)))
-  have hg (u w : Γ(ℝ⊕Λ⁺⊕W⁻)) (x : X) : g.inner x (u x) (w x) =
-      (w x).1.1 * (u x).1.1 + ⟪(w x).1.2, (u x).1.2⟫_ℝ + (⟪(w x).2, (u x).2⟫_ℂ).re := by
-    simp only [g, ContMDiffRiemannianMetric.prod_inner,
-      Bundle.Trivial.contMDiffRiemannianMetric_inner_apply,
-      ContMDiffRiemannianMetric.ofInnerProductSpace_inner]
-    exact congrArg₂ (· + ·) (congrArg₂ (· + ·) rfl (real_inner_comm _ _))
-      ((inner_real_eq_re_inner ℂ _ _).trans (inner_re_symm (𝕜 := ℂ) _ _))
+  obtain ⟨g, hg⟩ := s.exists_contMDiffRiemannianMetric_gaugeFixedTargetBundle (o := o) (hQ := hQ)
+    (b := b) (ρ := ρ) (hρ := hρ)
   have hrange : LinearMap.range (s.gaugeFixedLinearizationSection hs hA' ψ) ≤
       LinearMap.range (s.universalLinearizationSection hs hA' ψ) := by
     rw [universalLinearizationSection_def, LinearMap.range_coprod]
@@ -425,11 +415,9 @@ theorem exists_forall_isCompl_range_sobolev_gaugeFixedLinearizationSection
         (P.sobolevDifferentialOperatorCLM P'
           (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le).range
         ((N.map (s.perturbationSection o hQ b ρ hρ)).map (P'.ofContMDiffSection t)) := by
-  have hℒ := s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
-  have := IsSectionElliptic.finiteDimensional_coker _ hℒ
   rw [universalLinearizationSection_def] at hU
-  obtain ⟨N, hN, hd, -, hc⟩ := LinearMap.exists_isCompl_range_map_of_surjective_coprod _ _ hU
-  exact ⟨N, hN, hd, fun hk ↦ hℒ.isCompl_range_sobolevDifferentialOperatorCLM_map P P' hk hc⟩
+  exact (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
+    ).exists_forall_isCompl_range_sobolevDifferentialOperatorCLM_map P P' hU
 
 /-- **Surjectivity of the universal linearization on Sobolev spaces is surjectivity on smooth
 sections**, for variations in `H^(t + 1)`, perturbations in `H^q` with `t ≤ q`, and values in
@@ -457,26 +445,36 @@ theorem hasRightInverse_sobolev_universalLinearizationSection (hA' : IsConnectio
   (s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
     ).hasRightInverse_coprod_sobolevDifferentialOperatorCLM P P' P'' _ hk (by simpa using hq) hU
 
-/-- **The projection to the perturbations is Fredholm, with the index of the gauge-fixed
-linearization.** If the universal linearization at `(A, ψ)` is onto on smooth sections, the
-projection `((θ, φ), h) ↦ h` from its kernel in `H^(t + 1) × H^q` to `H^q` is a Fredholm operator,
-and its index is that of `ℒ : H^(t + 1) → H^t`. -/
-theorem isFredholm_and_index_parameterProj_universalLinearizationSection
-    (hA' : IsConnectionForm A') {ψ : Γ(W⁺)}
-    (hU : Function.Surjective (s.universalLinearizationSection hs hA' ψ)) {q t k : ℝ}
+/-- **The projection to the perturbations is Fredholm.** At every configuration `(A, ψ)`, the
+projection `((θ, φ), h) ↦ h` from the kernel of the universal linearization in `H^(t + 1) × H^q` to
+`H^q`, for `t ≤ q`, is a Fredholm operator, since the gauge-fixed linearization `ℒ` is. -/
+theorem isFredholm_parameterProj_universalLinearizationSection (hA' : IsConnectionForm A')
+    (ψ : Γ(W⁺)) {q t k : ℝ} (hk : t + (1 : ℕ) = k) (hq : t ≤ q) :
+    (ContinuousLinearMap.parameterProj
+      (P.sobolevDifferentialOperatorCLM P'
+        (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le)
+      (P''.sobolevDifferentialOperatorCLM (s := q) P'
+        s.perturbationSection_mem_differentialOperators_zero (by simpa using hq))).IsFredholm :=
+  ContinuousLinearMap.isFredholm_parameterProj _ _
+    ((s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
+      ).isFredholm_sobolevDifferentialOperatorCLM P P' hk)
+
+/-- **The projection to the perturbations has the index of the gauge-fixed linearization.** If
+the universal linearization at `(A, ψ)` is onto on smooth sections, the projection
+`((θ, φ), h) ↦ h` from its kernel in `H^(t + 1) × H^q` to `H^q`, for `t ≤ q`, has the index of
+`ℒ : H^(t + 1) → H^t`. -/
+theorem index_parameterProj_universalLinearizationSection (hA' : IsConnectionForm A')
+    {ψ : Γ(W⁺)} (hU : Function.Surjective (s.universalLinearizationSection hs hA' ψ)) {q t k : ℝ}
     (hk : t + (1 : ℕ) = k) (hq : t ≤ q) :
-    let ℒ := P.sobolevDifferentialOperatorCLM P'
-      (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le
-    let R := P''.sobolevDifferentialOperatorCLM (s := q) P'
-      s.perturbationSection_mem_differentialOperators_zero (by simpa using hq)
-    (ContinuousLinearMap.parameterProj ℒ R).IsFredholm ∧
-      (ContinuousLinearMap.parameterProj ℒ R).index = ℒ.index := by
-  intro ℒ R
-  exact ⟨ContinuousLinearMap.isFredholm_parameterProj ℒ R
-      ((s.isSectionElliptic_gaugeFixedLinearizationSection hs hA' ψ
-        ).isFredholm_sobolevDifferentialOperatorCLM P P' hk),
-    ContinuousLinearMap.index_parameterProj ℒ R
-      ((s.surjective_sobolev_universalLinearizationSection_iff hs P P' P'' hA' ψ hk hq).2 hU)⟩
+    (ContinuousLinearMap.parameterProj
+      (P.sobolevDifferentialOperatorCLM P'
+        (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le)
+      (P''.sobolevDifferentialOperatorCLM (s := q) P'
+        s.perturbationSection_mem_differentialOperators_zero (by simpa using hq))).index =
+      (P.sobolevDifferentialOperatorCLM P'
+        (s.gaugeFixedLinearizationSection_mem_differentialOperators_one hs hA' ψ) hk.le).index :=
+  ContinuousLinearMap.index_parameterProj _ _
+    ((s.surjective_sobolev_universalLinearizationSection_iff hs P P' P'' hA' ψ hk hq).2 hU)
 
 end Sobolev
 
