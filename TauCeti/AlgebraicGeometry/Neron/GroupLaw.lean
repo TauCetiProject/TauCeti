@@ -230,8 +230,7 @@ theorem baseChange_one_left_fst {T S T' S' : Scheme.{u}} {j : T ⟶ S}
     (sq : IsPullback j' g' g j) [Smooth g] (M : NeronModel j A) :
     η[(NeronModel.baseChange sq M).model].left ≫ pullback.fst M.model.hom g =
       g ≫ η[M.model].left := by
-  rw [show η[(NeronModel.baseChange sq M).model] =
-    η[(Over.pullback g).obj M.model] from one_baseChange_model sq M]
+  rw [one_baseChange_model sq M]
   exact Over.baseChange_section_left_fst g (η[M.model])
 
 /-- The unit section of a Néron model restricts to the unit section of the generic fibre. -/

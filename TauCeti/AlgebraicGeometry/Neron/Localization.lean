@@ -362,8 +362,7 @@ theorem localize_one_left_fst {S : Scheme.{u}} [IsIntegral S] [QuasiSeparatedSpa
     (M : NeronModel (S.fromSpecStalk (genericPoint S)) A) (s : S) :
     η[(M.localize s).model].left ≫ pullback.fst M.model.hom (S.fromSpecStalk s) =
       S.fromSpecStalk s ≫ η[M.model].left := by
-  rw [show η[(M.localize s).model] =
-    η[(Over.pullback (S.fromSpecStalk s)).obj M.model] from one_localize_model M s]
+  rw [one_localize_model M s]
   exact Over.baseChange_section_left_fst (S.fromSpecStalk s) (η[M.model])
 
 end Neron

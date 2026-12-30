@@ -157,7 +157,7 @@ theorem genericIso_pullback {B : Over T} [GrpObj B] {M : NeronModel j A}
     (Scheme.Modules.pullback j).map (pullback M N φ) ≫ (genericIso M).hom =
       (genericIso N).hom ≫
         TauCeti.GroupScheme.pullbackMap A B φ (Over.one_hom_left φ) := by
-  rw [pullback_eq_pullbackMap M N φ]
+  rw [pullback_eq_pullbackMap M N φ, genericIso_eq M, genericIso_eq N]
   exact TauCeti.GroupScheme.invariantDifferentialsBaseChangeIso_pullbackMap
     (S := S) (S' := T) (g := j) M.model N.model (NeronModel.extendHom M N φ)
     (Over.one_hom_left _) A B M.genericι M.isPullback_genericι (one_left_comp_genericι M)
