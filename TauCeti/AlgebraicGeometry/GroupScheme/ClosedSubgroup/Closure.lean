@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Reduced
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Points
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Reduced
 
 /-!
 # Zariski closures of subgroups of rational points
@@ -224,12 +224,6 @@ instance smooth_ofPointSubgroup [LocallyOfFiniteType G.X.hom] :
     Smooth (((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).X.hom) :=
   GroupScheme.smooth_of_isReduced _
 
-/-- The closure subgroup of a proper group scheme is proper over the field. -/
-instance isProper_ofPointSubgroup [IsProper G.X.hom] :
-    IsProper (((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).X.hom) := by
-  rw [← Over.w (ofPointSubgroup H).val.arrow.hom.hom]
-  infer_instance
-
 /-- A rational point factors through the closure subgroup if and only if its underlying point
 lies in the Zariski closure. -/
 theorem exists_comp_ofPointSubgroup_arrow_iff {p : 𝟙_ (Over (Spec (.of K))) ⟶ G.X} :
@@ -274,10 +268,7 @@ theorem ofPointSubgroup_le_iff (P : ClosedSubgroupScheme G) :
     have hi : (pointClosure H : Set G.X.left) ⊆ Set.range P.val.arrow.hom.hom.left :=
       closure_minimal (by rintro _ ⟨p, hp, rfl⟩; exact h p hp)
         (IsClosedImmersion.isClosedEmbedding P.val.arrow.hom.hom.left).isClosed_range
-    refine le_iff_ker_le.2 (.trans ?_ (ker_closureInclusion H |>.ge.trans
-      (ker_mk_arrow (closureHom H)).ge))
-    refine Scheme.IdealSheafData.le_support_iff_le_vanishingIdeal.mp ?_
-    apply SetLike.coe_subset_coe.mp
-    rwa [Scheme.Hom.support_ker, (IsClosedImmersion.isClosedEmbedding _).isClosed_range.closure_eq]
+    exact le_iff_ker_le.2 (Scheme.Hom.ker_le_ker_of_range_subset _ _
+      ((range_ofPointSubgroup_arrow H).trans_subset hi))
 
 end TauCeti.ClosedSubgroupScheme

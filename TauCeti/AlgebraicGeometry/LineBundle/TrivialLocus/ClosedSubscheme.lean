@@ -101,6 +101,11 @@ theorem trivialLocus_le {c : LineBundleClass X} {π : X ⟶ S} {J : S.IdealSheaf
     (hJ : pullback (Limits.pullback.fst π J.subschemeι) c = 1) : c.trivialLocus π ≤ J :=
   sInf_le hJ
 
+/-- The triviality locus of the trivial class is the whole base. -/
+@[simp]
+theorem trivialLocus_one (π : X ⟶ S) : (1 : LineBundleClass X).trivialLocus π = ⊥ :=
+  le_bot_iff.1 (trivialLocus_le (pullback_one _))
+
 /-- Over an affine open `U` of the base, triviality after base change is the vanishing of an ideal
 of `Γ(S, U)`. -/
 private theorem exists_ideal_pullback_eq_one_iff_le_ker [IsLocallyNoetherian S] (π : X ⟶ S)
@@ -122,9 +127,8 @@ private theorem exists_ideal_pullback_eq_one_iff_le_ker [IsLocallyNoetherian S] 
   have : GeometricallyIntegral ((π ⁻¹ᵁ U.val).toScheme ↘ Spec (.of Γ(S, U.val))) :=
     MorphismProperty.of_isPullback H ‹_›
   obtain ⟨L, hL⟩ := mk_surjective (pullback (π ⁻¹ᵁ U.val).ι c)
-  obtain ⟨I, hI⟩ := L.exists_ideal_pullback_mk_eq_one_iff_le_ker
-    (e := H.lift (U.property.fromSpec ≫ e) (𝟙 _) (by simp [he])) (H.lift_snd _ _ _) (by
-      rw [hL, pullback_comp, H.lift_fst, ← pullback_comp, hec, pullback_one])
+  obtain ⟨e', he', hec'⟩ := exists_comp_eq_id_pullback_eq_one_of_isPullback he hec H
+  obtain ⟨I, hI⟩ := L.exists_ideal_pullback_mk_eq_one_iff_le_ker he' (hL ▸ hec')
   refine ⟨I, fun {A φ Y g q} H' ↦ ?_⟩
   have H'' := IsPullback.of_right (h₁₁ := H.lift g (q ≫ Spec.map φ) (by rw [H'.w, Category.assoc]))
     (by rwa [H.lift_fst]) (H.lift_snd _ _ _) H
@@ -180,9 +184,8 @@ private theorem pullback_fst_subschemeι_eq_one [IsLocallyNoetherian S] (π : X 
   have hq (V : J.subscheme.Opens) : Function.Surjective (q.app V) :=
     ((ConcreteCategory.isIso_iff_bijective _).mp
       (q.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected V)).surjective
-  refine eq_one_of_pullback_ι_eq_one (e := H.lift (i ≫ e) (𝟙 _) (by simp [he])) (H.lift_snd _ _ _)
-    hq _ (fun U : S.affineOpens ↦ i ⁻¹ᵁ U) ?_ (fun U ↦ ?_) (by
-      rw [pullback_comp, H.lift_fst, ← pullback_comp, hec, pullback_one])
+  obtain ⟨e', he', hec'⟩ := exists_comp_eq_id_pullback_eq_one_of_isPullback he hec H
+  refine eq_one_of_pullback_ι_eq_one he' hq _ (fun U : S.affineOpens ↦ i ⁻¹ᵁ U) ?_ (fun U ↦ ?_) hec'
   · rw [← Scheme.Hom.preimage_iSup, iSup_affineOpens_eq_top, Scheme.Hom.preimage_top]
   · have hV : IsAffineOpen (i ⁻¹ᵁ U) := U.property.preimage i
     have h := (hV.isPullback_morphismRestrict_isoSpec q).paste_horiz H

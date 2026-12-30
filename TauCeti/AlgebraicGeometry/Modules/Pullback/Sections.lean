@@ -967,14 +967,15 @@ lemma pullbackCompSections_map {V V' : Y.Opens} {W W' : Z.Opens} (hW : W ≤ h �
   exact PresheafOfModules.naturality_apply ((pullbackComp h g).hom.app M).val j.op _
 
 /-- `pullbackCompSections` carries the pullback of a section of `M` along `g` to its pullback along
-`h ≫ g`. -/
-lemma pullbackCompSections_pullbackSections {W : X.Opens} (s : Γ(M, W)) :
-    pullbackCompSections hh g M (V := g ⁻¹ᵁ W) (W := (h ≫ g) ⁻¹ᵁ W) le_rfl
-      (g.pullbackSections M W s) = (h ≫ g).pullbackSections M W s := by
-  refine (congrArg (pullbackCompSections hh g M (V := g ⁻¹ᵁ W) (W := (h ≫ g) ⁻¹ᵁ W) le_rfl)
+`h ≫ g`, on every open `V` contained in the inverse image. -/
+@[simp]
+lemma pullbackCompSections_pullbackSections {W : X.Opens} {V : Z.Opens} (hV : V ≤ h ⁻¹ᵁ g ⁻¹ᵁ W)
+    (s : Γ(M, W)) :
+    pullbackCompSections hh g M hV (g.pullbackSections M W s) =
+      (h ≫ g).pullbackSectionsLE M W V hV s := by
+  refine (congrArg (pullbackCompSections hh g M hV)
     (g.pullbackSectionsLE_self M W s).symm).trans ?_
-  exact (Scheme.Hom.pullbackSectionsLE_comp_hom g M W h _ le_rfl le_rfl s).trans
-    ((h ≫ g).pullbackSectionsLE_self M W s)
+  exact Scheme.Hom.pullbackSectionsLE_comp_hom g M W h _ le_rfl hV s
 
 end BaseRing
 

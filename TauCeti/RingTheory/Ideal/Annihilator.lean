@@ -47,7 +47,7 @@ outside the zeros of the ideal.
 * `Ideal.annihilator_pow_eq_bot`: the powers of a faithful ideal have zero annihilator.
 * `Module.annihilator_le_ker_algebraMap`: if an `R`-algebra `A` acts faithfully on the `R`-linear
   maps `M → A`, the annihilator of `M` vanishes in `A`;
-  `Module.annihilator_le_ker_algebraMap_of_linearEquiv` is the variant for a faithful `A`-module
+  `LinearEquiv.annihilator_le_ker_algebraMap` is the variant for a faithful `A`-module
   isomorphic to these linear maps.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
 * `Ideal.eq_or_eq_of_annihilator_eq`: in a semiring in which two prime left ideals intersect in
@@ -128,12 +128,12 @@ theorem Module.annihilator_le_ker_algebraMap {R A M : Type*} [CommSemiring R] [S
 
 /-- If an `R`-algebra `A` acts faithfully on a module isomorphic to that of the `R`-linear maps
 `M → A`, then the annihilator of `M` vanishes in `A`. -/
-theorem Module.annihilator_le_ker_algebraMap_of_linearEquiv {R A M N : Type*} [CommSemiring R]
+theorem LinearEquiv.annihilator_le_ker_algebraMap {R A M N : Type*} [CommSemiring R]
     [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module A N]
     [FaithfulSMul A N] (e : (M →ₗ[R] A) ≃ₗ[A] N) :
-    annihilator R M ≤ RingHom.ker (algebraMap R A) :=
+    Module.annihilator R M ≤ RingHom.ker (algebraMap R A) :=
   have : FaithfulSMul A (M →ₗ[R] A) := .of_injective e.symm e.symm.injective
-  annihilator_le_ker_algebraMap
+  Module.annihilator_le_ker_algebraMap
 
 /-- The product of the annihilators of a submodule and its quotient annihilates the
 ambient module. -/

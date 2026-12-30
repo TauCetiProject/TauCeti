@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.ScaledInverse
 
 /-!
 # Tensor products with a cyclic module
@@ -68,36 +69,30 @@ theorem exists_linearEquiv_tmul_eq_one_of_smul_mem_span_singleton {R S M : Type*
     (hM : Module.annihilator R M ≤ RingHom.ker (algebraMap R S)) {v : M} {r : R}
     (hr : IsUnit (algebraMap R S r)) (hv : ∀ x : M, r • x ∈ Submodule.span R {v}) :
     ∃ e : S ⊗[R] M ≃ₗ[S] S, e (1 ⊗ₜ v) = 1 := by
-  -- A scalar killing `v` vanishes in `S`, since its product with `r` kills `M`.
-  have key {s t : R} (h : s • v = t • v) : algebraMap R S s = algebraMap R S t := by
-    rw [← sub_eq_zero, ← map_sub, ← hr.mul_right_eq_zero, ← map_mul]
-    refine hM (Module.mem_annihilator.2 fun x ↦ ?_)
+  let I := Module.annihilator R M
+  -- The map `f : R ⧸ I → M`, `s ↦ s • v`: its kernel and cokernel are killed by `r`.
+  let f : R ⧸ I →ₗ[R] M := I.liftQ (LinearMap.toSpanSingleton R M v) fun s hs ↦
+    Module.mem_annihilator.1 hs v
+  have hf (s : R) : f (I.mkQ s) = s • v := I.liftQ_apply _ s
+  have hker (x : R ⧸ I) (hx : f x = 0) : r • x = 0 := by
+    obtain ⟨s, rfl⟩ := I.mkQ_surjective x
+    rw [hf] at hx
+    rw [← map_smul, ← LinearMap.mem_ker, I.ker_mkQ, Module.mem_annihilator]
+    intro y
+    obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 (hv y)
+    rw [smul_eq_mul, mul_comm, mul_smul, ← ha, smul_comm, hx, smul_zero]
+  have hrange (x : M) : r • x ∈ LinearMap.range f := by
     obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 (hv x)
-    rw [mul_comm, mul_smul, ← ha, smul_comm, sub_smul, h, sub_self, smul_zero]
-  choose a ha using fun x ↦ Submodule.mem_span_singleton.1 (hv x)
-  obtain ⟨u, hu⟩ := hr
-  -- The coordinate `x ↦ r⁻¹ a(x)`, where `r x = a(x) v`.
-  let ψ : M →ₗ[R] S :=
-    { toFun x := u⁻¹ • algebraMap R S (a x)
-      map_add' x y := by
-        rw [← smul_add, ← map_add, key (t := a x + a y) (by rw [ha, add_smul, ha, ha, smul_add])]
-      map_smul' s x := by
-        rw [RingHom.id_apply, smul_comm, Algebra.smul_def s, ← map_mul,
-          key (t := s * a x) (by rw [ha, mul_smul, ha, smul_comm])] }
-  have hψv : ψ v = 1 := by
-    have : algebraMap R S (a v) = u := (key (ha v)).trans hu.symm
-    simp [ψ, this, Units.smul_def]
-  refine ⟨.ofLinearMap (ψ.liftBaseChange S) (LinearMap.toSpanSingleton S _ (1 ⊗ₜ v)) ?_ ?_, ?_⟩
-  · ext
-    simp [hψv]
-  · ext x
-    have : algebraMap R S (a x) ⊗ₜ[R] v = (u : S) ⊗ₜ[R] x := by
-      rw [Algebra.algebraMap_eq_smul_one, smul_tmul, ha, tmul_smul, smul_tmul', hu,
-        ← Algebra.algebraMap_eq_smul_one]
-    have hψ : ψ x ⊗ₜ[R] v = (1 : S) ⊗ₜ[R] x := by
-      simp only [ψ, LinearMap.coe_mk, AddHom.coe_mk, Units.smul_def]
-      rw [← smul_tmul', this, smul_tmul', smul_eq_mul, Units.inv_mul]
-    simpa [smul_tmul'] using hψ
-  · simp [hψv]
+    exact ⟨I.mkQ a, (hf a).trans ha⟩
+  let e := LinearEquiv.ofBijective _
+    (LinearMap.baseChange_bijective_of_forall_smul_mem_range hker hrange S hr)
+  -- As `I` vanishes in `S`, the source `S ⊗ R ⧸ I` of the base change of `f` is `S`.
+  have hI : I.map (algebraMap R S) = ⊥ := (Ideal.map_eq_bot_iff_le_ker _).2 hM
+  let q := (Submodule.quotEquivOfEqBot _ hI).symm ≪≫ₗ
+    (Algebra.TensorProduct.quotIdealMapEquivTensorQuot S I).toLinearEquiv
+  refine ⟨(q ≪≫ₗ e).symm, (LinearEquiv.symm_apply_eq _).2 ?_⟩
+  have hq : q 1 = 1 ⊗ₜ 1 := Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk S I 1
+  rw [LinearEquiv.trans_apply, hq]
+  exact congrArg ((1 : S) ⊗ₜ[R] ·) ((hf 1).trans (one_smul R v)).symm
 
 end TensorProduct

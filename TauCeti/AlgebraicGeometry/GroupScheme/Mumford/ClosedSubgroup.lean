@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus.ClosedSubscheme
+public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Criterion
@@ -53,6 +54,11 @@ one divides `A` by in order to construct the dual.
   closed subgroup scheme whose inclusion lies in the kernel of the pairing of `c`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelIdeal_eq_bot_iff`: `K(c)` is all of `G`
   exactly when the Mumford class of `c` is trivial.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelScheme_one` and
+  `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelScheme_pullback_hom`: `K(c)` is all of
+  `G` for the trivial class and for classes pulled back from `S`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.exists_comp_pairingKernelScheme_arrow_eq_torsionι`:
+  for commutative `G` and `c` with trivial cube class, `G[n]` is contained in `K(cⁿ)`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernelIdeal_pullback_fst`: the formation of the
   ideal sheaf of `K(c)` commutes with arbitrary base change.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.exists_comp_baseChange_pairingKernelScheme_arrow_iff`:
@@ -153,22 +159,19 @@ private noncomputable abbrev pairingKernelInclusion : pairingKernelOver c ⟶ G 
 private instance : IsClosedImmersion (pairingKernelInclusion c).left :=
   inferInstanceAs (IsClosedImmersion c.pairingKernelIdeal.subschemeι)
 
-omit [IsLocallyNoetherian S] [IsProper G.hom] [Flat G.hom] [GeometricallyIntegral G.hom] in
-private theorem ker_pairingKernelInclusion :
-    (pairingKernelInclusion c).left.ker = c.pairingKernelIdeal :=
-  c.pairingKernelIdeal.ker_subschemeι
-
 /-- The inclusion is itself a point of the kernel of the pairing. -/
 private theorem pairingKernelInclusion_mem :
     pairingKernelInclusion c ∈ pairingKernel c (pairingKernelOver c) :=
-  pairingKernelIdeal_le_ker_iff.1 (ker_pairingKernelInclusion c).ge
+  pairingKernelIdeal_le_ker_iff.1 c.pairingKernelIdeal.ker_subschemeι.ge
 
 /-- The closed subscheme of the kernel of the pairing is a subgroup scheme, since its points form
 subgroups. -/
 private theorem exists_grpObj_isMonHom_pairingKernelInclusion :
     ∃ _ : GrpObj (pairingKernelOver c), IsMonHom (pairingKernelInclusion c) := by
   have hi := pairingKernelInclusion_mem c
-  rw [GroupScheme.exists_grpObj_isMonHom_iff_ker_le, ker_pairingKernelInclusion,
+  -- `pairingKernelInclusion c` is by definition the inclusion of the closed subscheme.
+  rw [GroupScheme.exists_grpObj_isMonHom_iff_ker_le,
+    show (pairingKernelInclusion c).left.ker = _ from c.pairingKernelIdeal.ker_subschemeι,
     pairingKernelIdeal_le_ker_iff, pairingKernelIdeal_le_ker_iff, pairingKernelIdeal_le_ker_iff]
   refine ⟨?_, ?_, ?_⟩
   · rw [MonObj.one_eq_one]
@@ -194,7 +197,7 @@ noncomputable def pairingKernelScheme : ClosedSubgroupScheme (Grp.mk G) :=
 theorem ker_pairingKernelScheme_arrow :
     c.pairingKernelScheme.val.arrow.hom.hom.left.ker = c.pairingKernelIdeal := by
   rw [pairingKernelScheme, ClosedSubgroupScheme.ker_mk_arrow]
-  exact ker_pairingKernelInclusion c
+  exact c.pairingKernelIdeal.ker_subschemeι
 
 variable {c}
 
@@ -225,6 +228,44 @@ theorem pairingKernelScheme_le_pairingKernelScheme_zpow (n : ℤ) :
     c.pairingKernelScheme ≤ (c ^ n).pairingKernelScheme :=
   le_pairingKernelScheme_iff.2 (pairingKernel_le_pairingKernel_zpow c _ n
     (pairingKernelScheme_arrow_mem_pairingKernel c))
+
+/-- `K(c)` is all of `G` when every point of `G` lies in the kernel of the pairing of `c`. -/
+private theorem pairingKernelScheme_eq_mk_id {c : LineBundleClass G.left}
+    (hc : ∀ T : Over S, pairingKernel c T = ⊤) :
+    c.pairingKernelScheme = ClosedSubgroupScheme.mk (𝟙 (Grp.mk G)) := by
+  refine le_antisymm (ClosedSubgroupScheme.le_iff_ker_le.2 ?_)
+    (le_pairingKernelScheme_iff.2 (hc _ ▸ Subgroup.mem_top _))
+  rw [ClosedSubgroupScheme.ker_mk_arrow]
+  exact (Scheme.Hom.ker_eq_bot_of_isIso (𝟙 G : G ⟶ G).left).trans_le bot_le
+
+/-- For the trivial class, `K(c)` is all of `G`. -/
+@[simp]
+theorem pairingKernelScheme_one :
+    (1 : LineBundleClass G.left).pairingKernelScheme = ClosedSubgroupScheme.mk (𝟙 (Grp.mk G)) :=
+  pairingKernelScheme_eq_mk_id pairingKernel_one
+
+/-- For a class pulled back from the base, `K(c)` is all of `G`. -/
+@[simp]
+theorem pairingKernelScheme_pullback_hom (d : LineBundleClass S) :
+    (pullback G.hom d).pairingKernelScheme = ClosedSubgroupScheme.mk (𝟙 (Grp.mk G)) :=
+  pairingKernelScheme_eq_mk_id (pairingKernel_pullback_hom d)
+
+/-- **`G[n]` is contained in `K(cⁿ)`.** For a commutative group scheme `G` and a class `c` with
+trivial cube class, the inclusion of the `n`-torsion of `G` factors through `K(cⁿ)`, by a
+homomorphism of group schemes. The factorization is unique, the inclusion of `K(cⁿ)` being a
+monomorphism. -/
+theorem exists_comp_pairingKernelScheme_arrow_eq_torsionι [IsCommMonObj G]
+    {c : LineBundleClass G.left} (hc : cubeClass c = 1) (n : ℤ) :
+    ∃ j : (torsion (CommGrp.mk G) n).X ⟶ ((c ^ n).pairingKernelScheme.val : Grp (Over S)).X,
+      IsMonHom j ∧ j ≫ (c ^ n).pairingKernelScheme.val.arrow.hom.hom =
+        torsionι (CommGrp.mk G) n := by
+  obtain ⟨j, hj⟩ := exists_comp_pairingKernelScheme_arrow_iff.2
+    (mem_pairingKernel_zpow_of_zpow_eq_one hc (torsionι_zpow (CommGrp.mk G) n))
+  have : Mono (c ^ n).pairingKernelScheme.val.arrow.hom.hom := Over.mono_of_mono_left _
+  have : IsMonHom (j ≫ (c ^ n).pairingKernelScheme.val.arrow.hom.hom) := by
+    rw [hj]
+    infer_instance
+  exact ⟨j, isMonHom_of_comp_mono j (c ^ n).pairingKernelScheme.val.arrow.hom.hom, hj⟩
 
 /-- A class and its inverse have the same `K(c)`. -/
 @[simp]
@@ -277,11 +318,5 @@ theorem baseChange_pairingKernelScheme {S' : Scheme.{u}} [IsLocallyNoetherian S'
       (pairingKernelIdeal_pullback_fst s c).symm.trans (ker_pairingKernelScheme_arrow _).symm
   exact le_antisymm (ClosedSubgroupScheme.le_iff_ker_le.2 h.ge)
     (ClosedSubgroupScheme.le_iff_ker_le.2 h.le)
-
-/-- `K(c)` is proper over the base. -/
-instance isProper_pairingKernelScheme :
-    IsProper ((c.pairingKernelScheme.val : Grp (Over S)).X.hom) := by
-  rw [← Over.w c.pairingKernelScheme.val.arrow.hom.hom]
-  infer_instance
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

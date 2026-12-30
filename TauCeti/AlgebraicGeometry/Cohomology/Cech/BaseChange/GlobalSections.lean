@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange.Basic
+public import TauCeti.AlgebraicGeometry.Cohomology.Cech.Linear
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.DegreeZero
 
 /-!
 # Global sections of the base changes of a sheaf as cocycles
@@ -61,57 +61,19 @@ private def cochainCoord {A : Type u} [CommRing A] {Y : Scheme.{u}} {ι : Type u
     ((cechComplexFunctor V).obj P).X 0 →ₗ[A] P.obj (op (∏ᶜ fun j ↦ V (i j))) :=
   (Pi.π (fun i : Fin 1 → ι ↦ P.obj (op (∏ᶜ fun j ↦ V (i j)))) i).hom
 
-/-- Degree-zero Čech cochains are determined by their coordinates. -/
-private lemma cochain_ext {A : Type u} [CommRing A] {Y : Scheme.{u}} {ι : Type u}
-    {V : ι → Y.Opens} {P : Y.Opensᵒᵖ ⥤ ModuleCat.{u} A} {x y : ((cechComplexFunctor V).obj P).X 0}
-    (h : ∀ i, cochainCoord V P i x = cochainCoord V P i y) : x = y :=
-  Concrete.limit_ext (Discrete.functor fun i : Fin 1 → ι ↦ P.obj (op (∏ᶜ fun j ↦ V (i j)))) x y
-    fun ⟨i⟩ ↦ h i
-
-section Augmentation
-
-variable {A : Type u} [CommRing A] {Y : Scheme.{u}} [Y.Over (Spec (.of A))] {ι : Type u}
-  (V : ι → Y.Opens) (hV : ⨆ i, V i = ⊤) (N : Y.Modules)
-
-/-- The degree-zero Čech cochain of a cohomology class of degree zero: the restrictions to the opens
-of the cover of the corresponding global section. -/
-private def cochainOfCohomology :
-    Cohomology N 0 →ₗ[A] ((cechComplexFunctor V).obj ((sectionsBasePresheafFunctor A).obj N)).X 0 :=
-  (cechAugmentation₀ V isTerminalTop ((sectionsBasePresheafFunctor A).obj N)).hom ∘ₗ
-    (cohomologyZeroBaseLinearEquiv A Y N ≪≫ₗ globalSectionsLinearEquivSectionsBaseTop A N)
-
-private lemma cochainCoord_cochainOfCohomology (i : Fin 1 → ι) (x : Cohomology N 0) :
-    cochainCoord V _ i (cochainOfCohomology (A := A) V N x) =
+/-- The coordinates of the Čech augmentation of the global section of a class of degree zero are its
+restrictions to the opens of the cover. -/
+private lemma cochainCoord_cechAugmentation₀ {A : Type u} [CommRing A] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of A))] {ι : Type u} (V : ι → Y.Opens) (N : Y.Modules) (i : Fin 1 → ι)
+    (x : Cohomology N 0) :
+    cochainCoord V _ i (cechAugmentation₀ V isTerminalTop ((sectionsBasePresheafFunctor A).obj N)
+        (globalSectionsLinearEquivSectionsBaseTop A N (cohomologyZeroBaseLinearEquiv A Y N x))) =
       ((sectionsBasePresheafFunctor A).obj N).map (isTerminalTop.from (∏ᶜ fun j ↦ V (i j))).op
         (cohomologyZeroEquiv N x) := by
   refine (ConcreteCategory.congr_hom (cechAugmentation₀_comp_π V isTerminalTop
     ((sectionsBasePresheafFunctor A).obj N) i) _).trans (congrArg _ ?_)
   exact (globalSectionsLinearEquivSectionsBaseTop_apply A N _).trans
     (cohomologyZeroBaseLinearEquiv_apply A Y N x)
-
-/-- The cohomology classes of degree zero are the degree-zero Čech cocycles: the global sections are
-the kernel of the first Čech differential, by `isIso_kernelLift_cechAugmentation₀_of_coversTop`. -/
-private def cohomologyZeroEquivCocycles :
-    Cohomology N 0 ≃ₗ[A] LinearMap.ker (((cechComplexFunctor V).obj
-      ((sectionsBasePresheafFunctor A).obj N)).d 0 1).hom :=
-  have := isIso_kernelLift_cechAugmentation₀_of_coversTop V isTerminalTop
-    ((Opens.coversTop_iff Y V).2 hV) ⟨_, isSheaf_sectionsBasePresheafFunctor_obj A N⟩
-  cohomologyZeroBaseLinearEquiv A Y N ≪≫ₗ globalSectionsLinearEquivSectionsBaseTop A N ≪≫ₗ
-    (asIso (kernel.lift _ _ (cechAugmentation₀_comp_d V isTerminalTop
-      ((sectionsBasePresheafFunctor A).obj N))) ≪≫ ModuleCat.kernelIsoKer _).toLinearEquiv
-
-/-- The cocycle of a cohomology class is its degree-zero Čech cochain. -/
-private lemma coe_cohomologyZeroEquivCocycles (x : Cohomology N 0) :
-    (cohomologyZeroEquivCocycles (A := A) V hV N x :
-      ((cechComplexFunctor V).obj ((sectionsBasePresheafFunctor A).obj N)).X 0) =
-      cochainOfCohomology V N x := by
-  have hd := cechAugmentation₀_comp_d V isTerminalTop ((sectionsBasePresheafFunctor A).obj N)
-  have h : (kernel.lift _ _ hd ≫ (ModuleCat.kernelIsoKer _).hom) ≫
-      ModuleCat.ofHom (LinearMap.ker _).subtype = cechAugmentation₀ V isTerminalTop _ := by
-    rw [Category.assoc, ModuleCat.kernelIsoKer_hom_ker_subtype, kernel.lift_ι]
-  exact ConcreteCategory.congr_hom h _
-
-end Augmentation
 
 variable {A : Type u} [CommRing A] [Algebra R A] {Y : Scheme.{u}} [Y.Over (Spec (.of A))]
   {g : Y ⟶ X}
@@ -170,7 +132,8 @@ private lemma cochainCoord_cechZeroBaseChange_map {B : Type u} [CommRing B] [Alg
     refine congrArg (f a • ·) ?_
     refine Eq.trans ?_ (pullbackCompSections_map hh g M (le_refl ((h ≫ g) ⁻¹ᵁ _)) hi _
       (homOfLE ((h ≫ g).preimage_finite_product fun j ↦ U (i j)).ge) _).symm
-    exact congrArg _ (pullbackCompSections_pullbackSections hh g M _).symm
+    exact congrArg _ ((pullbackCompSections_pullbackSections hh g M le_rfl _).trans
+      ((h ≫ g).pullbackSectionsLE_self M _ _)).symm
 
 /-- The cochain of `w : A ⊗[R] K⁰` is a cocycle exactly when `A ⊗ d` vanishes at `w`. -/
 private lemma d_cechZeroBaseChange_eq_zero_iff
@@ -206,11 +169,13 @@ def cohomologyZeroPullbackEquivKer (hcover : ⨆ i, U i = ⊤) :
       simpa [Submodule.mem_map_equiv] using
         (d_cechZeroBaseChange_eq_zero_iff H U M hU w).symm)).symm
 
-/-- The cochain of the kernel element attached to a class is the cochain of the class. -/
+/-- The cochain of the kernel element attached to a class is the Čech augmentation of its global
+section. -/
 private lemma cechZeroBaseChange_cohomologyZeroPullbackEquivKer (hcover : ⨆ i, U i = ⊤)
     (x : Cohomology ((Scheme.Modules.pullback g).obj M) 0) :
     cechZeroBaseChange H U M hU (cohomologyZeroPullbackEquivKer H U M hU hcover x) =
-      cochainOfCohomology _ _ x :=
+      cechAugmentation₀ (fun i ↦ g ⁻¹ᵁ U i) isTerminalTop (pullbackSectionsPresheaf A g M)
+        (globalSectionsLinearEquivSectionsBaseTop A _ (cohomologyZeroBaseLinearEquiv A Y _ x)) :=
   ((cechZeroBaseChange H U M hU).apply_symm_apply _).trans <| coe_cohomologyZeroEquivCocycles _
     (by rw [← Scheme.Hom.preimage_iSup, hcover, Scheme.Hom.preimage_top]) _ x
 
@@ -225,9 +190,7 @@ theorem cechComplexBaseChangeIso_hom_f_cohomologyZeroPullbackEquivKer (hcover : 
       cechAugmentation₀ (fun i ↦ g ⁻¹ᵁ U i) isTerminalTop
         ((sectionsBasePresheafFunctor A).obj ((Scheme.Modules.pullback g).obj M))
         (globalSectionsLinearEquivSectionsBaseTop A _ (cohomologyZeroBaseLinearEquiv A Y _ x)) := by
-  rw [← cechZeroBaseChange_apply, cechZeroBaseChange_cohomologyZeroPullbackEquivKer,
-    cochainOfCohomology, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.trans_apply]
+  rw [← cechZeroBaseChange_apply, cechZeroBaseChange_cohomologyZeroPullbackEquivKer]
 
 /-- **Naturality in the algebra.** For a map `f : A → B` of `R`-algebras and the corresponding
 morphism `h : Z = X ×_R B ⟶ Y = X ×_R A` of base changes, `cohomologyZeroPullbackEquivKer` carries
@@ -246,18 +209,19 @@ theorem cohomologyZeroPullbackEquivKer_cohomologyPullback (hcover : ⨆ i, U i =
           B ⊗[R] ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).X 0) =
       f.toLinearMap.rTensor _ (cohomologyZeroPullbackEquivKer H U M hU hcover x : A ⊗[R] _) := by
   apply (cechZeroBaseChange H' U M hU).injective
-  refine cochain_ext fun i ↦ ?_
+  have hπ := cechXIso_hom_π_apply (fun i ↦ (h ≫ g) ⁻¹ᵁ U i) (pullbackSectionsPresheaf B (h ≫ g) M) 0
+  refine cechComplexFunctor_obj_X_ext _ _ fun i ↦ (hπ i _).trans (Eq.trans ?_ (hπ i _).symm)
+  -- `cochainCoord` is by definition the product projection.
+  change cochainCoord _ _ i _ = cochainCoord _ _ i _
   have hi : (∏ᶜ fun j ↦ (h ≫ g) ⁻¹ᵁ U (i j)) ≤ h ⁻¹ᵁ ∏ᶜ fun j ↦ g ⁻¹ᵁ U (i j) :=
     (h.preimage_finite_product fun j ↦ g ⁻¹ᵁ U (i j)).ge
   rw [cochainCoord_cechZeroBaseChange_map H U M hU hh H' i hi,
     cechZeroBaseChange_cohomologyZeroPullbackEquivKer,
-    cechZeroBaseChange_cohomologyZeroPullbackEquivKer, cochainCoord_cochainOfCohomology,
-    cochainCoord_cochainOfCohomology]
+    cechZeroBaseChange_cohomologyZeroPullbackEquivKer, cochainCoord_cechAugmentation₀,
+    cochainCoord_cechAugmentation₀]
   refine Eq.trans (congrArg _ ?_) (pullbackCompSections_map hh g M (V := ⊤) (W := ⊤) le_top hi
     _ (isTerminalTop.from _) _).symm
-  let y := h.cohomologyPullback _ 0 x
-  have hy := ConcreteCategory.congr_hom (cohomologyFunctor_map ((pullbackComp h g).hom.app M) 0) y
-  refine (congrArg _ hy.symm).trans <| (cohomologyZeroEquiv_naturality _ y).trans <|
+  refine (cohomologyZeroEquiv_cohomologyMap ((pullbackComp h g).hom.app M) _).trans <|
     (congrArg (((pullbackComp h g).hom.app M).app ⊤) ?_).trans
       (pullbackCompSections_apply hh g M _ _).symm
   exact (h.cohomologyZeroEquiv_cohomologyPullback _ x).trans (h.pullbackSectionsLE_top _ _).symm

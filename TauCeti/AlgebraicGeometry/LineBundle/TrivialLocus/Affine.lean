@@ -14,9 +14,11 @@ import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Corepresentable
 import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Trivial
+import TauCeti.AlgebraicGeometry.LineBundle.AlongSection
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.Ideal.Annihilator
 import TauCeti.RingTheory.PicardGroup.FiberRank
@@ -181,8 +183,7 @@ theorem InvertibleSheaf.mk_eq_one_of_fiberwise_trivial_of_faithfulSMul_cohomolog
   -- The module `Q` is faithful, with one-dimensional fibres, hence invertible.
   have : FaithfulSMul R Q :=
     Module.annihilator_eq_bot.1 <| eq_bot_iff.2 <| by
-      simpa only [FaithfulSMul.ker_algebraMap_eq_bot] using
-        Module.annihilator_le_ker_algebraMap_of_linearEquiv E
+      simpa only [FaithfulSMul.ker_algebraMap_eq_bot] using E.annihilator_le_ker_algebraMap
   have : Module.Invertible R Q := .of_faithfulSMul_of_finrank_residueField_le_one fun m _ ↦
     (finrank_residueField_eq_one hQ (IsPullback.of_hasPullback _ _)
       ((LineBundleClass.mk L).pullback_eq_one_of_fiberwise_trivial _ hL _)).le
@@ -202,7 +203,7 @@ private theorem pullback_mk_eq_one_of_annihilator_le_ker {L L' : InvertibleSheaf
     (hA' : Module.annihilator R Q' ≤ RingHom.ker (algebraMap R A)) {Y : Scheme.{u}} {g : Y ⟶ X}
     {q : Y ⟶ Spec (.of A)} (H : IsPullback g q (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R A)))) {e : Spec (.of A) ⟶ Y} (he : e ≫ q = 𝟙 _)
-    (heL : LineBundleClass.pullback (e ≫ g) (LineBundleClass.mk L) = 1) :
+    (heL : LineBundleClass.pullback e (LineBundleClass.pullback g (LineBundleClass.mk L)) = 1) :
     LineBundleClass.pullback g (LineBundleClass.mk L) = 1 := by
   let : Y.Over (Spec (.of A)) := ⟨q⟩
   have : IsProper (Y ↘ Spec (.of A)) := MorphismProperty.of_isPullback H ‹_›
@@ -231,7 +232,7 @@ private theorem pullback_mk_eq_one_of_annihilator_le_ker {L L' : InvertibleSheaf
     infer_instance
   rw [LineBundleClass.pullback_mk]
   refine InvertibleSheaf.mk_eq_one_of_fiberwise_trivial_of_faithfulSMul_cohomology_zero _ he
-    (fun p ↦ ?_) (by rwa [← LineBundleClass.pullback_mk, LineBundleClass.pullback_comp])
+    (fun p ↦ ?_) (by rwa [← LineBundleClass.pullback_mk])
   -- The points of `Spec (.of A)` are by definition the elements of `PrimeSpectrum A`.
   have key := (LineBundleClass.pullback g
     (LineBundleClass.mk L)).pullback_eq_one_iff_pullback_fiberι_eq_one
@@ -259,33 +260,29 @@ theorem InvertibleSheaf.exists_ideal_pullback_mk_eq_one_iff_le_ker (L : Invertib
   obtain ⟨Q', _, _, _, -, hQ', -⟩ := exists_pointwiseCorepresents (R := R) L'
   refine ⟨Module.annihilator R Q ⊔ Module.annihilator R Q', fun {A _ φ Y g q} H ↦ ?_⟩
   let := φ.toAlgebra
-  -- The section `e` induces a section of every base change.
-  have hsec {B : Type u} [CommRing B] {ψ : R →+* B} {Z : Scheme.{u}} {g' : Z ⟶ X}
-      {q' : Z ⟶ Spec (.of B)}
-      (H' : IsPullback g' q' (X ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom ψ))) :
-      ∃ e' : Spec (.of B) ⟶ Z, e' ≫ q' = 𝟙 _ ∧
-        LineBundleClass.pullback (e' ≫ g') (LineBundleClass.mk L) = 1 :=
-    ⟨H'.lift (Spec.map (CommRingCat.ofHom ψ) ≫ e) (𝟙 _) (by simp [he]), H'.lift_snd _ _ _, by
-      rw [H'.lift_fst, ← LineBundleClass.pullback_comp, heL, LineBundleClass.pullback_one]⟩
   constructor
   · intro h
-    obtain ⟨e', he', -⟩ := hsec H
+    obtain ⟨e', he', -⟩ :=
+      LineBundleClass.exists_comp_eq_id_pullback_eq_one_of_isPullback he heL H
     let : Y.Over (Spec (.of A)) := ⟨q⟩
+    -- The structure morphism `q` has a section, so it is scheme-theoretically dominant.
+    have : IsSchemeTheoreticallyDominant (e' ≫ (Y ↘ Spec (.of A))) := he' ▸ inferInstance
+    have : IsSchemeTheoreticallyDominant (Y ↘ Spec (.of A)) := .of_comp e' _
     obtain ⟨E⟩ := hQ A Y g H
     obtain ⟨E'⟩ := hQ' A Y g H
-    have := ((InvertibleSheaf.pullback g).obj L).faithfulSMul_cohomology_zero_of_mk_eq_one
-      ((LineBundleClass.pullback_mk g L).symm.trans h) he'
-    have := ((InvertibleSheaf.pullback g).obj L').faithfulSMul_cohomology_zero_of_mk_eq_one (by
-      rw [← LineBundleClass.pullback_mk, ← LineBundleClass.inv_mk, LineBundleClass.pullback_inv, h,
-        inv_one]) he'
-    exact sup_le (Module.annihilator_le_ker_algebraMap_of_linearEquiv E)
-      (Module.annihilator_le_ker_algebraMap_of_linearEquiv E')
+    have := ((InvertibleSheaf.pullback g).obj L).faithfulSMul_cohomology_zero_of_mk_eq_one (R := A)
+      ((LineBundleClass.pullback_mk g L).symm.trans h)
+    have := ((InvertibleSheaf.pullback g).obj L').faithfulSMul_cohomology_zero_of_mk_eq_one (R := A)
+      (by rw [← LineBundleClass.pullback_mk, ← LineBundleClass.inv_mk, LineBundleClass.pullback_inv,
+        h, inv_one])
+    exact sup_le E.annihilator_le_ker_algebraMap E'.annihilator_le_ker_algebraMap
   · intro h
     -- It suffices to treat the closed subscheme of the ideal, through which `Spec A` factors.
     let I := Module.annihilator R Q ⊔ Module.annihilator R Q'
     let π := Ideal.Quotient.mk I
     let t := Spec.map (CommRingCat.ofHom π)
-    obtain ⟨e', he', heL'⟩ := hsec (IsPullback.of_hasPullback (X ↘ Spec (.of R)) t)
+    obtain ⟨e', he', heL'⟩ := LineBundleClass.exists_comp_eq_id_pullback_eq_one_of_isPullback he heL
+      (IsPullback.of_hasPullback (X ↘ Spec (.of R)) t)
     have hI : LineBundleClass.pullback (Limits.pullback.fst (X ↘ Spec (.of R)) t)
         (LineBundleClass.mk L) = 1 :=
       pullback_mk_eq_one_of_annihilator_le_ker (A := R ⧸ I) hLL' hQ hQ'

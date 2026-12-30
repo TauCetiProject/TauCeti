@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Ordered
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Comp
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Id
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.LinearAlgebra.Dual.KernelBaseChange
 
 /-!
@@ -131,8 +132,10 @@ private theorem exists_isNaturalFamily (hM : ∀ x : X, Module.Flat R (M.preshea
 
 end
 
-/-- For a natural family `e`, the isomorphism `Hom_R(Q, R) ≃ H⁰(X, M)` given by the trivial base
-change `𝟙 X` turns the canonical base change maps into composition with `R → A`. -/
+/-- For a natural family `e`, let `e₀ : Hom_R(Q, R) ≃ H⁰(X, M)` be the isomorphism given by the
+trivial base change `𝟙 X`. Through `e₀` and `e`, the canonical base change map
+`A ⊗ H⁰(X, M) ⟶ H⁰(Y, g^* M)` is the `A`-linear map `A ⊗ Hom_R(Q, R) ⟶ Hom_R(Q, A)` which sends
+`1 ⊗ φ` to the composite of `φ` with `R → A`. -/
 private theorem IsNaturalFamily.exists_linearEquiv_cohomologyBaseChange_eq {Q : Type u}
     [AddCommGroup Q] [Module R Q] {e : SectionsFamily (R := R) M Q} (he : IsNaturalFamily e) :
     ∃ e₀ : (Q →ₗ[R] R) ≃ₗ[R] Cohomology M 0,
@@ -141,10 +144,7 @@ private theorem IsNaturalFamily.exists_linearEquiv_cohomologyBaseChange_eq {Q : 
           (Spec.map (CommRingCat.ofHom (algebraMap R A)))) (φ : Q →ₗ[R] R),
         cohomologyBaseChange H.toCommSq M 0 (1 ⊗ₜ e₀ φ) =
           e A Y g H (Algebra.linearMap R A ∘ₗ φ) := by
-  have H₀ : IsPullback (𝟙 X) (X ↘ Spec (.of R)) (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
-    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-    exact IsPullback.of_horiz_isIso ⟨by simp⟩
+  have H₀ := Scheme.Hom.isPullback_specMap_algebraMap_self (𝟙 X) R
   let i := cohomologyBaseLinearEquivOfIso R ((pullbackId X).app M) 0
   refine ⟨e R X (𝟙 X) H₀ ≪≫ₗ i, fun A _ _ Y _ g H φ ↦ ?_⟩
   have h₀ : (𝟙 X : X ⟶ X).cohomologyPullback M 0 ((e R X (𝟙 X) H₀ ≪≫ₗ i) φ) =
@@ -163,8 +163,10 @@ private theorem IsNaturalFamily.exists_linearEquiv_cohomologyBaseChange_eq {Q : 
   rw [cohomologyBaseChange_tmul, one_smul]
   exact key g (Category.comp_id g) H
 
-/-- If the canonical base change map is composition `Hom_R(Q, R) → Hom_R(Q, A)` with `R → A`, for a
-finite projective module `Q`, it is bijective. -/
+/-- Suppose that, through isomorphisms `Hom_R(Q, R) ≃ H⁰(X, M)` and `Hom_R(Q, A) ≃ H⁰(Y, g^* M)`,
+the canonical base change map `A ⊗ H⁰(X, M) ⟶ H⁰(Y, g^* M)` is the `A`-linear map
+`A ⊗ Hom_R(Q, R) ⟶ Hom_R(Q, A)` which sends `1 ⊗ φ` to the composite of `φ` with `R → A`. If `Q` is
+finite projective, the base change map is bijective. -/
 private theorem bijective_cohomologyBaseChange_of_projective {A : Type u} [CommRing A]
     [Algebra R A] {Y : Scheme.{u}} [Y.Over (Spec (.of A))] {g : Y ⟶ X}
     (H : CommSq g (Y ↘ Spec (.of A)) (X ↘ Spec (.of R))
