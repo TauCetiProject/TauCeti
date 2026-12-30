@@ -20,7 +20,8 @@ and agrees with `g` off the integers, then `g` tends to its value at `n` along t
 neighbourhoods of `n` (`Complex.tendsto_of_forall_ne_intCast`).
 The complement contains every nonzero real number of absolute value below one, and each of its
 points differs from every integer (`Complex.integerComplement.ne_intCast`); conversely, a point
-that differs from every integer lies in it (`Complex.mem_integerComplement_of_forall_ne_intCast`).
+that differs from every integer lies in it (`Complex.mem_integerComplement_of_forall_ne_intCast`),
+in particular every point off the real axis (`Complex.mem_integerComplement_of_im_ne_zero`).
 A leftward horizontal ray avoiding all nonpositive integers has nonzero imaginary part
 (`Complex.im_ne_zero_of_forall_add_mul_ofReal_ne_neg_natCast`).
 -/
@@ -43,6 +44,10 @@ theorem integerComplement.ne_intCast {x : ℂ} (hx : x ∈ integerComplement) (n
 theorem mem_integerComplement_of_forall_ne_intCast {x : ℂ} (hx : ∀ n : ℤ, x ≠ n) :
     x ∈ integerComplement :=
   fun ⟨n, hn⟩ => hx n hn.symm
+
+/-- A point off the real axis lies in the complement of the integers. -/
+theorem mem_integerComplement_of_im_ne_zero {x : ℂ} (hx : x.im ≠ 0) : x ∈ integerComplement :=
+  mem_integerComplement_of_forall_ne_intCast fun n h => hx (by rw [h, intCast_im])
 
 /-- Two continuous functions from `ℂ` to a Hausdorff space that agree off the integers agree
 everywhere. -/

@@ -10,8 +10,10 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 
 import Mathlib.Analysis.Fourier.PoissonSummation
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Exp.LatticeSum
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.PartialFraction
 import TauCeti.Analysis.SumIntegralComparisons
 import TauCeti.Probability.Distributions.Cauchy.Basic
@@ -176,11 +178,11 @@ theorem hasSum_int_neg_one_zpow_mul_inv_sq_add_sq {y : ℝ} (hy : y ≠ 0) :
     HasSum (fun n : ℤ ↦ (-1 : ℝ) ^ n * (y ^ 2 + (n : ℝ) ^ 2)⁻¹)
       (Real.pi / (y * Real.sinh (Real.pi * y))) := by
   -- This is the expansion of `π / sin (π * z)` at `z = y * I`.
-  have hz : (y * Complex.I : ℂ) ∈ Complex.integerComplement := by
-    rintro ⟨k, hk⟩
-    exact hy (by simpa using (congrArg Complex.im hk).symm)
+  have hz : (y * Complex.I : ℂ) ∈ Complex.integerComplement :=
+    Complex.mem_integerComplement_of_im_ne_zero (by simpa using hy)
   have hs : Real.sinh (Real.pi * y) ≠ 0 :=
     Real.sinh_ne_zero.mpr (mul_ne_zero Real.pi_ne_zero hy)
+  have hy' : (y : ℂ) ≠ 0 := by exact_mod_cast hy
   have h := (hasSumLocallyUniformlyOn_alternating_cotTerm.hasSum hz).div_const
     (-2 * (y * Complex.I))
   have hnat : HasSum (fun n : ℕ ↦ (-1 : ℝ) ^ (n + 1) * (y ^ 2 + ((n : ℝ) + 1) ^ 2)⁻¹)
@@ -188,15 +190,10 @@ theorem hasSum_int_neg_one_zpow_mul_inv_sq_add_sq {y : ℝ} (hy : y ≠ 0) :
     rw [← Complex.hasSum_ofReal]
     convert h using 1
     · funext n
-      have hn : (y : ℂ) ^ 2 + (n + 1) ^ 2 ≠ 0 := by
-        exact_mod_cast (by positivity : y ^ 2 + ((n : ℝ) + 1) ^ 2 ≠ 0)
-      have hsq : (y * Complex.I + (n + 1)) * (y * Complex.I - (n + 1)) =
-          -((y : ℂ) ^ 2 + (n + 1) ^ 2) := by linear_combination (y : ℂ) ^ 2 * Complex.I_sq
-      rw [cotTerm_identity hz, hsq]
+      rw [cotTerm_ofReal_mul_I]
       push_cast
       field_simp
     · have hs' : (Complex.sinh (Real.pi * y) : ℂ) ≠ 0 := by exact_mod_cast hs
-      have hy' : (y : ℂ) ≠ 0 := by exact_mod_cast hy
       rw [← mul_assoc, Complex.sin_mul_I]
       push_cast
       field_simp
