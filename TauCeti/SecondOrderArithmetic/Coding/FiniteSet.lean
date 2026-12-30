@@ -495,7 +495,7 @@ theorem exists_representsFiniteSet (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kI
   have heq : {i : N | lt i k ∧ φ.Realize M (Fin.snoc Fin.elim0 i) ![X]} = (X : Set N) := by
     ext i
     simp only [φ, Set.mem_ofPred_eq, BareFormula.Realize, SecondOrder.BoundedFormula.realize_bdMem,
-      Matrix.cons_val_zero]
+      Fin.snoc_zero, Matrix.cons_val_zero]
     exact ⟨fun h => h.2, fun h => ⟨hk i h, h⟩⟩
   exact ⟨c, heq ▸ hc⟩
 
@@ -519,15 +519,14 @@ theorem existsUnique_codesFiniteSet_of_representsFiniteSet (hB : M ⊨ basicAxio
     simp only [ψ, BareFormula.Realize, realize_exLtN, SecondOrder.BoundedFormula.realize_inf,
       SecondOrder.BoundedFormula.realize_equal, realize_pairTerm, realize_allLtN,
       SecondOrder.BoundedFormula.realize_iff, realize_betaMemFormula hB hI0, realize_add,
-      realize_one, representsFiniteSet_def]
+      realize_one, Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty, representsFiniteSet_def]
     constructor
     · rintro ⟨k, -, m, -, n, -, hc, hmem⟩
       refine ⟨k, m, n, hc, fun i => (hX i).trans ?_⟩
-      exact iff_of_lt_add hB hI0 (fun _ h => h.1) (fun _ h => h.1) (by simpa using hmem) i
+      exact iff_of_lt_add hB hI0 (fun _ h => h.1) (fun _ h => h.1) hmem i
     · rintro ⟨k, m, n, hc, hmem⟩
       obtain ⟨hkl, hml, hnl⟩ := lt_add_one_of_eq_pair_pair hB hI0 hc
-      exact ⟨k, by simpa using hkl, m, by simpa using hml, n, by simpa using hnl,
-        by simpa using hc, fun i _ => by simpa using (hX i).symm.trans (hmem i)⟩
+      exact ⟨k, hkl, m, hml, n, hnl, hc, fun i _ => (hX i).symm.trans (hmem i)⟩
   obtain ⟨c, hc, hmin⟩ :=
     exists_least_of_models_sigma0kInd_zero hB hI0 ψ (by simp [ψ]) ![k₀, m₀, n₀] Fin.elim0 hψ
       ⟨c₀, hc₀'⟩

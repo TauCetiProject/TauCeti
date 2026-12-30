@@ -28,6 +28,9 @@ list, since otherwise it could be inserted to produce a list of length `m + 1`; 
 
 ## Main results
 
+* `TauCeti.SecondOrderArithmetic.exists_witness_bound_sigma01`: strong `Σ⁰₁` witness bounding:
+  for any `Σ⁰₁` formula `φ(x, u)` and bound `b`, there is `k` such that every `x < b` with some
+  witness `u` for `φ(x, u)` already has a witness `u < k`.
 * `TauCeti.SecondOrderArithmetic.exists_representsFiniteSet_bounded_sigma01` and
   `existsUnique_codesFiniteSet_bounded_sigma01`: every bounded `Σ⁰₁`-definable subset in a model
   of `basicAxioms` and `Σ⁰₁` induction has a `β`-representative and a unique least `β`-code.
@@ -294,11 +297,8 @@ private theorem realize_insertWitnessFormula {M : Model N}
     SecondOrder.BoundedFormula.realize_inf, SecondOrder.BoundedFormula.realize_sup,
     SecondOrder.BoundedFormula.realize_equal, L2.realize_ltFormula,
     L2.realize_betaMemFormula hB hI0, L2.realize_pairTerm, L2.realize_add, L2.realize_one,
-    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr]
-  have hsnoc {r : ℕ} (f : Fin r → N) (a : N) (i : Fin (r + 1)) :
-      Fin.snoc (α := fun _ => N) f a i = if h : i.val < r then f ⟨i.val, h⟩ else a := by
-    simp [Fin.snoc]; rfl
-  simp only [hsnoc, Fin.val_zero, Fin.val_one, Fin.val_two, Nat.reduceLT, dite_true,
+    FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+    Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty, Matrix.cons_val,
     and_assoc, or_assoc]
   constructor
   · rintro ⟨j', hj', x, hx, u, hu, hw, hc⟩
@@ -336,32 +336,23 @@ private theorem insert_mem_pair_iff {M : Model N}
     exact ⟨L2.pair_lt_pair_of_lt hB hI0 hj' (L2.pair_lt_pair_of_lt hB hI0 hx hu),
       j', x, u, hj', hx, hu, rfl, hcase⟩
 
-private theorem betaEntry_insert_iff {M : Model N}
+private theorem betaEntry_insert {M : Model N}
     (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
     {k p q m b j₀ x₀ u₀ k' p' q' j' x : N}
     (hmem' : ∀ w : N, L2.BetaMem k' p' q' w ↔
       L2.lt w (L2.pair (L2.add m L2.one) (L2.pair b (L2.add (L2.add k u₀) L2.one))) ∧
         insertWitnessFormula.Realize M (Fin.snoc ![k, p, q, m, b, j₀, x₀, u₀] w) Fin.elim0)
     (hj' : L2.lt j' (L2.add m L2.one)) (hx : L2.lt x b) :
-    BetaEntry k' p' q' j' x ↔
+    BetaEntry k' p' q' j' x →
       (L2.lt j' j₀ ∧ BetaEntry k p q j' x) ∨
       (j' = j₀ ∧ x = x₀) ∨
       (L2.lt j₀ j' ∧ ∃ j : N, L2.lt j m ∧ j' = L2.add j L2.one ∧ BetaEntry k p q j x) := by
-  constructor
-  · rintro ⟨u, -, hbm⟩
-    rcases (insert_mem_pair_iff hB hI0 hmem' hj' hx).mp hbm with
-      ⟨hlt, huk, hb⟩ | ⟨h1, h2, -⟩ | ⟨hgt, huk, j, hjm, hjeq, hb⟩
-    · exact .inl ⟨hlt, u, huk, hb⟩
-    · exact .inr (.inl ⟨h1, h2⟩)
-    · exact .inr (.inr ⟨hgt, j, hjm, hjeq, u, huk, hb⟩)
-  · rintro (⟨hlt, u, huk, hb⟩ | ⟨rfl, rfl⟩ | ⟨hgt, j, hjm, hjeq, u, huk, hb⟩)
-    · have hbm := (insert_mem_pair_iff hB hI0 hmem' hj' hx).mpr (.inl ⟨hlt, huk, hb⟩)
-      exact ⟨u, (L2.lt_of_pair_pair_lt hB hI0 hbm.lt).2.2, hbm⟩
-    · have hbm := (insert_mem_pair_iff hB hI0 hmem' hj' hx).mpr (.inr (.inl ⟨rfl, rfl, rfl⟩))
-      exact ⟨u₀, (L2.lt_of_pair_pair_lt hB hI0 hbm.lt).2.2, hbm⟩
-    · have hbm := (insert_mem_pair_iff hB hI0 hmem' hj' hx).mpr
-        (.inr (.inr ⟨hgt, huk, j, hjm, hjeq, hb⟩))
-      exact ⟨u, (L2.lt_of_pair_pair_lt hB hI0 hbm.lt).2.2, hbm⟩
+  rintro ⟨u, -, hbm⟩
+  rcases (insert_mem_pair_iff hB hI0 hmem' hj' hx).mp hbm with
+    ⟨hlt, huk, hb⟩ | ⟨h1, h2, -⟩ | ⟨hgt, huk, j, hjm, hjeq, hb⟩
+  · exact .inl ⟨hlt, u, huk, hb⟩
+  · exact .inr (.inl ⟨h1, h2⟩)
+  · exact .inr (.inr ⟨hgt, j, hjm, hjeq, u, huk, hb⟩)
 
 private theorem betaListSorted_insert_lt {M : Model N}
     (hB : M ⊨ basicAxioms) (hI0 : M ⊨ sigma0kInd 0)
@@ -399,13 +390,13 @@ private theorem betaListSorted_insert {M : Model N}
     (hj₀_lt : ∀ j x : N, L2.lt j j₀ → L2.lt x b → BetaEntry k p q j x → L2.lt x x₀)
     (hj₀_gt : ∀ j x : N, L2.le j₀ j → L2.lt j m → L2.lt x b → BetaEntry k p q j x → L2.lt x₀ x)
     (hE' : ∀ j' x : N, L2.lt j' (L2.add m L2.one) → L2.lt x b →
-      (BetaEntry k' p' q' j' x ↔
+      BetaEntry k' p' q' j' x →
         (L2.lt j' j₀ ∧ BetaEntry k p q j' x) ∨ (j' = j₀ ∧ x = x₀) ∨
-        (L2.lt j₀ j' ∧ ∃ j : N, L2.lt j m ∧ j' = L2.add j L2.one ∧ BetaEntry k p q j x))) :
+        (L2.lt j₀ j' ∧ ∃ j : N, L2.lt j m ∧ j' = L2.add j L2.one ∧ BetaEntry k p q j x)) :
     BetaListSorted k' p' q' (L2.add m L2.one) b := by
   intro j₁ j₂ x₁ x₂ hj₁ hj₂ hx₁ hx₂ h1 h2
-  have h1' := (hE' j₁ x₁ hj₁ hx₁).mp h1
-  have h2' := (hE' j₂ x₂ hj₂ hx₂).mp h2
+  have h1' := hE' j₁ x₁ hj₁ hx₁ h1
+  have h2' := hE' j₂ x₂ hj₂ hx₂ h2
   refine ⟨fun hlt => betaListSorted_insert_lt hB hI0 hsorted hj₀m hj₀_lt hj₀_gt hx₁ hx₂ hlt h1' h2',
     fun heq => ?_⟩
   subst heq
@@ -440,7 +431,7 @@ private theorem exists_goodBetaWitness_insert {M : Model N}
   obtain ⟨k', p', q', -, hmem'⟩ := (L2.representsFiniteSet_def _ _).mp hc'
   refine ⟨k', p', q',
     betaListSorted_insert hB hI0 hgood.1 hj₀m hj₀_lt hj₀_gt
-      (fun j' x hj' hx => betaEntry_insert_iff hB hI0 (fun w => (hmem' w).symm) hj' hx), ?_⟩
+      (fun j' x hj' hx => betaEntry_insert hB hI0 (fun w => (hmem' w).symm) hj' hx), ?_⟩
   intro j' hj'
   rcases L2.lt_trichotomy hB hI0 j' j₀ with hlt | rfl | hgt
   · obtain ⟨x, hxb, u, huk, hbm, hPxu⟩ := hgood.2 j' (L2.lt_of_lt_of_le hB hI0 hlt hj₀m)
@@ -494,6 +485,20 @@ private theorem exists_maximal_goodBetaWitness {M : Model N}
     push Not at hnot
     exact hmax (exists_goodBetaWitness_insert hB hI hgood hxb hPxu hnot)
 
+private theorem exists_witness_bound_of_isSigma00 {M : Model N}
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1) {n s : ℕ}
+    (θ : BareFormula L2 (n + 2) s) (hθ : θ.IsSigma00)
+    (xs : Fin n → N) (Xs : Fin s → CodedSet M) (b : N) :
+    ∃ k : N, ∀ x : N, L2.lt x b →
+      (∃ u : N, θ.Realize M (Fin.snoc (Fin.snoc xs x) u) Xs) →
+      ∃ u : N, L2.lt u k ∧ θ.Realize M (Fin.snoc (Fin.snoc xs x) u) Xs := by
+  obtain ⟨m, k, p, q, hgood, hiff⟩ := exists_maximal_goodBetaWitness hB hI θ hθ xs Xs b
+  refine ⟨k, fun x hxb hsat => ?_⟩
+  obtain ⟨-, j, hjm, hE⟩ := (hiff x).mpr ⟨hxb, hsat⟩
+  obtain ⟨y, hyb, u, huk, hbm, hθyu⟩ := hgood.2 j hjm
+  have hxy : x = y := (hgood.1 j j x y hjm hjm hxb hyb hE ⟨u, huk, hbm⟩).2 rfl
+  exact ⟨u, huk, hxy ▸ hθyu⟩
+
 end WitnessList
 
 /-! ### Bounded `Σ⁰₁` and `Π⁰₁` comprehension and finite-set coding -/
@@ -501,6 +506,38 @@ end WitnessList
 section PublicAPI
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+
+/-- Strong `Σ⁰₁` witness bounding in any model of `basicAxioms` and `Σ⁰₁` induction: for every
+`Σ⁰₁` formula `φ(x, u)` (with number and set parameters) and every bound `b : N`, there is a
+uniform bound `k : N` such that every `x < b` admitting some witness `u` for `φ(x, u)` already
+admits a witness `u < k` [S, II.3.9; DM, 5.5.11]. -/
+theorem exists_witness_bound_sigma01 (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 1)
+    {n s : ℕ} (φ : BareFormula L2 (n + 2) s) (hφ : φ.IsSigma0 1)
+    (xs : Fin n → N) (Xs : Fin s → CodedSet M) (b : N) :
+    ∃ k : N, ∀ x : N, L2.lt x b →
+      (∃ u : N, φ.Realize M (Fin.snoc (Fin.snoc xs x) u) Xs) →
+      ∃ u : N, L2.lt u k ∧ φ.Realize M (Fin.snoc (Fin.snoc xs x) u) Xs := by
+  have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono zero_le_one)
+  by_cases h0 : (∃ⁿ φ).IsSigma00
+  · have hφ0 : φ.IsSigma00 := by
+      rw [BoundedFormula.exN_def, BoundedFormula.isSigma00_not_iff,
+        BoundedFormula.isSigma00_allN_iff] at h0
+      obtain ⟨_, χ, heq, hχ⟩ := h0
+      rw [BoundedFormula.not_def, SecondOrder.BoundedFormula.imp.injEq] at heq
+      obtain ⟨hφeq, -⟩ := heq
+      exact (BoundedFormula.isSigma00_imp_iff.mp
+        (hφeq ▸ (BoundedFormula.isSigma00_ltFormula _ _).imp hχ)).1
+    exact exists_witness_bound_of_isSigma00 hB hI φ hφ0 xs Xs b
+  · obtain ⟨k, hk⟩ := exists_witness_bound_of_isSigma00 hB hI (∃ⁿ φ).boundExN
+      (BoundedFormula.IsArithLevel.exN hφ).isSigma00_boundExN xs Xs b
+    refine ⟨k, fun x hxb ⟨u₀, hu₀⟩ => ?_⟩
+    have hsat : BareFormula.Realize (∃ⁿ φ) M (Fin.snoc xs x) Xs :=
+      BoundedFormula.realize_exN.mpr ⟨u₀, hu₀⟩
+    obtain ⟨w, hwk, hwy⟩ := hk x hxb ((BoundedFormula.realize_iff_exists_boundExN hB hI0).mp hsat)
+    rw [BareFormula.Realize, BoundedFormula.realize_boundExN_exN_of_not_isSigma00 h0] at hwy
+    obtain ⟨u, huw, hφu⟩ := hwy
+    exact ⟨u, L2.lt_trans hB hI0 huw hwk,
+      (BoundedFormula.realize_iff_exists_boundExN hB hI0).mpr ⟨w, hφu⟩⟩
 
 /-- In any model of `basicAxioms` and `Σ⁰₁` induction, every bounded `Σ⁰₁`-definable subset
 (with number and set parameters) has a Gödel `β`-representative [S, II.3.9; DM, 5.5.11]. -/
@@ -518,9 +555,9 @@ theorem exists_representsFiniteSet_bounded_sigma01 (hB : M ⊨ basicAxioms) (hI 
       {i : N | L2.lt i b ∧ φ.Realize M (Fin.snoc xs i) Xs} := by
     ext i
     simp only [Set.mem_ofPred_eq, ψ, BareFormula.Realize, L2.realize_exLtN,
-      realize_betaEntryFormula hB hI0]
+      realize_betaEntryFormula hB hI0, Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty]
     exact (hiff i).trans
-      (and_congr_right fun _ => (BoundedFormula.realize_iff_exists_boundExN hB hI0 hφ).symm)
+      (and_congr_right fun _ => (BoundedFormula.realize_iff_exists_boundExN hB hI0).symm)
   exact ⟨c, heq ▸ hc⟩
 
 /-- Every bounded `Σ⁰₁`-definable subset in a model of `basicAxioms` and `Σ⁰₁` induction has a

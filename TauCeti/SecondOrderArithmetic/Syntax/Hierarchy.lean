@@ -28,7 +28,7 @@ and negation duality for the language `L₂` of second-order arithmetic:
 * `TauCeti.SecondOrder.BoundedFormula.IsArithLevel.induction_sigma01`: induction principle for
   `Σ⁰₁` formulas into a `Σ⁰₀` base case and a non-`Σ⁰₀` existential-quantifier step.
 * `TauCeti.SecondOrder.BoundedFormula.boundExN`: single-witness bounded truncation of leading
-  existential number quantifiers of a `Σ⁰₁` formula.
+  non-`Σ⁰₀` existential number quantifiers of a formula.
 
 ## References
 
@@ -659,20 +659,18 @@ theorem IsArithLevel.induction_sigma01
     · exact exN hψ h0 (ih rfl rfl)
   | allN _ _ => intro hb _; cases hb
 
-/-- Substitution swapping the last two bound number variables. -/
-private def swapLastTwo (n : ℕ) : Fin (n + 2) → L2.Term (α ⊕ Fin (n + 2)) :=
-  Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
-    (&(Fin.last n).castSucc)
-
-/-- Replace every leading unbounded existential number quantifier of a `Σ⁰₁` formula by a bounded
-existential quantifier `< &(Fin.last n)` sharing a single fresh bound variable. -/
+/-- Replace every leading non-`Σ⁰₀` unbounded existential number quantifier `∃ⁿ` of `φ` by a
+bounded existential quantifier `< &(Fin.last n)` sharing a single fresh bound variable. -/
 def boundExN : {n s : ℕ} → BoundedFormula L2 α β n s → BoundedFormula L2 α β (n + 1) s
   | n, _, φ =>
     if φ.IsSigma00 then φ.liftN
     else
       match φ with
       | .imp (.allN (.imp ψ .falsum)) .falsum =>
-        L2.exLtN (&(Fin.last n)) ((boundExN ψ).substBoundN (swapLastTwo n))
+        L2.exLtN (&(Fin.last n))
+          ((boundExN ψ).substBoundN
+            (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
+              (&(Fin.last n).castSucc)))
       | _ => φ.liftN
 termination_by _ _ φ => sizeOf φ
 
@@ -681,11 +679,28 @@ termination_by _ _ φ => sizeOf φ
     (h : φ.IsSigma00) : boundExN φ = φ.liftN := by
   unfold boundExN; simp [h]
 
-private theorem boundExN_exN_of_not_isSigma00 {n s : ℕ}
+/-- On a non-`Σ⁰₀` existential number quantifier `∃ⁿ ψ`, `boundExN` replaces the outer
+quantifier by a bounded existential `< &(Fin.last n)` and swaps the last two bound number
+variables inside `boundExN ψ`. -/
+@[simp] theorem boundExN_exN_of_not_isSigma00 {n s : ℕ}
     {ψ : BoundedFormula L2 α β (n + 1) s} (h : ¬ (∃ⁿ ψ).IsSigma00) :
-    boundExN (∃ⁿ ψ) = L2.exLtN (&(Fin.last n)) ((boundExN ψ).substBoundN (swapLastTwo n)) := by
+    boundExN (∃ⁿ ψ) = L2.exLtN (&(Fin.last n))
+      ((boundExN ψ).substBoundN
+        (Fin.snoc (Fin.snoc (fun i : Fin n => &(i.castSucc.castSucc)) (&(Fin.last (n + 1))))
+          (&(Fin.last n).castSucc))) := by
   conv_lhs => rw [exN_eq_imp_allN]; unfold boundExN
   simp [← exN_eq_imp_allN, h]
+
+/-- On a formula not of the form `∃ⁿ ψ`, `boundExN` simply weakens the bound number context by
+one variable. -/
+theorem boundExN_of_ne_exN {n s : ℕ} {φ : BoundedFormula L2 α β n s}
+    (hne : ∀ ψ, φ ≠ ∃ⁿ ψ) : boundExN φ = φ.liftN := by
+  unfold boundExN
+  split_ifs
+  · rfl
+  · split
+    · exact absurd (exN_eq_imp_allN _).symm (hne _)
+    · rfl
 
 /-- Realizing `boundExN (∃ⁿ ψ)` at witness bound `u` when `∃ⁿ ψ` is not `Σ⁰₀` bounds the
 outermost witness by `u` and passes `u` to `boundExN ψ`. -/
@@ -696,7 +711,7 @@ theorem realize_boundExN_exN_of_not_isSigma00 {N : Type w} [L2.Structure N]
     (boundExN (∃ⁿ ψ)).Realize M v (Fin.snoc xs u) V Xs ↔
       ∃ y : N, L2.lt y u ∧ (boundExN ψ).Realize M v (Fin.snoc (Fin.snoc xs y) u) V Xs := by
   rw [boundExN_exN_of_not_isSigma00 h]
-  simp only [L2.realize_exLtN, swapLastTwo, realize_substBoundN_snoc_snoc,
+  simp only [L2.realize_exLtN, realize_substBoundN_snoc_snoc,
     FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
     Fin.snoc_last, Fin.snoc_castSucc]
 
