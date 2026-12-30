@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.FiniteType
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
+import TauCeti.Analysis.LocallyConvex.SeparatingDual
 
 /-!
 # Delzant polytopes
@@ -82,7 +83,12 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
 
 ## Main results
 
-* `TauCeti.Toric.IsDelzant.isCompact`: a Delzant polytope is compact.
+* `TauCeti.Toric.eq_zero_of_isBounded_facetPolyhedron`,
+  `TauCeti.Toric.finiteDimensional_of_isBounded_facetPolyhedron`: a nonempty bounded facet
+  polyhedron contains no half-line, and with finitely many normals it lives in a finite-dimensional
+  space.
+* `TauCeti.Toric.IsDelzant.finiteDimensional`, `TauCeti.Toric.IsDelzant.isCompact`: a Delzant
+  polytope lives in a finite-dimensional space and is compact.
 * `TauCeti.Toric.IsDelzant.extremePoints_nonempty`: a Delzant polytope has a vertex.
 * `TauCeti.Toric.mem_extremePoints_facetPolyhedron_iff_span_eq_top`: in finite dimension, the
   vertices are the points of the polyhedron at which the active normals span `V`.
@@ -406,6 +412,40 @@ theorem isCompact_facetPolyhedron_of_isBounded [FiniteDimensional ℝ V]
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) : IsCompact (facetPolyhedron i u c) :=
   Metric.isCompact_of_isClosed_isBounded isClosed_facetPolyhedron hb
 
+/-- **A bounded facet polyhedron contains no half-line.** A functional which is nonnegative on
+every facet normal vanishes, as soon as the polyhedron is bounded and nonempty. -/
+theorem eq_zero_of_isBounded_facetPolyhedron
+    (hb : Bornology.IsBounded (facetPolyhedron i u c)) {x : StrongDual ℝ V}
+    (hx : x ∈ facetPolyhedron i u c) {f : StrongDual ℝ V} (hf : ∀ j, 0 ≤ f (i (u j))) :
+    f = 0 := by
+  by_contra h
+  obtain ⟨C, hC⟩ := hb.exists_norm_le
+  have hC₀ : 0 ≤ C := (norm_nonneg x).trans (hC x hx)
+  have hf₀ : 0 < ‖f‖ := norm_pos_iff.2 h
+  set t : ℝ := (2 * C + 1) / ‖f‖ with ht
+  have ht₀ : 0 ≤ t := by positivity
+  have hmem : x + t • f ∈ facetPolyhedron i u c := mem_facetPolyhedron.2 fun j ↦ by
+    have := mem_facetPolyhedron.1 hx j
+    simp only [add_apply, smul_apply, smul_eq_mul]
+    linarith [mul_nonneg ht₀ (hf j)]
+  have htf : ‖t • f‖ = 2 * C + 1 := by
+    rw [norm_smul, Real.norm_of_nonneg ht₀, ht, div_mul_cancel₀ _ hf₀.ne']
+  have := norm_sub_le (x + t • f) x
+  rw [add_sub_cancel_left, htf] at this
+  linarith [hC x hx, hC _ hmem]
+
+/-- A nonempty bounded polyhedron cut out by finitely many facet normals lives in a
+finite-dimensional space. -/
+theorem finiteDimensional_of_isBounded_facetPolyhedron [Finite ι]
+    (hb : Bornology.IsBounded (facetPolyhedron i u c)) (hne : (facetPolyhedron i u c).Nonempty) :
+    FiniteDimensional ℝ V := by
+  obtain ⟨x, hx⟩ := hne
+  -- A functional annihilating every normal vanishes, so `V*` embeds into `ℝ^ι`.
+  have hinj : Function.Injective (LinearMap.pi (facetPairing i u)) :=
+    LinearMap.ker_eq_bot.1 <| (Submodule.eq_bot_iff _).2 fun f hf ↦
+      eq_zero_of_isBounded_facetPolyhedron hb hx fun j ↦ (congrFun hf j).ge
+  exact SeparatingDual.finiteDimensional_strongDual_iff.1 (FiniteDimensional.of_injective _ hinj)
+
 /-- A facet polyhedron is nonempty as soon as it is nonempty whenever there is a constraint,
 since with no constraints it is all of `V*`. -/
 theorem nonempty_facetPolyhedron_of_nonempty_imp
@@ -417,9 +457,10 @@ theorem nonempty_facetPolyhedron_of_nonempty_imp
 /-- **The real normals of a nonempty bounded facet polyhedron span `V`**: `β_ℝ : ℝ^ι → V`,
 `t ↦ Σ_j t_j i(u_j)`, is surjective, since the polyhedron is compact and so has a vertex, at
 which the active normals already span `V`. -/
-theorem surjective_linearCombination_real_of_isBounded [Fintype ι] [FiniteDimensional ℝ V]
+theorem surjective_linearCombination_real_of_isBounded [Fintype ι]
     (hb : Bornology.IsBounded (facetPolyhedron i u c)) (hne : (facetPolyhedron i u c).Nonempty) :
     Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)) := by
+  have := finiteDimensional_of_isBounded_facetPolyhedron hb hne
   obtain ⟨v, hv⟩ := (isCompact_facetPolyhedron_of_isBounded hb).extremePoints_nonempty hne
   rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, eq_top_iff,
     ← (mem_extremePoints_facetPolyhedron_iff_span_eq_top.1 hv).2]
@@ -497,8 +538,7 @@ theorem nonempty : (facetPolyhedron i u c).Nonempty :=
   nonempty_facetPolyhedron_of_nonempty_imp fun ⟨j⟩ ↦
     let ⟨x, hx, _⟩ := hΔ.irredundant j; ⟨x, hx⟩
 
-/-- **The facet normals of a Delzant polytope are nonzero.** This holds without assuming that `V` is
-finite-dimensional; for finite-dimensional `V`, `IsDelzant.isPrimitive` gives more. -/
+/-- **The facet normals of a Delzant polytope are nonzero.** `IsDelzant.isPrimitive` gives more. -/
 theorem ne_zero (j : ι) : u j ≠ 0 := fun h0 ↦ by
   obtain ⟨x, -, hxj⟩ := hΔ.irredundant j
   have hcj : c j = 0 := by
@@ -539,11 +579,14 @@ theorem exists_activeSet_eq_empty (hi : Function.Injective i) :
     ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = ∅ :=
   exists_activeSet_eq_empty_of_irredundant hΔ.irredundant (hΔ.facetPairing_ne_zero hi)
 
-variable [FiniteDimensional ℝ V]
+/-- A Delzant polytope lives in a finite-dimensional space. -/
+theorem finiteDimensional : FiniteDimensional ℝ V :=
+  finiteDimensional_of_isBounded_facetPolyhedron hΔ.isBounded hΔ.nonempty
 
 /-- A Delzant polytope is compact. -/
-theorem isCompact : IsCompact (facetPolyhedron i u c) :=
-  isCompact_facetPolyhedron_of_isBounded hΔ.isBounded
+theorem isCompact : IsCompact (facetPolyhedron i u c) := by
+  have := hΔ.finiteDimensional
+  exact isCompact_facetPolyhedron_of_isBounded hΔ.isBounded
 
 /-- A Delzant polytope has a vertex. -/
 theorem extremePoints_nonempty : ((facetPolyhedron i u c).extremePoints ℝ).Nonempty :=
@@ -717,7 +760,7 @@ theorem isSmoothVertex_nsmul_iff (hm : ∀ j, m j ≠ 0) {y : StrongDual ℝ V} 
 /-- **Labelled Delzant presentations.** The labelled presentation with normals `m j • u j` and
 support constants `m j * c j` is Delzant exactly when every label is one and `(u, c)` is Delzant:
 the normals of a Delzant polytope are primitive, so no label can be different from one. -/
-theorem isDelzant_nsmul_iff [Finite ι] [FiniteDimensional ℝ V] :
+theorem isDelzant_nsmul_iff [Finite ι] :
     IsDelzant i (fun j ↦ m j • u j) (fun j ↦ m j * c j) ↔ (∀ j, m j = 1) ∧ IsDelzant i u c := by
   refine ⟨fun h ↦ ?_, fun ⟨h1, h⟩ ↦ by simpa [h1] using h⟩
   have h1 (j : ι) : m j = 1 := (h.isPrimitive j).eq_one_of_eq_nsmul rfl

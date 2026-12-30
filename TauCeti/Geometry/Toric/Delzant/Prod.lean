@@ -38,10 +38,9 @@ the dual
   `N × N'` made of active normals splits into lattice bases of `N` and of `N'`.
 
 For nonempty factors, the product polyhedron is bounded exactly when both factors are
-(`TauCeti.Toric.isBounded_facetPolyhedron_prod_iff`). Consequently, for finite-dimensional
-spaces, the factors of a Delzant product presentation are Delzant
-(`TauCeti.Toric.IsDelzant.of_prod`). Conversely, for injective lattice maps, the product of
-Delzant presentations is Delzant (`TauCeti.Toric.IsDelzant.prod`).
+(`TauCeti.Toric.isBounded_facetPolyhedron_prod_iff`). Consequently, the factors of a Delzant
+product presentation are Delzant (`TauCeti.Toric.IsDelzant.of_prod`). Conversely, for injective
+lattice maps, the product of Delzant presentations is Delzant (`TauCeti.Toric.IsDelzant.prod`).
 Irredundancy of a facet `(u j, 0)` of the product uses a point of `Δ'` on no facet of `Δ'`, which a
 Delzant polytope has (`TauCeti.Toric.IsDelzant.exists_activeSet_eq_empty`). Together these give
 `TauCeti.Toric.isDelzant_prod_iff`.
@@ -57,12 +56,11 @@ Delzant polytope has (`TauCeti.Toric.IsDelzant.exists_activeSet_eq_empty`). Toge
 * `TauCeti.Toric.isSmoothVertex_prod_iff`: smooth vertices of the product.
 * `TauCeti.Toric.isBounded_facetPolyhedron_prod_iff`: for nonempty factors, the product is bounded
   exactly when both factors are.
-* `TauCeti.Toric.IsDelzant.of_prod`: for finite-dimensional spaces, the factors of a Delzant
-  product are Delzant.
+* `TauCeti.Toric.IsDelzant.of_prod`: the factors of a Delzant product are Delzant.
 * `TauCeti.Toric.IsDelzant.prod`: for injective lattice maps, the product of Delzant polytopes is
   Delzant.
-* `TauCeti.Toric.isDelzant_prod_iff`: for injective lattice maps into finite-dimensional spaces,
-  the product is Delzant exactly when both factors are.
+* `TauCeti.Toric.isDelzant_prod_iff`: for injective lattice maps, the product is Delzant exactly
+  when both factors are.
 
 ## References
 
@@ -226,15 +224,17 @@ namespace IsDelzant
 
 variable [Finite ι] [Finite ι']
 
-/-- **Factors of a Delzant product.** For finite-dimensional spaces, if the product presentation
-`(prodNormal u u', Sum.elim c c')` is Delzant, then so are both factors. -/
-theorem of_prod [FiniteDimensional ℝ V] [FiniteDimensional ℝ V']
+/-- **Factors of a Delzant product.** If the product presentation `(prodNormal u u', Sum.elim c c')`
+is Delzant, then so are both factors. -/
+theorem of_prod
     (h : IsDelzant (i.prodMap i') (prodNormal u u') (Sum.elim c c')) :
     IsDelzant i u c ∧ IsDelzant i' u' c' := by
   -- The factors are the projections of the nonempty bounded product.
   obtain ⟨x, hx⟩ := h.nonempty
   rw [← ContinuousLinearMap.coprod_comp_inl_inr x, coprod_mem_facetPolyhedron_prod_iff] at hx
   obtain ⟨hbdd₁, hbdd₂⟩ := (isBounded_facetPolyhedron_prod_iff ⟨_, hx.1⟩ ⟨_, hx.2⟩).1 h.isBounded
+  have := finiteDimensional_of_isBounded_facetPolyhedron hbdd₁ ⟨_, hx.1⟩
+  have := finiteDimensional_of_isBounded_facetPolyhedron hbdd₂ ⟨_, hx.2⟩
   obtain ⟨z, hz⟩ := (isCompact_facetPolyhedron_of_isBounded hbdd₁).extremePoints_nonempty ⟨_, hx.1⟩
   obtain ⟨z', hz'⟩ :=
     (isCompact_facetPolyhedron_of_isBounded hbdd₂).extremePoints_nonempty ⟨_, hx.2⟩
@@ -278,11 +278,9 @@ theorem prod (hi : Function.Injective i) (hi' : Function.Injective i') (h : IsDe
 
 end IsDelzant
 
-/-- **Products of Delzant polytopes.** For injective lattice maps into finite-dimensional spaces,
-the product presentation `(prodNormal u u', Sum.elim c c')` is Delzant exactly when both factors
-are. -/
-theorem isDelzant_prod_iff [Finite ι] [Finite ι'] [FiniteDimensional ℝ V]
-    [FiniteDimensional ℝ V']
+/-- **Products of Delzant polytopes.** For injective lattice maps, the product presentation
+`(prodNormal u u', Sum.elim c c')` is Delzant exactly when both factors are. -/
+theorem isDelzant_prod_iff [Finite ι] [Finite ι']
     (hi : Function.Injective i) (hi' : Function.Injective i') :
     IsDelzant (i.prodMap i') (prodNormal u u') (Sum.elim c c') ↔
       IsDelzant i u c ∧ IsDelzant i' u' c' :=

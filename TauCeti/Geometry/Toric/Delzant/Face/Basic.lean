@@ -218,7 +218,7 @@ include hΔ
 
 /-- **Delzant polytopes are simple.** The normals of the facets through a point of a Delzant
 polytope are linearly independent: they are among the normals at a vertex. -/
-theorem linearIndepOn_activeSet [FiniteDimensional ℝ V] (hx : x ∈ facetPolyhedron i u c) :
+theorem linearIndepOn_activeSet (hx : x ∈ facetPolyhedron i u c) :
     LinearIndepOn ℤ u (activeSet (facetPairing i u) c x) := by
   obtain ⟨v, hvs, hsub⟩ := hΔ.exists_isSmoothVertex_activeSet_subset hx
   exact (isSmoothVertex_iff_linearIndepOn.1 hvs).1.mono hsub
@@ -233,13 +233,13 @@ theorem linearIndepOn_real_activeSet (hi : IsIntegralLattice i)
     hi.isBaseChange.liftBaseChange_injective).2 (hΔ.linearIndepOn_activeSet hx)
 
 /-- The normals of the facets cutting out a nonempty face are linearly independent. -/
-theorem linearIndepOn_of_nonempty [FiniteDimensional ℝ V] (hs : (facetFace i u c s).Nonempty) :
+theorem linearIndepOn_of_nonempty (hs : (facetFace i u c s).Nonempty) :
     LinearIndepOn ℤ u s := by
   obtain ⟨x, hx, hxs⟩ := hs
   exact (hΔ.linearIndepOn_activeSet hx).mono hxs
 
 /-- At most `rank N` facets meet at a point of a Delzant polytope. -/
-theorem ncard_activeSet_le [FiniteDimensional ℝ V]
+theorem ncard_activeSet_le
     (hx : x ∈ facetPolyhedron i u c) :
     (activeSet (facetPairing i u) c x).ncard ≤ Module.finrank ℤ N := by
   obtain ⟨v, hvs, hsub⟩ := hΔ.exists_isSmoothVertex_activeSet_subset hx

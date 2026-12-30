@@ -230,7 +230,7 @@ polytope: the moment polytope of `ℂPⁿ` for `n = #κ`. -/
 theorem isDelzant_simplex [Nonempty κ] {a : ℝ} (ha : 0 < a) :
     IsDelzant ((Int.castAddHom ℝ).compLeft κ) (simplexNormal κ) (simplexSupport a) := by
   rw [← weightedSimplexNormal_one]
-  exact (isDelzant_weightedSimplex_iff ha fun _ ↦ one_ne_zero).2 fun _ ↦ rfl
+  exact (isDelzant_weightedSimplex_iff ha).2 fun _ ↦ rfl
 
 /-! ### The edge vectors -/
 

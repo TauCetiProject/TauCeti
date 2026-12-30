@@ -91,10 +91,10 @@ Lerman–Tolman's smoothness criterion, unit labels do not suffice without unimo
 * `TauCeti.Toric.card_quotient_labeledActiveLattice_weightedSimplex_zero`,
   `TauCeti.Toric.card_quotient_labeledActiveLattice_weightedSimplex_smul_proj`: the orders of the
   structure groups over the vertices.
-* `TauCeti.Toric.isDelzant_weightedSimplex_iff`: the weighted simplex is Delzant exactly when all
-  weights are one.
-* `TauCeti.Toric.isDelzant_nsmul_weightedSimplex_iff`: its labeled presentation is Delzant exactly
-  when all labels and all weights are one.
+* `TauCeti.Toric.isDelzant_weightedSimplex_iff`: for `a > 0` and nonempty `κ`, the weighted simplex
+  is Delzant exactly when all weights are one.
+* `TauCeti.Toric.isDelzant_nsmul_weightedSimplex_iff`: under the same hypotheses, its labeled
+  presentation is Delzant exactly when all labels and all weights are one.
 
 ## References
 
@@ -626,30 +626,40 @@ theorem forall_span_activeSet_weightedSimplex_eq_top_iff (hw : ∀ k, w k ≠ 0)
 
 /-! ### Delzant weighted simplices -/
 
-/-- **The weighted simplex is Delzant exactly when all weights are one**, for `a > 0`, nonempty
-`κ` and positive weights. Then it is the standard simplex, the moment polytope of `ℂPⁿ`; otherwise
-the vertex cone at `(a / w p) e p*` with `w p > 1` has index `w p` and is not unimodular. -/
-theorem isDelzant_weightedSimplex_iff [Nonempty κ] (ha : 0 < a) (hw : ∀ k, w k ≠ 0) :
+/-- **The weighted simplex is Delzant exactly when all weights are one**, for `a > 0` and nonempty
+`κ`. Then it is the standard simplex, the moment polytope of `ℂPⁿ`. Otherwise it is not Delzant: a
+weight `w p > 1` gives a vertex cone at `(a / w p) e p*` of index `w p`, which is not unimodular,
+and a weight `w p = 0` makes the polyhedron unbounded. -/
+theorem isDelzant_weightedSimplex_iff [Nonempty κ] (ha : 0 < a) :
     IsDelzant ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w) (simplexSupport a) ↔
       ∀ k, w k = 1 := by
-  rw [isDelzant_iff_isRationalSimple, forall_span_activeSet_weightedSimplex_eq_top_iff hw ha]
-  refine ⟨And.right, fun h ↦ ⟨isRationalSimple_weightedSimplex ha hw ?_, h⟩⟩
-  -- With all weights one, any coordinate functional sends `w` to `1`.
-  obtain ⟨k⟩ := ‹Nonempty κ›
-  exact isPrimitive_def.2 ⟨LinearMap.proj k, by simp [h]⟩
+  by_cases hw : ∀ k, w k ≠ 0
+  · rw [isDelzant_iff_isRationalSimple, forall_span_activeSet_weightedSimplex_eq_top_iff hw ha]
+    refine ⟨And.right, fun h ↦ ⟨isRationalSimple_weightedSimplex ha hw ?_, h⟩⟩
+    -- With all weights one, any coordinate functional sends `w` to `1`.
+    obtain ⟨k⟩ := ‹Nonempty κ›
+    exact isPrimitive_def.2 ⟨LinearMap.proj k, by simp [h]⟩
+  refine iff_of_false (fun h ↦ ?_) fun h ↦ hw fun k ↦ by simp [h k]
+  obtain ⟨k, hk⟩ : ∃ k, w k = 0 := by simpa using hw
+  -- With `w k = 0`, the `k`-th coordinate functional spans a half-line in the polyhedron.
+  have h0 : (0 : StrongDual ℝ (κ → ℝ)) ∈ facetPolyhedron ((Int.castAddHom ℝ).compLeft κ)
+      (weightedSimplexNormal w) (simplexSupport a) :=
+    mem_facetPolyhedron_weightedSimplex_iff.2 (by simp [ha.le])
+  have hf : coordFunctional (Pi.single k 1) = 0 :=
+    eq_zero_of_isBounded_facetPolyhedron h.isBounded h0 fun o ↦ by
+      rw [(coordFunctional _).apply_eq_sum_smul_single
+        ((Int.castAddHom ℝ).compLeft κ (weightedSimplexNormal w o))]
+      cases o <;> simp [coordFunctional_apply_single, Pi.single_apply, hk, apply_ite]
+  simpa [coordFunctional_apply_single] using DFunLike.congr_fun hf (Pi.single k 1)
 
-/-- **Labeled weighted simplices.** For `a > 0`, nonempty `κ`, positive weights with a primitive
-weight vector and natural-number labels `m`, the labeled presentation `(m o • u o, m o * c o)` of
-the
-weighted simplex is Delzant exactly when all labels and all weights are one. In Lerman–Tolman's
-smoothness criterion both conditions are needed: with unit labels and a weight `w p > 1`, the
-labeled weighted simplex is not Delzant. -/
-theorem isDelzant_nsmul_weightedSimplex_iff [Nonempty κ] (ha : 0 < a) (hw : ∀ k, w k ≠ 0)
-    (hprim : IsPrimitive fun k ↦ (w k : ℤ)) {m : Option κ → ℕ} :
+/-- **Labeled weighted simplices.** For `a > 0`, nonempty `κ` and natural-number labels `m`, the
+labeled presentation `(m o • u o, m o * c o)` of the weighted simplex is Delzant exactly when all
+labels and all weights are one. In Lerman–Tolman's smoothness criterion both conditions are needed:
+with unit labels and a weight `w p > 1`, the labeled weighted simplex is not Delzant. -/
+theorem isDelzant_nsmul_weightedSimplex_iff [Nonempty κ] (ha : 0 < a) {m : Option κ → ℕ} :
     IsDelzant ((Int.castAddHom ℝ).compLeft κ) (fun o ↦ m o • weightedSimplexNormal w o)
         (fun o ↦ m o * simplexSupport a o) ↔
       (∀ o, m o = 1) ∧ ∀ k, w k = 1 := by
-  rw [(isRationalSimple_weightedSimplex ha hw hprim).isDelzant_nsmul_iff,
-    forall_span_activeSet_weightedSimplex_eq_top_iff hw ha]
+  rw [TauCeti.Toric.isDelzant_nsmul_iff, isDelzant_weightedSimplex_iff ha]
 
 end TauCeti.Toric
