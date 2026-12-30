@@ -221,9 +221,11 @@ private theorem kerrStarMetric_self_of_orthogonal (hΞ : knadsXi a Λ ≠ 0)
   ring
 
 /-- **The Kerr-star metric is Lorentzian** where `Ξ`, `ρ²` and `sin θ` do not vanish and `Δ_θ > 0`,
-with no condition on `Δ_r`: it extends across the horizons. If `Ξ > 0`, then `Δ_θ > 0` everywhere. -/
+with no condition on `Δ_r`: it extends across the horizons. If `Ξ > 0`, then `Δ_θ > 0`
+everywhere. -/
 theorem isLorentzian_toBilinForm_kerrStarMetric (hΞ : knadsXi a Λ ≠ 0)
-    (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (hΔ : 0 < knadsDeltaTheta a Λ (x 2)) (hθ : sin (x 2) ≠ 0) :
+    (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (hΔ : 0 < knadsDeltaTheta a Λ (x 2))
+    (hθ : sin (x 2) ≠ 0) :
     (kerrStarMetric M a e Λ x).toBilinForm.IsLorentzian := by
   refine LinearMap.BilinForm.isLorentzian_iff_exists_apply_self_neg.mpr
     ⟨isSymm_toBilinForm_kerrStarMetric, _,
@@ -265,7 +267,8 @@ theorem isInvertible_kerrStarMetric (hΞ : knadsXi a Λ ≠ 0) (hρ : knadsRhoSq
     (hΔθ : knadsDeltaTheta a Λ (x 2) ≠ 0) (hθ : sin (x 2) ≠ 0) :
     (kerrStarMetric M a e Λ x).IsInvertible := by
   refine ContinuousLinearMap.isInvertible_iff_nondegenerate_toBilinForm.mpr <|
-    LinearMap.BilinForm.Nondegenerate.of_det_ne_zero _ (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis ?_
+    LinearMap.BilinForm.Nondegenerate.of_det_ne_zero _
+      (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis ?_
   rw [det_toMatrix_kerrStarMetric hΔθ]
   exact neg_ne_zero.mpr (by positivity)
 
@@ -437,7 +440,9 @@ theorem isNullHypersurface_kerrStarLorentzianMetric_iff [Nonempty S] {F : S → 
 
 /-- The timelike vector field `(r² + a²) ∂_v + a ∂_{φ_*} - Ξ⁻¹(1 + Δ_r²) ∂_r` of the Kerr-star
 metric. -/
-def kerrStarTimeField : (kerrStarLorentzianMetric U M a e Λ hΞ hU k).TimelikeVectorField where
+def kerrStarTimeField (U : Opens (EuclideanSpace ℝ (Fin 4))) (M a e Λ : ℝ) (hΞ : 0 < knadsXi a Λ)
+    (hU : ∀ x ∈ U, knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ sin (x 2) ≠ 0) (k : ℕ∞ω := ∞) :
+    (kerrStarLorentzianMetric U M a e Λ hΞ hU k).TimelikeVectorField where
   toFun x := (tangentSpaceOpenEquiv x).symm (kerrStarTimeVector M a e Λ x)
   continuous_toFun := by
     have h : ContDiff ℝ 0 (kerrStarTimeVector M a e Λ) := by
@@ -454,34 +459,38 @@ def kerrStarTimeField : (kerrStarLorentzianMetric U M a e Λ hΞ hU k).TimelikeV
 /-- The field `kerrStarTimeField` has the components `kerrStarTimeVector`. -/
 @[simp]
 theorem kerrStarTimeField_apply (x : U) :
-    kerrStarTimeField (M := M) (e := e) (k := k) hΞ hU x = kerrStarTimeVector M a e Λ x :=
+    kerrStarTimeField U M a e Λ hΞ hU k x = kerrStarTimeVector M a e Λ x :=
   tangentSpaceOpenEquiv_symm_apply (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))) x _
 
 /-- The **time orientation of the Kerr-star metric** for which `-∂_r` is future-directed. -/
-def kerrStarTimeOrientation : (kerrStarLorentzianMetric U M a e Λ hΞ hU k).TimeOrientation :=
-  .mk (kerrStarTimeField hΞ hU)
+def kerrStarTimeOrientation (U : Opens (EuclideanSpace ℝ (Fin 4))) (M a e Λ : ℝ)
+    (hΞ : 0 < knadsXi a Λ)
+    (hU : ∀ x ∈ U, knadsRhoSq a (x 1) (x 2) ≠ 0 ∧ sin (x 2) ≠ 0) (k : ℕ∞ω := ∞) :
+    (kerrStarLorentzianMetric U M a e Λ hΞ hU k).TimeOrientation :=
+  .mk (kerrStarTimeField U M a e Λ hΞ hU k)
 
 /-- The time orientation is the class of `kerrStarTimeField`. -/
 theorem kerrStarTimeOrientation_eq_mk :
-    kerrStarTimeOrientation (M := M) (e := e) (k := k) hΞ hU = .mk (kerrStarTimeField hΞ hU) :=
+    kerrStarTimeOrientation U M a e Λ hΞ hU k = .mk (kerrStarTimeField U M a e Λ hΞ hU k) :=
   (rfl)
 
 /-- A vector is future-directed causal when it is causal for the bilinear form `kerrStarMetric` and
 pairs negatively with `kerrStarTimeVector`. -/
 theorem isFutureCausal_kerrStarTimeOrientation_iff {x : U} {v : EuclideanSpace ℝ (Fin 4)} :
-    (kerrStarTimeOrientation (M := M) (e := e) (k := k) hΞ hU).IsFutureCausal (x := x) v ↔
+    (kerrStarTimeOrientation U M a e Λ hΞ hU k).IsFutureCausal (x := x) v ↔
       (kerrStarMetric M a e Λ x).toBilinForm.IsCausal v ∧
         kerrStarMetric M a e Λ x (kerrStarTimeVector M a e Λ x) v < 0 := by
   rw [kerrStarTimeOrientation_eq_mk]
   refine LorentzianMetric.TimeOrientation.isFutureCausal_mk_iff.trans ?_
-  rw [(kerrStarLorentzianMetric U M a e Λ hΞ hU k).apply_comm x v (kerrStarTimeField hΞ hU x),
-    kerrStarTimeField_apply, kerrStarLorentzianMetric_eq_kerrStarMetric]
+  rw [(kerrStarLorentzianMetric U M a e Λ hΞ hU k).apply_comm x v
+      (kerrStarTimeField U M a e Λ hΞ hU k x), kerrStarTimeField_apply,
+    kerrStarLorentzianMetric_eq_kerrStarMetric]
   -- The tangent space at a point of `U` is the model space by definition.
   exact Iff.rfl
 
 /-- The null vector `-∂_r` is future-directed: `r` decreases along the ingoing null curves. -/
 theorem isFutureCausal_kerrStarTimeOrientation_neg_single_one (x : U) :
-    (kerrStarTimeOrientation (M := M) (e := e) (k := k) hΞ hU).IsFutureCausal (x := x)
+    (kerrStarTimeOrientation U M a e Λ hΞ hU k).IsFutureCausal (x := x)
       (-EuclideanSpace.single 1 1 : EuclideanSpace ℝ (Fin 4)) := by
   have hρ := (hU x x.property).1
   have hρ' := (knadsRhoSq_nonneg a _ _).lt_of_ne' hρ
@@ -495,7 +504,7 @@ theorem isFutureCausal_kerrStarTimeOrientation_neg_single_one (x : U) :
 future-directed causal exactly where `Δ_r ≥ 0`. At a zero of `Δ_r` it is the future-directed null
 normal of the horizon. -/
 theorem isFutureCausal_kerrStarTimeOrientation_knadsCarterVector_iff (x : U) :
-    (kerrStarTimeOrientation (M := M) (e := e) (k := k) hΞ hU).IsFutureCausal (x := x)
+    (kerrStarTimeOrientation U M a e Λ hΞ hU k).IsFutureCausal (x := x)
       (knadsCarterVector a x) ↔ 0 ≤ knadsDeltaR M a e Λ ((x : EuclideanSpace ℝ (Fin 4)) 1) := by
   have hρ := (hU x x.property).1
   have hρ' := (knadsRhoSq_nonneg a _ _).lt_of_ne' hρ

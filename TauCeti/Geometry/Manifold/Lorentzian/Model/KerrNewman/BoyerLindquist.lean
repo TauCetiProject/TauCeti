@@ -30,6 +30,8 @@ metric, whatever the sign of `Δ_r`. For `Ξ > 0` the Kerr-star metric is theref
 * `TauCeti.Manifold.knadsLorentzianMetric`: the Lorentzian metric `g` on an open subset of
   `{ρ² ≠ 0, Δ_r ≠ 0, sin θ ≠ 0}`.
 * `TauCeti.Manifold.kerrStarChart`: the map `(t, r, θ, φ) ↦ (t + T(r), r, θ, φ + P(r))`.
+* `TauCeti.Manifold.knadsMetricIsometryEquiv`: the isometry from `g` to the Kerr-star form at a
+  point, which is the derivative of this map.
 
 ## Main results
 
@@ -178,7 +180,7 @@ theorem fderiv_kerrStarChart_apply {T P : ℝ → ℝ}
 
 /-- The pull-back at a point: the Kerr-star form of `v + (Ξ/Δ_r) dr(v) ((r² + a²) ∂_v + a ∂_{φ_*})`
 is the Boyer–Lindquist form of `v`. -/
-private theorem kerrStarMetric_add_smul_knadsCarterVector (hΞ : knadsXi a Λ ≠ 0)
+theorem kerrStarMetric_add_smul_knadsCarterVector (hΞ : knadsXi a Λ ≠ 0)
     (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (hΔ : knadsDeltaR M a e Λ (x 1) ≠ 0)
     (v w : EuclideanSpace ℝ (Fin 4)) :
     kerrStarMetric M a e Λ x
@@ -232,7 +234,7 @@ theorem knadsPotential_fderiv_kerrStarChart {T P : ℝ → ℝ}
 
 /-- The derivative of the change of coordinates to Kerr-star coordinates, a transvection, is an
 isometry from the Boyer–Lindquist form to the Kerr-star form. -/
-private def knadsIsometryEquiv (hΞ : knadsXi a Λ ≠ 0) (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0)
+def knadsMetricIsometryEquiv (hΞ : knadsXi a Λ ≠ 0) (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0)
     (hΔ : knadsDeltaR M a e Λ (x 1) ≠ 0) :
     (knadsMetric M a e Λ x).toBilinForm.IsometryEquiv (kerrStarMetric M a e Λ x).toBilinForm where
   toLinearEquiv := LinearEquiv.transvection
@@ -244,13 +246,24 @@ private def knadsIsometryEquiv (hΞ : knadsXi a Λ ≠ 0) (hρ : knadsRhoSq a (x
       ContinuousLinearMap.toBilinForm_apply]
     exact kerrStarMetric_add_smul_knadsCarterVector hΞ hρ hΔ v w
 
-/-- **The Boyer–Lindquist metric is Lorentzian** where `Ξ`, `ρ²`, `Δ_r` and `sin θ` do not vanish and
-`Δ_θ > 0`, so on both sides of every zero of `Δ_r`. If `Ξ > 0`, then `Δ_θ > 0` everywhere. -/
+/-- The isometry `knadsMetricIsometryEquiv` is `v ↦ v + (Ξ/Δ_r) dr(v) ((r² + a²) ∂_v + a ∂_{φ_*})`,
+as in `fderiv_kerrStarChart_apply`. -/
+@[simp]
+theorem knadsMetricIsometryEquiv_apply (hΞ : knadsXi a Λ ≠ 0)
+    (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (hΔ : knadsDeltaR M a e Λ (x 1) ≠ 0)
+    (v : EuclideanSpace ℝ (Fin 4)) :
+    knadsMetricIsometryEquiv hΞ hρ hΔ v =
+      v + v 1 • (knadsXi a Λ / knadsDeltaR M a e Λ (x 1)) • knadsCarterVector a x :=
+  -- An isometry is applied through its underlying linear equivalence, by definition.
+  LinearMap.transvection.apply ..
+
+/-- **The Boyer–Lindquist metric is Lorentzian** where `Ξ`, `ρ²`, `Δ_r` and `sin θ` do not vanish
+and `Δ_θ > 0`, so on both sides of every zero of `Δ_r`. If `Ξ > 0`, then `Δ_θ > 0` everywhere. -/
 theorem isLorentzian_toBilinForm_knadsMetric (hΞ : knadsXi a Λ ≠ 0)
     (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (hΔ : knadsDeltaR M a e Λ (x 1) ≠ 0)
     (hΔθ : 0 < knadsDeltaTheta a Λ (x 2)) (hθ : sin (x 2) ≠ 0) :
     (knadsMetric M a e Λ x).toBilinForm.IsLorentzian :=
-  (knadsIsometryEquiv hΞ hρ hΔ).isLorentzian_iff.mp
+  (knadsMetricIsometryEquiv hΞ hρ hΔ).isLorentzian_iff.mp
     (isLorentzian_toBilinForm_kerrStarMetric hΞ hρ hΔθ hθ)
 
 /-- **The determinant of the Boyer–Lindquist metric** in the coordinates `(t, r, θ, φ)` is
