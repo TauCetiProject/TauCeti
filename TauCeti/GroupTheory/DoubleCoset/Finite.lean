@@ -14,6 +14,9 @@ public import TauCeti.Algebra.Group.Subgroup.Pointwise
 public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.DoubleCoset.Fiber
+import TauCeti.GroupTheory.DoubleCoset.Inv
+import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.GroupTheory.QuotientGroup.Index
 
 /-!
 # Finiteness of the double-coset quotient
@@ -37,6 +40,9 @@ for `Nat.card`.
 ## Main statements
 
 * `TauCeti.finite_doubleCosetQuotient`: `H \ G / K` is finite when `K` has finite index in `G`.
+* `TauCeti.finite_doubleCosetQuotient_of_finiteIndex_left`: the same when `H` has finite index.
+* `Subgroup.finite_doubleCosetQuotient_of_finiteIndex_sup`: for normal `H`, it suffices that `H ⊔ K`
+  has finite index.
 * `TauCeti.finite_doubleCoset_of_le`: for `J ≤ K` of finite relative index, `Γ \ G / J` is
   finite when `Γ \ G / K` is.
 * `Subgroup.natCard_doubleCosetQuotient_le_mul_relIndex`: the count of `Γ \ G / J` is at most
@@ -80,6 +86,13 @@ instance finite_doubleCosetQuotient (H K : Subgroup G) [K.FiniteIndex] :
     Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
   Finite.of_surjective (fun t : G ⧸ K => DoubleCoset.mk H K t.out) fun d =>
     ⟨QuotientGroup.mk d.out, (doubleCosetMk_out_mk H K d.out).trans (DoubleCoset.out_eq' d)⟩
+
+/-- **The double cosets `H \ G / K` are finite when `H` has finite index**: inversion
+(`DoubleCoset.quotientInvEquiv`) identifies them with `K \ G / H`, which is finite by
+`TauCeti.finite_doubleCosetQuotient`. -/
+instance finite_doubleCosetQuotient_of_finiteIndex_left (H K : Subgroup G) [H.FiniteIndex] :
+    Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) :=
+  Finite.of_equiv _ (DoubleCoset.quotientInvEquiv K H)
 
 /-- **The double-coset size formula**: `|KsH| · |K ⊓ sHs⁻¹| = |K| · |H|`.
 
@@ -170,6 +183,16 @@ end TauCeti
 namespace Subgroup
 
 variable {G : Type*} [Group G]
+
+/-- If `H` is normal, for example if `G` is commutative, then the double cosets `H \ G / K` are the
+cosets of `H ⊔ K`, so they are finite in number when `H ⊔ K` has finite index. -/
+theorem finite_doubleCosetQuotient_of_finiteIndex_sup (H K : Subgroup G) [H.Normal]
+    [(H ⊔ K).FiniteIndex] : Finite (DoubleCoset.Quotient (H : Set G) (K : Set G)) := by
+  -- The projection `G → G ⧸ H` embeds `H \ G / K` into `⊥ \ (G ⧸ H) / K'`, `K'` the image of `K`.
+  have : (K.map (QuotientGroup.mk' H)).FiniteIndex :=
+    ⟨by rw [index_map_mk'_eq_index_sup, sup_comm]; exact FiniteIndex.index_ne_zero⟩
+  exact .of_injective _ <| DoubleCoset.quotientMap_injective (φ := QuotientGroup.mk' H) (H' := ⊥)
+    (by rw [MonoidHom.comap_bot, QuotientGroup.ker_mk']) rfl
 
 /-- Shrinking the right-hand level multiplies the double-coset count by at most `[K : J]`. -/
 theorem natCard_doubleCosetQuotient_le_mul_relIndex (Γ : Subgroup G)

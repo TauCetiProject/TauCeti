@@ -540,12 +540,12 @@ theorem eventually_eq_of_floer_atTop
   have h₀ : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
   have hy0 : Tendsto (fun k ↦ y k 0) atTop (𝓝 (x 0)) :=
     (he.continuous.isClosedEmbedding he_inj).isEmbedding.tendsto_nhds_iff.2 <|
-      Tendsto.tendsto_of_forall_tendsto (f := fun k s ↦ e (u k (s, 0)))
+      Tendsto.tendsto_of_eventually_tendsto (f := fun k s ↦ e (u k (s, 0)))
         (Metric.tendsto_nhds.2 fun ε hε ↦ by
           obtain ⟨R, hR⟩ := exists_eventually_forall_dist_lt_of_floer_atTop hω hH hHper hJ hX he
             he_inj hde hc hJc hiso hu hper hfl hE hconv hv hε
           exact (hR.prod_mk (eventually_ge_atTop R)).mono fun p hp ↦ hp.1 p.2 hp.2 0 h₀)
-        fun k ↦ (huy k).tendsto_at h₀
+        (.of_forall fun k ↦ (huy k).tendsto_at h₀)
   -- The orbit `x` is isolated, and `y_k` starts close to `x 0`.
   exact (hy0.eventually (hiso x hx)).mono fun k hk ↦ hk (y k) (hy k) rfl
 
@@ -585,12 +585,12 @@ theorem eventually_eq_of_floer_atBot
   have h₀ : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
   have hy0 : Tendsto (fun k ↦ y k 0) atTop (𝓝 (x 0)) :=
     (he.continuous.isClosedEmbedding he_inj).isEmbedding.tendsto_nhds_iff.2 <|
-      Tendsto.tendsto_of_forall_tendsto (f := fun k s ↦ e (u k (s, 0)))
+      Tendsto.tendsto_of_eventually_tendsto (f := fun k s ↦ e (u k (s, 0)))
         (Metric.tendsto_nhds.2 fun ε hε ↦ by
           obtain ⟨R, hR⟩ := exists_eventually_forall_dist_lt_of_floer_atBot hω hH hHper hJ hX he
             he_inj hde hc hJc hiso hu hper hfl hE hconv hv hε
           exact (hR.prod_mk (eventually_le_atBot R)).mono fun p hp ↦ hp.1 p.2 hp.2 0 h₀)
-        fun k ↦ (huy k).tendsto_at h₀
+        (.of_forall fun k ↦ (huy k).tendsto_at h₀)
   exact (hy0.eventually (hiso x hx)).mono fun k hk ↦ hk (y k) (hy k) rfl
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

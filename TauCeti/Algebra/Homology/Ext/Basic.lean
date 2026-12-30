@@ -14,6 +14,7 @@ public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import Mathlib.Algebra.FiveLemma
+import TauCeti.Algebra.Exact.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
@@ -69,7 +70,11 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   `S.X₂` is injective
   (`CategoryTheory.ShortComplex.ShortExact.extClass_postcomp_bijective_of_injective`);
 * in degree one, the connecting map kills the class of `a : X ⟶ S.X₃` exactly when `a` lifts
-  along `S.g` (`CategoryTheory.ShortComplex.ShortExact.mk₀_comp_extClass_eq_zero_iff`), and every
+  along `S.g` (`CategoryTheory.ShortComplex.ShortExact.mk₀_comp_extClass_eq_zero_iff`), dually
+  pushing `hS.extClass` forward along `a : S.X₁ ⟶ Y` vanishes exactly when `a` extends along `S.f`
+  (`CategoryTheory.ShortComplex.ShortExact.extClass_comp_mk₀_eq_zero_iff`), and `hS.extClass = 0`
+  iff `S.f` is a split monomorphism
+  (`CategoryTheory.ShortComplex.ShortExact.extClass_eq_zero_iff_isSplitMono`); moreover every
   class of `Ext¹(X, S.X₁)` comes from such a morphism when `Ext¹(X, S.X₂) = 0`, for instance when
   `S.X₂` is injective (`CategoryTheory.ShortComplex.ShortExact.exists_mk₀_comp_extClass_eq`);
 * restriction along `S.f` is a bijection `Extⁿ⁺¹(S.X₂, Y) ⟶ Extⁿ⁺¹(S.X₁, Y)` when the cokernel
@@ -80,9 +85,13 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   second and bijectivity on the third terms in degree `j` give bijectivity on the first terms in
   degree `j + 1` (`CategoryTheory.ShortComplex.ShortExact.postcomp_mk₀_τ₁_bijective`);
 * the contravariant connecting maps are natural in the short exact sequence
-  (`CategoryTheory.ShortComplex.ShortExact.mk₀_τ₃_comp_extClass_comp`);
+  (`CategoryTheory.ShortComplex.ShortExact.mk₀_τ₃_comp_extClass_comp`), and the extension classes
+  of an objectwise short exact sequence of functors are natural in the object
+  (`CategoryTheory.Abelian.Ext.mk₀_map_comp_extClass`);
 * precomposition with `S.g` is injective on `Extⁿ(-, Y)` when precomposition with `S.f` is onto
   `Extⁿ⁻¹(S.X₁, Y)` (`CategoryTheory.ShortComplex.ShortExact.precomp_mk₀_g_injective`);
+* postcomposition with `S.f` is injective on `Extⁿ⁺¹(P, -)` when postcomposition with `S.g` is onto
+  `Extⁿ(P, S.X₃)` (`CategoryTheory.ShortComplex.ShortExact.postcomp_mk₀_f_injective`);
 * extension of morphisms along a short exact sequence `S` whose cokernel `S.X₃` has
   `Ext¹(S.X₃, Y) = 0` (`CategoryTheory.ShortComplex.ShortExact.exists_f_comp_eq_of_ext_eq_zero`),
   and conversely when `S.X₂` is projective
@@ -579,6 +588,22 @@ theorem mk₀_comp_extClass_eq_zero_iff {X : C} (a : X ⟶ S.X₃) :
     simpa only [← Ext.mk₀_comp_mk₀, Ext.mk₀_addEquiv₀_apply] using hb
   · rw [← hb, ← Ext.mk₀_comp_mk₀_assoc, hS.comp_extClass, Ext.comp_zero]
 
+/-- **Extending along the kernel inclusion.** If `S` is short exact, pushing the extension class
+forward along `a : S.X₁ ⟶ Y` vanishes exactly when `a` extends along `S.f`. -/
+theorem extClass_comp_mk₀_eq_zero_iff {Y : C} (a : S.X₁ ⟶ Y) :
+    hS.extClass.comp (Ext.mk₀ a) (add_zero 1) = 0 ↔ ∃ b : S.X₂ ⟶ Y, S.f ≫ b = a := by
+  refine ⟨fun h ↦ ?_, fun ⟨b, hb⟩ ↦ ?_⟩
+  · obtain ⟨b, hb⟩ := Ext.contravariant_sequence_exact₁ hS Y (Ext.mk₀ a) rfl h
+    refine ⟨Ext.addEquiv₀ b, (Ext.mk₀_bijective _ _).1 ?_⟩
+    simpa only [← Ext.mk₀_comp_mk₀, Ext.mk₀_addEquiv₀_apply] using hb
+  · rw [← hb, ← Ext.mk₀_comp_mk₀, hS.extClass_comp_assoc]
+
+/-- The extension class of a short exact sequence vanishes if and only if its monomorphism
+splits. -/
+theorem extClass_eq_zero_iff_isSplitMono : hS.extClass = 0 ↔ IsSplitMono S.f := by
+  rw [← Ext.comp_mk₀_id hS.extClass, hS.extClass_comp_mk₀_eq_zero_iff]
+  exact ⟨fun ⟨w, hw⟩ ↦ ⟨⟨w, hw⟩⟩, fun ⟨⟨h⟩⟩ ↦ ⟨h.retraction, h.id⟩⟩
+
 /-- **Restriction to a subobject with projective quotient**: if `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is
 short exact and `S.X₃` is projective, precomposition with `S.f` is a bijection
 `Extⁿ⁺¹(S.X₂, Y) ⟶ Extⁿ⁺¹(S.X₁, Y)`, since `Extⁿ⁺¹(S.X₃, Y)` and `Extⁿ⁺²(S.X₃, Y)` vanish. -/
@@ -607,14 +632,19 @@ theorem precomp_mk₀_g_injective (Y : C) {n : ℕ}
     obtain ⟨z, rfl⟩ := h n rfl y
     simp
 
+/-- Let `S` be short exact and `n₀ + 1 = n₁`. If postcomposition with `S.g` maps `Extⁿ⁰(P, S.X₂)`
+onto `Extⁿ⁰(P, S.X₃)`, then postcomposition with `S.f` is injective on `Extⁿ¹(P, S.X₁)`. -/
+theorem postcomp_mk₀_f_injective (P : C) (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (hg : Function.Surjective ((Ext.mk₀.{w} S.g).postcomp P (add_zero n₀))) :
+    Function.Injective ((Ext.mk₀.{w} S.f).postcomp P (add_zero n₁)) :=
+  ((TauCeti.exact_postcomp₃ hS P n₀ n₁ h).surjective_iff_injective
+    (TauCeti.exact_postcomp₁ hS P n₀ n₁ h)).mp hg
+
 /-- **Extension along a monomorphism with orthogonal cokernel**: if `S` is short exact and
 `Ext¹(S.X₃, Y) = 0`, every morphism `S.X₁ ⟶ Y` extends along `S.f`. -/
 lemma exists_f_comp_eq_of_ext_eq_zero {Y : C} (h : ∀ x : Ext.{w} S.X₃ Y 1, x = 0)
-    (ψ : S.X₁ ⟶ Y) : ∃ g : S.X₂ ⟶ Y, S.f ≫ g = ψ := by
-  obtain ⟨x, hx⟩ := Ext.contravariant_sequence_exact₁ hS Y (Ext.mk₀ ψ) (n₁ := 1) rfl (h _)
-  refine ⟨Ext.addEquiv₀ x, Ext.homEquiv₀.symm.injective ?_⟩
-  rw [← Ext.mk₀_addEquiv₀_apply x, Ext.mk₀_comp_mk₀] at hx
-  exact hx
+    (ψ : S.X₁ ⟶ Y) : ∃ g : S.X₂ ⟶ Y, S.f ≫ g = ψ :=
+  (hS.extClass_comp_mk₀_eq_zero_iff ψ).1 (h _)
 
 /-- **Extension along a monomorphism kills `Ext¹` of the cokernel**: if `S` is short exact with
 projective middle term and every morphism `S.X₁ ⟶ Y` extends along `S.f`, then
@@ -738,6 +768,20 @@ theorem postcomp_mk₀_τ₁_bijective {S₁ S₂ : ShortComplex C}
   · simp [ShortComplex.ShortExact.extClass_naturality hS₁ hS₂ φ]
 
 end CategoryTheory.ShortComplex.ShortExact
+
+namespace CategoryTheory.Abelian
+
+/-- The connecting classes `(hS X).extClass` of an objectwise short exact sequence of functors `S`
+are natural in `X`. -/
+theorem Ext.mk₀_map_comp_extClass {D : Type*} [Category* D] {C : Type u} [Category.{v} C]
+    [Abelian C] [HasExt.{w} C] (S : ShortComplex (D ⥤ C))
+    (hS : ∀ X : D, (S.map ((evaluation D C).obj X)).ShortExact) {X Y : D} (f : X ⟶ Y) :
+    (Ext.mk₀ (S.X₃.map f)).comp (hS Y).extClass (zero_add 1) =
+      (hS X).extClass.comp (Ext.mk₀ (S.X₁.map f)) (add_zero 1) :=
+  -- The components of `S.mapNatTrans ((evaluation D C).map f)` are by definition the `S.Xᵢ.map f`.
+  ((hS X).extClass_naturality (hS Y) (S.mapNatTrans ((evaluation D C).map f))).symm
+
+end CategoryTheory.Abelian
 
 namespace DerivedCategory
 

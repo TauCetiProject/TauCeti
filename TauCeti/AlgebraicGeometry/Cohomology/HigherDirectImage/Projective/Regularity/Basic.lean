@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Basic
-public import TauCeti.AlgebraicGeometry.Modules.KoszulComplex
+public import TauCeti.AlgebraicGeometry.Modules.KoszulComplex.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.KoszulComplex
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
@@ -17,6 +17,9 @@ import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSeq
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.ProjectionFormula
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Projective.Bundle
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
+import TauCeti.AlgebraicGeometry.LineBundle.Dual
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.KoszulComplex
 
@@ -63,8 +66,8 @@ exterior powers `⋀ⁱ E` and with them the `Zᵢ` vanish for `i > r`, and `Z�
 * `projectiveBundle.isMumfordRegular_pullback_tensor`: regularity is preserved by tensoring with
   the pullback of a vector bundle on `S`;
 * `projectiveBundle.isMumfordRegular_twistingSheaf` and
-  `projectiveBundle.isMumfordRegular_pullback_tensor_twistingSheaf`: `𝒪(n)` and `π^* V ⊗ 𝒪(n)`, for
-  a vector bundle `V` on `S`, are `m`-regular if `0 ≤ m + n`;
+  `projectiveBundle.isMumfordRegular_pullback_tensor_twistingSheaf`: `𝒪(n)` and `π^* N ⊗ 𝒪(n)`, for
+  a quasi-coherent module `N` on `S`, are `m`-regular if `0 ≤ m + n`;
 * `projectiveBundle.isMumfordRegular_of_rank_le_one`: if `E` has rank at most one, then every
   sheaf of modules is `m`-regular for every `m`.
 
@@ -228,12 +231,18 @@ theorem isMumfordRegular_twistingSheaf {n : ℤ} (h : 0 ≤ m + n) :
     fun x hx ↦ by rw [hx]; push_cast; linarith).of_iso
       (((projection S E.obj).higherDirectImage q).mapIso (twistingSheafObjTensorIso S E.obj rfl))
 
-/-- For a vector bundle `V` on `S`, the sheaf `π^* V ⊗ 𝒪(n)` is `m`-regular if `0 ≤ m + n`. -/
-theorem isMumfordRegular_pullback_tensor_twistingSheaf (V : FiniteLocallyFreeSheaf S) {n : ℤ}
+/-- For a quasi-coherent module `N` on `S`, the sheaf `π^* N ⊗ 𝒪(n)` is `m`-regular if
+`0 ≤ m + n`. -/
+theorem isMumfordRegular_pullback_tensor_twistingSheaf (N : S.Modules) [N.IsQuasicoherent] {n : ℤ}
     (h : 0 ≤ m + n) :
-    isMumfordRegular E.obj m ((Scheme.Modules.pullback (projection S E.obj)).obj V.obj ⊗
-      (twistingSheaf S E.obj n).obj) :=
-  isMumfordRegular_pullback_tensor V (isMumfordRegular_twistingSheaf E h)
+    isMumfordRegular E.obj m ((Scheme.Modules.pullback (projection S E.obj)).obj N ⊗
+      (twistingSheaf S E.obj n).obj) := fun q hq ↦ by
+  have := (twistingSheaf S E.obj (n + (m - q))).isQuasicoherent_obj
+  exact ((projection S E.obj).isZero_higherDirectImage_pullback_tensor
+    (twistingSheaf S E.obj (n + (m - q))).obj
+    (fun p hp ↦ isZero_higherDirectImage_twistingSheaf E (by omega) fun x hx ↦ by
+      rw [hx]; push_cast; omega) N le_rfl).of_iso
+    (((projection S E.obj).higherDirectImage q).mapIso (tensorTwistingSheafIso S E.obj _ rfl))
 
 /-! ### Regularity in larger degrees -/
 

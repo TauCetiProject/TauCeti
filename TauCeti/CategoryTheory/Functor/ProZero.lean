@@ -449,6 +449,38 @@ lemma hasScaledProInverse_iff {X Y : J ⥤ C} (f : X ⟶ Y) (r : R) :
       f.app i ≫ g = r • X.map u ∧ g ≫ f.app j = r • Y.map u :=
   Iff.rfl
 
+/-- A functor carrying multiplication by `r` to multiplication by `s` sends a scaled inverse
+at a given transition `u` to one at the same transition. -/
+lemma _root_.CategoryTheory.NatTrans.whiskerRight_scaledInverse_of_map_smul
+    {D : Type u₃} [Category.{v₃} D] [Preadditive D] {S : Type*} [Semiring S]
+    [CategoryTheory.Linear S D] {X Y : J ⥤ C} (f : X ⟶ Y) {i j : J} (u : i ⟶ j)
+    {g : Y.obj i ⟶ X.obj j} {r : R} (h₁ : f.app i ≫ g = r • X.map u)
+    (h₂ : g ≫ f.app j = r • Y.map u) (G : C ⥤ D) {s : S}
+    (hG : ∀ {P Q : C} (φ : P ⟶ Q), G.map (r • φ) = s • G.map φ) :
+    (whiskerRight f G).app i ≫ G.map g = s • (X ⋙ G).map u ∧
+      G.map g ≫ (whiskerRight f G).app j = s • (Y ⋙ G).map u := by
+  constructor
+  · rw [whiskerRight_app, ← G.map_comp, h₁, hG, comp_map]
+  · rw [whiskerRight_app, ← G.map_comp, h₂, hG, comp_map]
+
+/-- A scaled left inverse at `u` makes `r` kill the kernel transition at `u`. -/
+lemma _root_.CategoryTheory.NatTrans.smul_kernel_map_eq_zero_of_app_comp
+    {X Y : J ⥤ C} (f : X ⟶ Y) [HasKernel f] {i j : J} (u : i ⟶ j)
+    [Mono ((Limits.kernel.ι f).app j)] {g : Y.obj i ⟶ X.obj j} {r : R}
+    (h : f.app i ≫ g = r • X.map u) : r • (Limits.kernel f).map u = 0 := by
+  have hι : (Limits.kernel.ι f).app i ≫ f.app i = 0 := by simp [← NatTrans.comp_app]
+  apply (cancel_mono ((Limits.kernel.ι f).app j)).mp
+  simpa [reassoc_of% hι] using congrArg ((Limits.kernel.ι f).app i ≫ ·) h.symm
+
+/-- A scaled right inverse at `u` makes `r` kill the cokernel transition at `u`. -/
+lemma _root_.CategoryTheory.NatTrans.smul_cokernel_map_eq_zero_of_comp_app
+    {X Y : J ⥤ C} (f : X ⟶ Y) [HasCokernel f] {i j : J} (u : i ⟶ j)
+    [Epi ((Limits.cokernel.π f).app i)] {g : Y.obj i ⟶ X.obj j} {r : R}
+    (h : g ≫ f.app j = r • Y.map u) : r • (Limits.cokernel f).map u = 0 := by
+  have hπ : f.app j ≫ (Limits.cokernel.π f).app j = 0 := by simp [← NatTrans.comp_app]
+  apply (cancel_epi ((Limits.cokernel.π f).app i)).mp
+  simpa [hπ] using congrArg (· ≫ (Limits.cokernel.π f).app j) h.symm
+
 /-- A functor `G` with `G.map (r • φ) = s • G.map φ` for all morphisms `φ` carries an `r`-scaled
 pro-inverse of `f` to an `s`-scaled pro-inverse of `whiskerRight f G`. This covers `R`-linear
 functors (`CategoryTheory.Functor.HasScaledProInverse.whiskerRight`) and, with `r = s = 1`,
@@ -459,8 +491,7 @@ lemma HasScaledProInverse.whiskerRight_of_map_smul {D : Type u₃} [Category.{v�
     (hG : ∀ {P Q : C} (φ : P ⟶ Q), G.map (r • φ) = s • G.map φ) :
     HasScaledProInverse (Functor.whiskerRight f G) s := fun j ↦ by
   obtain ⟨i, u, g, h₁, h₂⟩ := h j
-  exact ⟨i, u, G.map g, by rw [whiskerRight_app, ← G.map_comp, h₁, hG, comp_map],
-    by rw [whiskerRight_app, ← G.map_comp, h₂, hG, comp_map]⟩
+  exact ⟨i, u, G.map g, f.whiskerRight_scaledInverse_of_map_smul u h₁ h₂ G hG⟩
 
 /-- An `R`-linear functor `G` carries an `r`-scaled pro-inverse of `f` to one of
 `whiskerRight f G`, whether or not `G` is exact. -/
@@ -484,18 +515,14 @@ inverse half of the condition, `f i ≫ g = r • X.map u`, is used. -/
 lemma HasScaledProInverse.isProTorsionBy_kernel {X Y : J ⥤ C} {f : X ⟶ Y} {r : R}
     (h : HasScaledProInverse f r) : (Limits.kernel f).IsProTorsionBy r := fun j ↦ by
   obtain ⟨i, u, g, h₁, -⟩ := h j
-  have hι : (Limits.kernel.ι f).app i ≫ f.app i = 0 := by simp [← NatTrans.comp_app]
-  refine ⟨i, u, (cancel_mono ((Limits.kernel.ι f).app j)).mp ?_⟩
-  simpa [reassoc_of% hι] using congrArg ((Limits.kernel.ι f).app i ≫ ·) h₁.symm
+  exact ⟨i, u, f.smul_kernel_map_eq_zero_of_app_comp u h₁⟩
 
 /-- If `f : X ⟶ Y` has an `r`-scaled pro-inverse, its cokernel is pro-`r`-torsion. Only the right
 inverse half of the condition, `g ≫ f j = r • Y.map u`, is used. -/
 lemma HasScaledProInverse.isProTorsionBy_cokernel {X Y : J ⥤ C} {f : X ⟶ Y} {r : R}
     (h : HasScaledProInverse f r) : (Limits.cokernel f).IsProTorsionBy r := fun j ↦ by
   obtain ⟨i, u, g, -, h₂⟩ := h j
-  have hπ : f.app j ≫ (Limits.cokernel.π f).app j = 0 := by simp [← NatTrans.comp_app]
-  refine ⟨i, u, (cancel_epi ((Limits.cokernel.π f).app i)).mp ?_⟩
-  simpa [hπ] using congrArg (· ≫ (Limits.cokernel.π f).app j) h₂.symm
+  exact ⟨i, u, f.smul_cokernel_map_eq_zero_of_comp_app u h₂⟩
 
 end Linear
 

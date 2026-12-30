@@ -84,6 +84,8 @@ over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`
   bounded.
 * `SimpleGraph.IsRegularOfDegree.succ_le_card`: a `k`-regular graph with a vertex has at
   least `k + 1` vertices.
+* `SimpleGraph.IsRegularOfDegree.eq_top_iff`: a `k`-regular graph is complete exactly when it has
+  `k + 1` vertices or no vertex.
 * `SimpleGraph.Connected.isRegularOfDegree_one_iff`: a connected graph is regular of degree one
   exactly when it has two vertices.
 * `SimpleGraph.card_filter_adj_le_degree`, `SimpleGraph.card_filter_adj_lt_degree`: a vertex has
@@ -236,6 +238,20 @@ theorem IsRegularOfDegree.succ_le_card {V : Type*} {G : SimpleGraph V} [Fintype 
     [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k) (v : V) :
     k + 1 ≤ Fintype.card V :=
   h.degree_eq v ▸ G.degree_lt_card_verts v
+
+/-- A `k`-regular graph is complete exactly when it has `k + 1` vertices or no vertex. -/
+theorem IsRegularOfDegree.eq_top_iff {V : Type*} {G : SimpleGraph V} [Fintype V]
+    [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k) :
+    G = ⊤ ↔ (0 < Fintype.card V → k + 1 = Fintype.card V) := by
+  rw [eq_top_iff_forall_isUniversal]
+  refine ⟨fun hG hn ↦ ?_, fun hk v ↦ ?_⟩
+  · obtain ⟨v⟩ := Fintype.card_pos_iff.1 hn
+    have hv := (G.degree_eq_card_sub_one v).2 (hG v)
+    rw [h.degree_eq] at hv
+    omega
+  · rw [← degree_eq_card_sub_one, h.degree_eq]
+    have := hk (Fintype.card_pos_iff.2 ⟨v⟩)
+    omega
 
 open Set in
 /-- A connected graph is regular of degree one exactly when it has two vertices. -/

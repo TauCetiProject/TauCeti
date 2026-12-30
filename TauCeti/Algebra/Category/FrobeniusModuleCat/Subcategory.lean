@@ -278,6 +278,25 @@ theorem frobeniusDual_coevaluation_hom (M : P.FullSubcategory) :
     (η_ M Mᘁ).hom = η_ M.obj M.obj.dual :=
   ObjectProperty.exactPairingFullSubcategory_coevaluation_hom M M.frobeniusDual
 
+/-- The right mate in the full subcategory forgets to the ambient Frobenius module mate. -/
+theorem frobeniusDual_rightAdjointMate_hom {M N : P.FullSubcategory} (f : M ⟶ N) :
+    (fᘁ).hom = (f.hom)ᘁ := by
+  rw [TauCeti.rightAdjointMate_eq_rightMate, TauCeti.rightAdjointMate_eq_rightMate]
+  exact ObjectProperty.rightMate_hom (X' := M.frobeniusDual) (Y' := N.frobeniusDual) f
+
+/-- The categorical right mate acts on linear forms by precomposition. -/
+@[simp] theorem rightAdjointMate_hom_hom_f {M N : P.FullSubcategory} (f : M ⟶ N) :
+    (fᘁ).hom.hom.f = ModuleCat.ofHom f.hom.hom.f.hom.dualMap := by
+  rw [frobeniusDual_rightAdjointMate_hom, rightAdjointMate_hom_f]
+
+/-- The right mate of `f` sends a linear form `φ` on `N` to its precomposition with `f`. -/
+-- Simplify the application before the bundled map, since the right dual carries its
+-- module structure through the full subcategory.
+@[simp↓] theorem rightAdjointMate_hom_hom_f_apply {M N : P.FullSubcategory} (f : M ⟶ N)
+    (φ : Module.Dual S N.obj.carrier) :
+    (fᘁ).hom.hom.f.hom φ = f.hom.hom.f.hom.dualMap φ := by
+  rw [frobeniusDual_rightAdjointMate_hom, rightAdjointMate_hom_f_apply]
+
 end CategoryTheory.ObjectProperty.FullSubcategory
 
 namespace TauCeti.FrobeniusModuleCat

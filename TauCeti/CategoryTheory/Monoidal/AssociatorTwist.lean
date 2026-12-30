@@ -238,11 +238,17 @@ variable (w w') in
 @[expose, simps!]
 def mapTwisted (F : C ⥤ D) : w.Twisted ⥤ w'.Twisted := w.ofTwisted ⋙ F ⋙ w'.toTwisted
 
+instance (F : C ⥤ D) [F.Faithful] : (mapTwisted w w' F).Faithful where
+  map_injective h := F.map_injective h
+
+instance (F : C ⥤ D) [F.Full] : (mapTwisted w w' F).Full where
+  map_surjective f := F.map_surjective f
+
 section MapLinear
 
-variable [Preadditive C] [Preadditive D] (F : C ⥤ D) [F.Additive]
+variable [Preadditive C] [Preadditive D] (F : C ⥤ D)
 
-instance : (mapTwisted w w' F).Additive where
+instance [F.Additive] : (mapTwisted w w' F).Additive where
   map_add := F.map_add
 
 instance (R : Type*) [Semiring R] [Linear R C] [Linear R D] [F.Linear R] :

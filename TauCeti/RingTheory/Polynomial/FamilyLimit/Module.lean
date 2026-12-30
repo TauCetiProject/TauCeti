@@ -1114,28 +1114,29 @@ open TauCeti TauCeti.PolyFamilyLimitModule
 variable {R ι : Type*} [CommRing R] {g : ι → R[X]} {N : Type*} [AddCommGroup N] [Module R[X] N]
   (e : R[X] ≃ₗ[R[X]] N)
 
+private theorem proj_toSpanSingleton_of (a : PolyFamilyLimit g) (i : ι) :
+    proj i (LinearMap.toSpanSingleton (PolyFamilyLimit g) _ (of g N (e 1)) a) =
+      e.quotientSMulTopEquiv (g i) (PolyFamilyLimit.proj i a) := by
+  simp [quotientSMulTopEquiv_apply]
+
 /-- The coordinatewise identifications `e.quotientSMulTopEquiv (g i)` of `R[X]/(g i)` with
-`N/(g i)N` restrict to the compatible families. -/
-private noncomputable def polyFamilyCompatEquiv : PolyFamilyLimit g ≃ PolyFamilyLimitModule g N :=
-  (Equiv.piCongrRight fun i ↦ (e.quotientSMulTopEquiv (g i)).toEquiv).subtypeEquiv fun x ↦ by
-    simp only [mem_polyFamilyCompat, mem_polyFamilyModuleCompat, Equiv.piCongrRight_apply,
-      Pi.map_apply, LinearEquiv.coe_toEquiv]
-    exact forall₃_congr fun i j h ↦ by
-      rw [factor_quotientSMulTopEquiv e h, EmbeddingLike.apply_eq_iff_eq]
+`N/(g i)N` identify the compatible families. -/
+private theorem bijective_toSpanSingleton_of :
+    Function.Bijective (LinearMap.toSpanSingleton (PolyFamilyLimit g) _ (of g N (e 1))) := by
+  refine ⟨fun a b hab ↦ PolyFamilyLimit.ext fun i ↦ (e.quotientSMulTopEquiv (g i)).injective <| by
+    rw [← proj_toSpanSingleton_of, ← proj_toSpanSingleton_of, hab], fun y ↦
+    ⟨PolyFamilyLimit.mk (fun i ↦ (e.quotientSMulTopEquiv (g i)).symm (proj i y))
+      fun i j hij ↦ (e.quotientSMulTopEquiv (g i)).injective ?_,
+      PolyFamilyLimitModule.ext fun i ↦ ?_⟩⟩
+  · rw [← factor_quotientSMulTopEquiv e hij, apply_symm_apply, apply_symm_apply, factor_proj hij]
+  · rw [proj_toSpanSingleton_of, PolyFamilyLimit.proj_mk, apply_symm_apply]
 
 /-- A linear equivalence `e : R[X] ≃ N` identifies the limit ring `lim_i R[X]/(g i)` with
 `lim_i N/(g i)N`, linearly over the limit ring: `a` goes to `a • of g N (e 1)`. At the index `i` it
 is the identification `e.quotientSMulTopEquiv (g i)` of `R[X]/(g i)` with `N/(g i)N`. -/
 noncomputable def polyFamilyLimitModuleEquiv :
     PolyFamilyLimit g ≃ₗ[PolyFamilyLimit g] PolyFamilyLimitModule g N :=
-  LinearEquiv.ofBijective (LinearMap.toSpanSingleton _ _ (of g N (e 1))) <| by
-    have h : ⇑(LinearMap.toSpanSingleton (PolyFamilyLimit g) _ (of g N (e 1))) =
-        polyFamilyCompatEquiv e :=
-      funext fun a ↦ PolyFamilyLimitModule.ext fun i ↦ by
-        simp [polyFamilyCompatEquiv, proj_mk, quotientSMulTopEquiv_apply,
-          PolyFamilyLimit.proj_apply]
-    rw [h]
-    exact (polyFamilyCompatEquiv e).bijective
+  LinearEquiv.ofBijective _ (bijective_toSpanSingleton_of e)
 
 /-- The identification induced by `e` sends `a` to `a` acting on the image of `e 1`. -/
 theorem polyFamilyLimitModuleEquiv_apply (a : PolyFamilyLimit g) :

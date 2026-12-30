@@ -25,6 +25,9 @@ Marked lifts compose with isomorphisms on both sides (`IsLiftOf.trans_iso`, `IsL
 and a second marking `ι` followed by `s` marks the same lift exactly when `s` commutes with `ρbar`
 (`IsLiftOf.trans_iff`). Marked lifts extend along local homomorphisms `A → B`, marked through the
 identifications of `TauCeti.ContinuousRep.baseChangeTransIso` (`IsLiftOf.baseChange`).
+Applying this construction to the identity marking gives
+`TauCeti.ContinuousRep.reductionBaseChangeIso`: raw reduction commutes with extension of
+coefficients. This identifies the full actions even on nonsemisimple reductions.
 When the reduction carries its module topology, a marked lift is the same as an isomorphism
 `ρ.reduction ≅ ρbar` of continuous representations (`IsLiftOf.toIso`, `Iso.isLiftOf`, inverse to
 each other by `Iso.toIso_isLiftOf` and `IsLiftOf.toLinearEquiv_toIso`). In frame form
@@ -212,6 +215,38 @@ theorem IsLiftOf.baseChange [TopologicalSpace A] [IsModuleTopology A M] [Module.
   induction x using TensorProduct.inductionOn with
   | tmul b m => simp [baseChange_apply, isLiftOf_iff_tmul.1 h]
   | add x y hx hy => simp only [map_add, TensorProduct.tmul_add, hx, hy]
+
+variable [TopologicalSpace A] [IsModuleTopology A M] [Module.Finite A M]
+  [TopologicalSpace (ResidueField A)] [IsTopologicalRing (ResidueField A)]
+  [ContinuousSMul A (ResidueField A)] [TopologicalSpace (ResidueField A ⊗[A] M)]
+  [IsModuleTopology (ResidueField A) (ResidueField A ⊗[A] M)]
+  [TopologicalSpace B] [IsTopologicalSemiring B] [ContinuousSMul A B]
+  [TopologicalSpace (B ⊗[A] M)] [IsModuleTopology B (B ⊗[A] M)]
+  [TopologicalSpace (ResidueField B)] [IsTopologicalRing (ResidueField B)]
+  [ContinuousSMul B (ResidueField B)] [ContinuousSMul (ResidueField A) (ResidueField B)]
+  [TopologicalSpace (ResidueField B ⊗[B] (B ⊗[A] M))]
+  [IsModuleTopology (ResidueField B) (ResidueField B ⊗[B] (B ⊗[A] M))]
+  [TopologicalSpace (ResidueField B ⊗[ResidueField A] (ResidueField A ⊗[A] M))]
+  [IsModuleTopology (ResidueField B) (ResidueField B ⊗[ResidueField A] (ResidueField A ⊗[A] M))]
+
+/-- Raw reduction commutes with local extension of coefficients on finite modules.
+The comparison identifies the two images of each vector of `M`. -/
+noncomputable def reductionBaseChangeIso (ρ : ContinuousRep Γ A M) :
+    Iso (ρ.baseChange B).reduction (ρ.reduction.baseChange (ResidueField B)) :=
+  ((Iso.refl ρ.reduction).isLiftOf.baseChange B).toIso
+
+@[simp]
+theorem reductionBaseChangeIso_tmul (ρ : ContinuousRep Γ A M) (c : ResidueField B) (b : B)
+    (m : M) :
+    ρ.reductionBaseChangeIso B (c ⊗ₜ (b ⊗ₜ m)) = (b • c) ⊗ₜ (1 ⊗ₜ m) := by
+  simp [reductionBaseChangeIso]
+
+@[simp]
+theorem reductionBaseChangeIso_symm_tmul (ρ : ContinuousRep Γ A M) (c : ResidueField B)
+    (a : ResidueField A) (m : M) :
+    (ρ.reductionBaseChangeIso B).symm (c ⊗ₜ (a ⊗ₜ m)) = (a • c) ⊗ₜ (1 ⊗ₜ m) := by
+  rw [← Iso.symm_apply_apply (ρ.reductionBaseChangeIso B) ((a • c) ⊗ₜ (1 ⊗ₜ m))]
+  simp [TensorProduct.smul_tmul, TensorProduct.smul_tmul']
 
 end ScalarExtension
 

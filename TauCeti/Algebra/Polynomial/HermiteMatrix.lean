@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.Hankel
 public import TauCeti.RingTheory.Polynomial.Resultant.Bezout.Basic
 public import TauCeti.RingTheory.Trace.MultiplicationTable
 import Mathlib.Algebra.CharP.Algebra
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.LinearAlgebra.Matrix.Determinant.Antitriangular
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -305,12 +306,8 @@ theorem rank_hermiteMatrix {f : K[X]} (hK : ringChar K = 0 ∨ f.natDegree < rin
   have hle : μ ≤ f.natDegree := by
     rw [hμdef, ← count_roots]
     exact (Multiset.count_le_card _ _).trans ((card_roots' _).trans natDegree_map_le)
-  have hμ : (μ : L) ≠ 0 := by
-    rw [ne_eq, CharP.cast_eq_zero_iff L (ringChar L), ← Algebra.ringChar_eq K L]
-    rcases hK with hK | hK
-    · rw [hK, zero_dvd_iff]
-      exact hpos.ne'
-    · exact fun h ↦ (Nat.le_of_dvd hpos h).not_gt (hle.trans_lt hK)
+  have hμ : (μ : L) ≠ 0 :=
+    TauCeti.natCast_ne_zero_of_le_of_ringChar (by rwa [← Algebra.ringChar_eq K L]) hpos.ne' hle
   rw [ne_eq, mul_eq_zero, not_or, and_iff_right hμ]
 
 /-- **Sylvester–Hermite, rank.** If `char K = 0` or `deg f < char K`, the rank of `Her(f, 1)` is

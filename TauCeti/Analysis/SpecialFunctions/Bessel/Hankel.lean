@@ -27,6 +27,9 @@ solve Bessel's equation `z² w′′ + z w′ + (z² − ν²) w = 0` (DLMF 10.2
 
 * `Complex.hankelH1_add_hankelH2`, `Complex.hankelH1_sub_hankelH2`: recover `J_ν` and `Y_ν`
   from the Hankel functions (DLMF 10.4.4).
+* `Complex.hankelH1_neg_left`, `Complex.hankelH2_neg_left`: the reflection formulas
+  `H⁽¹⁾_{−ν} = e^{νπi} H⁽¹⁾_ν` and `H⁽²⁾_{−ν} = e^{−νπi} H⁽²⁾_ν` (DLMF 10.4.6), for every order and
+  argument.
 * `Complex.hasDerivAt_hankelH1`, `Complex.hasDerivAt_hankelH2`, `Complex.hasDerivAt_hankelH1'`,
   `Complex.hasDerivAt_hankelH2'`: the derivatives (DLMF 10.6.2).
 * `Complex.analyticOnNhd_hankelH1`, `Complex.analyticOnNhd_hankelH2`: holomorphy on the slit plane.
@@ -57,8 +60,9 @@ solve Bessel's equation `z² w′′ + z w′ + (z² − ν²) w = 0` (DLMF 10.2
   p. 113.
 
 The statements are adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>),
-file `DLMF/Bessel/Basic/WeberAndHankel.lean` (`hasDerivAt_hankelH1`, `hasDerivAt_hankelH2`,
-`wronskian_hankelH1_hankelH2`).
+files `DLMF/Bessel/Basic/WeberAndHankel.lean` (`hasDerivAt_hankelH1`, `hasDerivAt_hankelH2`,
+`wronskian_hankelH1_hankelH2`) and `DLMF/Bessel/Basic/SecondKind.lean` (reflection formulas
+`hankelH1_neg`, `hankelH2_neg`).
 -/
 
 public section
@@ -283,5 +287,16 @@ theorem hankelH1_mul_deriv_hankelH2_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitPla
   rw [deriv_hankelH1 ν hz, deriv_hankelH2 ν hz]
   simp only [hankelH1_def, hankelH2_def]
   linear_combination (-2 * I) * besselJ_add_one_mul_besselY_sub ν z
+
+/-- **DLMF 10.4.6**, `H⁽¹⁾_{−ν}(z) = e^{νπi} H⁽¹⁾_ν(z)`, for every order and every argument. -/
+theorem hankelH1_neg_left (ν z : ℂ) : hankelH1 (-ν) z = exp (ν * π * I) * hankelH1 ν z := by
+  rw [hankelH1_def, hankelH1_def, besselJ_neg_left, besselY_neg_left, ← cos_add_sin_I]
+  linear_combination (-sin (ν * π) * besselY ν z) * I_sq
+
+/-- **DLMF 10.4.6**, `H⁽²⁾_{−ν}(z) = e^{−νπi} H⁽²⁾_ν(z)`, for every order and every argument. -/
+theorem hankelH2_neg_left (ν z : ℂ) : hankelH2 (-ν) z = exp (-ν * π * I) * hankelH2 ν z := by
+  rw [hankelH2_def, hankelH2_def, besselJ_neg_left, besselY_neg_left, ← cos_add_sin_I, neg_mul,
+    cos_neg, sin_neg]
+  linear_combination (-sin (ν * π) * besselY ν z) * I_sq
 
 end Complex

@@ -90,12 +90,7 @@ def unipotentAt (g : G) (m : ℕ) (h : ((ρbar g : Matrix n n k) - 1) ^ m = 0) :
     · simpa only [Matrix.map_apply, Matrix.zero_apply, map_zero] using h₂ i j
   smul_mem' {A} a ρ hρ := by
     rw [mem_unipotentAtSubfunctor_obj_iff] at hρ ⊢
-    have h : ((a • ρ) g : Matrix n n A.obj.left) - 1 =
-        ((a : GL n A.obj.left) : Matrix n n A.obj.left) *
-          ((ρ g : Matrix n n A.obj.left) - 1) *
-            (((a : GL n A.obj.left)⁻¹ : GL n A.obj.left) : Matrix n n A.obj.left) := by
-      rw [Lift.smul_apply, Units.val_mul, Units.val_mul, mul_sub, sub_mul, mul_one, Units.mul_inv]
-    rw [h, Units.conj_pow, hρ, mul_zero, zero_mul]
+    rw [Lift.coe_smul_apply_sub_one_pow, hρ, mul_zero, zero_mul]
 
 /-- A lift satisfies `unipotentAt g m h` exactly when `(ρ g - 1) ^ m = 0`. -/
 @[simp]
@@ -118,19 +113,14 @@ theorem mem_unipotentAt_continuousLiftSubfunctor_obj_iff {C : CompleteLocalAlg �
     {h : ((ρbar g : Matrix n n k) - 1) ^ m = 0} {ρ : ContinuousLift ρbar C} :
     ρ ∈ (unipotentAt Λ g m h).continuousLiftSubfunctor.obj C ↔
       ((ρ g : Matrix n n C.obj.left) - 1) ^ m = 0 := by
-  have key (l : ℕ) (f : C.obj.left →ₐ[Λ] (C.truncation l).obj.left)
-      (hf : ∀ x, f x = Ideal.Quotient.mk (IsLocalRing.maximalIdeal C.obj.left ^ (l + 1)) x) :
-      ((ρ.truncation l g : Matrix n n (C.truncation l).obj.left) - 1) ^ m =
-        (((ρ g : Matrix n n C.obj.left) - 1) ^ m).map f := by
-    rw [ρ.coe_truncation_apply l g f hf, ← AlgHom.mapMatrix_apply, ← AlgHom.mapMatrix_apply,
-      map_pow, map_sub, map_one]
   simp only [mem_continuousLiftSubfunctor_obj_iff, mem_unipotentAt_obj_iff]
   refine ⟨fun hρ ↦ ?_, fun hρ l ↦ ?_⟩
   · ext i j
     refine CompleteLocalAlg.eq_of_forall_algHom_truncation_eq fun l f hf ↦ ?_
-    simpa using (congrFun₂ (key l f hf) i j).symm.trans (congrFun₂ (hρ l) i j)
+    simpa using (congrFun₂ (ρ.coe_truncation_apply_sub_one_pow l g f hf m) i j).symm.trans
+      (congrFun₂ (hρ l) i j)
   · obtain ⟨f, hf⟩ := C.exists_algHom_truncation_apply_eq_mk l
-    rw [key l f hf, hρ]
+    rw [ρ.coe_truncation_apply_sub_one_pow l g f hf m, hρ]
     -- The carrier of the truncation is the quotient ring by definition.
     exact Matrix.map_zero _ (map_zero _)
 

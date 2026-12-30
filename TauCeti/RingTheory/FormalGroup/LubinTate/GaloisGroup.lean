@@ -223,8 +223,7 @@ theorem isAbelianGalois_divisionField (m : ℕ) :
       exact isAbelianGalois_adjoin K hπ hf ht ht'
     · -- Without a root of exact level `m + 1` in `L`, the division field is the preceding one.
       push Not at h
-      rwa [(LubinTate.divisionField_le_iff.mpr fun s hs ↦
-        LubinTate.mem_divisionField (h s hs)).antisymm (monotone_divisionField K L hf m.le_succ)]
+      rwa [divisionField_succ_eq_of_forall K hf h]
 
 variable [IsFractionRing O K]
 

@@ -7,6 +7,11 @@ module
 
 public import TauCeti.Analysis.ODE.Complex.SolutionGerm
 public import TauCeti.Analysis.Complex.Conformal.GlobalBranch
+import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.ODE.Complex.MeromorphicBasis
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # Continuation of solutions of complex linear differential equations
@@ -34,10 +39,18 @@ linear isomorphism `LinearEquation.initialJetEquivOfIsSimplyConnected` from the 
 `Fin n → ℂ`, and the solution space has dimension `n`
 (`LinearEquation.finrank_solutionSpace_of_isSimplyConnected`).
 
+For an equation that is not monic, or has singular coefficients, but whose coefficients do not all
+vanish at any point near a point of a set `U`, suppose that near each point of `U` there is a full
+basis of solutions that become analytic at that point after multiplication by a function `Q`. Then
+for every local solution `g` such that `Q g` is analytic at the base point, `Q g` continues along
+every path in `U` (`ContinuesInside.of_solutionBasis`).
+
 ## References
 
 * Gerald Teschl, *Ordinary Differential Equations and Dynamical Systems*, §4.3, Theorem 4.7 and
   its proof.
+* F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math. Soc.
+  38 (2025), proof of Corollary 2.0.5, p. 636.
 -/
 
 public section
@@ -216,3 +229,72 @@ theorem finrank_solutionSpace_of_isSimplyConnected (hU : IsSimplyConnected (U : 
   simpa using (E.initialJetEquivOfIsSimplyConnected hU ha).finrank_eq
 
 end TauCeti.LinearEquation
+
+namespace TauCeti
+
+/-- **Continuation through singular points.** Let `∑ i ≤ n, aᵢ y⁽ⁱ⁾ = 0` be a linear differential
+equation whose coefficients do not all vanish at any point near a point of `U`. Suppose that near
+each `α ∈ U` there are `n` linearly independent solutions `f₁, …, fₙ`, analytic on a punctured
+neighbourhood of `α`, such that every product `Q fⱼ` extends to a function analytic at `α`. Let `g`
+be a solution on a punctured neighbourhood of `z₀` such that `Q g` extends to a function `h`
+analytic at `z₀`. Then `h` continues along every path in `U` that starts at `z₀`.
+
+If the `fⱼ` are meromorphic at `α`, the condition on `Q fⱼ` says that `Q` clears the pole of
+`fⱼ`. -/
+theorem ContinuesInside.of_solutionBasis {n : ℕ} {a : Fin (n + 1) → ℂ → ℂ} {Q : ℂ → ℂ}
+    {U : Set ℂ} (ha : ∀ α ∈ U, ∀ᶠ z in 𝓝[≠] α, ∃ i, a i z ≠ 0)
+    (hU : ∀ α ∈ U, ∃ f : Fin n → ℂ → ℂ, (∀ j, ∀ᶠ z in 𝓝[≠] α, AnalyticAt ℂ (f j) z) ∧
+      (∀ c : Fin n → ℂ, (∀ᶠ z in 𝓝[≠] α, ∑ j, c j * f j z = 0) → c = 0) ∧
+      (∀ j, ∀ᶠ z in 𝓝[≠] α, ∑ i, a i z * iteratedDeriv i (f j) z = 0) ∧
+      ∀ j, ∃ h, AnalyticAt ℂ h α ∧ Q * f j =ᶠ[𝓝[≠] α] h) {z₀ : ℂ} {g h : ℂ → ℂ}
+    (hg : ∀ᶠ z in 𝓝[≠] z₀, AnalyticAt ℂ g z)
+    (hgsol : ∀ᶠ z in 𝓝[≠] z₀, ∑ i, a i z * iteratedDeriv i g z = 0)
+    (hh : AnalyticAt ℂ h z₀) (hgh : Q * g =ᶠ[𝓝[≠] z₀] h) : ContinuesInside h U z₀ := by
+  refine .of_forall_exists_nhds (P := fun z h ↦ AnalyticAt ℂ h z ∧ ∃ g : ℂ → ℂ,
+    ∀ᶠ w in 𝓝[≠] z, AnalyticAt ℂ g w ∧ ∑ i, a i w * iteratedDeriv i g w = 0 ∧ Q w * g w = h w)
+    (fun _ _ h ↦ h.1) (fun α hα ↦ ?_) ⟨hh, g, hg.and (hgsol.and hgh)⟩
+  obtain ⟨f, hf, hli, hsol, hQ⟩ := hU α hα
+  choose k hk hfk using hQ
+  -- On a small disc about `α` the `f j` are analytic solutions away from `α`.
+  obtain ⟨r, hr, hB⟩ := Metric.eventually_nhds_iff_ball.1 <|
+    (eventually_all.2 fun j ↦ (hk j).eventually_analyticAt).and <| eventually_nhdsWithin_iff.1 <|
+      (ha α hα).and <| eventually_all.2 fun j ↦ (hf j).and <| (hsol j).and (hfk j)
+  choose hkB haB hfB using hB
+  refine ⟨_, Metric.ball_mem_nhds α hr, fun w hw u ⟨hu, g, hg⟩ ↦ ?_⟩
+  -- The `f j` stay independent near `w`, so the solution `g` is a combination of them near `w`.
+  have hball {v : ℂ} (hv : v ∈ Metric.ball α r) : ∀ᶠ z in 𝓝[≠] v, z ∈ Metric.ball α r ∧ z ≠ α :=
+    .and (nhdsWithin_le_nhds (Metric.isOpen_ball.mem_nhds hv))
+      (nhdsWithin_compl_singleton_le v α self_mem_nhdsWithin)
+  have hB' := hball hw
+  have hliw := AnalyticOnNhd.eq_zero_of_eventually_sum_smul_eq_zero_of_isPreconnected
+    (S := Metric.ball α r \ {α}) (fun j z hz ↦ (hfB z hz.1 hz.2 j).1)
+    (isConnected_ball_sdiff_singleton (by simp) α hr).isPreconnected
+    (sdiff_mem_nhdsWithin_compl (Metric.ball_mem_nhds α hr) _)
+    (by simpa only [smul_eq_mul] using hli)
+    ((eq_or_ne w α).imp_right fun h ↦ ⟨hw, h⟩)
+  obtain ⟨c, hc⟩ := exists_eventuallyEq_sum_of_eventually_analyticAt
+    (hB'.mono fun z hz ↦ haB z hz.1 hz.2)
+    (fun j ↦ hB'.mono fun z hz ↦ (hfB z hz.1 hz.2 j).1)
+    (by simpa only [smul_eq_mul] using hliw)
+    (fun j ↦ hB'.mono fun z hz ↦ (hfB z hz.1 hz.2 j).2.1)
+    (hg.mono fun _ h ↦ h.1) (hg.mono fun _ h ↦ h.2.1)
+  have hka : ∀ v ∈ Metric.ball α r, AnalyticAt ℂ (fun z ↦ ∑ j, c j * k j z) v := fun v hv ↦
+    Finset.univ.analyticAt_fun_sum fun j _ ↦ analyticAt_const.mul (hkB v hv j)
+  refine ⟨fun z ↦ ∑ j, c j * k j z, ?_, fun v hv ↦ ⟨hka v hv, fun z ↦ ∑ j, c j * f j z, ?_⟩⟩
+  · refine (ContinuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE (hka w hw).continuousAt
+      hu.continuousAt).1 ?_
+    filter_upwards [hB', hc, hg] with z hz hcz hgz
+    rw [← hgz.2.2, hcz, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ by
+      rw [← (hfB z hz.1 hz.2 j).2.2, Pi.mul_apply, mul_left_comm]
+  · filter_upwards [hball hv] with z hz
+    have hfz := hfB z hz.1 hz.2
+    have hs := sum_smul_iteratedDeriv_sum_eq_zero (a := (a · z))
+      (fun j ↦ (hfz j).1.contDiffAt) (by simpa only [smul_eq_mul] using fun j ↦ (hfz j).2.1) c
+    simp only [smul_eq_mul] at hs
+    refine ⟨Finset.univ.analyticAt_fun_sum fun j _ ↦ analyticAt_const.mul (hfz j).1, hs, ?_⟩
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ ↦ by
+      rw [← (hfz j).2.2, Pi.mul_apply, mul_left_comm]
+
+end TauCeti

@@ -16,10 +16,13 @@ countable measurable cover (`ProbabilityTheory.Kernel.isSFiniteKernel_of_iUnion_
 Normalizing by one plus the total mass gives a bounded kernel, from which a pointwise finite kernel
 is recovered by a finite measurable density. `Kernel.normalize` also applies to arbitrary kernels,
 sending infinite-mass slices to zero, so it can be used with families that are only almost
-everywhere finite. A measurable family of measures whose total masses are almost everywhere finite
-agrees almost everywhere with a kernel of finite measures
-(`TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq`). This allows the parametric
-integration API to apply to random finite measures without artificial deterministic bounds.
+everywhere finite. An almost everywhere measurable family of measures whose total masses are almost
+everywhere finite agrees almost everywhere with a kernel of finite measures
+(`TauCeti.ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq`), and one that is almost everywhere
+finite on each set of a countable measurable cover agrees almost everywhere with an s-finite kernel
+(`TauCeti.ProbabilityTheory.Kernel.exists_isSFiniteKernel_ae_eq`). This allows the parametric
+integration API to apply to random finite and σ-finite measures without artificial deterministic
+bounds.
 -/
 
 public section
@@ -97,22 +100,32 @@ open _root_.ProbabilityTheory
 
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
 
-/-- A measurable family `κ` of measures whose total masses are `μ`-almost everywhere finite agrees
-`μ`-almost everywhere with a kernel of finite measures: replace `κ a` by `0` where it is
-infinite. -/
-theorem exists_isFiniteMeasure_ae_eq {κ : α → Measure β} (hκ : Measurable κ)
+/-- An almost everywhere measurable family `κ` of measures whose total masses are `μ`-almost
+everywhere finite agrees `μ`-almost everywhere with a kernel of finite measures. -/
+theorem exists_isFiniteMeasure_ae_eq {κ : α → Measure β} (hκ : AEMeasurable κ μ)
     (hfin : ∀ᵐ a ∂μ, κ a Set.univ < ∞) :
     ∃ η : Kernel α β, (∀ a, IsFiniteMeasure (η a)) ∧ ∀ᵐ a ∂μ, η a = κ a := by
-  have hκu : Measurable fun a ↦ κ a Set.univ := (Measure.measurable_coe .univ).comp hκ
-  have hS : MeasurableSet {a | κ a Set.univ < ∞} := measurableSet_lt hκu measurable_const
-  set η : Kernel α β := Kernel.piecewise hS ⟨κ, hκ⟩ 0
-  have hη (a : α) : η a = if κ a Set.univ < ∞ then κ a else 0 := by
-    simp [η, Kernel.piecewise_apply]
-  refine ⟨η, fun a ↦ ?_, ?_⟩
-  · rw [hη]
-    split_ifs with ha
-    exacts [⟨ha⟩, inferInstance]
-  · filter_upwards [hfin] with a ha
-    simp [hη, ha]
+  obtain ⟨κ', hκ', hmem, hae⟩ :=
+    hκ.exists_ae_eq_range_subset (t := {m | m Set.univ < ∞}) hfin ⟨0, by simp⟩
+  refine ⟨⟨κ', hκ'⟩, fun a ↦ ?_, ?_⟩
+  · rw [Kernel.coe_mk]
+    exact ⟨hmem (Set.mem_range_self a)⟩
+  · filter_upwards [hae] with a ha
+    rw [Kernel.coe_mk, ha]
+
+/-- An almost everywhere measurable family `κ` of measures that is `μ`-almost everywhere finite on
+each set of a fixed countable measurable cover agrees `μ`-almost everywhere with an s-finite
+kernel. -/
+theorem exists_isSFiniteKernel_ae_eq {κ : α → Measure β} (hκ : AEMeasurable κ μ) {s : ℕ → Set β}
+    (hs : ∀ n, MeasurableSet (s n)) (hs_univ : ⋃ n, s n = Set.univ)
+    (hfin : ∀ᵐ a ∂μ, ∀ n, κ a (s n) ≠ ∞) :
+    ∃ η : Kernel α β, IsSFiniteKernel η ∧ ∀ᵐ a ∂μ, η a = κ a := by
+  obtain ⟨κ', hκ', hmem, hae⟩ :=
+    hκ.exists_ae_eq_range_subset (t := {m | ∀ n, m (s n) ≠ ∞}) hfin ⟨0, by simp⟩
+  refine ⟨⟨κ', hκ'⟩, Kernel.isSFiniteKernel_of_iUnion_eq_univ _ hs hs_univ fun a ↦ ?_, ?_⟩
+  · rw [Kernel.coe_mk]
+    exact hmem (Set.mem_range_self a)
+  · filter_upwards [hae] with a ha
+    rw [Kernel.coe_mk, ha]
 
 end TauCeti.ProbabilityTheory.Kernel
