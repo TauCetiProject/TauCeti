@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Flux
 import Mathlib.Geometry.Euclidean.Volume.Measure
-import TauCeti.Analysis.Calculus.CoordinateDeriv
 import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearIsometryEquiv
 import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 import TauCeti.Analysis.InnerProductSpace.PiL2
