@@ -8,11 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Form
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
-import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
-import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TotallyDisconnected
-import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
@@ -61,30 +58,6 @@ section
 variable {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   [Algebra.Smooth K H]
 
-/-- A continuous character of `∏_w G(K_w) × G(𝔸_{K,f})` is a smooth function of finite level. -/
-private theorem mem_smoothCharacters_of_continuous
-    {ψ : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H →* ℂˣ}
-    (hψ : Continuous ψ) :
-    ψ ∈ adelicSmoothFunctions.smoothCharacters (infinitePointsModel K H)
-      (∀ w, InfiniteLocalPoints K H w) (FiniteAdelicPoints (𝓞 K) K H) := by
-  -- the finite part has open kernel, and the infinite part is a smooth homomorphism of Lie groups
-  let f : FiniteAdelicPoints (𝓞 K) K H →ₜ* ℂˣ :=
-    ⟨ψ.comp (MonoidHom.inr _ _), hψ.comp (Continuous.prodMk_right 1)⟩
-  have hinf : ContMDiff (infinitePointsModel K H) 𝓘(ℝ, ℂ) ∞ (ψ.comp (MonoidHom.inl _ _)) :=
-    Lie.contMDiff_of_continuous_monoidHom _ (hψ.comp (Continuous.prodMk_left 1))
-  have hval (x : ∀ w, InfiniteLocalPoints K H w) (t : FiniteAdelicPoints (𝓞 K) K H) :
-      (ψ (x, t) : ℂ) = ψ (x, 1) * f t := by
-    rw [← Units.val_mul]
-    exact congrArg Units.val ((congrArg ψ (by simp)).trans (map_mul ψ (x, 1) (1, t)))
-  refine adelicSmoothFunctions.mem_smoothCharacters.2 (adelicSmoothFunctions.mem_iff.2
-    ⟨⟨f.ker, isSmoothCharacter_iff.1 f.isSmoothCharacter⟩,
-      adelicSmoothFunctions.mem_level_iff.2 ⟨fun t ↦ ?_, fun x u hu ↦ ?_⟩⟩)
-  · simp only [hval _ t]
-    exact (Units.contMDiff_val.comp hinf).mul contMDiff_const
-  · have hu : f u = 1 := MonoidHom.mem_ker.1 hu
-    refine mem_rightTranslationStabilizer.2 fun t ↦ ?_
-    rw [hval x (t * u), hval x t, map_mul, hu, mul_one]
-
 /-- **The character `η ∘ χ` of `G(𝔸_K)`** for a character `χ : G → 𝔾ₘ` over `K` and a Hecke
 character `η`, in the coordinates for automorphic forms. It is multiplicative in `η`. -/
 def heckeCharacterComp (χ : GroupLike K H) :
@@ -94,8 +67,8 @@ def heckeCharacterComp (χ : GroupLike K H) :
     ⟨((η : IdeleClassGroup (𝓞 K) K →* ℂˣ).comp (QuotientGroup.mk' _)).comp
       ((χ.characterValue (AdeleRing (𝓞 K) K)).comp
         (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm.toMonoidHom),
-    mem_smoothCharacters_of_continuous <| η.continuous.comp <| QuotientGroup.continuous_mk.comp <|
-      χ.continuous_characterValue.comp
+    adelicSmoothFunctions.mem_smoothCharacters_iff_continuous.2 <| η.continuous.comp <|
+      QuotientGroup.continuous_mk.comp <| χ.continuous_characterValue.comp
         (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).symm.continuous⟩
   -- the values of the trivial Hecke character and of a product are pointwise by definition
   map_one' := Subtype.ext <| MonoidHom.ext fun _ ↦ rfl
@@ -110,7 +83,8 @@ theorem heckeCharacterComp_apply (χ : GroupLike K H) (η : HeckeCharacter K)
   (rfl)
 
 /-- The character `η ∘ χ` is trivial on the rational points. -/
-theorem rationalSubgroup_le_ker_heckeCharacterComp (χ : GroupLike K H) (η : HeckeCharacter K) :
+theorem rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp (χ : GroupLike K H)
+    (η : HeckeCharacter K) :
     rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H ≤ (heckeCharacterComp χ η).val.ker := by
   intro g hg
   rw [← SetLike.mem_coe, coe_rationalSubgroupOfInfinitePlacesFinite] at hg
@@ -148,17 +122,16 @@ theorem hasModerateGrowth_heckeCharacterComp :
     rw [heckeCharacterComp_apply, HeckeCharacter.norm_apply_eq_rpow_shift, ideleClassNorm_mk]
     exact Real.le_norm_self _
   · refine ((key χ⁻¹).rpow_const h₀ (neg_nonneg.2 hη)).of_norm_le fun p ↦ ?_
-    rw [heckeCharacterComp_apply, HeckeCharacter.norm_apply_eq_rpow_shift, ideleClassNorm_mk,
-      GroupLike.characterValue_inv, map_inv, Units.val_inv_eq_inv_val, NNReal.coe_inv,
-      Real.inv_rpow (NNReal.coe_nonneg _), Real.rpow_neg (NNReal.coe_nonneg _), inv_inv]
-    exact Real.le_norm_self _
+    rw [heckeCharacterComp_apply, HeckeCharacter.norm_apply_eq_rpow_shift, ideleClassNorm_mk]
+    simp [GroupLike.characterValue_inv, Real.inv_rpow, Real.rpow_neg, le_abs_self]
 
 /-- **A Hecke character composed with a rational character of `G` is an automorphic form.** -/
 theorem characterUnit_heckeCharacterComp_mem_automorphicForms :
     (adelicSmoothFunctions.characterUnit (heckeCharacterComp χ η) :
       smoothFunctions K H) ∈ d.automorphicForms :=
   mem_automorphicForms.2 <| adelicSmoothFunctions.isAutomorphicForm_characterUnit_iff.2
-    ⟨rationalSubgroup_le_ker_heckeCharacterComp χ η, d.hasModerateGrowth_heckeCharacterComp χ η⟩
+    ⟨rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp χ η,
+      d.hasModerateGrowth_heckeCharacterComp χ η⟩
 
 variable {d χ η} in
 /-- **Twisting by `η ∘ χ` preserves and reflects automorphic forms.** -/
@@ -170,7 +143,8 @@ theorem mulCharacter_heckeCharacterComp_mem_automorphicForms_iff
   rw [mem_automorphicForms, mem_automorphicForms]
   refine adelicSmoothFunctions.isAutomorphicForm_mulCharacter_iff
     (fun x ↦ zero_le_one.trans (d.one_le_height x))
-    (rationalSubgroup_le_ker_heckeCharacterComp χ η) (d.hasModerateGrowth_heckeCharacterComp χ η) ?_
+    (rationalSubgroupOfInfinitePlacesFinite_le_ker_heckeCharacterComp χ η)
+    (d.hasModerateGrowth_heckeCharacterComp χ η) ?_
   simpa using d.hasModerateGrowth_heckeCharacterComp χ η⁻¹
 
 /-- Multiplication by `η ∘ χ` maps the space of automorphic forms onto itself. -/

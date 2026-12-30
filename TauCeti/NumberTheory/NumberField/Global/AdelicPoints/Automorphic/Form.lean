@@ -182,7 +182,7 @@ def automorphicFormsSubrepresentation :
     fun _ ↦ d.hasModerateGrowth_height_mul_right _
 
 @[simp]
-theorem toSubmodule_automorphicFormsSubrepresentation :
+theorem automorphicFormsSubrepresentation_toSubmodule :
     d.automorphicFormsSubrepresentation.toSubmodule = d.automorphicForms := by
   rw [automorphicForms, automorphicFormsSubrepresentation,
     adelicSmoothFunctions.automorphicFormsSubrepresentation_toSubmodule]

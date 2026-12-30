@@ -9,6 +9,10 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.CharacterTwist
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
+import TauCeti.Geometry.Lie.AutomaticSmoothness
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
+import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.RepresentationTheory.Automorphic.Form
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Twist
 
@@ -43,6 +47,8 @@ automorphic.
 
 ## Main results
 
+* `TauCeti.adelicSmoothFunctions.mem_smoothCharacters_iff_continuous`: a character of `G × D` is
+  smooth of finite level exactly when it is continuous.
 * `TauCeti.adelicSmoothFunctions.rightTranslate_mulCharacter`,
   `TauCeti.adelicSmoothFunctions.derivedAction_mulCharacter`: the two formulas above.
 * `TauCeti.adelicSmoothFunctions.hasDerivAt_apply_mulInvariantExp_smul_zero`: the differential of
@@ -411,6 +417,33 @@ theorem isSmoothCharacter_finitePart [SeparatelyContinuousMul D] (χ : smoothCha
   have h' := mem_rightTranslationStabilizer.mp ((mem_level_iff.mp h).2 1 ht) 1
   refine MonoidHom.mem_ker.mpr (Units.ext ?_)
   simpa [← Prod.one_eq_mk] using h'
+
+/-- **A character of `G × D` is smooth of finite level exactly when it is continuous**, for a
+finite-dimensional real Lie group `G` and a nonarchimedean group `D`. -/
+theorem mem_smoothCharacters_iff_continuous [FiniteDimensional ℝ E] [LieGroup I ∞ G]
+    [NonarchimedeanGroup D] {χ : G × D →* ℂˣ} :
+    χ ∈ smoothCharacters I G D ↔ Continuous χ := by
+  have hval (x : G) (t : D) : χ (x, t) = χ (x, 1) * χ (1, t) := by simp [← map_mul]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨J, hJ⟩ := mem_iff.1 (mem_smoothCharacters.1 h)
+    have hinf : Continuous fun x : G ↦ χ (x, 1) :=
+      Units.isEmbedding_val₀.continuous_iff.2 ((mem_level_iff.1 hJ).1 1).continuous
+    have hfin : Continuous (finitePart ⟨χ, h⟩) :=
+      (isSmoothCharacter_iff_isLocallyConstant.1 (isSmoothCharacter_finitePart ⟨χ, h⟩)).continuous
+    exact ((hinf.comp continuous_fst).mul (hfin.comp continuous_snd)).congr fun p ↦
+      (hval p.1 p.2).symm
+  · -- the finite part has open kernel, and the infinite part is a smooth homomorphism of Lie groups
+    let f : D →ₜ* ℂˣ := ⟨χ.comp (MonoidHom.inr G D), h.comp (.prodMk_right 1)⟩
+    have hinf : ContMDiff I 𝓘(ℝ, ℂ) ∞ (χ.comp (MonoidHom.inl G D)) :=
+      Lie.contMDiff_of_continuous_monoidHom _ (h.comp (.prodMk_left 1))
+    refine mem_smoothCharacters.2 (mem_iff.2 ⟨⟨f.ker, isSmoothCharacter_iff.1 f.isSmoothCharacter⟩,
+      mem_level_iff.2 ⟨fun t ↦ ?_, fun x u hu ↦ mem_rightTranslationStabilizer.2 fun t ↦ ?_⟩⟩)
+    · refine ((Units.contMDiff_val.comp hinf).mul
+        (contMDiff_const (c := (χ (1, t) : ℂ)))).congr fun x ↦ ?_
+      rw [hval x t]
+      simp
+    · have hu : χ (1, u) = 1 := MonoidHom.mem_ker.1 hu
+      rw [show (x, t * u) = (x, t) * (1, u) by simp, map_mul, hu, mul_one]
 
 section Twist
 

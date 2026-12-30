@@ -269,8 +269,6 @@ instance isSmooth_automorphicFormsSubrepresentation [SeparatelyContinuousMul D] 
   refine Representation.IsSmooth.of_injective (σ := finiteRightTranslate I G D)
     ⟨(automorphicFormsSubrepresentation I Γ K h hy).toSubmodule.subtype, fun t ↦
       LinearMap.ext fun v ↦ ?_⟩ (Submodule.injective_subtype _)
-  rw [← rightTranslate_one_mk]
-  -- both sides are `rightTranslate I G D (1, t) v`, by definition of the restricted representation
-  rfl
+  simp [Subrepresentation.coe_toRepresentation_apply, ← rightTranslate_one_mk]
 
 end TauCeti.adelicSmoothFunctions
