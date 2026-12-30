@@ -27,7 +27,7 @@ An *operational system* consists of a nonempty type of states `S`, a nonempty ty
 A *question* is an observable whose outcome law is supported on `{0, 1}` in every state
 (`OperationalSystem.IsQuestion`). By `MeasureTheory.Measure.map_sq_eq_self_iff_pair_zero_one`,
 questions are precisely the idempotent observables (`OperationalSystem.isQuestion_iff_sq_eq`).
-The subtype `OperationalSystem.Question` forms a nontrivial σ-orthomodular poset.
+The type `OperationalSystem.Question` forms a nontrivial σ-orthomodular poset.
 
 The main result is `OperationalSystem.stateEval_hasSum_of_pairwise_isOrtho`: each state
 evaluation `q ↦ outcomeLaw q.val α {1}` is automatically countably additive on pairwise orthogonal
@@ -357,9 +357,14 @@ theorem outcomeLaw_indicator_singleton_one (sys : OperationalSystem S O) (E : Se
 
 /-! ### The σ-orthomodular poset of questions -/
 
-/-- The type of questions of an operational system. -/
-abbrev Question (sys : OperationalSystem S O) : Type _ :=
-  {Q : O // sys.IsQuestion Q}
+/-- The type of questions of an operational system, bundled as a dedicated structure so that
+it carries only the operational order determined by state evaluations. -/
+@[ext]
+structure Question (sys : OperationalSystem S O) where
+  /-- The underlying observable. -/
+  val : O
+  /-- Proof that `val` is a question in `sys`. -/
+  property : sys.IsQuestion val
 
 private theorem question_le_compl_iff (sys : OperationalSystem S O) (q r : sys.Question) :
     (∀ α, sys.outcomeLaw q.val α {1} ≤ sys.outcomeLaw (sys.oneSub r.val) α {1}) ↔
@@ -424,7 +429,7 @@ noncomputable instance instSigmaOrthomodularPosetQuestion (sys : OperationalSyst
   le_refl _ _ := le_rfl
   le_trans _ _ _ h1 h2 α := (h1 α).trans (h2 α)
   le_antisymm q r h1 h2 :=
-    Subtype.ext (sys.question_eq_of_forall_apply_one_eq q.property r.property
+    Question.ext (sys.question_eq_of_forall_apply_one_eq q.property r.property
       fun α ↦ le_antisymm (h1 α) (h2 α))
   bot := ⟨sys.constObservable 0, sys.isQuestion_constObservable_zero⟩
   top := ⟨sys.constObservable 1, sys.isQuestion_constObservable_one⟩
@@ -433,7 +438,7 @@ noncomputable instance instSigmaOrthomodularPosetQuestion (sys : OperationalSyst
     simpa [sys.outcomeLaw_constObservable] using
       (prob_le_one (μ := sys.outcomeLaw q.val α) (s := {1}))
   compl q := ⟨sys.oneSub q.val, sys.isQuestion_oneSub q.property⟩
-  compl_compl q := Subtype.ext (sys.oneSub_oneSub q.val)
+  compl_compl q := Question.ext (sys.oneSub_oneSub q.val)
   compl_anti {q r} hqr α := by
     simp only
     rw [sys.outcomeLaw_oneSub_singleton_one r.property α,
@@ -457,7 +462,7 @@ noncomputable instance instSigmaOrthomodularPosetQuestion (sys : OperationalSyst
     exact ⟨s, by rintro _ (rfl | rfl) <;> assumption,
       fun u hu ↦ hmin u (hu (Set.mem_insert q _)) (hu (Set.mem_insert_of_mem q rfl))⟩
   eq_of_le_of_isGLB_compl_bot {q r} hqr hglb := by
-    refine Subtype.ext (sys.question_orthomodular q.val r.val q.property r.property hqr ?_)
+    refine Question.ext (sys.question_orthomodular q.val r.val q.property r.property hqr ?_)
     intro w hw hwr hortho α
     have hwb := @hglb.2 ⟨w, hw⟩ fun x hx ↦ by
       rcases hx with hx | hx

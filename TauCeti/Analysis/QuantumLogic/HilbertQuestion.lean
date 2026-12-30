@@ -33,8 +33,10 @@ normal state (`TauCeti.isStarProjection_iff_forall_normalOutcomeLaw_pair_zero_on
 We also record the two counterexamples showing that the stronger predicate "every Borel set has
 probability `0` or `1` in every normal state" is not the projection criterion:
 
-* on `ℂ²`, a rank-one projection assigns probability `1 / 2` to `{1}` in the maximally mixed
-  normal state (`TauCeti.exists_isStarProjection_normalOutcomeLaw_not_mem_zero_one`);
+* on `ℂ²`, a coordinate rank-one projection assigns probability `1 / 2` to `{1}` in the
+  maximally mixed normal state `TauCeti.NormalState.maximallyMixed`
+  (`TauCeti.normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed`,
+  giving `TauCeti.exists_isStarProjection_normalOutcomeLaw_not_mem_zero_one`);
 * on any nontrivial Hilbert space, `2 • 1` is not a projection yet assigns probability `0` or `1`
   to every Borel set in every normal state (`TauCeti.normalOutcomeLaw_two_smul_one_mem_zero_one`).
 
@@ -123,6 +125,79 @@ theorem ofUnitVector_apply (ξ : H) (hξ : ‖ξ‖ = 1)
   exact VonNeumannAlgebra.innerLinearMap_apply ⊤ ξ ξ x
 
 end NormalState
+
+end NormalState
+
+namespace NormalState
+
+/-- The maximally mixed normal state `(card ι)⁻¹ ∑ i, ⟪eᵢ, · eᵢ⟫_ℂ` on `EuclideanSpace ℂ ι`. -/
+noncomputable def maximallyMixed {ι : Type*} [Fintype ι] [Nonempty ι] :
+    NormalState (EuclideanSpace ℂ ι) where
+  toLinearMap :=
+    letI := Classical.decEq ι
+    (Fintype.card ι : ℂ)⁻¹ •
+      ∑ i : ι, (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ ι)).innerLinearMap
+        (EuclideanSpace.single i 1) (EuclideanSpace.single i 1)
+  map_nonneg x hx := by
+    let := Classical.decEq ι
+    have hterm (i : ι) :
+        0 ≤ (⟪EuclideanSpace.single i (1 : ℂ),
+          (x : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι) (EuclideanSpace.single i 1)⟫_ℂ).re ∧
+        (⟪EuclideanSpace.single i (1 : ℂ),
+          (x : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι) (EuclideanSpace.single i 1)⟫_ℂ).im =
+          0 := by
+      have hnn : (0 : ℂ) ≤ ⟪EuclideanSpace.single i (1 : ℂ),
+          (x : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι) (EuclideanSpace.single i 1)⟫_ℂ :=
+        (ContinuousLinearMap.nonneg_iff_isPositive.1 hx).inner_nonneg_right _
+      exact ⟨(Complex.le_def.1 hnn).1, (Complex.le_def.1 hnn).2.symm⟩
+    have hcast : (Fintype.card ι : ℂ)⁻¹ = (((Fintype.card ι : ℝ)⁻¹ : ℝ) : ℂ) := by
+      push_cast; rfl
+    rw [LinearMap.smul_apply, LinearMap.sum_apply, smul_eq_mul, hcast,
+      Complex.re_ofReal_mul, Complex.im_ofReal_mul, Complex.re_sum, Complex.im_sum]
+    simp only [VonNeumannAlgebra.innerLinearMap_apply]
+    exact ⟨mul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _))
+        (Finset.sum_nonneg fun i _ ↦ (hterm i).1),
+      by rw [Finset.sum_eq_zero fun i _ ↦ (hterm i).2, mul_zero]⟩
+  map_one' := by
+    let := Classical.decEq ι
+    simp only [LinearMap.smul_apply, LinearMap.sum_apply, VonNeumannAlgebra.innerLinearMap_apply,
+      smul_eq_mul]
+    have hsum :
+        (∑ i : ι, ⟪EuclideanSpace.single i (1 : ℂ),
+          ((1 : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ ι)).toStarSubalgebra) :
+            EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι)
+            (EuclideanSpace.single i 1)⟫_ℂ) = (Fintype.card ι : ℂ) := by
+      simp
+    rw [hsum, inv_mul_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
+  isNormal := by
+    let := Classical.decEq ι
+    rw [VonNeumannAlgebra.isNormalFunctional_def]
+    intro κ _ _ _ x y hmono hlim
+    have hsum := tendsto_finsetSum Finset.univ fun i _ ↦
+      (VonNeumannAlgebra.isNormalFunctional_innerLinearMap
+        (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ ι))
+        (EuclideanSpace.single i 1) (EuclideanSpace.single i 1)).tendsto hmono hlim
+    simpa only [LinearMap.smul_apply, LinearMap.sum_apply, smul_eq_mul] using
+      hsum.const_mul (Fintype.card ι : ℂ)⁻¹
+
+@[simp]
+theorem maximallyMixed_apply {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι]
+    (x : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ ι)).toStarSubalgebra) :
+    maximallyMixed x =
+      (Fintype.card ι : ℂ)⁻¹ *
+        ∑ i : ι, ⟪EuclideanSpace.single i (1 : ℂ),
+          (x : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι)
+            (EuclideanSpace.single i 1)⟫_ℂ := by
+  have hsingle (i : ι) :
+      @EuclideanSpace.single ι ℂ _ (Classical.decEq ι) i 1 = EuclideanSpace.single i 1 :=
+    congrArg (fun d ↦ @EuclideanSpace.single ι ℂ _ d i 1) (Subsingleton.elim _ _)
+  change ((Fintype.card ι : ℂ)⁻¹ •
+      ∑ i : ι, (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ ι)).innerLinearMap
+        (@EuclideanSpace.single ι ℂ _ (Classical.decEq ι) i 1)
+        (@EuclideanSpace.single ι ℂ _ (Classical.decEq ι) i 1)) x = _
+  simp only [LinearMap.smul_apply, LinearMap.sum_apply, VonNeumannAlgebra.innerLinearMap_apply,
+    smul_eq_mul]
+  simp_rw [hsingle]
 
 end NormalState
 
@@ -371,145 +446,120 @@ theorem isStarProjection_iff_forall_normalOutcomeLaw_pair_zero_one
     rw [← normalOutcomeLaw_ofUnitVector Q hQ ξ hξ]
     exact h (NormalState.ofUnitVector ξ hξ)
 
-/-! ### Counterexamples to the all-events `{0, 1}` predicate -/
-
-private noncomputable def maximallyMixedStateFin2 :
-    NormalState (EuclideanSpace ℂ (Fin 2)) where
-  toLinearMap :=
-    let e₀ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 0 1
-    let e₁ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 1 1
-    (2⁻¹ : ℂ) • ((⊤ : VonNeumannAlgebra _).innerLinearMap e₀ e₀ +
-      (⊤ : VonNeumannAlgebra _).innerLinearMap e₁ e₁)
-  map_nonneg x hx := by
-    dsimp only
-    let e₀ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 0 1
-    let e₁ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 1 1
-    have h0 : 0 ≤ ((⊤ : VonNeumannAlgebra _).innerLinearMap e₀ e₀ x).re ∧
-        ((⊤ : VonNeumannAlgebra _).innerLinearMap e₀ e₀ x).im = 0 :=
-      (NormalState.ofUnitVector e₀ (by simp [e₀])).map_nonneg x hx
-    have h1 : 0 ≤ ((⊤ : VonNeumannAlgebra _).innerLinearMap e₁ e₁ x).re ∧
-        ((⊤ : VonNeumannAlgebra _).innerLinearMap e₁ e₁ x).im = 0 :=
-      (NormalState.ofUnitVector e₁ (by simp [e₁])).map_nonneg x hx
-    rw [VonNeumannAlgebra.innerLinearMap_apply] at h0 h1
-    simp only [LinearMap.smul_apply, LinearMap.add_apply, VonNeumannAlgebra.innerLinearMap_apply,
-      smul_eq_mul, Complex.mul_re, Complex.mul_im, Complex.add_re, Complex.add_im]
-    norm_num
-    exact ⟨by linarith [h0.1, h1.1], by linarith [h0.2, h1.2]⟩
-  map_one' := by
-    dsimp only
-    let e₀ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 0 1
-    let e₁ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 1 1
-    simp only [LinearMap.smul_apply, LinearMap.add_apply, VonNeumannAlgebra.innerLinearMap_apply,
-      smul_eq_mul]
-    change (2⁻¹ : ℂ) * (⟪e₀, (1 : _ →L[ℂ] _) e₀⟫_ℂ + ⟪e₁, (1 : _ →L[ℂ] _) e₁⟫_ℂ) = 1
-    simp [inner_self_eq_norm_sq_to_K, e₀, e₁]
-    norm_num
-  isNormal := by
-    rw [VonNeumannAlgebra.isNormalFunctional_def]
-    intro ι _ _ _ x y hmono hlim
-    dsimp only
-    let e₀ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 0 1
-    let e₁ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 1 1
-    have h0 := (VonNeumannAlgebra.isNormalFunctional_innerLinearMap ⊤ e₀ e₀).tendsto hmono hlim
-    have h1 := (VonNeumannAlgebra.isNormalFunctional_innerLinearMap ⊤ e₁ e₁).tendsto hmono hlim
-    simpa only [LinearMap.smul_apply, LinearMap.add_apply, smul_eq_mul] using
-      (h0.add h1).const_mul (2⁻¹ : ℂ)
-
-private theorem maximallyMixedStateFin2_apply
-    (x : (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin 2))).toStarSubalgebra) :
-    maximallyMixedStateFin2 x =
-      (2⁻¹ : ℂ) * (⟪EuclideanSpace.single (0 : Fin 2) (1 : ℂ),
-          (x : _ →L[ℂ] _) (EuclideanSpace.single (0 : Fin 2) (1 : ℂ))⟫_ℂ +
-        ⟪EuclideanSpace.single (1 : Fin 2) (1 : ℂ),
-          (x : _ →L[ℂ] _) (EuclideanSpace.single (1 : Fin 2) (1 : ℂ))⟫_ℂ) := by
-  change ((2⁻¹ : ℂ) • ((⊤ : VonNeumannAlgebra _).innerLinearMap
-      (EuclideanSpace.single (0 : Fin 2) (1 : ℂ))
-      (EuclideanSpace.single (0 : Fin 2) (1 : ℂ)) +
-    (⊤ : VonNeumannAlgebra _).innerLinearMap
-      (EuclideanSpace.single (1 : Fin 2) (1 : ℂ))
-      (EuclideanSpace.single (1 : Fin 2) (1 : ℂ)))) x = _
-  simp only [LinearMap.smul_apply, LinearMap.add_apply, VonNeumannAlgebra.innerLinearMap_apply,
-    smul_eq_mul]
-
-private theorem realSpectralPVM_proj_one_eq_of_eigenvectors {Q : EuclideanSpace ℂ (Fin 2) →L[ℂ]
-    EuclideanSpace ℂ (Fin 2)} (hQ : IsSelfAdjoint Q)
-    (hQe₀ : Q (EuclideanSpace.single 0 1) = EuclideanSpace.single 0 1)
-    (hQe₁ : Q (EuclideanSpace.single 1 1) = 0) :
-    (realSpectralPVM Q hQ).proj {1} (measurableSet_singleton 1) = Q := by
-  let := hQ.isStarNormal
-  let e₀ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 0 1
-  let e₁ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 1 1
+/-- For an orthogonal projection `Q`, the spectral projection of
+`realSpectralPVM Q hQ.isSelfAdjoint` at the singleton `{1}` is `Q` itself. -/
+theorem realSpectralPVM_proj_singleton_one (Q : H →L[ℂ] H) (hQ : IsStarProjection Q) :
+    (realSpectralPVM Q hQ.isSelfAdjoint).proj {1} (measurableSet_singleton 1) = Q := by
+  let := hQ.isSelfAdjoint.isStarNormal
   have hpre : (fun z : spectrum ℂ Q ↦ (z : ℂ).re) ⁻¹' {1} =
       ((↑) : spectrum ℂ Q → ℂ) ⁻¹' {(1 : ℂ)} := by
     ext z
     simp only [mem_preimage, mem_singleton_iff]
-    exact ⟨fun hre ↦ by rw [hQ.mem_spectrum_eq_re z.property, hre]; simp, fun hz ↦ by simp [hz]⟩
-  have hpe₀ : (realSpectralPVM Q hQ).proj {1} (measurableSet_singleton 1) e₀ = e₀ := by
-    have hmem := (Q.spectralPVM_proj_preimage_singleton_apply_eq_self_iff (1 : ℂ) e₀).2
-      (by simpa [e₀] using hQe₀)
+    exact ⟨fun hre ↦ by rw [hQ.isSelfAdjoint.mem_spectrum_eq_re z.property, hre]; simp,
+      fun hz ↦ by simp [hz]⟩
+  have hcong := Q.spectralPVM.proj_congr hpre
+    ((Complex.continuous_re.comp continuous_subtypeVal).measurable (measurableSet_singleton 1))
+    (by measurability)
+  have horth_eq := Q.spectralPVM.proj_mul_eq_zero_of_disjoint
+    (B := ((↑) : spectrum ℂ Q → ℂ) ⁻¹' {(1 : ℂ)})
+    (C := ((↑) : spectrum ℂ Q → ℂ) ⁻¹' {(0 : ℂ)})
+    (by measurability) (by measurability)
+    (disjoint_left.2 fun _ h1 h0 ↦ by
+      have : (1 : ℂ) = 0 := h1.symm.trans h0
+      norm_num at this)
+  apply ContinuousLinearMap.ext
+  intro v
+  have hQv : Q (Q v) = Q v := congrArg (fun T : H →L[ℂ] H ↦ T v) hQ.isIdempotentElem
+  have hQv_sub : Q (v - Q v) = 0 := by rw [map_sub, hQv, sub_self]
+  have h1 : (realSpectralPVM Q hQ.isSelfAdjoint).proj {1} (measurableSet_singleton 1) (Q v) =
+      Q v := by
     rw [realSpectralPVM, ProjValMeasure.map_proj]
-    have hcong := Q.spectralPVM.proj_congr hpre
-      ((Complex.continuous_re.comp continuous_subtypeVal).measurable (measurableSet_singleton 1))
-      (by measurability)
-    exact (congrArg (fun T : _ →L[ℂ] _ ↦ T e₀) hcong).trans hmem
-  have hpe₁ : (realSpectralPVM Q hQ).proj {1} (measurableSet_singleton 1) e₁ = 0 := by
-    have horth_eq := Q.spectralPVM.proj_mul_eq_zero_of_disjoint
-      (B := ((↑) : spectrum ℂ Q → ℂ) ⁻¹' {(1 : ℂ)})
-      (C := ((↑) : spectrum ℂ Q → ℂ) ⁻¹' {(0 : ℂ)})
-      (by measurability) (by measurability)
-      (disjoint_left.2 fun _ h1 h0 ↦ by
-        have : (1 : ℂ) = 0 := h1.symm.trans h0
-        norm_num at this)
-    have hmem₀ := (Q.spectralPVM_proj_preimage_singleton_apply_eq_self_iff (0 : ℂ) e₁).2
-      (by simpa [e₁] using hQe₁)
+    exact (congrArg (fun T : H →L[ℂ] H ↦ T (Q v)) hcong).trans
+      ((Q.spectralPVM_proj_preimage_singleton_apply_eq_self_iff (1 : ℂ) (Q v)).2
+        (by simpa using hQv))
+  have h0 :
+      (realSpectralPVM Q hQ.isSelfAdjoint).proj {1} (measurableSet_singleton 1) (v - Q v) = 0 := by
+    have hmem₀ := (Q.spectralPVM_proj_preimage_singleton_apply_eq_self_iff (0 : ℂ) (v - Q v)).2
+      (by simpa using hQv_sub)
     rw [realSpectralPVM, ProjValMeasure.map_proj]
-    have hcong := Q.spectralPVM.proj_congr hpre
-      ((Complex.continuous_re.comp continuous_subtypeVal).measurable (measurableSet_singleton 1))
-      (by measurability)
-    rw [congrArg (fun T : _ →L[ℂ] _ ↦ T e₁) hcong, ← hmem₀,
+    rw [congrArg (fun T : H →L[ℂ] H ↦ T (v - Q v)) hcong, ← hmem₀,
       ← ContinuousLinearMap.comp_apply,
       show (Q.spectralPVM.proj _ _).comp (Q.spectralPVM.proj _ _) =
         Q.spectralPVM.proj _ _ * Q.spectralPVM.proj _ _ from rfl,
       horth_eq]
     rfl
-  apply ContinuousLinearMap.ext
-  intro v
-  have hv : v = (v 0) • e₀ + (v 1) • e₁ := by ext i; fin_cases i <;> simp [e₀, e₁]
-  rw [hv, map_add, map_smul, map_smul, map_add, map_smul, map_smul, hpe₀, hpe₁, hQe₀, hQe₁]
+  have hv : v = Q v + (v - Q v) := (add_sub_cancel _ _).symm
+  rw [hv, map_add, h1, h0, add_zero, map_add, hQv, hQv_sub, add_zero]
 
-/-- On `ℂ²`, there exist an orthogonal projection `Q` and a normal state `ω` (the maximally mixed
-state `I / 2`) for which the probability of `{1}` is `1 / 2`, hence not in `{0, 1}`. -/
+/-- For an orthogonal projection `Q` and a normal state `ω`, the probability of outcome `{1}` is
+the expectation `(ω Q).re`. -/
+theorem normalOutcomeLaw_singleton_one_of_isStarProjection (Q : H →L[ℂ] H) (hQ : IsStarProjection Q)
+    (ω : NormalState H) :
+    normalOutcomeLaw Q hQ.isSelfAdjoint ω {1} =
+      ENNReal.ofReal (ω ⟨Q, VonNeumannAlgebra.mem_top⟩).re := by
+  rw [normalOutcomeLaw_apply Q hQ.isSelfAdjoint ω (measurableSet_singleton 1),
+    realSpectralPVM_proj_singleton_one Q hQ]
+
+/-! ### Counterexamples to the all-events `{0, 1}` predicate -/
+
+/-- On `EuclideanSpace ℂ ι`, the coordinate rank-one projection onto `span {eᵢ}` assigns
+probability `(Fintype.card ι)⁻¹` to `{1}` in the maximally mixed normal state. -/
+theorem normalOutcomeLaw_starProjection_span_single_maximallyMixed
+    {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι] (i : ι) :
+    normalOutcomeLaw
+      (Submodule.span ℂ {EuclideanSpace.single i (1 : ℂ)}).starProjection
+      isStarProjection_starProjection.isSelfAdjoint
+      NormalState.maximallyMixed {1} = (Fintype.card ι : ℝ≥0∞)⁻¹ := by
+  let U : Submodule ℂ (EuclideanSpace ℂ ι) := Submodule.span ℂ {EuclideanSpace.single i (1 : ℂ)}
+  let Q : EuclideanSpace ℂ ι →L[ℂ] EuclideanSpace ℂ ι := U.starProjection
+  have hQi : Q (EuclideanSpace.single i (1 : ℂ)) = EuclideanSpace.single i (1 : ℂ) :=
+    Submodule.starProjection_eq_self_iff.2 (Submodule.subset_span (by simp))
+  have hQj (j : ι) (hji : j ≠ i) : Q (EuclideanSpace.single j (1 : ℂ)) = 0 :=
+    (Submodule.starProjection_apply_eq_zero_iff U).2 <|
+      (Submodule.mem_orthogonal U _).2 fun _ hu ↦ by
+        obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hu
+        have horth : ⟪EuclideanSpace.single i (1 : ℂ), EuclideanSpace.single j (1 : ℂ)⟫_ℂ = 0 :=
+          EuclideanSpace.orthonormal_single.2 hji.symm
+        simp [inner_smul_left, horth]
+  rw [normalOutcomeLaw_singleton_one_of_isStarProjection Q isStarProjection_starProjection
+    NormalState.maximallyMixed, NormalState.maximallyMixed_apply]
+  have hsum :
+      (∑ j : ι, ⟪EuclideanSpace.single j (1 : ℂ), Q (EuclideanSpace.single j (1 : ℂ))⟫_ℂ) = 1 := by
+    rw [Finset.sum_eq_single i]
+    · rw [hQi, inner_self_eq_norm_sq_to_K]
+      simp
+    · intro j _ hji
+      rw [hQj j hji, inner_zero_right]
+    · intro hi
+      exact absurd (Finset.mem_univ i) hi
+  change ENNReal.ofReal ((Fintype.card ι : ℂ)⁻¹ *
+    ∑ j : ι, ⟪EuclideanSpace.single j (1 : ℂ), Q (EuclideanSpace.single j (1 : ℂ))⟫_ℂ).re = _
+  rw [hsum, mul_one, ← Complex.ofReal_natCast, ← Complex.ofReal_inv, Complex.ofReal_re,
+    ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 Fintype.card_pos), ENNReal.ofReal_natCast]
+
+/-- On `ℂ²`, the coordinate rank-one projection onto `span {eᵢ}` assigns probability `1 / 2` to
+`{1}` in the maximally mixed normal state. -/
+theorem normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed (i : Fin 2) :
+    normalOutcomeLaw
+      (Submodule.span ℂ {EuclideanSpace.single i (1 : ℂ)}).starProjection
+      isStarProjection_starProjection.isSelfAdjoint
+      NormalState.maximallyMixed {1} = 1 / 2 := by
+  simpa [one_div] using normalOutcomeLaw_starProjection_span_single_maximallyMixed i
+
+/-- On `ℂ²`, there exist an orthogonal projection `Q` and a normal state `ω` for which the
+probability of `{1}` is not in `{0, 1}`, obtained from the coordinate projection and
+`NormalState.maximallyMixed` (probability `1 / 2`). -/
 theorem exists_isStarProjection_normalOutcomeLaw_not_mem_zero_one :
     ∃ (Q : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2)) (hQ : IsSelfAdjoint Q)
       (ω : NormalState (EuclideanSpace ℂ (Fin 2))),
       IsStarProjection Q ∧ normalOutcomeLaw Q hQ ω {1} ∉ ({0, 1} : Set ℝ≥0∞) := by
-  let e₀ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 0 1
-  let e₁ : EuclideanSpace ℂ (Fin 2) := EuclideanSpace.single 1 1
-  have horth : ⟪e₀, e₁⟫_ℂ = 0 := by simp [e₀, e₁, EuclideanSpace.inner_single_right]
-  let U : Submodule ℂ (EuclideanSpace ℂ (Fin 2)) := Submodule.span ℂ {e₀}
-  let Q : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) := U.starProjection
-  have hQproj : IsStarProjection Q := isStarProjection_starProjection
-  have hQ : IsSelfAdjoint Q := hQproj.isSelfAdjoint
-  have hQe₀ : Q e₀ = e₀ := Submodule.starProjection_eq_self_iff.2 (Submodule.subset_span (by simp))
-  have hQe₁ : Q e₁ = 0 := (Submodule.starProjection_apply_eq_zero_iff U).2 <|
-    (Submodule.mem_orthogonal U e₁).2 fun _ hu ↦ by
-      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hu
-      simp [inner_smul_left, horth]
-  have hval : normalOutcomeLaw Q hQ maximallyMixedStateFin2 {1} = ENNReal.ofReal (1 / 2 : ℝ) := by
-    rw [normalOutcomeLaw_apply Q hQ _ (measurableSet_singleton 1)]
-    have hproj1 := realSpectralPVM_proj_one_eq_of_eigenvectors hQ hQe₀ hQe₁
-    have heval : maximallyMixedStateFin2
-        ⟨(realSpectralPVM Q hQ).proj {1} (measurableSet_singleton 1),
-          VonNeumannAlgebra.mem_top⟩ =
-        (2⁻¹ : ℂ) * (⟪e₀, Q e₀⟫_ℂ + ⟪e₁, Q e₁⟫_ℂ) := by
-      rw [maximallyMixedStateFin2_apply, hproj1]
-    rw [heval, hQe₀, hQe₁, inner_zero_right, add_zero, inner_self_eq_norm_sq_to_K]
-    simp [e₀]
-  refine ⟨Q, hQ, maximallyMixedStateFin2, hQproj, ?_⟩
-  rw [hval]
+  refine ⟨(Submodule.span ℂ {EuclideanSpace.single (0 : Fin 2) (1 : ℂ)}).starProjection,
+    isStarProjection_starProjection.isSelfAdjoint, NormalState.maximallyMixed,
+    isStarProjection_starProjection, ?_⟩
+  rw [normalOutcomeLaw_starProjection_span_single_fin2_maximallyMixed 0]
   simp only [mem_insert_iff, mem_singleton_iff, not_or]
-  exact ⟨(ENNReal.ofReal_pos.2 (by norm_num)).ne', fun h ↦ by
-    have := congrArg ENNReal.toReal h; norm_num at this⟩
+  exact ⟨fun h ↦ by have := congrArg ENNReal.toReal h; norm_num at this,
+    fun h ↦ by have := congrArg ENNReal.toReal h; norm_num at this⟩
 
 omit [CompleteSpace H] in
 private theorem eq_two_of_mem_spectrum_two_smul_one
