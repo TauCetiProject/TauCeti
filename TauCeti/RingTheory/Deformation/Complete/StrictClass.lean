@@ -117,6 +117,15 @@ theorem coe_strictKernelTruncation {A : CompleteLocalAlg Λ k} (a : A.strictKern
 
 variable {A B : CompleteLocalAlg Λ k}
 
+/-- Reduction of strict matrices preserves multiplication. -/
+@[simp]
+theorem strictKernelTruncation_mul (a b : A.strictKernel n) (m : ℕ) :
+    strictKernelTruncation (a * b) m = strictKernelTruncation a m * strictKernelTruncation b m := by
+  apply Subtype.ext
+  -- The truncation carrier is the quotient on which the general linear group map acts.
+  simp only [Subgroup.coe_mul, coe_strictKernelTruncation]
+  exact map_mul _ _ _
+
 /-- Reduction of strict matrices is natural in the coefficient algebra. -/
 @[simp]
 theorem strictKernelMap_truncationHom_strictKernelTruncation (a : A.strictKernel n)
@@ -139,6 +148,9 @@ theorem strictKernelMap_truncationMap_strictKernelTruncation (a : A.strictKernel
     GeneralLinearGroup.map_apply]
   exact A.truncationMap_hom_left_hom_mk h _
 
+-- In the separation and gluing proofs below, the carrier of A.truncation m is definitionally
+-- A.obj.left ⧸ 𝔪 ^ (m + 1). Thus the matrix equalities over the quotient also hold over the
+-- truncation, where we can apply its augmentation.
 /-- All truncations together distinguish strict matrices. -/
 theorem strictKernel_ext_of_truncation {a b : A.strictKernel n}
     (h : ∀ m, strictKernelTruncation a m = strictKernelTruncation b m) : a = b := by
@@ -211,6 +223,20 @@ theorem coe_strictKernelEquivComplete_symm
       (a : GL n ((toCompleteLocalAlg Λ k).obj A).obj.left) := (rfl)
 
 end ArtinLocalAlg
+
+/-- Pushing a strict matrix to a truncation agrees with reducing it and then viewing
+the Artinian coefficient algebra as complete. -/
+@[simp]
+theorem CompleteLocalAlg.strictKernelMap_toTruncation {A : CompleteLocalAlg Λ k}
+    (a : A.strictKernel n) (m : ℕ) :
+    CompleteLocalAlg.strictKernelMap n (A.toTruncation m) a =
+      ArtinLocalAlg.strictKernelEquivComplete _ (CompleteLocalAlg.strictKernelTruncation a m) := by
+  refine Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ ?_
+  -- The inclusion of the Artinian quotient into complete algebras preserves its carrier.
+  simp only [CompleteLocalAlg.coe_strictKernelMap_apply,
+    ArtinLocalAlg.coe_strictKernelEquivComplete, CompleteLocalAlg.coe_strictKernelTruncation,
+    GeneralLinearGroup.map_apply, RingHom.coe_coe]
+  exact A.toTruncation_hom_left_hom_apply m _
 
 variable {G : Type w} [Monoid G] [TopologicalSpace G]
   {H : Type w'} [Monoid H] [TopologicalSpace H]
@@ -291,13 +317,15 @@ private theorem mem_intertwinerMod_iff {ρ σ : ContinuousLift ρbar A} {m : ℕ
     LinearMap.sub_mem_ker_iff, AlgHom.toLinearMap_apply, AlgHom.mapMatrix_apply,
     Ideal.Quotient.mkₐ_eq_mk]
 
+-- The carrier of A.truncation m is definitionally A.obj.left ⧸ 𝔪 ^ (m + 1), so both the
+-- conjugacy equation and the augmentation apply directly to the entries reduced by q.
 /-- Lifting a strict conjugator entrywise gives an approximate intertwiner. -/
 private theorem exists_mem_intertwinerMod {ρ σ : ContinuousLift ρbar A} (m : ℕ)
     (a : (A.truncation m).strictKernel n) (ha : a • ρ.truncation m = σ.truncation m) :
     ∃ M ∈ intertwinerMod ρ σ m, ∀ i j, A.augmentation (M i j) = (1 : Matrix n n k) i j := by
   let q := Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))
   obtain ⟨M, hM⟩ := Matrix.map_surjective (f := q) Ideal.Quotient.mk_surjective a.val.val
-  change M.map q = a.val.val at hM
+  dsimp only at hM
   refine ⟨M, mem_intertwinerMod_iff.mpr fun g ↦ ?_, fun i j ↦ ?_⟩
   · have he := DFunLike.congr_fun ha g
     rw [Lift.smul_apply, mul_inv_eq_iff_eq_mul, truncation_apply_eq_map,

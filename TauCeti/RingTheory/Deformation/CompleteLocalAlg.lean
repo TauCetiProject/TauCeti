@@ -59,6 +59,8 @@ at an object of `\hat{C}_Λ` through its truncations (Stacks, Section 90.7).
   to a condition detected on each truncation.
 * `TauCeti.Deformation.CompleteLocalAlg.corepresentableByOfArtinian` extends an Artinian
   classification to a functor on complete algebras determined naturally by its truncations.
+* `TauCeti.Deformation.CompleteLocalAlg.subfunctorCorepresentableByOfArtinian` gives this
+  extension for a subfunctor whose membership is detected on truncations.
 
 ## Main results
 
@@ -730,6 +732,53 @@ theorem corepresentableByOfArtinian_homEquiv_symm_apply_comp_toTruncation
   homEquivTruncations_symm_apply_comp_toTruncation P e he (t A c) m
 
 end Corepresentation
+
+section SubfunctorCorepresentation
+
+variable {A R : CompleteLocalAlg Λ k} {P : ArtinLocalAlg Λ k ⥤ Type w}
+  {F : CompleteLocalAlg Λ k ⥤ Type x} (Q : Subfunctor P) (S : Subfunctor F)
+  (e : ∀ C, (R ⟶ (toCompleteLocalAlg Λ k).obj C) ≃ Q.obj C)
+  (he : ∀ ⦃C C'⦄ (f : C ⟶ C') (φ : R ⟶ (toCompleteLocalAlg Λ k).obj C),
+    (e C' (φ ≫ (toCompleteLocalAlg Λ k).map f)).val = P.map f (e C φ).val)
+  (t : ∀ A : CompleteLocalAlg Λ k, F.obj A ≃ {c : ∀ m, P.obj (A.truncation m) //
+    ∀ ⦃m l : ℕ⦄ (h : m ≤ l), P.map (A.truncationMap h) (c l) = c m})
+  (ht : ∀ ⦃A B⦄ (f : A ⟶ B) (c : F.obj A) (m : ℕ),
+    P.map (truncationHom f (le_refl m)) ((t A c).val m) = (t B (F.map f c)).val m)
+  (hs : ∀ A c, c ∈ S.obj A ↔ ∀ m, (t A c).val m ∈ Q.obj (A.truncation m))
+
+/-- If membership in `S` is detected by membership in `Q` at every truncation, a natural
+Artinian classification of `Q` extends to a corepresentation of `S`. -/
+noncomputable def subfunctorCorepresentableByOfArtinian : S.toFunctor.CorepresentableBy R :=
+  corepresentableByOfArtinian Q.toFunctor e (fun _ _ f φ ↦ Subtype.ext (he f φ)) S.toFunctor
+    (fun A ↦ subfunctorTruncationEquiv Q (t A) (hs A)) (fun _ _ f c m ↦ Subtype.ext (by
+      simp only [Subfunctor.toFunctor_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
+      -- The subfunctor object is the subtype on which the restricted equivalence acts.
+      erw [subfunctorTruncationEquiv_apply, subfunctorTruncationEquiv_apply]
+      exact ht f c.val m))
+
+-- Normalize the implicit subfunctor object in both rules so simp matches the subtype.
+@[simp]
+theorem subfunctorCorepresentableByOfArtinian_homEquiv_apply (φ : R ⟶ A) (m : ℕ) :
+    (t A (dsimp% only [Subfunctor.toFunctor_obj]
+      ((subfunctorCorepresentableByOfArtinian Q S e he t ht hs).homEquiv φ).val)).val m =
+      (e _ (φ ≫ A.toTruncation m)).val := by
+  rw [← subfunctorTruncationEquiv_apply Q (t A) (hs A),
+    subfunctorCorepresentableByOfArtinian]
+  exact congrArg Subtype.val (corepresentableByOfArtinian_homEquiv_apply Q.toFunctor e
+    (fun _ _ f ψ ↦ Subtype.ext (he f ψ)) S.toFunctor
+    (fun B ↦ subfunctorTruncationEquiv Q (t B) (hs B)) _ φ m)
+
+@[reassoc (attr := simp)]
+theorem subfunctorCorepresentableByOfArtinian_homEquiv_symm_apply_comp_toTruncation
+    (c : S.toFunctor.obj A) (m : ℕ) :
+    (dsimp% only [Subfunctor.toFunctor_obj]
+      (subfunctorCorepresentableByOfArtinian Q S e he t ht hs).homEquiv.symm c) ≫ A.toTruncation m =
+      (e _).symm ⟨(t A c.val).val m, (hs A c.val).mp c.property m⟩ := by
+  rw [subfunctorCorepresentableByOfArtinian,
+    corepresentableByOfArtinian_homEquiv_symm_apply_comp_toTruncation]
+  exact congrArg (e _).symm (Subtype.ext (subfunctorTruncationEquiv_apply Q (t A) (hs A) c m))
+
+end SubfunctorCorepresentation
 
 section Factorization
 
