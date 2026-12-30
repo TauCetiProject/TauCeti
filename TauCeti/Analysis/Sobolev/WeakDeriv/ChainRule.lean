@@ -33,12 +33,12 @@ The same formula holds with no continuity of `u` when `g` is `C¹` and globally 
 therefore also when `g` is `C¹` and `u` is essentially bounded with values in a finite-dimensional
 space.
 
-One of the three hypotheses, continuity of `u`, boundedness of `u` or a global Lipschitz bound on
-`g`, is needed. When none holds the statement fails in general: in the plane, the function `u = -log |z|` has the
-locally integrable weak derivative `-z / |z|²` near `0`, but for `g = exp (2 ·)` the composition
-`g ∘ u = |z|⁻²` is not even locally integrable there. Continuity also matters for the `W^{1,p}`
-form: for `p = 4/3` the function `u = |z|^{-2/5}` lies in `W^{1,4/3}` near `0`, but `u²` does
-not, since its derivative has size `|z|^{-9/5}` and `(9/5)(4/3) > 2`.
+The chain rule is therefore proved when `u` is continuous, when `u` is bounded or when `g` is
+globally Lipschitz. When none of these holds it fails in general: in the plane, the function
+`u = -log |z|` has the locally integrable weak derivative `-z / |z|²` near `0`, but for
+`g = exp (2 ·)` the composition `g ∘ u = |z|⁻²` is not even locally integrable there. Continuity
+also matters for the `W^{1,p}` form: for `p = 4/3` the function `u = |z|^{-2/5}` lies in
+`W^{1,4/3}` near `0`, but `u²` does not, since its derivative has size `|z|^{-9/5}` and `(9/5)(4/3) > 2`.
 
 ## Proof
 
