@@ -110,6 +110,9 @@ theorem sphereIntegral_prod (hσ : σ.IsClosed) (hτ : τ.IsClosed) (x : C) (y :
     SmoothForm.coe_mpullback, SmoothForm.coe_mpullback,
     sphereIntegral_mpullback contMDiff_fst hs ((SmoothForm.isClosed_def _).1 hσ),
     sphereIntegral_mpullback contMDiff_snd ht ((SmoothForm.isClosed_def _).1 hτ)]
+  -- The pullback formula writes the base points as `(x, y).1` and `(x, y).2` and the projections as
+  -- bundled `Prod.fst` and `Prod.snd`. By definition these are the base points `x` and `y` and the
+  -- maps `ContinuousMap.fst` and `ContinuousMap.snd` of the two lemmas, but not syntactically.
   exact congrArg₂ (· + ·) (congrArg _ (HomotopyGroup.map_fst_prod a b))
     (congrArg _ (HomotopyGroup.map_snd_prod a b))
 

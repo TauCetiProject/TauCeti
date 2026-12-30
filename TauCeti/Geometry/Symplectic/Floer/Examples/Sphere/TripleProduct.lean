@@ -55,6 +55,7 @@ In the namespace `TauCeti.Floer.DensePeriodExample`:
 
 In the same namespace:
 
+* `tripleSphereClass_bijective`: the coordinate spheres identify `π₂(S² × S² × S²)` with `ℤ³`.
 * `infinite_setOf_chern_eq_and_area_mem_Ioo_tripleSphere`: infinitely many classes have first Chern
   number `2 k` and area in a given open interval.
 * `finite_setOf_productClass_eq_and_area_lt_tripleSphere`: finitely many classes below every area
@@ -130,31 +131,50 @@ theorem tripleSphereClass_apply (k : ℤ × ℤ × ℤ) : tripleSphereClass k =
       (HomotopyGroup.prod (k.2.1 • 𝔰).toMul (k.2.2 • 𝔰).toMul)) :=
   (rfl)
 
-/-- Every class in `π₂(S² × S² × S²)` is a combination of the three coordinate spheres. -/
-theorem tripleSphereClass_surjective : Surjective tripleSphereClass := by
-  have h (a : π_ 2 (OnePoint ℂ) ∞) : ∃ k : ℤ, (k • 𝔰).toMul = a :=
-    bijective_zmultiplesHom_riemannSphereSquare.2 (.ofMul a)
-  intro a
-  obtain ⟨⟨a₁, a'⟩, ha⟩ := (HomotopyGroup.prodEquiv (N := Fin 2) (∞ : OnePoint ℂ)
-    ((∞, ∞) : OnePoint ℂ × OnePoint ℂ)).symm.surjective a.toMul
-  obtain ⟨⟨a₂, a₃⟩, rfl⟩ := (HomotopyGroup.prodEquiv (N := Fin 2) (∞ : OnePoint ℂ)
-    (∞ : OnePoint ℂ)).symm.surjective a'
-  obtain ⟨k₁, rfl⟩ := h a₁
-  obtain ⟨k₂, rfl⟩ := h a₂
-  obtain ⟨k₃, rfl⟩ := h a₃
-  refine ⟨(k₁, k₂, k₃), Additive.toMul.injective ?_⟩
-  rw [← ha, tripleSphereClass_apply, toMul_ofMul, HomotopyGroup.prodEquiv_symm_apply,
-    HomotopyGroup.prodEquiv_symm_apply]
+/-- **The coordinate spheres identify `π₂(S² × S² × S²)` with `ℤ³`**: every class is a combination
+of the three coordinate spheres, with unique degrees. -/
+theorem tripleSphereClass_bijective : Bijective tripleSphereClass := by
+  have hinj {m n : ℤ} (h : (m • 𝔰).toMul = (n • 𝔰).toMul) : m = n :=
+    bijective_zmultiplesHom_riemannSphereSquare.1 <| by
+      rw [zmultiplesHom_apply, zmultiplesHom_apply, Additive.toMul.injective h]
+  have hsurj (a : π_ 2 (OnePoint ℂ) ∞) : ∃ k : ℤ, (k • 𝔰).toMul = a := by
+    obtain ⟨k, hk⟩ := bijective_zmultiplesHom_riemannSphereSquare.2 (.ofMul a)
+    exact ⟨k, by rw [← zmultiplesHom_apply, hk, toMul_ofMul]⟩
+  refine ⟨fun k l h ↦ ?_, fun a ↦ ?_⟩
+  · -- The degrees are read off from the coordinates of the class.
+    rw [tripleSphereClass_apply, tripleSphereClass_apply] at h
+    have h' := Additive.ofMul.injective h
+    have h₁ := congrArg (HomotopyGroup.map ContinuousMap.fst rfl) h'
+    have h₂ := congrArg (HomotopyGroup.map ContinuousMap.snd rfl) h'
+    rw [HomotopyGroup.map_fst_prod, HomotopyGroup.map_fst_prod] at h₁
+    rw [HomotopyGroup.map_snd_prod, HomotopyGroup.map_snd_prod] at h₂
+    have h₃ := congrArg (HomotopyGroup.map ContinuousMap.fst rfl) h₂
+    have h₄ := congrArg (HomotopyGroup.map ContinuousMap.snd rfl) h₂
+    rw [HomotopyGroup.map_fst_prod, HomotopyGroup.map_fst_prod] at h₃
+    rw [HomotopyGroup.map_snd_prod, HomotopyGroup.map_snd_prod] at h₄
+    exact Prod.ext (hinj h₁) (Prod.ext (hinj h₃) (hinj h₄))
+  · obtain ⟨⟨a₁, a'⟩, ha⟩ := (HomotopyGroup.prodEquiv (N := Fin 2) (∞ : OnePoint ℂ)
+      ((∞, ∞) : OnePoint ℂ × OnePoint ℂ)).symm.surjective a.toMul
+    obtain ⟨⟨a₂, a₃⟩, rfl⟩ := (HomotopyGroup.prodEquiv (N := Fin 2) (∞ : OnePoint ℂ)
+      (∞ : OnePoint ℂ)).symm.surjective a'
+    obtain ⟨k₁, rfl⟩ := hsurj a₁
+    obtain ⟨k₂, rfl⟩ := hsurj a₂
+    obtain ⟨k₃, rfl⟩ := hsurj a₃
+    refine ⟨(k₁, k₂, k₃), Additive.toMul.injective ?_⟩
+    rw [← ha, tripleSphereClass_apply, toMul_ofMul, HomotopyGroup.prodEquiv_symm_apply,
+      HomotopyGroup.prodEquiv_symm_apply]
 
 /-- The area of the class with degrees `(a, b, c)` is `a + √2 b + √3 c`. -/
 @[simp]
 theorem sphereIntegral_tripleSphereClass (k : ℤ × ℤ × ℤ) :
     sphereIntegral tripleSphereForm.val (∞, ∞, ∞) (tripleSphereClass k).toMul = tripleArea k := by
+  -- The class `𝔰` is typed in `Additive (π_ 2 _ _)`; its underlying class is that of the standard
+  -- sphere by definition, but `toMul_ofMul` does not rewrite at the type of the quotient.
+  have h₁ : sphereIntegral fubiniStudyForm.val ∞ (𝔰).toMul = 1 :=
+    sphereIntegral_fubiniStudyForm_riemannSphereSquare
   have h (n : ℤ) : sphereIntegral fubiniStudyForm.val ∞ (n • 𝔰).toMul = n := by
     rw [← sphereIntegralHom_apply isSmoothForm_fubiniStudyForm mextDeriv_fubiniStudyForm,
-      map_zsmul, sphereIntegralHom_apply]
-    exact (congrArg (n • ·) sphereIntegral_fubiniStudyForm_riemannSphereSquare).trans
-      (zsmul_one n)
+      map_zsmul, sphereIntegralHom_apply, h₁, zsmul_one]
   have hc := isSymplectic_fubiniStudyForm.isClosed
   rw [tripleSphereClass_apply, toMul_ofMul]
   simp only [tripleSphereForm_def]
@@ -177,6 +197,8 @@ theorem firstChernHom_tripleSphereClass (k : ℤ × ℤ × ℤ) :
   have h2 : 0 < √2 := by positivity
   have h3 : 0 < √3 := by positivity
   rw [tripleSphereClass_apply]
+  -- `tripleSphereForm` is this product by definition. It cannot be rewritten to the product,
+  -- because the proof of nondegeneracy in the goal depends on the form.
   refine (hn.firstChernHom_prod_apply ((hn.smul _ h2.ne').prod (hn.smul _ h3.ne')) _ _ _ _).trans ?_
   rw [(hn.smul _ h2.ne').firstChernHom_prod_apply (hn.smul _ h3.ne'), ofMul_toMul,
     ofMul_toMul, ofMul_toMul, h _ hJ, h _ (hJ.smul h2),
@@ -222,7 +244,7 @@ degrees `(a, b, c)` is determined by its area `a + √2 b + √3 c` and its firs
 def tripleSpherePeriodGroupEquiv : ℤ × ℤ × ℤ ≃+ SphericalPeriodGroup ω³ c₁³ :=
   .ofBijective ((SphericalPeriodGroup.ofHomotopyGroup ω³ c₁³ (∞, ∞, ∞)).comp tripleSphereClass)
     ⟨injective_ofHomotopyGroup_tripleSphereClass,
-      (SphericalPeriodGroup.ofHomotopyGroup_surjective _).comp tripleSphereClass_surjective⟩
+      (SphericalPeriodGroup.ofHomotopyGroup_surjective _).comp tripleSphereClass_bijective.2⟩
 
 /-- The defining equation of `TauCeti.Floer.DensePeriodExample.tripleSpherePeriodGroupEquiv`. -/
 theorem tripleSpherePeriodGroupEquiv_apply (k : ℤ × ℤ × ℤ) : tripleSpherePeriodGroupEquiv k =

@@ -191,15 +191,21 @@ theorem firstChernHom_prod_apply (hσ : σ.IsNondegenerate) (hτ : τ.IsNondegen
     (hσ.prod hτ).firstChernHom (x, m) (.ofMul (HomotopyGroup.prod a b)) =
       hσ.firstChernHom x (.ofMul a) + hτ.firstChernHom m (.ofMul b) := by
   -- The class is the product of the classes of the slices `a × m` and `x × b`.
+  have h : HomotopyGroup.prod a b = HomotopyGroup.prod a 1 * HomotopyGroup.prod 1 b := by
+    rw [← HomotopyGroup.prod_mul, mul_one, one_mul]
+  -- By definition, the slice inclusions `y ↦ (y, m)` and `z ↦ (x, z)` are the maps
+  -- `id.prodMk const` and `const.prodMk id` of `HomotopyGroup.map_prodMk_const` and
+  -- `HomotopyGroup.map_prodMk`.
   have h₁ : HomotopyGroup.map (y := (x, m)) ⟨(·, m), continuous_id.prodMk continuous_const⟩ rfl a =
-      HomotopyGroup.prod a 1 := HomotopyGroup.map_prodMk_const a
+      HomotopyGroup.prod a 1 := by
+    rw [HomotopyGroup.one_def]
+    exact HomotopyGroup.map_prodMk_const a
   have h₂ : HomotopyGroup.map (y := (x, m)) ⟨(x, ·), continuous_const.prodMk continuous_id⟩ rfl b =
       HomotopyGroup.prod 1 b :=
     (HomotopyGroup.map_prodMk (.const M x) (.id M) rfl rfl b).trans <|
-      congrArg₂ _ (HomotopyGroup.map_continuousMap_const_apply x rfl b)
+      congrArg₂ _ (HomotopyGroup.map_continuousMap_const_apply_eq_one x rfl b)
         (HomotopyGroup.map_id_apply b)
-  rw [← mul_one a, ← one_mul b, HomotopyGroup.prod_mul, mul_one, one_mul, ofMul_mul, map_add,
-    ← h₁, ← h₂, hσ.firstChernHom_prod_map_prodMk_const hτ,
+  rw [h, ofMul_mul, map_add, ← h₁, ← h₂, hσ.firstChernHom_prod_map_prodMk_const hτ,
     hσ.firstChernHom_prod_map_const_prodMk hτ]
 
 end SmoothTwoForm.IsNondegenerate
