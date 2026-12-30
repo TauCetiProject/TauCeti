@@ -235,8 +235,8 @@ theorem dvd_natDegree_of_dvd_trunc_exp {n : ℕ} {g : ℚ[X]} (hg : g ∣ trunc 
     have : 0 < p - 1 := Nat.sub_pos_of_lt hp.one_lt
     positivity
   refine Rat.dvd_den_div_of_coprime hD (Int.natCast_dvd_natCast.mpr (dvd_mul_left _ _)) ?_
-  rw [Int.natAbs_natCast, ← Nat.sub_add_cancel h1]
-  exact Nat.coprime_self_add_right.mpr (Nat.coprime_one_right _)
+  rw [Int.natAbs_natCast]
+  exact (Nat.coprime_self_sub_left h1).2 (Nat.coprime_one_left _)
 
 /-- **Degrees of factors of the truncated exponential**: if `pᵏ` divides `n`, then `pᵏ` divides
 the degree of every factor of `1 + x + ⋯ + xⁿ / n!` in `ℚ[X]`. The number `p` need not be

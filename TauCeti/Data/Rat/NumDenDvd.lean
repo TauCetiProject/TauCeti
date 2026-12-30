@@ -12,7 +12,6 @@ public import Mathlib.Data.Rat.Lemmas
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.Ring.Nat
-import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Data.Int.Cast.Lemmas
 
 /-!
@@ -179,13 +178,10 @@ theorem exists_nat_mul_eq_natCast {ι : Type*} (s : Finset ι) {x : ι → ℚ}
     (hx : ∀ i ∈ s, 0 ≤ x i) :
     ∃ (D : ℕ) (k : ι → ℕ), 0 < D ∧ ∀ i ∈ s, (D : ℚ) * x i = (k i : ℚ) := by
   classical
-  refine ⟨∏ i ∈ s, (x i).den, fun i ↦ (x i).num.toNat * ((∏ j ∈ s, (x j).den) / (x i).den),
-    Finset.prod_pos fun i _ ↦ (x i).den_pos, fun i hi ↦ ?_⟩
-  have hnum : ((x i).num.toNat : ℚ) = (x i).num := by
-    exact_mod_cast Int.toNat_of_nonneg (Rat.num_nonneg.mpr (hx i hi))
-  have hdvd : (x i).den ∣ ∏ j ∈ s, (x j).den := Finset.dvd_prod_of_mem _ hi
-  rw [Nat.cast_mul, hnum, ← Rat.mul_den_eq_num, mul_assoc, ← Nat.cast_mul,
-    Nat.mul_div_cancel' hdvd, mul_comm]
+  choose! k hk using fun i (hi : i ∈ s) ↦
+    (Rat.den_dvd_iff_exists_mul_natCast_eq (hx i hi) (∏ j ∈ s, (x j).den)).mp
+      (Finset.dvd_prod_of_mem _ hi)
+  exact ⟨_, k, Finset.prod_pos fun i _ ↦ (x i).den_pos, fun i hi ↦ by rw [mul_comm, hk i hi]⟩
 
 /-- On a finite set `t`, every value `s i` satisfies `m * s i ∈ ℤ` (where `m` is its multiplicity
 in `t`) if and only if the denominator of every rational divides its multiplicity in `t`. -/
