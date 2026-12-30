@@ -9,7 +9,8 @@ public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.IsAdjoinRoot
 public import TauCeti.FieldTheory.Finite.Irreducible.Rabin
 import TauCeti.Algebra.Algebra.Hom
-import Mathlib.Algebra.Polynomial.SpecificDegree
+import TauCeti.FieldTheory.Finite.Irreducible
+import TauCeti.FieldTheory.GaloisGroups.FactorDegrees
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -149,18 +150,10 @@ theorem equiv_apply (x : AdjoinRoot P.poly) : P.equiv x = P.toAlgHom x :=
   have := P.monic.finite_adjoinRoot
   AlgHom.algEquivOfFinrankEq_apply _ _ x
 
-/-- The isomorphism sends the class of a polynomial `g` to `g(α)`. -/
-theorem equiv_mk (g : F[X]) : P.equiv (AdjoinRoot.mk P.poly g) = aeval P.root g := by
-  simp
-
-/-- The isomorphism sends the class of `X` to the root `α`. -/
-theorem equiv_root : P.equiv (AdjoinRoot.root P.poly) = P.root := by
-  simp
-
 /-- The inverse isomorphism sends the root `α` to the class of `X`. -/
 @[simp]
 theorem equiv_symm_root : P.equiv.symm P.root = AdjoinRoot.root P.poly :=
-  P.equiv.symm_apply_eq.2 P.equiv_root.symm
+  P.equiv.symm_apply_eq.2 (by simp only [equiv_apply, toAlgHom_root])
 
 /-- A presentation exhibits `K` as obtained from `F` by adjoining the root `α` of the monic
 polynomial `f`. This gives access to Mathlib's `IsAdjoinRootMonic` API, in particular the power
@@ -194,15 +187,15 @@ noncomputable def adjoinRoot {f : F[X]} (hf : RabinCriterion f) :
   poly := f
   rabinCriterion := hf
   root := AdjoinRoot.root f
-  aeval_root := by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+  aeval_root := AdjoinRoot.eval₂_root f
   finrank_eq := finrank_quotient_span_eq_natDegree
 
 /-- The isomorphism of the presentation of `F[X]/(f)` by the class of `X` is the identity. -/
 @[simp]
 theorem adjoinRoot_equiv {f : F[X]} (hf : RabinCriterion f) :
     (adjoinRoot hf).equiv = AlgEquiv.refl :=
-  AlgEquiv.ext fun x => AdjoinRoot.induction_on f x fun g =>
-    ((adjoinRoot hf).equiv_mk g).trans (AdjoinRoot.aeval_eq g)
+  AlgEquiv.coe_toAlgHom_injective (AdjoinRoot.algHom_ext
+    (((adjoinRoot hf).equiv_apply _).trans (adjoinRoot hf).toAlgHom_root))
 
 section Field
 
@@ -212,15 +205,11 @@ variable {L : Type*} [Field L] [Algebra F L]
 root in `L`. -/
 theorem exists_poly_eq {f : F[X]} (hf : RabinCriterion f)
     (h : Module.finrank F L = f.natDegree) : ∃ P : FiniteFieldPresentation F L, P.poly = f := by
-  have := Fact.mk ((rabin_iff_irreducible f hf.monic).1 hf)
   have := Module.finite_of_finrank_pos (h ▸ hf.natDegree_pos)
   have := Module.finite_of_finite F (M := L)
-  -- An `F`-algebra map `F[X]/(f) → L` exists because the degrees agree, and it sends the class
-  -- of `X` to a root of `f`.
-  obtain ⟨φ⟩ := FiniteField.nonempty_algHom_of_finrank_dvd (K := AdjoinRoot f) (L := L)
-    (by rw [(adjoinRoot hf).finrank_eq, h, adjoinRoot_poly])
-  refine ⟨⟨f, hf, φ (AdjoinRoot.root f), ?_, h⟩, rfl⟩
-  rw [aeval_algHom_apply, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self, map_zero]
+  have hirr := (rabin_iff_irreducible f hf.monic).1 hf
+  obtain ⟨x, hx⟩ := hirr.exists_aeval_eq_zero_of_natDegree_dvd_finrank (dvd_of_eq h.symm)
+  exact ⟨⟨f, hf, x, hx, h⟩, rfl⟩
 
 /-- A field extension `L` of a finite field `F` has a presentation exactly when it is
 finite-dimensional. A presentation of a finite extension comes from a primitive element and its
@@ -230,8 +219,7 @@ theorem nonempty_iff : Nonempty (FiniteFieldPresentation F L) ↔ Module.Finite 
   obtain ⟨α, hα⟩ := Field.exists_primitive_element_of_finite_bot F L
   have hint : IsIntegral F α := .of_finite F α
   refine ⟨⟨minpoly F α, (rabin_iff_irreducible _ (minpoly.monic hint)).2 (minpoly.irreducible hint),
-    α, minpoly.aeval F α, ?_⟩⟩
-  rw [← IntermediateField.adjoin.finrank hint, hα, IntermediateField.finrank_top']
+    α, minpoly.aeval F α, ((Field.primitive_element_iff_minpoly_natDegree_eq F α).1 hα).symm⟩⟩
 
 end Field
 
@@ -243,12 +231,8 @@ example : ∃ P : FiniteFieldPresentation (ZMod 2) (GaloisField 2 2),
     P.poly = X ^ 2 + X + 1 ∧ P.equiv (AdjoinRoot.mk P.poly (X + 1)) = P.root + 1 ∧
       P.root ^ 2 = P.root + 1 := by
   have hdeg : (X ^ 2 + X + 1 : (ZMod 2)[X]).natDegree = 2 := by compute_degree!
-  -- A quadratic without roots is irreducible.
-  have hrabin : RabinCriterion (X ^ 2 + X + 1 : (ZMod 2)[X]) := by
-    refine (rabin_iff_irreducible _ (by monicity!)).2
-      (irreducible_of_degree_le_three_of_not_isRoot (by rw [hdeg]; decide) fun x => ?_)
-    simp only [IsRoot.def, eval_add, eval_pow, eval_X, eval_one]
-    fin_cases x <;> decide
+  have hrabin : RabinCriterion (X ^ 2 + X + 1 : (ZMod 2)[X]) :=
+    (rabin_iff_irreducible _ (by monicity!)).2 irreducible_X_sq_add_X_add_one_zmod_two
   obtain ⟨P, hP⟩ := exists_poly_eq hrabin (by rw [GaloisField.finrank 2 two_ne_zero, hdeg])
   refine ⟨P, hP, by simp, ?_⟩
   have h := P.aeval_root
@@ -263,7 +247,8 @@ example {F : Type*} [Field F] [Finite F] (a x : F) :
       P.equiv.symm x = AdjoinRoot.mk P.poly (C x) := by
   refine ⟨⟨X - C a, (rabin_iff_irreducible _ (monic_X_sub_C a)).2 (irreducible_X_sub_C a), a,
     by simp, by rw [Module.finrank_self, natDegree_X_sub_C]⟩, rfl, rfl, ?_⟩
-  rw [AlgEquiv.symm_apply_eq, equiv_mk, aeval_C, Algebra.algebraMap_self, RingHom.id_apply]
+  rw [AlgEquiv.symm_apply_eq, equiv_apply, toAlgHom_mk, aeval_C,
+    Algebra.algebraMap_self, RingHom.id_apply]
 
 end FiniteFieldPresentation
 
