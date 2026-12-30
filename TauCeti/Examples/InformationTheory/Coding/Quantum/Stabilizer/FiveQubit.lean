@@ -183,20 +183,15 @@ private theorem fiveQubit_support_pair_eq_zero {a b : ZMod 5 → ZMod 2}
           (if i + 2 = 0 then a0 else if i + 2 = d then ad else 0) = 0) →
         a0 = 0 ∧ ad = 0 ∧ b0 = 0 ∧ bd = 0 := by
     decide
-  have ha_eq (u : ZMod 5) :
-      a (x + u) = if u = 0 then a x else if u = d then a (x + d) else 0 := by
+  have hcoord (f : ZMod 5 → ZMod 2) (hf : ∀ i, i ≠ x → i ≠ x + d → f i = 0) (u : ZMod 5) :
+      f (x + u) = if u = 0 then f x else if u = d then f (x + d) else 0 := by
     split_ifs with h0 hd'
     · rw [h0, add_zero]
     · rw [hd']
-    · exact (hsupp (x + u) (fun h ↦ h0 (add_left_cancel (h.trans (add_zero x).symm)))
-        (fun h ↦ hd' (add_left_cancel h))).1
-  have hb_eq (u : ZMod 5) :
-      b (x + u) = if u = 0 then b x else if u = d then b (x + d) else 0 := by
-    split_ifs with h0 hd'
-    · rw [h0, add_zero]
-    · rw [hd']
-    · exact (hsupp (x + u) (fun h ↦ h0 (add_left_cancel (h.trans (add_zero x).symm)))
-        (fun h ↦ hd' (add_left_cancel h))).2
+    · exact hf (x + u) (fun h ↦ h0 (add_left_cancel (h.trans (add_zero x).symm)))
+        (fun h ↦ hd' (add_left_cancel h))
+  have ha_eq := hcoord a fun i h1 h2 ↦ (hsupp i h1 h2).1
+  have hb_eq := hcoord b fun i h1 h2 ↦ (hsupp i h1 h2).2
   obtain ⟨hax, had, hbx, hbd⟩ := hdec d hd (a x) (a (x + d)) (b x) (b (x + d)) fun i ↦ by
     have hi := heq (x + i)
     rw [← ha_eq (i + 1), ← ha_eq (i + 2), ← hb_eq i, ← hb_eq (i + 3)]

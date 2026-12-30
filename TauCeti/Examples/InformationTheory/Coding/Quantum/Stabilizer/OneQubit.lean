@@ -29,6 +29,7 @@ and `(1, i)` lies in the code.
 * `TauCeti.finrank_stabilizerCode_oneQubitYStabilizer`:
   `Module.finrank ℂ oneQubitYStabilizer.stabilizerCode = 1`.
 * `TauCeti.mem_stabilizerCode_oneQubitYStabilizer`: `(1, i)` lies in the stabilizer code.
+* `TauCeti.stabilizerCode_oneQubitYStabilizer`: the stabilizer code is the line spanned by `(1, i)`.
 
 ## References
 
@@ -100,5 +101,18 @@ theorem mem_stabilizerCode_oneQubitYStabilizer :
   rcases (s 0).eq_zero_or_eq_one with hs | hs
   · simp [hs, ZMod.val_one]
   · simp [hs, ZModModule.add_self]
+
+/-- The stabilizer code of `{1, i X Z}` is the line spanned by `(1, i)`. -/
+theorem stabilizerCode_oneQubitYStabilizer :
+    oneQubitYStabilizer.stabilizerCode =
+      ℂ ∙ (fun s : Fin 1 → ZMod 2 ↦ if s 0 = 0 then (1 : ℂ) else Complex.I) := by
+  have hne : (fun s : Fin 1 → ZMod 2 ↦ if s 0 = 0 then (1 : ℂ) else Complex.I) ≠ 0 := by
+    intro h
+    have := congrFun h 0
+    simp at this
+  refine (Submodule.eq_of_le_of_finrank_eq
+    ((Submodule.span_singleton_le_iff_mem _ _).mpr mem_stabilizerCode_oneQubitYStabilizer)
+    ?_).symm
+  rw [finrank_span_singleton hne, finrank_stabilizerCode_oneQubitYStabilizer]
 
 end TauCeti

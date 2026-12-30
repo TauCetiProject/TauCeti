@@ -111,7 +111,7 @@ theorem symplecticImage_fourQubitStabilizer :
          ((0 : Fin 4 → ZMod 2), (fun _ : Fin 4 ↦ (1 : ZMod 2)))} := by
   rw [fourQubitStabilizer_eq_closure_range, symplecticImage_closure_range_pauliHermUnit]
   congr 1
-  exact Matrix.range_cons_cons_empty _ _ ![]
+  rw [fourQubitGen, Matrix.range_cons_cons_empty]
 
 /-- Membership in the symplectic image of `TauCeti.fourQubitStabilizer`. -/
 theorem mem_symplecticImage_fourQubitStabilizer_iff
