@@ -51,6 +51,9 @@ with `bⱼ = v₀ + ⋯ + vⱼ`, the simplex with base `v` and step order `σ` i
 * `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_subset_kuhnCellVertices_iff`: for `0 < N`,
   a set of grid points lies in a cell exactly when, for any two of its points, all partial sums of
   one exceed those of the other by `0` or `1`.
+* `TauCeti.TopologicalCombinatorics.isExtreme_space_kuhnComplex_setOf_support_subset`: the points of
+  the Kuhn triangulation with support in a set of coordinates form an extreme subset of its
+  underlying space.
 * `TauCeti.TopologicalCombinatorics.image_extend_mem_kuhnComplex_faces_iff`: for `0 < N`, the Kuhn
   triangulation restricts to the Kuhn triangulation of each face of the scaled simplex.
 
@@ -506,6 +509,18 @@ Kuhn triangulation is the set of points with nonnegative coordinates and coordin
     exists_prop] using exists_mem_kuhnCells_mem_convexHull hN hx.1 hx.2
 
 /-! ### Faces of the scaled simplex -/
+
+/-- **Faces of the scaled simplex are extreme**: the points of the Kuhn triangulation with support
+in a set `I` of coordinates form an extreme subset of its underlying space. -/
+theorem isExtreme_space_kuhnComplex_setOf_support_subset (I : Set (Fin (n + 1))) :
+    IsExtreme 𝕜 (kuhnComplex 𝕜 n N).space
+      {x ∈ (kuhnComplex 𝕜 n N).space | ∀ i, x i ≠ 0 → i ∈ I} := by
+  refine ⟨fun x hx ↦ hx.1, ?_⟩
+  rintro x hx y hy _ ⟨-, h⟩ ⟨a, b, ha, hb, -, rfl⟩
+  refine ⟨hx, fun i hi ↦ h i ?_⟩
+  have hx0 := (space_kuhnComplex_subset hx).1 i
+  have hy0 := (space_kuhnComplex_subset hy).1 i
+  exact (add_pos_of_pos_of_nonneg (mul_pos ha (hx0.lt_of_ne' hi)) (mul_nonneg hb.le hy0)).ne'
 
 /-- At a positive scale, extending the points by zero along an increasing map `e` of the coordinates
 identifies the sets of vertices of the cells of a smaller simplex with those of a face of the larger

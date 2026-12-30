@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Order.Floor.BigOperators
 public import Mathlib.RingTheory.Int.Basic
 import Mathlib.Algebra.Order.BigOperators.Expect
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.ModEq
 import Mathlib.Tactic.LinearCombination

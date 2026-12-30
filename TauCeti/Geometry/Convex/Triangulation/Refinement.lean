@@ -81,11 +81,6 @@ open scoped Pointwise
 
 variable {𝕜 E : Type*} [Field 𝕜] [AddCommGroup E] [Module 𝕜 E] {n : ℕ}
 
-/-- The linear map with values `w i` at the unit vectors, as a function. -/
-private lemma coe_linearCombination (w : Fin (n + 1) → E) :
-    ⇑(Fintype.linearCombination 𝕜 w) = fun x ↦ ∑ i, x i • w i :=
-  funext fun x ↦ Fintype.linearCombination_apply 𝕜 w x
-
 namespace Geometry.SimplicialComplex
 
 variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] {K : SimplicialComplex 𝕜 E}
@@ -134,19 +129,6 @@ noncomputable def canonicalRefinement (K : SimplicialComplex 𝕜 E) (w : Fin (n
     (Fintype.linearCombination 𝕜 w) (injOn_linearCombination K w N)
     fun _ _ ↦ ⟨(Fintype.linearCombination 𝕜 w).toAffineMap, fun _ _ ↦ rfl⟩
 
-omit [AddCommGroup E] [Module 𝕜 E] in
-/-- The points of the scaled simplex with support in a set of the points `w i` form an extreme
-subset. -/
-private lemma isExtreme_setOf_support_subset (w : Fin (n + 1) → E) (s : Finset E) :
-    IsExtreme 𝕜 (kuhnComplex 𝕜 n N).space
-      {y ∈ (kuhnComplex 𝕜 n N).space | ∀ i, y i ≠ 0 → w i ∈ s} := by
-  refine ⟨fun y hy ↦ hy.1, ?_⟩
-  rintro y hy z hz _ ⟨-, h⟩ ⟨a, b, ha, hb, -, rfl⟩
-  refine ⟨hy, fun i hi ↦ h i ?_⟩
-  have hy0 := (space_kuhnComplex_subset hy).1 i
-  have hz0 := (space_kuhnComplex_subset hz).1 i
-  exact (add_pos_of_pos_of_nonneg (mul_pos ha (hy0.lt_of_ne' hi)) (mul_nonneg hb.le hz0)).ne'
-
 /-- The points of a Kuhn simplex all have support in a face of `K` exactly when the simplex has one
 face of `K` containing the supports of all its vertices. -/
 private lemma convexHull_subset_iff {u : Finset (Fin (n + 1) → 𝕜)}
@@ -161,7 +143,8 @@ private lemma convexHull_subset_iff {u : Finset (Fin (n + 1) → 𝕜)}
         (sum_pos (fun _ _ ↦ one_pos) ((kuhnComplex 𝕜 n N).nonempty_of_mem_faces hu))
     obtain ⟨s, hs, hsup⟩ := h hc
     have hus := convexHull_subset_space hu
-    have hB := isExtreme_setOf_support_subset (𝕜 := 𝕜) (N := N) w s
+    have hB := isExtreme_space_kuhnComplex_setOf_support_subset
+      (𝕜 := 𝕜) (N := N) {i | w i ∈ s}
     exact ⟨s, hs, fun x hx ↦
       (hB.subset_of_centerMass_mem (fun _ _ ↦ one_pos) hus ⟨hus hc, hsup⟩ hx).2⟩
   · rintro ⟨s, hs, h⟩ x hx
@@ -180,7 +163,7 @@ of `K` contains the supports of all vertices. -/
   rw [canonicalRefinement, mem_map_faces]
   simp only [mem_restrictConvexHull_faces, and_assoc]
   refine exists_congr fun u ↦ and_congr_right fun hu ↦ and_congr (convexHull_subset_iff hu) ?_
-  rw [← coe_inj, coe_image, coe_linearCombination]
+  rw [← coe_inj, coe_image, funext (Fintype.linearCombination_apply 𝕜 w)]
 
 /-- The canonical refinement of a complex at every scale has finitely many faces. -/
 theorem finite_faces_canonicalRefinement (K : SimplicialComplex 𝕜 E) (w : Fin (n + 1) ↪ E)
@@ -228,7 +211,7 @@ the points `w i` whose coefficients are a grid point with support in a face of `
     (K.canonicalRefinement w N).vertices = (fun y : Fin (n + 1) → ℤ ↦ ∑ i, (y i : 𝕜) • w i) ''
       {y | y ∈ simplexGrid n N ∧ ∃ s ∈ K.faces, ∀ i, y i ≠ 0 → w i ∈ s} := by
   rw [canonicalRefinement, vertices_map, vertices_restrictConvexHull, vertices_kuhnComplex hN,
-    coe_linearCombination]
+    funext (Fintype.linearCombination_apply 𝕜 w)]
   ext p
   constructor
   · rintro ⟨_, ⟨⟨y, hy, rfl⟩, s, hs, hys⟩, rfl⟩
@@ -267,7 +250,7 @@ private lemma mem_space_restrictConvexHull (hs : s ∈ K.faces) (hx : x ∈ (kuh
       {x | ∃ s ∈ K.faces, ∀ i, x i ≠ 0 → w i ∈ s}).space := by
   obtain ⟨u, hu, hxu⟩ := mem_space_iff.1 hx
   obtain ⟨t, -, ht, hxt⟩ := exists_subset_mem_restrict_faces
-    (isExtreme_setOf_support_subset w s) hu hxu ⟨hx, hxs⟩
+    (isExtreme_space_kuhnComplex_setOf_support_subset {i | w i ∈ s}) hu hxu ⟨hx, hxs⟩
   obtain ⟨ht, htB⟩ := mem_restrict_faces.1 ht
   exact mem_space_iff.2 ⟨t, mem_restrictConvexHull_faces.2
     ⟨ht, (convexHull_subset_iff ht).2 ⟨s, hs, fun y hy ↦ (htB hy).2⟩⟩, hxt⟩
