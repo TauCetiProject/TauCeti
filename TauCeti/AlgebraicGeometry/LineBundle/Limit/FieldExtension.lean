@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Fiber
-import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!
 # Line bundles on the fibres of a tower of field extensions

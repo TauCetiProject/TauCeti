@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Normal.Defs
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
 import Mathlib.AlgebraicGeometry.ResidueField
+import TauCeti.FieldTheory.Galois.Restriction
 
 /-!
 # The automorphisms of a normal field extension acting on its spectrum
@@ -41,25 +42,20 @@ theorem exists_comp_specComap_eq_of_normal [Normal K L] {Ω : Type u} [CommRing 
     ∃ σ : Gal(L/K), x₁ ≫ specComap L Gal(L/K) σ = x₂ := by
   obtain ⟨φ₁, rfl⟩ := Spec.map_surjective x₁
   obtain ⟨φ₂, rfl⟩ := Spec.map_surjective x₂
-  let j := algebraMap Ω (FractionRing Ω)
-  let : Algebra L (FractionRing Ω) := (j.comp φ₁.hom).toAlgebra
-  let : Algebra K (FractionRing Ω) := ((j.comp φ₁.hom).comp (algebraMap K L)).toAlgebra
-  have : IsScalarTower K L (FractionRing Ω) := .of_algebraMap_eq' rfl
   rw [← Spec.map_comp, ← Spec.map_comp] at h
-  let ψ : L →ₐ[K] FractionRing Ω :=
+  -- Over `K`, the ring maps `φ₁` and `φ₂` are embeddings of `L` in the fraction field of `Ω`.
+  let j := algebraMap Ω (FractionRing Ω)
+  let : Algebra K (FractionRing Ω) := ((j.comp φ₁.hom).comp (algebraMap K L)).toAlgebra
+  let ψ₁ : L →ₐ[K] FractionRing Ω := { j.comp φ₁.hom with commutes' := fun _ ↦ rfl }
+  let ψ₂ : L →ₐ[K] FractionRing Ω :=
     { j.comp φ₂.hom with
       commutes' := fun a ↦ congr(j (($(Spec.map_injective h)).hom a)).symm }
-  refine ⟨ψ.restrictNormal' L, ?_⟩
+  obtain ⟨σ, hσ⟩ := ψ₁.exists_comp_eq_of_normal ψ₂
+  refine ⟨σ, ?_⟩
   rw [specComap_algEquiv, ← Spec.map_comp]
-  have hψ (a : L) : ψ.restrictNormal' L a = ψ.restrictNormal L a := by
-    simp [AlgHom.restrictNormal']
-  -- `L` acts on `FractionRing Ω` through `j ∘ φ₁`, and `ψ` is `j ∘ φ₂`, by definition.
-  have h' (a : L) : j (φ₁.hom (ψ.restrictNormal' L a)) = j (φ₂.hom a) := by
-    rw [hψ]
-    exact ψ.restrictNormal_commutes L a
   congr 1
   ext a
-  exact IsFractionRing.injective Ω (FractionRing Ω) (h' a)
+  exact IsFractionRing.injective Ω (FractionRing Ω) (DFunLike.congr_fun hσ a)
 
 /-- For a normal extension `L / K`, the graphs of the automorphisms of `L / K` cover
 `Spec L ×_K Spec L`. -/

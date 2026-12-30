@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Basic
+public import TauCeti.AlgebraicGeometry.Pullback.Over
 import Mathlib.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!
 # The fibre over an algebraic extension as a limit of fibres over finite extensions

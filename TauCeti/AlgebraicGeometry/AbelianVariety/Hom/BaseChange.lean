@@ -324,8 +324,9 @@ lemma Hom.baseChangeMonoidHom_apply {A B : AbelianVariety K} (f : A ⟶ B)
 /-- `AbelianVariety.Hom.baseChange_injective` for the bundled homomorphism
 `AbelianVariety.Hom.baseChangeMonoidHom`. -/
 lemma Hom.baseChangeMonoidHom_injective (A B : AbelianVariety K) (L : Type u) [Field L]
-    [Algebra K L] : Function.Injective (Hom.baseChangeMonoidHom A B L) :=
-  Hom.baseChange_injective A B L
+    [Algebra K L] : Function.Injective (Hom.baseChangeMonoidHom A B L) := by
+  simpa only [Function.Injective, Hom.baseChangeMonoidHom_apply] using
+    Hom.baseChange_injective A B L
 
 /-- Base change preserves pointwise inverses of homomorphisms. -/
 @[simp]
