@@ -215,7 +215,7 @@ log-concave probability measure, let `p` be a seminorm, and let `q ∈ [1, ∞)`
 
 Unlike `Seminorm.measure_setOf_mul_eLpNorm_lt_le`, the decay rate `q / (2 e²)` grows linearly
 with `q`; integrating this tail gives the reverse Hölder inequality
-`‖p‖_{L^q(μ)} ≤ C (q / r) ‖p‖_{L^r(μ)}` for `1 ≤ r ≤ q`. -/
+`‖p‖_{L^s(μ)} ≤ C (s / q) ‖p‖_{L^q(μ)}` for `q ≤ s < ∞`. -/
 theorem measure_setOf_mul_eLpNorm_lt_le_exp_mul [IsProbabilityMeasure μ] (p : Seminorm ℝ E)
     (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ) {q : ℝ≥0∞} (hq : 1 ≤ q)
     (hq' : q ≠ ∞) (t : ℝ) :
