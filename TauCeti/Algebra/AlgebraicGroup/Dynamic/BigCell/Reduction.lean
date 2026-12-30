@@ -64,10 +64,7 @@ theorem exists_mul_mul_eq_of_mapValue_mk_eq (l : H →ₐc[R] LaurentPolynomial 
   obtain ⟨g, hg, -⟩ := RingHom.exists_comp_eq_of_le_jacobson_of_isOpenImmersion
     (S := l.TripleBigCellRing) l.tripleBigCellCoordinateMap.toRingHom hI hfx
   let g' : l.TripleBigCellRing →ₐ[R] A := { g with
-    commutes' r := by
-      have h := DFunLike.congr_fun hg (algebraMap R H r)
-      rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes] at h
-      exact h.trans (x.ofConv.commutes r) }
+    commutes' r := by simpa using DFunLike.congr_fun hg (algebraMap R H r) }
   obtain ⟨v', hv', z', hz', u', hu', h⟩ :=
     (l.exists_comp_tripleBigCellCoordinateMap_eq_iff (g := x.ofConv)).mp
       ⟨g', AlgHom.ext fun h ↦ DFunLike.congr_fun hg h⟩

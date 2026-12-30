@@ -87,8 +87,8 @@ theorem exists_mul_mul_eq_of_mem_congruenceSubgroup [Algebra.Smooth R H]
       ∃ z ∈ congruenceSubgroup R H I ⊓ levi A l,
         ∃ u ∈ congruenceSubgroup R H I ⊓ unipotent A l, v * z * u = x := by
   have h : congruenceSubgroup R H I =
-      (⊥ : Subgroup _).comap (AlgHom.mapValue (Ideal.Quotient.mkₐ R I)) :=
-    Subgroup.ext fun _ ↦ mem_congruenceSubgroup_iff_mapValue_eq_one.trans Subgroup.mem_bot.symm
+      (⊥ : Subgroup _).comap (AlgHom.mapValue (Ideal.Quotient.mkₐ R I)) := by
+    rw [MonoidHom.comap_bot, ker_mapValue_eq_congruenceSubgroup, Ideal.Quotient.mkₐ_ker]
   rw [h] at hx ⊢
   refine exists_mul_mul_eq_of_mem_comap hI (fun x hx ↦ ?_) hx
   exact ⟨1, one_mem _, 1, one_mem _, 1, one_mem _, by simpa using (Subgroup.mem_bot.mp hx).symm⟩
@@ -188,7 +188,9 @@ theorem exists_eq_mul_mul_of_mem_map {B : Type*} [CommRing B] [Algebra R B] (φ 
   refine ⟨_, ⟨Subgroup.mem_map_of_mem _ (inv_mem hu.1), unipotent_le_comap _ (inv_mem hu.2)⟩,
     ⟨_, levi_le_comap _ (inv_mem hz.2)⟩, Subgroup.mem_map_of_mem _ (inv_mem hz.1), _,
     ⟨Subgroup.mem_map_of_mem _ (inv_mem hv.1), unipotent_le_comap _ (inv_mem hv.2)⟩, ?_⟩
-  rw [Subgroup.subtype_apply, ← map_mul, ← map_mul, ← inv_inv x, ← h, mul_inv_rev, mul_inv_rev,
-    mul_assoc]
+  have hx' : x = u⁻¹ * z⁻¹ * v⁻¹ := by
+    rw [← inv_inv x, ← h]
+    group
+  rw [hx', map_mul, map_mul, Subgroup.subtype_apply]
 
 end TauCeti.Cocharacter

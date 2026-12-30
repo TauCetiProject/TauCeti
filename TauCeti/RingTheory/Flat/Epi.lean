@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.Algebra.Algebra.Epi
 public import TauCeti.RingTheory.Localization.DenIdeal
 import Mathlib.LinearAlgebra.TensorProduct.Vanishing
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Descent
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
@@ -137,20 +137,15 @@ theorem isPrincipalIdealRing_of_flat [IsPrincipalIdealRing R] : IsPrincipalIdeal
 theorem bijective_algebraMap_of_faithfullyFlat (R S : Type*) [CommRing R] [CommRing S]
     [Algebra R S] [Module.FaithfullyFlat R S] [Algebra.IsEpi R S] :
     Function.Bijective (algebraMap R S) := by
-  refine ⟨FaithfulSMul.algebraMap_injective R S, ?_⟩
-  -- Surjectivity may be checked after tensoring with `S`, where `s ⊗ a = s * a ⊗ 1`.
-  refine (Module.FaithfullyFlat.lTensor_surjective_iff_surjective R S (Algebra.linearMap R S)).mp
-    fun x ↦ ?_
-  induction x using TensorProduct.inductionOn with
-  | tmul s a =>
-    refine ⟨(s * a) ⊗ₜ 1, ?_⟩
-    have h : (s ⊗ₜ[R] 1) * (1 ⊗ₜ[R] a) = (s ⊗ₜ[R] 1) * (a ⊗ₜ[R] (1 : S)) := by
-      rw [tmul_comm R a 1]
-    simpa using h.symm
-  | add x y hx hy =>
-    obtain ⟨x, rfl⟩ := hx
-    obtain ⟨y, rfl⟩ := hy
-    exact ⟨x + y, map_add _ _ _⟩
+  -- Bijectivity may be checked after base change to `S`, where the bijective multiplication map
+  -- `S ⊗ S → S` is a left inverse.
+  refine Module.FaithfullyFlat.bijective_of_tensorProduct (S := S) ?_
+  have h : Function.Bijective (Algebra.TensorProduct.lmul' R (S := S)) :=
+    ⟨injective_lift_mul, fun s ↦ ⟨s ⊗ₜ 1, by simp⟩⟩
+  refine (Function.Bijective.of_comp_iff' h _).mp ?_
+  convert Function.bijective_id
+  ext s
+  simp
 
 /-- **Homomorphisms out of a flat epimorphic extension lift along ideals in the Jacobson radical.**
 Let `S` be a flat epimorphic extension of `R`, let `A` be an `R`-algebra and let `I` be an ideal
@@ -169,11 +164,11 @@ theorem exists_mkₐ_comp_eq_of_le_jacobson {A : Type*} [CommRing A] [Algebra R 
     have he : (⊤ : Submodule A (A ⊗[R] S)) ≤ e.toLinearMap.ker := by
       rw [← htop, Submodule.smul_le]
       intro a ha x _
-      rw [LinearMap.mem_ker, map_smul, Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
-        Ideal.Quotient.eq_zero_iff_mem.mpr ha, zero_mul]
-    have h1 : (1 : A ⊗[R] S) ∈ e.toLinearMap.ker := he Submodule.mem_top
-    rwa [LinearMap.mem_ker, AlgHom.toLinearMap_apply, map_one, ← map_one (Ideal.Quotient.mk m),
-      Ideal.Quotient.eq_zero_iff_mem, ← Ideal.eq_top_iff_one] at h1
+      have ha' : algebraMap A (A ⧸ m) a = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr ha
+      rw [LinearMap.mem_ker, map_smul, Algebra.smul_def, ha', zero_mul]
+    have h1 : (1 : A ⧸ m) = 0 := by
+      simpa using he (Submodule.mem_top (x := (1 : A ⊗[R] S)))
+    exact Ideal.Quotient.zero_eq_one_iff.mp h1.symm
   let e := AlgEquiv.ofBijective (Algebra.ofId A (A ⊗[R] S))
     (bijective_algebraMap_of_faithfullyFlat A (A ⊗[R] S))
   refine ⟨(e.symm.toAlgHom.restrictScalars R).comp Algebra.TensorProduct.includeRight,

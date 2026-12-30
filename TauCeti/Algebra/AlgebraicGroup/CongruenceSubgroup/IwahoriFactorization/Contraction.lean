@@ -8,9 +8,10 @@ module
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Basic
-import Mathlib.Algebra.Polynomial.Inductions
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
+import TauCeti.Algebra.Polynomial.DivX
+import TauCeti.RingTheory.Localization.Away.Polynomial
 
 /-!
 # Contraction of congruence subgroups by a cocharacter
@@ -23,9 +24,9 @@ congruence subgroups in `G(B)` as follows.
 
 * It carries `K_I ∩ U(λ)` into `K_{aI} ∩ U(λ)`, and its inverse carries `K_I ∩ U(-λ)` into
   `K_{aI} ∩ U(-λ)` (`TauCeti.Cocharacter.conj_mem_map_congruenceSubgroup_inf_unipotent`,
-  `TauCeti.Cocharacter.inv_conj_mem_map_congruenceSubgroup_inf_unipotent`). Likewise the
-  intersections of `TauCeti.Cocharacter.parabolicCongruenceSubgroup l I` with `U(λ)` and `U(-λ)` are
-  carried into themselves. Conjugation by `λ(t)` fixes the elements of `Z(λ)(B)` by
+  `TauCeti.Cocharacter.inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter`).
+  Likewise the intersections of `TauCeti.Cocharacter.parabolicCongruenceSubgroup l I` with `U(λ)`
+  and `U(-λ)` are carried into themselves. Conjugation by `λ(t)` fixes the elements of `Z(λ)(B)` by
   `BialgHom.commute_pointsHom_of_mem_levi`. So `λ(t)` is a positive element for the Iwahori
   factorizations of
   `TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Basic`.
@@ -66,18 +67,6 @@ theorem coeff_extend_mem_of_mem_congruenceSubgroup {I : Ideal A}
   rwa [BialgHom.counit_coeff_conjugationAlgHom, ite_eq_right (by exact_mod_cast hn), map_zero,
     sub_zero] at this
 
-/-- Evaluation at `a` of a polynomial changes its constant coefficient by an element of `a • I` when
-the other coefficients lie in `I`. -/
-private theorem eval_sub_coeff_zero_mem {I : Ideal A} {p : A[X]} (hp : ∀ n ≠ 0, p.coeff n ∈ I)
-    (a : A) : p.eval a - p.coeff 0 ∈ Ideal.span {a} * I := by
-  have h : p.eval a - p.coeff 0 = a * p.divX.eval a := by
-    have h := congrArg (eval a) (X_mul_divX_add p)
-    rw [eval_add, eval_mul, eval_X, eval_C] at h
-    rw [← h, add_sub_cancel_right]
-  rw [h, eval_eq_sum]
-  exact Ideal.mul_mem_mul (Ideal.mem_span_singleton_self a) (I.sum_mem fun n _ ↦
-    I.mul_mem_right _ (by simpa only [coeff_divX] using hp (n + 1) n.succ_ne_zero))
-
 variable {B : Type*} [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
 
 /-- **Conjugation by `λ(a)` deepens the level on `U(λ)`.** Let `a ∈ A` become the unit `t` in `B`.
@@ -96,10 +85,18 @@ theorem exists_mapValue_eq_pointsHom_mul_mul_inv {I : Ideal A} {a : A} {t : Bˣ}
   let e : A[X] →ₐ[R] A := (aeval a).restrictScalars R
   refine ⟨AlgHom.mapValue e (extend A l ⟨g, hgP⟩), ⟨mem_congruenceSubgroup_iff.mpr fun h ↦ ?_,
     unipotent_le_comap e (extend_mem_unipotent hgU)⟩, ?_⟩
-  · have := eval_sub_coeff_zero_mem
-      (fun n hn ↦ coeff_extend_mem_of_mem_congruenceSubgroup hgP hgI h hn) a
-    rw [coeff_zero_extend_of_mem_unipotent hgU] at this
-    simpa [e, coe_aeval_eq_eval] using this
+  · -- The value at `a` differs from the constant coefficient by `a` times a value of `divX`.
+    set p := (extend A l ⟨g, hgP⟩).ofConv h with hp
+    have hpI : p.divX.eval a ∈ I := by
+      rw [eval_eq_sum]
+      refine I.sum_mem fun n _ ↦ I.mul_mem_right _ ?_
+      rw [coeff_divX]
+      exact coeff_extend_mem_of_mem_congruenceSubgroup hgP hgI h n.succ_ne_zero
+    have hpa : a * p.divX.eval a = p.eval a - algebraMap R A (counit h) := by
+      simpa [hp, coeff_zero_extend_of_mem_unipotent hgU, -coeff_extend] using
+        mul_eval₂_divX (.id A) p a
+    simpa [e, coe_aeval_eq_eval, hpa] using
+      Ideal.mul_mem_mul (Ideal.mem_span_singleton_self a) hpI
   · refine Eq.trans ?_ (toConv_aeval_unit_comp_extend
       ⟨_, parabolic_le_comap (IsScalarTower.toAlgHom R A B) hgP⟩ t)
     refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
@@ -108,28 +105,6 @@ theorem exists_mapValue_eq_pointsHom_mul_mul_inv {I : Ideal A} {a : A} {t : Bˣ}
     simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] at this ⊢
     rw [this]
     simp [e, ← hat, aeval_algebraMap_apply]
-
-/-- For a localization `B` of `A` away from `a` and a polynomial `p` over `B` without constant term,
-the values `p(aᵏ)` lie in the image of `aᵐ A` for all large `k`. -/
-private theorem eventually_exists_algebraMap_eq_eval_pow [IsLocalization.Away a B] {p : B[X]}
-    (hp : p.coeff 0 = 0) (m : ℕ) :
-    ∀ᶠ k : ℕ in atTop, ∃ c ∈ Ideal.span {a} ^ m,
-      algebraMap A B c = p.eval (algebraMap A B a ^ k) := by
-  obtain ⟨⟨_, N, rfl⟩, hN⟩ := IsLocalization.exist_integer_multiples (Submonoid.powers a) p.support
-    p.coeff
-  choose! d hd using hN
-  filter_upwards [eventually_ge_atTop (N + m)] with k hk
-  refine ⟨∑ n ∈ p.support, d n * a ^ (k * n - N), Ideal.sum_mem _ fun n hn ↦ ?_, ?_⟩
-  · have hn0 : n ≠ 0 := fun h ↦ mem_support_iff.mp hn (h ▸ hp)
-    have : N + m ≤ k * n := hk.trans (Nat.le_mul_of_pos_right k hn0.pos)
-    exact Ideal.mul_mem_left _ _ (Ideal.pow_le_pow_right (by lia)
-      (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self a) _))
-  · rw [eval_eq_sum, sum_def, map_sum]
-    refine Finset.sum_congr rfl fun n hn ↦ ?_
-    have hn0 : n ≠ 0 := fun h ↦ mem_support_iff.mp hn (h ▸ hp)
-    have hkn : N ≤ k * n := by have := Nat.le_mul_of_pos_right k hn0.pos; lia
-    rw [map_mul, hd n hn, Algebra.smul_def, map_pow, map_pow, mul_right_comm, ← pow_add,
-      Nat.add_sub_cancel' hkn, pow_mul, mul_comm]
 
 /-- **Powers of `λ(a)` carry `U(λ)(A[1/a])` into any congruence subgroup.** Let `G` be of finite
 type, `B = A[1/a]` with `A → B` injective, and `t` the image of `a` in `B`. For `g ∈ U(λ)(B)` and
@@ -147,7 +122,7 @@ theorem eventually_exists_mapValue_eq_pow_mul_mul_inv [Algebra.FiniteType R H] {
       ((extend B l ⟨g, hgP⟩).ofConv h - C (algebraMap R B (counit h))).eval
         (algebraMap A B a ^ k) :=
     (Filter.eventually_all_finset s).mpr fun h _ ↦
-      eventually_exists_algebraMap_eq_eval_pow
+      IsLocalization.Away.eventually_exists_algebraMap_eq_eval_pow
         (by simp [coeff_zero_extend_of_mem_unipotent hg, -coeff_extend]) m
   filter_upwards [hev] with k hk
   -- The values of the conjugate at the generators.
@@ -200,7 +175,7 @@ theorem conj_mem_map_congruenceSubgroup_inf_unipotent (hAB : Function.Injective 
 
 /-- Let `a ∈ A` become the unit `t` in the extension `B` of `A`. Conjugation by `λ(t)⁻¹` carries the
 intersection of `U(-λ)(B)` with the image of `K_I` into the image of `K_{aI}`. -/
-theorem inv_conj_mem_map_congruenceSubgroup_inf_unipotent
+theorem inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter
     (hAB : Function.Injective (algebraMap A B)) (hat : algebraMap A B a = t)
     {n : WithConv (H →ₐ[R] B)}
     (hn : n ∈ (congruenceSubgroup R H I).map (AlgHom.mapValue (IsScalarTower.toAlgHom R A B)) ⊓
@@ -249,7 +224,7 @@ theorem conj_mem_map_parabolicCongruenceSubgroup_inf_unipotent
 /-- Let `a ∈ A` become the unit `t` in the extension `B` of `A`, and let `Q` be the image in `G(B)`
 of the points of `G(A)` that reduce into `P(λ)(A ⧸ I)`. Conjugation by `λ(t)⁻¹` carries
 `Q ∩ U(-λ)(B)` into the image of `K_{aI}`, hence into `Q`. -/
-theorem inv_conj_mem_map_congruenceSubgroup_of_mem_map_parabolicCongruenceSubgroup
+theorem inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter_of_mem_map_parabolic
     (hAB : Function.Injective (algebraMap A B)) (hat : algebraMap A B a = t)
     {n : WithConv (H →ₐ[R] B)}
     (hn : n ∈ (parabolicCongruenceSubgroup l I).map
@@ -260,7 +235,7 @@ theorem inv_conj_mem_map_congruenceSubgroup_of_mem_map_parabolicCongruenceSubgro
   obtain ⟨⟨g, hgQ, rfl⟩, hg⟩ := hn
   have hgI := parabolicCongruenceSubgroup_inf_unipotent_oppositeCocharacter.le
     ⟨hgQ, (mapValue_mem_unipotent_iff (φ := IsScalarTower.toAlgHom R A B) hAB).mp hg⟩
-  exact inv_conj_mem_map_congruenceSubgroup_inf_unipotent hAB hat
+  exact inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter hAB hat
     ⟨Subgroup.mem_map_of_mem _ hgI.1, hg⟩
 
 end Map

@@ -8,36 +8,37 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Topology
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Localization.Away.Basic
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
-import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
-import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
 # Iwahori factorizations over a nonarchimedean local field
 
 Let `E` be a field with a discrete valuation, `𝒪[E]` its valuation ring with maximal ideal `𝓂[E]`,
 and `G = Spec H` an affine group of finite type over `𝒪[E]`. The images in `G(E)` of the congruence
-subgroups of the levels `𝓂[E] ^ m` are open and form a basis of neighbourhoods of the identity
-(`TauCeti.HopfAlgebra.hasBasis_nhds_one_map_congruenceSubgroup`). They are compact when `E` is a
-nonarchimedean local field.
+subgroups of the levels `𝓂[E] ^ m` are open and form a basis of neighbourhoods of the identity; see
+`TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints`.
 
-If `G` is smooth, then every neighbourhood of the identity of `G(E)` contains a compact open
-subgroup `K` with `K = (K ∩ U(λ)) (K ∩ Z(λ)) (K ∩ U(-λ))` for every cocharacter `λ` of `G` over
-`𝒪[E]` at once (`TauCeti.Cocharacter.exists_isCompact_isOpen_forall_exists_eq_mul_mul`).
+If `E` is a nonarchimedean local field and `G` is smooth, then every neighbourhood of the identity
+of `G(E)` contains a compact open subgroup `K` with `K = (K ∩ U(λ)) (K ∩ Z(λ)) (K ∩ U(-λ))` for
+every cocharacter `λ` of `G` over `𝒪[E]` at once
+(`TauCeti.Cocharacter.exists_isCompact_isOpen_forall_exists_eq_mul_mul`). The proof takes for `K`
+the image of a congruence subgroup of level `𝓂[E] ^ m` with `m ≥ 1`.
 
 Let `ϖ ≠ 0` lie in `𝓂[E]`, for instance a uniformizer. Conjugation by powers of `λ(ϖ)` contracts
 `U(λ)(E)` to the identity (`TauCeti.Cocharacter.tendsto_pow_conj_nhds_one`), and conjugation by
 powers of `λ(ϖ)⁻¹` contracts the integral points of `U(-λ)` to the identity uniformly
-(`TauCeti.Cocharacter.eventually_forall_inv_pow_conj_mem`). Together with the stability of
-`K ∩ U(λ)` and `K ∩ U(-λ)` proved in
-`TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction`, this says that
-`λ(ϖ)` is a strictly positive element. These are the hypotheses on `K` and `λ(ϖ)` in the comparison
-of the `K`-invariants of a smooth representation with those of its Jacquet module; see
-`TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction`.
+(`TauCeti.Cocharacter.eventually_forall_inv_pow_conj_mem`).
+
+For the image `K` of a congruence subgroup of level `𝓂[E] ^ m` with `m ≥ 1`, the stability of
+`K ∩ U(λ)` under conjugation by `λ(ϖ)` and of `K ∩ U(-λ)` under conjugation by `λ(ϖ)⁻¹` is proved in
+`TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction`. Factorization,
+stability and contraction are among the hypotheses in the comparison of the `K`-invariants of a
+smooth representation with those of its Jacquet module in
+`TauCeti.RepresentationTheory.Smooth.Jacquet.Contraction`. That comparison also has a hypothesis on
+the pro-order of `K`, which is not treated here.
 
 ## References
 
@@ -54,53 +55,6 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   {H : Type*} [CommRing H] [HopfAlgebra 𝒪[E] H]
-
-namespace HopfAlgebra
-
-section Discrete
-
-variable [IsValuativeTopology E] [IsDiscreteValuationRing 𝒪[E]] [Algebra.FiniteType 𝒪[E] H]
-
-/-- Let `G` be an affine group of finite type over the valuation ring `𝒪[E]` of a discretely valued
-field. The image in `G(E)` of a subgroup of `G(𝒪[E])` that contains a congruence subgroup is open.
--/
-theorem isOpen_map_mapValue_of_congruenceSubgroup_le {m : ℕ}
-    {K : Subgroup (WithConv (H →ₐ[𝒪[E]] 𝒪[E]))} (hK : congruenceSubgroup 𝒪[E] H (𝓂[E] ^ m) ≤ K) :
-    IsOpen ((K.map (AlgHom.mapValue (IsScalarTower.toAlgHom 𝒪[E] 𝒪[E] E)) :
-      Subgroup (WithConv (H →ₐ[𝒪[E]] E))) : Set (WithConv (H →ₐ[𝒪[E]] E))) := by
-  rw [Subgroup.coe_map]
-  exact PointTopology.isOpenEmbedding_mapValue_integer.isOpenMap _ (Subgroup.isOpen_mono hK
-    (isOpen_congruenceSubgroup ((isAdic_maximalIdeal E).isOpen_pow m)))
-
-variable (E H) in
-/-- Let `G` be an affine group of finite type over the valuation ring `𝒪[E]` of a discretely valued
-field. The images in `G(E)` of the congruence subgroups of the levels `𝓂[E] ^ m` form a basis of
-neighbourhoods of the identity. -/
-theorem hasBasis_nhds_one_map_congruenceSubgroup :
-    (𝓝 (1 : WithConv (H →ₐ[𝒪[E]] E))).HasBasis (fun _ : ℕ ↦ True) fun m ↦
-      (((congruenceSubgroup 𝒪[E] H (𝓂[E] ^ m)).map
-        (AlgHom.mapValue (IsScalarTower.toAlgHom 𝒪[E] 𝒪[E] E)) :
-          Subgroup (WithConv (H →ₐ[𝒪[E]] E))) : Set (WithConv (H →ₐ[𝒪[E]] E))) := by
-  have h := (hasBasis_nhds_one_congruenceSubgroup_pow (k := 𝒪[E]) (H := H)
-    (isAdic_maximalIdeal E)).map (AlgHom.mapValue (H := H) (Algebra.ofId 𝒪[E] E))
-  rwa [PointTopology.isOpenEmbedding_mapValue_integer.map_nhds_eq, map_one] at h
-
-end Discrete
-
-/-- Let `G` be an affine group of finite type over the valuation ring `𝒪[E]` of a nonarchimedean
-local field. The image in `G(E)` of a subgroup of `G(𝒪[E])` that contains a congruence subgroup is
-compact. -/
-theorem isCompact_map_mapValue_of_congruenceSubgroup_le [IsNonarchimedeanLocalField E]
-    [Algebra.FiniteType 𝒪[E] H] {m : ℕ}
-    {K : Subgroup (WithConv (H →ₐ[𝒪[E]] 𝒪[E]))} (hK : congruenceSubgroup 𝒪[E] H (𝓂[E] ^ m) ≤ K) :
-    IsCompact ((K.map (AlgHom.mapValue (IsScalarTower.toAlgHom 𝒪[E] 𝒪[E] E)) :
-      Subgroup (WithConv (H →ₐ[𝒪[E]] E))) : Set (WithConv (H →ₐ[𝒪[E]] E))) := by
-  rw [Subgroup.coe_map]
-  exact (Subgroup.isClosed_of_isOpen _ (Subgroup.isOpen_mono hK
-    (isOpen_congruenceSubgroup_maximalIdeal_pow 𝒪[E] H 𝒪[E] m))).isCompact.image
-      PointTopology.isClosedEmbedding_mapValue_integer.continuous
-
-end HopfAlgebra
 
 namespace Cocharacter
 
@@ -164,13 +118,14 @@ theorem eventually_forall_inv_pow_conj_mem (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraM
         (pointsHom E l t ^ k)⁻¹ * n * pointsHom E l t ^ k ∈ U := by
   obtain ⟨m, -, hm⟩ := (hasBasis_nhds_one_map_congruenceSubgroup E H).mem_iff.mp hU
   filter_upwards [eventually_ge_atTop m] with k hk n hn
-  refine hm (Subgroup.map_mono (congruenceSubgroup_mono _ _ _ ?_)
-    (map_pow (pointsHom E l) t k ▸
-      (inv_conj_mem_map_congruenceSubgroup_inf_unipotent (A := 𝒪[E]) (I := ⊤)
-        (a := ϖ ^ k) (IsFractionRing.injective 𝒪[E] E) (by simp [ht]) ?_).1))
-  · rw [Ideal.mul_top, Ideal.span_singleton_le_iff_mem]
+  rw [MonoidHom.range_eq_map, ← congruenceSubgroup_top 𝒪[E] H 𝒪[E]] at hn
+  have h := inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter (a := ϖ ^ k)
+    (t := t ^ k) (IsFractionRing.injective 𝒪[E] E) (by simp [ht]) hn
+  rw [map_pow] at h
+  have hle : Ideal.span {ϖ ^ k} * ⊤ ≤ 𝓂[E] ^ m := by
+    rw [Ideal.mul_top, Ideal.span_singleton_le_iff_mem]
     exact Ideal.pow_le_pow_right hk (Ideal.pow_mem_pow hϖ k)
-  · rwa [congruenceSubgroup_top, ← MonoidHom.range_eq_map]
+  exact hm (Subgroup.map_mono (congruenceSubgroup_mono _ _ _ hle) h.1)
 
 end Cocharacter
 
