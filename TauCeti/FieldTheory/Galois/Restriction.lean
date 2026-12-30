@@ -165,16 +165,25 @@ theorem coe_restrictNormalContinuousMonoidHom :
   (rfl)
 
 @[simp]
+theorem coe_fn_restrictNormalContinuousMonoidHom :
+    ⇑M.restrictNormalContinuousMonoidHom = ⇑(AlgEquiv.restrictNormalHom M) :=
+  (rfl)
+
+/-- The kernel of continuous restriction is the subgroup fixing the intermediate field. -/
+theorem ker_restrictNormalContinuousMonoidHom :
+    M.restrictNormalContinuousMonoidHom.toMonoidHom.ker = M.fixingSubgroup :=
+  M.restrictNormalHom_ker
+
+@[simp]
 theorem restrictNormalContinuousMonoidHom_apply (σ : Gal(L/K)) :
     M.restrictNormalContinuousMonoidHom σ = AlgEquiv.restrictNormalHom M σ :=
   (rfl)
 
 /-- Automorphisms of a normal intermediate field extend across a normal ambient extension. -/
 theorem restrictNormalContinuousMonoidHom_surjective [Normal K L] :
-    Function.Surjective M.restrictNormalContinuousMonoidHom :=
-  fun τ ↦ by
-    obtain ⟨σ, hσ⟩ := AlgEquiv.restrictNormalHom_surjective L τ
-    exact ⟨σ, (M.restrictNormalContinuousMonoidHom_apply σ).trans hσ⟩
+    Function.Surjective M.restrictNormalContinuousMonoidHom := by
+  rw [M.coe_fn_restrictNormalContinuousMonoidHom]
+  exact AlgEquiv.restrictNormalHom_surjective L
 
 end IntermediateField
 

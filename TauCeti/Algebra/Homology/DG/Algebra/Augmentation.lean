@@ -41,7 +41,8 @@ augmentation ideal rather than from the unit-containing algebra.
 
 ## References
 
-* B. Keller, *Introduction to A-infinity algebras and modules*, Section 3.6.
+* B. Keller, *Introduction to A-infinity algebras and modules*, Section 3.5 (augmentations and the
+  passage to the kernel) and Section 3.6 (the bar construction, applied to that kernel).
 -/
 
 public section

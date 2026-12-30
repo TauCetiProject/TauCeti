@@ -121,7 +121,7 @@ instance characterFunctor_essSurj : (characterFunctor (k := k)).EssSurj where
     obtain ⟨hfin, hsmooth⟩ := (fgGaloisModuleProperty_iff k _).mp hM
     have : Module.Finite ℤ V := hfin
     obtain ⟨⟨L⟩, ρL, hρL, _⟩ :=
-      (MonoidHom.isOpen_ker_iff_exists_finiteGaloisIntermediateField ρ).mp
+      (MonoidHom.isOpen_ker_iff_exists_existsUnique_comp_restrictNormalHom_eq ρ).mp
         (Representation.IsSmooth.isOpen_ker (ρ := ρ))
     refine ⟨⟨GaloisDescent.descendedCoordinateRing ρL,
       GaloisDescent.multiplicativeTypeCommHopfAlgProperty_descendedCoordinateRing ρL⟩,

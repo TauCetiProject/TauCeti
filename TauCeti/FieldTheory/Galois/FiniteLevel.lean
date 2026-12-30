@@ -38,8 +38,8 @@ have inseparable elements, so compactness is taken from restriction to the separ
   conditions is closed.
 * `TauCeti.exists_ker_restrictNormalHom_subset`: every identity neighbourhood contains the
   restriction kernel of a finite Galois level.
-* `MonoidHom.isOpen_ker_iff_exists_finiteGaloisIntermediateField`: open kernel is equivalent to
-  unique factorization at some finite Galois level.
+* `MonoidHom.isOpen_ker_iff_exists_existsUnique_comp_restrictNormalHom_eq` characterizes
+  an open kernel by unique factorization at some finite Galois level.
 * `TauCeti.mem_topologicalClosure_iff_forall_restrictNormalHom`: the closure of a subgroup consists
   of the automorphisms whose restriction to every finite Galois level is that of a member.
 * `TauCeti.eq_one_of_forall_restrictNormalHom_eq_one`: an automorphism of a normal extension that
@@ -135,7 +135,7 @@ theorem exists_ker_restrictNormalHom_subset [Normal K L] {U : Set Gal(L/K)} (hU 
 when it factors through a finite Galois level. The factor is unique for that level.
 For an action on a based root datum this detects the existence of a finite Galois form
 without putting a topology on the automorphism group. -/
-theorem _root_.MonoidHom.isOpen_ker_iff_exists_finiteGaloisIntermediateField [Normal K L]
+theorem _root_.MonoidHom.isOpen_ker_iff_exists_existsUnique_comp_restrictNormalHom_eq [Normal K L]
     {A : Type*} [MulOneClass A] (χ : Gal(L/K) →* A) :
     IsOpen (χ.ker : Set Gal(L/K)) ↔
       ∃ M : FiniteGaloisIntermediateField K L,

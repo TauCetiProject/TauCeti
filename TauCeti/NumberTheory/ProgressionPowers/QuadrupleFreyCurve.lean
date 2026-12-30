@@ -317,7 +317,7 @@ theorem hasGoodReduction_or_hasMultiplicativeReduction_quadrupleFreyCurve
       (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).HasMultiplicativeReduction
         (Localization.AtPrime v.asIdeal) := by
   rw [quadrupleFreyCurve_eq_baseChange]
-  exact hasGoodReduction_or_hasMultiplicativeReduction_baseChange_of_Δ_notMem_or_c₄_notMem _
+  exact (hasGoodReduction_or_hasMultiplicativeReduction_baseChange_iff_Δ_notMem_or_c₄_notMem _).2
     (quadrupleFreyModel_Δ_notMem_or_c₄_notMem hnd hv hκ)
 
 /-- **The Frey curve of a quadruple is minimal at every odd prime not dividing `κ`, nor both `n`

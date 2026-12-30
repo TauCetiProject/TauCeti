@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import TauCeti.Algebra.Quaternion.Definite
+import TauCeti.Algebra.Quaternion.Map
 import TauCeti.NumberTheory.LocalField.Quaternion.NormImage
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.NumberTheory.QuadraticForm.Global.Isotropy
 import TauCeti.NumberTheory.Quaternion.Localization
 
@@ -40,6 +42,8 @@ scalar then leaves only the conditions at the real places.
   `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_atRealPlace_eq_top`,
   `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup`: the
   image at a finite place, at an unramified real place and at a ramified real place.
+* `TauCeti.QuaternionAlgebra.mem_range_units_map_normFormMonoidHom_atInfinitePlace_iff`: the image
+  over the completion at an infinite place, real or complex.
 
 The complex places are covered by
 `TauCeti.QuaternionAlgebra.range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed`,
@@ -82,6 +86,32 @@ theorem range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup
       (embedding_of_isReal w.property (b : F)))).range = Units.posSubgroup ℝ :=
   range_units_map_normFormMonoidHom_eq_posSubgroup_of_nonpos
     (isRamifiedAtReal_iff.mp hw).1.le (isRamifiedAtReal_iff.mp hw).2.le
+
+/-- At an infinite place `w`, a nonzero element of the completion `F_w` is the norm of a unit of
+`ℍ[F_w,a,b]` exactly when it is positive or `w` is not a real place at which `ℍ[F,a,b]` is
+ramified. -/
+theorem mem_range_units_map_normFormMonoidHom_atInfinitePlace_iff {w : InfinitePlace F}
+    {u : w.Completionˣ} :
+    u ∈ (Units.map (_root_.QuaternionAlgebra.normFormMonoidHom
+        (algebraMap F w.Completion (a : F)) 0 (algebraMap F w.Completion (b : F)))).range ↔
+      ∀ hw : w.IsReal, IsRamifiedAtReal a b ⟨w, hw⟩ →
+        0 < Completion.extensionEmbeddingOfIsReal hw (u : w.Completion) := by
+  rcases w.isReal_or_isComplex with hw | hw
+  · have he (c : F) : Completion.ringEquivRealOfIsReal hw (algebraMap F w.Completion c) =
+        embedding_of_isReal hw c :=
+      (Completion.ringEquivRealOfIsReal_apply ..).trans
+        (Completion.extensionEmbeddingOfIsReal_algebraMap hw c)
+    rw [← comap_range_units_map_normFormMonoidHom _ _ _ (Completion.ringEquivRealOfIsReal hw)
+      (he _) (map_zero _) (he _), Subgroup.mem_comap, forall_prop_of_true hw]
+    by_cases hr : IsRamifiedAtReal a b ⟨w, hw⟩
+    · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_posSubgroup hr, Units.mem_posSubgroup,
+        forall_prop_of_true hr, Units.coe_map, MonoidHom.coe_ofClass,
+        Completion.ringEquivRealOfIsReal_apply]
+    · rw [range_units_map_normFormMonoidHom_atRealPlace_eq_top hr]
+      exact iff_of_true (Subgroup.mem_top _) fun h ↦ (hr h).elim
+  · rw [← comap_range_units_map_normFormMonoidHom _ _ _ (Completion.ringEquivComplexOfIsComplex hw)
+      rfl (map_zero _) rfl, range_units_map_normFormMonoidHom_eq_top_of_isAlgClosed]
+    exact iff_of_true (Subgroup.mem_top _) fun h ↦ (not_isReal_iff_isComplex.mpr hw h).elim
 
 variable [NumberField F]
 

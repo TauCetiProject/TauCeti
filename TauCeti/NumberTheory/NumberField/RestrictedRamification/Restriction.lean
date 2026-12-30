@@ -84,9 +84,7 @@ theorem restrictionS_surjective : Function.Surjective (restrictionS K Ω S) :=
 `K_S`. -/
 theorem ker_restrictionS :
     (restrictionS K Ω S).toMonoidHom.ker = (maxUnramifiedOutside K Ω S).fixingSubgroup :=
-  (congrArg MonoidHom.ker
-    (maxUnramifiedOutside K Ω S).coe_restrictNormalContinuousMonoidHom).trans
-      (maxUnramifiedOutside K Ω S).restrictNormalHom_ker
+  (maxUnramifiedOutside K Ω S).ker_restrictNormalContinuousMonoidHom
 
 /-- An automorphism of `Ω` restricts to the identity of `K_S` exactly when it fixes `K_S`. -/
 theorem restrictionS_eq_one_iff {σ : Gal(Ω/K)} :
@@ -96,14 +94,14 @@ theorem restrictionS_eq_one_iff {σ : Gal(Ω/K)} :
 
 /-- **Restriction to `G_{K,S}` is an open map.** -/
 theorem isOpenMap_restrictionS : IsOpenMap (restrictionS K Ω S) := by
-  simpa only [funext (restrictionS_apply (K := K) (Ω := Ω) (S := S))] using
-    isOpenMap_restrictNormalHom (maxUnramifiedOutside K Ω S)
+  rw [restrictionS, IntermediateField.coe_fn_restrictNormalContinuousMonoidHom]
+  exact isOpenMap_restrictNormalHom (maxUnramifiedOutside K Ω S)
 
 /-- **Restriction to `G_{K,S}` is a quotient map**: `G_{K,S}` carries the quotient topology of
 `Gal(Ω / K)`. -/
 theorem isQuotientMap_restrictionS : Topology.IsQuotientMap (restrictionS K Ω S) := by
-  simpa only [funext (restrictionS_apply (K := K) (Ω := Ω) (S := S))] using
-    isQuotientMap_restrictNormalHom (maxUnramifiedOutside K Ω S)
+  rw [restrictionS, IntermediateField.coe_fn_restrictNormalContinuousMonoidHom]
+  exact isQuotientMap_restrictNormalHom (maxUnramifiedOutside K Ω S)
 
 variable {S}
 
