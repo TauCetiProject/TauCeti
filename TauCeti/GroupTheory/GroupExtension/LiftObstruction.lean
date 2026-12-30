@@ -183,10 +183,14 @@ theorem InducesAction.index_map_nsmul_cohomologyClass_eq_zero (hS : S.InducesAct
     (hS.pullback (H.map S.rightHom).subtype)).2 ⟨H.subtype.comp e.symm.toMonoidHom,
       MonoidHom.ext fun g ↦ congrArg Subtype.val (e.apply_symm_apply g)⟩
   rw [S.liftObstruction_eq_map_cohomologyClass_factorSet _ hS _ σ hσ] at h0
-  refine groupCohomology.index_nsmul_eq_zero_of_map_eq_zero _ (Eq.trans ?_ h0)
-  congr 3
-  ext x
-  exact (Rep.resOfMulDistribMulActionHom_hom_apply (M := M) _ _ x).symm
+  -- The class vanishes on the image of `H` for the morphism `resOfMulDistribMulActionHom` between
+  -- the two forms of the restricted representation, which is the identity of `M`.
+  have hid (hq) : TauCeti.Rep.resOfMulDistribMulActionHom (M := M) (H.map S.rightHom).subtype hq =
+      CategoryTheory.CategoryStruct.id _ := by
+    ext x
+    exact Rep.resOfMulDistribMulActionHom_hom_apply (M := M) _ _ x
+  exact groupCohomology.index_nsmul_eq_zero_of_map_eq_zero _ ((congrArg
+    (fun φ ↦ groupCohomology.map (H.map S.rightHom).subtype φ 2 _) (hid _).symm).trans h0)
 
 end Subgroup
 

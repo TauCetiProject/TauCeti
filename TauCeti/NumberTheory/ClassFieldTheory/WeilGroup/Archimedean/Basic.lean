@@ -68,6 +68,8 @@ when they are continuous on `ℂˣ` (`WeilGroupReal.continuous_iff_continuous_co
 * `TauCeti.ClassFieldTheory.WeilGroupReal.hom_ext`,
   `TauCeti.ClassFieldTheory.WeilGroupReal.apply_eq_of_includeComplex_of_j`: homomorphisms out of
   `W_ℝ` are determined on `ℂˣ` and `j`.
+* `TauCeti.ClassFieldTheory.WeilGroupReal.eq_conj_of_includeComplex_of_j`: conjugacy of two
+  homomorphisms out of `W_ℝ` can be checked on `ℂˣ` and at `j`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.isOpenEmbedding_includeComplex`,
   `TauCeti.ClassFieldTheory.WeilGroupReal.index_range_includeComplex`: `ℂˣ` is an open subgroup
   of `W_ℝ` of index two, with its own topology.
@@ -287,6 +289,14 @@ theorem apply_eq_of_includeComplex_of_j {G : Type*} [MulOneClass G] {f g : WeilG
     (h : ∀ z, f (includeComplex z) = g (includeComplex z)) (hj : f j = g j) (x : WeilGroupReal) :
     f x = g x :=
   DFunLike.congr_fun (hom_ext (MonoidHom.ext h) hj) x
+
+/-- Two homomorphisms out of `W_ℝ` are conjugate by `a` if they are so on `ℂˣ` and at `j`. -/
+theorem eq_conj_of_includeComplex_of_j {G : Type*} [Group G] {f g : WeilGroupReal →* G}
+    {a : G} (h : ∀ z, f (includeComplex z) = a * g (includeComplex z) * a⁻¹)
+    (hj : f j = a * g j * a⁻¹) (x : WeilGroupReal) : f x = a * g x * a⁻¹ := by
+  have hg (y : WeilGroupReal) : (MulAut.conj a).toMonoidHom.comp g y = a * g y * a⁻¹ := by simp
+  rw [← hg]
+  exact apply_eq_of_includeComplex_of_j (fun z ↦ (h z).trans (hg _).symm) (hj.trans (hg _).symm) x
 
 section lift
 
