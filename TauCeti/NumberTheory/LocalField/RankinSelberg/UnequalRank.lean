@@ -28,7 +28,7 @@ measure `μ` on the `j × m` matrices, and proves the identities that come from 
 integrand. In the applications `μ` is an additive Haar measure and `ρ` is the invariant measure,
 which exists by `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`. Absolute convergence
 on a half-plane is a hypothesis here: for the Whittaker functions of a representation it is a
-theorem about their growth.
+theorem about their growth, `TauCeti.RankinSelberg.exists_forall_integrable_unequalRankIntegrand`.
 Except for the change of variables under `GLₘ`, the results hold over any locally compact
 commutative ring `F`.
 
