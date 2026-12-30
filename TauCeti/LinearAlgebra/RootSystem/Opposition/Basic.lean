@@ -302,7 +302,12 @@ is the coroot companion of `TauCeti.root_opposition`. -/
 theorem coroot_opposition (i : ι) :
     P.coroot (opposition P b i) =
       -(longestElement P b : P.Aut).coweightEquiv.symm (P.coroot i) := by
-  rw [Equiv.coweightEquiv_symm_coroot, P.coroot_eq_neg_iff, ← P.root_eq_neg_iff, root_opposition,
+  -- An automorphism `g` carries the coroot `αᵢ^∨` to `α_{g i}^∨`.
+  have h : (longestElement P b : P.Aut).coweightEquiv.symm (P.coroot i) =
+      P.coroot ((longestElement P b : P.Aut).indexEquiv i) := by
+    rw [LinearEquiv.symm_apply_eq, Equiv.coweightEquiv_apply, Hom.coroot_coweightMap_apply,
+      _root_.Equiv.symm_apply_apply]
+  rw [h, P.coroot_eq_neg_iff, ← P.root_eq_neg_iff, root_opposition,
     Equiv.root_indexEquiv_eq_smul, Subgroup.smul_def]
 
 /-- **The opposition involution preserves the root pairings.** -/

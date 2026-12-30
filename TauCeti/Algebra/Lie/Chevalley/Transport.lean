@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import TauCeti.Algebra.Lie.Chevalley.Basic
 
 import TauCeti.Algebra.Lie.Hom
-import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 /-!
@@ -444,7 +443,9 @@ noncomputable def equivOfRootPairingEquiv (g : P.Equiv P₂) :
         (Hom.weight_coweight_transpose_apply P P₂ (g.coweightEquiv.symm y) g.toHom) (P.root i)
       rw [LinearMap.dualMap_apply, Hom.root_weightMap_apply] at htr
       simpa [Equiv.coweightEquiv_apply] using htr)
-    g.coweightEquiv_symm_coroot
+    (fun i ↦ g.coweightEquiv.injective <| by
+      rw [LinearEquiv.apply_symm_apply, Equiv.coweightEquiv_apply,
+        Hom.coroot_coweightMap_apply P P₂ _ g.toHom, Equiv.symm_apply_apply])
     (fun _ _ _ ↦ by simp)
 
 @[simp] theorem equivOfRootPairingEquiv_cartan (g : P.Equiv P₂) (y : Y) :

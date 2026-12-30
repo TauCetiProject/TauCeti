@@ -34,7 +34,8 @@ base are recovered from the additive monoid they generate, as its indecomposable
 
 ## Main results
 
-* `RootPairing.Base.weightEquiv_equivOfSimple`: it acts on weights by the given map.
+* `RootPairing.Base.weightEquiv_equivOfSimple`: it acts on weights by the given map, and
+  `RootPairing.Base.eq_equivOfSimple_iff`: it is the only isomorphism that does.
 * `RootPairing.Base.map_equivOfSimple`: it carries the first base to the second.
 
 ## References
@@ -107,6 +108,12 @@ noncomputable def equivOfSimple : P.Equiv Q :=
 @[simp]
 theorem weightEquiv_equivOfSimple : (b.equivOfSimple c f e hroot hcoroot).weightEquiv = f := by
   rw [equivOfSimple, Equiv.weightEquiv_ofWeightEquiv]
+
+/-- The isomorphism determined by matching simple roots and coroots is the only one with the given
+map on weights. -/
+theorem eq_equivOfSimple_iff {g : P.Equiv Q} :
+    g = b.equivOfSimple c f e hroot hcoroot ↔ g.weightEquiv = f := by
+  rw [← Equiv.weightEquiv_injective.eq_iff, weightEquiv_equivOfSimple]
 
 /-- The isomorphism determined by matching simple roots and coroots has the given map on simple
 indices. -/
