@@ -9,9 +9,8 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Intertwining.EndModule
 public import TauCeti.RepresentationTheory.Irreducible
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
-import TauCeti.RepresentationTheory.Irreducible.Density
+import TauCeti.RepresentationTheory.BaseChange.AsModule
+import TauCeti.RingTheory.SimpleModule.TensorMultiplicity
 
 /-!
 # Absolute simplicity of Schurian simple modules under scalar extension
@@ -26,12 +25,10 @@ dimension one (`Representation.isSimpleModule_asModule_baseChange_of_finrank_end
 The dimension is arbitrary because the infinite-dimensional case is the one needed for smooth
 representations of `p`-adic groups. There the operators `ρ g` need not span the endomorphisms of
 the space, as they do for a finite-dimensional absolutely irreducible representation, but by the
-Jacobson density theorem they still span a dense subring, and this is enough: given a nonzero vector
-`x` of an `L[G]`-submodule of `L ⊗[k] V`, some element of `k[G]` carries `x` to `a ⊗ v`, where `a`
-is a nonzero coordinate of `x` and `v ∈ V` is arbitrary. No perfectness hypothesis on `k` is needed.
-The density theorem is `Representation.IsIrreducible.exists_forall_mem_asAlgebraHom_apply_eq`. The
-same coordinate argument, for an enveloping algebra acting through all the endomorphisms, is
-`TauCeti.UniversalEnvelopingAlgebra.isIrreducible_baseChange_of_representation_surjective`.
+Jacobson density theorem they still span a dense subring, and this is enough. An `L[G]`-submodule of
+`L ⊗[k] V` is stable under the action of `k[G]` on `V`, and by
+`TauCeti.eq_bot_or_eq_top_of_forall_baseChange_lsmul_mem` the only such `L`-subspaces are `0` and
+`L ⊗[k] V`. No perfectness hypothesis on `k` is needed.
 
 In this file *absolutely irreducible* means irreducible after every field extension. This is not
 the predicate `Representation.IsAbsolutelyIrreducible`, which requires the space to be
@@ -78,41 +75,26 @@ theorem IsIrreducible.isIrreducible_baseChange_of_algebraMap_intertwiningMap_sur
     {ρ : Representation k G V} (hρ : ρ.IsIrreducible)
     (hEnd : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)))
     (L : Type*) [Field L] [Algebra k L] : (baseChange L ρ).IsIrreducible := by
-  classical
   have := hρ.nontrivial
-  let b := Module.Basis.ofVectorSpace k V
-  refine ⟨fun W ↦ or_iff_not_imp_left.2 fun hW ↦ ?_⟩
-  obtain ⟨x, hxW, hx⟩ := (Submodule.ne_bot_iff W.toSubmodule).1 fun h ↦
-    hW (Subrepresentation.toSubmodule_injective h)
-  -- `x` has a nonzero coordinate `a` in the basis `b`.
-  obtain ⟨i, hi⟩ : ∃ i, TensorProduct.equivFinsuppOfBasisRight b x i ≠ 0 := by
-    by_contra! h
-    exact hx ((TensorProduct.equivFinsuppOfBasisRight b).map_eq_zero_iff.1 (Finsupp.ext h))
-  set a := TensorProduct.equivFinsuppOfBasisRight b x i
-  -- By density some element of `k[G]` carries `x` to `a ⊗ v`.
-  have key (v : V) : (1 : L) ⊗ₜ[k] v ∈ W.toSubmodule := by
-    let f : V →ₗ[k] V := (LinearMap.toSpanSingleton k V v).comp (b.coord i)
-    have hf (y : L ⊗[k] V) :
-        f.baseChange L y = TensorProduct.equivFinsuppOfBasisRight b y i ⊗ₜ v := by
-      induction y with
-      | add y z hy hz => simp [hy, hz, TensorProduct.add_tmul]
-      | tmul c w => simp [f, TensorProduct.smul_tmul]
-    obtain ⟨s, hs⟩ := TensorProduct.exists_finset x
-    obtain ⟨r, hr⟩ := hρ.exists_forall_mem_asAlgebraHom_apply_eq hEnd f (s.image Prod.snd)
-    have hrx : (ρ.asAlgebraHom r).baseChange L x = a ⊗ₜ v := by
-      rw [← hf x, hs, map_sum, map_sum]
-      refine Finset.sum_congr rfl fun p hp ↦ ?_
-      rw [LinearMap.baseChange_tmul, LinearMap.baseChange_tmul,
-        hr _ (Finset.mem_image_of_mem _ hp)]
-    have hmem : a ⊗ₜ[k] v ∈ W.toSubmodule := by
-      rw [← hrx, ← asAlgebraHom_baseChange_mapAlgHom]
-      exact asAlgebraHom_mem_of_forall_mem _ W.toSubmodule W.apply_mem_toSubmodule _ hxW _
-    simpa [TensorProduct.smul_tmul', hi] using W.toSubmodule.smul_mem a⁻¹ hmem
-  -- The tensors `1 ⊗ v` span `L ⊗ V`.
-  refine Subrepresentation.toSubmodule_injective
-    (Eq.trans (top_unique ?_) Subrepresentation.toSubmodule_top.symm)
-  rw [← TauCeti.span_one_tmul_eq_top (R := k) (A := L) (X := (id : V → V)) (by simp)]
-  exact Submodule.span_le.2 (Set.range_subset_iff.2 key)
+  have : IsSimpleModule k[G] ρ.asModule := (irreducible_iff_isSimpleModule_asModule ρ).1 hρ
+  have hEnd' : Function.Surjective (algebraMap k (Module.End k[G] ρ.asModule)) := fun f ↦
+    (hEnd ((IntertwiningMap.equivAlgEnd (ρ := ρ)).symm f)).imp fun c hc ↦ by
+      rw [← AlgEquiv.commutes (IntertwiningMap.equivAlgEnd (ρ := ρ)), hc, AlgEquiv.apply_symm_apply]
+  let e := ρ.asModuleEquiv.baseChange k L _ _
+  refine ⟨fun W ↦ ?_⟩
+  -- An `L[G]`-submodule is stable under the action of `k[G]` on `V`.
+  have hW := TauCeti.eq_bot_or_eq_top_of_forall_baseChange_lsmul_mem hEnd'
+    (W.toSubmodule.comap e.toLinearMap) fun r x hx ↦ by
+      rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, baseChange_asModuleEquiv_lsmul,
+        ← asAlgebraHom_baseChange_mapAlgHom]
+      exact asAlgebraHom_mem_of_forall_mem _ W.toSubmodule W.apply_mem_toSubmodule _ hx _
+  exact hW.imp
+    (fun h ↦ Subrepresentation.toSubmodule_injective <|
+      ((map_eq_bot_iff (Submodule.orderIsoMapComap e).symm).1 h).trans
+        Subrepresentation.toSubmodule_bot.symm)
+    fun h ↦ Subrepresentation.toSubmodule_injective <|
+      ((map_eq_top_iff (Submodule.orderIsoMapComap e).symm).1 h).trans
+        Subrepresentation.toSubmodule_top.symm
 
 /-- **Absolute irreducibility over the field of endomorphisms.** Let `σ` be a representation over an
 extension `E` of `k` that is irreducible over `k`, and suppose that every endomorphism of `σ` over

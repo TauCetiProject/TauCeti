@@ -51,6 +51,8 @@ Irreducibility under every field extension is not the predicate
   the summands stay irreducible under every field extension.
 * `Representation.IsIrreducible.nonempty_equiv_baseChangeJointEigenspace_iff_of_isAdmissible`: the
   summands are pairwise not isomorphic.
+* `Representation.IsIrreducible.isBaseChangeFactor_of_isAdmissible`: every embedding of the
+  endomorphism field is a direct factor.
 
 ## References
 
@@ -96,9 +98,12 @@ theorem isInternal_baseChangeJointEigenspace_of_isAdmissible
   have := TauCeti.Algebra.IsFiniteSplit.isFiniteSplit_tensorProduct_of_splits k _ L hL
   ρ.isInternal_baseChangeJointEigenspace _
 
-/-- The endomorphism field is finite and separable over `k`, so each of its embeddings into `L` is a
-direct factor. -/
-private theorem isBaseChangeFactor_of_isAdmissible
+/-- **Every embedding of the endomorphism field is a direct factor.** Let `G` have a compact open
+subgroup. The endomorphism field `k'` of `ρ` is finite and separable over `k`, so for every
+embedding `φ : k' → L` the evaluation `L ⊗[k] k' → L` at `φ` is the projection onto a direct factor.
+This is what `Representation.baseChangeJointEigenspaceProjection` and
+`Representation.intertwiningMap_baseChangeJointEigenspace_eq_zero` need. -/
+theorem isBaseChangeFactor_of_isAdmissible
     (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) (φ : IntertwiningMap ρ ρ →ₐ[k] L) :
     letI : Field (IntertwiningMap ρ ρ) := (isField_intertwiningMap_self_of_isAdmissible hG).toField
     φ.IsBaseChangeFactor := by
@@ -150,8 +155,10 @@ noncomputable def baseChangeJointEigenspaceEquivOfIsAdmissible
   letI : Field (IntertwiningMap ρ ρ) := (isField_intertwiningMap_self_of_isAdmissible hG).toField
   letI : Algebra (IntertwiningMap ρ ρ) L := φ.toRingHom.toAlgebra
   haveI : IsScalarTower k (IntertwiningMap ρ ρ) L := IsScalarTower.of_algHom φ
+  haveI hφ : IsScalarTower.toAlgHom k (IntertwiningMap ρ ρ) L = φ := AlgHom.ext fun _ ↦ rfl
   haveI : (IsScalarTower.toAlgHom k (IntertwiningMap ρ ρ) L).IsBaseChangeFactor :=
-    isBaseChangeFactor_of_isAdmissible hG φ
+    hφ ▸ isBaseChangeFactor_of_isAdmissible hG φ
+  -- By `hφ`, which holds definitionally, the eigenspace at the structure map is the one at `φ`.
   ρ.baseChangeJointEigenspaceEquivBaseChange (AlgHom.id k (IntertwiningMap ρ ρ)) ρ.overEnd
     (fun _ _ ↦ rfl) restrictScalars_overEnd
 
@@ -169,9 +176,32 @@ theorem baseChangeJointEigenspaceEquivOfIsAdmissible_apply
   letI : Field (IntertwiningMap ρ ρ) := (isField_intertwiningMap_self_of_isAdmissible hG).toField
   letI : Algebra (IntertwiningMap ρ ρ) L := φ.toRingHom.toAlgebra
   haveI : IsScalarTower k (IntertwiningMap ρ ρ) L := IsScalarTower.of_algHom φ
+  haveI hφ : IsScalarTower.toAlgHom k (IntertwiningMap ρ ρ) L = φ := AlgHom.ext fun _ ↦ rfl
   haveI : (IsScalarTower.toAlgHom k (IntertwiningMap ρ ρ) L).IsBaseChangeFactor :=
-    isBaseChangeFactor_of_isAdmissible hG φ
+    hφ ▸ isBaseChangeFactor_of_isAdmissible hG φ
+  -- By `hφ`, which holds definitionally, the eigenspace at the structure map is the one at `φ`.
   ρ.baseChangeJointEigenspaceEquivBaseChange_apply (AlgHom.id k (IntertwiningMap ρ ρ)) ρ.overEnd
     (fun _ _ ↦ rfl) restrictScalars_overEnd x
+
+/-- The inverse of the equivalence of the summand at `φ` with the scalar extension along `φ` sends
+`a ⊗ v` to the projection of `a ⊗ v` onto the summand. -/
+@[simp]
+theorem baseChangeJointEigenspaceEquivOfIsAdmissible_symm_tmul
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) (φ : IntertwiningMap ρ ρ →ₐ[k] L)
+    (a : L) (v : V) :
+    letI : Field (IntertwiningMap ρ ρ) := (isField_intertwiningMap_self_of_isAdmissible hG).toField
+    letI : Algebra (IntertwiningMap ρ ρ) L := φ.toRingHom.toAlgebra
+    haveI := isBaseChangeFactor_of_isAdmissible hG φ
+    (baseChangeJointEigenspaceEquivOfIsAdmissible hG φ).symm (a ⊗ₜ[IntertwiningMap ρ ρ] v) =
+      ρ.baseChangeJointEigenspaceProjection (AlgHom.id k (IntertwiningMap ρ ρ)) φ (a ⊗ₜ[k] v) :=
+  letI : Field (IntertwiningMap ρ ρ) := (isField_intertwiningMap_self_of_isAdmissible hG).toField
+  letI : Algebra (IntertwiningMap ρ ρ) L := φ.toRingHom.toAlgebra
+  haveI : IsScalarTower k (IntertwiningMap ρ ρ) L := IsScalarTower.of_algHom φ
+  haveI hφ : IsScalarTower.toAlgHom k (IntertwiningMap ρ ρ) L = φ := AlgHom.ext fun _ ↦ rfl
+  haveI : (IsScalarTower.toAlgHom k (IntertwiningMap ρ ρ) L).IsBaseChangeFactor :=
+    hφ ▸ isBaseChangeFactor_of_isAdmissible hG φ
+  -- By `hφ`, which holds definitionally, the eigenspace at the structure map is the one at `φ`.
+  ρ.baseChangeJointEigenspaceEquivBaseChange_symm_tmul (AlgHom.id k (IntertwiningMap ρ ρ)) ρ.overEnd
+    (fun _ _ ↦ rfl) restrictScalars_overEnd a v
 
 end Representation.IsIrreducible

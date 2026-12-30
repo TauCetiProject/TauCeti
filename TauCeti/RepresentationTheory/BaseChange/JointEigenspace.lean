@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Intertwining.DirectSum
 public import TauCeti.RepresentationTheory.Subrepresentation.GenEigenspace
+public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 public import TauCeti.RingTheory.TensorProduct.FactorIdempotent
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Module.LinearMap.CompHom
@@ -16,8 +17,6 @@ import TauCeti.RepresentationTheory.BaseChange.AbsoluteSimplicity
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.Intertwining.EndModule
 import TauCeti.RingTheory.Etale.EmbeddingEigenspace
-import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
-import TauCeti.RingTheory.TensorProduct.PartitionQuotient
 
 /-!
 # Decomposing a scalar extension along the endomorphism field
@@ -54,8 +53,8 @@ decomposition is `TauCeti.Algebra.IsFiniteSplit.isInternal_jointEigenspace_liftE
 rests on `AlgEquiv.isInternal_jointEigenspace_evalAlgHom_comp`.
 
 The comparison with the scalar extension along `φ` is Mathlib's canonical map
-`TensorProduct.mapOfCompatibleSMul`, from `L ⊗[k] V` to `L ⊗[E] V`. Its kernel is computed by
-`TauCeti.embeddingKernel_eq_ker`.
+`TensorProduct.mapOfCompatibleSMul`, from `L ⊗[k] V` to `L ⊗[E] V`. Its kernel is the kernel of the
+idempotent of the factor (`AlgHom.factorIdempotent_smul_eq_zero_iff`).
 
 The irreducibility comes from
 `Representation.IsIrreducible.isIrreducible_baseChange_of_restrictScalars`. Here irreducibility
@@ -78,6 +77,8 @@ by `φ` on the source and by `ψ` on the target.
 
 ## Main results
 
+* `Representation.coe_baseChangeJointEigenspaceProjection`: the projection is the action of the
+  idempotent `AlgHom.factorIdempotent` of `L ⊗[k] E`.
 * `Representation.isInternal_baseChangeJointEigenspace`: the joint eigenspaces form an internal
   direct sum, if `L ⊗[k] E` is a finite product of copies of the domain `L`.
 * `Representation.intertwiningMap_baseChangeJointEigenspace_eq_zero`: there are no nonzero
@@ -200,11 +201,13 @@ noncomputable def baseChangeJointEigenspaceProjection :
 
 variable {ρ α φ}
 
-/-- For any `E`-module structure on `V` given by `α`, the projection is the action of the
-idempotent. -/
-private theorem coe_baseChangeJointEigenspaceProjection [inst : Module E V] [IsScalarTower k E V]
+/-- **The projection is the action of the idempotent.** For any `E`-module structure on `V` given by
+`α`, the projection onto the joint eigenspace at `φ` is the action of `φ.factorIdempotent` on
+`L ⊗[k] V`. -/
+theorem coe_baseChangeJointEigenspaceProjection [inst : Module E V] [IsScalarTower k E V]
     (hα : ∀ e v, α e v = e • v) (x : L ⊗[k] V) :
-    (ρ.baseChangeJointEigenspaceProjection α φ x : L ⊗[k] V) = φ.factorIdempotent • x := by
+    (ρ.baseChangeJointEigenspaceProjection α φ x : L ⊗[k] V) =
+      TauCeti.CentralBaseChange.lsmul k L E V φ.factorIdempotent x := by
   obtain rfl : inst = Module.compHom V α.toRingHom := Module.ext' _ _ fun e v ↦ (hα e v).symm
   rfl
 
@@ -216,8 +219,8 @@ theorem baseChangeJointEigenspaceProjection_apply_coe
   let : Module E V := Module.compHom V α.toRingHom
   have : IsScalarTower k E V := α.isScalarTower_compHom
   refine Subtype.ext ?_
-  rw [coe_baseChangeJointEigenspaceProjection fun _ _ ↦ rfl, smul_eq_of_mem (fun _ _ ↦ rfl)
-    x.property, φ.liftEquivRight_factorIdempotent, one_smul]
+  rw [coe_baseChangeJointEigenspaceProjection fun _ _ ↦ rfl, ← TauCeti.CentralBaseChange.smul_def,
+    smul_eq_of_mem (fun _ _ ↦ rfl) x.property, φ.liftEquivRight_factorIdempotent, one_smul]
 
 /-- Over a domain, the projection onto the joint eigenspace at `φ` vanishes on the joint eigenspace
 at every `ψ ≠ φ`. -/
@@ -227,8 +230,9 @@ theorem baseChangeJointEigenspaceProjection_apply_coe_of_ne [IsDomain L] {ψ : E
   let : Module E V := Module.compHom V α.toRingHom
   have : IsScalarTower k E V := α.isScalarTower_compHom
   refine Subtype.ext ?_
-  rw [coe_baseChangeJointEigenspaceProjection fun _ _ ↦ rfl, smul_eq_of_mem (fun _ _ ↦ rfl)
-    x.property, AlgHom.liftEquivRight_factorIdempotent_of_ne h, zero_smul]
+  rw [coe_baseChangeJointEigenspaceProjection fun _ _ ↦ rfl, ← TauCeti.CentralBaseChange.smul_def,
+    smul_eq_of_mem (fun _ _ ↦ rfl) x.property, AlgHom.liftEquivRight_factorIdempotent_of_ne h,
+    zero_smul]
   rfl
 
 /-- **There are no nonzero intertwining maps between the joint eigenspaces at `φ ≠ ψ`**, if `L` is a
@@ -328,20 +332,6 @@ variable {k E L G V : Type*} [CommRing k] [CommRing E] [Algebra k E] [CommRing L
   [Monoid G] [AddCommGroup V] [Module k V] [Module E V] [IsScalarTower k E V] [Algebra E L]
   [IsScalarTower k E L]
 
-/-- The map `L ⊗[k] V → L ⊗[E] V` turns the action of `L ⊗[k] E` into its value at the structure
-map `E → L`. -/
-private theorem mapOfCompatibleSMul_smul (t : L ⊗[k] E) (x : L ⊗[k] V) :
-    TensorProduct.mapOfCompatibleSMul E k L L V (t • x) =
-      liftEquivRight k L E L (IsScalarTower.toAlgHom k E L) t •
-        TensorProduct.mapOfCompatibleSMul E k L L V x := by
-  induction t with
-  | add t u ht hu => simp only [add_smul, map_add, ht, hu]
-  | tmul a e =>
-    induction x with
-    | add x y hx hy => simp only [smul_add, map_add, hx, hy]
-    | tmul b v => simp [TensorProduct.smul_tmul', Algebra.smul_def, mul_assoc,
-        mul_left_comm]
-
 variable (ρ : Representation k G V) (α : E →ₐ[k] IntertwiningMap ρ ρ) (σ : Representation E G V)
 
 variable (L) in
@@ -367,36 +357,19 @@ private theorem baseChangeJointEigenspaceToBaseChange_apply (hσ : σ.restrictSc
 
 variable [(IsScalarTower.toAlgHom k E L).IsBaseChangeFactor]
 
-/-- A vector of `L ⊗[k] V` with zero image in `L ⊗[E] V` is killed by the idempotent at the
-structure map `E → L`. -/
-private theorem factorIdempotent_smul_eq_zero {x : L ⊗[k] V}
-    (hx : TensorProduct.mapOfCompatibleSMul E k L L V x = 0) :
-    (IsScalarTower.toAlgHom k E L).factorIdempotent • x = 0 := by
-  rw [← LinearMap.mem_ker, ← TauCeti.embeddingKernel_eq_ker] at hx
-  suffices h : TauCeti.embeddingKernel V (IsScalarTower.toAlgHom k E L) ≤ LinearMap.ker
-      (TauCeti.CentralBaseChange.lsmul k L E V (IsScalarTower.toAlgHom k E L).factorIdempotent) from
-    LinearMap.mem_ker.1 (h hx)
-  refine TauCeti.embeddingKernel_le_iff.2 fun e v ↦ ?_
-  -- The idempotent is balanced over `E`, so it kills the generators.
-  have h₁ : (1 : L) ⊗ₜ[k] (e • v) = ((1 : L) ⊗ₜ[k] e) • ((1 : L) ⊗ₜ[k] v) := by simp
-  have h₂ : IsScalarTower.toAlgHom k E L e ⊗ₜ[k] v =
-      IsScalarTower.toAlgHom k E L e • ((1 : L) ⊗ₜ[k] v) := by
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [LinearMap.mem_ker, ← TauCeti.CentralBaseChange.smul_def, smul_sub, h₁, h₂, ← mul_smul,
-    mul_comm, AlgHom.one_tmul_mul_factorIdempotent, smul_assoc, smul_comm, sub_self]
-
 variable {α} in
 private theorem baseChangeJointEigenspaceToBaseChange_bijective (hα : ∀ e v, α e v = e • v)
     (hσ : σ.restrictScalars k = ρ) :
     Function.Bijective (ρ.baseChangeJointEigenspaceToBaseChange L α σ hσ) := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext ?_, fun y ↦ ?_⟩
   · rw [baseChangeJointEigenspaceToBaseChange_apply] at hx
-    have h := factorIdempotent_smul_eq_zero hx
+    have h := AlgHom.factorIdempotent_smul_eq_zero_iff.2 hx
     rwa [smul_eq_of_mem hα x.property, AlgHom.liftEquivRight_factorIdempotent, one_smul] at h
   · obtain ⟨x, rfl⟩ := TensorProduct.mapOfCompatibleSMul_surjective E k L L V y
     refine ⟨⟨_, factorIdempotent_smul_mem hα x⟩, ?_⟩
-    rw [baseChangeJointEigenspaceToBaseChange_apply, mapOfCompatibleSMul_smul,
-      AlgHom.liftEquivRight_factorIdempotent, one_smul]
+    rw [baseChangeJointEigenspaceToBaseChange_apply,
+      TauCeti.CentralBaseChange.mapOfCompatibleSMul_smul, AlgHom.liftEquivRight_factorIdempotent,
+      one_smul]
 
 /-- **The joint eigenspace at the structure map is a scalar extension.** Let `σ` be a representation
 over a commutative `k`-algebra `E` with restriction `ρ` to `k`, let `α` be the action of `E` on `ρ`
@@ -437,7 +410,8 @@ theorem baseChangeJointEigenspaceEquivBaseChange_symm_mapOfCompatibleSMul
       (ρ.baseChangeJointEigenspaceProjection α (IsScalarTower.toAlgHom k E L) x) =
         TensorProduct.mapOfCompatibleSMul E k L L V x := by
     rw [baseChangeJointEigenspaceEquivBaseChange_apply, coe_baseChangeJointEigenspaceProjection hα,
-      mapOfCompatibleSMul_smul, AlgHom.liftEquivRight_factorIdempotent, one_smul]
+      ← TauCeti.CentralBaseChange.smul_def, TauCeti.CentralBaseChange.mapOfCompatibleSMul_smul,
+      AlgHom.liftEquivRight_factorIdempotent, one_smul]
   rw [← h, Equiv.symm_apply_apply]
 
 /-- The inverse of the equivalence of a joint eigenspace with a scalar extension sends `a ⊗ v` to
@@ -486,13 +460,15 @@ a direct factor, for instance because `L ⊗[k] E` is a finite product of copies
 is finite and separable over `k`, then `L' ⊗[L] W` is irreducible for the joint eigenspace `W` of `L
 ⊗[k] ρ` at `φ` and every field extension `L'` of `L`. -/
 theorem IsIrreducible.isIrreducible_baseChange_baseChangeJointEigenspace (hρ : ρ.IsIrreducible)
-    (hα : Function.Surjective α) (φ : E →ₐ[k] L) [hφ : φ.IsBaseChangeFactor] (L' : Type*) [Field L']
+    (hα : Function.Surjective α) (φ : E →ₐ[k] L) [φ.IsBaseChangeFactor] (L' : Type*) [Field L']
     [Algebra L L'] :
-    (baseChange L' (ρ.baseChangeJointEigenspace α φ).toRepresentation).IsIrreducible :=
-  let _ : Algebra E L := φ.toRingHom.toAlgebra
+    (baseChange L' (ρ.baseChangeJointEigenspace α φ).toRepresentation).IsIrreducible := by
+  let : Algebra E L := φ.toRingHom.toAlgebra
   have : IsScalarTower k E L := IsScalarTower.of_algHom φ
-  have : (IsScalarTower.toAlgHom k E L).IsBaseChangeFactor := hφ
-  hρ.isIrreducible_baseChange_baseChangeJointEigenspace_toAlgHom hα L'
+  have hφ : IsScalarTower.toAlgHom k E L = φ := AlgHom.ext fun _ ↦ rfl
+  have : (IsScalarTower.toAlgHom k E L).IsBaseChangeFactor := by rwa [hφ]
+  have h := hρ.isIrreducible_baseChange_baseChangeJointEigenspace_toAlgHom (L := L) hα L'
+  rwa [hφ] at h
 
 /-- **The joint eigenspaces are irreducible**, if `ρ` is irreducible, `E` is the field of all its
 endomorphisms, and the evaluation `L ⊗[k] E → L` at `φ` is the projection onto a direct factor, for

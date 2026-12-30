@@ -7,12 +7,14 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.RingTheory.Unramified.Basic
+public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
 public import TauCeti.RingTheory.TotallySplit
 import Mathlib.RingTheory.Unramified.Field
 import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.JointEigenspace
+import TauCeti.RingTheory.TensorProduct.PartitionQuotient
 
 /-!
 # The idempotent of a scalar extension at a point
@@ -47,6 +49,8 @@ There are two sources of such points.
   separable field extension, is a direct factor.
 * `AlgHom.liftEquivRight_factorIdempotent_of_ne`: over a domain, the idempotent at `φ` has value `0`
   at every other point.
+* `AlgHom.factorIdempotent_smul_eq_zero_iff`: for the structure map `A → L` and an `A`-module `M`,
+  the idempotent kills exactly the kernel of the canonical map `L ⊗[K] M → L ⊗[A] M`.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi_symm_single_one`: over a splitting domain the
   idempotent is the coordinate idempotent.
 -/
@@ -119,6 +123,39 @@ theorem liftEquivRight_factorIdempotent_of_ne [IsDomain L] {ψ : A →ₐ[K] L} 
   exact (mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 ha.symm)
 
 end Idempotent
+
+section Module
+
+attribute [local instance low] TauCeti.CentralBaseChange.module
+
+variable {M : Type*} [AddCommGroup M] [Module K M] [Module A M] [IsScalarTower K A M] [Algebra A L]
+  [IsScalarTower K A L] [(IsScalarTower.toAlgHom K A L).IsBaseChangeFactor]
+
+/-- **The idempotent at the structure map kills the kernel of the canonical map.** Let `L` be an
+`A`-algebra whose structure map is a direct factor of `L ⊗[K] A`, and let `L ⊗[K] A` act on
+`L ⊗[K] M` by `TauCeti.CentralBaseChange.module`. The idempotent of the factor kills a vector of
+`L ⊗[K] M` if and only if the image of the vector in `L ⊗[A] M` is zero. -/
+theorem factorIdempotent_smul_eq_zero_iff {x : L ⊗[K] M} :
+    (IsScalarTower.toAlgHom K A L).factorIdempotent • x = 0 ↔
+      TensorProduct.mapOfCompatibleSMul A K L L M x = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← one_smul L (TensorProduct.mapOfCompatibleSMul A K L L M x),
+      ← liftEquivRight_factorIdempotent (IsScalarTower.toAlgHom K A L),
+      ← TauCeti.CentralBaseChange.mapOfCompatibleSMul_smul, h, map_zero]
+  rw [← LinearMap.mem_ker, ← TauCeti.embeddingKernel_eq_ker] at h
+  suffices hle : TauCeti.embeddingKernel M (IsScalarTower.toAlgHom K A L) ≤ LinearMap.ker
+      (TauCeti.CentralBaseChange.lsmul K L A M (IsScalarTower.toAlgHom K A L).factorIdempotent) from
+    LinearMap.mem_ker.1 (hle h)
+  refine TauCeti.embeddingKernel_le_iff.2 fun a m ↦ ?_
+  -- The idempotent is balanced over `A`, so it kills the generators.
+  have h₁ : (1 : L) ⊗ₜ[K] (a • m) = ((1 : L) ⊗ₜ[K] a) • ((1 : L) ⊗ₜ[K] m) := by simp
+  have h₂ : IsScalarTower.toAlgHom K A L a ⊗ₜ[K] m =
+      IsScalarTower.toAlgHom K A L a • ((1 : L) ⊗ₜ[K] m) := by
+    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  rw [LinearMap.mem_ker, ← TauCeti.CentralBaseChange.smul_def, smul_sub, h₁, h₂, ← mul_smul,
+    mul_comm, one_tmul_mul_factorIdempotent, smul_assoc, smul_comm, sub_self]
+
+end Module
 
 /-- **Every point of an unramified algebra is a direct factor.** If `A` is unramified over `K` and
 essentially of finite type, for instance a finite separable field extension of `K`, then the
