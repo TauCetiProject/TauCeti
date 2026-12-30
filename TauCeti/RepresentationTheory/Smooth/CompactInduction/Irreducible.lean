@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Intertwining.IntertwiningSet
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.SemisimpleRestriction
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey
@@ -109,28 +110,18 @@ theorem exists_intertwiningMap_compactInduction_of_mem_intertwiningSet (hH : IsO
   obtain ⟨f, hf⟩ := mem_intertwiningSet_iff_exists_intertwiningMap.1 hg
   obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 hf
   -- By Frobenius reciprocity, `f` gives the `H`-map sending `w` to the function `q ↦ f (σ(q) w)`.
-  let F : IntertwiningMap σ ((σ.mackeyRep H g⁻¹).coind
-      ((mackeySubgroup g⁻¹ H H).subgroupOf H).subtype) :=
-    { toFun w := ⟨fun q ↦ f (σ q w), mem_coindV.2 fun y q ↦ by
-        rw [map_mul, mul_apply_eq_comp]
-        exact f.isIntertwining _ _ y (σ q w)⟩
-      map_add' v w := Subtype.ext (funext fun q ↦ by simp)
-      map_smul' c w := Subtype.ext (funext fun q ↦ by simp)
-      isIntertwining' q := LinearMap.ext fun w ↦ Subtype.ext (funext fun q' ↦ by simp) }
-  let F' : IntertwiningMap σ (σ.mackeyRep H g⁻¹).compactInduction.toRepresentation :=
-    F.codRestrict _ fun w ↦ by
+  let F : IntertwiningMap σ (σ.mackeyRep H g⁻¹).compactInduction.toRepresentation :=
+    f.coindLift.codRestrict _ fun w ↦ by
       rw [compactInduction_eq_smoothVectors]
-      exact F.apply_mem_smoothVectors (IsSmooth.mem_smoothVectors w)
+      exact f.coindLift.apply_mem_smoothVectors (IsSmooth.mem_smoothVectors w)
   -- Extend by zero to an `H`-map into `c-Ind_H^G σ`, and then to a `G`-map.
-  refine ⟨((σ.compactInductionMackeyExtend hH g⁻¹).comp F').compactInductionLift hH, v, ?_⟩
+  refine ⟨((σ.compactInductionMackeyExtend hH g⁻¹).comp F).compactInductionLift hH, v, ?_⟩
   rw [IntertwiningMap.compactInductionLift_apply_compactInductionUnit, IntertwiningMap.comp_apply,
     coe_compactInductionMackeyExtend]
-  have hFv := coindMackeyExtend_apply_mul (F' v).val 1 1
+  have hFv := coindMackeyExtend_apply_mul (F v).val 1 1
   simp only [Subgroup.coe_one, one_mul, inv_inv, mul_one, map_one, one_apply_eq_self] at hFv
-  rw [hFv]
-  have h1 : (F' v).val.val 1 = f (σ 1 v) :=
-    congrArg (fun φ ↦ φ.val 1) (IntertwiningMap.codRestrict_apply_coe F _ _ v)
-  rwa [h1, map_one, one_apply_eq_self]
+  have h1 : (F v).val = f.coindLift v := IntertwiningMap.codRestrict_apply_coe f.coindLift _ _ v
+  rwa [hFv, h1, IntertwiningMap.coindLift_apply_apply, map_one, one_apply_eq_self]
 
 end Semiring
 

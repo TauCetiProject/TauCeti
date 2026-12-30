@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinduced.Mackey
+import TauCeti.Algebra.Module.LinearMap.Defs
 
 /-!
 # The elements of a group that intertwine a representation of a subgroup
@@ -133,12 +134,12 @@ theorem coe_mul_mem_intertwiningSet_iff (h : H) :
     (h : G) * g ∈ σ.intertwiningSet ↔ g ∈ σ.intertwiningSet := by
   have key (h : H) {g : G} : g ∈ σ.intertwiningSet → (h : G) * g ∈ σ.intertwiningSet := by
     rintro ⟨f, hf, hfσ⟩
-    refine ⟨σ h ∘ₗ f, fun h0 ↦ hf (LinearMap.ext fun v ↦ (σ.apply_bijective h).injective ?_),
+    refine ⟨σ h ∘ₗ f,
+      (LinearMap.comp_eq_zero_iff_of_injective (σ.apply_bijective h).injective f).not.2 hf,
       fun a b hab v ↦ ?_⟩
-    · simpa using LinearMap.congr_fun h0 v
-    · have := hfσ a (h⁻¹ * b * h) (by simp [mul_assoc, hab]) v
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, this]
-      simp [mul_assoc]
+    have := hfσ a (h⁻¹ * b * h) (by simp [mul_assoc, hab]) v
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, this]
+    simp [mul_assoc]
   exact ⟨fun hg ↦ by simpa using key h⁻¹ hg, key h⟩
 
 /-- The set of elements intertwining `σ` is stable under right multiplication by `H`. -/
@@ -147,12 +148,12 @@ theorem mul_coe_mem_intertwiningSet_iff (h : H) :
     g * (h : G) ∈ σ.intertwiningSet ↔ g ∈ σ.intertwiningSet := by
   have key (h : H) {g : G} : g ∈ σ.intertwiningSet → g * (h : G) ∈ σ.intertwiningSet := by
     rintro ⟨f, hf, hfσ⟩
-    refine ⟨f ∘ₗ σ h, fun h0 ↦ hf (LinearMap.ext fun v ↦ ?_), fun a b hab v ↦ ?_⟩
-    · obtain ⟨w, rfl⟩ := (σ.apply_bijective h).surjective v
-      exact LinearMap.congr_fun h0 w
-    · have := hfσ (h * a * h⁻¹) b (by simp [← mul_assoc, ← hab]) (σ h v)
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, ← this]
-      simp
+    refine ⟨f ∘ₗ σ h,
+      (LinearMap.comp_eq_zero_iff_of_surjective (σ.apply_bijective h).surjective f).not.2 hf,
+      fun a b hab v ↦ ?_⟩
+    have := hfσ (h * a * h⁻¹) b (by simp [← mul_assoc, ← hab]) (σ h v)
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, ← this]
+    simp
   exact ⟨fun hg ↦ by simpa using key h⁻¹ hg, key h⟩
 
 private theorem Equiv.intertwiningSet_subset (e : σ.Equiv τ) :
