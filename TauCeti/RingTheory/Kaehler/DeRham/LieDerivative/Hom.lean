@@ -60,6 +60,36 @@ theorem gradedCochainComplexXEquiv_deRhamLieDerivHom_f_apply (δ : Derivation k 
       ExteriorAlgebra S Ω[S⁄R]) = δ.deRhamLieDeriv hδ (gradedCochainComplexXEquiv p x) :=
   gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ p x
 
+/-- The zero derivation induces the zero map on the restricted de Rham cochain complex. -/
+@[simp]
+theorem deRhamLieDerivHom_zero
+    (h₀ : ∀ r : R, KaehlerDifferential.D R S ((0 : Derivation k S S) (algebraMap R S r)) = 0) :
+    (0 : Derivation k S S).deRhamLieDerivHom h₀ = 0 := by
+  ext p x : 3
+  apply (gradedCochainComplexXEquiv p).injective
+  apply Subtype.ext
+  simp [deRhamLieDeriv_zero]
+
+/-- `deRhamLieDerivHom` is additive in the derivation. -/
+theorem deRhamLieDerivHom_add {δ₁ δ₂ : Derivation k S S}
+    (h₁ : ∀ r : R, KaehlerDifferential.D R S (δ₁ (algebraMap R S r)) = 0)
+    (h₂ : ∀ r : R, KaehlerDifferential.D R S (δ₂ (algebraMap R S r)) = 0) :
+    (δ₁ + δ₂).deRhamLieDerivHom (D_add_algebraMap_eq_zero h₁ h₂) =
+      δ₁.deRhamLieDerivHom h₁ + δ₂.deRhamLieDerivHom h₂ := by
+  ext p x : 3
+  apply (gradedCochainComplexXEquiv p).injective
+  apply Subtype.ext
+  simp [deRhamLieDeriv_add h₁ h₂]
+
+/-- `deRhamLieDerivHom` respects negation of derivations. -/
+theorem deRhamLieDerivHom_neg {δ : Derivation k S S}
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) :
+    (-δ).deRhamLieDerivHom (D_neg_algebraMap_eq_zero hδ) = -δ.deRhamLieDerivHom hδ := by
+  ext p x : 3
+  apply (gradedCochainComplexXEquiv p).injective
+  apply Subtype.ext
+  simp [deRhamLieDeriv_neg hδ]
+
 /-- **Two lifts give homotopic maps of complexes.** Let `P` and `Q` be `k`-derivations of `S` whose
 difference is an `R`-derivation `ε`. The contraction with `ε` is a homotopy between the maps of
 complexes given by the Lie derivatives along `P` and `Q`. -/
@@ -135,5 +165,24 @@ theorem deRhamLieDerivHomotopy_hom_add (P : Derivation k S S) {Q T : Derivation 
       rw [_root_.add_apply, ← hε, ← hη, sub_add_sub_cancel]).hom p q := by
   simpa only [Homotopy.trans_hom] using
     congrArg (fun H ↦ H.hom p q) (P.deRhamLieDerivHomotopy_trans hP hε hη)
+
+/-- The change-of-lift homotopy from a lift to itself (with zero difference) is `Homotopy.refl`. -/
+@[simp]
+theorem deRhamLieDerivHomotopy_refl (P : Derivation k S S)
+    (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0) :
+    P.deRhamLieDerivHomotopy (Q := P) (ε := 0) hP (fun s ↦ by simp) =
+      Homotopy.refl (P.deRhamLieDerivHom hP) := by
+  apply Homotopy.ext
+  funext p q
+  rw [Homotopy.refl_hom]
+  by_cases h : (ComplexShape.up ℤ).Rel q p
+  · have hpq : p + -1 = q := by
+      rw [← (ComplexShape.up_Rel ℤ q p).mp h, add_neg_cancel_right]
+    ext x
+    apply (gradedCochainComplexXEquiv q).injective
+    apply Subtype.ext
+    rw [gradedCochainComplexXEquiv_deRhamLieDerivHomotopy_hom_apply _ _ _ hpq]
+    simp
+  · exact Homotopy.zero _ p q h
 
 end Derivation
