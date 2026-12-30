@@ -166,8 +166,7 @@ private instance : FiniteDimensional (RatFunc (ZMod 3))⟮genX⟯ CurveField :=
   Module.finite_of_finrank_pos (by rw [finrank_adjoin_genX]; exact Nat.zero_lt_two)
 
 private instance : Algebra.IsSeparable (RatFunc (RatFunc (ZMod 3))) CurveField :=
-  (finiteDimensional_and_isSeparable_of_sq_eq two_ne_zero squarefree_quintic
-    (by rw [natDegree_quintic]; decide) adjoin_genY_eq_top genY_sq).2
+  (finiteDimensional_and_isSeparable_of_sq_eq two_ne_zero adjoin_genY_eq_top genY_sq).2
 
 private instance : Algebra.IsSeparable (RatFunc (ZMod 3))⟮genX⟯ CurveField :=
   isSeparable_adjoin_algebraMap_X_iff.mpr inferInstance
