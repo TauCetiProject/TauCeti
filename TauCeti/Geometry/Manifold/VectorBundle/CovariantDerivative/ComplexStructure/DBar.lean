@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 public import Mathlib.Topology.VectorBundle.Riemannian
+public import TauCeti.Analysis.InnerProductSpace.TwoDim
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
@@ -36,7 +37,10 @@ where `j` and `J` are isometric
 (`CovariantDerivative.norm_covariantDerivative_sub_covariantDBar_le`). Where `J` does not
 increase norms, bounds on `∇α` and `∂bar_∇ α` show that `∇α` is nearly complex linear on pairs of
 vectors `(v, v')` with `v'` near `j v`
-(`CovariantDerivative.norm_covariantDerivative_add_le_of_norm_covariantDBar_le`).
+(`CovariantDerivative.norm_covariantDerivative_add_le_of_norm_covariantDBar_le`). Where `J` is
+skew-adjoint with `J² = -1`, the coordinate of `∂bar_∇ α (v)` in the frame `(e, J e)` of a vector
+`e` is `(z(∇_v α) + i z(∇_{j v} α)) / 2`, for the coordinate `z = ⟪e, ·⟫ + i ⟪J e, ·⟫`
+(`CovariantDerivative.frameCoordCLM_covariantDBar_apply`).
 
 For a smooth section `α` and a smooth field `J`, `∂bar_∇ α` is a smooth section of `Hom(TM, V)`
 (`CovariantDerivative.contMDiff_covariantDBar`). Given a connection `∇ᵀ` on the tangent bundle,
@@ -48,8 +52,8 @@ its covariant derivative is expressed through the second covariant derivative `�
 the second covariant derivative in a `j`-rotated direction,
 `∇²α(u, j w) = J ∇²α(u, w) - 2 J (∇_u ∂bar_∇ α)(w) - ∇_{(∇_u j) w} α`
 (`CovariantDerivative.secondCovariantDerivative_apply_apply_eq_sub_covariantDBar`).
-No integrability of `j` is assumed, only the norm bound uses metrics, and only this last identity
-uses the compatibility of `∇` with `J`.
+No integrability of `j` is assumed, only the norm bounds and the frame coordinate use metrics, and
+only this last identity uses the compatibility of `∇` with `J`.
 -/
 
 public section
@@ -163,6 +167,33 @@ theorem norm_covariantDerivative_add_le_of_norm_covariantDBar_le
     exact (cov.covariantDBar J j α x).le_of_opNorm_le_of_le hB hv
 
 end Basic
+
+section FrameCoord
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V]
+  (cov : CovariantDerivative I F V) (J : Π x : M, V x →L[ℝ] V x)
+  (j : TauCeti.SmoothAlmostComplexStructure I M)
+
+/-- **The frame coordinate of `∂bar_∇ α`.** Where `J` is skew-adjoint with `J² = -1`, the coordinate
+of `∂bar_∇ α (v)` in a vector `e` of the fibre is `(z(∇_v α) + i z(∇_{j v} α)) / 2`, where
+`z = ⟪e, ·⟫ + i ⟪J e, ·⟫` is the coordinate in `e`. -/
+theorem frameCoordCLM_covariantDBar_apply (α : Π x : M, V x) {x : M}
+    (hJs : ∀ a b, inner ℝ (J x a) b = -inner ℝ a (J x b)) (hJ : ∀ a, J x (J x a) = -a) (e : V x)
+    (v : TangentSpace I x) :
+    TauCeti.frameCoordCLM (J x) e (cov.covariantDBar J j α x v) =
+      (TauCeti.frameCoordCLM (J x) e (cov α x v) +
+        Complex.I * TauCeti.frameCoordCLM (J x) e (cov α x (j x v))) / 2 := by
+  simp only [covariantDBar_apply, map_smul, map_add, TauCeti.frameCoordCLM_apply,
+    TauCeti.frameCoord_apply_right hJs hJ, Complex.real_smul]
+  push_cast
+  ring
+
+end FrameCoord
 
 section Derivative
 
