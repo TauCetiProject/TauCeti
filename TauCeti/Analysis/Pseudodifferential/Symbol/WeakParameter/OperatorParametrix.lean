@@ -80,9 +80,7 @@ although its ingredients are available: `ψ₁ Bₙ` vanishes outside one compac
 all parameters (`TauCeti.WeakParameterSymbol.hasCompactSpatialSupport_ofSymbol_ofSpatial_comp`), so
 `R_N(p, ψ₁ Bₙ(r))` is the value at `r` of the weakly parameter-dependent remainder
 `TauCeti.WeakParameterSymbol.sharpRemainder` of frequency order `d - N`
-(`TauCeti.WeakParameterSymbol.toSymbol_sharpRemainder`). For the left parametrix, whose right
-factor is `p` itself, the corresponding statement is proved
-(`TauCeti.WeakParameterSymbol.exists_leftNormalizedResolventParametrix_sub_smul_sharp_eq_add`).
+(`TauCeti.WeakParameterSymbol.toSymbol_sharpRemainder`).
 
 ## The left parametrix
 
@@ -128,9 +126,6 @@ sees the constant `1`. The remainder symbol is `T(r) = σ(r) - R_N(Bₙ(r), p)`.
 * `exists_norm_quantizeSobolev_le_and_rightNormalizedResolventParametrix_eq_add`:
   for compactly supported `ψ`, the remainder operators are bounded `H^s → H^{s + N - d}` uniformly
   in `r ∈ R`.
-* `TauCeti.WeakParameterSymbol.exists_leftNormalizedResolventParametrix_sub_smul_sharp_eq_add`: the
-  symbol `Bₙ - r (Bₙ # p)` of the truncated left parametrix composed with `1 - r Op(p)` is
-  `1 + r T(r)`, with `T` weakly parameter-dependent of frequency order `d - N`.
 * `exists_quantizeSchwartzValue_leftNormalizedResolventParametrix_eq_add`, in the namespace
   `TauCeti.WeakParameterSymbol`: the truncated left parametrix identity, with a remainder of order
   `d - N` bounded uniformly in the parameter.
@@ -682,35 +677,6 @@ theorem _root_.TauCeti.Symbol.exists_coefficient_eq_one_sub_smul (p : Symbol n V
   rw [Symbol.coefficient_sub, Symbol.quantizeSchwartzValue_coefficient_sub, Symbol.coefficient_smul,
     quantizeSchwartzValue_smul_left]
   simp [Symbol.coefficient_inclusion]
-
-/-- **The composition of the truncated left parametrix with `1 - r p`.** Let `p` be a symbol of
-order `d`, vanishing at the positions outside a compact set and parameter-elliptic on `R`, and let
-`Bₙ` be the sum of the first `N ≥ 1` terms of the formal left parametrix of `1 - r p`. There is a
-weakly parameter-dependent symbol `T` of frequency order `d - N` such that for every `r ∈ R`
-
-`Bₙ(r) - r (Bₙ # p)(r) = 1 + r T(r)`,
-
-where the left side is the symbol of the operator `Op(Bₙ(r)) (1 - r Op(p))`. -/
-theorem exists_leftNormalizedResolventParametrix_sub_smul_sharp_eq_add
-    (hp : p.IsParameterElliptic R) (hpc : p.HasCompactSpatialSupport) {N : ℕ} (hN : N ≠ 0) :
-    ∃ T : WeakParameterSymbol n R V V d (d - N),
-      ∀ (q : CoordinateSpace n × CoordinateSpace n), ∀ r ∈ R,
-        (leftNormalizedResolventParametrix p hp N).coefficient q r -
-            r • ((leftNormalizedResolventParametrix p hp N).sharp (ofSymbol p)
-              hpc.ofSymbol).coefficient q r =
-          ContinuousLinearMap.id ℂ V + r • T.coefficient q r := by
-  obtain ⟨σ, hσ⟩ :=
-    exists_sum_coefficient_sharpTerm_leftNormalizedResolventParametrix_eq_add (hp := hp) hN hN
-  set B := leftNormalizedResolventParametrix p hp N
-  refine ⟨inclusion (by simp) le_rfl σ -
-    inclusion (by simp) le_rfl (B.sharpRemainder (ofSymbol p) hpc.ofSymbol N), fun q r hr ↦ ?_⟩
-  obtain ⟨a, ha, -⟩ := p.exists_coefficient_eq_one_sub_smul r
-  have h := hσ hr ha q
-  rw [sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul B hr ha hN q] at h
-  rw [sub_eq_iff_eq_add] at h ⊢
-  simp only [h, coefficient_sub, coefficient_inclusion, coefficient_sharpRemainder, Pi.sub_apply,
-    Finset.sum_apply, smul_sub]
-  abel
 
 /-- The operator identity behind both parametrices. Let `c` be weakly parameter-dependent, and
 suppose that at `r ∈ R` the first `N` composition terms of `c(r)` with `1 - r p` add up to the
