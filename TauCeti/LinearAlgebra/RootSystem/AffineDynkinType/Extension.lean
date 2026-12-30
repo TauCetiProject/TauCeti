@@ -111,6 +111,32 @@ namespace Matrix.IsSymm
 
 open TauCeti TauCeti.AffineDynkinType
 
+/-- Extending a relabelling of the indices other than `i₀` by the nodes of the finite type along
+the Bourbaki numbering, and sending `i₀` to the affine node, relabels all indices by the nodes of
+the affine diagram. -/
+private theorem exists_equiv_apply_eq_bourbakiNode {ι : Type*} {i₀ : ι} {t : AffineDynkinType}
+    (ht : t.Valid) (e₀ : {i // i ≠ i₀} ≃ Fin t.finiteType.rank) :
+    ∃ e : ι ≃ Fin t.nodes, e i₀ = t.affineNode ∧ ∀ a : {i // i ≠ i₀},
+      e a = t.bourbakiNode (e₀ a) := by
+  classical
+  let f : ι → Fin t.nodes := fun i ↦
+    if h : i = i₀ then t.affineNode else t.bourbakiNode (e₀ ⟨i, h⟩)
+  have hf₀ : f i₀ = t.affineNode := by simp [f]
+  have hf (a : {i // i ≠ i₀}) : f a = t.bourbakiNode (e₀ a) := by simp [f, a.property]
+  refine ⟨Equiv.ofBijective f ⟨fun i j hij ↦ ?_, fun y ↦ ?_⟩, hf₀, hf⟩
+  · by_cases hi : i = i₀ <;> by_cases hj : j = i₀
+    · exact hi.trans hj.symm
+    · rw [hi, hf₀, hf ⟨j, hj⟩] at hij
+      exact absurd hij.symm (bourbakiNode_ne_affineNode ht _)
+    · rw [hj, hf₀, hf ⟨i, hi⟩] at hij
+      exact absurd hij (bourbakiNode_ne_affineNode ht _)
+    · rw [hf ⟨i, hi⟩, hf ⟨j, hj⟩] at hij
+      exact congrArg Subtype.val (e₀.injective (bourbakiNode_injective ht hij))
+  · by_cases hy : y = t.affineNode
+    · exact ⟨i₀, hf₀.trans hy.symm⟩
+    · obtain ⟨k, rfl⟩ := exists_bourbakiNode_eq ht hy
+      exact ⟨e₀.symm k, by rw [hf, Equiv.apply_symm_apply]⟩
+
 /-- **The marked extension of a simply-laced Dynkin diagram.** Let `C` be a symmetric integer
 matrix with a null vector `δ`, normalized by `δ i₀ = 1` at an index `i₀` with `C i₀ i₀ = 2` and
 `C i i₀ ≤ 0` for `i ≠ i₀`, and suppose that the principal submatrix of `C` on the other indices is
@@ -158,35 +184,15 @@ theorem exists_affineDynkinType_of_submatrix_eq_cartanMatrix {ι : Type*} [Finty
     simpa using h.symm
   have hdeg (a : {i // i ≠ i₀}) : δ a = t.marks (t.bourbakiNode (e₀ a)) := by
     simpa [hx] using congrFun hxμ (e₀ a)
-  -- Extend `e₀` along the Bourbaki numbering by `i₀ ↦ t.affineNode`.
-  let f : ι → Fin t.nodes := fun i ↦
-    if h : i = i₀ then t.affineNode else t.bourbakiNode (e₀ ⟨i, h⟩)
-  have hf₀ : f i₀ = t.affineNode := by simp [f]
-  have hf (a : {i // i ≠ i₀}) : f a = t.bourbakiNode (e₀ a) := by simp [f, a.property]
-  have hbij : Function.Bijective f := by
-    refine ⟨fun i j hij ↦ ?_, fun y ↦ ?_⟩
-    · by_cases hi : i = i₀ <;> by_cases hj : j = i₀
-      · exact hi.trans hj.symm
-      · rw [hi, hf₀, hf ⟨j, hj⟩] at hij
-        exact absurd hij.symm (bourbakiNode_ne_affineNode ht _)
-      · rw [hj, hf₀, hf ⟨i, hi⟩] at hij
-        exact absurd hij (bourbakiNode_ne_affineNode ht _)
-      · rw [hf ⟨i, hi⟩, hf ⟨j, hj⟩] at hij
-        exact congrArg Subtype.val (e₀.injective (bourbakiNode_injective ht hij))
-    · by_cases hy : y = t.affineNode
-      · exact ⟨i₀, hf₀.trans hy.symm⟩
-      · obtain ⟨k, rfl⟩ := exists_bourbakiNode_eq ht hy
-        exact ⟨e₀.symm k, by rw [hf, Equiv.apply_symm_apply]⟩
-  refine ⟨t, ht, rfl, Equiv.ofBijective f hbij, hf₀, fun i j ↦ ?_, fun i ↦ ?_⟩
-  · simp only [Equiv.ofBijective_apply]
-    by_cases hi : i = i₀ <;> by_cases hj : j = i₀
+  obtain ⟨e, hf₀, hf⟩ := exists_equiv_apply_eq_bourbakiNode ht e₀
+  refine ⟨t, ht, rfl, e, hf₀, fun i j ↦ ?_, fun i ↦ ?_⟩
+  · by_cases hi : i = i₀ <;> by_cases hj : j = i₀
     · rw [hi, hj, hf₀, hC₀, cartanMatrix_apply_same]
     · rw [hi, hf₀, hf ⟨j, hj⟩, hC.apply, hcol ⟨j, hj⟩, t.isSymm_cartanMatrix.apply]
     · rw [hj, hf₀, hf ⟨i, hi⟩, hcol ⟨i, hi⟩]
     · rw [hf ⟨i, hi⟩, hf ⟨j, hj⟩, he₀ ⟨i, hi⟩ ⟨j, hj⟩, ← cartanMatrix_submatrix_bourbakiNode ht,
         submatrix_apply]
-  · simp only [Equiv.ofBijective_apply]
-    by_cases hi : i = i₀
+  · by_cases hi : i = i₀
     · rw [hi, hf₀, hδ₀, marks_affineNode]
     · rw [hf ⟨i, hi⟩, hdeg ⟨i, hi⟩]
 
