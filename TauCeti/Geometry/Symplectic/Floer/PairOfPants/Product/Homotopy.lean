@@ -203,8 +203,8 @@ sets are shown to be finite only under the further conditions given in
 `TauCeti.SymplecticForm.pairOfPantsMatrix_add_add_floerMatrix_mul_add_apply`. For an arbitrary
 compact set `B` the numbers need not be even, since solutions may leave `B`. -/
 theorem forall_pairOfPantsProduct_add_eq_iff :
-    (∀ a b, ω.pairOfPantsProduct (K 0) (J 0) B hHs a b +
-        ω.pairOfPantsProduct (K 1) (J 1) B hHs a b =
+    (∀ a b, ω.pairOfPantsProduct (K 0) (J 0) positiveEndChart B hHs a b +
+        ω.pairOfPantsProduct (K 1) (J 1) positiveEndChart B hHs a b =
       ω.floerMatrix (Je inf) B (hHs inf) *ᵥ ω.pairOfPantsFamilyProduct K J B (Icc 0 1) hHs a b +
         (ω.pairOfPantsFamilyProduct K J B (Icc 0 1) hHs
             (ω.floerMatrix (Je zero) B (hHs zero) *ᵥ a) b +
@@ -250,7 +250,8 @@ theorem pairOfPantsProduct_add_eq_floerMatrix_mulVec_of_even
     {a : ω.periodicOrbitsIn (H zero) B → ZMod 2} {b : ω.periodicOrbitsIn (H one) B → ZMod 2}
     (ha : ω.floerMatrix (Je zero) B (hHs zero) *ᵥ a = 0)
     (hb : ω.floerMatrix (Je one) B (hHs one) *ᵥ b = 0) :
-    ω.pairOfPantsProduct (K 0) (J 0) B hHs a b + ω.pairOfPantsProduct (K 1) (J 1) B hHs a b =
+    ω.pairOfPantsProduct (K 0) (J 0) positiveEndChart B hHs a b +
+        ω.pairOfPantsProduct (K 1) (J 1) positiveEndChart B hHs a b =
       ω.floerMatrix (Je inf) B (hHs inf) *ᵥ
         ω.pairOfPantsFamilyProduct K J B (Icc 0 1) hHs a b := by
   rw [(forall_pairOfPantsProduct_add_eq_iff hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg
