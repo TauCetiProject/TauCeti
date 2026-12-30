@@ -23,9 +23,11 @@ finite projective comodule generate `C`, then `C` is of finite type, generated b
 spanning set of their span.
 
 For a commutative Hopf algebra, this is the construction at the heart of the
-affine-group embedding theorem. After choosing a basis, its coefficient matrix defines a map to
-`GLₙ`; the faithful-representation criterion identifies generation by its coefficients together with
-their antipode images with a closed immersion.
+affine-group embedding theorem. If the comodule is free, for example over a principal ideal domain,
+its coefficient matrix in a basis defines a map to `GLₙ`; the faithful-representation criterion
+identifies generation by its coefficients together with their antipode images with a closed
+immersion. If it is only projective, a complement with trivial action is added first, see
+`TauCeti.Comodule.exists_bialgHom_surjective_of_matrixCoefficientSubalgebra_eq_top`.
 
 ## Main declarations
 
@@ -91,10 +93,10 @@ theorem exists_finite_subcomodule_matrixCoefficientSubalgebra_eq_top [Algebra.Fi
   refine ⟨M, hM, top_unique ?_⟩
   rw [← hs]
   refine Algebra.adjoin_le fun c hc ↦ ?_
-  have hcM : c ∈ M := hsM (Submodule.subset_span hc)
-  simpa only [matrixCoefficient_counit_comp_subtype, SetLike.mem_coe] using
-    matrixCoefficient_mem_subalgebra (R := k) (C := C) (M := M)
-      ((Coalgebra.counit (R := k) (A := C)).comp (SMulMemClass.subtype M)) ⟨c, hcM⟩
+  exact matrixCoefficientSubmodule_le
+    (P := (matrixCoefficientSubalgebra (R := k) (C := C) (M := M)).toSubmodule)
+    matrixCoefficient_mem_subalgebra
+    (M.toSubmodule_le_matrixCoefficientSubmodule (hsM (Submodule.subset_span hc)))
 
 end CommRing
 

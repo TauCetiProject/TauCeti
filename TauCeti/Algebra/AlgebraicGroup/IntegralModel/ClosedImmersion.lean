@@ -30,6 +30,8 @@ stabilizer of the standard lattice for a suitable faithful representation of `G`
 
 * `TauCeti.IntegralModel.SmoothModel.genericFiberClosedImmersion`: the closed immersion of the
   generic fibre `G` into `GL_{n,K}` given by a closed immersion of `𝒢` into `GL_{n,O}`.
+* `TauCeti.IntegralModel.SmoothModel.genericFiberClosedImmersion_onPoints`: the matrix of a point of
+  `G` is the matrix of the corresponding point of `𝒢`.
 * `TauCeti.IntegralModel.SmoothModel.ker_eq_closureIdeal_ker`: `𝒢` is the schematic closure of
   `G` in `GL_{n,O}`.
 * `TauCeti.IntegralModel.SmoothModel.exists_closedImmersion_generalLinear`: over a Dedekind
@@ -86,8 +88,24 @@ theorem genericFiberClosedImmersion_coord_tmul (s : K)
     (𝒢.genericFiberClosedImmersion e).coord
         (GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv O K e.dim (s ⊗ₜ[O] a)) =
       FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (s ⊗ₜ[O] e.coord a) :=
+  -- By definition the coordinate map on the left is that of `e.baseChange K` followed by the
+  -- identification of the generic fibre.
   congrArg (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom)
     (e.baseChange_coord_coordinateHopfAlgebraBaseChangeBialgEquiv_tmul K s a)
+
+/-- The matrix of a point of the generic fibre is the matrix of the corresponding point of the
+model: over a `K`-algebra `L`, a point `g` of `G` restricts along `O[𝒢] → K ⊗ O[𝒢] ≃ K[G]` to a
+point of `𝒢`. -/
+@[simp]
+theorem genericFiberClosedImmersion_onPoints {L : Type*} [CommRing L] [Algebra K L] [Algebra O L]
+    [IsScalarTower O K L] (g : WithConv (H →ₐ[K] L)) :
+    (𝒢.genericFiberClosedImmersion e).onPoints L g =
+      e.onPoints L (AlgHom.baseChangePointsMulEquiv.symm
+        (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom) g)) := by
+  -- `genericFiberClosedImmersion` is a restriction of `e.baseChange K` by definition, and all three
+  -- closed immersions have dimension `e.dim` by definition.
+  refine ((e.baseChange K).onPoints_compSurjective L _ _ g).trans ?_
+  rw [← e.onPoints_baseChange K L, MulEquiv.apply_symm_apply]
 
 end GenericFiber
 
@@ -149,16 +167,13 @@ theorem mem_pointsIn_iff_onPoints_mem_range {L : Type*} [CommRing L] [Algebra K 
     [IsScalarTower O K L] (B : Subalgebra O L) {g : WithConv (H →ₐ[K] L)} :
     g ∈ 𝒢.pointsIn B ↔ (𝒢.genericFiberClosedImmersion e).onPoints L g ∈
       (GeneralLinearGroup.map (B.val : B →+* L)).range := by
-  let x : WithConv (𝒢.coord →ₐ[O] L) := AlgHom.baseChangePointsMulEquiv.symm
-    (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom) g)
-  have hx : (𝒢.genericFiberClosedImmersion e).onPoints L g = e.onPoints L x := by
-    refine ((e.baseChange K).onPoints_compSurjective L _ _ g).trans ?_
-    rw [← e.onPoints_baseChange K L x, MulEquiv.apply_symm_apply]
-  refine Iff.trans ?_ (iff_of_eq (congrArg
-    (· ∈ (GeneralLinearGroup.map (n := Fin e.dim) (B.val : B →+* L)).range) hx)).symm
-  rw [e.onPoints_mem_range_map_iff Subtype.val_injective,
-    AlgHom.mem_mrange_mapValue_iff Subtype.val_injective, mem_pointsIn_iff]
-  simp [x]
+  rw [𝒢.genericFiberClosedImmersion_onPoints e, mem_pointsIn_iff]
+  -- The goal still speaks of matrices of size `(𝒢.genericFiberClosedImmersion e).dim`. This is
+  -- `e.dim` by definition (`genericFiberClosedImmersion_dim`), but it occurs in the types, so it
+  -- cannot be rewritten, and the criterion for `e` is applied up to this equality.
+  refine Iff.trans ?_ (e.onPoints_mem_range_map_iff Subtype.val_injective).symm
+  rw [AlgHom.mem_mrange_mapValue_iff Subtype.val_injective]
+  simp
 
 /-- **The integral points of a model in matrices**: for `𝒢` embedded in `GL_{n,O}`, the group
 `𝒢(O)` is `G(K) ∩ GLₙ(O)`. -/

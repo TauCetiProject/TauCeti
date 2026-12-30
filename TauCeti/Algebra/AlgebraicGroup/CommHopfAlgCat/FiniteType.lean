@@ -31,8 +31,10 @@ commutative Hopf algebra is finite type. That consequence is not proved in this 
 `TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective`, after the faithful flatness theorem.
 
 The construction reuses `Comodule.coordinateBialgHom`. It places the finite subset in a
-finite-dimensional subcoalgebra, whose matrix coefficients then lie in the image, as in
-`Comodule.exists_coordinateBialgHom_surjective`.
+finite-dimensional subcoalgebra
+(`Subcoalgebra.exists_finiteDimensional_subcoalgebra_of_setFinite`), whose elements are matrix
+coefficients of its regular comodule
+(`Subcoalgebra.le_matrixCoefficientSubalgebra_toRegularSubcomodule`) and so lie in the image.
 
 ## References
 

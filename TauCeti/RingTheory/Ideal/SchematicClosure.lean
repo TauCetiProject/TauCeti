@@ -115,20 +115,18 @@ theorem le_closureIdeal_map (J : Ideal A) :
   Ideal.le_comap_map
 
 variable (K) in
-/-- **The closure of the generic fibre of a flat closed subscheme is itself**, for a closed
-subscheme given as the kernel of an algebra map `f : A → B` to a flat algebra. Only injectivity of
-`O → K` is needed; `closure_unique` is the version for a torsion-free quotient over the fraction
-field. -/
+/-- **The kernel of a map to a flat algebra is the closure of the kernel of its generic fibre.**
+Besides flatness of `B`, only injectivity of `O → K` is needed; `closure_unique` is the version for
+a torsion-free quotient over the fraction field. -/
 theorem closureIdeal_ker_map [FaithfulSMul O K] {B : Type x} [CommRing B] [Algebra O B]
     [Module.Flat O B] (f : A →ₐ[O] B) :
     closureIdeal K (RingHom.ker
         (Algebra.TensorProduct.map (AlgHom.id K K) f : K ⊗[O] A →+* K ⊗[O] B)) =
       RingHom.ker (f : A →+* B) := by
   ext a
-  rw [mem_closureIdeal, RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
-    map_tmul, map_one,
-    ← includeRight_apply, map_eq_zero_iff _ (includeRight_injective
-      (FaithfulSMul.algebraMap_injective O K))]
+  have hinj : Function.Injective (includeRight : B →ₐ[O] K ⊗[O] B) :=
+    includeRight_injective (FaithfulSMul.algebraMap_injective O K)
+  simpa using map_eq_zero_iff _ hinj
 
 end Defs
 

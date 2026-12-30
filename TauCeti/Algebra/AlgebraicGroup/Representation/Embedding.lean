@@ -16,7 +16,6 @@ import Mathlib.RingTheory.Finiteness.Projective
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Equivalence
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.CategoryTheory.Comma.Over

@@ -96,15 +96,18 @@ theorem baseChange_coord_coordinateHopfAlgebraBaseChangeBialgEquiv_tmul
   refine (congrArg (_root_.Bialgebra.TensorProduct.map (.id K K) e.coord) h).trans ?_
   simp
 
-/-- The coordinates of a base change on a generic matrix entry. -/
-theorem baseChange_coord_genericMatrix (i j : Fin e.dim) :
-    (e.baseChange K).coord (genericMatrix K e.dim i j) =
-      1 ⊗ₜ[k] e.coord (genericMatrix k e.dim i j) := by
-  have h : genericMatrix K e.dim i j =
-      coordinateHopfAlgebraBaseChangeBialgEquiv k K e.dim (1 ⊗ₜ[k] genericMatrix k e.dim i j) := by
-    rw [genericMatrix_apply, genericMatrix_apply]
-    exact (coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X k K e.dim i j).symm
-  exact (congrArg _ h).trans
+/-- The coordinates of a base change on an entry of the generic matrix. The entries are written in
+the form to which `genericMatrix_apply` simplifies them, so that `simp` can use this lemma after
+`ClosedImmersion.onPoints_apply`. -/
+@[simp]
+theorem baseChange_coord_X (i j : Fin (e.baseChange K).dim) :
+    (e.baseChange K).coord (coordinateHopfAlgebraAlgEquiv K (e.baseChange K).dim
+        (coordinateRingMap K (e.baseChange K).dim (MvPolynomial.X (i, j)))) =
+      1 ⊗ₜ[k] e.coord (coordinateHopfAlgebraAlgEquiv k e.dim
+        (coordinateRingMap k e.dim (MvPolynomial.X (i, j)))) :=
+  -- The dimension of `e.baseChange K` is `e.dim` by definition, so the formula for the base change
+  -- of a coordinate, which is about `GL` of size `e.dim`, applies to the entry `(i, j)`.
+  (congrArg _ (coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X k K e.dim i j)).symm.trans
     (e.baseChange_coord_coordinateHopfAlgebraBaseChangeBialgEquiv_tmul K 1 _)
 
 end Constructions
@@ -174,11 +177,13 @@ scalar extension has the matrix of the corresponding point of `Spec H`. -/
 theorem onPoints_baseChange (K : Type*) [CommRing K] [Algebra k K] (S : Type*) [CommRing S]
     [Algebra K S] [Algebra k S] [IsScalarTower k K S] (x : WithConv (H →ₐ[k] S)) :
     (e.baseChange K).onPoints S (AlgHom.baseChangePointsMulEquiv x) = e.onPoints S x := by
-  refine GeneralLinearGroup.ext fun i j ↦ ?_
-  refine ((e.baseChange K).onPoints_apply S _ i j).trans ?_
-  refine (congrArg _ (e.baseChange_coord_genericMatrix K i j)).trans ?_
-  refine Eq.trans ?_ (e.onPoints_apply S x i j).symm
-  exact (AlgHom.baseChangePointsMulEquiv_apply_tmul x 1 _).trans (one_smul K _)
+  have h (i j : Fin e.dim) : (e.onPoints S x).val i j = x (e.coord (coordinateHopfAlgebraAlgEquiv k
+      e.dim (coordinateRingMap k e.dim (MvPolynomial.X (i, j))))) := by
+    rw [onPoints_apply, genericMatrix_apply]
+  -- The dimension of `e.baseChange K` is `e.dim` by definition, so `h` applies to its indices.
+  refine GeneralLinearGroup.ext fun i j ↦ Eq.trans ?_ (h i j).symm
+  rw [onPoints_apply, genericMatrix_apply, baseChange_coord_X,
+    AlgHom.baseChangePointsMulEquiv_apply_tmul, one_smul]
 
 variable {R} in
 /-- **The points of a closed subgroup with values in a smaller algebra.** For an injective map
