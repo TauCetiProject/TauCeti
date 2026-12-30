@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.IntermediateField
-public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
 public import TauCeti.Topology.Algebra.Group.CompactlyGenerated
 public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.Algebra.AlgebraicGroup.IntermediateFieldPoints
@@ -27,10 +27,10 @@ Let `Γ` be a compactly generated topological group that is a Baire space. This 
 every continuous homomorphism from `Γ` to the L-group `G(L) ⋊ W` has values in `G(E) ⋊ W` for one
 field `E` that is finite over `K`, and that every continuous crossed cocycle `Γ → G(L)` comes from a
 continuous crossed cocycle `Γ → G(E)`. The group `Γ` may be compact, for example an absolute Galois
-group, or the Weil group of a local field, or any locally compact group with a homomorphism to `ℤ`
-that has compact kernel (`TauCeti.IsCompactlyGeneratedGroup.of_isCompact_ker`), such as the Weil
-group of a function field. In particular an `ℓ`-adic Langlands parameter is defined over a finite
-extension of `ℚ_[ℓ]`.
+group, or the Weil group of a nonarchimedean local field, or any locally compact group with a
+homomorphism to `ℤ` that has compact kernel (`TauCeti.IsCompactlyGeneratedGroup.of_isCompact_ker`),
+such as the Weil group of a global function field. In particular an `ℓ`-adic Langlands parameter is
+defined over a finite extension of `ℚ_[ℓ]`.
 
 The point is that the elements of `Γ` with values in `G(E) ⋊ W` form a closed subgroup for each `E`.
 By the Baire category theorem one of these subgroups is open, and since `Γ` is compactly generated,
@@ -163,9 +163,9 @@ variable {ℓ : ℕ} [Fact ℓ.Prime] (K : Type*) [Field K] [Algebra ℚ_[ℓ] K
 
 /-- **Coefficient fields of `ℓ`-adic parameters.** Let `K` be an extension of `ℚ_[ℓ]` in
 `PadicAlgCl ℓ`, for example `ℚ_[ℓ]` itself, and let `Γ` be a compactly generated Baire group, for
-example a compact group or a Weil group. Every continuous homomorphism from `Γ` to the L-group with
-coefficients in `PadicAlgCl ℓ` comes from a continuous homomorphism to the L-group with coefficients
-in a finite extension of `K`. -/
+example a compact group or the Weil group of a nonarchimedean local field. Every continuous
+homomorphism from `Γ` to the L-group with coefficients in `PadicAlgCl ℓ` comes from a continuous
+homomorphism to the L-group with coefficients in a finite extension of `K`. -/
 theorem ContinuousMonoidHom.exists_finiteDimensional_mapValue_eq_padicAlgCl {W : Type*} [Group W]
     [TopologicalSpace W] {σ : W →* Aut H} (φ : Γ →ₜ* LGroup σ (PadicAlgCl ℓ))
     (hΓ : IsCompactlyGeneratedGroup Γ) :
@@ -178,9 +178,9 @@ theorem ContinuousMonoidHom.exists_finiteDimensional_mapValue_eq_padicAlgCl {W :
 
 /-- **Coefficient fields of `ℓ`-adic crossed cocycles.** Let `K` be an extension of `ℚ_[ℓ]` in
 `PadicAlgCl ℓ`, for example `ℚ_[ℓ]` itself, and let `Γ` be a compactly generated Baire group, for
-example a compact group or a Weil group, acting on an affine group `G` of finite type. Every
-continuous crossed cocycle of `Γ` with values in `G(PadicAlgCl ℓ)` comes from a continuous crossed
-cocycle with values in `G(E)` for a finite extension `E` of `K`. -/
+example a compact group or the Weil group of a nonarchimedean local field, acting on an affine group
+`G` of finite type. Every continuous crossed cocycle of `Γ` with values in `G(PadicAlgCl ℓ)` comes
+from a continuous crossed cocycle with values in `G(E)` for a finite extension `E` of `K`. -/
 theorem TauCeti.CrossedCocycle.exists_finiteDimensional_map_eq_padicAlgCl {σ : Γ →* Aut H}
     {c : CrossedCocycle (pointsAction σ (PadicAlgCl ℓ))} (hc : Continuous c)
     (hΓ : IsCompactlyGeneratedGroup Γ) :

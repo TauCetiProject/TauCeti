@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Algebraic.Defs
-public import Mathlib.Topology.Baire.Lemmas
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend
 public import TauCeti.Topology.Algebra.Group.CompactlyGenerated
@@ -52,9 +51,10 @@ variable {ι L K : Type*} [Fintype ι] [DecidableEq ι] [Field L] [TopologicalSp
   [Field K] [Algebra K L] [Algebra.IsAlgebraic K L] {Γ : Type*} [Group Γ]
 
 /-- **Baire-category coefficient-field descent.** Let `Γ` be a compactly generated Baire group with
-separately continuous multiplication, for example a compact group or a Weil group, and `L / K` an
-algebraic extension whose finite intermediate fields are countably many and closed in `L`. The
-entries of a continuous `ρ : Γ →* GL ι L` generate a finite extension of `K`. -/
+separately continuous multiplication, for example a compact group or the Weil group of a
+nonarchimedean local field, and `L / K` an algebraic extension whose finite intermediate fields are
+countably many and closed in `L`. The entries of a continuous `ρ : Γ →* GL ι L` generate a finite
+extension of `K`. -/
 theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ]
     [SeparatelyContinuousMul Γ] [BaireSpace Γ] (hΓ : IsCompactlyGeneratedGroup Γ)
     (hcount : {E : IntermediateField K L | FiniteDimensional K E}.Countable)

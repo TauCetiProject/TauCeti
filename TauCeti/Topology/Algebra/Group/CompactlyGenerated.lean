@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Algebra.OpenSubgroup
-public import Mathlib.Topology.Baire.Lemmas
 public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Algebra.Group.Subgroup.Finite
 import Mathlib.GroupTheory.FiniteAbelian.Basic
@@ -299,8 +298,8 @@ theorem of_ker {Q : Type*} [Group Q] {f : G →* Q} (hf : IsCompactlyGeneratedGr
   rw [← Subgroup.comap_map_eq_self hle, hmap, f.range_eq_map, Subgroup.comap_map_eq_self le_top]
 
 /-- A topological group with a homomorphism to a finitely generated commutative group that has
-compact kernel is compactly generated. For example a Weil group is compactly generated, by its
-degree to `ℤ`. -/
+compact kernel is compactly generated. For example the Weil group of a nonarchimedean local field
+or of a global function field is compactly generated, by its degree to `ℤ`. -/
 @[to_additive /-- A topological additive group with a homomorphism to a finitely generated
 commutative group that has compact kernel is compactly generated. -/]
 theorem of_isCompact_ker {Q : Type*} [CommGroup Q] [Group.FG Q] {f : G →* Q}

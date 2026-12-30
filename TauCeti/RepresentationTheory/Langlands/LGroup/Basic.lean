@@ -153,11 +153,8 @@ theorem map_inr (w : W) : map φ f h K (inr w) = inr (f w) :=
 /-- The homomorphism of L-groups is injective if `f` is injective and the homomorphism of affine
 groups is a closed immersion. -/
 theorem map_injective (hφ : Function.Surjective φ.hom) (hf : Function.Injective f) :
-    Function.Injective (map φ f h K) := fun x y hxy ↦
-  SemidirectProduct.ext
-    (BialgHom.mapDomain_injective_of_surjective φ.hom hφ <| by
-      simpa using congrArg SemidirectProduct.left hxy)
-    (hf <| by simpa using congrArg SemidirectProduct.right hxy)
+    Function.Injective (map φ f h K) :=
+  SemidirectProduct.map_injective (BialgHom.mapDomain_injective_of_surjective φ.hom hφ) hf
 
 /-- The identities of `G` and `W` induce the identity of the L-group. -/
 @[simp]
