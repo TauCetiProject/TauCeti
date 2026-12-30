@@ -18,7 +18,7 @@ infinitesimal gauge transformation preserves the canonical form of the oper with
 (`TauCeti.ProjectiveGeneralLinear.operGaugeGenerator`), the gauge transformation `1 - s x_v` of
 `PGL₂` carries the oper with coordinate `q` to the oper with coordinate
 
-`q + s P_q(v)`, `P_q(v) = v q' + 2 v' q - (1/2) v'''`.
+`q + s P_q(v)`, `P_q(v) = v (D q) + 2 (D v) q - (1/2) D³ v`.
 
 For Laurent series over a ring `R` and a scalar `e ∈ R` of square zero this gives an arrow of the
 isomonodromy groupoid of opers. Over the dual numbers `R[ε]`, for `e = ε` and a label `v` with
@@ -27,14 +27,14 @@ constant coefficients, its gauge transformation is the loop
 the same ring, so that arrows for different scalars can be composed.
 
 **The commutator path.** Let `t` be a second constant of square zero. Start at `p` with the label
-`v` and the scalar `s`, continue with the label `w + s w'` and the scalar `t`, then with
-`-(v + t v')` and `s`, and then with `-w` and `t`. The composite gauge transformation is
+`v` and the scalar `s`, continue with the label `w + s w₁` and the scalar `t`, then with
+`-(v + t v₁)` and `s`, and then with `-w` and `t`. The composite gauge transformation is
 `1 - s t x_u` at `p`, for
 
-`u = v' w - v w' + w' - v'`,
+`u = (D v) w - v (D w) + w₁ - v₁`,
 
-where the first two terms contain the derivatives of `v` and `w`, and the last two are the
-first-order terms of the labels (`TauCeti.ProjectiveGeneralLinear.firstOrderOperPoint_commutator`).
+where `w₁` and `v₁` are the first-order terms of the labels in the second and the third step
+(`TauCeti.ProjectiveGeneralLinear.firstOrderOperPoint_commutator`).
 In this formula the commutator of the matrices `x_v` and `x_w` is corrected by the dependence of the
 matrices on the coordinate, which moves along the path.
 
@@ -94,6 +94,7 @@ theorem firstOrderOperPoint_zero (q : B) : firstOrderOperPoint D s hs q 0 = 1 :=
   simp [firstOrderOperPoint_def]
 
 /-- Sums of labels correspond to products. -/
+@[simp]
 theorem firstOrderOperPoint_add (q v w : B) :
     firstOrderOperPoint D s hs q (v + w) =
       firstOrderOperPoint D s hs q v * firstOrderOperPoint D s hs q w := by
@@ -104,6 +105,14 @@ theorem firstOrderOperPoint_add (q v w : B) :
 theorem firstOrderOperPoint_neg (q v : B) :
     firstOrderOperPoint D s hs q (-v) = (firstOrderOperPoint D s hs q v)⁻¹ := by
   simp only [firstOrderOperPoint_def, operGaugeGenerator_neg, map_neg, firstOrderPoint_neg]
+
+/-- The gauge transformations `1 - s x_v` are natural in the differential ring. -/
+theorem mapValue_firstOrderOperPoint {C : Type*} [CommRing C] [Algebra R C] [Invertible (2 : C)]
+    {D' : Derivation R C C} (φ : B →ₐ[R] C) (hφ : ∀ b, D' (φ b) = φ (D b)) (q v : B) :
+    AlgHom.mapValue φ (firstOrderOperPoint D s hs q v) =
+      firstOrderOperPoint D' (φ s) (by rw [← map_mul, hs, map_zero]) (φ q) (φ v) := by
+  rw [firstOrderOperPoint_def, firstOrderOperPoint_def, mapValue_firstOrderPoint,
+    mapValue_tangentOfMatrix, Matrix.map_neg _ (map_neg _), map_operGaugeGenerator D φ hφ]
 
 /-- **The gauge transformation `1 - s x_v` moves `q` to `q + s P_q(v)`**, for a constant `s`. -/
 theorem pointGauge_firstOrderOperPoint (hD : D s = 0) (q v : B) :
@@ -245,7 +254,7 @@ theorem coe_infinitesimalOperLoop [Invertible (2 : R[ε])] (p : R[ε]⸨X⸩) (v
   simp only [hε]
   rw [← firstOrderOperPoint_congr _ _ _ (by simp) hp rfl, firstOrderOperPoint_def,
     Matrix.map_neg _ (map_neg _),
-    map_operGaugeGenerator (R := k) (B := R⸨X⸩) (C := R[ε]⸨X⸩) (relativeLaurentSeriesDerivation k R)
+    map_operGaugeGenerator (B := R⸨X⸩) (C := R[ε]⸨X⸩) (relativeLaurentSeriesDerivation k R)
       (HahnSeries.mapAlgHom (TrivSqZeroExt.inlAlgHom k R R))
       (relativeLaurentSeriesDerivation_mapAlgHom (TrivSqZeroExt.inlAlgHom k R R))]
 

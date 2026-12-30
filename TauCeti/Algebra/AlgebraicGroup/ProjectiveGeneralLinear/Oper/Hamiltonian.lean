@@ -162,8 +162,9 @@ theorem operGaugeGenerator_mul {s : B} (hs : D s = 0) (q a : B) :
   fin_cases i <;> fin_cases j <;> simp [hs, mul_sub, mul_left_comm]
 
 /-- `x_a` is natural in the differential ring. -/
-theorem map_operGaugeGenerator {C : Type*} [CommRing C] [Algebra R C] [Invertible (2 : C)]
-    {D' : Derivation R C C} (φ : B →ₐ[R] C) (hφ : ∀ b, D' (φ b) = φ (D b)) (q a : B) :
+theorem map_operGaugeGenerator {R' C F : Type*} [CommSemiring R'] [CommRing C] [Algebra R' C]
+    [Invertible (2 : C)] [FunLike F B C] [RingHomClass F B C] {D' : Derivation R' C C} (φ : F)
+    (hφ : ∀ b, D' (φ b) = φ (D b)) (q a : B) :
     (operGaugeGenerator D q a).map φ = operGaugeGenerator D' (φ q) (φ a) := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [hφ, map_invOf_ofNat]

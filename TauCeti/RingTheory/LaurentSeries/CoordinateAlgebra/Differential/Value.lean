@@ -239,6 +239,35 @@ theorem coeff_valueDeriv (ξ : CompletedDifferential ι k) (i : ι) (n : ℤ) :
   rw [evalFirstOrder_eq_eval, valueDeriv, LinearMap.coe_mk, AddHom.coe_mk, HahnSeries.map_coeff,
     coeff_valueAt, sndHom_apply]
 
+/-- The derivative of the value is zero in the direction `0`. -/
+@[simp]
+theorem valueDeriv_zero_direction (h0 : ∃ N, IsPoleBound (0 : ι → R⸨X⸩) N)
+    (ξ : CompletedDifferential ι k) : valueDeriv q hq 0 h0 ξ = 0 := by
+  ext i n
+  simp
+
+/-- The derivative of the value is additive in the direction. -/
+theorem valueDeriv_add_direction {u' : ι → R⸨X⸩} (hu' : ∃ N, IsPoleBound u' N)
+    (huu' : ∃ N, IsPoleBound (u + u') N) (ξ : CompletedDifferential ι k) :
+    valueDeriv q hq (u + u') huu' ξ = valueDeriv q hq u hu ξ + valueDeriv q hq u' hu' ξ := by
+  ext i n
+  simp [snd_evalFirstOrder_add hq hu hu']
+
+/-- The derivative of the value is homogeneous in the direction. -/
+theorem valueDeriv_smul_direction (c : R) (hcu : ∃ N, IsPoleBound (c • u) N)
+    (ξ : CompletedDifferential ι k) :
+    valueDeriv q hq (c • u) hcu ξ = c • valueDeriv q hq u hu ξ := by
+  ext i n
+  simp [snd_evalFirstOrder_smul hq hu]
+
+/-- The derivative of the value is natural in the coefficients. -/
+theorem valueDeriv_map {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
+    (ξ : CompletedDifferential ι k) (i : ι) :
+    valueDeriv (fun i ↦ (q i).map φ) (hq.imp fun _ hN ↦ hN.map φ) (fun i ↦ (u i).map φ)
+      (hu.imp fun _ hN ↦ hN.map φ) ξ i = (valueDeriv q hq u hu ξ i).map φ := by
+  ext n
+  rw [HahnSeries.map_coeff, coeff_valueDeriv, coeff_valueDeriv, snd_evalFirstOrder_map hq hu]
+
 /-- **The value at `q + e u` for a square-zero scalar `e`** is `ξ(q) + e ∂_u ξ(q)`. -/
 theorem valueAt_add_C_mul {e : R} (he : e * e = 0)
     (hqu : ∃ N, IsPoleBound (fun i ↦ q i + HahnSeries.C e * u i) N)

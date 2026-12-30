@@ -109,17 +109,6 @@ theorem firstOrderCharacter_operCentralCharacter_eq_operFlow :
   rw [firstOrderCharacter_operCentralCharacter_of_mkQ_eq h hs e he p hD, operFlow_def,
     operLabel_def]
 
-omit [CharZero K] [Nontrivial L] in
-include hD hE in
-/-- If `D` and `E` represent the outer derivations of `ξ` and `η`, their commutator represents the
-outer derivation of `[ξ, η]`. -/
-theorem mkQ_lie_eq_sugawaraOuterDerivationHom :
-    (LieIdeal.mkQ _ ⁅D, E⁆ : ContinuousOuterDerivation K Û) =
-      sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ
-        ((ρ).completedKoszulBracket hρ ξ η)) := by
-  rw [LieHom.map_lie, hD, hE, ← LieHom.map_lie,
-    PoissonBracket.ofCompletedDifferential_lie_ofCompletedDifferential]
-
 include hf hD hE in
 /-- **The mixed motion of the central character**: the derivation `[D, E]` moves the character of
 `p` for the scalar `e f` to the character of the endpoint of the four flows of `ξ`, `η`, `-ξ` and
@@ -132,7 +121,7 @@ theorem firstOrderCharacter_lie_operCentralCharacter :
         (operFlow c f (-η) (operFlow c e (-ξ) (operFlow c f η (operFlow c e ξ p)))) := by
   rw [operFlow_commutator ξ η p he hf hρ,
     ← firstOrderCharacter_operCentralCharacter_eq_operFlow h hs _
-      (mkQ_lie_eq_sugawaraOuterDerivationHom h hD hE), LieSubalgebra.coe_bracket]
+      (mkQ_lie_eq_sugawaraOuterDerivationHom hΦ hΦs h hD hE), LieSubalgebra.coe_bracket]
 
 variable {p} in
 /-- **The equivalence over the arrow of `ξ`**, from the modules with the character of `p` to those
@@ -177,7 +166,8 @@ theorem exists_mixedCotangentTransport_iso
       IsomonodromyGroupoid.gauge (cotangentOperArrow c ξ p he ≫ cotangentOperArrow c η _ hf ≫
         cotangentOperArrow c (-ξ) _ he ≫ cotangentOperArrow c (-η) _ hf)) :
     ∃ (b : Û) (i : (cotangentTransport.{w} h hs (e := e * f)
-          (by rw [mul_mul_mul_comm, he, zero_mul]) hF (eq_of_gauge_eq hζ)).functor ≅
+          (by rw [mul_mul_mul_comm, he, zero_mul]) hF
+            (IsomonodromyGroupoid.eq_of_gauge_eq operTangent_injective hζ)).functor ≅
         mixedCotangentTransport.{w} h hs he hf hD hE p),
       ∀ (M : (relativeOperModules.{w} h hs p).FullSubcategory) (m : M.obj),
         ((i ≪≫ (mixedTransportIso he hf (mem_continuousDerivationLieAlgebra.1
@@ -186,8 +176,9 @@ theorem exists_mixedCotangentTransport_iso
   have hv := (gauge_cotangentOperArrow_eq_iff _ (neg_six_div_ne_zero h).isUnit).1
     (hζ.trans (gauge_cotangentOperArrow_commutator ξ η p he hf hρ))
   obtain ⟨b, i, hi⟩ := exists_firstOrderTransport_iso_of_smul_valueAt_eq.{w} h hs (e * f)
-    (by rw [mul_mul_mul_comm, he, zero_mul]) hF (mkQ_lie_eq_sugawaraOuterDerivationHom h hD hE) hv
-    _ (firstOrderCharacter_lie_operCentralCharacter h hs he hf hD hE p)
+    (by rw [mul_mul_mul_comm, he, zero_mul]) hF
+    (mkQ_lie_eq_sugawaraOuterDerivationHom hΦ hΦs h hD hE) hv _
+    (firstOrderCharacter_lie_operCentralCharacter h hs he hf hD hE p)
   exact ⟨b, i ≪≫ mixedTransportIso he hf _, by simpa using hi⟩
 
 end TauCeti.CurrentAlgebra

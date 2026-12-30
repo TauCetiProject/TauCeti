@@ -111,6 +111,15 @@ theorem hom_ext {a b : D.IsomonodromyGroupoid c} {f f' : a ⟶ b} (h : gauge f =
     f = f' :=
   InducedCategory.hom_ext (GaugeGroupoid.hom_ext h)
 
+/-- **The target of an arrow is determined by its source and its gauge transformation**, if different
+parameters have different connections. -/
+theorem eq_of_gauge_eq (hc : Function.Injective c) {x y y' : X}
+    {f : objEquiv D c x ⟶ objEquiv D c y} {f' : objEquiv D c x ⟶ objEquiv D c y'}
+    (h : gauge f = gauge f') : y = y' := by
+  have hf := pointGauge_gauge f
+  rw [h, pointGauge_gauge, Equiv.symm_apply_apply, Equiv.symm_apply_apply] at hf
+  exact (hc hf).symm
+
 /-- The arrow `x ⟶ y` given by a point `g` with `gauge g (c x) = c y`. -/
 noncomputable def homMk {x y : X} (g : WithConv (H →ₐ[R] B)) (hg : D.pointGauge g (c x) = c y) :
     objEquiv D c x ⟶ objEquiv D c y :=

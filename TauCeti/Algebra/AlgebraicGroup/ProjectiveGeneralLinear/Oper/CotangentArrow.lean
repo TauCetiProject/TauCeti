@@ -71,9 +71,9 @@ variable {k S : Type*} [CommRing k] [CommRing S] [Algebra k S] (r : k) {e f : S}
 
 /-! ### The label of a differential -/
 
-/-- **The label** `r ξ(p)` of a continuous differential `ξ` at the oper with coordinate `p`: the
-Laurent series `v` for which the Hamiltonian vector field of `ξ`, for the bracket `r {·, ·}`, is
-`P_p(v)` at `p`. -/
+/-- **The label** `r ξ(p)` of a continuous differential `ξ` at the oper with coordinate `p`. The
+Hamiltonian vector field of `ξ`, for the bracket `r {·, ·}`, is `P_p(v)` at `p` for this label
+`v`. -/
 def operLabel : S⸨X⸩ :=
   algebraMap k S r • ξ.valueAt (fun _ ↦ p) (exists_isPoleBound _) ()
 
@@ -93,6 +93,16 @@ theorem operLabel_add : operLabel r (ξ + η) p = operLabel r ξ p + operLabel r
 @[simp]
 theorem operLabel_neg : operLabel r (-ξ) p = -operLabel r ξ p := by
   simp [operLabel_def]
+
+@[simp]
+theorem operLabel_sub : operLabel r (ξ - η) p = operLabel r ξ p - operLabel r η p := by
+  rw [operLabel_def, map_sub, Pi.sub_apply, smul_sub, operLabel_def, operLabel_def]
+
+/-- The label is semilinear over the functions on opers. -/
+@[simp]
+theorem operLabel_smul (g : LaurentCoordinateAlgebra Unit k) :
+    operLabel r (g • ξ) p = eval (fun _ ↦ p) (exists_isPoleBound _) g • operLabel r ξ p := by
+  rw [operLabel_def, map_smulₛₗ, Pi.smul_apply, smul_comm, operLabel_def, RingHom.coe_coe]
 
 /-- The label is natural in the coefficient ring. -/
 theorem mapRingHom_operLabel {S' : Type*} [CommRing S'] [Algebra k S'] (φ : S →ₐ[k] S') :
@@ -284,6 +294,7 @@ include he hf in
 theorem operFlow_commutator :
     operFlow r f (-η) (operFlow r e (-ξ) (operFlow r f η (operFlow r e ξ p))) =
       operFlow r (e * f) ((r • completedOperPoisson k).completedKoszulBracket hρ ξ η) p :=
-  eq_of_gauge_eq (R := k) (gauge_cotangentOperArrow_commutator ξ η p he hf hρ)
+  IsomonodromyGroupoid.eq_of_gauge_eq (operTangent_injective (R := k))
+    (gauge_cotangentOperArrow_commutator ξ η p he hf hρ)
 
 end TauCeti.ProjectiveGeneralLinear
