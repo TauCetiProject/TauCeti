@@ -30,8 +30,9 @@ hypocoercivity for the Langevin dynamics, where `m` is the mean of `u`, this est
 auxiliary operator composed with the transport part of the generator.
 
 The weighted term is absorbed by the second derivative through the inequality
-`∫ ‖∇ V‖² w² dμ ≤ C₁ (∫ w² dμ + ∫ ‖∇ w‖² dμ)`, and the second derivative is controlled by the
-integrated Bochner identity `TauCeti.integral_sq_gibbsGenerator`.
+`∫ ‖∇ V‖² w² dμ ≤ C₁ (∫ w² dμ + ∫ ‖∇ w‖² dμ)`, which needs only the one-sided bound
+`Δ V ≤ a (1 + ‖∇ V‖)`, and the second derivative is controlled by the integrated Bochner identity
+`TauCeti.integral_sq_gibbsGenerator`.
 
 No Poincaré inequality, no lower bound on `V` and no integrability of `exp (-V)` is assumed; if
 `exp (-V)` is not integrable then `μ = 0` and every integral vanishes.
@@ -62,7 +63,7 @@ open scoped Gradient Laplacian
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  {V u w : E → ℝ} {c : ℝ}
+  {V u w : E → ℝ} {a c : ℝ}
 
 /-- The constant in a bound of the second derivative by the first is non-negative. -/
 private theorem nonneg_of_forall_norm_fderiv_fderiv_le
@@ -72,40 +73,40 @@ private theorem nonneg_of_forall_norm_fderiv_fderiv_le
 
 variable [FiniteDimensional ℝ E]
 
+/-- A bound of the second derivative by the first gives a one-sided bound of the Laplacian by the
+gradient, with the constant multiplied by the dimension. -/
+private theorem laplacian_le_of_norm_fderiv_fderiv_le {x : E}
+    (hc : ‖fderiv ℝ (fderiv ℝ V) x‖ ≤ c * (1 + ‖fderiv ℝ V x‖)) :
+    Δ V x ≤ Module.finrank ℝ E * c * (1 + ‖∇ V x‖) := by
+  rw [norm_gradient_eq_norm_fderiv, mul_assoc]
+  exact (Real.le_norm_self _).trans ((norm_laplacian_le V x).trans (by gcongr))
+
 /-- The pointwise inequality behind `TauCeti.integral_sq_norm_gradient_mul_sq_le`, for the value `r`
 and the gradient `z` of the test function: the last term integrates to zero. -/
-private theorem sq_norm_gradient_mul_sq_le {x : E}
-    (hc : ‖fderiv ℝ (fderiv ℝ V) x‖ ≤ c * (1 + ‖fderiv ℝ V x‖)) (r : ℝ) (z : E) :
-    ‖∇ V x‖ ^ 2 * r ^ 2 ≤
-      2 * (Module.finrank ℝ E * c) * (1 + Module.finrank ℝ E * c) * r ^ 2 + 8 * ‖z‖ ^ 2 -
-        2 * (r ^ 2 * gibbsGenerator V V x + ⟪(2 * r) • z, ∇ V x⟫_ℝ) := by
-  set a : ℝ := Module.finrank ℝ E * c with ha
-  have h₁ : Δ V x ≤ a * (1 + ‖∇ V x‖) := by
-    rw [norm_gradient_eq_norm_fderiv, ha, mul_assoc]
-    exact (Real.le_norm_self _).trans ((norm_laplacian_le V x).trans (by gcongr))
+private theorem sq_norm_gradient_mul_sq_le {x : E} (ha : Δ V x ≤ a * (1 + ‖∇ V x‖)) (r : ℝ)
+    (z : E) :
+    ‖∇ V x‖ ^ 2 * r ^ 2 ≤ 2 * a * (1 + a) * r ^ 2 + 8 * ‖z‖ ^ 2 -
+      2 * (r ^ 2 * gibbsGenerator V V x + ⟪(2 * r) • z, ∇ V x⟫_ℝ) := by
   have h₂ : r * ⟪z, ∇ V x⟫_ℝ ≤ |r| * (‖z‖ * ‖∇ V x‖) :=
     (le_abs_self _).trans <| by rw [abs_mul]; gcongr; exact abs_real_inner_le_norm _ _
   rw [gibbsGenerator_apply, real_inner_self_eq_norm_sq, real_inner_smul_left]
-  nlinarith [mul_le_mul_of_nonneg_left h₁ (sq_nonneg r), sq_abs r,
+  nlinarith [mul_le_mul_of_nonneg_left ha (sq_nonneg r), sq_abs r,
     sq_nonneg (|r| * ‖∇ V x‖ - 4 * ‖z‖), sq_nonneg (r * (‖∇ V x‖ - 2 * a))]
 
 variable [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
 /-- **The gradient of the potential is controlled in `L²` by one derivative.** If `V` is `C²` with
-`‖D²V‖ ≤ c (1 + ‖DV‖)`, then for every test function `w` of class `C¹`,
-`∫ ‖∇ V‖² w² dμ ≤ 2 a (1 + a) ∫ w² dμ + 8 ∫ ‖∇ w‖² dμ`, with `μ` the Gibbs law of `V` and
-`a = c dim E`. -/
+`Δ V ≤ a (1 + ‖∇ V‖)`, then for every test function `w` of class `C¹`,
+`∫ ‖∇ V‖² w² dμ ≤ 2 a (1 + a) ∫ w² dμ + 8 ∫ ‖∇ w‖² dμ`, with `μ` the Gibbs law of `V`. The
+hypothesis holds with `a = c dim E` if `‖D²V‖ ≤ c (1 + ‖DV‖)`. -/
 theorem integral_sq_norm_gradient_mul_sq_le (hV : ContDiff ℝ 2 V)
-    (hc : ∀ x, ‖fderiv ℝ (fderiv ℝ V) x‖ ≤ c * (1 + ‖fderiv ℝ V x‖))
-    (hw : ContDiff ℝ 1 w) (hwc : HasCompactSupport w) :
+    (ha : ∀ x, Δ V x ≤ a * (1 + ‖∇ V x‖)) (hw : ContDiff ℝ 1 w) (hwc : HasCompactSupport w) :
     ∫ x, ‖∇ V x‖ ^ 2 * w x ^ 2 ∂gibbsMeasure V ≤
-      2 * (Module.finrank ℝ E * c) * (1 + Module.finrank ℝ E * c) *
-        ∫ x, w x ^ 2 ∂gibbsMeasure V + 8 * ∫ x, ‖∇ w x‖ ^ 2 ∂gibbsMeasure V := by
-  set a : ℝ := Module.finrank ℝ E * c
+      2 * a * (1 + a) * ∫ x, w x ^ 2 ∂gibbsMeasure V +
+        8 * ∫ x, ‖∇ w x‖ ^ 2 ∂gibbsMeasure V := by
   have hgV := hV.continuous_gradient two_ne_zero
   have hgw := hw.continuous_gradient one_ne_zero
   have hw₀ := hw.continuous
-  have hΔ := hV.continuous_laplacian
   have hw₂c : HasCompactSupport fun x ↦ w x ^ 2 := hwc.comp_left (g := (· ^ 2)) (by simp)
   have hW : Integrable (fun x ↦ w x ^ 2) (gibbsMeasure V) :=
     hw₀.integrable_sq_of_hasCompactSupport hwc
@@ -113,10 +114,9 @@ theorem integral_sq_norm_gradient_mul_sq_le (hV : ContDiff ℝ 2 V)
     hgw.integrable_norm_sq_of_hasCompactSupport hwc.gradient
   have hI : Integrable (fun x ↦ ‖∇ V x‖ ^ 2 * w x ^ 2) (gibbsMeasure V) := by
     simpa using hgV.norm.integrable_sq_mul_norm_sq_of_hasCompactSupport hw₀ hwc
-  have hP : Integrable (fun x ↦ w x ^ 2 * gibbsGenerator V V x) (gibbsMeasure V) := by
-    simp only [gibbsGenerator_apply]
-    exact (hw₀.pow 2).integrable_mul_of_continuousOn hw₂c subset_rfl
-      (hΔ.sub (hgV.inner hgV)).continuousOn
+  have hP : Integrable (fun x ↦ w x ^ 2 * gibbsGenerator V V x) (gibbsMeasure V) :=
+    (hw₀.pow 2).integrable_mul_of_continuousOn hw₂c subset_rfl
+      ((hV.of_le one_le_two).continuous_gibbsGenerator hV).continuousOn
   have hgrad (x : E) : ∇ (fun y ↦ w y ^ 2) x = (2 * w x) • ∇ w x := by
     simp only [pow_two]
     rw [gradient_fun_mul (hw.differentiable one_ne_zero x) (hw.differentiable one_ne_zero x),
@@ -130,7 +130,7 @@ theorem integral_sq_norm_gradient_mul_sq_le (hV : ContDiff ℝ 2 V)
   have hpt (x : E) : ‖∇ V x‖ ^ 2 * w x ^ 2 ≤ 2 * a * (1 + a) * w x ^ 2 + 8 * ‖∇ w x‖ ^ 2 -
       2 * (w x ^ 2 * gibbsGenerator V V x + ⟪∇ (fun y ↦ w y ^ 2) x, ∇ V x⟫_ℝ) := by
     rw [hgrad]
-    exact sq_norm_gradient_mul_sq_le (hc x) (w x) (∇ w x)
+    exact sq_norm_gradient_mul_sq_le (ha x) (w x) (∇ w x)
   have hP' : ∫ x, (w x ^ 2 * gibbsGenerator V V x + ⟪∇ (fun y ↦ w y ^ 2) x, ∇ V x⟫_ℝ)
       ∂gibbsMeasure V = 0 := by
     rw [integral_add hP hQ, hgreen, neg_add_cancel]
@@ -143,15 +143,13 @@ theorem integral_sq_norm_gradient_mul_sq_le (hV : ContDiff ℝ 2 V)
     integral_const_mul, integral_const_mul, hP', mul_zero, sub_zero]
 
 /-- The bound of `TauCeti.integral_sq_norm_gradient_mul_sq_le` for the gradient of a test function
-`u` of class `C²`: `∫ ‖∇ V‖² ‖∇ u‖² dμ ≤ 2 a (1 + a) ∫ ‖∇ u‖² dμ + 8 ∫ ‖D²u‖_HS² dμ`, with
-`a = c dim E`. -/
+`u` of class `C²`: if `Δ V ≤ a (1 + ‖∇ V‖)`, then
+`∫ ‖∇ V‖² ‖∇ u‖² dμ ≤ 2 a (1 + a) ∫ ‖∇ u‖² dμ + 8 ∫ ‖D²u‖_HS² dμ`. -/
 theorem integral_sq_norm_gradient_mul_sq_norm_gradient_le (hV : ContDiff ℝ 2 V)
-    (hc : ∀ x, ‖fderiv ℝ (fderiv ℝ V) x‖ ≤ c * (1 + ‖fderiv ℝ V x‖))
-    (hu : ContDiff ℝ 2 u) (huc : HasCompactSupport u) :
+    (ha : ∀ x, Δ V x ≤ a * (1 + ‖∇ V x‖)) (hu : ContDiff ℝ 2 u) (huc : HasCompactSupport u) :
     ∫ x, ‖∇ V x‖ ^ 2 * ‖∇ u x‖ ^ 2 ∂gibbsMeasure V ≤
-      2 * (Module.finrank ℝ E * c) * (1 + Module.finrank ℝ E * c) *
-        ∫ x, ‖∇ u x‖ ^ 2 ∂gibbsMeasure V +
-          8 * ∫ x, (hessianOperator u x).hilbertSchmidtNorm ^ 2 ∂gibbsMeasure V := by
+      2 * a * (1 + a) * ∫ x, ‖∇ u x‖ ^ 2 ∂gibbsMeasure V +
+        8 * ∫ x, (hessianOperator u x).hilbertSchmidtNorm ^ 2 ∂gibbsMeasure V := by
   let b := stdOrthonormalBasis ℝ E
   have hdu (i) : ContDiff ℝ 1 fun y ↦ fderiv ℝ u y (b i) :=
     (hu.fderiv_right (m := 1) le_rfl).clm_apply contDiff_const
@@ -176,7 +174,7 @@ theorem integral_sq_norm_gradient_mul_sq_norm_gradient_le (hV : ContDiff ℝ 2 V
   rw [integral_finsetSum _ fun i _ ↦ hi₁ i, integral_finsetSum _ fun i _ ↦ hi₂ i,
     integral_finsetSum _ fun i _ ↦ hi₃ i, Finset.mul_sum, Finset.mul_sum,
     ← Finset.sum_add_distrib]
-  exact Finset.sum_le_sum fun i _ ↦ integral_sq_norm_gradient_mul_sq_le hV hc (hdu i) (hduc i)
+  exact Finset.sum_le_sum fun i _ ↦ integral_sq_norm_gradient_mul_sq_le hV ha (hdu i) (hduc i)
 
 /-- **The second derivative is controlled by the generator and the gradient.** If `V` is `C²` with
 `‖D²V‖ ≤ c (1 + ‖DV‖)` and Gibbs law `μ`, then for every test function `u` of class `C³` the sum
@@ -217,7 +215,8 @@ theorem integral_sq_hilbertSchmidtNorm_hessianOperator_add_le (hV : ContDiff ℝ
   rw [integral_neg, integral_add' (hA.const_mul _) (hG.const_mul _), integral_const_mul,
     integral_const_mul] at h
   have hB := integral_sq_gibbsGenerator hV hu huc
-  have hW := integral_sq_norm_gradient_mul_sq_norm_gradient_le hV hc hu₂ huc
+  have hW := integral_sq_norm_gradient_mul_sq_norm_gradient_le hV
+    (fun x ↦ laplacian_le_of_norm_fderiv_fderiv_le (hc x)) hu₂ huc
   have hA₀ : 0 ≤ ∫ x, ‖∇ u x‖ ^ 2 ∂gibbsMeasure V := integral_nonneg fun x ↦ by positivity
   have hd : 0 ≤ Module.finrank ℝ E * c * (1 + Module.finrank ℝ E * c) := by positivity
   nlinarith [mul_nonneg hd hA₀]

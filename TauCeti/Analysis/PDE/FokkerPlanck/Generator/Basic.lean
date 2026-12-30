@@ -13,6 +13,7 @@ public import TauCeti.Probability.Distributions.Gibbs.Potential
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.Exp
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
@@ -46,6 +47,12 @@ the zero measure and both sides vanish.
 
 ## Main results
 
+* `TauCeti.gibbsGenerator_add`, `TauCeti.gibbsGenerator_const_smul`, `TauCeti.gibbsGenerator_neg`,
+  `TauCeti.gibbsGenerator_sub`: linearity in the function.
+* `TauCeti.gibbsGenerator_fun_mul`: the Leibniz rule `L (f g) = f L g + 2 ⟪∇ f, ∇ g⟫ + g L f`.
+* `TauCeti.gibbsGenerator_comp`: the chain rule `L (F ∘ u) = F'(u) L u + F''(u) ‖∇ u‖²`.
+* `ContDiff.continuous_gibbsGenerator`: `L u` is continuous for `V` of class `C¹` and `u` of class
+  `C²`.
 * `TauCeti.integral_mul_gibbsGenerator_of_hasCompactSupport_left`,
   `TauCeti.integral_mul_gibbsGenerator_of_hasCompactSupport_right`: the Dirichlet form
   `∫ w (L u) dμ = -∫ ⟪∇ w, ∇ u⟫ dμ`, for `w` or `u` of compact support.
@@ -118,11 +125,47 @@ theorem gibbsGenerator_add (hu : ContDiffAt ℝ 2 u x) (hw : ContDiffAt ℝ 2 w 
     gradient_add (hu.differentiableAt two_ne_zero) (hw.differentiableAt two_ne_zero)]
   ring
 
-/-- The generator is homogeneous on functions of class `C²`. -/
-theorem gibbsGenerator_const_smul (c : ℝ) (hu : ContDiffAt ℝ 2 u x) :
-    gibbsGenerator V (c • u) x = c • gibbsGenerator V u x := by
-  simp only [gibbsGenerator_apply, laplacian_smul c hu, gradient_const_smul, conj_trivial,
-    real_inner_smul_right, smul_eq_mul]
+/-- The generator is homogeneous. No regularity is needed. -/
+@[simp]
+theorem gibbsGenerator_const_smul (V u : E → ℝ) (c : ℝ) :
+    gibbsGenerator V (c • u) = c • gibbsGenerator V u := by
+  ext x
+  simp only [gibbsGenerator_apply, laplacian_eq_traceL, fderiv_fderiv_const_smul, map_smul,
+    gradient_const_smul, conj_trivial, real_inner_smul_right, Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- The generator commutes with negation. No regularity is needed. -/
+@[simp]
+theorem gibbsGenerator_neg (V u : E → ℝ) : gibbsGenerator V (-u) = -gibbsGenerator V u := by
+  simpa using gibbsGenerator_const_smul V u (-1)
+
+/-- The generator commutes with subtraction of functions of class `C²`. -/
+theorem gibbsGenerator_sub (hu : ContDiffAt ℝ 2 u x) (hw : ContDiffAt ℝ 2 w x) :
+    gibbsGenerator V (u - w) x = gibbsGenerator V u x - gibbsGenerator V w x := by
+  have hw' : ContDiffAt ℝ 2 (-w) x := hw.neg
+  rw [sub_eq_add_neg, gibbsGenerator_add hu hw', gibbsGenerator_neg, Pi.neg_apply,
+    ← sub_eq_add_neg]
+
+/-- **The Leibniz rule for the generator**: `L (f g) = f L g + 2 ⟪∇ f, ∇ g⟫ + g L f` for functions
+`f` and `g` of class `C²`. -/
+theorem gibbsGenerator_fun_mul {f g : E → ℝ} (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x) :
+    gibbsGenerator V (fun y ↦ f y * g y) x =
+      f x * gibbsGenerator V g x + 2 * ⟪∇ f x, ∇ g x⟫_ℝ + g x * gibbsGenerator V f x := by
+  simp only [gibbsGenerator_apply, hf.laplacian_fun_mul hg, conj_trivial, inner_add_right,
+    gradient_fun_mul (hf.differentiableAt two_ne_zero) (hg.differentiableAt two_ne_zero),
+    real_inner_smul_right]
+  ring
+
+/-- **The chain rule for the generator**: `L (F ∘ u) = F'(u) L u + F''(u) ‖∇ u‖²` for a function `u`
+of class `C²` at `x` and a real function `F` of class `C²` at `u x`. -/
+theorem gibbsGenerator_comp {F : ℝ → ℝ} (hF : ContDiffAt ℝ 2 F (u x)) (hu : ContDiffAt ℝ 2 u x) :
+    gibbsGenerator V (F ∘ u) x =
+      deriv F (u x) * gibbsGenerator V u x + deriv (deriv F) (u x) * ‖∇ u x‖ ^ 2 := by
+  have hd : fderiv ℝ (F ∘ u) x = deriv F (u x) • fderiv ℝ u x :=
+    ((hF.differentiableAt two_ne_zero).hasDerivAt.comp_hasFDerivAt x
+      (hu.differentiableAt two_ne_zero).hasFDerivAt).fderiv
+  simp only [gibbsGenerator_apply, hF.laplacian_comp hu, real_inner_comm _ (∇ V x),
+    inner_gradient_left, hd, smul_apply, smul_eq_mul]
   ring
 
 /-- The generator depends only on the germ of the function. -/
@@ -140,6 +183,13 @@ theorem gibbsGenerator_of_notMem_tsupport (h : x ∉ tsupport u) : gibbsGenerato
 theorem _root_.HasCompactSupport.gibbsGenerator (V : E → ℝ) (hu : HasCompactSupport u) :
     HasCompactSupport (gibbsGenerator V u) :=
   hu.mono' fun _ hx ↦ by_contra fun h ↦ hx (gibbsGenerator_of_notMem_tsupport h)
+
+/-- For a potential of class `C¹`, the generator maps functions of class `C²` to continuous
+functions. -/
+theorem _root_.ContDiff.continuous_gibbsGenerator (hV : ContDiff ℝ 1 V) (hu : ContDiff ℝ 2 u) :
+    Continuous (gibbsGenerator V u) :=
+  hu.continuous_laplacian.sub <|
+    (hV.continuous_gradient one_ne_zero).inner (hu.continuous_gradient two_ne_zero)
 
 /-- The generator of a `C^{n+1}` potential maps functions of class `C^{n+2}` to functions of class
 `Cⁿ`. -/
@@ -233,14 +283,14 @@ theorem integral_mul_gibbsGenerator_of_hasCompactSupport_left (hV : ContDiff ℝ
     · simp [gradient_of_notMem_tsupport hx]
 
 /-- The image of a test function under the generator has integral zero against the Gibbs law: the
-Gibbs law is invariant for the diffusion. -/
+Gibbs law is infinitesimally invariant for `L`. -/
 theorem integral_gibbsGenerator_eq_zero (hV : ContDiff ℝ 1 V) (hu : ContDiff ℝ 2 u)
     (huc : HasCompactSupport u) : ∫ x, gibbsGenerator V u x ∂gibbsMeasure V = 0 := by
   simpa [gradient] using
     integral_mul_gibbsGenerator_of_hasCompactSupport_right (w := fun _ ↦ 1) hV contDiff_const hu huc
 
 /-- The generator is symmetric in `L²` of the Gibbs law `μ`: if `u` has compact support then
-`∫ w (L u) dμ = ∫ u (L w) dμ`, so the Gibbs law is reversible for the diffusion. -/
+`∫ w (L u) dμ = ∫ u (L w) dμ`. -/
 theorem integral_mul_gibbsGenerator_comm (hV : ContDiff ℝ 1 V) (hw : ContDiff ℝ 2 w)
     (hu : ContDiff ℝ 2 u) (huc : HasCompactSupport u) :
     ∫ x, w x * gibbsGenerator V u x ∂gibbsMeasure V =
@@ -266,8 +316,7 @@ theorem integral_sq_sub_sub_mul_gibbsGenerator (hV : ContDiff ℝ 1 V) (hu : Con
       ∫ x, (u x - m) ^ 2 ∂gibbsMeasure V + 2 * t * ∫ x, ‖∇ u x‖ ^ 2 ∂gibbsMeasure V +
         t ^ 2 * ∫ x, gibbsGenerator V u x ^ 2 ∂gibbsMeasure V := by
   have hu₀ := hu.continuous
-  have hL : Continuous (gibbsGenerator V u) :=
-    (ContDiff.gibbsGenerator (n := 0) (by simpa using hV) (by simpa using hu)).continuous
+  have hL : Continuous (gibbsGenerator V u) := hV.continuous_gibbsGenerator hu
   have hcross : ∫ x, (u x - m) * gibbsGenerator V u x ∂gibbsMeasure V =
       -∫ x, ‖∇ u x‖ ^ 2 ∂gibbsMeasure V := by
     rw [integral_mul_gibbsGenerator_of_hasCompactSupport_right hV
@@ -300,10 +349,9 @@ theorem integral_sq_gibbsGenerator (hV : ContDiff ℝ 2 V) (hu : ContDiff ℝ 3 
     ContDiff.gibbsGenerator (by rwa [one_add_one_eq_two]) (by convert hu using 1; norm_num)
   have hgu := hu₂.continuous_gradient two_ne_zero
   have hi₁ (i) : Integrable (fun x ↦ fderiv ℝ u x (b i) *
-      gibbsGenerator V (fun y ↦ fderiv ℝ u y (b i)) x) (gibbsMeasure V) := by
-    have hc : Continuous (gibbsGenerator V fun y ↦ fderiv ℝ u y (b i)) :=
-      (ContDiff.gibbsGenerator (n := 0) (by simpa using hV₁) (by simpa using hdu i)).continuous
-    exact (hdu i).continuous.integrable_mul_of_continuousOn (hduc i) subset_rfl hc.continuousOn
+      gibbsGenerator V (fun y ↦ fderiv ℝ u y (b i)) x) (gibbsMeasure V) :=
+    (hdu i).continuous.integrable_mul_of_continuousOn (hduc i) subset_rfl
+      (hV₁.continuous_gibbsGenerator (hdu i)).continuousOn
   have hi₂ : Integrable (fun x ↦ ⟪hessianOperator V x (∇ u x), ∇ u x⟫_ℝ) (gibbsMeasure V) := by
     have hH := (hV.contDiff_hessianOperator (m := 0) (by simp)).continuous
     exact (hH.clm_apply hgu).integrable_inner_of_hasCompactSupport_right hgu huc.gradient
