@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Sobolev.Path.TrajectorySection.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmoothZero
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
-import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
 # The trajectory section of the bundle of `Lᵖ` vector fields along Sobolev paths
@@ -245,15 +244,11 @@ theorem sectionLinearization_trajectorySection_eq_fderiv
           (β.isPathTube_pathTubeAt.sobolevChart hp β) := by
   have hloc := (localTriv_trajectorySection_eventuallyEq hbot htop hx hy hX β.isPathTube_pathTubeAt
     β.mem_sobolevChart_pathTubeAt_source).mvfderiv_eq (I := 𝓘(ℝ, SobolevPath p E))
-  rw [sectionLinearization_def, id,
-    VectorBundleCore.trivializationAt_symmL _ (mem_baseSet_trivializationAt _ _ β),
-    (lpBundleCore J hp x y).coordChange_self_eq_id ((lpBundleCore J hp x y).mem_baseSet_at β),
-    VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def, lpBundleCore_indexAt,
+  rw [VectorBundleCore.sectionLinearization_eq_mvfderiv_localTriv, id, lpBundleCore_indexAt,
     ← toPartialEquiv_chartAt]
   -- The coercions to functions of an open partial homeomorphism and of its inverse are by
-  -- definition those of the underlying partial equivalence, and the fibre at `β` is by definition
-  -- the model fibre.
-  exact (ContinuousLinearMap.id_comp _).trans (hloc.trans fderiv_comp_chartAt_symm.symm)
+  -- definition those of the underlying partial equivalence.
+  exact hloc.trans fderiv_comp_chartAt_symm.symm
 
 /-- **The linearization of the trajectory section at an arbitrary path is a trajectory operator.**
 It sends a tangent vector `v` of the path space at `β` to `η' + A η`, where `η ∈ W^{1,p}(ℝ, E)`
