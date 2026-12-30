@@ -37,9 +37,9 @@ both kernels on `T^r × T^r`, through the concatenation of tuples
 
 ## Main definitions
 
-* `TauCeti.symContraction μ r f g`: the symmetrized contraction `sym(f ⊗ᵣ g)`.
-* `TauCeti.symContractionL μ hr`: for `r ≤ min p q`, the symmetrized contraction as a continuous
-  bilinear map.
+* `MeasureTheory.Measure.symContraction μ r f g`: the symmetrized contraction `sym(f ⊗ᵣ g)`.
+* `MeasureTheory.Measure.symContractionL μ hr`: for `r ≤ min p q`, the symmetrized contraction as a
+  continuous bilinear map.
 
 ## Main results
 
@@ -160,7 +160,8 @@ variable (μ) in
 /-- The **symmetrized contraction** `sym(f ⊗ᵣ g)`: the orthogonal projection of the contraction
 `f ⊗ᵣ g` onto the symmetric kernels of order `p + q - 2r`. Like the contraction it is meant for
 `r ≤ min p q`. -/
-noncomputable def symContraction (r : ℕ) {p q : ℕ} (f : Lp ℝ 2 (kernelMeasure μ p))
+noncomputable def _root_.MeasureTheory.Measure.symContraction (r : ℕ) {p q : ℕ}
+    (f : Lp ℝ 2 (kernelMeasure μ p))
     (g : Lp ℝ 2 (kernelMeasure μ q)) : Lp ℝ 2 (kernelMeasure μ (p + q - 2 * r)) :=
   (symmetricKernels μ (p + q - 2 * r)).starProjection (contraction μ r f g)
 
@@ -169,25 +170,25 @@ section
 variable {p q r : ℕ} (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q))
 
 theorem _root_.MeasureTheory.Lp.symContraction_def :
-    symContraction μ r f g =
+    μ.symContraction r f g =
       (symmetricKernels μ (p + q - 2 * r)).starProjection (contraction μ r f g) :=
   (rfl)
 
 /-- The symmetrized contraction is a symmetric kernel. -/
 @[simp]
 theorem _root_.MeasureTheory.Lp.symContraction_mem_symmetricKernels :
-    symContraction μ r f g ∈ symmetricKernels μ (p + q - 2 * r) :=
+    μ.symContraction r f g ∈ symmetricKernels μ (p + q - 2 * r) :=
   Submodule.starProjection_apply_mem _ _
 
 /-- Symmetrization does not increase the norm: `‖sym(f ⊗ᵣ g)‖ ≤ ‖f ⊗ᵣ g‖`. -/
 theorem _root_.MeasureTheory.Lp.norm_symContraction_le :
-    ‖symContraction μ r f g‖ ≤ ‖contraction μ r f g‖ :=
+    ‖μ.symContraction r f g‖ ≤ ‖contraction μ r f g‖ :=
   Submodule.norm_starProjection_apply_le _ _
 
 variable {f g} in
 /-- The symmetrized contraction is the contraction exactly when the latter is symmetric. -/
 theorem symContraction_eq_contraction_iff :
-    symContraction μ r f g = contraction μ r f g ↔
+    μ.symContraction r f g = contraction μ r f g ↔
       contraction μ r f g ∈ symmetricKernels μ (p + q - 2 * r) :=
   Submodule.starProjection_eq_self_iff
 
@@ -196,7 +197,8 @@ end
 variable (μ) in
 /-- For `r ≤ min p q`, the symmetrized contraction `(f, g) ↦ sym(f ⊗ᵣ g)` as a continuous bilinear
 map, of norm at most `1`. -/
-noncomputable def symContractionL [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q) :
+noncomputable def _root_.MeasureTheory.Measure.symContractionL [SigmaFinite μ] {p q r : ℕ}
+    (hr : r ≤ min p q) :
     Lp ℝ 2 (kernelMeasure μ p) →L[ℝ] Lp ℝ 2 (kernelMeasure μ q) →L[ℝ]
       Lp ℝ 2 (kernelMeasure μ (p + q - 2 * r)) :=
   ContinuousLinearMap.compL ℝ _ _ _ (symmetricKernels μ (p + q - 2 * r)).starProjection ∘L
@@ -206,12 +208,12 @@ noncomputable def symContractionL [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min
 @[simp]
 theorem symContractionL_apply [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q)
     (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)) :
-    symContractionL μ hr f g = symContraction μ r f g := by
-  simp [symContractionL, Lp.symContraction_def]
+    μ.symContractionL hr f g = μ.symContraction r f g := by
+  simp [Measure.symContractionL, Lp.symContraction_def]
 
 /-- The bundled symmetrized contraction has operator norm at most `1`. -/
 theorem norm_symContractionL_le [SigmaFinite μ] {p q r : ℕ} (hr : r ≤ min p q) :
-    ‖symContractionL μ hr‖ ≤ 1 :=
+    ‖μ.symContractionL hr‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound₂ _ zero_le_one fun f g ↦ by
     rw [symContractionL_apply, one_mul]
     exact (Lp.norm_symContraction_le f g).trans (norm_contraction_le hr f g)
@@ -222,7 +224,7 @@ theorem IsMultipleWienerIntegral.apply_symContraction {Ω : Type*} {mΩ : Measur
     {I : (q : ℕ) → Lp ℝ 2 (kernelMeasure μ q) →L[ℝ] Lp ℝ 2 P}
     (hI : IsMultipleWienerIntegral μ W P I) (r : ℕ) {p q : ℕ} (f : Lp ℝ 2 (kernelMeasure μ p))
     (g : Lp ℝ 2 (kernelMeasure μ q)) :
-    I (p + q - 2 * r) (symContraction μ r f g) = I (p + q - 2 * r) (contraction μ r f g) := by
+    I (p + q - 2 * r) (μ.symContraction r f g) = I (p + q - 2 * r) (contraction μ r f g) := by
   rw [Lp.symContraction_def, hI.apply_starProjection]
 
 end TauCeti
