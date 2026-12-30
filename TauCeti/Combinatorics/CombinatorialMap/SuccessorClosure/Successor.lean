@@ -119,6 +119,17 @@ theorem closureSucc_eq_some_facePerm (hA : M.facePerm d ∈ A) (hℓ : ℓ (M.fa
   rw [closureSucc_def]
   exact nextVisit_of_apply_mem ⟨hA, hℓ⟩
 
+/-- If the corner `φⁿ d` has the label of `d` and no active corner of label `ℓ d - 1` is met on the
+way from `d` to it, then the two corners have the same successor, or both have none. -/
+theorem closureSucc_iterate_facePerm {n : ℕ} (hℓ : ℓ (M.facePerm^[n] d) = ℓ d)
+    (h : ∀ i, 0 < i → i < n → M.facePerm^[i] d ∈ A → ℓ (M.facePerm^[i] d) ≠ ℓ d - 1) :
+    M.closureSucc ℓ A (M.facePerm^[n] d) = M.closureSucc ℓ A d := by
+  rw [closureSucc_def, closureSucc_def, hℓ]
+  refine nextVisit_iterate fun i hi hin ⟨hiA, hiℓ⟩ ↦ ?_
+  obtain hin | rfl := hin.lt_or_eq
+  · exact h i hi hin hiA hiℓ
+  · omega
+
 /-- Without active corners, there is no successor. -/
 @[simp]
 theorem closureSucc_empty : M.closureSucc ℓ ∅ d = none :=

@@ -30,6 +30,8 @@ Stacks, Tags 063K and 063M; Fulton, Appendix B.7.1). Over an affine open `U` on 
   sheaf of a regular immersion is finite locally free.
 * `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.conormal`: the conormal sheaf of a regular
   immersion of codimension `d`, as a finite locally free sheaf of rank `d`.
+* `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.isVectorBundleOfRank_conormal`: the same fact
+  as a property of the module `I/I²`.
 * `AlgebraicGeometry.Scheme.Hom.IsRegularImmersion.toQuasicoherentConormalIso`: the
   identification of `IsRegularImmersion.conormal`, as a quasicoherent sheaf, with `I/I²`.
 
@@ -103,6 +105,12 @@ noncomputable def conormal (h : i.IsRegularImmersion d) : FiniteLocallyFreeSheaf
 @[simp]
 theorem conormal_obj_obj (h : i.IsRegularImmersion d) : h.conormal.obj.obj = i.conormal.obj :=
   (rfl)
+
+/-- The conormal sheaf of a regular immersion of codimension `d` is a vector bundle of rank `d`. -/
+theorem isVectorBundleOfRank_conormal (h : i.IsRegularImmersion d) :
+    Scheme.Modules.isVectorBundleOfRank X d i.conormalModule := by
+  have h' := h.conormal.isVectorBundleOfRank_obj_obj
+  rwa [h.conormal_obj_obj] at h'
 
 /-- The conormal sheaf of a regular immersion, as a finite locally free sheaf, is the conormal
 sheaf `I/I²`. -/

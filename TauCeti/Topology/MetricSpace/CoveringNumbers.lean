@@ -25,6 +25,8 @@ theorem into a bound on the size of a net.
 ## Main results
 
 * `Metric.coveringNumber_union_le`: the covering number is subadditive under union.
+* `Isometry.coveringNumber_image_eq`: an isometry preserves covering numbers, also when it is not
+  injective.
 * `Metric.coveringNumber_le_encard_of_subset_biUnion`: a cover of a set by an indexed family of
   sets of diameter at most `ε` bounds its covering number at radius `ε` by the size of the index
   set.
@@ -103,6 +105,21 @@ theorem exists_finset_isCover_isSeparated_card_eq_packingNumber {X : Type*}
 end TauCeti
 
 namespace Metric
+
+/-- An isometry between pseudo-emetric spaces preserves covering numbers. Unlike Mathlib's
+`Isometry.coveringNumber_image'`, this does not assume that the isometry is injective. -/
+theorem _root_.Isometry.coveringNumber_image_eq {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {f : X → Y} (hf : Isometry f) (ε : ℝ≥0) (A : Set X) :
+    coveringNumber ε (f '' A) = coveringNumber ε A := by
+  refine le_antisymm (le_iInf₂ fun C hCA ↦ le_iInf fun hC ↦ ?_)
+    (le_iInf₂ fun C hCA ↦ le_iInf fun hC ↦ ?_)
+  · exact (((hf.isCover_image_iff C).2 hC).coveringNumber_le_encard (image_mono hCA)).trans
+      (encard_image_le f C)
+  · -- a cover of the image lifts to a cover of `A` with as many points
+    obtain ⟨D, hDA, hD⟩ := SurjOn.exists_bijOn_subset hCA
+    rw [← hD.image_eq] at hC ⊢
+    rw [hD.injOn.encard_image]
+    exact ((hf.isCover_image_iff D).1 hC).coveringNumber_le_encard hDA
 
 /-- The covering number of `A ∪ B` at radius `ε` is at most the sum of the covering numbers
 of `A` and `B` at the same radius. -/

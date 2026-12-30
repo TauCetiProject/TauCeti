@@ -9,6 +9,7 @@ public import TauCeti.Probability.LevyProcesses.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.ReflectFrom
 import TauCeti.Probability.LevyProcesses.CadlagLaw
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # The strong Markov property of a Lévy process reflected at its running infimum
@@ -76,7 +77,10 @@ theorem reflected_strongMarkov (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P)
         fun ω ↦ (Cadlag.reflected (Y ω)).isCadlag.isRightContinuous) hτ
   have hf : Measurable fun p : ℝ × Cadlag ℝ ↦ G (Cadlag.reflectFrom p.1 p.2) :=
     hG.comp <| .of_eval fun t ↦ (Cadlag.measurable_eval t).comp Cadlag.measurable_reflectFrom₂
-  simpa only [Cadlag.reflected_add] using hY.setLIntegral_prodMk_restart hℱ hindep hτ hfin hZ hA hf
+  -- `τ` is also a stopping time of the right-continuous hull, with a larger σ-algebra.
+  have hle := hτ.measurableSpace_mono_filtration ℱ.le_rightCont
+  simpa only [Cadlag.reflected_add] using hY.setLIntegral_prodMk_restart hℱ hindep
+    (hτ.mono_filtration ℱ.le_rightCont) hfin (hZ.mono hle le_rfl) (hle A hA) hf
 
 /-- **The reflected process starts afresh from its zeros.** Under the hypotheses of
 `TauCeti.IsLevyProcessInLaw.reflected_strongMarkov`, suppose that the reflected path vanishes at `τ`

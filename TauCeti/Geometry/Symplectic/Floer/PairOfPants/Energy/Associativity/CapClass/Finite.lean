@@ -185,7 +185,7 @@ theorem finite_range_associativityGlue_of_floer (hω : ω.IsNondegenerate)
 closed nondegenerate two-form on a closed manifold `M`, and let the Hamiltonians, the compact set
 `P` of parameters and the structures `J_{L,τ}` be as in `finite_range_associativityGlue_of_floer`.
 Let `u_i` be smooth solutions of the Floer equation `(du - X_{K_{L_i,τ_i}})^{0,1} = 0` for
-`J_{L_i,τ_i}`, with `(L_i, τ_i) ∈ P` and integrable area densities, whose loops along the ends
+`J_{L_i,τ_i}`, with `(L_i, τ_i) ∈ P` and integrable energy densities, whose loops along the ends
 converge in `C¹` to contractible loops `γ₁`, `γ₂`, `γ₃` at the inputs and `γ` at the output. Let `a`
 be a homomorphism on `H₂(M; ℤ)` which is the integral of `ω` on spherical classes, and let `κ₁`,
 `κ₂`, `κ₃` and `κ` be cap classes of the four loops. Then for every `Λ` only finitely many classes
@@ -236,8 +236,11 @@ theorem finite_setOf_associativityGlue_vsub_area_lt_of_floer {hσ : IsSmoothForm
               (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ associativityPerturbation H Hout G G' (L i) (τ i)
               (Complex.equivRealProdCLM.symm z) x Complex.I) (u i) z).toLinearMap)
-    (hA : ∀ i, IntegrableOn (fun z ↦ ω.val (u i z)
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u i) z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I (u i) z (0, 1)])
+    (hE : ∀ i, IntegrableOn (ω.floerEnergyDensity
+        (fun z x ↦ associativityPerturbation H Hout G G' (L i) (τ i)
+          (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ associativityPerturbation H Hout G G' (L i) (τ i)
+          (Complex.equivRealProdCLM.symm z) x Complex.I) (u i))
       (movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L i)) / 4) (τ i))))
     (hγ₁ : ∀ i, ∀ t : unitInterval, Tendsto (u i ∘ realChart (fun w ↦
       associativityCenter (Real.exp (-(2 * π * L i)) / 4) (τ i) 0 +
@@ -291,14 +294,10 @@ theorem finite_setOf_associativityGlue_vsub_area_lt_of_floer {hσ : IsSmoothForm
   obtain ⟨g₂, hg₂⟩ := hin i 1
   obtain ⟨g₃, hg₃⟩ := hin i 2
   obtain ⟨g, hg⟩ := hout i
-  have hint := hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
-    hHs₁ hHout hHouts₁ hG hGs hG' hG's hL (τ i) hB hBout hBG hBG' ((hu i).of_le (by simp))
-    (by simpa only [eval₂_mfderiv_stdComplexLine] using hA i) (fun z hz ↦ hJt _ (hp i) z hz _)
-    (hfloer i)
   have hle := (abs_le.1 (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_action_le
-    hH hHs₁ hHout hHouts₁ hG hGs hG' hG's hL hB hBout hBG hBG' (hu i) hint (hA i) (hγ₁ i) (hγ₂ i)
+    hH hHs₁ hHout hHouts₁ hG hGs hG' hG's hL hB hBout hBG hBG' (hu i) (hE i) (hγ₁ i) (hγ₂ i)
     (hγ₃ i) (hγ i) hg₁ hg₂ hg₃ hg ha hc₁ hc₂ hc₃ hc κ₁ κ₂ κ₃ κ)).2
-  rw [← ofReal_integral_eq_lintegral_ofReal hint ((ae_restrict_iff'
+  rw [← ofReal_integral_eq_lintegral_ofReal (hE i) ((ae_restrict_iff'
     (isOpen_movingEndsDomain _).measurableSet).2 (.of_forall fun z hz ↦
       floerEnergyDensity_nonneg hω (hJt _ (hp i) z hz _) (hfloer i z hz)))]
   exact ENNReal.ofReal_le_ofReal (by linarith)

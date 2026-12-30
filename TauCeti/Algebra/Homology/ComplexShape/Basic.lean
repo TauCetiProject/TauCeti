@@ -19,7 +19,9 @@ neighbour without splitting on `n`.
 Several constructions on homological complexes, such as the short exact sequence of a mapping
 cone, assume that every index of the complex shape is the target of a relation. This holds for
 `ComplexShape.down ℕ` (`ComplexShape.down_nat_exists_rel`), and under it every index `i` is
-related from `c.prev i` (`ComplexShape.rel_prev_of_forall_exists_rel`).
+related from `c.prev i` (`ComplexShape.rel_prev_of_forall_exists_rel`). Dually, if every index is
+the source of a relation, then every index `i` is related to `c.next i`
+(`ComplexShape.rel_next_of_forall_exists_rel`).
 -/
 
 public section
@@ -35,6 +37,12 @@ theorem ComplexShape.rel_prev_of_forall_exists_rel {ι : Type*} {c : ComplexShap
     (hc : ∀ j, ∃ i, c.Rel i j) (i : ι) : c.Rel (c.prev i) i := by
   obtain ⟨i', hi'⟩ := hc i
   rwa [c.prev_eq' hi']
+
+/-- If every index is the source of a relation, then each index `i` is related to `c.next i`. -/
+theorem ComplexShape.rel_next_of_forall_exists_rel {ι : Type*} {c : ComplexShape ι}
+    (hc : ∀ i, ∃ j, c.Rel i j) (i : ι) : c.Rel i (c.next i) := by
+  obtain ⟨j, hj⟩ := hc i
+  rwa [c.next_eq' hj]
 
 /-- Every degree of a chain complex indexed by `ℕ` is the target of the differential from the
 next degree. -/

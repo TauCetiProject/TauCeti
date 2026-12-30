@@ -21,7 +21,11 @@ between the midpoints of the two vertical sides:
   direction `1`;
 * at the time `1` it is back at the center with direction `−1`
   (`TauCeti.Examples.UnitSquare.one_vadd_centerState`);
-* at the time `2` it is back at `z₀` (`TauCeti.Examples.UnitSquare.two_vadd_centerState`).
+* at the time `2` it is back at `z₀` (`TauCeti.Examples.UnitSquare.two_vadd_centerState`);
+* at the time `-1` it is at the center with direction `−1`
+  (`TauCeti.Examples.UnitSquare.neg_one_vadd_centerState`), which is also the state obtained by
+  reversing `z₀`, flowing for the time `1` and reversing again
+  (`TauCeti.Examples.UnitSquare.flip_one_vadd_flip_centerState`).
 
 The computation uses the horizontal free flights of the square
 (`TauCeti.Examples.UnitSquare.flightTime_one`, `TauCeti.Examples.UnitSquare.flightTime_neg_one`).
@@ -143,5 +147,20 @@ theorem two_vadd_centerState : (2 : ℝ) +ᵥ centerState = centerState := by
     · rfl
   · rw [hτ']
     norm_num
+
+/-- **At the time `-1` the state is at the center, with direction `−1`.** -/
+theorem neg_one_vadd_centerState :
+    (-1 : ℝ) +ᵥ centerState = PhaseSpace.mk (centerPoint, -1) := by
+  calc (-1 : ℝ) +ᵥ centerState = (-1 : ℝ) +ᵥ ((2 : ℝ) +ᵥ centerState) := by
+        rw [two_vadd_centerState]
+    _ = (1 : ℝ) +ᵥ centerState := by rw [← add_vadd]; norm_num
+    _ = _ := one_vadd_centerState
+
+/-- **Reversibility at the center of the square**: reversing the state, flowing for the time `1` and
+reversing again gives the state at the time `-1`. -/
+theorem flip_one_vadd_flip_centerState :
+    PhaseSpace.flip ((1 : ℝ) +ᵥ PhaseSpace.flip centerState) =
+      PhaseSpace.mk (centerPoint, -1) := by
+  rw [PhaseSpace.flip_vadd, PhaseSpace.flip_flip, neg_one_vadd_centerState]
 
 end TauCeti.Examples.UnitSquare

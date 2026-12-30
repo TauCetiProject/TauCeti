@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.InvariantDesc
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Basic
 
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.FieldPoints
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Field.Points
 
 /-!
 # An fppf covering family for the cyclic moduli problem

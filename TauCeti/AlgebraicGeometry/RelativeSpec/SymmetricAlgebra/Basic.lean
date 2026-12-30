@@ -173,7 +173,7 @@ correspond to morphisms of `𝒪_X`-modules `F ⟶ q_* 𝒪_T`. Its components a
 `relativeSpecSymmetricAlgebraHomEquiv`. -/
 def relativeSpecSymmetricAlgebraHomIso :
     (symmetricAlgebra X).op ⋙ relativeSpec X ⋙ MorphismProperty.Over.forget _ _ X ⋙ yoneda ≅
-      (ObjectProperty.ι _ : QuasicoherentSheaf X ⥤ X.Modules).op ⋙ coyoneda ⋙
+      (QuasicoherentSheaf.toModules X).op ⋙ coyoneda ⋙
         (Functor.whiskeringLeft _ _ _).obj (overFunctions X ⋙ CommMon.forget X.Modules) :=
   NatIso.ofComponents (fun F ↦ NatIso.ofComponents (fun T ↦
     (relativeSpecSymmetricAlgebraHomEquiv F.unop T.unop).toIso)

@@ -20,6 +20,7 @@ compact operators on a Hilbert space `H` this is the Calkin extension, since `�
 
 * `TauCeti.CoronaAlgebra A`: the corona algebra, a unital C⋆-algebra.
 * `TauCeti.CoronaAlgebra.exact_coeHom_mkStarAlgHom`: exactness of the corona extension.
+* `TauCeti.CoronaAlgebra.mkUnitary`: the map from unitary multipliers to corona unitaries.
 * `TauCeti.CoronaAlgebra.subsingleton_iff`: the corona algebra is zero exactly when `A` has a unit.
 
 ## References
@@ -50,6 +51,18 @@ namespace CoronaAlgebra
 theorem exact_coeHom_mkStarAlgHom :
     Function.Exact (coeHom : A →⋆ₙₐ[ℂ] 𝓜(ℂ, A)) (mkStarAlgHom (coeTwoSidedIdeal ℂ A)) :=
   fun m ↦ by simp [eq_zero_iff_mem]
+
+/-- The homomorphism from the unitary group of the multiplier algebra to that of the corona algebra
+induced by the quotient map. -/
+def mkUnitary : unitary 𝓜(ℂ, A) →⋆* unitary (CoronaAlgebra A) :=
+  Unitary.map (StarMonoidHom.ofClass (mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ A)))
+
+variable {A} in
+@[simp]
+theorem coe_mkUnitary (u : unitary 𝓜(ℂ, A)) :
+    (mkUnitary A u : CoronaAlgebra A) =
+      TwoSidedIdeal.Quotient.mk (coeTwoSidedIdeal ℂ A) (u : 𝓜(ℂ, A)) := by
+  simp [mkUnitary]
 
 variable {A} in
 /-- The corona algebra is zero exactly when `A` has a unit. -/

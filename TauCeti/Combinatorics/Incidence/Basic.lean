@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Density
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Combinatorics.Enumerative.DoubleCounting
 import TauCeti.Combinatorics.SimpleGraph.Density
@@ -40,6 +41,14 @@ with two degrees of freedom.
   `k` given distinct points of `P`, then `incidences P Γ ≤ (k - 1) * #Γ + s * #P ^ k`.
 * `Finset.incidences_le_mul_card_add_mul_pow_mul_card`: under the same condition, for every `k`
   and `#P ≤ M`, `incidences P Γ ≤ (k - 1) * #Γ + s * M ^ (k - 1) * #P`.
+* `Finset.incidences_le_mul_card_add_mul_pow_mul_card_of_cells`: under the same condition, if the
+  points are divided into cells with at most `M` points of `P` in each, and each member meets `P` in
+  at most `B` cells, then `incidences P Γ ≤ (k - 1) * (B * #Γ) + s * M ^ (k - 1) * #P`.
+* `Finset.HasDegreesOfFreedom.incidences_le_card_add_mul_sq`,
+  `Finset.HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow`,
+  `Finset.HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow_mul_card` and
+  `Finset.HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow_mul_card_of_cells`: the same bounds
+  for a family with `k` degrees of freedom and multiplicity `s`.
 * `Finset.hasDegreesOfFreedom_iff_of_lt`: for `1 ≤ s < k`, a family has `k` degrees of freedom
   with multiplicity `s` if and only if two distinct members share at most `s` points.
 * `Finset.hasDegreesOfFreedom_two_one_iff`: a family has two degrees of freedom with multiplicity
@@ -48,6 +57,11 @@ with two degrees of freedom.
   an affine space over a division ring has two degrees of freedom with multiplicity one.
 * `Finset.finite_richPoints`: if two distinct members of a family share only finitely many points,
   then only finitely many points lie on two or more members.
+* `Finset.mul_card_le_incidences_of_subset_richPoints`: if every point of `P` lies on at least `r`
+  members of `Γ`, then `r * #P ≤ incidences P Γ`.
+* `Finset.sub_one_mul_card_le_of_subset_richPoints` and
+  `Finset.HasDegreesOfFreedom.sub_one_mul_card_le_of_subset_richPoints`: if, moreover, two distinct
+  members of `Γ` share at most `s` points of `P`, then `(r - 1) * #P ≤ s * #Γ ^ 2`.
 
 ## Implementation notes
 
@@ -206,6 +220,23 @@ theorem HasDegreesOfFreedom.mono {Γ : Finset β} {k s s' : ℕ} (h : HasDegrees
     (h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne).trans (Nat.cast_le.2 hs)
   encard_setOf_forall_mem_le T hT := (h.encard_setOf_forall_mem_le T hT).trans (Nat.cast_le.2 hs)
 
+/-- An injective map of the members that preserves the points on each member of a family with `k`
+degrees of freedom gives a family with `k` degrees of freedom, with the same multiplicity. -/
+theorem HasDegreesOfFreedom.map {β' : Type*} [Membership α β'] {Γ : Finset β} {k s : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) (g : β ↪ β') (hg : ∀ γ ∈ Γ, ∀ p : α, p ∈ g γ ↔ p ∈ γ) :
+    HasDegreesOfFreedom (Γ.map g) k s where
+  encard_setOf_mem_and_mem_le := by
+    simp only [forall_mem_map]
+    intro γ hγ γ' hγ' hne
+    simpa only [hg γ hγ, hg γ' hγ'] using
+      h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' (ne_of_apply_ne g hne)
+  encard_setOf_forall_mem_le T hT := by
+    refine (Set.encard_le_encard ?_).trans
+      ((Set.encard_image_le g _).trans (h.encard_setOf_forall_mem_le T hT))
+    rintro _ ⟨hgγ, hTγ⟩
+    obtain ⟨γ, hγ, rfl⟩ := mem_map.1 hgγ
+    exact ⟨γ, ⟨hγ, fun p hp => (hg γ hγ p).1 (hTγ p hp)⟩, rfl⟩
+
 /-- For `1 ≤ s < k`, a finite family has `k` degrees of freedom with multiplicity `s` if and only
 if two distinct members share at most `s` points: then at most one member contains `k` given
 distinct points. -/
@@ -285,6 +316,84 @@ theorem incidences_le_mul_card_add_mul_pow (P : Finset α) (Γ : Finset β) {k s
   (incidences_le_mul_card_add_mul_pow_mul_card P Γ h le_rfl).trans_eq <| by
     rw [mul_assoc, ← pow_succ, Nat.sub_add_cancel hk]
 
+/-- The second elementary bound for incidences, summed over the cells of a partition of the points.
+Let `c` assign a cell to each point, so that each cell contains at most `M` points of `P` and each
+member of `Γ` meets `P` in at most `B` cells. If at most `s` members of `Γ` contain `k` given
+distinct points of `P`, then `P` and `Γ` have at most
+`(k - 1) * (B * #Γ) + s * M ^ (k - 1) * #P` incidences. -/
+theorem incidences_le_mul_card_add_mul_pow_mul_card_of_cells {κ : Type*} [DecidableEq κ]
+    [∀ γ : β, DecidablePred fun p : α => p ∈ γ] (P : Finset α) (Γ : Finset β) (c : α → κ)
+    {k s M B : ℕ}
+    (h : ∀ T : Finset α, T ⊆ P → #T = k → {γ : β | γ ∈ Γ ∧ ∀ p ∈ T, p ∈ γ}.encard ≤ s)
+    (hM : ∀ i, #{p ∈ P | c p = i} ≤ M) (hB : ∀ γ ∈ Γ, #({p ∈ P | p ∈ γ}.image c) ≤ B) :
+    incidences P Γ ≤ (k - 1) * (B * #Γ) + s * M ^ (k - 1) * #P := by
+  classical
+  -- The members that meet the points of `P` in the cell `i`.
+  let Δ (i : κ) : Finset β := {γ ∈ Γ | i ∈ {p ∈ P | p ∈ γ}.image c}
+  have hcell (i : κ) : incidences {p ∈ P | c p = i} Γ ≤
+      (k - 1) * #(Δ i) + s * M ^ (k - 1) * #{p ∈ P | c p = i} := by
+    have hΔ : incidences {p ∈ P | c p = i} Γ = incidences {p ∈ P | c p = i} (Δ i) := by
+      rw [incidences_eq_sum_points, incidences_eq_sum_points]
+      refine sum_congr rfl fun p hp => congrArg card ?_
+      ext γ
+      simp only [mem_filter, mem_image, Δ] at hp ⊢
+      exact ⟨fun hγ => ⟨⟨hγ.1, p, ⟨hp.1, hγ.2⟩, hp.2⟩, hγ.2⟩, fun hγ => ⟨hγ.1.1, hγ.2⟩⟩
+    rw [hΔ]
+    refine incidences_le_mul_card_add_mul_pow_mul_card _ _ (fun T hT hTk => ?_) (hM i)
+    refine (Set.encard_le_encard ?_).trans (h T (hT.trans (filter_subset _ _)) hTk)
+    exact fun γ hγ => ⟨(mem_filter.1 hγ.1).1, hγ.2⟩
+  have hP (p) (hp : p ∈ P) : c p ∈ P.image c := mem_image_of_mem c hp
+  have hsum : ∑ i ∈ P.image c, #(Δ i) ≤ B * #Γ := by
+    calc ∑ i ∈ P.image c, #(Δ i)
+        = ∑ γ ∈ Γ, #{i ∈ P.image c | i ∈ {p ∈ P | p ∈ γ}.image c} :=
+          sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow fun i γ => i ∈ {p ∈ P | p ∈ γ}.image c
+      _ ≤ #Γ • B := sum_le_card_nsmul _ _ _ fun γ hγ =>
+          (card_le_card fun i hi => (mem_filter.1 hi).2).trans (hB γ hγ)
+      _ = B * #Γ := by rw [smul_eq_mul, mul_comm]
+  calc incidences P Γ = ∑ i ∈ P.image c, incidences {p ∈ P | c p = i} Γ := by
+        simp_rw [incidences_eq_sum_points]
+        exact (sum_fiberwise_of_maps_to hP _).symm
+    _ ≤ ∑ i ∈ P.image c, ((k - 1) * #(Δ i) + s * M ^ (k - 1) * #{p ∈ P | c p = i}) :=
+        sum_le_sum fun i _ => hcell i
+    _ = (k - 1) * ∑ i ∈ P.image c, #(Δ i) + s * M ^ (k - 1) * #P := by
+        rw [sum_add_distrib, ← mul_sum, ← mul_sum, ← card_eq_sum_card_fiberwise hP]
+    _ ≤ (k - 1) * (B * #Γ) + s * M ^ (k - 1) * #P := by gcongr
+
+/-- The first elementary bound for incidences, for a family with `k` degrees of freedom and
+multiplicity `s`. -/
+theorem HasDegreesOfFreedom.incidences_le_card_add_mul_sq {Γ : Finset β} {k s : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) (P : Finset α) : incidences P Γ ≤ #P + s * #Γ ^ 2 :=
+  Finset.incidences_le_card_add_mul_sq P Γ fun γ hγ γ' hγ' hne =>
+    (h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne).trans' (Set.encard_le_encard fun _ hp => hp.2)
+
+/-- The second elementary bound for incidences, for a family with `k` degrees of freedom and
+multiplicity `s` and a set of at most `M` points. -/
+theorem HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow_mul_card {Γ : Finset β} {k s M : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) {P : Finset α} (hM : #P ≤ M) :
+    incidences P Γ ≤ (k - 1) * #Γ + s * M ^ (k - 1) * #P :=
+  Finset.incidences_le_mul_card_add_mul_pow_mul_card P Γ
+    (fun T _ hT => h.encard_setOf_forall_mem_le T hT) hM
+
+/-- The second elementary bound for incidences, for a family with `k ≥ 1` degrees of freedom and
+multiplicity `s`. -/
+theorem HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow {Γ : Finset β} {k s : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) (hk : 1 ≤ k) (P : Finset α) :
+    incidences P Γ ≤ (k - 1) * #Γ + s * #P ^ k :=
+  Finset.incidences_le_mul_card_add_mul_pow P Γ hk
+    fun T _ hT => h.encard_setOf_forall_mem_le T hT
+
+/-- The second elementary bound for incidences, summed over the cells of a partition of the points,
+for a family with `k` degrees of freedom and multiplicity `s`. Here `c` assigns a cell to each
+point, each cell contains at most `M` points of `P`, and each member of `Γ` meets `P` in at most `B`
+cells. -/
+theorem HasDegreesOfFreedom.incidences_le_mul_card_add_mul_pow_mul_card_of_cells {κ : Type*}
+    [DecidableEq κ] [∀ γ : β, DecidablePred fun p : α => p ∈ γ] {Γ : Finset β} {k s M B : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) {P : Finset α} (c : α → κ)
+    (hM : ∀ i, #{p ∈ P | c p = i} ≤ M) (hB : ∀ γ ∈ Γ, #({p ∈ P | p ∈ γ}.image c) ≤ B) :
+    incidences P Γ ≤ (k - 1) * (B * #Γ) + s * M ^ (k - 1) * #P :=
+  Finset.incidences_le_mul_card_add_mul_pow_mul_card_of_cells P Γ c
+    (fun T _ hT => h.encard_setOf_forall_mem_le T hT) hM hB
+
 /-- The points lying on at least `k` members of a finite family `Γ`. -/
 def richPoints (Γ : Finset β) (k : ℕ) : Set α :=
   {p | k ≤ {γ | γ ∈ Γ ∧ p ∈ γ}.ncard}
@@ -314,6 +423,16 @@ theorem richPoints_subset_richPoints {Γ Γ' : Finset β} (hΓ : Γ ⊆ Γ') (k 
   rw [mem_richPoints] at hp ⊢
   exact hp.trans (card_le_card (filter_subset_filter _ hΓ))
 
+/-- An injective map of the members that preserves the points on each member preserves the rich
+points. -/
+theorem richPoints_map {β' : Type*} [Membership α β'] (g : β ↪ β') (Γ : Finset β) (k : ℕ)
+    (hg : ∀ γ ∈ Γ, ∀ p : α, p ∈ g γ ↔ p ∈ γ) :
+    richPoints (Γ.map g) k = (richPoints Γ k : Set α) := by
+  classical
+  ext p
+  rw [mem_richPoints, mem_richPoints, filter_map, card_map]
+  exact Eq.to_iff (congrArg (k ≤ #·) (filter_congr fun γ hγ => hg γ hγ p))
+
 /-- No point lies on more members than the family has. -/
 theorem richPoints_eq_empty {Γ : Finset β} {k : ℕ} (hk : #Γ < k) :
     richPoints Γ k = (∅ : Set α) := by
@@ -341,6 +460,34 @@ theorem HasDegreesOfFreedom.finite_richPoints {Γ : Finset β} {m s k : ℕ}
     (h : HasDegreesOfFreedom Γ m s) (hk : 2 ≤ k) : (richPoints Γ k : Set α).Finite :=
   Finset.finite_richPoints (fun γ hγ γ' hγ' hne =>
     Set.finite_of_encard_le_coe (h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne)) hk
+
+/-- If every point of `P` lies on at least `r` members of `Γ`, then `P` and `Γ` have at least
+`r * #P` incidences. -/
+theorem mul_card_le_incidences_of_subset_richPoints {P : Finset α} {Γ : Finset β} {r : ℕ}
+    (hP : (P : Set α) ⊆ richPoints Γ r) : r * #P ≤ incidences P Γ := by
+  classical
+  rw [incidences_eq_sum_points, mul_comm, ← smul_eq_mul]
+  exact card_nsmul_le_sum _ _ _ fun p hp => mem_richPoints.1 (hP (mem_coe.2 hp))
+
+/-- A consequence of the first elementary bound for incidences, for a set `P` of points that lie on
+at least `r` members of `Γ`: if two distinct members of `Γ` share at most `s` points of `P`, then
+`(r - 1) * #P ≤ s * #Γ ^ 2`. For `r ≤ 1` the subtraction is truncated and the bound is trivial. -/
+theorem sub_one_mul_card_le_of_subset_richPoints {P : Finset α} {Γ : Finset β} {s r : ℕ}
+    (h : ∀ γ ∈ Γ, ∀ γ' ∈ Γ, γ ≠ γ' → {p : α | p ∈ P ∧ p ∈ γ ∧ p ∈ γ'}.encard ≤ s)
+    (hP : (P : Set α) ⊆ richPoints Γ r) : (r - 1) * #P ≤ s * #Γ ^ 2 := by
+  rw [Nat.sub_one_mul]
+  exact Nat.sub_le_iff_le_add'.2 ((mul_card_le_incidences_of_subset_richPoints hP).trans
+    (incidences_le_card_add_mul_sq P Γ h))
+
+/-- If every point of `P` lies on at least `r` members of a family `Γ` with `k` degrees of freedom
+and multiplicity `s`, then `(r - 1) * #P ≤ s * #Γ ^ 2`. For `r ≤ 1` the subtraction is truncated and
+the bound is trivial. -/
+theorem HasDegreesOfFreedom.sub_one_mul_card_le_of_subset_richPoints {Γ : Finset β} {k s r : ℕ}
+    (h : HasDegreesOfFreedom Γ k s) {P : Finset α} (hP : (P : Set α) ⊆ richPoints Γ r) :
+    (r - 1) * #P ≤ s * #Γ ^ 2 :=
+  Finset.sub_one_mul_card_le_of_subset_richPoints (fun γ hγ γ' hγ' hne =>
+    (h.encard_setOf_mem_and_mem_le γ hγ γ' hγ' hne).trans'
+      (Set.encard_le_encard fun _ hp => hp.2)) hP
 
 end Incidences
 

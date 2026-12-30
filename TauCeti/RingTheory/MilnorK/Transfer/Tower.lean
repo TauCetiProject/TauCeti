@@ -15,11 +15,13 @@ import TauCeti.Algebra.Group.Coprime
 import TauCeti.FieldTheory.IntermediateField.Adjoin.BaseChange
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RingTheory.MilnorK.Transfer.BaseChange
 import TauCeti.RingTheory.MilnorK.Transfer.Norm
+import TauCeti.RingTheory.Polynomial.QuotientSpan
 
 /-!
 # Transfers along towers of simple extensions
@@ -89,6 +91,16 @@ The tower transfer is defined by recursion on the list, the base field changing 
   `res_{F'/F} ∘ N_l = N_{l'} ∘ res_{E'/E}` if `[E' : F'] = [E : F]` and the image `l'`
   of `l` generates `E' / F'`. `TauCeti.MilnorK.degreeMap_towerTransfer_of_comp_algebraMap_eq` is the
   version for field homomorphisms, for instance automorphisms.
+* `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_eq_towerTransfer_of_surjective`: the base
+  field can be replaced by an isomorphic one.
+* `TauCeti.MilnorK.towerTransfer_cons_of_mem_bot`: `N_{a :: l} = N_l` for `a ∈ F`, and
+  `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_finrank_eq_one`: `N_l` does not depend on `l`
+  if `[E : F] = 1`.
+* `TauCeti.MilnorK.towerTransfer_singleton_gen`: for `E = F⟮a⟯`, `N_[a]` is the simple transfer.
+* `TauCeti.MilnorK.towerTransfer_append`: `N_{m ++ l} = N_m ∘ N_l` for generating lists `m` of
+  `K / F` and `l` of `E / K`.
+* `TauCeti.MilnorK.coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue`: `N_[a]` in terms of the
+  residues of a class of `K_{n+1}ᴹ(F(t))`.
 * `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`:
   `res_{M/F} ∘ N_l = [E : F]_i · Σ_σ σ_*` if the minimal polynomials over `F` of the elements of `E`
   split over `M`.
@@ -381,13 +393,11 @@ theorem degreeMap_algebraMap_towerTransfer_of_finrank_eq {F' E' : Type v} [Field
     have hl' : adjoin F'⟮algebraMap E E' a⟯ {b | b ∈ l.map (algebraMap E E')} = ⊤ :=
       adjoin_list_cons_eq_top_iff.1 h'
     -- The embedding `F⟮a⟯ → F'⟮a⟯` over `E → E'`.
-    let ψ : F⟮a⟯ →ₐ[F] F'⟮algebraMap E E' a⟯ :=
-      (TauCeti.IntermediateField.adjoinBaseChange F F' (algebraMap E E' a)).comp
-        (adjoinSimpleAlgebraMapEquiv F E' a : F⟮a⟯ →ₐ[F] F⟮algebraMap E E' a⟯)
-    have hψ (y : F⟮a⟯) : (ψ y : E') = algebraMap E E' y := by simp [ψ]
-    let := ψ.toRingHom.toAlgebra
-    have halg : algebraMap F⟮a⟯ F'⟮algebraMap E E' a⟯ = (ψ : F⟮a⟯ →+* _) := rfl
-    have : IsScalarTower F⟮a⟯ F'⟮algebraMap E E' a⟯ E' := .of_algebraMap_eq fun y ↦ (hψ y).symm
+    let ψ := TauCeti.IntermediateField.adjoinAlgebraMapBaseChange F F' E' a
+    let := ψ.toAlgebra
+    have halg : algebraMap F⟮a⟯ F'⟮algebraMap E E' a⟯ = (ψ : F⟮a⟯ →+* _) :=
+      RingHom.algebraMap_toAlgebra _
+    have := TauCeti.IntermediateField.isScalarTower_adjoinAlgebraMapBaseChange F F' E' a
     -- Both steps of the tower preserve the degree, since neither can increase it.
     have h₁ : finrank F'⟮algebraMap E E' a⟯ E' ≤ finrank F⟮a⟯ E :=
       TauCeti.IntermediateField.finrank_le_of_adjoin_image_eq_top
@@ -410,7 +420,7 @@ theorem degreeMap_algebraMap_towerTransfer_of_finrank_eq {F' E' : Type v} [Field
     rw [towerTransfer_cons h hl, towerTransfer_cons h' hl', ← ih hl hl' hd₁,
       degreeMap_algebraMap_simpleTransfer_of_minpoly_eq_map ha ha' hmin (ψ : F⟮a⟯ →+* _)
         (ψ.comp_algebraMap.trans (IsScalarTower.algebraMap_eq F F' _))
-        (Subtype.ext (by simp [hψ])), halg]
+        (TauCeti.IntermediateField.adjoinAlgebraMapBaseChange_gen F F' E' a), halg]
 
 /-- **The tower transfer commutes with field homomorphisms** that preserve the degree. Let
 `f : F → F'` and `g : E → E'` be homomorphisms with `g ∘ (F → E) = (F' → E') ∘ f`, where `E' / F'`
@@ -429,6 +439,129 @@ theorem degreeMap_towerTransfer_of_comp_algebraMap_eq {F' E' : Type v} [Field F'
   have : IsScalarTower F F' E' := .of_algebraMap_eq' hfg
   have : IsScalarTower F E E' := .of_algebraMap_eq' rfl
   exact degreeMap_algebraMap_towerTransfer_of_finrank_eq h h' hd x
+
+/-! ### Changing the base field and the generating list -/
+
+/-- If `K` is an intermediate field of `E / F` with `F → K` bijective, then the transfers of `E / F`
+and `E / K` along the same list agree: `res_{K/F} ∘ N_{l/F} = N_{l/K}`. -/
+theorem degreeMap_algebraMap_towerTransfer_eq_towerTransfer_of_surjective {K : Type u} [Field K]
+    [Algebra F K] [Algebra K E] [IsScalarTower F K E] [FiniteDimensional K E]
+    (hs : Function.Surjective (algebraMap F K)) (h : adjoin F {b | b ∈ l} = ⊤)
+    (h' : adjoin K {b | b ∈ l} = ⊤) {n : ℕ} (x : degree E n) :
+    degreeMap (algebraMap F K) n (towerTransfer h n x) = towerTransfer h' n x := by
+  have h₂ : adjoin K {b | b ∈ l.map (algebraMap E E)} = ⊤ := by simpa using h'
+  have hd : finrank K E = finrank F E := by
+    rw [← finrank_mul_finrank F K E, Algebra.finrank_eq_one_iff_bijective_algebraMap.2
+      ⟨(algebraMap F K).injective, hs⟩, one_mul]
+  simpa using degreeMap_algebraMap_towerTransfer_of_finrank_eq h h₂ hd x
+
+/-- If `[E : F] = 1` then `N_l` does not depend on `l`: it is the inverse of `K_nᴹ(F) ≃ K_nᴹ(E)`. -/
+theorem towerTransfer_eq_towerTransfer_of_finrank_eq_one (hd : finrank F E = 1)
+    (h : adjoin F {b | b ∈ l} = ⊤) (h' : adjoin F {b | b ∈ l'} = ⊤) {n : ℕ} (x : degree E n) :
+    towerTransfer h n x = towerTransfer h' n x := by
+  have hb := Algebra.finrank_eq_one_iff_bijective_algebraMap.1 hd
+  apply degreeMap_injective_of_comp_eq_id (RingEquiv.symm_comp (RingEquiv.ofBijective _ hb)) n
+  exact (degreeMap_algebraMap_towerTransfer_of_surjective h hb.2 x).trans
+    (degreeMap_algebraMap_towerTransfer_of_surjective h' hb.2 x).symm
+
+/-- An element of the base field can be removed from the list: `N_{a :: l} = N_l` for `a ∈ F`. -/
+theorem towerTransfer_cons_of_mem_bot (ha : a ∈ (⊥ : IntermediateField F E))
+    (h : adjoin F {b | b ∈ a :: l} = ⊤) (h' : adjoin F {b | b ∈ l} = ⊤) {n : ℕ} (x : degree E n) :
+    towerTransfer h n x = towerTransfer h' n x := by
+  have h₁ := adjoin_list_cons_eq_top_iff.1 h
+  have hs : Function.Surjective (algebraMap F F⟮a⟯) := fun y ↦ by
+    obtain ⟨z, hz⟩ := mem_bot.1 ((adjoin_simple_eq_bot_iff.2 ha).le y.property)
+    exact ⟨z, Subtype.ext hz⟩
+  rw [towerTransfer_cons h h₁,
+    ← degreeMap_algebraMap_towerTransfer_eq_towerTransfer_of_surjective hs h' h₁,
+    simpleTransfer_degreeMap_algebraMap_of_mem_bot _ ha]
+
+omit [FiniteDimensional F E] in
+/-- The tower transfer of `F⟮a⟯ / F` along its distinguished generator is the simple transfer. -/
+theorem towerTransfer_singleton_gen [FiniteDimensional F F⟮a⟯] (ha : IsIntegral F a)
+    (h : adjoin F {b | b ∈ [AdjoinSimple.gen F a]} = ⊤) {n : ℕ} (x : degree F⟮a⟯ n) :
+    towerTransfer h n x = simpleTransfer ha n x := by
+  have h' := adjoin_list_cons_eq_top_iff.1 h
+  rw [← degreeMap_algebraMap_towerTransfer_nil h' x, towerTransfer_singleton_degreeMap_algebraMap]
+  simpa using degreeMap_algebraMap_simpleTransfer_of_minpoly_eq_map (F' := F)
+    (.of_finite F (AdjoinSimple.gen F a)) ha (by simp [minpoly_gen])
+    (algebraMap F⟮AdjoinSimple.gen F a⟯ F⟮a⟯) (by ext; simp) (AdjoinSimple.algebraMap_gen F _)
+    (towerTransfer h' n x)
+
+/-- **Transitivity of the tower transfer**: if `m` generates `K / F` and `l` generates `E / K`, then
+`N_{m ++ l} = N_m ∘ N_l`, where on the left `m` is read in `E`. -/
+theorem towerTransfer_append {K : Type u} [Field K] [Algebra F K] [Algebra K E]
+    [IsScalarTower F K E] [FiniteDimensional F K] [FiniteDimensional K E] {m : List K}
+    (hm : adjoin F {b | b ∈ m} = ⊤) (hl : adjoin K {b | b ∈ l} = ⊤)
+    (h : adjoin F {b | b ∈ m.map (algebraMap K E) ++ l} = ⊤) {n : ℕ} (x : degree E n) :
+    towerTransfer h n x = towerTransfer hm n (towerTransfer hl n x) := by
+  induction m generalizing F with
+  | nil =>
+    have hs : Function.Surjective (algebraMap F K) := fun y ↦ by
+      simpa [mem_bot] using hm.ge (mem_top (x := y))
+    rw [← degreeMap_algebraMap_towerTransfer_eq_towerTransfer_of_surjective hs (l := l) h hl x,
+      towerTransfer_nil_degreeMap_algebraMap hm]
+  | cons a m ih =>
+    have hm' := adjoin_list_cons_eq_top_iff.1 hm
+    have h' : adjoin F⟮algebraMap K E a⟯ {b | b ∈ m.map (algebraMap K E) ++ l} = ⊤ :=
+      adjoin_list_cons_eq_top_iff.1 h
+    -- Identify `F⟮a⟯ ⊆ K` with the subfield `F⟮a⟯` of `E`.
+    let e : F⟮a⟯ ≃ₐ[F] F⟮algebraMap K E a⟯ := adjoinSimpleAlgebraMapEquiv F E a
+    have : FiniteDimensional F⟮a⟯ E := .trans F⟮a⟯ K E
+    let := (e : F⟮a⟯ →+* F⟮algebraMap K E a⟯).toAlgebra
+    have : IsScalarTower F⟮a⟯ F⟮algebraMap K E a⟯ E := .of_algebraMap_eq fun y ↦
+      (IsScalarTower.algebraMap_apply F⟮a⟯ K E y).trans
+        (coe_adjoinSimpleAlgebraMapEquiv_apply F E a y).symm
+    have h'' : adjoin F⟮a⟯ {b | b ∈ m.map (algebraMap K E) ++ l} = ⊤ := by
+      simpa using TauCeti.IntermediateField.adjoin_image_eq_top_of_ringEquiv
+        (e.symm : F⟮algebraMap K E a⟯ →+* F⟮a⟯) (RingEquiv.refl E) (fun c ↦ by
+          obtain ⟨c, rfl⟩ := e.surjective c
+          simp [e, IsScalarTower.algebraMap_apply F⟮a⟯ K E]) h'
+    have ha : IsIntegral F (algebraMap K E a) := .of_finite F _
+    rw [towerTransfer_cons hm hm', ← ih hm' h'']
+    refine (towerTransfer_cons h h' x).trans ?_
+    rw [← degreeMap_algebraMap_towerTransfer_eq_towerTransfer_of_surjective e.surjective h'' h']
+    refine (degreeMap_algebraMap_simpleTransfer_of_minpoly_eq_map (F' := F) (.of_finite F a) ha
+      ?_ (e : F⟮a⟯ →+* F⟮algebraMap K E a⟯) ?_ ?_ _).symm.trans ?_
+    · simpa using minpoly.algebraMap_eq (algebraMap K E).injective a
+    · ext; simp
+    · exact Subtype.ext (by simp [e])
+    · simp
+
+/-! ### Residues -/
+
+/-- **The tower transfer of a simple extension through residues.** Let `a` generate `E / F`, with
+minimal polynomial `π`, and let `e : F[t]/(π) ≃ E` be the isomorphism sending `t` to `a`, which
+exists by `IntermediateField.exists_algEquiv_quotient_minpoly`. If `y ∈ K_{n+1}ᴹ(F(t))` has residue
+`e⁻¹(x)` at `π` and residue zero at every other monic irreducible polynomial, then
+`N_[a](x) = -∂_∞(y)`. -/
+theorem coe_towerTransfer_singleton_eq_neg_ratFuncInftyResidue
+    (h : adjoin F {b | b ∈ [a]} = ⊤) (e : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] E)
+    (he : e (Ideal.Quotient.mk _ X) = a) {n : ℕ} {x : degree E n} {y : degree (RatFunc F) (n + 1)}
+    (hπ : map (e : (F[X] ⧸ Ideal.span {minpoly F a}) →+* E)
+      (ratFuncResidue F (minpoly.irreducible (.of_finite F a)) y) = x)
+    (hp : ∀ p : {π : F[X] // π.Monic ∧ Irreducible π}, (p : F[X]) ≠ minpoly F a →
+      ratFuncResidue F p.property.2 y = 0) :
+    (towerTransfer h n x : MilnorK F) = -ratFuncInftyResidue F y := by
+  have ha : IsIntegral F a := .of_finite F a
+  -- `e` is the isomorphism `ψ` of `F[t]/(π)` with `F⟮a⟯`, followed by the inclusion into `E`.
+  let ψ : (F[X] ⧸ Ideal.span {minpoly F a}) ≃ₐ[F] F⟮a⟯ := adjoinRootEquivAdjoin F ha
+  have hψ : (algebraMap F⟮a⟯ E).comp (ψ : (F[X] ⧸ Ideal.span {minpoly F a}) →+* F⟮a⟯) = e := by
+    refine Ideal.Quotient.ringHom_ext (Polynomial.ringHom_ext (fun c ↦ ?_) ?_)
+    · simp [quotient_mk_C, ← IsScalarTower.algebraMap_apply]
+    · -- `AdjoinRoot.root f` is by definition the class of `X`.
+      have h₁ : ψ (Ideal.Quotient.mk _ X) = AdjoinSimple.gen F a :=
+        adjoinRootEquivAdjoin_apply_root F ha
+      simp [h₁, he]
+  let r : degree (F[X] ⧸ Ideal.span {minpoly F a}) n :=
+    ⟨_, ratFuncResidue_mem_degree (minpoly.irreducible ha) y.property⟩
+  have hx : x = degreeMap (algebraMap F⟮a⟯ E) n (degreeMap (ψ : _ →+* F⟮a⟯) n r) := by
+    rw [degreeMap_degreeMap, hψ]
+    exact Subtype.ext (hπ.symm.trans (coe_degreeMap _ n r).symm)
+  rw [hx, towerTransfer_singleton_degreeMap_algebraMap]
+  refine coe_simpleTransfer_eq_neg_ratFuncInftyResidue ha ?_ hp
+  rw [coe_degreeMap]
+  exact (map_map_of_comp_eq_id (RingHom.ext ψ.symm_apply_apply) _).symm
 
 /-! ### Restriction to a splitting field, and the comparison of two towers -/
 

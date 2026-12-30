@@ -26,10 +26,16 @@ in distinct cells. It also computes the limit of sums over all the cells of the 
 
 ## Main results
 
+* `TauCeti.eventually_exists_mem_of_forall_mem_Ico`: grids of `[a, b]` which contain `b` become fine
+  in `[a, b]` if every `[c, d)` with `a ≤ c < d ≤ b` eventually contains a grid point.
+* `TauCeti.eventually_exists_mem_Ico`: fine grids eventually have a point in `[b, c)`, for `b ∈ J`
+  and `b < c`.
 * `TauCeti.exists_forall_eventually_mem_Ioc`: every time of `J` after `r` eventually lies in a cell
   of the grids.
 * `TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc`: the left endpoint of the cell containing `s` tends
   to `atTop` in `Set.Iio s`. If `s` has an immediate predecessor, it is eventually that predecessor.
+  This only needs that the grids eventually have a point in `[c, d)`, for `c < d` in `J`, and no
+  topology.
 * `TauCeti.tendsto_nhdsWithin_inter_Ici_of_mem_Ioc`: the right endpoint of the cell containing `s`
   converges to `s` from the right.
 * `ContinuousWithinAt.tendsto_prodMk_of_mem_Ioc`: the values of a right-continuous path at the
@@ -54,10 +60,26 @@ variable {X κ : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X] {
   {u : κ → ℕ → X} {N : κ → ℕ} {J S : Set X} {r : X}
 
 /-- Fine grids eventually have a point in `[b, c)`, for `b ∈ J` and `b < c`. -/
-private theorem eventually_exists_mem_Ico
+theorem eventually_exists_mem_Ico
     (hfine : ∀ s ∈ J, ∀ U ∈ 𝓝[J ∩ Ici s] s, ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U)
     {b c : X} (hb : b ∈ J) (hbc : b < c) : ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico b c :=
   hfine b hb _ (mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hbc))
+
+/-- Let `b` be the last point `u k (N k)` of each grid. If every `[c, d)` with `a ≤ c < d ≤ b`
+eventually contains a grid point, then the grids become fine in `[a, b]`. -/
+theorem eventually_exists_mem_of_forall_mem_Ico {a b : X} (hb : ∀ k, u k (N k) = b)
+    (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico c d) :
+    ∀ s ∈ Icc a b, ∀ U ∈ 𝓝[Icc a b ∩ Ici s] s, ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U := by
+  intro s hs U hU
+  obtain rfl | hsb := hs.2.eq_or_lt
+  · have hsU : s ∈ U := mem_of_mem_nhdsWithin (mem_inter hs self_mem_Ici) hU
+    exact .of_forall fun k ↦ ⟨N k, le_rfl, (hb k).ge, (hb k).symm ▸ hsU⟩
+  obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
+  obtain ⟨d, hsd, hdV⟩ := (mem_nhdsGE_iff_exists_Ico_subset' hsb).1 (mem_nhdsWithin_of_mem_nhds hV)
+  filter_upwards [hfine s (min d b) hs.1 (lt_min hsd hsb) (min_le_right _ _)]
+    with k ⟨i, hi, hsi, hid⟩
+  exact ⟨i, hi, hsi, hVU ⟨hdV ⟨hsi, hid.trans_le (min_le_left _ _)⟩,
+    ⟨hs.1.trans hsi, hid.le.trans (min_le_right _ _)⟩, hsi⟩⟩
 
 /-- If the grids become fine in `J`, one can choose for every time `s ∈ S` of `J` after `r` a cell
 of each grid which eventually contains `s`. -/
@@ -78,12 +100,15 @@ theorem exists_forall_eventually_mem_Ioc (hr : r ∈ J) (hSJ : S ⊆ J ∩ Ioi r
   exact hj s k ⟨(hu k (Nat.zero_le _) hi i.zero_le).trans_lt his,
     his'.trans (hu k hi' self_mem_Iic hi')⟩
 
-/-- If the grids become fine, the left endpoint of the cell containing a time `s` tends to `atTop`
-in `Set.Iio s`: it is before `s`, and eventually at least any given time before `s`. If `s` has an
-immediate predecessor, the left endpoint is therefore eventually equal to it. -/
+omit [TopologicalSpace X] [OrderTopology X] in
+/-- If the grids eventually have a point in `[c, d)` for all `c < d` in `J`, the left endpoint of
+the cell containing a time `s` tends to `atTop` in `Set.Iio s`: it is before `s`, and eventually at
+least any given time before `s`. If `s` has an immediate predecessor, the left endpoint is therefore
+eventually equal to it. For grids which become fine in an order topology, the hypothesis on the
+grids is `TauCeti.eventually_exists_mem_Ico`. -/
 theorem tendsto_map_coe_Iio_atTop_of_mem_Ioc [J.OrdConnected] (hr : r ∈ J)
     (hu : ∀ k, MonotoneOn (u k) (Iic (N k)))
-    (hfine : ∀ s ∈ J, ∀ U ∈ 𝓝[J ∩ Ici s] s, ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U)
+    (hfine : ∀ c ∈ J, ∀ d ∈ J, c < d → ∀ᶠ k in l, ∃ i ≤ N k, u k i ∈ Ico c d)
     {s : X} (hs : s ∈ J ∩ Ioi r) {j : κ → ℕ}
     (hj : ∀ᶠ k in l, j k < N k ∧ s ∈ Ioc (u k (j k)) (u k (j k + 1))) :
     Tendsto (fun k ↦ u k (j k)) l (map ((↑) : Iio s → X) atTop) := by
@@ -92,7 +117,7 @@ theorem tendsto_map_coe_Iio_atTop_of_mem_Ioc [J.OrdConnected] (hr : r ∈ J)
   obtain ⟨c, hc⟩ := mem_atTop_sets.1 (mem_map.1 hU)
   have hcs : max r c < s := max_lt hs.2 c.property
   have hcJ : max r c ∈ J := OrdConnected.out ‹_› hr hs.1 ⟨le_max_left _ _, hcs.le⟩
-  filter_upwards [hj, eventually_exists_mem_Ico hfine hcJ hcs]
+  filter_upwards [hj, hfine _ hcJ s hs.1 hcs]
     with k ⟨hjN, hjs, hsj⟩ ⟨i, hi, hci, his⟩
   have hij : i ≤ j k := Nat.le_of_lt_succ ((hu k).reflect_lt hi hjN (his.trans_le hsj))
   exact hc ⟨_, hjs⟩ (((le_max_right _ _).trans hci).trans (hu k hi hjN.le hij))
@@ -125,7 +150,8 @@ theorem _root_.ContinuousWithinAt.tendsto_prodMk_of_mem_Ioc [J.OrdConnected] {E 
     (hj : ∀ᶠ k in l, j k < N k ∧ s ∈ Ioc (u k (j k)) (u k (j k + 1))) :
     Tendsto (fun k ↦ (f (u k (j k)), f (u k (j k + 1)))) l (𝓝 (x, f s)) :=
   ((tendsto_map'_iff.2 hx).comp
-    (tendsto_map_coe_Iio_atTop_of_mem_Ioc hr hu hfine hs hj)).prodMk_nhds
+    (tendsto_map_coe_Iio_atTop_of_mem_Ioc hr hu
+      (fun _ hc _ _ hcd ↦ eventually_exists_mem_Ico hfine hc hcd) hs hj)).prodMk_nhds
       (hf.tendsto.comp (tendsto_nhdsWithin_inter_Ici_of_mem_Ioc hu huJ hfine hs.1 hj))
 
 /-- If the grids become fine, finitely many distinct times eventually lie in distinct cells. -/
