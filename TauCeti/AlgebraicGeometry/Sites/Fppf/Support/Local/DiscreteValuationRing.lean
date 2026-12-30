@@ -9,9 +9,6 @@ public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
 public import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support.Local.DimensionOne
-import TauCeti.GroupTheory.QuotientGroup.KerEquiv
-import TauCeti.RingTheory.DedekindDomain.ValuationOfNeZero
-import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
 /-!
@@ -23,8 +20,9 @@ Let `R` be a discrete valuation ring with fraction field `K` and maximal ideal `
 
 the second isomorphism being the negative of the normalized additive valuation: it is the logarithm
 of the multiplicative `𝔪`-adic valuation, and sends the class of a uniformizer to `-1`. The
-isomorphism `H¹_𝔪(R, 𝔾_m) ≃ Kˣ / Rˣ` holds for every local domain of dimension one, and is
-`TauCeti.localFppfCohomology.quotientUnitsEquiv`.
+isomorphism `H¹_𝔪(R, 𝔾_m) ≃ Kˣ / Rˣ` is the case of a discrete valuation ring in
+`TauCeti.localFppfCohomology.quotientUnitsEquiv`, and `Kˣ / Rˣ ≃ ℤ` is
+`TauCeti.IsDiscreteValuationRing.quotientUnitsAddEquivInt`.
 
 ## Main declarations
 
@@ -39,7 +37,7 @@ public section
 
 universe u v
 
-open AlgebraicGeometry AlgebraicGeometry.Scheme CategoryTheory IsDedekindDomain
+open AlgebraicGeometry AlgebraicGeometry.Scheme CategoryTheory
 
 namespace TauCeti.localFppfCohomology
 
@@ -55,50 +53,25 @@ instance subsingleton_zero_Gm_of_isDiscreteValuationRing :
 
 variable (K : Type v) [Field K] [Algebra R K] [IsFractionRing R K]
 
-/-- The kernel of `fractionUnitsδ` consists of the elements of multiplicative valuation one. -/
-private lemma ker_fractionUnitsδ_eq_ker_valuationOfNeZero :
-    (fractionUnitsδ (IsDiscreteValuationRing.ringKrullDim_eq_one R) K).ker =
-      ((IsDiscreteValuationRing.maximalIdeal R).valuationOfNeZero
-        (K := K)).toAdditiveLeft.ker := by
-  ext x
-  rw [AddMonoidHom.mem_ker, AddMonoidHom.mem_ker, MonoidHom.toAdditiveLeft_apply_apply,
-    toAdd_eq_zero, ← ofMul_toMul x, fractionUnitsδ_eq_zero_iff, toMul_ofMul]
-  refine ⟨fun ⟨r, hr⟩ ↦ hr ▸ HeightOneSpectrum.valuation_of_unit_eq _ r, fun h ↦ ?_⟩
-  have hv := IsDiscreteValuationRing.integers_valuation_maximalIdeal (R := R) (K := K)
-  rw [HeightOneSpectrum.valuationOfNeZero_eq_one_iff] at h
-  obtain ⟨r, hr⟩ := hv.exists_of_le_one h.le
-  have hu : IsUnit r := hv.isUnit_of_one (hr ▸ x.toMul.isUnit) (hr ▸ h)
-  exact ⟨hu.unit, Units.ext (by rw [Units.coe_map, MonoidHom.coe_ofClass, hu.unit_spec, hr])⟩
-
-/-- The logarithm of the multiplicative `𝔪`-adic valuation is surjective on `Kˣ`. -/
-private lemma toAdditiveLeft_valuationOfNeZero_surjective :
-    Function.Surjective ((IsDiscreteValuationRing.maximalIdeal R).valuationOfNeZero
-      (K := K)).toAdditiveLeft := by
-  rw [MonoidHom.coe_toAdditiveLeft]
-  exact Multiplicative.toAdd.surjective.comp
-    (((IsDiscreteValuationRing.maximalIdeal R).valuationOfNeZero_surjective K).comp
-      Additive.toMul.surjective)
-
 /-- **`H¹_𝔪(R, 𝔾_m) ≃ ℤ`** for a discrete valuation ring `R` with fraction field `K`, sending the
 class of `x ∈ Kˣ` to the logarithm of its multiplicative `𝔪`-adic valuation. The class of a
 uniformizer goes to `-1`, so this is the negative of the normalized additive valuation. -/
 def valuationEquiv : localFppfCohomology R ((fppfSheafLift _).obj (Gm _)) 1 ≃+ ℤ :=
-  (QuotientAddGroup.liftEquiv _
-    (fractionUnitsδ_surjective (IsDiscreteValuationRing.ringKrullDim_eq_one R) K)
-    (ker_fractionUnitsδ_eq_ker_valuationOfNeZero R K).symm).symm.trans
-    (QuotientAddGroup.quotientKerEquivOfSurjective _
-      (toAdditiveLeft_valuationOfNeZero_surjective R K))
+  (quotientUnitsEquiv (IsDiscreteValuationRing.ringKrullDim_eq_one R).le
+    (IsLocalRing.exists_mem_maximalIdeal_mem_nonZeroDivisors
+      (IsDiscreteValuationRing.ringKrullDim_eq_one R ▸ zero_lt_one)) K).symm.trans
+    (TauCeti.IsDiscreteValuationRing.quotientUnitsAddEquivInt R K)
 
 /-- The class of `x ∈ Kˣ` corresponds to the logarithm of the multiplicative `𝔪`-adic valuation of
 `x`, which is `-1` on uniformizers. -/
 theorem valuationEquiv_fractionUnitsδ (x : Additive Kˣ) :
     valuationEquiv R K
-        (fractionUnitsδ (IsDiscreteValuationRing.ringKrullDim_eq_one R) K x) =
+        (fractionUnitsδ (IsDiscreteValuationRing.ringKrullDim_eq_one R).le
+          (IsLocalRing.exists_mem_maximalIdeal_mem_nonZeroDivisors
+            (IsDiscreteValuationRing.ringKrullDim_eq_one R ▸ zero_lt_one)) K x) =
       ((IsDiscreteValuationRing.maximalIdeal R).valuationOfNeZero x.toMul).toAdd := by
-  rw [valuationEquiv, AddEquiv.trans_apply,
-    (AddEquiv.symm_apply_eq _).2 (QuotientAddGroup.liftEquiv_mk _ _ _ x).symm,
-    TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk,
-    MonoidHom.toAdditiveLeft_apply_apply]
+  rw [valuationEquiv, AddEquiv.trans_apply, ← quotientUnitsEquiv_mk, AddEquiv.symm_apply_apply,
+    TauCeti.IsDiscreteValuationRing.quotientUnitsAddEquivInt_mk]
 
 end
 
