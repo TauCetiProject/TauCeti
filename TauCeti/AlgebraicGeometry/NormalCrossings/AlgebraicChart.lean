@@ -169,10 +169,7 @@ theorem IsRelativeNormalCrossings.isReduced {D : X.IdealSheafData}
   have hpb := D.isPullback_comap_subschemeι u
   have : Etale v := MorphismProperty.of_isPullback hpb inferInstance
   have : Surjective v := MorphismProperty.of_isPullback hpb inferInstance
-  have (y : D.subscheme) : _root_.IsReduced (D.subscheme.presheaf.stalk y) := by
-    obtain ⟨y', rfl⟩ := v.surjective y
-    exact v.isReduced_stalk_of_flat y'
-  exact isReduced_of_isReduced_stalk D.subscheme
+  exact v.isReduced_of_flat_of_surjective
 
 /-- **Étale algebraic normal crossings charts for relative normal crossings divisors.** Every point
 of a `k`-scheme lies in the image of an étale morphism from `Spec R` pulling a relative
