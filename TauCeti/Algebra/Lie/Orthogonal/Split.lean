@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Split
 public import TauCeti.Algebra.Lie.Orthogonal.Cartan
 import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # `𝔰𝔬(n, n)` and `𝔰𝔬(n, n + 1)` are split, `𝔰𝔬(p, p + k)` for `k ≥ 2` has `𝔪 ≠ 0`
@@ -153,27 +154,25 @@ theorem finrank_splitCartanSubmodule : finrank ℝ (splitCartanSubmodule e) = Fi
 
 /-- The basis `H_i = E_(i, e i) + E_(e i, i)` of the subspace `𝔞` of `𝔰𝔬(p, q)`. -/
 noncomputable def splitCartanBasis : Basis p ℝ (splitCartanSubmodule e) :=
-  (Basis.span (linearIndependent_splitCartanElement e)).map
-    (LinearEquiv.ofEq _ _ (splitCartanSubmodule_eq_span e).symm)
+  Basis.ofSpanEq (linearIndependent_splitCartanElement e) (splitCartanSubmodule_eq_span e).symm
 
 /-- The `i`-th vector of `splitCartanBasis e` is `H_i`. -/
 @[simp]
 theorem coe_splitCartanBasis_apply (i : p) :
-    (splitCartanBasis e i : so' p q ℝ) = splitCartanElement e i := by
-  simp [splitCartanBasis, Basis.span_apply]
+    (splitCartanBasis e i : so' p q ℝ) = splitCartanElement e i :=
+  Basis.coe_ofSpanEq _ _ i
 
 /-- The coordinates of `x ∈ 𝔞` in the basis `H_i` are its matrix entries at `(i, e i)`. -/
 @[simp]
 theorem splitCartanBasis_repr_apply (x : splitCartanSubmodule e) (i : p) :
     (splitCartanBasis e).repr x i =
       ((x : so' p q ℝ) : Matrix (p ⊕ q) (p ⊕ q) ℝ) (.inl i) (.inr (e i)) := by
-  have h := congrArg (fun y : splitCartanSubmodule e ↦ (y : so' p q ℝ))
-    ((splitCartanBasis e).sum_repr x)
-  simp only [Submodule.coe_sum, Submodule.coe_smul, coe_splitCartanBasis_apply] at h
-  rw [← h, coe_sum_smul_splitCartanElement_apply_inl_inr]
+  conv_rhs => rw [(splitCartanBasis e).eq_sum_repr_smul_of_mem x.property]
+  simp only [coe_splitCartanBasis_apply, coe_sum_smul_splitCartanElement_apply_inl_inr]
   simp
 
 /-- The `H_i` are symmetric matrices. -/
+@[simp↓]
 theorem transpose_coe_splitCartanElement (i : p) :
     (splitCartanElement e i : Matrix (p ⊕ q) (p ⊕ q) ℝ)ᵀ = splitCartanElement e i := by
   rw [coe_splitCartanElement, transpose_add, transpose_single, transpose_single, add_comm]

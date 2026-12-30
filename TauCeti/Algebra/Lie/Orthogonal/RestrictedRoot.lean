@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Orthogonal.Split
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Restricted roots of `𝔰𝔬(p, q)`
@@ -34,16 +36,16 @@ is abelian. For `p = 1` and `q ≥ 2` there are no pairs `i ≠ j`, and the stat
 ## The computation
 
 For `X ∈ 𝔰𝔬(p, q)` the matrix `X J` is skew-symmetric, and for a symmetric `H ∈ 𝔰𝔬(p, q)` one has
-`[H, X] J = H (X J) + (X J) H`: the adjoint action of `𝔞` on `𝔰𝔬(p, q)` is its action on
-skew-symmetric bilinear forms. The standard basis vectors `u_i` (`i : p`), `v_c` (`c : q`) combine
-into joint eigenvectors of the `H_k`: `u_i + v_(e i)` with weight `f_i`, `u_i - v_(e i)` with weight
-`-f_i`, and `v_c` with weight `0` for `c` outside the range of `e`. Let `P` be the symmetric
-invertible matrix whose columns are these eigenvectors, up to sign: column `i : p` is
-`u_i + v_(e i)`, column `e i` is `u_i - v_(e i)`, and column `c` is `-v_c` for `c` outside the range
-of `e`. Then `Y = P (X J) P` is skew-symmetric, and `X ∈ 𝔤_μ` exactly when `Y_(a, b) = 0` for all
-pairs of columns whose weights do not add up to `μ`. So the dimension of `𝔤_μ` is the number of
-unordered pairs of distinct columns whose weights add up to `μ`, and the restricted roots are the
-nonzero sums of the weights of two distinct columns.
+`[H, X] J = H (X J) + (X J) H`: under `X ↦ X J`, the adjoint action of `H ∈ 𝔞` on `𝔰𝔬(p, q)`
+becomes the action `Y ↦ H Y + Y H` on skew-symmetric matrices. The standard basis vectors `u_i`
+(`i : p`), `v_c` (`c : q`) combine into joint eigenvectors of the `H_k`: `u_i + v_(e i)` with
+weight `f_i`, `u_i - v_(e i)` with weight `-f_i`, and `v_c` with weight `0` for `c` outside the
+range of `e`. Let `P` be the symmetric invertible matrix whose columns are these eigenvectors, up
+to sign: column `i : p` is `u_i + v_(e i)`, column `e i` is `u_i - v_(e i)`, and column `c` is
+`-v_c` for `c` outside the range of `e`. Then `Y = P (X J) P` is skew-symmetric, and `X ∈ 𝔤_μ`
+exactly when `Y_(a, b) = 0` for all pairs of columns whose weights do not add up to `μ`. So the
+dimension of `𝔤_μ` is the number of unordered pairs of distinct columns whose weights add up to
+`μ`, and the restricted roots are the nonzero sums of the weights of two distinct columns.
 
 ## Main results
 
@@ -91,11 +93,6 @@ the range of `e`. -/
 private def splitEigenMatrix : Matrix (p ⊕ q) (p ⊕ q) ℝ :=
   fromBlocks 1 (splitIndexMatrix e) (splitIndexMatrix e)ᵀ (-1)
 
-/-- The inverse of `splitEigenMatrix e`, for injective `e`. -/
-private noncomputable def splitEigenInv : Matrix (p ⊕ q) (p ⊕ q) ℝ :=
-  fromBlocks ((2 : ℝ)⁻¹ • 1) ((2 : ℝ)⁻¹ • splitIndexMatrix e) ((2 : ℝ)⁻¹ • (splitIndexMatrix e)ᵀ)
-    ((2 : ℝ)⁻¹ • ((splitIndexMatrix e)ᵀ * splitIndexMatrix e) - 1)
-
 /-- For injective `e`, the weight of the column `a` of `splitEigenMatrix e` under `H_k`: `1` for
 `a = k`, `-1` for `a = e k`, and `0` otherwise. -/
 private def splitWeight (k : p) : p ⊕ q → ℝ :=
@@ -105,26 +102,15 @@ omit [Fintype p] [Fintype q] in
 private theorem splitEigenMatrix_transpose : (splitEigenMatrix e)ᵀ = splitEigenMatrix e := by
   simp [splitEigenMatrix, fromBlocks_transpose]
 
-omit [Fintype q] in
-private theorem splitEigenInv_transpose : (splitEigenInv e)ᵀ = splitEigenInv e := by
-  simp [splitEigenInv, fromBlocks_transpose, transpose_mul]
+/-- The matrix `splitEigenMatrix e` is invertible: the Schur complement of its upper left block is
+`-(1 + Eᵀ E)` for the matrix `E` of `e`, and `1 + Eᵀ E` is positive definite. -/
+private theorem isUnit_splitEigenMatrix : IsUnit (splitEigenMatrix e) := by
+  have : Invertible (1 : Matrix p p ℝ) := invertibleOne
+  rw [splitEigenMatrix, isUnit_fromBlocks_iff_of_invertible₁₁, invOf_one, Matrix.mul_one,
+    ← neg_add']
+  simpa using (posDef_one_add_mul_conjTranspose (splitIndexMatrix e)ᵀ).isUnit.neg
 
 variable {e}
-
-private theorem splitEigenInv_mul_splitEigenMatrix (he : Function.Injective e) :
-    splitEigenInv e * splitEigenMatrix e = 1 := by
-  have hE : splitIndexMatrix e * (splitIndexMatrix e)ᵀ = 1 := by
-    rw [transpose_submatrix, transpose_one]
-    exact submatrix_one_mul_submatrix_one ⟨e, he⟩
-  rw [splitEigenInv, splitEigenMatrix, fromBlocks_multiply, ← fromBlocks_one]
-  congr 1
-  · rw [Matrix.mul_one, Matrix.smul_mul, hE, ← add_smul]
-    norm_num
-  · simp
-  · rw [Matrix.mul_one, Matrix.sub_mul, Matrix.smul_mul, Matrix.mul_assoc, hE, Matrix.mul_one,
-      Matrix.one_mul]
-    module
-  · simp [Matrix.smul_mul]
 
 /-- For injective `e`, the columns of `splitEigenMatrix e` are eigenvectors of `H_k`. -/
 private theorem coe_splitCartanElement_mul_splitEigenMatrix (he : Function.Injective e) (k : p) :
@@ -144,48 +130,38 @@ private theorem splitEigenMatrix_mul_coe_splitCartanElement (he : Function.Injec
 
 /-! ### The change of coordinates `X ↦ P (X J) P` -/
 
-/-- The matrix `splitEigenMatrix e` as a unit, for injective `e`. -/
-private noncomputable def splitEigenUnit (he : Function.Injective e) :
-    (Matrix (p ⊕ q) (p ⊕ q) ℝ)ˣ :=
-  ⟨splitEigenMatrix e, splitEigenInv e,
-    mul_eq_one_comm.mp (splitEigenInv_mul_splitEigenMatrix he),
-    splitEigenInv_mul_splitEigenMatrix he⟩
-
-variable (p q) in
-/-- The Gram matrix `J = diag(1_p, -1_q)` as a unit; it is its own inverse. -/
-private def indefiniteDiagonalUnit : (Matrix (p ⊕ q) (p ⊕ q) ℝ)ˣ :=
-  ⟨indefiniteDiagonal p q ℝ, indefiniteDiagonal p q ℝ, indefiniteDiagonal_mul_indefiniteDiagonal,
-    indefiniteDiagonal_mul_indefiniteDiagonal⟩
-
-/-- The change of coordinates `M ↦ P (M J) P`, where `P = splitEigenMatrix e`, for injective `e`.
-It maps `𝔰𝔬(p, q)` onto the skew-symmetric matrices and diagonalizes the adjoint action of
+variable (e) in
+/-- The change of coordinates `M ↦ P (M J) P`, where `P = splitEigenMatrix e`. It maps `𝔰𝔬(p, q)`
+onto the skew-symmetric matrices and, for injective `e`, diagonalizes the adjoint action of
 `𝔞`. -/
-private noncomputable def splitConj (he : Function.Injective e) :
+private noncomputable def splitConj :
     Matrix (p ⊕ q) (p ⊕ q) ℝ ≃ₗ[ℝ] Matrix (p ⊕ q) (p ⊕ q) ℝ :=
-  (Units.mulLeftLinearEquiv ℝ _ (splitEigenUnit he)).trans
-    (Units.mulRightLinearEquiv ℝ (indefiniteDiagonalUnit p q * splitEigenUnit he))
+  (Units.mulLeftLinearEquiv ℝ _ (isUnit_splitEigenMatrix e).unit).trans
+    (Units.mulRightLinearEquiv ℝ
+      (isUnit_indefiniteDiagonal.unit * (isUnit_splitEigenMatrix e).unit))
 
-private theorem splitConj_apply (he : Function.Injective e) (M : Matrix (p ⊕ q) (p ⊕ q) ℝ) :
-    splitConj he M =
+private theorem splitConj_apply (M : Matrix (p ⊕ q) (p ⊕ q) ℝ) :
+    splitConj e M =
       splitEigenMatrix e * (M * indefiniteDiagonal p q ℝ) * splitEigenMatrix e := by
-  simp [splitConj, splitEigenUnit, indefiniteDiagonalUnit, Matrix.mul_assoc]
+  simp [splitConj, Matrix.mul_assoc]
 
-private theorem splitConj_symm_apply (he : Function.Injective e)
-    (Y : Matrix (p ⊕ q) (p ⊕ q) ℝ) :
-    (splitConj he).symm Y = splitEigenInv e * Y * splitEigenInv e * indefiniteDiagonal p q ℝ := by
-  simp [splitConj, splitEigenUnit, indefiniteDiagonalUnit, Matrix.mul_assoc]
+private theorem splitConj_symm_apply (Y : Matrix (p ⊕ q) (p ⊕ q) ℝ) :
+    (splitConj e).symm Y =
+      (splitEigenMatrix e)⁻¹ * Y * (splitEigenMatrix e)⁻¹ * indefiniteDiagonal p q ℝ := by
+  simp [splitConj, Matrix.mul_assoc, coe_units_inv, -map_inv]
 
-private theorem splitConj_mem_so (he : Function.Injective e) {X : Matrix (p ⊕ q) (p ⊕ q) ℝ}
-    (hX : X ∈ so' p q ℝ) : splitConj he X ∈ so (p ⊕ q) ℝ := by
+variable (e) in
+private theorem splitConj_mem_so {X : Matrix (p ⊕ q) (p ⊕ q) ℝ} (hX : X ∈ so' p q ℝ) :
+    splitConj e X ∈ so (p ⊕ q) ℝ := by
   have h := mul_mul_transpose_mem_so (splitEigenMatrix e)
     (mul_indefiniteDiagonal_mem_so_iff.mpr hX)
-  rwa [splitEigenMatrix_transpose, ← splitConj_apply he] at h
+  rwa [splitEigenMatrix_transpose, ← splitConj_apply] at h
 
-private theorem splitConj_symm_mem_so' (he : Function.Injective e)
-    {Y : Matrix (p ⊕ q) (p ⊕ q) ℝ} (hY : Y ∈ so (p ⊕ q) ℝ) :
-    (splitConj he).symm Y ∈ so' p q ℝ := by
-  have h := mul_mul_transpose_mem_so (splitEigenInv e) hY
-  rw [splitEigenInv_transpose] at h
+variable (e) in
+private theorem splitConj_symm_mem_so' {Y : Matrix (p ⊕ q) (p ⊕ q) ℝ} (hY : Y ∈ so (p ⊕ q) ℝ) :
+    (splitConj e).symm Y ∈ so' p q ℝ := by
+  have h := mul_mul_transpose_mem_so (splitEigenMatrix e)⁻¹ hY
+  rw [(IsSymm.inv (splitEigenMatrix_transpose e)).eq] at h
   rwa [splitConj_symm_apply, ← mul_indefiniteDiagonal_mem_so_iff, Matrix.mul_assoc,
     indefiniteDiagonal_mul_indefiniteDiagonal, Matrix.mul_one]
 
@@ -193,31 +169,35 @@ private theorem splitConj_symm_mem_so' (he : Function.Injective e)
 `D Y + Y D` for the diagonal matrix `D` of the weights of `H_k`. -/
 private theorem splitConj_lie (he : Function.Injective e) (k : p)
     (X : Matrix (p ⊕ q) (p ⊕ q) ℝ) :
-    splitConj he ((splitCartanElement e k : Matrix (p ⊕ q) (p ⊕ q) ℝ) * X -
+    splitConj e ((splitCartanElement e k : Matrix (p ⊕ q) (p ⊕ q) ℝ) * X -
         X * (splitCartanElement e k : Matrix (p ⊕ q) (p ⊕ q) ℝ)) =
-      diagonal (splitWeight e k) * splitConj he X +
-        splitConj he X * diagonal (splitWeight e k) := by
-  have hHJ : (splitCartanElement e k : Matrix (p ⊕ q) (p ⊕ q) ℝ) * indefiniteDiagonal p q ℝ =
-      -(indefiniteDiagonal p q ℝ * (splitCartanElement e k : Matrix (p ⊕ q) (p ⊕ q) ℝ)) := by
+      diagonal (splitWeight e k) * splitConj e X +
+        splitConj e X * diagonal (splitWeight e k) := by
+  -- `H J = -J H`, and `D P = P H`, both applied to a further factor on the right
+  have hHJ (Z : Matrix (p ⊕ q) (p ⊕ q) ℝ) :
+      (splitCartanElement e k : Matrix (p ⊕ q) (p ⊕ q) ℝ) * (indefiniteDiagonal p q ℝ * Z) =
+        -(indefiniteDiagonal p q ℝ *
+          ((splitCartanElement e k : Matrix (p ⊕ q) (p ⊕ q) ℝ) * Z)) := by
     have h := mem_so'.mp (splitCartanElement e k).property
-    rwa [transpose_coe_splitCartanElement, Matrix.mul_neg] at h
-  simp only [splitConj_apply]
-  rw [← Matrix.mul_assoc (diagonal _), ← Matrix.mul_assoc (diagonal _),
-    ← splitEigenMatrix_mul_coe_splitCartanElement he, Matrix.mul_assoc _ _ (diagonal _),
-    ← coe_splitCartanElement_mul_splitEigenMatrix he, Matrix.sub_mul, Matrix.mul_assoc X,
-    hHJ]
-  simp only [Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, Matrix.mul_neg, sub_neg_eq_add]
+    rw [transpose_coe_splitCartanElement, Matrix.mul_neg] at h
+    rw [← Matrix.mul_assoc, h, Matrix.neg_mul, Matrix.mul_assoc]
+  have hD (Z : Matrix (p ⊕ q) (p ⊕ q) ℝ) :
+      diagonal (splitWeight e k) * (splitEigenMatrix e * Z) =
+        splitEigenMatrix e * ((splitCartanElement e k : Matrix (p ⊕ q) (p ⊕ q) ℝ) * Z) := by
+    rw [← Matrix.mul_assoc, ← splitEigenMatrix_mul_coe_splitCartanElement he, Matrix.mul_assoc]
+  simp only [splitConj_apply, Matrix.mul_assoc, Matrix.sub_mul, Matrix.mul_sub, hD, hHJ,
+    ← coe_splitCartanElement_mul_splitEigenMatrix he k, Matrix.mul_neg, sub_neg_eq_add]
 
 /-- The eigenvector equation `[H_k, X] = c X`, read on the entries of `Y = P (X J) P`. -/
 private theorem lie_splitCartanElement_eq_smul_iff (he : Function.Injective e) (k : p)
     (X : so' p q ℝ) (c : ℝ) :
     ⁅splitCartanElement e k, X⁆ = c • X ↔
-      ∀ a b, (splitWeight e k a + splitWeight e k b) * splitConj he X.val a b =
-        c * splitConj he X.val a b := by
-  rw [Subtype.ext_iff, LieSubalgebra.coe_bracket, Ring.lie_def, ← (splitConj he).injective.eq_iff,
+      ∀ a b, (splitWeight e k a + splitWeight e k b) * splitConj e X.val a b =
+        c * splitConj e X.val a b := by
+  rw [Subtype.ext_iff, LieSubalgebra.coe_bracket, Ring.lie_def, ← (splitConj e).injective.eq_iff,
     splitConj_lie he, SetLike.val_smul, map_smul, ← Matrix.ext_iff]
   simp only [Matrix.add_apply, diagonal_mul, mul_diagonal, Matrix.smul_apply, smul_eq_mul]
-  exact forall₂_congr fun a b ↦ by rw [add_mul, mul_comm (splitConj he X.val a b)]
+  exact forall₂_congr fun a b ↦ by rw [add_mul, mul_comm (splitConj e X.val a b)]
 
 variable (e) in
 /-- The weights of the columns `a` and `b` of `splitEigenMatrix e` add up to `μ`. -/
@@ -229,27 +209,26 @@ exactly when `Y` is supported on the pairs of columns whose weights add up to `�
 private theorem mem_restrictedRootSpace_splitCartanSubmodule_iff (he : Function.Injective e)
     {μ : Dual ℝ (splitCartanSubmodule e)} {X : so' p q ℝ} :
     X ∈ (splitCartanSubmodule e).restrictedRootSpace μ ↔
-      ∀ a b, splitConj he X.val a b ≠ 0 → IsSplitWeightPair e μ a b := by
+      ∀ a b, splitConj e X.val a b ≠ 0 → IsSplitWeightPair e μ a b := by
   rw [mem_restrictedRootSpace_iff_of_span_eq_top (splitCartanBasis e).span_eq]
   simp only [coe_splitCartanBasis_apply, lie_splitCartanElement_eq_smul_iff he, IsSplitWeightPair]
   refine ⟨fun h a b hab k ↦ (mul_right_cancel₀ hab (h k a b)).symm, fun h k a b ↦ ?_⟩
-  by_cases hab : splitConj he X.val a b = 0
+  by_cases hab : splitConj e X.val a b = 0
   · rw [hab, mul_zero, mul_zero]
   · rw [h a b hab k]
 
 /-! ### Multiplicities -/
 
 /-- The entries of `Y = P (X J) P` at the pairs in `T`, for `X ∈ 𝔤_μ`. -/
-private noncomputable def splitConjEntries (he : Function.Injective e)
-    (μ : Dual ℝ (splitCartanSubmodule e)) (T : Finset ((p ⊕ q) × (p ⊕ q))) :
+private noncomputable def splitConjEntries (μ : Dual ℝ (splitCartanSubmodule e))
+    (T : Finset ((p ⊕ q) × (p ⊕ q))) :
     (splitCartanSubmodule e).restrictedRootSpace μ →ₗ[ℝ] (T → ℝ) :=
-  LinearMap.pi fun t ↦ entryLinearMap ℝ ℝ t.val.1 t.val.2 ∘ₗ (splitConj he).toLinearMap ∘ₗ
+  LinearMap.pi fun t ↦ entryLinearMap ℝ ℝ t.val.1 t.val.2 ∘ₗ (splitConj e).toLinearMap ∘ₗ
     (so' p q ℝ).toSubmodule.subtype ∘ₗ ((splitCartanSubmodule e).restrictedRootSpace μ).subtype
 
-private theorem splitConjEntries_apply (he : Function.Injective e)
-    {μ : Dual ℝ (splitCartanSubmodule e)} {T : Finset ((p ⊕ q) × (p ⊕ q))}
-    (X : (splitCartanSubmodule e).restrictedRootSpace μ) (t : T) :
-    splitConjEntries he μ T X t = splitConj he (X : so' p q ℝ).val t.val.1 t.val.2 :=
+private theorem splitConjEntries_apply {μ : Dual ℝ (splitCartanSubmodule e)}
+    {T : Finset ((p ⊕ q) × (p ⊕ q))} (X : (splitCartanSubmodule e).restrictedRootSpace μ) (t : T) :
+    splitConjEntries μ T X t = splitConj e (X : so' p q ℝ).val t.val.1 t.val.2 :=
   rfl
 
 /-- If the pairs of columns whose weights add up to `μ` are the pairs in `T` and their transposes,
@@ -259,15 +238,15 @@ private theorem finrank_restrictedRootSpace_eq_card (he : Function.Injective e)
     (hT : ∀ a b, IsSplitWeightPair e μ a b ↔ (a, b) ∈ T ∨ (b, a) ∈ T)
     (hT' : ∀ a b, (a, b) ∈ T → (b, a) ∉ T) :
     finrank ℝ ((splitCartanSubmodule e).restrictedRootSpace μ) = T.card := by
-  have hinj : Function.Injective (splitConjEntries he μ T) := by
+  have hinj : Function.Injective (splitConjEntries μ T) := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro X hX
-    have hso := splitConj_mem_so he (X : so' p q ℝ).property
-    have hentry (a b : p ⊕ q) (hab : (a, b) ∈ T) : splitConj he (X : so' p q ℝ).val a b = 0 := by
+    have hso := splitConj_mem_so e (X : so' p q ℝ).property
+    have hentry (a b : p ⊕ q) (hab : (a, b) ∈ T) : splitConj e (X : so' p q ℝ).val a b = 0 := by
       simpa only [splitConjEntries_apply, Pi.zero_apply] using congrFun hX ⟨(a, b), hab⟩
     -- the entries of `Y` vanish on `T` by assumption, on its transpose because `Y` is
     -- skew-symmetric, and elsewhere because `X ∈ 𝔤_μ`
-    have hzero : splitConj he (X : so' p q ℝ).val = 0 := by
+    have hzero : splitConj e (X : so' p q ℝ).val = 0 := by
       ext a b
       rw [Matrix.zero_apply]
       by_cases hab : (a, b) ∈ T
@@ -279,7 +258,7 @@ private theorem finrank_restrictedRootSpace_eq_card (he : Function.Injective e)
           (mem_restrictedRootSpace_splitCartanSubmodule_iff he).mp X.property a b h
     exact Submodule.coe_eq_zero.mp
       (ZeroMemClass.coe_eq_zero.mp ((LinearEquiv.map_eq_zero_iff _).mp hzero))
-  have hsurj : Function.Surjective (splitConjEntries he μ T) := by
+  have hsurj : Function.Surjective (splitConjEntries μ T) := by
     intro c
     let Y : Matrix (p ⊕ q) (p ⊕ q) ℝ := of fun a b ↦
       (if h : (a, b) ∈ T then c ⟨(a, b), h⟩ else 0) - if h : (b, a) ∈ T then c ⟨(b, a), h⟩ else 0
@@ -287,7 +266,7 @@ private theorem finrank_restrictedRootSpace_eq_card (he : Function.Injective e)
       rw [mem_so]
       ext a b
       simp [Y]
-    refine ⟨⟨⟨(splitConj he).symm Y, splitConj_symm_mem_so' he hY⟩, ?_⟩, ?_⟩
+    refine ⟨⟨⟨(splitConj e).symm Y, splitConj_symm_mem_so' e hY⟩, ?_⟩, ?_⟩
     · rw [mem_restrictedRootSpace_splitCartanSubmodule_iff he]
       intro a b hab
       rw [LinearEquiv.apply_symm_apply] at hab
@@ -523,16 +502,14 @@ theorem mem_restrictedRoots_splitCartanSubmodule_iff (he : Function.Injective e)
   · obtain ⟨hμ, hbot⟩ := mem_restrictedRoots.mp h
     obtain ⟨X, hX, hX0⟩ := (Submodule.ne_bot_iff _).mp hbot
     -- a nonzero `X ∈ 𝔤_μ` has a nonzero entry of `Y = P (X J) P`, necessarily off the diagonal
-    obtain ⟨a, b, hab⟩ : ∃ a b, splitConj he X.val a b ≠ 0 := by
-      by_contra hn
-      have h0 : splitConj he X.val = 0 := Matrix.ext fun a b ↦ by
-        rw [Matrix.zero_apply]
-        exact not_not.mp fun h ↦ hn ⟨a, b, h⟩
-      exact hX0 (ZeroMemClass.coe_eq_zero.mp ((LinearEquiv.map_eq_zero_iff _).mp h0))
+    have hY : splitConj e X.val ≠ 0 :=
+      (splitConj e).map_ne_zero_iff.mpr fun h ↦ hX0 (ZeroMemClass.coe_eq_zero.mp h)
+    obtain ⟨a, ha⟩ := Function.ne_iff.mp hY
+    obtain ⟨b, hab⟩ := Function.ne_iff.mp ha
     have hne : a ≠ b := by
       rintro rfl
       exact hab (CharZero.eq_neg_self_iff.mp
-        (apply_swap_of_mem_so (splitConj_mem_so he X.property) a a))
+        (apply_swap_of_mem_so (splitConj_mem_so e X.property) a a))
     exact ((mem_restrictedRootSpace_splitCartanSubmodule_iff he).mp hX a b hab).exists_eq he hne
       hμ
   · have key (ν : Dual ℝ (splitCartanSubmodule e)) (h0 : ν ≠ 0)
