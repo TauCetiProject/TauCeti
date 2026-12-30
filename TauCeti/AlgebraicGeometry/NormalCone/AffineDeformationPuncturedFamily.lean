@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.ReesAlgebra.Extended.Localization
 public import TauCeti.RingTheory.ReesAlgebra.Extended.Map
 public import Mathlib.AlgebraicGeometry.OpenImmersion
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Punctured affine deformation families
@@ -85,9 +86,7 @@ theorem puncturedFamilyMap_comp_puncturedFamilyι (f : R →+* S) (h : I ≤ J.c
     puncturedFamilyMap f ≫ puncturedFamilyι I = puncturedFamilyι J ≫
       Spec.map (CommRingCat.ofHom (map f h)) := by
   unfold puncturedFamilyMap puncturedFamilyι
-  rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-    ← CommRingCat.ofHom_comp]
-  congr 1
-  exact congrArg CommRingCat.ofHom (RingHom.ext fun x ↦ (coe_map f h x).symm)
+  exact (TauCeti.AlgebraicGeometry.commSq_SpecMap_ofHom
+    (RingHom.ext fun x ↦ (coe_map f h x).symm)).w
 
 end Ideal.extendedReesAlgebra
