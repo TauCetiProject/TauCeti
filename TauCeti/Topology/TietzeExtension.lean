@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Separation.CompletelyRegular
 public import Mathlib.Topology.TietzeExtension
 
 /-!
@@ -32,12 +31,6 @@ injective, a continuous map `f` from `K` to a space with the Tietze extension pr
 for a continuous `χ` on `X` exactly when it is constant on the fibres of `p`
 (`ContinuousMap.exists_comp_eq_iff_factorsThrough`).
 
-On a Tychonoff (`T35Space`) space `E` that need not be normal, every real-valued continuous
-function `f : C(K, ℝ)` on a compact subset `K ⊆ E` with values in a nonempty order-connected set
-`t ⊆ ℝ` extends to a bounded continuous function `g : E →ᵇ ℝ` with values in `t`
-(`IsCompact.exists_boundedContinuousFunction_extension_forall_mem`), by extending along the closed
-embedding of `K` into the Stone–Čech compactification `StoneCech E`.
-
 ## References
 
 * J. R. Munkres, *Topology*, 2nd ed., Prentice Hall (2000), §35, Theorem 35.1.
@@ -54,7 +47,6 @@ descends from https://github.com/lsernau/grh-lean).
 public section
 
 open Set
-open scoped BoundedContinuousFunction
 
 namespace ContinuousMap
 
@@ -135,23 +127,3 @@ theorem surjective_compRightAlgHom_of_isClosedEmbedding (R : Type*) {A : Type v}
   simpa [compRightAlgHom_apply] using surjective_comp_of_isClosedEmbedding he f
 
 end ContinuousMap
-
-/-- **Tietze extension from a compact subset of a Tychonoff space.** Let `K` be a compact subset
-of a completely regular Hausdorff (`T35Space`) space `E`, and let `t ⊆ ℝ` be nonempty and
-order-connected. Every continuous function `f : C(K, ℝ)` taking values in `t` extends to a bounded
-continuous function `g : E →ᵇ ℝ` taking values in `t`. -/
-theorem IsCompact.exists_boundedContinuousFunction_extension_forall_mem {E : Type*}
-    [TopologicalSpace E] [T35Space E] {K : Set E} (hK : IsCompact K) (f : C(K, ℝ)) {t : Set ℝ}
-    [t.OrdConnected] (hf : ∀ x, f x ∈ t) (ht : t.Nonempty) :
-    ∃ g : E →ᵇ ℝ, (∀ x, g x ∈ t) ∧ ∀ x : K, g x = f x := by
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  have he : Topology.IsClosedEmbedding (stoneCechUnit ∘ (Subtype.val : K → E)) :=
-    (continuous_stoneCechUnit.comp continuous_subtypeVal).isClosedEmbedding
-      (injective_stoneCechUnit_of_t35Space.comp Subtype.val_injective)
-  obtain ⟨g', hg'_mem, hg'_eq⟩ :=
-    (BoundedContinuousFunction.mkOfCompact f).exists_extension_forall_mem_of_isClosedEmbedding
-      hf ht he
-  refine ⟨g'.compContinuous ⟨stoneCechUnit, continuous_stoneCechUnit⟩,
-    fun x ↦ hg'_mem (stoneCechUnit x), fun x ↦ ?_⟩
-  simpa only [BoundedContinuousFunction.compContinuous_apply, ContinuousMap.coe_mk,
-    Function.comp_apply, BoundedContinuousFunction.mkOfCompact_apply] using congrFun hg'_eq x

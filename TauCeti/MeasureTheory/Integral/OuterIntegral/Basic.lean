@@ -12,7 +12,6 @@ public import TauCeti.MeasureTheory.Integral.OuterIntegral.LIntegral
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
-import TauCeti.Algebra.Order.Group.Indicator
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Measure.AEMeasurable

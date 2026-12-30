@@ -54,8 +54,6 @@ A decreasing density ratio gives a decreasing ratio of lower integrals on initia
   `∫⁻ x in s, f x ∂μ ≤ (∫⁻ x in t, f x ∂μ) + c * μ (s \ t)`.
 * `TauCeti.setLIntegral_le_of_measure_le` and `TauCeti.setLIntegral_eq_iff_of_measure_eq`: the
   bathtub inequality and its equality characterization for lower Lebesgue integrals.
-* `TauCeti.tendsto_lintegral_of_add_step`: telescoping lower-integral limit for measures growing
-  by successive additive increments `ν (m + 1) = ν m + ρ m`.
 
 ## References
 
@@ -69,7 +67,7 @@ public section
 namespace TauCeti
 
 open Filter MeasureTheory Set
-open scoped ENNReal NNReal Topology
+open scoped ENNReal NNReal
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
@@ -347,21 +345,5 @@ theorem antitoneOn_lintegral_setLIntegral_Ioo_div {ν : Measure ℝ} {f : α →
   refine lintegral_mono fun u ↦ ?_
   simpa only [ENNReal.div_eq_inv_mul] using
     antitoneOn_setLIntegral_Ioo_div hg hg₀ hg_top (hm u) hG₀ hG_top hs ht hst
-
-/-- **Telescoping lower-integral limit.** If measures `ν m` grow by successive increments `ρ m`,
-meaning `ν (m + 1) = ν m + ρ m` for all `m`, then the lower Lebesgue integrals of any
-`f : α → ℝ≥0∞` against `ν m` converge to the lower Lebesgue integral against
-`ν 0 + Measure.sum ρ`. -/
-theorem tendsto_lintegral_of_add_step {ν ρ : ℕ → Measure α}
-    (hν : ∀ m, ν (m + 1) = ν m + ρ m) (f : α → ℝ≥0∞) :
-    Tendsto (fun m ↦ ∫⁻ x, f x ∂(ν m)) atTop (𝓝 (∫⁻ x, f x ∂(ν 0 + Measure.sum ρ))) := by
-  have hpartial (m : ℕ) :
-      ∫⁻ x, f x ∂(ν m) = ∫⁻ x, f x ∂(ν 0) + ∑ j ∈ Finset.range m, ∫⁻ x, f x ∂(ρ j) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [hν m, lintegral_add_measure, ih, Finset.sum_range_succ, add_assoc]
-  rw [lintegral_add_measure, lintegral_sum_measure]
-  exact (tendsto_const_nhds.add (ENNReal.tendsto_nat_tsum _)).congr fun m ↦ (hpartial m).symm
 
 end TauCeti
