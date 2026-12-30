@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.QuasiNewton.PosDef
 import TauCeti.Analysis.Matrix.LogDet.TraceInequality
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.QuasiNewton.TraceDet
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Runs of the BFGS method with a Wolfe line search
@@ -46,14 +47,17 @@ approximate `H` along the steps for the method to become fast: if
 quasi-Newton directions satisfy the hypothesis of the unit step theorem
 `TauCeti.eventually_isWolfeStep_one_and_superlinear_of_limit_hessian`, because
 `B k p = -∇ f (x k)` for the direction `p`. So the unit step is eventually a Wolfe step, and
-taking it gives superlinear convergence.
+taking it gives superlinear convergence. The condition also forces the limit of a run with `c₂ < 1`
+to be a stationary point: it bounds the angle between the step and the gradient away from a right
+angle, and then the curvature condition bounds the gradients by a multiple of their changes.
 
 Nocedal and Wright derive the Dennis–Moré condition for BFGS from the growth of
 `trace B - log (det B)` along the run, after the change of variables by `∇²f(x⋆)^(-1/2)`
 (`Matrix.bfgsUpdate_transpose_mul_mul`). When the Hessian is Lipschitz at `x⋆`, the step and the
 gradient change are nearly equal in those variables (`TauCeti.norm_sub_sub_fderiv_sub_le_mul`), and
 the term they contribute to that growth is then small
-(`TauCeti.norm_sq_div_inner_sub_log_sub_one_le`).
+(`TauCeti.norm_sq_div_inner_sub_log_sub_one_le`). The derivation is
+`TauCeti.IsBFGSRun.superlinear`.
 
 ## Main definitions
 
@@ -76,6 +80,8 @@ the term they contribute to that growth is then small
 * `TauCeti.IsBFGSRun.frequently_norm_gradient_lt`: for `0 < c₁` and `c₂ < 1`, if `f` is bounded
   below and `∇ f` is Lipschitz on the initial sublevel set, and the curvature ratios
   `⟪s, y⟫ / ‖s‖²` stay above `m > 0`, then `liminf ‖∇ f (x k)‖ = 0`.
+* `TauCeti.IsBFGSRun.gradient_eq_zero_of_tendsto`: for `c₂ < 1`, under the Dennis–Moré condition
+  with a positive definite limit, a convergent run converges to a stationary point.
 * `TauCeti.IsBFGSRun.eventually_isWolfeStep_one_and_superlinear`: under the Dennis–Moré condition
   at a nondegenerate minimizer, the unit step is eventually a Wolfe step, and if it is eventually
   taken the convergence is superlinear.
@@ -394,6 +400,80 @@ private theorem norm_toEuclideanCLM_sub_div_eq (hrun : IsBFGSRun f c₁ c₂ x B
   rw [← norm_neg]
   congr 1
   abel
+
+/-- One step of the estimate behind `gradient_eq_zero_of_tendsto`: if `-α g` is within
+`(m / 2) ‖s‖` of `H s`, where `m ‖s‖² ≤ ⟪H s, s⟫`, and `-c ⟪g, s⟫ ≤ ⟪s, y⟫`, then `‖g‖` is at most
+a multiple of `‖y‖`. -/
+private theorem mul_norm_gradient_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {H : E →L[ℝ] E} {g s y : E} {a c m : ℝ} (ha : 0 < a) (hs : s ≠ 0)
+    (hm : m * ‖s‖ ^ 2 ≤ ⟪H s, s⟫_ℝ) (hd : ‖-(a • g) - H s‖ ≤ m / 2 * ‖s‖)
+    (hcurv : c * -⟪g, s⟫_ℝ ≤ ⟪s, y⟫_ℝ) :
+    c * (m / 2) * ‖g‖ ≤ (‖H‖ + m / 2) * ‖y‖ := by
+  have hs0 : 0 < ‖s‖ := norm_pos_iff.2 hs
+  have hm0 : 0 ≤ m / 2 := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hd) hs0
+  rcases le_total c 0 with hc | hc
+  · exact (mul_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonpos_of_nonneg hc hm0)
+      (norm_nonneg g)).trans (by positivity)
+  have hup : a * ‖g‖ ≤ (‖H‖ + m / 2) * ‖s‖ := by
+    have h1 := norm_le_norm_add_norm_sub' (-(a • g)) (H s)
+    rw [norm_neg, norm_smul, Real.norm_of_nonneg ha.le] at h1
+    linarith [H.le_opNorm s]
+  have hlow : m / 2 * ‖s‖ ^ 2 ≤ a * -⟪g, s⟫_ℝ := by
+    have h1 := neg_le_of_abs_le ((abs_real_inner_le_norm (-(a • g) - H s) s).trans
+      (mul_le_mul_of_nonneg_right hd hs0.le))
+    rw [inner_sub_left, inner_neg_left, real_inner_smul_left] at h1
+    linarith
+  have hlen : c * (m / 2) * ‖s‖ ≤ a * ‖y‖ := by
+    refine le_of_mul_le_mul_right ?_ hs0
+    linarith [mul_le_mul_of_nonneg_left hlow hc,
+      mul_le_mul_of_nonneg_left (hcurv.trans (real_inner_le_norm _ _)) ha.le]
+  refine le_of_mul_le_mul_right ?_ hs0
+  linarith [mul_le_mul_of_nonneg_right hlen (norm_nonneg g),
+    mul_le_mul_of_nonneg_right hup (norm_nonneg y)]
+
+/-- **Under the Dennis–Moré condition a BFGS run converges to a stationary point.** Let the steps
+satisfy the Wolfe conditions with `c₂ < 1`, let the points `x k` converge to a point `x⋆` at which
+`∇ f` is continuous, and let `‖(B k - H) sₖ‖ / ‖sₖ‖ → 0` along the steps `sₖ = x (k + 1) - x k`,
+for a linear map `H` with `⟪H v, v⟫ > 0` for `v ≠ 0`. Then `∇ f x⋆ = 0`. -/
+theorem gradient_eq_zero_of_tendsto {xs : EuclideanSpace ℝ ι}
+    {H : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
+    (hrun : IsBFGSRun f c₁ c₂ x B α) (hc₂ : c₂ < 1) (hf : ContinuousAt (∇ f) xs)
+    (hlim : Tendsto x atTop (𝓝 xs)) (hpd : ∀ v, v ≠ 0 → 0 < ⟪H v, v⟫_ℝ)
+    (hdm : Tendsto (fun k => ‖toEuclideanCLM (𝕜 := ℝ) (B k) (x (k + 1) - x k) -
+        H (x (k + 1) - x k)‖ / ‖x (k + 1) - x k‖) atTop (𝓝 0)) :
+    ∇ f xs = 0 := by
+  obtain ⟨m, hm, hcoer⟩ := (isCompact_singleton (x := ())).exists_pos_forall_mul_norm_sq_le
+    (b := fun _ ↦ (innerSL ℝ).comp H) continuousOn_const (fun _ _ v hv ↦ by simpa using hpd v hv)
+  replace hcoer : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H v, v⟫_ℝ := by simpa using hcoer
+  have hg := hf.tendsto.comp hlim
+  have hy : Tendsto (fun k ↦ ‖∇ f (x (k + 1)) - ∇ f (x k)‖) atTop (𝓝 0) := by
+    simpa using ((hg.comp (tendsto_add_atTop_nat 1)).sub hg).norm
+  -- The gradients are bounded by a multiple of their changes, which tend to zero.
+  suffices h : ∀ᶠ k in atTop, (1 - c₂) * (m / 2) * ‖∇ f (x k)‖ ≤
+      (‖H‖ + m / 2) * ‖∇ f (x (k + 1)) - ∇ f (x k)‖ by
+    have hle := le_of_tendsto_of_tendsto (hg.norm.const_mul _) (hy.const_mul _) h
+    rw [mul_zero] at hle
+    exact norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right hle
+      (mul_pos (sub_pos.2 hc₂) (half_pos hm)))
+  filter_upwards [hdm.eventually (gt_mem_nhds (half_pos hm))] with k hk
+  by_cases hs : x (k + 1) - x k = 0
+  · -- The curvature condition fails at a vanishing step, so the gradient is zero.
+    have h0 : ∇ f (x k) = 0 := by
+      by_contra h0
+      simpa [hs] using (hrun.dotProduct_pos_iff hc₂).2 h0
+    rw [h0, norm_zero, mul_zero]
+    positivity
+  have hB := hrun.posDef hc₂ k
+  have hα := (isWolfeStep_iff.mp (hrun.wolfe k)).1
+  have hcurv := (hrun.wolfe k).mul_neg_inner_le_inner_smul_sub
+  have hstep : α k • bfgsDirection (B k) (∇ f (x k)) = x (k + 1) - x k := by
+    rw [hrun.step k, add_sub_cancel_left]
+  have hBs : toEuclideanCLM (𝕜 := ℝ) (B k) (x (k + 1) - x k) = -(α k • ∇ f (x k)) := by
+    rw [← hstep, map_smul, toEuclideanCLM_bfgsDirection hB.isUnit, smul_neg]
+  rw [mul_assoc, mul_neg, ← real_inner_smul_right, hstep, add_sub_cancel] at hcurv
+  rw [hBs] at hk
+  exact mul_norm_gradient_le hα hs (hcoer _)
+    ((div_lt_iff₀ (norm_pos_iff.2 hs)).1 hk).le hcurv
 
 /-- **The unit step along a BFGS run under the Dennis–Moré condition** (Nocedal–Wright,
 Theorem 6.6, its last part, with `c₁ < 1/2`). Let `f` be `C²`, let the points of a BFGS run

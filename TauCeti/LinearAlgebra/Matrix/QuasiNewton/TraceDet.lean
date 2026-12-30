@@ -29,7 +29,8 @@ of the identity.
 
 For a real positive definite matrix `B`, the quantity `trace B - log (det B)` is at least the
 dimension (`Matrix.PosDef.log_re_det_le_re_trace_sub_card`). Under the BFGS update along a step `s`
-with `yᵀ s > 0` it grows by at most
+with `yᵀ s > 0` it changes by the difference of the values of the expression
+`(yᵀ y)/(yᵀ s) - log ((yᵀ s)/(sᵀ s)) - 1` at `y` and at `B s`, and it grows by at most
 
 `(yᵀ y)/(yᵀ s) - log ((yᵀ s)/(sᵀ s)) - 1 + log cos² θ`,
 
@@ -42,6 +43,8 @@ tending to `-∞`. This is the estimate behind the global convergence of the BFG
 
 * `Matrix.trace_bfgsUpdate`: the trace of the BFGS update.
 * `Matrix.det_bfgsUpdate`: the determinant of the BFGS update.
+* `Matrix.trace_sub_log_det_bfgsUpdate`: the exact change of `trace B - log (det B)` under the
+  BFGS update of a symmetric matrix `B` with `det B ≠ 0` and `sᵀ B s ≠ 0`.
 * `Matrix.PosDef.trace_sub_log_det_bfgsUpdate_le`: the growth of `trace B - log (det B)` under
   the BFGS update.
 
@@ -108,6 +111,28 @@ theorem det_bfgsUpdate (B : Matrix ι ι 𝕜) {s : ι → 𝕜} (hs : s ⬝ᵥ 
   field_simp
   ring
 
+/-- **The change of `trace B - log (det B)` under the BFGS update.** For a real symmetric
+matrix `B` with `det B ≠ 0`, a step `s` with `sᵀ B s ≠ 0` and a gradient change `y` with
+`yᵀ s ≠ 0`, the BFGS update `B₊` satisfies
+
+`trace B₊ - log (det B₊) = trace B - log (det B) + ((yᵀ y)/(yᵀ s) - log ((yᵀ s)/(sᵀ s)) - 1)
+  - (((B s)ᵀ (B s))/(sᵀ B s) - log ((sᵀ B s)/(sᵀ s)) - 1)`.
+
+The two brackets are the same expression, in `y` and in `B s`; it vanishes when `y = s`
+(Nocedal–Wright, (6.45)–(6.49)). -/
+theorem trace_sub_log_det_bfgsUpdate {B : Matrix ι ι ℝ} (hB : B.IsSymm) (hdet : B.det ≠ 0)
+    {s y : ι → ℝ} (ha : s ⬝ᵥ (B *ᵥ s) ≠ 0) (hsy : y ⬝ᵥ s ≠ 0) :
+    (bfgsUpdate B s y).trace - Real.log (bfgsUpdate B s y).det =
+      B.trace - Real.log B.det + (y ⬝ᵥ y / (y ⬝ᵥ s) - Real.log (y ⬝ᵥ s / (s ⬝ᵥ s)) - 1) -
+        ((B *ᵥ s) ⬝ᵥ (B *ᵥ s) / (s ⬝ᵥ (B *ᵥ s)) - Real.log (s ⬝ᵥ (B *ᵥ s) / (s ⬝ᵥ s)) - 1) := by
+  have hss : s ⬝ᵥ s ≠ 0 := dotProduct_self_eq_zero.not.2 fun h ↦ by simp [h] at hsy
+  -- `B` is symmetric, so `sᵀ B = (B s)ᵀ`.
+  have hsym : s ᵥ* B = B *ᵥ s := by rw [← mulVec_transpose, hB.eq]
+  rw [trace_bfgsUpdate, det_bfgsUpdate B ha, hsym, Real.log_div (mul_ne_zero hdet hsy) ha,
+    Real.log_mul hdet hsy, Real.log_div hsy hss, Real.log_div ha hss, inv_mul_eq_div,
+    inv_mul_eq_div]
+  ring
+
 /-- **Growth of `trace B - log (det B)` under the BFGS update.** For a real positive definite
 matrix `B`, a step `s` and a gradient change `y` with `yᵀ s > 0`, the BFGS update `B₊`
 satisfies
@@ -126,18 +151,13 @@ theorem PosDef.trace_sub_log_det_bfgsUpdate_le {B : Matrix ι ι ℝ} (hB : B.Po
   have hss : 0 < s ⬝ᵥ s := dotProduct_self_pos_iff.2 hs
   have hc : 0 < (B *ᵥ s) ⬝ᵥ (B *ᵥ s) :=
     dotProduct_self_pos_iff.2 fun h ↦ by simp [h] at ha
-  -- `B` is symmetric, so `sᵀ B = (B s)ᵀ`.
-  have hsym : s ᵥ* B = B *ᵥ s := by
-    rw [← mulVec_transpose, ← conjTranspose_eq_transpose_of_trivial, hB.isHermitian.eq]
-  have hdet := hB.det_pos
-  rw [trace_bfgsUpdate, det_bfgsUpdate B ha.ne', hsym,
-    Real.log_div (by positivity) ha.ne', Real.log_mul hdet.ne' hsy.ne',
-    Real.log_div hsy.ne' hss.ne', Real.log_div (by positivity) (by positivity),
-    Real.log_mul hss.ne' hc.ne', Real.log_pow]
   -- What remains is `log t ≤ t - 1` for `t = ((B s)ᵀ (B s)) / (sᵀ B s)`.
   have hkey := Real.log_le_sub_one_of_pos (div_pos hc ha)
   rw [Real.log_div hc.ne' ha.ne'] at hkey
-  rw [inv_mul_eq_div, inv_mul_eq_div]
+  rw [trace_sub_log_det_bfgsUpdate hB.isHermitian.isSymm hB.det_pos.ne' ha.ne' hsy.ne',
+    Real.log_div ha.ne' hss.ne',
+    Real.log_div (pow_pos ha 2).ne' (mul_pos hss hc).ne', Real.log_mul hss.ne' hc.ne',
+    Real.log_pow]
   push_cast
   linarith
 
