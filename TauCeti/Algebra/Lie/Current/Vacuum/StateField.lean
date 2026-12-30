@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.Current.Vacuum.Mode.Lift
 public import TauCeti.Algebra.Lie.Current.Vacuum.VertexAlgebra
 import TauCeti.Algebra.Lie.Current.ResidueProduct
-import TauCeti.Algebra.Vertex.Borcherds.Field
 import TauCeti.Algebra.Vertex.Dong
 
 /-!
@@ -76,42 +75,6 @@ variable {R L M M' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   {Φ : LinearMap.BilinForm R L} {a : R}
   {σ : currentAlgebra R L →ₗ[R] Module.End R M} {σ' : currentAlgebra R L →ₗ[R] Module.End R M'}
 
-section Products
-
-variable (hσ : IsSmooth σ)
-  (hσc : ∀ u v, σ u * σ v - σ v * σ u =
-    σ ⁅u, v⁆ + algebraMap R (Module.End R M) (a * residuePairing R L Φ u v))
-include hσc
-
-/-- The operators `B ↦ J^x(z)₍ₙ₎ B` on the space of all fields on a smooth module satisfy the
-commutator relations of the affine modes `xₙ`. -/
-theorem nthProduct_currentField_mul_sub_mul (x y : L) (m n : ℤ) :
-    (nthProduct m (currentField σ hσ x) * nthProduct n (currentField σ hσ y) -
-        nthProduct n (currentField σ hσ y) * nthProduct m (currentField σ hσ x) :
-          Module.End R (VertexOperator R M)) =
-      nthProduct (m + n) (currentField σ hσ ⁅x, y⁆) +
-        algebraMap R _ (if m + n = 0 then a * n * Φ x y else 0) := by
-  have h₁ : nonnegResidueProduct 1 (currentField σ hσ x) (currentField σ hσ y) =
-      (-(a * Φ x y)) • idField := ext_ncoeff fun k ↦ by
-    rw [ncoeff_nonnegResidueProduct_currentField_one Φ a hσ hσc, map_smul, Pi.smul_apply,
-      ncoeff_idField]
-    split_ifs <;> simp [Algebra.algebraMap_eq_smul_one]
-  refine LinearMap.ext fun B ↦ ?_
-  rw [LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp,
-    (isLocalOfOrder_currentField Φ a hσ hσc x y).nthProduct_nthProduct_sub, sum_range_succ,
-    sum_range_one, nthProduct_natCast, nthProduct_natCast,
-    nonnegResidueProduct_currentField_zero Φ a hσ hσc, h₁, map_smul, LinearMap.smul_apply,
-    nthProduct_idField_left, LinearMap.add_apply, Module.algebraMap_end_apply]
-  by_cases hmn : m + n = 0
-  · have hm : (m : R) = -n := by rw [show m = -n by omega, Int.cast_neg]
-    simp only [Nat.cast_zero, Nat.cast_one, Ring.choose_zero_right, Ring.choose_one_right,
-      sub_zero, hmn, zero_sub, ite_true, ← Int.cast_smul_eq_zsmul R, hm]
-    module
-  · have h' : m + n - 1 ≠ -1 := by omega
-    simp [hmn, h']
-
-end Products
-
 variable (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (hσ : IsSmooth σ)
   (hσc : ∀ u v, σ u * σ v - σ v * σ u =
     σ ⁅u, v⁆ + algebraMap R (Module.End R M) (a * residuePairing R L Φ u v))
@@ -128,7 +91,7 @@ commutator relations of the affine modes, this is the linear map `v ↦ Y_M(v, z
 module to the fields on `M` with `Y_M(|0⟩, z) = id` and `Y_M(xₙ v, z) = J^x(z)₍ₙ₎ Y_M(v, z)`. -/
 def vacuumStateField : VacuumModule Φ hΦ hΦs a →ₗ[R] VertexOperator R M :=
   vacuumModeLift (ρ := fun n ↦ nthProduct n ∘ₗ currentField σ hσ)
-    (nthProduct_currentField_mul_sub_mul hσ hσc) hΦ hΦs (w := idField) fun x _ hn ↦
+    (nthProduct_currentField_mul_sub_mul Φ a hσ hσc) hΦ hΦs (w := idField) fun x _ hn ↦
       (isLocalOfOrder_idField (currentField σ hσ x)).symm.nthProduct_eq_zero (by simpa using hn)
 
 local notation "Y" => vacuumStateField hΦ hΦs hσ hσc
