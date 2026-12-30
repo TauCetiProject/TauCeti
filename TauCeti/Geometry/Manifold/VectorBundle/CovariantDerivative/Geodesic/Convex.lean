@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Normal
-import Mathlib.Analysis.Convex.Deriv
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
+import TauCeti.Analysis.Convex.Deriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Exponential.VariableBase
 import TauCeti.Topology.IsLocalHomeomorph.Basic
+import TauCeti.Topology.VectorBundle.Radial
 
 /-!
 # Convex normal sets of a connection
@@ -35,8 +35,6 @@ The normal domain at `p` with image a convex normal set `U` is unique. It is
 
 ## Main definitions
 
-* `CovariantDerivative.segmentDomain`: the tangent vectors at `p` whose geodesic segment stays in
-  `U`.
 * `CovariantDerivative.IsConvexNormal`: **convex normal sets.**
 
 ## Main results
@@ -83,36 +81,7 @@ variable
 section Definitions
 
 variable [IsManifold I 2 M] (cov : _root_.CovariantDerivative I E (fun x : M ↦ TangentSpace I x))
-  {p : M} {U V : Set M} {v : TangentSpace I p}
-
-/-- **The segment domain** of a set `U` at `p`: the vectors `v` in the domain of the exponential map
-at `p` for which the geodesic segment `t ↦ exp_p (t v)`, `0 ≤ t ≤ 1`, stays in `U`. -/
-def segmentDomain (p : M) (U : Set M) : Set (TangentSpace I p) :=
-  {v | v ∈ cov.expDomain p ∧ ∀ t ∈ Icc (0 : ℝ) 1, cov.exp p (t • v) ∈ U}
-
-/-- A vector lies in the segment domain of `U` when its geodesic segment is defined and stays in
-`U`. -/
-theorem mem_segmentDomain :
-    v ∈ cov.segmentDomain p U ↔
-      v ∈ cov.expDomain p ∧ ∀ t ∈ Icc (0 : ℝ) 1, cov.exp p (t • v) ∈ U :=
-  Iff.rfl
-
-/-- The segment domain lies in the domain of the exponential map. -/
-theorem segmentDomain_subset_expDomain : cov.segmentDomain p U ⊆ cov.expDomain p :=
-  fun _ hv ↦ hv.1
-
-/-- The segment domain of a larger set is larger. -/
-@[gcongr]
-theorem segmentDomain_mono (h : U ⊆ V) : cov.segmentDomain p U ⊆ cov.segmentDomain p V :=
-  fun _ hv ↦ ⟨hv.1, fun t ht ↦ h (hv.2 t ht)⟩
-
-/-- The segment domain of an intersection is the intersection of the segment domains. -/
-@[simp]
-theorem segmentDomain_inter :
-    cov.segmentDomain p (U ∩ V) = cov.segmentDomain p U ∩ cov.segmentDomain p V := by
-  ext v
-  simp only [mem_segmentDomain, mem_inter_iff, forall₂_and]
-  tauto
+  {U : Set M}
 
 /-- **A convex normal set** of the connection `cov`: a set `U` which is a normal neighbourhood of
 each of its points, that is, for every `p ∈ U` there is a normal domain at `p` whose image under the
@@ -149,11 +118,6 @@ theorem IsConvexNormal.isOpen (hU : cov.IsConvexNormal U) : IsOpen U :=
   isOpen_iff_mem_nhds.2 fun p hp ↦ by
     obtain ⟨D, hD, rfl⟩ := hU p hp
     exact hD.image_mem_nhds
-
-/-- A normal domain is the segment domain of its normal neighbourhood. -/
-theorem IsNormalDomain.segmentDomain_image {D : Set (TangentSpace I p)}
-    (hD : cov.IsNormalDomain p D) : cov.segmentDomain p (cov.exp p '' D) = D :=
-  ext fun _ ↦ hD.mem_iff.symm
 
 /-- **The segment domain of a convex normal set is a normal domain** at each of its points. -/
 theorem IsConvexNormal.isNormalDomain_segmentDomain (hU : cov.IsConvexNormal U) (hp : p ∈ U) :
@@ -193,7 +157,7 @@ theorem IsConvexNormal.isGeodesicOn_exp_smul_log (hU : cov.IsConvexNormal U) (hp
 stays in the set. -/
 theorem IsConvexNormal.mapsTo_exp_smul_log (hU : cov.IsConvexNormal U) (hp : p ∈ U) (hq : q ∈ U) :
     MapsTo (fun t : ℝ ↦ cov.exp p (t • cov.log p (cov.segmentDomain p U) q)) (Icc 0 1) U :=
-  (hU.log_mem_segmentDomain hp hq).2
+  (cov.mem_segmentDomain.1 (hU.log_mem_segmentDomain hp hq)).2
 
 /-- **Uniqueness of the geodesic between two points of a convex normal set**: two geodesics on
 `[0, 1]` in the set with the same endpoints agree. -/
@@ -221,8 +185,8 @@ theorem IsConvexNormal.isPathConnected (hU : cov.IsConvexNormal U) (hne : U.None
 /-- **Intersections.** The intersection of two convex normal subsets of a convex normal set is
 convex normal. In general the geodesics in the two subsets between two common points can differ, as
 for two overlapping arcs that cover a circle. -/
-theorem IsConvexNormal.inter (hW : cov.IsConvexNormal W) (hU : cov.IsConvexNormal U)
-    (hV : cov.IsConvexNormal V) (hUW : U ⊆ W) (hVW : V ⊆ W) : cov.IsConvexNormal (U ∩ V) := by
+theorem IsConvexNormal.inter (hU : cov.IsConvexNormal U) (hV : cov.IsConvexNormal V)
+    (hW : cov.IsConvexNormal W) (hUW : U ⊆ W) (hVW : V ⊆ W) : cov.IsConvexNormal (U ∩ V) := by
   rintro p ⟨hpU, hpV⟩
   have hDU := hU.isNormalDomain_segmentDomain hpU
   have hDV := hV.isNormalDomain_segmentDomain hpV
@@ -278,15 +242,16 @@ theorem IsConvexNormal.contMDiffOn_log (hn : 1 ≤ n) [ContMDiffCovariantDerivat
   have : Nonempty (TangentBundle I M) := ⟨⟨x.1, 0⟩⟩
   let F := fun z : TangentBundle I M ↦ (z.proj, cov.exp z.proj z.snd)
   let D := {z : TangentBundle I M | z.snd ∈ cov.segmentDomain z.proj U}
-  have hproj {z : TangentBundle I M} (hz : z ∈ D) : z.proj ∈ U := by
-    simpa using hz.2 0 (left_mem_Icc.2 zero_le_one)
+  have hproj {z : TangentBundle I M} (hz : z ∈ D) : z.proj ∈ U :=
+    cov.mem_of_mem_segmentDomain hz
   have hinj : InjOn F D := by
     rintro ⟨p, v⟩ hv ⟨p', v'⟩ hv' h
     obtain ⟨rfl, h⟩ := Prod.mk.inj h
     exact congrArg (TotalSpace.mk p)
       ((hU.isNormalDomain_segmentDomain (hproj hv)).injOn hv hv' h)
   have hloc : IsLocalDiffeomorphOn I.tangent (I.prod I) n F D := fun z ↦
-    (cov.isLocalDiffeomorphAt_prodMk_proj_exp_iff hn z.property.1).2
+    (cov.isLocalDiffeomorphAt_prodMk_proj_exp_iff hn
+      (cov.segmentDomain_subset_expDomain z.property)).2
       (hinv _ (hproj z.property) _ z.property)
   -- The map in the statement is the inverse of `F` on `D`.
   have hlogD {y : M × M} (hy : y ∈ U ×ˢ U) :
@@ -331,10 +296,33 @@ section Existence
 
 variable [ContMDiffCovariantDerivative cov 1]
 
+/-- For an isomorphism `T` onto an inner product space and a bilinear map `B` bounded by `N`, the
+inner product of `T (B a a)` with a vector `u` of small norm is at most `‖T a‖²`. -/
+private theorem abs_inner_apply_apply_self_le {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (T : E ≃L[ℝ] F)
+    {B : E →L[ℝ] E →L[ℝ] E} {N : ℝ} (hB : ‖B‖ ≤ N) {u : F}
+    (hu : ‖T.toContinuousLinearMap‖ * N * ‖T.symm.toContinuousLinearMap‖ ^ 2 * ‖u‖ ≤ 1) (a : E) :
+    |inner ℝ u (T (B a a))| ≤ ‖T a‖ ^ 2 := by
+  have hN : 0 ≤ N := (norm_nonneg B).trans hB
+  have ha : ‖a‖ ≤ ‖T.symm.toContinuousLinearMap‖ * ‖T a‖ := by
+    simpa using T.symm.toContinuousLinearMap.le_opNorm (T a)
+  have hTB : ‖T (B a a)‖ ≤ ‖T.toContinuousLinearMap‖ *
+      (N * (‖T.symm.toContinuousLinearMap‖ * ‖T a‖) * (‖T.symm.toContinuousLinearMap‖ * ‖T a‖)) :=
+    (T.toContinuousLinearMap.le_opNorm _).trans <| by
+      gcongr
+      exact (B.le_opNorm₂ a a).trans (by gcongr)
+  calc
+    _ ≤ ‖u‖ * ‖T (B a a)‖ := abs_real_inner_le_norm _ _
+    _ ≤ (‖T.toContinuousLinearMap‖ * N * ‖T.symm.toContinuousLinearMap‖ ^ 2 * ‖u‖) *
+        ‖T a‖ ^ 2 := (mul_le_mul_of_nonneg_left hTB (norm_nonneg u)).trans_eq (by ring)
+    _ ≤ 1 * ‖T a‖ ^ 2 := by gcongr
+    _ = ‖T a‖ ^ 2 := one_mul _
+
 omit [I.Boundaryless] in
 variable (cov) in
-/-- Near `p`, the squared Euclidean distance to `p` in the chart at `p` is convex along
-geodesics. -/
+/-- Near `p`, the squared Euclidean distance to `p` in the chart at `p` is convex along geodesics:
+by the geodesic equation `x'' = -Γ(x', x')` in the chart its second derivative is
+`2 ‖x'‖² - 2 ⟪x - x(p), Γ(x', x')⟫`, and the second term is smaller than the first near `p`. -/
 private theorem exists_isOpen_convexOn_norm_sq_extChartAt (p : M) :
     ∃ W : Set M, IsOpen W ∧ p ∈ W ∧ W ⊆ (extChartAt I p).source ∧
       ∀ γ : ℝ → M, cov.IsGeodesicOn γ (Icc 0 1) → MapsTo γ (Icc 0 1) W →
@@ -345,7 +333,7 @@ private theorem exists_isOpen_convexOn_norm_sq_extChartAt (p : M) :
   let T := toEuclidean (E := E)
   let Γ := christoffelMap (Module.finBasis ℝ E) (cov.isCovariantDerivativeOn (s := e.baseSet))
   have hpe : p ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) p
-  -- Close to `p`, the Christoffel map is bounded by `N`.
+  -- Close to `p`, the Christoffel map is bounded by `‖Γ p‖ + 1`.
   have hΓ : ContinuousAt Γ p := by
     have : ContMDiffVectorBundle ((0 : ℕ∞ω) + 1) E (TangentSpace I : M → Type _) I := by
       rw [zero_add]
@@ -353,124 +341,95 @@ private theorem exists_isOpen_convexOn_norm_sq_extChartAt (p : M) :
     have := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := 0) e.open_baseSet
     exact (contMDiffOn_christoffelMap (n := 0) (Module.finBasis ℝ E) _).continuousOn.continuousAt
       (e.open_baseSet.mem_nhds hpe)
-  set N := ‖Γ p‖ + 1
-  set K := ‖T.toContinuousLinearMap‖ * N * ‖T.symm.toContinuousLinearMap‖ ^ 2
+  set K := ‖T.toContinuousLinearMap‖ * (‖Γ p‖ + 1) * ‖T.symm.toContinuousLinearMap‖ ^ 2
   have hφ : ContinuousAt (fun y ↦ K * ‖T (φ y) - T (φ p)‖) p :=
     (((T.continuous.continuousAt.comp (continuousAt_extChartAt p)).sub
       continuousAt_const).norm).const_mul K
-  have hsource : ∀ᶠ y in 𝓝 p, y ∈ φ.source :=
-    (isOpen_extChartAt_source p).mem_nhds (mem_extChartAt_source p)
-  have hbase : ∀ᶠ y in 𝓝 p, y ∈ e.baseSet := e.open_baseSet.mem_nhds hpe
   obtain ⟨W, hW, hWo, hpW⟩ := eventually_nhds_iff.1 <|
-    hsource.and <| hbase.and <| (hΓ.norm.eventually_lt_const (lt_add_one _)).and
-      (hφ.eventually_lt_const (by simp : K * ‖T (φ p) - T (φ p)‖ < 1))
+    ((isOpen_extChartAt_source p).eventually_mem (mem_extChartAt_source (I := I) p)).and <|
+      (e.open_baseSet.eventually_mem hpe).and <| (hΓ.norm.eventually_lt_const (lt_add_one _)).and
+        (hφ.eventually_lt_const (by simp : K * ‖T (φ p) - T (φ p)‖ < 1))
   refine ⟨W, hWo, hpW, fun y hy ↦ (hW y hy).1, fun γ hγ hmaps ↦ ?_⟩
-  -- `x` is the geodesic in the chart, with derivatives `x'` and `x''` on `(0, 1)`.
-  set J : Set ℝ := Ioo 0 1
-  let x := φ ∘ γ
-  let x' := derivWithin x J
-  let x'' := derivWithin x' J
   have hγJ := hγ.mono (uniqueDiffOn_Ioo 0 1) Ioo_subset_Icc_self
-  have hx : ContDiffOn ℝ 2 x J := contMDiffOn_iff_contDiffOn.1 <|
+  have hx : ContDiffOn ℝ 2 (φ ∘ γ) (Ioo 0 1) := contMDiffOn_iff_contDiffOn.1 <|
     (contMDiffOn_extChartAt (I := I) (x := p) (n := 2)).comp hγJ.contMDiffOn fun t ht ↦ by
       rw [mem_preimage, ← extChartAt_source (I := I)]
       exact (hW _ (hmaps (Ioo_subset_Icc_self ht))).1
-  have hx' (t : ℝ) (ht : t ∈ J) : HasDerivAt x (x' t) t :=
-    (hx.differentiableOn two_ne_zero t ht).hasDerivWithinAt.hasDerivAt (isOpen_Ioo.mem_nhds ht)
-  have hx'' (t : ℝ) (ht : t ∈ J) : HasDerivAt x' (x'' t) t :=
-    ((hx.derivWithin (uniqueDiffOn_Ioo 0 1) (by norm_num : (1 : ℕ∞ω) + 1 ≤ 2)).differentiableOn
-      one_ne_zero t ht).hasDerivWithinAt.hasDerivAt (isOpen_Ioo.mem_nhds ht)
-  -- The geodesic equation in the chart.
-  have hgeo (t : ℝ) (ht : t ∈ J) : x'' t = -Γ (γ t) (x' t) (x' t) := by
-    have hbase := (hW _ (hmaps (Ioo_subset_Icc_self ht))).2.1
-    have h := accelerationWithin_eq_symmL cov γ hγJ.uniqueDiffOn hγJ.contMDiffOn ht hbase
-    rw [hγJ.accelerationWithin_eq_zero t ht] at h
-    have h' := congrArg (e.continuousLinearMapAt ℝ (γ t)) h
-    rw [e.continuousLinearMapAt_symmL (R := ℝ) hbase, map_zero] at h'
-    exact eq_neg_of_add_eq_zero_left h'.symm
-  let g := fun t ↦ ‖T (x t) - T (φ p)‖ ^ 2
-  let g' := fun t ↦ 2 * inner ℝ (T (x t) - T (φ p)) (T (x' t))
-  have hTx (t : ℝ) (ht : t ∈ J) : HasDerivAt (fun s ↦ T (x s) - T (φ p)) (T (x' t)) t :=
-    (T.hasFDerivAt.comp_hasDerivAt t (hx' t ht)).sub_const _
-  have hg (t : ℝ) (ht : t ∈ J) : HasDerivAt g (g' t) t := (hTx t ht).norm_sq
-  have hg' (t : ℝ) (ht : t ∈ J) : HasDerivAt g'
-      (2 * (inner ℝ (T (x t) - T (φ p)) (T (x'' t)) + inner ℝ (T (x' t)) (T (x' t)))) t :=
-    ((hTx t ht).inner ℝ (T.hasFDerivAt.comp_hasDerivAt t (hx'' t ht))).const_mul 2
-  have hderiv : EqOn (deriv g) g' J := fun t ht ↦ (hg t ht).deriv
-  have hcont : ContinuousOn g (Icc 0 1) := by
-    have hφγ : ContinuousOn (φ ∘ γ) (Icc 0 1) :=
-      (continuousOn_extChartAt p).comp hγ.continuousOn fun t ht ↦ (hW _ (hmaps ht)).1
-    exact ((T.continuous.comp_continuousOn hφγ).sub continuousOn_const).norm.pow 2
-  refine convexOn_of_deriv2_nonneg (convex_Icc 0 1) hcont ?_ ?_ ?_ <;> rw [interior_Icc]
-  · exact fun t ht ↦ (hg t ht).differentiableAt.differentiableWithinAt
-  · exact DifferentiableOn.congr
-      (fun t ht ↦ (hg' t ht).differentiableAt.differentiableWithinAt) hderiv
-  · intro t ht
-    have hd2 : deriv^[2] g t = _ :=
-      ((hderiv.eventuallyEq_of_mem (isOpen_Ioo.mem_nhds ht)).deriv_eq).trans (hg' t ht).deriv
-    refine le_of_le_of_eq ?_ hd2.symm
-    obtain ⟨-, -, hN, hK⟩ := hW _ (hmaps (Ioo_subset_Icc_self ht))
-    set a := x' t
-    set y := γ t
-    have ha : ‖a‖ ≤ ‖T.symm.toContinuousLinearMap‖ * ‖T a‖ := by
-      simpa using T.symm.toContinuousLinearMap.le_opNorm (T a)
-    have hTΓ : ‖T (Γ y a a)‖ ≤ K * ‖T a‖ ^ 2 := calc
-      ‖T (Γ y a a)‖ ≤ ‖T.toContinuousLinearMap‖ * ‖Γ y a a‖ := T.toContinuousLinearMap.le_opNorm _
-      _ ≤ ‖T.toContinuousLinearMap‖ * (N * (‖T.symm.toContinuousLinearMap‖ * ‖T a‖) *
-          (‖T.symm.toContinuousLinearMap‖ * ‖T a‖)) := by
-        gcongr
-        exact ((Γ y).le_opNorm₂ a a).trans (by gcongr)
-      _ = K * ‖T a‖ ^ 2 := by ring
-    have hinner : |inner ℝ (T (x t) - T (φ p)) (T (Γ y a a))| ≤ ‖T a‖ ^ 2 := calc
-      _ ≤ ‖T (x t) - T (φ p)‖ * (K * ‖T a‖ ^ 2) :=
-        (abs_real_inner_le_norm _ _).trans (by gcongr)
-      _ = (K * ‖T (x t) - T (φ p)‖) * ‖T a‖ ^ 2 := by ring
-      _ ≤ 1 * ‖T a‖ ^ 2 := by gcongr; exact hK.le
-      _ = ‖T a‖ ^ 2 := one_mul _
-    rw [hgeo t ht, map_neg, inner_neg_right, real_inner_self_eq_norm_sq]
-    linarith [le_abs_self (inner ℝ (T (x t) - T (φ p)) (T (Γ y a a)))]
+  have hx' := hx.derivWithin (uniqueDiffOn_Ioo 0 1) (by norm_num : (1 : ℕ∞ω) + 1 ≤ 2)
+  have hcont : ContinuousOn (φ ∘ γ) (Icc 0 1) :=
+    (continuousOn_extChartAt p).comp hγ.continuousOn fun t ht ↦ (hW _ (hmaps ht)).1
+  refine (convex_Icc (0 : ℝ) 1).convexOn_norm_sq_of_hasDerivWithinAt2_nonneg
+    (f := fun t ↦ T ((φ ∘ γ) t) - T (φ p))
+    (f' := fun t ↦ T (derivWithin (φ ∘ γ) (Ioo 0 1) t))
+    (f'' := fun t ↦ T (derivWithin (derivWithin (φ ∘ γ) (Ioo 0 1)) (Ioo 0 1) t))
+    ((T.continuous.comp_continuousOn hcont).sub continuousOn_const) ?_ ?_ ?_ <;>
+    rw [interior_Icc] <;> intro t ht
+  · exact (T.hasFDerivAt.comp_hasDerivWithinAt t
+      (hx.differentiableOn two_ne_zero t ht).hasDerivWithinAt).sub_const _
+  · exact T.hasFDerivAt.comp_hasDerivWithinAt t
+      (hx'.differentiableOn one_ne_zero t ht).hasDerivWithinAt
+  · obtain ⟨-, hbase, hN, hK⟩ := hW _ (hmaps (Ioo_subset_Icc_self ht))
+    rw [hγJ.derivWithin_derivWithin_extChartAt_comp ht hbase, map_neg, inner_neg_right,
+      ← sub_eq_add_neg, sub_nonneg]
+    exact (le_abs_self _).trans (abs_inner_apply_apply_self_le T hN.le hK.le _)
 
-omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] in
-/-- A neighbourhood of a zero vector in the tangent bundle contains an open neighbourhood that meets
-each fibre in a star-shaped set and contains the zero vector over each of its base points. -/
-private theorem exists_isOpen_subset_forall_smul_mem {O : Set (TangentBundle I M)}
-    (hO : O ∈ 𝓝 (⟨p, 0⟩ : TangentBundle I M)) :
-    ∃ A : Set M, IsOpen A ∧ p ∈ A ∧ ∃ S ⊆ O, IsOpen S ∧
-      (∀ q ∈ A, (⟨q, 0⟩ : TangentBundle I M) ∈ S) ∧
-      ∀ (q : M) (v : TangentSpace I q), (⟨q, v⟩ : TangentBundle I M) ∈ S → ∀ t ∈ Icc (0 : ℝ) 1,
-        (⟨q, t • v⟩ : TangentBundle I M) ∈ S := by
-  let e := trivializationAt E (TangentSpace I) p
-  have hpe : p ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) p
-  have hcoord {q : M} (hq : q ∈ e.baseSet) (v : TangentSpace I q) :
-      e ⟨q, v⟩ = (q, e.continuousLinearMapAt ℝ q v) :=
-    Prod.ext (e.coe_fst' hq) (e.continuousLinearMapAt_apply_of_mem (R := ℝ) hq v).symm
-  have hsrc : (⟨p, 0⟩ : TangentBundle I M) ∈ e.source := e.mem_source.2 hpe
-  -- In the trivialization at `p`, take a product of an open set and a ball.
-  have himage : e.toOpenPartialHomeomorph '' (e.source ∩ O) ∈ 𝓝 (p, (0 : E)) := by
-    have h := e.toOpenPartialHomeomorph.image_mem_nhds hsrc
-      (Filter.inter_mem (e.open_source.mem_nhds hsrc) hO)
-    simpa [hcoord hpe] using h
-  obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 himage
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hB
-  obtain ⟨A', hA'A, hA', hpA'⟩ := mem_nhds_iff.1 (Filter.inter_mem hA (e.open_baseSet.mem_nhds hpe))
-  have hmem {q : M} (hq : q ∈ e.baseSet) (v : TangentSpace I q) :
-      (⟨q, v⟩ : TangentBundle I M) ∈ e.source ∩ e ⁻¹' (A' ×ˢ Metric.ball 0 r) ↔
-        q ∈ A' ∧ ‖e.continuousLinearMapAt ℝ q v‖ < r := by
-    simp only [mem_inter_iff, e.mem_source, hq, true_and, mem_preimage, hcoord hq, mem_prod,
-      mem_ball_zero_iff]
-  refine ⟨A', hA', hpA', e.source ∩ e ⁻¹' (A' ×ˢ Metric.ball 0 r), ?_,
-    e.continuousOn.isOpen_inter_preimage e.open_source (hA'.prod Metric.isOpen_ball), ?_, ?_⟩
-  · rintro z ⟨hz, hzA, hzr⟩
-    obtain ⟨z', ⟨hz', hz'O⟩, h⟩ := hAB (mk_mem_prod (hA'A hzA).1 (hball hzr))
-    rwa [← e.injOn hz' hz h]
-  · intro q hq
-    simpa [hmem (hA'A hq).2] using ⟨hq, hr⟩
-  · intro q v hv t ht
-    have hq : q ∈ e.baseSet := e.mem_source.1 hv.1
-    rw [hmem hq] at hv ⊢
-    refine ⟨hv.1, ?_⟩
-    rw [map_smul, norm_smul, Real.norm_of_nonneg ht.1]
-    exact (mul_le_of_le_one_left (norm_nonneg _) ht.2).trans_lt hv.2
+omit [T2Space M] [IsManifold I ∞ M] [I.Boundaryless] [ContMDiffCovariantDerivative cov 1] in
+/-- Every neighbourhood of `p` contains an open Euclidean ball around `p` in the chart at `p`. -/
+private theorem exists_isOpen_mem_iff_norm_sq_extChartAt_lt {G : Set M} (hG : G ∈ 𝓝 p) :
+    ∃ U ⊆ G, IsOpen U ∧ p ∈ U ∧ ∃ r : ℝ, ∀ y ∈ (extChartAt I p).source,
+      (y ∈ U ↔ ‖toEuclidean (extChartAt I p y) - toEuclidean (extChartAt I p p)‖ ^ 2 < r) := by
+  let φ := extChartAt I p
+  let T := toEuclidean (E := E)
+  have hcenter : (φ.symm ∘ T.symm) (T (φ p)) = p := by
+    rw [comp_apply, T.symm_apply_apply, φ.left_inv (mem_extChartAt_source p)]
+  have hcont : ContinuousAt (φ.symm ∘ T.symm) (T (φ p)) := by
+    refine ContinuousAt.comp ?_ T.symm.continuous.continuousAt
+    rw [T.symm_apply_apply]
+    exact continuousAt_extChartAt_symm p
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 (hcont.preimage_mem_nhds (hcenter.symm ▸ hG))
+  refine ⟨φ.source ∩ (T ∘ φ) ⁻¹' Metric.ball (T (φ p)) δ, fun y hy ↦ by
+      simpa [φ.left_inv hy.1] using hball hy.2,
+    (T.continuous.comp_continuousOn (continuousOn_extChartAt p)).isOpen_inter_preimage
+      (isOpen_extChartAt_source p) Metric.isOpen_ball,
+    ⟨mem_extChartAt_source p, Metric.mem_ball_self hδ⟩, δ ^ 2, fun y hy ↦ ?_⟩
+  rw [sq_lt_sq₀ (norm_nonneg _) hδ.le, ← dist_eq_norm]
+  exact and_iff_right hy
+
+/-- Let `S` be an open, fibrewise star-shaped set of tangent vectors on which the map
+`(x, v) ↦ (x, exp_x v)` is injective, the differentials of the exponential maps are invertible, and
+`exp` takes values in `W`. Let `f` be convex along geodesics in `W`, and let the open set `U` be
+given in `W` by `f < r`. Then at `q ∈ U` with `0_q ∈ S`, the vectors in `S` which `exp_q` maps into
+`U` form a normal domain. -/
+private theorem isNormalDomain_inter_preimage_of_convexOn {S : Set (TangentBundle I M)}
+    {f : M → ℝ} {r : ℝ} (hSo : IsOpen S)
+    (hSstar : ∀ q, StarConvex ℝ 0 {v : TangentSpace I q | (⟨q, v⟩ : TangentBundle I M) ∈ S})
+    (hinj : InjOn (fun z : TangentBundle I M ↦ (z.proj, cov.exp z.proj z.snd)) S)
+    (hdom : ∀ z ∈ S, z.snd ∈ cov.expDomain z.proj)
+    (hinv : ∀ z ∈ S, (cov.mfderivExp z.proj z.snd).IsInvertible)
+    (hSW : ∀ z ∈ S, cov.exp z.proj z.snd ∈ W)
+    (hconv : ∀ γ : ℝ → M, cov.IsGeodesicOn γ (Icc 0 1) → MapsTo γ (Icc 0 1) W →
+      ConvexOn ℝ (Icc 0 1) fun t ↦ f (γ t))
+    (hUo : IsOpen U) (hU : ∀ y ∈ W, (y ∈ U ↔ f y < r)) (hq : q ∈ U)
+    (hq0 : (⟨q, 0⟩ : TangentBundle I M) ∈ S) :
+    cov.IsNormalDomain q ({v | (⟨q, v⟩ : TangentBundle I M) ∈ S} ∩ cov.exp q ⁻¹' U) := by
+  have hsub : {v | (⟨q, v⟩ : TangentBundle I M) ∈ S} ⊆ cov.expDomain q := fun v hv ↦ hdom _ hv
+  refine isNormalDomain_of_isInvertible_mfderivExp ?_ ⟨hq0, by simpa using hq⟩ ?_
+    (fun v hv ↦ hsub hv.1) (fun v hv w hw hvw ↦ ?_) fun v hv ↦ hinv _ hv.1
+  · exact ((cov.continuousOn_exp q).mono hsub).isOpen_inter_preimage
+      (hSo.preimage (FiberBundle.continuous_totalSpaceMk E (TangentSpace I) q)) hUo
+  · -- The geodesic segment of `v` stays in `U` by convexity of `f` along it.
+    refine starConvex_zero_iff.2 fun v hv t ht₀ ht₁ ↦ ?_
+    have hS (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : (⟨q, s • v⟩ : TangentBundle I M) ∈ S :=
+      starConvex_zero_iff.1 (hSstar q) hv.1 hs.1 hs.2
+    have hgeo : cov.IsGeodesicOn (fun s : ℝ ↦ cov.exp q (s • v)) (Icc 0 1) :=
+      (cov.isGeodesicOn_exp_smul q v).mono (uniqueDiffOn_Icc zero_lt_one) fun s hs ↦
+        cov.smul_mem_expDomain_iff.1 (hsub (hS s hs))
+    have hmax := (hconv _ hgeo fun s hs ↦ hSW _ (hS s hs)).le_max_of_mem_Icc
+      (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) ⟨ht₀, ht₁⟩
+    refine ⟨hS t ⟨ht₀, ht₁⟩, (hU _ (hSW _ (hS t ⟨ht₀, ht₁⟩))).2 (hmax.trans_lt (max_lt ?_ ?_))⟩
+    · simpa using (hU q (by simpa using hSW _ hq0)).1 hq
+    · simpa using (hU _ (hSW _ hv.1)).1 hv.2
+  · exact TotalSpace.mk_inj.1 (hinj hv.1 hw.1 (Prod.ext rfl hvw))
 
 variable (cov) in
 /-- **Whitehead's theorem: existence of convex normal neighbourhoods.** For a `C¹` connection on a
@@ -481,87 +440,51 @@ theorem exists_isConvexNormal_subset {G : Set M} (hG : G ∈ 𝓝 p) :
     ∃ U ⊆ G, p ∈ U ∧ cov.IsConvexNormal U ∧
       ∀ q ∈ U, ∀ v ∈ cov.segmentDomain q U, (cov.mfderivExp q v).IsInvertible := by
   let F := fun z : TangentBundle I M ↦ (z.proj, cov.exp z.proj z.snd)
-  let φ := extChartAt I p
-  let T := toEuclidean (E := E)
-  let z₀ : TangentBundle I M := ⟨p, 0⟩
+  let z₀ : TangentBundle I M := zeroSection E (TangentSpace I) p
   obtain ⟨W, hWo, hpW, hWφ, hconv⟩ := cov.exists_isOpen_convexOn_norm_sq_extChartAt p
-  -- On `S`, the map `F` is an injective local diffeomorphism and `exp` takes values in `W`.
-  have hloc := cov.isLocalDiffeomorphAt_prodMk_proj_exp_zero (n := 1) le_rfl p
+  have hloc : IsLocalDiffeomorphAt I.tangent (I.prod I) (1 : ℕ∞) F z₀ :=
+    cov.isLocalDiffeomorphAt_prodMk_proj_exp_zero le_rfl p
   have hF₀ : F z₀ = (p, p) := Prod.ext rfl (cov.exp_zero p)
+  -- `S` is an open star-shaped neighbourhood of `0_p` on which `F` is an injective local
+  -- diffeomorphism and `exp` takes values in `W`.
   obtain ⟨O, hO, hinj⟩ := hloc.exists_mem_nhds_injOn
   have hdom : {z : TangentBundle I M | z.snd ∈ cov.expDomain z.proj} ∈ 𝓝 z₀ :=
     cov.isOpen_setOfPred_mem_expDomain.mem_nhds (cov.zero_mem_expDomain p)
-  have hW₀ : (F z₀).2 ∈ W := by rwa [hF₀]
   have hexpW : ∀ᶠ z in 𝓝 z₀, (F z).2 ∈ W :=
     (continuous_snd.continuousAt.comp hloc.contMDiffAt.continuousAt).eventually_mem
-      (hWo.mem_nhds hW₀)
-  obtain ⟨A, hAo, hpA, S, hSO, hSo, hS0, hSsmul⟩ := exists_isOpen_subset_forall_smul_mem
+      (hWo.mem_nhds (by rwa [comp_apply, hF₀]))
+  obtain ⟨O', hO'sub, hO'o, hO'₀⟩ := mem_nhds_iff.1
     (Filter.inter_mem hO (Filter.inter_mem hdom (hexpW.and hloc.eventually)))
-  have hFS : F '' S ∈ 𝓝 (p, p) := by
-    have hlocS : IsLocalDiffeomorphOn I.tangent (I.prod I) (1 : ℕ∞) F S := fun z ↦
-      (hSO z.property).2.2.2
-    exact (hlocS.isLocalHomeomorphOn.isOpen_image hSo).mem_nhds ⟨z₀, hS0 p hpA, hF₀⟩
-  obtain ⟨W₁, hW₁, W₂, hW₂, hW₁₂⟩ := mem_nhds_prod_iff.1 hFS
-  -- `U` is a small Euclidean ball around `p` in the chart at `p`.
-  obtain ⟨U, δ, hδ, hUdef, hUo, hUsub⟩ : ∃ (U : Set M) (δ : ℝ), 0 < δ ∧
-      U = φ.source ∩ (T ∘ φ) ⁻¹' Metric.ball (T (φ p)) δ ∧ IsOpen U ∧
-        U ⊆ G ∩ (W₁ ∩ W₂) ∩ A := by
-    have hN : G ∩ (W₁ ∩ W₂) ∩ A ∈ 𝓝 p :=
-      Filter.inter_mem (Filter.inter_mem hG (Filter.inter_mem hW₁ hW₂)) (hAo.mem_nhds hpA)
-    have hcont : ContinuousAt (φ.symm ∘ T.symm) (T (φ p)) := by
-      refine ContinuousAt.comp ?_ T.symm.continuous.continuousAt
-      rw [T.symm_apply_apply]
-      exact continuousAt_extChartAt_symm p
-    have hcenter : (φ.symm ∘ T.symm) (T (φ p)) = p := by
-      rw [comp_apply, T.symm_apply_apply, φ.left_inv (mem_extChartAt_source p)]
-    obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 (hcont.preimage_mem_nhds
-      (hcenter.symm ▸ hN))
-    exact ⟨_, δ, hδ, rfl, (T.continuous.comp_continuousOn (continuousOn_extChartAt p))
-      |>.isOpen_inter_preimage (isOpen_extChartAt_source p) Metric.isOpen_ball, fun y hy ↦ by
-        simpa [φ.left_inv hy.1] using hball hy.2⟩
-  have hmemU {y : M} : y ∈ U ↔ y ∈ φ.source ∧ ‖T (φ y) - T (φ p)‖ ^ 2 < δ ^ 2 := by
-    rw [hUdef, sq_lt_sq₀ (norm_nonneg _) hδ.le]
-    simp [dist_eq_norm]
-  have hpU : p ∈ U := hmemU.2 ⟨mem_extChartAt_source p, by simpa using pow_pos hδ 2⟩
-  -- The normal domain at `q ∈ U` consists of the vectors in `S` which `exp_q` maps into `U`.
-  have hnormal (q : M) (hq : q ∈ U) : ∃ D : Set (TangentSpace I q),
-      cov.IsNormalDomain q D ∧ cov.exp q '' D = U ∧
-        ∀ v ∈ D, (cov.mfderivExp q v).IsInvertible := by
-    let D : Set (TangentSpace I q) := {v | (⟨q, v⟩ : TangentBundle I M) ∈ S} ∩ cov.exp q ⁻¹' U
-    have hDdom : {v | (⟨q, v⟩ : TangentBundle I M) ∈ S} ⊆ cov.expDomain q :=
-      fun v hv ↦ (hSO hv).2.1
-    have hDinv (v : TangentSpace I q) (hv : v ∈ D) : (cov.mfderivExp q v).IsInvertible :=
-      (cov.isLocalDiffeomorphAt_prodMk_proj_exp_iff le_rfl (hDdom hv.1)).1 (hSO hv.1).2.2.2
-    refine ⟨D, isNormalDomain_of_isInvertible_mfderivExp ?_ ?_ ?_ (fun v hv ↦ hDdom hv.1) ?_ hDinv,
-      ?_, hDinv⟩
-    · exact ((cov.continuousOn_exp q).mono hDdom).isOpen_inter_preimage
-        (hSo.preimage (FiberBundle.continuous_totalSpaceMk E (TangentSpace I) q)) hUo
-    · exact ⟨hS0 q (hUsub hq).2, by simpa using hq⟩
-    · -- The geodesic segment of `v ∈ D` stays in `U` by convexity of the squared distance.
-      refine starConvex_zero_iff.2 fun v hv t ht₀ ht₁ ↦ ⟨hSsmul q v hv.1 t ⟨ht₀, ht₁⟩, ?_⟩
-      have hW (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : cov.exp q (s • v) ∈ W :=
-        (hSO (hSsmul q v hv.1 s hs)).2.2.1
-      have hgeo : cov.IsGeodesicOn (fun s : ℝ ↦ cov.exp q (s • v)) (Icc 0 1) :=
-        (cov.isGeodesicOn_exp_smul q v).mono (uniqueDiffOn_Icc zero_lt_one) fun s hs ↦
-          cov.smul_mem_expDomain_iff.1 (hDdom (hSsmul q v hv.1 s hs))
-      have hmax := (hconv _ hgeo hW).le_max_of_mem_Icc (left_mem_Icc.2 zero_le_one)
-        (right_mem_Icc.2 zero_le_one) ⟨ht₀, ht₁⟩
-      refine hmemU.2 ⟨hWφ (hW t ⟨ht₀, ht₁⟩), hmax.trans_lt (max_lt ?_ ?_)⟩
-      · simp only [zero_smul, cov.exp_zero]
-        exact (hmemU.1 hq).2
-      · simp only [one_smul]
-        exact (hmemU.1 hv.2).2
-    · intro v hv w hw hvw
-      exact TotalSpace.mk_inj.1 (hinj (hSO hv.1).1 (hSO hw.1).1 (Prod.ext rfl hvw))
-    · refine Subset.antisymm (image_subset_iff.2 fun v hv ↦ hv.2) fun q' hq' ↦ ?_
-      obtain ⟨⟨b, w⟩, hw, h⟩ := hW₁₂ (mk_mem_prod (hUsub hq).1.2.1 (hUsub hq').1.2.2)
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-      exact ⟨w, ⟨hw, hq'⟩, rfl⟩
-  refine ⟨U, fun y hy ↦ (hUsub hy).1.1, hpU,
-    fun q hq ↦ (hnormal q hq).imp fun D hD ↦ ⟨hD.1, hD.2.1⟩, fun q hq v hv ↦ ?_⟩
-  obtain ⟨D, hD, hDU, hinv⟩ := hnormal q hq
-  rw [← hDU, hD.segmentDomain_image] at hv
-  exact hinv v hv
+  let S := VectorBundle.radialCore O'
+  have hSsub : S ⊆ _ := (VectorBundle.radialCore_subset O').trans hO'sub
+  have hSo : IsOpen S := VectorBundle.isOpen_radialCore hO'o
+  have hz₀ : z₀ ∈ S := (VectorBundle.zeroSection_mem_radialCore p).2 hO'₀
+  have hlocS : IsLocalDiffeomorphOn I.tangent (I.prod I) (1 : ℕ∞) F S := fun z ↦
+    (hSsub z.property).2.2.2
+  have hinv (z : TangentBundle I M) (hz : z ∈ S) : (cov.mfderivExp z.proj z.snd).IsInvertible :=
+    (cov.isLocalDiffeomorphAt_prodMk_proj_exp_iff le_rfl (hSsub hz).2.1).1 (hSsub hz).2.2.2
+  obtain ⟨W₁, hW₁, W₂, hW₂, hW₁₂⟩ := mem_nhds_prod_iff.1
+    ((hlocS.isLocalHomeomorphOn.isOpen_image hSo).mem_nhds ⟨z₀, hz₀, hF₀⟩)
+  have hzero : zeroSection E (TangentSpace I) ⁻¹' S ∈ 𝓝 p :=
+    (hSo.preimage (Trivialization.continuous_zeroSection ℝ)).mem_nhds hz₀
+  -- `U` is a small Euclidean ball around `p` in the chart at `p`. The normal domain at `q ∈ U`
+  -- consists of the vectors in `S` which `exp_q` maps into `U`.
+  obtain ⟨U, hUsub, hUo, hpU, r, hU⟩ := exists_isOpen_mem_iff_norm_sq_extChartAt_lt (I := I)
+    (Filter.inter_mem hG (Filter.inter_mem (Filter.inter_mem hW₁ hW₂) hzero))
+  have hnormal (q : M) (hq : q ∈ U) :=
+    isNormalDomain_inter_preimage_of_convexOn hSo (VectorBundle.starConvex_radialCore O')
+      (hinj.mono fun z hz ↦ (hSsub hz).1) (fun z hz ↦ (hSsub hz).2.1) hinv
+      (fun z hz ↦ (hSsub hz).2.2.1) hconv hUo (fun y hy ↦ hU y (hWφ hy)) hq (hUsub hq).2.2
+  have himage (q : M) (hq : q ∈ U) :
+      cov.exp q '' ({v | (⟨q, v⟩ : TangentBundle I M) ∈ S} ∩ cov.exp q ⁻¹' U) = U := by
+    refine Subset.antisymm (image_subset_iff.2 fun v hv ↦ hv.2) fun q' hq' ↦ ?_
+    obtain ⟨⟨b, w⟩, hw, h⟩ := hW₁₂ (mk_mem_prod (hUsub hq).2.1.1 (hUsub hq').2.1.2)
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+    exact ⟨w, ⟨hw, hq'⟩, rfl⟩
+  refine ⟨U, fun y hy ↦ (hUsub hy).1, hpU, fun q hq ↦ ⟨_, hnormal q hq, himage q hq⟩,
+    fun q hq v hv ↦ ?_⟩
+  rw [← himage q hq, (hnormal q hq).segmentDomain_image] at hv
+  exact hinv _ hv.1
 
 variable (cov) in
 /-- **Convex normal neighbourhoods form a neighbourhood basis** at every point, for a `C¹`

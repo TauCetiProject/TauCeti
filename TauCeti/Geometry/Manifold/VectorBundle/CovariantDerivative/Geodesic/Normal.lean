@@ -35,6 +35,8 @@ notion with the exponential map a diffeomorphism; the comparison is
 ## Main definitions
 
 * `CovariantDerivative.IsNormalDomain`: **normal domains.**
+* `CovariantDerivative.segmentDomain`: the tangent vectors at `p` whose geodesic segment stays in a
+  given subset of `M`.
 * `CovariantDerivative.log`: the inverse of the exponential map on a normal domain.
 * `CovariantDerivative.IsNormalDomain.toOpenPartialHomeomorph`: the exponential map and the
   logarithm as a homeomorphism from a normal domain onto its normal neighbourhood.
@@ -52,8 +54,8 @@ notion with the exponential map a diffeomorphism; the comparison is
 * `CovariantDerivative.IsNormalDomain.log_apply_of_mapsTo` and
   `CovariantDerivative.IsNormalDomain.eqOn_exp_smul_log`: **uniqueness of geodesics from the centre
   of a normal neighbourhood**, among all geodesics that stay in it.
-* `CovariantDerivative.IsNormalDomain.mem_iff`: a normal domain is determined by its normal
-  neighbourhood.
+* `CovariantDerivative.IsNormalDomain.segmentDomain_image`: a normal domain is determined by its
+  normal neighbourhood, of which it is the segment domain.
 * `CovariantDerivative.IsNormalDomain.contMDiffAt_log` and
   `CovariantDerivative.IsNormalDomain.contMDiffOn_log`: the logarithm of a `C^n` connection is `C^n`
   where the differential of the exponential map is invertible.
@@ -103,6 +105,52 @@ protected structure IsNormalDomain (p : M) (U : Set (TangentSpace I p)) : Prop w
   /-- The exponential map restricts to a homeomorphism from a normal domain onto an open subset of
   the manifold. -/
   isOpenEmbedding_domRestrict : IsOpenEmbedding (U.domRestrict (cov.exp p))
+
+section SegmentDomain
+
+variable {p : M} {A B : Set M} {v : TangentSpace I p}
+
+/-- **The segment domain** of a set `A` at `p`: the vectors `v` in the domain of the exponential map
+at `p` for which the geodesic segment `t ↦ exp_p (t v)`, `0 ≤ t ≤ 1`, stays in `A`. -/
+def segmentDomain (p : M) (A : Set M) : Set (TangentSpace I p) :=
+  {v | v ∈ cov.expDomain p ∧ ∀ t ∈ Icc (0 : ℝ) 1, cov.exp p (t • v) ∈ A}
+
+/-- A vector lies in the segment domain of `A` when its geodesic segment is defined and stays in
+`A`. -/
+theorem mem_segmentDomain :
+    v ∈ cov.segmentDomain p A ↔
+      v ∈ cov.expDomain p ∧ ∀ t ∈ Icc (0 : ℝ) 1, cov.exp p (t • v) ∈ A :=
+  Iff.rfl
+
+/-- The segment domain lies in the domain of the exponential map. -/
+theorem segmentDomain_subset_expDomain : cov.segmentDomain p A ⊆ cov.expDomain p :=
+  fun _ hv ↦ hv.1
+
+/-- The segment domain of a larger set is larger. -/
+@[gcongr]
+theorem segmentDomain_mono (h : A ⊆ B) : cov.segmentDomain p A ⊆ cov.segmentDomain p B :=
+  fun _ hv ↦ ⟨hv.1, fun t ht ↦ h (hv.2 t ht)⟩
+
+/-- The segment domain of an intersection is the intersection of the segment domains. -/
+@[simp]
+theorem segmentDomain_inter :
+    cov.segmentDomain p (A ∩ B) = cov.segmentDomain p A ∩ cov.segmentDomain p B := by
+  ext v
+  simp only [mem_segmentDomain, mem_inter_iff, forall₂_and]
+  tauto
+
+/-- The segment domain of the whole manifold is the domain of the exponential map. -/
+@[simp]
+theorem segmentDomain_univ : cov.segmentDomain p univ = cov.expDomain p := by
+  ext v
+  simp [mem_segmentDomain]
+
+/-- The segment domain of the empty set is empty. -/
+@[simp]
+theorem segmentDomain_empty : cov.segmentDomain p ∅ = ∅ :=
+  eq_empty_of_forall_notMem fun _ hv ↦ hv.2 0 (left_mem_Icc.2 zero_le_one)
+
+end SegmentDomain
 
 /-- **The logarithm** at `p` relative to a set `U` of tangent vectors: a chosen preimage in `U`
 under `exp_p`. When `U` is a normal domain it inverts `exp_p` on the normal neighbourhood
@@ -248,6 +296,23 @@ variable [T2Space M] [IsManifold I ∞ M] [I.Boundaryless]
   [ContMDiffCovariantDerivative cov 1] {p : M} {U : Set (TangentSpace I p)} {x : M}
   {v : TangentSpace I p} {t : ℝ}
 
+section SegmentDomain
+
+variable (cov) {A : Set M}
+
+omit [I.Boundaryless] in
+/-- A set with a vector in its segment domain at `p` contains `p`. -/
+theorem mem_of_mem_segmentDomain (hv : v ∈ cov.segmentDomain p A) : p ∈ A := by
+  simpa using hv.2 0 (left_mem_Icc.2 zero_le_one)
+
+omit [I.Boundaryless] in
+/-- The zero vector lies in the segment domain of `A` at `p` exactly when `p` lies in `A`. -/
+@[simp]
+theorem zero_mem_segmentDomain_iff : (0 : TangentSpace I p) ∈ cov.segmentDomain p A ↔ p ∈ A :=
+  ⟨cov.mem_of_mem_segmentDomain, fun hp ↦ ⟨cov.zero_mem_expDomain p, fun t _ ↦ by simpa using hp⟩⟩
+
+end SegmentDomain
+
 /-! ### Existence -/
 
 /-- **A criterion for normal domains.** An open star-shaped neighbourhood of the origin in the
@@ -389,13 +454,15 @@ theorem eqOn_exp_smul_log (h : cov.IsNormalDomain p U) {γ : ℝ → M}
   simp only [hlog (right_mem_Icc.2 zero_le_one), one_smul, ← hlog ht,
     CovariantDerivative.exp_log (hmaps ht)]
 
-/-- **A normal domain is determined by its normal neighbourhood**: it consists of the vectors `v` in
-the domain of the exponential map whose radial geodesic `t ↦ exp_p (t v)`, `0 ≤ t ≤ 1`, stays in the
-normal neighbourhood. -/
-theorem mem_iff (h : cov.IsNormalDomain p U) :
-    v ∈ U ↔ v ∈ cov.expDomain p ∧ ∀ t ∈ Icc (0 : ℝ) 1, cov.exp p (t • v) ∈ cov.exp p '' U := by
-  refine ⟨fun hv ↦ ⟨h.subset_expDomain hv, fun t ht ↦ mem_image_of_mem _
-    (h.smul_mem hv ht.1 ht.2)⟩, fun ⟨hv, hmaps⟩ ↦ ?_⟩
+/-- **A normal domain is determined by its normal neighbourhood**: it is the segment domain of its
+normal neighbourhood, that is, it consists of the vectors `v` in the domain of the exponential map
+whose radial geodesic `t ↦ exp_p (t v)`, `0 ≤ t ≤ 1`, stays in the normal neighbourhood. -/
+theorem segmentDomain_image (h : cov.IsNormalDomain p U) :
+    cov.segmentDomain p (cov.exp p '' U) = U := by
+  ext v
+  rw [mem_segmentDomain]
+  refine ⟨fun ⟨hv, hmaps⟩ ↦ ?_, fun hv ↦ ⟨h.subset_expDomain hv, fun t ht ↦ mem_image_of_mem _
+    (h.smul_mem hv ht.1 ht.2)⟩⟩
   have hsub : Icc 0 1 ⊆ cov.geodesicInterval p v :=
     (cov.ordConnected_geodesicInterval p v).out (cov.zero_mem_geodesicInterval p v)
       (cov.mem_expDomain_iff.1 hv)

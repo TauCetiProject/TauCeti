@@ -9,8 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesi
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
-import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 
 /-!
 # The exponential map of a connection with a variable base point
@@ -26,6 +25,8 @@ which is a `C^n` function of the pair `(x, y)`.
 ## Main results
 
 * `CovariantDerivative.contMDiffOn_prodMk_proj_exp`: the map `(x, v) ↦ (x, exp_x v)` is `C^n`.
+* `CovariantDerivative.mfderiv_prodMk_proj_exp_vertical`: on vertical vectors its
+  differential is that of the exponential map at the base point.
 * `CovariantDerivative.isLocalDiffeomorphAt_prodMk_proj_exp_iff`: **the variable-base inverse
   function theorem**, `(x, v) ↦ (x, exp_x v)` is a local diffeomorphism exactly where the
   differential of the exponential map at the base point is invertible.
@@ -63,31 +64,35 @@ theorem contMDiffOn_prodMk_proj_exp (hn : 1 ≤ n) [ContMDiffCovariantDerivative
       {z | z.snd ∈ cov.expDomain z.proj} :=
   (Bundle.contMDiff_proj (TangentSpace I)).contMDiffOn.prodMk (cov.contMDiffOn_exp_tangentBundle hn)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
-/-- The inclusion of the tangent space at `q`, read in the model space, has differential
-`w ↦ (0, w)`: tangent vectors to `TM` at `(q, v)` are pairs of a base and a fibre coordinate. -/
-private theorem mfderiv_mk_tangentSpaceCastModel_symm (q : M) (u w : E) :
-    mfderiv 𝓘(ℝ, E) I.tangent
-      (fun w : E ↦ (TotalSpace.mk' E q ((tangentSpaceCastModel I q).symm w) : TangentBundle I M))
-      u w = (0, w) := by
-  let ι : E → TangentBundle I M := fun w ↦ TotalSpace.mk' E q ((tangentSpaceCastModel I q).symm w)
-  let e := trivializationAt E (TangentSpace I) q
-  have hι : MDifferentiableAt 𝓘(ℝ, E) I.tangent ι u :=
-    ((contMDiff_tangentBundle_mk_constBase (n := 1) contMDiff_id q).mdifferentiable one_ne_zero) u
-  have hfst := mfderiv_comp_apply u
-    ((Bundle.contMDiff_proj (TangentSpace I) (n := 1) (ι u)).mdifferentiableAt one_ne_zero) hι w
-  have hsnd := mfderiv_comp_apply u
-    ((Bundle.TotalSpace.contMDiffAt_trivializationAt_snd (n := 1) (IB := I)
-      (ι u)).mdifferentiableAt one_ne_zero) hι w
-  have hproj : π E (TangentSpace I : M → Type _) ∘ ι = fun _ ↦ q := rfl
-  have hcoord : (fun z : TangentBundle I M ↦ (e z).2) ∘ ι = id := funext fun w ↦ by
-    have hq : q ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) q
-    rw [comp_apply, ← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hq,
-      continuousLinearMapAt_trivializationAt_self]
-    rfl
-  rw [hproj, mfderiv_const, Bundle.mfderiv_proj] at hfst
-  rw [hcoord, mfderiv_id, Bundle.TotalSpace.mfderiv_trivializationAt_snd] at hsnd
-  exact Prod.ext hfst.symm hsnd.symm
+/-- On vertical vectors, the differential at `(q, v)` of the map `(x, v) ↦ (x, exp_x v)` of a `C^n`
+connection, `1 ≤ n ≤ ∞`, is the differential of `exp_q` at `v`. The vertical vector `(0, w)` is the
+velocity at `r = 0` of the line `r ↦ v + r w` in the fibre over `q`. -/
+theorem mfderiv_prodMk_proj_exp_vertical (hn : 1 ≤ n) [ContMDiffCovariantDerivative cov n]
+    (hv : v ∈ cov.expDomain q) (w : TangentSpace I q) :
+    mfderiv I.tangent (I.prod I) (fun z : TangentBundle I M ↦ (z.proj, cov.exp z.proj z.snd))
+      ⟨q, v⟩ (0, w) = (0, cov.mfderivExp q v w) := by
+  have : ContMDiffCovariantDerivative cov 1 :=
+    (inferInstance : ContMDiffCovariantDerivative cov n).one_of_one_le hn
+  set F := fun z : TangentBundle I M ↦ (z.proj, cov.exp z.proj z.snd)
+  have hFd : MDifferentiableAt I.tangent (I.prod I) F ⟨q, v⟩ :=
+    ((cov.contMDiffOn_prodMk_proj_exp hn).contMDiffAt
+      (cov.isOpen_setOfPred_mem_expDomain.mem_nhds hv)).mdifferentiableAt
+        (zero_lt_one.trans_le (mod_cast hn : (1 : ℕ∞ω) ≤ n)).ne'
+  have hv0 : v + (0 : ℝ) • w ∈ cov.expDomain q := by simpa using hv
+  have hvel := cov.curveVelocity_exp_add_smul hv0
+  rw [curveVelocity_apply, zero_smul, add_zero] at hvel
+  have hcomp := mfderiv_comp_apply_of_eq (0 : ℝ) hFd
+    (hasMFDerivAt_totalSpaceMk_add_smul (IB := I) (F := E) q v w).mdifferentiableAt (by simp)
+    (1 : ℝ)
+  have hfun : F ∘ (fun r : ℝ ↦ TotalSpace.mk' E q (v + r • w)) =
+      fun r ↦ (q, cov.exp q (v + r • w)) := rfl
+  rw [hfun, mfderiv_prodMk mdifferentiableAt_const (cov.mdifferentiableAt_exp_add_smul hv0),
+    mfderiv_const, mfderiv_totalSpaceMk_add_smul_apply_one,
+    continuousLinearMapAt_trivializationAt_self] at hcomp
+  -- `hcomp` lives in the tangent space at `(q, exp_q (v + 0 • w))`, the claim in that at
+  -- `(q, exp_q v)`. Both are the model space `E × E`.
+  exact hcomp.symm.trans ((ContinuousLinearMap.prod_apply _ _ (1 : ℝ)).trans
+    (Prod.ext rfl hvel))
 
 /-- **The variable-base inverse function theorem.** At a vector `v` in the domain of `exp_q`, the
 map `(x, v) ↦ (x, exp_x v)` of a `C^n` connection, `1 ≤ n ≤ ∞`, is a `C^n` local diffeomorphism
@@ -102,32 +107,14 @@ theorem isLocalDiffeomorphAt_prodMk_proj_exp_iff (hn : 1 ≤ n) [ContMDiffCovari
   have hn' : (1 : ℕ∞ω) ≤ n := mod_cast hn
   have hn0 : (n : ℕ∞ω) ≠ 0 := (zero_lt_one.trans_le hn').ne'
   set F := fun z : TangentBundle I M ↦ (z.proj, cov.exp z.proj z.snd)
-  let L := tangentSpaceCastModel I q
-  let ι : E → TangentBundle I M := fun w ↦ TotalSpace.mk' E q (L.symm w)
   have hopen := cov.isOpen_setOfPred_mem_expDomain
   have hF := cov.contMDiffOn_prodMk_proj_exp hn
-  have hz : ι (L v) = ⟨q, v⟩ := congrArg (TotalSpace.mk' E q) (L.symm_apply_apply v)
-  have hdom : ι (L v) ∈ {z : TangentBundle I M | z.snd ∈ cov.expDomain z.proj} := by rwa [hz]
-  rw [← hz]
-  have hFd : MDifferentiableAt I.tangent (I.prod I) F (ι (L v)) :=
-    (hF.contMDiffAt (hopen.mem_nhds hdom)).mdifferentiableAt hn0
   have hexpd : MDifferentiableAt I.tangent I
-      (fun z : TangentBundle I M ↦ cov.exp z.proj z.snd) (ι (L v)) :=
-    ((cov.contMDiffOn_exp_tangentBundle hn).contMDiffAt (hopen.mem_nhds hdom)).mdifferentiableAt hn0
-  have hπd : MDifferentiableAt I.tangent I (π E (TangentSpace I)) (ι (L v)) :=
+      (fun z : TangentBundle I M ↦ cov.exp z.proj z.snd) ⟨q, v⟩ :=
+    ((cov.contMDiffOn_exp_tangentBundle hn).contMDiffAt (hopen.mem_nhds hv)).mdifferentiableAt hn0
+  have hπd : MDifferentiableAt I.tangent I (π E (TangentSpace I)) (⟨q, v⟩ : TangentBundle I M) :=
     (Bundle.contMDiff_proj (TangentSpace I) _).mdifferentiableAt one_ne_zero
-  have hι : MDifferentiableAt 𝓘(ℝ, E) I.tangent ι (L v) :=
-    ((contMDiff_tangentBundle_mk_constBase (n := 1) contMDiff_id q).mdifferentiable one_ne_zero) _
-  -- On the vertical vectors `(0, w)` the differential of `F` is that of `exp_q`.
-  have hvert (w : TangentSpace I q) :
-      mfderiv I.tangent (I.prod I) F (ι (L v)) (0, L w) = (0, cov.mfderivExp q v w) := by
-    rw [← mfderiv_mk_tangentSpaceCastModel_symm]
-    have hcomp := mfderiv_comp_apply (L v) hFd hι (L w)
-    have hfun : F ∘ ι = fun w ↦ (q, cov.exp q (L.symm w)) := rfl
-    rw [hfun, mfderiv_prodMk mdifferentiableAt_const (cov.mdifferentiableAt_exp hv),
-      mfderiv_const] at hcomp
-    exact hcomp.symm.trans ((ContinuousLinearMap.prod_apply _ _ (L w)).trans
-      (congrArg (0, ·) (cov.mfderivExp_apply q v w).symm))
+  have hvert := cov.mfderiv_prodMk_proj_exp_vertical hn hv
   constructor
   · intro h
     obtain ⟨A, hA⟩ := h.isInvertible_mfderiv hn0
@@ -135,8 +122,7 @@ theorem isLocalDiffeomorphAt_prodMk_proj_exp_iff (hn : 1 ≤ n) [ContMDiffCovari
       refine (injective_iff_map_eq_zero _).2 fun w hw ↦ ?_
       have h0 := hvert w
       rw [hw, ← hA] at h0
-      exact L.injective ((Prod.mk.inj (A.injective (h0.trans (map_zero A).symm))).2.trans
-        (map_zero L).symm)
+      exact (Prod.mk.inj (A.injective (h0.trans (map_zero A).symm))).2
     -- Both tangent spaces are the model space `E`, so their dimensions agree.
     have : FiniteDimensional ℝ (TangentSpace I q) := inferInstanceAs (FiniteDimensional ℝ E)
     have : FiniteDimensional ℝ (TangentSpace I (cov.exp q v)) :=
@@ -149,17 +135,18 @@ theorem isLocalDiffeomorphAt_prodMk_proj_exp_iff (hn : 1 ≤ n) [ContMDiffCovari
   · intro h
     -- A vector killed by the differential is killed by that of the projection, so it is vertical,
     -- and on vertical vectors the differential is that of `exp_q`, which is injective.
-    refine isLocalDiffeomorphAt_of_injective_mfderiv hF hopen hdom
+    refine isLocalDiffeomorphAt_of_injective_mfderiv hF hopen hv
       BoundarylessManifold.isInteriorPoint hn' ?_ rfl
     refine (injective_iff_map_eq_zero _).2 fun ξ hξ ↦ ?_
     have hξ' := hξ
     rw [mfderiv_prodMk hπd hexpd] at hξ'
     replace hξ' := (Prod.mk_eq_zero.1 ((ContinuousLinearMap.prod_apply _ _ ξ).symm.trans hξ')).1
     rw [Bundle.mfderiv_proj] at hξ'
-    obtain ⟨w, hw⟩ := L.surjective ξ.2
-    obtain rfl : ξ = (0, L w) := Prod.ext hξ' hw.symm
+    -- The tangent space of `TM` is the model space `E × E`, with the vertical vectors as `0 × E`.
+    obtain ⟨u, w⟩ := ξ
+    obtain rfl : u = 0 := hξ'
     have hw := (Prod.mk_eq_zero.1 ((hvert w).symm.trans hξ)).2
-    rw [(h.injective.eq_iff' (map_zero _)).1 hw, map_zero]
+    rw [(h.injective.eq_iff' (map_zero _)).1 hw]
     exact Prod.mk_zero_zero
 
 /-- The map `(x, v) ↦ (x, exp_x v)` of a `C^n` connection, `1 ≤ n ≤ ∞`, is a `C^n` local

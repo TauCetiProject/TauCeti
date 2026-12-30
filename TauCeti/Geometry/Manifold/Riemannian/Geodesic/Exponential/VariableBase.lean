@@ -151,15 +151,8 @@ theorem isLocalDiffeomorphAt_prodMk_proj_riemannianExp_iff {q : M} {v : TangentS
       fun z ↦ (z.proj, (leviCivitaConnection I M).exp z.proj z.snd) := by
     simp only [riemannianExp_eq_exp_leviCivitaConnection]
   rw [hF]
-  refine ((leviCivitaConnection I M).isLocalDiffeomorphAt_prodMk_proj_exp_iff (n := ⊤) le_top
-    hv').trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · refine isLocalDiffeomorphAt_of_injective_mfderiv (contMDiffOn_riemannianExp q)
-      (isOpen_expDomain q) hv BoundarylessManifold.isInteriorPoint (by simp) (fun w w' hw ↦ ?_) rfl
-    exact h.injective ((mfderiv_riemannianExp_eq_mfderivExp hv w).symm.trans
-      (hw.trans (mfderiv_riemannianExp_eq_mfderivExp hv w')))
-  · obtain ⟨A, hA⟩ := h.isInvertible_mfderiv (by simp)
-    exact ⟨A, ContinuousLinearMap.ext fun w ↦
-      (DFunLike.congr_fun hA w).trans (mfderiv_riemannianExp_eq_mfderivExp hv w)⟩
+  exact ((leviCivitaConnection I M).isLocalDiffeomorphAt_prodMk_proj_exp_iff (n := ⊤) le_top
+    hv').trans (isLocalDiffeomorphAt_riemannianExp_iff_isInvertible_mfderivExp hv).symm
 
 /-- Where `(x, v) ↦ (x, exp_x v)` is a local diffeomorphism, so is its restriction `exp_q` to the
 fibre over `q`. -/
