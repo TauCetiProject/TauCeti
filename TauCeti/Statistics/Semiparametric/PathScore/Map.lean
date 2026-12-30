@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Statistics.Semiparametric.PathScore.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Pullback
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.RadonNikodym
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.CauchySchwarz
@@ -98,8 +97,8 @@ private theorem tendsto_eLpNorm_sqrt_condExp_remainder [∀ t, IsFiniteMeasure (
   set f : ℝ → Y → ℝ := fun t z ↦
     t⁻¹ * (√(ν[(s 0 + t • h) ^ 2 | 𝓜] z) - √(A z)) - B z / √(A z)
   have hdct : Tendsto (fun t ↦ eLpNorm (f t) 2 ν) (𝓝[>] 0) (𝓝 0) :=
-    (hs 0).tendsto_eLpNorm_slope_sqrt_condExp_sq (m := 𝓜) hh
-      (ae_of_all _ fun z hz ↦ by simp [h, hz])
+    ((hs 0).tendsto_eLpNorm_slope_sqrt_condExp_sq (m := 𝓜) hh
+      (ae_of_all _ fun z hz ↦ by simp [h, hz])).mono_left (nhdsGT_le_nhdsNE 0)
   -- for `t > 0`, the normalized remainder is the difference of the conditional seminorms of
   -- `s t` and `s 0 + t h`, divided by `t`, plus `f t`; the first is at most `‖r_t‖ / t`
   have hle : ∀ t > 0, ENNReal.ofReal t⁻¹ * eLpNorm (fun y ↦ √(ν[q t | 𝓜] y) - √(ν[q 0 | 𝓜] y) -
