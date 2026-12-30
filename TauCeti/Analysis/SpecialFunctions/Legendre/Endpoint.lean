@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Legendre.FirstKind
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
 import TauCeti.Analysis.SpecialFunctions.Legendre.IntegerOrder
 
@@ -34,13 +35,13 @@ equivalence with `0` says so. Each result is proved for the complex variable, as
 
 * `Complex.ferrersP_isEquivalent_nhdsWithin_one`, `Complex.ferrersP_isEquivalent_one`: the Ferrers
   function for `μ ∉ {1, 2, …}`, as `z → 1` with `1 - z ∈ slitPlane` and as `x → 1⁻`.
-* `Complex.ferrersP_natCast_isEquivalent_nhdsWithin_one`,
-  `Complex.ferrersP_natCast_isEquivalent_one`: the same at order `m : ℕ`.
+* `Complex.ferrersP_nat_order_isEquivalent_nhdsWithin_one`,
+  `Complex.ferrersP_nat_order_isEquivalent_one`: the same at order `m : ℕ`.
 * `Complex.associatedLegendreP_isEquivalent_nhdsWithin_one`,
   `Complex.associatedLegendreP_isEquivalent_one`: the associated Legendre function for
   `μ ∉ {1, 2, …}`, as `z → 1` with `z - 1 ∈ slitPlane` and as `x → 1⁺`.
-* `Complex.associatedLegendreP_natCast_isEquivalent_nhdsWithin_one`,
-  `Complex.associatedLegendreP_natCast_isEquivalent_one`: the same at order `m : ℕ`.
+* `Complex.associatedLegendreP_nat_order_isEquivalent_nhdsWithin_one`,
+  `Complex.associatedLegendreP_nat_order_isEquivalent_one`: the same at order `m : ℕ`.
 
 ## References
 
@@ -95,7 +96,7 @@ private theorem isEquivalent_one_add_cpow_mul_regularizedGaussHypergeometric_mul
 /-- From the order `-m` to the order `m`: if `g z ∼ Γ(1 + m)⁻¹ (2 / w z)^{-m/2}`, where `w` has
 values in the slit plane, then `C g z ∼ C / m! (w z / 2)^{m/2}`, for every constant `C`. The
 hypothesis on `g` may use that the order `-m` is not a positive integer. -/
-private theorem isEquivalent_natCast_order_of_neg {m : ℕ} {l : Filter ℂ} {w g f : ℂ → ℂ} {C : ℂ}
+private theorem isEquivalent_nat_order_of_neg {m : ℕ} {l : Filter ℂ} {w g f : ℂ → ℂ} {C : ℂ}
     (hg : (∀ n : ℕ, -(m : ℂ) ≠ n + 1) →
       g ~[l] fun z => (Gamma (1 - -(m : ℂ)))⁻¹ * (2 / w z) ^ (-(m : ℂ) / 2))
     (hw : ∀ᶠ z in l, w z ∈ slitPlane) (hf : ∀ z, C * g z = f z) :
@@ -109,18 +110,6 @@ private theorem isEquivalent_natCast_order_of_neg {m : ℕ} {l : Filter ℂ} {w 
     slitPlane_arg_ne_pi (by simpa [mem_slitPlane_iff] using hz)
   rw [Pi.mul_apply, sub_neg_eq_add, add_comm, Gamma_nat_eq_factorial, neg_div, cpow_neg,
     ← inv_div (w z) 2, inv_cpow _ _ hz', inv_inv, div_eq_mul_inv C, mul_assoc]
-
-/-- As `x → 1⁻` along the real axis, `x → 1` in `ℂ` with `1 - x` in the slit plane. -/
-private theorem tendsto_ofReal_nhdsLT_one :
-    Tendsto ((↑) : ℝ → ℂ) (𝓝[<] 1) (𝓝[{z | 1 - z ∈ slitPlane}] 1) := by
-  refine (continuous_ofReal.tendsto' 1 1 ofReal_one).inf (tendsto_principal_principal.2 ?_)
-  exact fun x hx => by simpa [← ofReal_one, ← ofReal_sub] using hx
-
-/-- As `x → 1⁺` along the real axis, `x → 1` in `ℂ` with `x - 1` in the slit plane. -/
-private theorem tendsto_ofReal_nhdsGT_one :
-    Tendsto ((↑) : ℝ → ℂ) (𝓝[>] 1) (𝓝[{z | z - 1 ∈ slitPlane}] 1) := by
-  refine (continuous_ofReal.tendsto' 1 1 ofReal_one).inf (tendsto_principal_principal.2 ?_)
-  exact fun x hx => by simpa [← ofReal_one, ← ofReal_sub] using hx
 
 /-! ### The Ferrers function -/
 
@@ -144,17 +133,18 @@ theorem ferrersP_isEquivalent_one (ν : ℂ) {μ : ℂ} (hμ : ∀ n : ℕ, μ �
     (fun x : ℝ => ferrersP ν μ x) ~[𝓝[<] 1]
       fun x : ℝ => (Gamma (1 - μ))⁻¹ * ((2 / (1 - x) : ℝ) : ℂ) ^ (μ / 2) := by
   simpa [Function.comp_def] using
-    (ferrersP_isEquivalent_nhdsWithin_one ν hμ).comp_tendsto tendsto_ofReal_nhdsLT_one
+    (ferrersP_isEquivalent_nhdsWithin_one ν hμ).comp_tendsto
+      tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane
 
 /-- **DLMF 14.8.2** in the complex variable: at order `m : ℕ`,
 `ferrersP ν m z ∼ (-1)^m (ν - m + 1)_{2m} / m! ((1 - z) / 2)^{m/2}` as `z → 1` with `1 - z` in the
 slit plane, for every degree `ν`. If `ν ∈ {m - 1, m - 2, …, -m}`, then the right-hand side is `0`,
 and the statement says that `ferrersP ν m` vanishes near `1` off the cut `[1, ∞)`. -/
-theorem ferrersP_natCast_isEquivalent_nhdsWithin_one (ν : ℂ) (m : ℕ) :
+theorem ferrersP_nat_order_isEquivalent_nhdsWithin_one (ν : ℂ) (m : ℕ) :
     ferrersP ν m ~[𝓝[{z | 1 - z ∈ slitPlane}] 1]
       fun z => (-1) ^ m * (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) / m ! *
         ((1 - z) / 2) ^ ((m : ℂ) / 2) := by
-  refine isEquivalent_natCast_order_of_neg (ferrersP_isEquivalent_nhdsWithin_one ν)
+  refine isEquivalent_nat_order_of_neg (ferrersP_isEquivalent_nhdsWithin_one ν)
     (w := fun z => 1 - z) self_mem_nhdsWithin fun z => ?_
   rw [mul_assoc, ferrersP_neg_nat_order, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow,
     one_mul]
@@ -163,12 +153,13 @@ theorem ferrersP_natCast_isEquivalent_nhdsWithin_one (ν : ℂ) (m : ℕ) :
 `ferrersP ν m x ∼ (-1)^m (ν - m + 1)_{2m} / m! ((1 - x) / 2)^{m/2}` as `x → 1⁻` along the real axis,
 for every degree `ν`. If `ν ∈ {m - 1, m - 2, …, -m}`, then the right-hand side is `0`, and the
 statement says that `ferrersP ν m` vanishes on an interval `(1 - ε, 1)`. -/
-theorem ferrersP_natCast_isEquivalent_one (ν : ℂ) (m : ℕ) :
+theorem ferrersP_nat_order_isEquivalent_one (ν : ℂ) (m : ℕ) :
     (fun x : ℝ => ferrersP ν m x) ~[𝓝[<] 1]
       fun x : ℝ => (-1) ^ m * (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) / m ! *
         (((1 - x) / 2 : ℝ) : ℂ) ^ ((m : ℂ) / 2) := by
   simpa [Function.comp_def] using
-    (ferrersP_natCast_isEquivalent_nhdsWithin_one ν m).comp_tendsto tendsto_ofReal_nhdsLT_one
+    (ferrersP_nat_order_isEquivalent_nhdsWithin_one ν m).comp_tendsto
+      tendsto_ofReal_nhdsLT_one_nhdsWithin_setOf_one_sub_mem_slitPlane
 
 /-! ### The associated Legendre function -/
 
@@ -190,7 +181,8 @@ theorem associatedLegendreP_isEquivalent_one (ν : ℂ) {μ : ℂ} (hμ : ∀ n 
     (fun x : ℝ => associatedLegendreP ν μ x) ~[𝓝[>] 1]
       fun x : ℝ => (Gamma (1 - μ))⁻¹ * ((2 / (x - 1) : ℝ) : ℂ) ^ (μ / 2) := by
   simpa [Function.comp_def] using
-    (associatedLegendreP_isEquivalent_nhdsWithin_one ν hμ).comp_tendsto tendsto_ofReal_nhdsGT_one
+    (associatedLegendreP_isEquivalent_nhdsWithin_one ν hμ).comp_tendsto
+      tendsto_ofReal_nhdsGT_one_nhdsWithin_setOf_sub_one_mem_slitPlane
 
 /-- **DLMF 14.8.8** in the complex variable: at order `m : ℕ`,
 `associatedLegendreP ν m z ∼ (ν - m + 1)_{2m} / m! ((z - 1) / 2)^{m/2}` as `z → 1` with `z - 1` in
@@ -198,11 +190,11 @@ the slit plane, for every degree `ν`. The Pochhammer polynomial `(ν - m + 1)_{
 `Γ(ν + m + 1) / Γ(ν - m + 1)` wherever both are defined. If `ν ∈ {m - 1, m - 2, …, -m}`, then the
 right-hand side is `0`, and the statement says that `associatedLegendreP ν m` vanishes near `1` off
 the cut `(-∞, 1]`. -/
-theorem associatedLegendreP_natCast_isEquivalent_nhdsWithin_one (ν : ℂ) (m : ℕ) :
+theorem associatedLegendreP_nat_order_isEquivalent_nhdsWithin_one (ν : ℂ) (m : ℕ) :
     associatedLegendreP ν m ~[𝓝[{z | z - 1 ∈ slitPlane}] 1]
       fun z => (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) / m ! *
         ((z - 1) / 2) ^ ((m : ℂ) / 2) := by
-  exact isEquivalent_natCast_order_of_neg (associatedLegendreP_isEquivalent_nhdsWithin_one ν)
+  exact isEquivalent_nat_order_of_neg (associatedLegendreP_isEquivalent_nhdsWithin_one ν)
     (w := fun z => z - 1) self_mem_nhdsWithin (associatedLegendreP_neg_nat_order ν m)
 
 /-- **DLMF 14.8.8**: at order `m : ℕ`,
@@ -211,12 +203,12 @@ axis, for every degree `ν`. The Pochhammer polynomial `(ν - m + 1)_{2m}` is DL
 `Γ(ν + m + 1) / Γ(ν - m + 1)` wherever both are defined. If `ν ∈ {m - 1, m - 2, …, -m}`, then the
 right-hand side is `0`, and the statement says that `associatedLegendreP ν m` vanishes on an
 interval `(1, 1 + ε)`. -/
-theorem associatedLegendreP_natCast_isEquivalent_one (ν : ℂ) (m : ℕ) :
+theorem associatedLegendreP_nat_order_isEquivalent_one (ν : ℂ) (m : ℕ) :
     (fun x : ℝ => associatedLegendreP ν m x) ~[𝓝[>] 1]
       fun x : ℝ => (ascPochhammer ℂ (2 * m)).eval (ν - m + 1) / m ! *
         (((x - 1) / 2 : ℝ) : ℂ) ^ ((m : ℂ) / 2) := by
   simpa [Function.comp_def] using
-    (associatedLegendreP_natCast_isEquivalent_nhdsWithin_one ν m).comp_tendsto
-      tendsto_ofReal_nhdsGT_one
+    (associatedLegendreP_nat_order_isEquivalent_nhdsWithin_one ν m).comp_tendsto
+      tendsto_ofReal_nhdsGT_one_nhdsWithin_setOf_sub_one_mem_slitPlane
 
 end Complex
