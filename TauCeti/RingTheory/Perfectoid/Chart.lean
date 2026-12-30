@@ -79,6 +79,7 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
   `TauCeti.Perfectoid.Chart.seriesMap_eq_const_add_z_mul`,
   `TauCeti.Perfectoid.Chart.exists_eq_const_add_z_mul`:
   `z ∣ E - p`, `z ^ e ∈ (E, p)`, and every `s ∈ S` equals a constant in `Λ` plus `z * t`.
+* `TauCeti.Perfectoid.Chart.span_natCast_E_eq`: `(p, E) = (p, ξ)` when `E` is associated to `ξ`.
 * `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_natCast_mul`,
   `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_E_mul`: `p` and `E` are regular modulo `z`.
 * `TauCeti.Perfectoid.Chart.xi_sub_natCast_mul_eq_z_pow_mul`: `ξ - p u = z ^ e A(z) u` when
@@ -407,6 +408,13 @@ theorem z_pow_mem_span_natCast_E :
 theorem z_pow_mem_span_E_p : c.z ^ c.e ∈ Ideal.span {c.E, (p : WittVector p (PreTilt A p))} := by
   simpa [Ideal.map_span, Set.image_pair, Set.pair_comm] using
     Ideal.mem_map_of_mem c.S.subtype c.z_pow_mem_span_natCast_E
+
+/-- If `E` is a unit multiple of `ξ`, then `(p, E) = (p, ξ)` in `A_inf`. -/
+theorem span_natCast_E_eq {ε : PreTilt A p} (hE : Associated c.E (xi p ε)) :
+    Ideal.span {(p : WittVector p (PreTilt A p)), c.E} =
+      Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε} := by
+  obtain ⟨u, hEu⟩ := hE
+  rw [← hEu, Ideal.span_insert, Ideal.span_insert, Ideal.span_singleton_mul_right_unit u.isUnit]
 
 /-- The image of a power series `F ∈ Λ⟦X⟧` under `c.seriesMap` decomposes as the image of its
 constant term plus `c.z` times the image of its shifted series. -/

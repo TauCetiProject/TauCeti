@@ -171,6 +171,31 @@ theorem ringKrullDim_quotient_waldschmidtCosetIdeal (U : Submodule K (Fin (n + 1
   rw [← hker, ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective hsurj'),
     MvPolynomial.ringKrullDim_quotient_span_X_none_pow_sub_C, Nat.card_fin]
 
+/-- **The coset ideals are saturated with respect to `Y`.** For `a ≠ 0`, a polynomial `f` such
+that `Y f` lies in the coset ideal of `U × μ_N` at `(u, a)` lies in it itself: the coordinate `Y`
+vanishes at no point of the coset. -/
+theorem mem_waldschmidtCosetIdeal_of_X_none_mul_mem (ha : a ≠ 0)
+    {f : MvPolynomial (Option (Fin (n + 1))) K}
+    (hf : X none * f ∈ U.waldschmidtCosetIdeal N u a) : f ∈ U.waldschmidtCosetIdeal N u a := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · -- For `N = 0` the coset ideal is prime and does not contain `Y`, which is `a` at `(u, a)`.
+    refine ((isPrime_waldschmidtCosetIdeal zero_le_one).mem_or_mem hf).resolve_left fun hY ↦ ha ?_
+    have := (waldschmidtCosetIdeal_le_ker_eval_iff (U := U) (N := 0) (u := u) (a := a)
+      (fun i ↦ i.elim a u)).mpr ⟨by simp, by simp⟩ hY
+    simpa using this
+  · -- For `N ≥ 1`, `a^N f = Y^(N-1) (Y f) - (Y^N - a^N) f`.
+    have hXN : X none ^ (N - 1) * (X none * f) = X none ^ N * f := by
+      rw [← mul_assoc, pow_sub_one_mul hN]
+    have key : f = C (a ^ N)⁻¹ *
+        (X none ^ (N - 1) * (X none * f) - (X none ^ N - C (a ^ N)) * f) := by
+      have hC : C (a ^ N)⁻¹ * C (a ^ N) = (1 : MvPolynomial (Option (Fin (n + 1))) K) := by
+        rw [← C_mul, inv_mul_cancel₀ (pow_ne_zero N ha), C_1]
+      rw [hXN]
+      linear_combination (-f) * hC
+    rw [key]
+    exact Ideal.mul_mem_left _ _ (Ideal.sub_mem _ (Ideal.mul_mem_left _ _ hf)
+      (Ideal.mul_mem_right _ _ X_none_pow_sub_C_mem_waldschmidtCosetIdeal))
+
 variable [IsAlgClosed K]
 
 /-- **The coset ideal is the vanishing ideal of the coset.** Over an algebraically closed field, if
