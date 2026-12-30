@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Strip
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
-import Mathlib.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
 
 /-!
 # Planar sets stable under a nearly flat cone
@@ -20,9 +18,9 @@ propagates upwards, to the right, and to the left with a rise of `⟪v, b 1⟫ /
 unit of horizontal distance. When `v` approaches `-b 0`, this slope tends to zero and the cone
 approaches the closed upper half-plane `{y | 0 ≤ ⟪y, b 1⟫}`.
 
-The main theorem `exists_eventually_hausdorffEDist_inter_closedBall_le` shows that the
-standard Gaussian measure then pins the set down. Fix `ε > 0`. For every sufficiently large
-radius `R` and every `η > 0`, once `v` is close enough to `-b 0`, every stable set `D` of
+The main theorem `OrthonormalBasis.exists_eventually_hausdorffEDist_inter_closedBall_le` shows
+that the standard Gaussian measure then pins the set down. Fix `ε > 0`. For every sufficiently
+large radius `R` and every `η > 0`, once `v` is close enough to `-b 0`, every stable set `D` of
 Gaussian measure `m ∈ [ε, 1 - ε]` lies within extended Hausdorff distance `η` of the half-plane
 `{y | Φ(-⟪y, b 1⟫) ≤ m}` of the same measure, after intersecting both with the closed ball of
 radius `R`. Here `Φ` is the standard normal distribution function. The bound is uniform in `D`,
@@ -51,7 +49,9 @@ open scoped RealInnerProductSpace Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-namespace TauCeti.Probability
+namespace OrthonormalBasis
+
+open TauCeti TauCeti.Probability
 
 /-- Moving along the cone: if `D` is stable under the cone spanned by `b 0` and `v`, whose
 slope is at most `κ`, then `D` contains every point lying above a point of `D` by at least `κ`
@@ -63,9 +63,7 @@ private theorem mem_of_add_mul_abs_le (b : OrthonormalBasis (Fin 2) ℝ E) {v : 
     y ∈ D := by
   set α := -⟪v, b 0⟫ with hαdef
   set β := ⟪v, b 1⟫
-  have hκ0 : 0 ≤ κ := by
-    by_contra h
-    nlinarith
+  have hκ0 : 0 ≤ κ := nonneg_of_mul_nonneg_left (hβ.le.trans hκ) hα
   have hrise : 0 ≤ ⟪y, b 1⟫ - ⟪x, b 1⟫ := by
     have := mul_nonneg hκ0 (abs_nonneg (⟪x, b 0⟫ - ⟪y, b 0⟫))
     linarith
@@ -86,12 +84,6 @@ private theorem mem_of_add_mul_abs_le (b : OrthonormalBasis (Fin 2) ℝ E) {v : 
       b.inner_eq_zero (show (0 : Fin 2) ≠ 1 by decide)]
     linear_combination (-1 : ℝ) * ht
 
-/-- A cone of positive slope bound has nonnegative slope bound. -/
-private theorem slope_nonneg {α β κ : ℝ} (hα : 0 < α) (hβ : 0 < β) (hκ : β ≤ κ * α) :
-    0 ≤ κ := by
-  by_contra h
-  nlinarith
-
 private theorem inner_smul_basis_one_zero (b : OrthonormalBasis (Fin 2) ℝ E) (r : ℝ) :
     ⟪r • b 1, b 0⟫ = 0 := by
   rw [real_inner_smul_left, b.inner_eq_zero (by decide), mul_zero]
@@ -109,7 +101,7 @@ private theorem mem_of_smul_mem (b : OrthonormalBasis (Fin 2) ℝ E) {v : E} {D 
     y ∈ D := by
   refine mem_of_add_mul_abs_le b hD hα hβ hκ hr ?_
   rw [inner_smul_basis_one_zero, inner_smul_basis_one_one, zero_sub, abs_neg]
-  nlinarith [mul_le_mul_of_nonneg_left hyM (slope_nonneg hα hβ hκ)]
+  nlinarith [mul_le_mul_of_nonneg_left hyM (nonneg_of_mul_nonneg_left (hβ.le.trans hκ) hα)]
 
 /-- A stable set missing the point `r • b 1` of the vertical axis lies, at horizontal distance at
 most `M`, strictly above height `r - κ * M`. -/
@@ -121,7 +113,7 @@ private theorem sub_mul_lt_inner_of_smul_notMem (b : OrthonormalBasis (Fin 2) �
   by_contra h
   refine hr (mem_of_add_mul_abs_le b hD hα hβ hκ hy ?_)
   rw [inner_smul_basis_one_zero, inner_smul_basis_one_one, sub_zero]
-  nlinarith [mul_le_mul_of_nonneg_left hyM (slope_nonneg hα hβ hκ)]
+  nlinarith [mul_le_mul_of_nonneg_left hyM (nonneg_of_mul_nonneg_left (hβ.le.trans hκ) hα)]
 
 section Gaussian
 
@@ -195,27 +187,6 @@ private theorem smul_mem_and_smul_notMem (b : OrthonormalBasis (Fin 2) ℝ E) {v
 
 end Gaussian
 
-/-- Inside a closed ball, a point at height at least `a - d` can be moved to height at least `a`
-by a displacement of length at most `2 * R * d`, by a convex combination with a point of the ball
-at height at least `a + 1`. -/
-private theorem exists_mem_closedBall_le_inner {ν p q : E} {R a d : ℝ} (hd : 0 ≤ d)
-    (hp : p ∈ closedBall (0 : E) R) (hq : q ∈ closedBall (0 : E) R) (hpa : a - d ≤ ⟪p, ν⟫)
-    (hqa : a + 1 ≤ ⟪q, ν⟫) :
-    ∃ p' ∈ closedBall (0 : E) R, a ≤ ⟪p', ν⟫ ∧ dist p p' ≤ 2 * R * d := by
-  set l := d / (1 + d)
-  have hl0 : 0 ≤ l := by positivity
-  have hl : l * (1 + d) = d := div_mul_cancel₀ _ (by positivity)
-  have hld : l ≤ d := by nlinarith
-  refine ⟨p + l • (q - p), (convex_closedBall 0 R).add_smul_sub_mem hp hq ⟨hl0, by nlinarith⟩,
-    ?_, ?_⟩
-  · rw [inner_add_left, real_inner_smul_left, inner_sub_left]
-    nlinarith
-  · rw [mem_closedBall_zero_iff] at hp hq
-    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg hl0]
-    have hqp : ‖q - p‖ ≤ 2 * R := (norm_sub_le q p).trans (by linarith)
-    have hR : 0 ≤ R := (norm_nonneg p).trans hp
-    nlinarith
-
 /-- A stable set pinned at the vertical axis, between `(c - δ) • b 1 ∉ D` and
 `(c + δ) • b 1 ∈ D`, is within Hausdorff distance `4 * R * δ` of the half-plane
 `{y | c ≤ ⟪y, b 1⟫}` inside the ball of radius `R`, once `κ * R ≤ δ` and the ball contains
@@ -248,30 +219,6 @@ private theorem hausdorffEDist_inter_closedBall_le_of_smul_mem
       (show c + 2 * δ - 2 * δ ≤ ⟪x, b 1⟫ by linarith [hx.1.out]) (inner_smul_basis_one_one b _).ge
     exact ⟨p, ⟨mem_of_smul_mem b hD hα hβ hκ hin (habs hp) (by linarith), hp⟩, hedist hdist⟩
 
-/-- For `δ > 0` and `L ≥ 0` there is a vertical strip whose complement has smaller standard
-Gaussian mass than every horizontal strip of width `δ / 2` with an edge at a height in
-`[-L, L]`. -/
-private theorem exists_cdf_gap {L δ : ℝ} (hL : 0 ≤ L) (hδ : 0 < δ) :
-    ∃ M, 0 ≤ M ∧ ∀ c ∈ Icc (-L) L,
-      2 - 2 * cdf (gaussianReal 0 1) M <
-        cdf (gaussianReal 0 1) (c + δ / 2) - cdf (gaussianReal 0 1) c ∧
-      2 - 2 * cdf (gaussianReal 0 1) M <
-        cdf (gaussianReal 0 1) c - cdf (gaussianReal 0 1) (c - δ / 2) := by
-  set Φ := cdf (gaussianReal 0 1)
-  have hΦm : StrictMono Φ := strictMono_cdf_gaussianReal 0 one_ne_zero
-  have hΦc : Continuous Φ := (lipschitzWith_cdf_gaussianReal 0 one_ne_zero).continuous
-  set g : ℝ → ℝ := fun c ↦ min (Φ (c + δ / 2) - Φ c) (Φ c - Φ (c - δ / 2))
-  obtain ⟨c₀, -, hc₀⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 (by linarith : -L ≤ L))
-    (by fun_prop : Continuous g).continuousOn
-  have hg : 0 < g c₀ := lt_min (sub_pos.2 (hΦm (by linarith))) (sub_pos.2 (hΦm (by linarith)))
-  obtain ⟨M, hM, hM0⟩ : ∃ M, 1 - g c₀ / 2 < Φ M ∧ 0 ≤ M :=
-    (((tendsto_cdf_atTop (gaussianReal 0 1)).eventually (lt_mem_nhds (by linarith))).and
-      (eventually_ge_atTop 0)).exists
-  refine ⟨M, hM0, fun c hc ↦ ?_⟩
-  have hgc : g c₀ ≤ g c := hc₀ hc
-  exact ⟨by linarith [min_le_left (Φ (c + δ / 2) - Φ c) (Φ c - Φ (c - δ / 2))],
-    by linarith [min_le_right (Φ (c + δ / 2) - Φ c) (Φ c - Φ (c - δ / 2))]⟩
-
 /-- The quantitative form of the main theorem for one stable set `D`, with explicit constants:
 the slope bound `κ`, the half-width `M` of a vertical strip carrying enough Gaussian mass, the
 pinning tolerance `δ` and the radius `R`. The level `L` bounds the heights of the half-planes
@@ -296,13 +243,9 @@ private theorem hausdorffEDist_inter_closedBall_le_of_cdf_gap [FiniteDimensional
   have hΦc : Continuous Φ := (lipschitzWith_cdf_gaussianReal 0 one_ne_zero).continuous
   set m := (stdGaussian E).real D
   -- The level `c` of the half-plane with the mass of `D`.
-  obtain ⟨c, hcL, hc⟩ : ∃ c ∈ Icc (-L) L, Φ c = 1 - m := by
-    have hL0 : 0 ≤ L := by
-      by_contra h
-      have := hΦm (not_le.1 h)
-      rw [hΦ, cdf_gaussianReal_self 0 one_ne_zero] at this
-      linarith
-    refine intermediate_value_Icc (by linarith) hΦc.continuousOn ⟨?_, by linarith⟩
+  obtain ⟨c, hcL, hc⟩ : 1 - m ∈ Φ '' Icc (-L) L := by
+    rw [hΦc.image_Icc_of_strictMono hΦm]
+    refine ⟨?_, by linarith⟩
     rw [hΦ, cdf_gaussianReal_zero_one_neg]
     linarith
   have hH : {y : E | Φ (-⟪y, b 1⟫) ≤ m} = {y | c ≤ ⟪y, b 1⟫} := by
@@ -326,8 +269,9 @@ is close enough to `-b 0` with `0 < ⟪v, b 1⟫`, every set `D` stable under th
 `b 0` and `v`, with Gaussian measure `m` in `[ε, 1 - ε]`, lies within Hausdorff distance `η` of
 the half-plane `{y | Φ(-⟪y, b 1⟫) ≤ m}` of measure `m`, after intersecting both with the closed
 ball of radius `R`. Here `Φ` is the standard normal distribution function and the Gaussian
-measure of `D` is its outer measure. The Hausdorff distance is the extended one, so the bound
-also shows that the two intersections are both nonempty. -/
+measure of `D` is its outer measure. The Hausdorff distance is the extended one. For `R ≥ R₀`
+the half-plane meets the ball, since its level lies in `[-R₀, R₀]`, so the finite bound also
+shows that `D` meets the ball. -/
 theorem exists_eventually_hausdorffEDist_inter_closedBall_le [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (b : OrthonormalBasis (Fin 2) ℝ E) {ε : ℝ}
     (hε : 0 < ε) :
@@ -350,7 +294,7 @@ theorem exists_eventually_hausdorffEDist_inter_closedBall_le [FiniteDimensional 
     refine ⟨min (1 / 2) (η / (4 * R)), by positivity, by linarith, ?_⟩
     have h' : 4 * R * (η / (4 * R)) = η := mul_div_cancel₀ _ (by positivity)
     nlinarith
-  obtain ⟨M, hM0, hgap⟩ := exists_cdf_gap hL0 hδ0
+  obtain ⟨M, hM0, hgap⟩ := exists_two_sub_two_mul_cdf_lt_cdf_sub isCompact_Icc (half_pos hδ0)
   -- The slope bound `κ` that makes the cone errors smaller than `δ / 2` on the vertical strip
   -- of half-width `M` and smaller than `δ` on the ball of radius `R`.
   set κ := δ / (2 * M + R + 1)
@@ -378,4 +322,4 @@ theorem exists_eventually_hausdorffEDist_inter_closedBall_le [FiniteDimensional 
   exact (hausdorffEDist_inter_closedBall_le_of_cdf_gap b hD (by linarith) hv₃ hκv hL hδ0 hM0
     hgap hκM hκR (by linarith) hD₁ hD₂).trans (ENNReal.ofReal_le_ofReal hδη)
 
-end TauCeti.Probability
+end OrthonormalBasis
