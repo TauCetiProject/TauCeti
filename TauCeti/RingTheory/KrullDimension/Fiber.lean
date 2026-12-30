@@ -15,6 +15,7 @@ import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Localization
 import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Quotient
 import TauCeti.RingTheory.LocalRing.Quotient
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.LocalRing
@@ -425,19 +426,18 @@ theorem ringKrullDim_le_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal 
 
 open _root_.IsLocalRing in
 /-- A homomorphism from a local ring `R` to a nonzero ring `S` satisfying
-`dim S ≤ dim R + dim S ⧸ 𝔪_R S` is local: otherwise some nonunit of `R` maps to a unit of `S`,
-so `𝔪_R S = S` and the closed fibre `S ⧸ 𝔪_R S` is the zero ring, of dimension `⊥`. -/
+`dim S ≤ dim R + dim S ⧸ 𝔪_R S` is local: otherwise the closed fibre `S ⧸ 𝔪_R S` is the zero
+ring, of dimension `⊥`. -/
 theorem isLocalHom_of_ringKrullDim_le_ringKrullDim_add_ringKrullDim_quotient_map_maximalIdeal
     [IsLocalRing R] [Nontrivial S] (h : ringKrullDim S ≤
       ringKrullDim R + ringKrullDim (S ⧸ (maximalIdeal R).map (algebraMap R S))) :
     IsLocalHom (algebraMap R S) := by
-  refine ⟨fun r hr ↦ by_contra fun hru ↦ ?_⟩
-  have htop : (maximalIdeal R).map (algebraMap R S) = ⊤ :=
-    Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ ((mem_maximalIdeal r).mpr hru)) hr
-  have : Subsingleton (S ⧸ (maximalIdeal R).map (algebraMap R S)) :=
-    Ideal.Quotient.subsingleton_iff.mpr htop
-  rw [ringKrullDim_eq_bot_of_subsingleton (R := S ⧸ _), WithBot.add_bot] at h
-  exact absurd (ringKrullDim_nonneg_of_nontrivial.trans h) (by simp)
+  have : Nontrivial (S ⧸ (maximalIdeal R).map (algebraMap R S)) := by
+    by_contra hS
+    have := not_nontrivial_iff_subsingleton.mp hS
+    rw [ringKrullDim_eq_bot_of_subsingleton (R := S ⧸ _), WithBot.add_bot] at h
+    exact absurd (ringKrullDim_nonneg_of_nontrivial.trans h) (by simp)
+  exact (algebraMap R S).isLocalHom_of_nontrivial_quotient_map_maximalIdeal
 
 variable (R) in
 open _root_.IsLocalRing in
