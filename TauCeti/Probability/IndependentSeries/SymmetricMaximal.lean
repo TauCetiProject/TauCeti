@@ -27,6 +27,8 @@ at which the threshold is exceeded. For the maximal partial sum, flipping the si
 from that index `k` on keeps the joint law and the first-passage event and turns `S N` into
 `2 S k - S N`. For the maximal summand, flipping all signs except that of `X i` turns `S N` into
 `2 X i - S N`. Since `‖2 v‖ = 2 ‖v‖`, one of the two sums exceeds `t` whenever `‖v‖` does.
+The same reflection, flipping the signs of the summands outside a set `s` of indices below `N`,
+gives `P(t < ‖∑ i ∈ s, X i‖) ≤ 2 P(t < ‖S N‖)`; no first-passage decomposition is needed there.
 The abstract steps are `MeasureTheory.MeasurePreserving.measure_le_two_mul_measure_inter`, the
 first-passage summation `MeasureTheory.measure_biUnion_range_le_of_disjointed` and the norm step
 `TauCeti.lt_norm_or_lt_norm_of_add_eq`.
@@ -41,6 +43,8 @@ since `-1/2 = 1/2` there), `N = 2` and `t = 1/4`, both left sides are `1` and bo
   maximal partial sum.
 * `ProbabilityTheory.iIndepFun.measure_exists_lt_norm_le`: Lévy's inequality for the maximal
   summand.
+* `ProbabilityTheory.iIndepFun.measure_lt_norm_sum_le`: the same bound for the sum over any subset
+  of the first `N` indices, in particular for an increment `S N - S j`.
 
 ## References
 
@@ -179,6 +183,40 @@ private theorem measure_exists_lt_norm_le_of_forall (hind : iIndepFun X μ)
   · rw [Measure.map_apply_of_aemeasurable hY hC]
     simp [Y, C, partialSum_apply]
 
+/-- Lévy's inequality for a sum over a subset of the indices, for a family all of whose
+coordinates are symmetric. -/
+private theorem measure_lt_norm_sum_le_of_forall (hind : iIndepFun X μ)
+    (hsymm : ∀ i, IdentDistrib (fun ω ↦ -X i ω) (X i) μ μ) {N : ℕ} {s : Finset ℕ}
+    (hs : s ⊆ range N) (t : ℝ) :
+    μ {ω | t < ‖∑ i ∈ s, X i ω‖} ≤ 2 * μ {ω | t < ‖partialSum X N ω‖} := by
+  let Y : Ω → ℕ → E := fun ω i ↦ X i ω
+  have hY : AEMeasurable Y μ := AEMeasurable.of_eval fun i ↦ (hsymm i).aemeasurable_snd
+  let B : Set (ℕ → E) := {y | t < ‖∑ i ∈ s, y i‖}
+  have hB : MeasurableSet B := measurableSet_lt measurable_const (by fun_prop)
+  let C : Set (ℕ → E) := {y | t < ‖∑ i ∈ range N, y i‖}
+  have hC : MeasurableSet C := measurableSet_lt measurable_const (by fun_prop)
+  -- Flipping every coordinate outside `s` keeps the sum over `s`,
+  have hsum (y : ℕ → E) : ∑ i ∈ s, reflect (· ∉ s) y i = ∑ i ∈ s, y i :=
+    sum_congr rfl fun i hi ↦ by simp [reflect, hi]
+  -- and turns the sum of the first `N` coordinates into `2 ∑ i ∈ s, y i - S N`.
+  have hsumN (y : ℕ → E) :
+      ∑ j ∈ range N, y j + ∑ j ∈ range N, reflect (· ∉ s) y j =
+        ∑ j ∈ s, y j + ∑ j ∈ s, y j := by
+    rw [← sum_add_distrib, ← sum_add_distrib, ← sum_subset hs fun j _ hj ↦ by
+      simp [reflect, hj]]
+    exact sum_congr rfl fun j hj ↦ by simp [reflect, hj]
+  calc μ {ω | t < ‖∑ i ∈ s, X i ω‖} = μ.map Y B := by
+        rw [Measure.map_apply_of_aemeasurable hY hB]
+        rfl
+    _ ≤ 2 * μ.map Y (B ∩ C) :=
+        (measurePreserving_reflect hind hsymm (· ∉ s)).measure_le_two_mul_measure_inter
+          (fun y hy ↦ by simpa only [B, Set.mem_ofPred_eq, hsum] using hy)
+          fun y hy ↦ lt_norm_or_lt_norm_of_add_eq (hsumN y) hy
+    _ ≤ 2 * μ.map Y C := by gcongr; exact Set.inter_subset_right
+    _ = 2 * μ {ω | t < ‖partialSum X N ω‖} := by
+        rw [Measure.map_apply_of_aemeasurable hY hC]
+        simp [Y, C, partialSum_apply]
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory.iIndepFun
@@ -224,5 +262,25 @@ theorem measure_exists_lt_norm_le (hind : iIndepFun X μ)
     rw [hYX i hi]
   rw [hev, ← hS]
   exact measure_exists_lt_norm_le_of_forall hindY hsymmY N t
+
+/-- **Lévy's inequality** for a sum over a subset of the indices. Let `X` be an independent family
+of random vectors in a real normed space whose first `N` coordinates are symmetric, and let
+`s ⊆ {0, …, N - 1}`. Then `P(t < ‖∑ i ∈ s, X i‖) ≤ 2 P(t < ‖S N‖)` for every real `t`, where
+`S N = ∑ i < N, X i`. For `s = {j, …, N - 1}` this bounds the tail of the increment `S N - S j`. -/
+theorem measure_lt_norm_sum_le (hind : iIndepFun X μ)
+    (hsymm : ∀ i < N, IdentDistrib (fun ω ↦ -X i ω) (X i) μ μ) {s : Finset ℕ}
+    (hs : s ⊆ range N) (t : ℝ) :
+    μ {ω | t < ‖∑ i ∈ s, X i ω‖} ≤ 2 * μ {ω | t < ‖partialSum X N ω‖} := by
+  obtain ⟨Y, hindY, hsymmY, hYX⟩ := exists_symmetric_eq hind hsymm
+  have hS : partialSum Y N = partialSum X N := by
+    ext ω
+    simp only [partialSum_apply]
+    exact sum_congr rfl fun i hi ↦ congrFun (hYX i (mem_range.1 hi)) ω
+  have hev : {ω | t < ‖∑ i ∈ s, X i ω‖} = {ω | t < ‖∑ i ∈ s, Y i ω‖} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq]
+    rw [sum_congr rfl fun i hi ↦ congrFun (hYX i (mem_range.1 (hs hi))) ω]
+  rw [hev, ← hS]
+  exact measure_lt_norm_sum_le_of_forall hindY hsymmY hs t
 
 end ProbabilityTheory.iIndepFun
