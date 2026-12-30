@@ -21,6 +21,12 @@ model of `P` is braided by R-symbols `Q` and the model of `g • P` by the R-sym
 The compatibility of the tensorator with the two isomorphisms `V ⊗ W ≅ W ⊗ V` does not use the
 hexagons, so it is stated for pre-R-symbols.
 
+The proofs follow those for the reconstruction functor in
+`TauCeti.CategoryTheory.Monoidal.FSymbols.Reconstruction.Braided`: the comparison of entries follows
+`TauCeti.FSymbols.Reconstruction.incl_comp_functor_map_braiding_inv` and
+`TauCeti.FSymbols.Reconstruction.tensorator_comp_functor_map_braiding`, and the braided structure
+follows `TauCeti.FSymbols.Reconstruction.extractedBraided`.
+
 ## Main definitions
 
 * `TauCeti.FSymbols.Model.gaugeBraided`: the braided structure on the functor
@@ -52,53 +58,6 @@ universe u v
 
 variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R]
   {N : FusionRules ι}
-
-section ChannelMatrix
-
-variable {P : PreFSymbols R N} (G : ∀ a b c, Matrix (Fin (N.N a b c)) (Fin (N.N a b c)) R)
-  (X Y : Model P) {m : Type*} {a b c : ι}
-
-/-- The entries of a channel matrix between basis vectors in different grades vanish. -/
-theorem channelMatrix_apply_of_grade_ne {a' b' : ι} (x : X.basis a) (x' : X.basis a')
-    (y : Y.basis b) (y' : Y.basis b') (i : Fin (N.N a b c)) (j : Fin (N.N a' b' c))
-    (h : a ≠ a' ∨ b ≠ b') :
-    channelMatrix G X Y c ⟨a, b, x, y, i⟩ ⟨a', b', x', y', j⟩ = 0 := by
-  rw [channelMatrix_eq_blockDiagonal']
-  obtain rfl | ha := eq_or_ne a a'
-  · rw [blockDiagonal'_apply_eq, blockDiagonal'_apply_ne _ _ _ (h.resolve_left (· rfl))]
-  · rw [blockDiagonal'_apply_ne _ _ _ ha]
-
-/-- Multiplying by a channel matrix on the left acts on the fusion channel of the row. -/
-theorem channelMatrix_mul_apply (M : Matrix ((tensorObj X Y).basis c) m R) (x : X.basis a)
-    (y : Y.basis b) (i : Fin (N.N a b c)) (w : m) :
-    (channelMatrix G X Y c * M) ⟨a, b, x, y, i⟩ w =
-      ∑ j, G a b c i j * M ⟨a, b, x, y, j⟩ w := by
-  classical
-  refine (Matrix.mul_apply ..).trans ((sum_tensorObj_basis X Y c _).trans ?_)
-  rw [Fintype.sum_eq_single a fun a' ha ↦ ?_, Fintype.sum_eq_single b fun b' hb ↦ ?_,
-    Fintype.sum_eq_single x fun x' hx ↦ ?_, Fintype.sum_eq_single y fun y' hy ↦ ?_]
-  · simp
-  · simp [hy.symm]
-  · simp [hx.symm]
-  · simp [channelMatrix_apply_of_grade_ne G X Y _ _ _ _ _ _ (Or.inr hb.symm)]
-  · simp [channelMatrix_apply_of_grade_ne G X Y _ _ _ _ _ _ (Or.inl ha.symm)]
-
-/-- Multiplying by a channel matrix on the right acts on the fusion channel of the column. -/
-theorem mul_channelMatrix_apply (M : Matrix m ((tensorObj X Y).basis c) R) (w : m)
-    (x : X.basis a) (y : Y.basis b) (i : Fin (N.N a b c)) :
-    (M * channelMatrix G X Y c) w ⟨a, b, x, y, i⟩ =
-      ∑ j, M w ⟨a, b, x, y, j⟩ * G a b c j i := by
-  classical
-  refine (Matrix.mul_apply ..).trans ((sum_tensorObj_basis X Y c _).trans ?_)
-  rw [Fintype.sum_eq_single a fun a' ha ↦ ?_, Fintype.sum_eq_single b fun b' hb ↦ ?_,
-    Fintype.sum_eq_single x fun x' hx ↦ ?_, Fintype.sum_eq_single y fun y' hy ↦ ?_]
-  · simp
-  · simp [hy]
-  · simp [hx]
-  · simp [channelMatrix_apply_of_grade_ne G X Y _ _ _ _ _ _ (Or.inr hb)]
-  · simp [channelMatrix_apply_of_grade_ne G X Y _ _ _ _ _ _ (Or.inl ha)]
-
-end ChannelMatrix
 
 variable (g : N.gaugeGroup R) {P : FSymbols R N}
 
@@ -190,15 +149,7 @@ def gaugeEquivalenceBraided :
     letI := Q.braidedCategory
     letI := (Q.changeGauge g).braidedCategory
     (changeEquivalence P.toPreFSymbols (g • P).toPreFSymbols).functor.Braided :=
-  letI := Q.braidedCategory
-  letI := (Q.changeGauge g).braidedCategory
-  { gaugeEquivalenceMonoidal g P with
-    braided V W := by
-      have h := gaugeTensorator_comp_map_braiding g Q.toPreRSymbols V W
-      rw [← gaugeEquivalenceMonoidal_μ, ← gaugeEquivalenceMonoidal_μ,
-        ← RSymbols.changeGauge_toPreRSymbols, ← RSymbols.braidedCategory_braiding,
-        ← RSymbols.braidedCategory_braiding] at h
-      exact h }
+  gaugeBraided g Q
 
 /-- The monoidal structure of `TauCeti.FSymbols.Model.gaugeEquivalenceBraided` is
 `TauCeti.FSymbols.Model.gaugeEquivalenceMonoidal`. -/
@@ -207,6 +158,6 @@ theorem gaugeEquivalenceBraided_toMonoidal :
     letI := Q.braidedCategory
     letI := (Q.changeGauge g).braidedCategory
     (gaugeEquivalenceBraided g Q).toMonoidal = gaugeEquivalenceMonoidal g P :=
-  (rfl)
+  (gaugeBraided_toMonoidal g Q).trans (gaugeEquivalenceMonoidal_eq g P).symm
 
 end TauCeti.FSymbols.Model
