@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 
-import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 import TauCeti.Topology.InverseSystem
 
 /-!
@@ -135,7 +134,7 @@ noncomputable instance : UniformSpace (D r) :=
   inferInstanceAs (UniformSpace (puncturedDiscSubalgebra hpow hπ hc r))
 
 instance : IsUniformAddGroup (D r) :=
-  inferInstanceAs (IsUniformAddGroup (puncturedDiscSubalgebra hpow hπ hc r))
+  inferInstanceAs (IsUniformAddGroup (puncturedDiscSubalgebra hpow hπ hc r).toSubring.toAddSubgroup)
 
 instance : IsTopologicalRing (D r) :=
   inferInstanceAs (IsTopologicalRing (puncturedDiscSubalgebra hpow hπ hc r).toSubring)
