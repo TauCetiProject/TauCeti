@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.NumericalAnalysis.ConservationLaws.RankineHugoniot
 
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -21,8 +18,10 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 For a system `∂ₜu + ∂ₓf(u) = 0` with states in `Fin m → ℝ`, the flux `f` is *strictly hyperbolic*
 on an open set `U` of states, with characteristic speeds `lam 0 < ⋯ < lam (m - 1)` and right
-eigenvectors `r k`, when `Df(u) (r k u) = lam k u • r k u` at each `u ∈ U`. The `k`-th field is
-*genuinely nonlinear* when `∇λ_k · r_k > 0` and *linearly degenerate* when `∇λ_k · r_k = 0`.
+eigenvectors `r k`, when `f` is `C²`, the speeds and eigenvectors are `C¹` on `U`, and at each
+`u ∈ U` the vector `r k u` is an eigenvector of `Df(u)` with eigenvalue `lam k u`. The `k`-th
+field is *genuinely nonlinear* when `∇λ_k · r_k > 0` and *linearly degenerate* when
+`∇λ_k · r_k = 0`.
 
 The Riemann problem with left state `a` and right state `b` is solved by a *Riemann fan*: a
 profile `W` of the speed `ξ = x / t`, made of elementary waves of the families `0, …, m - 1` in
@@ -49,15 +48,15 @@ Each of these jumps satisfies the Rankine–Hugoniot condition for its flux jump
 * `TauCeti.IsLaxShock f lam k a b s`, `TauCeti.IsContactDiscontinuity f lam k a b s`: a Lax
   `k`-shock, or a `k`-contact discontinuity, from `a` to `b` with speed `s`.
 * `TauCeti.IsRarefactionFan lam r k W σ τ`: a `k`-rarefaction fan on `[σ, τ]`.
-* `TauCeti.IsElementaryWave f lam r k a b W σ τ`: an elementary `k`-wave.
+* `TauCeti.IsElementaryWave f lam r k W a b σ τ`: an elementary `k`-wave.
 * `TauCeti.IsRiemannFanWith f lam r U u σ τ W`: a Riemann fan with intermediate states `u` and
   waves on the speeds `[σ k, τ k]`.
 * `TauCeti.IsRiemannFan f lam r U a b W`: a Riemann fan from `a` to `b` with states in `U`.
 
 ## Main statements
 
-* `TauCeti.isWeakConservationLaw_of_isRiemannFan`: a Riemann fan `W` gives the weak solution
-  `W(x / t)` of the Riemann problem.
+* `TauCeti.isWeakConservationLaw_of_isRiemannFan`: a Riemann fan `W` of a strictly hyperbolic
+  flux gives a weak solution `W(x / t)` of the Riemann problem.
 * `TauCeti.IsRarefactionFan.hasDerivWithinAt`: along a `k`-rarefaction fan `∇λ_k · r_k ≠ 0` and
   `W' = (∇λ_k · r_k)⁻¹ r_k`.
 * `TauCeti.IsLinearlyDegenerateOn.not_isRarefactionFan`: a linearly degenerate field has no
@@ -112,10 +111,9 @@ structure IsStrictlyHyperbolicOn (f : (Fin m → ℝ) → Fin m → ℝ) (U : Se
   contDiffOn_eigenvector (k : Fin m) : ContDiffOn ℝ 1 (r k) U
   /-- The characteristic speeds are strictly increasing in `k`. -/
   strictMono_speed : ∀ u ∈ U, StrictMono fun k ↦ lam k u
-  /-- The eigenvectors are nonzero. -/
-  eigenvector_ne_zero : ∀ u ∈ U, ∀ k, r k u ≠ 0
   /-- `r k u` is an eigenvector of `Df(u)` with eigenvalue `lam k u`. -/
-  fderiv_eigenvector : ∀ u ∈ U, ∀ k, fderiv ℝ f u (r k u) = lam k u • r k u
+  hasEigenvector : ∀ u ∈ U, ∀ k,
+    Module.End.HasEigenvector (fderiv ℝ f u).toLinearMap (lam k u) (r k u)
 
 /-- The `k`-th field is **genuinely nonlinear** on `U`, normalized by `∇λ_k · r_k > 0`. -/
 def IsGenuinelyNonlinearOn (lam : Fin m → (Fin m → ℝ) → ℝ) (r : Fin m → (Fin m → ℝ) → Fin m → ℝ)
@@ -195,8 +193,6 @@ structure IsRiemannFanWith (f : (Fin m → ℝ) → Fin m → ℝ) (lam : Fin m 
   mem_states (i : Fin (m + 1)) : u i ∈ U
   /-- The profile takes values in `U`. -/
   mem (ξ : ℝ) : W ξ ∈ U
-  /-- Each wave occupies an interval of speeds. -/
-  le (k : Fin m) : σ k ≤ τ k
   /-- The waves are in increasing order of speed. -/
   le_of_lt (k k' : Fin m) : k < k' → τ k ≤ σ k'
   /-- The profile is the left state before the first wave. -/
@@ -235,6 +231,18 @@ theorem isRiemannFan_iff {a b : Fin m → ℝ} :
       u 0 = a ∧ u (Fin.last m) = b ∧ IsRiemannFanWith f lam r U u σ τ W :=
   Iff.rfl
 
+/-- An elementary wave occupies an interval of speeds. -/
+theorem IsElementaryWave.le {a b : Fin m → ℝ} (h : IsElementaryWave f lam r k W a b σ τ) :
+    σ ≤ τ := by
+  cases h with
+  | rarefaction h => exact h.lt.le
+  | _ => exact le_rfl
+
+/-- Each wave of a Riemann fan occupies an interval of speeds. -/
+theorem IsRiemannFanWith.le {u : Fin (m + 1) → Fin m → ℝ} {σ τ : Fin m → ℝ}
+    (h : IsRiemannFanWith f lam r U u σ τ W) (k : Fin m) : σ k ≤ τ k :=
+  (h.isElementaryWave k).le
+
 /-- A Riemann fan with intermediate states `u` is a Riemann fan from `u 0` to `u m`. -/
 theorem IsRiemannFanWith.isRiemannFan {u : Fin (m + 1) → Fin m → ℝ} {σ τ : Fin m → ℝ}
     (h : IsRiemannFanWith f lam r U u σ τ W) : IsRiemannFan f lam r U (u 0) (u (Fin.last m)) W :=
@@ -249,13 +257,6 @@ theorem IsGenuinelyNonlinearOn.not_isLinearlyDegenerateOn (h : IsGenuinelyNonlin
 theorem isLinearlyDegenerateOn_of_forall_eq {c : ℝ} (h : ∀ u, lam k u = c) :
     IsLinearlyDegenerateOn lam r k U := fun u _ ↦ by
   simp [show lam k = fun _ ↦ c from funext h]
-
-/-- An elementary wave occupies an interval of speeds. -/
-theorem IsElementaryWave.le {a b : Fin m → ℝ} (h : IsElementaryWave f lam r k W a b σ τ) :
-    σ ≤ τ := by
-  cases h with
-  | rarefaction h => exact h.lt.le
-  | _ => exact le_rfl
 
 /-- An elementary wave on a nondegenerate interval of speeds is a rarefaction fan from `W σ` to
 `W τ`. -/
@@ -294,7 +295,7 @@ theorem IsLinearlyDegenerateOn.not_isRarefactionFan (h : IsLinearlyDegenerateOn 
 
 /-- The derivative of a rarefaction fan is continuous on its interval of speeds, when the fan
 lies in an open set where `λ_k` is `C¹` and `r_k` is continuous. -/
-theorem IsRarefactionFan.continuousOn_deriv (hR : IsRarefactionFan lam r k W σ τ)
+theorem IsRarefactionFan.continuousOn_derivWithin (hR : IsRarefactionFan lam r k W σ τ)
     (hU : IsOpen U) (hlam : ContDiffOn ℝ 1 (lam k) U) (hr : ContinuousOn (r k) U)
     (hWU : ∀ ξ ∈ Icc σ τ, W ξ ∈ U) :
     ContinuousOn (fun ξ ↦ (fderiv ℝ (lam k) (W ξ) (r k (W ξ)))⁻¹ • r k (W ξ)) (Icc σ τ) := by
@@ -397,13 +398,6 @@ private theorem sum_waveState_sub {G : Type*} [AddCommGroup G] (h : E → G)
   rw [Finset.sum_congr rfl fun k _ ↦ waveState_step h hστ hord hleft hgap hσ hξ k,
     Fin.sum_univ_succ_sub_castSucc (fun j ↦ h (V j)), hVm, hV0]
 
-/-- A step `if ξ < η then 0 else g η` is the indicator of `Iic ξ`. -/
-private theorem ite_lt_eq_indicator [Zero E] (g : ℝ → E) (ξ η : ℝ) :
-    (if ξ < η then 0 else g η) = (Iic ξ).indicator g η := by
-  by_cases h : ξ < η
-  · simp [h, not_le.2 h]
-  · simp [h, le_of_not_gt h]
-
 end Waves
 
 /-- The finite measure `ν` of speeds and the jumps `g` represent the elementary wave from `p` to
@@ -443,14 +437,14 @@ private theorem IsRarefactionFan.isWaveMeasure (hhyp : IsStrictlyHyperbolicOn f 
       {n : WithTop ℕ∞} (hg : ContDiffOn ℝ n g U) (hn : n ≠ 0)
       {ξ : ℝ} (hξ : ξ ∈ Icc σ τ) : DifferentiableAt ℝ g (W ξ) :=
     (hg.differentiableOn hn _ (hWU ξ hξ)).differentiableAt (hhyp.isOpen.mem_nhds (hWU ξ hξ))
-  have hg := hR.continuousOn_deriv hhyp.isOpen (hhyp.contDiffOn_speed k)
+  have hg := hR.continuousOn_derivWithin hhyp.isOpen (hhyp.contDiffOn_speed k)
     (hhyp.contDiffOn_eigenvector k).continuousOn hWU
   have hsg := continuousOn_id.smul hg
   have hW (ξ : ℝ) (hξ : ξ ∈ Icc σ τ) :=
     (hR.hasDerivWithinAt hξ (hdiff (hhyp.contDiffOn_speed k) one_ne_zero hξ)).2
   have hfW (ξ : ℝ) (hξ : ξ ∈ Icc σ τ) := hR.hasDerivWithinAt_flux hξ
     (hdiff hhyp.contDiffOn_flux two_ne_zero hξ) (hdiff (hhyp.contDiffOn_speed k) one_ne_zero hξ)
-    (hhyp.fderiv_eigenvector _ (hWU ξ hξ) k)
+    (hhyp.hasEigenvector _ (hWU ξ hξ) k).apply_eq_smul
   -- FTC on `[σ, ζ]` for `ζ ∈ [σ, τ]`.
   have hftc {F F' : ℝ → Fin m → ℝ} (hF : ∀ η ∈ Icc σ τ, HasDerivWithinAt F (F' η) (Icc σ τ) η)
       (hF' : ContinuousOn F' (Icc σ τ)) {ζ : ℝ} (hζ : ζ ∈ Icc σ τ) :
@@ -519,10 +513,10 @@ private theorem IsRiemannFanWith.ae_eq_integral {u : Fin (m + 1) → Fin m → �
     Or.inl fun h ↦ hzσ k (by rw [← h, div_mul_cancel₀ _ hz.ne'])
   have hind (F : Fin m → ℝ → Fin m → ℝ) (i : Fin m × ℝ) :
       (if z.2 < i.2 * z.1 then 0 else F i.1 i.2) = (Iic (z.2 / z.1)).indicator (F i.1) i.2 := by
-    simp only [← ite_lt_eq_indicator, div_lt_iff₀ hz]
+    simp only [indicator_apply, mem_Iic, le_div_iff₀ hz, ← not_le, ite_not]
   simp only [hind g, hind fun k η ↦ η • g k η]
-  rw [integral_sum_map_prodMk fun k ↦ (hνg k).integrable.indicator measurableSet_Iic,
-    integral_sum_map_prodMk fun k ↦ (hνg k).integrable_smul.indicator measurableSet_Iic]
+  rw [integral_sum_map_prodMk fun k _ ↦ (hνg k).integrable.indicator measurableSet_Iic,
+    integral_sum_map_prodMk fun k _ ↦ (hνg k).integrable_smul.indicator measurableSet_Iic]
   simp only [fun k ↦ ((hνg k).integral_Iic _ (hξ k)).1, fun k ↦ ((hνg k).integral_Iic _ (hξ k)).2]
   have hid := sum_waveState_sub id hW.le hW.le_of_lt hW.eq_left hW.eq_right hW.eq_gap hσ hξ
   simp only [id] at hid
@@ -539,15 +533,15 @@ theorem isWeakConservationLaw_of_isRiemannFan (hhyp : IsStrictlyHyperbolicOn f U
   choose ν g hνg using fun k ↦ (hW.isElementaryWave k).exists_isWaveMeasure hhyp hW.mem
   have hinst (k : Fin m) : IsFiniteMeasure (ν k) := (hνg k).isFiniteMeasure
   have hc : Integrable (fun i ↦ g i.1 i.2) (∑ k, (ν k).map (Prod.mk k)) :=
-    integrable_sum_map_prodMk_iff.2 fun k ↦ (hνg k).integrable
+    integrable_sum_map_prodMk_iff.2 fun k _ ↦ (hνg k).integrable
   have hsc : Integrable (fun i ↦ i.2 • g i.1 i.2) (∑ k, (ν k).map (Prod.mk k)) :=
-    integrable_sum_map_prodMk_iff.2 fun k ↦ (hνg k).integrable_smul
+    integrable_sum_map_prodMk_iff.2 fun k _ ↦ (hνg k).integrable_smul
   have htot : u 0 + ∫ i, g i.1 i.2 ∂(∑ k, (ν k).map (Prod.mk k)) = u (Fin.last m) := by
-    rw [integral_sum_map_prodMk fun k ↦ (hνg k).integrable]
+    rw [integral_sum_map_prodMk fun k _ ↦ (hνg k).integrable]
     simp only [fun k ↦ (hνg k).integral_eq]
     rw [Fin.sum_univ_succ_sub_castSucc u]
     abel
   simpa only [htot] using isWeakConservationLaw_of_ae_eq_integral (u := fun t x ↦ W (x / t)) f (u 0)
-    measurable_snd hc hsc (hW.ae_eq_integral hνg)
+    measurable_snd.aemeasurable hc hsc (hW.ae_eq_integral hνg)
 
 end TauCeti

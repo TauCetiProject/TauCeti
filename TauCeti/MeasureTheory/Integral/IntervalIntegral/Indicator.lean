@@ -158,18 +158,9 @@ integrating over `a..max a (min c b)`, the interval from `a` to `c` clamped to `
 theorem setIntegral_Icc_indicator_Iic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NullSingletonClass μ] (G : ℝ → E) (a b c : ℝ) :
     ∫ x in Icc a b, (Iic c).indicator G x ∂μ = ∫ x in a..max a (min c b), G x ∂μ := by
-  rw [integral_indicator measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic]
-  by_cases h : a ≤ min c b
-  · have hset : Iic c ∩ Icc a b = Icc a (min c b) := by
-      ext x
-      simp only [mem_inter_iff, mem_Iic, mem_Icc, le_min_iff]
-      tauto
-    rw [hset, max_eq_right h, _root_.intervalIntegral.integral_of_le h,
-      integral_Icc_eq_integral_Ioc]
-  · have hempty : Iic c ∩ Icc a b = ∅ := eq_empty_of_forall_notMem fun x hx ↦
-      h (le_min (hx.2.1.trans hx.1) (hx.2.1.trans hx.2.2))
-    rw [hempty, max_eq_left (le_of_not_ge h)]
-    simp
+  rw [integral_Icc_eq_integral_Ioc, setIntegral_indicator measurableSet_Iic, Ioc_inter_Iic,
+    min_comm b c, _root_.intervalIntegral.integral_of_le (le_max_left _ _),
+    ← Ioc_union_Ioc_right, Ioc_self, empty_union]
 
 end intervalIntegral
 
