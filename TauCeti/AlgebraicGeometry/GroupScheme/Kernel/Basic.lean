@@ -37,6 +37,8 @@ recorded explicitly for downstream use.
   kernel of the induced homomorphism on points with values in `Z`.
 * `TauCeti.GroupScheme.kernel_ι_comp_eq_zero_iff`: a homomorphism vanishes on the kernel of `f`
   exactly when it kills every point that `f` kills.
+* `TauCeti.GroupScheme.isPullback_hom_of_isLimit_kernelFork`: any kernel of a homomorphism of
+  group schemes is the fibre over the unit section.
 * `TauCeti.GroupScheme.isPullback_kernel_left`: on underlying schemes, the kernel with its
   structure morphism is the fibre over the identity section.
 * `TauCeti.GroupScheme.isFinite_kernel_hom`, `TauCeti.GroupScheme.isAffineHom_kernel_hom`,
@@ -149,6 +151,21 @@ fibre of the homomorphism over the unit section. -/
 theorem isPullback_kernel_hom :
     IsPullback (kernel.ι f).hom.hom (CartesianMonoidalCategory.toUnit _) f.hom.hom η[H.X] :=
   (isPullback_kernel f).map (Grp.forget _)
+
+variable {f} in
+/-- A kernel of a homomorphism of group schemes, as a square of `Over S`: a homomorphism
+`i : K ⟶ G` which is a kernel of `f` is the fibre of `f` over the unit section. -/
+theorem isPullback_hom_of_isLimit_kernelFork {K : Grp (Over S)} {i : K ⟶ G} {w : i ≫ f = 0}
+    (hk : IsLimit (KernelFork.ofι i w)) :
+    IsPullback i.hom.hom (CartesianMonoidalCategory.toUnit _) f.hom.hom η[H.X] := by
+  -- compare `i` with the categorical kernel, which is the fibre over the unit section
+  let e := hk.conePointUniqueUpToIso (kernelIsKernel f)
+  have he : e.inv ≫ i = kernel.ι f := by
+    rw [Iso.inv_comp_eq]
+    exact (hk.conePointUniqueUpToIso_hom_comp _ WalkingParallelPair.zero).symm
+  exact (isPullback_kernel_hom f).of_iso ((Grp.forget _).mapIso e.symm) (Iso.refl _) (Iso.refl _)
+    (Iso.refl _) (by simpa using (congrArg (fun f ↦ f.hom.hom) he).symm) (by simp) (by simp)
+    (by simp)
 
 /-- The inclusion of the kernel of a homomorphism of group schemes is a monomorphism of
 `Over S`. -/

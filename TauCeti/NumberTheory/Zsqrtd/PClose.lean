@@ -44,6 +44,7 @@ real.
 * `TauCeti.IsPClose.refl`, `TauCeti.IsPClose.symm`: `P`-closeness is reflexive and symmetric.
 * `TauCeti.IsPClose.mono`: `P`-close implies `P'`-close for `P' ≤ P`.
 * `TauCeti.isPClose_zero`: any two complex numbers are `0`-close.
+* `TauCeti.isPClose_two_zpow_zero`: `2 ^ k` is `P`-close to `0` for `|k| ≥ P`.
 * `TauCeti.IsPClose.add`, `TauCeti.IsPClose.sub`, `TauCeti.IsPClose.trans`: sums, differences and
   chains of two `P`-close pairs are `(P - 1)`-close.
 * `TauCeti.isPClose_ofReal_iff`: for real numbers, `P`-closeness is closeness with an integer
@@ -129,6 +130,18 @@ Gaussian integer. -/
 theorem isPClose_zero (x y : ℂ) : IsPClose 0 x y :=
   isPClose_iff_exists_norm_sub_le.2 ⟨⟨round (x - y).re, round (x - y).im⟩, by
     simpa [toComplex_def'] using Complex.norm_sub_mul_round_le (x - y) one_pos⟩
+
+/-- The power `2 ^ k` with `|k| ≥ P` is `P`-close to `0`: it is a multiple of `2 ^ P` if `k ≥ P`,
+and at most `2⁻ᴾ` if `k ≤ -P`. -/
+theorem isPClose_two_zpow_zero {k : ℤ} (hk : P ≤ |k|) : IsPClose P (2 ^ k) 0 := by
+  rcases le_abs.1 hk with hk | hk
+  · obtain ⟨m, rfl⟩ := Int.le.dest hk
+    have h : (2 : ℂ) ^ ((P : ℤ) + m) = 0 + 2 ^ P * ((2 ^ m : GaussianInt) : ℂ) := by
+      rw [← Nat.cast_add, zpow_natCast, pow_add, map_pow, map_ofNat, zero_add]
+    exact h ▸ (IsPClose.refl 0).add_two_pow_mul _
+  · refine .of_norm_sub_le ?_
+    rw [sub_zero, norm_zpow, Complex.norm_two, ← zpow_natCast, ← zpow_neg]
+    exact zpow_le_zpow_right₀ one_le_two (le_neg_of_le_neg hk)
 
 /-- The sum of two `P`-close pairs is `(P - 1)`-close. The subtraction is truncated: for `P = 0`
 the sum is `0`-close, as every pair is. -/
