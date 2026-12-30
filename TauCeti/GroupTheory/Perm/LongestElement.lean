@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.GroupTheory.Coxeter.LongestElement
 public import TauCeti.GroupTheory.Perm.Coxeter
+import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!
 # Order reversal as the longest element of the symmetric group
@@ -25,6 +27,10 @@ its Coxeter length in `TauCeti.permCoxeterSystem n` is `n.choose 2`. Right multi
   `TauCeti.permCoxeterSystem n`.
 * `TauCeti.permCoxeterSystem_bruhatLE_revPerm`: every permutation lies below `Fin.revPerm` in the
   Bruhat order of `TauCeti.permCoxeterSystem n`.
+* `TauCeti.conj_revPerm_eq_diagramAut`: conjugation by `Fin.revPerm` is the automorphism induced by
+  the reversal of the Coxeter diagram.
+* `TauCeti.revPerm_mul_mul_revPerm_mem_parabolic_iff`: conjugation by `Fin.revPerm` carries the
+  standard parabolic subgroups to those of the reversed sets of generators.
 
 ## References
 
@@ -65,5 +71,30 @@ theorem isLongest_permCoxeterSystem_revPerm (n : ℕ) :
 theorem permCoxeterSystem_bruhatLE_revPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     (permCoxeterSystem n).BruhatLE σ Fin.revPerm :=
   (isLongest_permCoxeterSystem_revPerm n).bruhatLE σ
+
+/-- **Conjugation by the order reversal is a diagram automorphism**: it is the automorphism of
+`TauCeti.permCoxeterSystem n` induced by the reversal of the simple reflections. -/
+theorem conj_revPerm_eq_diagramAut (n : ℕ) :
+    MulAut.conj (Fin.revPerm : Equiv.Perm (Fin n)) =
+      (permCoxeterSystem n).diagramAut Fin.revPerm (fun i j ↦ by
+        simp only [coxeterMatrixA_apply, Fin.revPerm_apply, Fin.val_rev, Fin.rev_inj]
+        split_ifs <;> omega) := by
+  refine MulEquiv.toMonoidHom_injective <|
+    (permCoxeterSystem n).eq_diagramAut_of_forall_apply_simple_eq _ _ _ fun i ↦ ?_
+  rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, (isLongest_permCoxeterSystem_revPerm n).inv_eq,
+    permCoxeterSystem_simple, BraidGroup.revPerm_mul_transposition_mul_revPerm]
+  simp
+
+/-- **Conjugation by the order reversal and parabolic subgroups.** Conjugation by `Fin.revPerm`
+carries the standard parabolic subgroup of `J` onto that of the reversed set of generators. -/
+@[simp]
+theorem revPerm_mul_mul_revPerm_mem_parabolic_iff {n : ℕ} {J : Set (Fin (n - 1))}
+    {σ : Equiv.Perm (Fin n)} :
+    Fin.revPerm * σ * Fin.revPerm ∈ (permCoxeterSystem n).parabolic (Fin.rev ⁻¹' J) ↔
+      σ ∈ (permCoxeterSystem n).parabolic J := by
+  have h : Fin.revPerm * σ * Fin.revPerm = MulAut.conj (Fin.revPerm : Equiv.Perm (Fin n)) σ := by
+    rw [MulAut.conj_apply, (isLongest_permCoxeterSystem_revPerm n).inv_eq]
+  have hJ : Fin.rev ⁻¹' J = Fin.revPerm '' J := by simp
+  rw [h, hJ, conj_revPerm_eq_diagramAut, CoxeterSystem.diagramAut_mem_parabolic_image_iff]
 
 end TauCeti
