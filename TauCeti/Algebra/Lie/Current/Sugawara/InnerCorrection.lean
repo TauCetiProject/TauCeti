@@ -99,14 +99,10 @@ theorem levelDividedDifference_deformedSugawaraMode (h : (2 * a) • Φ = killin
         ⟨deformedSugawaraMode Φ hΦ hΦs a n, mem_equalizer_levelDeformationAut_iff.2 <| by
           simpa using hfix g _ (sugawaraMode_mem_center h n)⟩ =
       a⁻¹ • ρ.vectorFieldCorrection hΦ hΦs a (a / 2) (HahnSeries.single (n + 1) 1) (f g) := by
-  have hr : (2 * (a / 2)) • Φ = a • Φ := by
-    rcases subsingleton_or_nontrivial L with _ | _
-    · exact Subsingleton.elim _ _
-    have := neZero_two_of_smul_eq_killingForm h
-    rw [mul_div_cancel₀ _ two_ne_zero]
   exact (isInnerCorrection_deformedSugawaraMode h f n fun g ↦
     hfix g _ (sugawaraMode_mem_center h n)).apply_eq_of_mem_commutator
-      ((isInnerCorrection_vectorFieldCompletedEnvelopingDerivation hr f hf).smul (by simp) a⁻¹)
+      ((isInnerCorrection_vectorFieldCompletedEnvelopingDerivation
+        (two_mul_half_smul_eq_of_smul_eq_killingForm h) f hf).smul (by simp) a⁻¹)
       (by simpa using hfix) hg
 
 end MaurerCartanAction

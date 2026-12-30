@@ -182,45 +182,35 @@ theorem contDiff_conformalHamiltonianVariationL_add {X : Type*} [NormedAddCommGr
   let K : Set (ℝ × ℝ) := Prod.fst '' (C : Set ((ℝ × ℝ) × V))
   have : CompactSpace K := isCompact_iff_compactSpace.1 (C.isCompact.image continuous_fst)
   have hKU : K ⊆ U := image_subset_iff.2 fun _ h ↦ (hCU h).1
-  -- The superposition operator of `(δK, z, y) ↦ X_{δK(z, ·)}(y)` on the continuous maps from `K`
-  -- to `(ℝ × ℝ) × V`.
-  let f (q : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C × ((ℝ × ℝ) × V)) : V :=
-    ω.hamiltonianVectorField (fun y ↦ supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C q.1 (q.2.1, y))
-      q.2.2
+  -- The superposition operator of `((δK, z), y) ↦ X_{δK(z, ·)}(y)` along the graphs of `w + e x`
+  -- over `K`.
+  let f (q : (SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C × (ℝ × ℝ)) × V) : V :=
+    ω.hamiltonianVectorField (fun y ↦ supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C q.1.1 (q.1.2, y))
+      q.2
   have hf : ContDiff ℝ (⊤ : ℕ∞) f :=
-    ω.contDiff_hamiltonianVectorField_supportedInCarrierMap (m := ⊤) (by simp)
-  have hN : ContDiff ℝ (⊤ : ℕ∞) fun q : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C ×
-      C(K, (ℝ × ℝ) × V) ↦ ContinuousMap.mkD (fun t ↦ f (q.1, q.2 t)) 0 :=
-    contDiff_iff_contDiffAt.2 fun q ↦ ContinuousMap.contDiffAt_mkD_comp_prodMk ⊤ isOpen_univ
-      hf.contDiffOn (fun _ ↦ mem_univ _) 0
-  -- The graph of `w + e x` over `K` is an affine continuous function of `x`.
-  let g₀ : C(K, (ℝ × ℝ) × V) :=
-    ⟨fun t ↦ (t, w t), continuous_subtypeVal.prodMk (hw.mono hKU).domRestrict⟩
-  let G : X →L[ℝ] C(K, (ℝ × ℝ) × V) :=
-    ((ContinuousLinearMap.inr ℝ (ℝ × ℝ) V).compLeftContinuous ℝ K).comp
-      (((ContinuousMap.linearIsometryBoundedOfCompact K V ℝ).symm.toContinuousLinearEquiv :
-        (K →ᵇ V) →L[ℝ] C(K, V)).comp
-        ((BoundedContinuousFunction.compContinuousCLM V ℝ
-          ⟨Subtype.val, continuous_subtypeVal⟩).comp e))
-  have hG (x : X) (t : K) : (g₀ + G x) t = ((t : ℝ × ℝ), w t + e x t) := by
-    simp [g₀, G]
-  have hE := (invSqrtSmulExtendZeroL (V := V) p hρ hKU).contDiff.comp
-    (hN.comp (contDiff_snd.prodMk ((contDiff_const (c := g₀)).add (G.contDiff.comp contDiff_fst))))
+    (ω.contDiff_hamiltonianVectorField_supportedInCarrierMap (m := ⊤) (by simp)).comp
+      (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd))
+  have hN : ContDiff ℝ (⊤ : ℕ∞) fun r : X × SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C ↦
+      ContinuousMap.mkD (fun t : K ↦ f ((r.2, (t : ℝ × ℝ)), w t + e r.1 t)) 0 :=
+    contDiff_iff_contDiffAt.2 fun r ↦ ContinuousMap.contDiffAt_mkD_comp_graph ⊤ isOpen_univ
+      hf.contDiffOn (hw.mono hKU) e (fun _ ↦ mem_univ _) 0
+  have hE := (invSqrtSmulExtendZeroL (V := V) p hρ hKU).contDiff.comp hN
   -- The class of the variation is minus the weighted extension by zero of the superposition.
   convert hE.neg using 1
   refine funext fun r ↦ Lp.ext ?_
   filter_upwards [ω.coeFn_conformalHamiltonianVariationL (p := p) hρ hCU
     (hw.add (e r.1).continuous.continuousOn) (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C r.2),
     Lp.coeFn_neg (invSqrtSmulExtendZeroL (V := V) p hρ hKU
-      (ContinuousMap.mkD (fun t ↦ f (r.2, (g₀ + G r.1) t)) 0)),
+      (ContinuousMap.mkD (fun t : K ↦ f ((r.2, (t : ℝ × ℝ)), w t + e r.1 t)) 0)),
     coeFn_invSqrtSmulExtendZeroL (p := p) hρ hKU
-      (ContinuousMap.mkD (fun t ↦ f (r.2, (g₀ + G r.1) t)) 0)] with z h₁ h₂ h₃
+      (ContinuousMap.mkD (fun t : K ↦ f ((r.2, (t : ℝ × ℝ)), w t + e r.1 t)) 0)] with z h₁ h₂ h₃
   refine h₁.trans (Eq.trans ?_ h₂.symm)
   rw [Pi.neg_apply, h₃]
-  have hc : Continuous fun t : K ↦ f (r.2, (g₀ + G r.1) t) :=
-    hf.continuous.comp (continuous_const.prodMk (g₀ + G r.1).continuous)
+  have hc : Continuous fun t : K ↦ f ((r.2, (t : ℝ × ℝ)), w t + e r.1 t) :=
+    hf.continuous.comp ((continuous_const.prodMk continuous_subtypeVal).prodMk
+      ((hw.mono hKU).domRestrict.add ((e r.1).continuous.comp continuous_subtypeVal)))
   by_cases hz : z ∈ K
-  · rw [ContinuousMap.extendZero_of_mem _ hz, ContinuousMap.mkD_apply_of_continuous hc, hG]
+  · rw [ContinuousMap.extendZero_of_mem _ hz, ContinuousMap.mkD_apply_of_continuous hc]
     simp only [f, Pi.add_apply]
   · rw [ContinuousMap.extendZero_of_notMem _ hz, ω.hamiltonianVectorField_eq_zero_of_notMem _
       fun hC ↦ hz ⟨_, hC, rfl⟩]

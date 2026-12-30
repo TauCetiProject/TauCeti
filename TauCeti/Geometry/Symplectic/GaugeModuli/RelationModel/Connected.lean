@@ -1,0 +1,250 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic
+public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
+import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.GenusOne
+import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Manifold
+import TauCeti.RepresentationTheory.SU2.Commutator
+import TauCeti.Topology.Algebra.Group.CommutatorProduct
+import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.Connected.Clopen
+
+/-!
+# The twisted `SU(2)` relation set is connected
+
+The twisted relation set `TauCeti.relationSet 2 (-1) g` consists of the tuples
+`(A₁, B₁, …, A_g, B_g)` in `SU(2)` with `⁅A₁, B₁⁆ ⋯ ⁅A_g, B_g⁆ = -1`. This file proves that it is
+connected for `g ≥ 1` (`TauCeti.GaugeModuli.isConnected_relationSet_two_neg_one`); it is empty for
+`g = 0`. Its image under the double cover, the set `TauCeti.relationSetSO3 (-1) g` of the `SO(3)`
+holonomies with `w₂ ≠ 0`, is therefore connected as well
+(`TauCeti.GaugeModuli.isConnected_relationSetSO3_neg_one`), and the quotients of both sets by
+simultaneous conjugation are preconnected.
+
+The homomorphisms from a closed orientable surface group to `SO(3)` which do not lift to `SU(2)` are
+those whose holonomy tuple (`TauCeti.SurfaceGroup.holonomyTuple`) lies in
+`TauCeti.relationSetSO3 (-1) g` (`TauCeti.holonomyTuple_mem_relationSetSO3_neg_one_iff`), and the
+homomorphism depends continuously on the tuple
+(`TauCeti.GaugeModuli.isOpenEmbedding_relationSetSO3ToHom_neg_one`). So these homomorphisms form a
+preconnected set for the topology of pointwise convergence
+(`TauCeti.GaugeModuli.isPreconnected_setOf_not_exists_lift`).
+
+**Proof.** The proof is by induction on `g`. For `g = 1` the relation set is a single conjugation
+orbit of the connected group `SU(2)`
+(`TauCeti.GaugeModuli.isPreconnected_relationSet_genus_one`). For the inductive step, write `F` for
+the commutator product of genus `g ≥ 1`, and consider the solutions `(x, a, b)` of
+`F(x) ⁅a, b⁆ = -1`.
+
+* The commutator product is open at every tuple with a noncommuting pair: the trace-free centralizer
+  of such a tuple of `SU(2)` vanishes, so the commutator product is a submersion there
+  (`TauCeti.GaugeModuli.map_nhds_commutatorProduct_of_not_commute`).
+* The pairs `(a, b)` with `⁅a, b⁆ ≠ -1` form a connected set, since `⁅a, b⁆ = -1` forces `a` to have
+  trace `0` (`TauCeti.SU2.isPreconnected_setOf_commutatorElement_ne_negOne`).
+* Over these pairs `F(x) ≠ 1`, so the projection `(x, a, b) ↦ (a, b)` is open, and it is closed
+  since `SU(2)` is compact. Its fibre over `(1, 1)` is the relation set of genus `g`, which is
+  connected by induction. One connected fibre is enough for an open and closed map onto a connected
+  space (`IsOpenMap.preconnectedSpace_of_isClosedMap`), so the solutions with `⁅a, b⁆ ≠ -1` form a
+  connected set.
+* These solutions are dense among all solutions: where `⁅a, b⁆ = -1` one has `F(x) = 1`, while `F`
+  is not identically `1` on any nonempty open set
+  (`TauCeti.GaugeModuli.dense_setOf_commutatorProduct_ne_one`), and `⁅·, ·⁆` is open at `(a, b)`
+  (`TauCeti.GaugeModuli.map_nhds_commutatorElement`).
+
+## Main results
+
+* `TauCeti.GaugeModuli.isPreconnected_relationSet_two_neg_one`,
+  `TauCeti.GaugeModuli.isConnected_relationSet_two_neg_one`: connectedness of the twisted `SU(2)`
+  relation set.
+* `TauCeti.GaugeModuli.isPreconnected_relationSetSO3_neg_one`,
+  `TauCeti.GaugeModuli.isConnected_relationSetSO3_neg_one`: connectedness of the `SO(3)` relation
+  set of class `w₂ ≠ 0`.
+* `TauCeti.GaugeModuli.isPreconnected_setOf_not_exists_lift`: the homomorphisms from a closed
+  orientable surface group to `SO(3)` which do not lift to `SU(2)` form a preconnected set.
+* `TauCeti.GaugeModuli.instPreconnectedSpaceRelationModuliTwoNegOne`,
+  `TauCeti.GaugeModuli.instPreconnectedSpaceRelationModuliSO3NegOne`: the moduli spaces are
+  preconnected.
+
+## References
+
+* W. M. Goldman, *Topological components of spaces of representations*, Inventiones
+  Mathematicae 93 (1988), 557–607 (components of spaces of representations of surface groups and
+  the obstruction class `w₂`).
+* M. F. Atiyah and R. Bott, *The Yang–Mills equations over Riemann surfaces*, Philos. Trans.
+  Roy. Soc. London Ser. A 308 (1983), 523–615 (connectedness of the moduli spaces by equivariant
+  Morse theory).
+-/
+
+public section
+
+open Filter Matrix Set Topology
+open scoped commutatorElement TauCeti.PointwiseTopology
+
+namespace TauCeti
+
+namespace GaugeModuli
+
+open SU2 (negOne negOne_ne_one)
+
+variable {g : ℕ}
+
+/-- In the solutions `(x, p)` of `F(x) ⁅p.1, p.2⁆ = -1`, with `F` the commutator product in positive
+genus, those with `⁅p.1, p.2⁆ ≠ -1` are dense. If `⁅p.1, p.2⁆ = -1`, then `F(x) = 1`, and there are
+`y` near `x` with `F(y) ≠ 1`. The commutator being open at `p`, some `p'` near `p` solves
+`F(y) ⁅p'.1, p'.2⁆ = -1`. -/
+private theorem mem_closure_setOf_commutatorProduct_mul_eq (hg : 1 ≤ g)
+    {q : (Fin g → SU2 × SU2) × (SU2 × SU2)}
+    (hq : commutatorProduct g q.1 * ⁅q.2.1, q.2.2⁆ = negOne) :
+    q ∈ closure ({q | commutatorProduct g q.1 * ⁅q.2.1, q.2.2⁆ = negOne} ∩
+      {q | ⁅q.2.1, q.2.2⁆ ≠ negOne}) := by
+  obtain ⟨x, p⟩ := q
+  by_cases hp : ⁅p.1, p.2⁆ = negOne
+  swap
+  · exact subset_closure ⟨hq, hp⟩
+  have hx : commutatorProduct g x = 1 := by
+    have hq' : commutatorProduct g x * ⁅p.1, p.2⁆ = negOne := hq
+    rwa [hp, mul_eq_right] at hq'
+  have hpc : ¬Commute p.1 p.2 := fun hc ↦
+    negOne_ne_one (hp ▸ commutatorElement_eq_one_iff_commute.2 hc)
+  rw [mem_closure_iff_nhds]
+  intro t ht
+  obtain ⟨A, hA, B, hB, hAB⟩ := mem_nhds_prod_iff.1 ht
+  have hκB : (fun q : SU2 × SU2 ↦ ⁅q.1, q.2⁆) '' B ∈ 𝓝 ((commutatorProduct g x)⁻¹ * negOne) := by
+    rw [hx, inv_one, one_mul, ← hp, ← map_nhds_commutatorElement hpc]
+    exact image_mem_map hB
+  have hlim : ∀ᶠ y in 𝓝 x, (commutatorProduct g y)⁻¹ * negOne ∈
+      (fun q : SU2 × SU2 ↦ ⁅q.1, q.2⁆) '' B :=
+    ((continuous_commutatorProduct g).inv.mul continuous_const).continuousAt hκB
+  obtain ⟨y, hy1, hyA, p', hp'B, hp'⟩ :=
+    ((mem_closure_iff_frequently.1 (dense_setOf_commutatorProduct_ne_one hg x)).and_eventually
+      ((eventually_mem_set.2 hA).and hlim)).exists
+  refine ⟨(y, p'), hAB ⟨hyA, hp'B⟩, mul_eq_of_eq_inv_mul hp', fun h ↦ hy1 ?_⟩
+  simpa [h] using hp'
+
+/-- The inductive step: the solutions of the relation in genus `g + 1` are connected if those in
+genus `g` are, by projecting to the last pair. -/
+private theorem isPreconnected_relationSet_succ (hg : 1 ≤ g)
+    (ih : IsPreconnected (relationSet 2 (-1) g)) :
+    IsPreconnected (relationSet 2 (-1) (g + 1)) := by
+  let U : Set (SU2 × SU2) := {p | ⁅p.1, p.2⁆ ≠ negOne}
+  let Y : Set ((Fin g → SU2 × SU2) × (SU2 × SU2)) :=
+    {q | commutatorProduct g q.1 * ⁅q.2.1, q.2.2⁆ = negOne}
+  have hcomm : Continuous fun p : SU2 × SU2 ↦ ⁅p.1, p.2⁆ := by
+    simp only [commutatorElement_def]
+    fun_prop
+  -- Away from the pairs with commutator `-1`, project to the last pair.
+  have : PreconnectedSpace U :=
+    isPreconnected_iff_preconnectedSpace.1 SU2.isPreconnected_setOf_commutatorElement_ne_negOne
+  have h11 : ((1, 1) : SU2 × SU2) ∈ U := fun h ↦
+    negOne_ne_one (h.symm.trans (commutatorElement_one_left 1))
+  let h (u : U) : SU2 := negOne * ⁅u.val.1, u.val.2⁆⁻¹
+  have hZ : PreconnectedSpace ((commutatorProduct g).Pullback h) := by
+    refine IsProperMap.preconnectedSpace_pullback (u₀ := ⟨(1, 1), h11⟩)
+      (continuous_commutatorProduct g).isProperMap
+      (continuous_const.mul (hcomm.comp continuous_subtypeVal).inv) (fun x u hxu ↦ ?_) ?_
+    · refine (map_nhds_commutatorProduct_of_not_commute
+        (exists_not_commute_of_commutatorProduct_ne_one ?_)).ge
+      rw [hxu, Ne, mul_inv_eq_one]
+      exact u.property.symm
+    · convert ih using 1
+      ext x
+      rw [mem_relationSet_two_neg_one_iff]
+      simp [h]
+  have hW : IsPreconnected (Y ∩ {q | q.2 ∈ U}) := by
+    convert isPreconnected_range (f := fun q : (commutatorProduct g).Pullback h ↦
+        ((q.val.1, q.val.2.val) : (Fin g → SU2 × SU2) × (SU2 × SU2))) (by fun_prop) using 1
+    ext ⟨x, p⟩
+    constructor
+    · rintro ⟨hY, hp⟩
+      exact ⟨⟨(x, ⟨p, hp⟩), eq_mul_inv_of_mul_eq hY⟩, rfl⟩
+    · rintro ⟨q, hq⟩
+      cases hq
+      exact ⟨mul_eq_of_eq_mul_inv q.property, q.val.2.property⟩
+  have hY : IsPreconnected Y := hW.subset_closure inter_subset_left fun _ hq ↦
+    mem_closure_setOf_commutatorProduct_mul_eq hg hq
+  convert hY.image (fun q ↦ (Fin.snoc q.1 q.2 : Fin (g + 1) → SU2 × SU2))
+    (Continuous.continuousOn (by fun_prop)) using 1
+  ext x
+  rw [mem_relationSet_two_neg_one_iff]
+  constructor
+  · intro hx
+    refine ⟨(Fin.init x, x (Fin.last g)), ?_, Fin.snoc_init_self x⟩
+    rwa [← Fin.snoc_init_self x, commutatorProduct_snoc] at hx
+  · rintro ⟨q, hq, rfl⟩
+    rw [commutatorProduct_snoc]
+    exact hq
+
+/-- **The twisted `SU(2)` relation set is preconnected**: the solutions in `SU(2)^{2g}` of
+`⁅A₁, B₁⁆ ⋯ ⁅A_g, B_g⁆ = -1` form a preconnected set, for every `g`. -/
+theorem isPreconnected_relationSet_two_neg_one (g : ℕ) :
+    IsPreconnected (relationSet 2 (-1) g) := by
+  rcases g.eq_zero_or_pos with rfl | hg
+  · rw [relationSet_zero_eq_empty two_ne_zero (by norm_num)]
+    exact isPreconnected_empty
+  induction g, hg using Nat.le_induction with
+  | base => exact isPreconnected_relationSet_genus_one (IsPrimitiveRoot.neg_one 0 (by norm_num))
+  | succ g hg ih => exact isPreconnected_relationSet_succ hg ih
+
+/-- In positive genus, the twisted relation set of class `-1` in `SU(2)` is connected. -/
+theorem isConnected_relationSet_two_neg_one (hg : 1 ≤ g) : IsConnected (relationSet 2 (-1) g) :=
+  ⟨nonempty_coe_sort.1 (nonempty_relationSet_of_pos 2 (-1) (IsPrimitiveRoot.neg_one 0 (by norm_num))
+    g hg), isPreconnected_relationSet_two_neg_one g⟩
+
+instance instPreconnectedSpaceRelationSetTwoNegOne (g : ℕ) :
+    PreconnectedSpace (relationSet 2 (-1) g) :=
+  isPreconnected_iff_preconnectedSpace.1 (isPreconnected_relationSet_two_neg_one g)
+
+/-- **The moduli space of the twisted `SU(2)` relation is preconnected**, as the orbit space of the
+preconnected `relationSet 2 (-1) g`. It is empty in genus `0`. -/
+instance instPreconnectedSpaceRelationModuliTwoNegOne (g : ℕ) :
+    PreconnectedSpace (relationModuli 2 (-1) g) :=
+  inferInstanceAs (PreconnectedSpace (Quotient _))
+
+/-! ### The `SO(3)` holonomies of class `w₂ ≠ 0` -/
+
+/-- **The `SO(3)` relation set of class `w₂ ≠ 0` is preconnected**, as the image of
+`relationSet 2 (-1) g` under the double cover. -/
+theorem isPreconnected_relationSetSO3_neg_one (g : ℕ) :
+    IsPreconnected (relationSetSO3 (-1) g) := by
+  have h : relationSetSO3 (-1) g = toSO3Tuple g '' relationSet 2 (-1) g :=
+    Set.ext fun _ ↦ mem_relationSetSO3
+  exact h ▸ (isPreconnected_relationSet_two_neg_one g).image _
+    (continuous_toSO3Tuple g).continuousOn
+
+/-- In positive genus, the `SO(3)` relation set of class `w₂ ≠ 0` is connected. -/
+theorem isConnected_relationSetSO3_neg_one (hg : 1 ≤ g) : IsConnected (relationSetSO3 (-1) g) := by
+  obtain ⟨x, hx⟩ := (isConnected_relationSet_two_neg_one hg).nonempty
+  exact ⟨⟨_, toSO3Tuple_mem_relationSetSO3_iff.2 hx⟩, isPreconnected_relationSetSO3_neg_one g⟩
+
+instance instPreconnectedSpaceRelationSetSO3NegOne (g : ℕ) :
+    PreconnectedSpace (relationSetSO3 (-1) g) :=
+  isPreconnected_iff_preconnectedSpace.1 (isPreconnected_relationSetSO3_neg_one g)
+
+/-- **The representations of class `w₂ ≠ 0` form a preconnected set.** Let `Γ` be isomorphic to the
+fundamental group of the closed orientable surface of genus `g`. The homomorphisms `Γ →* SO(3)`
+which do not lift through the double cover `SU(2) → SO(3)` form a preconnected set for the topology
+of pointwise convergence. -/
+theorem isPreconnected_setOf_not_exists_lift {Γ : Type*} [Group Γ]
+    (e : SurfaceGroup.Orientable g 0 ≃* Γ) :
+    IsPreconnected {ρ : Γ →* specialOrthogonalGroup (Fin 3) ℝ |
+      ¬∃ ρ' : Γ →* SU2, SU2.toSO3.comp ρ' = ρ} := by
+  convert isPreconnected_range (isOpenEmbedding_relationSetSO3ToHom_neg_one e).continuous using 1
+  ext ρ
+  rw [mem_ofPred_eq, ← holonomyTuple_mem_relationSetSO3_neg_one_iff e]
+  constructor
+  · exact fun h ↦ ⟨⟨_, h⟩, relationSetSO3ToHom_holonomyTuple e h⟩
+  · rintro ⟨y, rfl⟩
+    rw [holonomyTuple_relationSetSO3ToHom]
+    exact y.property
+
+/-- **The `SO(3)` holonomy model of class `w₂ ≠ 0` is preconnected.** It is empty in genus `0`. -/
+instance instPreconnectedSpaceRelationModuliSO3NegOne (g : ℕ) :
+    PreconnectedSpace (relationModuliSO3 (-1) g) :=
+  inferInstanceAs (PreconnectedSpace (Quotient _))
+
+end GaugeModuli
+
+end TauCeti

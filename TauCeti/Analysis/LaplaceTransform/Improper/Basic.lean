@@ -66,8 +66,11 @@ convention, and they would converge.
   `‖φ(t)‖ ≤ C e^{σt}` and `Re (s - s₀) > σ`.
 * `TauCeti.HasImproperLaplace.exists_hasLaplace_primitive`: the same when the improper integral
   converges at `s₀`, so that `φ` is bounded.
-* `MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_isBigO`: the same when `φ` is
-  only `O(e^{σt})` as `t → ∞`.
+* `TauCeti.HasImproperLaplace.norm_improperLaplace_sub_intervalIntegral_le`: the explicit bound
+  `C (1 + R / δ) e^{-δT}` for the error of the truncation at `T`, where `δ ≤ Re (s - s₀)` and
+  `‖s - s₀‖ ≤ R`.
+* `MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive_of_isBigO`: the representation
+  through `φ` when `φ` is only `O(e^{σt})` as `t → ∞`.
 * `TauCeti.ImproperLaplaceConvergent.of_re_lt`: convergence at `s₀` gives convergence at every `s`
   with `Re s > Re s₀`.
 
@@ -440,6 +443,55 @@ theorem HasImproperLaplace.exists_hasLaplace_primitive (h : HasImproperLaplace f
   obtain ⟨C, hC⟩ := h.exists_norm_primitive_le
   exact h.locallyIntegrableOn.exists_hasLaplace_primitive (σ := 0)
     (fun t ht ↦ by simpa using hC t ht) (by simpa using hs)
+
+/-- **The error of a truncated transform.** If the improper Laplace integral of `f`
+converges at `s₀`, its primitive `t ↦ ∫₀^t e^{-s₀u} f(u) du` is bounded by `C` on `[0, ∞)`,
+`δ ≤ Re (s - s₀)` with `0 < δ`, and `‖s - s₀‖ ≤ R`, then the truncation at `T ≥ 0` differs from
+the transform at `s` by at most `C (1 + R / δ) e^{-δT}`. -/
+theorem HasImproperLaplace.norm_improperLaplace_sub_intervalIntegral_le
+    (h : HasImproperLaplace f s₀ F) {C δ R : ℝ}
+    (hC : ∀ t : ℝ, 0 ≤ t → ‖∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u‖ ≤ C) (hδ : 0 < δ)
+    (hs : s₀.re + δ ≤ s.re) (hR : ‖s - s₀‖ ≤ R) {T : ℝ} (hT : 0 ≤ T) :
+    ‖improperLaplace f s - ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t‖ ≤
+      C * (1 + R / δ) * Real.exp (-δ * T) := by
+  set φ : ℝ → E := fun t ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 le_rfl)
+  have hR0 : 0 ≤ R := (norm_nonneg _).trans hR
+  have hre : δ ≤ (s - s₀).re := by rw [sub_re]; linarith
+  obtain ⟨G, hG, hF⟩ := h.exists_hasLaplace_primitive (by linarith : s₀.re < s.re)
+  have hb : ∀ᵐ t ∂volume.restrict (Ioi T), ‖φ t‖ ≤ C * Real.exp (0 * t) :=
+    ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ by
+      rw [zero_mul, Real.exp_zero, mul_one]
+      exact hC t (hT.trans (le_of_lt ht))
+  -- the tail `G - ∫₀^T e^{-(s-s₀)t} φ(t) dt` of the absolutely convergent transform of `φ`
+  have htail : G - ∫ t in (0 : ℝ)..T, cexp (-(s - s₀) * t) • φ t =
+      ∫ t in Ioi T, cexp (-(s - s₀) * t) • φ t := by
+    rw [← hG.integral_eq, ← intervalIntegral.integral_interval_add_Ioi hG.integrable
+      (IntegrableOn.mono_set hG.integrable (Ioi_subset_Ioi hT)), add_sub_cancel_left]
+  have htail_le := norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp hb (by linarith)
+  have hbdry : ‖cexp (-(s - s₀) * T) • φ T‖ ≤ C * Real.exp (-((s - s₀).re - 0) * T) :=
+    norm_cexp_neg_mul_smul_le_mul_exp (by rw [zero_mul, Real.exp_zero, mul_one]; exact hC T hT)
+  rw [sub_zero] at htail_le hbdry
+  have hexp : Real.exp (-(s - s₀).re * T) ≤ Real.exp (-δ * T) := by gcongr
+  rw [hF.improperLaplace_eq, (h.locallyIntegrableOn.integrableOn_uIcc_of_Ici hT).intervalIntegrable
+    |>.intervalIntegral_cexp_neg_mul_smul_eq_add s s₀ hT]
+  calc ‖(s - s₀) • G - (cexp (-(s - s₀) * T) • φ T +
+          (s - s₀) • ∫ t in (0 : ℝ)..T, cexp (-(s - s₀) * t) • φ t)‖
+      = ‖(s - s₀) • (∫ t in Ioi T, cexp (-(s - s₀) * t) • φ t) - cexp (-(s - s₀) * T) • φ T‖ := by
+        rw [← htail, smul_sub]
+        congr 1
+        abel
+    _ ≤ ‖s - s₀‖ * (C * Real.exp (-(s - s₀).re * T) / (s - s₀).re) +
+          C * Real.exp (-(s - s₀).re * T) := by
+        refine norm_sub_le_of_le ?_ hbdry
+        rw [norm_smul]
+        gcongr
+    _ ≤ R * (C * Real.exp (-δ * T) / δ) + C * Real.exp (-δ * T) := by
+        gcongr
+        exact div_nonneg (by positivity) (hδ.trans_le hre).le
+    _ = C * (1 + R / δ) * Real.exp (-δ * T) := by
+        field_simp
+        ring
 
 /-- **Convergence under a growth bound on the primitive.** If `f` is locally integrable on
 `[0, ∞)` and its primitive `φ(t) = ∫₀^t e^{-s₀u} f(u) du` is `O(e^{σt})` as `t → ∞`, then for

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
@@ -19,7 +20,8 @@ original sheaf; `pullbackIsoIdOfEq` is this comparison for a morphism equal to t
 Pullback along a composite is naturally isomorphic to successive pullback, and
 `pullbackCompIsoOfEq` is this comparison for a commutative triangle `f ≫ g = h`. The pullback of
 the structure sheaf is the structure sheaf. Pullback along a flat surjective morphism is faithful
-(`FiniteLocallyFreeSheaf.faithful_pullback_of_flat`).
+(`FiniteLocallyFreeSheaf.faithful_pullback_of_flat`), and pullbacks along jointly surjective flat
+morphisms are jointly faithful (`FiniteLocallyFreeSheaf.jointlyFaithful_pullback_of_flat`).
 Comparison around a commutative square gives the data needed for base-change naturality
 of the vector-bundle equivalence. The comparisons are compatible with the identifications of the
 pullbacks of a free sheaf with free sheaves (`pullbackIsoIdOfEq_hom_app_free`,
@@ -74,6 +76,15 @@ instance faithful_pullback_of_flat (f : X ⟶ Y) [Flat f] [Surjective f] :
     replace huv := congr(($huv).hom)
     rw [pullback_map_hom, pullback_map_hom, cancel_epi, cancel_mono] at huv
     exact ObjectProperty.hom_ext _ ((Scheme.Modules.pullback f).map_injective huv)
+
+/-- Morphisms of finite locally free sheaves are determined by their pullbacks along a jointly
+surjective family of flat morphisms, for instance along the inclusions of an open cover. -/
+theorem jointlyFaithful_pullback_of_flat {J : Type*} {Z : J → Scheme.{u}} (g : ∀ i, Z i ⟶ X)
+    [∀ i, Flat (g i)] (hg : ∀ x, ∃ i, x ∈ Set.range (g i)) :
+    JointlyFaithful fun i ↦ pullback (g i) where
+  map_injective {E F φ ψ} h := ObjectProperty.hom_ext _ <|
+    (Scheme.Modules.jointlyFaithful_pullback_of_flat g hg).map_injective fun i ↦ by
+      rw [← toModuleHom_map, ← toModuleHom_map, h i]
 
 /-- Pullback along the identity is naturally isomorphic to the identity functor on finite locally
 free sheaves. -/
