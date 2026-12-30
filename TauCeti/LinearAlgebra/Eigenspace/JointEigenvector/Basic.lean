@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.UnitSeparated
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.End.Adjoin
 
@@ -399,18 +400,9 @@ eigenspaces of `f`, with eigenvalue functions `g j`, is the sum of the parts of 
 them. The functions `g j` need not be distinct. -/
 theorem _root_.Submodule.inf_iSup_iInf_eigenspace {ι κ : Type*} {f : ι → Module.End K V}
     (p : Submodule K V) (hp : ∀ i, Set.MapsTo (f i) p p) (g : κ → ι → K) :
-    p ⊓ ⨆ j, ⨅ i, (f i).eigenspace (g j i) = ⨆ j, p ⊓ ⨅ i, (f i).eigenspace (g j i) := by
-  -- Repeated eigenvalue functions change neither supremum: reindex both by the range of `g`.
-  rw [← iSup_range' (fun c : ι → K => ⨅ i, (f i).eigenspace (c i)) g,
-    ← iSup_range' (fun c : ι → K => p ⊓ ⨅ i, (f i).eigenspace (c i)) g]
-  refine le_antisymm (fun m hm => ?_) (iSup_le fun c => inf_le_inf_left p
-    (le_iSup (fun c : Set.range g => ⨅ i, (f i).eigenspace ((c : ι → K) i)) c))
-  obtain ⟨hmp, hm⟩ := Submodule.mem_inf.mp hm
-  obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.mp hm
-  obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).mp hs
-  exact sum_mem fun c hc => Submodule.mem_iSup_of_mem c (Submodule.mem_inf.mpr
-    ⟨p.mem_of_sum_mem_iInf_eigenspace hp Subtype.val_injective.injOn
-      (fun c' _ => (μ c').property) hmp hc, (μ c).property⟩)
+    p ⊓ ⨆ j, ⨅ i, (f i).eigenspace (g j i) = ⨆ j, p ⊓ ⨅ i, (f i).eigenspace (g j i) :=
+  p.inf_iSup_iInf_eigenspace_of_isUnit_sub hp fun _ _ h ↦
+    (Function.ne_iff.mp h).imp fun _ hi ↦ (sub_ne_zero.mpr hi).isUnit
 
 /-- **Invariant submodules over a ring that contains a field.** Let `K` be a commutative algebra
 over a field `k`. If `p` is mapped into itself by an endomorphism `f`, then the part of `p` lying in
@@ -421,17 +413,13 @@ theorem _root_.Submodule.inf_iSup_eigenspace_algebraMap {k K V κ : Type*} [Fiel
     (hp : Set.MapsTo f p p) (μ : κ → k) :
     p ⊓ ⨆ j, f.eigenspace (algebraMap k K (μ j)) =
       ⨆ j, p ⊓ f.eigenspace (algebraMap k K (μ j)) := by
-  -- Restrict scalars to `k`, which changes none of these eigenspaces.
-  let := Module.compHom V (algebraMap k K)
-  have : IsScalarTower k K V := .of_algebraMap_smul fun _ _ ↦ rfl
-  have heig (c : k) : Module.End.eigenspace (f.restrictScalars k) c =
-      (f.eigenspace (algebraMap k K c)).restrictScalars k := by
-    ext x
-    simp
-  apply Submodule.restrictScalars_injective k K V
-  simpa [heig, ← Submodule.restrictScalars_iSup, ← Submodule.restrictScalars_inf] using
-    (p.restrictScalars k).inf_iSup_iInf_eigenspace (f := fun _ : Unit ↦ f.restrictScalars k)
-      (fun _ ↦ hp) fun j _ ↦ μ j
+  -- Different elements of `k` differ by a unit, also in `K`.
+  have hμ (j l : κ) (h : (fun _ : Unit ↦ algebraMap k K (μ j)) ≠ fun _ ↦ algebraMap k K (μ l)) :
+      ∃ _ : Unit, IsUnit (algebraMap k K (μ j) - algebraMap k K (μ l)) :=
+    ⟨(), map_sub (algebraMap k K) _ _ ▸
+      (sub_ne_zero.mpr (ne_of_apply_ne (fun c (_ : Unit) ↦ algebraMap k K c) h)).isUnit.map _⟩
+  simpa only [iInf_const] using
+    p.inf_iSup_iInf_eigenspace_of_isUnit_sub (f := fun _ : Unit ↦ f) (fun _ ↦ hp) hμ
 
 end InvariantSubmodule
 

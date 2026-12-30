@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.Order.Filter.Basic
 import Mathlib.LinearAlgebra.Span.Basic
-import TauCeti.LinearAlgebra.End.LocallyNilpotent.SMul
+import Mathlib.Order.Filter.AtTopBot.Basic
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Modules spanned by the ranges of a family of linear maps
@@ -46,17 +47,6 @@ theorem iSup_range_induction (hg : ⨆ a, LinearMap.range (g a) = ⊤) {p : M �
   obtain ⟨x, rfl⟩ := hx
   exact image a x
 
-/-- If `u` acts locally nilpotently on each `P a`, it acts locally nilpotently on a module spanned
-by the ranges of linear maps `g a : P a →ₗ[R] M`. -/
-theorem exists_pow_smul_eq_zero_of_iSup_range (hg : ⨆ a, LinearMap.range (g a) = ⊤) {u : R}
-    (hP : ∀ a (x : P a), ∃ n : ℕ, u ^ n • x = 0) (m : M) : ∃ n : ℕ, u ^ n • m = 0 := by
-  induction m using iSup_range_induction g hg with
-  | image a x =>
-    obtain ⟨n, hn⟩ := hP a x
-    exact ⟨n, by rw [← map_smul, hn, map_zero]⟩
-  | zero => exact ⟨0, smul_zero _⟩
-  | add x y hx hy => exact exists_pow_smul_add_eq_zero hx hy
-
 variable {g} in
 /-- Let `M` be the sum of the ranges of linear maps `g a`, and let `u : β → A` be a family of
 elements with a distributive action on `M`. If every element of these ranges is killed by `u n`
@@ -70,5 +60,15 @@ theorem eventually_smul_eq_zero_of_iSup_range_eq_top {A β : Type*} [DistribSMul
   | add x y hx hy =>
     filter_upwards [hx, hy] with n hx hy
     rw [smul_add, hx, hy, add_zero]
+
+/-- If `u` acts locally nilpotently on each `P a`, it acts locally nilpotently on a module spanned
+by the ranges of linear maps `g a : P a →ₗ[R] M`. -/
+theorem exists_pow_smul_eq_zero_of_iSup_range (hg : ⨆ a, LinearMap.range (g a) = ⊤) {u : R}
+    (hP : ∀ a (x : P a), ∃ n : ℕ, u ^ n • x = 0) (m : M) : ∃ n : ℕ, u ^ n • m = 0 := by
+  refine (eventually_smul_eq_zero_of_iSup_range_eq_top (l := Filter.atTop) (u := fun n ↦ u ^ n) hg
+    (fun a x ↦ ?_) m).exists
+  obtain ⟨n, hn⟩ := hP a x
+  filter_upwards [Filter.eventually_ge_atTop n] with k hk
+  rw [← map_smul, pow_smul_eq_zero_of_le hk hn, map_zero]
 
 end TauCeti
