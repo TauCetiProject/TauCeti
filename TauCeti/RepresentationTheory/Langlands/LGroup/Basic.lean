@@ -41,6 +41,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 * `TauCeti.Langlands.LGroup`: the semidirect product `G(K) ⋊ W`.
 * `TauCeti.Langlands.LGroup.map`: the homomorphism of L-groups induced by an equivariant
   homomorphism of affine groups.
+* `TauCeti.Langlands.LGroup.congr`: the isomorphism of L-groups induced by an equivariant
+  isomorphism of affine groups.
 * `TauCeti.Langlands.LGroup.toFiniteForm`: the homomorphism from `G(K) ⋊ W` to the `K`-points of
   the affine group `G ⋊ Q`.
 * `TauCeti.Langlands.LGroup.representation`: the representation of the group `G(K) ⋊ Q` attached to
@@ -181,6 +183,80 @@ theorem continuous_map [TopologicalSpace K] [TopologicalSpace W] [TopologicalSpa
   SemidirectProduct.continuous_map (BialgHom.continuous_mapDomain _) hf
 
 end Map
+
+section Congr
+
+variable {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W'] {σ : W →* Aut H}
+  {σ' : W' →* Aut H'} (e : H ≅ H') (f : W ≃* W')
+  (h : ∀ w, (σ w).asIso.hom ≫ e.hom = e.hom ≫ (σ' (f w)).asIso.hom)
+  (K : Type w) [CommRing K] [Algebra k K]
+
+/-- **Isomorphic actions have isomorphic L-groups.** Let `e : H ≅ H'` be an isomorphism of
+coordinate rings, so an isomorphism of affine groups `G' ≅ G`, that is equivariant along
+`f : W ≃* W'`. Then its inverse `G ≅ G'` and `f` give the isomorphism `(g, w) ↦ (e⁻¹ g, f w)` of
+L-groups. -/
+def congr : LGroup σ K ≃* LGroup σ' K :=
+  (map e.inv f (fun w ↦ by exact (CommSq.mk (h w).symm).horiz_inv.w.symm) K).toMulEquiv
+    (map e.hom f.symm (fun w ↦ by simpa using h (f.symm w)) K)
+    (by simp [map_comp_map]) (by simp [map_comp_map])
+
+/-- The isomorphism of L-groups is the homomorphism of L-groups induced by the inverse of `e`. -/
+theorem congr_apply (x : LGroup σ K) :
+    congr e f h K x =
+      map e.inv f (fun w ↦ by exact (CommSq.mk (h w).symm).horiz_inv.w.symm) K x :=
+  (rfl)
+
+@[simp]
+theorem congr_left (x : LGroup σ K) :
+    (congr e f h K x).left = BialgHom.mapDomain e.inv.hom x.left := by
+  rw [congr_apply, map_left]
+
+@[simp]
+theorem congr_right (x : LGroup σ K) : (congr e f h K x).right = f x.right := by
+  rw [congr_apply, map_right, MonoidHom.coe_ofClass]
+
+/-- On `G(K)` the isomorphism of L-groups is the isomorphism of affine groups given by the inverse
+of `e`. -/
+@[simp]
+theorem congr_inl (g : WithConv (H →ₐ[k] K)) :
+    congr e f h K (inl g) = inl (BialgHom.mapDomain e.inv.hom g) := by
+  rw [congr_apply, map_inl]
+
+/-- On `W` the isomorphism of L-groups is `f`. -/
+@[simp]
+theorem congr_inr (w : W) : congr e f h K (inr w) = inr (f w) := by
+  rw [congr_apply, map_inr, MonoidHom.coe_ofClass]
+
+/-- The inverse of the isomorphism of L-groups is the isomorphism given by the inverses. -/
+@[simp]
+theorem congr_symm : (congr e f h K).symm = congr e.symm f.symm (fun w ↦ by
+    simpa using (CommSq.mk (h (f.symm w)).symm).horiz_inv.w.symm) K :=
+  MulEquiv.ext fun x ↦ (MulEquiv.symm_apply_eq _).mpr <| SemidirectProduct.ext
+    (by ext a; simp)
+    (by simp)
+
+/-- The identities of `G` and `W` induce the identity of the L-group. -/
+@[simp]
+theorem congr_refl : congr (Iso.refl H) (.refl W) (fun _ ↦ by simp) K = .refl (LGroup σ K) :=
+  MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp) (by simp)
+
+/-- The isomorphism of L-groups induced by a composite is the composite of the induced
+isomorphisms. -/
+@[simp]
+theorem congr_trans {H'' : _root_.CommHopfAlgCat.{u} k} {W'' : Type*} [Group W'']
+    {σ'' : W'' →* Aut H''} (e' : H' ≅ H'') (f' : W' ≃* W'')
+    (h' : ∀ w, (σ' w).asIso.hom ≫ e'.hom = e'.hom ≫ (σ'' (f' w)).asIso.hom) :
+    (congr e f h K).trans (congr e' f' h' K) = congr (e ≪≫ e') (f.trans f')
+      (fun w ↦ by simp [reassoc_of% (h w), h']) K :=
+  MulEquiv.ext fun _ ↦ SemidirectProduct.ext (by simp [BialgHom.mapDomain_comp]) (by simp)
+
+/-- If `f` is continuous, then the isomorphism of L-groups is continuous. By `congr_symm` its
+inverse is continuous if `f.symm` is. -/
+theorem continuous_congr [TopologicalSpace K] [TopologicalSpace W] [TopologicalSpace W']
+    (hf : Continuous f) : Continuous (congr e f h K) :=
+  (continuous_map e.inv f.toMonoidHom _ K hf).congr fun x ↦ (congr_apply e f h K x).symm
+
+end Congr
 
 section FiniteForm
 
