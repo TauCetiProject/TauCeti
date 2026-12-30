@@ -85,7 +85,8 @@ theorem isInternal_baseChangeJointEigenspace_of_isAdmissible
     [DecidableEq (Subalgebra.center k (IntertwiningMap ρ ρ) →ₐ[k] L)] :
     DirectSum.IsInternal fun φ : Subalgebra.center k (IntertwiningMap ρ ρ) →ₐ[k] L ↦
       (ρ.baseChangeJointEigenspace (Subalgebra.center k (IntertwiningMap ρ ρ)).val φ).toSubmodule :=
-  let _ : Field (Subalgebra.center k (IntertwiningMap ρ ρ)) := hρ.isField_center_intertwiningMap.toField
+  let _ : Field (Subalgebra.center k (IntertwiningMap ρ ρ)) :=
+    hρ.isField_center_intertwiningMap.toField
   have := finiteDimensional_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
   have := TauCeti.Algebra.IsFiniteSplit.isFiniteSplit_tensorProduct_of_splits k _ L hL
   ρ.isInternal_baseChangeJointEigenspace _
@@ -98,7 +99,8 @@ This is what `Representation.baseChangeJointEigenspaceProjection` and
 theorem isBaseChangeFactor_of_isAdmissible
     (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
     (φ : Subalgebra.center k (IntertwiningMap ρ ρ) →ₐ[k] L) : φ.IsBaseChangeFactor := by
-  let _ : Field (Subalgebra.center k (IntertwiningMap ρ ρ)) := hρ.isField_center_intertwiningMap.toField
+  let _ : Field (Subalgebra.center k (IntertwiningMap ρ ρ)) :=
+    hρ.isField_center_intertwiningMap.toField
   have := finiteDimensional_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
   exact φ.isBaseChangeFactor_of_isSeparable
 
@@ -114,7 +116,8 @@ theorem isIrreducible_baseChange_baseChangeJointEigenspace_of_isAdmissible
     (φ : Subalgebra.center k (IntertwiningMap ρ ρ) →ₐ[k] L) (L' : Type*) [Field L'] [Algebra L L'] :
     (baseChange L' (ρ.baseChangeJointEigenspace (Subalgebra.center k (IntertwiningMap ρ ρ)).val
       φ).toRepresentation).IsIrreducible :=
-  let _ : Field (Subalgebra.center k (IntertwiningMap ρ ρ)) := hρ.isField_center_intertwiningMap.toField
+  let _ : Field (Subalgebra.center k (IntertwiningMap ρ ρ)) :=
+    hρ.isField_center_intertwiningMap.toField
   hρ.isIrreducible_baseChange_baseChangeJointEigenspace (val_center_surjective hG) φ
     (hφ := isBaseChangeFactor_of_isAdmissible hG φ) L'
 
@@ -130,7 +133,8 @@ theorem nonempty_equiv_baseChangeJointEigenspace_iff_of_isAdmissible
     Nonempty ((ρ.baseChangeJointEigenspace (Subalgebra.center k (IntertwiningMap ρ ρ)).val
       φ).toRepresentation.Equiv (ρ.baseChangeJointEigenspace
       (Subalgebra.center k (IntertwiningMap ρ ρ)).val ψ).toRepresentation) ↔ φ = ψ :=
-  let _ : Field (Subalgebra.center k (IntertwiningMap ρ ρ)) := hρ.isField_center_intertwiningMap.toField
+  let _ : Field (Subalgebra.center k (IntertwiningMap ρ ρ)) :=
+    hρ.isField_center_intertwiningMap.toField
   hρ.nonempty_equiv_baseChangeJointEigenspace_iff (hφ := isBaseChangeFactor_of_isAdmissible hG φ)
     (val_center_surjective hG)
 

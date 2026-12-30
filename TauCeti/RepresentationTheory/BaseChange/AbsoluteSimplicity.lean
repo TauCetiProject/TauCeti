@@ -92,14 +92,14 @@ theorem IsIrreducible.isIrreducible_baseChange_of_algebraMap_intertwiningMap_sur
 
 /-- **Absolute irreducibility over a field of endomorphisms.** Let `σ` be a representation over an
 extension `E` of `k` that is irreducible over `k`, and suppose that every endomorphism of `σ` over
-`k` is multiplication by an element of `E`. Then `L ⊗[E] σ` is irreducible for every field
-extension `L` of `E`. -/
+`k` is multiplication by an element of `E`. Then `F ⊗[E] σ` is irreducible for every field
+extension `F` of `E`. -/
 theorem IsIrreducible.isIrreducible_baseChange_of_restrictScalars {E : Type*} [Field E]
     [Algebra k E] [Module E V] [IsScalarTower k E V] {σ : Representation E G V}
     (hσ : (σ.restrictScalars k).IsIrreducible)
     (hEnd : ∀ f : IntertwiningMap (σ.restrictScalars k) (σ.restrictScalars k),
       ∃ e : E, ∀ v, f v = e • v)
-    (L : Type*) [Field L] [Algebra E L] : (baseChange L σ).IsIrreducible := by
+    (F : Type*) [Field F] [Algebra E F] : (baseChange F σ).IsIrreducible := by
   refine hσ.of_restrictScalars.isIrreducible_baseChange_of_algebraMap_intertwiningMap_surjective
     fun f ↦ ?_
   let f' : IntertwiningMap (σ.restrictScalars k) (σ.restrictScalars k) :=
