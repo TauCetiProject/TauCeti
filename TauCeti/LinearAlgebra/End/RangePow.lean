@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.Abel
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Stabilising ranges of iterates
@@ -36,10 +35,6 @@ every power (`Module.End.disjoint_ker_pow`); `T` is then a bijection of `I`
 (`Module.End.bijOn_iff_map_eq_and_disjoint`). Given in addition a submodule `K` with `M = K + I`
 that `T ^ c` kills, `I` is the range and `K` is the kernel of `T ^ c`
 (`Module.End.range_pow_eq_of_codisjoint`, `Module.End.ker_pow_eq_of_codisjoint`).
-
-Let a linear map intertwine an endomorphism `T` with an injective endomorphism `S`. If the ranges of
-the powers of `T` stop, then the map is surjective as soon as some power of `S` carries any given
-element into its range (`Module.End.surjective_of_forall_exists_pow_apply_mem_range`).
 -/
 
 public section
@@ -261,21 +256,6 @@ theorem ker_pow_eq_of_codisjoint (hKI : Codisjoint K I) (hK : K ≤ ker (T ^ c))
     rwa [mem_ker, map_add, mem_ker.1 (hK hk), zero_add] at hx
   rw [Submodule.disjoint_def.1 (disjoint_ker_pow hI hd c) i hi hi', add_zero]
   exact hk
-
-/-- Let `f : M →ₗ[R] N` intertwine an endomorphism `T` of `M` with an injective endomorphism `S` of
-`N`, and suppose that the decreasing chain of the ranges of the powers of `T` stops. If every
-element of `N` is carried into the range of `f` by some power of `S`, then `f` is surjective. -/
-theorem surjective_of_forall_exists_pow_apply_mem_range {N : Type*} [AddCommMonoid N] [Module R N]
-    {S : Module.End R N} {f : M →ₗ[R] N} (hT : ∃ n, range (T ^ (n + 1)) = range (T ^ n))
-    (hf : S ∘ₗ f = f ∘ₗ T) (hS : Function.Injective S)
-    (hsurj : ∀ y, ∃ k : ℕ, (S ^ k) y ∈ range f) : Function.Surjective f := by
-  intro y
-  obtain ⟨n, hn⟩ := hT
-  obtain ⟨k, x, hx⟩ := hsurj y
-  obtain ⟨z, hz⟩ : (T ^ n) x ∈ range (T ^ (n + k)) :=
-    range_pow_add_eq_of_range_pow_succ_eq hn k ▸ mem_range_self _ x
-  exact ⟨z, iterate_injective hS (n + k) (by rw [pow_apply_of_comp_eq hf.symm, hz,
-    ← pow_apply_of_comp_eq hf.symm, hx, pow_add, mul_apply_eq_comp])⟩
 
 end Semiring
 

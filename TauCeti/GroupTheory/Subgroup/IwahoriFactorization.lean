@@ -38,10 +38,12 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 * `Subgroup.inv_mem_positiveSubmonoid_iff`: passing to inverses exchanges `N` and `N'`.
 * `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul`: `K ⊆ (K ∩ N) (a K a⁻¹)` for positive
   `a` with `a⁻¹ K_M a ⊆ K_M`.
-* `Subgroup.HasIwahoriFactorization.relIndex_conjAct_smul`: the index of `K ∩ a K a⁻¹` in `K` can be
-  computed in `N`.
-* `Subgroup.HasIwahoriFactorization.relIndex_conjAct_mul_smul`: this index is multiplicative on
-  positive elements.
+* `Subgroup.relIndex_conjAct_smul_eq_of_subset_mul`,
+  `Subgroup.HasIwahoriFactorization.relIndex_conjAct_smul`: the index of `K ∩ g K g⁻¹` in `K` can be
+  computed in `N` if `K ⊆ (K ∩ N) (g K g⁻¹)`, in particular for positive elements.
+* `Subgroup.relIndex_conjAct_mul_smul_eq_of_subset_mul`,
+  `Subgroup.HasIwahoriFactorization.relIndex_conjAct_mul_smul`: this index is multiplicative on such
+  elements.
 
 ## References
 
@@ -217,6 +219,57 @@ theorem HasIwahoriFactorization.exists_eq_mul_of_mem_positiveSubmonoid
 
 /-! ### The index of `K ∩ a K a⁻¹` -/
 
+/-- **The index can be computed in `N`.** If `K ⊆ (K ∩ N) (g K g⁻¹)` and `g⁻¹ N g ⊆ N`, then
+`[K : K ∩ g K g⁻¹] = [K ∩ N : (K ∩ N) ∩ g (K ∩ N) g⁻¹]`. -/
+theorem relIndex_conjAct_smul_eq_of_subset_mul {g : G}
+    (hg : (K : Set G) ⊆ (K ⊓ N : Subgroup G) * (ConjAct.toConjAct g • K : Subgroup G))
+    (hgN : ∀ n ∈ N, g⁻¹ * n * g ∈ N) :
+    (ConjAct.toConjAct g • K).relIndex K =
+      (ConjAct.toConjAct g • (K ⊓ N)).relIndex (K ⊓ N) := by
+  rw [relIndex_eq_relIndex_of_subset_mul inf_le_left hg, ← inf_relIndex_right,
+    ← inf_relIndex_right (ConjAct.toConjAct g • (K ⊓ N))]
+  congr 1
+  ext x
+  simp only [mem_inf, mem_conjAct_smul_iff]
+  exact ⟨fun h ↦ ⟨⟨h.1, hgN x h.2.2⟩, h.2⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩
+
+/-- If `K ⊆ (K ∩ N) (g K g⁻¹)` and `K ⊆ (K ∩ N) (g' K g'⁻¹)`, and conjugation by `g` maps `K ∩ N`
+into itself, then `K ⊆ (K ∩ N) (g g' K (g g')⁻¹)`. -/
+theorem subset_mul_conjAct_mul_smul {g g' : G}
+    (hg : (K : Set G) ⊆ (K ⊓ N : Subgroup G) * (ConjAct.toConjAct g • K : Subgroup G))
+    (hgK : ConjAct.toConjAct g • (K ⊓ N) ≤ K ⊓ N)
+    (hg' : (K : Set G) ⊆ (K ⊓ N : Subgroup G) * (ConjAct.toConjAct g' • K : Subgroup G)) :
+    (K : Set G) ⊆ (K ⊓ N : Subgroup G) * (ConjAct.toConjAct (g * g') • K : Subgroup G) := by
+  intro c hc
+  obtain ⟨n, hn, x, hx, rfl⟩ := hg hc
+  obtain ⟨n', hn', y, hy, hxy⟩ := hg' (mem_conjAct_smul_iff.1 hx)
+  have hn'' : g * n' * g⁻¹ ∈ K ⊓ N :=
+    hgK (mem_conjAct_smul_iff.2 (by simpa [mul_assoc] using hn'))
+  refine ⟨n * (g * n' * g⁻¹), mul_mem hn hn'', g * y * g⁻¹, mem_conjAct_smul_iff.2 ?_, ?_⟩
+  · simpa [mul_assoc] using mem_conjAct_smul_iff.1 hy
+  · have hx' : x = g * (n' * y) * g⁻¹ := by simp [show n' * y = _ from hxy, mul_assoc]
+    simp [hx', mul_assoc]
+
+/-- **Multiplicativity of the index.** Let `K ⊆ (K ∩ N) (g K g⁻¹)`, and let conjugation by `g` map
+`K ∩ N` into itself and conjugation by `g⁻¹` map `N` into itself, and let the same hold for `g'`.
+Then `[K : K ∩ g g' K (g g')⁻¹] = [K : K ∩ g K g⁻¹] [K : K ∩ g' K g'⁻¹]`. -/
+theorem relIndex_conjAct_mul_smul_eq_of_subset_mul {g g' : G}
+    (hg : (K : Set G) ⊆ (K ⊓ N : Subgroup G) * (ConjAct.toConjAct g • K : Subgroup G))
+    (hgK : ConjAct.toConjAct g • (K ⊓ N) ≤ K ⊓ N) (hgN : ∀ n ∈ N, g⁻¹ * n * g ∈ N)
+    (hg' : (K : Set G) ⊆ (K ⊓ N : Subgroup G) * (ConjAct.toConjAct g' • K : Subgroup G))
+    (hgK' : ConjAct.toConjAct g' • (K ⊓ N) ≤ K ⊓ N) (hgN' : ∀ n ∈ N, g'⁻¹ * n * g' ∈ N) :
+    (ConjAct.toConjAct (g * g') • K).relIndex K =
+      (ConjAct.toConjAct g • K).relIndex K * (ConjAct.toConjAct g' • K).relIndex K := by
+  have hN (n : G) (hn : n ∈ N) : (g * g')⁻¹ * n * (g * g') ∈ N := by
+    simpa only [mul_inv_rev, mul_assoc] using hgN' _ (hgN n hn)
+  have hle : ConjAct.toConjAct g • ConjAct.toConjAct g' • (K ⊓ N) ≤
+      ConjAct.toConjAct g • (K ⊓ N) :=
+    pointwise_smul_le_pointwise_smul_iff.2 hgK'
+  rw [relIndex_conjAct_smul_eq_of_subset_mul (subset_mul_conjAct_mul_smul hg hgK hg') hN,
+    ConjAct.toConjAct_mul, mul_smul, ← relIndex_mul_relIndex _ _ _ hle hgK, relIndex_pointwise_smul,
+    relIndex_conjAct_smul_eq_of_subset_mul hg hgN, relIndex_conjAct_smul_eq_of_subset_mul hg' hgN',
+    mul_comm]
+
 /-- **The index of a positive element can be computed in `N`.** If `K` has an Iwahori factorization
 and `a` is a positive element with `a⁻¹ N a ⊆ N` and `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`, then
 `[K : K ∩ a K a⁻¹] = [K ∩ N : a (K ∩ N) a⁻¹]`. -/
@@ -224,14 +277,8 @@ theorem HasIwahoriFactorization.relIndex_conjAct_smul (h : K.HasIwahoriFactoriza
     (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
     (haN : ∀ n ∈ N, (φ a)⁻¹ * n * φ a ∈ N) :
     (ConjAct.toConjAct (φ a) • K).relIndex K =
-      (ConjAct.toConjAct (φ a) • (K ⊓ N)).relIndex (K ⊓ N) := by
-  rw [relIndex_eq_relIndex_of_subset_mul inf_le_left (h.subset_mul_conjAct_smul ha haK),
-    ← inf_relIndex_right]
-  congr 1
-  refine le_antisymm (fun x hx ↦ ?_) (le_inf (pointwise_smul_le_pointwise_smul_iff.2 inf_le_left)
-    (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha))
-  exact mem_conjAct_smul_iff.2 (mem_inf.2 ⟨mem_conjAct_smul_iff.1 (mem_inf.1 hx).1,
-    haN x (mem_inf.1 (mem_inf.1 hx).2).2⟩)
+      (ConjAct.toConjAct (φ a) • (K ⊓ N)).relIndex (K ⊓ N) :=
+  relIndex_conjAct_smul_eq_of_subset_mul (h.subset_mul_conjAct_smul ha haK) haN
 
 /-- **The index is multiplicative on positive elements.** If `K` has an Iwahori factorization, then
 `[K : K ∩ ab K (ab)⁻¹] = [K : K ∩ a K a⁻¹] [K : K ∩ b K b⁻¹]` for positive elements `a` and `b`
@@ -242,27 +289,9 @@ theorem HasIwahoriFactorization.relIndex_conjAct_mul_smul (h : K.HasIwahoriFacto
     (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) (hbN : ∀ n ∈ N, (φ b)⁻¹ * n * φ b ∈ N) :
     (ConjAct.toConjAct (φ (a * b)) • K).relIndex K =
       (ConjAct.toConjAct (φ a) • K).relIndex K * (ConjAct.toConjAct (φ b) • K).relIndex K := by
-  have habN (n : G) (hn : n ∈ N) : (φ (a * b))⁻¹ * n * φ (a * b) ∈ N := by
-    simpa only [map_mul, mul_inv_rev, mul_assoc] using hbN _ (haN n hn)
-  have habK (m : M) (hm : m ∈ K.comap φ) : (a * b)⁻¹ * m * (a * b) ∈ K.comap φ := by
-    simpa only [mul_inv_rev, mul_assoc] using hbK _ (haK m hm)
-  have hsmul : ConjAct.toConjAct (φ (a * b)) • (K ⊓ N) =
-      ConjAct.toConjAct (φ a) • ConjAct.toConjAct (φ b) • (K ⊓ N) := by
-    rw [map_mul, ConjAct.toConjAct_mul, mul_smul]
-  have hle : ConjAct.toConjAct (φ a) • ConjAct.toConjAct (φ b) • (K ⊓ N) ≤
-      ConjAct.toConjAct (φ a) • (K ⊓ N) :=
-    pointwise_smul_le_pointwise_smul_iff.2 (conjAct_smul_inf_le_of_mem_positiveSubmonoid hb)
-  calc (ConjAct.toConjAct (φ (a * b)) • K).relIndex K
-      = (ConjAct.toConjAct (φ a) • ConjAct.toConjAct (φ b) • (K ⊓ N)).relIndex (K ⊓ N) := by
-        rw [h.relIndex_conjAct_smul (mul_mem ha hb) habK habN, hsmul]
-    _ = (ConjAct.toConjAct (φ a) • ConjAct.toConjAct (φ b) • (K ⊓ N)).relIndex
-          (ConjAct.toConjAct (φ a) • (K ⊓ N)) *
-        (ConjAct.toConjAct (φ a) • (K ⊓ N)).relIndex (K ⊓ N) :=
-        (relIndex_mul_relIndex _ _ _ hle (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha)).symm
-    _ = (ConjAct.toConjAct (φ b) • (K ⊓ N)).relIndex (K ⊓ N) *
-        (ConjAct.toConjAct (φ a) • (K ⊓ N)).relIndex (K ⊓ N) := by
-        rw [relIndex_pointwise_smul]
-    _ = (ConjAct.toConjAct (φ a) • K).relIndex K * (ConjAct.toConjAct (φ b) • K).relIndex K := by
-        rw [h.relIndex_conjAct_smul ha haK haN, h.relIndex_conjAct_smul hb hbK hbN, mul_comm]
+  rw [map_mul]
+  exact relIndex_conjAct_mul_smul_eq_of_subset_mul (h.subset_mul_conjAct_smul ha haK)
+    (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha) haN (h.subset_mul_conjAct_smul hb hbK)
+    (conjAct_smul_inf_le_of_mem_positiveSubmonoid hb) hbN
 
 end Subgroup

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Data.Set.Card
+public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Index
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Cardinality of coset spaces
@@ -35,6 +37,9 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
   cosets of `L ∩ K` in `K` meet `J`.
 * `Subgroup.relIndex_eq_relIndex_of_subset_mul`: for subgroups `J ≤ K` with `K ⊆ J L`, all of them
   do, so `[K : L ∩ K] = [J : L ∩ J]`.
+* `Subgroup.exists_eq_mul_of_relIndex_conjAct_smul_eq_mul`: every element of `K` is a product
+  `a * b` with `u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L` if the number of left cosets of `L` in `HuvL` is
+  finite and is the product of the numbers of left cosets of `K` in `HuK` and of `L` in `KvL`.
 * `Subgroup.finite_of_relIndex_ne_zero` and `Subgroup.natCard_le_of_relIndex_le`: one step of a
   tower of subgroups. A subgroup `U` in which a finite subgroup `W` has nonzero relative index is
   finite, and for `W ≤ U` a bound `n` on the relative index gives `|U| ≤ n * |W|`.
@@ -187,6 +192,35 @@ theorem relIndex_eq_relIndex_of_subset_mul (hJK : J ≤ K) (h : (K : Set G) ⊆ 
   (Nat.card_eq_of_bijective (quotientSubgroupOfEmbeddingOfLE L hJK)
     ⟨(quotientSubgroupOfEmbeddingOfLE L hJK).injective,
       quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul L hJK h⟩).symm
+
+/-- If the number of left cosets of `L` in `HuvL` is finite and is the product of the numbers of
+left cosets of `K` in `HuK` and of `L` in `KvL`, then every element of `K` is a product `a * b` with
+`u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L`. -/
+theorem exists_eq_mul_of_relIndex_conjAct_smul_eq_mul {H : Subgroup G} {u v : G}
+    (h₀ : (ConjAct.toConjAct (u * v) • L).relIndex H ≠ 0)
+    (h : (ConjAct.toConjAct (u * v) • L).relIndex H =
+      (ConjAct.toConjAct u • K).relIndex H * (ConjAct.toConjAct v • L).relIndex K)
+    {c : G} (hc : c ∈ K) : ∃ a b : G, c = a * b ∧ u * a * u⁻¹ ∈ H ∧ v⁻¹ * b * v ∈ L := by
+  obtain ⟨hu, hv⟩ := mul_ne_zero_iff.1 (h ▸ h₀)
+  let K' := ConjAct.toConjAct u • K
+  let L' := ConjAct.toConjAct (u * v) • L
+  have hL : L'.relIndex K' = (ConjAct.toConjAct v • L).relIndex K := by
+    simp only [L', K', ConjAct.toConjAct_mul, mul_smul, relIndex_pointwise_smul]
+  -- `K' ∩ H` meets as many left cosets of `L'` as `K'`, so it meets all of them.
+  have hle : L'.relIndex K' ≤ L'.relIndex (K' ⊓ H) := by
+    refine Nat.le_of_mul_le_mul_right ?_ (Nat.pos_of_ne_zero hu)
+    rw [hL, relIndex_inf_mul_relIndex, mul_comm, ← h]
+    exact relIndex_le_of_le_left inf_le_left (relIndex_inf_ne_zero h₀ hu)
+  have : L'.IsFiniteRelIndex K' := ⟨hL.trans_ne hv⟩
+  simp only [relIndex, index_eq_card] at hle
+  obtain ⟨q, hq⟩ := ((quotientSubgroupOfEmbeddingOfLE L'
+    (inf_le_left : K' ⊓ H ≤ K')).injective.bijective_of_nat_card_le hle).surjective
+      (QuotientGroup.mk ⟨u * c * u⁻¹, mem_conjAct_smul_iff.2 (by simpa [mul_assoc] using hc)⟩)
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf,
+    mem_conjAct_smul_iff] at hq
+  exact ⟨u⁻¹ * x * u, u⁻¹ * (x : G)⁻¹ * u * c, by simp [mul_assoc],
+    by simpa [mul_assoc] using x.property.2, by simpa [mul_assoc] using hq⟩
 
 end Subgroup
 

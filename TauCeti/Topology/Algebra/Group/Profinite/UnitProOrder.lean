@@ -13,7 +13,6 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Data.Nat.Cast.Prime
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
@@ -332,14 +331,12 @@ theorem HasUnitProOrder.isUnit_index_openSubgroup (hU : HasUnitProOrder A U)
     (U' : OpenSubgroup U) : IsUnit (U'.toSubgroup.index : A) :=
   hU.isUnit_index U'.isOpen
 
-open scoped Pointwise in
-/-- For a compact open subgroup `C` of invertible pro-order of a group `G`, the index
-`[C : C ∩ g C g⁻¹]` is invertible for every `g ∈ G`. -/
-theorem HasUnitProOrder.isUnit_relIndex_conjAct_smul {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] {C : Subgroup G} [CompactSpace C] (hC : HasUnitProOrder A C)
-    (hCo : IsOpen (C : Set G)) (g : G) :
-    IsUnit ((ConjAct.toConjAct g • C).relIndex C : A) :=
-  hC.isUnit_index (C.isOpen_conjAct_smul_subgroupOf hCo g)
+/-- For a compact subgroup `C` of invertible pro-order of a group `G` and a subgroup `H` of `G` such
+that `H ∩ C` is open in `C`, the index `[C : H ∩ C]` is invertible. -/
+theorem HasUnitProOrder.isUnit_relIndex {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {H C : Subgroup G} [CompactSpace C] (hC : HasUnitProOrder A C)
+    (hH : IsOpen (H.subgroupOf C : Set C)) : IsUnit (H.relIndex C : A) :=
+  hC.isUnit_index hH
 
 /-- **Open-subgroup index criterion.** A compact group with separately continuous multiplication has
 invertible pro-order in `A` if and only if the index of every open subgroup is invertible in `A`. -/

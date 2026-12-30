@@ -69,12 +69,14 @@ theorem IsAdmissible.of_surjective_of_coinvariantsKer_unitriangularSubgroup_le
   have hKo := isOpen_map_ker_map_quotientMk (I := I) (F := F) r
   have hJ : 𝓂[F] ^ r ≤ Ring.jacobson 𝒪[F] :=
     (Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
-  exact ⟨_, unitriangularSubgroup (toDual ∘ b) F, a, isCompact_map_ker_map_quotientMk r, hKo,
+  exact ⟨_, _, a, isCompact_map_ker_map_quotientMk r, hKo,
     HasUnitProOrder.mono_openSubgroup (H := ⟨_, hKo⟩) hK₀ hK₀c hrK,
-    hasIwahoriFactorization_map_ker_map_quotientMk hJ, (ha r).mem_positiveSubmonoid,
-    (ha r).exists_inv_pow_mul_mul_mem,
+    fun c hc ↦
+      let ⟨n, hn, h⟩ := (hasIwahoriFactorization_map_ker_map_quotientMk hJ).exists_eq_mul c hc
+      ⟨n, hn.2, h⟩,
     fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ haM) m).1,
-    fun x hx ↦ hsU (hK₀s (hrK hx))⟩
+    fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 (ha r).mem_positiveSubmonoid).2 l hl).1,
+    (ha r).exists_inv_pow_mul_mul_mem, fun x hx ↦ hsU (hK₀s (hrK hx))⟩
 
 /-- **The Jacquet module `V_N` of an admissible representation `V` of `GL_m(F)` is admissible** as a
 representation of the block diagonal Levi subgroup `M`, for every standard parabolic subgroup

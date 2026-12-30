@@ -14,7 +14,6 @@ import TauCeti.Order.Preorder.Finite
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
-import TauCeti.Topology.Algebra.ValuativeRel.Integer
 
 /-!
 # Principal congruence subgroups of `GL_n` over a discretely valued field
@@ -113,19 +112,12 @@ theorem exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker {b : I → β} {π
     eventually_all.2 fun i : I ↦ eventually_all.2 fun j : I ↦ hev (u i j)
   refine ⟨n, (mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup
     (blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ _ hu)).2 fun i j hij ↦ ?_⟩
-  -- Conjugation multiplies the entry `u i j` by `ϖ ^ (n * k)` for some `k ≥ 1`.
-  have hd : 1 ≤ a (b i) - a (b j) := by
-    have := ha ⟨i, rfl⟩ ⟨j, rfl⟩ hij
-    omega
-  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (zero_le_one.trans hd)
-  have hnk : n ≤ n * k := Nat.le_mul_of_pos_right n (by omega)
-  have he : (n • a) (b i) - (n • a) (b j) = ((n * k : ℕ) : ℤ) :=
-    calc (n • a) (b i) - (n • a) (b j) = n • (a (b i) - a (b j)) := by
-          simp only [Pi.smul_apply, smul_sub]
-      _ = ((n * k : ℕ) : ℤ) := by rw [hk, nsmul_eq_mul, Nat.cast_mul]
-  rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply, he, zpow_natCast,
+  -- Conjugation multiplies the entry `u i j` by `ϖ ^ k` for some `k ≥ n`.
+  have hle := natCast_le_nsmul_sub_nsmul_of_strictAntiOn ha n hij
+  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (n.cast_nonneg.trans hle)
+  rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply, hk, zpow_natCast,
     Units.val_pow_eq_pow_val]
-  exact hn _ hnk i j
+  exact hn k (Int.ofNat_le.1 (hk ▸ hle)) i j
 
 /-- **Strictly positive elements of `GL_m(F)`.** Let `ϖ ≠ 0` lie in the maximal ideal, for instance
 a uniformizer, and let `a` be strictly antitone on the values of `b`. Then the block-central
@@ -153,13 +145,9 @@ theorem isStrictlyPositive_blockCocharacter {b : I → β} {π : 𝒪[F]}
     have h := blockCocharacter_mul_mul_inv_mem_map_ker (b := b) (a := -(n • a)) (k := n)
       ((Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ)
       (fun i j hij ↦ by
-        have hd := ha ⟨j, rfl⟩ ⟨i, rfl⟩ (toDual_lt_toDual.1 hij)
-        have he : (-(n • a)) (b i) - (-(n • a)) (b j) = n * (a (b j) - a (b i)) := by
-          simp only [Pi.neg_apply, Pi.smul_apply]
-          simp only [nsmul_eq_mul]
-          ring
-        rw [he]
-        exact le_mul_of_one_le_right n.cast_nonneg (by omega)) hu.2 hu.1
+        rw [Pi.neg_apply, Pi.neg_apply, neg_sub_neg]
+        exact natCast_le_nsmul_sub_nsmul_of_strictAntiOn ha n (toDual_lt_toDual.1 hij))
+      hu.2 hu.1
     rw [blockCocharacter_neg, inv_inv, blockCocharacter_nsmul] at h
     exact Subgroup.map_mono (GeneralLinearGroup.ker_map_quotientMk_mono hle) h
 

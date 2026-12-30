@@ -13,8 +13,8 @@ public import TauCeti.NumberTheory.HeckeRing.Multiplicity.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.DoubleCoset.Basic
-import TauCeti.GroupTheory.DoubleCoset.RelPosition
 import TauCeti.NumberTheory.HeckeRing.Associativity
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.RepresentationTheory.Coset

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
-public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
 
 import Mathlib.Tactic.Group
@@ -14,7 +13,6 @@ import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.DoubleCoset.Normalizer
-import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Relative positions and products of double cosets
@@ -24,10 +22,6 @@ Let `H`, `K` and `L` be subgroups of a group `G`. The relative position
 `H g⁻¹ g' K`. This file describes the relative positions that occur in a triangle `p, r, q`. There
 is an `r` such that `p, r` are in position `HuK` and `r, q` are in position `KvL` exactly when the
 position of `p, q` is contained in the product `(HuK)(KvL)`.
-
-The product `(HuK)(KvL)` is `HuvL` if every element of `K` is a product `a b` with `u a u⁻¹ ∈ H` and
-`v⁻¹ b v ∈ L`. This holds if the number of left cosets of `L` in `HuvL` is finite and is the product
-of the numbers of left cosets of `K` in `HuK` and of `L` in `KvL`.
 
 The case where the product is as small as possible is singled out for one subgroup `I`. The
 predicate `DoubleCoset.IsExactMul I u v` says that `(IuI)(IvI)` is the single double coset `IuvI`,
@@ -40,10 +34,6 @@ Iwahori–Weyl group whose lengths add.
 
 * `DoubleCoset.exists_relPosition_eq_iff`: the relative positions in a triangle.
 * `DoubleCoset.relPosition_eq_of_mul_subset`: composition of two steps when `(HuK)(KvL) ⊆ HwL`.
-* `DoubleCoset.mul_subset_doubleCoset_mul_of_forall_exists_eq_mul`: `(HuK)(KvL) ⊆ HuvL` if `K`
-  splits along `u` and `v`.
-* `Subgroup.exists_eq_mul_of_relIndex_conjAct_smul_eq_mul`: `K` splits along `u` and `v` if the
-  numbers of left cosets multiply.
 * `DoubleCoset.IsExactMul`: the product `(IuI)(IvI) = IuvI` is exact.
 * `DoubleCoset.IsExactMul.existsUnique_relPosition_eq`: the intermediate coset is unique.
 * `DoubleCoset.IsExactMul.map_mul_of_mem_normalizer`: exactness passes to the image under a
@@ -126,52 +116,6 @@ theorem relPosition_eq_of_mul_subset {p : G ⧸ H} {r : G ⧸ K} {q : G ⧸ L} {
   exact hpq.trans ((doubleCosetMk_eq_mk_iff_mem _ _ _ _).mpr (h hz))
 
 end Triangle
-
-/-! ### Products along a splitting -/
-
-/-- If every element of `K` is a product `a * b` with `u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L`, then
-`(HuK)(KvL) ⊆ HuvL`. -/
-theorem mul_subset_doubleCoset_mul_of_forall_exists_eq_mul {H K L : Subgroup G} {u v : G}
-    (h : ∀ c ∈ K, ∃ a b : G, c = a * b ∧ u * a * u⁻¹ ∈ H ∧ v⁻¹ * b * v ∈ L) :
-    doubleCoset u H K * doubleCoset v K L ⊆ doubleCoset (u * v) H L := by
-  rintro _ ⟨x, hx, y, hy, rfl⟩
-  obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := mem_doubleCoset.1 hx
-  obtain ⟨k₃, hk₃, k₄, hk₄, rfl⟩ := mem_doubleCoset.1 hy
-  obtain ⟨a, b, hab, ha, hb⟩ := h _ (K.mul_mem hk₂ hk₃)
-  refine mem_doubleCoset.2
-    ⟨k₁ * (u * a * u⁻¹), H.mul_mem hk₁ ha, v⁻¹ * b * v * k₄, L.mul_mem hb hk₄, ?_⟩
-  calc k₁ * u * k₂ * (k₃ * v * k₄) = k₁ * u * (k₂ * k₃) * v * k₄ := by simp only [mul_assoc]
-    _ = _ := by simp [hab, mul_assoc]
-
-/-- If the number of left cosets of `L` in `HuvL` is finite and is the product of the numbers of
-left cosets of `K` in `HuK` and of `L` in `KvL`, then every element of `K` is a product `a * b` with
-`u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L`. -/
-theorem _root_.Subgroup.exists_eq_mul_of_relIndex_conjAct_smul_eq_mul {H K L : Subgroup G} {u v : G}
-    (h₀ : (ConjAct.toConjAct (u * v) • L).relIndex H ≠ 0)
-    (h : (ConjAct.toConjAct (u * v) • L).relIndex H =
-      (ConjAct.toConjAct u • K).relIndex H * (ConjAct.toConjAct v • L).relIndex K)
-    {c : G} (hc : c ∈ K) : ∃ a b : G, c = a * b ∧ u * a * u⁻¹ ∈ H ∧ v⁻¹ * b * v ∈ L := by
-  obtain ⟨hu, hv⟩ := mul_ne_zero_iff.1 (h ▸ h₀)
-  let K' := ConjAct.toConjAct u • K
-  let L' := ConjAct.toConjAct (u * v) • L
-  have hL : L'.relIndex K' = (ConjAct.toConjAct v • L).relIndex K := by
-    simp only [L', K', ConjAct.toConjAct_mul, mul_smul, Subgroup.relIndex_pointwise_smul]
-  -- `K' ∩ H` meets as many left cosets of `L'` as `K'`, so it meets all of them.
-  have hle : L'.relIndex K' ≤ L'.relIndex (K' ⊓ H) := by
-    refine Nat.le_of_mul_le_mul_right ?_ (Nat.pos_of_ne_zero hu)
-    rw [hL, Subgroup.relIndex_inf_mul_relIndex, mul_comm, ← h]
-    exact Subgroup.relIndex_le_of_le_left inf_le_left (Subgroup.relIndex_inf_ne_zero h₀ hu)
-  have : L'.IsFiniteRelIndex K' := ⟨hL.trans_ne hv⟩
-  simp only [Subgroup.relIndex, Subgroup.index_eq_card] at hle
-  obtain ⟨q, hq⟩ := ((Subgroup.quotientSubgroupOfEmbeddingOfLE L'
-    (inf_le_left : K' ⊓ H ≤ K')).injective.bijective_of_nat_card_le hle).surjective
-      (QuotientGroup.mk ⟨u * c * u⁻¹, Subgroup.mem_conjAct_smul_iff.2
-        (by simpa [mul_assoc] using hc)⟩)
-  induction q using QuotientGroup.induction_on with | H x => ?_
-  rw [Subgroup.quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq,
-    Subgroup.mem_subgroupOf, Subgroup.mem_conjAct_smul_iff] at hq
-  exact ⟨u⁻¹ * x * u, u⁻¹ * (x : G)⁻¹ * u * c, by simp [mul_assoc],
-    by simpa [mul_assoc] using x.property.2, by simpa [mul_assoc] using hq⟩
 
 /-! ### Exact products of double cosets -/
 

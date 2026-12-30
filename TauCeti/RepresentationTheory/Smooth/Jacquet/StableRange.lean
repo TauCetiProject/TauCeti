@@ -15,6 +15,7 @@ import TauCeti.RepresentationTheory.HeckeOperator.Jacquet.Basic
 import TauCeti.RepresentationTheory.HeckeOperator.Positive
 import TauCeti.RepresentationTheory.Smooth.Admissible.Stable
 import TauCeti.RepresentationTheory.Smooth.UOperator.Positive
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Jacquet's lemma on invariants and the canonical lifting
@@ -35,8 +36,8 @@ Now let `ρ` be smooth, and let `K` be compact and open, of pro-order invertible
   direct sum of the kernel `V^K ∩ V(N)` of `pr` and of the stable range `⨅ n, range (T_a ^ n)`, and
   `pr` maps the stable range isomorphically onto `W^{K_M}`. The inverse of this isomorphism is the
   *canonical lifting*. It carries the action of `[K : K ∩ b K b⁻¹] • b` on `W^{K_M}` to `T_b`, for
-  every positive `b` with `b⁻¹ K_M b ⊆ K_M` that commutes with `a`. In particular `V^K → W^{K_M}` is
-  surjective.
+  every positive `b` with `b⁻¹ K_M b ⊆ K_M` such that `φ a` and `φ b` commute. In particular
+  `V^K → W^{K_M}` is surjective.
 * If `b` moreover normalizes `K_M`, then `T_b` is a bijection of the stable range of `T_a`, and for
   all large `n` this is the range of `T_{b aⁿ}` for all these `b` at once. If `b` is also strictly
   positive and `T_b` is stable, then `T_a` and `T_b` have the same stable range.
@@ -52,7 +53,7 @@ If `A` is artinian and `ρ` is admissible, then every endomorphism of `V^K` is s
 ## Main results
 
 * `Representation.IntertwiningMap.isCompl_ker_iInf_range_invariantsDoubleCosetOperator_pow`: the
-  decomposition of `V^K`.`
+  decomposition of `V^K`.
 * `Representation.IntertwiningMap.invariantsComap_surjective_of_range_pow_succ_eq`,
   `Representation.IntertwiningMap.invariantsComap_surjective_of_isStable`: Jacquet's lemma.
 * `Representation.IntertwiningMap.invariantsDoubleCosetOperator_stableRangeEquiv_symm_apply`: the
@@ -109,7 +110,7 @@ theorem invariantsComap_surjective_of_range_pow_succ_eq (hsurj : Function.Surjec
       let ⟨n, hn, h⟩ := hf.exists_eq_mul c hc
       ⟨n, hn.2, h⟩)
     haK (fun l hl ↦ ((Subgroup.mem_positiveSubmonoid_iff.1 ha).2 l hl).1) hcon _
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK hKo (φ a)) hT
+    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
 
 /-- **Jacquet's lemma for a stable operator**: the case of
 `Representation.IntertwiningMap.invariantsComap_surjective_of_range_pow_succ_eq` in which `[K a K]`
@@ -145,7 +146,7 @@ theorem ker_invariantsComap_eq_iSup_ker_invariantsDoubleCosetOperator_pow :
       ⨆ n, LinearMap.ker (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) :=
   pr.ker_invariantsComap_eq_iSup_ker_pow_of_eq_smul hker hK hf.exists_eq_mul (fun _ h ↦ h.1) haK
     (Subgroup.mem_positiveSubmonoid_iff.1 ha).1 (Subgroup.mem_positiveSubmonoid_iff.1 ha).2 hexp _
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK hKo (φ a))
+    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _))
 
 /-- `V^K` is the direct sum of the kernel of the projection and of the stable range of `[K a K]`,
 under the hypotheses of
@@ -160,7 +161,7 @@ theorem isCompl_ker_iInf_range_invariantsDoubleCosetOperator_pow
   exact hT.isCompl_iSup_ker_pow_iInf_range_pow
 
 /-- **The stable range does not depend on the element**: `[K a K]` and `[K b K]` have the same
-stable range for commuting elements `a` and `b` that satisfy the hypotheses of
+stable range for elements `a` and `b` with commuting images in `G` that satisfy the hypotheses of
 `Representation.IntertwiningMap.ker_invariantsComap_eq_iSup_ker_invariantsDoubleCosetOperator_pow`,
 if both operators are stable. -/
 theorem iInf_range_invariantsDoubleCosetOperator_pow_eq_of_commute
@@ -168,7 +169,7 @@ theorem iInf_range_invariantsDoubleCosetOperator_pow_eq_of_commute
     (hexpb : ∀ n ∈ N, ∃ k : ℕ, φ b ^ k * n * (φ b ^ k)⁻¹ ∈ K ⊓ N)
     (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ)
     (hT : (ρ.invariantsDoubleCosetOperator K (φ a)).IsStable)
-    (hTb : (ρ.invariantsDoubleCosetOperator K (φ b)).IsStable) (hab : Commute a b) :
+    (hTb : (ρ.invariantsDoubleCosetOperator K (φ b)).IsStable) (hab : Commute (φ a) (φ b)) :
     ⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) =
       ⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ b) ^ n) :=
   hT.iInf_range_pow_eq_of_commute hTb
@@ -204,7 +205,7 @@ noncomputable def stableRangeEquiv :
     (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).1
     (Subgroup.mem_positiveSubmonoid_iff.1 ha.mem_positiveSubmonoid).2
     ha.exists_pow_mul_mul_inv_mem ha.exists_inv_pow_mul_mul_mem _
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK hKo (φ a)) hT
+    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _)) hT
 
 @[simp]
 theorem stableRangeEquiv_apply (v : (⨅ n, LinearMap.range
@@ -227,12 +228,12 @@ theorem stableRangeEquiv_symm_invariantsComap_apply (v : (⨅ n, LinearMap.range
 
 /-- **The operators on canonical lifts.** Under the hypotheses of
 `Representation.IntertwiningMap.stableRangeEquiv` on `ρ`, `pr`, `K` and `a`, for a positive element
-`b` that commutes with `a` and satisfies `b⁻¹ φ⁻¹(K) b ⊆ φ⁻¹(K)`, the operator `[K b K]` sends the
+`b` with `b⁻¹ φ⁻¹(K) b ⊆ φ⁻¹(K)` such that `φ a` and `φ b` commute, the operator `[K b K]` sends the
 canonical lift of `w` to the canonical lift of the vector `w' = [K : K ∩ b K b⁻¹] • b w`, which is
 again fixed by `φ⁻¹(K)`. -/
 theorem invariantsDoubleCosetOperator_stableRangeEquiv_symm_apply
     (hb : b ∈ K.positiveSubmonoid N N' φ) (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ)
-    (hab : Commute a b) {w w' : invariants (J.comp (K.comap φ).subtype)}
+    (hab : Commute (φ a) (φ b)) {w w' : invariants (J.comp (K.comap φ).subtype)}
     (hw : (w' : W) = ((ConjAct.toConjAct (φ b) • K).relIndex K : A) • J b w) :
     ρ.invariantsDoubleCosetOperator K (φ b)
         ((pr.stableRangeEquiv hsurj hker hK hKo hf ha haK hT).symm w) =
@@ -255,7 +256,7 @@ include hsurj hker hK hKo hf ha haK hT
 which `pr` is surjective. -/
 private theorem bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_surjective
     (hb : b ∈ K.positiveSubmonoid N N' φ)
-    (hbK : b ∈ Subgroup.normalizer (K.comap φ : Set M)) (hab : Commute a b) :
+    (hbK : b ∈ Subgroup.normalizer (K.comap φ : Set M)) (hab : Commute (φ a) (φ b)) :
     Set.BijOn (ρ.invariantsDoubleCosetOperator K (φ b))
       (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) :
         Submodule A (invariants (ρ.comp K.subtype)))
@@ -266,7 +267,7 @@ private theorem bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_surjective
     (fa := ((ConjAct.toConjAct (φ b) • K).relIndex K : A) • J.invariantsNormalizer hbK)
     (fun w ↦ (pr.invariantsDoubleCosetOperator_stableRangeEquiv_symm_apply hsurj hker hK hKo hf ha
       haK hT hb (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 hbK m).1 hm) hab (by simp)).symm)
-    ((hK.isUnit_relIndex_conjAct_smul hKo (φ b)).smul_bijective.comp
+    ((hK.isUnit_relIndex (K.isOpen_conjAct_smul_subgroupOf hKo (φ b))).smul_bijective.comp
       (J.invariantsNormalizer_bijective hbK))
     (Subtype.val_injective.comp e.symm.injective)
   simpa only [e.symm.surjective.range_comp, Subtype.range_coe_subtype,
@@ -277,11 +278,11 @@ omit hsurj
 /-- **The positive elements act bijectively on the stable range.** Let `ρ` be smooth, let `pr` have
 kernel `V(N)`, let the compact open subgroup `K`, of pro-order invertible in `A`, have an Iwahori
 factorization, and let `a` be a strictly positive element with `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)` such that
-`[K a K]` is stable on `V^K`. If `b` is a positive element that normalizes `φ⁻¹(K)` and commutes
-with `a`, then `[K b K]` is a bijection of the stable range of `[K a K]`. -/
+`[K a K]` is stable on `V^K`. If `b` is a positive element that normalizes `φ⁻¹(K)`, and `φ a`
+and `φ b` commute, then `[K b K]` is a bijection of the stable range of `[K a K]`. -/
 theorem bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_commute
     (hb : b ∈ K.positiveSubmonoid N N' φ)
-    (hbK : b ∈ Subgroup.normalizer (K.comap φ : Set M)) (hab : Commute a b) :
+    (hbK : b ∈ Subgroup.normalizer (K.comap φ : Set M)) (hab : Commute (φ a) (φ b)) :
     Set.BijOn (ρ.invariantsDoubleCosetOperator K (φ b))
       (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) :
         Submodule A (invariants (ρ.comp K.subtype)))
@@ -301,11 +302,11 @@ theorem bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_commute
 /-- **The stable range is the range of a single operator.** Under the hypotheses of
 `Representation.IntertwiningMap.bijOn_invariantsDoubleCosetOperator_iInf_range_pow_of_commute` on
 `pr`, `K` and `a`, there is a bound such that for all larger `n` the range of `[K b aⁿ K]` on `V^K`
-is the stable range of `[K a K]`, for every positive element `b` that normalizes `φ⁻¹(K)` and
-commutes with `a`. -/
+is the stable range of `[K a K]`, for every positive element `b` that normalizes `φ⁻¹(K)` and whose
+image in `G` commutes with `φ a`. -/
 theorem eventually_range_invariantsDoubleCosetOperator_mul_pow_eq :
     ∀ᶠ n : ℕ in atTop, ∀ b ∈ K.positiveSubmonoid N N' φ,
-      b ∈ Subgroup.normalizer (K.comap φ : Set M) → Commute a b →
+      b ∈ Subgroup.normalizer (K.comap φ : Set M) → Commute (φ a) (φ b) →
         LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ (b * a ^ n))) =
           ⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a) ^ n) := by
   filter_upwards [hT.eventually_iInf_range_pow_eq] with n hn b hb hbK hab
@@ -318,7 +319,8 @@ theorem eventually_range_invariantsDoubleCosetOperator_mul_pow_eq :
   have h : LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ (b * a ^ n))) =
       LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ b) *
         ρ.invariantsDoubleCosetOperator K (φ a) ^ n) := by
-    simp only [ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK hKo, hpow, smul_pow,
+    simp only [ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK
+      (K.isOpen_conjAct_smul_subgroupOf hKo _), hpow, smul_pow,
       smul_mul_smul_comm, LinearMap.range_smul_of_isUnit _ (Group.isUnit _)]
   rw [h, Module.End.mul_eq_comp, LinearMap.range_comp, ← hn]
   exact SetLike.coe_injective <| (Submodule.map_coe _ _).trans
@@ -335,28 +337,30 @@ end IntertwiningMap
 representation of `G`, let `φ : M → G` be a continuous homomorphism, and let `pr : V → W` be a
 surjective intertwining map that kills the vectors `n v - v` with `n ∈ N`. Suppose that every
 compact open subgroup of `M` contains `φ⁻¹(K)` for some compact open subgroup `K` of `G`, of
-pro-order invertible in `A`, that has an Iwahori factorization and a positive element `a` with
-`a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)` such that the powers of `φ(a)⁻¹` conjugate `K ∩ N'` into every neighbourhood
-of `1`. Then `W` is an admissible representation of `M`. -/
+pro-order invertible in `A`, that factors as `N φ(φ⁻¹(K)) L` for a set `L`, where for some `a` in
+`M` the element `a⁻¹` conjugates `φ⁻¹(K)` into itself and `L` into `K`, and the powers of `φ(a)⁻¹`
+conjugate `L` into every neighbourhood of `1`. Then `W` is an admissible representation of `M`. For
+an Iwahori factorization `L` is `K ∩ N'`, and `a` is positive. -/
 theorem IsAdmissible.of_surjective_of_coinvariantsKer_le [IsArtinianRing A] [TopologicalSpace G]
     [SeparatelyContinuousMul G] {ρ : Representation A G V} [IsAdmissible ρ] [TopologicalSpace M]
     [SeparatelyContinuousMul M] {J : Representation A M W} (hφ : Continuous φ)
     (pr : IntertwiningMap (ρ.comp φ) J) (hsurj : Function.Surjective pr)
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
-    (h : ∀ U : OpenSubgroup M, IsCompact (U : Set M) → ∃ K N' : Subgroup G, ∃ a : M,
+    (h : ∀ U : OpenSubgroup M, IsCompact (U : Set M) → ∃ (K : Subgroup G) (L : Set G) (a : M),
       IsCompact (K : Set G) ∧ IsOpen (K : Set G) ∧ TauCeti.HasUnitProOrder A K ∧
-      K.HasIwahoriFactorization N N' φ ∧ a ∈ K.positiveSubmonoid N N' φ ∧
-      (∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ n ∈ K ⊓ N', (φ a ^ k)⁻¹ * n * φ a ^ k ∈ U) ∧
-      (∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) ∧ K.comap φ ≤ U) : IsAdmissible J := by
+      (∀ c ∈ K, ∃ n ∈ N, ∃ m ∈ K.comap φ, ∃ l ∈ L, c = n * φ m * l) ∧
+      (∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) ∧ (∀ l ∈ L, (φ a)⁻¹ * l * φ a ∈ K) ∧
+      (∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ l ∈ L, (φ a ^ k)⁻¹ * l * φ a ^ k ∈ U) ∧ K.comap φ ≤ U) :
+    IsAdmissible J := by
   have : IsSmooth (ρ.comp φ) := IsSmooth.comp hφ
   have : IsSmooth J := IsSmooth.of_surjective pr hsurj
   refine IsAdmissible.of_forall_le (p := fun K : Subgroup G ↦ IsCompact (K : Set G) ∧
     IsOpen (K : Set G) ∧ Function.Surjective (pr.invariantsComap K)) (U := fun K ↦ K.comap φ)
     (fun U hU ↦ ?_) fun K ⟨hKc, hKo, hKs⟩ ↦ ?_
-  · obtain ⟨K, N', a, hKc, hKo, hK, hf, ha, hcon, haK, hKU⟩ := h U hU
+  · obtain ⟨K, L, a, hKc, hKo, hK, hdec, haK, hL, hcon, hKU⟩ := h U hU
     have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-    exact ⟨K, ⟨hKc, hKo, pr.invariantsComap_surjective_of_isStable hsurj hN hK hKo hf ha hcon haK
-      (IsAdmissible.isStable_invariants hKo _)⟩, hKU⟩
+    exact ⟨K, ⟨hKc, hKo, pr.invariantsComap_surjective_of_eq_smul hsurj hN hK hdec haK hL hcon 1
+      (one_smul _ _).symm (IsAdmissible.isStable_invariants hKo _).exists_range_pow_succ_eq⟩, hKU⟩
   · have : Module.Finite A (invariants (ρ.comp K.subtype)) :=
       IsAdmissible.finite_invariants (ρ := ρ) ⟨K, hKo⟩ hKc
     exact isNoetherian_of_surjective _ (LinearMap.range_eq_top.2 hKs)

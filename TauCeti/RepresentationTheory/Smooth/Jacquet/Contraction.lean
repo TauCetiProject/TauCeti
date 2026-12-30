@@ -11,9 +11,10 @@ public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Data.Set.Function
 import TauCeti.LinearAlgebra.End.Basic
-import TauCeti.LinearAlgebra.End.RangePow
 import TauCeti.RepresentationTheory.HeckeOperator.Jacquet.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Invariants of a compact subgroup and the Jacquet module
@@ -136,9 +137,14 @@ theorem map_uOperator_apply_of_forall_apply_eq
   have hpr : pr (ρ (φ a) v) = J a (pr v) := IntertwiningMap.isIntertwining _ _ pr a v
   rw [uOperator_apply, ← hpr]
   refine map_smoothAverage_of_forall_apply_eq (ρ.comp K.subtype) hK pr.toLinearMap fun c ↦ ?_
-  have h := pr.apply_mul_apply_of_forall_apply_eq hN (hdec c c.property) ha hv hL
-  rw [map_mul, mul_apply_eq_comp] at h
-  exact h.trans hpr.symm
+  obtain ⟨n, hn, m, hm, l, hl, hc⟩ := hdec c c.property
+  have hfac : (c : G) * φ a = n * φ a * (φ (a⁻¹ * m * a) * ((φ a)⁻¹ * l * φ a)) := by
+    simp [hc, mul_assoc]
+  have hm' : pr (ρ (φ (a⁻¹ * m * a)) v) = pr v :=
+    (IntertwiningMap.isIntertwining _ _ pr _ v).trans (hv ⟨_, ha m hm⟩)
+  calc pr (ρ c (ρ (φ a) v)) = J a (pr (ρ (φ (a⁻¹ * m * a) * ((φ a)⁻¹ * l * φ a)) v)) := by
+        rw [← mul_apply_eq_comp, ← map_mul, hfac, pr.apply_mul_map_mul_apply hN hn]
+    _ = pr (ρ (φ a) v) := by rw [map_mul, mul_apply_eq_comp, hL l hl, hm', hpr]
 
 /-- Let `K` factor as `N φ(φ⁻¹(K)) L`, let `a⁻¹` conjugate `φ⁻¹(K)` into itself, let `φ(a)⁻¹`
 conjugate `L` into `K`, and let `pr` kill the vectors `n v - v` with `n ∈ N`. Then `pr` intertwines
@@ -288,11 +294,15 @@ theorem invariantsComap_surjective_of_eq_smul (hsurj : Function.Surjective pr)
   let S := (c : A) • (J a).restrict hJ
   have hS (w : invariants (J.comp (K.comap φ).subtype)) : (S w : W) = (c : A) • J a w := by
     simp [S]
-  refine Module.End.surjective_of_forall_exists_pow_apply_mem_range (S := S) hrange
-    (LinearMap.ext fun v ↦ Subtype.ext ?_)
+  refine Function.Semiconj.surjective_of_forall_exists_iterate_mem_range (T := T) (S := S)
+    (fun v ↦ Subtype.ext ?_)
+    (hrange.imp fun n hn ↦ by
+      simpa only [LinearMap.coe_range, FunLike.coe_pow_eq_iterate] using SetLike.ext'_iff.1 hn)
     (fun v w h ↦ Subtype.ext <| (J.apply_bijective a).1 <| c.isUnit.smul_bijective.injective <| by
       simpa only [hS] using congrArg Subtype.val h)
-    (pr.exists_pow_apply_mem_range_invariantsComap hsurj hN hK hdec ha hcon hS)
+    fun w ↦ by
+      simpa only [pow_apply_eq_iterate, LinearMap.mem_range, Set.mem_range] using
+        pr.exists_pow_apply_mem_range_invariantsComap hsurj hN hK hdec ha hcon hS w
   simp [hS, hT, Units.smul_def, pr.map_uOperator_apply hN hK hdec ha hL v.property]
 
 /-- If the unit multiple `T` of `U = e_K ∘ ρ(φ a)` is stable on `V^K`, then `pr` maps the stable
@@ -429,8 +439,9 @@ noncomputable def doubleCosetIterateColimitEquiv :
       invariants (((toCoinvariants (ρ.comp P.subtype) N).comp φ).comp
         (K.comap (P.subtype.comp φ)).subtype) :=
   (ρ.jacquetMk N φ).iterateColimitEquiv (ρ.jacquetMk_surjective N φ) (ρ.ker_jacquetMk N φ) hK hdec
-    hLK ha haN hL hexp hcon (hK.isUnit_relIndex_conjAct_smul hKo (φ a : G)).unit
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK hKo (φ a : G))
+    hLK ha haN hL hexp hcon
+    (hK.isUnit_relIndex (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
+    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _))
 
 /-- Along the canonical map from `V^K`, the equivalence
 `Representation.doubleCosetIterateColimitEquiv` is the projection onto the Jacquet module. -/
@@ -456,8 +467,8 @@ theorem relIndex_pow_smul_pow_apply_doubleCosetIterateColimitEquiv_mk (n : ℕ)
   have h := (ρ.jacquetMk N φ).pow_smul_pow_apply_iterateColimitEquiv_mk
     (T := ρ.invariantsDoubleCosetOperator K (φ a : G)) (ρ.jacquetMk_surjective N φ)
     (ρ.ker_jacquetMk N φ) hK hdec hLK ha haN hL hexp hcon
-    (hK.isUnit_relIndex_conjAct_smul hKo (φ a : G)).unit
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK hKo (φ a : G)) n v
+    (hK.isUnit_relIndex (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
+    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _)) n v
   rw [Units.smul_def, Units.val_pow_eq_pow_val, IsUnit.unit_spec, jacquetMk_apply] at h
   rw [doubleCosetIterateColimitEquiv]
   exact h
@@ -475,8 +486,8 @@ theorem jacquetMk_invariantsComap_domRestrict_bijective_of_isStable
       (⨅ n, LinearMap.range (ρ.invariantsDoubleCosetOperator K (φ a : G) ^ n))) :=
   (ρ.jacquetMk N φ).invariantsComap_domRestrict_bijective_of_isStable
     (ρ.jacquetMk_surjective N φ) (ρ.ker_jacquetMk N φ) hK hdec hLK ha haN hL hexp hcon
-    (hK.isUnit_relIndex_conjAct_smul hKo (φ a : G)).unit
-    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK hKo (φ a : G)) h
+    (hK.isUnit_relIndex (K.isOpen_conjAct_smul_subgroupOf hKo (φ a : G))).unit
+    (ρ.invariantsDoubleCosetOperator_eq_unit_smul K hK (K.isOpen_conjAct_smul_subgroupOf hKo _)) h
 
 end Jacquet
 

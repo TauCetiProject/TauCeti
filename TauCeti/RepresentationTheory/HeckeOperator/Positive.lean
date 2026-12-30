@@ -14,16 +14,16 @@ public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 Let `ρ` be a representation of `G` on `V`, let `φ : M → G` be a homomorphism, and let `K` be a
 subgroup of `G` with an Iwahori factorization `K = (K ∩ N) φ(K_M) (K ∩ N')`, where `K_M = φ⁻¹(K)`
 (`Subgroup.HasIwahoriFactorization`). Consider the positive elements `a` of `M` with
-`a⁻¹ K_M a ⊆ K_M`. The double coset operators `[K φ(a) K]` on `V^K` of commuting such elements
-commute, and they are multiplicative on those `a` with `φ(a)⁻¹ N φ(a) ⊆ N`. There is no
-condition on the coefficients, and no index has to be finite.
+`a⁻¹ K_M a ⊆ K_M`. The double coset operators `[K φ(a) K]` on `V^K` of such elements with commuting
+images in `G` commute, and they are multiplicative on those `a` with `φ(a)⁻¹ N φ(a) ⊆ N`. There is
+no condition on the coefficients, and no index has to be finite.
 
 ## Main results
 
 * `Representation.invariantsDoubleCosetOperator_mul_of_mem_positiveSubmonoid`: products of double
   coset operators.
 * `Representation.commute_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid`: double coset
-  operators of commuting positive elements commute.
+  operators of positive elements with commuting images commute.
 
 ## References
 
@@ -58,16 +58,17 @@ theorem invariantsDoubleCosetOperator_mul_of_mem_positiveSubmonoid
     (by simpa only [weightSpace_one] using v.property)
 
 /-- If `K` has an Iwahori factorization, then the operators `[K a K]` and `[K b K]` on `V^K` commute
-for commuting positive elements `a` and `b` whose inverses conjugate `φ⁻¹(K)` into itself. -/
+for positive elements `a` and `b` with commuting images in `G` whose inverses conjugate `φ⁻¹(K)`
+into itself. -/
 theorem commute_invariantsDoubleCosetOperator_of_mem_positiveSubmonoid
     (hf : K.HasIwahoriFactorization N N' φ) (ha : a ∈ K.positiveSubmonoid N N' φ)
     (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) (hb : b ∈ K.positiveSubmonoid N N' φ)
-    (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) (hab : Commute a b) :
+    (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) (hab : Commute (φ a) (φ b)) :
     Commute (ρ.invariantsDoubleCosetOperator K (φ a))
       (ρ.invariantsDoubleCosetOperator K (φ b)) := by
   refine LinearMap.ext fun v ↦ Subtype.ext ?_
   simp only [mul_apply_eq_comp, coe_invariantsDoubleCosetOperator_apply]
-  exact doubleCosetOperator_doubleCosetOperator_apply_comm (hab.map φ)
+  exact doubleCosetOperator_doubleCosetOperator_apply_comm hab
     (fun _ ↦ hf.exists_eq_mul_of_mem_positiveSubmonoid ha hb hbK)
     (fun _ ↦ hf.exists_eq_mul_of_mem_positiveSubmonoid hb ha haK)
     (by simpa only [weightSpace_one] using v.property)

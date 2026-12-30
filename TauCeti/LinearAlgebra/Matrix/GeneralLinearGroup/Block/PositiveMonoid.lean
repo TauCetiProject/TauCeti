@@ -73,6 +73,8 @@ submonoid; see the examples file for `diag(1, ϖ)`.
   `(i, j)` by `ϖ ^ (a (b i) - a (b j))`.
 * `TauCeti.blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup`: conjugation by `ν_a(ϖ)`
   preserves the block unitriangular matrices.
+* `TauCeti.natCast_le_nsmul_sub_nsmul_of_strictAntiOn`: if `a` is strictly antitone on the blocks,
+  then `n • a` drops by at least `n` between any two blocks.
 * `TauCeti.blockCocharacter_mul_mul_inv_mem_map_ker`: if `ϖ` is the image of `π ∈ O` and `a` drops
   by at least `k` between any two blocks, then conjugation by `ν_a(ϖ)` maps the block unitriangular
   matrices of level `J` to matrices of level `π ^ k J`.
@@ -223,6 +225,15 @@ theorem blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup (ϖ : Lˣ) (a : �
     exact diagGL_mem_leviSubgroup lev _
   exact (Subgroup.mem_normalizer_iff.1
     (leviSubgroup_le_normalizer_unitriangularSubgroup L lev h) u).1 hu
+
+omit [Fintype I] [DecidableEq I] in
+/-- If `a` is strictly antitone on the values of `lev`, then `n • a` drops by at least `n` between
+any two blocks of `lev`. -/
+theorem natCast_le_nsmul_sub_nsmul_of_strictAntiOn {a : γ → ℤ} (ha : StrictAntiOn a (Set.range lev))
+    (n : ℕ) {i j : I} (hij : lev i < lev j) : (n : ℤ) ≤ (n • a) (lev i) - (n • a) (lev j) := by
+  have h := ha ⟨i, rfl⟩ ⟨j, rfl⟩ hij
+  rw [Pi.smul_apply, Pi.smul_apply, ← smul_sub, nsmul_eq_mul]
+  exact le_mul_of_one_le_right n.cast_nonneg (by omega)
 
 /-- Let `ϖ` be the image of `π`, and suppose that `a` drops by at least `k` between any two blocks
 of `lev`. Then conjugation by `ν_a(ϖ)` maps the block unitriangular matrices of level `J` to

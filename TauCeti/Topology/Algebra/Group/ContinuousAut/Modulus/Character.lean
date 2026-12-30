@@ -203,9 +203,9 @@ theorem modulusChar_mul_natCast_eq_one {A : Type*} [Semiring A] {u : Aˣ} (hu : 
   obtain rfl : n = q ^ j := by
     rw [hj, zpow_natCast] at hnk
     exact_mod_cast hnk
-  rw [modulusChar_apply_of_conjModulus_eq hP hq h u hk, Nat.cast_pow, ← hu,
-    ← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, ← hj, zpow_neg, mul_inv_cancel,
-    Units.val_one]
+  have huk : u ^ k * u ^ j = 1 := by
+    rw [← zpow_natCast u j, ← hj, zpow_neg, mul_inv_cancel]
+  simpa [modulusChar_apply_of_conjModulus_eq hP hq h u hk, hu] using congrArg Units.val huk
 
 end SeparatelyContinuousMul
 
