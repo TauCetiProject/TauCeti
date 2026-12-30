@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RCLike.IntegratedAction
 public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
 public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
@@ -158,7 +157,7 @@ measure `m`, `R(a) f (x, t) = ∫ a(s) f (x, t s) dm(s)`. -/
 theorem integratedAction_ofMeasureRCLike_apply (f : adelicSmoothFunctions I G D) (p : G × D) :
     (integratedAction (ofMeasureRCLike ℂ m) (finiteRightTranslate I G D) a f).val p =
       ∫ t, a.val t * f.val (p.1, p.2 * t) ∂m := by
-  simpa using map_integratedAction_ofMeasureRCLike ℂ m (finiteRightTranslate I G D)
+  simpa using map_integratedAction_ofMeasureRCLike m (finiteRightTranslate I G D)
     (LinearMap.proj p ∘ₗ (adelicSmoothFunctions I G D).val.toLinearMap) a f
 
 end Measure
