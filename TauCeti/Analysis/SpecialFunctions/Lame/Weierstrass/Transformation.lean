@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
-public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Legendre
-public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Neville
-public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Modulus
-public import TauCeti.Analysis.SpecialFunctions.Lame.WeierstrassForm
+public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Inversion
+public import TauCeti.Analysis.SpecialFunctions.Lame.Weierstrass.Form
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Weierstrass
 import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Zeros
-import TauCeti.Analysis.SpecialFunctions.JacobiTheta.AGM
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # From the Jacobi form to the Weierstrass form of Lamé's equation
@@ -28,29 +27,25 @@ to its Weierstrass form for `Λ(u) = w(2Ku + iK′)`,
 
   `Λ′′(u) = (ν(ν + 1) ℘(u) + B) Λ(u)`, `B = (2K)² (ν(ν + 1)(1 + k²)/3 − h)`
 
-(DLMF 29.2.6–29.2.9, where `B = −g`). For `0 < |k| < 1` the parameter is `τ = iK(k′)/K(k)`.
+(DLMF 29.2.6–29.2.9, where `B = −g`). For a real modulus `0 < |k| < 1`, we choose the purely
+imaginary representative `τ = iK(k′)/K(k)`.
 
 ## Main results
 
-* `TauCeti.lame_iff_lame_weierstrass`: the two equations are equivalent for a function holomorphic
-  on an open set, for every complex `ν` and `h`.
-* `TauCeti.isLameWeierstrassSolution_iff`: the same for an integer order, with
+* `UpperHalfPlane.lame_iff_lame_weierstrass`: the two equations are equivalent for a function
+  holomorphic on an open set, for every complex `ν` and `h`.
+* `UpperHalfPlane.isLameWeierstrassSolution_iff`: the same for an integer order, with
   `PeriodPair.IsLameWeierstrassSolution`.
-* `TauCeti.im_I_mul_legendreK_div_pos`, `TauCeti.thetaModulus_jacobiK_I_mul_legendreK_div`: for
-  `0 < |k| < 1` the parameter `τ = iK(k′)/K(k)` is in the upper half-plane, its modulus is `|k|` and
-  its quarter period is `K(k)`.
 * `TauCeti.isLameWeierstrassSolution_iff_of_modulus`: the equivalence in terms of `k`, with
   `z = 2K(k)u + iK(k′)`.
 * `TauCeti.lame_weierstrass_constants`: the constants `e₁ = (2K)²(2 − k²)/3`,
   `e₂ = (2K)²(2k² − 1)/3`, `e₃ = −(2K)²(1 + k²)/3` satisfy the conditions of DLMF 29.2.6.
-* `TauCeti.weierstrassP_half_periods_of_modulus`: they are the values of `℘` at the half-periods
-  `1/2`, `(1 + τ)/2`, `τ/2`.
 
 ## Implementation notes
 
-At the points `z = 2mK + (2n + 1)iK′` the functions `sn(·|τ)` and `℘` have poles, where their values
-in Lean are not meaningful. The equations there are still equivalent: multiplying the equation by
-`θ_n²` and letting `z` tend to the pole gives `ν(ν + 1) w = 0` at the pole.
+The poles of `sn(z|τ)` at `z = 2mK + (2n + 1)iK′` correspond under the substitution to poles of
+`℘(u)` at `u = m + nτ`. The equations remain equivalent there. Multiplying the shifted equation by
+`θ_s²(v)` with `v = z − iK′` and passing to the limit gives `ν(ν + 1) w(z) = 0` at the pole.
 
 The proof follows `lameWeierstrassForm_of_isLameSolutionOn` in `DLMF/Lame/WeierstrassForm.lean` of
 B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), which has one implication for
@@ -69,8 +64,6 @@ open Complex Filter Topology UpperHalfPlane
 open scoped PeriodPair
 
 namespace TauCeti
-
-open TauCeti.Real (legendreK)
 
 /-! ### The equation at the poles -/
 
@@ -105,29 +98,15 @@ private theorem mul_eq_zero_of_nevilleTheta_s_eq_zero (τ : ℍ) (c h : ℂ) {w 
     linear_combination -h
   have h₀ : c * nevilleTheta .n τ v₀ ^ 2 * w (v₀ + τ * jacobiK τ) = nevilleTheta .s τ v₀ ^ 2 *
       (deriv (deriv w) (v₀ + τ * jacobiK τ) + h * w (v₀ + τ * jacobiK τ)) :=
-    tendsto_nhds_unique_of_eventuallyEq
-      (((continuousAt_const.mul ((hθ .n).pow 2)).mul hw₀).tendsto.mono_left nhdsWithin_le_nhds)
-      ((((hθ .s).pow 2).mul (hw₂.add (continuousAt_const.mul hw₀))).tendsto.mono_left
-        nhdsWithin_le_nhds) heq
+    ContinuousAt.eq_of_eventuallyEq_nhdsNE
+      ((continuousAt_const.mul ((hθ .n).pow 2)).mul hw₀)
+      (((hθ .s).pow 2).mul (hw₂.add (continuousAt_const.mul hw₀))) heq
   have hn : nevilleTheta .n τ v₀ ≠ 0 :=
     nevilleTheta_ne_zero_of_eq_zero τ.im_pos (by decide) hv₀
   rw [hv₀, zero_pow two_ne_zero, zero_mul, mul_right_comm] at h₀
   exact (mul_eq_zero.1 h₀).resolve_right (pow_ne_zero 2 hn)
 
 /-! ### The equivalence of the two forms -/
-
-/-- The second derivative of `u ↦ w(au + b)`. -/
-private theorem deriv_deriv_comp_mul_add (w : ℂ → ℂ) (a b u : ℂ) :
-    deriv (deriv fun u ↦ w (a * u + b)) u = a ^ 2 * deriv (deriv w) (a * u + b) := by
-  have h (f : ℂ → ℂ) : (deriv fun u ↦ f (a * u + b)) = fun u ↦ a * deriv f (a * u + b) := by
-    ext u
-    rw [deriv_comp_mul_left a (fun z ↦ f (z + b)) u, deriv_comp_add_const, smul_eq_mul]
-  rw [h, deriv_const_mul_field, h]
-  ring
-
-/-- The period `2K` does not vanish: `sn K = 1` and `sn 0 = 0`. -/
-private theorem two_mul_jacobiK_ne_zero (τ : ℍ) : 2 * jacobiK τ ≠ 0 :=
-  mul_ne_zero two_ne_zero fun h ↦ by simpa [h] using jacobiSnTau_jacobiK τ.im_pos
 
 /-- The two equations at one point `u`, for numbers `X` and `W` in place of `w′′` and `w`: they are
 equivalent if `2Ku + iK′` is not a pole of `sn(·|τ)`, or if `c W = 0`. -/
@@ -137,7 +116,7 @@ private theorem lame_iff_lame_weierstrass_at (τ : ℍ) (c h X W u : ℂ)
         jacobiSnTau τ (2 * jacobiK τ * u + τ * jacobiK τ) ^ 2) * W = 0 ↔
       (2 * jacobiK τ) ^ 2 * X = (c * ℘[τ.periodPair] u +
         (2 * jacobiK τ) ^ 2 * (c * (1 + thetaModulus τ ^ 2) / 3 - h)) * W := by
-  have hK := two_mul_jacobiK_ne_zero τ
+  have hK := two_mul_jacobiK_ne_zero τ.im_pos
   have hK2 := pow_ne_zero 2 hK
   rcases hu with hu | hu
   · have hk : thetaModulus τ ≠ 0 := thetaModulus_ne_zero τ.im_pos
@@ -158,6 +137,12 @@ private theorem lame_iff_lame_weierstrass_at (τ : ℍ) (c h X W u : ℂ)
       (2 * jacobiK τ) ^ 2 * thetaModulus τ ^ 2 *
         jacobiSnTau τ (2 * jacobiK τ * u + τ * jacobiK τ) ^ 2) * hu
 
+end TauCeti
+
+open TauCeti
+
+namespace UpperHalfPlane
+
 /-- **The Weierstrass form of Lamé's equation** (DLMF 29.2.6–29.2.9): with `K = jacobiK τ`,
 `k = thetaModulus τ` and `iK′ = τK`, a function `w` holomorphic on an open set `U` solves
 `w′′ + (h − ν(ν + 1) k² sn²(z|τ)) w = 0` on `U` if and only if `Λ(u) = w(2Ku + iK′)` solves
@@ -172,9 +157,9 @@ theorem lame_iff_lame_weierstrass (τ : ℍ) (ν h : ℂ) {w : ℂ → ℂ} {U :
           (ν * (ν + 1) * ℘[τ.periodPair] u +
             (2 * jacobiK τ) ^ 2 * (ν * (ν + 1) * (1 + thetaModulus τ ^ 2) / 3 - h)) *
               w (2 * jacobiK τ * u + τ * jacobiK τ) := by
-  have hK := two_mul_jacobiK_ne_zero τ
-  have hsurj : Function.Surjective fun u : ℂ ↦ 2 * jacobiK τ * u + τ * jacobiK τ := fun z ↦
-    ⟨(z - τ * jacobiK τ) / (2 * jacobiK τ), by simp only [mul_div_cancel₀ _ hK, sub_add_cancel]⟩
+  have hm := mul_left_surjective₀ (two_mul_jacobiK_ne_zero τ.im_pos)
+  have hsurj : Function.Surjective fun u : ℂ ↦ 2 * jacobiK τ * u + τ * jacobiK τ :=
+    (add_right_surjective (τ * jacobiK τ)).comp hm
   -- if the first equation holds away from the poles, then `ν(ν + 1) w = 0` at the poles
   have hpole (H : ∀ u : ℂ, 2 * jacobiK τ * u + τ * jacobiK τ ∈ U →
       nevilleTheta .s τ (2 * jacobiK τ * u) ≠ 0 →
@@ -188,11 +173,12 @@ theorem lame_iff_lame_weierstrass (τ : ℍ) (ν h : ℂ) {w : ℂ → ℂ} {U :
       (hw.analyticAt (hU.mem_nhds hu)) (not_not.1 hs) ?_
     have hc : ContinuousAt (fun v : ℂ ↦ v + τ * jacobiK τ) (2 * jacobiK τ * u) := by fun_prop
     filter_upwards [hc.preimage_mem_nhds (hU.mem_nhds hu)] with v hv hsv
-    have := H (v / (2 * jacobiK τ))
-    rw [mul_div_cancel₀ _ hK] at this
-    exact this hv hsv
-  rw [hsurj.forall]
-  simp only [deriv_deriv_comp_mul_add]
+    obtain ⟨u, rfl⟩ := hm v
+    exact H u hv hsv
+  have hd := iteratedDeriv_comp_mul_left 2 (2 * jacobiK τ) (fun z ↦ w (z + τ * jacobiK τ))
+  rw [iteratedDeriv_comp_add_const] at hd
+  simp only [iteratedDeriv_succ, iteratedDeriv_zero, smul_eq_mul] at hd
+  rw [hsurj.forall, hd]
   exact ⟨fun H u hu ↦ (lame_iff_lame_weierstrass_at τ _ h _ _ u
       (hpole (fun u hu _ ↦ H u hu) u hu)).1 (H u hu),
     fun H u hu ↦ (lame_iff_lame_weierstrass_at τ _ h _ _ u
@@ -212,33 +198,16 @@ theorem isLameWeierstrassSolution_iff (τ : ℍ) (n : ℕ) (h : ℂ) {w : ℂ �
         ((fun u ↦ 2 * jacobiK τ * u + τ * jacobiK τ) ⁻¹' U) ↔
       ∀ z ∈ U, deriv (deriv w) z +
         (h - n * (n + 1) * thetaModulus τ ^ 2 * jacobiSnTau τ z ^ 2) * w z = 0 := by
-  rw [PeriodPair.isLameWeierstrassSolution_def, lame_iff_lame_weierstrass τ n h hU hw]
+  rw [PeriodPair.isLameWeierstrassSolution_def, τ.lame_iff_lame_weierstrass n h hU hw]
   exact and_iff_right (hw.comp (by fun_prop) fun _ hu ↦ hu)
 
+end UpperHalfPlane
+
+namespace TauCeti
+
+open TauCeti.Real (legendreK)
+
 /-! ### Real moduli -/
-
-/-- The parameter `τ = iK(k′)/K(k)` lies in the upper half-plane for `0 < |k| < 1`. -/
-theorem im_I_mul_legendreK_div_pos {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) :
-    0 < (I * (legendreK √(1 - k ^ 2) / legendreK k : ℝ)).im := by
-  have hk' : √(1 - k ^ 2) ^ 2 < 1 := by
-    rw [Real.sq_sqrt (sub_nonneg.2 hk.le)]
-    linarith [sq_pos_of_ne_zero hk₀]
-  simpa using div_pos (Real.legendreK_pos hk') (Real.legendreK_pos hk)
-
-/-- **Jacobi's inversion with the value of the parameter**: for `0 < |k| < 1` and
-`τ = iK(k′)/K(k)`, the modulus `thetaModulus τ` is `|k|` and the quarter period `jacobiK τ` is
-`K(k)`. -/
-theorem thetaModulus_jacobiK_I_mul_legendreK_div {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) :
-    thetaModulus (I * (legendreK √(1 - k ^ 2) / legendreK k : ℝ)) = (|k| : ℝ) ∧
-      jacobiK (I * (legendreK √(1 - k ^ 2) / legendreK k : ℝ)) = legendreK k := by
-  obtain ⟨t, ⟨ht, hkt⟩, -⟩ := existsUnique_thetaModulus_eq (abs_pos.2 hk₀)
-    ((sq_lt_one_iff_abs_lt_one k).1 hk)
-  have h := legendreK_thetaComplModulus_div_legendreK_thetaModulus ht
-  rw [thetaComplModulus_I_mul_re_eq_sqrt ht, hkt, ofReal_re, sq_abs, Real.legendreK_abs] at h
-  have hK := (legendreK_thetaModulus ht).1
-  rw [hkt, ofReal_re, Real.legendreK_abs, ← jacobiK_def] at hK
-  rw [h]
-  exact ⟨hkt, hK.symm⟩
 
 /-- **The Weierstrass form of Lamé's equation for a modulus `0 < |k| < 1`**
 (DLMF 29.2.6–29.2.9): with `K = legendreK k`, `K′ = legendreK √(1 − k²)` and `τ = iK′/K`, a function
@@ -260,7 +229,7 @@ theorem isLameWeierstrassSolution_iff_of_modulus {k : ℝ} (hk₀ : k ≠ 0) (hk
     rw [ofReal_div, mul_assoc, div_mul_cancel₀ _ hK]
   have hsq : ((|k| : ℝ) : ℂ) ^ 2 = k ^ 2 := by rw [← ofReal_pow, sq_abs, ofReal_pow]
   simpa only [coe_mk, hτ, hτK, hK', hsq] using
-    isLameWeierstrassSolution_iff (mk _ (im_I_mul_legendreK_div_pos hk₀ hk)) n h hU hw
+    (mk _ (im_I_mul_legendreK_div_pos hk₀ hk)).isLameWeierstrassSolution_iff n h hU hw
 
 /-- **The constants of the Weierstrass form** (DLMF 29.2.6): for `k² < 1`, `K = legendreK k`,
 `e₁ = (2K)²(2 − k²)/3`, `e₂ = (2K)²(2k² − 1)/3` and `e₃ = −(2K)²(1 + k²)/3` one has `e₂ < e₁`,
@@ -282,23 +251,5 @@ theorem lame_weierstrass_constants {k : ℝ} (hk : k ^ 2 < 1) :
   · simp only [e₁, e₂, e₃]
     ring
   · rw [h₁₃, h₂₃, mul_div_cancel_right₀ _ hK.ne']
-
-/-- The constants of `TauCeti.lame_weierstrass_constants` are the values of `℘` at the half-periods
-`1/2`, `(1 + τ)/2` and `τ/2` of the lattice `ℤτ + ℤ`, for `0 < |k| < 1` and `τ = iK(k′)/K(k)`. -/
-theorem weierstrassP_half_periods_of_modulus {k : ℝ} (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) :
-    let τ : ℍ := mk _ (im_I_mul_legendreK_div_pos hk₀ hk)
-    ℘[τ.periodPair] (1 / 2) = ((2 * legendreK k) ^ 2 * (2 - k ^ 2) / 3 : ℝ) ∧
-      ℘[τ.periodPair] ((1 + τ) / 2) = ((2 * legendreK k) ^ 2 * (2 * k ^ 2 - 1) / 3 : ℝ) ∧
-      ℘[τ.periodPair] (τ / 2) = (-((2 * legendreK k) ^ 2 * (1 + k ^ 2) / 3) : ℝ) := by
-  intro τ
-  have hK2 := pow_ne_zero 2 (two_mul_jacobiK_ne_zero τ)
-  obtain ⟨hm, hK⟩ : thetaModulus τ = (|k| : ℝ) ∧ jacobiK τ = legendreK k :=
-    thetaModulus_jacobiK_I_mul_legendreK_div hk₀ hk
-  refine ⟨((div_eq_iff hK2).1 (weierstrassP_one_half τ.im_pos)).trans ?_,
-    ((div_eq_iff hK2).1 (weierstrassP_one_add_tau_div_two τ.im_pos)).trans ?_,
-    ((div_eq_iff hK2).1 (weierstrassP_tau_div_two τ.im_pos)).trans ?_⟩ <;>
-  · rw [hK, hm, ← ofReal_pow, sq_abs]
-    push_cast
-    ring
 
 end TauCeti

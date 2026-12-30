@@ -173,6 +173,13 @@ theorem jacobiGlaisherTau_mul_swap (p q : JacobiLetter) (τ u : ℂ)
 /-- The defining equation of `K(τ)`. -/
 theorem jacobiK_def (τ : ℂ) : jacobiK τ = π / 2 * jacobiThetaThree 0 τ ^ 2 := (rfl)
 
+/-- The period `2K` does not vanish. -/
+theorem two_mul_jacobiK_ne_zero {τ : ℂ} (hτ : 0 < τ.im) : 2 * jacobiK τ ≠ 0 := by
+  rw [jacobiK_def]
+  exact mul_ne_zero two_ne_zero <| mul_ne_zero
+    (div_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero) two_ne_zero)
+    (pow_ne_zero 2 (jacobiThetaThree_zero_ne_zero hτ))
+
 /-- **The quarter period at `-1/τ`**: `K(-1/τ) = -iτ K(τ)` for every `τ`. For `τ` in the upper
 half-plane, `-iτ K(τ)` is the complementary quarter period `K′(τ)` attached to `τ`, the quarter
 period `K` of the complementary modulus `k′`. -/
