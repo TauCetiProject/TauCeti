@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.Computability.TypeTwo.Basic
-import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Substitution.Basic
-import TauCeti.Computability.TypeTwo.Computable
+import TauCeti.Computability.TypeTwo.Join
 
 /-!
 # Lightface and relativized analytical pointclasses
@@ -38,12 +37,10 @@ replaces `x` by `join z x` (for discrete predicates) or `y` by `join z y` (for p
 
 ## Main results
 
-* `TauCeti.isSigma11_nat_iff`: on `ℕ`, `IsSigma11` uses the unencoded input directly.
 * `TauCeti.IsSigma11In.mono_oracle`, `TauCeti.AnalyticalPointset.IsSigma11In.mono_oracle`:
   monotonicity in the oracle under Turing reducibility.
-* `TauCeti.isSigma11In_iff_isSigma11_of_computable`,
-  `TauCeti.AnalyticalPointset.isSigma11In_iff_isSigma11_of_computable`: computable oracles do
-  not enlarge `Σ¹₁`, `Π¹₁`, or `Δ¹₁`.
+* `Computable.isSigma11In_iff`, `Computable.analyticalPointset_isSigma11In_iff` (and `Π¹₁`,
+  `Δ¹₁` variants): computable oracles do not enlarge `Σ¹₁`, `Π¹₁`, or `Δ¹₁`.
 * `TauCeti.AnalyticalPointset.isSigma11In_iff_exists_isSigma11`: relativized pointsets are
   sections of lightface pointsets at `join z y`.
 * `TauCeti.AnalyticalPointset.isSigma11In_iff_join_right`: equivalence between
@@ -65,126 +62,6 @@ public section
 open Encodable TauCeti.Oracle.Single TauCeti.TypeTwo
 
 namespace TauCeti
-
-/-! ### Oracle-rewiring helpers -/
-
-namespace AnalyticalInternal
-
-/-- Pull back a program along a computable reindexing of oracle addresses. -/
-theorem exists_code_subst_pullback {f : ℕ → ℕ} (hf : Computable f) (c : Code) :
-    ∃ c' : Code, ∀ O : ℕ → ℕ,
-      Code.eval (O : ℕ →. ℕ) c' = Code.eval ((O ∘ f : ℕ → ℕ) : ℕ →. ℕ) c := by
-  obtain ⟨cf, hcf⟩ := Code.exists_code_of_computable hf
-  refine ⟨c.subst (.comp .oracle cf), fun O => ?_⟩
-  rw [Code.eval_subst]
-  congr 1
-  funext n
-  rw [Code.eval_comp_oracle (hcf _ n), PFun.coe_val, PFun.coe_val, Function.comp_apply]
-
-/-- One program projects the left stream `a` out of every join `join a x`. -/
-theorem exists_code_eval_join_left :
-    ∃ e : Code, ∀ a x : ℕ → ℕ, Code.eval (join a x : ℕ →. ℕ) e = (a : ℕ →. ℕ) := by
-  obtain ⟨e, he⟩ := TypeTwo.exists_forall_computesIn_const
-  exact ⟨e, fun a x => funext fun n => (computesIn_iff.1 (he a) x n).trans (PFun.coe_val a n).symm⟩
-
-/-- One program projects the right stream `x` out of every join `join p x`. -/
-theorem exists_code_eval_join_right :
-    ∃ e : Code, ∀ p x : ℕ → ℕ, Code.eval (join p x : ℕ →. ℕ) e = (x : ℕ →. ℕ) := by
-  obtain ⟨e, he⟩ := TypeTwo.exists_forall_computesIn_id
-  exact ⟨e, fun p x => funext fun n => (computesIn_iff.1 (he p) x n).trans (PFun.coe_val x n).symm⟩
-
-/-- Reassociate addresses from `join (join z y) x` to `join z (join y x)`. -/
-def reassocRightAddr (n : ℕ) : ℕ :=
-  if n % 2 = 0 then
-    if (n / 2) % 2 = 0 then 2 * (n / 4) else 2 * (2 * (n / 4)) + 1
-  else 2 * (2 * (n / 2) + 1) + 1
-
-/-- Pulling back `join z (join y x)` along `reassocRightAddr` yields `join (join z y) x`. -/
-theorem join_comp_reassocRightAddr (z y x : ℕ → ℕ) :
-    join z (join y x) ∘ reassocRightAddr = join (join z y) x := by
-  funext n
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' k
-    · have h1 : (2 * (2 * m)) % 2 = 0 := by omega
-      have h3 : 2 * (2 * m) / 4 = m := by omega
-      simp [reassocRightAddr, h1, h3]
-    · have h1 : (2 * (2 * m + 1)) % 2 = 0 := by omega
-      have h3 : 2 * (2 * m + 1) / 4 = m := by omega
-      simp [reassocRightAddr, h1, h3]
-  · have h2 : (2 * k + 1) / 2 = k := by omega
-    simp [reassocRightAddr, h2]
-
-/-- `reassocRightAddr` is computable. -/
-theorem computable_reassocRightAddr : Computable reassocRightAddr := by
-  open Primrec in
-  have h : Primrec reassocRightAddr :=
-    ite (Primrec.eq.comp (nat_mod.comp .id (const 2)) (const 0))
-      (ite (Primrec.eq.comp (nat_mod.comp (nat_div.comp .id (const 2)) (const 2)) (const 0))
-        (nat_mul.comp (const 2) (nat_div.comp .id (const 4)))
-        (nat_add.comp (nat_mul.comp (const 2)
-          (nat_mul.comp (const 2) (nat_div.comp .id (const 4)))) (const 1)))
-      (nat_add.comp (nat_mul.comp (const 2)
-        (nat_add.comp (nat_mul.comp (const 2) (nat_div.comp .id (const 2))) (const 1))) (const 1))
-  exact h.to_comp
-
-end AnalyticalInternal
-
-/-- A program computing the parity join of two streams when the first is computable. -/
-private theorem exists_code_join_left_computable {z : ℕ → ℕ} (hz : Computable z) :
-    ∃ Q : Code, ∀ x : ℕ → ℕ, Code.eval (x : ℕ →. ℕ) Q = (join z x : ℕ →. ℕ) := by
-  obtain ⟨cz, hcz⟩ := Code.exists_code_of_computable hz
-  obtain ⟨J, -, hJ⟩ := Code.exists_parityJoin
-  refine ⟨J cz .oracle, fun x => funext fun n => ?_⟩
-  rw [hJ n (hcz _ (n / 2)) ((congrFun Code.eval_oracle (n / 2)).trans (PFun.coe_val x (n / 2))),
-    PFun.coe_val, join_apply]
-
-/-- Reassociate addresses from `join z (join y x)` to `join (join z y) x`. -/
-private def reassocLeftAddr (n : ℕ) : ℕ :=
-  if n % 2 = 0 then 4 * (n / 2)
-  else if (n / 2) % 2 = 0 then 4 * (n / 4) + 2 else 2 * (n / 4) + 1
-
-private theorem join_comp_reassocLeftAddr (z y x : ℕ → ℕ) :
-    join (join z y) x ∘ reassocLeftAddr = join z (join y x) := by
-  funext n
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · have h1 : (2 * k) % 2 = 0 := by omega
-    have h4 : 4 * (2 * k / 2) = 2 * (2 * k) := by omega
-    rw [Function.comp_apply, reassocLeftAddr, ite_eq_left h1, h4, join_two_mul, join_two_mul,
-      join_two_mul]
-  · obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' k
-    · have h2 : ((2 * (2 * m) + 1) / 2) % 2 = 0 := by omega
-      have h3 : (2 * (2 * m) + 1) / 4 = m := by omega
-      have h4 : 4 * m + 2 = 2 * (2 * m + 1) := by omega
-      simp [reassocLeftAddr, h2, h3, h4]
-    · have h2 : ((2 * (2 * m + 1) + 1) / 2) % 2 ≠ 0 := by omega
-      have h3 : (2 * (2 * m + 1) + 1) / 4 = m := by omega
-      simp [reassocLeftAddr, h2, h3]
-
-private theorem computable_reassocLeftAddr : Computable reassocLeftAddr := by
-  open Primrec in
-  have h : Primrec reassocLeftAddr :=
-    ite (Primrec.eq.comp (nat_mod.comp .id (const 2)) (const 0))
-      (nat_mul.comp (const 4) (nat_div.comp .id (const 2)))
-      (ite (Primrec.eq.comp (nat_mod.comp (nat_div.comp .id (const 2)) (const 2)) (const 0))
-        (nat_add.comp (nat_mul.comp (const 4) (nat_div.comp .id (const 4))) (const 2))
-        (nat_add.comp (nat_mul.comp (const 2) (nat_div.comp .id (const 4))) (const 1)))
-  exact h.to_comp
-
-/-- From a code `dz` reducing `z₁` to `z₂`, build a code turning `join z₂ w` into `join z₁ w`
-for every stream `w`. -/
-private theorem exists_code_map_join_left {z₁ z₂ : ℕ → ℕ}
-    (h : TuringReducible (z₁ : ℕ →. ℕ) (z₂ : ℕ →. ℕ)) :
-    ∃ Q : Code, ∀ w : ℕ → ℕ, Code.eval (join z₂ w : ℕ →. ℕ) Q = (join z₁ w : ℕ →. ℕ) := by
-  obtain ⟨dz, hdz⟩ := Code.turingReducible_iff_exists_code.1 h
-  obtain ⟨evenQ, heven⟩ := AnalyticalInternal.exists_code_eval_join_left
-  obtain ⟨oddQ, hodd⟩ := AnalyticalInternal.exists_code_eval_join_right
-  obtain ⟨J, -, hJ⟩ := Code.exists_parityJoin
-  refine ⟨J (dz.subst evenQ) oddQ, fun w => funext fun n => ?_⟩
-  have h1 : Code.eval (join z₂ w : ℕ →. ℕ) (dz.subst evenQ) (n / 2) = Part.some (z₁ (n / 2)) := by
-    rw [Code.eval_subst, heven, hdz, PFun.coe_val]
-  have h2 : Code.eval (join z₂ w : ℕ →. ℕ) oddQ (n / 2) = Part.some (w (n / 2)) :=
-    congrFun (hodd z₂ w) (n / 2)
-  rw [hJ n h1 h2, PFun.coe_val, join_apply]
 
 /-! ### Discrete lightface and relativized analytical classes -/
 
@@ -233,17 +110,6 @@ theorem isSigma11In_iff : IsSigma11In z p ↔
 
 /-- Defining characterization of `TauCeti.IsDelta11In`. -/
 theorem isDelta11In_iff : IsDelta11In z p ↔ IsSigma11In z p ∧ IsPi11In z p := Iff.rfl
-
-/-- On `ℕ`, `IsSigma11` uses the natural-number input directly. -/
-theorem isSigma11_nat_iff {p : ℕ → Prop} :
-    IsSigma11 p ↔ ∃ c : Code, ∀ n, p n ↔ ∃ x : ℕ → ℕ, ¬ (Code.eval (x : ℕ →. ℕ) c n).Dom := by
-  simp [IsSigma11]
-
-/-- On `ℕ`, `IsSigma11In` uses the natural-number input directly. -/
-theorem isSigma11In_nat_iff {p : ℕ → Prop} :
-    IsSigma11In z p ↔
-      ∃ c : Code, ∀ n, p n ↔ ∃ x : ℕ → ℕ, ¬ (Code.eval (join z x : ℕ →. ℕ) c n).Dom := by
-  simp [IsSigma11In]
 
 /-- `IsSigma11` depends only on the extension of the predicate. -/
 theorem IsSigma11.of_eq (h : IsSigma11 p) (hpq : ∀ a, p a ↔ q a) : IsSigma11 q := by
@@ -302,7 +168,7 @@ theorem isDelta11In_not_iff : IsDelta11In z (fun a => ¬ p a) ↔ IsDelta11In z 
 /-- Every lightface `Σ¹₁` predicate is `Σ¹₁(z)` for every oracle `z`. -/
 theorem IsSigma11.isSigma11In (h : IsSigma11 p) (z : ℕ → ℕ) : IsSigma11In z p := by
   obtain ⟨c, hc⟩ := h
-  obtain ⟨oddQ, hodd⟩ := AnalyticalInternal.exists_code_eval_join_right
+  obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
   exact ⟨c.subst oddQ, fun a => (hc a).trans (exists_congr fun x => by
     rw [Code.eval_subst, hodd])⟩
 
@@ -318,7 +184,7 @@ theorem IsDelta11.isDelta11In (h : IsDelta11 p) (z : ℕ → ℕ) : IsDelta11In 
 theorem IsSigma11In.mono_oracle (h : IsSigma11In z₁ p)
     (hz : TuringReducible (z₁ : ℕ →. ℕ) (z₂ : ℕ →. ℕ)) : IsSigma11In z₂ p := by
   obtain ⟨c, hc⟩ := h
-  obtain ⟨Q, hQ⟩ := exists_code_map_join_left hz
+  obtain ⟨Q, hQ⟩ := hz.exists_code_map_join_left
   exact ⟨c.subst Q, fun a => (hc a).trans (exists_congr fun x => by rw [Code.eval_subst, hQ x])⟩
 
 /-- `Π¹₁(z)` is monotone in the oracle under Turing reducibility. -/
@@ -330,24 +196,6 @@ theorem IsPi11In.mono_oracle (h : IsPi11In z₁ p)
 theorem IsDelta11In.mono_oracle (h : IsDelta11In z₁ p)
     (hz : TuringReducible (z₁ : ℕ →. ℕ) (z₂ : ℕ →. ℕ)) : IsDelta11In z₂ p :=
   ⟨h.1.mono_oracle hz, h.2.mono_oracle hz⟩
-
-/-- Relativizing `Σ¹₁` to a computable stream yields the lightface class `Σ¹₁`. -/
-theorem isSigma11In_iff_isSigma11_of_computable (hz : Computable z) :
-    IsSigma11In z p ↔ IsSigma11 p := by
-  refine ⟨?_, fun h => h.isSigma11In z⟩
-  rintro ⟨c, hc⟩
-  obtain ⟨Q, hQ⟩ := exists_code_join_left_computable hz
-  exact ⟨c.subst Q, fun a => (hc a).trans (exists_congr fun x => by rw [Code.eval_subst, hQ x])⟩
-
-/-- Relativizing `Π¹₁` to a computable stream yields the lightface class `Π¹₁`. -/
-theorem isPi11In_iff_isPi11_of_computable (hz : Computable z) :
-    IsPi11In z p ↔ IsPi11 p :=
-  isSigma11In_iff_isSigma11_of_computable hz
-
-/-- Relativizing `Δ¹₁` to a computable stream yields the lightface class `Δ¹₁`. -/
-theorem isDelta11In_iff_isDelta11_of_computable (hz : Computable z) :
-    IsDelta11In z p ↔ IsDelta11 p :=
-  and_congr (isSigma11In_iff_isSigma11_of_computable hz) (isPi11In_iff_isPi11_of_computable hz)
 
 end DiscreteAPI
 
@@ -485,12 +333,11 @@ theorem isSigma11In_iff_join_right :
         ∃ x : ℕ → ℕ, ¬ (Code.eval (join z (join y x) : ℕ →. ℕ) c (encode a)).Dom := by
   constructor
   · rintro ⟨c, hc⟩
-    obtain ⟨c', hc'⟩ := AnalyticalInternal.exists_code_subst_pullback
-      AnalyticalInternal.computable_reassocRightAddr c
+    obtain ⟨c', hc'⟩ := c.exists_subst_pullback primrec_reassocRightAddr.to_comp
     exact ⟨c', fun a y => (hc a y).trans (exists_congr fun x => by
-      rw [hc' (join z (join y x)), AnalyticalInternal.join_comp_reassocRightAddr])⟩
+      rw [hc' (join z (join y x)), join_comp_reassocRightAddr])⟩
   · rintro ⟨c, hc⟩
-    obtain ⟨c', hc'⟩ := AnalyticalInternal.exists_code_subst_pullback computable_reassocLeftAddr c
+    obtain ⟨c', hc'⟩ := c.exists_subst_pullback primrec_reassocLeftAddr.to_comp
     exact ⟨c', fun a y => (hc a y).trans (exists_congr fun x => by
       rw [hc' (join (join z y) x), join_comp_reassocLeftAddr])⟩
 
@@ -498,7 +345,7 @@ theorem isSigma11In_iff_join_right :
 theorem IsSigma11.isSigma11In (h : IsSigma11 P) (z : ℕ → ℕ) : IsSigma11In z P := by
   rw [isSigma11In_iff_join_right]
   obtain ⟨c, hc⟩ := h
-  obtain ⟨oddQ, hodd⟩ := AnalyticalInternal.exists_code_eval_join_right
+  obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
   exact ⟨c.subst oddQ, fun a y => (hc a y).trans (exists_congr fun x => by
     rw [Code.eval_subst, hodd])⟩
 
@@ -515,7 +362,7 @@ theorem IsSigma11In.mono_oracle (h : IsSigma11In z₁ P)
     (hz : TuringReducible (z₁ : ℕ →. ℕ) (z₂ : ℕ →. ℕ)) : IsSigma11In z₂ P := by
   rw [isSigma11In_iff_join_right] at h ⊢
   obtain ⟨c, hc⟩ := h
-  obtain ⟨Q, hQ⟩ := exists_code_map_join_left hz
+  obtain ⟨Q, hQ⟩ := hz.exists_code_map_join_left
   exact ⟨c.subst Q, fun a y => (hc a y).trans (exists_congr fun x => by
     rw [Code.eval_subst, hQ (join y x)])⟩
 
@@ -529,87 +376,64 @@ theorem IsDelta11In.mono_oracle (h : IsDelta11In z₁ P)
     (hz : TuringReducible (z₁ : ℕ →. ℕ) (z₂ : ℕ →. ℕ)) : IsDelta11In z₂ P :=
   ⟨h.1.mono_oracle hz, h.2.mono_oracle hz⟩
 
-/-- Relativizing `Σ¹₁` pointsets to a computable stream yields the lightface class `Σ¹₁`. -/
-theorem isSigma11In_iff_isSigma11_of_computable (hz : Computable z) :
-    IsSigma11In z P ↔ IsSigma11 P := by
-  refine ⟨fun h => ?_, fun h => h.isSigma11In z⟩
-  rw [isSigma11In_iff_join_right] at h
-  obtain ⟨c, hc⟩ := h
-  obtain ⟨Q, hQ⟩ := exists_code_join_left_computable hz
-  exact ⟨c.subst Q, fun a y => (hc a y).trans (exists_congr fun x => by
-    rw [Code.eval_subst, hQ (join y x)])⟩
-
-/-- Relativizing `Π¹₁` pointsets to a computable stream yields the lightface class `Π¹₁`. -/
-theorem isPi11In_iff_isPi11_of_computable (hz : Computable z) :
-    IsPi11In z P ↔ IsPi11 P :=
-  isSigma11In_iff_isSigma11_of_computable hz
-
-/-- Relativizing `Δ¹₁` pointsets to a computable stream yields the lightface class `Δ¹₁`. -/
-theorem isDelta11In_iff_isDelta11_of_computable (hz : Computable z) :
-    IsDelta11In z P ↔ IsDelta11 P :=
-  and_congr (isSigma11In_iff_isSigma11_of_computable hz) (isPi11In_iff_isPi11_of_computable hz)
-
 /-! ### Bridges between discrete predicates and pointsets -/
 
 /-- A pointset ignoring its Baire-space coordinate is `Σ¹₁` exactly when its discrete base is. -/
+@[simp]
 theorem isSigma11_const_real_iff {p : α → Prop} :
     IsSigma11 (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsSigma11 p := by
   constructor
   · rintro ⟨c, hc⟩
-    obtain ⟨Q, hQ⟩ := exists_code_join_left_computable (z := fun _ => 0) (Computable.const 0)
+    obtain ⟨Q, hQ⟩ := (Computable.const 0).exists_code_join_left
     exact ⟨c.subst Q, fun a => (hc a (fun _ => 0)).trans (exists_congr fun x => by
       rw [Code.eval_subst, hQ x])⟩
   · rintro ⟨c, hc⟩
-    obtain ⟨oddQ, hodd⟩ := AnalyticalInternal.exists_code_eval_join_right
+    obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
     exact ⟨c.subst oddQ, fun a y => (hc a).trans (exists_congr fun x => by
       rw [Code.eval_subst, hodd])⟩
 
 /-- A pointset ignoring its Baire-space coordinate is `Π¹₁` exactly when its discrete base is. -/
+@[simp]
 theorem isPi11_const_real_iff {p : α → Prop} :
     IsPi11 (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsPi11 p :=
   isSigma11_const_real_iff (p := fun a => ¬ p a)
 
 /-- A pointset ignoring its Baire-space coordinate is `Δ¹₁` exactly when its discrete base is. -/
+@[simp]
 theorem isDelta11_const_real_iff {p : α → Prop} :
     IsDelta11 (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsDelta11 p :=
   and_congr isSigma11_const_real_iff isPi11_const_real_iff
 
 /-- A pointset ignoring its Baire-space coordinate is `Σ¹₁(z)` exactly when its discrete base is. -/
+@[simp]
 theorem isSigma11In_const_real_iff {p : α → Prop} :
     IsSigma11In z (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsSigma11In z p := by
-  obtain ⟨evenQ, heven⟩ := AnalyticalInternal.exists_code_eval_join_left
-  obtain ⟨oddQ, hodd⟩ := AnalyticalInternal.exists_code_eval_join_right
-  obtain ⟨J, -, hJ⟩ := Code.exists_parityJoin
+  obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
+  obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
+  obtain ⟨J, -, hJ⟩ := exists_parityJoin_join
   constructor
   · rintro ⟨c, hc⟩
     obtain ⟨cz, hcz⟩ := Code.exists_code_of_computable (Computable.const 0)
+    have hcz' : ∀ x, Code.eval (join z x : ℕ →. ℕ) cz = ((fun _ => 0 : ℕ → ℕ) : ℕ →. ℕ) :=
+      fun x => funext fun k => (hcz _ k).trans (PFun.coe_val (fun _ => 0) k).symm
     refine ⟨c.subst (J (J evenQ cz) oddQ),
       fun a => (hc a (fun _ => 0)).trans (exists_congr fun x => ?_)⟩
-    have hinner : ∀ k, Code.eval (join z x : ℕ →. ℕ) (J evenQ cz) k =
-        Part.some (join z (fun _ => 0) k) := fun k => by
-      rw [hJ k (congrFun (heven z x) (k / 2)) (hcz _ (k / 2)), join_apply]
-    have houter : Code.eval (join z x : ℕ →. ℕ) (J (J evenQ cz) oddQ) =
-        (join (join z (fun _ => 0)) x : ℕ →. ℕ) := funext fun n => by
-      rw [hJ n (hinner (n / 2)) (congrFun (hodd z x) (n / 2)), PFun.coe_val, ← join_apply]
-    rw [Code.eval_subst, houter]
+    rw [Code.eval_subst, hJ (hJ (heven z x) (hcz' x)) (hodd z x)]
   · rintro ⟨c, hc⟩
     rw [isSigma11In_iff_join_right]
     refine ⟨c.subst (J evenQ (oddQ.subst oddQ)), fun a y => (hc a).trans (exists_congr fun x => ?_)⟩
-    have houter : Code.eval (join z (join y x) : ℕ →. ℕ) (J evenQ (oddQ.subst oddQ)) =
-        (join z x : ℕ →. ℕ) := funext fun n => by
-      have h2 : Code.eval (join z (join y x) : ℕ →. ℕ) (oddQ.subst oddQ) (n / 2) =
-          Part.some (x (n / 2)) := by
-        rw [Code.eval_subst, hodd, hodd]
-        rfl
-      rw [hJ n (congrFun (heven z (join y x)) (n / 2)) h2, PFun.coe_val, join_apply]
-    rw [Code.eval_subst, houter]
+    have h2 : Code.eval (join z (join y x) : ℕ →. ℕ) (oddQ.subst oddQ) = (x : ℕ →. ℕ) := by
+      rw [Code.eval_subst, hodd, hodd]
+    rw [Code.eval_subst, hJ (heven z (join y x)) h2]
 
 /-- A pointset ignoring its Baire-space coordinate is `Π¹₁(z)` exactly when its discrete base is. -/
+@[simp]
 theorem isPi11In_const_real_iff {p : α → Prop} :
     IsPi11In z (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsPi11In z p :=
   isSigma11In_const_real_iff (p := fun a => ¬ p a)
 
 /-- A pointset ignoring its Baire-space coordinate is `Δ¹₁(z)` exactly when its discrete base is. -/
+@[simp]
 theorem isDelta11In_const_real_iff {p : α → Prop} :
     IsDelta11In z (fun q : α × (ℕ → ℕ) => p q.1) ↔ TauCeti.IsDelta11In z p :=
   and_congr isSigma11In_const_real_iff isPi11In_const_real_iff
@@ -657,3 +481,48 @@ theorem isPi11In_iff_exists_pointset {p : α → Prop} :
 end AnalyticalPointset
 
 end TauCeti
+
+/-! ### Collapse for computable oracles -/
+
+namespace Computable
+
+open TauCeti
+
+variable {α : Type*} [Primcodable α] {z : ℕ → ℕ} {p : α → Prop} {P : α × (ℕ → ℕ) → Prop}
+
+/-- Relativizing `Σ¹₁` to a computable stream yields the lightface class `Σ¹₁`. -/
+theorem isSigma11In_iff (hz : Computable z) : IsSigma11In z p ↔ IsSigma11 p := by
+  refine ⟨?_, fun h => h.isSigma11In z⟩
+  rintro ⟨c, hc⟩
+  obtain ⟨Q, hQ⟩ := hz.exists_code_join_left
+  exact ⟨c.subst Q, fun a => (hc a).trans (exists_congr fun x => by rw [Code.eval_subst, hQ x])⟩
+
+/-- Relativizing `Π¹₁` to a computable stream yields the lightface class `Π¹₁`. -/
+theorem isPi11In_iff (hz : Computable z) : IsPi11In z p ↔ IsPi11 p :=
+  hz.isSigma11In_iff
+
+/-- Relativizing `Δ¹₁` to a computable stream yields the lightface class `Δ¹₁`. -/
+theorem isDelta11In_iff (hz : Computable z) : IsDelta11In z p ↔ IsDelta11 p :=
+  and_congr hz.isSigma11In_iff hz.isPi11In_iff
+
+/-- Relativizing `Σ¹₁` pointsets to a computable stream yields the lightface class `Σ¹₁`. -/
+theorem analyticalPointset_isSigma11In_iff (hz : Computable z) :
+    AnalyticalPointset.IsSigma11In z P ↔ AnalyticalPointset.IsSigma11 P := by
+  refine ⟨fun h => ?_, fun h => h.isSigma11In z⟩
+  rw [AnalyticalPointset.isSigma11In_iff_join_right] at h
+  obtain ⟨c, hc⟩ := h
+  obtain ⟨Q, hQ⟩ := hz.exists_code_join_left
+  exact ⟨c.subst Q, fun a y => (hc a y).trans (exists_congr fun x => by
+    rw [Code.eval_subst, hQ (join y x)])⟩
+
+/-- Relativizing `Π¹₁` pointsets to a computable stream yields the lightface class `Π¹₁`. -/
+theorem analyticalPointset_isPi11In_iff (hz : Computable z) :
+    AnalyticalPointset.IsPi11In z P ↔ AnalyticalPointset.IsPi11 P :=
+  hz.analyticalPointset_isSigma11In_iff
+
+/-- Relativizing `Δ¹₁` pointsets to a computable stream yields the lightface class `Δ¹₁`. -/
+theorem analyticalPointset_isDelta11In_iff (hz : Computable z) :
+    AnalyticalPointset.IsDelta11In z P ↔ AnalyticalPointset.IsDelta11 P :=
+  and_congr hz.analyticalPointset_isSigma11In_iff hz.analyticalPointset_isPi11In_iff
+
+end Computable

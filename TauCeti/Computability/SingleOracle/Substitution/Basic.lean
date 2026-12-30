@@ -162,4 +162,15 @@ parameter makes no query. -/
 theorem curry_subst (c d : Code) (a : ℕ) : (c.curry a).subst d = (c.subst d).curry a := by
   simp [curry_def]
 
+/-- Pull back an oracle program along a computable reindexing of oracle addresses. -/
+theorem exists_subst_pullback (c : Code) {f : ℕ → ℕ} (hf : Computable f) :
+    ∃ c' : Code, ∀ O : ℕ → ℕ,
+      eval (O : ℕ →. ℕ) c' = eval ((O ∘ f : ℕ → ℕ) : ℕ →. ℕ) c := by
+  obtain ⟨cf, hcf⟩ := exists_code_of_computable hf
+  refine ⟨c.subst (.comp .oracle cf), fun O => ?_⟩
+  rw [eval_subst]
+  congr 1
+  funext n
+  rw [eval_comp_oracle (hcf _ n), PFun.coe_val, PFun.coe_val, Function.comp_apply]
+
 end TauCeti.Oracle.Single.Code

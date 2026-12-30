@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Computability.Pointclass.Analytical.Basic
 public import TauCeti.Computability.TypeTwo.Computable
-import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Domain
 import TauCeti.Computability.SingleOracle.Substitution.Basic
 import TauCeti.Computability.SingleOracle.Universal
+import TauCeti.Computability.TypeTwo.Join
 import TauCeti.Data.PFun.Basic
 
 /-!
@@ -20,7 +20,8 @@ This file proves the basic closure properties of the lightface and relativized a
 pointclasses `Σ¹₁`, `Π¹₁`, and `Δ¹₁` on `α × (ℕ → ℕ)` defined in
 `TauCeti.Computability.Pointclass.Analytical.Basic`:
 
-* closure under computable substitution (discrete and Type-2);
+* closure under computable substitution (discrete, including `z`-computable for relativized
+  classes, and Type-2);
 * closure under finite conjunction and disjunction;
 * closure under existential and universal quantification over `ℕ` and any `Primcodable` type;
 * closure of `Σ¹₁` under existential quantification over Baire space `ℕ → ℕ`, and dually of
@@ -42,100 +43,13 @@ namespace TauCeti
 
 /-! ### Private code-construction helpers -/
 
-/-- Address map reading `join y (fun k => x (2 * k))` inside `join y x`. -/
-private def evenRightAddr (n : ℕ) : ℕ :=
-  if n % 2 = 0 then n else 4 * (n / 2) + 1
-
-/-- Address map reading `join y (fun k => x (2 * k + 1))` inside `join y x`. -/
-private def oddRightAddr (n : ℕ) : ℕ :=
-  if n % 2 = 0 then n else 4 * (n / 2) + 3
-
-/-- Address map reading `join y (fun k => x (k + 1))` inside `join y x`. -/
-private def tailRightAddr (n : ℕ) : ℕ :=
-  if n % 2 = 0 then n else 2 * (n / 2 + 1) + 1
-
-/-- Address map reading `join y (fun i => x (Nat.pair k i))` inside `join y x`. -/
-private def unstackRightAddr (k z : ℕ) : ℕ :=
-  if z % 2 = 0 then z else 2 * Nat.pair k (z / 2) + 1
-
-private theorem join_comp_evenRightAddr (y x : ℕ → ℕ) :
-    join y x ∘ evenRightAddr = join y (fun k => x (2 * k)) := by
-  funext n
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · simp [evenRightAddr]
-  · have hdiv : (2 * k + 1) / 2 = k := by omega
-    have h4 : 4 * k + 1 = 2 * (2 * k) + 1 := by omega
-    simp [evenRightAddr, hdiv, h4]
-
-private theorem join_comp_oddRightAddr (y x : ℕ → ℕ) :
-    join y x ∘ oddRightAddr = join y (fun k => x (2 * k + 1)) := by
-  funext n
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · simp [oddRightAddr]
-  · have hdiv : (2 * k + 1) / 2 = k := by omega
-    have h4 : 4 * k + 3 = 2 * (2 * k + 1) + 1 := by omega
-    simp [oddRightAddr, hdiv, h4]
-
-private theorem join_comp_tailRightAddr (y x : ℕ → ℕ) :
-    join y x ∘ tailRightAddr = join y (fun k => x (k + 1)) := by
-  funext n
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · simp [tailRightAddr]
-  · have hdiv : (2 * k + 1) / 2 = k := by omega
-    simp [tailRightAddr, hdiv]
-
-private theorem join_comp_unstackRightAddr (y x : ℕ → ℕ) (k : ℕ) :
-    join y x ∘ unstackRightAddr k = join y (fun i => x (Nat.pair k i)) := by
-  funext z
-  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' z
-  · simp [unstackRightAddr]
-  · have hdiv : (2 * j + 1) / 2 = j := by omega
-    simp [unstackRightAddr, hdiv]
-
-private theorem computable_evenRightAddr : Computable evenRightAddr := by
-  open Primrec in
-  exact (ite (Primrec.eq.comp (nat_mod.comp .id (const 2)) (const 0)) .id
-    (nat_add.comp (nat_mul.comp (const 4) (nat_div.comp .id (const 2))) (const 1))).to_comp
-
-private theorem computable_oddRightAddr : Computable oddRightAddr := by
-  open Primrec in
-  exact (ite (Primrec.eq.comp (nat_mod.comp .id (const 2)) (const 0)) .id
-    (nat_add.comp (nat_mul.comp (const 4) (nat_div.comp .id (const 2))) (const 3))).to_comp
-
-private theorem computable_tailRightAddr : Computable tailRightAddr := by
-  open Primrec in
-  exact (ite (Primrec.eq.comp (nat_mod.comp .id (const 2)) (const 0)) .id
-    (nat_add.comp (nat_mul.comp (const 2) (nat_add.comp (nat_div.comp .id (const 2)) (const 1)))
-      (const 1))).to_comp
-
-private theorem primrec₂_unstackRightAddr : Primrec₂ unstackRightAddr := by
-  open Primrec in
-  exact (ite (Primrec.eq.comp (nat_mod.comp snd (const 2)) (const 0)) snd
-    (nat_add.comp (nat_mul.comp (const 2)
-      (Primrec₂.natPair.comp fst (nat_div.comp snd (const 2)))) (const 1))).to₂
-
-/-- A program computing `encode ∘ f` on encoded inputs `encode b`. -/
-private theorem exists_code_encode_comp {α β : Type*} [Primcodable α] [Primcodable β]
-    {f : β → α} (hf : Computable f) :
-    ∃ cf : Code, ∀ (O : ℕ →. ℕ) (b : β),
-      Code.eval O cf (encode b) = Part.some (encode (f b)) :=
-  (Code.exists_forall_eval_eq_of_partrec (Partrec.bind_decode₂_iff.1 hf.partrec)).imp
-    fun _ h O b => by simp [h O]
-
-/-- Computable decoder pairing a parameter with `(decode k).getD b₀`. -/
-private theorem computable_prod_decode_getD {α β : Type*} [Primcodable α] [Primcodable β]
-    (b₀ : β) :
-    Computable fun p : α × ℕ => (p.1, (decode (α := β) p.2).getD b₀) :=
-  Computable.fst.pair
-    (Primrec.option_getD.to_comp.comp (Computable.decode.comp Computable.snd) (Computable.const b₀))
-
 /-- A program halting on `join y x` iff for some `k`, `c` halts on `Nat.pair n k` against
 `join y (fun i => x (Nat.pair k i))`. -/
 private theorem exists_code_unstack (c : Code) :
     ∃ d : Code, ∀ (y x : ℕ → ℕ) (n : ℕ),
       (Code.eval (join y x : ℕ →. ℕ) d n).Dom ↔
         ∃ k, (Code.eval (join y (fun i => x (Nat.pair k i)) : ℕ →. ℕ) c (Nat.pair n k)).Dom := by
-  obtain ⟨cu, hcu⟩ := Code.exists_code_of_computable₂ primrec₂_unstackRightAddr.to_comp
+  obtain ⟨cu, hcu⟩ := Code.exists_code_of_computable₂ Primrec₂.natPair.rightAddr.to_comp
   let prog : ℕ → Code := fun k => c.subst (.comp .oracle (cu.curry k))
   have hprog : Primrec prog :=
     Code.primrec₂_subst.comp (Primrec.const c)
@@ -156,17 +70,17 @@ private theorem exists_code_unstack (c : Code) :
       (join y (fun i => x (Nat.pair k i)) : ℕ →. ℕ) := by
     funext z
     have hcur : Code.eval (join y x : ℕ →. ℕ) (cu.curry k) z =
-        Part.some (unstackRightAddr k z) := by
+        Part.some (rightAddr (Nat.pair k) z) := by
       rw [Code.eval_curry]
       simpa using hcu (join y x : ℕ →. ℕ) k z
     rw [Code.eval_comp_oracle hcur, PFun.coe_val, PFun.coe_val]
-    exact congrArg Part.some (congrFun (join_comp_unstackRightAddr y x k) z)
+    exact congrArg Part.some (congrFun (join_comp_rightAddr y x (Nat.pair k)) z)
   have heval : Code.eval (join y x : ℕ →. ℕ) (Code.comp Code.universal cg) (Nat.pair n k) =
       Code.eval (join y (fun i => x (Nat.pair k i)) : ℕ →. ℕ) c (Nat.pair n k) := by
     rw [Code.eval_comp, hcg, PFun.some_bind]
     simp only [g, Nat.unpair_pair]
     rw [Code.eval_universal, Denumerable.ofNat_encode]
-    change Code.eval (join y x : ℕ →. ℕ) (c.subst (.comp .oracle (cu.curry k))) (Nat.pair n k) = _
+    dsimp only [prog]
     rw [Code.eval_subst, hquery]
   rw [heval]
 
@@ -179,13 +93,93 @@ section Substitution
 variable {α β : Type*} [Primcodable α] [Primcodable β] {z : ℕ → ℕ}
   {P Q : α × (ℕ → ℕ) → Prop}
 
+/-- `Σ¹₁(z)` pointsets are closed under `z`-computable substitution in the discrete coordinate. -/
+theorem IsSigma11In.preimage_fst (hP : IsSigma11In z P) {f : β → α}
+    (hf : ComputableIn {(z : ℕ →. ℕ)} f) :
+    IsSigma11In z fun q : β × (ℕ → ℕ) => P (f q.1, q.2) := by
+  rw [isSigma11In_iff_join_right] at hP ⊢
+  obtain ⟨c, hc⟩ := hP
+  obtain ⟨cf, hcf⟩ := hf.exists_code
+  obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
+  refine ⟨Code.comp c (cf.subst evenQ), fun b y => (hc (f b) y).trans (exists_congr fun x => ?_)⟩
+  rw [Code.eval_comp, Code.eval_subst, heven, hcf b, PFun.some_bind]
+
+/-- `Π¹₁(z)` pointsets are closed under `z`-computable substitution in the discrete coordinate. -/
+theorem IsPi11In.preimage_fst (hP : IsPi11In z P) {f : β → α}
+    (hf : ComputableIn {(z : ℕ →. ℕ)} f) :
+    IsPi11In z fun q : β × (ℕ → ℕ) => P (f q.1, q.2) :=
+  isSigma11In_not_iff.1 (IsSigma11In.preimage_fst (isSigma11In_not_iff.2 hP) hf)
+
+/-- `Δ¹₁(z)` pointsets are closed under `z`-computable substitution in the discrete coordinate. -/
+theorem IsDelta11In.preimage_fst (hP : IsDelta11In z P) {f : β → α}
+    (hf : ComputableIn {(z : ℕ →. ℕ)} f) :
+    IsDelta11In z fun q : β × (ℕ → ℕ) => P (f q.1, q.2) :=
+  isDelta11In_iff.2
+    ⟨(isDelta11In_iff.1 hP).1.preimage_fst hf, (isDelta11In_iff.1 hP).2.preimage_fst hf⟩
+
+/-- `Σ¹₁(z)` pointsets are closed under `z`-computable Type-2 substitution in the Baire
+coordinate. -/
+theorem IsSigma11In.preimage_snd (hP : IsSigma11In z P) {F : (ℕ → ℕ) → ℕ → ℕ}
+    (hF : Type2ComputableIn z F) :
+    IsSigma11In z fun q : α × (ℕ → ℕ) => P (q.1, F q.2) := by
+  obtain ⟨c, hc⟩ := isSigma11In_iff.1 hP
+  obtain ⟨eF, heF⟩ := type2ComputableIn_iff.1 hF
+  obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
+  obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
+  obtain ⟨J, -, hJ⟩ := exists_parityJoin_join
+  refine isSigma11In_iff.2
+    ⟨c.subst (J (J (evenQ.subst evenQ) (eF.subst evenQ)) oddQ),
+      fun a y => (hc a (F y)).trans (exists_congr fun x => ?_)⟩
+  have hz : Code.eval (join (join z y) x : ℕ →. ℕ) (evenQ.subst evenQ) = (z : ℕ →. ℕ) := by
+    rw [Code.eval_subst, heven, heven]
+  have hFy : Code.eval (join (join z y) x : ℕ →. ℕ) (eF.subst evenQ) = (F y : ℕ →. ℕ) := by
+    rw [Code.eval_subst, heven]
+    funext k
+    rw [computesIn_iff.1 heF y k, PFun.coe_val]
+  rw [Code.eval_subst, hJ (hJ hz hFy) (hodd (join z y) x)]
+
+/-- `Π¹₁(z)` pointsets are closed under `z`-computable Type-2 substitution in the Baire
+coordinate. -/
+theorem IsPi11In.preimage_snd (hP : IsPi11In z P) {F : (ℕ → ℕ) → ℕ → ℕ}
+    (hF : Type2ComputableIn z F) :
+    IsPi11In z fun q : α × (ℕ → ℕ) => P (q.1, F q.2) :=
+  isSigma11In_not_iff.1 (IsSigma11In.preimage_snd (isSigma11In_not_iff.2 hP) hF)
+
+/-- `Δ¹₁(z)` pointsets are closed under `z`-computable Type-2 substitution in the Baire
+coordinate. -/
+theorem IsDelta11In.preimage_snd (hP : IsDelta11In z P) {F : (ℕ → ℕ) → ℕ → ℕ}
+    (hF : Type2ComputableIn z F) :
+    IsDelta11In z fun q : α × (ℕ → ℕ) => P (q.1, F q.2) :=
+  isDelta11In_iff.2
+    ⟨(isDelta11In_iff.1 hP).1.preimage_snd hF, (isDelta11In_iff.1 hP).2.preimage_snd hF⟩
+
+/-- `Σ¹₁(z)` pointsets are closed under combined `z`-computable and Type-2 `z`-computable
+substitution. -/
+theorem IsSigma11In.preimage (hP : IsSigma11In z P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
+    (hf : ComputableIn {(z : ℕ →. ℕ)} f) (hF : Type2ComputableIn z F) :
+    IsSigma11In z fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
+  (hP.preimage_fst hf).preimage_snd hF
+
+/-- `Π¹₁(z)` pointsets are closed under combined `z`-computable and Type-2 `z`-computable
+substitution. -/
+theorem IsPi11In.preimage (hP : IsPi11In z P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
+    (hf : ComputableIn {(z : ℕ →. ℕ)} f) (hF : Type2ComputableIn z F) :
+    IsPi11In z fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
+  (hP.preimage_fst hf).preimage_snd hF
+
+/-- `Δ¹₁(z)` pointsets are closed under combined `z`-computable and Type-2 `z`-computable
+substitution. -/
+theorem IsDelta11In.preimage (hP : IsDelta11In z P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
+    (hf : ComputableIn {(z : ℕ →. ℕ)} f) (hF : Type2ComputableIn z F) :
+    IsDelta11In z fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
+  isDelta11In_iff.2
+    ⟨(isDelta11In_iff.1 hP).1.preimage hf hF, (isDelta11In_iff.1 hP).2.preimage hf hF⟩
+
 /-- `Σ¹₁` pointsets are closed under computable substitution in the discrete coordinate. -/
 theorem IsSigma11.preimage_fst (hP : IsSigma11 P) {f : β → α} (hf : Computable f) :
-    IsSigma11 fun q : β × (ℕ → ℕ) => P (f q.1, q.2) := by
-  obtain ⟨c, hc⟩ := isSigma11_iff.1 hP
-  obtain ⟨cf, hcf⟩ := exists_code_encode_comp hf
-  refine isSigma11_iff.2 ⟨Code.comp c cf, fun b y => (hc (f b) y).trans (exists_congr fun x => ?_)⟩
-  rw [Code.eval_comp, hcf _ b, PFun.some_bind]
+    IsSigma11 fun q : β × (ℕ → ℕ) => P (f q.1, q.2) :=
+  (Computable.const 0).analyticalPointset_isSigma11In_iff.1
+    (((Computable.const 0).analyticalPointset_isSigma11In_iff.2 hP).preimage_fst hf.computableIn)
 
 /-- `Π¹₁` pointsets are closed under computable substitution in the discrete coordinate. -/
 theorem IsPi11.preimage_fst (hP : IsPi11 P) {f : β → α} (hf : Computable f) :
@@ -199,20 +193,10 @@ theorem IsDelta11.preimage_fst (hP : IsDelta11 P) {f : β → α} (hf : Computab
 
 /-- `Σ¹₁` pointsets are closed under Type-2 computable substitution in the Baire coordinate. -/
 theorem IsSigma11.preimage_snd (hP : IsSigma11 P) {F : (ℕ → ℕ) → ℕ → ℕ} (hF : Type2Computable F) :
-    IsSigma11 fun q : α × (ℕ → ℕ) => P (q.1, F q.2) := by
-  obtain ⟨c, hc⟩ := isSigma11_iff.1 hP
-  obtain ⟨eF, heF⟩ := type2Computable_iff.1 hF
-  obtain ⟨evenQ, heven⟩ := AnalyticalInternal.exists_code_eval_join_left
-  obtain ⟨oddQ, hodd⟩ := AnalyticalInternal.exists_code_eval_join_right
-  obtain ⟨J, -, hJ⟩ := Code.exists_parityJoin
-  refine isSigma11_iff.2
-    ⟨c.subst (J (eF.subst evenQ) oddQ), fun a y => (hc a (F y)).trans (exists_congr fun x => ?_)⟩
-  have hq : Code.eval (join y x : ℕ →. ℕ) (J (eF.subst evenQ) oddQ) =
-      (join (F y) x : ℕ →. ℕ) := funext fun n => by
-    have h1 : Code.eval (join y x : ℕ →. ℕ) (eF.subst evenQ) (n / 2) = Part.some (F y (n / 2)) := by
-      rw [Code.eval_subst, heven, heF y (n / 2)]
-    rw [hJ n h1 (congrFun (hodd y x) (n / 2)), PFun.coe_val, join_apply]
-  rw [Code.eval_subst, hq]
+    IsSigma11 fun q : α × (ℕ → ℕ) => P (q.1, F q.2) :=
+  (Computable.const 0).analyticalPointset_isSigma11In_iff.1
+    (((Computable.const 0).analyticalPointset_isSigma11In_iff.2 hP).preimage_snd
+      (hF.type2ComputableIn _))
 
 /-- `Π¹₁` pointsets are closed under Type-2 computable substitution in the Baire coordinate. -/
 theorem IsPi11.preimage_snd (hP : IsPi11 P) {F : (ℕ → ℕ) → ℕ → ℕ} (hF : Type2Computable F) :
@@ -242,85 +226,6 @@ theorem IsDelta11.preimage (hP : IsDelta11 P) {f : β → α} {F : (ℕ → ℕ)
     IsDelta11 fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
   isDelta11_iff.2 ⟨(isDelta11_iff.1 hP).1.preimage hf hF, (isDelta11_iff.1 hP).2.preimage hf hF⟩
 
-/-- `Σ¹₁(z)` pointsets are closed under computable substitution in the discrete coordinate. -/
-theorem IsSigma11In.preimage_fst (hP : IsSigma11In z P) {f : β → α} (hf : Computable f) :
-    IsSigma11In z fun q : β × (ℕ → ℕ) => P (f q.1, q.2) := by
-  obtain ⟨R, hR, hPR⟩ := isSigma11In_iff_exists_isSigma11.1 hP
-  exact isSigma11In_iff_exists_isSigma11.2
-    ⟨_, hR.preimage_fst hf, fun b y => hPR (f b) y⟩
-
-/-- `Π¹₁(z)` pointsets are closed under computable substitution in the discrete coordinate. -/
-theorem IsPi11In.preimage_fst (hP : IsPi11In z P) {f : β → α} (hf : Computable f) :
-    IsPi11In z fun q : β × (ℕ → ℕ) => P (f q.1, q.2) :=
-  isSigma11In_not_iff.1 (IsSigma11In.preimage_fst (isSigma11In_not_iff.2 hP) hf)
-
-/-- `Δ¹₁(z)` pointsets are closed under computable substitution in the discrete coordinate. -/
-theorem IsDelta11In.preimage_fst (hP : IsDelta11In z P) {f : β → α} (hf : Computable f) :
-    IsDelta11In z fun q : β × (ℕ → ℕ) => P (f q.1, q.2) :=
-  isDelta11In_iff.2
-    ⟨(isDelta11In_iff.1 hP).1.preimage_fst hf, (isDelta11In_iff.1 hP).2.preimage_fst hf⟩
-
-/-- `Σ¹₁(z)` pointsets are closed under `z`-computable Type-2 substitution in the Baire
-coordinate. -/
-theorem IsSigma11In.preimage_snd (hP : IsSigma11In z P) {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hF : Type2ComputableIn z F) :
-    IsSigma11In z fun q : α × (ℕ → ℕ) => P (q.1, F q.2) := by
-  obtain ⟨c, hc⟩ := isSigma11In_iff.1 hP
-  obtain ⟨eF, heF⟩ := type2ComputableIn_iff.1 hF
-  obtain ⟨evenQ, heven⟩ := AnalyticalInternal.exists_code_eval_join_left
-  obtain ⟨oddQ, hodd⟩ := AnalyticalInternal.exists_code_eval_join_right
-  obtain ⟨J, -, hJ⟩ := Code.exists_parityJoin
-  let G : Code := J (J (evenQ.subst evenQ) (eF.subst evenQ)) oddQ
-  refine isSigma11In_iff.2 ⟨c.subst G, fun a y => (hc a (F y)).trans (exists_congr fun x => ?_)⟩
-  have hinner : ∀ k, Code.eval (join (join z y) x : ℕ →. ℕ)
-      (J (evenQ.subst evenQ) (eF.subst evenQ)) k = Part.some (join z (F y) k) := fun k => by
-    have h1 : Code.eval (join (join z y) x : ℕ →. ℕ) (evenQ.subst evenQ) (k / 2) =
-        Part.some (z (k / 2)) := by
-      rw [Code.eval_subst, heven, heven]
-      rfl
-    have h2 : Code.eval (join (join z y) x : ℕ →. ℕ) (eF.subst evenQ) (k / 2) =
-        Part.some (F y (k / 2)) := by
-      rw [Code.eval_subst, heven, computesIn_iff.1 heF y (k / 2)]
-    rw [hJ k h1 h2, join_apply]
-  have houter : Code.eval (join (join z y) x : ℕ →. ℕ) G =
-      (join (join z (F y)) x : ℕ →. ℕ) := funext fun n => by
-    rw [hJ n (hinner (n / 2)) (congrFun (hodd (join z y) x) (n / 2)), PFun.coe_val, ← join_apply]
-  rw [Code.eval_subst, houter]
-
-/-- `Π¹₁(z)` pointsets are closed under `z`-computable Type-2 substitution in the Baire
-coordinate. -/
-theorem IsPi11In.preimage_snd (hP : IsPi11In z P) {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hF : Type2ComputableIn z F) :
-    IsPi11In z fun q : α × (ℕ → ℕ) => P (q.1, F q.2) :=
-  isSigma11In_not_iff.1 (IsSigma11In.preimage_snd (isSigma11In_not_iff.2 hP) hF)
-
-/-- `Δ¹₁(z)` pointsets are closed under `z`-computable Type-2 substitution in the Baire
-coordinate. -/
-theorem IsDelta11In.preimage_snd (hP : IsDelta11In z P) {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hF : Type2ComputableIn z F) :
-    IsDelta11In z fun q : α × (ℕ → ℕ) => P (q.1, F q.2) :=
-  isDelta11In_iff.2
-    ⟨(isDelta11In_iff.1 hP).1.preimage_snd hF, (isDelta11In_iff.1 hP).2.preimage_snd hF⟩
-
-/-- `Σ¹₁(z)` pointsets are closed under combined computable and `z`-computable substitution. -/
-theorem IsSigma11In.preimage (hP : IsSigma11In z P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hf : Computable f) (hF : Type2ComputableIn z F) :
-    IsSigma11In z fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
-  (hP.preimage_fst hf).preimage_snd hF
-
-/-- `Π¹₁(z)` pointsets are closed under combined computable and `z`-computable substitution. -/
-theorem IsPi11In.preimage (hP : IsPi11In z P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hf : Computable f) (hF : Type2ComputableIn z F) :
-    IsPi11In z fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
-  (hP.preimage_fst hf).preimage_snd hF
-
-/-- `Δ¹₁(z)` pointsets are closed under combined computable and `z`-computable substitution. -/
-theorem IsDelta11In.preimage (hP : IsDelta11In z P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hf : Computable f) (hF : Type2ComputableIn z F) :
-    IsDelta11In z fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
-  isDelta11In_iff.2
-    ⟨(isDelta11In_iff.1 hP).1.preimage hf hF, (isDelta11In_iff.1 hP).2.preimage hf hF⟩
-
 end Substitution
 
 /-! ### Boolean closure of analytical pointsets -/
@@ -330,10 +235,12 @@ section BooleanClosure
 variable {α : Type*} [Primcodable α] {z : ℕ → ℕ} {P Q : α × (ℕ → ℕ) → Prop}
 
 /-- The constant-false pointset is `Σ¹₁`. -/
+@[simp]
 theorem isSigma11_false : IsSigma11 fun _ : α × (ℕ → ℕ) => False :=
   isSigma11_iff.2 ⟨.zero, fun _ _ => by simp⟩
 
 /-- The constant-true pointset is `Σ¹₁`. -/
+@[simp]
 theorem isSigma11_true : IsSigma11 fun _ : α × (ℕ → ℕ) => True := by
   obtain ⟨c, hc⟩ := Code.exists_forall_eval_eq_of_partrec Nat.Partrec.none
   exact isSigma11_iff.2 ⟨c, fun _ _ => by simp [hc]⟩
@@ -343,8 +250,8 @@ theorem IsSigma11.and (hP : IsSigma11 P) (hQ : IsSigma11 Q) :
     IsSigma11 fun q => P q ∧ Q q := by
   obtain ⟨c₁, hc₁⟩ := isSigma11_iff.1 hP
   obtain ⟨c₂, hc₂⟩ := isSigma11_iff.1 hQ
-  obtain ⟨c₁', hc₁'⟩ := AnalyticalInternal.exists_code_subst_pullback computable_evenRightAddr c₁
-  obtain ⟨c₂', hc₂'⟩ := AnalyticalInternal.exists_code_subst_pullback computable_oddRightAddr c₂
+  obtain ⟨c₁', hc₁'⟩ := c₁.exists_subst_pullback Primrec.nat_double.rightAddr.to_comp
+  obtain ⟨c₂', hc₂'⟩ := c₂.exists_subst_pullback Primrec.nat_double_succ.rightAddr.to_comp
   refine isSigma11_iff.2 ⟨Code.union c₁' c₂', fun a y => ?_⟩
   have hdom : ∀ x : ℕ → ℕ,
       (Code.eval (join y x : ℕ →. ℕ) (Code.union c₁' c₂') (encode a)).Dom ↔
@@ -355,13 +262,13 @@ theorem IsSigma11.and (hP : IsSigma11 P) (hQ : IsSigma11 Q) :
   constructor
   · rintro ⟨⟨x₁, hx₁⟩, ⟨x₂, hx₂⟩⟩
     refine ⟨join x₁ x₂, ?_⟩
-    rw [hdom, not_or, hc₁', hc₂', join_comp_evenRightAddr, join_comp_oddRightAddr]
-    have he : (fun k => join x₁ x₂ (2 * k)) = x₁ := funext fun k => join_two_mul x₁ x₂ k
-    have ho : (fun k => join x₁ x₂ (2 * k + 1)) = x₂ := funext fun k => join_two_mul_add_one x₁ x₂ k
+    rw [hdom, not_or, hc₁', hc₂', join_comp_rightAddr, join_comp_rightAddr]
+    have he : join x₁ x₂ ∘ (fun k => 2 * k) = x₁ := funext fun k => join_two_mul x₁ x₂ k
+    have ho : join x₁ x₂ ∘ (fun k => 2 * k + 1) = x₂ := funext fun k => join_two_mul_add_one x₁ x₂ k
     rw [he, ho]
     exact ⟨hx₁, hx₂⟩
   · rintro ⟨x, hx⟩
-    rw [hdom, not_or, hc₁', hc₂', join_comp_evenRightAddr, join_comp_oddRightAddr] at hx
+    rw [hdom, not_or, hc₁', hc₂', join_comp_rightAddr, join_comp_rightAddr] at hx
     exact ⟨⟨fun k => x (2 * k), hx.1⟩, ⟨fun k => x (2 * k + 1), hx.2⟩⟩
 
 /-- `Σ¹₁` pointsets are closed under finite disjunction. -/
@@ -455,33 +362,30 @@ variable {α β : Type*} [Primcodable α] [Primcodable β] {z : ℕ → ℕ}
 theorem IsSigma11.exists_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
     IsSigma11 fun q : α × (ℕ → ℕ) => ∃ k : ℕ, P ((q.1, k), q.2) := by
   obtain ⟨c, hc⟩ := isSigma11_iff.1 hP
-  obtain ⟨c', hc'⟩ := AnalyticalInternal.exists_code_subst_pullback computable_tailRightAddr c
-  let c'' : Code := Code.comp c' (Code.pair (Code.pair .left .right)
-    (.comp .oracle (.comp .succ .zero)))
+  obtain ⟨c', hc'⟩ := c.exists_subst_pullback Computable.succ.rightAddr
+  let c'' : Code := Code.comp c' (Code.pair (Code.pair .left .right) (Code.oracle.fixInput 1))
   refine isSigma11_iff.2 ⟨c'', fun a y => ?_⟩
-  have h1 : 0 + 1 = 2 * 0 + 1 := rfl
+  have heval : ∀ x : ℕ → ℕ,
+      Code.eval (join y x : ℕ →. ℕ) c'' (encode a) =
+        Code.eval (join y (fun i => x (i + 1)) : ℕ →. ℕ) c (encode (a, x 0)) := fun x => by
+    have hq : x 0 ∈ Code.eval (join y x : ℕ →. ℕ) (Code.oracle.fixInput 1) (encode a) := by
+      rw [Code.eval_fixInput, Code.eval_oracle, PFun.coe_val]
+      exact Part.mem_some_iff.2 (join_two_mul_add_one y x 0).symm
+    dsimp only [c'']
+    rw [Code.eval_comp_pair (a := encode a) (b := x 0) (by simp) hq, hc',
+      join_comp_rightAddr, Encodable.encode_prod_val]
+    rfl
   constructor
   · rintro ⟨k, hk⟩
     obtain ⟨x, hx⟩ := (hc (a, k) y).1 hk
-    refine ⟨fun i => match i with | 0 => k | i + 1 => x i, ?_⟩
-    dsimp only [c'']
-    rw [Code.eval_comp_pair (a := encode a) (b := k)
-      (by simp) (by
-        rw [Code.eval_comp, Code.eval_comp, Code.eval_zero, PFun.some_bind, Code.eval_succ,
-          PFun.some_bind, Code.eval_oracle, PFun.coe_val, h1, join_two_mul_add_one]
-        exact Part.mem_some k)]
-    rw [hc', join_comp_tailRightAddr]
-    simpa [Encodable.encode_prod_val] using hx
+    let w : ℕ → ℕ := Stream'.cons k x
+    refine ⟨w, ?_⟩
+    rw [heval w]
+    have h0 : w 0 = k := Stream'.get_zero_cons k x
+    have ht : (fun i => w (i + 1)) = x := funext fun i => Stream'.get_succ_cons i x k
+    rwa [h0, ht]
   · rintro ⟨x, hx⟩
-    refine ⟨x 0, (hc (a, x 0) y).2 ⟨fun i => x (i + 1), ?_⟩⟩
-    dsimp only [c''] at hx
-    rw [Code.eval_comp_pair (a := encode a) (b := x 0)
-      (by simp) (by
-        rw [Code.eval_comp, Code.eval_comp, Code.eval_zero, PFun.some_bind, Code.eval_succ,
-          PFun.some_bind, Code.eval_oracle, PFun.coe_val, h1, join_two_mul_add_one]
-        exact Part.mem_some (x 0))] at hx
-    rw [hc', join_comp_tailRightAddr] at hx
-    simpa [Encodable.encode_prod_val] using hx
+    exact ⟨x 0, (hc (a, x 0) y).2 ⟨fun i => x (i + 1), by rwa [heval] at hx⟩⟩
 
 /-- `Σ¹₁` pointsets are closed under universal quantification over `ℕ`. -/
 theorem IsSigma11.forall_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
@@ -530,9 +434,11 @@ theorem IsSigma11.exists_primcodable {P : (α × β) × (ℕ → ℕ) → Prop} 
   rcases isEmpty_or_nonempty β with hβ | hβ
   · exact isSigma11_false.of_eq fun _ => by simp [IsEmpty.exists_iff]
   · obtain ⟨b₀⟩ := hβ
-    exact (IsSigma11.exists_nat (hP.preimage_fst (computable_prod_decode_getD b₀))).of_eq
-      fun q =>
-        ((Encodable.surjective_decode_getD β b₀).exists (p := fun b => P ((q.1, b), q.2))).symm
+    have hf : Computable fun p : α × ℕ => (p.1, (decode (α := β) p.2).getD b₀) :=
+      Computable.fst.pair
+        ((Computable.decode.comp Computable.snd).option_getD (Computable.const b₀))
+    exact (IsSigma11.exists_nat (hP.preimage_fst hf)).of_eq fun q =>
+      ((Encodable.surjective_decode_getD β b₀).exists (p := fun b => P ((q.1, b), q.2))).symm
 
 /-- `Σ¹₁` pointsets are closed under universal quantification over any `Primcodable` type. -/
 theorem IsSigma11.forall_primcodable {P : (α × β) × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
@@ -540,9 +446,11 @@ theorem IsSigma11.forall_primcodable {P : (α × β) × (ℕ → ℕ) → Prop} 
   rcases isEmpty_or_nonempty β with hβ | hβ
   · exact isSigma11_true.of_eq fun _ => by simp [IsEmpty.forall_iff]
   · obtain ⟨b₀⟩ := hβ
-    exact (IsSigma11.forall_nat (hP.preimage_fst (computable_prod_decode_getD b₀))).of_eq
-      fun q =>
-        ((Encodable.surjective_decode_getD β b₀).forall (p := fun b => P ((q.1, b), q.2))).symm
+    have hf : Computable fun p : α × ℕ => (p.1, (decode (α := β) p.2).getD b₀) :=
+      Computable.fst.pair
+        ((Computable.decode.comp Computable.snd).option_getD (Computable.const b₀))
+    exact (IsSigma11.forall_nat (hP.preimage_fst hf)).of_eq fun q =>
+      ((Encodable.surjective_decode_getD β b₀).forall (p := fun b => P ((q.1, b), q.2))).symm
 
 /-- `Π¹₁` pointsets are closed under existential quantification over any `Primcodable` type. -/
 theorem IsPi11.exists_primcodable {P : (α × β) × (ℕ → ℕ) → Prop} (hP : IsPi11 P) :
@@ -568,118 +476,95 @@ theorem IsDelta11.forall_primcodable {P : (α × β) × (ℕ → ℕ) → Prop} 
   isDelta11_iff.2 ⟨(isDelta11_iff.1 hP).1.forall_primcodable,
     (isDelta11_iff.1 hP).2.forall_primcodable⟩
 
-/-- `Σ¹₁(z)` pointsets are closed under existential quantification over `ℕ`. -/
-theorem IsSigma11In.exists_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsSigma11In z P) :
-    IsSigma11In z fun q : α × (ℕ → ℕ) => ∃ k : ℕ, P ((q.1, k), q.2) := by
+/-- `Σ¹₁(z)` pointsets are closed under existential quantification over any `Primcodable` type. -/
+theorem IsSigma11In.exists_primcodable {P : (α × β) × (ℕ → ℕ) → Prop} (hP : IsSigma11In z P) :
+    IsSigma11In z fun q : α × (ℕ → ℕ) => ∃ b : β, P ((q.1, b), q.2) := by
   obtain ⟨Q, hQ, hPQ⟩ := isSigma11In_iff_exists_isSigma11.1 hP
   exact isSigma11In_iff_exists_isSigma11.2
-    ⟨_, hQ.exists_nat, fun a y => exists_congr fun k => hPQ (a, k) y⟩
+    ⟨_, hQ.exists_primcodable, fun a y => exists_congr fun b => hPQ (a, b) y⟩
+
+/-- `Σ¹₁(z)` pointsets are closed under universal quantification over any `Primcodable` type. -/
+theorem IsSigma11In.forall_primcodable {P : (α × β) × (ℕ → ℕ) → Prop} (hP : IsSigma11In z P) :
+    IsSigma11In z fun q : α × (ℕ → ℕ) => ∀ b : β, P ((q.1, b), q.2) := by
+  obtain ⟨Q, hQ, hPQ⟩ := isSigma11In_iff_exists_isSigma11.1 hP
+  exact isSigma11In_iff_exists_isSigma11.2
+    ⟨_, hQ.forall_primcodable, fun a y => forall_congr' fun b => hPQ (a, b) y⟩
+
+/-- `Π¹₁(z)` pointsets are closed under existential quantification over any `Primcodable` type. -/
+theorem IsPi11In.exists_primcodable {P : (α × β) × (ℕ → ℕ) → Prop} (hP : IsPi11In z P) :
+    IsPi11In z fun q : α × (ℕ → ℕ) => ∃ b : β, P ((q.1, b), q.2) :=
+  isSigma11In_not_iff.1
+    ((IsSigma11In.forall_primcodable (isSigma11In_not_iff.2 hP)).of_eq fun _ => by simp)
+
+/-- `Π¹₁(z)` pointsets are closed under universal quantification over any `Primcodable` type. -/
+theorem IsPi11In.forall_primcodable {P : (α × β) × (ℕ → ℕ) → Prop} (hP : IsPi11In z P) :
+    IsPi11In z fun q : α × (ℕ → ℕ) => ∀ b : β, P ((q.1, b), q.2) :=
+  isSigma11In_not_iff.1
+    ((IsSigma11In.exists_primcodable (isSigma11In_not_iff.2 hP)).of_eq fun _ => by simp)
+
+/-- `Δ¹₁(z)` pointsets are closed under existential quantification over any `Primcodable` type. -/
+theorem IsDelta11In.exists_primcodable {P : (α × β) × (ℕ → ℕ) → Prop} (hP : IsDelta11In z P) :
+    IsDelta11In z fun q : α × (ℕ → ℕ) => ∃ b : β, P ((q.1, b), q.2) :=
+  isDelta11In_iff.2 ⟨(isDelta11In_iff.1 hP).1.exists_primcodable,
+    (isDelta11In_iff.1 hP).2.exists_primcodable⟩
+
+/-- `Δ¹₁(z)` pointsets are closed under universal quantification over any `Primcodable` type. -/
+theorem IsDelta11In.forall_primcodable {P : (α × β) × (ℕ → ℕ) → Prop} (hP : IsDelta11In z P) :
+    IsDelta11In z fun q : α × (ℕ → ℕ) => ∀ b : β, P ((q.1, b), q.2) :=
+  isDelta11In_iff.2 ⟨(isDelta11In_iff.1 hP).1.forall_primcodable,
+    (isDelta11In_iff.1 hP).2.forall_primcodable⟩
+
+/-- `Σ¹₁(z)` pointsets are closed under existential quantification over `ℕ`. -/
+theorem IsSigma11In.exists_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsSigma11In z P) :
+    IsSigma11In z fun q : α × (ℕ → ℕ) => ∃ k : ℕ, P ((q.1, k), q.2) :=
+  hP.exists_primcodable
 
 /-- `Σ¹₁(z)` pointsets are closed under universal quantification over `ℕ`. -/
 theorem IsSigma11In.forall_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsSigma11In z P) :
-    IsSigma11In z fun q : α × (ℕ → ℕ) => ∀ k : ℕ, P ((q.1, k), q.2) := by
-  obtain ⟨Q, hQ, hPQ⟩ := isSigma11In_iff_exists_isSigma11.1 hP
-  exact isSigma11In_iff_exists_isSigma11.2
-    ⟨_, hQ.forall_nat, fun a y => forall_congr' fun k => hPQ (a, k) y⟩
+    IsSigma11In z fun q : α × (ℕ → ℕ) => ∀ k : ℕ, P ((q.1, k), q.2) :=
+  hP.forall_primcodable
 
 /-- `Π¹₁(z)` pointsets are closed under existential quantification over `ℕ`. -/
 theorem IsPi11In.exists_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsPi11In z P) :
     IsPi11In z fun q : α × (ℕ → ℕ) => ∃ k : ℕ, P ((q.1, k), q.2) :=
-  isSigma11In_not_iff.1 ((IsSigma11In.forall_nat (isSigma11In_not_iff.2 hP)).of_eq fun _ => by simp)
+  hP.exists_primcodable
 
 /-- `Π¹₁(z)` pointsets are closed under universal quantification over `ℕ`. -/
 theorem IsPi11In.forall_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsPi11In z P) :
     IsPi11In z fun q : α × (ℕ → ℕ) => ∀ k : ℕ, P ((q.1, k), q.2) :=
-  isSigma11In_not_iff.1 ((IsSigma11In.exists_nat (isSigma11In_not_iff.2 hP)).of_eq fun _ => by simp)
+  hP.forall_primcodable
 
 /-- `Δ¹₁(z)` pointsets are closed under existential quantification over `ℕ`. -/
 theorem IsDelta11In.exists_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsDelta11In z P) :
     IsDelta11In z fun q : α × (ℕ → ℕ) => ∃ k : ℕ, P ((q.1, k), q.2) :=
-  isDelta11In_iff.2 ⟨(isDelta11In_iff.1 hP).1.exists_nat, (isDelta11In_iff.1 hP).2.exists_nat⟩
+  hP.exists_primcodable
 
 /-- `Δ¹₁(z)` pointsets are closed under universal quantification over `ℕ`. -/
 theorem IsDelta11In.forall_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsDelta11In z P) :
     IsDelta11In z fun q : α × (ℕ → ℕ) => ∀ k : ℕ, P ((q.1, k), q.2) :=
-  isDelta11In_iff.2 ⟨(isDelta11In_iff.1 hP).1.forall_nat, (isDelta11In_iff.1 hP).2.forall_nat⟩
-
-/-- `Σ¹₁` pointsets are closed under existential quantification over Baire space. -/
-theorem IsSigma11.exists_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
-    IsSigma11 fun q : α × (ℕ → ℕ) => ∃ w : ℕ → ℕ, P (q.1, join q.2 w) := by
-  obtain ⟨c, hc⟩ := isSigma11_iff.1 hP
-  obtain ⟨c', hc'⟩ := AnalyticalInternal.exists_code_subst_pullback
-    AnalyticalInternal.computable_reassocRightAddr c
-  refine isSigma11_iff.2 ⟨c', fun a y => ?_⟩
-  constructor
-  · rintro ⟨w, hw⟩
-    obtain ⟨x, hx⟩ := (hc a (join y w)).1 hw
-    exact ⟨join w x, by rw [hc', AnalyticalInternal.join_comp_reassocRightAddr]; exact hx⟩
-  · rintro ⟨v, hv⟩
-    refine ⟨fun k => v (2 * k), (hc a _).2 ⟨fun k => v (2 * k + 1), ?_⟩⟩
-    rw [← AnalyticalInternal.join_comp_reassocRightAddr y
-      (fun k => v (2 * k)) (fun k => v (2 * k + 1)), join_even_odd]
-    rwa [hc'] at hv
-
-/-- `Π¹₁` pointsets are closed under universal quantification over Baire space. -/
-theorem IsPi11.forall_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11 P) :
-    IsPi11 fun q : α × (ℕ → ℕ) => ∀ w : ℕ → ℕ, P (q.1, join q.2 w) :=
-  isSigma11_not_iff.1 ((IsSigma11.exists_baire (isSigma11_not_iff.2 hP)).of_eq fun _ => by simp)
-
-/-- Projecting a `Σ¹₁` pointset along Baire space yields a discrete `Σ¹₁` predicate. -/
-theorem IsSigma11.exists_baire_fst {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
-    TauCeti.IsSigma11 fun a : α => ∃ y : ℕ → ℕ, P (a, y) := by
-  obtain ⟨c, hc⟩ := isSigma11_iff.1 hP
-  refine TauCeti.isSigma11_iff.2 ⟨c, fun a => ?_⟩
-  constructor
-  · rintro ⟨y, hy⟩
-    obtain ⟨x, hx⟩ := (hc a y).1 hy
-    exact ⟨join y x, hx⟩
-  · rintro ⟨v, hv⟩
-    refine ⟨fun k => v (2 * k), (hc a _).2 ⟨fun k => v (2 * k + 1), ?_⟩⟩
-    rwa [join_even_odd]
-
-/-- Universal quantification of a `Π¹₁` pointset along Baire space yields a discrete `Π¹₁`
-predicate. -/
-theorem IsPi11.forall_baire_fst {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11 P) :
-    TauCeti.IsPi11 fun a : α => ∀ y : ℕ → ℕ, P (a, y) :=
-  TauCeti.isSigma11_not_iff.1
-    ((IsSigma11.exists_baire_fst (isSigma11_not_iff.2 hP)).of_eq fun _ => by simp)
+  hP.forall_primcodable
 
 /-- `Σ¹₁(z)` pointsets are closed under existential quantification over Baire space. -/
 theorem IsSigma11In.exists_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11In z P) :
     IsSigma11In z fun q : α × (ℕ → ℕ) => ∃ w : ℕ → ℕ, P (q.1, join q.2 w) := by
   rw [isSigma11In_iff_join_right] at hP ⊢
   obtain ⟨c, hc⟩ := hP
-  let f : ℕ → ℕ := fun n =>
-    if n % 2 = 0 then n else 2 * AnalyticalInternal.reassocRightAddr (n / 2) + 1
-  have hf : Computable f := by
-    have hpred : Computable fun n : ℕ => decide (n % 2 = 0) :=
-      (Primrec.eq.comp (Primrec.nat_mod.comp .id (.const 2)) (.const 0)).decide.to_comp
-    have hodd : Computable fun n : ℕ => 2 * AnalyticalInternal.reassocRightAddr (n / 2) + 1 :=
-      Computable.succ.comp (Primrec.nat_mul.to_comp.comp (.const 2)
-        (AnalyticalInternal.computable_reassocRightAddr.comp
-          (Primrec.nat_div.to_comp.comp .id (.const 2))))
-    exact (Computable.cond hpred .id hodd).of_eq fun n => by
-      by_cases h : n % 2 = 0 <;> simp [f, h]
-  obtain ⟨c', hc'⟩ := AnalyticalInternal.exists_code_subst_pullback hf c
+  obtain ⟨c', hc'⟩ := c.exists_subst_pullback primrec_reassocRightAddr.rightAddr.to_comp
   refine ⟨c', fun a y => ?_⟩
-  have hcomp : ∀ w x, join z (join y (join w x)) ∘ f = join z (join (join y w) x) :=
-    fun w x => funext fun n => by
-      obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-      · simp [f]
-      · have hdiv : (2 * k + 1) / 2 = k := by omega
-        have hfval : f (2 * k + 1) = 2 * AnalyticalInternal.reassocRightAddr k + 1 := by
-          simp [f, hdiv]
-        have ha := congrFun (AnalyticalInternal.join_comp_reassocRightAddr y w x) k
-        rw [Function.comp_apply, hfval, join_two_mul_add_one, join_two_mul_add_one]
-        exact ha
-  constructor
-  · rintro ⟨w, hw⟩
-    obtain ⟨x, hx⟩ := (hc a (join y w)).1 hw
-    exact ⟨join w x, by rw [hc', hcomp]; exact hx⟩
-  · rintro ⟨v, hv⟩
-    refine ⟨fun k => v (2 * k), (hc a _).2 ⟨fun k => v (2 * k + 1), ?_⟩⟩
-    rw [← hcomp, join_even_odd]
-    rwa [hc'] at hv
+  have hcomp : ∀ w x, join z (join y (join w x)) ∘ rightAddr reassocRightAddr =
+      join z (join (join y w) x) := fun w x => by
+    rw [join_comp_rightAddr, join_comp_reassocRightAddr]
+  have heq :
+      (∃ w x : ℕ → ℕ, ¬ (Code.eval (join z (join (join y w) x) : ℕ →. ℕ) c (encode a)).Dom) ↔
+        ∃ v : ℕ → ℕ, ¬ (Code.eval (join z (join y v) : ℕ →. ℕ) c' (encode a)).Dom := by
+    have hstep : ∀ w x : ℕ → ℕ,
+        Code.eval (join z (join (join y w) x) : ℕ →. ℕ) c (encode a) =
+          Code.eval (join z (join y (join w x)) : ℕ →. ℕ) c' (encode a) := fun w x => by
+      rw [hc', hcomp]
+    simp only [hstep]
+    exact exists_join_iff
+      (P := fun v => ¬ (Code.eval (join z (join y v) : ℕ →. ℕ) c' (encode a)).Dom)
+  exact (exists_congr fun w => hc a (join y w)).trans heq
 
 /-- `Π¹₁(z)` pointsets are closed under universal quantification over Baire space. -/
 theorem IsPi11In.forall_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11In z P) :
@@ -692,13 +577,8 @@ theorem IsSigma11In.exists_baire_fst {P : α × (ℕ → ℕ) → Prop} (hP : Is
     TauCeti.IsSigma11In z fun a : α => ∃ y : ℕ → ℕ, P (a, y) := by
   obtain ⟨c, hc⟩ := isSigma11In_iff_join_right.1 hP
   refine TauCeti.isSigma11In_iff.2 ⟨c, fun a => ?_⟩
-  constructor
-  · rintro ⟨y, hy⟩
-    obtain ⟨x, hx⟩ := (hc a y).1 hy
-    exact ⟨join y x, hx⟩
-  · rintro ⟨v, hv⟩
-    refine ⟨fun k => v (2 * k), (hc a _).2 ⟨fun k => v (2 * k + 1), ?_⟩⟩
-    rwa [join_even_odd]
+  exact (exists_congr fun y => hc a y).trans
+    (exists_join_iff (P := fun v => ¬ (Code.eval (join z v : ℕ →. ℕ) c (encode a)).Dom))
 
 /-- Universal quantification of a `Π¹₁(z)` pointset along Baire space yields a discrete `Π¹₁(z)`
 predicate. -/
@@ -706,6 +586,30 @@ theorem IsPi11In.forall_baire_fst {P : α × (ℕ → ℕ) → Prop} (hP : IsPi1
     TauCeti.IsPi11In z fun a : α => ∀ y : ℕ → ℕ, P (a, y) :=
   TauCeti.isSigma11In_not_iff.1
     ((IsSigma11In.exists_baire_fst (isSigma11In_not_iff.2 hP)).of_eq fun _ => by simp)
+
+/-- `Σ¹₁` pointsets are closed under existential quantification over Baire space. -/
+theorem IsSigma11.exists_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
+    IsSigma11 fun q : α × (ℕ → ℕ) => ∃ w : ℕ → ℕ, P (q.1, join q.2 w) :=
+  (Computable.const 0).analyticalPointset_isSigma11In_iff.1
+    ((Computable.const 0).analyticalPointset_isSigma11In_iff.2 hP).exists_baire
+
+/-- `Π¹₁` pointsets are closed under universal quantification over Baire space. -/
+theorem IsPi11.forall_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11 P) :
+    IsPi11 fun q : α × (ℕ → ℕ) => ∀ w : ℕ → ℕ, P (q.1, join q.2 w) :=
+  isSigma11_not_iff.1 ((IsSigma11.exists_baire (isSigma11_not_iff.2 hP)).of_eq fun _ => by simp)
+
+/-- Projecting a `Σ¹₁` pointset along Baire space yields a discrete `Σ¹₁` predicate. -/
+theorem IsSigma11.exists_baire_fst {P : α × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
+    TauCeti.IsSigma11 fun a : α => ∃ y : ℕ → ℕ, P (a, y) :=
+  (Computable.const 0).isSigma11In_iff.1
+    ((Computable.const 0).analyticalPointset_isSigma11In_iff.2 hP).exists_baire_fst
+
+/-- Universal quantification of a `Π¹₁` pointset along Baire space yields a discrete `Π¹₁`
+predicate. -/
+theorem IsPi11.forall_baire_fst {P : α × (ℕ → ℕ) → Prop} (hP : IsPi11 P) :
+    TauCeti.IsPi11 fun a : α => ∀ y : ℕ → ℕ, P (a, y) :=
+  TauCeti.isSigma11_not_iff.1
+    ((IsSigma11.exists_baire_fst (isSigma11_not_iff.2 hP)).of_eq fun _ => by simp)
 
 end Quantifiers
 

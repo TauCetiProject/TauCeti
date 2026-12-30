@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Hierarchy.Post
 import TauCeti.Computability.Pointclass.Analytical.Cantor
 import TauCeti.Computability.Pointclass.Analytical.Discrete
@@ -41,8 +40,8 @@ example : IsSigma11Cantor (· ∈ (∅ : Set ℕ).jumpᶜ) :=
 
 /-- The diagonal complement of the universal `Σ¹₁` set separates `Π¹₁` from `Σ¹₁`. -/
 example :
-    IsPi11 (fun n => ¬ universalSigma11Nat (n, n)) ∧
-      ¬ IsSigma11 (fun n => ¬ universalSigma11Nat (n, n)) :=
-  ⟨isPi11_diag_not_universalSigma11Nat, not_isSigma11_diag_not_universalSigma11Nat⟩
+    IsPi11 (fun n : ℕ => ¬ universalSigma11 (n, n)) ∧
+      ¬ IsSigma11 (fun n : ℕ => ¬ universalSigma11 (n, n)) :=
+  ⟨isPi11_diag_not_universalSigma11, not_isSigma11_diag_not_universalSigma11⟩
 
 end TauCeti.AnalyticalPointclassExamples

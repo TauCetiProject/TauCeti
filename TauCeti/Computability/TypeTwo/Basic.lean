@@ -36,6 +36,10 @@ length bounds.
 
 ## Main results
 
+* `TauCeti.TypeTwo.join_even_odd`: a stream is the join of its even and odd subsequences.
+* `TauCeti.TypeTwo.surjective_uncurry_join`, `TauCeti.TypeTwo.exists_join_iff`: surjectivity of
+  `Function.uncurry join` and transport of existential quantifiers over joins.
+* `TauCeti.TypeTwo.continuous_join`: joining two streams is jointly continuous on Baire space.
 * `TauCeti.TypeTwo.join_mem_cylinder`: streams agreeing below `m` have joins agreeing below `2 m`.
 * `TauCeti.TypeTwo.le_prefixCode`: a prefix code of length `m` is at least `m`.
 * `TauCeti.TypeTwo.prefixCode_eq_iff`: equal length-`m` prefix codes are agreement below `m`.
@@ -82,6 +86,25 @@ theorem join_even_odd (x : ℕ → ℕ) :
   have ho : (fun k => x (2 * k + 1)) = Stream'.odd x := funext fun k => (Stream'.get_odd k x).symm
   rw [join, he, ho]
   exact Stream'.interleave_even_odd x
+
+/-- Joining two streams is surjective onto Baire space. -/
+theorem surjective_uncurry_join : Function.Surjective (Function.uncurry join) :=
+  fun x => ⟨(fun k => x (2 * k), fun k => x (2 * k + 1)), join_even_odd x⟩
+
+/-- Existential quantification over a pair of joined streams is equivalent to quantification over
+a single stream. -/
+theorem exists_join_iff {P : (ℕ → ℕ) → Prop} :
+    (∃ a b : ℕ → ℕ, P (join a b)) ↔ ∃ x : ℕ → ℕ, P x :=
+  (Prod.exists (p := fun q => P (Function.uncurry join q))).symm.trans
+    surjective_uncurry_join.exists.symm
+
+/-- Joining two streams is jointly continuous on Baire space. -/
+theorem continuous_join : Continuous (Function.uncurry join) := by
+  refine continuous_pi fun n => ?_
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
+  · exact ((continuous_apply k).comp continuous_fst).congr fun p => (join_two_mul p.1 p.2 k).symm
+  · exact ((continuous_apply k).comp continuous_snd).congr fun p =>
+      (join_two_mul_add_one p.1 p.2 k).symm
 
 /-- Streams agreeing below `m` have joins, with the same first stream, agreeing below `2 m`. -/
 theorem join_mem_cylinder {p x y : ℕ → ℕ} {m : ℕ} (h : y ∈ PiNat.cylinder x m) :

@@ -12,7 +12,6 @@ import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Computability.SingleOracle.Substitution.Basic
 import TauCeti.Computability.TypeTwo.Cantor
-import TauCeti.Data.List.Sections
 
 /-!
 # Collapse of the Cantor-space normal form to `Π⁰₁`
@@ -34,7 +33,6 @@ expressed by a program ignoring its oracle.
 
 ## Main results
 
-* `TauCeti.isSigma11Cantor_nat_iff`: on `ℕ`, `IsSigma11Cantor` uses the input directly.
 * `TauCeti.isSigma11Cantor_iff`: **the compactness collapse**,
   `IsSigma11Cantor p ↔ ArithmeticalHierarchy.IsPi ∅ 1 p`.
 
@@ -59,12 +57,6 @@ theorem isSigma11Cantor_iff_exists_code {α : Type*} [Primcodable α] {p : α �
     IsSigma11Cantor p ↔
       ∃ c : Code, ∀ a, p a ↔ ∃ Z : Set ℕ, ¬ (Code.eval Z.oracle c (encode a)).Dom :=
   Iff.rfl
-
-/-- On `ℕ`, `IsSigma11Cantor` uses the natural-number input directly. -/
-theorem isSigma11Cantor_nat_iff {p : ℕ → Prop} :
-    IsSigma11Cantor p ↔
-      ∃ c : Code, ∀ n, p n ↔ ∃ Z : Set ℕ, ¬ (Code.eval Z.oracle c n).Dom := by
-  simp [IsSigma11Cantor]
 
 /-- Every binary word of length `m` makes `c` halt on `n` at fuel `m`. -/
 private def cantorCovered (c : Code) (n m : ℕ) : Bool :=

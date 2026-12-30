@@ -10,6 +10,7 @@ public import TauCeti.Computability.Pointclass.Analytical.Basic
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Pointclass.Analytical.Closure
 import TauCeti.Computability.SingleOracle.Substitution.Basic
+import TauCeti.Computability.TypeTwo.Join
 
 /-!
 # Closure of discrete analytical predicates and arithmetical inclusion
@@ -24,6 +25,7 @@ predicate (`TauCeti.ArithmeticalHierarchy.IsSigma` and `IsPi`) belongs to `Δ¹�
 ## Main results
 
 * `TauCeti.IsSigma11.preimage`, `TauCeti.IsSigma11.and`, `TauCeti.IsSigma11.or`,
+  `TauCeti.IsSigma11.exists_primcodable`, `TauCeti.IsSigma11.forall_primcodable`,
   `TauCeti.IsSigma11.exists_nat`, `TauCeti.IsSigma11.forall_nat` (and `Π¹₁`, `Δ¹₁`, and
   relativized `In` variants): closure of discrete analytical classes.
 * `TauCeti.ArithmeticalHierarchy.IsSigma.isDelta11In`,
@@ -67,19 +69,22 @@ theorem IsDelta11.preimage (hp : IsDelta11 p) {f : β → α} (hf : Computable f
     IsDelta11 fun b => p (f b) :=
   isDelta11_iff.2 ⟨(isDelta11_iff.1 hp).1.preimage hf, (isDelta11_iff.1 hp).2.preimage hf⟩
 
-/-- `Σ¹₁(z)` predicates are closed under computable substitution. -/
-theorem IsSigma11In.preimage (hp : IsSigma11In z p) {f : β → α} (hf : Computable f) :
+/-- `Σ¹₁(z)` predicates are closed under `z`-computable substitution. -/
+theorem IsSigma11In.preimage (hp : IsSigma11In z p) {f : β → α}
+    (hf : ComputableIn {(z : ℕ →. ℕ)} f) :
     IsSigma11In z fun b => p (f b) :=
   AnalyticalPointset.isSigma11In_const_real_iff.1
     ((AnalyticalPointset.isSigma11In_const_real_iff.2 hp).preimage_fst hf)
 
-/-- `Π¹₁(z)` predicates are closed under computable substitution. -/
-theorem IsPi11In.preimage (hp : IsPi11In z p) {f : β → α} (hf : Computable f) :
+/-- `Π¹₁(z)` predicates are closed under `z`-computable substitution. -/
+theorem IsPi11In.preimage (hp : IsPi11In z p) {f : β → α}
+    (hf : ComputableIn {(z : ℕ →. ℕ)} f) :
     IsPi11In z fun b => p (f b) :=
   isSigma11In_not_iff.1 (IsSigma11In.preimage (isSigma11In_not_iff.2 hp) hf)
 
-/-- `Δ¹₁(z)` predicates are closed under computable substitution. -/
-theorem IsDelta11In.preimage (hp : IsDelta11In z p) {f : β → α} (hf : Computable f) :
+/-- `Δ¹₁(z)` predicates are closed under `z`-computable substitution. -/
+theorem IsDelta11In.preimage (hp : IsDelta11In z p) {f : β → α}
+    (hf : ComputableIn {(z : ℕ →. ℕ)} f) :
     IsDelta11In z fun b => p (f b) :=
   isDelta11In_iff.2 ⟨(isDelta11In_iff.1 hp).1.preimage hf, (isDelta11In_iff.1 hp).2.preimage hf⟩
 
@@ -155,69 +160,137 @@ theorem IsDelta11In.or (hp : IsDelta11In z p) (hq : IsDelta11In z q) :
   isDelta11In_iff.2 ⟨(isDelta11In_iff.1 hp).1.or (isDelta11In_iff.1 hq).1,
     (isDelta11In_iff.1 hp).2.or (isDelta11In_iff.1 hq).2⟩
 
+/-- `Σ¹₁` predicates are closed under existential quantification over any `Primcodable` type. -/
+theorem IsSigma11.exists_primcodable {r : α × β → Prop} (hr : IsSigma11 r) :
+    IsSigma11 fun a => ∃ b : β, r (a, b) :=
+  AnalyticalPointset.isSigma11_const_real_iff.1
+    (AnalyticalPointset.isSigma11_const_real_iff.2 hr).exists_primcodable
+
+/-- `Σ¹₁` predicates are closed under universal quantification over any `Primcodable` type. -/
+theorem IsSigma11.forall_primcodable {r : α × β → Prop} (hr : IsSigma11 r) :
+    IsSigma11 fun a => ∀ b : β, r (a, b) :=
+  AnalyticalPointset.isSigma11_const_real_iff.1
+    (AnalyticalPointset.isSigma11_const_real_iff.2 hr).forall_primcodable
+
+/-- `Π¹₁` predicates are closed under existential quantification over any `Primcodable` type. -/
+theorem IsPi11.exists_primcodable {r : α × β → Prop} (hr : IsPi11 r) :
+    IsPi11 fun a => ∃ b : β, r (a, b) :=
+  isSigma11_not_iff.1
+    ((IsSigma11.forall_primcodable (isSigma11_not_iff.2 hr)).of_eq fun _ => by simp)
+
+/-- `Π¹₁` predicates are closed under universal quantification over any `Primcodable` type. -/
+theorem IsPi11.forall_primcodable {r : α × β → Prop} (hr : IsPi11 r) :
+    IsPi11 fun a => ∀ b : β, r (a, b) :=
+  isSigma11_not_iff.1
+    ((IsSigma11.exists_primcodable (isSigma11_not_iff.2 hr)).of_eq fun _ => by simp)
+
+/-- `Δ¹₁` predicates are closed under existential quantification over any `Primcodable` type. -/
+theorem IsDelta11.exists_primcodable {r : α × β → Prop} (hr : IsDelta11 r) :
+    IsDelta11 fun a => ∃ b : β, r (a, b) :=
+  isDelta11_iff.2 ⟨(isDelta11_iff.1 hr).1.exists_primcodable,
+    (isDelta11_iff.1 hr).2.exists_primcodable⟩
+
+/-- `Δ¹₁` predicates are closed under universal quantification over any `Primcodable` type. -/
+theorem IsDelta11.forall_primcodable {r : α × β → Prop} (hr : IsDelta11 r) :
+    IsDelta11 fun a => ∀ b : β, r (a, b) :=
+  isDelta11_iff.2 ⟨(isDelta11_iff.1 hr).1.forall_primcodable,
+    (isDelta11_iff.1 hr).2.forall_primcodable⟩
+
+/-- `Σ¹₁(z)` predicates are closed under existential quantification over any `Primcodable` type. -/
+theorem IsSigma11In.exists_primcodable {r : α × β → Prop} (hr : IsSigma11In z r) :
+    IsSigma11In z fun a => ∃ b : β, r (a, b) :=
+  AnalyticalPointset.isSigma11In_const_real_iff.1
+    (AnalyticalPointset.isSigma11In_const_real_iff.2 hr).exists_primcodable
+
+/-- `Σ¹₁(z)` predicates are closed under universal quantification over any `Primcodable` type. -/
+theorem IsSigma11In.forall_primcodable {r : α × β → Prop} (hr : IsSigma11In z r) :
+    IsSigma11In z fun a => ∀ b : β, r (a, b) :=
+  AnalyticalPointset.isSigma11In_const_real_iff.1
+    (AnalyticalPointset.isSigma11In_const_real_iff.2 hr).forall_primcodable
+
+/-- `Π¹₁(z)` predicates are closed under existential quantification over any `Primcodable` type. -/
+theorem IsPi11In.exists_primcodable {r : α × β → Prop} (hr : IsPi11In z r) :
+    IsPi11In z fun a => ∃ b : β, r (a, b) :=
+  isSigma11In_not_iff.1
+    ((IsSigma11In.forall_primcodable (isSigma11In_not_iff.2 hr)).of_eq fun _ => by simp)
+
+/-- `Π¹₁(z)` predicates are closed under universal quantification over any `Primcodable` type. -/
+theorem IsPi11In.forall_primcodable {r : α × β → Prop} (hr : IsPi11In z r) :
+    IsPi11In z fun a => ∀ b : β, r (a, b) :=
+  isSigma11In_not_iff.1
+    ((IsSigma11In.exists_primcodable (isSigma11In_not_iff.2 hr)).of_eq fun _ => by simp)
+
+/-- `Δ¹₁(z)` predicates are closed under existential quantification over any `Primcodable` type. -/
+theorem IsDelta11In.exists_primcodable {r : α × β → Prop} (hr : IsDelta11In z r) :
+    IsDelta11In z fun a => ∃ b : β, r (a, b) :=
+  isDelta11In_iff.2 ⟨(isDelta11In_iff.1 hr).1.exists_primcodable,
+    (isDelta11In_iff.1 hr).2.exists_primcodable⟩
+
+/-- `Δ¹₁(z)` predicates are closed under universal quantification over any `Primcodable` type. -/
+theorem IsDelta11In.forall_primcodable {r : α × β → Prop} (hr : IsDelta11In z r) :
+    IsDelta11In z fun a => ∀ b : β, r (a, b) :=
+  isDelta11In_iff.2 ⟨(isDelta11In_iff.1 hr).1.forall_primcodable,
+    (isDelta11In_iff.1 hr).2.forall_primcodable⟩
+
 /-- `Σ¹₁` predicates are closed under existential quantification over `ℕ`. -/
 theorem IsSigma11.exists_nat {r : α × ℕ → Prop} (hr : IsSigma11 r) :
     IsSigma11 fun a => ∃ k : ℕ, r (a, k) :=
-  AnalyticalPointset.isSigma11_const_real_iff.1
-    (AnalyticalPointset.isSigma11_const_real_iff.2 hr).exists_nat
+  hr.exists_primcodable
 
 /-- `Σ¹₁` predicates are closed under universal quantification over `ℕ`. -/
 theorem IsSigma11.forall_nat {r : α × ℕ → Prop} (hr : IsSigma11 r) :
     IsSigma11 fun a => ∀ k : ℕ, r (a, k) :=
-  AnalyticalPointset.isSigma11_const_real_iff.1
-    (AnalyticalPointset.isSigma11_const_real_iff.2 hr).forall_nat
+  hr.forall_primcodable
 
 /-- `Π¹₁` predicates are closed under existential quantification over `ℕ`. -/
 theorem IsPi11.exists_nat {r : α × ℕ → Prop} (hr : IsPi11 r) :
     IsPi11 fun a => ∃ k : ℕ, r (a, k) :=
-  isSigma11_not_iff.1 ((IsSigma11.forall_nat (isSigma11_not_iff.2 hr)).of_eq fun _ => by simp)
+  hr.exists_primcodable
 
 /-- `Π¹₁` predicates are closed under universal quantification over `ℕ`. -/
 theorem IsPi11.forall_nat {r : α × ℕ → Prop} (hr : IsPi11 r) :
     IsPi11 fun a => ∀ k : ℕ, r (a, k) :=
-  isSigma11_not_iff.1 ((IsSigma11.exists_nat (isSigma11_not_iff.2 hr)).of_eq fun _ => by simp)
+  hr.forall_primcodable
 
 /-- `Δ¹₁` predicates are closed under existential quantification over `ℕ`. -/
 theorem IsDelta11.exists_nat {r : α × ℕ → Prop} (hr : IsDelta11 r) :
     IsDelta11 fun a => ∃ k : ℕ, r (a, k) :=
-  isDelta11_iff.2 ⟨(isDelta11_iff.1 hr).1.exists_nat, (isDelta11_iff.1 hr).2.exists_nat⟩
+  hr.exists_primcodable
 
 /-- `Δ¹₁` predicates are closed under universal quantification over `ℕ`. -/
 theorem IsDelta11.forall_nat {r : α × ℕ → Prop} (hr : IsDelta11 r) :
     IsDelta11 fun a => ∀ k : ℕ, r (a, k) :=
-  isDelta11_iff.2 ⟨(isDelta11_iff.1 hr).1.forall_nat, (isDelta11_iff.1 hr).2.forall_nat⟩
+  hr.forall_primcodable
 
 /-- `Σ¹₁(z)` predicates are closed under existential quantification over `ℕ`. -/
 theorem IsSigma11In.exists_nat {r : α × ℕ → Prop} (hr : IsSigma11In z r) :
     IsSigma11In z fun a => ∃ k : ℕ, r (a, k) :=
-  AnalyticalPointset.isSigma11In_const_real_iff.1
-    (AnalyticalPointset.isSigma11In_const_real_iff.2 hr).exists_nat
+  hr.exists_primcodable
 
 /-- `Σ¹₁(z)` predicates are closed under universal quantification over `ℕ`. -/
 theorem IsSigma11In.forall_nat {r : α × ℕ → Prop} (hr : IsSigma11In z r) :
     IsSigma11In z fun a => ∀ k : ℕ, r (a, k) :=
-  AnalyticalPointset.isSigma11In_const_real_iff.1
-    (AnalyticalPointset.isSigma11In_const_real_iff.2 hr).forall_nat
+  hr.forall_primcodable
 
 /-- `Π¹₁(z)` predicates are closed under existential quantification over `ℕ`. -/
 theorem IsPi11In.exists_nat {r : α × ℕ → Prop} (hr : IsPi11In z r) :
     IsPi11In z fun a => ∃ k : ℕ, r (a, k) :=
-  isSigma11In_not_iff.1 ((IsSigma11In.forall_nat (isSigma11In_not_iff.2 hr)).of_eq fun _ => by simp)
+  hr.exists_primcodable
 
 /-- `Π¹₁(z)` predicates are closed under universal quantification over `ℕ`. -/
 theorem IsPi11In.forall_nat {r : α × ℕ → Prop} (hr : IsPi11In z r) :
     IsPi11In z fun a => ∀ k : ℕ, r (a, k) :=
-  isSigma11In_not_iff.1 ((IsSigma11In.exists_nat (isSigma11In_not_iff.2 hr)).of_eq fun _ => by simp)
+  hr.forall_primcodable
 
 /-- `Δ¹₁(z)` predicates are closed under existential quantification over `ℕ`. -/
 theorem IsDelta11In.exists_nat {r : α × ℕ → Prop} (hr : IsDelta11In z r) :
     IsDelta11In z fun a => ∃ k : ℕ, r (a, k) :=
-  isDelta11In_iff.2 ⟨(isDelta11In_iff.1 hr).1.exists_nat, (isDelta11In_iff.1 hr).2.exists_nat⟩
+  hr.exists_primcodable
 
 /-- `Δ¹₁(z)` predicates are closed under universal quantification over `ℕ`. -/
 theorem IsDelta11In.forall_nat {r : α × ℕ → Prop} (hr : IsDelta11In z r) :
     IsDelta11In z fun a => ∀ k : ℕ, r (a, k) :=
-  isDelta11In_iff.2 ⟨(isDelta11In_iff.1 hr).1.forall_nat, (isDelta11In_iff.1 hr).2.forall_nat⟩
+  hr.forall_primcodable
 
 end DiscreteClosure
 
@@ -230,7 +303,7 @@ private theorem isSigma11In_of_isSigma_zero {Z : Set ℕ} {α : Type*} [Primcoda
     (hp : ArithmeticalHierarchy.IsSigma Z 0 p) : IsSigma11In (Z.indicator 1) p := by
   obtain ⟨c, hc⟩ := ArithmeticalHierarchy.isSigma_one_iff_exists_code.1
     (ArithmeticalHierarchy.isSigma_not_iff.2 (ArithmeticalHierarchy.isPi_zero_iff.2 hp)).one_of_zero
-  obtain ⟨evenQ, heven⟩ := AnalyticalInternal.exists_code_eval_join_left
+  obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
   refine isSigma11In_iff.2 ⟨c.subst evenQ, fun a => ?_⟩
   have heval : ∀ x : ℕ → ℕ,
       Code.eval (join (Z.indicator 1) x : ℕ →. ℕ) (c.subst evenQ) (encode a) =
@@ -264,7 +337,7 @@ theorem ArithmeticalHierarchy.IsSigma.isDelta11 {n : ℕ} {α : Type*} [Primcoda
     {p : α → Prop} (hp : ArithmeticalHierarchy.IsSigma ∅ n p) : IsDelta11 p := by
   have hcomp : Computable ((∅ : Set ℕ).indicator (1 : ℕ → ℕ)) :=
     (Computable.const 0).of_eq fun n => by simp
-  exact (isDelta11In_iff_isDelta11_of_computable hcomp).1 hp.isDelta11In
+  exact hcomp.isDelta11In_iff.1 hp.isDelta11In
 
 /-- Every lightface arithmetical `Π⁰ₙ` predicate is `Δ¹₁`. -/
 theorem ArithmeticalHierarchy.IsPi.isDelta11 {n : ℕ} {α : Type*} [Primcodable α]

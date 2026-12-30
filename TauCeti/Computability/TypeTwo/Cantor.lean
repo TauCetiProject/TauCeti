@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.Computability.SingleOracle.Evaln
 public import TauCeti.Computability.TypeTwo.Basic
 public import TauCeti.Data.List.Sections

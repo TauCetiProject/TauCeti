@@ -19,7 +19,7 @@ diagonal separation showing that `Σ¹₁` is strictly different from `Π¹₁`.
 
 ## Main definitions
 
-* `TauCeti.universalSigma11Nat`: universal lightface `Σ¹₁` subset of `ℕ × ℕ`.
+* `TauCeti.universalSigma11`: universal lightface `Σ¹₁` subset of `ℕ × α`.
 * `TauCeti.AnalyticalPointset.universalSigma11`: universal lightface `Σ¹₁` pointset on
   `(ℕ × α) × (ℕ → ℕ)`.
 * `TauCeti.AnalyticalPointset.universalSigma11In`: universal relativized `Σ¹₁(z)` pointset.
@@ -29,14 +29,17 @@ diagonal separation showing that `Σ¹₁` is strictly different from `Π¹₁`.
 
 ## Main results
 
-* `TauCeti.isSigma11_universalSigma11Nat`,
-  `TauCeti.isSigma11_iff_exists_section_universalSigma11Nat`: universality for `Σ¹₁` subsets of
-  `ℕ`.
-* `TauCeti.isPi11_diag_not_universalSigma11Nat`,
-  `TauCeti.not_isSigma11_diag_not_universalSigma11Nat`: diagonal separation of `Π¹₁` from `Σ¹₁`.
-* `TauCeti.AnalyticalPointset.isSigma11_universalSigma11`,
+* `TauCeti.universalSigma11_iff`, `TauCeti.isSigma11_universalSigma11`,
+  `TauCeti.isSigma11_iff_exists_section_universalSigma11`: characterization and universality for
+  discrete `Σ¹₁` predicates.
+* `TauCeti.isPi11_diag_not_universalSigma11`,
+  `TauCeti.not_isSigma11_diag_not_universalSigma11`: diagonal separation of `Π¹₁` from `Σ¹₁`.
+* `TauCeti.AnalyticalPointset.universalSigma11_iff`,
+  `TauCeti.AnalyticalPointset.isSigma11_universalSigma11`,
   `TauCeti.AnalyticalPointset.isSigma11_iff_exists_section_universalSigma11` (and relativized
-  and Baire-space forms): universality for `Σ¹₁` pointsets.
+  and Baire-space forms): characterization and universality for `Σ¹₁` pointsets.
+* `Set.isSigma11_unit_iff_exists_section_universalSigma11Baire`: universality for `Σ¹₁` subsets of
+  Baire space.
 
 ## References
 
@@ -51,34 +54,41 @@ open Encodable Denumerable TauCeti.Oracle.Single TauCeti.TypeTwo
 
 namespace TauCeti
 
-/-- The universal lightface `Σ¹₁` subset of `ℕ × ℕ`: its `e`-th section is the `Σ¹₁` set
+/-- The universal lightface `Σ¹₁` subset of `ℕ × α`: its `e`-th section is the `Σ¹₁` predicate
 defined by program `ofNat Code e`. -/
-def universalSigma11Nat (p : ℕ × ℕ) : Prop :=
-  ∃ x : ℕ → ℕ, ¬ (Code.eval (x : ℕ →. ℕ) (ofNat Code p.1) p.2).Dom
+def universalSigma11 {α : Type*} [Primcodable α] (p : ℕ × α) : Prop :=
+  ∃ x : ℕ → ℕ, ¬ (Code.eval (x : ℕ →. ℕ) (ofNat Code p.1) (encode p.2)).Dom
 
-/-- The universal `Σ¹₁` subset of `ℕ × ℕ` is itself `Σ¹₁`. -/
-theorem isSigma11_universalSigma11Nat : IsSigma11 universalSigma11Nat :=
+/-- Membership characterization of `TauCeti.universalSigma11`. -/
+theorem universalSigma11_iff {α : Type*} [Primcodable α] {e : ℕ} {a : α} :
+    universalSigma11 (e, a) ↔
+      ∃ x : ℕ → ℕ, ¬ (Code.eval (x : ℕ →. ℕ) (ofNat Code e) (encode a)).Dom :=
+  Iff.rfl
+
+/-- The universal `Σ¹₁` subset of `ℕ × α` is itself `Σ¹₁`. -/
+theorem isSigma11_universalSigma11 {α : Type*} [Primcodable α] :
+    IsSigma11 (universalSigma11 (α := α)) :=
   isSigma11_iff.2 ⟨Code.universal, fun p => exists_congr fun x => by
-    rw [Encodable.encode_prod_val, encode_nat, encode_nat, Code.eval_universal]⟩
+    rw [Encodable.encode_prod_val, encode_nat, Code.eval_universal]⟩
 
-/-- A predicate on `ℕ` is `Σ¹₁` exactly when it is a section of `universalSigma11Nat`. -/
-theorem isSigma11_iff_exists_section_universalSigma11Nat (p : ℕ → Prop) :
-    IsSigma11 p ↔ ∃ e : ℕ, ∀ n, p n ↔ universalSigma11Nat (e, n) := by
-  rw [isSigma11_nat_iff]
-  exact ⟨fun ⟨c, hc⟩ => ⟨encode c, fun n => by simpa [universalSigma11Nat] using hc n⟩,
+/-- A predicate on `α` is `Σ¹₁` exactly when it is a section of `universalSigma11`. -/
+theorem isSigma11_iff_exists_section_universalSigma11 {α : Type*} [Primcodable α] (p : α → Prop) :
+    IsSigma11 p ↔ ∃ e : ℕ, ∀ a, p a ↔ universalSigma11 (e, a) := by
+  rw [isSigma11_iff]
+  exact ⟨fun ⟨c, hc⟩ => ⟨encode c, fun a => by simpa [universalSigma11] using hc a⟩,
     fun ⟨e, he⟩ => ⟨ofNat Code e, he⟩⟩
 
-/-- The diagonal complement of `universalSigma11Nat` is `Π¹₁`. -/
-theorem isPi11_diag_not_universalSigma11Nat :
-    IsPi11 fun n => ¬ universalSigma11Nat (n, n) :=
-  isPi11_not_iff.2 (isSigma11_universalSigma11Nat.preimage (Computable.id.pair Computable.id))
+/-- The diagonal complement of `universalSigma11` on `ℕ` is `Π¹₁`. -/
+theorem isPi11_diag_not_universalSigma11 :
+    IsPi11 fun n : ℕ => ¬ universalSigma11 (n, n) :=
+  isPi11_not_iff.2 (isSigma11_universalSigma11.preimage (Computable.id.pair Computable.id))
 
-/-- The diagonal complement of `universalSigma11Nat` is not `Σ¹₁`, separating `Σ¹₁` from
+/-- The diagonal complement of `universalSigma11` on `ℕ` is not `Σ¹₁`, separating `Σ¹₁` from
 `Π¹₁`. -/
-theorem not_isSigma11_diag_not_universalSigma11Nat :
-    ¬ IsSigma11 fun n => ¬ universalSigma11Nat (n, n) := by
+theorem not_isSigma11_diag_not_universalSigma11 :
+    ¬ IsSigma11 fun n : ℕ => ¬ universalSigma11 (n, n) := by
   intro h
-  obtain ⟨e, he⟩ := (isSigma11_iff_exists_section_universalSigma11Nat _).1 h
+  obtain ⟨e, he⟩ := (isSigma11_iff_exists_section_universalSigma11 _).1 h
   exact iff_not_self (he e).symm
 
 namespace AnalyticalPointset
@@ -86,6 +96,12 @@ namespace AnalyticalPointset
 /-- The universal lightface `Σ¹₁` pointset on `(ℕ × α) × (ℕ → ℕ)`. -/
 def universalSigma11 {α : Type*} [Primcodable α] (q : (ℕ × α) × (ℕ → ℕ)) : Prop :=
   ∃ x : ℕ → ℕ, ¬ (Code.eval (join q.2 x : ℕ →. ℕ) (ofNat Code q.1.1) (encode q.1.2)).Dom
+
+/-- Membership characterization of `TauCeti.AnalyticalPointset.universalSigma11`. -/
+theorem universalSigma11_iff {α : Type*} [Primcodable α] {e : ℕ} {a : α} {y : ℕ → ℕ} :
+    universalSigma11 ((e, a), y) ↔
+      ∃ x : ℕ → ℕ, ¬ (Code.eval (join y x : ℕ →. ℕ) (ofNat Code e) (encode a)).Dom :=
+  Iff.rfl
 
 /-- `AnalyticalPointset.universalSigma11` is itself `Σ¹₁`. -/
 theorem isSigma11_universalSigma11 {α : Type*} [Primcodable α] :
@@ -104,6 +120,12 @@ theorem isSigma11_iff_exists_section_universalSigma11 {α : Type*} [Primcodable 
 /-- The universal relativized `Σ¹₁(z)` pointset on `(ℕ × α) × (ℕ → ℕ)`. -/
 def universalSigma11In {α : Type*} [Primcodable α] (z : ℕ → ℕ) (q : (ℕ × α) × (ℕ → ℕ)) : Prop :=
   universalSigma11 (q.1, join z q.2)
+
+/-- Section characterization of `TauCeti.AnalyticalPointset.universalSigma11In`. -/
+theorem universalSigma11In_iff {α : Type*} [Primcodable α] {z : ℕ → ℕ} {e : ℕ} {a : α}
+    {y : ℕ → ℕ} :
+    universalSigma11In z ((e, a), y) ↔ universalSigma11 ((e, a), join z y) :=
+  Iff.rfl
 
 /-- `AnalyticalPointset.universalSigma11In z` is itself `Σ¹₁(z)`. -/
 theorem isSigma11In_universalSigma11In {α : Type*} [Primcodable α] (z : ℕ → ℕ) :
@@ -125,23 +147,25 @@ theorem isSigma11In_iff_exists_section_universalSigma11In {α : Type*} [Primcoda
 def universalSigma11Baire (q : ℕ × (ℕ → ℕ)) : Prop :=
   universalSigma11 ((q.1, ()), q.2)
 
+/-- Section characterization of `TauCeti.AnalyticalPointset.universalSigma11Baire`. -/
+theorem universalSigma11Baire_iff {e : ℕ} {y : ℕ → ℕ} :
+    universalSigma11Baire (e, y) ↔ universalSigma11 ((e, ()), y) :=
+  Iff.rfl
+
 /-- `AnalyticalPointset.universalSigma11Baire` is itself `Σ¹₁`. -/
 theorem isSigma11_universalSigma11Baire : IsSigma11 universalSigma11Baire :=
   isSigma11_universalSigma11.preimage_fst (Computable.id.pair (Computable.const ()))
-
-/-- A subset of Baire space is lightface `Σ¹₁` exactly when it is a section of
-`universalSigma11Baire`. -/
-theorem isSigma11_unit_iff_exists_section_universalSigma11Baire (A : Set (ℕ → ℕ)) :
-    IsSigma11 (fun q : Unit × (ℕ → ℕ) => q.2 ∈ A) ↔
-      ∃ e : ℕ, ∀ y, y ∈ A ↔ universalSigma11Baire (e, y) := by
-  simpa [universalSigma11Baire, Unique.forall_iff] using
-    isSigma11_iff_exists_section_universalSigma11 (fun q : Unit × (ℕ → ℕ) => q.2 ∈ A)
 
 end AnalyticalPointset
 
 /-- The universal relativized `Σ¹₁(z)` subset of `ℕ × α`. -/
 def universalSigma11In {α : Type*} [Primcodable α] (z : ℕ → ℕ) (p : ℕ × α) : Prop :=
   AnalyticalPointset.universalSigma11 (p, z)
+
+/-- Section characterization of `TauCeti.universalSigma11In`. -/
+theorem universalSigma11In_iff {α : Type*} [Primcodable α] {z : ℕ → ℕ} {e : ℕ} {a : α} :
+    universalSigma11In z (e, a) ↔ AnalyticalPointset.universalSigma11 ((e, a), z) :=
+  Iff.rfl
 
 /-- `universalSigma11In z` is itself `Σ¹₁(z)`. -/
 theorem isSigma11In_universalSigma11In {α : Type*} [Primcodable α] (z : ℕ → ℕ) :
@@ -163,3 +187,16 @@ theorem isSigma11In_iff_exists_section_universalSigma11In {α : Type*} [Primcoda
         ⟨e, fun _ _ => Iff.rfl⟩, he⟩
 
 end TauCeti
+
+namespace Set
+
+/-- A subset of Baire space is lightface `Σ¹₁` exactly when it is a section of
+`TauCeti.AnalyticalPointset.universalSigma11Baire`. -/
+theorem isSigma11_unit_iff_exists_section_universalSigma11Baire (A : Set (ℕ → ℕ)) :
+    TauCeti.AnalyticalPointset.IsSigma11 (fun q : Unit × (ℕ → ℕ) => q.2 ∈ A) ↔
+      ∃ e : ℕ, ∀ y, y ∈ A ↔ TauCeti.AnalyticalPointset.universalSigma11Baire (e, y) := by
+  simpa [TauCeti.AnalyticalPointset.universalSigma11Baire, Unique.forall_iff] using
+    TauCeti.AnalyticalPointset.isSigma11_iff_exists_section_universalSigma11
+      (fun q : Unit × (ℕ → ℕ) => q.2 ∈ A)
+
+end Set
