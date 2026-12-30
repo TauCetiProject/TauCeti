@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SectionProduct
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Section
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
@@ -105,6 +105,13 @@ variable (h : ∀ y : K, 1 ⊗ₜ[R] y ∈
 theorem normalizedProduct_toIdeal : (I.normalizedProduct φ h hnorm).toIdeal =
     RingHom.ker ((CommHopfAlgCat.mkQuotient H I).sectionProductAlgHom φ.toAlgHom).toRingHom :=
   AlgHom.kerOfPointsSubgroup_toIdeal _ _ _ _
+
+/-- A function on `G` lies in the Hopf ideal of `N T` exactly when its pullback to `N × T`
+vanishes. -/
+@[simp]
+theorem mem_normalizedProduct_iff {x : H} : x ∈ I.normalizedProduct φ h hnorm ↔
+    (CommHopfAlgCat.mkQuotient H I).sectionProductAlgHom φ.toAlgHom x = 0 :=
+  AlgHom.mem_kerOfPointsSubgroup_iff _ _ _ _
 
 /-- The points of `N T` are the products of a point of `N` and a point of `T`, over value algebras
 in every universe. -/

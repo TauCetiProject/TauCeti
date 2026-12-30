@@ -108,6 +108,12 @@ noncomputable def ofIdealOfPointsSubgroup (I : Ideal H)
 theorem ofIdealOfPointsSubgroup_toIdeal (I : Ideal H) (S hS) :
     (ofIdealOfPointsSubgroup (R := R) I S hS).toIdeal = I := (rfl)
 
+/-- The pointwise construction has the same elements as the defining ideal. -/
+@[simp]
+theorem mem_ofIdealOfPointsSubgroup_iff (I : Ideal H) (S hS) {x : H} :
+    x ∈ ofIdealOfPointsSubgroup (R := R) I S hS ↔ x ∈ I := by
+  rw [← mem_toIdeal, ofIdealOfPointsSubgroup_toIdeal]
+
 /-- **The scheme-theoretic image of a point family is a closed subgroup.** Let `p : H →ₐ[R] P` be
 an algebra map such that, over every value algebra `A`, the specializations `f ∘ p` of `p` along
 algebra maps `f : P → A` form a subgroup `S A` of the points. If `p` is surjective, then its kernel
@@ -126,6 +132,14 @@ theorem _root_.AlgHom.kerOfPointsSubgroup_toIdeal {P : Type*} [CommRing P] [Alge
     (p : H →ₐ[R] P) (hp : Function.Surjective p) (S hS) :
     (p.kerOfPointsSubgroup hp S hS).toIdeal = RingHom.ker (p : H →+* P) :=
   ofIdealOfPointsSubgroup_toIdeal _ _ _
+
+/-- A function lies in the Hopf ideal of a surjective point family exactly when the family kills
+it. -/
+@[simp]
+theorem _root_.AlgHom.mem_kerOfPointsSubgroup_iff {P : Type*} [CommRing P] [Algebra R P]
+    (p : H →ₐ[R] P) (hp : Function.Surjective p) (S hS) {x : H} :
+    x ∈ p.kerOfPointsSubgroup hp S hS ↔ p x = 0 := by
+  rw [← mem_toIdeal, AlgHom.kerOfPointsSubgroup_toIdeal, RingHom.mem_ker, AlgHom.coe_toRingHom]
 
 /-- The points of the Hopf ideal of a surjective point family are the specializations of the family,
 over value algebras in every universe. -/

@@ -225,6 +225,14 @@ theorem ker_rootProductPullback :
     (D.mem_quotientPointsSubgroup_unipotentIdeal_iff degree g).trans
       (D.exists_comp_rootProductPullback_eq_iff degree hl hmem g).symm).symm
 
+include hl hmem in
+/-- A function on `G_D` lies in the Hopf ideal of `U_degree` exactly when it vanishes on the ordered
+product of the root subgroups along any one enumeration `l` of the roots of positive degree. -/
+theorem mem_unipotentIdeal_iff {x : D.coordinateHopfAlgebra} :
+    x ∈ D.unipotentIdeal degree ↔ D.rootProductPullback l x = 0 := by
+  rw [← HopfIdeal.mem_toIdeal, ← D.ker_rootProductPullback degree hl hmem, RingHom.mem_ker,
+    AlgHom.coe_toRingHom]
+
 /-- **The coordinate ring of the unipotent subgroup scheme is a polynomial ring over `ℤ`**, for
 every enumeration `l` of the roots of positive degree: the variable of `γ` is the coordinate of the
 factor `x_γ` in the ordered product along `l`. -/
