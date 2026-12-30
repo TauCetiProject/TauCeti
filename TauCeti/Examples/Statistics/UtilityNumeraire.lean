@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Bernoulli
+public import TauCeti.Examples.Statistics.EVarUtility
 public import TauCeti.Statistics.EValue.Numeraire.Basic
 public import TauCeti.Topology.UnitInterval.Quarter
 import TauCeti.Examples.Statistics.EValue
@@ -17,8 +18,8 @@ import TauCeti.Probability.Distributions.Bernoulli.Basic
 * For the null `{Ber (1/4)}` and the alternative `Ber (1/2)`, the numeraire e-variable has the
   values `2` at `true` and `2/3` at `false`. This is the likelihood ratio.
 * For the empty null, the constant `∞` is a numeraire e-variable.
-* The constant `0` is a utility, for which every element of every set of functions is a numeraire.
-  So the uniqueness of numeraires needs a hypothesis on the derivative of the utility.
+* For the utility `0`, every element of every set of functions is a numeraire. So the
+  uniqueness of numeraires needs a hypothesis on the derivative of the utility.
 -/
 
 public section
@@ -54,22 +55,12 @@ theorem isNumeraire_bernoulliMeasure_quarter :
 example {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧) : IsNumeraire (fun _ ↦ ∞) ∅ P :=
   isNumeraireFor_of_ae_eq_top (by simp) (isEVar_empty_iff.2 measurable_const) (by simp)
 
-/-! ### A constant utility -/
+/-! ### The zero utility -/
 
-/-- The constant `0`, as a utility. -/
-noncomputable def zeroUtility : EVarUtility :=
-  .ofConcaveOn (fun _ ↦ 0) (fun _ ↦ 0) continuous_const (fun _ _ ↦ EReal.coe_zero.symm)
-    monotoneOn_const (concaveOn_const 0 (convex_Ioi 0)) (differentiableOn_const 0)
-
-/-- The derivative of the constant utility vanishes. -/
-theorem deriv_zeroUtility : zeroUtility.deriv = fun _ ↦ 0 :=
-  zeroUtility.deriv_eq_of_hasDerivAt (g := fun _ ↦ 0) (g' := fun _ ↦ 0) continuous_const
-    (fun _ _ ↦ by rw [zeroUtility, EVarUtility.ofConcaveOn_apply, EReal.coe_zero])
-    (fun x _ ↦ hasDerivAt_const x 0) (by simp)
-
-/-- Every element of every set of functions is a numeraire for the constant utility. -/
-theorem isNumeraireFor_zeroUtility {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧)
-    {𝓔 : Set (𝓧 → ℝ≥0∞)} {X : 𝓧 → ℝ≥0∞} (hX : X ∈ 𝓔) : IsNumeraireFor zeroUtility X 𝓔 P := by
-  refine ⟨hX, fun Y _ ↦ ?_, fun Y _ ↦ ?_⟩ <;> simp [deriv_zeroUtility, erealIntegral_def]
+/-- Every element of every set of functions is a numeraire for the utility `0`. -/
+theorem isNumeraireFor_zero {𝓧 : Type*} [MeasurableSpace 𝓧] (P : Measure 𝓧)
+    {𝓔 : Set (𝓧 → ℝ≥0∞)} {X : 𝓧 → ℝ≥0∞} (hX : X ∈ 𝓔) :
+    IsNumeraireFor EVarUtility.zero X 𝓔 P := by
+  refine ⟨hX, fun Y _ ↦ ?_, fun Y _ ↦ ?_⟩ <;> simp [EVarUtility.deriv_zero, erealIntegral_def]
 
 end TauCeti.Examples.UtilityNumeraire
