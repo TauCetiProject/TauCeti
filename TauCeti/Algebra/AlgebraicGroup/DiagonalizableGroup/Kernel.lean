@@ -112,20 +112,6 @@ theorem mkQuotient_comp_kernelCoordinateIso_hom :
       CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R (QuotientGroup.mk' p.range)) :=
   CommHopfAlgCat.Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom _ _ _
 
-/-- The kernel of `D(N) → D(M)` is finite over the base when the cokernel of `M → N` is finite. -/
-instance moduleFinite_kernelCoordinate [Finite (N ⧸ p.range)] :
-    Module.Finite R
-      (MonoidAlgebra R N ⧸ (CommHopfAlgCat.kernelHopfIdeal
-        (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p))).toIdeal) :=
-  .equiv (CommHopfAlgCat.ofIso (kernelCoordinateIso R p)).toAlgEquiv.toLinearEquiv.symm
-
-/-- The coordinate algebra of the kernel of `D(N) → D(M)` is a free module over the base. -/
-instance moduleFree_kernelCoordinate :
-    Module.Free R
-      (MonoidAlgebra R N ⧸ (CommHopfAlgCat.kernelHopfIdeal
-        (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p))).toIdeal) :=
-  .of_equiv (CommHopfAlgCat.ofIso (kernelCoordinateIso R p)).toAlgEquiv.toLinearEquiv.symm
-
 /-- Over a nonzero base, the kernel of a diagonalizable-group morphism is finite if and
 only if the cokernel of its character homomorphism is finite. -/
 theorem moduleFinite_kernelCoordinate_iff [Nontrivial R] :
