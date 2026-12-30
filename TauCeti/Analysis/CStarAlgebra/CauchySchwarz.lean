@@ -28,6 +28,8 @@ is proved first.
 
 * `Finset.norm_sum_mul_sq_le`: `‖∑ aₖ bₖ‖² ≤ ‖∑ aₖ aₖ⋆‖ ‖∑ bₖ⋆ bₖ‖`.
 * `Finset.norm_sum_mul_mul_sq_le`: `‖∑ aₖ x bₖ‖² ≤ ‖∑ aₖ aₖ⋆‖ ‖x‖² ‖∑ bₖ⋆ bₖ‖`.
+* `Finset.norm_sum_smul_le_of_nonneg`: `‖∑ cₖ • aₖ‖ ≤ M ‖∑ aₖ‖` for nonnegative `aₖ` and
+  `‖cₖ‖ ≤ M`.
 
 ## References
 
@@ -81,5 +83,42 @@ theorem norm_sum_mul_mul_sq_le (s : Finset ι) (a b : ι → D) (x : D) :
     rw [norm_smul, norm_norm, CStarRing.norm_self_mul_star, sq, mul_comm]
   refine (norm_sum_mul_sq_le s (fun k => a k * x) b).trans ?_
   gcongr
+
+/-- For nonnegative elements `a i` in a C⋆-algebra and complex scalars `c i` with `‖c i‖ ≤ M`
+(where `0 ≤ M`), `‖∑ i ∈ s, c i • a i‖ ≤ M * ‖∑ i ∈ s, a i‖`. -/
+theorem norm_sum_smul_le_of_nonneg (s : Finset ι) (c : ι → ℂ) (a : ι → D)
+    (ha : ∀ i ∈ s, 0 ≤ a i) {M : ℝ} (hM : 0 ≤ M) (hc : ∀ i ∈ s, ‖c i‖ ≤ M) :
+    ‖∑ i ∈ s, c i • a i‖ ≤ M * ‖∑ i ∈ s, a i‖ := by
+  classical
+  choose r hr using fun i : s => CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (ha i i.property)
+  let b : ι → D := fun i => if hi : i ∈ s then r ⟨i, hi⟩ else 0
+  have hb {i : ι} (hi : i ∈ s) : star (b i) * b i = a i := by
+    simp only [b, hi, ↓reduceDIte]
+    exact (hr ⟨i, hi⟩).symm
+  have hAB : ∑ i ∈ s, (c i • star (b i)) * b i = ∑ i ∈ s, c i • a i :=
+    Finset.sum_congr rfl fun i hi => by rw [smul_mul_assoc, hb hi]
+  have hBB : ∑ i ∈ s, star (b i) * b i = ∑ i ∈ s, a i :=
+    Finset.sum_congr rfl fun i hi => hb hi
+  have hAA_le : ∑ i ∈ s, (c i • star (b i)) * star (c i • star (b i)) ≤
+      (M ^ 2 : ℝ) • ∑ i ∈ s, a i := by
+    rw [Finset.smul_sum]
+    refine Finset.sum_le_sum fun i hi => ?_
+    rw [star_smul, star_star, smul_mul_smul_comm, hb hi]
+    have hcoeff : c i * star (c i) = ((‖c i‖ ^ 2 : ℝ) : ℂ) := by
+      rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    rw [hcoeff, Complex.coe_smul]
+    exact smul_le_smul_of_nonneg_right
+      (pow_le_pow_left₀ (norm_nonneg _) (hc i hi) 2) (ha i hi)
+  have hAA_nonneg : 0 ≤ ∑ i ∈ s, (c i • star (b i)) * star (c i • star (b i)) :=
+    Finset.sum_nonneg fun _ _ => mul_star_self_nonneg _
+  have hnorm_AA : ‖∑ i ∈ s, (c i • star (b i)) * star (c i • star (b i))‖ ≤
+      M ^ 2 * ‖∑ i ∈ s, a i‖ := by
+    refine (CStarAlgebra.norm_le_norm_of_le_of_nonneg hAA_le hAA_nonneg).trans_eq ?_
+    rw [norm_smul, Real.norm_of_nonneg (sq_nonneg M)]
+  have hcs := norm_sum_mul_sq_le s (fun i => c i • star (b i)) b
+  rw [hAB, hBB] at hcs
+  have hsq : ‖∑ i ∈ s, c i • a i‖ ^ 2 ≤ (M * ‖∑ i ∈ s, a i‖) ^ 2 :=
+    hcs.trans ((mul_le_mul_of_nonneg_right hnorm_AA (norm_nonneg _)).trans_eq (by ring))
+  exact (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hM (norm_nonneg _))).mp hsq
 
 end Finset

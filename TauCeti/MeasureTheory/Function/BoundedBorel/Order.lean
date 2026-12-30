@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
 import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
@@ -32,6 +33,11 @@ against a positive operator-valued measure defines a positive, hence completely 
 * `TauCeti.BoundedBorelFunction.ofRealFunction_nonneg_iff`: positivity for real-valued symbols.
 * `TauCeti.BoundedBorelFunction.indicator_one_nonneg` and
   `TauCeti.BoundedBorelFunction.indicator_one_le_one`: indicators of measurable sets are effects.
+* `CStarMatrix.evalMatrix`, `CStarMatrix.measurable_evalMatrix`,
+  `CStarMatrix.norm_ofMatrix_evalMatrix_le`, `CStarMatrix.exists_bound_evalMatrix`,
+  `CStarMatrix.exists_bound_entry_iff_ofMatrix`, `CStarMatrix.ofBoundedMeasurableMatrix`,
+  `CStarMatrix.evalMatrix_injective`, `CStarMatrix.mem_range_evalMatrix_iff`: correspondence
+  between matrices over `BoundedBorelFunction X` and bounded measurable matrix-valued functions.
 * `CStarMatrix.nonneg_iff_forall_eval_posSemidef`: a matrix over `BoundedBorelFunction X`
   is positive iff it is pointwise positive semidefinite.
 -/
@@ -89,36 +95,157 @@ theorem ofRealFunction_nonneg_iff {g : X → ℝ} (hg : Measurable g)
 
 /-- The indicator of a measurable set is nonnegative. -/
 theorem indicator_one_nonneg (s : Set X) (hs : MeasurableSet s) :
-    0 ≤ indicator s hs 1 := by
-  rw [nonneg_iff]
-  intro x
-  by_cases hx : x ∈ s <;> simp [hx]
+    0 ≤ indicator s hs 1 :=
+  ((IsStarProjection.one _).map (indicator s hs)).nonneg
 
 /-- The indicator of a measurable set is bounded above by `1`. -/
 theorem indicator_one_le_one (s : Set X) (hs : MeasurableSet s) :
-    indicator s hs 1 ≤ 1 := by
-  rw [le_iff]
-  intro x
-  by_cases hx : x ∈ s <;> simp [hx]
+    indicator s hs 1 ≤ 1 :=
+  ((IsStarProjection.one _).map (indicator s hs)).le_one
 
 end TauCeti.BoundedBorelFunction
 
 namespace CStarMatrix
 
+/-- Evaluate a matrix of bounded Borel symbols pointwise to obtain a matrix-valued function. -/
+def evalMatrix {X m n : Type*} [MeasurableSpace X]
+    (M : CStarMatrix m n (TauCeti.BoundedBorelFunction X)) (x : X) : Matrix m n ℂ :=
+  Matrix.of fun i j => M i j x
+
+/-- Entrywise evaluation of `CStarMatrix.evalMatrix`. -/
+@[simp]
+theorem evalMatrix_apply {X m n : Type*} [MeasurableSpace X]
+    (M : CStarMatrix m n (TauCeti.BoundedBorelFunction X)) (x : X) (i : m) (j : n) :
+    M.evalMatrix x i j = M i j x :=
+  (rfl)
+
+/-- Pointwise evaluation of a matrix of bounded Borel symbols is measurable. -/
+theorem measurable_evalMatrix {X m n : Type*} [MeasurableSpace X]
+    (M : CStarMatrix m n (TauCeti.BoundedBorelFunction X)) : Measurable M.evalMatrix :=
+  Matrix.measurable_iff.mpr fun i j => (M i j).measurable
+
+/-- Pointwise evaluation is contractive for the C⋆-matrix norm. -/
+theorem norm_ofMatrix_evalMatrix_le {X n : Type*} [MeasurableSpace X] [Fintype n]
+    (M : CStarMatrix n n (TauCeti.BoundedBorelFunction X)) (x : X) :
+    ‖ofMatrix (M.evalMatrix x)‖ ≤ ‖M‖ := by
+  have heq : ofMatrix (M.evalMatrix x) =
+      mapₙₐ (TauCeti.BoundedBorelFunction.evalStarAlgHom x).toNonUnitalStarAlgHom M := by
+    ext i j
+    simp [CStarMatrix.mapₙₐ_apply, CStarMatrix.ofMatrix_apply]
+  rw [heq]
+  exact NonUnitalStarAlgHom.norm_apply_le _ M
+
+/-- A finite matrix of bounded Borel symbols has uniformly bounded entries. -/
+theorem exists_bound_evalMatrix {X m n : Type*} [MeasurableSpace X] [Finite m] [Finite n]
+    (M : CStarMatrix m n (TauCeti.BoundedBorelFunction X)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖M.evalMatrix x i j‖ ≤ C := by
+  have : Fintype m := Fintype.ofFinite m
+  have : Fintype n := Fintype.ofFinite n
+  refine ⟨∑ i, ∑ j, ‖M i j‖, Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
+    norm_nonneg _, fun x i j => ?_⟩
+  refine (TauCeti.BoundedBorelFunction.norm_coe_le_norm (M i j) x).trans ?_
+  exact (Finset.single_le_sum (fun _ _ => norm_nonneg _) (Finset.mem_univ j)).trans
+    (Finset.single_le_sum (fun _ _ => Finset.sum_nonneg fun _ _ => norm_nonneg _)
+      (Finset.mem_univ i))
+
+/-- For finite index types, uniform entrywise boundedness of a matrix-valued function is
+equivalent to uniform boundedness in the C⋆-matrix norm. -/
+theorem exists_bound_entry_iff_ofMatrix {X m n : Type*} [Fintype m] [Fintype n]
+    (F : X → Matrix m n ℂ) :
+    (∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖F x i j‖ ≤ C) ↔
+      ∃ C : ℝ, 0 ≤ C ∧ ∀ x, ‖ofMatrix (F x)‖ ≤ C := by
+  classical
+  refine ⟨fun ⟨C, hC, h⟩ => ⟨C * ∑ i : m, ∑ j : n, ‖ofMatrix (Matrix.single i j (1 : ℂ))‖,
+    mul_nonneg hC (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => norm_nonneg _),
+    fun x => ?_⟩, fun ⟨C, hC, h⟩ => ⟨C, hC, fun x i j => norm_entry_le_norm.trans (h x)⟩⟩
+  have hexp : ofMatrix (F x) =
+      ∑ i : m, ∑ j : n, F x i j • ofMatrix (Matrix.single i j (1 : ℂ)) := by
+    have hF : F x = ∑ i : m, ∑ j : n, F x i j • Matrix.single i j (1 : ℂ) := by
+      ext i j
+      simp [Matrix.sum_apply, Matrix.single_apply, ite_and]
+    let L := CStarMatrix.ofMatrixₗ (R := ℂ) (m := m) (n := n) (A := ℂ)
+    calc ofMatrix (F x) = L (F x) := rfl
+      _ = L (∑ i : m, ∑ j : n, F x i j • Matrix.single i j (1 : ℂ)) := congrArg L hF
+      _ = ∑ i : m, ∑ j : n, F x i j • ofMatrix (Matrix.single i j (1 : ℂ)) := by
+        rw [map_sum]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [map_sum]
+        exact Finset.sum_congr rfl fun j _ => map_smul L (F x i j) (Matrix.single i j (1 : ℂ))
+  rw [hexp, Finset.mul_sum]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+  rw [Finset.mul_sum]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+  rw [norm_smul]
+  exact mul_le_mul_of_nonneg_right (h x i j) (norm_nonneg _)
+
+/-- Bundle a bounded measurable matrix-valued function as a matrix of bounded Borel symbols. -/
+def ofBoundedMeasurableMatrix {X m n : Type*} [MeasurableSpace X]
+    (F : X → Matrix m n ℂ) (hF : Measurable F)
+    (hbound : ∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖F x i j‖ ≤ C) :
+    CStarMatrix m n (TauCeti.BoundedBorelFunction X) :=
+  ofMatrix (Matrix.of fun i j =>
+    TauCeti.BoundedBorelFunction.ofFunction (fun x => F x i j) hF.eval_matrix
+      (let ⟨C, hC, h⟩ := hbound; ⟨C, hC, fun x => h x i j⟩))
+
+/-- Entrywise evaluation of `CStarMatrix.ofBoundedMeasurableMatrix`. -/
+@[simp]
+theorem ofBoundedMeasurableMatrix_apply {X m n : Type*} [MeasurableSpace X]
+    (F : X → Matrix m n ℂ) (hF : Measurable F)
+    (hbound : ∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖F x i j‖ ≤ C) (i : m) (j : n) (x : X) :
+    ofBoundedMeasurableMatrix F hF hbound i j x = F x i j := by
+  simp [ofBoundedMeasurableMatrix]
+
+/-- Evaluating a bundled bounded measurable matrix-valued function recovers the function. -/
+@[simp]
+theorem evalMatrix_ofBoundedMeasurableMatrix {X m n : Type*} [MeasurableSpace X]
+    (F : X → Matrix m n ℂ) (hF : Measurable F)
+    (hbound : ∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖F x i j‖ ≤ C) :
+    (ofBoundedMeasurableMatrix F hF hbound).evalMatrix = F := by
+  ext x i j
+  simp [evalMatrix_apply]
+
+/-- Bundling the pointwise evaluation of a matrix of bounded Borel symbols recovers the matrix. -/
+@[simp]
+theorem ofBoundedMeasurableMatrix_evalMatrix {X m n : Type*} [MeasurableSpace X]
+    (M : CStarMatrix m n (TauCeti.BoundedBorelFunction X))
+    (hbound : ∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖M.evalMatrix x i j‖ ≤ C) :
+    ofBoundedMeasurableMatrix M.evalMatrix M.measurable_evalMatrix hbound = M := by
+  ext i j x
+  simp [evalMatrix_apply]
+
+/-- Pointwise evaluation is injective on matrices of bounded Borel symbols. -/
+theorem evalMatrix_injective {X m n : Type*} [MeasurableSpace X] :
+    Function.Injective (evalMatrix (X := X) (m := m) (n := n)) := by
+  intro M N h
+  ext i j x
+  exact congrFun (congrFun (congrFun h x) i) j
+
+/-- For finite index types, the range of `CStarMatrix.evalMatrix` consists precisely of the
+uniformly bounded measurable matrix-valued functions. -/
+theorem mem_range_evalMatrix_iff {X m n : Type*} [MeasurableSpace X] [Finite m] [Finite n]
+    {F : X → Matrix m n ℂ} :
+    F ∈ Set.range (evalMatrix (X := X) (m := m) (n := n)) ↔
+      Measurable F ∧ ∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖F x i j‖ ≤ C :=
+  ⟨fun ⟨M, hM⟩ => hM ▸ ⟨M.measurable_evalMatrix, M.exists_bound_evalMatrix⟩,
+    fun ⟨hF, hbound⟩ => ⟨ofBoundedMeasurableMatrix F hF hbound,
+      evalMatrix_ofBoundedMeasurableMatrix F hF hbound⟩⟩
+
 /-- A matrix of bounded Borel symbols is positive in `CStarMatrix n n (BoundedBorelFunction X)`
 iff evaluating it at every point `x : X` produces a positive semidefinite complex matrix. -/
 theorem nonneg_iff_forall_eval_posSemidef {X n : Type*} [MeasurableSpace X] [Fintype n]
     (M : CStarMatrix n n (TauCeti.BoundedBorelFunction X)) :
-    0 ≤ M ↔ ∀ x : X, (Matrix.of fun i j => M i j x).PosSemidef := by
+    0 ≤ M ↔ ∀ x : X, (M.evalMatrix x).PosSemidef := by
   refine ⟨fun hM x => ?_, fun hM => ?_⟩
   · have hpos :
         0 ≤ M.map (CompletelyPositiveMap.ofClass (TauCeti.BoundedBorelFunction.evalStarAlgHom x)) :=
       (CompletelyPositiveMap.ofClass
         (TauCeti.BoundedBorelFunction.evalStarAlgHom x)).map_cstarMatrix_nonneg M hM
-    have heq : (Matrix.of fun i j => M i j x) =
-        M.map (CompletelyPositiveMap.ofClass (TauCeti.BoundedBorelFunction.evalStarAlgHom x)) := by
+    have heq : M.evalMatrix x =
+        CStarMatrix.ofMatrix.symm (M.map
+          (CompletelyPositiveMap.ofClass (TauCeti.BoundedBorelFunction.evalStarAlgHom x))) := by
       ext i j
-      simp [CompletelyPositiveMap.coe_ofClass, TauCeti.BoundedBorelFunction.evalStarAlgHom_apply]
+      simp [CStarMatrix.ofMatrix_symm_apply, CStarMatrix.map_apply,
+        CompletelyPositiveMap.coe_ofClass, TauCeti.BoundedBorelFunction.evalStarAlgHom_apply]
     rw [heq]
     exact CStarMatrix.nonneg_iff_posSemidef.mp hpos
   · rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]

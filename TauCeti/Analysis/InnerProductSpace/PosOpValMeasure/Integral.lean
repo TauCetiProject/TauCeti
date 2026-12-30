@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT-6
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Commutative
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Order
-import Mathlib.Analysis.Normed.Operator.Extend
-import Mathlib.MeasureTheory.Integral.FinMeasAdditive
 import TauCeti.Analysis.CStarAlgebra.CauchySchwarz
-import TauCeti.Analysis.InnerProductSpace.Positive.Basic
+import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Integration of bounded Borel symbols against a POVM
@@ -25,9 +23,8 @@ On a simple symbol `s`, the integral is the finite sum `∑ c ∈ s.range, c •
 This module implements the shared extension construction for both POVMs and PVMs (which
 specialize it in `TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Integral.lean` by adding
 multiplicativity): we build the simple-function integral via `SimpleFunc.setToSimpleFunc` and
-extend it by continuity via `LinearMap.extendOfNorm`. Writing
-`A i = CFC.sqrt (A i) * CFC.sqrt (A i)` for positive operators summing to `1`, the C⋆-algebra
-Cauchy–Schwarz inequality (`Finset.norm_sum_mul_sq_le`) gives the contraction bound
+extend it by continuity via `LinearMap.extendOfNorm`. The C⋆-algebra norm bound
+`Finset.norm_sum_smul_le_of_nonneg` gives the contraction bound
 `‖E.simpleIntegral s‖ ≤ ‖s‖` for the supremum norm. Simple symbols are dense in
 `BoundedBorelFunction X`, so the integral extends uniquely by continuity (`LinearMap.extendOfNorm`)
 to a bounded linear map whose diagonal matrix elements are Bochner integrals against `E.diag ξ`.
@@ -46,6 +43,9 @@ domain (`PositiveLinearMap.toCompletelyPositiveMapOfCommDomain`).
 * `TauCeti.PosOpValMeasure.integral_ofSimpleFunc`, `integral_ofSimpleFunc_map`,
   `integral_indicator`, `integral_one`, `integral_algebraMap`: values on simple symbols,
   partitioned symbols, indicators, the unit, and scalars.
+* `TauCeti.PosOpValMeasure.integral_mem_closure_span_effect`,
+  `topologicalClosure_span_integral_eq`, `intertwines_integral_of_intertwines_effect`: closed-span
+  and intertwining properties for bounded Borel integrals.
 * `TauCeti.PosOpValMeasure.integral_diag_eq_inner_integral`: diagonal matrix elements are
   integrals against `E.diag ξ`.
 * `TauCeti.PosOpValMeasure.compress_integral`, `integral_map`: compatibility with isometric
@@ -134,16 +134,10 @@ theorem sum_effect_preimage_singleton (E : PosOpValMeasure X H) {α : Type*}
     (s : SimpleFunc X α) :
     ∑ c ∈ s.range, E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c) = 1 := by
   refine ContinuousLinearMap.eq_of_diagonal _ _ fun ξ => ?_
-  have hmeas := (s.sum_range_measure_preimage_singleton (E.diag ξ)).symm
-  have hsum_eq : ∑ c ∈ s.range, (((E.diag ξ) (s ⁻¹' {c})).toReal : ℂ) =
-      (((E.diag ξ) Set.univ).toReal : ℂ) := by
-    rw [hmeas, ENNReal.toReal_sum (fun c _ => measure_ne_top _ _)]
-    push_cast
-    rfl
   rw [sum_apply, inner_sum]
-  simp_rw [E.inner_effect]
-  rw [hsum_eq, ← E.inner_effect Set.univ MeasurableSet.univ ξ, E.effect_univ,
-    ContinuousLinearMap.id_apply, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply]
+  simp only [E.inner_effect, ← measureReal_def, ← Complex.ofReal_sum]
+  rw [sum_measureReal_preimage_singleton s.range (fun c _ => s.measurableSet_fiber c)]
+  simp [SimpleFunc.coe_range, Set.preimage_range, ContinuousLinearMap.one_def]
 
 /-- Diagonal matrix elements of the integral of a simple symbol are integrals against `E.diag ξ`. -/
 private theorem integral_diag_eq_inner_simpleIntegral (E : PosOpValMeasure X H)
@@ -152,54 +146,19 @@ private theorem integral_diag_eq_inner_simpleIntegral (E : PosOpValMeasure X H)
     SimpleFunc.integral_eq, simpleIntegral_apply]
   simp [inner_sum, inner_smul_right, E.inner_effect, measureReal_def, mul_comm]
 
-/-- If positive operators `A i` over `s` sum to `1` and `‖c i‖ ≤ M` on `s` (with `0 ≤ M`), then
-`‖∑ i ∈ s, c i • A i‖ ≤ M`, via the C⋆-algebra Cauchy–Schwarz inequality on `CFC.sqrt (A i)`. -/
-private theorem norm_sum_smul_le_of_nonneg_of_sum_eq_one {ι : Type*} (s : Finset ι) (c : ι → ℂ)
-    (A : ι → H →L[ℂ] H) (hA : ∀ i ∈ s, 0 ≤ A i) (hsum : ∑ i ∈ s, A i = 1)
-    {M : ℝ} (hM : 0 ≤ M) (hc : ∀ i ∈ s, ‖c i‖ ≤ M) :
-    ‖∑ i ∈ s, c i • A i‖ ≤ M := by
-  let r : ι → H →L[ℂ] H := fun i => CFC.sqrt (A i)
-  have hr_sq {i : ι} (hi : i ∈ s) : r i * r i = A i := CFC.sqrt_mul_sqrt_self (A i) (hA i hi)
-  have hr_star (i : ι) : star (r i) = r i :=
-    (IsSelfAdjoint.of_nonneg (CFC.sqrt_nonneg (A i))).star_eq
-  have hAB : ∑ i ∈ s, (c i • r i) * r i = ∑ i ∈ s, c i • A i :=
-    Finset.sum_congr rfl fun i hi => by rw [smul_mul_assoc, hr_sq hi]
-  have hBB : ∑ i ∈ s, star (r i) * r i = 1 := by
-    rw [← hsum]
-    exact Finset.sum_congr rfl fun i hi => by rw [hr_star, hr_sq hi]
-  have hAA_le : ∑ i ∈ s, (c i • r i) * star (c i • r i) ≤ (M ^ 2 : ℝ) • (1 : H →L[ℂ] H) := by
-    rw [← hsum, Finset.smul_sum]
-    refine Finset.sum_le_sum fun i hi => ?_
-    rw [star_smul, hr_star, smul_mul_smul_comm, hr_sq hi]
-    have hcoeff : c i * star (c i) = ((‖c i‖ ^ 2 : ℝ) : ℂ) := by
-      rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    rw [hcoeff, Complex.coe_smul]
-    exact smul_le_smul_of_nonneg_right
-      (pow_le_pow_left₀ (norm_nonneg _) (hc i hi) 2) (hA i hi)
-  have hAA_nonneg : 0 ≤ ∑ i ∈ s, (c i • r i) * star (c i • r i) :=
-    Finset.sum_nonneg fun _ _ => mul_star_self_nonneg _
-  have hnorm_AA : ‖∑ i ∈ s, (c i • r i) * star (c i • r i)‖ ≤ M ^ 2 := by
-    refine (ContinuousLinearMap.norm_le_norm_of_nonneg_of_le hAA_nonneg hAA_le).trans ?_
-    rw [norm_smul, Real.norm_of_nonneg (sq_nonneg M)]
-    exact mul_le_of_le_one_right (sq_nonneg M) ContinuousLinearMap.norm_id_le
-  have hcs := Finset.norm_sum_mul_sq_le s (fun i => c i • r i) r
-  rw [hAB, hBB] at hcs
-  have hsq : ‖∑ i ∈ s, c i • A i‖ ^ 2 ≤ M ^ 2 :=
-    hcs.trans ((mul_le_mul hnorm_AA ContinuousLinearMap.norm_id_le (norm_nonneg _)
-      (sq_nonneg M)).trans_eq (mul_one _))
-  exact (sq_le_sq₀ (norm_nonneg _) hM).mp hsq
-
 /-- The integral of a simple symbol is bounded in operator norm by its supremum norm, via the
-C⋆-algebra Cauchy–Schwarz inequality applied to the square roots of the fibre effects. -/
+C⋆-algebra Cauchy–Schwarz norm bound applied to the fibre effects. -/
 private theorem norm_simpleIntegral_le (E : PosOpValMeasure X H) (s : SimpleFunc X ℂ) :
     ‖E.simpleIntegral s‖ ≤ ‖BoundedBorelFunction.ofSimpleFunc s‖ := by
   rw [simpleIntegral_apply]
-  refine norm_sum_smul_le_of_nonneg_of_sum_eq_one s.range id
+  refine (Finset.norm_sum_smul_le_of_nonneg (D := H →L[ℂ] H) s.range id
     (fun c => E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c))
-    (fun _ _ => E.effect_nonneg _ _) (E.sum_effect_preimage_singleton s)
-    (norm_nonneg _) fun c hc => ?_
-  obtain ⟨x, hx⟩ := s.mem_range.mp hc
-  simpa [hx] using BoundedBorelFunction.norm_coe_le_norm (BoundedBorelFunction.ofSimpleFunc s) x
+    (fun _ _ => E.effect_nonneg _ _) (norm_nonneg (BoundedBorelFunction.ofSimpleFunc s))
+    fun c hc => ?_).trans ?_
+  · obtain ⟨x, hx⟩ := s.mem_range.mp hc
+    simpa [hx] using BoundedBorelFunction.norm_coe_le_norm (BoundedBorelFunction.ofSimpleFunc s) x
+  · rw [E.sum_effect_preimage_singleton s, ContinuousLinearMap.one_def]
+    exact mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le
 
 /-! ## Extension to all bounded Borel symbols -/
 
@@ -236,14 +195,11 @@ private theorem integralCLM_nonneg (E : PosOpValMeasure X H) {f : BoundedBorelFu
   rw [BoundedBorelFunction.nonneg_iff] at hf
   refine ContinuousLinearMap.nonneg_iff_isPositive.mpr
     ((ContinuousLinearMap.isPositive_iff_complex _).mpr fun ξ => ?_)
+  have hint : 0 ≤ ∫ x, f x ∂(E.diag ξ) := integral_nonneg (f := fun x => f x) hf
   have hdiag : ⟪E.integralCLM f ξ, ξ⟫_ℂ = starRingEnd ℂ (∫ x, f x ∂(E.diag ξ)) := by
     rw [E.integral_diag_eq_inner_integralCLM f ξ, inner_conj_symm]
-  have hint_eq : ∫ x, f x ∂(E.diag ξ) = ((∫ x, (f x).re ∂(E.diag ξ) : ℝ) : ℂ) := by
-    have hfun : (fun x => f x) = fun x => ((f x).re : ℂ) :=
-      funext fun x => Complex.ext rfl (Complex.nonneg_iff.mp (hf x)).2.symm
-    rw [hfun, integral_complex_ofReal]
-  rw [hdiag, hint_eq, Complex.conj_ofReal]
-  exact ⟨by simp, integral_nonneg fun x => (Complex.nonneg_iff.mp (hf x)).1⟩
+  rw [hdiag, Complex.eq_coe_norm_of_nonneg hint, Complex.conj_ofReal]
+  exact ⟨by simp, by simp⟩
 
 /-- The **integral** of a bounded Borel symbol against a POVM `E`, as a unital completely
 positive map `BoundedBorelFunction X →CP (H →L[ℂ] H)`. -/
@@ -298,14 +254,67 @@ theorem integral_ofSimpleFunc_map {β : Type*} (E : PosOpValMeasure X H) (s : Si
     (g : β → ℂ) :
     E.integral (BoundedBorelFunction.ofSimpleFunc (s.map g)) =
       ∑ c ∈ s.range, g c • E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
-  have h : BoundedBorelFunction.ofSimpleFunc (s.map g) = ∑ c ∈ s.range,
-      g c • BoundedBorelFunction.indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1 := by
-    ext x
-    rw [sum_apply, Finset.sum_eq_single_of_mem (s x) (s.mem_range_self x)]
-    · simp
-    · intro c _ hc
-      simp [Ne.symm hc]
-  simp [h, map_sum]
+  rw [s.map_eq_sum_restrict_const g, map_sum, map_sum]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [SimpleFunc.restrict_eq_piecewise _ (s.measurableSet_fiber c),
+    BoundedBorelFunction.ofSimpleFunc_piecewise_const_zero, map_smul, E.integral_indicator]
+
+/-- Every integral against `E` lies in the operator-norm closure of the complex linear span of the
+measurable-set effects of `E`. -/
+theorem integral_mem_closure_span_effect (E : PosOpValMeasure X H) (f : BoundedBorelFunction X) :
+    E.integral f ∈
+      closure (Submodule.span ℂ {p | ∃ B hB, E.effect B hB = p} : Set (H →L[ℂ] H)) := by
+  induction f using BoundedBorelFunction.denseRange_ofSimpleFunc.induction_on with
+  | hp => exact isClosed_closure.preimage E.continuous_integral
+  | ih s =>
+    refine subset_closure ?_
+    rw [integral_ofSimpleFunc]
+    exact Submodule.sum_mem _ fun c _ =>
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, _, rfl⟩)
+
+/-- For any POVM `E` and any family of vectors `v : ι → H`, the closed linear span of the bounded
+Borel integrals `E.integral g (v i)` equals the closed linear span of the effects
+`E.effect B hB (v i)`. -/
+theorem topologicalClosure_span_integral_eq {ι : Type*} (E : PosOpValMeasure X H) (v : ι → H) :
+    (Submodule.span ℂ {x : H |
+      ∃ (g : BoundedBorelFunction X) (i : ι), x = E.integral g (v i)}).topologicalClosure =
+    (Submodule.span ℂ {x : H |
+      ∃ (B : Set X) (hB : MeasurableSet B) (i : ι),
+        x = E.effect B hB (v i)}).topologicalClosure := by
+  refine le_antisymm ?_ ?_
+  · refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.mpr ?_)
+      (Submodule.isClosed_topologicalClosure _)
+    rintro _ ⟨g, i, rfl⟩
+    exact Continuous.apply_mem_of_mem_topologicalClosure_span
+      (f := ContinuousLinearMap.apply ℂ H (v i))
+      (ContinuousLinearMap.apply ℂ H (v i)).continuous
+      (Submodule.isClosed_topologicalClosure _)
+      (by
+        rintro _ ⟨B, hB, rfl⟩
+        exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨B, hB, i, rfl⟩))
+      (E.integral_mem_closure_span_effect g)
+  · refine Submodule.topologicalClosure_mono (Submodule.span_mono ?_)
+    rintro _ ⟨B, hB, i, rfl⟩
+    exact ⟨BoundedBorelFunction.indicator B hB 1, i, by simp⟩
+
+/-- If a bounded linear operator `U : H →L[ℂ] H'` intertwines the effects of two POVMs `E` and
+`F`, then it intertwines their bounded Borel integrals. -/
+theorem intertwines_integral_of_intertwines_effect
+    {H' : Type*} [NormedAddCommGroup H'] [InnerProductSpace ℂ H'] [CompleteSpace H']
+    (E : PosOpValMeasure X H) (F : PosOpValMeasure X H') (U : H →L[ℂ] H')
+    (hUEF : ∀ (B : Set X) (hB : MeasurableSet B) (x : H),
+      U (E.effect B hB x) = F.effect B hB (U x))
+    (g : BoundedBorelFunction X) (x : H) :
+    U (E.integral g x) = F.integral g (U x) := by
+  induction g using BoundedBorelFunction.denseRange_ofSimpleFunc.induction_on with
+  | hp =>
+    exact isClosed_eq
+      (U.continuous.comp (E.continuous_integral.clm_apply continuous_const))
+      (F.continuous_integral.clm_apply continuous_const)
+  | ih s =>
+    rw [E.integral_ofSimpleFunc, F.integral_ofSimpleFunc, sum_apply, sum_apply, map_sum]
+    refine Finset.sum_congr rfl fun c _ => ?_
+    simp [hUEF]
 
 /-- Integrating the constant symbol `1` gives the identity operator. -/
 @[simp]

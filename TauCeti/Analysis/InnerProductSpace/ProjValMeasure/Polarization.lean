@@ -6,7 +6,6 @@ Authors: Jon Crall, GPT-6
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic
-import TauCeti.MeasureTheory.VectorMeasure.Operations
 
 /-!
 # Polarized complex measures of a projection-valued measure
@@ -79,71 +78,49 @@ theorem polarizedComplexMeasure_apply (P : ProjValMeasure X H) (ψ ξ : H)
 theorem polarizedComplexMeasure_diag (P : ProjValMeasure X H) (ξ : H)
     (B : Set X) (hB : MeasurableSet B) :
     P.polarizedComplexMeasure ξ ξ B = (((P.diag ξ) B).toReal : ℂ) := by
-  rw [P.polarizedComplexMeasure_apply ξ ξ B hB, P.inner_proj B hB ξ]
+  simpa using P.toPosOpValMeasure.polarizedComplexMeasure_diag ξ B hB
 
 /-- On the diagonal, the polarized measure is the diagonal measure `P.diag ξ` regarded as a
 complex measure, that is, with the constant complex density `1`. -/
 theorem polarizedComplexMeasure_self_eq_withDensityᵥ (P : ProjValMeasure X H) (ξ : H) :
     P.polarizedComplexMeasure ξ ξ = (P.diag ξ).withDensityᵥ fun _ => (1 : ℂ) := by
-  ext B hB
-  rw [polarizedComplexMeasure_diag _ _ _ hB, withDensityᵥ_apply (integrable_const _) hB,
-    setIntegral_const, measureReal_def, Complex.real_smul, mul_one]
+  simpa using P.toPosOpValMeasure.polarizedComplexMeasure_self_eq_withDensityᵥ ξ
 
 /-- Polarizing against the zero vector in the first argument yields zero. -/
 @[simp]
 theorem polarizedComplexMeasure_zero_left (P : ProjValMeasure X H) (v : H) :
-    P.polarizedComplexMeasure 0 v = 0 := by
-  ext B hB
-  rw [P.polarizedComplexMeasure_apply (0 : H) v B hB]
-  simp
+    P.polarizedComplexMeasure 0 v = 0 :=
+  P.toPosOpValMeasure.polarizedComplexMeasure_zero_left v
 
 /-- Polarizing against the zero vector in the second argument yields zero. -/
 @[simp]
 theorem polarizedComplexMeasure_zero_right (P : ProjValMeasure X H) (u : H) :
-    P.polarizedComplexMeasure u 0 = 0 := by
-  ext B hB
-  rw [P.polarizedComplexMeasure_apply u (0 : H) B hB]
-  simp
+    P.polarizedComplexMeasure u 0 = 0 :=
+  P.toPosOpValMeasure.polarizedComplexMeasure_zero_right u
 
 /-- The complex measure is additive in its first (conjugate-linear) argument. -/
 theorem polarizedComplexMeasure_add_left (P : ProjValMeasure X H) (ψ ψ' ξ : H) :
     P.polarizedComplexMeasure (ψ + ψ') ξ =
       P.polarizedComplexMeasure ψ ξ + P.polarizedComplexMeasure ψ' ξ := by
-  ext B hB
-  have heval (u v : H) :
-      P.polarizedComplexMeasure u v B = ⟪u, P.proj B hB v⟫_ℂ :=
-    P.polarizedComplexMeasure_apply u v B hB
-  simp only [heval, _root_.add_apply, inner_add_left]
+  simpa using P.toPosOpValMeasure.polarizedComplexMeasure_add_left ψ ψ' ξ
 
 /-- The complex measure is additive in its second (linear) argument. -/
 theorem polarizedComplexMeasure_add_right (P : ProjValMeasure X H) (ψ ξ ξ' : H) :
     P.polarizedComplexMeasure ψ (ξ + ξ') =
       P.polarizedComplexMeasure ψ ξ + P.polarizedComplexMeasure ψ ξ' := by
-  ext B hB
-  have heval (u v : H) :
-      P.polarizedComplexMeasure u v B = ⟪u, P.proj B hB v⟫_ℂ :=
-    P.polarizedComplexMeasure_apply u v B hB
-  simp only [heval, _root_.add_apply, map_add, inner_add_right]
+  simpa using P.toPosOpValMeasure.polarizedComplexMeasure_add_right ψ ξ ξ'
 
 /-- The first argument of the polarized complex measure is conjugate-homogeneous. -/
 theorem polarizedComplexMeasure_smul_left (P : ProjValMeasure X H) (c : ℂ) (ψ ξ : H) :
     P.polarizedComplexMeasure (c • ψ) ξ =
       (star c) • P.polarizedComplexMeasure ψ ξ := by
-  ext B hB
-  have heval (u v : H) :
-      P.polarizedComplexMeasure u v B = ⟪u, P.proj B hB v⟫_ℂ :=
-    P.polarizedComplexMeasure_apply u v B hB
-  simp only [heval, _root_.smul_apply, inner_smul_left, starRingEnd_apply, smul_eq_mul]
+  simpa using P.toPosOpValMeasure.polarizedComplexMeasure_smul_left c ψ ξ
 
 /-- The second argument of the polarized complex measure is homogeneous. -/
 theorem polarizedComplexMeasure_smul_right (P : ProjValMeasure X H) (c : ℂ) (ψ ξ : H) :
     P.polarizedComplexMeasure ψ (c • ξ) =
       c • P.polarizedComplexMeasure ψ ξ := by
-  ext B hB
-  have heval (u v : H) :
-      P.polarizedComplexMeasure u v B = ⟪u, P.proj B hB v⟫_ℂ :=
-    P.polarizedComplexMeasure_apply u v B hB
-  simp only [heval, _root_.smul_apply, map_smul, inner_smul_right, smul_eq_mul]
+  simpa using P.toPosOpValMeasure.polarizedComplexMeasure_smul_right c ψ ξ
 
 /-- Swapping the two vectors conjugates the values of the polarized complex measure. -/
 @[simp]

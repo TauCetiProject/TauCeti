@@ -52,10 +52,12 @@ continuous extension from simple functions.
   its integral acts by that scalar on the range of the corresponding projection.
 * `ProjValMeasure.forall_commute_integral_iff`: an operator commutes with every integral iff it
   commutes with every projection.
+* `ProjValMeasure.intertwines_integral_of_intertwines_proj`: a bounded linear operator
+  intertwining the projections of two PVMs intertwines their bounded Borel integrals.
 * `ProjValMeasure.integral_mem_closure_span_proj`: every integral lies in the norm closure of the
   complex linear span of the measurable-set projections.
-* `ProjValMeasure.topologicalClosure_span_integral_eq_top`: if projections applied to a family of
-  vectors have dense span, so do bounded Borel integrals applied to that family.
+* `ProjValMeasure.topologicalClosure_span_integral_eq`: the closed linear span of bounded Borel
+  integrals applied to a family of vectors equals that of the spectral projections.
 * `ProjValMeasure.integral_diag_eq_inner_integral` and `ProjValMeasure.inner_integral_star_left`:
   diagonal matrix elements of the integral and moving `P.integral (star g)` across the inner
   product.
@@ -233,33 +235,34 @@ theorem forall_commute_integral_iff (P : ProjValMeasure X H) (A : H →L[ℂ] H)
     rw [integral_ofSimpleFunc]
     exact Commute.sum_right _ _ _ fun c _ => (h _ _).smul_right c
 
+/-- If a bounded linear operator `U : H →L[ℂ] H'` intertwines the spectral projections of
+`P` and `Q`, then it intertwines their bounded Borel integrals. -/
+theorem intertwines_integral_of_intertwines_proj
+    {H' : Type*} [NormedAddCommGroup H'] [InnerProductSpace ℂ H'] [CompleteSpace H']
+    (P : ProjValMeasure X H) (Q : ProjValMeasure X H') (U : H →L[ℂ] H')
+    (hUQ : ∀ (B : Set X) (hB : MeasurableSet B) (x : H),
+      U (P.proj B hB x) = Q.proj B hB (U x))
+    (g : BoundedBorelFunction X) (x : H) :
+    U (P.integral g x) = Q.integral g (U x) := by
+  simpa using P.toPosOpValMeasure.intertwines_integral_of_intertwines_effect
+    Q.toPosOpValMeasure U (by simpa using hUQ) g x
+
 /-- Every integral against `P` lies in the operator-norm closure of the complex linear span of the
 measurable-set projections of `P`. -/
 theorem integral_mem_closure_span_proj (P : ProjValMeasure X H) (f : BoundedBorelFunction X) :
     P.integral f ∈
       closure (Submodule.span ℂ {p | ∃ B hB, P.proj B hB = p} : Set (H →L[ℂ] H)) := by
-  induction f using BoundedBorelFunction.denseRange_ofSimpleFunc.induction_on with
-  | hp => exact isClosed_closure.preimage P.continuous_integral
-  | ih s =>
-    refine subset_closure ?_
-    rw [integral_ofSimpleFunc]
-    exact Submodule.sum_mem _ fun c _ =>
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, _, rfl⟩)
+  simpa using P.toPosOpValMeasure.integral_mem_closure_span_effect f
 
-/-- If the spectral projections `P(B) (v i)` have dense span in `H`, then the bounded Borel
-integrals `P.integral g (v i)` also have dense span in `H`. -/
-theorem topologicalClosure_span_integral_eq_top {ι : Type*} (P : ProjValMeasure X H)
-    (v : ι → H)
-    (hmin : (Submodule.span ℂ {x : H |
-      ∃ (B : Set X) (hB : MeasurableSet B) (i : ι), x = P.proj B hB (v i)}).topologicalClosure =
-      ⊤) :
+/-- For any PVM `P` and any family of vectors `v : ι → H`, the closed linear span of the bounded
+Borel integrals `P.integral g (v i)` equals the closed linear span of the spectral projections
+`P.proj B hB (v i)`. -/
+theorem topologicalClosure_span_integral_eq {ι : Type*} (P : ProjValMeasure X H) (v : ι → H) :
     (Submodule.span ℂ {x : H |
       ∃ (g : BoundedBorelFunction X) (i : ι), x = P.integral g (v i)}).topologicalClosure =
-      ⊤ := by
-  rw [eq_top_iff, ← hmin]
-  refine Submodule.topologicalClosure_mono (Submodule.span_mono ?_)
-  rintro _ ⟨B, hB, i, rfl⟩
-  exact ⟨BoundedBorelFunction.indicator B hB 1, i, by simp⟩
+    (Submodule.span ℂ {x : H |
+      ∃ (B : Set X) (hB : MeasurableSet B) (i : ι), x = P.proj B hB (v i)}).topologicalClosure := by
+  simpa using P.toPosOpValMeasure.topologicalClosure_span_integral_eq v
 
 /-- Diagonal matrix elements of the integral are integrals against the diagonal measures:
 `∫ f d(P.diag ξ) = ⟪ξ, (∫ f dP) ξ⟫`. -/

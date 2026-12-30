@@ -179,26 +179,21 @@ private theorem inner_toPosOpValMeasure_effect {n outcomes : ℕ} (M : FinitePOV
       0 ≤ ⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ := by
     simpa only [← ContinuousLinearMap.coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin] using
       (Matrix.isPositive_toEuclideanLin_iff.mpr (M.positive i)).inner_nonneg_right ξ
+  let s : Finset (Fin outcomes) := Finset.univ.filter (· ∈ B)
+  have hB : (s : Set (Fin outcomes)) = B := by ext i; simp [s]
   have hmeas :
       (∑ i : Fin outcomes,
         ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re •
           MeasureTheory.Measure.dirac i) B =
-      ∑ i : Fin outcomes,
-        ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re *
-          Set.indicator B 1 i := by
-    simp [sum_apply, smul_apply, smul_eq_mul,
-      MeasureTheory.Measure.dirac_apply' _ MeasurableSet.of_discrete]
-  rw [hmeas, ENNReal.toReal_sum (fun i _ => ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (by by_cases hi : i ∈ B <;> simp [hi]))]
-  simp_rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (Complex.nonneg_iff.mp (hquad _)).1]
-  rw [sum_apply, inner_sum, Finset.sum_filter]
+      ∑ i ∈ s,
+        ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re := by
+    rw [← hB, ← MeasureTheory.sum_measure_singleton, ← MeasureTheory.Measure.sum_fintype]
+    simp_rw [MeasureTheory.Measure.sum_smul_dirac_singleton]
+  rw [hmeas, ENNReal.toReal_sum (fun _ _ => ENNReal.ofReal_ne_top)]
+  simp_rw [ENNReal.toReal_ofReal (Complex.nonneg_iff.mp (hquad _)).1]
+  rw [sum_apply, inner_sum]
   push_cast
-  refine Finset.sum_congr rfl fun i _ => ?_
-  by_cases hi : i ∈ B
-  · simp only [hi, ↓reduceIte, Set.indicator_of_mem, Pi.one_apply, ENNReal.toReal_one,
-      Complex.ofReal_one, mul_one]
-    exact Complex.ext rfl (Complex.nonneg_iff.mp (hquad i)).2.symm
-  · simp [hi]
+  exact Finset.sum_congr rfl fun i _ => Complex.ext rfl (Complex.nonneg_iff.mp (hquad i)).2.symm
 
 /-- Interpret a `FinitePOVM n outcomes` as a `PosOpValMeasure` on `Fin outcomes` with the discrete
 measurable space, acting on `EuclideanSpace ℂ (Fin n)`. -/
@@ -254,8 +249,8 @@ theorem toPosOpValMeasure_diag_singleton {n outcomes : ℕ} (M : FinitePOVM n ou
     (ξ : EuclideanSpace ℂ (Fin n)) (i : Fin outcomes) :
     M.toPosOpValMeasure.diag ξ {i} =
       ENNReal.ofReal (⟪ξ, Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i) ξ⟫_ℂ).re := by
-  simp [toPosOpValMeasure_diag, MeasureTheory.Measure.dirac_apply' _ (MeasurableSet.singleton i),
-    Set.indicator_apply]
+  rw [toPosOpValMeasure_diag, ← MeasureTheory.Measure.sum_fintype,
+    MeasureTheory.Measure.sum_smul_dirac_singleton]
 
 end FinitePOVM
 

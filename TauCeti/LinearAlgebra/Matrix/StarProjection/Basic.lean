@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
@@ -146,21 +145,17 @@ theorem isCompleteOrthogonalProjectionFamily_diagonal_tag {κ : Type*} [Fintype 
     TauCeti.IsCompleteOrthogonalProjectionFamily (R := Matrix m m R)
       fun i => diagonal ({p : m | tag p = i}.indicator 1) := by
   classical
-  have hstar (i : κ) :
-      IsStarProjection (diagonal ({p : m | tag p = i}.indicator (1 : m → R))) :=
-    isStarProjection_diagonal_indicator_one _
-  refine ⟨⟨⟨fun i => (hstar i).isIdempotentElem, fun i j hij => ?_⟩, ?_⟩,
-    fun i => (hstar i).isSelfAdjoint⟩
-  · dsimp only
-    rw [diagonal_mul_diagonal, ← diagonal_zero]
+  let φ : (κ → R) →+* Matrix m m R :=
+    (Matrix.diagonalRingHom m R).comp (RingHom.pi fun p => Pi.evalRingHom (fun _ : κ => R) (tag p))
+  have hidem := (CompleteOrthogonalIdempotents.single (fun _ : κ => R)).map φ
+  have hEq : (φ ∘ fun i => Pi.single (M := fun _ : κ => R) i 1) =
+      fun i => diagonal ({p : m | tag p = i}.indicator (1 : m → R)) := by
+    funext i
+    change diagonal (fun p => Pi.single (M := fun _ : κ => R) i 1 (tag p)) = _
     congr 1
-    ext p
-    by_cases hp : tag p = i <;> simp [hp, hij]
-  · ext p q
-    by_cases hpq : p = q
-    · subst hpq
-      simp [Matrix.sum_apply, Set.indicator_apply]
-    · simp [Matrix.sum_apply, diagonal_apply_ne _ hpq, one_apply_ne hpq]
+    funext p
+    simp [Pi.single_apply, Set.indicator_apply]
+  exact ⟨hEq ▸ hidem, fun i => (isStarProjection_diagonal_indicator_one _).isSelfAdjoint⟩
 
 /-- The matrix `diag(1, 0)` is a star projection. -/
 theorem isStarProjection_fin_two_of_one_zero_zero_zero [NonAssocSemiring R] [StarRing R] :

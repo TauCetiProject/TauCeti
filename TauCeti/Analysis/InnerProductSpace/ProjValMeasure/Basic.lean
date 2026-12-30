@@ -14,8 +14,6 @@ Released under the Apache 2.0 license.
 module
 
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
-public import Mathlib.MeasureTheory.Measure.MutuallySingular
-public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import TauCeti.MeasureTheory.Measure.DisjointUnion
 import TauCeti.Analysis.InnerProductSpace.Parallelogram
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass

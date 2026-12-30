@@ -15,7 +15,6 @@ Released under the Apache 2.0 license.
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Positive
-public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 public import TauCeti.Analysis.InnerProductSpace.PolarizedMeasure
@@ -47,9 +46,14 @@ polarized complex measure `TauCeti.polarizedMeasure E.diag ψ ξ`.
   the basic effect laws and contractivity.
 * `TauCeti.PosOpValMeasure.diag_real_univ`, `diag_univ`, `diag_zero`, `diag_smul`: properties of
   the diagonal outcome measures.
-* `TauCeti.PosOpValMeasure.polarizedComplexMeasure`, `polarizedComplexMeasure_def`, and
-  `TauCeti.PosOpValMeasure.hasSum_inner_effect_of_pairwise_disjoint`: weak-operator countable
-  additivity.
+* `TauCeti.PosOpValMeasure.polarizedComplexMeasure`, `polarizedComplexMeasure_def`,
+  `polarizedComplexMeasure_diag`, `polarizedComplexMeasure_self_eq_withDensityᵥ`,
+  `polarizedComplexMeasure_zero_left`, `polarizedComplexMeasure_zero_right`,
+  `polarizedComplexMeasure_add_left`, `polarizedComplexMeasure_add_right`,
+  `polarizedComplexMeasure_smul_left`, `polarizedComplexMeasure_smul_right`,
+  `variation_polarizedComplexMeasure_univ_le`, and
+  `TauCeti.PosOpValMeasure.hasSum_inner_effect_of_pairwise_disjoint`: sesquilinearity, variation
+  bound, and weak-operator countable additivity.
 * `TauCeti.PosOpValMeasure.ext_of_diag`, `ext`, `ext_iff_diag`: extensionality.
 * `TauCeti.PosOpValMeasure.compress`: compression `B ↦ V† E(B) V` along an isometry `V`.
 * `TauCeti.PosOpValMeasure.map`: pushforward along a measurable map.
@@ -228,12 +232,8 @@ lemma effect_union (E : PosOpValMeasure X H) {B₁ B₂ : Set X}
     (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂) (hd : Disjoint B₁ B₂) :
     E.effect (B₁ ∪ B₂) (hB₁.union hB₂) = E.effect B₁ hB₁ + E.effect B₂ hB₂ := by
   refine ContinuousLinearMap.eq_of_diagonal _ _ fun ξ => ?_
-  simp only [add_apply, inner_add_right, E.inner_effect]
-  rw [measure_union hd hB₂,
-    ENNReal.toReal_add (measure_ne_top (μ := E.diag ξ) (s := B₁))
-      (measure_ne_top (μ := E.diag ξ) (s := B₂))]
-  push_cast
-  ring
+  simp only [add_apply, inner_add_right, E.inner_effect, ← measureReal_def]
+  rw [measureReal_union hd hB₂, Complex.ofReal_add]
 
 /-- **Complementation**: the effect of a complement is `1 - E(B)`. -/
 @[simp]
@@ -337,6 +337,66 @@ theorem polarizedComplexMeasure_apply (E : PosOpValMeasure X H) (ψ ξ : H)
     E.polarizedComplexMeasure ψ ξ B = ⟪ψ, E.effect B hB ξ⟫_ℂ := by
   rw [E.inner_effect_eq_polarization ψ ξ B hB]
   exact polarizedMeasure_apply _ ψ ξ hB
+
+/-- On the diagonal, the polarized measure recovers the POVM's positive scalar measure. -/
+theorem polarizedComplexMeasure_diag (E : PosOpValMeasure X H) (ξ : H)
+    (B : Set X) (hB : MeasurableSet B) :
+    E.polarizedComplexMeasure ξ ξ B = (((E.diag ξ) B).toReal : ℂ) := by
+  rw [E.polarizedComplexMeasure_apply ξ ξ B hB, E.inner_effect B hB ξ]
+
+/-- On the diagonal, the polarized measure is `E.diag ξ` with constant complex density `1`. -/
+theorem polarizedComplexMeasure_self_eq_withDensityᵥ (E : PosOpValMeasure X H) (ξ : H) :
+    E.polarizedComplexMeasure ξ ξ = (E.diag ξ).withDensityᵥ fun _ => (1 : ℂ) := by
+  ext B hB
+  rw [E.polarizedComplexMeasure_diag ξ B hB, withDensityᵥ_apply (integrable_const _) hB,
+    setIntegral_const, measureReal_def, Complex.real_smul, mul_one]
+
+/-- Polarizing against the zero vector in the first argument yields zero. -/
+@[simp]
+theorem polarizedComplexMeasure_zero_left (E : PosOpValMeasure X H) (v : H) :
+    E.polarizedComplexMeasure 0 v = 0 := by
+  ext B hB
+  simp [E.polarizedComplexMeasure_apply (0 : H) v B hB]
+
+/-- Polarizing against the zero vector in the second argument yields zero. -/
+@[simp]
+theorem polarizedComplexMeasure_zero_right (E : PosOpValMeasure X H) (u : H) :
+    E.polarizedComplexMeasure u 0 = 0 := by
+  ext B hB
+  simp [E.polarizedComplexMeasure_apply u (0 : H) B hB]
+
+/-- The polarized complex measure is additive in its first (conjugate-linear) argument. -/
+theorem polarizedComplexMeasure_add_left (E : PosOpValMeasure X H) (ψ ψ' ξ : H) :
+    E.polarizedComplexMeasure (ψ + ψ') ξ =
+      E.polarizedComplexMeasure ψ ξ + E.polarizedComplexMeasure ψ' ξ := by
+  ext B hB
+  simp [E.polarizedComplexMeasure_apply _ _ B hB, inner_add_left]
+
+/-- The polarized complex measure is additive in its second (linear) argument. -/
+theorem polarizedComplexMeasure_add_right (E : PosOpValMeasure X H) (ψ ξ ξ' : H) :
+    E.polarizedComplexMeasure ψ (ξ + ξ') =
+      E.polarizedComplexMeasure ψ ξ + E.polarizedComplexMeasure ψ ξ' := by
+  ext B hB
+  simp [E.polarizedComplexMeasure_apply _ _ B hB, map_add, inner_add_right]
+
+/-- The first argument of the polarized complex measure is conjugate-homogeneous. -/
+theorem polarizedComplexMeasure_smul_left (E : PosOpValMeasure X H) (c : ℂ) (ψ ξ : H) :
+    E.polarizedComplexMeasure (c • ψ) ξ = (star c) • E.polarizedComplexMeasure ψ ξ := by
+  ext B hB
+  rw [E.polarizedComplexMeasure_apply _ _ B hB, _root_.smul_apply,
+    E.polarizedComplexMeasure_apply _ _ B hB, inner_smul_left, starRingEnd_apply, smul_eq_mul]
+
+/-- The second argument of the polarized complex measure is homogeneous. -/
+theorem polarizedComplexMeasure_smul_right (E : PosOpValMeasure X H) (c : ℂ) (ψ ξ : H) :
+    E.polarizedComplexMeasure ψ (c • ξ) = c • E.polarizedComplexMeasure ψ ξ := by
+  ext B hB
+  simp [E.polarizedComplexMeasure_apply _ _ B hB, map_smul, inner_smul_right]
+
+/-- The total variation of the polarized complex measure is at most `2 ‖ψ‖ ‖ξ‖`. -/
+theorem variation_polarizedComplexMeasure_univ_le (E : PosOpValMeasure X H) (ψ ξ : H) :
+    (E.polarizedComplexMeasure ψ ξ).variation Set.univ ≤ ENNReal.ofReal (2 * ‖ψ‖ * ‖ξ‖) :=
+  TauCeti.variation_polarizedMeasure_univ_le E.diag E.diag_real_univ
+    E.polarizedComplexMeasure_smul_left E.polarizedComplexMeasure_smul_right ψ ξ
 
 /-- **Weak-operator countable additivity**: for a countable pairwise disjoint family of
 measurable sets `f i` and any vectors `ψ, ξ`, the series `∑ i, ⟪ψ, E(f i) ξ⟫_ℂ` converges
