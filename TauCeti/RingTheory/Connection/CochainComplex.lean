@@ -111,6 +111,19 @@ theorem filteredForms_of_neg (F : ℤ → Submodule A M) {n : ℤ} (hn : n < 0) 
     filteredForms R Ω F n = ⊥ := by
   simp [filteredForms, not_le.mpr hn]
 
+/-- `filteredForms` is monotone in the filtration `F`. -/
+theorem filteredForms_mono {F F' : ℤ → Submodule A M} (h : ∀ j, F j ≤ F' j) (n : ℤ) :
+    filteredForms R Ω F n ≤ filteredForms R Ω F' n := by
+  by_cases hn : 0 ≤ n
+  · lift n to ℕ using hn
+    intro x hx
+    rw [mem_filteredForms_natCast_iff] at hx ⊢
+    obtain ⟨t, rfl⟩ := hx
+    refine ⟨TensorProduct.map (Submodule.inclusion (h (-n))) LinearMap.id t, ?_⟩
+    rw [← LinearMap.comp_apply, ← TensorProduct.map_comp, Submodule.subtype_comp_inclusion,
+      LinearMap.comp_id]
+  · rw [filteredForms_of_neg F (lt_of_not_ge hn), filteredForms_of_neg F' (lt_of_not_ge hn)]
+
 /-- For semilinear maps `f` of coefficients carrying `F j` into `F' j` and `φ` of one-forms, the
 map `m ⊗ ξ ↦ f m ⊗ semilinearMap φ ξ` carries filtered forms of degree `n` to filtered forms of
 degree `n`. -/
@@ -303,6 +316,36 @@ theorem filteredDeRhamComplexMap_comp {C Ω'' P : Type u} [CommRing C] [Algebra 
     filteredDeRhamComplexMap_f_apply, filteredDeRhamComplexMap_f_apply,
     filteredDeRhamComplexMap_f_apply, TensorProduct.map_map,
     ExteriorAlgebra.semilinearMapLinear_comp]
+
+/-- The zero horizontal map induces the zero morphism of filtered de Rham complexes. -/
+@[simp]
+theorem filteredDeRhamComplexMap_zero (hg : g.comp (algebraMap R A) = algebraMap R B)
+    {φ : Ω →ₛₗ[g] Ω'} (h0 : c.IsSemilinearHorizontal c' φ (0 : M →ₛₗ[g] Q))
+    (hφD : ∀ ξ, D' (ExteriorAlgebra.semilinearMap φ ξ) = ExteriorAlgebra.semilinearMap φ (D ξ))
+    (h0F : ∀ j, ∀ m ∈ F j, (0 : M →ₛₗ[g] Q) m ∈ F' j) :
+    filteredDeRhamComplexMap hD hD' hc hc' hF hF' hcF hcF' hg h0 hφD h0F = 0 := by
+  ext n x : 3
+  refine Subtype.ext ?_
+  rw [filteredDeRhamComplexMap_f_apply, TensorProduct.map_zero_left, LinearMap.zero_apply]
+  rfl
+
+/-- The morphism of filtered de Rham complexes is additive in the horizontal map `f`. -/
+theorem filteredDeRhamComplexMap_add (hg : g.comp (algebraMap R A) = algebraMap R B)
+    {φ : Ω →ₛₗ[g] Ω'} {f₁ f₂ : M →ₛₗ[g] Q}
+    (hf₁ : c.IsSemilinearHorizontal c' φ f₁) (hf₂ : c.IsSemilinearHorizontal c' φ f₂)
+    (hadd : c.IsSemilinearHorizontal c' φ (f₁ + f₂))
+    (hφD : ∀ ξ, D' (ExteriorAlgebra.semilinearMap φ ξ) = ExteriorAlgebra.semilinearMap φ (D ξ))
+    (hf₁F : ∀ j, ∀ m ∈ F j, f₁ m ∈ F' j) (hf₂F : ∀ j, ∀ m ∈ F j, f₂ m ∈ F' j)
+    (haddF : ∀ j, ∀ m ∈ F j, (f₁ + f₂) m ∈ F' j) :
+    filteredDeRhamComplexMap hD hD' hc hc' hF hF' hcF hcF' hg hadd hφD haddF =
+      filteredDeRhamComplexMap hD hD' hc hc' hF hF' hcF hcF' hg hf₁ hφD hf₁F +
+        filteredDeRhamComplexMap hD hD' hc hc' hF hF' hcF hcF' hg hf₂ hφD hf₂F := by
+  ext n x : 3
+  refine Subtype.ext ?_
+  rw [filteredDeRhamComplexMap_f_apply, TensorProduct.map_add_left, LinearMap.add_apply,
+    ← filteredDeRhamComplexMap_f_apply hD hD' hc hc' hF hF' hcF hcF' hg hf₁ hφD hf₁F,
+    ← filteredDeRhamComplexMap_f_apply hD hD' hc hc' hF hF' hcF hcF' hg hf₂ hφD hf₂F]
+  rfl
 
 end Map
 
