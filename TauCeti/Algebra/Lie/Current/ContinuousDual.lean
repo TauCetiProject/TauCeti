@@ -90,20 +90,13 @@ theorem bijective_baseChange_of_bijective [Module.FinitePresentation R V]
   let e := LinearEquiv.ofBijective Φ hΦ
   let c (n : ℤ) : Dual R V :=
     HahnSeries.coeff.linearMap n ∘ₗ g.restrictScalars R ∘ₗ TensorProduct.mk R R⸨X⸩ V 1
-  have hc : BddBelow (Function.support fun n ↦ e.symm (c n)) := by
-    obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := V)
-    obtain ⟨N, hN⟩ := (s.finite_toSet.image fun v ↦ (g (1 ⊗ₜ v)).order).bddBelow
-    refine ⟨N, fun n hn ↦ ?_⟩
-    by_contra! hlt
-    refine hn ((map_eq_zero_iff _ e.symm.injective).2 (LinearMap.ext_on hs fun v hv ↦ ?_))
-    exact HahnSeries.coeff_eq_zero_of_lt_order (hlt.trans_le (hN ⟨v, hv, rfl⟩))
-  obtain ⟨A, hA⟩ := _root_.HahnModule.tensorProductToHahnModule_surjective
-    (_root_.HahnModule.of R (.ofSuppBddBelow _ hc))
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := V)
+  obtain ⟨N, hN⟩ := (s.finite_toSet.image fun v ↦ (g (1 ⊗ₜ v)).order).bddBelow
+  obtain ⟨A, hA⟩ := exists_forall_coeff_eq R V (fun n ↦ e.symm (c n)) (a := N) fun n hn ↦
+    (map_eq_zero_iff _ e.symm.injective).2 <| LinearMap.ext_on hs fun v hv ↦
+      HahnSeries.coeff_eq_zero_of_lt_order (hn.trans_le (hN ⟨v, hv, rfl⟩))
   refine ⟨A, LinearMap.ext_one_tmul fun x ↦ HahnSeries.ext (funext fun n ↦ ?_)⟩
-  have h : coeff R V n A = e.symm (c n) := by
-    rw [← _root_.HahnModule.coeff_tensorProductToHahnModule, hA, Equiv.symm_apply_apply,
-      HahnSeries.coeff_ofSuppBddBelow]
-  rw [coeff_baseChange_one_tmul, h]
+  rw [coeff_baseChange_one_tmul, hA]
   exact LinearMap.congr_fun (e.apply_symm_apply (c n)) x
 
 end BaseChange

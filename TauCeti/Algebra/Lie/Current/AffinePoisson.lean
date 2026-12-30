@@ -262,7 +262,7 @@ variable [AddCommGroup L] [Module k L] (b : Basis ι k L) (ℓ : currentAlgebra 
 /-- **The universal property of the linear functions `H_x`.** Every continuous linear map `ℓ` from
 the currents to a complete Hausdorff linearly topologized commutative `k`-algebra extends along
 `x ↦ H_x` to a continuous algebra homomorphism
-(`TauCeti.CurrentAlgebra.hamiltonianLift_hamiltonian`). It is the only one, by
+(`TauCeti.CurrentAlgebra.hamiltonianLift_hamiltonian`). It is the only continuous one, by
 `TauCeti.CurrentAlgebra.algHom_ext_of_forall_hamiltonian`. -/
 def hamiltonianLift : LaurentCoordinateAlgebra ι k →ₐ[k] S :=
   lift (fun i j ↦ ℓ (HahnSeries.single (-1 - j) 1 ⊗ₜ b i)) fun U hU ↦ by
