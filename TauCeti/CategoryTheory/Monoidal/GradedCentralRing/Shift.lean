@@ -90,8 +90,8 @@ private lemma unitShiftsμIso_zero_left (n : A) :
       (λ_ _).hom := by
   have h := (shiftFunctorZero C A).hom.naturality (λ_ ((𝟙_ C)⟦n⟧)).hom
   dsimp at h
-  rw [unitShiftsμIso_hom, shiftTensorUnitTensorIso_hom, Functor.commShiftIso_zero, Functor.CommShift.isoZero_hom_app,
-    shiftFunctorAdd'_add_zero_inv_app]
+  rw [unitShiftsμIso_hom, shiftTensorUnitTensorIso_hom, Functor.commShiftIso_zero,
+    Functor.CommShift.isoZero_hom_app, shiftFunctorAdd'_add_zero_inv_app]
   simp only [Functor.flip_obj_map, curriedTensor_map_app, Category.assoc,
     ← comp_whiskerRight_assoc]
   rw [Iso.inv_hom_id_app, h]
@@ -101,8 +101,8 @@ variable [BraidedCategory C] [∀ X : C, (tensorLeft X).CommShift A]
   [IsCompatibleWithShift C A]
   [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) A]
 
-/-- Tensoring `(𝟙_ C)⟦m⟧` on the right with a shifted morphism `g` from the unit is the shift of `g`,
-read through the right unitor and the structure map of the family. -/
+/-- Tensoring `(𝟙_ C)⟦m⟧` on the right with a shifted morphism `g` from the unit is the shift of
+`g`, read through the right unitor and the structure map of the family. -/
 private lemma rightUnitor_inv_comp_whiskerLeft_comp_unitShiftsμIso_hom {m n k : A} (h : m + n = k)
     (g : 𝟙_ C ⟶ (𝟙_ C)⟦n⟧) :
     (ρ_ ((𝟙_ C)⟦m⟧)).inv ≫ (𝟙_ C)⟦m⟧ ◁ g ≫ (unitShiftsμIso C h).hom =
