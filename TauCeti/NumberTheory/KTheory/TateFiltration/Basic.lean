@@ -35,8 +35,8 @@ the Steinberg relations between them maps onto `tateFiltration F S`, but the map
 
 * `TauCeti.AlgebraicK2.exists_finset_mem_tateFiltration`: every class of `K₂(F)` lies in
   `tateFiltration F S` for some finite `S`.
-* `TauCeti.AlgebraicK2.iSup_tateFiltration_image_Iio`: the steps attached to an enumeration of the
-  primes have union `K₂(F)`.
+* `TauCeti.AlgebraicK2.iSup_tateFiltration_image_Iio_eq_top`: the steps attached to an enumeration
+  of the primes have union `K₂(F)`.
 * `TauCeti.AlgebraicK2.tameSymbol_eq_one_of_mem_tateFiltration`: the tame symbols at the primes
   outside `S` are trivial on `tateFiltration F S`. As an inclusion of subgroups this is
   `TauCeti.AlgebraicK2.tateFiltration_le_iInf_ker`.
@@ -143,8 +143,8 @@ theorem exists_le_mem_tateFiltration_image_Iio {e : ℕ → HeightOneSpectrum R}
 
 variable (F) in
 /-- The union of the steps of Tate's filtration along an enumeration of the primes is `K₂(F)`. -/
-theorem iSup_tateFiltration_image_Iio {e : ℕ → HeightOneSpectrum R} (he : Function.Surjective e) :
-    ⨆ n, tateFiltration F (e '' Set.Iio n) = ⊤ :=
+theorem iSup_tateFiltration_image_Iio_eq_top {e : ℕ → HeightOneSpectrum R}
+    (he : Function.Surjective e) : ⨆ n, tateFiltration F (e '' Set.Iio n) = ⊤ :=
   eq_top_iff.2 fun x _ ↦
     let ⟨n, _, hn⟩ := exists_le_mem_tateFiltration_image_Iio he 0 x
     le_iSup (fun n ↦ tateFiltration F (e '' Set.Iio n)) n hn
