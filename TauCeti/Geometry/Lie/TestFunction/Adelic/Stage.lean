@@ -93,6 +93,7 @@ def ofStage (C : Compacts G) (Ω : Compacts Gf) (J : OpenSubgroup Gf) :
 variable {C : Compacts G} {Ω : Compacts Gf} {J : OpenSubgroup Gf}
 
 /-- The slice at `h` of the adelic test function of `φ` is `φ h`. -/
+@[simp]
 theorem archimedeanSlice_ofStage (φ : stage I (C : Set G) (Ω : Set Gf) (J : Subgroup Gf)) (h : Gf) :
     archimedeanSlice I G h (ofStage C Ω J φ) =
       LieTestFunction.FixedSupport.inclusion I G (C : Set G) (φ.val h) := by
