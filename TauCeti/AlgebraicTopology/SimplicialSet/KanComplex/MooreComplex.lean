@@ -9,7 +9,8 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.HomotopyGroup
 public import TauCeti.AlgebraicTopology.SimplicialSet.KanComplex.SimplicialGroup.Basic
-import TauCeti.AlgebraicTopology.SimplicialObject.HomologyZero
+import TauCeti.AlgebraicTopology.SimplicialObject.Elementwise
+import TauCeti.AlgebraicTopology.SimplicialObject.Homology.Zero
 
 /-!
 # Homotopy groups of simplicial modules
@@ -385,19 +386,9 @@ private lemma homologyZeroClass_eq_of_homotopy
     {p q : SSet.PtSimplex (G ⋙ forget (ModuleCat R)) 0 (0 : G _⦋0⦌)} (h : p.Homotopy q) :
     G.homologyZeroClass (SSet.yonedaEquiv p.map) =
       G.homologyZeroClass (SSet.yonedaEquiv q.map) := by
-  rw [← sub_eq_zero, ← map_sub, homologyZeroClass_eq_zero_iff]
-  refine ⟨-SSet.yonedaEquiv (prodStdSimplex₁.ι 0 ≫ h.h), ?_⟩
-  have h₀ : G.δ 0 (SSet.yonedaEquiv (prodStdSimplex₁.ι 0 ≫ h.h)) = SSet.yonedaEquiv q.map := by
-    refine (stdSimplex.yonedaEquiv_δ_comp (prodStdSimplex₁.ι 0 ≫ h.h) 0).symm.trans ?_
-    rw [← Category.assoc, ← Fin.castSucc_zero, prodStdSimplex₁.δ_castSucc_ι,
-      Fin.castSucc_zero, prodStdSimplex₁.yonedaEquiv_symm_codimOneSimplex_zero, h.h₁]
-  have h₁ : G.δ 1 (SSet.yonedaEquiv (prodStdSimplex₁.ι 0 ≫ h.h)) = SSet.yonedaEquiv p.map := by
-    refine (stdSimplex.yonedaEquiv_δ_comp (prodStdSimplex₁.ι 0 ≫ h.h) 1).symm.trans ?_
-    rw [← Category.assoc, ← Fin.succ_zero_eq_one, prodStdSimplex₁.δ_succ_ι,
-      ← Fin.last_zero, Fin.succ_last,
-      prodStdSimplex₁.yonedaEquiv_symm_codimOneSimplex_last, h.h₀]
-  rw [map_neg, map_neg, h₀, h₁]
-  abel
+  rw [eq_comm, ← sub_eq_zero, ← map_sub, homologyZeroClass_eq_zero_iff]
+  let e := PtSimplex.RelStruct₀.equiv₀ h.relStruct₀Zero
+  exact ⟨e.edge, congrArg₂ (· - ·) e.tgt_eq e.src_eq⟩
 
 /-- The homology class in degree zero of a vertex, on path components. -/
 private def piZeroToHomology :
@@ -416,10 +407,10 @@ private lemma piZeroToHomology_bijective : Function.Bijective (piZeroToHomology 
     -- The edge `e₁ + s₀ (q - δ₁ e₁)` joins `q` to `p`.
     set x : G _⦋0⦌ := SSet.yonedaEquiv p.map
     set y : G _⦋0⦌ := SSet.yonedaEquiv q.map
-    have hσ₀ := congr($(G.δ_comp_σ_self (i := (0 : Fin 1))) (y - G.δ 1 e₁))
-    have hσ₁ := congr($(G.δ_comp_σ_succ (i := (0 : Fin 1))) (y - G.δ 1 e₁))
-    simp only [ModuleCat.comp_apply, ModuleCat.id_apply, Fin.castSucc_zero,
-      Fin.succ_zero_eq_one] at hσ₀ hσ₁
+    have hσ₀ := SimplicialObject.δ_comp_σ_self_apply G (0 : Fin 1) (y - G.δ 1 e₁)
+    have hσ₁ := SimplicialObject.δ_comp_σ_succ_apply G (0 : Fin 1) (y - G.δ 1 e₁)
+    rw [Fin.castSucc_zero] at hσ₀
+    rw [Fin.succ_zero_eq_one] at hσ₁
     have h₀ : G.δ 0 (e₁ + G.σ 0 (y - G.δ 1 e₁)) = SSet.yonedaEquiv p.map := by
       rw [map_add, hσ₀]
       calc G.δ 0 e₁ + (y - G.δ 1 e₁) = (G.δ 0 e₁ - G.δ 1 e₁) + y := by abel
@@ -428,12 +419,7 @@ private lemma piZeroToHomology_bijective : Function.Bijective (piZeroToHomology 
       rw [map_add, hσ₁, add_sub_cancel]
     exact (KanComplex.π.mk_eq_mk_of_homotopy
       (PtSimplex.RelStruct₀.homotopy
-        { map := (SSet.yonedaEquiv.symm (e₁ + G.σ 0 (y - G.δ 1 e₁)) :
-            Δ[1] ⟶ G ⋙ forget (ModuleCat R))
-          δ_castSucc_map := δ_comp_yonedaEquiv_symm_eq G h₀
-          δ_succ_map := δ_comp_yonedaEquiv_symm_eq G h₁
-          δ_map_of_lt := fun j hj ↦ absurd hj (Fin.not_lt_zero _)
-          δ_map_of_gt := fun j hj ↦ absurd hj (not_lt.2 (Fin.le_last j)) })).symm
+        (PtSimplex.RelStruct₀.equiv₀.symm (Edge.mk _ h₁ h₀)))).symm
   · obtain ⟨x, rfl⟩ := G.homologyZeroClass_surjective c
     exact ⟨KanComplex.π.mk ((PtSimplex.equiv₀ _).symm x), (KanComplex.π.lift_mk _ _ _).trans
       (congrArg _ (by rw [← PtSimplex.equiv₀_apply, Equiv.apply_symm_apply]))⟩

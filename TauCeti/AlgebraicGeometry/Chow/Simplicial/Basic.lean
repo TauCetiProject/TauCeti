@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineSpace.Simplex
 public import TauCeti.AlgebraicGeometry.Chow.Cubical.Basic
+import Mathlib.Data.Fin.Pigeonhole
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
@@ -34,8 +35,9 @@ For quasi-compact `X` the group `z_j(X, n)` is free on the points whose closures
 
 In degree zero, `z_j(X, 0)` is the group of `j`-dimensional cycles on `X`
 (`Chow.simplicialCyclesZeroEquiv`). In degree one, `z_j(X, 1)` is the group of cubical cycles on the
-affine line over `X` (`Chow.simplicialCycles_one`). If `X` has dimension at most `d`, all cycles of
-dimension `d + n` are admissible (`Chow.simplicialCycles_eq_cyclesOfDimension_of_dim_le`).
+affine line over `X` (`Chow.simplicialCycles_one`). If `X` is locally Noetherian of dimension at
+most `d`, all cycles of dimension `d + n` are admissible
+(`Chow.simplicialCycles_eq_cyclesOfDimension_of_dim_le`).
 
 ## References
 
@@ -219,18 +221,14 @@ lemma isAdmissibleSimplexSupport_one_iff {Z : Set 𝔸(ULift.{u} (Fin 1); X)} :
     simpa using h (Fin.succAboveOrderEmb (if ε then 0 else Fin.last 1)) y
       (by rwa [Fin.coe_succAboveOrderEmb, hv])
   · obtain rfl | rfl : m = 0 ∨ m = 1 := by
-      have := Fintype.card_le_of_embedding φ.toEmbedding
-      simp only [Fintype.card_fin] at this
+      have := Fin.le_of_embedding φ.toEmbedding
       omega
     · obtain ⟨ε, hε⟩ : ∃ ε : Bool, ⇑φ = (if ε then 0 else Fin.last 1 : Fin 2).succAbove := by
         obtain h0 | h0 : φ 0 = 0 ∨ φ 0 = 1 := by grind
         · exact ⟨false, funext fun i ↦ by obtain rfl := Fin.fin_one_eq_zero i; simpa using h0⟩
         · exact ⟨true, funext fun i ↦ by obtain rfl := Fin.fin_one_eq_zero i; simpa using h0⟩
       simpa using hf 0 ε y (by rwa [← hv, ← hε])
-    · have hφ : ⇑φ = id := by
-        have h01 : φ 0 < φ 1 := φ.strictMono Fin.zero_lt_one
-        funext i
-        fin_cases i <;> simp <;> omega
+    · have hφ : ⇑φ = id := φ.strictMono.eq_id
       exact h y (by simpa [hφ] using hy)
 
 /-- The simplicial cycles on the `1`-simplex over `X` are the cubical cycles on the `1`-cube
@@ -247,8 +245,8 @@ lemma simplicialCycles_eq_bot_of_neg (h : j + n < 0) : simplicialCycles X j n = 
   le_bot_iff.mp (simplicialCycles_le_cyclesOfDimension.trans_eq
     (cyclesOfDimension_eq_bot_of_neg _ h))
 
-/-- If the base has dimension at most `d`, every cycle of dimension `d + n` on the `n`-simplex is
-face-admissible. -/
+/-- If the base is locally Noetherian of dimension at most `d`, every cycle of dimension `d + n` on
+the `n`-simplex is face-admissible. -/
 lemma simplicialCycles_eq_cyclesOfDimension_of_dim_le [IsLocallyNoetherian X] {d : ℕ}
     (hX : topologicalKrullDim X ≤ d) (n : ℕ) :
     simplicialCycles X d n = cyclesOfDimension _ ((d : ℤ) + n) := by

@@ -29,8 +29,8 @@ dimension grading `j`:
   `i` and `i + 1`.
 
 **Bloch's cycle complex** `Chow.simplicialCycleComplex k X j` is the associated chain complex, with
-differential `∑ᵢ (-1)ⁱ ∂_i`. By definition, its homology groups are the higher Chow groups of `X` in
-dimension grading `j` (`Chow.higherChowGroup`, in
+differential `∑ᵢ (-1)ⁱ ∂_i`. Its homology groups are the higher Chow groups of `X` in dimension
+grading `j` and degrees `n ≥ 0` (`Chow.higherChowGroupIso`, in
 `TauCeti.AlgebraicGeometry.Chow.Simplicial.HigherChowGroup`); on an equidimensional `X` of dimension
 `d` this is the grading by codimension `p = d - j`.
 

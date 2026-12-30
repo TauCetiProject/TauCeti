@@ -527,17 +527,17 @@ whose kernel consists of the cycles rationally equivalent to zero identifies its
 Chow group. -/
 noncomputable def liftEquiv {k : ℤ} {A : Type*} [AddMonoid A] (f : cyclesOfDimension X k →+ A)
     (hf : f.ker = RatEquiv X k) (hf' : Function.Surjective f) : ChowGroup X k ≃+ A :=
-  .ofBijective (lift f hf.ge) ⟨(injective_iff_map_eq_zero _).mpr fun a ha ↦ by
-    obtain ⟨α, rfl⟩ := cycleClass_surjective a
-    rwa [lift_cycleClass, ← AddMonoidHom.mem_ker, hf, ← cycleClass_eq_zero_iff] at ha,
-    .of_comp (g := cycleClass) hf'⟩
+  -- `lift` is by definition `QuotientAddGroup.lift`, so Mathlib's criteria for the latter apply
+  .ofBijective (lift f hf.ge) <| show Function.Bijective (lift f hf.ge) from
+    ⟨(QuotientAddGroup.injective_lift_iff _ f hf.ge).mpr hf.symm,
+      QuotientAddGroup.lift_surjective_of_surjective _ f hf' hf.ge⟩
 
 /-- The identification agrees with the original map on cycle classes. -/
 @[simp]
 lemma liftEquiv_cycleClass {k : ℤ} {A : Type*} [AddMonoid A] (f : cyclesOfDimension X k →+ A)
     (hf : f.ker = RatEquiv X k) (hf' : Function.Surjective f) (α : cyclesOfDimension X k) :
-    liftEquiv f hf hf' (cycleClass α) = f α :=
-  (rfl)
+    liftEquiv f hf hf' (cycleClass α) = f α := by
+  rw [liftEquiv, AddEquiv.ofBijective_apply, lift_cycleClass]
 
 /-- The inverse of the identification sends the value of the original map at a cycle to the class of
 the cycle. -/

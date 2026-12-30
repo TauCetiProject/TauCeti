@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import TauCeti.AlgebraicGeometry.Chow.Basic
 public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Complex
-public import TauCeti.AlgebraicTopology.SimplicialObject.HomologyZero
+public import TauCeti.AlgebraicTopology.SimplicialObject.Homology.Zero
 import TauCeti.AlgebraicGeometry.Chow.Cubical.DegreeZero
 import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 
@@ -17,7 +18,8 @@ import TauCeti.AlgebraicTopology.DoldKan.ModuleCat
 Let `X` be a scheme locally of finite type over a field. The **higher Chow group** `CH_j(X, n)`,
 `Chow.higherChowGroup k X j n`, is the homology in degree `n` of Bloch's cycle complex of `X` in
 dimension grading `j`. On an equidimensional `X` of dimension `d` it is `CHᵖ(X, n)` for `p = d - j`,
-and for `X` smooth it is the motivic cohomology group `H²ᵖ⁻ⁿ(X, ℤ(p))`.
+and for `X` smooth it is the motivic cohomology group `H²ᵖ⁻ⁿ(X, ℤ(p))`. The degree `n` is an
+integer, and the groups vanish for `n < 0`, so `CHᵖ(X, 2p - a)` makes sense for every integer `a`.
 
 This file proves that `CH_j(X, 0)` is the Chow group `CH_j(X)` of `j`-dimensional cycles modulo
 rational equivalence, and that the higher Chow groups vanish in two ranges for reasons of dimension.
@@ -37,10 +39,12 @@ For the spectrum of a field `F`, the group `CH⁰(F, n)` is therefore `ℤ` for 
 ## Main declarations
 
 * `Chow.higherChowGroup`: the higher Chow groups;
+* `Chow.higherChowGroupIso`: in degree `n ≥ 0` they are the homology of Bloch's cycle complex;
+* `Chow.isZero_higherChowGroup_of_neg`: they vanish in negative degrees;
 * `Chow.mem_ratEquiv_iff_exists_simplicialFace_sub_eq`: the boundaries of the cycles on the
   `1`-simplex are the cycles rationally equivalent to zero;
 * `Chow.higherChowGroupZeroEquiv`: the isomorphism `CH_j(X, 0) ≃ CH_j(X)`;
-* `Chow.isZero_higherChowGroup_of_neg`, `Chow.isZero_higherChowGroup_succ_of_dim_le`: the vanishing
+* `Chow.isZero_higherChowGroup_of_add_neg`, `Chow.isZero_higherChowGroup_of_dim_le`: the vanishing
   in small and in top dimension.
 
 ## References
@@ -62,12 +66,29 @@ namespace TauCeti.AlgebraicGeometry.Chow
 variable (k : Type u) [Field k]
 
 /-- The **higher Chow group** `CH_j(X, n)` of a scheme `X` locally of finite type over a field, in
-dimension grading `j`: the homology in degree `n` of Bloch's cycle complex `z_j(X, *)`. -/
+dimension grading `j` and in degree `n : ℤ`: the homology in degree `n` of Bloch's cycle complex
+`z_j(X, *)`, extended by zero to negative degrees. The extended complex is a cochain complex with
+`z_j(X, n)` in degree `-n`. See `Chow.higherChowGroupIso` for the comparison with the homology of
+`Chow.simplicialCycleComplex` in degree `n ≥ 0`. -/
 abbrev higherChowGroup (X : Scheme.{u}) [X.Over (Spec (.of k))]
-    [LocallyOfFiniteType (X ↘ Spec (.of k))] (j : ℤ) (n : ℕ) : ModuleCat.{u} ℤ :=
-  (simplicialCycleComplex k X j).homology n
+    [LocallyOfFiniteType (X ↘ Spec (.of k))] (j n : ℤ) : ModuleCat.{u} ℤ :=
+  ((simplicialCycleComplex k X j).extend ComplexShape.embeddingDownNat).homology (-n)
 
 variable {X : Scheme.{u}} [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))] {j : ℤ}
+
+variable (X j) in
+/-- In degree `n ≥ 0` the higher Chow group `CH_j(X, n)` is the homology of Bloch's cycle complex.
+The degree is allowed to be any integer equal to `n`, such as the literal `0`. -/
+def higherChowGroupIso {n : ℕ} {m : ℤ} (h : (n : ℤ) = m) :
+    higherChowGroup k X j m ≅ (simplicialCycleComplex k X j).homology n :=
+  (simplicialCycleComplex k X j).extendHomologyIso ComplexShape.embeddingDownNat
+    (congrArg Neg.neg h)
+
+/-- The higher Chow groups vanish in negative degrees. -/
+theorem isZero_higherChowGroup_of_neg {n : ℤ} (hn : n < 0) : IsZero (higherChowGroup k X j n) :=
+  ((simplicialCycleComplex k X j).extend_exactAt ComplexShape.embeddingDownNat _ fun m ↦ by
+    simp only [ComplexShape.embeddingDownNat_f]
+    omega).isZero_homology
 
 /-! ### Degree zero -/
 
@@ -99,17 +120,14 @@ theorem mem_ratEquiv_iff_exists_simplicialFace_sub_eq {β : cyclesOfDimension X 
       simplicialCyclesZeroEquiv X j (simplicialFace k j 0 α - simplicialFace k j 1 α) = β := by
   rw [← neg_mem_iff, mem_ratEquiv_iff_exists_cubicalFace_sub_eq k]
   simp only [eq_neg_iff_add_eq_zero (b := β), ← neg_eq_iff_add_eq_zero, ← map_neg, neg_sub]
-  constructor
-  · rintro ⟨α, h⟩
-    exact ⟨⟨α.val, (simplicialCycles_one X j).ge α.property⟩,
-      (simplicialCyclesZeroEquiv_simplicialFace_sub k _ α rfl).trans h⟩
-  · rintro ⟨α, h⟩
-    exact ⟨⟨α.val, (simplicialCycles_one X j).le α.property⟩,
-      (simplicialCyclesZeroEquiv_simplicialFace_sub k α _ rfl).symm.trans h⟩
+  refine (AddEquiv.addSubgroupCongr (simplicialCycles_one X j).symm).toEquiv.exists_congr fun α ↦ ?_
+  rw [AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv,
+    simplicialCyclesZeroEquiv_simplicialFace_sub k _ α (AddEquiv.addSubgroupCongr_apply _ α)]
 
 variable (X j) in
-/-- The class map from cycles on `X` to the higher Chow group in degree zero. -/
-private def cyclesHigherChowClass : cyclesOfDimension X j →+ higherChowGroup k X j 0 :=
+/-- The class map from cycles on `X` to the homology in degree zero of Bloch's cycle complex. -/
+private def cyclesHigherChowClass :
+    cyclesOfDimension X j →+ (simplicialCycleComplex k X j).homology 0 :=
   (simplicialCycleModule k X j).homologyZeroClass.toAddMonoidHom.comp
     (simplicialCyclesZeroEquiv X j).symm.toAddMonoidHom
 
@@ -147,25 +165,33 @@ class. -/
 def higherChowGroupZeroEquiv (X : Scheme.{u}) [IsLocallyNoetherian X] [X.Over (Spec (.of k))]
     [LocallyOfFiniteType (X ↘ Spec (.of k))] (j : ℤ) :
     higherChowGroup k X j 0 ≃+ ChowGroup X j :=
-  (ChowGroup.liftEquiv _ (ker_cyclesHigherChowClass k)
-    (cyclesHigherChowClass_surjective k)).symm
+  (higherChowGroupIso k X j Nat.cast_zero).toLinearEquiv.toAddEquiv.trans
+    (ChowGroup.liftEquiv _ (ker_cyclesHigherChowClass k)
+      (cyclesHigherChowClass_surjective k)).symm
 
 /-- The identification in degree zero sends the class of a cycle on the `0`-simplex to the class of
 the corresponding cycle on `X`. -/
 @[simp]
 theorem higherChowGroupZeroEquiv_homologyZeroClass (α : simplicialCycles X j 0) :
-    higherChowGroupZeroEquiv k X j ((simplicialCycleModule k X j).homologyZeroClass α) =
+    higherChowGroupZeroEquiv k X j ((higherChowGroupIso k X j Nat.cast_zero).inv
+        ((simplicialCycleModule k X j).homologyZeroClass α)) =
       cycleClass (simplicialCyclesZeroEquiv X j α) := by
   rw [← cyclesHigherChowClass_simplicialCyclesZeroEquiv]
-  exact ChowGroup.liftEquiv_symm_apply _ _ _ _
+  exact (congrArg (ChowGroup.liftEquiv _ _ _).symm
+    ((higherChowGroupIso k X j Nat.cast_zero).inv_hom_id_apply _)).trans
+      (ChowGroup.liftEquiv_symm_apply _ (ker_cyclesHigherChowClass k)
+        (cyclesHigherChowClass_surjective k) _)
 
 /-- The inverse of the identification in degree zero sends the class of a cycle on `X` to the class
 of the corresponding cycle on the `0`-simplex. -/
 @[simp]
 theorem higherChowGroupZeroEquiv_symm_cycleClass (β : cyclesOfDimension X j) :
     (higherChowGroupZeroEquiv k X j).symm (cycleClass β) =
-      (simplicialCycleModule k X j).homologyZeroClass ((simplicialCyclesZeroEquiv X j).symm β) :=
-  ChowGroup.liftEquiv_cycleClass _ _ _ β
+      (higherChowGroupIso k X j Nat.cast_zero).inv
+        ((simplicialCycleModule k X j).homologyZeroClass
+          ((simplicialCyclesZeroEquiv X j).symm β)) := by
+  rw [AddEquiv.symm_apply_eq, higherChowGroupZeroEquiv_homologyZeroClass,
+    AddEquiv.apply_symm_apply]
 
 end DegreeZero
 
@@ -173,8 +199,12 @@ end DegreeZero
 
 /-- The higher Chow group `CH_j(X, n)` vanishes for `j + n < 0`: there are no cycles of negative
 dimension. For the spectrum of a field `F` this says that `CHᵖ(F, n) = 0` for `n < p`. -/
-theorem isZero_higherChowGroup_of_neg {n : ℕ} (h : j + n < 0) :
+theorem isZero_higherChowGroup_of_add_neg {n : ℤ} (h : j + n < 0) :
     IsZero (higherChowGroup k X j n) := by
+  obtain hn | hn := lt_or_ge n 0
+  · exact isZero_higherChowGroup_of_neg k hn
+  lift n to ℕ using hn
+  refine IsZero.of_iso ?_ (higherChowGroupIso k X j rfl)
   have : Subsingleton (simplicialCycles X j n) := by
     rw [simplicialCycles_eq_bot_of_neg h]
     infer_instance
@@ -184,8 +214,10 @@ theorem isZero_higherChowGroup_of_neg {n : ℕ} (h : j + n < 0) :
 
 /-- If `X` has dimension at most `d`, the higher Chow groups `CH_d(X, n)` vanish for `n > 0`: on an
 equidimensional `X` of dimension `d` these are the groups `CH⁰(X, n)`. -/
-theorem isZero_higherChowGroup_succ_of_dim_le {d : ℕ} (hX : topologicalKrullDim X ≤ d) (n : ℕ) :
-    IsZero (higherChowGroup k X d (n + 1)) := by
+theorem isZero_higherChowGroup_of_dim_le {d : ℕ} (hX : topologicalKrullDim X ≤ d) {n : ℤ}
+    (hn : 0 < n) : IsZero (higherChowGroup k X d n) := by
+  obtain ⟨n, rfl⟩ := Int.eq_succ_of_zero_lt hn
+  refine IsZero.of_iso ?_ (higherChowGroupIso k X d rfl)
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   refine ((simplicialCycleModule k X d).alternatingFaceMapComplex_exactAt_succ_iff.mpr
     fun z hz ↦ ⟨0, ?_⟩).isZero_homology
@@ -202,13 +234,13 @@ example : higherChowGroup k (Spec (.of k)) 0 0 ≃+ ℤ :=
   (higherChowGroupZeroEquiv k _ 0).trans (ChowGroup.equivIntOfUnique _)
 
 /-- For a field `k`, the groups `CH⁰(k, n)` vanish for `n > 0`. -/
-example (n : ℕ) : IsZero (higherChowGroup k (Spec (.of k)) 0 (n + 1)) :=
-  isZero_higherChowGroup_succ_of_dim_le (d := 0) k
+example {n : ℤ} (hn : 0 < n) : IsZero (higherChowGroup k (Spec (.of k)) 0 n) :=
+  isZero_higherChowGroup_of_dim_le (d := 0) k
     ((PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim k).trans
-      (ringKrullDim_eq_zero_of_field k)).le n
+      (ringKrullDim_eq_zero_of_field k)).le hn
 
 /-- For a field `k`, the group `CH¹(k, 0)` vanishes. -/
 example : IsZero (higherChowGroup k (Spec (.of k)) (-1) 0) :=
-  isZero_higherChowGroup_of_neg k (by simp)
+  isZero_higherChowGroup_of_add_neg k (by simp)
 
 end TauCeti.AlgebraicGeometry.Chow
