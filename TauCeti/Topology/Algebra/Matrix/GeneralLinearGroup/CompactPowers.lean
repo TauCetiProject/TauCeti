@@ -10,12 +10,14 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 /-!
 # Compact containment in the general linear group
 
 Uniform bounds on the entries of a set of real invertible matrices and
-their inverses put the set inside a compact subset of the unit group.
+their inverses put the set inside a compact subset of the unit group. Bounds on the
+entries and a positive lower bound on the absolute value of the determinant do so too.
 For integer powers, bounds on the powers also bound their inverses.
 -/
 
@@ -42,6 +44,27 @@ theorem exists_isCompact_superset_of_bounded_entries {S : Set (GeneralLinearGrou
   have h₁ : x.val ∈ K := fun i j ↦ abs_le.mp (hc i j x hx).1
   have h₂ : (x⁻¹).val ∈ K := fun i j ↦ abs_le.mp (hc i j x hx).2
   exact ⟨h₁, mem_image_of_mem MulOpposite.op h₂⟩
+
+/-- The invertible real matrices with bounded entries and with determinant bounded away from zero
+form a compact subset of the general linear group. -/
+theorem isCompact_setOf_abs_apply_le_and_le_abs_det (C : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    IsCompact {x : GeneralLinearGroup ι ℝ |
+      (∀ i j, |x.val i j| ≤ C) ∧ δ ≤ |(x : Matrix ι ι ℝ).det|} := by
+  set S := {x : GeneralLinearGroup ι ℝ |
+    (∀ i j, |x.val i j| ≤ C) ∧ δ ≤ |(x : Matrix ι ι ℝ).det|}
+  have hinv (x) (hx : x ∈ S) (i j) : ‖(x⁻¹).val i j‖ ≤
+      δ⁻¹ * ((Fintype.card ι).factorial * max C 1 ^ Fintype.card ι) := by
+    rw [Real.norm_eq_abs, coe_units_inv, inv_def, Ring.inverse_eq_inv', Matrix.smul_apply,
+      smul_eq_mul, abs_mul, abs_inv]
+    exact mul_le_mul (inv_anti₀ hδ hx.2) (abs_adjugate_apply_le hx.1 i j) (abs_nonneg _)
+      (inv_nonneg.2 hδ.le)
+  obtain ⟨K, hK, hSK⟩ := exists_isCompact_superset_of_bounded_entries (S := S) fun i j ↦
+    ⟨_, fun x hx ↦ ⟨(hx.1 i j).trans (le_max_left _ _), (hinv x hx i j).trans (le_max_right _ _)⟩⟩
+  refine hK.of_isClosed_subset ?_ hSK
+  simp only [S, ofPred_and, ofPred_forall]
+  exact (isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_le
+    (Units.continuous_val.matrix_elem i j).abs continuous_const).inter
+      (isClosed_le continuous_const Units.continuous_val.matrix_det.abs)
 
 /-- An entrywise bound on integer powers gives compact containment in the unit group. -/
 theorem exists_isCompact_forall_zpow_mem_of_bounded_entries {x : GeneralLinearGroup ι ℝ}
