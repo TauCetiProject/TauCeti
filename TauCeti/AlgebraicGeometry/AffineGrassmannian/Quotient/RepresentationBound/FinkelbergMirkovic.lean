@@ -141,8 +141,8 @@ theorem mem_finkelbergMirkovicBound_iff {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ}
   simp [finkelbergMirkovicBound_def]
 
 variable (π ψ) in
-/-- The Finkelberg–Mirković bound of `lam` is contained in that of `μ` if `⟨ν, lam⟩ ≤ ⟨ν, μ⟩` for all
-dominant weights `ν`. -/
+/-- The Finkelberg–Mirković bound of `lam` is contained in that of `μ` if `⟨ν, lam⟩ ≤ ⟨ν, μ⟩` for
+all dominant weights `ν`. -/
 theorem finkelbergMirkovicBound_mono
     (h : ∀ ν ∈ dominantChamber P b, P.toLinearMap ν lam ≤ P.toLinearMap ν μ) :
     finkelbergMirkovicBound b π ψ lam ≤ finkelbergMirkovicBound b π ψ μ := by

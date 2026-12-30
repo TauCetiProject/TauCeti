@@ -226,20 +226,13 @@ theorem positiveLoopOrbit_le_representationBound_iff [Module.Projective k V]
     {x : WithConv (H →ₐ[k] k⸨X⸩)} :
     positiveLoopOrbit x ≤ representationBound k H V a b ↔
       x ∈ representationBoundedLoops k H V k a ∧ x⁻¹ ∈ representationBoundedLoops k H V k b := by
-  rw [positiveLoopOrbit_le_iff (isSheaf_representationBound k H V a b)]
-  simp_rw [positiveLoopPerm_mem_representationBound_iff, constPt_loopGrassmannianClass]
+  rw [positiveLoopOrbit_le_iff (isSheaf_representationBound k H V a b),
+    ← loopGrassmannianClass_mem_representationBound_iff]
+  simp_rw [positiveLoopPerm_mem_representationBound_iff]
   refine ⟨fun h ↦ ?_, fun h A _ ↦ ?_⟩
-  · have hid : Function.Injective (Algebra.ofId k k) := by
-      rw [Algebra.ofId_self]
-      exact Function.injective_id
-    have := loopGrassmannianClass_mem_representationBound_iff.mp (h (op (op (.of k k))) 1)
-    rw [← map_inv] at this
-    exact this.imp (mapValue_mapAlgHom_mem_representationBoundedLoops_iff_of_injective hid).mp
-      (mapValue_mapAlgHom_mem_representationBoundedLoops_iff_of_injective hid).mp
-  · refine loopGrassmannianClass_mem_representationBound_iff.mpr ?_
-    rw [← map_inv]
-    exact h.imp (mapValue_mapAlgHom_mem_representationBoundedLoops _)
-      (mapValue_mapAlgHom_mem_representationBoundedLoops _)
+  · simpa only [constPt_self] using h (op (op (.of k k))) 1
+  · rw [constPt_def]
+    exact (representationBound k H V a b).map _ h
 
 /-- **The bounds for the orbit of `t^ψ`.** The orbit of the loop `t^ψ` of a cocharacter under
 positive loops satisfies the bounds given by a projective representation `V` exactly when
