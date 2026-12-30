@@ -8,6 +8,7 @@ module
 public import Mathlib.Computability.RE
 public import TauCeti.ModelTheory.Algebra.Ring.Encoding
 import Mathlib.Computability.Primrec.List
+import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.Primrec.Int
 import TauCeti.Computability.RE
 import TauCeti.ModelTheory.Semantics
@@ -19,16 +20,20 @@ Terms of `FirstOrder.Language.ring` (with the primitive-recursive encoding and e
 `TauCeti.ModelTheory.Algebra.Ring.Encoding` and `TauCeti.ModelTheory.Encoding.Term`) provide an
 explicit finite syntax for integer-coefficient multivariate polynomials, making the polynomial
 itself an input to algorithms as needed to state undecidability on polynomial codes
-(`TauCeti.not_computablePred_ringTerm_solvable`).
+(`TauCeti.not_computablePred_exists_realize_int_eq_zero`).
 
 This file proves uniform recursive enumerability of existential solvability for finite systems of
 ring terms over free (`Sum.inl i`) and witness (`Sum.inr j`) variables indexed by `ℕ`, together
-with the single-equation corollaries over `ℤ` and `ℕ`:
+with the single-equation corollary for any primitive-recursive map `f : α → ℤ` and its `ℤ` and `ℕ`
+specializations:
 
 * `TauCeti.rePred_exists_forall_realize_eq_zero`: existential solvability of a finite list of
   `Language.ring.Term (ℕ ⊕ ℕ)` equations with witnesses mapped through a primitive-recursive
   function `f : α → ℤ` is uniformly recursively enumerable in the list of terms and a list of
   free-variable values;
+* `TauCeti.rePred_exists_realize_eq_zero`: existential solvability of a single
+  `Language.ring.Term ℕ` over assignments `y : ℕ → α` mapped through a primitive-recursive
+  function `f : α → ℤ` is recursively enumerable;
 * `TauCeti.rePred_exists_realize_int_eq_zero`: existential solvability of a single
   `Language.ring.Term ℕ` over `y : ℕ → ℤ` is recursively enumerable;
 * `TauCeti.rePred_exists_realize_nat_eq_zero`: existential solvability of a single
@@ -91,14 +96,11 @@ theorem rePred_exists_forall_realize_eq_zero {α : Type*} [Primcodable α]
       ∃ y : ℕ → α, ∀ t ∈ p.1,
         t.realize (Sum.elim (fun i => f (p.2.getD i d)) (f ∘ y)) = 0 := by
   let := FirstOrder.Ring.compatibleRingOfRing ℤ
-  have hv : Primrec fun p : (List α × List α) × (ℕ ⊕ ℕ) =>
-      Sum.elim (fun i => f (p.1.1.getD i d)) (fun j => f (p.1.2.getD j d)) p.2 :=
-    (Primrec.sumCasesOn (f := fun p : (List α × List α) × (ℕ ⊕ ℕ) => p.2) .snd
-      (hf.comp ((Primrec.list_getD d).comp
-        (Primrec.fst.comp (Primrec.fst.comp .fst)) .snd)).to₂
-      (hf.comp ((Primrec.list_getD d).comp
-        (Primrec.snd.comp (Primrec.fst.comp .fst)) .snd)).to₂).of_eq
-      fun ⟨_, v⟩ => by cases v <;> rfl
+  have hv : Primrec₂ fun (xy : List α × List α) (v : ℕ ⊕ ℕ) =>
+      Sum.elim (fun i => f (xy.1.getD i d)) (fun j => f (xy.2.getD j d)) v :=
+    Primrec₂.sumElim
+      (hf.comp ((Primrec.list_getD d).comp (Primrec.fst.comp .fst) .snd)).to₂
+      (hf.comp ((Primrec.list_getD d).comp (Primrec.snd.comp .fst) .snd)).to₂
   have heval : Primrec₂ fun (xy : List α × List α) (t : Language.ring.Term (ℕ ⊕ ℕ)) =>
       t.realize (Sum.elim (fun i => f (xy.1.getD i d)) (fun j => f (xy.2.getD j d))) :=
     FirstOrder.Ring.primrec₂_realize Primrec.int_add Primrec.int_mul Primrec.int_neg hv
@@ -113,40 +115,35 @@ theorem rePred_exists_forall_realize_eq_zero {α : Type*} [Primcodable α]
   exact (REPred.exists hpred.computablePred.to_re).of_eq fun ⟨ts, x⟩ =>
     exists_list_getD_realize_iff ts f d (fun i => f (x.getD i d))
 
+/-- Existential solvability of a single `Language.ring.Term ℕ` over assignments `y : ℕ → α`
+mapped into `ℤ` by a primitive-recursive function `f` is recursively enumerable. -/
+theorem rePred_exists_realize_eq_zero {α : Type*} [Primcodable α]
+    {f : α → ℤ} (hf : Primrec f) (d : α) :
+    letI := FirstOrder.Ring.compatibleRingOfRing ℤ
+    REPred fun t : Language.ring.Term ℕ => ∃ y : ℕ → α, t.realize (f ∘ y) = 0 := by
+  let := FirstOrder.Ring.compatibleRingOfRing ℤ
+  have hre := (rePred_exists_forall_realize_eq_zero hf d).comp
+    ((Computable.list_cons.comp
+      (Term.primrec_relabel (g := Sum.inr) Primrec.sumInr).to_comp (.const [])).pair
+      (.const ([] : List α)))
+  refine REPred.of_eq hre fun t => ?_
+  simp only [List.mem_singleton, forall_eq, Term.realize_relabel, Sum.elim_comp_inr]
+
 /-- Existential solvability of a `Language.ring.Term ℕ` over integer assignments `y : ℕ → ℤ` is
 recursively enumerable. -/
 theorem rePred_exists_realize_int_eq_zero :
     letI := FirstOrder.Ring.compatibleRingOfRing ℤ
-    REPred fun t : Language.ring.Term ℕ => ∃ y : ℕ → ℤ, t.realize y = 0 := by
-  let := FirstOrder.Ring.compatibleRingOfRing ℤ
-  have hre := (rePred_exists_forall_realize_eq_zero (α := ℤ) Primrec.id 0).comp
-    ((Computable.list_cons.comp
-      (Term.primrec_relabel (g := Sum.inr) Primrec.sumInr).to_comp (.const [])).pair
-      (.const ([] : List ℤ)))
-  refine REPred.of_eq hre fun t => ?_
-  simp only [List.mem_singleton, forall_eq, Term.realize_relabel]
-  exact exists_congr fun y => by
-    have : Sum.elim (fun i => id (([] : List ℤ).getD i 0)) (id ∘ y) ∘ Sum.inr = y := by
-      ext j; rfl
-    rw [this]
+    REPred fun t : Language.ring.Term ℕ => ∃ y : ℕ → ℤ, t.realize y = 0 :=
+  (rePred_exists_realize_eq_zero (α := ℤ) Primrec.id 0).of_eq fun _ => by
+    simp only [Function.id_comp]
 
 /-- Existential solvability of a `Language.ring.Term ℕ` over natural-number assignments
 `y : ℕ → ℕ` is recursively enumerable. -/
 theorem rePred_exists_realize_nat_eq_zero :
     letI := FirstOrder.Ring.compatibleRingOfRing ℤ
     REPred fun t : Language.ring.Term ℕ =>
-      ∃ y : ℕ → ℕ, t.realize (fun j => (y j : ℤ)) = 0 := by
-  let := FirstOrder.Ring.compatibleRingOfRing ℤ
-  have hre := (rePred_exists_forall_realize_eq_zero (α := ℕ) Primrec.int_natCast 0).comp
-    ((Computable.list_cons.comp
-      (Term.primrec_relabel (g := Sum.inr) Primrec.sumInr).to_comp (.const [])).pair
-      (.const ([] : List ℕ)))
-  refine REPred.of_eq hre fun t => ?_
-  simp only [List.mem_singleton, forall_eq, Term.realize_relabel]
-  exact exists_congr fun y => by
-    have : Sum.elim (fun i => (([] : List ℕ).getD i 0 : ℤ)) (Nat.cast ∘ y) ∘ Sum.inr =
-        fun j => (y j : ℤ) := by
-      ext j; rfl
-    rw [this]
+      ∃ y : ℕ → ℕ, t.realize (fun j => (y j : ℤ)) = 0 :=
+  (rePred_exists_realize_eq_zero (α := ℕ) Primrec.int_natCast 0).of_eq fun _ => by
+    simp only [Function.comp_def]
 
 end TauCeti

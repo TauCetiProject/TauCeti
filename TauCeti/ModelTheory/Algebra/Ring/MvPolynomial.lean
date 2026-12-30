@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.ModelTheory.Algebra.Ring.Basic
-import Mathlib.ModelTheory.Algebra.Ring.FreeCommRing
 import TauCeti.Algebra.MvPolynomial.IntegerModel
 
 /-!
@@ -29,6 +28,10 @@ for variables and the ring operations, and proves:
 * `MvPolynomial.exists_term_realize_eq_eval`: a polynomial with coefficients in `R` is realized by
   a term whose extra variables are assigned the coefficients, that is, by a term with parameters
   from `R`;
+* `FirstOrder.Ring.toMvPolynomial`: the integer polynomial computed by a term of `Language.ring`,
+  with its equations for variables and ring operations,
+  `FirstOrder.Ring.realize_eq_aeval_toMvPolynomial`, and
+  `FirstOrder.Ring.toMvPolynomial_surjective`;
 * `MvPolynomial.exists_ringTerm_realize_eq_aeval`: an integer polynomial is realized by a term of
   `Language.ring` in every compatible commutative ring.
 
@@ -157,6 +160,75 @@ theorem realize_eq_eval_map_toMvPolynomial (t : (Language.ring.sum L).Term α)
 
 end FirstOrder.Language.Term
 
+namespace FirstOrder.Ring
+
+variable {α : Type*}
+
+/-- The integer polynomial computed by a term of `Language.ring`. -/
+noncomputable def toMvPolynomial (t : Language.ring.Term α) : MvPolynomial α ℤ :=
+  ((LHom.sumInl : Language.ring →ᴸ Language.ring.sum Language.empty).onTerm t).toMvPolynomial
+
+/-- The polynomial of a variable is that variable. -/
+@[simp]
+theorem toMvPolynomial_var (a : α) : toMvPolynomial (Term.var a) = X a := by
+  simp [toMvPolynomial]
+
+/-- The polynomial of `0` is `0`. -/
+@[simp]
+theorem toMvPolynomial_zero : toMvPolynomial (0 : Language.ring.Term α) = 0 := by
+  simp [toMvPolynomial, zero_def, Constants.term]
+
+/-- The polynomial of `1` is `1`. -/
+@[simp]
+theorem toMvPolynomial_one : toMvPolynomial (1 : Language.ring.Term α) = 1 := by
+  simp [toMvPolynomial, one_def, Constants.term]
+
+/-- The polynomial of the negation of a term is the negation of its polynomial. -/
+@[simp]
+theorem toMvPolynomial_neg (t : Language.ring.Term α) :
+    toMvPolynomial (-t) = -toMvPolynomial t := by
+  simp [toMvPolynomial, neg_def, Functions.apply₁]
+
+/-- The polynomial of a sum of terms is the sum of their polynomials. -/
+@[simp]
+theorem toMvPolynomial_add (t₁ t₂ : Language.ring.Term α) :
+    toMvPolynomial (t₁ + t₂) = toMvPolynomial t₁ + toMvPolynomial t₂ := by
+  simp [toMvPolynomial, add_def, Functions.apply₂]
+
+/-- The polynomial of a product of terms is the product of their polynomials. -/
+@[simp]
+theorem toMvPolynomial_mul (t₁ t₂ : Language.ring.Term α) :
+    toMvPolynomial (t₁ * t₂) = toMvPolynomial t₁ * toMvPolynomial t₂ := by
+  simp [toMvPolynomial, mul_def, Functions.apply₂]
+
+/-- In a commutative ring whose ring symbols have their usual meaning, realizing a term of
+`Language.ring` is evaluating its integer polynomial. -/
+theorem realize_eq_aeval_toMvPolynomial {R : Type*} [CommRing R] [CompatibleRing R]
+    (t : Language.ring.Term α) (v : α → R) :
+    t.realize v = aeval v (toMvPolynomial t) := by
+  let : Language.empty.Structure R := Language.emptyStructure
+  rw [toMvPolynomial, ← Term.realize_eq_aeval_toMvPolynomial, LHom.realize_onTerm]
+
+/-- Every integer polynomial is the polynomial of a term of `Language.ring`. -/
+theorem toMvPolynomial_surjective :
+    Function.Surjective (toMvPolynomial : Language.ring.Term α → MvPolynomial α ℤ) := by
+  intro p
+  obtain ⟨t, ht⟩ := Term.toMvPolynomial_surjective (L := Language.empty) p
+  let φ : Language.ring.sum Language.empty →ᴸ Language.ring :=
+    (LHom.id Language.ring).sumElim (LHom.ofIsEmpty Language.empty Language.ring)
+  refine ⟨φ.onTerm t, ?_⟩
+  have hcomp :
+      (LHom.sumInl : Language.ring →ᴸ Language.ring.sum Language.empty).comp φ =
+        LHom.id (Language.ring.sum Language.empty) := by
+    refine LHom.funext (by funext _ f; rcases f with f | f; exacts [rfl, isEmptyElim f])
+      (by funext _ r; rcases r with r | r <;> exact isEmptyElim r)
+  change ((LHom.sumInl : Language.ring →ᴸ Language.ring.sum Language.empty).onTerm
+    (φ.onTerm t)).toMvPolynomial = p
+  rw [← Function.comp_apply (f := LHom.onTerm _), ← LHom.comp_onTerm, hcomp, LHom.id_onTerm,
+    id_eq, ht]
+
+end FirstOrder.Ring
+
 namespace MvPolynomial
 
 variable {L : Language} [L.IsRelational] {σ R : Type*} [CommRing R] [Ring.CompatibleRing R]
@@ -183,18 +255,7 @@ theorem exists_ringTerm_realize_eq_aeval.{u} {α : Type*} (p : MvPolynomial α �
     ∃ t : Language.ring.Term α,
       ∀ {R : Type u} [CommRing R] [Ring.CompatibleRing R] (v : α → R),
         t.realize v = aeval v p := by
-  refine ⟨Ring.termOfFreeCommRing ((_root_.freeCommRingEquivMvPolynomialInt α).symm p),
-    fun {R} _ _ v => ?_⟩
-  rw [Ring.realize_termOfFreeCommRing]
-  have hhom :
-      (FreeCommRing.lift v).comp (_root_.freeCommRingEquivMvPolynomialInt α).symm.toRingHom =
-        (aeval v : MvPolynomial α ℤ →ₐ[ℤ] R).toRingHom := by
-    refine ringHom_ext (fun n => ?_) fun a => ?_
-    · simp [eq_intCast]
-    · have h : (_root_.freeCommRingEquivMvPolynomialInt α).symm (X a) = FreeCommRing.of a :=
-        (_root_.freeCommRingEquivMvPolynomialInt α).symm_apply_eq.2
-          (by simp [_root_.freeCommRingEquivMvPolynomialInt])
-      simp [h]
-  simpa [RingHom.comp_apply] using DFunLike.congr_fun hhom p
+  obtain ⟨t, rfl⟩ := Ring.toMvPolynomial_surjective p
+  exact ⟨t, fun v => Ring.realize_eq_aeval_toMvPolynomial t v⟩
 
 end MvPolynomial

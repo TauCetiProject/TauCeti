@@ -23,8 +23,8 @@ makes `Language.ring.Term α` primitively encoded (via Mathlib's `Encodable` ins
 ## Main results
 
 * `TauCeti.Ring.sigmaFunctionsEquiv`: the equivalence `(Σ n, Language.ring.Functions n) ≃ Fin 5`,
-  yielding `Primcodable (Σ n, Language.ring.Functions n)` and
-  `Language.ring.PrimrecFunctionArity`.
+  yielding `Primcodable (Σ n, Language.ring.Functions n)`, `TauCeti.Ring.encode_sigmaFunctions`,
+  and `Language.ring.PrimrecFunctionArity`.
 * `FirstOrder.Ring.primrec_neg`, `FirstOrder.Ring.primrec₂_add`, `FirstOrder.Ring.primrec₂_mul`:
   the ring term constructors are primitive recursive.
 * `FirstOrder.Ring.intTerm`, `FirstOrder.Ring.realize_intTerm`,
@@ -102,6 +102,12 @@ def sigmaFunctionsEquiv : (Σ n, Language.ring.Functions n) ≃ Fin 5 where
 instance instPrimcodableSigmaFunctions : Primcodable (Σ n, Language.ring.Functions n) :=
   Primcodable.ofEquiv (Fin 5) sigmaFunctionsEquiv
 
+/-- The code of a function symbol of the language of rings is its index under
+`sigmaFunctionsEquiv`. -/
+theorem encode_sigmaFunctions (s : Σ n, Language.ring.Functions n) :
+    Encodable.encode s = (sigmaFunctionsEquiv s : ℕ) := by
+  simp [Encodable.encode_ofEquiv, Encodable.Subtype.encode_eq]
+
 instance : Language.ring.PrimrecFunctionArity where
   primrec_fst := by
     have hidx : Primrec fun s : Σ n, Language.ring.Functions n => (sigmaFunctionsEquiv s : ℕ) :=
@@ -118,30 +124,26 @@ namespace FirstOrder.Ring
 /-- Negation on ring terms is primitive recursive. -/
 theorem primrec_neg {α : Type*} [Primcodable α] :
     Primrec (Neg.neg : Language.ring.Term α → Language.ring.Term α) :=
-  ((Term.primrec_func negFunc).comp (Primrec.fin_cons.comp .id (.const Fin.elim0))).of_eq
+  ((Term.primrec_func negFunc).comp (Primrec.fin_cons.comp .id (.const ![]))).of_eq
     fun t => by
-      rw [neg_def, Functions.apply₁]
-      congr 1
+      rw [neg_def, Functions.apply₁, Matrix.Fin.cons_vecEmpty, id_eq]
+
+private theorem primrec₂_apply₂ {α : Type*} [Primcodable α]
+    (f : Language.ring.Functions 2) :
+    Primrec₂ (f.apply₂ : Language.ring.Term α → Language.ring.Term α → Language.ring.Term α) :=
+  ((Term.primrec_func f).comp
+    (Primrec.fin_cons.comp .fst (Primrec.fin_cons.comp .snd (.const ![])))).of_eq fun p => by
+      rw [Functions.apply₂, Matrix.Fin.cons_vecEmpty, Matrix.Fin.cons_vecCons]
 
 /-- Addition on ring terms is primitive recursive. -/
 theorem primrec₂_add {α : Type*} [Primcodable α] :
     Primrec₂ ((· + ·) : Language.ring.Term α → Language.ring.Term α → Language.ring.Term α) :=
-  ((Term.primrec_func addFunc).comp
-    (Primrec.fin_cons.comp .fst (Primrec.fin_cons.comp .snd (.const Fin.elim0)))).of_eq
-    fun p => by
-      dsimp only
-      rw [add_def, Functions.apply₂]
-      congr 1
+  (primrec₂_apply₂ addFunc).of_eq fun t₁ t₂ => (add_def _ t₁ t₂).symm
 
 /-- Multiplication on ring terms is primitive recursive. -/
 theorem primrec₂_mul {α : Type*} [Primcodable α] :
     Primrec₂ ((· * ·) : Language.ring.Term α → Language.ring.Term α → Language.ring.Term α) :=
-  ((Term.primrec_func mulFunc).comp
-    (Primrec.fin_cons.comp .fst (Primrec.fin_cons.comp .snd (.const Fin.elim0)))).of_eq
-    fun p => by
-      dsimp only
-      rw [mul_def, Functions.apply₂]
-      congr 1
+  (primrec₂_apply₂ mulFunc).of_eq fun t₁ t₂ => (mul_def _ t₁ t₂).symm
 
 /-- The unary natural numeral `Nat.unaryCast : ℕ → Language.ring.Term α` is primitive
 recursive. -/
@@ -201,12 +203,11 @@ theorem primrec_intTerm {α : Type*} [Primcodable α] :
     (primrec_natUnaryCast.comp .snd).to₂
     (primrec_neg.comp (primrec_natUnaryCast.comp (Primrec.succ.comp .snd))).to₂).of_eq
     fun z => by
+      have hofNat (n : ℕ) : Equiv.intEquivNatSumNat (Int.ofNat n) = Sum.inl n := rfl
+      have hnegSucc (n : ℕ) : Equiv.intEquivNatSumNat (Int.negSucc n) = Sum.inr n := rfl
       cases z with
-      | ofNat n =>
-        change Sum.elim Nat.unaryCast (fun n => -(Nat.unaryCast (n + 1))) (Sum.inl n) =
-          intTerm (Int.ofNat n)
-        simp
-      | negSucc n => simp [Equiv.intEquivNatSumNat, intTerm_negSucc]
+      | ofNat n => simp only [hofNat, intTerm_ofNat]
+      | negSucc n => simp only [hnegSucc, intTerm_negSucc]
 
 /-- Realizing a ring term in a compatible ring with primitive-recursive operations is primitive
 recursive, uniformly in a parameter on which the variable assignment depends primitive
