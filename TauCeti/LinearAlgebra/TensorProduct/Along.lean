@@ -99,6 +99,10 @@ instance instModuleFree [Module.Free A M] : Module.Free B (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : Module.Free B (B ⊗[A] M))
 
+instance instModuleProjective [Module.Projective A M] : Module.Projective B (TensorAlong f M) :=
+  letI := f.toAlgebra
+  (inferInstance : Module.Projective B (B ⊗[A] M))
+
 instance instModuleInvertible [Module.Invertible A M] : Module.Invertible B (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : Module.Invertible B (B ⊗[A] M))
@@ -165,6 +169,12 @@ theorem tmul_smul (b : B) (a : A) (m : M) :
     (tmul b (a • m) : TensorAlong f M) = tmul (f a * b) m :=
   letI := f.toAlgebra
   (TensorProduct.smul_tmul a b m).symm
+
+/-- In an iterated extension of scalars, along `f` and then along `g : B →+* C`, scalars of `B` move
+across the outer tensor sign through `g`. -/
+theorem tmul_tmul {C : Type*} [CommSemiring C] {g : B →+* C} (c : C) (b : B) (m : M) :
+    (tmul c (tmul b m) : TensorAlong g (TensorAlong f M)) = tmul (g b * c) (tmul 1 m) := by
+  rw [← tmul_smul, smul_tmul', smul_eq_mul, mul_one]
 
 /-- **Induction on `B ⊗[A, f] M`**: a property of pure tensors that is closed under sums holds
 everywhere. -/
@@ -323,6 +333,13 @@ def map (g : M →ₗ[A] M') : TensorAlong f M →ₗ[B] TensorAlong f M' :=
 /-- `map f g` is Mathlib's base change `g.baseChange B` for `f.toAlgebra`. -/
 theorem map_def (g : M →ₗ[A] M') : map f g = (letI := f.toAlgebra; g.baseChange B) :=
   (rfl)
+
+/-- Extension of scalars along `f` is additive in the linear map. -/
+@[simp]
+theorem _root_.LinearMap.tensorAlongMap_add (g g' : M →ₗ[A] M') :
+    map f (g + g') = map f g + map f g' :=
+  letI := f.toAlgebra
+  LinearMap.baseChange_add g g'
 
 @[simp]
 theorem map_tmul (g : M →ₗ[A] M') (b : B) (m : M) : map f g (tmul b m) = tmul b (g m) :=
