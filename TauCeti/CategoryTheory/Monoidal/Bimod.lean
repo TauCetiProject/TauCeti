@@ -56,6 +56,11 @@ synthesized without a separate module-category tensor-right instance.
 * `Bimod.tensorπ_associator_hom_hom`, `Bimod.tensorπ_leftUnitor_hom_hom` and
   `Bimod.tensorπ_rightUnitor_hom_hom`: the same descriptions of the associator and unitors,
   stated in the monoidal category of `R`-`R`-bimodules.
+* `Bimod.monBicategory_comp`, `Bimod.monBicategory_id`, `Bimod.monBicategory_whiskerLeft`,
+  `Bimod.monBicategory_whiskerRight`, `Bimod.monBicategory_associator_hom`,
+  `Bimod.monBicategory_leftUnitor_hom` and `Bimod.monBicategory_rightUnitor_hom`: the composition,
+  identities, whiskerings, associator and unitors of Mathlib's bicategory `Bimod.monBicategory`
+  are the tensor product, regular bimodules, whiskerings, associator and unitors of bimodules.
 * `Bimod.tensorBimod_actRight_eq`: in a braided category, the tensor product of bimodules whose
   right actions are their left actions moved through the braiding again has this property.
 
@@ -358,6 +363,61 @@ theorem tensorπ_rightUnitorBimod_hom_hom (P : Bimod R S) :
   coequalizer.π_desc _ _
 
 end Coherence
+
+section MonBicategory
+
+variable [HasCoequalizers C] [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorLeft X)]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorRight X)]
+
+-- These are definitional `rfl` lemmas, so that `simp only` and `dsimp only` can also rewrite
+-- the bicategory structure inside dependent types, such as the indices of
+-- `Bimod.rightModTensorCompIso`.
+
+/-- Composition of 1-morphisms in `Bimod.monBicategory` is the tensor product of bimodules. -/
+theorem monBicategory_comp {A B D : Mon C} (V : Bimod A B) (W : Bimod B D) :
+    @CategoryStruct.comp (Mon C) (monBicategory (C := C)).toCategoryStruct A B D V W =
+      V.tensorBimod W :=
+  rfl
+
+/-- The identity 1-morphism of `A` in `Bimod.monBicategory` is the regular bimodule. -/
+theorem monBicategory_id (A : Mon C) :
+    @CategoryStruct.id (Mon C) (monBicategory (C := C)).toCategoryStruct A = regular A :=
+  rfl
+
+/-- Left whiskering in `Bimod.monBicategory` is `Bimod.whiskerLeft`. -/
+theorem monBicategory_whiskerLeft {A B D : Mon C} (V : Bimod A B) {W W' : Bimod B D}
+    (f : W ⟶ W') :
+    @Bicategory.whiskerLeft (Mon C) (monBicategory (C := C)) A B D V W W' f =
+      whiskerLeft V f :=
+  rfl
+
+/-- Right whiskering in `Bimod.monBicategory` is `Bimod.whiskerRight`. -/
+theorem monBicategory_whiskerRight {A B D : Mon C} {V V' : Bimod A B} (f : V ⟶ V')
+    (W : Bimod B D) :
+    @Bicategory.whiskerRight (Mon C) (monBicategory (C := C)) A B D V V' f W =
+      whiskerRight f W :=
+  rfl
+
+/-- The associator of `Bimod.monBicategory` is `Bimod.associatorBimod`. -/
+theorem monBicategory_associator_hom {A B D E : Mon C} (V : Bimod A B) (W : Bimod B D)
+    (U : Bimod D E) :
+    (@Bicategory.associator (Mon C) (monBicategory (C := C)) A B D E V W U).hom =
+      (associatorBimod V W U).hom :=
+  rfl
+
+/-- The left unitor of `Bimod.monBicategory` is `Bimod.leftUnitorBimod`. -/
+theorem monBicategory_leftUnitor_hom {A B : Mon C} (V : Bimod A B) :
+    (@Bicategory.leftUnitor (Mon C) (monBicategory (C := C)) A B V).hom =
+      (leftUnitorBimod V).hom :=
+  rfl
+
+/-- The right unitor of `Bimod.monBicategory` is `Bimod.rightUnitorBimod`. -/
+theorem monBicategory_rightUnitor_hom {A B : Mon C} (V : Bimod A B) :
+    (@Bicategory.rightUnitor (Mon C) (monBicategory (C := C)) A B V).hom =
+      (rightUnitorBimod V).hom :=
+  rfl
+
+end MonBicategory
 
 section Monoidal
 
