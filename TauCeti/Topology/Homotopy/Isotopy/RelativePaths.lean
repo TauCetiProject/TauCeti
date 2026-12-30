@@ -9,6 +9,7 @@ public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Topology.Homotopy.Isotopy.Basic
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 import TauCeti.Topology.Homotopy.Path.RelativeMap
+import TauCeti.Topology.Path.Map
 
 /-!
 # Relative paths under an ambient isotopy correction

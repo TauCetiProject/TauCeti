@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Path
 import TauCeti.Topology.Homotopy.Homotopic.Rel
+import TauCeti.Topology.Path.Map
 
 /-!
 # Path images under relatively homotopic maps
@@ -17,8 +18,6 @@ preimage of that set, which contains the two endpoints of the parameter interval
 
 * `Path.homotopic_iff_toContinuousMap_homotopicRel` expresses path homotopy as continuous-map
   homotopy relative to the endpoints of the parameter interval.
-* `Path.toContinuousMap_cast_map` identifies the continuous map of a mapped and cast path with
-  the corresponding composite.
 -/
 
 public section
@@ -36,14 +35,6 @@ Both relations express nonemptiness of `Path.Homotopy`, which is defined using
 theorem homotopic_iff_toContinuousMap_homotopicRel {α β : Path a b} :
     α.Homotopic β ↔ α.toContinuousMap.HomotopicRel β.toContinuousMap ({0, 1} : Set I) :=
   Iff.rfl
-
-/-- Mapping a path by a continuous map and casting its endpoints gives the underlying
-continuous map obtained by composing with the original path. -/
-theorem toContinuousMap_cast_map (α : Path a b) (f : C(X, Y))
-    {a' b' : Y} (ha : a' = f a) (hb : b' = f b) :
-    ((α.map f.continuous).cast ha hb).toContinuousMap = f.comp α.toContinuousMap := by
-  refine ContinuousMap.ext fun t ↦ ?_
-  simp only [coe_toContinuousMap, cast_coe, map_coe, ContinuousMap.comp_apply, Function.comp_apply]
 
 /-- If `f` and `g` are homotopic relative to `S`, their images of a path whose endpoints
 are in `S` are homotopic relative to the common endpoints. -/
