@@ -271,6 +271,7 @@ theorem cylinderClass_eq_cylinderClass (hu : IsFloerTrajectory σ H J x₀.val x
   rw [cylinderClass_def, Floer.cylinderClass_def]
 
 /-- The class of a Floer trajectory vanishes exactly when following `κ₁` along it gives `κ₀`. -/
+@[simp]
 theorem cylinderClass_eq_zero_iff (hu : IsFloerTrajectory σ H J x₀.val x₁.val u)
     {κ₀ : OrbitCapClass a c x₀} {κ₁ : OrbitCapClass a c x₁} :
     hu.cylinderClass κ₀ κ₁ = 0 ↔ κ₀ = OrbitCapClass.transportAlong hu.loopHomotopy κ₁ := by
