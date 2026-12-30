@@ -10,7 +10,7 @@ public import TauCeti.Computability.SingleOracle.Code
 import TauCeti.Data.PFun.Basic
 
 /-!
-# Domain lemmas and direct combinators for ordinary program codes
+# Domain lemmas, combinators, and specialization for ordinary program codes
 
 Basic domain equations and direct syntactic domain combinators for ordinary Mathlib program
 codes `Nat.Partrec.Code`, transported from `TauCeti.Computability.SingleOracle.Code` via
@@ -26,6 +26,11 @@ codes `Nat.Partrec.Code`, transported from `TauCeti.Computability.SingleOracle.C
 * `Nat.Partrec.Code.restrictId`, `Nat.Partrec.Code.toSingleOracleCode_restrictId`,
   `Nat.Partrec.Code.eval_restrictId`: partial identity restricted to a program's domain and its
   translation into query-free oracle code.
+
+The file also provides universal evaluation on natural-number indices and a uniform specialization
+(s-m-n) compiler for binary partial-recursive functions on `Primcodable` types, built directly from
+Mathlib's `Nat.Partrec.Code.exists_code` and `Nat.Partrec.Code.curry`:
+
 * `Nat.Partrec.Code.partrec₂_eval_ofNat`: universal evaluation of natural-indexed ordinary program
   codes is binary partial recursive.
 * `Partrec₂.specialize`, `Partrec₂.primrec_specialize`, `Partrec₂.specialize_inj`,

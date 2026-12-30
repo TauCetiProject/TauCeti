@@ -149,16 +149,15 @@ theorem eval_splitProgram {c₀ c₁ : Code}
     TauCeti.Oracle.Single.Code.eval ({x | (c₀.eval x).Dom} ∪ {x | (c₁.eval x).Dom}).oracle
       (splitProgram c₀ c₁) = {x | (c₀.eval x).Dom}.oracle := by
   funext x
-  simp only [splitProgram, TauCeti.Oracle.Single.Code.eval_comp,
-    TauCeti.Oracle.Single.Code.eval_pair, TauCeti.Oracle.Single.Code.eval_toSingleOracleCode,
-    TauCeti.Oracle.Single.Code.eval_oracle, Set.oracle_apply, eval_id, Seq.seq, Part.map_eq_map,
-    Part.map_some, Part.bind_some]
+  rw [splitProgram, TauCeti.Oracle.Single.Code.eval_comp_pair
+      (a := x)
+      (b := ({x | (c₀.eval x).Dom} ∪ {x | (c₁.eval x).Dom}).indicator 1 x)
+      (by simp [TauCeti.Oracle.Single.Code.eval_toSingleOracleCode, eval_id])
+      (by simp [TauCeti.Oracle.Single.Code.eval_oracle, Set.oracle_apply]),
+    TauCeti.Oracle.Single.Code.eval_toSingleOracleCode, Set.oracle_apply]
   have henc (b : ℕ) : Nat.pair x b = encode (x, b) := by simp
-  refine (Part.bind_some _ _).trans ?_
-  rw [henc]
-  exact (TauCeti.partrec₂_splitSearch.eval_specialize_nat (c₀, c₁) _).trans
-    (TauCeti.splitSearch_indicator hd x)
-
+  rw [henc, TauCeti.partrec₂_splitSearch.eval_specialize_nat]
+  exact TauCeti.splitSearch_indicator hd x
 
 end Nat.Partrec.Code
 
