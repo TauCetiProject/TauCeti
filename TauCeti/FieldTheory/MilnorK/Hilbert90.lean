@@ -8,12 +8,15 @@ module
 public import TauCeti.RingTheory.MilnorK.Transfer.Tower
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Adjoin.PowerBasis
+import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RingTheory.Hilbert90.AdjoinRoot
 import TauCeti.RingTheory.MilnorK.Divisible
+import TauCeti.RingTheory.MilnorK.Galois
 import TauCeti.RingTheory.MilnorK.Homogeneous
 import TauCeti.RingTheory.Norm.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
@@ -476,27 +479,20 @@ theorem exact_degreeMap_sub_towerTransfer [IsGalois F E] {σ : E ≃ₐ[F] E}
       exact towerTransfer_degreeMap_algEquiv_of_splits pb hpb σ h h y
 
 omit [FiniteDimensional F E] in
-/-- For `σ` generating a Galois group of prime order `p`, `(σ - 1) ^ p` is divisible by `p` as an
-endomorphism of `K_nᴹ(E)`, since it is `σ ^ p - 1 = 0` modulo `p`. -/
-private theorem exists_degreeMap_sub_one_pow_eq [IsGalois F E] {σ : E ≃ₐ[F] E}
-    (hσ : ∀ τ, τ ∈ Subgroup.zpowers σ) (hp : (finrank F E).Prime) (n : ℕ) :
+/-- For an automorphism `σ` of an extension `E / F` of prime degree `p`, `(σ - 1) ^ p` is divisible
+by `p` as an endomorphism of `K_nᴹ(E)`, since it is `σ ^ p - 1 = 0` modulo `p`. -/
+private theorem exists_degreeMap_sub_one_pow_eq (σ : E ≃ₐ[F] E) (hp : (finrank F E).Prime) (n : ℕ) :
     ∃ r : Module.End ℤ (degree E n),
       ((degreeMap (σ : E →+* E) n : Module.End ℤ (degree E n)) - 1) ^ finrank F E =
         finrank F E • r := by
-  set S : Module.End ℤ (degree E n) := degreeMap (σ : E →+* E) n
-  have hpow (k : ℕ) (x : degree E n) : (((S ^ k) x : degree E n) : MilnorK E) =
-      map ((σ ^ k : E ≃ₐ[F] E) : E →+* E) (x : MilnorK E) := by
-    induction k with
-    | zero => rw [pow_zero, pow_zero, map_algEquiv_one, one_apply_eq_self]
-    | succ k ih =>
-      rw [pow_succ', mul_apply_eq_comp, coe_degreeMap, ih, pow_succ', map_algEquiv_mul]
-  have hS : S ^ finrank F E = 1 := LinearMap.ext fun x ↦ Subtype.ext <| by
-    rw [hpow, ← AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hσ, pow_orderOf_eq_one,
-      map_algEquiv_one, one_apply_eq_self]
-  obtain ⟨r, hr⟩ := (Commute.one_right (S - 1)).exists_add_pow_prime_eq hp
-  rw [sub_add_cancel, hS, one_pow, mul_one, add_right_comm, right_eq_add,
-    add_eq_zero_iff_eq_neg, mul_assoc] at hr
-  exact ⟨-((S - 1) * r), by rw [hr, smul_neg, nsmul_eq_mul]⟩
+  have := Module.finite_of_finrank_pos hp.pos
+  have hσ : σ ^ finrank F E = 1 := orderOf_dvd_iff_pow_eq_one.1 <|
+    (orderOf_dvd_natCard σ).trans (natCard_algEquiv_dvd_finrank F E)
+  have hS : (degreeMap (σ : E →+* E) n : Module.End ℤ (degree E n)) =
+      degreeRepresentation F E n σ := LinearMap.ext fun x ↦ (degreeRepresentation_apply σ x).symm
+  have h := hp.dvd_sub_one_pow_of_pow_eq_one (k := 1) (x := degreeRepresentation F E n σ)
+    (by rw [pow_one, ← map_pow, hσ, map_one])
+  simpa only [hS, pow_one, dvd_def, ← nsmul_eq_mul] using h
 
 omit [FiniteDimensional F E] in
 /-- **Divisibility of Milnor K-theory passes to an extension whose norm is onto.** Let `E / F` be a
@@ -545,7 +541,7 @@ theorem surjective_finrank_nsmul_degree_of_normUnits_surjective [IsGalois F E]
     -- and `(σ - 1) ^ p` is divisible by `p`
     intro x
     obtain ⟨z, w, rfl⟩ := hiter (finrank F E) x
-    obtain ⟨r, hr⟩ := exists_degreeMap_sub_one_pow_eq hσ hp (n + 1)
+    obtain ⟨r, hr⟩ := exists_degreeMap_sub_one_pow_eq σ hp (n + 1)
     exact ⟨z + r w, by simp [S, hr]⟩
 
 end TauCeti.MilnorK

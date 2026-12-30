@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.BrauerGroup.BaseChange
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 public import TauCeti.Algebra.CrossedProduct.Injectivity
-public import TauCeti.RingTheory.Norm.Units
 import TauCeti.Algebra.CentralSimple.Subfield
 import TauCeti.Algebra.CrossedProduct.Cyclic.Generator
 import TauCeti.Algebra.CrossedProduct.Splitting.Class
+import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Galois.Trace
 
@@ -27,10 +27,13 @@ cocycles of `a` and `b` are cohomologous exactly when `a / b` is a norm
 such a cyclic algebra, so `Br(K) → Br(L)` is injective exactly when every unit of `K` is a norm from
 `L` (`TauCeti.BrauerGroup.baseChange_injective_iff_normGroup_eq_top`).
 
-The fields may lie in any universes. For `K L : Type` this is the identification of
-`H²(Gal(L/K), Lˣ)` with `Kˣ / N(Lˣ)`, `TauCeti.cyclicClass_eq_zero_iff`, which rests on Mathlib's
-group cohomology. Here the proof is direct. If the cocycle of `b` is the coboundary of `β`, the
-product of its values at `(gⁱ, g)` for `i < [L : K]` is `b` on one side and `N(β g)` on the other.
+In the statements on cocycles, `K` and `L` may lie in any two universes. The statements on Brauer
+groups need `K` and `L` in a common universe, which may be any. For `K L : Type` the result on
+cocycles is the identification of `H²(Gal(L/K), Lˣ)` with `Kˣ / N(Lˣ)`,
+`TauCeti.cyclicNormQuotientEquiv`, which rests on Mathlib's group cohomology. Here the proof is
+direct. Suppose that the cocycle of `b` is the coboundary of `β`. If `[L : K] > 1`, the product of
+its values at `(gⁱ, g)` for `i < [L : K]` is `b` on one side and `N(β g)` on the other. If
+`[L : K] = 1`, every unit of `K` is a norm.
 If `b = N(x)`, then `L` acts on itself by multiplication and `Π` acts by `y ↦ x · g y`, whose
 `[L : K]`-th power is multiplication by `b`; so the crossed product acts on a `K`-vector space of
 dimension `[L : K]`, and is split.
@@ -77,15 +80,19 @@ private theorem mem_normGroup_of_one_cohomologous_cyclic {b : Kˣ}
   have hval (i : ℕ) (hi : i < finrank K L) :
       (g ^ i) (β g : L) * (β (g ^ i) / β (g ^ (i + 1)) : Lˣ) =
         if finrank K L ≤ i + 1 then algebraMap K L b else 1 := by
-    have hc := cyclic_toFun_pow hg b (hi.trans_eq ho.symm) (h1.trans_eq ho.symm)
-    rw [pow_one, ho] at hc
+    have hc := cyclic_toFun_pow_of_lt_finrank hg b hi h1
+    rw [pow_one] at hc
     have := hβ (g ^ i) g
     rw [hc, ← pow_succ, mul_assoc, mul_comm ((β _)⁻¹ : Lˣ).val, ← Units.val_mul,
       ← div_eq_mul_inv] at this
     simpa [apply_ite Units.val] using this.symm
+  -- the telescoping product is `β 1 / β g ^ [L : K] = 1`
+  have hgd : g ^ finrank K L = 1 := by rw [← ho, pow_orderOf_eq_one]
+  have htel : ∏ i ∈ Finset.range (finrank K L), ((β (g ^ i) / β (g ^ (i + 1)) : Lˣ) : L) = 1 := by
+    rw [← Units.coe_prod, Finset.prod_range_div']
+    simp [hgd]
   have hprod := Finset.prod_congr rfl fun i hi ↦ hval i (Finset.mem_range.1 hi)
-  rw [Finset.prod_mul_distrib, ← Units.coe_prod, Finset.prod_range_div', pow_zero, ← ho,
-    pow_orderOf_eq_one, ho, div_self', Units.val_one, mul_one] at hprod
+  rw [Finset.prod_mul_distrib, htel, mul_one] at hprod
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_lt h1
   rw [hprod, hm, Finset.prod_range_succ, Finset.prod_eq_one fun i hi ↦ ite_eq_right (by
     have := Finset.mem_range.1 hi
@@ -96,33 +103,32 @@ private theorem one_cohomologous_cyclic_of_mem_normGroup {b : Kˣ} (h : b ∈ no
     (1 : TwoCocycle K L).Cohomologous (cyclic hg b) := by
   have := IsGalois.finiteDimensional_of_zpowers_eq_top g ((Subgroup.eq_top_iff' _).2 hg)
   have ho := AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
+  have hgd : g ^ finrank K L = 1 := by rw [← ho, pow_orderOf_eq_one]
   have : NeZero (finrank K L) := ⟨finrank_pos.ne'⟩
   obtain ⟨x, hx⟩ := mem_normGroup_iff.1 h
   -- `L` acts on itself by multiplication and `Π` by `y ↦ x · g y`
   let u : Module.End K L := LinearMap.mulLeft K (x : L) ∘ₗ g.toLinearMap
   have hu (k : ℕ) (y : L) : (u ^ k) y = (∏ i ∈ Finset.range k, (g ^ i) (x : L)) * (g ^ k) y := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', mul_apply_eq_comp, ih, Finset.prod_range_succ']
-      simp only [u, LinearMap.comp_apply, LinearMap.mulLeft_apply, AlgEquiv.toLinearMap_apply,
-        map_mul, map_prod, pow_succ', AlgEquiv.mul_apply, pow_zero, AlgEquiv.one_apply]
-      ring
+    simp only [FunLike.coe_pow_eq_iterate, AlgEquiv.coe_pow]
+    exact (MonoidHom.iterate_mul_map_eq_twistedNorm_mul (g : L →* L) (x : L) k y).trans
+      (by rw [MonoidHom.twistedNorm_eq_prod_iterate]; rfl)
   refine one_cohomologous_of_algHom_end _ (CrossedProduct.cyclicLift hg ho (Algebra.lmul K L) u
     (fun y ↦ LinearMap.ext fun z ↦ ?_) (LinearMap.ext fun y ↦ ?_)) rfl
   · simp [u, mul_left_comm]
-  · rw [hu, ← AlgEquiv.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank g ho, hx, ← ho,
-      pow_orderOf_eq_one, AlgEquiv.one_apply, Module.algebraMap_end_apply, Algebra.smul_def]
+  · rw [hu, ← AlgEquiv.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank g ho, hx]
+    simp [hgd, Algebra.smul_def]
 
 /-- **A cyclic cocycle is a coboundary exactly on norms**: for a Galois extension `L/K` with Galois
 group generated by `g`, the cyclic cocycle of `b ∈ Kˣ` at `g` is a coboundary if and only if `b` is
 the norm of an element of `L`. -/
+@[simp]
 theorem one_cohomologous_cyclic_iff {b : Kˣ} :
     (1 : TwoCocycle K L).Cohomologous (cyclic hg b) ↔ b ∈ normGroup K L :=
   ⟨mem_normGroup_of_one_cohomologous_cyclic hg, one_cohomologous_cyclic_of_mem_normGroup hg⟩
 
 /-- **Cyclic cocycles are cohomologous exactly up to norms**: the cyclic cocycles of `a` and `b` are
 cohomologous if and only if `a / b` is a norm from `L`. -/
+@[simp]
 theorem cohomologous_cyclic_iff {a b : Kˣ} :
     (cyclic hg a).Cohomologous (cyclic hg b) ↔ a / b ∈ normGroup K L := by
   rw [cohomologous_iff_one_cohomologous_div, ← map_div, one_cohomologous_cyclic_iff,

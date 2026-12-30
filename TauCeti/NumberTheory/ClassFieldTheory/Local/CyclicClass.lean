@@ -21,13 +21,14 @@ along `kummerCupPairing ζ` lies in `H²(G_K, μₙ)`, which injects into the Br
 (`h2MuToBr_injective`).
 
 Let `L = K(s)` with `sⁿ = b`. The image of `(a) ∪ (b)` in `Br K` is minus the class of the cyclic
-algebra of `a` over `L`, which is split exactly when `a` is a norm from `L`
+`K`-algebra `(L/K, g, a)`, where `g` is the generator of `Gal(L/K)` with
+`g s = ζ ^ (n / [L : K]) s`. This algebra is split exactly when `a` is a norm from `L`
 (`kummerBrauerClass_eq_zero_iff_mem_normGroup`). So the cup product `(a) ∪ (b)`, and with it the
 local symbol `(a, b)`, vanishes exactly when `a` is a norm from `K(ⁿ√b)`
-(`cup_kummerClass_eq_zero_iff_mem_normGroup`, `localSymbol_eq_zero_iff_mem_normGroup`). Nothing
-here uses local class field theory, and `K` need not be a local field. For a field isomorphic to
-`ℝ`, such as the completion of a field at a real place, `K(√b)` is `ℂ` when `b < 0`, whose norms are
-the positive reals, so the mod-two cup product `(a) ∪ (b)` vanishes exactly when `a > 0` or `b > 0`
+(`cup_kummerClass_eq_zero_iff_mem_normGroup`, `localSymbol_eq_zero_iff_mem_normGroup`). Nothing here
+uses local class field theory, and `K` need not be a local field. For a field isomorphic to `ℝ`,
+such as the completion of a field at a real place, `K(√b)` is `ℂ` when `b < 0`, whose norms are the
+positive reals, so the mod-two cup product `(a) ∪ (b)` vanishes exactly when `a > 0` or `b > 0`
 (`cup_kummerClass_eq_zero_iff_of_ringEquiv_real`).
 
 ## Main results
@@ -61,7 +62,7 @@ variable {K : Type u} [Field K] {n : ℕ}
 
 variable [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
   (tr : continuousCohomology 2 (muNRep n K) ≃+ ZMod n) (hn : IsUnit (n : K))
-  {L : Type u} [Field L] [Algebra K L]
+  {L : Type*} [Field L] [Algebra K L]
 
 /-- **The cup–norm criterion.** Let `ζ ∈ K` be a primitive `n`-th root of unity, with `n`
 invertible in `K`, and let `L = K(s)` with `sⁿ = b`. Then the cup product `(a) ∪ (b)` of the
@@ -90,7 +91,7 @@ theorem localSymbol_eq_zero_iff_mem_normGroup (a b : Kˣ) {s : L}
 /-- **The real quadratic symbol.** Let `K` be a field isomorphic to `ℝ` through `e`, such as the
 completion of a field at a real place. The cup product `(a) ∪ (b)` of the mod-two Kummer classes of
 `a, b ∈ Kˣ` along the pairing of `-1` vanishes exactly when `a` or `b` is positive. -/
-theorem cup_kummerClass_eq_zero_iff_of_ringEquiv_real {K : Type} [Field K] (a b : Kˣ) (e : K ≃+* ℝ)
+theorem cup_kummerClass_eq_zero_iff_of_ringEquiv_real (a b : Kˣ) (e : K ≃+* ℝ)
     (hζ : IsPrimitiveRoot (-1 : K) 2) (hn : IsUnit ((2 : ℕ) : K)) :
     (kummerCupPairing (-1) hζ).cup 1 1 (kummerClass K hn a) (kummerClass K hn b) = 0 ↔
       0 < e a ∨ 0 < e b := by

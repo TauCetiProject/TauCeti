@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
-public import TauCeti.RingTheory.Norm.Units
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Algebra.CrossedProduct.Cyclic.Norm
 
@@ -169,6 +168,7 @@ theorem TwoCocycle.exists_cohomologous_quadratic (h : Nat.card (L ≃ₐ[K] L) =
 
 /-- The quadratic cocycles of `a` and `b` are cohomologous exactly when `a / b` is a norm from
 `L`. -/
+@[simp]
 theorem TwoCocycle.cohomologous_quadratic_iff (h : Nat.card (L ≃ₐ[K] L) = 2) (a b : Kˣ) :
     (quadratic h a).Cohomologous (quadratic h b) ↔ a / b ∈ normGroup K L := by
   obtain ⟨σ, hσ⟩ := exists_forall_mem_zpowers h

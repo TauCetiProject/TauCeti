@@ -8,13 +8,12 @@ module
 public import TauCeti.Algebra.CrossedProduct.BrauerClass
 public import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 public import TauCeti.Algebra.SymbolAlgebra.CentralSimple
-public import TauCeti.RingTheory.Norm.Units
-import TauCeti.Algebra.BrauerGroup.Splitting
 import TauCeti.Algebra.CrossedProduct.Cyclic.Norm
 import TauCeti.Algebra.SymbolAlgebra.MatrixCorner
 import TauCeti.Algebra.SymbolAlgebra.Split
 import TauCeti.FieldTheory.Galois.Cyclic
 import TauCeti.FieldTheory.Kummer.Cyclic
+import TauCeti.RingTheory.Norm.Equiv
 
 /-!
 # Cyclic algebras as crossed products
@@ -47,9 +46,10 @@ Mathlib's group cohomology is then the class `TauCeti.cyclicClass` of `b` at `g`
 
 For a primitive `n`-th root of unity `ζ`, let `L = K(s)` with `s ^ n = a ≠ 0`. The degree `d` of
 `L/K` divides `n` and may be smaller. Then `(a, b)_ζ` is a matrix algebra over a cyclic algebra of
-degree `d` (`TauCeti.SymbolAlgebra.brauerClass_eq_of_pow`), and its class is again the class of
+degree `d` (`TauCeti.SymbolAlgebra.algEquivMatrixOfPow`), and its class is again the class of
 the cyclic cocycle of `b`, at the generator `g` with `g s = ζ ^ (n / d) s`. So `(a, b)_ζ` is split
-exactly when `b` is a norm from `L = K(ⁿ√a)`.
+exactly when `b` is a norm from `L = K(ⁿ√a)`. This last statement does not mention a Brauer class of
+`L`, and there `L` may lie in another universe than `K`.
 
 ## Main definitions
 
@@ -204,11 +204,7 @@ theorem brauerClass_eq_crossedProductClass_cyclic [FiniteDimensional K L] [IsGal
   obtain ⟨-, -, hdvd, -⟩ := exists_forall_mem_zpowers_apply_eq hζ hs hgen
   obtain ⟨c, hsc, hca⟩ := exists_pow_finrank_eq_algebraMap hζ hs hgen
   -- the cyclic cocycle of `b` at `g` has the carry values of `b` below `d = [L : K]`
-  have hz : ∀ i j, i < orderOf g → j < orderOf g →
-      (TwoCocycle.cyclic hg b).toFun (g ^ i) (g ^ j) =
-        if orderOf g ≤ i + j then Units.map (algebraMap K L : K →* L) b else 1 :=
-    fun _ _ ↦ TwoCocycle.cyclic_toFun_pow hg b
-  rw [AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg] at hz
+  have hz := fun i j ↦ TwoCocycle.cyclic_toFun_pow_of_lt_finrank hg b (i := i) (j := j)
   -- with `n = d * m` and `c = s ^ d`, `(a, b)_ζ` has the class of `(c, b)_{ζ ^ m}`
   have hd : 0 < finrank K L := finrank_pos
   generalize hL : finrank K L = d at *
@@ -223,14 +219,23 @@ theorem brauerClass_eq_crossedProductClass_cyclic [FiniteDimensional K L] [IsGal
 
 /-- **The cyclic algebra `(a, b)_ζ` is split exactly when `b` is a norm from `K(ⁿ√a)`.** Here
 `ζ ∈ K` is a primitive `n`-th root of unity, `a` and `b` are units of `K`, and `L = K(s)` with
-`s ^ n = a`. -/
-theorem brauerClass_eq_one_iff_mem_normGroup (hs : s ^ n = algebraMap K L a) (hgen : K⟮s⟯ = ⊤) :
+`s ^ n = a`. The fields `K` and `L` may lie in different universes. -/
+theorem brauerClass_eq_one_iff_mem_normGroup {L : Type v} [Field L] [Algebra K L] {s : L}
+    (hs : s ^ n = algebraMap K L a) (hgen : K⟮s⟯ = ⊤) :
     brauerClass hζ ha b.ne_zero = 1 ↔ b ∈ normGroup K L := by
+  -- replace `L` by a splitting field `M` of `X ^ n - a` in the universe of `K`
   have := isSplittingField_X_pow_sub_C_of_adjoin_eq_top hζ hs hgen
-  have := Polynomial.IsSplittingField.finiteDimensional L (.X ^ n - .C a)
-  have := isGalois_of_pow_eq_of_adjoin_eq_top hζ hs hgen
-  obtain ⟨g, hg, -, hgs⟩ := exists_forall_mem_zpowers_apply_eq hζ hs hgen
-  rw [brauerClass_eq_crossedProductClass_cyclic hζ ha hs hgen hg hgs,
+  obtain ⟨M, _, _, ⟨e⟩⟩ : ∃ (M : Type u) (_ : Field M) (_ : Algebra K M), Nonempty (L ≃ₐ[K] M) :=
+    ⟨_, _, _, ⟨Polynomial.IsSplittingField.algEquiv L (.X ^ n - .C a)⟩⟩
+  have hs' : e s ^ n = algebraMap K M a := by rw [← map_pow, hs, e.commutes]
+  have hgen' : K⟮e s⟯ = ⊤ := by
+    simpa [adjoin_map, ← AlgHom.fieldRange_eq_map] using
+      congrArg (IntermediateField.map (e : L →ₐ[K] M)) hgen
+  have := isSplittingField_X_pow_sub_C_of_adjoin_eq_top hζ hs' hgen'
+  have := Polynomial.IsSplittingField.finiteDimensional M (.X ^ n - .C a)
+  have := isGalois_of_pow_eq_of_adjoin_eq_top hζ hs' hgen'
+  obtain ⟨g, hg, -, hgs⟩ := exists_forall_mem_zpowers_apply_eq hζ hs' hgen'
+  rw [e.normGroup_eq, brauerClass_eq_crossedProductClass_cyclic hζ ha hs' hgen' hg hgs,
     BrauerGroup.crossedProductClass_cyclic_eq_one_iff]
 
 end Radical

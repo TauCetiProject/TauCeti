@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.SymbolAlgebra.CentralSimple
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
-import TauCeti.Algebra.CrossedProduct.Cyclic.Basic
 import TauCeti.Algebra.SymbolAlgebra.CrossedProduct
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.Kummer.Cyclic
@@ -92,13 +91,7 @@ theorem brauerGroupEquivBr_brauerClass {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPr
   have := isGalois_of_pow_eq_of_adjoin_eq_top hζ hroot hgen
   obtain ⟨g, hg, hdvd, hgs⟩ := exists_forall_mem_zpowers_apply_eq hζ hroot hgen
   -- the cyclic cocycle of `b` at `g` has the carry values of `b` below `d = [E : K]`
-  have hord : orderOf g = finrank K E := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hg, IsGalois.card_aut_eq_finrank]
-  have hz : ∀ i j, i < orderOf g → j < orderOf g →
-      (TwoCocycle.cyclic hg b).toFun (g ^ i) (g ^ j) =
-        if orderOf g ≤ i + j then Units.map (algebraMap K E : K →* E) b else 1 :=
-    fun _ _ ↦ TwoCocycle.cyclic_toFun_pow hg b
-  rw [hord] at hz
+  have hz := fun i j ↦ TwoCocycle.cyclic_toFun_pow_of_lt_finrank hg b (i := i) (j := j)
   -- the Kummer side: `β_ζ(a, b) = -β_ζ(b, a)` is the class of the inflated cyclic cocycle
   rw [kummerBrauerClass_antisymm, kummerBrauerClass_eq_neg_unitsRepH2Equiv hζ b a hroot hdvd hgs
     E.val _ fun σ τ p q hp hq hpσ hqτ ↦ TwoCocycle.inflateZ2_apply_of_carry E hz hp hq
@@ -108,9 +101,10 @@ theorem brauerGroupEquivBr_brauerClass {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPr
 
 /-- **The norm criterion for the Brauer class of a cup product.** Let `ζ ∈ K` be a primitive `n`-th
 root of unity, and let `L = K(s)` with `sⁿ = b`. The image `kummerBrauerClass ζ hζ a b` in `Br K` of
-the cup product `(a) ∪ (b)` of Kummer classes vanishes exactly when `a` is a norm from `L`. -/
+the cup product `(a) ∪ (b)` of Kummer classes vanishes exactly when `a` is a norm from `L`.
+The fields `K` and `L` may lie in different universes. -/
 theorem kummerBrauerClass_eq_zero_iff_mem_normGroup {n : ℕ} [NeZero n] {ζ : K}
-    (hζ : IsPrimitiveRoot ζ n) (a b : Kˣ) {L : Type u} [Field L] [Algebra K L] {s : L}
+    (hζ : IsPrimitiveRoot ζ n) (a b : Kˣ) {L : Type*} [Field L] [Algebra K L] {s : L}
     (hs : s ^ n = algebraMap K L b) (hgen : K⟮s⟯ = ⊤) :
     kummerBrauerClass ζ hζ a b = 0 ↔ a ∈ normGroup K L := by
   rw [kummerBrauerClass_antisymm, neg_eq_zero, ← brauerGroupEquivBr_brauerClass,
