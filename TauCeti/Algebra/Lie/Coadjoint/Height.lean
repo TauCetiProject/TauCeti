@@ -697,7 +697,8 @@ private theorem sigNeg_toQuadraticMap_heightHessian_of_forall [Finite ι] [Finit
     · by_cases hi : i ∈ s
       · exact le_sup_of_le_left (le_biSup E hi)
       · exact le_sup_of_le_right (le_sup_of_le_right (le_biSup E (Finset.mem_compl.mpr hi)))
-  exact (QuadraticForm.sigNeg_eq_finrank_of_codisjoint_of_negDef Q (codisjoint_iff.mpr hsup) hA hW).trans
+  exact (QuadraticForm.sigNeg_eq_finrank_of_codisjoint_of_negDef Q (codisjoint_iff.mpr hsup)
+    hA hW).trans
     (finrank_biSup_eq_sum_finrank_of_iSupIndep hD.iSupIndep s)
 
 /-- **The Morse index of a height at a torus point.** In a root-plane decomposition, the negative
