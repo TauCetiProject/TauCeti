@@ -88,10 +88,12 @@ private theorem exists_isPullback_of_isPullback_of_fg_aux {E Ω : Type u} [Field
   let : MulSemiringAction Gal(Ω/E) Γ(P, ⊤) := globalSectionsMulSemiringAction act
   have hsmul (g : Gal(Ω/E)) (x : Γ(P, ⊤)) : g • x = (σ g).appTop x := by
     rw [globalSectionsMulSemiringAction_smul_def, hact, inv_inv]
-  have hsemi (g : Gal(Ω/E)) (a : Ω) (x : Γ(P, ⊤)) : g • (a • x) = g a • (g • x) :=
-    globalSectionsMulSemiringAction_smul_distrib_smul (σ := act)
-      -- The local `Over` instance takes `s` as the structure morphism of `P`.
-      (fun g ↦ by rw [hact, specAction_asIso_hom]; exact hσs g⁻¹) g a x
+  have hsemi (g : Gal(Ω/E)) (a : Ω) (x : Γ(P, ⊤)) : g • (a • x) = g a • (g • x) := by
+    rw [← AlgEquiv.smul_def]
+    refine globalSectionsMulSemiringAction_smul_distrib_smul (σ := act) (fun g ↦ ?_) g a x
+    rw [hact, specAction_asIso_hom]
+    -- The local `Over` instance takes `s` as the structure morphism of `P`.
+    exact hσs g⁻¹
   have : SMulCommClass Gal(Ω/E) E Γ(P, ⊤) := ⟨fun g c x ↦ by
     rw [← algebraMap_smul Ω c x, hsemi, g.commutes, algebraMap_smul]⟩
   let ψ := MulSemiringAction.toAlgAut Gal(Ω/E) E Γ(P, ⊤)

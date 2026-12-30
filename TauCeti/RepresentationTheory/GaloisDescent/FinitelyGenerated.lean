@@ -290,7 +290,7 @@ private theorem mem_span_of_adj [IsAlgClosed Ω] [CharZero E]
     simp [U, eval_map_algebraMap]
   have hUK (c : Ω) (hc : c ∈ (K : Set Ω) \ {x | IsRoot d x}) :
       PolynomialModule.eval c U ∈ Submodule.span Ω (fixedBy ρ K : Set V) := by
-    have hdc : d.eval c ≠ 0 := hc.2
+    have hdc : d.eval c ≠ 0 := by simpa [IsRoot.def] using hc.2
     have := specialize_mem_fixedBy hΩ hsemi hK ht hs (d := d) (U := U)
       (fun g hg x ↦ by simp only [hd, apply_aeval_of_mem_fixingSubgroup hg])
       (fun g hg x ↦ by simp only [hU, map_sum, hsemi, apply_aeval_of_mem_fixingSubgroup hg,
@@ -327,8 +327,11 @@ private theorem mem_span_of_adj_algebraic
   refine mem_span_invariants_of_finiteIndex (F := Ω) (τ := ρ.comp K.fixingSubgroup.subtype)
     K.fixingSubgroup.subtype (adj K x).fixingSubgroup (fun g hg ↦ ?_)
     (fun g a v ↦ by simpa [AlgEquiv.smul_def] using hsemi g a v) fun g hg ↦ mem_fixedBy.1 hw g hg
-  exact (_root_.mem_fixingSubgroup_iff _).2 fun a ha ↦ (_root_.mem_fixingSubgroup_iff _).1 hg a
-    fun h ↦ h.property ⟨a, ha⟩
+  refine (mem_fixingSubgroup_iff _ g).2 fun a ha ↦ ?_
+  rw [← AlgEquiv.smul_def]
+  refine (_root_.mem_fixingSubgroup_iff _).1 hg a fun h ↦ ?_
+  rw [Subgroup.smul_def, AlgEquiv.smul_def]
+  exact (mem_fixingSubgroup_iff _ _).1 h.property a ha
 
 /-- **Semilinear descent from a finitely generated extension.** Let `E` be a field of characteristic
 zero, `Ω` an algebraically closed extension of `E` of infinite transcendence degree and `ρ` a
@@ -382,7 +385,7 @@ theorem liftBaseChange_invariants_bijective_of_fg [IsAlgClosed Ω] [CharZero E]
     (hspan : Submodule.span Ω
       (Representation.invariants (ρ.comp L.fixingSubgroup.subtype) : Set V) = ⊤) :
     Function.Bijective (ρ.invariants.subtype.liftBaseChange Ω) :=
-  liftBaseChange_invariants_bijective_of_span_eq_top hsemi
+  liftBaseChange_invariants_bijective_of_span_eq_top (by simpa only [AlgEquiv.smul_def] using hsemi)
     (span_invariants_eq_top_of_fg hΩ hsemi hL hspan)
 
 /-- **Effectivity for algebras.** Let `E` be a field of characteristic zero and `Ω` an algebraically
