@@ -65,7 +65,8 @@ noncomputable def baseChange : (T.baseChange S).RootGroups P where
   rootHom_surjective i := CommHopfAlgCat.comp_iso_hom_surjective
     (CommHopfAlgCat.baseChangeMap_surjective _ (D.rootHom_surjective i)) _
   hasConjugationWeight i := by
-    rw [hom_baseChange_coordinateMap]
+    rw [hom_baseChange_coordinateMap,
+      hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
     exact (D.hasConjugationWeight i).baseChange S
   range_sup_iSup_range_eq_top := by
     rw [hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def]
@@ -73,9 +74,8 @@ noncomputable def baseChange : (T.baseChange S).RootGroups P where
       (iSup_congr fun i ↦ ?_)).trans
         (Derivation.range_dualCotangentMap_baseChange_sup_iSup_eq_top S
           D.range_sup_iSup_range_eq_top)
-    -- `coordinateHopfAlgebraBaseChangeIso` is the bundled form of `gaScalarTensorBialgEquiv`.
-    exact BialgHom.range_dualCotangentMap_bialgEquiv_comp _
-      (gaScalarTensorBialgEquiv (k := R) (K := S))
+    rw [hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
+    exact BialgHom.range_dualCotangentMap_bialgEquiv_comp _ _
   mapDomain_mul_opposite i A _ _ a b c hc := by
     let _ : Algebra R A := Algebra.compHom A (algebraMap R S)
     have : IsScalarTower R S A := .of_algebraMap_eq fun _ ↦ rfl
@@ -83,6 +83,8 @@ noncomputable def baseChange : (T.baseChange S).RootGroups P where
       (D.mapDomain_mul_opposite i A a b c hc)
     simp only [map_mul, baseChangePointsMulEquiv_corootPoints,
       ← BialgHom.mapDomain_gaPointsMulEquiv_symm_baseChange] at h
+    rw [hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom,
+      hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
     exact h
 
 /-- The root groups of the base change are the base changes of the root groups, read in the standard
@@ -101,7 +103,8 @@ theorem baseChange_rootPoints {A : Type*} [CommRing A] [Algebra R A] [Algebra S 
     (D.baseChange S).rootPoints i a =
       AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (D.rootPoints i a) := by
   obtain ⟨a, rfl⟩ := Multiplicative.ofAdd.surjective a
-  rw [rootPoints_ofAdd, rootPoints_ofAdd]
+  rw [rootPoints_ofAdd, rootPoints_ofAdd, baseChange_rootHom,
+    hom_baseChangeMap_comp_coordinateHopfAlgebraBaseChangeIso_hom]
   exact BialgHom.mapDomain_gaPointsMulEquiv_symm_baseChange (D.rootHom i).hom a
 
 /-- **The root vectors of the base change.** The trivialization of the root space of `α_i` for `G_S`

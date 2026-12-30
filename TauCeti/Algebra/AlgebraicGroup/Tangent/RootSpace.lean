@@ -12,10 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Etale
-import TauCeti.Algebra.Module.Projective.Complement
-import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Projection
-import TauCeti.Order.SupIndep
 
 /-!
 # Weight spaces of the adjoint representation
@@ -265,19 +262,21 @@ theorem isInternal_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) :
 /-- Each adjoint weight submodule is a direct summand of the Lie algebra, complemented by the sum of
 the other weight submodules. -/
 theorem _root_.BialgHom.isCompl_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
-    IsCompl (adjointWeightSpace π α) (⨆ (β) (_ : β ≠ α), adjointWeightSpace π β) :=
-  have h := isInternal_adjointWeightSpace π
-  h.submodule_iSupIndep.isCompl_biSup_ne h.submodule_iSup_eq_top α
+    IsCompl (adjointWeightSpace π α) (⨆ (β) (_ : β ≠ α), adjointWeightSpace π β) := by
+  simp only [adjointWeightSpace_eq_weightSpace]
+  exact DiagonalizableGroup.isCompl_weightSpace _ π.toCoalgHom α
 
 /-- The adjoint weight submodules are projective, as direct summands of the Lie algebra. -/
 instance _root_.BialgHom.projective_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
-    Module.Projective R (adjointWeightSpace π α) :=
-  .of_isCompl (π.isCompl_adjointWeightSpace α)
+    Module.Projective R (adjointWeightSpace π α) := by
+  rw [adjointWeightSpace_eq_weightSpace]
+  infer_instance
 
 /-- The adjoint weight submodules are finitely generated, as direct summands of the Lie algebra. -/
 instance _root_.BialgHom.finite_adjointWeightSpace (π : H →ₐc[R] MonoidAlgebra R M) (α : M) :
-    Module.Finite R (adjointWeightSpace π α) :=
-  .of_isCompl (π.isCompl_adjointWeightSpace α)
+    Module.Finite R (adjointWeightSpace π α) := by
+  rw [adjointWeightSpace_eq_weightSpace]
+  infer_instance
 
 /-- The nontrivial characters of `D(M)` whose adjoint weight submodule in the Lie algebra of `G`
 is nonzero. When `π` exhibits a split maximal torus `T` in a reductive `G`, these are the roots of
@@ -570,7 +569,7 @@ theorem _root_.BialgHom.dualCotangentMap_mem_adjointWeightSpace (φ : H →ₐc[
   rw [adjointWeightSpace_eq_weightSpace, DiagonalizableGroup.mem_weightSpace_iff_endOfPoint] at hy ⊢
   have h := φ.lTensor_dualCotangentMap_endOfPoint (toConv π.toAlgHom) (1 ⊗ₜ[R] y)
   rw [ofConv_toConv, hy, LinearMap.lTensor_tmul, LinearMap.lTensor_tmul,
-    BialgHom.mapDomain_apply, ofConv_toConv] at h
+    BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom] at h
   exact h.symm
 
 /-- **The differential of a homomorphism `Spec L → Spec H` commutes with the projections onto the
