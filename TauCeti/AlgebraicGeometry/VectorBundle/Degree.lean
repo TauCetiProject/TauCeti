@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Biproduct
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+public import TauCeti.AlgebraicGeometry.VectorBundle.LineBundleAction
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.Cohomology.Skyscraper
 public import TauCeti.AlgebraicGeometry.VectorBundle.EulerCharacteristic
@@ -216,6 +217,8 @@ Lemma 0AYZ).
   `FixedRank.vectorBundleDegree_twist`: `deg (V ⊗ 𝒪_X^r) = r · deg V`, and
   `deg (V ⊗ E) = r · deg V + s · deg E` and `deg (E ⊗ L) = deg E + r · deg L` for a line bundle `L`
   on a proper scheme of dimension at most one, reducible and nonreduced ones included;
+* `FixedRank.vectorBundleDegree_actionObj`: the last formula for the action `L ⊙ₗ E` of line bundles
+  on vector bundles;
 * `FixedRank.vectorBundleDegree_eq_mul_of_forall_isCurveOver`: on a proper scheme of dimension at
   most one, `deg V = c · deg W` as soon as `deg (V|_C) = c · deg (W|_C)` on every integral closed
   curve `C`;
@@ -907,6 +910,17 @@ theorem vectorBundleDegree_twist [IsProper (X ↘ Spec (.of k))] (hX : topologic
   rw [vectorBundleDegree_def, twist_obj_obj]
   push_cast at h
   linear_combination h
+
+open MonoidalCategory.MonoidalLeftAction in
+/-- **The degree under the action of a line bundle.** On a scheme `X` proper over `k` and of
+dimension at most one, acting on a vector bundle of rank `r` by a line bundle `L`, that is,
+tensoring it with `L` on the left, changes its degree by `r · deg L`. -/
+theorem vectorBundleDegree_actionObj [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1)
+    (L : InvertibleSheaf X) (E : FixedRank X r) :
+    vectorBundleDegree k (L ⊙ₗ E) = vectorBundleDegree k E + r * L.eulerDegree k := by
+  rw [← vectorBundleDegree_twist k hX]
+  exact vectorBundleDegree_congr k
+    ((ObjectProperty.ι _).mapIso ((ObjectProperty.ι _).mapIso (actionObjIsoTwist L E)))
 
 end Tensor
 

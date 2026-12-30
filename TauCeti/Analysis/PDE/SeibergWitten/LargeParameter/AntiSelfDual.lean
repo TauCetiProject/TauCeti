@@ -315,7 +315,6 @@ curvature `R` of `∇` differs from `G ⊗ J` by at most `Cᵥ`, and `|d d* ζ| 
 `⟨d d* G, G⁻⟩ ≤ -(r / 2) |χ|² |G⁻|² +
   ((r / (2 √2)) |∇χ|² + √6 ((r / 2) Cᵥ |χ|² + Z)) |G⁻|` at `x`. -/
 theorem alternatingFormInner_mextDerivₗ_codifferential_antiSelfDualPart_le (x : M) {Cᵥ Z : ℝ}
-    (hCᵥ : 0 ≤ Cᵥ) (hZ : 0 ≤ Z)
     (hR : ∀ (u w : TangentSpace I x) (s : V x),
       ‖cov.curvatureTensor x u w s - G.val x ![u, w] • J x s‖ ≤ Cᵥ * ‖u‖ * ‖w‖ * ‖s‖)
     (hζ : ∀ u w : TangentSpace I x,
@@ -348,9 +347,7 @@ theorem alternatingFormInner_mextDerivₗ_codifferential_antiSelfDualPart_le (x 
     have h := abs_mextDerivₗ_codifferential_add_le hcov hcomp hcd hskew hcl hJskew hJJ hJc hJs hJp
       hχ hD o hG hr hF x hR hζ u w
     simpa only [R, _root_.add_apply, smul_apply, smul_eq_mul, hφ] using h
-  have hRn := ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le
-    (by positivity) hRb
-  rw [hdim, show Nat.choose 4 2 = 6 by decide, Nat.cast_ofNat] at hRn
+  have hRn := ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_sqrt_six_mul hdim hRb
   have hquad := ContinuousAlternatingMap.abs_alternatingFormInner_le_hilbertSchmidtInner_mul_sqrt
     (o.orientationAt x) hdim.symm (Or.inr hψ)
     (fun t ↦ (norm_apply_of_skew_of_sq_neg_id (hJskew x) (hJJ x) t).le) hφ
@@ -377,7 +374,7 @@ include hJJ in
 /-- **The curvature is bounded by the spinor and its anti-self-dual part.** If
 `G + ⋆G = (r / 4) σ_χ + ζ` and `|ζ(u, w)| ≤ Z |u| |w|` at `x`, then
 `|G| ≤ (√6 / 2) ((r / 4) |χ|² + Z) + |G⁻|` at `x`. -/
-theorem sqrt_alternatingFormInner_self_le_add_antiSelfDualPart (x : M) {Z : ℝ} (hZ : 0 ≤ Z)
+theorem sqrt_alternatingFormInner_self_le_add_antiSelfDualPart (x : M) {Z : ℝ}
     (hζ : ∀ u w : TangentSpace I x, |ζ.val x ![u, w]| ≤ Z * ‖u‖ * ‖w‖) :
     √(alternatingFormInner (TangentSpace I x) 2 (G.val x) (G.val x)) ≤
       √6 / 2 * (r / 4 * ‖χ x‖ ^ 2 + Z) +
@@ -398,9 +395,7 @@ theorem sqrt_alternatingFormInner_self_le_add_antiSelfDualPart (x : M) {Z : ℝ}
       (add_le_add_left (abs_mul _ _).le _)) one_half_pos.le).trans ?_
     rw [abs_of_pos (by positivity : 0 < r / 4)]
     nlinarith [hζ u w, mul_le_mul_of_nonneg_left hσ (by positivity : 0 ≤ r / 4)]
-  have hn := ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le
-    (by positivity) hplus
-  rw [hdim, show Nat.choose 4 2 = 6 by decide, Nat.cast_ofNat] at hn
+  have hn := ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_sqrt_six_mul hdim hplus
   rw [RoughForm.alternatingFormInner_self_eq_add o G.val x]
   refine (Real.sqrt_add_le_add_sqrt _ _).trans ?_
   rw [← SmoothForm.coe_selfDualPart, ← SmoothForm.coe_antiSelfDualPart]
@@ -471,11 +466,11 @@ theorem neg_laplaceBeltrami_add_mul_le_of_diracOperator_eq_zero {C_R Cᵥ Λ : �
       (1 + Λ + √6 * (Cᵥ + Λ) + 16 * √6 * C_R * (√6 / 2 * (1 / 2 + Λ) + 1)) * r +
         16 * √6 * C_R * q x := by
   have hpair := alternatingFormInner_mextDerivₗ_codifferential_antiSelfDualPart_le hcov hcomp hcd
-    hskew hcl hJskew hJJ hJc hJs hJp hχ hD o hG hr hF x hCᵥ (by positivity) hR hdζ
+    hskew hcl hJskew hJJ hJc hJs hJp hχ hD o hG hr hF x hR hdζ
   have hlap := SmoothForm.neg_laplaceBeltrami_sqrt_alternatingFormInner_antiSelfDualPart_add_le
     o G hG one_pos x hC_R hRT
   have hGn := sqrt_alternatingFormInner_self_le_add_antiSelfDualPart hskew hcl hJskew hJJ o hr hF x
-    (by positivity) hζ
+    hζ
   set N : M → ℝ := fun y ↦ alternatingFormInner (TangentSpace I y) 2
     ((SmoothForm.antiSelfDualPart o G).val y) ((SmoothForm.antiSelfDualPart o G).val y)
   have hN (y : M) : 0 ≤ N y := alternatingFormInner_self_nonneg _

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Contiguous
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -25,13 +26,18 @@ every pair of parameters. Off integer `b`, this follows from its expression in t
 regularized Frobenius solutions. At integer `b`, it follows by continuity in the parameter:
 joint holomorphy of `U` also gives joint holomorphy of its argument derivatives.
 
+For every `c` with `e^c = -1`, the function `e^z U(b - a, b, e^c z)` is a solution of the same
+equation on the slit plane. This follows from its derivative and the contiguous relation 13.3.14.
+For `c = ±πi` it is the second solution of DLMF 13.2.24 and 13.2.25, linearly independent of
+`U(a, b, z)` for all `a` and `b` by `Complex.wronskian_kummerU_exp_mul_kummerULog`.
+
 On the logarithmic plane, `u(w) = U(a, b, exp w)` satisfies the transported equation
 `u'' - (1 - b + exp w) u' - a exp w u = 0` at every `w`, on every sheet: it holds on the strip
 of the principal logarithm by the chain rule, and everywhere by the identity theorem, since
 `u` is entire.
 
-Reference: NIST Digital Library of Mathematical Functions, 13.2.1 and 13.2.42,
-<https://dlmf.nist.gov/13.2>.
+Reference: NIST Digital Library of Mathematical Functions, 13.2.1, 13.2.24, 13.2.25 and
+13.2.42, <https://dlmf.nist.gov/13.2>.
 -/
 
 public section
@@ -132,6 +138,33 @@ theorem kummerU_kummer_equation (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     simp only [iteratedDeriv_eq_iterate, Function.iterate_one]
     exact kummerU_kummer_equation_of_not_int a (fun n hn => hc ⟨n, hn.symm⟩) hz
   simpa only [iteratedDeriv_eq_iterate, Function.iterate_one] using congrFun heq b
+
+/-- **Rotated Tricomi functions solve Kummer's equation**: for every `c` with `e^c = -1`, the
+function `V(z) = e^z U(b - a, b, e^c z)` solves `z V'' + (b - z) V' - a V = 0` on the slit plane.
+Here `U(b - a, b, e^c z)` is Tricomi's function on the logarithmic plane at `log z + c`. For
+`c = -πi` and `c = πi` this is the solution of DLMF 13.2.24 and 13.2.25, which is linearly
+independent of `U(a, b, z)`; for other `c` it need not be. -/
+theorem exp_mul_kummerULog_log_add_kummer_equation (a b : ℂ) {c : ℂ} (hc : exp c = -1) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    z * deriv^[2] (fun t => exp t * kummerULog (b - a) b (log t + c)) z +
+        (b - z) * deriv (fun t => exp t * kummerULog (b - a) b (log t + c)) z -
+      a * (exp z * kummerULog (b - a) b (log z + c)) = 0 := by
+  have hD {t : ℂ} (ht : t ∈ slitPlane) := (hasDerivAt_exp t).fun_mul
+    (hasDerivAt_kummerULog_log_add_of_exp_eq_neg_one (b - a) b hc ht)
+  have hD₂ := (hD hz).fun_add ((hasDerivAt_exp z).fun_mul
+    ((hasDerivAt_kummerULog_log_add_of_exp_eq_neg_one (b - a + 1) (b + 1) hc hz).const_mul (b - a)))
+  have hev : deriv (fun t => exp t * kummerULog (b - a) b (log t + c)) =ᶠ[𝓝 z] fun t =>
+      exp t * kummerULog (b - a) b (log t + c) +
+        exp t * ((b - a) * kummerULog (b - a + 1) (b + 1) (log t + c)) := by
+    filter_upwards [isOpen_slitPlane.mem_nhds hz] with t ht
+    exact (hD ht).deriv
+  have hw : exp (log z + c) = -z := by
+    rw [exp_add, exp_log (slitPlane_ne_zero hz), hc, mul_neg_one]
+  have h := kummerULog_contiguous_diagonal (b - a) b (log z + c)
+  rw [hw] at h
+  rw [Function.iterate_succ_apply, Function.iterate_one, hev.deriv_eq, hev.eq_of_nhds, hD₂.deriv,
+    add_assoc (b - a), add_assoc b, one_add_one_eq_two]
+  linear_combination -exp z * (b - a) * h
 
 /-- Tricomi's logarithmic-plane function `u(w) = U(a, b, exp w)` satisfies Kummer's equation
 transported to `z = exp w`, `u'' - (1 - b + exp w) u' - a exp w u = 0`, at every `w` and for
