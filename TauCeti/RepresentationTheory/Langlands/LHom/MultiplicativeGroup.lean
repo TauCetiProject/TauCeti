@@ -172,12 +172,9 @@ theorem unitsContinuousMulEquiv_pointHom_left
     unitsContinuousMulEquiv E E (φ.pointHom x).left =
       unitsContinuousMulEquiv E E x.left ^ (multiplicativeGroupEquiv φ).fst *
         (multiplicativeGroupEquiv φ).snd x.right := by
-  have h (y : WithConv (MonoidAlgebra E (Multiplicative ℤ) →ₐ[E] E)) (n : ℤ) :
-      pointsMulEquiv y (.ofAdd n) = pointsMulEquiv y (.ofAdd 1) ^ n := by
-    rw [← map_zpow, ← ofAdd_zsmul, smul_eq_mul, mul_one]
-  simp only [unitsContinuousMulEquiv_apply, multiplicativeGroupEquiv_snd_apply,
-    pointsMulEquiv_pointHom_left, _root_.mul_apply, MonoidHom.comp_apply,
-    ← ofAdd_multiplicativeGroupEquiv_fst, h _ (multiplicativeGroupEquiv φ).fst]
+  rw [unitsContinuousMulEquiv_apply, pointsMulEquiv_pointHom_left, _root_.mul_apply,
+    MonoidHom.comp_apply, ← ofAdd_multiplicativeGroupEquiv_fst, MonoidHom.apply_mint, toAdd_ofAdd]
+  simp only [multiplicativeGroupEquiv_snd_apply, unitsContinuousMulEquiv_apply]
 
 /-- The identity is the pair `(1, 1)`. -/
 @[simp]

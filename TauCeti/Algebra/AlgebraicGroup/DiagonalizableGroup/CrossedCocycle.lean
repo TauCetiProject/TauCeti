@@ -14,9 +14,11 @@ public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 
 Let `Γ` act on a commutative group `G` through `β`, and hence on the diagonalizable group `D(G)`
 over `R`. The points of `D(G)` with values in an `R`-algebra `A` are the homomorphisms `G →* Aˣ`. If
-`A` has a topology, then the continuous crossed cocycles of `Γ` with values in the points are the
-crossed cocycles `c : Γ → (G →* Aˣ)` for the dual action such that `γ ↦ c γ g` is continuous for all
-`g`. For the trivial action on `𝔾ₘ = D(ℤ)` they are the continuous characters `Γ → Aˣ`.
+`A` has a topology for which addition and the multiplication by each scalar of `R` are continuous,
+then the continuous crossed cocycles of `Γ` with values in the points are the crossed cocycles
+`c : Γ → (G →* Aˣ)` for the dual action such that `γ ↦ c γ g` is continuous for all `g`. If `A` is a
+topological semiring, then for the trivial action on `𝔾ₘ = D(ℤ)` they are the continuous characters
+`Γ → Aˣ`.
 
 ## Main definitions
 
