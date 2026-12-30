@@ -180,10 +180,10 @@ theorem secretary_isGreatest (hR : ∀ i, Measurable (R i)) (h : IsRelativeRanks
     (hn : n ≠ 0) :
     IsGreatest {x | ∃ τ : Ω → WithTop ℕ, IsStoppingTime (rankFiltration R hR) τ ∧
       (∀ ω, τ ω < n) ∧ ∫ ω, stoppedValue (secretaryReward n R) τ ω ∂μ = x} (secretaryValue n) := by
-  refine ⟨⟨_, isStoppingTime_thresholdRule hR, fun ω ↦ ?_,
+  refine ⟨⟨_, isStoppingTime_rankRule hR, fun ω ↦ ?_,
     integral_stoppedValue_thresholdRule_secretaryThreshold
       (fun i _ ↦ (measurableSet_eq_fun (hR i) measurable_const).nullMeasurableSet) h⟩, ?_⟩
-  · exact (thresholdRule_le ω).trans_lt (Nat.cast_lt.mpr (by omega))
+  · exact (rankRule_le _ _ _ _ ω).trans_lt (Nat.cast_lt.mpr (by omega))
   rintro _ ⟨τ, hτ, hτn, rfl⟩
   have := h.isProbabilityMeasure
   have ha : Adapted (rankFiltration R hR) R := fun _ ↦ measurable_rankFiltration hR le_rfl

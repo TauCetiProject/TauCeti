@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordIsomorphism
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Isomorphism
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Clifford
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Lichnerowicz.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Curvature

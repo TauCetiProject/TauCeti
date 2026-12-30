@@ -48,6 +48,8 @@ same-universe restriction is inherited from Mathlib's current `hopfSpec` constru
   schemes over `Spec R`.
 * `TauCeti.hopfSpec_obj_one_left`, `TauCeti.hopfSpec_obj_mul_left`, and
   `TauCeti.hopfSpec_obj_inv_left`: its three group operations.
+* `TauCeti.GroupScheme.hopfSpecOver H s`: the base change of the group scheme `Spec H` over
+  `Spec R` along a morphism of schemes `s : S ⟶ Spec R`.
 * `CommHopfAlgCat.preimage_unop_comp_eq_of_hopfSpec_map_comp_eq` and
   `CommHopfAlgCat.hom_ext_of_preimage_unop_eq`: coordinate equalities and
   extensionality transported through the full faithfulness of `hopfSpec`.
@@ -320,6 +322,13 @@ lemma hopfSpec_obj_inv_left (H : CommHopfAlgCat.{u} R) :
   rw [hopfSpec_obj_eq_asOver]
   exact heq_of_eq (algSpec_map_left_ofAlgHom R
     (HopfAlgebra.antipodeAlgHom R H))
+
+/-- The group scheme `Spec H ×_{Spec R} S` over `S`: the base change of the Hopf spectrum of a
+commutative Hopf algebra `H` over `R` along a morphism of schemes `s : S ⟶ Spec R`. The scheme `S`
+need not be affine. -/
+noncomputable abbrev GroupScheme.hopfSpecOver {R : Type u} [CommRing R] (H : Type u) [CommRing H]
+    [HopfAlgebra R H] {S : Scheme.{u}} (s : S ⟶ Spec (CommRingCat.of R)) : Grp (Over S) :=
+  (Over.pullback s).mapGrp.obj ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H)))
 
 /-- A Hopf spectrum is a commutative group object exactly when its coordinate Hopf algebra is
 cocommutative. -/

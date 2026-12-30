@@ -122,6 +122,7 @@ private theorem ofSequence_map_eq_zero_of_prop (M : ℕ → FGModuleCat.{w} A)
     rw [Functor.comp_map, Functor.ofSequence_map_homOfLE_succ] at h
     exact (isIso_iff_of_reflects_iso (f n) (ObjectProperty.ι _)).mp h
 
+omit [Small.{w} A] in
 /-- **Morphisms out of a class of bounded length.** Let `A` be an Artinian ring, and `S` a class of
 finitely generated indecomposable modules of bounded length, closed under isomorphism, whose
 members that are not injective in `FGModuleCat A` have left almost split maps in

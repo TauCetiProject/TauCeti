@@ -183,10 +183,8 @@ some arity on, when those of `M` do or `P` is left bounded and `N` is bounded. -
 private theorem exists_matrixAct_boxTypeD_coeff_eq_zero
     (hMN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
     ∃ K, ∀ n, K ≤ n → (Mm.matrixAct (Y × X) n fun _ => (P.boxTypeD N hdB h).coeff) = 0 := by
-  have h' : (P.IsLeftBounded ∧ N.IsBounded) ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0 :=
-    and_or_right.mpr ⟨hMP, hMN⟩
-  rcases h' with ⟨hPl, hN⟩ | ⟨K, hK⟩
-  · exact (hPl.isBounded_boxTypeD hN hdB).exists_matrixAct_eq_zero.imp fun _ hK => hK Mm
+  rcases isBounded_boxTypeD_or hMP hMN hdB h with hPN | ⟨K, hK⟩
+  · exact hPN.exists_matrixAct_eq_zero.imp fun _ hK => hK Mm
   · exact ⟨K, fun n hn => by rw [Mm.matrixAct_eq_zero_of_act_eq_zero _ (hK n hn),
       _root_.zero_apply]⟩
 

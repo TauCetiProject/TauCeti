@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 import TauCeti.FieldTheory.RatFunc.NumDenom
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.RingTheory.LaurentSeries.RatFunc
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Recurrence
 
@@ -296,15 +297,9 @@ theorem coe_weightedMomentSeries [DecidableEq ι] (β c : ι → K) :
     (weightedMomentSeries β c : LaurentSeries K) =
       algebraMap (RatFunc K) (LaurentSeries K)
         (algebraMap K[X] (RatFunc K) (momentNumerator β c) /
-          algebraMap K[X] (RatFunc K) (momentDenominator β)) := by
-  have hD : ((momentDenominator β : PowerSeries K) : LaurentSeries K) ≠ 0 := by
-    rw [ne_eq, ← map_zero (HahnSeries.ofPowerSeries ℤ K),
-      HahnSeries.ofPowerSeries_injective.eq_iff, Polynomial.coe_eq_zero_iff]
-    exact momentDenominator_ne_zero β
-  rw [RatFunc.algebraMap_apply_div, Polynomial.algebraMap_hahnSeries_apply,
-    Polynomial.algebraMap_hahnSeries_apply, eq_div_iff hD, ← map_mul,
-    mul_comm (weightedMomentSeries β c),
-    momentDenominator_mul_weightedMomentSeries]
+          algebraMap K[X] (RatFunc K) (momentDenominator β)) :=
+  (RatFunc.coe_eq_coe_div_iff (momentDenominator_ne_zero β)).2
+    (momentDenominator_mul_weightedMomentSeries β c)
 
 /-- Over a field, when no factor `1 - β i z` vanishes, the value `B (z) / D (z)` is the sum of the
 partial fractions `c i β i z / (1 - β i z)`. -/

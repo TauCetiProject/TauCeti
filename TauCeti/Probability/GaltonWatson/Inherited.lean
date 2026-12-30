@@ -43,6 +43,8 @@ step fails, but then the tree is the ray almost surely, so `a` is `0` or `1`, an
 * `MeasureTheory.Measure.bgwLaw_eq_extinctionProb_or_eq_one`: an inherited set has BGW
   probability `q` or `1` (Lyons–Peres, Proposition 5.6). No measurability is needed, the
   probability being the outer measure.
+* `MeasureTheory.Measure.ae_eq_setOf_isFinite_of_isInherited`: an inherited set of BGW probability
+  `q` is almost surely the set of finite trees. No measurability is needed here either.
 * `MeasureTheory.Measure.ae_eq_setOf_isFinite_or_ae_mem_of_isInherited`: an inherited set that is
   null-measurable for the BGW law is either almost surely the set of finite trees, or almost sure.
 
@@ -166,6 +168,16 @@ theorem bgwLaw_eq_extinctionProb_or_eq_one {A : Set LocallyFiniteTree} (hA : A.I
   · exact .inl (by rw [← ofReal_measureReal, h])
   · exact .inr (by rw [← ofReal_measureReal, h, ENNReal.ofReal_one])
 
+/-- An inherited set of trees whose BGW probability is the extinction probability agrees almost
+surely with the set of finite trees. The set need not be measurable: its probability is then its
+outer measure. -/
+theorem ae_eq_setOf_isFinite_of_isInherited {A : Set LocallyFiniteTree} (hA : A.IsInherited)
+    (h : bgwLaw ν A = ENNReal.ofReal ν.extinctionProb) :
+    A =ᵐ[bgwLaw ν] {T : LocallyFiniteTree | T.IsFinite} :=
+  (ae_eq_of_subset_of_measure_ge hA.setOf_isFinite_subset
+    (by rw [h, ← bgwLaw_isFinite, ofReal_measureReal])
+    measurableSet_setOf_isFinite.nullMeasurableSet (measure_ne_top _ _)).symm
+
 /-- **The zero–one law for inherited properties, almost-sure form.** An inherited set of trees
 that is null-measurable for the BGW law either agrees almost surely with the set of finite trees, so
 that the BGW tree almost surely lacks the property on survival, or contains the BGW tree almost
@@ -173,10 +185,8 @@ surely. -/
 theorem ae_eq_setOf_isFinite_or_ae_mem_of_isInherited {A : Set LocallyFiniteTree}
     (hA : A.IsInherited) (hAm : NullMeasurableSet A (bgwLaw ν)) :
     A =ᵐ[bgwLaw ν] {T : LocallyFiniteTree | T.IsFinite} ∨ ∀ᵐ T ∂bgwLaw ν, T ∈ A := by
-  refine (bgwLaw_eq_extinctionProb_or_eq_one ν hA).imp (fun h ↦ ?_) fun h ↦ ?_
-  · refine (ae_eq_of_subset_of_measure_ge hA.setOf_isFinite_subset ?_
-      measurableSet_setOf_isFinite.nullMeasurableSet (measure_ne_top _ _)).symm
-    rw [h, ← bgwLaw_isFinite, ofReal_measureReal]
-  · rwa [ae_mem_iff_measure_eq hAm, measure_univ]
+  refine (bgwLaw_eq_extinctionProb_or_eq_one ν hA).imp
+    (ae_eq_setOf_isFinite_of_isInherited ν hA) fun h ↦ ?_
+  rwa [ae_mem_iff_measure_eq hAm, measure_univ]
 
 end MeasureTheory.Measure

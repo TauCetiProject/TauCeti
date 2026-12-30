@@ -56,9 +56,13 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
 
 * `Matrix.lanczosVec_zero`: the first Arnoldi vector is `b / ‖b‖` (and `0` when `b = 0`).
 * `Matrix.span_lanczosVec`: the first `j` Arnoldi vectors span `K_j(A, b)`.
+* `Matrix.sub_mem_krylov_iff_exists_arnoldiBasis_mulVec`: Arnoldi coordinates parametrize
+  every translate of the Krylov space.
 * `Matrix.lanczosVec_ne_zero_iff`: `q_j ≠ 0` exactly when `j` is below the grade of `b`.
 * `Matrix.conjTranspose_arnoldiBasis_mul_arnoldiBasis`: `Q_mᴴ Q_m = 1` when `dim K_m(A, b) = m`.
 * `Matrix.arnoldiBasis_mulVec_conjTranspose_mulVec`: `Q_m Q_mᴴ v = v` for `v ∈ K_m(A, b)`.
+* `Matrix.arnoldiBasis_mulVec_mem_krylov`: every linear combination of the basis columns
+  belongs to the Krylov space.
 * `Matrix.exists_krylovColumns_eq_arnoldiBasis_mul`: the Krylov matrix is `Q_m R_m` with `R_m`
   upper triangular with positive diagonal.
 * `Matrix.mul_arnoldiBasis`: the Arnoldi relation `A Q_m = Q_(m+1) H⁺_m`.
@@ -68,7 +72,12 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
   the subdiagonal entries of `H_m` are real and nonnegative, and positive when
   `dim K_m(A, b) = m`, so that `H_m` is then unreduced
   (`Matrix.lanczosMatrix_isUnreducedHessenberg`).
+* `Matrix.PosDef.lanczosMatrix`: `H_m` is positive definite when `A` is and `dim K_m(A, b) = m`.
 * `Matrix.conjTranspose_arnoldiBasis_mulVec_self`: `Q_(m+1)ᴴ b = ‖b‖ e₀`.
+* `Matrix.star_dotProduct_mulVec_conjTranspose_arnoldiBasis`: the starting vector tests the
+  first diagonal entry in Arnoldi coordinates.
+* `Matrix.conjTranspose_arnoldiBasis_mulVec_pow_mulVec`: `Q_mᴴ A^j b = H_m^j Q_mᴴ b`
+  whenever `K_j(A, b) ≤ K_m(A, b)`.
 * `Matrix.conjTranspose_arnoldiBasis_mulVec_aeval_mulVec`: `Q_mᴴ p(A) b = p(H_m) Q_mᴴ b` for
   `deg p ≤ m`.
 * `Matrix.spectrum_lanczosMatrix_subset`: at an invariant Krylov space of dimension `m`, every
@@ -192,6 +201,18 @@ theorem span_lanczosVec (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (j : ℕ) :
   rw [← map_span_krylovSeq, ← span_gramSchmidt_Iio 𝕜, ← span_gramSchmidtNormed,
     Submodule.map_span, ← Set.image_comp, ← Fin.range_val, ← Set.range_comp]
   simp [Function.comp_def, WithLp.coe_linearEquiv, ← toLp_lanczosVec]
+
+/-- Arnoldi coordinates parametrize any translate of a Krylov space, including when
+the coordinates are not unique. -/
+theorem sub_mem_krylov_iff_exists_arnoldiBasis_mulVec (A : Matrix ι ι 𝕜) (r : ι → 𝕜)
+    (k : ℕ) (x x₀ : ι → 𝕜) :
+    x - x₀ ∈ krylov A r k ↔ ∃ y : Fin k → 𝕜, x = x₀ + arnoldiBasis A r k *ᵥ y := by
+  have h : (arnoldiBasis A r k).mulVecLin.range = krylov A r k := by
+    rw [range_mulVecLin, ← span_lanczosVec]
+    rw [show (arnoldiBasis A r k).col = fun i : Fin k ↦ lanczosVec A r i from
+      funext (col_arnoldiBasis A r k)]
+  rw [← h, LinearMap.mem_range]
+  exact exists_congr fun y ↦ by rw [mulVecLin_apply, eq_sub_iff_add_eq', eq_comm]
 
 /-- The `j`-th Arnoldi vector lies in the Krylov space `K_k(A, b)` for every `k > j`. -/
 theorem lanczosVec_mem_krylov {j k : ℕ} (hjk : j < k) : lanczosVec A b j ∈ krylov A b k := by
@@ -335,6 +356,15 @@ theorem arnoldiBasis_mul_conjTranspose_mul {κ : Type*} {m : ℕ} {M : Matrix ι
   ext i j
   rw [← col_apply (arnoldiBasis A b m * _), col_mul_eq_mulVec_col, col_mul_eq_mulVec_col]
   exact congrFun (arnoldiBasis_mulVec_conjTranspose_mulVec (hM j)) i
+
+/-- Every linear combination of the Arnoldi vectors belongs to the Krylov space. -/
+@[simp]
+theorem arnoldiBasis_mulVec_mem_krylov {k : ℕ} (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (y : Fin k → 𝕜) :
+    arnoldiBasis A b k *ᵥ y ∈ krylov A b k := by
+  have hc : (arnoldiBasis A b k).col = fun i : Fin k ↦ lanczosVec A b i :=
+    funext (col_arnoldiBasis A b k)
+  rw [← span_lanczosVec, ← hc, ← range_mulVecLin]
+  exact ⟨y, Matrix.mulVecLin_apply _ _⟩
 
 /-! ### The QR factorization of the Krylov matrix -/
 
@@ -509,6 +539,14 @@ theorem lanczosMatrix_isUnreducedHessenberg {m : ℕ} (hm : finrank 𝕜 (krylov
     ⟨isUpperHessenberg_fin_iff.1 (lanczosMatrix_isUpperHessenberg A b m),
       fun _ _ hij ↦ (lanczosMatrix_apply_pos_of_eq_succ hm hij).ne'⟩
 
+/-- If `A` is positive definite and `dim K_m(A, b) = m`, then `H_m = Q_mᴴ A Q_m` is positive
+definite. -/
+theorem PosDef.lanczosMatrix (hA : A.PosDef) {m : ℕ} (hm : finrank 𝕜 (krylov A b m) = m) :
+    (Matrix.lanczosMatrix A b m).PosDef := by
+  rw [lanczosMatrix_eq]
+  exact hA.conjTranspose_mul_mul_same
+    (mulVec_injective_of_mul_eq_one (conjTranspose_arnoldiBasis_mul_arnoldiBasis hm))
+
 /-! ### Polynomials in `A` and in `H_m` -/
 
 /-- The `i`-th coordinate of `Q_mᴴ v` is the component `q_i* v` of `v` along the `i`-th Arnoldi
@@ -534,6 +572,32 @@ theorem conjTranspose_arnoldiBasis_mulVec_self (A : Matrix ι ι 𝕜) (b : ι �
       (self_mem_krylov one_pos)]
     simp
 
+/-- On the starting vector only the first diagonal entry of a matrix acting in
+Arnoldi coordinates contributes to the quadratic form. -/
+theorem star_dotProduct_mulVec_conjTranspose_arnoldiBasis {k : ℕ}
+    (A : Matrix ι ι 𝕜) (b : ι → 𝕜)
+    (hk : 0 < k) (M : Matrix (Fin k) (Fin k) 𝕜) :
+    let u := (arnoldiBasis A b k)ᴴ *ᵥ b
+    star u ⬝ᵥ M *ᵥ u = (star b ⬝ᵥ b) * M ⟨0, hk⟩ ⟨0, hk⟩ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+  let u := (arnoldiBasis A b (m + 1))ᴴ *ᵥ b
+  let z : Fin (m + 1) := 0
+  have hsingle : u = Pi.single z (u z) := by
+    dsimp only [u, z]
+    rw [conjTranspose_arnoldiBasis_mulVec_self, ← Pi.single_smul', Pi.single_eq_same]
+  have hd (y : Fin (m + 1) → 𝕜) : star u ⬝ᵥ y = star (u z) * y z := by
+    conv_lhs => rw [hsingle, Pi.star_single, single_dotProduct]
+  have hb : star (u z) * u z = star b ⬝ᵥ b := by
+    rw [← hd u]
+    dsimp only [u]
+    rw [star_mulVec_dotProduct, conjTranspose_conjTranspose,
+      arnoldiBasis_mulVec_conjTranspose_mulVec (self_mem_krylov hk)]
+  have hm : (M *ᵥ u) z = M z z * u z := by
+    conv_lhs => rw [hsingle, mulVec, dotProduct_single]
+  have hform : star u ⬝ᵥ M *ᵥ u = (star b ⬝ᵥ b) * M z z := by
+    rw [hd, hm, ← hb, mul_assoc, mul_comm (M z z)]
+  exact hform
+
 /-- For `v ∈ K_m(A, b)`, the coordinates of `A v` along the first `m` Arnoldi vectors are those
 of `v` multiplied by `H_m`: `Q_mᴴ A v = H_m Q_mᴴ v`. -/
 theorem conjTranspose_arnoldiBasis_mulVec_mulVec_of_mem_krylov {m : ℕ} {v : ι → 𝕜}
@@ -543,16 +607,18 @@ theorem conjTranspose_arnoldiBasis_mulVec_mulVec_of_mem_krylov {m : ℕ} {v : ι
   conv_lhs => rw [← arnoldiBasis_mulVec_conjTranspose_mulVec hv]
   simp only [lanczosMatrix_eq, mulVec_mulVec, Matrix.mul_assoc]
 
-/-- For `j ≤ m`, `Q_mᴴ A^j b = H_m^j Q_mᴴ b`. -/
-theorem conjTranspose_arnoldiBasis_mulVec_pow_mulVec {m j : ℕ} (hj : j ≤ m) :
+/-- If `K_j(A, b) ≤ K_m(A, b)`, then `Q_mᴴ A^j b = H_m^j Q_mᴴ b`. This holds for
+`j ≤ m` and also for larger powers once the space has stabilized by step `m`. -/
+theorem conjTranspose_arnoldiBasis_mulVec_pow_mulVec {m j : ℕ}
+    (hj : krylov A b j ≤ krylov A b m) :
     (arnoldiBasis A b m)ᴴ *ᵥ ((A ^ j) *ᵥ b) =
       (lanczosMatrix A b m ^ j) *ᵥ ((arnoldiBasis A b m)ᴴ *ᵥ b) := by
   induction j with
   | zero => simp
   | succ j ih =>
-    rw [pow_succ', ← mulVec_mulVec,
-      conjTranspose_arnoldiBasis_mulVec_mulVec_of_mem_krylov (pow_mulVec_mem_krylov hj),
-      ih (by omega), mulVec_mulVec, ← pow_succ']
+    have hv : (A ^ j) *ᵥ b ∈ krylov A b m := hj (pow_mulVec_mem_krylov (Nat.lt_succ_self j))
+    rw [pow_succ', ← mulVec_mulVec, conjTranspose_arnoldiBasis_mulVec_mulVec_of_mem_krylov hv,
+      ih ((krylov_mono A b (Nat.le_succ j)).trans hj), mulVec_mulVec, ← pow_succ']
 
 /-- For a polynomial `p` of degree at most `m`, `Q_mᴴ p(A) b = p(H_m) Q_mᴴ b`. With
 `Matrix.conjTranspose_arnoldiBasis_mulVec_self` this is `Q_mᴴ p(A) b = ‖b‖ p(H_m) e₀`. -/
@@ -562,7 +628,8 @@ theorem conjTranspose_arnoldiBasis_mulVec_aeval_mulVec {m : ℕ} {p : Polynomial
       Polynomial.aeval (lanczosMatrix A b m) p *ᵥ ((arnoldiBasis A b m)ᴴ *ᵥ b) := by
   simp only [Polynomial.aeval_eq_sum_range, sum_mulVec, mulVec_sum, smul_mulVec, mulVec_smul]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [conjTranspose_arnoldiBasis_mulVec_pow_mulVec ((Finset.mem_range_succ_iff.1 hi).trans hp)]
+  have hj := (Finset.mem_range_succ_iff.1 hi).trans hp
+  rw [conjTranspose_arnoldiBasis_mulVec_pow_mulVec (krylov_mono A b hj)]
 
 /-! ### Ritz values at an invariant Krylov space -/
 

@@ -306,12 +306,10 @@ theorem primitiveMinpoly_eq_of_irreducible {x : F} {P : ℤ[X]} (hirr : Irreduci
     (hlc : 0 < P.leadingCoeff) (hPx : aeval x P = 0) :
     primitiveMinpoly x = P := by
   have hx : IsAlgebraic ℚ x := isAlgebraic_rat_of_aeval_eq_zero hirr.ne_zero hPx
-  have hnorm (p : ℤ[X]) (hp : 0 < p.leadingCoeff) : normalize p = p := by
-    simp [normalize_apply, Int.normUnit_eq, hp.le]
-  exact Associated.eq_of_normalized
+  exact Associated.eq_of_leadingCoeff_pos
     ((irreducible_primitiveMinpoly hx).associated_of_dvd hirr
       ((primitiveMinpoly_dvd_iff hx).mpr hPx))
-    (hnorm _ (leadingCoeff_primitiveMinpoly_pos x)) (hnorm _ hlc)
+    (leadingCoeff_primitiveMinpoly_pos x) hlc
 
 /-- For `x` integral over `ℤ`, the primitive minimal polynomial is the minimal polynomial over
 `ℤ`. -/

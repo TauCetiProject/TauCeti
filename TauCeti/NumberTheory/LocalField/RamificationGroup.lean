@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.Valuation.Henselian
+import TauCeti.RingTheory.Valuation.ValuativeRel.RingEquiv
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
@@ -512,11 +513,8 @@ theorem comap_algAutCongr_lowerRamificationGroup_of_vle_iff
       lowerRamificationGroup K L i := by
   have hvle (x y : L) : eL x ≤ᵥ eL y ↔ x ≤ᵥ y :=
     eL.toRingHom.map_vle_map_iff_of_vle_iff e.toRingHom he heL x y
-  have hmem (x : L) : x ∈ 𝒪[L] ↔ eL x ∈ 𝒪[L'] := by
-    rw [Valuation.mem_integer_iff, Valuation.mem_integer_iff, ← map_one (valuation L),
-      ← map_one (valuation L'), ← (valuation L).vle_iff_le, ← (valuation L').vle_iff_le,
-      ← map_one eL, hvle]
-  let fInt : 𝒪[L] ≃+* 𝒪[L'] := eL.restrict 𝒪[L] 𝒪[L'] hmem
+  let fInt : 𝒪[L] ≃+* 𝒪[L'] :=
+    eL.restrict 𝒪[L] 𝒪[L'] fun _ ↦ (eL.map_mem_integer_iff_of_vle_iff hvle).symm
   have hpow (n : ℕ) :
       (IsLocalRing.maximalIdeal 𝒪[L'] ^ n).comap (fInt : 𝒪[L] →+* 𝒪[L']) =
         IsLocalRing.maximalIdeal 𝒪[L] ^ n := by
