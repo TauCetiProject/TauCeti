@@ -54,10 +54,10 @@ at the chosen places.
   form `u • ι(η) · besselLatticeBasis · x`, `S.finiteEquiv` acts by conjugation by `x`.
 * `TauCeti.SecondMoment.Filling.finiteEquiv_mem_latticeStabilizer_iff`: for integral `x`,
   `S.finiteEquiv` carries `K₀` to `K`.
-* `TauCeti.SecondMoment.Filling.reduction_finiteEquiv_iff_of_commute`,
-  `TauCeti.SecondMoment.Filling.reduction_finiteEquiv_iff`: when `x` is integral and its reduction
-  at the chosen places commutes with `t` (in particular, when it reduces to `1`), `S.finiteEquiv`
-  matches `S.reduction k₀` with the standard reduction `residuePi`.
+* `TauCeti.SecondMoment.Filling.reduction_finiteEquiv_iff_of_commute`: when `x` is integral and its
+  reduction at the chosen places commutes with `Sigma.uncurry t`, `S.finiteEquiv` matches the
+  reduction fibers over `t` and `Sigma.uncurry t` (and when `x` reduces to `1`, reduction agrees
+  globally).
 * `TauCeti.SecondMoment.Filling.mem_stdPrincipalLevel_iff_finiteEquiv_mem_principalLevel`: for any
   integral `x`, `g ∈ S.stdPrincipalLevel` iff `S.finiteEquiv g ∈ S.principalLevel k₀`.
 * `TauCeti.SecondMoment.Filling.finiteEquiv_finiteRationalEmbedding`: on rational points of `V`,
@@ -131,10 +131,9 @@ theorem coe_mem_stdPrincipalLevel_iff {g : integralAdelicUnitaryGroup E (BesselI
 theorem conj_mem_stdPrincipalLevel {k : integralAdelicUnitaryGroup E (BesselIndex ϱ κ)}
     {u : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ)} (hu : u ∈ S.stdPrincipalLevel) :
     (k : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ))⁻¹ * u * k ∈ S.stdPrincipalLevel := by
-  rw [← OpenSubgroup.mem_toSubgroup, S.stdPrincipalLevel_def]
-  simpa only [SetLike.mem_coe, inv_inv] using (Subgroup.mem_set_normalizer_iff.1
-    (inv_mem (integralAdelicUnitaryGroup_le_normalizer_residueLevel_bot k.property)) u).1
-    (S.stdPrincipalLevel_def ▸ hu)
+  rw [← OpenSubgroup.mem_toSubgroup, S.stdPrincipalLevel_def] at hu ⊢
+  exact (Subgroup.mem_normalizer_iff''.mp
+    (integralAdelicUnitaryGroup_le_normalizer_residueLevel_bot k.property) u).mp hu
 
 /-- Right translation by an integral element preserves right invariance under `S.stdPrincipalLevel`,
 since `S.stdPrincipalLevel` is normalised by the integral subgroup `K₀`. -/
@@ -333,25 +332,6 @@ theorem reduction_finiteEquiv_iff_of_commute
       ⟨(S.finiteEquiv_mem_latticeStabilizer_iff hframe).1 h, (hred _).1 ht⟩,
     fun ⟨hg, ht⟩ ↦
       ⟨(S.finiteEquiv_mem_latticeStabilizer_iff hframe).2 hg, (hred hg).2 ht⟩⟩
-
-/-- Under the fitting frame equation with an integral matrix `x ∈ GL_r(Ô)` reducing to `1` at every
-chosen place, `S.finiteEquiv` matches `S.reduction k₀` with the standard reduction `residuePi`. -/
-theorem reduction_finiteEquiv_iff
-    {x : GL (BesselIndex ϱ κ) (FiniteAdeleRing.integralAdeles (𝓞 E) E)} {u : 𝔸ᶠ[E]ˣ}
-    (hx : FiniteAdeleRing.integralGLResiduePi E (BesselIndex ϱ κ)
-      (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) x = 1)
-    (hframe : (V.frame.2 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
-      (u : 𝔸ᶠ[E]) • (((splitInclusion ϱ (S.N : 𝔸ᶠ[E]) (unitarySubgroupUnitsEquiv η) :
-        GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) * besselLatticeBasis κ k₀ ϱ S.π *
-        FiniteAdeleRing.integralGL E (BesselIndex ϱ κ) x : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]))
-    (g : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ)) (t : S.ResidueGL) :
-    (∃ h : S.finiteEquiv k₀ V hJ η g ∈ S.latticeStabilizer k₀,
-        S.reduction k₀ ⟨S.finiteEquiv k₀ V hJ η g, h⟩ = t) ↔
-      ∃ h : g ∈ integralAdelicUnitaryGroup E (BesselIndex ϱ κ),
-        integralAdelicUnitaryGroup.residuePi E (BesselIndex ϱ κ)
-          (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) ⟨g, h⟩ = Sigma.uncurry t :=
-  S.reduction_finiteEquiv_iff_of_commute hframe (hx ▸ Commute.one_left _)
 
 /-- Under the fitting frame equation with an integral matrix `x ∈ GL_r(Ô)`, `g` lies in
 `S.stdPrincipalLevel` iff `S.finiteEquiv g` lies in `S.principalLevel k₀`. -/

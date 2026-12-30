@@ -419,18 +419,18 @@ theorem residueLevel_bot_eq_map_ker :
     residueLevel E ι w ⊥ = (residuePi E ι w).ker.map (integralAdelicUnitaryGroup E ι).subtype := by
   rw [residueLevel, MonoidHom.comap_bot]
 
-/-- The integral subgroup `K₀` normalizes the bottom residue level `K_⊥`, since `K_⊥` is the
-kernel of the reduction homomorphism on `K₀`. -/
+/-- The residue level of the normalizer of `H` is contained in the normalizer of the residue
+level of `H`. -/
+theorem residueLevel_normalizer_le_normalizer_residueLevel :
+    residueLevel E ι w (Subgroup.normalizer H) ≤ Subgroup.normalizer (residueLevel E ι w H) :=
+  (Subgroup.map_mono (H.le_normalizer_comap (residuePi E ι w))).trans
+    ((H.comap (residuePi E ι w)).le_normalizer_map (integralAdelicUnitaryGroup E ι).subtype)
+
+/-- The integral subgroup `K₀` normalizes the bottom residue level `K_⊥`, since `⊥` is normal. -/
 theorem integralAdelicUnitaryGroup_le_normalizer_residueLevel_bot :
-    integralAdelicUnitaryGroup E ι ≤
-      Subgroup.normalizer (residueLevel E ι w ⊥ : Set (finiteAdelicUnitaryGroup E ι)) := by
-  rw [residueLevel_bot_eq_map_ker, Subgroup.le_normalizer_iff]
-  rintro k hk _ ⟨u, hu, rfl⟩
-  have hconj : (⟨k, hk⟩ : integralAdelicUnitaryGroup E ι) * u * ⟨k, hk⟩⁻¹ ∈
-      (residuePi E ι w).ker :=
-    (residuePi E ι w).normal_ker.conj_mem u hu ⟨k, hk⟩
-  simpa only [Subgroup.coe_subtype, Subgroup.coe_mul, Subgroup.coe_inv] using
-    Subgroup.mem_map_of_mem (integralAdelicUnitaryGroup E ι).subtype hconj
+    integralAdelicUnitaryGroup E ι ≤ Subgroup.normalizer (residueLevel E ι w ⊥) := by
+  simpa only [Subgroup.normalizer_eq_top, residueLevel_top] using
+    residueLevel_normalizer_le_normalizer_residueLevel (E := E) (ι := ι) (w := w) (H := ⊥)
 
 /-- **`K_H` contains the elements of `K₀` trivial at every `wᵢ`.** -/
 theorem inf_supportedOn_compl_le_residueLevel :

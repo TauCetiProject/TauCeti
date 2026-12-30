@@ -379,8 +379,7 @@ theorem Subgroup.rightInvariant_mul_of_mem_normalizer {α : Type*} {z : G → α
   have hswap : x * u * k = x * k * (k⁻¹ * u * k) := by
     simp only [mul_assoc, mul_inv_cancel_left]
   rw [hswap]
-  exact hz _
-    (by simpa only [inv_inv] using (Subgroup.mem_set_normalizer_iff.1 (inv_mem hk) u).1 hu) _
+  exact hz _ ((Subgroup.mem_set_normalizer_iff''.mp hk u).mp hu) _
 
 end NormalizerSet
 
