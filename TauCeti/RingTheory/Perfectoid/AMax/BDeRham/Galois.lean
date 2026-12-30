@@ -26,7 +26,8 @@ For `A = 𝓞_ℂ_[p]` and the Galois group of a finite extension `K` of `ℚ_p`
 
 ## Provenance
 
-The last result corresponds to the first step of `New.Period.Bmax.exists_witt_ratio` in
+`TauCeti.PadicComplexInt.exists_toBDeRham_eq_mul_of_eventually_mul_mapMonoidHom_eq` corresponds to
+the first step of `New.Period.Bmax.exists_witt_ratio` in
 `src/Lib/PadicHodge/Crystalline/FixedRatios.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), descending from https://github.com/lsernau/grh-lean.
