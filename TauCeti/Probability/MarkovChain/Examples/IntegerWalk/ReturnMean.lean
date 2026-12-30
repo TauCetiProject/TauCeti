@@ -22,6 +22,10 @@ reciprocal extended mean return time; a finite mean would give a positive recipr
 every biased walk (`p ≠ 1 / 2`), including the deterministic endpoints `0` and `1`, the
 walk is transient and therefore also has infinite mean return time.
 
+By the occupation strong law, every such walk therefore spends a vanishing fraction of time at each
+integer, almost surely and from every initial measure
+(`TauCeti.Probability.integerWalk_ae_tendsto_visitCount_div`).
+
 State classification consequences (null recurrence at `p = 1 / 2` and absence of positive
 recurrent states for every `p`) follow in
 `TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Classification`.
@@ -89,6 +93,21 @@ theorem integerWalk_meanReturnTime_eq_top (p : unitInterval) (x : ℤ) :
       |>.tendsto_integral_visitCount_div_markovChainLaw_dirac
     exact hpos.ne' (tendsto_nhds_unique hLLN (tendsto_integerWalk_integral_visitCount_div p hp x))
   · exact ((integerWalk_isTransient_iff p x).mpr hp).meanReturnTime_eq_top
+
+/-- **The integer walks have zero occupation frequencies.** For every `p` and every initial measure,
+almost surely, for every integer `y`, the fraction of the times before `n` spent at `y` tends to
+`0`. -/
+theorem integerWalk_ae_tendsto_visitCount_div (p : unitInterval) (ν : Measure ℤ) :
+    ∀ᵐ ω ∂markovChainLaw ν (integerWalk p), ∀ y,
+      Tendsto (fun n : ℕ => (visitCount ω y n : ℝ) / n) atTop (𝓝 0) := by
+  refine ae_all_iff.2 fun y => ?_
+  filter_upwards [Measure.ae_tendsto_visitCount_div_markovChainLaw ν (integerWalk p) y] with ω hω
+  have hshift : (shift ℤ)^[1] ω = fun k => ω (k + 1) := by
+    ext k
+    simp [shift_apply]
+  refine (tendsto_visitCount_shift_iterate_div_iff ω y 1 0).1 ?_
+  rw [hshift]
+  simpa using hω
 
 end TauCeti.Probability
 

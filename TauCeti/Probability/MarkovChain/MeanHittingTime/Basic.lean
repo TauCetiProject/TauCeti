@@ -13,6 +13,7 @@ public import TauCeti.Probability.Process.PathLaw.Filtration
 public import TauCeti.Probability.Process.PathLaw.Shift
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.Order.WithBot
 
 /-!
 # Mean hitting times of a Markov chain
@@ -176,11 +177,8 @@ theorem markovChainLaw_dirac_hittingAfter_ne_top_le (hA : MeasurableSet A) {h : 
         exact (lintegral_mono fun y => ih y).trans (hh x hx)
   have hUnion : {ω : ℕ → S | Function.hittingAfter ω A 0 ≠ ⊤} =
       ⋃ m : ℕ, {ω | Function.hittingAfter ω A 0 ≤ m} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
-    refine ⟨fun hω => ?_, fun ⟨m, hm⟩ => ne_top_of_le_ne_top (WithTop.natCast_ne_top m) hm⟩
-    obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 hω
-    exact ⟨m, hm.ge⟩
+    simpa only [lt_top_iff_ne_top, Nat.cast_withTop] using
+      (WithTop.iUnion_setOf_le_coe fun ω : ℕ → S => Function.hittingAfter ω A 0).symm
   have hmono : Monotone fun m : ℕ => {ω : ℕ → S | Function.hittingAfter ω A 0 ≤ m} :=
     fun m k hmk => Set.ofPred_subset_ofPred.2 fun ω hω => hω.trans (Nat.cast_le.2 hmk)
   rw [hUnion, hmono.measure_iUnion]

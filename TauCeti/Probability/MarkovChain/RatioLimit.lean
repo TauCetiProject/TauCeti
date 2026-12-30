@@ -9,7 +9,6 @@ public import TauCeti.Probability.MarkovChain.CycleSum
 import TauCeti.Probability.MarkovChain.Excursion
 import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
-import TauCeti.Probability.Process.Occupation
 
 /-!
 # The ratio limit theorem for recurrent Markov chains

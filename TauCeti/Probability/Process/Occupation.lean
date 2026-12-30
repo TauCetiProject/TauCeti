@@ -13,8 +13,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 /-!
 # Occupation counts and finite shifts
 
-A visit count is the sum of the indicator of the visited value along the path, and the expected
-occupation count is the sum of the individual visit probabilities.
+The expected occupation count is the sum of the individual visit probabilities.
 Deleting finitely many initial observations does not change a limiting visit frequency.
 This pathwise fact allows occupation limits to pass through a finite entrance time.
 The count `visitCount x y n` includes times zero through `n - 1`; shifting once gives the
@@ -29,14 +28,6 @@ open scoped Topology
 namespace TauCeti.Probability
 
 variable {α : Type*}
-
-/-- A visit count is the sum of the indicator of the visited value along the sequence. -/
-theorem cast_visitCount_eq_sum_indicator {R : Type*} [AddCommMonoidWithOne R] (x : ℕ → α) (y : α)
-    (n : ℕ) :
-    (visitCount x y n : R) = ∑ k ∈ Finset.range n, ({y} : Set α).indicator 1 (x k) := by
-  classical
-  rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.card_filter]
-  simp [Set.indicator_apply]
 
 /-- Deleting any finite prefix preserves and reflects convergence of the visit frequency. -/
 theorem tendsto_visitCount_shift_iterate_div_iff (x : ℕ → α) (y : α) (k : ℕ) (r : ℝ) :
@@ -58,9 +49,8 @@ theorem tendsto_visitCount_shift_iterate_div_iff (x : ℕ → α) (y : α) (k : 
       have havg (w : ℕ → α) (n : ℕ) :
           birkhoffAverage ℝ (shift α) (fun v => if v 0 = y then (1 : ℝ) else 0) n w =
             (visitCount w y n : ℝ) / n := by
-        rw [visitCount_eq_count, Nat.count_eq_card_filter_range, Finset.card_filter]
-        simp only [birkhoffAverage, birkhoffSum, shift_iterate_apply, zero_add,
-          Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, smul_eq_mul,
+        simp only [cast_visitCount_eq_sum_indicator, Set.indicator_apply, Set.mem_singleton_iff,
+          Pi.one_apply, birkhoffAverage, birkhoffSum, shift_iterate_apply, zero_add, smul_eq_mul,
           div_eq_inv_mul]
       simpa only [havg] using
         tendsto_birkhoffAverage_apply_sub_birkhoffAverage' ℝ hb (shift α) z
@@ -82,8 +72,10 @@ theorem integral_visitCount {Ω : Type*} [MeasurableSpace Ω] [MeasurableSpace �
     ∫ ω, (visitCount (fun k => X k ω) y n : ℝ) ∂μ =
       ∑ i ∈ Finset.range n, μ.real {ω | X i ω = y} := by
   have heq (ω : Ω) : (visitCount (fun k => X k ω) y n : ℝ) =
-      ∑ i ∈ Finset.range n, {ω | X i ω = y}.indicator (fun _ => (1 : ℝ)) ω :=
-    cast_visitCount_eq_sum_indicator _ y n
+      ∑ i ∈ Finset.range n, {ω | X i ω = y}.indicator (fun _ => (1 : ℝ)) ω := by
+    classical
+    simp only [cast_visitCount_eq_sum_indicator, Set.indicator_apply, Set.mem_singleton_iff,
+      Set.mem_ofPred_eq, Pi.one_apply]
   simp_rw [heq]
   have hs (i : ℕ) : MeasurableSet {ω | X i ω = y} :=
     (measurableSet_singleton y).preimage (hX i)

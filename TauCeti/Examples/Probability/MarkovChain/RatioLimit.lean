@@ -11,9 +11,9 @@ public import TauCeti.Topology.UnitInterval.Half
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Communication
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.HittingProbability
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Recurrence
+import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.ReturnMean
 import TauCeti.Probability.MarkovChain.MarkovProperty
 import TauCeti.Probability.MarkovChain.RatioLimit
-import TauCeti.Probability.Process.Occupation
 
 /-!
 # Examples: the hypotheses of the ratio limit theorem
@@ -97,7 +97,7 @@ example (ν : Measure ℤ) :
 /-! ### A transient walk -/
 
 /-- Along a path that runs through `0, 1, 2, 1, 2` and is above `1` from time `4` on, the ratio
-of the numbers of visits to `0` and to `1` is eventually `1 / 2`. -/
+of the numbers of visits to `0` and to `1` tends to `1 / 2`. -/
 private theorem tendsto_visitCount_div_visitCount {ω : ℕ → ℤ}
     (h : (fun i : Fin 5 => ω i) = ![0, 1, 2, 1, 2]) (h4 : ∀ k, 1 < ω (4 + k)) :
     Tendsto (fun n => (visitCount ω 0 n : ℝ) / visitCount ω 1 n) atTop (𝓝 (1 / 2)) := by

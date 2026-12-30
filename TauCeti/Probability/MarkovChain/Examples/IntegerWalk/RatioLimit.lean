@@ -12,8 +12,6 @@ import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Communication
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Invariant
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Recurrence
-import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.ReturnMean
-import TauCeti.Probability.MarkovChain.Occupation
 import TauCeti.Probability.MarkovChain.RatioLimit
 
 /-!
@@ -29,7 +27,7 @@ it. The ratio limit theorem for infinite invariant measures therefore applies: f
 
 In particular the walk visits any two integers equally often in the limit,
 `N_n(y) / N_n(z) → 1`, although the fraction of time `N_n(y) / n` that it spends at each integer
-tends to `0`. The second statement holds for the biased walks too.
+tends to `0` (`TauCeti.Probability.integerWalk_ae_tendsto_visitCount_div`).
 
 ## Main results
 
@@ -37,8 +35,6 @@ tends to `0`. The second statement holds for the biased walks too.
   symmetric walk.
 * `TauCeti.Probability.integerWalk_ae_tendsto_visitCount_div_visitCount`: the numbers of visits to
   two integers have ratio tending to `1`.
-* `TauCeti.Probability.integerWalk_ae_tendsto_visitCount_div`: every integer walk has zero
-  occupation frequency at every integer.
 
 ## References
 
@@ -87,20 +83,5 @@ theorem integerWalk_ae_tendsto_visitCount_div_visitCount {p : unitInterval}
   have := integerWalk_isIrreducible_of_eq_half hp
   simpa using (integerWalk_invariant_count p).ae_tendsto_visitCount_div_visitCount
     ((integerWalk_isRecurrent_iff p 0).2 hp) (by simp) ν
-
-/-- **The integer walks have zero occupation frequencies.** For every `p` and every initial measure,
-almost surely, for every integer `y`, the fraction of the times before `n` spent at `y` tends to
-`0`. -/
-theorem integerWalk_ae_tendsto_visitCount_div (p : unitInterval) (ν : Measure ℤ) :
-    ∀ᵐ ω ∂markovChainLaw ν (integerWalk p), ∀ y,
-      Tendsto (fun n : ℕ => (visitCount ω y n : ℝ) / n) atTop (𝓝 0) := by
-  refine ae_all_iff.2 fun y => ?_
-  filter_upwards [Measure.ae_tendsto_visitCount_div_markovChainLaw ν (integerWalk p) y] with ω hω
-  have hshift : (shift ℤ)^[1] ω = fun k => ω (k + 1) := by
-    ext k
-    simp [shift_apply]
-  refine (tendsto_visitCount_shift_iterate_div_iff ω y 1 0).1 ?_
-  rw [hshift]
-  simpa using hω
 
 end TauCeti.Probability

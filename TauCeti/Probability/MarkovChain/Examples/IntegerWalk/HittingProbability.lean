@@ -57,13 +57,14 @@ theorem integerWalk_markovChainLaw_dirac_setOf_exists_le_le {p : unitInterval} (
     have h1 : (a + m + 1 + 1 - a).toNat = m + 2 := by omega
     have h2 : (a + m + 1 - 1 - a).toNat = m := by omega
     have h3 : (a + m + 1 - a).toNat = m + 1 := by omega
-    have hp1 : (unitInterval.toNNReal p : ℝ≥0∞) = ENNReal.ofReal p :=
-      ENNReal.ofReal_coe_nnreal.symm
-    have hq1 : (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) = ENNReal.ofReal (1 - p) :=
-      ENNReal.ofReal_coe_nnreal.symm
-    rw [integerWalk_apply, lintegral_bernoulliMeasure, h1, h2, h3, ENNReal.smul_def,
-      ENNReal.smul_def, smul_eq_mul, smul_eq_mul, hp1, hq1, ← ENNReal.ofReal_mul hp.le,
-      ← ENNReal.ofReal_mul hq, ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    have hp1 : (unitInterval.toNNReal p : ℝ≥0∞) = ENNReal.ofReal p := by
+      rw [← unitInterval.coe_toNNReal, ENNReal.ofReal_coe_nnreal]
+    have hq1 : (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) = ENNReal.ofReal (1 - p) := by
+      rw [← unitInterval.coe_symm_eq, ← unitInterval.coe_toNNReal, ENNReal.ofReal_coe_nnreal]
+    rw [integerWalk_apply, lintegral_bernoulliMeasure]
+    simp only [h1, h2, h3, ENNReal.smul_def, smul_eq_mul, hp1, hq1]
+    rw [← ENNReal.ofReal_mul hp.le, ← ENNReal.ofReal_mul hq,
+      ← ENNReal.ofReal_add (by positivity) (by positivity)]
     refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
     have hpr : (p : ℝ) * r = 1 - p := by rw [hr]; field_simp
     linear_combination (r ^ (m + 1) - r ^ m) * hpr
