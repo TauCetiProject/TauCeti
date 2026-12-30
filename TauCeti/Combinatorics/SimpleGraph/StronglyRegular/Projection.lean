@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.MainEigenvalue
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Idempotents
 import TauCeti.Analysis.InnerProductSpace.Projection.Constant
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Orthogonal projections onto the restricted eigenspaces of a strongly regular graph
@@ -43,9 +44,10 @@ private theorem toEuclideanLin_eq_starProjection_of_formula {E : Matrix V V ℝ}
   let K := G.adjEigenspace a ⊓ Cᗮ
   have hC : toEuclideanLin ((Fintype.card V : ℝ)⁻¹ • of (fun _ _ ↦ (1 : ℝ))) =
       (C.starProjection : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V) := by
+    rw [map_smul]
     refine LinearMap.ext fun x ↦ WithLp.ofLp_injective 2 (funext fun i ↦ ?_)
     simp [C, onesVec_def, EuclideanSpace.starProjection_span_const,
-      TauCeti.finiteMean_eq_inv_smul_sum, Matrix.mulVec, dotProduct, Finset.mul_sum]
+      TauCeti.finiteMean_eq_inv_smul_sum, Matrix.of_const_mulVec]
   have hL : toEuclideanLin E = (a - b)⁻¹ • (toEuclideanLin (G.adjMatrix ℝ) -
       b • LinearMap.id - (d - b) • (C.starProjection : EuclideanSpace ℝ V →ₗ[ℝ] _)) := by
     rw [hE]
