@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Stabilizer
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StabilizerHopfIdeal
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 
@@ -71,8 +72,9 @@ theorem schemeAction_stabilizerHopfIdeal_eq
   have h₂ : Spec.mapMulEquiv g ≫ orbitMap _ x = (algSpec (CommRingCat.of R)).map
       (CommAlgCat.ofHom (((Algebra.ofId R T).comp q).pointAct g⁻¹)).op := by
     rw [← toConv_ofConv g⁻¹, ← comp_orbitAlgHom, ← hinv, AlgHom.comp_assoc, CommAlgCat.ofHom_comp,
-      op_comp, Functor.map_comp, ← orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom hq]
-    -- Both `Spec.mapMulEquiv g` and the value of `algSpec` at `g` are by definition `Spec.map g`.
+      op_comp, Functor.map_comp, ← orbitMap_eq_map_antipodeAlgHom_comp_orbitAlgHom hq,
+      CommHopfAlgCat.mapMulEquiv_eq_algSpec_map]
+    -- Only the two names for the group scheme `Spec H` differ. They agree by definition.
     rfl
   have h₃ {φ ψ : A →ₐ[R] T} : (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom φ).op =
       (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom ψ).op ↔ φ = ψ := by
