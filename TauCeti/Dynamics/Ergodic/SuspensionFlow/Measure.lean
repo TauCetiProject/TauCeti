@@ -45,6 +45,8 @@ it or almost disjoint from it.
 ## Main results
 
 * `TauCeti.suspensionMeasure_univ`: the total mass is `∫⁻ x, ENNReal.ofReal (r x) ∂μ`.
+* `TauCeti.IsSuspensionRoof.ofReal_integral_ne_zero`: the integral of an integrable roof is nonzero
+  in `ℝ≥0∞` when `μ ≠ 0`.
 * `TauCeti.vaddInvariantMeasure_suspensionMeasure`: the flow preserves the suspension measure, for
   an s-finite `μ` preserved by `T`.
 * `TauCeti.ergodicVAdd_suspensionMeasure_iff`, `TauCeti.ergodicVAdd_suspensionProbability_iff`: the
@@ -327,6 +329,13 @@ theorem suspensionMeasure_univ_ne_zero [NeZero μ] :
   intro h0
   obtain ⟨x, hx⟩ := h0.exists
   exact (ENNReal.ofReal_pos.2 (h.pos x)).ne' hx
+
+/-- The integral of an integrable suspension roof over a nonzero measure is nonzero in `ℝ≥0∞`. It is
+the total mass of the suspension measure, by which `TauCeti.suspensionProbability` divides. -/
+theorem IsSuspensionRoof.ofReal_integral_ne_zero [NeZero μ] (h : IsSuspensionRoof T r)
+    (hr : Integrable r μ) : ENNReal.ofReal (∫ x, r x ∂μ) ≠ 0 := by
+  rw [← suspensionMeasure_univ_eq_ofReal_integral (h := h) hr]
+  exact suspensionMeasure_univ_ne_zero
 
 /-- For an integrable roof over a nonzero measure, the normalised suspension measure is a
 probability measure. -/
