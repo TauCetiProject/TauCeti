@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Basic
 public import TauCeti.Data.Fin.Tuple.Basic
-import Mathlib.Order.Fin.Basic
 import TauCeti.Data.Fin.Crossing
 
 /-!
