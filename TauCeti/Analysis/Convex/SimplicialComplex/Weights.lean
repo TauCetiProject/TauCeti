@@ -97,11 +97,11 @@ theorem sum_smul_mem_smul_convexHull_iff (hx : x ∈ K.barycentricWeights w c) (
   classical
   obtain ⟨hx₀, rfl, t, ht, hxt⟩ := hx
   refine ⟨fun h i hi ↦ ?_, fun h ↦
-    sum_smul_mem_smul_convexHull (K.nonempty_of_mem_faces hs) (fun i _ ↦ hx₀ i) fun i _ ↦ h i⟩
+    univ.sum_smul_mem_smul_convexHull (K.nonempty_of_mem_faces hs) (fun i _ ↦ hx₀ i) fun i _ ↦ h i⟩
   have hc : ∑ i, x i ≠ 0 := fun h ↦ hi (congrFun ((Fintype.sum_eq_zero_iff_of_nonneg hx₀).1 h) i)
   -- The rescaled point lies in `conv t` and in `conv s`, so in the extreme subset `conv (t ∩ s)`.
   have hmem := K.inter_subset_convexHull ht hs
-    ⟨(Set.mem_smul_set_iff_inv_smul_mem₀ hc _ _).1 (sum_smul_mem_smul_convexHull
+    ⟨(Set.mem_smul_set_iff_inv_smul_mem₀ hc _ _).1 (univ.sum_smul_mem_smul_convexHull
       (K.nonempty_of_mem_faces ht) (fun i _ ↦ hx₀ i) fun i _ ↦ hxt i),
       (Set.mem_smul_set_iff_inv_smul_mem₀ hc _ _).1 h⟩
   rw [← centerMass, ← centerMass_filter_ne_zero] at hmem
@@ -127,7 +127,8 @@ theorem injOn_sum_smul_barycentricWeights (K : SimplicialComplex 𝕜 E)
 
 /-- If the points `w i` include all vertices of `K` and `0 ≤ c`, the points with barycentric weights
 of sum `c` are exactly the points of the dilate `c • |K|`. -/
-theorem image_sum_smul_barycentricWeights (hK : K.vertices ⊆ Set.range w) (hc : 0 ≤ c) :
+theorem image_sum_smul_barycentricWeights (K : SimplicialComplex 𝕜 E)
+    (hK : K.vertices ⊆ Set.range w) (hc : 0 ≤ c) :
     (fun x : ι → 𝕜 ↦ ∑ i, x i • w i) '' K.barycentricWeights w c = c • K.space := by
   ext p
   constructor
@@ -155,7 +156,7 @@ theorem image_sum_smul_inter_smul_convexHull (hs : s ∈ K.faces) {B : Set (ι �
 of `c • |K|`, and let `s` be a face of `K`. The lower faces of those of the points that lie in
 `c • conv s`, for heights `ω`, correspond to the lower faces of the weights in `B` supported on `s`,
 for the heights `x ↦ ω (∑ i, x i • w i)`. The points `w i` in `s` must be distinct. -/
-theorem isLowerFace_image_inter_smul_convexHull_iff [DecidableEq E]
+theorem isLowerFace_image_inter_smul_convexHull_iff [DecidableEq E] (K : SimplicialComplex 𝕜 E)
     (hw : Set.InjOn w (w ⁻¹' (s : Set E))) (hs : s ∈ K.faces) {B : Set (ι → 𝕜)}
     (hB : B ⊆ K.barycentricWeights w c) {ω : E → 𝕜} {T : Finset E} :
     ((fun x : ι → 𝕜 ↦ ∑ i, x i • w i) '' B ∩ c • convexHull 𝕜 (s : Set E)).IsLowerFace ω T ↔
@@ -169,7 +170,7 @@ theorem isLowerFace_image_inter_smul_convexHull_iff [DecidableEq E]
   have hrf : Set.LeftInvOn r f {x ∈ B | ∀ i, x i ≠ 0 → w i ∈ s} := by
     rw [hf]
     exact fun x hx ↦ hr x (hB hx.1).2.1 hx.2
-  simpa only [hf, Function.comp_def] using Set.isLowerFace_image_iff (ω := ω) (t := T) hrf
+  simpa only [hf, Function.comp_def] using Set.isLowerFace_image_iff _ (ω := ω) (t := T) hrf
 
 /-- **Gluing heights over stars.** Let `F k` be sets of indices such that no face of `K` contains
 the points `w i` of two of them. For each `k`, let `Φ k` be heights in terms of barycentric weights
@@ -180,8 +181,8 @@ following values at every point `∑ i, x i • w i` whose barycentric weights `
 supported on a face `s`: `Φ k x + Ψ x` if `s` contains the points of `F k`, and `Ψ x` if `s`
 contains the points of no `F k`. If the `w i` include the vertices of `K` and `0 ≤ c`, these are all
 points of the dilate `c • conv s`. -/
-theorem exists_heights_forall_eq_add {κ : Type*} (hw : Set.InjOn w (w ⁻¹' K.vertices))
-    {F : κ → Finset ι}
+theorem exists_heights_forall_eq_add {κ : Type*} (K : SimplicialComplex 𝕜 E)
+    (hw : Set.InjOn w (w ⁻¹' K.vertices)) {F : κ → Finset ι}
     (hF : ∀ s ∈ K.faces, ∀ k l, (∀ i ∈ F k, w i ∈ s) → (∀ i ∈ F l, w i ∈ s) → k = l)
     {Φ : κ → (ι → 𝕜) → 𝕜}
     (hΦ : ∀ k, ∀ s ∈ K.faces, (∀ i ∈ F k, w i ∈ s) → ∀ x ∈ K.barycentricWeights w c,

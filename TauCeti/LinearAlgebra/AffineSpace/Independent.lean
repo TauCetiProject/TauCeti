@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Independent
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Tactic.FinCases
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Affine independence of small and coned families, and affine interpolation
@@ -162,8 +163,8 @@ theorem _root_.AffineIndependent.exists_affineMap_apply_sum_smul_eq {s : Set V}
   have hterm (i : ι) : x i • A.linear (w i) + x i • A 0 = Pi.single i (x i) := by
     by_cases hi : x i = 0
     · simp [hi]
-    · rw [← smul_add, ← Pi.add_apply (⇑A.linear) (fun _ ↦ A 0), ← A.decomp,
-        hAw i (hxs i hi), ← Pi.single_smul', smul_eq_mul, mul_one]
+    · rw [← smul_add, ← A.apply_eq_linear_add_apply_zero, hAw i (hxs i hi)]
+      simp [← Pi.single_smul']
   calc A.linear (∑ i, x i • w i) + c • A 0
       = ∑ i, (x i • A.linear (w i) + x i • A 0) := by
         simp [Finset.sum_add_distrib, ← Finset.sum_smul, hxc]

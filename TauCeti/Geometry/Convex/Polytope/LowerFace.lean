@@ -134,7 +134,7 @@ theorem IsLowerFace.image {F : Type*} [AddCommGroup F] [Module 𝕜 F] [Decidabl
 /-- The lower faces of the image of `A` under an affine map with an affine left inverse on `A` are
 the images of the lower faces of `A`, for the heights pulled back to `A`. -/
 theorem isLowerFace_image_iff {F : Type*} [AddCommGroup F] [Module 𝕜 F] [DecidableEq F]
-    {f : E →ᵃ[𝕜] F} {r : F →ᵃ[𝕜] E} (hr : LeftInvOn r f A) {ω : F → 𝕜} {t : Finset F} :
+    (A : Set E) {f : E →ᵃ[𝕜] F} {r : F →ᵃ[𝕜] E} (hr : LeftInvOn r f A) {ω : F → 𝕜} {t : Finset F} :
     (f '' A).IsLowerFace ω t ↔ ∃ s : Finset E, A.IsLowerFace (ω ∘ f) s ∧ s.image f = t := by
   constructor
   · classical

@@ -22,9 +22,10 @@ canonical refinement of a triangulation, on a triangulation containing canonical
 single order of all its vertices that is compatible with the staircases of all these cells.
 
 For a simplicial complex `K` whose vertices are among distinct points `w 0, …, w (n - 1)`, take the
-function on the dilate `N • |K|` that is linear in the barycentric weights and has the value `i` in
-the direction of `w i`. It strictly decreases along every staircase, so sorting by its values gives
-such an order.
+function on the dilate `N • |K|` that takes the value `∑ i, x i • (i : 𝕜)` at the point
+`∑ i, x i • w i` with barycentric weights `x` of total `N`. At a dilated vertex `N • w i` its value
+is `N * i`. It strictly decreases along every staircase, so sorting by its values gives such an
+order.
 
 ## Main statements
 
@@ -62,7 +63,8 @@ theorem exists_range_eq_forall_kuhnVertex_lt (K : SimplicialComplex 𝕜 E) {n :
           u a = ∑ j, kuhnVertex c.1 c.2 t j • w (e j) →
           u b = ∑ j, kuhnVertex c.1 c.2 t' j • w (e j) → b < a := by
   classical
-  -- Sort `A` by the function that is linear in the weights and takes the value `i` at `w i`.
+  -- Sort `A` by the function `ω` with value `ψ x = ∑ i, x i • (i : 𝕜)` at the point with weights
+  -- `x` of total `N`. Its value at a dilated vertex `N • w i` is `N * i`.
   let φ (x : Fin n → 𝕜) : E := ∑ i, x i • w i
   let ψ (x : Fin n → 𝕜) : 𝕜 := ∑ i, x i • ((i : ℕ) : 𝕜)
   let ω : E → 𝕜 := ψ ∘ Function.invFunOn φ (K.barycentricWeights w N)

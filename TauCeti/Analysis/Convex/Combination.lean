@@ -232,9 +232,9 @@ end Convex
 /-- A combination of points of a nonempty set `s` with nonnegative weights lies in the dilate of the
 convex hull of `s` by the total weight. Points of weight zero need not lie in `s`. -/
 theorem Finset.sum_smul_mem_smul_convexHull {𝕜 E ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] {t : Finset ι} {x : ι → 𝕜} {z : ι → E}
-    {s : Set E}
-    (hs : s.Nonempty) (hx : ∀ i ∈ t, 0 ≤ x i) (hxs : ∀ i ∈ t, x i ≠ 0 → z i ∈ s) :
+    [IsStrictOrderedRing 𝕜] [AddCommMonoid E] [Module 𝕜 E] (t : Finset ι) {x : ι → 𝕜} {z : ι → E}
+    {s : Set E} (hs : s.Nonempty) (hx : ∀ i ∈ t, 0 ≤ x i)
+    (hxs : ∀ i ∈ t, x i ≠ 0 → z i ∈ s) :
     ∑ i ∈ t, x i • z i ∈ (∑ i ∈ t, x i) • convexHull 𝕜 s := by
   obtain h | h := (sum_nonneg hx).eq_or_lt'
   · rw [h, Set.zero_smul_set (convexHull_nonempty_iff.2 hs), Set.mem_zero]
