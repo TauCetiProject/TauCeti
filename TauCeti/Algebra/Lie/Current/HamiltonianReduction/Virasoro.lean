@@ -14,6 +14,8 @@ public import TauCeti.Algebra.Lie.Oper.Slice
 import Mathlib.Algebra.CharZero.Infinite
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.VectorField
 import TauCeti.Algebra.Lie.Sl2.Exponents
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
@@ -39,14 +41,18 @@ which on the slice is the linear combination `T = ∑ l, κ(f, p_l) q_l` of the 
 * In particular the series `T` changes by `a T' + 2 a' T - (1/2) κ(f, e) a'''`
   (`TauCeti.CurrentAlgebra.eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord`): the
   coefficients of `T` generate a Virasoro Poisson algebra, with central charge proportional to
-  `κ(f, e)`. So `κ(f, e)⁻¹ T` transforms like the coordinate of a `PGL₂`-oper, and it is a Poisson
-  map to the opers of `PGL₂` with `κ(f, e)⁻¹` times the bracket
+  `κ(f, e)`. If `κ(f, e) ≠ 0`, then `κ(f, e)⁻¹ T` transforms like the coordinate of a `PGL₂`-oper,
+  and it is a Poisson map to the opers of `PGL₂` with `κ(f, e)⁻¹` times the bracket
   `TauCeti.ProjectiveGeneralLinear.completedOperPoisson`
-  (`TauCeti.CurrentAlgebra.isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv`).
-* If `ker (ad e)` is spanned by `e`, then `T = κ(f, e) q`, and the Drinfeld–Sokolov bracket is
-  `κ(f, e)⁻¹` times the bracket `completedOperPoisson`, which is defined by an explicit formula
-  (`TauCeti.CurrentAlgebra.drinfeldSokolovOperPoisson_eq_smul_completedOperPoisson`). For the form
-  with `κ(2ρ^∨, 2ρ^∨) = 2`, the trace form of `sl₂`, the two brackets are equal
+  (`TauCeti.CurrentAlgebra.isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv`). The condition
+  `κ(f, e) ≠ 0` does not follow from nondegeneracy of `κ`: it fails for `sl₂ × sl₂` and the
+  difference of the two Killing forms.
+* If `ker (ad e)` is spanned by `e`, then `κ(f, e) ≠ 0`. For the basis `p () = e` of `ker (ad e)`,
+  that is, for the coordinate `q` of the connections `d + (f + q(t) ⊗ e) dt`, the series is
+  `T = κ(f, e) q`, and the Drinfeld–Sokolov bracket is `κ(f, e)⁻¹` times the bracket
+  `completedOperPoisson`, which is defined by an explicit formula
+  (`TauCeti.CurrentAlgebra.drinfeldSokolovOperPoisson_eq_smul_completedOperPoisson`). If moreover
+  `κ(2ρ^∨, 2ρ^∨) = 2`, as for the trace form of `sl₂`, the two brackets are equal
   (`TauCeti.CurrentAlgebra.drinfeldSokolovOperPoisson_eq_completedOperPoisson`).
 
 **Proof.** By `TauCeti.CurrentAlgebra.evalFirstOrder_gradedLieDeriv_sub`, the Hamiltonian vector
@@ -218,11 +224,11 @@ theorem energyMomentum_sliceConnection {S : Type*} [CommRing S] [Algebra K S] (q
   have hff : κ f f = 0 := by
     simpa using hκ.apply_lie_of_lie_eq_smul (c := (-2 : K)) (v := f)
       (hf.trans (by module)) f
-  have hpf (l : ν) : κ (p l) f = κ f (p l) := hκ.isSymm_of_isKilling.eq _ _
   set A : S⸨X⸩ ⊗[K] 𝔤 := sliceConnection f p q
   have hA : κ.baseChange S⸨X⸩ A A = (2 : K) • ∑ l, κ f (p l) • q l := by
-    simp [A, sliceConnection_def, LinearMap.BilinForm.baseChange_tmul, hpp, hff, hpf,
-      LinearMap.sum_apply, two_smul]
+    simp only [A, sliceConnection_def, (LinearMap.BilinForm.isSymm_baseChange S⸨X⸩
+      hκ.isSymm_of_isKilling).apply_add_self]
+    simp [LinearMap.BilinForm.baseChange_tmul, hpp, hff, LinearMap.sum_apply, ofNat_smul_eq_nsmul]
   have hAρ : κ.baseChange S⸨X⸩ A (1 ⊗ₜ ρ) = κ f ρ • 1 := by
     simp only [A, sliceConnection_def, map_add, LinearMap.add_apply, map_sum, LinearMap.sum_apply,
       LinearMap.BilinForm.baseChange_tmul, hpρ, zero_smul, Finset.sum_const_zero, add_zero,
@@ -373,18 +379,18 @@ theorem isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv {m : Kˣ} (hm : κ f 
     HahnSeries.coeff_smul]
   rw [h]
 
-/-- **The Drinfeld–Sokolov bracket in rank one.** If `ker (ad e)` is spanned by `e`, so that a
-Drinfeld–Sokolov normal form is `d + (f + q(t) e) dt`, then the Drinfeld–Sokolov bracket for the
-form `κ` is `κ(f, e)⁻¹` times the explicit bracket on the functions of `PGL₂`-opers. A basis `p` as
-in the hypothesis exists if the Cartan subalgebra has dimension one
-(`IsSl2Triple.exists_basis_ker_ad_e_of_finrank_eq_one`). -/
+/-- **The Drinfeld–Sokolov bracket in rank one.** If `ker (ad e)` is spanned by `e` and has the
+basis `p () = e`, so that `q` is the coordinate of the Drinfeld–Sokolov normal form
+`d + (f + q(t) ⊗ e) dt`, then the Drinfeld–Sokolov bracket for the form `κ` is `κ(f, e)⁻¹` times the
+explicit bracket on the functions of `PGL₂`-opers. Such a basis exists if the Cartan subalgebra has
+dimension one (`IsSl2Triple.exists_basis_ker_ad_e_of_finrank_eq_one`). -/
 theorem drinfeldSokolovOperPoisson_eq_smul_completedOperPoisson
     (p : Basis Unit K (ad K 𝔤 e).ker) (hp : (p () : 𝔤) = e) :
     drinfeldSokolovOperPoisson c hκ hκ.isSymm_of_isKilling hκb t p =
       (κ f e)⁻¹ • ProjectiveGeneralLinear.completedOperPoisson K := by
   have hne : κ f e ≠ 0 := t.apply_f_e_ne_zero_of_ker_ad_e_le_span hκ
-    ((map_ne_zero_iff κ hκb.injective).2 t.f_ne_zero) fun w hw ↦ Submodule.mem_span_singleton.2
-      ⟨p.repr ⟨w, hw⟩ (), by simpa [hp] using congrArg Subtype.val (p.sum_repr ⟨w, hw⟩)⟩
+    ((map_ne_zero_iff κ hκb.injective).2 t.f_ne_zero)
+    (by simpa only [Set.range_unique, PUnit.default_eq_unit, hp] using p.span_range_coe.ge)
   have hid : (operEnergyMomentumHom κ f fun l ↦ (p l : 𝔤)).comp
       (scaleEquiv (Units.mk0 _ hne)⁻¹).toAlgEquiv.toAlgHom = AlgHom.id K _ :=
     algHom_ext_of_continuous
@@ -396,8 +402,9 @@ theorem drinfeldSokolovOperPoisson_eq_smul_completedOperPoisson
   rw [hid] at h
   simpa using h.symm
 
-/-- **The normalized form.** In rank one, if `κ(2ρ^∨, 2ρ^∨) = 2`, as for the trace form of `sl₂`,
-the Drinfeld–Sokolov bracket is the explicit bracket on the functions of `PGL₂`-opers. -/
+/-- **The normalized form.** In rank one, for the basis `p () = e` of `ker (ad e)`, if
+`κ(2ρ^∨, 2ρ^∨) = 2`, as for the trace form of `sl₂`, the Drinfeld–Sokolov bracket is the explicit
+bracket on the functions of `PGL₂`-opers. -/
 theorem drinfeldSokolovOperPoisson_eq_completedOperPoisson
     (p : Basis Unit K (ad K 𝔤 e).ker) (hp : (p () : 𝔤) = e)
     (hh : κ (twoWeylVector (rootSystem H).flip b.flip : H)

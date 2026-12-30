@@ -72,8 +72,8 @@ topology on `S`.
 * `TauCeti.CurrentAlgebra.evalConnection_hamiltonian`: `H_x(A) = Res κ(A, x) dt`.
 * `TauCeti.CurrentAlgebra.evalConnection_affinePoisson_hamiltonian_hamiltonian`: the bracket at a
   connection.
-* `TauCeti.CurrentAlgebra.evalFirstOrder_eq_of_derivation_hamiltonian`: a continuous derivation is a
-  vector field on connections, determined by its values on linear functions.
+* `TauCeti.CurrentAlgebra.evalFirstOrder_eq_of_derivation_hamiltonian`: a continuous derivation
+  agrees at a connection with the derivative in a given direction if it does so on linear functions.
 * `TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie`: the Hamiltonian vector
   field of `H_x`.
 * `TauCeti.CurrentAlgebra.evalConnection_rTensor` and
@@ -708,10 +708,11 @@ theorem evalConnection_hamiltonian_single_tmul {S : Type*} [CommRing S] [Algebra
   exact LinearMap.congr_fun h x
 
 variable {κ} in
-/-- **Continuous derivations are vector fields on connections.** Let `D` be a continuous derivation
-of the algebra of functions such that the value of `D H_y` at the connection `d + A dt` is
-`Res κ(B, y) dt` for every current `y`. Then `D` is the derivative in the direction `B` at this
-connection: `f(A + ε B) = f(A) + ε (D f)(A)` for every function `f`. -/
+/-- **Continuous derivations are determined at a connection by the linear functions.** Let `D` be a
+continuous derivation of the algebra of functions and let `B` be a current such that the value of
+`D H_y` at the connection `d + A dt` is `Res κ(B, y) dt` for every current `y`. Then `D` agrees at
+this connection with the derivative in the direction `B`: `f(A + ε B) = f(A) + ε (D f)(A)` for every
+function `f`. Such a current `B` need not exist if `κ` is degenerate. -/
 theorem evalFirstOrder_eq_of_derivation_hamiltonian {A B : currentAlgebra k L}
     {D : Derivation k (LaurentCoordinateAlgebra ι k) (LaurentCoordinateAlgebra ι k)}
     (hD : Continuous D) (h : ∀ y : currentAlgebra k L,

@@ -220,14 +220,10 @@ theorem apply_lie_comm (hΦ : Φ.lieInvariant L) (a b c : L) : Φ ⁅a, b⁆ c =
 /-- **An invariant form on a perfect Lie algebra is symmetric.** -/
 theorem isSymm_of_derivedSeries_one_eq_top {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
     {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L)
-    (hL : LieAlgebra.derivedSeries R L 1 = ⊤) : Φ.IsSymm := by
-  refine ⟨fun x y ↦ ?_⟩
-  induction TauCeti.LieAlgebra.mem_span_lie_of_derivedSeries_one_eq_top hL x using
-    Submodule.span_induction with
-  | mem x hx => obtain ⟨a, b, rfl⟩ := hx; exact hΦ.apply_lie_comm a b y
-  | zero => simp
-  | add x x' _ _ hx hx' => simp only [map_add, LinearMap.add_apply, ← hx, ← hx']
-  | smul r x _ hx => simp only [map_smul, LinearMap.smul_apply, ← hx]
+    (hL : LieAlgebra.derivedSeries R L 1 = ⊤) : Φ.IsSymm :=
+  ⟨fun x y ↦ LinearMap.eqOn_span (f := Φ.flip y) (g := Φ y)
+    (by rintro _ ⟨a, b, rfl⟩; exact hΦ.apply_lie_comm a b y)
+    (TauCeti.LieAlgebra.mem_span_lie_of_derivedSeries_one_eq_top hL x)⟩
 
 /-- For an invariant form `Φ`, if `⁅h, x⁆ = c • v` then `Φ h ⁅x, y⁆ = c * Φ v y` for every
 `y`. -/

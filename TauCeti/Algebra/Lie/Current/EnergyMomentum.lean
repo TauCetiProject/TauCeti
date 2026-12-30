@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Pullback
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # The energy–momentum series of a formal connection
@@ -30,9 +31,10 @@ derivative in the direction
 
 `a A' + a' (A + [ρ, A]) - a'' ρ`
 
-(`TauCeti.CurrentAlgebra.evalFirstOrder_gradedLieDeriv_sub`). This is the infinitesimal change of
-the connection under the vector field `a(t) ∂_t`, for the action on connections in which `ρ` gives
-the grading: it is the first-order part of the rescaled pullback `TauCeti.connectionPullback`. So
+(`TauCeti.CurrentAlgebra.evalFirstOrder_gradedLieDeriv_sub`). This formula holds for every `ρ ∈ L`.
+If `L` is the direct sum of the eigenspaces of `ad ρ` at the integers, so that the rescaled pullback
+`TauCeti.connectionPullback` of connections along a change of coordinate is defined, then the
+direction is the first-order part of this pullback under the vector field `a(t) ∂_t`. In this case
 the functions of `T` generate the infinitesimal changes of the coordinate `t`.
 
 **Proof.** The derivative of `T` at `A` in the direction `B` is `κ(A, B) + (κ(B, ρ))'`. After
@@ -117,14 +119,11 @@ theorem energyMomentum_add_smul (hκs : κ.IsSymm) (A B : S⸨X⸩ ⊗[k] L) {s 
     energyMomentum κ ρ (A + s • B) = energyMomentum κ ρ A +
       s * (κ.baseChange S⸨X⸩ A B +
         relativeLaurentSeriesDerivation k S (κ.baseChange S⸨X⸩ B (1 ⊗ₜ ρ))) := by
-  have hBA : κ.baseChange S⸨X⸩ B A = κ.baseChange S⸨X⸩ A B :=
-    (LinearMap.BilinForm.isSymm_baseChange S⸨X⸩ hκs).eq _ _
-  have hq : κ.baseChange S⸨X⸩ (A + s • B) (A + s • B) = κ.baseChange S⸨X⸩ A A +
-      (s * κ.baseChange S⸨X⸩ A B + s * κ.baseChange S⸨X⸩ A B) := by
-    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul, hBA]
-    linear_combination κ.baseChange S⸨X⸩ B B * hs
-  rw [energyMomentum_def, energyMomentum_def, hq, smul_add, smul_add,
-    invOf_two_smul_add_invOf_two_smul]
+  have hBB : κ.baseChange S⸨X⸩ (s • B) (s • B) = 0 := by
+    rw [LinearMap.map_smul₂, map_smul, smul_smul, ← sq, hs, zero_smul]
+  rw [energyMomentum_def, energyMomentum_def,
+    (LinearMap.BilinForm.isSymm_baseChange S⸨X⸩ hκs).apply_add_self, hBB, add_zero, two_mul,
+    smul_add, smul_add, invOf_two_smul_add_invOf_two_smul]
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
     Derivation.leibniz, hs', mul_zero, add_zero]
   ring
@@ -245,10 +244,11 @@ theorem evalConnection_affinePoisson_energyMomentumHom_hamiltonian (A y : curren
   simp only [snd_add, snd_inl, snd_inr, zero_add, PUnit.default_eq_unit] at h₁
   exact h₁.symm
 
-/-- **The functions of the energy–momentum series generate the changes of coordinate.** For the
-gradient `a` of `u` at `T(A)`, the derivation `{u ∘ T, ·}` is at the connection `d + A dt` the
-derivative in the direction `a A' + a' (A + [ρ, A]) - a'' ρ`, which is the infinitesimal change of
-the connection along the vector field `a(t) ∂_t`. -/
+/-- **The Hamiltonian vector field of `u ∘ T`.** For the gradient `a` of `u` at `T(A)`, the
+derivation `{u ∘ T, ·}` is at the connection `d + A dt` the derivative in the direction
+`a A' + a' (A + [ρ, A]) - a'' ρ`. If `ad ρ` gives an integral grading of `L`, this direction is the
+first-order part of the rescaled pullback `TauCeti.connectionPullback` of the connection along the
+vector field `a(t) ∂_t`. -/
 theorem evalFirstOrder_gradedLieDeriv_sub (A : currentAlgebra k L)
     (u : LaurentCoordinateAlgebra Unit k) (g : LaurentCoordinateAlgebra ι k) :
     let a := gradient (fun _ ↦ energyMomentum κ ρ A) (exists_isPoleBound _) u ()
