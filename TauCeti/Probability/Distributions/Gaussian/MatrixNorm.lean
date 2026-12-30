@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import Mathlib.Probability.Moments.Variance
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Moments.CrossCovariance
 
 /-!
 # Norm moments of matrix images of Gaussian vectors
@@ -49,11 +50,9 @@ is at most the Frobenius norm of the matrix. -/
 theorem integral_norm_toEuclideanLin_stdGaussian_le (A : Matrix m n ℝ) :
     ∫ x, ‖A.toEuclideanLin x‖ ∂stdGaussian (EuclideanSpace ℝ n) ≤ ‖A‖ := by
   have hmem : MemLp (fun x ↦ ‖A.toEuclideanLin x‖) 2 (stdGaussian (EuclideanSpace ℝ n)) :=
-    ((IsGaussian.memLp_two_id (μ := stdGaussian (EuclideanSpace ℝ n))).continuousLinearMap_comp
-      (LinearMap.toContinuousLinearMap A.toEuclideanLin)).norm
-  have h := variance_nonneg (fun x ↦ ‖A.toEuclideanLin x‖) (stdGaussian (EuclideanSpace ℝ n))
-  rw [variance_eq_sub hmem, sub_nonneg] at h
-  simp only [Pi.pow_apply, integral_norm_toEuclideanLin_sq_stdGaussian] at h
-  exact (le_abs_self _).trans (Real.abs_le_sqrt h) |>.trans_eq (Real.sqrt_sq (norm_nonneg A))
+    (A.memLp_toEuclideanLin IsGaussian.memLp_two_id).norm
+  have h := hmem.integrable_sq.abs_integral_le_sqrt_integral_sq (by simp)
+  rw [A.integral_norm_toEuclideanLin_sq_stdGaussian, Real.sqrt_sq (norm_nonneg A)] at h
+  exact le_of_abs_le h
 
 end Matrix
