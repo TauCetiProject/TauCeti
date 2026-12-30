@@ -52,6 +52,8 @@ class of `x` to the stable-range component of `x`
 * `Module.End.IsStable.isCompl_iSup_ker_pow_iInf_range_pow`,
   `Module.End.IsStable.bijOn_iInf_range_pow`: a stable endomorphism splits the module into its
   stable kernel and its stable range, and is a bijection of the latter.
+* `Module.End.IsStable.surjective_of_forall_exists_pow_apply_mem_range`: a criterion for a map out
+  of a module with a stable endomorphism to be surjective.
 * `Module.End.isStable_zero`, `Module.End.isStable_of_isUnit`,
   `Module.End.isStable_of_isNilpotent`, `Module.End.isStable_of_isArtinian_of_isNoetherian`:
   examples of stable endomorphisms.
@@ -526,6 +528,21 @@ theorem IsStable.bijective_iterateColimitOf_comp_subtype (h : T.IsStable) :
     rw [comp_apply, Submodule.subtype_apply, ← IterateColimit.mk_zero,
       ← IterateColimit.mk_add_pow_apply 0 (n + c) y, zero_add, hym,
       IterateColimit.mk_add_pow_apply]
+
+/-- Let `f : M →ₗ[R] N` intertwine a stable endomorphism `T` of `M` with an injective endomorphism
+`S` of `N`. If every element of `N` is carried into the range of `f` by some power of `S`, then `f`
+is surjective. -/
+theorem IsStable.surjective_of_forall_exists_pow_apply_mem_range (h : T.IsStable) {N : Type*}
+    [AddCommGroup N] [Module R N] {S : Module.End R N} {f : M →ₗ[R] N} (hf : S ∘ₗ f = f ∘ₗ T)
+    (hS : Function.Injective S) (hsurj : ∀ y, ∃ k : ℕ, (S ^ k) y ∈ range f) :
+    Function.Surjective f := by
+  intro y
+  obtain ⟨z, hz⟩ := IterateColimit.map_surjective f hf hsurj (IterateColimit.of S y)
+  obtain ⟨x, rfl⟩ := h.bijective_iterateColimitOf_comp_subtype.2 z
+  rw [comp_apply, IterateColimit.map_of, IterateColimit.of_eq_of_iff] at hz
+  obtain ⟨k, hk⟩ := hz
+  rw [FunLike.coe_pow_eq_iterate] at hk
+  exact ⟨_, hS.iterate k hk⟩
 
 /-- For stable `T`, the stable range of `T` is identified with the iterate colimit `M[T⁻¹]`
 through the canonical map. -/

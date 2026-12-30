@@ -5,52 +5,41 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.GroupTheory.Coset.Card
 
 /-!
-# Iwahori factorizations and positive elements
+# Strictly positive elements and the modulus
 
-Let `N` and `N'` be subgroups of a group `G` and `φ : M → G` a homomorphism. The motivating case is
-that of the unipotent radicals `N` and `N'` of two opposite parabolic subgroups with common Levi
-subgroup `M`. A subgroup `K` of `G` has an *Iwahori factorization* if
-`K = (K ∩ N) φ(K_M) (K ∩ N')`, where `K_M = φ⁻¹(K)`, with unique factors: the multiplication map
-`(K ∩ N) × K_M × (K ∩ N') → K` is bijective.
+Let `N` and `N'` be subgroups of a topological group `G` and `φ : M → G` a homomorphism, for
+instance the unipotent radicals of two opposite parabolic subgroups with common Levi subgroup `M`.
+Let `K` be a subgroup of `G` with an Iwahori factorization `K = (K ∩ N) φ(K_M) (K ∩ N')`, where
+`K_M = φ⁻¹(K)` (`Subgroup.HasIwahoriFactorization`).
 
-An element `a` of `M` is *positive* if conjugation by `a` maps `K ∩ N` into itself and conjugation
-by `a⁻¹` maps `K ∩ N'` into itself. It is *strictly positive* if moreover the powers of `a` carry
-every element of `N` into `K ∩ N`, and the powers of `a⁻¹` shrink `K ∩ N'` to `1`. For
-`GL₂(ℚ_p)` with `N` upper and `N'` lower unitriangular and `K` the Iwahori subgroup, `diag(p, 1)`
-is strictly positive.
+An element `a` of `M` is *strictly positive* if it is positive (`Subgroup.positiveSubmonoid`), some
+power of `a` carries any given element of `N` into `K ∩ N`, and the powers of `a⁻¹` shrink `K ∩ N'`
+to `1`. For `GL₂(ℚ_p)` with `N` upper and `N'` lower unitriangular and `K` the Iwahori subgroup,
+`diag(p, 1)` is strictly positive.
 
-For a positive `a` which normalizes `N` and `K_M`, the index `[K : K ∩ a K a⁻¹]`, which is the
-number of left cosets of `K` in `K a K`, is `[K ∩ N : a (K ∩ N) a⁻¹]`, and this is the inverse of
-the modulus of conjugation by `a` on `N`.
+Let `K` be compact and open and `N` closed and nonarchimedean, and let `a` be a positive element
+such that `φ a` normalizes `N` and `a` normalizes `K_M`. Then the index `[K : K ∩ a K a⁻¹]` is the
+inverse of the modulus of conjugation by `φ a` on `N`.
 
 ## Main definitions
 
-* `Subgroup.HasIwahoriFactorization`: the unique factorization `K = (K ∩ N) φ(K_M) (K ∩ N')`.
-* `Subgroup.positiveSubmonoid`: the submonoid of positive elements of `M`.
 * `Subgroup.IsStrictlyPositive`: strictly positive elements.
 
 ## Main results
 
-* `Subgroup.hasIwahoriFactorization_iff_of_disjoint`: a criterion for the factors to be unique.
-* `Subgroup.HasIwahoriFactorization.relIndex_conjAct_smul`: the index of `K ∩ a K a⁻¹` in `K` can be
-  computed in `N`.
-* `Subgroup.HasIwahoriFactorization.relIndex_conjAct_mul_smul`: this index is multiplicative on
-  positive elements.
 * `Subgroup.HasIwahoriFactorization.conjModulus_mul_relIndex`,
-  `Subgroup.HasIwahoriFactorization.modulusChar_mul_relIndex`: this index is the inverse of the
-  modulus.
+  `Subgroup.HasIwahoriFactorization.modulusChar_mul_relIndex`: for `K` compact open, the index of a
+  positive element that normalizes `N` and `K_M` is the inverse of its modulus.
 
 ## References
 
 * W. Casselman, *Introduction to the theory of admissible representations of `p`-adic reductive
   groups* (unpublished notes, 1995), §1.4 and Lemma 1.5.1.
-* P. Allen, F. Calegari, A. Caraiani, T. Gee, D. Helm, B. Le Hung, J. Newton, P. Scholze, R. Taylor
-  and J. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023), §2.1.9.
 -/
 
 public section
@@ -60,110 +49,8 @@ open scoped Pointwise
 
 namespace Subgroup
 
-variable {G M : Type*} [Group G] [Group M] {K N N' : Subgroup G} {φ : M →* G} {a b : M}
-
-/-! ### Factorizations and positive elements -/
-
-variable (K N N' φ) in
-/-- `K` has an **Iwahori factorization** with respect to `N`, `φ : M → G` and `N'` if every element
-of `K` is a product `n * φ m * n'` for unique `n ∈ K ∩ N`, `m ∈ φ⁻¹(K)` and `n' ∈ K ∩ N'`. -/
-def HasIwahoriFactorization : Prop :=
-  Set.BijOn (fun x : G × M × G ↦ x.1 * φ x.2.1 * x.2.2)
-    ((K ⊓ N : Subgroup G) ×ˢ (K.comap φ : Set M) ×ˢ (K ⊓ N' : Subgroup G)) K
-
-/-- `K` has an Iwahori factorization if and only if the factors exist and are unique. -/
-theorem hasIwahoriFactorization_iff : K.HasIwahoriFactorization N N' φ ↔
-    (∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n') ∧
-      Set.InjOn (fun x : G × M × G ↦ x.1 * φ x.2.1 * x.2.2)
-        ((K ⊓ N : Subgroup G) ×ˢ (K.comap φ : Set M) ×ˢ (K ⊓ N' : Subgroup G)) := by
-  refine ⟨fun h ↦ ⟨fun c hc ↦ ?_, h.injOn⟩, fun h ↦ ⟨?_, h.2, fun c hc ↦ ?_⟩⟩
-  · obtain ⟨⟨n, m, n'⟩, ⟨hn, hm, hn'⟩, hx⟩ := h.surjOn hc
-    exact ⟨n, hn, m, hm, n', hn', hx.symm⟩
-  · rintro ⟨n, m, n'⟩ ⟨hn, hm, hn'⟩
-    exact K.mul_mem (K.mul_mem hn.1 hm) hn'.1
-  · obtain ⟨n, hn, m, hm, n', hn', hx⟩ := h.1 c hc
-    exact ⟨(n, m, n'), ⟨hn, hm, hn'⟩, hx.symm⟩
-
-/-- If `φ` is injective, `φ(M) ∩ N' = 1` and `N` meets the subgroup generated by `φ(M)` and `N'`
-trivially, as for opposite parabolic subgroups, then the factors are automatically unique. -/
-theorem hasIwahoriFactorization_iff_of_disjoint (hφ : Function.Injective φ)
-    (hM : Disjoint φ.range N') (hN : Disjoint N (φ.range ⊔ N')) :
-    K.HasIwahoriFactorization N N' φ ↔
-      ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n' := by
-  refine hasIwahoriFactorization_iff.trans (and_iff_left ?_)
-  rintro ⟨n₁, m₁, n₁'⟩ ⟨hn₁, -, hn₁'⟩ ⟨n₂, m₂, n₂'⟩ ⟨hn₂, -, hn₂'⟩ (h : _ * _ * _ = _ * _ * _)
-  have hl (m : M) {n' : G} (hn' : n' ∈ N') : φ m * n' ∈ φ.range ⊔ N' := mul_mem_sup ⟨m, rfl⟩ hn'
-  have h₁ := mul_injective_of_disjoint hN (a₁ := (⟨n₁, hn₁.2⟩, ⟨_, hl m₁ hn₁'.2⟩))
-    (a₂ := (⟨n₂, hn₂.2⟩, ⟨_, hl m₂ hn₂'.2⟩)) (by simpa [mul_assoc] using h)
-  simp only [Prod.mk.injEq, Subtype.mk.injEq] at h₁
-  have h₂ := mul_injective_of_disjoint hM (a₁ := (⟨φ m₁, m₁, rfl⟩, ⟨n₁', hn₁'.2⟩))
-    (a₂ := (⟨φ m₂, m₂, rfl⟩, ⟨n₂', hn₂'.2⟩)) h₁.2
-  simp only [Prod.mk.injEq, Subtype.mk.injEq] at h₂
-  exact Prod.ext h₁.1 (Prod.ext (hφ (congrArg Subtype.val h₂.1)) h₂.2)
-
-/-- Existence of the factors in an Iwahori factorization. -/
-theorem HasIwahoriFactorization.exists_eq_mul (h : K.HasIwahoriFactorization N N' φ) (c : G)
-    (hc : c ∈ K) : ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n' :=
-  (hasIwahoriFactorization_iff.1 h).1 c hc
-
-/-- Uniqueness of the factors in an Iwahori factorization. -/
-theorem HasIwahoriFactorization.mul_mul_inj (h : K.HasIwahoriFactorization N N' φ)
-    {n₁ n₂ n₁' n₂' : G} {m₁ m₂ : M} (hn₁ : n₁ ∈ K ⊓ N) (hm₁ : m₁ ∈ K.comap φ) (hn₁' : n₁' ∈ K ⊓ N')
-    (hn₂ : n₂ ∈ K ⊓ N) (hm₂ : m₂ ∈ K.comap φ) (hn₂' : n₂' ∈ K ⊓ N') :
-    n₁ * φ m₁ * n₁' = n₂ * φ m₂ * n₂' ↔ n₁ = n₂ ∧ m₁ = m₂ ∧ n₁' = n₂' := by
-  simpa using h.injOn.eq_iff (x := (n₁, m₁, n₁')) (y := (n₂, m₂, n₂')) ⟨hn₁, hm₁, hn₁'⟩
-    ⟨hn₂, hm₂, hn₂'⟩
-
-/-- The factors of an Iwahori factorization can be taken in the opposite order. -/
-theorem HasIwahoriFactorization.symm (h : K.HasIwahoriFactorization N N' φ) :
-    K.HasIwahoriFactorization N' N φ := by
-  refine hasIwahoriFactorization_iff.2 ⟨fun c hc ↦ ?_, ?_⟩
-  · obtain ⟨n, hn, m, hm, n', hn', h⟩ := h.exists_eq_mul c⁻¹ (inv_mem hc)
-    exact ⟨n'⁻¹, inv_mem hn', m⁻¹, inv_mem hm, n⁻¹, inv_mem hn, by
-      rw [← inv_inv c, h, map_inv, mul_inv_rev, mul_inv_rev, mul_assoc]⟩
-  · rintro ⟨n₁', m₁, n₁⟩ ⟨hn₁', hm₁, hn₁⟩ ⟨n₂', m₂, n₂⟩ ⟨hn₂', hm₂, hn₂⟩ hx
-    obtain ⟨hn, hm, hn'⟩ := (h.mul_mul_inj (inv_mem hn₁) (inv_mem hm₁) (inv_mem hn₁')
-      (inv_mem hn₂) (inv_mem hm₂) (inv_mem hn₂')).1 (by simpa [mul_assoc] using congrArg (·⁻¹) hx)
-    exact Prod.ext (inv_injective hn') (Prod.ext (inv_injective hm) (inv_injective hn))
-
-variable (K N N' φ) in
-/-- The submonoid of **positive** elements of `M`: those `a` for which conjugation by `φ a` maps
-`K ∩ N` into itself and conjugation by `(φ a)⁻¹` maps `K ∩ N'` into itself. -/
-def positiveSubmonoid : Submonoid M where
-  carrier := {a | (∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N) ∧
-    ∀ n ∈ K ⊓ N', (φ a)⁻¹ * n * φ a ∈ K ⊓ N'}
-  one_mem' := ⟨fun n hn ↦ by simpa using hn, fun n hn ↦ by simpa using hn⟩
-  mul_mem' {a b} ha hb := by
-    refine ⟨fun n hn ↦ ?_, fun n hn ↦ ?_⟩
-    · simpa [mul_assoc] using ha.1 _ (hb.1 n hn)
-    · simpa [mul_assoc] using hb.2 _ (ha.2 n hn)
-
-theorem mem_positiveSubmonoid_iff : a ∈ K.positiveSubmonoid N N' φ ↔
-    (∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N) ∧ ∀ n ∈ K ⊓ N', (φ a)⁻¹ * n * φ a ∈ K ⊓ N' :=
-  Iff.rfl
-
-/-- An element of `K` that normalizes `N` and `N'` is positive. -/
-theorem mem_positiveSubmonoid_of_mem_comap (ha : a ∈ K.comap φ)
-    (hN : φ a ∈ normalizer (N : Set G)) (hN' : φ a ∈ normalizer (N' : Set G)) :
-    a ∈ K.positiveSubmonoid N N' φ :=
-  ⟨fun n hn ↦ ⟨K.mul_mem (K.mul_mem ha hn.1) (K.inv_mem ha), (mem_normalizer_iff.1 hN n).1 hn.2⟩,
-    fun n hn ↦ ⟨K.mul_mem (K.mul_mem (K.inv_mem ha) hn.1) ha,
-      (mem_normalizer_iff''.1 hN' n).1 hn.2⟩⟩
-
-/-- For positive elements `a` and `b`, where `b` normalizes `φ⁻¹(K)`, every element of `K` is a
-product `x * y` with `φ(a) x φ(a)⁻¹ ∈ K` and `φ(b)⁻¹ y φ(b) ∈ K`. -/
-theorem HasIwahoriFactorization.exists_eq_mul_of_mem_positiveSubmonoid
-    (h : K.HasIwahoriFactorization N N' φ) (ha : a ∈ K.positiveSubmonoid N N' φ)
-    (hb : b ∈ K.positiveSubmonoid N N' φ) (hbK : b ∈ normalizer (K.comap φ : Set M)) {c : G}
-    (hc : c ∈ K) : ∃ x y : G, c = x * y ∧ φ a * x * (φ a)⁻¹ ∈ K ∧ (φ b)⁻¹ * y * φ b ∈ K := by
-  obtain ⟨n, hn, m, hm, n', hn', rfl⟩ := h.exists_eq_mul c hc
-  refine ⟨n, φ m * n', mul_assoc _ _ _, (ha.1 n hn).1, ?_⟩
-  have hm' : φ (b⁻¹ * m * b) ∈ K := (mem_normalizer_iff''.1 hbK m).1 hm
-  simpa [mul_assoc] using K.mul_mem hm' (hb.2 n' hn').1
-
-section StrictlyPositive
-
-variable [TopologicalSpace G]
+variable {G M : Type*} [Group G] [Group M] {K N N' : Subgroup G} {φ : M →* G} {a : M}
+  [TopologicalSpace G]
 
 variable (K N N' φ a) in
 /-- An element `a` of `M` is **strictly positive** if it is positive, every element of `N` is
@@ -175,57 +62,9 @@ structure IsStrictlyPositive : Prop where
   exists_inv_pow_mul_mul_mem :
     ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ n ∈ K ⊓ N', (φ a ^ k)⁻¹ * n * φ a ^ k ∈ U
 
-end StrictlyPositive
-
-/-! ### The index of `K ∩ a K a⁻¹` -/
-
-/-- **The index of a positive element can be computed in `N`.** If `K` has an Iwahori factorization
-and `a` is a positive element that normalizes `N` and `φ⁻¹(K)`, then
-`[K : K ∩ a K a⁻¹] = [K ∩ N : a (K ∩ N) a⁻¹]`. -/
-theorem HasIwahoriFactorization.relIndex_conjAct_smul (h : K.HasIwahoriFactorization N N' φ)
-    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : a ∈ normalizer (K.comap φ : Set M))
-    (haN : φ a ∈ normalizer (N : Set G)) :
-    (ConjAct.toConjAct (φ a) • K).relIndex K =
-      (ConjAct.toConjAct (φ a) • (K ⊓ N)).relIndex (K ⊓ N) := by
-  have hK : (K : Set G) ⊆ (K ⊓ N : Subgroup G) * (ConjAct.toConjAct (φ a) • K : Subgroup G) := by
-    intro c hc
-    obtain ⟨n, hn, m, hm, n', hn', rfl⟩ := h.exists_eq_mul c hc
-    refine ⟨n, hn, φ m * n', ?_, (mul_assoc _ _ _).symm⟩
-    have hm' : φ (a⁻¹ * m * a) ∈ K := (mem_normalizer_iff''.1 haK m).1 hm
-    rw [SetLike.mem_coe, mem_conjAct_smul_iff]
-    simpa [mul_assoc] using K.mul_mem hm' (ha.2 n' hn').1
-  rw [relIndex_eq_relIndex_of_subset_mul inf_le_left hK, ← inf_relIndex_right]
-  congr 1
-  ext x
-  simp only [mem_inf, mem_conjAct_smul_iff]
-  refine ⟨fun ⟨hx, _, hxN⟩ ↦ ⟨hx, (mem_normalizer_iff''.1 haN x).1 hxN⟩, fun ⟨hx, hxN⟩ ↦ ⟨hx, ?_⟩⟩
-  simpa [mul_assoc] using ha.1 _ ⟨hx, hxN⟩
-
-/-- **The index is multiplicative on positive elements.** If `K` has an Iwahori factorization, then
-`[K : K ∩ ab K (ab)⁻¹] = [K : K ∩ a K a⁻¹] [K : K ∩ b K b⁻¹]` for positive elements `a` and `b` that
-normalize `N` and `φ⁻¹(K)`. -/
-theorem HasIwahoriFactorization.relIndex_conjAct_mul_smul (h : K.HasIwahoriFactorization N N' φ)
-    (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : a ∈ normalizer (K.comap φ : Set M))
-    (haN : φ a ∈ normalizer (N : Set G)) (hb : b ∈ K.positiveSubmonoid N N' φ)
-    (hbK : b ∈ normalizer (K.comap φ : Set M)) (hbN : φ b ∈ normalizer (N : Set G)) :
-    (ConjAct.toConjAct (φ (a * b)) • K).relIndex K =
-      (ConjAct.toConjAct (φ a) • K).relIndex K * (ConjAct.toConjAct (φ b) • K).relIndex K := by
-  have hle {c : M} (hc : c ∈ K.positiveSubmonoid N N' φ) :
-      ConjAct.toConjAct (φ c) • (K ⊓ N) ≤ K ⊓ N := fun x hx ↦ by
-    simpa [mul_assoc] using hc.1 _ (mem_conjAct_smul_iff.1 hx)
-  have habN : φ (a * b) ∈ normalizer (N : Set G) := by
-    rw [map_mul]
-    exact mul_mem haN hbN
-  rw [h.relIndex_conjAct_smul (mul_mem ha hb) (mul_mem haK hbK) habN,
-    h.relIndex_conjAct_smul ha haK haN, h.relIndex_conjAct_smul hb hbK hbN, mul_comm, map_mul,
-    ConjAct.toConjAct_mul, mul_smul, ← relIndex_pointwise_smul (ConjAct.toConjAct (φ a))
-      (ConjAct.toConjAct (φ b) • (K ⊓ N)),
-    relIndex_mul_relIndex _ _ _ (pointwise_smul_le_pointwise_smul_iff.2 (hle hb)) (hle ha)]
-
 section Modulus
 
-variable [TopologicalSpace G] [SeparatelyContinuousMul G] [NonarchimedeanGroup N]
-  [WeaklyLocallyCompactSpace N]
+variable [SeparatelyContinuousMul G] [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
 
 /-- **The index of a positive element is the inverse of its modulus**: if the compact open subgroup
 `K` has an Iwahori factorization, and `a` is a positive element that normalizes `N` and `φ⁻¹(K)`,
@@ -235,15 +74,14 @@ theorem HasIwahoriFactorization.conjModulus_mul_relIndex (h : K.HasIwahoriFactor
     (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : a ∈ normalizer (K.comap φ : Set M))
     (haN : φ a ∈ normalizer (N : Set G)) :
     N.conjModulus ⟨φ a, haN⟩ * (ConjAct.toConjAct (φ a) • K).relIndex K = 1 := by
-  have hle : ConjAct.toConjAct (φ a) • (K ⊓ N) ≤ K ⊓ N := fun x hx ↦ by
-    simpa [mul_assoc] using ha.1 _ (mem_conjAct_smul_iff.1 hx)
   have hKN : IsOpen ((K ⊓ N).subgroupOf N : Set N) := by
     rw [inf_subgroupOf_right]
     exact hKo.preimage continuous_subtypeVal
   have hKNc : IsCompact ((K ⊓ N : Subgroup G) : Set G) := hKc.inter_right hN
   have hpos := N.conjModulus_apply_pos ⟨φ a, haN⟩
   have hmod := conjModulus_apply_eq_indexRatio ⟨φ a, haN⟩ inf_le_right hKN hKNc
-  rw [← conjAct_smul_eq_map, indexRatio_def, relIndex_eq_one.2 hle, Nat.cast_one] at hmod
+  rw [← conjAct_smul_eq_map, indexRatio_def,
+    relIndex_eq_one.2 (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha), Nat.cast_one] at hmod
   rw [h.relIndex_conjAct_smul ha haK haN, hmod, one_div]
   refine inv_mul_cancel₀ fun h₀ ↦ hpos.ne' ?_
   rw [hmod, h₀, div_zero]
@@ -272,10 +110,15 @@ theorem HasIwahoriFactorization.modulusChar_mul_relIndex (h : K.HasIwahoriFactor
     rw [← hidx, Nat.cast_lt_one] at h₁
     rw [h₁, Nat.cast_zero, mul_zero] at hmul
     exact zero_ne_one hmul
-  rw [hj, zpow_natCast, ← Nat.cast_pow, Nat.cast_inj] at hidx
-  rw [modulusChar_apply_of_conjModulus_eq _ _ _ u hk, hidx, Nat.cast_pow, ← hu,
-    ← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast, ← hj, ← zpow_add,
-    add_neg_cancel, zpow_zero, Units.val_one]
+  have hidxA : (((ConjAct.toConjAct (φ a) • K).relIndex K : ℕ) : A) = ((u ^ j : Aˣ) : A) := by
+    rw [hj, zpow_natCast, ← Nat.cast_pow, Nat.cast_inj] at hidx
+    rw [hidx, Nat.cast_pow, ← hu, Units.val_pow_eq_pow_val]
+  have hu' : u ^ k * u ^ j = 1 := by
+    rw [← zpow_natCast, ← hj, zpow_neg, mul_inv_cancel]
+  calc (N.modulusChar hP hq hPq u ⟨φ a, haP⟩ : A) * (ConjAct.toConjAct (φ a) • K).relIndex K
+      = ((u ^ k * u ^ j : Aˣ) : A) := by
+        rw [modulusChar_apply_of_conjModulus_eq _ _ _ u hk, hidxA, Units.val_mul]
+    _ = 1 := by rw [hu', Units.val_one]
 
 end Modulus
 

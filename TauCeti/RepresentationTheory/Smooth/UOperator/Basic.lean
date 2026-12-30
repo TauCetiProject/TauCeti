@@ -296,14 +296,6 @@ theorem invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator {t : 
     doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ C hC hopen v.property]
   simp [Nat.cast_smul_eq_nsmul]
 
-variable {C} in
-include hC in
-/-- For a compact open subgroup `C` of invertible pro-order, the index `[C : C ∩ g C g⁻¹]` is
-invertible. -/
-theorem _root_.TauCeti.HasUnitProOrder.isUnit_relIndex_conjAct_smul (hCo : IsOpen (C : Set G))
-    (g : G) : IsUnit ((ConjAct.toConjAct g • C).relIndex C : A) :=
-  hC.isUnit_index (C.isOpen_conjAct_smul_subgroupOf hCo g)
-
 /-- For a compact open subgroup `C` of invertible pro-order, the double coset operator `[C g C]` on
 `V^C` is a unit multiple of the operator `U_g`. -/
 theorem invariantsDoubleCosetOperator_eq_unit_smul (hCo : IsOpen (C : Set G)) (g : G) :

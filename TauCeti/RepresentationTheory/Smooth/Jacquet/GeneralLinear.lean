@@ -25,13 +25,13 @@ compact open subgroups are invertible, for instance a field of characteristic ze
 
 ## Main results
 
-* `Representation.IsAdmissible.of_surjective_of_ker_eq_coinvariantsKer_unitriangularSubgroup`: the
+* `Representation.IsAdmissible.of_surjective_of_coinvariantsKer_unitriangularSubgroup_le`: the
   Jacquet module of an admissible representation of `GL_m(F)` is admissible.
 
 ## References
 
 * W. Casselman, *Introduction to the theory of admissible representations of `p`-adic reductive
-  groups* (unpublished notes, 1995), Theorem 3.3.1.
+  groups* (unpublished notes, 1995), §3.3, Theorems 3.3.3 and 3.3.4.
 -/
 
 public section
@@ -46,47 +46,29 @@ variable {A F I β V W : Type*} [CommRing A] [IsArtinianRing A] [Field F] [Valua
 
 /-- **The Jacquet module of an admissible representation of `GL_m(F)` is admissible**, for every
 standard parabolic subgroup `P = M N` with Levi subgroup `M`: if `pr : V → W` is a surjective
-`M`-equivariant map with kernel `V(N)`, then `W` is an admissible representation of `M`. For the
+`M`-equivariant map that kills `V(N)`, then `W` is an admissible representation of `M`. For the
 quotient `V_N` one takes `pr` to be `Representation.jacquetMk`. -/
-theorem IsAdmissible.of_surjective_of_ker_eq_coinvariantsKer_unitriangularSubgroup
+theorem IsAdmissible.of_surjective_of_coinvariantsKer_unitriangularSubgroup_le
     [IsAdmissible ρ] (hA : HasCofinalUnitProOrder A (GL I F)) {b : I → β}
     {J : Representation A (leviSubgroup b F) W}
     (pr : IntertwiningMap (ρ.comp (leviSubgroup b F).subtype) J) (hsurj : Function.Surjective pr)
-    (hker : LinearMap.ker pr.toLinearMap =
-      Coinvariants.ker (ρ.comp (unitriangularSubgroup b F).subtype)) :
+    (hN : Coinvariants.ker (ρ.comp (unitriangularSubgroup b F).subtype) ≤
+      LinearMap.ker pr.toLinearMap) :
     IsAdmissible J := by
-  classical
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
-  let ϖ : Fˣ := Units.mk0 (π : F) (by simpa using hπ.ne_zero)
-  -- The exponent of a block is minus the number of indices in the preceding blocks.
-  let a : β → ℤ := fun x ↦ -((Finset.univ.filter fun i ↦ b i < x).card : ℤ)
-  have ha : Antitone a := fun x y hxy ↦ neg_le_neg <| Nat.cast_le.2 <| Finset.card_le_card <|
-    Finset.monotone_filter_right _ fun i _ hi ↦ hi.trans_le hxy
-  have hab : StrictAntiOn a (Set.range b) := by
-    rintro _ ⟨i, rfl⟩ y - hxy
-    refine neg_lt_neg <| Nat.cast_lt.2 <| Finset.card_lt_card <| Finset.ssubset_iff_subset_ne.2
-      ⟨Finset.monotone_filter_right _ fun j _ hj ↦ hj.trans hxy, fun h ↦ ?_⟩
-    have hi : i ∈ Finset.univ.filter fun j ↦ b j < y := by simpa using hxy
-    rw [← h] at hi
-    simp at hi
-  refine IsAdmissible.of_surjective_of_ker_eq_coinvariantsKer continuous_subtypeVal pr hsurj hker
-    fun U ↦ ?_
+  obtain ⟨a, haM, ha⟩ := exists_mem_center_leviSubgroup_forall_isStrictlyPositive F b
+  refine IsAdmissible.of_surjective_of_coinvariantsKer_le continuous_subtypeVal pr hsurj hN
+    fun U _ ↦ ?_
   obtain ⟨s, hs, hsU⟩ := mem_nhds_induced _ _ _ |>.1 (U.isOpen.mem_nhds U.one_mem)
   obtain ⟨K₀, hK₀c, hK₀, hK₀s⟩ := hA.exists_openSubgroup_subset hs
   obtain ⟨r, hr, hrK⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_iff.1
     (K₀.isOpen.mem_nhds K₀.one_mem)
   have hKo := isOpen_map_ker_map_quotientMk (I := I) (F := F) r
-  have hKc := isCompact_map_ker_map_quotientMk (I := I) (F := F) r
-  refine ⟨_, unitriangularSubgroup (toDual ∘ b) F,
-    ⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩, hKc, hKo,
+  have hJ : 𝓂[F] ^ r ≤ Ring.jacobson 𝒪[F] :=
+    (Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
+  exact ⟨_, unitriangularSubgroup (toDual ∘ b) F, a, isCompact_map_ker_map_quotientMk r, hKo,
     HasUnitProOrder.mono_openSubgroup (H := ⟨_, hKo⟩) hK₀ hK₀c hrK,
-    hasIwahoriFactorization_map_ker_map_quotientMk ?_,
-    isStrictlyPositive_blockCocharacter hπ rfl ha hab r, ?_, fun x hx ↦ hsU (hK₀s (hrK hx))⟩
-  · exact (Ideal.pow_le_self hr).trans (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge
-  · -- The cocharacter is central in the Levi subgroup.
-    refine Subgroup.mem_normalizer_iff.2 fun x ↦ ?_
-    have hx : Commute (⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩ :
-        leviSubgroup b F) x := Subtype.ext (commute_blockCocharacter x.property ϖ a)
-    rw [hx.eq, mul_inv_cancel_right]
+    hasIwahoriFactorization_map_ker_map_quotientMk hJ, (ha r).mem_positiveSubmonoid,
+    (ha r).exists_inv_pow_mul_mul_mem, Subgroup.center_le_normalizer _ haM,
+    fun x hx ↦ hsU (hK₀s (hrK hx))⟩
 
 end Representation

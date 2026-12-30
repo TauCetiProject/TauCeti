@@ -87,12 +87,11 @@ theorem map_iInf_range_pow_le (hf : S ∘ₗ f = f ∘ₗ T) :
 /-- A submodule contained in its image under `T` is contained in the stable range of `T`. -/
 theorem le_iInf_range_pow_of_le_map {I : Submodule R M} (hI : I ≤ I.map T) :
     I ≤ ⨅ n, range (T ^ n) := by
-  have h (n : ℕ) : I ≤ I.map (T ^ n) := by
-    induction n with
-    | zero => rw [pow_zero, one_eq_id, Submodule.map_id]
-    | succ n ih =>
-      rw [pow_succ', mul_eq_comp, Submodule.map_comp]
-      exact hI.trans (Submodule.map_mono ih)
-  exact le_iInf fun n ↦ (h n).trans map_le_range
+  have h : Set.SurjOn T I I := by
+    rw [Set.SurjOn, ← Submodule.map_coe]
+    exact hI
+  refine le_iInf fun n ↦ ?_
+  rw [← SetLike.coe_subset_coe, coe_range, FunLike.coe_pow_eq_iterate]
+  exact (h.iterate n).subset_range
 
 end Module.End
