@@ -597,10 +597,9 @@ theorem kerDelBarTypeQuotientRangeBarHodgeStarEquiv_symm_apply (hp : p + p' = d)
     (J.kerDelBarTypeQuotientRangeBarHodgeStarEquiv o hJ hN hp hq hkl hkl').symm x =
       ((-1 : ℂ) ^ ((p + (q + 1)) * (p' + (q' + 1)))) •
         J.kerDelBarTypeQuotientRangeBarHodgeStarEquiv o hJ hN (by omega) (by omega) hkl' hkl x := by
-  rw [kerDelBarTypeQuotientRangeBarHodgeStarEquiv, kerDelBarTypeQuotientRangeBarHodgeStarEquiv,
-    LinearEquiv.symm_trans_apply, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-    delBarHarmonicTypeFormsBarHodgeStarEquiv_symm_apply, LinearEquiv.map_smul,
-    LinearEquiv.trans_apply, LinearEquiv.trans_apply]
+  simp only [kerDelBarTypeQuotientRangeBarHodgeStarEquiv, LinearEquiv.symm_trans_apply,
+    LinearEquiv.symm_symm, delBarHarmonicTypeFormsBarHodgeStarEquiv_symm_apply,
+    LinearEquiv.map_smul, LinearEquiv.trans_apply]
 
 /-- **The square of the conjugate Hodge star on the cohomology of `∂bar`**: going from bidegree
 `(p, q + 1)` to `(p', q' + 1)` and back multiplies a class by `(-1) ^ (k l)`, in degrees
@@ -614,11 +613,9 @@ theorem kerDelBarTypeQuotientRangeBarHodgeStarEquiv_apply_apply (hp : p + p' = d
     J.kerDelBarTypeQuotientRangeBarHodgeStarEquiv o hJ hN (by omega) (by omega) hkl' hkl
         (J.kerDelBarTypeQuotientRangeBarHodgeStarEquiv o hJ hN hp hq hkl hkl' x) =
       ((-1 : ℂ) ^ ((p + (q + 1)) * (p' + (q' + 1)))) • x := by
-  rw [kerDelBarTypeQuotientRangeBarHodgeStarEquiv, kerDelBarTypeQuotientRangeBarHodgeStarEquiv,
-    LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
-    delBarHarmonicTypeFormsBarHodgeStarEquiv_apply_apply, LinearEquiv.map_smul,
-    LinearEquiv.symm_apply_apply]
+  simp only [kerDelBarTypeQuotientRangeBarHodgeStarEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.apply_symm_apply, delBarHarmonicTypeFormsBarHodgeStarEquiv_apply_apply,
+    LinearEquiv.map_smul, LinearEquiv.symm_apply_apply]
 
 include o hJ hN in
 /-- **Serre symmetry of the cohomology of `∂bar`**: on a compact oriented Riemannian manifold of

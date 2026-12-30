@@ -607,7 +607,8 @@ def typeFormsBarHodgeStarEquiv (o : Manifold.Orientation I M (Fin (2 * n)))
   right_inv γ := Subtype.ext <| by
     rw [coe_typeFormsBarHodgeStar_apply, Submodule.coe_smul, map_smulₛₗ, map_pow, map_neg, map_one,
       coe_typeFormsBarHodgeStar_apply, barHodgeStar_barHodgeStar,
-      neg_one_pow_smul_eq_neg_one_pow_smul ℝ (S := ℂ), mul_comm, neg_one_pow_smul_neg_one_pow_smul]
+      neg_one_pow_smul_eq_neg_one_pow_smul ℝ (S := ℂ), Nat.mul_comm (p + q),
+      neg_one_pow_smul_neg_one_pow_smul]
 
 /-- The conjugate-linear isomorphism
 `TauCeti.SmoothAlmostComplexStructure.typeFormsBarHodgeStarEquiv` is the conjugate Hodge star on
@@ -646,6 +647,48 @@ theorem typeFormsBarHodgeStarEquiv_apply_apply (o : Manifold.Orientation I M (Fi
   rw [coe_typeFormsBarHodgeStarEquiv_apply, coe_typeFormsBarHodgeStarEquiv_apply,
     barHodgeStar_barHodgeStar, Submodule.coe_smul, neg_one_pow_smul_eq_neg_one_pow_smul ℝ (S := ℂ)]
 
+/-- The restriction of `TauCeti.SmoothAlmostComplexStructure.typeFormsBarHodgeStarEquiv` to
+submodules `S` and `T` that the conjugate Hodge star maps into each other, in both directions. -/
+private def typeFormsBarHodgeStarEquivRestrict (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (hp : p + p' = n)
+    (hq : q + q' = n) (S : Submodule ℂ (J.typeForms (F := ℂ) p q))
+    (T : Submodule ℂ (J.typeForms (F := ℂ) p' q'))
+    (hS : ∀ β ∈ S, J.typeFormsBarHodgeStarEquiv o hJ hp hq β ∈ T)
+    (hT : ∀ γ ∈ T, J.typeFormsBarHodgeStarEquiv o hJ (by omega) (by omega) γ ∈ S) :
+    S ≃ₗ⋆[ℂ] T :=
+  (J.typeFormsBarHodgeStarEquiv o hJ hp hq).ofSubmodules S T <| le_antisymm
+    (Submodule.map_le_iff_le_comap.2 hS) fun γ hγ ↦ Submodule.mem_map.2
+      ⟨(J.typeFormsBarHodgeStarEquiv o hJ hp hq).symm γ, by
+        rw [typeFormsBarHodgeStarEquiv_symm_apply]
+        exact Submodule.smul_mem _ _ (hT γ hγ), LinearEquiv.apply_symm_apply _ _⟩
+
+/-- The restriction `TauCeti.SmoothAlmostComplexStructure.typeFormsBarHodgeStarEquivRestrict` is
+the conjugate Hodge star on forms of a type. -/
+private theorem coe_typeFormsBarHodgeStarEquivRestrict_apply
+    (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (hp : p + p' = n)
+    (hq : q + q' = n) (S : Submodule ℂ (J.typeForms (F := ℂ) p q))
+    (T : Submodule ℂ (J.typeForms (F := ℂ) p' q'))
+    (hS : ∀ β ∈ S, J.typeFormsBarHodgeStarEquiv o hJ hp hq β ∈ T)
+    (hT : ∀ γ ∈ T, J.typeFormsBarHodgeStarEquiv o hJ (by omega) (by omega) γ ∈ S) (β : S) :
+    (J.typeFormsBarHodgeStarEquivRestrict o hJ hp hq S T hS hT β : J.typeForms (F := ℂ) p' q') =
+      J.typeFormsBarHodgeStarEquiv o hJ hp hq β := by
+  rw [typeFormsBarHodgeStarEquivRestrict, LinearEquiv.ofSubmodules_apply]
+
+/-- The inverse of the restriction
+`TauCeti.SmoothAlmostComplexStructure.typeFormsBarHodgeStarEquivRestrict` is the inverse of the
+conjugate Hodge star on forms of a type. -/
+private theorem coe_typeFormsBarHodgeStarEquivRestrict_symm_apply
+    (o : Manifold.Orientation I M (Fin (2 * n)))
+    (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (hp : p + p' = n)
+    (hq : q + q' = n) (S : Submodule ℂ (J.typeForms (F := ℂ) p q))
+    (T : Submodule ℂ (J.typeForms (F := ℂ) p' q'))
+    (hS : ∀ β ∈ S, J.typeFormsBarHodgeStarEquiv o hJ hp hq β ∈ T)
+    (hT : ∀ γ ∈ T, J.typeFormsBarHodgeStarEquiv o hJ (by omega) (by omega) γ ∈ S) (γ : T) :
+    ((J.typeFormsBarHodgeStarEquivRestrict o hJ hp hq S T hS hT).symm γ :
+        J.typeForms (F := ℂ) p q) = (J.typeFormsBarHodgeStarEquiv o hJ hp hq).symm γ := by
+  rw [typeFormsBarHodgeStarEquivRestrict, LinearEquiv.ofSubmodules_symm_apply]
+
 /-! ### The conjugate Hodge star of harmonic forms -/
 
 /-- The conjugate Hodge star of a harmonic form of type `(p, q + 1)` in real dimension `2 n` is a
@@ -678,13 +721,10 @@ def delBarHarmonicTypeFormsBarHodgeStarEquiv (o : Manifold.Orientation I M (Fin 
     (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (hp : p + p' = n)
     (hq : q + 1 + (q' + 1) = n) (hkl : p + q + 1 + l = 2 * n) (hkl' : p' + q' + 1 + l' = 2 * n) :
     J.delBarHarmonicTypeForms o hkl ≃ₗ⋆[ℂ] J.delBarHarmonicTypeForms o hkl' :=
-  (J.typeFormsBarHodgeStarEquiv o hJ hp hq).ofSubmodules _ _ <| le_antisymm
-    (Submodule.map_le_iff_le_comap.2 fun _ hβ ↦
-      J.typeFormsBarHodgeStarEquiv_mem_delBarHarmonicTypeForms o hJ hp hq hkl hkl' hβ)
-    fun γ hγ ↦ Submodule.mem_map.2 ⟨(J.typeFormsBarHodgeStarEquiv o hJ hp hq).symm γ, by
-      rw [typeFormsBarHodgeStarEquiv_symm_apply]
-      exact Submodule.smul_mem _ _ (J.typeFormsBarHodgeStarEquiv_mem_delBarHarmonicTypeForms o hJ
-        (by omega) (by omega) hkl' hkl hγ), LinearEquiv.apply_symm_apply _ _⟩
+  J.typeFormsBarHodgeStarEquivRestrict o hJ hp hq _ _
+    (fun _ ↦ J.typeFormsBarHodgeStarEquiv_mem_delBarHarmonicTypeForms o hJ hp hq hkl hkl')
+    fun _ ↦ J.typeFormsBarHodgeStarEquiv_mem_delBarHarmonicTypeForms o hJ (by omega) (by omega)
+      hkl' hkl
 
 /-- The conjugate-linear isomorphism
 `TauCeti.SmoothAlmostComplexStructure.delBarHarmonicTypeFormsBarHodgeStarEquiv` is the conjugate
@@ -699,7 +739,7 @@ theorem coe_delBarHarmonicTypeFormsBarHodgeStarEquiv_apply
         J.typeForms (F := ℂ) p' (q' + 1)) : SmoothForm I M ℂ (p' + (q' + 1))) =
       barHodgeStar o (by omega) ((β : J.typeForms (F := ℂ) p (q + 1)) :
         SmoothForm I M ℂ (p + (q + 1))) := by
-  rw [delBarHarmonicTypeFormsBarHodgeStarEquiv, LinearEquiv.ofSubmodules_apply,
+  rw [delBarHarmonicTypeFormsBarHodgeStarEquiv, coe_typeFormsBarHodgeStarEquivRestrict_apply,
     coe_typeFormsBarHodgeStarEquiv_apply]
 
 /-- **The inverse of the conjugate Hodge star on harmonic forms** is `(-1) ^ (k l)` times the
@@ -715,8 +755,8 @@ theorem delBarHarmonicTypeFormsBarHodgeStarEquiv_symm_apply
         J.delBarHarmonicTypeFormsBarHodgeStarEquiv o hJ (by omega) (by omega) hkl' hkl γ := by
   refine Subtype.ext ?_
   rw [delBarHarmonicTypeFormsBarHodgeStarEquiv, delBarHarmonicTypeFormsBarHodgeStarEquiv,
-    LinearEquiv.ofSubmodules_symm_apply, Submodule.coe_smul, LinearEquiv.ofSubmodules_apply,
-    typeFormsBarHodgeStarEquiv_symm_apply]
+    coe_typeFormsBarHodgeStarEquivRestrict_symm_apply, Submodule.coe_smul,
+    coe_typeFormsBarHodgeStarEquivRestrict_apply, typeFormsBarHodgeStarEquiv_symm_apply]
 
 /-- **The square of the conjugate Hodge star on harmonic forms**: going from type `(p, q + 1)` to
 type `(p', q' + 1)` and back multiplies a harmonic form by `(-1) ^ (k l)`, in degrees
@@ -732,8 +772,8 @@ theorem delBarHarmonicTypeFormsBarHodgeStarEquiv_apply_apply
       ((-1 : ℂ) ^ ((p + (q + 1)) * (p' + (q' + 1)))) • β := by
   refine Subtype.ext ?_
   rw [delBarHarmonicTypeFormsBarHodgeStarEquiv, delBarHarmonicTypeFormsBarHodgeStarEquiv,
-    LinearEquiv.ofSubmodules_apply, Submodule.coe_smul, LinearEquiv.ofSubmodules_apply,
-    typeFormsBarHodgeStarEquiv_apply_apply]
+    coe_typeFormsBarHodgeStarEquivRestrict_apply, Submodule.coe_smul,
+    coe_typeFormsBarHodgeStarEquivRestrict_apply, typeFormsBarHodgeStarEquiv_apply_apply]
 
 /-- **Serre symmetry of the harmonic forms of each type**: in real dimension `2 n`, for `J`
 skew-adjoint for the metric at every point, the harmonic forms of types `(p, q + 1)` and
@@ -796,15 +836,9 @@ def kerDelBarTypeZeroBarHodgeStarEquiv (o : Manifold.Orientation I M (Fin (2 * n
     (hJ : ∀ x (u v : TangentSpace I x), ⟪J x u, v⟫ = -⟪u, J x v⟫) (hp : p + p' = n)
     (hq : q' + 1 = n) (hkl' : p' + q' + 1 + l' = 2 * n) :
     LinearMap.ker (J.delBarType (F := ℂ) p 0) ≃ₗ⋆[ℂ] J.delBarHarmonicTypeForms o hkl' :=
-  (J.typeFormsBarHodgeStarEquiv o hJ hp ((zero_add _).trans hq)).ofSubmodules _ _ <| le_antisymm
-    (Submodule.map_le_iff_le_comap.2 fun _ hβ ↦
-      J.typeFormsBarHodgeStarEquiv_mem_delBarHarmonicTypeForms_of_mem_ker o hJ hp hq hkl' hβ)
-    fun γ hγ ↦ Submodule.mem_map.2
-      ⟨(J.typeFormsBarHodgeStarEquiv o hJ hp ((zero_add _).trans hq)).symm γ, by
-        rw [typeFormsBarHodgeStarEquiv_symm_apply]
-        exact Submodule.smul_mem _ _
-          (J.typeFormsBarHodgeStarEquiv_mem_ker_of_mem_delBarHarmonicTypeForms o hJ hp hq hkl' hγ),
-        LinearEquiv.apply_symm_apply _ _⟩
+  J.typeFormsBarHodgeStarEquivRestrict o hJ hp ((zero_add _).trans hq) _ _
+    (fun _ ↦ J.typeFormsBarHodgeStarEquiv_mem_delBarHarmonicTypeForms_of_mem_ker o hJ hp hq hkl')
+    fun _ ↦ J.typeFormsBarHodgeStarEquiv_mem_ker_of_mem_delBarHarmonicTypeForms o hJ hp hq hkl'
 
 /-- The conjugate-linear isomorphism
 `TauCeti.SmoothAlmostComplexStructure.kerDelBarTypeZeroBarHodgeStarEquiv` is the conjugate Hodge
@@ -817,7 +851,7 @@ theorem coe_kerDelBarTypeZeroBarHodgeStarEquiv_apply (o : Manifold.Orientation I
     ((J.kerDelBarTypeZeroBarHodgeStarEquiv o hJ hp hq hkl' β :
         J.typeForms (F := ℂ) p' (q' + 1)) : SmoothForm I M ℂ (p' + (q' + 1))) =
       barHodgeStar o (by omega) ((β : J.typeForms (F := ℂ) p 0) : SmoothForm I M ℂ (p + 0)) := by
-  rw [kerDelBarTypeZeroBarHodgeStarEquiv, LinearEquiv.ofSubmodules_apply,
+  rw [kerDelBarTypeZeroBarHodgeStarEquiv, coe_typeFormsBarHodgeStarEquivRestrict_apply,
     coe_typeFormsBarHodgeStarEquiv_apply]
 
 /-- **The inverse of the conjugate Hodge star from `∂bar`-closed forms of type `(p, 0)`** is
@@ -831,7 +865,7 @@ theorem coe_kerDelBarTypeZeroBarHodgeStarEquiv_symm_apply
         J.typeForms (F := ℂ) p 0) : SmoothForm I M ℂ (p + 0)) =
       (-1 : ℝ) ^ ((p + 0) * (p' + (q' + 1))) • barHodgeStar o (by omega)
         ((γ : J.typeForms (F := ℂ) p' (q' + 1)) : SmoothForm I M ℂ (p' + (q' + 1))) := by
-  rw [kerDelBarTypeZeroBarHodgeStarEquiv, LinearEquiv.ofSubmodules_symm_apply,
+  rw [kerDelBarTypeZeroBarHodgeStarEquiv, coe_typeFormsBarHodgeStarEquivRestrict_symm_apply,
     typeFormsBarHodgeStarEquiv_symm_apply, Submodule.coe_smul, coe_typeFormsBarHodgeStarEquiv_apply,
     neg_one_pow_smul_eq_neg_one_pow_smul ℝ (S := ℂ)]
 
