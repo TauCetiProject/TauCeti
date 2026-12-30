@@ -104,8 +104,9 @@ theorem fundamentalDiscriminantChar_natCast_eq_legendreSym {D : ℤ}
 
 /-- A fundamental discriminant `δ` is coprime to an integer `n` as soon as `δ` is unramified at
 every prime divisor `p` of `n`, that is `χ_δ(p) ≠ 0`. -/
-theorem isCoprime_of_forall_prime_dvd_fundamentalDiscriminantChar_ne_zero {δ : ℤ}
-    (hδ : δ.IsFundamentalDiscr) {n : ℤ}
+theorem
+    _root_.Int.IsFundamentalDiscr.isCoprime_of_forall_prime_dvd_fundamentalDiscriminantChar_ne_zero
+    {δ : ℤ} (hδ : δ.IsFundamentalDiscr) {n : ℤ}
     (h : ∀ p : ℕ, p.Prime → (p : ℤ) ∣ n → fundamentalDiscriminantChar δ hδ p ≠ 0) :
     IsCoprime n δ := by
   rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_eq_natAbs_gcd_natAbs]
