@@ -64,23 +64,6 @@ namespace TauCeti
 variable {K : Type*} {E : Type v} [NontriviallyNormedField K] [AddCommGroup E]
   [Module K E] [TopologicalSpace E]
 
-/-- An absorbent additive balanced set is a neighbourhood of zero exactly when its
-scalar lattice gauge is continuous. -/
-theorem _root_.Balanced.continuous_latticeGauge_iff [IsTopologicalAddGroup E]
-    [ContinuousConstSMul K E]
-    {s : Set E} (hb : Balanced K s) (hadd : s + s ⊆ s) (hs : Absorbent K s) :
-    Continuous (latticeGauge K s) ↔ s ∈ 𝓝 0 := by
-  rw [← coe_latticeGaugeSeminorm hb hadd hs]
-  constructor
-  · intro h
-    refine mem_of_superset (Seminorm.ball_mem_nhds h one_pos) fun x hx ↦ ?_
-    rw [Seminorm.mem_ball_zero, coe_latticeGaugeSeminorm] at hx
-    exact mem_of_latticeGauge_lt_one hb hs hx
-  · intro h
-    refine Seminorm.continuous' (r := 1) (mem_of_superset h fun x hx ↦ ?_)
-    rw [Seminorm.mem_closedBall_zero, coe_latticeGaugeSeminorm]
-    exact latticeGauge_le_one hx
-
 /-- A closed balanced absorbent set has lower semicontinuous scalar lattice gauge.
 This holds for discrete and dense value groups alike. -/
 theorem _root_.IsClosed.lowerSemicontinuous_latticeGauge [ContinuousConstSMul K E]

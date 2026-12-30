@@ -88,48 +88,46 @@ end TauCeti
 
 namespace TauCeti.IsNonarchimedeanBarrelled
 
-variable {K₁ K₂ E F ι : Type*} [NontriviallyNormedField K₁] [NormedField K₂]
+variable {K₁ K₂ E F ι : Type*} [NontriviallyNormedField K₁] [NormedDivisionRing K₂]
   [IsUltrametricDist K₁] [IsUltrametricDist K₂] {σ : K₁ →+* K₂} [RingHomIsometric σ]
   [AddCommGroup E] [Module K₁ E] [AddCommGroup F] [Module K₂ F]
 
-/-- **Lattice Banach–Steinhaus.** For a pointwise bounded family on a barrelled space,
-the common inverse image of any open lattice is open. This local form only needs
-pointwise absorption by the specified lattice. -/
+/-- **Lattice Banach–Steinhaus.** On a barrelled space, the common inverse image of
+a closed submodule over the ring of integers is open whenever the submodule absorbs
+each pointwise range. -/
 theorem isOpen_iInter_preimage [TopologicalSpace E] [TopologicalSpace F]
-    [SeparatelyContinuousAdd F]
     (hE : IsNonarchimedeanBarrelled K₁ E) {f : ι → E →SL[σ] F}
-    {L : Submodule (Subring.unitClosedBall K₂) F} (hL : IsOpen (L : Set F))
+    {L : Submodule (Subring.unitClosedBall K₂) F} (hL : IsClosed (L : Set F))
     (h : ∀ x, Absorbs K₂ (L : Set F) (range fun i ↦ f i x)) :
     IsOpen (⋂ i, (f i) ⁻¹' (L : Set F)) := by
-  refine hE { carrier := ⋂ i, (f i) ⁻¹' (L : Set F)
-              zero_mem' := by simp
-              add_mem' := ?_
-              smul_mem' := ?_ } ?_ ?_
-  · intro x y hx hy
-    simp only [mem_iInter, mem_preimage, map_add] at hx hy ⊢
-    exact fun i ↦ L.add_mem (hx i) (hy i)
-  · intro a x hx
-    simp only [mem_iInter, mem_preimage, Subring.smul_def, map_smulₛₗ] at hx ⊢
-    exact fun i ↦ L.balanced.smul_mem
-      (RingHomIsometric.norm_map.trans_le (Subring.mem_unitClosedBall.mp a.property)) (hx i)
-  · exact isClosed_iInter fun i ↦ (L.toAddSubgroup.isClosed_of_isOpen hL).preimage (f i).continuous
-  · rw [← Submodule.carrier_eq_coe, absorbent_iff_inv_smul]
-    dsimp only
-    intro x
-    have hσ := σ.isometry.antilipschitzWith.tendsto_cobounded
-    filter_upwards [hσ.eventually (eventually_cobounded_mapsTo (h x))] with a ha
-    simp only [mem_iInter, mem_preimage, map_smulₛₗ, map_inv₀]
-    exact fun i ↦ ha (mem_range_self i)
+  let τ := σ.unitClosedBallMap (fun _ ↦ RingHomIsometric.norm_map.le)
+  let g (i : ι) : E →ₛₗ[τ] F :=
+    { (f i).toLinearMap.toAddMonoidHom with
+      map_smul' := fun a x ↦ by
+        rw [Subring.smul_def, Subring.smul_def, RingHom.coe_unitClosedBallMap]
+        exact map_smulₛₗ (f i) (a : K₁) x }
+  have hg (i : ι) : ⇑(g i) = ⇑(f i) := rfl
+  have hP := hE (⨅ i, L.comap (g i))
+  simp only [Submodule.coe_iInf, Submodule.comap_coe, hg] at hP
+  refine hP (isClosed_iInter fun i ↦ hL.preimage (f i).continuous) ?_
+  rw [absorbent_iff_inv_smul]
+  intro x
+  have hσ := σ.isometry.antilipschitzWith.tendsto_cobounded
+  filter_upwards [hσ.eventually (eventually_cobounded_mapsTo (h x))] with a ha
+  simp only [mem_iInter, mem_preimage, map_smulₛₗ, map_inv₀]
+  exact fun i ↦ ha (mem_range_self i)
 
-/-- **Nonarchimedean Banach–Steinhaus.** Over an isometric field homomorphism, every pointwise
-bounded family of continuous semilinear maps from a space satisfying the closed lattice
-condition to a nonarchimedean locally convex space is uniformly equicontinuous. -/
+/-- **Nonarchimedean Banach–Steinhaus.** For an isometric ring homomorphism, every
+pointwise bounded family of continuous semilinear maps from a space satisfying the closed
+lattice condition to a space with an open-lattice basis is uniformly equicontinuous. -/
 theorem banach_steinhaus [UniformSpace E] [UniformSpace F] [IsUniformAddGroup E]
     [IsUniformAddGroup F] [IsLinearTopology (Subring.unitClosedBall K₂) F]
     (hE : IsNonarchimedeanBarrelled K₁ E) {f : ι → E →SL[σ] F}
     (h : ∀ x, IsVonNBounded K₂ (range fun i ↦ f i x)) :
     UniformEquicontinuous ((↑) ∘ f) := by
   rw [uniformEquicontinuous_iff_isOpen_iInter_preimage (Subring.unitClosedBall K₂)]
-  exact fun L hL ↦ hE.isOpen_iInter_preimage hL fun x ↦ h x (hL.mem_nhds L.zero_mem)
+  intro L hL
+  exact hE.isOpen_iInter_preimage (L.toAddSubgroup.isClosed_of_isOpen hL) fun x ↦
+    h x (hL.mem_nhds L.zero_mem)
 
 end TauCeti.IsNonarchimedeanBarrelled
