@@ -52,7 +52,7 @@ namespace `TauCeti.SymplecticForm`). By exponential decay these are, for all `h`
 (`TauCeti.SymplecticForm.exists_universalSection_perturbHomotopy`). At a zero its derivative in `ξ`
 is `D_u`, a Fredholm operator whose index is the difference of the Conley–Zehnder indices of the two
 orbits, and its total derivative is onto by unique continuation
-(`TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_hamiltonianTimeVariation_eq_top`).
+(`TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_eq_top_of_mem_interior`).
 The surjectivity of `D_u` does not depend on the exponent `p`.
 
 ## References
@@ -166,7 +166,7 @@ private theorem surjective_of_comp_inl_eq_floerSobolevOperator {p : ℝ≥0∞} 
     contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB (fun z x _ ↦ hJc z x) hLm hLp hxm hxp hndm hndp hu
     hum hup).1
   have hz₀u := hz₀ _ (mem_of_mem_floerCylinderSet hu z₀)
-  have htop := range_floerSobolevOperator_sup_span_hamiltonianTimeVariation_eq_top
+  have htop := range_floerSobolevOperator_sup_span_eq_top_of_mem_interior
     (T := range fun k : SupportedInCarrier ((ℝ × ℝ) × F) ℝ ⊤ C ↦ L (0, k))
     (ENNReal.one_lt_two.trans_le hp) hpt (hJ.of_le (hle (n := 2))) (fun _ ↦ by ext v; simp)
     contDiff_const (hH.of_le (hle (n := 3))) (contDiff_of_mem_floerCylinderSet (n := 2) hu) hM

@@ -343,16 +343,21 @@ theorem range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top
     (apply_fract_snd_eventuallyEq_self hzΩ.2)]
 
 /-- **Unique continuation for the cokernel of the linearized Floer operator.** Let `V` be a
-finite-dimensional uniformly convex real normed space with a symplectic form `ω`, let `J` be `C²`,
-`K_s` and `K_t` be `C³` and `u` be `C²`, with `J(z, u z)² = -1`, and let `1 < p < ∞`. Suppose that
-the linearized operator `D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` has essentially bounded
-coefficients and closed range of finite codimension. Let `T` be a set of elements of `Lᵖ` such that
-every covector field `η ∈ L^{p'}` with `∫ η g = 0` for all `g ∈ T` vanishes almost everywhere on the
-nonempty open subset `U` of the open strip. Then the range of `D_u` and `T` span `Lᵖ`. -/
+finite-dimensional uniformly convex real normed space with a symplectic form `ω`, and let the Floer
+data `(J, K_s, K_t)` and the map `u` be regular over the open strip `ℝ × (0, 1)`: `J` is `C²` and
+`K_s`, `K_t` are `C³` near the graph of `u`, `u` is `C²`, and `J(z, u z)² = -1`. Let `1 < p < ∞`.
+Suppose that the linearized operator `D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` has essentially
+bounded coefficients and closed range of finite codimension. Let `T` be a set of elements of `Lᵖ`
+such that every covector field `η ∈ L^{p'}` with `∫ η g = 0` for all `g ∈ T` vanishes almost
+everywhere on the nonempty open subset `U` of the open strip. Then the range of `D_u` and `T` span
+`Lᵖ`. -/
 theorem range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero
-    [UniformConvexSpace V] (hp : 1 < p) (hp_top : p ≠ ∞) (hJ : ContDiff ℝ 2 (uncurry J))
-    (hJJ : ∀ z, J z (u z) ∘L J z (u z) = -ContinuousLinearMap.id ℝ V)
-    (hKs : ContDiff ℝ 3 (uncurry Ks)) (hKt : ContDiff ℝ 3 (uncurry Kt)) (hu : ContDiff ℝ 2 u)
+    [UniformConvexSpace V] (hp : 1 < p) (hp_top : p ≠ ∞)
+    (hJ : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 2 (uncurry J) (z, u z))
+    (hJJ : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, J z (u z) ∘L J z (u z) = -ContinuousLinearMap.id ℝ V)
+    (hKs : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 3 (uncurry Ks) (z, u z))
+    (hKt : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 3 (uncurry Kt) (z, u z))
+    (hu : ∀ z ∈ univ ×ˢ Ioo (0 : ℝ) 1, ContDiffAt ℝ 2 u z)
     (hM : MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure)
     (hDc : IsClosed ((ω.floerSobolevOperator p J Ks Kt u).range : Set (Lp V p stripMeasure)))
     (hDf : (ω.floerSobolevOperator p J Ks Kt u).range.CoFG)
@@ -368,9 +373,8 @@ theorem range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero
   -- which span `Lᵖ`.
   let Λ := Lp.strongDualEquiv ℝ stripMeasure p.conjExponent p hp hp_top η
   have hspan := range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top
-    (W := U ×ˢ univ) hp hp_top (fun _ _ ↦ hJ.contDiffAt) (fun z _ ↦ hJJ z)
-    (fun _ _ ↦ hKs.contDiffAt) (fun _ _ ↦ hKt.contDiffAt) (fun _ _ ↦ hu.contDiffAt) hM hDc hDf hU
-    hUne hUΩ fun z hz ↦ (hU.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩
+    (W := U ×ˢ univ) hp hp_top hJ hJJ hKs hKt hu hM hDc hDf hU hUne hUΩ fun z hz ↦
+      (hU.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩
   have hΛ : ⊤ ≤ LinearMap.ker (Λ : Lp V p stripMeasure →ₗ[ℝ] ℝ) := by
     rw [← hspan, sup_le_iff, Submodule.span_le]
     refine ⟨fun g hg ↦ (Lp.strongDualEquiv_apply hp hp_top η g).trans (hηD g hg), fun g hg ↦

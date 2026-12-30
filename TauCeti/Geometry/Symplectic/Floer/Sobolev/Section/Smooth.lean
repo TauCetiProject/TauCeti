@@ -69,14 +69,32 @@ private theorem contDiff_infty_floerZerothOrder :
     ContDiff ℝ (⊤ : ℕ∞) (uncurry (ω.floerZerothOrder J Ks Kt)) :=
   ω.contDiff_uncurry_floerZerothOrder hJ (by simpa using hKs) (by simpa using hKt)
 
-include hS hKsS hKtS in
-/-- The zeroth-order term of data that vanish off a compact set of target points vanishes there. -/
-private theorem floerZerothOrder_eq_zero_of_notMem (z : ℝ × ℝ) (y : V) (hy : y ∉ S) :
-    ω.floerZerothOrder J Ks Kt z y = 0 := by
-  rw [floerZerothOrder_def,
-    ω.hamiltonianVectorField_eq_zero_of_forall_notMem hS.isClosed (hKsS z) hy,
-    ω.hamiltonianVectorField_eq_zero_of_forall_notMem hS.isClosed (hKtS z) hy, map_zero, neg_zero,
-    sub_zero]
+include hJ hKs hKt in
+/-- The regularity of the data pulled back by a bounded continuous map `κ` of the domain: the
+target derivatives of `J` and of the zeroth-order term `G`, the continuity of `J`, `G` and of
+these derivatives, and the differentiability of the Hamiltonian vector fields, with the pulled
+back zeroth-order term written as `G (κ z)` where it is differentiated. -/
+private theorem floerData_comp (ω : SymplecticForm V) (κ : ℝ × ℝ →ᵇ ℝ × ℝ) :
+    (∀ z y, HasFDerivAt (J (κ z)) (fderiv ℝ (J (κ z)) y) y) ∧
+    (∀ z y, HasFDerivAt
+      (ω.floerZerothOrder (fun z ↦ J (κ z)) (fun z ↦ Ks (κ z)) (fun z ↦ Kt (κ z)) z)
+      (fderiv ℝ (ω.floerZerothOrder J Ks Kt (κ z)) y) y) ∧
+    Continuous (uncurry fun z ↦ J (κ z)) ∧
+    Continuous
+      (uncurry (ω.floerZerothOrder (fun z ↦ J (κ z)) (fun z ↦ Ks (κ z)) (fun z ↦ Kt (κ z)))) ∧
+    Continuous (uncurry fun z y ↦ fderiv ℝ (J (κ z)) y) ∧
+    Continuous (uncurry fun z y ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt (κ z)) y) ∧
+    ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks (κ z))) y ∧
+      DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt (κ z))) y := by
+  obtain ⟨hJd, hGd, ⟨hJc, hGc, hJ'c, hG'c⟩, hX⟩ := ω.floerData_of_contDiff_uncurry
+    (hJ.of_le (by simp)) (hKs.of_le (by simp)) (hKt.of_le (by simp))
+  have hκ : Continuous fun q : (ℝ × ℝ) × V ↦ (κ q.1, q.2) :=
+    (κ.continuous.comp continuous_fst).prodMk continuous_snd
+  refine ⟨fun z ↦ hJd (κ z), fun z y ↦ ?_, hJc.comp hκ, ?_, hJ'c.comp hκ, hG'c.comp hκ,
+    fun z ↦ hX (κ z)⟩
+  · rw [floerZerothOrder_comp]
+    exact hGd (κ z) y
+  · simpa only [uncurry_def, floerZerothOrder_comp, comp_def] using hGc.comp hκ
 
 include hJ hKs hKt hS hJS hKsS hKtS in
 /-- The uniform bounds of the first-order calculus of the Floer section, for pulled back data. -/
@@ -92,7 +110,8 @@ private theorem exists_bounds (ω : SymplecticForm V) (κ : ℝ × ℝ →ᵇ �
     (isCompact_closedBall 0 ‖κ‖) hS fun z _ ↦ hJS z
   obtain ⟨C₂, h₂⟩ := ((contDiff_infty_floerZerothOrder (ω := ω) hJ hKs hKt).of_le
     (by simp)).exists_forall_norm_le_and_lipschitzWith_fderiv_of_isCompact
-    (isCompact_closedBall 0 ‖κ‖) hS fun z _ ↦ floerZerothOrder_eq_zero_of_notMem hS hKsS hKtS z
+    (isCompact_closedBall 0 ‖κ‖) hS fun z _ _ ↦
+      ω.floerZerothOrder_eq_zero_of_forall_notMem J hS.isClosed (hKsS z) (hKtS z)
   exact ⟨C₁ ⊔ C₂, fun z y ↦ ((h₁ _ (hκ z)).1 y).trans (mod_cast le_sup_left),
     fun z y ↦ ((h₁ _ (hκ z)).2.1 y).trans (mod_cast le_sup_left),
     fun z ↦ (h₁ _ (hκ z)).2.2.weaken le_sup_left,
@@ -122,18 +141,11 @@ theorem floerSection_comp_apply_ae (hw : AEStronglyMeasurable w μ) (κ : ℝ ×
         (ω.floerZerothOrder J Ks Kt (κ z) (w z + e x z) -
           ω.floerZerothOrder J Ks Kt (κ z) (w z)) := by
   obtain ⟨A, h₁, h₂, -, h₄, -⟩ := exists_bounds hJ hKs hKt hS hJS hKsS hKtS ω κ
-  have hd := ω.floerData_of_contDiff_uncurry (hJ.of_le (by simp)) (hKs.of_le (by simp))
-    (hKt.of_le (by simp))
-  have hκ : Continuous fun q : (ℝ × ℝ) × V ↦ (κ q.1, q.2) :=
-    (κ.continuous.comp continuous_fst).prodMk continuous_snd
+  obtain ⟨hJd, hGd, hJc, hGc, -⟩ := floerData_comp hJ hKs hKt ω κ
   have h := floerSection_apply_ae (ω := ω) (J := fun z ↦ J (κ z)) (Ks := fun z ↦ Ks (κ z))
-    (Kt := fun z ↦ Kt (κ z)) he (hd.2.2.1.1.comp hκ)
-    (by simpa only [uncurry_def, floerZerothOrder_comp, comp_def] using hd.2.2.1.2.1.comp hκ)
-    hw hwM₁ h₁
-    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hd.1 (κ z)) (h₂ z))
-    (fun z ↦ by
-      rw [floerZerothOrder_comp]
-      exact lipschitzWith_of_norm_hasFDerivAt_le (hd.2.1 (κ z)) (h₄ z)) x
+    (Kt := fun z ↦ Kt (κ z)) he hJc hGc hw hwM₁ h₁
+    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJd z) (h₂ z))
+    (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hGd z) (h₄ z)) x
   simpa only [floerZerothOrder_comp] using h
 
 /-- **The Floer section of smooth data of compact support is smooth.** Let `(J, K_s, K_t)` be smooth
@@ -145,12 +157,8 @@ theorem contDiff_floerSection_comp (hw : ContDiff ℝ 1 w) (hwM₀ : ∀ z, ‖w
     ContDiff ℝ n
       (ω.floerSection e (fun z ↦ J (κ z)) (fun z ↦ Ks (κ z)) (fun z ↦ Kt (κ z)) w) := by
   obtain ⟨A, h₁, -, -, h₄, -⟩ := exists_bounds hJ hKs hKt hS hJS hKsS hKtS ω κ
-  have hd := ω.floerData_of_contDiff_uncurry (hJ.of_le (by simp)) (hKs.of_le (by simp))
-    (hKt.of_le (by simp))
-  have hκ : Continuous fun q : (ℝ × ℝ) × V ↦ (κ q.1, q.2) :=
-    (κ.continuous.comp continuous_fst).prodMk continuous_snd
+  obtain ⟨hJd, hGd, hJc, hGc, hJ'c, hG'c, -⟩ := floerData_comp hJ hKs hKt ω κ
   have hG := contDiff_infty_floerZerothOrder (ω := ω) hJ hKs hKt
-  have hG0 := floerZerothOrder_eq_zero_of_notMem (ω := ω) (J := J) hS hKsS hKtS
   let w' : ℝ × ℝ →ᵇ V := .ofNormedAddCommGroup w hw.continuous M₀ hwM₀
   let b : ℝ × ℝ →ᵇ V := .ofNormedAddCommGroup (fun z ↦ fderiv ℝ w z (0, 1))
     ((hw.continuous_fderiv one_ne_zero).clm_apply continuous_const) M₁ hwM₁
@@ -161,7 +169,9 @@ theorem contDiff_floerSection_comp (hw : ContDiff ℝ 1 w) (hwM₀ : ∀ z, ‖w
   obtain ⟨G'F, hG'F, ⟨C₁, hG'L⟩, hG'n⟩ :=
     BoundedContinuousFunction.exists_uniformContDiffOn_apply_eq_of_forall_notMem
       (hG.uncurry_fderiv (by simp)) hS
-      (fun z y hy ↦ fderiv_eq_zero_of_eqOn_const ℝ hS.isClosed.isOpen_compl (hG0 z) hy) κ w'
+      (fun z y hy ↦ fderiv_eq_zero_of_eqOn_const ℝ hS.isClosed.isOpen_compl
+        (fun _ ↦ ω.floerZerothOrder_eq_zero_of_forall_notMem J hS.isClosed (hKsS z) (hKtS z)) hy)
+      κ w'
   have hJ'b : ContDiff ℝ (⊤ : ℕ∞)
       (uncurry fun (q : (ℝ × ℝ) × V) y ↦ (fderiv ℝ (J q.1) y).flip q.2) :=
     ((ContinuousLinearMap.flipₗᵢ ℝ V V V).contDiff.comp ((hJ.uncurry_fderiv (by simp)).comp
@@ -173,17 +183,12 @@ theorem contDiff_floerSection_comp (hw : ContDiff ℝ 1 w) (hwM₀ : ∀ z, ‖w
     BoundedContinuousFunction.exists_uniformContDiffOn_apply_eq_of_forall_notMem hJ'b hS
       (fun q y hy ↦ by
         simp [fderiv_eq_zero_of_eqOn_const ℝ hS.isClosed.isOpen_compl (hJS q.1) hy]) ρ w'
-  refine (contDiff_floerSection_of_uniformContDiffOn (n := n) (b := b) (J := fun z ↦ J (κ z))
+  exact (contDiff_floerSection_of_uniformContDiffOn (n := n) (b := b) (J := fun z ↦ J (κ z))
     (J' := fun z ↦ fderiv ℝ (J (κ z)))
-    (G' := fun z ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt (κ z))) he
-    (hd.2.2.1.1.comp hκ) ?_ (hd.2.2.1.2.2.1.comp hκ) (hd.2.2.1.2.2.2.comp hκ)
-    hw.continuous.aestronglyMeasurable rfl h₁ (fun z ↦ hd.1 (κ z)) ?_ h₄ hJF
+    (G' := fun z ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt (κ z))) he hJc hGc hJ'c hG'c
+    hw.continuous.aestronglyMeasurable rfl h₁ hJd hGd h₄ hJF
     (by exact_mod_cast hJFn (n + 1)) hJbF hJbL (hJbn n) hG'F hG'L (hG'n n)).of_le
     (by exact_mod_cast n.le_succ)
-  · simpa only [uncurry_def, floerZerothOrder_comp, comp_def] using hd.2.2.1.2.1.comp hκ
-  · intro z y
-    rw [floerZerothOrder_comp]
-    exact hd.2.1 (κ z) y
 
 end Section
 
@@ -212,24 +217,16 @@ theorem hasStrictFDerivAt_floerSection_comp (hw : Differentiable ℝ w) (hp : 2 
         (fun z ↦ Kt (κ z)) w)
       (ω.floerSobolevOperator p (fun z ↦ J (κ z)) (fun z ↦ Ks (κ z)) (fun z ↦ Kt (κ z)) u) x₀ := by
   obtain ⟨A, h₁, h₂, h₃, h₄, h₅⟩ := exists_bounds hJ hKs hKt hS hJS hKsS hKtS ω κ
-  have hd := ω.floerData_of_contDiff_uncurry (hJ.of_le (by simp)) (hKs.of_le (by simp))
-    (hKt.of_le (by simp))
-  have hκ : Continuous fun q : (ℝ × ℝ) × V ↦ (κ q.1, q.2) :=
-    (κ.continuous.comp continuous_fst).prodMk continuous_snd
+  obtain ⟨hJd, hGd, hJc, hGc, hJ'c, hG'c, hX⟩ := floerData_comp hJ hKs hKt ω κ
   have hu' : w + ⇑(continuousValue p x₀) = u := funext hx₀u
   rw [← hu'] at hu huM
   have h := hasStrictFDerivAt_floerSection_floerSobolevOperator (ω := ω) hp hpt
     (J := fun z ↦ J (κ z)) (Ks := fun z ↦ Ks (κ z)) (Kt := fun z ↦ Kt (κ z))
     (J' := fun z ↦ fderiv ℝ (J (κ z)))
     (G' := fun z ↦ fderiv ℝ (ω.floerZerothOrder J Ks Kt (κ z)))
-    (hd.2.2.1.1.comp hκ)
-    (by simpa only [uncurry_def, floerZerothOrder_comp, comp_def] using hd.2.2.1.2.1.comp hκ)
-    (hd.2.2.1.2.2.1.comp hκ) (hd.2.2.1.2.2.2.comp hκ)
-    hw.continuous.aestronglyMeasurable hwM₁ h₁ (fun z ↦ hd.1 (κ z)) h₂
-    (LipschitzWith.uniformEquicontinuous _ A h₃)
-    (fun z y ↦ by rw [floerZerothOrder_comp]; exact hd.2.1 (κ z) y) h₄
-    (LipschitzWith.uniformEquicontinuous _ A h₅) x₀ (fun z ↦ (hd.2.2.2 (κ z) _).1)
-    (fun z ↦ (hd.2.2.2 (κ z) _).2)
+    hJc hGc hJ'c hG'c hw.continuous.aestronglyMeasurable hwM₁ h₁ hJd h₂
+    (LipschitzWith.uniformEquicontinuous _ A h₃) hGd h₄
+    (LipschitzWith.uniformEquicontinuous _ A h₅) x₀ (fun z ↦ (hX z _).1) (fun z ↦ (hX z _).2)
     (by
       filter_upwards [hx₀] with z hz
       rw [hz, StripSobolev.jet_apply, fderiv_sub (hu' ▸ hu z) (hw z), hu']

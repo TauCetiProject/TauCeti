@@ -22,11 +22,11 @@ compact set `C` of pairs `(z, y)` of a domain point and a target point.
 
 * **Smooth dependence.** The class of `-J(w + ξ) X_h(w + ξ)` in `Lᵖ` is a smooth function of `ξ`
   and `h` together, when `ξ` is read through a continuous linear map to the bounded continuous
-  functions (`TauCeti.SymplecticForm.exists_contDiff_ae_eq_hamiltonianTimeVariation`).
+  functions (`TauCeti.SymplecticForm.exists_contDiff_ae_eq_neg_apply_hamiltonianVectorField`).
 * **Spanning.** If the linearized operator `D_u` on `W^{1,p}(ℝ × S¹, V)` has closed range of finite
   codimension, and the graph of `u` passes through the interior of `C` over some point of the open
   strip `ℝ × (0, 1)`, then the range of `D_u` and the variations `-J(u) X_h(u)` span `Lᵖ`
-  (`TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_hamiltonianTimeVariation_eq_top`).
+  (`TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_eq_top_of_mem_interior`).
 
 The second fact follows from the spanning criterion
 `TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero`: a covector
@@ -59,7 +59,7 @@ continuous maps linearly and continuously to the elements of a normed space `X`,
 embedding does. The classes in `Lᵖ` of the fields `-J(w + e x) X_h(w + e x)` form a smooth function
 of `x ∈ X` and of `h` in the separable Banach carrier of smooth functions supported in the compact
 set `C`. -/
-theorem exists_contDiff_ae_eq_hamiltonianTimeVariation (ω : SymplecticForm V)
+theorem exists_contDiff_ae_eq_neg_apply_hamiltonianVectorField (ω : SymplecticForm V)
     (hJ : ContDiff ℝ (⊤ : ℕ∞) (uncurry J)) (C : Compacts ((ℝ × ℝ) × V)) {w : ℝ × ℝ → V}
     (hw : Continuous w) {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     (e : X →L[ℝ] (ℝ × ℝ →ᵇ V)) (μ : Measure (ℝ × ℝ)) [IsFiniteMeasureOnCompacts μ] :
@@ -91,14 +91,15 @@ variable [UniformConvexSpace V] {ω : SymplecticForm V} {Ks Kt : ℝ × ℝ → 
   (hDf : (ω.floerSobolevOperator p J Ks Kt u).range.CoFG)
 include hp hp_top hJ hJJ hKs hKt hu hM hDc hDf
 
-/-- **Variations of the time component make the linearized Floer operator onto.** Let the Floer data
-and the map `u` be as in
+/-- **Variations of the time component make the linearized Floer operator onto.** Let `J` be `C²`,
+`K_s` and `K_t` be `C³` and `u` be `C²`, with `J(z, u z)² = -1`, and let the exponent and the
+linearized operator `D_u` be as in
 `TauCeti.SymplecticForm.range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero`. Let `C` be
 a compact set such that `(z₀, u z₀)` lies in its interior for some point `z₀` of the open strip. If
 a set `T` contains the classes of the variation terms `-J(u) X_h(u)` for all `h` in the separable
 Banach carrier of smooth functions supported in `C`, then the range of
 `D_u : W^{1,p}(ℝ × S¹, V) → Lᵖ(ℝ × S¹, V)` and `T` span `Lᵖ`. -/
-theorem range_floerSobolevOperator_sup_span_hamiltonianTimeVariation_eq_top
+theorem range_floerSobolevOperator_sup_span_eq_top_of_mem_interior
     {C : Compacts ((ℝ × ℝ) × V)} {z₀ : ℝ × ℝ} (hz₀ : z₀ ∈ univ ×ˢ Ioo (0 : ℝ) 1)
     (hz₀C : (z₀, u z₀) ∈ interior (C : Set ((ℝ × ℝ) × V))) {T : Set (Lp V p stripMeasure)}
     (hT : ∀ h : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C, ∃ g ∈ T, g =ᵐ[stripMeasure] fun z ↦
@@ -109,8 +110,10 @@ theorem range_floerSobolevOperator_sup_span_hamiltonianTimeVariation_eq_top
       univ ×ˢ Ioo (0 : ℝ) 1) :=
     (isOpen_interior.preimage (continuous_id.prodMk hu.continuous)).inter
       (isOpen_univ.prod isOpen_Ioo)
-  refine range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero hp hp_top hJ hJJ hKs hKt
-    hu hM hDc hDf hUo ⟨z₀, hz₀C, hz₀⟩ inter_subset_right fun η hη ↦ ?_
+  refine range_floerSobolevOperator_sup_span_eq_top_of_forall_ae_eq_zero hp hp_top
+    (fun _ _ ↦ hJ.contDiffAt) (fun z _ ↦ hJJ z) (fun _ _ ↦ hKs.contDiffAt)
+    (fun _ _ ↦ hKt.contDiffAt) (fun _ _ ↦ hu.contDiffAt) hM hDc hDf hUo ⟨z₀, hz₀C, hz₀⟩
+    inter_subset_right fun η hη ↦ ?_
   have hKc : IsCompact (Prod.fst '' (C : Set ((ℝ × ℝ) × V))) := C.isCompact.image continuous_fst
   have hJu : Continuous fun z ↦ J z (u z) := hJ.continuous.comp (continuous_id.prodMk hu.continuous)
   -- The covector field `η ∘ J(u)` annihilates the Hamiltonian vector fields `X_h(u)`.

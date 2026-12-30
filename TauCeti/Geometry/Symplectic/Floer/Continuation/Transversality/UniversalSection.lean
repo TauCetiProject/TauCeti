@@ -386,7 +386,7 @@ theorem exists_universalSection_perturbHomotopy (hp : 2 < p) (hpt : p ≠ ∞)
   obtain ⟨M₀, hM₀⟩ := hB.exists_bound_of_continuousOn continuousOn_id
   obtain ⟨S, J', K', hS, hJ', hJS, hK', hX, hloc⟩ :=
     exists_truncatedData (ω := ω) hcyl hH hJ hB hC
-  obtain ⟨N, hNs, hN⟩ := exists_contDiff_ae_eq_hamiltonianTimeVariation (p := p) ω hJ' C
+  obtain ⟨N, hNs, hN⟩ := exists_contDiff_ae_eq_neg_apply_hamiltonianVectorField (p := p) ω hJ' C
     hw₁.continuous (X := CylinderSobolev.W1p V p) (continuousValue p) stripMeasure
   -- The Floer section of the truncated data with the perturbation `h`.
   let T (h : 𝓓_{C}((ℝ × ℝ) × V, ℝ)) := ω.floerSection (continuousValue p)
