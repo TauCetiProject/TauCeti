@@ -166,7 +166,7 @@ variable {Z : Type*} [Group Z] {j : Z →* Y} (hj : p.comp j = 1)
 theorem pointsMulEquiv_mapDomain_toDiagonalizable_mk (x : WithConv (H →ₐ[R] A) × (Y →* Aˣ)) :
     pointsMulEquiv (BialgHom.mapDomain (toDiagonalizable hε hp hj) (mk hε hp x)) = x.2.comp j := by
   ext z
-  simp [BialgHom.mapDomain_apply]
+  simp [BialgHom.mapDomain_apply, toDiagonalizable_single]
 
 /-- If `Z → Y → X` is exact, a point of `(G × D(Y)) / D(X)` that is trivial in `D(Z)` is a point of
 `G`. -/
@@ -185,7 +185,7 @@ theorem exists_mapDomain_inl_eq (hjp : p.ker ≤ j.range)
         congrArg (fun q ↦ q.ofConv (MonoidAlgebra.single z 1)) hq
     have h₂ : ofWeight hε hp y ⟨a, ha⟩ =
         toDiagonalizable hε hp hj (MonoidAlgebra.single z 1) * ofWeight hε hp y' ⟨a, ha'⟩ :=
-      ι_injective hε hp <| by simp [-toDiagonalizable_single, hz]
+      ι_injective hε hp <| by simp [hz]
     rw [h₂, map_mul, h₁, one_mul]
   -- The linear section `h ↦ h ⊗ s x`, for `h` of weight `x`, of the restriction to `G`.
   choose s hs using id hp

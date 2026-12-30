@@ -144,23 +144,24 @@ theorem ι_toDiagonalizable (a : MonoidAlgebra R Z) :
   simp [toDiagonalizable]
 
 /-- The pullback of the character `z` of `D(Z)` is the function `1 ⊗ j z`. -/
-@[simp]
 theorem toDiagonalizable_single (z : Z) :
     toDiagonalizable hε hp hj (MonoidAlgebra.single z 1) =
-      ofWeight hε hp (j z) ⟨1, one_mem_weightSpace_of_comp_eq_one ε hj z⟩ :=
+      ofWeight hε hp (j z) ⟨1, by
+        rw [← MonoidHom.comp_apply, hj]
+        exact one_mem_weightSpace ε⟩ :=
   ι_injective hε hp <| by simp
 
 /-- The homomorphism to `D(Z)` is trivial on `G`. -/
 @[simp]
 theorem inl_comp_toDiagonalizable : (inl hε hp).comp (toDiagonalizable hε hp hj) =
     (Bialgebra.unitBialgHom R H).comp (Bialgebra.counitBialgHom R (MonoidAlgebra R Z)) := by
-  ext; simp
+  ext; simp [toDiagonalizable_single]
 
 /-- The homomorphism to `D(Z)` is `D(j)` on `D(Y)`. -/
 @[simp]
 theorem inr_comp_toDiagonalizable :
     (inr hε hp).comp (toDiagonalizable hε hp hj) = MonoidAlgebra.mapDomainBialgHom R j := by
-  ext; simp
+  ext; simp [toDiagonalizable_single]
 
 end ToDiagonalizable
 

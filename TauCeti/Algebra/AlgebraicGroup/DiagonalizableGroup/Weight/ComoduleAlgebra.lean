@@ -20,8 +20,6 @@ Let `π : H → R[M]` be a homomorphism of bialgebras, presenting a homomorphism
 ## Main results
 
 * `TauCeti.DiagonalizableGroup.one_mem_weightSpace`: the unit has weight `1`.
-* `TauCeti.DiagonalizableGroup.one_mem_weightSpace_of_comp_eq_one`: the unit has weight `p (j z)` if
-  `p ∘ j = 1`.
 * `TauCeti.DiagonalizableGroup.mul_mem_weightSpace`: the product of elements of weights `m` and `n`
   has weight `m * n`.
 -/
@@ -36,12 +34,6 @@ variable {R H M A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Monoid
 /-- The unit of a comodule algebra has weight `1`. -/
 theorem one_mem_weightSpace : (1 : A) ∈ weightSpace A π.toCoalgHom 1 := by
   simp [ComoduleAlgebra.coact_one, Algebra.TensorProduct.one_def, MonoidAlgebra.one_def]
-
-/-- The unit of a comodule algebra has weight `p (j z)` if `p ∘ j = 1`. -/
-theorem one_mem_weightSpace_of_comp_eq_one {Y Z : Type*} [Monoid Y] [Monoid Z] {p : Y →* M}
-    {j : Z →* Y} (hj : p.comp j = 1) (z : Z) : (1 : A) ∈ weightSpace A π.toCoalgHom (p (j z)) := by
-  rw [← MonoidHom.comp_apply, hj]
-  exact one_mem_weightSpace π
 
 variable {π} in
 /-- **Weights multiply in a comodule algebra**: for a homomorphism `D(M) → G`, the product of a

@@ -307,6 +307,7 @@ theorem counit_ofWeight (y : Y) (h : weightSpace H ε.toCoalgHom (p y)) :
   simp
 
 /-- The product of `h ⊗ y` and `h' ⊗ y'` is `h * h' ⊗ y * y'`. -/
+@[simp]
 theorem ofWeight_mul_ofWeight (y y' : Y) (h : weightSpace H ε.toCoalgHom (p y))
     (h' : weightSpace H ε.toCoalgHom (p y')) :
     ofWeight hε hp y h * ofWeight hε hp y' h' =
