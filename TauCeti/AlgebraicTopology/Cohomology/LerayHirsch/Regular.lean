@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Regular
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Product
 public import TauCeti.Topology.Category.TopCat.Monoidal
+import TauCeti.AlgebraicTopology.Cohomology.Cup.Prod
 import TauCeti.AlgebraicTopology.Cohomology.Point
 
 /-!
@@ -60,19 +61,6 @@ private abbrev cup {p q n : ℕ} (h : p + q = n) (a : H k X p) (b : H k X q) : H
 /-- The class `pr₁^* a ⌣ pr₂^* β` on `X × Y`. -/
 private abbrev cross {q p n : ℕ} (h : q + p = n) (a : H k X q) (β : H k Y p) : H k (X ⊗ Y) n :=
   cup h (TopCat.singularCohomologyMap (fst X Y) q a) (TopCat.singularCohomologyMap (snd X Y) p β)
-
-/-- The product of two classes `pr₁^* a ⌣ pr₂^* b`, up to sign. -/
-private lemma cup_cross_cross {q p q' p' n m l s t : ℕ} (h : q + p = n) (h' : q' + p' = m)
-    (hl : n + m = l) (hs : q + q' = s) (ht : p + p' = t) (hst : s + t = l) (a : H k X q)
-    (b : H k Y p) (α : H k X q') (β : H k Y p') :
-    cup hl (cross h a b) (cross h' α β) =
-      ((-1 : ℤ) ^ (p * q')) • cross hst (cup hs a α) (cup ht b β) := by
-  refine DirectSum.of_injective (β := fun n ↦ (H k (X ⊗ Y) n : Type w)) l ?_
-  have hsign := (X ⊗ Y).of_mul_of_eq_neg_one_pow_smul_singularCohomology
-    (TopCat.singularCohomologyMap (fst X Y) q' α) (TopCat.singularCohomologyMap (snd X Y) p b)
-  simp only [cup, cross, map_zsmul, ← singularCup_naturality, of_singularCup]
-  rw [mul_assoc, ← mul_assoc (DirectSum.of _ p _), hsign, smul_mul_assoc, mul_smul_comm, mul_assoc,
-    mul_assoc, mul_comm p q']
 
 section Coordinates
 
@@ -141,7 +129,7 @@ private lemma sub_mem_span_cross [PathConnectedSpace Y] (y : Y) {m : ℕ} (c : H
         singularCohomologyMap_id, ConcreteCategory.id_apply]
     by_cases hp : p = 0
     · subst hp
-      have hm : q = m := h'
+      have hm : q = m := by omega
       subst hm
       have hb := TauCeti.eq_singularCohomologyZeroEval_smul_singularCohomologyZeroOne y (b 0 i)
       have h0 : cross h' α (b 0 i) = TopCat.singularCohomologyMap (fst X Y) q
@@ -155,7 +143,7 @@ private lemma sub_mem_span_cross [PathConnectedSpace Y] (y : Y) {m : ℕ} (c : H
     · have h0 : TopCat.singularCohomologyMap (TopCat.const (X := X) y) p (b p i) = 0 := by
         rw [singularCohomologyMap_eq_zero_of_nullhomotopic (f := TopCat.const (X := X) y)
           ⟨y, .refl _⟩ hp]
-        rfl
+        simp
       rw [hs, h0, cup, map_zero, map_zero, sub_zero]
       exact Submodule.subset_span ⟨q, p, h', α, b p i, hp, rfl⟩
 
@@ -184,13 +172,13 @@ private lemma coords_cup_cross [PathConnectedSpace Y] (y : Y) {q p n m l s : ℕ
       rw [hx, smul_zero]
     | mem x hx =>
       obtain ⟨q', p', h', α, β, hp', rfl⟩ := hx
-      rw [cup_cross_cross h h' hl rfl rfl (by omega), map_zsmul, DirectSum.smul_apply,
-        coords_cross_of_ne b hF _ _ _ _ (by omega), smul_zero]
+      rw [cup, cross, cross, singularCup_fst_snd_singularCup_fst_snd X Y h h' hl rfl rfl (by omega),
+        map_zsmul, DirectSum.smul_apply, coords_cross_of_ne b hF _ _ _ _ (by omega), smul_zero]
   -- The product with the pullback of a class `e` on `X` is a product of coefficients.
   have he (e : H k X m) : cup hl (cross h a (b p i)) (TopCat.singularCohomologyMap (fst X Y) m e) =
       ((-1 : ℤ) ^ (p * m)) • cross (show s + p = l by omega) (cup hs a e) (b p i) := by
-    have h1 := cup_cross_cross h (add_zero m) hl hs (add_zero p) (by omega) a (b p i) e
-      (Y.singularCohomologyZeroOne (k := k))
+    have h1 := singularCup_fst_snd_singularCup_fst_snd X Y h (add_zero m) hl hs (add_zero p)
+      (by omega) a (b p i) e (Y.singularCohomologyZeroOne (k := k))
     simpa only [cross, cup, TauCeti.singularCohomologyMap_singularCohomologyZeroOne,
       singularCup_singularCohomologyZeroOne_right] using h1
   have hc := hr _ (sub_mem_span_cross b hF y c)
@@ -217,16 +205,18 @@ private lemma coords_cup_symm [PathConnectedSpace Y] (y : Y) {q p n m l : ℕ} (
     DirectSum.component k _ _ J ∘ₗ (coords b hF X l).toLinearMap ∘ₗ
       ((X ⊗ Y).singularCup k (λ_ _).inv (λ_ _).hom n m l hl).flip c ∘ₗ
         (coords b hF X n).symm.toLinearMap
+  have hκ_apply (z) : κ z = coords b hF X l (cup hl ((coords b hF X n).symm z) c) J := by
+    simp only [κ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.flip_apply,
+      ← DirectSum.apply_eq_component]
   have hκ (p' q' : ℕ) (h' : p' + q' = n) (i' : ι p') (a : H k X q') (hp : p ≤ p') :
       κ (DirectSum.of (fun j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = n}, ι pq.val.1 ↦
           (H k X j.1.val.2 : Type w)) ⟨⟨(p', q'), h'⟩, i'⟩ a) =
         ((-1 : ℤ) ^ (p' * m)) • DirectSum.of (fun j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = l},
           ι pq.val.1 ↦ (H k X j.1.val.2 : Type w)) ⟨⟨(p', q' + m), by omega⟩, i'⟩
             (cup rfl a (TopCat.singularCohomologyMap (lift (𝟙 X) (TopCat.const y)) m c)) J := by
-    rw [← coords_cross_basis b hF ((add_comm q' p').trans h')]
-    have hz := (coords b hF X n).symm_apply_apply (cross ((add_comm q' p').trans h') a (b p' i'))
-    exact (congrArg (fun z ↦ coords b hF X l (cup hl z c) J) hz).trans
-      (coords_cup_cross b hF y _ hl rfl a i' c J hp)
+    rw [hκ_apply, ← coords_cross_basis b hF ((add_comm q' p').trans h'),
+      LinearEquiv.symm_apply_apply]
+    exact coords_cup_cross b hF y _ hl rfl a i' c J hp
   have hx' : κ x = κ (DirectSum.of _ ⟨⟨(p, q), h⟩, i⟩ (x ⟨⟨(p, q), h⟩, i⟩)) := by
     conv_lhs => rw [← DirectSum.sum_support_of x, map_sum]
     refine Finset.sum_eq_single _ (fun j _ hj ↦ ?_) fun hj ↦ ?_
@@ -238,7 +228,7 @@ private lemma coords_cup_symm [PathConnectedSpace Y] (y : Y) {q p n m l : ℕ} (
         obtain rfl : q = q' := by omega
         rw [eq_of_heq (Sigma.mk.inj_iff.1 hJ).2]
     · rw [DFinsupp.notMem_support_iff.1 hj, map_zero, map_zero]
-  refine (hx'.trans (hκ p q h i _ le_rfl)).trans (congrArg _ (DirectSum.of_eq_same _ _))
+  rw [← hκ_apply, hx', hκ p q h i _ le_rfl, DirectSum.of_eq_same]
 
 end Coordinates
 
@@ -259,15 +249,14 @@ theorem isRegular_of_isRegular_singularCohomologyMap_slice [PathConnectedSpace Y
       ((X ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w))
         m c) := by
   classical
-  have hP (p : ℕ) : Projective (((singularHomologyFunctor (ModuleCat.{w} k) p).obj
-      (𝟙_ (ModuleCat.{w} k))).obj Y) := inferInstance
   have hfree (p : ℕ) := Y.free_singularCohomology_of_projective_homology_lt
     (R := 𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k)) p fun _ _ ↦ inferInstance
   let b (p : ℕ) := Module.Free.chooseBasis k (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
     (𝟙_ (ModuleCat.{w} k)) p)
+  -- `coords` takes the finiteness of the homology of `Y` as an explicit argument.
   have hF (p : ℕ) : Module.Finite k (((singularHomologyFunctor (ModuleCat.{w} k) p).obj
       (𝟙_ (ModuleCat.{w} k))).obj Y) := inferInstance
-  rw [isRegular_of_iff] at hc ⊢
+  rw [isRegular_of_singularCohomology_iff] at hc ⊢
   intro n l hl z hz
   obtain ⟨x, rfl⟩ := (coords b hF X n).symm.surjective z
   suffices h : ∀ p, ∀ j, j.1.val.1 = p → x j = 0 by

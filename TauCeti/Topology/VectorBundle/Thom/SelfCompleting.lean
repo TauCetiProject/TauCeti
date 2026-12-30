@@ -43,8 +43,6 @@ equivariantly perfect across the critical level.
 
 ## Main results
 
-* `TopPair.shortExact_singularCohomology_of_injective`: the long exact sequence of a pair splits
-  where relative cohomology injects into absolute cohomology.
 * `TauCeti.IsThomClass.isRegular_eulerClass_of_isRegular`,
   `TauCeti.IsThomClass.injective_eulerClass_of_isRegular`.
 * `TauCeti.IsThomClass.injective_singularCohomologyπ_of_isRegular_eulerClass`,
@@ -65,32 +63,7 @@ noncomputable section
 
 open Bundle CategoryTheory Limits Module MonoidalCategory
 
-universe w v u
-
-namespace TopPair
-
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R M : C}
-  {k : Type*} [Ring k] [Linear k C]
-
-/-- **Splitting the long exact sequence of a pair.** If relative cohomology injects into the
-cohomology of the ambient space of `P = (X, A)` in degrees `n` and `n + 1`, then
-`0 → Hⁿ(X, A) → Hⁿ(X) → Hⁿ(A) → 0` is exact. -/
-theorem shortExact_singularCohomology_of_injective (P : TopPair.{w}) {n : ℕ}
-    (h : Function.Injective (P.singularCohomologyπ R k M n))
-    (h' : Function.Injective (P.singularCohomologyπ R k M (n + 1))) :
-    (ShortComplex.mk (P.singularCohomologyπ R k M n) (TopCat.singularCohomologyMap P.map n)
-      (P.singularCohomologyπ_comp_singularCohomologyMap R k M n)).ShortExact := by
-  have := (ModuleCat.mono_iff_injective _).2 h
-  have := (ModuleCat.mono_iff_injective _).2 h'
-  -- The connecting morphism vanishes, since it is followed by an injective map to zero.
-  have hδ : P.singularCohomologyδ R k M n (n + 1) = 0 :=
-    zero_of_comp_mono (P.singularCohomologyπ R k M (n + 1))
-      (P.singularCohomologyδ_comp_singularCohomologyπ R k M n (n + 1))
-  exact { exact := P.singularCohomology_exact_space R k M n
-          mono_f := ‹_›
-          epi_g := (P.singularCohomology_exact_subspace R k M n (n + 1)).epi_f hδ }
-
-end TopPair
+universe w
 
 namespace TauCeti
 
@@ -141,7 +114,7 @@ theorem IsThomClass.injective_eulerClass_of_isRegular (hu : IsThomClass F E u)
     have ha := (eulerClass_thomMap F E rfl u a).symm.trans hx
     have hρ : (ρ_ (𝟙_ (ModuleCat.{w} K))).hom = (λ_ (𝟙_ (ModuleCat.{w} K))).hom :=
       unitors_equal.symm
-    rw [TopCat.isRegular_of_iff.1 hreg p _ rfl a (by rw [← hρ]; exact ha)]
+    rw [TopCat.isRegular_of_singularCohomology_iff.1 hreg p _ rfl a (by rw [← hρ]; exact ha)]
     exact map_zero _
 
 /-- **The self-completing principle**, in one degree. Let `u` be a Thom class of `E` whose Euler
@@ -208,7 +181,7 @@ theorem IsThomClass.shortExact_singularCohomology_of_isRegular_eulerClass (hu : 
     (have := isIso_singularCohomologyMap_gaugeDiscSpherePairMap hρ (ModuleCat.of K K) K
       (ModuleCat.of K K) m
     (ConcreteCategory.bijective_of_isIso _).2)
-  exact P.shortExact_singularCohomology_of_injective (h m) (h (m + 1))
+  exact P.shortExact_singularCohomology_of_injective _ _ _ (h m) (h (m + 1))
 
 /-- **Perfection across an attached disc bundle.** Under the hypotheses of
 `TauCeti.IsThomClass.shortExact_singularCohomology_of_isRegular_eulerClass`, and if `Hᵐ(X; K)` is

@@ -224,12 +224,13 @@ variable {K : Type} [Field K] [CharZero K]
     (M := ModuleCat.of K K) ψ m))
 
 include hV hfix hF hφ hρ hψ in
-/-- **The equivariant Morse exact sequences.** Let `E` be a complex vector bundle over `BT × Y`
-whose restriction to a slice `BT × {y}` is isomorphic to `ET ×_T V`, for a representation `V` of the
-torus `T` without nonzero fixed vectors, and let `(D(E), S(E)) ⟶ (X, A)` be a map of pairs from the
-disc and sphere bundles of a fibre gauge that is an isomorphism on relative cohomology over a field
-`K` of characteristic zero. Then `0 → Hᵐ(X, A; K) → Hᵐ(X; K) → Hᵐ(A; K) → 0` is exact for
-every `m`. -/
+/-- **The equivariant Morse exact sequences.** Let `K` be a field of characteristic zero, let `Y`
+be a path-connected space whose homology with coefficients in `K` is finite-dimensional in every
+degree, and let `E` be a complex vector bundle over `BT × Y` whose restriction to a slice
+`BT × {y}` is isomorphic to `ET ×_T V`, for a representation `V` of the torus `T` without nonzero
+fixed vectors. Let `(D(E), S(E)) ⟶ (X, A)` be a map of pairs from the disc and sphere bundles of a
+fibre gauge that is an isomorphism on relative cohomology over `K`. Then
+`0 → Hᵐ(X, A; K) → Hᵐ(X; K) → Hᵐ(A; K) → 0` is exact for every `m`. -/
 theorem shortExact_singularCohomology_of_fiberwise_slice (m : ℕ) :
     (ShortComplex.mk (P.singularCohomologyπ (ModuleCat.of K K) K (ModuleCat.of K K) m)
       (TopCat.singularCohomologyMap P.map m)
