@@ -40,8 +40,9 @@ extended distance between Minkowski sums `s₁ + s₂` and `t₁ + t₂` is at m
 * `TauCeti.closedBall_zero_add_diff_ball_subset`: the sum of a closed ball about `0` and an
   annulus lies in an annulus.
 * `TauCeti.sub_mem_cthickening`: `x - t ∈ cthickening r s` for `x ∈ s` and `‖t‖ ≤ r`.
-* `Metric.infEDist_add_add_le`, `Metric.hausdorffEDist_add_add_le`: subadditivity of extended
-  point-to-set and Hausdorff distances under Minkowski sums.
+* `Metric.infEDist_mul_mul_le`, `Metric.hausdorffEDist_mul_mul_le`, with additive versions
+  `Metric.infEDist_add_add_le`, `Metric.hausdorffEDist_add_add_le`: subadditivity of extended
+  point-to-set and Hausdorff distances under pointwise products and Minkowski sums.
 * `IsCompact.exists_pos_forall_add_mem_of_mem_nhdsSet`: a neighbourhood of a compact set `K`
   contains `y + e` for `y` in a `δ`-thickening of `K` and `‖e‖ ≤ δ`, for some `δ > 0`.
 * `Set.norm_comp_inv_mul_sub_le_of_mem_pow`, `Set.norm_comp_neg_add_sub_le_of_mem_nsmul`: iterated
@@ -160,25 +161,31 @@ end Set
 
 namespace Metric
 
-/-- The extended distance from `x + y` to the Minkowski sum `s + t` is at most the sum of the
+/-- The extended distance from `x * y` to the pointwise product `s * t` is at most the sum of the
 extended distances from `x` to `s` and from `y` to `t`. -/
-theorem infEDist_add_add_le {E : Type*} [SeminormedAddCommGroup E] (x y : E) (s t : Set E) :
-    infEDist (x + y) (s + t) ≤ infEDist x s + infEDist y t := by
+@[to_additive
+/-- The extended distance from `x + y` to the Minkowski sum `s + t` is at most the sum of the
+extended distances from `x` to `s` and from `y` to `t`. -/]
+theorem infEDist_mul_mul_le {E : Type*} [SeminormedCommGroup E] (x y : E) (s t : Set E) :
+    infEDist (x * y) (s * t) ≤ infEDist x s + infEDist y t := by
   simp only [infEDist]
   refine ENNReal.le_iInf_add_iInf fun a b ↦ ENNReal.le_iInf_add_iInf fun ha hb ↦ ?_
-  exact (iInf₂_le (a + b) (add_mem_add ha hb)).trans (edist_add_add_le x y a b)
+  exact (iInf₂_le (a * b) (mul_mem_mul ha hb)).trans (edist_mul_mul_le x y a b)
 
+/-- The Hausdorff extended distance between pointwise products is at most the sum of the Hausdorff
+extended distances of the factors. -/
+@[to_additive
 /-- The Hausdorff extended distance between Minkowski sums is at most the sum of the Hausdorff
-extended distances of the summands. -/
-theorem hausdorffEDist_add_add_le {E : Type*} [SeminormedAddCommGroup E] (s₁ s₂ t₁ t₂ : Set E) :
-    hausdorffEDist (s₁ + s₂) (t₁ + t₂) ≤ hausdorffEDist s₁ t₁ + hausdorffEDist s₂ t₂ := by
+extended distances of the summands. -/]
+theorem hausdorffEDist_mul_mul_le {E : Type*} [SeminormedCommGroup E] (s₁ s₂ t₁ t₂ : Set E) :
+    hausdorffEDist (s₁ * s₂) (t₁ * t₂) ≤ hausdorffEDist s₁ t₁ + hausdorffEDist s₂ t₂ := by
   refine hausdorffEDist_le_of_infEDist ?_ ?_
   · rintro _ ⟨x₁, hx₁, x₂, hx₂, rfl⟩
-    exact (infEDist_add_add_le x₁ x₂ t₁ t₂).trans
+    exact (infEDist_mul_mul_le x₁ x₂ t₁ t₂).trans
       (add_le_add (infEDist_le_hausdorffEDist_of_mem hx₁) (infEDist_le_hausdorffEDist_of_mem hx₂))
   · rintro _ ⟨y₁, hy₁, y₂, hy₂, rfl⟩
     rw [hausdorffEDist_comm (s := s₁), hausdorffEDist_comm (s := s₂)]
-    exact (infEDist_add_add_le y₁ y₂ s₁ s₂).trans
+    exact (infEDist_mul_mul_le y₁ y₂ s₁ s₂).trans
       (add_le_add (infEDist_le_hausdorffEDist_of_mem hy₁) (infEDist_le_hausdorffEDist_of_mem hy₂))
 
 end Metric
