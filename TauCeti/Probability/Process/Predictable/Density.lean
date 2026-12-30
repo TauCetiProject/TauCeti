@@ -159,14 +159,16 @@ private theorem exists_sign (hX : IsStronglyPredictable ℱ X) (hX_fv : HasFinit
     refine integral_congr_ae (ae_restrict_of_ae ?_)
     filter_upwards [hg1 ω] with u hu
     rcases eq_or_eq_neg_of_abs_eq hu with h | h <;> simp [K, h]
-  have hKm (ω : Ω) : Measurable (K · ω) := hK.stronglyMeasurable_path.measurable
+  have hKm (ω : Ω) : AEStronglyMeasurable (K · ω)
+      (stieltjesMeasureOfMono (variationProcess X ⊥ · ω)) :=
+    hK.stronglyMeasurable_path.aestronglyMeasurable
   have hfv := hX_fv.locallyBoundedVariationOn
   have hc := hX_fv.isRightContinuous
   exact ⟨K, hK, hK1, fun ω ↦ ⟨hKint ω,
-    (hfv ω).stieltjesMeasureOfMono_posVariationProcess_eq_restrict (hc ω) (hKm ω) (hK1 · ω)
-      (hKint ω),
-    (hfv ω).stieltjesMeasureOfMono_negVariationProcess_eq_restrict (hc ω) (hKm ω) (hK1 · ω)
-      (hKint ω)⟩⟩
+    (hfv ω).stieltjesMeasureOfMono_posVariationProcess_eq_restrict (hc ω) (hKm ω)
+      (.of_forall (hK1 · ω)) (hKint ω),
+    (hfv ω).stieltjesMeasureOfMono_negVariationProcess_eq_restrict (hc ω) (hKm ω)
+      (.of_forall (hK1 · ω)) (hKint ω)⟩⟩
 
 /-- **Predictable sign of a process of finite variation.** Let `X` be a real predictable process of
 finite variation, with variation process `V`. Then there is a predictable process `K` with values

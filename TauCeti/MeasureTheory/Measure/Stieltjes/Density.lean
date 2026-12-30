@@ -12,6 +12,7 @@ public import TauCeti.Order.LeftStep
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.VectorMeasure.AddContent
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Ioc
 import TauCeti.MeasureTheory.Measure.Stieltjes.Differentiation
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.BoundedDensity
 
@@ -108,22 +109,20 @@ theorem exists_setIntegral_Ioc_stieltjesMeasureOfMono_eq_sub (hF : HasRNP F)
     ∃ h : ι → F, StronglyMeasurable h ∧ (∀ t, ‖h t‖ ≤ 1) ∧
       ∀ s t, s ≤ t → ∫ u in Ioc s t, h u ∂stieltjesMeasureOfMono v = f t - f s := by
   have := hF.completeSpace
-  have hv := monotone_of_norm_sub_le hfv
   obtain ⟨b, hbm, hb⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
   choose h hm h1 hint using fun n ↦ hF.exists_setIntegral_Ioc_eq_sub_min hv_rc hfv (b n)
-  have hloc (n : ℕ) : LocallyIntegrable (h n) (stieltjesMeasureOfMono v) :=
-    (memLp_top_of_bound (hm n).aestronglyMeasurable 1 (.of_forall (h1 n))).locallyIntegrable le_top
+  have hi (n : ℕ) (s t : ι) : IntegrableOn (h n) (Ioc s t) (stieltjesMeasureOfMono v) :=
+    .of_bound (stieltjesMeasureOfMono_Ioc_ne_top _ _ _).lt_top (hm n).aestronglyMeasurable 1
+      (.of_forall (h1 n))
   -- The densities for two horizons agree almost everywhere up to the smaller one.
   have key : ∀ᵐ t ∂stieltjesMeasureOfMono v, ∀ n m, n ≤ m → t ≤ b n → h m t = h n t := by
     refine ae_all_iff.2 fun n ↦ ae_all_iff.2 fun m ↦ ?_
     by_cases hnm : n ≤ m
-    · have hμ := hv.stieltjesMeasureOfMono_eq_toMeasure hv_rc
-      have huniq := StieltjesFunction.ae_eq_on_Iic_of_forall_setIntegral_Ioc_eq
-        (.ofMonotone hv hv_rc) (hμ ▸ hloc m) (hμ ▸ hloc n) (b := b n) fun s t hst ht ↦ by
-          rw [← hμ, hint m s t hst, hint n s t hst, min_eq_left ht, min_eq_left (hst.trans ht),
-            min_eq_left (ht.trans (hbm hnm)), min_eq_left ((hst.trans ht).trans (hbm hnm))]
-      rw [← hμ] at huniq
-      filter_upwards [huniq] with t ht _ using ht
+    · filter_upwards [ae_eq_on_Iic_of_forall_setIntegral_Ioc_eq (stieltjesMeasureOfMono_botSet v)
+        (hi m · (b n)) (hi n · (b n)) fun s t hst ht ↦ by
+          rw [hint m s t hst, hint n s t hst, min_eq_left ht, min_eq_left (hst.trans ht),
+            min_eq_left (ht.trans (hbm hnm)), min_eq_left ((hst.trans ht).trans (hbm hnm))]]
+        with t ht _ using ht
     · exact .of_forall fun t h ↦ absurd h hnm
   set g : ι → F := fun t ↦ limUnder atTop (h · t)
   have hg : StronglyMeasurable g := StronglyMeasurable.limUnder hm

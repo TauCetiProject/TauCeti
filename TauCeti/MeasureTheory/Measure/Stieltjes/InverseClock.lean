@@ -31,7 +31,8 @@ ordered time axis it is Mathlib's `StieltjesFunction.measure`, by
   `StieltjesFunction.integral_toMeasure_eq_integral_hittingAfter_Ioi`: the substitution formulas.
 * `StieltjesFunction.setIntegral_Ioc_toMeasure_eq_setIntegral_hittingAfter_Ioi`: the substitution
   formula on an interval `(a, b]`.
-* `StieltjesFunction.apply_eq_of_hittingAfter_Ioi_eq`: `f (T x) = x` if `T x` is not an atom.
+* `StieltjesFunction.apply_eq_of_hittingAfter_Ioi_eq`: `f (T x) = x` for every level `x ≥ f ⊥` with
+  `T x ≠ ⊤`, if `T x` is not an atom.
 * `StieltjesFunction.ae_apply_of_ae_volume`: a property of almost every level holds at the level
   `f t`, and `T (f t) = t`, for `df`-almost every time `t` that is not an atom.
 

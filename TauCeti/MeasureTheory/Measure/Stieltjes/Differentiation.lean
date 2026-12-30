@@ -28,9 +28,8 @@ strictly to `t`, and the statement is replaced by its discrete form, which holds
 measure (`MeasureTheory.ae_setAverage_Ioc_eq_of_covBy`): for almost every `t` with an immediate
 predecessor `p`, the average over `(p, t] = {t}` is `h t`.
 
-It follows that a density for `df` is determined, almost everywhere up to a time `b`, by its
-integrals over the intervals `(s, t]` with `t ≤ b`. Let `v` be nondecreasing and right-continuous,
-and let `g` have the locally integrable density `h` for `dv`, that is
+It follows that a density is a derivative from the left. Let `v` be nondecreasing and
+right-continuous, and let `g` have the locally integrable density `h` for `dv`, that is
 `g t - g s = ∫ u in (s, t], h u dv` for `s ≤ t`. Then for `dv`-almost every `t` the quotients
 `(v t - v s)⁻¹ • (g t - g s)` converge to `h t` as `s` increases to `t`, and the quotient at the
 immediate predecessor of `t`, if there is one, equals `h t`.
@@ -44,7 +43,6 @@ and `f t`, and Lebesgue's differentiation theorem on the real line applies.
 ## Main results
 
 * `StieltjesFunction.ae_tendsto_setAverage_Ioc_nhdsLT`: convergence of the averages over `(s, t]`.
-* `StieltjesFunction.ae_eq_on_Iic_of_forall_setIntegral_Ioc_eq`: uniqueness of densities.
 * `Monotone.ae_tendsto_inv_smul_sub_nhdsLT`, `Monotone.ae_inv_smul_sub_eq_of_covBy`: a function with
   a density `h` for `dv` has the derivative `h` from the left, almost everywhere.
 
@@ -153,27 +151,6 @@ theorem ae_tendsto_setAverage_Ioc_nhdsLT (f : StieltjesFunction R) {h : R → E}
   congr 1
   exact setIntegral_congr_fun measurableSet_Ioc fun u hu ↦
     indicator_of_mem (by exact ⟨bot_le, hu.2.trans hn⟩) _
-
-/-- **Uniqueness of Stieltjes densities.** If two functions are locally integrable for the Stieltjes
-measure of `f`, and have the same integral over every interval `(s, t]` with `t ≤ b`, then they are
-equal at almost every time `t ≤ b`. -/
-theorem ae_eq_on_Iic_of_forall_setIntegral_Ioc_eq (f : StieltjesFunction R) {h h' : R → E} {b : R}
-    (hh : LocallyIntegrable h f.toMeasure) (hh' : LocallyIntegrable h' f.toMeasure)
-    (hint : ∀ s t, s ≤ t → t ≤ b → ∫ u in Ioc s t, h u ∂f.toMeasure =
-      ∫ u in Ioc s t, h' u ∂f.toMeasure) :
-    ∀ᵐ t ∂f.toMeasure, t ≤ b → h t = h' t := by
-  filter_upwards [f.ae_tendsto_setAverage_Ioc_nhdsLT hh, f.ae_tendsto_setAverage_Ioc_nhdsLT hh',
-    ae_setAverage_Ioc_eq_of_covBy (μ := f.toMeasure) h,
-    ae_setAverage_Ioc_eq_of_covBy (μ := f.toMeasure) h',
-    measure_eq_zero_iff_ae_notMem.1 f.toMeasure_singleton_bot] with t ht ht' hp hp' hbot htb
-  by_cases hcov : ∃ p, p ⋖ t
-  · obtain ⟨p, hpt⟩ := hcov
-    rw [← hp p hpt, ← hp' p hpt, setAverage_eq, setAverage_eq, hint p t hpt.le htb]
-  · have : (𝓝[<] t).NeBot := ⟨fun h0 ↦ (nhdsLT_eq_bot_iff.1 h0).elim
-      (fun h ↦ hbot (isBot_iff_eq_bot.1 h)) hcov⟩
-    refine tendsto_nhds_unique ht (ht'.congr' ?_)
-    filter_upwards [self_mem_nhdsWithin] with s hs
-    rw [setAverage_eq, setAverage_eq, hint s t (le_of_lt hs) htb]
 
 end StieltjesFunction
 
