@@ -440,14 +440,6 @@ theorem discreteNormalization_eq_self_of_surjective {u : Valuation R ℤᵐ⁰} 
   Valuation.ext fun x ↦
     IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt_restrict_apply_of_surjective hu x
 
-/-- The uniformizers of a surjective `ℤᵐ⁰`-valued discrete valuation are the elements of value
-`WithZero.exp (-1)`. -/
-theorem isUniformizer_iff_eq_exp_neg_one_of_surjective {u : Valuation R ℤᵐ⁰}
-    [u.IsRankOneDiscrete] (hu : Function.Surjective u) {π : R} :
-    u.IsUniformizer π ↔ u π = WithZero.exp (-1) := by
-  rw [isUniformizer_iff_discreteNormalization_eq_exp_neg_one,
-    discreteNormalization_eq_self_of_surjective hu]
-
 /-- The normalized integer additive valuation of a surjective `ℤᵐ⁰`-valued valuation is `u.addVal`.
 -/
 @[simp]

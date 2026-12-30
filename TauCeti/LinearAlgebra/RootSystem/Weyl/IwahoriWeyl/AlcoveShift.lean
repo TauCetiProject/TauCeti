@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.LinearAlgebra.AffineSpace.BaseChange
-public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Length
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parity
 import Mathlib.Data.ZMod.Basic

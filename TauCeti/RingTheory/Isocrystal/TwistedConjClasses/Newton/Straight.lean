@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.IwahoriWey
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight.Existence
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.IwahoriWeyl
-import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 /-!
 # Straight classes and the `σ`-conjugacy classes in `GL_n`
@@ -51,7 +50,6 @@ the coordinate sum of the Kottwitz class
 public section
 
 open Function Matrix MonoidHom ValuativeRel
-open scoped WithZero
 
 namespace TauCeti
 
@@ -116,16 +114,13 @@ theorem bijOn_mapIwahoriWeylLift_isStraight {π : 𝒪[E]} (hπ : Irreducible π
     Set.BijOn (GeneralLinear.mapIwahoriWeylLift.{v} (u := u) n (frobenius E : Breve E →+* Breve E)
         (by simp [hu]))
       {c | c.IsStraight b.iwahoriWeylLength} Set.univ := by
-  have hvu := hu ▸ discreteNormalization_algebraMap_of_irreducible hπ
-  have hsurj := Valuation.surjective_of_map_eq_exp_neg_one _ hvu
-  have := _root_.Valuation.IsRankOneDiscrete.of_surjective hsurj
   have h : {c : (GeneralLinearGroup.map (n := Fin n)
       (frobenius E : Breve E →+* Breve E)).TwistedConjClasses |
         ∃ s : Fin n → ℚ, c.HasNewtonSlopes (u : Breve E) s} = Set.univ :=
     Set.eq_univ_of_forall fun c ↦ ⟨_, hu ▸ hasNewtonSlopes_newtonVectorEquiv hπ c⟩
-  exact h ▸ GeneralLinear.bijOn_mapIwahoriWeylLift_isStraight (u := u) (by simp [hu])
-    (fun _ ↦ exists_minimalPeriod_frobenius_eq E) (discreteNormalization_frobenius E)
-    ((Valuation.isUniformizer_iff_eq_exp_neg_one_of_surjective hsurj).2 hvu) b
+  exact h ▸ GeneralLinear.bijOn_mapIwahoriWeylLift_isStraight (v := valuation (Breve E)) (u := u)
+    (by simp [hu]) (fun _ ↦ exists_minimalPeriod_frobenius_eq E)
+    (frobenius_valuation_eq (E := E)) (hu ▸ hπ.isUniformizer_algebraMap_breve) b
 
 end MaxUnramifiedCompletion
 

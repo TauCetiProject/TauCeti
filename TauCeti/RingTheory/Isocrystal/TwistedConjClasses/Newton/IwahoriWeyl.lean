@@ -25,7 +25,7 @@ determine the dominant Newton point of `w`. It follows that the lifts of two str
 ## Main definitions
 
 * `TauCeti.GeneralLinear.mapIwahoriWeylLift`: the map from the conjugacy classes of the Iwahori–Weyl
-  group to the `σ`-conjugacy classes of `GL_n(L)`.
+  group to the `σ`-conjugacy classes of `GL_n`, over a commutative ring.
 
 ## Main results
 
@@ -56,6 +56,47 @@ open scoped WithZero
 namespace TauCeti.GeneralLinear
 
 universe v
+
+section Map
+
+variable {n : ℕ} {R : Type*} [CommRing R] {σ : R →+* R} {u : Rˣ} (hu : σ u = u)
+
+variable (n σ) in
+/-- The map from the conjugacy classes of the Iwahori–Weyl group of `GL_n` to the `σ`-conjugacy
+classes of `GL_n(R)` which is given by the lifts for an element `u` fixed by `σ`. -/
+noncomputable def mapIwahoriWeylLift :
+    (MonoidHom.id (diagonalRootDatum.{v} n).extendedAffineWeylGroup).TwistedConjClasses →
+      (GeneralLinearGroup.map (n := Fin n) σ).TwistedConjClasses :=
+  TwistedConjClasses.map ((iwahoriWeylLift u).comp
+    (diagonalExtendedAffineWeylGroupMulEquiv.{v} n).symm.toMonoidHom) (by
+      ext1 g; simp [-map_iwahoriWeylLift, map_iwahoriWeylLift_of_apply_eq hu])
+
+/-- The class of `f` is sent to the class of its lift. -/
+@[simp]
+theorem mapIwahoriWeylLift_mk (f : (diagonalRootDatum.{v} n).extendedAffineWeylGroup) :
+    mapIwahoriWeylLift n σ hu (.mk _ f) =
+      .mk _ (iwahoriWeylLift u ((diagonalExtendedAffineWeylGroupMulEquiv n).symm f)) := by
+  simp [mapIwahoriWeylLift]
+
+/-- **The lifts are compatible with Kottwitz classes.** If the Kottwitz class of `c` in
+`π₁(GL_n) = ℤ ^ n ⧸ ℤΦ^∨` is that of the cocharacter `x`, the image of `c` for a uniformizer `u` has
+the Kottwitz invariant `-∑ i, x i`. -/
+theorem kottwitzInvariant_mapIwahoriWeylLift {Γ : Type*} [Monoid Γ] {v : Valuation R ℤᵐ⁰}
+    (hv : ∀ x, v (σ x) = v x) (hvu : v u = WithZero.exp (-1))
+    {c : (MonoidHom.id (diagonalRootDatum.{v} n).extendedAffineWeylGroup).TwistedConjClasses}
+    {x : ULift.{v} (Fin n) → ℤ}
+    (h : RootPairing.twistedConjClassesToCoinvariants
+      (μ := (1 : Γ →* (diagonalRootDatum.{v} n).Aut)) (fun _ ↦ rfl) c =
+        (diagonalRootDatum.{v} n).hodgeSharp 1 x) :
+    TwistedConjClasses.kottwitzInvariant hv (mapIwahoriWeylLift n σ hu c) = -∑ i, x i := by
+  obtain ⟨f, rfl⟩ := TwistedConjClasses.mk_surjective _ c
+  rw [RootPairing.twistedConjClassesToCoinvariants_mk, ← sub_eq_zero, ← map_sub,
+    hodgeSharp_diagonalRootDatum_one_eq_zero_iff] at h
+  rw [mapIwahoriWeylLift_mk, TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift hv hvu,
+    neg_inj, ← sub_eq_zero, ← h, ← Equiv.ulift.{v}.symm.sum_comp]
+  simp [Finset.sum_sub_distrib, ← Equiv.ulift.{v}.symm.sum_comp]
+
+end Map
 
 section Lift
 
@@ -123,23 +164,6 @@ theorem dominantNewtonPoint_eq_of_hasNewtonSlopes {Γ₀ : Type*}
   rw [← b.dominantNewtonPoint_mul_mul_inv (e w') (g := e (.inr τ⁻¹)) (by simp),
     b.dominantNewtonPoint_eq_tmul hx, b.dominantNewtonPoint_eq_tmul ht]
 
-variable (n σ) in
-/-- The map from the conjugacy classes of the Iwahori–Weyl group of `GL_n` to the `σ`-conjugacy
-classes of `GL_n(L)` which is given by the lifts for an element `u` fixed by `σ`. -/
-noncomputable def mapIwahoriWeylLift :
-    (MonoidHom.id (diagonalRootDatum.{v} n).extendedAffineWeylGroup).TwistedConjClasses →
-      (GeneralLinearGroup.map (n := Fin n) σ).TwistedConjClasses :=
-  TwistedConjClasses.map ((iwahoriWeylLift u).comp
-    (diagonalExtendedAffineWeylGroupMulEquiv.{v} n).symm.toMonoidHom) (by
-      ext1 g; simp [-map_iwahoriWeylLift, map_iwahoriWeylLift_of_apply_eq hu])
-
-/-- The class of `f` is sent to the class of its lift. -/
-@[simp]
-theorem mapIwahoriWeylLift_mk (f : (diagonalRootDatum.{v} n).extendedAffineWeylGroup) :
-    mapIwahoriWeylLift n σ hu (.mk _ f) =
-      .mk _ (iwahoriWeylLift u ((diagonalExtendedAffineWeylGroupMulEquiv n).symm f)) := by
-  simp [mapIwahoriWeylLift]
-
 /-- **The lifts are compatible with Newton points.** The Newton slopes of the image of a class `c`
 are the negatives of the coordinates of the dominant Newton point of `c`. -/
 theorem hasNewtonSlopes_mapIwahoriWeylLift (b : (diagonalRootDatum.{v} n).Base)
@@ -167,24 +191,6 @@ theorem hasNewtonSlopes_mapIwahoriWeylLift (b : (diagonalRootDatum.{v} n).Base)
   convert (TwistedConjClasses.hasNewtonSlopes_comp_equiv_iff (e.symm f).right.symm).2
     (hasNewtonSlopes_mk_iwahoriWeylLift hu hx) using 2 with i
   simp [TensorProduct.piScalarRight_apply, hτ, div_eq_mul_inv, mul_comm]
-
-/-- **The lifts are compatible with Kottwitz classes.** If the Kottwitz class of `c` in
-`π₁(GL_n) = ℤ ^ n ⧸ ℤΦ^∨` is that of the cocharacter `x`, the image of `c` for a uniformizer `u` has
-the Kottwitz invariant `-∑ i, x i`. -/
-theorem kottwitzInvariant_mapIwahoriWeylLift {Γ : Type*} [Monoid Γ] {v : Valuation L ℤᵐ⁰}
-    (hv : ∀ x, v (σ x) = v x) (hvu : v u = WithZero.exp (-1))
-    {c : (MonoidHom.id (diagonalRootDatum.{v} n).extendedAffineWeylGroup).TwistedConjClasses}
-    {x : ULift.{v} (Fin n) → ℤ}
-    (h : RootPairing.twistedConjClassesToCoinvariants
-      (μ := (1 : Γ →* (diagonalRootDatum.{v} n).Aut)) (fun _ ↦ rfl) c =
-        (diagonalRootDatum.{v} n).hodgeSharp 1 x) :
-    TwistedConjClasses.kottwitzInvariant hv (mapIwahoriWeylLift n σ hu c) = -∑ i, x i := by
-  obtain ⟨f, rfl⟩ := TwistedConjClasses.mk_surjective _ c
-  rw [RootPairing.twistedConjClassesToCoinvariants_mk, ← sub_eq_zero, ← map_sub,
-    hodgeSharp_diagonalRootDatum_one_eq_zero_iff] at h
-  rw [mapIwahoriWeylLift_mk, TwistedConjClasses.kottwitzInvariant_mk_iwahoriWeylLift hv hvu,
-    neg_inj, ← sub_eq_zero, ← h, ← Equiv.ulift.{v}.symm.sum_comp]
-  simp [Finset.sum_sub_distrib, ← Equiv.ulift.{v}.symm.sum_comp]
 
 /-- **Two lifts are `σ`-conjugate in `GL_n(L)` exactly when the elements have the same dominant
 Newton point.** Here `σ` fixes the element `u` which defines the lifts, preserves a valuation `v`
