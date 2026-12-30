@@ -92,19 +92,13 @@ bideterminant of `T`, taking values in `MvPolynomial (Φ × Fin N × L) R`. -/
 def firstColsJetPairing {R Φ L : Type*} [CommRing R] [Fintype Φ]
     {N p : ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ p)
     (T : ∀ τ : Φ, BoundedSSYT N (μ τ)) :
-    MvPolynomial (Φ × Fin N × (Fin p ⊕ L)) R →ₗ[R] MvPolynomial (Φ × Fin N × L) R where
-  toFun F := MvPolynomial.jetPairing
-    (∏ τ : Φ, MvPolynomial.rename (Sigma.mk τ)
-      (bideterminant (MvPolynomial (Φ × Fin N × L) R) (μ τ) (hμ τ) (ssytFilling (T τ))))
-    (inFirstCols F : MvPowerSeries ((_ : Φ) × Fin N × Fin p) (MvPolynomial (Φ × Fin N × L) R))
-  map_add' F G := by simp
-  map_smul' s F := by
-    simp only [map_smul, RingHom.id_apply]
-    have hsmul : (s • inFirstCols F : MvPolynomial ((_ : Φ) × Fin N × Fin p)
-        (MvPolynomial (Φ × Fin N × L) R)) =
-        (C s : MvPolynomial (Φ × Fin N × L) R) • inFirstCols F := by
-      rw [← algebraMap_eq, IsScalarTower.algebraMap_smul]
-    rw [hsmul, MvPolynomial.coe_smul, map_smul, smul_eq_mul, smul_eq_C_mul]
+    MvPolynomial (Φ × Fin N × (Fin p ⊕ L)) R →ₗ[R] MvPolynomial (Φ × Fin N × L) R :=
+  ((MvPolynomial.jetPairing
+      (∏ τ : Φ, MvPolynomial.rename (Sigma.mk τ)
+        (bideterminant (MvPolynomial (Φ × Fin N × L) R) (μ τ) (hμ τ) (ssytFilling (T τ)))) ∘ₗ
+    (MvPolynomial.coeToMvPowerSeries.algHom (MvPolynomial (Φ × Fin N × L) R)).toLinearMap
+      ).restrictScalars R) ∘ₗ
+  inFirstCols.toLinearMap
 
 /-- Defining formula of `firstColsJetPairing`. -/
 theorem firstColsJetPairing_apply {R Φ L : Type*} [CommRing R] [Fintype Φ]
@@ -117,7 +111,7 @@ theorem firstColsJetPairing_apply {R Φ L : Type*} [CommRing R] [Fintype Φ]
           (bideterminant (MvPolynomial (Φ × Fin N × L) R) (μ τ) (hμ τ) (ssytFilling (T τ))))
         (inFirstCols F : MvPowerSeries ((_ : Φ) × Fin N × Fin p)
           (MvPolynomial (Φ × Fin N × L) R)) := by
-  rfl
+  simp [firstColsJetPairing]
 
 /-- Applying `familyMvPolynomialSubst A (fromBlocks 1 0 0 B)` to `F'` transforms its first-column
 jet pairings by the multi-place Schur matrix `prodSchurMatrix μ (fun τ ↦ (A τ)ᵀ)` and applies
@@ -137,10 +131,6 @@ theorem firstColsJetPairing_familyMvPolynomialSubst_fromBlocks
   let b : (∀ τ : Φ, BoundedSSYT N (μ τ)) → MvPolynomial ((_ : Φ) × Fin N × Fin p) S :=
     fun U ↦ ∏ τ : Φ, MvPolynomial.rename (Sigma.mk τ)
       (bideterminant S (μ τ) (hμ τ) (ssytFilling (U τ)))
-  have hsplit := congrArg (fun f ↦ f F')
-    (inFirstCols_comp_familyMvPolynomialSubst_fromBlocks (R := R) (P := Fin p) A B)
-  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    AlgHom.coe_restrictScalars', mapAlgHom_apply] at hsplit
   have hmap_b (U : ∀ τ : Φ, BoundedSSYT N (μ τ)) : MvPolynomial.map φ (b U) = b U := by
     simp only [b, map_prod]
     refine Finset.prod_congr rfl fun τ _ ↦ ?_
@@ -153,7 +143,8 @@ theorem firstColsJetPairing_familyMvPolynomialSubst_fromBlocks
     simpa only [hmap_b U, ← MvPolynomial.coe_map] using
       MvPolynomial.map_jetPairing φ (b U)
         (inFirstCols F' : MvPowerSeries ((_ : Φ) × Fin N × Fin p) S)
-  rw [firstColsJetPairing_apply, hsplit, MvPolynomial.jetPairing_prodMvPolynomialMulLeft]
+  rw [firstColsJetPairing_apply, inFirstCols_familyMvPolynomialSubst_fromBlocks,
+    MvPolynomial.jetPairing_prodMvPolynomialMulLeft]
   have hA : (fun τ ↦ ((A τ).map (C : R →+* S))ᵀ) = fun τ ↦ ((A τ)ᵀ).map (C : R →+* S) :=
     funext fun _ ↦ Matrix.transpose_map.symm
   rw [hA, prodMvPolynomialMulLeft_prod_rename_bideterminant]
