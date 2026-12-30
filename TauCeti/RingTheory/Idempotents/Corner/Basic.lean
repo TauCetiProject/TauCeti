@@ -68,8 +68,8 @@ is `(1 - e)`.
 * `TauCeti.mem_cornerSubmodule_iff`: the fixed-point characterization of an idempotent corner.
 * `TauCeti.isProj_mulLeftRight_cornerSubmodule`: for idempotents `e` and `f`, the map
   `x ↦ e * x * f` is a projection onto `eAf`.
-* `AlgHom.cornerSubmoduleMap`: an algebra homomorphism restricts to a linear map between
-  the corresponding corner submodules, and the restriction is surjective when the map is.
+* `NonUnitalAlgHom.cornerSubmoduleMap`: a nonunital algebra homomorphism restricts to a linear map
+  between the corresponding corner submodules, and the restriction is surjective when the map is.
 * `AlgEquiv.map_cornerSubmodule`: an algebra equivalence `E` maps `eAf` onto the corner between
   `E e` and `E f`.
 * `TauCeti.mul_mem_cornerSubmodule`: the Peirce multiplication rule `(eAf)(fAg) ⊆ eAg`.
@@ -202,27 +202,29 @@ end Semiring
 
 end TauCeti
 
-namespace AlgHom
+namespace NonUnitalAlgHom
 
 open TauCeti
 
-variable {k A B : Type*} [CommSemiring k] [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
-  (φ : A →ₐ[k] B) (e f : A)
+variable {k A B : Type*} [Semiring k]
+  [NonUnitalSemiring A] [Module k A] [SMulCommClass k A A] [IsScalarTower k A A]
+  [NonUnitalSemiring B] [Module k B] [SMulCommClass k B B] [IsScalarTower k B B]
+  (φ : A →ₙₐ[k] B) (e f : A)
 
-/-- An algebra homomorphism intertwines multiplication on the left and right with
+/-- A nonunital algebra homomorphism intertwines multiplication on the left and right with
 multiplication by the images. -/
 theorem mulLeftRight_comp_toLinearMap :
     LinearMap.mulLeftRight k (φ e, φ f) ∘ₗ φ.toLinearMap =
       φ.toLinearMap ∘ₗ LinearMap.mulLeftRight k (e, f) :=
   LinearMap.ext fun x ↦ by simp only [LinearMap.comp_apply, LinearMap.mulLeftRight_apply,
-    AlgHom.toLinearMap_apply, map_mul]
+    NonUnitalAlgHom.coe_toLinearMap, map_mul]
 
-/-- An algebra homomorphism restricts to a linear map between corresponding corner submodules. -/
+/-- A nonunital algebra homomorphism restricts to a linear map between corresponding corners. -/
 def cornerSubmoduleMap :
     cornerSubmodule k e f →ₗ[k] cornerSubmodule k (φ e) (φ f) :=
-  φ.toLinearMap.restrict fun _ ⟨x, hx⟩ ↦
-    ⟨φ x, (LinearMap.congr_fun (φ.mulLeftRight_comp_toLinearMap e f) x).trans
-      (congrArg φ hx)⟩
+  φ.toLinearMap.restrict fun _ hx ↦ by
+    rw [cornerSubmodule_def] at hx ⊢
+    exact LinearMap.range_le_comap_range_of_comp_eq (φ.mulLeftRight_comp_toLinearMap e f).symm hx
 
 /-- On ambient elements the restricted corner map is the original algebra homomorphism. -/
 @[simp]
@@ -237,13 +239,13 @@ theorem ker_cornerSubmoduleMap :
       (LinearMap.ker φ.toLinearMap).comap (cornerSubmodule k e f).subtype := by
   rw [cornerSubmoduleMap, LinearMap.ker_restrict]
 
-/-- A surjective algebra homomorphism is surjective on the corresponding corner submodules. -/
+/-- A surjective nonunital algebra homomorphism is surjective on the corresponding corners. -/
 theorem cornerSubmoduleMap_surjective (hφ : Function.Surjective φ) :
     Function.Surjective (φ.cornerSubmoduleMap e f) :=
   (LinearMap.surjective_restrict_iff _).mpr
     (LinearMap.map_range_eq_range_of_comp_eq _ hφ (φ.mulLeftRight_comp_toLinearMap e f))
 
-end AlgHom
+end NonUnitalAlgHom
 
 /-- An algebra equivalence `E` maps the corner `eAf` onto the corner between `E e` and `E f`. No
 idempotency is needed. -/

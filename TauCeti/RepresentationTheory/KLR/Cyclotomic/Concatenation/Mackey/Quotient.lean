@@ -33,16 +33,18 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ) (n : ℕ)
 
 local notation "q" => CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n + 1) (Λ := Λ)
+local notation "qₙ" =>
+  (q : QuiverHeckeAlgebra P (n + 1) →ₙₐ[k] CyclotomicQuiverHeckeAlgebra P (n + 1) Λ)
 local notation "q₀" => CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n) (Λ := Λ)
 local notation "place" => blockMap P 0 n (n + 1) (by omega)
 local notation "E" => lastColorIdempotent P n
 local notation "C[" i "," j "]" => cornerSubmodule k (E i) (E j)
-local notation "D[" i "," j "]" => cornerSubmodule k (q (E i)) (q (E j))
+local notation "D[" i "," j "]" => cornerSubmodule k (qₙ (E i)) (qₙ (E j))
 local notation "J" =>
   Submodule.map (AlgHom.toLinearMap place) (LinearMap.ker (AlgHom.toLinearMap q₀))
 local notation "L" => blockCyclotomicRelations P Λ 0 n (n + 1) (by omega)
 local notation "rightRelations" => blockCyclotomicRightRelations P Λ 0 n (n + 1) (by omega)
-local notation "cornerMap[" i "," j "]" => AlgHom.cornerSubmoduleMap q (E i) (E j)
+local notation "cornerMap[" i "," j "]" => NonUnitalAlgHom.cornerSubmoduleMap qₙ (E i) (E j)
 local notation "cut[" i "," j "]" => LinearMap.mulLeftRight k (E i, E j)
 
 private theorem cut_mem_mul_placedIdeal (i j : I) {x : QuiverHeckeAlgebra P (n + 1)}
@@ -113,7 +115,7 @@ theorem ker_lastColorCornerQuotientMap {i j : I} (hij : i ≠ j) :
     LinearMap.ker (cornerMap[i,j]) =
       (C[i,j] * J ⊔ J * C[i,j]).comap C[i,j].subtype := by
   ext x
-  rw [AlgHom.ker_cornerSubmoduleMap, Submodule.mem_comap,
+  rw [NonUnitalAlgHom.ker_cornerSubmoduleMap, Submodule.mem_comap,
     Submodule.mem_comap, LinearMap.mem_ker, Submodule.subtype_apply]
   exact mkAlgHom_eq_zero_iff_mem_lastColorCornerRelations P Λ n hij x.property
 
@@ -123,12 +125,13 @@ def lastColorCornerQuotientEquiv {i j : I} (hij : i ≠ j) :
     (C[i,j] ⧸ (C[i,j] * J ⊔ J * C[i,j]).comap C[i,j].subtype) ≃ₗ[k] D[i,j] :=
   Submodule.quotEquivOfEq _ _ (ker_lastColorCornerQuotientMap P Λ n hij).symm ≪≫ₗ
     (cornerMap[i,j]).quotKerEquivOfSurjective
-      (AlgHom.cornerSubmoduleMap_surjective q (E i) (E j)
+      (NonUnitalAlgHom.cornerSubmoduleMap_surjective qₙ (E i) (E j)
         CyclotomicQuiverHeckeAlgebra.mkAlgHom_surjective)
 
+-- Simplify the representative formulas before simp rewrites the coercion in the corner indices.
 /-- The corner quotient equivalence sends the class of an ordinary corner element to its
 cyclotomic image in the bundled corner. -/
-@[simp]
+@[simp↓]
 theorem lastColorCornerQuotientEquiv_apply_mk {i j : I} (hij : i ≠ j) (x : C[i,j]) :
     lastColorCornerQuotientEquiv P Λ n hij (Submodule.Quotient.mk x) = cornerMap[i,j] x := by
   rw [lastColorCornerQuotientEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
@@ -136,7 +139,7 @@ theorem lastColorCornerQuotientEquiv_apply_mk {i j : I} (hij : i ≠ j) (x : C[i
 
 /-- The inverse sends the cyclotomic image of an ordinary corner element to its quotient
 class. In particular the class is independent of the choice of lift. -/
-@[simp]
+@[simp↓]
 theorem lastColorCornerQuotientEquiv_symm_apply {i j : I} (hij : i ≠ j)
     (x : C[i,j]) :
     (lastColorCornerQuotientEquiv P Λ n hij).symm (cornerMap[i,j] x) =
