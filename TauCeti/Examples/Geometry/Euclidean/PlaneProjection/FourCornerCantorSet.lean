@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Real.OfDigits
-public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Topology.Connected.HausdorffMeasure
+import TauCeti.Analysis.Real.OfDigits
 import TauCeti.Geometry.Euclidean.PlaneProjection.Length
 import TauCeti.Geometry.Euclidean.PlaneProjection.SelfSimilar
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CantorSet
@@ -51,8 +50,9 @@ theorem isCompact_quarterCantorSet : IsCompact quarterCantorSet := by
   exact isCompact_pi_infinite (s := fun _ ↦ {e : Fin 4 | e = 0 ∨ e = 3}) fun _ ↦
     (toFinite _).isCompact
 
+@[simp]
 theorem zero_mem_quarterCantorSet : 0 ∈ quarterCantorSet :=
-  ⟨fun _ ↦ 0, fun _ ↦ .inl rfl, by simp [Real.ofDigits, Real.ofDigitsTerm]⟩
+  ⟨fun _ ↦ 0, fun _ ↦ .inl rfl, Real.ofDigits_const_zero⟩
 
 /-- An element of `quarterCantorSet` is another one with a digit `0` or `3` put in front of its
 expansion. -/
@@ -85,9 +85,8 @@ theorem dimH_quarterCantorSet : dimH quarterCantorSet = ENNReal.ofReal (1 / 2) :
       (exists_congr fun y ↦ and_congr_right fun _ ↦ ?_)
     · rw [eq_comm]
       simp
-    · rw [eq_comm, show ((3 : Fin 4) : ℕ) = 3 from rfl]
-      push_cast
-      ring_nf
+    · rw [eq_comm]
+      norm_num [Fin.coe_ofNat_eq_mod, mul_add]
 
 theorem isTotallyDisconnected_quarterCantorSet : IsTotallyDisconnected quarterCantorSet := by
   refine isTotallyDisconnected_of_hausdorffMeasure_lt_top (d := (3 / 4 : NNReal))
@@ -120,19 +119,28 @@ theorem isTotallyDisconnected_fourCornerCantorSet : IsTotallyDisconnected fourCo
   exact isTotallyDisconnected_quarterCantorSet _ (image_subset_iff.2 fun z hz ↦ ht hz i)
     (htp.image (fun z ↦ z i) (by fun_prop)) (mem_image_of_mem _ hx) (mem_image_of_mem _ hy)
 
-/-- The digit vectors with coordinates in `{0, 3}`: the four corners. -/
-private def corners : Finset (Fin 2 → Fin 4) :=
+/-- The digit vectors of the four-corner Cantor set: both coordinates are `0` or `3`. -/
+def fourCornerDigits : Finset (Fin 2 → Fin 4) :=
   {d | ∀ i, d i = 0 ∨ d i = 3}
 
-private theorem card_corners : corners.card = 4 := by
+@[simp]
+theorem mem_fourCornerDigits_iff {d : Fin 2 → Fin 4} :
+    d ∈ fourCornerDigits ↔ ∀ i, d i = 0 ∨ d i = 3 := by
+  simp [fourCornerDigits]
+
+/-- The four-corner Cantor set has four digit vectors. -/
+@[simp]
+theorem card_fourCornerDigits : fourCornerDigits.card = 4 := by
   decide
 
-/-- The four-corner Cantor set is the union of its four copies of a quarter of its size. -/
-private theorem iUnion_corners : ⋃ d ∈ corners, (fun x : EuclideanSpace ℝ (Fin 2) ↦
-    ((4 : ℕ) : ℝ)⁻¹ • (x + WithLp.toLp 2 fun j ↦ ((d j : ℕ) : ℝ))) '' fourCornerCantorSet =
-      fourCornerCantorSet := by
+/-- **The four-corner Cantor set is self-similar**: it is the union of its four copies of a quarter
+of its size, one for each digit vector in `fourCornerDigits`. -/
+theorem iUnion_image_fourCornerCantorSet :
+    ⋃ d ∈ fourCornerDigits, (fun x : EuclideanSpace ℝ (Fin 2) ↦
+      (4 : ℝ)⁻¹ • (x + WithLp.toLp 2 fun j ↦ ((d j : ℕ) : ℝ))) '' fourCornerCantorSet =
+        fourCornerCantorSet := by
   ext x
-  simp only [mem_iUnion, exists_prop, corners, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [mem_iUnion, exists_prop, mem_fourCornerDigits_iff]
   constructor
   · rintro ⟨d, hd, y, hy, rfl⟩ i
     exact mem_quarterCantorSet_iff_exists_digit.2 ⟨d i, hd i, y i, hy i, by simp [mul_add]⟩
@@ -144,8 +152,9 @@ private theorem iUnion_corners : ⋃ d ∈ corners, (fun x : EuclideanSpace ℝ 
 
 /-- The four-corner Cantor set has Hausdorff dimension `1`. -/
 theorem dimH_fourCornerCantorSet : dimH fourCornerCantorSet = 1 := by
-  rw [dimH_digitRestricted_euclideanSpace (m := 4) (by norm_num) corners
-    isCompact_fourCornerCantorSet ⟨0, zero_mem_fourCornerCantorSet⟩ iUnion_corners, card_corners,
+  rw [dimH_digitRestricted_euclideanSpace (m := 4) (by norm_num) fourCornerDigits
+    isCompact_fourCornerCantorSet ⟨0, zero_mem_fourCornerCantorSet⟩
+    (by simpa only [Nat.cast_ofNat] using iUnion_image_fourCornerCantorSet), card_fourCornerDigits,
     div_self (Real.log_pos (by norm_num)).ne', ENNReal.ofReal_one]
 
 /-- **The projections of the four-corner Cantor set have length zero in almost every direction.**
@@ -154,12 +163,13 @@ Its Hausdorff dimension is `1`, so in Marstrand's theorem
 `1 ≤ dimH A`. -/
 theorem ae_volume_image_planeLineProj_fourCornerCantorSet :
     ∀ᵐ θ, volume (planeLineProj θ '' fourCornerCantorSet) = 0 := by
-  refine ae_volume_image_planeLineProj_eq_zero_of_iUnion_image_eq (ι := corners) (r := 4⁻¹)
+  refine isCompact_fourCornerCantorSet.ae_volume_image_planeLineProj_eq_zero_of_iUnion_image_eq
+    (ι := fourCornerDigits) (r := 4⁻¹)
     (b := fun d ↦ (4 : ℝ)⁻¹ • WithLp.toLp 2 fun j ↦ ((d.val j : ℕ) : ℝ))
-    isCompact_fourCornerCantorSet isTotallyDisconnected_fourCornerCantorSet
-    (by norm_num [abs_of_pos]) (by rw [Fintype.card_coe, card_corners]; norm_num [abs_of_pos]) ?_
-  conv_rhs => rw [← iUnion_corners]
-  simp only [iUnion_subtype, smul_add, Nat.cast_ofNat]
+    isTotallyDisconnected_fourCornerCantorSet (by norm_num [abs_of_pos])
+    (by rw [Fintype.card_coe, card_fourCornerDigits]; norm_num [abs_of_pos]) ?_
+  conv_rhs => rw [← iUnion_image_fourCornerCantorSet]
+  simp only [iUnion_subtype, smul_add]
 
 /-- The Favard length of the four-corner Cantor set is zero. -/
 example : ∫⁻ θ in Ico 0 π, volume (planeLineProj θ '' fourCornerCantorSet) = 0 := by
@@ -200,9 +210,7 @@ example : 0 < volume (planeLineProj (Real.arctan (1 / 2)) '' fourCornerCantorSet
   have hc : Real.cos (Real.arctan (1 / 2)) = 2 * s := by
     rw [hs, Real.sin_arctan, Real.cos_arctan]
     ring
-  have hs₀ : 0 < s := by
-    rw [hs, Real.sin_arctan]
-    positivity
+  have hs₀ : 0 < s := Real.sin_arctan_pos.2 (by norm_num)
   have hsub : Icc 0 (s * 3) ⊆ planeLineProj (Real.arctan (1 / 2)) '' fourCornerCantorSet := by
     intro u hu
     obtain ⟨x, hx, y, hy, hxy⟩ := exists_two_mul_add_eq (t := u / (s * 3))

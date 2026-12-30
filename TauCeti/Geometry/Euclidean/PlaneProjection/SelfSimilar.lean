@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Geometry.Euclidean.PlaneProjection.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.CosSub
 import TauCeti.MeasureTheory.Covering.Besicovitch
-import TauCeti.MeasureTheory.Measure.DisjointUnion
+import TauCeti.MeasureTheory.Group.DisjointTranslates
+import TauCeti.MeasureTheory.Measure.Haar.SmulAdd
 import TauCeti.Topology.Connected.TotallyDisconnected
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Interior
 import TauCeti.Topology.Order.IntermediateValue
 
@@ -19,10 +20,10 @@ import TauCeti.Topology.Order.IntermediateValue
 # Projections of self-similar sets of similarity dimension at most one
 
 Let `K` be a compact totally disconnected set in the Euclidean plane that is the union of its images
-under the homotheties `x ↦ r • x + b i`, `i ∈ ι`, where `|r| < 1` and `#ι * |r| ≤ 1`; that is, the
-similarity dimension of the system is at most `1`. Then the projection of `K` onto the line in the
-direction `(cos θ, sin θ)` has length zero for almost every `θ`
-(`TauCeti.ae_volume_image_planeLineProj_eq_zero_of_iUnion_image_eq`).
+under the maps `x ↦ r • x + b i`, `i ∈ ι`, where `|r| < 1` and `#ι * |r| ≤ 1`. If `r ≠ 0` and `ι` is
+not empty, the last condition says that the similarity dimension of the system is at most `1`. Then
+the projection of `K` onto the line in the direction `(cos θ, sin θ)` has length zero for almost
+every `θ` (`IsCompact.ae_volume_image_planeLineProj_eq_zero_of_iUnion_image_eq`).
 
 The four-corner Cantor set, with `r = 1 / 4` and four maps, is of this kind and has Hausdorff
 dimension `1`. So Marstrand's theorem, that a compact set of dimension greater than `1` has
@@ -34,22 +35,27 @@ cannot be dropped.
 ## The proof
 
 Let `T` be the projection of `K` in the direction `θ`, and suppose that it has positive length. It
-is the union of its images under the maps `x ↦ r * x + planeLineProj θ (b i)`, whose lengths add up
-to at most that of `T`, so these images overlap in null sets. Iterating, `T` and its translate by
-`planeLineProj θ z` overlap in a null set for every `z` in a set `Z` of vectors of the plane that
-does not depend on `θ`: the differences of the positions of the pieces of `K` at each level,
-rescaled to unit size. A compact set of positive length meets its small translates in sets of
-positive length, so `|planeLineProj θ z| ≥ δ` for all `z ∈ Z` and some `δ > 0`.
+is the attractor of the maps `x ↦ r * x + planeLineProj θ (b i)`, whose ratios then add up to `1`,
+so its images under these maps overlap in null sets
+(`TauCeti.IFS.IsAttractor.hausdorffMeasure_image_inter_eq_zero`). Let `Z` be the set of the vectors
+`z` of the plane such that, in every direction `θ` in which the projection `T` has positive length,
+`T` and its translate by `planeLineProj θ z` overlap in a null set. By induction on the level, `Z`
+contains the differences of the positions of two different pieces of `K` of the same level, rescaled
+to unit size. A compact set of positive length overlaps its small translates in sets of positive
+length, so for each such `θ` there is `δ > 0` with `|planeLineProj θ z| ≥ δ` for all `z ∈ Z`. Hence
+the directions in which the projection of `K` has positive length are covered by the countably many
+sets `S k`, `k ∈ ℕ`, where `S k` consists of those of them in which
+`|planeLineProj θ z| ≥ 1 / (k + 1)` for all `z ∈ Z`. It remains to show that each `S k` is null.
 
-On the other hand `T` has nonempty interior, being self-similar of similarity dimension `1`
-(`TauCeti.IFS.IsAttractor.interior_nonempty_iff_hausdorffMeasure_pos`). As `K` is totally
-disconnected, the projection is not injective on `K`. Let `x ≠ y` be points of `K` with the same
-projection. The pieces of level `n` containing them give `z ∈ Z` with
+Let `θ ∈ S k` and `δ = 1 / (k + 1)`. The projection `T` has nonempty interior, being self-similar of
+similarity dimension `1` (`TauCeti.IFS.IsAttractor.interior_nonempty_iff_hausdorffMeasure_pos`). As
+`K` is totally disconnected, the projection is not injective on `K`. Let `x ≠ y` be points of `K`
+with the same projection. The pieces of level `n` containing them give `z ∈ Z` with
 `z = r⁻¹ ^ n • (x - y) + O(1)`, so the norm of `z` is arbitrarily large while `planeLineProj θ z`
 stays bounded. Hence there is a direction at distance `O(1 / ‖z‖)` from `θ` in which the projection
 of `z` vanishes, and in the directions within `δ / ‖z‖` of it the projection of `z` is smaller than
-`δ`. So the set of the directions in which `|planeLineProj θ z| ≥ δ` for all `z ∈ Z` is porous, and
-null by Lebesgue's density theorem.
+`δ`, so none of them is in `S k`. So `S k` has holes of comparable size at arbitrarily small
+distances from each of its points: it is porous, and null by Lebesgue's density theorem.
 
 Bishop and Peres state the theorem for the four-corner Cantor set.
 
@@ -76,90 +82,48 @@ section Line
 
 variable {ι : Type*} {r : ℝ} {d : ι → ℝ} {T : Set ℝ}
 
-/-- An affine map of slope `r` multiplies lengths by `|r|`. -/
-private theorem volume_image_mul_add (r a : ℝ) (s : Set ℝ) :
-    volume ((fun x ↦ r * x + a) '' s) = ENNReal.ofReal |r| * volume s := by
-  rw [← image_image (· + a) (r * ·) s, image_add_right, measure_preimage_add_right]
-  exact (Measure.addHaar_smul volume r s).trans (by rw [finrank_self, pow_one])
-
-variable [Fintype ι]
-
-/-- The lengths of the images of `T` under the maps `x ↦ r * x + d i` add up to `#ι * |r|` times the
-length of `T`. -/
-private theorem sum_volume_image_mul_add (r : ℝ) (d : ι → ℝ) (T : Set ℝ) :
-    ∑ i, volume ((fun x ↦ r * x + d i) '' T) =
-      ENNReal.ofReal (Fintype.card ι * |r|) * volume T := by
-  simp [volume_image_mul_add, ENNReal.ofReal_mul, mul_assoc]
-
-/-- If `T` has positive length, the ratios of the maps of its system add up to at least one. -/
-private theorem card_mul_eq_one (hT : IsCompact T) (h₀ : volume T ≠ 0)
-    (hinv : ⋃ i, (fun x ↦ r * x + d i) '' T = T) (hr : Fintype.card ι * |r| ≤ 1) :
-    Fintype.card ι * |r| = 1 := by
-  refine hr.antisymm ?_
-  have h : 1 * volume T ≤ ENNReal.ofReal (Fintype.card ι * |r|) * volume T := by
-    calc 1 * volume T = volume (⋃ i, (fun x ↦ r * x + d i) '' T) := by rw [hinv, one_mul]
-      _ ≤ ∑ i, volume ((fun x ↦ r * x + d i) '' T) := measure_iUnion_fintype_le _ _
-      _ = _ := sum_volume_image_mul_add r d T
-  exact ENNReal.one_le_ofReal.1 ((ENNReal.mul_le_mul_iff_left h₀ hT.measure_ne_top).1 h)
-
-/-- The images of `T` under the maps of its system overlap in null sets, because their lengths add
-up to at most the length of `T`. -/
-private theorem pairwise_aedisjoint_image (hT : IsCompact T)
-    (hinv : ⋃ i, (fun x ↦ r * x + d i) '' T = T) (hr : Fintype.card ι * |r| ≤ 1) :
-    Pairwise (AEDisjoint volume on fun i ↦ (fun x ↦ r * x + d i) '' T) := by
-  have hc (i : ι) : IsCompact ((fun x ↦ r * x + d i) '' T) := hT.image (by fun_prop)
-  refine pairwise_aedisjoint_of_sum_measure_le (fun i ↦ (hc i).measurableSet.nullMeasurableSet)
-    (fun i ↦ (hc i).measure_ne_top) ?_
-  rw [hinv, sum_volume_image_mul_add]
-  exact mul_le_of_le_one_left' (ENNReal.ofReal_le_one.2 hr)
-
-omit [Fintype ι] in
-/-- If the image of `T` under the map with translation part `d j` and the translate by `a` of the
-image with translation part `d i` overlap in a null set, then so do `T` and its translate by
-`r⁻¹ * (a + d i - d j)`, as one sees by applying the inverse of the former map. -/
-private theorem aedisjoint_image_add (hr₀ : r ≠ 0) {i j : ι} {a : ℝ}
-    (h : AEDisjoint volume ((fun x ↦ r * x + d j) '' T)
-      ((· + a) '' ((fun x ↦ r * x + d i) '' T))) :
-    AEDisjoint volume T ((· + r⁻¹ * (a + d i - d j)) '' T) := by
-  have hsub : (fun x ↦ r * x + d j) '' (T ∩ (· + r⁻¹ * (a + d i - d j)) '' T) ⊆
-      (fun x ↦ r * x + d j) '' T ∩ (· + a) '' ((fun x ↦ r * x + d i) '' T) := by
-    rintro _ ⟨x, ⟨hx, y, hy, rfl⟩, rfl⟩
-    refine ⟨mem_image_of_mem _ hx, _, mem_image_of_mem _ hy, ?_⟩
-    simp only
-    field_simp
-    ring
-  have := measure_mono_null hsub h
-  rw [volume_image_mul_add, mul_eq_zero] at this
-  exact this.resolve_left (by simpa using hr₀)
-
-/-- A compact set of positive length meets its small translates in a set of positive length. -/
-private theorem exists_pos_forall_aedisjoint_le (hT : IsCompact T) (h₀ : volume T ≠ 0) :
-    ∃ δ > 0, ∀ a, AEDisjoint volume T ((· + a) '' T) → δ ≤ |a| := by
-  have hlim := tendsto_measure_vadd_sdiff_isCompact_isClosed (μ := volume) hT hT.isClosed
-  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1
-    (hlim.eventually_lt_const (pos_iff_ne_zero.2 h₀))
-  refine ⟨δ, hδ, fun a ha ↦ not_lt.1 fun hlt ↦ (h (y := a) (by simpa using hlt)).ne ?_⟩
-  have himage : a +ᵥ T = (· + a) '' T := by simp_rw [← image_vadd, vadd_eq_add, add_comm]
-  rw [himage, ha.measure_sdiff_right, image_add_right, measure_preimage_add_right]
-
-/-- If `T` has positive length, then it has nonempty interior. -/
-private theorem interior_nonempty_of_volume_ne_zero (hT : IsCompact T) (h₀ : volume T ≠ 0)
-    (hr₀ : r ≠ 0) (hr₁ : |r| < 1) (hinv : ⋃ i, (fun x ↦ r * x + d i) '' T = T)
-    (hr : Fintype.card ι * |r| ≤ 1) : (interior T).Nonempty := by
-  have hdist (i : ι) (x y : ℝ) : dist (r * x + d i) (r * y + d i) = |r| * dist x y := by
-    rw [dist_add_right, Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul]
+/-- If a compact set `T` of positive length is the union of its images under the maps
+`x ↦ r * x + d i`, where `|r| < 1` and `#ι * |r| ≤ 1`, then these maps form a similarity system with
+attractor `T`, and their ratios add up to `1`. -/
+private theorem exists_isAttractor [Fintype ι] (hT : IsCompact T) (h₀ : volume T ≠ 0)
+    (hr₁ : |r| < 1) (hinv : ⋃ i, (fun x ↦ r * x + d i) '' T = T) (hr : Fintype.card ι * |r| ≤ 1) :
+    ∃ F : IFS ι ℝ, (∀ i, F i = fun x ↦ r * x + d i) ∧ F.IsSimilarity ∧ F.IsAttractor T ∧
+      ∑ i, F.ratio i ^ (1 : ℝ) = 1 := by
+  have hr₀ : r ≠ 0 := by
+    rintro rfl
+    rw [← hinv] at h₀
+    exact h₀ (measure_iUnion_null fun i ↦ measure_mono_null (t := {d i})
+      (by rintro _ ⟨x, -, rfl⟩; simp) (by simp))
+  have hdist (i : ι) (x y : ℝ) :
+      dist (r * x + d i) (r * y + d i) = (‖r‖₊ : ℝ) * dist x y := by
+    rw [coe_nnNorm, Real.norm_eq_abs, dist_add_right, Real.dist_eq, Real.dist_eq, ← mul_sub,
+      abs_mul]
   let F : IFS ι ℝ :=
     { toFun := fun i x ↦ r * x + d i
       ratio := fun _ ↦ ‖r‖₊
-      ratio_pos := fun _ ↦ by simpa using hr₀
+      ratio_pos := fun _ ↦ nnNorm_pos.2 hr₀
       ratio_lt_one := fun _ ↦ by simpa [← NNReal.coe_lt_coe] using hr₁
       lipschitz := fun i ↦ LipschitzWith.of_dist_le_mul fun x y ↦ (hdist i x y).le }
-  have hF : F.IsSimilarity := ⟨hdist⟩
-  have hK : F.IsAttractor T := ⟨hT, nonempty_of_measure_ne_zero h₀, hinv⟩
-  refine (hK.interior_nonempty_iff_hausdorffMeasure_pos hF ?_).2 ?_
-  · rw [← NNReal.coe_inj]
-    simpa [F] using card_mul_eq_one hT h₀ hinv hr
-  · simpa [hausdorffMeasure_real, pos_iff_ne_zero] using h₀
+  have hF : F.IsAttractor T := ⟨hT, nonempty_of_measure_ne_zero h₀, hinv⟩
+  refine ⟨F, fun i ↦ rfl, ⟨hdist⟩, hF, le_antisymm ?_ (hF.one_le_sum_ratio_rpow ?_)⟩
+  · rw [← NNReal.coe_le_coe]
+    simpa [F] using hr
+  · rwa [hausdorffMeasure_real]
+
+/-- If the translate by `a` of the image of `T` under the map with translation part `d i` and the
+image of `T` under the map with translation part `d j` overlap in a null set, then so do the
+translate of `T` by `r⁻¹ * (a + d i - d j)` and `T`, as one sees by applying the inverse of the
+latter map. -/
+private theorem aedisjoint_vadd (hr₀ : r ≠ 0) {i j : ι} {a : ℝ}
+    (h : AEDisjoint volume (a +ᵥ (fun x ↦ r * x + d i) '' T) ((fun x ↦ r * x + d j) '' T)) :
+    AEDisjoint volume ((r⁻¹ * (a + d i - d j)) +ᵥ T) T := by
+  refine (h.preimage (Measure.quasiMeasurePreserving_smulAddMap volume hr₀ (d j))).mono ?_
+    fun x hx ↦ ⟨x, hx, by simp⟩
+  rintro _ ⟨x, hx, rfl⟩
+  refine ⟨r * x + d i, mem_image_of_mem _ hx, ?_⟩
+  simp only [vadd_eq_add, smulAddMap_apply, smul_eq_mul]
+  field_simp
+  ring
 
 end Line
 
@@ -170,11 +134,15 @@ end Line
 `r⁻¹ ^ n • (x - y)` differs from an element of `Z`, or from `0`, by a difference of points of
 `K`. -/
 private theorem exists_pow_smul_sub_sub_mem {ι E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {K : Set E} {r : ℝ} {b : ι → E} (hr₀ : r ≠ 0)
+    [NormedSpace ℝ E] {K : Set E} {r : ℝ} {b : ι → E}
     (hinv : ⋃ i, (fun x ↦ r • x + b i) '' K = K)
     {Z : Set E} (hZ : ∀ z ∈ insert 0 Z, ∀ i j, z ≠ 0 ∨ i ≠ j → r⁻¹ • (z + b i - b j) ∈ Z)
     {x y : E} (hx : x ∈ K) (hy : y ∈ K) (n : ℕ) :
     ∃ x' ∈ K, ∃ y' ∈ K, r⁻¹ ^ n • (x - y) - (x' - y') ∈ insert 0 Z := by
+  rcases eq_or_ne r 0 with rfl | hr₀
+  · cases n with
+    | zero => exact ⟨x, hx, y, hy, by simp⟩
+    | succ n => exact ⟨x, hx, x, hx, by simp⟩
   induction n with
   | zero => exact ⟨x, hx, y, hy, by simp⟩
   | succ n ih =>
@@ -216,7 +184,7 @@ private theorem volume_eq_zero_of_forall_exists_lt_norm {S : Set ℝ}
   refine ⟨δ / M, by positivity, hlim.frequently (Eventually.of_forall fun n ↦ ?_).frequently⟩
   -- The direction orthogonal to `z n` closest to `θ`.
   obtain ⟨φ, hφ⟩ := exists_planeLineProj_eq_norm_mul_cos (z n)
-  obtain ⟨y, hy, hθy⟩ := exists_cos_eq_zero_abs_sub_le (θ - φ)
+  obtain ⟨y, hy, hθy⟩ := Real.exists_cos_eq_zero_abs_sub_le (θ - φ)
   have hθy' : |θ - (φ + y)| ≤ π / 2 * R / ‖z n‖ := by
     rw [le_div_iff₀ (hz₀ n), ← sub_sub]
     have := hzR n
@@ -268,7 +236,7 @@ private theorem exists_mem_lt_norm_abs_planeLineProj_le (hr₀ : r ≠ 0) (hr₁
       exact (one_lt_inv₀ (abs_pos.2 hr₀)).2 hr₁)).atTop_mul_const
         (norm_pos_iff.2 (sub_ne_zero.2 hne))
   obtain ⟨n, hn⟩ := (hlim.eventually_gt_atTop (max M 0 + (R + R))).exists
-  obtain ⟨x', hx', y', hy', hz⟩ := exists_pow_smul_sub_sub_mem hr₀ hinv hZ hx hy n
+  obtain ⟨x', hx', y', hy', hz⟩ := exists_pow_smul_sub_sub_mem hinv hZ hx hy n
   have hR' : ‖x' - y'‖ ≤ R + R := (norm_sub_le _ _).trans (add_le_add (hR _ hx') (hR _ hy'))
   have hnorm : max M 0 < ‖r⁻¹ ^ n • (x - y) - (x' - y')‖ := by
     have := norm_sub_norm_le (r⁻¹ ^ n • (x - y)) (x' - y')
@@ -276,15 +244,16 @@ private theorem exists_mem_lt_norm_abs_planeLineProj_le (hr₀ : r ≠ 0) (hr₁
     linarith
   refine ⟨_, hz.resolve_left (norm_pos_iff.1 ((le_max_right _ _).trans_lt hnorm)),
     (le_max_left _ _).trans_lt hnorm, ?_⟩
-  rw [map_sub, map_smul, map_sub, hxy, sub_self, smul_zero, zero_sub, abs_neg, ← Real.norm_eq_abs]
+  have hproj : planeLineProj θ (r⁻¹ ^ n • (x - y) - (x' - y')) = -planeLineProj θ (x' - y') := by
+    simp [map_sub, map_smul, hxy]
+  rw [hproj, abs_neg, ← Real.norm_eq_abs]
   exact ((planeLineProj θ).le_opNorm _).trans (by rwa [norm_planeLineProj, one_mul])
 
 /-- **Projections of self-similar sets of similarity dimension at most one.** Let `K` be a compact
-totally disconnected set in the plane that is the union of its images under the finitely many
-homotheties `x ↦ r • x + b i`, where `|r| < 1` and the number of maps is at most `|r|⁻¹`. Then the
-projection of `K` onto the line in the direction `(cos θ, sin θ)` has length zero for almost every
-`θ`. -/
-theorem ae_volume_image_planeLineProj_eq_zero_of_iUnion_image_eq (hK : IsCompact K)
+totally disconnected set in the plane that is the union of its images under the finitely many maps
+`x ↦ r • x + b i`, `i ∈ ι`, where `|r| < 1` and `#ι * |r| ≤ 1`. Then the projection of `K` onto the
+line in the direction `(cos θ, sin θ)` has length zero for almost every `θ`. -/
+theorem _root_.IsCompact.ae_volume_image_planeLineProj_eq_zero_of_iUnion_image_eq (hK : IsCompact K)
     (hKd : IsTotallyDisconnected K) (hr₁ : |r| < 1) (hr : Fintype.card ι * |r| ≤ 1)
     (hinv : ⋃ i, (fun x ↦ r • x + b i) '' K = K) :
     ∀ᵐ θ, volume (planeLineProj θ '' K) = 0 := by
@@ -299,32 +268,38 @@ theorem ae_volume_image_planeLineProj_eq_zero_of_iUnion_image_eq (hK : IsCompact
   have hinvT (θ : ℝ) := iUnion_image_planeLineProj θ hinv
   -- The translations that separate, up to a null set, every projection of positive length.
   let Z : Set (EuclideanSpace ℝ (Fin 2)) := {z | ∀ θ, volume (planeLineProj θ '' K) ≠ 0 →
-    AEDisjoint volume (planeLineProj θ '' K)
-      ((· + planeLineProj θ z) '' (planeLineProj θ '' K))}
+    AEDisjoint volume (planeLineProj θ z +ᵥ planeLineProj θ '' K) (planeLineProj θ '' K)}
   have hZ : ∀ z ∈ insert 0 Z, ∀ i j, z ≠ 0 ∨ i ≠ j → r⁻¹ • (z + b i - b j) ∈ Z := by
     intro z hz i j hij θ hθ
+    obtain ⟨F, hF, -, hFT, hF₁⟩ := exists_isAttractor (hT θ) hθ hr₁ (hinvT θ) hr
     simp only [map_smul, map_sub, map_add, smul_eq_mul]
-    refine aedisjoint_image_add (d := fun i ↦ planeLineProj θ (b i)) hr₀ ?_
+    refine aedisjoint_vadd (d := fun i ↦ planeLineProj θ (b i)) hr₀ ?_
+    rw [← hF, ← hF]
     rcases eq_or_ne z 0 with rfl | hz₀
-    · simpa using pairwise_aedisjoint_image (hT θ) (hinvT θ) hr (hij.resolve_left (by simp)).symm
-    · have hsub (i : ι) := (subset_iUnion (fun i ↦ (fun t ↦ r * t + planeLineProj θ (b i)) ''
-        (planeLineProj θ '' K)) i).trans (hinvT θ).subset
-      exact (hz.resolve_left hz₀ θ hθ).mono (hsub j) (image_mono (hsub i))
+    · simpa [AEDisjoint, hausdorffMeasure_real] using
+        hFT.hausdorffMeasure_image_inter_eq_zero hF₁ (hij.resolve_left (by simp))
+    · exact (hz.resolve_left hz₀ θ hθ).mono (vadd_set_mono (hFT.image_subset i))
+        (hFT.image_subset j)
   obtain ⟨R, hR⟩ := hK.isBounded.exists_norm_le
-  -- The directions whose projection overlaps all its translates by less than `(k + 1)⁻¹`.
+  -- The directions in which the projection has positive length and the projections of the vectors
+  -- in `Z` are bounded below by `(k + 1)⁻¹`.
   let S (k : ℕ) : Set ℝ := {θ | volume (planeLineProj θ '' K) ≠ 0 ∧
     ∀ z ∈ Z, 1 / ((k : ℝ) + 1) ≤ |planeLineProj θ z|}
   refine measure_mono_null (t := ⋃ k, S k) (fun θ hθ ↦ ?_) (measure_iUnion_null fun k ↦ ?_)
-  · obtain ⟨δ, hδ, h⟩ := exists_pos_forall_aedisjoint_le (hT θ) hθ
+  · obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1
+      ((hT θ).eventually_not_aedisjoint_vadd (hT θ).isClosed hθ)
     obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
-    exact mem_iUnion.2 ⟨k, hθ, fun z hz ↦ hk.le.trans (h _ (hz θ hθ))⟩
+    refine mem_iUnion.2 ⟨k, hθ, fun z hz ↦ hk.le.trans (not_lt.1 fun hlt ↦ ?_)⟩
+    exact h (by simpa using hlt) (hz θ hθ)
   refine volume_eq_zero_of_forall_exists_lt_norm (R := R + R) (by positivity)
     (fun θ hθ ↦ hθ.2) fun θ hθ M ↦ ?_
   -- Two points of `K` with the same projection.
   obtain ⟨x, hx, y, hy, hxy, hne⟩ : ∃ x ∈ K, ∃ y ∈ K, planeLineProj θ x = planeLineProj θ y ∧
       x ≠ y := by
     by_contra! hinj
-    refine (interior_nonempty_of_volume_ne_zero (hT θ) hθ.1 hr₀ hr₁ (hinvT θ) hr).ne_empty ?_
+    obtain ⟨F, -, hF, hFT, hF₁⟩ := exists_isAttractor (hT θ) hθ.1 hr₁ (hinvT θ) hr
+    refine ((hFT.interior_nonempty_iff_hausdorffMeasure_pos hF (by simpa using hF₁)).2
+      (by simpa [hausdorffMeasure_real, pos_iff_ne_zero] using hθ.1)).ne_empty ?_
     exact isTotallyDisconnected_iff_interior_eq_empty.1 <| hKd.image_of_injOn hK
       (planeLineProj θ).continuous.continuousOn fun x hx y hy hxy ↦ hinj x hx y hy hxy
   exact exists_mem_lt_norm_abs_planeLineProj_le hr₀ hr₁ hinv hZ hR hx hy hne hxy M

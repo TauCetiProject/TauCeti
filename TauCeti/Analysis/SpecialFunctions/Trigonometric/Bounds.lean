@@ -39,8 +39,7 @@ Jordan's inequality (`Real.one_sub_mul_le_cos`) gives `L / 2 ≤ ∑ k < L, cos 
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 Every open interval of length greater than `π` contains a zero of cosine
-(`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`), and every real `x` lies within `π / 2 * |cos x|` of
-one (`TauCeti.exists_cos_eq_zero_abs_sub_le`).
+(`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
 For `a ≥ -π / 2`, the sine on the interval `[a, π - a]`, symmetric about `π / 2`, is smallest at the
 endpoints (`Real.sin_le_sin_of_mem_Icc`), and only there (`Real.sin_lt_sin_of_mem_Ioo`).
 For `|x| ≤ 3π / 2`, `x² cos x ≤ sin² x` (`Real.sq_mul_cos_le_sin_sq`).
@@ -288,25 +287,6 @@ theorem exists_cos_eq_zero_of_pi_lt_sub {u v : ℝ} (h : π < v - u) :
   rw [zsmul_eq_mul] at hn
   refine ⟨π / 2 + n * π, ⟨hn.1, hn.2.trans_lt (by linarith)⟩, ?_⟩
   rw [add_comm, cos_add_pi_div_two, sin_int_mul_pi, neg_zero]
-
-/-- Every real number `x` lies within `π / 2 * |cos x|` of a zero of cosine. -/
-theorem exists_cos_eq_zero_abs_sub_le (x : ℝ) :
-    ∃ y, cos y = 0 ∧ |x - y| ≤ π / 2 * |cos x| := by
-  obtain ⟨n, hn, _⟩ := existsUnique_add_zsmul_mem_Ioc pi_pos (π / 2 - x) (-(π / 2))
-  rw [zsmul_eq_mul] at hn
-  have hcos (t : ℝ) : cos (π / 2 + n * π + t) = - (cos (n * π) * sin t) := by
-    rw [show π / 2 + n * π + t = t + n * π + π / 2 by ring, cos_add_pi_div_two,
-      sin_add, sin_int_mul_pi]
-    ring
-  refine ⟨π / 2 + n * π, by simpa using hcos 0, ?_⟩
-  have hx : |x - (π / 2 + n * π)| ≤ π / 2 := abs_le.2 ⟨by linarith [hn.2], by linarith [hn.1]⟩
-  have habs : |cos x| = |sin (x - (π / 2 + n * π))| := by
-    rw [← add_sub_cancel (π / 2 + n * π) x, hcos, abs_neg, abs_mul, abs_cos_int_mul_pi,
-      one_mul, add_sub_cancel]
-  rw [habs]
-  have := mul_abs_le_abs_sin hx
-  calc |x - (π / 2 + n * π)| = π / 2 * (2 / π * |x - (π / 2 + n * π)|) := by field_simp
-    _ ≤ _ := by gcongr
 
 /-- The sine is nonpositive on `[π, 2π]`. -/
 theorem sin_nonpos_of_pi_le_of_le_two_pi {x : ℝ} (hpx : π ≤ x) (hxp : x ≤ 2 * π) : sin x ≤ 0 := by

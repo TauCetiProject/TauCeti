@@ -23,8 +23,6 @@ mass of the union not yet covered by the first `n` sets tends to zero.
 * `MeasureTheory.sum_measure_le_measure_biUnion_of_subset`: if the measures of finitely many sets
   add up to at most the measure of their union, the same holds for every subfamily whose
   complementary sets have finite measure. No measurability is assumed.
-* `MeasureTheory.pairwise_aedisjoint_of_sum_measure_le`: finitely many null-measurable sets of
-  finite measure whose measures add up to at most that of their union are pairwise a.e. disjoint.
 * `MeasureTheory.tendsto_measure_iUnion_sub_sum_range`:
   `μ (⋃ k, f k) - ∑ k ∈ range n, μ (f k) → 0` as `n → ∞`, if `μ (⋃ k, f k) ≠ ∞`.
 * `MeasureTheory.measure_le_mul_measure_biUnion`: if almost all of `A` is covered by a countable
@@ -66,21 +64,6 @@ theorem sum_measure_le_measure_biUnion_of_subset {s t : Finset ι} (hst : s ⊆ 
       rwa [← Finset.set_biUnion_union, Finset.sdiff_union_of_subset hst]
     _ ≤ ∑ i ∈ t \ s, μ (f i) + μ (⋃ i ∈ s, f i) :=
       (measure_union_le _ _).trans (by gcongr; exact measure_biUnion_finset_le _ _)
-
-/-- A finite family of null-measurable sets of finite measure whose measures add up to at most the
-measure of their union is pairwise a.e. disjoint. -/
-theorem pairwise_aedisjoint_of_sum_measure_le [Fintype ι] (hf : ∀ i, NullMeasurableSet (f i) μ)
-    (hfin : ∀ i, μ (f i) ≠ ∞) (h : ∑ i, μ (f i) ≤ μ (⋃ i, f i)) :
-    Pairwise (AEDisjoint μ on f) := by
-  classical
-  intro i j hij
-  have h₂ := sum_measure_le_measure_biUnion_of_subset (μ := μ) (f := f)
-    (Finset.subset_univ {i, j}) (fun k _ _ ↦ hfin k) (by simpa using h)
-  rw [Finset.sum_pair hij, Finset.set_biUnion_insert, Finset.set_biUnion_singleton,
-    ← measure_union_add_inter₀ _ (hf j)] at h₂
-  have hne : μ (f i ∪ f j) ≠ ∞ := measure_union_ne_top (hfin i) (hfin j)
-  have := (ENNReal.add_le_add_iff_left hne).1 (h₂.trans_eq (add_zero _).symm)
-  exact nonpos_iff_eq_zero.1 this
 
 /-- For a pairwise a.e. disjoint sequence of null-measurable sets whose union has finite measure,
 the part of the union's measure not covered by the first `n` sets tends to zero. -/
