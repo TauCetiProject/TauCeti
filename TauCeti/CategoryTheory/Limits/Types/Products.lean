@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
+import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 import Mathlib.CategoryTheory.Limits.Types.Limits
 import Mathlib.CategoryTheory.Limits.Types.Products
 
@@ -27,6 +28,11 @@ family `P`.
 * `CategoryTheory.Functor.bijective_map_of_isLimit_binaryFan`: a functor `U : D ⥤ Type*`
   preserving the binary product of `Y` and `Z` makes `x ↦ (U.map f x, U.map g x)` bijective
   whenever `BinaryFan.mk f g` is a limit cone.
+* `CategoryTheory.Functor.bijective_map_of_isLimit_fan`: a functor `U : D ⥤ Type*` preserving the
+  product of a family makes `x ↦ (j ↦ U.map (c.proj j) x)` bijective for every limit fan `c`.
+* `CategoryTheory.Functor.bijective_map_op_sigma_ι`: a contravariant functor to types which takes
+  the coproduct `∐ A` to a product identifies `F(∐ A)` with the families of elements of the
+  `F(A j)`.
 * `CategoryTheory.Functor.bijective_pi_prod_map_of_bijective`: bijectivity of
   `x ↦ (F.map f x, F.map g x)` transfers from a binary-product-reflecting functor `F : D ⥤ Type*`
   to any binary-product-preserving functor `U : D ⥤ Type*`.
@@ -48,7 +54,7 @@ family `P`.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 universe t u v w₁ w₂
 
@@ -82,6 +88,23 @@ theorem Limits.Types.nonempty_isLimit_fan_iff_bijective {J : Type t} {P : J → 
     simpa only [Discrete.forall, funext_iff, Fan.proj] using h _ hy
   · simpa only [Discrete.forall, funext_iff, Fan.proj] using h fun j ↦ s ⟨j⟩
 
+/-- A functor `U : D ⥤ Type w` preserving the product of the family `P` sends a limit fan `c` to the
+product of sets: `x ↦ (j ↦ U.map (c.proj j) x)` is bijective. -/
+theorem Functor.bijective_map_of_isLimit_fan {D : Type u} [Category.{v} D] {J : Type t}
+    {P : J → D} {c : Fan P} (U : D ⥤ Type w₂) [PreservesLimit (Discrete.functor P) U]
+    (h : IsLimit c) : Function.Bijective fun (x : U.obj c.pt) j ↦ U.map (c.proj j) x :=
+  (Types.nonempty_isLimit_fan_iff_bijective (Fan.mk (U.obj c.pt) fun j ↦ U.map (c.proj j))).1
+    ⟨isLimitMapConeFanMkEquiv U P c.proj
+      (isLimitOfPreserves U (h.ofIsoLimit (Fan.ext (Iso.refl _))))⟩
+
+/-- A contravariant functor to types which preserves the product of a family in the opposite
+category sends the coproduct `∐ A` to the product of sets: `x ↦ (j ↦ F.map (Sigma.ι A j).op x)` is a
+bijection from `F(∐ A)` to the families of elements of the `F(A j)`. -/
+theorem Functor.bijective_map_op_sigma_ι {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Type w₂)
+    {J : Type t} (A : J → C) [HasCoproduct A] [PreservesLimit (Discrete.functor (op <| A ·)) F] :
+    Function.Bijective fun (x : F.obj (op (∐ A))) j ↦ F.map (Sigma.ι A j).op x :=
+  F.bijective_map_of_isLimit_fan (Cofan.IsColimit.op (coproductIsCoproduct A))
+
 /-- Let `f j : X ⟶ P j` be a family of morphisms. If `F : D ⥤ Type w₁` reflects the product of the
 family `P` and `x ↦ (j ↦ F.map (f j) x)` is bijective, then `x ↦ (j ↦ U.map (f j) x)` is bijective
 for every functor `U : D ⥤ Type w₂` that preserves the product of the family `P`. -/
@@ -93,8 +116,7 @@ theorem Functor.bijective_pi_map_of_bijective {D : Type u} [Category.{v} D] {J :
     Function.Bijective fun (x : U.obj X) j ↦ U.map (f j) x := by
   obtain ⟨hF⟩ := (Types.nonempty_isLimit_fan_iff_bijective
     (Fan.mk (F.obj X) fun j ↦ F.map (f j))).mpr hf
-  exact (Types.nonempty_isLimit_fan_iff_bijective (Fan.mk (U.obj X) fun j ↦ U.map (f j))).mp
-    ⟨isLimitFanMkObjOfIsLimit U P f (isLimitOfIsLimitFanMkObj F P f hF)⟩
+  exact U.bijective_map_of_isLimit_fan (isLimitOfIsLimitFanMkObj F P f hF)
 
 /-- If `F : D ⥤ Type w₁` reflects the binary product of `Y` and `Z` and `x ↦ (F.map f x, F.map g x)`
 is bijective, then `x ↦ (U.map f x, U.map g x)` is bijective for every functor `U : D ⥤ Type w₂`
