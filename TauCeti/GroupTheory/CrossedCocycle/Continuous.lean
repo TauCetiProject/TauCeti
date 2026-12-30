@@ -179,11 +179,12 @@ theorem isLocallyConstant_of_isOpen_of_hasNoSmallSubgroups {Γ H : Type*} [Group
       map_one' := c.apply_one
       map_mul' γ δ := hmul γ γ.property δ δ.property
       continuous_toFun := hc.comp continuous_subtypeVal }
-  refine isLocallyConstant_iff_isOpen_ker.2 <|
-    Subgroup.isOpen_mono (H₁ := f.ker.map M.subtype) ?_ <|
-      hM.isOpenMap_subtypeVal _ (f.isOpen_ker_of_nonarchimedean hH)
+  have hf : IsOpen (f.ker.map M.subtype : Set Γ) := by
+    rw [Subgroup.coe_map, Subgroup.coe_subtype]
+    exact hM.isOpenMap_subtypeVal _ (f.isOpen_ker_of_nonarchimedean hH)
+  refine isLocallyConstant_iff_isOpen_ker.2 (Subgroup.isOpen_mono ?_ hf)
   rintro _ ⟨γ, hγ, rfl⟩
-  exact mem_ker.2 hγ
+  simpa [f] using MonoidHom.mem_ker.1 hγ
 
 /-- If a crossed cocycle with values in a group with no small subgroups is continuous on a
 nonarchimedean subgroup `P`, and the action has open kernel in `P`, then the crossed cocycle is

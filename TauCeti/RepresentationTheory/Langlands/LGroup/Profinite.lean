@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 import TauCeti.Analysis.Normed.Group.Int
 import TauCeti.GroupTheory.CrossedCocycle.Splitting
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.NoSmallSubgroups
 
 /-!
@@ -113,11 +114,11 @@ theorem forall_isSemisimple_lGroup_iff_of_isCompact_ker (φ : Γ →ₜ* LGroup 
     (∀ γ, IsSemisimple (φ γ)) ↔ IsSemisimple (φ γ₀) := by
   have := charZero_of_normSMulClass_int K
   have := isCompact_iff_compactSpace.1 hd
-  let ι : d.ker →ₜ* Γ := ⟨d.ker.subtype, continuous_subtypeVal⟩
+  let ι : d.ker →ₜ* Γ := TauCeti.ContinuousMonoidHom.subgroupSubtype d.ker
   refine MonoidHom.forall_isSemisimple_lGroup_iff_of_finite_image_ker (φ : Γ →* LGroup σ K) d
     ((φ.comp ι).isLocallyConstant_left_lGroup.range_finite.subset ?_) hγ₀
   rintro _ ⟨γ, hγ, rfl⟩
-  exact ⟨⟨γ, hγ⟩, rfl⟩
+  exact ⟨⟨γ, hγ⟩, by simp [ι]⟩
 
 end ContinuousMonoidHom
 
@@ -132,8 +133,7 @@ theorem isSemisimple_lGroup_mk (ha : Continuous a) (w : W) :
   let φ : W →ₜ* LGroup σ K := ⟨a.toSemidirectHom (η := .id W),
     (ha.semidirectProduct_mk continuous_id).congr fun w ↦
       SemidirectProduct.ext (by simp) (by simp)⟩
-  have hφ : φ w = ⟨a w, w⟩ := SemidirectProduct.ext
-    (left_toSemidirectHom (η := .id W) a w) (right_toSemidirectHom (η := .id W) a w)
+  have hφ : φ w = ⟨a w, w⟩ := SemidirectProduct.ext (by simp [φ]) (by simp [φ])
   exact hφ ▸ φ.isSemisimple_lGroup w
 
 /-- **Inflations of continuous crossed cocycles of a profinite group have semisimple values in a

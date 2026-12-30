@@ -117,10 +117,11 @@ theorem isSemisimple_unipotentCocycle_iff [Finite σ.range] (hσ : σ = 1)
   have h1 : unipotentCocycle hσ φ ν w = 1 ↔ ν w = 1 := by
     rw [unipotentCocycle_apply, map_eq_one_iff _ (BialgHom.mapDomain_injective_of_surjective _ hφ),
       EmbeddingLike.map_eq_one_iff]
-  refine Iff.trans ⟨fun h ↦ h.left_eq_one_of_isUnipotentPoint (by simp [hσ])
-    (isUnipotentPoint_unipotentCocycle hσ φ ν w), fun h : unipotentCocycle hσ φ ν w = 1 ↦ ?_⟩ h1
-  rw [h]
-  exact (isSemisimple_inr_iff w).2 (by simp [hσ])
+  rw [← h1]
+  refine ⟨fun h ↦ h.left_eq_one_of_isUnipotentPoint (by simp [hσ])
+    (isUnipotentPoint_unipotentCocycle hσ φ ν w), fun h ↦ ?_⟩
+  rw [h, mk_eq_inl_mul_inr, map_one, one_mul, isSemisimple_inr_iff]
+  simp [hσ]
 
 end Semisimple
 

@@ -174,11 +174,11 @@ theorem isSemisimple_inr [NeZero (Nat.card σ.range : K)] (w : W) :
   (isSemisimple_inr_iff w).mpr (σ.range.natCast_orderOf_ne_zero ⟨w, rfl⟩ (NeZero.ne _))
 
 /-- If `w` acts trivially on `G` and `g` is a unipotent point, then `(g, w)` is semisimple only if
-`g = 1`. -/
+`g = 1`. Unlike in `isSemisimple_iff_of_map_right_eq_one`, the field `K` need not be perfect. -/
 theorem IsSemisimple.left_eq_one_of_isUnipotentPoint {x : LGroup σ K} (hx : IsSemisimple x)
     (hσ : σ x.right = 1) (hu : IsUnipotentPoint x.left) : x.left = 1 := by
   have h := toFiniteForm_of_map_right_eq_one (K := K) σ.subtype_comp_rangeRestrict (x := x)
-    (Subtype.ext hσ)
+    (Subtype.ext <| by rwa [MonoidHom.coe_rangeRestrict, Subgroup.coe_one])
   rw [isSemisimple_def, h] at hx
   refine BialgHom.mapDomain_injective_of_surjective _
     (ConstantGroup.action σ.range.subtype).coordinateInl_surjective ?_
