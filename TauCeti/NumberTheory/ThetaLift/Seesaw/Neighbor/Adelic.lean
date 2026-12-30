@@ -472,7 +472,7 @@ private lemma existsUnique_local_residue_at_conjPlace (hne : e ≠ e'')
       FiniteAdeleRing.mem_integralAdeles.1 (mem_piIntegralAdeles.1 hz (e'', j)) _⟩
   obtain ⟨q₀, hq₀, hq₀_uniq⟩ :=
     existsUnique_forall_neighborLevelColumn_sub_neighborLevelTranslation_mem
-      (natCast_adicCompletionIntegers_ne_zero hN0 w.val.conjPlace)
+      (Nat.cast_ne_zero.2 hN0)
       (hπ.isUnit_integralProj (p := ⟨π, hπ.mem_integralAdeles⟩) rfl
         (hπ.conjPlace_notMem w.val w.property)).unit⁻¹
       (Units.map (integralProj E w.val.conjPlace).toMonoidHom η) u v' lift

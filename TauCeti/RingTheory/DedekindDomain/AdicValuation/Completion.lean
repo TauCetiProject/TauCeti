@@ -32,8 +32,6 @@ Everything here concerns one completion. The comparison of two completions along
 
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletion_charZero`: a completion of a field of
   characteristic zero has characteristic zero.
-* `IsDedekindDomain.HeightOneSpectrum.natCast_adicCompletionIntegers_ne_zero`: a nonzero natural
-  number stays nonzero in `𝒪_v` when the fraction field has characteristic zero.
 * `algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers` (in the same namespace): an
   element of `R` maps to `K_v` through `K` as it does through `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.under_maximalIdeal_adicCompletionIntegers`: `v` is the
@@ -188,16 +186,6 @@ zero, since the field embeds into it. -/
 instance adicCompletion_charZero [CharZero K] (v : HeightOneSpectrum R) :
     CharZero (v.adicCompletion K) :=
   charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
-
-/-- A nonzero natural number is nonzero in the ring of integers `𝒪_v` of the completion of a field
-of characteristic zero. -/
-theorem natCast_adicCompletionIntegers_ne_zero [CharZero K] {N : ℕ} (hN : N ≠ 0)
-    (v : HeightOneSpectrum R) : (N : v.adicCompletionIntegers K) ≠ 0 := by
-  intro h
-  have h0 : (N : v.adicCompletion K) = 0 := by
-    have := congrArg (v.adicCompletionIntegers K).subtype h
-    simpa using this
-  exact hN (by exact_mod_cast h0)
 
 /-- The prime of `R` lying under the maximal ideal of the ring of integers of the completion of
 `K` at `v` is `v` itself. -/
