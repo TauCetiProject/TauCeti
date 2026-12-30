@@ -45,7 +45,8 @@ example [T2Space D] {K : OpenSubgroup D} (hK : IsCompact (K : Set D)) (hKJ : K �
         (HeckeAlgebra.normalizedIndicator ν J hJ h).toCompactlySupported f :=
   (integratedAction_normalizedIndicator_eq_self_iff_mem_level ν hK h').2 <|
     integratedAction_mem_level ν _
-      (le_trans hKJ (HeckeAlgebra.le_stabilizer_normalizedIndicator h)) f
+      ((OpenSubgroup.toSubgroup_le.2 hKJ).trans
+        (HeckeAlgebra.le_stabilizer_normalizedIndicator h)) f
 
 /-- For `K ≤ J`, `R(e_J) R(e_K) = R(e_J)`: averaging over `K` first does not change the average
 over `J`. -/

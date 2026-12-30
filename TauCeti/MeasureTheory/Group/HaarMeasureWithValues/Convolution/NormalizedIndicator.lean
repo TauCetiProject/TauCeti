@@ -148,16 +148,9 @@ theorem normalizedIndicator_mul_eq_iff (f : HeckeAlgebra μ) :
   classical
   constructor
   · intro hf g hg x
-    have hTranslate :
-        compactlySupportedRep A G G A g⁻¹ (normalizedIndicator μ U hU h).toCompactlySupported =
-          (normalizedIndicator μ U hU h).toCompactlySupported :=
-      Representation.mem_stabilizer.1 (le_stabilizer_normalizedIndicator h (U.inv_mem hg))
-    have hFixed : compactlySupportedRep A G G A g⁻¹ f.toCompactlySupported =
-        f.toCompactlySupported := by
-      have hMul := congrArg HeckeAlgebra.toCompactlySupported hf
-      rw [toCompactlySupported_mul] at hMul
-      nth_rw 1 [← hMul]
-      rw [← μ.convolution_compactlySupportedRep_left, hTranslate, hMul]
+    have hFixed := μ.le_stabilizer_convolution (le_stabilizer_normalizedIndicator h)
+      f.toCompactlySupported (U.inv_mem hg)
+    rw [← toCompactlySupported_mul, hf, Representation.mem_stabilizer] at hFixed
     simpa only [compactlySupportedRep_apply_coe, inv_inv, smul_eq_mul] using
       congrArg (fun F : compactlySupported A G A ↦ F.val x) hFixed
   · intro hf

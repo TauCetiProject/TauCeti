@@ -176,7 +176,7 @@ theorem finiteHecke_representation
 and enlarge the growth condition. -/
 theorem finiteHecke_inclusion (hΓ : Γ' ≤ Γ) (hJ : K ≤ J) (hK : K' ≤ J')
     (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') (f : UniformGrowthStage I H Γ J.toSubgroup N) :
-    finiteHecke ν (hK.trans ha) (inclusion (J' := K.toSubgroup) hΓ hJ h f) =
+    finiteHecke ν (hK.trans ha) (inclusion hΓ (OpenSubgroup.toSubgroup_le.2 hJ) h f) =
       inclusion hΓ hK h (finiteHecke ν ha f) :=
   ext <| by simp
 
@@ -246,7 +246,7 @@ left inverse of the inclusion of the functions of level `J` in those of level `K
 theorem finiteHecke_normalizedIndicator_inclusion (h : IsUnit (ν (J.toCompactOpens hJ)))
     (hK : K ≤ J) (f : UniformGrowthStage I H Γ J.toSubgroup N) :
     finiteHecke ν (HeckeAlgebra.le_stabilizer_normalizedIndicator h)
-      (inclusion (J' := K.toSubgroup) le_rfl hK (isBigO_refl _ _) f) = f :=
+      (inclusion le_rfl (OpenSubgroup.toSubgroup_le.2 hK) (isBigO_refl _ _) f) = f :=
   ext <| by
     rw [toSmooth_finiteHecke, toSmooth_inclusion,
       integratedAction_normalizedIndicator_eq_self_iff_mem_level]
