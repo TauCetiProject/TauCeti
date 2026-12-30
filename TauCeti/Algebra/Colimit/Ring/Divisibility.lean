@@ -5,36 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import TauCeti.Algebra.Colimit.Ring.Basic
+public import TauCeti.Algebra.Colimit.Ring.Ideal
 
 /-!
 # Divisibility in directed colimits of rings
 
-For a compatible family of elements `π i` in a directed system of commutative rings, write
-`δ` for their common image in the colimit. Suppose the stage maps to a ring `A` send these
-elements to `ϖ` and commute with the transitions.
+Let `φ i : G i →+* A` be ring homomorphisms from commutative rings indexed by a preorder.
+Suppose they commute with the transitions. Fix `a : G k` with `φ k a = ϖ` and an exponent `n`.
 
 ## Main results
 
-* `TauCeti.Ring.DirectLimit.of_dvd_of_iff` detects divisibility at a later stage.
-* `TauCeti.Ring.DirectLimit.quotientMapLift` is the comparison map, with its action on
-  representatives given by `TauCeti.Ring.DirectLimit.quotientMapLift_mk`.
-* `TauCeti.Ring.DirectLimit.quotientMapLift_injective_iff` characterizes injectivity of the
-  comparison modulo `δ ^ n` and `ϖ ^ n` by eventual divisibility at the stages.
-* `TauCeti.Ring.DirectLimit.quotientMapLift_bijective` gives bijectivity when the stage maps
-  are injective and their images cover `A`.
-
-The injectivity criterion applies to congruence detection in a system of rings of definition,
-with `A` the ambient ring of definition.
+* `TauCeti.Ring.DirectLimit.quotientMapLift` compares the colimit modulo the nth power of the
+  image of `a` with `A` modulo `ϖ ^ n`.
+  `TauCeti.Ring.DirectLimit.quotientMapLift_mk` gives its value on representatives.
+* `TauCeti.Ring.DirectLimit.quotientMapLift_injective_iff` characterizes injectivity by eventual
+  divisibility at the stages when the rings form a directed system and `a` belongs to a
+  compatible family of parameters. This tests congruences in rings of definition.
+* `TauCeti.Ring.DirectLimit.quotientMapLift_bijective` gives bijectivity for a directed preorder
+  when the images cover `A` and elements of a stage with equal images agree at a later stage.
 
 ## References
 
 For the stage construction motivating the comparison, see Kiran S. Kedlaya and Ruochuan Liu,
 *Relative p-adic Hodge theory: foundations*, §2.6, Definition 2.6.1 and Lemma 2.6.2.
-The colimit argument uses `Ring.DirectLimit.exists_of`, `Ring.DirectLimit.of_f` and
-`TauCeti.Ring.DirectLimit.of_eq_of_iff`. The comparison uses `Ring.DirectLimit.lift` and
-`Ideal.quotientMap` with its injectivity and surjectivity criteria.
+The comparison uses `Ring.DirectLimit.lift`, `Ideal.quotientMap` and `Ideal.quotientEquiv`,
+with `TauCeti.Ring.DirectLimit.of_mem_iSup_map_of_iff` and
+`TauCeti.Ring.DirectLimit.ringEquivOfExhaustive`.
 
 AI assistance: OpenAI Codex.
 -/
@@ -47,34 +43,15 @@ open _root_.Ring.DirectLimit
 
 variable {ι : Type*} [Preorder ι]
   {G : ι → Type*} [∀ i, CommRing (G i)] {f : ∀ i j, i ≤ j → G i →+* G j}
+  {A : Type*} [CommRing A] (φ : ∀ i, G i →+* A)
+  (hφ : ∀ i j hij x, φ j (f i j hij x) = φ i x)
+  {k : ι} (a : G k) {ϖ : A} (hϖ : φ k a = ϖ) (n : ℕ)
 
-/-- Divisibility by the common image of a compatible family can be tested at a later stage. -/
-theorem of_dvd_of_iff [IsDirectedOrder ι] [DirectedSystem G (f · · ·)]
-    (a : ∀ i, G i) (ha : ∀ i j hij, f i j hij (a i) = a j)
-    (k : ι) {i : ι} {x : G i} :
-    of G (f · · ·) k (a k) ∣ of G (f · · ·) i x ↔
-      ∃ j, ∃ hij : i ≤ j, a j ∣ f i j hij x := by
-  constructor
-  · rintro ⟨z, hz⟩
-    have : Nonempty ι := ⟨i⟩
-    obtain ⟨m, y, rfl⟩ := exists_of z
-    obtain ⟨l, hkl, hml⟩ := exists_ge_ge k m
-    rw [← of_f hkl, ← of_f hml, ha, ← map_mul] at hz
-    obtain ⟨j, hij, hlj, hj⟩ := of_eq_of_iff.mp hz
-    exact ⟨j, hij, f l j hlj (f m l hml y), by rw [hj, map_mul, ha]⟩
-  · rintro ⟨j, hij, hj⟩
-    obtain ⟨l, hkl, hjl⟩ := exists_ge_ge k j
-    rw [← of_f hkl, ha, ← of_f hij, ← of_f hjl, ← ha j l hjl]
-    exact map_dvd _ (map_dvd _ hj)
-
-variable {A : Type*} [CommRing A] (π : ∀ i, G i)
-  (hπ : ∀ i j hij, f i j hij (π i) = π j)
-  (φ : ∀ i, G i →+* A) (hφ : ∀ i j hij x, φ j (f i j hij x) = φ i x)
-  {ϖ : A} (hϖ : ∀ i, φ i (π i) = ϖ) (k : ι) (n : ℕ)
-
-/-- The map from the colimit modulo the common parameter power to `A` modulo `ϖ ^ n`. -/
+/-- For compatible stage maps sending `a : G k` to `ϖ`, the map from the colimit modulo the
+nth power of the image of `a` to `A` modulo `ϖ ^ n`. In a directed system, the members of a
+compatible family have a common image in the colimit. -/
 noncomputable def quotientMapLift :
-    (_root_.Ring.DirectLimit G (f · · ·) ⧸ Ideal.span {of G (f · · ·) k (π k) ^ n}) →+*
+    (_root_.Ring.DirectLimit G (f · · ·) ⧸ Ideal.span {of G (f · · ·) k a ^ n}) →+*
       A ⧸ Ideal.span {ϖ ^ n} :=
   Ideal.quotientMap _ (lift G (f · · ·) A φ hφ) (by
     rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_pow, lift_of, hϖ]
@@ -83,55 +60,64 @@ noncomputable def quotientMapLift :
 /-- The quotient comparison sends the class of `z` to the class of its image under the lift. -/
 @[simp]
 theorem quotientMapLift_mk (z : _root_.Ring.DirectLimit G (f · · ·)) :
-    quotientMapLift π φ hφ hϖ k n (Ideal.Quotient.mk _ z) =
+    quotientMapLift φ hφ a hϖ n (Ideal.Quotient.mk _ z) =
       Ideal.Quotient.mk _ (lift G (f · · ·) A φ hφ z) :=
   Ideal.quotientMap_mk
 
-variable [IsDirectedOrder ι] [DirectedSystem G (f · · ·)]
+variable [IsDirectedOrder ι]
 
-include hπ
-
-/-- Injectivity modulo the parameter power is equivalent to detection of divisibility at
-a later stage. The stage maps need not be injective. -/
-theorem quotientMapLift_injective_iff :
-    Function.Injective (quotientMapLift π φ hφ hϖ k n) ↔
+/-- In a directed system with compatible parameters `π` and compatible stage maps sending
+`π k` to `ϖ`, injectivity modulo the parameter power is equivalent to detection of divisibility
+at a later stage. The stage maps need not be injective. -/
+theorem quotientMapLift_injective_iff [DirectedSystem G (f · · ·)] (π : ∀ i, G i)
+    (hπ : ∀ i j hij, f i j hij (π i) = π j) (h : φ k (π k) = ϖ) :
+    Function.Injective (quotientMapLift φ hφ (π k) h n) ↔
       ∀ i x, ϖ ^ n ∣ φ i x → ∃ j, ∃ hij : i ≤ j, π j ^ n ∣ f i j hij x := by
-  have hdvd (i : ι) (x : G i) :
-      of G (f · · ·) k (π k) ^ n ∣ of G (f · · ·) i x ↔
-        ∃ j, ∃ hij : i ≤ j, π j ^ n ∣ f i j hij x := by
-    rw [← map_pow]
-    exact of_dvd_of_iff (fun j ↦ π j ^ n) (fun j l hjl ↦ by rw [map_pow, hπ]) k
-  constructor
-  · intro hinj i x hx
-    apply (hdvd i x).mp
-    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem]
-    apply hinj
-    rw [map_zero, quotientMapLift_mk, lift_of, Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_span_singleton.mpr hx
-  · intro h
-    apply Ideal.quotientMap_injective'
+  have : Nonempty ι := ⟨k⟩
+  refine ⟨fun hinj i x hx ↦ ?_, fun detect ↦ ?_⟩
+  · have hdvd : of G (f · · ·) k (π k ^ n) ∣ of G (f · · ·) i x := by
+      rw [map_pow, ← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem]
+      apply hinj
+      rw [map_zero, quotientMapLift_mk, lift_of, Ideal.Quotient.eq_zero_iff_mem]
+      exact Ideal.mem_span_singleton.mpr hx
+    obtain ⟨j, hkj, hij, hj⟩ := of_dvd_of_iff.mp hdvd
+    exact ⟨j, hij, by rwa [map_pow, hπ] at hj⟩
+  · apply Ideal.quotientMap_injective'
     intro z hz
-    have : Nonempty ι := ⟨k⟩
     obtain ⟨i, x, rfl⟩ := exists_of z
     rw [Ideal.mem_comap, lift_of, Ideal.mem_span_singleton] at hz
-    exact Ideal.mem_span_singleton.mpr ((hdvd i x).mpr (h i x hz))
+    have hI (i j : ι) (hij : i ≤ j) :
+        Ideal.span {π i ^ n} ≤ (Ideal.span {π j ^ n}).comap (f i j hij) := by
+      rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, map_pow, hπ]
+      exact Ideal.subset_span (Set.mem_singleton _)
+    have heq (j : ι) : of G (f · · ·) j (π j) = of G (f · · ·) k (π k) := by
+      obtain ⟨l, hjl, hkl⟩ := exists_ge_ge j k
+      rw [← of_f hjl, ← of_f hkl, hπ, hπ]
+    simpa only [Ideal.map_span, Set.image_singleton, map_pow, heq, iSup_const] using
+      (of_mem_iSup_map_of_iff (I := fun j ↦ Ideal.span {π j ^ n}) hI (x := x)).mpr
+        (by simpa only [Ideal.mem_span_singleton] using detect i x hz)
 
-/-- If the stage maps are injective and their images cover `A`, the quotient comparison
-is bijective. -/
-theorem quotientMapLift_bijective (hinj : ∀ i, Function.Injective (φ i))
-    (hcover : ∀ y, ∃ i x, φ i x = y) :
-    Function.Bijective (quotientMapLift π φ hφ hϖ k n) := by
-  have : Nonempty ι := ⟨k⟩
-  refine ⟨(quotientMapLift_injective_iff π hπ φ hφ hϖ k n).mpr ?_, ?_⟩
-  · rintro i x ⟨y, hy⟩
-    obtain ⟨m, z, rfl⟩ := hcover y
-    obtain ⟨j, hij, hmj⟩ := exists_ge_ge i m
-    refine ⟨j, hij, f m j hmj z, hinj j ?_⟩
-    rw [map_mul, map_pow, hϖ, hφ, hφ]
-    exact hy
-  · apply Ideal.quotientMap_surjective
-    intro y
-    obtain ⟨i, x, rfl⟩ := hcover y
-    exact ⟨of G (f · · ·) i x, by rw [lift_of]⟩
+/-- For compatible stage maps sending `a` to `ϖ`, the quotient comparison is bijective when
+the index preorder is directed, the images cover `A` and any two elements of the same stage
+with equal images agree at a later stage. -/
+theorem quotientMapLift_bijective (hcover : ∀ y, ∃ i x, φ i x = y)
+    (hker : ∀ i (x y : G i), φ i x = φ i y → ∃ j, ∃ h : i ≤ j, f i j h x = f i j h y) :
+    Function.Bijective (quotientMapLift φ hφ a hϖ n) := by
+  let e := ringEquivOfExhaustive hφ hcover hker
+  have ha : (e : _ →+* A) (of G (f · · ·) k a) = ϖ :=
+    (ringEquivOfExhaustive_of hφ hcover hker k a).trans hϖ
+  have hmap : Ideal.span {ϖ ^ n} =
+      (Ideal.span {of G (f · · ·) k a ^ n}).map (e : _ →+* A) := by
+    rw [Ideal.map_span, Set.image_singleton, map_pow, ha]
+  have heq : quotientMapLift φ hφ a hϖ n = (Ideal.quotientEquiv _ _ e hmap).toRingHom := by
+    apply Ideal.Quotient.ringHom_ext
+    apply _root_.Ring.DirectLimit.hom_ext
+    intro i
+    apply RingHom.ext
+    intro x
+    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, quotientMapLift_mk,
+      Ideal.quotientEquiv_mk, e, ringEquivOfExhaustive_of, lift_of]
+  rw [heq, RingEquiv.coe_toRingHom]
+  exact (Ideal.quotientEquiv _ _ e hmap).bijective
 
 end TauCeti.Ring.DirectLimit
