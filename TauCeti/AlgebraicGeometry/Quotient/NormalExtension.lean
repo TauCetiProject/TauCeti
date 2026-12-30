@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Normal.Defs
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
-import Mathlib.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.FieldTheory.Galois.Restriction
 
 /-!
@@ -63,8 +63,7 @@ theorem iUnion_range_lift_specComap [Normal K L] :
     ⋃ σ : Gal(L/K), Set.range (pullback.lift (f := Spec.algebraMap K L) (g := Spec.algebraMap K L)
       (𝟙 _) (specComap L Gal(L/K) σ) (by simp)) = Set.univ := by
   refine Set.eq_univ_of_forall fun s ↦ ?_
-  let S := pullback (Spec.algebraMap K L) (Spec.algebraMap K L)
-  let x : Spec (S.residueField s) ⟶ S := S.fromSpecResidueField s
+  obtain ⟨Ω, _, x, p, hp⟩ := Scheme.exists_specField_apply_eq s
   have h : (x ≫ pullback.fst _ _) ≫ Spec.algebraMap K L =
       (x ≫ pullback.snd _ _) ≫ Spec.algebraMap K L := by
     simp only [Category.assoc, pullback.condition]
@@ -76,8 +75,6 @@ theorem iUnion_range_lift_specComap [Normal K L] :
     apply pullback.hom_ext
     · simp
     · rw [Category.assoc, pullback.lift_snd, hσ]
-  obtain ⟨p, hp⟩ : s ∈ Set.range x := by
-    rw [Scheme.range_fromSpecResidueField, Set.mem_singleton_iff]
   exact Set.mem_iUnion.mpr ⟨σ, (x ≫ pullback.fst _ _) p,
     (Scheme.Hom.comp_apply _ _ _).symm.trans ((congrArg (· p) hx).trans hp)⟩
 

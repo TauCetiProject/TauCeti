@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.AlgebraicGeometry.Rigidity.NormalExtension
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # The Galois action on homomorphisms of abelian varieties
@@ -325,8 +326,7 @@ under the automorphisms of `L / K`. -/
 theorem finite_orbit_gal [Algebra.IsAlgebraic K L] (f : A.baseChange L ⟶ B.baseChange L) :
     (MulAction.orbit Gal(L/K) f).Finite := by
   obtain ⟨F, hF, hf⟩ := exists_fixingSubgroup_le_stabilizer f
-  have := Subgroup.finiteIndex_of_le hf
-  exact Set.finite_coe_iff.mp (.of_equiv _ (MulAction.orbitEquivQuotientStabilizer _ f).symm)
+  exact (MulAction.finite_orbit_iff_finiteIndex_stabilizer f).mpr (Subgroup.finiteIndex_of_le hf)
 
 /-- The case of a normal extension of `exists_comp_eq_pow_of_baseChange_comp_eq`. -/
 private theorem exists_comp_eq_pow_of_baseChange_comp_eq_of_normal [Normal K L]
