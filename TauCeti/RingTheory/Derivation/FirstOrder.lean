@@ -262,4 +262,19 @@ theorem firstOrderOperatorsEquivDerivationProd_symm_apply
     ((firstOrderOperatorsEquivDerivationProd R A).symm p).val =
       p.1.toLinearMap + LinearMap.mulLeft R p.2 := (rfl)
 
+/-- An `R`-linear endomorphism of `A` is a first-order differential operator if and only if it is
+the sum of an `R`-derivation and left multiplication by an element of `A`. -/
+theorem mem_firstOrderOperators_iff_exists_derivation {D : A →ₗ[R] A} :
+    D ∈ firstOrderOperators R A ↔
+      ∃ (d : Derivation R A A) (a : A), D = d.toLinearMap + LinearMap.mulLeft R a := by
+  refine ⟨fun hD ↦ ?_, ?_⟩
+  · let p := firstOrderOperatorsEquivDerivationProd R A ⟨D, hD⟩
+    refine ⟨p.1, p.2, ?_⟩
+    have h := congrArg Subtype.val
+      ((firstOrderOperatorsEquivDerivationProd R A).symm_apply_apply ⟨D, hD⟩)
+    rw [firstOrderOperatorsEquivDerivationProd_symm_apply] at h
+    exact h.symm
+  · rintro ⟨d, a, rfl⟩
+    exact ((firstOrderOperatorsEquivDerivationProd R A).symm (d, a)).property
+
 end TauCeti
