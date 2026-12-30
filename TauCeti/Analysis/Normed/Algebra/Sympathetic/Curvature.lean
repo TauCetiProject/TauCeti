@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.OrthogonalLimits
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Period.Module
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Analysis.Normed.Algebra.Sympathetic.Perfectoid.Base
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
