@@ -126,7 +126,7 @@ theorem completionEquivOfMapEqX_algebraMap (f : H) :
 /-- The map `c` followed by the inverse of the isomorphism of completions is the canonical map from
 `H` to its completion. -/
 @[simp]
-theorem completionEquivOfMapEqX_symm_map (f : H) :
+theorem completionEquivOfMapEqX_symm_apply_eq_algebraMap (f : H) :
     (completionEquivOfMapEqX ht hdvd hsurj).symm (c f) = algebraMap _ _ f := by
   rw [← completionEquivOfMapEqX_algebraMap ht hdvd hsurj, AlgEquiv.symm_apply_apply]
 

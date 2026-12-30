@@ -9,10 +9,10 @@ public import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.RingTheory.Etale.HabiroRing.OrderOne
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Comparison
 import TauCeti.Data.Nat.Factorization.Cofactor
+import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
 import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Taylor.Local
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.LocalDetection
 import TauCeti.RingTheory.PowerSeries.Adic.CompletionMap
 import TauCeti.RingTheory.PowerSeries.Dvd
 
@@ -311,7 +311,7 @@ theorem q_sub_one_dvd_iff {f : P.taylorEqualizer} :
     rwa [constantCoeff_taylorOne, EmbeddingLike.map_eq_zero_iff] at h
   have hdvd (m : ℕ+) : taylor m (q P - 1) ∣ taylor m f := by
     rw [map_sub, map_one, taylor_q]
-    refine CycloCompletion.X_add_C_root_sub_one_dvd_of_forall_adicCompletion
+    refine AdjoinRoot.X_add_C_root_cyclotomic_sub_one_dvd_of_forall_adicCompletion
       (fun hm ↦ ?_) fun p ↦ ?_
     · obtain rfl : m = 1 := PNat.eq hm
       exact h1

@@ -9,12 +9,12 @@ public import TauCeti.RingTheory.Etale.HabiroRing
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdjoinRoot.RegularSequence
 import TauCeti.RingTheory.Etale.HabiroRing.Approximation
 import TauCeti.RingTheory.Etale.HabiroRing.Component
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.LocalDetection
 import TauCeti.RingTheory.PowerSeries.Adic.CompletionMap
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Dvd
@@ -185,7 +185,8 @@ theorem not_injective_taylorOne [Nontrivial R] {ℓ : ℕ} [hℓ : Fact ℓ.Prim
     exact hℓ.out.ne_one
   intro hinj
   have h0 : orderIndicator hcl = 0 := hinj <| by
-    rw [map_zero, taylorOne_eq_zero_iff_coe_apply_one_eq_zero, orderIndicator_apply_of_notMem hcl h1]
+    rw [map_zero, taylorOne_eq_zero_iff_coe_apply_one_eq_zero,
+      orderIndicator_apply_of_notMem hcl h1]
   exact (Set.nonempty_of_mem (self_mem_orderComponent (ℓ : ℕ) ℓ)).ne_empty
     ((orderIndicator_eq_zero_iff hcl).1 h0)
 
@@ -253,7 +254,7 @@ theorem q_sub_one_dvd_iff {f : arithmeticHabiroRing R} :
   simp only [PNat.one_coe, cyclotomic_one, eval_sub, eval_X, eval_one] at hloc
   have hdvd (m : ℕ+) : PowerSeries.X + PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) - 1 ∣
       (f : TaylorProduct R) m := by
-    refine CycloCompletion.X_add_C_root_sub_one_dvd_of_forall_adicCompletion
+    refine AdjoinRoot.X_add_C_root_cyclotomic_sub_one_dvd_of_forall_adicCompletion
       (fun hm ↦ ?_) fun p ↦ ?_
     · obtain rfl : m = 1 := PNat.eq hm
       exact h1
