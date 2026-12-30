@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Inversion
-import TauCeti.Analysis.Matrix.PosDef.Measurable
 
 /-!
 # Invariance of the cone measure under inversion
@@ -38,7 +37,7 @@ theorem measurePreserving_hermInv_invMeasure :
     MeasurePreserving hermInv (invMeasure 𝕜 m) (invMeasure 𝕜 m) := by
   refine ⟨measurable_hermInv, Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
   rw [lintegral_map hf measurable_hermInv, lintegral_invMeasure, lintegral_invMeasure]
-  have key := lintegral_posCone_comp_hermInv (coordVolume 𝕜 m)
+  have key := (coordVolume 𝕜 m).lintegral_posCone_comp_hermInv
     fun X ↦ ENNReal.ofReal (hdet X ^ dimDivRank 𝕜 m) * f X
   refine (setLIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint
     fun X hX ↦ ?_).trans

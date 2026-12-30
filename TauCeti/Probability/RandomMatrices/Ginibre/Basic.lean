@@ -447,7 +447,7 @@ theorem integral_trace_gaussianGramReal (m n : ℕ) :
         selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) n)
 
 /-- The trace of the inverse of the Gram sum of the columns of `X` is the trace of `(X Xᵀ)⁻¹`. -/
-theorem symmetricTrace_hermInv_wishartGram_columns (X : Matrix (Fin m) (Fin n) ℝ) :
+theorem _root_.Matrix.symmetricTrace_hermInv_wishartGram_columns (X : Matrix (Fin m) (Fin n) ℝ) :
     symmetricTrace m (SelfAdjointMatrix.hermInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j)) =
       (X * Xᵀ)⁻¹.trace := by
   rw [symmetricTrace_apply, SelfAdjointMatrix.coe_hermInv, coe_wishartGram_columns]

@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Lebesgue
-public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
+public import TauCeti.Analysis.Matrix.SelfAdjoint.Cone
+public import TauCeti.Analysis.Matrix.SelfAdjoint.Dimension
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
-import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Matrix.PosDef.Measurable
 import TauCeti.MeasureTheory.Function.Jacobian
 
 /-!
@@ -40,7 +39,7 @@ Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
 * `TauCeti.SelfAdjointMatrix.theta`: half the real dimension of the field, so `h = 1 + θ (m - 1)`.
 * `TauCeti.SelfAdjointMatrix.coneDim` and `TauCeti.SelfAdjointMatrix.finrank_eq_coneDim`: the
   real dimension of the self-adjoint matrices.
-* `TauCeti.SelfAdjointMatrix.hdet` from the basic module gives the real determinant used in
+* `TauCeti.SelfAdjointMatrix.hdet` from the cone module gives the real determinant used in
   the density of `invMeasure`.
 * `TauCeti.SelfAdjointMatrix.coordVolume`, `TauCeti.SelfAdjointMatrix.coordVolume_real`,
   `TauCeti.SelfAdjointMatrix.coordVolume_complex`: the coordinate measure.
@@ -73,94 +72,7 @@ open scoped ENNReal ComplexOrder TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.SelfAdjointMatrix
 
-variable (𝕜 : Type*) [RCLike 𝕜] (m : ℕ)
-
-/-- Half the real dimension of the scalar field: `1 / 2` for `ℝ` and `1` for `ℂ`. -/
-def theta : ℝ := (finrank ℝ 𝕜 : ℝ) / 2
-
-/-- The constant `θ` is half the real dimension of the field. -/
-theorem theta_def : theta 𝕜 = (finrank ℝ 𝕜 : ℝ) / 2 :=
-  (rfl)
-
-/-- Over the real numbers `θ = 1 / 2`. -/
-@[simp]
-theorem theta_real : theta ℝ = 1 / 2 := by
-  rw [theta_def, finrank_self, Nat.cast_one]
-
-/-- Over the complex numbers `θ = 1`. -/
-@[simp]
-theorem theta_complex : theta ℂ = 1 := by
-  rw [theta_def, Complex.finrank_real_complex, Nat.cast_ofNat, div_self two_ne_zero]
-
-variable {𝕜 m}
-
-variable (𝕜 m) in
-/-- The exponent `h = n / m = 1 + d (m - 1) / 2` of the self-adjoint `m × m` matrices over `𝕜`,
-where `d = finrank ℝ 𝕜` and `n = m + d m (m - 1) / 2` is their real dimension. It is
-`(m + 1) / 2` for real symmetric and `m` for complex Hermitian matrices. -/
-def dimDivRank : ℝ :=
-  1 + finrank ℝ 𝕜 * ((m : ℝ) - 1) / 2
-
-/-- The defining formula of `dimDivRank`. -/
-theorem dimDivRank_def : dimDivRank 𝕜 m = 1 + finrank ℝ 𝕜 * ((m : ℝ) - 1) / 2 :=
-  (rfl)
-
-/-- The exponent of the determinant density in terms of the field constant. -/
-theorem dimDivRank_eq_one_add_theta_mul :
-    dimDivRank 𝕜 m = 1 + theta 𝕜 * (m - 1) := by
-  rw [dimDivRank_def, theta_def]
-  ring
-
-/-- For real symmetric matrices, `h = (m + 1) / 2`. -/
-@[simp]
-theorem dimDivRank_real : dimDivRank ℝ m = (m + 1) / 2 := by
-  rw [dimDivRank_def, finrank_self, Nat.cast_one]
-  ring
-
-/-- For complex Hermitian matrices, `h = m`. -/
-@[simp]
-theorem dimDivRank_complex : dimDivRank ℂ m = m := by
-  rw [dimDivRank_def, Complex.finrank_real_complex, Nat.cast_ofNat]
-  ring
-
-variable (𝕜 m)
-
-/-- The number `m + θ m (m - 1)`, which is the real dimension of the space of self-adjoint `m × m`
-matrices over `𝕜`: see `finrank_eq_coneDim`. -/
-def coneDim : ℝ := m + theta 𝕜 * m * (m - 1)
-
-/-- The defining formula of `coneDim`. -/
-theorem coneDim_def : coneDim 𝕜 m = m + theta 𝕜 * m * (m - 1) :=
-  (rfl)
-
-/-- Over the real numbers the dimension is `m (m + 1) / 2`. -/
-@[simp]
-theorem coneDim_real : coneDim ℝ m = m * (m + 1) / 2 := by
-  rw [coneDim_def, theta_real]
-  ring
-
-/-- Over the complex numbers the dimension is `m ^ 2`. -/
-@[simp]
-theorem coneDim_complex : coneDim ℂ m = m ^ 2 := by
-  rw [coneDim_def, theta_complex]
-  ring
-
-/-- The dimension is `m` times the exponent `h`. -/
-theorem coneDim_eq_mul_dimDivRank : coneDim 𝕜 m = m * dimDivRank 𝕜 m := by
-  rw [coneDim_def, dimDivRank_eq_one_add_theta_mul]
-  ring
-
-/-- `coneDim 𝕜 m` is the real dimension of the space of self-adjoint `m × m` matrices over `𝕜`. -/
-theorem finrank_eq_coneDim :
-    (finrank ℝ (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) : ℝ) = coneDim 𝕜 m := by
-  have h : (m.choose 2 : ℝ) = m * (m - 1) / 2 := Nat.cast_choose_two ℝ m
-  rw [selfAdjointCoordinates.toLinearEquiv.finrank_eq, coneDim_def, theta_def]
-  simp only [finrank_prod, finrank_fintype_fun_eq_card, Fintype.card_fin, finrank_pi_fintype,
-    Finset.sum_const, Finset.card_univ, card_finStrictUpper, Nat.nsmul_eq_mul, Nat.cast_add,
-    Nat.cast_mul, h]
-  ring
-
-variable {𝕜 m}
+variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
 
 /-- The real power `‖det C‖ ^ (2 h)`, with `h = dimDivRank 𝕜 m`, is the natural power
 `‖det C‖ ^ (2 + d (m - 1))` of `Matrix.abs_det_selfAdjointConjugate`; for `m = 0` both are `1`. -/
@@ -245,13 +157,13 @@ variable (𝕜 m) in
 with `h = dimDivRank 𝕜 m` and `dX = coordVolume 𝕜 m`; it vanishes off the cone. It is invariant
 under every invertible congruence (`map_selfAdjointConjugate_invMeasure`). -/
 def invMeasure : Measure (selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :=
-  ((coordVolume 𝕜 m).restrict (posCone 𝕜 m)).withDensity
+  ((coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m))).withDensity
     fun X ↦ ENNReal.ofReal (hdet X ^ (-dimDivRank 𝕜 m))
 
 /-- The defining formula of `invMeasure`. -/
 theorem invMeasure_def :
     invMeasure 𝕜 m =
-      ((coordVolume 𝕜 m).restrict (posCone 𝕜 m)).withDensity
+      ((coordVolume 𝕜 m).restrict (posCone 𝕜 (Fin m))).withDensity
         fun X ↦ ENNReal.ofReal (hdet X ^ (-dimDivRank 𝕜 m)) :=
   (rfl)
 
@@ -264,7 +176,7 @@ instance sigmaFinite_invMeasure : SigmaFinite (invMeasure 𝕜 m) := by
 `(det X) ^ (-h) dX`. -/
 theorem lintegral_invMeasure (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :
     ∫⁻ X, f X ∂invMeasure 𝕜 m =
-      ∫⁻ X in posCone 𝕜 m,
+      ∫⁻ X in posCone 𝕜 (Fin m),
         ENNReal.ofReal (hdet X ^ (-dimDivRank 𝕜 m)) * f X
           ∂coordVolume 𝕜 m := by
   have hmeas : Measurable fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
@@ -296,7 +208,7 @@ instance neZero_invMeasure : NeZero (invMeasure 𝕜 m) := by
 measure of the cone is preserved by the congruence `X ↦ C * X * Cᴴ`. -/
 theorem map_selfAdjointConjugate_invMeasure {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0) :
     (invMeasure 𝕜 m).map (Matrix.selfAdjointConjugate ℝ C) = invMeasure 𝕜 m := by
-  set P := posCone 𝕜 m
+  set P := posCone 𝕜 (Fin m)
   set ρ : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞ := fun X ↦
     ENNReal.ofReal (hdet X ^ (-dimDivRank 𝕜 m))
   have hpos : 0 < ‖C.det‖ := norm_pos_iff.2 hC

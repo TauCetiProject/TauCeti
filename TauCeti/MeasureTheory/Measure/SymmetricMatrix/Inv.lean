@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Inversion
 # Inversion and the change of variables on the positive-definite cone
 
 Matrix inversion `TauCeti.SelfAdjointMatrix.hermInv` is an involution of the cone
-`TauCeti.SelfAdjointMatrix.posCone ℝ p` of positive-definite real symmetric matrices, with
+`TauCeti.SelfAdjointMatrix.posCone ℝ (Fin p)` of positive-definite real symmetric matrices, with
 absolute Jacobian `|det A| ^ (-(p + 1))` (`TauCeti.SelfAdjointMatrix.abs_det_fderiv_hermInv` at
 `𝕜 = ℝ`). This file records the resulting change of variables for the coordinate Lebesgue measure
 `TauCeti.symmetricLebesgue`: inversion carries its restriction to the cone to the same restriction
@@ -44,14 +44,14 @@ namespace TauCeti
 weighted by `(det B) ^ (-(p + 1))`. This is what turns the Wishart density into the
 inverse-Wishart density. -/
 theorem map_hermInv_symmetricLebesgue (p : ℕ) :
-    ((symmetricLebesgue p).restrict (SelfAdjointMatrix.posCone ℝ p)).map
+    ((symmetricLebesgue p).restrict (SelfAdjointMatrix.posCone ℝ (Fin p))).map
         SelfAdjointMatrix.hermInv =
-      ((symmetricLebesgue p).restrict (SelfAdjointMatrix.posCone ℝ p)).withDensity
+      ((symmetricLebesgue p).restrict (SelfAdjointMatrix.posCone ℝ (Fin p))).withDensity
         fun B ↦ ENNReal.ofReal ((B : Matrix (Fin p) (Fin p) ℝ).det ^ (-((p : ℝ) + 1))) := by
   have hexp : 2 * SelfAdjointMatrix.dimDivRank ℝ p = p + 1 := by
     rw [SelfAdjointMatrix.dimDivRank_real]
     ring
   simpa only [hexp, SelfAdjointMatrix.hdet_real] using
-    SelfAdjointMatrix.map_hermInv_restrict_posCone (symmetricLebesgue p)
+    (symmetricLebesgue p).map_hermInv_restrict_posCone
 
 end TauCeti

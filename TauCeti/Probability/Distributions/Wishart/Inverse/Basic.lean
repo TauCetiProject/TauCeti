@@ -370,7 +370,7 @@ theorem inverseWishartMeasure_of_posDef (hS : S.PosDef) (hn : (p : ℝ) - 1 < n)
     inverseWishartMeasure n S =
       (symmetricLebesgue p).withDensity (inverseWishartPDF n S) := by
   set C : Set (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :=
-    SelfAdjointMatrix.posCone ℝ p
+    SelfAdjointMatrix.posCone ℝ (Fin p)
   have hC : MeasurableSet C := Matrix.measurableSet_setOf_posDef_selfAdjoint
   set w : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) → ℝ≥0∞ :=
     fun B => ENNReal.ofReal ((B : Matrix (Fin p) (Fin p) ℝ).det ^ (-((p : ℝ) + 1))) with hw_def
@@ -497,7 +497,7 @@ theorem map_symmetricCongruence_inverseWishartMeasure (n : ℝ) (S : Matrix (Fin
     funext A
     simp only [Function.comp_apply,
       Matrix.GeneralLinearGroup.symmetricCongruence_apply_eq_selfAdjointConjugate,
-      SelfAdjointMatrix.hermInv_selfAdjointConjugate]
+      Matrix.hermInv_selfAdjointConjugate]
     rw [Matrix.conjTranspose_nonsing_inv, Matrix.conjTranspose_eq_transpose_of_trivial, hDt,
       Matrix.nonsing_inv_nonsing_inv M hMdet]
   have hscale : (D : Matrix (Fin p) (Fin p) ℝ) * S⁻¹ * (D : Matrix (Fin p) (Fin p) ℝ)ᵀ =

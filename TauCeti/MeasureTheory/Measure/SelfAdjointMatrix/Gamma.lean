@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
-import TauCeti.Analysis.Matrix.PosDef.Measurable
 
 /-!
 # Matrix Gamma measures on the positive definite cone

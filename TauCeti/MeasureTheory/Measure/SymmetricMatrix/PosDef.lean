@@ -16,7 +16,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 This file packages the cone as the subtype `TauCeti.PosDefMatrix` used by the Wishart and
 Cholesky APIs and defines reindexing by permutations. For the cone as a set and its closure,
 see `TauCeti.SelfAdjointMatrix.posCone` and `TauCeti.SelfAdjointMatrix.closure_posCone` in
-`TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic`. Openness and measurability follow from
+`TauCeti.Analysis.Matrix.SelfAdjoint.Cone`. Openness and measurability follow from
 `Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule` and
 `Matrix.measurableSet_setOf_posDef_selfAdjoint`.
 -/
