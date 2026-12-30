@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Order.SuccPred.Fin
 
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Field.Basic
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Tactic.FinCases
 
@@ -193,6 +194,7 @@ theorem succ_add_one_of_add_one_ne_zero {n : ℕ} [NeZero n] {a : Fin n} (ha : a
   simp [Fin.ext_iff, Fin.val_add_one, hne, hne']
 
 /-- The last index of the initial segment ending at `i` embeds as `i`. -/
+@[simp]
 theorem castLE_last {n : ℕ} (i : Fin n) {h : (i : ℕ) + 1 ≤ n} :
     castLE h (last (i : ℕ)) = i :=
   Fin.ext (by simp)
@@ -243,24 +245,18 @@ theorem sum_shift_mul_eq {K : Type*} [DivisionRing K] [NeZero (2 : K)] {N : ℕ}
         ∑ i : Fin N, ((N : K) / 2 - 1 / 4 - (i : K)) := by
   rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h2 : (2 : K) * 2⁻¹ = 1 := mul_inv_cancel₀ (NeZero.ne 2)
   have h2' : (2 : K)⁻¹ * 2 = 1 := inv_mul_cancel₀ (NeZero.ne 2)
-  have hsub : (2 : K)⁻¹ - 1 = -(2 : K)⁻¹ :=
-    eq_neg_iff_add_eq_zero.mpr (by rw [sub_add_eq_add_sub, ← two_mul, h2, sub_self])
+  have hsub : (2 : K)⁻¹ - 1 = -(2 : K)⁻¹ := by simpa only [one_div] using half_sub (1 : K)
   have h4 : (1 : K) / 4 = 2⁻¹ * 2⁻¹ := by
-    have h22 : (2 : K) * 2 = 4 := by
-      rw [← Nat.cast_ofNat (n := 2), ← Nat.cast_ofNat (n := 4), ← Nat.cast_mul]
-    rw [one_div, ← mul_inv_rev, h22]
+    rw [one_div, ← mul_inv_rev, (two_mul (2 : K)).trans two_add_two_eq_four]
   have hcomm_b : (2 : K)⁻¹ * b i = b i * 2⁻¹ := (Commute.ofNat_left 2 (b i)).inv_left₀
   have hcomm_N : (2 : K)⁻¹ * (N : K) = (N : K) / 2 := by
     rw [div_eq_mul_inv]
     exact (Commute.ofNat_left 2 (N : K)).inv_left₀
-  set u : K := b i + (N : K) - 2 * (i : K)
-  have harg : b i + (2 : K)⁻¹ + (N : K) - 1 - 2 * (i : K) = u - 2⁻¹ := by
-    rw [add_right_comm (b i), add_sub_assoc, hsub, ← sub_eq_add_neg, sub_right_comm]
-  have hu : (2 : K)⁻¹ * u = b i * 2⁻¹ + (N : K) / 2 - (i : K) := by
-    simp only [u, mul_sub, mul_add, hcomm_b, hcomm_N, ← mul_assoc, h2', one_mul]
-  rw [harg, add_mul, mul_sub (b i), mul_sub (2 : K)⁻¹, hu, ← h4]
+  have harg : b i + (2 : K)⁻¹ + (N : K) - 1 - 2 * (i : K) =
+      b i + (N : K) - 2 * (i : K) - 2⁻¹ := by grind
+  rw [harg]
+  simp only [add_mul, mul_add, mul_sub, hcomm_b, hcomm_N, ← mul_assoc, h2', one_mul, h4]
   grind
 
 /-- Adding one commutes with `Fin.castSucc` away from the last index. -/
@@ -776,11 +772,13 @@ theorem twoBlockPartition_apply (m r : ℕ) (i : Fin m) :
   rfl
 
 /-- The first block of `twoBlockPartition m r` has cardinality `min m r`. -/
+@[simp]
 theorem card_twoBlockPartition_zero (m r : ℕ) :
     Fintype.card {i : Fin m // twoBlockPartition m r i = 0} = min m r := by
   simp [twoBlockPartition_apply, Fintype.card_subtype, Fin.card_filter_val_lt]
 
 /-- The second block of `twoBlockPartition m r` has cardinality `m - r`. -/
+@[simp]
 theorem card_twoBlockPartition_one (m r : ℕ) :
     Fintype.card {i : Fin m // twoBlockPartition m r i = 1} = m - r := by
   have hpred : ∀ i : Fin m, (twoBlockPartition m r i = 1) ↔ ¬ twoBlockPartition m r i = 0 :=
