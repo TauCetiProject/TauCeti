@@ -24,8 +24,8 @@ multiplication.
 
 * `TauCeti.SmoothEmbedding.norm_eq_norm_normalRepresentative_fiberEquiv`: the norm of the complex
   normal bundle is the length of the orthogonal representative.
-* `TauCeti.SmoothEmbedding.norm_normalRepresentative_smul`: this length is homogeneous for complex
-  scalars.
+* `TauCeti.SmoothEmbedding.norm_normalRepresentative_fiberEquiv_smul`: this length is homogeneous
+  for complex scalars.
 * `TauCeti.SmoothEmbedding.exists_norm_normalRepresentative_fiberEquiv_eq_one`: a normal bundle of
   positive rank has a unit normal class at every point, also as a vector of the complex bundle.
 -/
@@ -83,7 +83,7 @@ theorem norm_eq_norm_normalRepresentative_fiberEquiv
 
 /-- If `J` is orthogonal at `f x`, the length of the orthogonal representative is homogeneous for
 the complex scalar multiplication of the normal bundle. -/
-theorem norm_normalRepresentative_smul
+theorem norm_normalRepresentative_fiberEquiv_smul
     (hJg : ∀ u v : TangentSpace I' (f x), inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v) :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
@@ -101,7 +101,7 @@ theorem norm_normalRepresentative_smul
   exact norm_smul a s
 
 /-- A unit normal class is nonzero. -/
-theorem ne_zero_of_norm_normalRepresentative_eq_one :
+theorem ne_zero_of_norm_normalRepresentative_fiberEquiv_eq_one :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     ∀ {s : (JN).Fiber x}, ‖f.normalRepresentative x hn ((JN).fiberEquiv x s)‖ = 1 → s ≠ 0 := by

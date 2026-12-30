@@ -470,7 +470,8 @@ theorem mk_smul_mem_normalDiscBundle_iff {R : ℝ} {a : ℂ} :
       ((⟨x, a • s⟩ : TotalSpace ℂ (JN).Fiber) ∈ f.normalDiscBundle J hn hdim hJ R ↔
         a ∈ ball (0 : ℂ) R) := by
   intro s hs
-  rw [mem_normalDiscBundle, norm_normalRepresentative_smul hJg, hs, mul_one, mem_ball_zero_iff]
+  rw [mem_normalDiscBundle, norm_normalRepresentative_fiberEquiv_smul hJg, hs, mul_one,
+    mem_ball_zero_iff]
 
 include hJg in
 /-- If `J` is orthogonal at `f x`, then for a unit normal class `s` at `x` the fibre at `x` of the
@@ -489,7 +490,7 @@ theorem normalDiscBundle_inter_preimage_proj_singleton {R : ℝ} :
     obtain rfl : x' = x := hx
     obtain ⟨a, rfl⟩ := exists_smul_eq_of_finrank_eq_one
       ((VectorBundle.finrank_eq ℂ ℂ (JN).Fiber _).trans (finrank_self ℂ))
-      (ne_zero_of_norm_normalRepresentative_eq_one hs) v
+      (ne_zero_of_norm_normalRepresentative_fiberEquiv_eq_one hs) v
     exact ⟨a, (mk_smul_mem_normalDiscBundle_iff hJg hs).1 hv, rfl⟩
   · rintro _ ⟨a, ha, rfl⟩
     exact ⟨(mk_smul_mem_normalDiscBundle_iff hJg hs).2 ha, rfl⟩
@@ -598,7 +599,7 @@ theorem injOn_smul
     ∀ {s : (JN).Fiber x}, ‖f.normalRepresentative x hn ((JN).fiberEquiv x s)‖ = 1 →
       InjOn (fun a : ℂ ↦ Ψ ⟨x, a • s⟩) (ball 0 R) := by
   intro s hs a ha b hb hab
-  have hs0 := ne_zero_of_norm_normalRepresentative_eq_one hs
+  have hs0 := ne_zero_of_norm_normalRepresentative_fiberEquiv_eq_one hs
   have hab' := h.injOn ((mk_smul_mem_normalDiscBundle_iff hJg hs).2 ha)
     ((mk_smul_mem_normalDiscBundle_iff hJg hs).2 hb) hab
   exact smul_left_injective ℂ hs0 (TotalSpace.mk_injective x hab')
@@ -626,7 +627,8 @@ theorem isEmbedding_domRestrict_smul
   have := FiberBundle.t2Space ℂ (JN).Fiber x
   have hι : IsEmbedding fun a : ℂ ↦ (⟨x, a • s⟩ : TotalSpace ℂ (JN).Fiber) :=
     (FiberBundle.totalSpaceMk_isEmbedding ℂ (JN).Fiber x).comp
-      (isClosedEmbedding_smul_left (ne_zero_of_norm_normalRepresentative_eq_one hs)).isEmbedding
+      (isClosedEmbedding_smul_left
+        (ne_zero_of_norm_normalRepresentative_fiberEquiv_eq_one hs)).isEmbedding
   exact hΨ.comp ((hι.comp .subtypeVal).codRestrict _ fun a ↦
     (mk_smul_mem_normalDiscBundle_iff hJg hs).2 a.property)
 
@@ -651,7 +653,7 @@ theorem injective_mfderiv_smul
   let : ∀ x, InnerProductSpace ℝ (N x) := fun _ ↦ inferInstance
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
   intro s hs z hz
-  have hs0 := ne_zero_of_norm_normalRepresentative_eq_one hs
+  have hs0 := ne_zero_of_norm_normalRepresentative_fiberEquiv_eq_one hs
   have hΨ := h.isLocalDiffeomorphOn ⟨_, (mk_smul_mem_normalDiscBundle_iff hJg hs).2 hz⟩
   intro a b hab
   have hΨd := hΨ.mdifferentiableAt one_ne_zero
@@ -745,16 +747,13 @@ theorem exists_projection [Nonempty S]
       (h.isLocalDiffeomorphOn.contMDiffOn_invFunOn hD h.injOn)
   refine ⟨_, hpΨ, hp, ?_⟩
   rintro _ ⟨v, hv, rfl⟩
-  have hd := ((hp.contMDiffAt (h.isOpen_image.mem_nhds ⟨v, hv, rfl⟩)).mdifferentiableAt
-    one_ne_zero).hasMFDerivAt.comp v
-      ((h.isLocalDiffeomorphOn ⟨v, hv⟩).mdifferentiableAt one_ne_zero).hasMFDerivAt
-  have he := Filter.EventuallyEq.mfderiv_eq (I := I.prod 𝓘(ℝ, ℂ)) (I' := I)
-    (Filter.eventuallyEq_of_mem (hD.mem_nhds hv) hpΨ)
+  have hpd := (hp.contMDiffAt (h.isOpen_image.mem_nhds ⟨v, hv, rfl⟩)).mdifferentiableAt one_ne_zero
+  have hΨd := (h.isLocalDiffeomorphOn ⟨v, hv⟩).mdifferentiableAt one_ne_zero
   intro w
   obtain ⟨u, hu⟩ := mfderiv_proj_surjective (IB := I) v w
-  -- The tangent spaces of `S` at `p (Ψ v)` and at `v.proj` are both the model space `E`.
-  exact ⟨mfderiv (I.prod 𝓘(ℝ, ℂ)) I' Ψ v u,
-    (DFunLike.congr_fun (hd.mfderiv.symm.trans he) u).trans hu⟩
+  exact ⟨mfderiv (I.prod 𝓘(ℝ, ℂ)) I' Ψ v u, (mfderiv_apply_mfderiv_of_eventuallyEq_comp
+    (Φ := fun y ↦ (Function.invFunOn Ψ D y).proj)
+    (Filter.eventuallyEq_of_mem (hD.mem_nhds hv) hpΨ) hpd hΨd u).trans hu⟩
 
 end IsNormalDiscTube
 
@@ -812,7 +811,8 @@ theorem exists_isOpen_foliation [I.Boundaryless] [I'.Boundaryless] [CompactSpace
     -- `f x`, the same point; the equality is taken in the model space `V` of both.
     have ha := (f.normalComplexStructure hn J hdim hJ).fiberEquiv x |>.map_eq_zero_iff.1
       (eq_zero_of_mfderiv_eq_normalRepresentative (hua.trans (h.mfderiv_smul_zero (s x) a)))
-    exact (smul_eq_zero.1 ha).resolve_right (ne_zero_of_norm_normalRepresentative_eq_one (hs x))
+    exact (smul_eq_zero.1 ha).resolve_right
+      (ne_zero_of_norm_normalRepresentative_fiberEquiv_eq_one (hs x))
   · rw [← image_image Ψ, ← normalDiscBundle_inter_preimage_proj_singleton (hJg x) (hs x)]
     rw [← (show EqOn (p ∘ Ψ) TotalSpace.proj (f.normalDiscBundle J hn hdim hJ R) from
       hpΨ).inter_preimage_eq, preimage_comp, image_inter_preimage]
