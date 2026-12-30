@@ -301,13 +301,15 @@ theorem isRational_toMvPowerSeries_iff (i : σ) {f : PowerSeries R} :
       rw [killCompl_coe]
       exact MvPolynomial.toMvPowerSeries_pUnitAlgEquiv.symm
     refine PowerSeries.isRational_def.2 ⟨proj P, proj Q, ?_, ?_⟩
-    · rw [← Polynomial.constantCoeff_coe, hproj]
-      change IsUnit (constantCoeff (killCompl e (Q : MvPowerSeries σ R)))
-      rw [constantCoeff_killCompl, MvPolynomial.constantCoeff_coe, hQ]
+    · rw [← Polynomial.constantCoeff_coe, hproj, PowerSeries.constantCoeff_eq,
+        constantCoeff_killCompl, MvPolynomial.constantCoeff_coe, hQ]
       exact isUnit_one
     · rw [mul_comm, hproj, hproj]
-      change (Q : MvPowerSeries σ R) * rename e f = P at h
-      simpa only [map_mul, killCompl_rename_app] using congrArg (killCompl e) h
+      have hf' : killCompl e (f.toMvPowerSeries i) = f := by
+        rw [PowerSeries.toMvPowerSeries_apply]
+        -- The underlying function of the embedding e is the constant map with value i.
+        exact killCompl_rename_app (e := e) f
+      simpa only [map_mul, hf'] using congrArg (killCompl e) h
   · exact fun hf ↦ hf.toMvPowerSeries i
 
 end Noetherian

@@ -25,6 +25,10 @@ regular? It is, and this file proves it. It also records that power series over 
 domain, the multivariate analogue of Mathlib's instance for `PowerSeries`; subrings of power
 series, such as Tate algebras, then inherit `IsDomain` from Mathlib's subring instance.
 
+Over a noetherian commutative ring, polynomials that are non-zero-divisors remain
+non-zero-divisors as power series. This lets us cancel polynomial denominators in equations
+for rational power series.
+
 ## Main results
 
 * `MvPowerSeries.X_sub_X_mem_nonZeroDivisors`: for `i ≠ j`, the difference `X i - X j` is a
@@ -38,11 +42,14 @@ series, such as Tate algebras, then inherit `IsDomain` from Mathlib's subring in
 
 ## Implementation notes
 
-The proof is a coefficient recursion rather than a cancellation in `R`, which is what lets the
-hypotheses on `R` drop. Reading `f * (X i - X j) = 0` at the exponent `d + single i 1` gives
+The proof of `MvPowerSeries.X_sub_X_mem_nonZeroDivisors` uses coefficient recursion
+without cancelling in `R`. Reading `f * (X i - X j) = 0` at the exponent `d + single i 1` gives
 `coeff d f = coeff (d + single i 1 - single j 1) f` when `d j ≠ 0`, and `coeff d f = 0` when
 `d j = 0`, since the `X j` term is then absent for degree reasons. Each step lowers the
 `j`-exponent by one, so induction on `d j` walks every coefficient down to that base case.
+
+For `MvPolynomial.coe_mem_nonZeroDivisors`, we restrict to finite sets of variables containing
+those of the polynomial and use flatness of the adic completion in each finite set.
 -/
 
 public section
