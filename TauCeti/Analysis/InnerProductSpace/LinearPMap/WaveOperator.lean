@@ -128,15 +128,13 @@ linear isometry `ψ ↦ lim exp(i t B) exp(-i t A) ψ` on the subspace where the
 `l = atTop` and `l = atBot` these are the operators `Ω₊` and `Ω₋` of scattering theory. -/
 def waveOperator (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A) (l : Filter ℝ) [l.NeBot] :
     hB.waveDomain hA l →ₗᵢ[ℂ] H where
-  toFun ψ := limUnder l fun t : ℝ ↦
-    (B.spectralPVM hB).expGroup t ((A.spectralPVM hA).expGroup (-t) (ψ : H))
-  map_add' ψ ψ' := Tendsto.limUnder_eq <| by
-    simpa only [Submodule.coe_add, map_add] using
-      (tendsto_nhds_limUnder ψ.property).add (tendsto_nhds_limUnder ψ'.property)
-  map_smul' c ψ := Tendsto.limUnder_eq <| by
-    simpa only [Submodule.coe_smul, (ProjValMeasure.isUnitary_expGroup _).map_smul,
-      RingHom.id_apply] using
-      (tendsto_nhds_limUnder ψ.property).const_smul c
+  toLinearMap := linearMapOfTendsto
+    (fun ψ ↦ limUnder l fun t : ℝ ↦
+      (B.spectralPVM hB).expGroup t ((A.spectralPVM hA).expGroup (-t) (ψ : H)))
+    (fun t : ℝ ↦ ((B.spectralPVM hB).integral (.expSymbol t) ∘L
+      (A.spectralPVM hA).integral (.expSymbol (-t)) ∘L (hB.waveDomain hA l).subtypeL).toLinearMap)
+    (tendsto_pi_nhds.2 fun ψ ↦ by
+      simpa [ProjValMeasure.expGroup_apply] using tendsto_nhds_limUnder ψ.property)
   norm_map' ψ := tendsto_nhds_unique (tendsto_nhds_limUnder ψ.property).norm <| by
     simp only [norm_expGroup_expGroup_neg, Submodule.norm_coe, tendsto_const_nhds_iff]
 
@@ -315,15 +313,18 @@ theorem apply_waveOperator (hB : IsSelfAdjoint B) (hA : IsSelfAdjoint A)
   -- Extend `Ω` by `0` to a bounded operator `W` on `H`, which intertwines the two groups.
   let W : H →L[ℂ] H := (hB.waveOperator hA l).toContinuousLinearMap ∘L
     (hB.waveDomain hA l).orthogonalProjectionOnto
-  have hW (φ : hB.waveDomain hA l) : W φ = hB.waveOperator hA l φ := by simp [W]
+  have hW (x : H) : W x =
+      hB.waveOperator hA l ((hB.waveDomain hA l).orthogonalProjectionOnto x) := by simp [W]
+  have hW' (φ : hB.waveDomain hA l) : W φ = hB.waveOperator hA l φ := by simp [hW]
   have hP := (hA.intertwines_iff_forall_expGroup_apply hA _).1
     (LinearPMap.isReducing_iff_intertwines_starProjection.1 (hB.isReducing_waveDomain hA hl))
-  have h : A.Intertwines B W := (hA.intertwines_iff_forall_expGroup_apply hB W).2 fun t x ↦
-    (hB.waveOperator_expGroup_apply hA hl t _).symm.trans
-      (congrArg (hB.waveOperator hA l) (Subtype.ext (hP t x)))
+  have h : A.Intertwines B W := (hA.intertwines_iff_forall_expGroup_apply hB W).2 fun t x ↦ by
+    rw [hW, hW, ← hB.waveOperator_expGroup_apply hA hl]
+    congr 1
+    exact Subtype.ext (by simpa only [Submodule.starProjection_apply] using hP t x)
   have h' := h.apply_eq ⟨ψ, hψ⟩
-  simp only [hW] at h'
-  exact h'.symm.trans (hW ⟨_, _⟩)
+  simp only [hW'] at h'
+  exact h'.symm.trans (hW' ⟨_, _⟩)
 
 /-! ### Existence and completeness -/
 
