@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Functor
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 
-import TauCeti.CategoryTheory.Monoidal.ZeroMorphisms
+import TauCeti.CategoryTheory.Monoidal.Limits
 import TauCeti.CategoryTheory.ObjectProperty.Retract
 
 /-!
@@ -108,16 +108,14 @@ theorem _root_.CategoryTheory.Limits.IsZero.eq_zero_and_eq_zero_of_tensorUnit_of
         (𝟙 Y ⊗ₘ (0 : W ⟶ 𝟙_ C))) h
     simp only [tensorHom_comp_tensorHom, Category.comp_id, Category.id_comp, comp_zero,
       zero_comp] at a
-    apply f.whiskerRight_tensorUnit_eq_zero_iff.mp
-    rw [← tensorHom_id, e]
-    exact a
+    rw [← e, tensorHom_id] at a
+    exact (tensorUnitRight C).zero_of_map_zero f a
   · have a := congrArg (fun k => ((0 : 𝟙_ C ⟶ X) ⊗ₘ 𝟙 Z) ≫ k ≫
         ((0 : Y ⟶ 𝟙_ C) ⊗ₘ 𝟙 W)) h
     simp only [tensorHom_comp_tensorHom, Category.comp_id, Category.id_comp, comp_zero,
       zero_comp] at a
-    apply g.tensorUnit_whiskerLeft_eq_zero_iff.mp
-    rw [← id_tensorHom, e]
-    exact a
+    rw [← e, id_tensorHom] at a
+    exact (tensorUnitLeft C).zero_of_map_zero g a
 
 /-- The zero-product criterion for tensor products of morphisms. -/
 theorem noTensorZeroDivisorsHom_iff [HasZeroMorphisms C] :

@@ -24,20 +24,6 @@ open CategoryTheory MonoidalCategory Limits
 
 universe v u
 
-namespace Quiver.Hom
-
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [HasZeroMorphisms C] {X Y : C}
-
-/-- Right whiskering by the tensor unit preserves and reflects zero morphisms. -/
-theorem whiskerRight_tensorUnit_eq_zero_iff (f : X ⟶ Y) : f ▷ 𝟙_ C = 0 ↔ f = 0 := by
-  simpa using whiskerRight_iff f 0
-
-/-- Left whiskering by the tensor unit preserves and reflects zero morphisms. -/
-theorem tensorUnit_whiskerLeft_eq_zero_iff (f : X ⟶ Y) : 𝟙_ C ◁ f = 0 ↔ f = 0 := by
-  simpa using whiskerLeft_iff f 0
-
-end Quiver.Hom
-
 namespace TauCeti
 
 /-- Right whiskering by an object preserves zero maps whenever its tensor functor does. -/
