@@ -16,12 +16,17 @@ import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 Let `M` be a σ-compact manifold modelled on `ℝⁿ`, `n ≠ 0`, and let `E`, `F` be smooth complex vector
 bundles over `M` with finite-dimensional model fibres. A locally smoothing operator
 `A : Γ_c(E) → Γ(F)` (`TauCeti.testSectionSmoothingPseudodifferentialOperators`), that is, an
-operator on bundle tests which is pseudodifferential of every real order (classically, an integral
-operator with smooth kernel; that description is not formalized here), need not be properly
+operator on bundle tests which is pseudodifferential of every real order, need not be properly
 supported, so it acts only on the distributional sections `T` of `E` with compact support
 (`LinearMap.extendCompactlySupportedBundleDistribution`). This file proves that `A T` is a smooth
 section of `F`, and constructs the resulting linear map `T ↦ A T` from the compactly supported
 distributional sections of `E` to `Γ(F)` (`TauCeti.testSectionSmoothingExtension`).
+
+For a measure on `M` with a smooth nonvanishing density in every chart, the locally smoothing
+operators are the integral operators with smooth kernels
+(`mem_testSectionSmoothingPseudodifferentialOperators_iff_exists_forall_apply_eq_integral`, in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.SmoothKernel`). The
+proofs here do not use the kernel, and the formula for `A T` in terms of it is not proved here.
 
 Every classical pseudodifferential operator `A`, without proper support, is a properly supported one
 `P` plus a locally smoothing operator
@@ -44,7 +49,7 @@ Every classical pseudodifferential operator `A`, without proper support, is a pr
   `TauCeti.testSectionSmoothingExtension_comp_testLinearMap`).
 * `TauCeti.extendCompactlySupportedBundleDistribution_sub_mem_range_ofContMDiffSection`: operators
   which differ by a locally smoothing operator act in the same way modulo smooth sections, so
-  `A T` and `P T` have the same wave front sets
+  the images of `T` under them have the same wave front sets
   (`TauCeti.waveFrontSet_extendCompactlySupportedBundleDistribution_eq_of_sub_mem`,
   `TauCeti.sobolevWaveFrontSet_extendCompactlySupportedBundleDistribution_eq_of_sub_mem`).
 * `TauCeti.waveFrontSet_subset_waveFrontSet_extendCompactlySupportedBundleDistribution_union`,
@@ -299,13 +304,14 @@ theorem testSectionSmoothingExtension_sub
 
 section Modulo
 
+variable {A' : BundleTest 𝓘(ℝ, CoordinateSpace n) V E →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m' : ℝ}
+
 /-- **Operators which agree modulo locally smoothing ones act in the same way modulo smooth
-sections.** If `A` and `A'` are classical pseudodifferential operators `Γ_c(E) → Γ(F)`, not
-necessarily properly supported, and `A - A'` is locally smoothing, then `A T - A' T` is a smooth
-section for every compactly supported distributional section `T` of `E`. -/
+sections.** If `A' : Γ_c(E) → Γ(F)` is a classical pseudodifferential operator, not necessarily
+properly supported, and `A - A'` is locally smoothing, then `A T - A' T` is a smooth section for
+every compactly supported distributional section `T` of `E`. -/
 theorem extendCompactlySupportedBundleDistribution_sub_mem_range_ofContMDiffSection
-    {A' : BundleTest 𝓘(ℝ, CoordinateSpace n) V E →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m' : ℝ}
-    (hA : A ∈ testSectionClassicalPseudodifferentialOperators m)
     (hA' : A' ∈ testSectionClassicalPseudodifferentialOperators m')
     (h : A - A' ∈ testSectionSmoothingPseudodifferentialOperators)
     (T : BundleDistribution.compactlySupported 𝓘(ℝ, CoordinateSpace n) M V E) :
@@ -313,61 +319,56 @@ theorem extendCompactlySupportedBundleDistribution_sub_mem_range_ofContMDiffSect
         (A'.restrictScalars ℝ).extendCompactlySupportedBundleDistribution T ∈
       LinearMap.range (BundleDistribution.ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) W F) := by
   have : FiniteDimensional ℝ V := FiniteDimensional.complexToReal V
+  have hA := add_mem (mem_testSectionSmoothingPseudodifferentialOperators_iff.1 h m') hA'
+  rw [sub_add_cancel] at hA
   rw [← LinearMap.sub_apply, ← LinearMap.extendCompactlySupportedBundleDistribution_sub
     (exists_isTestDensityTranspose_of_mem_testSectionClassicalPseudodifferentialOperators hA)
     (exists_isTestDensityTranspose_of_mem_testSectionClassicalPseudodifferentialOperators hA')]
   exact extendCompactlySupportedBundleDistribution_mem_range_ofContMDiffSection h T
 
-variable {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-  {m' : ℝ}
-
-/-- `A T` and `P T` differ by a functional with empty wave front set. -/
+/-- `A T` and `A' T` differ by a functional with empty wave front set. -/
 private theorem waveFrontSet_extendCompactlySupportedBundleDistribution_sub_eq_empty
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m')
-    (hAP : A - P ∘ₗ BundleTest.toSection ℂ _ V E ∈ testSectionSmoothingPseudodifferentialOperators)
+    (hA' : A' ∈ testSectionClassicalPseudodifferentialOperators m')
+    (h : A - A' ∈ testSectionSmoothingPseudodifferentialOperators)
     (T : BundleDistribution.compactlySupported 𝓘(ℝ, CoordinateSpace n) M V E) :
     BundleTest.waveFrontSet 𝓘(ℝ, CoordinateSpace n)
       ((A.restrictScalars ℝ).extendCompactlySupportedBundleDistribution T -
-        (BundleTest.sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM T.val) = ∅ := by
+        (A'.restrictScalars ℝ).extendCompactlySupportedBundleDistribution T) = ∅ := by
   have : FiniteDimensional ℝ W := FiniteDimensional.complexToReal W
-  have hP' := comp_toSection_mem_testSectionClassicalPseudodifferentialOperators hP
-  have hA := add_mem (mem_testSectionSmoothingPseudodifferentialOperators_iff.1 hAP m') hP'
-  rw [sub_add_cancel] at hA
   rw [← BundleTest.singularSupport_eq_empty_iff_waveFrontSet_eq_empty,
-    ← extendCompactlySupportedBundleDistribution_comp_toSection hP,
     ← BundleDistribution.mem_range_ofContMDiffSection_iff]
-  exact extendCompactlySupportedBundleDistribution_sub_mem_range_ofContMDiffSection hA hP' hAP T
+  exact extendCompactlySupportedBundleDistribution_sub_mem_range_ofContMDiffSection hA' h T
 
-/-- **The wave front set of `A T` is that of its properly supported part.** If the operator
-`A : Γ_c(E) → Γ(F)` differs from the properly supported classical pseudodifferential operator `P` by
-a locally smoothing operator, then `WF(A T) = WF(P T)` for every compactly supported distributional
-section `T` of `E`. -/
+/-- **The wave front set of `A T` depends only on `A` modulo locally smoothing operators.** If
+`A' : Γ_c(E) → Γ(F)` is a classical pseudodifferential operator, not necessarily properly supported,
+and `A - A'` is locally smoothing, then `WF(A T) = WF(A' T)` for every compactly supported
+distributional section `T` of `E`. -/
 theorem waveFrontSet_extendCompactlySupportedBundleDistribution_eq_of_sub_mem
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m')
-    (hAP : A - P ∘ₗ BundleTest.toSection ℂ _ V E ∈ testSectionSmoothingPseudodifferentialOperators)
+    (hA' : A' ∈ testSectionClassicalPseudodifferentialOperators m')
+    (h : A - A' ∈ testSectionSmoothingPseudodifferentialOperators)
     (T : BundleDistribution.compactlySupported 𝓘(ℝ, CoordinateSpace n) M V E) :
     BundleTest.waveFrontSet 𝓘(ℝ, CoordinateSpace n)
         ((A.restrictScalars ℝ).extendCompactlySupportedBundleDistribution T) =
       BundleTest.waveFrontSet 𝓘(ℝ, CoordinateSpace n)
-        ((BundleTest.sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM T.val) :=
+        ((A'.restrictScalars ℝ).extendCompactlySupportedBundleDistribution T) :=
   BundleTest.waveFrontSet_eq_of_waveFrontSet_sub_eq_empty
-    (waveFrontSet_extendCompactlySupportedBundleDistribution_sub_eq_empty hP hAP T)
+    (waveFrontSet_extendCompactlySupportedBundleDistribution_sub_eq_empty hA' h T)
 
-/-- **The `H^s` wave front set of `A T` is that of its properly supported part.** If the operator
-`A : Γ_c(E) → Γ(F)` differs from the properly supported classical pseudodifferential operator `P` by
-a locally smoothing operator, then `WF_s(A T) = WF_s(P T)` for every compactly supported
+/-- **The `H^s` wave front set of `A T` depends only on `A` modulo locally smoothing operators.** If
+`A' : Γ_c(E) → Γ(F)` is a classical pseudodifferential operator, not necessarily properly supported,
+and `A - A'` is locally smoothing, then `WF_s(A T) = WF_s(A' T)` for every compactly supported
 distributional section `T` of `E` and every real `s`. -/
 theorem sobolevWaveFrontSet_extendCompactlySupportedBundleDistribution_eq_of_sub_mem
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m')
-    (hAP : A - P ∘ₗ BundleTest.toSection ℂ _ V E ∈ testSectionSmoothingPseudodifferentialOperators)
+    (hA' : A' ∈ testSectionClassicalPseudodifferentialOperators m')
+    (h : A - A' ∈ testSectionSmoothingPseudodifferentialOperators)
     (s : ℝ) (T : BundleDistribution.compactlySupported 𝓘(ℝ, CoordinateSpace n) M V E) :
     BundleTest.sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s
         ((A.restrictScalars ℝ).extendCompactlySupportedBundleDistribution T) =
       BundleTest.sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s
-        ((BundleTest.sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM T.val) :=
+        ((A'.restrictScalars ℝ).extendCompactlySupportedBundleDistribution T) :=
   BundleTest.sobolevWaveFrontSet_eq_of_sobolevWaveFrontSet_sub_eq_empty <| subset_empty_iff.1 <|
     (BundleTest.sobolevWaveFrontSet_subset_waveFrontSet s _).trans
-      (waveFrontSet_extendCompactlySupportedBundleDistribution_sub_eq_empty hP hAP T).subset
+      (waveFrontSet_extendCompactlySupportedBundleDistribution_sub_eq_empty hA' h T).subset
 
 /-- **Microlocal elliptic regularity without proper support** (Hörmander III, §18.1). Let the
 operator `A : Γ_c(E) → Γ(F)` differ from the properly supported classical pseudodifferential
@@ -383,7 +384,9 @@ theorem waveFrontSet_subset_waveFrontSet_extendCompactlySupportedBundleDistribut
           ((A.restrictScalars ℝ).extendCompactlySupportedBundleDistribution T) ∪
         sectionClassicalCharacteristicSet m' P ∪
           {p | TotalSpace.mk p.proj (-p.snd) ∈ sectionClassicalCharacteristicSet m' P} := by
-  rw [waveFrontSet_extendCompactlySupportedBundleDistribution_eq_of_sub_mem hP hAP]
+  rw [waveFrontSet_extendCompactlySupportedBundleDistribution_eq_of_sub_mem
+      (comp_toSection_mem_testSectionClassicalPseudodifferentialOperators hP) hAP,
+    extendCompactlySupportedBundleDistribution_comp_toSection hP]
   exact BundleTest.waveFrontSet_subset_waveFrontSet_extendBundleDistributionCLM_union hP T.val
 
 /-- **Microlocal Sobolev elliptic regularity without proper support** (Hörmander III, §18.1). Let
@@ -402,7 +405,8 @@ theorem
         sectionClassicalCharacteristicSet m' P ∪
           {p | TotalSpace.mk p.proj (-p.snd) ∈ sectionClassicalCharacteristicSet m' P} := by
   rw [sobolevWaveFrontSet_extendCompactlySupportedBundleDistribution_eq_of_sub_mem
-    hP hAP]
+      (comp_toSection_mem_testSectionClassicalPseudodifferentialOperators hP) hAP,
+    extendCompactlySupportedBundleDistribution_comp_toSection hP]
   exact BundleTest.sobolevWaveFrontSet_subset_sobolevWaveFrontSet_extendBundleDistributionCLM_union
     hP s T.val
 
