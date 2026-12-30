@@ -13,9 +13,9 @@ import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.OpenSubfunctor
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Sheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.CategoryTheory.Subfunctor.Equalizer
-import TauCeti.RingTheory.Perfect.PerfectClosure
 
 /-!
 # The points of a perfect scheme over perfect algebras
@@ -76,10 +76,9 @@ equality is a closed condition is represented by a closed subscheme of their pro
   scheme defines a closed subscheme.
 * `TauCeti.CommAlgCat.exists_isClosedImmersion_lift_isPullback`: fibre products of schemes over a
   functor with closed diagonal are closed subschemes of the product.
-* `TauCeti.CommAlgCat.exists_isField_left_eq`,
-  `TauCeti.CommAlgCat.surjective_left_of_isPullback`: every point of a scheme with `p = 0` in its
-  residue field comes from a perfect field of characteristic `p`, so surjectivity onto a scheme with
-  `p = 0` in all residue fields can be checked on points over perfect fields.
+* `TauCeti.CommAlgCat.surjective_left_of_isPullback`: surjectivity of a base change, to a scheme
+  with `p = 0` in all residue fields, can be checked on points over algebraically closed fields of
+  characteristic `p`.
 
 ## References
 
@@ -151,9 +150,7 @@ theorem exists_isClosedImmersion_isIso_perfectPointsFunctor_map
     ∃ (X₀ : Over (Spec (CommRingCat.of R))) (i : X₀ ⟶ X), IsClosedImmersion i.left ∧
       (p : Γ(X₀.left, ⊤)) = 0 ∧ IsIso ((perfectPointsFunctor p R).map i) := by
   let I : Ideal R := Ideal.span {(p : R)}
-  have hI : (p : R ⧸ I) = 0 := by
-    rw [← map_natCast (Ideal.Quotient.mk I), Ideal.Quotient.eq_zero_iff_mem]
-    exact Ideal.mem_span_singleton_self _
+  have hI : (p : R ⧸ I) = 0 := Ideal.Quotient.natCast_singleton_self p
   have hS : (p : Γ(Spec (.of (R ⧸ I)), ⊤)) = 0 := by
     rw [← map_natCast (Scheme.ΓSpecIso (.of (R ⧸ I))).inv.hom]
     exact (congrArg _ hI).trans (map_zero _)
@@ -670,39 +667,33 @@ theorem exists_isClosedImmersion_lift_isPullback {Y : Over (Spec (CommRingCat.of
       h.trans (congrArg (b.app A) hy).symm
     exact ⟨z, (congrArg _ hz).trans hx, (congrArg _ hz).trans hy⟩
 
-/-- **Points of a scheme come from perfect fields.** Every point `x` of `X` with `p = 0` in its
-residue field is the image of a point of `X` with values in a perfect field of characteristic `p`.
--/
-theorem exists_isField_left_eq (x : X.left) (hx : (p : X.left.residueField x) = 0) :
-    ∃ (K : PerfectFpAlgCat.{u} p R) (_ : IsField K.obj)
-      (y : ((perfectPointsFunctor p R).obj X).obj K), ∀ s, Over.Hom.left y s = x := by
-  -- The perfection of the residue field of `x`.
-  obtain ⟨K, _, _, _, φ, -⟩ :=
-    Ideal.exists_ringHom_perfectField_ker_eq (⊥ : Ideal (X.left.residueField x)) hx
-  let g : Spec (.of K) ⟶ X.left := Spec.map (CommRingCat.ofHom φ) ≫ X.left.fromSpecResidueField x
-  let := (Spec.preimage (g ≫ X.hom)).hom.toAlgebra
-  refine ⟨⟨of R K, isPerfectFpAlgebra_iff.2 ⟨‹_›, CharP.cast_eq_zero K p⟩⟩, Field.toIsField K,
-    Over.homMk g (Spec.map_preimage _).symm, fun s ↦ ?_⟩
-  exact (Scheme.Hom.comp_apply ..).trans (Scheme.fromSpecResidueField_apply ..)
-
-/-- **Surjectivity on perfect-field points.** Let `f` be the base change of a map `π : E ⟶ F` of
+/-- **Surjectivity on geometric points.** Let `f` be the base change of a map `π : E ⟶ F` of
 functors along a map from the points of a scheme `Y` to `F`. If `π` is surjective on the points over
-perfect fields and `p = 0` in all residue fields of `Y`, then `f` is surjective. -/
+algebraically closed fields of characteristic `p`, and `p = 0` in all residue fields of `Y`, then
+`f` is surjective. -/
 theorem surjective_left_of_isPullback {Y : Over (Spec (CommRingCat.of R))}
     (hY : ∀ t : Y.left, (p : Y.left.residueField t) = 0)
     {E : PerfectFpAlgCat.{u} p R ⥤ Type u} {π : E ⟶ F} {f : X ⟶ Y}
     {x : (perfectPointsFunctor p R).obj X ⟶ E} {y : (perfectPointsFunctor p R).obj Y ⟶ F}
     (h : IsPullback x ((perfectPointsFunctor p R).map f) π y)
-    (hπ : ∀ K : PerfectFpAlgCat.{u} p R, IsField K.obj → Function.Surjective (π.app K)) :
+    (hπ : ∀ (K : Type u) [Field K] [IsAlgClosed K] [Algebra R K]
+      (hK : isPerfectFpAlgebra p (of R K)), Function.Surjective (π.app ⟨of R K, hK⟩)) :
     Surjective f.left := by
-  refine ⟨fun t ↦ ?_⟩
-  obtain ⟨K, hK, a, ha⟩ := exists_isField_left_eq t (hY t)
-  let := hK.toField
-  obtain ⟨e, he⟩ := hπ K hK (y.app K a)
-  obtain ⟨z, -, rfl⟩ := Types.exists_of_isPullback (h.app K) e a he
-  let s : Spec (.of K.obj) := IsLocalRing.closedPoint K.obj
-  exact ⟨Over.Hom.left z s, (Scheme.Hom.comp_apply ..).symm.trans <|
-    congr($(perfectPointsFunctor_map_app_apply_left f z) s).symm.trans (ha s)⟩
+  refine f.left.surjective_of_geometricPoint_lifts fun K _ _ q ↦ ?_
+  -- The field `K` contains the residue field of the image of `q`, so `p = 0` in `K`.
+  have hp : (p : K) = 0 := by
+    let φ := (Scheme.SpecToEquivOfField K Y.left q).2
+    exact (map_natCast φ.hom p).symm.trans ((congrArg _ (hY _)).trans (map_zero _))
+  have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hp
+  let := (Spec.preimage (q ≫ Y.hom)).hom.toAlgebra
+  have hK : isPerfectFpAlgebra p (of R K) :=
+    isPerfectFpAlgebra_iff.2 ⟨inferInstanceAs (PerfectRing K p), hp⟩
+  let a : ((perfectPointsFunctor p R).obj Y).obj ⟨of R K, hK⟩ :=
+    Over.homMk q (Spec.map_preimage _).symm
+  obtain ⟨e, he⟩ := hπ K hK (y.app _ a)
+  obtain ⟨z, -, hz⟩ := Types.exists_of_isPullback (h.app _) e a he
+  exact ⟨Over.Hom.left z, (perfectPointsFunctor_map_app_apply_left f z).symm.trans
+    congr(Over.Hom.left $hz)⟩
 
 end TauCeti.CommAlgCat
 
@@ -712,12 +703,14 @@ open TauCeti.CommAlgCat
 
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 
-/-- **Isomorphisms on points over perfect algebras.** A morphism of schemes over `R` on which
-`p = 0` is bijective on points over perfect algebras exactly when its perfection is an
-isomorphism. -/
+/-- **Isomorphisms on points over perfect algebras.** A morphism `X ⟶ Y` of schemes over `R` with
+`p = 0` on `Y`, and hence on `X`, is bijective on points over perfect algebras exactly when its
+perfection is an isomorphism. -/
 theorem isIso_perfectPointsFunctor_map_iff {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y)
-    (hX : (p : Γ(X.left, ⊤)) = 0) (hY : (p : Γ(Y.left, ⊤)) = 0) :
-    IsIso ((perfectPointsFunctor p R).map f) ↔ IsIso (f.left.perfection p hX hY) := by
+    (hY : (p : Γ(Y.left, ⊤)) = 0) :
+    IsIso ((perfectPointsFunctor p R).map f) ↔
+      IsIso (f.left.perfection p (Scheme.natCast_eq_zero_of_hom f.left hY) hY) := by
+  have hX := Scheme.natCast_eq_zero_of_hom f.left hY
   let πX : Over.mk (X.left.fromPerfection p hX ≫ X.hom) ⟶ X :=
     Over.homMk (X.left.fromPerfection p hX) rfl
   let πY : Over.mk (Y.left.fromPerfection p hY ≫ Y.hom) ⟶ Y :=

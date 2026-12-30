@@ -110,8 +110,8 @@ theorem surjective_of_isPullback_wittDemazureResolution
     (hY : ∀ t : Y.left, (p : Y.left.residueField t) = 0)
     (h : IsPullback x ((perfectPointsFunctor p k).map f)
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y) : Surjective f.left :=
-  surjective_left_of_isPullback hY h fun _ hK ↦
-    perfectAlgebraWittDemazureResolutionToSchubert_app_surjective hK
+  surjective_left_of_isPullback hY h fun K _ _ _ _ ↦
+    perfectAlgebraWittDemazureResolutionToSchubert_app_surjective (Field.toIsField K)
 
 /-- **The Demazure resolution `D_μ → Gr_{≤μ}` is relatively projective and surjective.** Let `p = 0`
 in `k`, and let `y` be a map from the points of a `k`-scheme `Y` to `Gr_{≤μ}`. Then there is a
@@ -142,8 +142,8 @@ namespace CategoryTheory.IsPullback
 open TauCeti.AffineGrassmannian
 
 /-- **The Demazure resolution is an isomorphism over the exact type.** If `Y` maps to the locus
-`Gr_μ` of exact type, then every morphism `f : Z ⟶ Y` of `k`-schemes with `p = 0` whose points are
-those of `D_μ ×_{Gr_{≤μ}} Y` becomes an isomorphism after perfection. -/
+`Gr_μ` of exact type and `p = 0` on `Y`, then every morphism `f : Z ⟶ Y` of `k`-schemes whose points
+are those of `D_μ ×_{Gr_{≤μ}} Y` becomes an isomorphism after perfection. -/
 theorem isIso_perfection_wittDemazureResolution {p n : ℕ} [Fact p.Prime] {μ : Fin n → ℕ}
     {k : Type u} [CommRing k] {Z Y : Over (Spec (.of k))} {f : Z ⟶ Y}
     {x : (perfectPointsFunctor p k).obj Z ⟶ perfectAlgebraWittDemazureResolution p n μ k}
@@ -152,8 +152,8 @@ theorem isIso_perfection_wittDemazureResolution {p n : ℕ} [Fact p.Prime] {μ :
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y)
     (hy : ∀ {S : PerfectFpAlgCat.{u} p k} (a : ((perfectPointsFunctor p k).obj Y).obj S),
       (y.app S a).val ∈ (schubertCellWittLatticeSubfunctor p n μ).obj _)
-    (hZ : (p : Γ(Z.left, ⊤)) = 0) (hY : (p : Γ(Y.left, ⊤)) = 0) :
-    IsIso (f.left.perfection p hZ hY) :=
-  (f.isIso_perfectPointsFunctor_map_iff hZ hY).1 (h.isIso_snd_wittDemazureResolution hy)
+    (hY : (p : Γ(Y.left, ⊤)) = 0) :
+    IsIso (f.left.perfection p (Scheme.natCast_eq_zero_of_hom f.left hY) hY) :=
+  (f.isIso_perfectPointsFunctor_map_iff hY).1 (h.isIso_snd_wittDemazureResolution hy)
 
 end CategoryTheory.IsPullback
