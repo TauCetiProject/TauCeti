@@ -8,16 +8,22 @@ module
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Dynamics.Transitive
 public import Mathlib.GroupTheory.GroupAction.IterateAct
+public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 public import TauCeti.Dynamics.LocalProduct
 public import TauCeti.Dynamics.SymbolicDynamics.Shift
 public import TauCeti.Dynamics.SymbolicDynamics.TwoSidedShift
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Dynamics.Ergodic.MeasureEntropy.Goodwyn
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.MeasureTheory.Measure.Regular
+import Mathlib.Order.Int.LeastGreatest
+import TauCeti.Analysis.Asymptotics.ExpGrowth
+import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
 import TauCeti.Dynamics.LocalProduct.FullShift
 import TauCeti.Dynamics.Transitive
-import TauCeti.Topology.UniformSpace.DiscreteUniformity
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
 # The monotone shift: signed transitivity without unique equilibrium states
@@ -39,9 +45,9 @@ and on `constTrue` as `k → -∞`, so:
   (`not_isTopologicallyTransitive_monotoneShift`), its only periodic points are `constFalse` and
   `constTrue` (`periodicPts_monotoneShift_eq`), and they are not dense
   (`not_dense_periodicPts_monotoneShift`);
-* its topological entropy is `0` (`coverEntropy_monotoneShift_eq_zero`), every invariant
-  probability is a convex combination of the point masses at `constFalse` and `constTrue`
-  (`measure_eq_add_dirac_of_mem_invariantProbabilities`), and the equilibrium states of the zero
+* its topological entropy is `0` (`coverEntropy_monotoneShift_eq_zero`), every finite invariant
+  measure is supported on `{constFalse, constTrue}`
+  (`measure_eq_add_dirac_of_measurePreserving`), and the equilibrium states of the zero
   potential are precisely the invariant probabilities
   (`isEquilibriumState_zero_iff_mem_invariantProbabilities`), of which there are infinitely many
   (`infinite_setOf_isEquilibriumState_zero`).
@@ -72,14 +78,8 @@ theorem mem_monotoneShiftSet {x : ℤ → Bool} : x ∈ monotoneShiftSet ↔ Mon
 
 /-- The set of nondecreasing two-sided binary sequences is closed. -/
 theorem isClosed_monotoneShiftSet : IsClosed monotoneShiftSet := by
-  have h : monotoneShiftSet = ⋂ (i : ℤ) (j : ℤ) (_ : i ≤ j), {x : ℤ → Bool | x i ≤ x j} := by
-    ext x
-    simp [monotoneShiftSet, Monotone]
-  rw [h]
-  refine isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦ ?_
-  have hcont : Continuous fun x : ℤ → Bool ↦ (x i, x j) :=
-    (continuous_apply i).prodMk (continuous_apply j)
-  exact isClosed_discrete {p : Bool × Bool | p.1 ≤ p.2} |>.preimage hcont
+  let : OrderClosedTopology Bool := ⟨isClosed_discrete _⟩
+  exact isClosed_monotone
 
 /-- The set of nondecreasing two-sided binary sequences is compact. -/
 theorem isCompact_monotoneShiftSet : IsCompact monotoneShiftSet :=
@@ -118,16 +118,19 @@ theorem constTrue_apply (i : ℤ) : (constTrue : ℤ → Bool) i = true :=
 theorem switch_apply (k i : ℤ) : (switch k : ℤ → Bool) i = decide (k ≤ i) :=
   (rfl)
 
+@[simp]
 theorem constFalse_ne_constTrue : constFalse ≠ constTrue := by
   intro h
   have := congrFun (congrArg Subtype.val h) 0
   simp at this
 
+@[simp]
 theorem switch_ne_constFalse (k : ℤ) : switch k ≠ constFalse := by
   intro h
   have := congrFun (congrArg Subtype.val h) k
   simp at this
 
+@[simp]
 theorem switch_ne_constTrue (k : ℤ) : switch k ≠ constTrue := by
   intro h
   have := congrFun (congrArg Subtype.val h) (k - 1)
@@ -138,6 +141,10 @@ theorem switch_injective : Injective switch := by
   have heq (i : ℤ) : k₁ ≤ i ↔ k₂ ≤ i := by
     simpa [switch_apply] using congrFun (congrArg Subtype.val h) i
   exact le_antisymm ((heq k₂).2 le_rfl) ((heq k₁).1 le_rfl)
+
+@[simp]
+theorem switch_inj {k l : ℤ} : switch k = switch l ↔ k = l :=
+  switch_injective.eq_iff
 
 /-- Shifting preserves monotonicity of two-sided binary sequences. -/
 theorem monotone_shift_iff {x : ℤ → Bool} : Monotone (shift (1 : ℤ) x) ↔ Monotone x := by
@@ -162,36 +169,40 @@ theorem monotoneShift_symm_apply (x : monotoneShiftSet) (i : ℤ) :
     (monotoneShift.symm x : ℤ → Bool) i = (x : ℤ → Bool) (i - 1) := by
   simp [monotoneShift, Homeomorph.subtype, shiftHomeomorph_symm, shift_apply, sub_eq_neg_add]
 
+private theorem val_iterate_monotoneShift (n : ℕ) (x : monotoneShiftSet) :
+    (monotoneShift^[n] x : ℤ → Bool) = (shiftHomeomorph (A := Bool) (1 : ℤ))^[n] x.val :=
+  (Function.Semiconj.iterate_right (fun y ↦ by
+    funext i; simp [monotoneShift_apply, coe_shiftHomeomorph, shift_apply, add_comm]) n) x
+
+private theorem val_symm_iterate_monotoneShift (n : ℕ) (x : monotoneShiftSet) :
+    (monotoneShift.symm^[n] x : ℤ → Bool) =
+      (shiftHomeomorph (A := Bool) (1 : ℤ)).symm^[n] x.val :=
+  (Function.Semiconj.iterate_right (fun y ↦ by
+    funext i
+    simp [monotoneShift_symm_apply, shiftHomeomorph_symm, coe_shiftHomeomorph, shift_apply,
+      sub_eq_neg_add]) n) x
+
+@[simp]
 theorem monotoneShift_iterate_apply (n : ℕ) (x : monotoneShiftSet) (i : ℤ) :
     (monotoneShift^[n] x : ℤ → Bool) i = (x : ℤ → Bool) (i + n) := by
-  induction n generalizing x i with
-  | zero => simp
-  | succ n ih =>
-    rw [iterate_succ_apply, ih, monotoneShift_apply]
-    push_cast
-    ring_nf
+  rw [val_iterate_monotoneShift, coe_shiftHomeomorph, shift_iterate, shift_apply,
+    nsmul_eq_mul, mul_one, add_comm]
 
+@[simp]
 theorem monotoneShift_symm_iterate_apply (n : ℕ) (x : monotoneShiftSet) (i : ℤ) :
     (monotoneShift.symm^[n] x : ℤ → Bool) i = (x : ℤ → Bool) (i - n) := by
-  induction n generalizing x i with
-  | zero => simp
-  | succ n ih =>
-    rw [iterate_succ_apply, ih, monotoneShift_symm_apply]
-    push_cast
-    ring_nf
+  rw [val_symm_iterate_monotoneShift, shiftHomeomorph_symm, coe_shiftHomeomorph,
+    shift_iterate, shift_apply, nsmul_eq_mul, mul_neg, mul_one, sub_eq_neg_add]
 
+@[simp]
 theorem monotoneShift_zpow_apply (n : ℤ) (x : monotoneShiftSet) (i : ℤ) :
     ((monotoneShift ^ n) x : ℤ → Bool) i = (x : ℤ → Bool) (i + n) := by
-  have hpow (m : ℕ) (g : monotoneShiftSet ≃ₜ monotoneShiftSet) (y : monotoneShiftSet) :
-      (g ^ m) y = g^[m] y := by
-    induction m generalizing y with
-    | zero => rfl
-    | succ m ih => rw [pow_succ', Homeomorph.mul_apply, ih, iterate_succ_apply']
   cases n with
   | ofNat n =>
-    simp [zpow_natCast, hpow, monotoneShift_iterate_apply]
+    simp [zpow_natCast, Homeomorph.coe_pow]
   | negSucc n =>
-    rw [zpow_negSucc, ← inv_pow, Homeomorph.inv_def, hpow, monotoneShift_symm_iterate_apply]
+    rw [zpow_negSucc, ← inv_pow, Homeomorph.inv_def, Homeomorph.coe_pow,
+      monotoneShift_symm_iterate_apply]
     have : i - ((n + 1 : ℕ) : ℤ) = i + Int.negSucc n := by omega
     rw [this]
 
@@ -204,6 +215,14 @@ theorem monotoneShift_constTrue : monotoneShift constTrue = constTrue := by
   ext i; simp
 
 @[simp]
+theorem monotoneShift_symm_constFalse : monotoneShift.symm constFalse = constFalse :=
+  monotoneShift.symm_apply_eq.2 monotoneShift_constFalse.symm
+
+@[simp]
+theorem monotoneShift_symm_constTrue : monotoneShift.symm constTrue = constTrue :=
+  monotoneShift.symm_apply_eq.2 monotoneShift_constTrue.symm
+
+@[simp]
 theorem monotoneShift_switch (k : ℤ) : monotoneShift (switch k) = switch (k - 1) := by
   ext i; simp only [monotoneShift_apply, switch_apply, decide_eq_decide]; omega
 
@@ -211,10 +230,12 @@ theorem monotoneShift_switch (k : ℤ) : monotoneShift (switch k) = switch (k - 
 theorem monotoneShift_symm_switch (k : ℤ) : monotoneShift.symm (switch k) = switch (k + 1) := by
   ext i; simp only [monotoneShift_symm_apply, switch_apply, decide_eq_decide]; omega
 
+@[simp]
 theorem monotoneShift_iterate_switch (n : ℕ) (k : ℤ) :
     monotoneShift^[n] (switch k) = switch (k - n) := by
   ext i; simp only [monotoneShift_iterate_apply, switch_apply, decide_eq_decide]; omega
 
+@[simp]
 theorem monotoneShift_zpow_switch (n : ℤ) (k : ℤ) :
     (monotoneShift ^ n) (switch k) = switch (k - n) := by
   ext i; simp only [monotoneShift_zpow_apply, switch_apply, decide_eq_decide]; omega
@@ -225,37 +246,22 @@ theorem monotoneShift_zpow_switch (n : ℤ) (k : ℤ) :
 sequence `switch k`. -/
 theorem eq_constFalse_or_eq_constTrue_or_exists_switch (x : monotoneShiftSet) :
     x = constFalse ∨ x = constTrue ∨ ∃ k : ℤ, x = switch k := by
-  classical
   by_cases ht : ∃ j : ℤ, (x : ℤ → Bool) j = true
   · by_cases hf : ∃ i : ℤ, (x : ℤ → Bool) i = false
     · obtain ⟨a, ha⟩ := hf
-      obtain ⟨b, hb⟩ := ht
-      have hab : a ≤ b := by
+      have hbdd : ∃ b : ℤ, ∀ z : ℤ, (x : ℤ → Bool) z = true → b ≤ z := ⟨a, fun z hz ↦ by
         by_contra h
-        have hba := x.property (le_of_not_ge h)
-        rw [ha, hb] at hba
-        exact absurd hba (by decide)
-      have hex : ∃ m : ℕ, (x : ℤ → Bool) (a + m) = true :=
-        ⟨(b - a).toNat, by
-          have : a + ((b - a).toNat : ℤ) = b := by omega
-          rwa [this]⟩
-      let m := Nat.find hex
-      refine .inr (.inr ⟨a + m, Subtype.ext (funext fun i ↦ ?_)⟩)
-      by_cases hi : a + m ≤ i
+        have hza := x.property (le_of_not_ge h)
+        rw [hz, ha] at hza
+        exact absurd hza (by decide)⟩
+      obtain ⟨k, hk, hmin⟩ := Int.exists_least_of_bdd hbdd ht
+      refine .inr (.inr ⟨k, Subtype.ext (funext fun i ↦ ?_)⟩)
+      by_cases hi : k ≤ i
       · have hle := x.property hi
-        have hm : (x : ℤ → Bool) (a + m) = true := Nat.find_spec hex
-        simp only [hm, Bool.le_iff_imp, true_implies] at hle
+        simp only [hk, Bool.le_iff_imp, true_implies] at hle
         simp [switch_apply, hi, hle]
-      · simp only [switch_apply, hi, decide_false]
-        by_cases hia : i ≤ a
-        · have hle := x.property hia
-          rw [ha] at hle
-          exact eq_bot_iff.mpr hle
-        · have hnat : (i - a).toNat < m := by omega
-          have hfalse : (x : ℤ → Bool) (a + (i - a).toNat) ≠ true := Nat.find_min hex hnat
-          have heq : a + (i - a).toNat = i := by omega
-          rw [heq] at hfalse
-          exact Bool.eq_false_of_not_eq_true hfalse
+      · have hfalse : (x : ℤ → Bool) i ≠ true := fun h ↦ hi (hmin i h)
+        simp [switch_apply, hi, Bool.eq_false_of_not_eq_true hfalse]
     · refine .inr (.inl (Subtype.ext (funext fun i ↦ ?_)))
       push Not at hf
       exact Bool.eq_true_of_not_eq_false (hf i)
@@ -265,27 +271,16 @@ theorem eq_constFalse_or_eq_constTrue_or_exists_switch (x : monotoneShiftSet) :
 
 /-! ### Hyperbolic local product structure -/
 
-private theorem val_iterate_monotoneShift (n : ℕ) (x : monotoneShiftSet) :
-    (monotoneShift^[n] x : ℤ → Bool) = (shiftHomeomorph (A := Bool) (1 : ℤ))^[n] x.val := by
-  ext i
-  rw [monotoneShift_iterate_apply, coe_shiftHomeomorph, shift_iterate, shift_apply,
-    nsmul_eq_mul, mul_one, add_comm]
-
-private theorem val_symm_iterate_monotoneShift (n : ℕ) (x : monotoneShiftSet) :
-    (monotoneShift.symm^[n] x : ℤ → Bool) =
-      (shiftHomeomorph (A := Bool) (1 : ℤ)).symm^[n] x.val := by
-  ext i
-  rw [monotoneShift_symm_iterate_apply, shiftHomeomorph_symm, coe_shiftHomeomorph,
-    shift_iterate, shift_apply, nsmul_eq_mul, mul_neg, mul_one, sub_eq_neg_add]
-
 /-- The monotone shift has hyperbolic local product structure, inheriting the metric and
 contraction constants from the full two-sided shift. -/
 theorem hasHyperbolicLocalProductStructure_monotoneShift :
     monotoneShift.HasHyperbolicLocalProductStructure where
   inter_nonempty δ hδ := by
     obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hδ (by norm_num : (1 / 2 : ℝ) < 1)
-    refine ⟨(1 / 2) ^ n, by positivity, fun x z hxz ↦ ?_⟩
-    have hag : ∀ i : ℤ, i.natAbs ≤ n → (x : ℤ → Bool) i = (z : ℤ → Bool) i :=
+    have hn' : (1 / 2 : ℝ) ^ (n + 1) ≤ δ :=
+      (pow_le_pow_of_le_one (by norm_num) (by norm_num) n.le_succ).trans hn.le
+    refine ⟨(1 / 2) ^ (n + 1), by positivity, fun x z hxz ↦ ?_⟩
+    have hag : ∀ i : ℤ, i.natAbs ≤ n + 1 → (x : ℤ → Bool) i = (z : ℤ → Bool) i :=
       dist_twoSided_lt_iff.1 hxz
     have h0 : (x : ℤ → Bool) 0 = (z : ℤ → Bool) 0 := hag 0 (by simp)
     let y : ℤ → Bool := fun i ↦ if 0 ≤ i then (x : ℤ → Bool) i else (z : ℤ → Bool) i
@@ -297,19 +292,24 @@ theorem hasHyperbolicLocalProductStructure_monotoneShift :
         · simp only [y, hi, hj, ↓reduceIte]
           exact (z.property (le_of_not_ge hi)).trans (h0.symm ▸ x.property hj)
         · simpa [y, hi, hj] using z.property hij
-    refine ⟨⟨y, hymono⟩, localStableSet_mono hn.le ?_, Homeomorph.localUnstableSet_mono hn.le ?_⟩
-    · refine mem_localStableSet_iff.2 fun k ↦ dist_twoSided_le_iff.2 fun i hi ↦ ?_
-      rw [monotoneShift_iterate_apply, monotoneShift_iterate_apply]
-      dsimp only
-      by_cases hi0 : 0 ≤ i + k
-      · simp [y, hi0]
-      · simpa [y, hi0] using hag (i + k) (by omega)
-    · refine Homeomorph.mem_localUnstableSet_iff.2 fun k ↦ dist_twoSided_le_iff.2 fun i hi ↦ ?_
-      rw [monotoneShift_symm_iterate_apply, monotoneShift_symm_iterate_apply]
-      by_cases hi0 : 0 ≤ i - k
-      · simp only [y, hi0, ↓reduceIte]
-        exact (hag (i - k) (by omega)).symm
-      · simp only [y, hi0, ↓reduceIte]
+    have hys : y ∈ localStableSet (shiftHomeomorph (A := Bool) (1 : ℤ)) x.val
+        ((1 / 2) ^ (n + 1)) :=
+      mem_localStableSet_shiftHomeomorph_iff.2 fun i hi ↦ by
+        dsimp only [y]; split_ifs with hi0
+        · rfl
+        · exact hag i (by omega)
+    have hyu : y ∈ (shiftHomeomorph (A := Bool) (1 : ℤ)).localUnstableSet z.val
+        ((1 / 2) ^ (n + 1)) :=
+      mem_localUnstableSet_shiftHomeomorph_iff.2 fun i hi ↦ by
+        dsimp only [y]; split_ifs with hi0
+        · exact (hag i (by omega)).symm
+        · rfl
+    refine ⟨⟨y, hymono⟩, localStableSet_mono hn' ?_, Homeomorph.localUnstableSet_mono hn' ?_⟩
+    · refine mem_localStableSet_iff.2 fun k ↦ ?_
+      simpa only [Subtype.dist_eq, val_iterate_monotoneShift] using mem_localStableSet_iff.1 hys k
+    · refine Homeomorph.mem_localUnstableSet_iff.2 fun k ↦ ?_
+      simpa only [Subtype.dist_eq, val_symm_iterate_monotoneShift] using
+        Homeomorph.mem_localUnstableSet_iff.1 hyu k
   contraction := by
     obtain ⟨δ, hδ, r, hr, c, hc, hs, hu⟩ :=
       (hasHyperbolicLocalProductStructure_shiftHomeomorph (A := Bool)).contraction
@@ -347,10 +347,8 @@ theorem tendsto_switch_atBot : Tendsto switch atBot (𝓝 constTrue) := by
 theorem dense_orbit_switch_zero :
     Dense (MulAction.orbit (Subgroup.zpowers monotoneShift) (switch 0)) := by
   have hmem (k : ℤ) : switch k ∈ MulAction.orbit (Subgroup.zpowers monotoneShift) (switch 0) :=
-    ⟨⟨monotoneShift ^ (-k), Subgroup.zpow_mem_zpowers _ _⟩, by
-      dsimp only
-      rw [Subgroup.mk_smul, Homeomorph.smul_def, monotoneShift_zpow_switch]
-      simp⟩
+    MulAction.mem_orbit_zpowers_iff.2
+      ⟨-k, by rw [Homeomorph.smul_def, monotoneShift_zpow_switch]; simp⟩
   intro x
   rcases eq_constFalse_or_eq_constTrue_or_exists_switch x with rfl | rfl | ⟨k, rfl⟩
   · exact mem_closure_of_tendsto tendsto_switch_atTop (Eventually.of_forall hmem)
@@ -375,6 +373,7 @@ theorem not_isTopologicallyTransitive_monotoneShift :
   have hV : IsOpen V := (isOpen_discrete {false}).preimage hcont
   obtain ⟨⟨n⟩, _, ⟨x, hxU, rfl⟩, hxV⟩ :=
     h.exists_smul_inter hU ⟨constTrue, rfl⟩ hV ⟨constFalse, rfl⟩
+  simp only [IterateMulAct.mk_smul] at hxV
   have hnx : (monotoneShift^[n] x : ℤ → Bool) 0 = false := hxV
   rw [monotoneShift_iterate_apply, zero_add] at hnx
   have hle := x.property (Int.natCast_nonneg n)
@@ -429,13 +428,9 @@ theorem isOpen_singleton_switch (k : ℤ) : IsOpen ({switch k} : Set monotoneShi
 /-- The periodic points of the monotone shift are not dense. -/
 theorem not_dense_periodicPts_monotoneShift : ¬ Dense (periodicPts monotoneShift) := by
   intro hd
-  rw [periodicPts_monotoneShift_eq] at hd
-  obtain ⟨x, hx, hmem⟩ := hd.inter_open_nonempty {switch 0} (isOpen_singleton_switch 0)
-    (singleton_nonempty _)
-  rw [mem_singleton_iff.1 hx] at hmem
-  rcases hmem with h | h
-  · exact switch_ne_constFalse 0 h
-  · exact switch_ne_constTrue 0 h
+  have hmem := hd.mem_of_isOpen_singleton (isOpen_singleton_switch 0)
+  rw [periodicPts_monotoneShift_eq] at hmem
+  simp at hmem
 
 /-! ### Zero topological entropy -/
 
@@ -483,203 +478,130 @@ theorem coverMincard_monotoneShift_le (m n : ℕ) :
       _ = n + (2 * m + 3) := by rw [hIcc]; omega
   exact hcover.coverMincard_le_card.trans (by exact_mod_cast hcard)
 
+/-- A shifted linear sequence `n ↦ n + C` has nonpositive upper exponential growth. -/
+private theorem expGrowthSup_add_le_zero (C : ℕ) :
+    ExpGrowth.expGrowthSup (fun n : ℕ ↦ ((n + C : ℕ) : ℝ≥0∞)) ≤ 0 := by
+  rw [ExpGrowth.expGrowthSup_comp_add (fun n : ℕ ↦ (n : ℝ≥0∞)) C]
+  have htend : Tendsto (fun n : ℕ ↦ (n : ℝ≥0∞) ^ (1 / n : ℝ)) atTop (𝓝 1) := by
+    have hreal : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ (1 / (n : ℝ))) atTop (𝓝 1) :=
+      tendsto_rpow_div.comp tendsto_natCast_atTop_atTop
+    have h1 : Tendsto (fun n : ℕ ↦ ENNReal.ofReal ((n : ℝ) ^ (1 / (n : ℝ)))) atTop (𝓝 1) := by
+      simpa only [ENNReal.ofReal_one] using ENNReal.tendsto_ofReal hreal
+    refine h1.congr fun n ↦ ?_
+    rw [← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg n) (one_div_nonneg.2 (Nat.cast_nonneg n)),
+      ENNReal.ofReal_natCast]
+  rw [ExpGrowth.expGrowthSup_eq_log_of_tendsto_rpow htend, ENNReal.log_one]
+
 /-- At every scale `(1 / 2) ^ m`, the cover entropy entourage of the monotone shift is at most
 `0`. -/
 private theorem coverEntropyEntourage_monotoneShift_nonpos (m : ℕ) :
-    coverEntropyEntourage monotoneShift univ {p | dist p.1 p.2 < (1 / 2) ^ m} ≤ 0 := by
-  dsimp only [coverEntropyEntourage]
-  rw [ExpGrowth.expGrowthSup_le_iff]
-  intro b hb
-  rcases eq_or_ne b ⊤ with rfl | hbtop
-  · refine eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩
-    rw [← EReal.coe_natCast, EReal.top_mul_coe_of_pos (by exact_mod_cast (show 0 < n by omega)),
-      EReal.exp_top]
-    exact le_top
-  have hb0 : 0 < b.toReal := EReal.toReal_pos hb hbtop
-  have hbcoe : (b.toReal : EReal) = b := EReal.coe_toReal hbtop (EReal.bot_lt_zero.trans hb).ne'
-  rw [← hbcoe]
-  set c : ℝ := 2 * (1 + (2 * m + 3 : ℝ)) / b.toReal ^ 2
-  refine eventually_atTop.2 ⟨Nat.ceil c + 1, fun n hn ↦ ?_⟩
-  have hnpos : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
-  have hcn : c ≤ n := (Nat.le_ceil c).trans (by exact_mod_cast (show Nat.ceil c ≤ n by omega))
-  have hquad : (n : ℝ) + (2 * m + 3) ≤ (b.toReal * n) ^ 2 / 2 := by
-    have hmul : 2 * (1 + (2 * m + 3 : ℝ)) ≤ b.toReal ^ 2 * n :=
-      (div_le_iff₀ (sq_pos_of_pos hb0)).1 hcn |>.trans_eq (mul_comm _ _)
-    nlinarith [sq_nonneg b.toReal]
-  have hsum : (b.toReal * n) ^ 2 / 2 ≤ Real.exp (b.toReal * n) := by
-    have h3 := Real.sum_le_exp_of_nonneg (x := b.toReal * n) (by positivity) 3
-    simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial,
-      zero_add, pow_zero, pow_one, div_one, Nat.cast_one, Nat.cast_mul] at h3
-    nlinarith [mul_nonneg hb0.le (show (0 : ℝ) ≤ n by positivity)]
-  calc ((coverMincard monotoneShift univ {p | dist p.1 p.2 < (1 / 2) ^ m} n : ℕ∞) : ℝ≥0∞)
-      ≤ ((n + (2 * m + 3) : ℕ) : ℝ≥0∞) := by
-        exact_mod_cast coverMincard_monotoneShift_le m n
-    _ = ENNReal.ofReal ((n : ℝ) + (2 * m + 3)) := by
-        rw [← ENNReal.ofReal_natCast]; push_cast; rfl
-    _ ≤ ENNReal.ofReal (Real.exp (b.toReal * n)) :=
-        ENNReal.ofReal_le_ofReal (hquad.trans hsum)
-    _ = EReal.exp ((b.toReal : EReal) * (n : EReal)) := by
-        rw [← EReal.coe_natCast, ← EReal.coe_mul, EReal.exp_coe]
+    coverEntropyEntourage monotoneShift univ {p | dist p.1 p.2 < (1 / 2) ^ m} ≤ 0 :=
+  (ExpGrowth.expGrowthSup_monotone fun n ↦
+    (ENat.toENNReal_mono (coverMincard_monotoneShift_le m n)).trans_eq (by norm_cast)).trans
+    (expGrowthSup_add_le_zero (2 * m + 3))
 
 /-- The monotone shift has topological entropy `0`. -/
 theorem coverEntropy_monotoneShift_eq_zero : coverEntropy monotoneShift univ = 0 := by
-  have hbasis : (𝓤 monotoneShiftSet).HasBasis (fun S : Set ℤ ↦ S.Finite)
-      (fun S ↦ {p : monotoneShiftSet × monotoneShiftSet |
-        ∀ i ∈ S, (p.1 : ℤ → Bool) i = (p.2 : ℤ → Bool) i}) := by
-    rw [uniformity_subtype]
-    exact (Pi.hasBasis_uniformity_of_discreteUniformity (α := fun _ : ℤ ↦ Bool)).comap
-      (fun q : monotoneShiftSet × monotoneShiftSet ↦ (q.1.val, q.2.val))
   refine le_antisymm ?_ (coverEntropy_nonneg monotoneShift univ_nonempty)
-  refine (coverEntropy_eq_iSup_basis hbasis monotoneShift univ).le.trans ?_
-  refine iSup₂_le fun S hS ↦ ?_
-  let m : ℕ := hS.toFinset.sup Int.natAbs
-  have hsub : {p : monotoneShiftSet × monotoneShiftSet | dist p.1 p.2 < (1 / 2) ^ m} ⊆
-      {p | ∀ i ∈ S, (p.1 : ℤ → Bool) i = (p.2 : ℤ → Bool) i} := fun p hp i hi ↦
-    dist_twoSided_lt_iff.1 hp i (Finset.le_sup (f := Int.natAbs) (hS.mem_toFinset.2 hi))
-  exact (coverEntropyEntourage_antitone monotoneShift univ hsub).trans
-    (coverEntropyEntourage_monotoneShift_nonpos m)
+  have hbasis : (𝓤 monotoneShiftSet).HasBasis (fun _ : ℕ ↦ True)
+      (fun m : ℕ ↦ {p : monotoneShiftSet × monotoneShiftSet | dist p.1 p.2 < (1 / 2) ^ m}) := by
+    have hu : (inferInstance : UniformSpace monotoneShiftSet) = PseudoMetricSpace.toUniformSpace :=
+      unique_uniformity_of_compact rfl rfl
+    have heq : (𝓤 monotoneShiftSet) =
+        @uniformity monotoneShiftSet PseudoMetricSpace.toUniformSpace :=
+      congrArg (fun u : UniformSpace monotoneShiftSet ↦ @uniformity monotoneShiftSet u) hu
+    rw [heq]
+    exact Metric.uniformity_basis_dist_pow (r := 1 / 2) (by norm_num) (by norm_num)
+  rw [coverEntropy_eq_iSup_basis hbasis monotoneShift univ]
+  exact iSup₂_le fun m _ ↦ coverEntropyEntourage_monotoneShift_nonpos m
 
 /-! ### Invariant probabilities and measures of maximal entropy -/
 
-/-- Every invariant probability of the monotone shift assigns mass `0` to every switch sequence. -/
-theorem measure_singleton_switch_eq_zero {μ : ProbabilityMeasure monotoneShiftSet}
-    (hμ : μ ∈ invariantProbabilities monotoneShift) (k : ℤ) :
-    (μ : Measure monotoneShiftSet) {switch k} = 0 := by
-  have hpres := mem_invariantProbabilities.1 hμ
-  have hpre (n : ℕ) : monotoneShift^[n] ⁻¹' {switch (k - n)} = {switch k} := by
-    ext x
-    simp only [mem_preimage, mem_singleton_iff]
-    constructor
-    · intro hx
-      have hinj := (monotoneShift.injective.iterate n)
-      exact hinj (by rw [hx, monotoneShift_iterate_switch])
-    · rintro rfl
-      exact monotoneShift_iterate_switch n k
-  have hmeas (n : ℕ) : (μ : Measure monotoneShiftSet) {switch (k - n)} =
-      (μ : Measure monotoneShiftSet) {switch k} := by
-    rw [← (hpres.iterate n).measure_preimage (measurableSet_singleton _).nullMeasurableSet, hpre n]
-  have hdisj : Pairwise (Disjoint on fun n : ℕ ↦ ({switch (k - n)} : Set monotoneShiftSet)) := by
-    intro m n hmn
-    refine Set.disjoint_singleton.2 fun h ↦ hmn ?_
-    have := switch_injective h
-    omega
-  have hsum : ∑' _ : ℕ, (μ : Measure monotoneShiftSet) {switch k} ≤ 1 := by
-    calc ∑' _ : ℕ, (μ : Measure monotoneShiftSet) {switch k}
-        = ∑' n : ℕ, (μ : Measure monotoneShiftSet) {switch (k - n)} := by simp_rw [hmeas]
-      _ = (μ : Measure monotoneShiftSet) (⋃ n : ℕ, {switch (k - n)}) :=
-          (measure_iUnion hdisj fun _ ↦ measurableSet_singleton _).symm
-      _ ≤ (μ : Measure monotoneShiftSet) univ := measure_mono (subset_univ _)
-      _ = 1 := measure_univ
+/-- Every finite invariant measure of the monotone shift assigns mass `0` to every switch
+sequence. -/
+theorem measure_singleton_switch_eq_zero {μ : Measure monotoneShiftSet} [IsFiniteMeasure μ]
+    (hμ : MeasurePreserving monotoneShift μ μ) (k : ℤ) : μ {switch k} = 0 := by
   by_contra hne
-  have htop := ENNReal.tsum_const_eq_top_of_ne_zero (α := ℕ) hne
-  rw [htop] at hsum
-  simp at hsum
+  obtain ⟨x, hx, m, hm, hmx⟩ := hμ.exists_mem_iterate_mem
+    (measurableSet_singleton _).nullMeasurableSet hne
+  rw [mem_singleton_iff] at hx hmx
+  have hper : switch k ∈ periodicPts monotoneShift :=
+    ⟨m, Nat.pos_of_ne_zero hm, by simpa only [IsPeriodicPt, IsFixedPt, hx] using hmx⟩
+  rw [periodicPts_monotoneShift_eq] at hper
+  simp at hper
 
-/-- Every invariant probability of the monotone shift is supported on `{constFalse, constTrue}`. -/
-theorem measure_eq_add_dirac_of_mem_invariantProbabilities {μ : ProbabilityMeasure monotoneShiftSet}
-    (hμ : μ ∈ invariantProbabilities monotoneShift) :
-    (μ : Measure monotoneShiftSet) =
-      (μ : Measure monotoneShiftSet) {constFalse} • Measure.dirac constFalse +
-      (μ : Measure monotoneShiftSet) {constTrue} • Measure.dirac constTrue := by
-  ext s hs
-  have hnull : (μ : Measure monotoneShiftSet) (⋃ k : ℤ, {switch k}) = 0 :=
+/-- Every finite invariant measure of the monotone shift is supported on
+`{constFalse, constTrue}`. -/
+theorem measure_eq_add_dirac_of_measurePreserving {μ : Measure monotoneShiftSet}
+    [IsFiniteMeasure μ] (hμ : MeasurePreserving monotoneShift μ μ) :
+    μ = μ {constFalse} • Measure.dirac constFalse +
+      μ {constTrue} • Measure.dirac constTrue := by
+  refine (Measure.ae_eq_or_eq_iff_eq_dirac_add_dirac constFalse_ne_constTrue).mp ?_
+  have hnull : μ (⋃ k : ℤ, {switch k}) = 0 :=
     measure_iUnion_null (measure_singleton_switch_eq_zero hμ)
-  have hsplit : s = (s ∩ {constFalse}) ∪ (s ∩ {constTrue}) ∪ (s ∩ ⋃ k : ℤ, {switch k}) := by
-    ext x
-    constructor
-    · intro hx
-      rcases eq_constFalse_or_eq_constTrue_or_exists_switch x with rfl | rfl | ⟨k, rfl⟩
-      · exact .inl (.inl ⟨hx, rfl⟩)
-      · exact .inl (.inr ⟨hx, rfl⟩)
-      · exact .inr ⟨hx, mem_iUnion.2 ⟨k, rfl⟩⟩
-    · rintro ((⟨hx, _⟩ | ⟨hx, _⟩) | ⟨hx, _⟩) <;> exact hx
-  have hd12 : Disjoint (s ∩ {constFalse}) (s ∩ {constTrue}) :=
-    Disjoint.mono inter_subset_right inter_subset_right
-      (Set.disjoint_singleton.2 constFalse_ne_constTrue)
-  have hd123 : Disjoint ((s ∩ {constFalse}) ∪ (s ∩ {constTrue})) (s ∩ ⋃ k : ℤ, {switch k}) := by
-    refine Disjoint.mono (union_subset (inter_subset_right.trans subset_union_left)
-      (inter_subset_right.trans subset_union_right)) inter_subset_right ?_
-    simp only [Set.disjoint_left, mem_union, mem_singleton_iff, mem_iUnion]
-    rintro x (rfl | rfl) ⟨k, hk⟩
-    · exact switch_ne_constFalse k hk.symm
-    · exact switch_ne_constTrue k hk.symm
-  conv_lhs => rw [hsplit]
-  rw [measure_union hd123 (hs.inter (MeasurableSet.iUnion fun _ ↦ measurableSet_singleton _)),
-    measure_union hd12 (hs.inter (measurableSet_singleton _)),
-    measure_mono_null inter_subset_right hnull, add_zero]
-  simp only [add_apply, smul_apply, smul_eq_mul, Measure.dirac_apply' _ hs]
-  congr 1
-  · by_cases h : constFalse ∈ s <;> simp [h, inter_singleton_eq_empty.2]
-  · by_cases h : constTrue ∈ s <;> simp [h, inter_singleton_eq_empty.2]
+  rw [ae_iff]
+  refine measure_mono_null (fun x hx ↦ ?_) hnull
+  rcases eq_constFalse_or_eq_constTrue_or_exists_switch x with rfl | rfl | ⟨k, rfl⟩
+  · exact absurd (.inl rfl) hx
+  · exact absurd (.inr rfl) hx
+  · exact mem_iUnion.2 ⟨k, rfl⟩
 
 /-- Every invariant probability of the monotone shift is an equilibrium state of `0`. -/
 theorem isEquilibriumState_zero_iff_mem_invariantProbabilities
     {μ : ProbabilityMeasure monotoneShiftSet} :
-    IsEquilibriumState monotoneShift 0 μ ↔ μ ∈ invariantProbabilities monotoneShift := by
-  refine ⟨IsEquilibriumState.mem_invariantProbabilities, fun hμ ↦ ?_⟩
-  rw [← isMeasureOfMaximalEntropy_iff_isEquilibriumState_zero]
-  refine IsMeasureOfMaximalEntropy.of_mem_invariantProbabilities hμ ?_
-  have hle := measureEntropy_le_coverEntropy (mem_invariantProbabilities.1 hμ)
-    monotoneShift.continuous
-  rw [coverEntropy_monotoneShift_eq_zero] at hle ⊢
-  exact le_antisymm hle (EReal.coe_ennreal_nonneg _)
+    IsEquilibriumState monotoneShift 0 μ ↔ μ ∈ invariantProbabilities monotoneShift :=
+  isEquilibriumState_zero_iff_mem_invariantProbabilities_of_coverEntropy_eq_zero
+    monotoneShift.continuous coverEntropy_monotoneShift_eq_zero
 
 /-- The point mass at `constFalse` is invariant under the monotone shift. -/
-theorem dirac_constFalse_mem_invariantProbabilities :
-    (⟨Measure.dirac constFalse, inferInstance⟩ : ProbabilityMeasure monotoneShiftSet) ∈
-      invariantProbabilities monotoneShift :=
-  (mem_invariantProbabilities (T := monotoneShift)).2
-    ⟨monotoneShift.continuous.measurable,
-      by simp [Measure.map_dirac' monotoneShift.continuous.measurable]⟩
+theorem diracProba_constFalse_mem_invariantProbabilities :
+    diracProba constFalse ∈ invariantProbabilities monotoneShift :=
+  mem_invariantProbabilities.2
+    (ergodic_dirac_of_isFixedPt monotoneShift.continuous.measurable
+      monotoneShift_constFalse).toMeasurePreserving
 
 /-- The point mass at `constTrue` is invariant under the monotone shift. -/
-theorem dirac_constTrue_mem_invariantProbabilities :
-    (⟨Measure.dirac constTrue, inferInstance⟩ : ProbabilityMeasure monotoneShiftSet) ∈
-      invariantProbabilities monotoneShift :=
-  (mem_invariantProbabilities (T := monotoneShift)).2
-    ⟨monotoneShift.continuous.measurable,
-      by simp [Measure.map_dirac' monotoneShift.continuous.measurable]⟩
+theorem diracProba_constTrue_mem_invariantProbabilities :
+    diracProba constTrue ∈ invariantProbabilities monotoneShift :=
+  mem_invariantProbabilities.2
+    (ergodic_dirac_of_isFixedPt monotoneShift.continuous.measurable
+      monotoneShift_constTrue).toMeasurePreserving
 
 /-- The point mass at `constFalse` is an equilibrium state of `0`. -/
-theorem isEquilibriumState_zero_dirac_constFalse :
-    IsEquilibriumState monotoneShift 0 ⟨Measure.dirac constFalse, inferInstance⟩ :=
+theorem isEquilibriumState_zero_diracProba_constFalse :
+    IsEquilibriumState monotoneShift 0 (diracProba constFalse) :=
   isEquilibriumState_zero_iff_mem_invariantProbabilities.2
-    dirac_constFalse_mem_invariantProbabilities
+    diracProba_constFalse_mem_invariantProbabilities
 
 /-- The point mass at `constTrue` is an equilibrium state of `0`. -/
-theorem isEquilibriumState_zero_dirac_constTrue :
-    IsEquilibriumState monotoneShift 0 ⟨Measure.dirac constTrue, inferInstance⟩ :=
+theorem isEquilibriumState_zero_diracProba_constTrue :
+    IsEquilibriumState monotoneShift 0 (diracProba constTrue) :=
   isEquilibriumState_zero_iff_mem_invariantProbabilities.2
-    dirac_constTrue_mem_invariantProbabilities
+    diracProba_constTrue_mem_invariantProbabilities
 
-/-- The zero potential of the monotone shift has infinitely many equilibrium states: every convex
-combination of the point masses at `constFalse` and `constTrue`. -/
+/-- The zero potential of the monotone shift has infinitely many equilibrium states. -/
 theorem infinite_setOf_isEquilibriumState_zero :
     {μ : ProbabilityMeasure monotoneShiftSet | IsEquilibriumState monotoneShift 0 μ}.Infinite := by
   let t (n : ℕ) : ℝ≥0 := 1 / ((n : ℝ≥0) + 1)
   have ht_le (n : ℕ) : (t n : ℝ≥0∞) ≤ 1 := ENNReal.coe_le_one_iff.2
     (div_le_one_of_le₀ (by exact_mod_cast Nat.le_add_left 1 n) (by positivity))
-  let mix (n : ℕ) : Measure monotoneShiftSet :=
-    (t n : ℝ≥0∞) • Measure.dirac constFalse + (1 - (t n : ℝ≥0∞)) • Measure.dirac constTrue
-  have hprob (n : ℕ) : IsProbabilityMeasure (mix n) := by
-    refine ⟨?_⟩
-    simp only [mix, add_apply, smul_apply, smul_eq_mul, measure_univ, mul_one]
-    exact add_tsub_cancel_of_le (ht_le n)
-  let f (n : ℕ) : ProbabilityMeasure monotoneShiftSet := ⟨mix n, hprob n⟩
+  let f (n : ℕ) : ProbabilityMeasure monotoneShiftSet :=
+    ProbabilityMeasure.convexComb (add_tsub_cancel_of_le (ht_le n))
+      (diracProba constFalse) (diracProba constTrue)
   refine Set.infinite_of_injective_forall_mem (f := f) (fun m n h ↦ ?_) fun n ↦ ?_
   · have heval := congrArg (fun μ : ProbabilityMeasure monotoneShiftSet ↦
       (μ : Measure monotoneShiftSet) {constFalse}) h
     have hval (k : ℕ) : (f k : Measure monotoneShiftSet) {constFalse} = t k := by
-      simp [f, mix, Measure.dirac_apply' _ (measurableSet_singleton _),
-        constFalse_ne_constTrue.symm]
+      simp [f, ProbabilityMeasure.toMeasure_convexComb, constFalse_ne_constTrue.symm]
     rw [hval m, hval n] at heval
     have hinv : (m : ℝ≥0) + 1 = (n : ℝ≥0) + 1 := by
       simpa [t, one_div] using congrArg Inv.inv (ENNReal.coe_inj.1 heval)
     exact_mod_cast add_right_cancel hinv
   · refine isEquilibriumState_zero_iff_mem_invariantProbabilities.2 ?_
-    have hf := mem_invariantProbabilities.1 dirac_constFalse_mem_invariantProbabilities
-    have ht := mem_invariantProbabilities.1 dirac_constTrue_mem_invariantProbabilities
-    exact (mem_invariantProbabilities (T := monotoneShift)).2
-      ((hf.smul_measure _).add_measure (ht.smul_measure _))
+    have hf := mem_invariantProbabilities.1 diracProba_constFalse_mem_invariantProbabilities
+    have ht := mem_invariantProbabilities.1 diracProba_constTrue_mem_invariantProbabilities
+    refine (mem_invariantProbabilities (T := monotoneShift)).2 ?_
+    rw [ProbabilityMeasure.toMeasure_convexComb]
+    exact (hf.smul_measure _).add_measure (ht.smul_measure _)
 
 end TauCeti.Examples.MonotoneShift

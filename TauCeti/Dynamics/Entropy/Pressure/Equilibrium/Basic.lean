@@ -173,6 +173,25 @@ theorem isMeasureOfMaximalEntropy_iff_toReal
     (mem_invariantProbabilities.1 hν) hfinite),
     ← EReal.coe_toReal hfinite.ne hbot, EReal.coe_eq_coe_iff, EReal.toReal_coe]
 
+/-- At zero topological entropy, the measures of maximal entropy of a continuous map are precisely
+the invariant probabilities. -/
+theorem isMeasureOfMaximalEntropy_iff_mem_invariantProbabilities_of_coverEntropy_eq_zero
+    (hT : Continuous T) (h0 : coverEntropy T univ = 0) :
+    IsMeasureOfMaximalEntropy T ν ↔ ν ∈ invariantProbabilities T := by
+  refine ⟨IsMeasureOfMaximalEntropy.mem_invariantProbabilities, fun hν ↦ ?_⟩
+  refine IsMeasureOfMaximalEntropy.of_mem_invariantProbabilities hν ?_
+  have hle := measureEntropy_le_coverEntropy (mem_invariantProbabilities.1 hν) hT
+  rw [h0] at hle ⊢
+  exact le_antisymm hle (EReal.coe_ennreal_nonneg _)
+
+/-- At zero topological entropy, the equilibrium states of the zero potential of a continuous map
+are precisely the invariant probabilities. -/
+theorem isEquilibriumState_zero_iff_mem_invariantProbabilities_of_coverEntropy_eq_zero
+    (hT : Continuous T) (h0 : coverEntropy T univ = 0) :
+    IsEquilibriumState T 0 ν ↔ ν ∈ invariantProbabilities T :=
+  isMeasureOfMaximalEntropy_iff_isEquilibriumState_zero.symm.trans
+    (isMeasureOfMaximalEntropy_iff_mem_invariantProbabilities_of_coverEntropy_eq_zero hT h0)
+
 end Compact
 
 end TauCeti

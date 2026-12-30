@@ -26,8 +26,8 @@ forward time, then it is expansive, has weak specification, and every Hölder co
 unique equilibrium state for `φ`: it is ergodic, gives positive mass to every nonempty open set,
 and is a Gibbs measure at all sufficiently small scales.
 
-For the zero potential this gives a unique measure of maximal entropy, and the topological entropy
-is positive unless the space is finite.
+For the zero potential this gives a unique measure of maximal entropy, complementing
+`Homeomorph.HasHyperbolicLocalProductStructure.coverEntropy_pos` on infinite spaces.
 
 Forward transitivity cannot be weakened to transitivity of the `ℤ`-action: the shift on
 nondecreasing two-sided binary sequences (`TauCeti.Examples.MonotoneShift.monotoneShift`) has
@@ -48,8 +48,6 @@ infinitely many measures of maximal entropy.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_forall_isMeasureOfMaximalEntropy_iff_eq`
   and `Homeomorph.HasHyperbolicLocalProductStructure.existsUnique_isMeasureOfMaximalEntropy`: the
   special case of zero potential.
-* `Homeomorph.HasHyperbolicLocalProductStructure.finite_or_coverEntropy_pos`: the topological
-  entropy is positive unless the space is finite.
 
 ## References
 
@@ -63,7 +61,7 @@ infinitely many measures of maximal entropy.
 
 public section
 
-open Dynamics MeasureTheory Set TauCeti
+open MeasureTheory TauCeti
 open scoped NNReal
 
 namespace Homeomorph.HasHyperbolicLocalProductStructure
@@ -97,7 +95,8 @@ theorem existsUnique_isEquilibriumState (hf : f.HasHyperbolicLocalProductStructu
   obtain ⟨μ, -, -, -, hμ⟩ := hf.exists_forall_isEquilibriumState_iff_eq hθ hφ
   exact ⟨μ, (hμ μ).2 rfl, fun ν ↦ (hμ ν).1⟩
 
-/-- For a forward-transitive homeomorphism of a nonempty compact metric space with hyperbolic local
+omit [Nonempty X] in
+/-- For a forward-transitive homeomorphism of a compact metric space with hyperbolic local
 product structure and a Hölder potential with positive exponent, the equilibrium states are
 precisely the invariant Gibbs probabilities. -/
 theorem isEquilibriumState_iff_mem_invariantProbabilities_and_isGibbsMeasure
@@ -105,18 +104,21 @@ theorem isEquilibriumState_iff_mem_invariantProbabilities_and_isGibbsMeasure
     [MulAction.IsTopologicallyTransitive (IterateMulAct ⇑f) X] {φ : X → ℝ} {C θ : ℝ≥0}
     (hθ : 0 < θ) (hφ : HolderWith C θ φ) {μ : ProbabilityMeasure X} :
     IsEquilibriumState f φ μ ↔ μ ∈ invariantProbabilities f ∧ IsGibbsMeasure f φ μ := by
+  have : Nonempty X := μ.nonempty
   obtain ⟨δ, hδ, hexp⟩ := hf.exists_isExpansive
   have h := hexp.isEquilibriumState_iff_mem_invariantProbabilities_and_isGibbsMeasure hδ
     f.continuous hf.hasWeakSpecification ⟨φ, hφ.continuous hθ⟩ (hf.hasBowenProperty hφ hθ) (μ := μ)
   simpa only [Homeomorph.coe_toEquiv, ContinuousMap.coe_mk] using h
 
-/-- For a forward-transitive homeomorphism of a nonempty compact metric space with hyperbolic local
+omit [Nonempty X] in
+/-- For a forward-transitive homeomorphism of a compact metric space with hyperbolic local
 product structure, every equilibrium state of a Hölder potential with positive exponent is
 ergodic. -/
 theorem ergodic_of_isEquilibriumState (hf : f.HasHyperbolicLocalProductStructure)
     [MulAction.IsTopologicallyTransitive (IterateMulAct ⇑f) X] {φ : X → ℝ} {C θ : ℝ≥0}
     (hθ : 0 < θ) (hφ : HolderWith C θ φ) {μ : ProbabilityMeasure X}
     (hμ : IsEquilibriumState f φ μ) : Ergodic f (μ : Measure X) := by
+  have : Nonempty X := μ.nonempty
   obtain ⟨μ₀, herg, -, -, hμ₀⟩ := hf.exists_forall_isEquilibriumState_iff_eq hθ hφ
   exact (hμ₀ μ).1 hμ ▸ herg
 
@@ -141,14 +143,5 @@ theorem existsUnique_isMeasureOfMaximalEntropy (hf : f.HasHyperbolicLocalProduct
   exact ⟨μ, (hμ μ).2 rfl, fun ν ↦ (hμ ν).1⟩
 
 end Equilibrium
-
-/-- A forward-transitive homeomorphism of a compact metric space with hyperbolic local product
-structure has positive topological entropy unless the space is finite. -/
-theorem finite_or_coverEntropy_pos (hf : f.HasHyperbolicLocalProductStructure)
-    [MulAction.IsTopologicallyTransitive (IterateMulAct ⇑f) X] :
-    Finite X ∨ 0 < Dynamics.coverEntropy f univ :=
-  (finite_or_infinite X).imp_right fun hinf ↦ by
-    have : Infinite X := hinf
-    exact hf.coverEntropy_pos
 
 end Homeomorph.HasHyperbolicLocalProductStructure
