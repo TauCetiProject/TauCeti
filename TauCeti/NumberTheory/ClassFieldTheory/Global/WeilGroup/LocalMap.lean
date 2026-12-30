@@ -147,7 +147,8 @@ theorem rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq
         ((relativeLocalWeilExtension (v.adicCompletion K) (w.adicCompletion L)).rightHom x) := by
   -- Conjugation by `φ x` acts on the classes concentrated at `w` as `x` does, and an element of
   -- `Gal(L/K)` is determined by its action on them.
-  refine (inv_mul_eq_one.1 (w.eq_one_of_forall_smul_ofAdicCompletion_eq _ fun b ↦ ?_)).symm
+  refine (inv_mul_eq_one.1
+    (IdeleClassGroup.eq_one_of_forall_smul_ofAdicCompletion_eq w _ fun b ↦ ?_)).symm
   rw [mul_smul, inv_smul_eq_iff]
   refine Eq.trans ?_ (IdeleClassGroup.restrictNormalHom_smul_ofAdicCompletion w _ b).symm
   refine (relativeGlobalWeilExtension K L).inl_injective ?_

@@ -69,8 +69,8 @@ from that of the `S`-ideles and the `S`-units.
   group of `w` acts on the ideles concentrated at `w` as the Galois group of `L_w/K_v`.
 * `NumberField.IdeleClassGroup.restrictNormalHom_smul_ofAdicCompletion`: the same for the idele
   classes concentrated at `w`.
-* `IsDedekindDomain.HeightOneSpectrum.eq_one_of_forall_smul_ofAdicCompletion_eq`: only the identity
-  of `L/K` fixes all the idele classes concentrated at `w`.
+* `NumberField.IdeleClassGroup.eq_one_of_forall_smul_ofAdicCompletion_eq`: only the identity of
+  `L/K` fixes all the idele classes concentrated at `w`.
 * `TauCeti.GlobalNumberFields.ideleClassEquiv_smul`: transport of idele classes along a
   `K`-isomorphism is Galois equivariant.
 * `TauCeti.GlobalNumberFields.isHomeomorph_ideleClassEquiv`: transport of idele classes along a
@@ -326,7 +326,7 @@ theorem _root_.NumberField.IdeleClassGroup.restrictNormalHom_smul_ofAdicCompleti
 /-- **The Galois action on the idele classes concentrated at one place is faithful**: an
 automorphism `σ` of `L/K` that fixes the classes of all the ideles concentrated at `w` is the
 identity. -/
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.eq_one_of_forall_smul_ofAdicCompletion_eq
+theorem _root_.NumberField.IdeleClassGroup.eq_one_of_forall_smul_ofAdicCompletion_eq
     (w : HeightOneSpectrum (𝓞 L)) (σ : L ≃ₐ[K] L)
     (hσ : ∀ u, σ • IdeleClassGroup.ofAdicCompletion (𝓞 L) L w u =
       IdeleClassGroup.ofAdicCompletion (𝓞 L) L w u) : σ = 1 := by
