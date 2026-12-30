@@ -207,6 +207,16 @@ theorem map_weylElement {A : Type v} {B : Type v'} [CommRing A] [CommRing B]
   simp only [weylElement_def, Subgroup.coe_mul, map_mul, h, Units.coe_map, MonoidHom.coe_ofClass,
     map_neg, ← map_inv, toAdd_ofAdd]
 
+/-- Scalar extension along `f` sends Steinberg's Weyl element `n_γ(s)` to `n_γ(f s)`, as an equality
+of points of the Chevalley datum. -/
+@[simp↓]
+theorem pointsPresentation_map_weylElement {A : Type v} {B : Type v'} [CommRing A] [CommRing B]
+    (f : A →+* B) (γ : Fin t.numRoots) (s : Aˣ) :
+    (D.pointsPresentation A).map (D.pointsPresentation B) f (D.weylElement γ A s) =
+      D.weylElement γ B (Units.map f.toMonoidHom s) := by
+  apply Subtype.ext
+  rw [GeneralLinear.IntegralPointsPresentation.coe_map, map_weylElement, RingHom.toMonoidHom_eq_coe]
+
 /-- At a simple root, the Weyl element `n_{αᵢ}(1)` is the Weyl element of the Kostant data, written
 in the weight basis. -/
 theorem coe_weylElement_simpleIndex_one (i : Fin t.rank) (A : Type v) [CommRing A] :
