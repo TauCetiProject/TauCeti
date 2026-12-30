@@ -427,6 +427,18 @@ theorem symbol_mem_principalUnitSymbolSubgroup {l : List kˣ}
     symbol l ∈ principalUnitSymbolSubgroup V l.length :=
   AddSubgroup.subset_closure ⟨l, rfl, h, rfl⟩
 
+/-- A smaller set of valuation rings imposes fewer conditions on the symbols. -/
+theorem principalUnitSymbolSubgroup_anti {V' : Set (ValuationSubring k)} (h : V ⊆ V') :
+    principalUnitSymbolSubgroup V' n ≤ principalUnitSymbolSubgroup V n :=
+  AddSubgroup.closure_mono fun _ ⟨l, hl, hlV, hx⟩ ↦ ⟨l, hl, fun W hW ↦ hlV W (h hW), hx⟩
+
+/-- Without conditions on the entries, the symbols of length `n` generate all of `K_nᴹ(k)`. -/
+@[simp]
+theorem principalUnitSymbolSubgroup_empty :
+    principalUnitSymbolSubgroup (∅ : Set (ValuationSubring k)) n = (degree k n).toAddSubgroup := by
+  rw [principalUnitSymbolSubgroup_def, degree_eq_span, Submodule.span_int_eq_addSubgroupClosure]
+  simp [Set.image]
+
 /-- The classes of `principalUnitSymbolSubgroup V n` are of degree `n`. -/
 theorem mem_degree_of_mem_principalUnitSymbolSubgroup (hx : x ∈ principalUnitSymbolSubgroup V n) :
     x ∈ degree k n := by

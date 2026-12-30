@@ -11,7 +11,6 @@ import TauCeti.FieldTheory.MilnorK.DifferentialSymbol.Descent
 import TauCeti.FieldTheory.MilnorK.DifferentialSymbol.LeadingTerm
 import TauCeti.FieldTheory.MilnorK.FinitelyGenerated
 import TauCeti.FieldTheory.PrimeToClosure
-import TauCeti.RingTheory.Kaehler.DeRham.FormallySmooth
 import TauCeti.RingTheory.Kaehler.DeRham.LogarithmicForms
 import TauCeti.RingTheory.MilnorK.Transfer.Splits
 
@@ -109,7 +108,7 @@ private theorem exists_dlog_eq_finrank_nsmul_of_isSeparable [FiniteDimensional F
       KaehlerDeRham.map (IsScalarTower.toAlgHom A F F⟮a⟯) ω := by
     rw [← map_dlog, h, KaehlerDeRham.map_restrictScalars_map_toAlgHom]
   refine ⟨simpleTransfer hint n ⟨_, hx'⟩, (simpleTransfer hint n ⟨_, hx'⟩).property, ?_⟩
-  -- Compare both sides over a separable closure `M`, where the norm is the sum of the conjugates.
+  -- Over a separable closure `M` of `F`, the norm is the sum of the conjugates.
   let M := SeparableClosure F
   let : Algebra A M := ((algebraMap F M).comp (algebraMap A F)).toAlgebra
   have : IsScalarTower A F M := .of_algebraMap_eq fun _ ↦ rfl
@@ -119,19 +118,8 @@ private theorem exists_dlog_eq_finrank_nsmul_of_isSeparable [FiniteDimensional F
     (L := M) (IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable F a)) ⟨_, hx'⟩)
   simp only [Algebra.IsSeparable.finInsepDegree_eq, one_smul, finsum_eq_sum_of_fintype,
     AddSubmonoidClass.coe_finsetSum, coe_degreeMap] at key
-  have : Algebra.FormallyEtale F M := .of_isSeparable F M
-  apply KaehlerDeRham.map_toAlgHom_injective_of_formallySmooth (R := A) (A := F) (B := M)
-  have hσ (σ : F⟮a⟯ →ₐ[F] M) : dlog A (map (σ : F⟮a⟯ →+* M)
-      (map (e.toAlgHom.restrictScalars A : L →+* F⟮a⟯) x)) =
-      KaehlerDeRham.map (IsScalarTower.toAlgHom A F M) ω := by
-    rw [← AlgHom.coe_restrictScalars A σ, ← map_dlog, h',
-      KaehlerDeRham.map_restrictScalars_map_toAlgHom]
-  have hsum : dlog A (map (algebraMap F M) (simpleTransfer hint n ⟨_, hx'⟩ : MilnorK F)) =
-      Fintype.card (F⟮a⟯ →ₐ[F] M) • KaehlerDeRham.map (IsScalarTower.toAlgHom A F M) ω := by
-    simp only [key, map_sum, hσ, Finset.sum_const, Finset.card_univ]
-  have hcard : Fintype.card (F⟮a⟯ →ₐ[F] M) = finrank F L :=
-    (AlgHom.card_of_splits F F⟮a⟯ M hsplits).trans e.toLinearEquiv.finrank_eq.symm
-  rw [map_dlog, IsScalarTower.coe_toAlgHom, hsum, hcard, map_nsmul]
+  rw [e.toLinearEquiv.finrank_eq]
+  exact dlog_eq_finrank_nsmul_of_map_eq_sum hsplits h' key
 
 /-- **The norm argument for differential symbols.** Let `L / F` be a field extension and let `ω` be
 a differential form of `F` over `A`. If the pullback of `ω` to `L` is the differential symbol of a
@@ -175,6 +163,7 @@ private theorem exists_dlog_eq_of_mem_logarithmicForms {n : ℕ} {ω : ExteriorA
   -- The symbol over `K` is defined over a finite extension `E` of `F` of degree prime to `p`.
   have : Algebra.IsAlgebraic F K := hK.prop.isAlgebraic
   obtain ⟨E, _, y, hy, rfl⟩ := exists_finiteDimensional_map_algebraMap_eq F hx
+  have : Algebra.FormallyEtale E K := .of_isSeparable E K
   obtain ⟨z, hz, hzω⟩ := exists_dlog_eq_finrank_nsmul hy (dlog_eq_map_of_dlog_map_eq_map hxω)
   -- The degree `[E : F]` is invertible modulo `p`, and `p` kills all forms.
   obtain ⟨-, hdvd⟩ := (isPNumber_compl_singleton_iff hp.out).1 (hK.prop.isPNumber_finrank E)

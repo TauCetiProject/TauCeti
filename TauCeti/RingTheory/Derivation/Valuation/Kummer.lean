@@ -13,7 +13,6 @@ import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.Kummer.Trace
 import TauCeti.RingTheory.Derivation.Valuation.Integers
 import TauCeti.RingTheory.Valuation.Galois
-import TauCeti.RingTheory.Valuation.ValuationSubring.ValueGroupMap
 
 /-!
 # Logarithmic derivations along a tame Kummer extension
@@ -85,8 +84,9 @@ private theorem valuation_apply_algebraMap_le_of_forall_algEquiv_le
         rintro rfl
         simp at hn
       refine (pow_left_inj₀ zero_le zero_le hn0).1 ?_
-      rw [← map_pow, ← map_pow, ← map_pow, ← pow_mul, mul_comm, pow_mul, hα, ← map_pow,
-        AlgEquiv.commutes]
+      have hpow : σ (α ^ j) ^ n = (α ^ j) ^ n := by
+        rw [← map_pow, pow_right_comm, hα, ← map_pow, AlgEquiv.commutes]
+      rw [← Valuation.map_pow, hpow, Valuation.map_pow]
     have h0 : (W.comap (algebraMap L M)).valuation (α ^ j) ≠ 0 :=
       (ValuationSubring.valuation _).ne_zero_iff.2 (pow_ne_zero j hα0)
     rw [map_mul σ, map_inv₀ σ, map_mul, map_mul, map_inv₀, hσ, inv_mul_cancel_right₀ h0]

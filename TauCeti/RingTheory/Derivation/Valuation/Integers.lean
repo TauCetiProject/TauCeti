@@ -168,10 +168,11 @@ theorem valuation_apply_le_of_pow [LinearOrderedCommGroupWithZero Γ₀] {v : Va
   have hn0 : n ≠ 0 := by
     rintro rfl
     simp at hn
-  have hx0 : 0 < v (x ^ (n - 1)) := pos_iff_ne_zero.2 (v.ne_zero_iff.2 (pow_ne_zero _ h0))
-  rw [leibniz_pow, nsmul_eq_mul, smul_eq_mul, map_mul, hn, one_mul, map_mul,
-    ← Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hn0), pow_succ, map_mul,
-    Nat.add_sub_cancel] at hx
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn0
+  have hx0 : 0 < v (x ^ m) := pos_iff_ne_zero.2 (v.ne_zero_iff.2 (pow_ne_zero m h0))
+  have hD : v (D (x ^ (m + 1))) = v (x ^ m) * v (D x) := by
+    rw [leibniz_pow, nsmul_eq_mul, map_mul, hn, one_mul, smul_eq_mul, map_mul, Nat.add_sub_cancel]
+  rw [Nat.succ_eq_add_one, hD, pow_succ, map_mul] at hx
   exact le_of_mul_le_mul_left hx hx0
 
 open scoped WithZero in

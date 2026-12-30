@@ -29,7 +29,7 @@ namespace TauCeti.Examples.SquareRootTower
 
 /-- A cube root of two has degree three over `ℚ`, so it lies in no tower of square roots. -/
 example {z : ℂ} (hz : z ^ 3 = 2) :
-    ¬ ∃ F : IntermediateField ℚ ℂ, F.IsSquareRootTower ∧ z ∈ F := by
+    ¬ ∃ F : IntermediateField ℚ ℂ, F.IsRadicalTower 2 ∧ z ∈ F := by
   rintro ⟨F, hF, hzF⟩
   obtain ⟨k, hk⟩ := hF.exists_natDegree_minpoly_eq_two_pow hzF
   rw [minpoly_eq_X_pow_three_sub_two hz,
@@ -37,27 +37,27 @@ example {z : ℂ} (hz : z ^ 3 = 2) :
   obtain _ | k := k <;> omega
 
 /-- The vertices of the regular `17`-gon are reached by successive square roots. -/
-example : ∃ F : IntermediateField ℚ ℂ, F.IsSquareRootTower ∧
+example : ∃ F : IntermediateField ℚ ℂ, F.IsRadicalTower 2 ∧
     Complex.exp (2 * Real.pi * Complex.I / (17 : ℕ)) ∈ F :=
-  ((Complex.isPrimitiveRoot_exp 17 (by norm_num)).exists_isSquareRootTower_mem_iff
+  ((Complex.isPrimitiveRoot_exp 17 (by norm_num)).exists_isRadicalTower_two_mem_iff
     (cyclotomic.irreducible_rat (by norm_num))).2 ⟨4, by decide⟩
 
 /-- The vertices of the regular heptagon are not reached by successive square roots. -/
-example : ¬ ∃ F : IntermediateField ℚ ℂ, F.IsSquareRootTower ∧
+example : ¬ ∃ F : IntermediateField ℚ ℂ, F.IsRadicalTower 2 ∧
     Complex.exp (2 * Real.pi * Complex.I / (7 : ℕ)) ∈ F := by
-  rw [(Complex.isPrimitiveRoot_exp 7 (by norm_num)).exists_isSquareRootTower_mem_iff
+  rw [(Complex.isPrimitiveRoot_exp 7 (by norm_num)).exists_isRadicalTower_two_mem_iff
     (cyclotomic.irreducible_rat (by norm_num)), show Nat.totient 7 = 6 by decide]
   rintro ⟨_ | _ | k, hk⟩ <;> omega
 
 /-- A root of `X ^ 4 + X + 1` has degree four over `ℚ`, but it lies in no tower of square roots: the
 Galois group of its minimal polynomial has order `24`, which is not a power of two. -/
 example {z : ℂ} (hz : z ^ 4 + z + 1 = 0) :
-    ¬ ∃ F : IntermediateField ℚ ℂ, F.IsSquareRootTower ∧ z ∈ F := by
+    ¬ ∃ F : IntermediateField ℚ ℂ, F.IsRadicalTower 2 ∧ z ∈ F := by
   have hirr := irreducible_X_pow_four_add_X_add_one
   have hmin : minpoly ℚ z = X ^ 4 + X + 1 :=
     (minpoly.eq_of_irreducible_of_monic hirr (by simp [hz]) (by monicity!)).symm
   have hint : IsIntegral ℚ z := minpoly.ne_zero_iff.1 (hmin ▸ hirr.ne_zero)
-  rw [IntermediateField.exists_isSquareRootTower_mem_iff_exists_finrank_normalClosure_eq_two_pow
+  rw [IntermediateField.exists_isRadicalTower_two_mem_iff_exists_finrank_normalClosure_eq_two_pow
     (IsAlgClosed.splits _)]
   rintro ⟨k, hk⟩
   rw [← (splittingFieldEquivNormalClosure hint (IsAlgClosed.splits _)).toLinearEquiv.finrank_eq,

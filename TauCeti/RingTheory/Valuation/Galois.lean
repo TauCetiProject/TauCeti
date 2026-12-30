@@ -54,9 +54,9 @@ depend only on `O = A ∩ K = B ∩ K`, a contradiction.
   finite automorphism group.
 * `ValuationSubring.valuation_algEquiv_of_smul_eq`: an automorphism of an algebraic extension that
   preserves a valuation ring preserves its valuation.
-* `ValuationSubring.exists_forall_valuation_algEquiv_le`: over a finite extension, `x` has a
-  multiple `e ^ N x` with `w (σ (e ^ N x)) ≤ w (e ^ N x)` for all automorphisms `σ`, where `e` is a
-  unit at `w` that does not depend on `x`.
+* `ValuationSubring.exists_forall_valuation_algEquiv_le`: for an algebraic extension with
+  finitely many automorphisms, `x` has a multiple `e ^ N x` with `w (σ (e ^ N x)) ≤ w (e ^ N x)` for
+  all automorphisms `σ`, where `e` is a unit at `w` that does not depend on `x`.
 * `Valuation.exists_bijective_comap_eq_of_decompositionGroup_eq_bot`: in that case, if an extension
   `w` of a valuation has trivial decomposition group, the extensions are the `w ∘ σ`, each once.
 
@@ -176,16 +176,17 @@ theorem valuation_algEquiv_of_smul_eq [Algebra.IsAlgebraic E L] {A : ValuationSu
     fun x y ↦ A.valuation_apply_le_apply_iff_of_mem_decompositionSubgroup
       (MulAction.mem_stabilizer_iff.2 hσ) x y) x
 
-/-- **Elements that are largest at a given place.** Let `A` be a valuation ring of a finite
-extension `L / E`, with archimedean value group. There is a unit `e` of `A`, with `σ e ∈ A` for all
-automorphisms `σ` of `L / E`, such that every `x ∈ L` has a multiple `y = e ^ N x` with
-`w (σ y) ≤ w y` for all `σ`. -/
-theorem exists_forall_valuation_algEquiv_le [FiniteDimensional E L] (A : ValuationSubring L)
-    [MulArchimedean A.ValueGroup] :
+/-- **Elements that are largest at a given place.** Let `L / E` be an algebraic extension
+with finitely many automorphisms, and let `A` be a valuation ring of `L` with archimedean value
+group. There is a unit `e` of `A`, with `σ e ∈ A` for all automorphisms `σ` of `L / E`, such that
+every `x ∈ L` has a multiple `y = e ^ N x` with `w (σ y) ≤ w y` for all `σ`. -/
+theorem exists_forall_valuation_algEquiv_le [Algebra.IsAlgebraic E L] [Finite Gal(L/E)]
+    (A : ValuationSubring L) [MulArchimedean A.ValueGroup] :
     ∃ e : L, A.valuation e = 1 ∧ (∀ σ : L ≃ₐ[E] L, A.valuation (σ e) ≤ 1) ∧
       ∀ x : L, ∃ N : ℕ, ∀ σ : L ≃ₐ[E] L,
         A.valuation (σ (e ^ N * x)) ≤ A.valuation (e ^ N * x) := by
   classical
+  have := Fintype.ofFinite Gal(L/E)
   obtain ⟨e, he⟩ := exists_valuation_eq_one_and_lt_one (A.comap (algebraMap E L))
     (Finset.univ.image fun σ : L ≃ₐ[E] L ↦ σ • A) (by simp)
   have hmem (σ : L ≃ₐ[E] L) : σ • A ∈ Finset.univ.image fun σ : L ≃ₐ[E] L ↦ σ • A :=

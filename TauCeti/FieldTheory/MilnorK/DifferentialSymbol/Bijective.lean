@@ -148,7 +148,8 @@ private theorem prod_mul_repr_dlog_mem_maximalIdeal {ι : Type*} [LinearOrder ι
           (residue_eq_zero_iff _).2 hb, map_zero]
       | coe i => exact absurd ⟨i, rfl⟩ hj) (dlog A z) s
   rw [← KaehlerDeRham.map_eq_semilinearMap, map_dlog, IsScalarTower.coe_toAlgHom,
-    ResidueField.algebraMap_eq, hz, map_zero] at h
+    ResidueField.algebraMap_eq, hz, map_zero, _root_.zero_apply, AlgHom.toRingHom_eq_coe,
+    IsScalarTower.coe_toAlgHom, ResidueField.algebraMap_eq] at h
   exact h.symm
 
 /-- **Injectivity of the differential symbol modulo `p` passes to residue fields.** -/

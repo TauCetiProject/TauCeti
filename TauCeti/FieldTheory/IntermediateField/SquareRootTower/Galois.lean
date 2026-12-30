@@ -31,11 +31,11 @@ regular polygons constructible with ruler and compass.
 
 ## Main results
 
-* `IntermediateField.IsSquareRootTower.of_relfinrank_eq_two`: a quadratic extension of a tower of
+* `IntermediateField.IsRadicalTower.of_relfinrank_eq_two`: a quadratic extension of a tower of
   square roots is a tower of square roots;
-* `IntermediateField.isSquareRootTower_iff_exists_finrank_eq_two_pow`: a normal extension is a tower
-  of square roots exactly when its degree is a power of two;
-* `IsPrimitiveRoot.exists_isSquareRootTower_mem_iff`: the criterion for roots of unity.
+* `IntermediateField.isRadicalTower_two_iff_exists_finrank_eq_two_pow`: a normal extension is a
+  tower of square roots exactly when its degree is a power of two;
+* `IsPrimitiveRoot.exists_isRadicalTower_two_mem_iff`: the criterion for roots of unity.
 
 ## References
 
@@ -54,9 +54,9 @@ namespace IntermediateField
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [NeZero (2 : K)]
 
 /-- If `2 ≠ 0`, a quadratic extension of a tower of square roots is a tower of square roots. -/
-theorem IsSquareRootTower.of_relfinrank_eq_two {E F : IntermediateField K L}
-    (hF : F.IsSquareRootTower) (hFE : F ≤ E) (h : relfinrank F E = 2) :
-    E.IsSquareRootTower := by
+theorem IsRadicalTower.of_relfinrank_eq_two {E F : IntermediateField K L}
+    (hF : F.IsRadicalTower 2) (hFE : F ≤ E) (h : relfinrank F E = 2) :
+    E.IsRadicalTower 2 := by
   have : NeZero (2 : F) :=
     NeZero.nat_of_injective (n := 2) (f := algebraMap K F) (algebraMap K F).injective
   rw [relfinrank_eq_finrank_of_le hFE] at h
@@ -65,15 +65,15 @@ theorem IsSquareRootTower.of_relfinrank_eq_two {E F : IntermediateField K L}
   have hE : E = F ⊔ adjoin K {x} := by
     rw [← restrictScalars_adjoin_eq_sup, hx, extendScalars_restrictScalars]
   rw [hE]
-  exact hF.sup_adjoin (ha ▸ a.property)
+  exact hF.sup_adjoin_of_sq_mem (ha ▸ a.property)
 
 /-- If `2 ≠ 0`, a Galois extension `L / K` of degree `2 ^ k` is a tower of square roots. -/
-private theorem isSquareRootTower_top_of_finrank_eq_two_pow [IsGalois K L] {k : ℕ}
-    (hk : finrank K L = 2 ^ k) : (⊤ : IntermediateField K L).IsSquareRootTower := by
+private theorem isRadicalTower_two_top_of_finrank_eq_two_pow [IsGalois K L] {k : ℕ}
+    (hk : finrank K L = 2 ^ k) : (⊤ : IntermediateField K L).IsRadicalTower 2 := by
   have : FiniteDimensional K L := .of_finrank_pos (hk ▸ by positivity)
   -- Climb through intermediate fields over which `L` has degree `2 ^ k, …, 2, 1`.
   have key (j : ℕ) (hj : j ≤ k) : ∃ F : IntermediateField K L,
-      finrank F L = 2 ^ (k - j) ∧ F.IsSquareRootTower := by
+      finrank F L = 2 ^ (k - j) ∧ F.IsRadicalTower 2 := by
     induction j with
     | zero => exact ⟨⊥, by rw [finrank_bot', hk, Nat.sub_zero], .bot⟩
     | succ j ih =>
@@ -90,25 +90,25 @@ private theorem isSquareRootTower_top_of_finrank_eq_two_pow [IsGalois K L] {k : 
 
 /-- **Normal extensions of degree a power of two.** If `2 ≠ 0` in `K`, a normal extension `E / K`
 is obtained by successively adjoining square roots exactly when its degree is a power of two. -/
-theorem isSquareRootTower_iff_exists_finrank_eq_two_pow {E : IntermediateField K L}
-    [Normal K E] : E.IsSquareRootTower ↔ ∃ k : ℕ, finrank K E = 2 ^ k := by
+theorem isRadicalTower_two_iff_exists_finrank_eq_two_pow {E : IntermediateField K L}
+    [Normal K E] : E.IsRadicalTower 2 ↔ ∃ k : ℕ, finrank K E = 2 ^ k := by
   refine ⟨fun h ↦ h.exists_finrank_eq_two_pow, fun ⟨k, hk⟩ ↦ ?_⟩
   -- The degree is not zero in `K`, so the extension is separable.
   have : Algebra.IsSeparable K E := TauCeti.Algebra.isSeparable_of_cast_finrank_ne_zero (by
     rw [hk, Nat.cast_pow, Nat.cast_ofNat]
     exact pow_ne_zero k two_ne_zero)
   have : IsGalois K E := {}
-  exact isSquareRootTower_top_iff.1 (isSquareRootTower_top_of_finrank_eq_two_pow hk)
+  exact isRadicalTower_top_iff.1 (isRadicalTower_two_top_of_finrank_eq_two_pow hk)
 
 end IntermediateField
 
 /-- **Roots of unity in towers of square roots.** Let `2 ≠ 0` in `K` and let the `n`-th cyclotomic
 polynomial be irreducible over `K`. A primitive `n`-th root of unity lies in a field obtained from
 `K` by successively adjoining square roots exactly when `φ(n)` is a power of two. -/
-theorem IsPrimitiveRoot.exists_isSquareRootTower_mem_iff {K L : Type*} [Field K] [Field L]
+theorem IsPrimitiveRoot.exists_isRadicalTower_two_mem_iff {K L : Type*} [Field K] [Field L]
     [Algebra K L] [NeZero (2 : K)] {n : ℕ} {ζ : L} (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n K)) :
-    (∃ F : IntermediateField K L, F.IsSquareRootTower ∧ ζ ∈ F) ↔
+    (∃ F : IntermediateField K L, F.IsRadicalTower 2 ∧ ζ ∈ F) ↔
       ∃ k : ℕ, n.totient = 2 ^ k := by
   have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hirr⟩
   have := hζ.intermediateField_adjoin_isCyclotomicExtension K
@@ -116,5 +116,5 @@ theorem IsPrimitiveRoot.exists_isSquareRootTower_mem_iff {K L : Type*} [Field K]
   rw [← IsCyclotomicExtension.finrank (IntermediateField.adjoin K {ζ}) hirr]
   refine ⟨fun ⟨F, hF, hz⟩ ↦ hF.exists_finrank_eq_two_pow_of_le
     (IntermediateField.adjoin_simple_le_iff.2 hz), fun h ↦ ?_⟩
-  exact ⟨_, IntermediateField.isSquareRootTower_iff_exists_finrank_eq_two_pow.2 h,
+  exact ⟨_, IntermediateField.isRadicalTower_two_iff_exists_finrank_eq_two_pow.2 h,
     IntermediateField.mem_adjoin_simple_self K ζ⟩

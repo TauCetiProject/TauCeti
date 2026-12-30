@@ -13,6 +13,7 @@ import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Discrete.AddVal
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.RingTheory.Valuation.UnitGroup
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -138,14 +139,7 @@ theorem towerTransfer_mem_span_principalUnitGroup (hp : (finrank F E).Prime) {n 
         · simp
         · simp [ValuationSubring.mem_comap, ValuationSubring.mem_top, hv y hy])
       refine Subtype.ext ((TwoSidedIdeal.mem_bot _).1 (TwoSidedIdeal.span_le.2 ?_ h))
-      rintro _ ⟨u, hu, rfl⟩
-      have hu1 : u = 1 := by
-        by_contra hne
-        have h0 : (u : E) - 1 ≠ 0 := sub_ne_zero.2 (Units.val_eq_one.not.2 hne)
-        have h1 := ((⊤ : ValuationSubring E).valuation_le_one_iff ((u : E) - 1)⁻¹).2 trivial
-        rw [map_inv₀, inv_le_one₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 h0))] at h1
-        exact h1.not_gt ((ValuationSubring.mem_principalUnitGroup_iff _ _).1 hu)
-      simp [hu1]
+      simp [ValuationSubring.principalUnitGroup_top]
     rw [hx0, map_zero]
     exact zero_mem _
   · have hO := (isEquiv_iff_valuationSubring _ _).1 hvw

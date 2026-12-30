@@ -24,7 +24,8 @@ valuation subring `A` is written with `Subgroup.ofUnits`: it means valuation `1`
 `ValuationSubring.mem_ofUnits_principalUnitGroup_iff`). A subgroup `S` of `Kˣ` that contains the
 principal units therefore contains `1 + z` and `1 - z` whenever `v z < 1`. The principal units of a
 pulled-back valuation subring `A.comap f` are the units that `f` maps to principal units of `A`
-(`ValuationSubring.mem_principalUnitGroup_comap_iff`).
+(`ValuationSubring.mem_principalUnitGroup_comap_iff`). The trivial valuation subring `⊤` has only
+the principal unit `1` (`ValuationSubring.principalUnitGroup_top`).
 
 If the residue field has exponential characteristic `p`, a `p`-th root of a principal unit is a
 principal unit (`ValuationSubring.valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one`).
@@ -75,6 +76,16 @@ theorem valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one (A : ValuationS
     rw [← pow_eq_zero_iff hp, sub_pow_expChar, one_pow, ← map_pow]
     exact hm
   simpa [ya] using (A.valuation_lt_one_iff _).1 this
+
+/-- The only principal unit of the trivial valuation subring is `1`. -/
+@[simp]
+theorem principalUnitGroup_top : (⊤ : ValuationSubring K).principalUnitGroup = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).2 fun u hu ↦ ?_
+  by_contra hne
+  have h0 : (u : K) - 1 ≠ 0 := sub_ne_zero.2 (Units.val_eq_one.not.2 hne)
+  have h1 := ((⊤ : ValuationSubring K).valuation_le_one_iff ((u : K) - 1)⁻¹).2 (mem_top _)
+  rw [map_inv₀, inv_le_one₀ (pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 h0))] at h1
+  exact h1.not_gt ((mem_principalUnitGroup_iff _ _).1 hu)
 
 /-- A unit is a principal unit of a pulled-back valuation subring exactly when its image is a
 principal unit. -/

@@ -101,7 +101,7 @@ theorem exists_fg_dlog_eq_zero {n : ℕ} {x : MilnorK F} (hx : x ∈ degree F n)
         exact subset_adjoin _ _ ⟨⟨s, (hSE s hs).1⟩, hs, rfl⟩
       obtain ⟨e, he, hea⟩ := ha
       exact (Subtype.ext hea : e = inclusion hle a) ▸ he
-  obtain ⟨η, hη⟩ := dlog_map_mem_range_map_subtype _ hW x
+  obtain ⟨η, hη⟩ := (AlgHom.mem_range _).1 (dlog_map_mem_range_map_subtype _ hW x)
   -- The forms on `W` embed in the forms on `F`, since the `dt` are independent over `F`.
   let g := mapSemilinear E.val ∘ₛₗ W.subtype
   have hg : Function.Injective (_root_.ExteriorAlgebra.semilinearMap g) :=
@@ -116,14 +116,15 @@ theorem exists_fg_dlog_eq_zero {n : ℕ} {x : MilnorK F} (hx : x ∈ degree F n)
         ext t
         exact mapSemilinear_D E.val (t : E))
   have hval : (E.val : E →+* F) = algebraMap E F := RingHom.ext fun a ↦ by simp
+  have hη' : (_root_.ExteriorAlgebra.map W.subtype).toRingHom η =
+      dlog K (map (inclusion hle : _ →+* E) x) := by
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hη]
   have hη0 : η = 0 := hg <| by
     rw [_root_.ExteriorAlgebra.semilinearMap_comp_apply,
-      _root_.ExteriorAlgebra.semilinearMap_linearMap, map_zero]
-    refine (congrArg _ hη).trans ?_
-    rw [← KaehlerDeRham.map_eq_semilinearMap, map_dlog, map_map, hval,
+      _root_.ExteriorAlgebra.semilinearMap_linearMap, map_zero, hη',
+      ← KaehlerDeRham.map_eq_semilinearMap, map_dlog, map_map, hval,
       algebraMap_comp_inclusion, h]
-  rw [← hη, hη0]
-  exact map_zero _
+  rw [← hη, hη0, map_zero]
 
 end MilnorK
 

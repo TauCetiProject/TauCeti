@@ -53,6 +53,7 @@ coprime only to `1`.
 
 * `Nat.coprime_add_self_add_right`: shifting an inner summand by `m` preserves coprimality with `m`.
 * `Nat.coprime_pow_sub_one`: `q` is coprime to `q ^ N - 1`.
+* `Nat.Coprime.of_dvd_sub_one`: a divisor of `n - 1` is prime to `n ≥ 1`.
 * `Nat.neZero_lcm`: `NeZero (lcm m n)` for nonzero `m` and `n`.
 * `Nat.neZero_div_gcd`: `NeZero (n / m.gcd n)` for nonzero `n`.
 * `Nat.div_gcd_mul_div_lcm`: `d / gcd (m, d) * (n / lcm (m, d)) = n / m` for divisors `m` and
@@ -147,6 +148,10 @@ theorem coprime_add_self_add_right {m n k : ℕ} : Coprime m (n + m + k) ↔ Cop
 theorem coprime_pow_sub_one {q N : ℕ} (hq : q ≠ 0) (hN : N ≠ 0) : q.Coprime (q ^ N - 1) :=
   .of_dvd_left (dvd_pow_self q hN) <|
     (coprime_self_sub_right (one_le_pow N q (Nat.pos_of_ne_zero hq))).2 (coprime_one_right _)
+
+/-- A divisor of `n - 1` is prime to `n`, for `n ≠ 0`. -/
+theorem Coprime.of_dvd_sub_one {m n : ℕ} (hn : 1 ≤ n) (h : m ∣ n - 1) : m.Coprime n :=
+  .coprime_dvd_left h ((coprime_self_sub_left hn).2 (coprime_one_left n))
 
 /-- If `p : Fin 2 → ℕ` satisfies `(p 0).Coprime (p 1)`, then `p ≠ 0`; compare
 `IsCoprime.ne_zero`. -/

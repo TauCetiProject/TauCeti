@@ -550,12 +550,7 @@ private theorem exists_dlog_eq_algebraMap {V : Set (ValuationSubring k)} {a : k}
   rcases V.eq_empty_or_nonempty with rfl | ⟨W, hW⟩
   · obtain ⟨x, hx, h⟩ := (surjective_dlogModP_iff p A).1 (bijective_dlogModP_zero p A).2 _
       ((KaehlerDeRham.mem_logarithmicForms_zero_iff p).2 ⟨a, ha.symm, rfl⟩)
-    refine ⟨x, ?_, h⟩
-    obtain ⟨m, hm⟩ : ∃ m : ℤ, (m : MilnorK k) = x :=
-      ⟨degreeZeroEquiv.symm ⟨x, hx⟩, by
-        rw [← coe_degreeZeroEquiv, LinearEquiv.apply_symm_apply]⟩
-    rw [← hm, ← zsmul_one, ← symbol_nil]
-    exact zsmul_mem (symbol_mem_principalUnitSymbolSubgroup (l := []) (by simp)) m
+    exact ⟨x, by rwa [principalUnitSymbolSubgroup_empty, Submodule.mem_toAddSubgroup], h⟩
   · have ha0 : a = 0 := by
       by_contra ha0
       refine (pow_lt_self_of_lt_one₀ ((Valuation.pos_iff _).2 ha0) (haV W hW) hp.out.one_lt).ne ?_
