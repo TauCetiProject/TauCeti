@@ -639,7 +639,8 @@ theorem isDelzant_weightedSimplex_iff [Nonempty κ] (ha : 0 < a) (hw : ∀ k, w 
   exact isPrimitive_def.2 ⟨LinearMap.proj k, by simp [h]⟩
 
 /-- **Labeled weighted simplices.** For `a > 0`, nonempty `κ`, positive weights with a primitive
-weight vector and natural-number labels `m`, the labeled presentation `(m o • u o, m o * c o)` of the
+weight vector and natural-number labels `m`, the labeled presentation `(m o • u o, m o * c o)` of
+the
 weighted simplex is Delzant exactly when all labels and all weights are one. In Lerman–Tolman's
 smoothness criterion both conditions are needed: with unit labels and a weight `w p > 1`, the
 labeled weighted simplex is not Delzant. -/
