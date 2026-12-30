@@ -97,7 +97,7 @@ private theorem exists_mem_nhds_chartField [IsManifold J 1 M] [IsManifold J (n +
   obtain ⟨hzt, hzV⟩ := hsub ⟨hz, hzS⟩
   refine (ModelWithCorners.forall_tangentCoordChange_apply_eq_zero_iff hJ
     (mem_extChartAt_source _) ((extChartAt J a).map_target hzt)).2 (fun j hj hxj ↦ ?_) i hi ?_
-  · exact hXS _ hzV j hj (by simpa [extChartAt] using hxj)
+  · exact hXS _ hzV j hj (by simpa only [extChartAt_coe, Function.comp_apply] using hxj)
   · rwa [(extChartAt J a).right_inv hzt]
 
 /-- The coordinate flow behind `TauCeti.exists_contMDiffOn_localFlow_of_range_eq`. Under the
@@ -118,9 +118,8 @@ private theorem exists_contDiff_localFlow_extChartAt [IsManifold J 1 M] [IsManif
         HasDerivAt (Ψ (extChartAt J a x)) (chartField X a (Ψ (extChartAt J a x) t)) t ∧
         ∀ i ∈ S, Ψ (extChartAt J a x) t i = 0 ↔ extChartAt J a x i = 0 := by
   let φ := extChartAt J a
-  have hrange (x : M) : ∀ i ∈ S, 0 ≤ φ x i := by
-    have h : φ x ∈ range J := by simp [φ, extChartAt]
-    rwa [hJ] at h
+  have hrange (x : M) : ∀ i ∈ S, 0 ≤ φ x i := fun _ ↦
+    ModelWithCorners.extChartAt_apply_nonneg_of_range_eq hJ a x
   obtain ⟨s, hs, hsV, hXs, hsS⟩ := exists_mem_nhds_chartField hJ hX hV hXS
   obtain ⟨Ψ, hΨ, hΨ0, hΨadd, hΨz, hΨn, hΨd⟩ := ODE.exists_contDiff_localFlow_orthant hXs hs hsS
   -- Pull the properties of `Ψ` near `(φ a, 0)` back to `M × ℝ` along the chart.
@@ -171,10 +170,8 @@ theorem IsMIntegralCurveOn.depth_eq_of_range_eq [IsManifold J 2 M]
       W (extChartAt J (γ r) (γ t)) = chartField X (γ r) (extChartAt J (γ r) (γ t)) := by
     have h := (hγ r hr).continuousWithinAt
     refine (h.eventually_mem (extChartAt_source_mem_nhds _)).and ?_
-    refine (((continuousAt_extChartAt (I := J) (γ r)).tendsto.comp h).eventually hWX).mono
-      fun t ht ↦ ht ?_
-    have hmem : extChartAt J (γ r) (γ t) ∈ range J := by simp [extChartAt]
-    rwa [hJ] at hmem
+    exact (((continuousAt_extChartAt (I := J) (γ r)).tendsto.comp h).eventually hWX).mono
+      fun t ht ↦ ht fun _ ↦ ModelWithCorners.extChartAt_apply_nonneg_of_range_eq hJ (γ r) (γ t)
   obtain ⟨ε, hε, hball⟩ := Metric.mem_nhdsWithin_iff.1 hsrc
   -- Near `r`, the curve read in the chart at `γ r` is an integral curve of `W`.
   have hcurve : IsIntegralCurveOn (extChartAt J (γ r) ∘ γ) (fun _ ↦ W) (Metric.ball r ε ∩ s) := by
@@ -188,8 +185,9 @@ theorem IsMIntegralCurveOn.depth_eq_of_range_eq [IsManifold J 2 M]
   have hsrc' : γ t ∈ (chartAt H (γ r)).source := by simpa using (hball ht).1
   refine ModelWithCorners.depth_eq_of_forall_chartAt_apply_eq_zero_iff two_ne_zero hJ hsrc'
     (mem_chart_source H (γ r)) fun i hi ↦ ?_
-  simpa [extChartAt] using hcurve.apply_eq_zero_iff hconn (EuclideanSpace.proj i) (hWS · i hi)
-    ⟨Metric.mem_ball_self hε, hr⟩ ht
+  simpa only [extChartAt_coe, Function.comp_apply, EuclideanSpace.coe_proj] using
+    hcurve.apply_eq_zero_iff hconn (EuclideanSpace.proj i) (hWS · i hi)
+      ⟨Metric.mem_ball_self hε, hr⟩ ht
 
 /-- **The local flow of a field tangent to the faces.** Let `X` be a vector field which is `C^(n+1)`
 on a neighbourhood `V` of a point `a`, possibly a boundary point or a corner, of a `C^(n+2)`

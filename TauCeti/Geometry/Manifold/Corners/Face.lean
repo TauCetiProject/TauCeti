@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Manifold.Corners.Depth
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
@@ -44,6 +45,8 @@ enters. Distinct faces through a point stay distinct near it
   face `z k = 0`, then `i = k`.
 * `ModelWithCorners.existsUnique_equiv_apply_eq_zero_iff_of_depthAt_eq`: a depth-preserving local
   homeomorphism of regions of the form `{z | ∀ i ∈ S, 0 ≤ z i}` matches their local faces.
+* `ModelWithCorners.extChartAt_apply_nonneg_of_range_eq`: the coordinates in `S` of a point read in
+  a preferred chart are nonnegative.
 * `ModelWithCorners.existsUnique_equiv_extend_apply_eq_zero_iff`: on a `C¹` manifold modelled on
   such a region, two charts at a point present the same local faces through it.
 * `ModelWithCorners.forall_tangentCoordChange_apply_eq_zero_iff`: whether a tangent vector is
@@ -382,6 +385,12 @@ variable [Fintype ι] {H : Type*} [TopologicalSpace H]
   {J : ModelWithCorners ℝ (EuclideanSpace ℝ ι) H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] {n : WithTop ℕ∞} [IsManifold J n M]
 
+/-- Over a model whose range is cut out by the nonnegativity of the coordinates of `S`, the
+coordinates in `S` of a point read in a preferred chart are nonnegative. -/
+theorem extChartAt_apply_nonneg_of_range_eq (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (x y : M)
+    {i : ι} (hi : i ∈ S) : 0 ≤ extChartAt J x y i :=
+  (forall_mem_range_nonneg_iff hJ).2 hi _ (TauCeti.Manifold.extChartAt_mem_range J x y)
+
 /-- **The local faces of a manifold with corners do not depend on the chart.** On a `C¹`
 manifold modelled on a region `{z | ∀ i ∈ S, 0 ≤ z i}`, let `e` and `e'` be charts of the maximal
 atlas at `x`. There is a unique bijection `σ` from the coordinates in `S` vanishing at
@@ -432,10 +441,6 @@ private theorem tangentCoordChange_apply_eq_zero (hJ : range J = {z | ∀ i ∈ 
     (hα : x ∈ (extChartAt J α).source) (hβ : x ∈ (extChartAt J β).source)
     (hv : ∀ i ∈ S, extChartAt J α x i = 0 → v i = 0) {i : ι} (hi : i ∈ S)
     (hxi : extChartAt J β x i = 0) : tangentCoordChange J α β x v i = 0 := by
-  have hrange {y : M} {γ : M} {j : ι} (hj : j ∈ S) : 0 ≤ extChartAt J γ y j := by
-    have h : extChartAt J γ y ∈ range J := by simp [extChartAt]
-    rw [hJ] at h
-    exact h j hj
   -- In the chart at `α` the line through the image of `x` in the direction `v` stays in the region
   -- for a short time in both directions.
   have hline : HasDerivAt (fun t : ℝ ↦ extChartAt J α x + t • v) v 0 := by
@@ -443,8 +448,9 @@ private theorem tangentCoordChange_apply_eq_zero (hJ : range J = {z | ∀ i ∈ 
   have hmem : ∀ᶠ t in 𝓝 (0 : ℝ), extChartAt J α x + t • v ∈ range J := by
     simp only [hJ, mem_ofPred_eq, eventually_all]
     intro j hj
-    rcases (hrange hj : 0 ≤ extChartAt J α x j).eq_or_lt with h | h
-    · exact .of_forall fun t ↦ by simpa [hv j hj h.symm] using hrange (y := x) (γ := α) hj
+    rcases (extChartAt_apply_nonneg_of_range_eq hJ α x hj).eq_or_lt with h | h
+    · exact .of_forall fun t ↦ by
+        simpa [hv j hj h.symm] using extChartAt_apply_nonneg_of_range_eq hJ α x hj
     · have hc : ContinuousAt (fun t : ℝ ↦ (extChartAt J α x + t • v) j) 0 := by fun_prop
       exact (hc.eventually (lt_mem_nhds (by simpa using h))).mono fun t ht ↦ ht.le
   -- Read in the chart at `β`, its `i`-th coordinate is nonnegative and vanishes at time `0`.
@@ -452,7 +458,8 @@ private theorem tangentCoordChange_apply_eq_zero (hJ : range J = {z | ∀ i ∈ 
     (hasFDerivWithinAt_tangentCoordChange (I := J) ⟨hα, hβ⟩).comp_hasDerivAt_of_eq 0 hline hmem
       (by simp)
   refine IsLocalMin.hasDerivAt_eq_zero (.of_forall fun t ↦ ?_) hd
-  have h := hrange (y := (extChartAt J α).symm (extChartAt J α x + t • v)) (γ := β) hi
+  have h := extChartAt_apply_nonneg_of_range_eq hJ β
+    ((extChartAt J α).symm (extChartAt J α x + t • v)) hi
   simp only [Function.comp_apply, EuclideanSpace.coe_proj, zero_smul, add_zero]
   rw [(extChartAt J α).left_inv hα]
   exact (congrArg (· ≤ _) hxi).mpr h
