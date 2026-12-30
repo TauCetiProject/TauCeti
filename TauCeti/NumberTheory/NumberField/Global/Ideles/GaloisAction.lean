@@ -307,8 +307,9 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.restrictNormalHom_smul_ofAdicC
   obtain ⟨g, rfl⟩ := decompositionHom_surjective v w σ
   rw [restrictNormalHom_restrictScalarsHom_decompositionHom, smul_ofAdicCompletion (g : L ≃ₐ[K] L)
     (mem_stabilizer_asIdeal_iff_forall_valuation_eq.1 g.property)]
-  exact congrArg _ (Units.ext
-    (decompositionHom_apply_eq_adicCompletionCongr g (u : w.adicCompletion L)).symm)
+  refine congrArg _ (Units.ext ?_)
+  rw [Units.coe_map, AlgEquiv.smul_units_def, Units.coe_map]
+  exact (decompositionHom_apply_eq_adicCompletionCongr g (u : w.adicCompletion L)).symm
 
 open scoped AdicCompletionExtension in
 /-- **The decomposition group acts on the idele classes concentrated at `w` through `L_w`.** The
@@ -344,7 +345,7 @@ theorem _root_.NumberField.IdeleClassGroup.eq_one_of_forall_smul_ofAdicCompletio
         IdeleGroup.ofAdicCompletion (𝓞 L) L w _ :=
       IdeleGroup.eq_of_mk_eq_of_fst_eq ((congrArg _ h1.symm).trans (hσ _))
         (by simp only [IdeleGroup.val_ofAdicCompletion_apply])
-    rw [← h2, ideleFiniteCoord_ofAdicCompletion_self]
+    rw [← h2, ideleFiniteCoord_ofAdicCompletion_self, Units.coe_map, Units.coe_map]
     exact (adicCompletionCongr_algebraMap (σ := σ.toRingEquiv) h (x : L)).symm
   by_cases hw : σ • w = w
   · refine AlgEquiv.ext fun x ↦ ?_

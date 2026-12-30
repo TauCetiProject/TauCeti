@@ -755,6 +755,7 @@ private theorem absoluteGaloisGroupMap_inv_mul_mem_fixingSubgroup {E : Ω}
     (hgg' : τ'.restrictNormalHom g = τ'.restrictNormalHom g') :
     (absoluteGaloisGroupMap τ g)⁻¹ * absoluteGaloisGroupMap τ g' ∈
       (E : IntermediateField K (SeparableClosure K)).fixingSubgroup := by
+  -- The embedding is the inclusion of `E`, so `E.val x` is `x`.
   have hE := (E : IntermediateField K (SeparableClosure K)).val
     |>.apply_restrictNormalHom_eq_absoluteGaloisGroupMap hτ
   refine (IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦ ?_

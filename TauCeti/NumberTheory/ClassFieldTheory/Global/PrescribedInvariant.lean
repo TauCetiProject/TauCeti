@@ -582,6 +582,7 @@ private theorem exists_ideleSumLocalInv_eq_subgroupInvMap
       a = c := by
     refine Subtype.ext ?_
     rw [coe_explicitMap0, hcb]
+    -- By definition, `a` is the idele of `F` concentrated at `w` with component `b`.
     exact (congrArg (fun J ↦ ideleCoeffComponent τ
       (J (.ofMul (IdeleGroup.ofAdicCompletion _ _ w b)))) (ideleCoeffOfAlgHom_val F).symm).trans
         (ideleCoeffComponent_ofAdicCompletion_self F.val w b τ' τ hτ)

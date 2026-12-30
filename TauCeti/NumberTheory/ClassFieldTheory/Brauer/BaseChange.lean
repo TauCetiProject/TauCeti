@@ -247,6 +247,8 @@ theorem relBrInfl_eq (σ σ' : L →ₐ[K] SeparableClosure K) :
       (CategoryTheory.CategoryStruct.id
         (Rep.ofMulDistribMulAction Gal(L/K) Lˣ)).hom.toLinearMap := by
     ext a
+    rw [Rep.hom_id, Representation.IntertwiningMap.toLinearMap_id, LinearMap.id_apply]
+    -- `Rep.toAdditive`, which appears in `unitsBaseChangeHom_apply`, is by definition the identity.
     exact (unitsBaseChangeHom_apply K L K L (Additive.toMul a)).trans
       (congrArg Additive.ofMul (Units.ext (Algebra.algebraMap_self_apply _)))
   rw [groupCohomology.map_congr hq hu 2, groupCohomology.map_id, ModuleCat.id_apply]

@@ -234,7 +234,7 @@ theorem exists_layerRestriction_of_injective {Γ : Type*} [Group Γ] {q : Γ →
   have hH (γ : (N.subgroupLayer H).Gal) :
       layerGalEquiv ι ((N.subgroupRestriction H).galHom γ) ∈ q.range := by
     rw [← N.subgroupGalEquiv_apply_coe H γ]
-    exact (N.subgroupGalEquiv H γ).property
+    exact Subgroup.mem_comap.1 (N.subgroupGalEquiv H γ).property
   let p : (N.subgroupLayer H).Gal →* Γ :=
     (MonoidHom.ofInjective hq).symm.toMonoidHom.comp
       (((layerGalEquiv ι).toMonoidHom.comp (N.subgroupRestriction H).galHom).codRestrict _ hH)

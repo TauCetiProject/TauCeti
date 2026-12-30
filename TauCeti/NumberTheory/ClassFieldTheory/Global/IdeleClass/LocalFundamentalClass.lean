@@ -242,7 +242,9 @@ private theorem ideleSumLocalInv_map_unitsLevelHom
       AbsoluteGaloisGroup (v.adicCompletion K) →* AbsoluteGaloisGroup K) = ⊤ :=
     eq_top_iff.2 fun g _ ↦ hmem g
   have hι : ι.fieldRange.fixingSubgroup ≤ M.ground.toSubgroup := fun g hg ↦
-    hground g ⟨1, fun x ↦ by rw [map_one]; exact (hg ⟨ι x, x, rfl⟩).symm⟩
+    hground g ⟨1, fun x ↦ by
+      rw [map_one, AlgEquiv.one_apply,
+        (IntermediateField.mem_fixingSubgroup_iff _ _).1 hg (ι x) ⟨x, rfl⟩]⟩
   induction x using groupCohomology.H2_induction_on with
   | h c =>
   rw [groupCohomology.H2π_comp_map_apply]
@@ -262,6 +264,7 @@ private theorem ideleSumLocalInv_map_unitsLevelHom
     refine Eq.trans ?_ (relBrCocycle_apply _ _ τ' c _ _).symm
     refine Additive.toMul.injective (Units.ext ?_)
     rw [embeddedUnitsEquivInvariants_apply, toMul_coe_embeddedUnitsInvariants]
+    -- Both sides are values of `Units.map τ'`, that is, of `τ'` on the underlying elements.
     exact congrArg₂ (fun σ σ' ↦ τ' ((Additive.toMul (c (σ, σ')) : (w.adicCompletion L)ˣ) :
       w.adicCompletion L)) (hpg g) (hpg h)
   · refine (subgroupInvMap_explicitRes2 _ _ _ _).trans ?_
@@ -348,6 +351,8 @@ private theorem map_layerLevelHom (ι : L →ₐ[K] SeparableClosure K) (n : ℕ
       ← groupCohomology.map_comp]
     refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr ?_ ?_ n)) x
     · refine MonoidHom.ext fun γ ↦ ?_
+      -- The right side is by definition the composite of the inverse conjugation by
+      -- `ι.equivFieldRange` with that conjugation after `layerGalEquiv ι`.
       exact (MulEquiv.symm_apply_apply ι.equivFieldRange.autCongr (layerGalEquiv ι γ)).symm
     · -- Both sides transport `c` along `ι.equivFieldRange` and read it in the top level by
       -- `ideleClassLevelEquiv`: this is the definition of `ideleClassLevel` on the left, and of
