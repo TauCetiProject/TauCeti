@@ -58,16 +58,20 @@ variable [IsTopologicalGroup Gf] [T2Space Gf] (ν : HaarMeasureWithValues ℂ Gf
 /-- Left convolution `F ↦ k * F` by a test function `k` on `Gf` is continuous. -/
 @[fun_prop]
 theorem continuous_finiteConvolutionLeft (k : compactlySupported ℂ Gf ℂ) :
-    Continuous (finiteConvolutionLeft (I := I) (G := G) ν k) :=
-  (continuous_iff_continuous_tmul _).2 fun f ↦ by
-    simpa only [finiteConvolutionLeft_tmul] using continuous_tmul_const _
+    Continuous (finiteConvolutionLeft (I := I) (G := G) ν k) := by
+  have h : finiteConvolutionLeft (I := I) (G := G) ν k = TensorProduct.map .id (ν.convolution k) :=
+    TensorProduct.ext' fun a f ↦ by simp
+  rw [h]
+  exact continuous_map (by simpa using continuous_id) _
 
 /-- Right convolution `F ↦ F * k` by a test function `k` on `Gf` is continuous. -/
 @[fun_prop]
 theorem continuous_finiteConvolutionRight (k : compactlySupported ℂ Gf ℂ) :
-    Continuous (finiteConvolutionRight (I := I) (G := G) ν k) :=
-  (continuous_iff_continuous_tmul _).2 fun f ↦ by
-    simpa only [finiteConvolutionRight_tmul] using continuous_tmul_const _
+    Continuous (finiteConvolutionRight (I := I) (G := G) ν k) := by
+  have h : finiteConvolutionRight (I := I) (G := G) ν k =
+      TensorProduct.map .id (ν.convolution.flip k) := TensorProduct.ext' fun a f ↦ by simp
+  rw [h]
+  exact continuous_map (by simpa using continuous_id) _
 
 variable [I.Boundaryless] [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableMul G]
   (μ : Measure G) [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant]

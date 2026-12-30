@@ -45,6 +45,8 @@ such a choice. In particular the compact open levels suffice.
 * `TauCeti.AdelicTestFunction.continuous_ofStage`: the inclusion of a stage is continuous.
 * `TauCeti.AdelicTestFunction.topology_eq_of_cofinal`: the topology of the adelic test functions is
   the inductive limit topology of every cofinal family of stages.
+* `TauCeti.AdelicTestFunction.continuous_iff_continuous_comp_ofStage`: a linear map to a locally
+  convex space is continuous exactly when its restriction to every stage is.
 
 ## References
 
@@ -230,6 +232,19 @@ theorem topology_eq_stageFamily :
       (instTopologicalSpace : TopologicalSpace (AdelicTestFunction I G Gf)) :=
   topology_eq_of_cofinal (fun i ↦ i.1) (fun i ↦ i.2.1) (fun i ↦ i.2.2)
     fun C Ω J ↦ ⟨(C, Ω, J), le_rfl, le_rfl, le_rfl⟩
+
+/-- **The continuity criterion on the stages.** A linear map from the adelic test functions to a
+locally convex space is continuous exactly when its restriction to every stage is continuous. -/
+theorem continuous_iff_continuous_comp_ofStage {𝕜 F : Type*} [Semiring 𝕜] [Algebra ℝ 𝕜]
+    [Module 𝕜 (AdelicTestFunction I G Gf)] [IsScalarTower ℝ 𝕜 (AdelicTestFunction I G Gf)]
+    [AddCommGroup F] [Module ℝ F] [Module 𝕜 F] [IsScalarTower ℝ 𝕜 F] [TopologicalSpace F]
+    [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] [LocallyConvexSpace ℝ F]
+    (T : AdelicTestFunction I G Gf →ₗ[𝕜] F) :
+    Continuous T ↔ ∀ (C : Compacts G) (Ω : Compacts Gf) (J : OpenSubgroup Gf),
+      Continuous (T ∘ ofStage C Ω J) := by
+  rw [← topology_eq_stageFamily,
+    FinalLocallyConvexTopology.continuous_iff_continuous_comp (stageFamily I G Gf) T]
+  simp only [Prod.forall, coe_stageFamily]
 
 variable (I G Gf) in
 /-- **Compact open levels suffice.** The topology of the adelic test functions is the locally convex
