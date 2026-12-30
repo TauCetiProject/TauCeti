@@ -13,6 +13,8 @@ public import TauCeti.CategoryTheory.Monoidal.Free.DualitySignature.Substitution
 A renaming sends each generating object and each coupon to a single generator. It preserves
 the entire formal boundary, including the handedness of every dual. On normalized words it
 changes the labels without moving ports or changing their integer winding levels.
+Use `Renaming.toSubstitution_obj` followed by `RigidObject.normalize_subst_of_comp` to rewrite
+normalized boundaries.
 
 `Renaming.toSubstitution` lets renamings act on raw expressions and on the free rigid category.
 `Renaming.subst_toSubstitution_subst_heq_of_comm` reduces commutation with arbitrary
@@ -91,13 +93,6 @@ def toSubstitution : Substitution S T where
 
 @[simp] theorem toSubstitution_obj :
     r.toSubstitution.obj = RigidObject.of ∘ r.obj := (rfl)
-
-/-- Every normalized port keeps its position and signed winding number. -/
-theorem normalize_subst_toSubstitution_obj (X : RigidObject S.Obj) :
-    (X.subst r.toSubstitution.obj).normalize =
-      X.normalize.map (Prod.map r.obj _root_.id) := by
-  rw [toSubstitution_obj]
-  exact RigidObject.normalize_subst_of_comp r.obj X
 
 /-- Renaming a coupon gives the new coupon across the two boundary equalities. -/
 theorem toSubstitution_coupon_heq (g : S.Coupon) :
