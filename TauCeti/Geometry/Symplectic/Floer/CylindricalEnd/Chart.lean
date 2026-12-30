@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-import Mathlib.Geometry.Manifold.Algebra.Structures
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 
 /-!
 # Charts of cylindrical ends of a domain in the plane
@@ -24,8 +24,6 @@ are bounded for the weight (`TauCeti.Floer.IsCylindricalEndChart`). The ends of 
 
 ## Main results
 
-* `TauCeti.Floer.contMDiff_uncurry_of_perturbationPullback_eq`: a Hamiltonian on a manifold read
-  off a component of a pulled-back perturbation along a line is as regular as the perturbation.
 * `TauCeti.Floer.IsCylindricalEndChart.contMDiff_comp`: a `Cⁿ` map on `U × M` is `Cⁿ` read at a
   fixed height of an end.
 * `TauCeti.Floer.IsCylindricalEndChart.contMDiff_uncurry_of_perturbationPullback_eq`: where a `Cⁿ`
@@ -61,31 +59,6 @@ structure IsCylindricalEndChart (U : Set (ℝ × ℝ)) (ρ : ℝ × ℝ → ℝ)
     (∀ᶠ w in 𝓝 (θ ζ), θ (ψ w) = w) ∧ ∃ L : ℝ × ℝ →L[ℝ] ℝ × ℝ, HasFDerivAt ψ L (θ ζ) ∧
       ∀ e ∈ ({stdComplexLineReal, stdComplexLineImag} : Set (ℝ × ℝ)),
         |(√(ρ (θ ζ)))⁻¹ * (L e).1| ≤ 1 ∧ |(√(ρ (θ ζ)))⁻¹ * (L e).2| ≤ 1
-
-/-- **Hamiltonians on a manifold read off a perturbation are as regular.** Let `K_s` and `K_t` be
-`Cⁿ` jointly on `U × M`, and let `φ` be a `C^{n + 1}` change of coordinates which maps the line
-`s = s₀` into `U`. If on that line a component of the pullback `φ^*K` is `G(t)`, then `G` is `Cⁿ`
-jointly in `(t, x)`. This is the form for functions on a manifold of
-`TauCeti.Floer.contDiff_uncurry_of_perturbationPullback_eq`. -/
-theorem contMDiff_uncurry_of_perturbationPullback_eq {φ : ℝ × ℝ → ℝ × ℝ} {Ks Kt : ℝ × ℝ → M → ℝ}
-    {G : ℝ → M → ℝ} {s₀ : ℝ} {v : ℝ × ℝ} {n : WithTop ℕ∞} (hφ : ContDiff ℝ (n + 1) φ)
-    (hφU : ∀ t, φ (s₀, t) ∈ U)
-    (hKs : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry Ks) (U ×ˢ Set.univ))
-    (hKt : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry Kt) (U ×ˢ Set.univ))
-    (h : ∀ t, perturbationPullback φ Ks Kt v (s₀, t) = G t) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) n (uncurry G) := by
-  have hχ : ContDiff ℝ n fun t : ℝ ↦ ((s₀, t) : ℝ × ℝ) := contDiff_const.prodMk contDiff_id
-  have hφ' : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) n
-      fun q : ℝ × M ↦ (φ (s₀, q.1), q.2) :=
-    (((hφ.of_le le_self_add).comp hχ).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  have hdφ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ × ℝ) n fun q : ℝ × M ↦ fderiv ℝ φ (s₀, q.1) v :=
-    (((hφ.fderiv_right le_rfl).clm_apply contDiff_const).comp hχ).contMDiff.comp contMDiff_fst
-  have hmem (q : ℝ × M) : (φ (s₀, q.1), q.2) ∈ U ×ˢ (Set.univ : Set M) :=
-    ⟨hφU q.1, Set.mem_univ _⟩
-  refine (((contDiff_fst.contMDiff.comp hdφ).mul (hKs.comp_contMDiff hφ' hmem)).add
-    ((contDiff_snd.contMDiff.comp hdφ).mul (hKt.comp_contMDiff hφ' hmem))).congr fun q ↦ ?_
-  rw [uncurry_apply_pair, ← h, perturbationPullback_apply]
-  rfl
 
 namespace IsCylindricalEndChart
 
