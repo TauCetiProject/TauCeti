@@ -71,8 +71,7 @@ There are an étale `ℤ`-algebra `E` with elements `eᵢ`, a field-valued point
 and a homomorphism `χ : E → K` such that `O` contains the point over `k` with coordinates `χ eᵢ`. -/
 theorem AffineSpace.exists_etale_homOfVector_mem {n : Type u} {U : Scheme.{u}}
     (O : 𝔸(n; U).Opens) {z : 𝔸(n; U)} (hz : z ∈ O) :
-    ∃ (E : Type u) (_ : CommRing E) (_ : Algebra (ULift.{u} ℤ) E)
-      (_ : Algebra.Etale (ULift.{u} ℤ) E) (e : n → E)
+    ∃ (E : Type u) (_ : CommRing E) (_ : Algebra.Etale ℤ E) (e : n → E)
       (K : Type u) (_ : Field K) (k : Spec (.of K) ⟶ U) (χ : E →+* K) (y : Spec (.of K)),
       k y = (𝔸(n; U) ↘ U) z ∧
         homOfVector k (fun i ↦ (Scheme.ΓSpecIso (.of K)).inv (χ (e i))) y ∈ O := by
@@ -92,10 +91,13 @@ theorem AffineSpace.exists_etale_homOfVector_mem {n : Type u} {U : Scheme.{u}}
   have hP0 : P ≠ 0 := by
     rintro rfl
     exact hP (zero_mem _)
-  let : Algebra (ULift.{u} ℤ) K := ((algebraMap ℤ K).comp ULift.ringEquiv.toRingHom).toAlgebra
+  let : Algebra (ULift.{u} ℤ) K := ULift.algebra' ℤ K
   obtain ⟨E, _, _, _, e, χ, hχ⟩ := MvPolynomial.exists_etale_eval_ne_zero (ULift.{u} ℤ) hP0
+  have : Algebra.Etale ℤ (ULift.{u} ℤ) := .of_equiv ULift.algEquiv.symm
+  have := IsScalarTower.of_algebraMap_eq' (R := ℤ) (S := ULift.{u} ℤ) (A := E) (RingHom.ext_int _ _)
+  have : Algebra.Etale ℤ E := .comp ℤ (ULift.{u} ℤ) E
   let p : Spec (.of K) := IsLocalRing.closedPoint K
-  refine ⟨E, _, _, inferInstance, e, K, _, k, χ, p, hk _, ?_⟩
+  refine ⟨E, _, inferInstance, e, K, _, k, χ, p, hk _, ?_⟩
   have h : Spec.map (CommRingCat.ofHom (MvPolynomial.aeval (R := K) (χ ∘ e)).toRingHom) ≫
       (SpecIso n (.of K)).inv ≫ map n k =
         homOfVector k (fun i ↦ (Scheme.ΓSpecIso (.of K)).inv (χ (e i))) := by
@@ -120,11 +122,11 @@ theorem exists_etale_pullback_fst_comp_of_etale_homOfVector {n : Type u} [Finite
       Etale (pullback.fst ((toSpecMvPolyIntEquiv n).symm x) e ≫ b) ∧
       ∃ q : ↥(pullback ((toSpecMvPolyIntEquiv n).symm x) e),
         (pullback.fst ((toSpecMvPolyIntEquiv n).symm x) e ≫ b) q = b r := by
-  obtain ⟨E, _, _, _, e, K, _, k, χ, y, hky, c, hc⟩ := exists_etale_homOfVector_mem
+  obtain ⟨E, _, _, e, K, _, k, χ, y, hky, c, hc⟩ := exists_etale_homOfVector_mem
     ⟨Set.range (homOfVector b x), (homOfVector b x).isOpenMap.isOpen_range⟩ ⟨r, rfl⟩
   let ε : Spec (.of E) ⟶ Spec (.of (MvPolynomial n (ULift.{u} ℤ))) := (toSpecMvPolyIntEquiv n).symm
     fun i ↦ (Scheme.ΓSpecIso (.of E)).inv (e i)
-  have : Etale (terminal.from (Spec (.of E))) := (etale_terminal_from_Spec_iff E).2 inferInstance
+  have : Etale (terminal.from (Spec (.of E))) := (etale_terminal_from_Spec_iff _).2 ‹_›
   have : LocallyOfFinitePresentation (ε ≫ terminal.from _) := by
     rw [terminal.comp_from]
     infer_instance

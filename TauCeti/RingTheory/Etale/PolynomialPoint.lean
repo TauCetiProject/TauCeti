@@ -7,9 +7,9 @@ module
 
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.Etale.Basic
-import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.RingTheory.Etale.StandardEtale
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.MvPolynomial.Funext
 
 /-!
 # Points of affine space with étale coordinates
@@ -51,10 +51,12 @@ private noncomputable def rootsOfUnityPair (R : Type u) [CommRing R] (n : ℕ) (
 
 namespace MvPolynomial
 
-/-- The case of finitely many variables of `MvPolynomial.exists_etale_eval_ne_zero`. -/
-private theorem exists_etale_eval_ne_zero_of_finite (R : Type u) [CommRing R] {K : Type v}
-    [Field K] [IsSepClosed K] [Algebra R K] {σ : Type w} [Finite σ] {P : MvPolynomial σ K}
-    (hP : P ≠ 0) :
+/-- **Points with étale coordinates.** Let `K` be a separably closed field over a commutative ring
+`R`, and let `P` be a nonzero polynomial over `K`. There are an étale
+`R`-algebra `E`, elements `eᵢ` of `E` and a homomorphism `χ : E → K` over `R` such that `P` does not
+vanish at the point `(χ eᵢ)`. -/
+theorem exists_etale_eval_ne_zero (R : Type u) [CommRing R] {K : Type v} [Field K]
+    [IsSepClosed K] [Algebra R K] {σ : Type w} {P : MvPolynomial σ K} (hP : P ≠ 0) :
     ∃ (E : Type u) (_ : CommRing E) (_ : Algebra R E) (_ : Algebra.Etale R E) (e : σ → E)
       (χ : E →ₐ[R] K), eval (χ ∘ e) P ≠ 0 := by
   -- `n` is invertible in `K` and larger than the degree of `P`.
@@ -75,32 +77,17 @@ private theorem exists_etale_eval_ne_zero_of_finite (R : Type u) [CommRing R] {K
     have hS : S.card = n := by
       rw [Finset.card_image_of_injOn fun i hi j hj hij ↦
         hζ.pow_inj (Finset.mem_range.1 hi) (Finset.mem_range.1 hj) hij, Finset.card_range]
-    refine hP (eq_zero_of_eval_zero_at_prod_finset P (fun _ ↦ S) (fun i ↦ ?_) fun x hx ↦ ?_)
-    · exact hS ▸ (degreeOf_le_totalDegree P i).trans_lt hn
-    · choose a _ ha using fun i ↦ Finset.mem_image.1 (hx i)
-      simpa only [ha] using h a
+    -- Otherwise the number `n` of these powers is at most the degree of `P`.
+    have hle := (finite_and_ncard_le_of_eval_eq_zero hP (degreeOf_le_totalDegree P)
+      (U := (S : Set K)) fun x hx ↦ by
+        choose a _ ha using fun i ↦ Finset.mem_image.1 (hx i)
+        simpa only [ha] using h a).2
+    rw [Set.ncard_coe_finset, hS] at hle
+    exact hn.not_ge hle
   let p := rootsOfUnityPair R n hn0
   have hp : p.HasMap ζ := ⟨by simp [p, rootsOfUnityPair, hζ.pow_eq_one],
     by simpa [p, rootsOfUnityPair] using hnK⟩
   exact ⟨p.Ring, inferInstance, inferInstance, inferInstance, fun i ↦ p.X ^ a i, p.lift ζ hp,
     by simpa [Function.comp_def] using ha⟩
-
-/-- **Points with étale coordinates.** Let `K` be a separably closed field over a commutative ring
-`R`, and let `P` be a nonzero polynomial over `K`. There are an étale
-`R`-algebra `E`, elements `eᵢ` of `E` and a homomorphism `χ : E → K` over `R` such that `P` does not
-vanish at the point `(χ eᵢ)`. -/
-theorem exists_etale_eval_ne_zero (R : Type u) [CommRing R] {K : Type v} [Field K]
-    [IsSepClosed K] [Algebra R K] {σ : Type w} {P : MvPolynomial σ K} (hP : P ≠ 0) :
-    ∃ (E : Type u) (_ : CommRing E) (_ : Algebra R E) (_ : Algebra.Etale R E) (e : σ → E)
-      (χ : E →ₐ[R] K), eval (χ ∘ e) P ≠ 0 := by
-  classical
-  obtain ⟨s, Q, rfl⟩ := exists_finset_rename P
-  obtain ⟨E, _, _, _, e, χ, h⟩ :=
-    exists_etale_eval_ne_zero_of_finite R (P := Q) (by rintro rfl; simp at hP)
-  refine ⟨E, _, _, inferInstance, fun i ↦ if hi : i ∈ s then e ⟨i, hi⟩ else 0, χ, ?_⟩
-  rw [eval_rename]
-  convert h
-  ext i
-  simp
 
 end MvPolynomial

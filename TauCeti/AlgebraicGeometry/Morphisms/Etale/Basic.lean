@@ -84,8 +84,8 @@ restrictions to both summands are (`TauCeti.AlgebraicGeometry.etale_coprodDesc`)
   étale target surjective, is cartesian. This applies to two universal homeomorphisms.
 * `AlgebraicGeometry.Scheme.Hom.etale_iff_algebraEtale`: for affine `X`, `f : X ⟶ Spec R` is
   étale exactly when `Γ(X, ⊤)` is an étale `R`-algebra.
-* `AlgebraicGeometry.etale_terminal_from_Spec_iff`: `Spec E` is étale over the terminal scheme
-  exactly when `E` is étale over `ℤ`.
+* `AlgebraicGeometry.etale_terminal_from_Spec_iff`: `Spec R` is étale over the terminal scheme
+  exactly when `R` is étale over `ℤ`.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap`: for any étale `R`-algebra `A`,
   `Spec.algebraMap R A` is étale.
 * `TauCeti.AlgebraicGeometry.etale_specAlgebraMap_of_isSeparable`: for a separable `K`-algebra
@@ -179,16 +179,21 @@ theorem Scheme.Hom.etale_iff_algebraEtale (f : X ⟶ Spec (.of R)) [IsAffine X] 
     RingHom.Etale.respectsIso.cancel_left_isIso, CommRingCat.hom_ofHom, RingHom.etale_algebraMap]
 
 open Limits in
-/-- The spectrum of a ring `E` is étale over the terminal scheme `Spec ℤ` if and only if `E` is
-étale over `ℤ`, lifted to the universe of `E`. -/
-theorem etale_terminal_from_Spec_iff (E : Type u) [CommRing E] [Algebra (ULift.{u} ℤ) E] :
-    Etale (terminal.from (Spec (.of E))) ↔ Algebra.Etale (ULift.{u} ℤ) E := by
+/-- The spectrum of a ring `R` is étale over the terminal scheme `Spec ℤ` if and only if `R` is
+étale over `ℤ`. -/
+@[simp]
+theorem etale_terminal_from_Spec_iff (R : CommRingCat.{u}) :
+    Etale (terminal.from (Spec R)) ↔ Algebra.Etale ℤ R := by
+  let : Algebra (ULift.{u} ℤ) R := ULift.algebra' ℤ R
+  have : Algebra.Etale ℤ (ULift.{u} ℤ) := .of_equiv ULift.algEquiv.symm
   have : MorphismProperty.RespectsIso @Etale.{u} :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
   have := isIso_of_isTerminal specULiftZIsTerminal.{u} terminalIsTerminal (terminal.from _)
-  rw [← terminal.comp_from (Spec.map (CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) E))),
+  let g : CommRingCat.of (ULift.{u} ℤ) ⟶ R := CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) R)
+  rw [← terminal.comp_from (Spec.map g),
     MorphismProperty.cancel_right_of_respectsIso (P := @Etale),
     HasRingHomProperty.Spec_iff (P := @Etale), CommRingCat.hom_ofHom, RingHom.etale_algebraMap]
+  exact ⟨fun _ ↦ .comp ℤ (ULift.{u} ℤ) R, fun _ ↦ .of_restrictScalars ℤ (ULift.{u} ℤ) R⟩
 
 variable {K : Type u} [Field K]
 
