@@ -12,13 +12,13 @@ public import TauCeti.Computability.Jump.Basic
 # Columns, initial segments, and jump hierarchies
 
 A set `J : Set ℕ` can encode a family of sets indexed by `ℕ` via Mathlib's pairing function
-`Nat.pair`. This file defines the `a`-th column `col J a = {n | Nat.pair a n ∈ J}` and, for any
+`Nat.pair`. This file defines the `a`-th column `J.col a = {n | Nat.pair a n ∈ J}` and, for any
 binary relation `lt` on `ℕ`, the strict initial segment `below lt J a = {p ∈ J | lt p.unpair.1 a}`,
 together with the basic Turing reducibility of each column to `J`.
 
 Given an oracle `Y : Set ℕ` and a strict order `lt` on a domain `D : Set ℕ`, a **jump hierarchy**
 on `(D, lt)` relative to `Y` is a set `J : Set ℕ` supported on `D` (every `p ∈ J` has
-`p.unpair.1 ∈ D`) whose `a`-th column `col J a` equals the Turing jump
+`p.unpair.1 ∈ D`) whose `a`-th column `J.col a` equals the Turing jump
 `(Y.join (below lt J a)).jump` for every `a ∈ D`. Joining `Y` at every level is slightly different
 from Montalbán's convention (Definition V.12 / Observation V.14), which injects `Y` only at the
 first level; the two hierarchies are Turing equivalent level by level.
@@ -28,7 +28,7 @@ well-founded recursion and proved unique by well-founded induction.
 
 ## Main definitions
 
-* `TauCeti.JumpHierarchy.col`: the `a`-th column `{n | Nat.pair a n ∈ J}` of a coded hierarchy.
+* `Set.col`: the `a`-th column `{n | Nat.pair a n ∈ J}` of a set `J : Set ℕ`.
 * `TauCeti.JumpHierarchy.below`: the part `{p ∈ J | lt p.unpair.1 a}` in columns strictly below
   `a`.
 * `TauCeti.JumpHierarchy.IsJumpHierarchy`: jump hierarchy on an arbitrary `(D, lt)` relative to
@@ -36,9 +36,8 @@ well-founded recursion and proved unique by well-founded induction.
 
 ## Main results
 
-* `TauCeti.JumpHierarchy.mem_col`, `TauCeti.JumpHierarchy.mem_below`: membership
-  characterizations.
-* `TauCeti.JumpHierarchy.col_turingReducible`: every column of a set reduces to the set.
+* `Set.mem_col`, `TauCeti.JumpHierarchy.mem_below`: membership characterizations.
+* `Set.col_turingReducible`: every column of a set reduces to the set.
 * `TauCeti.JumpHierarchy.IsJumpHierarchy.turingReducible_col`,
   `TauCeti.JumpHierarchy.IsJumpHierarchy.turingReducible_jump_col_of_lt`: each column `a ∈ D`
   computes `Y` and the jump of every strictly earlier column.
@@ -59,16 +58,26 @@ well-founded recursion and proved unique by well-founded induction.
 
 public section
 
-namespace TauCeti.JumpHierarchy
+namespace Set
 
-/-- The `a`-th column `{n | Nat.pair a n ∈ J}` of a coded hierarchy `J`. -/
+/-- The `a`-th column `{n | Nat.pair a n ∈ J}` of a set `J : Set ℕ`. -/
 def col (J : Set ℕ) (a : ℕ) : Set ℕ :=
   {n | Nat.pair a n ∈ J}
 
 /-- Membership in column `a` of `J`. -/
 @[simp]
-theorem mem_col {J : Set ℕ} {a n : ℕ} : n ∈ col J a ↔ Nat.pair a n ∈ J :=
+theorem mem_col {J : Set ℕ} {a n : ℕ} : n ∈ J.col a ↔ Nat.pair a n ∈ J :=
   Iff.rfl
+
+/-- Every column `J.col a` is Turing reducible to `J`. -/
+theorem col_turingReducible (J : Set ℕ) (a : ℕ) :
+    TuringReducible (J.col a).oracle J.oracle :=
+  J.oracle_preimage_turingReducible
+    (Primrec₂.natPair.comp (Primrec.const a) Primrec.id).to_comp
+
+end Set
+
+namespace TauCeti.JumpHierarchy
 
 /-- The part `{p ∈ J | lt p.unpair.1 a}` of `J` in columns strictly below `a`. -/
 def below (lt : ℕ → ℕ → Prop) (J : Set ℕ) (a : ℕ) : Set ℕ :=
@@ -80,23 +89,17 @@ theorem mem_below {lt : ℕ → ℕ → Prop} {J : Set ℕ} {a p : ℕ} :
     p ∈ below lt J a ↔ p ∈ J ∧ lt p.unpair.1 a :=
   Iff.rfl
 
-/-- Every column `col J a` is Turing reducible to `J`. -/
-theorem col_turingReducible (J : Set ℕ) (a : ℕ) :
-    TuringReducible (col J a).oracle J.oracle :=
-  J.oracle_preimage_turingReducible
-    (Primrec₂.natPair.comp (Primrec.const a) Primrec.id).to_comp
-
 /-! ### Jump hierarchies -/
 
 /-- `J` is a **jump hierarchy** on `(D, lt)` relative to `Y` when every element of `J` lies in a
 column in `D` and each column `a ∈ D` equals `(Y.join (below lt J a)).jump`. -/
 def IsJumpHierarchy (Y D : Set ℕ) (lt : ℕ → ℕ → Prop) (J : Set ℕ) : Prop :=
-  (∀ p ∈ J, p.unpair.1 ∈ D) ∧ ∀ a ∈ D, col J a = (Y.join (below lt J a)).jump
+  (∀ p ∈ J, p.unpair.1 ∈ D) ∧ ∀ a ∈ D, J.col a = (Y.join (below lt J a)).jump
 
 /-- Unfolding characterization of `IsJumpHierarchy`. -/
 theorem isJumpHierarchy_iff {Y D : Set ℕ} {lt : ℕ → ℕ → Prop} {J : Set ℕ} :
     IsJumpHierarchy Y D lt J ↔
-      (∀ p ∈ J, p.unpair.1 ∈ D) ∧ ∀ a ∈ D, col J a = (Y.join (below lt J a)).jump :=
+      (∀ p ∈ J, p.unpair.1 ∈ D) ∧ ∀ a ∈ D, J.col a = (Y.join (below lt J a)).jump :=
   Iff.rfl
 
 /-- Every element of a jump hierarchy lies in a column in the domain. -/
@@ -112,14 +115,14 @@ theorem IsJumpHierarchy.mem_domain_of_pair_mem {Y D : Set ℕ} {lt : ℕ → ℕ
 /-- The jump equation for column `a ∈ D`. -/
 theorem IsJumpHierarchy.col_eq {Y D : Set ℕ} {lt : ℕ → ℕ → Prop} {J : Set ℕ}
     (h : IsJumpHierarchy Y D lt J) {a : ℕ} (ha : a ∈ D) :
-    col J a = (Y.join (below lt J a)).jump :=
+    J.col a = (Y.join (below lt J a)).jump :=
   h.2 a ha
 
 /-- Columns outside the domain of a jump hierarchy are empty. -/
 theorem IsJumpHierarchy.col_eq_empty_of_notMem {Y D : Set ℕ} {lt : ℕ → ℕ → Prop} {J : Set ℕ}
-    (h : IsJumpHierarchy Y D lt J) {a : ℕ} (ha : a ∉ D) : col J a = ∅ := by
+    (h : IsJumpHierarchy Y D lt J) {a : ℕ} (ha : a ∉ D) : J.col a = ∅ := by
   ext n
-  simp only [mem_col, Set.mem_empty_iff_false, iff_false]
+  simp only [Set.mem_col, Set.mem_empty_iff_false, iff_false]
   exact fun hp => ha (h.mem_domain_of_pair_mem hp)
 
 /-- `IsJumpHierarchy` depends only on the domain and the restriction of `lt` to the domain. -/
@@ -137,19 +140,19 @@ theorem IsJumpHierarchy.congr {Y D₁ D₂ : Set ℕ} {lt₁ lt₂ : ℕ → ℕ
 /-- Every column `a ∈ D` of a jump hierarchy relative to `Y` computes `Y`. -/
 theorem IsJumpHierarchy.turingReducible_col {Y D : Set ℕ} {lt : ℕ → ℕ → Prop} {J : Set ℕ}
     (h : IsJumpHierarchy Y D lt J) {a : ℕ} (ha : a ∈ D) :
-    TuringReducible Y.oracle (col J a).oracle := by
+    TuringReducible Y.oracle (J.col a).oracle := by
   rw [h.col_eq ha]
   exact Set.turingReducible_join_left.trans (Set.turingReducible_jump _)
 
 /-- Every column `a ∈ D` computes the jump of every strictly earlier column `b` with `lt b a`. -/
 theorem IsJumpHierarchy.turingReducible_jump_col_of_lt {Y D : Set ℕ} {lt : ℕ → ℕ → Prop}
     {J : Set ℕ} (h : IsJumpHierarchy Y D lt J) {a b : ℕ} (ha : a ∈ D) (hba : lt b a) :
-    TuringReducible (col J b).jump.oracle (col J a).oracle := by
-  have heq : col J b = col (below lt J a) b := by
+    TuringReducible (J.col b).jump.oracle (J.col a).oracle := by
+  have heq : J.col b = (below lt J a).col b := by
     ext n; simp [hba]
   rw [h.col_eq ha, heq]
   exact Set.turingReducible_jump_jump
-    ((col_turingReducible (below lt J a) b).trans Set.turingReducible_join_right)
+    (((below lt J a).col_turingReducible b).trans Set.turingReducible_join_right)
 
 /-! ### Existence and uniqueness along well-founded orders -/
 
@@ -157,14 +160,14 @@ theorem IsJumpHierarchy.turingReducible_jump_col_of_lt {Y D : Set ℕ} {lt : ℕ
 theorem IsJumpHierarchy.unique {Y D : Set ℕ} {lt : ℕ → ℕ → Prop}
     (hwf : WellFounded fun x y : D => lt x.val y.val) {J₁ J₂ : Set ℕ}
     (h₁ : IsJumpHierarchy Y D lt J₁) (h₂ : IsJumpHierarchy Y D lt J₂) : J₁ = J₂ := by
-  have hmem : ∀ {p : ℕ}, (p.unpair.1 ∈ D → col J₁ p.unpair.1 = col J₂ p.unpair.1) →
+  have hmem : ∀ {p : ℕ}, (p.unpair.1 ∈ D → J₁.col p.unpair.1 = J₂.col p.unpair.1) →
       (p ∈ J₁ ↔ p ∈ J₂) := fun {p} hcol => by
-    rw [← Nat.pair_unpair p, ← mem_col, ← mem_col]
+    rw [← Nat.pair_unpair p, ← Set.mem_col, ← Set.mem_col]
     by_cases hp : p.unpair.1 ∈ D
     · rw [hcol hp]
     · rw [h₁.col_eq_empty_of_notMem hp, h₂.col_eq_empty_of_notMem hp]
-  have hcol : ∀ a : D, col J₁ a.val = col J₂ a.val := fun a =>
-    hwf.induction (C := fun x => col J₁ x.val = col J₂ x.val) a fun x ih => by
+  have hcol : ∀ a : D, J₁.col a.val = J₂.col a.val := fun a =>
+    hwf.induction (C := fun x => J₁.col x.val = J₂.col x.val) a fun x ih => by
       rw [h₁.col_eq x.property, h₂.col_eq x.property]
       congr 2
       ext p
@@ -180,9 +183,9 @@ theorem exists_isJumpHierarchy {Y D : Set ℕ} {lt : ℕ → ℕ → Prop}
     (Y.join {p | ∃ (b : D) (hb : lt b.val a.val), p.unpair.1 = b.val ∧ p.unpair.2 ∈ rec b hb}).jump
   let J : Set ℕ := {p | ∃ ha : p.unpair.1 ∈ D, p.unpair.2 ∈ F ⟨p.unpair.1, ha⟩}
   refine ⟨J, fun p ⟨ha, _⟩ => ha, fun a ha => ?_⟩
-  have hcol : col J a = F ⟨a, ha⟩ := by
+  have hcol : J.col a = F ⟨a, ha⟩ := by
     ext n
-    simp only [mem_col, J, Set.mem_ofPred_eq, Nat.unpair_pair, ha, exists_true_left]
+    simp only [Set.mem_col, J, Set.mem_ofPred_eq, Nat.unpair_pair, ha, exists_true_left]
   have hbelow : below lt J a =
       {p | ∃ (b : D) (_ : lt b.val a), p.unpair.1 = b.val ∧ p.unpair.2 ∈ F b} := by
     ext p
@@ -220,7 +223,7 @@ theorem isJumpHierarchy_singleton_iff (Y : Set ℕ) (a : ℕ) (J : Set ℕ) :
       have hbelow : below (fun _ _ => False) (Nat.pair b '' (Y.join ∅).jump) b = ∅ := by
         ext p; simp
       ext n
-      simp only [mem_col, Set.mem_image, Nat.pair_eq_pair, hbelow, true_and, exists_eq_right]
+      simp only [Set.mem_col, Set.mem_image, Nat.pair_eq_pair, hbelow, true_and, exists_eq_right]
   exact ⟨fun h => h.unique emptyWf.wf hconcrete, fun h => h ▸ hconcrete⟩
 
 /-- On a one-element order `{a}` relative to `∅`, the unique jump hierarchy is

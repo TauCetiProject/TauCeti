@@ -18,7 +18,7 @@ import TauCeti.Computability.SingleOracle.Staged.Search
 # Jump hierarchies along computable linear orders
 
 This file specializes `TauCeti.JumpHierarchy.IsJumpHierarchy` (from
-`TauCeti.Computability.Jump.Hierarchy`, which also provides `col`, `below`, and existence and
+`TauCeti.Computability.Jump.Hierarchy`, which also provides `Set.col`, `below`, and existence and
 uniqueness along arbitrary well-founded relations) to the effectively enumerated `Y`-computable
 linear orders `L_e^Y` of `TauCeti.ComputableLinearOrder`.
 
@@ -409,14 +409,14 @@ private theorem isJumpHierarchyOn_iff_forall_exists_hierarchyCheck {Y J : Set �
       · by_cases hq : q ∈ J
         · have hj : q.unpair.2 ∈
               (Y.join (below (ComputableLinearOrder.lt Y e) J q.unpair.1)).jump := by
-            rw [← hcol q.unpair.1 ha, mem_col, Nat.pair_unpair]; exact hq
+            rw [← hcol q.unpair.1 ha, Set.mem_col, Nat.pair_unpair]; exact hq
           obtain ⟨k, hk⟩ := mem_jump_below_iff_exists_evalJumpStep.1 hj
           exact ⟨k, hierarchyCheck_one_iff.2 fun _ _ => hk⟩
         · exact ⟨0, hierarchyCheck_one_iff.2 fun _ h => (hq h).elim⟩
       · exact ⟨0, hierarchyCheck_one_iff.2 fun h _ => (ha h).elim⟩
     · refine ⟨0, hm ▸ hierarchyCheck_two_iff.2 fun ha hs => ?_⟩
       have hj := mem_jump_below_iff_exists_evalJumpStep.2 ⟨q.unpair.2.unpair.2, hs⟩
-      rwa [← hcol q.unpair.1 ha, mem_col] at hj
+      rwa [← hcol q.unpair.1 ha, Set.mem_col] at hj
   · intro h
     refine ⟨fun p hp => ?_, fun a ha => Set.ext fun n => ?_⟩
     · obtain ⟨k, hk⟩ := h (3 * p)
@@ -425,7 +425,7 @@ private theorem isJumpHierarchyOn_iff_forall_exists_hierarchyCheck {Y J : Set �
       · intro hn
         obtain ⟨k, hk⟩ := h (3 * Nat.pair a n + 1)
         exact mem_jump_below_iff_exists_evalJumpStep.2
-          ⟨k, by simpa using hierarchyCheck_one_iff.1 hk (by simpa using ha) (mem_col.1 hn)⟩
+          ⟨k, by simpa using hierarchyCheck_one_iff.1 hk (by simpa using ha) (Set.mem_col.1 hn)⟩
       · intro hn
         obtain ⟨s, hs⟩ := mem_jump_below_iff_exists_evalJumpStep.1 hn
         obtain ⟨k, hk⟩ := h (3 * Nat.pair a (Nat.pair n s) + 2)
