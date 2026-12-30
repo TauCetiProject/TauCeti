@@ -152,8 +152,8 @@ theorem setIntegral_floerEnergyDensity_nonneg [Finite ι]
     0 ≤ ∫ z in movingEndsDomain c, ω.floerEnergyDensity
         (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z :=
-  setIntegral_nonneg (isOpen_movingEndsDomain c).measurableSet fun z hz ↦
-    floerEnergyDensity_nonneg hω (hJt z hz _) (hu.isComplexLinearMap z hz)
+  hω.setIntegral_floerEnergyDensity_nonneg (isOpen_movingEndsDomain c).measurableSet hJt
+    hu.isComplexLinearMap
 
 /-- Along an input end, a Floer solution whose asymptotic loops are contractible orbits converges to
 the loop of its orbit. -/
@@ -187,10 +187,9 @@ theorem contMDiffOn [Finite ι] (hu : IsFloerPuncturedSphere ω c a K J x xout u
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
       (movingEndsDomain c ×ˢ (extChartAt I α).target)) :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u (movingEndsDomain c) :=
-  have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
-    (fun z hz x ↦ hK z hz x v) α
-  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (isOpen_movingEndsDomain c) hJ
-    (hX 1) (hX Complex.I) hu.contMDiffOn_one hu.isComplexLinearMap
+  hω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (isOpen_movingEndsDomain c) hJ
+    (fun z hz x ↦ hK z hz x 1) (fun z hz x ↦ hK z hz x Complex.I) hu.contMDiffOn_one
+    hu.isComplexLinearMap
 
 variable [T2Space M] [CompactSpace M] {T₀ : ℝ}
 
