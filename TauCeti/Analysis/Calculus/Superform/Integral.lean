@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Calculus.Superform.Basic
 public import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 public import TauCeti.LinearAlgebra.Basis.Fin
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
-import Mathlib.MeasureTheory.Function.Jacobian
-import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
 /-!
@@ -38,8 +37,8 @@ the determinant, that is through the Haar measure of the basis.
 
 * `Module.Basis.superformIntegral_smul_continuousDet`: the integral of
   `f d'x₁ ∧ d''x₁ ∧ ⋯ ∧ d'x_r ∧ d''x_r` is `∫ f dx`.
-* `Module.Basis.superformIntegral_add`, `Module.Basis.superformIntegral_smul`: linearity in the
-  superform. The coefficient of a continuous superform with compact support is integrable
+* `Module.Basis.superformIntegral_add`, `Module.Basis.superformIntegral_smul`: linearity on
+  superforms with integrable coefficients. The coefficient of a continuous superform with compact support is integrable
   (`Module.Basis.integrable_apply_interleave`).
 * `Module.Basis.superformIntegral_superformPullback`: the change of variables along an affine map.
 * `Module.Basis.superformIntegral_eq_abs_det_smul`: the dependence on the basis.
@@ -130,18 +129,13 @@ theorem superformIntegral_superformPullback (f : E →ᴬ[ℝ] E) (α : E → (E
     b.superformIntegral h (f.superformPullback α) =
       |(f.contLinear : E →ₗ[ℝ] E).det| • b.superformIntegral h α := by
   have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
+  have hf (x : E) : f 0 + f.contLinear x = f x :=
+    (add_comm _ _).trans (congrFun f.decomp x).symm
+  have hcv := (f.contLinear : E →ₗ[ℝ] E).integral_preimage_affine (f 0)
+    (fun x ↦ α x (b.interleave h)) .univ b.addHaar
+  simp only [Set.preimage_univ, Measure.restrict_univ, ContinuousLinearMap.coe_coe, hf] at hcv
   simp only [superformIntegral_def, superformPullback_apply_interleave]
-  rcases eq_or_ne (f.contLinear : E →ₗ[ℝ] E).det 0 with h0 | h0
-  · rw [h0]
-    simp
-  have hbij : Function.Bijective f := by
-    have := (Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2 h0.isUnit)
-    exact (f : E →ᵃ[ℝ] E).linear_bijective_iff.1 this
-  have hcv := integral_image_eq_integral_abs_det_fderiv_smul b.addHaar MeasurableSet.univ
-    (fun x _ ↦ f.hasFDerivAt.hasFDerivWithinAt) hbij.injective.injOn fun x ↦ α x (b.interleave h)
-  rw [Set.image_univ_of_surjective hbij.surjective] at hcv
-  simp only [Measure.restrict_univ] at hcv
-  rw [hcv, integral_smul, integral_smul, smul_smul, ← ContinuousLinearMap.det, ← sq, sq_abs]
+  rw [integral_smul, hcv, smul_smul, ← sq_abs, sq, mul_self_mul_inv]
 
 /-- The integral of a superform depends on the basis only through its Haar measure: for another
 basis `b'` it is multiplied by the absolute value of the determinant of `b'` in the basis `b`. -/
@@ -159,12 +153,10 @@ theorem superformIntegral_eq_abs_det_smul (b' : Basis (Fin r) ℝ E)
       (e.toContinuousLinearEquiv : E →L[ℝ] E).toContinuousAffineMap (fun _ ↦ φ) 0
     rw [← hdet, ← he, interleave_map, coe_map]
     simpa [Function.comp_def, Prod.map] using key
-  have hne : b.det b' ≠ 0 := (b.isUnit_det b').ne_zero
   simp only [superformIntegral_def, hcoeff]
   rw [integral_smul, addHaar_eq_smul_of_basis b b', integral_smul_measure,
-    ENNReal.toReal_ofReal (abs_nonneg _), smul_smul, abs_inv, ← sq_abs]
-  congr 1
-  field_simp
+    ENNReal.toReal_ofReal (abs_nonneg _), smul_smul, abs_inv, ← sq_abs, sq,
+    mul_self_mul_inv]
 
 /-- **Stokes' theorem for superforms.** The integral of the exterior derivative along any linear map
 `P : E × E → E`, in particular of `d'β` and of `d''β`, vanishes for a `C¹` superform `β` with

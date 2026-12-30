@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.LinearAlgebra.Orientation.Basis
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Basic
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 
 /-!
@@ -23,8 +24,10 @@ The absolute value of the coefficient needs no sign: the Haar measure of a basis
 `|ω(b)|` does not depend on `b` (`Module.Basis.addHaar_withDensity_ofReal_abs_apply_eq`). This is
 the density `|ω|` of a top-degree form, which may be computed in any basis.
 
-The coefficients of the paired wedge of two continuous families of alternating forms, the second of
-them compactly supported, are integrable (`ContinuousLinearMap.integrable_pairedWedge_apply`).
+For a measure finite on compact sets, the coefficients of the paired wedge `ω ∧ η` of two families of
+alternating forms are integrable if `η` is continuous with compact support and `ω` is continuous on
+the support of `η` (`ContinuousLinearMap.integrable_pairedWedge_apply`). The case of real-valued
+forms is `TauCeti.integrable_wedge_apply`.
 -/
 
 public section
@@ -35,21 +38,36 @@ open MeasureTheory Set
 
 namespace ContinuousLinearMap
 
-/-- The coefficient `(ω ∧ η)(v)` of the paired wedge of continuous families of alternating forms is
-integrable when `η` has compact support. -/
+/-- For a measure finite on compact sets, the coefficient `(ω ∧ η)(v)` of the paired wedge of two
+families of alternating forms is integrable when `η` is continuous with compact support and `ω` is
+continuous on the support of `η`. -/
 theorem integrable_pairedWedge_apply {X E F₁ F₂ F₃ : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
     [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] {k l : ℕ} {μ : Measure X}
     [IsFiniteMeasureOnCompacts μ] (B : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {ω : X → E [⋀^Fin k]→L[ℝ] F₁}
-    {η : X → E [⋀^Fin l]→L[ℝ] F₂} (v : Fin (k + l) → E) (hω : Continuous ω) (hη : Continuous η)
-    (hηc : HasCompactSupport η) :
+    {η : X → E [⋀^Fin l]→L[ℝ] F₂} (v : Fin (k + l) → E) (hω : ContinuousOn ω (tsupport η))
+    (hη : Continuous η) (hηc : HasCompactSupport η) :
     Integrable (fun x ↦ ContinuousAlternatingMap.pairedWedge B B.continuous₂ (ω x) (η x) v) μ :=
-  ((contDiff_const.pairedWedge contDiff_fst contDiff_snd).continuous (𝕜 := ℝ) (n := 0)
-    |>.comp (hω.prodMk hη)).eval_const _
-    |>.integrable_of_hasCompactSupport (hηc.mono fun x hx h ↦ hx (by simp [h]))
+  (integrableOn_iff_integrable_of_support_subset fun x hx ↦
+      subset_tsupport η fun h ↦ hx (by simp [h])).1 <|
+    (((contDiff_const.pairedWedge contDiff_fst contDiff_snd).continuous (𝕜 := ℝ) (n := 0)
+      |>.eval_const v).comp_continuousOn (hω.prodMk hη.continuousOn)).integrableOn_compact' hηc
+      (isClosed_tsupport η).measurableSet
 
 end ContinuousLinearMap
+
+open ContinuousAlternatingMap in
+/-- For a measure finite on compact sets, the coefficient `(ω ∧ η)(v)` of the wedge of two families
+of real-valued alternating forms is integrable when `η` is continuous with compact support and `ω`
+is continuous on the support of `η`. -/
+theorem TauCeti.integrable_wedge_apply {X E : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E] {k l : ℕ} {μ : Measure X}
+    [IsFiniteMeasureOnCompacts μ] {ω : X → E [⋀^Fin k]→L[ℝ] ℝ} {η : X → E [⋀^Fin l]→L[ℝ] ℝ}
+    (v : Fin (k + l) → E) (hω : ContinuousOn ω (tsupport η)) (hη : Continuous η)
+    (hηc : HasCompactSupport η) : Integrable (fun x ↦ wedge (ω x) (η x) v) μ := by
+  simpa only [wedge_def] using
+    (ContinuousLinearMap.mul ℝ ℝ).integrable_pairedWedge_apply v hω hη hηc
 
 namespace Module.Basis
 

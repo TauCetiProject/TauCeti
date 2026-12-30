@@ -359,6 +359,22 @@ theorem interleave_cast_finProdFinEquiv_one {k : ℕ} (b : Basis (Fin n) R M) (h
   rw [interleave, coe_reindex_finProdFinEquiv]
   simp [prod_apply]
 
+/-- The coordinate of `x` in the interleaved basis at the vector `(b i, 0)` is the coordinate of the
+first component of `x` at `b i`. -/
+@[simp]
+theorem interleave_repr_cast_finProdFinEquiv_zero {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k)
+    (x : M × M) (i : Fin n) :
+    (b.interleave h).repr x (Fin.cast h (finProdFinEquiv (i, 0))) = b.repr x.1 i := by
+  simp [interleave]
+
+/-- The coordinate of `x` in the interleaved basis at the vector `(0, b i)` is the coordinate of the
+second component of `x` at `b i`. -/
+@[simp]
+theorem interleave_repr_cast_finProdFinEquiv_one {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k)
+    (x : M × M) (i : Fin n) :
+    (b.interleave h).repr x (Fin.cast h (finProdFinEquiv (i, 1))) = b.repr x.2 i := by
+  simp [interleave]
+
 /-- The interleaved basis of the image of `b` under a linear equivalence `e` is the image of the
 interleaved basis of `b` under `e × e`. -/
 theorem interleave_map {k : ℕ} (b : Basis (Fin n) R M) (h : n * 2 = k) (e : M ≃ₗ[R] N) :

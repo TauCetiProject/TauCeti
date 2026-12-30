@@ -173,7 +173,8 @@ theorem extDeriv_comp_const_add (P : V →L[𝕜] E) {v : V} (hω : Differentiab
   have h : HasFDerivAt (fun w ↦ x + P w) P v := P.hasFDerivAt.const_add x
   rw [extDeriv, fderiv_fun_comp v hω h.differentiableAt, h.fderiv, extDerivAlong]
 
-/-- **The exterior derivative along a linear map squares to zero.** -/
+/-- **The exterior derivative along a linear map squares to zero** at every point where the function
+is `C²` over `ℝ` or `ℂ`, or analytic over another field. -/
 theorem extDerivAlong_extDerivAlong_self (P : V →L[𝕜] E) (hω : ContDiffAt 𝕜 r ω x)
     (hr : minSmoothness 𝕜 2 ≤ r) : extDerivAlong P (extDerivAlong P ω) x = 0 := by
   have h2 : (1 : WithTop ℕ∞) + 1 ≤ r := by
@@ -190,7 +191,8 @@ theorem extDerivAlong_extDerivAlong_self (P : V →L[𝕜] E) (hω : ContDiffAt 
     hev.extDeriv_eq, extDeriv_comp_const_add P
       ((hω'.extDerivAlong P h2).differentiableAt one_ne_zero), hx]
 
-/-- **The exterior derivatives along two linear maps anticommute.** -/
+/-- **The exterior derivatives along two linear maps anticommute** at every point where the function
+is `C²` over `ℝ` or `ℂ`, or analytic over another field. -/
 theorem extDerivAlong_anticomm (P Q : V →L[𝕜] E) (hω : ContDiffAt 𝕜 r ω x)
     (hr : minSmoothness 𝕜 2 ≤ r) :
     extDerivAlong P (extDerivAlong Q ω) x = -extDerivAlong Q (extDerivAlong P ω) x := by
@@ -250,8 +252,8 @@ variable {E V F₁ F₂ F₃ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {k l : ℕ} {x : E} {φ : E → V [⋀^Fin k]→L[ℝ] F₁} {ψ : E → V [⋀^Fin l]→L[ℝ] F₂}
 
 /-- **The Leibniz rule for the exterior derivative along a linear map**:
-`D_P (φ ∧ ψ) = D_P φ ∧ ψ + (-1) ^ k • φ ∧ D_P ψ` for `φ` of degree `k`. The degrees `k + 1 + l` and
-`k + (l + 1)` are identified with `k + l + 1` by `Fin.cast`. -/
+`D_P (φ ∧ ψ) = D_P φ ∧ ψ + (-1) ^ k • φ ∧ D_P ψ` at every point where `φ`, of degree `k`, and `ψ`
+are differentiable. The degrees `k + 1 + l` and `k + (l + 1)` are identified with `k + l + 1` by `Fin.cast`. -/
 theorem extDerivAlong_pairedWedge (P : V →L[ℝ] E) (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
     (hφ : DifferentiableAt ℝ φ x) (hψ : DifferentiableAt ℝ ψ x) (v : Fin (k + l + 1) → V) :
     extDerivAlong P (fun y ↦ pairedWedge μ μ.continuous₂ (φ y) (ψ y)) x v =
@@ -332,9 +334,9 @@ theorem integral_pairedWedge_extDerivAlong {F₁ F₂ : Type*} [NormedAddCommGro
     (hψ.differentiable one_ne_zero _)] at h0
   have h1 := B.integrable_pairedWedge_apply (μ := μ)
     (v ∘ Fin.cast (show k + 1 + l = k + l + 1 by omega))
-    (hΦ.extDerivAlong P (s := 0) (by simp)).continuous hψ.continuous hc
+    (hΦ.extDerivAlong P (s := 0) (by simp)).continuous.continuousOn hψ.continuous hc
   have h2 := B.integrable_pairedWedge_apply (μ := μ)
-    (v ∘ Fin.cast (show k + (l + 1) = k + l + 1 by omega)) hΦ.continuous
+    (v ∘ Fin.cast (show k + (l + 1) = k + l + 1 by omega)) hΦ.continuous.continuousOn
     (hψ.extDerivAlong P (s := 0) (by simp)).continuous (hc.extDerivAlong P)
   rw [integral_add h1 (h2.fun_smul _), integral_smul] at h0
   simpa [neg_one_pow_smul_neg_one_pow_smul, pow_succ] using

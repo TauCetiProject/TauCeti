@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.DifferentialForm.Along
 public import TauCeti.Topology.Algebra.Module.Alternating.Bidegree
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
-import Mathlib.Analysis.Calculus.FDeriv.Affine
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 
@@ -51,8 +50,8 @@ real-valued superforms. For differentiable superforms over `ℝ` the Leibniz rul
 
 ## Main results
 
-* `TauCeti.IsSuperformOn.extDerivFst`, `TauCeti.IsSuperformOn.extDerivSnd`: `d'` has bidegree
-  `(1, 0)` and `d''` has bidegree `(0, 1)`.
+* `TauCeti.IsSuperformOn.extDerivFst`, `TauCeti.IsSuperformOn.extDerivSnd`: on open sets, `d'`
+  has bidegree `(1, 0)` and `d''` has bidegree `(0, 1)`.
 * `TauCeti.IsSuperformOn.pairedWedge`: bidegrees add under wedge products of superforms over `ℝ`.
 * `ContinuousAffineMap.superformPullback_id`, `ContinuousAffineMap.superformPullback_comp`,
   `ContinuousAffineMap.superformPullback_pairedWedge`: pullbacks are functorial and compatible with
@@ -157,8 +156,8 @@ theorem _root_.ContDiffOn.isSuperformOn_constOfIsEmpty {f : E → F} (hf : ContD
 
 /-- Let `P` be a linear map `E × E → E` which is multiplied by `c s t` when the first factor is
 scaled by `s` and the second by `t`. If the product of `c s t` with the weight `s ^ p * t ^ q` of
-bidegree `(p, q)` is that of bidegree `(p', q')`, then the exterior derivative along `P` maps
-superforms of bidegree `(p, q)` to superforms of bidegree `(p', q')`. -/
+bidegree `(p, q)` is that of bidegree `(p', q')`, then on an open set the exterior derivative along
+`P` maps superforms of bidegree `(p, q)` to superforms of bidegree `(p', q')`. -/
 private theorem IsSuperformOn.extDerivAlong {P : E × E →L[𝕜] E} {c : 𝕜 → 𝕜 → 𝕜} {p' q' : ℕ}
     (hα : IsSuperformOn p q α U) (hU : IsOpen U)
     (hP : ∀ s t, P ∘L (s • ContinuousLinearMap.id 𝕜 E).prodMap (t • ContinuousLinearMap.id 𝕜 E) =
@@ -172,14 +171,14 @@ private theorem IsSuperformOn.extDerivAlong {P : E × E →L[𝕜] E} {c : 𝕜 
     ((hU.eventually_mem hx).mono fun y hy ↦
       compContinuousLinearMap_smul_of_mem_bidegree (hα.mem_bidegree y hy) s t) (hP s t), hc]
 
-/-- **The operator `d'` maps superforms of bidegree `(p, q)` to superforms of bidegree
-`(p + 1, q)`.** -/
+/-- **On an open set, the operator `d'` maps superforms of bidegree `(p, q)` to superforms of
+bidegree `(p + 1, q)`.** -/
 theorem IsSuperformOn.extDerivFst (hα : IsSuperformOn p q α U) (hU : IsOpen U) :
     IsSuperformOn (p + 1) q (extDerivFst α) U :=
   hα.extDerivAlong (c := fun s _ ↦ s) hU (fun s t ↦ by ext <;> simp) fun s t ↦ by ring
 
-/-- **The operator `d''` maps superforms of bidegree `(p, q)` to superforms of bidegree
-`(p, q + 1)`.** -/
+/-- **On an open set, the operator `d''` maps superforms of bidegree `(p, q)` to superforms of
+bidegree `(p, q + 1)`.** -/
 theorem IsSuperformOn.extDerivSnd (hα : IsSuperformOn p q α U) (hU : IsOpen U) :
     IsSuperformOn p (q + 1) (extDerivSnd α) U :=
   hα.extDerivAlong (c := fun _ t ↦ t) hU (fun s t ↦ by ext <;> simp) fun s t ↦ by ring
