@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
+import TauCeti.Analysis.SpecificLimits.InverseFloor
 
 /-!
 # Norming sequences of nonincreasing regularly varying functions
@@ -17,6 +18,9 @@ Let `U` be nonincreasing and regularly varying with index `ρ < 0`, for instance
 `U x = F((x, ∞))` of a heavy-tailed law. A *norming* of `U` is a sequence `a` with `n U (a n) → 1`;
 for a tail, `a n` is the order of magnitude of the largest of `n` independent samples. This file
 proves that normings exist, tend to `∞`, and are regularly varying with index `-1/ρ`.
+
+A norming is asymptotically inverse to `1 / U`: at the *cutoff index* `⌊1 / U y⌋`, the value
+`a ⌊1 / U y⌋` is asymptotic to `y` as `y → ∞`.
 
 ## Main results
 
@@ -29,6 +33,8 @@ proves that normings exist, tend to `∞`, and are regularly varying with index 
   generally every `a` with `n U (a n) → c ≠ 0`, is regularly varying with index `-1/ρ`.
   By `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, `a (m i) / a (n i) → r ^ (-1/ρ)` whenever
   `n i → ∞` and `m i / n i → r > 0`.
+* `TauCeti.IsRegularlyVarying.tendsto_comp_natFloor_inv_div`: if `n U (a n) → c ≠ 0`, then
+  `a ⌊1 / U y⌋ / y → c ^ (1 / ρ)`, which is `1` for a norming.
 
 ## References
 
@@ -189,5 +195,27 @@ theorem IsRegularlyVarying.isRegularlyVarying_natCeil_of_tendsto_mul
     field_simp
   rw [Real.rpow_neg hx.le, ← Real.inv_rpow hx.le]
   exact h.tendsto_div_of_tendsto_comp_div hU hρ (inv_pos.2 hx) (hatop.comp hn) hU'
+
+/-! ### The cutoff index -/
+
+/-- **A norming at the cutoff index.** Let `U` be nonincreasing and regularly varying with index
+`ρ < 0`, and let `n * U (a n) → c ≠ 0`. Then `a ⌊1 / U y⌋ / y → c ^ (1 / ρ)` as `y → ∞`. For `c = 1`
+the limit is `1`. -/
+theorem IsRegularlyVarying.tendsto_comp_natFloor_inv_div (h : IsRegularlyVarying ρ U)
+    (hU : Antitone U) (hρ : ρ < 0) {a : ℕ → ℝ} {c : ℝ} (hc : c ≠ 0)
+    (ha : Tendsto (fun n : ℕ ↦ n * U (a n)) atTop (𝓝 c)) :
+    Tendsto (fun y ↦ a ⌊(U y)⁻¹⌋₊ / y) atTop (𝓝 (c ^ ρ⁻¹)) := by
+  have hpos := h.pos_of_antitone hU
+  have hc0 : 0 < c :=
+    (ge_of_tendsto' ha fun n ↦ mul_nonneg n.cast_nonneg (hpos _).le).lt_of_ne' hc
+  have hU₀ : Tendsto U atTop (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.2 ⟨h.tendsto_nhds_zero hU.measurable hρ, .of_forall hpos⟩
+  have hN := tendsto_natFloor_inv_atTop hU₀
+  -- With `N = ⌊1 / U y⌋`, the values of `U` at `a N` and at `y` are asymptotic to `c / N`, `1 / N`.
+  have hlim := (ha.comp hN).div (tendsto_natFloor_inv_mul_self hU₀) one_ne_zero
+  rw [div_one] at hlim
+  refine h.tendsto_div_of_tendsto_comp_div hU hρ hc0 tendsto_id (hlim.congr' ?_)
+  filter_upwards [hN.eventually_ne_atTop 0] with y hy
+  exact mul_div_mul_left _ _ (Nat.cast_ne_zero.2 hy)
 
 end TauCeti
