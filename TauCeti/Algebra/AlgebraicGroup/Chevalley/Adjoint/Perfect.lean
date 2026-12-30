@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ConjugationWeight
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.Algebra.Lie.Perfect
@@ -38,8 +37,6 @@ Lie algebra need not be perfect: that of `SL₂` in characteristic two is not.
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.free_cotangentSpace_coordinateHopfAlgebra`: the cotangent
-  space of `G_D` at the identity is free over `ℤ`.
 * `TauCeti.DynkinType.ChevalleyDatum.derivedSeries_dual_cotangentSpace_one_eq_top`: the Lie algebra
   of `G_D` over `K` is perfect.
 
@@ -61,20 +58,6 @@ attribute [local instance high] Algebra.toModule Ideal.instModuleCotangentOfAlge
 namespace TauCeti.DynkinType.ChevalleyDatum
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
-
-/-- The coordinate algebra of the group scheme of a Chevalley datum is of finite type over `ℤ`. -/
-instance finiteType_coordinateHopfAlgebra : Algebra.FiniteType ℤ D.coordinateHopfAlgebra :=
-  inferInstanceAs (Algebra.FiniteType ℤ (GeneralLinear.coordinateHopfAlgebra ℤ D.dim ⧸ _))
-
-/-- The cotangent space of the group scheme of a Chevalley datum at the identity is free over `ℤ`,
-since it is the product of those of the torus and of the root subgroups. -/
-instance free_cotangentSpace_coordinateHopfAlgebra :
-    Module.Free ℤ (Bialgebra.CotangentSpace ℤ D.coordinateHopfAlgebra) := by
-  have : Algebra.Smooth ℤ (MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))) :=
-    SplitTorus.algebraSmooth_coordinateRing ℤ (Fin t.rank)
-  have : Module.Projective ℤ (Bialgebra.CotangentSpace ℤ D.coordinateHopfAlgebra) :=
-    .of_equiv (LinearEquiv.ofBijective _ D.bijective_cotangentSpaceFamilyMap).symm
-  exact Module.free_of_finite_type_torsion_free'
 
 local notation "𝔤D" => Derivation ℤ D.coordinateHopfAlgebra
   (Bialgebra.CounitAlgebra ℤ D.coordinateHopfAlgebra ℤ)
@@ -134,13 +117,12 @@ private theorem exists_smul_mem_derivedSeries_of_mem_range_torusCoordinateMap
   let P : Matrix (Fin t.rank) (Fin t.rank) ℤ :=
     .of fun k ↦ (D.weightLatticeBasis k : Fin t.rank → ℤ)
   have hP : P.det ≠ 0 := by
-    rw [Ne, ← Matrix.exists_vecMul_eq_zero_iff]
-    rintro ⟨v, hv, h⟩
     have hPv : P.vecMulLinear = D.weightLatticeEmbedding := by
       ext k i
       simp [P]
-    refine hv (D.weightLatticeEmbedding_injective ?_)
-    rw [map_zero, ← hPv, Matrix.vecMulLinear_apply, h]
+    rw [← Matrix.separatingLeft_iff_det_ne_zero, Matrix.separatingLeft_iff_vecMul_injective,
+      ← Matrix.coe_vecMulLinear, hPv]
+    exact D.weightLatticeEmbedding_injective
   -- The differential of the torus, in coordinates.
   let ℓ : (Fin t.rank → ℤ) →ₗ[ℤ]
       Module.Dual ℤ (Bialgebra.CotangentSpace ℤ D.coordinateHopfAlgebra) :=

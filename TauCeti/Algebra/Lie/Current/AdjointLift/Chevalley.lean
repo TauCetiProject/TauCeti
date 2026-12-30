@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Adjoint.Exponential
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Basic
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Twist
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Adjoint.Perfect
 import TauCeti.Algebra.Lie.Current.AdjointLift.Center
 import TauCeti.Algebra.Subalgebra.Center.Basic
 

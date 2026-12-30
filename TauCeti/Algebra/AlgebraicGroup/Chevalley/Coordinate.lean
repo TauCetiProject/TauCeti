@@ -40,6 +40,10 @@ abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat ℤ :=
       (t.lieBasis ht).h D.representation D.lattice D.representation_mem_lattice
       D.isNilpotent_representation_rootGenerator D.basis D.coordinateWeight)
 
+/-- The coordinate algebra of the group scheme of a Chevalley datum is of finite type over `ℤ`. -/
+instance finiteType_coordinateHopfAlgebra : Algebra.FiniteType ℤ D.coordinateHopfAlgebra :=
+  inferInstanceAs (Algebra.FiniteType ℤ (GeneralLinear.coordinateHopfAlgebra ℤ D.dim ⧸ _))
+
 /-- The scheme underlying the group scheme is the spectrum of its integral coordinate algebra. -/
 theorem groupScheme_X_left :
     D.groupScheme.X.left = Spec (CommRingCat.of D.coordinateHopfAlgebra) :=

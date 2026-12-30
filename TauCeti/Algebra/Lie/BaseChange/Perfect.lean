@@ -87,12 +87,9 @@ theorem derivedSeries_one_eq_top_of_span_eq_top {S : Set L} (hS : Submodule.span
     obtain ⟨r, hr, hrx⟩ := h x hx
     have hmem := LieSubmodule.tmul_mem_baseChange_of_mem (↑hr.unit⁻¹ : A) hrx
     rwa [← TensorProduct.smul_tmul, Algebra.smul_def, hr.mul_val_inv] at hmem
-  refine top_unique fun z _ ↦ ?_
-  induction z using TensorProduct.inductionOn with
-  | add y z hy hz => exact add_mem (hy trivial) (hz trivial)
-  | tmul a x =>
-    have h := (N.baseChange A).smul_mem a (hle (Submodule.mem_top (x := x)))
-    rwa [TensorProduct.mk_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one] at h
+  rw [← LieSubmodule.toSubmodule_eq_top, LieSubmodule.coe_baseChange, eq_top_iff,
+    ← Submodule.baseChange_top]
+  exact Submodule.baseChange_le_iff_le_comap.2 hle
 
 end ExtendScalars
 

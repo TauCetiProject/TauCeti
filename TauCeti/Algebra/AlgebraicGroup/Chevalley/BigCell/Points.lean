@@ -28,8 +28,6 @@ big cell in the special fibres of `G_D` and is not proved here.
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.map_ofConv_symm_genericBigCellPoint_injective`: the big cell
-  is schematically dense over every flat `ℤ`-algebra.
 * `TauCeti.DynkinType.ChevalleyDatum.extendedElementarySubgroup_eq_top`: the root subgroups and the
   torus generate the points over a field of characteristic zero.
 * `TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_eq_top_of_weightLattice_eq_top`: if the
@@ -45,7 +43,7 @@ big cell in the special fibres of `G_D` and is not proved here.
 public section
 
 open scoped TensorProduct
-open WithConv TauCeti.UniversalEnvelopingAlgebra
+open TauCeti.UniversalEnvelopingAlgebra
 
 -- Use the `ℤ`-module structure of the coordinate algebra in its tensor products.
 attribute [local instance high] Algebra.toModule
@@ -53,28 +51,6 @@ attribute [local instance high] Algebra.toModule
 namespace TauCeti.DynkinType.ChevalleyDatum
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
-
-/-- A point lies in the big cell exactly when the product of its leading weight-block minors is a
-unit. -/
-private theorem isUnit_leadingBlockMinorProduct_iff_mem_range_bigCellMul {A : Type*} [CommRing A]
-    {g : D.points A} :
-    IsUnit (Matrix.leadingBlockMinorProduct (orderedWeightBlock (t.weightDegree ht) D.weight)
-      ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A)) ↔
-        g ∈ Set.range (D.bigCellMul A) := by
-  rw [Matrix.isUnit_leadingBlockMinorProduct_iff,
-    mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp,
-    (orderedWeightBlock_surjective (t.weightDegree ht) D.weight).forall]
-
-/-- **The big cell stays dense after flat base change.** For a flat `ℤ`-algebra `K`, evaluation at
-the generic point of the big cell embeds the coordinate algebra of `G_D` over `K` in that of
-`U⁻ × T × U` over `K`. -/
-theorem map_ofConv_symm_genericBigCellPoint_injective (K : Type*) [CommRing K]
-    [Module.Flat ℤ K] :
-    Function.Injective (Algebra.TensorProduct.map (AlgHom.id K K)
-      (((D.pointsPresentation _).mulEquiv
-        (A := CommAlgCat.of ℤ t.BigCellCoordinateRing)).symm D.genericBigCellPoint).ofConv) :=
-  Module.Flat.lTensor_preserves_injective_linearMap (M := K) (AlgHom.toLinearMap _)
-    D.ofConv_symm_genericBigCellPoint_injective
 
 /-- The product of the leading weight-block minors of `g * x`, for a point `g` over `K` and the
 universal point `x`, is not nilpotent: it is a unit at `x = g⁻¹`. -/
@@ -92,8 +68,7 @@ private theorem not_isNilpotent_leadingBlockMinorProduct {K : Type*} [CommRing K
   intro h
   refine (h.map (ev : K ⊗[ℤ] D.coordinateHopfAlgebra →+* K)).not_isUnit ?_
   rw [← Matrix.leadingBlockMinorProduct_map]
-  convert isUnit_leadingBlockMinorProduct_iff_mem_range_bigCellMul (D := D) (g := 1) |>.2
-    ⟨1, D.bigCellMul_one K⟩
+  convert D.mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct.1 ⟨1, D.bigCellMul_one K⟩
   rw [← mul_inv_cancel g, Subgroup.coe_mul, Units.val_mul,
     ← D.map_ofConv_symm_coordinateMatrix g⁻¹, Matrix.map_mul]
   congr 1 <;> ext i j <;> simp [ev, q]
@@ -121,7 +96,7 @@ theorem extendedElementarySubgroup_eq_top (K : Type*) [Field K] [CharZero K] :
   let gL := (D.pointsPresentation K).map (D.pointsPresentation p.ResidueField) k g
   -- Both `η` and `g * η` lie in the big cell over `L`.
   have hgη : gL * η ∈ Set.range (D.bigCellMul p.ResidueField) := by
-    rw [← isUnit_leadingBlockMinorProduct_iff_mem_range_bigCellMul]
+    rw [mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct]
     convert isUnit_iff_ne_zero.2 (mt Ideal.algebraMap_residueField_eq_zero.1 hδ)
     rw [← RingHom.coe_coe ψ, ← RingHom.comp_apply, ← Matrix.leadingBlockMinorProduct_map,
       Matrix.map_mul, Subgroup.coe_mul, Units.val_mul]

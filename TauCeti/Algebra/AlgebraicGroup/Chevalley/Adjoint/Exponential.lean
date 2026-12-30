@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Adjoint.Perfect
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Scheme
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Points
@@ -37,11 +37,6 @@ The corresponding results for `SLₙ` and `Sp₂ₘ` are in
 `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Adjoint.Exponential` and
 `TauCeti.Algebra.AlgebraicGroup.Symplectic.Adjoint.Exponential`.
 
-## Main definitions
-
-* `TauCeti.DynkinType.ChevalleyDatum.baseChangePointsMulEquiv`: the matrix points over a `K`-algebra
-  as points of the base change of `G_D` to `K`.
-
 ## Main results
 
 * `TauCeti.DynkinType.ChevalleyDatum.elementarySubgroup_le_comap_adjointExpSubgroup`: the
@@ -69,71 +64,6 @@ attribute [local instance high] Algebra.toModule Ideal.instModuleCotangentOfAlge
 namespace TauCeti.DynkinType.ChevalleyDatum
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
-
-/-! ### Matrix points as points of the base change -/
-
-section Points
-
-variable (K B : Type*) [CommRing K] [CommRing B] [Algebra K B]
-
-/-- The matrix points of a Chevalley datum over a commutative `K`-algebra `B` are the `B`-points of
-its group scheme over `K`. -/
-noncomputable def baseChangePointsMulEquiv :
-    D.points B ≃* WithConv (K ⊗[ℤ] D.coordinateHopfAlgebra →ₐ[K] B) :=
-  ((D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)).symm.trans
-    AlgHom.baseChangePointsMulEquiv
-
-variable {K B}
-
-/-- The point attached to a matrix `g` sends `s ⊗ h` to `s` times the value of `h` at `g`. -/
-@[simp]
-theorem baseChangePointsMulEquiv_apply_tmul (g : D.points B) (s : K)
-    (h : D.coordinateHopfAlgebra) :
-    (D.baseChangePointsMulEquiv K B g).ofConv (s ⊗ₜ h) =
-      s • (((D.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)).symm g).ofConv h := by
-  rw [baseChangePointsMulEquiv, MulEquiv.trans_apply, AlgHom.baseChangePointsMulEquiv_apply_tmul]
-
-/-- The matrix of a point of the base change is the value of the universal matrix. -/
-theorem coe_baseChangePointsMulEquiv_symm_apply
-    (q : WithConv (K ⊗[ℤ] D.coordinateHopfAlgebra →ₐ[K] B)) :
-    (((D.baseChangePointsMulEquiv K B).symm q : D.points B) :
-        Matrix.GeneralLinearGroup (Fin D.dim) B).val =
-      D.coordinateMatrix.map fun h ↦ q.ofConv (1 ⊗ₜ h) := by
-  obtain ⟨g, rfl⟩ := (D.baseChangePointsMulEquiv K B).surjective q
-  rw [MulEquiv.symm_apply_apply, ← D.map_ofConv_symm_coordinateMatrix g]
-  ext i j
-  rw [Matrix.map_apply, Matrix.map_apply, baseChangePointsMulEquiv_apply_tmul, one_smul]
-
-/-- **Naturality in the coefficients**: a map of `K`-algebras acts on the points of the base change
-as it acts on matrices. -/
-theorem mapValue_baseChangePointsMulEquiv {C : Type*} [CommRing C] [Algebra K C] (φ : B →ₐ[K] C)
-    (g : D.points B) :
-    AlgHom.mapValue φ (D.baseChangePointsMulEquiv K B g) = D.baseChangePointsMulEquiv K C
-      ((D.pointsPresentation B).map (D.pointsPresentation C) φ g) := by
-  rw [← MulEquiv.symm_apply_eq]
-  apply Subtype.ext
-  apply Units.ext
-  have hg := D.coe_baseChangePointsMulEquiv_symm_apply (D.baseChangePointsMulEquiv K B g)
-  rw [MulEquiv.symm_apply_apply] at hg
-  rw [coe_baseChangePointsMulEquiv_symm_apply, GeneralLinear.IntegralPointsPresentation.coe_map]
-  ext i j
-  simp [hg, AlgHom.mapValue_apply]
-
-/-- The root element `x_γ(b)` is the image of `b` under the base change to `K` of the root subgroup
-`𝔾ₐ → G_D` of `γ`. -/
-theorem baseChangePointsMulEquiv_rootSubgroupPoints (γ : Fin t.numRoots) (b : B) :
-    D.baseChangePointsMulEquiv K B (D.rootSubgroupPoints γ B (.ofAdd b)) =
-      ((AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := K)).toBialgHom.comp
-        (Bialgebra.TensorProduct.map (BialgHom.id K K)
-          (D.rootSubgroupCoordinateMap γ).hom)).mapDomain
-        (AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd b)) := by
-  rw [BialgHom.mapDomain_gaPointsMulEquiv_symm_baseChange, baseChangePointsMulEquiv,
-    MulEquiv.trans_apply]
-  congr 1
-  rw [MulEquiv.symm_apply_eq, mulEquiv_mapDomain_rootSubgroupCoordinateMap,
-    MulEquiv.apply_symm_apply]
-
-end Points
 
 /-! ### Root elements act by exponentials -/
 

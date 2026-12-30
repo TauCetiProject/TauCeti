@@ -70,6 +70,18 @@ theorem adjointFormStabilizer_eq_top_of_isCocomm [Coalgebra.IsCocomm R H] :
   (Subgroup.eq_top_iff' _).2 fun g ↦ mem_adjointFormStabilizer_iff.2 fun u v ↦ by
     rw [adjointLieAut_eq_one_of_isCocomm, one_apply_eq_self, one_apply_eq_self]
 
+/-- **Naturality in the coefficients** of the values of `Φ` after the adjoint action of a point `g`:
+the value for the images of `g`, `u` and `v` under `φ` is the image under `φ` of the value for `g`,
+`u` and `v`. -/
+theorem baseChange_adjointLieAut_mapValue_rTensor {C : Type*} [CommRing C] [Algebra R C]
+    (φ : B →ₐ[R] C) (g : WithConv (H →ₐ[R] B))
+    (u v : B ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    Φ.baseChange C (adjointLieAut R H C (AlgHom.mapValue φ g) (φ.toLinearMap.rTensor _ u))
+        (adjointLieAut R H C (AlgHom.mapValue φ g) (φ.toLinearMap.rTensor _ v)) =
+      φ (Φ.baseChange B (adjointLieAut R H B g u) (adjointLieAut R H B g v)) := by
+  rw [← rTensor_adjointLieAut, ← rTensor_adjointLieAut,
+    LinearMap.BilinForm.baseChange_rTensor_rTensor]
+
 /-- **Change of coefficients** carries points preserving `Φ` to points preserving `Φ`. -/
 theorem mapValue_mem_adjointFormStabilizer {C : Type*} [CommRing C] [Algebra R C]
     (φ : B →ₐ[R] C) {g : WithConv (H →ₐ[R] B)} (hg : g ∈ adjointFormStabilizer B Φ) :
@@ -83,10 +95,10 @@ theorem mapValue_mem_adjointFormStabilizer {C : Type*} [CommRing C] [Algebra R C
     LinearMap.congr_fun (g := (adjointLieAut R H C (AlgHom.mapValue φ g)).toLinearMap)
       (by ext; simp [f]) z
   have key x y : Φ.baseChange C (f x) (f y) = algebraMap R C (Φ x y) := by
-    have h z : f z = φ.toLinearMap.rTensor _ (adjointLieAut R H B g (1 ⊗ₜ z)) := by
-      rw [rTensor_adjointLieAut]
+    have h z : f z = adjointLieAut R H C (AlgHom.mapValue φ g)
+        (φ.toLinearMap.rTensor _ (1 ⊗ₜ z)) := by
       simp [f]
-    rw [h, h, LinearMap.BilinForm.baseChange_rTensor_rTensor, hg,
+    rw [h, h, baseChange_adjointLieAut_mapValue_rTensor, hg,
       LinearMap.BilinForm.baseChange_one_tmul_one_tmul, AlgHom.commutes]
   intro u v
   simpa only [hf] using Φ.liftBaseChange (Φ.baseChange C) key u v
@@ -100,8 +112,7 @@ theorem mapValue_mem_adjointFormStabilizer_iff_of_injective {C : Type*} [CommRin
     mapValue_mem_adjointFormStabilizer φ⟩
   have h := mem_adjointFormStabilizer_iff.1 hg (φ.toLinearMap.rTensor _ u)
     (φ.toLinearMap.rTensor _ v)
-  rwa [← rTensor_adjointLieAut, ← rTensor_adjointLieAut,
-    LinearMap.BilinForm.baseChange_rTensor_rTensor,
+  rwa [baseChange_adjointLieAut_mapValue_rTensor,
     LinearMap.BilinForm.baseChange_rTensor_rTensor] at h
 
 /-- **Preserving a form is a local condition on the coefficients**: a point over `B` preserves `Φ`
@@ -116,8 +127,7 @@ theorem mem_adjointFormStabilizer_of_localization_maximal {g : WithConv (H →�
   let φ := IsScalarTower.toAlgHom R B (Localization.AtPrime J)
   have h := mem_adjointFormStabilizer_iff.1 (hg J) (φ.toLinearMap.rTensor _ u)
     (φ.toLinearMap.rTensor _ v)
-  rw [← rTensor_adjointLieAut, ← rTensor_adjointLieAut,
-    LinearMap.BilinForm.baseChange_rTensor_rTensor,
+  rw [baseChange_adjointLieAut_mapValue_rTensor,
     LinearMap.BilinForm.baseChange_rTensor_rTensor] at h
   rw [map_sub, sub_eq_zero]
   exact h
