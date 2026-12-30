@@ -292,7 +292,7 @@ theorem OrbitStep.symm {A : LieAlgebroid I F V} {x y : M} (h : A.OrbitStep x y) 
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   obtain ⟨a, t, ht, rfl⟩ := A.orbitStep_iff.1 h
   have hv := (A.anchorField a).contMDiff.of_le (m := 1) (by simp)
-  exact A.orbitStep_iff.2 ⟨a, -t, neg_mem_flowDomain_flowOf hv ht, flowOf_neg_flowOf hv ht⟩
+  exact A.orbitStep_iff.2 ⟨a, -t, neg_mem_flowDomain_flowOf ht, flowOf_neg_flowOf hv ht⟩
 
 /-- **Orbits consist of the points reached by piecewise flows.** A point `y` lies in the orbit of
 `x` exactly when it is reached from `x` by finitely many successive flows of anchors of sections,

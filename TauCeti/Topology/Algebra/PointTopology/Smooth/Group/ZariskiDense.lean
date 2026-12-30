@@ -24,8 +24,7 @@ import TauCeti.Topology.Algebra.PointTopology.Smooth.ZariskiDense
 Let `G` be a smooth connected affine group over a complete nontrivially normed field `K`, such as
 `ℝ`, `ℂ` or `ℚ_[p]`. An open subgroup `U` of `G(K)` is Zariski dense in `G`: the smallest closed
 subgroup of `G` whose points contain `U` is `G` itself
-(`TauCeti.HopfIdeal.vanishingIdeal_eq_bot_of_isOpen`). After extending scalars, evaluation at
-these same points still detects zero in the coordinate ring and equality of algebra maps into it.
+(`TauCeti.HopfIdeal.vanishingIdeal_eq_bot_of_isOpen`).
 
 It follows that containment of a smooth connected closed subgroup can be tested on points. Let `N`
 be such a subgroup of an affine group `G`, which need not be smooth or connected, and let `S` be a
@@ -220,36 +219,3 @@ theorem identityComponent_le_derivedDefiningIdeal_of_isOpen_subgroupOf_of_isNona
 end LocalField
 
 end TauCeti.HopfIdeal
-
-namespace TauCeti.PointTopology
-
-open TauCeti.HopfIdeal
-
-open scoped TensorProduct
-
-variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K]
-  {H : Type v} [CommRing H] [HopfAlgebra K H] [Algebra.Smooth K H]
-  [ConnectedSpace (PrimeSpectrum H)] {U : Subgroup (WithConv (H →ₐ[K] K))}
-  {L : Type*} [CommSemiring L] [Algebra K L]
-
-/-- Let `G = Spec H` be a smooth connected affine group over a complete nontrivially normed
-field `K`, and let `U` be an open subgroup of `G(K)`. A regular function on the base change
-of `G` to a commutative `K`-algebra `L` is zero if it vanishes on the image of `U`. -/
-theorem eq_zero_of_forall_eval_eq_zero_of_isOpen
-    (hU : IsOpen (U : Set (WithConv (H →ₐ[K] K)))) (x : L ⊗[K] H)
-    (h : ∀ g ∈ U, (AlgHom.pointsBaseChange L g).ofConv x = 0) :
-    x = 0 :=
-  eq_zero_of_forall_eval_eq_zero_of_vanishingIdeal_eq_bot (vanishingIdeal_eq_bot_of_isOpen hU) x h
-
-/-- Let `G = Spec H` be a smooth connected affine group over a complete nontrivially normed
-field `K`, and let `U` be an open subgroup of `G(K)`. For any commutative `K`-algebra `L`,
-two `L`-algebra maps into `L ⊗[K] H` agree if their evaluations agree at each point of `U`. -/
-theorem algHom_ext_of_isOpen {A : Type*} [Semiring A] [Algebra L A]
-    (hU : IsOpen (U : Set (WithConv (H →ₐ[K] K)))) {φ ψ : A →ₐ[L] L ⊗[K] H}
-    (h : ∀ g ∈ U,
-      (AlgHom.pointsBaseChange L g).ofConv.comp φ =
-      (AlgHom.pointsBaseChange L g).ofConv.comp ψ) :
-    φ = ψ :=
-  algHom_ext_of_vanishingIdeal_eq_bot (vanishingIdeal_eq_bot_of_isOpen hU) h
-
-end TauCeti.PointTopology

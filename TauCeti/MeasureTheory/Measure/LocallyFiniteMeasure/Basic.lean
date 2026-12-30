@@ -16,15 +16,16 @@ A locally finite measure on a topological space `S` is a measure that is finite 
 set. Random measures and point processes on a locally compact Polish space take values in the
 type `TauCeti.LocallyFiniteMeasure S` of such measures, as in Kallenberg and Last–Penrose; this
 file sets up the type, its coercion to `Measure S`, its additive structure (superposition) and
-its measurable structure (inherited from measure evaluation), and does the same, apart from the
-measurable structure, for the marked measures below.
+its measurable structure (inherited from measure evaluation), and does the same for the marked
+measures below.
 
 A marked locally finite measure on `S × E` is a measure whose projection to `S` is finite on
 compact sets, so the marks in `E` need no topology. On an `R1Space` with measurable open sets
 this says exactly that every cylinder `K ×ˢ univ` over a compact `K` has finite mass
 (`MeasureTheory.Measure.isFiniteMeasureOnCompacts_fst_iff`), and such a measure is bundled by
 `TauCeti.MarkedLocallyFiniteMeasure.mk'`. Its ground measure, the projection to `S`, is a
-locally finite measure (`TauCeti.MarkedLocallyFiniteMeasure.ground`).
+locally finite measure (`TauCeti.MarkedLocallyFiniteMeasure.ground`). On a σ-compact `S`, a
+marked locally finite measure is σ-finite.
 
 ## Main definitions
 
@@ -233,6 +234,41 @@ theorem ground_add (μ ν : MarkedLocallyFiniteMeasure S E) :
 theorem ground_nsmul (n : ℕ) (μ : MarkedLocallyFiniteMeasure S E) :
     (n • μ).ground = n • μ.ground :=
   LocallyFiniteMeasure.ext (by simp)
+
+/-- A marked locally finite measure is σ-finite when its ground space is σ-compact. -/
+instance [SigmaCompactSpace S] (μ : MarkedLocallyFiniteMeasure S E) :
+    SigmaFinite (μ : Measure (S × E)) := by
+  -- The ground measure `Measure.fst` is by definition the image under `Prod.fst`, and it is
+  -- locally finite on the σ-compact space `S`.
+  have h : SigmaFinite (μ : Measure (S × E)).fst := inferInstance
+  rw [Measure.fst] at h
+  exact SigmaFinite.of_map _ measurable_fst.aemeasurable h
+
+/-! ### Measurable structure -/
+
+/-- Marked locally finite measures inherit their measurable structure from measure
+evaluation. -/
+instance : MeasurableSpace (MarkedLocallyFiniteMeasure S E) :=
+  MeasurableSpace.comap toMeasure inferInstance
+
+/-- Measurability of a family of marked locally finite measures is tested on its underlying
+measures. -/
+theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {N : Ω → MarkedLocallyFiniteMeasure S E} :
+    Measurable N ↔ Measurable fun ω ↦ (N ω : Measure (S × E)) :=
+  measurable_comap_iff
+
+/-- Forgetting local finiteness of a marked measure is measurable. -/
+@[fun_prop]
+theorem measurable_toMeasure :
+    Measurable (fun μ : MarkedLocallyFiniteMeasure S E ↦ (μ : Measure (S × E))) :=
+  comap_measurable toMeasure
+
+/-- Forgetting the marks is measurable. -/
+@[fun_prop]
+theorem measurable_ground : Measurable (ground (S := S) (E := E)) :=
+  LocallyFiniteMeasure.measurable_iff.2 <| by
+    simpa only [toMeasure_ground, Measure.fst, Function.comp_def] using
+      (Measure.measurable_map _ measurable_fst).comp (measurable_toMeasure (S := S) (E := E))
 
 end MarkedLocallyFiniteMeasure
 

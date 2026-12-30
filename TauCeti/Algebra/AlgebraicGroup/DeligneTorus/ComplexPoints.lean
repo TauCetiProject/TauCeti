@@ -8,17 +8,15 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 import Mathlib.Algebra.Algebra.Hom.Rat
-import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.RealPoints
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Coordinate
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Density of the complex points of the Deligne torus
 
-The complex points of the Deligne torus `S` are Zariski dense: a function on `S` vanishing at every
-complex point vanishes in particular on the real points. Their density gives the result by
-injectivity of scalar extension. For any ring `k` mapping to `ℝ`, the values of the coordinate
-functions over `k` at complex points determine a homomorphism from `S` to the base change of
-an affine group over `k`.
+A function on the Deligne torus `S` vanishing at every complex point is zero. For any ring
+`k` mapping to `ℝ`, the values of the coordinate functions over `k` at complex points determine
+a homomorphism from `S` to the base change of an affine group over `k`.
 
 ## Main results
 
@@ -39,19 +37,17 @@ namespace TauCeti
 
 namespace DeligneTorus
 
-/-- **The complex points of the Deligne torus are dense**: an element of `O(S)` vanishing at every
-complex point is zero. -/
-theorem eq_zero_of_forall_complexPoint_eq_zero {x : S}
-    (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = 0) : x = 0 := by
-  apply Algebra.TensorProduct.includeRight_injective (algebraMap ℝ ℂ).injective
-  rw [map_zero]
-  exact eq_zero_of_forall_realPoint_eq_zero _ fun f ↦ by
-    simpa using h (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f)
-
 /-- Two elements of `O(S)` with the same value at every complex point are equal. -/
 theorem ext_complexPoint {x y : S} (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = g.ofConv y) :
     x = y :=
-  sub_eq_zero.mp (eq_zero_of_forall_complexPoint_eq_zero fun g ↦ by rw [map_sub, h, sub_self])
+  Algebra.WeilRestriction.eq_of_forall_algHom_apply_eq fun f ↦
+    (algebraMap ℝ ℂ).injective (by
+      simpa using h (AlgHom.mapValue (Algebra.ofId ℝ ℂ) (toConv f)))
+
+/-- An element of `O(S)` vanishing at every complex point is zero. -/
+theorem eq_zero_of_forall_complexPoint_eq_zero {x : S}
+    (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = 0) : x = 0 :=
+  ext_complexPoint fun g ↦ (h g).trans (map_zero g.ofConv).symm
 
 /-- For an affine group `G` over any ring `k` mapping to `ℝ`, two homomorphisms `S → G_ℝ` agree
 if every coordinate function defined over `k` has the same value along both at all complex

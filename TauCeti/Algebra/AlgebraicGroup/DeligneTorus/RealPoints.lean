@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Coordinate
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Connected
-import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.ZariskiDense
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Coordinate
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 
 /-!
 # Zariski density of the real points of the Deligne torus
@@ -27,14 +27,14 @@ public section
 
 noncomputable section
 
-open TauCeti TauCeti.PointTopology
 open scoped TensorProduct
 
 namespace TauCeti.DeligneTorus
 
-private instance : ConnectedSpace (PrimeSpectrum S) :=
-  (Algebra.WeilRestriction.geometricallyConnectedCommHopfAlgProperty_multiplicativeGroup
-    (k := ℝ) (B := ℂ)).connectedSpace
+private theorem vanishingIdeal_realPoints :
+    HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (S →ₐ[ℝ] ℝ))) = ⊥ :=
+  HopfIdeal.vanishingIdeal_top_eq_bot_iff.mpr fun _ hx ↦
+    Algebra.WeilRestriction.eq_of_forall_algHom_apply_eq fun f ↦ (hx f).trans (map_zero f).symm
 
 /-- The real points are Zariski dense in the complexification of the Deligne torus.
 A regular function vanishing on all of them is zero. -/
@@ -42,7 +42,8 @@ theorem eq_zero_of_forall_realPoint_eq_zero (x : ℂ ⊗[ℝ] S)
     (h : ∀ f : WithConv (S →ₐ[ℝ] ℝ),
       (AlgHom.pointsBaseChange ℂ f).ofConv x = 0) :
     x = 0 :=
-  eq_zero_of_forall_eval_eq_zero_of_isOpen (U := ⊤) isOpen_univ x fun g _ ↦ h g
+  HopfIdeal.eq_zero_of_forall_eval_eq_zero_of_vanishingIdeal_eq_bot vanishingIdeal_realPoints x
+    fun g _ ↦ h g
 
 /-- Two `ℂ`-algebra maps to the complexified coordinate ring of the Deligne torus are equal
 if their specializations at every real point agree. For commutative `A` this determines an
@@ -53,7 +54,7 @@ theorem algHom_ext_realPoint {A : Type*} [Semiring A] [Algebra ℂ A]
       (AlgHom.pointsBaseChange ℂ f).ofConv.comp φ =
       (AlgHom.pointsBaseChange ℂ f).ofConv.comp ψ) :
     φ = ψ :=
-  algHom_ext_of_isOpen (U := ⊤) isOpen_univ fun g _ ↦ h g
+  HopfIdeal.algHom_ext_of_pointsBaseChange_eq vanishingIdeal_realPoints fun g _ ↦ h g
 
 local notation "B" => LaurentPolynomial ℂ ⊗[ℂ] LaurentPolynomial ℂ
 
