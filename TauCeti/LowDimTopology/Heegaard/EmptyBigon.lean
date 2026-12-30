@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.Rectangle
+import TauCeti.LowDimTopology.Heegaard.Bigon
 import TauCeti.LowDimTopology.Heegaard.Nice.NonSquareRegion
 import TauCeti.InformationTheory.Hamming
 
