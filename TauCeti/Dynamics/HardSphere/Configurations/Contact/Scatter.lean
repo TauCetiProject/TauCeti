@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Basic
 public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Normal
 public import TauCeti.Dynamics.HardSphere.Scattering.Matching
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Contact scattering and time reversal
@@ -24,16 +25,18 @@ contact keep their velocities. When the contacts are not a matching it is the id
 **reversal** is `ℛ(X, V) = (X, −σ_M V)` (`TauCeti.HardSphere.reversal`).
 
 For every diameter `ε`, `σ_M` and `ℛ` are involutions
-(`TauCeti.HardSphere.contactScatter_contactScatter`, `TauCeti.HardSphere.reversal_reversal`):
-when `0 < ε` and `ε` is below the injectivity radius the contact normals are unit vectors and each
-`σ_ν` is an involution; otherwise every contact normal is `0`, since the displacement at contact
-is `0` (`ε = 0`) or has no short lift (`ε` at least the injectivity radius), and `σ_0` is the
-identity. Hence `σ_M` commutes with the change of sign of the velocities
+(`TauCeti.HardSphere.contactScatter_contactScatter`, `TauCeti.HardSphere.reversal_reversal`): when
+`0 < ε` and `ε` is below the injectivity radius the contact normals are unit vectors and each `σ_ν`
+is an involution; otherwise every contact normal is `0`, since the displacement at contact is `0`
+(`ε = 0`) or has no short lift (`ε` at least the injectivity radius), and `σ_0` is the identity.
+Hence `σ_M` commutes with the change of sign of the velocities
 (`TauCeti.HardSphere.contactScatter_negVelocities`). Without contacts `σ_M` is the identity and
 `ℛ(X, V) = (X, −V)` (`TauCeti.HardSphere.contactScatter_of_contactPairs_eq_empty`,
-`TauCeti.HardSphere.reversal_of_contactPairs_eq_empty`). A common translation of the positions
-and a common boost of the velocities change no difference of positions or of velocities, so they
-commute with `σ_M` (`TauCeti.HardSphere.contactScatter_translatePositions`,
+`TauCeti.HardSphere.reversal_of_contactPairs_eq_empty`), and particles added without contacts do not
+change the scattering of the others (`TauCeti.HardSphere.contactScatter_append`). A common
+translation of the positions and a common boost of the velocities change no difference of positions
+or of velocities, so they commute with `σ_M`
+(`TauCeti.HardSphere.contactScatter_translatePositions`,
 `TauCeti.HardSphere.contactScatter_boostVelocities`).
 
 ## References
@@ -229,15 +232,39 @@ theorem contactScatter_negVelocities (ε : ℝ) (Z : Fin N → X × EuclideanSpa
     contactScatter_contactScatter] at h
   rw [← h, negVelocities_negVelocities]
 
+/-- If the normals of all contacts are zero, the contact scattering is the identity. -/
+private theorem contactScatter_eq_self {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
+    (h : ∀ i j, s(i, j) ∈ contactPairs ε Z → contactNormal d ε (Z i).1 (Z j).1 = 0) :
+    contactScatter d ε Z = Z := by
+  by_cases hM : IsContactMatching ε Z
+  · rw [contactScatter_of_isContactMatching hM]
+    funext i
+    by_cases hi : ∃ j, s(i, j) ∈ contactPairs ε Z
+    · simp [contactVelocity_def, matchingVelocityScatter_apply, partnerNormal_def,
+        h _ _ (mk_contactPartner_mem_contactPairs hi)]
+    · simp [contactVelocity_def,
+        matchingVelocityScatter_apply_of_fixed _ _ _ (contactPartner_of_not_exists hi)]
+  · exact contactScatter_of_not_isContactMatching hM
+
 /-- **Without contacts the contact scattering is the identity.** -/
 theorem contactScatter_of_contactPairs_eq_empty {ε : ℝ}
     {Z : Fin N → X × EuclideanSpace ℝ (Fin d)} (h : contactPairs ε Z = ∅) :
-    contactScatter d ε Z = Z := by
-  rw [contactScatter_of_isContactMatching
-    (isContactMatching_of_subsingleton (h ▸ Set.subsingleton_empty))]
-  funext i
-  rw [contactVelocity_def, matchingVelocityScatter_apply_of_fixed _ _ _
-    (contactPartner_of_contactPairs_eq_empty h i)]
+    contactScatter d ε Z = Z :=
+  contactScatter_eq_self fun i j hij ↦ by simp [h] at hij
+
+/-- For a diameter `ε ≤ 0` the contact scattering is the identity: there is no contact, or the
+contact normals are zero. -/
+theorem contactScatter_of_nonpos {ε : ℝ} (hε : ε ≤ 0) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
+    contactScatter d ε Z = Z :=
+  contactScatter_eq_self fun _ _ h ↦
+    contactNormal_eq_zero_of_nonpos hε (mk_mem_contactPairs.1 h).2
+
+/-- For a diameter that is not below the injectivity radius the contact scattering is the identity,
+since the short lift that defines the contact normals is then zero. -/
+theorem contactScatter_of_radius_le {ε : ℝ} (hρ : radius d X ≤ ENNReal.ofReal ε)
+    (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) : contactScatter d ε Z = Z :=
+  contactScatter_eq_self fun _ _ h ↦
+    contactNormal_eq_zero_of_radius_le hρ (mk_mem_contactPairs.1 h).2
 
 /-- **Without contacts the reversal reverses every velocity**: `ℛ(X, V) = (X, −V)`. -/
 theorem reversal_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
@@ -271,6 +298,44 @@ theorem contactScatter_comp (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (F
   · have hM' : ¬ IsContactMatching ε (Z ∘ e) := fun h ↦ hM <| by
       simpa [Function.comp_assoc] using h.comp e.symm
     rw [contactScatter_of_not_isContactMatching hM, contactScatter_of_not_isContactMatching hM']
+
+/-- **Added particles without contacts do not change the contact scattering**: if the contact pairs
+are those of the given particles, it scatters these as before and keeps the added ones. -/
+theorem contactScatter_append {ε : ℝ} {s m : ℕ} {Z : Fin s → X × EuclideanSpace ℝ (Fin d)}
+    {Z' : Fin m → X × EuclideanSpace ℝ (Fin d)}
+    (h : contactPairs ε (Fin.append Z Z') = Sym2.map (Fin.castAdd m) '' contactPairs ε Z) :
+    contactScatter d ε (Fin.append Z Z') = Fin.append (contactScatter d ε Z) Z' := by
+  by_cases hM : IsContactMatching ε Z
+  · have hM' := (isContactMatching_append_iff h).2 hM
+    have hp (i : Fin s) : contactPartner ε (Fin.append Z Z') (Fin.castAdd m i) =
+        Fin.castAdd m (contactPartner ε Z i) := by
+      by_cases hi : ∃ j, s(i, j) ∈ contactPairs ε Z
+      · exact contactPartner_eq_of_mem hM' (mk_castAdd_mem_contactPairs_append.2
+          (mk_contactPartner_mem_contactPairs hi))
+      · rw [contactPartner_of_not_exists hi, contactPartner_of_not_exists]
+        rintro ⟨a, ha⟩
+        rw [h] at ha
+        obtain ⟨q, hq, hqa⟩ := ha
+        induction q using Sym2.ind with
+        | mk k l =>
+          have hinj := Fin.castAdd_injective s m
+          rw [Sym2.map_mk, Sym2.eq_iff] at hqa
+          rcases hqa with ⟨hk, -⟩ | ⟨-, hl⟩
+          · exact hi ⟨l, hinj hk ▸ hq⟩
+          · exact hi ⟨k, Sym2.eq_swap ▸ hinj hl ▸ hq⟩
+    have hq (k : Fin m) : contactPartner ε (Fin.append Z Z') (Fin.natAdd s k) =
+        Fin.natAdd s k := by
+      refine contactPartner_of_not_exists ?_
+      rintro ⟨a, ha⟩
+      exact Sym2.notMem_of_mem_image_map (by simp [Fin.castAdd_ne_natAdd]) (h ▸ ha)
+        (Sym2.mem_mk_left _ _)
+    funext a
+    rw [contactScatter_of_isContactMatching hM', contactScatter_of_isContactMatching hM]
+    refine Fin.addCases (fun i ↦ ?_) (fun k ↦ ?_) a
+    · simp [contactVelocity_def, matchingVelocityScatter_apply, partnerNormal_def, hp]
+    · simp [contactVelocity_def, matchingVelocityScatter_apply_of_fixed _ _ _ (hq k)]
+  · rw [contactScatter_of_not_isContactMatching hM,
+      contactScatter_of_not_isContactMatching fun h' ↦ hM ((isContactMatching_append_iff h).1 h')]
 
 /-- **The reversal commutes with relabelling.** -/
 theorem reversal_comp (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))

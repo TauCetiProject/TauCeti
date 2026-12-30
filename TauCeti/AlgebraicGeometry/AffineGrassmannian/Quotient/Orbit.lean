@@ -39,10 +39,14 @@ not a positive loop.
   the point defined by `x` is `positiveLoopStabilizer x`.
 * `TauCeti.HopfAlgebra.mem_positiveLoopOrbit_iff`: the points of the orbit of `x` are those which
   become of the form `g x` over each of finitely many algebras with faithfully flat product.
+* `TauCeti.HopfAlgebra.loopGrassmannianProjection_app_mem_positiveLoopOrbit`: the classes of the
+  loops in the double coset of `x` for the positive loops lie in the orbit of `x`.
 * `TauCeti.HopfAlgebra.isSheaf_positiveLoopOrbit`: the orbit is an fpqc sheaf.
 * `TauCeti.HopfAlgebra.positiveLoopPerm_mem_positiveLoopOrbit_iff` and
   `TauCeti.HopfAlgebra.positiveLoopOrbit_le_iff`: the orbit is stable under positive loops, and it
   is the smallest fpqc subsheaf containing the points `g x`.
+* `TauCeti.HopfAlgebra.positiveLoopOrbit_le_positiveLoopOrbit_iff`: the orbit of `x` contains the
+  orbit of `y` exactly when it contains `y`.
 * `TauCeti.HopfAlgebra.mem_positiveLoopOrbit_obj_baseRing_iff_of_geometricallyConnected`: the
   rational points of the orbit of `x` lift to positive loops, if the stabilizer of `x` is
   geometrically connected.
@@ -145,6 +149,30 @@ theorem constPt_loopGrassmannianClass_mem_positiveLoopOrbit (x : WithConv (H →
   simpa only [map_one, Equiv.Perm.coe_one, id_eq] using
     positiveLoopPerm_constPt_loopGrassmannianClass_mem_positiveLoopOrbit x A 1
 
+/-- If a loop `y` over `A` lies in the double coset `L⁺G(A) x L⁺G(A)` of a loop `x` over `k`, then
+the class of `y` lies in the orbit of `x`. -/
+theorem loopGrassmannianProjection_app_mem_positiveLoopOrbit {x : WithConv (H →ₐ[k] k⸨X⸩)}
+    {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} {y : WithConv (H →ₐ[k] A.unop.unop⸨X⸩)}
+    (hy : y ∈ DoubleCoset.doubleCoset
+      (AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A.unop.unop)) x)
+      (AlgHom.mapValue (H := H) (HahnSeries.ofPowerSeriesAlg ℤ k :
+        A.unop.unop⟦X⟧ →ₐ[k] A.unop.unop⸨X⸩)).range
+      (AlgHom.mapValue (H := H) (HahnSeries.ofPowerSeriesAlg ℤ k :
+        A.unop.unop⟦X⟧ →ₐ[k] A.unop.unop⸨X⸩)).range) :
+    (loopGrassmannianProjection k H).app A (ULift.up y) ∈ (positiveLoopOrbit x).obj A := by
+  obtain ⟨_, ⟨g, rfl⟩, _, ⟨g', rfl⟩, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hy
+  have h : (loopGrassmannianProjection k H).app A (ULift.up
+      (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g *
+        AlgHom.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k A.unop.unop)) x)) ∈
+      (positiveLoopOrbit x).obj A := by
+    have h := positiveLoopPerm_constPt_loopGrassmannianClass_mem_positiveLoopOrbit x A g
+    rw [constPt_loopGrassmannianClass, loopGrassmannianClass_def] at h
+    rwa [← positiveLoopPerm_loopGrassmannianProjection_app]
+  -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  exact (loopGrassmannianProjection_app_eq_iff k H A _ _).mpr ⟨g', (positiveLoopToLoop_app_apply
+    k H _ g').trans (inv_mul_cancel_left _ _).symm⟩ ▸ h
+
 /-- **Minimality of the orbit.** The orbit of `x` is the smallest fpqc subsheaf of `Gr_G` which
 contains the points `g x` for all positive loops `g`. -/
 theorem positiveLoopOrbit_le_iff {x : WithConv (H →ₐ[k] k⸨X⸩)}
@@ -175,6 +203,17 @@ theorem positiveLoopPerm_mem_positiveLoopOrbit_iff {x : WithConv (H →ₐ[k] k�
   refine ⟨fun hz ↦ ?_, key g⟩
   have := key g⁻¹ hz
   rwa [← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel, map_one, Equiv.Perm.one_apply] at this
+
+/-- The orbit of `x` contains the orbit of `y` exactly when it contains the point `y`. -/
+theorem positiveLoopOrbit_le_positiveLoopOrbit_iff {x y : WithConv (H →ₐ[k] k⸨X⸩)} :
+    positiveLoopOrbit y ≤ positiveLoopOrbit x ↔
+      loopGrassmannianClass y ∈ (positiveLoopOrbit x).obj (op (op (.of k k))) := by
+  refine ⟨fun h ↦ h _ ?_, fun h ↦ (positiveLoopOrbit_le_iff (isSheaf_positiveLoopOrbit x)).mpr
+    fun A g ↦ (positiveLoopPerm_mem_positiveLoopOrbit_iff g).mpr ?_⟩
+  · simpa only [constPt_self] using
+      constPt_loopGrassmannianClass_mem_positiveLoopOrbit y (op (op (.of k k)))
+  · rw [constPt_def]
+    exact (positiveLoopOrbit x).map _ h
 
 /-- A point of the orbit of `x` over the nonzero base ring `k` is of the form `g x` over
 some nonzero `k`-algebra. -/

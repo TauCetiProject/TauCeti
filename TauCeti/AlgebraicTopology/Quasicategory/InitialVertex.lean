@@ -158,6 +158,12 @@ lemma nonempty_invStruct (hx : X.IsInitialVertex x) {x' : X _⦋0⦌}
 lemma map_iso (hx : X.IsInitialVertex x) (e : X ≅ Y) : Y.IsInitialVertex (e.hom.app _ x) :=
   IsTerminalVertex.map_iso hx (opFunctor.mapIso e)
 
+/-- Every edge between two initial vertices of a simplicial set is an equivalence. -/
+lemma isEquivalence {y : X _⦋0⦌} (hx : X.IsInitialVertex x)
+    (hy : X.IsInitialVertex y) (e : X.Edge x y) : e.IsEquivalence := by
+  obtain ⟨i⟩ := hx.nonempty_invStruct hy e
+  exact i.isEquivalence
+
 end IsInitialVertex
 
 /-- Initial vertices correspond under isomorphisms of simplicial sets. -/
