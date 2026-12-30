@@ -26,6 +26,7 @@ variable {C : Type uC} [Category.{vC} C] [HasColimitsOfShape J C]
 
 /-- The ordinary colimit unit composed with the constant image of a cocone's induced map is the
 cocone itself. -/
+@[reassoc (attr := simp)]
 lemma colimConstAdj_unit_comp_const_map_desc {F : J ⥤ C} (c : Cocone F) :
     (colimConstAdj (J := J) (C := C)).unit.app F ≫
       (Functor.const J).map (colimit.desc F c) = c.ι := by
