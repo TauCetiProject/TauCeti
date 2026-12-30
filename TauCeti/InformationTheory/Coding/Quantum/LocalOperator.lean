@@ -77,6 +77,12 @@ variable {ι : Type*} [Fintype ι]
 def univConfigEquiv : (↥(Finset.univ : Finset ι) → ZMod 2) ≃ (ι → ZMod 2) :=
   (Equiv.subtypeUnivEquiv Finset.mem_univ).arrowCongr (.refl _)
 
+/-- Evaluating `TauCeti.univConfigEquiv` reads the configuration at `⟨i, Finset.mem_univ i⟩`. -/
+@[simp]
+theorem univConfigEquiv_apply (s : ↥(Finset.univ : Finset ι) → ZMod 2) (i : ι) :
+    univConfigEquiv s i = s ⟨i, Finset.mem_univ i⟩ :=
+  (rfl)
+
 /-- A configuration of the whole register, read on the region `Finset.univ` and restricted to `A`,
 is its restriction to `A`. -/
 private theorem restrict₂_univConfigEquiv_symm (A : Finset ι) (s : ι → ZMod 2) :
@@ -85,7 +91,8 @@ private theorem restrict₂_univConfigEquiv_symm (A : Finset ι) (s : ι → ZMo
   (rfl)
 
 /-- A configuration of the whole register, read on the region `Finset.univ`. -/
-private theorem univConfigEquiv_symm_apply (s : ι → ZMod 2) (i : ↥(Finset.univ : Finset ι)) :
+@[simp]
+theorem univConfigEquiv_symm_apply (s : ι → ZMod 2) (i : ↥(Finset.univ : Finset ι)) :
     univConfigEquiv.symm s i = s i :=
   (rfl)
 

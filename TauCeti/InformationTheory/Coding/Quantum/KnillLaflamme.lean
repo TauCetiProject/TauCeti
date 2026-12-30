@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
@@ -162,6 +165,76 @@ theorem isDetectable_of_finrank_le_one (hQ : finrank ℂ Q ≤ 1) (E : Matrix ι
   · simp [dotProduct_star_self_eq_zero.mp hv0]
   · simp only [star_smul, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
     field_simp
+
+/-- Reindexing along an equivalence `e : β ≃ α` preserves `Submodule.IsDetectable`. -/
+theorem isDetectable_submatrix_iff {α β : Type*} [Fintype α] [Fintype β]
+    (e : β ≃ α) (Q : Submodule ℂ (α → ℂ)) (E : Matrix α α ℂ) :
+    (Q.map (LinearEquiv.funCongrLeft ℂ ℂ e).toLinearMap).IsDetectable (E.submatrix e e) ↔
+      Q.IsDetectable E := by
+  have hfun (ψ : α → ℂ) : LinearEquiv.funCongrLeft ℂ ℂ e ψ = ψ ∘ e := by
+    rw [LinearEquiv.funCongrLeft_apply]
+    exact funext (LinearMap.funLeft_apply ℂ ℂ e ψ)
+  have hdot (ψ φ : α → ℂ) :
+      star (ψ ∘ e) ⬝ᵥ ((E.submatrix e e) *ᵥ (φ ∘ e)) = star ψ ⬝ᵥ (E *ᵥ φ) :=
+    Matrix.comp_equiv_symm_dotProduct_reindex_mulVec e.symm e.symm E (star ψ) φ
+  have hdot₀ (ψ φ : α → ℂ) : star (ψ ∘ e) ⬝ᵥ (φ ∘ e) = star ψ ⬝ᵥ φ :=
+    comp_equiv_dotProduct_comp_equiv (star ψ) φ e
+  simp only [isDetectable_iff, Submodule.mem_map, LinearEquiv.coe_toLinearMap, hfun]
+  constructor
+  · rintro ⟨c, hc⟩
+    exact ⟨c, fun ψ hψ φ hφ => by
+      have := hc (ψ ∘ e) ⟨ψ, hψ, rfl⟩ (φ ∘ e) ⟨φ, hφ, rfl⟩
+      rwa [hdot, hdot₀] at this⟩
+  · rintro ⟨c, hc⟩
+    refine ⟨c, ?_⟩
+    rintro _ ⟨ψ, hψ, rfl⟩ _ ⟨φ, hφ, rfl⟩
+    rw [hdot, hdot₀]
+    exact hc ψ hψ φ hφ
+
+/-- On a subspace spanned by a set `S`, `E` is detectable with scalar `c` if
+`⟨u, E w⟩ = c ⟨u, w⟩` for all `u, w ∈ S`. -/
+theorem isDetectable_span_of_forall {α : Type*} [Fintype α] {S : Set (α → ℂ)}
+    {E : Matrix α α ℂ} {c : ℂ}
+    (h : ∀ u ∈ S, ∀ w ∈ S, star u ⬝ᵥ (E *ᵥ w) = c * (star u ⬝ᵥ w)) :
+    (Submodule.span ℂ S).IsDetectable E := by
+  classical
+  let J : Matrix α α ℂ := E - c • 1
+  refine isDetectable_iff.2 ⟨c, fun ψ hψ φ hφ => ?_⟩
+  have h0 : star ψ ⬝ᵥ (J *ᵥ φ) = 0 :=
+    Matrix.star_dotProduct_eq_zero_of_mem_span (fun u hu =>
+      Matrix.dotProduct_mulVec_eq_zero_of_mem_span (fun w hw => by
+        simp [J, sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, h u hu w hw]) hφ) hψ
+  simpa [J, sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, sub_eq_zero] using h0
+
+/-- On the range of a star projection `P`, detectability of `E` is equivalent to
+`P * E * P = c • P`. -/
+theorem _root_.IsStarProjection.isDetectable_range_iff {α : Type*} [Fintype α]
+    {P : Matrix α α ℂ} (hP : IsStarProjection P) (E : Matrix α α ℂ) :
+    (LinearMap.range (Matrix.mulVecLin P)).IsDetectable E ↔ ∃ c : ℂ, P * E * P = c • P := by
+  have hPh : Pᴴ = P := hP.isSelfAdjoint.star_eq
+  rw [isDetectable_iff]
+  constructor
+  · rintro ⟨c, hc⟩
+    refine ⟨c, Matrix.ext_iff_mulVec.2 fun v => ?_⟩
+    have hdot (u : α → ℂ) : star u ⬝ᵥ ((P * E * P - c • P) *ᵥ v) = 0 := by
+      have h1 := hc (P *ᵥ u) ⟨u, rfl⟩ (P *ᵥ v) ⟨v, rfl⟩
+      have hPu : star (P *ᵥ u) ⬝ᵥ (E *ᵥ (P *ᵥ v)) = star u ⬝ᵥ ((P * E * P) *ᵥ v) := by
+        rw [Matrix.star_mulVec_dotProduct, hPh, mulVec_mulVec, mulVec_mulVec]
+      have hP0 : star (P *ᵥ u) ⬝ᵥ (P *ᵥ v) = star u ⬝ᵥ (P *ᵥ v) := by
+        rw [Matrix.star_mulVec_dotProduct, hPh, mulVec_mulVec, hP.isIdempotentElem.eq]
+      rw [hPu, hP0] at h1
+      rw [sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, smul_eq_mul, h1, sub_self]
+    exact sub_eq_zero.1 (by rw [← sub_mulVec]; exact dotProduct_star_self_eq_zero.1 (hdot _))
+  · rintro ⟨c, hc⟩
+    refine ⟨c, ?_⟩
+    rintro _ ⟨u, rfl⟩ _ ⟨v, rfl⟩
+    calc star (P *ᵥ u) ⬝ᵥ (E *ᵥ (P *ᵥ v))
+        = star u ⬝ᵥ ((P * E * P) *ᵥ v) := by
+            rw [Matrix.star_mulVec_dotProduct, hPh, mulVec_mulVec, mulVec_mulVec]
+      _ = star u ⬝ᵥ ((c • P) *ᵥ v) := by rw [hc]
+      _ = c * (star (P *ᵥ u) ⬝ᵥ (P *ᵥ v)) := by
+            rw [smul_mulVec, dotProduct_smul, smul_eq_mul, Matrix.star_mulVec_dotProduct, hPh,
+              mulVec_mulVec, hP.isIdempotentElem.eq]
 
 /-! ### Auxiliary constructions for the Knill–Laflamme theorem -/
 

@@ -27,6 +27,8 @@ the Hamming weights of `a` and `b`: on one qubit, `X(1) Z(1)` has weight `1`.
 * `TauCeti.pauliWeight_eq_hammingNorm`: the weight is the Hamming weight of `i ↦ (a i, b i)`.
 * `TauCeti.pauliWeight_eq_zero_iff`, `TauCeti.pauliWeight_le_card`: the weight is zero exactly for
   the identity, and is at most the number of qubits.
+* `TauCeti.exists_eq_zero_or_single_of_pauliWeight_eq_one`: a weight-`1` Pauli label pair is
+  supported on a single qubit.
 * `TauCeti.pauliWeight_le_card_of_forall_notMem`: a Pauli operator supported in a set `A` of
   qubits has weight at most `|A|`.
 * `TauCeti.pauliWeight_add_le`: the weight of `X(a + a') Z(b + b')`, which is the product of
@@ -71,6 +73,30 @@ theorem pauliWeight_eq_hammingNorm (a b : ι → ZMod 2) :
 theorem pauliWeight_eq_zero_iff {a b : ι → ZMod 2} : pauliWeight a b = 0 ↔ a = 0 ∧ b = 0 := by
   rw [pauliWeight_eq_hammingNorm, hammingNorm_eq_zero]
   simp [funext_iff, forall_and]
+
+/-- A weight-`1` Pauli label pair `(a, b)` is supported on a single qubit `p`. -/
+theorem exists_eq_zero_or_single_of_pauliWeight_eq_one [DecidableEq ι] {a b : ι → ZMod 2}
+    (hab : pauliWeight a b = 1) :
+    ∃ p : ι, (a = 0 ∨ a = Pi.single p 1) ∧ (b = 0 ∨ b = Pi.single p 1) := by
+  rw [pauliWeight_eq_hammingNorm, hammingNorm_eq_one_iff_exists_eq_single] at hab
+  obtain ⟨p, ⟨x, y⟩, -, hxy⟩ := hab
+  refine ⟨p, ?_, ?_⟩
+  · have ha : a = Pi.single p x := funext fun q => by
+      have := congrArg Prod.fst (congrFun hxy q)
+      by_cases hq : q = p
+      · subst hq; simpa using this
+      · simpa [hq] using this
+    fin_cases x
+    · exact Or.inl (by rw [ha]; exact Pi.single_zero p)
+    · exact Or.inr ha
+  · have hb : b = Pi.single p y := funext fun q => by
+      have := congrArg Prod.snd (congrFun hxy q)
+      by_cases hq : q = p
+      · subst hq; simpa using this
+      · simpa [hq] using this
+    fin_cases y
+    · exact Or.inl (by rw [hb]; exact Pi.single_zero p)
+    · exact Or.inr hb
 
 /-- The identity `X(0) Z(0)` has weight zero. -/
 theorem pauliWeight_zero_zero : pauliWeight (0 : ι → ZMod 2) 0 = 0 :=

@@ -243,6 +243,40 @@ theorem inclusion_mul_inclusion_apply {Λ₁ Λ₂ : Finset L} (h₁ : Λ₁ ⊆
       simp only [this, ↓reduceIte, zero_mul]
   · simp
 
+/-- Every matrix unit on `Λ₁ ∪ Λ₂` (for disjoint `Λ₁, Λ₂ ⊆ Λ`) factors as a product of an
+operator supported on `Λ₁` and an operator supported on `Λ₂`. -/
+theorem inclusion_union_single {Λ₁ Λ₂ : Finset L} (h₁ : Λ₁ ⊆ Λ) (h₂ : Λ₂ ⊆ Λ) (hd : Disjoint Λ₁ Λ₂)
+    (σ τ : ↥(Λ₁ ∪ Λ₂) → S) :
+    inclusion (Finset.union_subset h₁ h₂) (Matrix.single σ τ (1 : R)) =
+      inclusion h₁ (Matrix.single (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left σ)
+        (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left τ) (1 : R)) *
+      inclusion h₂ (Matrix.single (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right σ)
+        (Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right τ) (1 : R)) := by
+  ext ρ η
+  rw [inclusion_apply, inclusion_mul_inclusion_apply h₁ h₂ hd]
+  have hoff : (∀ i : ↥Λ, (i : L) ∉ Λ₁ ∪ Λ₂ → ρ i = η i) ↔
+      ∀ i : ↥Λ, (i : L) ∉ Λ₁ → (i : L) ∉ Λ₂ → ρ i = η i := by
+    simp only [Finset.mem_union, not_or, and_imp]
+  have hres (ξ : ↥Λ → S) (ζ : ↥(Λ₁ ∪ Λ₂) → S) :
+      ζ = Finset.restrict₂ (π := fun _ => S) (Finset.union_subset h₁ h₂) ξ ↔
+        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left ζ =
+          Finset.restrict₂ (π := fun _ => S) h₁ ξ ∧
+        Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right ζ =
+          Finset.restrict₂ (π := fun _ => S) h₂ ξ :=
+    ⟨by rintro rfl; exact ⟨rfl, rfl⟩, fun h =>
+      Finset.restrict₂_union_ext (π := fun _ => S) (s := Λ₁) (t := Λ₂) h.1 h.2⟩
+  refine if_congr hoff ?_ rfl
+  simp only [Matrix.single_apply, mul_ite, mul_one, mul_zero, hres]
+  by_cases ha : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left σ =
+      Finset.restrict₂ (π := fun _ => S) h₁ ρ <;>
+    by_cases hb : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right σ =
+      Finset.restrict₂ (π := fun _ => S) h₂ ρ <;>
+    by_cases hc : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_left τ =
+      Finset.restrict₂ (π := fun _ => S) h₁ η <;>
+    by_cases he : Finset.restrict₂ (π := fun _ => S) Finset.subset_union_right τ =
+      Finset.restrict₂ (π := fun _ => S) h₂ η <;>
+    simp [ha, hb, hc, he]
+
 /-- Observables localized in disjoint regions commute. -/
 theorem commute_inclusion_inclusion {Λ₁ Λ₂ : Finset L} (h₁ : Λ₁ ⊆ Λ) (h₂ : Λ₂ ⊆ Λ)
     (hd : Disjoint Λ₁ Λ₂) (x : Matrix (Λ₁ → S) (Λ₁ → S) R) (y : Matrix (Λ₂ → S) (Λ₂ → S) R) :

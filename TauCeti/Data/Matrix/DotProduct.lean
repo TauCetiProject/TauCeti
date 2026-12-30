@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Pi
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -280,6 +281,13 @@ theorem indicator_one_dotProduct {R : Type*} [NonAssocSemiring R] (s : Finset m)
     (s : Set m).indicator 1 ⬝ᵥ x = ∑ i ∈ s, x i := by
   classical
   simp [dotProduct, Set.indicator_apply, Finset.sum_ite_mem]
+
+/-- Taking `star` of an indicator function applies `star` to the values. -/
+@[simp]
+theorem _root_.Set.star_indicator {α R : Type*} [AddMonoid R] [StarAddMonoid R]
+    (s : Set α) (f : α → R) : star (s.indicator f) = s.indicator (star f) := by
+  funext x
+  by_cases hx : x ∈ s <;> simp [hx]
 
 /-- The characteristic vector of a finset `s` pairs with the all-ones vector to `#s`. -/
 theorem indicator_one_dotProduct_one {R : Type*} [NonAssocSemiring R] (s : Finset m) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Fable 5, Codex
 -/
 module
 
+public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
@@ -15,6 +16,8 @@ import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
@@ -998,6 +1001,23 @@ theorem IsIdempotentElem.rank_add [Fintype m] {p q : Matrix m m K}
   have hcard := IsIdempotentElem.rank_one_sub_add_rank (hp.add hq (by simp [hpq, hqp]))
   rw [← sub_sub] at hcard
   have := rank_add_le p q
+  omega
+
+/-- If `q` and `p` are star projections over a star field with `q * p = q` and `q ≠ p`, then
+`q.rank < p.rank`. -/
+theorem _root_.IsStarProjection.rank_lt_of_mul_eq_left {R m : Type*} [Field R] [StarRing R]
+    [Fintype m] {p q : Matrix m m R} (hq : IsStarProjection q) (hp : IsStarProjection p)
+    (hqp : q * p = q) (hne : q ≠ p) : q.rank < p.rank := by
+  classical
+  have hsub : IsStarProjection (p - q) := hq.sub_of_mul_eq_left hp hqp
+  have hq_sub : q * (p - q) = 0 := hq.isIdempotentElem.mul_sub_eq_zero_of_mul_eq_self hqp
+  have hpq : p * q = q := hq.isSelfAdjoint.mul_eq_right_of_mul_eq_left hp.isSelfAdjoint hqp
+  have hsub_q : (p - q) * q = 0 := hq.isIdempotentElem.sub_mul_eq_zero_of_mul_eq_self hpq
+  have hrank : p.rank = q.rank + (p - q).rank := by
+    simpa only [add_sub_cancel] using
+      IsIdempotentElem.rank_add hq.isIdempotentElem hsub.isIdempotentElem hq_sub hsub_q
+  have hpos : 0 < (p - q).rank :=
+    Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp (sub_ne_zero.mpr hne.symm))
   omega
 
 /-- The rank of a sum of orthogonal idempotent matrices is the sum of their ranks: the range of

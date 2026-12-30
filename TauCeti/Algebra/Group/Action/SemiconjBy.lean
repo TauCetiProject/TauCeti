@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Group.Basic
+public import Mathlib.Algebra.Group.Commute.Defs
 public import Mathlib.Algebra.Group.Units.Defs
 
 /-!
@@ -25,6 +26,8 @@ When the scalars form a group, a unit `u` with `u * v = c • (v * u)` also has
 
 * `TauCeti.mul_mul_eq_smul_of_mul_eq_smul_right`: closure under multiplication in the right factor.
 * `TauCeti.mul_mul_eq_smul_of_mul_eq_smul_left`: closure under multiplication in the left factor.
+* `TauCeti.mul_mul_mul_eq_mul_smul_of_commute`: compressing a commuting product of two elements
+  that compress to scalars gives the product of the scalars.
 * `TauCeti.inv_mul_eq_smul_of_mul_eq_smul_left`: closure under inversion of a unit left factor.
 * `TauCeti.zpow_mul_eq_smul_of_mul_eq_smul_left`: closure under integer powers of a unit left
   factor.
@@ -56,6 +59,31 @@ theorem mul_mul_eq_smul_of_mul_eq_smul_left {a c b : α} {s t : M}
     a * c * b = a * (c * b) := mul_assoc a c b
     _ = t • (a * b * c) := by rw [hc, mul_smul_comm, mul_assoc]
     _ = (t * s) • (b * (a * c)) := by rw [ha, smul_mul_assoc, ← smul_assoc, smul_eq_mul, mul_assoc]
+
+omit [SMulCommClass M α α] in
+/-- Multiplicative compression of a commuting product: if `p = p₁ * p₂` with `p₁` and `p₂`
+commuting and absorbed by `p`, `x` commutes with `p₂`, `y` commutes with `p₁`, and
+`p * x * p = c₁ • p`, `p * y * p = c₂ • p`, then `p * (x * y) * p = (c₁ * c₂) • p`. -/
+theorem mul_mul_mul_eq_mul_smul_of_commute {p p₁ p₂ x y : α} {c₁ c₂ : M}
+    (hp : p = p₁ * p₂) (hcomm : Commute p₁ p₂) (hp₁ : p * p₁ = p) (hp₂ : p * p₂ = p)
+    (hx : Commute x p₂) (hy : Commute p₁ y)
+    (hc₁ : p * x * p = c₁ • p) (hc₂ : p * y * p = c₂ • p) :
+    p * (x * y) * p = (c₁ * c₂) • p := by
+  have hp' : p₂ * p₁ = p := hcomm.symm.eq.trans hp.symm
+  have h1 : p * x * p₁ = p * x * p := by
+    calc p * x * p₁ = p * p₂ * x * p₁ := by rw [hp₂]
+      _ = p * x * (p₂ * p₁) := by rw [mul_assoc p p₂ x, hx.symm.eq]; simp only [mul_assoc]
+      _ = p * x * p := by rw [hp']
+  have h2 : p * y * p₂ = p * y * p := by
+    calc p * y * p₂ = p * p₁ * y * p₂ := by rw [hp₁]
+      _ = p * y * (p₁ * p₂) := by rw [mul_assoc p p₁ y, hy.eq]; simp only [mul_assoc]
+      _ = p * y * p := by rw [← hp]
+  calc p * (x * y) * p
+      = p * (x * y) * (p₁ * p₂) := by rw [← hp]
+    _ = p * x * (y * p₁) * p₂ := by simp only [mul_assoc]
+    _ = (p * x * p₁) * (y * p₂) := by rw [hy.symm.eq]; simp only [mul_assoc]
+    _ = c₁ • (p * y * p₂) := by rw [h1, hc₁, smul_mul_assoc, mul_assoc]
+    _ = (c₁ * c₂) • p := by rw [h2, hc₂, ← smul_assoc, smul_eq_mul]
 
 section Units
 

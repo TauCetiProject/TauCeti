@@ -31,6 +31,10 @@ are traces, and its range consists of the column-stacked matrices `U * X * Vᵀ`
   without the transpose.
 * `Matrix.star_vec_dotProduct_kronecker_mulVec_vec`: the trace formula for the sesquilinear form
   of `V ⊗ₖ U` on vectorized matrices.
+* `Matrix.vec_transpose_of_curry`: vectorizing the transpose of `Matrix.of (Function.curry ψ)`
+  recovers `ψ`.
+* `Matrix.star_dotProduct_kronecker_one_mulVec`, `Matrix.star_dotProduct_one_kronecker_mulVec`:
+  trace formulas for `O ⊗ₖ 1` and `1 ⊗ₖ O` acting on bipartite vectors `α × β → R`.
 * `Matrix.range_kronecker_mulVec`: the range of `B ⊗ₖ A` on vectorized matrices consists of the
   vectorizations of `A * X * Bᵀ`.
 * `Matrix.vec_sub_mem_range_kronecker_mulVec_iff`: `vec (X - M)` lies in the range of `V ⊗ₖ U`
@@ -173,6 +177,47 @@ theorem star_vec_dotProduct_kronecker_mulVec_vec [NonUnitalCommSemiring R] [Star
     star A.vec ⬝ᵥ (V ⊗ₖ U) *ᵥ B.vec = (Aᴴ * U * B * Vᵀ).trace := by
   rw [Matrix.kronecker_mulVec_vec, Matrix.star_vec_dotProduct_vec]
   simp only [Matrix.mul_assoc]
+
+/-- Vectorizing the transpose of the coefficient matrix `Matrix.of (Function.curry ψ)` recovers
+the bipartite vector `ψ`. -/
+theorem vec_transpose_of_curry {α β : Type*} (ψ : α × β → R) :
+    (of (Function.curry ψ))ᵀ.vec = ψ := by
+  ext ⟨a, b⟩
+  rfl
+
+/-- Matrix element of `O ⊗ₖ 1` on bipartite vectors as a trace against the reduced matrix
+`M_φ * M_ψᴴ`. -/
+theorem star_dotProduct_kronecker_one_mulVec {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
+    [CommSemiring R] [Star R] (O : Matrix α α R) (ψ φ : α × β → R) :
+    star ψ ⬝ᵥ ((O ⊗ₖ (1 : Matrix β β R)) *ᵥ φ) =
+      (O * (of (Function.curry φ) * (of (Function.curry ψ))ᴴ)).trace := by
+  let Mψ : Matrix α β R := of (Function.curry ψ)
+  let Mφ : Matrix α β R := of (Function.curry φ)
+  have h := star_vec_dotProduct_kronecker_mulVec_vec Mψᵀ (1 : Matrix β β R) Mφᵀ O
+  calc star ψ ⬝ᵥ ((O ⊗ₖ (1 : Matrix β β R)) *ᵥ φ)
+      = star Mψᵀ.vec ⬝ᵥ ((O ⊗ₖ (1 : Matrix β β R)) *ᵥ Mφᵀ.vec) := by
+          rw [vec_transpose_of_curry, vec_transpose_of_curry]
+    _ = (O * (Mφ * Mψᴴ)).trace := by
+          rw [h, Matrix.mul_one, ← trace_transpose, transpose_mul, transpose_mul,
+            transpose_transpose, transpose_transpose,
+            conjTranspose_transpose_eq_transpose_conjTranspose, transpose_transpose]
+
+/-- Matrix element of `1 ⊗ₖ O` on bipartite vectors as a trace against the reduced matrix
+`M_ψᴴ * M_φ`. -/
+theorem star_dotProduct_one_kronecker_mulVec {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α]
+    [CommSemiring R] [Star R] (O : Matrix β β R) (ψ φ : α × β → R) :
+    star ψ ⬝ᵥ (((1 : Matrix α α R) ⊗ₖ O) *ᵥ φ) =
+      (((of (Function.curry ψ))ᴴ * of (Function.curry φ)) * Oᵀ).trace := by
+  let Mψ : Matrix α β R := of (Function.curry ψ)
+  let Mφ : Matrix α β R := of (Function.curry φ)
+  have h := star_vec_dotProduct_kronecker_mulVec_vec Mψᵀ O Mφᵀ (1 : Matrix α α R)
+  calc star ψ ⬝ᵥ (((1 : Matrix α α R) ⊗ₖ O) *ᵥ φ)
+      = star Mψᵀ.vec ⬝ᵥ (((1 : Matrix α α R) ⊗ₖ O) *ᵥ Mφᵀ.vec) := by
+          rw [vec_transpose_of_curry, vec_transpose_of_curry]
+    _ = ((Mψᴴ * Mφ) * Oᵀ).trace := by
+          rw [h, transpose_one, Matrix.mul_one, ← trace_transpose, transpose_mul, transpose_mul,
+            transpose_transpose, conjTranspose_transpose_eq_transpose_conjTranspose,
+            transpose_transpose, trace_mul_comm, Matrix.mul_assoc, trace_mul_comm]
 
 /-- Two matrices acting on column-stacked matrices agree when their sesquilinear forms agree on
 all column-stacked matrices. -/

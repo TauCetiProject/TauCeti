@@ -98,6 +98,7 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 * `Matrix.IsHermitian.sum_smul_cfc_indicator_eq_cfc`, `Matrix.IsHermitian.sum_smul_cfc_indicator`:
   the spectral decompositions `cfc f A = ∑ c, f c • cfc ({c}.indicator 1) A` and
   `A = ∑ c, c • cfc ({c}.indicator 1) A` over the eigenvalues `c` of `A`;
+* `Matrix.IsHermitian.mul_cfc_indicator_eq_smul`: each spectral projection is an eigenprojection;
 * `Matrix.IsHermitian.toEuclideanLin_cfc_indicator` — the Euclidean operator of
   `cfc (Ω.indicator 1) A` is the orthogonal projection onto the point-spectral subspace
   `Module.End.pointSpectralSubspace A.toEuclideanLin Ω`;
@@ -563,6 +564,22 @@ matrix `A`, weighted by the eigenvalues `c`, sum to `A`. -/
 theorem IsHermitian.sum_smul_cfc_indicator (hA : A.IsHermitian) :
     ∑ c ∈ Finset.univ.image hA.eigenvalues, c • cfc (Set.indicator {c} (1 : ℝ → ℝ)) A = A :=
   (hA.sum_smul_cfc_indicator_eq_cfc fun x ↦ x).trans (cfc_id' ℝ A hA.isSelfAdjoint)
+
+/-- A spectral projection `cfc ({μ}.indicator 1) A` of a Hermitian matrix `A` is an
+eigenprojection for the eigenvalue `μ`. -/
+theorem IsHermitian.mul_cfc_indicator_eq_smul (hA : A.IsHermitian) (μ : ℝ) :
+    A * cfc (Set.indicator {μ} (1 : ℝ → ℝ)) A = μ • cfc (Set.indicator {μ} (1 : ℝ → ℝ)) A := by
+  have hc (g : ℝ → ℝ) : ContinuousOn g (spectrum ℝ A) :=
+    (hA.spectrum_real_eq_range_eigenvalues ▸ Set.finite_range hA.eigenvalues).continuousOn g
+  calc A * cfc (Set.indicator {μ} (1 : ℝ → ℝ)) A
+      = cfc (fun t : ℝ => t) A * cfc (Set.indicator {μ} (1 : ℝ → ℝ)) A := by
+          rw [cfc_id' ℝ A hA.isSelfAdjoint]
+    _ = cfc (fun t : ℝ => t * Set.indicator {μ} (1 : ℝ → ℝ) t) A :=
+          (_root_.cfc_mul (R := ℝ) (fun t : ℝ => t) (Set.indicator {μ} (1 : ℝ → ℝ)) A
+            (hc _) (hc _)).symm
+    _ = cfc (fun t : ℝ => μ * Set.indicator {μ} (1 : ℝ → ℝ) t) A :=
+          cfc_congr fun t _ => by by_cases ht : t = μ <;> simp [ht]
+    _ = μ • cfc (Set.indicator {μ} (1 : ℝ → ℝ)) A := cfc_const_mul μ _ A (hc _)
 
 end Matrix
 

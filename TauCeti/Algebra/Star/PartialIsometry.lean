@@ -30,6 +30,9 @@ The Hilbert-space characterizations are in
 
 * `IsStarPartialIsometry.of_star_mul_self_eq`: in a ring with a proper star, `u` is a partial
   isometry once `star u * u` equals a star projection.
+* `IsStarProjection.mul_right_of_star_mul_self_eq` and
+  `IsStarProjection.mul_star_of_star_mul_self_eq`: if `star u * u = f` for a star projection `f`,
+  then `u * f = u` and `f * star u = star u`.
 * `IsStarPartialIsometry.mul_star_self_le_of_mul_eq_self` and
   `IsStarPartialIsometry.star_mul_self_le_of_mul_eq_self`: the final and initial projections of
   a partial isometry `u` lie below any star projection fixing `u` on the left and on the right.
@@ -96,6 +99,19 @@ partial isometry. -/
 theorem of_star_mul_self_eq [NonUnitalRing R] [StarRing R] [IsProperStar R]
     {u p : R} (hp : IsStarProjection p) (h : star u * u = p) : IsStarPartialIsometry u :=
   isStarPartialIsometry_iff_isStarProjection_star_mul_self.mpr (h ▸ hp)
+
+/-- In a ring with a proper star, if `star u * u = f` for a star projection `f`, then
+`u * f = u`. -/
+theorem _root_.IsStarProjection.mul_right_of_star_mul_self_eq [NonUnitalRing R] [StarRing R]
+    [IsProperStar R] {u f : R} (hf : IsStarProjection f) (h : star u * u = f) : u * f = u := by
+  simpa [h] using (of_star_mul_self_eq hf h).mul_star_mul_self_assoc
+
+/-- In a ring with a proper star, if `star u * u = f` for a star projection `f`, then
+`f * star u = star u`. -/
+theorem _root_.IsStarProjection.mul_star_of_star_mul_self_eq [NonUnitalRing R] [StarRing R]
+    [IsProperStar R] {u f : R} (hf : IsStarProjection f) (h : star u * u = f) :
+    f * star u = star u := by
+  simpa [h] using (of_star_mul_self_eq hf h).star_mul_mul_star_self
 
 /-- In a star-ordered ring with a proper star, a star projection `p` fixing a partial isometry `u`
 on the left lies above its final projection: `p * u = u` implies `u * star u ≤ p`. -/
