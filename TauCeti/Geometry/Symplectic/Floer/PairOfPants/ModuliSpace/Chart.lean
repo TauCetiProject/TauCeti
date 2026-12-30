@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FiberChart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Index
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame.Chart.Coefficient
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame.Orbit
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame.Chart
 
 /-!
 # Charts along a Floer pair of pants with uniform coefficients
@@ -33,11 +32,10 @@ properties.
   (`TauCeti.SmoothTwoForm.IsFloerPairOfPants.index`).
 
 The chart is the exponential chart `Φ z y = exp_{u z} (χ z y)` of a Riemannian metric on `M` in a
-unitary frame `χ` along `u` which, far out on every end, is a unitary frame near the orbit
-(`TauCeti.SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame`). In it the
-second derivatives of the coefficients in the fibre are bounded on `S`
-(`TauCeti.Floer.IsPairOfPantsFrame.exists_forall_norm_iteratedFDeriv_riemannianExpChart_le`), so the
-first derivatives are uniformly Lipschitz.
+unitary frame `χ` along `u` which, far out on every end, is a unitary frame near the orbit, and in
+which the second derivatives of the coefficients in the fibre are bounded on `S`
+(`TauCeti.SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_forall_norm_iteratedFDeriv_le`), so
+the first derivatives are uniformly Lipschitz.
 
 ## References
 
@@ -112,24 +110,6 @@ structure IsFloerPairOfPantsChart (σ : SmoothTwoForm I M) (K : ℂ → M → �
 
 end Definition
 
-/-- The coefficient field of the linearized operator depends on the map and the frame only through
-the frame as a family of maps into the tangent bundle. -/
-private theorem floerFrameConformalJetCoeff_congr {E G M : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace G] {I : ModelWithCorners ℝ E G}
-    [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] (σ : SmoothTwoForm I M)
-    (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) (ρ : ℝ × ℝ → ℝ)
-    (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) (Ks Kt : ℝ × ℝ → M → ℝ)
-    {u u' : ℝ × ℝ → M} {χ : ∀ z, F →L[ℝ] TangentSpace I (u z)}
-    {χ' : ∀ z, F →L[ℝ] TangentSpace I (u' z)}
-    (h : ∀ z v, (⟨u' z, χ' z v⟩ : TangentBundle I M) = ⟨u z, χ z v⟩) :
-    σ.floerFrameConformalJetCoeff cov ρ J Ks Kt u' χ' =
-      σ.floerFrameConformalJetCoeff cov ρ J Ks Kt u χ := by
-  obtain rfl : u' = u := funext fun z ↦ congrArg TotalSpace.proj (h z 0)
-  obtain rfl : χ' = χ := funext fun z ↦ ContinuousLinearMap.ext fun v ↦
-    TotalSpace.mk_injective (F := E) (u' z) (h z v)
-  rfl
-
 /-- If a frame at `x` carries `i` to `J` and agrees in the tangent bundle with a frame at `x'`, then
 so does the latter. -/
 private theorem apply_eq_apply_I_smul_of_mk_eq {E G M : Type*} [NormedAddCommGroup E]
@@ -147,7 +127,7 @@ section Coefficients
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
+  [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] {σ : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ}
   {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {Φ : ℝ × ℝ → F → M} {r C : ℝ}
 
@@ -174,8 +154,8 @@ private theorem isUniformlyC1On_fiberChartStructure
     (fun q hq ↦ (contDiffAt_uncurry_fiberChartStructure (m := 1) (n := 2) _
       ((hΦ.contMDiffAt ((hS.prod isOpen_ball).mem_nhds hq)).of_le (by simp))
       one_add_one_eq_two.le (hi q.1 hq.1 q.2 hq.2)
-      ((contMDiffAt_mk_of_contDiffOn_thricePuncturedSphereReal hJ hq.1 _).of_le
-        (by simp))).contDiffWithinAt)
+      ((contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ _)
+        (hS.mem_nhds hq.1)).of_le (by simp))).contDiffWithinAt)
     (by simpa only [one_smul] using fun z hz y hy ↦ (hA z hz y hy).1)
     (by simpa only [one_smul] using fun z hz y hy ↦ (hA z hz y hy).2 1 one_le_two)
     (by simpa only [one_smul] using fun z hz y hy ↦ (hA z hz y hy).2 2 le_rfl)
@@ -216,77 +196,67 @@ private theorem isUniformlyC1On_fiberChartZerothOrder (hσ : σ.IsNondegenerate)
     (fun q hq ↦ (σ.contDiffAt_uncurry_fiberChartZerothOrder (m := 1) (n := 2) _ _ _
       ((hΦ.contMDiffAt ((hS.prod isOpen_ball).mem_nhds hq)).of_le (by simp))
       one_add_one_eq_two.le (hi q.1 hq.1 q.2 hq.2)
-      ((contMDiffAt_mk_of_contDiffOn_thricePuncturedSphereReal hJ hq.1 _).of_le (by simp))
+      ((contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ _) (hS.mem_nhds hq.1)).of_le
+        (by simp))
       (hX 1 hq.1 _) (hX Complex.I hq.1 _)).contDiffWithinAt)
     (fun z hz y hy ↦ (hG z hz y hy).1) (fun z hz y hy ↦ (hG z hz y hy).2 1 one_le_two)
     fun z hz y hy ↦ (hG z hz y hy).2 2 le_rfl
 
 end Coefficients
 
-namespace IsFloerPairOfPants
-
 section Existence
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [CompactSpace M]
-  {σ : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
-  {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
-  {Jq : Puncture → ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
-  {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M]
+  {σ : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ}
+  {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
 
-/-- The exponential chart along a Floer pair of pants, in a smooth complex linear frame `χ` which
-far out on every end is a frame near the orbit, has uniform coefficients. Its frame along `u` is
-`χ`. -/
-private theorem exists_isFloerPairOfPantsChart_of_frame
-    (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
+/-- The exponential chart along `u` in a smooth complex linear frame `χ`, in which the structure `J`
+and the zeroth-order term of the Floer equation have fibre derivatives of order at most two bounded
+on a ball uniformly over `S`, has uniform coefficients. Its frame along `u` is `χ`. -/
+private theorem exists_isFloerPairOfPantsChart_of_forall_norm_iteratedFDeriv_le
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ((⊤ : ℕ∞) : WithTop ℕ∞) E (fun x : M ↦ TangentSpace I x)]
     (hσ : σ.IsNondegenerate)
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
       ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
         (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
-    (hKH : ∀ q w y, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w y = H q (q.endCoord w).im y • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry (H q)))
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hσ.symplecticFormAt x).Tames (J z x))
-    (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x)
     {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
-    {ρ : ∀ q t, F ≃L[ℝ] TangentSpace I (orbitLoop (x q) t)}
     (hχs : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, F)) I.tangent (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × F ↦ (⟨u p.1, χ p.1 p.2⟩ : TangentBundle I M))
       (thricePuncturedSphereReal ×ˢ univ))
-    (hχ : IsPairOfPantsFrame σ (imInnerSymplecticForm F) u (fun q ↦ orbitLoop (x q)) χ ρ)
     (hχJ : IsComplexPairOfPantsFrame J u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))
-    {Θ : Puncture → ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y}
-    (hΘ : ∀ q t v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent (⊤ : ℕ∞)
-      (fun p : ℝ × M ↦ (⟨p.2, Θ q p.1 p.2 v⟩ : TangentBundle I M))
-      (t, (x q).val (q.endSign * t)))
-    (hχe : ∀ q s t, T₀ ≤ s → ∀ v, χ (positiveEndChart q (s, t)) v =
-      Θ q t (u (positiveEndChart q (s, t))) v) :
+    (hb : let Φ := riemannianExpChart I u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))
+      ∃ r > 0, ∃ D : Set (M × M), IsOpen D ∧ (∀ y, (y, y) ∈ D) ∧ ∃ C,
+        ∀ z ∈ thricePuncturedSphereReal, InjOn (Φ z) (ball 0 r) ∧
+          (∀ y, (u z, y) ∈ D → ∃ v ∈ ball 0 r, Φ z v = y) ∧
+          ∀ v ∈ ball 0 r, χ z v ∈ expDomain I M (u z) ∧
+            (mfderiv 𝓘(ℝ, F) I (Φ z) v).IsInvertible ∧
+            ContDiffAt ℝ 2 (fun v ↦ ((mfderiv 𝓘(ℝ, F) I (Φ z) v).inverse ∘L
+              (J z (Φ z v)).toLinearMap.toContinuousLinearMap ∘L
+                mfderiv 𝓘(ℝ, F) I (Φ z) v : F →L[ℝ] F)) v ∧
+            ContDiffAt ℝ 2 (fun v ↦ (√(cylindricalWeight z))⁻¹ •
+              (mfderiv 𝓘(ℝ, F) I (Φ z) v).inverse
+                (σ.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+                  (fun z y ↦ K (equivRealProdCLM.symm z) y 1)
+                  (fun z y ↦ K (equivRealProdCLM.symm z) y Complex.I)
+                  (fun w ↦ Φ w v) z)) v ∧ ∀ k : ℕ, k ≤ 2 →
+              ‖iteratedFDeriv ℝ k (fun v ↦ (mfderiv 𝓘(ℝ, F) I (Φ z) v).inverse ∘L
+                (J z (Φ z v)).toLinearMap.toContinuousLinearMap ∘L
+                  mfderiv 𝓘(ℝ, F) I (Φ z) v) v‖ ≤ C ∧
+              ‖iteratedFDeriv ℝ k (fun v ↦ (√(cylindricalWeight z))⁻¹ •
+                (mfderiv 𝓘(ℝ, F) I (Φ z) v).inverse
+                  (σ.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+                    (fun z y ↦ K (equivRealProdCLM.symm z) y 1)
+                    (fun z y ↦ K (equivRealProdCLM.symm z) y Complex.I)
+                    (fun w ↦ Φ w v) z)) v‖ ≤ C) :
     ∃ (Φ : ℝ × ℝ → F → M) (r : ℝ), IsFloerPairOfPantsChart σ K J u Φ r ∧
       ∀ z v, (⟨Φ z 0, fiberChartFrame I Φ z 0 v⟩ : TangentBundle I M) = ⟨u z, χ z v⟩ := by
-  have hS := isOpen_thricePuncturedSphereReal
-  let J' (z : ℝ × ℝ) (x : M) : TangentSpace I x →L[ℝ] TangentSpace I x :=
-    (J z x).toLinearMap.toContinuousLinearMap
-  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := (⊤ : ℕ∞)) (F := E)
-    (E := fun x : M ↦ TangentSpace I x)
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
-  obtain ⟨r, hr, D, hD, hdiag, C, h⟩ :=
-    hχ.exists_forall_norm_iteratedFDeriv_riemannianExpChart_le (m := 2) (J := J') (K := K)
-      (Jq := fun q t y ↦ (Jq q t y).toLinearMap.toContinuousLinearMap) (Θ := Θ)
-      (x := fun q t ↦ (x q).val (q.endSign * t)) hσ
-      (fun z hz v ↦ ((hχs.contMDiffAt (prod_mem_nhds (hS.mem_nhds hz) univ_mem)).comp z
-        (contMDiffAt_id.prodMk contMDiffAt_const)).of_le (by simp))
-      (fun z hz x ↦ (contMDiffAt_mk_of_contDiffOn_thricePuncturedSphereReal hJ hz x).of_le
-        (by simp))
-      (fun v z hz x ↦ (hK z hz x v).of_le (by simp)) hH hKH
-      (fun q s t x hs ↦ by simp only [J', hJe q s t x hs])
-      (fun q t _ v ↦ ⟨_, (hu.tendsto_tangentBundle_mfderiv hσ hK hKH hH hHs hJ hJt hJe q t
-        v).mono_left (prod_mono le_rfl nhdsWithin_le_nhds)⟩)
-      (fun q t _ v ↦ (hΘ q t v).of_le (by simp)) hχe
+  obtain ⟨r, hr, D, hD, hdiag, C, h⟩ := hb
   set Φ := riemannianExpChart I u fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))
   have hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I (⊤ : ℕ∞) (uncurry Φ)
       (thricePuncturedSphereReal ×ˢ ball 0 r) := by
@@ -315,6 +285,8 @@ private theorem exists_isFloerPairOfPantsChart_of_frame
     exact ⟨h'.2.1, fun k hk ↦ (h'.2.2 k hk).2⟩
 
 end Existence
+
+namespace IsFloerPairOfPants
 
 section Index
 
@@ -381,33 +353,34 @@ theorem exists_isFloerPairOfPantsChart
   have hJt := fun z hz x ↦ (hJc z hz x).tames
   have hus := hu.contMDiffOn hσ.isNondegenerate hK hJ
   have hs : 0 < max T₀ 1 := lt_max_of_lt_right one_pos
-  obtain ⟨T, χ, ρ, Θ, Ψ, hT, hχs, hχ, hχJ, hΘ, hΘs, hχe⟩ :=
-    hσ.exists_isPairOfPantsFrame_isUnitaryOrbitFrame (F := F) (n := ⊤) hF le_top hH
-      (fun q ↦ (hHs q).of_le (by simp)) hJe
-      (fun q ↦ (contMDiff_comp_positiveEndChart
-        (fun z hz ↦ contMDiffAt_mk_of_contDiffOn_thricePuncturedSphereReal hJ hz) q hs).congr
-          fun p ↦ by rw [hJe q _ p.1 p.2 (le_max_left _ _)])
+  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := (⊤ : ℕ∞)) (F := E)
+    (E := fun x : M ↦ TangentSpace I x)
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  obtain ⟨T, χ, ρ, Θ, Ψ, hT, hχs, hχ, hχJ, hΘ, -, hχe, hb⟩ :=
+    hσ.exists_isPairOfPantsFrame_forall_norm_iteratedFDeriv_le (F := F) (m := 2) (n := ⊤) hF
+      le_top (ENat.natCast_lt_top 2) hH (fun q ↦ (hHs q).of_le (by simp)) hKH hJe
       (fun q t y ↦ by
         rw [← hJe q (max T₀ 1) t y (le_max_left _ _)]
         exact hJc _ (positiveEndChart_mem_thricePuncturedSphereReal hs) y)
-      (fun z hz ↦ ((contMDiffAt_mk_of_contDiffOn_thricePuncturedSphereReal hJ hz (u z)).comp z
-        (contMDiffAt_id.prodMk (hus.contMDiffAt (hS.mem_nhds hz)))).contMDiffWithinAt)
-      (fun z hz ↦ hJc z hz (u z))
-      (fun q t _ ↦ (hu.tendsto q t).mono_left (prod_mono le_rfl nhdsWithin_le_nhds))
+      (fun z hz y ↦ contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ y) (hS.mem_nhds hz))
+      (fun z hz ↦ hJc z hz (u z)) (fun v z hz y ↦ (hK z hz y v).of_le (by simp)) hus
+      (fun q t _ v ↦ ⟨_, (hu.tendsto_tangentBundle_mfderiv hσ.isNondegenerate hK hKH hH hHs hJ hJt
+        hJe q t v).mono_left (prod_mono le_rfl nhdsWithin_le_nhds)⟩)
   have hKH' : ∀ q w y, T ≤ q.endSign * (q.endCoord w).re →
       K w y = H q (q.endCoord w).im y • q.endAngularForm w :=
     fun q w y h ↦ hKH q w y (hT.trans h)
   have hJe' : ∀ q s t x, T ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x :=
     fun q s t x h ↦ hJe q s t x (hT.trans h)
-  obtain ⟨Φ, r, hΦ, h0⟩ := hu.exists_isFloerPairOfPantsChart_of_frame hσ.isNondegenerate hK hKH' hH
-    hHs hJ hJt hJe' hχs hχ hχJ hΘs hχe
+  obtain ⟨Φ, r, hΦ, h0⟩ :=
+    exists_isFloerPairOfPantsChart_of_forall_norm_iteratedFDeriv_le hσ.isNondegenerate hK hJ hχs
+      hχJ hb
   refine ⟨Φ, r, hΦ, fun cov _ htor p _ hp hpt ↦ ?_⟩
   have h := hu.isFredholm_jetOperator_W1p_floerFrameConformalJetCoeff_and_index_eq_index
     hσ.isNondegenerate cov htor hK hKH' hH hHs hJ hJt hJe' hx hχ hχJ hΘ hχe hp hpt
   have h₂ := hu.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_index hσ hc hHs cov
     htor hK hKH' hH hJ hJt hJe' hx hχ hχJ hΘ hχe κ
-  rw [floerFrameConformalJetCoeff_congr σ cov cylindricalWeight _ _ _
-    (χ := fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) h0]
+  rw [σ.floerFrameConformalJetCoeff_congr cov cylindricalWeight _ _ _
+    (Φ := fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) h0]
   exact ⟨h.1, h.2.trans h₂.2⟩
 
 end Index

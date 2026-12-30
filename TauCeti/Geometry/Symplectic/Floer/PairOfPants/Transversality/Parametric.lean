@@ -220,8 +220,9 @@ theorem
   have hσ' := hσ.isNondegenerate
   exact hσ'.exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq
     htor hasBoundedGeometry_cylindricalWeight hΦ.pos hΦ.isInvertible
-    (fun z hz ↦ ((contMDiffAt_mk_of_contDiffOn_thricePuncturedSphereReal hJ hz _).comp _
-      (hslice z _)).mdifferentiableAt (by simp))
+    (fun z hz ↦ ((contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ _)
+      (isOpen_thricePuncturedSphereReal.mem_nhds hz)).comp _ (hslice z _)).mdifferentiableAt
+        (by simp))
     (fun z hz ↦ hKz 1 z hz _) (fun z hz ↦ hKz Complex.I z hz _)
     (fun z hz ↦ (σ.floerOperator_eq_zero_iff J _ _
       ((hu0.contMDiffOn_one.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
