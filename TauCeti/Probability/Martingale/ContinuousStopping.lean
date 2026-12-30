@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Measure.Trim
 import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
 import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
@@ -503,25 +504,19 @@ theorem stoppedProcess_of_sigmaFiniteFiltration [SigmaFiniteFiltration μ ℱ]
     Martingale (MeasureTheory.stoppedProcess M τ) ℱ μ := by
   have hadp := (hprog.stoppedProcess hτ).stronglyAdapted
   have hint (t : ι) : Integrable (MeasureTheory.stoppedProcess M τ t) μ := by
-    have hmeas := ((hadp t).mono (ℱ.le t)).aestronglyMeasurable (μ := μ)
+    have hmeas := (hadp.stronglyMeasurable (i := t)).aestronglyMeasurable (μ := μ)
     rw [stoppedProcess_eq_stoppedValue] at hmeas ⊢
-    exact (integrable_norm_iff hmeas).1
-      (hM.norm.integrable_stoppedValue_of_ae_isRightContinuous
+    refine (integrable_norm_iff hmeas).1 ?_
+    simpa only [stoppedValue_norm] using
+      hM.norm.integrable_stoppedValue_of_ae_isRightContinuous
         (hcont.mono fun _ h a ↦ (h a).norm) ((isStoppingTime_const ℱ t).min hτ)
-        (.of_forall fun _ ↦ bot_le) (.of_forall fun _ ↦ min_le_left _ _))
+        (.of_forall fun _ ↦ bot_le) (.of_forall fun _ ↦ min_le_left _ _)
   refine ⟨hadp, fun {s t} hst ↦ ?_⟩
-  -- The space is covered by initial events of finite measure, where the finite case applies.
-  let S := spanningSets (μ.trim (ℱ.le ⊥))
-  have hS (n : ℕ) (i : ι) : MeasurableSet[ℱ i] (S n) :=
-    ℱ.mono bot_le _ (measurableSet_spanningSets _ n)
-  have h (n : ℕ) : μ[MeasureTheory.stoppedProcess M τ t | ℱ s] =ᵐ[μ.restrict (S n)]
-      MeasureTheory.stoppedProcess M τ s :=
-    have : IsFiniteMeasure (μ.restrict (S n)) :=
-      inferInstanceAs (IsFiniteMeasure (μ.restrict (spanningSets (μ.trim (ℱ.le ⊥)) n)))
-    (condExp_restrict_ae_eq_restrict (ℱ.le s) (hS n s) (hint t)).symm.trans
-      (((hM.restrict (hS n)).stoppedProcess hprog (ae_restrict_of_ae hcont) hτ).condExp_ae_eq hst)
-  have hS' := (ae_restrict_iUnion_iff S _).2 h
-  rwa [iUnion_spanningSets, Measure.restrict_univ] at hS'
+  -- On an initial event of finite measure, the finite case applies.
+  refine ae_of_forall_ae_restrict_of_sigmaFinite_trim (ℱ.le ⊥) fun S hS _ ↦ ?_
+  have hS' (i : ι) : MeasurableSet[ℱ i] S := ℱ.mono bot_le _ hS
+  exact (condExp_restrict_ae_eq_restrict (ℱ.le s) (hS' s) (hint t)).symm.trans
+    (((hM.restrict hS').stoppedProcess hprog (ae_restrict_of_ae hcont) hτ).condExp_ae_eq hst)
 
 omit [IsFiniteMeasure μ] in
 /-- The process obtained from a strongly progressive martingale with almost surely right-continuous

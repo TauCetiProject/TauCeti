@@ -9,15 +9,17 @@ public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Probability.Martingale.Local.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+import Mathlib.Probability.Martingale.BorelCantelli
+import TauCeti.MeasureTheory.Measure.Trim
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.DoobMeyer.Uniqueness
 import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Process.HittingTime.Monotone
 import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.LevelLocalizer
+import TauCeti.Probability.Process.LocalProperty.Measurability
 import TauCeti.Probability.Process.Patching
 import TauCeti.Probability.Process.Predictable.Variation
-import TauCeti.Probability.Process.StochasticInterval
 import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.Variation
@@ -77,17 +79,12 @@ variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι]
 
 /-! ### Real processes -/
 
-/-- The first time at which the variation process of `X` from the initial time reaches the
-level `c`. -/
-private noncomputable def variationHitting (X : ι → Ω → ℝ) (c : ℝ) (ω : Ω) : WithTop ι :=
-  Function.hittingAfter (variationProcess X ⊥ · ω) (Ici c) ⊥
-
-/-- The variation process stopped when it reaches the level `c` exceeds `2 * c` at most by the
-distance of the stopped process to its initial value. -/
+/-- For `c ≥ 0`, the variation process stopped when it reaches the level `c` exceeds `2 * c` at most
+by the distance of the stopped process to its initial value. -/
 private lemma stoppedProcess_variationProcess_le {X : ι → Ω → ℝ} {c : ℝ} (hc : 0 ≤ c) (t : ι)
     (ω : Ω) :
-    stoppedProcess (variationProcess X ⊥) (variationHitting X c) t ω ≤
-      2 * c + |stoppedProcess X (variationHitting X c) t ω - X ⊥ ω| := by
+    stoppedProcess (variationProcess X ⊥) (leastGE (variationProcess X ⊥) c) t ω ≤
+      2 * c + |stoppedProcess X (leastGE (variationProcess X ⊥) c) t ω - X ⊥ ω| := by
   rw [abs_sub_comm, ← Real.dist_eq, stoppedProcess_apply, stoppedProcess_apply]
   refine variationProcess_bot_le_of_forall_lt hc fun s hs ↦
     (notMem_Ici.1 (Function.notMem_of_lt_hittingAfter (f := (variationProcess X ⊥ · ω))
@@ -100,21 +97,21 @@ variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
 
 /-- A real predictable martingale with right-continuous paths of locally bounded variation, stopped
 when its variation reaches a level, is constant in time. -/
-private lemma stoppedProcess_variationHitting_indist [IsFiniteMeasure P] {M : ι → Ω → ℝ}
+private lemma stoppedProcess_leastGE_variationProcess_indist [IsFiniteMeasure P] {M : ι → Ω → ℝ}
     (hM : Martingale M 𝓕 P) (hM_pred : IsStronglyPredictable 𝓕 M)
     (hM_rc : ∀ ω, IsRightContinuous (M · ω))
     (hM_var : ∀ ω, LocallyBoundedVariationOn (M · ω) univ) {c : ℝ} (hc : 0 ≤ c) :
-    stoppedProcess M (variationHitting M c) ≡ᵐ[P] fun _ ↦ M ⊥ := by
+    stoppedProcess M (leastGE (variationProcess M ⊥) c) ≡ᵐ[P] fun _ ↦ M ⊥ := by
   borelize ι
   have hV_pred : IsStronglyPredictable 𝓕 (variationProcess M ⊥) := hM_pred.variationProcess hM_rc
   have hV_rc (ω : Ω) : IsRightContinuous (variationProcess M ⊥ · ω) :=
     (hM_var ω).isRightContinuous_variationProcess (hM_rc ω) ⊥
   have hV_mono (ω : Ω) : Monotone (variationProcess M ⊥ · ω) :=
     (hM_var ω).monotone_variationProcess ⊥
-  have hσ : IsStoppingTime 𝓕 (variationHitting M c) :=
+  have hσ : IsStoppingTime 𝓕 (leastGE (variationProcess M ⊥) c) :=
     hV_pred.stronglyAdapted.adapted.isStoppingTime_hittingAfter_of_monotone hV_mono hV_rc
       isClosed_Ici (IsUpperSet.Ici c) ⊥
-  set σ := variationHitting M c
+  set σ := leastGE (variationProcess M ⊥) c
   have hMσ : Martingale (stoppedProcess M σ) 𝓕 P :=
     hM.stoppedProcess hM_pred.isStronglyProgressive (ae_of_all _ hM_rc) hσ
   have hS_pred : IsStronglyPredictable 𝓕 (variationProcess M ⊥ + M) := hV_pred.add hM_pred
@@ -122,7 +119,7 @@ private lemma stoppedProcess_variationHitting_indist [IsFiniteMeasure P] {M : ι
     simpa only [Pi.add_def, variationProcess_apply] using
       monotoneOn_univ.1 (variationOnFromTo.add_self_monotoneOn (hM_var ω) (mem_univ ⊥))
   have hVσ_meas (t : ι) : Measurable (stoppedProcess (variationProcess M ⊥) σ t) :=
-    (((hV_pred.stoppedProcess hσ).stronglyAdapted t).mono (𝓕.le t)).measurable
+    (hV_pred.stoppedProcess hσ).stronglyAdapted.stronglyMeasurable.measurable
   have hVσ_int (t : ι) : Integrable (stoppedProcess (variationProcess M ⊥) σ t) P := by
     refine ((integrable_const (2 * c)).add ((hMσ.integrable t).sub (hM.integrable ⊥)).abs).mono'
       (hVσ_meas t).aestronglyMeasurable (ae_of_all _ fun ω ↦ ?_)
@@ -142,7 +139,7 @@ private lemma stoppedProcess_variationHitting_indist [IsFiniteMeasure P] {M : ι
     (A := stoppedProcess (variationProcess M ⊥ + M) σ)
     (B := stoppedProcess (variationProcess M ⊥) σ) (hsub ▸ hMσ)
     (hsub ▸ hM_pred.stoppedProcess hσ)
-    (fun t ↦ (((hS_pred.stoppedProcess hσ).stronglyAdapted t).mono (𝓕.le t)).measurable)
+    (fun _ ↦ (hS_pred.stoppedProcess hσ).stronglyAdapted.stronglyMeasurable.measurable)
     (fun ω ↦ (hS_mono ω).stoppedProcess)
     (fun ω ↦ IsRightContinuous.stoppedProcess fun t ↦ (hV_rc ω t).add (hM_rc ω t))
     (fun t ↦ (hS_int t).sub (hS_int ⊥)) (fun ω ↦ (hV_mono ω).stoppedProcess)
@@ -156,10 +153,11 @@ private lemma indist_initial_of_martingale_of_isFiniteMeasure [IsFiniteMeasure P
     (hM_rc : ∀ ω, IsRightContinuous (M · ω))
     (hM_var : ∀ ω, LocallyBoundedVariationOn (M · ω) univ) : M ≡ᵐ[P] fun _ ↦ M ⊥ := by
   filter_upwards [ae_all_iff.2 fun n : ℕ ↦
-    stoppedProcess_variationHitting_indist hM hM_pred hM_rc hM_var n.cast_nonneg] with ω hω t
+    stoppedProcess_leastGE_variationProcess_indist hM hM_pred hM_rc hM_var n.cast_nonneg]
+    with ω hω t
   obtain ⟨n, hn⟩ := exists_nat_gt (variationProcess M ⊥ t ω)
   -- The variation at time `t` is less than `n`, so the path is not stopped before `t`.
-  have ht : (t : WithTop ι) ≤ variationHitting M n ω :=
+  have ht : (t : WithTop ι) ≤ leastGE (variationProcess M ⊥) n ω :=
     ((((hM_var ω).monotone_variationProcess ⊥).lt_hittingAfter_Ici_iff
       (isRightContinuous_iff_continuousWithinAt_Ici.1
         ((hM_var ω).isRightContinuous_variationProcess (hM_rc ω) ⊥))).2 (Or.inr hn)).le
@@ -172,16 +170,10 @@ constant in time. -/
 private lemma indist_initial_of_martingale {M : ι → Ω → ℝ} (hM : Martingale M 𝓕 P)
     (hM_pred : IsStronglyPredictable 𝓕 M) (hM_rc : ∀ ω, IsRightContinuous (M · ω))
     (hM_var : ∀ ω, LocallyBoundedVariationOn (M · ω) univ) : M ≡ᵐ[P] fun _ ↦ M ⊥ := by
-  -- Restrict the measure to initial events of finite measure which cover the space.
-  let S := spanningSets (P.trim (𝓕.le ⊥))
-  have h (n : ℕ) : M ≡ᵐ[P.restrict (S n)] fun _ ↦ M ⊥ := by
-    have hS : MeasurableSet[𝓕 ⊥] (S n) := measurableSet_spanningSets _ n
-    have : IsFiniteMeasure (P.restrict (S n)) :=
-      inferInstanceAs (IsFiniteMeasure (P.restrict (spanningSets (P.trim (𝓕.le ⊥)) n)))
-    exact indist_initial_of_martingale_of_isFiniteMeasure
-      (hM.restrict fun t ↦ 𝓕.mono bot_le _ hS) hM_pred hM_rc hM_var
-  have hS := (ae_restrict_iUnion_iff S _).2 h
-  rwa [iUnion_spanningSets, Measure.restrict_univ] at hS
+  -- It is enough to restrict the measure to the initial events of finite measure.
+  exact ae_of_forall_ae_restrict_of_sigmaFinite_trim (𝓕.le ⊥) fun _ hS _ ↦
+    indist_initial_of_martingale_of_isFiniteMeasure (hM.restrict fun _ ↦ 𝓕.mono bot_le _ hS)
+      hM_pred hM_rc hM_var
 
 /-- A real predictable local martingale with paths of locally bounded variation is constant in
 time. -/
@@ -190,12 +182,8 @@ private lemma IsLocalMartingale.indist_initial_real {X : ι → Ω → ℝ} (hX 
     (hX_var : ∀ ω, LocallyBoundedVariationOn (X · ω) univ) : X ≡ᵐ[P] fun _ ↦ X ⊥ := by
   obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 (isLocalMartingale_iff.1 hX)
   refine indist_of_stopIndicator hτ.tendsto_top fun n ↦ ?_
-  have hpred : IsStronglyPredictable 𝓕 (stopIndicator (τ n) X) := by
-    rw [stopIndicator_eq_indicator']
-    exact (hX_pred.stoppedProcess (hτ.isStoppingTime n)).indicator_of_bot
-      ((hτ.isStoppingTime n).measurableSet_gt ⊥)
-  have := indist_initial_of_martingale (h n).1 hpred (fun ω ↦ ((h n).2 ω).isRightContinuous)
-    fun ω ↦ (hX_var ω).stopIndicator
+  have := indist_initial_of_martingale (h n).1 (hX_pred.stopIndicator (hτ.isStoppingTime n))
+    (fun ω ↦ ((h n).2 ω).isRightContinuous) fun ω ↦ (hX_var ω).stopIndicator
   rwa [stopIndicator_bot, ← stopIndicator_const] at this
 
 /-! ### Banach-valued processes -/
@@ -213,7 +201,7 @@ theorem IsLocalMartingale.indist_initial_of_isStronglyPredictable {X : ι → Ω
   refine indist_of_ae_isRightContinuous (hX.ae_isCadlag.mono fun _ h ↦ h.isRightContinuous)
     (ae_of_all _ fun _ ↦ continuous_const.isRightContinuous) fun t ↦ ?_
   borelize ι
-  have hXm (s : ι) : StronglyMeasurable (X s) := (hX_pred.stronglyAdapted s).mono (𝓕.le s)
+  have hXm (s : ι) : StronglyMeasurable (X s) := hX_pred.stronglyAdapted.stronglyMeasurable
   -- It is enough to test against the continuous linear functionals.
   have hzero : X t - X ⊥ =ᵐ[P] 0 := by
     refine ae_eq_zero_of_forall_dual_of_isSeparable ℝ ((hXm t).sub (hXm ⊥)).isSeparable_range
