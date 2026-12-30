@@ -8,12 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.FourierType.Torus
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Kwapien
 public import TauCeti.Analysis.Normed.Operator.RBounded.Translation
-import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
-import Mathlib.Analysis.Fourier.Inversion
-import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.FourierType.Norm
-import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
-import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.Probability.RandomSums.Bochner
 import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Probability.RandomSums.Norm.Symmetric
@@ -50,13 +45,14 @@ the Fourier transform to `L²(V; X)`. By Fourier inversion `U` is also bounded b
 `f ↦ f (· + v)` into multiplication by the function `ξ ↦ 𝐞 ⟪v, ξ⟫` of modulus one
 (`TauCeti.apply_ae_eq_fourierChar_smul_of_forall_ae_eq_fourier`). By Fubini's theorem such
 multiplications preserve the random norms `(𝔼 ‖∑ᵢ γᵢ gᵢ‖²)^{1/2}` of finite families in
-`L²(V; X)`, when the law of the coefficients `γᵢ` is invariant under scalars of modulus one. Hence
-the family of all translations of `L²(V; X)` is R-bounded, with bound `A²`
-(`TauCeti.FourierBound.familyBound_translations_le`). R-boundedness of the translations bounds the
-Gaussian type-two and cotype-two constants of `X`
+`L²(V; X)`, when the coefficients `γᵢ` are independent with a common law that is invariant under
+scalars of modulus one. Hence the family of all translations of `L²(V; X)` is R-bounded, with bound
+`A²` (`TauCeti.FourierBound.familyBound_translations_le`). R-boundedness of the translations bounds
+the Gaussian type-two and cotype-two constants of `X`
 (`MeasureTheory.MemLp.tau_le_familyBound_translations_mul`,
-`MeasureTheory.MemLp.cot_le_familyBound_translations_div`), and Kwapień's theorem gives the
-isomorphism. Conversely, an isomorphism to a Hilbert space transports Plancherel's theorem
+`MeasureTheory.MemLp.cot_le_familyBound_translations_div`) by `A²`
+(`TauCeti.FourierBound.gaussian_tau_cot_two_le`), and Kwapień's theorem gives the isomorphism.
+Conversely, an isomorphism to a Hilbert space transports Plancherel's theorem
 (`ContinuousLinearEquiv.fourierBound_two_two`).
 
 ## References
@@ -80,69 +76,14 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
-section Extension
-
-variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
-  [Fact (1 ≤ q)] {A B : ℝ≥0}
-  {U : Lp X p (volume : Measure V) →L[ℂ] Lp X q (volume : Measure V)}
-
-/-- **Translation is modulation on the Fourier side.** Let `p < ∞` and let `U` be a bounded operator
-`Lᵖ(V; X) → L^q(V; X)` agreeing with the Fourier integral on `L¹ ∩ Lᵖ`. If `T` is the translation
-`f ↦ f (· + v)` of `Lᵖ(V; X)`, then `U (T f)` is almost everywhere `ξ ↦ 𝐞 ⟪v, ξ⟫ • U f ξ`. -/
-theorem apply_ae_eq_fourierChar_smul_of_forall_ae_eq_fourier (hp : p ≠ ∞)
-    (hU : ∀ f : Lp X p (volume : Measure V), Integrable (f : V → X) →
-      (U f : V → X) =ᵐ[volume] 𝓕 (f : V → X))
-    {T : Lp X p (volume : Measure V) →L[ℂ] Lp X p (volume : Measure V)} {v : V}
-    (hT : ∀ f, T f =ᵐ[volume] fun s ↦ f (s + v)) (f : Lp X p (volume : Measure V)) :
-    U (T f) =ᵐ[volume] fun ξ ↦ (Real.fourierChar ⟪v, ξ⟫ : ℂ) • U f ξ := by
-  let m : BoundedContinuousFunction V ℂ := .ofNormedAddCommGroup
-    (fun ξ ↦ (Real.fourierChar ⟪v, ξ⟫ : ℂ)) (by fun_prop) 1 fun ξ ↦ by simp
-  -- Both sides are bounded in `f`, and they agree for integrable `f`.
-  have key : U.comp T = (m.mulLpL volume q).comp U := by
-    refine Lp.continuousLinearMap_ext_of_memLp (absurd · hp) (r := 1) fun f hf ↦ Lp.ext ?_
-    have hf₁ : Integrable f := memLp_one_iff_integrable.1 hf
-    filter_upwards [hU _ ((hf₁.comp_add_right v).congr (hT f).symm), hU _ hf₁,
-      m.coeFn_mulLpL volume q (U f)] with ξ h₁ h₂ h₃
-    have h := fourier_comp_sub_const (f : V → X) (-v) ξ
-    simp only [sub_neg_eq_add, inner_neg_left, neg_neg, Circle.smul_def] at h
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h₁, h₃, h₂,
-      Real.fourier_congr_ae (hT f)]
-    exact h
-  exact congr($key f) ▸ m.coeFn_mulLpL volume q (U f)
-
-/-- **Fourier bounds are two-sided.** Let `p < ∞` and let `U` be a bounded operator
-`Lᵖ(V; X) → L^q(V; X)` agreeing with the Fourier integral on `L¹ ∩ Lᵖ`. If `B` is a Fourier bound
-for the complex Banach space `X` at the swapped exponents `(q, p)`, then `‖f‖_p ≤ B ‖U f‖_q`: by
-Fourier inversion, `f` is up to a reflection the Fourier transform of `U f`. -/
-theorem FourierBound.norm_le_mul_norm_apply [CompleteSpace X] (h : FourierBound X V q p B)
-    (hp : p ≠ ∞) (hU : ∀ f : Lp X p (volume : Measure V), Integrable (f : V → X) →
-      (U f : V → X) =ᵐ[volume] 𝓕 (f : V → X)) (f : Lp X p (volume : Measure V)) :
-    ‖f‖ ≤ B * ‖U f‖ := by
-  -- Both sides are continuous in `f`, so it is enough to consider Schwartz functions.
-  refine DenseRange.induction_on (SchwartzMap.denseRange_toLpCLM hp) f
-    (isClosed_le continuous_norm (U.continuous.norm.const_mul _)) fun φ ↦ ?_
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hq₀ : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hφ := φ.coeFn_toLp hp₀ volume
-  have hinv : (φ : V → X) = 𝓕 (𝓕 (φ : V → X)) ∘ Neg.neg := funext fun x ↦
-    (congrFun (φ.continuous.fourierInv_fourier_eq φ.integrable (𝓕 φ).integrable) x).symm.trans
-      (Real.fourierInv_eq_fourier_neg _ x)
-  have key : eLpNorm φ p volume ≤ B * eLpNorm (𝓕 (φ : V → X)) q volume := by
-    conv_lhs => rw [hinv]
-    rw [eLpNorm_comp_measurePreserving (𝓕 (𝓕 φ)).continuous.aestronglyMeasurable
-      (measurePreserving_neg volume)]
-    exact h.eLpNorm_fourier_le (𝓕 φ).integrable ((𝓕 φ).memLp q hq₀ volume)
-  rw [SchwartzMap.toLpCLM_apply, Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hφ,
-    eLpNorm_congr_ae (hU _ (φ.integrable.congr hφ.symm)), funext (Real.fourier_congr_ae hφ)]
-  simpa using ENNReal.toReal_mono
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top ((𝓕 φ).memLp q hq₀ volume).eLpNorm_ne_top) key
+variable {X : Type u} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X] {A : ℝ≥0}
 
 /-- **Fourier type two makes translations R-bounded.** If `A` is a Fourier bound for a complex
 Banach space `X` at `(2, 2)` on `V`, then the family of all translations of `L²(V; X)` has family
-bound at most `A²`, for every probability law on `ℂ` invariant under multiplication by scalars of
-modulus one. -/
-theorem FourierBound.familyBound_translations_le [CompleteSpace X] {ν : Measure ℂ}
-    [IsProbabilityMeasure ν] (hν : SymmetricLaw ℂ id ν) (h : FourierBound X V 2 2 A) :
+bound at most `A²`, for every σ-finite measure on `ℂ` invariant under multiplication by scalars of
+modulus one, in particular for every such probability law. -/
+theorem FourierBound.familyBound_translations_le {ν : Measure ℂ} [SigmaFinite ν]
+    (hν : SymmetricLaw ℂ id ν) (h : FourierBound X V 2 2 A) :
     familyBound ν 2 2 (translations ℂ X 2 (volume : Measure V)) ≤ A ^ 2 := by
   obtain ⟨U, hUA, hU⟩ := fourierBound_iff.1 h
   refine familyBound_le_of_forall fun k T hT x ↦ ?_
@@ -165,13 +106,10 @@ theorem FourierBound.familyBound_translations_le [CompleteSpace X] {ν : Measure
     _ = A ^ 2 * lawNorm ν 2 x := by
         rw [ENNReal.ofReal_coe_nnreal, sq, mul_assoc]
 
-end Extension
-
-variable {X : Type u} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X] {A : ℝ≥0}
-
-/-- A Fourier bound `A` at `(2, 2)` on a nonzero space bounds the Gaussian type-two and
-cotype-two constants by `A²`. -/
-private theorem FourierBound.gaussian_tau_cot_two_le [Nontrivial V] (h : FourierBound X V 2 2 A)
+/-- **Fourier type two gives Gaussian type and cotype two.** A Fourier bound `A` at `(2, 2)` on a
+nonzero space, for a complex Banach space `X`, bounds the Gaussian type-two and cotype-two
+constants of `X` by `A²`. -/
+theorem FourierBound.gaussian_tau_cot_two_le [Nontrivial V] (h : FourierBound X V 2 2 A)
     {g : Measure ℂ} (hg : IsStandardGaussianLaw g) :
     tau X g 2 2 ≤ A ^ 2 ∧ cot X g 2 2 ≤ A ^ 2 := by
   have := hg.isProbabilityMeasure

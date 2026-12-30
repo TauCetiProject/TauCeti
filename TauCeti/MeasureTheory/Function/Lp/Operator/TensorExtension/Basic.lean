@@ -51,11 +51,8 @@ General properties of the extension:
   takes values in the classes supported on a σ-finite set (`TauCeti.linftySigma`), so does `T_X`.
 * `MeasureTheory.Lp.tensorToLp`: the map from the algebraic tensor product `Lᵖ(μ) ⊗ X` onto the
   span of the elementary tensors (`MeasureTheory.Lp.range_tensorToLp`), dense for `1 ≤ p < ∞`
-  (`MeasureTheory.Lp.denseRange_tensorToLp`). A set `D` with dense span in `Lᵖ(μ)` suffices: the
-  tensors `φ ⊗ x` with `φ ∈ D` then have dense span in `Lᵖ(μ; X)`
-  (`MeasureTheory.Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_eq_top`).
-  The map is injective for all `0 ≤ p ≤ ∞` (`MeasureTheory.Lp.tensorToLp_injective`). On it the
-  extension acts termwise
+  (`MeasureTheory.Lp.denseRange_tensorToLp`). It is injective for all `0 ≤ p ≤ ∞`
+  (`MeasureTheory.Lp.tensorToLp_injective`). On it the extension acts termwise
   (`ContinuousLinearMap.HasTensorExtension.tensorExtension_tensorToLp`), and bounded operators
   `X → Y` act on the fibre factor (`ContinuousLinearMap.compLp_tensorToLp`). On a finite sum
   `∑ i, ψ i ⊗ e i` with an orthonormal family `e` in an inner product space, its norm is the norm
@@ -201,26 +198,6 @@ theorem tensorToLp_injective : Function.Injective (tensorToLp 𝕜 X p μ) := by
 theorem denseRange_tensorToLp [Fact (1 ≤ p)] (hp : p ≠ ∞) : DenseRange (tensorToLp 𝕜 X p μ) := by
   rw [DenseRange, ← LinearMap.coe_range, Submodule.dense_iff_topologicalClosure_eq_top,
     range_tensorToLp, Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top hp]
-
-/-- Let `1 ≤ p < ∞`. If a set `D` of scalar functions has dense span in `Lᵖ(μ)`, then the
-elementary tensors `s ↦ φ(s) x` with `φ ∈ D` and `x ∈ X` have dense span in `Lᵖ(μ; X)`. -/
-theorem topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_eq_top [Fact (1 ≤ p)]
-    (hp : p ≠ ∞) {D : Set (Lp 𝕜 p μ)} (hD : (Submodule.span 𝕜 D).topologicalClosure = ⊤) :
-    (Submodule.span 𝕜 {f : Lp X p μ | ∃ φ ∈ D, ∃ x : X,
-      (toSpanSingleton 𝕜 x).compLp φ = f}).topologicalClosure = ⊤ := by
-  set W := Submodule.span 𝕜 {f : Lp X p μ | ∃ φ ∈ D, ∃ x : X, (toSpanSingleton 𝕜 x).compLp φ = f}
-  rw [eq_top_iff, ← topologicalClosure_span_compLp_toSpanSingleton_eq_top (𝕜 := 𝕜) hp]
-  refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_)
-    W.isClosed_topologicalClosure
-  rintro _ ⟨φ, x, rfl⟩
-  -- For fixed `x` the map `φ ↦ (s ↦ φ(s) x)` is continuous, and it sends `D` into `W`.
-  let J := (toSpanSingleton 𝕜 x).compLpL p μ
-  have hJ : (Submodule.span 𝕜 D).topologicalClosure ≤
-      W.topologicalClosure.comap J.toLinearMap := by
-    refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 fun ψ hψ ↦ ?_)
-      (W.isClosed_topologicalClosure.preimage J.continuous)
-    exact W.le_topologicalClosure (Submodule.subset_span ⟨ψ, hψ, x, rfl⟩)
-  exact hJ (hD ▸ Submodule.mem_top)
 
 end TensorToLp
 

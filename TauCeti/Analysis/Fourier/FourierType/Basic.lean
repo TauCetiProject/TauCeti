@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.HausdorffYoung
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
@@ -18,7 +18,6 @@ import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
@@ -37,12 +36,12 @@ operator, rather than with the inequality on `L¹ ∩ Lᵖ`, so that it can be u
 
 For `p < ∞` the two phrasings agree: a bound `‖𝓕 f‖_q ≤ A ‖f‖_p` on `L¹ ∩ Lᵖ` extends by density
 to an operator (`TauCeti.fourierBound_iff_forall_eLpNorm_fourier_le`), and this operator is unique
-(`TauCeti.eq_of_forall_ae_eq_fourier`), because `L¹ ∩ Lᵖ` is dense in `Lᵖ`. In the inequality
-form a Fourier bound for `Y` passes to every space that embeds into `Y` by a linear isometry
-(`TauCeti.FourierBound.of_linearIsometry`), since the Fourier integral commutes with it. More
-generally it passes, with a larger constant, to every space `X` with a bounded operator `X → Y`
-that is bounded below (`TauCeti.FourierBound.of_antilipschitz`). The Fourier integral also commutes
-with linear isometries of the domain, so a Fourier bound only depends on `V` up to linear isometry
+(`TauCeti.eq_of_forall_ae_eq_fourier`), because `L¹ ∩ Lᵖ` is dense in `Lᵖ`. This operator turns
+the translation `f ↦ f (· + v)` into multiplication by `ξ ↦ 𝐞 ⟪v, ξ⟫`
+(`TauCeti.apply_ae_eq_fourierChar_smul_of_forall_ae_eq_fourier`), and by Fourier inversion a
+Fourier bound at the swapped exponents `(q, p)` bounds it from below
+(`TauCeti.FourierBound.norm_le_mul_norm_apply`). The Fourier integral commutes with linear
+isometries of the domain, so a Fourier bound only depends on `V` up to linear isometry
 (`LinearIsometryEquiv.fourierBound_domain_iff`), that is, only on the dimension of `V`
 (`TauCeti.fourierBound_congr_of_finrank_eq`).
 
@@ -55,7 +54,7 @@ The basic examples are:
 * every complex Banach space at `(1, ∞)` with constant `1`, from `‖𝓕 f‖_∞ ≤ ‖f‖₁`
   (`TauCeti.fourierBound_one_top`);
 * every complex Hilbert space at `(2, 2)` with constant `1`, by Plancherel's theorem
-  (`TauCeti.fourierBound_two_two`), and hence every complex Banach space with an isomorphism `e`
+  (`TauCeti.fourierBound_two_two`), and hence every complex normed space with an isomorphism `e`
   to a Hilbert space, with constant `‖e⁻¹‖ ‖e‖` (`ContinuousLinearEquiv.fourierBound_two_two`);
 * the scalar field at `(p, p')` for `1 ≤ p ≤ 2` with constant `1`, by the Hausdorff–Young
   inequality (`TauCeti.fourierBound_complex`);
@@ -79,6 +78,11 @@ agrees with the Fourier integral on all of `L¹ ∩ Lᵖ(V; X)`
 (`TauCeti.apply_ae_eq_fourier_of_forall_toSpanSingleton_compLp`): approximate in `L¹` and in
 `Lᵖ` at once by simple functions. Hence `A` is a Fourier bound for `X` exactly when `T` has a
 tensor extension to `X` of norm at most `A` (`TauCeti.fourierBound_iff_hasTensorExtension`).
+Since tensor extensions pass to subspaces, so do Fourier bounds: a Fourier bound for `Y` is one for
+every complex Banach space that embeds into `Y` by a linear isometry
+(`TauCeti.FourierBound.of_linearIsometry`), and it gives one, with a larger constant, for every
+complex Banach space `X` with a bounded operator `X → Y` that is bounded below
+(`TauCeti.FourierBound.of_antilipschitz`).
 
 ## References
 
@@ -93,7 +97,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology Set ContinuousLinearMap
-open scoped ENNReal NNReal FourierTransform
+open scoped ENNReal NNReal FourierTransform RealInnerProductSpace
 
 namespace TauCeti
 
@@ -200,6 +204,65 @@ theorem eq_of_forall_ae_eq_fourier (hp : p ≠ ∞)
   Lp.continuousLinearMap_ext_of_memLp (absurd · hp) (r := 1) fun f hf =>
     Lp.ext ((hU f (memLp_one_iff_integrable.1 hf)).trans
       (hU' f (memLp_one_iff_integrable.1 hf)).symm)
+
+/-! ### Translations and Fourier inversion -/
+
+section Extension
+
+variable {U : Lp X p (volume : Measure V) →L[ℂ] Lp X q (volume : Measure V)}
+
+/-- **Translation is modulation on the Fourier side.** Let `p < ∞` and let `U` be a bounded operator
+`Lᵖ(V; X) → L^q(V; X)` agreeing with the Fourier integral on `L¹ ∩ Lᵖ`. If `T` is the translation
+`f ↦ f (· + v)` of `Lᵖ(V; X)`, then `U (T f)` is almost everywhere `ξ ↦ 𝐞 ⟪v, ξ⟫ • U f ξ`. -/
+theorem apply_ae_eq_fourierChar_smul_of_forall_ae_eq_fourier (hp : p ≠ ∞)
+    (hU : ∀ f : Lp X p (volume : Measure V), Integrable (f : V → X) →
+      (U f : V → X) =ᵐ[volume] 𝓕 (f : V → X))
+    {T : Lp X p (volume : Measure V) →L[ℂ] Lp X p (volume : Measure V)} {v : V}
+    (hT : ∀ f, T f =ᵐ[volume] fun s ↦ f (s + v)) (f : Lp X p (volume : Measure V)) :
+    U (T f) =ᵐ[volume] fun ξ ↦ (Real.fourierChar ⟪v, ξ⟫ : ℂ) • U f ξ := by
+  let m : BoundedContinuousFunction V ℂ := .ofNormedAddCommGroup
+    (fun ξ ↦ (Real.fourierChar ⟪v, ξ⟫ : ℂ)) (by fun_prop) 1 fun ξ ↦ by simp
+  -- Both sides are bounded in `f`, and they agree for integrable `f`.
+  have key : U.comp T = (m.mulLpL volume q).comp U := by
+    refine Lp.continuousLinearMap_ext_of_memLp (absurd · hp) (r := 1) fun f hf ↦ Lp.ext ?_
+    have hf₁ : Integrable f := memLp_one_iff_integrable.1 hf
+    filter_upwards [hU _ ((hf₁.comp_add_right v).congr (hT f).symm), hU _ hf₁,
+      m.coeFn_mulLpL volume q (U f)] with ξ h₁ h₂ h₃
+    have h := fourier_comp_sub_const (f : V → X) (-v) ξ
+    simp only [sub_neg_eq_add, inner_neg_left, neg_neg, Circle.smul_def] at h
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h₁, h₃, h₂,
+      Real.fourier_congr_ae (hT f)]
+    exact h
+  exact congr($key f) ▸ m.coeFn_mulLpL volume q (U f)
+
+/-- **Fourier bounds are two-sided.** Let `p < ∞` and let `U` be a bounded operator
+`Lᵖ(V; X) → L^q(V; X)` agreeing with the Fourier integral on `L¹ ∩ Lᵖ`. If `B` is a Fourier bound
+for the complex Banach space `X` at the swapped exponents `(q, p)`, then `‖f‖_p ≤ B ‖U f‖_q`: by
+Fourier inversion, `f` is up to a reflection the Fourier transform of `U f`. -/
+theorem FourierBound.norm_le_mul_norm_apply [CompleteSpace X] (h : FourierBound X V q p B)
+    (hp : p ≠ ∞) (hU : ∀ f : Lp X p (volume : Measure V), Integrable (f : V → X) →
+      (U f : V → X) =ᵐ[volume] 𝓕 (f : V → X)) (f : Lp X p (volume : Measure V)) :
+    ‖f‖ ≤ B * ‖U f‖ := by
+  -- Both sides are continuous in `f`, so it is enough to consider Schwartz functions.
+  refine DenseRange.induction_on (SchwartzMap.denseRange_toLpCLM hp) f
+    (isClosed_le continuous_norm (U.continuous.norm.const_mul _)) fun φ ↦ ?_
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hq₀ : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hφ := φ.coeFn_toLp hp₀ volume
+  -- `ψ` is the Fourier transform of `φ` as a Schwartz function.
+  set ψ : SchwartzMap V X := 𝓕 φ with hψ
+  have hUφ : U (φ.toLp p) =ᵐ[volume] ψ := by
+    rw [hψ, SchwartzMap.fourier_coe]
+    exact (hU _ (φ.integrable.congr hφ.symm)).trans (.of_forall (Real.fourier_congr_ae hφ))
+  have hinv : (φ : V → X) = (𝓕 ψ : SchwartzMap V X) ∘ Neg.neg := funext fun x ↦ by
+    rw [Function.comp_apply, hψ, SchwartzMap.fourier_fourier_apply, neg_neg]
+  rw [SchwartzMap.toLpCLM_apply]
+  refine Lp.norm_le_mul_norm_of_eLpNorm_le hφ hUφ ?_
+  rw [hinv, eLpNorm_comp_measurePreserving (𝓕 ψ).continuous.aestronglyMeasurable
+    (Measure.measurePreserving_neg volume), SchwartzMap.fourier_coe]
+  exact h.eLpNorm_fourier_le ψ.integrable (ψ.memLp q hq₀ volume)
+
+end Extension
 
 section Cutoff
 
@@ -334,40 +397,6 @@ theorem fourierBound_iff_forall_eLpNorm_fourier_le [CompleteSpace X] (hp : p ≠
       eLpNorm (𝓕 f) q volume ≤ A * eLpNorm f p volume :=
   ⟨fun h _ hf hfp => h.eLpNorm_fourier_le hf hfp, fourierBound_of_forall_eLpNorm_fourier_le hp⟩
 
-/-- **Fourier bounds pass to isomorphic copies of subspaces.** Let `p < ∞` and let `J : X → Y` be a
-bounded operator between complex Banach spaces with `‖x‖ ≤ K ‖J x‖` for all `x`. A Fourier bound
-`A` for `Y` gives the Fourier bound `K A ‖J‖` for `X`. -/
-theorem FourierBound.of_antilipschitz [CompleteSpace X] {Y : Type*} [NormedAddCommGroup Y]
-    [NormedSpace ℂ Y] [CompleteSpace Y] {J : X →L[ℂ] Y} {K : ℝ≥0} (hJ : AntilipschitzWith K J)
-    (hp : p ≠ ∞) (h : FourierBound Y V p q A) : FourierBound X V p q (K * A * ‖J‖₊) := by
-  refine fourierBound_of_forall_eLpNorm_fourier_le hp fun f hf hfp => ?_
-  have hJf : 𝓕 (fun x => J (f x)) = fun ξ => J (𝓕 f ξ) := funext (J.fourier_comp hf)
-  calc eLpNorm (𝓕 f) q volume
-      ≤ K * eLpNorm (fun ξ => J (𝓕 f ξ)) q volume :=
-        eLpNorm_le_mul_eLpNorm_of_ae_le_mul' hf.continuous_fourier.aestronglyMeasurable
-          (ae_of_all _ fun ξ => by
-            simpa only [eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe] using
-              hJ.le_mul_nnNorm (map_zero J) (𝓕 f ξ)) q
-    _ ≤ K * (A * eLpNorm (fun x => J (f x)) p volume) := by
-        rw [← hJf]
-        gcongr
-        exact h.eLpNorm_fourier_le (J.integrable_comp hf) (J.comp_memLp' hfp)
-    _ ≤ K * (A * (‖J‖ₑ * eLpNorm f p volume)) := by
-        gcongr
-        exact J.eLpNorm_comp_le
-    _ = ↑(K * A * ‖J‖₊) * eLpNorm f p volume := by
-        rw [ENNReal.coe_mul, ENNReal.coe_mul, ← eNorm_eq_nnNorm]
-        ring
-
-/-- **Fourier bounds pass to subspaces.** For `p < ∞`, a Fourier bound for a complex Banach space
-`Y` is a Fourier bound for every complex Banach space `X` that embeds into `Y` by a linear
-isometry `J : X →ₗᵢ[ℂ] Y`. -/
-theorem FourierBound.of_linearIsometry [CompleteSpace X] {Y : Type*} [NormedAddCommGroup Y]
-    [NormedSpace ℂ Y] [CompleteSpace Y] (J : X →ₗᵢ[ℂ] Y) (hp : p ≠ ∞)
-    (h : FourierBound Y V p q A) : FourierBound X V p q A :=
-  (h.of_antilipschitz (J := J.toContinuousLinearMap) J.antilipschitzWith hp).mono <| by
-    simpa using mul_le_of_le_one_right (zero_le (a := A)) J.norm_toContinuousLinearMap_le
-
 /-! ### Invariance under isometries of the domain -/
 
 /-- A Fourier bound on `V` is a Fourier bound on every space `W` linearly isometric to `V`: the
@@ -461,14 +490,6 @@ theorem fourierBound_two_two {H : Type*} [NormedAddCommGroup H] [InnerProductSpa
     [CompleteSpace H] : FourierBound H V 2 2 1 :=
   fourierBound_of_forall_eLpNorm_fourier_le ENNReal.ofNat_ne_top fun _ hf hf₂ => by
     simp [hf.eLpNorm_fourier_two_eq hf₂]
-
-/-- A complex Banach space with an isomorphism `e` to a Hilbert space has the Fourier bound
-`‖e⁻¹‖ ‖e‖` at `(2, 2)`, by Plancherel's theorem in the Hilbert space. -/
-theorem _root_.ContinuousLinearEquiv.fourierBound_two_two [CompleteSpace X] {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] (e : X ≃L[ℂ] H) :
-    FourierBound X V 2 2 (‖e.symm.toContinuousLinearMap‖₊ * ‖e.toContinuousLinearMap‖₊) := by
-  simpa using (TauCeti.fourierBound_two_two (V := V) (H := H)).of_antilipschitz
-    (J := e.toContinuousLinearMap) e.antilipschitzWith ENNReal.ofNat_ne_top
 
 /-- The scalar field has the Fourier bound `1` at `(p, p')` for `1 ≤ p ≤ 2`: this is the
 Hausdorff–Young inequality `‖𝓕 f‖_{p'} ≤ ‖f‖_p`. -/
@@ -662,6 +683,49 @@ theorem fourierBound_iff_hasTensorExtension (hp : p ≠ ∞)
     congr($(htensor x) φ)
   have h : T.HasTensorExtension X := .intro U hUT
   exact ⟨h, (h.eq_tensorExtension_iff hp U).2 hUT ▸ hUA⟩
+
+/-- **Fourier bounds pass to isomorphic copies of subspaces.** Let `p < ∞` and let `J : X → Y` be a
+bounded operator between complex Banach spaces with `‖x‖ ≤ K ‖J x‖` for all `x`. A Fourier bound
+`A` for `Y` gives the Fourier bound `K A ‖J‖` for `X`: the tensor extension of the scalar Fourier
+operator passes from `Y` to `X`. -/
+theorem FourierBound.of_antilipschitz {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+    [CompleteSpace Y] {J : X →L[ℂ] Y} {K : ℝ≥0} (hJ : AntilipschitzWith K J) (hp : p ≠ ∞)
+    (h : FourierBound Y V p q A) : FourierBound X V p q (K * A * ‖J‖₊) := by
+  cases subsingleton_or_nontrivial X with
+  | inl _ => exact .intro 0 (by simp) fun f _ ↦ .of_forall fun _ ↦ Subsingleton.elim _ _
+  | inr _ =>
+    have : Nontrivial Y := hJ.injective.nontrivial
+    obtain ⟨T, -, hT⟩ := h.complex hp
+    obtain ⟨hTY, hA⟩ := (fourierBound_iff_hasTensorExtension hp hT).1 h
+    refine (fourierBound_iff_hasTensorExtension hp hT).2 ⟨hTY.of_antilipschitz hp hJ, ?_⟩
+    calc ‖T.tensorExtension X‖ ≤ K * ‖J‖ * ‖T.tensorExtension Y‖ :=
+          hTY.norm_tensorExtension_le_of_antilipschitz hp hJ
+      _ ≤ K * ‖J‖ * A := by gcongr
+      _ = ↑(K * A * ‖J‖₊) := by
+          rw [NNReal.coe_mul, NNReal.coe_mul, coe_nnNorm, mul_right_comm]
+
+/-- **Fourier bounds pass to subspaces.** For `p < ∞`, a Fourier bound for a complex Banach space
+`Y` is a Fourier bound for every complex Banach space `X` that embeds into `Y` by a linear
+isometry `J : X →ₗᵢ[ℂ] Y`. -/
+theorem FourierBound.of_linearIsometry {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+    [CompleteSpace Y] (J : X →ₗᵢ[ℂ] Y) (hp : p ≠ ∞) (h : FourierBound Y V p q A) :
+    FourierBound X V p q A := by
+  have hJ : ‖J.toContinuousLinearMap‖₊ ≤ 1 := by
+    rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
+    exact J.norm_toContinuousLinearMap_le
+  refine (h.of_antilipschitz (J := J.toContinuousLinearMap) J.antilipschitzWith hp).mono ?_
+  rw [one_mul]
+  exact mul_le_of_le_one_right zero_le hJ
+
+omit [CompleteSpace X] in
+/-- A complex normed space with an isomorphism `e` to a Hilbert space has the Fourier bound
+`‖e⁻¹‖ ‖e‖` at `(2, 2)`, by Plancherel's theorem in the Hilbert space. -/
+theorem _root_.ContinuousLinearEquiv.fourierBound_two_two {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] [CompleteSpace H] (e : X ≃L[ℂ] H) :
+    FourierBound X V 2 2 (‖e.symm.toContinuousLinearMap‖₊ * ‖e.toContinuousLinearMap‖₊) := by
+  have : CompleteSpace X := (e.isUniformEmbedding.completeSpace_congr e.surjective).2 inferInstance
+  simpa using (TauCeti.fourierBound_two_two (V := V) (H := H)).of_antilipschitz
+    (J := e.toContinuousLinearMap) e.antilipschitzWith ENNReal.ofNat_ne_top
 
 end Tensor
 

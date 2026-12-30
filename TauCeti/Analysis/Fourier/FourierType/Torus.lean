@@ -19,6 +19,7 @@ import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.LatticeCube
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
+import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
 import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -224,40 +225,6 @@ theorem latticeBound_one_top : LatticeBound X d 1 ∞ 1 := fun c ↦ by
 
 /-! ### Testing torus bounds on trigonometric polynomials -/
 
-/-- Every element of the span of the classes `t ↦ eₙ(t) x` in `Lᵖ(𝕋ᵈ; X)` is the class of a
-trigonometric polynomial. Mathlib's monomials `mFourierLp` live in `Lᵖ` of the product of the Haar
-measures. -/
-private theorem exists_ae_eq_finsupp_sum_mFourier_smul_of_mem_span [Fact (1 ≤ p)]
-    {g : Lp X p (Measure.pi fun _ : d ↦ AddCircle.haarAddCircle)}
-    (hg : g ∈ Submodule.span ℂ {f | ∃ φ ∈ range (mFourierLp p), ∃ x : X,
-      (ContinuousLinearMap.toSpanSingleton ℂ x).compLp φ = f}) :
-    ∃ c : (d → ℤ) →₀ X, g =ᵐ[Measure.pi fun _ ↦ AddCircle.haarAddCircle]
-      fun t ↦ c.sum fun n x ↦ mFourier n t • x := by
-  induction hg using Submodule.span_induction with
-  | mem g hg =>
-    obtain ⟨_, ⟨n, rfl⟩, x, rfl⟩ := hg
-    refine ⟨Finsupp.single n x, ?_⟩
-    filter_upwards [ContinuousLinearMap.coeFn_compLp (.toSpanSingleton ℂ x) (mFourierLp p n),
-      coeFn_mFourierLp p n] with t h₁ h₂
-    rw [h₁, h₂, ContinuousLinearMap.toSpanSingleton_apply]
-    exact (Finsupp.sum_single_index (h := fun n x ↦ mFourier n t • x) (smul_zero _)).symm
-  | zero =>
-    refine ⟨0, ?_⟩
-    filter_upwards [Lp.coeFn_zero X p (Measure.pi fun _ : d ↦ AddCircle.haarAddCircle)] with t h
-    rw [h, Finsupp.sum_zero_index, Pi.zero_apply]
-  | add g₁ g₂ _ _ h₁ h₂ =>
-    obtain ⟨c₁, h₁⟩ := h₁
-    obtain ⟨c₂, h₂⟩ := h₂
-    refine ⟨c₁ + c₂, ?_⟩
-    filter_upwards [Lp.coeFn_add g₁ g₂, h₁, h₂] with t h h₁ h₂
-    rw [h, Pi.add_apply, h₁, h₂, Finsupp.sum_add_index' (by simp) (by simp)]
-  | smul a g _ h =>
-    obtain ⟨c, h⟩ := h
-    refine ⟨a • c, ?_⟩
-    filter_upwards [Lp.coeFn_smul a g, h] with t h₁ h₂
-    rw [h₁, Pi.smul_apply, h₂, Finsupp.sum_smul_index' (by simp), Finsupp.smul_sum]
-    simp only [smul_comm a]
-
 /-- **Torus bounds are tested on trigonometric polynomials.** For `1 ≤ p < ∞`, `A` is a torus bound
 for a complex Banach space `X` at `(p, q)` exactly when `‖c‖_{ℓ^q(ℤᵈ; X)} ≤ A ‖∑ₙ eₙ • c n‖_p` for
 every finitely supported `c : ℤᵈ →₀ X`. Trigonometric polynomials are dense in `Lᵖ(𝕋ᵈ; X)`, and
@@ -280,9 +247,10 @@ theorem torusBound_iff_forall_finsupp [CompleteSpace X] [Fact (1 ≤ p)] (hp : p
     rw [UnitAddTorus.volume_eq_pi_haarAddCircle] at hf ⊢
     obtain ⟨g, hg, hlim⟩ := mem_closure_iff_seq_limit.1 <|
       Submodule.dense_iff_topologicalClosure_eq_top.2
-        (Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_eq_top hp
+        (Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top_of_span_closure_eq_top hp
           (span_mFourierLp_closure_eq_top hp)) (hf.toLp f)
-    choose c hc using fun k ↦ exists_ae_eq_finsupp_sum_mFourier_smul_of_mem_span (hg k)
+    choose c hc using fun k ↦
+      UnitAddTorus.exists_ae_eq_finsupp_sum_mFourier_smul_of_mem_span (hg k)
     exact ⟨c, ((Lp.tendsto_Lp_iff_tendsto_eLpNorm g f hf).1 hlim).congr fun k ↦
       eLpNorm_congr_ae ((hc k).sub .rfl)⟩
   -- Their coefficients converge at every frequency, by the `ℓ^∞` bound.
