@@ -187,19 +187,22 @@ namespace TauCeti
 
 variable {α : Type*} [MeasurableSpace α]
 
-/-- For a nonnegative measurable function, domination of strict superlevel measures by
-weak superlevel measures transfers integrability and orders the integrals. -/
+/-- For almost everywhere nonnegative functions on possibly different measure spaces,
+domination of strict superlevel measures by weak superlevel measures transfers integrability
+and orders the integrals. -/
 theorem _root_.MeasureTheory.Integrable.integrable_and_integral_le_of_forall_measure_superlevel_le
-    {m n : Measure α} {f : α → ℝ} (hn : Integrable f n) (hf : Measurable f) (h0 : ∀ x, 0 ≤ f x)
-    (h : ∀ s > 0, m {x | s < f x} ≤ n {x | s ≤ f x}) :
-    Integrable f m ∧ ∫ x, f x ∂m ≤ ∫ x, f x ∂n := by
-  have hle : ∫⁻ x, ENNReal.ofReal (f x) ∂m ≤ ∫⁻ x, ENNReal.ofReal (f x) ∂n := by
-    rw [lintegral_eq_lintegral_meas_lt m (ae_of_all _ h0) hf.aemeasurable,
-      lintegral_eq_lintegral_meas_le n (ae_of_all _ h0) hf.aemeasurable]
+    {β : Type*} [MeasurableSpace β] {m : Measure α} {n : Measure β} {f : α → ℝ} {g : β → ℝ}
+    (hn : Integrable g n) (hf : AEMeasurable f m) (hf0 : 0 ≤ᵐ[m] f) (hg0 : 0 ≤ᵐ[n] g)
+    (h : ∀ s > 0, m {x | s < f x} ≤ n {y | s ≤ g y}) :
+    Integrable f m ∧ ∫ x, f x ∂m ≤ ∫ y, g y ∂n := by
+  have hle : ∫⁻ x, ENNReal.ofReal (f x) ∂m ≤ ∫⁻ y, ENNReal.ofReal (g y) ∂n := by
+    rw [lintegral_eq_lintegral_meas_lt m hf0 hf,
+      lintegral_eq_lintegral_meas_le n hg0 hn.aemeasurable]
     exact setLIntegral_mono' measurableSet_Ioi h
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ h0) hn.aestronglyMeasurable]
+  rw [integral_eq_lintegral_of_nonneg_ae hg0 hn.aestronglyMeasurable,
+    ← ENNReal.coe_toNNReal_eq_toReal]
   exact MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le hf.aestronglyMeasurable
-    (ae_of_all _ h0) (hle.trans_eq (ENNReal.coe_toNNReal hn.lintegral_lt_top.ne).symm)
+    hf0 (hle.trans_eq (ENNReal.coe_toNNReal hn.lintegral_lt_top.ne).symm)
 
 /-- **Weighted layer cake.** The integral of `h` against a weight `Φ` is the integral, over the
 levels `t > 0`, of the integrals of `h` over the superlevel sets of `Φ`:
