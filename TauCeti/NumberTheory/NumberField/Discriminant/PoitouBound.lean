@@ -91,6 +91,7 @@ theorem poitouTestFunction_abs_left (b x : ℝ) :
   rcases abs_choice b with h | h <;> simp [h]
 
 /-- Value at half the support radius. -/
+@[simp]
 theorem poitouTestFunction_half {b : ℝ} (hb : b ≠ 0) :
     poitouTestFunction b (b / 2) = 1 / (π * cosh (b / 4)) := by
   rw [poitouTestFunction_def, div_right_comm, div_self hb, one_div, odlyzkoKernel_inv_two,
@@ -185,7 +186,8 @@ theorem integral_Ioi_poitouTestFunction_mul_cosh {b : ℝ} (hb : 0 ≤ b) :
     inv_inv, smul_eq_mul]
   ring
 
-/-- On the positive half of the support one smooth formula extends to both endpoints. -/
+/-- Poitou's test function is `C^n` for every `n` on `[0, b]`, including both endpoints when
+`b > 0`. The interval is a singleton when `b = 0` and empty when `b < 0`. -/
 theorem contDiffOn_poitouTestFunction_Icc (b : ℝ) {n : WithTop ℕ∞} :
     ContDiffOn ℝ n (poitouTestFunction b) (Icc 0 b) := by
   let f (x : ℝ) := ((1 - x / b) * cos (π * (x / b)) + sin (π * (x / b)) / π) /
@@ -229,7 +231,7 @@ theorem isBigO_one_sub_poitouTestFunction (b : ℝ) :
   exact one_sub_poitouTestFunction_le b x
 
 /-- The first archimedean integrand is at most linear as it approaches zero. -/
-theorem one_sub_poitouTestFunction_div_two_mul_sinh_le (b : ℝ) {x : ℝ} (hx : 0 ≤ x) :
+theorem one_sub_poitouTestFunction_div_sinh_le (b : ℝ) {x : ℝ} (hx : 0 ≤ x) :
     (1 - poitouTestFunction b x) / (2 * sinh (x / 2)) ≤ (π ^ 2 / (2 * b ^ 2) + 1 / 4) * x := by
   have h : x ≤ 2 * sinh (x / 2) := by
     linarith [self_le_sinh_iff.mpr (div_nonneg hx zero_le_two)]
@@ -260,7 +262,7 @@ theorem integrableOn_one_sub_poitouTestFunction_div_sinh (b : ℝ) :
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
     rw [Real.norm_of_nonneg (div_nonneg (sub_nonneg.mpr (poitouTestFunction_le_one b x))
       (mul_nonneg zero_le_two (sinh_nonneg_iff.mpr (half_pos hx.1).le)))]
-    exact one_sub_poitouTestFunction_div_two_mul_sinh_le b hx.1.le
+    exact one_sub_poitouTestFunction_div_sinh_le b hx.1.le
   · refine (integrableOn_Ioi_inv_two_mul_sinh_half one_pos).mono' hm.restrict ?_
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
     have := sinh_pos_iff.2 (half_pos (zero_lt_one.trans hx))
@@ -315,8 +317,7 @@ theorem integral_Ioi_one_sub_poitouTestFunction_div_cosh {b : ℝ} (hb : 0 < b) 
 
 /-- The first archimedean integral strictly exceeds the contribution of the hyperbolic
 weight alone for every nonzero dilation. -/
-theorem log_two_lt_integral_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_sinh
-    {b : ℝ} (hb : b ≠ 0) :
+theorem log_two_lt_integral_Ioi_one_sub_poitouTestFunction_div_sinh {b : ℝ} (hb : b ≠ 0) :
     log 2 < ∫ x in Ioi 0, (1 - poitouTestFunction b x) / (2 * sinh (x / 2)) := by
   let f (c x : ℝ) := (1 - poitouTestFunction c x) / (2 * sinh (x / 2))
   -- At parameter zero, totalized division evaluates the kernel at its center everywhere.
@@ -404,7 +405,7 @@ theorem poitouLowerBound_zero_div_le_div {b : ℝ} (hb : 0 ≤ b) {n m : ℕ} (h
 
 /-- At fixed positive radius the normalized totally complex bound strictly increases
 with positive degree. -/
-theorem strictMonoOn_poitouLowerBound_div {b : ℝ} (hb : 0 < b) :
+theorem strictMonoOn_poitouLowerBound_zero_div {b : ℝ} (hb : 0 < b) :
     StrictMonoOn (fun n : ℕ ↦ poitouLowerBound n 0 b / n) (Ioi 0) := by
   intro n hn m hm hnm
   dsimp only
@@ -434,6 +435,6 @@ theorem eulerMascheroniConstant_add_log_sub_integral_lt_log {b : ℝ} (hb : b �
       log (4 * π * exp eulerMascheroniConstant) := by
   rw [log_mul (show 4 * π ≠ 0 by positivity) (by positivity), log_exp,
     show 8 * π = 2 * (4 * π) by ring, log_mul (by norm_num) (by positivity)]
-  linarith [log_two_lt_integral_Ioi_zero_one_sub_poitouTestFunction_div_two_mul_sinh hb]
+  linarith [log_two_lt_integral_Ioi_one_sub_poitouTestFunction_div_sinh hb]
 
 end TauCeti
