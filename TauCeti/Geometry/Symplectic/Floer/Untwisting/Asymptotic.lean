@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
+public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent.Basic
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Path
 public import TauCeti.Geometry.Symplectic.Floer.Untwisting.Basic
 public import TauCeti.Topology.Homotopy.CylinderLoops

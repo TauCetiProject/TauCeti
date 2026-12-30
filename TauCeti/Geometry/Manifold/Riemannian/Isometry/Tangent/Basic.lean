@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Basic
-public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
+public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent.Basic
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 

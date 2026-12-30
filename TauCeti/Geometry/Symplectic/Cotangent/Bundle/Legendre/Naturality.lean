@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
+public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Relation
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hyperregular
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Lift

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Basic
 public import TauCeti.Dynamics.HadamardPerron.Stable
 import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.InnerProductSpace.Projection.Isometry
 
 /-!
@@ -52,8 +51,8 @@ theorem symm_mem_hadamardPerronBox_iff
     (hE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hF : ∀ w : F₁, U (w : V₁) ∈ F₂)
     (hE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (hF' : ∀ w : F₂, U.symm (w : V₂) ∈ F₁)
     {r : ℝ} (z : V₂) :
-    z ∈ TauCeti.HadamardPerron.hadamardPerronBox E₂ F₂ r ↔
-      U.symm z ∈ TauCeti.HadamardPerron.hadamardPerronBox E₁ F₁ r := by
+    U.symm z ∈ TauCeti.HadamardPerron.hadamardPerronBox E₁ F₁ r ↔
+      z ∈ TauCeti.HadamardPerron.hadamardPerronBox E₂ F₂ r := by
   have hpe : E₂.orthogonalProjectionOnto z =
       U.restrictSubmoduleIsometry hE hE' (E₁.orthogonalProjectionOnto (U.symm z)) := by
     simpa only [apply_symm_apply] using U.orthogonalProjectionOnto_apply hE hE' (U.symm z)
@@ -68,24 +67,24 @@ theorem symm_mem_hadamardPerronGraph_iff
     {r : ℝ} {ψ : F₁ → E₁} (U : V₁ ≃ₗᵢ[ℝ] V₂)
     (hE : ∀ v : E₁, U (v : V₁) ∈ E₂) (hF : ∀ w : F₁, U (w : V₁) ∈ F₂)
     (hE' : ∀ v : E₂, U.symm (v : V₂) ∈ E₁) (hF' : ∀ w : F₂, U.symm (w : V₂) ∈ F₁) (z : V₂) :
-    z ∈ TauCeti.HadamardPerron.hadamardPerronGraph r
-      (U.restrictSubmoduleIsometry hE hE' ∘ ψ ∘ (U.restrictSubmoduleIsometry hF hF').symm) ↔
-      U.symm z ∈ TauCeti.HadamardPerron.hadamardPerronGraph r ψ := by
+    U.symm z ∈ TauCeti.HadamardPerron.hadamardPerronGraph r ψ ↔
+      z ∈ TauCeti.HadamardPerron.hadamardPerronGraph r
+        (U.restrictSubmoduleIsometry hE hE' ∘ ψ ∘ (U.restrictSubmoduleIsometry hF hF').symm) := by
   let uF := U.restrictSubmoduleIsometry hF hF'
   simp only [TauCeti.HadamardPerron.mem_hadamardPerronGraph, comp_apply]
   constructor
-  · rintro ⟨w, hw, hzw⟩
-    refine ⟨uF.symm w, by simpa only [uF.symm.norm_map] using hw, ?_⟩
-    have h1 := congrArg U.symm hzw
-    rw [map_add, U.coe_restrictSubmoduleIsometry_apply hE hE', U.symm_apply_apply,
-      ← U.coe_restrictSubmoduleIsometry_symm_apply hF hF'] at h1
-    exact h1
   · rintro ⟨w, hw, hzw⟩
     refine ⟨uF w, by simpa only [uF.norm_map] using hw, ?_⟩
     have h1 := congrArg U hzw
     rw [U.apply_symm_apply, map_add, ← U.coe_restrictSubmoduleIsometry_apply hF hF',
       ← U.coe_restrictSubmoduleIsometry_apply hE hE'] at h1
     simpa only [uF, LinearIsometryEquiv.symm_apply_apply] using h1
+  · rintro ⟨w, hw, hzw⟩
+    refine ⟨uF.symm w, by simpa only [uF.symm.norm_map] using hw, ?_⟩
+    have h1 := congrArg U.symm hzw
+    rw [map_add, U.coe_restrictSubmoduleIsometry_apply hE hE', U.symm_apply_apply,
+      ← U.coe_restrictSubmoduleIsometry_symm_apply hF hF'] at h1
+    exact h1
 
 end LinearIsometryEquiv
 
@@ -112,7 +111,7 @@ private theorem norm_proj_fderiv_conj_le
         E₂.orthogonalProjectionOnto‖ ≤ δ := by
   intro uE wE
   have hzw : U.symm z ∈ hadamardPerronBox E₁ F₁ r :=
-    (U.symm_mem_hadamardPerronBox_iff hUE hUF hUE' hUF' z).1 hz
+    (U.symm_mem_hadamardPerronBox_iff hUE hUF hUE' hUF' z).2 hz
   have hfd : fderiv ℝ (W ∘ f ∘ U.symm) z =
       (W : V₁ →L[ℝ] V₂) ∘L fderiv ℝ f (U.symm z) ∘L (U.symm : V₂ →L[ℝ] V₁) := by
     rw [W.comp_fderiv]
@@ -159,7 +158,7 @@ theorem IsC1PerturbedSplit.conj_linearIsometryEquiv
       μ lam δ r (W ∘ f ∘ U.symm) := by
   intro uE uF wE wF
   have hmaps : MapsTo U.symm (hadamardPerronBox E₂ F₂ r) (hadamardPerronBox E₁ F₁ r) :=
-    fun z hz ↦ (U.symm_mem_hadamardPerronBox_iff hUE hUF hUE' hUF' z).1 hz
+    fun z hz ↦ (U.symm_mem_hadamardPerronBox_iff hUE hUF hUE' hUF' z).2 hz
   refine ⟨by simp [hf.map_zero], fun x ↦ ?_, by
     rw [ContinuousLinearMap.opNorm_linearIsometryEquiv_comp,
       ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
@@ -197,49 +196,47 @@ theorem IsHadamardPerronStableFamily.conj_linearIsometryEquiv
   have hgr (n : ℤ) (z : V₂) :=
     (U n).symm_mem_hadamardPerronGraph_iff (r := r) (ψ := ψ n) (hE n) (hF n) (hE' n) (hF' n) z
   have hgr_img (n : ℤ) : hadamardPerronGraph r (uE n ∘ ψ n ∘ (uF n).symm) =
-      U n '' hadamardPerronGraph r (ψ n) := by
-    rw [(U n).image_eq_preimage_symm]
-    exact ext fun z ↦ hgr n z
+      U n '' hadamardPerronGraph r (ψ n) :=
+    (U n).image_eq_preimage_symm _ ▸ ext fun z ↦ (hgr n z).symm
+  have hwn {n : ℤ} {w : F₂} (hw : w ∈ ball (0 : F₂) r) : (uF n).symm w ∈ ball (0 : F₁) r := by
+    simpa only [mem_ball_zero_iff, (uF n).symm.norm_map] using hw
+  have hsub (n : ℤ) (w : V₂) : ((U n).symm.toEquiv.trans ((Φ n).trans (U (n + 1)).toEquiv)).symm w =
+      U n ((Φ n).symm ((U (n + 1)).symm w)) := by simp
   refine ⟨fun n ↦ by simp [h.map_zero n],
     fun n ↦ ((uE n).toContinuousLinearEquiv.toContinuousLinearMap.contDiff (n := 1)).comp_contDiffOn
       ((h.contDiffOn n).comp
         ((uF n).symm.toContinuousLinearEquiv.toContinuousLinearMap.contDiff (n := 1)).contDiffOn
-        fun w hw ↦ by simpa only [mem_ball_zero_iff, (uF n).symm.norm_map] using hw),
-    fun n w hw ↦ mem_ball_zero_iff.2 <| by
-      rw [comp_apply, comp_apply, (uE n).norm_map]
-      exact mem_ball_zero_iff.1
-        (h.mapsTo n (by simpa only [mem_ball_zero_iff, (uF n).symm.norm_map] using hw)),
-    fun n w hw ↦ by
-      have hwn : (uF n).symm w ∈ ball (0 : F₁) r := by
-        simpa only [mem_ball_zero_iff, (uF n).symm.norm_map] using hw
+        fun _ hw ↦ hwn hw),
+    fun n _ hw ↦ mem_ball_zero_iff.2 <| by
+      rw [comp_apply, comp_apply, (uE n).norm_map]; exact mem_ball_zero_iff.1 (h.mapsTo n (hwn hw)),
+    fun n _ hw ↦ by
       rw [← norm_iteratedFDeriv_one, (uE n).norm_iteratedFDeriv_comp_left,
         (uF n).symm.norm_iteratedFDeriv_comp_right, norm_iteratedFDeriv_one]
-      exact h.norm_fderiv_lt n _ hwn,
+      exact h.norm_fderiv_lt n _ (hwn hw),
     fun n ↦ by
       ext z
       have himg : ((U n).symm.toEquiv.trans ((Φ n).trans (U (n + 1)).toEquiv)).symm ''
           hadamardPerronGraph r (uE (n + 1) ∘ ψ (n + 1) ∘ (uF (n + 1)).symm) =
           U n '' ((Φ n).symm '' hadamardPerronGraph r (ψ (n + 1))) := by
         rw [hgr_img (n + 1), image_image, image_image]
-        exact image_congr fun v _ ↦ by simp
-      rw [himg, (U n).image_eq_preimage_symm, mem_inter_iff, mem_preimage, hbox n z, hgr n z]
+        exact image_congr fun v _ ↦ by rw [hsub n, (U (n + 1)).symm_apply_apply]
+      rw [himg, (U n).image_eq_preimage_symm, mem_inter_iff, mem_preimage, ← hbox n z, ← hgr n z]
       exact Set.ext_iff.1 (h.symm_image_inter n) ((U n).symm z),
     fun n y hy z hz hyz ↦ by
-      have hsub (w : V₂) : ((U n).symm.toEquiv.trans ((Φ n).trans (U (n + 1)).toEquiv)).symm w =
-          U n ((Φ n).symm ((U (n + 1)).symm w)) := by simp
-      rw [hsub y, hsub z, ← map_sub, (U n).norm_map, ← (U (n + 1)).symm.norm_map (y - z), map_sub]
-      exact h.mul_norm_sub_lt n _ ((hgr (n + 1) y).1 hy) _ ((hgr (n + 1) z).1 hz)
+      rw [hsub n y, hsub n z, ← map_sub, (U n).norm_map,
+        ← (U (n + 1)).symm.norm_map (y - z), map_sub]
+      exact h.mul_norm_sub_lt n _ ((hgr (n + 1) y).2 hy) _ ((hgr (n + 1) z).2 hz)
         ((U (n + 1)).symm.injective.ne hyz),
     fun n z zs C ν hν hν' h0 hbox' horb hdecay ↦
-      (hgr n z).2 <| h.mem_graph_of_forward n ((U n).symm z) (fun L ↦ (U (n + L)).symm (zs L))
+      (hgr n z).1 <| h.mem_graph_of_forward n ((U n).symm z) (fun L ↦ (U (n + L)).symm (zs L))
         C ν hν hν' (by simpa only [Nat.cast_zero, add_zero] using congrArg (U n).symm h0)
-        (fun L ↦ (hbox (n + L) (zs L)).1 (hbox' L))
+        (fun L ↦ (hbox (n + L) (zs L)).2 (hbox' L))
         (fun L ↦ by
-          have hstep := congrArg (U (n + L + 1)).symm (horb L)
           have hcast : n + ((L + 1 : ℕ) : ℤ) = n + L + 1 := by push_cast; ring
-          have hLHS : (U (n + L + 1)).symm (U (n + L + 1) ((Φ (n + L)) ((U (n + L)).symm (zs L)))) =
-              Φ (n + L) ((U (n + L)).symm (zs L)) := (U (n + L + 1)).symm_apply_apply _
-          rw [hcast, ← hstep]; exact hLHS.symm)
+          have hfwd : ((U (n + L)).symm.toEquiv.trans
+              ((Φ (n + L)).trans (U (n + L + 1)).toEquiv)) (zs L) =
+              U (n + L + 1) ((Φ (n + L)) ((U (n + L)).symm (zs L))) := rfl
+          rw [hcast, ← horb L, hfwd, LinearIsometryEquiv.symm_apply_apply])
         (fun L ↦ by simpa only [LinearIsometryEquiv.norm_map] using hdecay L)⟩
 
 end TauCeti.HadamardPerron

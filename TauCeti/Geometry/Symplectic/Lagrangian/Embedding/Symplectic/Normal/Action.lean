@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Subbundle
 public import TauCeti.Topology.VectorBundle.LinearAction
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.HaarAverage
-import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
+import TauCeti.Geometry.Manifold.Diffeomorph.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.SubmoduleNorm
 
 /-!

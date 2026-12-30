@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Sphere
 public import TauCeti.Geometry.Manifold.Instances.Stiefel.UnitTangent
-public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
+public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Geometry.Manifold.Instances.OnePoint.Moebius
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace

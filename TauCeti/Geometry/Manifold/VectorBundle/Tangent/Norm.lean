@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Topology.VectorBundle.FiberNorm
-import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Compatible continuous tangent norms
@@ -31,8 +30,6 @@ evaluation on the tangent bundle) applies.
 * `TauCeti.isContinuousTangentNorm_norm`: the norms of a continuous Riemannian metric.
 * `Bundle.ContMDiffRiemannianMetric.isContinuousTangentNorm_seminorm`: the same for a metric given
   as an argument, with the norms `Bundle.RiemannianMetric.seminorm`.
-* `IsCompact.exists_trivializationAt_norm_bounds`: uniform operator-norm bounds for the tangent
-  trivialization and its inverse over a compact subset of a chart source.
 -/
 
 @[expose] public section
@@ -90,41 +87,5 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.isContinuousTangentNorm_seminorm
     (g : ContMDiffRiemannianMetric I n E fun x : M ↦ TangentSpace I x) :
     IsContinuousTangentNorm I M g.toRiemannianMetric.seminorm :=
   g.toContinuousRiemannianMetric.isContinuousFiberNorm_seminorm
-
-/-- Over a compact subset of an extended chart source, the preferred tangent-bundle trivialization
-and its inverse have uniformly bounded operator norms with respect to a continuous Riemannian
-metric. -/
-theorem _root_.IsCompact.exists_trivializationAt_norm_bounds
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-    [RiemannianBundle (TangentSpace I : M → Type _)]
-    [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
-    {p : M} {K : Set M} (hK : IsCompact K) (hKsrc : K ⊆ (extChartAt I p).source) :
-    ∃ M₀ : ℝ, 1 ≤ M₀ ∧ ∀ x ∈ K,
-      ‖(trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ x‖ ≤ M₀ ∧
-      ‖(trivializationAt E (TangentSpace I) p).symmL ℝ x‖ ≤ M₀ := by
-  let ep := trivializationAt E (TangentSpace I) p
-  obtain ⟨M₀, hM₀⟩ := hK.exists_forall_of_forall_exists_eventually (r := (· ≤ ·))
-    (p := fun M₀ y ↦ ‖ep.continuousLinearMapAt ℝ y‖ ≤ M₀ ∧ ‖ep.symmL ℝ y‖ ≤ M₀)
-    (fun _ _ hab _ h ↦ ⟨h.1.trans hab, h.2.trans hab⟩) fun x hx ↦ by
-      have hxbase : x ∈ ep.baseSet := by
-        rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
-        exact hKsrc hx
-      obtain ⟨c, hc, C, hbd⟩ := (isContinuousTangentNorm_norm I M).eventually_bounds ep hxbase
-      refine ⟨max c⁻¹ (max 0 C), ?_⟩
-      refine (?_ : ∀ᶠ y in nhds x, _).filter_mono nhdsWithin_le_nhds
-      filter_upwards [ep.open_baseSet.mem_nhds hxbase, hbd] with y hybase hy
-      refine ⟨ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_,
-        ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_⟩
-      · have h1 := (hy (ep.continuousLinearMapAt ℝ y w)).1
-        rw [ep.symmL_continuousLinearMapAt hybase w] at h1
-        have hle : ‖ep.continuousLinearMapAt ℝ y w‖ ≤ c⁻¹ * ‖w‖ := by
-          rwa [le_inv_mul_iff₀ hc]
-        exact hle.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg w))
-      · exact (hy v).2.trans
-          (mul_le_mul_of_nonneg_right ((le_max_right 0 C).trans (le_max_right _ _)) (norm_nonneg v))
-  exact ⟨max 1 M₀, le_max_left _ _, fun x hx ↦
-    ⟨(hM₀ x hx).1.trans (le_max_right _ _), (hM₀ x hx).2.trans (le_max_right _ _)⟩⟩
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.NNReal.Defs
+public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
@@ -21,6 +22,10 @@ and graph-transform contraction.
 `TauCeti.HadamardPerron.contraction_induction` is the argument by which these contractions are used
 along a sequence of maps: a uniform bound which improves by a fixed factor less than one from each
 time to the next holds with every positive constant.
+
+`TauCeti.HadamardPerron.RateConditions.strict_cone_gap` deduces the strict cone-gap inequality
+from `RateConditions`, and `TauCeti.HadamardPerron.exists_uniform_stable_rates` selects uniform
+slope and perturbation bounds for the stable Hadamard–Perron theorem.
 
 ## References
 
@@ -139,6 +144,24 @@ theorem RateConditions.contraction_nonneg {μ lam : ℝ} {γ δ : ℝ≥0}
     0 ≤ (lam + δ * (1 + γ)) / (μ - (1 + (γ : ℝ)) * δ) :=
   div_nonneg (add_nonneg hlam (by positivity)) (zero_lt_one.trans h.one_lt_expansion).le
 
+/-- The strict cone-gap inequality `δ * (1 + γ) ^ 2 < γ * (μ - λ)` follows from
+`RateConditions`. -/
+theorem RateConditions.strict_cone_gap {μ lam : ℝ} {γ δ : ℝ≥0}
+    (h : RateConditions μ lam γ δ) :
+    (δ : ℝ) * (1 + (γ : ℝ)) ^ 2 < (γ : ℝ) * (μ - lam) := by
+  have hγ : (0 : ℝ) < γ := by exact_mod_cast h.slope_pos
+  have hgap : stableRate lam γ δ < μ - (1 + (γ : ℝ)) * δ :=
+    ((le_max_right ..).trans_lt h.rate_gap).trans_le h.unstableRate_le_expansion
+  rw [stableRate_def] at hgap
+  have hmul := mul_lt_mul_of_pos_left
+    (show (1 + (γ : ℝ)⁻¹) * δ + (1 + (γ : ℝ)) * δ < μ - lam by linarith) hγ
+  have hγne : (γ : ℝ) ≠ 0 := hγ.ne'
+  have hid : (γ : ℝ) * ((1 + (γ : ℝ)⁻¹) * δ + (1 + (γ : ℝ)) * δ) =
+      (δ : ℝ) * (1 + (γ : ℝ)) ^ 2 := by
+    field_simp
+    ring
+  linarith
+
 /-- For any rate gap at zero perturbation, choose the perturbation threshold for one positive
 slope at most one (Climenhaga–Pesin 2016, Theorem 11.1). -/
 theorem exists_remainder_threshold {μ lam : ℝ} {γ : ℝ≥0}
@@ -193,5 +216,93 @@ theorem exists_slope_threshold {μ lam : ℝ} (hμ : max 1 lam < μ) :
   obtain ⟨hγ₁, hγμ⟩ := lt_min_iff.mp he
   have hm : (γ : ℝ) * M < μ - M := (lt_div_iff₀ hM).1 hγμ
   exact exists_remainder_threshold hγ (by exact_mod_cast hγ₁.le) (by linarith)
+
+section UniformRates
+
+private theorem stable_rate_bounds_of_small {r₁ r' : ℝ} {γ δ : ℝ≥0}
+    (hr₁0 : 0 < r₁) (hr₁' : r₁ < r') (hr'1 : r' < 1)
+    (hδ_st : (δ : ℝ) ≤ (1 - r₁) / (2 * (1 + (γ : ℝ)⁻¹)))
+    (hδ_un : (δ : ℝ) ≤ (r₁⁻¹ - r'⁻¹ * (1 + (γ : ℝ)) ^ 2) / (2 * (1 + (γ : ℝ))))
+    (hμ'_pos : 0 < unstableRate r₁⁻¹ γ δ) :
+    stableRate r₁ γ δ < 1 ∧ Real.sqrt (1 + (γ : ℝ) ^ 2) / unstableRate r₁⁻¹ γ δ ≤ r' := by
+  have hsqrt_le : Real.sqrt (1 + (γ : ℝ) ^ 2) ≤ 1 + (γ : ℝ) :=
+    Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [γ.coe_nonneg]⟩
+  refine ⟨?_, ?_⟩
+  · rw [stableRate_def]
+    have hmul : (1 + (γ : ℝ)⁻¹) * (δ : ℝ) ≤ (1 - r₁) / 2 :=
+      (mul_le_mul_of_nonneg_left hδ_st (by positivity)).trans_eq (by field_simp)
+    linarith
+  · rw [div_le_iff₀ hμ'_pos, unstableRate_def]
+    have hmul : (1 + (γ : ℝ)) * (δ : ℝ) ≤ (r₁⁻¹ - r'⁻¹ * (1 + (γ : ℝ)) ^ 2) / 2 :=
+      (mul_le_mul_of_nonneg_left hδ_un (by positivity)).trans_eq (by field_simp)
+    have hnn : 0 ≤ (1 + (γ : ℝ)) * (δ : ℝ) := by positivity
+    have hbound : r'⁻¹ * (1 + (γ : ℝ)) ^ 2 ≤ r₁⁻¹ - (1 + (γ : ℝ)) * (δ : ℝ) := by linarith
+    have hr'pos : 0 < r' := hr₁0.trans hr₁'
+    calc Real.sqrt (1 + (γ : ℝ) ^ 2) ≤ 1 + (γ : ℝ) := hsqrt_le
+      _ = r' * (r'⁻¹ * (1 + (γ : ℝ)) ^ 2) / (1 + (γ : ℝ)) := by field_simp
+      _ ≤ r' * ((r₁⁻¹ - (1 + (γ : ℝ)) * (δ : ℝ)) / (1 + (γ : ℝ))) := by
+          rw [mul_div_assoc]; gcongr
+
+private theorem exists_delta_of_threshold {r₁ r' : ℝ} {γ δ₀ : ℝ≥0}
+    (hr₁0 : 0 < r₁) (hr₁' : r₁ < r') (hr'1 : r' < 1)
+    (hγ_small : (γ : ℝ) ≤ (r' / r₁ - 1) / 8)
+    (hγ_half : (γ : ℝ) ≤ 1 / 2) (hδ₀ : 0 < δ₀) :
+    ∃ δ : ℝ≥0, 0 < δ ∧ δ < δ₀ ∧
+      (δ : ℝ) ≤ (1 - r₁) / (2 * (1 + (γ : ℝ)⁻¹)) ∧
+      (δ : ℝ) ≤ (r₁⁻¹ - r'⁻¹ * (1 + (γ : ℝ)) ^ 2) / (2 * (1 + (γ : ℝ))) := by
+  have hgap : 0 < r₁⁻¹ - r'⁻¹ * (1 + (γ : ℝ)) ^ 2 := by
+    have hlim : 1 < r' / r₁ := (one_lt_div hr₁0).2 hr₁'
+    have h1 : (1 + (γ : ℝ)) ^ 2 * r₁ < r' :=
+      (lt_div_iff₀ hr₁0).1 (by nlinarith [γ.coe_nonneg, hγ_small, hγ_half, hlim])
+    have h2 : (1 + (γ : ℝ)) ^ 2 / r' < r₁⁻¹ := by
+      rw [div_lt_iff₀ (hr₁0.trans hr₁'), inv_mul_eq_div, lt_div_iff₀ hr₁0]; linarith
+    simpa [div_eq_inv_mul] using sub_pos.2 h2
+  let d₀ : ℝ := min ((δ₀ : ℝ) / 2)
+    (min ((1 - r₁) / (2 * (1 + (γ : ℝ)⁻¹)))
+      ((r₁⁻¹ - r'⁻¹ * (1 + (γ : ℝ)) ^ 2) / (2 * (1 + (γ : ℝ)))))
+  have hd₀_pos : 0 < d₀ := lt_min (half_pos (by exact_mod_cast hδ₀))
+    (lt_min (div_pos (sub_pos.2 (hr₁'.trans hr'1)) (by positivity)) (div_pos hgap (by positivity)))
+  refine ⟨⟨d₀, hd₀_pos.le⟩, by exact_mod_cast hd₀_pos,
+    NNReal.coe_lt_coe.1 ((min_le_left _ _).trans_lt (half_lt_self (by exact_mod_cast hδ₀))),
+    (min_le_right _ _).trans (min_le_left _ _), (min_le_right _ _).trans (min_le_right _ _)⟩
+
+private theorem exists_gamma_of_threshold {r₁ r' : ℝ} {γ_m : ℝ≥0}
+    (hr₁0 : 0 < r₁) (hr₁' : r₁ < r') (hγm : 0 < γ_m) :
+    ∃ γ : ℝ≥0, 0 < γ ∧ γ < γ_m ∧ γ < 1 ∧ (γ : ℝ) ≤ 1 / 2 ∧
+      (γ : ℝ) ≤ (r' / r₁ - 1) / 8 := by
+  have hlim : 1 < r' / r₁ := (one_lt_div hr₁0).2 hr₁'
+  let c₀ : ℝ := min ((γ_m : ℝ) / 2) (min (1 / 2) ((r' / r₁ - 1) / 8))
+  have hc₀_pos : 0 < c₀ := lt_min (half_pos (by exact_mod_cast hγm))
+    (lt_min (by norm_num) (by linarith))
+  have hhalf : c₀ ≤ 1 / 2 := (min_le_right _ _).trans (min_le_left _ _)
+  refine ⟨⟨c₀, hc₀_pos.le⟩, by exact_mod_cast hc₀_pos,
+    NNReal.coe_lt_coe.1 ((min_le_left _ _).trans_lt (half_lt_self (by exact_mod_cast hγm))),
+    by exact_mod_cast (lt_of_le_of_lt hhalf (by norm_num : (1 / 2 : ℝ) < 1)),
+    hhalf, (min_le_right _ _).trans (min_le_right _ _)⟩
+
+/-- **Uniform slope and perturbation rates for the stable Hadamard–Perron theorem.** For any
+`0 < r₁ < r' < 1`, there exist `γ ∈ (0, 1)` and `δ > 0` satisfying `RateConditions r₁⁻¹ r₁ γ δ`,
+`stableRate r₁ γ δ < 1`, and `√(1 + γ²) / unstableRate r₁⁻¹ γ δ ≤ r'`. -/
+theorem exists_uniform_stable_rates {r₁ r' : ℝ}
+    (hr₁0 : 0 < r₁) (hr₁' : r₁ < r') (hr'1 : r' < 1) :
+    ∃ γ δ : ℝ≥0, 0 < γ ∧ γ < 1 ∧ 0 < δ ∧
+      RateConditions r₁⁻¹ r₁ γ δ ∧
+      stableRate r₁ γ δ < 1 ∧
+      Real.sqrt (1 + (γ : ℝ) ^ 2) / unstableRate r₁⁻¹ γ δ ≤ r' := by
+  have hr₁1 : r₁ < 1 := hr₁'.trans hr'1
+  have hr₁_lt_inv : r₁ < r₁⁻¹ := hr₁1.trans ((one_lt_inv₀ hr₁0).2 hr₁1)
+  have hmax : max 1 r₁ < r₁⁻¹ := max_lt ((one_lt_inv₀ hr₁0).2 hr₁1) hr₁_lt_inv
+  obtain ⟨γ_rc, hγ_rc, H_rc⟩ := exists_slope_threshold hmax
+  obtain ⟨γ, hγ_pos, hγ_lt_rc, hγ_lt1, hγ_half, hγ_small⟩ :=
+    exists_gamma_of_threshold hr₁0 hr₁' hγ_rc
+  obtain ⟨δ_rc, hδ_rc, Hδ_rc⟩ := H_rc γ hγ_pos hγ_lt_rc
+  obtain ⟨δ, hδ_pos, hδ_lt_rc, hδ_st, hδ_un⟩ :=
+    exists_delta_of_threshold hr₁0 hr₁' hr'1 hγ_small hγ_half hδ_rc
+  have hRC : RateConditions r₁⁻¹ r₁ γ δ := Hδ_rc δ hδ_lt_rc
+  obtain ⟨hst, hcontr⟩ := stable_rate_bounds_of_small hr₁0 hr₁' hr'1
+    hδ_st hδ_un (zero_lt_one.trans ((le_max_left ..).trans_lt hRC.rate_gap))
+  exact ⟨γ, δ, hγ_pos, hγ_lt1, hδ_pos, hRC, hst, hcontr⟩
+
+end UniformRates
 
 end TauCeti.HadamardPerron

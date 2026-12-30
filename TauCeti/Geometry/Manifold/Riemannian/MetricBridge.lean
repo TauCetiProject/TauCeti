@@ -623,11 +623,9 @@ theorem exists_open_biLipschitz_extChartAt_riemannianEDist
     ((extChartAt I p).map_source hq)
   have hU₁' : U₁ ∈ 𝓝 q := by
     rwa [nhdsWithin_eq_nhds.2 (extChartAt_source_mem_nhds' hq)] at hU₁
+  rw [nhdsWithin_extChartAt_target_eq' hq] at hV₂
   have hV₂' : extChartAt I p ⁻¹' V₂ ∈ 𝓝 q :=
-    (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (continuousAt_extChartAt' (I := I) (extChartAt_source I p ▸ hq)).tendsto
-      (Filter.mem_of_superset (extChartAt_source_mem_nhds' hq)
-        fun y hy ↦ (extChartAt I p).map_source hy)) hV₂
+    extChartAt_preimage_mem_nhds_of_mem_nhdsWithin hq hV₂
   obtain ⟨W, hWsub, hWopen, hqW⟩ :=
     _root_.mem_nhds_iff.1 (inter_mem (inter_mem hU₁' hV₂') (extChartAt_source_mem_nhds' hq))
   let C : ℝ := max 1 (max (K₁ : ℝ) (K₂ : ℝ))
@@ -645,19 +643,13 @@ theorem exists_open_biLipschitz_extChartAt_riemannianEDist
     rw [ENNReal.ofReal_eq_coe_nnreal hCpos.le]
     exact_mod_cast ((le_max_right (K₁ : ℝ) (K₂ : ℝ)).trans (le_max_right 1 _))
   refine ⟨?_, ?_⟩
-  · have hne : Manifold.riemannianEDist I y z ≠ ⊤ :=
-      (hrev.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.coe_lt_top)).ne
-    have hle : ENNReal.ofReal ‖extChartAt I p y - extChartAt I p z‖ ≤
+  · have hle : ENNReal.ofReal ‖extChartAt I p y - extChartAt I p z‖ ≤
         ENNReal.ofReal C * Manifold.riemannianEDist I y z := by
       rw [ENNReal.ofReal_eq_coe_nnreal (norm_nonneg _)]
       exact hfwd.trans (mul_le_mul' hK₁C' le_rfl)
-    have hreal : C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖ ≤
-        (Manifold.riemannianEDist I y z).toReal := by
-      rw [inv_mul_le_iff₀ hCpos]
-      simpa only [ENNReal.toReal_ofReal (norm_nonneg _), ENNReal.toReal_mul,
-        ENNReal.toReal_ofReal hCpos.le] using
-        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hne) hle
-    exact (ENNReal.ofReal_le_ofReal hreal).trans ENNReal.ofReal_toReal_le
+    rw [ENNReal.ofReal_mul' (norm_nonneg _), ENNReal.ofReal_inv_of_pos hCpos,
+      ENNReal.inv_mul_le_iff (ENNReal.ofReal_pos.2 hCpos).ne' ENNReal.ofReal_ne_top]
+    exact hle
   · rw [ENNReal.ofReal_mul hCpos.le, ENNReal.ofReal_eq_coe_nnreal (norm_nonneg _)]
     exact hrev.trans (mul_le_mul' hK₂C' le_rfl)
 
@@ -691,13 +683,8 @@ theorem exists_open_biLipschitz_extChartAt_dist
     rw [dist_edist, hd, min_eq_right hlt1.le]
   obtain ⟨hlo, hup⟩ := hbi y hy.1 z hz.1
   rw [hdeq]
-  have hlo_nn : 0 ≤ C⁻¹ * ‖extChartAt I p y - extChartAt I p z‖ := by positivity
-  have hup_nn : 0 ≤ C * ‖extChartAt I p y - extChartAt I p z‖ := by positivity
-  refine ⟨?_, ?_⟩
-  · simpa only [ENNReal.toReal_ofReal hlo_nn] using
-      ENNReal.toReal_mono (hup.trans_lt ENNReal.ofReal_lt_top).ne hlo
-  · simpa only [ENNReal.toReal_ofReal hup_nn] using
-      ENNReal.toReal_mono ENNReal.ofReal_ne_top hup
+  exact ⟨(ENNReal.ofReal_le_iff_le_toReal (hup.trans_lt ENNReal.ofReal_lt_top).ne).1 hlo,
+    ENNReal.toReal_le_of_le_ofReal (by positivity) hup⟩
 
 end LocalComparison
 

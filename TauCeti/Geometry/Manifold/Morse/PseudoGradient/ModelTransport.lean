@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.ModelTransport
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Existence
-import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
+import TauCeti.Geometry.Manifold.Diffeomorph.Tangent.Basic
 
 /-!
 # Adapted pseudo-gradients under boundaryless model transport
