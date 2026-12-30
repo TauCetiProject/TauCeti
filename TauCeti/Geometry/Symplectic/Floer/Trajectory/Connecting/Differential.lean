@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.OrbitDegree
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ModuliSpace
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 
 /-!
@@ -59,6 +60,11 @@ trajectories in `K` between orbits in `K` lie in a compact set `K₀` of which `
   about the ends of the one-dimensional moduli spaces. It is proved in
   `TauCeti.Geometry.Symplectic.Floer.Gluing.Differential` when the trajectories in `K` between
   orbits in `K` lie in a compact set `K₀` of which `K` is a neighbourhood.
+
+* **Other exponents.** The gluing theorem works on `W^{1,q}` for some `2 < q < ∞`. If the
+  linearized operator of a connecting trajectory from `y₀` to `y₁` is onto on `W^{1,2}`, it is onto
+  on `W^{1,q}` for every `2 ≤ q < ∞`, and its kernel there has dimension `deg y₁ - deg y₀`
+  (`TauCeti.SymplecticForm.surjective_floerSobolevOperator_and_finrank_ker_eq`).
 
 The matrix is read by rows, `∂x = ∑ y, floerMatrix x y • y`, as in `TauCeti.gradedMatrixComplex`:
 the differential goes from the orbit at the negative end of a trajectory to the orbit at its
@@ -378,5 +384,47 @@ theorem floerMatrix_mul_self_eq_zero_iff
       omega
 
 end Regular
+
+section Exponent
+
+open scoped ENNReal
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+  {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F}
+  {K : Set F} {L : ℝ≥0}
+
+/-- **A regular connecting trajectory on `W^{1,q}`.** Let `ω = Im ⟪·, ·⟫`, let the Hamiltonian `H`
+be one-periodic and jointly `C³` with globally Lipschitz suspended vector field, and let `J` be a
+one-periodic, jointly `C²` family of structures compatible with `ω`. Let `v` be a connecting
+trajectory in `K` from the nondegenerate orbit `y₀` to the nondegenerate orbit `y₁` whose
+linearized operator on `W^{1,2}` is onto. Then for every `2 ≤ q < ∞` its linearized operator on
+`W^{1,q}` is onto, and its kernel has dimension `deg y₁ - deg y₀`. -/
+theorem surjective_floerSobolevOperator_and_finrank_ker_eq (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    {hH₂ : ContDiff ℝ 2 (uncurry H)} {y₀ y₁ : ω.periodicOrbitsIn H K}
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y₀.val 0))
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y₁.val 0))
+    {v : ℝ × ℝ → F} (hv : ω.IsConnectingTrajectory H J K y₀ y₁ v)
+    (hs : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hqt : q ≠ ∞) :
+    Surjective (ω.floerSobolevOperator q
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v) ∧
+    (Module.finrank ℝ (ω.floerSobolevOperator q
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ H w.2) v).ker : ℤ) = floerDegree hH₂ y₁ - floerDegree hH₂ y₀ := by
+  refine ⟨(hv.surjective_floerSobolevOperator_iff hω hH hHper hJ hJper hJc hL
+    (periodicOrbitsIn.hasDerivAt y₀) hnd₀ (periodicOrbitsIn.hasDerivAt y₁) hnd₁ le_rfl
+    ENNReal.ofNat_ne_top hq hqt).1 hs, ?_⟩
+  have hker := hv.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le hω hH
+    hHper hJ hJper hJc hL (periodicOrbitsIn.hasDerivAt y₀) hnd₀ (periodicOrbitsIn.hasDerivAt y₁)
+    hnd₁ hs hq hqt
+  rw [← intCast_floerDegree hH₂ hL y₀ hnd₀, ← intCast_floerDegree hH₂ hL y₁ hnd₁] at hker
+  exact_mod_cast hker
+
+end Exponent
 
 end TauCeti.SymplecticForm

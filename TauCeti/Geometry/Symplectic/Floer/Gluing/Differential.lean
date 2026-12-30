@@ -9,9 +9,9 @@ public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactification
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+import TauCeti.Geometry.Manifold.Boundary.AdjoinPoints
 import TauCeti.Geometry.Symplectic.Floer.Gluing.Compactification
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Confinement
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.PeriodicOrbit
 
@@ -29,9 +29,9 @@ The matrix `TauCeti.SymplecticForm.floerMatrix` counts, modulo two, the connecti
   which `K` is a neighbourhood. Without a bound, a family of trajectories may leave `K`.
 * **Regularity.** The linearized operators of the nonstationary trajectories in `K` are onto on
   `W^{1,2}`. The gluing theorem uses `W^{1,q}` for some `2 < q < ∞`. Between different orbits, the
-  operators are then onto on `W^{1,q}` too, because surjectivity does not depend on the exponent
-  (`TauCeti.SymplecticForm.IsConnectingTrajectory.surjective_floerSobolevOperator_iff`), and by the
-  index formula the dimension of their kernels is the difference of the degrees.
+  operators are then onto on `W^{1,q}` too, because surjectivity does not depend on the exponent,
+  and by the index formula the dimension of their kernels is the difference of the degrees
+  (`TauCeti.SymplecticForm.surjective_floerSobolevOperator_and_finrank_ker_eq`).
 
 For orbits `x` and `z` whose degrees differ by two, the space of connecting trajectories and
 once-broken trajectories from `x` to `z` modulo translation is then a compact one-dimensional
@@ -85,31 +85,6 @@ section Regular
 
 include hω hH hHper hJ hJper hJc hnd hreg
 
-/-- Between different orbits, surjectivity of the linearized operators on `W^{1,2}` gives
-surjectivity on `W^{1,q}` for every `2 ≤ q < ∞`, with kernels whose dimension is the difference of
-the degrees. -/
-private theorem surjective_floerSobolevOperator_and_finrank_ker_eq {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    (hq : 2 ≤ q) (hqt : q ≠ ∞) {y₀ y₁ : ω.periodicOrbitsIn H K} (hne : y₀ ≠ y₁) {v : ℝ × ℝ → F}
-    (hv : ω.IsConnectingTrajectory H J K y₀ y₁ v) :
-    Surjective (ω.floerSobolevOperator q
-      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v) ∧
-    (Module.finrank ℝ (ω.floerSobolevOperator q
-      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w ↦ H w.2) v).ker : ℤ) = floerDegree hH₂ y₁ - floerDegree hH₂ y₀ := by
-  have hH3 : ContDiff ℝ 3 (uncurry H) := hH.of_le (by simp)
-  have hJ2 := hJ.of_le (m := 2) (by simp)
-  have hndw (w : ω.periodicOrbitsIn H K) := hnd _ (periodicOrbitsIn.periodic w)
-    (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w)
-  have hs := hreg _ _ _ hv (hv.exists_apply_ne_apply_zero fun h ↦ hne (Subtype.ext h))
-  refine ⟨(hv.surjective_floerSobolevOperator_iff hω hH3 hHper hJ2 hJper hJc hL
-    (periodicOrbitsIn.hasDerivAt y₀) (hndw y₀) (periodicOrbitsIn.hasDerivAt y₁) (hndw y₁) le_rfl
-    ENNReal.ofNat_ne_top hq hqt).1 hs, ?_⟩
-  have hker := hv.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le hω hH3
-    hHper hJ2 hJper hJc hL (periodicOrbitsIn.hasDerivAt y₀) (hndw y₀)
-    (periodicOrbitsIn.hasDerivAt y₁) (hndw y₁) hs hq hqt
-  rw [← intCast_floerDegree hH₂ hL y₀ (hndw y₀), ← intCast_floerDegree hH₂ hL y₁ (hndw y₁)] at hker
-  exact_mod_cast hker
-
 include hK hK₀ hK₀K hconf
 
 /-- **The compactified moduli space for index difference two.** Let `H` and `J` be smooth and
@@ -134,9 +109,9 @@ theorem exists_chartedSpace_compactifiedModuliSpace_of_floerDegree_eq
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   have hH3 : ContDiff ℝ 3 (uncurry H) := hH.of_le (by simp)
   have hJ2 := hJ.of_le (m := 2) (by simp)
-  have hdeg (y : ω.periodicOrbitsIn H K) := intCast_floerDegree hH₂ hL y
-    (hnd _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
-      (periodicOrbitsIn.apply_mem y))
+  have hndw (y : ω.periodicOrbitsIn H K) := hnd _ (periodicOrbitsIn.periodic y)
+    (periodicOrbitsIn.hasDerivAt y) (periodicOrbitsIn.apply_mem y)
+  have hdeg (y : ω.periodicOrbitsIn H K) := intCast_floerDegree hH₂ hL y (hndw y)
   have hx := periodicOrbitsIn.hasDerivAt x
   have hz := periodicOrbitsIn.hasDerivAt z
   have h' : (floerDegree hH₂ z : ℝ) = floerDegree hH₂ x + 2 := by exact_mod_cast h
@@ -152,8 +127,10 @@ theorem exists_chartedSpace_compactifiedModuliSpace_of_floerDegree_eq
   have : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
   have hregq {y₀ y₁ : ω.periodicOrbitsIn H K} (hne : y₀ ≠ y₁) {v : ℝ × ℝ → F}
       (hv : ω.IsConnectingTrajectory H J K y₀ y₁ v) :=
-    surjective_floerSobolevOperator_and_finrank_ker_eq hω hH hHper hJ hJper hJc hL hnd hreg
-      (hH₂ := hH₂) (q := 4) (by norm_num) ENNReal.ofNat_ne_top hne hv
+    surjective_floerSobolevOperator_and_finrank_ker_eq hω hH3 hHper hJ2 hJper hJc hL
+      (hH₂ := hH₂) (hndw y₀) (hndw y₁) hv
+      (hreg _ _ _ hv (hv.exists_apply_ne_apply_zero fun h ↦ hne (Subtype.ext h))) (q := 4)
+      (by norm_num) ENNReal.ofNat_ne_top
   refine ⟨hfin, exists_chartedSpace_compactifiedModuliSpace_boundary_eq (q := 4) (by norm_num)
     ENNReal.ofNat_ne_top hH hHper hJ hJper hK
     (fun t y _ ↦ (hJc t y).tames) hL hnd hx hz (fun h ↦ hne (Subtype.ext h)) μ hμ
@@ -187,9 +164,7 @@ theorem even_natCard_brokenModuliSpace_of_floerDegree_eq
     Even (Nat.card (ω.BrokenModuliSpace H J K x z)) := by
   obtain ⟨-, _, _, _, hb⟩ := exists_chartedSpace_compactifiedModuliSpace_of_floerDegree_eq hω
     hH hHper hJ hJper hK hJc hL hnd hreg hK₀ hK₀K hconf h
-  have heven := ModelWithCorners.even_ncard_boundary_euclideanHalfSpace_one
-    (M := ω.CompactifiedModuliSpace H J K x z)
-  rwa [hb, ← Nat.card_coe_set_eq, Nat.card_range_of_injective AdjoinPoints.point_injective] at heven
+  exact AdjoinPoints.even_natCard_of_boundary_eq hb
 
 /-- **The mod-two Floer differential squares to zero.** Let `H` and `J` be smooth and one-periodic
 in time, with `J` compatible with `ω = Im ⟪·, ·⟫` and the suspended Hamiltonian vector field of `H`
