@@ -27,6 +27,11 @@ additive; hence the numerically trivial classes form a subgroup `Pic^τ(X/k)` of
 (respectively `Pic^τ(X/S)`). The quotients by these subgroups are the numerical groups
 `Num(X/k)` and `Num(X/S)`.
 
+For such `X` the condition is that of Kleiman, Definition 6.1, who tests on complete curves. The
+definition here does not require `C` to be proper over `k`. So if `X` is not proper, it also tests
+integral closed curves that are not complete, such as `X` itself for the affine line, which
+Kleiman's definition does not.
+
 Numerical triviality is weaker than triviality, but it is not vacuous: on the projective line a
 class is numerically trivial exactly when it is trivial, since the degree of `𝒪(n)` is `n`. On
 the other hand every class pulled back from the base is relatively numerically trivial, so that
@@ -90,7 +95,8 @@ variable (k : Type u) [Field k] {X : Scheme.{u}} (x : X ⟶ Spec (.of k))
 /-- A line-bundle class `a` on a scheme `X` with structure morphism `x : X ⟶ Spec k` is
 **numerically trivial** when its intersection number over `k` with every integral closed curve
 `C ⊆ X` vanishes. The curve is a `k`-scheme through its closed immersion `i : C ⟶ X`, and singular
-curves are included. -/
+curves are included. The curve is not assumed proper over `k`; this is automatic if `X` is proper
+over `k`, the case in which the condition is the usual one. -/
 def NumericallyTrivial (a : LineBundleClass X) : Prop :=
   ∀ (C : Scheme.{u}) [IsIntegral C] [C.Over (Spec (.of k))] (i : C ⟶ X) [IsClosedImmersion i],
     C ↘ Spec (.of k) = i ≫ x → topologicalKrullDim C = 1 → intersectionNumber k i a = 0
