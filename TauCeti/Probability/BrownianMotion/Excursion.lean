@@ -301,19 +301,12 @@ theorem killedHeatKernel_mul_hittingDensity (s t x y : ℝ) :
     simp [hs, hv]
   rcases eq_or_ne x 0 with rfl | hx
   · simp [killedHeatKernel_def, hittingDensity_def, gaussianPDFReal_zero_neg]
-  -- The mean and the variance of a Gaussian product density, in terms of real times.
-  have hmean : (t.toNNReal * x + s.toNNReal * 0) / (s.toNNReal + t.toNNReal) = t / (s + t) * x := by
-    rw [Real.coe_toNNReal t ht.le, Real.coe_toNNReal s hs.le]
-    ring
-  have hvar : s.toNNReal * t.toNNReal / (s.toNNReal + t.toNNReal) =
-      (s * t / (s + t)).toNNReal := by
-    rw [← Real.toNNReal_add hs.le ht.le, ← Real.toNNReal_mul hs.le,
-      ← Real.toNNReal_div (by positivity)]
+  -- Complete the square between the times `0`, `s`, `s + t` and the positions `x`, `z`, `0`.
   have hG (z : ℝ) : gaussianPDFReal x s.toNNReal z * gaussianPDFReal 0 t.toNNReal z =
       gaussianPDFReal 0 (s + t).toNNReal x *
         gaussianPDFReal (t / (s + t) * x) (s * t / (s + t)).toNNReal z := by
-    rw [gaussianPDFReal_comm 0, gaussianPDFReal_mul_gaussianPDFReal, hmean, hvar,
-      gaussianPDFReal_comm x, Real.toNNReal_add hs.le ht.le]
+    simpa [gaussianPDFReal_sub, gaussianPDFReal_zero_neg] using
+      gaussianPDFReal_toNNReal_mul_gaussianPDFReal_toNNReal 1 0 s (s + t) x z 0
   have hG' := hG (-y)
   rw [gaussianPDFReal_zero_neg] at hG'
   simp only [hittingDensity_eq_div_mul_gaussianPDFReal, killedHeatKernel_def]
