@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Trace.Zero
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.WorkedExamples
 import TauCeti.FieldTheory.Finite.Card
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
@@ -130,12 +131,11 @@ theorem natCard_basis_torsionBy_four_of_natCard_eq_nine (hK : Nat.card K = 9) :
       (AddSubgroup.torsionBy ((curve (ZMod 3))⁄K).toAffine.Point ((4 : ℕ) : ℤ))) = 96 := by
   have hE : Module.finrank (ZMod 3) K = 2 :=
     FiniteField.finrank_eq_of_natCard_eq_pow (by simp [hK])
+  have hSL : Nat.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod 4)) = 48 :=
+    natCard_SL_fin_two_zmod_prime_pow (k := 2) Nat.prime_two (by norm_num)
   rw [natCard_basis_torsionBy_of_frobeniusTrace_eq_zero _ WorkedExamples.frobeniusTrace_curveX3SubX
       hE (by rw [Nat.card_zmod]),
-    ← Matrix.card_SL_mul_card_units, Nat.card_eq_fintype_card,
-    Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
-  have : Fintype.card (Matrix.SpecialLinearGroup (Fin 2) (ZMod 4)) = 48 := by decide
-  rw [this]
+    ← Matrix.card_SL_mul_card_units, hSL, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
   decide
 
 /-- **The `96` ordered bases of `C₉[4]` form eight free `Aut(C₉)`-orbits**: over a field with `9`
