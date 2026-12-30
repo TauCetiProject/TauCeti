@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.AffineDual.Basic
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Current.ContinuousCohomology
 import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 
@@ -42,7 +43,7 @@ A connection `d + A dt` over any commutative `k`-algebra `S` defines an `S`-valu
 functional on `ĝ` of level one (`TauCeti.CurrentAlgebra.connectionFunctional`), for every `L`, with
 or without a basis. If `L` is finitely generated and projective and `κ` identifies it with its dual,
 these are all of them, each for exactly one connection, for the discrete topology on `S`
-(`TauCeti.CurrentAlgebra.connectionFunctional_bijective`).
+(`TauCeti.CurrentAlgebra.connectionFunctionalEquiv`).
 
 ## Main definitions
 
@@ -51,6 +52,9 @@ these are all of them, each for exactly one connection, for the discrete topolog
   connections.
 * `TauCeti.CurrentAlgebra.connectionFunctional`: the functional on `ĝ` of a connection over a
   commutative `k`-algebra.
+* `TauCeti.CurrentAlgebra.connectionFunctionalEquiv`: if `L` is finitely generated and projective
+  and `κ` identifies it with its dual, the connections over `S` are the `S`-valued functionals of
+  level one.
 
 ## Main results
 
@@ -58,9 +62,6 @@ these are all of them, each for exactly one connection, for the discrete topolog
   bracket is the Lie–Poisson bracket.
 * `TauCeti.CurrentAlgebra.evalConnection_affineHamiltonian`: the value of `H_v` at `d + A dt` is the
   value at `v` of the functional of `d + A dt`, over every commutative `k`-algebra.
-* `TauCeti.CurrentAlgebra.connectionFunctional_bijective`: if `L` is finitely generated and
-  projective and `κ` identifies it with its dual, the connections over `S` are the `S`-valued
-  functionals of level one.
 
 ## References
 
@@ -237,8 +238,7 @@ theorem connectionFunctional_centralElement (A : S⸨X⸩ ⊗[k] L) :
 @[simp]
 theorem evalConnection_affineHamiltonian (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
     evalConnection b κ A (affineHamiltonian b hκ hκs v) = connectionFunctional hκ hκs A v := by
-  simp [affineHamiltonian_apply, connectionFunctional_apply,
-    evalConnection_hamiltonian_eq_relativeResidueProductPairing]
+  simp [affineHamiltonian_apply, connectionFunctional_apply]
 
 /-- Over the base ring the functional of a connection is the functional of the pair `(A, 1)`. -/
 theorem connectionFunctional_eq_affineFunctional [TopologicalSpace k] [ContinuousAdd k]
@@ -248,11 +248,16 @@ theorem connectionFunctional_eq_affineFunctional [TopologicalSpace k] [Continuou
   simp [connectionFunctional_apply, affineFunctional_apply]
 
 /-- The functional of a connection is natural in the coefficient algebra. -/
+@[simp]
 theorem connectionFunctional_map {T : Type*} [CommRing T] [Algebra k T] [TopologicalSpace T]
     (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
-    connectionFunctional hκ hκs ((HahnSeries.mapAlgHom g).toLinearMap.rTensor L A) v =
-      g (connectionFunctional hκ hκs A v) := by
-  simp [connectionFunctional_apply]
+    connectionFunctional hκ hκs (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A)
+      v = g (connectionFunctional hκ hκs A v) := by
+  have h : LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A =
+      (HahnSeries.mapAlgHom g).toLinearMap.rTensor L A := by
+    have hid : ((LieHom.id : L →ₗ⁅k⁆ L) : L →ₗ[k] L) = LinearMap.id := by ext; simp
+    rw [LieAlgebra.ExtendScalars.map_apply, hid, LinearMap.rTensor_def]
+  simp [h, connectionFunctional_apply]
 
 /-- **Connections are the functionals of level one**, over every commutative `k`-algebra `S`. If `L`
 is finitely generated and projective and `κ` identifies it with its dual, then the connections
@@ -282,7 +287,8 @@ theorem connectionFunctional_bijective [Module.Finite k L] [Module.Projective k 
       exact hj (hN (single_tmul_mem_orderSubmodule k L (by omega) 1 _))
     let g : L →ₗ[k] S⸨X⸩ :=
       { toFun x := .ofSuppBddBelow _ (hg x)
-        map_add' x y := by ext; simp [TensorProduct.tmul_add]
+        map_add' x y := by ext; simp only [HahnSeries.coeff_ofSuppBddBelow, HahnSeries.coeff_add,
+          TensorProduct.tmul_add, map_add]
         map_smul' r x := by ext; simp }
     obtain ⟨A, hA⟩ := hb.2 (g.liftBaseChange S⸨X⸩)
     have h : (connectionFunctional hκ hκs A).comp (inl cκ) = ℓ.comp (inl cκ) :=
@@ -290,6 +296,49 @@ theorem connectionFunctional_bijective [Module.Finite k L] [Module.Projective k 
         (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) fun m x _ ↦ by
           simp [relativeResidueProductPairing_single_tmul_right, hA, g])
     exact ⟨A, Subtype.ext (continuousLinearMap_ext cκ h (by simp [hℓ]))⟩
+
+section Equiv
+
+variable [Module.Finite k L] [Module.Projective k L] [DiscreteTopology S]
+  (hκb : Function.Bijective κ)
+
+/-- **Connections are the functionals of level one**, over every commutative `k`-algebra `S`: the
+identification of the connections `d + A dt` over `S` with the linear maps of level one from the
+central extension to `S` which are continuous for the discrete topology on `S`. -/
+def connectionFunctionalEquiv : S⸨X⸩ ⊗[k] L ≃ {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1} :=
+  .ofBijective _ (connectionFunctional_bijective hκ hκs hκb)
+
+/-- The identification sends a connection to its functional. -/
+@[simp]
+theorem coe_connectionFunctionalEquiv_apply (A : S⸨X⸩ ⊗[k] L) :
+    (connectionFunctionalEquiv hκ hκs hκb A : ĝ →L[k] S) = connectionFunctional hκ hκs A :=
+  (rfl)
+
+/-- The connection of a functional of level one represents it. -/
+@[simp]
+theorem connectionFunctional_connectionFunctionalEquiv_symm
+    (ℓ : {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1}) :
+    connectionFunctional hκ hκs ((connectionFunctionalEquiv hκ hκs hκb).symm ℓ) = ℓ := by
+  rw [← coe_connectionFunctionalEquiv_apply hκ hκs hκb, Equiv.apply_symm_apply]
+
+/-- The connection representing the functional of `d + A dt` is `d + A dt`. -/
+@[simp]
+theorem connectionFunctionalEquiv_symm_mk_connectionFunctional (A : S⸨X⸩ ⊗[k] L)
+    (h : connectionFunctional hκ hκs A (centralElement cκ) = 1) :
+    (connectionFunctionalEquiv hκ hκs hκb).symm ⟨connectionFunctional hκ hκs A, h⟩ = A :=
+  (connectionFunctionalEquiv hκ hκs hκb).symm_apply_eq.2 (Subtype.ext (by simp))
+
+/-- **The connection of a functional of level one** `ℓ` is the `d + A dt` for which the coefficient
+of order `n` of `κ(A, x)` is the value of `ℓ` at the mode `t^(-1-n) ⊗ x`. -/
+@[simp]
+theorem coeff_baseChange_connectionFunctionalEquiv_symm
+    (ℓ : {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1}) (n : ℤ) (x : L) :
+    (LinearMap.BilinForm.baseChange S⸨X⸩ κ ((connectionFunctionalEquiv hκ hκs hκb).symm ℓ)
+      (1 ⊗ₜ x)).coeff n = ℓ.val (ofProd cκ (HahnSeries.single (-1 - n) 1 ⊗ₜ x, 0)) := by
+  conv_rhs => rw [← connectionFunctional_connectionFunctionalEquiv_symm hκ hκs hκb ℓ,
+    connectionFunctional_ofProd_single_tmul, sub_sub_cancel]
+
+end Equiv
 
 end Points
 

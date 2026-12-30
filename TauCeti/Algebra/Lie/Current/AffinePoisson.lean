@@ -680,6 +680,7 @@ end Map
 
 /-- **The value of `H_x` at a connection** `d + A dt` over a commutative `k`-algebra `S` is the
 residue `Res κ(A, x) dt`, for the `S((t))`-bilinear extension of `κ`. -/
+@[simp]
 theorem evalConnection_hamiltonian_eq_relativeResidueProductPairing {S : Type*} [CommRing S]
     [Algebra k S] (A : S⸨X⸩ ⊗[k] L) (x : currentAlgebra k L) :
     evalConnection b κ A (hamiltonian b x) = relativeResidueProductPairing κ S A x := by
@@ -701,15 +702,13 @@ theorem evalConnection_hamiltonian_single_tmul {S : Type*} [CommRing S] [Algebra
     (A : S⸨X⸩ ⊗[k] L) (j : ℤ) (x : L) :
     evalConnection b κ A (hamiltonian b (HahnSeries.single (-1 - j) 1 ⊗ₜ x)) =
       (LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ x)).coeff j := by
-  simp [evalConnection_hamiltonian_eq_relativeResidueProductPairing,
-    relativeResidueProductPairing_single_tmul_right]
+  simp [relativeResidueProductPairing_single_tmul_right]
 
 /-- **The value of a linear function at a connection** is the residue pairing:
 `H_x(A) = Res κ(A, x) dt`. -/
-@[simp]
 theorem evalConnection_hamiltonian (A x : currentAlgebra k L) :
     evalConnection b κ A (hamiltonian b x) = residueProductPairing k L κ A x := by
-  simp [evalConnection_hamiltonian_eq_relativeResidueProductPairing]
+  simp
 
 variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 
@@ -805,7 +804,7 @@ theorem evalConnection_hamiltonianMap {κ : LinearMap.BilinForm k L}
     by_cases hj : j = 0 <;>
       simp [connectionCoordinates_apply, hA, LinearMap.BilinForm.baseChange_tmul,
         HahnSeries.coeff_one, hj, Algebra.algebraMap_eq_smul_one, add_comm]
-  simp [hcoord, evalConnection_hamiltonian_single_tmul]
+  simp [hcoord, relativeResidueProductPairing_single_tmul_right]
 
 end Module
 
