@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Level
 public import TauCeti.LinearAlgebra.IntegralLattice.Signature
 public import TauCeti.LinearAlgebra.IntegralLattice.StandardCoordinates
 import TauCeti.Data.Int.MulPred
+import TauCeti.LinearAlgebra.QuadraticForm.Representation
 
 /-!
 # The standard unit integral lattice
@@ -303,10 +304,14 @@ theorem not_anisotropic_norm_unitLattice_orthogonalSum_neg [Nonempty ι] [Nonemp
   classical
   obtain ⟨i⟩ := ‹Nonempty ι›
   obtain ⟨k⟩ := ‹Nonempty κ›
-  intro h
-  have hx := h (Pi.single i 1, Pi.single k 1)
-    (by simp [norm_apply, orthogonalSum_form, neg_form, unitLattice_form_apply, Pi.single_apply])
-  simpa using congrArg (fun p ↦ p.1 i) hx
+  rw [norm_def, orthogonalSum_form, LinearMap.BilinForm.toQuadraticMap_prod, ← norm_def,
+    ← norm_def]
+  exact QuadraticMap.not_anisotropic_prod_of_represents_neg (a := 1)
+    ((QuadraticMap.represents_iff _ _).mpr
+      ⟨Pi.single i 1, by simp [norm_apply, unitLattice_form_apply, Pi.single_apply]⟩)
+    ((QuadraticMap.represents_iff _ _).mpr
+      ⟨Pi.single k 1, by simp [norm_apply, neg_form, unitLattice_form_apply, Pi.single_apply]⟩)
+    one_ne_zero
 
 end Signed
 
