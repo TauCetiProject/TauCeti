@@ -17,17 +17,21 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 /-!
 # The radial form of the Gaussian area
 
-The weight `exp (-|x - y|² / (4t))` depends only on the distance to the centre `y`, so the Gaussian
-area of a measure `μ` is determined by the masses of the balls about `y`:
+The weight `exp (-|x - y|² / (4t))` depends only on the distance to the centre `y`. So, when open
+sets are measurable and `t > 0`, the Gaussian area of a measure `μ` is determined by the masses of
+the balls about `y`:
 
 `F_{y,t}(μ) = (4πt)^(-k/2) ∫₀^∞ μ (B_ρ(y)) (ρ / (2t)) exp (-ρ² / (4t)) dρ`.
 
-The formula needs no finiteness of `μ`. It turns bounds on the masses of balls into bounds on
-Gaussian areas, also between measures on different spaces.
+The formula needs no finiteness of `μ`, and the inequality `≤` holds for every σ-algebra. It turns
+bounds on the masses of balls into bounds on Gaussian areas, also between measures on different
+spaces.
 
 ## Main results
 
 * `MeasureTheory.Measure.gaussianArea_eq_lintegral_measure_ball`: the radial form.
+* `MeasureTheory.Measure.gaussianArea_le_lintegral_measure_ball`: its upper bound, for every
+  σ-algebra.
 * `MeasureTheory.Measure.gaussianArea_le_mul_of_measure_ball_le`: if `μ (B_R(x)) ≤ c ν (B_R(y))`
   for every radius `R > 0`, then `F_{x,t}(μ) ≤ c F_{y,t}(ν)` for every `t > 0`.
 

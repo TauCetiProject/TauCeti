@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.ConvergenceFromBelow
 The dimension in the Gaussian normalization is independent of the ambient space.
 We use distance so the Euclidean formulas of Colding–Minicozzi (0.5)–(0.6) also
 apply to pseudometric spaces. When open sets are measurable, the dimension-zero areas
-tend to total mass at large scales, even for infinite measures. In every dimension the
+tend to total mass at large scales, even for infinite measures, and in every dimension the
 Gaussian area bounds the masses of the balls about its centre.
 
 ## References

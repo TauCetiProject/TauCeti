@@ -244,11 +244,6 @@ condition does not depend on the centre `x`
 def HasEuclideanVolumeGrowth (μ : Measure X) (k : ℕ) : Prop :=
   ∀ x, μ.upperDensityAtTop k x < ∞
 
-/-- Euclidean volume growth is finiteness of the upper density at infinity about every point. -/
-theorem hasEuclideanVolumeGrowth_iff_forall :
-    μ.HasEuclideanVolumeGrowth k ↔ ∀ x, μ.upperDensityAtTop k x < ∞ :=
-  Iff.rfl
-
 /-- Euclidean volume growth may be tested about any single point. -/
 theorem hasEuclideanVolumeGrowth_iff (x : X) :
     μ.HasEuclideanVolumeGrowth k ↔ μ.upperDensityAtTop k x < ∞ :=
@@ -444,8 +439,7 @@ theorem HasBoundedAreaRatios.smul (h : HasBoundedAreaRatios μ k) {c : ℝ≥0�
 theorem HasBoundedAreaRatios.hasEuclideanVolumeGrowth (h : HasBoundedAreaRatios μ k) (i : ι) :
     (μ i).HasEuclideanVolumeGrowth k := by
   obtain ⟨Λ, hΛ⟩ := h
-  refine hasEuclideanVolumeGrowth_iff_forall.2 fun y ↦ ?_
-  exact ((exists_forall_measure_ball_le_iff y).1 ⟨Λ, hΛ i y⟩).1.upperDensityAtTop_lt_top y
+  exact fun y ↦ ((exists_forall_measure_ball_le_iff y).1 ⟨Λ, hΛ i y⟩).1 y
 
 end BoundedAreaRatios
 

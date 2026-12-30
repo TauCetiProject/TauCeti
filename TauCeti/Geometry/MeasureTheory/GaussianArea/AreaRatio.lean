@@ -19,12 +19,12 @@ centres `y` and all radii `R > 0`. They control the Colding–Minicozzi entropy 
 controlled by it: with `ω_k` the volume of the unit ball of `ℝᵏ`,
 
 * if all area ratios are at most `Λ`, then `λ(μ) ≤ Λ / ω_k`;
-* conversely `R⁻ᵏ μ (B_R(y)) ≤ (4π)^(k/2) exp (1/4) λ(μ)`.
+* conversely, when open sets are measurable, `R⁻ᵏ μ (B_R(y)) ≤ (4π)^(k/2) exp (1/4) λ(μ)`.
 
-So the entropy is finite exactly when the area ratios are bounded, and the same holds uniformly for
-families of measures, such as the time slices of a mean curvature flow. The first bound is an
-equality for a `k`-dimensional affine subspace, whose area ratios are at most `ω_k` and whose
-entropy is `1`.
+So, when open sets are measurable, the entropy is finite exactly when the area ratios are bounded,
+and the same holds uniformly for families of measures, such as the time slices of a mean curvature
+flow. The first bound is an equality for a nonempty `k`-dimensional affine subspace, whose area
+ratios are at most `ω_k` and whose entropy is `1`.
 
 Bounded area ratios are `MeasureTheory.Measure.HasBoundedAreaRatios`, defined in
 `TauCeti.Geometry.MeasureTheory.VolumeGrowth` for families of measures.
