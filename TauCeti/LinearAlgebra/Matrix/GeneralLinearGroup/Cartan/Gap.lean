@@ -20,7 +20,7 @@ representative of a projective transformation. Inversion reverses the list of ga
 
 public section
 
-namespace Matrix.GeneralLinearGroup
+namespace TauCeti
 
 variable {n : ℕ}
 
@@ -67,7 +67,13 @@ theorem exponentGap_neg_rev (a : Fin n → ℤ) (k : ℕ) :
   · omega
   · rfl
 
-variable {K : Type*} [Field K] (R : Type*) [CommRing R] [IsDomain R]
+end TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+open TauCeti
+
+variable {n : ℕ} {K : Type*} [Field K] (R : Type*) [CommRing R] [IsDomain R]
   [IsDiscreteValuationRing R] [Algebra R K] [IsFractionRing R K]
 
 /-- The integral gap between Cartan exponents at indices `k - 1` and `k` (zero-based),
