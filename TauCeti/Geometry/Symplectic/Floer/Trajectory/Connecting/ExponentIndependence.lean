@@ -41,12 +41,13 @@ specializes its independence from the Sobolev exponent
 * `TauCeti.SymplecticForm.IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq_one`: if `D_u`
   is surjective on `W^{1,2}` and the Conley–Zehnder indices of the orbits differ by one, then the
   kernel of `D_u` on `W^{1,q}` has dimension one for every `2 ≤ q < ∞`;
-* `TauCeti.SymplecticForm.surjective_floerSobolevOperator_and_finrank_ker_eq`: if the linearized
-  operators on `W^{1,2}` of all nonstationary trajectories in `K` are onto, then for every
-  `2 ≤ q < ∞` those of the trajectories between different orbits in `K` are onto on `W^{1,q}`, with
-  kernels whose dimension is the difference of the degrees of the orbits. For the reflected
-  trajectories `z ↦ u(-z)` of the reversed data `(-H(-t), J(-t))` this is
-  `TauCeti.SymplecticForm.surjective_floerSobolevOperator_comp_neg_and_finrank_ker_eq`.
+* `TauCeti.SymplecticForm.surjective_floerSobolevOperator_and_finrank_ker_eq`: if `D_u` is
+  onto on `W^{1,2}`, then for every `2 ≤ q < ∞` it is onto on `W^{1,q}`, with a kernel whose
+  dimension is the difference of the degrees of the orbits;
+* `TauCeti.SymplecticForm.surjective_floerSobolevOperator_comp_neg_and_finrank_ker_eq`: if the
+  linearized operators on `W^{1,2}` of all nonstationary trajectories in `K` are onto, the same
+  holds for the reflected trajectories `z ↦ u(-z)` of the reversed data `(-H(-t), J(-t))`, for `u`
+  between different orbits in `K`.
 
 The finiteness of the counts of trajectories that define the Floer differential assumes that `D_u`
 is surjective on `W^{1,2}`
@@ -289,7 +290,41 @@ namespace TauCeti.SymplecticForm
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {ω : SymplecticForm F} {H : ℝ → F → ℝ} {J : ℝ → F → AlmostComplexStructure F}
-  {K : Set F} {L : ℝ≥0} (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+  {K : Set F} {L : ℝ≥0}
+
+/-- **A regular connecting trajectory on `W^{1,q}`.** Let `ω = Im ⟪·, ·⟫`, let the Hamiltonian `H`
+be one-periodic and jointly `C³` with globally Lipschitz suspended vector field, and let `J` be a
+one-periodic, jointly `C²` family of structures compatible with `ω`. Let `v` be a connecting
+trajectory in `K` from the nondegenerate orbit `y₀` to the nondegenerate orbit `y₁` whose
+linearized operator on `W^{1,2}` is onto. Then for every `2 ≤ q < ∞` its linearized operator on
+`W^{1,q}` is onto, and its kernel has dimension `deg y₁ - deg y₀`. -/
+theorem surjective_floerSobolevOperator_and_finrank_ker_eq (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    {hH₂ : ContDiff ℝ 2 (uncurry H)} {y₀ y₁ : ω.periodicOrbitsIn H K}
+    (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y₀.val 0))
+    (hnd₁ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y₁.val 0))
+    {v : ℝ × ℝ → F} (hv : ω.IsConnectingTrajectory H J K y₀ y₁ v)
+    (hs : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
+    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hqt : q ≠ ∞) :
+    Surjective (ω.floerSobolevOperator q
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v) ∧
+    (Module.finrank ℝ (ω.floerSobolevOperator q
+      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ H w.2) v).ker : ℤ) = floerDegree hH₂ y₁ - floerDegree hH₂ y₀ := by
+  refine ⟨(hv.surjective_floerSobolevOperator_iff hω hH hHper hJ hJper hJc hL
+    (periodicOrbitsIn.hasDerivAt y₀) hnd₀ (periodicOrbitsIn.hasDerivAt y₁) hnd₁ le_rfl
+    ENNReal.ofNat_ne_top hq hqt).1 hs, ?_⟩
+  have hker := hv.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le hω hH
+    hHper hJ hJper hJc hL (periodicOrbitsIn.hasDerivAt y₀) hnd₀ (periodicOrbitsIn.hasDerivAt y₁)
+    hnd₁ hs hq hqt
+  rw [← intCast_floerDegree hH₂ hL y₀ hnd₀, ← intCast_floerDegree hH₂ hL y₁ hnd₁] at hker
+  exact_mod_cast hker
+
+variable (hω : ∀ v w, ω v w = (inner ℂ v w).im)
   (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
   (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
   (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
@@ -304,37 +339,14 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 include hω hH hHper hJ hJper hJc hnd hreg
 
-/-- **Regular trajectories at every exponent.** Let `ω = Im ⟪·, ·⟫`, let `H` be one-periodic and
-jointly `C³` with globally Lipschitz suspended vector field, let `J` be one-periodic, jointly `C²`
-and compatible with `ω`, and let all one-periodic orbits in `K` be nondegenerate. If the linearized
-operators on `W^{1,2}` of the nonstationary connecting trajectories in `K` are onto, then for every
-`2 ≤ q < ∞` the linearized operator on `W^{1,q}` of a trajectory between different orbits `y₀` and
-`y₁` in `K` is onto, with a kernel of dimension `deg y₁ - deg y₀`. -/
-theorem surjective_floerSobolevOperator_and_finrank_ker_eq (hq : 2 ≤ q) (hqt : q ≠ ∞)
-    {y₀ y₁ : ω.periodicOrbitsIn H K} (hne : y₀ ≠ y₁) {v : ℝ × ℝ → F}
-    (hv : ω.IsConnectingTrajectory H J K y₀ y₁ v) :
-    Surjective (ω.floerSobolevOperator q
-      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v) ∧
-    (Module.finrank ℝ (ω.floerSobolevOperator q
-      (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun w ↦ H w.2) v).ker : ℤ) = floerDegree hH₂ y₁ - floerDegree hH₂ y₀ := by
-  have hndw (w : ω.periodicOrbitsIn H K) := hnd _ (periodicOrbitsIn.periodic w)
-    (periodicOrbitsIn.hasDerivAt w) (periodicOrbitsIn.apply_mem w)
-  have hs := hreg _ _ _ hv (hv.exists_apply_ne_apply_zero fun h ↦ hne (Subtype.ext h))
-  refine ⟨(hv.surjective_floerSobolevOperator_iff hω hH hHper hJ hJper hJc hL
-    (periodicOrbitsIn.hasDerivAt y₀) (hndw y₀) (periodicOrbitsIn.hasDerivAt y₁) (hndw y₁) le_rfl
-    ENNReal.ofNat_ne_top hq hqt).1 hs, ?_⟩
-  have hker := hv.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le hω hH
-    hHper hJ hJper hJc hL (periodicOrbitsIn.hasDerivAt y₀) (hndw y₀)
-    (periodicOrbitsIn.hasDerivAt y₁) (hndw y₁) hs hq hqt
-  rw [← intCast_floerDegree hH₂ hL y₀ (hndw y₀), ← intCast_floerDegree hH₂ hL y₁ (hndw y₁)] at hker
-  exact_mod_cast hker
-
-/-- **Reflected regular trajectories at every exponent.** Under the assumptions of
-`TauCeti.SymplecticForm.surjective_floerSobolevOperator_and_finrank_ker_eq`, let `g` be a connecting
-trajectory in `K` between different orbits `x` and `y`. Then for every `2 ≤ q < ∞` the linearized
-operator on `W^{1,q}` of the reflected trajectory `z ↦ g(-z)`, for the reversed data
-`(-H(-t), J(-t))`, is onto, with a kernel of dimension `deg y - deg x`. -/
+/-- **Reflected regular trajectories at every exponent.** Let `ω = Im ⟪·, ·⟫`, let `H` be
+one-periodic and jointly `C³` with globally Lipschitz suspended vector field, let `J` be
+one-periodic, jointly `C²` and compatible with `ω`, and let all one-periodic orbits in `K` be
+nondegenerate. Suppose that the linearized operators on `W^{1,2}` of the nonstationary connecting
+trajectories in `K` are onto, and let `g` be a connecting trajectory in `K` between different orbits
+`x` and `y`. Then for every `2 ≤ q < ∞` the linearized operator on `W^{1,q}` of the reflected
+trajectory `z ↦ g(-z)`, for the reversed data `(-H(-t), J(-t))`, is onto, with a kernel of dimension
+`deg y - deg x`. -/
 theorem surjective_floerSobolevOperator_comp_neg_and_finrank_ker_eq (hq : 2 ≤ q) (hqt : q ≠ ∞)
     {x y : ω.periodicOrbitsIn H K} (hxy : x ≠ y) {g : ℝ × ℝ → F}
     (hg : ω.IsConnectingTrajectory H J K x y g) :
@@ -353,20 +365,24 @@ theorem surjective_floerSobolevOperator_comp_neg_and_finrank_ker_eq (hq : 2 ≤ 
     ⟨fun t ↦ w.val (-t), mem_periodicOrbitsIn.2 ⟨(periodicOrbitsIn.periodic w).comp_neg,
       ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField
         (periodicOrbitsIn.hasDerivAt w), fun t ↦ periodicOrbitsIn.apply_mem w (-t)⟩⟩
+  have hndr (w : ω.periodicOrbitsIn H K) := hnd' _ (periodicOrbitsIn.periodic (rev w))
+    (periodicOrbitsIn.hasDerivAt (rev w)) (periodicOrbitsIn.apply_mem (rev w))
   have hdeg (w : ω.periodicOrbitsIn H K) :
       (floerDegree hH₂.uncurry_neg_comp_neg (rev w) : ℝ) = -floerDegree hH₂ w :=
-    (intCast_floerDegree _ hL' (rev w) (hnd' _ (periodicOrbitsIn.periodic _)
-      (periodicOrbitsIn.hasDerivAt _) (periodicOrbitsIn.apply_mem _))).trans
+    (intCast_floerDegree _ hL' (rev w) (hndr w)).trans
       (orbitConleyZehnderIndex_comp_neg_eq_neg_floerDegree hH₂ hHper hL w (hnd _
         (periodicOrbitsIn.periodic w) (periodicOrbitsIn.hasDerivAt w)
         (periodicOrbitsIn.apply_mem w)))
   have hne : rev y ≠ rev x := fun h ↦ hxy <| Subtype.ext <| funext fun t ↦ by
     simpa [rev] using (congrFun (congrArg Subtype.val h) (-t)).symm
+  have hg' : ω.IsConnectingTrajectory (fun t x ↦ -H (-t) x) (fun t ↦ J (-t)) K (rev y) (rev x)
+      fun z ↦ g (-z) := hg.comp_neg hHper
   obtain ⟨hs, hk⟩ := surjective_floerSobolevOperator_and_finrank_ker_eq (H := fun t x ↦ -H (-t) x)
     (J := fun t ↦ J (-t)) hω hH.uncurry_neg_comp_neg (fun t ↦ by simp only [neg_add', hHper.sub_eq])
-    (hJ.comp (contDiff_fst.neg.prodMk contDiff_snd)) hJper.comp_neg (fun t ↦ hJc (-t)) hL' hnd'
-    (fun _ _ _ hv hns ↦ hv.surjective_floerSobolevOperator_of_neg_comp_neg hns hHper hJper hreg)
-    (hH₂ := hH₂.uncurry_neg_comp_neg) hq hqt hne (hg.comp_neg hHper)
+    (hJ.comp (contDiff_fst.neg.prodMk contDiff_snd)) hJper.comp_neg (fun t ↦ hJc (-t)) hL'
+    (hH₂ := hH₂.uncurry_neg_comp_neg) (hndr y) (hndr x) hg'
+    (hg'.surjective_floerSobolevOperator_of_neg_comp_neg
+      (hg'.exists_apply_ne_apply_zero fun h ↦ hne (Subtype.ext h)) hHper hJper hreg) hq hqt
   refine ⟨hs, hk.trans (Int.cast_injective (α := ℝ) ?_)⟩
   push_cast
   rw [hdeg, hdeg]
