@@ -314,7 +314,7 @@ theorem range_rotatingLineConjWirtingerDerivL (hα0 : 0 < α) (hα1 : α < 1) :
       LinearMap.ker (rotatingLineAdjointPairing k α) := by
   ext f
   -- The forcing, extended to the closed disc as an `α`-Hölder function.
-  obtain ⟨G, hGf, hG⟩ := f.exists_holderOnWith_closure hα0
+  obtain ⟨G, hGf, hG⟩ := f.exists_holderOnWith_closure
   rw [closure_unitBallOpens] at hG
   rw [mem_ker_rotatingLineAdjointPairing_iff hGf]
   constructor

@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance.Energy
 import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.Topology.MetricSpace.Equicontinuity
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!

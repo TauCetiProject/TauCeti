@@ -328,7 +328,7 @@ theorem W1p.exists_holderOnWith_preciseRepresentative_of_ae_norm_gradient_le {p 
     exact hle.trans (by gcongr; exact W1p.toReal_eLpNorm_value_le_norm u hxΩ)
   have hρ2 : ((ρ / 2).toNNReal : ℝ) = ρ / 2 := Real.coe_toNNReal _ (by positivity)
   refine ⟨_, HolderOnWith.of_le_of_dist_le (K := M) (D := (2 * B).toNNReal)
-    (δ := (ρ / 2).toNNReal) (β := 1) (fun x hx y _ hxy => ?_) (fun x hx y hy => ?_) hγ
+    (δ := (ρ / 2).toNNReal) (β := 1) (fun x hx y _ hxy => ?_) (fun x hx y hy _ => ?_) hγ
     (by rw [← NNReal.coe_pos, hρ2]; positivity)⟩
   · rw [hρ2] at hxy
     rw [NNReal.coe_one, Real.rpow_one]
@@ -371,7 +371,7 @@ theorem W1p.exists_lipschitzOnWith_closure_ae_eq_of_ae_norm_gradient_le {p : ℝ
     ∃ g : E → ℝ, LipschitzOnWith M g (closure (Ω : Set E)) ∧
       (W1p.value u : E → ℝ) =ᵐ[μ.restrict Ω] g := by
   obtain ⟨g, hgeq, hgH⟩ := (W1p.lipschitzOnWith_preciseRepresentative_of_ae_norm_gradient_le u
-    le_rfl hconv subset_rfl hM).holderOnWith.exists_eqOn_holderOnWith_closure one_pos
+    le_rfl hconv subset_rfl hM).holderOnWith.exists_eqOn_holderOnWith_closure
   refine ⟨g, holderOnWith_one.1 hgH, ?_⟩
   filter_upwards [W1p.ae_eq_preciseRepresentative u, ae_restrict_mem Ω.isOpen.measurableSet]
     with x h hx
@@ -677,7 +677,7 @@ theorem W1p.exists_holderOnWith_closure_ae_eq_of_convex
         ((1 : ℝ≥0∞) - Module.finrank ℝ E / p).toNNReal g (closure Ω) ∧
       W1p.value u =ᵐ[μ.restrict Ω] g := by
   obtain ⟨g, hfg, hg⟩ := (W1p.holderOnWith_preciseRepresentative_of_convex hp hconv hb hρ hball
-    u).exists_eqOn_holderOnWith_closure (ENNReal.toNNReal_one_sub_div_pos hp)
+    u).exists_eqOn_holderOnWith_closure
   exact ⟨g, hg, (W1p.ae_eq_preciseRepresentative u).trans
     (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx ↦ (hfg hx).symm)⟩
 

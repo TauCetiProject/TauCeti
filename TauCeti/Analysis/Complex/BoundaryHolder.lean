@@ -523,7 +523,7 @@ private theorem exists_holderOnWith_of_eq_inv_smul {F φ g : ℂ → E} {K : ℝ
         (M.toNNReal : ℝ≥0).coe_nonneg]
   refine ⟨_, HolderOnWith.of_dist_lt_of_dist_le (K := M.toNNReal + 6 * K)
     (D := 2 * (M.toNNReal + 2 * K)) (δ := 1 / 4) (by norm_num) (fun x hx y hy hxy ↦ ?_)
-    (fun x hx y hy ↦ ?_)⟩
+    (fun x hx y hy _ ↦ ?_)⟩
   · rw [dist_eq_norm, dist_eq_norm] at *
     push_cast at hxy ⊢
     have hpow : ‖x - y‖ ≤ ‖x - y‖ ^ (α : ℝ) := Real.self_le_rpow_of_le_one (norm_nonneg _)

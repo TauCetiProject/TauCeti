@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Quasilinear.GlobalHolder
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.DivergenceForm
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.PDE.Quasilinear.GradientEstimate
 import TauCeti.Analysis.PDE.Quasilinear.Regularity
 import TauCeti.Analysis.PDE.Quasilinear.SecondDerivatives.Basic

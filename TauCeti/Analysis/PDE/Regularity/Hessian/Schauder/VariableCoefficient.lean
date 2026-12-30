@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.HolderNorm
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Holder.Coefficient
 import TauCeti.Analysis.Holder.Lp
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 import TauCeti.Topology.MetricSpace.Holder
 

@@ -329,7 +329,7 @@ theorem exists_eqOn_two_pi_I_inv_smul_circleIntegral_sub_inv_smul_holderOnWith_c
       HolderOnWith ((3 + 2 / α) * (36 / (1 - α) * K)) α G (closedBall 0 1) ∧
       DiffContOnCl ℂ G (ball 0 1) := by
   obtain ⟨G, hGF, hG⟩ := (holderOnWith_ball_two_pi_I_inv_smul_circleIntegral_sub_inv_smul hα0
-    hα1 hφ).exists_eqOn_holderOnWith_closure hα0
+    hα1 hφ).exists_eqOn_holderOnWith_closure
   rw [closure_ball (0 : ℂ) one_ne_zero] at hG
   refine ⟨G, hGF, hG, ⟨(differentiableOn_two_pi_I_inv_smul_circleIntegral_sub_inv_smul
     ((hφ.continuousOn hα0).circleIntegrable zero_le_one)).congr hGF, ?_⟩⟩

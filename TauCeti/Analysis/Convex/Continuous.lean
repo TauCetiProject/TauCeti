@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Convex.Intrinsic
 import Mathlib.Tactic.Linarith
 import TauCeti.Analysis.Convex.EffectiveDomain.Intrinsic
 import TauCeti.Analysis.Convex.Radial.Projection
+import TauCeti.Topology.MetricSpace.Equicontinuity
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!

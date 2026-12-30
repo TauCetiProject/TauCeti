@@ -127,7 +127,7 @@ theorem not_dense_setOf_differentiableAt [Nontrivial E] [Nontrivial F] (hα0 : 0
       ∃ g : E →ᵇ F, DifferentiableAt ℝ g 0 ∧ (toLpTop volume ℂ g : 𝓢'(E, F)) = v.toDistr} := by
   intro hdense
   obtain ⟨w, hw⟩ := exists_norm_eq F (zero_le_one' ℝ)
-  set f := HolderSpace.truncatedCusp (E := E) hα0 hα1.le hw
+  set f := HolderSpace.truncatedCusp (E := E) hα0 hα1.le w
   obtain ⟨c, hc, h⟩ := exists_pos_forall_le_norm_sub_of_differentiableAt
     (u := ofHolderSpace F φ α f) hα0 hα1 (toDistr_ofHolderSpace φ f).symm one_pos fun x hx ↦ by
       simp only [HolderSpace.toBoundedContinuousFunction_apply]

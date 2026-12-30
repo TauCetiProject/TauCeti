@@ -441,7 +441,7 @@ theorem HasWeakFDerivOn.exists_holderOnWith_preciseRepresentative_of_isCompact
     (add_le_add (eLpNorm_mono_measure _ (Measure.restrict_mono hS le_rfl))
       (eLpNorm_mono_measure _ (Measure.restrict_mono hS le_rfl))).trans hN
   refine (HolderOnWith.of_dist_lt_of_dist_le (K := C * 2 ^ (α : ℝ) * N) (D := 2 * (M * N))
-    (δ := δ) (by simpa [δ] using hR) (fun x hx y _ hd => ?_) fun x hx y hy => ?_).mono_const
+    (δ := δ) (by simpa [δ] using hR) (fun x hx y _ hd => ?_) fun x hx y hy _ => ?_).mono_const
       (le_of_eq (by ring))
   · -- Nearby points: the interior estimate on the ball of radius `2 ‖x - y‖` about `x`.
     rcases eq_or_ne x y with rfl | hxy

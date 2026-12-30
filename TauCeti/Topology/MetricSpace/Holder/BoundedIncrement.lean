@@ -43,7 +43,7 @@ theorem HolderOnWith.of_dist_le_add_mul_of_dist_le {X Y : Type*} [PseudoMetricSp
     HolderOnWith (K + L + D * (min δ 1).toNNReal ^ (-(α : ℝ))) α f s := by
   have hr : ((min δ 1).toNNReal : ℝ) = min δ 1 := Real.coe_toNNReal _ (by positivity)
   refine HolderOnWith.of_dist_lt_of_dist_le (Real.toNNReal_pos.2 (lt_min hδ one_pos))
-    (fun x hx y hy hxy ↦ ?_) hD
+    (fun x hx y hy hxy ↦ ?_) fun x hx y hy _ ↦ hD x hx y hy
   rw [hr] at hxy
   have hpow := Real.self_le_rpow_of_le_one dist_nonneg (hxy.le.trans (min_le_right _ _))
     (NNReal.coe_le_one.2 hα)

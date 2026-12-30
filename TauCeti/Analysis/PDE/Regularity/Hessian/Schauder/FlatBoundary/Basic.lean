@@ -242,12 +242,12 @@ private theorem mem_closure_inter_pos {O : Set E} (hO : IsOpen O) {y : E} (hyO :
 /-- **Extension to the hyperplane.** A function `α`-Hölder on the part of a ball above the
 hyperplane agrees there with a function `α`-Hölder, with the same constant, on the part of the ball
 on or above the hyperplane. -/
-private theorem exists_holderOnWith_eqOn_of_holderOnWith_inter_pos {α : ℝ≥0} (hα : 0 < α)
+private theorem exists_holderOnWith_eqOn_of_holderOnWith_inter_pos {α : ℝ≥0}
     {φ : E → ℝ} {x : E} {r : ℝ} {K₀ : ℝ≥0}
     (hφ : HolderOnWith K₀ α φ (ball x r ∩ {y | 0 < y 0})) :
     ∃ f : E → ℝ, EqOn f φ (ball x r ∩ {y | 0 < y 0}) ∧
       HolderOnWith K₀ α f (ball x r ∩ {y | 0 ≤ y 0}) := by
-  obtain ⟨f, heq, hH⟩ := hφ.exists_eqOn_holderOnWith_closure hα
+  obtain ⟨f, heq, hH⟩ := hφ.exists_eqOn_holderOnWith_closure
   exact ⟨f, heq, hH.mono fun y hy ↦ mem_closure_inter_pos isOpen_ball hy.1 hy.2⟩
 
 /-- **An odd solution of Poisson's equation.** If `h` is `α`-Hölder on a closed ball centred on
@@ -345,7 +345,7 @@ private theorem exists_mem_nhds_holderOnWith_inter_pos_of_apply_zero_eq_zero {α
   have hsr : closedBall x (r / 2) ⊆ ball x r := closedBall_subset_ball (by linarith)
   have hBU : ball x (r / 2) ⊆ U := fun y hy ↦ (hrUT (hsr (ball_subset_closedBall hy))).1
   -- The Laplacian `f` of `u`, extended to the hyperplane, and its boundary values `g` there.
-  obtain ⟨f, hfeq, hfH⟩ := exists_holderOnWith_eqOn_of_holderOnWith_inter_pos hα
+  obtain ⟨f, hfeq, hfH⟩ := exists_holderOnWith_eqOn_of_holderOnWith_inter_pos
     (hK₀.mono (inter_subset_inter_left _ (hrUT.trans inter_subset_right)))
   have hfH' := hfH.mono (inter_subset_inter_left {y : E | 0 ≤ y 0} hsr)
   obtain ⟨g, Mg, Kg, hgb, hgH, hgf⟩ := exists_boundaryData hx0 hs subset_rfl hfH'

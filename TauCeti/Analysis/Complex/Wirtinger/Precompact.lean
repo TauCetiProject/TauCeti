@@ -136,7 +136,7 @@ theorem exists_holderOnWith_of_norm_conjWirtingerDeriv_sub_le {p : ℝ≥0} (hp 
   have hδ' : (δ' : ℝ) = δ / 2 := Real.coe_toNNReal _ (by positivity)
   refine ⟨c * N + 2 * A * δ' ^ (-(α : ℝ)), fun u g hu hA hM hB ↦
     HolderOnWith.of_dist_lt_of_dist_le (by rw [← NNReal.coe_pos, hδ']; positivity)
-      (fun x hx y _ hxy ↦ ?_) fun x hx y hy ↦ ?_⟩
+      (fun x hx y _ hxy ↦ ?_) fun x hx y hy _ ↦ ?_⟩
   · -- Morrey's inequality on the `δ`-thickening of `K`.
     rw [hδ'] at hxy
     have h := (hc ((hu.mono hLU).of_le (by simp)) hx (by linarith)).trans

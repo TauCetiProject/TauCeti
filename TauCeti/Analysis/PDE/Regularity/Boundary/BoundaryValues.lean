@@ -413,7 +413,7 @@ theorem exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_divergence
   have hGH : HolderOnWith (K₁ * R.toNNReal ^ (((1 : ℝ≥0) : ℝ) - α) +
       2 * K₀ * R.toNNReal ^ (-(α : ℝ))) α G Omega :=
     HolderOnWith.of_le_of_dist_le (fun x hx y hy _ => by simpa using hG.dist_le_mul x hx y hy)
-      (fun x hx y hy => by
+      (fun x hx y hy _ => by
         rw [Real.dist_eq]
         push_cast
         linarith [abs_sub (G x) (G y), hG0 x hx, hG0 y hy])

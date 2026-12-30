@@ -76,7 +76,7 @@ theorem IsCompact.exists_mem_nhdsSet_lipschitzOnWith {X Y : Type*} [PseudoMetric
   refine ⟨_, _, isOpen_thickening.mem_nhdsSet.2 (self_subset_thickening (half_pos hδ) s),
     holderOnWith_one.1 (HolderOnWith.of_dist_lt_of_dist_le (K := t.sup K) (D := D.toNNReal)
       (δ := ⟨δ / 2, (half_pos hδ).le⟩) (NNReal.coe_pos.1 (half_pos hδ)) (fun p hp q _ hpq ↦ ?_)
-      fun p hp q hq ↦ (hD (mem_image_of_mem f hp) (mem_image_of_mem f hq)).trans
+      fun p hp q hq _ ↦ (hD (mem_image_of_mem f hp) (mem_image_of_mem f hq)).trans
         (Real.le_coe_toNNReal D))⟩
   obtain ⟨x, hx, hpx⟩ := mem_thickening_iff.1 hp
   obtain ⟨i, hi⟩ := hball x hx
@@ -128,7 +128,7 @@ theorem LocallyLipschitz.exists_lipschitzWith_of_hasCompactSupport
     hK.dist_le_mul x (hsub (mem_ball_self hδ)) y (hsub (mem_ball'.2 hxy))
   refine ⟨_, holderWith_one.1 (holderOnWith_univ.1 (HolderOnWith.of_dist_lt_of_dist_le (K := K)
     (D := C.toNNReal) (δ := ⟨δ, hδ.le⟩) (NNReal.coe_pos.1 hδ) (fun x _ y _ hxy ↦ ?_)
-    fun x _ y _ ↦ (hC x y).trans (Real.le_coe_toNNReal C)))⟩
+    fun x _ y _ _ ↦ (hC x y).trans (Real.le_coe_toNNReal C)))⟩
   rw [NNReal.coe_one, Real.rpow_one]
   by_cases hx : x ∈ tsupport f
   · exact hclose hx hxy

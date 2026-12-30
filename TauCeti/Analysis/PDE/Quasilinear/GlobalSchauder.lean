@@ -156,7 +156,7 @@ theorem exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasi
         (by simpa only [sub_zero] using hGtop.mono_exponent le_top) (le_add_self.trans hqn.le)
         (ENNReal.two_mul_lt_mul_add_two_of_lt (by simpa using hqn)) hf hu φ) hgw hwL
     fun x hx => (hw0 _ (mem_image_of_mem _ hx)).trans (Real.le_coe_toNNReal _)
-  obtain ⟨v₁, hv₁₀, hv₁⟩ := hv₀.exists_eqOn_holderOnWith_closure hγ₀
+  obtain ⟨v₁, hv₁₀, hv₁⟩ := hv₀.exists_eqOn_holderOnWith_closure
   exact ⟨γ₀, _, v₁, hγ₀, huv₀.trans (ae_restrict_of_forall_mem Ω.isOpen.measurableSet
     fun x hx => (hv₁₀ hx).symm), hv₁⟩
 

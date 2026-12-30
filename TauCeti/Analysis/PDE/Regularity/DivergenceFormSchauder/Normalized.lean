@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.ZeroOrder
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Analysis.Normed.Group.Real
 
 /-!
 # The Schauder estimates for divergence-form equations, normalized by `λ`

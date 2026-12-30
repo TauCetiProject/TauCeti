@@ -17,6 +17,9 @@ and in `ℝ≥0`.
 `Real.eNorm_ofNat` evaluates the extended norm of a numeral, as a simp lemma.
 `Filter.Eventually.norm_inv_le_inv` bounds the reciprocal of a real function that is eventually
 bounded below by a positive constant.
+`TauCeti.mul_nnnorm_inv_le_of_le_mul`, `TauCeti.coe_mul_nnnorm_inv_mul_le_of_le_mul` and
+`TauCeti.coe_mul_nnnorm_inv_eq_div` evaluate and bound the constant `X * ‖λ⁻¹‖₊` obtained by scaling
+a bound `X` by `λ⁻¹`, as when a Hölder function is divided by `λ`.
 -/
 
 public section
@@ -54,3 +57,26 @@ theorem norm_inv_le_inv {α : Type*} {l : Filter α} {a : α → ℝ} {lam : ℝ
     exact inv_anti₀ hlam ht
 
 end Filter.Eventually
+
+namespace TauCeti
+
+/-- Dividing a function by `λ > 0` multiplies its Hölder constant `X` by `‖λ⁻¹‖₊`, so a bound
+`X s ≤ M λ` on a quantity `X s` becomes the bound `M` for the new constant. -/
+theorem coe_mul_nnnorm_inv_mul_le_of_le_mul {X : ℝ≥0} {s M lam : ℝ} (hlam : 0 < lam)
+    (h : X * s ≤ M * lam) : ((X * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * s ≤ M := by
+  simpa [abs_of_pos hlam, mul_right_comm _ lam⁻¹, mul_inv_le_iff₀ hlam] using h
+
+/-- The `ℝ≥0` form of `TauCeti.coe_mul_nnnorm_inv_mul_le_of_le_mul`: a bound `X ≤ M λ` gives
+`X ‖λ⁻¹‖₊ ≤ M`, with no sign assumption on `λ`. -/
+theorem mul_nnnorm_inv_le_of_le_mul {X M : ℝ≥0} {lam : ℝ}
+    (h : (X : ℝ) ≤ M * lam) : X * ‖lam⁻¹‖₊ ≤ M := by
+  rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs, abs_inv]
+  exact mul_inv_le_of_le_mul₀ (abs_nonneg lam) M.coe_nonneg
+    (h.trans (mul_le_mul_of_nonneg_left (le_abs_self lam) M.coe_nonneg))
+
+/-- For `λ ≥ 0`, the constant `X ‖λ⁻¹‖₊` produced by dividing by `λ` is `X / λ` as a real number. -/
+theorem coe_mul_nnnorm_inv_eq_div {lam : ℝ} (hlam : 0 ≤ lam) (X : ℝ≥0) :
+    ((X * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) = X / lam := by
+  simp [abs_of_nonneg hlam, div_eq_mul_inv]
+
+end TauCeti

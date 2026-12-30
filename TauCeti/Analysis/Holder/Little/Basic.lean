@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.HolderApproximation
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Holder
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -452,36 +453,36 @@ section TruncatedCusp
 
 variable {α : ℝ≥0} {E Y : Type*} [NormedAddCommGroup E] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
-/-- The **truncated cusp** along a unit vector `v`: the bounded `α`-Hölder function
+/-- The **truncated cusp** along a vector `v`: the bounded `α`-Hölder function
 `x ↦ min (‖x‖ ^ α) 1 • v`, for `0 < α ≤ 1`. -/
-def truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) : HolderSpace α E Y :=
+def truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) (v : Y) : HolderSpace α E Y :=
   ofBoundedContinuousFunction (.ofNormedAddCommGroup _
-      ((holderWith_min_norm_rpow_smul hα1 hv.le).continuous hα0) 1 fun x ↦ by
-        rw [norm_smul, hv, mul_one, Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
-        exact min_le_right _ _)
-    (holderWith_min_norm_rpow_smul hα1 hv.le).memHolder
+      ((holderWith_min_norm_rpow_smul hα1 v).continuous hα0) ‖v‖ fun x ↦ by
+        rw [norm_smul, Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
+        exact mul_le_of_le_one_left (norm_nonneg v) (min_le_right _ _))
+    (holderWith_min_norm_rpow_smul hα1 v).memHolder
 
 @[simp]
-theorem truncatedCusp_apply (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) (x : E) :
-    truncatedCusp hα0 hα1 hv x = min (‖x‖ ^ (α : ℝ)) 1 • v :=
+theorem truncatedCusp_apply (hα0 : 0 < α) (hα1 : α ≤ 1) (v : Y) (x : E) :
+    truncatedCusp hα0 hα1 v x = min (‖x‖ ^ (α : ℝ)) 1 • v :=
   (ofBoundedContinuousFunction_apply _ _ x).trans (by simp)
 
-/-- The norm of the truncated cusp is the cusp truncated at height `1`. -/
+/-- The norm of the truncated cusp along a unit vector is the cusp truncated at height `1`. -/
 theorem norm_truncatedCusp_apply (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) (x : E) :
-    ‖truncatedCusp hα0 hα1 hv x‖ = min (‖x‖ ^ (α : ℝ)) 1 := by
+    ‖truncatedCusp hα0 hα1 v x‖ = min (‖x‖ ^ (α : ℝ)) 1 := by
   rw [truncatedCusp_apply, norm_smul, hv, mul_one,
     Real.norm_of_nonneg (le_min (by positivity) zero_le_one)]
 
-/-- Below height `1` the norm of the truncated cusp is the cusp. -/
+/-- Below height `1` the norm of the truncated cusp along a unit vector is the cusp. -/
 theorem eqOn_norm_truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
-    EqOn (fun x : E ↦ ‖truncatedCusp hα0 hα1 hv x‖) (fun x ↦ ‖x‖ ^ (α : ℝ)) (ball 0 1) :=
+    EqOn (fun x : E ↦ ‖truncatedCusp hα0 hα1 v x‖) (fun x ↦ ‖x‖ ^ (α : ℝ)) (ball 0 1) :=
   fun x hx ↦ (norm_truncatedCusp_apply hα0 hα1 hv x).trans
     (min_eq_left (Real.rpow_le_one (norm_nonneg x) (mem_ball_zero_iff.1 hx).le α.coe_nonneg))
 
-/-- The truncated cusp is `α`-Hölder with constant `1`. -/
-theorem holderWith_truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) {v : Y} (hv : ‖v‖ = 1) :
-    HolderWith 1 α (truncatedCusp hα0 hα1 hv : E → Y) :=
-  funext (truncatedCusp_apply (E := E) hα0 hα1 hv) ▸ holderWith_min_norm_rpow_smul hα1 hv.le
+/-- The truncated cusp along `v` is `α`-Hölder with constant `‖v‖₊`. -/
+theorem holderWith_truncatedCusp (hα0 : 0 < α) (hα1 : α ≤ 1) (v : Y) :
+    HolderWith ‖v‖₊ α (truncatedCusp hα0 hα1 v : E → Y) :=
+  funext (truncatedCusp_apply (E := E) hα0 hα1 v) ▸ holderWith_min_norm_rpow_smul hα1 v
 
 end TruncatedCusp
 
@@ -493,7 +494,7 @@ theorem littleHolder_ne_top {α : ℝ≥0} {E Y : Type*} [NormedAddCommGroup E] 
     [Nontrivial E] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [Nontrivial Y] (hα0 : 0 < α)
     (hα1 : α ≤ 1) : littleHolder α E Y ≠ ⊤ := by
   obtain ⟨v, hv⟩ := exists_norm_eq Y zero_le_one
-  set f : HolderSpace α E Y := truncatedCusp hα0 hα1 hv
+  set f : HolderSpace α E Y := truncatedCusp hα0 hα1 v
   exact fun htop ↦ not_memLittleHolder_of_eqOn_norm_rpow hα0 one_pos
     (eqOn_norm_truncatedCusp hα0 hα1 hv) (lipschitzWith_one_norm.comp_memLittleHolder
       (mem_littleHolder_iff.1 (htop ▸ Submodule.mem_top (x := f))))

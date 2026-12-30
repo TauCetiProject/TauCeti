@@ -691,12 +691,11 @@ end Norm
 
 end Units
 /-- If a scalar function `f` is `K`-Lipschitz, then `y ↦ f y • c` is `K ‖c‖`-Lipschitz. -/
-theorem LipschitzWith.smul_const {α 𝕜 E : Type*} [PseudoEMetricSpace α] [SeminormedRing 𝕜]
-    [SeminormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {K : NNReal} {f : α → 𝕜}
+theorem LipschitzWith.smul_const {α 𝕜 E : Type*} [PseudoEMetricSpace α] [PseudoMetricSpace 𝕜]
+    [Zero 𝕜] [SeminormedAddGroup E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] {K : NNReal} {f : α → 𝕜}
     (hf : LipschitzWith K f) (c : E) : LipschitzWith (K * ‖c‖₊) fun y ↦ f y • c := by
   have hc : LipschitzWith ‖c‖₊ fun r : 𝕜 ↦ r • c := .of_dist_le_mul fun r s ↦ by
-    rw [dist_eq_norm, dist_eq_norm, ← sub_smul, coe_nnNorm, mul_comm]
-    exact norm_smul_le _ _
+    simpa [mul_comm] using dist_pair_smul r s c
   rw [mul_comm]
   exact hc.comp hf
 

@@ -207,7 +207,7 @@ theorem holderWith_div_two_mixedDerivL_slabMk (hα : α ≤ 1)
     have hH := holderOnWith_univ.1 (HolderOnWith.of_le_of_dist_le (D := 2 * ‖u‖₊)
       (fun t _ s _ _ ↦ (holderWith_mixedDerivL_slabMk_of_add_one_le hα u (r := r) (m := m)
         (by omega) x).dist_le t s)
-      (fun t _ s _ ↦ dist_mixedDerivL_le u r m _ _) hγ one_pos)
+      (fun t _ s _ _ ↦ dist_mixedDerivL_le u r m _ _) hγ one_pos)
     refine hH.mono (le_of_eq ?_)
     simp only [NNReal.one_rpow, mul_one]
     ring

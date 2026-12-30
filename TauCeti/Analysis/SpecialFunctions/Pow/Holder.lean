@@ -24,6 +24,11 @@ For `0 ≤ p ≤ 1` the power `t ↦ t ^ p` is `p`-Hölder on `[0, ∞)` with co
 `(a + b) ^ p ≤ a ^ p + b ^ p` of Mathlib's `Real.rpow_add_le_add_rpow`, applied to `b` and
 `a - b`. It is the estimate showing that cone-point functions such as `‖z‖ ^ p` are `p`-Hölder.
 
+In particular, for `α ≤ 1` the cusp `x ↦ ‖x‖ ^ α` on a seminormed group is `α`-Hölder with constant
+`1` (`TauCeti.holderWith_norm_rpow`), and so is its truncation `x ↦ min (‖x‖ ^ α) 1`
+(`TauCeti.holderWith_min_norm_rpow_one`); along a vector `v` the truncation is `α`-Hölder with
+constant `‖v‖₊` (`TauCeti.holderWith_min_norm_rpow_smul`).
+
 The signed powers `|x|^β sgn(x)^j` are `β`-Hölder on all of `ℝ` with constant `2`, for `β ≤ 1`
 (`TauCeti.holderWith_abs_rpow_mul_sign_pow`): on one side of the origin this is the Hölder bound
 of the cusp `|x| ^ β` (`TauCeti.holderWith_norm_rpow`), and across it both values are at most
@@ -235,6 +240,29 @@ theorem abs_div_pow_sub_div_pow_le (n : ℕ) {L a b ρ N N' β : ℝ} (hL : 0 �
 end Real
 
 namespace TauCeti
+
+/-- For `α ≤ 1`, the cusp `x ↦ ‖x‖ ^ α` is `α`-Hölder with constant `1`. -/
+theorem holderWith_norm_rpow {E : Type*} [SeminormedAddGroup E] {α : ℝ≥0} (hα : α ≤ 1) :
+    HolderWith 1 α (fun x : E ↦ ‖x‖ ^ (α : ℝ)) := by
+  refine holderOnWith_univ.1 (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_)
+  rw [Real.dist_eq, NNReal.coe_one, one_mul]
+  refine (Real.abs_rpow_sub_rpow_le (norm_nonneg x) (norm_nonneg y) α.coe_nonneg hα).trans ?_
+  gcongr
+  simpa only [dist_zero_right] using abs_dist_sub_le x y 0
+
+/-- For `α ≤ 1`, the truncated cusp `x ↦ min (‖x‖ ^ α) 1` is `α`-Hölder with constant `1`. -/
+theorem holderWith_min_norm_rpow_one {E : Type*} [SeminormedAddGroup E] {α : ℝ≥0}
+    (hα : α ≤ 1) : HolderWith 1 α (fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1) := by
+  simpa [Function.comp_def] using
+    (LipschitzWith.id.min_const 1).comp_holderWith (holderWith_norm_rpow (E := E) hα)
+
+/-- Along a vector `v`, the cusp `x ↦ ‖x‖ ^ α`, `α ≤ 1`, truncated at height `1` is `α`-Hölder
+with constant `‖v‖₊`. -/
+theorem holderWith_min_norm_rpow_smul {E Y : Type*} [SeminormedAddGroup E]
+    [SeminormedAddGroup Y] [SMul ℝ Y] [IsBoundedSMul ℝ Y] {α : ℝ≥0} (hα : α ≤ 1) (v : Y) :
+    HolderWith ‖v‖₊ α fun x : E ↦ min (‖x‖ ^ (α : ℝ)) 1 • v := by
+  simpa using holderOnWith_univ.1
+    ((holderOnWith_univ.2 (holderWith_min_norm_rpow_one (E := E) hα)).smul_const v)
 
 /-- For `β ≤ 1`, the signed power `|x|^β sgn(x)^j` is `β`-Hölder with constant `2`. -/
 theorem holderWith_abs_rpow_mul_sign_pow {β : ℝ≥0} (hβ1 : β ≤ 1) (j : ℕ) :

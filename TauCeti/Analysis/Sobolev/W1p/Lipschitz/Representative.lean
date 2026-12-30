@@ -452,7 +452,7 @@ theorem W1p.exists_forall_gradient_ae_eq_and_holderOnWith_closure_of_ae_eq_exten
   refine ⟨C, fun {k} φ u hu => ?_⟩
   -- The gradient is the derivative read through the Riesz isometry, extended to `closure Ω`.
   obtain ⟨g, hg, hgK⟩ := ((InnerProductSpace.toDual ℝ E).symm.lipschitzWith.comp_holderOnWith
-    (hC φ φ.extend_apply)).exists_eqOn_holderOnWith_closure hα
+    (hC φ φ.extend_apply)).exists_eqOn_holderOnWith_closure
   rw [one_mul] at hgK
   have hgM : ∀ y ∈ (Ω : Set E), ‖g y‖ ≤ ‖φ‖ := fun y hy => by
     have h1 := φ.norm_iteratedFDeriv_apply_le_norm_iteratedFDeriv φ.extend_apply 1 ⟨y, hy⟩

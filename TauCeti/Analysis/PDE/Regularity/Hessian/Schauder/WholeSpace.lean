@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Holder.Iterated
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Interior
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.Interpolation
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -208,9 +209,9 @@ theorem exists_holderWith_iteratedFDeriv_two_of_sum_smul_fderiv_fderiv_of_holder
     exact key.dist_le (mem_closedBall_self (by positivity))
       (by rw [mem_closedBall, dist_comm]; exact hxy.le)
   -- Points at larger distance are handled by the bound `‖D²u‖ ≤ N`.
-  have hD : ∀ x ∈ univ, ∀ y ∈ univ,
+  have hD : ∀ x ∈ univ, ∀ y ∈ univ, δ ≤ dist x y →
       dist (iteratedFDeriv ℝ 2 u x) (iteratedFDeriv ℝ 2 u y) ≤ ((2 * N : ℝ≥0) : ℝ) := by
-    intro x _ y _
+    intro x _ y _ _
     refine (dist_le_norm_add_norm _ _).trans ?_
     push_cast
     linarith [hN₂ x, hN₂ y]

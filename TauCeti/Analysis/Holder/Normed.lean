@@ -33,11 +33,11 @@ parallel notion of Hölder continuity.
   with the canonical seminorm, and with the Hölder-space norm.
 * `TauCeti.HolderSpace.holderOnWith_of_apply_eq`: a function agreeing on `s` with an element of
   the Hölder space of `s` is Hölder on `s` with constant its Hölder-space norm.
-* `TauCeti.HolderSpace.exists_holderOnWith_closure`: for a positive exponent and a complete
-  codomain, an element of the Hölder space of `s` extends to a function Hölder on the closure of
-  `s`, with constant its Hölder-space norm.
-  `TauCeti.HolderSpace.exists_holderOnWith_closure_and_norm_le` adds that the extension is bounded
-  on the closure by that norm.
+* `TauCeti.HolderSpace.exists_holderOnWith_closure`: for a complete codomain, an element
+  of the Hölder space of `s` extends to a function Hölder on the closure of `s`, with constant its
+  Hölder-space norm.
+  `TauCeti.HolderSpace.exists_holderOnWith_closure_and_norm_le` adds, for a positive exponent, that
+  the extension is bounded on the closure by that norm.
 * `TauCeti.supportedHolderSubmodule`: the Hölder subspace supported in a prescribed set, which is
   closed (`TauCeti.isClosed_supportedHolderSubmodule`) and hence complete for a complete codomain.
   Its elements have compact support when the set is compact
@@ -522,16 +522,15 @@ theorem holderOnWith_of_apply_eq {s : Set X} {g : X → Y} (f : HolderSpace α s
   rw [he]
   exact f.holderWith_nnnorm
 
-/-- An element `f` of the Hölder space of a set `s`, with a positive exponent and complete values,
-extends to a function on `X` which is `α`-Hölder on the closure of `s` with constant the
-Hölder-space norm of `f`. -/
-theorem exists_holderOnWith_closure [CompleteSpace Y] (hα : 0 < α) {s : Set X}
+/-- An element `f` of the Hölder space of a set `s`, with complete values, extends to a function on
+`X` which is `α`-Hölder on the closure of `s` with constant the Hölder-space norm of `f`. -/
+theorem exists_holderOnWith_closure [CompleteSpace Y] {s : Set X}
     (f : HolderSpace α s Y) :
     ∃ g : X → Y, (∀ x : s, g x = f x) ∧ HolderOnWith ‖f‖₊ α g (closure s) := by
   set g₀ : X → Y := Function.extend Subtype.val f 0
   have hg₀ (x : s) : g₀ x = f x := Subtype.val_injective.extend_apply _ _ x
   obtain ⟨g, hgg₀, hg⟩ :=
-    (f.holderOnWith_of_apply_eq fun x ↦ (hg₀ x).symm).exists_eqOn_holderOnWith_closure hα
+    (f.holderOnWith_of_apply_eq fun x ↦ (hg₀ x).symm).exists_eqOn_holderOnWith_closure
   exact ⟨g, fun x ↦ (hgg₀ x.property).trans (hg₀ x), hg⟩
 
 /-- An element `f` of the Hölder space of a set `s`, with a positive exponent and complete values,
@@ -541,7 +540,7 @@ theorem exists_holderOnWith_closure_and_norm_le [CompleteSpace Y] (hα : 0 < α)
     (f : HolderSpace α s Y) :
     ∃ g : X → Y, (∀ x : s, g x = f x) ∧ HolderOnWith ‖f‖₊ α g (closure s) ∧
       ∀ x ∈ closure s, ‖g x‖ ≤ ‖f‖ := by
-  obtain ⟨g, hg, hgH⟩ := f.exists_holderOnWith_closure hα
+  obtain ⟨g, hg, hgH⟩ := f.exists_holderOnWith_closure
   refine ⟨g, hg, hgH, fun x hx ↦ ?_⟩
   -- The bound passes from `s` to its closure by continuity.
   refine le_on_closure (f := fun x ↦ ‖g x‖) (g := fun _ ↦ ‖f‖) (fun y hy ↦ ?_)
@@ -997,7 +996,7 @@ theorem exists_apply_eq_and_norm_le_of_holderOnWith [CompleteSpace Y] (hα : 0 <
     (hf : HolderOnWith K α f s) :
     ∃ g : HolderSpace α (closure s) Y,
       (∀ x (hx : x ∈ s), g ⟨x, subset_closure hx⟩ = f x) ∧ ‖g‖ ≤ M + K := by
-  obtain ⟨g₁, hg₁, hg₁K⟩ := hf.exists_eqOn_holderOnWith_closure hα
+  obtain ⟨g₁, hg₁, hg₁K⟩ := hf.exists_eqOn_holderOnWith_closure
   -- The bound passes from `s` to its closure by continuity.
   have hM₁ : ∀ x ∈ closure s, ‖g₁ x‖ ≤ M := fun x hx ↦
     le_on_closure (fun y hy ↦ (hg₁ hy).symm ▸ hM y hy) (hg₁K.continuousOn hα).norm
