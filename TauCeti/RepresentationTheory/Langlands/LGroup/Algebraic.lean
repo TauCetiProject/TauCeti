@@ -213,6 +213,7 @@ theorem isAlgebraic_map_comp_iff_of_surjective [Infinite k]
   have hker : (HopfIdeal.kerOfSurjective φ.hom hφ).toIdeal ≤
       RingHom.ker g.hom.toAlgHom.toRingHom := fun x hx ↦ by
     rw [HopfIdeal.mem_toIdeal, HopfIdeal.mem_kerOfSurjective] at hx
+    rw [RingHom.mem_ker]
     refine SpecialLinear.eq_of_forall_algHom_apply_eq fun p ↦ ?_
     obtain ⟨s, hs⟩ := (SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm.surjective
       (WithConv.toConv p)

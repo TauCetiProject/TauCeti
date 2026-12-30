@@ -223,8 +223,8 @@ theorem dual_def [NeZero (Nat.card τ.range : k)] (c : ArthurParameterClass τ I
 theorem dual_mk [NeZero (Nat.card τ.range : k)] (ψ : ArthurParameter τ I) :
     dual hτ (Quotient.mk _ ψ) =
       Quotient.mk _ (ψ.map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom)
-        fun w ↦ by simp [hτ]) :=
-  map_mk _ ψ
+        fun w ↦ by simp [hτ]) := by
+  rw [dual_def, map_mk]
 
 /-- The dual of the dual of a class is the class itself. -/
 @[simp]
@@ -304,6 +304,8 @@ theorem isSelfDual_mk_of_mem_pointsSubgroup {ψ : ArthurParameter τ I}
     ext1
     rw [Units.val_mul, Units.val_mul, Matrix.GeneralLinearGroup.coe_inv_inverseTranspose]
     exact (ConstantForm.mem_pointsSubgroup_iff _).mp (hψ x)
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
+    ArthurParameter.coe_toMonoidHom]
   exact eq_mul_inv_of_mul_eq (mul_inv_eq_iff_eq_mul.mp hg)
 
 end ArthurParameterClass

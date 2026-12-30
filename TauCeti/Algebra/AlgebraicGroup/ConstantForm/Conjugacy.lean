@@ -95,8 +95,9 @@ theorem postcomp_subtype_pointsSubgroup_injective [IsAlgClosed K] (h2 : (2 : K) 
   obtain ⟨g, rfl⟩ := matrixLinearEquiv.surjective e
   refine ⟨g, (matrixLinearEquiv_mem_isometryGroup_iff hC g).mp he, MonoidHom.ext fun x ↦
     matrixLinearEquiv.injective ?_⟩
-  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, map_mul, map_mul, map_inv]
-  exact DFunLike.congr_fun h x
+  have hx := DFunLike.congr_fun h x
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at hx ⊢
+  rw [map_mul, map_mul, map_inv, hx]
 
 /- A homomorphism is conjugate to one that preserves `C` exactly when, as an action on column
 vectors, it is conjugate to one that preserves the form with matrix `C⁻¹`. -/

@@ -173,9 +173,9 @@ theorem map_specialOrthogonal_eq_iff (h2 : (2 : k) ≠ 0) {ψ ψ' : ArthurParame
       ψ.toGeneralLinear_map_mem hτ h (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n) x
     obtain ⟨g, hgO, hg⟩ := MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp
       (ConstantForm.postcomp_subtype_GLOrthogonal_injective h2) _ _ (hmem ψ) (hmem ψ') hψ
-    exact ⟨g, hgO, DFunLike.congr_fun hg⟩
+    exact ⟨g, hgO, fun x ↦ by simpa using DFunLike.congr_fun hg x⟩
   · rintro ⟨g, -, hg⟩
-    exact MonoidHom.conjugacyClass_eq_iff.mpr ⟨g, MonoidHom.ext hg⟩
+    exact MonoidHom.conjugacyClass_eq_iff.mpr ⟨g, MonoidHom.ext fun x ↦ by simpa using hg x⟩
 
 include hτ in
 /-- **The standard embedding of an odd special orthogonal group is injective on classes of Arthur

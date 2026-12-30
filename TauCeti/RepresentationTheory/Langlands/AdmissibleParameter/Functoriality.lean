@@ -147,7 +147,8 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
   · have hinj := BialgHom.mapDomain_injective_of_surjective (A := k) φ.hom hφ
     obtain ⟨θ, hθ, hcont, halg⟩ := LGroup.exists_continuous_map_comp_eq_of_surjective h hφ
       (ρ := ρ'.toMonoidHom) (map_continuous ρ') hρ'
-    have hθ' (x : W × SL(2, k)) : LGroup.map φ (.id W) h k (θ x) = ρ' x := DFunLike.congr_fun hθ x
+    have hθ' (x : W × SL(2, k)) : LGroup.map φ (.id W) h k (θ x) = ρ' x := by
+      simpa using DFunLike.congr_fun hθ x
     have hr (x : W × SL(2, k)) : (θ x).right = x.1 := by
       simpa using congrArg SemidirectProduct.right (hθ' x)
     have hss (w : W) : LGroup.IsSemisimple (LGroup.map φ (.id W) h k (θ (w, 1))) := by

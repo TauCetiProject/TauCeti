@@ -153,8 +153,8 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
     have hinj := LGroup.map_injective φ (.id W) h k hφ' Function.injective_id
     obtain ⟨θ, hθ, hcont, halg⟩ := LGroup.exists_continuous_map_comp_eq_of_surjective h hφ
       (ρ := ψ'.toMonoidHom) (map_continuous ψ') hψ'
-    have hθ' (x : (W × SL(2, k)) × SL(2, k)) : LGroup.map φ (.id W) h k (θ x) = ψ' x :=
-      DFunLike.congr_fun hθ x
+    have hθ' (x : (W × SL(2, k)) × SL(2, k)) : LGroup.map φ (.id W) h k (θ x) = ψ' x := by
+      simpa using DFunLike.congr_fun hθ x
     have hr (x : (W × SL(2, k)) × SL(2, k)) : (θ x).right = x.1.1 := by
       simpa using congrArg SemidirectProduct.right (hθ' x)
     -- The restriction of `θ` to `W × SL₂(k)` is an admissible parameter `ρ`.
@@ -162,7 +162,8 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
       (ρ' := ψ'.restrict)).mpr fun x ↦ by simpa using hψ' (x, 1)
     have hρθ : θ.comp (MonoidHom.inl _ _) = ρ.toMonoidHom := MonoidHom.ext fun x ↦ hinj <| by
       simpa [hθ'] using (DFunLike.congr_fun hρ x).symm
-    have hρθ' (x : W × SL(2, k)) : θ (x, 1) = ρ x := DFunLike.congr_fun hρθ x
+    have hρθ' (x : W × SL(2, k)) : θ (x, 1) = ρ x := by
+      simpa using DFunLike.congr_fun hρθ x
     exact ⟨{
       toMonoidHom := θ
       rightHom_comp_toMonoidHom := MonoidHom.ext hr
