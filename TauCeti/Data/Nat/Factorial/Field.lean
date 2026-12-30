@@ -74,6 +74,13 @@ section DivisionSemiring
 
 variable {K : Type*} [DivisionSemiring K] [CharZero K]
 
+/-- For `m ≤ n`, the falling factorial of length `m` at `n` casts to the quotient
+`n! / (n - m)!` in a division semiring of characteristic zero. -/
+theorem cast_descFactorial_eq_div {n m : ℕ} (hmn : m ≤ n) :
+    (n.descFactorial m : K) = n.factorial / (n - m).factorial := by
+  rw [eq_div_iff (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)), ← Nat.cast_mul,
+    Nat.mul_comm, Nat.factorial_mul_descFactorial hmn]
+
 /-- Raising the left factorial in the reciprocal of a product of factorials:
 `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`. -/
 theorem one_div_factorial_mul_factorial_succ_left (a b : ℕ) :
