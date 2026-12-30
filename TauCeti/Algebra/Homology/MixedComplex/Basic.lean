@@ -36,6 +36,8 @@ instance a single object in degree `0`, or in a negative degree, which a mixed c
 * `TauCeti.MixedComplex.ofRetract`: the mixed complex on a retract `K` of the `b`-complex of `M`
   such that `B` descends along the projection `M ⟶ K`, as for the quotient of the mixed complex of a
   cyclic object by the degenerate chains.
+* `TauCeti.MixedComplex.descOfSection`: descent of a morphism along a projection of mixed complexes
+  whose underlying chain map has a section.
 
 ## References
 
@@ -277,6 +279,29 @@ instance [HasZeroObject C] : HasZeroObject (MixedComplex C) :=
 
 end OfComplex
 
+section DescOfSection
+
+variable {M N Q : MixedComplex C} (π : M ⟶ Q) (s : Q.complex ⟶ M.complex) (hs : s ≫ π.hom = 𝟙 _)
+  (f : M ⟶ N) (hf : π.hom ≫ s ≫ f.hom = f.hom)
+
+/-- Let `π : M ⟶ Q` be a morphism of mixed complexes and `s` a section of the underlying chain map,
+which need not commute with `B`. A morphism `f` out of `M` whose underlying chain map factors
+through that of `π` descends to a morphism of mixed complexes out of `Q`. -/
+@[simps]
+def descOfSection : Q ⟶ N where
+  hom := s ≫ f.hom
+  comm_B i j := by
+    have hs' : s.f i ≫ π.hom.f i = 𝟙 _ := by simpa using congr($(hs).f i)
+    have hf' : π.hom.f j ≫ s.f j ≫ f.hom.f j = f.hom.f j := by simpa using congr($(hf).f j)
+    rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, Category.assoc, f.comm_B, ← hf',
+      ← π.comm_B_assoc, reassoc_of% hs', hf']
+
+@[reassoc (attr := simp)]
+lemma comp_descOfSection : π ≫ descOfSection π s hs f hf = f :=
+  hom_ext (by rw [comp_hom, descOfSection_hom, hf])
+
+end DescOfSection
+
 section OfRetract
 
 variable (M : MixedComplex C) {K : ChainComplex C ℤ} (r : Retract K M.complex)
@@ -304,28 +329,25 @@ def toOfRetract : M ⟶ M.ofRetract r h where
   hom := r.r
   comm_B i j := by rw [ofRetract_B, h]
 
-instance : Epi (M.toOfRetract r h) where
-  left_cancellation f g hfg := hom_ext <|
-    -- the chain map underlying the projection is `r.r` by definition (`toOfRetract_hom`)
-    have h' : r.r ≫ f.hom = r.r ≫ g.hom := congrArg Hom.hom hfg
-    (r.retract_assoc _).symm.trans ((congrArg (r.i ≫ ·) h').trans (r.retract_assoc _))
+instance : Epi (M.toOfRetract r h) :=
+  -- The chain map underlying the projection is `r.r` by definition (`toOfRetract_hom`).
+  (forget C).epi_of_epi_map r.splitEpi.epi
 
 variable {M} {N : MixedComplex C}
 
 /-- A morphism out of `M` whose underlying chain map factors through the projection onto `K`
 descends to `M.ofRetract r h`. -/
-@[simps]
-def ofRetractDesc (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) : M.ofRetract r h ⟶ N where
-  hom := r.i ≫ f.hom
-  comm_B i j := by
-    have hf' : r.r.f j ≫ r.i.f j ≫ f.hom.f j = f.hom.f j := by simpa using congr($(hf).f j)
-    rw [ofRetract_B]
-    simp [hf']
+def ofRetractDesc (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) : M.ofRetract r h ⟶ N :=
+  descOfSection (M.toOfRetract r h) r.i r.retract f hf
+
+@[simp]
+lemma ofRetractDesc_hom (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) :
+    (ofRetractDesc r h f hf).hom = r.i ≫ f.hom := rfl
 
 @[reassoc (attr := simp)]
 lemma toOfRetract_ofRetractDesc (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) :
     M.toOfRetract r h ≫ ofRetractDesc r h f hf = f :=
-  hom_ext (by simpa only [comp_hom, toOfRetract_hom, ofRetractDesc_hom] using hf)
+  comp_descOfSection ..
 
 end OfRetract
 

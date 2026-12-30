@@ -605,20 +605,16 @@ private lemma normalizedTotalMixedComplexπ_hom_comp_inv_comp :
 
 /-- The normalized total mixed complex is the quotient by the degenerate chains: a morphism out of
 the total mixed complex of a cyclic object which vanishes on the degeneracies factors through it. -/
-noncomputable def normalizedTotalMixedComplexDesc : X.normalizedTotalMixedComplex ⟶ M where
-  hom := X.normalizedTotalMixedComplexHomotopyEquiv.inv ≫ f.hom
-  comm_B i j := by
-    have h (k : ℤ) := congr(($(normalizedTotalMixedComplexπ_hom_comp_inv_comp f hf)).f k)
-    simp only [comp_f, Category.assoc] at h ⊢
-    rw [← cancel_epi (X.normalizedTotalMixedComplexπ.hom.f i), reassoc_of% (h i), f.comm_B,
-      X.normalizedTotalMixedComplexπ.comm_B_assoc, h j]
+noncomputable def normalizedTotalMixedComplexDesc : X.normalizedTotalMixedComplex ⟶ M :=
+  MixedComplex.descOfSection X.normalizedTotalMixedComplexπ
+    X.normalizedTotalMixedComplexHomotopyEquiv.inv
+    X.normalizedTotalMixedComplexHomotopyEquiv_inv_comp_π_hom f
+    (normalizedTotalMixedComplexπ_hom_comp_inv_comp f hf)
 
 @[reassoc (attr := simp)]
 lemma normalizedTotalMixedComplexπ_desc :
-    X.normalizedTotalMixedComplexπ ≫ normalizedTotalMixedComplexDesc f hf = f :=
-  -- The chain map underlying `normalizedTotalMixedComplexDesc` is by definition the composite with
-  -- the homotopy inverse of the projection.
-  MixedComplex.hom_ext (normalizedTotalMixedComplexπ_hom_comp_inv_comp f hf)
+    X.normalizedTotalMixedComplexπ ≫ normalizedTotalMixedComplexDesc f hf = f := by
+  rw [normalizedTotalMixedComplexDesc, MixedComplex.comp_descOfSection]
 
 end Desc
 
