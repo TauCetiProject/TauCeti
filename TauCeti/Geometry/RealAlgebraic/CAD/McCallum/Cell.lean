@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.RealAlgebraic.Projection.McCallum.Lifting
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Basic
+import TauCeti.Geometry.RealAlgebraic.SquarefreeBasis
 import TauCeti.Geometry.RealAlgebraic.Stack.Root.Analytic
 import TauCeti.Geometry.RealAlgebraic.Stack.Semialgebraic
 
@@ -26,8 +27,8 @@ no delineation in the statements:
 * for `x ∈ S`, the set of points of `ℝⁿ⁺¹` over `S`, distinguished coordinate first, at which every
   member of `B` has the root data it has at a given `(x, t)` is a connected analytic submanifold,
   of the dimension of `S` or one more according to whether `t` is a root of a member of `B` over
-  `x`, and every member of `F` has constant order and constant sign on it, provided that no member
-  of `B` has a zero fiber over `S` (`TauCeti.mcCallum_cell`).
+  `x`, and every member of `F` has constant sign on it, and also constant order provided that no
+  member of `B` has a zero fiber over `S` (`TauCeti.mcCallum_cell`).
 
 The root data of a polynomial at a height `s` are whether `s` is one of its distinct real roots and
 how many of them lie below `s`; see `TauCeti.rootDataSet`. They are those of the members of `B`, not
@@ -85,17 +86,17 @@ theorem analyticOnSubmanifold_orderEmbOfFin_roots_toFinset_map_of_mcCallumProjec
 
 /-- **McCallum cells.** Let `B` be a squarefree basis of a finite family `F` of real polynomials in
 one distinguished variable, and let `S ⊆ ℝⁿ` be a preconnected analytic submanifold of dimension
-`d` on which every element of the McCallum projection of `F` with respect to `B` has constant order
-and no member of `B` has a zero fiber. For `x ∈ S` and a height `t`, let `E` be the set of points
-`v` of `ℝⁿ⁺¹` over `S`, distinguished coordinate first, at which every member of `B` has the root
-data it has at `(x, t)`. Then `E` is connected, and semialgebraic when `S` is. It is an analytic
-submanifold, of dimension `d` when `t` is a root of some member of `B` over `x` and of dimension
-`d + 1` otherwise. Every member of `F` has constant order and constant sign on it.
+`d` on which every element of the McCallum projection of `F` with respect to `B` has constant order.
+For `x ∈ S` and a height `t`, let `E` be the set of points `v` of `ℝⁿ⁺¹` over `S`, distinguished
+coordinate first, at which every member of `B` has the root data it has at `(x, t)`. Then `E` is
+connected, and semialgebraic when `S` is. It is an analytic submanifold, of dimension `d` when `t`
+is a root of some member of `B` over `x` and of dimension `d + 1` otherwise. Every member of `F`
+has constant sign on it. If no member of `B` has a zero fiber over `S`, then every member of `F`
+also has constant order on it.
 
 The root data are those of the basis, not of the family. -/
 theorem mcCallum_cell (hB : F.IsSquarefreeBasis B) (hS : IsAnalyticSubmanifold d S)
     (hconn : IsPreconnected S)
-    (hfiber : ∀ b ∈ B, ∀ x ∈ S, b.map (MvPolynomial.eval x) ≠ 0)
     (hproj : ∀ q ∈ F.mcCallumProjection B, ∀ x ∈ S, ∀ y ∈ S, q.orderAt x = q.orderAt y)
     {x : Fin n → ℝ} (hx : x ∈ S) (t : ℝ) :
     let E : Set (Fin (n + 1) → ℝ) := {v | Fin.tail v ∈ S ∧ ∀ b ∈ B,
@@ -108,12 +109,13 @@ theorem mcCallum_cell (hB : F.IsSquarefreeBasis B) (hS : IsAnalyticSubmanifold d
         IsAnalyticSubmanifold d E) ∧
       ((∀ b ∈ B, t ∉ (b.map (MvPolynomial.eval x)).roots.toFinset) →
         IsAnalyticSubmanifold (d + 1) E) ∧
-      ∀ f ∈ F, (∀ y ∈ E, ∀ y' ∈ E, ((MvPolynomial.finSuccEquiv ℝ n).symm f).orderAt y =
-          ((MvPolynomial.finSuccEquiv ℝ n).symm f).orderAt y') ∧
-        SignInvariant
-          (fun y ↦ MvPolynomial.eval y ((MvPolynomial.finSuccEquiv ℝ n).symm f)) E := by
+      (∀ f ∈ F, SignInvariant
+        (fun y ↦ MvPolynomial.eval y ((MvPolynomial.finSuccEquiv ℝ n).symm f)) E) ∧
+      ((∀ b ∈ B, ∀ y ∈ S, b.map (MvPolynomial.eval y) ≠ 0) →
+        ∀ f ∈ F, ∀ y ∈ E, ∀ y' ∈ E, ((MvPolynomial.finSuccEquiv ℝ n).symm f).orderAt y =
+          ((MvPolynomial.finSuccEquiv ℝ n).symm f).orderAt y') := by
   intro E
-  obtain ⟨D, hD⟩ := hB.exists_delineation_orderAt_eq_of_mcCallumProjection hS hconn hfiber hproj
+  obtain ⟨D⟩ := nonempty_delineation_of_mcCallumProjection hB hS hconn hproj
   let P : B → (Fin n → ℝ) → ℝ[X] := fun b y ↦ b.val.map (MvPolynomial.eval y)
   -- `E` is the ambient image of the root data set of `(x, t)`, a cell of the stack
   have hE : E = cylinder S '' rootDataSet (fun b (y : S) ↦ P b y) (⟨x, hx⟩, t) := by
@@ -124,7 +126,9 @@ theorem mcCallum_cell (hB : F.IsSquarefreeBasis B) (hS : IsAnalyticSubmanifold d
     hE ▸ D.image_cylinder_rootDataSet_mem_stackCells (⟨x, hx⟩, t)
   refine ⟨isConnected_of_mem_stackCells ⟨⟨x, hx⟩, hconn⟩ D.continuous_root D.strictMono_root hcell,
     fun hSa ↦ (D.isSemialgebraicStack (φ := RingHom.id ℝ) hSa).isSemialgebraic hcell, ?_, ?_,
-    (hD E hcell).2⟩
+    fun f hf ↦ hB.signInvariant_eval_of_mem_stackCells D hf
+      (hconn.signInvariant_eval_of_orderAt_eq
+        (hproj f.content (Finset.content_mem_mcCallumProjection hf))) hcell, fun hfiber f hf ↦ ?_⟩
   · rintro ⟨b, hb, ht⟩
     rw [hE]
     exact D.isAnalyticSubmanifold_image_cylinder_rootDataSet_of_mem (P := P) hS
@@ -133,5 +137,8 @@ theorem mcCallum_cell (hB : F.IsSquarefreeBasis B) (hS : IsAnalyticSubmanifold d
     rw [hE]
     exact D.isAnalyticSubmanifold_image_cylinder_rootDataSet_of_forall_notMem (P := P) hS
       fun b ↦ ht b.val b.property
+  · -- `E` is also a cell of the order-invariant stack given by the lifting theorem
+    obtain ⟨D', hD'⟩ := hB.exists_delineation_orderAt_eq_of_mcCallumProjection hS hconn hfiber hproj
+    exact ((hD' E (hE ▸ D'.image_cylinder_rootDataSet_mem_stackCells (⟨x, hx⟩, t))).2 f hf).1
 
 end TauCeti

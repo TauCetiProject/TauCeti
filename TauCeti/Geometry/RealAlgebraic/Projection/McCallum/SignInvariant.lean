@@ -73,18 +73,9 @@ theorem exists_isSemialgebraicStack_signInvariant_of_mcCallumProjection
   obtain ⟨D⟩ := TauCeti.nonempty_delineation_of_mcCallumProjection hB hS hconn hproj
   refine ⟨D.count, D.root, D.isSemialgebraicStack hsemi, fun E hE ↦
     ⟨D.exists_isAnalyticSubmanifold_of_mem_stackCells hS
-      (fun (b : B) j ↦ hS.analyticOnSubmanifold_coeff_map_eval b.val j) hE, fun f hf ↦ ?_⟩⟩
-  have htail (y : Fin (n + 1) → ℝ) (hy : y ∈ E) : Fin.tail y ∈ S := by
-    rw [← TauCeti.image_tail_of_mem_stackCells D.strictMono_root hE]
-    exact Set.mem_image_of_mem Fin.tail hy
-  apply hB.signInvariant_eval hf
-  · have hc := hconn.signInvariant_eval_of_orderAt_eq
-      (hproj f.content (Finset.content_mem_mcCallumProjection hf))
-    exact hc.comp htail
-  · intro b hb
-    simpa only [AlgEquiv.apply_symm_apply, MvPolynomial.eval₂_id] using
-      D.signInvariant_eval₂_of_mem_stackCells (φ := RingHom.id ℝ)
-        (f := (finSuccEquiv ℝ n).symm b) (by simpa using hb) hE
+      (fun (b : B) j ↦ hS.analyticOnSubmanifold_coeff_map_eval b.val j) hE, fun f hf ↦
+      hB.signInvariant_eval_of_mem_stackCells D hf (hconn.signInvariant_eval_of_orderAt_eq
+        (hproj f.content (Finset.content_mem_mcCallumProjection hf))) hE⟩⟩
 
 end Finset.IsSquarefreeBasis
 
