@@ -34,7 +34,8 @@ be unfolded elsewhere.
 * `TauCeti.IsConeChart.transHomeomorph_rotation`: `ζ * φ` is a cone chart for the rotated atlas.
 * `TauCeti.TranslationSurface.rotate_one`, `TauCeti.TranslationSurface.rotate_rotate`: rotations
   act on translation surfaces.
-* `TauCeti.TranslationSurface.translationAtlas_rotate`: the translation atlas of the rotated surface.
+* `TauCeti.TranslationSurface.translationAtlas_rotate`: the translation atlas of the rotated
+  surface.
 * `TauCeti.TranslationSurface.chartAt_rotate`: the preferred charts of the rotated surface.
 * `TauCeti.TranslationSurface.transHomeomorph_rotation_mem_maximalAtlas_rotate`: the charts of the
   maximal translation atlas of the rotated surface.
