@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import Mathlib.Algebra.Divisibility.Prod
 
 /-!
 # Shifts of Fourier indices of Jacobi forms
@@ -23,9 +23,10 @@ two cusps; with `n = 1` and `c = 1` it is the index shift of Eichler and Zagier.
 Such a coefficient is therefore constant along shift orbits, and this file classifies the orbits.
 The *discriminant form* `Δ_{a,c}(Q, R) = 4aQ - c (R ⬝ᵥ ·)²` is a quadratic form (not its
 determinant) that is invariant under shifts, and so is the class of `R` modulo `2a`.
-When `a ≠ 0`, over an integral domain in which `2 ≠ 0`, these two invariants are complete: two
-indices lie in one orbit exactly when they have the same discriminant form and congruent vectors
-modulo `2a`, and the shift parameter is then unique. In rank one with `c = 1`, a coefficient
+When `2a` is regular (not a zero divisor), for instance when `a ≠ 0` over an integral domain in
+which `2 ≠ 0`, these two invariants are complete: two indices lie in one orbit exactly when they
+have the same discriminant form and congruent vectors modulo `2a`, and the shift parameter is then
+unique. In rank one with `c = 1`, a coefficient
 `c(n, r)` that is invariant under the shifts therefore depends only on `4nm - r²` and on `r mod 2m`,
 as in Eichler and Zagier's Theorem 2.2.
 
@@ -123,17 +124,17 @@ theorem fourierDiscriminant_apply (a c : R) (p : QuadraticForm R (ι → R) × (
     fourierDiscriminant a c p x = 4 * a * p.1 x - c * (p.2 ⬝ᵥ x) ^ 2 := by
   simp [fourierDiscriminant, _root_.sq, mul_assoc]
 
-/-- The zero index has zero discriminant form. -/
-@[simp]
-theorem fourierDiscriminant_zero (a c : R) :
-    fourierDiscriminant a c (0 : QuadraticForm R (ι → R) × (ι → R)) = 0 :=
-  QuadraticMap.ext fun x ↦ by simp
-
 /-- An index with zero vector has discriminant form `4a Q`. -/
 @[simp]
 theorem fourierDiscriminant_zero_vector (a c : R) (Q : QuadraticForm R (ι → R)) :
     fourierDiscriminant a c (Q, 0) = (4 * a) • Q :=
   QuadraticMap.ext fun x ↦ by simp
+
+/-- The zero index has zero discriminant form. -/
+@[simp]
+theorem fourierDiscriminant_zero (a c : R) :
+    fourierDiscriminant a c (0 : QuadraticForm R (ι → R) × (ι → R)) = 0 :=
+  (fourierDiscriminant_zero_vector a c 0).trans (smul_zero _)
 
 /-- **The discriminant form is invariant under shifts.** -/
 @[simp]
@@ -150,56 +151,54 @@ theorem dvd_sub_fourierShift_snd (a c : R) (ℓ : ι → R) (p : QuadraticForm R
     (i : ι) : 2 * a ∣ p.2 i - (fourierShift a c ℓ p).2 i :=
   ⟨ℓ i, by simp⟩
 
-section IsDomain
+/-- Every vector congruent to the vector of `p` modulo `2a` is the vector of a shift of `p`. -/
+private theorem exists_fourierShift_snd_eq (a c : R) (p : QuadraticForm R (ι → R) × (ι → R))
+    {ν : ι → R} (hν : ∀ i, 2 * a ∣ p.2 i - ν i) : ∃ ℓ, (fourierShift a c ℓ p).2 = ν := by
+  obtain ⟨ℓ, hℓ⟩ : (fun _ : ι ↦ 2 * a) ∣ p.2 - ν := pi_dvd_iff.mpr hν
+  replace hℓ : p.2 - ν = (2 * a) • ℓ := hℓ
+  exact ⟨ℓ, by rw [fourierShift_snd, ← hℓ, sub_sub_cancel]⟩
 
-variable [IsDomain R] [NeZero (2 : R)]
-
-/-- For `a ≠ 0`, a Fourier index is determined by its vector and its discriminant form. -/
-theorem eq_of_fourierDiscriminant_eq {a c : R} (ha : a ≠ 0)
+/-- When `2a` is regular, a Fourier index is determined by its vector and its discriminant form. -/
+theorem eq_of_fourierDiscriminant_eq {a c : R} (ha : IsRegular (2 * a))
     {p q : QuadraticForm R (ι → R) × (ι → R)} (h₂ : p.2 = q.2)
     (h : fourierDiscriminant a c p = fourierDiscriminant a c q) : p = q := by
-  have h4 : (4 : R) * a ≠ 0 := by
-    rw [show (4 : R) = 2 * 2 by norm_num]
-    exact mul_ne_zero (mul_ne_zero two_ne_zero two_ne_zero) ha
-  refine Prod.ext (QuadraticMap.ext fun x ↦ mul_left_cancel₀ h4 ?_) h₂
+  have h4 : IsRegular (4 * a) := by
+    rw [show 4 * a = 2 * (2 * a) by ring]
+    exact ha.of_mul_left.mul ha
+  refine Prod.ext (QuadraticMap.ext fun x ↦ h4.left ?_) h₂
   simpa [h₂] using DFunLike.congr_fun h x
 
-/-- **Uniqueness of the shift parameter.** For `a ≠ 0`, distinct vectors shift a Fourier index to
-distinct indices. -/
-theorem fourierShift_injective {a : R} (ha : a ≠ 0) (c : R)
+/-- **Uniqueness of the shift parameter.** When `2a` is regular, distinct vectors shift a Fourier
+index to distinct indices. -/
+theorem fourierShift_injective {a : R} (ha : IsRegular (2 * a)) (c : R)
     (p : QuadraticForm R (ι → R) × (ι → R)) :
     Function.Injective fun ℓ : ι → R ↦ fourierShift a c ℓ p := by
   intro ℓ k h
   have h₂ := congrArg Prod.snd h
   simp only [fourierShift_snd, sub_right_inj] at h₂
-  exact smul_right_injective (ι → R) (mul_ne_zero two_ne_zero ha) h₂
+  exact funext fun i ↦ ha.left (congrFun h₂ i)
 
-/-- **Classification of shift orbits.** For `a ≠ 0`, the index `q` is a shift of the index `p`
-exactly when the two have the same discriminant form and their vectors are congruent modulo
-`2a`. -/
-theorem exists_fourierShift_eq_iff {a : R} (ha : a ≠ 0) (c : R)
+/-- **Classification of shift orbits.** When `2a` is regular, the index `q` is a shift of the
+index `p` exactly when the two have the same discriminant form and their vectors are congruent
+modulo `2a`. -/
+theorem exists_fourierShift_eq_iff {a : R} (ha : IsRegular (2 * a)) (c : R)
     {p q : QuadraticForm R (ι → R) × (ι → R)} :
     (∃ ℓ, fourierShift a c ℓ p = q) ↔
       fourierDiscriminant a c p = fourierDiscriminant a c q ∧ ∀ i, 2 * a ∣ p.2 i - q.2 i := by
   refine ⟨?_, fun ⟨hΔ, hdvd⟩ ↦ ?_⟩
   · rintro ⟨ℓ, rfl⟩
     exact ⟨(fourierDiscriminant_fourierShift a c ℓ p).symm, dvd_sub_fourierShift_snd a c ℓ p⟩
-  · choose ℓ hℓ using hdvd
-    refine ⟨ℓ, eq_of_fourierDiscriminant_eq (c := c) ha (funext fun i ↦ ?_)
-      (by rw [fourierDiscriminant_fourierShift, hΔ])⟩
-    simp only [fourierShift_snd, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    rw [← hℓ, sub_sub_cancel]
+  · obtain ⟨ℓ, hℓ⟩ := exists_fourierShift_snd_eq a c p hdvd
+    exact ⟨ℓ, eq_of_fourierDiscriminant_eq ha hℓ
+      ((fourierDiscriminant_fourierShift a c ℓ p).trans hΔ)⟩
 
-/-- **Unique representative with a prescribed vector.** For `a ≠ 0` and a vector `ν` congruent to
-the vector of `p` modulo `2a`, exactly one quadratic form `Q` makes `(Q, ν)` have the discriminant
-form of `p`; then `(Q, ν)` is a shift of `p` by `exists_fourierShift_eq_iff`. -/
-theorem existsUnique_fourierDiscriminant_eq {a : R} (ha : a ≠ 0) (c : R)
+/-- **Unique representative with a prescribed vector.** When `2a` is regular and the vector `ν` is
+congruent to the vector of `p` modulo `2a`, exactly one quadratic form `Q` makes `(Q, ν)` have the
+discriminant form of `p`; then `(Q, ν)` is a shift of `p` by `exists_fourierShift_eq_iff`. -/
+theorem existsUnique_fourierDiscriminant_eq {a : R} (ha : IsRegular (2 * a)) (c : R)
     (p : QuadraticForm R (ι → R) × (ι → R)) {ν : ι → R} (hν : ∀ i, 2 * a ∣ p.2 i - ν i) :
     ∃! Q : QuadraticForm R (ι → R), fourierDiscriminant a c (Q, ν) = fourierDiscriminant a c p := by
-  choose ℓ hℓ using hν
-  have hsnd : (fourierShift a c ℓ p).2 = ν := funext fun i ↦ by
-    simp only [fourierShift_snd, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    rw [← hℓ, sub_sub_cancel]
+  obtain ⟨ℓ, hsnd⟩ := exists_fourierShift_snd_eq a c p hν
   have hS : fourierDiscriminant a c ((fourierShift a c ℓ p).1, ν) = fourierDiscriminant a c p := by
     rw [← hsnd, fourierDiscriminant_fourierShift]
   refine ⟨(fourierShift a c ℓ p).1, hS, fun Q hQ ↦ ?_⟩
@@ -207,17 +206,15 @@ theorem existsUnique_fourierDiscriminant_eq {a : R} (ha : a ≠ 0) (c : R)
     (eq_of_fourierDiscriminant_eq (p := (Q, ν)) (q := ((fourierShift a c ℓ p).1, ν)) ha rfl
       (hQ.trans hS.symm))
 
-/-- **Shift-invariant functions of Fourier indices.** For `a ≠ 0`, a function `B` of Fourier
-indices that is unchanged by every shift of `p` takes the same value at `p` and at any index `q`
-with the discriminant form of `p` and a vector congruent to that of `p` modulo `2a`. -/
-theorem apply_eq_of_fourierDiscriminant_eq {A : Type*} {a : R} (ha : a ≠ 0) {c : R}
+/-- **Shift-invariant functions of Fourier indices.** When `2a` is regular, a function `B` of
+Fourier indices that is unchanged by every shift of `p` takes the same value at `p` and at any
+index `q` with the discriminant form of `p` and a vector congruent to that of `p` modulo `2a`. -/
+theorem apply_eq_of_fourierDiscriminant_eq {A : Type*} {a : R} (ha : IsRegular (2 * a)) {c : R}
     (B : QuadraticForm R (ι → R) × (ι → R) → A) {p q : QuadraticForm R (ι → R) × (ι → R)}
     (hB : ∀ ℓ, B (fourierShift a c ℓ p) = B p)
     (h : fourierDiscriminant a c p = fourierDiscriminant a c q) (hpq : ∀ i, 2 * a ∣ p.2 i - q.2 i) :
     B p = B q := by
   obtain ⟨ℓ, rfl⟩ := (exists_fourierShift_eq_iff ha c).2 ⟨h, hpq⟩
   exact (hB ℓ).symm
-
-end IsDomain
 
 end TauCeti.JacobiForm
