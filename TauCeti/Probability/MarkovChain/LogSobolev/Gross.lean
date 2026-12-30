@@ -142,7 +142,7 @@ theorem IsReversible.forall_lpNorm_heatSemigroup_mulVec_le_iff (hrev : κ.IsReve
     simpa [one_add_one_eq_two] using h s hs _ (by linarith) (by linarith) f
   have hle := hmax.hasDerivWithinAt_Ici_nonpos hd.hasDerivWithinAt
   have hnorm : 0 < lpNorm f 2 π :=
-    MemLp.lpNorm_pos_of_forall_ne_zero .of_discrete two_ne_zero fun x => (hf x).ne'
+    MemLp.lpNorm_pos_of_frequently_ne_zero .of_discrete two_ne_zero (.of_forall fun x => (hf x).ne')
   rw [heatSemigroup_zero, Matrix.one_mulVec, mul_zero, Real.exp_zero] at hle
   linarith [nonpos_of_mul_nonpos_right hle (inv_pos.2 hnorm)]
 

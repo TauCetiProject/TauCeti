@@ -49,9 +49,9 @@ strongly measurable function is the integral of `‖f‖ⁿ`
 norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 `MeasureTheory.lpNorm_one_eq_integral_norm`.
 
-For `p ≠ 0` and a nonzero measure, a function in `Lᵖ` that vanishes nowhere has a positive `Lᵖ` norm
-(`MeasureTheory.MemLp.lpNorm_pos_of_forall_ne_zero`). For positive real-valued norms, comparing
-their logarithms is the same as comparing the extended norms `eLpNorm`
+For `p ≠ 0`, a function in `Lᵖ` that is nonzero on a set of positive measure has a positive `Lᵖ`
+norm (`MeasureTheory.MemLp.lpNorm_pos_of_frequently_ne_zero`). For positive real-valued norms,
+comparing their logarithms is the same as comparing the extended norms `eLpNorm`
 (`MeasureTheory.log_lpNorm_le_log_lpNorm_iff`). The two functions may live on different measure
 spaces and have different exponents.
 
@@ -351,13 +351,13 @@ theorem log_lpNorm_eq_log_integral_norm_rpow_div {f : α → F}
   · rw [Real.log_rpow hpos]
     ring
 
-/-- For `p ≠ 0` and a nonzero measure, a function in `Lᵖ` that vanishes nowhere has a positive
-real-valued `Lᵖ` norm. -/
-theorem MemLp.lpNorm_pos_of_forall_ne_zero [NeZero μ] {f : α → F} (hf : MemLp f p μ) (hp : p ≠ 0)
-    (hf0 : ∀ x, f x ≠ 0) : 0 < lpNorm f p μ := by
-  refine lpNorm_nonneg.lt_of_ne' fun h ↦ ?_
-  obtain ⟨x, hx⟩ := ((lpNorm_eq_zero hf hp).mp h).exists
-  exact hf0 x hx
+/-- For `p ≠ 0`, a function in `Lᵖ` that is nonzero on a set of positive measure has a positive
+real-valued `Lᵖ` norm. If `f` vanishes nowhere and the measure is nonzero, the hypothesis follows
+from `Filter.Frequently.of_forall`. -/
+theorem MemLp.lpNorm_pos_of_frequently_ne_zero {f : α → F} (hf : MemLp f p μ) (hp : p ≠ 0)
+    (hf0 : ∃ᵐ x ∂μ, f x ≠ 0) : 0 < lpNorm f p μ :=
+  lpNorm_nonneg.lt_of_ne' fun h ↦
+    hf0 (((lpNorm_eq_zero hf hp).mp h).mono fun _ hx ↦ not_not.mpr hx)
 
 /-- If the real-valued norms of `f` and `g` are positive, their logarithms compare in the same way
 as the extended norms. The functions may have different domains, codomains and exponents. Positivity

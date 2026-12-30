@@ -124,11 +124,12 @@ private theorem eLpNorm_poissonDilation_exp_le_of_mul_entropy_sq_le
   have hqT : 0 < q T := add_pos_of_pos_of_nonneg zero_lt_one
     (mul_nonneg (sub_nonneg.mpr hp) (Real.exp_pos _).le)
   exact (log_lpNorm_le_log_lpNorm_iff
-    (((hu T hT).memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_forall_ne_zero
-      (ENNReal.ofReal_pos.mpr hqT).ne' fun x ↦ (poissonDilation_pos (Real.exp_pos _).le (hρ T hT)
-        hf.integrable_of_compactSpace hpos x).ne')
-    ((hf.memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_forall_ne_zero
-      (ENNReal.ofReal_pos.mpr (zero_lt_one.trans_le hp)).ne' fun x ↦ (hpos x).ne')).mp hlog
+    (((hu T hT).memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_frequently_ne_zero
+      (ENNReal.ofReal_pos.mpr hqT).ne' (.of_forall fun x ↦ (poissonDilation_pos
+        (Real.exp_pos _).le (hρ T hT) hf.integrable_of_compactSpace hpos x).ne'))
+    ((hf.memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_frequently_ne_zero
+      (ENNReal.ofReal_pos.mpr (zero_lt_one.trans_le hp)).ne'
+      (.of_forall fun x ↦ (hpos x).ne'))).mp hlog
 
 /-- **Hypercontractivity from the logarithmic Sobolev inequality.** Suppose that
 `c * Ent(f²) ≤ 2 * ∑ |n| ‖f̂ n‖²` for the real parts `f` of all trigonometric polynomials that are
@@ -208,11 +209,11 @@ private theorem mul_entropy_sq_le_of_forall_eLpNorm_poissonDilation_le {c : ℝ}
       fun_prop
     simp only [neg_zero, mul_zero, Real.exp_zero, poissonDilation_one, one_add_one_eq_two]
     exact (log_lpNorm_le_log_lpNorm_iff
-      ((hu.memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_forall_ne_zero
-        (ENNReal.ofReal_pos.mpr (by positivity)).ne' fun x ↦ (poissonDilation_pos
-          (Real.exp_pos _).le hρ1 hf.integrable_of_compactSpace hpos x).ne')
-      ((hf.memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_forall_ne_zero
-        (ENNReal.ofReal_pos.mpr two_pos).ne' fun x ↦ (hpos x).ne')).mpr (h t ht)
+      ((hu.memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_frequently_ne_zero
+        (ENNReal.ofReal_pos.mpr (by positivity)).ne' (.of_forall fun x ↦ (poissonDilation_pos
+          (Real.exp_pos _).le hρ1 hf.integrable_of_compactSpace hpos x).ne'))
+      ((hf.memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_frequently_ne_zero
+        (ENNReal.ofReal_pos.mpr two_pos).ne' (.of_forall fun x ↦ (hpos x).ne'))).mpr (h t ht)
   have hd0 := hmax.hasDerivWithinAt_Ici_nonpos hd
   -- The pairing in this derivative is the Fourier energy of `f`.
   have hsum : Summable fun n : ℤ ↦ (1 + (n.natAbs : ℝ)) *
