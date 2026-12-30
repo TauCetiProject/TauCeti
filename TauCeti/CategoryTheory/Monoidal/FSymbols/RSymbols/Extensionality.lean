@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Reach
-import TauCeti.CategoryTheory.Monoidal.FSymbols.Hexagon
 import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Braiding.Unit
 import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
 
@@ -65,9 +63,8 @@ theorem R_eq_of_hexagonForwardAt (hX : X.HexagonForwardAt a b c) (hY : Y.Hexagon
       P.F a b c d * Y.braidTensorRight a b c d * P.F b c a d := by
     rw [(X.hexagonForwardAt_iff_mul a b c).mp hX, (Y.hexagonForwardAt_iff_mul a b c).mp hY]
     simp only [braidWhiskerRight_eq, braidWhiskerLeft_eq, hb, hc]
-  have h' := congr(P.Finv a b c d * $h * P.Finv b c a d)
-  simp only [Matrix.mul_assoc, P.F_mul_Finv, Matrix.mul_one] at h'
-  simp only [← Matrix.mul_assoc, P.Finv_mul_F, Matrix.one_mul] at h'
+  have h' := Matrix.mul_right_injective_of_inv _ _ (P.Finv_mul_F a b c d)
+    (Matrix.mul_left_injective_of_inv _ _ (P.F_mul_Finv b c a d) h)
   rw [braidTensorRight_eq, braidTensorRight_eq, Matrix.blockDiagonal'_one_kronecker_inj] at h'
   exact h' f (Fin.pos_iff_nonempty.mp (Nat.pos_of_ne_zero hf))
 
@@ -82,9 +79,8 @@ theorem R_eq_of_hexagonReverseAt (hX : X.HexagonReverseAt a b c) (hY : Y.Hexagon
       P.Finv a b c d * Y.braidTensorLeft a b c d * P.Finv c a b d := by
     rw [(X.hexagonReverseAt_iff_mul a b c).mp hX, (Y.hexagonReverseAt_iff_mul a b c).mp hY]
     simp only [braidWhiskerRight_eq, braidWhiskerLeft_eq, ha, hb]
-  have h' := congr(P.F a b c d * $h * P.F c a b d)
-  simp only [Matrix.mul_assoc, P.Finv_mul_F, Matrix.mul_one] at h'
-  simp only [← Matrix.mul_assoc, P.F_mul_Finv, Matrix.one_mul] at h'
+  have h' := Matrix.mul_right_injective_of_inv _ _ (P.F_mul_Finv a b c d)
+    (Matrix.mul_left_injective_of_inv _ _ (P.Finv_mul_F c a b d) h)
   rw [braidTensorLeft_eq, braidTensorLeft_eq, Matrix.blockDiagonal'_one_kronecker_inj] at h'
   exact h' e (Fin.pos_iff_nonempty.mp (Nat.pos_of_ne_zero he))
 
