@@ -57,12 +57,12 @@ selects the lower or upper half in coordinate `i`. -/
 theorem dyadicChildIndices_eq_image [DecidableEq ι] (m : ι → ℤ) :
     dyadicChildIndices m =
       Finset.univ.image fun ε : ι → Fin 2 ↦ fun i ↦ 2 * m i + (ε i : ℕ) := by
+  have h := Fintype.piFinset_image (fun i (e : Fin 2) ↦ 2 * m i + (e : ℕ)) fun _ ↦ Finset.univ
+  rw [Fintype.piFinset_univ] at h
+  rw [← h]
   ext n
-  have h (i : ι) : n i / 2 = m i ↔ ∃ e : Fin 2, 2 * m i + (e : ℕ) = n i := by
-    simp only [Fin.exists_fin_two, Fin.val_zero, Fin.val_one]
-    omega
-  simp only [mem_dyadicChildIndices, h, Classical.skolem, Finset.mem_image, Finset.mem_univ,
-    true_and, funext_iff]
+  simp only [dyadicChildIndices, Fintype.mem_piFinset, Finset.univ_fin2, Finset.image_insert,
+    Finset.image_singleton, Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one, add_zero]
 
 /-- In dimension `d`, a dyadic cube has exactly `2 ^ d` child indices. -/
 @[simp]
