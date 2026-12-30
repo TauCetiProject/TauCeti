@@ -119,34 +119,15 @@ theorem waldschmidtShiftedPolynomial_mem_multiWeightFiltration (T : Finset ℤ) 
     (hB : ∀ t ∈ T, (t + q).toNat ≤ B) :
     waldschmidtShiftedPolynomial T q G ∈
       MvPolynomial.multiWeightFiltration R (waldschmidtWeight (Fin (n + 1))) ![T₀, B] := by
-  classical
-  rw [waldschmidtShiftedPolynomial_def]
-  refine Submodule.sum_mem _ fun t _ ↦ ?_
-  have h₁ : rename some (G t) ∈
-      MvPolynomial.multiWeightFiltration R (waldschmidtWeight (Fin (n + 1))) ![T₀, 0] := by
-    rw [MvPolynomial.mem_multiWeightFiltration_iff, support_rename_of_injective
-      (Option.some_injective _)]
-    intro u hu k
-    obtain ⟨v, hv, rfl⟩ := Finset.mem_image.1 hu
-    have hmap : Finsupp.mapDomain some v = v.embDomain .some :=
-      (Finsupp.embDomain_eq_mapDomain .some v).symm
-    rw [hmap]
-    fin_cases k
-    · simp only [Fin.zero_eta, weight_waldschmidtWeight_zero, Finsupp.some_embDomain_some,
-        Matrix.cons_val_zero]
-      exact (MvPolynomial.le_totalDegree hv).trans ((mem_restrictTotalDegree _ T₀ (G t)).1 (hG t))
-    · simp [Finsupp.embDomain_of_notMem_range]
-  have h₂ : (X none : MvPolynomial (Option (Fin (n + 1))) R) ^ (t.val + q).toNat ∈
-      MvPolynomial.multiWeightFiltration R (waldschmidtWeight (Fin (n + 1)))
-        ![0, (t.val + q).toNat] := by
-    rw [X_pow_eq_monomial, MvPolynomial.monomial_mem_multiWeightFiltration_iff]
-    left
-    intro k
-    fin_cases k <;> simp
-  refine MvPolynomial.multiWeightFiltration_mono (fun k ↦ ?_) (SetLike.GradedMul.mul_mem h₁ h₂)
+  refine MvPolynomial.mem_multiWeightFiltration_iff.2 fun u hu k ↦ ?_
   fin_cases k
-  · simp
-  · simpa using hB t t.property
+  · have hu' : u.some ∈ ((optionEquivLeft R _ (waldschmidtShiftedPolynomial T q G)).coeff
+        (u none)).support := by
+      rwa [mem_support_coeff_optionEquivLeft, Finsupp.optionElim_some]
+    simpa [Finsupp.degree_apply, Finsupp.sum] using (le_totalDegree hu').trans
+      (totalDegree_coeff_optionEquivLeft_waldschmidtShiftedPolynomial_le T q G
+        (fun t ↦ (mem_restrictTotalDegree _ _ _).1 (hG t)) (u none))
+  · simpa using degreeOf_le_iff.1 (degreeOf_waldschmidtShiftedPolynomial_none_le T q G hB) u hu
 
 end Semiring
 

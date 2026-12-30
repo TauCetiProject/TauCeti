@@ -18,11 +18,12 @@ bound for linear forms in logarithms (W00 §9.2.3, Proposition 9.16; §9.3.2, St
 normalized linear form.
 
 Take the hypotheses of the rank argument: the `α_j` have multiplicative rank at least `m - 1`,
-`S₀ + 1 ≥ 2 T₀`, the finite set `S ⊆ ℤᵐ` has `‖s‖∞ < T₀ / 4`,
+`T₁ > 0`, `S₀ + 1 ≥ 2 T₀`, the finite set `S ⊆ ℤᵐ` has `‖s‖∞ < T₀ / 4`,
 `(S₀ + 1) #S > 2 (m + 1) T₀^m T₁`, and either `β₀ ≠ 0` or `(S - S)[2]` meets the line `K c`
 only in `0`. Let `V` be a residual subspace of dimension `d` (`TauCeti.IsWaldschmidtResidual`: it
-contains `c` and has the smallest dimension among the subspaces with
-`(d + 1) #π_V(S) ≤ (m + 1) T₀^(m-d)`). Then Waldschmidt's interpolation matrix, with the rows
+contains `c`, satisfies `(d + 1) #π_V(S) ≤ (m + 1) T₀^(m-d)`, and has the smallest dimension
+among the subspaces containing `c` that satisfy this inequality). Then Waldschmidt's
+interpolation matrix, with the rows
 `z^τ exp(t (z₀ + λ₁ z₁ + ⋯))`, `τ` of total degree at most `T₀` and `|t| ≤ T₁`, and the columns
 `∂^σ/∂z₀^σ` at `s · y`, `σ ≤ (m + 1) S₀` and `s ∈ ((S - S) ∩ V)[m + 1]`, has rank exactly
 `L_d = (T₀ + d choose d) (2 T₁ + 1)`
