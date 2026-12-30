@@ -25,7 +25,8 @@ For the normalized simple modules `L(r)`, whose polynomial grading is shifted do
 ## References
 
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
-  §2.2 and Proposition 3.11, for the normalized coinvariant modules and Kato restriction.
+  §2.2 and Proposition 3.11, for the coinvariant modules and Kato restriction. They are stated
+  there up to grading shifts; the normalization by `-r(r-1)/2` is the symmetric one used here.
 -/
 
 public section

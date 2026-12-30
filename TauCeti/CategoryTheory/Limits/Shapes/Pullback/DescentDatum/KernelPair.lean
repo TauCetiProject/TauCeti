@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.Points
 
 /-!
 # The action space of an effective descent datum as a kernel pair
@@ -21,10 +22,22 @@ datum, effective or not, in the form `TauCeti.DescentDatum.isPullback_faceMap`. 
 are what `CategoryTheory.Pseudofunctor.DescentData.ofIsKernelPair` needs to translate descent data
 relative to `p` on objects over `X` into descent data along the single morphism `q`.
 
+The action space also lies over a kernel pair `K` of `p` itself, a fibre product `S' ×_S S'`
+with projections `r₁, r₂`, through `(s, x) ↦ (s, π x)`
+(`TauCeti.DescentDatum.actionSpaceToKernelPair`). Over the first projection it is the base change
+of `π` along `r₁` through the action, and over the second the base change along `r₂` through
+`pr₂`: the point `(s, x)` lies over `(s, π x)` and is determined by `s · x` and by `x`. These two
+squares compare a structure on `X` that is transported along the action with its base changes
+along the two projections of the kernel pair.
+
 ## Main statements
 
 * `TauCeti.DescentDatum.isPullback_faceMap`: `S' ×_S (S' ×_S X)` is the fibre product of `pr₂` and
   `D.act`, along `(s₁, (s₂, x)) ↦ (s₁, s₂ · x)` and `(s₁, (s₂, x)) ↦ (s₂, x)`.
+* `TauCeti.DescentDatum.isPullback_act_actionSpaceToKernelPair` and
+  `TauCeti.DescentDatum.isPullback_snd_actionSpaceToKernelPair`: the action space is the base
+  change of `π : X ⟶ S'` along either projection of a kernel pair of `p`, through the action and
+  through the second projection.
 * `TauCeti.DescentDatum.Hom.isPullback_act_snd`: for an isomorphism of descent data
   `g : Y ×_S S' ≅ X`, the action space of `D` is the kernel pair of `X ≅ Y ×_S S' ⟶ Y`.
 * `TauCeti.DescentDatum.Hom.isPullback_hom`: for an isomorphism of descent data
@@ -73,6 +86,51 @@ theorem isPullback_faceMap (D : DescentDatum p X) : IsPullback μ[D] q₂ pr₂ 
   · apply pullback.hom_ext
     · simpa using h₁ =≫ pr₁
     · simpa using h₂
+
+section KernelPair
+
+variable {K : C} {r₁ r₂ : K ⟶ S'}
+
+variable (X) in
+/-- The morphism `S' ×_S X ⟶ K` from the action space to a kernel pair `K = S' ×_S S'` of `p`,
+`(s, x) ↦ (s, π x)`. -/
+noncomputable def actionSpaceToKernelPair (hK : IsPullback r₁ r₂ p p) :
+    pullback p (X.hom ≫ p) ⟶ K :=
+  hK.lift pr₁ (pr₂ ≫ X.hom) (by rw [pullback.condition, Category.assoc])
+
+/-- The point `(s, π x)` of the kernel pair has first coordinate `s`. -/
+@[reassoc (attr := simp)]
+lemma actionSpaceToKernelPair_fst (hK : IsPullback r₁ r₂ p p) :
+    actionSpaceToKernelPair X hK ≫ r₁ = pr₁ :=
+  hK.lift_fst _ _ _
+
+/-- The point `(s, π x)` of the kernel pair has second coordinate `π x`. -/
+@[reassoc (attr := simp)]
+lemma actionSpaceToKernelPair_snd (hK : IsPullback r₁ r₂ p p) :
+    actionSpaceToKernelPair X hK ≫ r₂ = pr₂ ≫ X.hom :=
+  hK.lift_snd _ _ _
+
+/-- **The action space is the base change of `π` along the second projection of the kernel
+pair.** The square with sides `pr₂ : S' ×_S X ⟶ X`, `(s, x) ↦ (s, π x)`, `π : X ⟶ S'` and the
+second projection `r₂` of a kernel pair of `p` is a pullback square. -/
+theorem isPullback_snd_actionSpaceToKernelPair (hK : IsPullback r₁ r₂ p p) :
+    IsPullback pr₂ (actionSpaceToKernelPair X hK) X.hom r₂ :=
+  IsPullback.of_bot (by simpa using (IsPullback.of_hasPullback p (X.hom ≫ p)).flip)
+    (by simp) hK.flip
+
+/-- **The action space is the base change of `π` along the first projection of the kernel
+pair.** The square with sides the action `D.act : S' ×_S X ⟶ X`, `(s, x) ↦ (s, π x)`,
+`π : X ⟶ S'` and the first projection `r₁` of a kernel pair of `p` is a pullback square: a point
+`y` of `X` and a point `(s₁, s₂)` of the kernel pair with `π y = s₁` come from the point
+`(s₁, s₂ · y)` of the action space. -/
+theorem isPullback_act_actionSpaceToKernelPair (D : DescentDatum p X)
+    (hK : IsPullback r₁ r₂ p p) :
+    IsPullback D.act (actionSpaceToKernelPair X hK) X.hom r₁ := by
+  -- The action by the first coordinate transports the fibre over `r₂` to the fibre over `r₁`.
+  have h := D.isPullback_smul (isPullback_snd_actionSpaceToKernelPair hK) hK.w
+  rwa [D.smul_congr (actionSpaceToKernelPair_fst hK) rfl, ← D.act_eq_smul] at h
+
+end KernelPair
 
 variable {Y : Over S}
 

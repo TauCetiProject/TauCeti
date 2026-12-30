@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Quasilinear
+import TauCeti.Analysis.InnerProductSpace.Dual.InnerSL
 
 /-!
 # Systems whose symbol is positive exactly on the dual of a round cone
@@ -63,8 +64,7 @@ theorem QuasilinearSystem.dominates_iff_of_posSemidef_symbol_iff [NeZero n] {N :
   let ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ :=
     (c' - ⟪k, w⟫) • fst ℝ ℝ _ + (innerSL ℝ k).comp (snd ℝ ℝ _)
   have hζ : ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ = 1 := by
-    rw [show ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) = innerSL ℝ k from
-      ContinuousLinearMap.ext fun y ↦ by simp [ζ], innerSL_apply_norm, hk]
+    rw [InnerProductSpace.norm_comp_inr_eq (g := k) fun y ↦ by simp [ζ], hk]
   have := (h ζ).1 (((Q.dominates_iff _ _ _).1 hd).2 ζ (by rw [hζ]; simp [ζ]))
   rw [hζ, show ζ (1, v) = c' + ⟪k, v - w⟫ by simp [ζ, inner_sub_right]; ring, hkv] at this
   linarith
