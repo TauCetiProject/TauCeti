@@ -61,7 +61,7 @@ The corollaries for a circle `Metric.sphere c r` of `ℂ` are the case the confo
   is the union of two closed arcs meeting exactly in two given points.
 * `TauCeti.IsJordanCurve.not_isPreconnected_sdiff_pair` — consequently two points always separate a
   Jordan curve.
-* `TauCeti.not_isJordanCurve_of_linearOrder` — a linear order with a topology in which `≤` is
+* `Set.not_isJordanCurve_of_linearOrder` — a linear order with a topology in which `≤` is
   closed, such as the real line or the unit interval, contains no Jordan curve.
 * `TauCeti.isPathConnected_sphere_sdiff_singleton`,
   `TauCeti.exists_isPathConnected_union_eq_sphere_sdiff_pair` and
@@ -210,8 +210,8 @@ theorem IsJordanCurve.exists_isCompact_isConnected_union_eq_inter_eq_pair (h : I
 /-- **A linear order contains no Jordan curve.** This holds for every topology on the order in which
 the relation `≤` is closed, in particular for the order topology, and so for the real line and for
 its subspaces. -/
-theorem not_isJordanCurve_of_linearOrder {α : Type*} [TopologicalSpace α] [LinearOrder α]
-    [OrderClosedTopology α] (C : Set α) : ¬ IsJordanCurve C := by
+theorem _root_.Set.not_isJordanCurve_of_linearOrder {α : Type*} [TopologicalSpace α]
+    [LinearOrder α] [OrderClosedTopology α] (C : Set α) : ¬ IsJordanCurve C := by
   intro h
   -- no point lies between two points of `C`, since removing it would disconnect `C`
   have key {a b m : α} (ha : a ∈ C) (hb : b ∈ C) (ham : a < m) (hmb : m < b) : False :=

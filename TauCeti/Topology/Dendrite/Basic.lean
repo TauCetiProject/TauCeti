@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Metrizable.CompletelyMetrizable
 public import TauCeti.Topology.Arc.Basic
 import TauCeti.Topology.Connected.CompletelyMetrizable
-import TauCeti.Topology.JordanCurve.Path
 import TauCeti.Topology.JordanCurve.Separation
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 import TauCeti.Topology.UnitInterval.PathConnected
@@ -104,7 +103,7 @@ instance (priority := 100) DendriteSpace.of_subsingleton [Subsingleton X] [Nonem
 
 /-- The unit interval is a dendrite. -/
 instance dendriteSpace_unitInterval : DendriteSpace unitInterval where
-  not_isJordanCurve := not_isJordanCurve_of_linearOrder
+  not_isJordanCurve := Set.not_isJordanCurve_of_linearOrder
 
 namespace DendriteSpace
 
@@ -126,12 +125,9 @@ instance (priority := 100) pathConnectedSpace [DendriteSpace X] : PathConnectedS
 and only if they are distinct. -/
 @[simp]
 theorem existsUnique_isArcBetween_iff [DendriteSpace X] {x y : X} :
-    (∃! σ, IsArcBetween x y σ) ↔ x ≠ y := by
-  refine ⟨fun ⟨σ, hσ, _⟩ ↦ hσ.ne, fun hxy ↦ ?_⟩
-  obtain ⟨γ, hγ⟩ := exists_injective_path_of_isCompletelyMetrizableSpace hxy
-  refine ⟨range γ, isArcBetween_range hγ, fun τ hτ ↦ ?_⟩
-  obtain ⟨δ, hδ, rfl⟩ := isArcBetween_iff.1 hτ
-  exact range_eq_of_forall_not_isJordanCurve (fun C _ ↦ not_isJordanCurve C) hδ hγ
+    (∃! σ, IsArcBetween x y σ) ↔ x ≠ y :=
+  (TauCeti.existsUnique_isArcBetween_iff not_isJordanCurve).trans
+    (and_iff_right (PathConnectedSpace.joined x y))
 
 end DendriteSpace
 
