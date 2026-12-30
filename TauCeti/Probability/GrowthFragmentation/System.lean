@@ -29,25 +29,28 @@ cell at its Ulam–Harris address `u : List ℕ`, child `j` of `u` being `u ++ [
 realisation is a field `Address → Cadlag ℝ`. Every address carries a path, including the addresses
 of daughters that are never born, whose initial size `0` makes them start a fresh system from `0`.
 
-* `TauCeti.GrowthFragmentation.graft w Y` is the field with root path `w` and the field `Y j` below
-  the letter `j`. Every field is uniquely of this form
-  (`TauCeti.GrowthFragmentation.graft_eval_nil_cons`, `TauCeti.GrowthFragmentation.graft_inj`).
-* `TauCeti.GrowthFragmentation.graftLaw S w` is the law of `graft w Y` when the subtrees `Y j` are
-  independent with laws `S (daughter w j)`.
-* `TauCeti.GrowthFragmentation.IsSystem P S` states that `S` is a Markov kernel satisfying the
+The field with root path `w` and the field `Y j` below the letter `j` is
+`TauCeti.BranchingRandomWalk.graft w Y`.
+
+* `ProbabilityTheory.Kernel.graftLaw S w` is the image of the product measure of the laws
+  `S (daughter w j)` under `graft w`. When `S` is a Markov kernel, it is the law of `graft w Y`
+  when the subtrees `Y j` are independent with laws `S (daughter w j)`; when one of these laws is
+  not a probability measure, it is the zero measure, as for `MeasureTheory.Measure.infinitePi`.
+* `ProbabilityTheory.Kernel.IsSystem P S` states that `S` is a Markov kernel satisfying the
   branching recursion: `S x` is the mixture of the laws `graftLaw S w` over the root path `w` of
   law `P x`.
 
 ## Main statements
 
-* `TauCeti.GrowthFragmentation.existsUnique_system`: for every Markov kernel `P` of cell laws,
+* `ProbabilityTheory.Kernel.existsUnique_system`: for every Markov kernel `P` of cell laws,
   there is exactly one kernel `S` of system laws with `IsSystem P S`.
-* `TauCeti.GrowthFragmentation.map_eval_nil_graftLaw`,
-  `TauCeti.GrowthFragmentation.map_subtrees_graftLaw`: the laws of the root path and of the subtrees
-  under `graftLaw S w`.
-* `TauCeti.GrowthFragmentation.isSystem_iff`: the branching recursion as the identity of measures
+* `ProbabilityTheory.Kernel.map_eval_nil_graftLaw`,
+  `ProbabilityTheory.Kernel.map_subtrees_graftLaw`: the image of `graftLaw S w` under the root
+  path is the Dirac mass at `w` when `S` is a Markov kernel, and its image under the subtrees is the
+  product of the laws `S (daughter w j)`.
+* `ProbabilityTheory.Kernel.isSystem_iff`: the branching recursion as the identity of measures
   `S x = (P x).bind (graftLaw S)`.
-* `TauCeti.GrowthFragmentation.IsSystem.map_eval_nil`: under `S x` the root path has law `P x`.
+* `ProbabilityTheory.Kernel.IsSystem.map_eval_nil`: under `S x` the root path has law `P x`.
 
 ## Implementation notes
 
@@ -76,67 +79,18 @@ public section
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
 
-namespace TauCeti.GrowthFragmentation
+namespace ProbabilityTheory.Kernel
 
-open BranchingRandomWalk (Address)
+open TauCeti (Cadlag)
+open TauCeti.BranchingRandomWalk (Address graft graft_mem_pi_iff measurable_graft)
+open TauCeti.GrowthFragmentation (daughter measurable_daughter)
 
-/-! ### Grafting subtrees -/
-
-/-- The field with root value `w` and the field `Y j` below the letter `j`: the value at the address
-`j :: u` is the value of `Y j` at `u`. For a growth-fragmentation the values are the paths of the
-cells; the operation makes sense for fields with values in any type. -/
-def graft {α : Type*} (w : α) (Y : ℕ → Address → α) : Address → α
-  | [] => w
-  | j :: u => Y j u
-
-section Graft
-
-variable {α : Type*}
-
-/-- The value of a grafted field at the root is the root value. -/
-@[simp] theorem graft_nil (w : α) (Y : ℕ → Address → α) : graft w Y [] = w := (rfl)
-
-/-- The value of a grafted field at `j :: u` is the value of the subtree `Y j` at `u`. -/
-@[simp] theorem graft_cons (w : α) (Y : ℕ → Address → α) (j : ℕ) (u : Address) :
-    graft w Y (j :: u) = Y j u := (rfl)
-
-/-- Every field is the graft of its subtrees below the letters onto its root value. -/
-@[simp] theorem graft_eval_nil_cons (X : Address → α) :
-    graft (X []) (fun j u ↦ X (j :: u)) = X := by
-  funext u
-  cases u <;> simp
-
-/-- A grafted field determines its root value and its subtrees. -/
-@[simp] theorem graft_inj {w w' : α} {Y Y' : ℕ → Address → α} :
-    graft w Y = graft w' Y' ↔ w = w' ∧ Y = Y' := by
-  refine ⟨fun h ↦ ⟨by simpa using congrFun h [], ?_⟩, fun ⟨hw, hY⟩ ↦ by rw [hw, hY]⟩
-  funext j u
-  simpa using congrFun h (j :: u)
-
-/-- Grafting is jointly measurable in the root value and the subtrees. -/
-@[fun_prop]
-theorem measurable_graft [MeasurableSpace α] :
-    Measurable fun p : α × (ℕ → Address → α) ↦ graft p.1 p.2 := by
-  refine measurable_pi_iff.2 fun u ↦ ?_
-  cases u with
-  | nil => exact measurable_fst
-  | cons j u => exact (measurable_pi_apply u).comp ((measurable_pi_apply j).comp measurable_snd)
-
-/-- A grafted field lies in a box exactly when its root value lies in the side at the root, if the
-root is constrained, and each subtree lies in the box of its constraints. -/
-theorem graft_mem_pi_iff {w : α} {Y : ℕ → Address → α} {s : Set Address} {t : Address → Set α} :
-    graft w Y ∈ s.pi t ↔
-      ([] ∈ s → w ∈ t []) ∧ ∀ j, Y j ∈ {u | j :: u ∈ s}.pi fun u ↦ t (j :: u) := by
-  refine ⟨fun h ↦ ⟨h [], fun j u hu ↦ h (j :: u) hu⟩, fun h u hu ↦ ?_⟩
-  cases u with
-  | nil => exact h.1 hu
-  | cons j u => exact h.2 j u hu
-
-end Graft
-
-/-- The law of the grafted field `graft w Y` when the subtrees `Y j` are independent with laws
-`S (daughter w j)`: each daughter of the root path `w` starts an independent system from its
-initial size. -/
+/-- The image under `graft w` of the product of the measures `S (daughter w j)`. When `S` is a
+Markov kernel, this is the law of the grafted field `graft w Y` when the subtrees `Y j` are
+independent with laws `S (daughter w j)`: each daughter of the root path `w` starts an independent
+system from its initial size. When one of the measures `S (daughter w j)` is not a probability
+measure, their product, and hence `graftLaw S w`, is the zero measure, as for
+`MeasureTheory.Measure.infinitePi`. -/
 noncomputable def graftLaw (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) (w : Cadlag ℝ) :
     Measure (Address → Cadlag ℝ) :=
   (Measure.infinitePi fun j ↦ S (daughter w j)).map (graft w)
@@ -144,7 +98,9 @@ noncomputable def graftLaw (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) (w : Ca
 theorem graftLaw_def (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) (w : Cadlag ℝ) :
     graftLaw S w = (Measure.infinitePi fun j ↦ S (daughter w j)).map (graft w) := (rfl)
 
-/-- The probability that a grafted field lies in a measurable set. -/
+/-- The measure of a measurable set under `graftLaw S w` is the product measure of its preimage
+under `graft w`; when `S` is a Markov kernel, this is the probability that the grafted field lies
+in the set. -/
 theorem graftLaw_apply (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) (w : Cadlag ℝ)
     {B : Set (Address → Cadlag ℝ)} (hB : MeasurableSet B) :
     graftLaw S w B = Measure.infinitePi (fun j ↦ S (daughter w j)) (graft w ⁻¹' B) :=
@@ -165,8 +121,10 @@ theorem map_eval_nil_graftLaw (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) [IsM
   rw [graftLaw_def, Measure.map_map (measurable_pi_apply _) hw]
   simp [Function.comp_def]
 
-/-- The subtrees of the grafted field below the letters are independent, with laws
-`S (daughter w j)`. -/
+/-- The image of `graftLaw S w` under the subtrees below the letters is the product of the measures
+`S (daughter w j)`. When `S` is a Markov kernel, the subtrees are thus independent, with laws
+`S (daughter w j)`. When one of these measures is not a probability measure, both sides are the
+zero measure. -/
 @[simp]
 theorem map_subtrees_graftLaw (S : Kernel ℝ≥0 (Address → Cadlag ℝ)) (w : Cadlag ℝ) :
     (graftLaw S w).map (fun X j u ↦ X (j :: u)) =
@@ -265,6 +223,13 @@ theorem IsSystem.eq (hS : IsSystem P S) (hS' : IsSystem P S') : S = S' := by
   rintro _ ⟨F, t, ht, rfl⟩
   exact hS.apply_pi_eq hS' (F.sup List.length + 1) x _ _
     (fun u hu ↦ Nat.lt_succ_of_le (Finset.le_sup (f := List.length) hu)) fun u ↦ ht u (mem_univ u)
+
+end ProbabilityTheory.Kernel
+
+namespace TauCeti.GrowthFragmentation
+
+open BranchingRandomWalk (Address graft graft_eval_nil_cons measurable_graft)
+open ProbabilityTheory.Kernel (graftLaw graftLaw_apply IsSystem measurable_graftLaw)
 
 /-! ### Existence -/
 
@@ -371,19 +336,27 @@ private theorem isSystem_fieldKernel {f : ℝ≥0 → unitInterval → Cadlag �
     (Measure.measurable_coe hB).comp (measurable_graftLaw _)
   rw [← lintegral_map hG hfx, hfP]
 
+end TauCeti.GrowthFragmentation
+
+namespace ProbabilityTheory.Kernel
+
+open TauCeti (Cadlag)
+open TauCeti.BranchingRandomWalk (Address)
+open TauCeti.GrowthFragmentation (fieldKernel isSystem_fieldKernel)
+
 /-- Every Markov kernel of cell laws has a system law. -/
 theorem exists_isSystem (P : Kernel ℝ≥0 (Cadlag ℝ)) [IsMarkovKernel P] :
     ∃ S : Kernel ℝ≥0 (Address → Cadlag ℝ), IsSystem P S := by
-  have : Nonempty (Cadlag ℝ) := ⟨Cadlag.const 0⟩
+  have : Nonempty (Cadlag ℝ) := ⟨TauCeti.Cadlag.const 0⟩
   obtain ⟨f, hf, hfP⟩ := P.exists_measurable_map_eq_unitInterval
   exact ⟨fieldKernel f, isSystem_fieldKernel hf hfP⟩
 
 /-- **The system law of a growth-fragmentation.** For every Markov kernel `P` of cell laws there
 is exactly one kernel `S` of laws of the whole genealogy with
-`TauCeti.GrowthFragmentation.IsSystem P S`. -/
+`ProbabilityTheory.Kernel.IsSystem P S`. -/
 theorem existsUnique_system (P : Kernel ℝ≥0 (Cadlag ℝ)) [IsMarkovKernel P] :
     ∃! S : Kernel ℝ≥0 (Address → Cadlag ℝ), IsSystem P S := by
   obtain ⟨S, hS⟩ := exists_isSystem P
   exact ⟨S, hS, fun _ hS' ↦ hS'.eq hS⟩
 
-end TauCeti.GrowthFragmentation
+end ProbabilityTheory.Kernel
