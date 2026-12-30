@@ -57,8 +57,8 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
   `Complex.re_inv_one_sub_eq_one_half_iff`, `Complex.one_half_lt_re_inv_one_sub_iff`: for `z ≠ 1`,
   the point `(1 - z)⁻¹` lies in the half-plane `re w ≥ 1 / 2` exactly when `‖z‖ ≤ 1`, on its
   boundary line exactly when `‖z‖ = 1`, and in its interior exactly when `‖z‖ < 1`.
-* `Complex.one_add_sub_one_mul_ne_zero`: the function `1 + (z - 1) ν = z ν + (1 - ν)` does not vanish
-  for `‖z‖ ≤ 1` and `re ν < 1 / 2`.
+* `Complex.one_add_sub_one_mul_ne_zero`: the function `1 + (z - 1) ν = z ν + (1 - ν)` does not
+  vanish for `‖z‖ ≤ 1` and `re ν < 1 / 2`.
 * `Complex.card_div_two_le_sum_re_inv_one_sub`: summed over `k` points `z ≠ 1` of the closed unit
   disc, `re (1 - z)⁻¹` is at least `k / 2`.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.

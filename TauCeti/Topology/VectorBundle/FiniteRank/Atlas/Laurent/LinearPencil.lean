@@ -232,11 +232,14 @@ noncomputable def pencilOperator (a b : E ⟶ F) [IsIso (a + b)] : E ⟶ E :=
 theorem pencilOperator_def (a b : E ⟶ F) [IsIso (a + b)] :
     pencilOperator a b = a ≫ inv (a + b) := (rfl)
 
+-- This lemma and the next are not simp lemmas: `Preadditive.comp_add` rewrites their left sides.
+/-- The operator `S = (a + b)⁻¹ a` of a pencil is determined by `(a + b) S = a`. -/
 @[reassoc]
 theorem pencilOperator_comp_add (a b : E ⟶ F) [IsIso (a + b)] :
     pencilOperator a b ≫ (a + b) = a := by
   rw [pencilOperator_def, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
 
+/-- The operator `S = (a + b)⁻¹ a` of a pencil satisfies `(a + b) (1 - S) = b`. -/
 @[reassoc]
 theorem id_sub_pencilOperator_comp_add (a b : E ⟶ F) [IsIso (a + b)] :
     (𝟙 E - pencilOperator a b) ≫ (a + b) = b := by
@@ -269,13 +272,12 @@ theorem pencilOperator_comp_of_comp_eq {a b : E ⟶ F} {a' b' : E' ⟶ F'}
 @[simp] theorem pencilOperator_biprodMap (a b : E ⟶ F) (a' b' : E' ⟶ F')
     [IsIso (a + b)] [IsIso (a' + b')] :
     pencilOperator (biprod.map a a') (biprod.map b b') =
-      biprod.map (pencilOperator a b) (pencilOperator a' b') := by
-  refine (eq_pencilOperator_iff.2 ?_).symm
-  have h : biprod.map a a' + biprod.map b b' = biprod.map (a + b) (a' + b') := by
-    apply biprod.hom_ext <;> simp
-  rw [h]
-  apply biprod.hom_ext <;> simp only [Category.assoc, biprod.map_fst, biprod.map_snd,
-    biprod.map_fst_assoc, biprod.map_snd_assoc, pencilOperator_comp_add]
+      biprod.map (pencilOperator a b) (pencilOperator a' b') :=
+  biprod.hom_ext _ _
+    ((pencilOperator_comp_of_comp_eq (biprod.map_fst ..) (biprod.map_fst ..)).trans
+      (biprod.map_fst ..).symm)
+    ((pencilOperator_comp_of_comp_eq (biprod.map_snd ..) (biprod.map_snd ..)).trans
+      (biprod.map_snd ..).symm)
 
 /-- A pencil is the pencil `z S + (1 - S)` of its operator `S`, followed by `a + b`. -/
 theorem linearPencilHom_pencilOperator_comp (a b : E ⟶ F) [IsIso (a + b)] :
