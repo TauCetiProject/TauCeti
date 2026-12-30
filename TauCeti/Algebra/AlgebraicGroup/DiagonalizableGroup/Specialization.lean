@@ -40,8 +40,8 @@ extension of algebraically closed fields.
 ## Main declarations
 
 * `TauCeti.DiagonalizableGroup.specialization`: the specialization of a morphism
-  `D(G)_A → (Spec H)_A` along a `k`-point of `A`, with its coefficients (`specialization_hom_apply`). It preserves closed
-  immersions (`specialization_hom_surjective`).
+  `D(G)_A → (Spec H)_A` along a `k`-point of `A`, with its coefficients
+  (`specialization_hom_apply`). It preserves closed immersions (`specialization_hom_surjective`).
 * `TauCeti.DiagonalizableGroup.exists_fg_subalgebra_descent`: a homomorphism from a split
   diagonalizable group over `K` to a group of finite type is defined over a finitely generated
   `k`-subalgebra of `K`, as a closed immersion if it is one over `K`.

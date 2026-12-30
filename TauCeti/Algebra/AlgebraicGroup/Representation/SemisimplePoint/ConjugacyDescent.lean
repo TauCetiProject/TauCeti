@@ -13,6 +13,8 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable
 import TauCeti.Algebra.Group.Conj
+import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.Transport
@@ -105,11 +107,7 @@ private theorem mem_range_unitsMap_of_mem_eigenvalueSubgroup
   refine (Subgroup.closure_le _).mpr (fun v hv ↦ ?_) hu
   rw [Set.mem_ofPred_eq, Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation,
     Comodule.basePointsRepresentation_baseChangePointsMulEquiv] at hv
-  obtain ⟨c, hc⟩ := hx _ hv
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    exact v.ne_zero (by rw [← hc, map_zero])
-  exact ⟨Units.mk0 c hc0, Units.ext hc⟩
+  exact (mem_range_iff_exists_units_map_eq (algebraMap k K) v).mp (hx _ hv)
 
 /-- **Descent of a semisimple conjugacy class.** Let `K` be an algebraically closed extension of an
 algebraically closed field `k`, and let `V` be a faithful finite-dimensional representation of an
@@ -131,18 +129,13 @@ theorem IsSemisimplePoint.exists_isConj_mapValue_ofId
   -- The inclusion `Λ → Kˣ` factors through a character `ι : Λ → kˣ`.
   have hinj : Function.Injective (Units.map (algebraMap k K : k →* K)) :=
     Units.map_injective (algebraMap k K).injective
-  let ι : eigenvalueSubgroup x' →* kˣ := (MonoidHom.ofInjective hinj).symm.toMonoidHom.comp
-    (Subgroup.inclusion fun _ hz ↦ mem_range_unitsMap_of_mem_eigenvalueSubgroup hV hx hz)
-  have hι (z : eigenvalueSubgroup x') : algebraMap k K (ι z) = (z : Kˣ) := by
-    have h : Units.map (algebraMap k K : k →* K) (ι z) = z :=
-      MonoidHom.apply_ofInjective_symm hinj _
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass] using congrArg Units.val h
+  let ι : eigenvalueSubgroup x' →* kˣ := (eigenvalueSubgroup x').subtype.codLift _ hinj
+    fun z ↦ mem_range_unitsMap_of_mem_eigenvalueSubgroup hV hx z.property
+  have hι (z : eigenvalueSubgroup x') : algebraMap k K (ι z) = (z : Kˣ) :=
+    congrArg Units.val (MonoidHom.comp_codLift_apply _ _ hinj _ z)
   let y := BialgHom.mapDomain ψ (toConv (DiagonalizableGroup.point ι))
   have hy : g * AlgHom.mapValue (Algebra.ofId k K) y * g⁻¹ = x := by
-    have hnat : AlgHom.mapValue (Algebra.ofId k K) y = BialgHom.mapDomain ψ
-        (AlgHom.mapValue (Algebra.ofId k K) (toConv (DiagonalizableGroup.point ι))) := by
-      simp [y, AlgHom.comp_assoc]
-    rw [hnat, hg]
+    rw [← BialgHom.mapDomain_mapValue_apply, hg]
     refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
     rw [DiagonalizableGroup.pointsHomOfBaseChange_apply]
     have h1 := hss'.lift_diagonalizableHom (1 ⊗ₜ h)

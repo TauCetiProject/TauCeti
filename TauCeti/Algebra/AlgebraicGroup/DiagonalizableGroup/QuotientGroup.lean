@@ -48,8 +48,9 @@ geometrically reduced groups.
 * `BialgHom.exists_surjective_mapDomainBialgHom_comp_eq`: a morphism from a
   diagonalizable group `D(X)` to an affine group factors as a quotient map `D(X) → D(M)` followed
   by a closed immersion.
-* `BialgHom.exists_fg_mapDomainBialgHom_comp_eq`: over a commutative semiring, a morphism from `D(X)`
-  to an affine monoid of finite type factors through `D(M)` for a finitely generated subgroup `M`.
+* `BialgHom.exists_fg_mapDomainBialgHom_comp_eq`: over a commutative semiring, a morphism from
+  `D(X)` to an affine monoid of finite type factors through `D(M)` for a finitely generated subgroup
+  `M` of `X`.
 
 ## References
 

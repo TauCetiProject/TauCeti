@@ -152,9 +152,9 @@ theorem mapDomain_pointsHomOfBaseChange {H' : Type*} [Semiring H'] [Bialgebra E 
   refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
   simp [pointsHomOfBaseChange_apply]
 
-/-- **Functoriality in the character group**: if `ν` factors through the homomorphism
-`D(X)_L → D(Y)_L` given by a homomorphism `f : Y → X`, then the homomorphism `D(X)(B) → G(B)` is the
-composite of `D(X)(B) → D(Y)(B)` with the homomorphism given by the second factor. -/
+/-- **Functoriality in the character group**: for `ν : D(Y)_L → G_L` and `f : Y → X`, the
+homomorphism `D(X)(B) → G(B)` given by the composite `D(X)_L → D(Y)_L → G_L` is the homomorphism
+`D(X)(B) → D(Y)(B)` induced by `f`, followed by the homomorphism `D(Y)(B) → G(B)` given by `ν`. -/
 theorem pointsHomOfBaseChange_mapDomainBialgHom_comp {Y : Type*} [CommGroup Y] (f : Y →* X)
     (ν : L ⊗[E] H →ₐc[L] MonoidAlgebra L Y) (φ : L →ₐ[E] B)
     (z : WithConv (MonoidAlgebra E X →ₐ[E] B)) :

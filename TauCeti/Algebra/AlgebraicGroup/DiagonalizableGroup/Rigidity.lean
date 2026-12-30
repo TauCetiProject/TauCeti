@@ -26,11 +26,12 @@ Let `k` be an algebraically closed field, `G = Spec H` an affine group of finite
 `D(X)(K) → G(K)` given by `s` and `t`.
 
 The proof reduces to finite groups. As `G` is of finite type, `ν` factors through `D(M)` for a
-finitely generated subgroup `M` of `X`, so that `X` can be taken finitely generated. The torsion points of `D(X)` over `k` of order invertible in
-`k` are dense, and each finite set of them lies in a finite subgroup of invertible order. The
-homomorphisms from such a finite group form one orbit on each connected component of their moduli
-space, so the two members of the family are conjugate on it. As `H` is Noetherian, one element of
-`G(K)` works for all torsion points, and then for all points by density.
+finitely generated subgroup `M` of `X`, so that `X` can be taken finitely generated. Then the
+torsion points of `D(X)` over `k` of order invertible in `k` are dense, and each finite set of them
+lies in a finite subgroup of invertible order. The homomorphisms from such a finite group form one
+orbit on each connected component of their moduli space, so the two members of the family are
+conjugate on it. As `H` is Noetherian, one element of `G(K)` works for all torsion points, and then
+for all points by density.
 
 As a consequence, each homomorphism `D(X) → G` over an algebraically closed extension `K` of `k` is
 conjugate to one over `k`, in the sense of `K`-points: it is defined over a finitely generated
