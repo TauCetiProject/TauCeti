@@ -8,6 +8,8 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
@@ -21,10 +23,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 Ordinary differentiation gives a connection on the trivial bundle `M × F`. It commutes with
 constant continuous linear maps `L : F → G` (`CovariantDerivative.trivial_comp_apply`), so, for
-instance, multiplication by `i` is parallel on `M × ℂ`. Combining it with a tangent connection
-through `CovariantDerivative.hom` gives the induced connection on fixed-coefficient covector
-fields. This allows comparison of covariant differentiation with the ordinary exterior
-derivative, without choosing a frame for the tangent bundle.
+instance, multiplication by `i` is parallel on `M × ℂ`; and it kills the constant sections
+(`CovariantDerivative.smoothCovariantDerivative_trivial_trivialConst`). Combining it with a
+tangent connection through `CovariantDerivative.hom` gives the induced connection on
+fixed-coefficient covector fields. This allows comparison of covariant differentiation with the
+ordinary exterior derivative, without choosing a frame for the tangent bundle.
 
 On the trivial line bundle, every connection is `d + ω` for the connection form `ω = ∇ 1`
 (`CovariantDerivative.apply_eq_mvfderiv_add_smul_one`). On a Riemannian manifold, the connection
@@ -114,6 +117,16 @@ theorem contMDiffCovariantDerivativeOn_trivial {u : Set M} (hu : IsOpen u) :
 /-- The canonical connection on a real trivial bundle is `C^n` at every regularity order. -/
 instance : ContMDiffCovariantDerivative (trivial (I := I) (M := M) F) n where
   contMDiff := contMDiffCovariantDerivativeOn_trivial isOpen_univ
+
+/-- **Constant sections are parallel** for the flat connection on a trivial bundle. -/
+@[simp]
+theorem smoothCovariantDerivative_trivial_trivialConst (c : F) :
+    (trivial (I := I) (M := M) F).smoothCovariantDerivative
+      (ContMDiffSection.trivialConst I M ∞ c) = 0 :=
+  ContMDiffSection.ext fun x ↦ by
+    rw [smoothCovariantDerivative_apply, trivial_apply, ContMDiffSection.coe_trivialConst,
+      ContMDiffSection.coe_zero, Pi.zero_apply]
+    exact mvfderiv_const (I := I) (M := M) c
 
 end CovariantDerivative
 
