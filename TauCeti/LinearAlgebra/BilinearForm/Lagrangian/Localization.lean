@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Lagrangian.PruferDomain
 public import TauCeti.LinearAlgebra.BilinearForm.Localization
-public import TauCeti.LinearAlgebra.BilinearForm.PruferDomain
-import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 import TauCeti.Algebra.DirectSum.BaseChange
 
 /-!
@@ -32,32 +30,31 @@ namespace LinearMap.BilinForm
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   {B : LinearMap.BilinForm R M}
-variable [IsDomain R] [TauCeti.IsPruferDomain R] [Module.Finite R M]
 
-/-- On finite modules over Prüfer domains the perpendicular equality alone
-characterizes Lagrangians. -/
-theorem isLagrangian_iff_orthogonal_eq {L : Submodule R M} :
-    B.IsLagrangian L ↔ B.orthogonal L = L :=
-  ⟨IsLagrangian.orthogonal_eq, fun h ↦ ⟨h ▸ B.isComplemented_orthogonal L, h⟩⟩
+/-- Injective localization carries a bilinear Lagrangian to a Lagrangian. -/
+theorem IsLagrangian.baseChange_of_isLocalization (K : Type*) [CommRing K] [Algebra R K]
+    [FaithfulSMul R K] (p : Submonoid R) [IsLocalization p K] {L : Submodule R M}
+    (h : B.IsLagrangian L) : (B.baseChange K).IsLagrangian (L.baseChange K) := by
+  obtain ⟨P, hP⟩ := h.isComplemented
+  exact ⟨⟨P.baseChange K, hP.baseChange K⟩, by
+    rw [orthogonal_baseChange_of_isLocalization K p, h.orthogonal_eq]⟩
 
-/-- Every isotropic submodule for an alternating form on a finite module over
-a Prüfer domain lies in a Lagrangian. -/
-theorem IsAlt.exists_le_isLagrangian (hB : B.IsAlt) {U : Submodule R M}
-    (hU : U ≤ B.orthogonal U) : ∃ L, U ≤ L ∧ B.IsLagrangian L := by
-  obtain ⟨L, hUL, hL⟩ := hB.exists_le_eq_orthogonal hU
-  exact ⟨L, hUL, isLagrangian_iff_orthogonal_eq.mpr hL.symm⟩
+variable [IsDomain R] [TauCeti.IsPruferDomain R]
 
 variable {K : Type*} [CommRing K] [Algebra R K] [FaithfulSMul R K]
   (p : Submonoid R) [IsLocalization p K]
 
 include p in
 /-- A Lagrangian over an injective localization contracts to
-a direct summand equal to its right orthogonal. -/
+a Lagrangian if the quotient by the contraction is finite. -/
 theorem IsLagrangian.comap_mk {V : Submodule K (K ⊗[R] M)}
+    [Module.Finite R (M ⧸ (V.restrictScalars R).comap (TensorProduct.mk R K M 1))]
     (h : (B.baseChange K).IsLagrangian V) :
     B.IsLagrangian ((V.restrictScalars R).comap (TensorProduct.mk R K M 1)) := by
   apply isLagrangian_iff_orthogonal_eq.mpr
   rw [orthogonal_comap_mk K p, h.orthogonal_eq]
+
+variable [Module.Finite R M]
 
 /-- A form on a finite module over a Prüfer domain admits a Lagrangian exactly
 when its extension to an injective localization does, including in characteristic two. -/
@@ -68,8 +65,6 @@ theorem exists_isLagrangian_baseChange_iff (K : Type*) [CommRing K] [Algebra R K
   · rintro ⟨V, hV⟩
     exact ⟨_, hV.comap_mk p⟩
   · rintro ⟨L, hL⟩
-    obtain ⟨P, hP⟩ := hL.isComplemented
-    exact ⟨L.baseChange K, ⟨P.baseChange K, hP.baseChange K⟩, by
-      rw [orthogonal_baseChange_of_isLocalization K p, hL.orthogonal_eq]⟩
+    exact ⟨_, hL.baseChange_of_isLocalization K p⟩
 
 end LinearMap.BilinForm
