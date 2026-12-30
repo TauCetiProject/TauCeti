@@ -70,8 +70,6 @@ broken once.
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le_of_exp`: the derivatives of `u` and `v`,
-  and the coefficients of the linearized operator along `v`, are bounded.
 * `exists_isCompact_forall_exists_eq_preglueEnd_add_continuousValue`: solutions near a broken pair
   of pants are glued ones.
 * `exists_isOpenEmbedding_preglueEnd_add_continuousValue_of_regular`: a regular broken pair of pants
@@ -539,7 +537,7 @@ private theorem exists_apply_ne_of_hamiltonianAction_ne {H : Puncture → ℝ �
 of period one in `t`, converging exponentially in `C¹` to orbits at all of their ends. Then the
 derivative of `u` in the cylindrical metric, the derivative of `v`, and the coefficient field on
 jets of the linearized Floer operator along `v` are bounded. -/
-theorem exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le_of_exp
+private theorem exists_forall_norm_fderiv_le_and_norm_floerJetCoeff_le_of_exp
     {H : Puncture → ℝ → V → ℝ} (hH : ∀ r, ContDiff ℝ 3 (uncurry (H r)))
     (hHper : Periodic (H q) 1) {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
