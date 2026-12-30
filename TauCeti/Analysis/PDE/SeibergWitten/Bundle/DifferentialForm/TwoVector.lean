@@ -42,6 +42,8 @@ of a smooth section of `Λ⁺_s` is a smooth self-dual two-form.
 ## Main results
 
 * `TauCeti.SpinCStructure.selfDualTwoVector_mem_selfDualForms`: these two-vectors are self-dual.
+* `TauCeti.SpinCStructure.alternatingFormEquiv_symm_selfDualFormEquiv_symm`: on an oriented
+  four-manifold, the self-dual two-form of a vector of `Λ⁺_s` has the two-vector of that vector.
 * `TauCeti.SpinCStructure.selfDualTwoVector_selfDualPartForm`,
   `TauCeti.SpinCStructure.selfDualTwoVector_quadraticTwoFormSelfDualPolar`: the two-vectors of the
   self-dual part of a two-form and of the polarization of `q`.
@@ -171,6 +173,31 @@ theorem norm_selfDualPartForm_le (s : SpinCStructure F E 4) {x : X}
   linarith
 
 end Fibre
+
+/-! ### Comparison with the self-dual forms of an oriented four-manifold -/
+
+section Oriented
+
+variable {EM H M : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ EM H} [TopologicalSpace M] [ChartedSpace H M]
+  [FiniteDimensional ℝ EM] [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {om : Manifold.Orientation I M (Fin (2 + 2))}
+  {s : SpinCStructure EM (fun x : M ↦ TangentSpace I x) 4}
+
+/-- When `s` induces the orientation of `M` at `x`, the self-dual two-form of a vector of `Λ⁺_s x`
+(`TauCeti.SpinCStructure.selfDualFormEquiv`) has the same two-vector as that vector. -/
+theorem alternatingFormEquiv_symm_selfDualFormEquiv_symm {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) (α : s.selfDualTwoFormBundle o hQ b x) :
+    (alternatingFormEquiv (TangentSpace I x) 2).symm
+        ((selfDualFormEquiv hs).symm α : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) =
+      s.selfDualTwoVector o hQ b x α := by
+  rw [coe_selfDualFormEquiv_symm_apply, selfDualTwoVector_apply, LinearEquiv.symm_apply_eq,
+    ← s.twoFormBundleEquivAlternatingForm_twoFormEquiv (hQ := hQ) (b := b),
+    LinearEquiv.apply_symm_apply]
+
+end Oriented
 
 /-! ### Smooth sections as smooth two-forms -/
 

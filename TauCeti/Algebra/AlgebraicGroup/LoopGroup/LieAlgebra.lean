@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Commutator
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Cotangent
@@ -70,6 +71,10 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
 
 ## Main results
 
+* `Derivation.mem_range_mapValue_ofPowerSeriesAlg_iff`,
+  `Derivation.mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff`: a tangent vector with
+  values in `R⸨t⸩` comes from `R⟦t⟧` exactly when its values have no polar part, and this can be
+  tested after an injective map of coefficients.
 * `TauCeti.HopfAlgebra.mem_loopTangentKer_iff`: a loop over `R[ε]` lies in the kernel exactly when
   its coefficientwise classical part is the identity loop.
 * `TauCeti.HopfAlgebra.coeff_derivationMulEquivLoopTangentKer_apply_ofConv`: the coefficients of
@@ -80,6 +85,9 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
   in the kernel is the coefficientwise infinitesimal part of its values.
 * `TauCeti.HopfAlgebra.mapValue_mapAlgHom_dualNumberMap_derivationMulEquivLoopTangentKer`:
   naturality in `R`.
+* `TauCeti.HopfAlgebra.exists_forall_mapValue_mapAlgHom_eq_derivationMulEquivLoopTangentKer`: a
+  finite sum of tangent vectors with parameters in a module `N` is given by a loop over the
+  square-zero extension `k ⊕ N`.
 * `TauCeti.HopfAlgebra.mapDomain_derivationMulEquivLoopTangentKer`: a homomorphism of groups acts
   on the Lie algebra of the loop group by its differential.
 * `TauCeti.HopfAlgebra.mapValue_mapAlgHom_inlAlgHom_mul_derivationMulEquivLoopTangentKer`:
@@ -101,13 +109,52 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
 
 public section
 
-open CategoryTheory WithConv TrivSqZeroExt
-open scoped LaurentSeries DualNumber TensorProduct commutatorElement
+open TauCeti CategoryTheory WithConv TrivSqZeroExt
+open scoped LaurentSeries PowerSeries DualNumber TensorProduct commutatorElement
 
 universe u v w
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
 attribute [local instance 1100] HahnSeries.instAlgebra
+
+namespace Derivation
+
+variable {k : Type u} [CommSemiring k] {H : Type v} [CommSemiring H] [Bialgebra k H]
+  {R : Type w} [Semiring R] [Algebra k R]
+
+/-- **Regularity of tangent vectors over Laurent series.** A tangent vector of `G` with values in
+`R⸨t⸩` comes from one with values in `R⟦t⟧` exactly when its values have no polar part. This is the
+infinitesimal version of `TauCeti.HopfAlgebra.mem_range_positiveLoopToLoop_app_iff`. -/
+theorem mem_range_mapValue_ofPowerSeriesAlg_iff
+    {x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)} :
+    x ∈ LinearMap.range (mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) ↔
+      ∀ h : H, ∀ n < 0, (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩ (x h)).coeff n = 0 := by
+  rw [mem_range_mapValue_iff HahnSeries.ofPowerSeries_injective]
+  simp only [AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
+    TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff]
+
+/-- Restriction of tangent vectors from `R⟦t⟧` to `R⸨t⸩` commutes with change of coefficients along
+a `k`-algebra map `φ : R → S`. -/
+theorem mapValue_mapAlgHom_mapValue_ofPowerSeriesAlg {S : Type*} [Semiring S] [Algebra k S]
+    (φ : R →ₐ[k] S) (x : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    mapValue (HahnSeries.mapAlgHom φ) (mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) x) =
+      mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) (mapValue (PowerSeries.mapAlgHom φ) x) := by
+  rw [mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg, mapValue_mapValue]
+
+/-- **Regularity of tangent vectors descends along injective maps** `f : R → S` of coefficients. -/
+theorem mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff {S : Type*} [Semiring S]
+    [Algebra k S] {f : R →ₐ[k] S} (hf : Function.Injective f)
+    {x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)} :
+    mapValue (HahnSeries.mapAlgHom f) x ∈
+        LinearMap.range (mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) ↔
+      x ∈ LinearMap.range (mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)) := by
+  rw [mem_range_mapValue_ofPowerSeriesAlg_iff, mem_range_mapValue_ofPowerSeriesAlg_iff]
+  refine forall₃_congr fun h n _ ↦ ?_
+  rw [mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
+    HahnSeries.mapAlgHom_apply, HahnSeries.map_coeff]
+  exact map_eq_zero_iff f hf
+
+end Derivation
 
 namespace TauCeti.HopfAlgebra
 
@@ -232,6 +279,31 @@ theorem derivationMulEquivLoopTangentKer_symm_apply (g : loopTangentKer k H R) (
   rw [MulEquiv.symm_apply_apply, AlgEquiv.eq_symm_apply,
     map_sndHom_derivationMulEquivLoopTangentKer_apply_ofConv]
 
+/-- **Change of coefficients and of the infinitesimal parameter.** Let `χ : R[ε] →ₐ[k] S[ε]` be a
+homomorphism which is `f : R →ₐ[k] S` on constants and sends `ε` to `s ε`. The map `LG(χ)` carries
+the loop `1 + ε x` to the loop `1 + ε s (f ∘ x)`. -/
+theorem mapValue_mapAlgHom_derivationMulEquivLoopTangentKer_of_eps {S : Type*} [CommRing S]
+    [Algebra k S] {χ : R[ε] →ₐ[k] S[ε]} {f : R →ₐ[k] S} {s : S}
+    (hχ : χ.comp (inlAlgHom k R R) = (inlAlgHom k S S).comp f) (hs : χ ε = inr s)
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)) :
+    AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) χ)
+        (derivationMulEquivLoopTangentKer k H R (.ofAdd x) : WithConv (H →ₐ[k] R[ε]⸨X⸩)) =
+      derivationMulEquivLoopTangentKer k H S
+        (.ofAdd (HahnSeries.C (Γ := ℤ) s • Derivation.mapValue (HahnSeries.mapAlgHom f) x)) := by
+  have hinl (r : R) : χ (inl r) = inl (f r) := DFunLike.congr_fun hχ r
+  have hinr (r : R) : χ (inr r) = inr (s * f r) := by
+    rw [show (inr r : R[ε]) = inl r * ε by ext <;> simp, map_mul, hinl, hs]
+    ext <;> simp [mul_comm]
+  refine WithConv.ofConv_injective <| AlgHom.ext fun h ↦ HahnSeries.ext <| funext fun n ↦ ?_
+  rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, HahnSeries.coeff_mapAlgHom,
+    coeff_derivationMulEquivLoopTangentKer_apply_ofConv, map_add, hinl, hinr,
+    coeff_derivationMulEquivLoopTangentKer_apply_ofConv]
+  congr 2
+  · rw [← HahnSeries.coeff_mapAlgHom, AlgHom.commutes]
+  · rw [toAdd_ofAdd, toAdd_ofAdd, algEquivSelf_derivation_smul_apply, HahnSeries.C_mul_eq_smul,
+      HahnSeries.coeff_smul, smul_eq_mul, Derivation.mapValue_apply,
+      Bialgebra.CounitAlgebra.algEquivSelf_map, HahnSeries.coeff_mapAlgHom]
+
 /-- **Naturality in the coefficients.** The map `LG(f[ε])` induced by a `k`-algebra map
 `f : R →ₐ[k] S`, applied to both parts of the dual numbers, carries the loop `1 + ε x` to the loop
 `1 + ε (f ∘ x)`, with `f` applied to the coefficients of the Laurent series. -/
@@ -242,10 +314,37 @@ theorem mapValue_mapAlgHom_dualNumberMap_derivationMulEquivLoopTangentKer {S : T
         (derivationMulEquivLoopTangentKer k H R x : WithConv (H →ₐ[k] R[ε]⸨X⸩)) =
       derivationMulEquivLoopTangentKer k H S
         (.ofAdd (Derivation.mapValue (HahnSeries.mapAlgHom f) x.toAdd)) := by
-  simp only [coe_derivationMulEquivLoopTangentKer_apply, toAdd_ofAdd,
-    ← Derivation.mapValue_dualNumberMap_dualNumberPoint, AlgHom.mapValue_mapValue]
-  exact congrArg (AlgHom.mapValue · _) <| AlgHom.ext fun y ↦
-    HahnSeries.mapAlgHom_dualNumberMap_dualNumberEquiv_symm k f y
+  rw [← ofAdd_toAdd x, mapValue_mapAlgHom_derivationMulEquivLoopTangentKer_of_eps (s := 1)
+    f.dualNumberMap_comp_inlAlgHom f.dualNumberMap_eps, map_one, one_smul, toAdd_ofAdd]
+
+/-- **Finite sums of tangent vectors come from one loop over a square-zero extension.** Let `n i` be
+elements of a `k`-module `N` and `x i` tangent vectors of `G` with values in `k⸨t⸩`, for `i` in a
+finite set `s`. There is a loop over the square-zero extension `k ⊕ N` which every homomorphism
+`φ : k ⊕ N → R[ε]` with `φ (n i) = r i ε` carries to the loop `1 + ε ∑ i, r i (x i)`. -/
+theorem exists_forall_mapValue_mapAlgHom_eq_derivationMulEquivLoopTangentKer {N ι : Type*}
+    [AddCommGroup N] [Module k N] [Module kᵐᵒᵖ N] [IsCentralScalar k N] (s : Finset ι) (n : ι → N)
+    (x : ι → Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)) :
+    ∃ q : WithConv (H →ₐ[k] (TrivSqZeroExt k N)⸨X⸩), ∀ {R : Type w} [CommRing R] [Algebra k R]
+      (φ : TrivSqZeroExt k N →ₐ[k] R[ε]) (r : ι → R), (∀ i ∈ s, φ (inr (n i)) = inr (r i)) →
+        AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ) φ) q =
+          derivationMulEquivLoopTangentKer k H R (.ofAdd (∑ i ∈ s, HahnSeries.C (Γ := ℤ) (r i) •
+            Derivation.mapValue (HahnSeries.mapAlgHom (Algebra.ofId k R)) (x i))) := by
+  induction s using Finset.cons_induction with
+  | empty => exact ⟨1, fun φ r _ ↦ by rw [map_one, Finset.sum_empty, ofAdd_zero, map_one,
+      OneMemClass.coe_one]⟩
+  | cons i s hi ih =>
+    obtain ⟨q, hq⟩ := ih
+    have hε : TrivSqZeroExt.map (LinearMap.toSpanSingleton k N (n i)) ε = inr (n i) :=
+      (TrivSqZeroExt.map_inr _ 1).trans (by simp)
+    refine ⟨AlgHom.mapValue (HahnSeries.mapAlgHom (Γ := ℤ)
+      (TrivSqZeroExt.map (LinearMap.toSpanSingleton k N (n i))))
+        (derivationMulEquivLoopTangentKer k H k (.ofAdd (x i))).val * q, fun {R} _ _ φ r hr ↦ ?_⟩
+    rw [map_mul, hq φ r fun j hj ↦ hr j (Finset.mem_cons_of_mem hj), AlgHom.mapValue_mapValue,
+      ← HahnSeries.mapAlgHom_comp,
+      mapValue_mapAlgHom_derivationMulEquivLoopTangentKer_of_eps (f := Algebra.ofId k R) (s := r i)
+        (Subsingleton.elim _ _) (by
+          rw [AlgHom.comp_apply, hε, hr i (Finset.mem_cons_self i s)]),
+      Finset.sum_cons, ofAdd_add, map_mul, Subgroup.coe_mul]
 
 /-- **The differential by dual-number points.** The homomorphism of loop groups given by a
 bialgebra morphism `φ : H' →ₐc[k] H` carries the loop `1 + ε x` to the loop `1 + ε dφ(x)`, for

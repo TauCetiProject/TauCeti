@@ -24,7 +24,9 @@ literature), built from the Neumann column `(A, C)` and the Dirichlet column `(B
 
 * `E(0, ·) = 1` and `E~(0, ·) = -i` (`TauCeti.diracHermiteBiehler_zero`,
   `TauCeti.diracHermiteBiehlerDirichlet_zero`).
-* Cutting `q` off to `[0, t]` does not change `E(t, ·)` and `E~(t, ·)`
+* Restricting `q` to any set containing `uIoc 0 t` preserves both columns
+  (`TauCeti.diracHermiteBiehler_indicator_of_uIoc_subset`,
+  `TauCeti.diracHermiteBiehlerDirichlet_indicator_of_uIoc_subset`), in particular for `[0, t]`
   (`TauCeti.diracHermiteBiehler_indicator`, `TauCeti.diracHermiteBiehlerDirichlet_indicator`).
 * `E(t, ·)` and `E~(t, ·)` are entire when `q` is integrable between `0` and `t`
   (`TauCeti.differentiable_diracHermiteBiehler`,
