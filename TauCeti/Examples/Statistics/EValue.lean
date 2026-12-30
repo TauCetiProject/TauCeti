@@ -48,7 +48,10 @@ example : IsEVar (fun b ↦ cond b 4 0) {Ber(true, false, quarter)} := by
   rw [isEVar_bernoulliMeasure_quarter_iff]
   simp [ENNReal.div_self]
 
-example : IsEVar (fun b ↦ cond b 2 (2 / 3)) {Ber(true, false, quarter)} := by
+/-- For the Bernoulli law with parameter `1/4`, the function with value `2` at `true` and `2/3` at
+`false` is an e-variable. -/
+theorem isEVar_bernoulliMeasure_quarter_cond :
+    IsEVar (fun b ↦ cond b 2 (2 / 3)) {Ber(true, false, quarter)} := by
   rw [isEVar_bernoulliMeasure_quarter_iff]
   simp only [Bool.cond_true, Bool.cond_false]
   rw [ENNReal.mul_div_cancel (by norm_num) (by norm_num), ENNReal.div_add_div_same,

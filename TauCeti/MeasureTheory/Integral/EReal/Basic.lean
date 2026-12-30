@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.Lebesgue.Sub
 import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Data.EReal.Operations
 import TauCeti.Topology.Semicontinuity.Approximation
 import TauCeti.Topology.Semicontinuity.Basic
 
@@ -52,6 +53,8 @@ decreasing sequence of continuous majorants that converges pointwise to the func
   has integrable real part, and its integral is the Bochner integral of that real part.
 * `MeasureTheory.erealIntegral_const`: the integral of a constant over a finite measure.
 * `MeasureTheory.erealIntegral_mono_ae`: the integral is monotone.
+* `MeasureTheory.le_erealIntegral_add`: the integral is superadditive, without integrability
+  hypotheses.
 * `MeasureTheory.erealIntegral_neg`: the integral of `-f` is minus that of `f` unless the latter
   is `⊥`.
 * `MeasureTheory.erealIntegral_neg_eq_self`: the integral over a negation-invariant measure is
@@ -230,6 +233,51 @@ theorem erealIntegral_const [IsFiniteMeasure μ] (c : EReal) :
     have hpos : 0 < μ.real univ := measureReal_univ_pos
     simp [erealIntegral_def, ENNReal.top_mul (Measure.measure_univ_ne_zero.2 hμ),
       EReal.coe_mul_bot_of_pos hpos, EReal.coe_mul_top_of_pos hpos]
+
+/-- **Superadditivity of the integral.** For almost everywhere measurable extended-real functions,
+the sum of the integrals is at most the integral of the sum. No integrability is assumed: if one of
+the two integrals is `⊥`, then so is their sum. The inequality may be strict: if both parts of a
+real function `f` have infinite integral, then the integrals of `f` and `-f` are `⊥`, and that of
+`f + -f` is `0`. -/
+theorem le_erealIntegral_add (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    erealIntegral μ f + erealIntegral μ g ≤ erealIntegral μ (fun x ↦ f x + g x) := by
+  by_cases hfb : erealIntegral μ f = ⊥
+  · simp [hfb]
+  by_cases hgb : erealIntegral μ g = ⊥
+  · simp [hgb]
+  have hF : ∫⁻ x, (-f x).toENNReal ∂μ ≠ ∞ := erealIntegral_eq_bot_iff.not.1 hfb
+  have hG : ∫⁻ x, (-g x).toENNReal ∂μ ≠ ∞ := erealIntegral_eq_bot_iff.not.1 hgb
+  have hbot := (ae_ne_bot_of_erealIntegral_ne_bot hf hfb).and
+    (ae_ne_bot_of_erealIntegral_ne_bot hg hgb)
+  have hadd : ∫⁻ x, ((-f x).toENNReal + (-g x).toENNReal) ∂μ =
+      ∫⁻ x, (-f x).toENNReal ∂μ + ∫⁻ x, (-g x).toENNReal ∂μ :=
+    lintegral_add_right' _ hg.neg.ereal_toENNReal
+  have hN : ∫⁻ x, (-(f x + g x)).toENNReal ∂μ ≠ ∞ := by
+    refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hF, hG⟩)
+      ((lintegral_mono_ae (hbot.mono fun x hx ↦ ?_)).trans_eq hadd)
+    rw [EReal.neg_add (.inl hx.1) (.inr hx.2), sub_eq_add_neg]
+    exact EReal.toENNReal_add_le
+  -- Every extended real is the difference of its positive and negative parts.
+  have hsub (a : EReal) : (a.toENNReal : EReal) - ((-a).toENNReal : EReal) = a := by
+    simpa [erealIntegral_def] using erealIntegral_const (μ := Measure.dirac ()) a
+  have hle := calc
+    ∫⁻ x, (f x).toENNReal ∂μ + ∫⁻ x, (g x).toENNReal ∂μ + ∫⁻ x, (-(f x + g x)).toENNReal ∂μ
+      ≤ ∫⁻ x, ((f x).toENNReal + (g x).toENNReal + (-(f x + g x)).toENNReal) ∂μ :=
+        (add_le_add_left (le_lintegral_add _ _) _).trans (le_lintegral_add _ _)
+    _ ≤ ∫⁻ x, ((f x + g x).toENNReal + ((-f x).toENNReal + (-g x).toENNReal)) ∂μ :=
+        lintegral_mono_ae <| hbot.mono fun x hx ↦ by
+          refine (EReal.coe_ennreal_sub_le_coe_ennreal_sub_iff (.inl ?_)).1 (le_of_eq ?_)
+          · simp [EReal.neg_eq_top_iff, EReal.add_eq_bot_iff, hx]
+          · rw [EReal.coe_ennreal_add, EReal.coe_ennreal_add, EReal.add_sub_add_comm (by simp)
+              (by simp), hsub, hsub, hsub]
+    _ = ∫⁻ x, (f x + g x).toENNReal ∂μ +
+          (∫⁻ x, (-f x).toENNReal ∂μ + ∫⁻ x, (-g x).toENNReal ∂μ) := by
+        rw [← hadd]
+        exact lintegral_add_right' _ (hf.neg.ereal_toENNReal.add hg.neg.ereal_toENNReal)
+  rw [erealIntegral_def, erealIntegral_def, erealIntegral_def, ← EReal.add_sub_add_comm,
+    ← EReal.coe_ennreal_add, ← EReal.coe_ennreal_add]
+  · exact (EReal.coe_ennreal_sub_le_coe_ennreal_sub_iff (.inl hN)).2 hle
+  all_goals simp
 
 /-- **The monotone convergence theorem for a decreasing sequence.** If almost everywhere
 measurable functions `g n : α → EReal` decrease almost everywhere and the positive part of `g 0`
