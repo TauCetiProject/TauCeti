@@ -53,6 +53,8 @@ tangent vector of the gauge transformation is `-x_v`, with a sign, because the g
 * `TauCeti.ProjectiveGeneralLinear.gauge_comp_eq_infinitesimalOperLoop_add` and
   `TauCeti.ProjectiveGeneralLinear.gauge_inv_eq_infinitesimalOperLoop_neg`: composition adds the
   labels, and the inverse arrow has the opposite label.
+* `TauCeti.ProjectiveGeneralLinear.infinitesimalOperLoop_infinitesimalOperArrowEquiv_symm`: the
+  inverse of `infinitesimalOperArrowEquiv` sends an arrow to its label.
 
 ## References
 
@@ -354,6 +356,36 @@ theorem infinitesimalOperArrowEquiv_apply (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
     infinitesimalOperArrowEquiv k p v =
       ⟨_, infinitesimalOperArrow k p v, gauge_infinitesimalOperArrow_mem p v⟩ :=
   (rfl)
+
+/-- **The label of an arrow**: the inverse of
+`TauCeti.ProjectiveGeneralLinear.infinitesimalOperArrowEquiv` sends an arrow `f` which is the
+identity modulo `ε` to the Laurent series `v` for which the gauge transformation of `f` is
+`1 - ε x_v`. -/
+@[simp]
+theorem infinitesimalOperLoop_infinitesimalOperArrowEquiv_symm {p p' : R[ε]⸨X⸩}
+    {f : IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k) p ⟶
+      IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k) p'}
+    (hf : IsomonodromyGroupoid.gauge f ∈ loopTangentKer k (coordinateHopfAlgebra 2 k) R) :
+    (infinitesimalOperLoop k (HahnSeries.mapAlgHom (fstHom k R R) p)
+        ((infinitesimalOperArrowEquiv k p).symm ⟨p', f, hf⟩) :
+          WithConv (coordinateHopfAlgebra 2 k →ₐ[k] R[ε]⸨X⸩)) =
+      IsomonodromyGroupoid.gauge f := by
+  have h := (infinitesimalOperArrowEquiv k p).apply_symm_apply ⟨p', f, hf⟩
+  rw [infinitesimalOperArrowEquiv_apply] at h
+  exact (gauge_infinitesimalOperArrow p _).symm.trans
+    (congrArg (fun x ↦ IsomonodromyGroupoid.gauge x.2.val) h)
+
+/-- The target of an arrow which is the identity modulo `ε` is `p + ε P_q(v)`, for the label `v`
+of the arrow. -/
+theorem eq_add_operLieDeriv_infinitesimalOperArrowEquiv_symm {p p' : R[ε]⸨X⸩}
+    {f : IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k) p ⟶
+      IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k) p'}
+    (hf : IsomonodromyGroupoid.gauge f ∈ loopTangentKer k (coordinateHopfAlgebra 2 k) R) :
+    p' = p + (HahnSeries.dualNumberEquiv k).symm
+      (inr (operLieDeriv ((infinitesimalOperArrowEquiv k p).symm ⟨p', f, hf⟩)
+        (HahnSeries.mapAlgHom (fstHom k R R) p))) :=
+  eq_add_of_gauge_eq_infinitesimalOperLoop
+    (infinitesimalOperLoop_infinitesimalOperArrowEquiv_symm hf).symm
 
 end Laurent
 
