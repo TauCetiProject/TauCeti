@@ -33,8 +33,8 @@ is transitive on the positive systems and is induced by the subgroup `N` of `D`.
 An isomorphism that matches `T` and the root subgroups of two root data carries `M_v`, `U_v` and
 `P_v` to the subgroups of the corresponding vector. In particular an element `n` of `N` conjugates
 `M_v` onto `M_{ν(n) v}`, where `ν(n)` is its Weyl group element. An automorphism `σ` of `G` that
-permutes the root subgroups compatibly with a linear map `ς` of the coroot space carries `M_v` onto
-`M_{ς v}`. So `M_v` is stable under `σ` if and only if `v` and `ς v` are annihilated by the
+preserves `T` and permutes the root subgroups compatibly with a linear map `ς` of the coroot space
+carries `M_v` onto `M_{ς v}`. So `M_v` is stable under `σ` if and only if `v` and `ς v` are annihilated by the
 same roots, and this can happen for `ς v ≠ v`.
 
 ## Main definitions

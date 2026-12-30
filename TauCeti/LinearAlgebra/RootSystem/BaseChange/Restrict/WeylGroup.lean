@@ -29,6 +29,8 @@ permutations. This file identifies the two Weyl groups via a canonical group iso
   `RootPairing.weylGroupRestrictScalars'Equiv_ofIdx`, and
   `RootPairing.coe_weylGroupRestrictScalars'Equiv`: compatibility with the permutation
   representation, simple reflections, and `Equiv.restrictScalars'Hom`.
+* `RootPairing.coe_weylGroupRestrictScalars'Equiv_smul_root`: compatibility with the actions on the
+  roots.
 
 ## References
 
@@ -70,6 +72,15 @@ theorem weylGroupToPerm_weylGroupRestrictScalars'Equiv (w : P.weylGroup) :
     (P.restrictScalars' K).weylGroupToPerm (P.weylGroupRestrictScalars'Equiv K w) =
       P.weylGroupToPerm w :=
   weylGroupToPerm_weylGroupEquivOfReflectionPermEq _ _ _ _ _ w
+
+/-- Corresponding elements of the Weyl groups of `P` and of `P.restrictScalars' K` act in the same
+way on the roots. -/
+@[simp]
+theorem coe_weylGroupRestrictScalars'Equiv_smul_root (w : P.weylGroup) (i : ι) :
+    ((P.weylGroupRestrictScalars'Equiv K w • (P.restrictScalars' K).root i :
+      Submodule.span K (range P.root)) : M) = w • P.root i := by
+  rw [weylGroup_apply_root, weylGroupToPerm_weylGroupRestrictScalars'Equiv,
+    restrictScalars_coe_root, weylGroup_apply_root]
 
 /-- `RootPairing.weylGroupRestrictScalars'Equiv` sends each indexed reflection to the reflection
 with the same root index. -/

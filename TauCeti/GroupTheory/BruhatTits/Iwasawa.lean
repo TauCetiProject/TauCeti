@@ -330,25 +330,23 @@ of the Weyl group. -/
 theorem exists_mem_weylGroupHom_eq (h0 : ∀ i, P.IsIndivisible i → (0 : ℝ) ∈ ψ.valueSet i)
     (hK : ∀ i, ψ.filtration i 0 ≤ K) (u : P.weylGroup) :
     ∃ n : D.weylNormalizer, (n : G) ∈ K ∧ D.weylGroupHom n = u := by
-  obtain ⟨u, hu⟩ := u
-  induction hu using RootPairing.weylGroup.induction with
-  | mem i =>
+  -- The reflections generate the Weyl group, so it is enough to represent them.
+  have hle {S : Subgroup P.Aut} (hS : ∀ i, RootPairing.Equiv.reflection P i ∈ S) :
+      P.weylGroup ≤ S := by
+    rwa [RootPairing.weylGroup, Subgroup.closure_le, Set.range_subset_iff]
+  have hmem (i : ι) : RootPairing.Equiv.reflection P i ∈
+      ((K.subgroupOf D.weylNormalizer).map D.weylGroupHom).map P.weylGroup.subtype := by
     -- The reflection in `i` is the reflection in an indivisible root `j`.
-    obtain ⟨j, hj⟩ := P.exists_isIndivisible_root_eq_or_eq_two_smul i
+    obtain ⟨j, hj⟩ := P.range_reflection_indivisible.ge (Set.mem_range_self i)
+    rw [P.indivisible_reflection] at hj
     obtain ⟨m, hm, hmK⟩ := ψ.exists_mem_reflectionCoset_mem (h0 j j.property) hK
-    refine ⟨⟨m, D.reflectionCoset_subset_weylNormalizer _ hm⟩, hmK, ?_⟩
-    have : HasUniqueDiv M := .of_isTorsionFree R M
-    have : HasUniqueDiv N := .of_isTorsionFree R N
-    have h : P.reflection i = P.reflection j :=
-      hj.elim (fun h ↦ by rw [P.root.injective h]) P.reflection_eq_of_root_eq_smul
+    refine ⟨⟨_, P.reflection_mem_weylGroup i⟩,
+      ⟨⟨m, D.reflectionCoset_subset_weylNormalizer _ hm⟩, hmK, ?_⟩, Subgroup.subtype_apply _⟩
     rw [RootPairing.weylGroup.mk_reflection_eq_ofIdx,
       D.weylGroupHom_eq_ofIdx_of_mem_reflectionCoset _ hm]
-    exact RootPairing.weylGroup.ext fun x ↦ by simp [h]
-  | one => exact ⟨1, one_mem K, map_one _⟩
-  | mul x y hx hy hx' hy' =>
-    obtain ⟨n, hn, hnx⟩ := hx'
-    obtain ⟨n', hn', hny⟩ := hy'
-    exact ⟨n * n', mul_mem hn hn', by rw [map_mul, hnx, hny, Submonoid.mk_mul_mk]⟩
+    exact RootPairing.weylGroup.ext fun x ↦ by simp [hj]
+  obtain ⟨_, ⟨n, hn, rfl⟩, hu⟩ := hle hmem u.property
+  exact ⟨n, hn, Subtype.ext hu⟩
 
 /-- The Iwasawa decomposition `G = K P_v` for every vector `v` of the coroot space, under the
 hypotheses of `Valuation.positiveSubgroup_mul_T_mul_eq_univ`. -/

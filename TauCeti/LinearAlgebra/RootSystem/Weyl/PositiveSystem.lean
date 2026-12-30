@@ -133,35 +133,23 @@ theorem exists_regular_forall_root'_pos_and_neg (v : N) :
 
 variable [P.IsCrystallographic]
 
-/-! The next two lemmas restrict to the span of the roots, where the roots form a root system with
-the same Weyl group acting in the same way on root indices. -/
-
-omit [P.IsCrystallographic] in
-private theorem comp_subtype_apply_restrictScalars'_root (f : Dual K M) (i : ι) :
-    (f ∘ₗ (Submodule.span K (range P.root)).subtype) ((P.restrictScalars' K).root i) =
-      f (P.root i) := by
-  rw [LinearMap.comp_apply, Submodule.subtype_apply, restrictScalars_coe_root]
-
-omit [P.IsCrystallographic] in
-private theorem comp_subtype_apply_weylGroupRestrictScalars'Equiv_smul_root (f : Dual K M)
-    (w : P.weylGroup) (i : ι) :
-    (f ∘ₗ (Submodule.span K (range P.root)).subtype)
-        (P.weylGroupRestrictScalars'Equiv K w • (P.restrictScalars' K).root i) =
-      f (w • P.root i) := by
-  rw [weylGroup_apply_root, weylGroupToPerm_weylGroupRestrictScalars'Equiv,
-    comp_subtype_apply_restrictScalars'_root, weylGroup_apply_root]
-
 /-- **A Weyl-group element preserving a positive system is the identity.** If a linear form `f`
 vanishes on no root and `w ∈ W` keeps every root positive for `f` positive, then `w = 1`. The roots
 need not span the weight space. -/
 theorem eq_one_of_forall_pos_apply_smul_root (f : Dual K M) (hf : ∀ i, f (P.root i) ≠ 0)
     {w : P.weylGroup} (h : ∀ i, 0 < f (P.root i) → 0 < f (w • P.root i)) : w = 1 := by
-  have key := P.comp_subtype_apply_weylGroupRestrictScalars'Equiv_smul_root f
-  have key1 := P.comp_subtype_apply_restrictScalars'_root f
+  -- Restrict to the span of the roots, where the roots form a root system with the same Weyl group
+  -- acting in the same way on the roots.
+  have key (i : ι) : f.domRestrict (.span K (range P.root))
+      (P.weylGroupRestrictScalars'Equiv K w • (P.restrictScalars' K).root i) = f (w • P.root i) := by
+    rw [LinearMap.domRestrict_apply, coe_weylGroupRestrictScalars'Equiv_smul_root]
+  have key1 (i : ι) : f.domRestrict (.span K (range P.root)) ((P.restrictScalars' K).root i) =
+      f (P.root i) := by
+    rw [LinearMap.domRestrict_apply, restrictScalars_coe_root]
   exact (map_eq_one_iff _ (P.weylGroupRestrictScalars'Equiv K).injective).mp <|
     (P.restrictScalars' K).eq_one_of_forall_pos_apply_smul_root_of_isRootSystem _
       (fun i ↦ (key1 i).trans_ne (hf i)) fun i hi ↦ (h i (hi.trans_eq (key1 i))).trans_eq
-        (key w i).symm
+        (key i).symm
 
 /-- **The Weyl group acts simply transitively on the positive systems.** For linear forms `f` and
 `g` of the weight space vanishing on no root, exactly one element `w` of the Weyl group carries
@@ -170,14 +158,15 @@ for every root `α`. The roots need not span the weight space. -/
 theorem existsUnique_weylGroup_forall_pos_iff (f g : Dual K M) (hf : ∀ i, f (P.root i) ≠ 0)
     (hg : ∀ i, g (P.root i) ≠ 0) :
     ∃! w : P.weylGroup, ∀ i, 0 < g (w • P.root i) ↔ 0 < f (P.root i) := by
-  have key := P.comp_subtype_apply_weylGroupRestrictScalars'Equiv_smul_root
-  have key1 := P.comp_subtype_apply_restrictScalars'_root
+  have key1 (f : Dual K M) (i : ι) : f.domRestrict (.span K (range P.root))
+      ((P.restrictScalars' K).root i) = f (P.root i) := by
+    rw [LinearMap.domRestrict_apply, restrictScalars_coe_root]
   obtain ⟨w', hw'⟩ := (P.restrictScalars' K).exists_weylGroup_forall_pos_iff_of_isRootSystem _ _
     (fun i ↦ (key1 f i).trans_ne (hf i)) (fun i ↦ (key1 g i).trans_ne (hg i))
   obtain ⟨w, rfl⟩ := (P.weylGroupRestrictScalars'Equiv K).surjective w'
   have hw (i : ι) : 0 < g (w • P.root i) ↔ 0 < f (P.root i) := by
     have := hw' i
-    rwa [key, key1] at this
+    rwa [key1, LinearMap.domRestrict_apply, coe_weylGroupRestrictScalars'Equiv_smul_root] at this
   refine ⟨w, hw, fun v hv ↦ ?_⟩
   -- If `v` also does, then `w⁻¹ v` preserves the positive system of `f`.
   refine (inv_mul_eq_one.mp (P.eq_one_of_forall_pos_apply_smul_root f hf fun i hi ↦ ?_)).symm
