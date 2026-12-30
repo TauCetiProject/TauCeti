@@ -1,0 +1,185 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.RightDerived
+
+/-!
+# The complex of fppf cohomology with supports
+
+Let `T` be an `S`-scheme, `Z` a closed subset of `T`, and `Γ_Z(T, F)` the group of sections over `T`
+of an abelian sheaf `F` on the big fppf site of `S` whose restriction to `T ∖ Z` vanishes. The
+functor `Γ_Z(T, -)` has a bounded below right derived functor `RΓ_Z(T, -)`, which sits in a
+distinguished triangle
+
+`RΓ_Z(T, F) ⟶ RΓ(T, F) ⟶ RΓ(T ∖ Z, F) ⟶ RΓ_Z(T, F)⟦1⟧`,
+
+natural in `F` and in the pair `(T, Z)`. For a sheaf `F` the cohomology of `RΓ_Z(T, F)` is the fppf
+cohomology with supports `Hⁿ_Z(T, F)` of `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport`.
+
+## Main declarations
+
+* `AlgebraicGeometry.Scheme.fppfSectionsWithSupport T Z`: the functor `Γ_Z(T, -)`;
+* `AlgebraicGeometry.Scheme.derivedFppfSectionsWithSupport T Z`: the functor `RΓ_Z(T, -)`;
+* `AlgebraicGeometry.Scheme.derivedFppfSectionsWithSupportTriangle T Z`: the triangle, distinguished
+  by `AlgebraicGeometry.Scheme.derivedFppfSectionsWithSupportTriangle_distinguished` and functorial
+  in the pair by `AlgebraicGeometry.Scheme.derivedFppfSectionsWithSupportTriangleMap`;
+* `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.homologyAddEquiv`: the isomorphism
+  `Hⁿ(RΓ_Z(T, F)) ≃ Hⁿ_Z(T, F)`;
+* `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.rightDerivedAddEquiv`: `Hⁿ_Z(T, F)` is the
+  classical right derived functor of `Γ_Z(T, -)`.
+
+## References
+
+* A. Grothendieck, *Local cohomology*, Lecture Notes in Mathematics 41, §1.
+* [Stacks Project, Tag 0G6Y](https://stacks.math.columbia.edu/tag/0G6Y)
+-/
+
+public section
+
+universe w₁ w₂ u
+
+open CategoryTheory Limits Opposite TopologicalSpace Pretriangulated TauCeti TauCeti.CategoryTheory
+
+namespace AlgebraicGeometry.Scheme
+
+noncomputable section
+
+variable {S : Scheme.{u}} (T : Over S) (Z : Closeds T.left)
+
+/-- The functor `Γ_Z(T, -)` sending an abelian fppf sheaf to the group of its sections over `T`
+whose restriction to the complement of `Z` vanishes. -/
+abbrev fppfSectionsWithSupport :
+    Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1} ⥤ AddCommGrpCat.{u + 1} :=
+  sectionsVanishingAlong (fppfTopology.over S) (overOpensι T Z.compl)
+
+/-- The complex `Γ_Z(T, -) ⟶ Γ(T, -) ⟶ Γ(T ∖ Z, -)` of functors on abelian fppf sheaves. -/
+abbrev fppfSectionsWithSupportShortComplex :
+    ShortComplex (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1} ⥤ AddCommGrpCat.{u + 1}) :=
+  sectionsVanishingAlongShortComplex (fppfTopology.over S) (overOpensι T Z.compl)
+
+/-- For an injective abelian fppf sheaf `F`, the sequence
+`0 ⟶ Γ_Z(T, F) ⟶ Γ(T, F) ⟶ Γ(T ∖ Z, F) ⟶ 0` is exact. -/
+theorem shortExact_fppfSectionsWithSupportShortComplex
+    (F : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}) (hF : Injective F) :
+    ((fppfSectionsWithSupportShortComplex T Z).map
+      ((CategoryTheory.evaluation _ _).obj F)).ShortExact :=
+  (uliftFreeYonedaSheafSections.{u + 1}
+    (fppfTopology.over S)).shortExact_sectionsVanishingAlongShortComplex _ F hF
+
+section Derived
+
+variable [HasDerivedCategory.{w₁} (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1})]
+  [HasDerivedCategory.{w₂} AddCommGrpCat.{u + 1}]
+
+/-- **Derived fppf sections** `RΓ(T, -)` over an `S`-scheme `T`, on the bounded below derived
+category of abelian fppf sheaves. -/
+abbrev derivedFppfSections :
+    DerivedCategory.Plus (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}) ⥤
+      DerivedCategory.Plus AddCommGrpCat.{u + 1} :=
+  ((sheafSections (fppfTopology.over S) _).obj (op T)).rightDerivedFunctorPlus
+
+/-- **Derived fppf sections with supports** `RΓ_Z(T, -)`: the right derived functor of the functor
+of sections over `T` whose restriction to the complement of `Z` vanishes. -/
+abbrev derivedFppfSectionsWithSupport :
+    DerivedCategory.Plus (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}) ⥤
+      DerivedCategory.Plus AddCommGrpCat.{u + 1} :=
+  (fppfSectionsWithSupport T Z).rightDerivedFunctorPlus
+
+/-- The triangle `RΓ_Z(T, F) ⟶ RΓ(T, F) ⟶ RΓ(T ∖ Z, F) ⟶ RΓ_Z(T, F)⟦1⟧`, as a functor of `F` in the
+bounded below derived category of abelian fppf sheaves. -/
+abbrev derivedFppfSectionsWithSupportTriangle :
+    DerivedCategory.Plus (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}) ⥤
+      Triangle (DerivedCategory.Plus AddCommGrpCat.{u + 1}) :=
+  (fppfSectionsWithSupportShortComplex T Z).rightDerivedFunctorPlusTriangle
+    (shortExact_fppfSectionsWithSupportShortComplex T Z)
+
+/-- **The triangle of cohomology with supports**
+`RΓ_Z(T, F) ⟶ RΓ(T, F) ⟶ RΓ(T ∖ Z, F) ⟶ RΓ_Z(T, F)⟦1⟧` is distinguished. -/
+theorem derivedFppfSectionsWithSupportTriangle_distinguished
+    (F : DerivedCategory.Plus (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1})) :
+    (derivedFppfSectionsWithSupportTriangle T Z).obj F ∈
+      distTriang (DerivedCategory.Plus AddCommGrpCat.{u + 1}) :=
+  ShortComplex.rightDerivedFunctorPlusTriangle_distinguished _ _ F
+
+variable {T} {T' : Over S} (f : T' ⟶ T) {Z} {Z' : Closeds T'.left}
+  (hf : f.left ⁻¹' (Z : Set T.left) ⊆ Z')
+
+/-- For a morphism `f : T' ⟶ T` with `f⁻¹ Z ⊆ Z'`, the morphism from the triangle of supports of
+`(T, Z)` to that of `(T', Z')` given by restriction along `f`. -/
+abbrev derivedFppfSectionsWithSupportTriangleMap :
+    derivedFppfSectionsWithSupportTriangle.{w₁, w₂} T Z ⟶
+      derivedFppfSectionsWithSupportTriangle T' Z' :=
+  ShortComplex.rightDerivedFunctorPlusTriangleMap _ _
+    (sectionsVanishingAlongShortComplexMap (fppfTopology.over S) (overOpensι T' Z'.compl)
+      (overOpensι T Z.compl) (overComplMap f hf) f (overComplMap_comp_overOpensι f hf).symm)
+
+end Derived
+
+namespace fppfCohomologyWithSupport
+
+variable (F : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1})
+
+/-- **Fppf cohomology with supports is a derived functor**: `Hⁿ_Z(T, F)` is the `n`-th right derived
+functor of `Γ_Z(T, -)` at `F`. -/
+def rightDerivedAddEquiv (n : ℕ) :
+    fppfCohomologyWithSupport F T Z n ≃+ ((fppfSectionsWithSupport T Z).rightDerived n).obj F :=
+  (uliftFreeYonedaSheafSections.{u + 1}
+    (fppfTopology.over S)).relativeExtAddEquivRightDerived _ F n
+
+variable {F} in
+/-- The identification of `Hⁿ_Z(T, -)` with a derived functor is natural in the sheaf. -/
+theorem rightDerivedAddEquiv_map {G : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}} (φ : F ⟶ G)
+    {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) :
+    rightDerivedAddEquiv T Z G n (map φ T Z n x) =
+      ((fppfSectionsWithSupport T Z).rightDerived n).map φ (rightDerivedAddEquiv T Z F n x) := by
+  rw [map_apply]
+  exact FreeSheafSections.relativeExtAddEquivRightDerived_comp_mk₀ _ _ φ x
+
+variable [HasDerivedCategory.{w₁} (Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1})]
+  [HasDerivedCategory.{w₂} AddCommGrpCat.{u + 1}]
+
+/-- **The cohomology of `RΓ_Z(T, F)` is `Hⁿ_Z(T, F)`**, for an abelian fppf sheaf `F` placed in
+degree zero. -/
+def homologyAddEquiv (n : ℕ) :
+    (DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{u + 1} n).obj
+        ((derivedFppfSectionsWithSupport T Z).obj
+          ((DerivedCategory.Plus.singleFunctor _ 0).obj F)) ≃+
+      fppfCohomologyWithSupport F T Z n :=
+  (uliftFreeYonedaSheafSections.{u + 1} (fppfTopology.over S)).homologyRelativeAddEquiv _ F n
+
+/-- `homologyAddEquiv` is the identification of the cohomology of `RΓ_Z(T, F)` with the classical
+right derived functor, followed by the inverse of `rightDerivedAddEquiv`. -/
+lemma rightDerivedAddEquiv_homologyAddEquiv (n : ℕ)
+    (x : (DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{u + 1} n).obj
+      ((derivedFppfSectionsWithSupport T Z).obj
+        ((DerivedCategory.Plus.singleFunctor _ 0).obj F))) :
+    rightDerivedAddEquiv T Z F n (homologyAddEquiv T Z F n x) =
+      ((fppfSectionsWithSupport T Z).rightDerivedFunctorPlusHomologyIso n).hom.app F x :=
+  FreeSheafSections.relativeExtAddEquivRightDerived_homologyRelativeAddEquiv _ _ F n x
+
+variable {F} in
+/-- The identification of the cohomology of `RΓ_Z(T, F)` with `Hⁿ_Z(T, F)` is natural in the
+sheaf. -/
+theorem homologyAddEquiv_naturality {G : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}}
+    (φ : F ⟶ G) (n : ℕ)
+    (x : (DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{u + 1} n).obj
+      ((derivedFppfSectionsWithSupport T Z).obj
+        ((DerivedCategory.Plus.singleFunctor _ 0).obj F))) :
+    homologyAddEquiv T Z G n
+        ((DerivedCategory.Plus.homologyFunctor AddCommGrpCat.{u + 1} n).map
+          ((derivedFppfSectionsWithSupport T Z).map
+            ((DerivedCategory.Plus.singleFunctor _ 0).map φ)) x) =
+      map φ T Z n (homologyAddEquiv T Z F n x) := by
+  rw [map_apply]
+  exact FreeSheafSections.homologyRelativeAddEquiv_naturality _ _ φ n x
+
+end fppfCohomologyWithSupport
+
+end
+
+end AlgebraicGeometry.Scheme
