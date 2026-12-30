@@ -37,15 +37,16 @@ function; its existence is not proved here.
 * `TauCeti.IsBlasiusFunction`: Blasius functions.
 * `TauCeti.deriv_blasiusProfile_fst_add_deriv_blasiusProfile_snd`: the similarity field is
   divergence-free at the points with `x > -x₀` where `f` and `f′` are differentiable at `z`.
-* `TauCeti.blasiusProfile_momentum`: its momentum defect is
+* `TauCeti.blasiusProfile_momentum_defect_eq`: its momentum defect is
   `-(U∞² / (x + x₀)) (f′′′(z) + f(z) f′′(z) / 2)`.
 * `TauCeti.isStationaryPrandtlSolution_blasiusProfile_iff`: for `f` of class `C³` on `(0, ∞)`, it
   solves the stationary Prandtl equations with constant pressure on `{x > -x₀, y > 0}` exactly when
   `f′′′ + f f′′ / 2 = 0` on `(0, ∞)`.
 * `TauCeti.isBlasiusFunction_iff`: a `C³` function is a Blasius function exactly when its similarity
   field solves the equations with the no-slip condition and matches the outer flow.
-* `TauCeti.forall_blasius_comp_sqrt_two_iff`, `TauCeti.blasiusProfile_eq_comp_sqrt_two`: the
-  normalisation `g′′′ + g g′′ = 0`, with `g(η) = f(√2 η) / √2` and `η = y √(U∞ / (2 ν (x + x₀)))`.
+* `TauCeti.forall_iteratedDeriv_three_add_mul_iteratedDeriv_two_comp_sqrt_two_iff`,
+  `TauCeti.blasiusProfile_eq_comp_sqrt_two`: the normalisation `g′′′ + g g′′ = 0`, with
+  `g(η) = f(√2 η) / √2` and `η = y √(U∞ / (2 ν (x + x₀)))`.
 
 ## Normalisations
 
@@ -283,7 +284,8 @@ theorem deriv_blasiusProfile_fst_add_deriv_blasiusProfile_snd (hU : 0 ≤ Uinf) 
 /-- **The momentum defect of the Blasius similarity field**:
 `U ∂ₓU + V ∂_yU - ν ∂_y²U = -(U∞² / (x + x₀)) (f′′′(z) + f(z) f′′(z) / 2)`. It holds for `U∞ ≥ 0`,
 `ν > 0`, `x > -x₀` and every function `f`, the derivatives being `0` where they do not exist. -/
-theorem blasiusProfile_momentum (hU : 0 ≤ Uinf) (hν : 0 < ν) {z : ℝ × ℝ} (hx : -x₀ < z.1) :
+theorem blasiusProfile_momentum_defect_eq (hU : 0 ≤ Uinf) (hν : 0 < ν) {z : ℝ × ℝ}
+    (hx : -x₀ < z.1) :
     (blasiusProfile Uinf ν x₀ f z).1 * deriv (fun x ↦ (blasiusProfile Uinf ν x₀ f (x, z.2)).1) z.1 +
         (blasiusProfile Uinf ν x₀ f z).2 *
           deriv (fun y ↦ (blasiusProfile Uinf ν x₀ f (z.1, y)).1) z.2 -
@@ -348,7 +350,7 @@ theorem isStationaryPrandtlSolution_blasiusProfile_iff (hU : 0 < Uinf) (hν : 0 
   constructor
   · intro h η hη
     have hs : -x₀ < Uinf / ν - x₀ := by linarith [div_pos hU hν]
-    have hm := (blasiusProfile_momentum hU.le hν (z := (Uinf / ν - x₀, η)) hs).symm.trans
+    have hm := (blasiusProfile_momentum_defect_eq hU.le hν (z := (Uinf / ν - x₀, η)) hs).symm.trans
       (h.momentum _ ⟨hs, hη⟩)
     simpa [blasiusVariable_mk_div_sub hU.ne' hν.ne', hU.ne', hν.ne'] using hm
   · intro h
@@ -363,7 +365,7 @@ theorem isStationaryPrandtlSolution_blasiusProfile_iff (hU : 0 < Uinf) (hν : 0 
     refine ⟨hD, hw.of_le one_le_two, fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
     · exact ((hUy hz).differentiableAt one_ne_zero).comp (f := Prod.mk z.1) z.2 (by fun_prop)
     · exact ((hUy hz).contDiffAt_deriv_snd (m := 0) (by norm_num)).continuousAt.continuousWithinAt
-    · rw [blasiusProfile_momentum hU.le hν hz.1, h _ (hpos hz)]
+    · rw [blasiusProfile_momentum_defect_eq hU.le hν hz.1, h _ (hpos hz)]
       simp
     · have hf₁ : ContDiffOn ℝ 2 (deriv f) (Ioi 0) := hf.deriv_of_isOpen isOpen_Ioi (by norm_num)
       exact deriv_blasiusProfile_fst_add_deriv_blasiusProfile_snd hU.le hz.1
@@ -409,7 +411,7 @@ theorem isBlasiusFunction_iff (hU : 0 < Uinf) (hν : 0 < ν) (x₀ : ℝ) (hf : 
 
 /-- **The second normalisation of the Blasius equation.** The function `g(η) = f(√2 η) / √2` solves
 `g′′′ + g g′′ = 0` on `(0, ∞)` exactly when `f′′′ + f f′′ / 2 = 0` there. -/
-theorem forall_blasius_comp_sqrt_two_iff :
+theorem forall_iteratedDeriv_three_add_mul_iteratedDeriv_two_comp_sqrt_two_iff :
     (∀ η, 0 < η → iteratedDeriv 3 (fun η ↦ f (√2 * η) / √2) η +
         f (√2 * η) / √2 * iteratedDeriv 2 (fun η ↦ f (√2 * η) / √2) η = 0) ↔
       ∀ η, 0 < η → iteratedDeriv 3 f η + f η * iteratedDeriv 2 f η / 2 = 0 := by
