@@ -5,14 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
-import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
-import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
-import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.RingTheory.GradedAlgebra.Homogenization
 
 /-!
@@ -26,14 +22,17 @@ example to keep in mind is the symmetric algebra of a comodule, with its grading
 (`TauCeti.ComoduleAlgebra.symmetricAlgebra_coact_mem_decomposeTensor`).
 
 The homogeneous components of an invariant of `A` are then invariant, and the coaction of the
-quotient of `A` by a homogeneous stable ideal preserves the induced grading. The largest homogeneous
-ideal contained in a stable ideal, for instance in the kernel of an equivariant algebra map, is
-stable. An equivariant algebra map `φ : A → B`, which need not be compatible with any grading of
-`B`, reflects invariance of the elements of `𝒜 i` if it is injective on `𝒜 i`
-(`TauCeti.Comodule.Hom.mem_fixedSubcomodule_of_injOn`). Hence if `𝒜` is a
-grading by `ℕ` and `φ` is surjective, is injective on each `𝒜 i` and takes the value `1` at an
-element of degree one, then `φ` maps the invariants of `A` onto those of `B`: the proof homogenizes
-a preimage. The statements on homogeneous cores and on `φ` require `H` to be flat.
+quotient of `A` by a homogeneous stable ideal preserves the induced grading. For flat `H`, the
+largest homogeneous ideal contained in a stable ideal is such an ideal
+(`Ideal.coact_mem_map_includeLeft_homogeneousCore`, in
+`TauCeti.Algebra.Coalgebra.Comodule.Algebra.Grading`).
+
+An equivariant algebra map `φ : A → B`, which need not be compatible with any grading of `B`,
+reflects invariance of the elements of `𝒜 i` if it is injective on `𝒜 i`
+(`TauCeti.Comodule.Hom.mem_fixedSubcomodule_of_injOn`). Hence if `𝒜` is a grading by `ℕ` and `φ` is
+surjective, is injective on each `𝒜 i` and takes the value `1` at an element of degree one, then `φ`
+maps the invariants of `A` onto those of `B`: the proof homogenizes a preimage. The statements on
+`φ` require `H` to be flat.
 
 ## Main results
 
@@ -41,8 +40,6 @@ a preimage. The statements on homogeneous cores and on `φ` require `H` to be fl
   invariant.
 * `TauCeti.ComoduleAlgebra.quotient_coact_mem_decomposeTensor`: the coaction of a quotient
   preserves the image of a piece that the coaction preserves.
-* `Ideal.coact_mem_map_includeLeft_homogeneousCore`: the homogeneous core of a stable ideal is
-  stable.
 * `AlgHom.coinvariantsMap_surjective_of_mem_one`: lifting invariants by homogenization.
 -/
 
@@ -130,43 +127,5 @@ theorem _root_.AlgHom.coinvariantsMap_surjective_of_mem_one {𝒜 : ℕ → Subm
     Subtype.ext ((coe_coinvariantsMap φ hφ _).trans hpb)⟩
 
 end Map
-
-section HomogeneousCore
-
-variable {ι R H A : Type*} [CommRing R] [Semiring H] [Algebra R H] [Coalgebra R H]
-  [Module.Flat R H] [Semiring A] [Algebra R A] [Comodule R H A] [DecidableEq ι] [AddMonoid ι]
-  {𝒜 : ι → Submodule R A} [GradedAlgebra 𝒜]
-
-/-- **The homogeneous core of a stable ideal is stable.** If `H` is flat and the coaction of `A`
-preserves the grading `𝒜`, the largest homogeneous ideal of `A` contained in a stable left ideal `I`
-is stable under the coaction. The coaction need not be multiplicative. For the kernel of an
-equivariant map see `AlgHom.coact_mem_map_includeLeft_ker`. -/
-theorem _root_.Ideal.coact_mem_map_includeLeft_homogeneousCore (I : Ideal A)
-    (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
-      I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H))
-    (h𝒜 : ∀ i, ∀ x ∈ 𝒜 i, Comodule.coact (R := R) (C := H) x ∈ decomposeTensor 𝒜 H i)
-    {a : A} (ha : a ∈ (I.homogeneousCore 𝒜).toIdeal) :
-    Comodule.coact (R := R) (C := H) a ∈
-      (I.homogeneousCore 𝒜).toIdeal.map
-        (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
-  simp only [decomposeTensor_apply, LinearMap.rTensor_def] at h𝒜
-  -- The core is the sum of the subcomodules `𝒜 i ∩ I`.
-  let J := I.toSubcomodule hI
-  let N (i : ι) : Subcomodule R H A := .ofSubmodule (𝒜 i) (h𝒜 i)
-  let K (i : ι) := (J.comap (N i).subtype).map (N i).subtype
-  have hK {i : ι} {x : A} : x ∈ K i ↔ x ∈ 𝒜 i ∧ x ∈ I := by
-    simp [K, J, N, Subcomodule.mem_map, and_comm]
-  refine (⨆ i, K i).coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
-  rw [Subcomodule.iSup_toSubmodule]
-  refine le_antisymm (iSup_le fun i x hx ↦ ?_) fun x hx ↦ ?_
-  · obtain ⟨hxi, hxI⟩ := hK.1 (Subcomodule.mem_toSubmodule.1 hx)
-    exact Ideal.mem_homogeneousCore_of_homogeneous_of_mem ⟨i, hxi⟩ hxI
-  · classical
-    rw [← sum_support_decompose 𝒜 x]
-    exact sum_mem fun i _ ↦ Submodule.mem_iSup_of_mem i <| Subcomodule.mem_toSubmodule.2 <| hK.2
-      ⟨(decompose 𝒜 x i).property,
-        Ideal.toIdeal_homogeneousCore_le 𝒜 _ (HomogeneousIdeal.isHomogeneous _ i hx)⟩
-
-end HomogeneousCore
 
 end TauCeti.ComoduleAlgebra

@@ -260,6 +260,12 @@ noncomputable def mulLeftHom (a : A) (ha : a ∈ coinvariants R H A) :
     | tmul c h => simp
     | add x y hx hy => rw [map_add, hx, hy, mul_add]
 
+/-- The linear map of left multiplication by an invariant is left multiplication. -/
+@[simp]
+theorem mulLeftHom_toLinearMap (a : A) (ha : a ∈ coinvariants R H A) :
+    (mulLeftHom a ha).toLinearMap = LinearMap.mulLeft R a :=
+  (rfl)
+
 @[simp]
 theorem mulLeftHom_apply (a : A) (ha : a ∈ coinvariants R H A) (b : A) :
     mulLeftHom a ha b = a * b :=
@@ -274,6 +280,12 @@ noncomputable def mulRightHom (a : A) (ha : a ∈ coinvariants R H A) :
     ext b
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mulRight_apply, coact_mul,
       mem_coinvariants.1 ha, ← LinearMap.rTensor_def, LinearMap.rTensor_mulRight_apply]
+
+/-- The linear map of right multiplication by an invariant is right multiplication. -/
+@[simp]
+theorem mulRightHom_toLinearMap (a : A) (ha : a ∈ coinvariants R H A) :
+    (mulRightHom a ha).toLinearMap = LinearMap.mulRight R a :=
+  (rfl)
 
 @[simp]
 theorem mulRightHom_apply (a : A) (ha : a ∈ coinvariants R H A) (b : A) :

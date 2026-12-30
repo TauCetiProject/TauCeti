@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Equivariant
+import TauCeti.Algebra.Coalgebra.Comodule.Algebra.Grading
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 import TauCeti.LinearAlgebra.SymmetricAlgebra.FiniteType
 import TauCeti.RingTheory.FiniteType.AlgHom

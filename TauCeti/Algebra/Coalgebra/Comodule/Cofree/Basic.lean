@@ -158,8 +158,8 @@ end CoalgebraStruct
 
 variable [Coalgebra R C]
 
-/-- A vector whose coaction lies in the image of `p ⊗ C`, for a submodule `p`, lies in `p`. Over a
-flat coalgebra it even lies in a subcomodule contained in `p`
+/-- A vector whose coaction lies in the image of `p ⊗ C`, for a submodule `p`, lies in `p`. If
+`R` is a commutative ring and `C` is flat over `R`, it even lies in a subcomodule contained in `p`
 (`TauCeti.Subcomodule.mem_core_iff_coact_mem_range`). -/
 theorem mem_of_coact_mem_range [Comodule R C M] {p : Submodule R M} {m : M}
     (h : coact (R := R) (C := C) m ∈ LinearMap.range (p.subtype.rTensor C)) : m ∈ p := by
