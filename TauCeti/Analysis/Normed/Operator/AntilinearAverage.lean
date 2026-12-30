@@ -11,10 +11,10 @@ public import TauCeti.LinearAlgebra.Complex.LinearPart
 /-!
 # The antilinear average of a continuous endomorphism
 
-For continuous endomorphisms `A` and `B` of a real normed space, this file studies the average
-`(B + A B A) / 2`. When `A² = -1` it is the part of `B` that anticommutes with `A`, that is, the
-complex-antilinear part of `B` for the complex structure `A`. It is bounded linear in `B` and smooth
-in `A` and `B` together.
+For continuous endomorphisms `A` and `B` of a real topological vector space, this file studies the
+average `(B + A B A) / 2`. When `A² = -1` it is the part of `B` that anticommutes with `A`, that is,
+the complex-antilinear part of `B` for the complex structure `A`. It is linear in `B`. On a normed
+space it is bounded in `B` and smooth in `A` and `B` together.
 
 ## Main definitions
 
@@ -34,7 +34,10 @@ public noncomputable section
 
 namespace ContinuousLinearMap
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+section Topological
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [ContinuousConstSMul ℝ V]
 
 /-- The average `(B + A B A) / 2`. When `A² = -1` it is the part of `B` that anticommutes with
 `A` (`ContinuousLinearMap.antilinearAverage_mul_of_mul_self_eq_neg_one`). This is the
@@ -87,8 +90,11 @@ theorem antilinearAverage_smul (A : V →L[ℝ] V) (c : ℝ) (B : V →L[ℝ] V)
   coe_injective <| by
     simp only [toLinearMap_antilinearAverage, toLinearMap_smul, map_smul]
 
+end Topological
+
 /-- The average is bounded by the averaged endomorphism. -/
-theorem norm_antilinearAverage_le (A B : V →L[ℝ] V) :
+theorem norm_antilinearAverage_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (A B : V →L[ℝ] V) :
     ‖antilinearAverage A B‖ ≤ (1 + ‖A‖ ^ 2) * ‖B‖ := by
   have h : ‖A * B * A‖ ≤ ‖A‖ ^ 2 * ‖B‖ :=
     (norm_mul_le _ _).trans <| (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg A)).trans

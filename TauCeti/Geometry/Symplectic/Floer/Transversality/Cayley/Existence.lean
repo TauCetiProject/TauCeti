@@ -15,15 +15,18 @@ import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 # Regular Floer data exist in a symplectic vector space
 
 Let `H` be a smooth one-periodic Hamiltonian on a finite-dimensional complex inner product space
-`F`, with `ω = Im ⟪·, ·⟫`, whose one-periodic orbits in a compact set `C` are nondegenerate. Every
-smooth one-periodic family `J_t` of compatible complex structures can be perturbed, over a ball that
-contains the orbits, to a family `J'_t` for which all nonstationary connecting trajectories in `C`
-are regular: their linearized operators are onto `L²`. The orbits are finite in number, so one
-perturbation can be generic for every pair of them, and it can be taken small enough to define a
-compatible family.
+`F`, with `ω = Im ⟪·, ·⟫`. Suppose that the suspended Hamiltonian vector field is globally Lipschitz
+and that the one-periodic orbits in a compact set `C` are nondegenerate. Every smooth one-periodic
+family `J_t` of compatible complex structures can be perturbed, over a ball that contains the
+orbits, to a family `J'_t` for which all nonstationary connecting trajectories in `C` are regular:
+their linearized operators are onto `L²`. The orbits are finite in number, so one perturbation can
+be generic for every pair of them, and it can be taken small enough to define a compatible
+family.
 
-For Hamiltonians quadratic at infinity, all orbits lie in a ball and `J` can be kept unchanged
-outside a slightly larger one. The perturbed data satisfy the transversality assumptions of
+If `H` is equal to `a ‖x‖² + b(t)` outside a ball, where `a` is not an integer multiple of `π`, then
+all orbits lie in this ball, and `J` can be kept unchanged outside a slightly larger one. Suppose
+that moreover `J` is of contact type outside the ball, `Re ⟪x, J_t(x) v⟫ = -ω(x, v)`. The perturbed
+data satisfy the transversality assumptions of
 `TauCeti.SymplecticForm.floerMatrix_closedBall_mul_self_eq_zero`, so the Floer differential over
 `ℤ/2`, which counts the trajectories of index one, squares to zero.
 
@@ -32,7 +35,8 @@ outside a slightly larger one. The perturbed data satisfy the transversality ass
 * `TauCeti.SymplecticForm.exists_compatible_forall_surjective_floerSobolevOperator`: regular
   compatible structures exist.
 * `TauCeti.SymplecticForm.exists_compatible_floerMatrix_closedBall_mul_self_eq_zero`: for a
-  Hamiltonian quadratic at infinity there are regular data with `∂² = 0`.
+  Hamiltonian equal to `a ‖x‖² + b(t)` outside a ball, with `a` not an integer multiple of `π`, and
+  `J` of contact type there, there are regular data with `∂² = 0`.
 
 ## References
 
@@ -62,9 +66,9 @@ private theorem exists_mem_nhds_forall_compatible {K : Compacts (ℝ × F)}
     ∃ 𝒱 ∈ 𝓝 (0 : ω.CayleyCarrier K), ∀ b ∈ 𝒱, ∃ J' : ℝ → F → AlmostComplexStructure F,
       ContDiff ℝ (⊤ : ℕ∞) (fun q : ℝ × F ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap) ∧
       Periodic J' 1 ∧ (∀ t y, ω.Compatible (J' t y)) ∧
-      (∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + cayleyCoordinate J b (t, y)) ∧
-        (1 + cayleyCoordinate J b (t, y)) * (J' t y).toLinearMap.toContinuousLinearMap =
-          (1 - cayleyCoordinate J b (t, y)) * (J t y).toLinearMap.toContinuousLinearMap) ∧
+      (∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + carrierCayleyCoord J b (t, y)) ∧
+        (1 + carrierCayleyCoord J b (t, y)) * (J' t y).toLinearMap.toContinuousLinearMap =
+          (1 - carrierCayleyCoord J b (t, y)) * (J t y).toLinearMap.toContinuousLinearMap) ∧
       ∀ y, (∀ t, (t, y) ∉ K) → ∀ t, J' t y = J t y := by
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
   obtain ⟨ε, hε, h⟩ := exists_pos_forall_exists_compatible_one_add_mul_eq hJ hJper hJc K.isCompact
@@ -73,7 +77,7 @@ private theorem exists_mem_nhds_forall_compatible {K : Compacts (ℝ × F)}
   refine ⟨{b | B * ‖b‖ < ε}, (continuous_const.mul continuous_norm).continuousAt.eventually_lt
     continuousAt_const (by simpa using hε), fun b hb ↦ ?_⟩
   set Y := supportedInCarrierMap (ℝ × F) ω.skewEndomorphisms ⊤ K b
-  simp only [cayleyCoordinate_def]
+  simp only [carrierCayleyCoord_def]
   refine h (fun q ↦ (Y q : F →L[ℝ] F)) (ContDiff.comp (g := ω.skewEndomorphisms.subtypeL)
     (ContinuousLinearMap.contDiff _) Y.contDiff) ?_ (fun q ↦ (Y q).property) fun q ↦
       ((ContDiffMapSupportedIn.norm_apply_le_seminorm ℝ).trans (hB b)).trans hb.le

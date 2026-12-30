@@ -121,9 +121,9 @@ theorem mem_residual_setOf_forall_surjective_floerSobolevOperator
     (hJ' : ∀ b ∈ 𝒱, ContDiff ℝ 2 fun q : ℝ × F ↦
       (J' b q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJ'per : ∀ b ∈ 𝒱, Periodic (J' b) 1) (hJ'c : ∀ b ∈ 𝒱, ∀ t y, ω.Compatible (J' b t y))
-    (hunit : ∀ b ∈ 𝒱, ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + cayleyCoordinate J b (t, y)))
-    (hrel : ∀ b ∈ 𝒱, ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, (1 + cayleyCoordinate J b (t, y)) *
-      (J' b t y).toLinearMap.toContinuousLinearMap = (1 - cayleyCoordinate J b (t, y)) *
+    (hunit : ∀ b ∈ 𝒱, ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + carrierCayleyCoord J b (t, y)))
+    (hrel : ∀ b ∈ 𝒱, ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, (1 + carrierCayleyCoord J b (t, y)) *
+      (J' b t y).toLinearMap.toContinuousLinearMap = (1 - carrierCayleyCoord J b (t, y)) *
         (J t y).toLinearMap.toContinuousLinearMap)
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t) (hx₀p : Periodic x₀ 1)

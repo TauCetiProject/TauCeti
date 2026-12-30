@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Isolation
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.Translation
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 
 /-!
@@ -237,12 +238,9 @@ theorem memLp_floerJetCoeff (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     MemLp (ω.floerJetCoeff (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
       (fun p ↦ H p.2) u) ∞ stripMeasure := by
   obtain ⟨C, hC⟩ := h.exists_forall_norm_floerJetCoeff_le hH hHper hJ hJper hK hJt
-  have hg : ContDiff ℝ 2 fun p : (ℝ × ℝ) × V ↦ (p.1.2, p.2) := contDiff_fst.snd.prodMk contDiff_snd
-  have hc : Continuous (ω.floerJetCoeff
-      (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun p ↦ H p.2) u) :=
-    ω.continuous_floerJetCoeff (fun _ ↦ ((hJ.comp hg).of_le one_le_two).contDiffAt)
-      (fun _ ↦ contDiffAt_const) (fun _ ↦ (hH.comp hg).contDiffAt) (h.contDiff_nat 1)
-  exact memLp_top_of_bound (E := V × V × V →L[ℝ] V) hc.aestronglyMeasurable C (.of_forall hC)
+  exact memLp_top_of_bound (E := V × V × V →L[ℝ] V) (ω.continuous_floerJetCoeff_snd
+    (J := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap) (hJ.of_le one_le_two) hH
+      (h.contDiff_nat 1)).aestronglyMeasurable C (.of_forall hC)
 
 end SymplecticForm.IsConnectingTrajectory
 

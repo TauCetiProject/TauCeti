@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+import TauCeti.Geometry.Symplectic.AlmostComplex.AntilinearAverage
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Polar
 
@@ -24,11 +25,12 @@ Cayley ball that anticommute with `J₀` and are self-adjoint for the metric `σ
 projects an arbitrary endomorphism `C` of a tangent space onto these compatible directions.
 
 With `S` the `σ`-skew part `TauCeti.SmoothTwoForm.skewPartAt` of `C`, the compatible part
-`TauCeti.SmoothTwoForm.compatiblePart` is the average `(S + J₀ S J₀) / 2`
+`TauCeti.SmoothTwoForm.compatiblePart` is the average `(S + J₀ S J₀) / 2`, that is,
+`ContinuousLinearMap.antilinearAverage` for `J₀` and `S`
 (`TauCeti.SmoothTwoForm.compatiblePart_def`). For `σ` invariant under `J₀` (in particular for `J₀`
 compatible with `σ`), averaging a `σ`-skew endomorphism with its conjugate by `J₀` lands in the
 compatible tangent space `TauCeti.SymplecticForm.compatibleTangentSpace` of the fibre
-(`TauCeti.SymplecticForm.Invariant.add_mul_mul_mem_compatibleTangentSpace_of_skew`), so the
+(`TauCeti.SymplecticForm.Invariant.antilinearAverage_mem_compatibleTangentSpace`), so the
 compatible part lies there
 (`TauCeti.SmoothTwoForm.IsNondegenerate.compatiblePart_mem_compatibleTangentSpace`). Hence it
 anticommutes with `J₀` (`TauCeti.SmoothTwoForm.IsNondegenerate.compatiblePart_mul_eq_neg_mul`), is
@@ -104,8 +106,7 @@ Cayley ball form the compatible Cayley ball, the Cayley coordinates of the struc
 with `σ`. -/
 def compatiblePart (σ : SmoothTwoForm I M) (J₀ : SmoothAlmostComplexStructure I M) (x : M)
     (C : TangentSpace I x →L[ℝ] TangentSpace I x) : TangentSpace I x →L[ℝ] TangentSpace I x :=
-  (2⁻¹ : ℝ) • (σ.skewPartAt x C +
-    (J₀.toEndomorphism x).comp ((σ.skewPartAt x C).comp (J₀.toEndomorphism x)))
+  (J₀.toEndomorphism x).antilinearAverage (σ.skewPartAt x C)
 
 omit [FiniteDimensional ℝ E] in
 /-- The defining formula of the compatible part: the average `(S + J₀ S J₀) / 2` of the `σ`-skew
@@ -113,27 +114,23 @@ part `S` of `C` with its conjugate by `J₀`. -/
 theorem compatiblePart_def (σ : SmoothTwoForm I M) (J₀ : SmoothAlmostComplexStructure I M)
     (x : M) (C : TangentSpace I x →L[ℝ] TangentSpace I x) :
     σ.compatiblePart J₀ x C = (2⁻¹ : ℝ) • (σ.skewPartAt x C +
-      (J₀.toEndomorphism x).comp ((σ.skewPartAt x C).comp (J₀.toEndomorphism x))) :=
-  (rfl)
+      (J₀.toEndomorphism x).comp ((σ.skewPartAt x C).comp (J₀.toEndomorphism x))) := by
+  rw [compatiblePart, ContinuousLinearMap.antilinearAverage_def, mul_assoc,
+    ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def]
 
 omit [FiniteDimensional ℝ E] in
 /-- The compatible part is additive. -/
 theorem compatiblePart_add (σ : SmoothTwoForm I M) (J₀ : SmoothAlmostComplexStructure I M)
     (x : M) (C D : TangentSpace I x →L[ℝ] TangentSpace I x) :
     σ.compatiblePart J₀ x (C + D) = σ.compatiblePart J₀ x C + σ.compatiblePart J₀ x D := by
-  rw [compatiblePart, compatiblePart, compatiblePart, σ.skewPartAt_add, ← smul_add]
-  congr 1
-  simp only [ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add]
-  abel
+  simp only [compatiblePart, σ.skewPartAt_add, ContinuousLinearMap.antilinearAverage_add]
 
 omit [FiniteDimensional ℝ E] in
 /-- The compatible part commutes with scalar multiplication. -/
 theorem compatiblePart_smul (σ : SmoothTwoForm I M) (J₀ : SmoothAlmostComplexStructure I M)
     (x : M) (a : ℝ) (C : TangentSpace I x →L[ℝ] TangentSpace I x) :
     σ.compatiblePart J₀ x (a • C) = a • σ.compatiblePart J₀ x C := by
-  rw [compatiblePart, compatiblePart, σ.skewPartAt_smul, smul_comm a]
-  congr 1
-  simp only [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, smul_add]
+  simp only [compatiblePart, σ.skewPartAt_smul, ContinuousLinearMap.antilinearAverage_smul]
 
 omit [FiniteDimensional ℝ E] in
 /-- The compatible part of zero is zero. -/
@@ -152,11 +149,9 @@ theorem IsNondegenerate.compatiblePart_mem_compatibleTangentSpace
     (h₀ : (hσ.symplecticFormAt x).Invariant (J₀.almostComplexStructureAt x))
     (C : TangentSpace I x →L[ℝ] TangentSpace I x) :
     (σ.compatiblePart J₀ x C).toLinearMap ∈
-      (hσ.symplecticFormAt x).compatibleTangentSpace (J₀.almostComplexStructureAt x) := by
-  have h := h₀.add_mul_mul_mem_compatibleTangentSpace_of_skew
-    (hσ.skewPartAt_skew x C)
-  rw [SmoothAlmostComplexStructure.almostComplexStructureAt_toLinearMap] at h
-  exact Submodule.smul_mem _ (2⁻¹ : ℝ) h
+      (hσ.symplecticFormAt x).compatibleTangentSpace (J₀.almostComplexStructureAt x) :=
+  h₀.antilinearAverage_mem_compatibleTangentSpace
+    (J₀.almostComplexStructureAt_toLinearMap x).symm (hσ.skewPartAt_skew x C)
 
 include hσ in
 /-- **The compatible part fixes the compatible directions**: an endomorphism that anticommutes
@@ -176,7 +171,7 @@ theorem IsNondegenerate.compatiblePart_of_mul_eq_neg_mul
     simp only [IsNondegenerate.symplecticFormAt_apply, ← flat_apply]
     linarith
   ext v
-  simp only [compatiblePart, hS, smul_apply, add_apply, ContinuousLinearMap.comp_apply, hCJ,
+  simp only [compatiblePart_def, hS, smul_apply, add_apply, ContinuousLinearMap.comp_apply, hCJ,
     map_neg, SmoothAlmostComplexStructure.apply_apply, neg_neg]
   module
 
@@ -267,7 +262,7 @@ theorem IsNondegenerate.compatiblePart_smulRight_flat_apply (u w : TangentSpace 
     ring
   have h0 : σ.flat x (J₀.toEndomorphism x u) (J₀.toEndomorphism x u) = 0 := by
     rw [flat_apply, SmoothBundleForm.eval₂_self]
-  simp only [compatiblePart, smul_apply, add_apply, ContinuousLinearMap.comp_apply, hS, h0,
+  simp only [compatiblePart_def, smul_apply, add_apply, ContinuousLinearMap.comp_apply, hS, h0,
     zero_smul, zero_add, map_smul, SmoothAlmostComplexStructure.apply_apply]
   module
 
@@ -301,7 +296,7 @@ theorem IsNondegenerate.contMDiff_compatiblePart (hσ : σ.IsNondegenerate)
             (p.snd.comp (J₀.toEndomorphism p.proj))))) :=
     contMDiff_const.smul_totalSpace
       (hC.add_sectionAlong (hJ.clm_bundle_comp (hC.clm_bundle_comp hJ)))
-  exact hA.comp hσ.contMDiff_skewPartAt
+  simpa only [compatiblePart_def, Function.comp_def] using hA.comp hσ.contMDiff_skewPartAt
 
 end SmoothTwoForm
 

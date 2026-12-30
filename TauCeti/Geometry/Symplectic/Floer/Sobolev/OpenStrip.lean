@@ -12,12 +12,12 @@ import TauCeti.Topology.Algebra.Order.Floor
 # The Sobolev realization on maps supported in the open strip
 
 The open strip `ℝ × (0, 1)` is a fundamental domain of the cylinder `ℝ × S¹`, up to a null set. A
-map `ξ` with compact support in it extends to the cylinder by periodization, and the Sobolev
-realization `TauCeti.SymplecticForm.floerSobolevOperator` of the linearized Floer operator sends
-this extension to `D_u ξ`
-(`TauCeti.SymplecticForm.exists_floerSobolevOperator_ae_eq_floerLinearization`). So a covector field
-that annihilates the range of the realization is a weak solution of the adjoint equation on the open
-strip (`TauCeti.SymplecticForm.integral_floerLinearization_eq_zero_of_ae_eq`).
+map `ξ` with compact support in it extends to the cylinder by periodization, so `D_u ξ` lies in the
+range of the Sobolev realization `TauCeti.SymplecticForm.floerSobolevOperator` of the linearized
+Floer operator (`TauCeti.SymplecticForm.exists_floerSobolevOperator_ae_eq_floerLinearization`). So a
+covector field that annihilates the range of the realization is a weak solution of the adjoint
+equation on the open strip
+(`TauCeti.SymplecticForm.integral_floerLinearization_eq_zero_of_ae_eq`).
 -/
 
 public section
@@ -34,9 +34,9 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **The realization on maps supported in the open strip.** For a smooth map `ξ` with compact
-support in the open strip `ℝ × (0, 1)`, some element of `W^{1,p}(ℝ × S¹, V)`, the periodization of
-`ξ`, is sent to `D_u ξ` by the Sobolev realization of the linearized Floer operator, when the
-coefficients of `D_u` are essentially bounded on the cylinder. -/
+support in the open strip `ℝ × (0, 1)`, `D_u ξ` lies in the range of the Sobolev realization of the
+linearized Floer operator on `W^{1,p}(ℝ × S¹, V)`, when the coefficients of `D_u` are essentially
+bounded on the cylinder. The preimage found in the proof is the periodization of `ξ`. -/
 theorem exists_floerSobolevOperator_ae_eq_floerLinearization
     (hM : MemLp (ω.floerJetCoeff J Ks Kt u) ∞ stripMeasure) {ξ : ℝ × ℝ → V} (hξ : ContDiff ℝ 2 ξ)
     (hξc : HasCompactSupport ξ) (hξΩ : tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1) :

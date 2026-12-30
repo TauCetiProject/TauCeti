@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.Analysis.Convex.Uniform.Space
 import TauCeti.Analysis.Calculus.ContDiff.LinearIsometry
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
-import TauCeti.Geometry.Symplectic.Floer.Linearization.Unperturbed
+import TauCeti.Geometry.Symplectic.Floer.Linearization.ZeroLeft
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.OpenStrip
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Cokernel
 import TauCeti.Geometry.Symplectic.Floer.Transversality.RegularPoint
@@ -23,11 +23,15 @@ import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 Let `𝓕(ξ, b)` be the universal Floer section `TauCeti.SymplecticForm.cayleyFloerSection`, on pairs
 of a map `ξ ∈ W^{1,p}` and a perturbation `b` of the complex structure `J` with support in a compact
 set `K ⊆ (0, 1) × V`. This file proves that `𝓕` is a submersion at the zeros `(ξ, b)` given by the
-solutions `u = w + ξ` of the Floer equation that are not stationary, converge to loops at both ends
-and have a graph `(t, u(s, t))` meeting the interior of `K`, whenever the linearized operator `D_u`
-is Fredholm and the norm of `V` is uniformly convex, as that of an inner product space is.
+solutions `u = w + ξ` of the Floer equation of a family `J'` that are not stationary, converge to
+loops at both ends and have a graph `(t, u(s, t))` meeting the interior of `K`. Here `C` is the
+Cayley coordinate of `b`, the operator `1 + C` is assumed to be invertible, and `J'` is the family
+defined by `(1 + C) J' = (1 - C) J`, assumed to be tamed by `ω`. Both assumptions hold for small
+`b`, but can fail for large `b`. The linearized operator `D_u` is assumed to be Fredholm with
+essentially bounded coefficients, and the norm of `V` uniformly convex, as that of an inner product
+space is.
 
-The derivative in `ξ` is `D_u` up to the invertible operator of multiplication by `1 + C`, so its
+Since `1 + C` is invertible, the derivative in `ξ` is `D_u` up to an invertible operator, so its
 range is closed of finite codimension, and it is enough that every covector field `θ` in the dual
 Lebesgue space that annihilates the range of the derivative vanishes. Testing `θ` on `D_u ξ` and on
 the variations of the complex structure puts `θ` in the weak cokernel of
@@ -149,13 +153,13 @@ private theorem isOpen_nonempty_regularPoints
 
 /-- The multiplier `1 + C` is invertible everywhere when it is over `[0, 1]`; elsewhere it is `1`.
 -/
-private theorem isUnit_one_add_cayleyCoordinate (hK₀ : (K : Set (ℝ × V)) ⊆ Ioo 0 1 ×ˢ univ)
+private theorem isUnit_one_add_carrierCayleyCoord (hK₀ : (K : Set (ℝ × V)) ⊆ Ioo 0 1 ×ˢ univ)
     {b : ω.CayleyCarrier K}
-    (hunit : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + cayleyCoordinate J b (t, y))) (q : ℝ × V) :
-    IsUnit (1 + cayleyCoordinate J b q) := by
+    (hunit : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + carrierCayleyCoord J b (t, y))) (q : ℝ × V) :
+    IsUnit (1 + carrierCayleyCoord J b q) := by
   by_cases hq : q.1 ∈ Icc (0 : ℝ) 1
   · exact hunit _ hq _
-  · simp [cayleyCoordinate_eq_zero_of_notMem (J := J) b fun h ↦
+  · simp [carrierCayleyCoord_eq_zero_of_notMem (J := J) b fun h ↦
       hq (Ioo_subset_Icc_self (hK₀ h).1)]
 
 /-- A smooth field of skew endomorphisms supported in `K` is an element of `𝓓_K`. -/
@@ -167,33 +171,34 @@ private theorem exists_contDiffMapSupportedIn_eq {Y : ℝ × V → V →L[ℝ] V
     fun _ hq ↦ hYK (subset_closure fun h ↦ hq (Subtype.ext h)), fun _ ↦ rfl⟩
 
 /-- The multiplier `1 + C` is continuous. -/
-private theorem continuous_one_add_cayleyCoordinate
+private theorem continuous_one_add_carrierCayleyCoord
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
-    (b : ω.CayleyCarrier K) : Continuous fun q : ℝ × V ↦ 1 + cayleyCoordinate J b q :=
-  continuous_const.add ((contDiff_cayleyCoordinate hJ).continuous.comp (Continuous.prodMk_right b))
+    (b : ω.CayleyCarrier K) : Continuous fun q : ℝ × V ↦ 1 + carrierCayleyCoord J b q :=
+  continuous_const.add
+    ((contDiff_carrierCayleyCoord hJ).continuous.comp (Continuous.prodMk_right b))
 
 /-- The inverse of the multiplier `1 + C` is continuous. -/
-private theorem continuous_inverse_one_add_cayleyCoordinate
+private theorem continuous_inverse_one_add_carrierCayleyCoord
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hK₀ : (K : Set (ℝ × V)) ⊆ Ioo 0 1 ×ˢ univ) {b : ω.CayleyCarrier K}
-    (hunit : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + cayleyCoordinate J b (t, y))) :
-    Continuous fun q : ℝ × V ↦ Ring.inverse (1 + cayleyCoordinate J b q) :=
+    (hunit : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + carrierCayleyCoord J b (t, y))) :
+    Continuous fun q : ℝ × V ↦ Ring.inverse (1 + carrierCayleyCoord J b q) :=
   continuous_iff_continuousAt.2 fun q ↦ by
-    obtain ⟨a, ha⟩ := isUnit_one_add_cayleyCoordinate hK₀ hunit q
+    obtain ⟨a, ha⟩ := isUnit_one_add_carrierCayleyCoord hK₀ hunit q
     exact ContinuousAt.comp (g := Ring.inverse) (ha ▸ NormedRing.inverse_continuousAt a)
-      (continuous_one_add_cayleyCoordinate hJ b).continuousAt
+      (continuous_one_add_carrierCayleyCoord hJ b).continuousAt
 
 /-- Multiplication by `1 + C` along `u` is an invertible operator of `Lᵖ`. -/
 private theorem exists_isInvertible_ae_eq [Fact (1 ≤ p)]
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hK₀ : (K : Set (ℝ × V)) ⊆ Ioo 0 1 ×ˢ univ) {b : ω.CayleyCarrier K}
-    (hunit : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + cayleyCoordinate J b (t, y)))
+    (hunit : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + carrierCayleyCoord J b (t, y)))
     {u : ℝ × ℝ → V} (hu : Continuous u) {r : ℝ} (hr : ∀ z, ‖u z‖ ≤ r) :
     ∃ M : Lp V p stripMeasure →L[ℝ] Lp V p stripMeasure, M.IsInvertible ∧
-      ∀ f, M f =ᵐ[stripMeasure] fun z ↦ (1 + cayleyCoordinate J b (z.2, u z)) (f z) := by
-  have hBc := continuous_one_add_cayleyCoordinate hJ b
-  have hBu := isUnit_one_add_cayleyCoordinate hK₀ hunit
-  have hBi := continuous_inverse_one_add_cayleyCoordinate hJ hK₀ hunit
+      ∀ f, M f =ᵐ[stripMeasure] fun z ↦ (1 + carrierCayleyCoord J b (z.2, u z)) (f z) := by
+  have hBc := continuous_one_add_carrierCayleyCoord hJ b
+  have hBu := isUnit_one_add_carrierCayleyCoord hK₀ hunit
+  have hBi := continuous_inverse_one_add_carrierCayleyCoord hJ hK₀ hunit
   have hmem {g : ℝ × V → V →L[ℝ] V} (hg : Continuous g) :
       MemLp (fun z ↦ g (z.2, u z)) ∞ stripMeasure :=
     (exists_ae_norm_comp_graph_le hg hr).elim fun C hC ↦
@@ -239,11 +244,13 @@ private theorem memLp_cayleyDefect
       simpa only [floerOperator_zero_left, LinearMap.coe_toContinuousLinearMap'] using hF z
     rw [eq_neg_of_add_eq_zero_left hF', map_neg]
     simp
-  have h₃ : ‖τ‖ ≤ N' * ‖fderiv ℝ u z (1, 0)‖ := hτ ▸ ContinuousLinearMap.le_of_opNorm_le
-    (J' z.2 (u z)).toLinearMap.toContinuousLinearMap h₂ _
-  have h₄ : ‖J z.2 (u z) τ‖ ≤ N * (N' * ‖fderiv ℝ u z (1, 0)‖) :=
-    ((J z.2 (u z)).toLinearMap.toContinuousLinearMap.le_of_opNorm_le h₁ _).trans
-      (mul_le_mul_of_nonneg_left h₃ ((norm_nonneg _).trans h₁))
+  have h₃ : ‖τ‖ ≤ N' * ‖fderiv ℝ u z (1, 0)‖ := by
+    simpa only [hτ, LinearMap.coe_toContinuousLinearMap'] using
+      ContinuousLinearMap.le_of_opNorm_le _ h₂ (fderiv ℝ u z (1, 0))
+  have h₄ : ‖J z.2 (u z) τ‖ ≤ N * ‖τ‖ := by
+    simpa only [LinearMap.coe_toContinuousLinearMap'] using
+      ContinuousLinearMap.le_of_opNorm_le _ h₁ τ
+  have h₅ := h₄.trans (mul_le_mul_of_nonneg_left h₃ ((norm_nonneg _).trans h₁))
   linarith [norm_sub_le (fderiv ℝ u z (1, 0)) (J z.2 (u z) τ)]
 
 omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
@@ -263,7 +270,7 @@ theorem exists_isInvertible_fderiv_cayleyFloerSection_comp_inl_eq [Fact (1 ≤ p
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hK₀ : (K : Set (ℝ × V)) ⊆ Ioo 0 1 ×ˢ univ)
     {b : ω.CayleyCarrier K}
-    (hunit : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + cayleyCoordinate J b (t, y)))
+    (hunit : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + carrierCayleyCoord J b (t, y)))
     {u : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u)
     (hJ' : ContDiff ℝ 1 fun q : ℝ × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hF : ∀ z, ω.floerOperator (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
@@ -273,20 +280,20 @@ theorem exists_isInvertible_fderiv_cayleyFloerSection_comp_inl_eq [Fact (1 ≤ p
     (hT : T =ᵐ[stripMeasure] fun z ↦
       fderiv ℝ w z (0, 1) - ω.hamiltonianVectorField (H z.2) (w z))
     {x : CylinderSobolev.W1p V p} (hux : ∀ z, u z = w z + continuousValue p x z)
-    (hrel : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, (1 + cayleyCoordinate J b (t, y)) *
-      (J' t y).toLinearMap.toContinuousLinearMap = (1 - cayleyCoordinate J b (t, y)) *
+    (hrel : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, (1 + carrierCayleyCoord J b (t, y)) *
+      (J' t y).toLinearMap.toContinuousLinearMap = (1 - carrierCayleyCoord J b (t, y)) *
         (J t y).toLinearMap.toContinuousLinearMap)
     (hM : MemLp (ω.floerJetCoeff (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun z ↦ H z.2) u) ∞ stripMeasure) :
     ∃ M : Lp V p stripMeasure →L[ℝ] Lp V p stripMeasure, M.IsInvertible ∧
-      (∀ f, M f =ᵐ[stripMeasure] fun z ↦ (1 + cayleyCoordinate J b (z.2, u z)) (f z)) ∧
+      (∀ f, M f =ᵐ[stripMeasure] fun z ↦ (1 + carrierCayleyCoord J b (z.2, u z)) (f z)) ∧
       (fderiv ℝ (cayleyFloerSection J H w S T) (x, b)).comp (.inl ℝ _ _) =
         M ∘L ω.floerSobolevOperator p (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
           (fun _ _ ↦ 0) (fun z ↦ H z.2) u := by
   obtain ⟨M, hMi, hMae⟩ := exists_isInvertible_ae_eq (p := p) hJ hK₀ hunit hu.continuous
     (norm_le_of_eq_add hux)
   exact ⟨M, hMi, hMae, ContinuousLinearMap.ext fun η ↦ Lp.ext <|
-    (fderiv_cayleyFloerSection_inl_ae hJ hH h2p hpt hw hS hT hu hux hJ' hrel hF
+    (fderiv_cayleyFloerSection_apply_inl_ae hJ hH h2p hpt hw hS hT hu hux hJ' hrel hF
       hM η).trans (hMae _).symm⟩
 
 section Main
@@ -295,7 +302,7 @@ variable [Fact (1 ≤ p)]
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJc : ∀ t y, ω.Compatible (J t y)) (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
     (hK₀ : (K : Set (ℝ × V)) ⊆ Ioo 0 1 ×ˢ univ) {b : ω.CayleyCarrier K}
-    (hunit : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + cayleyCoordinate J b (t, y)))
+    (hunit : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, IsUnit (1 + carrierCayleyCoord J b (t, y)))
     {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u)
     (hJ' : ContDiff ℝ 2 fun q : ℝ × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJ't : ∀ t y, ω.Tames (J' t y))
@@ -312,17 +319,17 @@ derivatives of the universal section, in the map and in the perturbation, is zer
 private theorem ae_eq_zero_of_integral_stripMeasure {θ : ℝ × ℝ → V →L[ℝ] ℝ} {q : ℝ≥0∞}
     (hq : 1 < q) (hθ : MemLp θ q stripMeasure) {r : ℝ} (hr : ∀ z, ‖u z‖ ≤ r)
     (h₁ : ∀ ξ : ℝ × ℝ → V, ContDiff ℝ (⊤ : ℕ∞) ξ → HasCompactSupport ξ →
-      tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1 → ∫ z, θ z ((1 + cayleyCoordinate J b (z.2, u z))
+      tsupport ξ ⊆ univ ×ˢ Ioo (0 : ℝ) 1 → ∫ z, θ z ((1 + carrierCayleyCoord J b (z.2, u z))
         (ω.floerLinearization (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
           (fun _ _ ↦ 0) (fun z ↦ H z.2) u ξ z)) ∂stripMeasure = 0)
     (h₂ : ∀ Y : 𝓓_{K}(ℝ × V, ω.skewEndomorphisms),
       ∫ z, θ z (antilinearAverage (J z.2 (u z)).toLinearMap.toContinuousLinearMap
         (Y (z.2, u z) : V →L[ℝ] V) (ω.cayleyDefect J H u z)) ∂stripMeasure = 0) :
     θ =ᵐ[stripMeasure] 0 := by
-  set B : ℝ × ℝ → V →L[ℝ] V := fun z ↦ 1 + cayleyCoordinate J b (z.2, u z)
-  have hBc := continuous_one_add_cayleyCoordinate hJ b
+  set B : ℝ × ℝ → V →L[ℝ] V := fun z ↦ 1 + carrierCayleyCoord J b (z.2, u z)
+  have hBc := continuous_one_add_carrierCayleyCoord hJ b
   have hB : Continuous B := hBc.comp (continuous_snd.prodMk hu.continuous)
-  have hBu (z : ℝ × ℝ) : IsUnit (B z) := isUnit_one_add_cayleyCoordinate hK₀ hunit _
+  have hBu (z : ℝ × ℝ) : IsUnit (B z) := isUnit_one_add_carrierCayleyCoord hK₀ hunit _
   obtain ⟨hUo, hUne⟩ := isOpen_nonempty_regularPoints
     (hJ'.of_le one_le_two) (hH.of_le (WithTop.coe_le_coe.2 le_top)) hu hF hxm hxp hm hp hne
     isOpen_interior hC
@@ -341,14 +348,14 @@ private theorem ae_eq_zero_of_integral_stripMeasure {θ : ℝ × ℝ → V →L[
       (A := fun z ↦ Ring.inverse (B z)) (Ω := univ ×ˢ Ioo (0 : ℝ) 1) (W := interior K)
       (U := Floer.regularPoints u xm xp ∩ (fun z ↦ (z.2, u z)) ⁻¹' interior K)
       hJ hJc hJ' hJ't
-      (hH.of_le (WithTop.coe_le_coe.2 le_top)) hu hF (hlim hxm hm) (hlim hxp hp)
+      (hH.of_le (WithTop.coe_le_coe.2 le_top)) hu (hlim hxm hm) (hlim hxp hp)
       (isOpen_univ.prod isOpen_Ioo) (isPreconnected_univ.prod isPreconnected_Ioo) hq
       (η := fun z ↦ θ z ∘L B z) (MemLp.memLpLoc (by rwa [← stripMeasure_eq_restrict_univ_prod_Ioo]))
       (fun ξ hξ hξc hξΩ ↦ ?_) hUo hUne
-      (fun z hz ↦ ⟨mem_univ _, (hK₀ (interior_subset hz.2)).1⟩) inter_subset_left
+      (fun z hz ↦ ⟨mem_univ _, (hK₀ (interior_subset hz.2)).1⟩) inter_subset_left (fun z _ ↦ hF z)
       (fun z hz ↦ isOpen_interior.mem_nhds hz.2)
-      ((continuous_inverse_one_add_cayleyCoordinate hJ hK₀ hunit).comp
-        (continuous_snd.prodMk hu.continuous)) (fun z ↦ (hBu z).ringInverse)
+      ((continuous_inverse_one_add_carrierCayleyCoord hJ hK₀ hunit).comp
+        (continuous_snd.prodMk hu.continuous)).continuousOn (fun z _ ↦ (hBu z).ringInverse)
       fun Y hY _ hYK hYs ↦ ?_
     · exact integral_floerLinearization_eq_zero_of_ae_eq hξΩ (EventuallyEq.refl _ _)
         (h₁ ξ hξ hξc hξΩ)
@@ -383,8 +390,8 @@ theorem surjective_fderiv_cayleyFloerSection [UniformConvexSpace V] (h2p : 2 < p
     (hT : T =ᵐ[stripMeasure] fun z ↦
       fderiv ℝ w z (0, 1) - ω.hamiltonianVectorField (H z.2) (w z))
     {x : CylinderSobolev.W1p V p} (hux : ∀ z, u z = w z + continuousValue p x z)
-    (hrel : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, (1 + cayleyCoordinate J b (t, y)) *
-      (J' t y).toLinearMap.toContinuousLinearMap = (1 - cayleyCoordinate J b (t, y)) *
+    (hrel : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y, (1 + carrierCayleyCoord J b (t, y)) *
+      (J' t y).toLinearMap.toContinuousLinearMap = (1 - carrierCayleyCoord J b (t, y)) *
         (J t y).toLinearMap.toContinuousLinearMap)
     (hM : MemLp (ω.floerJetCoeff (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun z ↦ H z.2) u) ∞ stripMeasure)
@@ -424,9 +431,9 @@ theorem surjective_fderiv_cayleyFloerSection [UniformConvexSpace V] (h2p : 2 < p
       (continuous_snd.prodMk hu.continuous) hN
       ((Lp.memLp θ).norm.integrable_mul hw₀.norm) (fun c ↦ ?_) Y
     refine (integral_congr_ae ?_).trans (h₂ _ ⟨c, rfl⟩)
-    filter_upwards [fderiv_cayleyFloerSection_inr_ae (b := b) hJ hH h2p hpt hw hS hT hu1 hux c]
-      with z hz
-    rw [hz, cayleyCoordinate_def]
+    filter_upwards
+      [fderiv_cayleyFloerSection_apply_inr_ae (b := b) hJ hH h2p hpt hw hS hT hu1 hux c] with z hz
+    rw [hz, carrierCayleyCoord_def]
     simp only [Submodule.subtypeL_apply, Function.comp_apply]
 
 end Main

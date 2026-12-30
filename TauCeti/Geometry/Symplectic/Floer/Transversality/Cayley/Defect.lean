@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
-import TauCeti.Geometry.Symplectic.Floer.Linearization.Unperturbed
+import TauCeti.Geometry.Symplectic.Floer.Linearization.ZeroLeft
 
 /-!
 # The Cayley defect of a solution of the Floer equation
@@ -85,7 +85,10 @@ theorem continuous_cayleyDefect
   have hg : Continuous fun z : ℝ × ℝ ↦ (z.2, u z) := continuous_snd.prodMk hu.continuous
   have hdu (e : ℝ × ℝ) : Continuous fun z ↦ fderiv ℝ u z e :=
     (hu.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  exact (hdu _).sub ((hJ.comp hg).clm_apply
-    ((hdu _).sub ((ω.continuous_uncurry_hamiltonianVectorField hH).comp hg)))
+  have h := (hdu (1, 0)).sub ((hJ.comp hg).clm_apply
+    ((hdu (0, 1)).sub ((ω.continuous_uncurry_hamiltonianVectorField hH).comp hg)))
+  refine h.congr fun z ↦ ?_
+  simp only [cayleyDefect_def, Pi.sub_apply, Function.comp_apply, uncurry_apply_pair,
+    LinearMap.coe_toContinuousLinearMap']
 
 end TauCeti.SymplecticForm

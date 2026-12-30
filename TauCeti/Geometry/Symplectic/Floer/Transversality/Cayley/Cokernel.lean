@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Cayley.Perturbation
+public import TauCeti.Analysis.Normed.Operator.AntilinearAverage
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Cayley.Defect
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.WeakCokernel
+public import TauCeti.Geometry.Symplectic.SkewEndomorphism
+import TauCeti.Geometry.Symplectic.AlmostComplex.AntilinearAverage
 
 /-!
 # Localized Cayley variations detect the cokernel of the linearized Floer operator
@@ -55,13 +57,13 @@ private theorem eq_zero_of_mem_regularPoints
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJc : ∀ t y, ω.Compatible (J t y)) (hJ't : ∀ t y, ω.Tames (J' t y))
     (hH : ContDiff ℝ 3 (uncurry H)) (hu : ContDiff ℝ 1 u)
-    (hF : ∀ z, ω.floerOperator (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun z ↦ H z.2) u z = 0) {xm xp : ℝ → V}
-    (hm : ∀ t, Tendsto u (atBot ×ˢ 𝓝 t) (𝓝 (xm t)))
+    {xm xp : ℝ → V} (hm : ∀ t, Tendsto u (atBot ×ˢ 𝓝 t) (𝓝 (xm t)))
     (hp : ∀ t, Tendsto u (atTop ×ˢ 𝓝 t) (𝓝 (xp t))) {η' : ℝ × ℝ → V →L[ℝ] ℝ} {z₀ : ℝ × ℝ}
+    (hF : ω.floerOperator (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun z ↦ H z.2) u z₀ = 0)
     (hz₀ : z₀ ∈ Floer.regularPoints u xm xp) (hη' : ∀ᶠ z in 𝓝 z₀, ContinuousAt η' z)
-    {W : Set (ℝ × V)} (hW : W ∈ 𝓝 (z₀.2, u z₀)) {A : ℝ × ℝ → V →L[ℝ] V} (hA : Continuous A)
-    (hAu : IsUnit (A z₀))
+    {W : Set (ℝ × V)} (hW : W ∈ 𝓝 (z₀.2, u z₀)) {A : ℝ × ℝ → V →L[ℝ] V}
+    (hA : ∀ᶠ z in 𝓝 z₀, ContinuousAt A z) (hAu : IsUnit (A z₀))
     (hY : ∀ Y : ℝ × V → V →L[ℝ] V, ContDiff ℝ (⊤ : ℕ∞) Y → HasCompactSupport Y → tsupport Y ⊆ W →
       (∀ p, Y p ∈ ω.skewEndomorphisms) →
         ∫ z, η' z (A z (antilinearAverage (J z.2 (u z)).toLinearMap.toContinuousLinearMap
@@ -75,10 +77,10 @@ private theorem eq_zero_of_mem_regularPoints
     (.of_forall fun z ↦ (continuous_snd.prodMk hu.continuous).continuousAt)
     (.of_forall fun z ↦
       (continuous_cayleyDefect hJ.continuous (hH.of_le (by norm_num)) hu).continuousAt)
-    (hη'.mono fun z hz ↦ hz.clm_comp hA.continuousAt)
+    ((hη'.and hA).mono fun z hz ↦ hz.1.clm_comp hz.2)
     (comap_nhds_le_nhds_of_forall_slice_eq_imp_eq (fun _ ↦ hu.continuous.continuousAt)
       (hm z₀.2) (hp z₀.2) hzm hzp hzs)
-    (cayleyDefect_ne_zero_of_floerOperator_eq_zero (hJc _ _).tames (hJ't _ _) (hF z₀)
+    (cayleyDefect_ne_zero_of_floerOperator_eq_zero (hJc _ _).tames (hJ't _ _) hF
       (by simpa [stdComplexLineReal_eq] using hd)) hW fun Y hY₁ hY₂ hY₃ hY₄ ↦ by
         refine (integral_congr_ae (.of_forall fun z ↦ ?_)).trans (hY Y hY₁ hY₂ hY₃ fun p ↦
           mem_skewEndomorphisms.2 (mem_compatibleTangentSpace.1 (hY₄ p)).2)
@@ -92,25 +94,24 @@ private theorem eq_zero_of_mem_regularPoints
 
 /-- **Localized Cayley variations kill the weak cokernel.** Let `J` be a smooth family of structures
 compatible with `ω`, `J'` a `C²` family of structures tamed by `ω`, and `H` a `C³` Hamiltonian. Let
-`u` be a `C²` solution of the Floer equation of `(J', H)` such that `u(s, t')` tends to `xm(t)` as
-`s → -∞` and `t' → t`, and to `xp(t)` as `s → +∞` and `t' → t`. Let `Ω` be a connected open subset
-of the plane, and `η` a covector field, locally `L^q` on `Ω`, `q > 1`, annihilating `D_u ξ`, for the
-structures `J'`, for every smooth `ξ` compactly supported in `Ω`.
+`u` be a `C²` map of the plane such that `u(s, t')` tends to `xm(t)` as `s → -∞` and `t' → t`, and
+to `xp(t)` as `s → +∞` and `t' → t`. Let `Ω` be a connected open subset of the plane, and `η` a
+covector field, locally `L^q` on `Ω`, `q > 1`, annihilating `D_u ξ`, for the structures `J'`, for
+every smooth `ξ` compactly supported in `Ω`.
 
 Let `U ⊆ Ω` be a nonempty open set of regular points of `u` relative to `xm` and `xp`
-(`TauCeti.Floer.regularPoints`), over which `W` is a neighbourhood of the graph `(t, u(s, t))`, and
-suppose that the field `η ∘ A`, for a continuous family `A` of invertible endomorphisms, annihilates
-the first-order changes `C (∂_s u - J (∂_t u - X_H(u)))`, with `C = (Y + J Y J) / 2`, for all smooth
-compactly supported fields `Y` of `ω`-skew endomorphisms with support in `W`. Then `η = 0` almost
-everywhere on `Ω`. -/
+(`TauCeti.Floer.regularPoints`), on which `u` solves the Floer equation of `(J', H)` and over which
+`W` is a neighbourhood of the graph `(t, u(s, t))`. Suppose that the field `η ∘ A`, for a family `A`
+of endomorphisms that is continuous on `U` with invertible values there, annihilates the first-order
+changes `C (∂_s u - J (∂_t u - X_H(u)))`, with `C = (Y + J Y J) / 2`, for all smooth compactly
+supported fields `Y` of `ω`-skew endomorphisms with support in `W`. Then `η = 0` almost everywhere
+on `Ω`. -/
 theorem ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearAverage
     (hJ : ContDiff ℝ (⊤ : ℕ∞) fun q : ℝ × V ↦ (J q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJc : ∀ t y, ω.Compatible (J t y))
     (hJ' : ContDiff ℝ 2 fun q : ℝ × V ↦ (J' q.1 q.2).toLinearMap.toContinuousLinearMap)
     (hJ't : ∀ t y, ω.Tames (J' t y)) (hH : ContDiff ℝ 3 (uncurry H)) (hu : ContDiff ℝ 2 u)
-    (hF : ∀ z, ω.floerOperator (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun z ↦ H z.2) u z = 0) {xm xp : ℝ → V}
-    (hm : ∀ t, Tendsto u (atBot ×ˢ 𝓝 t) (𝓝 (xm t)))
+    {xm xp : ℝ → V} (hm : ∀ t, Tendsto u (atBot ×ˢ 𝓝 t) (𝓝 (xm t)))
     (hp : ∀ t, Tendsto u (atTop ×ˢ 𝓝 t) (𝓝 (xp t))) {η : ℝ × ℝ → V →L[ℝ] ℝ} {q : ℝ≥0∞}
     {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω) (hΩc : IsPreconnected Ω) (hq : 1 < q) (hη : MemLpLoc q Ω η)
     (hD : ∀ ξ : ℝ × ℝ → V, ContDiff ℝ (⊤ : ℕ∞) ξ → HasCompactSupport ξ → tsupport ξ ⊆ Ω →
@@ -118,8 +119,10 @@ theorem ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearAverage
         (fun _ _ ↦ 0) (fun z ↦ H z.2) u ξ z) = 0)
     {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hUne : U.Nonempty) (hUΩ : U ⊆ Ω)
     (hUr : U ⊆ Floer.regularPoints u xm xp)
+    (hF : ∀ z ∈ U, ω.floerOperator (fun z y ↦ (J' z.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun z ↦ H z.2) u z = 0)
     {W : Set (ℝ × V)} (hW : ∀ z ∈ U, W ∈ 𝓝 (z.2, u z)) {A : ℝ × ℝ → V →L[ℝ] V}
-    (hA : Continuous A) (hAu : ∀ z, IsUnit (A z))
+    (hA : ContinuousOn A U) (hAu : ∀ z ∈ U, IsUnit (A z))
     (hY : ∀ Y : ℝ × V → V →L[ℝ] V, ContDiff ℝ (⊤ : ℕ∞) Y → HasCompactSupport Y → tsupport Y ⊆ W →
       (∀ p, Y p ∈ ω.skewEndomorphisms) →
         ∫ z, η z (A z (antilinearAverage (J z.2 (u z)).toLinearMap.toContinuousLinearMap
@@ -145,9 +148,10 @@ theorem ae_eq_zero_of_integral_floerLinearization_of_integral_antilinearAverage
   have hu1 : ContDiff ℝ 1 u := hu.of_le one_le_two
   -- The representative vanishes on `U`, by localized variations at the regular points.
   have h0 : EqOn η' 0 U := fun z₀ hz₀ ↦
-    eq_zero_of_mem_regularPoints hJ hJc hJ't hH hu1 hF hm hp (hUr hz₀)
+    eq_zero_of_mem_regularPoints hJ hJc hJ't hH hu1 hm hp (hF z₀ hz₀) (hUr hz₀)
       ((hΩ.eventually_mem (hUΩ hz₀)).mono fun z hz ↦
-        hη1.continuousOn.continuousAt (hΩ.mem_nhds hz)) (hW z₀ hz₀) hA (hAu z₀)
+        hη1.continuousOn.continuousAt (hΩ.mem_nhds hz)) (hW z₀ hz₀)
+      ((hU.eventually_mem hz₀).mono fun z hz ↦ hA.continuousAt (hU.mem_nhds hz)) (hAu z₀ hz₀)
       fun Y hY₁ hY₂ hY₃ hY₄ ↦ (integral_congr_ae (hae.mono fun z hz ↦ by simp only [hz])).trans
         (hY Y hY₁ hY₂ hY₃ hY₄)
   -- Unique continuation for the adjoint equation.
