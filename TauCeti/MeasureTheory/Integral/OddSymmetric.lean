@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Integrals of odd and even functions over symmetric domains
@@ -190,14 +191,15 @@ theorem integral_eq_zero_of_odd {G E : Type*} [MeasurableSpace G] [InvolutiveNeg
 
 section Prod
 
-variable {α G E : Type*} [MeasurableSpace α] [MeasurableSpace G] [InvolutiveNeg G]
-  [MeasurableNeg G] {μ : Measure α} {ν : Measure G} [SFinite μ] [SFinite ν] [ν.IsNegInvariant]
+variable {α G E : Type*} [MeasurableSpace α] [MeasurableSpace G] [Neg G] [MeasurableNeg G]
+  {μ : Measure α} {ν : Measure G} [ν.IsNegInvariant]
 
 /-- An integrable function on a product whose second factor is invariant under negation stays
 integrable after negating the second variable. -/
-theorem Integrable.comp_neg_snd [NormedAddCommGroup E] {g : α × G → E}
+theorem Integrable.comp_neg_snd [TopologicalSpace E] [ContinuousENorm E] {g : α × G → E}
     (hg : Integrable g (μ.prod ν)) : Integrable (fun z ↦ g (z.1, -z.2)) (μ.prod ν) :=
-  ((MeasurePreserving.id μ).prod (Measure.measurePreserving_neg ν)).integrable_comp_of_integrable hg
+  ((MeasurePreserving.id μ).prodMap_of_sfinite_imp
+    (Measure.measurePreserving_neg ν) id).integrable_comp_of_integrable hg
 
 /-- **Symmetrization in the second variable.** For an integrable `g` on a product whose second
 factor is invariant under negation,
@@ -205,10 +207,11 @@ factor is invariant under negation,
 theorem integral_add_comp_neg_snd [NormedAddCommGroup E] [NormedSpace ℝ E] {g : α × G → E}
     (hg : Integrable g (μ.prod ν)) :
     ∫ z, (g z + g (z.1, -z.2)) ∂μ.prod ν = (2 : ℝ) • ∫ z, g z ∂μ.prod ν := by
+  have hp := (MeasurePreserving.id μ).prodMap_of_sfinite_imp (Measure.measurePreserving_neg ν) id
+  have h := integral_map hp.aemeasurable (hp.map_eq.symm ▸ hg.aestronglyMeasurable)
+  rw [hp.map_eq] at h
   rw [integral_add hg hg.comp_neg_snd, two_smul]
-  congr 1
-  exact ((MeasurePreserving.id μ).prod (Measure.measurePreserving_neg ν)).integral_comp
-    (MeasurableEmbedding.id.prodMap measurableEmbedding_neg) g
+  exact congrArg _ h.symm
 
 end Prod
 

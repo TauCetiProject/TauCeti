@@ -7,14 +7,13 @@ module
 
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import TauCeti.Probability.RandomSums.CoefficientLaw
-import Mathlib.Analysis.Normed.Module.Seminorm.Basic
-import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Distributions.Gaussian.Norm.SecondMoment
 import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
 import TauCeti.Probability.RandomSums.CoefficientLaw.Gaussian
+import TauCeti.Probability.RandomSums.Norm.Seminorm
 import TauCeti.Probability.RandomSums.Realization
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Sharp moments of finite Gaussian sums in terms of the second moment
@@ -29,9 +28,10 @@ for `0 ≤ δ` with `2 δ v < 1`. A single real Gaussian coefficient with a nonz
 equality in both bounds, so over `ℝ` the constants are optimal.
 
 The coefficient vector is a centred Gaussian measure on a finite-dimensional real space for either
-scalar field, and `z ↦ ‖∑ i, zᵢ xᵢ‖` is a continuous seminorm on it, so both bounds are cases of
-the ones for Gaussian seminorms. The second moment depends only on the coefficient law, and in the
-exponential bounds it is expressed through `MeasureTheory.Measure.lawNorm`.
+scalar field, and `z ↦ ‖∑ i, zᵢ xᵢ‖` is a continuous seminorm on it
+(`TauCeti.synthesisSeminorm`), so both bounds are cases of the ones for Gaussian seminorms. The
+second moment depends only on the coefficient law, and in the exponential bounds it is expressed
+through `MeasureTheory.Measure.lawNorm`.
 
 ## Main results
 
@@ -52,6 +52,7 @@ exponential bounds it is expressed through `MeasureTheory.Measure.lawNorm`.
 public section
 
 open MeasureTheory ProbabilityTheory Real
+open TauCeti (synthesisSeminorm synthesisSeminorm_apply)
 open scoped ENNReal Nat
 
 /-- **The exponential square moment of one real Gaussian coefficient.** If `g` is a real standard
@@ -74,35 +75,8 @@ namespace ProbabilityTheory.iIndepFun
 
 variable {Ω 𝕜 ι E : Type*} [RCLike 𝕜] [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-variable (𝕜) in
-/-- The seminorm `z ↦ ‖∑ i, z i • x i‖` on the real vector space of coefficient families. -/
-private noncomputable def sumSeminorm (x : ι → E) : Seminorm ℝ (ι → 𝕜) :=
-  ((normSeminorm 𝕜 E).comp (Fintype.linearCombination 𝕜 x)).restrictScalars ℝ
-
-private theorem coe_sumSeminorm (x : ι → E) :
-    ⇑(sumSeminorm 𝕜 x) = fun z ↦ ‖∑ i, z i • x i‖ := by
-  funext z
-  rw [sumSeminorm, Seminorm.coe_restrictScalars, Seminorm.comp_apply, coe_normSeminorm,
-    Fintype.linearCombination_apply]
-
-private theorem continuous_sumSeminorm (x : ι → E) : Continuous (sumSeminorm 𝕜 x) := by
-  rw [coe_sumSeminorm]
-  fun_prop
-
 variable [MeasurableSpace Ω] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {μ : Measure Ω} {ν : Measure 𝕜}
   {a : ι → Ω → 𝕜}
-
-private theorem eLpNorm_sumSeminorm (p : ℝ≥0∞) (x : ι → E) :
-    eLpNorm (sumSeminorm 𝕜 x) p (Measure.pi fun _ ↦ ν) = ν.lawNorm p x := by
-  have hc : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • x i := by fun_prop
-  rw [coe_sumSeminorm, Measure.lawNorm_def]
-  exact eLpNorm_norm_of_seminormedAddGroup _ hc.aestronglyMeasurable
-
-private theorem integral_sumSeminorm_sq (x : ι → E) :
-    ∫ z, sumSeminorm 𝕜 x z ^ 2 ∂Measure.pi (fun _ : ι ↦ ν) = (ν.lawNorm 2 x).toReal ^ 2 := by
-  have hc : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • x i := by fun_prop
-  simp only [coe_sumSeminorm, Measure.lawNorm_def]
-  exact integral_norm_sq_eq_toReal_eLpNorm_sq hc.aestronglyMeasurable
 
 /-- **Sharp even moments of Gaussian sums.** For independent real or complex coefficients `aᵢ`
 with a common standard Gaussian law and vectors `xᵢ` in a seminormed space, the sum
@@ -114,10 +88,10 @@ theorem eLpNorm_sum_smul_two_mul_pow_le_of_isStandardGaussianLaw (hi : iIndepFun
       (2 * k - 1 : ℕ)‼ * eLpNorm (fun ω ↦ ∑ i, a i ω • x i) 2 μ ^ (2 * k) := by
   have := hν.isProbabilityMeasure
   have := hν.isGaussian
-  rw [hi.eLpNorm_sum_smul_eq_lawNorm ha, hi.eLpNorm_sum_smul_eq_lawNorm ha,
-    ← eLpNorm_sumSeminorm, ← eLpNorm_sumSeminorm]
-  exact IsGaussian.eLpNorm_seminorm_two_mul_pow_le hν.integral_id_pi_eq_zero
-    (continuous_sumSeminorm x) k
+  rw [hi.eLpNorm_sum_smul_eq_lawNorm ha, hi.eLpNorm_sum_smul_eq_lawNorm ha]
+  simpa only [Seminorm.coe_restrictScalars, Measure.eLpNorm_synthesisSeminorm] using
+    IsGaussian.eLpNorm_seminorm_two_mul_pow_le hν.integral_id_pi_eq_zero
+      ((synthesisSeminorm 𝕜 x).restrictScalars ℝ).continuous_of_finiteDimensional k
 
 /-- **Exponential square integrability of Gaussian sums.** For independent real or complex
 coefficients `aᵢ` with a common standard Gaussian law and vectors `xᵢ` in a seminormed space, let
@@ -129,10 +103,11 @@ theorem integrable_exp_mul_norm_sq_sum_smul_of_isStandardGaussianLaw (hi : iInde
     Integrable (fun ω ↦ exp (δ * ‖∑ i, a i ω • x i‖ ^ 2)) μ := by
   have := hν.isProbabilityMeasure
   have := hν.isGaussian
-  rw [← integral_sumSeminorm_sq] at hsmall
-  simpa only [Function.comp_def, coe_sumSeminorm] using
+  rw [← Measure.integral_synthesisSeminorm_sq] at hsmall
+  simpa only [Function.comp_def, Seminorm.coe_restrictScalars, synthesisSeminorm_apply] using
     (hi.hasLaw_pi ha).integrable_comp (IsGaussian.integrable_exp_mul_seminorm_sq
-      hν.integral_id_pi_eq_zero (continuous_sumSeminorm x) hsmall)
+      hν.integral_id_pi_eq_zero
+      ((synthesisSeminorm 𝕜 x).restrictScalars ℝ).continuous_of_finiteDimensional hsmall)
 
 /-- **Sharp exponential square bound for Gaussian sums.** For independent real or complex
 coefficients `aᵢ` with a common standard Gaussian law and vectors `xᵢ` in a seminormed space, let
@@ -145,11 +120,12 @@ theorem integral_exp_mul_norm_sq_sum_smul_le_of_isStandardGaussianLaw (hi : iInd
       (√(1 - 2 * δ * (ν.lawNorm 2 x).toReal ^ 2))⁻¹ := by
   have := hν.isProbabilityMeasure
   have := hν.isGaussian
-  rw [← integral_sumSeminorm_sq] at hsmall ⊢
-  have hc := continuous_sumSeminorm (𝕜 := 𝕜) x
-  have h := (hi.hasLaw_pi ha).integral_comp (f := fun z ↦ exp (δ * sumSeminorm 𝕜 x z ^ 2))
+  rw [← Measure.integral_synthesisSeminorm_sq] at hsmall ⊢
+  have hc := ((synthesisSeminorm 𝕜 x).restrictScalars ℝ).continuous_of_finiteDimensional
+  have h := (hi.hasLaw_pi ha).integral_comp
+    (f := fun z ↦ exp (δ * (synthesisSeminorm 𝕜 x).restrictScalars ℝ z ^ 2))
     (Continuous.aestronglyMeasurable (by fun_prop))
-  simpa only [Function.comp_def, coe_sumSeminorm] using
+  simpa only [Function.comp_def, Seminorm.coe_restrictScalars, synthesisSeminorm_apply] using
     h.trans_le (IsGaussian.integral_exp_mul_seminorm_sq_le hν.integral_id_pi_eq_zero hc hδ hsmall)
 
 end ProbabilityTheory.iIndepFun

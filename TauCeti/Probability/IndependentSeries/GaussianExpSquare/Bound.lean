@@ -11,6 +11,8 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.BoundedFamily
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
 import TauCeti.Probability.IndependentSeries.MomentConvergence
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -74,10 +76,6 @@ private theorem partialSum_smul_eq (a : ℕ → Ω → 𝕜) (x : ℕ → E) (n 
 
 variable [MeasurableSpace Ω] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {μ : Measure Ω} {ν : Measure 𝕜}
 
-private theorem aestronglyMeasurable_smul (ha : ∀ i, HasLaw (a i) ν μ) (x : ℕ → E) (i : ℕ) :
-    AEStronglyMeasurable (fun ω ↦ a i ω • x i) μ :=
-  (ha i).aemeasurable.aestronglyMeasurable.smul_const (x i)
-
 /-- The even moments of all partial sums are controlled by their second moments. -/
 private theorem eLpNorm_partialSum_smul_le (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ)
     (hν : ν.IsStandardGaussianLaw) (x : ℕ → E) {k : ℕ} (hk : k ≠ 0) (n : ℕ) :
@@ -139,11 +137,12 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw (hi : 
   have hneg (i : ℕ) : IdentDistrib (fun ω ↦ -(a i ω • x i)) (fun ω ↦ a i ω • x i) μ μ := by
     have h : HasLaw (fun z : 𝕜 ↦ -1 * z) ν ν := ⟨by fun_prop, hν.map_const_mul (by simp)⟩
     simpa [Function.comp_def] using ((h.fun_comp (ha i)).identDistrib (ha i)).comp (hm i)
-  refine hind.memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded (aestronglyMeasurable_smul ha x)
-    hneg hc hp hp' (iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw hi ha hν ?_ hp')
+  have hm' (i : ℕ) := (ha i).aestronglyMeasurable_smul_const (x i)
+  refine hind.memLp_and_tendsto_eLpNorm_partialSum_sub_of_bounded hm' hneg hc hp hp'
+    (iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw hi ha hν ?_ hp')
   -- Almost every path converges, so it is bounded.
   filter_upwards [hind.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable
-    (aestronglyMeasurable_smul ha x) hc] with ω hω
+    hm' hc] with ω hω
   obtain ⟨M, hM⟩ := hω.norm.bddAbove_range
   exact ⟨M, fun n ↦ hM (Set.mem_range_self n)⟩
 
@@ -182,27 +181,31 @@ private theorem tendsto_eLpNorm_partialSum_smul_two (hi : iIndepFun a μ)
   simp only [sub_zero] at h
   exact (((ENNReal.tendsto_toReal hS.eLpNorm_ne_top).comp h).pow 2).const_mul (2 * δ)
 
-private theorem lintegral_ofReal_exp_mul_norm_sq_le (hi : iIndepFun a μ)
+private theorem integrable_and_integral_exp_mul_norm_sq_le (hi : iIndepFun a μ)
     (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw)
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) {δ : ℝ} (hδ : 0 ≤ δ)
     (hsmall : 2 * δ * (eLpNorm S 2 μ).toReal ^ 2 < 1) :
-    ∫⁻ ω, ENNReal.ofReal (exp (δ * ‖S ω‖ ^ 2)) ∂μ ≤
-      ENNReal.ofReal (√(1 - 2 * δ * (eLpNorm S 2 μ).toReal ^ 2))⁻¹ := by
+    Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ ∧
+      ∫ ω, exp (δ * ‖S ω‖ ^ 2) ∂μ ≤ (√(1 - 2 * δ * (eLpNorm S 2 μ).toReal ^ 2))⁻¹ := by
   have := hi.isProbabilityMeasure
   have hv := hi.tendsto_eLpNorm_partialSum_smul_two ha hν hc δ
   have hexp : Continuous fun y : E ↦ exp (δ * ‖y‖ ^ 2) := by fun_prop
   have hm (n : ℕ) : AEStronglyMeasurable
       (fun ω ↦ exp (δ * ‖partialSum (fun i ω ↦ a i ω • x i) n ω‖ ^ 2)) μ :=
     hexp.comp_aestronglyMeasurable
-      (aestronglyMeasurable_partialSum fun i _ ↦ aestronglyMeasurable_smul ha x i)
-  have hS := (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw ha hν hc two_pos
-    ENNReal.ofNat_ne_top).1.aestronglyMeasurable
+      (aestronglyMeasurable_partialSum fun i _ ↦ (ha i).aestronglyMeasurable_smul_const (x i))
+  have hS := hexp.comp_aestronglyMeasurable
+    (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw ha hν hc two_pos
+      ENNReal.ofNat_ne_top).1.aestronglyMeasurable
   -- The bounds for the partial sums converge to the bound for `S`, and pass to the limit.
   have h := (hc.continuous_comp hexp (.of_forall hm)).eLpNorm_le_of_tendsto (p := 1)
     (.of_forall hm) ?_ (ENNReal.tendsto_ofReal
       ((hv.const_sub 1).sqrt.inv₀ (sqrt_pos.2 (sub_pos.2 hsmall)).ne'))
-  · simpa only [eLpNorm_one_eq_lintegral_eNorm (hexp.comp_aestronglyMeasurable hS),
-      Real.eNorm_of_nonneg (exp_pos _).le] using h
+  · simp only [eLpNorm_one_eq_lintegral_eNorm hS, Real.eNorm_of_nonneg (exp_pos _).le] at h
+    exact TauCeti.MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le hS
+      (.of_forall fun _ ↦ (exp_pos _).le)
+      (E := ⟨(√(1 - 2 * δ * (eLpNorm S 2 μ).toReal ^ 2))⁻¹, by positivity⟩)
+      (h.trans_eq (ENNReal.ofReal_eq_coe_nnreal _))
   · filter_upwards [hv.eventually_lt_const hsmall] with n hn
     simpa only [eLpNorm_one_eq_lintegral_eNorm (hm n), Real.eNorm_of_nonneg (exp_pos _).le] using
       lintegral_ofReal_exp_mul_norm_sq_partialSum_le hi ha hν x n hδ hn
@@ -217,14 +220,11 @@ theorem integrable_exp_mul_norm_sq_of_isStandardGaussianLaw (hi : iIndepFun a μ
     (hsmall : 2 * δ * (eLpNorm S 2 μ).toReal ^ 2 < 1) :
     Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ := by
   have := hi.isProbabilityMeasure
-  have hS := (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw ha hν hc two_pos
-    ENNReal.ofNat_ne_top).1.aestronglyMeasurable
   rcases le_or_gt 0 δ with hδ | hδ
-  · refine ⟨continuous_exp.comp_aestronglyMeasurable ((hS.norm.pow 2).const_mul δ),
-      (hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ (exp_pos _).le)).2 ?_⟩
-    exact (hi.lintegral_ofReal_exp_mul_norm_sq_le ha hν hc hδ hsmall).trans_lt
-      ENNReal.ofReal_lt_top
-  · exact TauCeti.integrable_exp_mul_of_ge δ 0 hδ.le (hS.norm.pow 2).aemeasurable
+  · exact (hi.integrable_and_integral_exp_mul_norm_sq_le ha hν hc hδ hsmall).1
+  · have hS := (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_isStandardGaussianLaw ha hν hc
+      two_pos ENNReal.ofNat_ne_top).1.aestronglyMeasurable
+    exact TauCeti.integrable_exp_mul_of_ge δ 0 hδ.le (hS.norm.pow 2).aemeasurable
       (.of_forall fun _ ↦ sq_nonneg _)
 
 /-- **Sharp exponential square bound for Gaussian series.** Let the coefficients `aᵢ` be
@@ -235,10 +235,7 @@ theorem integral_exp_mul_norm_sq_le_of_isStandardGaussianLaw (hi : iIndepFun a �
     (ha : ∀ i, HasLaw (a i) ν μ) (hν : ν.IsStandardGaussianLaw)
     (hc : TendstoInMeasure μ (partialSum fun i ω ↦ a i ω • x i) atTop S) {δ : ℝ} (hδ : 0 ≤ δ)
     (hsmall : 2 * δ * (eLpNorm S 2 μ).toReal ^ 2 < 1) :
-    ∫ ω, exp (δ * ‖S ω‖ ^ 2) ∂μ ≤ (√(1 - 2 * δ * (eLpNorm S 2 μ).toReal ^ 2))⁻¹ := by
-  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ofReal_integral_eq_lintegral_ofReal
-    (hi.integrable_exp_mul_norm_sq_of_isStandardGaussianLaw ha hν hc hsmall)
-    (.of_forall fun _ ↦ (exp_pos _).le)]
-  exact hi.lintegral_ofReal_exp_mul_norm_sq_le ha hν hc hδ hsmall
+    ∫ ω, exp (δ * ‖S ω‖ ^ 2) ∂μ ≤ (√(1 - 2 * δ * (eLpNorm S 2 μ).toReal ^ 2))⁻¹ :=
+  (hi.integrable_and_integral_exp_mul_norm_sq_le ha hν hc hδ hsmall).2
 
 end ProbabilityTheory.iIndepFun

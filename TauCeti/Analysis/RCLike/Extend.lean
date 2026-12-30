@@ -23,7 +23,9 @@ projections `z ↦ re (w * z)`.
 public section
 
 /-- A continuous real functional `L` on `𝕜 = ℝ` or `ℂ` is the real projection `z ↦ re (w * z)`,
-where `w` is the value at `1` of its `𝕜`-linear extension. -/
+where `w` is the value at `1` of its `𝕜`-linear extension. As a simp lemma it has high priority, so
+that it applies before `RCLike.mul_re` expands the product. -/
+@[simp high]
 theorem StrongDual.re_extendRCLike_one_mul {𝕜 : Type*} [RCLike 𝕜] (L : StrongDual ℝ 𝕜) (z : 𝕜) :
     RCLike.re (StrongDual.extendRCLike (𝕜 := 𝕜) L 1 * z) = L z := by
   have h := Dual.apply_one_mul_eq (StrongDual.extendRCLike (𝕜 := 𝕜) L).toLinearMap z

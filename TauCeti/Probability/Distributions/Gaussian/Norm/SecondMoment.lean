@@ -372,10 +372,10 @@ theorem eLpNorm_seminorm_two_mul_pow_le (hμ : μ[id] = 0) (hp : Continuous p) (
   rw [hnorm (by positivity), h2k, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity)]
   exact ENNReal.ofReal_le_ofReal (integral_seminorm_pow_two_mul_le hμ hp k)
 
-private theorem lintegral_ofReal_exp_mul_seminorm_sq_le (hμ : μ[id] = 0) (hp : Continuous p)
-    {δ : ℝ} (hδ : 0 ≤ δ) (hsmall : 2 * δ * ∫ x, p x ^ 2 ∂μ < 1) :
-    ∫⁻ x, ENNReal.ofReal (exp (δ * p x ^ 2)) ∂μ ≤
-      ENNReal.ofReal (√(1 - 2 * δ * ∫ x, p x ^ 2 ∂μ))⁻¹ := by
+private theorem integrable_and_integral_exp_mul_seminorm_sq_le (hμ : μ[id] = 0)
+    (hp : Continuous p) {δ : ℝ} (hδ : 0 ≤ δ) (hsmall : 2 * δ * ∫ x, p x ^ 2 ∂μ < 1) :
+    Integrable (fun x ↦ exp (δ * p x ^ 2)) μ ∧
+      ∫ x, exp (δ * p x ^ 2) ∂μ ≤ (√(1 - 2 * δ * ∫ x, p x ^ 2 ∂μ))⁻¹ := by
   -- Compare the even moments with those of a real Gaussian variable of variance `v`.
   set v : NNReal := ⟨∫ x, p x ^ 2 ∂μ, integral_nonneg fun _ ↦ sq_nonneg _⟩
   have hv : ∫ x, p x ^ 2 ∂μ = v := rfl
@@ -396,10 +396,12 @@ private theorem lintegral_ofReal_exp_mul_seminorm_sq_le (hμ : μ[id] = 0) (hp :
   have hle := AEMeasurable.lintegral_ofReal_exp_mul_norm_sq_mono
     hp.measurable.eNorm.aemeasurable measurable_id.eNorm.aemeasurable hδ hmom
   simp only [Real.norm_eq_abs, sq_abs] at hle
-  refine hle.trans_eq ?_
   rw [← ofReal_integral_eq_lintegral_ofReal
     ((hid.integrable_exp_mul_sq_gaussianReal_iff δ).2 hsmall)
-    (.of_forall fun _ ↦ (exp_pos _).le), hid.integral_exp_mul_sq_gaussianReal δ]
+    (.of_forall fun _ ↦ (exp_pos _).le), hid.integral_exp_mul_sq_gaussianReal δ] at hle
+  exact TauCeti.MeasureTheory.integrable_and_integral_le_of_lintegral_ofReal_le
+    (Continuous.aestronglyMeasurable (by fun_prop)) (.of_forall fun _ ↦ (exp_pos _).le)
+    (E := ⟨(√(1 - 2 * δ * v))⁻¹, by positivity⟩) (hle.trans_eq (ENNReal.ofReal_eq_coe_nnreal _))
 
 /-- **Exponential square integrability of a Gaussian seminorm.** Let `μ` be a centred Gaussian
 measure on a separable real Banach space and `p` a continuous seminorm. Then `exp (δ * p ^ 2)` is
@@ -407,9 +409,7 @@ integrable for every real `δ` with `2 * δ * ∫ p ^ 2 ∂μ < 1`. -/
 theorem integrable_exp_mul_seminorm_sq (hμ : μ[id] = 0) (hp : Continuous p) {δ : ℝ}
     (hsmall : 2 * δ * ∫ x, p x ^ 2 ∂μ < 1) : Integrable (fun x ↦ exp (δ * p x ^ 2)) μ := by
   rcases le_or_gt 0 δ with hδ | hδ
-  · refine ⟨Continuous.aestronglyMeasurable (by fun_prop),
-      (hasFiniteIntegral_iff_ofReal (.of_forall fun _ ↦ (exp_pos _).le)).2 ?_⟩
-    exact (lintegral_ofReal_exp_mul_seminorm_sq_le hμ hp hδ hsmall).trans_lt ENNReal.ofReal_lt_top
+  · exact (integrable_and_integral_exp_mul_seminorm_sq_le hμ hp hδ hsmall).1
   · exact TauCeti.integrable_exp_mul_of_ge δ 0 hδ.le (Continuous.aemeasurable (by fun_prop))
       (.of_forall fun _ ↦ sq_nonneg _)
 
@@ -419,10 +419,7 @@ measure on a separable real Banach space and `p` a continuous seminorm with seco
 `2 * δ * v < 1`. Equality holds for the absolute value on the real line. -/
 theorem integral_exp_mul_seminorm_sq_le (hμ : μ[id] = 0) (hp : Continuous p) {δ : ℝ}
     (hδ : 0 ≤ δ) (hsmall : 2 * δ * ∫ x, p x ^ 2 ∂μ < 1) :
-    ∫ x, exp (δ * p x ^ 2) ∂μ ≤ (√(1 - 2 * δ * ∫ x, p x ^ 2 ∂μ))⁻¹ := by
-  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity),
-    ofReal_integral_eq_lintegral_ofReal (integrable_exp_mul_seminorm_sq hμ hp hsmall)
-      (.of_forall fun _ ↦ (exp_pos _).le)]
-  exact lintegral_ofReal_exp_mul_seminorm_sq_le hμ hp hδ hsmall
+    ∫ x, exp (δ * p x ^ 2) ∂μ ≤ (√(1 - 2 * δ * ∫ x, p x ^ 2 ∂μ))⁻¹ :=
+  (integrable_and_integral_exp_mul_seminorm_sq_le hμ hp hδ hsmall).2
 
 end ProbabilityTheory.IsGaussian

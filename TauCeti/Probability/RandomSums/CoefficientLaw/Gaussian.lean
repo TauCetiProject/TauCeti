@@ -79,10 +79,11 @@ theorem IsStandardGaussianLaw.map_sum_mul_pi {κ : Type*} [Fintype κ]
     rw [norm_mul, mul_pow, hc, EuclideanSpace.norm_sq_eq]
     simp [norm_mul, mul_pow, Finset.mul_sum]
 
+omit [BorelSpace 𝕜] in
 /-- A standard Gaussian law is a Gaussian measure on the scalar field, regarded as a real Banach
-space. -/
-theorem IsStandardGaussianLaw.isGaussian {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
-    IsGaussian ν := by
+space. The σ-algebra need only contain the open sets. -/
+theorem IsStandardGaussianLaw.isGaussian [OpensMeasurableSpace 𝕜] {ν : Measure 𝕜}
+    (hν : IsStandardGaussianLaw ν) : IsGaussian ν := by
   refine isGaussian_of_map_eq_gaussianReal fun L ↦ ?_
   -- Every real functional on `𝕜` is `z ↦ re (a * z)` for some scalar `a`.
   rw [← funext (StrongDual.re_extendRCLike_one_mul L)]
