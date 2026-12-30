@@ -15,8 +15,10 @@ Let `γ : S ⟶ Z` be a morphism of schemes and `U` an open subscheme of `Z`, fo
 an `S`-point of a curve and its complement. An isomorphism `e : E|_U ≅ F|_U` of vector bundles is
 _elementary of sign_ `1` along `γ` if it extends to an elementary modification `E ⟶ F`, and
 _elementary of sign_ `-1` if its inverse extends to an elementary modification `F ⟶ E`. So `F`
-arises from `E` by adding, respectively removing, one dimension along `γ`, and for bundles on a
-proper curve over a field the sign is the change of the degree.
+arises from `E` by adding, respectively removing, one dimension along `γ`. If `γ` is a rational
+point of a proper curve over a field, or more generally a section of a proper morphism, the sign is
+the change of the degree (on the fibres), see `IsElementaryOfSign.fiberDegree_eq_add` in
+`TauCeti/AlgebraicGeometry/VectorBundle/ElementaryModification/Degree.lean`.
 
 ## Main declarations
 

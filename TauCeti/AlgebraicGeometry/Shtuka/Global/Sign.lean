@@ -28,8 +28,6 @@ even, so there are no shtukas of this kind with a single leg.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.fiberDegree_frobeniusTwist`: the Frobenius
-  twist does not change the degree on the fibres over `S`;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.fiberDegree_bundle_last`: the first and the last bundle of
   a global shtuka have the same degree;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isElementaryOfSign`: shtukas with given signs at the legs;
@@ -62,27 +60,10 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} {S S' : Over (Spec (.of k))}
   {ha : Nat.card k = p ^ a}
 
-namespace FiniteLocallyFreeSheaf
-
-/-- **The Frobenius twist preserves the degree on fibres.** For a vector bundle `E` on `S × X`, the
-degree of `(Frob_S × id_X)^* E` on `s × X` is that of `E`, since `Frob_S` fixes the point `s` and
-the degree does not change under extension of the ground field. -/
-@[simp]
-theorem fiberDegree_frobeniusTwist [QuasiCompact f] [QuasiSeparated f] {n : ℕ}
-    (E : FixedRank (Limits.pullback S.hom f) n) (s : S.left) :
-    FixedRank.fiberDegree (Limits.pullback.fst S.hom f) ((FixedRank.pullback
-      (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E) s =
-        FixedRank.fiberDegree (Limits.pullback.fst S.hom f) E s := by
-  rw [partialFrobenius_eq_baseChangeMap,
-    FixedRank.fiberDegree_pullback_of_isPullback (isPullback_baseChangeMap f _),
-    qPowerFrobeniusOver_left, qPowerFrobenius_eq_iterated, iterateFrobenius_apply]
-
-end FiniteLocallyFreeSheaf
-
 namespace GlobalShtuka
 
-open FiniteLocallyFreeSheaf (IsElementaryOfSign fiberDegree_frobeniusTwist)
-open FiniteLocallyFreeSheaf.FixedRank (fiberDegree fiberDegree_congr)
+open FiniteLocallyFreeSheaf (IsElementaryOfSign)
+open FiniteLocallyFreeSheaf.FixedRank (fiberDegree fiberDegree_congr fiberDegree_frobeniusTwist)
 
 variable {I : Type*} [Fintype I] {m : ℕ} {c : I → Fin m} {n : ℕ} {x : I → (S ⟶ Over.mk f)}
 

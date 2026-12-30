@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
 import TauCeti.AlgebraicGeometry.Cohomology.ClosedImmersion.Linear
@@ -26,7 +27,9 @@ of the restriction of `E` to the fibre `Z_s`.
 
 If `g` is quasi-compact and quasi-separated, for instance proper, the fibre degree commutes with
 every base change `S' ⟶ S`: at a point `s'` it is the degree at the image of `s'`, since the degree
-does not change under extension of the ground field. In a proper flat family of curves over a
+does not change under extension of the ground field. In particular the Frobenius twist
+`(Frob_S × id_X)^* E` of a vector bundle on `S × X`, for schemes `S` and `X` over a finite field,
+has the same degrees as `E` on the fibres `s × X`. In a proper flat family of curves over a
 locally Noetherian base it is a locally constant function on the base.
 
 ## Main declarations
@@ -34,6 +37,8 @@ locally Noetherian base it is a locally constant function on the base.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree`: the degree on a fibre;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree_pullback_of_isPullback`:
   compatibility with base change;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree_frobeniusTwist`: the
+  Frobenius twist does not change the degree on the fibres over `S`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.fiberDegree_eq_vectorBundleDegree`:
   over a field it is the degree;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.isLocallyConstant_fiberDegree`: local
@@ -114,6 +119,21 @@ theorem fiberDegree_pullback_of_isPullback {g : Z ⟶ S} {g' : Z' ⟶ S'} {φ : 
     (isPullback_fiberToSpecResidueField_of_isPullback H s') ((pullback (g.fiberι (φ s'))).obj E)
   rw [fiberDegree_def, fiberDegree_def, ← key, ← vectorBundleDegree_pullback_comp,
     ← vectorBundleDegree_pullback_comp, hm]
+
+/-- **The Frobenius twist preserves the degree on fibres.** For a vector bundle `E` on `S × X`, the
+degree of `(Frob_S × id_X)^* E` on `s × X` is that of `E`, since `Frob_S` fixes the point `s` and
+the degree does not change under extension of the ground field. -/
+@[simp]
+theorem fiberDegree_frobeniusTwist {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p]
+    {a : ℕ} {ha : Nat.card k = p ^ a} {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} [QuasiCompact f]
+    [QuasiSeparated f] {T : Over (Spec (.of k))} (E : FixedRank (Limits.pullback T.hom f) r)
+    (s : T.left) :
+    fiberDegree (Limits.pullback.fst T.hom f)
+        ((pullback (partialFrobenius (IsPullback.of_hasPullback T.hom f).flip ha)).obj E) s =
+      fiberDegree (Limits.pullback.fst T.hom f) E s := by
+  rw [partialFrobenius_eq_baseChangeMap,
+    fiberDegree_pullback_of_isPullback (isPullback_baseChangeMap f _),
+    qPowerFrobeniusOver_left, qPowerFrobenius_eq_iterated, iterateFrobenius_apply]
 
 /-- **Over a field the degree on the fibre is the degree.** -/
 @[simp]
