@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RingTheory.Radical.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import TauCeti.Algebra.Star.Aeval
 
 /-!
@@ -48,7 +49,7 @@ theorem isSemisimple_toLin'_of_isStarNormal (M : Matrix n n K) [IsStarNormal M] 
   classical
   refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero
     (UniqueFactorizationMonoid.squarefree_radical (a := M.charpoly)) ?_
-  exact (aeval_algHom_apply toLinAlgEquiv' M _).trans <| by
-    rw [aeval_self_radical_charpoly, map_zero]
+  rw [toLin'_apply', ← minpoly.dvd_iff, minpoly_mulVecLin, minpoly.dvd_iff]
+  exact aeval_self_radical_charpoly M
 
 end Matrix

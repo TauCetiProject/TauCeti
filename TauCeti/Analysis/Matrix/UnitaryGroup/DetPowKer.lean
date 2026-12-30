@@ -129,8 +129,9 @@ theorem existsUnique_conjClasses_detPowKer {a : ℕ} {M : GL n ℂ}
     ∃! C : ConjClasses (detPowKer n a).toSubgroup, ∀ g : (detPowKer n a).toSubgroup,
       ConjClasses.mk g = C ↔ IsConj (Unitary.toUnits (g : unitaryGroup n ℂ)) M := by
   obtain ⟨g, hg⟩ := exists_isConj_toUnits_iff.mpr ⟨hss, hroots⟩
-  have hgdet : (g : Matrix n n ℂ).det = (M : Matrix n n ℂ).det :=
-    isConj_iff_eq.mp ((detMonoidHom.comp (Units.coeHom _)).map_isConj hg)
+  have hgdet : (g : Matrix n n ℂ).det = (M : Matrix n n ℂ).det := by
+    rw [det_eq_sign_charpoly_coeff, (isConj_toUnits_iff_charpoly_eq hss).mp hg,
+      ← det_eq_sign_charpoly_coeff]
   let g' : (detPowKer n a).toSubgroup :=
     ⟨g, ClosedSubgroup.mem_toSubgroup.mpr (mem_detPowKer_iff.mpr (hgdet ▸ hdet))⟩
   have key (h : (detPowKer n a).toSubgroup) :

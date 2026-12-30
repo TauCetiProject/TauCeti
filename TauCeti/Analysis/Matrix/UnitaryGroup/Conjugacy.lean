@@ -69,7 +69,6 @@ open scoped ComplexOrder in
 /-- A unitary matrix is semisimple. -/
 private theorem isSemisimple_toLin' (g : unitaryGroup n ℂ) :
     Module.End.IsSemisimple (g : Matrix n n ℂ).toLin' :=
-  have : IsProperStar (Matrix n n ℂ) := ⟨conjTranspose_mul_self_eq_zero.mp⟩
   isSemisimple_toLin'_of_isStarNormal _
 
 /-- A unitary matrix is conjugate in `GL_n(ℂ)` to a semisimple matrix exactly when the two have the
