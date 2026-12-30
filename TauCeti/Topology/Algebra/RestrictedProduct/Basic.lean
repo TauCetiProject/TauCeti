@@ -287,21 +287,23 @@ lying in the reference subgroups at every index and vanishing on some finite set
 theorem exists_isOpen_subgroup_subset_of_mem_nhds_one {G : ι → Type*} [∀ i, Group (G i)]
     [∀ i, TopologicalSpace (G i)] [∀ i, DiscreteTopology (G i)] {C : ∀ i, Subgroup (G i)}
     {s : Set (Πʳ i, [G i, (C i : Set (G i))])} (hs : s ∈ 𝓝 1) :
-    ∃ V : Subgroup (Πʳ i, [G i, (C i : Set (G i))]),
-      IsOpen (SetLike.coe V) ∧ SetLike.coe V ⊆ s := by
+    ∃ (T : Finset ι) (V : Subgroup (Πʳ i, [G i, (C i : Set (G i))])),
+      (∀ z, z ∈ V ↔ (∀ i, z i ∈ C i) ∧ ∀ i ∈ T, z i = 1) ∧
+        IsOpen (SetLike.coe V) ∧ SetLike.coe V ⊆ s := by
   classical
   obtain ⟨T, hT⟩ := exists_finset_forall_mem_of_mem_nhds_one hs
-  refine ⟨integralSubgroupOf C fun i ↦ if i ∈ T then ⊥ else C i,
-    isOpen_integralSubgroupOf_of_eventually_le C _ (fun _ ↦ isOpen_discrete _)
-      (Filter.Eventually.mono (T.finite_toSet.compl_mem_cofinite : ∀ᶠ i in cofinite, i ∉ T)
-        fun i hi ↦ by split_ifs with h'; exacts [absurd h' hi, le_rfl]),
-    fun z hz ↦ hT z (fun i ↦ ?_) fun i hi ↦ ?_⟩
-  · have hzi := (mem_integralSubgroupOf _ _ z).mp hz i
-    split_ifs at hzi
-    · rw [Subgroup.mem_bot.mp hzi]
-      exact one_mem _
-    · exact hzi
-  · simpa only [hi, ite_true, Subgroup.mem_bot] using (mem_integralSubgroupOf _ _ z).mp hz i
+  -- `V` is cut out by the trivial subgroup on `T` and by the reference subgroup off `T`.
+  have hV (z : Πʳ i, [G i, (C i : Set (G i))]) :
+      z ∈ integralSubgroupOf C (fun i ↦ if i ∈ T then ⊥ else C i) ↔
+        (∀ i, z i ∈ C i) ∧ ∀ i ∈ T, z i = 1 := by
+    rw [mem_integralSubgroupOf, ← forall_and]
+    refine forall_congr' fun i ↦ ?_
+    by_cases hi : i ∈ T
+    · simpa [hi] using fun h : z i = 1 ↦ h ▸ one_mem (C i)
+    · simp [hi]
+  exact ⟨T, _, hV, isOpen_integralSubgroupOf_of_eventually_le C _ (fun _ ↦ isOpen_discrete _)
+      (T.eventually_cofinite_notMem.mono fun i hi ↦ by simp [hi]),
+    fun z hz ↦ hT z ((hV z).1 hz).1 ((hV z).1 hz).2⟩
 
 /-- Dividing `y` by its coordinates at a finite set `T` of indices leaves an element equal to `1`
 on `T` and agreeing with `y` off `T`. -/
