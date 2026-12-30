@@ -34,8 +34,8 @@ The fallback `7` is a fixed positive code of none of the three valid shapes, so 
 oracle `Y : Set ℕ` and `a ∈ O^Y`, we prove:
 
 * ordinal addition: `Denotes Y a α → Denotes Y b β → Denotes Y (add a b) (α + β)`;
-* strict `<*`-increase: `b ≠ 1 → StarLT Y a (add a b)` and
-  `StarLT Y x b → StarLT Y (add a x) (add a b)`;
+* strict `<*`-increase: `b ∈ O^Y → b ≠ 1 → StarLT Y a (add a b)` and
+  `b ∈ O^Y → StarLT Y x b → StarLT Y (add a x) (add a b)`;
 * left injectivity on `O^Y`: `add a x = add a y → x = y`;
 * left cancellation on `O^Y`: `StarLT Y (add a x) (add a y) → StarLT Y x y`;
 * inversion: `add a b ∈ O^Y → b ∈ O^Y ∧ ordinalOf Y b ≤ ordinalOf Y (add a b)`.
