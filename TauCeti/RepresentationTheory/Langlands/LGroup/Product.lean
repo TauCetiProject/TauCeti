@@ -142,6 +142,7 @@ theorem piProj_piIncl (i : ι) (x : LGroup (σ i) K) : piProj σ K i (piIncl σ 
 
 /-- The inclusion of the L-group of a factor followed by the projection to the L-group of another
 factor is the projection to `W`, followed by the inclusion of `W`. -/
+@[simp]
 theorem piProj_comp_piIncl_of_ne {i j : ι} (h : j ≠ i) :
     (piProj σ K j).comp (piIncl σ K i) = inr.comp rightHom := by
   classical
@@ -151,6 +152,7 @@ theorem piProj_comp_piIncl_of_ne {i j : ι} (h : j ≠ i) :
   rw [iteratedTensorProductPointsMulEquiv_apply_eq_mapDomain, Pi.mulSingle_eq_of_ne h] at this
   simpa using this
 
+@[simp]
 theorem piProj_piIncl_of_ne {i j : ι} (h : j ≠ i) (x : LGroup (σ i) K) :
     piProj σ K j (piIncl σ K i x) = inr x.right :=
   DFunLike.congr_fun (piProj_comp_piIncl_of_ne σ K h) x

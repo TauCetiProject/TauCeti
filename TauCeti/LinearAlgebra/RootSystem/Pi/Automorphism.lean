@@ -155,7 +155,7 @@ theorem piAut_smul (f : ∀ k, (P k).Aut) (x : ∀ k, M k) : piAut P f • x = f
   rw [LinearEquiv.piCongrRight_apply, ← weightHom_apply, weightHom_apply_eq_smul]
 
 @[simp]
-theorem indexEquiv_piAut (f : ∀ k, (P k).Aut) (i : Σ k, ι k) :
+theorem indexEquiv_piAut_apply (f : ∀ k, (P k).Aut) (i : Σ k, ι k) :
     (piAut P f).indexEquiv i = ⟨i.1, (f i.1).indexEquiv i.2⟩ := by
   simp [piAut_apply]
 
@@ -183,7 +183,7 @@ orthogonal sum exactly when each of them preserves the base of its factor. -/
 @[simp high] -- has to fire before `Base.mem_basedAut_iff`
 theorem Base.piAut_mem_basedAut_iff {b : ∀ k, (P k).Base} {f : ∀ k, (P k).Aut} :
     Equiv.piAut P f ∈ (Base.pi b).basedAut ↔ ∀ k, f k ∈ (b k).basedAut := by
-  simp only [mem_basedAut_iff_forall_mem_support, mem_support_pi_iff, Equiv.indexEquiv_piAut]
+  simp only [mem_basedAut_iff_forall_mem_support, mem_support_pi_iff, Equiv.indexEquiv_piAut_apply]
   exact ⟨fun h k i hi ↦ h ⟨k, i⟩ hi, fun h i hi ↦ h _ _ hi⟩
 
 /-- **The dual of an action on an orthogonal sum**, on coweights: if `Γ` acts on the factors through
