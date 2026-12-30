@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.ArrowIdeal
 public import TauCeti.RingTheory.SimpleModule.Socle
 import TauCeti.Algebra.Module.Projective.Jacobson
-import TauCeti.Algebra.Module.Projective.Local
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Arrow
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Radical.Vertex
 import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Vertex

@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.Injective
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.RingTheory.SimpleModule.Socle
 import Mathlib.LinearAlgebra.PerfectPairing.Basic
-import Mathlib.RingTheory.Artinian.Module
 import TauCeti.Algebra.Module.Dual.ProjectiveInjective
 import TauCeti.Algebra.Module.Injective.DivisionRing
 import TauCeti.RingTheory.Idempotents.Projective
