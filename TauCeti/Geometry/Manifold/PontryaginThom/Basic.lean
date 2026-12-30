@@ -12,7 +12,6 @@ public import TauCeti.Topology.Compactification.OnePoint.Sphere
 public import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Topology.Homeomorph.Sigma
 import TauCeti.Topology.Homotopy.Homotopic.Rel
-import TauCeti.Topology.Maps.IsEmbedding
 
 /-!
 # The Pontryagin–Thom collapse of a framed tube
@@ -219,8 +218,9 @@ theorem tubeCoord_of_notMem_range [Zero V] {m : M} (hm : m ∉ range τ) : tubeC
 
 theorem continuousOn_tubeCoord [Zero V] [TopologicalSpace S] [TopologicalSpace V]
     [TopologicalSpace M] (hτ : IsEmbedding τ) : ContinuousOn (tubeCoord τ) (range τ) := by
-  rw [← image_univ]
-  exact hτ.continuousOn_extend_image continuous_snd.continuousOn 0
+  rw [← image_univ, hτ.isInducing.continuousOn_image_iff, tubeCoord,
+    Function.extend_comp hτ.injective]
+  exact continuous_snd.continuousOn
 
 /-- The normal coordinate `TauCeti.tubeCoord` of a tube `τ`, as a continuous map on the image of
 the tube. -/

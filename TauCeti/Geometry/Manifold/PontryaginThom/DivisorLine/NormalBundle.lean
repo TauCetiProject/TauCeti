@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.VectorBundle.Core.ContinuousLocalEquations
 import TauCeti.Topology.Algebra.GroupWithZero
-import TauCeti.Topology.Maps.IsEmbedding
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -82,9 +81,9 @@ theorem tubeFiberCoord_of_notMem_range (x : S) {b : B} (hb : b ∉ range Φ) :
 /-- The fibre coordinate at `x` is continuous on the part of the tube over the domain of the
 trivialization at `x`. -/
 theorem continuousOn_tubeFiberCoord (hΦ : IsEmbedding Φ) (x : S) :
-    ContinuousOn (tubeFiberCoord Φ x) (Φ '' (trivializationAt 𝕜 N x).source) :=
-  hΦ.continuousOn_extend_image
-    (continuous_snd.comp_continuousOn (trivializationAt 𝕜 N x).continuousOn) _
+    ContinuousOn (tubeFiberCoord Φ x) (Φ '' (trivializationAt 𝕜 N x).source) := by
+  rw [hΦ.isInducing.continuousOn_image_iff, tubeFiberCoord, extend_comp hΦ.injective]
+  exact continuous_snd.comp_continuousOn (trivializationAt 𝕜 N x).continuousOn
 
 /-- The part of the tube over the domain of the trivialization at `x` lies in the closure of the
 points where the fibre coordinate at `x` does not vanish. -/
@@ -135,8 +134,9 @@ theorem exists_tubeFiberCoord_eq_mul [VectorBundle 𝕜 𝕜 N] (hΦ : IsEmbeddi
   set e' := trivializationAt 𝕜 N y
   rw [← image_inter hΦ.injective]
   refine ⟨extend Φ (fun v ↦ e.scalarCoordChange e' (.refl 𝕜 𝕜) (.refl 𝕜 𝕜) v.proj) 1,
-    hΦ.continuousOn_extend_image ?_ _, ?_⟩
-  · simp only [Trivialization.scalarCoordChange_def, ContinuousLinearEquiv.refl_apply,
+    hΦ.isInducing.continuousOn_image_iff.2 ?_, ?_⟩
+  · rw [extend_comp hΦ.injective]
+    simp only [Trivialization.scalarCoordChange_def, ContinuousLinearEquiv.refl_apply,
       ContinuousLinearEquiv.refl_symm]
     exact ((continuousOn_coordChange 𝕜 e e').comp (FiberBundle.continuous_proj 𝕜 N).continuousOn
       fun v (hv : v ∈ e.source ∩ e'.source) ↦

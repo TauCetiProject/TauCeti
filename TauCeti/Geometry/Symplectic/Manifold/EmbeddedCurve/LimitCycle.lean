@@ -80,7 +80,6 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   {L : X → Type} [∀ y, AddCommGroup (L y)] [∀ y, Module ℂ (L y)] [∀ y, TopologicalSpace (L y)]
   [TopologicalSpace (TotalSpace ℂ L)] [FiberBundle ℂ L] [VectorBundle ℂ ℂ L]
   [∀ y, IsTopologicalAddGroup (L y)] [∀ y, ContinuousSMul ℂ (L y)]
-  [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)]
   {s : ι → ∀ y, L y} {hs : ∀ k, Continuous fun y ↦ TotalSpace.mk' ℂ y (s k y)} {Z : Set X}
   {κ : Type*} {C : κ → EmbeddedPseudoholomorphicCurve J} (hE : finrank ℝ E = 4)
 
@@ -134,7 +133,7 @@ theorem exists_secondPoincareDualEquiv_lineFirstChernClass_eq_sum_smul [Fintype 
   · rw [h.limitSectionZeroCharge_eq_sum_mul_relativeCharge oN hΦ hΦf hd hZ' x φ hφ hφd hσ]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [(C i).thomClass_def hE hn hdim]
 
-omit [CompactSpace X] [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)] in
+omit [CompactSpace X] in
 /-- **The constancy theorem for a limit supported on embedded curves.** Let the limit charges of a
 section zero-charge limit with closed support `Z` be positive on the nonconstant pseudoholomorphic
 discs meeting `Z`, and let them be the intersection numbers with disjoint embedded curves `C i`
