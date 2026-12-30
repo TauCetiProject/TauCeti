@@ -55,8 +55,9 @@ integrable functions of `z`, locally uniformly on the group, then `x ↦ ∫ z, 
 theorem contMDiff_integral_of_dominated_mulInvariantVectorField :
     ContMDiff I 𝓘(ℝ, F) ∞ fun x ↦ ∫ z, f z x ∂μ := by
   let V := Module.finBasis ℝ (GroupLieAlgebra I G)
-  refine (isLocalFrameOn_mulInvariantVectorField V).contMDiff_integral_of_dominated hf hm
-    fun w x ↦ ?_
+  refine contMDiffOn_univ.1 <| (isLocalFrameOn_mulInvariantVectorField V)
+    |>.contMDiffOn_integral_of_dominated isOpen_univ (hf.mono fun _ hz ↦ hz.contMDiffOn)
+      (fun x _ ↦ hm x) fun w x _ ↦ ?_
   simpa only [frameDerivWord_map] using hb (w.map V) x
 
 /-- **Right derivatives of an integral of functions on a Lie group**, under the hypotheses of
@@ -72,7 +73,9 @@ theorem frameDerivWord_mulInvariantVectorField_integral_of_dominated
     let V := Module.finBasis ℝ (GroupLieAlgebra I G)
     have hm' (w : List (GroupLieAlgebra I G)) (x : G) : AEStronglyMeasurable
         (fun z ↦ frameDerivWord I mulInvariantVectorField w (f z) x) μ :=
-      aestronglyMeasurable_frameDerivWord contMDiff_mulInvariantVectorField_infty hf hm w x
+      aestronglyMeasurable_frameDerivWord isOpen_univ
+        (fun X ↦ (contMDiff_mulInvariantVectorField_infty X).contMDiffOn)
+        (hf.mono fun _ hz ↦ hz.contMDiffOn) (fun x _ ↦ hm x) w (mem_univ x)
     have hint (w : List (GroupLieAlgebra I G)) (x : G) :
         Integrable (fun z ↦ frameDerivWord I mulInvariantVectorField w (f z) x) μ := by
       obtain ⟨b, hbi, u, hu, hbu⟩ := hb w x
@@ -82,12 +85,14 @@ theorem frameDerivWord_mulInvariantVectorField_integral_of_dominated
         (fun x ↦ ∫ z, frameDerivWord I mulInvariantVectorField v (f z) x ∂μ) =
           fun x ↦ ∫ z, frameDerivWord I mulInvariantVectorField (V i :: v) (f z) x ∂μ := by
       have h := (isLocalFrameOn_mulInvariantVectorField V).frameDerivWord_integral_of_dominated
-        (f := fun z ↦ frameDerivWord I mulInvariantVectorField v (f z))
-        (hf.mono fun z hz ↦ hz.frameDerivWord contMDiff_mulInvariantVectorField_infty v)
-        (hm' v)
-        (fun w x ↦ by
+        (f := fun z ↦ frameDerivWord I mulInvariantVectorField v (f z)) isOpen_univ
+        (hf.mono fun z hz ↦
+          (hz.frameDerivWord contMDiff_mulInvariantVectorField_infty v).contMDiffOn)
+        (fun x _ ↦ hm' v x)
+        (fun w x _ ↦ by
           simpa only [← frameDerivWord_map mulInvariantVectorField V, ← frameDerivWord_append]
             using hb (w.map V ++ v) x) [i]
+      rw [eqOn_univ] at h
       simpa only [← frameDerivWord_map mulInvariantVectorField V, List.map_cons, List.map_nil,
         frameDerivWord_cons, frameDerivWord_nil] using h
     funext x

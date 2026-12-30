@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Operations
 public import TauCeti.MeasureTheory.Group.Height
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 import Mathlib.MeasureTheory.Group.Integral
-import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Lie.InvariantVectorField.ParametricIntegral
 import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.Integrable
 import TauCeti.RepresentationTheory.Automorphic.SchwartzFunction
@@ -19,8 +18,10 @@ import TauCeti.RepresentationTheory.Automorphic.SchwartzFunction
 # Smoothing a function of moderate growth by an adelic Schwartz function
 
 Let `K` be a height on `G × Gf`, where `G` is a real Lie group and `Gf` a locally profinite group,
-with left-invariant measures `μ` and `m`. An adelic Schwartz function `Φ` acts on a measurable
-function `φ` of moderate growth on `G × Gf` by right convolution,
+with left-invariant measures `μ` and `m`, where `m` is s-finite and finite on compact sets, for
+instance a Haar measure on a second countable `Gf`. An adelic Schwartz function `Φ` acts on a
+measurable function `φ` of moderate growth on `G × Gf`
+(`TauCeti.GroupHeight.measurableModerateGrowth`) by right convolution,
 `(R(Φ) φ) x = ∫ p, Φ p * φ (x * p) ∂(μ.prod m)`.
 
 If some negative power of `K (·, 1)` is `μ`-integrable, then the integral converges absolutely and
@@ -35,8 +36,6 @@ If `φ` is left invariant under a subgroup `Γ`, for instance under the rational
 
 ## Main definitions
 
-* `TauCeti.GroupHeight.measurableModerateGrowth K ν`: the space of almost everywhere strongly
-  measurable functions of moderate growth.
 * `TauCeti.AdelicSchwartzFunction.smoothing hK`: the operators `R(Φ)`, a bilinear map into the
   smooth functions of finite level.
 
@@ -50,12 +49,16 @@ If `φ` is left invariant under a subgroup `Γ`, for instance under the rational
 * `TauCeti.AdelicSchwartzFunction.rightTranslate_smoothing`: `R(y) R(Φ) φ = R(Φ (y⁻¹ ·)) φ`.
 * `TauCeti.AdelicSchwartzFunction.smoothing_mem_leftInvariant`: preservation of left invariance.
 * `TauCeti.AdelicSchwartzFunction.smoothing_const`: the action on constants.
+* `TauCeti.AdelicSchwartzFunction.smoothing_changeHeight`: independence of the height.
 
 ## References
 
 * A. Borel and H. Jacquet, *Automorphic forms and automorphic representations*,
   Proc. Sympos. Pure Math. 33, Part 1 (1979), §4.
-* J. Bernstein, B. Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*, §2.
+* J. Bernstein, B. Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*, §2.5,
+  pp. 11–12.
+* R. Beuzart-Plessis, P.-H. Chaudouard, M. Zydor, *The global Gan-Gross-Prasad conjecture for
+  unitary groups: the endoscopic case*, §2.5.8, eq. (2.5.8.6), p. 18.
 -/
 
 public section
@@ -65,34 +68,7 @@ noncomputable section
 open Asymptotics Function MeasureTheory Set
 open scoped ContDiff Manifold TensorProduct Topology
 
-namespace TauCeti
-
-/-! ### Measurable functions of moderate growth -/
-
-namespace GroupHeight
-
-variable {X : Type*} [TopologicalSpace X] [Group X] [MeasurableSpace X]
-
-/-- The space of almost everywhere strongly measurable functions of moderate growth relative to the
-height `K`. The growth bound holds at every point. -/
-def measurableModerateGrowth (K : GroupHeight X) (ν : Measure X) : Submodule ℂ (X → ℂ) where
-  carrier := {φ | AEStronglyMeasurable φ ν ∧ HasModerateGrowth K φ}
-  zero_mem' := ⟨aestronglyMeasurable_zero, .const 0⟩
-  add_mem' h h' := ⟨h.1.add h'.1, h.2.add h'.2 K.one_le⟩
-  smul_mem' c _ h := ⟨h.1.const_smul c, h.2.const_smul c⟩
-
-@[simp]
-theorem mem_measurableModerateGrowth {K : GroupHeight X} {ν : Measure X} {φ : X → ℂ} :
-    φ ∈ K.measurableModerateGrowth ν ↔ AEStronglyMeasurable φ ν ∧ HasModerateGrowth K φ :=
-  Iff.rfl
-
-theorem const_mem_measurableModerateGrowth (K : GroupHeight X) (ν : Measure X) (c : ℂ) :
-    (fun _ ↦ c) ∈ K.measurableModerateGrowth ν :=
-  ⟨aestronglyMeasurable_const, .const c⟩
-
-end GroupHeight
-
-namespace AdelicSchwartzFunction
+namespace TauCeti.AdelicSchwartzFunction
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
@@ -103,39 +79,34 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section Integrand
 
-variable {H : GroupHeight G}
+variable {H : GroupHeight G} [IsTopologicalGroup Gf] [CompleteSpace E]
+
+/-- The function `Φ (x⁻¹ * p) * c` of `x` is the adelic Schwartz function
+`c • leftTranslate p (inversion Φ)`. -/
+private theorem smul_leftTranslate_inversion_apply (Φ : AdelicSchwartzFunction I H Gf)
+    (p : G × Gf) (c : ℂ) (x : G × Gf) :
+    (c • leftTranslate p (inversion Φ)) x = Φ (x⁻¹ * p) * c := by
+  simp [mul_comm]
 
 /-- The integrand `Φ (x⁻¹ * p) * c` is smooth in the archimedean variable `x`. -/
 private theorem contMDiff_inv_mul (Φ : AdelicSchwartzFunction I H Gf) (h : Gf) (p : G × Gf)
-    (c : ℂ) : ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x : G ↦ Φ ((x, h)⁻¹ * p) * c :=
-  ((Φ.contMDiff_slice (h⁻¹ * p.2)).comp ((contMDiff_inv I ∞).mul contMDiff_const)).mul
-    contMDiff_const
+    (c : ℂ) : ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x : G ↦ Φ ((x, h)⁻¹ * p) * c := by
+  simpa only [smul_leftTranslate_inversion_apply] using
+    (c • leftTranslate p (inversion Φ)).contMDiff_slice h
 
 /-- Right differentiation in `x` of `Φ (x⁻¹ * p)` is minus left differentiation of `Φ`. -/
-private theorem frameDeriv_inv_mul [CompleteSpace E] (Φ : AdelicSchwartzFunction I H Gf) (h : Gf)
+private theorem frameDeriv_inv_mul (Φ : AdelicSchwartzFunction I H Gf) (h : Gf)
     (p : G × Gf) (c : ℂ) (X : GroupLieAlgebra I G) :
     frameDeriv I mulInvariantVectorField X (fun x : G ↦ Φ ((x, h)⁻¹ * p) * c) =
       fun x ↦ (-leftDeriv X Φ) ((x, h)⁻¹ * p) * c := by
-  let g (u : G) : ℂ := Φ (u, h⁻¹ * p.2)
-  have hg : ContMDiff I 𝓘(ℝ, ℂ) ∞ g := Φ.contMDiff_slice _
-  have hg' : ContMDiff I 𝓘(ℝ, ℂ) ∞ fun u ↦ g (u * p.1) := hg.comp contMDiff_mul_right
-  have h₁ := invariantDeriv_const_smul (hg'.comp (contMDiff_inv I ∞)) [] [X] c
-  have h₂ := invariantDeriv_comp_inv hg' [] [X]
-  have h₃ := invariantDeriv_comp_mul_right hg [-X] [] p.1
-  simp only [invariantDeriv_def, List.map_cons, List.map_nil, frameDerivWord_cons,
-    frameDerivWord_nil] at h₁ h₂ h₃
-  have he : (fun x : G ↦ Φ ((x, h)⁻¹ * p) * c) = c • ((fun u ↦ g (u * p.1)) ∘ (·⁻¹)) :=
-    funext fun x ↦ mul_comm _ _
-  rw [he, h₁, comp_def, h₂]
-  simp only [h₃]
   funext x
-  have hX := congrFun (frameDeriv_mulRightInvariantVectorField_smul (-1 : ℝ) X g) (x⁻¹ * p.1)
-  rw [neg_one_smul, neg_one_smul] at hX
-  rw [Pi.smul_apply, hX, neg_apply, leftDeriv_apply, smul_eq_mul, mul_comm]
-  simp only [Pi.neg_apply, Prod.inv_mk, Prod.fst_mul, Prod.snd_mul, g]
+  have h' := rightDeriv_apply X (c • leftTranslate p (inversion Φ)) (x, h)
+  simp only [smul_leftTranslate_inversion_apply] at h'
+  rw [← h', map_smul, rightDeriv_leftTranslate, rightDeriv_inversion, ← map_neg,
+    smul_leftTranslate_inversion_apply]
 
 /-- The iterated right derivatives in `x` of `Φ (x⁻¹ * p)`. -/
-private theorem frameDerivWord_inv_mul [CompleteSpace E] (Φ : AdelicSchwartzFunction I H Gf)
+private theorem frameDerivWord_inv_mul (Φ : AdelicSchwartzFunction I H Gf)
     (h : Gf) (p : G × Gf) (c : ℂ) (v : List (GroupLieAlgebra I G)) :
     frameDerivWord I mulInvariantVectorField v (fun x : G ↦ Φ ((x, h)⁻¹ * p) * c) =
       fun x ↦ (v.foldr (fun X Ψ ↦ -leftDeriv X Ψ) Φ) ((x, h)⁻¹ * p) * c := by
@@ -173,8 +144,9 @@ theorem integrable_mul_comp_mul_left [IsFiniteMeasureOnCompacts m]
     Integrable (fun p ↦ Φ p * φ (x * p)) (μ.prod m) := by
   have := hK.sigmaFinite
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  obtain ⟨N, -, hN⟩ := hφ.2.isBigO
-  have h := (integrable_mul hK hN hφ.1 (leftTranslate x Φ)).comp_mul_left x
+  obtain ⟨hφm, hφg⟩ := GroupHeight.mem_measurableModerateGrowth.1 hφ
+  obtain ⟨N, -, hN⟩ := hφg.isBigO
+  have h := (integrable_mul hK hN hφm (leftTranslate x Φ)).comp_mul_left x
   simpa using h
 
 end Convergence
@@ -194,11 +166,12 @@ private theorem contMDiff_integral_and_frameDeriv (Φ : AdelicSchwartzFunction I
   have := FiniteDimensional.completeSpace ℝ E
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := Manifold.locallyCompact_of_finiteDimensional (M := G) I
-  obtain ⟨N, -, hN⟩ := hφ.2.isBigO
+  obtain ⟨hφm, hφg⟩ := GroupHeight.mem_measurableModerateGrowth.1 hφ
+  obtain ⟨N, -, hN⟩ := hφg.isBigO
   have hf : ∀ᵐ p ∂μ.prod m, ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x : G ↦ Φ ((x, h)⁻¹ * p) * φ p :=
     .of_forall fun p ↦ contMDiff_inv_mul Φ h p _
   have hm (x : G) : AEStronglyMeasurable (fun p ↦ Φ ((x, h)⁻¹ * p) * φ p) (μ.prod m) :=
-    (Φ.continuous.comp (continuous_const.mul continuous_id)).aestronglyMeasurable.mul hφ.1
+    (Φ.continuous.comp (continuous_const.mul continuous_id)).aestronglyMeasurable.mul hφm
   have hb (v : List (GroupLieAlgebra I G)) (x₀ : G) : ∃ b : G × Gf → ℝ, Integrable b (μ.prod m) ∧
       ∃ u ∈ 𝓝 x₀, ∀ᵐ p ∂μ.prod m, ∀ x ∈ u, ‖frameDerivWord I mulInvariantVectorField v
         (fun x : G ↦ Φ ((x, h)⁻¹ * p) * φ p) x‖ ≤ b p := by
@@ -249,6 +222,7 @@ variable (Φ : AdelicSchwartzFunction I K.restrictFst Gf)
   (φ : K.measurableModerateGrowth (μ.prod m))
 
 /-- `(R(Φ) φ) x = ∫ p, Φ p * φ (x * p) ∂(μ.prod m)`. -/
+@[simp]
 theorem smoothing_apply (x : G × Gf) :
     (smoothing hK Φ φ).val x = ∫ p, Φ p * φ.val (x * p) ∂μ.prod m :=
   (rfl)
@@ -268,7 +242,16 @@ theorem smoothing_mem_level {J : Subgroup Gf} (hJ : ∀ u ∈ J, ∀ g h, Φ (g,
 theorem smoothing_const (c : ℂ) :
     smoothing hK Φ ⟨fun _ ↦ c, K.const_mem_measurableModerateGrowth (μ.prod m) c⟩ =
       algebraMap ℂ (adelicSmoothFunctions I G Gf) ((∫ p, Φ p ∂μ.prod m) * c) :=
-  Subtype.ext <| funext fun x ↦ (smoothing_apply hK Φ _ x).trans (integral_mul_const c Φ)
+  Subtype.ext <| funext fun x ↦ by simp [integral_mul_const]
+
+/-- **Change of the height.** If the height `K'` is polynomially dominated by `K`, then the
+operators `R(Φ)` relative to `K` and `K'` agree on the functions of moderate growth relative to `K'`. -/
+theorem smoothing_changeHeight {K' : GroupHeight (G × Gf)} (h : HasModerateGrowth ⇑K ⇑K')
+    (hK' : K'.restrictFst.HasIntegrableInvPow μ) (φ : K'.measurableModerateGrowth (μ.prod m)) :
+    smoothing hK' (changeHeight (GroupHeight.hasModerateGrowth_restrictFst h) Φ) φ =
+      smoothing (hK'.of_hasModerateGrowth (GroupHeight.hasModerateGrowth_restrictFst h)) Φ
+        ⟨φ, GroupHeight.measurableModerateGrowth_le_of_hasModerateGrowth h φ.property⟩ :=
+  Subtype.ext <| funext fun x ↦ by simp
 
 /-- **Translation**: `R(y) (R(Φ) φ) = R(Φ (y⁻¹ ·)) φ`. -/
 theorem rightTranslate_smoothing (y : G × Gf) :
@@ -307,7 +290,7 @@ theorem exists_forall_norm_smoothing_le (N : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (φ : K.measurableModerateGrowth (μ.prod m)) (A : ℝ),
       (∀ p, ‖φ.val p‖ ≤ A * K p ^ N) →
         ∀ x, ‖(smoothing hK Φ φ).val x‖ ≤ C * A * K x ^ N := by
-  obtain ⟨C, k, hC, hmul⟩ := K.exists_rpow_mul_le N
+  obtain ⟨C, k, hC, hmul⟩ := K.exists_mul_rpow_le N
   have hi := integrable_pow_mul_norm hK Φ k (ν := m)
   have hint : 0 ≤ ∫ p, K p ^ k * ‖Φ p‖ ∂μ.prod m :=
     integral_nonneg fun p ↦ mul_nonneg (pow_nonneg (K.nonneg p) k) (norm_nonneg _)
@@ -337,10 +320,9 @@ theorem isBigO_smoothing {N : ℝ} (hφ : φ.val =O[⊤] fun p ↦ K p ^ N) :
 /-- `R(Φ) φ` is again a measurable function of moderate growth. -/
 theorem smoothing_mem_measurableModerateGrowth :
     (smoothing hK Φ φ).val ∈ K.measurableModerateGrowth (μ.prod m) := by
-  obtain ⟨N, hN, h⟩ := φ.property.2.isBigO
-  exact ⟨(adelicSmoothFunctions.continuous _).aestronglyMeasurable,
-    (HasModerateGrowth.iff_isBigO K.nonneg).2 ⟨N, hN, isBigO_smoothing hK Φ φ h⟩⟩
+  obtain ⟨N, hN, h⟩ := (GroupHeight.mem_measurableModerateGrowth.1 φ.property).2.isBigO
+  refine GroupHeight.mem_measurableModerateGrowth.2
+    ⟨(adelicSmoothFunctions.continuous _).aestronglyMeasurable, ?_⟩
+  exact (HasModerateGrowth.iff_isBigO K.nonneg).2 ⟨N, hN, isBigO_smoothing hK Φ φ h⟩
 
-end AdelicSchwartzFunction
-
-end TauCeti
+end TauCeti.AdelicSchwartzFunction

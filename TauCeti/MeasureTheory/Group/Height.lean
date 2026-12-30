@@ -21,9 +21,13 @@ integrable negative power if `∫ H x ^ (-r) ∂μ` is finite for some `r`. For 
 real reductive group this is a polynomial bound for the volume of the sets `{H ≤ T}`. It makes the
 functions of rapid decay with respect to `H` integrable against every power of `H`.
 
+The file also defines the space of measurable functions of moderate growth with respect to `H`.
+
 ## Main definitions
 
 * `TauCeti.GroupHeight.HasIntegrableInvPow H μ`: some negative power of `H` is `μ`-integrable.
+* `TauCeti.GroupHeight.measurableModerateGrowth H μ`: the space of almost everywhere strongly
+  measurable functions of moderate growth.
 
 ## Main results
 
@@ -36,10 +40,10 @@ functions of rapid decay with respect to `H` integrable against every power of `
   `σ`-finite.
 * `TauCeti.GroupHeight.HasIntegrableInvPow.of_hasModerateGrowth`: the condition depends on the
   height only up to polynomial equivalence.
-* `TauCeti.GroupHeight.exists_rpow_mul_le`: `H (x * y) ^ N ≤ C * (H x ^ N * H y ^ M)` for every real
-  exponent `N`, with `M` depending on `N`.
 * `TauCeti.GroupHeight.HasIntegrableInvPow.exists_integrableOn_univ_prod`: for a height on a product
   `G × G'`, a negative power is integrable on `G × S` with `S` compact, if this holds on `G`.
+* `TauCeti.GroupHeight.measurableModerateGrowth_le_of_hasModerateGrowth`: the space of measurable
+  functions of moderate growth depends on the height only up to polynomial equivalence.
 -/
 
 public section
@@ -74,6 +78,36 @@ theorem hasIntegrableInvPow_one_iff :
   refine ⟨fun ⟨N, hN⟩ ↦ ?_, fun _ ↦ .of_isFiniteMeasure⟩
   simp only [one_apply, one_pow, inv_one] at hN
   exact (integrable_const_iff_isFiniteMeasure one_ne_zero).1 hN
+
+/-! ### Measurable functions of moderate growth -/
+
+variable (H μ) in
+/-- The space of almost everywhere strongly measurable functions of moderate growth relative to the
+height `H`. The growth bound holds at every point. -/
+def measurableModerateGrowth : Submodule ℂ (G → ℂ) where
+  carrier := {φ | AEStronglyMeasurable φ μ ∧ HasModerateGrowth H φ}
+  zero_mem' := ⟨aestronglyMeasurable_zero, .const 0⟩
+  add_mem' h h' := ⟨h.1.add h'.1, h.2.add h'.2 H.one_le⟩
+  smul_mem' c _ h := ⟨h.1.const_smul c, h.2.const_smul c⟩
+
+@[simp]
+theorem mem_measurableModerateGrowth {φ : G → ℂ} :
+    φ ∈ H.measurableModerateGrowth μ ↔ AEStronglyMeasurable φ μ ∧ HasModerateGrowth H φ :=
+  Iff.rfl
+
+variable (H μ) in
+theorem const_mem_measurableModerateGrowth (c : ℂ) :
+    (fun _ ↦ c) ∈ H.measurableModerateGrowth μ :=
+  mem_measurableModerateGrowth.2 ⟨aestronglyMeasurable_const, .const c⟩
+
+/-- **Change of the height.** If `H'` is polynomially dominated by `H`, then a measurable function
+of moderate growth relative to `H'` is one relative to `H`. -/
+theorem measurableModerateGrowth_le_of_hasModerateGrowth (h : HasModerateGrowth ⇑H ⇑H') :
+    H'.measurableModerateGrowth μ ≤ H.measurableModerateGrowth μ := fun _ hφ ↦
+  have ⟨hm, hg⟩ := mem_measurableModerateGrowth.1 hφ
+  mem_measurableModerateGrowth.2 ⟨hm, hg.comp (φ := id) h H.nonneg⟩
+
+/-! ### Integrability of the negative powers -/
 
 variable [OpensMeasurableSpace G]
 
@@ -132,49 +166,6 @@ theorem HasIntegrableInvPow.of_hasModerateGrowth (h : H.HasIntegrableInvPow μ)
   rw [Real.norm_of_nonneg (inv_nonneg.2 hx'.le)]
   field_simp
   linarith
-
-omit [MeasurableSpace G] [OpensMeasurableSpace G] in
-variable (H) in
-/-- **Real powers of a height at a product.** For every real exponent `N`, also a negative one, the
-function `H (x * y) ^ N` is bounded by `H x ^ N`, with the same exponent, times a power of `H y`. -/
-theorem exists_rpow_mul_le (N : ℝ) :
-    ∃ (C : ℝ) (M : ℕ), 0 < C ∧ ∀ x y, H (x * y) ^ N ≤ C * (H x ^ N * H y ^ M) := by
-  obtain ⟨C, hC, hmul⟩ := H.exists_mul_le
-  obtain ⟨C', k, hC', hinv⟩ := H.exists_inv_le
-  have hle {t : ℝ} {n : ℕ} (h : t ≤ n) (y : G) : H y ^ t ≤ H y ^ n := by
-    rw [← Real.rpow_natCast]
-    exact Real.rpow_le_rpow_of_exponent_le (H.one_le y) h
-  rcases le_total 0 N with hN | hN
-  · refine ⟨C ^ N, ⌈N⌉₊, by positivity, fun x y ↦ ?_⟩
-    refine (Real.rpow_le_rpow (H.nonneg _) (hmul x y) hN).trans ?_
-    rw [Real.mul_rpow hC.le (mul_nonneg (H.nonneg x) (H.nonneg y)),
-      Real.mul_rpow (H.nonneg x) (H.nonneg y)]
-    have := Real.rpow_nonneg (H.nonneg x) N
-    gcongr
-    exact hle (Nat.le_ceil N) y
-  · -- For a negative exponent use `H x ≤ C * H (x * y) * H y⁻¹`.
-    have hx (x y : G) : H x ≤ C * C' * H y ^ k * H (x * y) := calc
-      H x ≤ C * (H (x * y) * H y⁻¹) := by simpa using hmul (x * y) y⁻¹
-      _ ≤ C * (H (x * y) * (C' * H y ^ k)) := by
-        have := H.nonneg (x * y)
-        gcongr
-        exact hinv y
-      _ = _ := by ring
-    refine ⟨(C * C') ^ (-N), ⌈k * -N⌉₊, by positivity, fun x y ↦ ?_⟩
-    have hxy := H.pos (x * y)
-    have hy := H.pos y
-    have h := Real.rpow_le_rpow_of_nonpos (H.pos x) (hx x y) hN
-    rw [Real.mul_rpow (by positivity) hxy.le, Real.mul_rpow (by positivity) (by positivity)] at h
-    calc H (x * y) ^ N
-        = (C * C') ^ (-N) *
-            (((C * C') ^ N * (H y ^ k) ^ N * H (x * y) ^ N) * (H y ^ k) ^ (-N)) := by
-          rw [Real.rpow_neg (by positivity), Real.rpow_neg (by positivity)]
-          field_simp
-      _ ≤ (C * C') ^ (-N) * (H x ^ N * H y ^ ⌈k * -N⌉₊) := by
-        have := Real.rpow_nonneg (H.nonneg x) N
-        gcongr
-        rw [← Real.rpow_natCast, ← Real.rpow_mul hy.le]
-        exact hle (Nat.le_ceil _) y
 
 /-- **Integrability on a product with a compact factor.** If the restriction of a height `K` on
 `G × G'` to `G` has an integrable negative power, then some negative power of `K` is integrable on

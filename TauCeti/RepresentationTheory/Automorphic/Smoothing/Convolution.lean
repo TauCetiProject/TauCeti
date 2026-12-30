@@ -65,7 +65,7 @@ private theorem integrable_mul_inv_mul_mul (Φ Φ' : AdelicSchwartzFunction I K.
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   obtain ⟨hφm, hφg⟩ := GroupHeight.mem_measurableModerateGrowth.1 hφ
   obtain ⟨N, -, A, hA, hN⟩ := hasModerateGrowth_iff.1 hφg
-  obtain ⟨C, k, hC, hmul⟩ := K.exists_rpow_mul_le N
+  obtain ⟨C, k, hC, hmul⟩ := K.exists_mul_rpow_le N
   have hw := (((integrable_pow_mul_norm hK Φ k (ν := m)).mul_prod
     (integrable_pow_mul_norm hK Φ' k (ν := m))).const_mul (A * C * C * K x ^ N))
   refine ((measurePreserving_prod_inv_mul (μ.prod m) (μ.prod m)).integrable_comp_of_integrable

@@ -32,6 +32,13 @@ differentiating it under the integral sign.
   domination.
 * `TauCeti.AdelicSchwartzFunction.integrable_mul`: absolute convergence.
 * `TauCeti.AdelicSchwartzFunction.integrable_pow_mul_norm`: `K ^ k * ‖Φ‖` is integrable.
+
+## References
+
+* J. Bernstein, B. Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*, §2.5,
+  pp. 11–12.
+* R. Beuzart-Plessis, P.-H. Chaudouard, M. Zydor, *The global Gan-Gross-Prasad conjecture for
+  unitary groups: the endoscopic case*, §2.5.8, eq. (2.5.8.6), p. 18.
 -/
 
 public section
@@ -50,22 +57,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 height `K` on `G × Gf`, not only of its restriction to `G`. -/
 theorem exists_forall_pow_mul_norm_le (Φ : AdelicSchwartzFunction I K.restrictFst Gf) (r : ℕ) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ p, K p ^ r * ‖Φ p‖ ≤ B := by
-  obtain ⟨S, hS⟩ := Φ.exists_compacts_forall_eq_zero
-  obtain ⟨C, hC, h⟩ := K.exists_forall_mem_le_restrictFst S.isCompact
-  obtain ⟨B, hB⟩ := Φ.exists_forall_le r [] []
+  obtain ⟨-, -, -, h⟩ := (exists_coe_eq_iff_height_prod K).1 ⟨Φ, rfl⟩
+  obtain ⟨B, hB⟩ := h r [] []
   simp only [invariantDeriv_nil_nil] at hB
-  have hB₀ : 0 ≤ B := (mul_nonneg (pow_nonneg (K.restrictFst.nonneg 1) r) (norm_nonneg _)).trans
-    (hB 1 1)
-  refine ⟨C ^ r * B, by positivity, fun p ↦ ?_⟩
-  by_cases hp : p.2 ∈ S
-  · calc K p ^ r * ‖Φ p‖ ≤ (C * K.restrictFst p.1) ^ r * ‖Φ p‖ := by
-          have := K.nonneg p
-          gcongr
-          exact (h p.1 p.2 hp).1
-      _ = C ^ r * (K.restrictFst p.1 ^ r * ‖Φ p‖) := by ring
-      _ ≤ C ^ r * B := by gcongr; exact hB p.1 p.2
-  · rw [show Φ p = 0 from hS p.1 p.2 hp, norm_zero, mul_zero]
-    positivity
+  exact ⟨B, (mul_nonneg (pow_nonneg (K.nonneg _) r) (norm_nonneg _)).trans (hB 1 1),
+    fun p ↦ hB p.1 p.2⟩
 
 variable [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
   (hK : K.restrictFst.HasIntegrableInvPow μ)
@@ -113,8 +109,10 @@ theorem exists_integrable_forall_norm_mul_le (Φ : AdelicSchwartzFunction I K.re
   · rw [show Φ (x⁻¹ * p) = 0 from hS _ _ hp, zero_mul, norm_zero]
     exact indicator_nonneg (fun p _ ↦ by have := K.pos p; positivity) p
 
-/-- **Absolute convergence.** The product of a translate of an adelic Schwartz function and a
-measurable function of moderate growth is integrable. -/
+/-- **Absolute convergence.** If some negative power of `K (·, 1)` is `μ`-integrable, then the
+product `Φ * φ` of an adelic Schwartz function and an almost everywhere strongly measurable function
+`φ = O(K ^ N)` is integrable for `μ × ν`. For a translate of `Φ` apply this to
+`TauCeti.AdelicSchwartzFunction.leftTranslate x Φ`. -/
 theorem integrable_mul (hφm : AEStronglyMeasurable φ (μ.prod ν))
     (Φ : AdelicSchwartzFunction I K.restrictFst Gf) :
     Integrable (fun p ↦ Φ p * φ p) (μ.prod ν) := by
@@ -123,7 +121,8 @@ theorem integrable_mul (hφm : AEStronglyMeasurable φ (μ.prod ν))
     (.of_forall fun p ↦ by simpa using h 1 rfl p)
 
 omit hφ in
-/-- **Integrability against powers of the height.** -/
+/-- **Integrability against powers of the height.** If some negative power of `K (·, 1)` is
+`μ`-integrable, then `K ^ k * ‖Φ‖` is integrable for `μ × ν`, for every natural number `k`. -/
 theorem integrable_pow_mul_norm (Φ : AdelicSchwartzFunction I K.restrictFst Gf) (k : ℕ) :
     Integrable (fun p ↦ K p ^ k * ‖Φ p‖) (μ.prod ν) :=
   (integrable_mul hK (N := k) (φ := fun p ↦ ((K p ^ k : ℝ) : ℂ))

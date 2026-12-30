@@ -48,7 +48,7 @@ topology.
 * `IsLocalFrameOn.exists_norm_iteratedFDerivWithin_extChartAt_symm_le`: the chart-derivative bound.
 * `IsLocalFrameOn.exists_fderiv_comp_extChartAt_symm_eq_sum`: the first derivative in a chart as a
   combination of the frame derivatives, with smooth coefficients independent of the function.
-* `IsLocalFrameOn.contMDiff_add_one_of_frameDeriv`: a differentiable function with `C^n` frame
+* `IsLocalFrameOn.contMDiffOn_succ_of_frameDeriv`: a differentiable function with `C^n` frame
   derivatives is `C^(n + 1)`.
 -/
 
@@ -194,30 +194,33 @@ theorem _root_.IsLocalFrameOn.exists_fderiv_comp_extChartAt_symm_eq_sum
   simp
 
 omit [Fintype ι] in
-/-- **Regularity along a frame.** On a boundaryless manifold with a finite smooth global frame, a
-differentiable function whose derivatives along the frame are `C^n` is `C^(n + 1)`. -/
-theorem _root_.IsLocalFrameOn.contMDiff_add_one_of_frameDeriv [Finite ι]
-    {V : ι → Π x : M, TangentSpace I x} (hV : IsLocalFrameOn I E ∞ V univ) {n : ℕ} {f : M → F}
-    (hf : MDifferentiable I 𝓘(ℝ, F) f) (h : ∀ j, ContMDiff I 𝓘(ℝ, F) n (frameDeriv I V j f)) :
-    ContMDiff I 𝓘(ℝ, F) (n + 1) f := by
+/-- **Regularity along a frame.** On a boundaryless manifold with a finite smooth frame on an open
+set `U`, a function which is differentiable on `U` and whose derivatives along the frame are `C^n`
+on `U` is `C^(n + 1)` on `U`. -/
+theorem _root_.IsLocalFrameOn.contMDiffOn_succ_of_frameDeriv [Finite ι]
+    {V : ι → Π x : M, TangentSpace I x} {U : Set M} (hV : IsLocalFrameOn I E ∞ V U)
+    (hU : IsOpen U) {n : ℕ∞} {f : M → F} (hf : MDifferentiableOn I 𝓘(ℝ, F) f U)
+    (h : ∀ j, ContMDiffOn I 𝓘(ℝ, F) n (frameDeriv I V j f) U) :
+    ContMDiffOn I 𝓘(ℝ, F) (n + 1) f U := by
   have := Fintype.ofFinite ι
-  intro x
+  intro x hx
   obtain ⟨A, hA, hfA⟩ := hV.exists_fderiv_comp_extChartAt_symm_eq_sum (F := F) x
-  simp only [preimage_univ, inter_univ] at hA hfA
-  have hT := isOpen_extChartAt_target (I := I) x
-  have hψ : ContMDiffOn 𝓘(ℝ, E) I ∞ (extChartAt I x).symm (extChartAt I x).target :=
-    contMDiffOn_extChartAt_symm x
-  have hs : ContDiffOn ℝ (n + 1) (f ∘ (extChartAt I x).symm) (extChartAt I x).target := by
+  set T := (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' U
+  have hT : IsOpen T := isOpen_extChartAt_target_inter_preimage hU x
+  have hψ : ContMDiffOn 𝓘(ℝ, E) I ∞ (extChartAt I x).symm T :=
+    (contMDiffOn_extChartAt_symm x).mono inter_subset_left
+  have hf' (y : E) (hy : y ∈ T) : MDifferentiableAt I 𝓘(ℝ, F) f ((extChartAt I x).symm y) :=
+    hf.mdifferentiableAt (hU.mem_nhds hy.2)
+  have hs : ContDiffOn ℝ (n + 1) (f ∘ (extChartAt I x).symm) T := by
     rw [contDiffOn_succ_iff_fderiv_of_isOpen hT]
-    refine ⟨fun y hy ↦ ((hf _).comp_mdifferentiableWithinAt y
+    refine ⟨fun y hy ↦ ((hf' y hy).comp_mdifferentiableWithinAt y
       ((hψ y hy).mdifferentiableWithinAt (by simp))).differentiableWithinAt, by simp, ?_⟩
-    have hj (j : ι) : ContDiffOn ℝ n (frameDeriv I V j f ∘ (extChartAt I x).symm)
-        (extChartAt I x).target :=
-      ((h j).comp_contMDiffOn (hψ.of_le (by simp))).contDiffOn
+    have hj (j : ι) : ContDiffOn ℝ n (frameDeriv I V j f ∘ (extChartAt I x).symm) T :=
+      ((h j).comp (hψ.of_le (by simp)) fun _ hy ↦ hy.2).contDiffOn
     exact (ContDiffOn.sum (s := Finset.univ) fun j _ ↦ ((hA j).of_le (by simp)).smulRight
-      (hj j)).congr fun y hy ↦ hfA f y hy (hf _)
-  exact contMDiffAt_iff_source.2
-    (hs.contMDiffOn.contMDiffAt (hT.mem_nhds (mem_extChartAt_target x))).contMDiffWithinAt
+      (hj j)).congr fun y hy ↦ hfA f y hy (hf' y hy)
+  exact (contMDiffAt_iff_source.2 (hs.contMDiffOn.contMDiffAt (hT.mem_nhds
+    ⟨mem_extChartAt_target x, by simpa using hx⟩)).contMDiffWithinAt).contMDiffWithinAt
 
 /-- **One step of the chart-derivative bound.** The derivative of order `k + 1` of `f ∘ ψ⁻¹` is
 bounded through the Leibniz rule by the derivatives of order at most `k` of the functions

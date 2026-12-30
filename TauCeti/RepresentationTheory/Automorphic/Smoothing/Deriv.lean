@@ -5,26 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.SchwartzFunction.Adelic.DerivedAction
 public import TauCeti.RepresentationTheory.Automorphic.Smoothing.Basic
-import TauCeti.Algebra.Lie.BaseChange.Hom
 
 /-!
 # Uniform moderate growth of smoothed functions
 
 Let `R(Φ) φ` be the smoothing of a measurable function `φ` of moderate growth on `G × Gf` by an
 adelic Schwartz function `Φ`. The complexified Lie algebra of `G` acts on adelic Schwartz functions
-through the derivative of left translation, under which a real tangent vector `X` acts by `-L_X`.
-The universal enveloping algebra therefore acts as well, and `u · R(Φ) φ = R(u · Φ) φ` for every
-element `u`, where on the left `u` acts by right differentiation.
+through the derivative of left translation (`TauCeti.AdelicSchwartzFunction.leftDerivedAction`),
+under which a real tangent vector `X` acts by `-L_X`. The universal enveloping algebra therefore
+acts as well, and `u · R(Φ) φ = R(u · Φ) φ` for every element `u`, where on the left `u` acts by
+right differentiation.
 
 Hence every derivative of `R(Φ) φ` is again a smoothing of `φ`, and all of them satisfy the growth
 estimate of `φ` with the same exponent: if `φ = O(K ^ N)`, then `u · R(Φ) φ = O(K ^ N)` for all
 `u`. So smoothing turns moderate growth into uniform moderate growth without raising the exponent.
-
-## Main definitions
-
-* `TauCeti.AdelicSchwartzFunction.leftDerivedAction`: the action of the complexified Lie algebra on
-  adelic Schwartz functions with `1 ⊗ X ↦ -L_X`.
 
 ## Main results
 
@@ -36,7 +32,10 @@ estimate of `φ` with the same exponent: if `φ = O(K ^ N)`, then `u · R(Φ) φ
 
 * A. Borel and H. Jacquet, *Automorphic forms and automorphic representations*,
   Proc. Sympos. Pure Math. 33, Part 1 (1979), §4.
-* J. Bernstein, B. Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*, §2.
+* J. Bernstein, B. Krötz, *Smooth Fréchet globalizations of Harish-Chandra modules*, §2.5,
+  pp. 11–12.
+* R. Beuzart-Plessis, P.-H. Chaudouard, M. Zydor, *The global Gan-Gross-Prasad conjecture for
+  unitary groups: the endoscopic case*, §2.5.8, eq. (2.5.8.6), p. 18.
 -/
 
 public section
@@ -56,37 +55,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-section Action
-
-variable [CompleteSpace E] (H : GroupHeight G)
-
-variable (I Gf) in
-/-- **The derivative of left translation** on adelic Schwartz functions: the action of the
-complexified Lie algebra in which a real tangent vector `X` acts by `-L_X`. -/
-def leftDerivedAction : (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₗ⁅ℂ⁆
-    Module.End ℂ (AdelicSchwartzFunction I H Gf) :=
-  LieHom.liftBaseChange ℂ
-    { toFun X := -(leftDeriv X : AdelicSchwartzFunction I H Gf →L[ℂ] _).toLinearMap
-      map_add' X Y := by
-        ext1 Φ
-        simp [leftDeriv_add, add_comm]
-      map_smul' c X := by
-        ext1 Φ
-        simp [leftDeriv_smul]
-      map_lie' {X Y} := by
-        ext1 Φ
-        simp [leftDeriv_lie, LieRing.of_associative_ring_bracket] }
-
-variable {H}
-
-@[simp]
-theorem leftDerivedAction_tmul (c : ℂ) (X : GroupLieAlgebra I G)
-    (Φ : AdelicSchwartzFunction I H Gf) :
-    leftDerivedAction I Gf H (c ⊗ₜ[ℝ] X) Φ = -(c • leftDeriv X Φ) := by
-  simp [leftDerivedAction]
-
-end Action
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [CompleteSpace E] [SecondCountableTopology G]
   [MeasurableSpace G] [BorelSpace G] {μ : Measure G} [μ.IsMulLeftInvariant]
