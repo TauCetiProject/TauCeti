@@ -70,6 +70,8 @@ over `ℚ`, and no completions. As `b ≡ 1 mod 4`, the group `I` fixes `√b`, 
   `a ≡ 1 mod 4`.
 * `TauCeti.ncard_isUnramifiedOverQuadAt_two_twist_eq_two`: there are exactly two such `t` if
   `a ≢ 1 mod 4` and `b ≡ 1 mod 8`.
+* `TauCeti.emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero`: for `a ≡ 3 mod 4` and `b ≡ 1 mod 4`,
+  exactly one of the first two coordinates of a primitive integral point is odd.
 * `TauCeti.mod_four_eq_three_of_sq_sub_mul_sq_sub_mul_sq_eq_zero`,
   `TauCeti.IsConicFieldOf.mod_four_eq_three` and
   `TauCeti.IsConicFieldOf.not_isUnramifiedOverQuadAt_two`: the case `a ≢ 1 mod 4`, `b ≡ 5 mod 8`.
@@ -323,6 +325,16 @@ private theorem mod_two_of_mod_four_eq_two (ha : a % 4 = 2) (hb : b % 4 = 1)
     (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hp : ¬(2 ∣ X ∧ 2 ∣ Y ∧ 2 ∣ Z)) :
     X % 2 = 1 ∧ Y % 2 = 0 ∧ Z % 2 = 1 := by
   have h := emod_two_sub_emod_four_eq_zero hb hpt
+  rw [ha] at h
+  omega
+
+/-- **Parity of primitive points.** Let `(X, Y, Z)` be a primitive integral point of
+`X² - a Y² - b Z² = 0` with `a ≡ 3 mod 4` and `b ≡ 1 mod 4`. Then exactly one of `X`, `Y` is odd. -/
+theorem emod_two_of_sq_sub_mul_sq_sub_mul_sq_eq_zero (ha : a % 4 = 3) (hb : b % 4 = 1)
+    (hpt : X ^ 2 - a * Y ^ 2 - b * Z ^ 2 = 0) (hprim : ∃ u v w : ℤ, u * X + v * Y + w * Z = 1) :
+    X % 2 = 1 ∧ Y % 2 = 0 ∨ X % 2 = 0 ∧ Y % 2 = 1 := by
+  have h := emod_two_sub_emod_four_eq_zero hb hpt
+  have hp := not_two_dvd_of_primitive hprim
   rw [ha] at h
   omega
 
