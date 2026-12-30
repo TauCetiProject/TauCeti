@@ -73,6 +73,8 @@ times the lattice distance of the apex from its line.
 * `TauCeti.Toric.dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin`: the volume of a
   bounded polyhedron whose facets each have a point on no other facet is the sum of the volumes of
   the pyramids over its facets.
+* `TauCeti.Toric.volume_setOf_forall_le_eq_sum_volume_convexJoin`: the same decomposition for
+  Lebesgue measure on `ℝᴺ` and a polyhedron given by integer normals.
 * `TauCeti.Toric.dualMeasure_convexJoin_facetFace_eq_mul_volume`: the pyramid over a facet with
   apex at lattice distance `d` from its hyperplane has volume `d vol(F j) / (n + 1)` in rank
   `n + 1`, with `vol(F j)` the volume of the facet in the dual coordinates of its hyperplane.
@@ -275,6 +277,58 @@ theorem dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin [Fintype ι] [
     measure_iUnion₀ (fun j k hjk ↦ dualMeasure_convexJoin_inter_eq_zero hi hb hirr hx₀ hjk)
       fun j ↦ (hK j).measurableSet.nullMeasurableSet,
     tsum_fintype]
+
+/-! ### Polytopes in coordinates -/
+
+/-- **The pyramid decomposition in `ℝᴺ`.** Let `P = {y | ∀ j, c j ≤ ⟨u j, y⟩}` be a bounded
+polyhedron in `ℝᴺ` with integer normals `u j`, each of whose facets `{y ∈ P | ⟨u j, y⟩ = c j}` has a
+point lying on no other facet, and let `p` be an interior point, with `c j < ⟨u j, p⟩` for every
+`j`. The volume of `P` is the sum over the facets of the volumes of the pyramids with apex `p`. This
+is `TauCeti.Toric.dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin` for the standard
+lattice, read in the coordinates of `ℝᴺ`. -/
+theorem volume_setOf_forall_le_eq_sum_volume_convexJoin {d : ℕ} [Fintype ι] [Nonempty ι]
+    {u : ι → Fin d → ℤ} {c : ι → ℝ} {P : Set (Fin d → ℝ)}
+    (hP : P = {y | ∀ j, c j ≤ ∑ k, (u j k : ℝ) * y k}) (hb : Bornology.IsBounded P)
+    (hirr : ∀ j, ∃ q ∈ P, ∑ k, (u j k : ℝ) * q k = c j ∧
+      ∀ l ≠ j, c l < ∑ k, (u l k : ℝ) * q k)
+    {p : Fin d → ℝ} (hp : ∀ j, c j < ∑ k, (u j k : ℝ) * p k) :
+    volume P = ∑ j, volume (convexJoin ℝ {p} {y ∈ P | ∑ k, (u j k : ℝ) * y k = c j}) := by
+  borelize (StrongDual ℝ (Fin d → ℝ))
+  have hi := isIntegralLattice_intCast d
+  set i := (Int.castAddHom ℝ).compLeft (Fin d)
+  set E := (hi.dualBasis (Pi.basisFun ℤ (Fin d))).equivFun
+  -- In the coordinates `E y`, the pairing of `y` with an integer vector is the dot product.
+  have hE (y : StrongDual ℝ (Fin d → ℝ)) (v : Fin d → ℤ) :
+      y (i v) = ∑ k, (v k : ℝ) * E y k := by
+    conv_lhs => rw [← (Pi.basisFun ℤ (Fin d)).sum_repr v]
+    simp [E, ← Int.cast_smul_eq_zsmul ℝ, -zsmul_eq_mul]
+  have hPE : facetPolyhedron i u c = E ⁻¹' P := by
+    ext y
+    simp [hP, hE]
+  have hFE (j : ι) : facetFace i u c {j} = E ⁻¹' {y ∈ P | ∑ k, (u j k : ℝ) * y k = c j} := by
+    ext y
+    rw [mem_facetFace_singleton, hPE, hE]
+    rfl
+  have hEJ (F : Set (StrongDual ℝ (Fin d → ℝ))) :
+      E '' convexJoin ℝ {E.symm p} F = convexJoin ℝ {p} (E '' F) := by
+    simpa using AffineMap.image_convexJoin E.toLinearMap.toAffineMap {E.symm p} F
+  have hJE (j : ι) : convexJoin ℝ {E.symm p} (facetFace i u c {j}) =
+      E ⁻¹' convexJoin ℝ {p} {y ∈ P | ∑ k, (u j k : ℝ) * y k = c j} := by
+    refine E.injective.image_injective ?_
+    rw [hEJ, hFE, image_preimage_eq _ E.surjective, image_preimage_eq _ E.surjective]
+  have hbE : Bornology.IsBounded (facetPolyhedron i u c) := by
+    rw [hPE]
+    simpa using E.toContinuousLinearEquiv.antilipschitzWith.isBounded_preimage hb
+  have h := dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin hi hbE (fun j ↦ ?_)
+    (x₀ := E.symm p) fun j ↦ by simpa [hE] using hp j
+  · simpa only [hJE, hPE, E, hi.dualMeasure_preimage_dualBasis_equivFun] using h
+  · obtain ⟨q, hqP, hqj, hq⟩ := hirr j
+    refine ⟨E.symm q, by simpa [hPE] using hqP, ?_⟩
+    ext l
+    rw [mem_activeSet_facetPairing, hE, E.apply_symm_apply, mem_singleton_iff]
+    refine ⟨fun h ↦ by_contra fun hl ↦ (hq l hl).ne' h, ?_⟩
+    rintro rfl
+    exact hqj
 
 /-! ### Pyramids in any rank -/
 

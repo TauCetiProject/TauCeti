@@ -53,6 +53,8 @@ decomposition of a polytope only the cones over faces of dimension `n` contribut
   over a base in a coordinate hyperplane of a linear automorphism.
 * `MeasureTheory.Measure.volume_convexJoin_singleton_eq_of_isUnit_det`: the volume of a cone over
   a base in the hyperplane `⟨ν, ·⟩ = c`, in the coordinates of a unimodular completion of `ν`.
+* `MeasureTheory.Measure.volume_realLatticeMap_image_eq_of_isUnit_det`: the volume of a base in
+  these coordinates does not depend on the completion, nor on the sign of `ν`.
 
 ## References
 
@@ -168,5 +170,42 @@ theorem volume_convexJoin_singleton_eq_of_isUnit_det {ν : Fin (n + 1) → ℤ}
   have h := ofReal_abs_det_mul_volume_convexJoin_singleton_eq
     (abs_ne_zero.1 (hdet.trans_ne one_ne_zero)) p hF (fun y hy ↦ (hL0 y).trans (hFc y hy))
   rwa [hdet, ENNReal.ofReal_one, one_mul, hL0, hLA] at h
+
+/-- **The lattice volume of a base does not depend on the coordinates.** For a measurable set `F` in
+the hyperplane `⟨ν, ·⟩ = c`, the volume of `F` in the coordinates `A` of a unimodular completion
+`(ν; A)` is the same for every completion of `ν`, and also for every completion of `-ν`. -/
+theorem volume_realLatticeMap_image_eq_of_isUnit_det {ν ν' : Fin (n + 1) → ℤ}
+    {A A' : Fin n → Fin (n + 1) → ℤ}
+    (hA : IsUnit (Matrix.of (Fin.cons ν A)).det) (hA' : IsUnit (Matrix.of (Fin.cons ν' A')).det)
+    (hν : ν' = ν ∨ ν' = -ν) {c : ℝ} {F : Set (Fin (n + 1) → ℝ)} (hF : MeasurableSet F)
+    (hFc : ∀ y ∈ F, ∑ i, (ν i : ℝ) * y i = c) :
+    volume (TauCeti.realLatticeMap A' '' F) = volume (TauCeti.realLatticeMap A '' F) := by
+  have hν0 : ν ≠ 0 := by
+    rintro rfl
+    exact hA.ne_zero (Matrix.det_eq_zero_of_row_eq_zero 0 fun j ↦ by simp)
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hν0
+  have hi' : (ν i : ℝ) ≠ 0 := by simpa using hi
+  -- Both volumes compute that of the cone over `F` with apex `p` at lattice distance one.
+  set p : Fin (n + 1) → ℝ := Pi.single i ((c - 1) / ν i)
+  have hp : ∑ j, (ν j : ℝ) * p j = c - 1 := by
+    simp [p, Pi.single_apply, mul_div_cancel₀ _ hi']
+  have h := volume_convexJoin_singleton_eq_of_isUnit_det hA p hF hFc
+  have h' : volume (convexJoin ℝ {p} F) =
+      ENNReal.ofReal (|c - ∑ i, (ν i : ℝ) * p i| / (n + 1)) *
+        volume (TauCeti.realLatticeMap A' '' F) := by
+    rcases hν with rfl | rfl
+    · exact volume_convexJoin_singleton_eq_of_isUnit_det hA' p hF hFc
+    · have habs : |-c - ∑ i, (((-ν) i : ℤ) : ℝ) * p i| = |c - ∑ i, (ν i : ℝ) * p i| := by
+        rw [← abs_neg]
+        congr 1
+        simp only [Pi.neg_apply, Int.cast_neg, neg_mul, Finset.sum_neg_distrib]
+        ring
+      rw [← habs]
+      exact volume_convexJoin_singleton_eq_of_isUnit_det hA' p hF fun y hy ↦ by
+        simp [← hFc y hy]
+  have hd : ENNReal.ofReal (|c - ∑ j, (ν j : ℝ) * p j| / (n + 1)) ≠ 0 := by
+    rw [hp, sub_sub_cancel, abs_one, ne_eq, ENNReal.ofReal_eq_zero, not_le]
+    positivity
+  exact (ENNReal.mul_right_inj hd ENNReal.ofReal_ne_top).1 (h'.symm.trans h)
 
 end MeasureTheory.Measure
