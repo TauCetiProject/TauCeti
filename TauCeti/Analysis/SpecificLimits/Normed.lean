@@ -164,6 +164,15 @@ theorem limsup_norm_le_of_refinement_bound {E : Type*} [SeminormedAddGroup E] (x
   limsup_le_div_one_sub_of_le_mul_add
     (Filter.isCoboundedUnder_le_of_le Filter.atTop (fun _ ↦ norm_nonneg _)) hq hq' h
 
+/-- A geometric series divided termwise by a constant is summable exactly when the divisor
+is zero or the ratio has norm less than one. -/
+theorem summable_geometric_div_const_iff {K : Type*} [NormedDivisionRing K] (w c : K) :
+    (Summable fun k : ℕ ↦ w ^ k / c) ↔ c = 0 ∨ ‖w‖ < 1 := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp [summable_zero]
+  · rw [summable_div_const_iff hc, summable_geometric_iff_norm_lt_one]
+    simp [hc]
+
 /-- In a normed division ring, the geometric series over the positive integers sums to
 `r / (1 - r)` whenever `‖r‖ < 1`. -/
 theorem hasSum_geometric_pnat {K : Type*} [NormedDivisionRing K] {r : K} (hr : ‖r‖ < 1) :

@@ -31,7 +31,9 @@ If `p.derivative ≠ 0` (always the case for nonconstant `p` in characteristic z
 root of `p` of multiplicity `m` the root multiplicity of `p.derivative` is at least `m - 1`, so a
 simple root of `p` need not be a root of `p.derivative`; together with the roots of
 `p.derivative` that are not roots of `p`, this bounds `p.roots` as a multiset in terms of
-`p.derivative.roots` and the distinct roots of `p`.
+`p.derivative.roots` and the distinct roots of `p`. If `p ∤ j h p'`, then
+`pʲ ∤ (pʲ h)'`: differentiation lowers the multiplicity of `p`
+by exactly one (`Polynomial.not_pow_dvd_derivative_pow_mul`).
 
 The derivation `Polynomial.derivative'` has `Polynomial.derivative` as its underlying function,
 and every scalar multiple of it is locally nilpotent.
@@ -88,6 +90,9 @@ the two neighbouring products `(X - C a) ^ j * X ^ (k + 1)` and `(X - C a) ^ (j 
 (`Polynomial.X_mul_derivative_X_sub_C_pow_succ_mul_X_pow`). On a polynomial written as a
 combination of the family `(X - C a) ^ q * X ^ (n - q)`, it therefore acts by a two-term recurrence
 on the coefficients of that combination, as for the Eulerian numbers.
+
+At a root `x` of `f = X ^ e + r θ`, for instance of an Eisenstein polynomial, the derivative
+satisfies `x f'(x) = r (x θ'(x) - e θ(x))` (`Polynomial.mul_aeval_derivative_X_pow_add_C_mul`).
 
 Over any semiring, commutative or not, the derivative of a shifted power `(X + c) ^ m` is
 `m • (X + c) ^ (m - 1)` (`Polynomial.derivative_X_add_C_pow_eq_nsmul`), and the derivative of a
@@ -172,6 +177,20 @@ theorem roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toF
     simp
   · exact
       roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toFinset_of_ne_zero hp
+
+/-- If `p ∤ j h p'`, differentiation lowers the multiplicity of `p` in `pʲ h` by exactly one.
+For prime `p` it suffices that none of `j`, `h`, `p'` is divisible by `p`. -/
+theorem not_pow_dvd_derivative_pow_mul {p h : R[X]} {j : ℕ}
+    (hd : ¬p ∣ C (j : R) * h * derivative p) : ¬p ^ j ∣ derivative (p ^ j * h) := by
+  have hp : p ≠ 0 := by rintro rfl; simp at hd
+  obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 :=
+    ⟨j - 1, by rcases j with _ | j <;> simp_all⟩
+  intro hdvd
+  rw [derivative_mul, derivative_pow_succ] at hdvd
+  apply hd
+  rw [Nat.cast_add_one, ← mul_dvd_mul_iff_left (pow_ne_zero k hp), ← pow_succ]
+  convert (dvd_add_left (dvd_mul_right _ _)).mp hdvd using 1
+  ring
 
 end Polynomial
 
@@ -637,6 +656,21 @@ theorem X_mul_derivative_X_sub_C_pow_succ_mul_X_pow {R : Type*} [CommRing R] (a 
       sub_zero, mul_one, Nat.cast_add, Nat.cast_one, add_tsub_cancel_right, map_add, map_one,
       map_natCast]
     ring
+
+/-- If `x` is a root of `f = X ^ e + r θ`, then `x f'(x) = r (x θ'(x) - e θ(x))`. -/
+theorem mul_aeval_derivative_X_pow_add_C_mul {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    {e : ℕ} {r : R} (θ : R[X]) {x : A} (hx : aeval x (X ^ e + C r * θ) = 0) :
+    x * aeval x (derivative (X ^ e + C r * θ)) =
+      algebraMap R A r * (x * aeval x (derivative θ) - e * aeval x θ) := by
+  have h : x ^ e = -(algebraMap R A r * aeval x θ) := by
+    simpa [eq_neg_iff_add_eq_zero] using hx
+  have h' : x * (e * x ^ (e - 1)) = e * x ^ e := by
+    rw [← mul_assoc, ← Nat.cast_comm, mul_assoc]
+    cases e <;> simp [pow_succ']
+  simp only [derivative_X_pow, derivative_C_mul, map_add, map_mul, map_natCast, aeval_X, aeval_C,
+    map_pow, mul_add, h', h, mul_sub, mul_neg]
+  rw [Algebra.left_comm, Algebra.left_comm x]
+  abel
 
 /-- The derivative of `p = c X ^ m (1 - X) ^ n` satisfies `X (1 - X) p' = (m - (m + n) X) p`,
 over any ring, commutative or not. Multiplying by `X (1 - X)` avoids the exponents `m - 1` and

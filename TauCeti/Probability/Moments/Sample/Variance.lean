@@ -108,12 +108,9 @@ theorem tendsto_sampleVariance_ae (Z : ℕ → Ω → ℝ) (hZ : MemLp (Z 0) 2 �
   have h1 := tendsto_finiteMean_ae Z (hZ.integrable one_le_two) hind hident
   have h2 := tendsto_finiteMean_ae (fun i ω ↦ Z i ω ^ 2) hZ.integrable_sq
     (fun i j hij ↦ (hind hij).comp hmeas hmeas) fun i ↦ (hident i).comp hmeas
-  have hfactor : Tendsto (fun R : ℕ ↦ (R : ℝ) / ((R : ℝ) - 1)) atTop (𝓝 1) := by
-    simpa only [← sub_eq_add_neg] using tendsto_natCast_div_add_atTop (-1 : ℝ)
   filter_upwards [h1, h2] with ω hω1 hω2
   rw [variance_eq_sub hZ]
-  simpa only [sampleVariance_eq_mul_finiteMean_sub, Fintype.card_fin, Pi.pow_apply, one_mul] using
-    hfactor.mul (hω2.sub (hω1.pow 2))
+  simpa only [Pi.pow_apply] using tendsto_sampleVariance_of_tendsto (z := (Z · ω)) hω1 hω2
 
 end Probability
 

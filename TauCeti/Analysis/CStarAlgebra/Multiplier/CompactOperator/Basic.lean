@@ -28,7 +28,9 @@ operators (`TauCeti.compactOperatorIdeal ℂ H`) is the algebra of bounded opera
 * On `K(H)` the isomorphism is the inclusion into the bounded operators
   (`TauCeti.compactOperatorIdeal.multiplierStarAlgEquiv_coe`), and the multiplier of a bounded
   operator lies in `K(H)` exactly when the operator is compact
-  (`ContinuousLinearMap.multiplierStarAlgEquiv_symm_mem_range_coe_iff`).
+  (`ContinuousLinearMap.multiplierStarAlgEquiv_symm_mem_range_coe_iff`). In particular the unit
+  lies in `K(H)` exactly when `H` is finite-dimensional
+  (`TauCeti.compactOperatorIdeal.one_mem_coeTwoSidedIdeal_iff`).
 
 As a star isomorphism of C⋆-algebras it is isometric (`StarAlgEquiv.norm_map`).
 
@@ -195,3 +197,17 @@ theorem multiplierStarAlgEquiv_symm_mem_range_coe_iff (T : H →L[ℂ] H) :
   exact K.property
 
 end ContinuousLinearMap
+
+namespace TauCeti.compactOperatorIdeal
+
+/-- The unit of `𝓜(ℂ, K(H))` lies in `K(H)` exactly when `H` is finite-dimensional. -/
+theorem one_mem_coeTwoSidedIdeal_iff :
+    (1 : 𝓜(ℂ, compactOperatorIdeal ℂ H)) ∈
+        DoubleCentralizer.coeTwoSidedIdeal ℂ (compactOperatorIdeal ℂ H) ↔
+      FiniteDimensional ℂ H := by
+  rw [DoubleCentralizer.mem_coeTwoSidedIdeal, ← Set.mem_range,
+    ← map_one (multiplierStarAlgEquiv H).symm,
+    ContinuousLinearMap.multiplierStarAlgEquiv_symm_mem_range_coe_iff]
+  exact isCompactOperator_id_iff_finiteDimensional
+
+end TauCeti.compactOperatorIdeal

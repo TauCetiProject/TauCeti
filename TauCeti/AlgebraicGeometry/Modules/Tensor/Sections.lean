@@ -47,6 +47,8 @@ of sections.
 
 * `AlgebraicGeometry.Scheme.Modules.tmulRight`: the linear map `t ↦ t ⊗ e` on sections.
 * `AlgebraicGeometry.Scheme.Modules.tensorWithSection`: tensoring by a global section.
+* `AlgebraicGeometry.Scheme.Modules.Hom.sectionMul` gives a map `N ⟶ K` from a pairing
+  `φ : M ⊗ N ⟶ K` and a global section of `M`.
 * `AlgebraicGeometry.Scheme.Modules.tensorPowSection`: the tensor powers `eⁿ ∈ Γ(Lⁿ, U)`.
 * `AlgebraicGeometry.Scheme.Modules.tensorPowProdSection`, bundled as the multilinear map
   `AlgebraicGeometry.Scheme.Modules.tensorPowProdMultilinear`: the product
@@ -90,6 +92,9 @@ of sections.
 * `AlgebraicGeometry.Scheme.Modules.tensorPowTransition_tensorPowTransition` and
   `AlgebraicGeometry.Scheme.Modules.map_tensorPowTransition`: the transition maps compose, up to
   the transport along `(k + n) + m = k + (n + m)`, and commute with restriction.
+
+Multiplication by a global section under a pairing is adapted from Richard Eager's
+unpublished Lean formalization of Grassmannians.
 
 ## References
 
@@ -430,6 +435,76 @@ theorem tensorWithSection_comp_whiskerRight {P : X.Modules} (s : Γ(L, ⊤)) (f 
   let g : 𝟙_ X.Modules ⟶ L := L.unitHomEquivTop.symm s
   rw [tensorWithSection_def, tensorWithSection_def, Category.assoc,
     whisker_exchange f g, ← rightUnitor_inv_naturality_assoc]
+
+/-! ### Multiplication by a global section under a pairing -/
+
+namespace Hom
+
+variable {M M' N N' K K' : X.Modules}
+
+/-- Multiplication by a global section `s` of `M` under a pairing `φ : M ⊗ N ⟶ K`: the morphism
+`N ⟶ K` that sends `t` to `φ (s ⊗ t)`. -/
+def sectionMul (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) : N ⟶ K :=
+  tensorWithSection N s ≫ (β_ N M).hom ≫ φ
+
+/-- `sectionMul` in terms of tensoring with the section and swapping the factors. -/
+lemma sectionMul_def (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) :
+    sectionMul φ s = tensorWithSection N s ≫ (β_ N M).hom ≫ φ :=
+  (rfl)
+
+/-- Multiplication by `s`, followed by a morphism, is multiplication under the composite pairing. -/
+@[reassoc, simp]
+lemma sectionMul_comp (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) (k : K ⟶ K') :
+    sectionMul φ s ≫ k = sectionMul (φ ≫ k) s := by
+  simp [sectionMul_def]
+
+/-- Multiplication by `s` is natural in the second factor of the pairing. -/
+@[reassoc]
+lemma comp_sectionMul (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) (n : N' ⟶ N) :
+    n ≫ sectionMul φ s = sectionMul (M ◁ n ≫ φ) s := by
+  simp only [sectionMul_def, ← tensorWithSection_comp_whiskerRight_assoc,
+    BraidedCategory.braiding_naturality_left_assoc]
+
+/-- Multiplication by the image of `s` under `m` is multiplication by `s` under the pairing composed
+with `m`. -/
+lemma sectionMul_hom_app (φ : M ⊗ N ⟶ K) (m : M' ⟶ M) (s : Γ(M', ⊤)) :
+    sectionMul φ (m.app ⊤ s) = sectionMul (m ▷ N ≫ φ) s := by
+  rw [sectionMul_def, sectionMul_def, ← tensorWithSection_comp_whiskerLeft, Category.assoc,
+    BraidedCategory.braiding_naturality_right_assoc]
+
+/-- On `U`, pair the restriction of the global section `s` with `t`. -/
+@[simp]
+lemma sectionMul_app_apply (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) (U : X.Opens) (t : Γ(N, U)) :
+    (sectionMul φ s).app U t = φ.app U (tmulRight M t (M.presheaf.map U.leTop.op s)) := by
+  simp only [sectionMul_def, Hom.comp_app_apply, tensorWithSection_app_apply,
+    braiding_hom_app_tmulRight]
+
+/-- On global sections multiplication evaluates the pairing directly. -/
+@[simp↓]
+lemma sectionMul_app_top (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) (t : Γ(N, ⊤)) :
+    (sectionMul φ s).app ⊤ t = φ.app ⊤ (tmulRight M t s) := by
+  simp only [sectionMul_def, Hom.comp_app_apply, tensorWithSection_app_top,
+    braiding_hom_app_tmulRight]
+
+/-- Multiplication by a section is additive in the section. -/
+lemma sectionMul_add (φ : M ⊗ N ⟶ K) (s t : Γ(M, ⊤)) :
+    sectionMul φ (s + t) = sectionMul φ s + sectionMul φ t := by
+  simp only [sectionMul_def, tensorWithSection_add, Preadditive.add_comp]
+
+/-- Multiplication by the zero section vanishes. -/
+@[simp]
+lemma sectionMul_zero (φ : M ⊗ N ⟶ K) : sectionMul φ 0 = 0 := by
+  apply add_left_cancel (a := sectionMul φ 0)
+  rw [← sectionMul_add, add_zero, add_zero]
+
+/-- Multiplication by `r • s` is multiplication by `s` followed by multiplication by `r`. -/
+lemma sectionMul_smul (φ : M ⊗ N ⟶ K) (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) :
+    sectionMul φ (r • s) = sectionMul φ s ≫ globalSectionsSmul K r := by
+  rw [sectionMul_def, sectionMul_def, tensorWithSection_smul, Category.assoc]
+  rw [globalSectionsSmul_naturality]
+  simp only [Category.assoc]
+
+end Hom
 
 /-! ### Bijectivity over a basis section -/
 

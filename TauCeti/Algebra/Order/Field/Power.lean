@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Power bounds in ordered fields
@@ -70,7 +71,7 @@ theorem pow_mul_one_add_mul_one_sub_le_one {R : Type*} [CommRing R] [LinearOrder
         one_add_mul_sub_le_pow (by linarith : (-1 : R) ≤ 2 - a) d
     calc a ^ d * (1 + d * (1 - a)) ≤ a ^ d * (2 - a) ^ d := by gcongr
       _ = (a * (2 - a)) ^ d := (mul_pow _ _ _).symm
-      _ ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith [sq_nonneg (1 - a)])
+      _ ≤ 1 := pow_le_one₀ (by nlinarith) (mul_two_sub_le_one a)
   · rcases d.eq_zero_or_pos with rfl | hd
     · simp
     -- For `a > 2` and `d ≥ 1` the second factor is negative.

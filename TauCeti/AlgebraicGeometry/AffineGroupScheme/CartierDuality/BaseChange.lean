@@ -350,6 +350,17 @@ noncomputable abbrev cartierDualBaseChangeIso
       (baseChangeFunctor R S).obj (cartierDual R G) :=
   (cartierDualBaseChangeNatIso R S).app (op G)
 
+variable {S} in
+/-- The Cartier base-change comparison is natural in the affine group scheme. -/
+@[reassoc]
+theorem cartierDualBaseChangeIso_hom_naturality
+    {A B : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (a : A ⟶ B) :
+    (cartierDualBaseChangeIso S B).hom ≫
+        (baseChangeFunctor R S).map ((cartierDualFunctor R).map a.op) =
+      (cartierDualFunctor S).map ((baseChangeFunctor R S).map a).op ≫
+        (cartierDualBaseChangeIso S A).hom :=
+  ((cartierDualBaseChangeNatIso R S).hom.naturality a.op).symm
+
 /-- **`cartierDualBaseChangeIso` is the Hopf-level comparison `baseChangeDualIso` transported by
 `Spec`.** Reading the Cartier dual through its coordinate Hopf algebra, the comparison is finite
 dualization of `coordinateHopfAlgebraBaseChangeIso` followed by `baseChangeDualIso`, and then the

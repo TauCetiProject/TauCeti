@@ -96,9 +96,10 @@ point (`Bundle.Trivialization.tendsto_mk_nhds_mk_iff`). Over the base set, pulli
 linear maps on the model fibre back to a fibre through a linear trivialization is injective
 (`Bundle.Trivialization.injective_comp_continuousLinearMapAt`), composing with a linear
 trivialization preserves and reflects invertibility of linear maps into the fibre
-(`Bundle.Trivialization.isInvertible_continuousLinearMapAt_comp_iff`), and a linear map between the
-fibres of two vector bundles is determined by its readings in linear trivializations of both
-(`Bundle.Trivialization.linearMap_ext`); endomorphisms of a fibre that commute still commute
+(`Bundle.Trivialization.isInvertible_continuousLinearMapAt_comp_iff`) and commutes with taking
+inverses (`Bundle.Trivialization.inverse_continuousLinearMapAt_comp_apply`), and a linear map
+between the fibres of two vector bundles is determined by its readings in linear trivializations
+of both (`Bundle.Trivialization.linearMap_ext`); endomorphisms of a fibre that commute still commute
 when read in such a trivialization
 (`Bundle.Trivialization.continuousLinearMapAt_symm_comm_of_commute`). Between Banach model fibres,
 a continuous linear map reading a bijective linear map of fibres in such frames is invertible, and
@@ -469,6 +470,17 @@ theorem isInvertible_continuousLinearMapAt_comp_iff {G : Type*} [TopologicalSpac
     [AddCommMonoid G] [Module 𝕜 G] {b : B} (hb : b ∈ e.baseSet) {A : G →L[𝕜] E b} :
     ((e.continuousLinearMapAt 𝕜 b).comp A).IsInvertible ↔ A.IsInvertible := by
   rw [← e.coe_continuousLinearEquivAt_eq' hb, ContinuousLinearMap.isInvertible_equiv_comp]
+
+variable {𝕜} in
+/-- Over the base set of a linear trivialization `e`, the inverse of a continuous linear map `A`
+into the fibre over `b` can be computed after reading both `A` and the vector in `e`. -/
+theorem inverse_continuousLinearMapAt_comp_apply {G : Type*} [TopologicalSpace G]
+    [AddCommMonoid G] [Module 𝕜 G] {b : B} (hb : b ∈ e.baseSet) (A : G →L[𝕜] E b) (v : E b) :
+    ((e.continuousLinearMapAt 𝕜 b).comp A).inverse (e.continuousLinearMapAt 𝕜 b v) =
+      A.inverse v := by
+  rw [← e.coe_continuousLinearEquivAt_eq' hb, ContinuousLinearMap.inverse_equiv_comp]
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.symm_apply_apply]
 
 /-- **Linear maps between fibres are determined in frames.** For linear trivializations `e` of `E`
 and `e'` of `E'` whose base sets contain `b`, two linear maps `E_b → E'_b` are equal when they

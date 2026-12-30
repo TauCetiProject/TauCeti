@@ -86,8 +86,10 @@ to `q` (`ContinuousLinearMap.IsInvertible.codRestrictOfTower_comp`,
 `ContinuousLinearMap.IsInvertible.coe_inverse_codRestrictOfTower_comp_apply`).
 
 The rectangular Jacobson identity says that `1 - u ∘ v` and `1 - v ∘ u` are invertible together,
-even for maps between different modules. It transports invertibility from an operator to its
-extension through a continuous linear retract, without any choice of complementary submodule.
+even for maps between different modules (`ContinuousLinearMap.isUnit_one_sub_comp_comm`), with
+`(1 - u ∘ v)⁻¹ = 1 + u ∘ (1 - v ∘ u)⁻¹ ∘ v` (`ContinuousLinearMap.ringInverse_one_sub_comp`). It
+transports invertibility from an operator to its extension through a continuous linear retract,
+without any choice of complementary submodule.
 -/
 
 public section
@@ -658,25 +660,46 @@ variable {R M N : Type*} [Ring R]
   [TopologicalSpace M] [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M]
   [TopologicalSpace N] [AddCommGroup N] [Module R N] [IsTopologicalAddGroup N]
 
+-- Both identities for `1 + u ∘ t ∘ v` are `u` applied to those for `t` at `v x`, rearranged.
+private theorem one_sub_comp_mul_one_add_comp (u : N →L[R] M) (v : M →L[R] N) {t : N →L[R] N}
+    (ht : (1 - v.comp u) * t = 1) : (1 - u.comp v) * (1 + u.comp (t.comp v)) = 1 := by
+  ext x
+  have := sub_eq_zero.mpr (congrArg u (DFunLike.congr_fun ht (v x)))
+  simp only [mul_apply_eq_comp, sub_apply, add_apply, one_apply_eq_self, comp_apply, map_add,
+    map_sub] at this ⊢
+  exact sub_eq_zero.mp (.trans (by abel) this)
+
+private theorem one_add_comp_mul_one_sub_comp (u : N →L[R] M) (v : M →L[R] N) {t : N →L[R] N}
+    (ht : t * (1 - v.comp u) = 1) : (1 + u.comp (t.comp v)) * (1 - u.comp v) = 1 := by
+  ext x
+  have := sub_eq_zero.mpr (congrArg u (DFunLike.congr_fun ht (v x)))
+  simp only [mul_apply_eq_comp, sub_apply, add_apply, one_apply_eq_self, comp_apply,
+    map_sub] at this ⊢
+  exact sub_eq_zero.mp (.trans (by abel) this)
+
 private theorem isUnit_one_sub_comp_of (u : N →L[R] M) (v : M →L[R] N)
     (h : IsUnit (1 - v.comp u)) : IsUnit (1 - u.comp v) := by
   obtain ⟨t, ht, ht'⟩ := isUnit_iff_exists.mp h
-  -- Both identities for `1 + u ∘ t ∘ v` are `u` applied to those for `t` at `v x`, rearranged.
-  refine isUnit_iff_exists.mpr ⟨1 + u.comp (t.comp v), ?_, ?_⟩ <;> ext x
-  · have := sub_eq_zero.mpr (congrArg u (DFunLike.congr_fun ht (v x)))
-    simp only [mul_apply_eq_comp, sub_apply, add_apply, one_apply_eq_self, comp_apply, map_add,
-      map_sub] at this ⊢
-    exact sub_eq_zero.mp (.trans (by abel) this)
-  · have := sub_eq_zero.mpr (congrArg u (DFunLike.congr_fun ht' (v x)))
-    simp only [mul_apply_eq_comp, sub_apply, add_apply, one_apply_eq_self, comp_apply,
-      map_sub] at this ⊢
-    exact sub_eq_zero.mp (.trans (by abel) this)
+  exact isUnit_iff_exists.mpr ⟨1 + u.comp (t.comp v), one_sub_comp_mul_one_add_comp u v ht,
+    one_add_comp_mul_one_sub_comp u v ht'⟩
 
 /-- The rectangular Jacobson identity: for maps between two topological modules,
 `1 - u ∘ v` is invertible exactly when `1 - v ∘ u` is invertible. -/
 theorem isUnit_one_sub_comp_comm (u : N →L[R] M) (v : M →L[R] N) :
     IsUnit (1 - u.comp v) ↔ IsUnit (1 - v.comp u) :=
   ⟨isUnit_one_sub_comp_of v u, isUnit_one_sub_comp_of u v⟩
+
+/-- The inverse in the rectangular Jacobson identity: if `1 - v ∘ u` is invertible, then
+`(1 - u ∘ v)⁻¹ = 1 + u ∘ (1 - v ∘ u)⁻¹ ∘ v`, with inverses `Ring.inverse` in the endomorphism
+rings. -/
+theorem ringInverse_one_sub_comp (u : N →L[R] M) (v : M →L[R] N) (h : IsUnit (1 - v.comp u)) :
+    Ring.inverse (1 - u.comp v) = 1 + u.comp ((Ring.inverse (1 - v.comp u)).comp v) := by
+  calc Ring.inverse (1 - u.comp v)
+      = Ring.inverse (1 - u.comp v) *
+          ((1 - u.comp v) * (1 + u.comp ((Ring.inverse (1 - v.comp u)).comp v))) := by
+        rw [one_sub_comp_mul_one_add_comp u v (Ring.mul_inverse_cancel _ h), mul_one]
+    _ = 1 + u.comp ((Ring.inverse (1 - v.comp u)).comp v) :=
+        Ring.inverse_mul_cancel_left _ _ ((isUnit_one_sub_comp_comm u v).2 h)
 
 end OneSubComp
 

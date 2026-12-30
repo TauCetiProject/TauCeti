@@ -112,14 +112,8 @@ theorem factor_smul {f g : R[X]} (h : g ∣ f) (c : AdjoinRoot f)
     Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd h ⊤) (c • y) =
       algHomOfDvd R f g h c •
         Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd h ⊤) y := by
-  have hle := Ideal.span_singleton_le_span_singleton.2 h
-  -- `AdjoinRoot.algHomOfDvd` is the reduction of ideal quotients `R[X]/(f) → R[X]/(g)`, as
-  -- `AdjoinRoot.mk f` is the quotient map by `(f)`.
-  have hc : algHomOfDvd R f g h c = Ideal.Quotient.factor hle c := by
-    induction c using AdjoinRoot.induction_on with
-    | ih p => exact (algHomOfDvd_mk h p).trans (Ideal.Quotient.factor_mk hle p).symm
-  rw [hc]
-  exact Submodule.factor_smul hle c y
+  rw [algHomOfDvd_eq_factor]
+  exact Submodule.factor_smul (Ideal.span_singleton_le_span_singleton.2 h) c y
 
 variable (N) in
 /-- For `g ∣ f`, the reduction `N/(f)N → N/(g)N` as a semilinear map over the reduction

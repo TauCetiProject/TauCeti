@@ -47,6 +47,7 @@ where `a_φ` is the automorphism of `Û` substituting `φ`. For `φ = u t` both 
 * `TauCeti.CurrentAlgebra.sugawaraOperHom_mem_centerOrderIdeal_iff`: `ψ` matches the filtrations.
 * `TauCeti.CurrentAlgebra.sugawaraOperEquiv_symm_criticalSugawaraMode`: the generator law of `ψ⁻¹`.
 * `TauCeti.CurrentAlgebra.operCentralCharacter_sugawaraMode`: the values of `χ_q` on the modes.
+* `TauCeti.CurrentAlgebra.operCentralCharacter_map`: the characters `χ_q` are natural in `R`.
 * `TauCeti.CurrentAlgebra.operCentralCharacter_operCoordChange`: the coordinate character equation.
 
 The case of `sl₂` is `TauCeti.CurrentAlgebra.slTwoFeiginFrenkelEquiv` and
@@ -193,6 +194,16 @@ theorem operCentralCharacter_sugawaraMode (q : R⸨X⸩) (n : ℤ) :
     operCentralCharacter h hs q ⟨_, sugawaraMode_mem_center h n⟩ =
       (Module.finrank K L / 6 : K) • q.coeff (-n - 2) := by
   rw [← criticalSugawaraMode_def hΦ hΦs h, operCentralCharacter_criticalSugawaraMode]
+
+/-- **The central characters `χ_q` are natural in the coefficients**: for a homomorphism `f : R → S`
+of `K`-algebras, the character of the image of `q` under `f` is `χ_q` followed by `f`. -/
+@[simp]
+theorem operCentralCharacter_map {S : Type*} [CommRing S] [Algebra K S] (f : R →ₐ[K] S)
+    (q : R⸨X⸩) :
+    operCentralCharacter h hs (q.map f) = f.comp (operCentralCharacter h hs q) := by
+  ext z
+  simp only [AlgHom.comp_apply, operCentralCharacter_apply]
+  exact DFunLike.congr_fun (eval_map (exists_isPoleBound _) f) _
 
 variable (R) in
 /-- **The continuous characters of the critical center are the `PGL₂`-opers in canonical form**, for

@@ -38,12 +38,12 @@ consists of the classes carried by `α ∪ β`.
 
 A drawing says nothing about the regions of `H`, so the two conditions on the boundaries of domains
 are hypotheses of these theorems: `d.arcClass` vanishes on the boundary of every domain, and every
-cycle of `α ∪ β` in the kernel of `d.arcClass` is the boundary of a domain. When the regions of `H`
-are the components of the complement of `α ∪ β` in a closed surface, geometric facts would give
-them: the first one would follow from the closure of each component being a `2`-chain with the
-boundary recorded by `H`, the second one from the components generating `H₂(Σ, α ∪ β)`. Neither
-these facts nor the deduction of the two conditions from them are formalized here. For the
-genus-one diagrams of lens spaces the two conditions are proved in
+cycle of `α ∪ β` in the kernel of `d.arcClass` is the boundary of a domain. The second one holds
+when the regions of `H` are realized by subsets of an oriented surface that lie on the recorded
+sides of the arcs (`TauCeti.HeegaardRegionSystem.Drawing.IsRegionDrawing.mem_range_domainBoundary`).
+The first one would follow, for the components of the complement of `α ∪ β` in a closed surface,
+from the closure of each component being a `2`-chain with the boundary recorded by `H`; this is not
+formalized here. For the genus-one diagrams of lens spaces the two conditions are proved in
 `TauCeti.LowDimTopology.Heegaard.LensSpace.Drawing`. The composite with
 `H₁(Σ; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩ ≅ H₁(Y; ℤ)` for a Heegaard splitting of `Y` is in
 `TauCeti.LowDimTopology.Heegaard.AttachingCurve.CurveHomology`.
@@ -51,12 +51,17 @@ genus-one diagrams of lens spaces the two conditions are proved in
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.Drawing`: a drawing of the curves of a region system on a space.
+* `TauCeti.HeegaardRegionSystem.Drawing.alphaArc`, `TauCeti.HeegaardRegionSystem.Drawing.betaArc`
+  and `TauCeti.HeegaardRegionSystem.Drawing.curveArc`: the arcs of a drawing, along the `α`-circles,
+  along the `β`-circles, and of both families together.
 * `TauCeti.HeegaardRegionSystem.Drawing.arcClass`: the class in `H₁(X; ℤ)` of a cycle of `α ∪ β`.
 * `TauCeti.HeegaardRegionSystem.Drawing.curveHomologyMap`: the homomorphism from `CurveHomology` to
   `H₁(X; ℤ) ⧸ ⟨[αᵢ], [βⱼ]⟩`.
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.Drawing.curveArc_eq_curveArc_iff`: the interiors of the arcs of both
+  families are disjoint and embedded.
 * `TauCeti.HeegaardRegionSystem.Drawing.arcClass_eq_sum`: the class of a combination of whole
   curves.
 * `TauCeti.HeegaardRegionSystem.Drawing.curveHomologyMap_injective`: injectivity.
@@ -117,6 +122,50 @@ attribute [simp] alpha_pointEquiv beta_pointEquiv
 variable {H : HeegaardRegionSystem n Point Region Basepoint} {p : ℝ} [Fact (0 < p)] {X : Type}
   [TopologicalSpace X] (d : H.Drawing p X)
 
+/-! ### The arcs of a drawing -/
+
+/-- The arc of the drawing along the `α`-circle from the point `q` to the next one. -/
+abbrev alphaArc (q : Point) : C(unitInterval, X) :=
+  d.curves.alpha.arc d.continuous_alpha d.curves.intersectionPoints_subset_support_alpha
+    (d.pointEquiv q)
+
+/-- The arc of the drawing along the `β`-circle from the point `q` to the next one. -/
+abbrev betaArc (q : Point) : C(unitInterval, X) :=
+  d.curves.beta.arc d.continuous_beta d.curves.intersectionPoints_subset_support_beta
+    (d.pointEquiv q)
+
+/-- The arcs of both families: `.inl q` is the `α`-arc and `.inr q` the `β`-arc starting at `q`. -/
+def curveArc : Point ⊕ Point → C(unitInterval, X) :=
+  Sum.elim d.alphaArc d.betaArc
+
+@[simp]
+theorem curveArc_inl (q : Point) : d.curveArc (.inl q) = d.alphaArc q :=
+  (rfl)
+
+@[simp]
+theorem curveArc_inr (q : Point) : d.curveArc (.inr q) = d.betaArc q :=
+  (rfl)
+
+/-- **The arcs of a drawing do not overlap.** An interior point of an arc of either family lies on
+no other arc of the two families, and the arc passes through it only once. -/
+theorem curveArc_eq_curveArc_iff {a a' : Point ⊕ Point} {t t' : unitInterval} (ht₀ : 0 < t)
+    (ht₁ : t < 1) : d.curveArc a' t' = d.curveArc a t ↔ a' = a ∧ t' = t := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
+  rcases a with q | q <;> rcases a' with q' | q' <;>
+    simp only [curveArc_inl, curveArc_inr] at h
+  · obtain ⟨hq, rfl⟩ := (CircleSystem.arc_eq_arc_iff _ _ _ ht₀ ht₁).1 h
+    exact ⟨congrArg _ (d.pointEquiv.injective hq), rfl⟩
+  · exact (CircleSystem.arc_notMem _ d.continuous_alpha
+      d.curves.intersectionPoints_subset_support_alpha _ ht₀ ht₁
+      (d.curves.mem_intersectionPoints.2
+        ⟨CircleSystem.arc_mem_support .., h ▸ CircleSystem.arc_mem_support ..⟩)).elim
+  · exact (CircleSystem.arc_notMem _ d.continuous_beta
+      d.curves.intersectionPoints_subset_support_beta _ ht₀ ht₁
+      (d.curves.mem_intersectionPoints.2
+        ⟨h ▸ CircleSystem.arc_mem_support .., CircleSystem.arc_mem_support ..⟩)).elim
+  · obtain ⟨hq, rfl⟩ := (CircleSystem.arc_eq_arc_iff _ _ _ ht₀ ht₁).1 h
+    exact ⟨congrArg _ (d.pointEquiv.injective hq), rfl⟩
+
 /-! ### The class of a cycle of arcs -/
 
 /-- The class `[αᵢ]` in `H₁(X; ℤ)` of the `i`-th `α`-circle of a drawing. -/
@@ -149,6 +198,17 @@ theorem arcChain_apply (c : (Point → ℤ) × (Point → ℤ)) :
     rw [AddEquiv.arrowCongr_apply, AddEquiv.refl_apply, Function.comp_apply]
   simp only [arcChain, AddMonoidHom.coprod_apply, AddMonoidHom.comp_apply,
     AddEquiv.coe_toAddMonoidHom, h]
+
+/-- The chain drawn by `c` is the sum of the arcs of both families with the coefficients of `c`. -/
+theorem arcChain_eq_sum_curveArc [Fintype Point] (c : (Point → ℤ) × (Point → ℤ)) :
+    d.arcChain c =
+      ∑ a, Sum.elim c.1 c.2 a • pathChain ℤ (X := TopCat.of X) (d.curveArc a) := by
+  let := Fintype.ofEquiv Point d.pointEquiv
+  rw [arcChain_apply, CircleSystem.arcChain_apply, CircleSystem.arcChain_apply,
+    Fintype.sum_sum_type]
+  exact congrArg₂ (· + ·)
+    (Fintype.sum_equiv d.pointEquiv.symm _ _ fun x ↦ by simp [alphaArc])
+    (Fintype.sum_equiv d.pointEquiv.symm _ _ fun x ↦ by simp [betaArc])
 
 /-- The intersection point before a given one on its `α`-circle is its predecessor in the region
 system. -/

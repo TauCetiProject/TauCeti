@@ -64,10 +64,6 @@ valuation on a field.
   `TauCeti.FarguesFontaine.PreimageSections`.
 * `TauCeti.FarguesFontaine.fixedSectionsEquiv` : `𝒪_𝒳(U)` is the subring of `𝒪_𝒴(q⁻¹U)` fixed by
   Frobenius.
-* `TauCeti.FarguesFontaine.spaXRingSheaf` and `TauCeti.FarguesFontaine.pushforwardSpaYRingSheaf` :
-  `𝒪_𝒳` and `q_* 𝒪_𝒴` as sheaves of commutative rings on `𝒳`, when `𝒪_𝒴` is a sheaf, with the
-  inclusion `TauCeti.FarguesFontaine.spaXRingSheafι` and the Frobenius endomorphism
-  `TauCeti.FarguesFontaine.pushforwardSpaYRingSheafFrobenius`.
 
 ## Main results
 
@@ -159,11 +155,8 @@ point of `𝒴 = D(p) ∩ D([ϖ])` vanishes on `p`. -/
 theorem isUnit_natCast_p_spaY {P : PairOfDefinition (WittVector p R)} {ϖ : R}
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (V : Opens (spaY p ϖ)) :
     IsUnit (p : ((spaYPresheaf P ϖ).obj (op V)).obj) := by
-  have := hI.isLinearTopology
-  have hb ⦃a : WittVector p R⦄ (_ : a ∈ (⊤ : Subring (WittVector p R))) : IsPowerBounded a :=
-    isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
   rw [spaYPresheaf_obj, presentationLimitPresheaf_obj]
-  refine (isUnit_natCast_presentationLimit_iff le_top hb p).mpr ?_
+  refine (isUnit_natCast_presentationLimit_iff le_top (fun a _ ↦ hI.isPowerBounded a) p).mpr ?_
   rintro _ ⟨y, -, rfl⟩
   rw [spaYInclusion_apply_val]
   exact ((mem_spaY_iff p ϖ _).mp y.property).right.left
@@ -261,10 +254,7 @@ abbrev presentationLimitPreAdicSpaceFrobeniusIso :=
     (fun a ↦ (frobeniusEquiv p R).symm_apply_apply a)
     (fun b ↦ (frobeniusEquiv p R).apply_symm_apply b) (fun _ _ ↦ Subring.mem_top _)
     -- every element of the `(p, [ϖ])`-adic ring `𝕎 R` is power-bounded
-    (fun _ _ ↦ haveI := hI.isLinearTopology
-      isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _))
-    (fun _ _ ↦ haveI := hI.isLinearTopology
-      isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)) le_top le_top
+    (fun a _ ↦ hI.isPowerBounded a) (fun a _ ↦ hI.isPowerBounded a) le_top le_top
 
 /-- **Frobenius acting on `𝒪_𝒴`**: the morphism `𝒪_𝒴 → φ_* 𝒪_𝒴` whose component on an open
 `V ⊆ 𝒴` is the map `𝒪(V) → 𝒪(φ⁻¹V)` induced by the Witt-vector Frobenius `φ`, an automorphism of
@@ -504,87 +494,5 @@ theorem isSheaf_spaXPresheaf (h : (spaYPresheaf P ϖ).IsSheaf) : (spaXPresheaf P
     cases j <;> exact TopCat.Sheaf.pushforward_sheaf_of_sheaf _ h
 
 end SpaX
-
-/-! ### The structure sheaves as sheaves of rings -/
-
-section RingSheaf
-
-variable [IsTopologicalRing (WittVector p R)] [CharP R p] [PerfectRing R p] {ϖ : R}
-  (P : PairOfDefinition (WittVector p R))
-  (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
-  (h : (spaYPresheaf P ϖ).IsSheaf)
-
-/-- The structure sheaf `𝒪_𝒳` of the adic Fargues–Fontaine curve, as a sheaf of commutative
-rings. It is the one that `TauCeti.SheafyPreAdicSpace.forgetToRingSheafedSpace` gives for the
-pre-adic space `TauCeti.FarguesFontaine.spaXPreAdicSpace`, which is built on this file: see
-`TauCeti.FarguesFontaine.spaXRingSheaf_eq_sheaf`. -/
-@[expose] def spaXRingSheaf : TopCat.Sheaf CommRingCat.{v} (TopCat.of (spaX hI)) :=
-  ⟨spaXPresheaf P hI ⋙ TopCommRingCat.isCompleteSeparated.ι ⋙
-      forget₂ _root_.TopCommRingCat CommRingCat,
-    Presheaf.isSheaf_comp_of_isSheaf _ _ _ (isSheaf_spaXPresheaf P hI h)⟩
-
-/-- The restriction maps of `spaXRingSheaf` are those of `spaXPresheaf`. -/
-theorem spaXRingSheaf_map_apply {U V : (Opens (spaX hI))ᵒᵖ} (f : U ⟶ V)
-    (r : (spaXRingSheaf P hI h).obj.obj U) :
-    (spaXRingSheaf P hI h).obj.map f r = ((spaXPresheaf P hI).map f).hom.val r :=
-  -- the forgetful functors to commutative rings do not change the underlying function
-  (rfl)
-
-/-- The direct image `q_* 𝒪_𝒴` of the structure sheaf of `𝒴`, as a sheaf of commutative rings on
-`𝒳`. For `𝒴` as a pre-adic space, see
-`TauCeti.FarguesFontaine.pushforwardSpaYRingSheaf_eq_pushforward_sheaf`. -/
-@[expose] def pushforwardSpaYRingSheaf : TopCat.Sheaf CommRingCat.{v} (TopCat.of (spaX hI)) :=
-  ⟨(TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ) ⋙
-      TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ _root_.TopCommRingCat CommRingCat,
-    Presheaf.isSheaf_comp_of_isSheaf _ _ _ (TopCat.Sheaf.pushforward_sheaf_of_sheaf _ h)⟩
-
-/-- The restriction maps of `pushforwardSpaYRingSheaf` are those of `𝒪_𝒴` between the preimages
-under `q : 𝒴 → 𝒳`. -/
-theorem pushforwardSpaYRingSheaf_map_apply {U V : (Opens (spaX hI))ᵒᵖ} (f : U ⟶ V)
-    (s : (pushforwardSpaYRingSheaf P hI h).obj.obj U) :
-    (pushforwardSpaYRingSheaf P hI h).obj.map f s =
-      ((spaYPresheaf P ϖ).map ((Opens.map (quotientTopHom hI)).map f.unop).op).hom.val s :=
-  -- the forgetful functors to commutative rings do not change the underlying function
-  (rfl)
-
-/-- The inclusion of `𝒪_𝒳` into `q_* 𝒪_𝒴`. -/
-def spaXRingSheafι : spaXRingSheaf P hI h ⟶ pushforwardSpaYRingSheaf P hI h :=
-  ⟨Functor.whiskerRight (spaXPresheafι P hI) _⟩
-
-/-- On sections, `spaXRingSheafι` is the inclusion `spaXPresheafι` of the structure presheaves. -/
-theorem spaXRingSheafι_hom_app_apply {U : (Opens (spaX hI))ᵒᵖ}
-    (r : (spaXRingSheaf P hI h).obj.obj U) :
-    (spaXRingSheafι P hI h).hom.app U r = ((spaXPresheafι P hI).app U).hom.val r :=
-  -- the forgetful functors to commutative rings do not change the underlying function
-  (rfl)
-
-/-- Witt Frobenius on `q_* 𝒪_𝒴`. -/
-def pushforwardSpaYRingSheafFrobenius :
-    pushforwardSpaYRingSheaf P hI h ⟶ pushforwardSpaYRingSheaf P hI h :=
-  ⟨Functor.whiskerRight (pushforwardSpaYPresheafFrobenius P hI) _⟩
-
-/-- On sections, `pushforwardSpaYRingSheafFrobenius` is `pushforwardSpaYPresheafFrobenius`. -/
-theorem pushforwardSpaYRingSheafFrobenius_hom_app_apply {U : (Opens (spaX hI))ᵒᵖ}
-    (s : (pushforwardSpaYRingSheaf P hI h).obj.obj U) :
-    (pushforwardSpaYRingSheafFrobenius P hI h).hom.app U s =
-      ((pushforwardSpaYPresheafFrobenius P hI).app U).hom.val s :=
-  -- the forgetful functors to commutative rings do not change the underlying function
-  (rfl)
-
-variable {P hI h} in
-/-- `p` is a unit in the sections of `𝒪_𝒳`. -/
-theorem isUnit_natCast_p_spaXRingSheaf (U : (Opens (spaX hI))ᵒᵖ) :
-    IsUnit (p : (spaXRingSheaf P hI h).obj.obj U) :=
-  -- by definition the sections of `spaXRingSheaf` are those of `spaXPresheaf`
-  isUnit_natCast_p_spaX hI U.unop
-
-variable {P hI h} in
-/-- `p` is a unit in the sections of `q_* 𝒪_𝒴`. -/
-theorem isUnit_natCast_p_pushforwardSpaYRingSheaf (U : (Opens (spaX hI))ᵒᵖ) :
-    IsUnit (p : (pushforwardSpaYRingSheaf P hI h).obj.obj U) :=
-  -- by definition the sections of `q_* 𝒪_𝒴` over `U` are the ring `𝒪_𝒴(q⁻¹U)`
-  isUnit_natCast_p_spaY hI ((Opens.map (quotientTopHom hI)).obj U.unop)
-
-end RingSheaf
 
 end TauCeti.FarguesFontaine

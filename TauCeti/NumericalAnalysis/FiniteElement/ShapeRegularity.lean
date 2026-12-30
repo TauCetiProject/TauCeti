@@ -7,11 +7,15 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
+public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.MeanInequalities.Pow
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Local consequences of shape regularity
@@ -148,6 +152,28 @@ theorem sum_rpow_le_of_le_sum_inter_nonempty
   rw [← Real.mul_rpow hC (hsum i)]
   exact Real.rpow_le_rpow (hx i) (h i) (by linarith)
 
+/-- On shape-regular meshes, a bound by `A` times the maximum on each closed-cell patch
+gives a global ℓʳ bound for `1 ≤ r` with a factor depending only on the dimension and
+shape bound `σ`. -/
+theorem exists_patch_bound (σ : ℝ) :
+    ∃ N : ℝ, 0 ≤ N ∧ ∀ {r : ℝ}, 1 ≤ r → ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
+      ∀ (x y : Fin M.numCells → ℝ), (∀ i, 0 ≤ x i) → (∀ i, 0 ≤ y i) →
+      ∀ {X Y A : ℝ}, X ^ r = ∑ i, x i ^ r → Y ^ r = ∑ i, y i ^ r → 0 ≤ Y → 0 ≤ A →
+      (∀ i B, (∀ j, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
+        y j ≤ B) → x i ≤ A * B) → X ≤ N * A * Y := by
+  classical
+  let N := (d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊
+  refine ⟨N, by positivity, fun {r} hr M hσ x y hx hy X Y A hX hY hY₀ hA h ↦ ?_⟩
+  have hb := M.sum_rpow_le_of_le_sum_inter_nonempty hσ hx hy hr
+    (C := A) fun i ↦ h i _ fun j hj ↦ Finset.single_le_sum
+      (f := y) (fun _ _ ↦ hy _) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
+  have hr₀ : 0 < r := zero_lt_one.trans_le hr
+  rw [← hX, ← hY, ← Real.rpow_eq_rpow_sub_one_mul (Nat.cast_nonneg _) hr₀.ne',
+    mul_comm (A ^ r), ← Real.mul_rpow (Nat.cast_nonneg _) hA,
+    ← Real.mul_rpow (by positivity) hY₀] at hb
+  exact le_of_not_gt fun hlt ↦ hb.not_gt (Real.rpow_lt_rpow (by positivity) hlt hr₀)
+
 /-- In a mesh of dimension `d ≥ 2`, if the cell `i` satisfies `h_K ≤ σ ρ_K` and shares a facet with
 the cell `j`, then `h_{K_i} ≤ σ h_{K_j}`. -/
 theorem SharesFacet.cellDiam_le_mul_cellDiam {M : SimplicialMesh d} {i j : Fin M.numCells}
@@ -165,6 +191,37 @@ theorem SharesFacet.cellDiam_le_mul_cellDiam {M : SimplicialMesh d} {i j : Fin M
   obtain ⟨⟨a', rfl⟩, b', hb'⟩ := hq
   exact (M.cell i).cellDiam_le_mul_cellDiam hσ (fun haa' ↦ hpq (congrArg _ haa'))
     (hb ▸ (M.cell j).point_mem_closedInterior b) (hb' ▸ (M.cell j).point_mem_closedInterior b')
+
+/-- Across a facet, the weight `|K| / h_K²` for jumps of cell values is controlled by
+the weight on the neighbouring cell using only the neighbour's shape constant. -/
+theorem SharesFacet.volume_div_cellDiam_sq_le {M : SimplicialMesh d} {i j : Fin M.numCells}
+    (h : M.SharesFacet i j) (hd : 2 ≤ d)
+    (hσ : (M.cell j).cellDiam ≤ σ * (M.cell j).cellInball) :
+    (M.cell i).volume / (M.cell i).cellDiam ^ 2 ≤
+      σ ^ 2 * ((M.cell j).volume / (M.cell j).cellDiam ^ 2) := by
+  obtain ⟨a, b, hab⟩ := M.sharesFacet_iff_exists_neighborFacet_eq_some.mp h
+  have hv := M.volume_faceOpposite_eq_of_neighborFacet_eq_some hab
+  have hσ' := (M.cell j).pos_of_cellDiam_le_mul_cellInball hσ
+  have hi : (M.cell i).height a ≤ (M.cell i).cellDiam := by
+    obtain ⟨c, hc⟩ := exists_ne a
+    exact ((M.cell i).height_le_dist hc.symm).trans
+      ((M.cell i).dist_le_cellDiam ((M.cell i).point_mem_closedInterior a)
+        ((M.cell i).point_mem_closedInterior c))
+  have hj : (M.cell j).cellDiam ≤ σ * (M.cell j).height b := by
+    rw [Affine.Simplex.cellInball_def] at hσ
+    exact hσ.trans (mul_le_mul_of_nonneg_left ((M.cell j).two_mul_inradius_le_height b)
+      hσ'.le)
+  rw [← mul_div_assoc, div_le_div_iff₀ (sq_pos_of_pos (M.cell i).cellDiam_pos)
+    (sq_pos_of_pos (M.cell j).cellDiam_pos), (M.cell i).volume_eq a, (M.cell j).volume_eq b, hv,
+    sq (M.cell j).cellDiam]
+  have hpos := (M.cell j).cellDiam_pos
+  have hpos' := (M.cell i).cellDiam_pos
+  calc
+    _ ≤ (d : ℝ)⁻¹ * (M.cell i).cellDiam * ((M.cell i).faceOpposite a).volume *
+        (σ * (M.cell j).height b * (σ * (M.cell i).cellDiam)) := by
+      gcongr
+      exact h.symm.cellDiam_le_mul_cellDiam hd hσ
+    _ = _ := by ring
 
 /-- **Neighbouring cells.** In a mesh of dimension `d ≥ 2` with connected stars whose cells
 satisfy `h_K ≤ σ ρ_K`, two cells that meet have comparable diameters:
@@ -217,5 +274,35 @@ theorem exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (σ : ℝ) :
   · exact le_mul_of_one_le_left (M.cell i).cellDiam_nonneg (le_max_right _ _)
   · exact (M.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty hd hσ hM hij).trans
       (mul_le_mul_of_nonneg_right (le_max_left _ _) (M.cell j).cellDiam_nonneg)
+
+open MeasureTheory in
+/-- On a shape-regular mesh with connected stars, the `d`th power of a cell's diameter is
+bounded by a multiple of the volume of any touching cell when `d ≥ 2`, and of its own volume
+in every positive dimension. The constant depends only on `d` and `σ`. -/
+theorem exists_cellDiam_pow_le_mul_volume (σ : ℝ) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ {i j : Fin M.numCells}, i = j ∨ 2 ≤ d →
+        ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
+        (M.cell i).cellDiam ^ d ≤ B * volume.real (M.cell j).closedInterior := by
+  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := d) σ
+  let V := volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1)
+  have hV : 0 < V := measureReal_ball_pos volume _ one_pos
+  have _hk := zero_le_one.trans hκ
+  refine ⟨(κ * |σ| * 2) ^ d / V, by positivity, fun M hσ hM i j h hij ↦ ?_⟩
+  have hdiam : (M.cell i).cellDiam ≤ κ * |σ| * 2 * (M.cell j).inradius := by
+    rw [mul_assoc _ 2, ← Affine.Simplex.cellInball_def, mul_assoc]
+    apply (hcmp M hσ hM h hij).trans
+    gcongr
+    exact (hσ j).trans (mul_le_mul_of_nonneg_right (le_abs_self _) (M.cell j).cellInball_pos.le)
+  have hball := ((M.cell j).ball_incenter_inradius_subset_interior
+    (M.affineSpan_cell_eq_top j)).trans (M.cell j).interior_subset_closedInterior
+  have hvol := measureReal_mono (μ := volume) hball
+    (M.cell j).isCompact_closedInterior.measure_lt_top.ne
+  rw [Measure.addHaar_real_ball_of_pos _ _ (M.cell j).inradius_pos,
+    finrank_euclideanSpace_fin] at hvol
+  apply (pow_le_pow_left₀ (M.cell i).cellDiam_nonneg hdiam d).trans
+  rw [mul_pow, div_mul_eq_mul_div, le_div_iff₀ hV, mul_assoc]
+  exact mul_le_mul_of_nonneg_left hvol (by positivity)
 
 end TauCeti.SimplicialMesh

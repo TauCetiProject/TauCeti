@@ -48,8 +48,8 @@ primitive `log (-z) - log (1 - z)` off `[0, ∞)`, a region star-convex about th
 the defining path crosses the real axis. -/
 theorem incompleteBetaKernel_add_snd_one {ξ : ℂ} (hξ : -ξ ∈ slitPlane) (v : ℤ × ℤ) :
     incompleteBetaKernel ξ v (v + (0, 1)) = ((arg (-ξ) - arg (1 - ξ)) / π : ℝ) := by
-  have h1S {z : ℂ} (hz : -z ∈ slitPlane) : 1 - z ∈ slitPlane := by
-    simpa [sub_eq_add_neg] using ofReal_add_mem_slitPlane hz zero_le_one
+  have h1S {z : ℂ} (hz : -z ∈ slitPlane) : 1 - z ∈ slitPlane :=
+    one_sub_mem_slitPlane_of_neg_mem_slitPlane hz
   have h0 {z : ℂ} (hz : -z ∈ slitPlane) : z ≠ 0 := fun h => slitPlane_ne_zero hz (by simp [h])
   have h1 {z : ℂ} (hz : -z ∈ slitPlane) : 1 - z ≠ 0 := slitPlane_ne_zero (h1S hz)
   have hint := curveIntegral_conj_neg_one_add_eq_sub
