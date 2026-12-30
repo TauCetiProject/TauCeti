@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.BalancedProduct.CouplingForm
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.BalancedProduct.TwistedProd
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect
+import TauCeti.Geometry.Manifold.GroupAction.BalancedProduct.Action
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
 import TauCeti.Geometry.Manifold.Morse.Bott.BalancedProduct
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect.Rational
@@ -36,8 +37,9 @@ approximation `N ×_T P a` of the Borel construction of `P a` is `B × P a`. So 
 not made here.
 
 The function `[n, x] ↦ μ^ξ(x)` on `Y` is itself a component of a moment map: the action of `T` on
-`Y` through the second factor preserves the nondegenerate two-form descended from a coupling form on
-`N × M`, and `[n, x] ↦ μ x` is a moment map
+`Y` through the second factor (`Manifold.IsSubmersion.exists_mulAction_snd`) preserves the
+nondegenerate two-form descended from a twisted product on `N × M`
+(`TauCeti.SmoothTwoForm.twistedProd`), and `[n, x] ↦ μ x` is a moment map
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_isNondegenerate_hamiltonianTorusData`). The
 perfection theorem on `Y` therefore applies, and its critical submanifolds are the products
 `B × P a` (`TauCeti.IsMorseBottFamily.exists_balancedProduct`). Closedness of `σ` is not used, and
@@ -73,54 +75,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-section Action
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G]
-  {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
-  [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} [IN.Boundaryless]
-  {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] [MulAction G N]
-  {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
-  [TopologicalSpace HM] {J : ModelWithCorners ℝ EM HM} [J.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [MulAction G M]
-  [ContMDiffSMul I J ∞ G M]
-  {EY HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [TopologicalSpace HY]
-  {K : ModelWithCorners ℝ EY HY} {Y : Type*} [TopologicalSpace Y] [ChartedSpace HY Y]
-  {π : N × M → Y}
-
-/-- A commutative group `G` acts smoothly on the quotient `Y` of `N × M` by the diagonal action
-through the second factor, `g • π (n, x) = π (n, g • x)`. -/
-private theorem exists_mulAction_contMDiffSMul (hπ : IsSubmersion (IN.prod J) K ∞ π)
-    (hπs : Surjective π) (hπfib : ∀ p q, π p = π q ↔ ∃ g : G, g • p = q) :
-    ∃ _ : MulAction G Y,
-      (∀ (g : G) n x, g • π (n, x) = π (n, g • x)) ∧ ContMDiffSMul I K ∞ G Y := by
-  let s : SMul G Y := ⟨fun g y ↦ π ((surjInv hπs y).1, g • (surjInv hπs y).2)⟩
-  have hs (g : G) (n : N) (x : M) : g • π (n, x) = π (n, g • x) := by
-    obtain ⟨k, hk⟩ := (hπfib _ _).1 (surjInv_eq hπs (π (n, x)))
-    have h₁ : k • (surjInv hπs (π (n, x))).1 = n := congrArg Prod.fst hk
-    have h₂ : k • (surjInv hπs (π (n, x))).2 = x := congrArg Prod.snd hk
-    refine (hπfib _ _).2 ⟨k, Prod.ext h₁ ?_⟩
-    exact (smul_comm k g _).trans (congrArg (g • ·) h₂)
-  let act : MulAction G Y :=
-    { s with
-      one_smul := hπs.forall.2 fun ⟨n, x⟩ ↦ (hs 1 n x).trans (by rw [one_smul])
-      mul_smul := fun g g' ↦ hπs.forall.2 fun ⟨n, x⟩ ↦ by
-        rw [hs, hs, hs, mul_smul] }
-  refine ⟨act, hs, ⟨?_⟩⟩
-  -- Near `π p` the action is `(g, y) ↦ π (s(y)₁, g • s(y)₂)` for a local section `s` of `π`.
-  rintro ⟨g, y⟩
-  obtain ⟨p, rfl⟩ := hπs y
-  obtain ⟨U, hU, hpU, t, -, ht, htπ⟩ := (hπ.isSubmersionAt p).exists_contMDiffOn_section
-  have hd : ContMDiffAt (I.prod K) (IN.prod J) ∞ (fun q : G × Y ↦ t q.2) (g, π p) :=
-    (ht.contMDiffAt (hU.mem_nhds hpU)).comp (g, π p) contMDiffAt_snd
-  refine ((hπ.contMDiff _).comp _ ((contMDiffAt_fst.comp _ hd).prodMk
-    (contMDiffAt_fst.smul (contMDiffAt_snd.comp _ hd)))).congr_of_eventuallyEq ?_
-  filter_upwards [(hU.preimage continuous_snd).mem_nhds hpU] with q hq
-  exact (congrArg (q.1 • ·) (htπ q.2 hq)).symm.trans (hs q.1 _ _)
-
-end Action
 
 namespace SmoothTwoForm.HamiltonianTorusData
 
@@ -172,15 +126,18 @@ theorem exists_isNondegenerate_hamiltonianTorusData [MulAction G Y] [ContMDiffSM
     ((isNondegenerate_iff_forall_ker_bilinFormAt_mpullback hρ.contMDiff hρs
       (hρ.surjective_mfderiv (by simp))).1 hτ n).trans
       (ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion I hρ hρfib n)
-  obtain ⟨η, ⟨hη, hηn⟩, -⟩ := h.existsUnique_mpullback_eq_couplingForm hσ hπ hπs hπfib hker hA
+  obtain ⟨η, ⟨hη, hηn⟩, -⟩ := h.existsUnique_mpullback_eq_twistedProd hσ hπ hπs hπfib hker hA
     (fun g ↦ (SmoothForm.mpullback_mpullback_of_comp_eq
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) hρ.contMDiff contMDiff_id hρ.contMDiff
       (funext fun n ↦ ((hρfib n (g • n)).2 ⟨g, rfl⟩).symm) τ).trans
         (LinearMap.congr_fun SmoothForm.mpullback_id _))
+    -- The adjoint action of the commutative group `G` on `GroupLieAlgebra I G` is the identity. The
+    -- coefficients of `A` lie in `E`, which is `GroupLieAlgebra I G` by definition; `mapCoeff`
+    -- expects a map of `E`, so the identity is transported along `congrArg` instead of `rw`.
     (fun g ↦ (hAG g).trans ((congrArg (fun L : E →L[ℝ] E ↦ SmoothForm.mapCoeff L A)
       (Lie.adjointContinuousLinearMap_eq_id (I := I) g)).trans
         (LinearMap.congr_fun SmoothForm.mapCoeff_id A)))
-  exact ⟨η, hηn, h.of_mpullback_eq_couplingForm hπ hπs hπsmul hη hμY⟩
+  exact ⟨η, hηn, h.of_mpullback_eq_twistedProd hπ hπs hπsmul hη hμY⟩
 
 end Form
 
@@ -207,7 +164,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {τ : SmoothTwoForm IB B} {ρ : N → B}
   {EY : Type u} {HY : Type*} [NormedAddCommGroup EY] [NormedSpace ℝ EY] [FiniteDimensional ℝ EY]
   [TopologicalSpace HY] {K : ModelWithCorners ℝ EY HY} [K.Boundaryless] {Y : Type u}
-  [TopologicalSpace Y] [ChartedSpace HY Y] [IsManifold K ∞ Y] [T2Space Y] {π : N × M → Y}
+  [TopologicalSpace Y] [ChartedSpace HY Y] [IsManifold K ∞ Y] {π : N × M → Y}
   {ι : Type*} [Fintype ι] {E₀ H₀ : ι → Type*} [∀ a, NormedAddCommGroup (E₀ a)]
   [∀ a, NormedSpace ℝ (E₀ a)] [∀ a, TopologicalSpace (H₀ a)]
   {J₀ : ∀ a, ModelWithCorners ℝ (E₀ a) (H₀ a)} [∀ a, (J₀ a).Boundaryless] {P : ι → Type u}
@@ -235,16 +192,19 @@ theorem bettiNumber_balancedProduct_eq_sum [T2Space G] [IsTopologicalGroup G]
     bettiNumber F Y k =
       ∑ a with hi.index a ≤ k, bettiNumber F (B × P a) (k - hi.index a) := by
   have : ContinuousSMul G N := ContMDiffSMul.continuousSMul (I := I) (I' := IN) ∞
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
   have : ProperSMul G N := properSMul_of_compactSpace G N
-  have : CompactSpace B := hρs.compactSpace hρ.contMDiff.continuous
   have : CompactSpace Y := hπs.compactSpace hπ.contMDiff.continuous
+  -- `Y` is the orbit space of the proper diagonal action on `N × M`.
+  have : T2Space Y := t2Space_of_isOpenQuotientMap_of_properSMul (G := G)
+    ⟨hπs, hπ.contMDiff.continuous, hπ.isOpenMap⟩ hπfib
   have := hi.finiteDimensional_pieceModel
   -- The pieces consist of fixed points, since `ξ` generates `G`.
   have hfix (a : ι) (g : G) (s : P a) : g • i a s = i a s := by
     have hs := hi.range_subset_criticalPoints a ⟨s, rfl⟩
     rw [h.toIsMomentMap.criticalPoints_eq_fixedPoints_of_eq_top hσ hξ] at hs
     exact hs g
-  obtain ⟨_, hsmul, _⟩ := exists_mulAction_contMDiffSMul (I := I) hπ hπs hπfib
+  obtain ⟨_, hsmul, _⟩ := hπ.exists_mulAction_snd (IL := I) (L := G) hπs hπfib le_rfl
   -- The moment map of `M` descends to `Y`, being invariant.
   let μY : Y → Module.Dual ℝ (GroupLieAlgebra I G) := fun y ↦ μ (surjInv hπs y).2
   have hμY (n : N) (x : M) : μY (π (n, x)) = μ x := by

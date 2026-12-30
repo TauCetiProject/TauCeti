@@ -78,7 +78,9 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   `ρ : G → (V →L[𝕜] V)`, `ξ_V(v) = dρ₁(ξ) v`.
 * `TauCeti.mfderiv_fundamentalVectorField_of_map_smul`: an equivariant map `f : M → N` sends
   `ξ_M` to `ξ_N`, and `TauCeti.mfderiv_fundamentalVectorField_zero_of_map_smul`: a map
-  `f : M × N → N'` equivariant in its first argument sends `(ξ_M, 0)` to `ξ_N'`. For the bundled
+  `f : M × N → N'` equivariant in its first argument sends `(ξ_M, 0)` to `ξ_N'`, and
+  `TauCeti.mfderiv_zero_fundamentalVectorField_of_map_smul`: a map `f : N × M → N'` equivariant in
+  its second argument sends `(0, ξ_M)` to `ξ_N'`. For the bundled
   infinitesimal actions of smooth actions, the first statement is
   `TauCeti.InfinitesimalAction.mfderiv_fundamental_of_map_smul`.
 * `TangentBundle.mfderiv_proj_fundamentalVectorField`: the fundamental vector field `ξ_{TM}` of the
@@ -303,6 +305,27 @@ theorem mfderiv_fundamentalVectorField_zero_of_map_smul {F : Type*} [NormedAddCo
   rw [mfderiv_prod_left] at hslice
   rw [← mfderiv_fundamentalVectorField_of_map_smul (f := fun z ↦ f (z, y))
     (hf.comp x (mdifferentiableAt_id.prodMk mdifferentiableAt_const)) horbit hfx ξ]
+  exact (DFunLike.congr_fun hslice _).symm
+
+/-- **Maps of a product equivariant in the second factor relate fundamental vector fields.** If
+`f : N × M → N'` satisfies `f (x, g • y) = g • f (x, y)` for every `g`, and `f` and the orbit map
+of `y` are differentiable, then the derivative of `f` at `(x, y)` sends `(0, ξ_M(y))` to
+`ξ_N'(f (x, y))`. -/
+theorem mfderiv_zero_fundamentalVectorField_of_map_smul {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {K : Type*} [TopologicalSpace K] {J : ModelWithCorners 𝕜 F K}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace K N] {E'' : Type*} [NormedAddCommGroup E'']
+    [NormedSpace 𝕜 E''] {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+    {N' : Type*} [TopologicalSpace N'] [ChartedSpace H'' N'] [MulAction G N'] {f : N × M → N'}
+    {x : N} {y : M} (hf : MDifferentiableAt (J.prod I') I'' f (x, y))
+    (horbit : MDifferentiableAt I I' (fun g : G => g • y) 1)
+    (hfy : ∀ g : G, f (x, g • y) = g • f (x, y)) (ξ : GroupLieAlgebra I G) :
+    mfderiv (J.prod I') I'' f (x, y) (0, fundamentalVectorField I' ξ y) =
+      fundamentalVectorField I'' ξ (f (x, y)) := by
+  -- The slice `f (x, ·)` is `f` composed with `z ↦ (x, z)`, whose differential is `v ↦ (0, v)`.
+  have hslice := mfderiv_comp y hf (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
+  rw [mfderiv_prod_right] at hslice
+  rw [← mfderiv_fundamentalVectorField_of_map_smul (f := fun z ↦ f (x, z))
+    (hf.comp y (mdifferentiableAt_const.prodMk mdifferentiableAt_id)) horbit hfy ξ]
   exact (DFunLike.congr_fun hslice _).symm
 
 /-- The fundamental vector field of the tangent-lifted action covers the fundamental vector field
