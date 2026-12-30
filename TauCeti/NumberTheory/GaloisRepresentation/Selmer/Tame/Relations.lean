@@ -9,8 +9,8 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.AuxiliaryPrime.Tw
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 public import TauCeti.RepresentationTheory.Matrix.Lattice.Basic
 
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.NumberTheory.GaloisRepresentation.FromU1.Conjugation
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Generator
@@ -78,59 +78,6 @@ namespace TauCeti.GaloisRep
 section TameRelations
 
 variable {E : Type} [Field E] {ℓ : ℕ} [Fact ℓ.Prime]
-
-/-- If a matrix `A` over `PadicAlgCl ℓ` has trace in a coefficient ring `O`, satisfies
-`(A - a • 1) * (A - 1) = 0` for `a : PadicAlgCl ℓ` with `‖a‖ ≤ 1`, and `a ∉ O.val`, then `A = 1`. -/
-private theorem eq_one_of_quad_of_notMem_coeffRing {O : PadicAlgCl.CoeffRing ℓ}
-    {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n (PadicAlgCl ℓ)}
-    {a : PadicAlgCl ℓ} (ha_norm : ‖a‖ ≤ 1) (ha_notMem : a ∉ O.val)
-    (htr : A.trace ∈ O.val) (hquad : (A - a • 1) * (A - 1) = 0) : A = 1 := by
-  classical
-  have ha_ne : a ≠ 1 := fun h ↦ ha_notMem (h ▸ O.val.one_mem)
-  by_cases ha_root : A.charpoly.IsRoot a
-  · exfalso
-    have hroots : ∀ r ∈ A.charpoly.roots, r = a ∨ r = 1 := fun r hr ↦ by
-      have hdet : (r • (1 : Matrix n n (PadicAlgCl ℓ)) - A).det = 0 := by
-        simpa [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one, Matrix.isUnit_iff_isUnit_det] using
-          Matrix.mem_spectrum_iff_isRoot_charpoly.2
-            ((Polynomial.mem_roots A.charpoly_monic.ne_zero).1 hr)
-      obtain ⟨v, hv0, hv⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hdet
-      have hAv : A *ᵥ v = r • v :=
-        (sub_eq_zero.1 (by simpa [sub_mulVec, smul_mulVec, one_mulVec] using hv)).symm
-      have h1 : (A - 1) *ᵥ v = (r - 1) • v := by simp [sub_mulVec, hAv, one_mulVec, sub_smul]
-      have h2 : (A - a • 1) *ᵥ ((A - 1) *ᵥ v) = 0 := by rw [mulVec_mulVec, hquad, zero_mulVec]
-      rw [h1, sub_mulVec, mulVec_smul, hAv, smul_mulVec, one_mulVec, smul_smul, smul_smul,
-        mul_comm (r - 1), ← sub_smul, ← sub_mul] at h2
-      exact (mul_eq_zero.1 ((smul_eq_zero.1 h2).resolve_right hv0)).imp sub_eq_zero.1 sub_eq_zero.1
-    have hsum : ∀ s : Multiset (PadicAlgCl ℓ), (∀ r ∈ s, r = a ∨ r = 1) →
-        s.sum = (s.count a : PadicAlgCl ℓ) * a + (s.count 1 : PadicAlgCl ℓ) := fun s ↦ by
-      induction s using Multiset.induction_on with
-      | empty => simp
-      | cons r s ih =>
-        intro hs
-        have ih' := ih fun x hx ↦ hs x (Multiset.mem_cons_of_mem hx)
-        rcases hs r (Multiset.mem_cons_self r s) with rfl | rfl
-        · simp [Multiset.count_cons_of_ne ha_ne.symm, ih']; ring
-        · simp [Multiset.count_cons_of_ne ha_ne, ih']; ring
-    have htr_eq : A.trace = (A.charpoly.roots.count a : PadicAlgCl ℓ) * a +
-        (A.charpoly.roots.count 1 : PadicAlgCl ℓ) := by
-      rw [Matrix.trace_eq_sum_roots_charpoly, hsum _ hroots]
-    have hcnt : (A.charpoly.roots.count a : PadicAlgCl ℓ) ≠ 0 := Nat.cast_ne_zero.2 <|
-      (Multiset.count_pos.2 <| (Polynomial.mem_roots A.charpoly_monic.ne_zero).2 ha_root).ne'
-    obtain ⟨K, rfl⟩ := PadicAlgCl.CoeffRing.ofField_surjective O
-    have haK : a ∈ K.toIntermediateField := by
-      rw [show a = (A.trace - (A.charpoly.roots.count 1 : PadicAlgCl ℓ)) /
-          (A.charpoly.roots.count a : PadicAlgCl ℓ) by
-        rw [htr_eq, add_sub_cancel_right, mul_div_cancel_left₀ _ hcnt]]
-      exact div_mem (sub_mem (PadicAlgCl.CoeffRing.mem_ofField_iff.1 htr).2 (natCast_mem _ _))
-        (natCast_mem _ _)
-    exact ha_notMem (PadicAlgCl.CoeffRing.mem_ofField_iff.2 ⟨ha_norm, haK⟩)
-  · have hunit : IsUnit (A - a • (1 : Matrix n n (PadicAlgCl ℓ))) := by
-      have h : IsUnit (a • (1 : Matrix n n (PadicAlgCl ℓ)) - A) := by
-        simpa [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] using
-          mt Matrix.mem_spectrum_iff_isRoot_charpoly.1 ha_root
-      simpa [neg_sub] using h.neg
-    exact sub_eq_zero.1 ((hunit.mul_right_eq_zero).1 hquad)
 
 open Classical in
 /-- Auxiliary valuation sum for `exists_tame_relations`: summing
@@ -277,8 +224,14 @@ theorem exists_tame_relations {O : PadicAlgCl.CoeffRing ℓ}
     · have hprod : (ψ (σ j) • (1 : Matrix n n (PadicAlgCl ℓ)) - u x g) * (u x g - 1) = 0 := by
         rw [← hψg, ← neg_sub, neg_mul, h_quad x g hg, neg_zero]
       simpa [o, δ, g, h, hF, Algebra.algebraMap_eq_smul_one, Subalgebra.smul_def] using hprod
-    · have hu1 : u x g = 1 := eq_one_of_quad_of_notMem_coeffRing (hψ_norm j) h
-        (by rw [(hu' x).trace_eq g]; exact ((u' x g).trace).property) (hψg ▸ h_quad x g hg)
+    · have hu1 : u x g = 1 := by
+        obtain ⟨K, hK⟩ := PadicAlgCl.CoeffRing.ofField_surjective O
+        have htr : (u x g).trace ∈ O.val := by
+          rw [(hu' x).trace_eq g]; exact ((u' x g).trace).property
+        rw [← hK] at h htr
+        exact Matrix.eq_one_of_sub_smul_one_mul_sub_one_eq_zero K.toIntermediateField.toSubfield
+          (fun hmem ↦ h (PadicAlgCl.CoeffRing.mem_ofField_iff.2 ⟨hψ_norm j, hmem⟩))
+          (PadicAlgCl.CoeffRing.mem_ofField_iff.1 htr).2 (hψg ▸ h_quad x g hg)
       simp [o, δ, g, hF, hu1, h]
   · set g : Field.absoluteGaloisGroup E := if b then δM j else (τ.algAutCongr c hc (δM j))⁻¹
     have hg :=

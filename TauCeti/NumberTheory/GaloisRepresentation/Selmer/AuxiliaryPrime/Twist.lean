@@ -23,9 +23,9 @@ character `ψ : G_E →* PadicAlgCl ℓ` that comes from `U(1)` with modulus `Q`
 `ℓ`-adic valuations of `ψ (σ k) - 1` add up to at most `ram`.
 
 In a Selmer-group twisting argument, allowing ramification of `ψ` at auxiliary places `Q` relaxes
-the local conditions at `Q`, while the bound `ram` measures how far `ψ` is from being trivial
-modulo `ℓ` on tame inertia at `Q` and thus controls the `ℓ`-adic congruence loss introduced by the
-twist.
+the local conditions at `Q`, while the bound `ram` limits how `ℓ`-adically close `ψ` is to being
+trivial at the tame generators at `Q` (a large valuation of `ψ (σ k) - 1` means `ψ (σ k)` is close
+to `1`), and thus controls the `ℓ`-adic congruence loss introduced by the twist.
 
 ## Main definitions
 

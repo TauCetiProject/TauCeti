@@ -65,7 +65,8 @@ in that at `c • A`. So conjugation by `c` maps `I_T` into `I_{T'}` and `D_T` i
   `TauCeti.GaloisRep.decompositionSubgroup_subset_decompositionAbove`: membership in `D_T`, and
   the decomposition group of a place of `Ω` above a place of `T` lies in `D_T`.
 * `TauCeti.GaloisRep.decompositionAbove_mono`, `TauCeti.GaloisRep.decompositionAbove_empty`,
-  `TauCeti.GaloisRep.decompositionAbove_union`: `D_T` is monotone in `T`, and a union over `T`.
+  `TauCeti.GaloisRep.decompositionAbove_union`, `TauCeti.GaloisRep.inv_mem_decompositionAbove`:
+  `D_T` is monotone in `T`, a union over `T`, and closed under inversion.
 * `TauCeti.GaloisRep.inertiaAbove_subset_decompositionAbove`: `I_T ⊆ D_T`.
 * `ValuationSubring.IsCenteredAt.ringEquiv_smul_equivOfRingEquiv`: a ring automorphism `c` of `Ω`
   restricting to `τ` on `E` moves the places of `Ω` above `v` to places above `τ(v)`.
@@ -174,6 +175,12 @@ theorem decompositionAbove_empty : decompositionAbove E Ω ∅ = ∅ := by
 theorem decompositionAbove_union :
     decompositionAbove E Ω (T ∪ T') = decompositionAbove E Ω T ∪ decompositionAbove E Ω T' :=
   Set.biUnion_union T T' _
+
+/-- `D_T` is closed under inversion. -/
+theorem inv_mem_decompositionAbove (hσ : σ ∈ decompositionAbove E Ω T) :
+    σ⁻¹ ∈ decompositionAbove E Ω T := by
+  obtain ⟨v, hv, A, hA, hσA⟩ := mem_decompositionAbove_iff.mp hσ
+  exact mem_decompositionAbove_iff.mpr ⟨v, hv, A, hA, inv_mem hσA⟩
 
 /-- The inertia above `T` lies in the decomposition above `T`: `I_T ⊆ D_T`. -/
 theorem inertiaAbove_subset_decompositionAbove : inertiaAbove E Ω T ⊆ decompositionAbove E Ω T :=

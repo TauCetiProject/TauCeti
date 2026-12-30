@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Subfield.Defs
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Trace
@@ -75,6 +76,8 @@ projection `diag(1, 0)` in a basis adapted to the two.
   matrix is the rank of its range cast into the domain.
 * `Matrix.IsIdempotentElem.trace_eq_zero_iff`: over a domain of characteristic zero, an
   idempotent matrix has trace zero if and only if it is zero.
+* `Matrix.eq_one_of_sub_smul_one_mul_sub_one_eq_zero`: over a field of characteristic zero with a
+  subfield `F`, if `(A - a • 1) * (A - 1) = 0`, `A.trace ∈ F`, and `a ∉ F`, then `A = 1`.
 * `TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one`: for an involution `σ` of a finite
   free module, `2 rank ker (1 + σ) = rank M - tr σ` in `R`, applying the above to `f = 1 + σ`,
   whose square is `2 f`.
@@ -417,5 +420,35 @@ theorem IsIdempotentElem.trace_eq_zero_iff {ι R : Type*} [Fintype ι] [CommRing
   have h := IsIdempotentElem.trace_eq_finrank_range hA
   rw [htr, eq_comm, Nat.cast_eq_zero, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at h
   rw [h, mulVecLin_zero]
+
+/-- Over a field `L` of characteristic zero with a subfield `F`, if a matrix `A` satisfies
+`(A - a • 1) * (A - 1) = 0` with `A.trace ∈ F` and `a ∉ F`, then `A = 1`. Indeed, `A - 1` is
+essentially idempotent with scalar `a - 1`, so its trace is `(a - 1) * rank(A - 1)`; if the rank
+were nonzero then `a` would lie in `F`. -/
+theorem eq_one_of_sub_smul_one_mul_sub_one_eq_zero {L n : Type*} [Field L] [CharZero L]
+    [Fintype n] [DecidableEq n] (F : Subfield L) {A : Matrix n n L} {a : L}
+    (ha : a ∉ F) (htr : A.trace ∈ F) (h : (A - a • 1) * (A - 1) = 0) : A = 1 := by
+  have hsq : (A - 1).mulVecLin * (A - 1).mulVecLin = (a - 1) • (A - 1).mulVecLin := by
+    rw [Module.End.mul_eq_comp, ← mulVecLin_mul, ← map_smul]
+    congr 1
+    calc
+      (A - 1) * (A - 1) = (A - a • 1) * (A - 1) + (a - 1) • (A - 1) := by
+        simp only [sub_mul, mul_sub, sub_smul, smul_sub, one_mul, mul_one, smul_mul_assoc,
+          one_smul]
+        abel
+      _ = (a - 1) • (A - 1) := by rw [h, zero_add]
+  have htr_sub := TauCeti.LinearMap.trace_eq_mul_finrank_range hsq
+  rw [trace_mulVecLin_eq, trace_sub, trace_one] at htr_sub
+  by_cases hr : Module.finrank L (LinearMap.range (A - 1).mulVecLin) = 0
+  · rw [Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at hr
+    exact sub_eq_zero.mp (mulVecLin_injective (hr.trans mulVecLin_zero.symm))
+  · exfalso
+    have hr0 : (Module.finrank L (LinearMap.range (A - 1).mulVecLin) : L) ≠ 0 :=
+      Nat.cast_ne_zero.mpr hr
+    have ha_eq : a = (A.trace - (Fintype.card n : L)) /
+        (Module.finrank L (LinearMap.range (A - 1).mulVecLin) : L) + 1 := by
+      rw [htr_sub, mul_div_cancel_right₀ _ hr0, sub_add_cancel]
+    exact ha (ha_eq ▸ F.add_mem (F.div_mem (F.sub_mem htr (natCast_mem F _)) (natCast_mem F _))
+      F.one_mem)
 
 end Matrix
