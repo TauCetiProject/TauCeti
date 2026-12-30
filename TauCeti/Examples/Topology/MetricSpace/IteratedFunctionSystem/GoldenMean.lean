@@ -48,16 +48,19 @@ theorem openSetCondition_goldenMean : goldenMean.OpenSetCondition := by
 /-- The golden ratio, as a nonnegative real number. -/
 private noncomputable def phi : ℝ≥0 := ⟨φ, Real.goldenRatio_pos.le⟩
 
-private theorem phi_pos : 0 < phi := Real.goldenRatio_pos
+private theorem coe_phi : (phi : ℝ) = φ := rfl
 
-private theorem phi_sq : phi ^ 2 = phi + 1 := NNReal.eq Real.goldenRatio_sq
+private theorem phi_pos : 0 < phi :=
+  NNReal.coe_pos.1 (by rw [coe_phi]; exact Real.goldenRatio_pos)
+
+private theorem phi_sq : phi ^ 2 = phi + 1 :=
+  NNReal.eq (by push_cast [coe_phi]; exact Real.goldenRatio_sq)
 
 private theorem half_rpow_logb : (1 / 2 : ℝ≥0) ^ Real.logb 2 φ = phi⁻¹ := by
   refine NNReal.eq ?_
   rw [NNReal.coe_rpow, NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat, one_div,
     Real.inv_rpow zero_le_two, Real.rpow_logb two_pos (by norm_num) Real.goldenRatio_pos,
-    NNReal.coe_inv]
-  rfl
+    NNReal.coe_inv, coe_phi]
 
 private theorem weight_pos : ∀ v, 0 < ![phi, 1] v :=
   Fin.forall_fin_two.2 ⟨phi_pos, one_pos⟩

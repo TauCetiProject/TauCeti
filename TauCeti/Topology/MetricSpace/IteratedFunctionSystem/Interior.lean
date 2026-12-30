@@ -13,7 +13,7 @@ import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 import TauCeti.MeasureTheory.Covering.Besicovitch
 import TauCeti.MeasureTheory.Measure.DisjointUnion
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.OpenSetCondition
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.HausdorffDimension
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.VolumeCount
 import TauCeti.Topology.MetricSpace.NowhereDense
 
 /-!

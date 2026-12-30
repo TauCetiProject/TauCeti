@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Measure.Hausdorff.BallCover
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.DimensionUpperBound
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Disjoint
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.GraphDirected.Weights
-import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.HausdorffDimension
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.VolumeCount
 
 /-!
 # The Hausdorff dimension of graph-directed sets
@@ -40,9 +40,9 @@ Perron–Frobenius theorem then provides a positive eigenvector; this is the the
 Williams. Here the graph need not be strongly connected, and in the first statement some of the
 weights may vanish.
 
-The proof is a counting form of the argument of Mauldin and Williams. Let finitely many sets `W j`
-of diameters less than `ρ j`, where `0 < ρ j < 1`, cover `K v`. Every long walk from `v` begins with
-a stopping word at one of the scales `ρ j` whose image of the attractor meets `W j`. Splitting the
+The proof is a counting form of the argument of Mauldin and Williams. Let finitely many open
+balls `W j` of radii `ρ j`, where `0 < ρ j < 1`, cover `K v`. Every long walk from `v` begins with a
+stopping word at one of the scales `ρ j` whose image of the attractor meets `W j`. Splitting the
 weight `h v` along walks bounds it by a constant times the sum of the `s`-th powers of the ratios of
 these stopping words (`TauCeti.GraphIFS.le_mul_sum_wordRatio_rpow`). By the open set condition and a
 comparison of volumes, their number is bounded for each `j`, independently of the cover, so `h v` is
@@ -121,62 +121,60 @@ private theorem IsAttractor.exists_card_le_of_openSetCondition [Finite ι] (hK :
 variable [DecidableEq V] [Fintype ι] {s : ℝ} {h : V → ℝ≥0}
 
 /-- The estimate behind the theorem of Mauldin and Williams: under its hypotheses the weight of `v`
-is at most a constant times `∑ ρ ^ s` over the pairs `(t, ρ)` of a finite set `J` whenever the sets
-`t` are nonempty, have diameters less than `ρ < 1`, and cover `K v`. -/
+is at most a constant times `∑ ρ ^ s` over the pairs `(x, ρ)` of a finite set `J` whenever the balls
+`ball x ρ` have radii `0 < ρ < 1` and cover `K v`. -/
 private theorem IsAttractor.exists_forall_le_mul_sum_rpow (hK : G.IsAttractor K)
     (hG : G.IsSimilarity) (hO : G.OpenSetCondition) (hs₀ : 0 ≤ s)
     (hs : ∀ v, h v ≤ ∑ e ∈ G.outEdges v, G.ratio e ^ s * h (G.tgt e)) (v : V) :
-    ∃ C : ℝ≥0, ∀ J : Finset (Set E × ℝ≥0), K v ⊆ ⋃ j ∈ J, j.1 →
-      (∀ j ∈ J, j.1.Nonempty ∧ ediam j.1 < j.2 ∧ j.2 < 1) → h v ≤ C * ∑ j ∈ J, j.2 ^ s := by
+    ∃ C : ℝ≥0, ∀ J : Finset (E × ℝ), (∀ p ∈ J, 0 < p.2 ∧ p.2 < 1) →
+      K v ⊆ ⋃ p ∈ J, ball p.1 p.2 → h v ≤ C * ∑ p ∈ J, p.2.toNNReal ^ s := by
   classical
   have : Nonempty V := ⟨v⟩
   have := Finite.of_surjective G.src hK.surjective_src
   obtain ⟨w₀, hw₀⟩ := Finite.exists_max h
   obtain ⟨N, hN⟩ := hK.exists_card_le_of_openSetCondition hG hO v
-  refine ⟨h w₀ * N, fun J hKt ht ↦ ?_⟩
-  have hpos (j : Set E × ℝ≥0) (hj : j ∈ J) : 0 < j.2 := ENNReal.coe_pos.1 (pos_of_gt (ht j hj).2.1)
-  -- For a pair `j = (t, ρ)`, `S j` consists of the walks from `v` that are stopping words at scale
-  -- `ρ` and whose image of the attractor meets `t`.
-  let S (j : Set E × ℝ≥0) : Finset (List ι) := (G.finite_stoppingWords j.2).toFinset.filter fun σ ↦
-    ∃ w, G.IsWalk v w σ ∧ ∃ k ∈ K w, G.wordMap σ k ∈ j.1
-  have hS {j : Set E × ℝ≥0} {σ : List ι} : σ ∈ S j ↔ σ ∈ G.stoppingWords j.2 ∧
-      ∃ w, G.IsWalk v w σ ∧ ∃ k ∈ K w, G.wordMap σ k ∈ j.1 := by
+  refine ⟨h w₀ * N, fun J hJ hKJ ↦ ?_⟩
+  -- For a pair `p = (x, ρ)`, `S p` consists of the walks from `v` that are stopping words at scale
+  -- `ρ` and whose image of the attractor meets `ball x ρ`.
+  let S (p : E × ℝ) : Finset (List ι) :=
+    (G.finite_stoppingWords p.2.toNNReal).toFinset.filter fun σ ↦
+      ∃ w, G.IsWalk v w σ ∧ ∃ k ∈ K w, G.wordMap σ k ∈ ball p.1 p.2
+  have hS {p : E × ℝ} {σ : List ι} : σ ∈ S p ↔ σ ∈ G.stoppingWords p.2.toNNReal ∧
+      ∃ w, G.IsWalk v w σ ∧ ∃ k ∈ K w, G.wordMap σ k ∈ ball p.1 p.2 := by
     simp only [S, Finset.mem_filter, Finite.mem_toFinset]
-  have hcard (j : Set E × ℝ≥0) (hj : j ∈ J) : (S j).card ≤ N := by
-    obtain ⟨⟨x, hx⟩, hd, -⟩ := ht j hj
-    refine hN j.2 (hpos j hj) x (S j) fun σ hσ ↦ ?_
-    obtain ⟨hσρ, w, hw, k, hk, hkt⟩ := hS.1 hσ
-    refine ⟨hσρ, w, hw, k, hk, ?_⟩
-    have := (edist_le_ediam_of_mem hkt hx).trans hd.le
-    rwa [eDist_nnDist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnDist] at this
-  -- Every sufficiently long walk from `v` begins with a list in one of the sets `S j`.
-  obtain ⟨n, hn⟩ : ∃ n, ∀ j ∈ J, G.maxRatio ^ n ≤ j.2 :=
-    ((Finset.eventually_all J).2 fun j hj ↦
+  have hcard (p : E × ℝ) (hp : p ∈ J) : (S p).card ≤ N := by
+    refine hN _ (Real.toNNReal_pos.2 (hJ p hp).1) p.1 (S p) fun σ hσ ↦ ?_
+    obtain ⟨hσρ, w, hw, k, hk, hkp⟩ := hS.1 hσ
+    exact ⟨hσρ, w, hw, k, hk, (mem_ball.1 hkp).le.trans (Real.le_coe_toNNReal _)⟩
+  -- Every sufficiently long walk from `v` begins with a list in one of the sets `S p`.
+  obtain ⟨n, hn⟩ : ∃ n, ∀ p ∈ J, G.maxRatio ^ n ≤ p.2.toNNReal :=
+    ((Finset.eventually_all J).2 fun p hp ↦
       (NNReal.tendsto_pow_atTop_nhds_zero_of_lt_one G.maxRatio_lt_one).eventually_le_const
-        (hpos j hj)).exists
+        (Real.toNNReal_pos.2 (hJ p hp).1)).exists
   have hprefix (w : V) (σ : List ι) (hσ : G.IsWalk v w σ) (hσn : σ.length = n) :
       ∃ τ ∈ J.biUnion S, τ <+: σ := by
     obtain ⟨y, hy⟩ := hK.nonempty w
-    obtain ⟨j, hj, hyj⟩ := mem_iUnion₂.1 (hKt (hK.mapsTo_wordMap hσ hy))
-    obtain ⟨τ, hτ, σ', rfl⟩ := IFS.exists_mem_stoppingWords_prefix (ht j hj).2.2
-      ((G.wordRatio_le_maxRatio_pow σ).trans (hσn ▸ hn j hj))
+    obtain ⟨p, hp, hyp⟩ := mem_iUnion₂.1 (hKJ (hK.mapsTo_wordMap hσ hy))
+    obtain ⟨τ, hτ, σ', rfl⟩ := IFS.exists_mem_stoppingWords_prefix
+      (Real.toNNReal_lt_one.2 (hJ p hp).2)
+      ((G.wordRatio_le_maxRatio_pow σ).trans (hσn ▸ hn p hp))
     obtain ⟨w', hw', hσ'⟩ := MultiDigraph.isWalk_append.1 hσ
-    rw [IFS.wordMap_append] at hyj
-    exact ⟨τ, Finset.mem_biUnion.2 ⟨j, hj, hS.2 ⟨hτ, w', hw', _, hK.mapsTo_wordMap hσ' hy, hyj⟩⟩,
+    rw [IFS.wordMap_append] at hyp
+    exact ⟨τ, Finset.mem_biUnion.2 ⟨p, hp, hS.2 ⟨hτ, w', hw', _, hK.mapsTo_wordMap hσ' hy, hyp⟩⟩,
       List.prefix_append _ _⟩
   calc h v ≤ h w₀ * ∑ τ ∈ J.biUnion S, G.wordRatio τ ^ s :=
         le_mul_sum_wordRatio_rpow hw₀ hs hprefix
-    _ ≤ h w₀ * ∑ j ∈ J, ∑ τ ∈ S j, G.wordRatio τ ^ s := by
+    _ ≤ h w₀ * ∑ p ∈ J, ∑ τ ∈ S p, G.wordRatio τ ^ s := by
         gcongr
         exact Finset.sum_biUnion_le fun _ _ ↦ zero_le
-    _ ≤ h w₀ * ∑ j ∈ J, N * j.2 ^ s := by
-        gcongr with j hj
-        refine (Finset.sum_le_card_nsmul _ _ (j.2 ^ s) fun τ hτ ↦
+    _ ≤ h w₀ * ∑ p ∈ J, N * p.2.toNNReal ^ s := by
+        gcongr with p hp
+        refine (Finset.sum_le_card_nsmul _ _ (p.2.toNNReal ^ s) fun τ hτ ↦
           NNReal.rpow_le_rpow (IFS.mem_stoppingWords.1 (hS.1 hτ).1).1 hs₀).trans ?_
         rw [nsmul_eq_mul]
         gcongr
-        exact hcard j hj
-    _ = h w₀ * N * ∑ j ∈ J, j.2 ^ s := by rw [← Finset.mul_sum, mul_assoc]
+        exact hcard p hp
+    _ = h w₀ * N * ∑ p ∈ J, p.2.toNNReal ^ s := by rw [← Finset.mul_sum, mul_assoc]
 
 /-- **The theorem of Mauldin and Williams: positive measure.** Let `G` be a graph-directed system of
 similarities with finitely many edges on a finite-dimensional real normed space, satisfying the open
@@ -193,11 +191,14 @@ theorem IsAttractor.hausdorffMeasure_pos_of_openSetCondition (hK : G.IsAttractor
     exact one_pos.trans_le ((Measure.one_le_hausdorffMeasure_zero_of_nonempty (hK.nonempty v)).trans
       (Measure.hausdorffMeasure_mono hs₀ _))
   obtain ⟨C, hC⟩ := hK.exists_forall_le_mul_sum_rpow hG hO hs₀ hs v
-  refine (ENNReal.div_pos (ENNReal.coe_ne_zero.2 hv) (ENNReal.coe_ne_top (r := C))).trans_le
-    ((hK.isCompact v).le_hausdorffMeasure_of_forall_finset_cover one_pos fun J hKJ hJ ↦ ?_)
-  refine ENNReal.div_le_of_le_mul' ?_
-  simp_rw [← ENNReal.coe_rpow_of_nonneg _ hs₀]
-  exact_mod_cast hC J hKJ fun j hj ↦ (hJ j hj).2
+  -- Otherwise finitely many balls of radii at most `1/2` cover `K v` with too small a sum.
+  by_contra! hzero
+  obtain ⟨J, hJ, hKJ, hsum⟩ := exists_finset_ball_cover_sum_rpow_lt_of_isCompact (hK.isCompact v)
+    (hzero.trans_lt (ENNReal.div_pos (ENNReal.coe_ne_zero.2 hv) (ENNReal.coe_ne_top (r := C))))
+    one_half_pos
+  refine hsum.not_ge (ENNReal.div_le_of_le_mul' ?_)
+  simp_rw [ENNReal.ofReal, ← ENNReal.coe_rpow_of_nonneg _ hs₀]
+  exact_mod_cast hC J (fun p hp ↦ ⟨(hJ p hp).1, (hJ p hp).2.trans_lt one_half_lt_one⟩) hKJ
 
 end Borel
 
