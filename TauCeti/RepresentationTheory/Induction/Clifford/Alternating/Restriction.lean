@@ -13,12 +13,13 @@ import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Adjunction
 /-!
 # Restricting an induced alternating-group character
 
-With at least two labels, inducing a linear character `χ` of the alternating group gives
-the character `χ + χ⁻¹` on that subgroup and zero on odd permutations. This calculation uses
-the two cosets directly, so it holds over every field. The index-two isomorphism
+With at least two labels, the index-two isomorphism
 `TauCeti.nonempty_iso_resFDRep_indFDRep_ofLinearCharacter_of_index_two` identifies the
-restriction with `χ ⊕ χ⁻¹`, since odd permutations invert `χ` by
-`MonoidHom.map_conjNormal_alternatingGroup_eq_inv`.
+restriction of the representation induced from a linear character `χ` with `χ ⊕ χ⁻¹`,
+since odd permutations invert `χ` by `MonoidHom.map_conjNormal_alternatingGroup_eq_inv`.
+Taking characters with `FDRep.char_iso` and `FDRep.char_biprod` gives the two-coset formula
+`χ + χ⁻¹` on the alternating group over every field. On odd permutations the induced
+character vanishes by `TauCeti.character_indFDRep_eq_zero_of_notMem`.
 
 Over an algebraically closed field of characteristic zero, a nontrivial linear character of
 `A₄` induces a two-dimensional irreducible of `S₄`. Frobenius reciprocity shows that this is the
@@ -42,27 +43,6 @@ universe u v
 
 variable {k : Type u} {α : Type v} [Field k] [DecidableEq α] [Fintype α] [Nontrivial α]
 
-/-- On the alternating subgroup, induction of a linear character has character `χ + χ⁻¹`.
-This division-free formula holds over every field. -/
-@[simp]
-theorem character_indFDRep_ofLinearCharacter_alternatingGroup
-    (χ : alternatingGroup α →* kˣ) (g : alternatingGroup α) :
-    (indFDRep (FDRep.ofLinearCharacter χ)).character (g : Equiv.Perm α) =
-      (χ g : k) + ((χ g)⁻¹ : kˣ) := by
-  classical
-  obtain ⟨s, hs, -⟩ := Subgroup.index_eq_two_iff_exists_notMem_and.mp
-    (alternatingGroup.index_eq_two (α := α))
-  have hsinv : s⁻¹ ∉ alternatingGroup α := by simpa using hs
-  have hnormal : (alternatingGroup α).Normal := inferInstance
-  have hconj : s⁻¹ * (g : Equiv.Perm α) * s ∈ alternatingGroup α := by
-    simpa using hnormal.conj_mem g.val g.prop s⁻¹
-  have heq : (⟨s⁻¹ * (g : Equiv.Perm α) * s, hconj⟩ : alternatingGroup α) =
-      MulAut.conjNormal s⁻¹ g := Subtype.ext (by simp)
-  rw [character_indFDRep_eq_add_of_index_two alternatingGroup.index_eq_two hs,
-    Function.indTerm_one, dite_eq_left g.prop]
-  simp only [Function.indTerm_apply, dite_eq_left hconj, FDRep.char_ofLinearCharacter, heq,
-    χ.map_conjNormal_alternatingGroup_eq_inv hsinv]
-
 /-- Restriction to the alternating group of the representation induced from `χ` is the
 direct sum of `χ` and `χ⁻¹`, over every field. -/
 theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
@@ -76,6 +56,18 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
   rw [show y = MulAut.conjNormal s x from
     Subtype.ext (hy.trans (MulAut.conjNormal_apply _ x).symm)]
   exact χ.map_conjNormal_alternatingGroup_eq_inv hs x
+
+/-- On the alternating subgroup, induction of a linear character has character `χ + χ⁻¹`.
+This division-free formula holds over every field. -/
+@[simp]
+theorem character_indFDRep_ofLinearCharacter_alternatingGroup
+    (χ : alternatingGroup α →* kˣ) (g : alternatingGroup α) :
+    (indFDRep (FDRep.ofLinearCharacter χ)).character (g : Equiv.Perm α) =
+      (χ g : k) + ((χ g)⁻¹ : kˣ) := by
+  obtain ⟨e⟩ := χ.nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
+  simpa only [Subgroup.resFDRep, FDRep.character_actionRes, Subgroup.subtype_apply,
+    FDRep.char_biprod, Pi.add_apply, FDRep.char_ofLinearCharacter, _root_.inv_apply] using
+    congrFun (FDRep.char_iso e) g
 
 end MonoidHom
 

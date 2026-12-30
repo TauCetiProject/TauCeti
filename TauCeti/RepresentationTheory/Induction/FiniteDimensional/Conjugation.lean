@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Induction.Conjugate
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
-import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Induction.InnerConjugation
 
 /-!
@@ -39,22 +38,12 @@ theorem nonempty_iso_indFDRep_conjFDRep (s : G) (A : FDRep k H) :
   let K : Subgroup G := MulAut.conj s • H
   let X := (forget₂ (FDRep k H) (Rep k H)).obj A
   let Y := (forget₂ (FDRep k K) (Rep k K)).obj (conjFDRep s A)
-  -- Both actions are on the carrier of `A` by `conjFDRep_V` and `conjRep_V`.
-  have hρ : Y.ρ = (conjRep s X).ρ :=
-    (FDRep.forget₂_ρ (conjFDRep s A)).trans <| MonoidHom.ext fun x ↦
-      (conjFDRep_ρ s A x).trans <|
-        (DFunLike.congr_fun (FDRep.forget₂_ρ A).symm _).trans (conjRep_ρ s X x).symm
-  let e : Representation.Equiv (Rep.ind K.subtype Y).ρ
-      (Rep.ind K.subtype (conjRep s X)).ρ := by
-    unfold Rep.ind
-    rw [Rep.of_ρ, Rep.of_ρ]
-    exact (Representation.Equiv.ofEq hρ).ind K.subtype
-  let i : Rep.ind K.subtype (conjRep s X) ≅ Rep.ind H.subtype X := by
-    simpa only [Functor.comp_obj, Rep.indFunctor_obj, conjRep] using (indConjRepIso s H).app X
-  let toInd {J : Subgroup G} [J.FiniteIndex] (B : FDRep k J) :=
-    (Representation.Equiv.ofEq (FDRep.forget₂_ρ (indFDRep B)).symm).trans (indFDRepForgetEquiv B)
-  exact nonempty_fdRepIso_iff.mpr
-    ⟨(toInd (conjFDRep s A)).trans (e.trans ((Representation.equivOfIso i).trans (toInd A).symm))⟩
+  -- Forgetting finite generation commutes definitionally with restriction along
+  -- `conjSubgroupEquiv s H`, so `Y` is `conjRep s X` in the source of this component.
+  let i : Rep.ind K.subtype Y ≅ Rep.ind H.subtype X := (indConjRepIso s H).app X
+  let e := (indFDRepForgetEquiv (conjFDRep s A)).trans
+    ((Representation.equivOfIso i).trans (indFDRepForgetEquiv A).symm)
+  exact ⟨(forget₂ (FDRep k G) (Rep k G)).preimageIso (Rep.mkIso e)⟩
 
 /-- Conjugating a representation of a normal finite-index subgroup does not change its
 induction up to isomorphism. -/
