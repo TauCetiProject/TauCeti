@@ -163,16 +163,25 @@ theorem multiplicativeGroup_coord (S : Set (HeightOneSpectrum R)) :
       _root_.CommHopfAlgCat.of (S.integer K) (S.integer K)[T;T⁻¹] :=
   (rfl)
 
+/-- The generic fibre isomorphism of the standard model of `𝔾ₘ` acts as the base change isomorphism
+of the algebra of Laurent polynomials. -/
+@[simp]
+theorem multiplicativeGroup_genericFiberEquiv_apply (S : Set (HeightOneSpectrum R))
+    (x : K ⊗[S.integer K] (multiplicativeGroup K S).coord) :
+    (multiplicativeGroup K S).genericFiberEquiv x =
+      AddMonoidAlgebra.scalarTensorBialgEquiv (S.integer K) K x :=
+  (rfl)
+
 variable {K} {S T : Set (HeightOneSpectrum R)}
 
 /-- The generic fibre isomorphism of the standard model of `𝔾ₘ` sends `1 ⊗ Tⁿ` to `Tⁿ`. -/
-@[simp]
 theorem multiplicativeGroup_genericFiberEquiv_one_tmul_T (n : ℤ) :
     (multiplicativeGroup K S).genericFiberEquiv
         (1 ⊗ₜ (LaurentPolynomial.T n : (S.integer K)[T;T⁻¹])) = LaurentPolynomial.T n :=
   -- `Tⁿ` is by definition the monomial `single n 1`, over both rings.
-  (congrArg (AddMonoidAlgebra.scalarTensorBialgEquiv (S.integer K) K (G := ℤ))
-    (AddMonoidAlgebra.scalarTensorBialgEquiv_symm_single (S.integer K) K n 1)).symm.trans
+  (multiplicativeGroup_genericFiberEquiv_apply K S _).trans <|
+    (congrArg (AddMonoidAlgebra.scalarTensorBialgEquiv (S.integer K) K (G := ℤ))
+      (AddMonoidAlgebra.scalarTensorBialgEquiv_symm_single (S.integer K) K n 1)).symm.trans
       (BialgEquiv.apply_symm_apply _ _)
 
 /-- A condition on the values of a point of `𝔾ₘ` at the two generators `T` and `T⁻¹` of the standard
