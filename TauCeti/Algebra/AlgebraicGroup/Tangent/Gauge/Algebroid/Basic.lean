@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
+public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.RingTheory.Derivation.Basic
 public import Mathlib.Algebra.Lie.SemiDirect
 public import Mathlib.Algebra.LieRinehartAlgebra.Defs
@@ -81,16 +82,10 @@ variable {R H B : Type*} [CommRing R] [CommRing H] [Bialgebra R H] [CommRing B] 
 `X ∈ Lie(G)(B)` and a derivation `∂` of `B` that commute with `(A, D)` in the semidirect sum
 `Lie(G)(B) ⋊ Der_R(B)`. See `Derivation.mem_isomonodromyAlgebroid_iff` for the explicit
 conditions. -/
-def isomonodromyAlgebroid :
+noncomputable def isomonodromyAlgebroid :
     LieSubalgebra R (Derivation R H (Bialgebra.CounitAlgebra R H B) ⋊⁅tangentLieHom R H B⁆
-      Derivation R B B) where
-  carrier := {z | ⁅z, (⟨A, D⟩ : _ ⋊⁅tangentLieHom R H B⁆ _)⁆ = 0}
-  add_mem' {z w} hz hw := by rw [Set.mem_ofPred_eq] at *; rw [add_lie, hz, hw, add_zero]
-  zero_mem' := zero_lie _
-  smul_mem' r z hz := by rw [Set.mem_ofPred_eq] at *; rw [smul_lie, hz, smul_zero]
-  lie_mem' {z w} hz hw :=
-    (lie_lie z w _).trans <| by
-      rw [Set.mem_ofPred_eq.mp hz, Set.mem_ofPred_eq.mp hw, lie_zero, lie_zero, sub_zero]
+      Derivation R B B) :=
+  lieAnnihilator R _ (⟨A, D⟩ : _ ⋊⁅tangentLieHom R H B⁆ _)
 
 variable {D A}
 
@@ -98,10 +93,11 @@ variable {D A}
 theorem mem_isomonodromyAlgebroid_iff_lie_eq_zero
     {z : Derivation R H (Bialgebra.CounitAlgebra R H B) ⋊⁅tangentLieHom R H B⁆ Derivation R B B} :
     z ∈ isomonodromyAlgebroid D A ↔ ⁅z, (⟨A, D⟩ : _ ⋊⁅tangentLieHom R H B⁆ _)⁆ = 0 :=
-  Iff.rfl
+  mem_lieAnnihilator R _
 
 /-- A pair `(X, ∂)` belongs to the isomonodromy algebroid of `D + A` exactly when `∂` commutes with
 `D` and `∂A = ∇_ad X`. -/
+@[simp]
 theorem mem_isomonodromyAlgebroid_iff
     {z : Derivation R H (Bialgebra.CounitAlgebra R H B) ⋊⁅tangentLieHom R H B⁆ Derivation R B B} :
     z ∈ isomonodromyAlgebroid D A ↔
@@ -119,7 +115,7 @@ theorem mk_zero_mem_isomonodromyAlgebroid_iff
     {x : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
     (⟨x, 0⟩ : _ ⋊⁅tangentLieHom R H B⁆ _) ∈ isomonodromyAlgebroid D A ↔
       x ∈ LinearMap.ker (D.adConnection A) := by
-  simp [mem_isomonodromyAlgebroid_iff, eq_comm]
+  simp [eq_comm]
 
 /-- **The bracket of pairs**: `⁅(X, ∂), (Y, ∂')⁆ = (⁅X, Y⁆ + ∂Y - ∂'X, ⁅∂, ∂'⁆)`. -/
 theorem lie_semiDirectSum_tangentLieHom

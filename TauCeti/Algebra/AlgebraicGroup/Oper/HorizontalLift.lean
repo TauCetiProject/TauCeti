@@ -28,7 +28,8 @@ symbol of `A` is constant:
 * a class in `(𝔤/𝔫) ⊗ B` is the reduction of an element of the algebroid over `∂` exactly when `∂`
   commutes with `D`, the class lies in the algebroid fibre at `A` and its anchor is the class of
   `∂A`;
-* the element is unique when `∑ᵢ fᵢ` belongs to an `sl₂`-triple whose neutral element is the
+* the element is unique when no nonzero element of `𝔫 ⊗ B` is horizontal for `∇_ad`, for instance
+  when `A` is an oper and `∑ᵢ fᵢ` belongs to an `sl₂`-triple whose neutral element is the
   differential of `2ρ^∨`, over a field of characteristic zero.
 
 In the situation of the second point the reduction is injective on the whole algebroid, so the
@@ -44,8 +45,11 @@ representatives of their classes modulo `𝔫 ⊗ B`.
 
 * `Derivation.unipotentReduction_lie`: the bracket modulo `𝔫 ⊗ B`.
 * `Derivation.HasOperSymbol.mem_range_unipotentReduction_iff`: which classes lift to the algebroid.
+* `Derivation.unipotentReduction_injective_iff`: the reduction is injective exactly when no nonzero
+  element of `𝔫 ⊗ B` is horizontal for `∇_ad`.
+* `Derivation.HasOperSymbol.existsUnique_unipotentReduction_eq`: the lift is unique in that case.
 * `IsSl2Triple.unipotentReduction_injective`, `IsSl2Triple.existsUnique_unipotentReduction_eq`:
-  uniqueness of the lift.
+  injectivity and uniqueness of the lift for opers.
 
 ## References
 
@@ -117,6 +121,24 @@ theorem unipotentReduction_lie (z w : isomonodromyAlgebroid D A) :
   rw [unipotentReduction_apply, ← neg_lie_left_mk_neg_mk_neg, neg_neg, neg_neg]
   simp
 
+omit [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] in
+/-- **When the reduction modulo `𝔫 ⊗ B` is injective**: exactly when no nonzero element of `𝔫 ⊗ B`
+is horizontal for the adjoint connection of `D + A`. -/
+theorem unipotentReduction_injective_iff :
+    Function.Injective (unipotentReduction π P b D A) ↔
+      Disjoint 𝔫 (LinearMap.ker (D.adConnection A)) := by
+  rw [injective_iff_map_eq_zero, Submodule.disjoint_def]
+  refine ⟨fun h x hx hxA ↦ ?_, fun h z hz ↦ ?_⟩
+  · have h0 := h ⟨⟨x, 0⟩, mk_zero_mem_isomonodromyAlgebroid_iff.mpr hxA⟩ <| by
+      rw [unipotentReduction_apply, Prod.mk_eq_zero, Submodule.Quotient.mk_eq_zero, neg_mem_iff]
+      exact ⟨hx, rfl⟩
+    exact congrArg (fun z ↦ z.val.left) h0
+  · rw [unipotentReduction_apply, Prod.mk_eq_zero, Submodule.Quotient.mk_eq_zero, neg_mem_iff] at hz
+    have hz' := (mem_isomonodromyAlgebroid_iff.mp z.prop).2
+    rw [hz.2, zero_tangentDeriv, LinearMap.zero_apply] at hz'
+    exact Subtype.ext (SemiDirectSum.ext (h _ hz.1 hz'.symm) hz.2)
+
 variable (hodd : ∀ χ : Multiplicative M,
   DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
     Derivation.adjointWeightSpace π χ = ⊥)
@@ -150,6 +172,20 @@ theorem HasOperSymbol.mem_range_unipotentReduction_iff (h : HasOperSymbol e A ψ
     · simp [hn']
     · simp [Submodule.Quotient.mk_eq_zero]
 
+/-- **Unique horizontal lifts.** Let `A` have an oper symbol and suppose that no nonzero element of
+`𝔫 ⊗ B` is horizontal for `∇_ad`. Let `d` be a derivation of `B` that commutes with `D` and has
+`d A ∈ 𝔟 ⊗ B`, and let `q` be a class in the algebroid fibre at `A` whose anchor is the class of
+`d A`. Then there is exactly one element of the isomonodromy algebroid over `d` whose gauge label
+reduces to `q`. -/
+theorem HasOperSymbol.existsUnique_unipotentReduction_eq (h : HasOperSymbol e A ψ)
+    (hdisj : Disjoint 𝔫 (LinearMap.ker (D.adConnection A))) {d : Derivation R B B}
+    (hD : ⁅d, D⁆ = 0) (hd : d.tangentDeriv A ∈ 𝔟)
+    (q : LinearMap.ker (h.quotientAdConnection D hodd))
+    (hq : h.operAnchor D hodd q = Submodule.Quotient.mk ⟨d.tangentDeriv A, hd⟩) :
+    ∃! z : isomonodromyAlgebroid D A, unipotentReduction π P b D A z = (q.val, d) :=
+  ((unipotentReduction_injective_iff D).mpr hdisj).existsUnique_of_mem_range <|
+    (h.mem_range_unipotentReduction_iff D hodd hd).mpr ⟨hD, q.prop, hq⟩
+
 end Fibre
 
 section Principal
@@ -175,13 +211,8 @@ include t
 `IsSl2Triple.disjoint_ker_adConnection`. The bracket of the algebroid therefore transfers to the
 image of the reduction. -/
 theorem _root_.IsSl2Triple.unipotentReduction_injective (hA : IsOper e A) :
-    Function.Injective (unipotentReduction π P b D A) := by
-  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
-  rw [unipotentReduction_apply, Prod.mk_eq_zero, Submodule.Quotient.mk_eq_zero, neg_mem_iff] at hz
-  have hz' := (mem_isomonodromyAlgebroid_iff.mp z.prop).2
-  rw [hz.2, zero_tangentDeriv, LinearMap.zero_apply] at hz'
-  exact Subtype.ext (SemiDirectSum.ext
-    (Submodule.disjoint_def.mp (t.disjoint_ker_adConnection D hA) _ hz.1 hz'.symm) hz.2)
+    Function.Injective (unipotentReduction π P b D A) :=
+  (unipotentReduction_injective_iff D).mpr (t.disjoint_ker_adConnection D hA)
 
 /-- **Unique horizontal lifts for opers.** Let `A` be an oper, let `d` be a derivation of `B` that
 commutes with `D` and has `d A ∈ 𝔟 ⊗ B`, and let `q` be a class in the algebroid fibre at `A` whose
@@ -197,8 +228,7 @@ theorem _root_.IsSl2Triple.existsUnique_unipotentReduction_eq {ψ : b.support �
     (q : LinearMap.ker (h.quotientAdConnection D hodd))
     (hq : h.operAnchor D hodd q = Submodule.Quotient.mk ⟨d.tangentDeriv A, hd⟩) :
     ∃! z : isomonodromyAlgebroid D A, unipotentReduction π P b D A z = (q.val, d) :=
-  (t.unipotentReduction_injective D h.isOper).existsUnique_of_mem_range <|
-    (h.mem_range_unipotentReduction_iff D hodd hd).mpr ⟨hD, q.prop, hq⟩
+  h.existsUnique_unipotentReduction_eq D hodd (t.disjoint_ker_adConnection D h.isOper) hD hd q hq
 
 end Principal
 

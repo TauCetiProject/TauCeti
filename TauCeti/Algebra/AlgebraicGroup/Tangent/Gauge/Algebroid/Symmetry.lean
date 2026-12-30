@@ -27,6 +27,9 @@ More generally, for `s ∈ B` of square zero the pair `z = (X, ∂)` gives the f
 
 ## Arrows of the gauge groupoid
 
+The symmetries `(g, 1)` form the gauge stabilizer of `A`, the automorphism group of `A` in the gauge
+groupoid (`Derivation.GaugeGroupoid.stabilizerMulEquivAut`) and in the groupoids
+`Derivation.IsomonodromyGroupoid` of families of connections, in which `B` is not moved.
 A symmetry `(g, σ)` of `D + A` gives an arrow `A ⟶ σ A` of the gauge groupoid, with label `g⁻¹`.
 The arrow of a second symmetry `(h, τ)` also starts at `A`, and it has to be transported by `σ`
 before it can follow the first one; the transported arrow `σ A ⟶ σ τ A` has the label `σ(h)⁻¹`
@@ -84,7 +87,9 @@ theorem pointGauge_mul_left_mapValue_mul_right
 
 /-- **The symmetries of a connection** over automorphisms of the coefficient algebra: the pairs
 `(g, σ)` of a point `g ∈ G(B)` and an automorphism `σ` of `B` that commutes with `D` such that
-`gauge g (σ A) = A`. -/
+`gauge g (σ A) = A`. The elements with `σ = 1` form the gauge stabilizer of `A`, the automorphism
+group of `A` in the groupoids `Derivation.GaugeGroupoid` and `Derivation.IsomonodromyGroupoid`. An
+element with `σ ≠ 1` gives an arrow `A ⟶ σ A` there (`Derivation.symmetryHom`). -/
 def isomonodromyGroup :
     Subgroup (WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)) where
   carrier := {u | (∀ b, D (u.right b) = u.right (D b)) ∧
@@ -107,6 +112,7 @@ def isomonodromyGroup :
 variable {D A}
 
 /-- Membership in the group of symmetries of `D + A`. -/
+@[simp]
 theorem mem_isomonodromyGroup_iff
     {u : WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)} :
     u ∈ isomonodromyGroup D A ↔ (∀ b, D (u.right b) = u.right (D b)) ∧
@@ -211,7 +217,7 @@ normal form (`LieAlgebra.SemiDirectSum.zero_eq_mk`). -/
 @[simp]
 theorem firstOrderPair_zero :
     firstOrderPair s hs (⟨0, 0⟩ : _ ⋊⁅tangentLieHom R H B⁆ _) (by simp) = 1 :=
-  SemidirectProduct.ext (firstOrderPoint_zero s hs) (firstOrderAut_zero s hs)
+  SemidirectProduct.ext (by simp) (by simp)
 
 /-- Sums of pairs go to products: `1 + s (z + w) = (1 + s z) (1 + s w)`. -/
 theorem firstOrderPair_add (hz : s * z.right s = 0) (hw : s * w.right s = 0) :
@@ -250,9 +256,9 @@ theorem firstOrderPair_mem_isomonodromyGroup {D : Derivation R B B} (hD : D s = 
   obtain ⟨h, h'⟩ := mem_isomonodromyAlgebroid_iff.mp hzA
   exact (firstOrderPair_mem_isomonodromyGroup_iff hs z hD hz).mpr ⟨by simp [h], by rw [h']⟩
 
-/-- **First-order symmetries over the dual numbers.** Over the dual numbers `B[ε]`, with `D` extended
-coefficientwise, the pair `(1 + ε X, 1 + ε ∂)` is a symmetry of the connection `D + A` exactly when
-`(X, ∂)` belongs to the isomonodromy algebroid. -/
+/-- **First-order symmetries over the dual numbers.** Over `B[ε]`, with `D` extended coefficientwise,
+the pair `(1 + ε X, 1 + ε ∂)` is a symmetry of the connection `D + A` exactly when `(X, ∂)` belongs
+to the isomonodromy algebroid. -/
 theorem mk_dualNumberPoint_toDualNumberAut_mem_isomonodromyGroup_iff {D : Derivation R B B}
     {A : Derivation R H (Bialgebra.CounitAlgebra R H B)} :
     (⟨z.left.dualNumberPoint, z.right.toDualNumberAut⟩ :

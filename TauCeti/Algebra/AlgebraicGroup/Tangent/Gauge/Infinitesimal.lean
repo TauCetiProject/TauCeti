@@ -195,6 +195,7 @@ theorem add_tangentDeriv (D' : Derivation R B B) :
 
 /-- The derivative of tangent vectors along `⁅D, D'⁆` is the commutator of the derivatives along `D`
 and `D'`. -/
+@[simp]
 theorem lie_tangentDeriv (D' : Derivation R B B)
     (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     ⁅D, D'⁆.tangentDeriv x =
@@ -316,7 +317,7 @@ noncomputable def tangentLieHom :
   map_add' D D' := LieDerivation.ext fun x ↦ by simp
   map_smul' r D := LieDerivation.ext fun x ↦ by
     simpa using D.smul_tangentDeriv (algebraMap R B r) x
-  map_lie' {D D'} := LieDerivation.ext fun x ↦ by simp [lie_tangentDeriv]
+  map_lie' {D D'} := LieDerivation.ext fun x ↦ by simp
 
 @[simp]
 theorem tangentLieHom_apply : tangentLieHom R H B D = D.tangentLieDerivation :=

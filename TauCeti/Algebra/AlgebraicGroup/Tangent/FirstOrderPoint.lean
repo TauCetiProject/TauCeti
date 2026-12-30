@@ -228,8 +228,9 @@ theorem pointGauge_firstOrderPoint (D : Derivation R B B) (hD : s * D s = 0)
 theorem commutatorElement_firstOrderPoint {t : B} (ht : t * t = 0)
     (x y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     ⁅firstOrderPoint s hs x, firstOrderPoint t ht y⁆ =
-      firstOrderPoint (s * t) (by rw [mul_mul_mul_comm, hs, zero_mul]) ⁅x, y⁆ :=
-  commutatorElement_mapValue_dualNumberPoint (by ext; simp) (by ext; simp) (by simp) x y
+      firstOrderPoint (s * t) (by rw [mul_mul_mul_comm, hs, zero_mul]) ⁅x, y⁆ := by
+  rw [firstOrderPoint, firstOrderPoint, firstOrderPoint]
+  exact commutatorElement_mapValue_dualNumberPoint (by ext; simp) (by ext; simp) (by simp) x y
 
 /-- First-order points for parameters with product zero commute. -/
 theorem commute_firstOrderPoint {t : B} (ht : t * t = 0) (hst : s * t = 0)

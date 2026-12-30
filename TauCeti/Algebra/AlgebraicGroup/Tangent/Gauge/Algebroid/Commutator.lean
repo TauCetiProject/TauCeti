@@ -33,10 +33,9 @@ transported to the target of the preceding one, have the gauge product
 (`Derivation.mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint`). This product is the
 inverse of the component in `G(B)` of the commutator `⁅1 + s z, 1 + t w⁆`. If `z` and `w` belong to
 the isomonodromy algebroid of a connection `D + A` and `D s = D t = 0`, then `1 + s z` and `1 + t w`
-are symmetries of `D + A` (`Derivation.firstOrderPair_mem_isomonodromyGroup`), and
-`Derivation.gauge_symmetryHom_commutatorElement` says that this inverse is the label of the
-commutator path in the gauge groupoid. This reading of the product is not stated as a separate
-theorem.
+are symmetries of `D + A` (`Derivation.firstOrderPair_mem_isomonodromyGroup`), and the product is
+the label of their commutator path in the gauge groupoid
+(`Derivation.gauge_symmetryHom_commutatorElement_firstOrderPair`).
 
 The derivatives of the labels come from the transport. Without them, for constant labels, the
 product is `(1 + t y)⁻¹ (1 + s x)⁻¹ (1 + t y) (1 + s x) = 1 - s t ⁅x, y⁆`: gauge transformations
@@ -54,6 +53,8 @@ of `Lie(G)`.
 * `Derivation.mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint`,
   `Derivation.inv_mul_inv_mul_firstOrderPoint`: the mixed gauge product, for general and for
   constant gauge labels.
+* `Derivation.gauge_symmetryHom_commutatorElement_firstOrderPair`: the label of the commutator path
+  of two first-order symmetries in the gauge groupoid.
 * `Derivation.eq_lie_iff_commutatorElement_firstOrderPair`: over `B[ε₁, ε₂]` the commutator
   characterizes the bracket.
 
@@ -139,6 +140,25 @@ theorem mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint
     SemidirectProduct.inv_right, firstOrderPair_left, firstOrderPair_right,
     ← AlgEquiv.mapValueMulAut_apply_apply, firstOrderPoint_neg, mul_inv_rev,
     inv_inv, map_inv, map_mul, MulAut.mul_apply, mul_assoc]
+
+/-- **The commutator path of first-order symmetries.** Let `1 + s z` and `1 + t w` be symmetries of
+the connection `D + A`, for instance for `z` and `w` in the isomonodromy algebroid and
+`D s = D t = 0` (`Derivation.firstOrderPair_mem_isomonodromyGroup`). In the gauge groupoid the
+composite of the consecutive arrows of `1 + s z`, `1 + t w` and their inverses, starting at `A`, has
+the label `1 - s t X`, where `X` is the component of `⁅z, w⁆` in `Lie(G)(B)`. -/
+theorem gauge_symmetryHom_commutatorElement_firstOrderPair {D : Derivation R B B}
+    {A : Derivation R H (Bialgebra.CounitAlgebra R H B)}
+    (hzs : s * z.right s = 0) (hzt : s * z.right t = 0)
+    (hws : t * w.right s = 0) (hwt : t * w.right t = 0)
+    (hu : firstOrderPair s hs z hzs ∈ isomonodromyGroup D A)
+    (hv : firstOrderPair t ht w hwt ∈ isomonodromyGroup D A) :
+    GaugeGroupoid.gauge (symmetryHom (one_mem _) hu ≫ symmetryHom (mul_mem (one_mem _) hu) hv ≫
+        symmetryHom (mul_mem (mul_mem (one_mem _) hu) hv) (inv_mem hu) ≫
+          symmetryHom (mul_mem (mul_mem (mul_mem (one_mem _) hu) hv) (inv_mem hu)) (inv_mem hv)) =
+      firstOrderPoint (s * t) (by rw [mul_mul_mul_comm, hs, zero_mul]) (-⁅z, w⁆.left) := by
+  rw [gauge_symmetryHom_commutatorElement, commutatorElement_firstOrderPair hs ht hzs hzt hws hwt,
+    ← AlgEquiv.mapValueMulAut_apply_apply, SemidirectProduct.one_right, map_one, MulAut.one_apply,
+    firstOrderPair_left, firstOrderPoint_neg]
 
 /-- **Constant gauge labels**: the mixed coefficient of
 `(1 + t y)⁻¹ (1 + s x)⁻¹ (1 + t y) (1 + s x)` is `-⁅x, y⁆`. -/
