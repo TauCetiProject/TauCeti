@@ -105,6 +105,14 @@ theorem baseChangeHom_tmul_tmul (s : S) (f : R⸨X⸩) (x : L) :
   rw [baseChangeHom, LieHom.liftBaseChange_tmul]
   simp [smul_tmul', mapAlgHom_ofId_apply]
 
+/-- The comparison is semilinear for the extension of coefficients of Laurent series. -/
+theorem baseChangeHom_tmul_smul (s : S) (f : R⸨X⸩) (u : currentAlgebra R L) :
+    baseChangeHom R S L (s ⊗ₜ (f • u)) =
+      mapAlgHom (Algebra.ofId R S) f • baseChangeHom R S L (s ⊗ₜ u) := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [smul_add, tmul_add, map_add, hu, hv]
+  | tmul g x => simp [smul_tmul', mapAlgHom_ofId_apply]
+
 /-- The coefficients of the extension of a current are the extensions of its coefficients. -/
 @[simp]
 theorem coeff_baseChangeHom (n : ℤ) (u : S ⊗[R] currentAlgebra R L) :

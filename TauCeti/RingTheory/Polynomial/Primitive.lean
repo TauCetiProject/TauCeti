@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Reverse
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Polynomial.Content
+import Mathlib.Algebra.Group.Int.Units
+import Mathlib.Data.Int.Basic
 import Mathlib.RingTheory.Polynomial.GaussLemma
 
 /-!
@@ -23,6 +26,10 @@ A polynomial with a unit leading coefficient is primitive
 (`Polynomial.isPrimitive_of_isUnit_leadingCoeff`), and a primitive polynomial that is not a unit
 has positive degree (`Polynomial.IsPrimitive.natDegree_pos_of_not_isUnit`).
 
+An integer polynomial with no fixed prime divisor is primitive
+(`Polynomial.isPrimitive_of_forall_exists_not_dvd_eval`): it is enough that every prime fails to
+divide some value.
+
 A polynomial with two relatively prime coefficients is primitive
 (`Polynomial.isPrimitive_of_isRelPrime_coeff`). A primitive polynomial whose leading coefficient
 survives a specialization `φ` is relatively prime to any `q` for which the specializations are
@@ -34,6 +41,9 @@ field exactly when it has positive degree and is not a product of two polynomial
 over the domain (`Polynomial.irreducible_map_algebraMap_iff_natDegree`). Irreducibility over the
 fraction field does not change under an isomorphism of the coefficient domain
 (`Polynomial.irreducible_map_map_ringEquiv_iff`).
+
+A nonzero prime ideal of `R[X]` which meets the GCD domain `R` in zero contains a primitive
+polynomial (`Ideal.exists_isPrimitive_mem`).
 -/
 
 public section
@@ -48,6 +58,17 @@ theorem IsPrimitive.pow {R : Type*} [CommRing R] [NormalizedGCDMonoid R] {p : R[
   induction n with
   | zero => simp
   | succ n ih => simpa only [pow_succ] using ih.mul hp
+
+/-- A nonzero prime ideal of `R[X]` which meets the GCD domain `R` in zero contains a primitive
+polynomial. -/
+theorem _root_.Ideal.exists_isPrimitive_mem {R : Type*} [CommRing R] [NormalizedGCDMonoid R]
+    {P : Ideal R[X]} [hP : P.IsPrime] (h0 : P ≠ ⊥) (hR : P.comap C = ⊥) :
+    ∃ f ∈ P, f.IsPrimitive := by
+  obtain ⟨g, hg, hg0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h0
+  refine ⟨g.primPart, ?_, g.isPrimitive_primPart⟩
+  rw [g.eq_C_content_mul_primPart] at hg
+  refine (hP.mem_or_mem hg).resolve_left fun hc ↦ hg0 (content_eq_zero_iff.mp ?_)
+  rwa [← Ideal.mem_bot, ← hR, Ideal.mem_comap]
 
 /-- Reversal preserves primitivity, including for polynomials with zero constant term. -/
 @[simp]
@@ -98,6 +119,16 @@ theorem isPrimitive_of_isRelPrime_coeff {R : Type*} [CommSemiring R] {p : R[X]} 
 theorem isPrimitive_of_isUnit_leadingCoeff {R : Type*} [CommSemiring R] {p : R[X]}
     (h : IsUnit p.leadingCoeff) : p.IsPrimitive := fun r hr ↦
   isUnit_of_dvd_unit ((C_dvd_iff_dvd_coeff r p).1 hr p.natDegree) h
+
+/-- An integer polynomial with no fixed prime divisor is primitive: a constant `r` dividing it
+divides every value, so a prime factor of a nonunit `r` would be a fixed prime divisor. -/
+theorem isPrimitive_of_forall_exists_not_dvd_eval {f : ℤ[X]}
+    (h : ∀ p : ℕ, p.Prime → ∃ n : ℤ, ¬(p : ℤ) ∣ f.eval n) : f.IsPrimitive := by
+  refine isPrimitive_iff_isUnit_of_C_dvd.2 fun r hr ↦ ?_
+  by_contra hu
+  obtain ⟨p, hp, hpr⟩ := Nat.exists_prime_and_dvd fun h ↦ hu (Int.isUnit_iff_natAbs_eq.2 h)
+  obtain ⟨n, hn⟩ := h p hp
+  exact hn ((Int.natCast_dvd.2 hpr).trans (by simpa only [eval_C] using eval_dvd (x := n) hr))
 
 /-- A primitive polynomial that is not a unit has positive degree: a primitive constant is a
 unit. -/

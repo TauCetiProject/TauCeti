@@ -50,12 +50,14 @@ resolvent of `u a u⁻¹` is `u (z1 - a)⁻¹ u⁻¹` (`spectrum.resolvent_units
 (`TauCeti.norm_resolvent_units_conjugate_le_of_norm_resolvent_le`), and its powers are bounded by
 `3 C² ‖u‖ ‖u⁻¹‖` (`TauCeti.norm_pow_units_conjugate_le_of_norm_resolvent_le`).
 
-They also pass to invariant subspaces of a bounded operator `T` on a complex Banach space. For
-every `T`-invariant subspace `F`, closed or not, the restriction `T|_F` satisfies the Ritt
-condition with the same constant: wherever `z1 - T|_F` is invertible its inverse is the
-restriction of `(z1 - T)⁻¹`, and elsewhere the resolvent of `T|_F` is `0`
+The resolvent bound and the power bound also pass to invariant subspaces of a bounded operator `T`
+on a complex Banach space. For every `T`-invariant subspace `F`, closed or not, the resolvent of the
+restriction `T|_F` has norm at most `C / |z - 1|` for `|z| > 1`: wherever `z1 - T|_F` is invertible
+its inverse is the restriction of `(z1 - T)⁻¹`, and elsewhere the resolvent of `T|_F` is `0`
 (`ContinuousLinearMap.norm_resolvent_restrict_le`,
-`TauCeti.norm_resolvent_restrict_le_of_norm_resolvent_le`). Since `‖(T|_F)ⁿ‖ ≤ ‖Tⁿ‖`, the powers
+`TauCeti.norm_resolvent_restrict_le_of_norm_resolvent_le`). If `F` is closed, then `z1 - T|_F` is
+invertible for every `|z| > 1`, so `T|_F` satisfies the Ritt condition with the same constant. If
+`F` is not closed, invertibility can fail. Since `‖(T|_F)ⁿ‖ ≤ ‖Tⁿ‖`, the powers
 of `T|_F` are bounded by `3 C²` (`TauCeti.norm_pow_restrict_le_of_norm_resolvent_le`). For a
 closed `F` the same comparison of powers and Gelfand's formula bound the spectral radius of `T|_F`
 by that of `T`, so the spectrum of `T|_F` lies in the closed unit disc whenever the spectrum of `T`
@@ -284,11 +286,12 @@ section RittRestriction
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E] {T : E →L[ℂ] E}
   {F : Submodule ℂ E}
 
-/-- **The Ritt condition passes to invariant subspaces.** If a bounded operator `T` on a complex
-Banach space satisfies the Ritt resolvent condition with constant `C` and `F` is a `T`-invariant
-subspace, closed or not, then the restriction of `T` to `F` satisfies the Ritt resolvent
-condition with the same constant `C`. Where `z1 - T|_F` is invertible, its inverse is the
-restriction of `(z1 - T)⁻¹`; elsewhere the resolvent of `T|_F` is `0`. -/
+/-- **The Ritt resolvent bound passes to invariant subspaces.** If a bounded operator `T` on a
+complex Banach space satisfies the Ritt resolvent condition with constant `C` and `F` is a
+`T`-invariant subspace, closed or not, then the resolvent of the restriction of `T` to `F` has norm
+at most `C / |z - 1|` for `|z| > 1`. Where `z1 - T|_F` is invertible, its inverse is the restriction
+of `(z1 - T)⁻¹`; elsewhere the resolvent of `T|_F` is `0`. The theorem does not say that `z1 - T|_F`
+is invertible for `|z| > 1`, which can fail when `F` is not closed. -/
 theorem norm_resolvent_restrict_le_of_norm_resolvent_le (hT : ∀ x ∈ F, T x ∈ F)
     (hres : ∀ z : ℂ, 1 < ‖z‖ → ‖resolvent T z‖ ≤ C / ‖z - 1‖) (z : ℂ) (hz : 1 < ‖z‖) :
     ‖resolvent (T.restrict hT) z‖ ≤ C / ‖z - 1‖ := by
