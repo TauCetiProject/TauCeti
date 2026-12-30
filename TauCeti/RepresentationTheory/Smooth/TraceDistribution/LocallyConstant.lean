@@ -83,9 +83,7 @@ theorem traceDistribution_locallyConstantRep_eq_zero [CompactSpace (G ⧸ H)]
       ((locallyConstantRepInvariantsEquiv A A H K).conj
         ((locallyConstantRep A G (G ⧸ H) A).integratedActionInvariants K ⟨f, hfK⟩ μ)) q q =
       ev (μ.integratedAction (locallyConstantRep A G (G ⧸ H) A) f φ) := by
-    rw [LinearMap.toMatrix_apply, Pi.basisFun_repr, Pi.basisFun_apply,
-      LinearEquiv.conj_apply_apply, locallyConstantRepInvariantsEquiv_apply,
-      coe_integratedActionInvariants_apply, FunLike.evalLinearMap_apply]
+    simp [locallyConstantRepInvariantsEquiv_apply, LinearEquiv.conj_apply, ev, hφ]
   rw [Matrix.diag_apply, hdiag, integratedAction_apply, ← CompactOpensAddContent.integral_comp_comm]
   refine (congrArg μ.integral (Subtype.ext <| LocallyConstant.ext fun h ↦ ?_)).trans (map_zero _)
   by_contra hne

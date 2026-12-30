@@ -193,13 +193,10 @@ theorem HasCharacterValueAt.charTwist (h : ρ.HasCharacterValueAt hG g c)
   -- On the support of `f` the character `χ` is constant, so the operators differ by `χ g`.
   have hact (v : V) : μ.integratedAction (Representation.charTwist χ ρ) f v =
       (χ g : A) • μ.integratedAction ρ f v := by
-    rw [integratedAction_apply, integratedAction_apply, ← map_smul]
-    congr 1
-    ext x
-    by_cases hx : f.val x = 0
-    · simp [orbitIntegrand_apply, hx]
-    · have : χ x = χ g := (hf hx).2
-      simp [orbitIntegrand_apply, this, smul_smul, mul_comm]
+    rw [← map_smul]
+    refine integratedAction_congr μ fun x hx ↦ ?_
+    have : χ x = χ g := (hf hx).2
+    simp [this]
   obtain ⟨K, hKc, hKu, hK, hfK⟩ := (compactlySupportedRep A G G A).exists_le_mem_invariants hG
     ⟨χ.ker, isSmoothCharacter_iff.1 hχ⟩ f
   obtain ⟨_, _, htr⟩ := ρ.traceDistribution_eq_projectiveTrace_of_isCompact hG hKc hKu hfK μ
@@ -227,13 +224,10 @@ theorem hasCharacterValueAt_projectiveTrace [Module.Finite A V] [Module.Projecti
   rw [traceDistribution_eq_projectiveTrace_integratedAction, mul_comm, ← smul_eq_mul, ← map_smul]
   congr 1
   ext v
-  rw [integratedAction_apply, LinearMap.smul_apply, ← LinearMap.toSpanSingleton_apply,
-    ← CompactOpensAddContent.integral_comp_comm]
-  congr 1
-  ext x
-  by_cases hx : f.val x = 0
-  · simp [orbitIntegrand_apply, hx]
-  · have : ρ x = ρ g := hf hx
-    simp [orbitIntegrand_apply, this]
+  -- On the support of `f` the vector `ρ x v` is `ρ g v`, so the integral is `(∫ f dμ) • ρ g v`.
+  rw [LinearMap.smul_apply, ← integratedAction_trivial]
+  refine integratedAction_congr μ fun x hx ↦ ?_
+  have : ρ x = ρ g := hf hx
+  simp [this]
 
 end Representation

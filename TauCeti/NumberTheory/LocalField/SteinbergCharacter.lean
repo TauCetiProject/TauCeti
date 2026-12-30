@@ -48,7 +48,7 @@ variable {A K : Type*} [CommRing A] [Field K] [ValuativeRel K] [TopologicalSpace
 subgroups of invertible pro-order. -/
 instance hasFiniteProjectiveInvariants_steinberg :
     ((glTitsSystem K 1).generalizedSteinberg A A ∅).HasFiniteProjectiveInvariants := by
-  rw [← compl_singleton_glTitsSystemSimple]
+  rw [← compl_singleton_glTitsSystemSimple_one_zero_eq_empty]
   infer_instance
 
 /-- **The character of the Steinberg representation of `GL₂(K)` is `-1` at elliptic elements.** -/
@@ -64,7 +64,7 @@ theorem hasCharacterValueAt_steinberg_of_irreducible_charpoly
     rintro _ rfl _
     have hP : (glTitsSystem K 1).standardParabolic {glTitsSystemSimple K 1 0}ᶜ =
         upperTriangularGroup (Fin 2) K := by
-      rw [compl_singleton_glTitsSystemSimple, TitsSystem.standardParabolic_empty,
+      rw [compl_singleton_glTitsSystemSimple_one_zero_eq_empty, TitsSystem.standardParabolic_empty,
         glTitsSystem_subgroupB]
     have : IsClosed
         ((glTitsSystem K 1).standardParabolic {glTitsSystemSimple K 1 0}ᶜ : Set (GL (Fin 2) K)) :=
@@ -72,6 +72,6 @@ theorem hasCharacterValueAt_steinberg_of_irreducible_charpoly
     refine TitsSystem.hasCharacterValueAt_generalizedSteinberg_compl_singleton _ _ hG ?_
     rw [hP, ← blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id]
     exact smul_ne_of_irreducible_charpoly (b := id) (i := 0) (j := 1) Fin.zero_lt_one hg
-  exact key ∅ (compl_singleton_glTitsSystemSimple K).symm
+  exact key ∅ (compl_singleton_glTitsSystemSimple_one_zero_eq_empty K).symm
 
 end TauCeti

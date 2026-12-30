@@ -43,7 +43,7 @@ its simple reflections are the adjacent transpositions.
 * `TauCeti.glTitsSystemSimpleRep` and `TauCeti.glTitsSystem_simple`: its simple reflections are
   represented by the permutation matrices of the adjacent transpositions, and
   `TauCeti.glTitsSystemSimple` names the `i`-th one. For `GL₂` there is only one
-  (`TauCeti.subsingleton_glTitsSystem_simple`).
+  (`TauCeti.subsingleton_glTitsSystem_one_simple`).
 * `TauCeti.glTitsSystem_simple_eq_preimage`: under the Weyl-group identification, the simple
   reflections are the adjacent transpositions.
 
@@ -294,7 +294,7 @@ theorem coe_glTitsSystemSimple (i : Fin n) :
   (rfl)
 
 /-- The standard Tits system of `GL₂(k)` has only one simple reflection. -/
-instance subsingleton_glTitsSystem_simple : Subsingleton (glTitsSystem k 1).simple where
+instance subsingleton_glTitsSystem_one_simple : Subsingleton (glTitsSystem k 1).simple where
   allEq := by
     rintro ⟨v, hv⟩ ⟨w, hw⟩
     rw [glTitsSystem_simple] at hv hw
@@ -304,7 +304,7 @@ instance subsingleton_glTitsSystem_simple : Subsingleton (glTitsSystem k 1).simp
     rfl
 
 /-- No simple reflection of `GL₂(k)` is different from `glTitsSystemSimple k 1 0`. -/
-theorem compl_singleton_glTitsSystemSimple :
+theorem compl_singleton_glTitsSystemSimple_one_zero_eq_empty :
     ({glTitsSystemSimple k 1 0}ᶜ : Set (glTitsSystem k 1).simple) = ∅ :=
   Set.compl_empty_iff.2 (Set.eq_univ_of_forall fun _ ↦ Subsingleton.elim _ _)
 
