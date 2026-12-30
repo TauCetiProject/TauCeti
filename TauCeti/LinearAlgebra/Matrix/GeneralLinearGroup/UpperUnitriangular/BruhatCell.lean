@@ -434,6 +434,7 @@ def bruhatCell (w : Equiv.Perm ι) : Set (GL ι R ⧸ upperTriangularGroup ι R)
   QuotientGroup.mk '' DoubleCoset.doubleCoset (permutationGL (k := R) w)
     (upperTriangularGroup ι R) (upperTriangularGroup ι R)
 
+variable (R) in
 /-- The Bruhat cell is the image of the permutation double coset in the flag quotient. -/
 theorem bruhatCell_def (w : Equiv.Perm ι) :
     bruhatCell R w = QuotientGroup.mk '' DoubleCoset.doubleCoset (permutationGL (k := R) w)
