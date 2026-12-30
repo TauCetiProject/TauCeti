@@ -104,8 +104,12 @@ lemma twist_restrictScalars_moduleCatBaseChange_hom_ext {A : Type*} [Ring A] {a 
   induction x using moduleCatBaseChange_obj_inductionOn with
   | tmul s m => exact h s m
   | add x y hx hy =>
-    exact (map_add g₁.hom (a.twistElem c x) (a.twistElem c y)).trans <|
-      (congrArg₂ _ hx hy).trans (map_add g₂.hom (a.twistElem c x) (a.twistElem c y)).symm
+    -- `x + y` is formed in the base change and not in its restriction of scalars, so
+    -- `twistElem_add` is applied as a term and not by `rw`.
+    have hadd := a.twistElem_add c
+      (X := (moduleCatBaseChange Λ f ⋙ ModuleCat.restrictScalars.{u} σ).obj M) x y
+    refine (congrArg g₁.hom hadd).trans <| .trans ?_ (congrArg g₂.hom hadd).symm
+    rw [map_add, map_add, hx, hy]
 
 /-- A morphism out of the twist of a base change is determined by its values on the twisted
 tensors `s ⊗ m`. -/
