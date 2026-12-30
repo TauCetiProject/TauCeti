@@ -264,8 +264,7 @@ theorem augmentedMatrix_barraudCorneaCocycle_apply {Y : Type*} [TopologicalSpace
     (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedMatrix (loopChainAugmentation Y y₀ R) x y =
       NormalizedCubicalChain.augment (hX.morseBrokenTrajectorySpace c x y) R (S.chain x y 0) := by
   rw [TwistingCocycle.augmentedMatrix_apply, barraudCorneaCocycle_m, loopChainAugmentation_def,
-    cubicalChainAugmentation_eq_augment, cubicalChainSumMap_apply, ← LinearMap.comp_apply,
-    NormalizedCubicalChain.augment_map]
+    cubicalChainAugmentation_cubicalChainSumMap]
 
 namespace IsMorseSmale
 

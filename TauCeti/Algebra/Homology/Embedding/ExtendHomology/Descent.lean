@@ -27,6 +27,7 @@ complexes indexed by `ℤ` into one between chain complexes indexed by `ℕ`.
 ## Main results
 
 * `HomologicalComplex.extendMap_homOfExtendIso`: its extension.
+* `HomologicalComplex.eq_homOfExtendIso_iff`: it is the unique map with this extension.
 * `HomologicalComplex.extendXIso_hom_comp_homOfExtendIso_f`: its components.
 * `HomologicalComplex.quasiIso_homOfExtendIso`: it is a quasi-isomorphism when the given map is.
 -/
@@ -53,6 +54,13 @@ def homOfExtendIso : K ⟶ L :=
 @[simp]
 theorem extendMap_homOfExtendIso : extendMap (homOfExtendIso I φ) e = I.inv ≫ φ :=
   (e.extendFunctor C).map_preimage _
+
+/-- **The universal property of `homOfExtendIso I φ`**: it is the unique map `K ⟶ L` whose
+extension is `φ`, read through the identification `I`. -/
+theorem eq_homOfExtendIso_iff {ψ : K ⟶ L} :
+    ψ = homOfExtendIso I φ ↔ extendMap ψ e = I.inv ≫ φ :=
+  ⟨fun h ↦ h ▸ extendMap_homOfExtendIso I φ, fun h ↦
+    (e.extendFunctor C).map_injective (h.trans (extendMap_homOfExtendIso I φ).symm)⟩
 
 /-- In a degree in the image of `e.f`, the component of `homOfExtendIso I φ` is that of `φ`, read
 through the identifications of the extended complexes with the original ones. -/

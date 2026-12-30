@@ -29,6 +29,7 @@ generator `x` to `c x`.
   generators and on their combinations.
 * `TauCeti.gradedMatrixComplexReindexIso_hom_comp_gradedMatrixComplexToCubicalChains`: its
   compatibility with relabellings of the generators.
+* `TauCeti.gradedMatrixComplexToCubicalChains_comp_extendMap`: its naturality in the space.
 -/
 
 public section
@@ -141,5 +142,26 @@ theorem gradedMatrixComplexReindexIso_hom_comp_gradedMatrixComplexToCubicalChain
   intro a x
   refine (gradedCochainComplexXEquiv a).injective (Subtype.ext ?_)
   rw [gradedCochainComplexXEquiv_cubicalChainTerm, gradedCochainComplexXEquiv_cubicalChainTerm, hcσ]
+
+/-- **Naturality in the space**: the map given by the chains `c x` of `Z`, followed by the
+push-forward along `g : Z → Z'`, is the map given by the chains `g_* (c x)` of `Z'`. -/
+@[reassoc]
+theorem gradedMatrixComplexToCubicalChains_comp_extendMap {Z' : Type u} [TopologicalSpace Z']
+    {c' : P → cubicalChainModule Z' K R}
+    (hdeg' : ∀ x, c' x ∈ cubicalChainModuleGrading Z' K R (e x))
+    (hc' : ∀ x, cubicalChainModuleDifferential Z' K R (c' x) = ∑ y, D x y • c' y) (g : C(Z, Z'))
+    (hcg : ∀ x, cubicalChainModuleLinearMap R g (c x) = c' x) :
+    gradedMatrixComplexToCubicalChains D hD hDD hdeg hc ≫
+        extendMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom g))
+          ComplexShape.embeddingDownNat =
+      gradedMatrixComplexToCubicalChains D hD hDD hdeg' hc' := by
+  rw [gradedMatrixComplexToCubicalChains, gradedMatrixComplexToCubicalChains, Category.assoc,
+    ← cubicalChainModuleCochainComplexHom_comp_cubicalChainModuleCochainComplexIso_hom,
+    gradedMatrixComplexDesc_comp_assoc]
+  refine congrArg (· ≫ _) (gradedMatrixComplex_hom_ext fun a x ↦ ?_)
+  rw [gradedMatrixComplexDesc_f_basis, gradedMatrixComplexDesc_f_basis]
+  refine (gradedCochainComplexXEquiv a).injective (Subtype.ext ?_)
+  rw [gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply,
+    gradedCochainComplexXEquiv_cubicalChainTerm, gradedCochainComplexXEquiv_cubicalChainTerm, hcg]
 
 end TauCeti

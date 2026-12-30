@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Functor
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Augmentation
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing
 
+import TauCeti.Algebra.Homology.DG.Module.Augmentation
+
 /-!
 # The augmentation of a pairing of cubical chains
 
@@ -206,16 +208,15 @@ the chains of a topological monoid acting on it. -/
 theorem isQuasiIso_cubicalChainModuleAugmentationHom [ContractibleSpace X] :
     DGRightModuleCat.IsQuasiIso (cubicalChainModuleAugmentationHom X G R) := by
   refine (DGRightModuleCat.isQuasiIso_restrictScalarsHomMk_iff _ _ _ _ _).2 fun σ r hσ hr ↦ ?_
-  -- The ground ring has zero differential, so the augmentation of the cycle `σ` is zero.
-  obtain ⟨τ, hτ⟩ := exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero hσ hr
-  -- Correct the primitive of `σ` by a multiple of a point chain to give it the augmentation `r`.
   obtain ⟨x₀⟩ : Nonempty X := inferInstance
-  refine ⟨τ + ((r : R) - cubicalChainModuleAugmentation X G R τ) •
-    cubicalChainModulePoint X G R x₀, 0, ?_, ?_⟩
-  · rw [map_add, map_smul, hτ, cubicalChainModuleDifferential_cubicalChainModulePoint, smul_zero,
-      add_zero]
-  · rw [map_zero, add_zero]
-    simp
+  -- The augmentation is a comparison of acyclic augmented complexes, from the chains of `X` to the
+  -- ground ring with zero differential, and a point chain is a cycle of augmentation `1`.
+  exact exists_differential_eq_and_add_eq_of_augmentation (dN := 0) (εN := .id)
+    cubicalChainModuleAugmentation_differential (fun _ ↦ rfl) (fun _ ↦ rfl)
+    (cubicalChainModuleDifferential_cubicalChainModulePoint x₀)
+    (cubicalChainModuleAugmentation_cubicalChainModulePoint x₀)
+    exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero
+    (fun _ h ↦ ⟨0, h.symm⟩) hσ hr
 
 end AugmentationHom
 

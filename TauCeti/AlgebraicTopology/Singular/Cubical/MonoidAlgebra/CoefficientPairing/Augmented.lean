@@ -65,27 +65,6 @@ universe u
 
 section Augmented
 
-/-- Two cochain maps to the reindexed normalized cubical chain complex agree when they give the same
-elements of the cubical chain module. -/
-private theorem hom_extend_normalizedCubicalChainComplex_ext {Z : Type u} [TopologicalSpace Z]
-    (K : Type*) {R : Type u} [CommRing R] {A : CochainComplex (ModuleCat.{u} R) ℤ}
-    {φ ψ : A ⟶ ((normalizedCubicalChainComplex R).obj (TopCat.of Z)).extend
-      ComplexShape.embeddingDownNat}
-    (h : ∀ {n : ℕ} {i : ℤ} (hn : ComplexShape.embeddingDownNat.f n = i) (a : A.X i),
-      cubicalChainModuleLof Z K R n ((((normalizedCubicalChainComplex R).obj
-          (TopCat.of Z)).extendXIso ComplexShape.embeddingDownNat hn).hom ((φ.f i).hom a)) =
-        cubicalChainModuleLof Z K R n ((((normalizedCubicalChainComplex R).obj
-          (TopCat.of Z)).extendXIso ComplexShape.embeddingDownNat hn).hom ((ψ.f i).hom a))) :
-    φ = ψ := by
-  refine HomologicalComplex.hom_ext _ _ fun i ↦ ?_
-  by_cases hi : ∃ n, ComplexShape.embeddingDownNat.f n = i
-  · obtain ⟨n, hn⟩ := hi
-    exact ModuleCat.hom_ext <| LinearMap.ext fun a ↦
-      (((normalizedCubicalChainComplex R).obj (TopCat.of Z)).extendXIso
-        ComplexShape.embeddingDownNat hn).toLinearEquiv.injective <|
-          cubicalChainModuleLof_injective n (h hn a)
-  · exact (isZero_extend_X _ _ i fun n h ↦ hi ⟨n, h⟩).eq_of_tgt _ _
-
 variable {G : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] {Y : Type*}
   [TopologicalSpace Y] [MulAction G Y] [ContinuousSMul G Y] {Z : Type u} [TopologicalSpace Z]
   {K : Type*} {R : Type u} [CommRing R] {P : Type u} [Fintype P] {ind : P → ℤ}

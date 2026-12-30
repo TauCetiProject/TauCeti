@@ -221,9 +221,10 @@ private theorem augmentedMatrix_barraudCorneaCocycle_eq_region
         (θ := .const _ PUnit.unit.{u + 1}) (fun _ ↦ rfl) S).augmentedMatrix
           (cubicalChainAugmentation (MooreLoopSpace PUnit.{u + 1} PUnit.unit) R) x y := by
   rw [augmentedMatrix_barraudCorneaCocycle_apply, TwistingCocycle.augmentedMatrix_apply,
-    regionBarraudCorneaCocycle_m, cubicalChainAugmentation_eq_augment, cubicalChainSumMap_apply,
-    ← LinearMap.comp_apply, NormalizedCubicalChain.augment_map]
-  -- The chains of the trajectory spaces of the region are those of `S`, by definition.
+    regionBarraudCorneaCocycle_m, cubicalChainAugmentation_cubicalChainSumMap]
+  -- The two sides differ only in the critical points `Equiv.subtypeUnivEquiv mem_univ x` and `↑x`,
+  -- equal by unfolding the equivalence. The trajectory spaces in the types of the chains depend on
+  -- them, so they are identified by `rfl` rather than by rewriting.
   rfl
 
 include hf hdense in
@@ -304,7 +305,8 @@ theorem quasiIso_unstableCochainMap_of_isRepresenting [Countable ι] (h : hX.IsM
     (Equiv.subtypeUnivEquiv mem_univ) (fun _ ↦ rfl)
     (hX.augmentedMatrix_barraudCorneaCocycle_eq_region hf hdense hθ hc)
     (hX.unstableChain_eq_region hf hdense hc Γ h)
-  exact (quasiIso_iff_comp_left _ _).1 ((congrArg (fun φ ↦ QuasiIso φ) hcomp).mpr key)
+  rw [← hcomp] at key
+  exact (quasiIso_iff_comp_left _ _).1 key
 
 variable {hX} in
 /-- **The unstable manifold map is a quasi-isomorphism for some chains of the Latour cells**, when
