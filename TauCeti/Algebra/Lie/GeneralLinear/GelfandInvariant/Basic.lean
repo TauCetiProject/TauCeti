@@ -49,6 +49,8 @@ Gelfand invariants are central there.
 ## Main results
 
 * `TauCeti.lie_ι_single_glGeneratorMatrix_pow_apply`: the commutator identity above.
+* `TauCeti.mem_center_iff_forall_commute_glGeneratorMatrix`: an element of `U(gl n)` is central
+  exactly when it commutes with the matrix-unit generators.
 * `TauCeti.gelfandInvariant_mem_center`: the Gelfand invariants are central in `U(gl n)`.
 * `TauCeti.gelfandInvariant_zero`, `TauCeti.gelfandInvariant_one` and
   `TauCeti.gelfandInvariant_two`: the invariants of degree at most two are the rank, the image of
@@ -97,6 +99,17 @@ theorem glGeneratorMatrix_apply (i j : n) :
     glGeneratorMatrix K n i j = ι K (single i j (1 : K)) :=
   (rfl)
 
+/-- An element of `U(gl n)` is central exactly when it commutes with every matrix-unit generator. -/
+theorem mem_center_iff_forall_commute_glGeneratorMatrix {u : Ugl} :
+    u ∈ Subalgebra.center K Ugl ↔ ∀ a b, Commute (glGeneratorMatrix K n a b) u := by
+  refine ⟨fun hu a b ↦ Subalgebra.mem_center_iff.mp hu _, fun h ↦ ?_⟩
+  refine (UniversalEnvelopingAlgebra.mem_center_iff_forall_lie_ι K (Matrix n n K)).mpr fun X ↦ ?_
+  rw [← lie_skew, neg_eq_zero, matrix_eq_sum_single X]
+  simp only [map_sum, sum_lie]
+  refine sum_eq_zero fun a _ ↦ sum_eq_zero fun b _ ↦ ?_
+  rw [← mul_one (X a b), ← smul_eq_mul, ← smul_single, map_smul, smul_lie,
+    ← glGeneratorMatrix_apply, (h a b).lie_eq, smul_zero]
+
 /-- The **Gelfand invariant** `Cᵣ = trace (𝔼 ^ r) = ∑ Eᵢ₁ᵢ₂ Eᵢ₂ᵢ₃ ⋯ Eᵢᵣᵢ₁` of degree `r` in the
 universal enveloping algebra of `gl n`. -/
 noncomputable def gelfandInvariant (r : ℕ) : Ugl :=
@@ -142,14 +155,10 @@ private theorem lie_ι_single_gelfandInvariant (a b : n) (r : ℕ) :
 
 /-- **The Gelfand invariants are central** in the universal enveloping algebra of `gl n`. -/
 theorem gelfandInvariant_mem_center (r : ℕ) :
-    gelfandInvariant K n r ∈ Subalgebra.center K Ugl := by
-  refine (UniversalEnvelopingAlgebra.mem_center_iff_forall_lie_ι K (Matrix n n K)).mpr ?_
-  intro X
-  rw [← lie_skew, neg_eq_zero, matrix_eq_sum_single X]
-  simp only [map_sum, sum_lie]
-  refine sum_eq_zero fun a _ => sum_eq_zero fun b _ => ?_
-  rw [← mul_one (X a b), ← smul_eq_mul, ← smul_single, map_smul, smul_lie,
-    lie_ι_single_gelfandInvariant, smul_zero]
+    gelfandInvariant K n r ∈ Subalgebra.center K Ugl :=
+  (mem_center_iff_forall_commute_glGeneratorMatrix K n).mpr fun a b ↦
+    commute_iff_lie_eq.mpr (by
+      rw [glGeneratorMatrix_apply, lie_ι_single_gelfandInvariant])
 
 /-- Any two Gelfand invariants commute. -/
 theorem commute_gelfandInvariant (r s : ℕ) :
