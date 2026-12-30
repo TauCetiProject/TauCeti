@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.Unique
@@ -57,10 +59,15 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
   `Subgroup.exists_eq_smul_quotientMeasure`: the condition on the modular characters is necessary,
   and the invariant measure is unique up to scaling.
-* `Subgroup.exists_setLIntegral_comp_mk_le`, `Subgroup.quasiMeasurePreserving_quotient_mk`,
+* `Subgroup.exists_setLIntegral_comp_mk_le`,
+  `Subgroup.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure`,
   `Subgroup.locallyIntegrable_comp_mk`: for a nonzero right invariant measure on `H \ G` and a Haar
   measure on `G`, the pullback of functions from `H \ G` to `G` is bounded in `L¹` over compact
   sets, respects almost everywhere equality, and preserves local integrability.
+* `Subgroup.stronglyMeasurable_coeFn_Lp_comp_mk`, `Subgroup.locallyIntegrable_coeFn_Lp_comp_mk`:
+  the pullbacks of classes in `Lᵖ(H \ G)` are strongly measurable and locally integrable.
+* `Subgroup.exists_eLpNorm_two_comp_mk_mul_le`: for classes in `L²(H \ G)`, the pullbacks and their
+  translates by elements of a compact set are bounded in `L²` over compact sets.
 
 For commutative groups the modular characters are trivial, and the integration formulas with an
 invariant measure on `G` are those of `TauCeti/MeasureTheory/Group/QuotientMeasure/Basic.lean`, with
@@ -76,7 +83,7 @@ public section
 
 open MeasureTheory Measure MulAction Set
 
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Pointwise
 
 namespace Subgroup
 
@@ -104,6 +111,12 @@ theorem integral_out_mul_eq_self {G : Type*} [Group G] [MeasurableSpace G] [Meas
     ∫ q, f (q.out * k) ∂ρ = ∫ q, f q.out ∂ρ := by
   simpa only [op_smul_eq_mul] using integral_smul_out_eq_self ρ
     (fun h g ↦ by rw [Subgroup.smul_def, smul_eq_mul, hf]) (MulOpposite.op k)
+
+/-- The pullback to `G` of a class in `Lᵖ(H \ G)` is strongly measurable. -/
+theorem stronglyMeasurable_coeFn_Lp_comp_mk {G E : Type*} [Group G] [MeasurableSpace G]
+    (H : Subgroup G) [NormedAddCommGroup E] {p : ℝ≥0∞} {ρ : Measure (orbitRel.Quotient H G)}
+    (u : Lp E p ρ) : StronglyMeasurable fun x ↦ u (Quotient.mk (orbitRel H G) x) :=
+  (Lp.stronglyMeasurable u).comp_measurable measurable_quotient_mk''
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
@@ -291,19 +304,19 @@ theorem exists_setLIntegral_comp_mk_le {K : Set G} (hK : IsCompact K) :
         rw [lintegral_const_mul (M : ℝ≥0∞) (f := fun x ↦ _ * _) (hΔ.mul hF'),
           inv_eq_withDensity_modularCharacter,
           setLIntegral_withDensity_eq_setLIntegral_mul _ hΔ hF' hK.measurableSet]
-        rfl
+        simp only [Pi.mul_apply]
     _ = M * ((a : ℝ≥0∞)⁻¹ * ∫⁻ x in K, F (Quotient.mk (orbitRel H G) x) ∂ν.orbitUnfold ρ) := by
         rw [ha, Measure.restrict_smul, lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul,
-          ← mul_assoc (a⁻¹ : ℝ≥0∞), ENNReal.inv_mul_cancel (by simpa) (by simp), one_mul]
-    _ ≤ _ := by
-        rw [ENNReal.coe_mul, ENNReal.coe_mul, ENNReal.coe_inv ha0, mul_assoc, mul_assoc]
+          ENNReal.inv_mul_cancel_left (by simpa) (by simp)]
+    _ ≤ M * ((a : ℝ≥0∞)⁻¹ * (c * ∫⁻ q in Quotient.mk (orbitRel H G) '' K, F q ∂ρ)) := by
         gcongr
         exact hc ρ hF
+    _ = _ := by simp only [ENNReal.coe_mul, ENNReal.coe_inv ha0, mul_assoc]
 
 omit [LocallyCompactSpace H] in
 /-- The quotient map `G → H \ G` is quasi-measure-preserving for a Haar measure on `G` and any
 nonzero right invariant measure on `H \ G` that is finite on compact sets. -/
-theorem quasiMeasurePreserving_quotient_mk :
+theorem quasiMeasurePreserving_quotient_mk_of_isHaarMeasure :
     QuasiMeasurePreserving (Quotient.mk (orbitRel H G)) μ ρ := by
   refine ⟨measurable_quotient_mk''.aemeasurable, AbsolutelyContinuous.mk fun s hs h0 ↦ ?_⟩
   have hs' : MeasurableSet (Quotient.mk (orbitRel H G) ⁻¹' s) := measurable_quotient_mk'' hs
@@ -315,7 +328,7 @@ theorem quasiMeasurePreserving_quotient_mk :
   calc μ (Quotient.mk (orbitRel H G) ⁻¹' s ∩ K)
       = ∫⁻ x in K, s.indicator 1 (Quotient.mk (orbitRel H G) x) ∂μ := by
         rw [← Measure.restrict_apply hs', ← lintegral_indicator_one hs']
-        rfl
+        simp only [← indicator_comp_right, Function.comp_def, Pi.one_def]
     _ ≤ c * ∫⁻ q in Quotient.mk (orbitRel H G) '' K, s.indicator 1 q ∂ρ :=
         hc (measurable_one.indicator hs)
     _ = 0 := by
@@ -332,7 +345,7 @@ theorem locallyIntegrable_comp_mk {E : Type*} [NormedAddCommGroup E]
     LocallyIntegrable (fun x ↦ u (Quotient.mk (orbitRel H G) x)) μ := by
   have : SecondCountableTopology (orbitRel.Quotient H G) :=
     ContinuousConstSMul.secondCountableTopology
-  have hq := H.quasiMeasurePreserving_quotient_mk μ ρ
+  have hq := H.quasiMeasurePreserving_quotient_mk_of_isHaarMeasure μ ρ
   have hum := hu.aestronglyMeasurable
   refine LocallyIntegrable.congr ?_ (hq.ae_eq_comp hum.ae_eq_mk.symm)
   refine locallyIntegrable_iff.2 fun K hK ↦
@@ -341,6 +354,40 @@ theorem locallyIntegrable_comp_mk {E : Type*} [NormedAddCommGroup E]
   refine (hc hum.stronglyMeasurable_mk.eNorm).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_)
   exact ((hu.congr hum.ae_eq_mk).integrableOn_isCompact
     (hK.image isOpenQuotientMap_quotientMk.continuous)).hasFiniteIntegral
+
+omit [LocallyCompactSpace H] in
+variable {ρ} in
+/-- The pullback to `G` of a class in `Lᵖ(H \ G)`, `1 ≤ p`, is locally integrable, for a Haar
+measure on `G` and a nonzero right invariant measure on `H \ G` that is finite on compact sets. -/
+theorem locallyIntegrable_coeFn_Lp_comp_mk {E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (u : Lp E p ρ) :
+    LocallyIntegrable (fun x ↦ u (Quotient.mk (orbitRel H G) x)) μ :=
+  have : LocallyCompactSpace (orbitRel.Quotient H G) :=
+    isOpenQuotientMap_quotientMk.locallyCompactSpace
+  H.locallyIntegrable_comp_mk μ ((Lp.memLp u).locallyIntegrable Fact.out)
+
+omit [LocallyCompactSpace H] in
+/-- For a class `u` in `L²(H \ G)` and compact sets `L` and `S` in `G`, the `L²` norm over `S` of
+`x ↦ u (y x)` is bounded by a multiple of the norm of `u`, uniformly for `y ∈ L`. -/
+theorem exists_eLpNorm_two_comp_mk_mul_le {E : Type*} [NormedAddCommGroup E] {L S : Set G}
+    (hL : IsCompact L) (hS : IsCompact S) :
+    ∃ c : ℝ≥0, ∀ u : Lp E 2 ρ, ∀ y ∈ L,
+      eLpNorm (fun x ↦ u (Quotient.mk (orbitRel H G) (y * x))) 2 (μ.restrict S) ≤ c * ‖u‖ₑ := by
+  obtain ⟨c, hc⟩ := H.exists_setLIntegral_comp_mk_le μ ρ (hL.mul hS)
+  refine ⟨NNReal.sqrt c, fun u y hy ↦ (ENNReal.pow_le_pow_left_iff two_ne_zero).1 ?_⟩
+  have hu := H.stronglyMeasurable_coeFn_Lp_comp_mk u
+  have huy : StronglyMeasurable fun x ↦ u (Quotient.mk (orbitRel H G) (y * x)) :=
+    hu.comp_measurable (measurable_const_mul y)
+  rw [TauCeti.eLpNorm_two_sq_eq_lintegral huy.aestronglyMeasurable, mul_pow, ← ENNReal.coe_pow,
+    NNReal.sq_sqrt, Lp.eNorm_def, TauCeti.eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable u)]
+  calc ∫⁻ x in S, ‖u (Quotient.mk (orbitRel H G) (y * x))‖ₑ ^ 2 ∂μ
+      ≤ ∫⁻ x in (y * ·) ⁻¹' (L * S), ‖u (Quotient.mk (orbitRel H G) (y * x))‖ₑ ^ 2 ∂μ :=
+        lintegral_mono_set fun x hx ↦ mul_mem_mul hy hx
+    _ = ∫⁻ x in L * S, ‖u (Quotient.mk (orbitRel H G) x)‖ₑ ^ 2 ∂μ :=
+        (measurePreserving_mul_left μ y).setLIntegral_comp_preimage
+          (hL.mul hS).measurableSet (hu.eNorm.pow_const 2)
+    _ ≤ _ := (hc ((Lp.stronglyMeasurable u).eNorm.pow_const 2)).trans
+        (by gcongr; exact Measure.restrict_le_self)
 
 end Pullback
 

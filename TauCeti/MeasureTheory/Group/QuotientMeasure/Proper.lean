@@ -143,7 +143,7 @@ theorem exists_setLIntegral_orbitUnfold_comp_mk_le [ProperSMul H X] [IsFiniteMea
             {h : H | h • q.out ∈ K}.indicator (fun _ ↦ F q) h := by
           have : Quotient.mk (orbitRel H X) (h • q.out) = q :=
             (Quotient.sound (mem_orbit q.out h)).trans q.out_eq
-          simp only [indicator, mem_ofPred_eq, this]
+          classical simp only [indicator_apply, mem_ofPred_eq, this]
         have hm : MeasurableSet {h : H | h • q.out ∈ K} :=
           measurable_smul_const q.out hK.measurableSet
         simp only [hq, lintegral_indicator_const hm, mul_comm (F q)]

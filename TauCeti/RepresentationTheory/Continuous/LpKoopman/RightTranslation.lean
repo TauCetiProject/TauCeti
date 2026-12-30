@@ -37,8 +37,9 @@ decomposition automorphic forms appear.
 * `TauCeti.isUnitary_lpRightTranslation`: it is unitary for `p = 2`.
 * `TauCeti.mem_invariants_lpRightTranslation_iff`: the invariant vectors.
 * `TauCeti.continuous_lpRightTranslation_apply`: it is strongly continuous for `p < ∞`.
-* `TauCeti.coeFn_integral_smul_lpRightTranslation`: the operator `R(f) u = ∫ g, f g • R(g) u ∂μ`,
-  for `f` continuous of compact support, is given pointwise by `x ↦ ∫ g, f g • u (x g) ∂μ`.
+* `TauCeti.coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul`: the operator
+  `R(f) u = ∫ g, f g • R(g) u ∂μ`, for `f` continuous of compact support, is given pointwise by
+  `x ↦ ∫ g, f g • u (x g) ∂μ`.
 -/
 
 public section
@@ -135,8 +136,8 @@ theorem lpRightTranslation_toLp [ContinuousConstSMul Gᵐᵒᵖ X] [CompactSpace
 /-- For a continuous right action and `f` continuous of compact support, the operator
 `R(f) u = ∫ g, f g • R(g) u ∂μ` on `Lᵖ(X, ν; E)`, `p < ∞`, is given pointwise by integration along
 the orbits: `(R(f) u) x = ∫ g, f g • u (op g • x) ∂μ` for almost every `x`. -/
-theorem coeFn_integral_smul_lpRightTranslation {𝕜 E : Type*} [NormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E]
+theorem coeFn_integral_smul_lpRightTranslation_ae_eq_integral_smul {𝕜 E : Type*}
+    [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E] [CompleteSpace E]
     [TopologicalSpace G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
     [SecondCountableTopology X] [ContinuousSMul Gᵐᵒᵖ X] [R1Space X]
     [ν.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure ν] {μ : Measure G}

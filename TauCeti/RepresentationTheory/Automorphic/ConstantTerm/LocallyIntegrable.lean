@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
+import TauCeti.MeasureTheory.Group.LIntegral
 
 /-!
 # Constant terms of locally integrable functions
@@ -53,23 +54,6 @@ variable {𝒢 V : Type*} [Group 𝒢] [TopologicalSpace 𝒢] [IsTopologicalGro
   [DiscreteTopology (Γ.subgroupOf N)] [CompactSpace (N ⧸ Γ.subgroupOf N)]
   (μ : Measure 𝒢) [μ.IsMulLeftInvariant] [SFinite μ] {f f' : 𝒢 → V}
 
-omit [T2Space N] [LocallyCompactSpace N] in
-/-- Integrals over a compact set `K` of averages over left translates by a compact set `C`. -/
-private theorem setLIntegral_lintegral_le [MeasurableSpace N] [BorelSpace N] {C : Set N}
-    {ρ : Measure N} [IsProbabilityMeasure ρ] (hρ : ∀ᵐ n ∂ρ, n ∈ C) {K : Set 𝒢}
-    {F : 𝒢 → ℝ≥0∞} (hF : Measurable F) :
-    ∫⁻ g in K, ∫⁻ n, F (n * g) ∂ρ ∂μ ≤ ∫⁻ g in ((↑) '' C : Set 𝒢) * K, F g ∂μ := by
-  rw [lintegral_lintegral_swap (by fun_prop)]
-  calc ∫⁻ n, ∫⁻ g in K, F (n * g) ∂μ ∂ρ
-      ≤ ∫⁻ _, ∫⁻ g in ((↑) '' C : Set 𝒢) * K, F g ∂μ ∂ρ := by
-        refine lintegral_mono_ae (hρ.mono fun n hn ↦ ?_)
-        have h := (measurePreserving_mul_left μ (n : 𝒢)).setLIntegral_comp_emb
-          (measurableEmbedding_mulLeft (n : 𝒢)) F K
-        rw [h]
-        refine lintegral_mono_set (image_subset_iff.2 fun g hg ↦ ?_)
-        exact mul_mem_mul (mem_image_of_mem _ hn) hg
-    _ = _ := by simp
-
 /-- The constant term of a strongly measurable function that is left invariant under `Γ ∩ N` is
 strongly measurable. -/
 theorem stronglyMeasurable_constantTerm (hf : StronglyMeasurable f)
@@ -109,8 +93,10 @@ theorem exists_isCompact_setLIntegral_eNorm_constantTerm_le {K : Set 𝒢} (hK :
   have : SecondCountableTopology N := TopologicalSpace.Subtype.secondCountableTopology _
   obtain ⟨C, ρ, hC, _, hρC, hρ⟩ := Γ.exists_isProbabilityMeasure_constantTerm_eq_integral N
   refine ⟨_, (hC.image continuous_subtypeVal).mul hK, fun hf hinv ↦ ?_⟩
-  refine le_trans (lintegral_mono fun g ↦ ?_)
-    (setLIntegral_lintegral_le N μ hρC hf.eNorm)
+  have hle := setLIntegral_lintegral_mul_left_le (ρ := ρ) μ continuous_subtypeVal.measurable
+    (hρC.mono fun n hn ↦ mem_image_of_mem Subtype.val hn) K hf.eNorm
+  rw [measure_univ, one_mul] at hle
+  refine le_trans (lintegral_mono fun g ↦ ?_) hle
   rw [hρ hf.measurable hinv]
   exact eNorm_integral_le_lintegral_eNorm _
 
@@ -133,7 +119,10 @@ theorem constantTerm_add_ae (hf : StronglyMeasurable f)
     rw [← Measure.restrict_univ (μ := μ), ← iUnion_compactCovering 𝒢, ae_restrict_iUnion_iff]
     intro k
     have hK := isCompact_compactCovering 𝒢 k
-    have hlt := (setLIntegral_lintegral_le N μ hρC (K := compactCovering 𝒢 k) hf.eNorm).trans_lt
+    have hle := setLIntegral_lintegral_mul_left_le (ρ := ρ) μ continuous_subtypeVal.measurable
+      (hρC.mono fun n hn ↦ mem_image_of_mem Subtype.val hn) (compactCovering 𝒢 k) hf.eNorm
+    rw [measure_univ, one_mul] at hle
+    have hlt := hle.trans_lt
       (hfi.integrableOn_isCompact ((hC.image continuous_subtypeVal).mul hK)).hasFiniteIntegral
     filter_upwards [ae_lt_top (by fun_prop) hlt.ne] with g hg
     exact ⟨(hf.comp_measurable (by fun_prop)).aestronglyMeasurable, hg⟩
