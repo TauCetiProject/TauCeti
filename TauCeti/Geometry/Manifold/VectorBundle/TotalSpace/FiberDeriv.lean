@@ -42,6 +42,7 @@ of a map at a zero vector is injective if its horizontal and fibre derivatives a
 * `MDifferentiableAt.hasMFDerivAt_fiberDeriv`, `HasMFDerivAt.fiberDeriv_eq`: the fibre derivative is
   the derivative of the restriction to a fibre.
 * `MDifferentiableAt.fiberDeriv_eq_mfderiv_comp`: the fibre derivative by the chain rule.
+* `MDifferentiableAt.mfderiv_smul_apply_eq_fiberDeriv`: the derivative along a line in a fibre.
 * `TauCeti.contMDiffAt_inCoordinates_fiberDeriv`: regularity of the fibre derivative in
   coordinates.
 * `ContMDiffAt.eventually_isInvertible_fiberDeriv`: invertibility of the fibre derivative of a `C¹`
@@ -104,6 +105,23 @@ theorem HasMFDerivAt.fiberDeriv_eq {e : TotalSpace F E → X} {b : B} {x : E b}
     (h : HasMFDerivAt 𝓘(𝕜, E b) IX (fun y : E b ↦ e ⟨b, y⟩) x f') :
     fiberDeriv IX e b x = f' :=
   h.mfderiv
+
+/-- **The derivative along a line in a fibre.** Let the fibres of `E` be normed spaces over a normed
+`𝕜`-algebra `𝕜'`, for instance a complex vector bundle viewed as a real one. Where the restriction
+of `e` to the fibre `E_b` is differentiable at `y = z • s`, the derivative at `z` of the map
+`a ↦ e(b, a • s)` from `𝕜'` sends `a` to the fibre derivative of `e` at `y`, applied to `a • s`. -/
+theorem MDifferentiableAt.mfderiv_smul_apply_eq_fiberDeriv {𝕜' : Type*} [NormedField 𝕜']
+    [NormedAlgebra 𝕜 𝕜'] [∀ b, NormedSpace 𝕜' (E b)] [∀ b, IsScalarTower 𝕜 𝕜' (E b)]
+    {e : TotalSpace F E → X} {b : B} {s y : E b} {z : 𝕜'} (hy : z • s = y)
+    (he : MDifferentiableAt 𝓘(𝕜, E b) IX (fun y : E b ↦ e ⟨b, y⟩) y) (a : 𝕜') :
+    (mfderiv 𝓘(𝕜, 𝕜') IX (fun a : 𝕜' ↦ e ⟨b, a • s⟩) z a : EX) =
+      fiberDeriv IX e b y (a • s) := by
+  subst hy
+  let A : 𝕜' →L[𝕜] E b := (ContinuousLinearMap.toSpanSingleton 𝕜' s).restrictScalars 𝕜
+  have hA : HasMFDerivAt 𝓘(𝕜, 𝕜') 𝓘(𝕜, E b) (fun a : 𝕜' ↦ a • s) z A :=
+    A.hasFDerivAt.hasMFDerivAt
+  -- `A a` is `a • s` by definition, and both sides lie in the model space `EX`.
+  exact DFunLike.congr_fun (he.hasMFDerivAt_fiberDeriv.comp z hA).mfderiv a
 
 variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 EB H} [TopologicalSpace B] [ChartedSpace H B]

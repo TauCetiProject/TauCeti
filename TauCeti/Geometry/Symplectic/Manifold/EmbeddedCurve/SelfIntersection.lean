@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Thom.IntersectionPairing
 
@@ -56,20 +57,6 @@ namespace TauCeti.EmbeddedPseudoholomorphicCurve
 -- The cohomology of `ModuleCat ℤ` carries two `ℤ`-linear structures, that of a category of modules
 -- and that of a preadditive category; the tube and the intersection form use the first.
 attribute [local instance 1100] ModuleCat.instLinear
-
-/-- The tangent planes of an embedded pseudoholomorphic curve are invariant under `J`, so its
-normal bundle inherits a complex structure
-(`TauCeti.SmoothEmbedding.normalComplexStructure`). -/
-theorem mapsTo_tangentRange_toSmoothEmbedding {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-    {X : Type} [TopologicalSpace X] [T2Space X] [ChartedSpace H X] [IsManifold I ∞ X]
-    {J : SmoothAlmostComplexStructure I X} (C : EmbeddedPseudoholomorphicCurve J)
-    (hn : (∞ : ℕ∞ω) ≠ 0) (x : C.carrier) :
-    MapsTo (J (C.toSmoothEmbedding x)) (C.toSmoothEmbedding.isImmersion.tangentRange x hn)
-      (C.toSmoothEmbedding.isImmersion.tangentRange x hn) :=
-  have : IsManifold 𝓘(ℝ, ℂ) ∞ C.carrier := IsManifold.restrictScalars ℝ C.isManifold
-  SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt hn
-    (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {I : ModelWithCorners ℝ E E} {X : Type} [TopologicalSpace X] [T2Space X] [CompactSpace X]

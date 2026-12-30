@@ -26,8 +26,8 @@ multiplication.
   is the length of the orthogonal representative.
 * `TauCeti.SmoothEmbedding.norm_normalRepresentative_smul`: this length is homogeneous for complex
   scalars.
-* `TauCeti.SmoothEmbedding.exists_norm_normalRepresentative_eq_one`: a normal bundle of positive
-  rank has a unit normal class at every point.
+* `TauCeti.SmoothEmbedding.exists_norm_normalRepresentative_fiberEquiv_eq_one`: a normal bundle of
+  positive rank has a unit normal class at every point, also as a vector of the complex bundle.
 -/
 
 public section
@@ -109,7 +109,7 @@ theorem ne_zero_of_norm_normalRepresentative_eq_one :
 
 /-- Every fibre of a complex normal bundle of positive rank contains a class whose orthogonal
 representative has length one. -/
-theorem exists_norm_normalRepresentative_eq_one [Nontrivial P] :
+theorem exists_norm_normalRepresentative_fiberEquiv_eq_one [Nontrivial P] :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     ∃ s : (JN).Fiber x, ‖f.normalRepresentative x hn ((JN).fiberEquiv x s)‖ = 1 := by
@@ -118,11 +118,7 @@ theorem exists_norm_normalRepresentative_eq_one [Nontrivial P] :
   have : Nontrivial (f.isImmersion.NormalSpace x hn) := nontrivial_of_finrank_pos (R := ℝ) (by
     rw [VectorBundle.finrank_eq ℝ P (fun x ↦ f.isImmersion.NormalSpace x hn) x]
     exact finrank_pos)
-  obtain ⟨w, hw⟩ := exists_ne (0 : f.isImmersion.NormalSpace x hn)
-  have hr : f.normalRepresentative x hn w ≠ 0 := fun h ↦
-    hw (by simpa using congrArg (f.isImmersion.normalClass x hn) h)
-  refine ⟨((JN).fiberEquiv x).symm (‖f.normalRepresentative x hn w‖⁻¹ • w), ?_⟩
-  rw [ContinuousLinearEquiv.apply_symm_apply, map_smul]
-  exact norm_smul_inv_norm (𝕜 := ℝ) hr
+  obtain ⟨v, hv⟩ := f.exists_norm_normalRepresentative_eq_one hn x
+  exact ⟨((JN).fiberEquiv x).symm v, by rwa [ContinuousLinearEquiv.apply_symm_apply]⟩
 
 end TauCeti.SmoothEmbedding

@@ -242,22 +242,27 @@ variable {B' : Type*} [TopologicalSpace B'] {F' : Type*} [NormedAddCommGroup F']
   (K : ContinuousComplexStructure F' W) {f : B → B'}
   (L : ∀ b, V b →ₗᵢ[ℝ] W (f b)) (hL : ∀ b v, L b (J b v) = K (f b) (L b v))
 
+/-- The complex linear maps induced by real linear isometries intertwining the complex structures
+preserve the averaged inner products. -/
+private theorem inner_fiberMapOfIntertwines (b : B) (u v : J.Fiber b) :
+    inner ℝ (J.fiberMapOfIntertwines K (fun b ↦ (L b).toContinuousLinearMap) hL b u)
+      (J.fiberMapOfIntertwines K (fun b ↦ (L b).toContinuousLinearMap) hL b v) = inner ℝ u v := by
+  rw [K.inner_def, J.inner_def, J.fiberEquiv_fiberMapOfIntertwines K _ hL,
+    J.fiberEquiv_fiberMapOfIntertwines K _ hL]
+  simp only [LinearIsometry.coe_toContinuousLinearMap, ← hL, LinearIsometry.inner_map_map]
+
 /-- A family of real linear isometries `L b : V b → W (f b)` intertwining the complex structures
 `J b` and `K (f b)`, as complex linear isometries `J.Fiber b → K.Fiber (f b)` for the averaged
 metrics. The underlying complex linear maps are
-`TauCeti.Bundle.ContinuousComplexStructure.fiberMapOfIntertwines`. -/
+`TauCeti.Bundle.ContinuousComplexStructure.fiberMapOfIntertwines`; the hypothesis `hL` is passed to
+it for the maps `(L b).toContinuousLinearMap`, which apply as `L b` by definition. -/
 def fiberIsometryOfIntertwines (b : B) : J.Fiber b →ₗᵢ[ℂ] K.Fiber (f b) where
   __ := J.fiberMapOfIntertwines K (fun b ↦ (L b).toContinuousLinearMap) hL b
   norm_map' v := by
-    have h : K.fiberEquiv (f b) (J.fiberMapOfIntertwines K
-        (fun b ↦ (L b).toContinuousLinearMap) hL b v) = L b (J.fiberEquiv b v) :=
-      J.fiberEquiv_fiberMapOfIntertwines K _ hL b v
-    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-    rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, inner_def]
-    refine (congrArg₂ (fun x y : ℝ ↦ 2⁻¹ * (x + y)) ?_ ?_).trans (J.inner_def b v v).symm
-    · exact (congrArg (fun w ↦ inner ℝ w w) h).trans ((L b).inner_map_map _ _)
-    · exact (congrArg (fun w ↦ inner ℝ (K (f b) w) (K (f b) w)) h).trans
-        ((congrArg (fun w ↦ inner ℝ w w) (hL b _).symm).trans ((L b).inner_map_map _ _))
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+      ← real_inner_self_eq_norm_sq]
+    -- the underlying linear map of the structure applies as `fiberMapOfIntertwines` by definition
+    exact J.inner_fiberMapOfIntertwines K L hL b v v
 
 /-- The complex linear map underlying `fiberIsometryOfIntertwines` is `fiberMapOfIntertwines`. -/
 theorem fiberIsometryOfIntertwines_apply (b : B) (v : J.Fiber b) :
@@ -268,6 +273,8 @@ theorem fiberIsometryOfIntertwines_apply (b : B) (v : J.Fiber b) :
 @[simp]
 theorem fiberEquiv_fiberIsometryOfIntertwines (b : B) (v : J.Fiber b) :
     K.fiberEquiv (f b) (J.fiberIsometryOfIntertwines K L hL b v) = L b (J.fiberEquiv b v) :=
+  -- the isometry applies as `fiberMapOfIntertwines`, and `(L b).toContinuousLinearMap` as `L b`, by
+  -- definition
   J.fiberEquiv_fiberMapOfIntertwines K (fun b ↦ (L b).toContinuousLinearMap) hL b v
 
 end Isometry

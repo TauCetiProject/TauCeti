@@ -109,6 +109,8 @@ theorem contMDiff_totalSpace_fiberIsometryOfIntertwines
       fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (L p.proj p.snd)) :
     ContMDiff (IB.prod 𝓘(ℝ, G)) (IB'.prod 𝓘(ℝ, G')) n fun p : TotalSpace G J.Fiber ↦
       TotalSpace.mk' G' (f p.proj) (J.fiberIsometryOfIntertwines K L hL p.proj p.snd) :=
+  -- `hL` and `hc` are read for the maps `(L b).toContinuousLinearMap`, which apply as `L b` by
+  -- definition.
   (J.contMDiff_totalSpace_fiberMapOfIntertwines G hJ G' hK
     (L := fun b ↦ (L b).toContinuousLinearMap) hL hc).congr fun p ↦
       congrArg (TotalSpace.mk' G' (f p.proj))

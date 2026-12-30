@@ -103,28 +103,28 @@ variable {E V P H G S X : Type*}
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [TopologicalSpace H] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E H} {I' : ModelWithCorners ℝ V G}
-  [TopologicalSpace S] [ChartedSpace H S] [IsManifold I ∞ S]
+  [TopologicalSpace S] [ChartedSpace H S] [IsManifold I 4 S]
   [TopologicalSpace X] [ChartedSpace G X] [IsManifold I' ∞ X]
   [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)]
   [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
   {N : S → Type*} [∀ x, NormedAddCommGroup (N x)] [∀ x, InnerProductSpace ℝ (N x)]
   [TopologicalSpace (TotalSpace P N)] [FiberBundle P N] [VectorBundle ℝ P N]
-  [ContMDiffVectorBundle ∞ P N I] [IsContMDiffRiemannianBundle I ∞ P N]
+  [ContMDiffVectorBundle 1 P N I] [IsContMDiffRiemannianBundle I 1 P N]
   {W : S → Type*} [∀ x, NormedAddCommGroup (W x)] [∀ x, InnerProductSpace ℝ (W x)]
   [TopologicalSpace (TotalSpace V W)] [FiberBundle V W] [VectorBundle ℝ V W]
-  [ContMDiffVectorBundle ∞ V W I] [IsContinuousRiemannianBundle V W]
+  [ContMDiffVectorBundle 4 V W I] [IsContinuousRiemannianBundle V W]
 
 /-- **The tube of pseudoholomorphic discs, for real bundles with complex structures.** Let
-`f : S → X` be an injective immersion of a compact manifold without boundary into a Hausdorff almost
-complex manifold `(X, J)` without boundary, with a smooth Riemannian metric, with
+`f : S → X` be an injective immersion of a compact `C⁴` manifold without boundary into a Hausdorff
+almost complex manifold `(X, J)` without boundary, with a smooth Riemannian metric, with
 `dim X = dim S + 2`. Let
 
-* `W` be a smooth real vector bundle on `S` with a continuous fibre metric, a smooth complex
-  structure `T` and isomorphisms `e x : W_x → T_{f x} X`, smooth on total spaces, intertwining `T`
+* `W` be a `C⁴` real vector bundle on `S` with a continuous fibre metric, a `C⁴` complex
+  structure `T` and isomorphisms `e x : W_x → T_{f x} X`, `C⁴` on total spaces, intertwining `T`
   and `J`, for instance `f^* TX`;
-* `N` be a smooth real plane bundle on `S` with a smooth fibre metric, a smooth complex structure
-  `K` and isometries `r x : N_x → W_x`, smooth on total spaces, intertwining `K` and `T`, whose
+* `N` be a `C¹` real plane bundle on `S` with a `C¹` fibre metric, a `C¹` complex structure
+  `K` and isometries `r x : N_x → W_x`, `C¹` on total spaces, intertwining `K` and `T`, whose
   images `e x (r x N_x)` are transverse to `f`.
 
 Lengths in the complex line bundle `K.Fiber` are for the metric of `N` averaged over `K`,
@@ -138,17 +138,17 @@ theorem exists_pos_isLocalDiffeomorphOn_of_intertwines
     [I.Boundaryless] [I'.Boundaryless] [CompactSpace S] [T2Space X]
     (J : SmoothAlmostComplexStructure I' X) {f : S → X}
     {T : Bundle.ContinuousComplexStructure V W}
-    (hT : ContMDiff I (I.prod 𝓘(ℝ, V →L[ℝ] V)) ∞
+    (hT : ContMDiff I (I.prod 𝓘(ℝ, V →L[ℝ] V)) 4
       (fun x ↦ TotalSpace.mk' (V →L[ℝ] V) (E := fun x ↦ W x →L[ℝ] W x) x (T x)))
     (e : ∀ x, W x ≃L[ℝ] TangentSpace I' (f x))
-    (he : ContMDiff (I.prod 𝓘(ℝ, V)) I'.tangent ∞
+    (he : ContMDiff (I.prod 𝓘(ℝ, V)) I'.tangent 4
       (fun v : TotalSpace V W ↦ (⟨f v.proj, e v.proj v.snd⟩ : TangentBundle I' X)))
     (heJ : ∀ x v, e x (T x v) = J (f x) (e x v))
     {K : Bundle.ContinuousComplexStructure P N}
-    (hK : ContMDiff I (I.prod 𝓘(ℝ, P →L[ℝ] P)) ∞
+    (hK : ContMDiff I (I.prod 𝓘(ℝ, P →L[ℝ] P)) 1
       (fun x ↦ TotalSpace.mk' (P →L[ℝ] P) (E := fun x ↦ N x →L[ℝ] N x) x (K x)))
     (r : ∀ x, N x →ₗᵢ[ℝ] W x)
-    (hr : ContMDiff (I.prod 𝓘(ℝ, P)) (I.prod 𝓘(ℝ, V)) ∞
+    (hr : ContMDiff (I.prod 𝓘(ℝ, P)) (I.prod 𝓘(ℝ, V)) 1
       (fun v : TotalSpace P N ↦ (⟨v.proj, r v.proj v.snd⟩ : TotalSpace V W)))
     (hrK : ∀ x v, r x (K x v) = T x (r x v))
     (hinj : Function.Injective f) (himm : ∀ x, Function.Injective (mfderiv I I' f x))
@@ -177,25 +177,21 @@ theorem exists_pos_isLocalDiffeomorphOn_of_intertwines
   let := VectorBundle.restrictScalars ℝ ℂ (Fin k → ℂ) T.Fiber
   have := T.contMDiffVectorBundle_fiber (Fin k → ℂ) hT
   have := K.contMDiffVectorBundle_fiber ℂ hK
-  have : ContMDiffVectorBundle 4 (Fin k → ℂ) T.Fiber I := .of_le (n := ∞) (by simp)
-  have : ContMDiffVectorBundle 1 ℂ K.Fiber I := .of_le (n := ∞) (by simp)
-  have : IsManifold I 4 S := .of_le (n := ∞) (by simp)
   have (x : S) : FiniteDimensional ℂ (T.Fiber x) :=
     VectorBundle.finiteDimensional ℂ (Fin k → ℂ) T.Fiber x
   have := T.isContinuousRiemannianBundle_fiber (Fin k → ℂ)
   have : ContinuousFiberNorm (Fin k → ℂ) T.Fiber := inferInstance
-  have : IsContMDiffRiemannianBundle I 1 ℂ K.Fiber :=
-    have := K.isContMDiffRiemannianBundle_fiber ℂ hK
-    .of_le (n := ∞) (by simp)
+  have := K.isContMDiffRiemannianBundle_fiber ℂ hK
   obtain ⟨-, -, -, -, R, hR, Ψ, -, h0, hD, hinjΨ, hloc, hhol⟩ :=
     exists_pos_isLocalDiffeomorphOn_normalTubeMap_riemannianExp (I := I) (IX := I')
       (E := T.Fiber) (L := K.Fiber) (f := f) (F := Fin k → ℂ)
       (A := fun x ↦ (T.fiberEquiv x).trans (e x)) J
-      ((he.comp (T.contMDiff_totalSpace_fiberEquiv (Fin k → ℂ) hT)).of_le (by simp))
+      -- elaborated once `A` is known, to match the composite with `A`
+      (by exact he.comp (T.contMDiff_totalSpace_fiberEquiv (Fin k → ℂ) hT))
       (fun x v ↦ (congrArg (e x) (T.fiberEquiv_I_smul x v)).trans (heJ x _))
       (K.fiberIsometryOfIntertwines (f := id) T r hrK)
-      ((K.contMDiff_totalSpace_fiberIsometryOfIntertwines ℂ hK (Fin k → ℂ) hT (f := id) r hrK
-        hr).of_le (m := 1) (n := ∞) (by simp))
+      (K.contMDiff_totalSpace_fiberIsometryOfIntertwines ℂ hK (Fin k → ℂ) (hT.of_le (by simp))
+        (f := id) r hrK hr)
       ((contMDiff_id.inner_bundle (E := K.Fiber) contMDiff_id).congr fun v ↦
         (real_inner_self_eq_norm_sq v.snd).symm)
       hinj himm (fun x u v h ↦ (K.fiberEquiv x).map_eq_zero_iff.1 (htrans x u _ (h.trans
@@ -311,6 +307,14 @@ theorem mk_zero_mem_normalDiscBundle {R : ℝ} (hR : 0 < R) (x : S) :
     (⟨x, 0⟩ : TotalSpace ℂ (JN).Fiber) ∈ f.normalDiscBundle J hn hdim hJ R := by
   simpa using hR
 
+omit [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)] in
+/-- The disc bundles grow with the radius. -/
+theorem normalDiscBundle_mono {R R' : ℝ} (hR : R' ≤ R) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    f.normalDiscBundle J hn hdim hJ R' ⊆ f.normalDiscBundle J hn hdim hJ R :=
+  fun _ hv ↦ mem_normalDiscBundle.2 ((mem_normalDiscBundle.1 hv).trans_le hR)
+
 section Existence
 
 variable [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
@@ -352,7 +356,14 @@ private theorem exists_normalTube [I.Boundaryless] [I'.Boundaryless] [CompactSpa
     Bundle.Pullback.contMDiffVectorBundle f.contMDiff
   have : IsContinuousRiemannianBundle V ((f : S → X) *ᵖ (TangentSpace I')) :=
     Bundle.Pullback.instIsContinuousRiemannianBundle f
+  -- The tube theorem needs only `C⁴` data on `f^* TX` and `C¹` data on the normal bundle.
+  have : IsManifold I 4 S := .of_le (n := ∞) (by simp)
+  have : ContMDiffVectorBundle 4 V ((f : S → X) *ᵖ (TangentSpace I')) I := .of_le (n := ∞) (by simp)
+  have : ContMDiffVectorBundle 1 P N I := .of_le (n := ∞) (by simp)
+  have : IsContMDiffRiemannianBundle I 1 P N := .of_le (n := ∞) (by simp)
   have hP : finrank ℝ P = 2 := by simpa using Fact.out (p := finrank ℝ P = 2 * finrank ℂ ℂ)
+  -- The fibre of the pullback `f^* TX` at `x` is `T_{f x} X` by definition. The isometries `r`, the
+  -- identities `hr`, `hrJ` and `ht`, and the identity maps `e x` below are read through it.
   obtain ⟨r, hr⟩ : ∃ r : ∀ x, N x →ₗᵢ[ℝ] ((f : S → X) *ᵖ (TangentSpace I')) x,
       ∀ x v, r x v = f.normalRepresentative x hn v :=
     ⟨fun x ↦ ⟨(f.normalRepresentative x hn).toLinearMap,
@@ -372,15 +383,16 @@ private theorem exists_normalTube [I.Boundaryless] [I'.Boundaryless] [CompactSpa
   obtain ⟨R, hR, Ψ, h0, hD, hinj, hloc, hhol⟩ :=
     exists_pos_isLocalDiffeomorphOn_of_intertwines (I := I) (I' := I')
       (W := (f : S → X) *ᵖ (TangentSpace I')) (N := N) J (f := f) (K := JN)
-      (fun x ↦ J.contMDiffAt_pullbackComplexStructure (n := ⊤) (f.contMDiff x))
+      (ContMDiff.of_le (fun x ↦ J.contMDiffAt_pullbackComplexStructure (n := ⊤) (f.contMDiff x))
+        (by simp))
       (fun x ↦ ContinuousLinearEquiv.refl ℝ (TangentSpace I' (f x)))
-      (Bundle.Pullback.contMDiff_lift f f.contMDiff)
+      ((Bundle.Pullback.contMDiff_lift f f.contMDiff).of_le (by simp))
       (J.pullbackComplexStructure_apply_apply f)
-      (f.contMDiff_normalComplexStructure hn J (by simp) hdim hJ) r hrs hrJ
+      ((f.contMDiff_normalComplexStructure hn J (m := ∞) (by simp) hdim hJ).of_le (by simp)) r
+      (hrs.of_le (by simp)) hrJ
       f.isEmbedding.injective (f.isImmersion.mfderiv_injective hn) ht (by omega)
-  -- The fibre of the pullback at `x` is `T_{f x} X` by definition. The differential of `Ψ` at `0_x`
-  -- takes values in the tangent space at `Ψ 0_x`; its formula is an equality in the model
-  -- space `V`.
+  -- The differential of `Ψ` at `0_x` takes values in the tangent space at `Ψ 0_x`; its formula is
+  -- an equality in the model space `V`.
   exact ⟨R, hR, Ψ, h0, fun x u v ↦ (hD x u v).trans
     (congrArg (fun w : TangentSpace I' (f x) ↦ mfderiv I I' f x u + w) (hr x _)),
     hinj, hloc, hhol⟩
@@ -405,6 +417,8 @@ theorem exists_isNormalDiscTube [I.Boundaryless] [I'.Boundaryless] [CompactSpace
   have hn (v : TotalSpace ℂ (JN).Fiber) :=
     norm_normalComplexStructure_fiber (hdim := hdim) (hJ := hJ) (hJg v.proj) v.snd
   simp only [hn] at hinj hloc
+  -- After rewriting the norm, `hinj` and `hloc` are stated on the set `{v | ‖r(v)‖ < R}`, which is
+  -- `normalDiscBundle R` by definition.
   exact ⟨Ψ, R, hR, h0, hinj, hloc, hD, fun x s hs ↦ hhol x s ((hn ⟨x, s⟩).trans hs)⟩
 
 end Existence
@@ -447,30 +461,12 @@ theorem isOpen_normalDiscBundle [IsContMDiffRiemannianBundle I' 0 V
   have : IsContinuousRiemannianBundle V (fun y : X ↦ TangentSpace I' y) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 0) (F := V)
       (V := fun y : X ↦ TangentSpace I' y)
+  -- The disc bundle is by definition the sublevel set `{v | ‖r(v)‖ < R}` of the length of the
+  -- orthogonal representative, which is continuous on the total space.
   exact isOpen_lt ((continuous_norm_bundle V (fun y : X ↦ TangentSpace I' y)).comp
     ((f.contMDiff_normalRepresentative (P := P) hn (m := 0) (by simp) hdim).continuous.comp
       ((JN).continuous_totalSpaceMk_fiberEquiv ℂ (g := TotalSpace.proj)
         (w := fun v : TotalSpace ℂ (JN).Fiber ↦ v.snd) continuous_id))) continuous_const
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [IsManifold I ∞ S] [IsManifold I' ∞ X]
-  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] in
-/-- The derivative of a map `Ψ` from the total space of a complex line bundle on the disc
-`a ↦ Ψ(a s)` in a fibre, at `z` with `z s = y`. -/
-private theorem mfderiv_smul_apply {L : S → Type*} [TopologicalSpace (TotalSpace ℂ L)]
-    [∀ x, NormedAddCommGroup (L x)] [∀ x, NormedSpace ℝ (L x)] [∀ x, NormedSpace ℂ (L x)]
-    [∀ x, IsScalarTower ℝ ℂ (L x)] [FiberBundle ℂ L] [VectorBundle ℝ ℂ L]
-    {Ψ : TotalSpace ℂ L → X} {x : S} {s y : L x} {z : ℂ}
-    (hy : z • s = y) (hΨ : MDifferentiableAt (I.prod 𝓘(ℝ, ℂ)) I' Ψ ⟨x, y⟩) (a : ℂ) :
-    (mfderiv 𝓘(ℝ, ℂ) I' (fun a : ℂ ↦ Ψ ⟨x, a • s⟩) z a : V) =
-      mfderiv (I.prod 𝓘(ℝ, ℂ)) I' Ψ ⟨x, y⟩
-        (mfderiv 𝓘(ℝ, L x) (I.prod 𝓘(ℝ, ℂ)) (TotalSpace.mk x) y (a • s)) := by
-  subst hy
-  let A : ℂ →L[ℝ] L x := (ContinuousLinearMap.toSpanSingleton ℂ s).restrictScalars ℝ
-  have hA : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, L x) (fun a : ℂ ↦ a • s) z A :=
-    A.hasFDerivAt.hasMFDerivAt
-  have hι := (TauCeti.Manifold.contMDiff_totalSpaceMk (𝕜 := ℝ) (IB := I) (n := 1) (F := ℂ)
-    (E := L) x).mdifferentiable one_ne_zero (z • s)
-  exact DFunLike.congr_fun (hΨ.hasMFDerivAt.comp z (hι.hasMFDerivAt.comp z hA)).mfderiv a
 
 namespace IsNormalDiscTube
 
@@ -485,8 +481,8 @@ theorem mono
     IsNormalDiscTube f J hn hdim hJ Ψ R' where
   pos := hR'
   apply_zero := h.apply_zero
-  injOn := h.injOn.mono fun _ hv ↦ hv.trans_le hR
-  isLocalDiffeomorphOn v := h.isLocalDiffeomorphOn ⟨v, v.property.trans_le hR⟩
+  injOn := h.injOn.mono (normalDiscBundle_mono hR)
+  isLocalDiffeomorphOn v := h.isLocalDiffeomorphOn ⟨v, normalDiscBundle_mono hR v.property⟩
   mfderiv_zero := h.mfderiv_zero
   isPseudoholomorphicAt_smul x s hs z hz :=
     h.isPseudoholomorphicAt_smul x s hs z (ball_subset_ball hR hz)
@@ -609,7 +605,9 @@ theorem injective_mfderiv_smul
   have hs0 := ne_zero_of_norm_normalRepresentative_eq_one hs
   have hΨ := h.isLocalDiffeomorphOn ⟨_, (mk_smul_mem_normalDiscBundle hJg hs).2 hz⟩
   intro a b hab
-  have hd := mfderiv_smul_apply rfl (hΨ.mdifferentiableAt one_ne_zero)
+  have hΨd := hΨ.mdifferentiableAt one_ne_zero
+  have hd (a : ℂ) := (hΨd.comp_totalSpaceMk.mfderiv_smul_apply_eq_fiberDeriv rfl a).trans
+    (DFunLike.congr_fun hΨd.fiberDeriv_eq_mfderiv_comp (a • s))
   exact smul_left_injective ℂ hs0 (TauCeti.Manifold.injective_mfderiv_totalSpaceMk x (z • s)
     ((hΨ.isInvertible_mfderiv one_ne_zero).injective ((hd a).symm.trans (hab.trans (hd b)))))
 
@@ -639,8 +637,9 @@ theorem mfderiv_smul_zero
     (I := I) (F := ℂ) (N := (JN).Fiber) x (a • s)
   -- The tangent spaces of `X` at `Ψ(0 s)`, `Ψ 0_x` and `f x`, three expressions for one point, are
   -- all the model space `V`, in which these equalities are taken.
-  refine (mfderiv_smul_apply (zero_smul ℂ s) hΨ a).trans ((congrArg _ hZ.symm).trans
-    ((h.mfderiv_zero x 0 (a • s)).trans ?_))
+  refine (hΨ.comp_totalSpaceMk.mfderiv_smul_apply_eq_fiberDeriv (zero_smul ℂ s) a).trans
+    ((DFunLike.congr_fun (hΨ.fiberDeriv_eq_mfderiv_comp (b := x) (x := 0)) (a • s)).trans
+      ((congrArg _ hZ.symm).trans ((h.mfderiv_zero x 0 (a • s)).trans ?_)))
   rw [map_zero]
   exact zero_add _
 
@@ -694,7 +693,8 @@ theorem existsUnique_mem_image_disc
 
 /-- **The projection of the tube to the submanifold.** For a continuous Riemannian metric, the
 bundle projection `N → S`, read through `Ψ`, is a `C¹` map from the tube to `S` with surjective
-differentials. Its fibres in the tube are the normal discs, by `image_smul_ball`. -/
+differentials. Its fibre over `x` in the tube is the image of the fibre at `x` of the disc bundle;
+where `J` is orthogonal at `f x`, this is the normal disc at `x`, by `image_smul_ball`. -/
 theorem exists_projection [Nonempty S]
     [IsContMDiffRiemannianBundle I' 0 V (fun y : X ↦ TangentSpace I' y)]
     {Ψ : letI := f.normalSpaceFiberBundle hn hdim
@@ -765,14 +765,16 @@ theorem exists_isOpen_foliation [I.Boundaryless] [I'.Boundaryless] [CompactSpace
   obtain ⟨g, hg⟩ := J.exists_contMDiffRiemannianMetric_compatible (n := ⊤)
   let : RiemannianBundle (fun y : X ↦ TangentSpace I' y) := ⟨g.toRiemannianMetric⟩
   have hJg (x : S) (u v : TangentSpace I' (f x)) :
-      inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v := hg _ u v
+      inner ℝ (J (f x) u) (J (f x) v) = inner ℝ u v :=
+    -- the inner product of this `RiemannianBundle` is the metric `g` by definition
+    hg _ u v
   have : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
   have hdim : finrank ℝ ℂ = finrank ℝ V - finrank ℝ E := by simp [hcodim]
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   obtain ⟨Ψ, R, h⟩ := exists_isNormalDiscTube (hn := hn) (hdim := hdim) (hJ := hJ) hJg
-  choose s hs using fun x ↦ exists_norm_normalRepresentative_eq_one (f := f) (J := J) (hn := hn)
-    (hdim := hdim) (hJ := hJ) (x := x)
+  choose s hs using fun x ↦ exists_norm_normalRepresentative_fiberEquiv_eq_one (f := f) (J := J)
+    (hn := hn) (hdim := hdim) (hJ := hJ) (x := x)
   obtain ⟨p, hpΨ, hp, hps⟩ := h.exists_projection
   refine ⟨_, h.isOpen_image, h.range_subset_image, p, hp, hps, R, h.pos, fun x a ↦ Ψ ⟨x, a • s x⟩,
     fun x ↦ ?_, fun x ↦ h.isEmbedding_domRestrict_smul (hJg x) (hs x),

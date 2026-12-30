@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Normal.Embedding
-import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.SelfIntersection
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Basic
 
 /-!
 # Pseudoholomorphic normal discs around an embedded pseudoholomorphic curve
