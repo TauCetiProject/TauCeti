@@ -85,25 +85,46 @@ theorem chartWeight_def (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) �
         (-dimDivRank 𝕜 m)) := (rfl)
 
 /-- The triangular density is finite everywhere. -/
-theorem chartWeight_lt_top (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
+@[simp] theorem chartWeight_lt_top (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
     chartWeight A < ⊤ :=
   ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top
 
+/-- On a triangular Gram matrix with nonzero diagonal in the triangular factor, the
+determinant weight of the invariant measure shifts each exponent by `-dimDivRank 𝕜 m`. -/
+theorem weighted_vectorPower_lowerGram
+    {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
+    (hd : ∀ i, RCLike.re ((A : Matrix (Fin m) (Fin m) 𝕜) i i) ≠ 0) (s : Fin m → ℂ) :
+    (ENNReal.ofReal (RCLike.re (lowerGram A : Matrix (Fin m) (Fin m) 𝕜).det ^
+      (-dimDivRank 𝕜 m))).toReal • vectorPower s (lowerGram A) =
+      ∏ i, Complex.exp (2 * (s i + ↑(-dimDivRank 𝕜 m)) *
+        Real.log (RCLike.re ((A : Matrix (Fin m) (Fin m) 𝕜) i i))) := by
+  have hpos : 0 < RCLike.re (lowerGram A : Matrix (Fin m) (Fin m) 𝕜).det := by
+    rw [← leadingMinor_last]
+    exact leadingMinor_pos (posDef_lowerGram hd) _
+  have hw : (↑(RCLike.re (lowerGram A : Matrix (Fin m) (Fin m) 𝕜).det ^
+      (-dimDivRank 𝕜 m) : ℝ) : ℂ) =
+      vectorPower (fun _ ↦ ↑(-dimDivRank 𝕜 m)) (lowerGram A) := by
+    rw [vectorPower_const, Real.rpow_def_of_pos hpos, Complex.ofReal_exp, Complex.ofReal_mul,
+      mul_comm]
+  rw [ENNReal.toReal_ofReal (Real.rpow_nonneg hpos.le _), Complex.real_smul, hw,
+    mul_comm, ← vectorPower_add, vectorPower_lowerGram hd]
+  simp only [Pi.add_apply]
+
 variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+
+/-- For fixed complex exponents, the generalized power is Borel measurable on the
+whole self-adjoint space. -/
+@[fun_prop] theorem measurable_vectorPower (s : Fin m → ℂ) :
+    Measurable (vectorPower (𝕜 := 𝕜) s) := by
+  change Measurable fun X ↦ vectorPower s X
+  simp only [vectorPower_def, leadingMinor_def, Matrix.leadingBlock_eq_submatrix]
+  fun_prop
 
 /-- The invariant density in triangular coordinates is measurable. -/
 @[fun_prop] theorem measurable_chartWeight :
     Measurable (chartWeight (𝕜 := 𝕜) (m := m)) := by
-  have h : Continuous (lowerGram (𝕜 := 𝕜) (m := m)) :=
-    continuous_iff_continuousAt.mpr fun A ↦ (hasFDerivAt_lowerGram A).continuousAt
-  have hj : Continuous (lowerJacobian (𝕜 := 𝕜) (m := m)) := by
-    change Continuous fun A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦ lowerJacobian A
-    simp only [lowerJacobian_def]
-    exact continuous_const.mul (continuous_finsetProd _ fun i _ ↦
-      (RCLike.continuous_re.comp (continuous_subtypeVal.matrix_elem i i)).pow _)
-  exact hj.measurable.ennreal_ofReal.mul
-    (((RCLike.continuous_re.comp (continuous_subtypeVal.comp h).matrix_det).measurable.pow_const
-      _).ennreal_ofReal)
+  unfold chartWeight
+  fun_prop
 
 /-- On the positive-diagonal chart, `lowerGram` pushes coordinate volume weighted by
 `chartWeight` forward to the invariant measure on the positive definite cone. -/
@@ -111,7 +132,7 @@ theorem measurePreserving_lowerGram :
     MeasurePreserving lowerGram
       (((coordVolume 𝕜 m).restrict (lowerChart 𝕜 m)).withDensity chartWeight) (invMeasure 𝕜 m) := by
   have hg : Measurable (lowerGram (𝕜 := 𝕜) (m := m)) :=
-    (continuous_iff_continuousAt.mpr fun A ↦ (hasFDerivAt_lowerGram A).continuousAt).measurable
+    continuous_lowerGram.measurable
   refine ⟨hg, Measure.ext_of_lintegral _ fun f hf ↦ ?_⟩
   rw [lintegral_map hf hg, lintegral_withDensity_eq_lintegral_mul _
     (g := fun A ↦ f (lowerGram A)) measurable_chartWeight (hf.comp hg),

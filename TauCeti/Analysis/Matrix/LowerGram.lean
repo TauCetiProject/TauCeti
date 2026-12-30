@@ -101,6 +101,11 @@ theorem hasFDerivAt_lowerGram (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fi
     HasFDerivAt lowerGram (lowerGramPolar A) A := by
   simpa using lowerGramPolar.hasFDerivAt_inv_two_smul_apply_self_of_symm lowerGramPolar_comm A
 
+/-- The triangular Gram map is continuous on the whole self-adjoint space. -/
+@[fun_prop] theorem continuous_lowerGram :
+    Continuous (lowerGram (𝕜 := 𝕜) (m := m)) :=
+  continuous_iff_continuousAt.mpr fun A ↦ (hasFDerivAt_lowerGram A).continuousAt
+
 /-- The Fréchet derivative of `lowerGram` at `A` is `lowerGramPolar A`. -/
 @[simp]
 theorem fderiv_lowerGram (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
@@ -121,6 +126,13 @@ theorem lowerJacobian_def (A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m)
     lowerJacobian A = 2 ^ m * ∏ i : Fin m, RCLike.re ((A : Matrix (Fin m) (Fin m) 𝕜) i i) ^
       (1 + finrank ℝ 𝕜 * (m - 1 - (i : ℕ))) :=
   (rfl)
+
+/-- The triangular Jacobian is continuous, including at singular triangular matrices. -/
+@[fun_prop] theorem continuous_lowerJacobian :
+    Continuous (lowerJacobian (𝕜 := 𝕜) (m := m)) := by
+  unfold lowerJacobian
+  exact continuous_const.mul (continuous_finsetProd _ fun i _ ↦
+    (RCLike.continuous_re.comp (continuous_subtypeVal.matrix_elem i i)).pow _)
 
 /-- The Jacobian is positive at the codes with positive diagonal. -/
 theorem lowerJacobian_pos {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}

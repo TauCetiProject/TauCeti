@@ -88,27 +88,6 @@ private theorem diagKernel_eq (i : Fin m) (z : ℂ) {t : ℝ} (ht : 0 < t) :
   push_cast
   ring
 
--- Absorb the density of the invariant measure into the common shift of the exponents.
-private theorem weighted_vectorPower_lowerGram
-    {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
-    (hA : A ∈ lowerChart 𝕜 m) (s : Fin m → ℂ) :
-    (ENNReal.ofReal (RCLike.re (lowerGram A : Matrix (Fin m) (Fin m) 𝕜).det ^
-      (-dimDivRank 𝕜 m))).toReal • vectorPower s (lowerGram A) =
-      ∏ i, Complex.exp (2 * (s i + ↑(-dimDivRank 𝕜 m)) *
-        Real.log (RCLike.re ((A : Matrix (Fin m) (Fin m) 𝕜) i i))) := by
-  have hd := fun i ↦ ((mem_lowerChart.mp hA) i).ne'
-  have hpos : 0 < RCLike.re (lowerGram A : Matrix (Fin m) (Fin m) 𝕜).det := by
-    rw [← leadingMinor_last]
-    exact leadingMinor_pos (posDef_lowerGram hd) _
-  have hw : (↑(RCLike.re (lowerGram A : Matrix (Fin m) (Fin m) 𝕜).det ^
-      (-dimDivRank 𝕜 m) : ℝ) : ℂ) =
-      vectorPower (fun _ ↦ ↑(-dimDivRank 𝕜 m)) (lowerGram A) := by
-    rw [vectorPower_const, Real.rpow_def_of_pos hpos, Complex.ofReal_exp, Complex.ofReal_mul,
-      mul_comm]
-  rw [ENNReal.toReal_ofReal (Real.rpow_nonneg hpos.le _), Complex.real_smul, hw,
-    mul_comm, ← vectorPower_add, vectorPower_lowerGram hd]
-  simp only [Pi.add_apply]
-
 private def gammaPullback (s : Fin m → ℂ) :=
   (lowerChart 𝕜 m).indicator fun A ↦
     (chartWeight A).toReal • ((etr (lowerGram A) : ℂ) * vectorPower s (lowerGram A))
@@ -132,6 +111,7 @@ private theorem gammaPullback_eq (s : Fin m → ℂ) (x : SelfAdjointCoordinates
   refine congrFun (indicator_congr ?_) x
   intro y hy
   have ha : selfAdjointCoordinates.symm y ∈ lowerChart 𝕜 m := hy
+  have hd := fun i ↦ ((mem_lowerChart.mp ha) i).ne'
   have hx : ∀ i, 0 < y.1 i := by simpa [mem_lowerChart] using ha
   have htrace : etr (lowerGram (selfAdjointCoordinates.symm y)) =
       Real.exp (-(∑ ij, ‖y.2 ij‖ ^ 2)) * ∏ i, Real.exp (-(y.1 i) ^ 2) := by
@@ -142,7 +122,7 @@ private theorem gammaPullback_eq (s : Fin m → ℂ) (x : SelfAdjointCoordinates
     rw [ENNReal.toReal_ofReal (lowerJacobian_pos ha).le]
     simp [lowerJacobian_def]
   simp only [Function.comp_apply, chartWeight_def, ENNReal.toReal_mul,
-    mul_smul, ← mul_smul_comm, weighted_vectorPower_lowerGram ha, htrace, hjac,
+    mul_smul, ← mul_smul_comm, weighted_vectorPower_lowerGram hd, htrace, hjac,
     Finset.prod_apply, p]
   rw [Finset.prod_congr rfl (fun i _ ↦ diagKernel_eq (𝕜 := 𝕜) i (s i) (hx i))]
   simp only [Complex.real_smul, coe_selfAdjointCoordinates_symm_apply_diag, RCLike.ofReal_re,
@@ -166,7 +146,6 @@ theorem integral_vectorPower {s : Fin m → ℂ}
         (ae_of_all _ chartWeight_lt_top)]
     · exact (integral_indicator (isOpen_lowerChart 𝕜 m).measurableSet).symm
     · apply Measurable.aestronglyMeasurable
-      simp only [vectorPower_def, leadingMinor_def, Matrix.leadingBlock_eq_submatrix]
       fun_prop
   have he : MeasurableEmbedding (selfAdjointCoordinates (n := m) (𝕜 := 𝕜)).symm :=
     selfAdjointCoordinates.symm.toHomeomorph.measurableEmbedding
