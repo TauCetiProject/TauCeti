@@ -234,12 +234,11 @@ theorem IsInnerCorrection.map_baseChange {S T : Type*} [CommRing S] [Algebra R S
       abel
     | tmul t l =>
       have hl := congrArg (Algebra.TensorProduct.map g (AlgHom.id R A)) (hb.conj_apply h (1 ⊗ₜ l))
-      rw [hg, map_baseChange_apply, map_add, map_baseChange_apply, hg, Ring.lie_def, map_sub,
-        map_mul, map_mul, hg, ← Ring.lie_def, Algebra.TensorProduct.map_tmul, map_one,
-        AlgHom.id_apply] at hl
+      simp only [hg, map_baseChange_apply, map_add, map_sub, map_mul, Ring.lie_def,
+        Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply] at hl
       have ht : t ⊗ₜ[R] l = t • ((1 : T) ⊗ₜ[R] l) := by simp [TensorProduct.smul_tmul']
-      rw [ht, map_smul, hsmul, hl, hsmul, map_smul, Ring.lie_def, Ring.lie_def, mul_smul_comm,
-        smul_mul_assoc, smul_add, smul_sub]
+      simp only [ht, map_smul, hsmul, hl, Ring.lie_def, mul_smul_comm, smul_mul_assoc, smul_add,
+        smul_sub]
   · rw [hb.apply_mul, map_add, hg]
 
 /-- **Corrections of a convergent series.** Let `H` act on `A` by continuous automorphisms. If the
