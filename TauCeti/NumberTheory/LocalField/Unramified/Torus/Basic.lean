@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.GaloisModule
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
+public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Lattice
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
@@ -19,7 +21,8 @@ Over a nonarchimedean local field a torus is unramified if it splits over a fini
 unramified extension. We take the extension inside a fixed algebraic closure, so
 that the comparison with inertia uses the same closure as the geometric lattices.
 An unramified splitting field makes every geometric character and cocharacter
-inertia invariant.
+inertia invariant. An unramified torus also splits over the completion `Breve k` of the
+maximal unramified extension.
 -/
 
 public noncomputable section
@@ -111,6 +114,21 @@ theorem of_iso {T' : TorusCommHopfAlgCat k} (e : T ≅ T') : T'.IsUnramified := 
   exact (splitTorusCommHopfAlgProperty L).prop_of_iso
     ((FiniteTypeCommHopfAlgCat.baseChangeFunctor (K := L)).mapIso
       ((torusCommHopfAlgProperty k).ι.mapIso e)) hs
+
+include hT in
+/-- **An unramified torus splits over `Breve k`.** -/
+theorem splitsOver_breve :
+    MultiplicativeType.SplitsOver k (MaxUnramifiedCompletion.Breve k) T.obj.obj := by
+  obtain ⟨L, _, hle, hs⟩ := isUnramified_iff.mp hT
+  let i : L →ₐ[k] MaxUnramifiedCompletion.Breve k :=
+    (Algebra.ofId (MaxUnramifiedCompletion.Unramified k)
+      (MaxUnramifiedCompletion.Breve k)).restrictScalars k |>.comp
+      (IntermediateField.inclusion hle)
+  let := i.toAlgebra
+  have := IsScalarTower.of_algHom i
+  exact span_groupLike_eq_top_of_scalarTower (L := L)
+    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp <|
+      (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp (hs.groupLikeSpanned _ _))
 
 variable {σ : Field.absoluteGaloisGroup k} (hσ : σ ∈ inertiaSubgroup k)
 
