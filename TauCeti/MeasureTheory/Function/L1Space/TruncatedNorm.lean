@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Analysis.Normed.Group.ENorm
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Integrability of the truncated norm
@@ -14,8 +15,9 @@ import TauCeti.Analysis.Normed.Group.ENorm
 For an almost everywhere strongly measurable `f`, finiteness of the truncated integral
 `∫ min (‖f‖, 1) dμ` is the same as integrability of the real function `min (‖f‖, 1)`. This
 truncated integral is the integrability condition for integrals against a Poisson random measure.
-There the measure is integer-valued, so that `f` itself is integrable: only finitely many points of
-the measure lie where `‖f‖ > 1`.
+If moreover the masses of the sets where `‖f‖ > n + 1` are natural numbers, then `f` itself is
+integrable: these masses are finite and decrease to `0`, so one of them is `0`, and `f` is almost
+everywhere bounded.
 
 ## Main results
 
@@ -28,7 +30,7 @@ the measure lie where `‖f‖ > 1`.
 public section
 
 open Filter MeasureTheory Set
-open scoped ENNReal Topology
+open scoped ENNReal
 
 namespace MeasureTheory.AEStronglyMeasurable
 
@@ -48,28 +50,25 @@ theorem integrable_of_integrable_min_norm_one (hf : AEStronglyMeasurable f μ)
     (hnat : ∀ n : ℕ, μ {x | (n : ℝ) + 1 < ‖f x‖} < ∞ → ∃ m : ℕ, μ {x | (n : ℝ) + 1 < ‖f x‖} = m) :
     Integrable f μ := by
   let S (n : ℕ) : Set X := {x | (n : ℝ) + 1 < ‖f x‖}
-  have hS (n : ℕ) : NullMeasurableSet (S n) μ := nullMeasurableSet_lt aestronglyMeasurable_const
-    (continuous_norm.comp_aestronglyMeasurable hf)
-  have hanti : Antitone S := fun m n hmn x (hx : (n : ℝ) + 1 < ‖f x‖) ↦
-    (add_le_add_left (Nat.cast_le.2 hmn) 1).trans_lt hx
-  have hSfin (n : ℕ) : μ (S n) < ∞ := by
-    have hsub : S n ⊆ {x | 1 ≤ min ‖f x‖ 1} := fun x (hx : (n : ℝ) + 1 < ‖f x‖) ↦ by
-      have h1 : 1 ≤ ‖f x‖ := by linarith [n.cast_nonneg (α := ℝ)]
-      exact le_min h1 le_rfl
-    exact (measure_mono hsub).trans_lt (hint.measure_ge_lt_top one_pos)
-  -- The masses of the sets `S n` decrease to `0`, so one of them is less than `1`, hence `0`.
-  have hlim : Tendsto (μ ∘ S) atTop (𝓝 0) := by
-    have hempty : ⋂ n, S n = ∅ := by
-      refine eq_empty_of_forall_notMem fun x hx ↦ ?_
-      obtain ⟨n, hn⟩ := exists_nat_ge ‖f x‖
-      have hxn : (n : ℝ) + 1 < ‖f x‖ := mem_iInter.1 hx n
+  -- The set `A` where the truncated norm is `1` has finite mass and contains every `S n`.
+  let A : Set X := {x | 1 ≤ min ‖f x‖ 1}
+  have hSA (n : ℕ) : S n ⊆ A := fun x (hx : (n : ℝ) + 1 < ‖f x‖) ↦ by
+    have h1 : 1 ≤ ‖f x‖ := by linarith [n.cast_nonneg (α := ℝ)]
+    exact le_min h1 le_rfl
+  have hA : μ A < ∞ := hint.measure_ge_lt_top one_pos
+  have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hA.ne
+  -- So the masses of the sets `S n` tend to `0`, and one of them is less than `1`, hence `0`.
+  obtain ⟨n, hn⟩ := (((tendsto_measure_dist_ge_atTop (hf.restrict (s := A)) 0).comp
+    tendsto_natCast_atTop_atTop).eventually_lt_const one_pos).exists
+  replace hn : μ (S n) < 1 := by
+    rw [← Measure.restrict_eq_self μ (hSA n)]
+    have hsub : S n ⊆ {x | (n : ℝ) ≤ dist (f x) 0} := fun x (hx : (n : ℝ) + 1 < ‖f x‖) ↦ by
+      rw [mem_ofPred_eq, dist_zero_right]
       linarith
-    simpa only [hempty, measure_empty] using
-      tendsto_measure_iInter_atTop hS hanti ⟨0, (hSfin 0).ne⟩
-  obtain ⟨n, hn⟩ := (hlim.eventually_lt_const one_pos).exists
-  obtain ⟨m, hm⟩ := hnat n (hSfin n)
+    exact (measure_mono hsub).trans_lt hn
+  obtain ⟨m, hm⟩ := hnat n ((measure_mono (hSA n)).trans_lt hA)
   have hSn : μ (S n) = 0 := by
-    rw [Function.comp_apply, hm, Nat.cast_lt_one] at hn
+    rw [hm, Nat.cast_lt_one] at hn
     rw [hm, hn, Nat.cast_zero]
   -- So `‖f‖ ≤ n + 1` almost everywhere, and then `‖f‖ ≤ (n + 1) min (‖f‖, 1)`.
   refine (hint.const_mul ((n : ℝ) + 1)).mono_eNorm hf ?_

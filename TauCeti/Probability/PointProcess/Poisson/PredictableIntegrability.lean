@@ -13,7 +13,7 @@ import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 import TauCeti.Probability.Process.Predictable.Field
 
 /-!
-# Integrability of predictable integrands against a Poisson random measure
+# Integrability of random integrands against a Poisson random measure
 
 Let `N` be a Poisson random measure on `ℝ≥0 × E` of intensity `ds ⊗ ν` relative to a filtration
 `ℱ`, with `ν` σ-finite, and let `h` be an integrand with values in a seminormed group. It is assumed
@@ -30,29 +30,41 @@ integrable against `N` over `(0, t] × U`, for a measurable set `U` of marks, as
 
 For a deterministic integrand this is one half of the integrability dichotomy
 `TauCeti.Probability.IsPoissonRandomMeasure.integrable_dichotomy`. For a random one the condition
-depends on the sample point, and it is imposed on the sample points one by one. In particular every
-strongly predictable integrand is almost surely integrable over `(0, t] × U` if `ν U < ∞`. For these
-statements about `(0, t] × U` only `1_U h` has to be strongly predictable; nothing is assumed about
-`h` at the marks outside `U`.
+depends on the sample point, and it is imposed on the sample points one by one. Only `1_U h` has to
+be strongly predictable; nothing is assumed about `h` at the marks outside `U`.
 
-If the truncated integral has a finite mean, then the part of `h` of norm at most `1` is integrable
-by the compensation formula, and `N` gives a finite mass to the set where `‖h‖ > 1`. The masses of
-the sets where `‖h‖ > n + 1` are then natural numbers which decrease to `0`, so one of them is `0`,
-and `h` is bounded almost everywhere for `N`. In general, `h` is switched off when its truncated
-integral exceeds a level, which can be done without looking into the future.
+If `ν U < ∞`, then neither the filtration nor the σ-finiteness of `ν` is needed: `h` is almost
+surely integrable over `(0, t] × U` as soon as `1_U h` is jointly strongly measurable. The same
+holds for a Poisson random measure on any measurable space and a set of finite intensity.
+
+All of this rests on one observation. If `min (‖h‖, 1)` is almost surely integrable against `N`,
+then almost surely `N` gives finite masses to the sets where `‖h‖ > n + 1`. These masses are almost
+surely natural numbers, and they decrease to `0`, so one of them is `0`, and `h` is bounded almost
+everywhere for `N`. On a set of finite intensity `min (‖h‖, 1)` is almost surely integrable since it
+is bounded. If the truncated integral has a finite mean, then `min (‖h‖, 1)` is almost surely
+integrable by the compensation formula. In general, `h` is switched off when its truncated integral
+exceeds a level, which can be done without looking into the future.
 
 ## Main results
 
-The following are in the namespace `TauCeti.Probability.IsFilteredPoissonRandomMeasure`.
+The following are in the namespace `TauCeti.Probability.IsPoissonRandomMeasure`. In them `h` is
+jointly strongly measurable where it is used.
 
-In all of them `h`, or `1_U h`, is strongly predictable.
+* `ae_integrable_of_ae_integrable_min_norm_one`: if `min (‖h‖, 1)` is almost surely integrable
+  against `N`, then so is `h`.
+* `ae_integrableOn_of_stronglyMeasurable_uncurry`: `h` is almost surely integrable against `N` over
+  a set of finite intensity.
+* `ae_forall_integrableOn_Ioc_prod_of_stronglyMeasurable`: if `ν U < ∞`, then almost surely `h` is
+  integrable over `(0, t] × U` against `N`, for all `t` at once.
+
+The following are in the namespace `TauCeti.Probability.IsFilteredPoissonRandomMeasure`. In them
+`h`, or `1_U h`, is strongly predictable.
 
 * `ae_integrable_of_lintegral_min_ne_top`: if `𝔼 ∫ min (‖h‖, 1) ds dν < ∞`, then `h` is almost
   surely integrable against `N`.
 * `ae_forall_integrableOn_of_lintegral_min_lt_top`: almost surely, for every `t` with
   `∫_{(0,t] × U} min (‖h‖, 1) ds dν < ∞`, the integrand `h` is integrable over `(0, t] × U` against
   `N`.
-* `ae_forall_integrableOn`: the case `ν U < ∞`.
 
 ## References
 
@@ -67,6 +79,65 @@ open Filter MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Probability
+
+namespace IsPoissonRandomMeasure
+
+variable {Ω X G : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [SeminormedAddGroup G]
+  {P : Measure Ω} {N : Ω → Measure X} {Λ : Measure X} {h : Ω → X → G}
+
+/-- Let `N` be a Poisson random measure with σ-finite intensity, and let the random integrand `h` be
+jointly strongly measurable. If `min (‖h‖, 1)` is almost surely integrable against `N`, then so is
+`h`. -/
+theorem ae_integrable_of_ae_integrable_min_norm_one [SigmaFinite Λ]
+    (hN : IsPoissonRandomMeasure P N Λ) (hh : StronglyMeasurable (Function.uncurry h))
+    (hmin : ∀ᵐ ω ∂P, Integrable (fun x ↦ min ‖h ω x‖ 1) (N ω)) :
+    ∀ᵐ ω ∂P, Integrable (h ω) (N ω) := by
+  have hnat (n : ℕ) := hN.ae_exists_apply_prodMk_preimage_eq_natCast
+    (C := {q : Ω × X | (n : ℝ) + 1 < ‖h q.1 q.2‖})
+    (measurableSet_lt measurable_const (continuous_norm.comp_stronglyMeasurable hh).measurable)
+  filter_upwards [hmin, ae_all_iff.2 hnat] with ω h1 h2
+  exact (hh.comp_measurable measurable_prodMk_left).aestronglyMeasurable
+    |>.integrable_of_integrable_min_norm_one h1 h2
+
+/-- A random integrand `h` is almost surely integrable against a Poisson random measure over a
+measurable set `A` of finite intensity, if `1_A h` is jointly strongly measurable. The intensity
+need not be σ-finite, and `h` need not be predictable. -/
+theorem ae_integrableOn_of_stronglyMeasurable_uncurry (hN : IsPoissonRandomMeasure P N Λ)
+    {A : Set X} (hA : MeasurableSet A) (hΛA : Λ A ≠ ∞)
+    (hh : StronglyMeasurable (Function.uncurry fun ω ↦ A.indicator (h ω))) :
+    ∀ᵐ ω ∂P, IntegrableOn (h ω) A (N ω) := by
+  have : IsFiniteMeasure (Λ.restrict A) := isFiniteMeasure_restrict.2 hΛA
+  have hmin : ∀ᵐ ω ∂P, Integrable (fun x ↦ min ‖A.indicator (h ω) x‖ 1) ((N ω).restrict A) := by
+    filter_upwards [hN.ae_lt_top hA hΛA.lt_top] with ω hω
+    exact (hh.comp_measurable measurable_prodMk_left).aestronglyMeasurable.integrable_min_norm_one
+      (setLIntegral_lt_top_of_le_nnreal hω.ne ⟨1, fun _ _ ↦ by simp⟩)
+  filter_upwards [(hN.restrict hA).ae_integrable_of_ae_integrable_min_norm_one hh hmin] with ω hω
+  exact IntegrableOn.congr_fun hω (fun x hx ↦ indicator_of_mem hx _) hA
+
+/-- Let `N` be a Poisson random measure of intensity `ds ⊗ ν`, and let `U` be a measurable set of
+marks with `ν U < ∞`. If `1_U h` is jointly strongly measurable, then `h` is almost surely
+integrable over `(0, t] × U` against `N`, for all times `t` at once. The measure `ν` need not be
+σ-finite, and `h` need not be predictable. -/
+theorem ae_forall_integrableOn_Ioc_prod_of_stronglyMeasurable {E : Type*} [MeasurableSpace E]
+    {N : Ω → Measure (ℝ≥0 × E)} {ν : Measure E} {h : ℝ≥0 → Ω → E → G} {U : Set E}
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν))
+    (hh : StronglyMeasurable fun p : (ℝ≥0 × Ω) × E ↦ U.indicator (h p.1.1 p.1.2) p.2)
+    (hU : MeasurableSet U) (hνU : ν U ≠ ∞) :
+    ∀ᵐ ω ∂P, ∀ t, IntegrableOn (fun p ↦ h p.1 ω p.2) (Ioc 0 t ×ˢ U) (N ω) := by
+  have hn (n : ℕ) : ∀ᵐ ω ∂P, IntegrableOn (fun p ↦ h p.1 ω p.2) (Ioc 0 (n : ℝ≥0) ×ˢ U) (N ω) := by
+    refine hN.ae_integrableOn_of_stronglyMeasurable_uncurry (measurableSet_Ioc.prod hU)
+      (nnvolume.prod_Ioc_prod_lt_top ν hνU 0 n).ne ?_
+    have hm : Measurable fun q : Ω × (ℝ≥0 × E) ↦ ((q.2.1, q.1), q.2.2) := by fun_prop
+    convert (hh.comp_measurable hm).indicator
+      ((measurable_fst.comp measurable_snd) (measurableSet_Ioc (a := 0) (b := (n : ℝ≥0)))) using 1
+    ext q
+    by_cases h1 : q.2.1 ∈ Ioc 0 (n : ℝ≥0) <;> by_cases h2 : q.2.2 ∈ U <;>
+      simp [Function.uncurry, indicator, h1, h2, -mem_Ioc]
+  filter_upwards [ae_all_iff.2 hn] with ω hω t
+  obtain ⟨n, hn⟩ := exists_nat_ge t
+  exact (hω n).mono_set (prod_mono (Ioc_subset_Ioc_right hn) subset_rfl)
+
+end IsPoissonRandomMeasure
 
 namespace IsFilteredPoissonRandomMeasure
 
@@ -90,12 +161,8 @@ theorem ae_integrable_of_lintegral_min_ne_top (hN : IsFilteredPoissonRandomMeasu
     (h := fun s ω z ↦ min ‖h s ω z‖ 1)
     ((hh'.measurable.min measurable_const).stronglyMeasurable) .univ
     (by simpa only [Measure.restrict_univ, eNorm_min_norm_one] using hfin)
-  have hnat (n : ℕ) := hN.isPoissonRandomMeasure.ae_exists_apply_prodMk_preimage_eq_natCast
-    (C := {q : Ω × (ℝ≥0 × E) | (n : ℝ) + 1 < ‖h q.2.1 q.1 q.2.2‖})
-    (measurableSet_lt measurable_const (continuous_norm.comp_stronglyMeasurable hm).measurable)
-  filter_upwards [hmin, ae_all_iff.2 hnat] with ω h1 h2
-  exact (hm.comp_measurable measurable_prodMk_left).aestronglyMeasurable
-    |>.integrable_of_integrable_min_norm_one (integrableOn_univ.1 h1) h2
+  exact hN.isPoissonRandomMeasure.ae_integrable_of_ae_integrable_min_norm_one hm
+    (hmin.mono fun ω hω ↦ integrableOn_univ.1 hω)
 
 open Classical in
 /-- Let `h` be strongly predictable, and let `g` be a predictable field with `g² = min (‖h‖, 1)`. If
@@ -165,20 +232,6 @@ theorem ae_forall_integrableOn_of_lintegral_min_lt_top (hN : IsFilteredPoissonRa
   have hp' : p.1 ∈ Ioc 0 (n : ℝ≥0) ∧ ν.fieldEnergy g p.1 ω ≤ c :=
     ⟨⟨hp.1.1, hp.1.2.trans hn⟩, (ν.monotone_fieldEnergy g ω hp.1.2).trans hc.le⟩
   simp only [ite_eq_left hp', indicator_of_mem hp.2]
-
-/-- Let `N` be a Poisson random measure relative to `ℱ` whose mark measure `ν` is σ-finite, and let
-`U` be a measurable set of marks with `ν U < ∞`. If `1_U h` is strongly measurable for the product
-of the predictable σ-algebra with that of `E`, then `h` is almost surely integrable over
-`(0, t] × U` against `N`, for all times `t` at once. -/
-theorem ae_forall_integrableOn (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
-    (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
-      fun p : (ℝ≥0 × Ω) × E ↦ U.indicator (h p.1.1 p.1.2) p.2) (hU : MeasurableSet U)
-    (hνU : ν U ≠ ∞) :
-    ∀ᵐ ω ∂P, ∀ t, IntegrableOn (fun p ↦ h p.1 ω p.2) (Ioc 0 t ×ˢ U) (N ω) := by
-  filter_upwards [hN.ae_forall_integrableOn_of_lintegral_min_lt_top hh hU] with ω hω t
-  refine hω t (setLIntegral_lt_top_of_le_nnreal
-    (nnvolume.prod_Ioc_prod_lt_top ν hνU 0 t).ne ⟨1, fun p _ ↦ ?_⟩)
-  simp
 
 end IsFilteredPoissonRandomMeasure
 
