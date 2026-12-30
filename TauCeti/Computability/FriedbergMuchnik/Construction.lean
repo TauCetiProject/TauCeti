@@ -10,6 +10,8 @@ public import TauCeti.Computability.Primrec.Pairing
 public import TauCeti.Computability.Priority.Initialization
 public import TauCeti.Computability.SingleOracle.Stage
 import TauCeti.Computability.Primrec.Bitwise
+import TauCeti.Computability.Primrec.List
+import TauCeti.Data.List.Range
 import Mathlib.Data.List.MinMax
 
 /-!
@@ -206,37 +208,30 @@ private theorem candRun_eq_some_iff {st : State} {s k : ℕ} {d : Code.Halt} :
 
 /-- **Least-priority attention.** Search `k < s` for the least priority requiring attention. -/
 def attention (st : State) (s : ℕ) : Option (ℕ × Code.Halt) :=
-  ((List.range s).find? fun k => (candRun st s k).isSome).bind fun k =>
-    (candRun st s k).map (k, ·)
+  (List.range s).findSome? fun k => (candRun st s k).map (k, ·)
 
 /-- `attention st s = some (k, d)` iff `k` is the least priority requiring attention at `s`. -/
 theorem attention_eq_some_iff {st : State} {s k : ℕ} {d : Code.Halt} :
     attention st s = some (k, d) ↔
       RequiresAttention st s k d ∧ ∀ j < k, ∀ d', ¬RequiresAttention st s j d' := by
-  simp only [attention, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq,
-    List.find?_range_eq_some, List.mem_range, Bool.not_eq_eq_eq_not, Bool.not_true,
-    Option.isSome_eq_false_iff, Option.isNone_iff_eq_none]
+  simp only [attention, List.findSome?_range_eq_some, Option.map_eq_some_iff, Prod.mk.injEq,
+    Option.map_eq_none_iff]
   refine ⟨?_, fun ⟨hk, hmin⟩ => ?_⟩
-  · rintro ⟨k', ⟨-, -, hmin⟩, d', hd', rfl, rfl⟩
-    refine ⟨candRun_eq_some_iff.mp hd', fun j hj d'' hj' => ?_⟩
-    simpa [candRun_eq_some_iff.mpr hj'] using hmin j hj
-  · have hck : candRun st s k = some d := candRun_eq_some_iff.mpr hk
-    exact ⟨k, ⟨by simp [hck], hk.lt_stage, fun j hj =>
+  · rintro ⟨_, -, ⟨_, hd', rfl, rfl⟩, hmin⟩
+    exact ⟨candRun_eq_some_iff.mp hd', fun j hj d'' hj' => by
+      simpa [candRun_eq_some_iff.mpr hj'] using hmin j hj⟩
+  · exact ⟨k, hk.lt_stage, ⟨d, candRun_eq_some_iff.mpr hk, rfl, rfl⟩, fun j hj =>
       Option.eq_none_iff_forall_not_mem.mpr fun d' hd' =>
-        hmin j hj d' (candRun_eq_some_iff.mp hd')⟩, d, hck, rfl, rfl⟩
+        hmin j hj d' (candRun_eq_some_iff.mp hd')⟩
 
 /-- `attention st s = none` holds iff no priority requires attention. -/
 theorem attention_eq_none_iff {st : State} {s : ℕ} :
     attention st s = none ↔ ∀ k d, ¬RequiresAttention st s k d := by
-  refine ⟨fun h k d hk => ?_, fun h => Option.bind_eq_none_iff.mpr fun k hk => ?_⟩
-  · have hck : candRun st s k = some d := candRun_eq_some_iff.mpr hk
-    have his : ((List.range s).find? fun j => (candRun st s j).isSome).isSome :=
-      List.find?_isSome.mpr ⟨k, List.mem_range.mpr hk.lt_stage, by simp [hck]⟩
-    obtain ⟨j, hj⟩ := Option.isSome_iff_exists.mp his
-    obtain ⟨d', hd'⟩ := Option.isSome_iff_exists.mp (List.find?_range_eq_some.mp hj).1
-    simp [attention, hj, hd'] at h
-  · obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp (List.find?_range_eq_some.mp hk).1
-    exact absurd (candRun_eq_some_iff.mp hd) (h k d)
+  simp only [attention, List.findSome?_eq_none_iff, List.mem_range, Option.map_eq_none_iff]
+  refine ⟨fun h k d hk => ?_, fun h k _ => ?_⟩
+  · have := h k hk.lt_stage
+    simp [candRun_eq_some_iff.mpr hk] at this
+  · exact Option.eq_none_iff_forall_not_mem.mpr fun d hd => h k d (candRun_eq_some_iff.mp hd)
 
 /-- No requirement can receive attention at stage `0`. -/
 @[simp] theorem attention_zero (st : State) : attention st 0 = none := by simp [attention]
@@ -782,7 +777,7 @@ private theorem primrec_candRun :
 theorem primrec_attention : Primrec₂ attention := by
   have hcand : Primrec fun p : (State × ℕ) × ℕ => candRun p.1.1 p.1.2 p.2 :=
     primrec_candRun.comp ((fst.comp fst).pair ((snd.comp fst).pair snd))
-  exact (option_bind (list_find? (list_range.comp snd) (option_isSome.comp hcand).to₂)
+  exact (list_findSome? (list_range.comp snd)
     (option_map hcand ((snd.comp fst).pair snd).to₂).to₂).to₂
 
 private theorem primrec_nextFloor :

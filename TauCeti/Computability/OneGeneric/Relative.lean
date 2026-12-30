@@ -12,7 +12,6 @@ import TauCeti.Computability.Enumeration.Relative.Code
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Jump.Decide
-import TauCeti.Computability.Partrec.FiniteSet
 import TauCeti.Computability.Primrec.List
 
 /-!
@@ -114,25 +113,15 @@ theorem IsOneGenericRelative.isOneGeneric {G Z : Set ℕ} (hG : G.IsOneGenericRe
 candidate string and stage bound from `n`. -/
 private noncomputable def domExtTest (Z : Set ℕ) (q : Code × List Bool) (n : ℕ) :
     Option (List Bool) :=
-  (decode (α := List Bool) n.unpair.1).bind fun τ =>
-    if decide (q.2 <+: τ) && decide (encode τ ∈ q.1.domStage (Code.setAnswers Z) n.unpair.2) then
-      some τ
-    else none
+  (decode (α := List Bool) n.unpair.1).filter fun τ =>
+    decide (q.2 <+: τ) && decide (encode τ ∈ q.1.domStage (Code.setAnswers Z) n.unpair.2)
 
 private theorem domExtTest_eq_some_iff {Z : Set ℕ} {q : Code × List Bool} {n : ℕ}
     {τ : List Bool} :
     domExtTest Z q n = some τ ↔
       decode (α := List Bool) n.unpair.1 = some τ ∧
         q.2 <+: τ ∧ encode τ ∈ q.1.domStage (Code.setAnswers Z) n.unpair.2 := by
-  simp only [domExtTest, Option.bind_eq_some_iff]
-  constructor
-  · rintro ⟨τ', hdec, hcond⟩
-    split_ifs at hcond with hc
-    · obtain ⟨rfl⟩ := Option.some.inj hcond
-      rw [Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq] at hc
-      exact ⟨hdec, hc.1, hc.2⟩
-  · rintro ⟨hdec, hpre, hmem⟩
-    exact ⟨τ, hdec, by simp [hpre, hmem]⟩
+  simp [domExtTest, Option.filter_eq_some_iff]
 
 private theorem computableIn₂_domExtTest (Z : Set ℕ) :
     ComputableIn₂ {Z.oracle} (domExtTest Z) := by
@@ -168,7 +157,8 @@ private theorem computableIn₂_domExtTest (Z : Set ℕ) :
       fun r => congrArg Part.some <| by
         dsimp only
         rw [Bool.cond_eq_ite]
-  exact RecursiveIn.of_eq (hdec.option_bind hcond) fun _ => by simp only [domExtTest]
+  exact RecursiveIn.of_eq (hdec.option_bind hcond) fun p => congrArg Part.some <| by
+    cases h : decode (α := List Bool) p.2.unpair.1 <;> simp [domExtTest, Option.filter, h]
 
 private theorem findDomExt_spec {Z : Set ℕ} {q : Code × List Bool} {τ : List Bool}
     (hτ : τ ∈ Nat.rfindOpt (domExtTest Z q)) :
@@ -180,12 +170,12 @@ private theorem findDomExt_spec {Z : Set ℕ} {q : Code × List Bool} {τ : List
 private theorem findDomExt_dom_iff {Z : Set ℕ} {q : Code × List Bool} :
     (Nat.rfindOpt (domExtTest Z q)).Dom ↔
       ∃ τ, q.2 <+: τ ∧ (Code.eval Z.oracle q.1 (encode τ)).Dom := by
-  rw [Nat.rfindOpt_dom]
   constructor
-  · rintro ⟨n, τ, hn⟩
-    obtain ⟨-, hpre, hmem⟩ := domExtTest_eq_some_iff.1 hn
-    exact ⟨τ, hpre, Code.exists_mem_domStage_setAnswers_iff.1 ⟨n.unpair.2, hmem⟩⟩
+  · intro h
+    obtain ⟨τ, hτ⟩ := Part.dom_iff_mem.1 h
+    exact ⟨τ, findDomExt_spec hτ⟩
   · rintro ⟨τ, hpre, hdom⟩
+    rw [Nat.rfindOpt_dom]
     obtain ⟨s, hs⟩ := Code.exists_mem_domStage_setAnswers_iff.2 hdom
     refine ⟨Nat.pair (encode τ) s, τ, domExtTest_eq_some_iff.2 ?_⟩
     simp [encodek, hpre, hs]
@@ -395,7 +385,7 @@ theorem IsOneGenericRelative.turingReducible_of_isSigma_one {G Z W : Set ℕ}
     (hWD : TuringReducible W.oracle (G.join Z).oracle) :
     TuringReducible W.oracle Z.oracle := by
   classical
-  obtain ⟨c, hc⟩ := Code.exists_code.1 (RecursiveIn.iff_nat.1 hWD)
+  obtain ⟨c, hc⟩ := Code.turingReducible_iff_exists_code.1 hWD
   set S : Set (List Bool) := {σ | ∃ y k, y ∈ W ∧
     Code.AgreesAt (Code.bitAnswers (Z.joinBits σ)) k c (fun _ => 0) y}
   have hno_G : ∀ σ, G.ExtendsBits σ → σ ∉ S := by
@@ -417,8 +407,7 @@ theorem IsOneGenericRelative.turingReducible_of_isSigma_one {G Z W : Set ℕ}
       set σ := (List.range m).map fun z => decide (z ∈ G)
       exact ⟨σ, k, hτ.prefix_map_range (le_max_left _ _), Code.agreesAt_iff.2 ⟨d,
         hrun (Set.extendsBits_map_range G m).join_joinBits (by simp [σ, m]; omega), ho⟩⟩
-  exact isSigma_zero_mem_iff_turingReducible.1
-    (isDelta_one_iff_isSigma_zero.1 (isDelta_iff.2 ⟨hW, isSigma_not_iff.1 hcompl⟩))
+  exact isDelta_one_mem_iff_turingReducible.1 (isDelta_iff.2 ⟨hW, isSigma_not_iff.1 hcompl⟩)
 
 /-- **Existence of a `Σ⁰₁(Z)`-avoiding degree strictly between `Z` and `Z′`** (relativized Shore
 Exercise 5.3.4). -/

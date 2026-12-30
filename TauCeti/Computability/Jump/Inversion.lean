@@ -15,9 +15,9 @@ import TauCeti.Computability.Jump.Decide
 import TauCeti.Computability.OneGeneric.Existence
 import TauCeti.Computability.OneGeneric.Jump
 import TauCeti.Computability.OneGeneric.Relative
-import TauCeti.Computability.Partrec.FiniteSet
 import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
+import TauCeti.Data.List.Range
 
 /-!
 # Friedberg and Shoenfield jump inversion
@@ -33,13 +33,13 @@ so it suffices to code a set of degree `d` into `G` so that `G ⊕ ∅′` recov
 **Shoenfield's theorem** characterizes the jumps of the degrees *below* `0′`: a degree `d ≥ 0′` is
 the jump of a degree `b ≤ 0′` if and only if `d` contains a `Σ⁰₂` set (equivalently, a set c.e. in
 `∅′`). Relativized to any oracle `Z`, every degree `d ≥ Z′` containing a `Σ⁰₂(Z)` set is the jump
-of a degree `b ≤ Z′`. The construction runs computably in
-`∅′` along a monotone `∅′`-computable enumeration `J_s` of `J`: column `i` of `B` follows `i ∈ J_s`
-on the coordinates added past the settling time of the earlier requirements, while each stage tries
-to force the least unsatisfied jump condition `e ∈ B′` using an extension that respects the columns
-below `e`. Because `J_s` is monotone, `J` computes a settling time for each initial segment of
-`J_s`, which lets `J` decide `B′`; conversely, column `i` of `B` is eventually constant with value
-`i ∈ J`, so the Limit Lemma recovers `J` from `B′`.
+of a degree `b ≤ Z′`. The construction runs computably in `Z′` along a monotone `Z′`-computable
+enumeration `J_s` of `J`: column `i` of `B` follows `i ∈ J_s` on the coordinates added past the
+settling time of the earlier requirements, while each stage tries to force the least unsatisfied
+jump condition `e ∈ B′` using an extension that respects the columns below `e`. Because `J_s` is
+monotone, `J` computes a settling time for each initial segment of `J_s`, which lets `J` decide
+`B′`; conversely, column `i` of `B` is eventually constant with value `i ∈ J`, so the Limit Lemma
+recovers `J` from `B′`.
 
 Both hypotheses of Shoenfield's theorem are sharp. Every jump lies above `0′`
 (`TauCeti.SetDegree.zeroJump_le_jump`), so `0 = of ∅` is `Σ⁰₂` yet not a jump. Moreover, `Σ⁰₂`
@@ -240,72 +240,57 @@ private theorem evaln_eq_none_of_tryForce_eq_none {e : ℕ} {σ : List Bool} {F 
       ⟨τ, hτ, fuel, by simp [hd]⟩
   exact Part.toOption_eq_none_iff.1 (by simpa [tryForce] using h) hdom
 
-private theorem primrecRel_mem_list : PrimrecRel fun (l : List ℕ) (x : ℕ) => x ∈ l :=
-  Primrec.eq.exists_mem_list.of_eq fun _ _ => by simp
-
 /-- Search for the least unsatisfied `e < k` for which `tryForce e σ F` succeeds. -/
 private noncomputable def findReq (σ : List Bool) (sat : List ℕ) (F k : ℕ) :
     Option (ℕ × List Bool) :=
-  ((List.range k).find? fun e => !decide (e ∈ sat) && (tryForce e σ F).isSome).bind fun e =>
-    (tryForce e σ F).map (e, ·)
+  (List.range k).findSome? fun e => (if e ∈ sat then none else tryForce e σ F).map (e, ·)
 
 private theorem computableIn_findReq (Z : Set ℕ) :
     ComputableIn {Z.jump.oracle} fun p : ((List Bool × List ℕ) × ℕ) × ℕ =>
       findReq p.1.1.1 p.1.1.2 p.1.2 p.2 := by
   let A := (List Bool × List ℕ) × ℕ
-  let elig (a : A) (e : ℕ) : Bool := !decide (e ∈ a.1.2) && (tryForce e a.1.1 a.2).isSome
-  have helig : ComputableIn₂ {Z.jump.oracle} elig := by
-    have hnotmem : ComputableIn {Z.jump.oracle} fun q : A × ℕ => !decide (q.2 ∈ q.1.1.2) :=
-      (Primrec.not.comp <| primrecRel_mem_list.decide.comp
-        (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd).computableIn
-    have htryArgs : ComputableIn {Z.jump.oracle} fun q : A × ℕ => ((q.2, q.1.1.1), q.1.2) :=
-      (ComputableIn.snd.pair (ComputableIn.fst.comp (ComputableIn.fst.comp ComputableIn.fst))).pair
-        (ComputableIn.snd.comp ComputableIn.fst)
-    have htf : ComputableIn {Z.jump.oracle} fun q : A × ℕ => tryForce q.2 q.1.1.1 q.1.2 :=
-      RecursiveIn.of_eq ((computableIn_tryForce Z).comp htryArgs) fun _ => rfl
-    have htry : ComputableIn {Z.jump.oracle} fun q : A × ℕ => (tryForce q.2 q.1.1.1 q.1.2).isSome :=
-      (Primrec.option_isSome (α := List Bool)).computableIn.comp htf
-    exact RecursiveIn.of_eq (Primrec.and.computableIn.comp (hnotmem.pair htry))
-      fun q => congrArg Part.some <| by cases (!decide (q.2 ∈ q.1.1.2)) <;> rfl
-  have hbind : ComputableIn₂ {Z.jump.oracle} fun (p : A × ℕ) (e : ℕ) =>
-      (tryForce e p.1.1.1 p.1.2).map (e, ·) := by
-    have hargs : ComputableIn {Z.jump.oracle} fun r : (A × ℕ) × ℕ =>
-        ((r.2, r.1.1.1.1), r.1.1.2) :=
-      (ComputableIn.snd.pair
-        (ComputableIn.fst.comp
-          (ComputableIn.fst.comp (ComputableIn.fst.comp ComputableIn.fst)))).pair
-        (ComputableIn.snd.comp (ComputableIn.fst.comp ComputableIn.fst))
-    exact ((computableIn_tryForce Z).comp hargs).option_map
-      (ComputableIn.snd.comp ComputableIn.fst |>.pair ComputableIn.snd)
-  exact helig.list_range_find?.option_bind hbind
+  have hmem : ComputableIn {Z.jump.oracle} fun q : A × ℕ => decide (q.2 ∈ q.1.1.2) :=
+    (List.primrecRel_mem.decide.comp
+      (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd).computableIn
+  have htryArgs : ComputableIn {Z.jump.oracle} fun q : A × ℕ => ((q.2, q.1.1.1), q.1.2) :=
+    (ComputableIn.snd.pair (ComputableIn.fst.comp (ComputableIn.fst.comp ComputableIn.fst))).pair
+      (ComputableIn.snd.comp ComputableIn.fst)
+  have hcand : ComputableIn₂ {Z.jump.oracle} fun (a : A) (e : ℕ) =>
+      (if e ∈ a.1.2 then none else tryForce e a.1.1 a.2).map (e, ·) := by
+    have hstep : Primrec fun r : (Bool × Option (List Bool)) × ℕ =>
+        (cond r.1.1 none r.1.2).map (r.2, ·) :=
+      Primrec.option_map
+        (Primrec.cond (Primrec.fst.comp Primrec.fst) (Primrec.const none)
+          (Primrec.snd.comp Primrec.fst))
+        ((Primrec.snd.comp Primrec.fst).pair Primrec.snd).to₂
+    exact (hstep.computableIn.comp
+      ((hmem.pair ((computableIn_tryForce Z).comp htryArgs)).pair ComputableIn.snd)).of_eq
+      fun q => congrArg Part.some <| by
+        dsimp only
+        by_cases h : q.2 ∈ q.1.1.2 <;> simp [h]
+  exact hcand.list_range_findSome?
 
 private theorem mem_or_tryForce_eq_none_of_findReq_eq_none {σ : List Bool} {sat : List ℕ} {F k : ℕ}
     (h : findReq σ sat F k = none) {e : ℕ} (he : e < k) :
     e ∈ sat ∨ tryForce e σ F = none := by
-  by_contra h'
-  push Not at h'
-  obtain ⟨τ, hτ⟩ := Option.ne_none_iff_exists'.1 h'.2
-  have his : ((List.range k).find? fun i => !decide (i ∈ sat) && (tryForce i σ F).isSome).isSome :=
-    List.find?_isSome.2 ⟨e, List.mem_range.2 he, by simp [h'.1, hτ]⟩
-  obtain ⟨e', he'⟩ := Option.isSome_iff_exists.1 his
-  have hcond := (List.find?_range_eq_some.1 he').1
-  rw [Bool.and_eq_true, Option.isSome_iff_exists] at hcond
-  obtain ⟨τ', hτ'⟩ := hcond.2
-  simp [findReq, he', hτ'] at h
+  simp only [findReq, List.findSome?_eq_none_iff, List.mem_range, Option.map_eq_none_iff] at h
+  by_cases hm : e ∈ sat
+  · exact Or.inl hm
+  · exact Or.inr (by simpa [hm] using h e he)
 
 private theorem spec_of_findReq_eq_some {σ : List Bool} {sat : List ℕ} {F k e : ℕ} {τ : List Bool}
     (h : findReq σ sat F k = some (e, τ)) :
     e < k ∧ e ∉ sat ∧ tryForce e σ F = some τ ∧
       ∀ e' < e, e' ∈ sat ∨ tryForce e' σ F = none := by
-  simp only [findReq, Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
-  obtain ⟨w, hfind, τ', htry, heq1, heq2⟩ := h
+  simp only [findReq, List.findSome?_range_eq_some, Option.map_eq_some_iff, Prod.mk.injEq,
+    Option.map_eq_none_iff] at h
+  obtain ⟨_, he, ⟨_, hcand, heq1, heq2⟩, hmin⟩ := h
   subst heq1 heq2
-  obtain ⟨hcond, he, hmin⟩ := List.find?_range_eq_some.1 hfind
-  rw [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at hcond
-  refine ⟨List.mem_range.1 he, hcond.1, htry, fun e' he' => ?_⟩
-  have hm := hmin e' he'
-  rw [Bool.not_eq_true', Bool.and_eq_false_iff, Bool.not_eq_false', decide_eq_true_iff] at hm
-  exact hm.imp_right fun hnone => by simpa using hnone
+  simp only [Option.ite_none_left_eq_some] at hcand
+  refine ⟨he, hcand.1, hcand.2, fun e' he' => ?_⟩
+  by_cases hm' : e' ∈ sat
+  · exact Or.inl hm'
+  · exact Or.inr (by simpa [hm'] using hmin e' he')
 
 /-- One step of the Shoenfield construction: try to satisfy the least eligible jump requirement
 `e ≤ s`, then append the column bit from the current approximation `F s`. -/
@@ -606,7 +591,7 @@ private theorem shoenfield_jump_turingReducible {Z J : Set ℕ}
   have hsettle := shoenfield_computableIn_settle hf_comp
   have hdec : ComputableIn {J.oracle} fun n =>
       decide (n ∈ (shoenfieldState F (shoenfieldSettle f (n + 1))).2) :=
-    primrecRel_mem_list.decide.computableIn.comp <|
+    List.primrecRel_mem.decide.computableIn.comp <|
       (ComputableIn.snd.comp (hstJ.comp (hsettle.comp Primrec.succ.computableIn))).pair
         ComputableIn.id
   exact hdec.of_eq fun n => congrArg Part.some <| Bool.eq_iff_iff.2 <| by
@@ -628,20 +613,23 @@ private theorem shoenfield_turingReducible_jump {J : Set ℕ}
     ⟨fun y i => B.indicator 1 (Nat.pair i y),
       B.computableIn_indicator.comp (Primrec₂.natPair.comp Primrec.snd Primrec.fst).computableIn,
       TauCeti.Approximation.converges_iff_eventually.2 fun i =>
-        Filter.eventually_atTop.2 ⟨(shoenfieldState F (settle (i + 2))).1.length, fun y hy => ?_⟩⟩
-  set s₀ := settle (i + 2)
+        Filter.eventually_atTop.2
+          ⟨(shoenfieldState F (settle (i + 1 + 1))).1.length, fun y hy => ?_⟩⟩
+  set s₀ := settle (i + 1 + 1)
   set z := Nat.pair i y
   have hz_ge : (shoenfieldState F s₀).1.length ≤ z := hy.trans (Nat.right_le_pair i y)
   obtain ⟨s, hs₀_le, hs_lo, hs_hi⟩ :=
     (strictMono_nat_of_lt_succ (shoenfield_length_lt F)).tendsto_atTop.exists_le_lt_succ hz_ge
   have hresp := respects_of_forall_not_actsAt (F := F) (s := s) (k := i + 1)
-    fun e he => shoenfield_settle_no_actsAt hf (i + 2) s hs₀_le e (by omega)
+    fun e he => shoenfield_settle_no_actsAt hf (i + 1 + 1) s hs₀_le e (by omega)
   have hget : (shoenfieldState F (s + 1)).1[z]? = some (decide (i ∈ J_s s)) := by
     simpa [z, F] using hresp.2 z hs_lo hs_hi (by simp [z])
   have hJeq : i ∈ J_s s ↔ i ∈ J := by
     have hf_le : f (i + 1) ≤ s := by
       have : f (i + 1) < s₀ := by
-        rw [show s₀ = _ from shoenfieldSettle_succ f (i + 1)]; omega
+        dsimp only [s₀, settle]
+        rw [shoenfieldSettle_succ]
+        omega
       omega
     exact hf (i + 1) s hf_le i (Nat.lt_succ_self i)
   have hmemB : z ∈ B ↔ i ∈ J :=

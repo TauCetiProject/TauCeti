@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.Enumeration.Domain
 import Mathlib.Data.Set.Finite.Basic
+import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.RE
 
 /-!
@@ -91,11 +92,10 @@ private theorem freshIndex_le {f : ℕ → α} (h : (Set.range f).Infinite) (l :
     {t : ℕ} (ht : f t ∉ l) : freshIndex f h l ≤ t := Nat.find_min' _ ht
 
 private theorem computable_freshIndex [Primcodable α] {f : ℕ → α} (hf : Computable f)
-    (h : (Set.range f).Infinite) : Computable (freshIndex f h) := by
-  have hmem : PrimrecRel fun (l : List α) x => x ∈ l :=
-    Primrec.eq.exists_mem_list.of_eq fun l x => by simp
-  exact Computable.find
-    ((hmem.decide.to_comp.comp Computable.fst (hf.comp Computable.snd)).computablePred.not)
+    (h : (Set.range f).Infinite) : Computable (freshIndex f h) :=
+  Computable.find
+    ((List.primrecRel_mem.decide.to_comp.comp Computable.fst
+      (hf.comp Computable.snd)).computablePred.not)
     (exists_fresh_input h)
 
 private def freshHistory (f : ℕ → α) (h : (Set.range f).Infinite) : ℕ → List α

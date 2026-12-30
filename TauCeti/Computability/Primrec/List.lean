@@ -16,9 +16,11 @@ Rotation and cyclic-permutation testing are primitive recursive on the standard 
 encoding. The bounded rotation criterion includes the empty list, so it also applies to
 cyclic reductions of trivial free-group words.
 
-Being a prefix of a list is a primitive-recursive relation (`List.primrecRel_isPrefix`).
+Being a prefix of a list (`List.primrecRel_isPrefix`) and membership in a list
+(`List.primrecRel_mem`) are primitive-recursive relations.
 
-Searching a list for its first element passing a test, `List.find?`, is primitive recursive.
+Searching a list for its first element passing a test (`List.find?`) or for the first `some` value
+of an option-valued function (`Primrec.list_findSome?`) is primitive recursive.
 Over `List.range n` this is the bounded least-witness search of finite-stage constructions,
 returning `none` when no number below `n` passes the test. A relation searched over all numbers
 up to the length of a primitive-recursively computed list stays primitive recursive
@@ -55,6 +57,16 @@ theorem list_find? {β : Type*} [Primcodable β] {f : α → List β} {p : α �
     (hf : Primrec f) (hp : Primrec₂ p) : Primrec fun a => (f a).find? (p a) :=
   (list_getElem?.comp hf (list_findIdx hf hp)).of_eq fun _ =>
     List.find?_eq_getElem?_findIdx.symm
+
+/-- Searching a list for the first `some` value of a primitive-recursive option-valued function
+is primitive recursive, uniformly in a parameter. -/
+theorem list_findSome? {β γ : Type*} [Primcodable β] [Primcodable γ]
+    {f : α → List β} {g : α → β → Option γ} (hf : Primrec f) (hg : Primrec₂ g) :
+    Primrec fun a => (f a).findSome? (g a) := by
+  refine ((list_find? hf (option_isSome.comp hg).to₂).option_bind hg).of_eq fun a => ?_
+  induction f a with
+  | nil => rfl
+  | cons b bs ih => cases h : g a b <;> simp [h, ih]
 
 /-- The list of `n` copies of an element is primitive recursive in `n` and the element. -/
 theorem list_replicate : Primrec₂ (List.replicate : ℕ → α → List α) :=
@@ -144,6 +156,10 @@ end PrimrecRel
 namespace List
 
 variable {α : Type*} [Primcodable α]
+
+/-- Membership in a list is a primitive-recursive relation. -/
+theorem primrecRel_mem : PrimrecRel fun (l : List α) (a : α) => a ∈ l :=
+  Primrec.eq.exists_mem_list.of_eq fun _ _ => by simp
 
 /-- Being a prefix is a primitive-recursive relation. -/
 theorem primrecRel_isPrefix : PrimrecRel (IsPrefix : List α → List α → Prop) :=

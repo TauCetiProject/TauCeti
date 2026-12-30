@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.RecursiveIn
-import Mathlib.Data.List.Find
 import Mathlib.Order.Part
 import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.Primrec.List
@@ -37,7 +36,7 @@ Mathlib's `ComputableIn₂` expresses computability of binary total functions in
 encodings; `ComputableIn₂.iff_nat` restates it for functions on `ℕ` as a `Nat.RecursiveIn`
 statement on codes `Nat.pair a b` of pairs. Total oracle-computable functions are closed under
 composition, pairing, primitive recursion, forming finite initial segments of a sequence, bounded
-least-witness search over `List.range` (`ComputableIn₂.list_range_find?`), and
+least-witness search over `List.range` (`ComputableIn₂.list_range_findSome?`), and
 total unbounded search (`ComputableIn.find`), derived from partial Boolean search
 (`RecursiveIn.rfind`); unbounded option search over a binary oracle-computable sequence
 (`RecursiveIn.rfindOpt`) is recursive in the same oracle, and partial oracle-recursive functions are
@@ -414,18 +413,17 @@ theorem list_range_map {f : α → ℕ → β} (hf : ComputableIn₂ O f) :
   | zero => rfl
   | succ n ih => simp [List.range_succ, ih]
 
-/-- Bounded least-witness search over `List.range n` is computable in `O` uniformly in the
-parameter and bound whenever the Boolean test is binary computable in `O`. -/
-theorem list_range_find? {p : α → ℕ → Bool} (hp : ComputableIn₂ O p) :
-    ComputableIn₂ O fun a n => (List.range n).find? (p a) := by
-  have hsearch : Primrec fun r : List Bool × ℕ =>
-      (List.range r.2).find? fun e => r.1[e]?.getD false :=
-    Primrec.list_find? (Primrec.list_range.comp Primrec.snd)
-      (Primrec.option_getD.comp
-        (Primrec.list_getElem?.comp (Primrec.fst.comp Primrec.fst) Primrec.snd)
-        (Primrec.const false)).to₂
-  exact (hsearch.computableIn.comp (hp.list_range_map.pair ComputableIn.snd)).of_eq fun q =>
-    congrArg Part.some <| List.find?_congr rfl fun e he => by simp [List.mem_range.1 he]
+/-- Bounded search over `List.range n` for the first `some` value is computable in `O`
+uniformly in the parameter and bound whenever the option-valued function is binary computable
+in `O`. -/
+theorem list_range_findSome? {f : α → ℕ → Option β} (hf : ComputableIn₂ O f) :
+    ComputableIn₂ O fun a n => (List.range n).findSome? (f a) := by
+  have hsearch : Primrec fun l : List (Option β) => l.findSome? id :=
+    Primrec.list_findSome? Primrec.id Primrec.snd.to₂
+  exact (hsearch.computableIn.comp hf.list_range_map).of_eq fun q =>
+    congrArg Part.some <| by
+      dsimp only
+      rw [List.findSome?_map, Function.id_comp]
 
 /-- Lifting a primitive-recursive computation on `Option ℕ` prefix lists to any `O`-computable
 family `σ`, when at bound `k` the computation depends only on the prefix `(List.range k).map (σ a)`

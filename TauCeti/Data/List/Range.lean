@@ -29,6 +29,8 @@ concatenation `f 0 ++ ⋯ ++ f (n - 1)` of lists.
   with `f j = c`.
 * `List.Nodup.perm_range`: a duplicate-free list of `n` or more natural numbers below `n` is a
   permutation of `[0, …, n - 1]`.
+* `List.findSome?_range_eq_some`: `List.findSome?` over `List.range n` returns `some b` iff some
+  `i < n` produces `some b` and every smaller index produces `none`.
 * `List.exists_eq_flatMap_range_append`: a prefix of `f 0 ++ ⋯ ++ f (n - 1)` is
   `f 0 ++ ⋯ ++ f (x - 1)` followed by a prefix of `f x`, for some `x ≤ n`.
 * `List.map_range_getD_mul_append`: if `c` is positive and the length of `l₁` is a multiple of `c`,
@@ -94,6 +96,25 @@ theorem exists_eq_flatMap_range_append {α : Type*} {f : ℕ → List α} {n : �
     · obtain ⟨x, hx, h⟩ := ih ⟨a, ha.symm⟩
       exact ⟨x, by omega, h⟩
     · exact ⟨n, by omega, c, ⟨t, hn.symm⟩, hc⟩
+
+/-- `List.findSome?` over `List.range n` returns `some b` iff some `i < n` produces `some b`
+and every smaller index produces `none`. -/
+theorem findSome?_range_eq_some {α : Type*} {f : ℕ → Option α} {n : ℕ} {b : α} :
+    (range n).findSome? f = some b ↔ ∃ i < n, f i = some b ∧ ∀ j < i, f j = none := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [range_succ, findSome?_append, findSome?_singleton, Option.or_eq_some_iff, ih,
+      findSome?_eq_none_iff]
+    simp only [mem_range, Nat.lt_succ_iff]
+    constructor
+    · rintro (⟨i, hi, hfi, hmin⟩ | ⟨hnone, hfn⟩)
+      · exact ⟨i, Nat.le_of_lt hi, hfi, hmin⟩
+      · exact ⟨n, le_rfl, hfn, hnone⟩
+    · rintro ⟨i, hi, hfi, hmin⟩
+      rcases Nat.lt_or_eq_of_le hi with hlt | rfl
+      · exact Or.inl ⟨i, hlt, hfi, hmin⟩
+      · exact Or.inr ⟨hmin, hfi⟩
 
 /-- A duplicate-free list of natural numbers below `n` with at least `n` entries is a permutation
 of `[0, …, n - 1]`. -/
