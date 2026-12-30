@@ -26,6 +26,9 @@ is a `2`-group. Thus if an intermediate field contains the real subfield of leve
 `2 ^ (k + 1)` forces the prime to be `±1` modulo `2 ^ (n + 2)`. When `4 ∣ m`,
 adjoining a primitive fourth root of unity to the real subfield recovers `ℚ(μ_m)`.
 
+The Artin image of `-1` on a subfield is complex conjugation, so it is trivial exactly when the
+subfield is totally real (`IntermediateField.cyclotomicArtin_neg_one_eq_one_iff`).
+
 The construction uses Mathlib's `IsCyclotomicExtension.Rat.galEquivZMod_restrictNormal_apply`
 and the description of the maximal real subfield by `ζ ↦ ζ⁻¹` in
 `TauCeti.IsCyclotomicExtension.Rat.toSubfield_fixedField_zpowers_galEquivZMod_symm_neg_one`.
@@ -202,5 +205,19 @@ theorem natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_cyclotomicArtin {n 
   have hs := ZMod.unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf h
     (ker_cyclotomicArtin_le_comap_unitsMap h E hE) hord
   exact (ZMod.unitsMap_neg_unitOfCoprime_eq_one_or_neg_one_iff _ hp).mp hs
+
+/-- **The Artin image of `-1`.** For a subfield of a rational cyclotomic field, the Artin image of
+`-1` is trivial exactly when the subfield is totally real. -/
+theorem _root_.IntermediateField.cyclotomicArtin_neg_one_eq_one_iff (E : IntermediateField ℚ L) :
+    E.cyclotomicArtin N (-1) = 1 ↔ IsTotallyReal E := by
+  -- Mathlib states the criterion for a `Subfield`; `E` and `E.toSubfield` have the same carrier and
+  -- the same field structure.
+  have hE : IsTotallyReal E ↔ E.toSubfield ≤ maximalRealSubfield L :=
+    isTotallyReal_iff_le_maximalRealSubfield (E := E.toSubfield)
+  rw [hE, AlgEquiv.ext_iff]
+  refine ⟨fun h x hx ↦ ?_, fun h x ↦ Subtype.ext ?_⟩
+  · rw [← galEquivZMod_symm_neg_one_apply_eq_self_iff N]
+    simpa using congrArg Subtype.val (h ⟨x, hx⟩)
+  · simpa using (galEquivZMod_symm_neg_one_apply_eq_self_iff N (x : L)).2 (h x.property)
 
 end TauCeti.IsCyclotomicExtension.Rat
