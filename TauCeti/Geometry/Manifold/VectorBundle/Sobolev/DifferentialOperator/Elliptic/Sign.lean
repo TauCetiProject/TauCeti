@@ -21,8 +21,10 @@ than `m`. The determinant line of `D : H^(t + m)(V) → H^t(W)` carries the cano
 which is `1` or `-1` if `D` is bijective and `0` otherwise.
 
 The Sobolev spaces depend on the order `t` and on square chart partitions of `V` and `W`. This file
-proves that the sign does not, so that it is an invariant of the operator `D` on smooth sections,
-its *canonical sign* (`TauCeti.IsSectionElliptic.canonicalSign`).
+proves that the sign does not. Nor does it depend on the choice of `D₁` among the operators which
+are complex linear for `J` and `J'`. So it is an invariant of the operator `D` on smooth sections
+together with `J` and `J'`, the *canonical sign* of `D`
+(`TauCeti.IsSectionElliptic.canonicalSign`). Other almost complex structures may give another sign.
 
 * *Naturality.* Isomorphisms of bundles which commute with the almost complex structures and
   conjugate `D₁` to `D₁'` and `D` to `D'` extend to isomorphisms of Sobolev spaces for any
@@ -38,7 +40,8 @@ symmetry of the equation preserves the signs of the solutions.
 
 ## Main definitions
 
-* `TauCeti.IsSectionElliptic.canonicalSign`: the determinant sign of `D` on smooth sections.
+* `TauCeti.IsSectionElliptic.canonicalSign`: the determinant sign of `D` on smooth sections, in the
+  orientation given by the almost complex structures `J` and `J'`.
 
 ## Main results
 
@@ -47,8 +50,12 @@ symmetry of the equation preserves the signs of the solutions.
   and all `t`.
 * `TauCeti.IsSectionElliptic.canonicalSign_eq_zero_iff`: the sign vanishes exactly when `D` is not
   bijective on smooth sections.
+* `TauCeti.IsSectionElliptic.canonicalSign_eq_one_of_forall_bijective`: the sign is `1` if every
+  operator `D₁ + r (D - D₁)`, `0 ≤ r ≤ 1`, is bijective on smooth sections. In particular it is `1`
+  for a bijective complex-linear operator
+  (`TauCeti.IsSectionElliptic.canonicalSign_self_eq_one_of_bijective`).
 * `TauCeti.IsSectionElliptic.canonicalSign_congr`: independence of the complex-linear reference
-  operator.
+  operator, for fixed `J` and `J'`.
 * `TauCeti.IsSectionElliptic.canonicalSign_eq_of_conj`: naturality under isomorphisms of bundles.
 
 ## References
@@ -222,11 +229,7 @@ private theorem detLineSign_sobolevCanonicalDetLineOrientation_eq_of_le {s' t' :
           A.sobolevDifferentialOperatorCLM B hD₁ h.le)) u = B.inclusion htt' y) :
       ∃ u', A.inclusion hss' u' = u := by
     obtain ⟨hDr, hDre⟩ := hD₁e.exists_isSectionElliptic_add_smul_sub hD hsub hk r
-    have hsub₁ := sub_mem hD hD₁
-    have hseg := Submodule.smul_mem _ r hsub₁
-    rw [← A.sobolevDifferentialOperatorCLM_sub B hD hD₁ hsub₁ h.le h.le h.le,
-      ← A.sobolevDifferentialOperatorCLM_smul B r hsub₁ hseg h.le h.le,
-      ← A.sobolevDifferentialOperatorCLM_add B hD₁ hseg hDr h.le h.le h.le] at hu
+    rw [← A.sobolevDifferentialOperatorCLM_add_smul_sub B r hD₁ hD hDr h.le h.le h.le] at hu
     obtain ⟨u', hu', -⟩ := hDre.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq A B h.le
       htt' h' hss' hu
     exact ⟨u', hu'⟩
@@ -286,7 +289,31 @@ theorem canonicalSign_eq_zero_iff :
     (zero_add (m : ℝ)), Module.Ray.detLineSign_eq_zero_iff]
   exact not_congr (hDe'.bijective_sobolevDifferentialOperatorCLM_iff A B (zero_add (m : ℝ)))
 
-/-- **The canonical sign does not depend on the complex-linear reference operator.** -/
+/-- **The canonical sign is `1` along an invertible segment**: if every operator `D₁ + r (D - D₁)`,
+`0 ≤ r ≤ 1`, is bijective on smooth sections, the canonical sign of `D` is `1`. -/
+theorem canonicalSign_eq_one_of_forall_bijective
+    (hb : ∀ r ∈ Icc (0 : ℝ) 1, Function.Bijective (D₁ + r • (D - D₁))) :
+    hD₁e.canonicalSign hJ hJ' hD₁J hD hsub hk = 1 := by
+  obtain ⟨_, ⟨A⟩⟩ := exists_squareChartPartition (I := I₀) (F := F →L[ℝ] ℝ)
+    (V := fun x ↦ V x →L[ℝ] DensityBundle I₀ M x)
+  obtain ⟨_, ⟨B⟩⟩ := exists_squareChartPartition (I := I₀) (F := G →L[ℝ] ℝ)
+    (V := fun x ↦ W x →L[ℝ] DensityBundle I₀ M x)
+  rw [← hD₁e.detLineSign_sobolevCanonicalDetLineOrientation A B hJ hJ' hD₁J hD hsub hk
+    (zero_add (m : ℝ))]
+  exact hD₁e.detLineSign_sobolevCanonicalDetLineOrientation_of_forall_bijective A B hJ hJ' hD₁J hD
+    hsub hk _ hb
+
+/-- **A bijective complex-linear operator has canonical sign `1`.** -/
+theorem canonicalSign_self_eq_one_of_bijective
+    (hsub : D₁ - D₁ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
+    (hb : Function.Bijective D₁) :
+    hD₁e.canonicalSign hJ hJ' hD₁J hD₁ hsub hk = 1 :=
+  hD₁e.canonicalSign_eq_one_of_forall_bijective hJ hJ' hD₁J hD₁ hsub hk fun r _ ↦ by
+    simpa using hb
+
+/-- **The canonical sign does not depend on the complex-linear reference operator**: two elliptic
+operators which are complex linear for the same almost complex structures `J` and `J'`, and which
+differ from `D` in lower order, give the same sign. -/
 theorem canonicalSign_congr {D₂ : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯}
     {hD₂ : D₂ ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ m}
     (hD₂e : IsSectionElliptic ⟨D₂, hD₂⟩) (hD₂J : IsComplexLinearMap J J' D₂) {k' : ℕ}

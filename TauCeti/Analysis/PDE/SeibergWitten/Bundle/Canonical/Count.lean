@@ -24,10 +24,12 @@ of `s_ω` with Taubes's perturbation: for all large `r` and the two-form `F_{A�
 `1` (`TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
 `exists_forall_ge_canonicalMonopoleCount_eq_one`).
 
-This is Taubes's theorem that the Seiberg–Witten invariant of `s_ω` is `±1`, with the sign fixed by
-the orientation of the determinant line through the complex-linear operator `T_1 ⊕ D_A⁺`, at the
-perturbations of his ray. It is the value which the empty curve contributes to the count of
-pseudoholomorphic curves. Three facts enter:
+This is the computation at the perturbations of Taubes's ray which underlies his theorem that the
+Seiberg–Witten invariant of `s_ω` is `±1`, with the sign fixed by the orientation of the determinant
+line through the complex-linear operator `T_1 ⊕ D_A⁺`. It is not proved here that the count is
+independent of the metric and of the perturbation. To identify it with the Seiberg–Witten invariant
+one needs this independence, together with `b₂⁺ > 1` or a fixed chamber. The value `1` is what the
+empty curve contributes to the count of pseudoholomorphic curves. Three facts enter:
 
 * `(A₀, √r u₀)` is a solution (`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution`);
 * for large `r` every solution is gauge equivalent to it
@@ -184,7 +186,9 @@ local notation "F♯[" hA' ", " x "]" => LinearEquiv.symm
 
 include hJV in
 /-- The Seiberg–Witten equations with perturbation the two-form `F_{A'} - (r / 4) ω`, as the
-equations between two-vectors and spinors of Taubes's perturbation `η_r`. -/
+equations between two-vectors and spinors of Taubes's perturbation `η_r`. The argument follows
+`isSolution_circleCurvature_sub_smul_kahlerTwoForm_iff` in Tau Ceti PR 23997,
+https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/23997. -/
 private theorem isSolution_iff_canonicalPerturbation
     (he : (e.map b.repr.symm).toBasis.orientation = o) (hA' : IsConnectionForm A') (r : ℝ)
     {c : (𝔰).MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, CoordinateSpace n)} :
@@ -220,8 +224,7 @@ include hJV hu in
 Kähler form `ω` is closed, with its canonical `Spinᶜ` structure `s_ω`, oriented by `j`, and
 Taubes's canonical connection `A₀`. There is `r₀` such that for every `r ≥ r₀` the signed count of
 the gauge classes of solutions of the Seiberg–Witten equations of `s_ω` with perturbation the
-two-form `F_{A₀} - (r / 4) ω` is `1`: the only class is that of `(A₀, √r u₀)`, which is
-nondegenerate and has sign `1` in the canonical orientation.
+two-form `F_{A₀} - (r / 4) ω` is `1`.
 
 The principal bundle of `s_ω` and its frame map `hs` are assumed smooth, which the library does not
 yet prove; see the module docstring. -/
@@ -271,7 +274,7 @@ theorem IsCanonicalConnection.exists_forall_ge_canonicalMonopoleCount_eq_one
     fun c' hc' ↦ ?_]
   · rw [← c.detLineSign_gaugeFixedLinearizationCanonicalOrientation hs hoX hjo P P'
       (zero_add ((1 : ℕ) : ℝ))]
-    exact congrArg _ (hR r hrR _)
+    rw [hR r hrR _, SignType.coe_one]
   · obtain ⟨h₁, h₂'⟩ := (isSolution_iff_canonicalPerturbation hj hJ₀ e h₀ h₂ o hQ b ρ hρ hs hJV he
       hA.isConnectionForm r).1 hc'
     obtain ⟨v, hv, hψ'⟩ := hr₁ r hr _ c'.connection.isConnectionForm c'.spinor

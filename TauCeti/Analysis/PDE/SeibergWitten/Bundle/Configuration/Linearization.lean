@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.HomotopySection
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CircleSMul
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 
 /-!
 # Gauge covariance of the linearized Seiberg–Witten equations
@@ -40,6 +41,10 @@ the data which orient the determinant line of `ℒ`.
 
 ## Main results
 
+* `TauCeti.SpinCStructure.halfSpinorDiracSection_smul_circleSMulSectionEquiv`: gauge covariance of
+  the chiral Dirac operators.
+* `TauCeti.SpinCStructure.gaugeFixedPotentialSection_circleSMulSectionEquiv`: gauge covariance of
+  the zeroth-order part of `ℒ`.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_smul`: gauge covariance of `ℒ`.
 * `TauCeti.SpinCStructure.bijective_gaugeFixedLinearizationSection_smul_iff`: gauge transformations
   preserve nondegeneracy.
@@ -143,6 +148,27 @@ theorem sndLinearMap_variationGaugeEquiv (u : C^∞⟮IB, B; 𝓡 1, Circle⟯) 
         (s.halfSpinorBundle o hQ b ρ hρ 1) σ) :=
   ContMDiffSection.sndLinearMap_prodCongr _ _ σ
 
+/-- The constant gauge transformation `1` acts trivially on variations. -/
+@[simp]
+theorem variationGaugeEquiv_one :
+    s.variationGaugeEquiv o hQ b ρ hρ (1 : C^∞⟮IB, B; 𝓡 1, Circle⟯) = .refl _ _ := by
+  ext σ x : 2
+  simp
+
+/-- **The group law** on variations: the action of `u v` is that of `v` followed by that of `u`. -/
+theorem variationGaugeEquiv_mul (u v : C^∞⟮IB, B; 𝓡 1, Circle⟯) :
+    s.variationGaugeEquiv o hQ b ρ hρ (u * v) =
+      (s.variationGaugeEquiv o hQ b ρ hρ v).trans (s.variationGaugeEquiv o hQ b ρ hρ u) := by
+  ext σ x : 2
+  simp [mul_smul]
+
+/-- The inverse of the action of `u` on variations is the action of `u⁻¹`. -/
+@[simp]
+theorem variationGaugeEquiv_symm (u : C^∞⟮IB, B; 𝓡 1, Circle⟯) :
+    (s.variationGaugeEquiv o hQ b ρ hρ u).symm = s.variationGaugeEquiv o hQ b ρ hρ u⁻¹ := by
+  rw [variationGaugeEquiv, variationGaugeEquiv, ContMDiffSection.prodCongr_symm,
+    ContMDiffMap.circleSMulSectionEquiv_symm, LinearEquiv.refl_symm]
+
 variable (o hQ b ρ hρ) in
 /-- **The action of a gauge transformation** `u` on the values of the gauge-fixed linearization:
 `(f, ω, χ) ↦ (f, ω, u χ)`. -/
@@ -167,16 +193,40 @@ theorem fstLinearMap_gaugeFixedTargetGaugeEquiv (u : C^∞⟮IB, B; 𝓡 1, Circ
         (Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) (s.halfSpinorBundle o hQ b ρ hρ (-1)) w :=
   ContMDiffSection.fstLinearMap_prodCongr _ _ w
 
-end Equiv
+/-- The component of `(f, ω, u χ)` in `W⁻` is the gauge transform of that of `(f, ω, χ)`. -/
+@[simp]
+theorem sndLinearMap_gaugeFixedTargetGaugeEquiv (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
+    (w : Γ(ℝ⊕Λ⁺⊕W⁻)[s]) :
+    ContMDiffSection.sndLinearMap ℝ IB (ℝ × Λ⁺) S⁻ ∞ (Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b)
+        (s.halfSpinorBundle o hQ b ρ hρ (-1)) (s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ u w) =
+      u.circleSMulSectionEquiv (ContMDiffSection.sndLinearMap ℝ IB (ℝ × Λ⁺) S⁻ ∞
+        (Trivial B ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b) (s.halfSpinorBundle o hQ b ρ hρ (-1)) w) :=
+  ContMDiffSection.sndLinearMap_prodCongr _ _ w
 
-/-! ### Pointwise invariance -/
-
-/-- The term `Re⟪i ψ, φ⟫` of the gauge-fixing condition is gauge invariant. -/
-private theorem re_inner_I_smul_smul_smul {Y : Type*} [NormedAddCommGroup Y]
-    [InnerProductSpace ℂ Y] {u : ℂ} (hu : ‖u‖ = 1) (ψ φ : Y) :
-    (⟪Complex.I • u • ψ, u • φ⟫_ℂ).re = (⟪Complex.I • ψ, φ⟫_ℂ).re := by
-  rw [smul_comm, inner_smul_left, inner_smul_right, ← mul_assoc, Complex.conj_mul', hu]
+/-- The constant gauge transformation `1` acts trivially on values. -/
+@[simp]
+theorem gaugeFixedTargetGaugeEquiv_one :
+    s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ (1 : C^∞⟮IB, B; 𝓡 1, Circle⟯) = .refl _ _ := by
+  ext σ x : 2
   simp
+
+/-- **The group law** on values: the action of `u v` is that of `v` followed by that of `u`. -/
+theorem gaugeFixedTargetGaugeEquiv_mul (u v : C^∞⟮IB, B; 𝓡 1, Circle⟯) :
+    s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ (u * v) =
+      (s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ v).trans
+        (s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ u) := by
+  ext σ x : 2
+  simp [mul_smul]
+
+/-- The inverse of the action of `u` on values is the action of `u⁻¹`. -/
+@[simp]
+theorem gaugeFixedTargetGaugeEquiv_symm (u : C^∞⟮IB, B; 𝓡 1, Circle⟯) :
+    (s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ u).symm =
+      s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ u⁻¹ := by
+  rw [gaugeFixedTargetGaugeEquiv, gaugeFixedTargetGaugeEquiv, ContMDiffSection.prodCongr_symm,
+    ContMDiffMap.circleSMulSectionEquiv_symm, LinearEquiv.refl_symm]
+
+end Equiv
 
 /-! ### Gauge covariance of the linearization -/
 
@@ -204,23 +254,45 @@ local instance instIsContinuousRiemannianBundleTangentSpaceConfigurationLineariz
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := IB) (n := ∞) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
 
-/-- **Gauge covariance of the Dirac operator on sections**: `D_(u • A) (u φ) = u D_A φ`. -/
-theorem halfSpinorDiracSection_smul_circleSMulSectionEquiv (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
-    (c : s.MonopoleConfiguration o hQ b ρ hρ IB)
-    (φ : Cₛ^∞⟮IB; S⁺, s.halfSpinorBundle o hQ b ρ hρ 1⟯) :
-    s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection IB B) (ε' := -1) rfl
-        (isMetricCompatible_leviCivitaConnection IB) (u • c).connection.isConnectionForm
-          (u.circleSMulSectionEquiv φ) =
-      u.circleSMulSectionEquiv (s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection IB B)
-        rfl (isMetricCompatible_leviCivitaConnection IB) c.connection.isConnectionForm φ) := by
+/-- **Gauge covariance of the Dirac operators on sections**: `D_(u • A) (u φ) = u D_A φ` for the
+chiral Dirac operator `Γ(W^ε) → Γ(W^(-ε))` of every smooth metric connection on the tangent
+bundle. -/
+theorem halfSpinorDiracSection_smul_circleSMulSectionEquiv {ε ε' : ℂ} (hε : ε' = -ε)
+    (cov : CovariantDerivative IB EB (fun x : B ↦ TangentSpace IB x))
+    [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (u : C^∞⟮IB, B; 𝓡 1, Circle⟯) (c : s.MonopoleConfiguration o hQ b ρ hρ IB)
+    (φ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯) :
+    s.halfSpinorDiracSection o hQ b ρ hρ hs cov hε hcov (u • c).connection.isConnectionForm
+        (u.circleSMulSectionEquiv φ) =
+      u.circleSMulSectionEquiv (s.halfSpinorDiracSection o hQ b ρ hρ hs cov hε hcov
+        c.connection.isConnectionForm φ) := by
   ext x : 1
   have hφ : ⇑(u.circleSMulSectionEquiv φ) = fun y ↦ (u y : ℂ) • φ y :=
     funext (u.circleSMulSectionEquiv_apply φ)
   rw [halfSpinorDiracSection_apply, ContMDiffMap.circleSMulSectionEquiv_apply,
     halfSpinorDiracSection_apply, hφ, MonopoleConfiguration.coe_connection_smul]
-  exact halfSpinorDiracOperator_add_mpullback_proj_circleLogDeriv_smul s hs _ _ rfl
-    (isMetricCompatible_leviCivitaConnection IB) c.connection.isConnectionForm u
-    ((φ.contMDiff x).mdifferentiableAt (by simp))
+  exact halfSpinorDiracOperator_add_mpullback_proj_circleLogDeriv_smul s hs _ cov hε hcov
+    c.connection.isConnectionForm u ((φ.contMDiff x).mdifferentiableAt (by simp))
+
+omit [SigmaCompactSpace B] in
+/-- **Gauge covariance of the zeroth-order part** of the gauge-fixed linearization: if the terms
+`(Re⟪i ψ, φ⟫, -q'(ψ, φ), (i / 2) c(θ♯) ψ)` at `ψ` are `(f, ω, χ)`, then those of `(θ, u φ)` at `u ψ`
+are `(f, ω, u χ)`. -/
+theorem gaugeFixedPotentialSection_circleSMulSectionEquiv (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
+    (ψ : Cₛ^∞⟮IB; S⁺, s.halfSpinorBundle o hQ b ρ hρ 1⟯) (σ : Γ(Λ¹⊕W⁺)[s]) :
+    s.gaugeFixedPotentialSection hs (u.circleSMulSectionEquiv ψ)
+        (s.variationGaugeEquiv o hQ b ρ hρ u σ) =
+      s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ u (s.gaugeFixedPotentialSection hs ψ σ) := by
+  ext x : 1
+  have hu := Circle.norm_coe (u x)
+  rw [gaugeFixedPotentialSection_apply, gaugeFixedTargetGaugeEquiv_apply,
+    gaugeFixedPotentialSection_apply, variationGaugeEquiv_apply,
+    ContMDiffMap.circleSMulSectionEquiv_apply]
+  dsimp only
+  rw [smul_comm Complex.I, inner_smul_smul_of_norm_eq_one hu,
+    s.quadraticTwoFormSelfDualPolar_smul_smul_of_norm_eq_one hu, halfCliffordOneFormSection_apply,
+    halfCliffordOneFormSection_apply, _root_.map_smul, smul_comm (Complex.I / 2)]
 
 /-- **Gauge covariance of the gauge-fixed linearization.** If `ℒ(θ, φ) = (f, ω, χ)` at `c`, then
 `ℒ(θ, u φ) = (f, ω, u χ)` at `u • c`. -/
@@ -230,20 +302,17 @@ theorem gaugeFixedLinearizationSection_smul (u : C^∞⟮IB, B; 𝓡 1, Circle�
         (s.variationGaugeEquiv o hQ b ρ hρ u σ) =
       s.gaugeFixedTargetGaugeEquiv o hQ b ρ hρ u
         (s.gaugeFixedLinearizationSection hs c.connection.isConnectionForm c.spinor σ) := by
-  ext x : 1
-  have hθ : (fun y ↦ (s.variationGaugeEquiv o hQ b ρ hρ u σ y).1) = fun y ↦ (σ y).1 :=
-    funext fun y ↦ by rw [variationGaugeEquiv_apply]
-  rw [gaugeFixedTargetGaugeEquiv_apply, gaugeFixedLinearizationSection_apply,
-    gaugeFixedLinearizationSection_apply, fstLinearMap_variationGaugeEquiv,
-    sndLinearMap_variationGaugeEquiv, halfSpinorDiracSection_smul_circleSMulSectionEquiv, hθ,
-    ContMDiffMap.circleSMulSectionEquiv_apply, variationGaugeEquiv_apply,
-    MonopoleConfiguration.spinor_smul_apply]
-  dsimp only
-  rw [re_inner_I_smul_smul_smul (Circle.norm_coe (u x)),
-    s.quadraticTwoFormSelfDualPolar_smul_smul_of_norm_eq_one (Circle.norm_coe (u x)),
-    halfCliffordOneFormSection_apply, halfCliffordOneFormSection_apply, _root_.map_smul,
-    smul_comm (Complex.I / 2), smul_add]
+  have hψ : (u • c).spinor = u.circleSMulSectionEquiv c.spinor := ContMDiffSection.ext fun x ↦ by
+    rw [MonopoleConfiguration.spinor_smul_apply, ContMDiffMap.circleSMulSectionEquiv_apply]
+  rw [gaugeFixedLinearizationSection_def, gaugeFixedLinearizationSection_def, LinearMap.add_apply,
+    LinearMap.add_apply, map_add, hψ, gaugeFixedPotentialSection_circleSMulSectionEquiv]
+  congr 1
+  refine ContMDiffSection.prod_ext (𝕜' := ℝ) ?_ ?_
+  · simp
+  · simp [halfSpinorDiracSection_smul_circleSMulSectionEquiv]
 
+-- Not a `simp` lemma: processing the attribute exceeds the default heartbeat limit. The sign of a
+-- configuration simplifies by `MonopoleConfiguration.canonicalSign_smul` instead.
 /-- **Gauge transformations preserve nondegeneracy**: the gauge-fixed linearization is bijective at
 `u • c` if and only if it is bijective at `c`. -/
 theorem bijective_gaugeFixedLinearizationSection_smul_iff (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
@@ -275,16 +344,20 @@ theorem gaugeFixedLinearizationHomotopySection_smul (u : C^∞⟮IB, B; 𝓡 1, 
         (s.gaugeFixedLinearizationHomotopySection hs hso hjo c.connection.isConnectionForm t ψ
           σ) := by
   ext x : 1
+  -- The components at `x` of the gauge covariance of the zeroth-order terms.
+  have h := DFunLike.congr_fun (gaugeFixedPotentialSection_circleSMulSectionEquiv hs u ψ σ) x
+  rw [gaugeFixedPotentialSection_apply, gaugeFixedTargetGaugeEquiv_apply,
+    gaugeFixedPotentialSection_apply, variationGaugeEquiv_apply,
+    ContMDiffMap.circleSMulSectionEquiv_apply] at h
+  obtain ⟨⟨h₁, h₂⟩, h₃⟩ := (Prod.ext_iff.trans (and_congr_left' Prod.ext_iff)).1 h
+  dsimp only at h₁ h₂ h₃
   rw [gaugeFixedTargetGaugeEquiv_apply, gaugeFixedLinearizationHomotopySection_apply,
     gaugeFixedLinearizationHomotopySection_apply, fstLinearMap_variationGaugeEquiv,
     sndLinearMap_variationGaugeEquiv, halfSpinorDiracSection_smul_circleSMulSectionEquiv,
     ContMDiffMap.circleSMulSectionEquiv_apply, ContMDiffMap.circleSMulSectionEquiv_apply,
     variationGaugeEquiv_apply]
   dsimp only
-  rw [re_inner_I_smul_smul_smul (Circle.norm_coe (u x)),
-    s.quadraticTwoFormSelfDualPolar_smul_smul_of_norm_eq_one (Circle.norm_coe (u x)),
-    halfCliffordOneFormSection_apply, halfCliffordOneFormSection_apply, _root_.map_smul,
-    smul_comm (Complex.I / 2), smul_add]
+  rw [h₁, neg_injective h₂, h₃, smul_add]
 
 omit [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]

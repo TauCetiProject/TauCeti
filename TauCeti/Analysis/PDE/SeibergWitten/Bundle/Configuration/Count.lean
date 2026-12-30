@@ -38,8 +38,8 @@ descends to the quotient `TauCeti.SpinCStructure.MonopoleModuli`.
 **The count.** The count (`TauCeti.SpinCStructure.canonicalMonopoleCount`) is the sum of the signs
 over the gauge classes of solutions. It has its geometric meaning when `ℒ` is bijective at every
 solution and the solution quotient is finite. The definition uses a sum which is zero by convention
-when infinitely many classes have nonzero sign, and this file does not prove that nondegeneracy
-implies finiteness.
+when infinitely many classes have nonzero sign. This file does not prove that nondegeneracy implies
+finiteness, nor that the count is independent of the metric and of the perturbation.
 
 ## Main definitions
 
@@ -233,6 +233,13 @@ are finitely many classes; if infinitely many classes have nonzero sign, the sum
 convention. -/
 def canonicalMonopoleCount : ℤ :=
   ∑ᶠ m : 𝓜[hs, η], (MonopoleModuli.canonicalSign hs hso hjo m : ℤ)
+
+/-- The defining formula of `TauCeti.SpinCStructure.canonicalMonopoleCount`: the sum `∑ᶠ` of the
+canonical signs over the gauge classes of solutions. -/
+theorem canonicalMonopoleCount_def :
+    canonicalMonopoleCount o hQ b ρ hρ hs hso hjo η =
+      ∑ᶠ m : 𝓜[hs, η], (MonopoleModuli.canonicalSign hs hso hjo m : ℤ) :=
+  (rfl)
 
 /-- When the solution quotient is finite, the signed count is the finite sum of the signs. -/
 theorem canonicalMonopoleCount_eq_sum [Fintype 𝓜[hs, η]] :
