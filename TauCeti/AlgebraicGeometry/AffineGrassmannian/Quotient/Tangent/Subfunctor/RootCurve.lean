@@ -34,11 +34,13 @@ The following declarations are in the namespace `TauCeti.SplitMaximalTorus.RootG
 
 * `single_smul_rootVector_mem_loopGrassmannianCurveTangents`: the derivatives of an affine root
   curve in `Z`.
-* `single_neg_smul_corootVector_mem_curveTangentSpan`: the vectors `t⁻ⁿ H_i` in the curve span of
-  `Z`.
-* `single_smul_rootVector_mem_curveTangents_schubertSubfunctor` and
-  `single_neg_smul_corootVector_mem_curveTangentSpan_schubertSubfunctor`: the case of the subfunctor
-  `Gr_{≤μ}`.
+* `single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_nonneg`: the vectors
+  `t⁻ⁿ H_i` in the curve span of `Z`, if `0 ≤ ⟨α_i, y⟩` and `Z` is stable under `x_{-i}`.
+* `single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan`: the same for every `y`, if
+  `Z` is stable under `x_i` and `x_{-i}`.
+* `single_smul_rootVector_mem_loopGrassmannianCurveTangents_schubertSubfunctor` and
+  `single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_schubertSubfunctor`: the case
+  of the subfunctor `Gr_{≤μ}`.
 
 ## References
 
@@ -94,9 +96,11 @@ theorem single_smul_rootVector_mem_loopGrassmannianCurveTangents {j : ℤ}
   rw [loopGrassmannianDeformation_loopGrassmannianClass, mapValue_loopPoint, mapValue_rootVector,
     loopGrassmannianClass_def]
 
-/-- The case `0 ≤ ⟨α_i, y⟩` of `single_neg_smul_corootVector_mem_curveTangentSpan`, which only needs
-stability under `x_{-i}`. -/
-private theorem single_neg_smul_corootVector_mem_of_nonneg {n : ℤ}
+/-- **Cartan directions from conjugated root curves, for `0 ≤ ⟨α_i, y⟩`.** Let `Z` be stable under
+the root group `x_{-i}`, regarded as a group of constant loops, and assume that `Z` contains the
+affine root curves through `t^y` with derivatives `t⁻ⁿ X_i` and `t⁻ⁿ X_{-i}`. Then `a t⁻ⁿ H_i` lies
+in the span of the derivatives of formal curves in `Z` through `t^y`, for every `a ∈ k`. -/
+theorem single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_nonneg {n : ℤ}
     (hZ : IsConstantLoopStable (D.rootHom (P.reflectionPerm i i)).hom Z)
     (hi : 0 ≤ P.toLinearMap (P.root i) y)
     (h : Subfunctor.range (D.affineRootCurve y i (P.toLinearMap (P.root i) y + n)) ≤ Z)
@@ -130,11 +134,13 @@ private theorem single_neg_smul_corootVector_mem_of_nonneg {n : ℤ}
   convert sub_mem (sub_mem hX hX') hAd using 1
   abel
 
-/-- **Cartan directions from conjugated root curves.** Let `Z` be stable under the root groups `x_i`
-and `x_{-i}`, regarded as groups of constant loops, and assume that `Z` contains the affine root
-curves through `t^y` with derivatives `t⁻ⁿ X_i` and `t⁻ⁿ X_{-i}`. Then `a t⁻ⁿ H_i` lies in the span
-of the derivatives of formal curves in `Z` through `t^y`, for every `a ∈ k`. -/
-theorem single_neg_smul_corootVector_mem_curveTangentSpan {n : ℤ}
+/-- **Cartan directions from conjugated root curves.** This is
+`single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_nonneg` without the condition
+on `⟨α_i, y⟩`. Let `Z` be stable under the root groups `x_i` and `x_{-i}`, regarded as groups of
+constant loops, and assume that `Z` contains the affine root curves through `t^y` with derivatives
+`t⁻ⁿ X_i` and `t⁻ⁿ X_{-i}`. Then `a t⁻ⁿ H_i` lies in the span of the derivatives of formal curves in
+`Z` through `t^y`, for every `a ∈ k`. -/
+theorem single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan {n : ℤ}
     (hZ : IsConstantLoopStable (D.rootHom i).hom Z)
     (hZ' : IsConstantLoopStable (D.rootHom (P.reflectionPerm i i)).hom Z)
     (h : Subfunctor.range (D.affineRootCurve y i (P.toLinearMap (P.root i) y + n)) ≤ Z)
@@ -145,13 +151,15 @@ theorem single_neg_smul_corootVector_mem_curveTangentSpan {n : ℤ}
       loopGrassmannianCurveTangentSpan Z
         (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) := by
   obtain hi | hi := le_total 0 (P.toLinearMap (P.root i) y)
-  · exact D.single_neg_smul_corootVector_mem_of_nonneg hZ' hi h h' a
+  · exact D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_nonneg
+      hZ' hi h h' a
   · -- Exchange `α_i` and `-α_i`, which replaces `H_i` by `-H_i`.
     have hneg : P.toLinearMap (P.root (P.reflectionPerm i i)) y =
         -P.toLinearMap (P.root i) y := by simp
     have hii : P.reflectionPerm (P.reflectionPerm i i) (P.reflectionPerm i i) = i := by simp
-    have := D.single_neg_smul_corootVector_mem_of_nonneg (i := P.reflectionPerm i i) (n := n)
-      (by rwa [hii]) (by rw [hneg]; exact neg_nonneg.mpr hi) (by rwa [hneg, neg_add_eq_sub])
+    have := D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_nonneg
+      (i := P.reflectionPerm i i) (n := n) (by rwa [hii])
+      (by rw [hneg]; exact neg_nonneg.mpr hi) (by rwa [hneg, neg_add_eq_sub])
       (by rwa [hii, hneg, sub_neg_eq_add, add_comm]) a
     simpa using this
 
@@ -160,7 +168,7 @@ variable {b : P.Base} {μ : Y}
 /-- **Root directions of `Gr_{≤μ}`.** Let `y` lie in the saturated set of `μ`, and let `j` be at
 most the string length of `y` in the direction `α_i`. Then `a t^(⟨α_i, y⟩ - j) X_i` is the
 derivative of a formal curve in `Gr_{≤μ}` through `t^y`, for every `a ∈ k`. -/
-theorem single_smul_rootVector_mem_curveTangents_schubertSubfunctor {j : ℤ}
+theorem single_smul_rootVector_mem_loopGrassmannianCurveTangents_schubertSubfunctor {j : ℤ}
     (hy : y ∈ P.flip.saturatedSet b.flip μ)
     (hj : j ≤ P.flip.saturatedStringLength b.flip μ y i) (a : k) :
     (HahnSeries.single (P.toLinearMap (P.root i) y - j) a : k⸨X⸩) •
@@ -174,7 +182,7 @@ include D in
 /-- **Cartan directions of `Gr_{≤μ}`.** Let `y` lie in the saturated set of `μ`, and let `n` be at
 most the string lengths of `y` in the directions `α_i` and `-α_i`. Then `a t⁻ⁿ H_i` lies in the span
 of the derivatives of formal curves in `Gr_{≤μ}` through `t^y`, for every `a ∈ k`. -/
-theorem single_neg_smul_corootVector_mem_curveTangentSpan_schubertSubfunctor {n : ℤ}
+theorem single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_schubertSubfunctor {n : ℤ}
     (hy : y ∈ P.flip.saturatedSet b.flip μ)
     (hn : n ≤ P.flip.saturatedStringLength b.flip μ y i)
     (hn' : n ≤ P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i)) (a : k) :
@@ -186,7 +194,7 @@ theorem single_neg_smul_corootVector_mem_curveTangentSpan_schubertSubfunctor {n 
   have hk : (P.flip.saturatedStringLength b.flip μ y i : ℤ) = P.toLinearMap (P.root i) y +
       P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) :=
     saturatedStringLength_eq_add_reflectionPerm_self hy Int.cast_id.symm
-  exact D.single_neg_smul_corootVector_mem_curveTangentSpan
+  exact D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan
     (T.isConstantLoopStable_schubertSubfunctor b μ _)
     (T.isConstantLoopStable_schubertSubfunctor b μ _)
     (D.range_affineRootCurve_le_schubertSubfunctor hy (by omega))

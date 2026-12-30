@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.Basic
+import TauCeti.LinearAlgebra.RootSystem.Base.RankOne
 
 /-!
 # The length of a root string inside a saturated set of weights
@@ -40,7 +41,8 @@ The reflection in `α` reverses the string through `x`, which gives `k_α = ⟨x
   a positive root `α` when `μ` is dominant integral, and `0` for a negative one.
 * `RootPairing.saturatedStringLength_zsmul_root` and
   `RootPairing.saturatedStringLength_zsmul_root_reflectionPerm_self`: in rank one, for `x = l α` and
-  `μ = m α`, the lengths for `α` and `-α` are `m + l` and `m - l`.
+  `μ = m α` with `0 ≤ m`, the lengths for `α` and `-α` are `m + l` and `m - l`, or `0` where these
+  numbers are negative.
 
 ## References
 
@@ -228,6 +230,8 @@ theorem saturatedStringLength_self_of_mem_posRoots
   rw [saturatedStringLength_self_of_mem_negRoots hneg] at h
   omega
 
+end Reduced
+
 /-! ### Rank one -/
 
 /-- **The saturated set in rank one.** If `α_i` is the only simple root, then `l α_i` lies in the
@@ -236,44 +240,49 @@ theorem zsmul_root_mem_saturatedSet_iff (hb : b.support = {i}) {l m : ℤ} :
     l • P.root i ∈ P.saturatedSet b (m • P.root i) ↔ |l| ≤ m := by
   have hsum (c : ℤ) : c • P.root i = ∑ j : b.support, c • P.root j := by
     rw [Finset.sum_coe_sort b.support fun j ↦ c • P.root j, hb, Finset.sum_singleton]
-  have hnat (n : ℕ) :
-      (n : ℤ) • P.root i ∈ P.saturatedSet b (m • P.root i) ↔ (n : ℤ) ≤ m := by
-    rw [mem_saturatedSet_iff_rootLE, hsum, hsum, rootLE_sum_int_iff]
-    · simp [hb]
-    · intro j hj
-      obtain rfl := Finset.mem_singleton.mp (hb ▸ hj)
-      exact ⟨n * 2, by simp⟩
-  obtain ⟨n, rfl | rfl⟩ := l.eq_nat_or_neg
-  · rw [hnat, Nat.abs_cast]
-  · rw [abs_neg, Nat.abs_cast, ← hnat, ← reflection_mem_saturatedSet_iff (i := i), map_zsmul,
-      P.reflection_apply_self, neg_smul, smul_neg, neg_neg]
+  have hle (c : ℤ) : P.rootLE b (c • P.root i) (m • P.root i) ↔ c ≤ m := by
+    rw [hsum, hsum, rootLE_sum_int_iff]
+    simp [hb]
+  rw [abs_le']
+  refine ⟨fun h ↦ ⟨(hle l).mp (rootLE_of_mem_saturatedSet h), (hle (-l)).mp ?_⟩,
+    fun h ↦ mem_saturatedSet_iff.mpr fun w ↦ ?_⟩
+  · simpa using rootLE_of_mem_saturatedSet (reflection_mem_saturatedSet_iff (i := i).mpr h)
+  · -- An element of the Weyl group sends `α_i` to `α_i` or to `-α_i`.
+    rw [smul_comm, P.weylGroup_apply_root]
+    obtain hw | hw := Base.eq_or_eq_reflectionPerm_of_support_eq_singleton hb
+      (P.weylGroupToPerm w i)
+    · rw [hw]
+      exact (hle l).mpr h.1
+    · rw [hw, P.root_reflectionPerm_self, smul_neg, ← neg_smul]
+      exact (hle (-l)).mpr h.2
 
-/-- **String lengths in rank one.** If `α_i` is the only simple root and `|l| ≤ m`, then the string
-of `α_i` through `l α_i` has length `m + l` in the saturated set of `m α_i`. -/
-theorem saturatedStringLength_zsmul_root (hb : b.support = {i}) {l m : ℤ} (hlm : |l| ≤ m) :
-    (P.saturatedStringLength b (m • P.root i) (l • P.root i) i : ℤ) = m + l := by
-  obtain ⟨hl, hl'⟩ := abs_le.mp hlm
-  have hstep (n : ℕ) : l • P.root i - n • P.root i = (l - n) • P.root i := by
-    rw [sub_smul, natCast_zsmul]
-  rw [saturatedStringLength_eq_of_mem_of_notMem (n := (m + l).toNat)]
-  · omega
-  · rw [hstep, zsmul_root_mem_saturatedSet_iff hb, abs_le]
-    omega
-  · rw [hstep, zsmul_root_mem_saturatedSet_iff hb, abs_le]
+/-- **String lengths in rank one.** If `α_i` is the only simple root and `0 ≤ m`, then the string of
+`α_i` through `l α_i` has length `m + l` in the saturated set of `m α_i`, or `0` if `m + l` is
+negative. -/
+theorem saturatedStringLength_zsmul_root (hb : b.support = {i}) (l : ℤ) {m : ℤ} (hm : 0 ≤ m) :
+    P.saturatedStringLength b (m • P.root i) (l • P.root i) i = (m + l).toNat := by
+  have hstep (n : ℕ) : l • P.root i - n • P.root i ∈ P.saturatedSet b (m • P.root i) ↔
+      |l - n| ≤ m := by
+    rw [← zsmul_root_mem_saturatedSet_iff hb, sub_smul, natCast_zsmul]
+  obtain h | h := le_or_gt 0 (m + l)
+  · refine saturatedStringLength_eq_of_mem_of_notMem ?_ ?_ <;> rw [hstep, abs_le] <;> omega
+  · by_contra h0
+    have := (hstep _).mp (sub_saturatedStringLength_nsmul_root_mem_saturatedSet (by omega))
+    rw [abs_le] at this
     omega
 
 /-- **String lengths of the negative root in rank one.** If `α_i` is the only simple root and
-`|l| ≤ m`, then the string of `-α_i` through `l α_i` has length `m - l` in the saturated set of
-`m α_i`. -/
-theorem saturatedStringLength_zsmul_root_reflectionPerm_self (hb : b.support = {i}) {l m : ℤ}
-    (hlm : |l| ≤ m) :
-    (P.saturatedStringLength b (m • P.root i) (l • P.root i) (P.reflectionPerm i i) : ℤ) =
-      m - l := by
-  have h := saturatedStringLength_eq_add_reflectionPerm_self
-    ((zsmul_root_mem_saturatedSet_iff hb).mpr hlm) (i := i) (m := l * 2) (by simp)
-  rw [saturatedStringLength_zsmul_root hb hlm] at h
-  omega
-
-end Reduced
+`0 ≤ m`, then the string of `-α_i` through `l α_i` has length `m - l` in the saturated set of
+`m α_i`, or `0` if `m - l` is negative. -/
+theorem saturatedStringLength_zsmul_root_reflectionPerm_self (hb : b.support = {i}) (l : ℤ) {m : ℤ}
+    (hm : 0 ≤ m) :
+    P.saturatedStringLength b (m • P.root i) (l • P.root i) (P.reflectionPerm i i) =
+      (m - l).toNat := by
+  -- The reflection in `α_i` exchanges `α_i` and `-α_i`.
+  have h := saturatedStringLength_weylGroup_smul (P := P) (b := b) (μ := m • P.root i)
+    (x := (-l) • P.root i) (i := i) (weylGroup.ofIdx P i)
+  rw [saturatedStringLength_zsmul_root hb _ hm, ← sub_eq_add_neg] at h
+  rw [← h]
+  simp
 
 end RootPairing

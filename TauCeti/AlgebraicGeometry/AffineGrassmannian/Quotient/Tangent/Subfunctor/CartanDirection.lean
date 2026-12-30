@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Subfunctor.RootCurve
-import TauCeti.LinearAlgebra.RootSystem.Base.RankOne
 
 /-!
 # Cartan directions in curve spans of the loop Grassmannian
@@ -20,34 +19,36 @@ the `k`-submodule `C^cur_{y,μ}` of `Lie(G)(k⸨t⸩)` spanned by the vectors `t
 roots `α_i` and `1 ≤ n ≤ k_{-α_i}`.
 
 Suppose that `T` has a system of root groups, and let `y` be a dominant coweight. Let `Z` be a
-subfunctor of the loop Grassmannian `Gr_G` which is stable under the root groups, regarded as groups
-of constant loops, and which contains the affine root curves through `t^y` with exponents up to the
-string lengths. Then `C^cur_{y,μ}` lies in the span of the derivatives of formal curves in `Z`
-through `t^y`. In particular this holds for the subfunctor `Gr_{≤μ}`
+subfunctor of the loop Grassmannian `Gr_G` which is stable under the root groups of the
+negatives of the simple roots, regarded as groups of constant loops, and which contains the affine
+root curves through `t^y` for the simple roots and their negatives, with exponents up to the string
+lengths. Then `C^cur_{y,μ}` lies in the span of the derivatives of formal curves in `Z` through
+`t^y`. In particular this holds for the subfunctor `Gr_{≤μ}`
 (`TauCeti.SplitMaximalTorus.schubertSubfunctor`), which is defined by its points over fields and can
 have more points over nonreduced algebras than the closure of the orbit of `t^μ`. No assumption on
 the characteristic is needed.
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.cartanCurveTangents`: the submodule `C^cur_{y,μ}`.
+* `TauCeti.SplitMaximalTorus.cartanCurveTangentSpan`: the submodule `C^cur_{y,μ}`.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.mem_cartanCurveTangents_iff`: a vector lies in `C^cur_{y,μ}` exactly
-  when, for every `m`, its coefficient of `tᵐ` lies in the span of the `H_i` for the simple roots
-  `α_i` with `1 ≤ -m ≤ k_{-α_i}`. In particular there is no term with exponent `0`.
-* `TauCeti.SplitMaximalTorus.cartanCurveTangents_le_tangentTensor` and
-  `TauCeti.SplitMaximalTorus.cartanCurveTangents_le_adTangentValuedIn`: the torus `T` acts trivially
-  on `C^cur_{y,μ}`, and `C^cur_{y,μ}` is contained in `Ad(t^y) Lie(G)(t⁻¹k[t⁻¹])`, the tangent space
-  of `Gr_G` at `t^y`.
-* `TauCeti.SplitMaximalTorus.cartanCurveTangents_self`: `C^cur_{μ,μ} = 0`.
-* `TauCeti.SplitMaximalTorus.cartanCurveTangents_eq_bot_of_notMem_saturatedSet`: if `y` is dominant,
-  then `C^cur_{y,μ} = 0` unless `y` lies in the saturated set of `μ`.
-* `TauCeti.SplitMaximalTorus.cartanCurveTangents_zsmul_coroot`: the submodule in rank one.
-* `TauCeti.SplitMaximalTorus.RootGroups.cartanCurveTangents_le_loopGrassmannianCurveTangentSpan`:
+* `TauCeti.SplitMaximalTorus.mem_cartanCurveTangentSpan_iff`: a vector lies in `C^cur_{y,μ}`
+  exactly when, for every `m`, its coefficient of `tᵐ` lies in the span of the `H_i` for the simple
+  roots `α_i` with `1 ≤ -m ≤ k_{-α_i}`. In particular there is no term with exponent `0`.
+* `TauCeti.SplitMaximalTorus.cartanCurveTangentSpan_le_tangentTensor` and
+  `TauCeti.SplitMaximalTorus.cartanCurveTangentSpan_le_adTangentValuedIn`: the torus `T` acts
+  trivially on `C^cur_{y,μ}`, and `C^cur_{y,μ}` is contained in
+  `Ad(t^y) Lie(G)(t⁻¹k[t⁻¹])`, the tangent space of `Gr_G` at `t^y`.
+* `TauCeti.SplitMaximalTorus.cartanCurveTangentSpan_self`: `C^cur_{μ,μ} = 0`.
+* `TauCeti.SplitMaximalTorus.cartanCurveTangentSpan_eq_bot_of_notMem_saturatedSet`: if `y` is
+  dominant, then `C^cur_{y,μ} = 0` unless `y` lies in the saturated set of `μ`.
+* `TauCeti.SplitMaximalTorus.cartanCurveTangentSpan_zsmul_coroot`: the submodule in rank one.
+* `TauCeti.SplitMaximalTorus.RootGroups.cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan`:
   the inclusion of `C^cur_{y,μ}` in the curve span of a subfunctor `Z` as above. The case of
-  `Gr_{≤μ}` is `cartanCurveTangents_le_curveTangentSpan_schubertSubfunctor` in the same namespace.
+  `Gr_{≤μ}` is `cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan_schubertSubfunctor`, in
+  the same namespace.
 
 ## References
 
@@ -78,7 +79,7 @@ variable (T : SplitMaximalTorus k H r) {P : RootDatum ι (ULift.{u} (Fin r) →�
 `Lie(G)(k⸨t⸩)` spanned by the vectors `t⁻ⁿ H_i`, for the simple roots `α_i` and for
 `1 ≤ n ≤ k_{-α_i}`, where `H_i` is the coroot vector and `k_{-α_i}` is the string length of `y` in
 the direction `-α_i` inside the saturated set of `μ`. -/
-noncomputable def cartanCurveTangents : Submodule k (Derivation k H
+noncomputable def cartanCurveTangentSpan : Submodule k (Derivation k H
     (Bialgebra.CounitAlgebra k H k⸨X⸩)) :=
   Submodule.span k {x | ∃ i ∈ b.support, ∃ n : ℕ, 1 ≤ n ∧
     n ≤ P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) ∧
@@ -88,58 +89,58 @@ noncomputable def cartanCurveTangents : Submodule k (Derivation k H
 variable {T b μ y}
 
 /-- A submodule contains `C^cur_{y,μ}` exactly when it contains the generators `t⁻ⁿ H_i`. -/
-theorem cartanCurveTangents_le_iff
+theorem cartanCurveTangentSpan_le_iff
     {W : Submodule k (Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩))} :
-    T.cartanCurveTangents b μ y ≤ W ↔ ∀ i ∈ b.support, ∀ n : ℕ, 1 ≤ n →
+    T.cartanCurveTangentSpan b μ y ≤ W ↔ ∀ i ∈ b.support, ∀ n : ℕ, 1 ≤ n →
       n ≤ P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) →
         (HahnSeries.single (-n : ℤ) 1 : k⸨X⸩) •
           Derivation.mapValue (Algebra.ofId k k⸨X⸩) (T.corootVector P i) ∈ W := by
-  rw [cartanCurveTangents, Submodule.span_le]
+  rw [cartanCurveTangentSpan, Submodule.span_le]
   exact ⟨fun h i hi n hn hn' ↦ h ⟨i, hi, n, hn, hn', rfl⟩,
     fun h _ ⟨i, hi, n, hn, hn', hx⟩ ↦ hx ▸ h i hi n hn hn'⟩
 
 /-- The submodule `C^cur_{y,μ}` contains `a t⁻ⁿ H_i` for the simple roots `α_i`, for
 `1 ≤ n ≤ k_{-α_i}` and `a ∈ k`. -/
-theorem single_neg_smul_corootVector_mem_cartanCurveTangents {i : ι} (hi : i ∈ b.support) {n : ℕ}
+theorem single_neg_smul_corootVector_mem_cartanCurveTangentSpan {i : ι} (hi : i ∈ b.support) {n : ℕ}
     (hn : 1 ≤ n) (hn' : n ≤ P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i))
     (a : k) :
     (HahnSeries.single (-n : ℤ) a : k⸨X⸩) •
       Derivation.mapValue (Algebra.ofId k k⸨X⸩) (T.corootVector P i) ∈
-        T.cartanCurveTangents b μ y := by
+        T.cartanCurveTangentSpan b μ y := by
   have h := Submodule.smul_mem _ a
-    ((cartanCurveTangents_le_iff (T := T) (y := y)).mp le_rfl i hi n hn hn')
+    ((cartanCurveTangentSpan_le_iff (T := T) (y := y)).mp le_rfl i hi n hn hn')
   have ha : a • (HahnSeries.single (-n : ℤ) 1 : k⸨X⸩) = HahnSeries.single (-n : ℤ) a := by
     rw [Algebra.smul_def, HahnSeries.algebraMap_apply, Algebra.algebraMap_self_apply,
       HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add, mul_one]
   rwa [← smul_assoc, ha] at h
 
 /-- The submodule `C^cur_{y,μ}` increases with `μ`. -/
-theorem cartanCurveTangents_mono {ν : Y} (h : P.flip.rootLE b.flip μ ν) :
-    T.cartanCurveTangents b μ y ≤ T.cartanCurveTangents b ν y :=
-  cartanCurveTangents_le_iff.mpr fun _ hi _ hn hn' ↦
-    single_neg_smul_corootVector_mem_cartanCurveTangents hi hn
+theorem cartanCurveTangentSpan_mono {ν : Y} (h : P.flip.rootLE b.flip μ ν) :
+    T.cartanCurveTangentSpan b μ y ≤ T.cartanCurveTangentSpan b ν y :=
+  cartanCurveTangentSpan_le_iff.mpr fun _ hi _ hn hn' ↦
+    single_neg_smul_corootVector_mem_cartanCurveTangentSpan hi hn
       (hn'.trans (saturatedStringLength_mono h)) (1 : k)
 
 /-- **The coefficients of the vectors in `C^cur_{y,μ}`.** A vector `x` in `Lie(G)(k⸨t⸩)` belongs to
 `C^cur_{y,μ}` exactly when, for every integer `m`, its coefficient of `tᵐ` lies in the span of the
 `H_i` for the simple roots `α_i` with `m < 0` and `-m ≤ k_{-α_i}`. -/
-theorem mem_cartanCurveTangents_iff {x : Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)} :
-    x ∈ T.cartanCurveTangents b μ y ↔ ∀ m : ℤ,
+theorem mem_cartanCurveTangentSpan_iff {x : Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)} :
+    x ∈ T.cartanCurveTangentSpan b μ y ↔ ∀ m : ℤ,
       Derivation.mapValueLinear (HahnSeries.coeff.linearMap m) x ∈
         Submodule.span k (T.corootVector P '' {i | i ∈ b.support ∧ m < 0 ∧
           -m ≤ P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i)}) := by
+  have hC : Algebra.ofId k k⸨X⸩ = IsScalarTower.toAlgHom k k k⸨X⸩ := Subsingleton.elim _ _
   refine ⟨fun hx m ↦ ?_, fun hx ↦ ?_⟩
-  · refine (cartanCurveTangents_le_iff (W := (Submodule.span k _).comap
+  · refine (cartanCurveTangentSpan_le_iff (W := (Submodule.span k _).comap
       (Derivation.mapValueLinear (HahnSeries.coeff.linearMap m)))).mpr (fun i hi n hn hn' ↦ ?_) hx
-    rw [Submodule.mem_comap, Derivation.mapValueLinear_coeff_single_one_smul_mapValue_ofId,
-      Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply]
+    rw [Submodule.mem_comap, hC, Derivation.mapValueLinear_coeff_single_one_smul_mapValue_toAlgHom]
     split_ifs with h
     · exact Submodule.subset_span ⟨i, ⟨hi, by omega, by omega⟩, rfl⟩
     · exact zero_mem _
   · -- Only finitely many coefficients are nonzero.
     let N := b.support.sup fun i ↦
       P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i)
-    rw [← Derivation.sum_single_smul_mapValue_ofId_mapValueLinear_coeff (x := x)
+    rw [← Derivation.sum_single_smul_mapValue_toAlgHom_mapValueLinear_coeff (x := x)
       (s := Finset.Ico (-N : ℤ) 0) fun m hm ↦ ?_]
     · refine sum_mem fun m _ ↦ ?_
       generalize Derivation.mapValueLinear (HahnSeries.coeff.linearMap m) x = d, hx m = hd
@@ -147,7 +148,8 @@ theorem mem_cartanCurveTangents_iff {x : Derivation k H (Bialgebra.CounitAlgebra
       | mem d hd =>
         obtain ⟨i, ⟨hi, hm, hm'⟩, rfl⟩ := hd
         obtain ⟨n, rfl⟩ : ∃ n : ℕ, m = -n := ⟨m.natAbs, by omega⟩
-        exact single_neg_smul_corootVector_mem_cartanCurveTangents hi (by omega) (by omega) 1
+        rw [← hC]
+        exact single_neg_smul_corootVector_mem_cartanCurveTangentSpan hi (by omega) (by omega) 1
       | zero => rw [map_zero, smul_zero]; exact zero_mem _
       | add d d' _ _ h h' => rw [map_add, smul_add]; exact add_mem h h'
       | smul c d _ h => rw [map_smul, smul_comm]; exact Submodule.smul_mem _ c h
@@ -166,12 +168,12 @@ theorem mem_cartanCurveTangents_iff {x : Derivation k H (Bialgebra.CounitAlgebra
 /-- **The torus acts trivially on `C^cur_{y,μ}`**: it is contained in `t⁻¹k[t⁻¹] ⊗ 𝔤₁`, for the
 weight space `𝔤₁` of weight `1` of the adjoint action of `T`, if the cotangent space of `G` at the
 identity is projective. -/
-theorem cartanCurveTangents_le_tangentTensor
+theorem cartanCurveTangentSpan_le_tangentTensor
     [Module.Projective k (Bialgebra.CotangentSpace k H)] :
-    T.cartanCurveTangents b μ y ≤
+    T.cartanCurveTangentSpan b μ y ≤
       Bialgebra.tangentTensor (LaurentSeries.principalPartSubmodule k k 0)
         (Derivation.adjointWeightSpace T.coordinateMap.hom 1) := by
-  refine cartanCurveTangents_le_iff.mpr fun i _ n hn _ ↦ ?_
+  refine cartanCurveTangentSpan_le_iff.mpr fun i _ n hn _ ↦ ?_
   have h := Bialgebra.tangentScalarExtensionEquiv_tmul_mem_tangentTensor
     (LaurentSeries.single_mem_principalPartSubmodule_iff (R := k) (a := 0) (n := (-n : ℤ))
       (v := (1 : k)) |>.mpr (.inr (by omega)))
@@ -180,26 +182,25 @@ theorem cartanCurveTangents_le_tangentTensor
 
 /-- `C^cur_{y,μ}` is contained in `Ad(t^y) Lie(G)(t⁻¹k[t⁻¹])`, the tangent space of `Gr_G` at
 `t^y`. -/
-theorem cartanCurveTangents_le_adTangentValuedIn :
-    T.cartanCurveTangents b μ y ≤ Bialgebra.adTangentValuedIn (loopPoint k (T.cocharacter P y))
+theorem cartanCurveTangentSpan_le_adTangentValuedIn :
+    T.cartanCurveTangentSpan b μ y ≤ Bialgebra.adTangentValuedIn (loopPoint k (T.cocharacter P y))
       (LaurentSeries.principalPartSubmodule k k 0) := by
-  refine cartanCurveTangents_le_iff.mpr fun i _ n hn _ ↦ ?_
+  refine cartanCurveTangentSpan_le_iff.mpr fun i _ n hn _ ↦ ?_
   -- The loop `t^y` has values in `T`, which acts trivially on `H_i`.
   rw [Bialgebra.mem_adTangentValuedIn_iff, cocharacter_def,
     ← BialgHom.mapDomain_loopPoint_cocharacter_id, ← map_inv, ← Derivation.adRepresentation_apply,
     map_smul, Derivation.adRepresentation_apply, adDerivation_mapDomain_mapValue_corootVector,
     Bialgebra.mem_tangentValuedIn_iff]
   intro h
-  rw [algEquivSelf_derivation_smul_apply, Derivation.mapValue_apply,
-    Bialgebra.CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply, HahnSeries.algebraMap_apply,
-    HahnSeries.C_apply, HahnSeries.single_mul_single, add_zero,
+  rw [Subsingleton.elim (Algebra.ofId k k⸨X⸩) (IsScalarTower.toAlgHom k k k⸨X⸩),
+    Derivation.algEquivSelf_single_smul_mapValue_toAlgHom_apply,
     LaurentSeries.single_mem_principalPartSubmodule_iff]
   exact .inr (by omega)
 
 /-- For `y = μ` there are no Cartan directions. -/
 @[simp]
-theorem cartanCurveTangents_self : T.cartanCurveTangents b μ μ = ⊥ := by
-  refine eq_bot_iff.mpr (cartanCurveTangents_le_iff.mpr fun i hi n hn hn' ↦ ?_)
+theorem cartanCurveTangentSpan_self : T.cartanCurveTangentSpan b μ μ = ⊥ := by
+  refine eq_bot_iff.mpr (cartanCurveTangentSpan_le_iff.mpr fun i hi n hn hn' ↦ ?_)
   have hneg : P.reflectionPerm i i ∈ negRoots P.flip b.flip :=
     (reflectionPerm_self_mem_negRoots_iff_mem_posRoots P.flip b.flip i).mpr
       (support_subset_posRoots P.flip b.flip hi)
@@ -208,9 +209,10 @@ theorem cartanCurveTangents_self : T.cartanCurveTangents b μ μ = ⊥ := by
 
 /-- If `y` is dominant and does not lie in the saturated set of `μ`, then there are no Cartan
 directions. -/
-theorem cartanCurveTangents_eq_bot_of_notMem_saturatedSet (hy : y ∈ dominantChamber P.flip b.flip)
-    (h : y ∉ P.flip.saturatedSet b.flip μ) : T.cartanCurveTangents b μ y = ⊥ := by
-  refine eq_bot_iff.mpr (cartanCurveTangents_le_iff.mpr fun i hi n hn hn' ↦ absurd ?_ h)
+theorem cartanCurveTangentSpan_eq_bot_of_notMem_saturatedSet
+    (hy : y ∈ dominantChamber P.flip b.flip) (h : y ∉ P.flip.saturatedSet b.flip μ) :
+    T.cartanCurveTangentSpan b μ y = ⊥ := by
+  refine eq_bot_iff.mpr (cartanCurveTangentSpan_le_iff.mpr fun i hi n hn hn' ↦ absurd ?_ h)
   obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le ((mem_dominantChamber _ _ _).mp hy i hi)
   exact mem_saturatedSet_of_saturatedStringLength_ne_zero (i := P.reflectionPerm i i) (m := m)
     (by simpa using hm) (by omega)
@@ -219,79 +221,72 @@ theorem cartanCurveTangents_eq_bot_of_notMem_saturatedSet (hy : y ∈ dominantCh
 `μ = m α_i^∨` and `y = l α_i^∨` the submodule `C^cur_{y,μ}` is the span of the vectors `t⁻ⁿ H_i`
 with `1 ≤ n ≤ m - l`. For instance, it is spanned by `t⁻¹ H_i` for `(l, m) = (0, 1)` and for
 `(l, m) = (1, 2)`. -/
-theorem cartanCurveTangents_zsmul_coroot {i : ι} (hb : b.support = {i}) (l : ℤ) {m : ℤ}
+theorem cartanCurveTangentSpan_zsmul_coroot {i : ι} (hb : b.support = {i}) (l : ℤ) {m : ℤ}
     (hm : 0 ≤ m) :
-    T.cartanCurveTangents b (m • P.coroot i) (l • P.coroot i) =
+    T.cartanCurveTangentSpan b (m • P.coroot i) (l • P.coroot i) =
       Submodule.span k ((fun n : ℕ ↦ (HahnSeries.single (-n : ℤ) 1 : k⸨X⸩) •
         Derivation.mapValue (Algebra.ofId k k⸨X⸩) (T.corootVector P i)) ''
           {n | 1 ≤ n ∧ (n : ℤ) ≤ m - l}) := by
-  -- The only roots are `α_i` and `-α_i`.
-  have : Finite ι := Set.finite_univ_iff.mp <| (Set.toFinite {i, P.reflectionPerm i i}).subset
-    fun j _ ↦ Base.eq_or_eq_reflectionPerm_of_support_eq_singleton hb j
-  have : P.flip.IsReduced := Base.isReduced_of_support_eq_singleton (b := b.flip) hb
-  -- The steps of the string of `y` in the direction `-α_i` in the saturated set of `μ`.
-  have hstep (n : ℕ) : l • P.coroot i - n • P.flip.root (P.reflectionPerm i i) ∈
-      P.flip.saturatedSet b.flip (m • P.coroot i) ↔ |l + n| ≤ m := by
-    have h := zsmul_root_mem_saturatedSet_iff (P := P.flip) (b := b.flip) hb (l := l + n) (m := m)
-    rw [← h]
-    simp [add_smul]
   have hk {n : ℕ} (hn : 1 ≤ n) : n ≤ P.flip.saturatedStringLength b.flip (m • P.coroot i)
       (l • P.coroot i) (P.reflectionPerm i i) ↔ (n : ℤ) ≤ m - l := by
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · have := (abs_le.mp ((hstep _).mp
-        (sub_saturatedStringLength_nsmul_root_mem_saturatedSet (by omega)))).2
-      omega
-    · have := le_saturatedStringLength ((hstep (m - l).toNat).mpr (abs_le.mpr (by omega)))
-      omega
-  refine le_antisymm (cartanCurveTangents_le_iff.mpr fun j hj n hn hn' ↦ ?_)
+    have h : P.flip.saturatedStringLength b.flip (m • P.coroot i) (l • P.coroot i)
+        (P.reflectionPerm i i) = (m - l).toNat :=
+      saturatedStringLength_zsmul_root_reflectionPerm_self (P := P.flip) hb l hm
+    omega
+  refine le_antisymm (cartanCurveTangentSpan_le_iff.mpr fun j hj n hn hn' ↦ ?_)
     (Submodule.span_le.mpr ?_)
   · obtain rfl : j = i := by simpa [hb] using hj
     exact Submodule.subset_span ⟨n, ⟨hn, (hk hn).mp hn'⟩, rfl⟩
   · rintro _ ⟨n, ⟨hn, hn'⟩, rfl⟩
-    exact single_neg_smul_corootVector_mem_cartanCurveTangents (by simp [hb]) hn ((hk hn).mpr hn') 1
+    exact single_neg_smul_corootVector_mem_cartanCurveTangentSpan (by simp [hb]) hn
+      ((hk hn).mpr hn') 1
 
 namespace RootGroups
 
 variable (D : T.RootGroups P)
 
 /-- **The Cartan directions lie in the curve span.** Let `Z` be a subfunctor of `Gr_G` which is
-stable under the root groups, regarded as groups of constant loops. Let `y` be a dominant coweight,
-and assume that `Z` contains the affine root curves
-`a ↦ t^y x_i(t⁻ʲ a)` for all roots `α_i` and all `j` up to the string length of `y` in the direction
-`α_i`. Then `C^cur_{y,μ}` lies in the span of the derivatives of formal curves in `Z` through
-`t^y`. -/
-theorem cartanCurveTangents_le_loopGrassmannianCurveTangentSpan
+stable under the root groups `x_{-i}` for the simple roots `α_i`, regarded as groups of constant
+loops. Let `y` be a dominant coweight, and assume that `Z` contains the affine root curves
+`a ↦ t^y x_i(t⁻ʲ a)` and `a ↦ t^y x_{-i}(t⁻ʲ a)` for the simple roots `α_i` and all `j` up to the
+string length of `y` in the direction `α_i` and `-α_i`, respectively. Then `C^cur_{y,μ}` lies
+in the span of the derivatives of formal curves in `Z` through `t^y`. -/
+theorem cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan
     {Z : Subfunctor (loopGrassmannian k H).obj}
-    (hZ : ∀ i, IsConstantLoopStable (D.rootHom i).hom Z)
-    (hcurve : ∀ (i : ι) (j : ℤ), j ≤ P.flip.saturatedStringLength b.flip μ y i →
+    (hZ : ∀ i ∈ b.support, IsConstantLoopStable (D.rootHom (P.reflectionPerm i i)).hom Z)
+    (hcurve : ∀ i ∈ b.support, ∀ j : ℤ, j ≤ P.flip.saturatedStringLength b.flip μ y i →
       Subfunctor.range (D.affineRootCurve y i j) ≤ Z)
+    (hcurve' : ∀ i ∈ b.support, ∀ j : ℤ,
+      j ≤ P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) →
+        Subfunctor.range (D.affineRootCurve y (P.reflectionPerm i i) j) ≤ Z)
     (hy : y ∈ dominantChamber P.flip b.flip) :
-    T.cartanCurveTangents b μ y ≤ loopGrassmannianCurveTangentSpan Z
+    T.cartanCurveTangentSpan b μ y ≤ loopGrassmannianCurveTangentSpan Z
       (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) := by
   by_cases hmem : y ∈ P.flip.saturatedSet b.flip μ
-  · refine cartanCurveTangents_le_iff.mpr fun i hi n _ hn ↦ ?_
-    have hi : 0 ≤ P.toLinearMap (P.root i) y := (mem_dominantChamber _ _ _).mp hy i hi
+  · refine cartanCurveTangentSpan_le_iff.mpr fun i hi n _ hn ↦ ?_
+    have hy : 0 ≤ P.toLinearMap (P.root i) y := (mem_dominantChamber _ _ _).mp hy i hi
     -- The two string lengths differ by `⟨α_i, y⟩`.
     have hk : (P.flip.saturatedStringLength b.flip μ y i : ℤ) = P.toLinearMap (P.root i) y +
         P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) :=
       saturatedStringLength_eq_add_reflectionPerm_self hmem Int.cast_id.symm
-    exact D.single_neg_smul_corootVector_mem_curveTangentSpan (hZ _) (hZ _)
-      (hcurve _ _ (by omega)) (hcurve _ _ (by omega)) 1
-  · rw [cartanCurveTangents_eq_bot_of_notMem_saturatedSet hy hmem]
+    exact D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_nonneg (hZ i hi) hy
+      (hcurve i hi _ (by omega)) (hcurve' i hi _ (by omega)) 1
+  · rw [cartanCurveTangentSpan_eq_bot_of_notMem_saturatedSet hy hmem]
     exact bot_le
 
 include D in
 /-- **The Cartan directions of `Gr_{≤μ}`.** If `y` is a dominant coweight, then `C^cur_{y,μ}` lies
 in the span of the derivatives of formal curves in `Gr_{≤μ}` through `t^y`. -/
-theorem cartanCurveTangents_le_curveTangentSpan_schubertSubfunctor
+theorem cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan_schubertSubfunctor
     (hy : y ∈ dominantChamber P.flip b.flip) :
-    T.cartanCurveTangents b μ y ≤ loopGrassmannianCurveTangentSpan (T.schubertSubfunctor b μ)
+    T.cartanCurveTangentSpan b μ y ≤ loopGrassmannianCurveTangentSpan (T.schubertSubfunctor b μ)
       (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) := by
   by_cases hmem : y ∈ P.flip.saturatedSet b.flip μ
-  · exact D.cartanCurveTangents_le_loopGrassmannianCurveTangentSpan
-      (fun _ ↦ T.isConstantLoopStable_schubertSubfunctor b μ _)
-      (fun _ _ ↦ D.range_affineRootCurve_le_schubertSubfunctor hmem) hy
-  · rw [cartanCurveTangents_eq_bot_of_notMem_saturatedSet hy hmem]
+  · exact D.cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan
+      (fun _ _ ↦ T.isConstantLoopStable_schubertSubfunctor b μ _)
+      (fun _ _ _ ↦ D.range_affineRootCurve_le_schubertSubfunctor hmem)
+      (fun _ _ _ ↦ D.range_affineRootCurve_le_schubertSubfunctor hmem) hy
+  · rw [cartanCurveTangentSpan_eq_bot_of_notMem_saturatedSet hy hmem]
     exact bot_le
 
 end RootGroups

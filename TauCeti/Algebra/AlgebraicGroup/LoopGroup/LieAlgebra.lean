@@ -75,8 +75,8 @@ arbitrary `R`-algebra, Laurent series need not commute with the tensor product i
   `Derivation.mapValue_mapAlgHom_mem_range_mapValue_ofPowerSeriesAlg_iff`: a tangent vector with
   values in `R⸨t⸩` comes from `R⟦t⟧` exactly when its values have no polar part, and this can be
   tested after an injective map of coefficients.
-* `Derivation.sum_single_smul_mapValue_ofId_mapValueLinear_coeff`: a tangent vector over `k⸨t⸩` with
-  only finitely many nonzero coefficients is the sum of the corresponding monomials.
+* `Derivation.sum_single_smul_mapValue_toAlgHom_mapValueLinear_coeff`: a tangent vector over `R⸨t⸩`
+  with only finitely many nonzero coefficients is the sum of the corresponding monomials.
 * `TauCeti.HopfAlgebra.mem_loopTangentKer_iff`: a loop over `R[ε]` lies in the kernel exactly when
   its coefficientwise classical part is the identity loop.
 * `TauCeti.HopfAlgebra.coeff_derivationMulEquivLoopTangentKer_apply_ofConv`: the coefficients of
@@ -169,35 +169,42 @@ theorem algEquivSelf_mapValueLinear_coeff_apply (m : ℤ)
       (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩ (x h)).coeff m :=
   algEquivSelf_mapValueLinear_apply _ _ _
 
-/-- For a tangent vector `x` over `k`, the coefficient of `tᵐ` in the tangent vector `tⁿ x` is `x`
+/-- The value at `h` of the tangent vector `a tⁿ x`, for a tangent vector `x` over `R`, is
+`a x(h) tⁿ`. -/
+theorem algEquivSelf_single_smul_mapValue_toAlgHom_apply (n : ℤ) (a : R)
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H R)) (h : H) :
+    Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩
+        (((HahnSeries.single n a : R⸨X⸩) • mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) x) h) =
+      HahnSeries.single n (a * Bialgebra.CounitAlgebra.algEquivSelf k H R (x h)) := by
+  rw [algEquivSelf_derivation_smul_apply, mapValue_apply, Bialgebra.CounitAlgebra.algEquivSelf_map,
+    IsScalarTower.toAlgHom_apply, HahnSeries.algebraMap_apply, Algebra.algebraMap_self_apply,
+    HahnSeries.C_apply, HahnSeries.single_mul_single, add_zero]
+
+/-- For a tangent vector `x` over `R`, the coefficient of `tᵐ` in the tangent vector `tⁿ x` is `x`
 if `m = n`, and zero otherwise. -/
-theorem mapValueLinear_coeff_single_one_smul_mapValue_ofId (m n : ℤ)
-    (x : Derivation k H (Bialgebra.CounitAlgebra k H k)) :
+theorem mapValueLinear_coeff_single_one_smul_mapValue_toAlgHom (m n : ℤ)
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H R)) :
     mapValueLinear (HahnSeries.coeff.linearMap m)
-        ((HahnSeries.single n 1 : R⸨X⸩) • mapValue (Algebra.ofId k R⸨X⸩) x) =
-      if m = n then mapValue (Algebra.ofId k R) x else 0 := by
+        ((HahnSeries.single n 1 : R⸨X⸩) • mapValue (IsScalarTower.toAlgHom k R R⸨X⸩) x) =
+      if m = n then x else 0 := by
   refine Derivation.ext fun h ↦ (Bialgebra.CounitAlgebra.algEquivSelf k H R).injective ?_
-  rw [algEquivSelf_mapValueLinear_coeff_apply, algEquivSelf_derivation_smul_apply, mapValue_apply,
-    Bialgebra.CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply, HahnSeries.algebraMap_apply,
-    HahnSeries.C_apply, HahnSeries.single_mul_single, add_zero, one_mul]
+  rw [algEquivSelf_mapValueLinear_coeff_apply, algEquivSelf_single_smul_mapValue_toAlgHom_apply,
+    one_mul]
   split_ifs with hmn
-  · rw [hmn, HahnSeries.coeff_single_same, mapValue_apply,
-      Bialgebra.CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply]
+  · rw [hmn, HahnSeries.coeff_single_same]
   · rw [HahnSeries.coeff_single_of_ne hmn, zero_apply, map_zero]
 
-/-- A tangent vector over `k⸨t⸩` with only finitely many nonzero coefficients is the sum of the
+/-- A tangent vector over `R⸨t⸩` with only finitely many nonzero coefficients is the sum of the
 corresponding monomials. -/
-theorem sum_single_smul_mapValue_ofId_mapValueLinear_coeff
-    {x : Derivation k H (Bialgebra.CounitAlgebra k H k⸨X⸩)} {s : Finset ℤ}
-    (hs : ∀ m ∉ s, mapValueLinear (HahnSeries.coeff.linearMap (V := k) (R := k) m) x = 0) :
-    ∑ m ∈ s, (HahnSeries.single m 1 : k⸨X⸩) •
-      mapValue (Algebra.ofId k k⸨X⸩) (mapValueLinear (HahnSeries.coeff.linearMap m) x) = x := by
-  classical
-  refine Derivation.ext fun h ↦ (Bialgebra.CounitAlgebra.algEquivSelf k H k⸨X⸩).injective <|
+theorem sum_single_smul_mapValue_toAlgHom_mapValueLinear_coeff
+    {x : Derivation k H (Bialgebra.CounitAlgebra k H R⸨X⸩)} {s : Finset ℤ}
+    (hs : ∀ m ∉ s, mapValueLinear (HahnSeries.coeff.linearMap (V := R) (R := k) m) x = 0) :
+    ∑ m ∈ s, (HahnSeries.single m 1 : R⸨X⸩) • mapValue (IsScalarTower.toAlgHom k R R⸨X⸩)
+      (mapValueLinear (HahnSeries.coeff.linearMap m) x) = x := by
+  refine Derivation.ext fun h ↦ (Bialgebra.CounitAlgebra.algEquivSelf k H R⸨X⸩).injective <|
     HahnSeries.ext <| funext fun n ↦ ?_
   rw [← algEquivSelf_mapValueLinear_coeff_apply, ← algEquivSelf_mapValueLinear_coeff_apply, map_sum]
-  simp only [mapValueLinear_coeff_single_one_smul_mapValue_ofId, Algebra.ofId_self, mapValue_id,
-    LinearMap.id_apply, Finset.sum_ite_eq]
+  simp only [mapValueLinear_coeff_single_one_smul_mapValue_toAlgHom, Finset.sum_ite_eq]
   split_ifs with hn
   · rfl
   · rw [hs n hn]
