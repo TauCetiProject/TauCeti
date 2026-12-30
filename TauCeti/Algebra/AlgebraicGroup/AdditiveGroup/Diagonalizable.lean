@@ -66,19 +66,16 @@ theorem eq_augmentation_of_groupLikeSetSpan_quotient_eq_top
     simpa [Bialgebra.IsPrimitiveElem] using
       (SymmetricAlgebra.isPrimitiveElem_ι (R := R) (1 : R)).map q
   -- The functions on `N` which vanish at the identity are the multiples of the coordinate.
-  have hker : (augmentation R (SymmetricAlgebra R R ⧸ K.toIdeal)).toIdeal =
+  have hker : Bialgebra.AugmentationIdeal R (SymmetricAlgebra R R ⧸ K.toIdeal) =
       Ideal.span {q (SymmetricAlgebra.ι R R 1)} := by
-    have h := Ideal.map_comap_of_surjective
-      (q : SymmetricAlgebra R R →+* SymmetricAlgebra R R ⧸ K.toIdeal) hq (augmentation R _).toIdeal
-    rw [← comapOfSurjective_toIdeal _ q hq, comapOfSurjective_augmentation,
-      SymmetricAlgebra.augmentation_toIdeal_eq_span_singleton_ι_one, Ideal.map_span,
-      Set.image_singleton] at h
-    exact h.symm
-  rw [augmentation_toIdeal] at hker
-  refine (augmentation_quotient_eq_bot_iff K).mp (HopfIdeal.ext fun x ↦ ?_)
-  rw [← mem_toIdeal, ← mem_toIdeal, augmentation_toIdeal, bot_toIdeal,
-    AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero _ (Set.finite_singleton _) hker
-      fun p s hs ↦ hs ▸ ha.one_tmul_eq_zero_of_groupLikeSetSpan_eq_top hK _]
+    have h : Bialgebra.AugmentationIdeal R (SymmetricAlgebra R R) =
+        Ideal.span {SymmetricAlgebra.ι R R 1} := by
+      rw [← SymmetricAlgebra.augmentation_toIdeal_eq_span_singleton_ι_one, augmentation_toIdeal]
+    rw [← BialgHom.map_augmentationIdeal_of_surjective hq, h, Ideal.map_span, Set.image_singleton,
+      RingHom.coe_coe]
+  rw [← augmentation_quotient_eq_bot_iff, ← toIdeal_eq_bot_iff, augmentation_toIdeal]
+  exact AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero _ (Set.finite_singleton _) hker
+    fun p s hs ↦ hs ▸ ha.one_tmul_eq_zero_of_groupLikeSetSpan_eq_top hK _
 
 /-- **A closed subgroup `𝔾ₐ ⊆ G` meets every closed subgroup of `G` whose functions are spanned by
 characters trivially**, as group schemes over any commutative ring. Let `x` be the coordinate map of

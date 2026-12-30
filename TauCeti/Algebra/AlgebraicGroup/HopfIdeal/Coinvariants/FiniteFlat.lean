@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Galois
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Free
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Finiteness
@@ -37,9 +38,11 @@ flat group schemes over `ℤ`.
 
 The proof is the Hopf--Galois criterion of
 `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Free`: for a finite projective Hopf algebra coacting on
-`H`, surjectivity of the Galois map implies that `H` is faithfully flat over the invariants, and
-that the Galois map is bijective. The Galois map of `N` acting on `G` is surjective because
-`G × N → G × G`, `(g, n) ↦ (g, g n)`, is a closed immersion.
+`H` with invariants `B`, if the Galois map `H ⊗[R] H → H ⊗[R] (H ⧸ I)` over the base ring is
+surjective, then `H` is faithfully flat over `B`, and the induced Galois map
+`H ⊗[B] H → H ⊗[R] (H ⧸ I)` over the invariants is bijective. The map over `R` need not be
+injective. For `N` acting on `G` it is surjective because `G × N → G × G`, `(g, n) ↦ (g, g n)`, is a
+closed immersion.
 
 ## Main declarations
 
@@ -172,16 +175,9 @@ theorem finitePresentation_coinvariantsι_of_finite (hI : I.IsNormal) :
 /-- **The kernel of `G → G ⧸ N` is `N`**, for a finite locally free normal subgroup `N`. -/
 @[simp]
 theorem kernelHopfIdeal_coinvariantsι_of_finite (hI : I.IsNormal) :
-    kernelHopfIdeal (coinvariantsι hI) = I := by
-  refine le_antisymm (kernelHopfIdeal_coinvariantsι_le hI) fun x hx ↦ ?_
-  rw [← HopfIdeal.mem_toIdeal,
-    I.canonicalMap_injective_iff_toIdeal_eq_span_coinvariants_counit_eq_zero.mp
-      I.canonicalMap_bijective_of_finite.injective] at hx
-  rw [← HopfIdeal.mem_toIdeal]
-  refine Ideal.span_le.mpr ?_ hx
-  rintro y ⟨hy, hε⟩
-  exact mem_kernelHopfIdeal_of_mem_augmentation (coinvariantsι hI) (x := ⟨y, hy⟩)
-    ((CoalgHomClass.counit_comp_apply (coinvariantsι hI).hom ⟨y, hy⟩).symm.trans hε)
+    kernelHopfIdeal (coinvariantsι hI) = I :=
+  (canonicalMap_bijective_iff_kernelHopfIdeal_coinvariantsι_eq hI).mp
+    I.canonicalMap_bijective_of_finite
 
 /-- **The sequence `1 → N → G → G ⧸ N → 1` is exact**, for a finite locally free normal subgroup
 `N`. -/

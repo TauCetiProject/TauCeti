@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Coordinate
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Datum
 public import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Flat
 
@@ -21,7 +21,7 @@ The ideal here uses the datum's actual coordinate weights, that is, the characte
 chosen basis of the lattice spanned by its weights. It is precisely the ideal defining
 `ChevalleyDatum.groupScheme`, rather than an ideal from a different torus parametrization.
 
-Flatness (`ChevalleyDatum.flat_coordinateHopfAlgebra`) is supplied by
+Flatness is supplied by
 `TauCeti.UniversalEnvelopingAlgebra.isTorsionFree_kostantToralCoordinateHopfAlgebra` and
 Mathlib's torsion-free flatness criterion over `ℤ`. The contraction theorem is then applied
 to this actual quotient. This does not identify the special fibre with the group scheme
@@ -62,9 +62,5 @@ theorem comap_map_definingIdeal_rat :
       (I).toIdeal := by
   exact (I).toIdeal.comap_map_includeRight_of_flat_quotient_of_injective (R := ℤ)
     Int.cast_injective
-
-/-- The coordinate algebra of the group scheme of a Chevalley datum is flat over `ℤ`. -/
-instance flat_coordinateHopfAlgebra : Module.Flat ℤ D.coordinateHopfAlgebra :=
-  inferInstance
 
 end TauCeti.DynkinType.ChevalleyDatum

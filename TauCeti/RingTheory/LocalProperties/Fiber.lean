@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.LocalProperties.Basic
 import Mathlib.RingTheory.Support
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Ideal.IsAugmentation
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -234,8 +235,6 @@ theorem AlgHom.ker_eq_bot_of_forall_one_tmul_eq_zero {R B : Type*} [CommRing R] 
     exact Submodule.span_span_coe_preimage
   have hzero : TensorProduct.mk B K (RingHom.ker (ε : B →+* R)) 1 = 0 :=
     LinearMap.ext_on hspan fun s hs ↦ hq s hs
-  refine subsingleton_of_forall_eq 0 fun z ↦ ?_
-  induction z with
-  | tmul c m =>
-    simpa [TensorProduct.smul_tmul'] using congrArg (c • ·) (LinearMap.congr_fun hzero m)
-  | add x y hx hy => rw [hx, hy, add_zero]
+  have hid : (LinearMap.id : K ⊗[B] RingHom.ker (ε : B →+* R) →ₗ[K] _) = 0 :=
+    LinearMap.ext_one_tmul fun m ↦ LinearMap.congr_fun hzero m
+  exact subsingleton_of_forall_eq 0 fun z ↦ LinearMap.congr_fun hid z

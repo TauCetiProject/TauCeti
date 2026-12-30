@@ -12,21 +12,23 @@ import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
-# A root group and the diagonalizable group that normalizes it
+# A root group and the diagonalizable monoid scheme that normalizes it
 
 Let `G` be an affine group scheme over a commutative ring `R` with coordinate algebra `H`, let
 `π : H → R[X]` be the coordinate map of a homomorphism `D(X) → G`, and let `x : H → R[s]` be that
 of a homomorphism `𝔾ₐ → G` which `D(X)` normalizes through a character `α`
-(`BialgHom.HasConjugationWeight`). For a root group and a split maximal torus `α` is a root. The
-base ring need not be a field and `G` is not assumed flat, so the results hold over `ℤ` and for
-points with values in rings with nilpotents.
+(`BialgHom.HasConjugationWeight`). Here `X` is any commutative monoid, and `D(X)` is the
+diagonalizable monoid scheme with coordinate algebra `R[X]`; it is a diagonalizable group when `X`
+is a group, and a split torus when `X` is moreover free of finite rank. For a root group and a split
+maximal torus `α` is a root. The base ring need not be a field and `G` is not assumed flat, so the
+results hold over `ℤ` and for points with values in rings with nilpotents.
 
 ## Main results
 
 * `BialgHom.hasConjugationWeight_mapDomainBialgHom_comp_iff`: conjugation weights can be computed
-  after an epimorphism `D(X) → D(Y)`.
+  after composition with a homomorphism `D(X) → D(Y)` given by an injective map `Y → X`.
 * `BialgHom.HasConjugationWeight.centralizerHopfIdeal_comp_le_ker`: if `q : X →* Y` satisfies
-  `q α = 1`, then `x` centralizes the diagonalizable group `D(Y) → D(X) → G` given by `q`.
+  `q α = 1`, then `x` centralizes the homomorphism `D(Y) → D(X) → G` given by `q`.
 * `BialgHom.HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff`: the converse also holds if
   the base ring is nonzero and `x` is a closed immersion.
 
@@ -43,10 +45,11 @@ open scoped TensorProduct
 
 namespace BialgHom
 
-/-- **Conjugation weights under a homomorphism of diagonalizable groups with injective character
-map.** Let `D(X) → D(Y) → G` be given by an injective `p : Y →* X` and by `ρ`. Then `D(X)`
+/-- **Conjugation weights under a homomorphism of diagonalizable monoid schemes with injective
+character map.** Let `D(X) → D(Y) → G` be given by an injective `p : Y →* X` and by `ρ`. Then `D(X)`
 normalizes `x : 𝔾ₐ → G` through `p β` exactly when `D(Y)` normalizes it through `β`. Points of
-`D(Y)` need not lift to `D(X)`, but `D(X) → D(Y)` is an epimorphism. -/
+`D(Y)` need not lift to `D(X)`, but the coordinate map `R[Y] → R[X]` is injective, so
+`D(X) → D(Y)` is an epimorphism in the category of affine schemes over `R`. -/
 theorem hasConjugationWeight_mapDomainBialgHom_comp_iff {R H X Y : Type*} [CommSemiring R]
     [Semiring H] [Bialgebra R H] [CommMonoid X] [CommMonoid Y] {x : H →ₐc[R] SymmetricAlgebra R R}
     {ρ : H →ₐc[R] MonoidAlgebra R Y} {p : Y →* X} (hp : Function.Injective p) {β : Y} :
@@ -78,9 +81,10 @@ theorem hasConjugationWeight_mapDomainBialgHom_comp_iff {R H X Y : Type*} [CommS
 variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommMonoid X]
   {x : H →ₐc[R] SymmetricAlgebra R R} {π : H →ₐc[R] MonoidAlgebra R X} {α : X}
 
-/-- **A root group centralizes the subgroups of the torus on which its root is trivial.** Let
+/-- **Triviality of the character implies centralization.** Let the diagonalizable monoid scheme
 `D(X)` normalize `x : 𝔾ₐ → G` through `α`, and let `q : X →* Y` satisfy `q α = 1`. Then `x` factors
-through the centralizer of `D(Y) → D(X) → G`. -/
+through the centralizer of `D(Y) → D(X) → G`. For instance, a root group centralizes the subgroups
+of a split torus on which its root is trivial. -/
 theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker (h : x.HasConjugationWeight π α)
     {Y : Type*} [CommMonoid Y] {q : X →* Y} (hq : q α = 1) :
     (centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom R q).comp π)).toIdeal ≤
@@ -90,9 +94,11 @@ theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker (h : x.HasConjugat
       h.mapDomain_mul_mapDomain]
     simp [hq, ← MonoidAlgebra.one_def]
 
-/-- **When a root group centralizes a subgroup of the torus.** Let the base ring be nonzero, let
-`D(X)` normalize the closed immersion `x : 𝔾ₐ → G` through `α`, and let `q : X →* Y`. Then `x`
-factors through the centralizer of `D(Y) → D(X) → G` exactly when `α` is trivial on `D(Y)`. -/
+/-- **Centralization is triviality of the character.** Let the base ring be nonzero, let the
+diagonalizable monoid scheme `D(X)` normalize the closed immersion `x : 𝔾ₐ → G` through `α`, and let
+`q : X →* Y`. Then `x` factors through the centralizer of `D(Y) → D(X) → G` exactly when `q α = 1`,
+that is, when the pullback of `α` to `D(Y)` is trivial. For instance, this decides which subgroups
+of a split torus a root group centralizes. -/
 theorem HasConjugationWeight.centralizerHopfIdeal_comp_le_ker_iff [Nontrivial R]
     (h : x.HasConjugationWeight π α) (hx : Function.Surjective x)
     {Y : Type*} [CommMonoid Y] (q : X →* Y) :

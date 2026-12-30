@@ -11,7 +11,6 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
-public import TauCeti.Algebra.Coalgebra.Subcoalgebra.GroupLike
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 
@@ -30,8 +29,8 @@ diagonalizable groups, including inseparable isogenies.
 
 If `D(N)` is itself a closed subgroup of an affine group `G`, with surjective coordinate map
 `π : H → R[N]`, then `BialgHom.latticeKernel π` is the kernel `D(N / range p)` as a closed subgroup
-of `G`. Its coordinate algebra is again `R[N / range p]` (`BialgHom.quotientLatticeKernelIso`),
-compatibly with the quotient maps from `H`.
+of `G`. It is cut out by the kernel of the surjection `BialgHom.latticeKernelMap π p` from `H` onto
+`R[N / range p]`.
 
 ## References
 
@@ -208,38 +207,5 @@ instance moduleFree_quotient_latticeKernel :
   rw [latticeKernel_def]
   exact .of_equiv (HopfIdeal.kerLiftBialgEquiv (π.latticeKernelMap p)
     (π.latticeKernelMap_surjective hπ p)).toAlgEquiv.toLinearEquiv.symm
-
-section Category
-
-universe u
-
-variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R}
-  {X Y : Type u} [CommGroup X] [CommGroup Y]
-  (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π) (p : Y →* X)
-
-/-- The coordinate algebra of the closed subgroup `π.latticeKernel hπ p` is `R[X ⧸ p(Y)]`. -/
-noncomputable def quotientLatticeKernelIso :
-    CommHopfAlgCat.quotient H (π.latticeKernel hπ p) ≅
-      _root_.CommHopfAlgCat.of R (MonoidAlgebra R (X ⧸ p.range)) :=
-  _root_.CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso
-    (_root_.CommHopfAlgCat.ofHom (π.latticeKernelMap p)) (π.latticeKernelMap_surjective hπ p)
-
-/-- The identification of the coordinate algebra of `π.latticeKernel hπ p` with `R[X ⧸ p(Y)]` is
-compatible with the coordinate maps of the closed immersions into `G`. -/
-@[reassoc (attr := simp)]
-theorem mkQuotient_comp_quotientLatticeKernelIso_hom :
-    CommHopfAlgCat.mkQuotient H (π.latticeKernel hπ p) ≫ (π.quotientLatticeKernelIso hπ p).hom =
-      _root_.CommHopfAlgCat.ofHom (π.latticeKernelMap p) :=
-  _root_.CommHopfAlgCat.Hom.mkQuotient_comp_quotientKerOfSurjectiveIso_hom _ _
-
-/-- The inverse of the identification of the coordinate algebra of `π.latticeKernel hπ p` with
-`R[X ⧸ p(Y)]` is compatible with the coordinate maps of the closed immersions into `G`. -/
-@[reassoc (attr := simp)]
-theorem ofHom_latticeKernelMap_comp_quotientLatticeKernelIso_inv :
-    _root_.CommHopfAlgCat.ofHom (π.latticeKernelMap p) ≫ (π.quotientLatticeKernelIso hπ p).inv =
-      CommHopfAlgCat.mkQuotient H (π.latticeKernel hπ p) :=
-  (Iso.comp_inv_eq _).mpr (π.mkQuotient_comp_quotientLatticeKernelIso_hom hπ p).symm
-
-end Category
 
 end BialgHom
