@@ -472,16 +472,8 @@ theorem vectorFieldEnvelopingDerivation_mk (h : R⸨X⸩)
         (CentralQuotient.mk (centralElement c) a u) =
       CentralQuotient.mk (centralElement c) a
         ((envelopingDerivation R (ofTwoCocycle c) (vectorFieldExtensionDerivation Φ hΦ hΦs h) :
-          Module.End R (UniversalEnvelopingAlgebra R (ofTwoCocycle c))) u) := by
-  induction u using induction_ι with
-  | ι x =>
-    rw [envelopingDerivation_ι, ← CentralQuotient.ι_apply, ← CentralQuotient.ι_apply,
-      vectorFieldEnvelopingDerivation_ι]
-  | algebraMap r =>
-    simp only [Algebra.algebraMap_eq_smul_one, map_smul, map_one,
-      derivationLieAlgebra.apply_one_eq_zero, map_zero]
-  | add u v hu hv => simp only [map_add, hu, hv]
-  | mul u v hu hv => simp only [map_mul, derivationLieAlgebra.leibniz, map_add, hu, hv]
+          Module.End R (UniversalEnvelopingAlgebra R (ofTwoCocycle c))) u) :=
+  CentralQuotient.derivation_apply_mk (vectorFieldEnvelopingDerivation_ι Φ hΦ hΦs a h) u
 
 /-- A vector field of order at least `P` carries `I_N` into `I_(min N (P + N - 1))`.
 The minimum accounts for differentiating the left factor in a left-ideal generator. -/

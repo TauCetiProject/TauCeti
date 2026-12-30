@@ -246,11 +246,11 @@ theorem mem_currentInvariants_of_forall_envelopingι_smul_eq_zero
         envelopingι c a (HahnSeries.single (k : ℤ) (1 : K) ⊗ₜ[K] x) • v := by
     rw [vacuumAction_apply, envelopingι_apply, CentralQuotient.ι_apply]
   -- the mode `x tᵏ` kills the vacuum and the state `v`
-  refine (orderCharacter Φ hΦ hΦs a 0).map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero_of_commute
-    (fun u ↦ (vacuumAction_vacuum_eq_zero_iff u).1) (φ := 0) (fun _ ↦ Commute.zero_right _) ?_ w ?_
-  · rw [hι, envelopingι_smul_vacuum
-      (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg k) 1 x), LinearMap.zero_apply]
-  · rw [vacuumAction_apply, hw, hι, hv, LinearMap.zero_apply]
+  refine (orderCharacter Φ hΦ hΦs a 0).map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero_of_apply_comm
+    (fun u ↦ (vacuumAction_vacuum_eq_zero_iff u).1) w ?_
+  rw [hι, envelopingι_smul_vacuum
+    (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg k) 1 x), map_zero, hι,
+    vacuumAction_apply, hw, hv]
 
 variable [CharZero K]
 

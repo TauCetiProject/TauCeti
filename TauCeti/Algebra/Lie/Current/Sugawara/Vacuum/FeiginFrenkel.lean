@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Classical
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Center
 public import TauCeti.Algebra.Lie.Current.Vacuum.Symbol
+import TauCeti.Algebra.Lie.Current.Sugawara.Symbol
 import TauCeti.Algebra.Lie.Killing.ArcCasimir
 import TauCeti.Algebra.Lie.SpecialLinear.ArcInvariants
 
@@ -73,17 +74,13 @@ value. -/
 theorem hasVacuumSymbol_sugawaraVacuum :
     HasVacuumSymbol Φ hΦ hΦs a 2 (sugawaraVacuum Φ hΦ hΦs a)
       (jetCoord K ⊤ (symmetricCasimir K L) 0) := by
-  classical
-  rw [sugawaraVacuum_eq_sum (Module.finBasis K L), symmetricCasimir_eq_sum (Module.finBasis K L),
-    ← universalDerivation_apply, map_sum]
-  refine .sum _ fun i _ ↦ ?_
-  have h := ((HasVacuumSymbol.vacuum Φ hΦ hΦs a).envelopingι_smul
-    (killingDualBasis (Module.finBasis K L) i) neg_one_lt_zero).envelopingι_smul
-      (Module.finBasis K L i) neg_one_lt_zero
-  have hdeg : 1 + (1 + 0) = 2 := by norm_num
-  rw [hdeg, sub_self, Int.toNat_zero, mul_one] at h
-  rwa [mul_smul, universalDerivation_apply, jetCoord_mul le_top, Finset.Nat.antidiagonal_zero,
-    Finset.sum_singleton]
+  -- the element of `U(ĝ)` representing the mode `S₋₂` modulo `I₀` sends the vacuum to `S₋₂|0⟩`
+  obtain ⟨w, hw, hs⟩ :=
+    exists_symbol_sugawaraMode_eq_jetCoord Φ hΦ hΦs a (n := -2) (N := 0) (by norm_num)
+  rw [mem_completedOrderLeftIdeal, map_sub, sub_eq_zero, limπ_toCompletedEnveloping] at hw
+  refine hasVacuumSymbol_iff.2 ⟨w, ?_, by simpa using hs⟩
+  rw [sugawaraVacuum_def, ModuleTower.limSmul_eq_smul _ _ (fun _ hu ↦
+    smul_vacuum_eq_zero_of_mem_orderLeftIdeal (Nat.cast_nonneg 0) hu) hw.symm]
 
 variable [CharZero K] (h : (2 * a) • Φ = killingForm K L)
 
