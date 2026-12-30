@@ -84,8 +84,7 @@ theorem hilbertTruncated_indicator_exp_neg (ha : 0 < a) (ε x : ℝ) :
     ext s
     rw [mem_smul_set_iff_inv_smul_mem₀ ha.ne', smul_eq_mul]
     simp only [mem_inter_iff, mem_ofPred_eq, mem_Iic, abs_mul, abs_inv, abs_of_pos ha]
-    rw [← mul_lt_mul_iff_of_pos_left ha, ← mul_assoc, mul_inv_cancel₀ ha.ne', one_mul,
-      ← mul_le_mul_iff_of_pos_left ha, ← mul_assoc, mul_inv_cancel₀ ha.ne', one_mul]
+    rw [lt_inv_mul_iff₀ ha, inv_mul_le_iff₀ ha]
   rw [hilbertTruncated_eq_integral_hilbertKernel, hfun, setIntegral_indicator measurableSet_Iic,
     integral_const_mul, integral_const_mul]
   have hscale := Measure.setIntegral_comp_smul_of_pos volume (fun s : ℝ ↦ Real.exp s / s)
@@ -101,9 +100,7 @@ theorem hasHilbertTransformAt_indicator_exp_neg (ha : 0 < a) (hx : x ≠ 0) :
     HasHilbertTransformAt ((Ici 0).indicator fun t ↦ Real.exp (-a * t))
       (Real.pi⁻¹ * Real.exp (-a * x) * Real.expIntegralEi (a * x)) x := by
   have hδ : Tendsto (fun ε ↦ a * ε) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
-      (((continuous_const_mul a).tendsto' 0 0 (mul_zero a)).mono_left nhdsWithin_le_nhds)
-      (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦ mul_pos ha hε)
+    tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero ha).ge
   rw [hasHilbertTransformAt_iff_tendsto]
   simp only [hilbertTruncated_indicator_exp_neg ha]
   refine (((Real.tendsto_expIntegralEi (mul_ne_zero ha.ne' hx)).comp hδ).const_mul _).congr
@@ -200,11 +197,12 @@ private theorem hilbertTruncated_indicator_inv_one_add_of_neg (hx : x < 0) (hx�
 /-- To the right of the jump, for `0 < ε < x`, the truncation of `1_{t ≥ 0} / (1 + t)` at `x` is
 `π⁻¹ (1 + x)⁻¹ (log (1 + x - ε) - log (1 + x + ε) + log x)`: the region of integration is
 `[0, x - ε) ∪ (x + ε, ∞)`. -/
-private theorem hilbertTruncated_indicator_inv_one_add_of_pos (hx₁ : x ≠ -1) {ε : ℝ}
-    (hε₀ : 0 < ε) (hεx : ε < x) :
+private theorem hilbertTruncated_indicator_inv_one_add_of_pos {ε : ℝ} (hε₀ : 0 < ε)
+    (hεx : ε < x) :
     hilbertTruncated ((Ici 0).indicator fun t ↦ (1 + t)⁻¹) ε x =
       Real.pi⁻¹ * ((1 + x)⁻¹ * (Real.log (1 + (x - ε)) - Real.log (1 + (x + ε))) +
         (1 + x)⁻¹ * Real.log x) := by
+  have hx₁ : x ≠ -1 := by linarith
   have hS : {y : ℝ | ε < |x - y|} ∩ Ici 0 = Ico 0 (x - ε) ∪ Ioi (x + ε) := by
     ext y
     simp only [mem_inter_iff, mem_ofPred_eq, mem_Ici, mem_union, mem_Ico, mem_Ioi, lt_abs]
@@ -220,11 +218,10 @@ private theorem hilbertTruncated_indicator_inv_one_add_of_pos (hx₁ : x ≠ -1)
     intro y hy
     rw [uIcc_of_le (by linarith)] at hy
     exact hasDerivAt_log_one_add_sub_log_sub hx₁ (by linarith [hy.1]) (by linarith [hy.2])
-  have hcont : ContinuousOn (fun y ↦ (x - y)⁻¹ * (1 + y)⁻¹) (Icc 0 (x - ε)) :=
-    ((continuousOn_const.sub continuousOn_id).inv₀ fun y hy ↦
-      (show (0 : ℝ) < x - y by linarith [hy.2]).ne').mul
-      ((continuousOn_const.add continuousOn_id).inv₀ fun y hy ↦
-        (show (0 : ℝ) < 1 + y by linarith [hy.1]).ne')
+  have hcont : ContinuousOn (fun y ↦ (x - y)⁻¹ * (1 + y)⁻¹) (Icc 0 (x - ε)) := by
+    intro y ⟨hy₀, hy⟩
+    exact ContinuousAt.continuousWithinAt
+      (by fun_prop (disch := exact ne_of_gt (by linarith)))
   have hleft : ∫ y in Ico 0 (x - ε), (x - y)⁻¹ * (1 + y)⁻¹ =
       (1 + x)⁻¹ * (Real.log (1 + (x - ε)) - Real.log (x - (x - ε))) -
         (1 + x)⁻¹ * (Real.log (1 + 0) - Real.log (x - 0)) := by
@@ -238,9 +235,8 @@ private theorem hilbertTruncated_indicator_inv_one_add_of_pos (hx₁ : x ≠ -1)
   have hdisj : Disjoint (Ico 0 (x - ε)) (Ioi (x + ε)) :=
     disjoint_left.2 fun y h₁ (h₂ : x + ε < y) ↦ by linarith [h₁.2]
   rw [hilbertTruncated_indicator_inv_one_add, hS, setIntegral_union hdisj measurableSet_Ioi
-    (hcont.integrableOn_Icc.mono_set Ico_subset_Icc_self) hint, hleft, hright, sub_sub_cancel,
-    show x - (x + ε) = -ε by ring, Real.log_neg_eq_log, add_zero, sub_zero, Real.log_one,
-    zero_sub]
+    (hcont.integrableOn_Icc.mono_set Ico_subset_Icc_self) hint, hleft, hright]
+  simp [sub_sub_cancel, show x - (x + ε) = -ε by ring, Real.log_neg_eq_log]
   ring
 
 /-- **The Hilbert transform of the one-sided reciprocal**: for `x ≠ 0` and `x ≠ -1`,
@@ -259,18 +255,13 @@ theorem hasHilbertTransformAt_indicator_inv_one_add (hx₀ : x ≠ 0) (hx₁ : x
     let φ : ℝ → ℝ := fun ε ↦ Real.pi⁻¹ * ((1 + x)⁻¹ * (Real.log (1 + (x - ε)) -
       Real.log (1 + (x + ε))) + (1 + x)⁻¹ * Real.log x)
     have hφ : ContinuousAt φ 0 := by
-      have h₀ : 1 + (x - 0) ≠ 0 := by simpa using hx₁'
-      have h₀' : 1 + (x + 0) ≠ 0 := by simpa using hx₁'
-      exact continuousAt_const.mul ((continuousAt_const.mul
-        (((continuousAt_const.add (continuousAt_const.sub continuousAt_id)).log h₀).sub
-          ((continuousAt_const.add (continuousAt_const.add continuousAt_id)).log h₀'))).add
-        continuousAt_const)
+      fun_prop (disch := simpa using hx₁')
     have hφ0 : φ 0 = Real.log x / (Real.pi * (1 + x)) := by
       simp only [φ, sub_zero, add_zero, sub_self, mul_zero, zero_add]
       field_simp
     rw [← hφ0]
     refine (hφ.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
     filter_upwards [Ioo_mem_nhdsGT hpos] with ε hε
-    exact (hilbertTruncated_indicator_inv_one_add_of_pos hx₁ hε.1 hε.2).symm
+    exact (hilbertTruncated_indicator_inv_one_add_of_pos hε.1 hε.2).symm
 
 end TauCeti
