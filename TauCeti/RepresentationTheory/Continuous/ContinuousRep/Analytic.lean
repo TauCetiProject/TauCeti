@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.PolydiscAnalytic
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.NumberTheory.Padics.FractionField
 
 /-!
 # Analytic continuous representations in a chart
@@ -146,12 +147,14 @@ theorem IsAnalytic.mono (hρ : ρ.IsAnalytic φ h) {k : ℕ} (hhk : h ≤ k) : �
 variable (G A V φ h) in
 /-- The trivial representation is analytic at every level, in every chart: its matrix
 coefficients are constant. -/
+@[simp]
 theorem isAnalytic_trivial : (trivial G A V).IsAnalytic φ h :=
   fun ℓ v ↦ by simpa only [trivial_apply] using isPolydiscAnalytic_const (ℓ v)
 
 /-- **Analytic character lines.** The line `A(χ)` of a continuous character `χ : G → Aˣ` is
 analytic of level `h` in the chart `φ` exactly when the function `z ↦ χ (φ z)` is analytic on the
 polydiscs of level `h`. -/
+@[simp]
 theorem isAnalytic_ofCharacter_iff (χ : G →ₜ* Aˣ) :
     (ofCharacter χ).IsAnalytic φ h ↔ IsPolydiscAnalytic h fun z ↦ (χ (φ z) : A) := by
   refine ⟨fun hχ ↦ by simpa using hχ LinearMap.id 1, fun hχ ℓ a ↦ ?_⟩
@@ -233,11 +236,10 @@ variable [IsModuleTopology A V] [Module.Finite A V] [Module.Projective A V]
 level `h` in the chart `φ`, then so is its extension of scalars to `B ⊗[A] V`: in a dual basis its
 matrix coefficients are the images in `B` of those of `ρ`. -/
 theorem IsAnalytic.baseChange (hρ : ρ.IsAnalytic φ h) : (ρ.baseChange B).IsAnalytic φ h := by
-  -- `ℤ_p` acts on `B` through `A`: both maps `ℤ_p → B` are continuous ring maps, and they agree on
-  -- the dense subset `ℕ`.
-  have : IsScalarTower ℤ_[p] A B := .of_algebraMap_eq' <| RingHom.ext <| congrFun <|
-    PadicInt.denseRange_natCast.equalizer (continuous_algebraMap ℤ_[p] B)
-      ((continuous_algebraMap A B).comp (continuous_algebraMap ℤ_[p] A)) (funext fun n ↦ by simp)
+  -- `ℤ_p` acts on `B` through `A`: continuous ring maps out of `ℤ_p` are unique.
+  have : IsScalarTower ℤ_[p] A B := .of_algebraMap_eq' <|
+    PadicInt.ringHom_ext_of_continuous (continuous_algebraMap ℤ_[p] B)
+      ((continuous_algebraMap A B).comp (continuous_algebraMap ℤ_[p] A))
   obtain ⟨n, b, ψ, hb⟩ := exists_sum_dual_smul_eq (R := A) (M := V)
   refine (isAnalytic_iff_of_sum_dual_smul_eq (Module.Dual.sum_baseChange_smul_one_tmul hb)).mpr
     fun i j ↦ ?_

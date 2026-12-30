@@ -35,6 +35,8 @@ analytic at some level (`TauCeti.exists_isPolydiscAnalytic_iff`).
 
 ## Main results
 
+* `TauCeti.isPolydiscAnalytic_iff_mem_range`, `TauCeti.isPolydiscAnalytic_coe_iff`: the functions
+  analytic at level `h` are the range of the evaluation of the analytic stage.
 * `TauCeti.MvAnalyticStage.isPolydiscAnalytic_eval`: evaluations of stage vectors are analytic.
 * `TauCeti.IsPolydiscAnalytic.mono`: analyticity at level `h` implies analyticity at every
   finer level.
@@ -71,15 +73,33 @@ evaluation of a coefficient vector of the analytic stage `LA_h(ℤ_pᶥ, E)`: on
 `a + pʰℤ_pᶥ` it is given by a power series `∑ₙ wⁿ • c(a, n)` in the polydisc coordinate
 `w = (z - a) / pʰ`, whose coefficients tend to zero. -/
 def IsPolydiscAnalytic (f : (ι → ℤ_[p]) → E) : Prop :=
-  ∃ c : MvAnalyticStage p ι h E, ⇑(MvAnalyticStage.eval ℤ_[p] c) = f
+  f ∈ LinearMap.range (FunLike.coeLinearMap ℤ_[p] C(ι → ℤ_[p], E) ∘ₗ
+    (MvAnalyticStage.eval (p := p) (ι := ι) (h := h) (E := E) ℤ_[p]).toLinearMap)
 
 variable (S : Type*) [Semiring S] [Module S E] [ContinuousConstSMul S E] [SMulCommClass ℤ_[p] S E]
+
+/-- The functions analytic at level `h` are the range of evaluation of the analytic stage, as an
+`S`-submodule of the functions `ℤ_pᶥ → E`, for any choice of the scalar ring `S` of the
+evaluation. -/
+theorem isPolydiscAnalytic_iff_mem_range {f : (ι → ℤ_[p]) → E} :
+    IsPolydiscAnalytic h f ↔ f ∈ LinearMap.range (FunLike.coeLinearMap S C(ι → ℤ_[p], E) ∘ₗ
+      (MvAnalyticStage.eval (p := p) (ι := ι) (h := h) (E := E) S).toLinearMap) := by
+  simp only [IsPolydiscAnalytic, LinearMap.mem_range, LinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.coe_coe, FunLike.coeLinearMap_apply,
+    MvAnalyticStage.eval_eq_eval_padicInt S]
 
 /-- A function is analytic at level `h` exactly when it is the evaluation of a stage vector, for
 any choice of the scalar ring `S` of the evaluation. -/
 theorem isPolydiscAnalytic_iff {f : (ι → ℤ_[p]) → E} :
     IsPolydiscAnalytic h f ↔ ∃ c : MvAnalyticStage p ι h E, ⇑(MvAnalyticStage.eval S c) = f := by
-  simp only [IsPolydiscAnalytic, MvAnalyticStage.eval_eq_eval_padicInt S]
+  simp only [isPolydiscAnalytic_iff_mem_range S, LinearMap.mem_range, LinearMap.coe_comp,
+    Function.comp_apply, ContinuousLinearMap.coe_coe, FunLike.coeLinearMap_apply]
+
+/-- A continuous function is analytic at level `h` exactly when it lies in the range of the
+evaluation of the analytic stage of level `h`. -/
+theorem isPolydiscAnalytic_coe_iff {f : C(ι → ℤ_[p], E)} :
+    IsPolydiscAnalytic h ⇑f ↔ f ∈ Set.range (MvAnalyticStage.eval (p := p) (h := h) S) := by
+  simp only [isPolydiscAnalytic_iff S, Set.mem_range, DFunLike.coe_fn_eq]
 
 /-- The evaluation of a vector of the analytic stage of level `h` is analytic at level `h`. -/
 theorem MvAnalyticStage.isPolydiscAnalytic_eval (c : MvAnalyticStage p ι h E) :
@@ -92,36 +112,34 @@ variable {S} {f g : (ι → ℤ_[p]) → E}
 
 /-- A function analytic at level `h` is continuous. -/
 theorem continuous (hf : IsPolydiscAnalytic h f) : Continuous f := by
-  obtain ⟨c, rfl⟩ := hf
+  obtain ⟨c, rfl⟩ := (isPolydiscAnalytic_iff ℤ_[p]).mp hf
   exact (MvAnalyticStage.eval ℤ_[p] c).continuous
 
 /-- **Restriction to smaller polydiscs.** A function analytic on the polydiscs of level `h` is
 analytic on the smaller polydiscs of every level `k ≥ h`: re-expand its power series. -/
 theorem mono {k : ℕ} (hf : IsPolydiscAnalytic h f) (hhk : h ≤ k) : IsPolydiscAnalytic k f := by
-  obtain ⟨c, rfl⟩ := hf
-  exact ⟨MvAnalyticStage.transitionLE ℤ_[p] hhk c,
+  obtain ⟨c, rfl⟩ := (isPolydiscAnalytic_iff ℤ_[p]).mp hf
+  exact (isPolydiscAnalytic_iff ℤ_[p]).mpr ⟨MvAnalyticStage.transitionLE ℤ_[p] hhk c,
     congrArg DFunLike.coe (MvAnalyticStage.eval_transitionLE ℤ_[p] hhk c)⟩
 
 /-- Sums of functions analytic at level `h` are analytic at level `h`. -/
 theorem add (hf : IsPolydiscAnalytic h f) (hg : IsPolydiscAnalytic h g) :
-    IsPolydiscAnalytic h (f + g) := by
-  obtain ⟨c, rfl⟩ := hf
-  obtain ⟨d, rfl⟩ := hg
-  exact ⟨c + d, by rw [map_add, FunLike.coe_add]⟩
+    IsPolydiscAnalytic h (f + g) :=
+  Submodule.add_mem _ hf hg
 
 /-- Scalar multiples of functions analytic at level `h` are analytic at level `h`. -/
-theorem const_smul (hf : IsPolydiscAnalytic h f) (s : S) : IsPolydiscAnalytic h (s • f) := by
-  obtain ⟨c, hc⟩ := (isPolydiscAnalytic_iff S).mp hf
-  exact (isPolydiscAnalytic_iff S).mpr ⟨s • c, by rw [map_smul, FunLike.coe_smul, hc]⟩
+theorem const_smul (hf : IsPolydiscAnalytic h f) (s : S) : IsPolydiscAnalytic h (s • f) :=
+  (isPolydiscAnalytic_iff_mem_range S).mpr <|
+    Submodule.smul_mem _ s ((isPolydiscAnalytic_iff_mem_range S).mp hf)
 
 /-- Negatives of functions analytic at level `h` are analytic at level `h`. -/
-theorem neg (hf : IsPolydiscAnalytic h f) : IsPolydiscAnalytic h (-f) := by
-  simpa using hf.const_smul (-1 : ℤ_[p])
+theorem neg (hf : IsPolydiscAnalytic h f) : IsPolydiscAnalytic h (-f) :=
+  Submodule.neg_mem _ hf
 
 /-- Differences of functions analytic at level `h` are analytic at level `h`. -/
 theorem sub (hf : IsPolydiscAnalytic h f) (hg : IsPolydiscAnalytic h g) :
-    IsPolydiscAnalytic h (f - g) := by
-  simpa only [sub_eq_add_neg] using hf.add hg.neg
+    IsPolydiscAnalytic h (f - g) :=
+  Submodule.sub_mem _ hf hg
 
 /-- **Change of coefficients.** Composing a function analytic at level `h` with a continuous
 `ℤ_p`-linear map of coefficients gives a function analytic at level `h`. No bound on the map is
@@ -130,8 +148,9 @@ the power series by continuity. -/
 theorem continuousLinearMap_comp {F : Type*} [NormedAddCommGroup F] [Module ℤ_[p] F]
     [IsBoundedSMul ℤ_[p] F] [IsUltrametricDist F] [CompleteSpace F] (u : E →L[ℤ_[p]] F)
     (hf : IsPolydiscAnalytic h f) : IsPolydiscAnalytic h (u ∘ f) := by
-  obtain ⟨c, rfl⟩ := hf
-  refine ⟨ZeroAtInftyContinuousMap.mkOfDiscrete (u ∘ c) ?_, funext fun z ↦ ?_⟩
+  obtain ⟨c, rfl⟩ := (isPolydiscAnalytic_iff ℤ_[p]).mp hf
+  refine (isPolydiscAnalytic_iff ℤ_[p]).mpr
+    ⟨ZeroAtInftyContinuousMap.mkOfDiscrete (u ∘ c) ?_, funext fun z ↦ ?_⟩
   · simpa using (u.continuous.tendsto 0).comp c.tendsto_cofinite
   · refine (MvAnalyticStage.hasSum_eval_apply ℤ_[p] _ z).unique ?_
     simpa only [Function.comp_apply, ZeroAtInftyContinuousMap.coe_mkOfDiscrete, map_smul] using
@@ -141,17 +160,12 @@ end IsPolydiscAnalytic
 
 /-- The zero function is analytic at every level. -/
 theorem isPolydiscAnalytic_zero : IsPolydiscAnalytic h (0 : (ι → ℤ_[p]) → E) :=
-  ⟨0, by rw [map_zero, FunLike.coe_zero]⟩
+  Submodule.zero_mem _
 
 /-- Finite sums of functions analytic at level `h` are analytic at level `h`. -/
 theorem IsPolydiscAnalytic.sum {κ : Type*} {s : Finset κ} {f : κ → (ι → ℤ_[p]) → E}
-    (hf : ∀ i ∈ s, IsPolydiscAnalytic h (f i)) : IsPolydiscAnalytic h (∑ i ∈ s, f i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using isPolydiscAnalytic_zero
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi]
-    exact (hf i (Finset.mem_insert_self i s)).add (ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
+    (hf : ∀ i ∈ s, IsPolydiscAnalytic h (f i)) : IsPolydiscAnalytic h (∑ i ∈ s, f i) :=
+  Submodule.sum_mem _ hf
 
 /-- **Constant functions are analytic at every level**: on each polydisc the power series is the
 constant one. -/
@@ -159,8 +173,9 @@ theorem isPolydiscAnalytic_const (e : E) :
     IsPolydiscAnalytic h fun _ : ι → ℤ_[p] ↦ e := by
   classical
   -- The vector with coefficient `e` in degree `0` on every polydisc, and zero otherwise.
-  refine ⟨ZeroAtInftyContinuousMap.mkOfDiscrete (fun x ↦ if x.2 = 0 then e else 0) ?_,
-    funext fun z ↦ ?_⟩
+  refine (isPolydiscAnalytic_iff ℤ_[p]).mpr
+    ⟨ZeroAtInftyContinuousMap.mkOfDiscrete (fun x ↦ if x.2 = 0 then e else 0) ?_,
+      funext fun z ↦ ?_⟩
   · refine tendsto_const_nhds.congr' ?_
     filter_upwards [((Set.toFinite (Set.univ ×ˢ {0} :
       Set ((ι → ZMod (p ^ h)) × (ι → ℕ))))).compl_mem_cofinite] with x hx
