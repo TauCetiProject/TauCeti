@@ -8,19 +8,25 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 
 /-!
-# Centred second moments of bounded functions
+# Centred bounded functions
 
 For a function `w` with values in `[0, a]` and a sub-σ-algebra `m`, the conditional expectation
 `E[w | m]` also takes values in `[0, a]`, so the centred term `w - E[w | m]` has square at most
 `a (w + E[w | m])`. Integrating over an event `B` of `m`, where `w` and `E[w | m]` have the same
 integral, bounds the second moment of the centred term on `B` by `2 a ∫_B E[w | m]`.
 
+If the values of `w` lie in an interval of constant width `c` whose end is known conditionally, then
+the centred term is at most `c` in absolute value.
+
 ## Main results
 
 * `TauCeti.MeasureTheory.integral_sq_indicator_sub_condExp_le`: for `w` with values in `[0, a]`
   and `B` measurable for `m`, `∫_B (w - E[w | m])² ≤ 2 a ∫_B E[w | m]`.
+* `MeasureTheory.Integrable.abs_sub_condExp_le`: for integrable `w` with values in `[A, A + c]`,
+  where `A` is almost everywhere strongly `m`-measurable, `|w - E[w | m]| ≤ c` almost everywhere.
 -/
 
 public section
@@ -67,6 +73,16 @@ theorem integral_sq_indicator_sub_condExp_le [IsFiniteMeasure μ] (hm : m ≤ m�
         rw [integral_const_mul, integral_add (hwi.indicator hBm)
           (integrable_condExp.indicator hBm), hBw]
         ring
+
+/-- Let `m` be a sub-σ-algebra on which `μ` is σ-finite. If an integrable function `X` takes values
+in `[A, A + c]`, where `A` is almost everywhere strongly `m`-measurable and `c` is constant, then
+`|X - E[X | m]| ≤ c` almost everywhere. -/
+theorem _root_.MeasureTheory.Integrable.abs_sub_condExp_le {X A : Ω → ℝ} {c : ℝ}
+    (hX : Integrable X μ) (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)] (hA : AEStronglyMeasurable[m] A μ)
+    (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (A ω) (A ω + c)) : ∀ᵐ ω ∂μ, |X ω - μ[X | m] ω| ≤ c := by
+  filter_upwards [hbound, hX.condExp_mem_Icc hm hA (hA.add aestronglyMeasurable_const) hbound]
+    with ω h h'
+  simpa only [Real.dist_eq, add_sub_cancel_left] using Real.dist_le_of_mem_Icc h h'
 
 end MeasureTheory
 

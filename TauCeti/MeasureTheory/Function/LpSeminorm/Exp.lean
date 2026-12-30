@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
-public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -70,13 +67,14 @@ theorem MemLp.isFiniteMeasure_of_integrable_exp_mul {t : ℝ} (hf : MemLp f p μ
       · exact ⟨lpNorm f ⊤ μ, (measure_eq_zero_iff_ae_notMem.2 <|
           (ae_le_lpNorm_exponent_top hf).mono fun _ ↦ not_lt.2).trans_lt ENNReal.zero_lt_top⟩
       · refine ⟨1, (measure_mono fun x hx ↦ ?_).trans_lt (hf.meas_ge_lt_top hp hp' one_ne_zero)⟩
-        exact NNReal.coe_le_coe.1 (mem_ofPred.1 hx).le
+        rw [mem_ofPred, ← NNReal.coe_le_coe, NNReal.coe_one, coe_nnNorm]
+        exact (mem_ofPred.1 hx).le
     refine (measure_mono fun x _ ↦ ?_).trans_lt ((measure_union_le _ _).trans_lt
       (ENNReal.add_lt_top.2 ⟨hC, hexp.measure_norm_ge_lt_top (Real.exp_pos (-(|t| * C)))⟩))
     rcases lt_or_ge C ‖f x‖ with h | h
     · exact .inl h
     · refine .inr ((Real.exp_le_exp.2 (neg_le_of_abs_le ?_)).trans (Real.le_norm_self _))
-      rw [abs_mul]
+      rw [abs_mul, ← Real.norm_eq_abs (f x)]
       exact mul_le_mul_of_nonneg_left h (abs_nonneg t)
 
 end MeasureTheory

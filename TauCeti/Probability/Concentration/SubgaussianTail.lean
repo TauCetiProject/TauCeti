@@ -10,6 +10,7 @@ import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.Tail
+import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
 
 /-!
@@ -18,7 +19,8 @@ import TauCeti.Probability.Moments.SubGaussian.LinearForms
 A random variable `X` that is sub-Gaussian with variance proxy `c` satisfies the two-sided Chernoff
 bound `P(ε ≤ |X|) ≤ 2 exp (-ε² / (2c))` for `ε ≥ 0`, the sum of Mathlib's upper-tail bound for `X`
 and for `-X`. At the level `√(2cb)` the strict exceedance has probability at most `2 exp (-b)` for
-every real `b`, including the degenerate proxy `c = 0`.
+every real `b`, including the degenerate proxy `c = 0`. The Chernoff bound needs only the symmetric
+condition `E exp (t X) + E exp (-t X) ≤ 2 exp (c t² / 2)`, on a space of total mass at most `1`.
 
 **Maximal inequality.** If `Zⱼ`, for `j` in a nonempty finite set `s` of `N` indices, each have
 variance proxy `c`, then, with no independence assumed,
@@ -45,6 +47,7 @@ probability at most `2 exp (-2 ε² #s)`, since each centered indicator has vari
 
 ## Main results
 
+* `ProbabilityTheory.measureReal_abs_ge_le_of_mgf_add_mgf_neg_le`
 * `ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_ge_le`
 * `ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_gt_sqrt_le`
 * `TauCeti.measure_max_abs_gt_le`
@@ -69,6 +72,41 @@ open MeasureTheory ProbabilityTheory Real Set
 
 open scoped NNReal
 
+namespace ProbabilityTheory
+
+/-- **Two-sided Chernoff bound from a symmetric moment bound.** On a space of total mass at most
+`1`, let `X` have exponential moments at every rate, with
+`E exp (t X) + E exp (-t X) ≤ 2 exp (c t² / 2)`. Then `|X| ≥ ε` has measure at most
+`2 exp (-ε² / (2c))` for `ε ≥ 0`. A sub-Gaussian variable satisfies the condition, and so does every
+random variable with values in `[-√c, √c]`, centered or not. -/
+theorem measureReal_abs_ge_le_of_mgf_add_mgf_neg_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} {c : ℝ≥0} (hμ : μ Set.univ ≤ 1) (hX : ∀ t, Integrable (fun ω ↦ exp (t * X ω)) μ)
+    (h : ∀ t, mgf X μ t + mgf X μ (-t) ≤ 2 * exp (c * t ^ 2 / 2)) {ε : ℝ} (hε : 0 ≤ ε) :
+    μ.real {ω | ε ≤ |X ω|} ≤ 2 * exp (-ε ^ 2 / (2 * c)) := by
+  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+  rcases eq_or_ne c 0 with rfl | hc
+  · have h1 : μ.real Set.univ ≤ 1 := ENNReal.toReal_mono ENNReal.one_ne_top hμ
+    simpa using (measureReal_mono (Set.subset_univ _)).trans (h1.trans one_le_two)
+  have hc' : (c : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hc
+  have ht : 0 ≤ ε / c := by positivity
+  have hneg : Integrable (fun ω ↦ exp (ε / c * (-X) ω)) μ := by
+    simpa only [Pi.neg_apply, mul_neg, neg_mul] using hX (-(ε / c))
+  calc μ.real {ω | ε ≤ |X ω|} ≤ μ.real {ω | ε ≤ X ω} + μ.real {ω | ε ≤ (-X) ω} :=
+        TauCeti.measureReal_le_abs_le_add
+    _ ≤ exp (-(ε / c) * ε) * mgf X μ (ε / c) + exp (-(ε / c) * ε) * mgf X μ (-(ε / c)) :=
+        add_le_add (measure_ge_le_exp_mul_mgf ε ht (hX _))
+          ((measure_ge_le_exp_mul_mgf ε ht hneg).trans_eq (by rw [mgf_neg]))
+    _ ≤ exp (-(ε / c) * ε) * (2 * exp (c * (ε / c) ^ 2 / 2)) := by
+        rw [← mul_add]
+        exact mul_le_mul_of_nonneg_left (h _) (exp_pos _).le
+    _ = 2 * exp (-ε ^ 2 / (2 * c)) := by
+        rw [mul_left_comm, ← exp_add]
+        congr 2
+        field_simp
+        ring
+
+end ProbabilityTheory
+
 namespace ProbabilityTheory.HasSubgaussianMGF
 
 /-- **Two-sided Chernoff bound** for a sub-Gaussian random variable: if `X` is sub-Gaussian with
@@ -76,11 +114,8 @@ variance proxy `c`, then `|X| ≥ ε` has probability at most `2 exp (-ε² / (2
 theorem measureReal_abs_ge_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
     {c : ℝ≥0} (h : HasSubgaussianMGF X c μ) {ε : ℝ} (hε : 0 ≤ ε) :
     μ.real {ω | ε ≤ |X ω|} ≤ 2 * Real.exp (-ε ^ 2 / (2 * c)) :=
-  calc μ.real {ω | ε ≤ |X ω|} ≤ μ.real {ω | ε ≤ X ω} + μ.real {ω | ε ≤ -X ω} :=
-        TauCeti.measureReal_le_abs_le_add
-    _ ≤ Real.exp (-ε ^ 2 / (2 * c)) + Real.exp (-ε ^ 2 / (2 * c)) :=
-        add_le_add (h.measure_ge_le hε) (h.neg.measure_ge_le hε)
-    _ = 2 * Real.exp (-ε ^ 2 / (2 * c)) := by ring
+  measureReal_abs_ge_le_of_mgf_add_mgf_neg_le h.measure_univ_le_one h.integrable_exp_mul
+    (fun t ↦ by simpa only [neg_sq, two_mul] using add_le_add (h.mgf_le t) (h.mgf_le (-t))) hε
 
 /-- **Strict two-sided tail at a square-root level**: if `X` is sub-Gaussian with variance proxy
 `c`, then `|X|` strictly exceeds `√(2 * c * b)` with measure at most `2 exp (-b)`, for every real

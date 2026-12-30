@@ -10,8 +10,8 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
-import TauCeti.Probability.Moments.Azuma
 import TauCeti.Probability.Moments.SubGamma
+import TauCeti.Probability.Moments.SubGaussian.Hoeffding
 import TauCeti.Algebra.Order.BigOperators.BoundedDifferences
 
 /-!
