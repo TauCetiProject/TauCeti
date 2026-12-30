@@ -39,6 +39,10 @@ negative loop is `1 + δ`.
 
 * `TauCeti.HopfAlgebra.negativeLoopSubgroup_le_comap_mapValue`,
   `TauCeti.HopfAlgebra.negativeLoopSubgroup_le_comap_mapDomain`: naturality in `R` and in `G`.
+* `TauCeti.HopfAlgebra.mem_negativeLoopSubgroup_iff_of_adjoin_eq_top`: strict negativity can be
+  checked on generators of `H`.
+* `TauCeti.HopfAlgebra.mapDomain_mem_negativeLoopSubgroup_iff`: strict negativity can be checked in
+  a group containing `G` as a closed subgroup.
 * `TauCeti.HopfAlgebra.eq_one_of_mem_negativeLoopSubgroup_of_mem_range_positiveLoopToLoop`:
   `L⁻⁻G(R) ∩ L⁺G(R) = 1`.
 * `TauCeti.HopfAlgebra.exists_mem_negativeLoopSubgroup_inv_mul_mem_range`: the factorization
@@ -110,6 +114,30 @@ theorem mem_negativeLoopSubgroup_iff {g : WithConv (H →ₐ[k] R⸨X⸩)} :
       ∀ h, g.ofConv h - algebraMap k R⸨X⸩ (counit h) ∈ principalPartSubmodule k R 0 :=
   Iff.rfl
 
+/-- Strict negativity can be checked on generators of the coordinate algebra. -/
+theorem mem_negativeLoopSubgroup_iff_of_adjoin_eq_top {s : Set H} (hs : Algebra.adjoin k s = ⊤)
+    {g : WithConv (H →ₐ[k] R⸨X⸩)} :
+    g ∈ negativeLoopSubgroup k H R ↔
+      ∀ h ∈ s, g.ofConv h - algebraMap k R⸨X⸩ (counit h) ∈ principalPartSubmodule k R 0 := by
+  refine ⟨fun hg h _ ↦ mem_negativeLoopSubgroup_iff.1 hg h, fun hg ↦
+    mem_negativeLoopSubgroup_iff.2 fun h ↦ ?_⟩
+  induction hs ▸ Algebra.mem_top (R := k) (x := h) using Algebra.adjoin_induction with
+  | mem h hh => exact hg h hh
+  | algebraMap r => simp
+  | add a b _ _ ha hb => simpa only [map_add, add_sub_add_comm] using add_mem ha hb
+  | mul a b _ _ ha hb =>
+    have hmul := principalPartSubmodule_monotone (by norm_num : (0 + 0 - 1 : ℤ) ≤ 0)
+      (mul_mem_principalPartSubmodule ha hb)
+    have hab : g.ofConv (a * b) - algebraMap k R⸨X⸩ (counit (a * b)) =
+        (g.ofConv a - algebraMap k R⸨X⸩ (counit a)) *
+            (g.ofConv b - algebraMap k R⸨X⸩ (counit b)) +
+          (counit (R := k) b • (g.ofConv a - algebraMap k R⸨X⸩ (counit a)) +
+            counit (R := k) a • (g.ofConv b - algebraMap k R⸨X⸩ (counit b))) := by
+      simp only [map_mul, Bialgebra.counit_mul, Algebra.smul_def]
+      ring
+    rw [hab]
+    exact add_mem hmul (add_mem (Submodule.smul_mem _ _ ha) (Submodule.smul_mem _ _ hb))
+
 variable {S : Type*} [CommRing S] [Algebra k S]
 
 /-- A change of coefficients `f : R →ₐ[k] S` maps `L⁻⁻G(R)` to `L⁻⁻G(S)`. -/
@@ -145,6 +173,17 @@ theorem negativeLoopSubgroup_le_comap_mapDomain {H' : Type*} [Semiring H']
   refine fun g hg ↦ Subgroup.mem_comap.2 (mem_negativeLoopSubgroup_iff.2 fun h ↦ ?_)
   rw [BialgHom.mapDomain_apply_apply, ← CoalgHomClass.counit_comp_apply φ h]
   exact mem_negativeLoopSubgroup_iff.1 hg (φ h)
+
+/-- If `φ : H' →ₐc[k] H` is surjective, so that it presents a closed subgroup `G` of `G'`, a loop of
+`G` is strictly negative exactly when it is strictly negative as a loop of `G'`. -/
+theorem mapDomain_mem_negativeLoopSubgroup_iff {H' : Type*} [Semiring H']
+    [_root_.HopfAlgebra k H'] {φ : H' →ₐc[k] H} (hφ : Function.Surjective φ)
+    {g : WithConv (H →ₐ[k] R⸨X⸩)} :
+    BialgHom.mapDomain φ g ∈ negativeLoopSubgroup k H' R ↔ g ∈ negativeLoopSubgroup k H R := by
+  refine ⟨fun hg ↦ mem_negativeLoopSubgroup_iff.2 (hφ.forall.2 fun h ↦ ?_),
+    fun hg ↦ negativeLoopSubgroup_le_comap_mapDomain φ hg⟩
+  have h1 := mem_negativeLoopSubgroup_iff.1 hg h
+  rwa [BialgHom.mapDomain_apply_apply, ← CoalgHomClass.counit_comp_apply φ h] at h1
 
 /-- **`L⁻⁻G` and `L⁺G` intersect trivially**: a loop that is strictly negative and positive is the
 identity. -/

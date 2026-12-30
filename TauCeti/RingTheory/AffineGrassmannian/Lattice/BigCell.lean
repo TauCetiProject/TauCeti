@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.LaurentSeries.PrincipalPart
 import TauCeti.Algebra.Algebra.Quasiregular
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.RingTheory.FittingIdeal.IsoLocus
+import TauCeti.RingTheory.TensorProduct.QuotientBaseChange
 
 /-!
 # The big cell of the loop Grassmannian of `GL_ι`
@@ -40,6 +42,13 @@ at or above `Xᵐ` lies in `g A⟦X⟧^ι`; the vectors `Xᴺ eᵢ` of `Λ`, for
 `Λ = g A⟦X⟧^ι`. Finally `g⁻¹` preserves `X⁻¹ A[X⁻¹]^ι` because `Λ` meets it only in `0`. The
 coefficient ring is arbitrary; nonreduced rings are allowed.
 
+The big cell is also open: for a lattice `Λ` over `A` there is an ideal of `A` that extends to the
+unit ideal of an `A`-algebra `B` exactly when the base change of `Λ` to `B` lies in the big cell. If
+`X^N A⟦X⟧^ι ⊆ Λ ⊆ X⁻ᴺ A⟦X⟧^ι`, then `Λ` lies in the big cell exactly when the map from the free
+module of the coefficients at the exponents in `[-N, 0)` to `X⁻ᴺ A⟦X⟧^ι ⧸ Λ` is bijective. This is
+a map of finite projective modules that commutes with base change, so its isomorphism locus is cut
+out by an ideal (`LinearMap.isoIdeal`).
+
 ## Main declarations
 
 * `TauCeti.LaurentSeries.negativeLoopSubgroup A ι`: the negative loop group `L⁻⁻GL_ι(A)`, defined
@@ -52,6 +61,7 @@ coefficient ring is arbitrary; nonreduced rings are allowed.
   from the negative loop group onto the big cell.
 * `TauCeti.ProjectiveLattice.baseChange_mem_bigCell`: base change along `A → B` preserves the big
   cell.
+* `TauCeti.ProjectiveLattice.exists_ideal_forall_baseChange_mem_bigCell_iff`: the big cell is open.
 
 ## References
 
@@ -203,6 +213,203 @@ theorem mem_bigCell_iff_forall {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι →
 theorem standard_mem_bigCell [Finite ι] : standard A⟦X⟧ A⸨X⸩ ι ∈ bigCell A ι := by
   rw [mem_bigCell_iff, toSubmodule_standard_eq_piLattice_zero]
   exact isCompl_piLattice_piPrincipalPartSubmodule 0
+
+section Open
+
+variable (A ι) in
+/-- Extension by zero of the coefficients at the exponents in `[-N, 0)` to those in `[-N, N)`. -/
+private def extendNegative (N : ℕ) :
+    (ι → Finset.Ico (-N : ℤ) 0 → A) →ₗ[A] (ι → Finset.Ico (-N : ℤ) N → A) where
+  toFun v i m := if h : (m : ℤ) < 0 then
+    v i ⟨m, Finset.mem_Ico.2 ⟨(Finset.mem_Ico.1 m.property).1, h⟩⟩ else 0
+  map_add' v w := by ext i m; dsimp; split_ifs <;> simp
+  map_smul' a v := by ext i m; dsimp; split_ifs <;> simp
+
+private theorem extendNegative_apply (N : ℕ) (v : ι → Finset.Ico (-N : ℤ) 0 → A) (i : ι)
+    (m : Finset.Ico (-N : ℤ) N) :
+    extendNegative A ι N v i m = if h : (m : ℤ) < 0 then
+      v i ⟨m, Finset.mem_Ico.2 ⟨(Finset.mem_Ico.1 m.property).1, h⟩⟩ else 0 :=
+  rfl
+
+private theorem extendNegative_injective (N : ℕ) : Function.Injective (extendNegative A ι N) := by
+  intro v w h
+  ext i m
+  have hm := Finset.mem_Ico.1 m.property
+  simpa [extendNegative_apply, hm.2] using
+    congrFun (congrFun h i) ⟨m, Finset.mem_Ico.2 ⟨hm.1, by omega⟩⟩
+
+/-- The jets of the vectors of `X ^ (-N) A⟦X⟧^ι` that lie in `X⁻¹ A[X⁻¹]^ι` are the extensions by
+zero of their negative coefficients. -/
+private theorem piLatticeQuotientEquiv_mk_eq_extendNegative {N : ℕ} (v : piLattice A ι (-N : ℤ))
+    (hv : (v : ι → A⸨X⸩) ∈ piPrincipalPartSubmodule A ι 0) :
+    piLatticeQuotientEquiv A ι (-N : ℤ) N (Submodule.Quotient.mk v) =
+      extendNegative A ι N fun i m ↦ (v.val i).coeff m := by
+  ext i m
+  rw [piLatticeQuotientEquiv_mk, extendNegative_apply]
+  split_ifs with h
+  · rfl
+  · exact coeff_eq_zero_of_mem_principalPartSubmodule
+      (mem_piPrincipalPartSubmodule_iff.1 hv i) (not_lt.1 h)
+
+/-- Every family of negative coefficients is that of a vector of `X⁻¹ A[X⁻¹]^ι`. -/
+private theorem exists_piLatticeQuotientEquiv_mk_eq_extendNegative (N : ℕ)
+    (w : ι → Finset.Ico (-N : ℤ) 0 → A) :
+    ∃ v : piLattice A ι (-N : ℤ), (v : ι → A⸨X⸩) ∈ piPrincipalPartSubmodule A ι 0 ∧
+      piLatticeQuotientEquiv A ι (-N : ℤ) N (Submodule.Quotient.mk v) = extendNegative A ι N w := by
+  obtain ⟨q, hq⟩ := (piLatticeQuotientEquiv A ι (-N : ℤ) N).surjective (extendNegative A ι N w)
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  have hP : (fun i ↦ truncLT 0 (x.val i)) ∈ piPrincipalPartSubmodule A ι 0 :=
+    mem_piPrincipalPartSubmodule_iff.2 fun i ↦ truncLT_mem_principalPartSubmodule 0 _
+  have hL : (fun i ↦ truncLT 0 (x.val i)) ∈ piLattice A ι (-N : ℤ) :=
+    mem_piLattice_iff.2 fun i ↦ mem_lattice_iff.2 fun n hn ↦ by
+      rw [coeff_truncLT_of_lt (hn.trans_le (by omega)),
+        mem_lattice_iff.1 (mem_piLattice_iff.1 x.property i) n hn]
+  refine ⟨⟨_, hL⟩, hP, ?_⟩
+  rw [piLatticeQuotientEquiv_mk_eq_extendNegative _ hP]
+  congr 1
+  ext i m
+  have hm := Finset.mem_Ico.1 m.property
+  have := congrFun (congrFun hq i) ⟨m, Finset.mem_Ico.2 ⟨hm.1, by omega⟩⟩
+  rw [piLatticeQuotientEquiv_mk, extendNegative_apply, dite_eq_left hm.2] at this
+  rw [coeff_truncLT_of_lt hm.2, this]
+
+variable [Finite ι] {N : ℕ} {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩)}
+
+/-- The coefficients at the exponents in `[-N, N)` of the vectors of a lattice bounded by `N`. -/
+private noncomputable def coeffSubmodule (hΛ : Λ.IsBounded N) :
+    Submodule A (ι → Finset.Ico (-N : ℤ) N → A) :=
+  (boundedEquiv A ι N ⟨Λ, hΛ⟩).val.map (piLatticeQuotientEquiv A ι (-N : ℤ) N).toLinearMap
+
+private theorem piLatticeQuotientEquiv_mk_mem_coeffSubmodule_iff (hΛ : Λ.IsBounded N)
+    (v : piLattice A ι (-N : ℤ)) :
+    piLatticeQuotientEquiv A ι (-N : ℤ) N (Submodule.Quotient.mk v) ∈ coeffSubmodule hΛ ↔
+      (v : ι → A⸨X⸩) ∈ Λ := by
+  rw [coeffSubmodule, ← LinearEquiv.coe_toLinearMap, Submodule.mem_map_equiv,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, mk_mem_boundedEquiv_apply_iff]
+
+/-- A lattice bounded by `N` meets `X⁻¹ A[X⁻¹]^ι` only in `0` exactly when the map from the negative
+coefficients to the quotient by the coefficients of the lattice is injective. -/
+private theorem forall_mem_eq_zero_iff_injective (hΛ : Λ.IsBounded N) :
+    (∀ y ∈ Λ, y ∈ piPrincipalPartSubmodule A ι 0 → y = 0) ↔
+      Function.Injective ((coeffSubmodule hΛ).mkQ ∘ₗ extendNegative A ι N) := by
+  have hle := (isBounded_iff.1 hΛ).2
+  rw [injective_iff_map_eq_zero]
+  refine ⟨fun h w hw ↦ ?_, fun h y hy hyP ↦ ?_⟩
+  · -- Coefficients in the kernel are those of a vector `v` of the intersection.
+    obtain ⟨v, hv, hvw⟩ := exists_piLatticeQuotientEquiv_mk_eq_extendNegative N w
+    rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, ← hvw,
+      piLatticeQuotientEquiv_mk_mem_coeffSubmodule_iff] at hw
+    have hv0 : v = 0 := Subtype.ext (h _ hw hv)
+    refine extendNegative_injective N ?_
+    rw [← hvw, hv0, Submodule.Quotient.mk_zero, map_zero, map_zero]
+  · -- The negative coefficients of a vector `y` of the intersection lie in the kernel.
+    have h0 := h (fun i m ↦ (y i).coeff m) <| by
+      rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+        ← piLatticeQuotientEquiv_mk_eq_extendNegative ⟨y, hle hy⟩ hyP,
+        piLatticeQuotientEquiv_mk_mem_coeffSubmodule_iff]
+      exact hy
+    ext i n
+    by_cases hn : n < 0
+    · by_cases hn' : n < -N
+      · exact mem_lattice_iff.1 (mem_piLattice_iff.1 (hle hy) i) n hn'
+      · exact congrFun (congrFun h0 i) ⟨n, Finset.mem_Ico.2 ⟨not_lt.1 hn', hn⟩⟩
+    · exact coeff_eq_zero_of_mem_principalPartSubmodule
+        (mem_piPrincipalPartSubmodule_iff.1 hyP i) (not_lt.1 hn)
+
+/-- Every vector is the sum of a vector of a lattice bounded by `N` and a vector of
+`X⁻¹ A[X⁻¹]^ι` exactly when the map from the negative coefficients to the quotient by the
+coefficients of the lattice is surjective. -/
+private theorem forall_exists_add_eq_iff_surjective (hΛ : Λ.IsBounded N) :
+    (∀ x, ∃ y ∈ Λ, ∃ n ∈ piPrincipalPartSubmodule A ι 0, y + n = x) ↔
+      Function.Surjective ((coeffSubmodule hΛ).mkQ ∘ₗ extendNegative A ι N) := by
+  have hle := (isBounded_iff.1 hΛ).2
+  refine ⟨fun h q ↦ ?_, fun h x ↦ ?_⟩
+  · -- Represent `q` by a vector `x = y + n`; then `n` also represents `q`.
+    obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+    obtain ⟨q, rfl⟩ := (piLatticeQuotientEquiv A ι (-N : ℤ) N).surjective f
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+    obtain ⟨y, hy, n, hn, hyn⟩ := h x
+    have hnL : n ∈ piLattice A ι (-N : ℤ) := by
+      rw [← add_sub_cancel_left y n, hyn]
+      exact sub_mem x.property (hle hy)
+    refine ⟨fun i m ↦ (n i).coeff m, ?_⟩
+    rw [LinearMap.comp_apply, Submodule.mkQ_apply,
+      ← piLatticeQuotientEquiv_mk_eq_extendNegative ⟨n, hnL⟩ hn, eq_comm, Submodule.Quotient.eq,
+      ← map_sub, ← Submodule.Quotient.mk_sub, piLatticeQuotientEquiv_mk_mem_coeffSubmodule_iff]
+    rw [Submodule.coe_sub, ← hyn, add_sub_cancel_right]
+    exact hy
+  · -- Only the part `x₀` of `x` in `A⟦X⟧^ι` needs a decomposition, and it represents a class of the
+    -- quotient.
+    obtain ⟨x₀, hx₀, x₁, hx₁, rfl⟩ := Submodule.mem_sup.1 <|
+      (isCompl_piLattice_piPrincipalPartSubmodule (A := A) (ι := ι) 0).sup_eq_top.ge
+        (Submodule.mem_top (x := x))
+    have hx₀L : x₀ ∈ piLattice A ι (-N : ℤ) := piLattice_antitone (by omega) hx₀
+    obtain ⟨w, hw⟩ := h (Submodule.Quotient.mk
+      (piLatticeQuotientEquiv A ι (-N : ℤ) N (Submodule.Quotient.mk ⟨x₀, hx₀L⟩)))
+    obtain ⟨v, hv, hvw⟩ := exists_piLatticeQuotientEquiv_mk_eq_extendNegative N w
+    rw [LinearMap.comp_apply, Submodule.mkQ_apply, ← hvw, eq_comm, Submodule.Quotient.eq,
+      ← map_sub, ← Submodule.Quotient.mk_sub,
+      piLatticeQuotientEquiv_mk_mem_coeffSubmodule_iff] at hw
+    exact ⟨_, hw, _, add_mem hv hx₁, by rw [Submodule.coe_sub]; abel⟩
+
+/-- A lattice bounded by `N` lies in the big cell exactly when the negative coefficients map
+isomorphically to the quotient of the coefficients at the exponents in `[-N, N)` by those of the
+lattice. -/
+private theorem mem_bigCell_iff_bijective (hΛ : Λ.IsBounded N) :
+    Λ ∈ bigCell A ι ↔
+      Function.Bijective ((coeffSubmodule hΛ).mkQ ∘ₗ extendNegative A ι N) :=
+  mem_bigCell_iff_forall.trans <|
+    and_congr (forall_mem_eq_zero_iff_injective hΛ) (forall_exists_add_eq_iff_surjective hΛ)
+
+attribute [local instance] instAlgebraPowerSeries instAlgebraLaurentSeries
+  instIsScalarTowerPowerSeriesLaurentSeries
+  instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
+
+/-- **The big cell is open.** Every lattice `Λ` over `A` has an ideal `I` of `A` such that the base
+change of `Λ` along `A → B` lies in the big cell exactly when `I` extends to the unit ideal of `B`,
+that is, exactly when `Spec B → Spec A` factors through the open complement of `V(I)`. -/
+theorem exists_ideal_forall_baseChange_mem_bigCell_iff
+    (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩)) :
+    ∃ I : Ideal A, ∀ (B : Type*) [CommRing B] [Algebra A B],
+      Λ.baseChange B⟦X⟧ (Submonoid.powers (PowerSeries.X : A⟦X⟧))
+          (.finitePow ι (.linearMap A⸨X⸩ B⸨X⸩)) ∈ bigCell B ι ↔
+        I.map (algebraMap A B) = ⊤ := by
+  obtain ⟨N, hΛ⟩ := Λ.exists_isBounded
+  have : Module.Projective A ((ι → Finset.Ico (-N : ℤ) N → A) ⧸ coeffSubmodule hΛ) :=
+    have := (boundedEquiv A ι N ⟨Λ, hΛ⟩).property.2
+    .of_equiv (Submodule.Quotient.equiv _ _ (piLatticeQuotientEquiv A ι (-N : ℤ) N) rfl)
+  -- By `mem_bigCell_iff_bijective` the lattice lies in the big cell exactly when this map of finite
+  -- projective modules is bijective. It remains to see that the map commutes with base change.
+  refine ⟨((coeffSubmodule hΛ).mkQ ∘ₗ extendNegative A ι N).isoIdeal, fun B _ _ ↦ ?_⟩
+  have hbc (κ : Type) [Finite κ] :
+      IsBaseChange B (((Algebra.linearMap A B).compLeft κ).compLeft ι) :=
+    .finitePow ι (.finitePow κ (.linearMap A B))
+  -- The coefficients of the lattice over `B` are spanned by those of `Λ`.
+  have hspan : coeffSubmodule hΛ.baseChange = Submodule.span B
+      (((Algebra.linearMap A B).compLeft (Finset.Ico (-N : ℤ) N)).compLeft ι ''
+        coeffSubmodule hΛ) := by
+    rw [coeffSubmodule, boundedEquiv_baseChange ⟨Λ, hΛ⟩, Submodule.map_span, coeffSubmodule,
+      Submodule.map_coe, Set.image_image, Set.image_image]
+    congr 1
+    refine Set.image_congr fun q _ ↦ ?_
+    ext i m
+    simp
+  -- So the quotient over `B` is the base change of the quotient over `A`, through this map.
+  let g : ((ι → Finset.Ico (-N : ℤ) N → A) ⧸ coeffSubmodule hΛ) →ₗ[A]
+      (ι → Finset.Ico (-N : ℤ) N → B) ⧸ coeffSubmodule (hΛ.baseChange (A := B)) :=
+    (coeffSubmodule hΛ).liftQ ((Submodule.mkQ _).restrictScalars A ∘ₗ
+      ((Algebra.linearMap A B).compLeft (Finset.Ico (-N : ℤ) N)).compLeft ι) fun f hf ↦ by
+        rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+          Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, hspan]
+        exact Submodule.subset_span ⟨f, hf, rfl⟩
+  rw [mem_bigCell_iff_bijective hΛ.baseChange]
+  refine (hbc (Finset.Ico (-N : ℤ) 0)).bijective_iff_map_isoIdeal_eq_top
+    ((hbc (Finset.Ico (-N : ℤ) N)).quotient hspan (g := g) fun _ ↦ rfl) fun w ↦ ?_
+  refine congrArg (Submodule.Quotient.mk (p := coeffSubmodule (hΛ.baseChange (A := B)))) ?_
+  ext i m
+  simp [extendNegative_apply, apply_dite (algebraMap A B)]
+
+end Open
 
 variable [Fintype ι] [DecidableEq ι]
 

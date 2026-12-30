@@ -17,6 +17,9 @@ Over a commutative ring `R`, the lattices of the big cell
 along a coefficient map `A → B` sends the lattice `g A⟦X⟧ⁿ`, for `g` in the negative loop group of
 `A`, to `g' B⟦X⟧ⁿ` for the image `g'` of `g`, which lies in the negative loop group of `B`.
 
+This subfunctor is open
+(`TauCeti.AffineGrassmannian.exists_ideal_forall_latticeMap_mem_bigCell_iff`).
+
 ## References
 
 * X. Zhu, *An introduction to affine Grassmannians and the geometric Satake equivalence*, §1.1.
@@ -41,6 +44,18 @@ theorem latticeMap_mem_bigCell {A B : CommAlgCat.{u} R} (f : A ⟶ B)
   let := f.hom.toRingHom.toAlgebra
   rw [latticeMap_eq_baseChange]
   exact ProjectiveLattice.baseChange_mem_bigCell (B := B) hΛ
+
+/-- **The big cell is open.** Every lattice `Λ` over `A` has an ideal `I` of `A` such that the image
+of `Λ` along `f : A → B` lies in the big cell exactly when `I` extends to the unit ideal of `B`. -/
+theorem exists_ideal_forall_latticeMap_mem_bigCell_iff {A : CommAlgCat.{u} R}
+    (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)) :
+    ∃ I : Ideal A, ∀ (B : CommAlgCat.{u} R) (f : A ⟶ B),
+      latticeMap n f Λ ∈ ProjectiveLattice.bigCell B (Fin n) ↔ I.map (f.hom : A →+* B) = ⊤ := by
+  obtain ⟨I, hI⟩ := ProjectiveLattice.exists_ideal_forall_baseChange_mem_bigCell_iff.{u} Λ
+  refine ⟨I, fun B f ↦ ?_⟩
+  let := f.hom.toRingHom.toAlgebra
+  rw [latticeMap_eq_baseChange]
+  exact hI B
 
 variable (R) in
 /-- The big cell of the lattice functor of `GL_n`: the lattices `Λ ⊆ A⸨X⸩ⁿ` complementary to
