@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.GeneralLinear.Root.Cone
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 import Mathlib.Data.Rat.Floor
@@ -20,7 +21,10 @@ injective and all entries have the same parity, `TauCeti.lowestKType s l` is `K`
 (`TauCeti.isKDominant_lowestKType`), so `-lowestKType s l` is `K`-dominant along `l`
 (`TauCeti.isKDominant_neg_lowestKType`) and `lowestKType s l` is `K`-dominant along any ordering `o`
 along which `l` decreases strictly within each `s`-block
-(`TauCeti.isKDominant_lowestKType_of_lt_of_eq`).
+(`TauCeti.isKDominant_lowestKType_of_lt_of_eq`). Finally,
+`TauCeti.exists_order_isKDominant_dotProduct_eq_natCast` extracts an injective ordering `o`
+witnessing root-cone separation `ν - lowestKType s l ∉ rootCone l` while preserving
+`K`-dominance of `ν` and `-paramAddRho l`.
 
 ## References
 
@@ -128,5 +132,42 @@ theorem isKDominant_lowestKType_of_lt_of_eq {n α β : Type*} [Fintype n] [Decid
     IsKDominant s o (lowestKType s l) :=
   isKDominant_iff.mpr fun a b hs hab ↦
     isKDominant_iff.mp (isKDominant_lowestKType s hl hpar) a b hs (neg_lt_neg (hsame a b hs hab))
+
+/-- For an injective parameter `l : n → ℤ` and a weight `ν` that is `K`-dominant along `-l` and
+satisfies `ν ≠ lowestKType s l → ν - lowestKType s l ∉ rootCone l`, there exist an injective
+ordering `o : n → ℤ` and a natural number `N` such that `ν` is `K`-dominant along `o`,
+`-paramAddRho l` is `K`-dominant along `-o` (for the trivial signature `1`),
+`N = o ⬝ᵥ (ν - lowestKType s l)`, and `N = 0 ↔ ν = lowestKType s l`. -/
+theorem exists_order_isKDominant_dotProduct_eq_natCast {n α : Type*} [Fintype n] [DecidableEq α]
+    {s : n → α} {l ν : n → ℤ} (hl : Function.Injective l) (hν : IsKDominant s (-l) ν)
+    (h_cone : ν ≠ lowestKType s l → ν - lowestKType s l ∉ rootCone l) :
+    ∃ (o : n → ℤ) (N : ℕ), Function.Injective o ∧ IsKDominant s o ν ∧
+      IsKDominant (1 : n → ℤˣ) (-o) (-paramAddRho l) ∧ (N : ℤ) = o ⬝ᵥ (ν - lowestKType s l) ∧
+      (N = 0 ↔ ν = lowestKType s l) := by
+  have h_exists : ∃ (o : n → ℤ) (N : ℕ),
+      (∀ i j, l j < l i → o i < o j) ∧ (N : ℤ) = o ⬝ᵥ (ν - lowestKType s l) ∧
+      (N = 0 ↔ ν = lowestKType s l) := by
+    by_cases h_eq : ν = lowestKType s l
+    · exact ⟨-l, 0, fun _ _ h ↦ neg_lt_neg h, by simp [h_eq], by simp [h_eq]⟩
+    · obtain ⟨o, ho, h_not_le⟩ := by
+        simpa only [mem_rootCone, not_forall, not_le] using h_cone h_eq
+      exact ⟨o, (o ⬝ᵥ (ν - lowestKType s l)).toNat, ho, Int.toNat_of_nonneg h_not_le.le,
+        ⟨fun h0 ↦ absurd (Int.toNat_eq_zero.1 h0) (not_le.2 h_not_le), fun h ↦ absurd h h_eq⟩⟩
+  obtain ⟨o, N, ho, hN, hN_zero⟩ := h_exists
+  have h_order (i j : n) (hij : o i < o j) : l j < l i := by
+    by_contra! hle
+    rcases hle.lt_or_eq with hlt | heq
+    · exact (ho j i hlt).not_gt hij
+    · exact hij.ne (congrArg o (hl heq))
+  have ho_inj : Function.Injective o := fun i j hij ↦ hl <| le_antisymm
+    (not_lt.1 fun hlt ↦ (ho i j hlt).ne hij)
+    (not_lt.1 fun hlt ↦ (ho j i hlt).ne' hij)
+  have hν_dom : IsKDominant s o ν := isKDominant_iff.2 fun i j hsign hij ↦
+    isKDominant_iff.1 hν i j hsign (neg_lt_neg (h_order i j hij))
+  have hμ_dom : IsKDominant (1 : n → ℤˣ) (-o) (-paramAddRho l) :=
+    isKDominant_iff.2 fun i j _ hij ↦
+      isKDominant_iff.1 (isKDominant_neg_paramAddRho (1 : n → ℤˣ) l) i j rfl
+        (h_order j i (neg_lt_neg_iff.1 hij))
+  exact ⟨o, N, ho_inj, hν_dom, hμ_dom, hN, hN_zero⟩
 
 end TauCeti

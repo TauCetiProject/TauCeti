@@ -43,8 +43,9 @@ functions on `K` built from the product of principal minors
   into `K_ε` under the sorting isomorphism `TauCeti.Fock.indefiniteUnitaryGroupEquiv` exactly when
   it is a unitary matrix.
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
-  as a homomorphism `(ι → Circle) →* K_ε`, with right-multiplication transformation laws for
-  principal minor products (`TauCeti.Fock.principalMinorProd_mul_diagTorusK`,
+  as a continuous homomorphism `(ι → Circle) →* K_ε` (`TauCeti.Fock.continuous_diagTorusK`),
+  with right-multiplication transformation laws for principal minor products
+  (`TauCeti.Fock.principalMinorProd_mul_diagTorusK`,
   `TauCeti.Fock.conj_principalMinorProd_mul_diagTorusK`).
 * `TauCeti.Fock.star_maxCompact_eq_inv`, `TauCeti.Fock.principalMinorProd_inv_unitaryGroup`,
   `TauCeti.Fock.principalMinorProd_star_mul_inv_mul`: star-inversion on `K_ε` and inversion
@@ -246,6 +247,13 @@ noncomputable def diagTorusK : (ι → Circle) →* maxCompact ε :=
 theorem diagTorusK_val (t : ι → Circle) :
     ((diagTorusK ε t : GL ι ℂ) : Matrix ι ι ℂ) = Matrix.diagonal fun i ↦ (t i : ℂ) := by
   simp [diagTorusK]
+
+/-- The diagonal torus map `TauCeti.Fock.diagTorusK ε : (ι → Circle) →* K_ε` is continuous. -/
+@[fun_prop]
+theorem continuous_diagTorusK : Continuous (diagTorusK ε) :=
+  Continuous.subtype_mk
+    ((continuous_subtypeVal.comp (continuous_diagTorus ε)).congr fun t ↦
+      Units.ext (by simp [val_diagTorus])) _
 
 variable {ε} in
 /-- Right multiplication of `k ∈ K_ε` by the diagonal torus element `diagTorusK ε t` multiplies

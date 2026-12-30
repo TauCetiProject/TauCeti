@@ -8,14 +8,12 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Root.Cone
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Splitting
-import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Polar
 import TauCeti.Analysis.Matrix.Normed
-import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Order.Preorder.Finite
 import TauCeti.RepresentationTheory.DiscreteSeries.CircleMean
 import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
@@ -185,6 +183,7 @@ theorem flenstedJensen_of_mem_blockDiagonalSubalgebra {a : Matrix ι ι ℂ}
   exact mul_div_cancel_left₀ _ (by exact_mod_cast (kTypeNormSq_pos ε _).ne')
 
 /-- **Evaluation on `K = U(p) × U(q)`.** For every `k ∈ K`, `c_λ(k) = m_Λ(k)`. -/
+@[simp]
 theorem flenstedJensen_of_mem_maxCompact (k : maxCompact ε) :
     flenstedJensen ε l ((k : GL ι ℂ) : Matrix ι ι ℂ) =
       ((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (lowestKType ε l) :=
@@ -229,172 +228,6 @@ theorem analyticAt_integral_conj_principalMinorProd_mul_flenstedJensen (ν : ι 
     TauCeti.analyticAt_integral_smul (V := Matrix ι ι ℂ) (E := ℂ) hK hφ
       (fun k ↦ Set.mem_image_of_mem φ (Set.mem_univ k)) hf hg_int
 
-omit [DecidableEq ι] in
-private theorem exists_order_isKDominant_dotProduct_eq_natCast (hl : l.Injective) {ν : ι → ℤ}
-    (hν : IsKDominant ε (-l) ν)
-    (h_cone : ν ≠ lowestKType ε l → ν - lowestKType ε l ∉ rootCone l) :
-    ∃ (o : ι → ℤ) (N : ℕ), o.Injective ∧ IsKDominant ε o ν ∧
-      IsKDominant (1 : ι → ℤˣ) (-o) (-paramAddRho l) ∧ (N : ℤ) = o ⬝ᵥ (ν - lowestKType ε l) ∧
-      (N = 0 ↔ ν = lowestKType ε l) := by
-  have h_exists : ∃ (o : ι → ℤ) (N : ℕ),
-      (∀ i j, l j < l i → o i < o j) ∧ (N : ℤ) = o ⬝ᵥ (ν - lowestKType ε l) ∧
-      (N = 0 ↔ ν = lowestKType ε l) := by
-    by_cases h_eq : ν = lowestKType ε l
-    · exact ⟨-l, 0, fun _ _ h ↦ neg_lt_neg h, by simp [h_eq], by simp [h_eq]⟩
-    · obtain ⟨o, ho, h_not_le⟩ := by
-        simpa only [mem_rootCone, not_forall, not_le] using h_cone h_eq
-      exact ⟨o, (o ⬝ᵥ (ν - lowestKType ε l)).toNat, ho, Int.toNat_of_nonneg h_not_le.le,
-        ⟨fun h0 ↦ absurd (Int.toNat_eq_zero.1 h0) (not_le.2 h_not_le), fun h ↦ absurd h h_eq⟩⟩
-  obtain ⟨o, N, ho, hN, hN_zero⟩ := h_exists
-  have h_order (i j : ι) (hij : o i < o j) : l j < l i := by
-    by_contra! hle
-    rcases hle.lt_or_eq with hlt | heq
-    · exact (ho j i hlt).not_gt hij
-    · exact hij.ne (congrArg o (hl heq))
-  have ho_inj : o.Injective := fun i j hij ↦ hl <| le_antisymm
-    (not_lt.1 fun hlt ↦ (ho i j hlt).ne hij)
-    (not_lt.1 fun hlt ↦ (ho j i hlt).ne' hij)
-  have hν_dom : IsKDominant ε o ν := isKDominant_iff.2 fun i j hsign hij ↦
-    isKDominant_iff.1 hν i j hsign (neg_lt_neg (h_order i j hij))
-  have hμ_dom : IsKDominant (1 : ι → ℤˣ) (-o) (-paramAddRho l) :=
-    isKDominant_iff.2 fun i j _ hij ↦
-      isKDominant_iff.1 (isKDominant_neg_paramAddRho (1 : ι → ℤˣ) l) i j rfl
-        (h_order j i (neg_lt_neg_iff.1 hij))
-  exact ⟨o, N, ho_inj, hν_dom, hμ_dom, hN, hN_zero⟩
-
-private theorem principalMinorProd_mul_circle_conj {o μ : ι → ℤ} (ho : o.Injective)
-    (hμ : IsKDominant (1 : ι → ℤˣ) (-o) μ) {w y : Matrix ι ι ℂ} {A : ℂ → Matrix ι ι ℂ}
-    {C : GL ι ℂ} (hy : IsCircleFactorization 1 (-o) μ y A C) (s : Circle) :
-    let t : maxCompact ε := diagTorusK ε fun i ↦ s ^ o i
-    Matrix.principalMinorProd
-        (w * (star ((t : GL ι ℂ) : Matrix ι ι ℂ) * y * ((t : GL ι ℂ) : Matrix ι ι ℂ))) μ =
-      (w * A s).principalMinorProd μ * diagChar μ (C : Matrix ι ι ℂ) := by
-  intro t
-  have ht_val : ((t : GL ι ℂ) : Matrix ι ι ℂ) = diagonal fun i ↦ (s : ℂ) ^ o i := by
-    simp [t, diagTorusK_val, Circle.coe_zpow]
-  have ht_star : star ((t : GL ι ℂ) : Matrix ι ι ℂ) = diagonal fun i ↦ (s : ℂ) ^ (-o i) := by
-    rw [ht_val, star_eq_conjTranspose, diagonal_conjTranspose]
-    congr 1; ext i
-    rw [Pi.star_apply, Complex.star_def, map_zpow₀, _root_.zpow_neg, ← Circle.coe_inv_eq_conj,
-      Circle.coe_inv, _root_.inv_zpow]
-  have h_factor : star ((t : GL ι ℂ) : Matrix ι ι ℂ) * y =
-      A s * (star ((t : GL ι ℂ) : Matrix ι ι ℂ) * (C : Matrix ι ι ℂ)) := by
-    simpa [ht_star] using hy.diagonal_mul_eq s
-  have hC_diag : diagChar μ (star ((t : GL ι ℂ) : Matrix ι ι ℂ) * (C : Matrix ι ι ℂ) *
-      ((t : GL ι ℂ) : Matrix ι ι ℂ)) = diagChar μ (C : Matrix ι ι ℂ) := by
-    rw [ht_star, ht_val]
-    simp only [diagChar_def, diagonal_mul, mul_diagonal]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [mul_comm _ ((C : Matrix ι ι ℂ) i i), mul_assoc, ← zpow_add₀ (Circle.coe_ne_zero s),
-      neg_add_cancel, zpow_zero, mul_one]
-  have htri : (star ((t : GL ι ℂ) : Matrix ι ι ℂ) * (C : Matrix ι ι ℂ) *
-      ((t : GL ι ℂ) : Matrix ι ι ℂ)).BlockTriangular (-o) := by
-    have hC_tri := mem_blockTriangularGroup_iff.1 hy.mem_blockTriangularGroup
-    intro a b hab
-    rw [ht_star, ht_val, mul_diagonal, diagonal_mul, hC_tri hab, mul_zero, zero_mul]
-  have hdiag_ne : ∀ i, (star ((t : GL ι ℂ) : Matrix ι ι ℂ) * (C : Matrix ι ι ℂ) *
-      ((t : GL ι ℂ) : Matrix ι ι ℂ)) i i ≠ 0 := by
-    intro i
-    have hCi := apply_self_ne_zero_of_mem_blockTriangularGroup ℂ
-      hy.mem_blockTriangularGroup (neg_injective.comp ho) i
-    rw [ht_star, ht_val, mul_diagonal, diagonal_mul]
-    exact mul_ne_zero (mul_ne_zero (zpow_ne_zero _ (Circle.coe_ne_zero s)) hCi)
-      (zpow_ne_zero _ (Circle.coe_ne_zero s))
-  rw [h_factor, Matrix.mul_assoc (A s), ← Matrix.mul_assoc w, ← hC_diag]
-  exact hμ.principalMinorProd_mul_right (neg_injective.comp ho) (fun _ _ h ↦ absurd rfl h)
-    htri hdiag_ne (w * A s)
-
-private theorem diffContOnCl_circleFactorization_quotient {o μ : ι → ℤ} {N : ℕ}
-    (c : ℂ) {w y : Matrix ι ι ℂ} {A : ℂ → Matrix ι ι ℂ} {C : GL ι ℂ}
-    (hy : IsCircleFactorization 1 (-o) μ y A C)
-    (hA_acc : ∀ s : ℂ, ‖s‖ ≤ 1 → (w * A s).IsStrictlyAccretive) :
-    DiffContOnCl ℂ (fun s : ℂ ↦ s ^ N * (c / (w * A s).principalMinorProd μ) /
-      diagChar μ (C : Matrix ι ι ℂ)) (Metric.ball 0 1) := by
-  have hq_an : AnalyticOnNhd ℂ (fun s : ℂ ↦ s ^ N * (c / (w * A s).principalMinorProd μ) /
-      diagChar μ (C : Matrix ι ι ℂ)) (Metric.closedBall 0 1) := fun s hs ↦ by
-    have hacc := hA_acc s (by simpa using hs)
-    exact ((analyticAt_id.pow N).mul (analyticAt_const.div
-      (Matrix.analyticAt_principalMinorProd
-        (AnalyticAt.matrix_mul_apply (M := fun _ ↦ w) (fun _ _ ↦ analyticAt_const)
-          fun a b ↦ hy.analyticAt a b s)
-        hacc.det_ne_zero μ)
-      (hacc.principalMinorProd_ne_zero μ))).div_const
-  exact hq_an.differentiableOn.diffContOnCl_ball subset_rfl
-
-/-- Averaging over the circle `diag (θ ^ o)` splits the double integrand of the `K`-type
-projection. -/
-private theorem integral_circle_principalMinorProd_div {o ν Λ μ : ι → ℤ} {N : ℕ}
-    (ho : o.Injective) (hν : IsKDominant ε o ν) (hμ : IsKDominant (1 : ι → ℤˣ) (-o) μ)
-    (hN : (N : ℤ) = o ⬝ᵥ (ν - Λ)) (hN_zero : N = 0 ↔ ν = Λ) (j k : maxCompact ε) (u : ℂ)
-    {w y : Matrix ι ι ℂ} {A : ℂ → Matrix ι ι ℂ} {C : GL ι ℂ}
-    (hy : IsCircleFactorization 1 (-o) μ y A C)
-    (hA_acc : ∀ s : ℂ, ‖s‖ ≤ 1 → (w * A s).IsStrictlyAccretive) :
-    ∫ θ : UnitAddCircle,
-        (let t : maxCompact ε := diagTorusK ε fun i : ι ↦ θ.toCircle ^ o i
-        (((k * t * j⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd ν *
-          (u * conj ((((k * t : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd Λ) /
-            Matrix.principalMinorProd
-              (w * (star ((t : GL ι ℂ) : Matrix ι ι ℂ) * y * ((t : GL ι ℂ) : Matrix ι ι ℂ))) μ))
-        ∂AddCircle.haarAddCircle =
-      u * conj (((j : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd Λ) / w.principalMinorProd μ *
-        ((((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd Λ *
-          conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd Λ)) / y.principalMinorProd μ) *
-        if ν = Λ then 1 else 0 := by
-  let q (s : ℂ) : ℂ :=
-    s ^ N * (u * conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd Λ) /
-      (w * A s).principalMinorProd μ) / diagChar μ (C : Matrix ι ι ℂ)
-  have hhol : IsHolOfWeight ε o (fun _ : Unit ↦ ν)
-      (fun g ↦ ∏ _ : Unit, (((k : GL ι ℂ) : Matrix ι ι ℂ) *
-        ((g () : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd ν) ε :=
-    isHolOfWeight_principalMinorProd ho (fun _ ↦ hν) (k : GL ι ℂ).isUnit
-  have hj_mem : (((j⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε :=
-    (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 j⁻¹.property).2
-  have hcircle := hhol.integral_haarAddCircle_eq_mul_prod_principalMinorProd_mul ho (fun _ ↦ hν)
-    (g := fun _ ↦ ⟨(j⁻¹ : maxCompact ε).val, maxCompact_le_unitaryGroup ε j⁻¹.property⟩)
-    (fun _ ↦ hj_mem) (q := q)
-    (diffContOnCl_circleFactorization_quotient (N := N)
-      (u * conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd Λ)) hy hA_acc)
-  simp only [Fintype.prod_unique, Pi.one_apply, Subgroup.coe_one, Units.val_one,
-    Matrix.mul_one] at hcircle
-  refine (integral_congr_ae (ae_of_all _ fun θ ↦ ?_)).trans (hcircle.trans ?_)
-  · set s : Circle := θ.toCircle
-    have h_mat :
-        (((k * diagTorusK ε (fun i ↦ s ^ o i) * j⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ) =
-          ((k : GL ι ℂ) : Matrix ι ι ℂ) * (((diagTorus ε (fun i ↦ s ^ o i) *
-            ⟨(j⁻¹ : maxCompact ε).val, maxCompact_le_unitaryGroup ε j⁻¹.property⟩ :
-              unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) := by
-      simp [diagTorusK_val, val_diagTorus, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
-    have hne (v : ι → ℤ) : (∏ i : ι, ((s : ℂ) ^ o i) ^ v i) ≠ 0 :=
-      Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (zpow_ne_zero _ (Circle.coe_ne_zero s))
-    dsimp only
-    rw [h_mat]
-    congr 1
-    dsimp only [q]
-    have hpow : (s : ℂ) ^ N =
-        (∏ i : ι, ((s : ℂ) ^ o i) ^ ν i) / (∏ i : ι, ((s : ℂ) ^ o i) ^ Λ i) := by
-      rw [Circle.prod_zpow_zpow_coe, Circle.prod_zpow_zpow_coe,
-        ← zpow_sub₀ (Circle.coe_ne_zero s)]
-      change (s : ℂ) ^ N = (s : ℂ) ^ (o ⬝ᵥ ν - o ⬝ᵥ Λ)
-      rw [← dotProduct_sub, ← hN, zpow_natCast]
-    rw [conj_principalMinorProd_mul_diagTorusK,
-      principalMinorProd_mul_circle_conj (ε := ε) ho hμ hy, hpow]
-    simp only [Circle.coe_zpow]
-    have hne1 := hne ν
-    have hne2 := hne Λ
-    field_simp
-  · have hj_inv : (((j⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd ν =
-        conj (((j : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd ν) := by
-      have hjU :=
-        (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 j.property).1
-      rw [Subgroup.coe_inv, Matrix.coe_units_inv, principalMinorProd_inv_of_mem_unitaryGroup hjU,
-        Complex.star_def]
-    by_cases heq : ν = Λ
-    · subst heq
-      simp only [q, hN_zero.2 rfl, pow_zero, one_mul, hy.apply_zero,
-        ← hy.principalMinorProd_eq, hj_inv, ↓reduceIte, mul_one]
-      ring
-    · simp only [q, zero_pow (mt hN_zero.1 heq), zero_mul, zero_div, heq, ↓reduceIte, mul_zero]
-
 private theorem eventually_forall_isStrictlyAccretive_circleFactorization {o μ : ι → ℤ}
     (ho : (-o).Injective) (hμ : IsKDominant (1 : ι → ℤˣ) (-o) μ) (x : unitaryGroup ε) :
     let S (y : Matrix ι ι ℂ) (k : maxCompact ε) : Matrix ι ι ℂ :=
@@ -427,7 +260,7 @@ private theorem eventually_forall_isStrictlyAccretive_circleFactorization {o μ 
       ((isCompact_univ (X := maxCompact ε)).eventually_forall_of_forall_eventually fun k _ ↦
         hS_cont.continuousAt (x := ((1 : Matrix ι ι ℂ), k)) |>.eventually
           (by simpa [hS_one k] using hP)).mono fun y hy k ↦ hy k (Set.mem_univ k)
-    exact (hcont_b.tendsto' 1 1 rfl).eventually hnear
+    exact (hcont_b.tendsto' 1 1 (by simp only [Subgroup.coe_one, Units.val_one])).eventually hnear
   have hacc_x (j : maxCompact ε) :
       Matrix.IsStrictlyAccretive (S ((compactPart ε ((x : GL ι ℂ) : Matrix ι ι ℂ))⁻¹ *
         ((x : GL ι ℂ) : Matrix ι ι ℂ)) j) := by
@@ -545,10 +378,8 @@ private theorem conj_principalMinorProd_mul_flenstedJensen_eq_integral (hl : l.I
     simp [_root_.mul_inv_rev]
   have ha_conj : (((a⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd ν =
       conj (((a : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd ν) := by
-    rw [Subgroup.coe_inv, Matrix.coe_units_inv,
-      principalMinorProd_inv_of_mem_unitaryGroup
-        (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 a.property).1,
-      Complex.star_def]
+    simpa only [Subgroup.coe_inv] using
+      principalMinorProd_inv_unitaryGroup ⟨a.val, maxCompact_le_unitaryGroup ε a.property⟩ ν
   have hk_unit : ((k : GL ι ℂ) : Matrix ι ι ℂ) * star ((k : GL ι ℂ) : Matrix ι ι ℂ) = 1 :=
     mem_unitaryGroup_iff.1
       (mem_maxCompact_iff_mem_unitaryGroup_and_mem_blockDiagonalSubalgebra.1 k.property).1
@@ -611,16 +442,26 @@ private theorem eventually_integral_conj_principalMinorProd_mul_flenstedJensen (
     rw [flenstedJensen_eq_flenstedJensenIntegral hl hpar
       (isStrictlyAccretive_inv_compactPart_mul_coe b) (one_mem _) (by simpa [S] using hb_acc 1)]
     simp [flenstedJensenIntegral_def, F, S, c]
-  have h_average := integral_prod_maxCompact_eq_of_circle_mean o hH_cont (g := fun p ↦
-      G p.1 p.1 1 * F p.2 * if ν = lowestKType ε l then 1 else 0) fun j k ↦ by
-    simpa [H, G, F, S, mul_assoc] using integral_circle_principalMinorProd_div ho_inj hν_dom hμ_dom
-      hN hN_zero j k ((ax * ((j : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (lowestKType ε l))
-      (h_factor k) (fun s hs ↦ hA_acc k s hs j)
+  have h_average := integral_prod_maxCompact_eq_of_circle_mean o hH_cont.integrable_of_compactSpace
+    (g := fun p ↦ G p.1 p.1 1 * F p.2 * if ν = lowestKType ε l then 1 else 0)
+    (ae_of_all _ fun ⟨j, k⟩ ↦ by
+      simpa [H, G, F, S, mul_assoc] using integral_circle_principalMinorProd_div ho_inj hν_dom
+        hμ_dom hN hN_zero j k
+        ((ax * ((j : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (lowestKType ε l))
+        (h_factor k) (fun s hs ↦ (hA_acc k s hs j).det_ne_zero)
+        (fun s hs ↦ (hA_acc k s hs j).principalMinorProd_ne_zero _))
+  have h_shear :
+      ∫ a : maxCompact ε, ∫ k : maxCompact ε, H (a * k) k ∂haarProb (maxCompact ε)
+          ∂haarProb (maxCompact ε) =
+        ∫ p : maxCompact ε × maxCompact ε, H.uncurry p
+          ∂(haarProb (maxCompact ε)).prod (haarProb (maxCompact ε)) :=
+    (measurePreserving_mul_prod (haarProb (maxCompact ε))
+      (haarProb (maxCompact ε))).integral_integral_comp hH_cont.integrable_of_compactSpace
   apply mul_right_cancel₀ hc
   rw [← integral_mul_const, integral_congr_ae (ae_of_all _ fun a ↦
       conj_principalMinorProd_mul_flenstedJensen_eq_integral hl hpar x b ν a
         (by simpa [S] using h_acc 1 a)),
-    integral_integral_mul_right_haarProb hH_cont, h_average, integral_mul_const,
+    h_shear, h_average, integral_mul_const,
     integral_prod_mul (fun j ↦ G j j 1) F, h_x, h_b]
   dsimp only [c] at hc ⊢
   field_simp
