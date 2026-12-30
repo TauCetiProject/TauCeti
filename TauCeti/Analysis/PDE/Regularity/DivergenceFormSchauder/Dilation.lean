@@ -81,68 +81,6 @@ private theorem sq_mul_inv_pow_rpow {R : ℝ} (hR : 0 < R) (d : ℕ) (q : ℝ≥
     rw [div_eq_mul_inv, Real.rpow_mul hR.le, Real.rpow_natCast]
   simp [Real.rpow_sub hR, Real.inv_rpow (pow_nonneg hR.le d), hd, div_eq_mul_inv]
 
-/-- **Undoing the homothety in the gradient estimate.** Let `T z = R z + p`, `R > 0`, map `Ω` onto
-`V`. If `∇(u ∘ T)` agrees almost everywhere on `Ω` with a function that is `β`-Hölder with constant
-`X` and bounded by `X` on `closure Ω`, then `∇u` agrees almost everywhere on `V` with a function `h`
-that is `β`-Hölder with constant `X R^{-(1+β)}` and satisfies `R |h| ≤ X` on `closure V`. -/
-private theorem exists_holderOnWith_gradient_of_w1pCompL {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-    {Ω V : Opens F} {R : ℝ} (hR : 0 < R) {p : F} (hV : (fun z => R • z + p) '' Ω = V) {L c₀ : ℝ}
-    (hT : Wkp.IsChangeOfVariables 1 Ω V (fun z => R • z + p) L c₀) {u : W1p volume V 2}
-    {h' : F → F} {β : ℝ≥0} {X : ℝ}
-    (hgrad : ⇑(W1p.gradient (hT.w1pCompL ENNReal.ofNat_ne_top u)) =ᵐ[volume.restrict Ω] h')
-    (hH : HolderOnWith X.toNNReal β h' (closure (Ω : Set F)))
-    (hsup : ∀ y ∈ closure (Ω : Set F), ‖h' y‖ ≤ X) :
-    ∃ h : F → F, ⇑(W1p.gradient u) =ᵐ[volume.restrict V] h ∧
-      HolderOnWith (X * R ^ (-(1 + (β : ℝ)))).toNNReal β h (closure (V : Set F)) ∧
-      ∀ y ∈ closure (V : Set F), R * ‖h y‖ ≤ X := by
-  obtain ⟨hS, -, hTS⟩ := Wkp.IsChangeOfVariables.smul_add_const_inv (k := 1) hR hV
-  have hmaps : MapsTo (fun y => R⁻¹ • y + -(R⁻¹ • p)) (closure (V : Set F)) (closure (Ω : Set F)) :=
-    hS.mapsTo.closure (by fun_prop)
-  refine ⟨fun y => R⁻¹ • h' (R⁻¹ • y + -(R⁻¹ • p)), ?_, ?_, fun y hy => ?_⟩
-  · filter_upwards [hS.ae_comp hgrad,
-      hS.ae_comp (hT.gradient_w1pCompL_smul_add_const_ae ENNReal.ofNat_ne_top u),
-      ae_restrict_mem V.isOpen.measurableSet] with y h1 h2 hy
-    have hy' : R • (R⁻¹ • y + -(R⁻¹ • p)) + p = y := hTS hy
-    rw [← h1, h2, hy', inv_smul_smul₀ hR.ne']
-  · have hLip : LipschitzWith ‖R⁻¹‖₊ (fun y => R⁻¹ • y + -(R⁻¹ • p)) := by
-      simpa [sub_eq_add_neg] using LipschitzWith.id.const_smul_sub_const R⁻¹ (R⁻¹ • p)
-    -- The two factors `R⁻¹` and `R^{-β}` of the Hölder constant.
-    have hscale : (R ^ (-(1 + (β : ℝ)))).toNNReal = ‖R⁻¹‖₊ ^ (β : ℝ) * ‖R⁻¹‖₊ := by
-      ext
-      have hpos : 0 ≤ R⁻¹ * (R ^ (β : ℝ))⁻¹ := by positivity
-      simp [Real.rpow_add hR, Real.rpow_neg hR.le, Real.inv_rpow hR.le, abs_of_pos hR, hpos,
-        mul_comm]
-    refine ((hH.comp_lipschitzOnWith hLip.lipschitzOnWith hmaps).smul R⁻¹).mono_const ?_
-    rw [Real.toNNReal_mul' (Real.rpow_nonneg hR.le _), hscale, mul_assoc]
-  · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le), mul_inv_cancel_left₀ hR.ne']
-    exact hsup _ (hmaps hy)
-
-/-- **Undoing the homothety in the sup estimate.** Let `T z = R z + p`, `R > 0`, map `Ω` onto
-`V`. If `u ∘ T` is essentially bounded and `|u ∘ T - g ∘ T| ≤ X` almost everywhere on `Ω`, then `u`
-is essentially bounded and `|u - g| ≤ X` almost everywhere on `V`. -/
-private theorem memLp_top_and_abs_sub_le_of_w1pCompL {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-    {Ω V : Opens F} {R : ℝ} (hR : 0 < R) {p : F} (hV : (fun z => R • z + p) '' Ω = V) {L c₀ : ℝ}
-    (hT : Wkp.IsChangeOfVariables 1 Ω V (fun z => R • z + p) L c₀) {u g : W1p volume V 2} {X : ℝ}
-    (hinf : MemLp (W1p.value (hT.w1pCompL ENNReal.ofNat_ne_top u)) ⊤ (volume.restrict (Ω : Set F)))
-    (hdiff : ∀ᵐ x ∂volume.restrict (Ω : Set F), |W1p.value (hT.w1pCompL ENNReal.ofNat_ne_top u) x -
-      W1p.value (hT.w1pCompL ENNReal.ofNat_ne_top g) x| ≤ X) :
-    MemLp (W1p.value u) ⊤ (volume.restrict (V : Set F)) ∧
-      ∀ᵐ x ∂volume.restrict (V : Set F), |W1p.value u x - W1p.value g x| ≤ X := by
-  obtain ⟨hS, -, hTS⟩ := Wkp.IsChangeOfVariables.smul_add_const_inv (k := 1) hR hV
-  have hvu := hS.ae_comp (hT.value_w1pCompL_ae ENNReal.ofNat_ne_top u)
-  have hmem := ae_restrict_mem (μ := volume) V.isOpen.measurableSet
-  constructor
-  · refine (hS.memLp_comp V.isOpen.measurableSet subset_rfl hS.mapsTo hinf).ae_eq ?_
-    filter_upwards [hvu, hmem] with y h1 hy
-    rw [h1]
-    exact congrArg _ (hTS hy)
-  · filter_upwards [hS.ae_comp hdiff, hvu,
-      hS.ae_comp (hT.value_w1pCompL_ae ENNReal.ofNat_ne_top g), hmem] with y h1 h2 h3 hy
-    have hy' : R • (R⁻¹ • y + -(R⁻¹ • p)) + p = y := hTS hy
-    rwa [h2, h3, hy'] at h1
-
 /-- **The size of the rescaled data.** Let `T z = R z + p`, `R > 0`, map `Ω` onto `V`. The data
 `R² (f ∘ T)`, `R (G ∘ T)`, `g ∘ T` of the rescaled problem on `Ω`, with the Hölder constants
 `R^{1+α} K_G` and `R^{1+α} K_g` and the bound `R M_g`, have the size of the data of the problem on
@@ -266,7 +204,7 @@ theorem exists_holderOnWith_gradient_closure_and_mul_norm_le_of_eq_image_smul_ad
   have hT : Wkp.IsChangeOfVariables 1 Ω V (fun z => R • z + p) R
       (R ^ finrank ℝ (EuclideanSpace ℝ (Fin (n + 1)))) :=
     .smul_add_const hR p (hV ▸ mapsTo_image _ _)
-  obtain ⟨hS, hST, -⟩ := Wkp.IsChangeOfVariables.smul_add_const_inv (k := 1) hR hV.symm
+  obtain ⟨hS, hST, hTS⟩ := Wkp.IsChangeOfVariables.smul_add_const_inv (k := 1) hR hV.symm
   have hcl : MapsTo (fun z => R • z + p) (closure (Ω : Set _)) (closure (V : Set _)) :=
     hT.mapsTo.closure (by fun_prop)
   have hLip : LipschitzWith ‖R‖₊ (fun z : EuclideanSpace ℝ (Fin (n + 1)) => R • z + p) := by
@@ -300,11 +238,10 @@ theorem exists_holderOnWith_gradient_closure_and_mul_norm_le_of_eq_image_smul_ad
   have hQ := mul_le_mul_of_nonneg_left
     (data_le hR hV.symm hT hf g (α := α) (KG := KG) (Kg := Kg) (Mg := Mg) (Γ := Γ) hell.pos) hC
   -- Undo the homothety.
-  obtain ⟨hinfV, hdiffV⟩ := memLp_top_and_abs_sub_le_of_w1pCompL hR hV.symm hT hinf
-    (hdiff.mono fun x hx => hx.trans hQ)
-  refine ⟨hinfV, hdiffV, ?_⟩
-  rw [mul_right_comm C (R ^ (-(1 + (β : ℝ))))]
-  exact exists_holderOnWith_gradient_of_w1pCompL hR hV.symm hT hgrad
+  refine ⟨hT.memLp_value_of_memLp_value_w1pCompL hp hS hTS hinf,
+    hT.abs_value_sub_value_le_of_w1pCompL hp hS hTS (hdiff.mono fun x hx => hx.trans hQ), ?_⟩
+  rw [mul_right_comm C (R ^ (-(1 + (β : ℝ)))), Real.toNNReal_mul' (Real.rpow_nonneg hR.le _)]
+  exact hT.exists_holderOnWith_gradient_of_w1pCompL_smul_add_const hp hR hV.symm hgrad
     (hH.mono_const (Real.toNNReal_le_toNNReal hQ)) fun y hy => (hsup y hy).trans hQ
 
 /-- **The global `C^{1,β}` estimate for the Dirichlet problem on balls, with a universal constant.**
