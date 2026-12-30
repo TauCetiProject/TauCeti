@@ -408,6 +408,16 @@ theorem _root_.IsIdempotentElem.squareConeLe_iff_mul_eq_right {q c : J} (hq : Is
     hc hq.mem_squareCone (squareConeLe_iff.mp h) hm).1
   exact (mem_peirceSpace.mp hq').trans (one_smul K q)
 
+variable {J} in
+include K in
+omit [LinearOrder K] [IsStrictOrderedRing K] in
+/-- Two idempotents have sum at most one precisely when they are orthogonal. -/
+theorem _root_.IsIdempotentElem.add_squareConeLe_one_iff {p q : J}
+    (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
+    squareConeLe (p + q) 1 ↔ p * q = 0 := by
+  rw [squareConeLe_iff, ← sub_sub, ← squareConeLe_iff,
+    hq.squareConeLe_iff_mul_eq_right K hp.one_sub, sub_mul, one_mul, sub_eq_self]
+
 end Cone
 
 /-! ## Orthogonality and support -/
