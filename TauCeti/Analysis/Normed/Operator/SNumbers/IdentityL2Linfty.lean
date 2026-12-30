@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Bernstein
 public import TauCeti.Analysis.Normed.Operator.SNumbers.IndexLaws
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.InnerProductSpace.PiL2.PeakedVector
 import TauCeti.Analysis.Normed.Module.Submodule.FlatVector
 
 /-!
@@ -41,10 +42,10 @@ numbers form a strict s-number sequence that is neither additive nor multiplicat
 For the first bound, every subspace `M` of dimension `n + 1` contains a vector `x` whose
 coordinates have modulus at most `1`, at least `n + 1` of them exactly `1`
 (`Submodule.exists_mem_forall_norm_le_one_and_finrank_le_card`), so that
-`‖x‖∞ = 1 ≤ ‖x‖₂ / √(n + 1)`. For the second, let `v₀, …, vₙ` be an orthonormal basis of `M` in
-`ℓ₂^N` and `c` a coercivity constant `c ‖x‖∞ ≤ ‖x‖₂` on `M`. For a coordinate `k`, the vector
-`x = ∑ᵢ conj (vᵢ k) • vᵢ ∈ M` has `x k = ‖x‖₂²`, so `c ‖x‖₂² ≤ ‖x‖₂` and
-`c² ∑ᵢ ‖vᵢ k‖² ≤ 1`. Summing over the `N` coordinates gives `c² (n + 1) ≤ N`.
+`‖x‖∞ = 1 ≤ ‖x‖₂ / √(n + 1)`. For the second, let `c` be a coercivity constant `c ‖x‖∞ ≤ ‖x‖₂`
+on `M`. In `ℓ₂^N`, `M` contains `x ≠ 0` and a coordinate `k` with `(n + 1) ‖x‖₂² ≤ N ‖x k‖²`
+(`Submodule.exists_mem_ne_zero_finrank_mul_norm_sq_le`), and `c ‖x k‖ ≤ ‖x‖₂`, so
+`c² (n + 1) ≤ N`.
 
 ## References
 
@@ -59,7 +60,7 @@ coordinates have modulus at most `1`, at least `n + 1` of them exactly `1`
 public section
 
 open Finset Module WithLp
-open scoped ENNReal NNReal ComplexConjugate
+open scoped ENNReal NNReal
 
 namespace ContinuousLinearMap
 
@@ -111,29 +112,6 @@ theorem bernsteinNumber_id_piLp_two_top_le (n : ℕ) :
       rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity), one_mul]
       exact hx
 
-/-- If `d ‖x k‖ ≤ ‖x‖` for every vector `x` of a subspace `M` of `ℓ₂^N` at the coordinate `k`,
-then `d² ∑ᵢ ‖bᵢ k‖² ≤ 1` for every orthonormal basis `b` of `M`. The vector
-`w = ∑ᵢ conj (bᵢ k) • bᵢ ∈ M` has `w k = ‖w‖²`. -/
-private theorem sq_mul_sum_norm_apply_sq_le {κ : Type*} [Fintype κ]
-    {M : Submodule 𝕜 (EuclideanSpace 𝕜 ι)} (b : OrthonormalBasis κ 𝕜 M) {d : ℝ} (hd0 : 0 ≤ d)
-    {k : ι} (hd : ∀ x ∈ M, d * ‖x k‖ ≤ ‖x‖) :
-    d ^ 2 * ∑ i, ‖(b i : EuclideanSpace 𝕜 ι) k‖ ^ 2 ≤ 1 := by
-  obtain ⟨w, hwdef⟩ : ∃ w : M,
-      w = b.repr.symm (toLp 2 fun i ↦ conj ((b i : EuclideanSpace 𝕜 ι) k)) := ⟨_, rfl⟩
-  have hw : ‖w‖ ^ 2 = ∑ i, ‖(b i : EuclideanSpace 𝕜 ι) k‖ ^ 2 := by
-    simp [hwdef, EuclideanSpace.norm_sq_eq]
-  have hwk : (w : EuclideanSpace 𝕜 ι) k = ((‖w‖ ^ 2 : ℝ) : 𝕜) := by
-    rw [hw, hwdef, ← b.sum_repr_symm]
-    simp [RCLike.conj_mul]
-  have hdw : d * ‖w‖ ^ 2 ≤ ‖w‖ := by
-    have := hd w w.property
-    rwa [hwk, RCLike.norm_ofReal, abs_of_nonneg (sq_nonneg _), Submodule.norm_coe] at this
-  rw [← hw]
-  rcases (norm_nonneg w).eq_or_lt with h | h
-  · simp [← h]
-  · have : d * ‖w‖ ≤ 1 := by nlinarith
-    nlinarith
-
 /-- The `n`-th Bernstein number of the coordinate identity `ℓ∞^N → ℓ₂^N` is at most
 `√(N / (n + 1))`, where `N` is the number of coordinates. -/
 theorem bernsteinNumber_id_piLp_top_two_le (n : ℕ) :
@@ -146,7 +124,7 @@ theorem bernsteinNumber_id_piLp_top_two_le (n : ℕ) :
     have := NNReal.coe_le_coe.mpr h
     rwa [Real.coe_toNNReal _ (Real.sqrt_nonneg _)] at this
   refine bernsteinNumber_le_iff.mpr fun M hM d hd ↦ ?_
-  -- Move `M` to `ℓ₂^N`, where `T` becomes the inclusion, and pick an orthonormal basis `b`.
+  -- Move `M` to `ℓ₂^N`, where `T` becomes the inclusion.
   let e : PiLp ∞ (fun _ : ι ↦ 𝕜) ≃ₗ[𝕜] EuclideanSpace 𝕜 ι :=
     (WithLp.linearEquiv ∞ 𝕜 (ι → 𝕜)).trans (WithLp.linearEquiv 2 𝕜 (ι → 𝕜)).symm
   have hTe (x : PiLp ∞ (fun _ : ι ↦ 𝕜)) : T x = e x := by
@@ -156,25 +134,24 @@ theorem bernsteinNumber_id_piLp_top_two_le (n : ℕ) :
   have hfin : finrank 𝕜 M' = n + 1 := by
     rw [LinearEquiv.finrank_map_eq]
     exact finrank_eq_of_rank_eq (by exact_mod_cast hM)
-  let b := stdOrthonormalBasis 𝕜 M'
-  -- The coercivity of `T` on `M` bounds every coordinate of the vectors of `M'`.
-  have hcoord (k : ι) (w : EuclideanSpace 𝕜 ι) (hw : w ∈ M') : (d : ℝ) * ‖w k‖ ≤ ‖w‖ := by
-    obtain ⟨x, hxM, rfl⟩ := Submodule.mem_map.mp hw
+  have hbot : M' ≠ ⊥ := fun h ↦ by
+    rw [h, finrank_bot] at hfin
+    exact n.succ_ne_zero hfin.symm
+  obtain ⟨y, hy, hy0, k, hk⟩ := Submodule.exists_mem_ne_zero_finrank_mul_norm_sq_le hbot
+  -- The coercivity of `T` on `M` bounds the coordinate `y k`.
+  have hdy : (d : ℝ) * ‖y k‖ ≤ ‖y‖ := by
+    obtain ⟨x, hxM, rfl⟩ := Submodule.mem_map.mp hy
     have := NNReal.coe_le_coe.mpr (hd x hxM)
     rw [NNReal.coe_mul, coe_nnNorm, coe_nnNorm, hTe] at this
     rw [LinearEquiv.coe_toLinearMap, hek]
     exact (mul_le_mul_of_nonneg_left (PiLp.norm_apply_le x k) d.coe_nonneg).trans this
-  -- Summing over the coordinates, `∑ₖ ∑ᵢ ‖bᵢ k‖² = ∑ᵢ ‖bᵢ‖² = n + 1`.
-  have hsum : ∑ k, ∑ i, ‖(b i : EuclideanSpace 𝕜 ι) k‖ ^ 2 = n + 1 := by
-    rw [sum_comm]
-    simp_rw [← EuclideanSpace.norm_sq_eq, Submodule.norm_coe, b.norm_eq_one]
-    simp [hfin]
   have hd : (d : ℝ) ^ 2 * (n + 1) ≤ Fintype.card ι := by
-    calc (d : ℝ) ^ 2 * (n + 1) = ∑ k, (d : ℝ) ^ 2 * ∑ i, ‖(b i : EuclideanSpace 𝕜 ι) k‖ ^ 2 := by
-          rw [← mul_sum, hsum]
-      _ ≤ ∑ _k : ι, 1 :=
-        sum_le_sum fun k _ ↦ sq_mul_sum_norm_apply_sq_le b d.coe_nonneg (hcoord k)
-      _ = Fintype.card ι := by simp
+    refine le_of_mul_le_mul_right ?_ (pow_pos (norm_pos_iff.mpr hy0) 2)
+    rw [hfin, Nat.cast_add_one] at hk
+    calc (d : ℝ) ^ 2 * (n + 1) * ‖y‖ ^ 2 = d ^ 2 * ((n + 1) * ‖y‖ ^ 2) := by ring
+      _ ≤ d ^ 2 * (Fintype.card ι * ‖y k‖ ^ 2) := by gcongr
+      _ = Fintype.card ι * (d * ‖y k‖) ^ 2 := by ring
+      _ ≤ Fintype.card ι * ‖y‖ ^ 2 := by gcongr
   rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (Real.sqrt_nonneg _)]
   exact (Real.le_sqrt d.coe_nonneg (by positivity)).mpr <| (le_div_iff₀ (by positivity)).mpr hd
 
