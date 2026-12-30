@@ -8,13 +8,14 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.Basis.IntegralCharacter
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # Bases of root pairings
 
 This file records basic properties of `RootPairing.Base` that depend only on the definition of a
-base in Mathlib and `RootPairing.corootKer`, and how bases are transported along automorphisms of
-a root pairing.
+base in Mathlib and `RootPairing.corootKer`, and how bases are transported along equivalences and
+automorphisms of root pairings.
 
 ## Main definitions
 
@@ -31,6 +32,8 @@ a root pairing.
 * `RootPairing.Base.existsUnique_monoidHom_apply_ofAdd_root`: when the coefficient ring has
   characteristic zero and the roots span the lattice, a homomorphism out of it is freely determined
   by its values on the simple roots.
+* `RootPairing.Base.map_id` and `RootPairing.Base.map_comp`: transport of bases along equivalences
+  is functorial.
 * `RootPairing.Base.map_one` and `RootPairing.Base.map_mul`: transporting bases is an action of the
   automorphism group. `RootPairing.Base.map_eq_of_forall_mem_support` says an automorphism
   permuting the simple roots fixes the base, and `RootPairing.Base.mem_support_indexEquiv_iff` says
@@ -75,21 +78,34 @@ namespace Base
 
 variable {P : RootPairing ι R M N}
 
-/-! ### Transport along automorphisms -/
+/-! ### Transport along equivalences and automorphisms -/
 
-/-- Transporting a base along the identity automorphism does nothing. -/
+/-- Transporting a base along a composite of equivalences transports it along each factor in
+turn. -/
+protected theorem map_comp {ι₂ M₂ N₂ ι₃ M₃ N₃ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
+    {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃} (b : P.Base) (f : Q.Equiv S)
+    (e : P.Equiv Q) : b.map (RootPairing.Equiv.comp f e) = (b.map e).map f := by
+  classical
+  ext i
+  simp [Finset.image_image]
+
+/-- Transporting a base along the identity equivalence does nothing. -/
 @[simp]
-protected theorem map_one (b : P.Base) : b.map (1 : P.Aut) = b := by
+protected theorem map_id (b : P.Base) : b.map (RootPairing.Equiv.id P) = b := by
   classical
   ext i
   simp
 
+/-- Transporting a base along the identity automorphism does nothing. -/
+@[simp]
+protected theorem map_one (b : P.Base) : b.map (1 : P.Aut) = b := by
+  rw [Equiv.one_eq_id, Base.map_id]
+
 /-- Transporting a base along a product of automorphisms transports it along each factor in turn,
 the right-hand factor first. -/
 protected theorem map_mul (b : P.Base) (g h : P.Aut) : b.map (g * h) = (b.map h).map g := by
-  classical
-  ext i
-  simp [Finset.image_image]
+  rw [Equiv.mul_eq_comp, Base.map_comp]
 
 /-- An automorphism acting on a numbering of the simple roots through a map of the labels, for
 instance reversal of a chain, preserves the support. -/
