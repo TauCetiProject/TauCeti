@@ -79,8 +79,9 @@ private theorem first_term_le {C θ : ℝ} (hC : 0 ≤ C) (L₁ L₀ m q g k : �
     refine (mul_le_mul_of_nonneg_left (Padic.inv_norm_factorial_le_rpow_div (L₁ + 1))
       (Real.rpow_nonneg hp.le _)).trans_eq ?_
     rw [← Real.rpow_add hp]
+    congr 1
     push_cast
-    ring_nf
+    ring
   -- The base of the second factor.
   have h₂ : ‖((m ! : ℕ) : ℤ_[p])‖ ^ (q - 1) / ((p : ℝ) ^ θ) ^ g ≤
       (p : ℝ) ^ (((q : ℝ) - 1) * (Nat.log p m + 1 - (m : ℝ) / ((p : ℝ) - 1)) - θ * g) := by
@@ -144,12 +145,18 @@ private theorem right_side_le {C θ Ξ ψ β : ℝ} (hψ : 0 ≤ ψ) (hβ : 0 < 
         rw [show max g 1 = g - 1 + 1 by omega, mul_pow ((L₁ + 1 : ℝ) * Ξ), mul_pow (L₁ + 1 : ℝ)]
         ring
     _ = _ := by
-        rw [Real.exp_add, Real.exp_add, Real.exp_add, Real.exp_log hC, Real.exp_log hΞ0,
-          ← Real.log_pow, Real.exp_log (pow_pos hM _), mul_comm _ (Real.log p),
-          ← Real.rpow_def_of_pos hp, hc, ← Real.rpow_mul_natCast hp.le,
-          ← Real.rpow_mul_natCast hp.le, mul_assoc (C * _ * Ξ), ← Real.rpow_add hp]
-        congr 3
-        push_cast
+        -- The powers of `p` combine into a single exponential.
+        have hpw :
+            c ^ ((T + 1) * max g 1) * ((p : ℝ) ^ (((N - 1 : ℕ) : ℝ) / ((p : ℝ) - 1))) ^ (T + 1) =
+            Real.exp ((T + 1) * (θ * (max g 1 : ℕ) + ((N - 1 : ℕ) : ℝ) / ((p : ℝ) - 1)) *
+              Real.log p) := by
+          rw [hc, ← Real.rpow_mul_natCast hp.le, ← Real.rpow_mul_natCast hp.le,
+            ← Real.rpow_add hp, Real.rpow_def_of_pos hp]
+          congr 1
+          push_cast
+          ring
+        simp only [Real.exp_add, ← Real.log_pow, Real.exp_log hC, Real.exp_log hΞ0,
+          Real.exp_log (pow_pos hM _), ← hpw]
         ring
 
 variable {ι D : Type*} [Fintype ι] [Fintype D] {K : Type*} [NormedField K]
