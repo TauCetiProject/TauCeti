@@ -58,8 +58,8 @@ theorem hasCompactSupport_max_one_sub_norm_sq_pow_three [ProperSpace E] :
 
 section NormedSpace
 
-variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  (μ : Measure E) [μ.IsAddHaarMeasure]
+variable [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- For `u(x) = (1 - ‖x‖²)₊³` in dimension `n ≥ 5`,
 `∫ u² / ‖x‖⁴ = 46080 σ / ((n - 4) (n - 2) n (n + 2) (n + 4) (n + 6) (n + 8))`, where
@@ -69,10 +69,11 @@ theorem integral_sq_div_norm_pow_four (hn : 5 ≤ finrank ℝ E) :
       finrank ℝ E * μ.real (ball 0 1) *
         (46080 / ((finrank ℝ E - 4) * (finrank ℝ E - 2) * finrank ℝ E * (finrank ℝ E + 2) *
           (finrank ℝ E + 4) * (finrank ℝ E + 6) * (finrank ℝ E + 8))) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' hn
-  rw [integral_fun_norm_addHaar_of_forall_lt_eq_zero μ
-    (f := fun r ↦ (max (1 - r ^ 2) 0 ^ 3) ^ 2 / r ^ 4) zero_le_one
+  rw [integral_fun_norm_addHaar_of_forall_lt_eq_zero (R := 1)
+    (f := fun r ↦ (max (1 - r ^ 2) 0 ^ 3) ^ 2 / r ^ 4)
     fun r hr ↦ by simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]]
   have hpoly : ∫ r in (0 : ℝ)..1,
         r ^ (finrank ℝ E - 1) • ((max (1 - r ^ 2) 0 ^ 3) ^ 2 / r ^ 4) =
@@ -102,6 +103,7 @@ for every `u` that is continuous at the origin with `u 0 ≠ 0`. -/
 example (hn : finrank ℝ E = 4) {u : E → ℝ} (hu : ContinuousAt u 0) (h0 : u 0 ≠ 0) :
     ((finrank ℝ E : ℝ) * (finrank ℝ E - 4) / 4) ^ 2 = 0 ∧
       ∫⁻ x, ‖u x‖ₑ ^ 2 / ‖x‖ₑ ^ 4 ∂μ = ∞ :=
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   ⟨by norm_num [hn], hu.lintegral_enorm_sq_div_enorm_pow_four_eq_top h0 hn.le⟩
 
 end NormedSpace
@@ -136,7 +138,7 @@ theorem laplacian_max_one_sub_norm_sq_pow_three (x : E) :
   rw [hC.contDiffAt.laplacian_comp_norm_sq, h₁, h₂]
   ring
 
-variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- For `u(x) = (1 - ‖x‖²)₊³` in dimension `n`,
 `∫ (Δu)² = 4608 σ / ((n + 4) (n + 6) (n + 8))`, where `σ = n μ(B(0, 1))`. -/
@@ -148,9 +150,9 @@ theorem integral_laplacian_sq :
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp [finrank_zero_of_subsingleton, norm_of_subsingleton]
   obtain ⟨m, hm⟩ : ∃ m, finrank ℝ E = m + 1 := Nat.exists_eq_add_one.2 finrank_pos
-  rw [integral_fun_norm_addHaar_of_forall_lt_eq_zero μ
+  rw [integral_fun_norm_addHaar_of_forall_lt_eq_zero (R := 1)
     (f := fun r ↦ (24 * r ^ 2 * max (1 - r ^ 2) 0 - 6 * finrank ℝ E * max (1 - r ^ 2) 0 ^ 2) ^ 2)
-    zero_le_one fun r hr ↦ by simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]]
+    fun r hr ↦ by simp [max_eq_right (by nlinarith : 1 - r ^ 2 ≤ 0)]]
   have hpoly : ∫ r in (0 : ℝ)..1, r ^ (finrank ℝ E - 1) •
         (24 * r ^ 2 * max (1 - r ^ 2) 0 - 6 * finrank ℝ E * max (1 - r ^ 2) 0 ^ 2) ^ 2 =
       ∫ r in (0 : ℝ)..1,
@@ -182,7 +184,7 @@ theorem integral_laplacian_sq_div_integral_sq_div_norm_pow_four (hn : 5 ≤ finr
   have hn' : (5 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hn
   have hμ : μ.real (ball (0 : E) 1) ≠ 0 := (measureReal_ball_pos μ 0 one_pos).ne'
   have h4 : (finrank ℝ E : ℝ) - 4 ≠ 0 := by linarith
-  rw [integral_laplacian_sq μ, integral_sq_div_norm_pow_four μ hn]
+  rw [integral_laplacian_sq, integral_sq_div_norm_pow_four hn]
   field_simp
   ring
 
@@ -192,7 +194,7 @@ theorem sq_lt_integral_laplacian_sq_div_integral_sq_div_norm_pow_four (hn : 5 �
     ((finrank ℝ E : ℝ) * (finrank ℝ E - 4) / 4) ^ 2 <
       (∫ x : E, Δ (fun y : E ↦ (max (1 - ‖y‖ ^ 2) 0 ^ 3 : ℝ)) x ^ 2 ∂μ) /
         ∫ x : E, (max (1 - ‖x‖ ^ 2) 0 ^ 3) ^ 2 / ‖x‖ ^ 4 ∂μ := by
-  rw [integral_laplacian_sq_div_integral_sq_div_norm_pow_four μ hn]
+  rw [integral_laplacian_sq_div_integral_sq_div_norm_pow_four hn]
   have hn' : (5 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hn
   generalize (finrank ℝ E : ℝ) = n at hn'
   have h : 0 < n * (n - 4) := mul_pos (by linarith) (by linarith)
@@ -209,8 +211,8 @@ example (hn : finrank ℝ E = 5) :
       (∫ x : E, Δ (fun y : E ↦ (max (1 - ‖y‖ ^ 2) 0 ^ 3 : ℝ)) x ^ 2 ∂μ) /
         ∫ x : E, (max (1 - ‖x‖ ^ 2) 0 ^ 3) ^ 2 / ‖x‖ ^ 4 ∂μ = 21 / 2 ∧
       ((finrank ℝ E : ℝ) * (finrank ℝ E - 4) / 4) ^ 2 = 25 / 16 := by
-  rw [integral_laplacian_sq_div_integral_sq_div_norm_pow_four μ hn.ge, integral_laplacian_sq,
-    integral_sq_div_norm_pow_four μ hn.ge, μ.toSphere_real_apply_univ, hn]
+  rw [integral_laplacian_sq_div_integral_sq_div_norm_pow_four hn.ge, integral_laplacian_sq,
+    integral_sq_div_norm_pow_four hn.ge, μ.toSphere_real_apply_univ, hn]
   norm_num
 
 /-- In dimension five Rellich's inequality is `(25 / 16) ∫ u² / ‖x‖⁴ ≤ ∫ (Δu)²`. -/

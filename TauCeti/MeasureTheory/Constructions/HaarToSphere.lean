@@ -526,18 +526,23 @@ theorem setIntegral_ball_fun_norm_addHaar (f : ℝ → F) (R : ℝ) :
   simp_rw [← indicator_smul_apply (Iio R) (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1)) f]
   rw [setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio]
 
-variable (μ) in
 /-- **A radial function vanishing outside a ball in polar coordinates.** If `f r = 0` for `r > R`,
 the integral of `x ↦ f ‖x‖` is `d μ(ball 0 1) ∫_0^R r ^ (d - 1) f r dr`. No integrability is
 assumed. -/
-theorem integral_fun_norm_addHaar_of_forall_lt_eq_zero {f : ℝ → F} {R : ℝ} (hR : 0 ≤ R)
+theorem integral_fun_norm_addHaar_of_forall_lt_eq_zero {f : ℝ → F} {R : ℝ}
     (hf : ∀ r, R < r → f r = 0) :
     ∫ x, f ‖x‖ ∂μ = Module.finrank ℝ E • μ.real (ball (0 : E) 1) •
       ∫ r in 0..R, r ^ (Module.finrank ℝ E - 1) • f r := by
-  rw [integral_fun_norm_addHaar μ, intervalIntegral.integral_of_le hR,
-    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self]
-  intro r hr
-  rw [hf r (by simpa [hr.1.out] using hr.2), smul_zero]
+  rw [integral_fun_norm_addHaar μ]
+  congr 2
+  rcases le_total 0 R with hR | hR
+  · rw [intervalIntegral.integral_of_le hR,
+      setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self]
+    intro r hr
+    rw [hf r (by simpa [hr.1.out] using hr.2), smul_zero]
+  · rw [intervalIntegral.integral_symm, intervalIntegral.integral_of_le hR,
+      setIntegral_eq_zero_of_forall_eq_zero fun r hr ↦ by rw [hf r (hR.trans_lt hr), smul_zero],
+      setIntegral_eq_zero_of_forall_eq_zero fun r hr ↦ by rw [hf r hr.1, smul_zero], neg_zero]
 
 /-- The profile of a locally integrable radial function is locally integrable on `(0, ∞)`. -/
 theorem _root_.MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm {V : ℝ → F}
