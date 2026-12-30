@@ -113,24 +113,6 @@ theorem eq_eigenvalue_of_difference_sum_smul_msymm_eq_mul {q t e : R} {r : ℕ} 
     toMatrix_differenceEnd_apply_self, Pi.smul_apply, smul_eq_mul] at hmv
   simpa [hclam, l] using hmv.symm
 
-/-- With more than `N` parts, the Macdonald polynomial in `N` variables is zero. -/
-private theorem existsUnique_macdonald_of_not_card_parts_le {q t : R} {S : Set ℕ}
-    {lam : n.Partition} (hlam : ¬ lam.parts.card ≤ N) :
-    ∃! P : MvPolynomial (Fin N) R,
-      (∃ c : n.Partition → R, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
-        P = ∑ ν, c ν • msymm (Fin N) R ν) ∧
-      ∀ r ∈ S, ∃ e : R, difference q t r P = algebraMap R _ e * algebraMap _ _ P := by
-  classical
-  have hcard : Fintype.card (Fin N) < lam.parts.card := by simpa using hlam
-  have hsingle (ν : n.Partition) (hν : (Pi.single lam 1 : n.Partition → R) ν ≠ 0) : ν = lam :=
-    by_contra fun h ↦ hν (Pi.single_eq_of_ne h _)
-  refine ⟨0, ⟨⟨Pi.single lam 1, Pi.single_eq_same _ _,
-    fun ν hν ↦ hsingle ν hν ▸ lam.dominates_refl,
-    (sum_smul_msymm_eq_zero_of_dominates hcard fun ν hν ↦ hsingle ν hν ▸ lam.dominates_refl).symm⟩,
-      fun r _ ↦ ⟨0, by simp⟩⟩, ?_⟩
-  rintro P ⟨⟨c, -, hc, rfl⟩, -⟩
-  exact sum_smul_msymm_eq_zero_of_dominates hcard hc
-
 /-- **Existence and uniqueness of the Macdonald polynomials**, when the joint eigenvalues of some of
 the difference operators separate `λ` by units from the partitions that it strictly dominates. Let
 `S` be a set of natural numbers. Suppose that for every partition `ν` with at most `N` parts that is
@@ -148,7 +130,9 @@ theorem existsUnique_macdonald_of_forall_exists_isUnit_sub {q t : R} {S : Set �
       ∀ r ∈ S, ∃ e : R, difference q t r P = algebraMap R _ e * algebraMap _ _ P := by
   by_cases hlam : lam.parts.card ≤ N
   swap
-  · exact existsUnique_macdonald_of_not_card_parts_le hlam
+  · have hcard : Fintype.card (Fin N) < lam.parts.card := by simpa using hlam
+    simp only [exists_eq_sum_smul_msymm_iff_eq_zero hcard]
+    exact ⟨0, ⟨rfl, fun _ _ ↦ ⟨0, by simp⟩⟩, fun P hP ↦ hP.1⟩
   -- The matrices `X r` of the `D_N^r` in the monomial basis are lower triangular for the dual of
   -- the dominance order, in which `μ ≤ ν` means that `μ` dominates `ν`.
   let _ : PartialOrder n.Partition :=
@@ -168,34 +152,31 @@ theorem existsUnique_macdonald_of_forall_exists_isUnit_sub {q t : R} {S : Set �
       (Nat.Partition.strictlyDominates_iff.2 ⟨hlu.le, Subtype.coe_ne_coe.2 hlu.ne⟩)
     exact ⟨⟨r, hrS⟩, by rwa [← toMatrix_differenceEnd_apply_self q t r n l,
       ← toMatrix_differenceEnd_apply_self q t r n u] at hr⟩
-  have hmem := sum_smul_msymm_mem_symmetricHomogeneousSubmodule (σ := Fin N) (R := R) (n := n)
-  -- The coordinates of the Macdonald polynomial are those of the triangular eigenvector at `λ`.
+  -- The coordinates of the Macdonald polynomial are the triangular eigenvector at `λ`.
   set v := triangularEigenvector X l
-  set c : n.Partition → R := fun ν ↦
-    if h : ν.parts.card ≤ Fintype.card (Fin N) then v ⟨ν, h⟩ else 0
-  have hvc : (fun μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)} ↦ c μ.val) = v :=
-    funext fun μ ↦ dite_eq_left μ.property
-  refine ⟨∑ ν, c ν • msymm (Fin N) R ν,
-    ⟨⟨c, ?_, fun ν hν ↦ ?_, rfl⟩, fun r hr ↦ ⟨X ⟨r, hr⟩ l l, ?_⟩⟩, ?_⟩
-  · exact (congrFun hvc l).trans (triangularEigenvector_apply_self hX hcomm hsep')
-  · by_cases h : ν.parts.card ≤ Fintype.card (Fin N)
-    · refine by_contra fun hl ↦ hν ((dite_eq_left h).trans ?_)
-      exact triangularEigenvector_apply_of_not_le hX hcomm hsep' (s := ⟨ν, h⟩) hl
-    · exact absurd (dite_eq_right h) hν
-  · rw [difference_eq_mul_iff_mulVec_eq_smul (hmem c),
-      funext (msymmBasis_repr_sum_smul_msymm c), hvc]
+  set p := (msymmBasis (Fin N) R n).equivFun.symm v
+  have hpv : ⇑((msymmBasis (Fin N) R n).repr p) = v := by
+    rw [← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+  refine ⟨p, ⟨(exists_eq_sum_smul_msymm_iff l.property).2 ⟨?_, fun ν hν ↦ ?_⟩,
+    fun r hr ↦ ⟨X ⟨r, hr⟩ l l, (difference_eq_mul_iff_mulVec_eq_smul p.property).2 ?_⟩⟩, ?_⟩
+  · exact (congrFun hpv l).trans (triangularEigenvector_apply_self hX hcomm hsep')
+  · refine by_contra fun hl ↦ hν ((congrFun hpv ν).trans ?_)
+    exact triangularEigenvector_apply_of_not_le hX hcomm hsep' hl
+  · rw [Subtype.coe_eta, hpv]
     exact mulVec_triangularEigenvector hX hcomm hsep' ⟨r, hr⟩
   -- Uniqueness: the coordinates of another such polynomial are the triangular eigenvector too.
-  rintro P ⟨⟨c', hc'l, hc', rfl⟩, h'⟩
-  have hw : (fun μ : {ν : n.Partition // ν.parts.card ≤ Fintype.card (Fin N)} ↦ c' μ.val) = v := by
-    refine eq_triangularEigenvector hX hsep' hc'l (fun s hs ↦ by_contra fun hne ↦ hs (hc' _ hne))
-      fun r ↦ ?_
-    obtain ⟨e, he⟩ := h' r r.property
-    have hev := (difference_eq_mul_iff_mulVec_eq_smul (hmem c')).1 he
-    rwa [funext (msymmBasis_repr_sum_smul_msymm c'),
-      eq_eigenvalue_of_difference_sum_smul_msymm_eq_mul hlam hc'l hc' he,
-      ← toMatrix_differenceEnd_apply_self q t r n l] at hev
-  exact sum_smul_msymm_congr fun ν hν ↦ congrFun (hw.trans hvc.symm) ⟨ν, hν⟩
+  rintro P ⟨⟨c, hcl, hc, rfl⟩, h⟩
+  have hmem := sum_smul_msymm_mem_symmetricHomogeneousSubmodule (σ := Fin N) c
+  refine congrArg Subtype.val ((msymmBasis (Fin N) R n).repr.injective (DFunLike.coe_injective
+    (Eq.trans ?_ hpv.symm)) : (⟨_, hmem⟩ : symmetricHomogeneousSubmodule (Fin N) R n) = p)
+  rw [funext (msymmBasis_repr_sum_smul_msymm c)]
+  refine eq_triangularEigenvector hX hsep' hcl (fun s hs ↦ by_contra fun hne ↦ hs (hc _ hne))
+    fun r ↦ ?_
+  obtain ⟨e, he⟩ := h r r.property
+  have hev := (difference_eq_mul_iff_mulVec_eq_smul hmem).1 he
+  rwa [funext (msymmBasis_repr_sum_smul_msymm c),
+    eq_eigenvalue_of_difference_sum_smul_msymm_eq_mul hlam hcl hc he,
+    ← toMatrix_differenceEnd_apply_self q t r n l] at hev
 
 end Domain
 

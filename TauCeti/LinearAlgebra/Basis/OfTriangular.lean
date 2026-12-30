@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 import Mathlib.LinearAlgebra.Basis.SMul
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Order.UpperLower.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -70,12 +71,11 @@ with `j < i`. -/
 theorem sub_repr_smul_mem_span_image_Iio [PartialOrder ι] {i : ι} {x : E}
     (hx : ∀ j, ¬ j ≤ i → b.repr x j = 0) :
     x - b.repr x i • b i ∈ span R (b '' Set.Iio i) := by
-  refine b.mem_span_image.2 fun j hj ↦ ?_
-  rw [Finset.mem_coe, Finsupp.mem_support_iff, map_sub, sub_apply, map_smul, smul_apply,
-    repr_self] at hj
-  refine lt_of_le_of_ne (by_contra fun h ↦ hj ?_) fun h ↦ hj ?_
-  · rw [hx j h, Finsupp.single_eq_of_ne fun h' ↦ h h'.le, smul_zero, sub_zero]
-  · simp [h]
+  refine b.mem_span_image_iff_repr_eq_zero.2 fun j hj ↦ ?_
+  rw [map_sub, sub_apply, map_smul, smul_apply, repr_self]
+  obtain rfl | hji := eq_or_ne j i
+  · simp
+  · rw [hx j fun h ↦ hj (h.lt_of_ne hji), Finsupp.single_eq_of_ne hji, smul_zero, sub_zero]
 
 section Ranking
 

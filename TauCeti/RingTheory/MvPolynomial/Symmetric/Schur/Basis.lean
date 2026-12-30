@@ -74,6 +74,9 @@ is defined in `TauCeti/RingTheory/MvPolynomial/Symmetric/Homogeneous.lean`.
 * `TauCeti.sum_smul_msymm_eq_zero_of_dominates`: `∑_ν c_ν m_ν`, over the partitions dominated by one
   with more than `Fintype.card σ` parts, is zero.
 * `TauCeti.msymmBasis_repr_sum_smul_msymm`: the coordinates of `∑_ν c_ν m_ν` are the `c_ν`.
+* `TauCeti.exists_eq_sum_smul_msymm_iff`: the polynomials of the form `m_λ + ∑_{ν ◁ λ} c_ν m_ν` in
+  terms of their coordinates in the monomial basis, when `λ` has at most `Fintype.card σ` parts;
+  otherwise `0` is the only one (`TauCeti.exists_eq_sum_smul_msymm_iff_eq_zero`).
 * `TauCeti.msymmBasis_repr_schurPoly`: **the Kostka numbers are the change-of-basis matrix**, the
   coordinates of `s_μ` in the monomial basis.
 * `TauCeti.schurPolyBasis` and `TauCeti.coe_schurPolyBasis`: **the Schur polynomials of the
@@ -286,6 +289,47 @@ theorem msymmBasis_repr_sum_smul_msymm [DecidableEq σ] (c : n.Partition → R)
       c μ.val := by
   rw [msymmBasis_repr_apply, coeff_sum]
   simp [coeff_msymm_partWeight R _ μ.val μ.property]
+
+/-- A symmetric polynomial `p` of degree `n` is of the form `m_λ + ∑_{ν ◁ λ} c_ν m_ν`, for `λ` with
+at most `Fintype.card σ` parts, exactly when its coordinate at `m_λ` in the monomial basis is `1`
+and its other nonzero coordinates are at partitions dominated by `λ`. -/
+theorem exists_eq_sum_smul_msymm_iff [DecidableEq σ] {lam : n.Partition}
+    (hlam : lam.parts.card ≤ Fintype.card σ) {p : symmetricHomogeneousSubmodule σ R n} :
+    (∃ c : n.Partition → R, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
+        (p : MvPolynomial σ R) = ∑ ν, c ν • msymm σ R ν) ↔
+      (msymmBasis σ R n).repr p ⟨lam, hlam⟩ = 1 ∧
+        ∀ ν, (msymmBasis σ R n).repr p ν ≠ 0 → lam.Dominates ν.val := by
+  constructor
+  · rintro ⟨c, hc₁, hc, hp⟩
+    obtain rfl : p = ⟨_, sum_smul_msymm_mem_symmetricHomogeneousSubmodule c⟩ := Subtype.ext hp
+    simp only [msymmBasis_repr_sum_smul_msymm]
+    exact ⟨hc₁, fun ν ↦ hc ν⟩
+  · rintro ⟨h₁, h⟩
+    -- Extend the coordinates of `p` by zero.
+    set c : n.Partition → R := Function.extend Subtype.val ((msymmBasis σ R n).repr p) 0
+    have hc (ν : {ν : n.Partition // ν.parts.card ≤ Fintype.card σ}) :
+        c ν.val = (msymmBasis σ R n).repr p ν := Subtype.val_injective.extend_apply ..
+    refine ⟨c, (hc _).trans h₁, fun ν hν ↦ ?_, congrArg Subtype.val <| (msymmBasis σ R n).ext_elem
+      (y := ⟨_, sum_smul_msymm_mem_symmetricHomogeneousSubmodule c⟩) fun ν ↦
+        (hc ν).symm.trans (msymmBasis_repr_sum_smul_msymm c ν).symm⟩
+    by_cases hν' : ν.parts.card ≤ Fintype.card σ
+    · exact h ⟨ν, hν'⟩ (hc ⟨ν, hν'⟩ ▸ hν)
+    · exact absurd (Function.extend_apply' _ _ _ (by simpa using hν')) hν
+
+/-- If `λ` has more than `Fintype.card σ` parts, then the only polynomial of the form
+`m_λ + ∑_{ν ◁ λ} c_ν m_ν` is `0`. -/
+theorem exists_eq_sum_smul_msymm_iff_eq_zero [DecidableEq σ] {lam : n.Partition}
+    (hlam : Fintype.card σ < lam.parts.card) {P : MvPolynomial σ R} :
+    (∃ c : n.Partition → R, c lam = 1 ∧ (∀ ν, c ν ≠ 0 → lam.Dominates ν) ∧
+      P = ∑ ν, c ν • msymm σ R ν) ↔ P = 0 := by
+  classical
+  refine ⟨fun ⟨c, _, hc, hP⟩ ↦ hP.trans (sum_smul_msymm_eq_zero_of_dominates hlam hc), fun hP ↦ ?_⟩
+  have hc (ν : n.Partition) (hν : (Pi.single lam 1 : n.Partition → R) ν ≠ 0) :
+      lam.Dominates ν := by
+    obtain rfl : ν = lam := by_contra fun h ↦ hν (Pi.single_eq_of_ne h 1)
+    exact ν.dominates_refl
+  exact ⟨Pi.single lam 1, Pi.single_eq_same .., hc,
+    hP.trans (sum_smul_msymm_eq_zero_of_dominates hlam hc).symm⟩
 
 /-- **The Kostka numbers are the coordinates of a Schur polynomial in the monomial basis**, which
 is the monomial expansion `TauCeti.schurPoly_eq_sum_kostkaNumber_smul_msymm` read as a change of

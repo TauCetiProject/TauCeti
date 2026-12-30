@@ -97,25 +97,16 @@ private noncomputable def degreeLaplaceBeltrami (α : R) (n : ℕ) :
   DirectSum.component R ℕ (fun k ↦ stableSymmetricSubmodule R k) n ∘ₗ stableLaplaceBeltrami α ∘ₗ
     DirectSum.lof R ℕ (fun k ↦ stableSymmetricSubmodule R k) n
 
-private theorem of_degreeLaplaceBeltrami (α : R) (f : stableSymmetricSubmodule R n) :
-    DirectSum.of (fun k ↦ stableSymmetricSubmodule R k) n (degreeLaplaceBeltrami α n f) =
-      stableLaplaceBeltrami α (DirectSum.of _ n f) := by
-  rw [degreeLaplaceBeltrami, LinearMap.comp_apply, LinearMap.comp_apply, DirectSum.lof_eq_of,
-    ← DirectSum.apply_eq_component, of_stableLaplaceBeltrami_of_apply]
+/-- `□(α)` in degree `n` is the degree-`n` component of `□(α)`, by definition. -/
+private theorem degreeLaplaceBeltrami_apply (α : R) (f : stableSymmetricSubmodule R n) :
+    degreeLaplaceBeltrami α n f = stableLaplaceBeltrami α (DirectSum.of _ n f) n :=
+  rfl
 
 private theorem degreeLaplaceBeltrami_eq_smul_iff {α c : R} {f : stableSymmetricSubmodule R n} :
     degreeLaplaceBeltrami α n f = c • f ↔
       stableLaplaceBeltrami α (DirectSum.of _ n f) = c • DirectSum.of _ n f := by
-  rw [← of_degreeLaplaceBeltrami, ← DirectSum.of_smul, (DirectSum.of_injective n).eq_iff]
-
-/-- In `d` variables, `□(α)` acts in degree `n` as `D(α) - (d - 1) n`. -/
-private theorem coe_stableSymmetricProj_degreeLaplaceBeltrami (α : R) (d : ℕ)
-    (f : stableSymmetricSubmodule R n) :
-    (stableSymmetricProj R n d (degreeLaplaceBeltrami α n f) : MvPolynomial (Fin d) R) =
-      laplaceBeltrami α (stableSymmetricProj R n d f : MvPolynomial (Fin d) R) -
-        (((d : R) - 1) * n) • (stableSymmetricProj R n d f : MvPolynomial (Fin d) R) := by
-  rw [← specialization_of, of_degreeLaplaceBeltrami, specialization_stableLaplaceBeltrami_of,
-    specialization_of]
+  rw [← of_stableLaplaceBeltrami_of_apply, ← DirectSum.of_smul, (DirectSum.of_injective n).eq_iff,
+    degreeLaplaceBeltrami_apply]
 
 private theorem exists_sum_smul_stableMsymmBasis_eq_degreeLaplaceBeltrami (α : R)
     (lam : n.Partition) :
@@ -124,11 +115,12 @@ private theorem exists_sum_smul_stableMsymmBasis_eq_degreeLaplaceBeltrami (α : 
       ∑ μ, c μ • stableMsymmBasis R n μ =
         degreeLaplaceBeltrami α n (stableMsymmBasis R n lam) := by
   have h := exists_sum_smul_of_stableMsymm_eq_stableLaplaceBeltrami_of_stableMsymm α lam
-  simpa only [← of_degreeLaplaceBeltrami, ← DirectSum.of_smul, ← map_sum,
-    (DirectSum.of_injective n).eq_iff, ← stableMsymmBasis_apply] using h
+  rw [← of_stableLaplaceBeltrami_of_apply] at h
+  simpa only [← DirectSum.of_smul, ← map_sum, (DirectSum.of_injective n).eq_iff,
+    ← stableMsymmBasis_apply, ← degreeLaplaceBeltrami_apply] using h
 
 /-- `□(α)` is triangular on the monomial basis, for the dominance order. -/
-private theorem repr_degreeLaplaceBeltrami_eq_zero (α : R) (μ ν : n.Partition) (h : ¬ μ ≤ ν) :
+private theorem repr_degreeLaplaceBeltrami_eq_zero (α : R) (ν μ : n.Partition) (h : ¬ μ ≤ ν) :
     (stableMsymmBasis R n).repr (degreeLaplaceBeltrami α n (stableMsymmBasis R n ν)) μ = 0 := by
   obtain ⟨c, hc, -, hsum⟩ := exists_sum_smul_stableMsymmBasis_eq_degreeLaplaceBeltrami α ν
   rw [← hsum, Module.Basis.repr_sum_self]
@@ -161,7 +153,7 @@ theorem stableLaplaceBeltrami_of_stableJackP (α : R) (lam : n.Partition) :
       (ofPartition lam).jackContentSum α • DirectSum.of _ n (stableJackP α lam) := by
   rw [← degreeLaplaceBeltrami_eq_smul_iff, ← repr_degreeLaplaceBeltrami_self α lam]
   exact (stableMsymmBasis R n).apply_triangularEigenvector _
-    (repr_degreeLaplaceBeltrami_eq_zero α) lam
+    fun ν _ ↦ repr_degreeLaplaceBeltrami_eq_zero α ν
 
 /-- **`P_λ` is monic in `m_λ` when some monic triangular eigenvector exists**: that is, when some
 symmetric function of degree `n` is monic in `m_λ`, dominance-triangular and an eigenvector of
@@ -211,9 +203,8 @@ theorem laplaceBeltrami_stableSymmetricProj_stableJackP (α : R) (lam : n.Partit
     laplaceBeltrami α (stableSymmetricProj R n N (stableJackP α lam) : MvPolynomial (Fin N) R) =
       ((ofPartition lam).jackContentSum α + (N - 1) * n) •
         (stableSymmetricProj R n N (stableJackP α lam) : MvPolynomial (Fin N) R) := by
-  have h := coe_stableSymmetricProj_degreeLaplaceBeltrami α N (stableJackP α lam)
-  rw [degreeLaplaceBeltrami_eq_smul_iff.2 (stableLaplaceBeltrami_of_stableJackP α lam), map_smul,
-    Submodule.coe_smul] at h
+  have h := specialization_stableLaplaceBeltrami_of α N (stableJackP α lam)
+  rw [stableLaplaceBeltrami_of_stableJackP, map_smul, specialization_of] at h
   rw [add_smul, h, sub_add_cancel]
 
 /-- **Uniqueness of `P_λ`**: when the `α`-content sum of `λ` differs by regular elements from those
@@ -226,10 +217,11 @@ theorem eq_stableJackP {α : R} {lam : n.Partition} (hreg : ∀ ν, lam.Strictly
     (hdom : ∀ μ, (stableMsymmBasis R n).repr f μ ≠ 0 → lam.Dominates μ)
     (h : stableLaplaceBeltrami α (DirectSum.of _ n f) = c • DirectSum.of _ n f) :
     f = stableJackP α lam :=
-  (stableMsymmBasis R n).eq_triangularEigenvector _ (repr_degreeLaplaceBeltrami_eq_zero α)
+  (stableMsymmBasis R n).eq_triangularEigenvector _
+    (fun ν _ ↦ repr_degreeLaplaceBeltrami_eq_zero α ν)
     (fun ν hν ↦ by
       rw [repr_degreeLaplaceBeltrami_self α lam, repr_degreeLaplaceBeltrami_self α ν]
-      exact hreg ν (Nat.Partition.strictlyDominates_iff.2 ⟨hν.le, hν.ne'⟩))
+      exact hreg ν (Nat.Partition.strictlyDominates_iff_lt.2 hν))
     hf hdom (degreeLaplaceBeltrami_eq_smul_iff.2 h)
 
 section Separation
@@ -244,14 +236,14 @@ private theorem isUnit_repr_degreeLaplaceBeltrami_sub (ν : n.Partition) (hν : 
     IsUnit ((stableMsymmBasis R n).repr (degreeLaplaceBeltrami α n (stableMsymmBasis R n lam)) lam -
       (stableMsymmBasis R n).repr (degreeLaplaceBeltrami α n (stableMsymmBasis R n ν)) ν) := by
   rw [repr_degreeLaplaceBeltrami_self α lam, repr_degreeLaplaceBeltrami_self α ν]
-  exact hsep ν (Nat.Partition.strictlyDominates_iff.2 ⟨hν.le, hν.ne'⟩)
+  exact hsep ν (Nat.Partition.strictlyDominates_iff_lt.2 hν)
 
 /-- **`P_λ` is monic in `m_λ`**, when the `α`-content sums separate `λ` by units from the partitions
 that it strictly dominates. -/
 theorem stableMsymmBasis_repr_stableJackP_self :
     (stableMsymmBasis R n).repr (stableJackP α lam) lam = 1 :=
   (stableMsymmBasis R n).repr_triangularEigenvector_self _
-    (repr_degreeLaplaceBeltrami_eq_zero α) (isUnit_repr_degreeLaplaceBeltrami_sub hsep)
+    (fun ν _ ↦ repr_degreeLaplaceBeltrami_eq_zero α ν) (isUnit_repr_degreeLaplaceBeltrami_sub hsep)
 
 /-- **`P_λ` vanishes in `N` variables exactly when `λ` has more than `N` parts**, when the
 `α`-content sums separate `λ` by units from the partitions that it strictly dominates. -/
@@ -265,15 +257,13 @@ theorem stableSymmetricProj_stableJackP_eq_zero_iff [Nontrivial R] (N : ℕ) :
 need not be injective, when the `α`-content sums separate `λ` by units from the partitions that it
 strictly dominates. -/
 theorem stableSymmetricMap_stableJackP {S : Type*} [CommRing S] [Invertible (2 : S)] (φ : R →+* S) :
-    stableSymmetricMap φ n (stableJackP α lam) = stableJackP (φ α) lam := by
-  refine eq_stableJackP (fun ν hν ↦ by simpa using ((hsep ν hν).map φ).isRegular.left)
-    (by simp [stableMsymmBasis_repr_stableJackP_self hsep]) (fun μ hμ ↦ ?_)
-    (c := φ ((ofPartition lam).jackContentSum α)) ?_
-  · refine not_imp_comm.1 (stableMsymmBasis_repr_stableJackP_eq_zero α) fun h ↦ hμ ?_
-    rw [stableMsymmBasis_repr_stableSymmetricMap, h, map_zero]
-  · rw [← SymmetricFunction.map_of, stableLaplaceBeltrami_map, stableLaplaceBeltrami_of_stableJackP,
-      ← DirectSum.of_smul, SymmetricFunction.map_of, SymmetricFunction.map_of, map_smulₛₗ,
-      DirectSum.of_smul]
+    stableSymmetricMap φ n (stableJackP α lam) = stableJackP (φ α) lam :=
+  (stableMsymmBasis R n).map_triangularEigenvector _
+    (fun ν _ ↦ repr_degreeLaplaceBeltrami_eq_zero α ν) (stableMsymmBasis S n) _
+    (fun ν ↦ by simp) (fun f ↦ by
+      rw [degreeLaplaceBeltrami_apply, degreeLaplaceBeltrami_apply, ← SymmetricFunction.map_apply,
+        ← stableLaplaceBeltrami_map, SymmetricFunction.map_of])
+    (isUnit_repr_degreeLaplaceBeltrami_sub hsep)
 
 /-- **The members of `P_λ` are the Jack polynomials**, when the `α`-content sums separate `λ` by
 units from the partitions that it strictly dominates: a polynomial in `N` variables is the member of
@@ -304,7 +294,8 @@ end Separation
 theorem stableJackP_ones (α : R) (n : ℕ) :
     stableJackP α (Nat.Partition.ones n) = stableEsymm R n := by
   rw [stableJackP, (stableMsymmBasis R n).triangularEigenvector_of_isMin _
-    (repr_degreeLaplaceBeltrami_eq_zero α) fun _ h ↦ (Nat.Partition.ones_dominates_iff.1 h).ge,
+    (fun ν _ ↦ repr_degreeLaplaceBeltrami_eq_zero α ν)
+    fun _ h ↦ (Nat.Partition.ones_dominates_iff.1 h).ge,
     stableMsymmBasis_apply, stableMsymm_ones]
 
 section Basis
