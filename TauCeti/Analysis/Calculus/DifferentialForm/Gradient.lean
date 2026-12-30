@@ -52,14 +52,14 @@ So the derivative of a differentiable gradient field is symmetric, `∂ⱼ hᵢ 
 On the dual `E*` of a finite-dimensional space, write a gradient as `dF(c) = b ↦ b (k c)` for a
 map `k : E* → E`. Its derivative is symmetric, `b' (dk b) = b (dk b')`
 (`TauCeti.apply_fderiv_comm_of_eventually_hasFDerivAt`), and `F` is `Cⁿ⁺¹` where `k` is `Cⁿ`
-(`TauCeti.contDiffOn_of_forall_hasFDerivAt`). A smooth such gradient on an open set `W` can be cut
-off to a gradient on all of `E*` which agrees with it near a closed subset of `W` and vanishes
+(`TauCeti.contDiffOn_succ_of_forall_hasFDerivAt`). A smooth such gradient on an open set `W` can be
+cut off to a gradient on all of `E*` which agrees with it near a closed subset of `W` and vanishes
 outside a closed subset of `W`
 (`TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`), by cutting off the potential `F`
 (`ContDiffOn.exists_contDiff_eventuallyEq_on_isClosed`). Translating the argument of such a
 gradient `k = ∇F` gives the gradient of the translate of `F`
 (`TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`), and adding a constant `d` to `k` gives the gradient
-of `F + (c ↦ c d)` (`TauCeti.hasFDerivAt_add_inclusionInDoubleDual`).
+of `F + (c ↦ c d)` (`HasFDerivAt.add_inclusionInDoubleDual`).
 
 ## References
 
@@ -136,7 +136,7 @@ theorem apply_fderiv_comm_of_eventually_hasFDerivAt {E : Type*} [NormedAddCommGr
 /-- **A function with a `Cⁿ` gradient is `Cⁿ⁺¹`.** If a function `F` on an open set `W` of the dual
 of `E` has differential `b ↦ b (k c)` at every `c ∈ W`, for a map `k` with values in `E` which is
 `Cⁿ` on `W`, then `F` is `Cⁿ⁺¹` on `W`. In particular `F` is smooth where `k` is. -/
-theorem contDiffOn_of_forall_hasFDerivAt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem contDiffOn_succ_of_forall_hasFDerivAt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {W : Set (StrongDual ℝ E)} (hW : IsOpen W) {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ}
     {n : ℕ∞} (hk : ContDiffOn ℝ n k W)
     (hF : ∀ c ∈ W, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) :
@@ -166,7 +166,8 @@ theorem exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed {W K : Set (StrongDu
   -- Cut `F` off to a smooth `G`, equal to `F` near `K` and vanishing off `tsupport G ⊆ W`; then
   -- `k'` is the gradient of `G`.
   obtain ⟨G, hG, hGW, -, hGF⟩ :=
-    (contDiffOn_of_forall_hasFDerivAt hW hk hF).exists_contDiff_eventuallyEq_on_isClosed hK hW hKW
+    (contDiffOn_succ_of_forall_hasFDerivAt hW hk hF).exists_contDiff_eventuallyEq_on_isClosed
+      hK hW hKW
   refine ⟨fun c ↦ (inclusionInDoubleDualEquiv ℝ E).symm (fderiv ℝ G c), G,
     {c | G =ᶠ[𝓝 c] F} ∩ W, tsupport G, isOpen_setOfPred_eventually_nhds.inter hW,
     fun c hc ↦ ⟨hGF c hc, hKW hc⟩, isClosed_tsupport G, hGW,
@@ -199,8 +200,8 @@ theorem contDiffOn_and_hasFDerivAt_comp_sub {E : Type*} [NormedAddCommGroup E] [
 
 /-- **Shifting a gradient by a constant.** If `k = ∇F` at `c`, then `k + d` is the gradient of
 `F + (c ↦ c d)` at `c`. -/
-theorem hasFDerivAt_add_inclusionInDoubleDual {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ} {c : StrongDual ℝ E}
+theorem _root_.HasFDerivAt.add_inclusionInDoubleDual {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ} {c : StrongDual ℝ E}
     (hF : HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) (d : E) :
     HasFDerivAt (fun c ↦ F c + NormedSpace.inclusionInDoubleDual ℝ E d c)
       (NormedSpace.inclusionInDoubleDual ℝ E (k c + d)) c := by

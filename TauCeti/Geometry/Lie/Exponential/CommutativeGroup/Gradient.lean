@@ -97,7 +97,7 @@ private theorem contDiffAt_and_fderiv_symmetric_of_eventually {k k₁ : StrongDu
     (f := fun c ↦ F₁ c + inclusionInDoubleDual ℝ E d c) (eventually_of_mem hnhds fun c hc ↦ ?_)
     (((inclusionInDoubleDual ℝ E).differentiableAt.comp c₁
       (hkc.differentiableAt (by simp))).hasFDerivAt)⟩
-  simpa only [comp_apply, hd hc] using hasFDerivAt_add_inclusionInDoubleDual (hball hc).2.2.1 d
+  simpa only [comp_apply, hd hc] using (hball hc).2.2.1.add_inclusionInDoubleDual d
 
 /-- **Maps which are locally exponentials of gradients, on a star-convex set.** Let `G` be a
 connected commutative Lie group with Lie algebra `𝔤`, `U` an open star-convex set of `𝔤*`, and
@@ -190,7 +190,7 @@ private theorem exists_hasFDerivAt_eqOn_of_eqOn_mulInvariantExp {S V : Set (Stro
   have key (b : ℝ) (c : StrongDual ℝ E) (hc : c ∈ V) :
       HasFDerivAt (fun c ↦ F c + inclusionInDoubleDual ℝ E d c + b)
         (inclusionInDoubleDual ℝ E (k c + d)) c :=
-    (hasFDerivAt_add_inclusionInDoubleDual (hdF c hc) d).add_const b
+    ((hdF c hc).add_inclusionInDoubleDual d).add_const b
   obtain ⟨b, hb⟩ : ∃ b : ℝ, EqOn (fun c ↦ F c + inclusionInDoubleDual ℝ E d c + b) F₀ S := by
     rcases S.eq_empty_or_nonempty with rfl | ⟨c₁, hc₁⟩
     · exact ⟨0, eqOn_empty _ _⟩
@@ -200,7 +200,7 @@ private theorem exists_hasFDerivAt_eqOn_of_eqOn_mulInvariantExp {S V : Set (Stro
       (fun c hc ↦ by rw [(key _ c (hSV hc)).fderiv, (hF₀ c hc).fderiv, hkd hc]) hc₁
       (add_sub_cancel _ _)⟩
   exact ⟨fun c ↦ k c + d, _,
-    ((contDiffOn_of_forall_hasFDerivAt hV hk hdF).add
+    ((contDiffOn_succ_of_forall_hasFDerivAt hV hk hdF).add
       (inclusionInDoubleDual ℝ E d).contDiff.contDiffOn).add contDiffOn_const, key b, hb,
     fun c ↦ hexp (k c)⟩
 
