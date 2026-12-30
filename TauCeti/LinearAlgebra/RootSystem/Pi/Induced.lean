@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.WreathProduct.ChangeTransversal
-public import TauCeti.GroupTheory.Perm.WreathProduct.Naturality
 public import TauCeti.LinearAlgebra.RootSystem.Pi.WreathProduct
 
 /-!
@@ -36,7 +35,8 @@ The dual of the induced action is the induced action of the dual, by the same fo
   `RootPairing.autFlip_inducedAction_smul`: the action on weights, on roots and on coweights.
 * `RootPairing.Base.inducedAction_mem_basedAut_pi`: the induced action of an action that preserves
   a base preserves the base of copies.
-* `RootPairing.ker_inducedAction`: the kernel is the normal core of the kernel of `μ`.
+* `RootPairing.ker_inducedAction`: if the weight space of `P` is nontrivial, the kernel is the
+  normal core of the kernel of `μ`.
 * `RootPairing.wreathPi_monomialChangeTransversal_mul_inducedAction`: the induced actions for two
   transversals are conjugate.
 
@@ -104,7 +104,8 @@ theorem Base.inducedAction_mem_basedAut_pi {b : P.Base} (hμ : ∀ u, μ u ∈ b
   rw [inducedAction_apply, Base.wreathPi_mem_basedAut_pi_iff]
   exact fun t ↦ by simpa only [WreathProduct.map_left] using hμ _
 
-/-- **The kernel of the induced action** is the normal core of the kernel of `μ`. -/
+/-- **The kernel of the induced action.** If the weight space of `P` is nontrivial, the kernel of
+the induced action is the normal core of the kernel of `μ`. -/
 theorem ker_inducedAction [Nontrivial M] :
     (inducedAction μ s).ker = (μ.ker.map U.subtype).normalCore := by
   rw [inducedAction, MonoidHom.ker_comp_of_injective _ _ (Equiv.wreathPi_injective P),

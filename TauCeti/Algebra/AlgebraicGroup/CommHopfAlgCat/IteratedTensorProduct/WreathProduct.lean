@@ -62,12 +62,17 @@ noncomputable def wreathTensorPower : WreathProduct (Aut H) κ →* Aut (tensorP
 
 variable {R H κ}
 
+private theorem wreathTensorPower_hom (a : WreathProduct (Aut H) κ) :
+    (wreathTensorPower R H κ a).asIso.hom = iteratedTensorProductDesc R _ fun k ↦
+      (a.left (a.right k)).asIso.hom ≫ includeFactor R (fun _ : κ ↦ H) (a.right k) := by
+  simp [wreathTensorPower, wreathEnd]
+
 /-- The action of the wreath product on the factor `k` of the coordinate ring. -/
 @[reassoc (attr := simp)]
 theorem includeFactor_wreathTensorPower (a : WreathProduct (Aut H) κ) (k : κ) :
     includeFactor R (fun _ : κ ↦ H) k ≫ (wreathTensorPower R H κ a).asIso.hom =
-      (a.left (a.right k)).asIso.hom ≫ includeFactor R (fun _ : κ ↦ H) (a.right k) :=
-  includeFactor_iteratedTensorProductDesc R _ _ k
+      (a.left (a.right k)).asIso.hom ≫ includeFactor R (fun _ : κ ↦ H) (a.right k) := by
+  rw [wreathTensorPower_hom, includeFactor_iteratedTensorProductDesc]
 
 /-- **The wreath product acts faithfully on a power of a nontrivial affine group.** The group
 `G = Spec H` is trivial exactly when the structure map `R → H` is surjective. -/
@@ -85,7 +90,11 @@ theorem wreathTensorPower_injective (h : ¬ Function.Surjective (algebraMap R H)
     have hx := congr($(key k) ≫ projectFactor R (fun _ : κ ↦ H) k)
     rw [Category.assoc, includeFactor_projectFactor_of_ne R _ hk,
       includeFactor_projectFactor_self] at hx
-    exact ⟨_, congr(($hx).hom x)⟩
+    have hx' := congr(($hx).hom x)
+    simp only [hom_comp, hom_ofHom, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply] at hx'
+    refine ⟨Coalgebra.counit ((a.left (a.right k)).asIso.hom.hom x), ?_⟩
+    rw [← AlgHomClass.commutes (Bialgebra.unitBialgHom R H), Algebra.algebraMap_self_apply, hx']
+    simp
   refine SemidirectProduct.ext (funext fun k ↦ ?_) (Equiv.ext hr)
   have hk := congr($(key k) ≫ projectFactor R (fun _ : κ ↦ H) k)
   rw [hr k, Category.assoc, includeFactor_projectFactor_self, Category.comp_id] at hk

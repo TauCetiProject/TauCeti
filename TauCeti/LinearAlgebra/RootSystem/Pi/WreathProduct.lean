@@ -83,8 +83,8 @@ private theorem weightEquiv_wreathPiAut (a : WreathProduct P.Aut κ) (x : κ →
     (wreathPiAut P a).weightEquiv x = a • x := by
   rw [wreathPiAut, weightEquiv_ofWeightEquiv]
   ext k
-  rw [WreathProduct.product_smul]
-  rfl
+  rw [LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply, LinearEquiv.funCongrLeft_apply,
+    LinearMap.funLeft_apply, WreathProduct.product_smul, ← weightHom_apply_eq_smul, weightHom_apply]
 
 variable (κ) in
 /-- **The action of the wreath product on a power of a root pairing.** The element `(a, σ)` of
@@ -95,25 +95,28 @@ noncomputable def wreathPi :
     rw [map_mul, mul_apply_eq_comp, weightHom_apply, weightHom_apply, weightHom_apply]
     simp only [weightEquiv_wreathPiAut, mul_smul]
 
+private theorem wreathPi_apply (a : WreathProduct P.Aut κ) : wreathPi P κ a = wreathPiAut P a := by
+  rw [wreathPi, MonoidHom.mk'_apply]
+
+/-- `RootPairing.Equiv.wreathPi_smul` for the weight-space equivalence. -/
+theorem weightEquiv_wreathPi (a : WreathProduct P.Aut κ) (x : κ → M) :
+    (wreathPi P κ a).weightEquiv x = a • x := by
+  rw [wreathPi_apply, weightEquiv_wreathPiAut]
+
 /-- The wreath product acts on the weights of `P ^ κ` by its product action, that is,
 `((a, σ) • x) k = a k • x (σ⁻¹ k)`. -/
 @[simp]
 theorem wreathPi_smul (a : WreathProduct P.Aut κ) (x : κ → M) :
-    wreathPi P κ a • x = a • x :=
-  weightEquiv_wreathPiAut P a x
-
-/-- `RootPairing.Equiv.wreathPi_smul` for the weight-space equivalence. -/
-theorem weightEquiv_wreathPi (a : WreathProduct P.Aut κ) (x : κ → M) :
-    (wreathPi P κ a).weightEquiv x = a • x :=
-  weightEquiv_wreathPiAut P a x
+    wreathPi P κ a • x = a • x := by
+  rw [← weightHom_apply_eq_smul, weightHom_apply, weightEquiv_wreathPi]
 
 /-- The element `(a, σ)` sends the root `i` of the factor `k` to the root `a (σ k) i` of the factor
 `σ k`. -/
 @[simp]
 theorem indexEquiv_wreathPi (a : WreathProduct P.Aut κ) (i : Σ _ : κ, ι) :
     (wreathPi P κ a).indexEquiv i =
-      ⟨a.right i.1, (a.left (a.right i.1)).indexEquiv i.2⟩ :=
-  congrArg (· i) (indexEquiv_ofWeightEquiv _ _)
+      ⟨a.right i.1, (a.left (a.right i.1)).indexEquiv i.2⟩ := by
+  rw [wreathPi_apply, wreathPiAut, indexEquiv_ofWeightEquiv, wreathPiIndexEquiv_mk]
 
 /-- **The dual of the action of the wreath product.** On the coweights of `P ^ κ`, the dual of the
 automorphism `(a, σ)` is `y ↦ (k ↦ autFlip P (a k) • y (σ⁻¹ k))`. -/

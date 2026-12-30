@@ -386,6 +386,11 @@ theorem leftTransversalRep_mem (s : U.LeftTransversal) (x : G ⧸ U) :
     (QuotientGroup.mk (leftTransversalRep U s x) : G ⧸ U) = x :=
   s.property.quotientGroupMk_leftQuotientEquiv x
 
+/-- For the representative `r` of the coset of `x⁻¹`, the product `x * r` lies in the subgroup. -/
+theorem mul_leftTransversalRep_inv_mem (s : U.LeftTransversal) (x : G) :
+    x * leftTransversalRep U s (x⁻¹ : G) ∈ U := by
+  simpa using QuotientGroup.eq.1 (leftTransversalRep_mk U s (x⁻¹ : G)).symm
+
 /-- Packaging a section as a left transversal recovers the original representative map. -/
 @[simp] theorem leftTransversalRep_range
     (ht : ∀ u : G ⧸ U, (QuotientGroup.mk (t u) : G ⧸ U) = u) :

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.Coinduced
 public import TauCeti.GroupTheory.Perm.WreathProduct.Monomial
-public import TauCeti.GroupTheory.Perm.WreathProduct.Naturality
 
 /-!
 # The coinduced group in coordinates
@@ -40,11 +39,6 @@ of `H`.
 public section
 
 open TauCeti Subgroup
-
-/-- For the representative `r` of the coset of `x⁻¹`, the product `x * r` lies in the subgroup. -/
-theorem Subgroup.mul_leftTransversalRep_inv_mem {W : Type*} [Group W] (H : Subgroup W)
-    (s : H.LeftTransversal) (x : W) : x * leftTransversalRep H s (x⁻¹ : W) ∈ H := by
-  simpa using QuotientGroup.eq.1 (leftTransversalRep_mk H s (x⁻¹ : W)).symm
 
 namespace MonoidHom
 

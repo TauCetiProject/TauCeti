@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Perm.WreathProduct.CycleProduct
 public import TauCeti.GroupTheory.TransversalWord
 public import TauCeti.GroupTheory.GroupAction.Orbit.Quotient
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 import Mathlib.GroupTheory.GroupAction.Period
 
 /-!
@@ -114,35 +115,32 @@ homomorphism `f : U →* D` in every coordinate. The kernel is the normal core i
 of `f`, for every transversal. -/
 theorem ker_map_comp_monomialHom {D : Type*} [Group D] (f : U →* D) (s : U.LeftTransversal) :
     ((WreathProduct.map f).comp (monomialHom U s)).ker = (f.ker.map U.subtype).normalCore := by
-  -- If all conjugates of `g` lie in `U`, the coordinates of `g` are conjugates of `g`.
-  have key {g : G} (hU : ∀ b : G, b⁻¹ * g * b ∈ U) (x : G ⧸ U) :
-      f ((monomialHom U s g).left x) = f ⟨_, hU (leftTransversalRep U s x)⟩ := by
-    simp only [monomialHom_left, lWord_eq_conj_of_forall_conj_mem U _ hU]
+  -- If `g` lies in the normal core of `U`, the coordinates of `g` are conjugates of `g`.
+  have hconj {g : G} (hg : g ∈ U.normalCore) (b : G) : b⁻¹ * g * b ∈ U :=
+    U.normalCore_le (U.normalCore_normal.conj_mem' g hg b)
+  have key {g : G} (hg : g ∈ U.normalCore) (x : G ⧸ U) :
+      f ((monomialHom U s g).left x) = f ⟨_, hconj hg (leftTransversalRep U s x)⟩ := by
+    simp only [monomialHom_left, lWord_eq_conj_of_forall_conj_mem U _ (hconj hg)]
   ext g
   refine ⟨fun hg b ↦ ?_, fun hg ↦ ?_⟩
-  · have hU (b : G) : b⁻¹ * g * b ∈ U := by
-      have h : g • (b : G ⧸ U) = b := by
-        simpa using congr(($hg).right (b : G ⧸ U))
-      simpa [mul_assoc] using QuotientGroup.eq.1 h.symm
+  · have hU : g ∈ U.normalCore := by
+      rw [normalCore_eq_ker, MonoidHom.mem_ker]
+      exact Equiv.ext fun x ↦ by simpa using congr(($hg).right x)
     obtain ⟨u, hu⟩ : ∃ u : U, leftTransversalRep U s (b⁻¹ : G) = b⁻¹ * u :=
-      ⟨⟨_, QuotientGroup.eq.1 (leftTransversalRep_mk U s (b⁻¹ : G)).symm⟩, by simp⟩
-    have hf : f ⟨_, hU (leftTransversalRep U s (b⁻¹ : G))⟩ = 1 := by
-      rw [← key]
+      ⟨⟨_, U.mul_leftTransversalRep_inv_mem s b⟩, by simp⟩
+    have hf : f ⟨_, hconj hU (leftTransversalRep U s (b⁻¹ : G))⟩ = 1 := by
+      rw [← key hU]
       simpa using congr(($hg).left (b⁻¹ : G))
     refine ⟨_, (MonoidHom.normal_ker f).conj_mem _ hf u, ?_⟩
     simp [hu]
     group
-  · have hU (b : G) : b⁻¹ * g * b ∈ U := by
-      obtain ⟨v, -, hv⟩ := hg b⁻¹
-      rw [inv_inv] at hv
-      exact hv ▸ v.property
+  · have hU : g ∈ U.normalCore := normalCore_mono (map_subtype_le _) hg
     refine SemidirectProduct.ext (funext fun x ↦ ?_) (Equiv.ext fun x ↦ ?_)
     · obtain ⟨v, hv, h⟩ := hg (leftTransversalRep U s x)⁻¹
       rw [MonoidHom.comp_apply, WreathProduct.map_left, key hU]
       refine (congrArg f (Subtype.ext ?_)).trans hv
       simpa using h.symm
-    · induction x using QuotientGroup.induction_on with
-      | H b => simpa [mul_assoc] using (QuotientGroup.eq.2 (by simpa [mul_assoc] using hU b)).symm
+    · simpa using QuotientGroup.smul_eq_self_of_mem_normalCore hU x
 
 section FiniteCoordinates
 

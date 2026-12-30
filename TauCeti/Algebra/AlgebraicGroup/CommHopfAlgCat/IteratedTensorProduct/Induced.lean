@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.WreathProduct
 public import TauCeti.GroupTheory.Perm.WreathProduct.ChangeTransversal
-public import TauCeti.GroupTheory.Perm.WreathProduct.Naturality
 public import TauCeti.Topology.Algebra.Group.WreathProduct.Monomial
 
 /-!
@@ -33,8 +32,8 @@ coset `t`, and on points it is
   the kernel of `ρ`.
 * `CommHopfAlgCat.isOpen_ker_inducedAction`: the kernel is open if `U` and the kernel of `ρ` are
   open.
-* `CommHopfAlgCat.changeTransversal_mul_inducedAction`: the induced actions for two transversals are
-  conjugate.
+* `CommHopfAlgCat.wreathTensorPower_monomialChangeTransversal_mul_inducedAction`: the induced
+  actions for two transversals are conjugate.
 -/
 
 public section
@@ -92,7 +91,7 @@ variable (s' : U.LeftTransversal)
 /-- **Independence of the transversal.** The induced actions for two transversals are conjugate by
 the automorphism of the coordinate ring of `G ^ (W ⧸ U)` that acts on the factor `t` through the
 quotient of the two representatives of `t`. -/
-theorem changeTransversal_mul_inducedAction (w : W) :
+theorem wreathTensorPower_monomialChangeTransversal_mul_inducedAction (w : W) :
     wreathTensorPower R H _ (WreathProduct.map ρ (U.monomialChangeTransversal s s')) *
         inducedAction ρ s' w =
       inducedAction ρ s w *
