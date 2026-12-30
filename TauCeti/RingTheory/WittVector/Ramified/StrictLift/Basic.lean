@@ -141,7 +141,6 @@ finite field or an algebraic closure of the residue field of `O`, are a strict l
 element `π` vanishes in `K` and `K` is perfect automatically. -/
 theorem isStrictLift_ghostComponent_zero_of_isIntegral :
     IsStrictLift π (ghostComponent 0 : W K →ₐ[O] K) := by
-  have := IsLocalRing.isLocalHom_algebraMap_of_isIntegral O K
   let := (ResidueField.lift (algebraMap O K)).toAlgebra
   have : IsScalarTower O (ResidueField O) K :=
     .of_algebraMap_eq fun x ↦ (ResidueField.lift_residue_apply (algebraMap O K) x).symm

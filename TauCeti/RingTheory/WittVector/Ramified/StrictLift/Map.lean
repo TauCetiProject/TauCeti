@@ -252,7 +252,6 @@ theorem finite_map [Algebra.IsIntegral O O'] [Fact (maximalIdeal O' = Ideal.span
   have := hρ'.isAdicComplete
   have hO : maximalIdeal O = Ideal.span {π} := Fact.out
   have hO' : maximalIdeal O' = Ideal.span {π'} := Fact.out
-  have := IsLocalRing.isLocalHom_algebraMap_of_isIntegral O O'
   let c := hρ.map hρ' ψ
   let : Algebra S S' := (c : S →+* S').toAlgebra
   have hc (s : S) : algebraMap S S' s = c s := rfl

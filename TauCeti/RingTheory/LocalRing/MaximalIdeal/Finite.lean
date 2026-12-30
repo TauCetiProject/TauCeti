@@ -65,7 +65,7 @@ theorem map_maximalIdeal_le_of_isMaximal {R S : Type*} [CommRing R] [CommRing S]
 
 /-- The structure map of a nonzero integral algebra over a local ring is a local homomorphism. It
 need not be injective, unlike in Mathlib's `Algebra.IsIntegral.isLocalHom`. -/
-theorem isLocalHom_algebraMap_of_isIntegral (R S : Type*) [CommRing R] [CommRing S] [IsLocalRing R]
+instance isLocalHom_algebraMap_of_isIntegral (R S : Type*) [CommRing R] [CommRing S] [IsLocalRing R]
     [Nontrivial S] [Algebra R S] [Algebra.IsIntegral R S] : IsLocalHom (algebraMap R S) where
   map_nonunit a ha := by
     by_contra h
@@ -112,7 +112,6 @@ theorem isLocalization_away_algebraMap_iff {R S A : Type*} [CommRing R] [IsLocal
     [Algebra S A] [IsScalarTower R S A] {π : R} {ϖ : S} (hπ : maximalIdeal R = Ideal.span {π})
     (hϖ : maximalIdeal S = Ideal.span {ϖ}) (C : Type*) [CommRing C] [Algebra A C] :
     IsLocalization.Away (algebraMap R A π) C ↔ IsLocalization.Away (algebraMap S A ϖ) C := by
-  have := isLocalHom_algebraMap_of_isIntegral R S
   have h₁ : algebraMap S A ϖ ∣ algebraMap R A π ^ 1 := by
     rw [pow_one]
     exact Ideal.span_singleton_le_span_singleton.1

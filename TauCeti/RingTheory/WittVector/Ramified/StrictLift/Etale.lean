@@ -81,7 +81,6 @@ private theorem formallyEtale_algebraMap_comp_map_id (hπ' : π' ∈ nonZeroDivi
   have : IsScalarTower O' (ResidueField O') A :=
     .of_algebraMap_eq fun x ↦ (residueFieldLift_residue _ hker x).symm
   -- The extension `O → O'` is local, and `O'` is free over `O`.
-  have := IsLocalRing.isLocalHom_algebraMap_of_isIntegral O O'
   have : Finite (ResidueField O') := Module.finite_of_finite (ResidueField O)
   have : Fact (π' ∈ nonZeroDivisors O') := ⟨hπ'⟩
   have : Module.Free O O' := Module.free_of_maximalIdeal_eq_span_singleton (r := π) (s := π')

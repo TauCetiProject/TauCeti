@@ -153,7 +153,6 @@ theorem formallyUnramified [IsPrecomplete (Ideal.span {π}) O] [Module.Finite O 
     (hρ : IsStrictLift π ρ) : Algebra.FormallyUnramified O U := by
   have := hρ.moduleFinite
   have := hρ.isLocalRing
-  have : IsLocalHom (algebraMap O U) := IsLocalRing.isLocalHom_algebraMap_of_isIntegral O U
   -- If the residue field were infinite, `a ↦ a ^ 0` would be injective on `K`.
   have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero fun h ↦ zero_ne_one <|
     hρ.perfectRing.bijective_frobenius.injective (a₁ := (0 : K)) (a₂ := 1) (by simp [h])
