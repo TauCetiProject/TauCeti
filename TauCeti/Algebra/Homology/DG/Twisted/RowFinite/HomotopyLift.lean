@@ -22,7 +22,7 @@ commutes up to a homotopy: there are `k x` in `N`, of degree `-indP x - 1`, with
 `dN (k x) + ∑_y ± m x y · k y = ε x - ∑_y ν x y · ε' y`.
 
 If `ε'` is a quasi-isomorphism and the support of the rows of `mP` is well-founded, homotopy lifts
-exist (`TauCeti.RowFiniteContinuationCocycle.exists_isHomotopyLift`) and any two are related by a
+exist (`TauCeti.exists_rowFiniteContinuationCocycle_homotopy`) and any two are related by a
 parametrized cocycle
 (`TauCeti.RowFiniteContinuationCocycle.IsHomotopyLift.nonempty_rowFiniteParametrizedCocycle`).
 Homotopy lifts also compose, so a construction by lifting is functorial up to homotopy.
@@ -35,8 +35,7 @@ Homotopy lifts also compose, so a construction by lifting is functorial up to ho
 
 In the namespace `TauCeti.RowFiniteContinuationCocycle`:
 
-* `exists_isHomotopyLift`, `IsHomotopyLift.nonempty_rowFiniteParametrizedCocycle`: existence and
-  uniqueness.
+* `IsHomotopyLift.nonempty_rowFiniteParametrizedCocycle`: uniqueness.
 * `isHomotopyLift_refl`, `IsHomotopyLift.comp`: identities and composites.
 * `IsHomotopyLift.map`: images under a map of DG left modules.
 * `isHomotopyLift_refl_of_homotopy`: homotopic maps out of a DG left module give families related
@@ -149,19 +148,6 @@ theorem IsHomotopyLift.comp (hN : IsDGLeftModule hA 𝒩 dN) {ε'' : S → N}
       (fun y ↦ by convert hl y using 2; ring)
       (ν.ν_mem_rowFiniteTotalGrading x),
     ν.differential_add_rowFiniteSignedMap_comp hN μ hkd hld⟩
-
-/-- **Homotopy lifts exist** along a quasi-isomorphism: if `ε` solves the cocycle equation of `mP`,
-whose rows have well-founded support, and every relative cycle of the map `K_{mQ} → N` given by `ε'`
-is a relative boundary, then `ε` has a homotopy lift along `ε'`. -/
-theorem exists_isHomotopyLift (hmP : WellFounded fun y x ↦ y ∈ (mP.m x).support)
-    (hN : IsDGLeftModule hA 𝒩 dN) (hε : ∀ x, ε x ∈ 𝒩 (-indP x)) (hε' : ∀ y, ε' y ∈ 𝒩 (-indQ y))
-    (hεd : ∀ x, linearCombination A ε (mP.m x) = dN (ε x))
-    (hε'rel : ∀ c w, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m c = 0 →
-      linearCombination A ε' c = dN w →
-        ∃ u v, rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) mQ.m u = c ∧
-          linearCombination A ε' u + dN v = w) :
-    ∃ ν : RowFiniteContinuationCocycle mP mQ, ν.IsHomotopyLift 𝒩 dN ε ε' :=
-  exists_rowFiniteContinuationCocycle_homotopy hmP hN hε hε' hεd hε'rel
 
 /-- **Homotopy lifts are unique up to homotopy** along a quasi-isomorphism: a parametrized cocycle
 relates any two homotopy lifts of the same family. -/

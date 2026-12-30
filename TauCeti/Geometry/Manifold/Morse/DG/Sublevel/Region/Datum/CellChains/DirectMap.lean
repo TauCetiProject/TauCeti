@@ -174,12 +174,14 @@ theorem exists_isDirectCocycle (h₁ : D₁.IsSublevelRegion) : ∃ ν, Γ₀.Is
     rw [Function.comp_apply, cubicalChainModuleDifferential_linearMap,
       ← Γ₀.linearCombination_evaluatedChain x]
     exact (Finsupp.apply_linearCombination _ (pushforward y₀ k f) _ _).symm
-  obtain ⟨ν, hν⟩ := RowFiniteContinuationCocycle.exists_isHomotopyLift
+  obtain ⟨ν, hν⟩ := exists_rowFiniteContinuationCocycle_homotopy
     D₀.cocycle.wellFounded_mem_support_toRowFinite
     (cubicalChainModule_isDGLeftModule (MooreLoopSpace Y y₀) (MoorePathPullback D₁.eval y₀) Unit k)
     (fun x ↦ cubicalChainModuleLinearMap_mem _ (Γ₀.evaluatedChain_mem x)) Γ₁.evaluatedChain_mem hd
     (Γ₁.exists_differential_eq_and_linearCombination_add_eq h₁)
-  exact ⟨.ofRowFinite ν, by rwa [IsDirectCocycle, ContinuationCocycle.toRowFinite_ofRowFinite]⟩
+  exact ⟨.ofRowFinite ν, by
+    rwa [IsDirectCocycle, ContinuationCocycle.toRowFinite_ofRowFinite,
+      RowFiniteContinuationCocycle.isHomotopyLift_iff]⟩
 
 /-- **Direct cocycles are unique up to homotopy**: any two for the same map over `Y` and the same
 cell chains are related by a parametrized cocycle. -/
