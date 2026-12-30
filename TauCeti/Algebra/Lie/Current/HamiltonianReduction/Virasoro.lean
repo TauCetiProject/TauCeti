@@ -37,12 +37,12 @@ which on the slice is the linear combination `T = ∑ l, κ(f, p_l) q_l` of the 
 * In particular the series `T` changes by `a T' + 2 a' T - (1/2) κ(f, e) a'''`
   (`TauCeti.CurrentAlgebra.eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord`): the
   coefficients of `T` generate a Virasoro Poisson algebra, with central charge proportional to
-  `κ(f, e)`. This is the transformation law of the coordinate of a `PGL₂`-oper, so after rescaling
-  `T` is a Poisson map to the opers of `PGL₂`
+  `κ(f, e)`. So `κ(f, e)⁻¹ T` transforms like the coordinate of a `PGL₂`-oper, and it is a Poisson
+  map to the opers of `PGL₂` with `κ(f, e)⁻¹` times the bracket
+  `TauCeti.ProjectiveGeneralLinear.completedOperPoisson`
   (`TauCeti.CurrentAlgebra.isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv`).
 * If `ker (ad e)` is spanned by `e`, then `T = κ(f, e) q`, and the Drinfeld–Sokolov bracket is
-  `κ(f, e)⁻¹` times the bracket `TauCeti.ProjectiveGeneralLinear.completedOperPoisson`, which is
-  defined by an explicit formula
+  `κ(f, e)⁻¹` times the bracket `completedOperPoisson`, which is defined by an explicit formula
   (`TauCeti.CurrentAlgebra.drinfeldSokolovOperPoisson_eq_smul_completedOperPoisson`). For the form
   with `κ(2ρ^∨, 2ρ^∨) = 2`, the trace form of `sl₂`, the two brackets are equal
   (`TauCeti.CurrentAlgebra.drinfeldSokolovOperPoisson_eq_completedOperPoisson`).
