@@ -56,6 +56,9 @@ the finite sums of monomials `πⁱ [a]`
   `B_[r,q r]` in terms of `ρ` and `φ`.
 * `TauCeti.RamifiedWittVector.exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le`: the
   splitting of a function on the boundary circle.
+* `TauCeti.RamifiedWittVector.exists_forall_boundaryFrobenius_add_boundaryRestrict_eq_norm_le`: the
+  same splitting with a choice of the threshold for which `ρ a` and `φ b` are small on the scales
+  `w ^ (-n)` and `w ^ n`, for `w < 1`.
 * `TauCeti.RamifiedWittVector.exists_norm_sub_algebraMap_add_boundaryRestrict_sub_lt`: up to a
   small error, a function of norm less than one on the boundary circle is the sum of `π` times a
   bounded vector and of `ρ v - πᵉ φ v`, if the `q`-th power map of `A` is surjective.
@@ -204,6 +207,55 @@ theorem exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le {δ : ℝ} (hδ
   · rwa [map_neg, ← sub_eq_add_neg]
   · rwa [boundaryRestrict_apply]
   · rwa [map_neg, norm_neg, boundaryFrobenius_apply, norm_intervalRingFrobenius]
+
+/-- The choice of the threshold `δ` for the splitting of functions on the boundary circle: both
+error terms are smaller than the scale `w` allows by a factor `θ < 1`. -/
+private theorem exists_rpow_le {p w : ℝ} (hp : 1 < p) (hr : 0 < r) (hw : 0 < w) (hw1 : w < 1) :
+    ∃ δ θ : ℝ, 0 < δ ∧ 0 < θ ∧ θ < 1 ∧ w * δ ^ (r / p - r) ≤ θ ∧ δ ^ (p * r - r) ≤ θ * w := by
+  have : 0 < p := one_pos.trans hp
+  have : 0 < p - 1 := sub_pos.2 hp
+  refine ⟨w ^ ((p + 1) / (2 * (p - 1)) / r), w ^ ((p - 1) / (2 * p)), by positivity, by positivity,
+    Real.rpow_lt_one hw.le hw1 (by positivity), le_of_eq ?_, ?_⟩
+  · have h1 : (p + 1) / (2 * (p - 1)) / r * (r / p - r) = (p - 1) / (2 * p) - 1 := by
+      field_simp
+      ring
+    rw [← Real.rpow_mul hw.le, h1, Real.rpow_sub_one hw.ne', mul_div_cancel₀ _ hw.ne']
+  · rw [← Real.rpow_mul hw.le, ← Real.rpow_add_one hw.ne']
+    refine Real.rpow_le_rpow_of_exponent_ge hw hw1.le ?_
+    have h1 : (p + 1) / (2 * (p - 1)) / r * (p * r - r) = (p - 1) / 2 + 1 := by
+      field_simp
+      ring
+    rw [h1]
+    gcongr
+    linarith
+
+variable (hpow hπ hc hr) in
+/-- **Splitting a function on the boundary circle at the scales `w ^ n`.** For `0 < w < 1` there is
+`θ < 1` such that for every `n`, every function `y` on the circle is a sum `φ a + ρ b`, where
+`w ^ n * ‖ρ a‖` is at most `θ ^ n * ‖y‖` and `‖φ b‖` is at most `(θ * w) ^ n * ‖y‖`, and where the
+norms of `a` and `b` are at most a multiple of `‖y‖`. So for large `n`, both `ρ a` and `φ b` are
+small on the scales `w ^ (-n)` and `w ^ n`. -/
+theorem exists_forall_boundaryFrobenius_add_boundaryRestrict_eq_norm_le {w : ℝ} (hw : 0 < w)
+    (hw1 : w < 1) :
+    ∃ θ : ℝ, 0 < θ ∧ θ < 1 ∧ ∀ n : ℕ, ∃ C : ℝ, 0 ≤ C ∧ ∀ y : B₀, ∃ a b : B₁,
+      boundaryFrobenius hpow hπ hc hr a + boundaryRestrict hpow hπ hc hr b = y ∧
+      w ^ n * ‖boundaryRestrict hpow hπ hc hr a‖ ≤ θ ^ n * ‖y‖ ∧
+      ‖boundaryFrobenius hpow hπ hc hr b‖ ≤ (θ * w) ^ n * ‖y‖ ∧
+      ‖a‖ ≤ C * ‖y‖ ∧ ‖b‖ ≤ C * ‖y‖ := by
+  obtain ⟨δ, θ, hδ, hθ0, hθ, h₁, h₂⟩ := exists_rpow_le
+    (Nat.one_lt_cast.2 (Finite.one_lt_card (α := ResidueField O))) hr hw hw1
+  refine ⟨θ, hθ0, hθ, fun n ↦ ⟨max (max ((δ ^ n) ^ (r / q - r)) 1) (max 1 ((δ ^ n) ^ (q * r - r))),
+    by positivity, fun y ↦ ?_⟩⟩
+  obtain ⟨a, b, h, ha, hb, ha', hb'⟩ :=
+    exists_boundaryFrobenius_add_boundaryRestrict_eq_norm_le (pow_pos hδ n) y
+  refine ⟨a, b, h, ?_, hb.trans ?_,
+    ha'.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg y)),
+    hb'.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg y))⟩
+  · calc _ ≤ w ^ n * ((δ ^ n) ^ (r / q - r) * ‖y‖) := by gcongr
+      _ = (w * δ ^ (r / q - r)) ^ n * ‖y‖ := by rw [← Real.rpow_pow_comm hδ.le]; ring
+      _ ≤ _ := by gcongr
+  · rw [← Real.rpow_pow_comm hδ.le]
+    gcongr
 
 /-- The splitting `exists_norm_sub_algebraMap_add_boundaryRestrict_sub_lt` for a monomial `πⁱ [a]`
 with `i ≤ 0` and `a = b ^ q`. If `πᵉ φ (πⁱ [a])` is small, then take `v = πⁱ [a]`. Otherwise

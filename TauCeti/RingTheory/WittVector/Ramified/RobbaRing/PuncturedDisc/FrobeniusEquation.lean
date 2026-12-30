@@ -1,0 +1,167 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.Defs
+public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Boundary
+public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
+
+import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Glue
+import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
+
+/-!
+# Continuing solutions of a Frobenius equation to the punctured disc
+
+Let `B_[r,s]` be the ring of functions on the relative period annulus with exponents in `[r, s]`
+(`TauCeti.RamifiedWittVector.IntervalRing`), and let `B_(0,r]` be the ring of functions on the
+punctured disc with exponents in `(0, r]` (`TauCeti.RamifiedWittVector.PuncturedPeriodDiscRing`).
+The Frobenius divides exponents by the cardinality `q` of the residue field of `O`, so it is a map
+`φ : B_(0,q r] → B_(0,r]`. For a square matrix `M` and a vector `y` over `B_(0,r]`, consider the
+equation
+
+`M φ(x) - x = y`
+
+on the punctured disc with exponents in `(0, r]`, for a vector `x` over `B_(0,q r]`. This file shows
+that its solutions are the same as those on the fundamental annulus: a vector over `B_[r,q r]` that
+satisfies the equation on the circle with exponent `r` extends uniquely to a solution on the
+punctured disc. The equation itself gives the extension. If `x` is defined for exponents in
+`[q v, q r]`, then `M φ(x) - y` is defined for exponents in `[v, r]`. By the identity theorem it
+agrees with `x` on the overlap, because it does on the circle with exponent `r`, and so the two
+functions glue. The matrix `M` need not be invertible.
+
+## Main results
+
+* `TauCeti.RamifiedWittVector.existsUnique_mulVec_puncturedDiscFrobenius_sub_eq`: existence and
+  uniqueness of the extension.
+
+## References
+
+* K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
+  §6.2, for the use of such equations.
+-/
+
+public section
+
+namespace TauCeti.RamifiedWittVector
+
+open IsLocalRing
+open scoped Matrix
+
+variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
+  [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
+  [Fact (π ∈ nonZeroDivisors O)] [CommRing A] [Algebra O A]
+  {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r : ℝ}
+  {hpow : IsPowMul f} {hπ : algebraMap O A π = 0} {hc : c ∈ Set.Ioo 0 1} (hr : 0 < r)
+
+local notation "q" => Nat.card (ResidueField O)
+
+/-- The functions on the fundamental annulus with exponents in `[r, q r]`. -/
+local notation "B₁" => IntervalRing hpow hπ hc hr
+  (mul_pos (Iff.mpr Nat.cast_pos Nat.card_pos) hr : 0 < (q : ℝ) * r)
+
+/-- Restriction of functions on the punctured disc to the boundary circle with exponent `r`. -/
+local notation "res" =>
+  (puncturedDiscToInterval hr le_rfl le_rfl :
+    PuncturedPeriodDiscRing hpow hπ hc r → IntervalRing hpow hπ hc hr hr)
+
+/-- The exponents of the fundamental annulus are in order. -/
+local notation "r≤qr" =>
+  (le_mul_of_one_le_left (le_of_lt hr) (Iff.mpr Nat.one_le_cast Nat.card_pos) : r ≤ (q : ℝ) * r)
+
+/-- The ring of functions on the punctured disc. -/
+local notation "D" => PuncturedPeriodDiscRing hpow hπ hc
+
+variable {κ : Type*} [Fintype κ]
+
+variable {hr} in
+/-- One step of the continuation: an extension of `x` to the exponents in `[q v, q r]` gives an
+extension to the exponents in `[v, q r]`. -/
+private theorem exists_restrict_eq_of_mul {M : Matrix κ κ (D r)} {y : κ → D r} {x : κ → B₁}
+    (hx : M.map res *ᵥ (boundaryFrobenius hpow hπ hc hr ∘ x) -
+      boundaryRestrict hpow hπ hc hr ∘ x = res ∘ y)
+    {v : ℝ} (hv : 0 < v) (hqv : 0 < q * v) (hvr : q * v ≤ r)
+    (X : κ → IntervalRing hpow hπ hc hqv (hqv.trans_le (hvr.trans r≤qr)))
+    (hX : ∀ i, intervalRingRestrict hpow hπ hc _ _ hvr r≤qr le_rfl (X i) = x i) :
+    ∃ X' : κ → IntervalRing hpow hπ hc hv (hqv.trans_le (hvr.trans r≤qr)), ∀ i,
+      intervalRingRestrict hpow hπ hc _ _
+        ((le_mul_of_one_le_left hv.le (Nat.one_le_cast.2 Nat.card_pos)).trans hvr) r≤qr le_rfl
+          (X' i) = x i := by
+  have hvqv : v ≤ q * v := le_mul_of_one_le_left hv.le (Nat.one_le_cast.2 Nat.card_pos)
+  -- The equation determines the function on `[v, r]`.
+  let Z : κ → IntervalRing hpow hπ hc hv hr :=
+    M.map (puncturedDiscToInterval hv (hvqv.trans hvr) le_rfl) *ᵥ
+      (intervalRingFrobenius hpow hπ hc hv hr ∘ X) -
+        puncturedDiscToInterval hv (hvqv.trans hvr) le_rfl ∘ y
+  have hZ (i : κ) : intervalRingRestrict hpow hπ hc hv hr hvqv hvr le_rfl (Z i) =
+      intervalRingRestrict hpow hπ hc _ _ le_rfl hvr r≤qr (X i) := by
+    refine intervalRingRestrict_injective hvr le_rfl le_rfl ?_
+    have h := congrFun hx i
+    simp only [Pi.sub_apply, Function.comp_apply, sub_eq_iff_eq_add, ← hX, boundaryRestrict_apply,
+      boundaryFrobenius_apply, intervalRingRestrict_intervalRingRestrict, Matrix.mulVec, dotProduct,
+      Matrix.map_apply] at h
+    simp only [Z, Pi.sub_apply, Matrix.mulVec, dotProduct, Matrix.map_apply, map_sub, map_sum,
+      map_mul, Function.comp_apply, intervalRingRestrict_puncturedDiscToInterval,
+      intervalRingRestrict_intervalRingFrobenius, intervalRingRestrict_intervalRingRestrict, h,
+      add_sub_cancel_left]
+  choose X' hX' using fun i ↦ (existsUnique_intervalRingRestrict_eq hvqv hvr r≤qr (hZ i)).exists
+  refine ⟨X', fun i ↦ ?_⟩
+  rw [← hX, ← (hX' i).2, intervalRingRestrict_intervalRingRestrict]
+
+/-- **Solutions of a Frobenius equation on the fundamental annulus extend to the punctured disc.**
+Let `M` be a matrix and `y` a vector over `B_(0,r]`. If a vector `x` over the fundamental annulus
+with exponents in `[r, q r]` satisfies `M φ(x) - x = y` on the circle with exponent `r`, then it is
+the restriction of a unique vector over `B_(0,q r]` that satisfies this equation on the punctured
+disc with exponents in `(0, r]`. -/
+theorem existsUnique_mulVec_puncturedDiscFrobenius_sub_eq {M : Matrix κ κ (D r)} {y : κ → D r}
+    {x : κ → B₁}
+    (hx : M.map res *ᵥ (boundaryFrobenius hpow hπ hc hr ∘ x) -
+      boundaryRestrict hpow hπ hc hr ∘ x = res ∘ y) :
+    ∃! X : κ → D (q * r), puncturedDiscToInterval hr r≤qr le_rfl ∘ X = x ∧
+      M *ᵥ (puncturedDiscFrobenius hpow hπ hc r ∘ X) -
+        puncturedDiscRestrict hpow hπ hc r≤qr ∘ X = y := by
+  have hq : (1 : ℝ) < q := Nat.one_lt_cast.2 Finite.one_lt_card
+  have : (0 : ℝ) < q := one_pos.trans hq
+  have hu0 (k : ℕ) : 0 < r / q ^ k := by positivity
+  have hur (k : ℕ) : r / q ^ k ≤ r := div_le_self hr.le (one_le_pow₀ hq.le)
+  -- Extend `x` step by step to the annuli with exponents in `[r / q ^ k, q r]`.
+  have hext (k : ℕ) (v : ℝ) (hv : 0 < v) (hvr : v ≤ r) (hvk : q ^ k * v = r) :
+      ∃ X : κ → IntervalRing hpow hπ hc hv (hv.trans_le (hvr.trans r≤qr)), ∀ i,
+        intervalRingRestrict hpow hπ hc _ _ hvr r≤qr le_rfl (X i) = x i := by
+    induction k generalizing v with
+    | zero =>
+      obtain rfl : v = r := by simpa using hvk
+      exact ⟨x, fun i ↦ by rw [intervalRingRestrict_self, AlgHom.id_apply]⟩
+    | succ k ih =>
+      rw [pow_succ, mul_assoc] at hvk
+      have hqv : q * v ≤ r :=
+        (le_mul_of_one_le_left (by positivity) (one_le_pow₀ hq.le)).trans_eq hvk
+      obtain ⟨X, hX⟩ := ih (q * v) (by positivity) hqv hvk
+      exact exists_restrict_eq_of_mul hx hv _ hqv X hX
+  choose Y hY using fun k ↦ hext k _ (hu0 k) (hur k) (by field_simp)
+  -- The extensions are compatible, because restriction is injective.
+  have hcof (s : ℝ) (hs : 0 < s) (_ : s ≤ q * r) : ∃ k : ℕ, r / q ^ k ≤ s := by
+    obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (r / s) hq
+    exact ⟨k, (div_lt_comm₀ hs (by positivity)).1 hk |>.le⟩
+  have hX (i : κ) := (existsUnique_puncturedDiscToInterval_eq hu0
+    (fun k ↦ (hur k).trans r≤qr) hcof (fun k ↦ Y k i) fun k l hkl ↦
+      intervalRingRestrict_injective (hur l) r≤qr le_rfl (by
+        rw [intervalRingRestrict_intervalRingRestrict, hY, hY])).exists
+  choose X hX using hX
+  have hXx : puncturedDiscToInterval hr r≤qr le_rfl ∘ X = x := funext fun i ↦ by
+    rw [← hY 0, ← hX, Function.comp_apply, intervalRingRestrict_puncturedDiscToInterval]
+  refine ⟨X, ⟨hXx, ?_⟩, fun X' hX' ↦ funext fun i ↦
+    puncturedDiscToInterval_injective hr r≤qr le_rfl (congrFun (hX'.1.trans hXx.symm) i)⟩
+  -- The equation holds on the circle with exponent `r`, hence on the punctured disc.
+  refine funext fun i ↦ puncturedDiscToInterval_injective hr le_rfl le_rfl ?_
+  have h := congrFun hx i
+  simp only [← hXx, Pi.sub_apply, Function.comp_apply, boundaryRestrict_apply,
+    boundaryFrobenius_apply, intervalRingRestrict_puncturedDiscToInterval, Matrix.mulVec,
+    dotProduct, Matrix.map_apply] at h
+  simpa only [Pi.sub_apply, Matrix.mulVec, dotProduct, map_sub, map_sum, map_mul,
+    Function.comp_apply, puncturedDiscToInterval_puncturedDiscFrobenius,
+    puncturedDiscToInterval_puncturedDiscRestrict] using h
+
+end TauCeti.RamifiedWittVector

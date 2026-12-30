@@ -65,7 +65,8 @@ uniform and its power-bounded elements form the unit ball.
   in `B_[r,s]`.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_self_mul_intervalRing`: `‖π x‖ = c ‖x‖`;
   `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_mul`: `‖π ^ n x‖ = c ^ n ‖x‖` for
-  integers `n`.
+  integers `n`; `TauCeti.RamifiedWittVector.norm_intervalRingUniformizer_zpow_smul`: the same for
+  vectors.
 * `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
   `V ^ n [a]`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
@@ -343,6 +344,22 @@ theorem norm_intervalRingUniformizer_zpow_mul (n : ℤ) (x : B) :
   simpa [Units.smul_def] using apply_zpow_smul (f := (‖·‖ : B → ℝ))
     (a := intervalRingUniformizer hpow hπ hc hr hs) (b := Units.mk0 c hc.1.ne')
     (fun x ↦ by simp [Units.smul_def]) n x
+
+/-- Multiplication by an integer power `π ^ n` multiplies the norm of a vector over `B_[r,s]` by
+`c ^ n`. -/
+theorem norm_intervalRingUniformizer_zpow_smul {κ : Type*} [Fintype κ] (n : ℤ) (v : κ → B) :
+    ‖intervalRingUniformizer hpow hπ hc hr hs ^ n • v‖ = c ^ n * ‖v‖ := by
+  have hle (n : ℤ) (v : κ → B) :
+      ‖intervalRingUniformizer hpow hπ hc hr hs ^ n • v‖ ≤ c ^ n * ‖v‖ := by
+    have := zpow_nonneg hc.1.le n
+    refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
+    rw [Pi.smul_apply, Units.smul_def, smul_eq_mul, norm_intervalRingUniformizer_zpow_mul]
+    gcongr
+    exact norm_le_pi_norm v i
+  refine (hle n v).antisymm ?_
+  have := hle (-n) (intervalRingUniformizer hpow hπ hc hr hs ^ n • v)
+  rwa [smul_smul, ← zpow_add, neg_add_cancel, zpow_zero, one_smul, zpow_neg,
+    le_inv_mul_iff₀ (zpow_pos hc.1 n)] at this
 
 /-- Multiplication by the inverse of `π ^ n` divides the norm of `B_[r,s]` by `c ^ n`. This is the
 simp-normal form of `norm_intervalRingUniformizer_zpow_mul` for the exponent `-n`. -/

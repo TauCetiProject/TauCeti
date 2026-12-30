@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Colimit.DirectLimit
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
+
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # The relative Robba ring
@@ -35,6 +38,7 @@ does not define a topology on `ℛ`; the Fréchet topologies are those of the ri
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing`: the ring `ℛ`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.of`: the inclusion `B_(0,r] → ℛ`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.lift`: the universal property of the union.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.uniformizer`: the uniformizer `π` as a unit of `ℛ`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv`: the Frobenius automorphism.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.map`: functoriality in the coefficient algebra.
 
@@ -43,6 +47,8 @@ does not define a topology on `ℛ`; the Fréchet topologies are those of the ri
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.of_injective`,
   `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of`: `ℛ` is the union of the rings
   `B_(0,r]`.
+* `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_generalLinearGroupMap_of_eq`: an invertible
+  matrix over `ℛ` comes from one over some `B_(0,r]`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.frobeniusEquiv_of`: the Frobenius divides
   exponents by `q`.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_natCard_mul`: every element comes
@@ -207,6 +213,50 @@ theorem isUnit_algebraMap_self : IsUnit (algebraMap O R π) := by
   rw [IsScalarTower.algebraMap_apply O Wᵇ, ← (of hpow hπ hc one_pos).commutes,
     ← IsScalarTower.algebraMap_apply]
   exact isUnit_algebraMap_self_puncturedPeriodDiscRing.map _
+
+variable (hpow hπ hc) in
+/-- The uniformizer `π` as a unit of `ℛ`. -/
+noncomputable def uniformizer : Rˣ :=
+  (isUnit_algebraMap_self (hpow := hpow) (hπ := hπ) (hc := hc)).unit
+
+@[simp]
+theorem coe_uniformizer : (uniformizer hpow hπ hc : R) = algebraMap O R π :=
+  IsUnit.unit_spec _
+
+/-- The inclusion `B_(0,r] → ℛ` preserves the integer powers of `π`. -/
+@[simp]
+theorem of_puncturedDiscUniformizer_zpow (hr : 0 < r) (n : ℤ) :
+    of hpow hπ hc hr ((puncturedDiscUniformizer hpow hπ hc r ^ n : (D r)ˣ) : D r) =
+      ((uniformizer hpow hπ hc ^ n : Rˣ) : R) :=
+  Units.map_val_zpow (by
+    rw [coe_puncturedDiscUniformizer, coe_uniformizer, IsScalarTower.algebraMap_apply O Wᵇ (D r),
+      AlgHom.commutes, ← IsScalarTower.algebraMap_apply]) n
+
+/-- The inclusion `B_(0,r] → ℛ` preserves the inverses of the integer powers of `π`. This is the
+simp-normal form of `of_puncturedDiscUniformizer_zpow` for negated exponents. -/
+@[simp]
+theorem of_puncturedDiscUniformizer_zpow_inv (hr : 0 < r) (n : ℤ) :
+    of hpow hπ hc hr (((puncturedDiscUniformizer hpow hπ hc r ^ n)⁻¹ : (D r)ˣ) : D r) =
+      (((uniformizer hpow hπ hc ^ n)⁻¹ : Rˣ) : R) := by
+  simpa only [zpow_neg] using of_puncturedDiscUniformizer_zpow hr (-n)
+
+/-- **An invertible matrix over `ℛ` is an invertible matrix over some punctured disc.** -/
+theorem exists_generalLinearGroupMap_of_eq {κ : Type*} [Fintype κ] [DecidableEq κ] (U : GL κ R) :
+    ∃ (r : ℝ) (hr : 0 < r) (V : GL κ (D r)),
+      Matrix.GeneralLinearGroup.map (of hpow hπ hc hr : D r →+* R) V = U := by
+  -- The entries of the matrix and of its inverse are functions on a common disc.
+  obtain ⟨r, hr, V, hV⟩ := exists_lift fun k : Bool × κ × κ ↦
+    (cond k.1 U.val U⁻¹.val : Matrix κ κ R) k.2.1 k.2.2
+  have hinj : Function.Injective fun V : Matrix κ κ (D r) ↦ V.map (of hpow hπ hc hr) :=
+    Matrix.map_injective (of_injective hr)
+  have hU : (Matrix.of fun i j ↦ V (true, i, j)).map (of hpow hπ hc hr) = U.val :=
+    Matrix.ext fun i j ↦ hV (true, i, j)
+  have hU' : (Matrix.of fun i j ↦ V (false, i, j)).map (of hpow hπ hc hr) = U⁻¹.val :=
+    Matrix.ext fun i j ↦ hV (false, i, j)
+  refine ⟨r, hr, ⟨.of fun i j ↦ V (true, i, j), .of fun i j ↦ V (false, i, j), hinj ?_, hinj ?_⟩,
+    Units.ext hU⟩
+  · simp only [Matrix.map_mul, hU, hU', U.mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
+  · simp only [Matrix.map_mul, hU, hU', U.inv_mul, Matrix.map_one _ (map_zero _) (map_one _)]
 
 /-- If `f` is a norm, then bounded ramified Witt vectors embed into `ℛ`. -/
 theorem algebraMap_injective (hdef : ∀ a, f a = 0 → a = 0) :
