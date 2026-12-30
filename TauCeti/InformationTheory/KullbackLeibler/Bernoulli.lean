@@ -41,11 +41,11 @@ gives `ENNReal.ofReal (klBin (P.real A) (Q.real A)) ≤ klDiv P Q`; its left sid
 entropy bound `h(a) ≤ log 2` gives `-a log b - log 2 ≤ klBin a b` for `a, b ∈ [0, 1]`, used in
 Fano's inequality.
 
-On that domain `klBin` is the supremum over `u, v > 0` of the affine functions
-`a log u + (1 - a) log v - (b u + (1 - b) v - 1)` of `(a, b)`. The domain is not closed, so Jensen's
-inequality for functions that are convex and continuous on a closed set does not apply to `klBin`;
-integrating the affine lower bounds replaces it, and does not need `klBin (f x) (g x)` to be
-integrable.
+On the domain `([0, 1] × (0, 1)) ∪ {(0, 0), (1, 1)}` of joint convexity, `klBin` is the supremum
+over `u, v > 0` of the affine functions `a log u + (1 - a) log v - (b u + (1 - b) v - 1)` of
+`(a, b)`. The domain is not closed, so Jensen's inequality for functions that are convex and
+continuous on a closed set does not apply to `klBin`; integrating the affine lower bounds replaces
+it, and does not need `klBin (f x) (g x)` to be integrable.
 
 ## Main definitions and statements
 
@@ -68,10 +68,11 @@ integrable.
   affine lower bounds `TauCeti.mul_log_add_mul_log_sub_le_klBin`.
 * `TauCeti.two_mul_sq_sub_le_klBin`: Pinsker's inequality `2 (a - b)² ≤ klBin a b` on that domain.
 * `MeasureTheory.Integrable.integral_mem_klBin_domain`: if `(f x, g x)` lies in that domain almost
-  surely and `g` is integrable, then the pair of the means of `f` and `g` lies in it.
+  surely under a probability measure and `g` is integrable, then the pair of the means of `f` and
+  `g` lies in it.
 * `MeasureTheory.Integrable.exists_integrable_le_klBin_of_lt_klBin_integral`: Jensen's inequality
-  for `klBin`, for integrable `f` and `(f x, g x)` in that domain almost surely, through integrable
-  lower bounds of `klBin (f x) (g x)`.
+  for `klBin`, for integrable `f` and `(f x, g x)` in that domain almost surely under a probability
+  measure, through integrable almost sure lower bounds of `klBin (f x) (g x)`.
 * `TauCeti.neg_mul_log_sub_log_two_le_klBin`: `-a log b - log 2 ≤ klBin a b` for
   `a, b ∈ [0, 1]`.
 * `TauCeti.mul_log_sub_log_two_le_klBin`: `a log M - log 2 ≤ klBin a (1 / M)` for `a ∈ [0, 1]`
@@ -512,10 +513,9 @@ theorem _root_.MeasureTheory.Integrable.integral_mem_klBin_domain (hg : Integrab
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
   · simp
   simp only [mem_klBin_domain_iff] at h ⊢
-  have hfI : ∫ x, f x ∂μ ∈ Icc 0 1 := by
-    by_cases hf : Integrable f μ
-    · exact (convex_Icc 0 1).integral_mem isClosed_Icc (h.mono fun _ hx ↦ hx.1) hf
-    · simp [integral_undef hf]
+  have hfI : ∫ x, f x ∂μ ∈ Icc 0 1 :=
+    ⟨integral_nonneg_of_ae (h.mono fun _ hx ↦ hx.1.1), (integral_mono_of_nonneg
+      (h.mono fun _ hx ↦ hx.1.1) (integrable_const 1) (h.mono fun _ hx ↦ hx.1.2)).trans (by simp)⟩
   have hgI := (convex_Icc (0 : ℝ) 1).integral_mem isClosed_Icc (h.mono fun _ hx ↦ hx.2.1) hg
   refine ⟨hfI, hgI, ?_⟩
   -- a mean at an endpoint of `[0, 1]` forces the variable to be almost surely constant
@@ -529,11 +529,11 @@ theorem _root_.MeasureTheory.Integrable.integral_mem_klBin_domain (hg : Integrab
   · rw [not_or] at h01
     exact .inl ⟨hgI.1.lt_of_ne' h01.1, hgI.2.lt_of_ne h01.2⟩
 
-/-- **Jensen's inequality for the binary divergence**, through integrable lower bounds. If
-`f` is integrable and `(f x, g x)` lies in the domain of joint convexity of `klBin` almost surely
-under a probability measure (or the zero measure), then every `c < klBin (∫ f) (∫ g)` is less than
-the integral of an integrable lower bound of `klBin (f x) (g x)`. Neither `g` nor
-`klBin (f x) (g x)` need be integrable. -/
+/-- **Jensen's inequality for the binary divergence**, through integrable lower bounds. If `f` is
+integrable and `(f x, g x)` lies in the domain of joint convexity of `klBin` almost surely under a
+probability measure (or the zero measure), then every `c < klBin (∫ f) (∫ g)` is less than the
+integral of an integrable function that is almost surely at most `klBin (f x) (g x)`. Neither `g`
+nor `klBin (f x) (g x)` need be integrable. -/
 theorem _root_.MeasureTheory.Integrable.exists_integrable_le_klBin_of_lt_klBin_integral
     (hf : Integrable f μ)
     (h : ∀ᵐ x ∂μ, (f x, g x) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ))) {c : ℝ}

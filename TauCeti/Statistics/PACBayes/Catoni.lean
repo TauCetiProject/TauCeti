@@ -18,13 +18,15 @@ sample of size `n ≥ 1`, an inverse temperature `β > 0` and `δ > 0`, with pro
 `1 − δ` every posterior `ρ` of finite relative entropy to `π` satisfies
 `R(ρ) ≤ r(ρ) + β / (8n) + (KL(ρ‖π) + log (1 / δ)) / β`,
 where `R(ρ)` and `r(ρ)` are the risk and the empirical risk averaged over `ρ`. The same bound holds
-with the two risks exchanged.
+with the two risks exchanged. "With probability at least `1 − δ`" means that the exceptional set of
+samples, which need not be measurable, has outer probability at most `δ`.
 
 Both follow from the PAC-Bayesian bound for families of real random variables `X θ`, jointly
 measurable in the hypothesis and the sample, whose moment generating functions are sub-Gaussian with
 a common parameter `σ`
-(`MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le_of_hasSubgaussianMGF`): with
-probability at least `1 − δ`, every posterior of finite relative entropy has
+(`MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le_of_hasSubgaussianMGF`): for
+`β > 0` and `δ > 0` fixed before the sample is seen, with probability at least `1 − δ`, every
+posterior of finite relative entropy to the prior has
 `∫ X θ dρ(θ) ≤ σ β / 2 + (KL(ρ‖π) + log (1 / δ)) / β`. Catoni's bound takes for `X θ` the
 deviation of the empirical risk from the risk, which is sub-Gaussian with parameter `1 / (4n)` by
 Hoeffding's lemma (`TauCeti.PACBayes.hasSubgaussianMGF_risk_sub_empiricalRisk`).

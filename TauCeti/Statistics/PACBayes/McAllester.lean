@@ -17,19 +17,21 @@ import TauCeti.Statistics.PACBayes.Maurer.Inequality
 
 For a jointly measurable loss with values almost surely in `[0, 1]`, a prior `π` on the hypotheses,
 which may be any finite measure, an i.i.d. sample of size `n ≥ 1` and `δ > 0`, let `R(ρ)` and
-`r(ρ)` be the risk and the empirical risk averaged over a posterior `ρ`. With probability at least
-`1 − δ`, every posterior of finite relative entropy to `π` satisfies the Seeger–Maurer bound
+`r(ρ)` be the risk and the empirical risk averaged over a posterior `ρ`, a probability measure on
+the hypotheses. With probability at least `1 − δ`, every posterior of finite relative entropy to `π`
+satisfies the Seeger–Maurer bound
 `klBin (r(ρ)) (R(ρ)) ≤ (KL(ρ‖π) + log (2√n / δ)) / n`,
 where `klBin` is the binary relative entropy, and McAllester's bound
 `R(ρ) ≤ r(ρ) + √((KL(ρ‖π) + log (2√n / δ)) / (2n))`.
 Unlike Catoni's bounds (`TauCeti.PACBayes.catoni_bound`), these have no inverse temperature to
-choose before seeing the sample.
+choose before seeing the sample. "With probability at least `1 − δ`" means that the exceptional set
+of samples, which need not be measurable, has outer probability at most `δ`.
 
 The Seeger–Maurer bound is the change of measure inequality for the exponent
 `n klBin (r(θ)) (R(θ)) − log (2√n)`, whose exponential moment is at most `1` by Maurer's inequality
 (`TauCeti.PACBayes.lintegral_exp_mul_klBin_sub_log_le`), followed by Jensen's inequality for
-`klBin`. The exponent is unbounded above and need not be integrable for the posterior, so both steps
-go through integrable lower bounds
+`klBin`. The exponent may be unbounded above and need not be integrable for the posterior, so both
+steps go through integrable lower bounds
 (`MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le_of_ae_le` and
 `MeasureTheory.Integrable.exists_integrable_le_klBin_of_lt_klBin_integral`). At a reference risk
 `0` or `1`, `klBin` takes a junk value unless the two risks agree; on almost every sample they do
@@ -64,9 +66,10 @@ variable {Θ Z : Type*} [MeasurableSpace Θ] [MeasurableSpace Z] (P : Measure Z)
   [IsZeroOrProbabilityMeasure P] {ℓ : Θ → Z → ℝ} {n : ℕ}
 
 /-- For a jointly measurable loss with values `P`-almost surely in `[0, 1]` for `π`-almost every
-hypothesis, on almost every nonempty sample and for `π`-almost every hypothesis, the empirical risk
-and the risk form a pair in the domain of joint convexity of `klBin`: the risk is in `(0, 1)`, or
-the two agree. -/
+hypothesis, where `P` is a probability measure (or the zero measure) and `π` is s-finite, on almost
+every nonempty sample and for `π`-almost every hypothesis, the empirical risk and the risk form a
+pair in the domain of joint convexity of `klBin`: both are in `[0, 1]`, and the risk is in `(0, 1)`
+or the two agree. -/
 private lemma ae_ae_mem_klBin_domain (π : Measure Θ) [SFinite π] (hn : n ≠ 0)
     (hℓ : Measurable (uncurry ℓ)) (hb : ∀ᵐ θ ∂π, ∀ᵐ z ∂P, ℓ θ z ∈ Icc 0 1) :
     ∀ᵐ S ∂(Measure.pi fun _ : Fin n ↦ P), ∀ᵐ θ ∂π, (empiricalRisk ℓ S θ, risk P ℓ θ) ∈
@@ -147,7 +150,7 @@ theorem _root_.MeasureTheory.Measure.mcallester_bound (hn : n ≠ 0) (hℓ : Mea
   refine ⟨ρ, hρ, hKL,
     lt_of_lt_of_le ?_ (two_mul_sq_sub_le_klBin (hR.integral_mem_klBin_domain hρS))⟩
   have h := Real.lt_sq_of_sqrt_lt (lt_sub_iff_add_lt'.2 hbad)
-  rw [← neg_sq, neg_sub, ← div_lt_iff₀' two_pos, div_div, mul_comm _ (2 : ℝ)]
+  rw [sub_sq_comm, ← div_lt_iff₀' two_pos, div_div, mul_comm _ (2 : ℝ)]
   exact h
 
 /-- For `δ < 1` the Seeger–Maurer bound fails for the empty sample: the empirical risk is `0` and
