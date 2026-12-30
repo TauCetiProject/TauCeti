@@ -19,12 +19,14 @@ affine chart. The weighted-mean bounds `Finset.exists_le_sum_mul_of_sum_eq_one` 
 `Finset.exists_sum_mul_le_of_sum_eq_one` select a value on either side of a convex combination of
 scalars in a nontrivial linearly ordered semiring.
 
-A convex set containing `0` also contains every combination `∑ i, w i • z i` of its points with
-nonnegative weights of total at most `1`, the missing weight being put on `0`
-(`Convex.sum_mem_of_zero_mem`). If the set is moreover symmetric, the coefficients may have any
-sign as long as their absolute values sum to at most `1` (`Convex.sum_mem_of_sum_abs_le_one`). In
-particular, over a linearly ordered field, such a set contains the weighted cross-polytope
-`{x | ∑ i, a i * |b.repr x i| ≤ 1}` as soon as `b i ∈ a i • s` for nonnegative weights `a i`
+Over a linearly ordered division semiring in which `a ≤ b` makes `b` a sum `a + c`, a convex set
+containing `0` also contains every combination `∑ i, w i • z i` of its points with nonnegative
+weights of total at most `1`, the missing weight being put on `0` (`Convex.sum_mem_of_zero_mem`).
+Over a linearly ordered division ring, if the set is moreover symmetric about `0`, the coefficients
+may have any sign as long as their absolute values sum to at most `1`
+(`Convex.sum_mem_of_sum_abs_le_one`). In particular, over a linearly ordered field, such a set
+contains the weighted cross-polytope `{x | ∑ i, a i * |b.repr x i| ≤ 1}` of a finite basis `b` as
+soon as `b i ∈ a i • s` for nonnegative weights `a i`
 (`Convex.weighted_crosspolytope_subset`). This containment is the step in the lower bound of
 Minkowski's second theorem that places a cross-polytope spanned by vectors attaining the
 successive minima inside the body; its volume is `OrthonormalBasis.volume_weighted_crosspolytope`.
@@ -51,9 +53,10 @@ independent set under any map injective on its convex hull and affine there
 (`AffineIndependent.image_of_injOn`). A map which agrees with an affine map on the convex
 hull of a set carries that hull onto the convex hull of the image (`Set.EqOn.image_convexHull`).
 These are what make the image of a simplex under a map affine on it, and injective on it, again a
-simplex. A convex set contains every convex combination whose points of nonzero weight lie in the
-set (`Convex.sum_mem_of_ne_zero`), and the average of finitely many of its points
-(`Convex.inv_card_smul_sum_mem`; `Convex.inv_smul_sum_range_mem` for points indexed by `t < T`).
+simplex. Over a linearly ordered division semiring, a convex set contains every convex combination
+whose points of nonzero weight lie in the set (`Convex.sum_mem_of_ne_zero`), and the average of a
+nonempty finite family of its points (`Convex.inv_card_smul_sum_mem`;
+`Convex.inv_smul_sum_range_mem` for points indexed by `t < T`).
 
 The closed interior of a simplex in an affine space over an ordered ring contains the segment
 between any two of its points (`Affine.Simplex.lineMap_mem_closedInterior`,
@@ -137,7 +140,7 @@ namespace Convex
 
 section DivisionSemiring
 
-variable {𝕜 E ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+variable {𝕜 E ι : Type*} [DivisionSemiring 𝕜] [LinearOrder 𝕜] [IsOrderedRing 𝕜]
   [AddCommMonoid E] [Module 𝕜 E] {s : Set E}
 
 /-- A convex set contains every convex combination whose points of nonzero weight lie in the set.
@@ -147,6 +150,7 @@ theorem sum_mem_of_ne_zero (hs : Convex 𝕜 s) {t : Finset ι} {w : ι → 𝕜
     (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i = 1) (hz : ∀ i ∈ t, w i ≠ 0 → z i ∈ s) :
     ∑ i ∈ t, w i • z i ∈ s := by
   classical
+  have := PosMulMono.toPosMulReflectLT (α := 𝕜)
   induction t using Finset.induction generalizing w with
   | empty => exact absurd hw₁ (by simp)
   | insert i t hi ih =>
@@ -178,9 +182,10 @@ theorem sum_mem_of_ne_zero (hs : Convex 𝕜 s) {t : Finset ι} {w : ι → 𝕜
 /-- A convex set contains the average `(#t)⁻¹ • ∑ i ∈ t, z i` of finitely many of its points. -/
 theorem inv_card_smul_sum_mem (hs : Convex 𝕜 s) {t : Finset ι} {z : ι → E} (ht : t.Nonempty)
     (hz : ∀ i ∈ t, z i ∈ s) : (t.card : 𝕜)⁻¹ • ∑ i ∈ t, z i ∈ s := by
+  have := PosMulMono.toPosMulReflectLT (α := 𝕜)
   rw [Finset.smul_sum]
   refine hs.sum_mem_of_ne_zero (fun _ _ ↦ inv_nonneg.2 (Nat.cast_nonneg _)) ?_ fun i hi _ ↦ hz i hi
-  rw [Finset.sum_const, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 ht.card_ne_zero)]
+  rw [Finset.sum_const, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_pos.2 ht.card_pos).ne']
 
 /-- A convex set contains the average `(T : 𝕜)⁻¹ • ∑ t ∈ range T, z t` of its points `z t` over
 the times `t < T`, for `T ≠ 0`. -/
@@ -194,6 +199,7 @@ weights of total at most `1`. -/
 theorem sum_mem_of_zero_mem [ExistsAddOfLE 𝕜] (hs : Convex 𝕜 s) (h₀ : (0 : E) ∈ s) {t : Finset ι}
     {w : ι → 𝕜} {z : ι → E} (hw₀ : ∀ i ∈ t, 0 ≤ w i) (hw₁ : ∑ i ∈ t, w i ≤ 1)
     (hz : ∀ i ∈ t, z i ∈ s) : ∑ i ∈ t, w i • z i ∈ s := by
+  have := PosMulMono.toPosMulReflectLT (α := 𝕜)
   set r : 𝕜 := ∑ i ∈ t, w i
   have hr₀ : 0 ≤ r := sum_nonneg hw₀
   by_cases hr0 : r = 0
@@ -203,14 +209,20 @@ theorem sum_mem_of_zero_mem [ExistsAddOfLE 𝕜] (hs : Convex 𝕜 s) (h₀ : (0
     refine hs.sum_mem_of_ne_zero (fun i hi ↦ mul_nonneg (inv_nonneg.2 hr₀) (hw₀ i hi)) ?_
       fun i hi _ ↦ hz i hi
     rw [← mul_sum, inv_mul_cancel₀ hr0]
-  obtain ⟨c, hc⟩ := exists_add_of_le hw₁
-  have hc₀ : 0 ≤ c := by simpa only [hc, le_add_iff_nonneg_right] using hw₁
+  -- Put the missing weight `c` on the point `0`.
+  obtain ⟨c, hc₀, hc⟩ : ∃ c : 𝕜, 0 ≤ c ∧ c + r = 1 := by
+    obtain ⟨c, hc⟩ := exists_add_of_le hw₁
+    rcases le_total 0 c with hc₀ | hc₀
+    · exact ⟨c, hc₀, by rw [add_comm, ← hc]⟩
+    · exact ⟨0, le_rfl, by
+        rw [zero_add]
+        exact hw₁.antisymm (hc.trans_le (add_le_of_nonpos_right hc₀))⟩
   have hsum : c • (0 : E) + r • ∑ i ∈ t, (r⁻¹ * w i) • z i = ∑ i ∈ t, w i • z i := by
     rw [smul_zero, zero_add, smul_sum]
     refine sum_congr rfl fun i _ ↦ ?_
     rw [smul_smul, mul_inv_cancel_left₀ hr0]
   rw [← hsum]
-  exact hs h₀ hy hc₀ hr₀ (by rw [add_comm, ← hc])
+  exact hs h₀ hy hc₀ hr₀ hc
 
 end DivisionSemiring
 
