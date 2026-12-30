@@ -149,6 +149,7 @@ theorem mem_positiveSubmonoid_iff : a ∈ K.positiveSubmonoid N N' φ ↔
 
 /-- The positive elements for `N'` and `N` are the inverses of the positive elements for `N` and
 `N'`. -/
+@[simp]
 theorem inv_mem_positiveSubmonoid_iff :
     a⁻¹ ∈ K.positiveSubmonoid N' N φ ↔ a ∈ K.positiveSubmonoid N N' φ := by
   simp only [mem_positiveSubmonoid_iff, map_inv, inv_inv]

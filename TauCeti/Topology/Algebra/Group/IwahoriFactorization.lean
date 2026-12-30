@@ -117,29 +117,9 @@ theorem HasIwahoriFactorization.modulusChar_mul_relIndex (h : K.HasIwahoriFactor
     {P : Subgroup G} (hP : P ≤ normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
     (hPq : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
     {A : Type*} [Semiring A] {u : Aˣ} (hu : (u : A) = q) (haP : φ a ∈ P) :
-    (N.modulusChar hP hq hPq u ⟨φ a, haP⟩ : A) * (ConjAct.toConjAct (φ a) • K).relIndex K = 1 := by
-  obtain ⟨k, hk⟩ := hPq ⟨φ a, haP⟩
-  have hmul := h.conjModulus_mul_relIndex hKo hKc ha haK (hP haP)
-  have hq₀ : (q : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hidx : (((ConjAct.toConjAct (φ a) • K).relIndex K : ℕ) : ℚ≥0) = (q : ℚ≥0) ^ (-k) := by
-    rw [zpow_neg, ← hk]
-    exact eq_inv_of_mul_eq_one_right hmul
-  -- The index is a natural number, so the exponent `-k` is nonnegative.
-  obtain ⟨j, hj⟩ : ∃ j : ℕ, -k = j := Int.eq_ofNat_of_zero_le <| by
-    by_contra! hneg
-    have h₁ : (q : ℚ≥0) ^ (-k) < 1 := zpow_lt_one_of_neg₀ (by exact_mod_cast hq) hneg
-    rw [← hidx, Nat.cast_lt_one] at h₁
-    rw [h₁, Nat.cast_zero, mul_zero] at hmul
-    exact zero_ne_one hmul
-  have hidxA : (((ConjAct.toConjAct (φ a) • K).relIndex K : ℕ) : A) = ((u ^ j : Aˣ) : A) := by
-    rw [hj, zpow_natCast, ← Nat.cast_pow, Nat.cast_inj] at hidx
-    rw [hidx, Nat.cast_pow, ← hu, Units.val_pow_eq_pow_val]
-  have hu' : u ^ k * u ^ j = 1 := by
-    rw [← zpow_natCast, ← hj, zpow_neg, mul_inv_cancel]
-  calc (N.modulusChar hP hq hPq u ⟨φ a, haP⟩ : A) * (ConjAct.toConjAct (φ a) • K).relIndex K
-      = ((u ^ k * u ^ j : Aˣ) : A) := by
-        rw [modulusChar_apply_of_conjModulus_eq _ _ _ u hk, hidxA, Units.val_mul]
-    _ = 1 := by rw [hu', Units.val_one]
+    (N.modulusChar hP hq hPq u ⟨φ a, haP⟩ : A) * (ConjAct.toConjAct (φ a) • K).relIndex K = 1 :=
+  N.modulusChar_mul_natCast_eq_one hP hq hPq hu
+    (h.conjModulus_mul_relIndex hKo hKc ha haK (hP haP))
 
 end Modulus
 
