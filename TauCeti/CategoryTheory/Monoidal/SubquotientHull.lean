@@ -15,7 +15,9 @@ import TauCeti.CategoryTheory.Monoidal.Mono
 
 If the tensor product is additive and preserves monomorphisms and epimorphisms in each variable, the
 tensor product of a member of the hull of `X` and a member of the hull of `X'` lies in the hull of
-`X ⊗ X'` (`TauCeti.subquotientHull.tensor`).
+`X ⊗ X'` (`TauCeti.subquotientHull.tensor`). If the hull of `X` is closed under tensor products and
+contains the member `S μ` of a family in which `S (μ + ν)` is a constituent of `S μ ⊗ S ν`, it
+contains all the `S (n • μ)` with `n ≠ 0` (`TauCeti.subquotientHull.nsmul`).
 
 A monoidal equivalence identifies the hulls of corresponding objects, including the condition
 that these hulls are closed under tensor products. Together with transport of sums of units,
@@ -55,6 +57,27 @@ theorem subquotientHull.tensor [∀ X : C, (tensorLeft X).PreservesMonomorphisms
   exact subquotientHull.mk ((i ⊗ₘ i') ≫ (rightDistributor _ _ ≪≫
     (biproduct.mapIso fun _ ↦ leftDistributor _ _) ≪≫
     biproductBiproductIso (fun _ : ι ↦ κ) fun _ _ ↦ X ⊗ X').hom) (p ⊗ₘ p')
+
+section Abelian
+
+attribute [local instance] Abelian.hasFiniteBiproducts
+
+/-- **Multiples in a tensor-closed hull.** Let `S` be a family of objects, indexed by an additive
+monoid, such that `S (μ + ν)` is a subquotient of a finite sum of copies of `S μ ⊗ S ν`. If the hull
+of `X` is closed under tensor products and contains `S μ`, it contains `S (n • μ)` for all
+`n ≠ 0`. -/
+theorem subquotientHull.nsmul {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
+    {M : Type*} [AddMonoid M] {S : M → C} {X : C}
+    [(subquotientHull X).TensorLE (subquotientHull X) (subquotientHull X)] {μ : M}
+    (h : subquotientHull X (S μ)) (hS : ∀ μ ν, subquotientHull (S μ ⊗ S ν) (S (μ + ν))) {n : ℕ}
+    (hn : n ≠ 0) : subquotientHull X (S (n • μ)) := by
+  induction n, Nat.one_le_iff_ne_zero.2 hn using Nat.le_induction with
+  | base => rwa [one_nsmul]
+  | succ n hn ih =>
+    rw [succ_nsmul]
+    exact subquotientHull_le_of_mem (ObjectProperty.prop_tensor (ih (by lia)) h) _ (hS _ _)
+
+end Abelian
 
 end TauCeti
 

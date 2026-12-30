@@ -34,7 +34,7 @@ characteristic zero.
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 namespace TauCeti.SpecialLinear
 
@@ -57,6 +57,14 @@ theorem isCartanFamily_binaryForms :
       ConcreteCategory.epi_of_surjective _ binaryFormsMulHom_surjective
     (subquotientHull _).prop_of_epi (FGComoduleCat.ofHom (binaryFormsMulHom k a b))
       subquotientHull_self
+
+/-- Since `1` generates the monoid `ℕ`, the linear forms alone tensor-generate the representations
+of `SL₂` in characteristic zero. -/
+example : IsTensorGenerator (⨁ fun _ : Unit ↦
+    (FGComoduleCat.of (binaryForms k 1) :
+      FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2))) :=
+  (isCartanFamily_binaryForms k).isTensorGenerator_biproduct_of_addSubmonoidClosure_eq_top
+    (g := fun _ : Unit ↦ 1) (by simp)
 
 /-- The criterion for Cartan families shows that `SL₂` is reductive in characteristic zero. -/
 example : reductiveCommHopfAlgProperty k ⟨coordinateHopfAlgebra k 2,

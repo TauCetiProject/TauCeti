@@ -21,7 +21,8 @@ import TauCeti.CategoryTheory.Monoidal.Preadditive.OfAdditive
 If `Y` has a right dual `Y'`, then `Y ⊗ -` is right adjoint to `Y' ⊗ -`, so it preserves limits.
 Hence it is additive, and in an abelian category it is exact as soon as it preserves epimorphisms.
 The tensor product is not assumed to be additive. Dually `- ⊗ Y` is left adjoint to `- ⊗ Y'`, hence
-additive, so if every object has a right dual, the tensor product is additive in both variables.
+additive. So in a preadditive category with binary products in which every object has a right dual,
+the tensor product is additive in both variables.
 
 ## Main results
 
@@ -62,8 +63,9 @@ end CategoryTheory.ExactPairing
 
 namespace CategoryTheory.RightRigidCategory
 
-/-- **The tensor product of a right rigid category is additive**: if every object has a right dual,
-`X ⊗ -` is a right adjoint and `- ⊗ X` is a left adjoint. Left duals are not needed. -/
+/-- **The tensor product of a right rigid preadditive category with binary products is additive**:
+since every object has a right dual, `X ⊗ -` is a right adjoint and `- ⊗ X` is a left adjoint. Left
+duals are not needed. -/
 theorem monoidalPreadditive (C : Type*) [Category* C] [Preadditive C] [HasBinaryProducts C]
     [MonoidalCategory C] [RightRigidCategory C] : MonoidalPreadditive C := by
   have : HasBinaryBiproducts C := .of_hasBinaryProducts

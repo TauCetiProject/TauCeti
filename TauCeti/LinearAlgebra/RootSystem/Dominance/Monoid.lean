@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 import TauCeti.Algebra.Group.Submonoid.Finiteness
+import TauCeti.Algebra.Group.Torsion
 
 /-!
 # The monoid of dominant weights
@@ -98,7 +99,6 @@ theorem nsmul_left_injective_dominantWeights (P : RootPairing ι ℤ M N) (b : P
     {x : P.dominantWeights b} (hx : x ≠ 0) : Function.Injective fun n : ℕ ↦ n • x := by
   have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
   have : HasUniqueDiv M := Module.isTorsionFree_int_iff_hasUniqueDiv.1 inferInstance
-  have h := IsAddTorsionFree.nsmul_left_injective (Subtype.coe_ne_coe.2 hx : (x : M) ≠ 0)
-  exact .of_comp (f := Subtype.val) (by simpa [Function.comp_def] using h)
+  exact (P.dominantWeights b).subtype.nsmul_left_injective_of_map_ne_zero (Subtype.coe_ne_coe.2 hx)
 
 end RootPairing

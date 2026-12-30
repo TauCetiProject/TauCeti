@@ -31,7 +31,9 @@ assumes that `Subobject X` is compactly generated and that the category is local
 well-powered, with small coproducts, wide pullbacks and exact filtered colimits.
 
 The simple subquotients of finite sums of copies of a semisimple object `X` are its simple
-subobjects (`CategoryTheory.IsSemisimpleObject.subquotientHull_iff_exists_ne_zero`).
+subobjects (`CategoryTheory.IsSemisimpleObject.subquotientHull_iff_exists_ne_zero`). Up to
+isomorphism there are only finitely many of them
+(`CategoryTheory.IsSemisimpleObject.finite_setOf_subquotientHull`).
 
 ## References
 
@@ -164,5 +166,22 @@ theorem subquotientHull_iff_exists_ne_zero (h : IsSemisimpleObject X) [Simple Y]
   · rintro ⟨f, hf⟩
     have := mono_of_ne_zero_from_simple hf
     exact (subquotientHull X).prop_of_mono f subquotientHull_self
+
+/-- The hull of a semisimple object contains only finitely many members of a family of pairwise
+nonisomorphic simple objects. -/
+theorem finite_setOf_subquotientHull (h : IsSemisimpleObject X) {ι : Type*} {S : ι → C}
+    [∀ i, Simple (S i)] (hS : ∀ {i j}, (S i ≅ S j) → i = j) :
+    {i | subquotientHull X (S i)}.Finite := by
+  obtain ⟨κ, _, A, _, _, ⟨e⟩⟩ := iff_exists_biproduct_simples.1 h
+  -- Every member in the hull is isomorphic to a summand of `X`, and a summand is isomorphic to at
+  -- most one member.
+  refine (Set.finite_iUnion fun k ↦ Set.Subsingleton.finite (s := {i | Nonempty (S i ≅ A k)})
+    fun i ⟨a⟩ j ⟨b⟩ ↦ hS (a ≪≫ b.symm)).subset fun i hi ↦ Set.mem_iUnion.2 ?_
+  obtain ⟨f, hf⟩ := h.subquotientHull_iff_exists_ne_zero.1 hi
+  obtain ⟨k, hk⟩ : ∃ k, (f ≫ e.hom) ≫ biproduct.π A k ≠ 0 := by
+    by_contra! h0
+    exact hf ((cancel_mono e.hom).1 (biproduct.hom_ext _ _ fun k ↦ by simpa using h0 k))
+  have := isIso_of_hom_simple hk
+  exact ⟨k, ⟨asIso ((f ≫ e.hom) ≫ biproduct.π A k)⟩⟩
 
 end CategoryTheory.IsSemisimpleObject

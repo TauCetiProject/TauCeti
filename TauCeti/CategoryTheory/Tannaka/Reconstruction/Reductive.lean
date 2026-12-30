@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CartanFamily
-public import TauCeti.CategoryTheory.Tannaka.Reconstruction.HopfAlgebra
+public import TauCeti.CategoryTheory.Tannaka.Reconstruction.Connected
+public import TauCeti.CategoryTheory.Tannaka.Reconstruction.FiniteType
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.LinearlyReductive
 public import TauCeti.LinearAlgebra.RootSystem.Dominance.Monoid
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
@@ -31,8 +32,11 @@ Finite type and connectedness can be read off from the simple objects of `C` whe
 by weights: suppose that `C` has a Cartan family `S : M → C` (`TauCeti.IsCartanFamily`), that is,
 the `S μ` represent each isomorphism class of simple objects of `C` exactly once, every object is a
 finite direct sum of members, and `S (μ + ν)` is a constituent of `S μ ⊗ S ν`. If `M` is finitely
-generated and the multiples of every nonzero element of `M` are pairwise distinct, then in
-characteristic zero the group is reductive. The monoid of dominant weights of a root pairing over
+generated, the group is of finite type
+(`CategoryTheory.Functor.finiteType_reconstructionCoalgebra_of_isCartanFamily`). If the multiples of
+every nonzero element of `M` are pairwise distinct, it is geometrically connected
+(`CategoryTheory.Functor.geometricallyConnected_reconstructionCoalgebra_of_isCartanFamily`). With
+both, in characteristic zero the group is reductive. The monoid of dominant weights of a root pairing over
 `ℤ` with finitely generated weight lattice has both properties, so a neutral Tannakian category
 whose simple objects are indexed by dominant weights in this way is the category of representations
 of a reductive group
@@ -46,10 +50,8 @@ group.
 
 * `CategoryTheory.Functor.reductive_reconstructionCoalgebra_iff`: reductivity is finite
   semisimplicity, for a connected group of finite type in characteristic zero.
-* `CategoryTheory.Functor.finiteType_reconstructionCoalgebra_of_isCartanFamily`,
-  `CategoryTheory.Functor.geometricallyConnected_reconstructionCoalgebra_of_isCartanFamily` and
-  `CategoryTheory.Functor.reductive_reconstructionCoalgebra_of_isCartanFamily`: finite type,
-  geometric connectedness and reductivity from a Cartan family.
+* `CategoryTheory.Functor.reductive_reconstructionCoalgebra_of_isCartanFamily`: reductivity from a
+  Cartan family.
 * `CategoryTheory.Functor.reductive_reconstructionCoalgebra_of_dominantWeights`: the case of simple
   objects indexed by the dominant weights of a root pairing.
 
@@ -94,20 +96,6 @@ theorem reductive_reconstructionCoalgebra_iff [CharZero K]
       ω.isLinearlyReductive_reconstructionCoalgebra_iff
 
 variable {M : Type*} {S : M → C}
-
-/-- If the simple objects of a rigid neutral Tannakian category form a Cartan family indexed by a
-finitely generated `M`, its group is of finite type. -/
-theorem finiteType_reconstructionCoalgebra_of_isCartanFamily [Add M] [IsAddFG M]
-    (hS : IsCartanFamily S) : Algebra.FiniteType K ω.ReconstructionCoalgebra :=
-  (hS.map_equivalence ω.reconstructionEquivalence).finiteType
-
-/-- If the simple objects of a rigid neutral Tannakian category form a Cartan family indexed by
-`M`, and the multiples of every nonzero element of `M` are pairwise distinct, its group is
-geometrically connected. -/
-theorem geometricallyConnected_reconstructionCoalgebra_of_isCartanFamily [AddMonoid M]
-    (hS : IsCartanFamily S) (hM : ∀ μ : M, μ ≠ 0 → Function.Injective fun n : ℕ ↦ n • μ) :
-    geometricallyConnectedCommHopfAlgProperty K (CommHopfAlgCat.of K ω.ReconstructionCoalgebra) :=
-  (hS.map_equivalence ω.reconstructionEquivalence).geometricallyConnected hM
 
 /-- **Reductivity from the weights.** Suppose that the simple objects of a rigid neutral Tannakian
 category over a field of characteristic zero form a Cartan family indexed by a finitely generated

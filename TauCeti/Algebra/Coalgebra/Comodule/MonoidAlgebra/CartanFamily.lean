@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.GroupLikeLine
 public import TauCeti.CategoryTheory.Monoidal.CartanFamily
 import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
-import TauCeti.Algebra.AlgebraicGroup.Reductive.CartanFamily
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.CartanFamily
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.FiniteSemisimple
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Iso
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Simple

@@ -41,10 +41,13 @@ comodules be read on any category monoidally equivalent to them.
 * `TauCeti.IsTensorGenerator`: the object `X` tensor-generates with its right dual, unfolded by
   `TauCeti.isTensorGenerator_iff`.
 * `TauCeti.IsTensorGenerator.of_tensorPow` and `TauCeti.IsTensorGenerator.of_tensorPowRetractHull`:
-  it suffices to reach every object from tensor powers of `X`, without its dual.
-* `TauCeti.isTensorGenerator_biproduct_of_closure_eq_top`: for a family `S : M → C` which reaches
-  every object and in which `S (μ + ν)` is a constituent of `S μ ⊗ S ν`, finitely many generators
-  `g i` of `M` give the tensor generator `⨁ i, S (g i)`.
+  if `X` has a right dual, it suffices to reach every object from tensor powers of `X`. The dual need
+  not occur in the tensor words.
+* `TauCeti.IsTensorGenerator.of_closure_eq_top`: let `S : M → C` be a family in an abelian monoidal
+  category which reaches every object and in which `S (μ + ν)` is a constituent of `S μ ⊗ S ν`. If
+  tensoring is additive and preserves monomorphisms and epimorphisms in each variable, an object `X`
+  with a right dual tensor-generates as soon as its tensor powers reach the members `S μ` for
+  generators `μ` of `M`.
 * `CategoryTheory.Equivalence.isTensorGenerator_obj_iff` and
   `CategoryTheory.Equivalence.exists_isTensorGenerator_iff`: tensor generators correspond under a
   monoidal equivalence.
@@ -79,8 +82,8 @@ theorem isTensorGenerator_iff (X : C) [HasRightDual X] :
       (i : Z ⟶ ⨁ fun j ↦ tensorPow X (a j) ⊗ tensorPow Xᘁ (b j)) (p : Z ⟶ Y), Mono i ∧ Epi p :=
   Iff.rfl
 
-/-- An object tensor-generates if every object is a quotient of a subobject of a finite direct sum
-of its tensor powers: the dual is not needed. -/
+/-- An object with a right dual tensor-generates if every object is a quotient of a subobject of a
+finite direct sum of its tensor powers: the dual need not occur in the tensor words. -/
 theorem IsTensorGenerator.of_tensorPow {X : C} [HasRightDual X]
     (h : ∀ Y : C, ∃ (ι : Type) (_ : Finite ι) (a : ι → ℕ) (Z : C)
       (i : Z ⟶ ⨁ fun j ↦ tensorPow X (a j)) (p : Z ⟶ Y), Mono i ∧ Epi p) :
@@ -90,8 +93,8 @@ theorem IsTensorGenerator.of_tensorPow {X : C} [HasRightDual X]
   exact ⟨ι, inferInstance, a, fun _ ↦ 0, Z,
     i ≫ (biproduct.mapIso fun j ↦ (ρ_ (tensorPow X (a j))).symm).hom, p, mono_comp _ _, hp⟩
 
-/-- An object `X` tensor-generates if every object is a subquotient of a finite sum of copies of a
-retract of a finite sum of tensor powers of `X`. -/
+/-- An object `X` with a right dual tensor-generates if every object is a subquotient of a finite sum
+of copies of a retract of a finite sum of tensor powers of `X`. -/
 theorem IsTensorGenerator.of_tensorPowRetractHull {C : Type u} [Category.{v} C] [Preadditive C]
     [HasFiniteBiproducts C] [MonoidalCategory C] {X : C} [HasRightDual X]
     (h : ∀ Y : C, ∃ W, tensorPowRetractHull X W ∧ subquotientHull W Y) :
@@ -111,28 +114,24 @@ attribute [local instance] Abelian.hasFiniteBiproducts
 /-- **Tensor generators from generators of an index.** Let `S : M → C` be a family of objects of an
 abelian monoidal category, indexed by a type `M` with an addition, such that every object is a
 subquotient of a finite direct sum of members and `S (μ + ν)` is a subquotient of a finite sum of
-copies of `S μ ⊗ S ν`. If the finite family `g` generates `M`, then the sum of the objects `S (g i)`
-tensor-generates `C`, provided that it has a right dual and that tensoring is additive and preserves
-monomorphisms and epimorphisms in each variable. -/
-theorem isTensorGenerator_biproduct_of_closure_eq_top {C : Type u} [Category.{v} C] [Abelian C]
+copies of `S μ ⊗ S ν`. Suppose that tensoring is additive and preserves monomorphisms and
+epimorphisms in each variable. An object `X` with a right dual tensor-generates `C` if, for all `μ`
+in a set generating `M` under addition, `S μ` is a subquotient of a finite sum of copies of a
+retract of a finite sum of tensor powers of `X`. -/
+theorem IsTensorGenerator.of_closure_eq_top {C : Type u} [Category.{v} C] [Abelian C]
     [MonoidalCategory C] [MonoidalPreadditive C] [∀ X : C, (tensorLeft X).PreservesMonomorphisms]
     [∀ X : C, (tensorRight X).PreservesMonomorphisms]
     [∀ X : C, (tensorLeft X).PreservesEpimorphisms]
     [∀ X : C, (tensorRight X).PreservesEpimorphisms] {M : Type*} [Add M] {S : M → C}
-    (hS : ∀ X : C, ∃ (κ : Type) (_ : Finite κ) (f : κ → M), subquotientHull (⨁ fun k ↦ S (f k)) X)
-    (hadd : ∀ μ ν : M, subquotientHull (S μ ⊗ S ν) (S (μ + ν))) {ι : Type*} [Finite ι] {g : ι → M}
-    (hg : AddSubsemigroup.closure (Set.range g) = ⊤) [HasRightDual (⨁ fun i ↦ S (g i))] :
-    IsTensorGenerator (⨁ fun i ↦ S (g i)) := by
-  let G : C := ⨁ fun i ↦ S (g i)
-  -- Every member is a subquotient of a retract of a finite sum of tensor powers of `G`.
-  have hSμ (μ : M) : ∃ W, tensorPowRetractHull G W ∧ subquotientHull W (S μ) := by
-    have hμ : μ ∈ AddSubsemigroup.closure (Set.range g) := hg ▸ AddSubsemigroup.mem_top μ
+    (hS : ∀ Y : C, ∃ (κ : Type) (_ : Finite κ) (f : κ → M), subquotientHull (⨁ fun k ↦ S (f k)) Y)
+    (hadd : ∀ μ ν : M, subquotientHull (S μ ⊗ S ν) (S (μ + ν))) {T : Set M}
+    (hT : AddSubsemigroup.closure T = ⊤) {X : C} [HasRightDual X]
+    (hX : ∀ μ ∈ T, ∃ W, tensorPowRetractHull X W ∧ subquotientHull W (S μ)) :
+    IsTensorGenerator X := by
+  have hSμ (μ : M) : ∃ W, tensorPowRetractHull X W ∧ subquotientHull W (S μ) := by
+    have hμ : μ ∈ AddSubsemigroup.closure T := hT ▸ AddSubsemigroup.mem_top μ
     induction hμ using AddSubsemigroup.closure_induction with
-    | mem _ h =>
-      obtain ⟨i, rfl⟩ := h
-      exact ⟨S (g i), (tensorPowRetractHull G).prop_of_retract
-        ((biproduct.bicone fun i ↦ S (g i)).retract i) (tensorPowRetractHull_self G),
-        subquotientHull_self⟩
+    | mem μ h => exact hX μ h
     | add μ ν _ _ hμ hν =>
       obtain ⟨V, hV, hVμ⟩ := hμ
       obtain ⟨W, hW, hWν⟩ := hν

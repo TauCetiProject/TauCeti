@@ -105,7 +105,7 @@ include hS
 biproduct of members. -/
 theorem exists_nonempty_iso (X : C) [Simple X] : ∃ i, Nonempty (S i ≅ X) := by
   obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
-  obtain ⟨l, hl⟩ := exists_nonempty_iso_of_iso_biproduct e
+  obtain ⟨l, hl⟩ := e.exists_nonempty_iso_of_biproduct
   exact ⟨f l, hl⟩
 
 /-- **Simple objects have one-dimensional endomorphism algebras** in a category with a split

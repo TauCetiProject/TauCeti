@@ -21,7 +21,7 @@ nonzero map into a simple object is an epimorphism.
 
 ## Main results
 
-* `TauCeti.exists_nonempty_iso_of_iso_biproduct`: a simple object isomorphic to a biproduct is
+* `CategoryTheory.Iso.exists_nonempty_iso_of_biproduct`: a simple object isomorphic to a biproduct is
   isomorphic to one of its summands.
 * `TauCeti.epi_biprod_lift_of_epi_of_simple`: if `S` is simple, `g₂ : N ⟶ Y` is an epimorphism,
   `g₁ : N ⟶ S` is nonzero, and every morphism `Y ⟶ S` is zero, then `biprod.lift g₁ g₂` is an
@@ -33,13 +33,13 @@ nonzero map into a simple object is an epimorphism.
 
 public section
 
-namespace TauCeti
+namespace CategoryTheory
 
-open CategoryTheory CategoryTheory.Limits
+open Limits
 
 /-- **A simple object is indecomposable**: if it is isomorphic to a biproduct, it is isomorphic to
 one of the summands. The summands need not be simple. -/
-theorem exists_nonempty_iso_of_iso_biproduct {C : Type*} [Category* C] [HasZeroMorphisms C]
+theorem Iso.exists_nonempty_iso_of_biproduct {C : Type*} [Category* C] [HasZeroMorphisms C]
     {X : C} [Simple X] {ι : Type*} {f : ι → C} [HasBiproduct f] (e : X ≅ ⨁ f) :
     ∃ i, Nonempty (f i ≅ X) := by
   obtain ⟨i, hi⟩ : ∃ i, e.hom ≫ biproduct.π f i ≠ 0 := by
@@ -51,6 +51,12 @@ theorem exists_nonempty_iso_of_iso_biproduct {C : Type*} [Category* C] [HasZeroM
     rw [← Category.comp_id (e.hom ≫ biproduct.π f i), ← r.retract, h, zero_comp, comp_zero]
   have := isIso_of_mono_of_ne_zero hr
   exact ⟨i, ⟨asIso r.i⟩⟩
+
+end CategoryTheory
+
+namespace TauCeti
+
+open CategoryTheory CategoryTheory.Limits
 
 variable {C : Type*} [Category* C] [Abelian C]
 
