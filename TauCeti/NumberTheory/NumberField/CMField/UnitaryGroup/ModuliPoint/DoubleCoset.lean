@@ -249,28 +249,27 @@ private def frameReflectionConj (φ : E →+* ℂ) (u : unitaryGroupOf β)
     rw [GeneralLinearGroup.val_map_apply, ← h]
     exact J.property.2⟩
 
+/-- The action of `U(β)` on `X_β` by conjugation of the reflection at `φ`. -/
+@[instance_reducible]
+private def frameReflectionMulAction (φ : E →+* ℂ) (β : Matrix n n E) :
+    MulAction (unitaryGroupOf β) (FrameReflection φ β) where
+  smul := frameReflectionConj φ
+  one_smul J := Subtype.ext <|
+    show (frameReflectionConj φ 1 J).val = J.val by simp [frameReflectionConj]
+  mul_smul u v J := Subtype.ext <|
+    show (frameReflectionConj φ (u * v) J).val =
+        (frameReflectionConj φ u (frameReflectionConj φ v J)).val by
+      simp [frameReflectionConj, mul_smul]
+
 /-- The action of `U(β)` on `X_β × GU¹/K`. It conjugates the reflection at `φ` and multiplies
 the coset on the left through the frame homomorphism associated to `hx`. -/
 @[instance_reducible]
 def frameMulAction (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E])) (hx : IsFrameFor E β x) :
-    MulAction (unitaryGroupOf β) (FrameReflection φ β × LevelCosets K) where
-  smul u p := (frameReflectionConj φ u p.1, hx.unitarySimilitudesOneHom u • p.2)
-  one_smul p := by
-    -- Reduce the in-progress action's projections to the two coordinate expressions.
-    refine Prod.ext (Subtype.ext ?_) ?_
-    · change (frameReflectionConj φ 1 p.1).val = p.1.val
-      simp [frameReflectionConj]
-    · change hx.unitarySimilitudesOneHom 1 • p.2 = p.2
-      simp
-  mul_smul u v p := by
-    -- Reduce the in-progress action's projections before using the two action laws.
-    refine Prod.ext (Subtype.ext ?_) ?_
-    · change (frameReflectionConj φ (u * v) p.1).val =
-        (frameReflectionConj φ u (frameReflectionConj φ v p.1)).val
-      simp [frameReflectionConj, mul_smul]
-    · change hx.unitarySimilitudesOneHom (u * v) • p.2 =
-        hx.unitarySimilitudesOneHom u • (hx.unitarySimilitudesOneHom v • p.2)
-      simp [mul_smul]
+    MulAction (unitaryGroupOf β) (FrameReflection φ β × LevelCosets K) :=
+  letI := frameReflectionMulAction φ β
+  letI : MulAction (unitaryGroupOf β) (LevelCosets K) :=
+    MulAction.compHom _ hx.unitarySimilitudesOneHom
+  Prod.mulAction
 
 /-- The first coordinate of the frame action is conjugation on the reflection. -/
 theorem frameMulAction_smul_fst (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E]))
