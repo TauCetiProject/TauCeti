@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.Normalize
 public import TauCeti.Topology.ComplexProjectiveSpace.Homogeneous
+import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 
 /-!
 # The complex line of a vector
@@ -17,7 +18,7 @@ map** `TauCeti.ComplexProjectiveSpace.ofVector` sends a nonzero vector `v` of `�
 line `[v / ‖v‖]` it spans, and `0` to the base point `[e₀]`.
 
 The value at `0` is a convention. It makes the map total, so that it can be applied to a random
-vector that is nonzero almost surely, such as a Gaussian vector.
+vector that is nonzero almost surely, such as a standard Gaussian vector.
 
 ## Main definitions
 
@@ -80,20 +81,16 @@ private theorem ofVector_smul_coe {c : ℂ} (hc : c ≠ 0)
   simp only [NormedSpace.normalize, norm_smul, norm_eq_of_mem_sphere x, mul_one]
   exact smul_assoc _ _ _
 
-/-- Every nonzero vector is a nonzero complex multiple of a unit vector. -/
-private theorem exists_eq_smul_coe {v : EuclideanSpace ℂ (Fin (n + 1))} (hv : v ≠ 0) :
-    ∃ c : ℂ, c ≠ 0 ∧ ∃ x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1, v = c • (x : _) :=
-  ⟨‖v‖, by simpa using hv, sphereDirection ⟨EuclideanSpace.single 0 1, by simp⟩ v, by
-    rw [Complex.coe_smul, norm_smul_sphereDirection]⟩
-
 /-- **Nonzero multiples of a vector span the same line.** -/
 @[simp]
 theorem ofVector_smul {c : ℂ} (hc : c ≠ 0) (v : EuclideanSpace ℂ (Fin (n + 1))) :
     ofVector n (c • v) = ofVector n v := by
-  rcases eq_or_ne v 0 with rfl | hv
+  -- Write `v` as a positive real multiple of a unit vector.
+  obtain rfl | ⟨r, hr, x, rfl⟩ := eq_zero_or_exists_eq_smul_coe_sphere v
   · rw [smul_zero]
-  · obtain ⟨r, hr, x, rfl⟩ := exists_eq_smul_coe hv
-    rw [smul_smul, ofVector_smul_coe (mul_ne_zero hc hr), ofVector_smul_coe hr]
+  · have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
+    rw [← Complex.coe_smul, smul_smul, ofVector_smul_coe (mul_ne_zero hc hr'),
+      ofVector_smul_coe hr']
 
 /-- **The ray map is equivariant for the unitary group**: the line of `A v` is the image under `A`
 of the line of `v`. The hypothesis `v ≠ 0` is needed, since `ofVector n 0 = [e₀]` is not fixed by
@@ -101,9 +98,10 @@ the unitary group when `n ≥ 1`. -/
 theorem ofVector_toLinearIsometryEquiv (A : unitaryGroup (Fin (n + 1)) ℂ)
     {v : EuclideanSpace ℂ (Fin (n + 1))} (hv : v ≠ 0) :
     ofVector n (UnitaryGroup.toLinearIsometryEquiv A v) = A • ofVector n v := by
-  obtain ⟨r, hr, x, rfl⟩ := exists_eq_smul_coe hv
-  rw [map_smul, ofVector_smul_coe hr, smul_mk, ← LinearIsometryEquiv.coe_smul_unitSphere,
-    ofVector_smul_coe hr]
+  obtain ⟨r, hr, x, rfl⟩ := (eq_zero_or_exists_eq_smul_coe_sphere v).resolve_left hv
+  have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
+  rw [← Complex.coe_smul, map_smul, ofVector_smul_coe hr', smul_mk,
+    ← LinearIsometryEquiv.coe_smul_unitSphere, ofVector_smul_coe hr']
 
 /-- The ray map is continuous away from the origin. -/
 theorem continuousAt_ofVector {v : EuclideanSpace ℂ (Fin (n + 1))} (hv : v ≠ 0) :

@@ -21,8 +21,8 @@ group `U(n + 1)`, that it is the only invariant probability measure, and that it
 image of any fixed point under a Haar-random unitary matrix.
 
 Uniqueness comes from the general theorem on transitive actions,
-`MeasureTheory.eq_measure_univ_smul_map_smul_const`: an invariant measure equals its total mass
-times the law of the orbit map of any point under Haar measure.
+`MeasureTheory.eq_measure_univ_smul_map_smul_const`: an s-finite invariant measure equals its total
+mass times the law of the orbit map of any point under the Haar probability measure.
 
 ## Main definitions
 
@@ -74,7 +74,7 @@ variable {n}
 instance isProbabilityMeasure_fubiniStudyMeasure :
     IsProbabilityMeasure (fubiniStudyMeasure n) := by
   rw [← map_mk_uniformSphereMeasure]
-  exact (Measure.isProbabilityMeasure_map_iff (measurable_mk n).aemeasurable).2 inferInstance
+  infer_instance
 
 /-- **The Fubini–Study measure is unitarily invariant.** A unitary matrix acts on `ℂⁿ⁺¹` as a real
 linear isometry, which preserves the uniform measure on the sphere, and the projection from the

@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Affine
-public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
+public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 public import TauCeti.Probability.Distributions.Uniform.FubiniStudy.Basic
 
 /-!
@@ -21,6 +20,9 @@ quantum state.
 
 ## Main results
 
+* `TauCeti.ComplexProjectiveSpace.map_ofVector_eq_measure_univ_smul_fubiniStudyMeasure`: the ray
+  map carries an s-finite unitarily invariant measure that does not charge the origin to its total
+  mass times the Fubini–Study measure.
 * `TauCeti.ComplexProjectiveSpace.map_ofVector_eq_fubiniStudyMeasure`: the line of a unitarily
   invariant random vector.
 * `TauCeti.ComplexProjectiveSpace.map_ofVector_properComplexGaussianMeasure`: the line of a vector
@@ -43,15 +45,14 @@ namespace TauCeti.ComplexProjectiveSpace
 
 variable {n : ℕ}
 
-/-- **The line of a unitarily invariant random vector has law the Fubini–Study measure**, provided
-the vector is nonzero almost surely. -/
-theorem map_ofVector_eq_fubiniStudyMeasure (μ : Measure (EuclideanSpace ℂ (Fin (n + 1))))
-    [IsProbabilityMeasure μ] (h0 : μ {0} = 0)
+/-- **The ray map carries a unitarily invariant measure to a multiple of the Fubini–Study
+measure**, provided the measure is s-finite and does not charge the origin. The multiple is its
+total mass. -/
+theorem map_ofVector_eq_measure_univ_smul_fubiniStudyMeasure
+    (μ : Measure (EuclideanSpace ℂ (Fin (n + 1)))) [SFinite μ] (h0 : μ {0} = 0)
     (hμ : ∀ A : unitaryGroup (Fin (n + 1)) ℂ, μ.map (UnitaryGroup.toLinearIsometryEquiv A) = μ) :
-    μ.map (ofVector n) = fubiniStudyMeasure n := by
-  have : IsProbabilityMeasure (μ.map (ofVector n)) :=
-    (Measure.isProbabilityMeasure_map_iff (measurable_ofVector n).aemeasurable).2 inferInstance
-  -- The law of the line is invariant, because the ray map is equivariant off the origin.
+    μ.map (ofVector n) = μ Set.univ • fubiniStudyMeasure n := by
+  -- The image measure is invariant, because the ray map is equivariant off the origin.
   have : SMulInvariantMeasure (unitaryGroup (Fin (n + 1)) ℂ) (ComplexProjectiveSpace n)
       (μ.map (ofVector n)) := by
     refine ⟨fun A s hs ↦ ?_⟩
@@ -63,19 +64,26 @@ theorem map_ofVector_eq_fubiniStudyMeasure (μ : Measure (EuclideanSpace ℂ (Fi
     rw [← Measure.map_apply (measurable_const_smul A) hs,
       Measure.map_map (measurable_const_smul A) (measurable_ofVector n), Measure.map_congr hae,
       ← Measure.map_map (measurable_ofVector n) hA, hμ]
-  exact eq_fubiniStudyMeasure _
+  -- Its total mass is that of `μ`, so uniqueness applies.
+  have h := eq_measure_univ_smul_fubiniStudyMeasure (μ.map (ofVector n))
+  rwa [Measure.map_apply (measurable_ofVector n) MeasurableSet.univ, Set.preimage_univ] at h
+
+/-- **The line of a unitarily invariant random vector has law the Fubini–Study measure**, provided
+the vector is nonzero almost surely. -/
+theorem map_ofVector_eq_fubiniStudyMeasure (μ : Measure (EuclideanSpace ℂ (Fin (n + 1))))
+    [IsProbabilityMeasure μ] (h0 : μ {0} = 0)
+    (hμ : ∀ A : unitaryGroup (Fin (n + 1)) ℂ, μ.map (UnitaryGroup.toLinearIsometryEquiv A) = μ) :
+    μ.map (ofVector n) = fubiniStudyMeasure n := by
+  simpa using map_ofVector_eq_measure_univ_smul_fubiniStudyMeasure μ h0 hμ
 
 /-- **The line of a vector of independent standard complex Gaussian coordinates has law the
-Fubini–Study measure.** The Gaussian law is unitarily invariant because its covariance is the
-identity, and it does not charge the origin because it has a density. -/
+Fubini–Study measure.** The Gaussian law is unitarily invariant because a unitary matrix has
+orthonormal rows, and it does not charge the origin because it has a density. -/
 theorem map_ofVector_properComplexGaussianMeasure :
     ((properComplexGaussianMeasure (0 : Fin (n + 1) → ℂ) 1).map (WithLp.toLp 2)).map (ofVector n) =
       fubiniStudyMeasure n := by
   have hL : Measurable (WithLp.toLp 2 : (Fin (n + 1) → ℂ) → EuclideanSpace ℂ (Fin (n + 1))) := by
     fun_prop
-  have : IsProbabilityMeasure ((properComplexGaussianMeasure (0 : Fin (n + 1) → ℂ) 1).map
-      (WithLp.toLp 2 : _ → EuclideanSpace ℂ (Fin (n + 1)))) :=
-    (Measure.isProbabilityMeasure_map_iff hL.aemeasurable).2 inferInstance
   refine map_ofVector_eq_fubiniStudyMeasure _ ?_ fun A ↦ ?_
   · have h0 : (WithLp.toLp 2 : _ → EuclideanSpace ℂ (Fin (n + 1))) ⁻¹' {0} = {0} := by
       ext z
@@ -85,17 +93,15 @@ theorem map_ofVector_properComplexGaussianMeasure :
     exact measure_singleton 0
   · have hA : Measurable (UnitaryGroup.toLinearIsometryEquiv A) :=
       (UnitaryGroup.toLinearIsometryEquiv A).continuous.measurable
-    -- In coordinates `A` acts by `z ↦ A z`, which carries covariance `1` to `A * 1 * Aᴴ = 1`.
+    -- In coordinates `A` acts by `z ↦ A z`, and `A * Aᴴ = 1`.
     have hcomm : UnitaryGroup.toLinearIsometryEquiv A ∘ WithLp.toLp 2 =
-        WithLp.toLp 2 ∘ fun z ↦ (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) *ᵥ z + 0 := by
+        WithLp.toLp 2 ∘ fun z ↦ (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) *ᵥ z := by
       ext z i
-      rw [Function.comp_apply, UnitaryGroup.toLinearIsometryEquiv_apply, Function.comp_apply,
-        add_zero]
-    have hcov : (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) * 1 * (A : Matrix _ _ ℂ)ᴴ = 1 := by
-      rw [mul_one]
-      exact Matrix.mem_unitaryGroup_iff.1 A.property
+      rw [Function.comp_apply, UnitaryGroup.toLinearIsometryEquiv_apply, Function.comp_apply]
     rw [Measure.map_map hA hL, hcomm, ← Measure.map_map hL (by fun_prop),
-      map_affine_properComplexGaussianMeasure _ Matrix.PosSemidef.one, hcov, mulVec_zero, add_zero]
+      properComplexGaussianMeasure_zero_one_eq_pi,
+      map_mulVec_pi_properComplexGaussianScalar_of_mul_conjTranspose_eq_one _
+        (Matrix.mem_unitaryGroup_iff.1 A.property)]
 
 /-- **The line of a standard Gaussian vector of `ℂⁿ⁺¹`, as a real inner product space, has law the
 Fubini–Study measure**: the direction of such a vector is uniform on the sphere. -/
