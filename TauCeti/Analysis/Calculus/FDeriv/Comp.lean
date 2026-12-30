@@ -89,6 +89,9 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   when `h` has derivative `h'` at `g x`.
 * `ContinuousLinearMap.differentiableAt_comp_right_iff_of_rightInverse`: for the same `g`, `h ∘ g`
   is differentiable at `x` exactly when `h` is differentiable at `g x`.
+* `DifferentiableAt.surjective_fderiv_of_comp`: if `g ∘ f` has surjective derivative at `x`, then
+  `g` has surjective derivative at `f x`, so `g` is a submersion at `f x` as soon as its restriction
+  along one map `f`, for instance to a slice of a product, is a submersion at `x`.
 * `TauCeti.norm_fderiv_comp_smul`, `TauCeti.norm_fderiv_comp_smul_sub`: precomposition with
   `w ↦ a • w` scales the norm of a Fréchet derivative, and the distance between two of them, by
   `|a|`.
@@ -449,6 +452,23 @@ theorem _root_.ContinuousLinearMap.fderiv_comp_right_of_rightInverse [Continuous
     simp
 
 end CompRight
+
+section SurjectiveComp
+
+variable {E F G : Type*}
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F] [ContinuousSMul 𝕜 F]
+  [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [ContinuousAdd G] [ContinuousSMul 𝕜 G]
+  [T2Space G]
+
+/-- If `g ∘ f` has surjective derivative at `x`, then `g` has surjective derivative at `f x`. -/
+theorem _root_.DifferentiableAt.surjective_fderiv_of_comp {g : F → G} {f : E → F} {x : E}
+    (hg : DifferentiableAt 𝕜 g (f x)) (hf : DifferentiableAt 𝕜 f x)
+    (h : Function.Surjective (fderiv 𝕜 (g ∘ f) x)) : Function.Surjective (fderiv 𝕜 g (f x)) := by
+  rw [(hg.hasFDerivAt.comp x hf.hasFDerivAt).fderiv, ContinuousLinearMap.coe_comp] at h
+  exact h.of_comp
+
+end SurjectiveComp
 
 /-- For a continuous linear map `Φ` with a continuous linear left inverse `Ψ`, the derivative of
 `Φ ∘ k` at `y` is `Φ` composed with the derivative of `k` at `y`, for every `k` (no
