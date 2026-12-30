@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.RealReductive.Quotient
-public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.SymmetricPair
-public import Mathlib.Algebra.Lie.Killing
+public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.ReductiveCartanDatum
 
 /-!
 # The Killing metric on `G ⧸ K`
@@ -15,11 +13,32 @@ public import Mathlib.Algebra.Lie.Killing
 Let `θ` be a Cartan involution of a real Lie group `G` (`TauCeti.Lie.CartanInvolution`) whose Lie
 algebra is semisimple, `K = G^θ` its fixed subgroup and `𝔭 = ker (dθ + 1)`. The Killing form `B` is
 positive definite on `𝔭` and invariant under `Ad`, so it determines a `G`-invariant Riemannian
-metric on `G ⧸ K` (`TauCeti.Lie.CartanInvolution.killingMetric`). It is complete, and `G ⧸ K` is a
-Riemannian symmetric space with symmetry `[g] ↦ [θ g]` at the base point.
+metric on `G ⧸ K` (`TauCeti.Lie.CartanInvolution.killingMetric`). This file defines it and proves
+that it is Einstein, with `Ric = -1/2` times the metric.
 
-`TauCeti.Lie.IsSymmetricPair.invariantMetric` gives the metrics of the other `Ad(K)`-invariant inner
-products on `𝔭`, without the hypothesis that the Lie algebra is semisimple.
+It is the metric of the reductive Cartan datum `TauCeti.Lie.ReductiveCartanDatum.ofKillingForm`,
+whose form is `B` (`TauCeti.Lie.ReductiveCartanDatum.form_ofKillingForm`). The lemmas on
+`TauCeti.Lie.ReductiveCartanDatum.invariantMetric`, applied to this datum, therefore give its other
+properties, and they are not restated here:
+
+* It is the only invariant metric which is `B` on `𝔭`
+  (`TauCeti.Lie.ReductiveCartanDatum.eq_invariantMetric`).
+* `G ⧸ K` is a Riemannian symmetric space
+  (`TauCeti.Lie.ReductiveCartanDatum.isRiemannianSymmetricSpace_invariantMetric`), with symmetry
+  `[g] ↦ [θ g]` at the base point
+  (`TauCeti.Lie.ReductiveCartanDatum.geodesicSymmetry_invariantMetric_mk_one`).
+* The plane spanned by orthonormal `X, Y ∈ 𝔭` has sectional curvature `B(⁅X, Y⁆, ⁅X, Y⁆)`
+  (`TauCeti.Lie.ReductiveCartanDatum.sectionalCurvature_invariantMetric_of_orthonormal`), which
+  vanishes exactly when `X` and `Y` commute
+  (`TauCeti.Lie.ReductiveCartanDatum.sectionalCurvature_invariantMetric_eq_zero_iff`). All sectional
+  curvatures of `G ⧸ K` are nonpositive
+  (`TauCeti.Lie.ReductiveCartanDatum.sectionalCurvature_invariantMetric_nonpos`).
+* The distance between the cosets of `g` and `g'` is `B(Y, Y)^(1/2)` if `g⁻¹ * g' = exp Y * k` with
+  `Y ∈ 𝔭` and `k ∈ K` (`TauCeti.Lie.ReductiveCartanDatum.riemannianEDist_invariantMetric_mk_mk`).
+
+Since `G ⧸ K` is contractible (`TauCeti.Lie.CartanInvolution.instContractibleSpaceQuotient`) and the
+metric is complete (`TauCeti.Lie.ReductiveCartanDatum.completeSpace_invariantMetric`), `G ⧸ K` is a
+Hadamard manifold.
 
 ## Main definitions
 
@@ -28,17 +47,15 @@ products on `𝔭`, without the hypothesis that the Lie algebra is semisimple.
 
 ## Main results
 
-* `TauCeti.Lie.CartanInvolution.killingMetric_inner_tangentEquiv`,
-  `TauCeti.Lie.CartanInvolution.killingMetric_inner_mfderiv_smul` and
-  `TauCeti.Lie.CartanInvolution.eq_killingMetric`: the metric is `B` on `𝔭 = T_o(G ⧸ K)`, `G` acts
-  by isometries, and these properties characterise it among smooth Riemannian metrics.
-* `TauCeti.Lie.CartanInvolution.completeSpace_killingMetric`: the metric is complete.
-* `TauCeti.Lie.CartanInvolution.isRiemannianSymmetricSpace_killingMetric`: `G ⧸ K` is a Riemannian
-  symmetric space.
+* `TauCeti.Lie.CartanInvolution.killingMetric_inner_tangentEquiv`: the metric is `B` on
+  `𝔭 = T_o(G ⧸ K)`.
+* `TauCeti.Lie.CartanInvolution.ricciTensor_killingMetric`: the Einstein equation.
 
 ## References
 
 * J.-H. Eschenburg, *Lecture Notes on Symmetric Spaces*, §6.
+* S. Helgason, *Differential Geometry, Lie Groups, and Symmetric Spaces*, Chapter IV, §§3–4 and
+  Chapter V, §3.
 * Anthony W. Knapp, *Lie Groups Beyond an Introduction*, second edition, Progress in Mathematics
   140, Birkhäuser, 2002, Chapter VI.
 -/
@@ -47,115 +64,69 @@ public section
 
 noncomputable section
 
-open Bundle Function Manifold
+open Bundle CovariantDerivative Function Manifold TauCeti.Manifold
 open scoped ContDiff Manifold
 
 namespace TauCeti.Lie.CartanInvolution
+
+attribute [local instance high] IsContMDiffRiemannianBundle.tangentOneOfInfty
+  IsContMDiffRiemannianBundle.tangentTwoOfInfty
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
   ContMDiffMul.boundarylessManifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)]
   (D : CartanInvolution I G)
 
-variable [I.Boundaryless]
+/-- The model with corners of `G ⧸ K`. -/
+local notation "𝓘K[" I ", " D "]" =>
+  𝓘(ℝ, Subgroup.QuotientModelSpace I (CartanInvolution.fixedSubgroup D))
 
 /-- **The Killing metric on `G ⧸ K`**: the `G`-invariant Riemannian metric which is the Killing form
-on `𝔭 = T_o(G ⧸ K)`, for a Cartan involution of a Lie group with semisimple Lie algebra. -/
-def killingMetric :
-    ContMDiffRiemannianMetric 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) ∞
-      (Subgroup.QuotientModelSpace I D.fixedSubgroup)
-      (fun x : G ⧸ D.fixedSubgroup ↦
-        TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) x) :=
-  D.isSymmetricPair.invariantMetric (killingForm ℝ (LeftInvariantDerivation I G))
-    (fun X _ Y _ ↦ LieModule.traceForm_comm ℝ _ _ X Y)
-    (fun _ hX hX0 ↦ D.isCartanInvolution_differential.killingForm_apply_self_pos_of_mem_cartanP
-      hX hX0)
-    (fun k _ X _ Y _ ↦ LieAlgebra.killingForm_of_equiv_apply (Ad (I := I) k) X Y)
+on `𝔭 = T_o(G ⧸ K)`, for a Cartan involution of a Lie group with semisimple Lie algebra. It is an
+abbreviation, so the results for `TauCeti.Lie.ReductiveCartanDatum.invariantMetric` apply to it. -/
+abbrev killingMetric :
+    ContMDiffRiemannianMetric 𝓘K[I, D] ∞ (Subgroup.QuotientModelSpace I D.fixedSubgroup)
+      (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
+  (ReductiveCartanDatum.ofKillingForm D).invariantMetric
 
+-- `simp` does not find `ReductiveCartanDatum.invariantMetric_inner_tangentEquiv` here, because that
+-- lemma is about `(ofKillingForm D).toCartanInvolution` and this one about `D`.
 /-- At the base point the Killing metric is the Killing form on `𝔭`. -/
 @[simp]
 theorem killingMetric_inner_tangentEquiv (X Y : D.differential.cartanP) :
     D.killingMetric.inner ((1 : G) : G ⧸ D.fixedSubgroup) (D.isSymmetricPair.tangentEquiv X)
-      (D.isSymmetricPair.tangentEquiv Y) =
-      killingForm ℝ (LeftInvariantDerivation I G) X Y :=
-  D.isSymmetricPair.invariantMetric_inner_tangentEquiv X Y
+      (D.isSymmetricPair.tangentEquiv Y) = killingForm ℝ (LeftInvariantDerivation I G) X Y :=
+  (ReductiveCartanDatum.ofKillingForm D).invariantMetric_inner_tangentEquiv X Y
 
-/-- `G` acts on `G ⧸ K` by isometries of the Killing metric. -/
-theorem killingMetric_inner_mfderiv_smul (g : G) (x : G ⧸ D.fixedSubgroup)
-    (v w : TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) x) :
-    D.killingMetric.inner (g • x)
-        (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-          𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-          (fun y : G ⧸ D.fixedSubgroup ↦ g • y) x v)
-        (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-          𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-          (fun y : G ⧸ D.fixedSubgroup ↦ g • y) x w) =
-      D.killingMetric.inner x v w :=
-  D.isSymmetricPair.invariantMetric_inner_mfderiv_smul g x v w
-
-/-- **Uniqueness of the Killing metric**: it is the only smooth Riemannian metric on `G ⧸ K` for
-which `G` acts by isometries and which is the Killing form on `𝔭` at the base point. -/
-theorem eq_killingMetric
-    (m : ContMDiffRiemannianMetric 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) ∞
+/-- **The Killing metric is Einstein with constant `-1/2`**: its Ricci tensor is `-1/2` times the
+metric. -/
+theorem ricciTensor_killingMetric :
+    letI : RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
+      ⟨D.killingMetric.toRiemannianMetric⟩
+    haveI : IsContMDiffRiemannianBundle 𝓘K[I, D] ∞
+        (Subgroup.QuotientModelSpace I D.fixedSubgroup)
+        (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
+      Bundle.instIsContMDiffRiemannianBundle D.killingMetric
+    haveI := D.isSymmetricPair.t2Space_quotient
+    ∀ (x : G ⧸ D.fixedSubgroup) (u v : TangentSpace 𝓘K[I, D] x),
+      (leviCivitaConnection 𝓘K[I, D] (G ⧸ D.fixedSubgroup)).ricciTensor x u v =
+        -(inner ℝ u v / 2) := by
+  let _ : RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
+    ⟨D.killingMetric.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle 𝓘K[I, D] ∞
       (Subgroup.QuotientModelSpace I D.fixedSubgroup)
-      (fun x : G ⧸ D.fixedSubgroup ↦
-        TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) x))
-    (hm : ∀ (g : G) (x : G ⧸ D.fixedSubgroup)
-      (v w : TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) x),
-      m.inner (g • x)
-        (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-          𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-          (fun y : G ⧸ D.fixedSubgroup ↦ g • y) x v)
-        (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-          𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-          (fun y : G ⧸ D.fixedSubgroup ↦ g • y) x w) = m.inner x v w)
-    (hmB : ∀ X Y : D.differential.cartanP,
-      m.inner ((1 : G) : G ⧸ D.fixedSubgroup) (D.isSymmetricPair.tangentEquiv X)
-        (D.isSymmetricPair.tangentEquiv Y) =
-        killingForm ℝ (LeftInvariantDerivation I G) X Y) :
-    m = D.killingMetric :=
-  D.isSymmetricPair.eq_invariantMetric _ _ _ m hm hmB
-
-/-- **`G ⧸ K` with its Killing metric is a Riemannian symmetric space**, for a Cartan involution `θ`
-of a Lie group with semisimple Lie algebra, with fixed subgroup `K`. The symmetry at the base point
-is `[g] ↦ [θ g]` (`TauCeti.Lie.CartanInvolution.geodesicSymmetry_killingMetric_mk_one`). -/
-theorem isRiemannianSymmetricSpace_killingMetric :
-    letI : RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦
-        TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) x) :=
-      ⟨D.killingMetric.toRiemannianMetric⟩
-    IsRiemannianSymmetricSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-      (G ⧸ D.fixedSubgroup) :=
-  D.isSymmetricPair.isRiemannianSymmetricSpace_invariantMetric
-
-/-- **The geodesic symmetry of the Killing metric at the base point is `[g] ↦ [θ g]`.** -/
-theorem geodesicSymmetry_killingMetric_mk_one (g : G) :
-    letI : RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦
-        TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) x) :=
-      ⟨D.killingMetric.toRiemannianMetric⟩
-    haveI := D.isRiemannianSymmetricSpace_killingMetric
-    geodesicSymmetry 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-      ((1 : G) : G ⧸ D.fixedSubgroup) (g : G ⧸ D.fixedSubgroup) = (D.θ g : G) :=
-  D.isSymmetricPair.geodesicSymmetry_invariantMetric_mk_one g
-
-/-- **The Killing metric on `G ⧸ K` is complete** for its Riemannian distance. -/
-theorem completeSpace_killingMetric :
-    letI : RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦
-        TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) x) :=
-      ⟨D.killingMetric.toRiemannianMetric⟩
-    haveI : IsContinuousRiemannianBundle (Subgroup.QuotientModelSpace I D.fixedSubgroup)
-        (fun x : G ⧸ D.fixedSubgroup ↦
-          TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup) x) :=
-      Bundle.instIsContinuousRiemannianBundle D.killingMetric.toContinuousRiemannianMetric
-    letI : EMetricSpace (G ⧸ D.fixedSubgroup) :=
-      haveI := topologicalGroup_of_lieGroup I ∞ (G := G)
-      haveI : IsClosed (D.fixedSubgroup : Set G) := D.isClosed_fixedSubgroup
-      EMetricSpace.ofRiemannianMetric 𝓘(ℝ, Subgroup.QuotientModelSpace I D.fixedSubgroup)
-        (G ⧸ D.fixedSubgroup)
-    CompleteSpace (G ⧸ D.fixedSubgroup) :=
-  D.isSymmetricPair.completeSpace_invariantMetric
+      (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x) :=
+    Bundle.instIsContMDiffRiemannianBundle D.killingMetric
+  have := D.isSymmetricPair.t2Space_quotient
+  intro x u v
+  -- By definition, `D.killingMetric` gives the inner products of the Riemannian bundle.
+  have h := D.isSymmetricPair.mul_ricciTensor_eq_neg_inner_div_two (c := 1)
+    (ReductiveCartanDatum.ofKillingForm D).invariantMetric_inner_mfderiv_smul
+    (fun X Y ↦ (D.killingMetric_inner_tangentEquiv X Y).trans (one_mul _).symm) x u v
+  rwa [one_mul] at h
 
 end TauCeti.Lie.CartanInvolution

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.RealOrder
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.Multiplicative
 import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol.InvariantWeight
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.EquivariantIndex.DimensionZero
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Equivariant
 import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Invariant
@@ -18,12 +19,12 @@ import TauCeti.LinearAlgebra.LinearMap.Segment
 /-!
 # Multiplicativity of the equivariant index for elliptic operators of any real orders
 
-Let compact Lie groups `G` and `H` act smoothly on compact manifolds `M₁` and `M₂`, not both of
-dimension `0`, and on Hermitian bundles `E₀`, `E₁` over `M₁` and `F₀`, `F₁` over `M₂` with smooth
-metrics. Let `P : Γ(E₀) → Γ(E₁)` and `Q : Γ(F₀) → Γ(F₁)` be equivariant elliptic classical
-pseudodifferential operators of real orders `m₁` and `m₂`, and let `R` be an equivariant elliptic
-operator of real order `m` on `M₁ × M₂` with the principal symbol of the external product of `P` and
-`Q`, up to positive factors. This file proves
+Let compact Lie groups `G` and `H` act smoothly on compact manifolds `M₁` and `M₂`, and on Hermitian
+bundles `E₀`, `E₁` over `M₁` and `F₀`, `F₁` over `M₂` with smooth metrics. Let `P : Γ(E₀) → Γ(E₁)`
+and `Q : Γ(F₀) → Γ(F₁)` be equivariant elliptic classical pseudodifferential operators of real
+orders `m₁` and `m₂`, and let `R` be an equivariant elliptic operator of real order `m` on `M₁ × M₂`
+with the principal symbol of the external product of `P` and `Q`, up to positive factors. This file
+proves
 
 `ind_{G × H} R = ind_G P ⊠ ind_H Q`
 
@@ -53,6 +54,10 @@ symbol is a positive multiple of an external product is invariant under homotopi
 through bijective maps
 (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint`),
 `R` brought to order `1` has the equivariant index of `R'`.
+
+The comparison of `R` with `R'` needs `M₁ × M₂` to have positive dimension. In dimension `0` the
+equivariant index depends only on the bundles, and the formula holds for every equivariant `R`; see
+the file `DimensionZero.lean` in the parent directory.
 
 ## Main results
 
@@ -256,7 +261,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [MulAction G M₁]
   {hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ} {hνH : ∀ h : H, MeasurePreserving (h • ·) ν ν}
 
 -- Chart and frame data of the odd bundle `E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁`.
-variable [NeZero (n₁ + n₂)]
+variable
   [VectorBundle ℝ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
     (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁))]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
@@ -295,6 +300,7 @@ omit [SecondCountableTopology M₁] [MeasurableSpace M₁] [BorelSpace M₁] [Se
 operator `R` of order `1` whose principal symbol is their cut-off external product, for some
 invariant smooth homogeneous functions in the ratios of the cutoffs. -/
 private theorem exists_invariant_and_sectionClassicalPrincipalSymbol_eq_externalProduct
+    [NeZero (n₁ + n₂)]
     (hΦ₀ : Φ₀.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n₁) ∞)
     (hΦ₁ : Φ₁.IsContMDiff IG 𝓘(ℝ, CoordinateSpace n₁) ∞)
     (hΨ₀ : Ψ₀.IsContMDiff IH 𝓘(ℝ, CoordinateSpace n₂) ∞)
@@ -441,6 +447,10 @@ private theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor
           hQH
           (hΨ₀.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)
           (hΨ₁.continuous_lpSectionRepresentation_apply hνH ENNReal.ofNat_ne_top)) := by
+  rcases eq_or_ne (n₁ + n₂) 0 with hn | hn
+  · exact hPe.sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_dim_eq_zero hn
+      zero_le_one zero_le_one zero_le_one _ _ _ _ hP _ hPG hQ hQe _ hQH hR hRe _ hRG
+  have : NeZero (n₁ + n₂) := ⟨hn⟩
   -- The external product `R'` of `P` and `Q`, of order `1`.
   obtain ⟨q₁', q₂', R', hR', hR'e, hR'G, hq₁', hq₂', hq₁'pos, hq₂'pos, hq₁'G, hq₂'G, hR'A⟩ :=
     hPe.exists_invariant_and_sectionClassicalPrincipalSymbol_eq_externalProduct hΦ₀ hΦ₁ hΨ₀ hΨ₁
@@ -488,7 +498,7 @@ variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedS
 
 -- The real smooth structures of the orthogonal sums are hypotheses, as in the theorem for orders
 -- `≥ 0` applied below.
-variable [NeZero (n₁ + n₂)]
+variable
   [VectorBundle ℝ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
     (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))]
   [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
@@ -731,12 +741,11 @@ private theorem sectionEquivariantIndex_eq_contRepRingExternalTensor_of_bijectiv
       hR₀G fun p ζ hζ ↦ by rw [hσR₀ p ζ hζ, hRA p ζ hζ, smul_smul, Complex.ofReal_mul]
 
 /-- **The equivariant index is multiplicative for elliptic operators of any real orders.** Let
-compact Lie groups `G` and `H` act smoothly on compact manifolds `M₁` and `M₂`, not both of
-dimension `0` (`n₁ + n₂ > 0`), and smoothly by fibrewise linear isometries
-(`TauCeti.IsometricBundleAction.IsContMDiff`) on Hermitian bundles `E₀`, `E₁` over `M₁` and `F₀`,
-`F₁` over `M₂` with smooth metrics. Let `P : Γ(E₀) → Γ(E₁)` be a `G`-equivariant elliptic classical
-pseudodifferential operator of real order `m₁`, and `Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant one of
-real order `m₂`. Let
+compact Lie groups `G` and `H` act smoothly on compact manifolds `M₁` and `M₂`, and smoothly by
+fibrewise linear isometries (`TauCeti.IsometricBundleAction.IsContMDiff`) on Hermitian bundles `E₀`,
+`E₁` over `M₁` and `F₀`, `F₁` over `M₂` with smooth metrics. Let `P : Γ(E₀) → Γ(E₁)` be a
+`G`-equivariant elliptic classical pseudodifferential operator of real order `m₁`, and
+`Q : Γ(F₀) → Γ(F₁)` an `H`-equivariant one of real order `m₂`. Let
 
 `R : Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁) → Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)`
 

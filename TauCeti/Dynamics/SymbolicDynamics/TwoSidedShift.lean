@@ -21,6 +21,8 @@ registered as a global instance.
 
 ## Main results
 
+* `SymbolicDynamics.FullShift.exists_forall_natAbs_le_mem_of_isOpen`: an open set contains, with
+  `x`, every sequence that agrees with `x` at the indices `|i| ≤ m`, for some `m`.
 * `SymbolicDynamics.FullShift.isEmbedding_fold`: folding a two-sided sequence at `0` is an
   embedding into the sequences of pairs. The metric is pulled back along it.
 * `SymbolicDynamics.FullShift.dist_twoSided_le_iff`: `dist x y ≤ (1/2)^n` exactly when `x` and `y`
@@ -54,6 +56,14 @@ theorem isEmbedding_fold :
       fun_prop
     · simp only [g, hi, ↓reduceIte]
       fun_prop
+
+/-- An open set of two-sided sequences contains, with `x`, every sequence that agrees with `x` at
+the indices `|i| ≤ m`, for some `m`. -/
+theorem exists_forall_natAbs_le_mem_of_isOpen {U : Set (ℤ → A)} (hU : IsOpen U) {x : ℤ → A}
+    (hx : x ∈ U) : ∃ m : ℕ, ∀ z : ℤ → A, (∀ i : ℤ, i.natAbs ≤ m → z i = x i) → z ∈ U := by
+  obtain ⟨I, u, hu, hIU⟩ := isOpen_pi_iff.1 hU x hx
+  exact ⟨I.sup Int.natAbs, fun z hz ↦ hIU fun i hi ↦
+    (hz i (Finset.le_sup (f := Int.natAbs) hi)).symm ▸ (hu i hi).2⟩
 
 variable [DiscreteTopology A]
 

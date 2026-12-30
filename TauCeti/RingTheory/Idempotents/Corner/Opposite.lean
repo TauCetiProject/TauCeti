@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Opposite
+public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Corners in the opposite ring
@@ -23,6 +25,7 @@ For an idempotent `e` of an `R`-algebra `A`, `op e` is an idempotent of `Aᵐᵒ
 
 ## Main results
 
+* `IsIdempotentElem.isLocalRing_corner_op`: a local corner remains local in the opposite semiring.
 * `IsIdempotentElem.isNoetherianRing_corner_mulOpposite`: the corner of a right Noetherian
   semiring at any idempotent is right Noetherian.
 -/
@@ -102,6 +105,11 @@ theorem cornerAlgEquivToOpposite_compress (x : A) :
   simp [val_compress, h, mul_assoc]
 
 end Restriction
+
+/-- A local corner remains local in the opposite semiring. -/
+theorem isLocalRing_corner_op (he : IsIdempotentElem e) [IsLocalRing he.Corner] :
+    IsLocalRing he.op.Corner :=
+  (he.cornerOpAlgEquiv ℕ he.op).symm.toRingEquiv.isLocalRing
 
 /-- The corner of a right Noetherian semiring at any idempotent is right Noetherian. -/
 theorem isNoetherianRing_corner_mulOpposite {A : Type*} [Semiring A] {e : A}

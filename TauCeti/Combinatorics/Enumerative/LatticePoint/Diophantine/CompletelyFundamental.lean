@@ -38,6 +38,10 @@ they generate `E_Φ` up to saturation.
 
 ## Main statements
 
+* `TauCeti.IsCompletelyFundamental.anti`: a completely fundamental element of a set is completely
+  fundamental in every subset that contains it.
+* `TauCeti.isCompletelyFundamental_multiples_iff`: `v ≠ 0` is the only completely fundamental
+  element of the submonoid of its multiples.
 * `TauCeti.isCompletelyFundamental_image_iff`: injective additive homomorphisms preserve and
   reflect completely fundamental elements.
 * `TauCeti.isCompletelyFundamental_addEquiv_apply_iff`: so do additive equivalences between
@@ -48,6 +52,8 @@ they generate `E_Φ` up to saturation.
   of `Φ` with nonnegative entries.
 * `Matrix.exists_eq_nsmul_of_isCompletelyFundamental`: a solution supported in the support of a
   completely fundamental solution `β` is a multiple of `β`.
+* `Matrix.eq_of_isCompletelyFundamental_of_support_subset`: distinct completely fundamental
+  solutions have incomparable supports.
 * `Matrix.finite_setOf_isCompletelyFundamental_solutionMonoid`: there are finitely many of them.
 * `Matrix.exists_isCompletelyFundamental_support_subset`: every nonzero solution has support
   containing that of a completely fundamental one.
@@ -77,6 +83,13 @@ structure IsCompletelyFundamental {M : Type*} [AddMonoid M] (F : Set M) (β : M)
   exists_eq_nsmul ⦃n : ℕ⦄ (hn : 0 < n) ⦃a a' : M⦄ (ha : a ∈ F) (ha' : a' ∈ F)
     (h : n • β = a + a') : ∃ i ≤ n, a = i • β ∧ a' = (n - i) • β
 
+/-- A completely fundamental element of a set is completely fundamental in every subset that
+contains it. -/
+theorem IsCompletelyFundamental.anti {M : Type*} [AddMonoid M] {F G : Set M} {β : M}
+    (hβ : IsCompletelyFundamental G β) (hFG : F ⊆ G) (hβF : β ∈ F) :
+    IsCompletelyFundamental F β :=
+  ⟨hβF, hβ.ne_zero, fun _ hn _ _ ha ha' h => hβ.exists_eq_nsmul hn (hFG ha) (hFG ha') h⟩
+
 /-- In a torsion-free additive monoid, a completely fundamental element of a submonoid is not a
 proper multiple of an element of the submonoid. -/
 theorem IsCompletelyFundamental.eq_one_of_eq_nsmul {M : Type*} [AddMonoid M]
@@ -91,6 +104,23 @@ theorem IsCompletelyFundamental.eq_one_of_eq_nsmul {M : Type*} [AddMonoid M]
   · rw [one_nsmul] at hi
     rw [hi, Nat.sub_self, zero_nsmul, nsmul_eq_zero_iff_left hβ.ne_zero] at hi'
     omega
+
+/-- In a torsion-free cancellative additive monoid, the only completely fundamental element of the
+submonoid of the multiples of `v ≠ 0` is `v`. -/
+@[simp]
+theorem isCompletelyFundamental_multiples_iff {M : Type*} [AddCancelMonoid M]
+    [IsAddTorsionFree M] {v β : M} (hv : v ≠ 0) :
+    IsCompletelyFundamental (AddSubmonoid.multiples v : Set M) β ↔ β = v := by
+  refine ⟨fun h => ?_, ?_⟩
+  · obtain ⟨k, rfl⟩ := (AddSubmonoid.mem_multiples_iff _ _).1 h.mem
+    rw [h.eq_one_of_eq_nsmul (AddSubmonoid.mem_multiples v) rfl, one_nsmul]
+  · rintro rfl
+    refine ⟨AddSubmonoid.mem_multiples β, hv, fun n _ a a' ha ha' h => ?_⟩
+    obtain ⟨i, rfl⟩ := (AddSubmonoid.mem_multiples_iff _ _).1 ha
+    obtain ⟨j, rfl⟩ := (AddSubmonoid.mem_multiples_iff _ _).1 ha'
+    obtain rfl : n = i + j :=
+      IsAddTorsionFree.nsmul_left_injective hv (h.trans (add_nsmul β i j).symm)
+    exact ⟨i, Nat.le_add_right i j, rfl, by rw [Nat.add_sub_cancel_left]⟩
 
 section Map
 
@@ -274,6 +304,15 @@ theorem exists_eq_nsmul_of_isCompletelyFundamental {β a : ι → ℕ}
     (ha : a ∈ Φ.solutionMonoid) (hsupp : support a ⊆ support β) : ∃ i : ℕ, a = i • β :=
   exists_eq_nsmul_of_natCast_mem_circuits
     (isCompletelyFundamental_solutionMonoid_iff_natCast_mem_circuits.1 hβ) ha hsupp
+
+/-- Distinct completely fundamental solutions have incomparable supports. In particular, a
+completely fundamental solution is determined by its support. -/
+theorem eq_of_isCompletelyFundamental_of_support_subset {β γ : ι → ℕ}
+    (hβ : IsCompletelyFundamental (Φ.solutionMonoid : Set (ι → ℕ)) β)
+    (hγ : IsCompletelyFundamental (Φ.solutionMonoid : Set (ι → ℕ)) γ)
+    (hsupp : support γ ⊆ support β) : γ = β := by
+  obtain ⟨n, hn⟩ := exists_eq_nsmul_of_isCompletelyFundamental hβ hγ.mem hsupp
+  rwa [hγ.eq_one_of_eq_nsmul hβ.mem hn, one_nsmul] at hn
 
 /-- A solution monoid has only finitely many completely fundamental elements. -/
 theorem finite_setOf_isCompletelyFundamental_solutionMonoid (Φ : Matrix κ ι ℤ) :

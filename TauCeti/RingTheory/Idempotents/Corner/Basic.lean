@@ -10,6 +10,9 @@ public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Noetherian.Basic
 public import TauCeti.Algebra.Group.Idempotent
+import TauCeti.Algebra.Algebra.NonUnitalHom
+import TauCeti.Algebra.Exact.Basic
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RingTheory.Idempotents.Quotient.Kernel
 
 /-!
@@ -74,6 +77,8 @@ is `(1 - e)`.
   the corner `eAf` as `∃ y, e * y * f = x`, and its fixed-point characterization for idempotents.
 * `TauCeti.isProj_mulLeftRight_cornerSubmodule`: for idempotents `e` and `f`, the map
   `x ↦ e * x * f` is a projection onto `eAf`.
+* `NonUnitalAlgHom.cornerSubmoduleMap`: a nonunital algebra homomorphism restricts to a linear map
+  between the corresponding corner submodules, and the restriction is surjective when the map is.
 * `NonUnitalAlgHom.map_cornerSubmodule` and `AlgEquiv.map_cornerSubmodule`: a surjective
   homomorphism of nonunital algebras (in particular an algebra equivalence) maps `eAf` onto the
   corner between the images of `e` and `f`.
@@ -215,22 +220,49 @@ end Semiring
 
 end TauCeti
 
-/-- A surjective homomorphism of nonunital algebras `F` maps the corner `eAf` onto the corner
-between `F e` and `F f`. No idempotency is needed. -/
-theorem NonUnitalAlgHom.map_cornerSubmodule {k : Type*} [Semiring k] {A B : Type*}
-    [NonUnitalNonAssocSemiring A] [Module k A] [SMulCommClass k A A] [IsScalarTower k A A]
-    [NonUnitalNonAssocSemiring B] [Module k B] [SMulCommClass k B B] [IsScalarTower k B B]
-    (F : A →ₙₐ[k] B) (hF : Function.Surjective F) (e f : A) :
-    (TauCeti.cornerSubmodule k e f).map F.toLinearMap =
-      TauCeti.cornerSubmodule k (F e) (F f) := by
-  have h : F.toLinearMap ∘ₗ LinearMap.mulLeftRight k (e, f) =
-      LinearMap.mulLeftRight k (F e, F f) ∘ₗ F.toLinearMap := by
-    ext x
-    simp only [LinearMap.comp_apply, LinearMap.mulLeftRight_apply,
-      NonUnitalAlgHom.coe_toLinearMap, map_mul]
-  rw [TauCeti.cornerSubmodule_def, ← LinearMap.range_comp, h,
-    LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr hF),
-    TauCeti.cornerSubmodule_def]
+namespace NonUnitalAlgHom
+
+open TauCeti
+
+variable {k A B : Type*} [Semiring k]
+  [NonUnitalNonAssocSemiring A] [Module k A] [SMulCommClass k A A] [IsScalarTower k A A]
+  [NonUnitalNonAssocSemiring B] [Module k B] [SMulCommClass k B B] [IsScalarTower k B B]
+  (φ : A →ₙₐ[k] B) (e f : A)
+
+/-- A nonunital algebra homomorphism restricts to a linear map between corresponding corners. -/
+def cornerSubmoduleMap :
+    cornerSubmodule k e f →ₗ[k] cornerSubmodule k (φ e) (φ f) :=
+  φ.toLinearMap.restrict fun _ hx ↦ by
+    rw [cornerSubmodule_def] at hx ⊢
+    exact LinearMap.range_le_comap_range_of_comp_eq (φ.mulLeftRight_comp_toLinearMap e f).symm hx
+
+/-- On ambient elements the restricted corner map is the original algebra homomorphism. -/
+@[simp]
+theorem coe_cornerSubmoduleMap_apply (x : cornerSubmodule k e f) :
+    (φ.cornerSubmoduleMap e f x : B) = φ x := by
+  rw [cornerSubmoduleMap]
+  rfl
+
+/-- The kernel of the corner map is the ambient kernel restricted to the source corner. -/
+theorem ker_cornerSubmoduleMap :
+    LinearMap.ker (φ.cornerSubmoduleMap e f) =
+      (LinearMap.ker φ.toLinearMap).comap (cornerSubmodule k e f).subtype := by
+  rw [cornerSubmoduleMap, LinearMap.ker_restrict]
+
+variable {φ} in
+/-- A surjective homomorphism of nonunital algebras `φ` maps the corner `eAf` onto the corner
+between `φ e` and `φ f`. No idempotency is needed. -/
+theorem map_cornerSubmodule (hφ : Function.Surjective φ) :
+    (cornerSubmodule k e f).map φ.toLinearMap = cornerSubmodule k (φ e) (φ f) := by
+  rw [cornerSubmodule_def, cornerSubmodule_def]
+  exact LinearMap.map_range_eq_range_of_comp_eq _ hφ (φ.mulLeftRight_comp_toLinearMap e f)
+
+/-- A surjective nonunital algebra homomorphism is surjective on the corresponding corners. -/
+theorem cornerSubmoduleMap_surjective (hφ : Function.Surjective φ) :
+    Function.Surjective (φ.cornerSubmoduleMap e f) :=
+  (LinearMap.surjective_restrict_iff _).mpr (map_cornerSubmodule e f hφ)
+
+end NonUnitalAlgHom
 
 /-- An algebra equivalence `E` maps the corner `eAf` onto the corner between `E e` and `E f`. No
 idempotency is needed. -/
@@ -246,8 +278,7 @@ theorem AlgEquiv.map_cornerSubmodule {k : Type*} [Semiring k] {A B : Type*}
     simp only [LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_apply,
       NonUnitalAlgHom.coe_toLinearMap, NonUnitalAlgHom.coe_coe]
   rw [hE]
-  exact NonUnitalAlgHom.map_cornerSubmodule
-    (NonUnitalAlgHomClass.toNonUnitalAlgSemiHom E) E.surjective e f
+  exact NonUnitalAlgHom.map_cornerSubmodule e f E.surjective
 
 /-! ### The corner ring as an algebra -/
 

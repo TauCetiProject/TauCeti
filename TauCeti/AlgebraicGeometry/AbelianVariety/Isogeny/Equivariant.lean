@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Equivariant
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Coefficient
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
 
 /-!
@@ -30,8 +29,14 @@ Equivariant isogeny is an equivalence relation on actions. It is the relation up
 abelian variety of `GL₂`-type is compared with a power of an abelian variety of `GL₂`-type over a
 subfield, in Ribet's definition of primitive abelian varieties of `GL₂`-type.
 
+An isogeny `f : A ⟶ B` intertwines a rational endomorphism `α` of `A` exactly with its image under
+the algebra equivalence `End⁰(A) ≃ End⁰(B)` that `f` induces
+(`AbelianVariety.IsIsogeny.intertwines_iff_end0AlgEquiv_eq`).
+
 ## Main declarations
 
+* `AbelianVariety.IsIsogeny.intertwines_iff_end0AlgEquiv_eq`: an isogeny intertwines `α` and `β`
+  exactly when `AbelianVariety.IsIsogeny.end0AlgEquiv` takes `α` to `β`.
 * `AbelianVariety.EquivariantlyIsogenous ιA ιB`: some rational isomorphism intertwines `ιA`
   and `ιB`.
 * `AbelianVariety.EquivariantlyIsogenous.refl`, `.symm` and `.trans`: it is an equivalence
@@ -62,6 +67,15 @@ universe u w
 variable {K : Type u} [Field K] {A B C : AbelianVariety K}
 
 open CoefficientHom
+
+/-- An isogeny `f` intertwines a rational endomorphism `α` of its source with `β` exactly when `β`
+is the image of `α` under `AbelianVariety.IsIsogeny.end0AlgEquiv`: with rational coefficients,
+`hf.end0AlgEquiv α` is the unique `β` with `α ≫ f = f ≫ β`. -/
+theorem IsIsogeny.intertwines_iff_end0AlgEquiv_eq {f : A ⟶ B} (hf : IsIsogeny f) {α : End0 A}
+    {β : End0 B} : Intertwines (ofHom ℚ f) α β ↔ hf.end0AlgEquiv α = β := by
+  have := hf.isIso_coefficientFunctor_map ℚ
+  rw [hf.end0AlgEquiv_def, ← homLinearEquiv_coefficientIso_hom ℚ f]
+  exact intertwines_iff_coefficientEndAlgEquiv_eq _
 
 variable {E : Type w} [Semiring E] [Algebra ℚ E]
 
