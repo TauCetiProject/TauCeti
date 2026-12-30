@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.GroupTheory.Index
 
 /-!
 # Crossed cocycles and their gauge action
@@ -64,6 +65,8 @@ Related files:
 
 ## Main results
 
+* `TauCeti.CrossedCocycle.finiteIndex_ker_iff`: the kernel has finite index exactly when the crossed
+  cocycle takes finitely many values.
 * `TauCeti.CrossedCocycle.action_apply_eq_pow_of_mul_eq_pow_mul`: the tame relation, for commutative
   values.
 * `TauCeti.CrossedCocycle.map_smul`: change of coefficients commutes with gauge.
@@ -162,6 +165,22 @@ def ker {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α) 
 theorem mem_ker {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} {c : CrossedCocycle α}
     {γ : Γ} : γ ∈ c.ker ↔ c γ = 1 :=
   Iff.rfl
+
+/-- Two elements are in the same left coset of the kernel of a crossed cocycle exactly when it takes
+the same value at them. -/
+theorem inv_mul_mem_ker_iff {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    {γ δ : Γ} : γ⁻¹ * δ ∈ c.ker ↔ c γ = c δ := by
+  rw [mem_ker, c.apply_mul, c.apply_inv, ← map_mul, EmbeddingLike.map_eq_one_iff, inv_mul_eq_one]
+
+/-- The kernel of a crossed cocycle has finite index exactly when the crossed cocycle takes finitely
+many values. -/
+theorem finiteIndex_ker_iff {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} {c : CrossedCocycle α} :
+    c.ker.FiniteIndex ↔ (Set.range c).Finite := by
+  have h : QuotientGroup.leftRel c.ker = Setoid.ker c := Setoid.ext fun _ _ ↦ by
+    rw [QuotientGroup.leftRel_apply, c.inv_mul_mem_ker_iff, Setoid.ker_def]
+  rw [Subgroup.finiteIndex_iff_finite_quotient, ← Set.finite_coe_iff]
+  exact ((Quotient.congrRight (Setoid.ext_iff.1 h)).trans
+    (Setoid.quotientKerEquivRange c)).finite_iff
 
 /-- **The tame relation for commutative values.** Let `F * τ = τ ^ q * F` and let `τ` act
 trivially. Then the action of `F` on the value at `τ` is the `q`-th power. For the trivial action
