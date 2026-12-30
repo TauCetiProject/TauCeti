@@ -270,6 +270,23 @@ theorem eLpNorm_restrict_iUnion_of_directed {ι ε' : Type*} [Countable ι] [Top
   rw [eLpNorm_eq_eLpNorm' hp0 hp (aestronglyMeasurable_iUnion_iff.1 hf i),
     eLpNorm'_eq_lintegral_eNorm]
 
+/-- A scaled comparison of Lᵖ seminorms on every finite-measure set measurable in a
+sub-σ-algebra holds globally if the measure is σ-finite on that sub-σ-algebra. -/
+theorem eLpNorm_le_mul_of_forall_restrict_le {m' : MeasurableSpace α} (hm : m' ≤ m)
+    [SigmaFinite (μ.trim hm)] {E F : Type*} [TopologicalSpace E] [ENorm E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [TopologicalSpace F] [ENorm F]
+    {f : α → E} {g : α → F} {c : ℝ≥0∞}
+    (h : ∀ s, MeasurableSet[m'] s → μ s ≠ ∞ →
+      eLpNorm f p (μ.restrict s) ≤ c * eLpNorm g p (μ.restrict s)) :
+    eLpNorm f p μ ≤ c * eLpNorm g p μ := by
+  have he := eLpNorm_restrict_iUnion_of_directed (μ := μ) (p := p) f
+    (monotone_spanningSets (μ.trim hm)).directed_le
+  rw [iUnion_spanningSets, Measure.restrict_univ] at he
+  rw [he]
+  exact iSup_le fun i ↦ (h _ (measurableSet_spanningSets _ i)
+    (measure_spanningSets_trim_lt_top hm μ i).ne).trans
+      (mul_le_mul_right (eLpNorm_mono_measure g Measure.restrict_le_self) c)
+
 /-- **Subadditivity of `lpNorm` over a finite cover.** For `1 ≤ p`, the `Lᵖ` norm of `f` on a set
 covered by the sets `s i`, `i ∈ t`, is at most the sum of its `Lᵖ` norms on the pieces, provided
 `f` is in `Lᵖ` on each piece. -/

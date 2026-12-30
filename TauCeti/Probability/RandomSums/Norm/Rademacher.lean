@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 public import TauCeti.Probability.Distributions.Rademacher.Realization
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 
 /-!
@@ -38,10 +39,8 @@ theorem rademacherELpNorm_le_mul_of_ae_lawNorm_le {ι κ Ω E Y : Type*}
     rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ hd]
   simp_rw [eLpNorm_sum_units_smul_eq_lawNorm_rademacherMeasure]
   refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p ?_ (by simpa only [eNorm_eq_self] using h)
-  have hm := Measure.measurable_lawNorm_apply (ν := rademacherMeasure) (s := p)
-    (f := fun i ↦ (he i).mk (e i)) (fun i ↦ (he i).stronglyMeasurable_mk)
-  apply hm.aestronglyMeasurable.congr
-  filter_upwards [ae_all_iff.2 fun i ↦ (he i).ae_eq_mk] with ω hω
-  simp only [hω]
+  borelize (κ → Y)
+  exact ((Measure.lowerSemicontinuous_lawNorm rademacherMeasure p).measurable.comp_aemeasurable
+    (AEStronglyMeasurable.of_eval (f := fun ω i ↦ e i ω) he).aemeasurable).aestronglyMeasurable
 
 end TauCeti

@@ -9,10 +9,10 @@ public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Symmetrization
 public import TauCeti.Probability.Martingale.Transform.Predictable
 public import TauCeti.Probability.RandomSums.Norm.Rademacher
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Martingale.Difference.Adapted
 import TauCeti.Probability.RandomSums.Norm.Realification
 import TauCeti.Probability.RandomSums.UnitRandomization
-import Mathlib.Probability.ConditionalProbability
 
 /-!
 # Predictable contractions via randomized martingale bounds
@@ -46,18 +46,6 @@ variable {E Y Ω : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSp
   {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℕ m}
   {f : ℕ → Ω → E} {g : ℕ → Ω → Y} {p K : ℝ≥0∞} {A B : ℝ≥0} {n k : ℕ}
 
--- Stop before passing to an ordinary martingale, since later levels may not be integrable.
-private theorem exists_martingale_eq_jumps [SigmaFiniteFiltration μ F]
-    (hf : MartingaleOnCover f F μ) (hfn : Integrable (f n) μ) :
-    ∃ u, Martingale u F μ ∧ u n = f n ∧ ∀ i : Fin (n + 1), jumpDiff u i = jumpDiff f i := by
-  refine ⟨fun j ↦ f (min j n), (hf.min_const n).martingale_of_forall_exists_le_integrable
-    (fun j ↦ ⟨max j n, le_max_left .., by
-      simpa only [min_eq_right (le_max_right j n)] using hfn⟩),
-    by simp only [min_self], fun i ↦ ?_⟩
-  ext ω
-  simp only [jumpDiff_def, min_eq_left (show i.val ≤ n by omega),
-    min_eq_left (show i.val - 1 ≤ n by omega)]
-
 private theorem RandomBound.compare_jumps_of_probability [IsProbabilityMeasure μ]
     (hA : RandomBound E true p A) (hB : RandomBound Y false p B)
     (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
@@ -75,7 +63,7 @@ private theorem RandomBound.compare_jumps_of_probability [IsProbabilityMeasure �
       rw [ht, ENNReal.mul_top (zero_lt_one.trans_le (hA.one_le hp₀)).ne']
       exact le_top
     have hfn := (memLp_iff_eLpNorm_of_ne_zero hp₀).mpr (lt_top_iff_ne_top.mpr ht)
-    obtain ⟨u, hu, hun, hju⟩ := exists_martingale_eq_jumps hf (hfn.integrable hp)
+    obtain ⟨u, hu, hun, hju⟩ := hf.exists_martingale_eq_jumpDiff (hfn.integrable hp)
     simpa only [hun, hju, ite_true] using
       hA.with_initial_value hu hp htop (n := n) (by rwa [hun])
   have hj (i : Fin (k + 1)) : AEStronglyMeasurable (jumpDiff g i) μ :=
@@ -98,7 +86,7 @@ private theorem RandomBound.compare_jumps_of_probability [IsProbabilityMeasure �
     exact (memLp_iff_eLpNorm_of_ne_zero hp₀).mpr (hi.trans_lt (lt_top_iff_ne_top.mpr ht))
   have hgk : MemLp (g k) p μ := by
     simpa only [sum_jumpDiff] using memLp_finsetSum Finset.univ (fun i _ ↦ hmem i)
-  obtain ⟨u, hu, huk, hju⟩ := exists_martingale_eq_jumps hg (hgk.integrable hp)
+  obtain ⟨u, hu, huk, hju⟩ := hg.exists_martingale_eq_jumpDiff (hgk.integrable hp)
   simpa only [huk, hju, Bool.false_eq_true, ite_false] using
     hB.with_initial_value hu hp htop (n := k) (by rwa [huk])
 
@@ -113,28 +101,17 @@ theorem RandomBound.eLpNorm_le_of_lawNorm_jumpDiff_le [SigmaFinite (μ.trim (F.l
     (h : ∀ᵐ ω ∂μ, rademacherMeasure.lawNorm p (fun i : Fin (k + 1) ↦ jumpDiff g i ω) ≤
       K * rademacherMeasure.lawNorm p (fun i : Fin (n + 1) ↦ jumpDiff f i ω)) :
     eLpNorm (g k) p μ ≤ B * K * A * eLpNorm (f n) p μ := by
-  let S := disjointed (spanningSets (μ.trim (F.le 0)))
-  have hs (i : ℕ) : MeasurableSet[F 0] (S i) :=
-    MeasurableSet.disjointed (fun j ↦ measurableSet_spanningSets _ j) i
-  have hμ : μ = Measure.sum fun i ↦ μ.restrict (S i) := by
-    rw [← Measure.restrict_iUnion (disjoint_disjointed _) fun i ↦ F.le 0 _ (hs i),
-      iUnion_disjointed, iUnion_spanningSets, Measure.restrict_univ]
-  rw [hμ]
-  refine eLpNorm_sum_measure_le_mul_of_forall_le _ fun i ↦ ?_
-  by_cases hzero : μ (S i) = 0
+  refine eLpNorm_le_mul_of_forall_restrict_le (F.le 0) fun S hS₀ hfin ↦ ?_
+  by_cases hzero : μ S = 0
   · simp [Measure.restrict_eq_zero.mpr hzero]
-  have hfin : μ (S i) ≠ ∞ :=
-    ((measure_mono (disjointed_subset _ i)).trans_lt
-      (measure_spanningSets_trim_lt_top (F.le 0) μ i)).ne
   have := cond_isProbabilityMeasure_of_finite hzero hfin
-  have hS (j : ℕ) : MeasurableSet[F j] (S i) := F.mono j.zero_le _ (hs i)
+  have hS (j : ℕ) : MeasurableSet[F j] S := F.mono j.zero_le _ hS₀
   have hc := ENNReal.inv_ne_top.mpr hzero
-  have ht := hA.compare_jumps_of_probability (μ := μ[|S i]) hB
+  have ht := hA.compare_jumps_of_probability (μ := μ[|S]) hB
     ((hf.restrict hS).smul_measure hc) ((hg.restrict hS).smul_measure hc)
     hp htop (cond_absolutelyContinuous.ae_le h)
-  have he : μ.restrict (S i) = μ (S i) • μ[|S i] := by
-    rw [ProbabilityTheory.cond, smul_smul, ENNReal.mul_inv_cancel hzero hfin, one_smul]
-  rw [he, eLpNorm_smul_measure_of_ne_zero hzero, eLpNorm_smul_measure_of_ne_zero hzero,
+  rw [← measure_smul_cond hfin, eLpNorm_smul_measure_of_ne_zero hzero,
+    eLpNorm_smul_measure_of_ne_zero hzero,
     smul_eq_mul, smul_eq_mul, mul_left_comm ((B : ℝ≥0∞) * K * A)]
   exact mul_le_mul_right (by simpa only [mul_assoc] using ht) _
 
@@ -148,20 +125,12 @@ private theorem RandomBound.scalarTransform_le_of_contraction {𝕜 : Type*} [RC
     (hc : ∀ (x : Fin (n + 1) → E) (z : Fin (n + 1) → 𝕜), (∀ i, ‖z i‖ ≤ 1) →
       rademacherMeasure.lawNorm p (fun i ↦ z i • x i) ≤ K * rademacherMeasure.lawNorm p x) :
     eLpNorm (scalarTransform v f n) p μ ≤ B * K * A * eLpNorm (f n) p μ := by
-  let w (j : ℕ) := if hj : j ≤ n then (hv j hj).mk (v j) else 0
-  have hw (j : ℕ) : StronglyMeasurable[F (j - 1)] (w j) := by
-    unfold w
-    split
-    · rename_i hj
-      exact (hv j hj).stronglyMeasurable_mk
-    · exact stronglyMeasurable_zero
-  have heq (j : ℕ) (hj : j ≤ n) : v j =ᵐ[μ] w j := by
-    simpa only [w, dite_eq_left hj] using (hv j hj).ae_eq_mk
+  obtain ⟨w, hw, heq, hw₀⟩ := exists_predictable_coefficients_ae_eq hv
   have hunit (j : ℕ) : ∀ᵐ ω ∂μ, ‖w j ω‖ ≤ 1 := by
     by_cases hj : j ≤ n
     · filter_upwards [heq j hj, hbound j hj] with ω he hb
       rwa [← he]
-    · simp [w, hj]
+    · simp [hw₀ j (lt_of_not_ge hj)]
   rw [eLpNorm_congr_ae (scalarTransform_congr_coeff_ae f heq)]
   have hg := hf.scalarTransform hw fun j ↦ memLp_top_of_bound
     ((hw _).mono (F.le _)).aestronglyMeasurable 1 (hunit (j + 1))
