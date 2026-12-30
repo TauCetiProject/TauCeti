@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 public import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedHallInner
-import Mathlib.RingTheory.Localization.AtPrime.Basic
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Nondegenerate.Basic
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Orthogonalizing the monomial symmetric functions along the dominance order
@@ -132,11 +132,7 @@ theorem dominanceGramDet_inv_one_sub_pow_ne_zero {k : Type*} [Field k] [CharZero
   have hcι (r : ℕ) (hr : 0 < r) : ι (c r) = (1 - t ^ r)⁻¹ :=
     eq_inv_of_mul_eq_one_right (by simpa [ι, s] using congrArg ι (hc r hr))
   have hcε (r : ℕ) (hr : 0 < r) : ε (c r) = 1 := by simpa [ε, s, hr.ne'] using congrArg ε (hc r hr)
-  have hι : Function.Injective ι := by
-    refine (IsLocalization.lift_injective_iff _).2 fun x y ↦ ?_
-    rw [(IsLocalization.injective (Localization P)
-      (Ideal.primeCompl_le_nonZeroDivisors (RingHom.ker (evalRingHom (0 : ℚ))))).eq_iff]
-    exact hinj.eq_iff.symm
+  have hι : Function.Injective ι := IsLocalization.lift_injective_of_injective _ hinj
   rw [← dominanceGramDet_congr hcι, ← RingHom.map_dominanceGramDet, map_ne_zero_iff ι hι]
   refine fun h ↦ dominanceGramDet_ne_zero_of_anisotropic (c := fun r ↦ ε (c r))
     (posDef_toQuadraticMap_weightedHallInner fun r hr ↦ by simp [hcε r hr]).anisotropic lam ?_

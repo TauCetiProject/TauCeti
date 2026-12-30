@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.Macdonald.SelfAdjoint
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Eigenpolynomial
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Stable
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Matrix.Triangular.Eigenvector

@@ -33,7 +33,7 @@ linear system, and they are regular wherever the scalar product is and the deter
 system does not vanish.
 
 As in `TauCeti.Macdonald.exists_map_eq_and_map_eq_schurPoly`, a specialization is given by two ring
-homomorphisms: `φ : A →+* K`, to the field over which the generic `P_λ` is considered, and a local
+homomorphisms: `φ : A →+* K`, to the domain over which the generic `P_λ` is considered, and a local
 homomorphism `ψ : A →+* k` to a field, which means that every element of `A` with nonzero image
 under `ψ` is a unit. Regularity is the existence of a symmetric function over `A` that `φ` maps to
 `P_λ`, and `ψ` maps it to the value. In the case `q = 0` over `ℚ(q, t)`, the ring `A` is the
@@ -43,9 +43,10 @@ the evaluation at `q = 0` with values in `ℚ(t)`.
 ## Main results
 
 In all of them the parameter `t`, or the element of `A` that specializes to it, is a unit, the
-eigenvalues of `D_n^1` at the generic parameters are assumed to separate `λ` from the partitions
-that it strictly dominates, and the coefficient field has characteristic zero. In the last three
-results this is a condition on the target `k` of `ψ`, and it follows for `K`.
+eigenvalues of `D_n^1` at the generic parameters are assumed to separate `λ` by units from the
+partitions that it strictly dominates, and the coefficients have characteristic zero. In the first
+result the coefficients form a field. In the last three `K` is any integral domain, and the
+characteristic is a condition on the target `k` of `ψ`, from which it follows for `K`.
 
 * `TauCeti.Macdonald.isDominanceOrthogonal_stableMacdonaldP`: when `t ≠ 0` is not a root of
   unity, `P_λ` is orthogonal to `m_μ` for every `μ` strictly dominated by `λ`.
@@ -71,14 +72,14 @@ open DirectSum TauCeti.SymmetricFunction
 
 namespace TauCeti.Macdonald
 
-variable {n : ℕ} {K : Type*} [Field K]
+variable {n : ℕ}
 
 /-- **`P_λ` is orthogonal to the lower monomial symmetric functions**: over a field of
 characteristic zero in which `t` is not a root of unity, if the eigenvalues of `D_n^1` separate `λ`
 from the partitions that it strictly dominates, then `P_λ = m_λ + ∑_{μ ◁ λ} c_{λμ} m_μ` satisfies
 `⟨P_λ, m_μ⟩_(q,t) = 0` for every `μ` strictly dominated by `λ`. Nothing is assumed about the
 eigenvalues at two partitions different from `λ`. -/
-theorem isDominanceOrthogonal_stableMacdonaldP [CharZero K] {q : K} {t : Kˣ}
+theorem isDominanceOrthogonal_stableMacdonaldP {K : Type*} [Field K] [CharZero K] {q : K} {t : Kˣ}
     (ht : ∀ r, 0 < r → (t : K) ^ r ≠ 1) {lam : n.Partition}
     (hsep : ∀ ν, lam.StrictlyDominates ν →
       IsUnit (eigenvalue q (t : K) n 1 lam - eigenvalue q (t : K) n 1 ν)) :
@@ -114,16 +115,17 @@ theorem isDominanceOrthogonal_stableMacdonaldP [CharZero K] {q : K} {t : Kˣ}
 
 section Specialization
 
-variable {A k : Type*} [CommRing A] [Field k]
+variable {A K k : Type*} [CommRing A] [CommRing K] [IsDomain K] [Field k]
 
 /-- **Regularity of `P_λ` where the Gram determinant is nonzero.** Let `q` and `t` be elements of a
-ring `A`, with `t` a unit, and let `φ : A →+* K` and `ψ : A →+* k` be homomorphisms to fields, with
-`ψ` local and `k` of characteristic zero. Suppose that `ψ t` is not a root of unity and that the
-Gram determinant of the `m_μ`, `μ` strictly dominated by `λ`, for the `(ψ q, ψ t)`-scalar product is
-nonzero. If the eigenvalues of `D_n^1` with parameters `φ q, φ t` separate `λ` from the partitions
-that it strictly dominates, then `P_λ(φ q, φ t)` is the image of a symmetric function over `A`,
-which `ψ` maps to the dominance-orthogonal symmetric function at `λ` for the `(ψ q, ψ t)`-scalar
-product. The latter is unique, by `TauCeti.SymmetricFunction.existsUnique_isDominanceOrthogonal`. -/
+ring `A`, with `t` a unit, let `φ : A →+* K` be a homomorphism to an integral domain, and let
+`ψ : A →+* k` be a local homomorphism to a field of characteristic zero. Suppose that `ψ t` is not a
+root of unity and that the Gram determinant of the `m_μ`, `μ` strictly dominated by `λ`, for the
+`(ψ q, ψ t)`-scalar product is nonzero. If the eigenvalues of `D_n^1` with parameters `φ q, φ t`
+separate `λ` by units from the partitions that it strictly dominates, then `P_λ(φ q, φ t)` is the
+image of a symmetric function over `A`, which `ψ` maps to the dominance-orthogonal symmetric
+function at `λ` for the `(ψ q, ψ t)`-scalar product. The latter is unique, by
+`TauCeti.SymmetricFunction.existsUnique_isDominanceOrthogonal`. -/
 theorem exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal [CharZero k] (φ : A →+* K)
     (ψ : A →+* k) [IsLocalHom ψ] {q : A} {t : Aˣ} (ht : ∀ r, 0 < r → ψ t ^ r ≠ 1)
     {lam : n.Partition}
@@ -137,37 +139,47 @@ theorem exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal [CharZero k] (�
   -- The nonzero integers are units of `A`, since `ψ` is local.
   obtain ⟨_⟩ := nonempty_algebra_of_isUnit_natCast_succ (R := A) fun m ↦
     isUnit_of_map_unit ψ _ (IsUnit.mk0 _ (by simpa using Nat.cast_add_one_ne_zero (R := k) m))
-  have : CharZero K := charZero_of_injective_ringHom (φ.comp (algebraMap ℚ A)).injective
-  -- So are the `1 - tʳ`, hence the weights `(1 - qʳ) / (1 - tʳ)` come from elements `c r` of `A`.
+  -- We compare over the fraction field of `K`, which contains the weights `(1 - qʳ) / (1 - tʳ)`.
+  let j := algebraMap K (FractionRing K)
+  let φ' := j.comp φ
+  have : CharZero (FractionRing K) :=
+    charZero_of_injective_ringHom (φ'.comp (algebraMap ℚ A)).injective
+  -- The `1 - tʳ` are units of `A` too, so the weights come from elements `c r` of `A`.
   have hunit (r : ℕ) (hr : 0 < r) : IsUnit (1 - (t : A) ^ r) :=
     isUnit_of_map_unit ψ _ (IsUnit.mk0 _ (by simpa [sub_ne_zero] using (ht r hr).symm))
-  have htφ (r : ℕ) (hr : 0 < r) : φ t ^ r ≠ 1 := fun h ↦
-    ((hunit r hr).map φ).ne_zero (by simp [h])
+  have htφ (r : ℕ) (hr : 0 < r) : φ' t ^ r ≠ 1 := fun h ↦
+    ((hunit r hr).map φ').ne_zero (by simp [h])
   choose! c hc using fun r hr ↦
     exists_eq_mul_left_of_dvd ((hunit r hr).dvd (a := 1 - q ^ r))
   have hcφ (r : ℕ) (hr : 0 < r) :=
-    φ.map_eq_one_sub_pow_div_one_sub_pow (hc r hr).symm (htφ r hr)
+    φ'.map_eq_one_sub_pow_div_one_sub_pow (hc r hr).symm (htφ r hr)
   have hcψ (r : ℕ) (hr : 0 < r) := ψ.map_eq_one_sub_pow_div_one_sub_pow (hc r hr).symm (ht r hr)
   have hDA : IsUnit (dominanceGramDet c lam) := isUnit_of_map_unit ψ _ <| by
     rw [ψ.map_dominanceGramDet, dominanceGramDet_congr hcψ]
     exact hD.isUnit
   obtain ⟨f, hf, -⟩ := existsUnique_isDominanceOrthogonal hDA
   refine ⟨f, ?_, (hf.map ψ).congr hcψ⟩
-  have hP : IsDominanceOrthogonal (fun r ↦ (1 - φ q ^ r) / (1 - φ t ^ r)) lam
-      (stableMacdonaldP (φ q) (Units.map φ t) lam) := by
-    simpa using isDominanceOrthogonal_stableMacdonaldP (t := Units.map (φ : A →* K) t)
-      (by simpa using htφ) (by simpa using hsep)
-  refine (existsUnique_isDominanceOrthogonal ?_).unique ((hf.map φ).congr hcφ) hP
-  rw [← dominanceGramDet_congr hcφ, ← φ.map_dominanceGramDet]
-  exact hDA.map φ
+  have hT : Units.map (j : K →* FractionRing K) (Units.map (φ : A →* K) t) =
+      Units.map (φ' : A →* FractionRing K) t := Units.ext (by simp [φ'])
+  have hP : IsDominanceOrthogonal (fun r ↦ (1 - φ' q ^ r) / (1 - φ' t ^ r)) lam
+      (stableMacdonaldP (φ' q) (Units.map φ' t) lam) := by
+    simpa using isDominanceOrthogonal_stableMacdonaldP
+      (t := Units.map (φ' : A →* FractionRing K) t) (by simpa using htφ)
+      fun ν hν ↦ by simpa [φ'] using (hsep ν hν).map j
+  apply stableSymmetricMap_injective j (IsFractionRing.injective K (FractionRing K))
+  rw [stableSymmetricMap_stableSymmetricMap, stableSymmetricMap_stableMacdonaldP hsep, hT,
+    ← RingHom.comp_apply]
+  refine (existsUnique_isDominanceOrthogonal ?_).unique ((hf.map φ').congr hcφ) hP
+  rw [← dominanceGramDet_congr hcφ, ← φ'.map_dominanceGramDet]
+  exact hDA.map φ'
 
-/-- **`P_λ` is regular at `q = 0`**: let `φ : A →+* K` and `ψ : A →+* k` be homomorphisms to fields,
-with `ψ` local and `k` of characteristic zero, such that `ψ q = 0` and `ψ t` is transcendental over
-`ℚ`. If the eigenvalues of `D_n^1` with parameters `φ q, φ t` separate `λ` from the partitions that
-it strictly dominates, then `P_λ(φ q, φ t)` is the image of a symmetric function over `A`, which `ψ`
-maps to the dominance-orthogonal symmetric function at `λ` for the scalar product
-`⟨p_μ, p_ν⟩ = δ_(μν) z_μ ∏ᵢ (1 - (ψ t)^μᵢ)⁻¹` of the Hall–Littlewood functions. This is the value of
-`P_λ` at `q = 0`. -/
+/-- **`P_λ` is regular at `q = 0`**: let `φ : A →+* K` be a homomorphism to an integral domain, and
+let `ψ : A →+* k` be a local homomorphism to a field of characteristic zero, such that `ψ q = 0` and
+`ψ t` is transcendental over `ℚ`. If the eigenvalues of `D_n^1` with parameters `φ q, φ t` separate
+`λ` by units from the partitions that it strictly dominates, then `P_λ(φ q, φ t)` is the image of a
+symmetric function over `A`, which `ψ` maps to the dominance-orthogonal symmetric function at `λ`
+for the scalar product `⟨p_μ, p_ν⟩ = δ_(μν) z_μ ∏ᵢ (1 - (ψ t)^μᵢ)⁻¹` of the Hall–Littlewood
+functions. This is the value of `P_λ` at `q = 0`. -/
 theorem exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_map_eq_zero [CharZero k]
     (φ : A →+* K) (ψ : A →+* k) [IsLocalHom ψ] {q : A} {t : Aˣ} (hq : ψ q = 0)
     (ht : Transcendental ℚ (ψ t)) {lam : n.Partition} (hsep : ∀ ν, lam.StrictlyDominates ν →
@@ -185,11 +197,11 @@ theorem exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_map_eq_zero 
   exact ⟨f, hf, hf'.congr h⟩
 
 /-- **`P_λ` is regular for `|q| < 1` and `|t| < 1`**, `t ≠ 0`, in an ordered field `k`, where the
-`(q, t)`-scalar product is positive definite: if `ψ : A →+* k` is a local homomorphism such that
-`|ψ q| < 1` and `|ψ t| < 1`, and the eigenvalues of `D_n^1` with parameters `φ q, φ t` separate `λ`
-from the partitions that it strictly dominates, then `P_λ(φ q, φ t)` is the image of a symmetric
-function over `A`, which `ψ` maps to the dominance-orthogonal symmetric function at `λ` for the
-`(ψ q, ψ t)`-scalar product. -/
+`(q, t)`-scalar product is positive definite: if `φ : A →+* K` is a homomorphism to an integral
+domain, `ψ : A →+* k` is a local homomorphism such that `|ψ q| < 1` and `|ψ t| < 1`, and the
+eigenvalues of `D_n^1` with parameters `φ q, φ t` separate `λ` by units from the partitions that it
+strictly dominates, then `P_λ(φ q, φ t)` is the image of a symmetric function over `A`, which `ψ`
+maps to the dominance-orthogonal symmetric function at `λ` for the `(ψ q, ψ t)`-scalar product. -/
 theorem exists_map_eq_stableMacdonaldP_and_isDominanceOrthogonal_of_abs_lt_one [LinearOrder k]
     [IsStrictOrderedRing k] (φ : A →+* K) (ψ : A →+* k) [IsLocalHom ψ] {q : A} {t : Aˣ}
     (hq : |ψ q| < 1) (ht : |ψ t| < 1)
