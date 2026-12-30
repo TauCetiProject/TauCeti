@@ -197,17 +197,9 @@ variable [CharP R p] [PerfectRing R p] {P hI}
 open affinoid subspace of `𝒴` contained in a wandering open, and that image is an open affinoid
 subspace of `𝒳`, since the chart on a wandering open is an open immersion. -/
 theorem isLocallyAffinoid_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
-    PreAdicSpace.isLocallyAffinoid (spaXPreAdicSpace P hI h) := by
-  choose V y himm hbase using exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h
-  let U (x : spaXPreAdicSpace P hI h) :=
-    (spaYPreAdicSpace P hI).restrict (V x).isOpenEmbedding
-  let f (x : spaXPreAdicSpace P hI h) : U x ⟶ spaXPreAdicSpace P hI h :=
-    (spaYPreAdicSpace P hI).ofRestrict (V x).isOpenEmbedding ≫ quotientPreAdicHom P hI h
-  let (x : spaXPreAdicSpace P hI h) : PreAdicSpace.IsOpenImmersion (f x) := himm x
-  exact PreAdicSpace.isLocallyAffinoid_of_jointly_surjective f
-    (fun x ↦ PreAdicSpace.isLocallyAffinoid_restrict (V x).isOpenEmbedding
-      (isLocallyAffinoid_spaYPreAdicSpace P hI))
-    (fun x ↦ ⟨x, y x, hbase x⟩)
+    PreAdicSpace.isLocallyAffinoid (spaXPreAdicSpace P hI h) :=
+  PreAdicSpace.isLocallyAffinoid_cyclicQuotient _ (X := spaYPreAdicSpace P hI) h _
+    (isLocallyAffinoid_spaYPreAdicSpace P hI)
 
 /-- **`𝒳 = 𝒴 / φ^ℤ` is an adic space** when `𝒪_𝒴` is a sheaf: it is sheafy
 (`isSheafy_spaXPreAdicSpace`) and locally affinoid (`isLocallyAffinoid_spaXPreAdicSpace`). -/

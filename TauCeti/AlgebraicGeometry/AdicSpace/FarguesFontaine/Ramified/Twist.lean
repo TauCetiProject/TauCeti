@@ -39,9 +39,9 @@ invertible, `𝒪(0)` is the structure sheaf, multiplication of functions is an 
 `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)`, and the dual of `𝒪(n)` is `𝒪(-n)`. The isomorphisms are abbreviations of
 those for eigensheaves, whose descriptions on sections apply to them.
 
-The sheaf condition on `𝒪_𝒴` is a hypothesis, as it is for the pre-adic space `X`. The twists on the
-curve for `p`-typical Witt vectors are in
-`TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Twist`.
+The sheaf condition on `𝒪_𝒴` is a hypothesis, as it is for the pre-adic space `X`; it is proved in
+`TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.Adic`. The twists on the curve for
+`p`-typical Witt vectors are in `TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Twist`.
 
 ## Main definitions
 

@@ -42,7 +42,9 @@ pseudouniformiser, this is the relative Fargues–Fontaine curve `X_S` over `E`.
   it is the quotient of `𝒴` by Frobenius in the category `𝒱^pre` of pre-adic spaces.
 
 The sheaf condition on `𝒪_𝒴` is a hypothesis, as it is for
-`TauCeti.FarguesFontaine.spaXPreAdicSpace`; it is not proved here.
+`TauCeti.FarguesFontaine.spaXPreAdicSpace`. It always holds, by the comparison of windows of `𝒴`
+with interval rings: see
+`TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Ramified.Adic`.
 
 ## Main definitions
 

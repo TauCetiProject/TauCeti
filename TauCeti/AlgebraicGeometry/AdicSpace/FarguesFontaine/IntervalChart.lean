@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StronglyNoetherian
 public import TauCeti.RingTheory.WittVector.Window.Localization
 
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.FractionalBound
 import TauCeti.RingTheory.WittVector.IntervalRing.StronglyNoetherian
 
 /-!
@@ -112,35 +113,14 @@ theorem rationalSubset_windowNumerators (hq : q ≠ 0) :
     rationalSubset (⊤ : Subring (WittVector p R)) (windowNumerators p ϖ q q')
         (windowDenominator p ϖ q q') =
       {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧ IsRadiusUpperBound p ϖ q' v} := by
+  classical
+  have hT : windowNumerators p ϖ q q' =
+      {teichmuller p ϖ ^ (q.den + q'.den), (p : WittVector p R) ^ (q.num + q'.num)} := by
+    ext; simp
+  rw [hT, windowDenominator_def, rationalSubset_pow_add_pow_add _ _ _ hq]
   ext v
-  let _ := v.toValuativeRel
-  have ha := NNRat.num_ne_zero.mpr hq
-  -- a positive power of `x` has positive valuation exactly when `x` is off the support
-  have hpos {x : WittVector p R} {k : ℕ} (hk : k ≠ 0) : 0 <ᵥ x ^ k ↔ x ∉ v.supp := by
-    rw [← ValuativeRel.not_vle, vle_pow_zero_iff v x hk, mem_supp_iff]
-  -- `s = p ^ a [ϖ] ^ b'` has positive valuation exactly when both factors do
-  have hs : 0 <ᵥ windowDenominator p ϖ q q' ↔
-      0 <ᵥ (p : WittVector p R) ^ q.num ∧ 0 <ᵥ teichmuller p ϖ ^ q'.den := by
-    rw [windowDenominator_def, ← not_iff_not, ValuativeRel.not_vlt, not_and_or,
-      ValuativeRel.not_vlt, ValuativeRel.not_vlt, ← mem_supp_iff, ← mem_supp_iff, ← mem_supp_iff]
-    exact Ideal.IsPrime.mul_mem_iff_mem_or_mem inferInstance
-  rw [mem_rationalSubset_iff]
-  simp only [Set.mem_ofPred_eq]
-  rw [mem_spaY_iff,
-    isRadiusLowerBound_iff_of_eq_div q.den_ne_zero (NNRat.num_div_den q).symm,
-    isRadiusUpperBound_iff_of_eq_div q'.den_ne_zero (NNRat.num_div_den q').symm,
-    ValuativeRel.not_vle, hs, hpos ha, hpos q'.den_ne_zero]
-  simp only [mem_windowNumerators_iff, forall_eq_or_imp, forall_eq]
-  refine ⟨fun ⟨hv, ⟨h₁, h₂⟩, hp, hϖ⟩ ↦ ⟨⟨hv, hp, hϖ⟩, ?_, ?_⟩,
-    fun ⟨⟨hv, hp, hϖ⟩, h₁, h₂⟩ ↦ ⟨hv, ⟨?_, ?_⟩, hp, hϖ⟩⟩
-  · rwa [pow_add, windowDenominator_def,
-      ValuativeRel.mul_vle_mul_iff_left ((hpos q'.den_ne_zero).mpr hϖ)] at h₁
-  · rwa [pow_add, windowDenominator_def,
-      ValuativeRel.mul_vle_mul_iff_right ((hpos ha).mpr hp)] at h₂
-  · rwa [pow_add, windowDenominator_def,
-      ValuativeRel.mul_vle_mul_iff_left ((hpos q'.den_ne_zero).mpr hϖ)]
-  · rwa [pow_add, windowDenominator_def,
-      ValuativeRel.mul_vle_mul_iff_right ((hpos ha).mpr hp)]
+  simp only [Set.mem_ofPred_eq, mem_spaY_iff, isRadiusLowerBound_iff_mem_fracPowLE,
+    isRadiusUpperBound_iff_mem_fracPowGE, and_assoc]
 
 /-- **The rational localisation at the window has image the window**: for `q ≠ 0`, the open
 embedding `j : Spa(𝕎 R⟨T/s⟩, A_U⁺) → Spa(𝕎 R, 𝕎 R)` induced by the structure map has image

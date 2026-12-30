@@ -41,6 +41,8 @@ is not injective.
 * `TauCeti.RamifiedWittVector.teichmuller_coeff_zero_add`: `x = [x_0] + V (x_1, x_2, …)`.
 * `TauCeti.RamifiedWittVector.sum_verschiebung_pow_teichmuller_add`: the expansion
   `x = ∑_{i < n} V ^ i [x_i] + V ^ n (x_n, x_{n+1}, …)`.
+* `TauCeti.RamifiedWittVector.exists_sum_algebraMap_self_pow_mul_teichmuller_add_eq`: over perfect
+  residue algebras, the expansion `x = ∑_{i < n} π ^ i [b_i] + π ^ n z`.
 * `TauCeti.RamifiedWittVector.teichmuller_mul_verschiebung_pow`: the projection formula
   `[a] V ^ n x = V ^ n ([a ^ q ^ n] x)`.
 * `TauCeti.RamifiedWittVector.add_coeff_one_of_coeff_zero_eq_zero` and
@@ -225,6 +227,22 @@ theorem sum_verschiebung_pow_teichmuller_add (x : W A) (n : ℕ) :
     refine Eq.trans ?_ ih
     rw [← h, map_add, ← mul_apply_eq_comp, ← pow_succ, Finset.sum_range_succ, add_assoc]
     simp [add_assoc, add_comm 1]
+
+/-- **The `π`-adic Teichmüller expansion with remainder.** If `π = 0` in `A` and every element
+of `A` is a `q`-th power, for instance if `A` is perfect, every ramified Witt vector is a sum
+`∑_{i < n} π ^ i [b_i] + π ^ n z`. -/
+theorem exists_sum_algebraMap_self_pow_mul_teichmuller_add_eq (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) (x : W A) (n : ℕ) :
+    ∃ (b : ℕ → A) (z : W A), ∑ i ∈ Finset.range n, algebraMap O (W A) π ^ i * teichmuller (b i) +
+      algebraMap O (W A) π ^ n * z = x := by
+  choose b hb using fun i : ℕ ↦ hA.iterate i (x.coeff i)
+  obtain ⟨z, hz⟩ : algebraMap O (W A) π ^ n ∣ (verschiebung ^ n) (mk fun i ↦ x.coeff (n + i)) := by
+    rw [pow_dvd_iff_truncate_eq_zero hπ hA, truncate_verschiebung_pow]
+  refine ⟨b, z, ?_⟩
+  rw [← hz]
+  refine Eq.trans (congrArg (· + _) (Finset.sum_congr rfl fun i _ ↦ ?_))
+    (sum_verschiebung_pow_teichmuller_add x n)
+  rw [← hb i, pow_iterate, ← frobenius_pow_teichmuller, verschiebung_pow_frobenius_pow hπ]
 
 /-- The coordinates of a finite sum `∑ V ^ i [y_i]` for `i < m` are `y_0, …, y_{m-1}, 0, 0, …`. -/
 @[simp]

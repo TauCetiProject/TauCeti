@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Data.Nat.RoundUp
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -346,15 +347,7 @@ private theorem algebraMap_pow_mul_mem_of_norm_intervalRingRestrict_le_one
     (G := S.toAddSubgroup.comap (AddMonoidHom.mulLeft (algebraMap O B π ^ (a + a'))))
     (fun y hy ↦ hball _ (hball' _ hy)) (fun y α m n hy hy1 ↦ ?_) hx
   -- Write `m = n + j a + t` or `n + t = m + j a'` with `t ≤ a + a'`.
-  obtain ⟨j, t, hta, hjt⟩ :
-      ∃ j t, t ≤ a + a' ∧ (m = 0 + n + j * a + t ∨ 0 + n + t = m + j * a') := by
-    rcases le_total n m with hnm | hnm
-    · have := Nat.div_add_mod' (m - n) a
-      have := Nat.mod_lt (m - n) ha
-      exact ⟨(m - n) / a, (m - n) % a, by omega, .inl (by omega)⟩
-    · have := Nat.div_add_mod' (n - m) a'
-      have := Nat.mod_lt (n - m) ha'
-      exact ⟨(n - m) / a' + 1, a' - (n - m) % a', by omega, .inr (by rw [add_mul]; omega)⟩
+  obtain ⟨j, t, hta, hjt⟩ := Nat.exists_le_add_and_eq_add_mul_add_or ha ha' m (0 + n)
   have := S.mul_mem (hπS (a + a' - t))
     (algebraMap_pow_mul_mem h₁ h₁₂ h₂ h hball hu hv (l := 0) (by simpa using hy) hy1 hjt)
   rwa [← mul_assoc, ← pow_add, Nat.sub_add_cancel hta] at this
@@ -533,7 +526,9 @@ theorem isInducing_lift_intervalRingRestrict
     (isUniform_intervalRing hpow hπ hc hr hs)
   rw [P.locTopology_congr_pairOfDefinition P₀ _ _ _ _
     (hasDenominatorPower_subintervalNumerators P₀ _)]
-  refine P₀.isInducing_locTopology_of_preimage_subset T s₀ _ _ ψ
+  have hϖ := isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
+  refine P₀.isInducing_locTopology_of_preimage_subset T s₀ _ _ hϖ.isTopologicallyNilpotent
+    (hϖ.isUnit.map _) ψ
     ((continuous_intervalRingRestrict h₁ h₁₂ h₂).congr fun x ↦ (hψ x).symm) (fun t ht ↦ ?_)
     (Metric.closedBall_mem_nhds 0 (pow_pos hc.1 (a + a'))) fun y hy ↦ ?_
   · obtain ⟨x, hx, hx1⟩ :=
@@ -545,8 +540,7 @@ theorem isInducing_lift_intervalRingRestrict
       (isUnit_subintervalDenominator h.isUnit)
     obtain ⟨y, rfl⟩ : ∃ y', algebraMap B _ y' = y :=
       (e.surjective y).imp fun y' hy' ↦ (e.commutes y').symm.trans hy'
-    obtain ⟨w, hw⟩ := ((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
-      ).isUnit.pow (a + a')).exists_right_inv
+    obtain ⟨w, hw⟩ := (hϖ.isUnit.pow (a + a')).exists_right_inv
     obtain ⟨x, rfl⟩ : ∃ x, algebraMap O B π ^ (a + a') * x = y :=
       ⟨w * y, by rw [← mul_assoc, hw, one_mul]⟩
     rw [Set.mem_preimage, hψ, mem_closedBall_zero_iff, map_mul, map_pow,

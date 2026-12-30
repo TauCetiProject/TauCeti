@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.OpenImmersion
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.RationalOpen
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.SheafyRing
+public import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
 
 /-!
 # Adic spaces and open adic subspaces
@@ -82,6 +83,8 @@ subspaces (`isPreAdic.isSheafy_iff`), the mechanism of Wedhorn's Remark 8.27.
   `TauCeti.ValuationSpectrum.isAdic_presentationLimitPreAdicSpace_of_isSheafyRing`: `Spa(A, A⁺)`
   with a sheaf structure presheaf — in particular, the adic spectrum of a sheafy Huber pair — is
   an adic space.
+* `TauCeti.ValuationSpectrum.isSheafy_restrict_of_isSheafyRing_ratLoc`: `Spa(A, A⁺)` is sheafy over
+  every open contained in a rational subset `R(T/s)` for which `A⟨T/s⟩` is a sheafy ring.
 * `TauCeti.ValuationSpectrum.isSheaf_presentationLimitPresheaf_completionLocalization`: if the
   structure presheaf of `Spa(A, A⁺)` is a sheaf, so is that of every rational localisation
   `Spa(A⟨T/s⟩, A_U⁺)`.
@@ -774,6 +777,45 @@ theorem isAdic_presentationLimitPreAdicSpace_of_isSheafyRing {A : Type u} [CommR
       (presentationLimitPreAdicSpace P Aplus hAplus.isPowerBounded_of_mem hP) :=
   isAdic_presentationLimitPreAdicSpace P Aplus hAplus.isPowerBounded_of_mem hP
     (isSheaf_presentationLimitPresheaf_of_isSheafyRing P hAplus hP hA)
+
+section RatLoc
+
+variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  (P : PairOfDefinition A) {Aplus : Subring A}
+  (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a)
+  (hP : P.ringOfDefinition ≤ Aplus) {T : Finset A} {s : A}
+  (hden : P.HasDenominatorPower T s (Localization.Away s))
+  (hT : IsOpen (Ideal.span (T : Set A) : Set A))
+
+include hT in
+/-- **`Spa(A, A⁺)` is sheafy over a rational subset whose localisation is a sheafy ring**: if `T`
+spans an open ideal and `A⟨T/s⟩` is a sheafy Huber ring, then the restriction of `Spa(A, A⁺)` along
+any open embedding with image in `R(T/s)` is sheafy. The sheaf condition on `Spa(A, A⁺)` itself is
+not assumed. -/
+theorem isSheafy_restrict_of_isSheafyRing_ratLoc (hA : IsSheafyRing (ratLoc P T s hden))
+    {U : TopCat.{u}} {f : U ⟶ TopCat.of (spa Aplus)} (hf : IsOpenEmbedding f)
+    (hfT : ∀ x, (f x).val ∈ rationalSubset Aplus T s) :
+    PreAdicSpace.isSheafy
+      ((presentationLimitPreAdicSpace P Aplus hAplus hP).restrict hf) := by
+  let _ := P.locUniformSpace T s (Localization.Away s) hden
+  have _ := P.isUniformAddGroup_locUniformSpace T s (Localization.Away s) hden
+  have _ := P.isTopologicalRing_locUniformSpace T s (Localization.Away s) hden
+  have hplus := P.isRingOfIntegralElements_completedPlusSubring Aplus
+    (fun j _ ↦ hP j.property) hAplus T s (Localization.Away s) hden
+  have hrange : Set.range f ⊆
+      Set.range (spaComapLocHom P Aplus T s (Localization.Away s) hden) := by
+    rw [coe_spaComapLocHom, range_spaComapLoc P Aplus hP]
+    rintro _ ⟨x, rfl⟩
+    exact mem_spaBasicOpen.mpr (hfT x)
+  exact PreAdicSpace.isSheafy_restrict_of_range_subset hf
+    (isOpenEmbedding_spaComapLocHom P Aplus hP T s (Localization.Away s) hden) hrange
+    (ObjectProperty.prop_of_iso PreAdicSpace.isSheafy
+      (presentationLimitPreAdicSpaceLocIso P Aplus T s (Localization.Away s) hden
+        hAplus hP hT).symm
+      (isSheaf_presentationLimitPresheaf_of_isSheafyRing _ hplus
+        (P.completionLocalization_ringOfDefinition_le_completedPlusSubring Aplus hP T s _ hden) hA))
+
+end RatLoc
 
 end ValuationSpectrum
 

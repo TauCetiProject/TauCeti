@@ -56,7 +56,7 @@ universe v
 
 namespace TauCeti.FarguesFontaine
 
-open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open AlgebraicGeometry _root_.CategoryTheory _root_.CategoryTheory.Limits Opposite
 open _root_.TopologicalSpace Topology
 open TauCeti.Huber TauCeti.ValuationSpectrum _root_.WittVector
 

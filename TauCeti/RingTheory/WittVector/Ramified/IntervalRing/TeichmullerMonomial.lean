@@ -252,6 +252,15 @@ theorem norm_teichmullerMonomial_le_norm_sum {S : Finset ℤ} (d : ℤ → A) {i
   rw [hterm, hscaled]
   exact max_le_max (key hr) (key hs)
 
+/-- `norm_teichmullerMonomial_le_norm_sum` for a sum over any index set, with distinct exponents
+`e i`. -/
+theorem norm_teichmullerMonomial_le_norm_sum_of_injective {ι : Type*} {S : Finset ι} {e : ι → ℤ}
+    (he : e.Injective) (d : ι → A) {i : ι} (hi : i ∈ S) :
+    ‖t (e i) (d i)‖ ≤ ‖∑ j ∈ S, t (e j) (d j)‖ := by
+  have := norm_teichmullerMonomial_le_norm_sum (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr)
+    (hs := hs) (Function.extend e d 0) (Finset.mem_map_of_mem ⟨e, he⟩ hi)
+  simpa [he.extend_apply] using this
+
 /-- The norm of a finite sum of monomials with different exponents of `π` is the largest norm of
 its terms. -/
 theorem norm_sum_teichmullerMonomial {S : Finset ℤ} (hS : S.Nonempty) (d : ℤ → A) :

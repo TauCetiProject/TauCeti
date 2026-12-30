@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Descent
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.OpenImmersion
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Sheaf
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient
 
 import TauCeti.CategoryTheory.Aut.Basic
@@ -56,6 +55,9 @@ The main examples are the adic Fargues–Fontaine curves `𝒴 / φ^ℤ`
   charts of the quotient.
 * `TauCeti.PreAdicSpace.exists_isWanderingOpen_toCyclicQuotient_base_eq`: these charts cover the
   quotient.
+* `TauCeti.PreAdicSpace.isLocallyAffinoid_cyclicQuotient`,
+  `TauCeti.PreAdicSpace.isAdic_cyclicQuotient`: the quotient of a locally affinoid space is locally
+  affinoid, and that of an adic space is an adic space.
 
 ## References
 
@@ -246,6 +248,22 @@ theorem exists_isWanderingOpen_toCyclicQuotient_base_eq (z : cyclicQuotient hq h
   obtain ⟨x, rfl⟩ := (isOpenQuotientMap_toCyclicQuotient_base hq hX hφ).surjective z
   obtain ⟨V, hV, hx⟩ := notMem_nonwanderingSet_iff.mp (hφ ▸ Set.notMem_empty x)
   exact ⟨⟨V, hV.isOpen⟩, hV, x, hx, rfl⟩
+
+/-- **The quotient of a locally affinoid space is locally affinoid**: it is covered by the charts on
+wandering opens. -/
+theorem isLocallyAffinoid_cyclicQuotient (hX' : isLocallyAffinoid X) :
+    isLocallyAffinoid (cyclicQuotient hq hX hφ) := by
+  choose V hV x hx hbase using exists_isWanderingOpen_toCyclicQuotient_base_eq hq hX hφ
+  have := fun z ↦ isOpenImmersion_ofRestrict_comp_toCyclicQuotient hq hX hφ (hV z)
+  exact isLocallyAffinoid_of_jointly_surjective
+    (fun z ↦ X.ofRestrict (V z).isOpenEmbedding ≫ toCyclicQuotient hq hX hφ)
+    (fun z ↦ isLocallyAffinoid_restrict (V z).isOpenEmbedding hX')
+    fun z ↦ ⟨z, ⟨x z, hx z⟩, hbase z⟩
+
+/-- **The quotient of an adic space is an adic space.** -/
+theorem isAdic_cyclicQuotient (hX' : isLocallyAffinoid X) :
+    isAdic (cyclicQuotient hq hX hφ) :=
+  isAdic_iff.mpr ⟨isSheafy_cyclicQuotient hq hX hφ, isLocallyAffinoid_cyclicQuotient hq hX hφ hX'⟩
 
 /-! ### The quotient as a ringed space -/
 

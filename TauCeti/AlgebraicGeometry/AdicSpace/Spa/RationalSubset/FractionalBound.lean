@@ -22,6 +22,16 @@ subsets when `g` is a unit: writing `q = a / b` in lowest terms,
 
 This is the shape of the Hasse domains `{|Ha| ≥ |p| ^ ε}` and of the discs `{|T| ≤ |ϖ| ^ q}`.
 
+If `f` and `g` are not units, the two bounds together still cut out a rational subset of the open
+where neither vanishes: for `q = a / b ≠ 0` and `q' = a' / b'`,
+
+```text
+{|g| ^ q' ≤ |f| ≤ |g| ^ q, f ≠ 0, g ≠ 0} ∩ Spa(A, A⁺)
+  = R({f ^ (b + b'), g ^ (a + a')} / g ^ a f ^ b').
+```
+
+This is the shape of the windows of the Fargues–Fontaine curve, with `f = [ϖ]` and `g = p`.
+
 When the threshold `|g| ^ q` is realised by an element, the fractional bound is an ordinary one:
 if `c ^ b = g ^ a u` for a unit `u` with `u, u⁻¹ ∈ A⁺`, then `v(u) = 1` on `Spa(A, A⁺)`, and there
 `|f| ≤ |g| ^ q` is `v(f) ≤ v(c)` and `|f| ≥ |g| ^ q` is `v(c) ≤ v(f)`. For instance
@@ -33,6 +43,8 @@ same reason the bounds do not change when `f` is multiplied by such a unit.
 
 * `TauCeti.ValuationSpectrum.fracPowLE_inter_spa`, `TauCeti.ValuationSpectrum.fracPowGE_inter_spa`:
   for a unit `g`, the fractional bounds cut out rational subsets of `Spa(A, A⁺)`.
+* `TauCeti.ValuationSpectrum.rationalSubset_pow_add_pow_add`: where neither `f` nor `g` vanishes, a
+  lower and an upper bound together cut out a rational subset.
 * `TauCeti.ValuationSpectrum.mem_fracPowLE_iff_vle_of_pow_eq`,
   `TauCeti.ValuationSpectrum.mem_fracPowGE_iff_vle_of_pow_eq`: on `Spa(A, A⁺)`, a fractional bound
   whose threshold is realised by an element up to a unit of `A⁺` is an ordinary bound.
@@ -84,6 +96,32 @@ theorem fracPowGE_inter_spa [DecidableEq A] (Aplus : Subring A) (f : A) {g : A} 
     v.toValuativeRel.vle_refl, and_true]
   exact ⟨fun ⟨hv, hspa⟩ ↦ ⟨hspa, hv, fun h ↦ hg' v (v.toValuativeRel.vle_trans hv h)⟩,
     fun ⟨hspa, hv, _⟩ ↦ ⟨hv, hspa⟩⟩
+
+/-- **Two fractional bounds cut out a rational subset** of the locus where neither `f` nor `g`
+vanishes: for `q = a / b ≠ 0` and `q' = a' / b'` in lowest terms, the numerators `f ^ (b + b')`,
+`g ^ (a + a')` and the denominator `g ^ a f ^ b'` give the fractions `f ^ b / g ^ a` and
+`g ^ a' / f ^ b'`, which are at most `1` exactly where `|g| ^ q' ≤ |f| ≤ |g| ^ q`. -/
+theorem rationalSubset_pow_add_pow_add [DecidableEq A] (Aplus : Subring A) (f g : A) {q : ℚ≥0}
+    (hq : q ≠ 0) (q' : ℚ≥0) :
+    rationalSubset Aplus {f ^ (q.den + q'.den), g ^ (q.num + q'.num)} (g ^ q.num * f ^ q'.den) =
+      {v | v ∈ spa Aplus ∧ (g ∉ v.supp ∧ f ∉ v.supp) ∧
+        v ∈ fracPowLE f g q ∧ v ∈ fracPowGE f g q'} := by
+  ext v
+  let _ := v.toValuativeRel
+  -- a positive power of `x` has positive valuation exactly when `x` is off the support
+  have hpos {x : A} {k : ℕ} (hk : k ≠ 0) : 0 <ᵥ x ^ k ↔ x ∉ v.supp := by
+    rw [← ValuativeRel.not_vle, vle_pow_zero_iff v x hk, mem_supp_iff]
+  have ha := NNRat.num_ne_zero.mpr hq
+  have hs : ¬ g ^ q.num * f ^ q'.den ≤ᵥ 0 ↔ g ∉ v.supp ∧ f ∉ v.supp := by
+    rw [← mem_supp_iff, Ideal.IsPrime.mul_mem_iff_mem_or_mem inferInstance, not_or,
+      Ideal.IsPrime.pow_mem_iff_mem inferInstance _ (Nat.pos_of_ne_zero ha),
+      Ideal.IsPrime.pow_mem_iff_mem inferInstance _ q'.den_pos]
+  simp only [mem_rationalSubset_iff, Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp,
+    forall_eq, Set.mem_ofPred_eq, mem_fracPowLE, mem_fracPowGE]
+  rw [hs, and_comm (a := _ ∧ _) (b := g ∉ v.supp ∧ f ∉ v.supp)]
+  refine and_congr_right fun _ ↦ and_congr_right fun ⟨hg, hf⟩ ↦ and_congr ?_ ?_
+  · rw [pow_add, ValuativeRel.mul_vle_mul_iff_left ((hpos q'.den_ne_zero).mpr hf)]
+  · rw [pow_add, ValuativeRel.mul_vle_mul_iff_right ((hpos ha).mpr hg)]
 
 variable {Aplus : Subring A} {v : Spv A} {f g c : A} {q : ℚ≥0} {a b : ℕ}
 
