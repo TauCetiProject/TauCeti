@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Uniform
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # The upper bound lemma of Diaconis and Shahshahani

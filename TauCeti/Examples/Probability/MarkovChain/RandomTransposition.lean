@@ -60,8 +60,8 @@ private theorem sum_perm_eq_sum_partition (n : ℕ) (F : ℕ → ℤˣ → ℝ) 
   rw [← h]
   refine sum_congr rfl fun σ _ ↦ ?_
   have hfix : Fintype.card {x // σ x = x} = σ.partition.parts.count 1 := by
-    rw [Perm.count_one_parts_partition, ← Perm.sum_cycleType, ← Perm.card_fixedPoints]
-    exact Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ Function.mem_fixedPoints_iff.symm)
+    rw [← Perm.fullCycleType_def, Perm.count_one_fullCycleType_eq_card_filter,
+      Fintype.card_subtype]
   rw [hfix, Perm.sign_of_parts_partition]
   simp only [Fintype.card_fin]
 

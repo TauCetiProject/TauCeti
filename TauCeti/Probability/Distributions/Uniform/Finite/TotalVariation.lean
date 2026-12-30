@@ -34,8 +34,6 @@ total variation distance at least `1` from the uniform law.
 
 ## Main statements
 
-* `MeasureTheory.Measure.uniformOfFinset_univ_real_singleton`: the mass of a point under the uniform
-  law on a finite type.
 * `MeasureTheory.tvDist_uniformOfFinset_univ`: the distance from a finite measure on a finite type
   to the uniform law, as a sum over the points.
 * `MeasureTheory.tvDist_uniformOn_coe_finset`: half the distance between the uniform laws on two
@@ -48,14 +46,6 @@ total variation distance at least `1` from the uniform law.
 public section
 
 namespace MeasureTheory
-
-/-- The uniform law on a finite type gives each point mass `1 / n`, `n` the number of points. -/
-@[simp]
-theorem Measure.uniformOfFinset_univ_real_singleton {α : Type*} [Fintype α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] (x : α) :
-    (Measure.uniformOfFinset (Finset.univ : Finset α)).real {x} = (Fintype.card α : ℝ)⁻¹ := by
-  rw [← Finset.uniformOn_coe_finset_eq_uniformOfFinset, Finset.coe_univ,
-    TauCeti.Probability.uniformOn_univ_real_singleton]
 
 /-- **Total variation distance to a uniform law.** On a finite type with `n` points it is
 `∑ x, |ν {x} - 1 / n|`. -/
