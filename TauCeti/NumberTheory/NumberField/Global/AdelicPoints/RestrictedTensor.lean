@@ -96,12 +96,14 @@ theorem restrictedTensor_def :
 
 variable {ρ w}
 
-include hS hw in
+include hw in
 omit [DecidableEq (HeightOneSpectrum R)] in
 /-- The local components of a finite adelic point fix almost all references. -/
 theorem finite_setOf_finiteLocalProjection_apply_ref_ne (x : FiniteAdelicPoints R K H) :
     {v | ρ v (finiteLocalProjection R K H v x) (w v) ≠ w v}.Finite := by
-  simpa using finite_setOf_apply_ref_ne hw (M.restrictedProductContinuousMulEquiv hS x)
+  refine eventually_cofinite.1 ?_
+  filter_upwards [hw, M.eventually_finiteLocalProjection_mem_level x] with v hv hx
+  exact hv _ hx
 
 /-- A finite adelic point acts on a pure tensor through its local components. -/
 @[simp]
@@ -110,7 +112,7 @@ theorem restrictedTensor_tprod (x : FiniteAdelicPoints R K H) (f : ∀ v, W v)
     M.restrictedTensor hS ρ w hw x (RestrictedTensor.tprod A w f hf) =
       RestrictedTensor.tprod A w (fun v ↦ ρ v (finiteLocalProjection R K H v x) (f v))
         (finite_setOf_map_ne (fun v ↦ ρ v (finiteLocalProjection R K H v x))
-          (M.finite_setOf_finiteLocalProjection_apply_ref_ne hS hw x) hf) := by
+          (M.finite_setOf_finiteLocalProjection_apply_ref_ne hw x) hf) := by
   simp [restrictedTensor_def]
 
 /-- **Independence of the integral model.** The restricted tensor products defined by two integral
