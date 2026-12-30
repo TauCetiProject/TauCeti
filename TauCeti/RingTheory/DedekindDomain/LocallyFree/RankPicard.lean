@@ -294,8 +294,7 @@ theorem rankPicRingEquiv_of_fin (n : ℕ) :
 theorem rankPicRingEquiv_of_pic (L : Pic A) :
     rankPicRingEquiv A (SplitK0.of.{u} (of A L)) =
       TrivSqZeroExt.inl 1 + TrivSqZeroExt.inr (Additive.ofMul L) := by
-  have hL : Module.finrank A L = 1 := by
-    simpa using Module.Invertible.rankAtStalk_eq_one (R := A) (M := L) ⊥
+  have hL : Module.finrank A L = 1 := Module.Invertible.finrank_eq_one_of_isDomain
   ext
   · simp [hL]
   · simp

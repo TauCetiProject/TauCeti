@@ -97,7 +97,8 @@ private theorem totalVariationOn_top_mul_indicator_le (hψ : ContDiff ℝ ∞ ψ
   have hsupp : tsupport ψ ∩ (⊤ : Opens E) ⊆ U :=
     inter_subset_left.trans ((closure_mono hψR).trans (closure_ball_subset_closedBall.trans hU))
   have h1 : LocallyIntegrable (1 : E → ℝ) μ := locallyIntegrable_const 1
-  refine (totalVariationOn_mul_le hψ (c := 1) (fun x => abs_le.2 ⟨by linarith [hψ0 x], hψle x⟩)
+  refine (totalVariationOn_mul_le hψ.contDiffOn (c := 1)
+    (fun x _ => abs_le.2 ⟨by linarith [hψ0 x], hψle x⟩)
     hsupp ((h1.indicator₀ hs).locallyIntegrableOn _)).trans ?_
   rw [ENNReal.ofReal_one, one_mul, ← perimeter_def]
   gcongr

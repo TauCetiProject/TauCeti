@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.MarkovProperty
-public import TauCeti.Probability.Process.StoppedValue
+public import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Strong Markov laws for arbitrary realizations

@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Valuation.Integer
 
 /-!
 # General linear groups over valuation subrings
@@ -25,6 +27,9 @@ or more generally for the ring `A` of integers of a valuation of a commutative r
   determinant of valuation `1`.
 * `Valuation.Integers.range_map_algebraMap_integer`: this image is the same for all rings of
   integers of the valuation.
+* `Valuation.Integers.forall_map_mulVec_le_iff`, `Valuation.Integers.forall_map_mulVec_lt_iff`:
+  the image of `GL n O` in `GL n K` preserves the closed and open balls
+  `{u | ∀ i, v (u i) ≤ γ}` and `{u | ∀ i, v (u i) < γ}` of `n → K`.
 * `ValuationSubring.exists_map_matrix_eq_of_valuation_le_one`: any matrix over `K` whose entries
   have valuation at most `1` lifts to a matrix over `A`.
 * `ValuationSubring.exists_map_eq_of_valuation_le_one_of_valuation_det_eq_one`: an element of
@@ -79,6 +84,38 @@ theorem Valuation.Integers.range_map_algebraMap_integer {K Γ₀ O m : Type*} [C
       (GeneralLinearGroup.map (algebraMap O K)).range := by
   ext g
   rw [(Valuation.integer.integers v).mem_range_map_algebraMap_iff, hv.mem_range_map_algebraMap_iff]
+
+section Integers
+
+variable {K Γ₀ O n : Type*} [CommRing K] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀}
+  [CommRing O] [Algebra O K] [Fintype n] [DecidableEq n]
+
+/-- **Integral invertible matrices preserve closed balls.** For `O` the ring of integers of `v`,
+an element of `GL n O` maps a vector of `n → K` into the closed ball
+`{u | ∀ i, v (u i) ≤ γ}` exactly when the vector already lies in it. -/
+theorem Valuation.Integers.forall_map_mulVec_le_iff (hv : v.Integers O) (g : GL n O)
+    {u : n → K} {γ : Γ₀} :
+    (∀ i, v ((((GeneralLinearGroup.map (algebraMap O K) g : GL n K) : Matrix n n K) *ᵥ u) i) ≤
+      γ) ↔ ∀ i, v (u i) ≤ γ := by
+  have hle (h : GL n O) := (hv.mem_range_map_algebraMap_iff.1 ⟨h, rfl⟩).1
+  refine ⟨fun hu i ↦ ?_, fun hu i ↦ one_mul γ ▸ v.map_mulVec_le (hle g i) hu⟩
+  have := v.map_mulVec_le (hle g⁻¹ i) hu
+  rwa [_root_.map_inv, GeneralLinearGroup.inv_mulVec_mulVec, one_mul] at this
+
+/-- **Integral invertible matrices preserve open balls.** For `O` the ring of integers of `v`,
+an element of `GL n O` maps a vector of `n → K` into the open ball `{u | ∀ i, v (u i) < γ}`
+exactly when the vector already lies in it. -/
+theorem Valuation.Integers.forall_map_mulVec_lt_iff (hv : v.Integers O) (g : GL n O)
+    {u : n → K} {γ : Γ₀} :
+    (∀ i, v ((((GeneralLinearGroup.map (algebraMap O K) g : GL n K) : Matrix n n K) *ᵥ u) i) <
+      γ) ↔ ∀ i, v (u i) < γ := by
+  have hle (h : GL n O) := (hv.mem_range_map_algebraMap_iff.1 ⟨h, rfl⟩).1
+  -- a strict bound at any coordinate forces `γ ≠ 0`
+  refine ⟨fun hu i ↦ ?_, fun hu i ↦ v.map_mulVec_lt (hle g i) (zero_le.trans_lt (hu i)).ne' hu⟩
+  have := v.map_mulVec_lt (hle g⁻¹ i) (zero_le.trans_lt (hu i)).ne' hu
+  rwa [_root_.map_inv, GeneralLinearGroup.inv_mulVec_mulVec] at this
+
+end Integers
 
 namespace ValuationSubring
 

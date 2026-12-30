@@ -124,6 +124,8 @@ holonomy maps is proved in
 * `IsConnectionForm.range_evalGaugeStabilizer_eq_centralizer_range_holonomy`, in the namespace
   `TauCeti.PrincipalBundle`: under the stabilizer hypotheses above, evaluation maps the stabilizer
   onto the centralizer of the holonomy representation.
+* `TauCeti.PrincipalBundle.range_evalGaugeStabilizer_eq_centralizer_range_flatHolonomy`: the same
+  for a flat connection over a connected base and its holonomy representation `flatHolonomy`.
 
 ## References
 
@@ -600,5 +602,26 @@ theorem gaugeStabilizerEquivCentralizerRangeHolonomy_symm_apply_apply (hA : IsCo
   rw [← gaugeStabilizerEquivCentralizerRangeHolonomy_apply hA hp hx₀, MulEquiv.apply_symm_apply]
 
 end IsConnectionForm
+
+section Flat
+
+variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+  [PreconnectedSpace B] {β : EG →L[ℝ] EG →L[ℝ] EG}
+
+/-- **The values at `x₀` of the stabilizer of a flat connection form the centralizer of its holonomy
+representation** based at `x₀`, over a connected base. -/
+theorem range_evalGaugeStabilizer_eq_centralizer_range_flatHolonomy
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B} {x₀ : ManifoldTotalSpace G P}
+    (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) (A : flatConnectionForms G P IB IG hβ) :
+    (evalGaugeStabilizer A.val x₀).range =
+      Subgroup.centralizer (range (flatHolonomy hβ x₀ hx₀ A)) := by
+  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
+  have : CompleteSpace EB := FiniteDimensional.completeSpace ℝ EB
+  obtain ⟨hA, hF⟩ := (mem_flatConnectionForms_iff hβ).1 A.property
+  rw [flatHolonomy_eq_holonomy hβ hx₀ A
+    (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF)]
+  exact hA.range_evalGaugeStabilizer_eq_centralizer_range_holonomy _ hx₀
+
+end Flat
 
 end TauCeti.PrincipalBundle

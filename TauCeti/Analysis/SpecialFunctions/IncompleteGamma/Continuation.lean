@@ -46,6 +46,8 @@ continuation formulas DLMF 8.2.9–8.2.11.
   `Complex.Gamma_mul_exp_mul_tricomiIncompleteGamma_exp_add_two_pi_mul_I`: the same for the lower
   function `γ(a, e^w) = Γ(a) e^{aw} γ*(a, e^w)`;
 * `Complex.upperIncompleteGammaLog_eq_Gamma_sub`: `Γ(a) − Γ(a) e^{aw} γ*(a, e^w)` for `a ∉ −ℕ`;
+* `Complex.upperIncompleteGammaLog_div_Gamma`: `Γ(a, e^w) / Γ(a) = 1 − e^{aw} γ*(a, e^w)` for
+  every `a`;
 * `Complex.upperIncompleteGammaLog_add_two_pi_mul_I`: DLMF 8.2.9 for `a ∉ −ℕ`;
 * `Complex.exp_two_pi_mul_I_mul_sub_one_mul_Gamma_one_sub`: its jump at `a = 1 − p` in
   reflection form, `(e^{2πimp} − 1) Γ(1 − p) = 2πi e^{mpπi} Γ(p)⁻¹ (sin(mpπ)/sin(pπ))`;
@@ -310,6 +312,19 @@ theorem upperIncompleteGammaLog_eq_Gamma_sub {a : ℂ} (ha : ∀ n : ℕ, a ≠ 
     ← lowerIncompleteGamma_exp a h₁ h₂.le,
     ← upperIncompleteGamma_add_lowerIncompleteGamma ha (exp_mem_slitPlane_of_abs_im_lt hu)]
   ring
+
+/-- **DLMF 8.2.4–8.2.7 on the logarithmic plane**, for every `a`:
+`Γ(a, e^w) / Γ(a) = 1 − e^{aw} γ*(a, e^w)`. At the poles `a ∈ −ℕ` of `Γ` both sides vanish. -/
+theorem upperIncompleteGammaLog_div_Gamma (a w : ℂ) :
+    upperIncompleteGammaLog a w / Gamma a =
+      1 - cexp (a * w) * tricomiIncompleteGamma a (cexp w) := by
+  by_cases ha : ∀ n : ℕ, a ≠ -n
+  · rw [upperIncompleteGammaLog_eq_Gamma_sub ha, mul_assoc, ← mul_one_sub,
+      mul_div_cancel_left₀ _ (Gamma_ne_zero ha)]
+  · push Not at ha
+    obtain ⟨n, rfl⟩ := ha
+    rw [Gamma_neg_nat_eq_zero, div_zero, tricomiIncompleteGamma_neg_natCast, ← exp_natCast_mul,
+      ← exp_add, neg_mul, neg_add_cancel, exp_zero, sub_self]
 
 /-- `upperIncompleteGammaLog 1 w = e^{−e^w}`, the case `a = 1` of `Γ(1, z) = e^{−z}`. -/
 @[simp]

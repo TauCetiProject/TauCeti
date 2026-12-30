@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Data.Int.Cast.Lemmas
+import Mathlib.Data.Nat.Cast.Basic
 public import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
 
 /-!
@@ -20,6 +22,8 @@ by their values on `M`.
 ## Main definitions
 
 * `Algebra.GrothendieckGroup.map`: the homomorphism `f^gp : M^gp →* N^gp` induced by `f : M →* N`.
+* `Algebra.GrothendieckGroup.mulEquivMultiplicativeInt`: the isomorphism
+  `M^gp ≃* Multiplicative ℤ` induced by `e : M ≃* Multiplicative ℕ`.
 
 ## Main statements
 
@@ -103,5 +107,37 @@ theorem map_map (g : N →* P) (f : M →* N) (x : GrothendieckGroup M) :
   (Localization.monoidOf ⊤).map_map _ _ _ x
 
 end Map
+
+section Nat
+
+/-- An isomorphism `e : M ≃* Multiplicative ℕ` induces an isomorphism `M^gp ≃* Multiplicative ℤ`,
+sending `of m` to `e m`. For additive monoids see `Algebra.GrothendieckAddGroup.addEquivInt`. -/
+noncomputable def mulEquivMultiplicativeInt (e : M ≃* Multiplicative ℕ) :
+    GrothendieckGroup M ≃* Multiplicative ℤ :=
+  MonoidHom.toMulEquiv
+    (lift ((Nat.castAddMonoidHom ℤ).toMultiplicative.comp e.toMonoidHom))
+    (zpowersHom _ (of (e.symm (.ofAdd 1))))
+    -- Both composites are the identity on a generator, where `lift_of` evaluates the lift.
+    (lift.symm.injective <| (MonoidHom.cancel_right (f := e.symm.toMonoidHom)
+        e.symm.surjective).1 <| MonoidHom.ext_mnat <| by
+      simp only [lift_symm_apply, MonoidHom.comp_apply, lift_of]
+      simp)
+    (MonoidHom.ext_mint <| by
+      simp only [MonoidHom.comp_apply, zpowersHom_apply, toAdd_ofAdd, zpow_one, lift_of]
+      simp)
+
+/-- The isomorphism `mulEquivMultiplicativeInt e` sends `of m` to `e m`. Not `@[simp]`, as for
+`lift_of`. -/
+theorem mulEquivMultiplicativeInt_of (e : M ≃* Multiplicative ℕ) (m : M) :
+    mulEquivMultiplicativeInt e (of m) = .ofAdd ((e m).toAdd : ℤ) :=
+  lift_of _ m
+
+/-- The inverse of `mulEquivMultiplicativeInt e` sends a natural number `n` to `of (e.symm n)`. -/
+theorem mulEquivMultiplicativeInt_symm_ofAdd_natCast (e : M ≃* Multiplicative ℕ) (n : ℕ) :
+    (mulEquivMultiplicativeInt e).symm (.ofAdd (n : ℤ)) = of (e.symm (.ofAdd n)) :=
+  (mulEquivMultiplicativeInt e).symm_apply_eq.2 <| by
+    rw [mulEquivMultiplicativeInt_of, MulEquiv.apply_symm_apply, toAdd_ofAdd]
+
+end Nat
 
 end Algebra.GrothendieckGroup

@@ -15,9 +15,11 @@ On a site, morphisms from the sheafification of the presheaf represented by `U` 
 `CategoryTheory.Adjunction.uliftFreeYonedaSectionsEquiv`, stated without the whiskering by the
 identity functor.
 
-## Main definitions
+## Main results
 
 * `CategoryTheory.GrothendieckTopology.sheafifyULiftYonedaEquiv`: this bijection.
+* `existsUnique_sheafifyULiftYoneda`: for a family generating a covering sieve, compatible
+  maps from its sheafified representables into any sheaf of sets glue uniquely.
 -/
 
 public section
@@ -109,5 +111,23 @@ theorem sheafifyULiftYonedaEquiv_symm_app_apply {U V : C} {F : Sheaf J (Type (ma
       F.obj.map f.op x := by
   rw [← sheafifyULiftYonedaEquiv_map_uliftYoneda_map, ← sheafifyULiftYonedaEquiv_comp,
     ← sheafifyULiftYonedaEquiv_symm_map, Equiv.apply_symm_apply]
+
+/-- For any family generating a covering sieve, maps from its sheafified representables
+to a sheaf of sets glue uniquely if they agree on all common refinements in the site. -/
+theorem existsUnique_sheafifyULiftYoneda {ι : Type*} {X : C} {Y : ι → C}
+    {π : ∀ i, Y i ⟶ X} (hπ : Sieve.generate (Presieve.ofArrows Y π) ∈ J X)
+    {G : Sheaf J (Type (max t v))}
+    (f : ∀ i, (presheafToSheaf J _).obj (uliftYoneda.{t}.obj (Y i)) ⟶ G)
+    (hf : ∀ i j (Z : C) (a : Z ⟶ Y i) (b : Z ⟶ Y j), a ≫ π i = b ≫ π j →
+      (presheafToSheaf J _).map (uliftYoneda.{t}.map a) ≫ f i =
+        (presheafToSheaf J _).map (uliftYoneda.{t}.map b) ≫ f j) :
+    ∃! m : (presheafToSheaf J _).obj (uliftYoneda.{t}.obj X) ⟶ G,
+      ∀ i, (presheafToSheaf J _).map (uliftYoneda.{t}.map (π i)) ≫ m = f i := by
+  have hs := ((isSheaf_iff_isSheaf_of_type _ _).mp G.property).isSheafFor _ hπ
+  have h := Presieve.isSheafFor_of_nat_equiv
+    (P₂ := (uliftYoneda.{t} ⋙ presheafToSheaf J _).op ⋙ CategoryTheory.yoneda.obj G)
+    (fun _ ↦ sheafifyULiftYonedaEquiv.{t}.symm)
+    (fun _ _ k x ↦ sheafifyULiftYonedaEquiv_symm_map.{t} k x) hs
+  exact (Presieve.isSheafFor_arrows_iff _ _).mp h f hf
 
 end CategoryTheory.GrothendieckTopology
