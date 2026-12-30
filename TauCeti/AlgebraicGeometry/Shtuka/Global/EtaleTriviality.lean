@@ -74,46 +74,7 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 
 section Affine
 
-variable {R R' : Type u} [CommRing R] [Algebra k R] [CommRing R'] [Algebra k R'] [Algebra R R']
-  [IsScalarTower k R R']
-
-/-- Let `X` be affine, let `A` and `h` be invertible matrices over `R ⊗[k] Γ(X, 𝒪_X)` and
-`R' ⊗[k] Γ(X, 𝒪_X)`, and let `A'` and `h'` be the corresponding matrices of functions on
-`Spec R × X` and `Spec R' × X`. Then `A * φ(h) = h` if and only if `h'⁻¹ * A' = φ(h'⁻¹)` over
-`Spec R' × X`. -/
-private theorem frobeniusMul_eq_self_iff [Fintype k] [Algebra k Γ(X, ⊤)] [IsAffine X]
-    (hf : algebraMap k Γ(X, ⊤) = ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom)
-    (A : GL (Fin n) (R ⊗[k] Γ(X, ⊤))) (h : GL (Fin n) (R' ⊗[k] Γ(X, ⊤))) :
-    TauCeti.PartialFrobenius.frobeniusMul A.val h.val = h.val ↔
-      (mapEquiv _ (tensorGlobalSectionsEquiv hf R') h)⁻¹ *
-          (mapEquiv _ (tensorGlobalSectionsEquiv hf R) A).map
-            (baseChangeMap f (specOverMap (IsScalarTower.toAlgHom k R R'))).appTop.hom =
-        (mapEquiv _ (tensorGlobalSectionsEquiv hf R') h)⁻¹.map
-          (partialFrobeniusAppTop f (Over.mk (Spec.algebraMap k R')) ha) := by
-  have hinj := Matrix.map_injective (m := Fin n) (n := Fin n)
-    (bijective_tensorGlobalSections hf R').injective
-  have h₀ (Q : Type u) [CommRing Q] [Algebra k Q] (M : GL (Fin n) (Q ⊗[k] Γ(X, ⊤))) :
-      M.val.map (tensorGlobalSections hf Q) =
-        (mapEquiv _ (tensorGlobalSectionsEquiv hf Q) M).val := by
-    ext i j
-    -- `mapEquiv` acts on entries, by definition.
-    exact (tensorGlobalSectionsEquiv_apply hf Q (M.val i j)).symm
-  have h₁ : (A.val.map (Algebra.TensorProduct.rTensor Γ(X, ⊤)
-      (IsScalarTower.toAlgHom k R R'))).map (tensorGlobalSections hf R') =
-        ((mapEquiv _ (tensorGlobalSectionsEquiv hf R) A).map
-          (baseChangeMap f (specOverMap (IsScalarTower.toAlgHom k R R'))).appTop.hom).val := by
-    ext i j
-    rw [GeneralLinearGroup.map_apply, ← h₀, Matrix.map_apply, Matrix.map_apply, Matrix.map_apply]
-    exact (baseChangeMap_appTop_tensorGlobalSections hf _ _).symm
-  have h₂ : (h.val.map (Algebra.TensorProduct.rTensor Γ(X, ⊤)
-      (FiniteField.frobeniusAlgHom k R'))).map (tensorGlobalSections hf R') =
-        ((mapEquiv _ (tensorGlobalSectionsEquiv hf R') h).map
-          (partialFrobeniusAppTop f (Over.mk (Spec.algebraMap k R')) ha)).val := by
-    ext i j
-    rw [GeneralLinearGroup.map_apply, ← h₀, Matrix.map_apply, Matrix.map_apply, Matrix.map_apply]
-    exact (partialFrobeniusAppTop_tensorGlobalSections hf R' ha _).symm
-  rw [← hinj.eq_iff, TauCeti.PartialFrobenius.frobeniusMul_def, Matrix.map_mul, h₁, h₂, h₀,
-    ← Units.val_mul, ← Units.ext_iff, map_inv, inv_mul_eq_iff_eq_mul, eq_mul_inv_iff_mul_eq]
+variable {R : Type u} [CommRing R] [Algebra k R]
 
 variable (ha) in
 /-- Let `X` be finite over `k`. Every invertible matrix `A` of functions on `Spec R × X` is of the
@@ -138,7 +99,7 @@ private theorem exists_finite_etale_mul_eq [IsFinite f]
   refine ⟨F, inferInstance, inferInstance, IsScalarTower.toAlgHom k R F, ?_, ?_, ?_, ?_⟩
   · exact RingHom.finite_algebraMap.mpr
       (TauCeti.PartialFrobenius.FixedFrameAlgebra.finite b A₀.isUnit)
-  · exact RingHom.etale_algebraMap.mpr (TauCeti.PartialFrobenius.FixedFrameAlgebra.etale b A₀.val)
+  · exact RingHom.etale_algebraMap.mpr inferInstance
   · intro P
     let K := AlgebraicClosure P.asIdeal.ResidueField
     -- Over the geometric point `K` every shtuka without legs is trivial, by Lang's theorem.
@@ -151,11 +112,11 @@ private theorem exists_finite_etale_mul_eq [IsFinite f]
     obtain ⟨h, hh⟩ := (mapEquiv (Fin n) (tensorGlobalSectionsEquiv rfl K)).surjective g⁻¹
     obtain rfl := inv_eq_iff_eq_inv.mp hh.symm
     let φ : F →ₐ[R] K := TauCeti.PartialFrobenius.FixedFrameAlgebra.lift h.val
-      ((frobeniusMul_eq_self_iff rfl A₀ h).mpr hg) h.isUnit
+      ((frobeniusMul_eq_self_iff_inv_mul_eq rfl A₀ h).mpr hg) h.isUnit
     have := RingHom.ker_isPrime (φ : F →+* K)
     exact ⟨⟨_, this⟩, PrimeSpectrum.ext φ.comap_ker_eq_of_residueField⟩
   · obtain ⟨u, hu⟩ := TauCeti.PartialFrobenius.FixedFrameAlgebra.isUnit_universalFrame b A₀.val
-    refine ⟨_, (frobeniusMul_eq_self_iff rfl A₀ u).mp ?_⟩
+    refine ⟨_, (frobeniusMul_eq_self_iff_inv_mul_eq rfl A₀ u).mp ?_⟩
     rw [hu]
     exact TauCeti.PartialFrobenius.FixedFrameAlgebra.frobeniusMul_universalFrame b A₀.val
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.RingTheory.Norm.Defs
-public import TauCeti.LinearAlgebra.Basis.EntryCoordinates
+public import TauCeti.LinearAlgebra.Matrix.Basis.Coord
 public import TauCeti.RingTheory.Etale.FrobeniusFixedBasis
 import TauCeti.RingTheory.Localization.Away.Quotient
 import TauCeti.RingTheory.Norm.NonZeroDivisors
@@ -100,8 +100,8 @@ section Norm
 
 variable [DecidableEq ι]
 
-/-- The norm `s` of the determinant of a matrix fixed by `h ↦ A * φ(h)` satisfies
-`s = N(det A) * s ^ q`. -/
+/-- The norm `s` of the determinant of a matrix fixed by `h ↦ A * φ(h)` is divisible by `s ^ q`, for
+`q` the number of elements of `k`. -/
 private theorem norm_det_pow_card_dvd {A : Matrix ι ι (R ⊗[k] B)}
     {h : Matrix ι ι (S ⊗[k] B)} (hh : frobeniusMul A h = h) :
     Algebra.norm S h.det ^ Fintype.card k ∣ Algebra.norm S h.det := by
@@ -116,12 +116,12 @@ variable [Fintype κ] [DecidableEq κ] (b : Module.Basis κ k B)
 
 /-- In the coordinates of the entries, `h ↦ A * φ(h)` is the Frobenius `Matrix.frobeniusMul` of the
 block matrix over `R` of the left multiplications by the entries of `A`. -/
-theorem matrixEquivFun_frobeniusMul (A : Matrix ι ι (R ⊗[k] B)) (h : Matrix ι ι' (S ⊗[k] B)) :
-    (basis S b).matrixEquivFun ι ι' (frobeniusMul A h) =
+theorem basisCoord_frobeniusMul (A : Matrix ι ι (R ⊗[k] B)) (h : Matrix ι ι' (S ⊗[k] B)) :
+    (frobeniusMul A h).basisCoord (basis S b) =
       (comp ι ι κ κ R (A.map (Algebra.leftMulMatrix (basis R b)))).frobeniusMul (Fintype.card k)
-        ((basis S b).matrixEquivFun ι ι' h) := by
-  rw [frobeniusMul_def, Module.Basis.matrixEquivFun_mul, b.matrixEquivFun_map_rTensor,
-    b.comp_map_leftMulMatrix_map_rTensor, Matrix.frobeniusMul_def]
+        (h.basisCoord (basis S b)) := by
+  rw [frobeniusMul_def, basisCoord_mul, basisCoord_map_rTensor,
+    comp_map_leftMulMatrix_map_rTensor, Matrix.frobeniusMul_def]
   -- `IsScalarTower.toAlgHom k R S` is `algebraMap R S`, and `frobeniusAlgHom k S` is
   -- `c ↦ c ^ Fintype.card k`, by definition.
   rfl
@@ -141,21 +141,21 @@ namespace FixedTupleAlgebra
 variable (ι') in
 /-- The universal `ι × ι'` matrix `h` with `A * φ(h) = h`. -/
 def universalTuple : Matrix ι ι' (FixedTupleAlgebra ι' b A ⊗[k] B) :=
-  ((basis (FixedTupleAlgebra ι' b A) b).matrixEquivFun ι ι').symm
+  (basisCoordEquiv ι ι' (basis (FixedTupleAlgebra ι' b A) b)).symm
     FrobeniusFixedTupleAlgebra.universalMatrix
 
 /-- The coordinates of the universal matrix are the generators of the algebra. -/
 @[simp]
-theorem matrixEquivFun_universalTuple :
-    (basis (FixedTupleAlgebra ι' b A) b).matrixEquivFun ι ι' (universalTuple ι' b A) =
-      FrobeniusFixedTupleAlgebra.universalMatrix :=
-  LinearEquiv.apply_symm_apply _ _
+theorem basisCoord_universalTuple :
+    (universalTuple ι' b A).basisCoord (basis (FixedTupleAlgebra ι' b A) b) =
+      FrobeniusFixedTupleAlgebra.universalMatrix := by
+  rw [universalTuple, ← basisCoordEquiv_apply, LinearEquiv.apply_symm_apply]
 
 @[simp]
 theorem frobeniusMul_universalTuple :
     frobeniusMul A (universalTuple ι' b A) = universalTuple ι' b A := by
-  apply ((basis (FixedTupleAlgebra ι' b A) b).matrixEquivFun ι ι').injective
-  rw [matrixEquivFun_frobeniusMul, matrixEquivFun_universalTuple,
+  rw [← basisCoord_inj (basis (FixedTupleAlgebra ι' b A) b), basisCoord_frobeniusMul,
+    basisCoord_universalTuple,
     FrobeniusFixedTupleAlgebra.frobeniusMul_universalMatrix]
 
 variable {b A}
@@ -164,16 +164,15 @@ variable {b A}
 `A * φ(h) = h`. -/
 def lift (h : Matrix ι ι' (S ⊗[k] B)) (hh : frobeniusMul A h = h) :
     FixedTupleAlgebra ι' b A →ₐ[R] S :=
-  FrobeniusFixedTupleAlgebra.lift ((basis S b).matrixEquivFun ι ι' h)
-    (by rw [← matrixEquivFun_frobeniusMul, hh])
+  FrobeniusFixedTupleAlgebra.lift (h.basisCoord (basis S b))
+    (by rw [← basisCoord_frobeniusMul, hh])
 
 /-- The algebra map attached to `h` sends the universal matrix to `h`. -/
 @[simp]
 theorem map_universalTuple_lift (h : Matrix ι ι' (S ⊗[k] B)) (hh : frobeniusMul A h = h) :
     (universalTuple ι' b A).map (rTensor B ((lift h hh).restrictScalars k)) = h := by
-  apply ((basis S b).matrixEquivFun ι ι').injective
-  rw [b.matrixEquivFun_map_rTensor, matrixEquivFun_universalTuple, AlgHom.coe_restrictScalars',
-    lift, FrobeniusFixedTupleAlgebra.map_universalMatrix_lift]
+  rw [← basisCoord_inj (basis S b), basisCoord_map_rTensor, basisCoord_universalTuple,
+    AlgHom.coe_restrictScalars', lift, FrobeniusFixedTupleAlgebra.map_universalMatrix_lift]
 
 /-- Two algebra maps out of the algebra of fixed tuples agree if they agree on the universal
 matrix. -/
@@ -181,9 +180,8 @@ matrix. -/
 theorem algHom_ext {f g : FixedTupleAlgebra ι' b A →ₐ[R] S}
     (h : (universalTuple ι' b A).map (rTensor B (f.restrictScalars k)) =
       (universalTuple ι' b A).map (rTensor B (g.restrictScalars k))) : f = g := by
-  replace h := congrArg ((basis S b).matrixEquivFun ι ι') h
-  rw [b.matrixEquivFun_map_rTensor, b.matrixEquivFun_map_rTensor, matrixEquivFun_universalTuple,
-    AlgHom.coe_restrictScalars', AlgHom.coe_restrictScalars'] at h
+  rw [← basisCoord_inj (basis S b), basisCoord_map_rTensor, basisCoord_map_rTensor,
+    basisCoord_universalTuple, AlgHom.coe_restrictScalars', AlgHom.coe_restrictScalars'] at h
   exact FrobeniusFixedTupleAlgebra.algHom_ext h
 
 variable (S ι' b A) in
@@ -207,6 +205,12 @@ theorem homEquiv_apply_coe (f : FixedTupleAlgebra ι' b A →ₐ[R] S) :
 theorem homEquiv_symm_apply (h : {h : Matrix ι ι' (S ⊗[k] B) // frobeniusMul A h = h}) :
     (homEquiv S ι' b A).symm h = lift h.val h.property :=
   (rfl)
+
+variable (b A) in
+/-- The algebra of fixed tuples is étale over `R`, for any matrix `A`. -/
+instance etale [Finite ι'] : Algebra.Etale R (FixedTupleAlgebra ι' b A) :=
+  FrobeniusFixedTupleAlgebra.etale (by
+    rw [← map_natCast (algebraMap k R), Nat.cast_card_eq_zero, map_zero])
 
 end FixedTupleAlgebra
 
@@ -332,22 +336,19 @@ theorem homEquiv_symm_apply
 
 variable (b A) in
 /-- The algebra of fixed frames is étale over `R`, for any matrix `A`. -/
-theorem etale : Algebra.Etale R (FixedFrameAlgebra b A) := by
-  have : Algebra.Etale R (FixedTupleAlgebra ι b A) :=
-    FrobeniusFixedTupleAlgebra.etale (by
-      rw [← map_natCast (algebraMap k R), Nat.cast_card_eq_zero, map_zero])
-  infer_instance
+instance etale : Algebra.Etale R (FixedFrameAlgebra b A) :=
+  .comp R (FixedTupleAlgebra ι b A) _
 
 variable (b) in
-/-- If `A` is invertible, the algebra of fixed frames is finite over `R`. The norm `s` of the
-determinant of the universal matrix is divisible by `s ^ 2`, so that the algebra of fixed frames is
-a quotient of the algebra of fixed tuples. -/
+/-- If `A` is invertible, the algebra of fixed frames is finite over `R`. -/
 theorem finite (hA : IsUnit A) : Module.Finite R (FixedFrameAlgebra b A) := by
   have h2 : 2 ≤ Fintype.card k := Fintype.one_lt_card
   have hA' := (hA.map (Algebra.leftMulMatrix (basis R b)).mapMatrix).map (compRingEquiv ι κ R)
   rw [compRingEquiv_apply, AlgHom.mapMatrix_apply] at hA'
   have : Module.Finite R (FixedTupleAlgebra ι b A) :=
     FrobeniusFixedTupleAlgebra.finite ((isUnit_iff_isUnit_det _).mp hA') h2
+  -- The norm `s` of the determinant of the universal matrix is divisible by `s ^ 2`, so that the
+  -- algebra of fixed frames is a quotient of the algebra of fixed tuples.
   have hs : Function.Surjective
       (algebraMap (FixedTupleAlgebra ι b A) (FixedFrameAlgebra b A)) :=
     IsLocalization.Away.algebraMap_surjective_of_sq_dvd

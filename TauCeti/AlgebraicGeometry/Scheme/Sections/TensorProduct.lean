@@ -26,7 +26,7 @@ morphism given by `Scheme.Over`, see `TauCeti.AlgebraicGeometry.affineSectionsTe
 
 * `TauCeti.AlgebraicGeometry.tensorGlobalSections`: the homomorphism
   `R ⊗[k] Γ(X, 𝒪_X) → Γ(Spec R × X, 𝒪)`;
-* `TauCeti.AlgebraicGeometry.bijective_tensorGlobalSections`: it is bijective if `X` is affine, and
+* `TauCeti.AlgebraicGeometry.tensorGlobalSections_bijective`: it is bijective if `X` is affine, and
   `TauCeti.AlgebraicGeometry.tensorGlobalSectionsEquiv` is the resulting isomorphism;
 * `TauCeti.AlgebraicGeometry.baseChangeMap_appTop_tensorGlobalSections`: naturality in `R`.
 
@@ -92,7 +92,7 @@ theorem tensorGlobalSections_tmul (r : R) (s : Γ(X, ⊤)) :
   (rfl)
 
 /-- If `X` is affine, the functions on `Spec R × X` are `R ⊗[k] Γ(X, 𝒪_X)`. -/
-theorem bijective_tensorGlobalSections [IsAffine X] :
+theorem tensorGlobalSections_bijective [IsAffine X] :
     Function.Bijective (tensorGlobalSections hf R) := by
   have : IsAffine (Over.mk (Spec.algebraMap k R)).left := inferInstanceAs (IsAffine (Spec _))
   have h₀ := isPushout_appTop_of_isPullback
@@ -125,7 +125,7 @@ theorem bijective_tensorGlobalSections [IsAffine X] :
 /-- The isomorphism `R ⊗[k] Γ(X, 𝒪_X) ≃ Γ(Spec R × X, 𝒪)` for an affine scheme `X`. -/
 def tensorGlobalSectionsEquiv [IsAffine X] :
     R ⊗[k] Γ(X, ⊤) ≃+* Γ(pullback (Over.mk (Spec.algebraMap k R)).hom f, ⊤) :=
-  .ofBijective _ (bijective_tensorGlobalSections hf R)
+  .ofBijective _ (tensorGlobalSections_bijective hf R)
 
 theorem tensorGlobalSectionsEquiv_apply [IsAffine X] (x : R ⊗[k] Γ(X, ⊤)) :
     tensorGlobalSectionsEquiv hf R x = tensorGlobalSections hf R x :=

@@ -54,12 +54,12 @@ a localization of `R` away from `f`.
 
 public section
 
-/-- If `s ^ 2` divides `s`, a localization of `A` away from `s` is a quotient of `A`: writing
-`s = s ^ 2 * t`, it is also the localization away from the idempotent `s * t`. -/
+/-- If `s ^ 2` divides `s`, the map from `A` to its localization away from `s` is surjective. -/
 theorem IsLocalization.Away.algebraMap_surjective_of_sq_dvd {A S : Type*} [CommSemiring A]
     [CommSemiring S] [Algebra A S] {s : A} [IsLocalization.Away s S] (h : s ^ 2 ∣ s) :
     Function.Surjective (algebraMap A S) := by
   obtain ⟨t, ht⟩ := h
+  -- The localization is also the one away from `s * t`, which is idempotent.
   have he : s = s * t * s := ht.trans (by ring)
   have : IsLocalization.Away (s * t) S :=
     .of_dvd_pow_of_dvd_pow (x := s) (m := 1) (n := 1) ⟨s, by rwa [pow_one]⟩ ⟨t, pow_one _⟩

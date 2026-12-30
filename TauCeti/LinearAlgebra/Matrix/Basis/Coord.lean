@@ -7,8 +7,15 @@ module
 
 public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.Data.Matrix.Composition
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.RingTheory.TensorProduct.Free
+public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.LinearAlgebra.Basis.Pi
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
 # Restricting the unknowns of a matrix equation
@@ -22,6 +29,13 @@ For a finite separable field extension, the span of these coordinate rows after 
 scalars to a field splitting all the minimal polynomials equals the span of all conjugates
 of the original rows. Thus the latter span descends to `K`. This comparison allows height
 estimates on conjugate rows to bound a system whose unknowns lie in the smaller field.
+
+For a finite basis, `Matrix.basisCoordEquiv` is the resulting linear equivalence. If `L` is a
+`K`-algebra, left multiplication by a matrix `M` over `L` becomes left multiplication by the block
+matrix whose blocks are the matrices of multiplication by the entries of `M`
+(`Matrix.basisCoord_mul`). For algebras of the form `S ⊗[k] B` with the basis induced by a basis of
+`B`, the coordinates and this block matrix are natural in `S` (`Matrix.basisCoord_map_rTensor`,
+`Matrix.comp_map_leftMulMatrix_map_rTensor`).
 
 The comparison uses Dedekind independence of field embeddings and the native basis
 construction of linear maps. The splitting field need not be algebraically closed.
@@ -93,6 +107,33 @@ theorem basisCoord_inj {A B : Matrix m n L} (b : Basis ι K L) :
 theorem basisCoord_eq_zero_iff {A : Matrix m n L} (b : Basis ι K L) :
     A.basisCoord b = 0 ↔ A = 0 := by
   rw [← basisCoord_zero b, basisCoord_inj]
+
+/-- The columns of the coordinate matrix are the coordinates of the columns. -/
+@[simp]
+theorem col_basisCoord [Finite ι] (A : Matrix m n L) (b : Basis ι K L) (j : n) :
+    (A.basisCoord b).col j = b.piEquivFun m (A.col j) := by
+  ext p
+  simp
+
+variable (m n) in
+/-- The coordinates `Matrix.basisCoord` in a finite basis, as a linear equivalence. -/
+def basisCoordEquiv [Finite ι] (b : Basis ι K L) : Matrix m n L ≃ₗ[K] Matrix (m × ι) n K where
+  toFun A := A.basisCoord b
+  map_add' A B := basisCoord_add A B b
+  map_smul' c A := basisCoord_smul c A b
+  invFun Y := of fun i j ↦ (b.piEquivFun m).symm (Y.col j) i
+  left_inv A := basisCoord_injective b (by ext; simp)
+  right_inv Y := by ext; simp
+
+@[simp]
+theorem basisCoordEquiv_apply [Finite ι] (b : Basis ι K L) (A : Matrix m n L) :
+    basisCoordEquiv m n b A = A.basisCoord b :=
+  (rfl)
+
+@[simp]
+theorem repr_basisCoordEquiv_symm_apply [Finite ι] (b : Basis ι K L) (Y : Matrix (m × ι) n K)
+    (i : m) (j : n) (l : ι) : b.repr ((basisCoordEquiv m n b).symm Y i j) l = Y (i, l) j :=
+  b.repr_piEquivFun_symm_apply (Y.col j) i l
 
 end Module
 
@@ -186,7 +227,46 @@ theorem basisCoord_mulVec_eq_zero_iff (A : Matrix m n L) (b : Basis ι K L) (x :
     simp only [basisCoord_mulVec_apply, congr_fun h p.1, Pi.zero_apply, map_zero,
       zero_apply]
 
+/-- Multiplying a matrix `B` over `L` on the left by `A` multiplies the coordinates of its entries
+by the block matrix of the left multiplications by the entries of `A`. This is
+`Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun` for each column. -/
+theorem basisCoord_mul {l : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix m n L)
+    (B : Matrix n l L) (b : Basis ι K L) :
+    (A * B).basisCoord b =
+      Matrix.comp m n ι ι K (A.map (Algebra.leftMulMatrix b)) * B.basisCoord b := by
+  refine ext_col fun j ↦ ?_
+  rw [col_basisCoord, col_mul_eq_mulVec_col, col_mul_eq_mulVec_col, col_basisCoord,
+    Algebra.comp_map_leftMulMatrix_mulVec_piEquivFun]
+
 end Algebra
+
+section TensorProduct
+
+open scoped TensorProduct
+
+variable {k S T B : Type*} [CommSemiring k] [CommSemiring S] [Algebra k S] [CommSemiring T]
+  [Algebra k T] [Semiring B] [Algebra k B]
+
+/-- The coordinates of the entries of a matrix over `S ⊗[k] B` are natural in `S`. -/
+theorem basisCoord_map_rTensor (A : Matrix m n (S ⊗[k] B)) (b : Basis ι k B) (f : S →ₐ[k] T) :
+    (A.map (Algebra.TensorProduct.rTensor B f)).basisCoord (Algebra.TensorProduct.basis T b) =
+      (A.basisCoord (Algebra.TensorProduct.basis S b)).map f := by
+  ext p j
+  simp only [Matrix.map_apply, basisCoord_apply, Algebra.TensorProduct.basis_repr_map]
+
+/-- The block matrix of the left multiplications by the entries of a matrix over `S ⊗[k] B` is
+natural in `S`. -/
+theorem comp_map_leftMulMatrix_map_rTensor [Fintype ι] [DecidableEq ι]
+    (A : Matrix m n (S ⊗[k] B)) (b : Basis ι k B) (f : S →ₐ[k] T) :
+    Matrix.comp m n ι ι T ((A.map (Algebra.TensorProduct.rTensor B f)).map
+        (Algebra.leftMulMatrix (Algebra.TensorProduct.basis T b))) =
+      (Matrix.comp m n ι ι S
+        (A.map (Algebra.leftMulMatrix (Algebra.TensorProduct.basis S b)))).map f := by
+  ext p q
+  simp only [comp_apply, Matrix.map_apply, TauCeti.Algebra.leftMulMatrix_rTensor,
+    AlgHom.mapMatrix_apply]
+
+end TensorProduct
 
 section Fields
 
