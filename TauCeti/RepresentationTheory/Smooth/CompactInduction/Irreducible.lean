@@ -255,8 +255,8 @@ theorem IsIrreducible.isSemisimpleRepresentation_compactInduction_comp_subtype [
           simpa [hz] using mem_coindV.1 f.val.property z x }
     have h := ev.apply_asAlgebraHom r f
     rw [hr, LinearMap.zero_apply] at h
-    -- `ev` is evaluation at `x` by definition.
-    exact h
+    have hev (f' : σ.compactInduction.toSubmodule) : ev f' = f'.val.val x := by simp [ev]
+    simpa [hev] using h
   exact isSemisimpleRepresentation_of_comp_subtype_of_hasUnitProOrder hU
 
 /-- **The irreducibility criterion for compact induction.** Let `H` be an open subgroup of `G`,
