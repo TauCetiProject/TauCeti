@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Basic
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Stability
 import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.RingTheory.Localization.Away.Polynomial
 
@@ -28,8 +28,7 @@ congruence subgroups in `G(B)` as follows.
   Likewise the intersections of `TauCeti.Cocharacter.parabolicCongruenceSubgroup l I` with `U(λ)`
   and `U(-λ)` are carried into themselves. Conjugation by `λ(t)` fixes the elements of `Z(λ)(B)` by
   `BialgHom.commute_pointsHom_of_mem_levi`. So `λ(t)` is a positive element for the Iwahori
-  factorizations of
-  `TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Basic`.
+  factorizations of `K_I` and of `TauCeti.Cocharacter.parabolicCongruenceSubgroup l I`.
 * If `G` is of finite type, `B = A[1/a]` and `A → B` is injective, then for every point `n` of
   `U(λ)(B)` and every `I` containing a power of `a`, the conjugates `λ(t)ᵏ n λ(t)⁻ᵏ` lie in `K_I`
   for all large `k`
@@ -83,28 +82,24 @@ theorem exists_mapValue_eq_pointsHom_mul_mul_inv {I : Ideal A} {a : A} {t : Bˣ}
   have hgP := unipotent_le_parabolic hgU
   -- The conjugate is the value at `a` of the extension over the origin.
   let e : A[X] →ₐ[R] A := (aeval a).restrictScalars R
+  have heU : extend A l ⟨g, hgP⟩ ∈ unipotent A[X] l := by
+    rw [← l.quotientPointsSubgroup_unipotentDefiningHopfIdeal] at hgU ⊢
+    exact extend_mem_quotientPointsSubgroup
+      HopfIdeal.isCocharacterStable_unipotentDefiningHopfIdeal ⟨g, hgP⟩ hgU
   refine ⟨AlgHom.mapValue e (extend A l ⟨g, hgP⟩), ⟨mem_congruenceSubgroup_iff.mpr fun h ↦ ?_,
-    unipotent_le_comap e (extend_mem_unipotent hgU)⟩, ?_⟩
-  · -- The value at `a` differs from the constant coefficient by `a` times a value of `divX`.
-    set p := (extend A l ⟨g, hgP⟩).ofConv h with hp
-    have hpI : p.divX.eval a ∈ I := by
-      rw [eval_eq_sum]
-      refine I.sum_mem fun n _ ↦ I.mul_mem_right _ ?_
-      rw [coeff_divX]
-      exact coeff_extend_mem_of_mem_congruenceSubgroup hgP hgI h n.succ_ne_zero
-    have hpa : a * p.divX.eval a = p.eval a - algebraMap R A (counit h) := by
-      simpa [hp, coeff_zero_extend_of_mem_unipotent hgU, -coeff_extend] using
-        mul_eval₂_divX (.id A) p a
-    simpa [e, coe_aeval_eq_eval, hpa] using
-      Ideal.mul_mem_mul (Ideal.mem_span_singleton_self a) hpI
-  · refine Eq.trans ?_ (toConv_aeval_unit_comp_extend
-      ⟨_, parabolic_le_comap (IsScalarTower.toAlgHom R A B) hgP⟩ t)
-    refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
-    have := DFunLike.congr_fun (congrArg ofConv
-      (extend_mapValue (IsScalarTower.toAlgHom R A B) ⟨g, hgP⟩)) x
-    simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] at this ⊢
-    rw [this]
-    simp [e, ← hat, aeval_algebraMap_apply]
+    unipotent_le_comap e heU⟩, mapValue_mapValue_aeval_extend hat hgP⟩
+  -- The value at `a` differs from the constant coefficient by `a` times a value of `divX`.
+  set p := (extend A l ⟨g, hgP⟩).ofConv h with hp
+  have hpI : p.divX.eval a ∈ I := by
+    rw [eval_eq_sum]
+    refine I.sum_mem fun n _ ↦ I.mul_mem_right _ ?_
+    rw [coeff_divX]
+    exact coeff_extend_mem_of_mem_congruenceSubgroup hgP hgI h n.succ_ne_zero
+  have hpa : a * p.divX.eval a = p.eval a - algebraMap R A (counit h) := by
+    simpa [hp, coeff_zero_extend_of_mem_unipotent hgU, -coeff_extend] using
+      mul_eval₂_divX (.id A) p a
+  simpa [e, coe_aeval_eq_eval, hpa] using
+    Ideal.mul_mem_mul (Ideal.mem_span_singleton_self a) hpI
 
 /-- **Powers of `λ(a)` carry `U(λ)(A[1/a])` into any congruence subgroup.** Let `G` be of finite
 type, `B = A[1/a]` with `A → B` injective, and `t` the image of `a` in `B`. For `g ∈ U(λ)(B)` and
@@ -224,7 +219,7 @@ theorem conj_mem_map_parabolicCongruenceSubgroup_inf_unipotent
 /-- Let `a ∈ A` become the unit `t` in the extension `B` of `A`, and let `Q` be the image in `G(B)`
 of the points of `G(A)` that reduce into `P(λ)(A ⧸ I)`. Conjugation by `λ(t)⁻¹` carries
 `Q ∩ U(-λ)(B)` into the image of `K_{aI}`, hence into `Q`. -/
-theorem inv_conj_mem_map_congruenceSubgroup_inf_unipotent_oppositeCocharacter_of_mem_map_parabolic
+theorem inv_conj_mem_map_congruenceSubgroup_of_mem_map_parabolicCongruenceSubgroup
     (hAB : Function.Injective (algebraMap A B)) (hat : algebraMap A B a = t)
     {n : WithConv (H →ₐ[R] B)}
     (hn : n ∈ (parabolicCongruenceSubgroup l I).map

@@ -108,6 +108,36 @@ theorem mem_parabolicCongruenceSubgroup_iff {x : WithConv (H →ₐ[R] A)} :
       AlgHom.mapValue (Ideal.Quotient.mkₐ R I) x ∈ parabolic (A ⧸ I) l :=
   Iff.rfl
 
+/-- A point lies in `parabolicCongruenceSubgroup l I` exactly when the coefficients in negative
+degree of its conjugation family `λ(T) x λ(T)⁻¹` lie in `I`. -/
+theorem mem_parabolicCongruenceSubgroup_iff_forall_coeff_conjugate_mem {x : WithConv (H →ₐ[R] A)} :
+    x ∈ parabolicCongruenceSubgroup l I ↔
+      ∀ h : H, ∀ n : ℤ, n < 0 → ((conjugate A l x).ofConv h).coeff n ∈ I := by
+  rw [mem_parabolicCongruenceSubgroup_iff, mem_parabolic_iff_forall_coeff_conjugate_eq_zero,
+    ← mapValue_conjugate_mapAlgHom]
+  simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
+    AddMonoidAlgebra.coeff_mapAlgHom, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- The subgroup `parabolicCongruenceSubgroup l I` grows with the ideal `I`. -/
+theorem parabolicCongruenceSubgroup_mono :
+    Monotone (parabolicCongruenceSubgroup (A := A) l) := fun _ _ hIJ _ hx ↦
+  mem_parabolicCongruenceSubgroup_iff_forall_coeff_conjugate_mem.mpr fun h n hn ↦
+    hIJ (mem_parabolicCongruenceSubgroup_iff_forall_coeff_conjugate_mem.mp hx h n hn)
+
+/-- At the unit ideal, `parabolicCongruenceSubgroup l I` is the whole group of points. -/
+@[simp]
+theorem parabolicCongruenceSubgroup_top : parabolicCongruenceSubgroup l (⊤ : Ideal A) = ⊤ := by
+  ext x
+  simp [mem_parabolicCongruenceSubgroup_iff_forall_coeff_conjugate_mem]
+
+/-- At the zero ideal, `parabolicCongruenceSubgroup l I` is the dynamic parabolic `P(λ)(A)`. -/
+@[simp]
+theorem parabolicCongruenceSubgroup_bot :
+    parabolicCongruenceSubgroup l (⊥ : Ideal A) = parabolic A l := by
+  ext x
+  simp only [mem_parabolicCongruenceSubgroup_iff_forall_coeff_conjugate_mem, Ideal.mem_bot,
+    mem_parabolic_iff_forall_coeff_conjugate_eq_zero]
+
 /-- The points of the dynamic parabolic over `A` reduce into the dynamic parabolic. -/
 theorem parabolic_le_parabolicCongruenceSubgroup :
     parabolic A l ≤ parabolicCongruenceSubgroup l I :=

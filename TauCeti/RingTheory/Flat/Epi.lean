@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.LocalProperties.Submodule
+import TauCeti.RingTheory.Flat.Jacobson
 
 /-!
 # Flat epimorphisms of commutative rings
@@ -154,21 +155,11 @@ The lift is unique by `Algebra.IsEpi.ringHom_ext`. -/
 theorem exists_mkₐ_comp_eq_of_le_jacobson {A : Type*} [CommRing A] [Algebra R A] {I : Ideal A}
     (hI : I ≤ Ideal.jacobson ⊥) (f : S →ₐ[R] A ⧸ I) :
     ∃ g : S →ₐ[R] A, (Ideal.Quotient.mkₐ R I).comp g = f := by
-  -- The base change `A → A ⊗ S` is a flat epimorphism. It is faithfully flat, because modulo each
-  -- maximal ideal `m ⊇ I` it has a retraction induced by `f`. So it is an isomorphism.
-  have : Module.FaithfullyFlat A (A ⊗[R] S) := by
-    refine ⟨fun m hm htop ↦ hm.ne_top ?_⟩
-    have hIm : I ≤ m := hI.trans (sInf_le ⟨bot_le, hm⟩)
-    let e : A ⊗[R] S →ₐ[A] A ⧸ m := Algebra.TensorProduct.lift (Ideal.Quotient.mkₐ A m)
-      ((Ideal.Quotient.factorₐ R hIm).comp f) fun _ _ ↦ .all _ _
-    have he : (⊤ : Submodule A (A ⊗[R] S)) ≤ e.toLinearMap.ker := by
-      rw [← htop, Submodule.smul_le]
-      intro a ha x _
-      have ha' : algebraMap A (A ⧸ m) a = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr ha
-      rw [LinearMap.mem_ker, map_smul, Algebra.smul_def, ha', zero_mul]
-    have h1 : (1 : A ⧸ m) = 0 := by
-      simpa using he (Submodule.mem_top (x := (1 : A ⊗[R] S)))
-    exact Ideal.Quotient.zero_eq_one_iff.mp h1.symm
+  -- The base change `A → A ⊗ S` is a flat epimorphism. It is faithfully flat, because `f` induces a
+  -- homomorphism `A ⊗ S → A ⧸ I` of `A`-algebras. So it is an isomorphism.
+  have : Module.FaithfullyFlat A (A ⊗[R] S) :=
+    .of_le_jacobson_of_algHom (hI.trans_eq Ideal.jacobson_bot)
+      (Algebra.TensorProduct.lift (Ideal.Quotient.mkₐ A I) f fun _ _ ↦ .all _ _)
   let e := AlgEquiv.ofBijective (Algebra.ofId A (A ⊗[R] S))
     (bijective_algebraMap_of_faithfullyFlat A (A ⊗[R] S))
   refine ⟨(e.symm.toAlgHom.restrictScalars R).comp Algebra.TensorProduct.includeRight,

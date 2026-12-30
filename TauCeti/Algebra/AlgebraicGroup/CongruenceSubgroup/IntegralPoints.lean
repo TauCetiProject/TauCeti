@@ -43,6 +43,13 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 
 namespace HopfAlgebra
 
+omit [TopologicalSpace E] in
+/-- The inclusion `𝒪[E] → E`, as the structure map of the tower `𝒪[E] → 𝒪[E] → E` and as the
+structure map of the algebra `E`. The topology of the integral points is stated for the latter. -/
+private theorem toAlgHom_integer_eq_ofId :
+    IsScalarTower.toAlgHom 𝒪[E] 𝒪[E] E = Algebra.ofId 𝒪[E] E :=
+  Subsingleton.elim _ _
+
 section Discrete
 
 variable [IsValuativeTopology E] [IsDiscreteValuationRing 𝒪[E]] [Algebra.FiniteType 𝒪[E] H]
@@ -54,7 +61,7 @@ theorem isOpen_map_mapValue_of_congruenceSubgroup_le {m : ℕ}
     {K : Subgroup (WithConv (H →ₐ[𝒪[E]] 𝒪[E]))} (hK : congruenceSubgroup 𝒪[E] H (𝓂[E] ^ m) ≤ K) :
     IsOpen ((K.map (AlgHom.mapValue (IsScalarTower.toAlgHom 𝒪[E] 𝒪[E] E)) :
       Subgroup (WithConv (H →ₐ[𝒪[E]] E))) : Set (WithConv (H →ₐ[𝒪[E]] E))) := by
-  rw [Subgroup.coe_map]
+  rw [Subgroup.coe_map, toAlgHom_integer_eq_ofId]
   exact PointTopology.isOpenEmbedding_mapValue_integer.isOpenMap _ (Subgroup.isOpen_mono hK
     (isOpen_congruenceSubgroup ((isAdic_maximalIdeal E).isOpen_pow m)))
 
@@ -67,6 +74,7 @@ theorem hasBasis_nhds_one_map_congruenceSubgroup :
       (((congruenceSubgroup 𝒪[E] H (𝓂[E] ^ m)).map
         (AlgHom.mapValue (IsScalarTower.toAlgHom 𝒪[E] 𝒪[E] E)) :
           Subgroup (WithConv (H →ₐ[𝒪[E]] E))) : Set (WithConv (H →ₐ[𝒪[E]] E))) := by
+  rw [toAlgHom_integer_eq_ofId]
   have h := (hasBasis_nhds_one_congruenceSubgroup_pow (k := 𝒪[E]) (H := H)
     (isAdic_maximalIdeal E)).map (AlgHom.mapValue (H := H) (Algebra.ofId 𝒪[E] E))
   rwa [PointTopology.isOpenEmbedding_mapValue_integer.map_nhds_eq, map_one] at h
@@ -81,7 +89,7 @@ theorem isCompact_map_mapValue_of_congruenceSubgroup_le [IsNonarchimedeanLocalFi
     {K : Subgroup (WithConv (H →ₐ[𝒪[E]] 𝒪[E]))} (hK : congruenceSubgroup 𝒪[E] H (𝓂[E] ^ m) ≤ K) :
     IsCompact ((K.map (AlgHom.mapValue (IsScalarTower.toAlgHom 𝒪[E] 𝒪[E] E)) :
       Subgroup (WithConv (H →ₐ[𝒪[E]] E))) : Set (WithConv (H →ₐ[𝒪[E]] E))) := by
-  rw [Subgroup.coe_map]
+  rw [Subgroup.coe_map, toAlgHom_integer_eq_ofId]
   exact (Subgroup.isClosed_of_isOpen _ (Subgroup.isOpen_mono hK
     (isOpen_congruenceSubgroup_maximalIdeal_pow 𝒪[E] H 𝒪[E] m))).isCompact.image
       PointTopology.isClosedEmbedding_mapValue_integer.continuous
