@@ -94,6 +94,14 @@ polynomial over two alphabets.
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Sections 5.1 and 5.2.
 * R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Cambridge University Press (1999),
   Section 7.10.
+* C. Defant, AxiomMath/EnumerativeCombinatorics,
+  https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0.
+  `TauCeti.SkewSemistandardYoungTableau.entry_lt_of_lt_of_le` corresponds to
+  `EnumerativeCombinatorics.entry_lt_of_lt_of_le`, and
+  `TauCeti.SkewSemistandardYoungTableau.col_lt_of_apply_le` strengthens
+  `EnumerativeCombinatorics.col_lt_of_entry_eq_of_row_lt`, both in
+  `EnumerativeCombinatorics/YoungTableau/LittlewoodRichardson/HorizontalStrip.lean`.
 -/
 
 public section

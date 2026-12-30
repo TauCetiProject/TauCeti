@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Basic
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Set.Finite.Range
 
 /-!
@@ -50,9 +51,7 @@ is `TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_toSemistandard_standar
   correspond to `rowStart_le_standardization_and_lt` and `standardization_injOn`, in
   `EnumerativeCombinatorics/YoungTableau/LittlewoodRichardson/Standardization.lean`, which are
   stated for contents that are partitions. That equal entries lie in distinct columns is
-  `SkewSemistandardYoungTableau.eq_of_entry_eq_of_snd_eq` there, and
-  `TauCeti.SkewSemistandardYoungTableau.col_lt_of_apply_le` strengthens
-  `EnumerativeCombinatorics.col_lt_of_entry_eq_of_row_lt`, both in
+  `SkewSemistandardYoungTableau.eq_of_entry_eq_of_snd_eq` there, in
   `EnumerativeCombinatorics/YoungTableau/LittlewoodRichardson/HorizontalStrip.lean`.
 -/
 
@@ -133,18 +132,19 @@ theorem apply_le_apply_of_standardize_le (T : SkewSemistandardYoungTableau inner
   contrapose! h
   exact T.standardize_lt_standardize_iff.mpr (.inl h)
 
-/-- **Standardization preserves the comparison of a cell with the later ones in the Knuth reading
-order**, which reads the rows from the bottom up, each from left to right: if `b` lies in a higher
-row than `a`, or in the same row to the right of `a`, then the labels of `a` and `b` weakly increase
-exactly when the entries do. -/
-theorem standardize_le_standardize_iff_of_row_lt_or_col_lt
+/-- **Standardization preserves the comparison of two cells unless the second lies strictly to the
+left of the first and not above it**: if `b` lies in a higher row than `a`, or in a weakly larger
+column, then the labels of `a` and `b` weakly increase exactly when the entries do. In particular
+this holds when `b` comes after `a` in the Knuth reading order, which reads the rows from the bottom
+up, each from left to right. -/
+theorem standardize_le_standardize_iff_of_row_lt_or_col_le
     (T : SkewSemistandardYoungTableau inner outer) {a b : ↥(outer.cells \ inner.cells)}
-    (hab : b.val.1 < a.val.1 ∨ a.val.1 = b.val.1 ∧ a.val.2 < b.val.2) :
+    (hab : b.val.1 < a.val.1 ∨ a.val.2 ≤ b.val.2) :
     T.standardize a ≤ T.standardize b ↔ T a.val.1 a.val.2 ≤ T b.val.1 b.val.2 := by
-  refine ⟨T.apply_le_apply_of_standardize_le, fun h => (T.standardize_lt_standardize_iff.mpr <|
-    h.lt_or_eq.imp_right fun heq => ⟨heq, ?_⟩).le⟩
-  exact hab.elim (fun hi => T.col_lt_of_apply_le hi (Finset.mem_sdiff.mp b.property).2
-    (Finset.mem_sdiff.mp a.property).1 h) And.right
+  refine ⟨T.apply_le_apply_of_standardize_le, fun h => not_lt.mp fun hlt => ?_⟩
+  obtain ⟨-, hj⟩ := (T.standardize_lt_standardize_iff.mp hlt).resolve_left h.not_gt
+  exact hj.not_ge <| hab.elim (fun hi => (T.col_lt_of_apply_le hi (Finset.mem_sdiff.mp b.property).2
+    (Finset.mem_sdiff.mp a.property).1 h).le) id
 
 /-- **Characterization of the standardization**: a standard tableau `S` is the standardization of
 `T` exactly when its labels increase only from smaller to larger entries of `T`, or from left to
@@ -168,10 +168,10 @@ standardization is less than the number of entries less than `k`. -/
 theorem standardize_lt_sum_content_iff (T : SkewSemistandardYoungTableau inner outer)
     (c : ↥(outer.cells \ inner.cells)) (k : ℕ) :
     (T.standardize c : ℕ) < ∑ i ∈ Finset.range k, T.content i ↔ T c.val.1 c.val.2 < k := by
-  -- The labels whose cells have an entry less than `k` form an initial segment.
-  have h := Fin.lt_card_filter_univ_iff_apply_of_imp (j := T.standardize c)
-    (fun x => T (T.standardize.labeling.symm x).val.1 (T.standardize.labeling.symm x).val.2 < k)
-    fun x y hyx hx => (T.apply_le_apply_of_standardize_le (by simpa using hyx)).trans_lt hx
+  -- Listed by increasing label, the entries increase weakly.
+  have h := Tuple.lt_card_lt_iff_apply_lt_of_monotone (j := T.standardize c) (a := k)
+    (f := fun x => T (T.standardize.labeling.symm x).val.1 (T.standardize.labeling.symm x).val.2)
+    fun x y hxy => T.apply_le_apply_of_standardize_le (by simpa using hxy)
   rw [SkewStandardYoungTableau.labeling_symm_apply_apply] at h
   rw [← h, sum_content_eq_card_filter, Finset.card_equiv T.standardize.labeling.symm
       (t := (outer.cells \ inner.cells).attach.filter fun c => T c.val.1 c.val.2 < k) (by simp),
