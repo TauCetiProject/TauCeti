@@ -34,8 +34,14 @@ of `τ`, over every field of characteristic zero.
 
 ## Implementation notes
 
-The local factor at `v` is generated inside `τ` by a vector which does not depend on `v`. It is
-defined without reference to an integral model, a compact open subgroup or the hypotheses above.
+The local factor at `v` is generated inside `τ` by a vector which does not depend on `v`. The
+definitions take no integral model and no compact open subgroup as an argument. They need `G` to be
+of finite type, but they do not need the `𝒪_v` to be compact, nor any of the hypotheses above on `k`
+and `τ`. Internally they use a chosen integral model of `G` at all places, which exists because `G`
+is of finite type. Given the generating vector, the space and the action are described without a
+model by `TauCeti.AdelicPoints.localFactorSpace_eq_span` and
+`TauCeti.AdelicPoints.coe_localFactor_apply`.
+
 The proofs transport the theorem for abstract restricted products
 (`TauCeti.RepresentationTheory.Tensor.Restricted.Flath`), which needs a compact open subgroup of
 `G(K_v)` at *every* place, along the comparison for an integral model of `G` at all places. The
