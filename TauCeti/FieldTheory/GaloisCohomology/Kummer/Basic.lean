@@ -17,7 +17,6 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.DeltaNatur
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RingTheory.Norm.Units
 public import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
@@ -113,6 +112,8 @@ corestriction on the invariant `σ b` of the fixing subgroup is the product of t
   class of `a` at level `n` to its Kummer class at level `m`, and
   `TauCeti.explicitCoeff1_kummerCoeffPow_surjective`: it is surjective on `H¹` when `n` is
   invertible in `K`.
+* `TauCeti.explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow`: on `H²` with values in the units, the
+  power map `μₙ → μₘ` is multiplication by `n / m`.
 * `TauCeti.explicitIso_kummerMap`: the explicit and canonical Kummer maps agree under the
   degree-one comparison isomorphism.
 * `TauCeti.resMap_kummerCoeffPow_kummerMapCanonical`,
@@ -155,14 +156,6 @@ Nothing in this section needs `n` to be invertible in `K`: the input is a chosen
 given unit, and invertibility of `n` is only what produces one. -/
 
 variable {a : Kˣ} {α β : (SeparableClosure K)ˣ}
-
-/-- **The Kummer ratio is an `n`th root of unity**: if `αⁿ = a` with `a` in the base field, then
-`(g α / α)ⁿ = g a / a = 1`. -/
-theorem smul_mul_inv_mem_rootsOfUnity
-    (hα : α ^ n = Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a)
-    (g : AbsoluteGaloisGroup K) : g • α * α⁻¹ ∈ rootsOfUnity n (SeparableClosure K) := by
-  rw [mem_rootsOfUnity, mul_pow, ← smul_pow', inv_pow, hα, RingHom.toMonoidHom_eq_coe,
-    AlgEquiv.smul_units_map_algebraMap, mul_inv_cancel]
 
 /-- **The Kummer cocycle** `g ↦ g α / α` of a unit `a` of `K` and a choice of `n`th root `α` of
 `a` in `Kˢ`. Its class is the Kummer class of `a` (`TauCeti.kummerMap_eq_kummerCocycleClass`) and
@@ -576,6 +569,27 @@ theorem explicitCoeff1_kummerCoeffPow_surjective (hn : IsUnit (n : K)) {m : ℕ}
   obtain ⟨a, ha⟩ := kummerMap_surjective hm (Multiplicative.ofAdd y)
   exact ⟨Multiplicative.toAdd (kummerMap K n hn a), by
     rw [explicitCoeff1_kummerCoeffPow_kummerMap hn h, ha, toAdd_ofAdd]⟩
+
+/-- In the units of the separable closure, the power map `μₙ → μₘ` is multiplication by `n / m`
+on second cohomology classes, for `m ∣ n`. -/
+theorem explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow {m : ℕ} (h : m ∣ n)
+    (x : H2 (AbsoluteGaloisGroup K) (KummerCoeff K n)) :
+    explicitCoeff2 _ _ (kummerCoeffInclHom K m) continuous_of_discreteTopology
+        (explicitCoeff2 _ _ (kummerCoeffPow K h) continuous_of_discreteTopology x) =
+      (n / m) • explicitCoeff2 _ _ (kummerCoeffInclHom K n) continuous_of_discreteTopology x := by
+  let q : UnitsCoeff K →+[AbsoluteGaloisGroup K] UnitsCoeff K :=
+    SMulCommClass.toDistribMulActionHom _ _ (n / m)
+  -- `q` is by definition the multiplication by `n / m`
+  have hq_apply (y : UnitsCoeff K) : q y = (n / m) • y := rfl
+  have hq : (kummerCoeffInclHom K m).comp (kummerCoeffPow K h) =
+      q.comp (kummerCoeffInclHom K n) := by
+    refine DistribMulActionHom.ext fun y ↦ Additive.toMul.injective ?_
+    simp only [DistribMulActionHom.comp_apply, hq_apply, toMul_nsmul,
+      kummerCoeffInclHom_apply, toMul_kummerCoeffIncl, coe_toMul_kummerCoeffPow]
+  rw [← AddMonoidHom.comp_apply, ← explicitCoeff2_comp]
+  simp only [hq]
+  rw [explicitCoeff2_comp _ _ _ q continuous_of_discreteTopology continuous_of_discreteTopology,
+    AddMonoidHom.comp_apply, explicitCoeff2_eq_nsmul _ _ q _ hq_apply]
 
 variable (K n)
 

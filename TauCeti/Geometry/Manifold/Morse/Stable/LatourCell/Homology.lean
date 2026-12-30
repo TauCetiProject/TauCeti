@@ -26,7 +26,8 @@ small `ε > 0`, the projections of these spaces to `T`, taken relative to the pa
 as the coproduct, over the critical points `x` on the level `a`, of the relative homology of the
 pullbacks to the `Ū(x)`
 (`exists_nonempty_isColimit_cofan_singularHomologyMap_morseLatourCellPullbackPairMap` in
-`TauCeti.IsAdaptedPseudoGradient`).
+`TauCeti.IsAdaptedPseudoGradient`). For a given `ε` it is enough that `p` is a Serre fibration over
+`{f ≤ a + ε}`, which covers fibrations over a region of `M` only.
 
 `TauCeti.IsMorse.exists_singularHomology_sublevelPair_comp_iso_sigma` computes the same group from
 the fibres of `p` over the critical points. Here the splitting is induced by maps out of the Latour
@@ -168,14 +169,15 @@ lemma coe_morseLatourCellPullbackPairMap_fst_apply {x : M} {a b : ℝ} (hab : a 
 /-- **The Latour cells carry the homology of a fibration across a critical level.** Let `f` be a
 Morse function on a compact manifold `M` with an adapted pseudo-gradient, and let the levels `c`
 avoid the critical values. For every value `a` there is `ε₀ > 0` such that for `0 < ε ≤ ε₀` and
-every Serre fibration `p : T ⟶ M`, the projections to `T` from the pullbacks of `p` to the Latour
-cells of the critical points on the level `a`, relative to their parts ending in `{f ≤ a - ε}`,
-exhibit `Hₖ(p⁻¹{f ≤ a + ε}, p⁻¹{f ≤ a - ε}; R)` as the coproduct of the relative homology of these
-pullbacks. The width `ε₀` does not depend on the fibration. -/
+every map `p : T ⟶ M` whose restriction over `{f ≤ a + ε}` is a Serre fibration, the projections to
+`T` from the pullbacks of `p` to the Latour cells of the critical points on the level `a`, relative
+to their parts ending in `{f ≤ a - ε}`, exhibit `Hₖ(p⁻¹{f ≤ a + ε}, p⁻¹{f ≤ a - ε}; R)` as the
+coproduct of the relative homology of these pullbacks. The width `ε₀` does not depend on `p`. -/
 theorem exists_nonempty_isColimit_cofan_singularHomologyMap_morseLatourCellPullbackPairMap
     (hf : IsMorse 𝓘(ℝ, E) f) (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) (a : ℝ) :
     ∃ ε₀ > 0, ∀ ε (hε : 0 < ε), ε ≤ ε₀ → ∀ {T : TopCat.{u}} (p : T ⟶ TopCat.of M),
-      TopCat.serreFibrations p → ∀ (R : Type u) [Ring R] (k : ℕ),
+      TopCat.serreFibrations (TopCat.ofHom (p.hom.restrictPreimage {m | f m ≤ a + ε})) →
+      ∀ (R : Type u) [Ring R] (k : ℕ),
         Nonempty (IsColimit (Cofan.mk
           ((sublevelPair (f ∘ p) (a := a - ε) (b := a + ε) (by linarith)).singularHomology
             (ModuleCat.of R R) k)
@@ -211,7 +213,8 @@ theorem exists_nonempty_isColimit_cofan_singularHomologyMap_morseLatourCellPullb
   -- Each leg is the projection `TopCat.pullbackPreimagePairMap` from the pullback to a Latour cell.
   simp only [morseLatourCellPullbackPairMap]
   refine TopCat.nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap (p := p)
-    (cellFrontier_morseRelCWComplex_subset hfc φ hdisj ind hk hε hdisc fun x ↦ (h x).1) hCA hp R
+    (fun m j ↦ (cellFrontier_morseRelCWComplex_subset hfc φ hdisj ind hk hε hdisc
+      (fun x ↦ (h x).1) m j).trans fun _ ↦ le_of_eq) hCA hp R
     (fun m ↦ TopCat.isZero_singularHomology_preimage_of_homotopyRel hp hCA G.symm
       (fun y ↦ (r y).property.2) (ModuleCat.of R R) m) e
     (fun x ↦ hX.morseLatourCellEndpoint c x) _ (fun _ _ hw ↦ hw) (fun x ↦ ?_) k

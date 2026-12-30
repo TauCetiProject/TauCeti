@@ -40,6 +40,8 @@ are, up to isomorphism, the lattices of flats of finite simple matroids.
 
 * `Matroid.Flat.isAtom_iff_eRk_eq_one`: the atoms of the lattice of flats are the flats of rank one.
 * `Matroid.Flat.isAtom_iff_exists_isNonloop`: they are also the closures of the nonloops.
+* `Matroid.Flat.bot_covBy_top_iff_eRank_eq_one`: the minimal flat is covered by the ground set
+  exactly when the matroid has rank one.
 * `Matroid.Flat.instIsAtomistic`: the lattice of flats is atomistic.
 * `TauCeti.mem_atomMatroid_closure_iff`, `TauCeti.atomMatroid_indep_iff`: the closure and the
   independent sets of `TauCeti.atomMatroid L`.
@@ -72,6 +74,10 @@ theorem isAtom_iff_eRk_eq_one : IsAtom F ↔ M.eRk F = 1 := by
   have hbot : M.eRk (⊥ : M.Flat) = 0 := eRk_eq_zero_iff.2 rfl
   rw [← bot_covBy_iff, covBy_iff_le_and_eRk_eq (by simp [← eRk_lt_top_iff]), hbot, zero_add,
     and_iff_right bot_le]
+
+/-- The minimal flat is covered by the ground set exactly when the matroid has rank one. -/
+theorem bot_covBy_top_iff_eRank_eq_one : (⊥ : M.Flat) ⋖ ⊤ ↔ M.eRank = 1 := by
+  rw [bot_covBy_iff, isAtom_iff_eRk_eq_one, coe_top, eRk_ground]
 
 /-- The closure of an element is an atom of the lattice of flats exactly when the element is a
 nonloop. -/
