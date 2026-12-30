@@ -72,43 +72,50 @@ theorem complexLinearPart_starProjection_apply (x : H) :
       (2⁻¹ : ℝ) • (K.toSubmodule.starProjection x + K.mulI.toSubmodule.starProjection x) := by
   rw [ContinuousLinearMap.complexLinearPart_apply, starProjection_mulI_apply, sub_eq_add_neg]
 
-/-- On a real subspace, the complement of the average projection takes values
-in the symplectic complement. -/
+/-- If `P` is the complex-linear part of the real projection onto `K`, then
+`x - P x` belongs to the symplectic complement of `K` for every `x ∈ K`. -/
 theorem sub_complexLinearPart_starProjection_mem_symplComp
     {K : ClosedSubmodule ℝ H} [K.toSubmodule.HasOrthogonalProjection]
     {x : H} (hx : x ∈ K) :
     x - K.toSubmodule.starProjection.complexLinearPart x ∈ K.symplComp := by
-  have hp : K.toSubmodule.starProjection x = x := Submodule.starProjection_eq_self_iff.mpr hx
+  have hp : K.toSubmodule.starProjection x = x :=
+    Submodule.starProjection_eq_self_iff.mpr ((mem_toSubmodule_iff _ _).mpr hx)
   have he : x - K.toSubmodule.starProjection.complexLinearPart x =
       (2⁻¹ : ℝ) • (x - K.mulI.toSubmodule.starProjection x) := by
     rw [K.complexLinearPart_starProjection_apply, hp]
     module
   rw [he]
-  exact K.symplComp.smul_mem _ (Submodule.sub_starProjection_mem_orthogonal x)
+  exact K.symplComp.smul_mem _
+    ((K.mulI.mem_orthogonal_toSubmodule_iff _).mp (Submodule.sub_starProjection_mem_orthogonal x))
 
-section
-
-local notation "p" => K.toSubmodule.starProjection
-local notation "P" => K.toSubmodule.starProjection.complexLinearPart
-
-/-- A unitary preserving a real subspace commutes with its projection average. -/
-theorem map_complexLinearPart_starProjection {V : H ≃ₗᵢ[ℂ] H}
-    (hm : ∀ x, V x ∈ K ↔ x ∈ K) (x : H) : V (P x) = P (V x) := by
-  have hp (y : H) : p (V y) = V (p y) := by
-    refine Submodule.eq_starProjection_of_mem_orthogonal
-      ((hm _).mpr (Submodule.starProjection_apply_mem _ _)) ?_
-    rw [← map_sub, Submodule.mem_orthogonal]
-    intro w hw
-    have hmem : V.symm w ∈ K := (hm _).mp (by rw [V.apply_symm_apply]; exact hw)
-    rw [inner_real_eq_re_inner, ← LinearIsometryEquiv.symm_symm V,
-      ← LinearIsometryEquiv.inner_map_eq_flip, ← inner_real_eq_re_inner]
-    exact (Submodule.mem_orthogonal _ _).mp (Submodule.sub_starProjection_mem_orthogonal y)
-      _ hmem
-  simp only [ContinuousLinearMap.complexLinearPart_apply, ← Complex.coe_smul, map_smul, map_sub,
-    hp]
-  rw [← map_smul V I x, hp]
-
-end
+/-- Unitary transport of a real subspace intertwines the complex-linear parts of
+the two real orthogonal projections. -/
+theorem map_complexLinearPart_starProjection {H' : Type*} [NormedAddCommGroup H']
+    [InnerProductSpace ℂ H'] {L : ClosedSubmodule ℝ H'} [L.toSubmodule.HasOrthogonalProjection]
+    {V : H ≃ₗᵢ[ℂ] H'} (hm : ∀ x, V x ∈ L ↔ x ∈ K) (x : H) :
+    V (K.toSubmodule.starProjection.complexLinearPart x) =
+      L.toSubmodule.starProjection.complexLinearPart (V x) := by
+  let T : H ≃ₗᵢ[ℝ] H' := ⟨V.toLinearEquiv.restrictScalars ℝ, V.norm_map⟩
+  have hT (y : H) : T y = V y := by
+    rw [← T.coe_toLinearEquiv]
+    simp [T]
+  have hmap : K.toSubmodule.map (T.toLinearEquiv : H →ₗ[ℝ] H') = L.toSubmodule := by
+    ext y
+    simp only [Submodule.mem_map_equiv, T.coe_symm_toLinearEquiv, mem_toSubmodule_iff]
+    rw [← hm, ← hT, T.apply_symm_apply]
+  let U := V.toContinuousLinearEquiv.toContinuousLinearMap
+  have hU : ⇑U = V := by simp [U]
+  have hp : (U.restrictScalars ℝ).comp K.toSubmodule.starProjection =
+      L.toSubmodule.starProjection.comp (U.restrictScalars ℝ) := by
+    ext y
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars']
+    have h := Submodule.starProjection_map_apply T K.toSubmodule (T y)
+    rw [T.symm_apply_apply] at h
+    simpa only [hmap, hT, hU] using h.symm
+  have h := congrArg ContinuousLinearMap.complexLinearPart hp
+  rw [ContinuousLinearMap.complexLinearPart_restrictScalars_comp,
+    ContinuousLinearMap.complexLinearPart_comp_restrictScalars] at h
+  simpa only [ContinuousLinearMap.comp_apply, hU] using DFunLike.congr_fun h x
 
 /-- The conjugate-linear part of the real projection is half the difference of the projections. -/
 theorem complexAntilinearPart_starProjection_apply (x : H) :
