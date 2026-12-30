@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Solvable
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.HyperbolicShift.Existence
-import TauCeti.Algebra.Lie.InvariantForm.Centralizer
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap

@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Lie.Dual
 public import TauCeti.Algebra.Lie.Weights.Span
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
+import TauCeti.Algebra.Lie.ToEndPow
 import TauCeti.Algebra.Lie.Weights.Basic
 
 /-!
@@ -44,6 +45,11 @@ modules `M` and `M*` is at most a line (`TauCeti.LieModule.finrank_lieModuleHom_
 For the adjoint module of a simple Lie algebra this makes every invariant form a multiple of the
 Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lean`.
 
+Elements `x` commuting with `f ∈ L` are skew-adjoint for each pairing `(u, v) ↦ B(u, fⁿ v)` given
+by an invariant form `B` on a module. So, over a field, two eigenvectors of `x` are orthogonal for
+it unless their eigenvalues add up to zero. Over a commutative ring, they are orthogonal if the sum
+of their eigenvalues is a regular element.
+
 ## Main definitions
 
 * `TauCeti.LieModule.invariantForms`: the submodule of invariant symmetric bilinear forms on a Lie
@@ -53,6 +59,10 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 
 * `LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant`: moving an action power across an
   invariant form gives `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`.
+* `LinearMap.BilinForm.apply_lie_toEnd_pow_apply_of_lie_eq_zero`: elements commuting with `f` are
+  skew-adjoint for the pairing `B(u, fⁿ v)`.
+* `LinearMap.BilinForm.apply_toEnd_pow_apply_eq_zero_of_lie_eq_smul`: eigenvectors `u` and `v` of
+  an element commuting with `f` satisfy `B(u, fⁿ v) = 0` if the sum of their eigenvalues is regular.
 * `LinearMap.BilinForm.lieInvariant.apply_ad_pow_apply`: for an invariant form on the Lie algebra,
   `B((ad x)ᵏ u, v) = B(u, (ad (-x))ᵏ v)`.
 * `LinearMap.BilinForm.lieInvariant.isSkewAdjoint_toEnd`: every element of the Lie algebra acts by
@@ -143,6 +153,24 @@ theorem apply_toEnd_pow_apply_of_lieInvariant (hB : B.lieInvariant L) (x : L) (k
   rw [LinearMap.IsAdjointPair.pow (g := -toEnd R L M x) (hB.isSkewAdjoint_toEnd x) k u v,
     ← neg_one_smul R (toEnd R L M x), smul_pow]
   simp
+
+/-- **Elements commuting with `f` are skew-adjoint for the pairing `B(u, fⁿ v)`.** For an invariant
+form `B` and `x` commuting with `f`, `B(x u, fⁿ v) = -B(u, fⁿ (x v))`. -/
+theorem apply_lie_toEnd_pow_apply_of_lie_eq_zero (hB : B.lieInvariant L) {f x : L}
+    (hfx : ⁅f, x⁆ = 0) (n : ℕ) (u v : M) :
+    B ⁅x, u⁆ ((toEnd R L M f ^ n) v) = -B u ((toEnd R L M f ^ n) ⁅x, v⁆) := by
+  rw [hB, TauCeti.lie_pow_toEnd_of_lie_eq_zero (by rw [← lie_skew, hfx, neg_zero])]
+
+/-- **Orthogonality of eigenvectors for the pairing `B(u, fⁿ v)`.** For an invariant form `B` and
+`x` commuting with `f`, eigenvectors `u` and `v` of `x` satisfy `B(u, fⁿ v) = 0` if the sum of their
+eigenvalues is regular, for instance if it is a nonzero element of a field. -/
+theorem apply_toEnd_pow_apply_eq_zero_of_lie_eq_smul (hB : B.lieInvariant L) {f x : L}
+    (hfx : ⁅f, x⁆ = 0) {a b : R} (hab : IsSMulRegular R (a + b)) {u v : M} (hu : ⁅x, u⁆ = a • u)
+    (hv : ⁅x, v⁆ = b • v) (n : ℕ) : B u ((toEnd R L M f ^ n) v) = 0 := by
+  refine (hB.isSkewAdjoint_toEnd x).apply_eq_zero_of_mem_genEigenspace hab
+    (End.mem_eigenspace_iff.mpr hu) (End.mem_eigenspace_iff.mpr ?_)
+  rw [toEnd_apply_apply, TauCeti.lie_pow_toEnd_of_lie_eq_zero (by rw [← lie_skew, hfx, neg_zero]),
+    hv, map_smul]
 
 end LinearMap.BilinForm
 
