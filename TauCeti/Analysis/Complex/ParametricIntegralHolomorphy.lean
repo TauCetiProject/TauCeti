@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -66,17 +66,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- **Cauchy's estimate on discs of half the radius.** If `f` is complex differentiable on a set
-`s` containing `ball y r` and bounded by `M` on `s`, then `‖f' z‖ ≤ M / (r / 2)` for every `z` in
-`ball y (r / 2)`. -/
-private theorem norm_deriv_le_of_ball_subset {f : ℂ → E} {s : Set ℂ} {y : ℂ} {r M : ℝ}
-    (hr : 0 < r) (hrs : ball y r ⊆ s) (hf : DifferentiableOn ℂ f s) (hM : ∀ w ∈ s, ‖f w‖ ≤ M)
-    {z : ℂ} (hz : z ∈ ball y (r / 2)) : ‖deriv f z‖ ≤ M / (r / 2) := by
-  have hsub : closedBall z (r / 2) ⊆ s := fun ζ hζ ↦ hrs (mem_ball.2 (by
-    linarith [dist_triangle ζ z y, mem_ball.1 hz, mem_closedBall.1 hζ]))
-  exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (half_pos hr)
-    (hf.diffContOnCl_ball hsub) fun ζ hζ ↦ hM ζ (hsub (sphere_subset_closedBall hζ))
-
 /-- **Differentiation under the integral sign for a holomorphic integrand.** If `F w a` is
 complex differentiable in `w` on an open set `U` for almost every `a`, and bounded there by an
 integrable function of `a`, then at every point of `U` the integral `w ↦ ∫ a, F w a ∂μ` has
@@ -96,11 +85,12 @@ theorem hasDerivAt_integral_of_dominated_of_differentiableOn {F : ℂ → α →
       (hF_near.filter_mono nhdsWithin_le_nhds).frequently
       (h_diff.mono fun _ ha ↦ (ha w₀ hw₀).differentiableAt (hU.mem_nhds hw₀))
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (ball_mem_nhds w₀ hr2)
-    (F' := fun w a ↦ deriv (F · a) w) (bound := fun a ↦ bound a / (r / 2))
+    (F' := fun w a ↦ deriv (F · a) w) (bound := fun a ↦ bound a / (r - r / 2))
     hF_near (bound_integrable.mono' (hF_meas w₀ hw₀) (h_bound.mono fun a ha ↦ ha w₀ hw₀))
     hF'_meas ?_ (bound_integrable.div_const _) ?_).2
   · filter_upwards [h_bound, h_diff] with a hb hd w hw
-    exact norm_deriv_le_of_ball_subset hr hrU hd hb hw
+    exact norm_deriv_le_of_forall_mem_ball_norm_le (hd.mono hrU) (half_lt_self hr)
+      (fun w hw ↦ hb w (hrU hw)) hw
   · filter_upwards [h_diff] with a hd w hw
     exact (hd.differentiableAt (hU.mem_nhds (hrU (ball_subset_ball (by linarith) hw)))).hasDerivAt
 
@@ -137,11 +127,11 @@ theorem iteratedDeriv_integral_of_dominated {F : ℂ → α → E} {U : Set ℂ}
     · -- Cauchy's estimate on discs of a fixed radius bounds the derivatives near `y`.
       obtain ⟨t, ht, bound, hbound, hFt⟩ := h_bound y hy
       obtain ⟨r, hr, hrU⟩ := Metric.mem_nhds_iff.1 (inter_mem (hU.mem_nhds hy) ht)
-      refine ⟨ball y (r / 2), ball_mem_nhds y (half_pos hr), fun a ↦ bound a / (r / 2),
+      refine ⟨ball y (r / 2), ball_mem_nhds y (half_pos hr), fun a ↦ bound a / (r - r / 2),
         hbound.div_const _, ?_⟩
       filter_upwards [hFt, h_diff] with a hb hd z hz
-      exact norm_deriv_le_of_ball_subset hr hrU (hd.mono inter_subset_left)
-        (fun w hw ↦ hb w hw.2) hz
+      exact norm_deriv_le_of_forall_mem_ball_norm_le (hd.mono (hrU.trans inter_subset_left))
+        (half_lt_self hr) (fun w hw ↦ hb w (hrU hw).2) hz
 
 /-- **Analytic dependence of an integral on parameters.** Let `F x a` be complex differentiable
 in `x` on an open subset `s` of a finite-dimensional complex normed space, for almost every `a`,
