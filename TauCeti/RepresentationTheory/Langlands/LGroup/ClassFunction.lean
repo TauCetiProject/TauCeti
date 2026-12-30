@@ -58,10 +58,10 @@ theorem mem_twistedClassFunctions_iff_forall_conj_inl {w : W} {f : H} :
   rw [mem_twistedClassFunctions_iff_forall_commRing]
   constructor
   · rintro h A _ _ g x rfl
-    rw [WithConv.conj_inl_left, h]
+    rw [conj_inl_left, h]
   · intro h A _ _ g x
     have h' := h A g ⟨x, w⟩ rfl
-    rwa [WithConv.conj_inl_left] at h'
+    rwa [conj_inl_left] at h'
 
 /-- **Invariance under conjugation by `G ⋊ ⟨w⟩`.** For a twisted class function `f` the function
 `(g, w) ↦ f(g)` on the component of `w` is invariant under conjugation by every element of the
@@ -77,7 +77,7 @@ theorem apply_conj_left_of_mem_twistedClassFunctions {K : Type w} [CommRing K] [
     rw [mul_right, inv_right, ← rightHom_eq_right, map_zpow, rightHom_eq_right, hn, mul_inv_cancel]
   have h : y * x * y⁻¹ = (y * (x ^ n)⁻¹) * x * (y * (x ^ n)⁻¹)⁻¹ := by
     group
-  rw [h, hg, WithConv.conj_inl_left]
+  rw [h, hg, conj_inl_left]
   exact apply_mul_mul_inv_of_mem_twistedClassFunctions hf _ _
 
 end TauCeti.Langlands.LGroup
