@@ -168,11 +168,16 @@ theorem map_const_mul_zetaIntensity (ζ : ℝ) {s : ℝ} (hs : 0 < s) :
     simp only [ENNReal.ofReal_mul' (Real.rpow_nonneg hx.le _), mul_right_comm]
   ext A hA
   have hA' : MeasurableSet ((s * ·) ⁻¹' A) := hA.preimage (by fun_prop)
+  -- The indicator of the preimage is the indicator of `A` after the substitution `x ↦ s * x`.
+  have hind (x : ℝ) : ((s * ·) ⁻¹' A).indicator (1 : ℝ → ℝ≥0∞) x = A.indicator 1 (s * x) := by
+    simp only [indicator_apply, mem_preimage, Pi.one_apply]
   rw [Measure.map_apply (by fun_prop) hA, ← lintegral_indicator_one hA', h, smul_apply, smul_eq_mul,
     ← lintegral_indicator_one hA, h]
+  simp only [hind]
   have hsub := setLIntegral_comp_mul_left_mul_rpow (fun x ↦ ENNReal.ofReal ζ * A.indicator 1 x) hs
     (S := Ioi 0) (T := Ioi 0) (fun x ↦ by simp [hs]) (-1 - ζ)
-  rwa [show -(-1 - ζ + 1) = ζ by ring] at hsub
+  rw [show -(-1 - ζ + 1) = ζ by ring] at hsub
+  exact hsub
 
 /-- Above a cutoff, `zetaIntensity ζ` is a multiple of a Pareto law. -/
 theorem zetaIntensity_restrict_Ici (ζ : ℝ) (ht : 0 < t) :
