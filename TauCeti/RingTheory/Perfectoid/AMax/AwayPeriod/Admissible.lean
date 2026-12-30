@@ -55,6 +55,8 @@ twists `ℤ_p(c)`.
 * `TauCeti.Perfectoid.maxAdmissibleAlong_comp_iff`,
   `TauCeti.Perfectoid.MaxAdmissibleAlong.comp_of_tendsto`: admissibility of `ρ ∘ φ` for a
   homomorphism `φ : Γ' →* Γ`, for instance the inclusion of a subgroup.
+* `TauCeti.Perfectoid.MaxAdmissibleAlong.of_span_range_eq_top`: admissibility passes along jointly
+  spanning maps.
 * `TauCeti.Perfectoid.MaxAdmissibleAlong.of_surjective`: admissibility passes to quotients.
 * `TauCeti.Perfectoid.maxAdmissibleAlong_of_zpow`: a representation by the scalars `χ ^ c` is
   admissible.
@@ -234,6 +236,20 @@ theorem MaxAdmissibleAlong.mono (h : MaxAdmissibleAlong hG ht j ρ l) (hl : l' �
   let := mulSemiringActionComp hG ht j
   have := smulCommClass_mulSemiringActionComp hG ht j
   exact ρ.periodComparisonFilter_surjective_of_le hl h
+
+/-- If the images of the `f i` from `B_max`-admissible representations along `l` span the target
+and the maps are equivariant at `l`-almost every `γ`, the target is admissible along `l`. -/
+theorem MaxAdmissibleAlong.of_span_range_eq_top {ι : Type*} {U : ι → Type*}
+    [∀ i, AddCommGroup (U i)] [∀ i, Module ℤ_[p] (U i)] {σ : ∀ i, Representation ℤ_[p] Γ (U i)}
+    (f : ∀ i, U i →ₗ[ℤ_[p]] T) (h : ∀ i, MaxAdmissibleAlong hG ht j (σ i) l)
+    (hf : ∀ i, ∀ᶠ γ in l, ∀ x, f i (σ i γ x) = ρ γ (f i x))
+    (hspan : Submodule.span ℤ_[p] (⋃ i, Set.range (f i)) = ⊤) :
+    MaxAdmissibleAlong hG ht j ρ l := by
+  rw [maxAdmissibleAlong_iff_periodComparisonFilter_surjective]
+  let := mulSemiringActionComp hG ht j
+  have := smulCommClass_mulSemiringActionComp hG ht j
+  exact Representation.periodComparisonFilter_surjective_of_span_eq_top f hf hspan fun i ↦
+    (maxAdmissibleAlong_iff_periodComparisonFilter_surjective hG ht j).1 (h i)
 
 /-- Admissibility along `l` passes to quotients: it is carried along a surjective linear map that is
 equivariant for `l`-almost all `γ`. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Sobolev.Conformal.JetComparison
@@ -258,7 +258,8 @@ theorem pairOfPantsProduct_div_two_mul_norm_sq_apply (hB : IsCompact B)
     (z : (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ c inf / 2 * ‖y‖ ^ 2) B) :
     (imInnerSymplecticForm F).pairOfPantsProduct (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
       (pairOfPantsPerturbation fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) B hH a b z = a x * b y := by
+      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) positiveEndChart B hH a b z =
+      a x * b y := by
   have hs (q : Puncture) := subsingleton_periodicOrbitsIn_mul_norm_sq (G := F) (B := B)
     (a := c q / 2) fun k hk ↦
       ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1) (by simpa using hc q) k (by linarith)
