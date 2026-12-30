@@ -305,16 +305,7 @@ theorem isMPCRowMonoBound_iff_mpcRowMonoNumber_le [Finite κ] (hc : 1 ≤ c) :
 `(1, p, c)` bound. -/
 theorem isMPCRowMonoBound_one (hc : 1 ≤ c) (p : ℕ) (κ : Type*) :
     IsMPCRowMonoBound 1 p c κ c := by
-  -- Each row of the single generator `1` is `{c}`.
-  have hrow (j : Fin 1) (z : ℤ) (hz : z ∈ mpcRow p c (fun _ ↦ (1 : ℤ)) j) : z = c := by
-    obtain rfl : j = Fin.last 0 := Subsingleton.elim _ _
-    rwa [mpcRow_last, Set.mem_singleton_iff, mul_one] at hz
-  exact isMPCRowMonoBound_iff.2 fun _ ↦
-    ⟨fun _ ↦ 1, fun z hz ↦ by
-      obtain ⟨j, hj⟩ := mem_mpcSet.1 hz
-      rw [hrow j z hj]
-      exact ⟨by exact_mod_cast hc, le_rfl⟩,
-      fun j z hz z' hz' ↦ by rw [hrow j z hz, hrow j z' hz']⟩
+  simpa using (isMPCRowMonoBound_zero p c κ 0).succ (W := 1) hc (by simpa using isVdWBound_one κ)
 
 /-- For nonempty `κ`, the row-monochromatic `(1, p, c)` number is `c`: the set is `{c x₀}`, and
 `x₀ = 1` is optimal. -/
@@ -360,15 +351,6 @@ theorem IsMPCRowMonoBound.isVdWBound (h : IsMPCRowMonoBound (m + 2) p c κ n) :
   · have := hχ 0 _ (hrow _ (hl j hj)) _ (hrow _ (hl j' hj'))
     rwa [← hap, ← hap, Int.toNat_natCast, Int.toNat_natCast] at this
 
-/-- For infinitely many colours and `p ≥ 1` there is no row-monochromatic `(m + 2, p, c)` bound: it
-would be a van der Waerden bound for progressions of length `2 * p + 1 ≥ 2`, but an injective
-colouring has no monochromatic progression of length at least `2`. -/
-private lemma not_isMPCRowMonoBound_of_infinite [Infinite κ] (hp : 1 ≤ p) :
-    ¬IsMPCRowMonoBound (m + 2) p c κ n := fun h ↦ by
-  obtain ⟨a, d, hd, -, hχ⟩ := isVdWBound_iff.1 h.isVdWBound (Infinite.natEmbedding κ)
-  have := (Infinite.natEmbedding κ).injective (hχ 0 (by omega) 1 (by omega))
-  omega
-
 /-- **The recursive bound** for row-monochromatic `(m, p, c)` numbers by van der Waerden
 numbers. For finitely many colours it follows from `IsMPCRowMonoBound.succ`; for infinitely many
 colours the left side is `c` (when `m = 0` or `p = 0`) or `0`. -/
@@ -385,8 +367,10 @@ theorem mpcRowMonoNumber_succ_le (m p c : ℕ) :
   · simp
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · simp
+  -- For `m + 2` generators and `p ≥ 1`, a bound would be a van der Waerden bound for progressions
+  -- of length `2 * p + 1 ≥ 2`.
   have hS : {n | IsMPCRowMonoBound (m + 2) p c κ n} = ∅ :=
-    Set.eq_empty_of_forall_notMem fun _ hn ↦ not_isMPCRowMonoBound_of_infinite hp hn
+    Set.eq_empty_of_forall_notMem fun _ hn ↦ not_isVdWBound_of_infinite (by omega) hn.isVdWBound
   rw [mpcRowMonoNumber_eq_sInf, hS, Nat.sInf_empty]
   exact Nat.zero_le _
 
