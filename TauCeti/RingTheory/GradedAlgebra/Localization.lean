@@ -45,11 +45,8 @@ theorem exists_mem_mul_eq (M : Submonoid A) [IsLocalization M B]
   by_cases hb0 : b = 0
   · exact ⟨0, zero_mem _, 1, by simp [hb0]⟩
   have h1 : (1 : B) ∈ ℬ 0 := map_one (algebraMap A B) ▸ hgrad (hM 1 M.one_mem)
-  have hk0 : k + 0 = k := by
-    by_contra hne
-    have h0 := DirectSum.decompose_of_mem_ne ℬ (mul_one b ▸ SetLike.mul_mem_graded hb h1) hne
-    rw [DirectSum.decompose_of_mem_same ℬ hb] at h0
-    exact hb0 h0
+  have hk0 : k + 0 = k :=
+    DirectSum.degree_eq_of_mem_mem ℬ (mul_one b ▸ SetLike.mul_mem_graded hb h1) hb hb0
   obtain ⟨⟨a, m⟩, h⟩ := IsLocalization.surj M b
   have hfa : algebraMap A B a ∈ ℬ k :=
     h ▸ hk0 ▸ SetLike.mul_mem_graded hb (hgrad (hM m m.property))
