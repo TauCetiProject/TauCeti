@@ -170,7 +170,7 @@ theorem apply_apply_le_of_add_hodgeStar_eq {G : E [⋀^Fin 2]→L[ℝ] ℝ}
 a closed `C¹` two-form field on the ball `ball c R`, and let `φ`, `β` be continuous fields of
 positive half-spinors in the canonical line of `J` and in its complement. Suppose that on the ball
 the curvature equation `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` holds, with `r ≥ 1`, Taubes's
-coarse bounds `‖φ‖² + ‖β‖² ≤ 1 + K / r`, `‖β‖² ≤ (K / r) w₊ + K / r²` and
+coarse bounds `‖φ‖² ≤ 1 + K / r`, `‖β‖² ≤ (K / r) w₊ + K / r²` and
 `‖F⁻‖ ≤ (r / (4 √2)) (1 + C / √r) w₊ + C`, where `w₊ = max (1 - ‖φ‖²) 0` and `F⁻ = (F - ⋆F) / 2`,
 and a forcing bound `‖η‖ ≤ H`, where `K, C ≥ 0`. Then the defect energy `ν = δ dμ`,
 `δ = (r / 4) |1 - ‖φ‖² - ‖β‖²|`, satisfies at every radius `0 < σ < R`
@@ -185,7 +185,7 @@ theorem measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq
     (hφc : ContinuousOn φ (ball c R)) (hβc : ContinuousOn β (ball c R))
     (hφ : ∀ x ∈ ball c R, cliffordProjection o ρ J.kahlerForm (φ x) = φ x)
     (hβ : ∀ x ∈ ball c R, cliffordProjection o ρ J.kahlerForm (β x) = 0)
-    (hφβ : ∀ x ∈ ball c R, ‖φ x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + K / r)
+    (hφK : ∀ x ∈ ball c R, ‖φ x‖ ^ 2 ≤ 1 + K / r)
     (hβK : ∀ x ∈ ball c R, ‖β x‖ ^ 2 ≤ K / r * max (1 - ‖φ x‖ ^ 2) 0 + K / r ^ 2)
     (hη : ∀ x ∈ ball c R, ‖η x‖ ≤ H)
     (hFeq : ∀ x ∈ ball c R, (alternatingFormEquiv E 2).symm (F x) +
@@ -217,7 +217,7 @@ theorem measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq
     have hsH : 0 ≤ √2 * H := by positivity
     exact max_le (by nlinarith [mul_nonneg hC₀ hK]) (by nlinarith [mul_nonneg hC₀ hK])
   refine (toReal_defectMeasure_closedBall_le_mul_deriv_add (μ := μ) h₀ h₂₃ hkl he hr hK hC₀ hF
-    hdF hφc hβc hcurv hφβ hβB hFm hσ).trans ?_
+    hdF hφc hβc hcurv hφK hβB hFm hσ).trans ?_
   gcongr
 
 /-- **Quadratic lower bound for the defect energy where `α` is small.** Fix constants
@@ -269,7 +269,8 @@ theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq {K
   -- Taubes's monotonicity inequality holds at every radius below `R`.
   rw [← defectMeasure_def μ r φ β, zero_mul, add_zero, mul_one]
   exact (measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq (μ := μ) h₀ h₂₃ hQ hkl he hr hK
-    hC hF hdF hφc hβc hφ hβ hφβ hβK hη hFeq hFm hs).trans_eq (by ring)
+    hC hF hdF hφc hβc hφ hβ (fun x hx ↦ (le_add_of_nonneg_right (sq_nonneg _)).trans (hφβ x hx))
+    hβK hη hFeq hFm hs).trans_eq (by ring)
 
 /-- **Covering the set where `α` is small.** Fix constants `K, C, H ≥ 0`, a radius `R > 0` and a
 threshold `s₀ < 1`. There are constants `c₀, c, ρ₀ > 0` with the following property. Let `r ≥ 1`
