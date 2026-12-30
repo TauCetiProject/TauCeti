@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Algebra.FreeAlgebra.TruncatedMagnus
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+public import TauCeti.Topology.Algebra.Module.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Algebra.Subalgebra
-public import Mathlib.Topology.Connected.TotallyDisconnected
 import Mathlib.Topology.Algebra.Module.Compact
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.Topology.InverseSystem
 
 /-!
 # The profinite Magnus algebra
@@ -50,8 +51,8 @@ namespace TruncatedMagnusAlgebra
 
 variable {R I} {d : ℕ} [TopologicalSpace R]
 
-/-- The module topology on a truncated Magnus algebra. On finite alphabets this is
-the product topology on the coefficients of the word basis. -/
+/-- The module topology on a truncated Magnus algebra. When `R` is a topological ring and
+`I` is finite, this is the product topology on the coefficients of the word basis. -/
 instance : TopologicalSpace (TruncatedMagnusAlgebra R I d) :=
   moduleTopology R _
 
@@ -68,12 +69,8 @@ instance [CompactSpace R] [Finite I] : CompactSpace (TruncatedMagnusAlgebra R I 
   Module.Finite.compactSpace R _
 
 instance [IsTopologicalRing R] [TotallyDisconnectedSpace R] :
-    TotallyDisconnectedSpace (TruncatedMagnusAlgebra R I d) := by
-  let b := basisWords R I d
-  refine ⟨isTotallyDisconnected_of_image (f := fun x i ↦ b.coord i x) ?_ ?_
-    (isTotallyDisconnected_of_totallyDisconnectedSpace _)⟩
-  · exact (continuous_pi fun i ↦ IsModuleTopology.continuous_of_linearMap (b.coord i)).continuousOn
-  · exact fun _ _ h ↦ b.ext_elem (congrFun h)
+    TotallyDisconnectedSpace (TruncatedMagnusAlgebra R I d) :=
+  ModuleTopology.totallyDisconnectedSpace (basisWords R I d)
 
 end TruncatedMagnusAlgebra
 
@@ -91,11 +88,20 @@ def transition {k l : Finset I × ℕ} (h : k ≤ l) :
 variable {I}
 
 open Classical in
+/-- A transition truncates the degree and deletes the letters outside the smaller alphabet. -/
+theorem transition_apply {k l : Finset I × ℕ} (h : k ≤ l)
+    (x : TruncatedMagnusAlgebra R l.1 l.2) :
+    transition R I h x =
+      rename (fun i : l.1 ↦ if hi : i.val ∈ k.1 then some ⟨i.val, hi⟩ else none)
+        (truncate h.2 x) :=
+  (rfl)
+
+open Classical in
 @[simp]
 theorem transition_ι {k l : Finset I × ℕ} (h : k ≤ l) (i : l.1) :
     transition R I h (ι R l.1 l.2 i) =
       if hi : i.val ∈ k.1 then ι R k.1 k.2 ⟨i.val, hi⟩ else 0 := by
-  by_cases hi : i.val ∈ k.1 <;> simp [transition, hi]
+  by_cases hi : i.val ∈ k.1 <;> simp [transition_apply, hi]
 
 @[simp]
 theorem transition_self {k : Finset I × ℕ} :
@@ -117,13 +123,12 @@ variable (I)
 
 /-- Compatible families in the product of the truncated algebras. -/
 private def subalgebra :
-    Subalgebra R (∀ k : Finset I × ℕ, TruncatedMagnusAlgebra R k.1 k.2) where
-  carrier := {x | ∀ ⦃k l⦄ (h : k ≤ l), transition R I h (x l) = x k}
-  mul_mem' {x y} hx hy _ _ h := by simp only [Pi.mul_apply, map_mul, hx h, hy h]
-  one_mem' _ _ _ := map_one _
-  add_mem' {x y} hx hy _ _ h := by simp only [Pi.add_apply, map_add, hx h, hy h]
-  zero_mem' _ _ _ := map_zero _
-  algebraMap_mem' r _ _ h := (transition R I h).commutes r
+    Subalgebra R (∀ k : Finset I × ℕ, TruncatedMagnusAlgebra R k.1 k.2) :=
+  let ev := Pi.evalAlgHom R (fun k : Finset I × ℕ ↦ TruncatedMagnusAlgebra R k.1 k.2)
+  (⨅ k, ⨅ l, ⨅ h : k ≤ l, AlgHom.equalizer ((transition R I h).comp (ev l)) (ev k)).copy
+    {x | ∀ ⦃k l⦄ (h : k ≤ l), transition R I h (x l) = x k} (by
+      ext x
+      simp [ev])
 
 end ProfiniteMagnusAlgebra
 
@@ -185,6 +190,16 @@ def lift : A →ₐ[R] ProfiniteMagnusAlgebra R I :=
 theorem proj_lift (k : Finset I × ℕ) (a : A) :
     proj R I k (lift f hf a) = f k a :=
   (rfl)
+
+/-- Composing the lift with a projection recovers the corresponding algebra map. -/
+@[simp]
+theorem proj_comp_lift (k : Finset I × ℕ) : (proj R I k).comp (lift f hf) = f k :=
+  AlgHom.ext (proj_lift f hf k)
+
+/-- Algebra maps into the limit are determined by their composites with all projections. -/
+theorem algHom_ext {g₁ g₂ : A →ₐ[R] ProfiniteMagnusAlgebra R I}
+    (h : ∀ k, (proj R I k).comp g₁ = (proj R I k).comp g₂) : g₁ = g₂ :=
+  AlgHom.ext fun a ↦ ext fun k ↦ AlgHom.congr_fun (h k) a
 
 end Lift
 
@@ -293,10 +308,8 @@ theorem dense_adjoin_range_ι :
   rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift]
   exact ⟨a, rfl⟩
 
-instance : ContinuousSMul R (ProfiniteMagnusAlgebra R I) := by
-  refine ⟨continuous_iff.mpr fun k ↦ ?_⟩
-  simp only [map_smul]
-  exact continuous_fst.smul ((continuous_proj k).comp continuous_snd)
+instance : ContinuousSMul R (ProfiniteMagnusAlgebra R I) :=
+  inferInstanceAs (ContinuousSMul R (subalgebra R I))
 
 variable [IsTopologicalRing R]
 
@@ -312,11 +325,9 @@ instance [TotallyDisconnectedSpace R] : TotallyDisconnectedSpace (ProfiniteMagnu
 /-- Over a compact Hausdorff ring the Magnus algebra is compact. -/
 instance [T2Space R] [CompactSpace R] : CompactSpace (ProfiniteMagnusAlgebra R I) := by
   have hc : IsClosed {x : ∀ k : Finset I × ℕ, TruncatedMagnusAlgebra R k.1 k.2 |
-      ∀ k l (h : k ≤ l), transition R I h (x l) = x k} := by
-    simp only [Set.ofPred_forall]
-    exact isClosed_iInter fun k ↦ isClosed_iInter fun l ↦ isClosed_iInter fun h ↦
-      isClosed_eq ((IsModuleTopology.continuous_of_linearMap
-        (transition R I h).toLinearMap).comp (continuous_apply l)) (continuous_apply k)
+      ∀ ⦃k l⦄ (h : k ≤ l), transition R I h (x l) = x k} :=
+    isClosed_setOf_forall_map_eq fun _ _ h ↦
+      IsModuleTopology.continuous_of_linearMap (transition R I h).toLinearMap
   exact isCompact_iff_compactSpace.mp hc.isCompact
 
 end Topology
@@ -336,12 +347,8 @@ variable {R I}
 theorem augmentation_proj (k : Finset I × ℕ) (x : ProfiniteMagnusAlgebra R I) :
     TruncatedMagnusAlgebra.augmentation R k.1 k.2 (proj R I k x) = augmentation R I x := by
   have hk : (∅, 0) ≤ k := ⟨Finset.empty_subset _, Nat.zero_le _⟩
-  have h : (TruncatedMagnusAlgebra.augmentation R (∅ : Finset I) 0).comp (transition R I hk) =
-      TruncatedMagnusAlgebra.augmentation R k.1 k.2 :=
-    TruncatedMagnusAlgebra.algHom_ext fun i ↦ by
-      rw [AlgHom.comp_apply, transition_ι]
-      simp
-  rw [← h, AlgHom.comp_apply, transition_proj, augmentation, AlgHom.comp_apply]
+  rw [augmentation, AlgHom.comp_apply, ← transition_proj hk x, transition_apply,
+    TruncatedMagnusAlgebra.augmentation_rename, TruncatedMagnusAlgebra.augmentation_truncate]
 
 @[simp]
 theorem augmentation_ι (i : I) : augmentation R I (ι R I i) = 0 := by
@@ -354,8 +361,8 @@ theorem continuous_augmentation [TopologicalSpace R] [IsTopologicalRing R] :
     (TruncatedMagnusAlgebra.augmentation R (∅ : Finset I) 0).toLinearMap).comp
       (continuous_proj (∅, 0))
 
-/-- The word-length filtration. Its first step is the augmentation ideal and, for
-Hausdorff coefficients, each step is the closure of the corresponding power of that ideal. -/
+/-- The word-length filtration. Its first step is the augmentation ideal. Over a Hausdorff
+topological ring, each step is the closure of the corresponding power of that ideal. -/
 def filtration (q : ℕ) : Ideal (ProfiniteMagnusAlgebra R I) :=
   ⨅ k, (TruncatedMagnusAlgebra.filtration q).comap (proj R I k).toRingHom
 

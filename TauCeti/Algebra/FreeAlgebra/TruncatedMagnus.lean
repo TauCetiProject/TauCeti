@@ -614,6 +614,13 @@ theorem augmentation_mk (x : FreeAlgebra R X) :
 theorem augmentation_ι (i : X) : augmentation R X d (ι R X d i) = 0 :=
   lift_ι_apply _ i
 
+/-- Degree truncation preserves the constant term. -/
+@[simp]
+theorem augmentation_truncate {e : ℕ} (h : e ≤ d) (x : TruncatedMagnusAlgebra R X d) :
+    augmentation R X e (truncate h x) = augmentation R X d x := by
+  obtain ⟨y, rfl⟩ := mk_surjective x
+  simp
+
 /-- At degree zero a truncated series is its constant term. -/
 @[simp]
 theorem algebraMap_augmentation (x : TruncatedMagnusAlgebra R X 0) :
@@ -629,9 +636,7 @@ theorem algebraMap_augmentation (x : TruncatedMagnusAlgebra R X 0) :
 /-- A truncated series has zero constant term exactly in positive filtration. -/
 theorem augmentation_eq_zero_iff {x : TruncatedMagnusAlgebra R X d} :
     augmentation R X d x = 0 ↔ x ∈ filtration 1 := by
-  have h : (augmentation R X 0).comp (truncate (Nat.zero_le d)) = augmentation R X d :=
-    algHom_ext fun i ↦ by simp
-  rw [← h, AlgHom.comp_apply, ← ker_truncate (Nat.zero_le d), RingHom.mem_ker]
+  rw [← augmentation_truncate (Nat.zero_le d), ← ker_truncate (Nat.zero_le d), RingHom.mem_ker]
   simp only [RingHom.coe_coe]
   refine ⟨fun hx ↦ ?_, fun hx ↦ by simp [hx]⟩
   exact (algebraMap_augmentation _).symm.trans <| by rw [hx, map_zero]
@@ -738,6 +743,14 @@ theorem rename_ι_of_eq_some {f : X → Option Y} {i : X} {j : Y} (h : f i = som
 theorem rename_ι_of_eq_none {f : X → Option Y} {i : X} (h : f i = none) :
     rename f (ι R X d i) = 0 := by
   simp [h]
+
+/-- Relabelling and deletion of variables preserve the constant term. -/
+@[simp]
+theorem augmentation_rename (f : X → Option Y) (x : TruncatedMagnusAlgebra R X d) :
+    augmentation R Y d (rename f x) = augmentation R X d x := by
+  rw [← AlgHom.comp_apply]
+  refine AlgHom.congr_fun (algHom_ext fun i ↦ ?_) x
+  cases h : f i <;> simp [h]
 
 /-- Relabelling along `some` is the identity. -/
 @[simp]
