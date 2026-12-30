@@ -8,8 +8,8 @@ module
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Reconstruction
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Amitsur
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
-import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.BilinearMap.Diagonal
+import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
@@ -176,14 +176,11 @@ private theorem form_mul [LinearOrder G] {S : Type*} [CommSemiring S] [Algebra A
     exact LinearMap.BilinForm.baseChange_one_tmul_one_tmul p.form _ _
   have hr (u v : S ⊗[A] MonoidAlgebra A G) :
       r (LinearMap.BilinMap.baseChange S p.form u v) = B u v := by
-    induction u using TensorProduct.inductionOn with
-    | add a b ha hb => simp only [_root_.map_add, LinearMap.add_apply, ha, hb]
-    | tmul s a =>
-      induction v using TensorProduct.inductionOn with
-      | add b c hb hc => simp only [_root_.map_add, hb, hc]
-      | tmul t b =>
-        rw [LinearMap.BilinMap.baseChange_tmul, Algebra.TensorProduct.rid_tmul,
-          LinearMap.BilinForm.baseChange_tmul]
+    simp only [B, r, LinearMap.BilinForm.baseChange_eq_baseChangePairing,
+      LinearMap.baseChangePairing_eq_compr₂_baseChange₂,
+      LinearMap.BilinMap.baseChange_eq_baseChange₂, LinearMap.compr₂_apply,
+      LinearEquiv.coe_toLinearMap, ← AlgEquiv.toLinearEquiv_apply,
+      Algebra.TensorProduct.rid_toLinearEquiv]
   apply r.injective
   rw [_root_.map_mul r, hr, hr, hr]
   refine p.mul_of_mixed e hspan B ?_ ?_ x y
