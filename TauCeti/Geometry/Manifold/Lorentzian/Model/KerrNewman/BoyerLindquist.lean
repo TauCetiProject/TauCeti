@@ -92,8 +92,8 @@ theorem knadsMetric_apply (v w : EuclideanSpace ℝ (Fin 4)) :
     PiLp.proj_apply, smul_eq_mul]
   ring
 
-/-- The components of the Boyer–Lindquist metric depend only on `r` and `θ`: they do not change under
-translations of the coordinates `t` and `φ`. -/
+/-- The components of the Boyer–Lindquist metric depend only on `r` and `θ`: they do not change
+under translations of the coordinates `t` and `φ`. -/
 theorem knadsMetric_congr {y : EuclideanSpace ℝ (Fin 4)} (h1 : x 1 = y 1) (h2 : x 2 = y 2) :
     knadsMetric M a e Λ x = knadsMetric M a e Λ y := by
   ext v w

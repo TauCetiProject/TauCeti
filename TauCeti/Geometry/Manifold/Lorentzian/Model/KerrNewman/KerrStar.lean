@@ -42,8 +42,9 @@ For `a = e = Λ = 0` this is the ingoing Eddington–Finkelstein form
 
 ## Main results
 
-* `TauCeti.Manifold.isLorentzian_toBilinForm_kerrStarMetric`: `g_*` is Lorentzian.
-* `TauCeti.Manifold.det_toMatrix_kerrStarMetric`: `det g_* = -ρ⁴ sin² θ/Ξ⁴`.
+* `TauCeti.Manifold.isLorentzian_toBilinForm_kerrStarMetric`: `g_*` is Lorentzian where
+  `Ξ`, `ρ²` and `sin θ` do not vanish and `Δ_θ > 0`.
+* `TauCeti.Manifold.det_toMatrix_kerrStarMetric`: `det g_* = -ρ⁴ sin² θ/Ξ⁴` where `Δ_θ ≠ 0`.
 * `TauCeti.Manifold.kerrStarMetric_inverse_dr`: the gradient of `r`, and
   `TauCeti.Manifold.kerrStarMetric_inverse_dr_dr`: `g_*⁻¹(dr, dr) = Δ_r/ρ²`.
 * `TauCeti.Manifold.isNullHypersurface_kerrStarLorentzianMetric_iff`: the horizons are the null
@@ -134,8 +135,8 @@ theorem kerrStarMetric_single_one_apply (w : EuclideanSpace ℝ (Fin 4)) :
   simp [kerrStarMetric_apply]
   ring
 
-/-- Pairing with `(r² + a²) ∂_v + a ∂_{φ_*}` is `(ρ²/Ξ) dr - (Δ_r/Ξ²) α_*`. At a zero of `Δ_r` it is
-a multiple of `dr`. -/
+/-- Where `ρ² ≠ 0`, pairing with `(r² + a²) ∂_v + a ∂_{φ_*}` is `(ρ²/Ξ) dr - (Δ_r/Ξ²) α_*`. At a
+zero of `Δ_r` it is a multiple of `dr`. -/
 theorem kerrStarMetric_knadsCarterVector_apply (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0)
     (w : EuclideanSpace ℝ (Fin 4)) :
     kerrStarMetric M a e Λ x (knadsCarterVector a x) w =
@@ -160,7 +161,7 @@ theorem kerrStarTimeVector_def : kerrStarTimeVector M a e Λ x = knadsCarterVect
     ((1 + knadsDeltaR M a e Λ (x 1) ^ 2) / knadsXi a Λ) • EuclideanSpace.single 1 1 :=
   (rfl)
 
-/-- The pairing with the field `kerrStarTimeVector`. -/
+/-- The pairing with the field `kerrStarTimeVector`, where `ρ² ≠ 0`. -/
 theorem kerrStarMetric_kerrStarTimeVector_apply (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0)
     (w : EuclideanSpace ℝ (Fin 4)) :
     kerrStarMetric M a e Λ x (kerrStarTimeVector M a e Λ x) w =
@@ -188,7 +189,8 @@ theorem kerrStarMetric_kerrStarTimeVector_self :
   · rw [kerrStarMetric_kerrStarTimeVector_apply hρ, h1, hα]
     ring
 
-/-- The field `kerrStarTimeVector` is timelike for the Kerr-star metric. -/
+/-- The field `kerrStarTimeVector` is timelike for the Kerr-star metric where `Ξ ≠ 0` and
+`ρ² ≠ 0`. -/
 theorem isTimelike_kerrStarTimeVector (hΞ : knadsXi a Λ ≠ 0)
     (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) :
     (kerrStarMetric M a e Λ x).toBilinForm.IsTimelike (kerrStarTimeVector M a e Λ x) := by
@@ -276,9 +278,9 @@ theorem isInvertible_kerrStarMetric_iff (hΔθ : knadsDeltaTheta a Λ (x 2) ≠ 
 /-! ### The gradient of `r` -/
 
 /-- **The gradient of `r`** for the Kerr-star metric is
-`ρ⁻²(Ξ ((r² + a²) ∂_v + a ∂_{φ_*}) + Δ_r ∂_r)` where `ρ² ≠ 0`. At `ρ² = 0` the form is
-degenerate and there is no inverse metric; the identity still holds because both sides are `0` by
-convention. -/
+`ρ⁻²(Ξ ((r² + a²) ∂_v + a ∂_{φ_*}) + Δ_r ∂_r)` where `Ξ`, `Δ_θ`, `sin θ` and `ρ²` do not vanish. If
+only `ρ²` vanishes, the form is degenerate and there is no inverse metric; the identity still holds
+because both sides are `0` by convention. -/
 theorem kerrStarMetric_inverse_dr (hΞ : knadsXi a Λ ≠ 0) (hΔθ : knadsDeltaTheta a Λ (x 2) ≠ 0)
     (hθ : sin (x 2) ≠ 0) :
     (kerrStarMetric M a e Λ x).inverse (EuclideanSpace.proj 1) =
@@ -296,9 +298,9 @@ theorem kerrStarMetric_inverse_dr (hΞ : knadsXi a Λ ≠ 0) (hΔθ : knadsDelta
   field_simp
   ring
 
-/-- **Horizons are null**: `g_*⁻¹(dr, dr) = Δ_r/ρ²`. So, where `ρ² ≠ 0`, the covector `dr` is null
-exactly at the zeros of `Δ_r`, simple or not. At `ρ² = 0` there is no inverse metric, and both sides
-are `0` by convention. -/
+/-- **Horizons are null**: `g_*⁻¹(dr, dr) = Δ_r/ρ²`. So, where `Ξ`, `Δ_θ`, `sin θ` and `ρ²` do not
+vanish, the covector `dr` is null exactly at the zeros of `Δ_r`, simple or not. If only `ρ²`
+vanishes, there is no inverse metric, and both sides are `0` by convention. -/
 theorem kerrStarMetric_inverse_dr_dr (hΞ : knadsXi a Λ ≠ 0)
     (hΔθ : knadsDeltaTheta a Λ (x 2) ≠ 0) (hθ : sin (x 2) ≠ 0) :
     EuclideanSpace.proj 1 ((kerrStarMetric M a e Λ x).inverse (EuclideanSpace.proj 1)) =
@@ -385,6 +387,7 @@ theorem kerrStarLorentzianMetric_eq_kerrStarMetric (x : U) :
 private theorem mvfderiv_r (x : U) :
     mvfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 4)) (fun y : U ↦ (y : EuclideanSpace ℝ (Fin 4)) 1) x =
       EuclideanSpace.proj 1 :=
+  -- The coordinate function `r` is `EuclideanSpace.proj 1` after the inclusion of `U`, by definition.
   ContinuousLinearMap.mvfderiv_comp_subtype_val
     (EuclideanSpace.proj 1 : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ) x
 
@@ -450,6 +453,7 @@ def kerrStarTimeField (U : Opens (EuclideanSpace ℝ (Fin 4))) (M a e Λ : ℝ) 
     have hX := isTimelike_kerrStarTimeVector (M := M) (e := e) hΞ.ne' (hU x x.property).1
     rw [kerrStarLorentzianMetric_eq_kerrStarMetric, tangentSpaceOpenEquiv_symm_apply
       (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))) x (kerrStarTimeVector M a e Λ x)]
+    -- The tangent space at a point of `U` is the model space by definition.
     exact hX
 
 /-- The field `kerrStarTimeField` has the components `kerrStarTimeVector`. -/
