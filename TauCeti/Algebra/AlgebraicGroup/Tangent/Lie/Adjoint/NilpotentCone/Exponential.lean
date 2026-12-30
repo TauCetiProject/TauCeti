@@ -228,15 +228,13 @@ theorem exists_iterate_leftInvariantDerivation_tangentScalarExtensionEquiv_eq_ze
     {z : k ⊗[k] 𝔤} (hz : z ∈ nilpotentConePoints k H k) (x : H) :
     ∃ n, (Bialgebra.leftInvariantDerivation
       (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := k) z))^[n] x = 0 := by
-  obtain ⟨n, hn⟩ :=
-    exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoints hz (1 ⊗ₜ x)
-  refine ⟨n, (TensorProduct.lid k H).symm.injective ?_⟩
-  rw [map_zero, ← hn]
-  refine Function.Semiconj.iterate_right (fun y ↦ ?_) n x
   have h := Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue (S := k)
     (Derivation.tangentScalarExtensionEquiv (R := k) (A := H) (B := k) z)
   rw [Algebra.ofId_self, Derivation.mapValue_id, LinearMap.id_apply] at h
-  simp [h]
+  refine (Derivation.exists_iterate_baseChange_eq_zero_iff (S := k) _
+    (Module.Flat.tensorProduct_mk_injective k H k)).mp ?_ x
+  rw [← h]
+  exact exists_iterate_leftInvariantDerivation_eq_zero_of_mem_nilpotentConePoints hz
 
 section Exponential
 
