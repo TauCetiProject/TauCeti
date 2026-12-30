@@ -18,7 +18,9 @@ For probability measures `P`, `Q` on `X`, Markov kernels `κ`, `η` from `X` to 
 `D_α(P ⊗ₘ κ ‖ Q ⊗ₘ η) = D_α(P ‖ Q) + D_α(ρ ⊗ₘ κ ‖ ρ ⊗ₘ η)`,
 where `ρ = (H_α(P, Q))⁻¹ • Q.withDensity ((dP/dQ)^α)` is the normalized geometric mean of `P` and
 `Q`, with `H_α` the Hellinger integral; it is a probability measure if `D_α(P ‖ Q)` is finite
-(`TauCeti.isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity`). The spaces are arbitrary.
+(`TauCeti.isProbabilityMeasure_inv_hellingerIntegral_smul_withDensity`). For this identity `X` and
+`Y` are arbitrary measurable spaces; the form with the posterior kernels, which disintegrates over
+`Y`, needs `X` to be a nonempty standard Borel space.
 
 The second term is the divergence of two joint laws with the common input `ρ`, which depends on the
 order. It is not an average under `ρ` of the divergences `D_α(κ x ‖ η x)`. If `X` is countable or
@@ -30,10 +32,11 @@ divergence, the identity is false for mutually singular measures.
 
 ## Main statements
 
-* `TauCeti.renyiDiv_compProd_eq_add_condRenyiDiv`: the chain rule.
+* `TauCeti.renyiDiv_compProd_eq_add_condRenyiDiv`: the chain rule, on arbitrary measurable spaces.
 * `TauCeti.renyiDiv_compProd_eq_add_condRenyiDiv_posterior`: the chain rule with the second variable
-  first, in terms of the posterior kernels. The measures and the kernels are finite, and only the
-  output laws `κ ∘ₘ P` and `η ∘ₘ Q` need to be probability measures.
+  first, in terms of the posterior kernels, for `X` a nonempty standard Borel space and `Y`
+  arbitrary. The measures and the kernels are finite, and only the output laws `κ ∘ₘ P` and
+  `η ∘ₘ Q` need to be probability measures.
 
 ## Provenance
 
@@ -85,7 +88,8 @@ theorem renyiDiv_compProd_eq_add_condRenyiDiv (hα : α ≠ 1) (P Q : Measure X)
     (ENNReal.inv_ne_top.mpr h0), ← mul_assoc, ENNReal.mul_inv_cancel h0 htop, one_mul]
 
 /-- **Chain rule** for the Rényi divergence of order `α ≠ 1`, with the second variable first: for
-finite measures `P`, `Q` and finite kernels `κ`, `η` whose output laws `κ ∘ₘ P` and `η ∘ₘ Q` are
+`X` a nonempty standard Borel space (needed for the posterior kernels), `Y` arbitrary, finite
+measures `P`, `Q` and finite kernels `κ`, `η` whose output laws `κ ∘ₘ P` and `η ∘ₘ Q` are
 probability measures, the divergence of the joint laws is the divergence of the output laws plus the
 conditional divergence of the posterior kernels, given the normalized geometric mean of the output
 laws. The hypothesis on the output laws holds for probability measures and Markov kernels. -/
