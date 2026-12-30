@@ -117,6 +117,13 @@ theorem rtMonomialCoeff_single {n : ℕ} (h : 0 < n) (u v : W) :
   rw [rtMonomialCoeff_def, Composition.single_blocks, List.map_singleton, List.prod_singleton,
     rtCoeffIncidence_apply]
 
+/-- The monomial coefficients do not change under a cast of the size of the composition. -/
+@[simp]
+theorem rtMonomialCoeff_cast {m n : ℕ} (α : Composition m) (h : m = n) (u v : W) :
+    cs.rtMonomialCoeff (α.cast h) u v = cs.rtMonomialCoeff α u v := by
+  subst h
+  rfl
+
 /-- The monomial coefficients of a concatenation are convolutions over the Bruhat interval. -/
 theorem rtMonomialCoeff_append {m n : ℕ} (α : Composition m) (β : Composition n) (u v : W) :
     cs.rtMonomialCoeff (α.append β) u v =
@@ -252,6 +259,21 @@ theorem rtFundamentalCoeff_single {n : ℕ} (h : 0 < n) (u v : W) :
   rw [Composition.boundaries_single, Finset.insert_subset_iff, Finset.singleton_subset_iff]
   exact ⟨γ.zero_mem_boundaries, γ.last_mem_boundaries⟩
 
+/-- The fundamental coefficient of the empty composition is the delta function. -/
+@[simp]
+theorem rtFundamentalCoeff_of_composition_zero (γ : Composition 0) (u v : W) :
+    cs.rtFundamentalCoeff γ u v = if u = v then 1 else 0 := by
+  rw [rtFundamentalCoeff_def, Finset.sum_eq_single_of_mem γ
+    (Finset.mem_filter.2 ⟨Finset.mem_univ _, Finset.Subset.refl _⟩)
+    fun α _ hne ↦ absurd (Subsingleton.elim α γ) hne]
+  simp
+
+/-- The fundamental coefficients do not change under a cast of the size of the composition. -/
+@[simp]
+theorem rtFundamentalCoeff_cast {m n : ℕ} (γ : Composition m) (h : m = n) (u v : W) :
+    cs.rtFundamentalCoeff (γ.cast h) u v = cs.rtFundamentalCoeff γ u v := by
+  subst h
+  rfl
 
 /-! ### The expansion -/
 

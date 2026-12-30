@@ -82,8 +82,8 @@ every `b : R`, with no centrality assumption on `b`.
   modulo `t` with `Φ` monic, then `t` is a unit or `deg Φ ≤ deg f`.
 * `Polynomial.coeff_modByMonic_X_pow`, `Polynomial.coeff_modByMonic_X_pow_of_le`: the
   coefficients of the remainder of `p` modulo `X ^ n`.
-* `Polynomial.X_pow_mul_modByMonic_X_pow_add`: truncation commutes with multiplication by a power
-  of `X`, `(X ^ j * f) %ₘ X ^ (j + n) = X ^ j * (f %ₘ X ^ n)`.
+* `Polynomial.Monic.mul_modByMonic_mul_left`: a monic left factor cancels from a remainder,
+  `(q * f) %ₘ (q * p) = q * (f %ₘ p)`, the analogue of `Polynomial.mul_mod_mul_left` for `%ₘ`.
 * `Polynomial.dvd_eval_self_iff`: `a ∣ p(a)` if and only if `a ∣ p(0)`.
 * `Polynomial.Monic.dvd_of_dvd_C_mul`: a divisor `f` of a monic polynomial dividing `c p`, for
   `c` not a zero divisor, divides `p`.
@@ -192,18 +192,19 @@ theorem coeff_modByMonic_X_pow_of_le (p : R[X]) {n k : ℕ} (hk : n ≤ k) :
   rw [degree_X_pow]
   exact_mod_cast hk
 
-/-- Multiplying by `X ^ j` and raising the truncation bound by `j` commutes with truncation. -/
-theorem X_pow_mul_modByMonic_X_pow_add (f : R[X]) (j n : ℕ) :
-    (X ^ j * f) %ₘ X ^ (j + n) = X ^ j * (f %ₘ X ^ n) := by
-  ext k
-  rw [coeff_X_pow_mul']
-  by_cases hk : k < j + n
-  · rw [coeff_modByMonic_X_pow _ hk, coeff_X_pow_mul']
-    split_ifs with hjk
-    · rw [coeff_modByMonic_X_pow _ (by omega)]
-    · rfl
-  · rw [coeff_modByMonic_X_pow_of_le _ (by omega), ite_eq_left (by omega),
-      coeff_modByMonic_X_pow_of_le _ (by omega)]
+/-- A monic left factor cancels from a remainder: `(q * f) %ₘ (q * p) = q * (f %ₘ p)`. This is
+the analogue of `Polynomial.mul_mod_mul_left` for `%ₘ`; when `p` is not monic, both sides are
+`q * f`. -/
+theorem Monic.mul_modByMonic_mul_left {q : R[X]} (hq : q.Monic) (f p : R[X]) :
+    (q * f) %ₘ (q * p) = q * (f %ₘ p) := by
+  nontriviality R
+  by_cases hp : p.Monic
+  · refine (div_modByMonic_unique (f /ₘ p) _ (hq.mul hp) ⟨?_, ?_⟩).2
+    · rw [mul_assoc, ← mul_add, modByMonic_add_div]
+    · rw [hq.degree_mul_comm, hq.degree_mul_comm, hq.degree_mul, hq.degree_mul]
+      exact WithBot.add_lt_add_right (by simp [hq.ne_zero]) (degree_modByMonic_lt f hp)
+  · rw [modByMonic_eq_of_not_monic _ hp,
+      modByMonic_eq_of_not_monic _ fun h ↦ hp (hq.of_mul_monic_left h)]
 
 /-- **Synthetic division by `X - a`.** The coefficient of `Xⁿ` in the quotient of `p` by `X - a`
 is `∑ₖ aᵏ p_{n + k + 1}`, the sum over `k < deg p`. This is `Polynomial.coeff_divByMonic_X_sub_C`
