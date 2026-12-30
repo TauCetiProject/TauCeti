@@ -133,16 +133,22 @@ theorem AdjoinRoot.exists_forall_natCast_dvd_sub_map {R : Type*} [CommRing R] {f
   obtain ⟨N, hN⟩ := (hfin.image fun p ↦ (h p).natDegree).bddAbove
   choose b hb using fun p i ↦ hσ p ((h p).coeff i)
   choose c hc using fun i ↦ exists_forall_natCast_dvd_sub_algebraMap hn fun p ↦ b p i
-  refine ⟨AdjoinRoot.mk f (∑ i ∈ Finset.range (N + 1), monomial i (c i)), fun p ↦ ?_⟩
+  refine ⟨∑ i ∈ Finset.range (N + 1), AdjoinRoot.of f (c i) * AdjoinRoot.root f ^ i, fun p ↦ ?_⟩
   by_cases hp : (p : ℕ) ∣ n
-  · rw [← hh p, (h p).as_sum_range' _ (Nat.lt_succ_of_le (hN ⟨p, hp, rfl⟩)), AdjoinRoot.map_mk,
-      Polynomial.map_sum, ← _root_.map_sub, ← Finset.sum_sub_distrib, _root_.map_sum]
-    refine Finset.dvd_sum fun i _ ↦ ?_
-    obtain ⟨d, hd⟩ := hc i p
-    exact ⟨AdjoinRoot.mk _ (monomial i (σ p d)), by
-      rw [map_monomial, ← _root_.map_sub, ← hb, RingHom.comp_apply, ← _root_.map_sub (σ p), hd,
-        _root_.map_mul, map_natCast, ← C_mul_monomial, _root_.map_mul, AdjoinRoot.mk_C,
-        map_natCast]⟩
+  · have hz : z p = ∑ i ∈ Finset.range (N + 1),
+        AdjoinRoot.of (g p) (σ p (b p i)) * AdjoinRoot.root (g p) ^ i := by
+      rw [← hh p, (h p).as_sum_range_C_mul_X_pow' (Nat.lt_succ_of_le (hN ⟨p, hp, rfl⟩))]
+      simp [hb]
+    -- The difference is a sum over `i` of multiples of the images of `b p i - c i`.
+    have hsub : z p - AdjoinRoot.map ((σ p).comp (algebraMap R _)) f (g p) (hg p).dvd
+        (∑ i ∈ Finset.range (N + 1), AdjoinRoot.of f (c i) * AdjoinRoot.root f ^ i) =
+          ∑ i ∈ Finset.range (N + 1),
+            (AdjoinRoot.of (g p)).comp (σ p) (b p i - algebraMap R _ (c i)) *
+              AdjoinRoot.root (g p) ^ i := by
+      simp [hz, sub_mul]
+    rw [hsub]
+    exact Finset.dvd_sum fun i _ ↦ .mul_right (by simpa using _root_.map_dvd
+      ((AdjoinRoot.of (g p)).comp (σ p)) (hc i p)) _
   · -- If `p ∤ n`, then `n` is a unit in the `p`-adic completion.
     have hu : IsUnit (n : AdicCompletion (.span {((p : ℕ) : R)}) R) :=
       TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson
