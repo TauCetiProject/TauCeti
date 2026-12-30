@@ -284,9 +284,9 @@ in a T₁ group, and to all continuous homomorphisms to `GLₘ(ℂ)`. -/
 theorem eventually_ker_proj_le_ker {M : Type*} [Group M] [TopologicalSpace M] (φ : r.lim →ₜ* M)
     (hφ : HasNoSmallSubgroups (φ : r.lim →* M).range) :
     ∀ᶠ n in atTop, (r.proj n).ker ≤ (φ : r.lim →* M).ker := by
-  let ψ : r.lim →ₜ* (φ : r.lim →* M).range :=
-    ⟨(φ : r.lim →* M).rangeRestrict, φ.continuous.subtype_mk _⟩
-  obtain ⟨N, hN, h⟩ := ψ.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hφ
+  obtain ⟨N, hN, h⟩ := (φ : r.lim →* M).rangeRestrict
+    |>.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups
+      (φ.continuous.subtype_mk _).continuousAt hφ
   exact (r.eventually_ker_proj_subset hN).mono fun n hn ↦
     (h _ hn).trans_eq (φ : r.lim →* M).ker_rangeRestrict
 
