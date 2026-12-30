@@ -27,9 +27,9 @@ the path, restricted to `A`, descends along `q` to an injective path.
 
 ## Main declarations
 
-* `Path.exists_injective_path_range_eq_image`: for a prescribed maximal loop cancellation
-  on a closed set `A`, recover an arc with range exactly the image of `A`, together with the
-  monotone change of parameter on the retained points.
+* `Path.exists_injective_path_range_eq_image`: for a path between distinct points and a
+  prescribed maximal loop cancellation on a closed set `A`, recover an arc with range exactly
+  the image of `A`, together with the monotone change of parameter on the retained points.
 * `Path.exists_injective_path_range_subset`: in a Hausdorff space, a path between distinct points
   contains an arc between them.
 * `Path.exists_injective_path_range_subset_of_isClosed_range`: the same in a space in which the
@@ -70,7 +70,8 @@ theorem Continuous.eq_of_frequently_nhdsGE_prod_nhdsLE_of_isClosed_range
 
 namespace Path
 
-/-- A prescribed maximal loop cancellation determines the range of an arc. Suppose `A` is a
+/-- For a path `γ` between distinct points, a prescribed maximal loop cancellation determines
+the range of an arc. Suppose `A` is a
 closed set of parameters containing both ends, and two distinct points of `A` have equal values
 exactly when they bound a gap of `A`. Then the path on `A` factors through a monotone quotient
 map `q` onto the unit interval followed by an injective path. Every parameter of the new path
