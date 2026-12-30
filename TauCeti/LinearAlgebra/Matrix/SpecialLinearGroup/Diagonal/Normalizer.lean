@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.DiagSL
 
 /-!
 # The normalizer of the diagonal torus of the special linear group
@@ -34,6 +35,8 @@ there.
 
 * `Matrix.SpecialLinearGroup.exists_toGL_eq_diagGL_mul_permutationGL`: every permutation is the
   permutation part of a determinant-one monomial matrix.
+* `TauCeti.isConj_diagSL_comp_perm`: permuting the entries of a diagonal matrix of determinant one
+  is a conjugation in `SL_n(k)`.
 * `Matrix.SpecialLinearGroup.mem_normalizer_diagonalTorus_iff_toGL_mem`: an element of `SL_n(k)`
   normalizes its diagonal torus exactly when it normalizes the diagonal torus of `GL_n(k)`.
 * `Matrix.SpecialLinearGroup.diagonalNormalizerPerm`: the coordinate permutation of a normalizer
@@ -81,6 +84,16 @@ theorem exists_toGL_eq_diagGL_mul_permutationGL (σ : Equiv.Perm (Fin n)) :
       toGL g = GeneralLinearGroup.diagonal d * permutationGL (k := k) σ := by
   obtain ⟨g, d, hg⟩ := GeneralLinearGroup.exists_toGL_mul_eq ((permutationGL (k := k) σ)⁻¹)
   exact ⟨g⁻¹, d, by rw [map_inv, inv_eq_iff_mul_eq_one, ← mul_assoc, hg, inv_mul_cancel]⟩
+
+/-- **Permuting the entries of a diagonal matrix of determinant one is a conjugation in
+`SL_n(k)`**, over every commutative ring. -/
+theorem _root_.TauCeti.isConj_diagSL_comp_perm (t : Fin n → kˣ) (ht : ∏ i, t i = 1)
+    (w : Equiv.Perm (Fin n)) :
+    IsConj (diagSL t ht) (diagSL (t ∘ w) ((Equiv.prod_comp w t).trans ht)) := by
+  obtain ⟨g, d, hg⟩ := exists_toGL_eq_diagGL_mul_permutationGL (k := k) w⁻¹
+  refine isConj_iff.mpr ⟨g, toGL_injective ?_⟩
+  rw [map_mul, map_mul, map_inv, toGL_diagSL, toGL_diagSL, hg,
+    diagGL_mul_permutationGL_mul_diagGL_mul_inv, inv_inv, Function.comp_def]
 
 /-- An element of `SL_n(k)` normalizing the diagonal torus of `GL_n(k)` normalizes the diagonal
 torus of `SL_n(k)`. -/

@@ -31,10 +31,6 @@ In a field over the polynomial ring in which the variables have distinct images,
 (`MvPolynomial.algebraMap_symmetrizer`). Over every commutative ring, the symmetrizer lowers the
 degree of a homogeneous polynomial by `n.choose 2` (`MvPolynomial.IsHomogeneous.symmetrizer`).
 
-Where the factorial of the number of variables is invertible, there is also the average of the
-permutations of a polynomial, which agrees with it at the points where permuting the coordinates
-does not change its value (`MvPolynomial.exists_symmetricSubalgebra_eval_eq`).
-
 The denominator is the alternant with exponents `n - 1, …, 0`; this chooses the sign convention
 of differences `X i - X j` for `i < j`.
 
@@ -43,12 +39,6 @@ of differences `X i - X j` for `i < j`.
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
   §2.2 (the longest divided difference and its staircase normalization).
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, Chapter I, §3 (alternants).
-* `MvPolynomial.exists_symmetricSubalgebra_eval_eq` is the averaging step in the proof of
-  `exists_isCharacterSL` in
-  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
-  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
-  `EnumerativeCombinatorics/GLRepresentation/SpecialLinear/CharacterSL.lean`, by Colin Defant
-  (Apache-2.0).
 -/
 
 public section
@@ -357,24 +347,5 @@ theorem algebraMap_symmetrizer {K : Type*} [Field K] [Algebra (MvPolynomial (Fin
   rcases Int.units_eq_one_or (Perm.sign w) with h | h
   · simp [h, mul_div_cancel₀ _ ha0]
   · simp [h, div_neg, mul_div_cancel₀ _ ha0]
-
-/-- **Averaging over the permutations of the variables.** When the factorial of the number of
-variables is invertible, the average of the permutations of `p` is a symmetric polynomial taking
-the same value as `p` at every point where the value of `p` is unchanged by permuting the
-coordinates. -/
-theorem exists_symmetricSubalgebra_eval_eq {σ R : Type*} [Fintype σ] [CommSemiring R]
-    (p : MvPolynomial σ R) (hσ : IsUnit ((Fintype.card σ).factorial : R)) :
-    ∃ f : symmetricSubalgebra σ R, ∀ t : σ → R,
-      (∀ w : Equiv.Perm σ, eval (t ∘ w) p = eval t p) →
-        eval t (f : MvPolynomial σ R) = eval t p := by
-  classical
-  obtain ⟨u, hu⟩ := hσ
-  refine ⟨⟨C (↑u⁻¹ : R) * ∑ w : Equiv.Perm σ, rename w p, (mem_symmetricSubalgebra _).mpr
-    fun e => ?_⟩, fun t ht => ?_⟩
-  · simp only [map_mul, rename_C, map_sum, rename_rename, ← Equiv.Perm.coe_mul]
-    congr 1
-    exact (Equiv.sum_comp (Equiv.mulLeft e) fun w : Equiv.Perm σ => rename w p)
-  · simp only [map_mul, eval_C, map_sum, eval_rename, ht, sum_const, card_univ, Fintype.card_perm,
-      nsmul_eq_mul, ← hu, Units.inv_mul_cancel_left]
 
 end MvPolynomial

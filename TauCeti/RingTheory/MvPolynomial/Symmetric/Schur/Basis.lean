@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Monomial
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # The monomial and Schur bases of the symmetric homogeneous polynomials
@@ -529,13 +530,9 @@ noncomputable def symmetricDiagramSchurPolyBasis (N : ℕ) (R : Type*) [CommRing
   .mk (v := fun μ => symmetricDiagramSchurPoly N R μ)
     (.of_comp (symmetricSubalgebra (Fin N) R).val.toLinearMap <| by
       simpa [Function.comp_def] using linearIndependent_diagramSchurPoly)
-    (by
-      rw [← span_symmetricDiagramSchurPoly_eq_top, Submodule.span_le]
-      rintro _ ⟨μ, rfl⟩
-      by_cases hμ : μ.colLen 0 ≤ N
-      · exact Submodule.subset_span ⟨⟨μ, hμ⟩, rfl⟩
-      · rw [symmetricDiagramSchurPoly_eq_zero_of_lt_colLen (not_le.mp hμ)]
-        exact Submodule.zero_mem _)
+    (span_symmetricDiagramSchurPoly_eq_top.symm.trans
+      (Submodule.span_range_eq_span_range_comp_of_eq_zero Subtype.val fun μ hμ =>
+        symmetricDiagramSchurPoly_eq_zero_of_lt_colLen (by simpa using hμ))).le
 
 /-- The vectors of the Schur basis are the Schur polynomials. -/
 @[simp]

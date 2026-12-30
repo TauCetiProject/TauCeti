@@ -60,9 +60,7 @@ private theorem exists_prod_X_sub_one_dvd_pow_mul_sub [DecidableEq σ] (i : σ)
         (he.mul_left ((∏ j ∈ univ.erase i, X j) ^ d)) using 1
       ring
     · intro t a
-      have h : ∀ j ∈ univ.erase i, Function.update t i a j = t j := fun j hj =>
-        Function.update_of_ne (ne_of_mem_erase hj) _ _
-      simp [hr, hs, prod_congr rfl h]
+      simp [hr, hs, prod_update_of_notMem (notMem_erase i univ)]
   | mul_X p j hp =>
     obtain ⟨d, r, hd, hr⟩ := hp
     by_cases hj : j = i
@@ -90,26 +88,18 @@ theorem prod_X_sub_one_dvd_iff [Infinite K] {p : MvPolynomial σ K} :
   | inr hσ =>
     obtain ⟨i⟩ := hσ
     obtain ⟨d, r, hd, hr⟩ := exists_prod_X_sub_one_dvd_pow_mul_sub i p
-    have hne : ∏ j ∈ univ.erase i, (X j : MvPolynomial σ K) ≠ 0 :=
-      prod_ne_zero_iff.mpr fun j _ => X_ne_zero j
     have hr0 : r = 0 := by
-      refine (mul_eq_zero.mp (MvPolynomial.funext fun t => ?_)).resolve_left hne
-      rw [map_mul, map_zero, eval_prod]
-      simp only [eval_X]
-      by_cases ht : ∏ j ∈ univ.erase i, t j = 0
-      · rw [ht, zero_mul]
-      · have hs : ∏ j, Function.update t i (∏ j ∈ univ.erase i, t j)⁻¹ j = 1 := by
-          rw [← mul_prod_erase _ _ (mem_univ i), Function.update_self,
-            prod_congr rfl fun j hj => Function.update_of_ne (ne_of_mem_erase hj) _ _,
-            inv_mul_cancel₀ ht]
-        obtain ⟨q, hq⟩ := hd
-        have := congrArg (eval (Function.update t i (∏ j ∈ univ.erase i, t j)⁻¹)) hq
-        simp only [map_sub, map_mul, h _ hs, mul_zero, zero_sub, hr, eval_prod, eval_X, hs,
-          map_one, sub_self, zero_mul, neg_eq_zero] at this
-        rw [this, mul_zero]
+      refine funext_set (fun _ => {0}ᶜ) (fun _ => (Set.finite_singleton 0).infinite_compl)
+        fun t ht => ?_
+      have ht0 : ∏ j ∈ univ.erase i, t j ≠ 0 :=
+        prod_ne_zero_iff.mpr fun j _ => ht j (Set.mem_univ j)
+      have hs : ∏ j, Function.update t i (∏ j ∈ univ.erase i, t j)⁻¹ j = 1 := by
+        rw [prod_update_of_mem (mem_univ i), sdiff_singleton_eq_erase, inv_mul_cancel₀ ht0]
+      obtain ⟨q, hq⟩ := hd
+      simpa [h _ hs, hr, eval_prod, hs] using
+        congrArg (eval (Function.update t i (∏ j ∈ univ.erase i, t j)⁻¹)) hq
     rw [hr0, sub_zero] at hd
-    refine (IsCoprime.pow_right ⟨-1, X i, ?_⟩).dvd_of_dvd_mul_left hd
-    rw [mul_prod_erase _ _ (mem_univ i)]
-    ring
+    exact (IsCoprime.sub_one_left_of_dvd
+      (prod_dvd_prod_of_subset _ _ X (erase_subset i univ))).pow_right.dvd_of_dvd_mul_left hd
 
 end MvPolynomial

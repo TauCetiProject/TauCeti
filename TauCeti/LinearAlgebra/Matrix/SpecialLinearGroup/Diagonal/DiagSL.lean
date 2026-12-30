@@ -6,20 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Normalizer
 
 /-!
 # Diagonal matrices of determinant one with prescribed entries
 
 A family of units `t` with `∏ᵢ tᵢ = 1` is the diagonal of an element `TauCeti.diagSL t` of the
-special linear group. These elements are exactly those of the diagonal torus, and permuting the
-entries gives a conjugate element of the special linear group, over every commutative ring.
+special linear group. It is multiplicative in `t`, and these elements are exactly those of the
+diagonal torus, over every commutative ring. Permuting the entries gives a conjugate element: see
+`TauCeti.isConj_diagSL_comp_perm` in
+`TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Diagonal/Normalizer.lean`.
 
 ## Main declarations
 
 * `TauCeti.diagSL`: the diagonal element of `SL_n` with prescribed entries.
+* `TauCeti.diagSL_one`, `TauCeti.diagSL_mul_diagSL` and `TauCeti.inv_diagSL`: products and inverses
+  are computed entrywise.
 * `TauCeti.mem_diagonalTorus_iff_exists_diagSL`: these are the elements of the diagonal torus.
-* `TauCeti.isConj_diagSL_comp_perm`: permuting the entries gives a conjugate element.
 
 ## References
 
@@ -55,28 +57,31 @@ theorem toGL_diagSL (t : Fin n → Rˣ) (ht : ∏ i, t i = 1) :
     SpecialLinearGroup.toGL (diagSL t ht) = GeneralLinearGroup.diagonal t :=
   Units.ext (by simp)
 
+/-- The diagonal element with all entries `1` is the identity. -/
+@[simp]
+theorem diagSL_one : diagSL (1 : Fin n → Rˣ) Finset.prod_const_one = 1 :=
+  SpecialLinearGroup.toGL_injective (by simp)
+
+/-- Diagonal elements of `SL_n(R)` are multiplied entrywise. -/
+@[simp]
+theorem diagSL_mul_diagSL (s t : Fin n → Rˣ) (hs : ∏ i, s i = 1) (ht : ∏ i, t i = 1) :
+    diagSL s hs * diagSL t ht =
+      diagSL (s * t) (by simp [Finset.prod_mul_distrib, hs, ht]) :=
+  SpecialLinearGroup.toGL_injective (by simp)
+
+/-- Diagonal elements of `SL_n(R)` are inverted entrywise. -/
+@[simp]
+theorem inv_diagSL (t : Fin n → Rˣ) (ht : ∏ i, t i = 1) :
+    (diagSL t ht)⁻¹ = diagSL t⁻¹ (by simp [ht]) :=
+  SpecialLinearGroup.toGL_injective (by simp)
+
 /-- The diagonal torus of `SL_n(R)` consists of the elements `diagSL t`. -/
 theorem mem_diagonalTorus_iff_exists_diagSL {g : SpecialLinearGroup (Fin n) R} :
     g ∈ SpecialLinearGroup.diagonalTorus R n ↔
       ∃ (t : Fin n → Rˣ) (ht : ∏ i, t i = 1), diagSL t ht = g := by
   rw [SpecialLinearGroup.mem_diagonalTorus_iff_toGL_mem, mem_diagonalTorus_iff_exists_diagGL]
   refine ⟨fun ⟨t, h⟩ => ?_, fun ⟨t, ht, h⟩ => ⟨t, by rw [← h, toGL_diagSL]⟩⟩
-  have hg : (g : Matrix (Fin n) (Fin n) R) = diagonal fun i => (t i : R) := by
-    rw [← SpecialLinearGroup.coe_GL_coe_matrix, ← h, GeneralLinearGroup.coe_diagonal_apply]
-  have ht : ∏ i, t i = 1 := Units.ext <| by
-    rw [Units.coe_prod, ← det_diagonal, ← hg, g.det_coe, Units.val_one]
-  exact ⟨t, ht, Subtype.ext (by rw [coe_diagSL, hg])⟩
-
-/-- **Permuting the entries of a diagonal matrix of determinant one is a conjugation in
-`SL_n(R)`**, over every commutative ring. -/
-theorem isConj_diagSL_comp_perm (t : Fin n → Rˣ) (ht : ∏ i, t i = 1) (w : Equiv.Perm (Fin n)) :
-    IsConj (diagSL t ht) (diagSL (t ∘ w) ((Equiv.prod_comp w t).trans ht)) := by
-  obtain ⟨g, d, hg⟩ := SpecialLinearGroup.exists_toGL_eq_diagGL_mul_permutationGL (k := R) w
-  have h : SpecialLinearGroup.toGL (diagSL t ht * g) =
-      SpecialLinearGroup.toGL (g * diagSL (t ∘ w) ((Equiv.prod_comp w t).trans ht)) := by
-    simp only [map_mul, toGL_diagSL, hg, mul_assoc, Function.comp_def, ← diagGL_mul_permutationGL]
-    exact ((Commute.all t d).map GeneralLinearGroup.diagonal).left_comm _
-  exact isConj_iff.mpr
-    ⟨g⁻¹, by rw [inv_inv, mul_assoc, SpecialLinearGroup.toGL_injective h, inv_mul_cancel_left]⟩
+  have ht : ∏ i, t i = 1 := by rw [← det_diagGL, h, SpecialLinearGroup.coeToGL_det]
+  exact ⟨t, ht, SpecialLinearGroup.toGL_injective ((toGL_diagSL t ht).trans h)⟩
 
 end TauCeti

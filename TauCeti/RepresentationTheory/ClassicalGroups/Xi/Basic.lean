@@ -8,7 +8,10 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RingTheory.MvPolynomial.ProdXSubOne
+import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.FullColumns
 
 /-!
@@ -96,10 +99,8 @@ theorem mk_symmetricDiagramSchurPoly_detShiftShape {μ : YoungDiagram} (hμ : μ
     (weightOfShape n μ).colLen_zero_detShiftShape_le hμ
     (c := (weightOfShape n μ).detShift.toNat) fun j hj => ?_).symm
   have h := (weightOfShape n μ).natCast_rowLen_detShiftShape_add_detShift ⟨j, hj⟩
-  have h0 : 0 ≤ (weightOfShape n μ).detShift := by
-    cases n with
-    | zero => simp
-    | succ n => simp
+  have h0 := (DominantWeight.isPolynomial_iff_zero_le_detShift _).mp
+    (isPolynomial_weightOfShape n μ)
   rw [weightOfShape_apply] at h
   dsimp only at h
   omega
@@ -128,23 +129,19 @@ private theorem stripFullColumns_symmetricEsymm_mul (hn : n ≠ 0)
   suffices h : (stripFullColumns R hn).comp (LinearMap.mulLeft R (symmetricEsymm (Fin n) R n)) =
       stripFullColumns R hn from LinearMap.congr_fun h f
   refine (symmetricDiagramSchurPolyBasis n R).ext fun μ => ?_
-  have hanti : Antitone fun i : Fin n => μ.val.rowLen i + 1 := fun i j hij =>
-    Nat.succ_le_succ (μ.val.rowLen_anti _ _ hij)
-  have hrow : ∀ j < n, (YoungDiagram.ofRowLensFin _ hanti).rowLen j = μ.val.rowLen j + 1 :=
-    fun j hj => YoungDiagram.rowLen_ofRowLensFin _ hanti ⟨j, hj⟩
-  have hν := YoungDiagram.colLen_zero_ofRowLensFin_le _ hanti
-  have hweight : weightOfShape n (YoungDiagram.ofRowLensFin _ hanti) =
-      (weightOfShape n μ).shift 1 := by
-    ext i
-    simp
-  have hmul :=
-    symmetricEsymm_pow_mul_symmetricDiagramSchurPoly_of_rowLen_eq_add
-      R μ.property hν hrow
+  -- The shape of `μ` with one more full column.
+  let l := (weightOfShape n μ).shift 1
+  have hl : l.IsPolynomial := l.isPolynomial_def.mpr fun i => by
+    simp only [l, DominantWeight.shift_apply, weightOfShape_apply]
+    omega
+  have hmul := symmetricEsymm_pow_mul_symmetricDiagramSchurPoly_of_rowLen_eq_add R (c := 1)
+    μ.property l.colLen_zero_shape_le
+    fun j hj => (l.rowLen_shape ⟨j, hj⟩).trans (by simp [l])
   rw [pow_one] at hmul
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, symmetricDiagramSchurPolyBasis_apply]
-  rw [hmul, stripFullColumns_symmetricDiagramSchurPoly R hn hν,
+  rw [hmul, stripFullColumns_symmetricDiagramSchurPoly R hn l.colLen_zero_shape_le,
     stripFullColumns_symmetricDiagramSchurPoly R hn μ.property]
-  simp only [hweight, DominantWeight.detShiftShape_shift]
+  simp only [weightOfShape_shape hl, l, DominantWeight.detShiftShape_shift]
 
 /-- The classes in `Ξₙ` of the Schur polynomials of the shapes with fewer than `n` rows are linearly
 independent. -/
@@ -156,38 +153,33 @@ theorem linearIndependent_mk_symmetricDiagramSchurPoly :
     exact linearIndependent_empty_type
   rw [linearIndependent_iff]
   intro l hl
-  have hmk : (Ideal.Quotient.mk (Ideal.span {symmetricEsymm (Fin n) R n - 1}))
-      (l.sum fun μ a => a • symmetricDiagramSchurPoly n R μ) = 0 := by
-    rw [← hl, Finsupp.linearCombination_apply, ← Ideal.Quotient.mkₐ_eq_mk R, map_finsuppSum]
-    simp
+  have hmk : Ideal.Quotient.mkₐ R (Ideal.span {symmetricEsymm (Fin n) R n - 1})
+      (Finsupp.linearCombination R (fun μ : {μ : YoungDiagram // μ.colLen 0 < n} =>
+        symmetricDiagramSchurPoly n R μ) l) = 0 :=
+    (Finsupp.apply_linearCombination R (Ideal.Quotient.mkₐ R _).toLinearMap _ l).trans hl
   obtain ⟨f, hf⟩ := Ideal.mem_span_singleton'.mp (Ideal.Quotient.eq_zero_iff_mem.mp hmk)
   have h := congrArg (stripFullColumns R hn) hf
   rw [mul_comm, sub_mul, one_mul, map_sub, stripFullColumns_symmetricEsymm_mul, sub_self,
-    map_finsuppSum] at h
-  calc l = l.sum Finsupp.single := l.sum_single.symm
-    _ = l.sum fun μ a => stripFullColumns R hn (a • symmetricDiagramSchurPoly n R μ) :=
-      Finsupp.sum_congr fun μ _ => by
-        rw [map_smul, stripFullColumns_symmetricDiagramSchurPoly R hn μ.property.le]
-        simp [DominantWeight.detShiftShape_weightOfShape (Nat.le_pred_of_lt μ.property)]
-    _ = 0 := h.symm
+    Finsupp.apply_linearCombination] at h
+  refine linearIndependent_iff.mp (Finsupp.linearIndependent_single_one R _) l (Eq.trans ?_ h.symm)
+  congr 2 with μ : 1
+  rw [Function.comp_apply, stripFullColumns_symmetricDiagramSchurPoly R hn μ.property.le]
+  simp only [DominantWeight.detShiftShape_weightOfShape (Nat.le_pred_of_lt μ.property)]
 
 /-- For `n ≠ 0`, the classes in `Ξₙ` of the Schur polynomials of the shapes with fewer than `n` rows
 span `Ξₙ`. -/
 theorem span_mk_symmetricDiagramSchurPoly_eq_top (hn : n ≠ 0) :
     Submodule.span R (Set.range fun μ : {μ : YoungDiagram // μ.colLen 0 < n} =>
       (Ideal.Quotient.mk _ (symmetricDiagramSchurPoly n R μ) : Xi n R)) = ⊤ := by
-  refine eq_top_iff.mpr fun x _ => ?_
-  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
-  refine map_mem_of_forall_symmetricDiagramSchurPoly
+  have h := (symmetricDiagramSchurPolyBasis n R).range_eq_span_comp
     (Ideal.Quotient.mkₐ R (Ideal.span {symmetricEsymm (Fin n) R n - 1})).toLinearMap
-    (fun μ => ?_) f
-  rw [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
-  by_cases hμ : μ.colLen 0 ≤ n
-  · rw [← mk_symmetricDiagramSchurPoly_detShiftShape R hμ]
-    exact Submodule.subset_span ⟨⟨_, (weightOfShape n μ).colLen_zero_detShiftShape_le_pred.trans_lt
-      (Nat.pred_lt hn)⟩, rfl⟩
-  · rw [symmetricDiagramSchurPoly_eq_zero_of_lt_colLen (not_le.mp hμ), map_zero]
-    exact Submodule.zero_mem _
+  rw [LinearMap.range_eq_top.mpr (Ideal.Quotient.mkₐ_surjective R _)] at h
+  rw [eq_top_iff, h, Submodule.span_le]
+  rintro _ ⟨μ, rfl⟩
+  rw [Function.comp_apply, symmetricDiagramSchurPolyBasis_apply, AlgHom.toLinearMap_apply,
+    Ideal.Quotient.mkₐ_eq_mk, ← mk_symmetricDiagramSchurPoly_detShiftShape R μ.property]
+  exact Submodule.subset_span ⟨⟨_, (weightOfShape n μ).colLen_zero_detShiftShape_le_pred.trans_lt
+    (Nat.pred_lt hn)⟩, rfl⟩
 
 /-- **The Schur basis of `Ξₙ`** for `n ≠ 0`: the classes of the Schur polynomials of the shapes with
 fewer than `n` rows. -/
@@ -235,17 +227,8 @@ theorem mem_span_symmetricEsymm_sub_one_iff {K : Type*} [Field K] [Infinite K]
   have he : ((symmetricEsymm (Fin n) K n - 1 : symmetricSubalgebra (Fin n) K) :
       MvPolynomial (Fin n) K) = ∏ i, X i - 1 := by simpa using esymm_card (Fin n) K
   rw [← prod_X_sub_one_dvd_iff, ← he, Ideal.mem_span_singleton]
-  refine ⟨fun h => map_dvd (symmetricSubalgebra (Fin n) K).val h, fun ⟨q, hq⟩ => ?_⟩
-  -- The cofactor `q` is symmetric because `f` and the nonzero `eₙ - 1` are.
-  by_cases h0 : symmetricEsymm (Fin n) K n - 1 = 0
-  · rw [h0, ZeroMemClass.coe_zero, zero_mul] at hq
-    rw [ZeroMemClass.coe_eq_zero.mp hq]
-    exact dvd_zero _
-  have hq' : q.IsSymmetric := fun e => by
-    refine mul_left_cancel₀ (ZeroMemClass.coe_eq_zero.not.mpr h0) ?_
-    have hf := (mem_symmetricSubalgebra _).mp f.property e
-    rwa [hq, map_mul, (mem_symmetricSubalgebra _).mp (Subtype.property _) e] at hf
-  exact ⟨⟨q, hq'⟩, Subtype.ext hq⟩
+  -- Divisibility descends to the symmetric polynomials, over which all polynomials are free.
+  exact (algebraMap_dvd_algebraMap_iff_of_faithfullyFlat (B := MvPolynomial (Fin n) K)).symm
 
 /-- Over an infinite field, a class in `Ξₙ` is determined by its values at the families `t` with
 `∏ᵢ tᵢ = 1`. -/
