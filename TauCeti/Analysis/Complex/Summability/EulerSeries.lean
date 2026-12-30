@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Asymptotics.Gevrey.Basic
 public import TauCeti.Analysis.Complex.Summability.KSummable
 public import TauCeti.Analysis.LaplaceTransform.Ray
+public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
 import Mathlib.Order.Filter.AtTopBot.Floor
-import TauCeti.Analysis.Asymptotics.Gevrey.Monodromy
 import TauCeti.Analysis.Asymptotics.Gevrey.Watson
-import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
-import TauCeti.Analysis.LaplaceTransform.Elementary
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
-import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The Euler series
@@ -22,28 +22,24 @@ The Euler series `∑ (-1)ⁿ n! xⁿ⁺¹` diverges for every `x ≠ 0` and is 
 equation `x² y' + y = x`. This file sums it. Its Laplace integral
 `∫ exp (-ξ/x) / (1 + ξ) dξ` along the ray of argument `θ ∈ (-π, π)` is a solution of the equation
 for `Re (e^{iθ}/x) > 0` (`TauCeti.euler_rayLaplace_ode`), and neighbouring rays give analytic
-continuations of each other. Together they define one function `TauCeti.eulerSum` on the sector
-`|arg x| < 3π/2` of the Riemann surface of the logarithm, and the series is Gevrey asymptotic of
-order `1` to it there (`TauCeti.isGevreyAsymp_eulerSum`). So the Euler series is `1`-summable in
-every direction `θ ∈ (-π, π)`. It is not `1`-summable in the direction `π`, the direction of the
-pole `ξ = -1` (`TauCeti.euler_isKSummable`).
+continuations of each other. The exponential integral gives their continuation
+`TauCeti.eulerSum` to the whole logarithmic plane. On the sector `|arg x| < 3π/2` the series is
+Gevrey asymptotic of order `1` to it (`TauCeti.isGevreyAsymp_eulerSum`). Thus the Euler series
+is `1`-summable in every direction `θ ∈ (-π, π)`. It is not `1`-summable in the direction `π`,
+the direction of the pole `ξ = -1` (`TauCeti.euler_isKSummable`).
 
 As in `TauCeti.logSector`, the coordinate is `ζ` with `x = exp ζ`, so that `x² d/dx = exp ζ d/dζ`.
 The function `TauCeti.rayLaplace` is used at `z = -ζ`, that is at `exp z = 1/x`.
 
 ## Proof
 
-The remainder after `n` terms of the geometric series for `1/(1 + ξ)` is `(-ξ)ⁿ/(1 + ξ)`, and
-`|1 + ξ| ≥ cos (θ/2)` on the ray of argument `θ`. This gives the explicit bound
-`TauCeti.norm_rayLaplace_one_add_inv_sub_sum_le` for the remainder of the Euler series. At `x` use
-the ray of argument `θ = (2/3) arg x`: then `|θ| < π` and `|arg x - θ| < π/2` hold exactly for
-`|arg x| < 3π/2`, and both constants in the bound become powers of `cos (arg x / 3)`.
+Use `E₁(z) = Γ(0, z)` at `z = 1/x`. The large-argument expansion of the upper incomplete gamma
+function gives the exact remainder. On the ray of argument `θ = (2/3) arg x`, the two cosine
+factors in its bound coincide, giving `TauCeti.norm_eulerSum_sub_sum_le`.
 
 A `1`-sum in the direction `π` would agree, by Watson's lemma, with `eulerSum` for `arg x` slightly
 less than `3π/2` and with its translate by a turn about `0` for `arg x` slightly more than `π/2`.
-Then `eulerSum` would be single-valued on its sector, and the series would converge
-(`TauCeti.IsGevreyAsymp.isGevrey_zero_of_add_two_pi_mul_I`). The Stokes jump across the negative
-real axis is not computed.
+This contradicts the jump `2πi exp(1/x)` given by `TauCeti.expIntegralELog_add_two_pi_I`.
 
 ## Main definitions
 
@@ -52,6 +48,7 @@ real axis is not computed.
 
 ## Main results
 
+* `TauCeti.eulerSum_ode`: the Euler equation on the logarithmic plane.
 * `TauCeti.euler_rayLaplace_ode`: the Euler equation for the Laplace integrals.
 * `TauCeti.eulerSum_eq_rayLaplace`: the sum as a Laplace integral along any admissible ray.
 * `TauCeti.norm_eulerSum_sub_sum_le`, `TauCeti.isGevreyAsymp_eulerSum`: the remainder.
@@ -66,7 +63,7 @@ real axis is not computed.
 
 public section
 
-open Complex Filter MeasureTheory Set
+open Complex Filter Set
 open scoped Nat Real Topology
 
 namespace TauCeti
@@ -87,181 +84,97 @@ theorem eulerCoeff_zero : eulerCoeff 0 = 0 := by simp [eulerCoeff]
 @[simp]
 theorem eulerCoeff_succ (n : ℕ) : eulerCoeff (n + 1) = (-1) ^ n * (n ! : ℂ) := by simp [eulerCoeff]
 
-/-! ### The Laplace integral of `1 / (1 + ξ)` -/
+/-! ### The Euler sum and its differential equation -/
 
-section Ray
-
-variable {θ : ℝ} {z : ℂ}
-
-/-- The Laplace integral of a monomial along a ray. -/
-private theorem hasLaplace_neg_mul_cexp_pow {w : ℂ} (hw : 0 < w.re) (θ : ℝ) (n : ℕ) :
-    HasLaplace (fun r : ℝ ↦ (-(r * cexp (θ * I))) ^ n) w
-      ((-cexp (θ * I)) ^ n * (n ! / w ^ (n + 1))) := by
-  refine ((hasLaplace_pow n hw).const_smul ((-cexp (θ * I)) ^ n)).congr_ae (.of_forall fun r ↦ ?_)
-  simp only [Pi.smul_apply, smul_eq_mul, ← mul_pow]
-  ring
-
-/-- The remainder integrand, with its bound. -/
-private theorem norm_remainder_le (hθ : |θ| < π) (w : ℂ) (n : ℕ) {r : ℝ} (hr : 0 ≤ r) :
-    ‖cexp (-w * r) • ((-(r * cexp (θ * I))) ^ n * (1 + r * cexp (θ * I))⁻¹)‖ ≤
-      (Real.cos (θ / 2))⁻¹ * (r ^ n * Real.exp (-(w.re * r))) := by
-  have hc : 0 < Real.cos (θ / 2) :=
-    Real.cos_pos_of_mem_Ioo (by constructor <;> linarith [abs_lt.1 hθ])
-  have hd := (le_mul_of_one_le_left hc.le (le_add_of_nonneg_right hr)).trans
-    (one_add_mul_cos_div_two_le_norm_one_add_ofReal_mul_exp_mul_I θ r)
-  simp only [norm_smul, norm_mul, norm_inv, norm_pow, norm_neg, Complex.norm_exp_ofReal_mul_I,
-    mul_one, Complex.norm_of_nonneg hr]
-  simp only [Complex.norm_exp, neg_mul, neg_re, re_mul_ofReal]
-  refine le_trans (b := ‖1 + r * cexp (θ * I)‖⁻¹ * (r ^ n * Real.exp (-(w.re * r))))
-    (le_of_eq (by ring)) ?_
-  gcongr
-
-private theorem integrable_remainder (hθ : |θ| < π) {w : ℂ} (hw : 0 < w.re) (n : ℕ) :
-    Integrable (fun r : ℝ ↦ cexp (-w * r) •
-      ((-(r * cexp (θ * I))) ^ n * (1 + r * cexp (θ * I))⁻¹)) (volume.restrict (Ioi 0)) := by
-  have h := integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow (a := (n : ℂ) + 1)
-    (by simp only [add_re, natCast_re, one_re]; positivity) (-1) hθ hw
-  simp only [neg_pow (_ * cexp (θ * I)), neg_mul, smul_eq_mul, mul_assoc]
-  simpa only [add_sub_cancel_right, cpow_natCast, cpow_neg_one, smul_eq_mul, mul_left_comm,
-    mul_assoc] using h.const_mul ((-1 : ℂ) ^ n)
-
-private theorem cexp_mul_pow_div (θ : ℝ) (z : ℂ) (n : ℕ) (c : ℂ) :
-    cexp (θ * I) * ((-cexp (θ * I)) ^ n * (c / cexp (z + θ * I) ^ (n + 1))) =
-      (-1) ^ n * c * cexp (-((n + 1) * z)) := by
-  rw [Complex.exp_add, mul_pow, neg_pow (cexp (θ * I)), Complex.exp_neg,
-    show ((n : ℂ) + 1) * z = ((n + 1 : ℕ) : ℂ) * z by push_cast; ring, Complex.exp_natCast_mul]
-  field_simp [Complex.exp_ne_zero]
-  ring
-
-/-- **The remainder in the Euler series**: the Laplace integral of `1/(1 + ξ)` minus the first `n`
-terms of the series, at `exp z = 1/x`, is the Laplace integral of `(-ξ)ⁿ/(1 + ξ)`. -/
-theorem rayLaplace_one_add_inv_sub_sum (hθ : |θ| < π) (hz : 0 < (cexp (z + θ * I)).re) (n : ℕ) :
-    rayLaplace (fun ξ ↦ (1 + ξ)⁻¹) θ z -
-        ∑ k ∈ Finset.range n, (-1) ^ k * (k ! : ℂ) * cexp (-((k + 1) * z)) =
-      rayLaplace (fun ξ ↦ (-ξ) ^ n * (1 + ξ)⁻¹) θ z := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ← sub_sub, ih, sub_eq_iff_eq_add, ← cexp_mul_pow_div θ]
-    have h0 := (integrable_remainder hθ hz (n + 1)).hasLaplace.add
-      (hasLaplace_neg_mul_cexp_pow hz θ n)
-    have h1 := h0.congr_ae (g := fun r : ℝ ↦
-      (-(r * cexp (θ * I))) ^ n * (1 + r * cexp (θ * I))⁻¹) (by
-        filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
-        have h := slitPlane_ne_zero (one_add_ofReal_mul_exp_mul_I_mem_slitPlane hθ (le_of_lt hr))
-        simp only [Pi.add_apply]
-        field_simp
-        ring)
-    simp only [rayLaplace_def, smul_eq_mul]
-    simp only [← neg_mul (cexp (z + θ * I))]
-    rw [← mul_add]
-    congr 1
-    exact h1.integral_eq
-
-/-- **Explicit bound for the remainder in the Euler series**: after `n` terms it is at most
-`n! / (cos (θ/2) (Re (e^{iθ}/x))ⁿ⁺¹)` at `exp z = 1/x`. -/
-theorem norm_rayLaplace_one_add_inv_sub_sum_le (hθ : |θ| < π) (hz : 0 < (cexp (z + θ * I)).re)
-    (n : ℕ) :
-    ‖rayLaplace (fun ξ ↦ (1 + ξ)⁻¹) θ z -
-        ∑ k ∈ Finset.range n, (-1) ^ k * (k ! : ℂ) * cexp (-((k + 1) * z))‖ ≤
-      n ! / (Real.cos (θ / 2) * (cexp (z + θ * I)).re ^ (n + 1)) := by
-  rw [rayLaplace_one_add_inv_sub_sum hθ hz, rayLaplace_def, norm_smul,
-    Complex.norm_exp_ofReal_mul_I, one_mul]
-  refine (norm_integral_le_of_norm_le ((integrableOn_pow_mul_exp_neg_mul_Ioi n hz).const_mul
-    (Real.cos (θ / 2))⁻¹) ((ae_restrict_mem measurableSet_Ioi).mono fun r hr ↦ ?_)).trans_eq ?_
-  · simpa only [neg_mul] using norm_remainder_le hθ (cexp (z + θ * I)) n (le_of_lt hr)
-  · rw [integral_const_mul, integral_pow_mul_exp_neg_mul_Ioi n hz]
-    field_simp
-
-/-- **The Euler equation** (Loday-Richaud, Example 1.1.4): the Laplace integral `y` of `1/(1 + ξ)`
-along the ray of argument `θ ∈ (-π, π)` solves `x² y' + y = x`, written at `exp z = 1/x` as
-`y - e^{-z} dy/dz = e^{-z}`. -/
-theorem euler_rayLaplace_ode (hθ : θ ∈ Ioo (-π) π) (hz : 0 < (cexp (z + θ * I)).re) :
-    rayLaplace (fun ξ ↦ (1 + ξ)⁻¹) θ z - cexp (-z) * deriv (rayLaplace (fun ξ ↦ (1 + ξ)⁻¹) θ) z =
-      cexp (-z) := by
-  have hθ' : |θ| < π := abs_lt.2 hθ
-  set w := cexp (z + θ * I) with hw
-  let J (w : ℂ) : ℂ := ∫ r in Ioi (0 : ℝ), cexp (-w * r) • (1 + r * cexp (θ * I))⁻¹
-  have hL {w : ℂ} (hw : 0 < w.re) : HasLaplace (fun r : ℝ ↦ (1 + r * cexp (θ * I))⁻¹) w (J w) :=
-    HasLaplace.intro (by simpa only [pow_zero, one_mul] using integrable_remainder hθ' hw 0) rfl
-  have hJ1 := (integrable_remainder hθ' hz 1).hasLaplace.const_smul (cexp (-(θ * I)))
-  have hJ : HasDerivAt J _ w := hasDerivAt_of_hasLaplace
-    ((continuous_re.continuousAt.eventually (lt_mem_nhds hz)).mono fun _ h ↦ hL h)
-    (hJ1.congr_ae (.of_forall fun r ↦ by
-      simp only [Pi.smul_apply, smul_eq_mul, pow_one, Complex.exp_neg]
-      field_simp [Complex.exp_ne_zero]))
-  have hE : rayLaplace (fun ξ ↦ (1 + ξ)⁻¹) θ = fun z ↦ cexp (θ * I) * J (cexp (z + θ * I)) := by
-    funext z
-    simp only [rayLaplace_def, J, smul_eq_mul, neg_mul]
-  have hEd : HasDerivAt (fun z ↦ cexp (θ * I) * J (cexp (z + θ * I))) _ z :=
-    (hJ.comp z ((hasDerivAt_id z).add_const (θ * I)).cexp).const_mul (cexp (θ * I))
-  have hrem := rayLaplace_one_add_inv_sub_sum hθ' hz 1
-  have h1 : cexp (-z) * w = cexp (θ * I) := by rw [hw, ← Complex.exp_add]; ring_nf
-  have h2 : cexp (θ * I) * cexp (-(θ * I)) = 1 := by rw [← Complex.exp_add]; simp
-  simp only [rayLaplace_def, smul_eq_mul, ← hw, ← neg_mul w] at hrem
-  rw [hE, hEd.deriv]
-  simp only [J, smul_eq_mul, id_eq, ← hw]
-  rw [Finset.sum_range_one] at hrem
-  simp only [pow_zero, Nat.factorial_zero, Nat.cast_one, one_mul, Nat.cast_zero, zero_add] at hrem
-  set R := ∫ r in Ioi (0 : ℝ), cexp (-w * r) *
-    ((-(r * cexp (θ * I))) ^ 1 * (1 + r * cexp (θ * I))⁻¹)
-  linear_combination hrem - cexp (θ * I) * cexp (-(θ * I)) * R * h1 - cexp (θ * I) * R * h2
-
-end Ray
-
-/-! ### The sum of the Euler series -/
-
-/-- The sum of the Euler series on the sector `|arg x| < 3π/2`, in the coordinate `x = exp ζ`: the
-Laplace integral `∫ exp (-ξ/x) / (1 + ξ) dξ` along the ray of argument `(2/3) arg x`. Every other
-ray of argument `θ ∈ (-π, π)` with `|arg x - θ| < π/2` gives the same value
-(`TauCeti.eulerSum_eq_rayLaplace`). -/
+/-- The Euler sum continued to the logarithmic plane via the exponential integral
+`exp(1/x) E₁(1/x)`, where `x = exp ζ`. -/
 noncomputable def eulerSum (ζ : ℂ) : ℂ :=
-  rayLaplace (fun ξ ↦ (1 + ξ)⁻¹) (2 / 3 * ζ.im) (-ζ)
+  cexp (cexp (-ζ)) * expIntegralELog 1 (-ζ)
 
-/-- Unfolding lemma for `eulerSum`. -/
+/-- The exponential integral formula for the Euler sum. -/
 theorem eulerSum_def (ζ : ℂ) :
-    eulerSum ζ = rayLaplace (fun ξ ↦ (1 + ξ)⁻¹) (2 / 3 * ζ.im) (-ζ) := by
-  rw [eulerSum]
-
-private theorem kernel_eq :
-    (fun ξ : ℂ ↦ (1 + ξ)⁻¹) = fun ξ ↦ ξ ^ ((1 : ℂ) - 1) * (1 + ξ) ^ (-1 : ℂ) :=
-  funext fun ξ ↦ by simp [cpow_neg_one]
+    eulerSum ζ = cexp (cexp (-ζ)) * expIntegralELog 1 (-ζ) := (rfl)
 
 /-- The sum of the Euler series is the Laplace integral along every ray of argument
 `θ ∈ (-π, π)` with `|arg x - θ| < π/2`. -/
 theorem eulerSum_eq_rayLaplace {θ : ℝ} {ζ : ℂ} (hθ : |θ| < π) (hζ : |ζ.im - θ| < π / 2) :
     eulerSum ζ = rayLaplace (fun ξ ↦ (1 + ξ)⁻¹) θ (-ζ) := by
-  rw [eulerSum_def, kernel_eq]
-  have h1 := abs_lt.1 hθ
-  have h2 := abs_lt.1 hζ
-  refine eqOn_rayLaplace_cpow_mul_one_add_cpow 1 (-1) ?_ hθ ⟨?_, ?_⟩ <;>
-  · rw [abs_lt]
-    constructor <;> linarith [neg_im ζ]
+  have hw : |(-ζ).im + θ| < π / 2 := by rwa [neg_im, neg_add_eq_sub, abs_sub_comm]
+  rw [eulerSum_def, expIntegralELog_one_left, upperIncompleteGammaLog_eq_exp_mul_rayLaplace 0 hθ hw]
+  simp [cpow_neg_one, ← mul_assoc, ← exp_add]
 
-/-- The sum of the Euler series is holomorphic on the sector `|arg x| < 3π/2`. -/
-theorem differentiableOn_eulerSum :
-    DifferentiableOn ℂ eulerSum {ζ | |ζ.im| < 3 * π / 2} := by
-  intro ζ hζ
-  rw [mem_ofPred_eq, abs_lt] at hζ
-  have hθ : |2 / 3 * ζ.im| < π := by rw [abs_lt]; constructor <;> linarith
-  have hd := (differentiableOn_rayLaplace_cpow_mul_one_add_cpow 1 (-1)
-    (2 / 3 * ζ.im)).differentiableAt (x := -ζ) ((isOpen_lt (by fun_prop) continuous_const).mem_nhds
-      (by rw [mem_ofPred_eq, neg_im, abs_lt]; constructor <;> linarith))
-  rw [← kernel_eq] at hd
-  refine ((hd.comp ζ differentiableAt_id.neg).congr_of_eventuallyEq ?_).differentiableWithinAt
-  have hnhds : ∀ᶠ y : ℂ in 𝓝 ζ, |y.im - 2 / 3 * ζ.im| < π / 2 :=
-    (isOpen_lt (by fun_prop) continuous_const).mem_nhds
-      (by rw [mem_ofPred_eq, abs_lt]; constructor <;> linarith)
-  exact hnhds.mono fun y hy ↦ eulerSum_eq_rayLaplace hθ hy
+/-- The derivative of the continued Euler sum in logarithmic coordinates. -/
+theorem hasDerivAt_eulerSum (ζ : ℂ) :
+    HasDerivAt eulerSum (1 - cexp (-ζ) * eulerSum ζ) ζ := by
+  have hd := (hasDerivAt_id' ζ).neg
+  have hg := (hasDerivAt_upperIncompleteGammaLog 0 (-ζ)).comp ζ hd
+  unfold eulerSum
+  simp_rw [expIntegralELog_one_left]
+  refine (hd.cexp.cexp.mul hg).congr_deriv ?_
+  simp only [Function.comp_apply, Pi.neg_apply]
+  simp only [zero_mul, zero_sub, exp_neg (cexp (-ζ))]
+  have := exp_ne_zero (cexp (-ζ))
+  field_simp
+  ring
 
-private theorem sum_range_succ_exp_smul_eulerCoeff (ζ : ℂ) (n : ℕ) :
-    ∑ k ∈ Finset.range (n + 1), cexp (k * ζ) • eulerCoeff k =
-      ∑ k ∈ Finset.range n, (-1) ^ k * (k ! : ℂ) * cexp (-((k + 1) * -ζ)) := by
-  rw [Finset.sum_range_succ', eulerCoeff_zero, smul_zero, add_zero]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [eulerCoeff_succ, smul_eq_mul, mul_neg, neg_neg, mul_comm]
-  push_cast
-  rfl
+/-- The Euler sum is holomorphic on the entire logarithmic plane. -/
+theorem differentiable_eulerSum : Differentiable ℂ eulerSum :=
+  fun ζ ↦ (hasDerivAt_eulerSum ζ).differentiableAt
+
+/-- The Euler sum satisfies `x² y' + y = x` in the coordinate `x = exp ζ`. -/
+theorem eulerSum_ode (ζ : ℂ) : eulerSum ζ + cexp ζ * deriv eulerSum ζ = cexp ζ := by
+  rw [(hasDerivAt_eulerSum ζ).deriv, mul_sub, ← mul_assoc, ← exp_add, add_neg_cancel, exp_zero]
+  ring
+
+/-- **The Euler equation** (Loday-Richaud, Example 1.1.4): the Laplace integral `y` of `1/(1 + ξ)`
+along the ray of argument `θ ∈ (-π, π)` solves `x² y' + y = x`, written at `exp z = 1/x` as
+`y - e^{-z} dy/dz = e^{-z}`. -/
+theorem euler_rayLaplace_ode {θ : ℝ} {z : ℂ}
+    (hθ : θ ∈ Ioo (-π) π) (hz : 0 < (cexp (z + θ * I)).re) :
+    rayLaplace (fun ξ ↦ (1 + ξ)⁻¹) θ z - cexp (-z) * deriv (rayLaplace (fun ξ ↦ (1 + ξ)⁻¹) θ) z =
+      cexp (-z) := by
+  -- Shift to the principal strip without changing the exponential in the integral.
+  let c := log (cexp (z + θ * I)) - (z + θ * I)
+  have hc : cexp c = 1 := by
+    unfold c
+    rw [exp_sub, exp_log (exp_ne_zero _), div_self (exp_ne_zero _)]
+  have hs : |(z + c).im + θ| < π / 2 := by
+    rw [show (z + c).im + θ = (cexp (z + θ * I)).arg by simp [c, log_im]; ring]
+    exact abs_arg_lt_pi_div_two_iff.mpr (Or.inl hz)
+  have heq : rayLaplace (fun ξ ↦ (1 + ξ)⁻¹) θ =ᶠ[𝓝 z] fun u ↦ eulerSum (-(u + c)) := by
+    have hu : ∀ᶠ u : ℂ in 𝓝 z, |(u + c).im + θ| < π / 2 :=
+      (isOpen_lt (by fun_prop) continuous_const).mem_nhds hs
+    filter_upwards [hu] with u hu
+    rw [eulerSum_eq_rayLaplace (abs_lt.2 hθ) (by rwa [neg_im, ← neg_add', abs_neg]), neg_neg,
+      rayLaplace_def, rayLaplace_def, add_right_comm u c, exp_add _ c, hc, mul_one]
+  have hd := (hasDerivAt_eulerSum (-(z + c))).comp z ((hasDerivAt_id' z).add_const c).neg
+  simp only [Function.comp_def, Pi.neg_apply] at hd
+  rw [heq.eq_of_nhds, heq.deriv_eq, hd.deriv]
+  simp only [neg_neg, exp_add, hc, mul_one, exp_neg]
+  have := exp_ne_zero z
+  field_simp
+  ring
+
+/-! ### Remainder estimates -/
+
+/-- The exact remainder of the Euler sum, in terms of the upper incomplete gamma function. -/
+theorem eulerSum_sub_sum (ζ : ℂ) (n : ℕ) :
+    eulerSum ζ - ∑ k ∈ Finset.range (n + 1), cexp (k * ζ) • eulerCoeff k =
+      cexp ζ ^ (n + 1) * ((-1) ^ n * (n ! : ℂ)) *
+        (cexp ((1 - -(n : ℂ)) * -ζ + cexp (-ζ)) * upperIncompleteGammaLog (-n) (-ζ)) := by
+  have h := exp_mul_upperIncompleteGammaLog_eq_sum_add 0 (-ζ) n
+  simp only [zero_sub, sub_zero, one_mul, descPochhammer_eval_neg, ascPochhammer_eval_one,
+    mul_neg, neg_neg, exp_natCast_mul] at h
+  have he : cexp (cexp (-ζ)) = cexp ζ * cexp (-ζ + cexp (-ζ)) := by
+    rw [← exp_add, add_neg_cancel_left]
+  rw [eulerSum_def, expIntegralELog_one_left, Finset.sum_range_succ', eulerCoeff_zero, smul_zero,
+    add_zero, sub_eq_iff_eq_add', he, mul_assoc, h, mul_add, Finset.mul_sum]
+  congr 1
+  · refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [eulerCoeff_succ, smul_eq_mul, exp_natCast_mul, pow_succ]
+    ring
+  · rw [pow_succ, mul_neg (1 - _)]
+    ring
 
 /-- The remainder of `eulerSum` after `n + 1` terms. -/
 theorem norm_eulerSum_sub_sum_le {ζ : ℂ} (hζ : |ζ.im| < 3 * π / 2) (n : ℕ) :
@@ -271,27 +184,25 @@ theorem norm_eulerSum_sub_sum_le {ζ : ℂ} (hζ : |ζ.im| < 3 * π / 2) (n : �
   have hθ : |2 / 3 * ζ.im| < π := by rw [abs_lt]; constructor <;> linarith
   have hc : 0 < Real.cos (ζ.im / 3) :=
     Real.cos_pos_of_mem_Ioo (by constructor <;> linarith)
-  have hre : (cexp (-ζ + (2 / 3 * ζ.im : ℝ) * I)).re = (Real.exp ζ.re)⁻¹ * Real.cos (ζ.im / 3) := by
-    rw [exp_re, ← Real.exp_neg, ← Real.cos_neg (ζ.im / 3)]
-    congr 2
-    · simp
-    · simp
-      ring
-  have hb := norm_rayLaplace_one_add_inv_sub_sum_le hθ (z := -ζ) (by rw [hre]; positivity) n
-  rw [eulerSum_def, sum_range_succ_exp_smul_eulerCoeff]
-  refine hb.trans_eq ?_
-  rw [hre, show 2 / 3 * ζ.im / 2 = ζ.im / 3 by ring]
-  rw [mul_pow, inv_pow, inv_pow]
-  have := Real.exp_pos ζ.re
-  field_simp
+  have hb := norm_exp_mul_upperIncompleteGammaLog_le (a := -(n : ℂ)) (w := -ζ)
+    (by simp; linarith) hθ (by rw [neg_im, abs_lt]; constructor <;> linarith)
+  rw [show 2 / 3 * ζ.im / 2 = ζ.im / 3 by ring, neg_im ζ,
+    show -ζ.im + 2 / 3 * ζ.im = -(ζ.im / 3) by ring, Real.cos_neg] at hb
+  simp only [neg_im, natCast_im, neg_zero, abs_zero, mul_zero, Real.exp_zero, one_mul,
+    neg_re, natCast_re, ← neg_add', Real.rpow_neg hc.le, Real.rpow_add_one hc.ne',
+    Real.rpow_natCast] at hb
+  rw [eulerSum_sub_sum, norm_mul, norm_mul, norm_pow, norm_exp]
+  rw [norm_mul ((-1 : ℂ) ^ n), norm_pow, norm_neg, norm_one, one_pow, one_mul, Complex.norm_natCast]
+  refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_
+  rw [pow_succ _ (n + 1), pow_succ _ n, mul_inv, div_eq_mul_inv, inv_pow]
   ring
 
 /-- **The Euler series is Gevrey asymptotic of order `1` to its sum** on the sector
 `|arg x| < 3π/2`, for every radius. -/
 theorem isGevreyAsymp_eulerSum (ρ : ℝ) :
     IsGevreyAsymp 1 eulerCoeff eulerSum (-(3 * π / 2)) (3 * π / 2) ρ := by
-  refine isGevreyAsymp_iff.2 ⟨differentiableOn_eulerSum.mono fun ζ hζ ↦
-    abs_lt.2 (mem_logSector.1 hζ).2, fun α' β' ρ' hα hβ hρ' _ ↦ ?_⟩
+  refine isGevreyAsymp_iff.2 ⟨differentiable_eulerSum.differentiableOn,
+    fun α' β' ρ' hα hβ hρ' _ ↦ ?_⟩
   obtain ⟨c, hc, hbound⟩ := exists_pos_le_cos_mul_sub_sector_bisector (k := 1 / 3)
     (by apply le_of_eq; ring) hα hβ
   set A := c⁻¹
@@ -335,12 +246,11 @@ theorem not_isGevrey_zero_eulerCoeff : ¬ IsGevrey 0 eulerCoeff := fun h ↦ by
 /-- The Euler series is `1`-summable in every direction `θ ∈ (-π, π)`, with sum `eulerSum`. -/
 theorem isKSumOn_eulerSum {θ : ℝ} (hθ : θ ∈ Ioo (-π) π) :
     IsKSumOn 1 (θ - π / (2 * 1)) (θ + π / (2 * 1)) eulerCoeff eulerSum :=
-  IsGevreyAsymp.isKSumOn (ρ := 1) (by simpa using isGevreyAsymp_eulerSum 1) (by ring_nf; rfl)
+  IsGevreyAsymp.isKSumOn (ρ := 1) (by simpa using isGevreyAsymp_eulerSum 1) (le_of_eq (by ring))
     (by linarith [hθ.1]) (by linarith [hθ.2]) one_pos
 
 /-- The Euler series is not `1`-summable in the direction `π`: its sums on the two sides of the
-negative real axis would agree, so `eulerSum` would be single-valued around `x = 0`, and the series
-would converge. -/
+negative real axis would agree, contradicting the nonzero jump of the exponential integral. -/
 theorem not_isKSummable_eulerCoeff_pi : ¬ IsKSummable 1 π eulerCoeff := by
   intro h
   obtain ⟨f, hf⟩ := isKSummableOn_iff.1 (isKSummable_iff.1 h)
@@ -361,17 +271,16 @@ theorem not_isKSummable_eulerCoeff_pi : ¬ IsKSummable 1 π eulerCoeff := by
     exact isGevreyAsymp_unique (by linarith) hρ
       (hf.mono_logSector hα.le (min_le_left _ _) hρ le_rfl)
       (hE.comp_sub_two_pi_mul_I.mono_logSector (by linarith) (min_le_right _ _) hρ le_rfl)
-  refine not_isGevrey_zero_eulerCoeff
-    (hE.isGevrey_zero_of_add_two_pi_mul_I (by linarith) hρ fun ζ hζ hζ' ↦ ?_)
-  obtain ⟨-, h3, -⟩ := mem_logSector.1 hζ
-  obtain ⟨h4, h5, h6⟩ := mem_logSector.1 hζ'
-  have him : (ζ + 2 * π * I).im = ζ.im + 2 * π := by simp
-  rw [him] at h5 h6
-  rw [← h₁ (mem_logSector.2 ⟨h4, by rw [him]; exact max_lt (by linarith) (by linarith),
-      by rwa [him]⟩),
-    h₂ (mem_logSector.2 ⟨h4, by rw [him]; linarith,
-      by rw [him]; exact lt_min (by linarith) (by linarith)⟩)]
-  simp
+  let ζ : ℂ := ⟨Real.log ρ - 1, π⟩
+  have hre : ζ.re < Real.log ρ := sub_lt_self _ one_pos
+  have : ζ.im = π := rfl
+  have he := (h₁ (x := ζ) (mem_logSector.2 ⟨hre, max_lt (by linarith) (by linarith),
+    by linarith⟩)).symm.trans (h₂ (mem_logSector.2 ⟨hre, by linarith,
+      lt_min (by linarith) (by linarith)⟩))
+  change eulerSum ζ = eulerSum (ζ - 2 * π * I) at he
+  rw [eulerSum_def, eulerSum_def, neg_sub, sub_eq_neg_add, exp_periodic,
+    expIntegralELog_add_two_pi_I, mul_right_inj' (exp_ne_zero _)] at he
+  simp [Real.pi_ne_zero] at he
 
 /-- **Summability of the Euler series** (Loday-Richaud, Example 1.1.4 and Comments 5.1.5 and 5.1.9):
 it is `1`-summable in every direction of `(-π, π)` and not in the direction `π`. -/
