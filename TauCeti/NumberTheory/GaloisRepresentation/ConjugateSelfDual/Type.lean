@@ -30,11 +30,13 @@ Hodge–Tate jumps:
   `ℓ` or in `M`, and every place `A` of `Ω` lying over `v`, `R` is of finite type at `A`, has
   jumps `J` at `A`, and is good at `A` whenever `v ∉ M`.
 * `TauCeti.ConjSelfDual.IsRepOfType`: for a CM field `E`, a descent pair `O` of rank `r` with
-  chosen places `O.chosen`, multiplicative characters `T_w` of fields `F_w` over the residue
-  fields at `w`, and labels `L_w ∈ k_w[X]` at the chosen places, `R` is a representation of type
-  `(O, t, J, L, S)` if it is conjugate self-dual of level `S` and, at every chosen place `w` and
-  every `p`-adic embedding `e : Ω →+* ℚ_pᵃˡᵍ` over `w`, inertia acts on `R` through the roots of
-  `L_w` at level `N(w) ^ (#r)! - 1` (`TauCeti.GaloisRep.IsLabelledAt`).
+  chosen places `O.chosen`, algebraically closed extensions `F_w` of the residue fields at `w`
+  (with the `𝓞 E`-algebra structure induced by reduction at `w`), multiplicative characters `T_w`
+  of `F_w`, and labels `L_w ∈ k_w[X]` at the chosen places, `R` is a representation of type
+  `(O, t, J, L, S)` if it is conjugate self-dual of level `S`, each `T_w` at a chosen place is
+  injective, and at every chosen place `w` and every `p`-adic embedding `e : Ω →+* ℚ_pᵃˡᵍ` over
+  `w`, inertia acts on `R` through the roots of `L_w` at level `N(w) ^ (#r)! - 1`
+  (`TauCeti.GaloisRep.IsLabelledAt`).
 
 The trivial rank-one representation `1 : Gal(Ω/E) →* M_m(ℚ_ℓᵃˡᵍ)` (for any `[Unique m]`) is a
 representation of type `(O, 1, {0}, X - 1, ∅)` for every descent pair `O`
@@ -149,22 +151,28 @@ variable {E Ω : Type} [Field E] [NumberField E] [IsCMField E] [Field Ω] [Algeb
   {m : Type*} [Fintype m] [DecidableEq m]
 
 /-- A representation `R : Gal(Ω/E) →* M_m(ℚ_ℓᵃˡᵍ)` is a **representation of type `(O, t, J, L, S)`**
+(with respect to algebraically closed extensions `F w` of the residue fields at `w` carrying the
+`𝓞 E`-algebra structure induced by reduction at `w`, and multiplicative characters `T w` of `F w`)
 if it is conjugate self-dual of level `S` (with twist `t`, jumps `J`, and allowed ramification set
-`M`) and, at every chosen place `w` of `O` and every `p`-adic embedding `e : Ω →+* ℚ_pᵃˡᵍ` over
-`w`, inertia acts on `R` through the roots of the label `L w` at level `N(w) ^ (#r)! - 1`
-(`TauCeti.GaloisRep.IsLabelledAt`). -/
+`M`), `T w` is injective at every chosen place `w` of `O`, and at every chosen place `w` of `O`
+and every `p`-adic embedding `e : Ω →+* ℚ_pᵃˡᵍ` over `w`, inertia acts on `R` through the roots
+of the label `L w` at level `N(w) ^ (#r)! - 1` (`TauCeti.GaloisRep.IsLabelledAt`). -/
 structure IsRepOfType
     (c : (Ω ≃ₐ[E] Ω) ≃* (Ω ≃ₐ[E] Ω)) (χ : (Ω ≃ₐ[E] Ω) →* PadicAlgCl ℓ)
     (ι : ℂ ≃+* PadicAlgCl ℓ) (M : Set (HeightOneSpectrum (𝓞 E)))
     (O : ThetaLift.DescentPair Φ r n)
-    {F : HeightOneSpectrum (𝓞 E) → Type*} [∀ w, Field (F w)] [∀ w, Algebra (𝓞 E) (F w)]
+    {F : HeightOneSpectrum (𝓞 E) → Type*} [∀ w, Field (F w)] [∀ w, IsAlgClosed (F w)]
+    [∀ w, Algebra (𝓞 E) (F w)]
     [∀ w, Algebra (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) (F w)]
+    [∀ w, IsScalarTower (𝓞 E) (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) (F w)]
     (T : ∀ w, MulChar (F w) ℂ)
     (t : ℕ) (J : (E →+* ℂ) → Multiset ℤ)
     (L : ∀ w : O.chosen, (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))[X])
     (S : Set (HeightOneSpectrum (𝓞 E)))
     (R : (Ω ≃ₐ[E] Ω) →* Matrix m m (PadicAlgCl ℓ)) : Prop
     extends IsConjSelfDualOfLevel c χ ι M t J S R where
+  /-- At every chosen place `w` of `O`, the character `T w` is injective. -/
+  injective_char : ∀ w : O.chosen, Function.Injective (T w.val)
   /-- At every chosen place `w` of `O` and every `p`-adic embedding `e` over `w`, inertia acts on
   `R` through the roots of `L w` at level `N(w) ^ (#r)! - 1`. -/
   labelled :
@@ -184,8 +192,10 @@ namespace IsRepOfType
 variable {c : (Ω ≃ₐ[E] Ω) ≃* (Ω ≃ₐ[E] Ω)} {χ : (Ω ≃ₐ[E] Ω) →* PadicAlgCl ℓ}
   {ι : ℂ ≃+* PadicAlgCl ℓ} {M : Set (HeightOneSpectrum (𝓞 E))}
   {O : ThetaLift.DescentPair Φ r n}
-  {F : HeightOneSpectrum (𝓞 E) → Type*} [∀ w, Field (F w)] [∀ w, Algebra (𝓞 E) (F w)]
+  {F : HeightOneSpectrum (𝓞 E) → Type*} [∀ w, Field (F w)] [∀ w, IsAlgClosed (F w)]
+  [∀ w, Algebra (𝓞 E) (F w)]
   [∀ w, Algebra (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) (F w)]
+  [∀ w, IsScalarTower (𝓞 E) (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) (F w)]
   {T : ∀ w, MulChar (F w) ℂ}
   {t : ℕ} {J : (E →+* ℂ) → Multiset ℤ}
   {L : ∀ w : O.chosen, (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))[X]}
@@ -211,19 +221,23 @@ theorem isLabelledAt (h : IsRepOfType c χ ι M O T t J L S R) (w : O.chosen)
 theorem mono_level (h : IsRepOfType c χ ι M O T t J L S R) (hSS' : S ⊆ S') :
     IsRepOfType c χ ι M O T t J L S' R where
   toIsConjSelfDualOfLevel := h.toIsConjSelfDualOfLevel.mono_level hSS'
+  injective_char := h.injective_char
   labelled := h.labelled
 
 end IsRepOfType
 
 /-- The trivial rank-one representation `1 : Gal(Ω/E) →* M_m(ℚ_ℓᵃˡᵍ)` (for any `[Unique m]`) is a
-representation of type `(O, 1, {0}, X - 1, ∅)` for every descent pair `O`. -/
+representation of type `(O, 1, {0}, X - 1, ∅)` for every descent pair `O`, whenever each `T w` is
+injective at the chosen places of `O`. -/
 theorem isRepOfType_one [Unique m]
     (c : (Ω ≃ₐ[E] Ω) ≃* (Ω ≃ₐ[E] Ω)) (χ : (Ω ≃ₐ[E] Ω) →* PadicAlgCl ℓ)
     (ι : ℂ ≃+* PadicAlgCl ℓ) (M : Set (HeightOneSpectrum (𝓞 E)))
     (O : ThetaLift.DescentPair Φ r n)
-    {F : HeightOneSpectrum (𝓞 E) → Type*} [∀ w, Field (F w)] [∀ w, Algebra (𝓞 E) (F w)]
+    {F : HeightOneSpectrum (𝓞 E) → Type*} [∀ w, Field (F w)] [∀ w, IsAlgClosed (F w)]
+    [∀ w, Algebra (𝓞 E) (F w)]
     [∀ w, Algebra (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) (F w)]
-    (T : ∀ w, MulChar (F w) ℂ) :
+    [∀ w, IsScalarTower (𝓞 E) (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) (F w)]
+    (T : ∀ w, MulChar (F w) ℂ) (hT : ∀ w : O.chosen, Function.Injective (T w.val)) :
     IsRepOfType c χ ι M O T 1 (fun _ ↦ {0}) (fun _ ↦ X - 1) ∅
       (1 : (Ω ≃ₐ[E] Ω) →* Matrix m m (PadicAlgCl ℓ)) := by
   have htriv :
@@ -261,6 +275,7 @@ theorem isRepOfType_one [Unique m]
         refine ⟨GaloisRep.isFiniteTypeAt_trivial, ?_, fun _ ↦ GaloisRep.isGoodAt_trivial⟩
         simpa [hfinrank] using
           GaloisRep.hasJumpsAt_trivial (K := E) (V := m → PadicAlgCl ℓ) (A := A) (ι := ι)
+      injective_char := hT
       labelled := fun w p _ e hw ↦ by
         rw [htriv]
         exact GaloisRep.isLabelledAt_X_sub_one fun s _ ↦
