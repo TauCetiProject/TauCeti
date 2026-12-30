@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct
 public import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Factor
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Map
 
 /-!
 # The wreath product acts on a power of an affine group
@@ -27,7 +28,8 @@ element `(a, σ)` acts by `(a, σ) • p = (k ↦ a k • p (σ⁻¹ k))`.
 
 * `CommHopfAlgCat.includeFactor_wreathTensorPower`: the action on the factors of the coordinate
   ring.
-* `TauCeti.CommHopfAlgCat.pointsAction_wreathTensorPower`: the action on points.
+* `TauCeti.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_pointsAction_wreathTensorPower`: the
+  action on points.
 * `CommHopfAlgCat.wreathTensorPower_injective`: the action is faithful if `R → H` is not
   surjective, that is, if `G` is nontrivial.
 -/
@@ -45,15 +47,15 @@ variable (R : Type u) [CommRing R] (H : CommHopfAlgCat.{max u w} R) (κ : Type*)
 /-- The endomorphism of the coordinate ring of `G ^ κ` that sends the factor `k` to the factor
 `a.right k` through `a.left (a.right k)`. -/
 private noncomputable def wreathEnd : WreathProduct (Aut H) κ →* End (tensorPower R H κ) where
-  toFun a := .of <| iteratedTensorProductDesc R _ fun k ↦
-    (a.left (a.right k)).asIso.hom ≫ includeFactor R (fun _ : κ ↦ H) (a.right k)
+  toFun a := .of <| iteratedTensorProductMap R (fun k ↦ (a.left (a.right k)).asIso.hom) ≫
+    iteratedTensorProductReindex R (fun _ : κ ↦ H) a.right
   map_one' := by
     ext1
-    exact iteratedTensorProduct_hom_ext R _ fun k ↦ by simp
+    simp
   map_mul' a b := by
     ext1
-    exact iteratedTensorProduct_hom_ext R _ fun k ↦ by
-      simp
+    simp [← iteratedTensorProductReindex_comp R (fun _ : κ ↦ H),
+      iteratedTensorProductReindex_map_assoc R (H := fun _ : κ ↦ H) (H' := fun _ : κ ↦ H)]
 
 /-- **The action of the wreath product on a power of an affine group**, on coordinate rings. The
 element `(a, σ)` sends the factor `k` to the factor `σ k` through the automorphism `a (σ k)`. -/
@@ -63,8 +65,9 @@ noncomputable def wreathTensorPower : WreathProduct (Aut H) κ →* Aut (tensorP
 variable {R H κ}
 
 private theorem wreathTensorPower_hom (a : WreathProduct (Aut H) κ) :
-    (wreathTensorPower R H κ a).asIso.hom = iteratedTensorProductDesc R _ fun k ↦
-      (a.left (a.right k)).asIso.hom ≫ includeFactor R (fun _ : κ ↦ H) (a.right k) := by
+    (wreathTensorPower R H κ a).asIso.hom =
+      iteratedTensorProductMap R (fun k ↦ (a.left (a.right k)).asIso.hom) ≫
+        iteratedTensorProductReindex R (fun _ : κ ↦ H) a.right := by
   simp [wreathTensorPower, wreathEnd]
 
 /-- The action of the wreath product on the factor `k` of the coordinate ring. -/
@@ -72,7 +75,8 @@ private theorem wreathTensorPower_hom (a : WreathProduct (Aut H) κ) :
 theorem includeFactor_wreathTensorPower (a : WreathProduct (Aut H) κ) (k : κ) :
     includeFactor R (fun _ : κ ↦ H) k ≫ (wreathTensorPower R H κ a).asIso.hom =
       (a.left (a.right k)).asIso.hom ≫ includeFactor R (fun _ : κ ↦ H) (a.right k) := by
-  rw [wreathTensorPower_hom, includeFactor_iteratedTensorProductDesc]
+  rw [wreathTensorPower_hom, includeFactor_iteratedTensorProductMap_assoc,
+    includeFactor_iteratedTensorProductReindex R (fun _ : κ ↦ H)]
 
 /-- **The wreath product acts faithfully on a power of a nontrivial affine group.** The group
 `G = Spec H` is trivial exactly when the structure map `R → H` is surjective. -/
@@ -109,24 +113,37 @@ open _root_.CommHopfAlgCat
 universe u v w
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{max u w} R} {κ : Type*} [Finite κ]
+  {A : Type v} [CommRing A] [Algebra R A]
+
+/-- The map on points that the automorphism of the coordinate ring for `(a, σ)` induces. The
+component at `k` of the image of `p` is the image of `p (σ k)` under the map that `a (σ k)`
+induces. -/
+@[simp↓]
+theorem iteratedTensorProductPointsMulEquiv_mapDomain_wreathTensorPower
+    (a : WreathProduct (Aut H) κ) (p : WithConv (tensorPower R H κ →ₐ[R] A)) (k : κ) :
+    iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) (fun _ : κ ↦ H)
+        (BialgHom.mapDomain (wreathTensorPower R H κ a).asIso.hom.hom p) k =
+      BialgHom.mapDomain (a.left (a.right k)).asIso.hom.hom
+        (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) (fun _ : κ ↦ H) p
+          (a.right k)) := by
+  rw [wreathTensorPower_hom, mapDomain_eq_pointsFunctor_map _ (.of R A),
+    mapDomain_eq_pointsFunctor_map _ (.of R A), pointsFunctor_map_comp_app_apply]
+  exact (iteratedTensorProductPointsMulEquiv_map R (.of R A) (H := fun _ : κ ↦ H) _ _ k).trans
+    (congrArg _
+      (iteratedTensorProductPointsMulEquiv_reindex R (.of R A) (fun _ : κ ↦ H) a.right p k))
 
 /-- **The action of the wreath product on the points of a power.** The component at `k` of
 `(a, σ) • p` is `a k • p (σ⁻¹ k)`. -/
 @[simp↓]
-theorem pointsAction_wreathTensorPower {A : Type v} [CommRing A] [Algebra R A]
+theorem iteratedTensorProductPointsMulEquiv_pointsAction_wreathTensorPower
     (a : WreathProduct (Aut H) κ) (p : WithConv (tensorPower R H κ →ₐ[R] A)) (k : κ) :
     iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) (fun _ : κ ↦ H)
         (pointsAction (wreathTensorPower R H κ) A a p) k =
       pointsAction (.id (Aut H)) A (a.left k)
         (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) (fun _ : κ ↦ H) p
           (a.right⁻¹ k)) := by
-  have h : includeFactor R (fun _ : κ ↦ H) k ≫ ((wreathTensorPower R H κ a)⁻¹).asIso.hom =
-      ((a.left k)⁻¹).asIso.hom ≫ includeFactor R (fun _ : κ ↦ H) (a.right⁻¹ k) := by
-    simpa using includeFactor_wreathTensorPower.{u, w} a⁻¹ k
-  rw [iteratedTensorProductPointsMulEquiv_apply, iteratedTensorProductPointsMulEquiv_apply,
-    ← mapDomain_eq_pointsFunctor_map, ← mapDomain_eq_pointsFunctor_map, pointsAction_apply,
-    pointsAction_apply, MonoidHom.id_apply]
-  -- Both sides are now the precomposition of `p` with a morphism of coordinate rings.
-  simp only [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, h]
+  rw [pointsAction_apply, pointsAction_apply, ← map_inv,
+    iteratedTensorProductPointsMulEquiv_mapDomain_wreathTensorPower]
+  simp
 
 end TauCeti.CommHopfAlgCat
