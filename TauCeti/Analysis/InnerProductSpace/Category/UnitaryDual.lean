@@ -31,6 +31,8 @@ use the statements about it, make `TauCeti.pivotalCategoryOfUnitaryDual` a local
 
 * `TauCeti.FDHilbertCat.isUnitaryDualFunctor`: the dual Hilbert spaces form a unitary dual functor.
 * `TauCeti.FDHilbertCat.daggerPivotalIsoApp_hom_hom`: the isomorphism `X ≅ X**` is evaluation.
+* `StrongDual.apply_daggerPivotalIsoApp_inv_hom`: its inverse sends `Φ` to the vector at which every
+  functional `φ` has the value `Φ φ`.
 * `TauCeti.FDHilbertCat.leftTrace_eq_trace_smul_id`,
   `TauCeti.FDHilbertCat.rightTrace_eq_trace_smul_id`: both traces are the linear trace.
 * `TauCeti.FDHilbertCat.leftDim_eq_finrank_smul_id`,
@@ -76,7 +78,7 @@ private theorem inner_rightDualTensorIso_inv_hom (s t : dual Y ⊗[𝕜] dual X)
       obtain ⟨y, rfl⟩ : ∃ y, innerSL 𝕜 y = ψ := ⟨_, InnerProductSpace.innerSL_toDual_symm ψ⟩
       obtain ⟨x, rfl⟩ : ∃ x, innerSL 𝕜 x = φ := ⟨_, InnerProductSpace.innerSL_toDual_symm φ⟩
       rw [rightDualTensorIso_inv_hom_innerSL_tmul_innerSL, inner_innerSL_left, inner_tmul]
-      refine (rightDualTensorIso_inv_hom_tmul_apply_tmul ψ' φ' x y).trans ?_
+      refine (StrongDual.rightDualTensorIso_inv_hom_tmul_apply_tmul ψ' φ' x y).trans ?_
       rw [mul_comm]
       exact congrArg₂ (· * ·) (inner_innerSL_left y ψ').symm (inner_innerSL_left x φ').symm
 
@@ -90,7 +92,7 @@ instance isUnitaryDualFunctor : IsUnitaryDualFunctor (FDHilbertCat.{u, u} 𝕜) 
   isUnitary_rightDualTensorIso_hom X Y := by
     let ι := (HilbertCat.isFiniteDimensional.{u, u} 𝕜).ι
     have h : IsUnitary (rightDualTensorIso X Y).symm.hom := (Functor.isUnitary_map_iff ι _).1
-      ((HilbertCat.isUnitary_hom_iff_forall_inner (ι.mapIso (rightDualTensorIso X Y).symm)).2
+      ((Iso.isUnitary_hom_iff_forall_inner (ι.mapIso (rightDualTensorIso X Y).symm)).2
         inner_rightDualTensorIso_inv_hom)
     rw [Iso.symm_hom, ← IsIso.Iso.inv_hom] at h
     exact (isUnitary_inv_iff _).1 h
@@ -109,7 +111,7 @@ instance isUnitaryDualFunctor : IsUnitaryDualFunctor (FDHilbertCat.{u, u} 𝕜) 
 
 /-- The inverse `X** ⟶ X` of the canonical isomorphism sends `Φ` to the vector at which every
 functional `φ` has the value `Φ φ`. -/
-@[simp↓] theorem apply_daggerPivotalIsoApp_inv_hom (φ : StrongDual 𝕜 X)
+@[simp↓] theorem _root_.StrongDual.apply_daggerPivotalIsoApp_inv_hom (φ : StrongDual 𝕜 X)
     (Φ : StrongDual 𝕜 (StrongDual 𝕜 X)) :
     φ (((daggerPivotalIsoApp X).inv.hom : StrongDual 𝕜 (StrongDual 𝕜 X) →L[𝕜] X) Φ) = Φ φ := by
   have h : NormedSpace.inclusionInDoubleDual 𝕜 X

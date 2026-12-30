@@ -24,7 +24,7 @@ Mathlib's `ContinuousLinearMap.adjoint` supplies the conjugate-linear dagger.
 
 Unitary arrows are precisely the maps underlying linear isometric equivalences, an isomorphism is
 unitary exactly when it preserves inner products
-(`TauCeti.HilbertCat.isUnitary_hom_iff_forall_inner`), endomorphism algebras `End X` identify as
+(`CategoryTheory.Iso.isUnitary_hom_iff_forall_inner`), endomorphism algebras `End X` identify as
 `⋆`-algebras with `X →L[𝕜] X`, and categorical zero objects are characterized by `Subsingleton`. The
 operator norm satisfies the C*-identity in categorical composition order, and complex Hilbert spaces
 form a `TauCeti.CStarCategory` whose spectral order on `End X` matches the Loewner inner-product
@@ -260,7 +260,7 @@ theorem isUnitary_linearIsometryEquiv (e : X ≃ₗᵢ[𝕜] Y) :
       LinearIsometryEquiv.adjoint_eq_symm]
 
 /-- An isomorphism of Hilbert spaces is unitary exactly when it preserves inner products. -/
-theorem isUnitary_hom_iff_forall_inner (e : X ≅ Y) :
+theorem _root_.CategoryTheory.Iso.isUnitary_hom_iff_forall_inner (e : X ≅ Y) :
     IsUnitary e.hom ↔ ∀ x x' : X,
       inner 𝕜 ((e.hom : X →L[𝕜] Y) x) ((e.hom : X →L[𝕜] Y) x') = inner 𝕜 x x' := by
   rw [Iso.isUnitary_hom_iff, ← Iso.hom_comp_eq_id, comp_eq_comp, dagger_eq_adjoint, id_eq_id,

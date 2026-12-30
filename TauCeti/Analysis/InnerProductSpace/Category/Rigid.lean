@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Category.Antilinear
 public import TauCeti.Analysis.InnerProductSpace.Category.Dimension
 public import TauCeti.Analysis.InnerProductSpace.Dual.InnerProduct
-public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
@@ -37,7 +36,7 @@ The canonical comparison `Y* ⊗ X* ≅ (X ⊗ Y)*` sends `ψ ⊗ φ` to the fun
 * `OrthonormalBasis.coevaluation_hom_apply_one_eq_sum`, `StrongDual.evaluation_hom_tmul`:
   the cup and the cap.
 * `TauCeti.FDHilbertCat.hom_apply_apply_of_whiskerRight_evaluation`,
-  `TauCeti.FDHilbertCat.tensor_evaluation_hom_tmul`: arrows into `X*` from their composites with
+  `StrongDual.tensor_evaluation_hom_tmul`: arrows into `X*` from their composites with
   the cap, and the cap of a tensor product.
 * `TauCeti.FDHilbertCat.dagger_coevaluation_hom_tmul`,
   `OrthonormalBasis.dagger_evaluation_hom_apply_one_eq_sum`: their daggers.
@@ -51,7 +50,7 @@ The canonical comparison `Y* ⊗ X* ≅ (X ⊗ Y)*` sends `ψ ⊗ φ` to the fun
 * `TauCeti.FDHilbertCat.rightAdjointMate_hom`, `TauCeti.FDHilbertCat.leftAdjointMate_hom`,
   `OrthonormalBasis.toMatrix_rightAdjointMate`: mates are transposes.
 * `TauCeti.FDHilbertCat.leftAdjointMate_eq_rightAdjointMate`: the two mates agree.
-* `TauCeti.FDHilbertCat.rightDualTensorIso_inv_hom_tmul_apply_tmul`,
+* `StrongDual.rightDualTensorIso_inv_hom_tmul_apply_tmul`,
   `TauCeti.FDHilbertCat.rightDualTensorIso_inv_hom_innerSL_tmul_innerSL`,
   `TauCeti.FDHilbertCat.rightDualTensorIso_hom_hom_innerSL_tmul`: the tensor comparison.
 
@@ -148,55 +147,32 @@ theorem _root_.StrongDual.evaluation_hom_tmul (φ : StrongDual 𝕜 X) (x : X) :
     (toDual 𝕜 X).toLinearEquiv φ x).trans ?_
   rw [LinearIsometryEquiv.coe_symm_toLinearEquiv, toDual_symm_apply]
 
-section Contraction
-
-variable {A B E F : Type*} [NormedAddCommGroup A] [InnerProductSpace 𝕜 A] [NormedAddCommGroup B]
-  [InnerProductSpace 𝕜 B] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedAddCommGroup F]
-  [InnerProductSpace 𝕜 F]
-
-/-- A form on `B ⊗ F` precomposed with `g ⊗ 1`, on a pure tensor. -/
-private theorem comp_rTensor_tmul (g : A →L[𝕜] B) (b : B ⊗[𝕜] F →L[𝕜] 𝕜) (z : A) (x : F) :
-    (b ∘L g.rTensor F) (z ⊗ₜ x) = b (g z ⊗ₜ x) := by
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.rTensor_tmul]
-
-/-- Contracting the inner factors of `(B ⊗ A) ⊗ (E ⊗ F)` with `a` and then the outer ones with `b`,
-on a pure tensor. The composite is the one of `ExactPairing.tensor_evaluation_eq_comp`. -/
-private theorem nested_contraction_tmul (a : A ⊗[𝕜] E →L[𝕜] 𝕜) (b : B ⊗[𝕜] F →L[𝕜] 𝕜) (ψ : B)
-    (φ : A) (x : E) (y : F) :
-    ((((b ∘L (lidIsometry 𝕜 F : 𝕜 ⊗[𝕜] F →L[𝕜] F).lTensor B) ∘L (a.rTensor F).lTensor B) ∘L
-        ((assocIsometry 𝕜 A E F).symm : A ⊗[𝕜] (E ⊗[𝕜] F) →L[𝕜] _).lTensor B) ∘L
-          (assocIsometry 𝕜 B A (E ⊗[𝕜] F) : (B ⊗[𝕜] A) ⊗[𝕜] (E ⊗[𝕜] F) →L[𝕜] _))
-      ((ψ ⊗ₜ φ) ⊗ₜ (x ⊗ₜ y)) = a (φ ⊗ₜ x) * b (ψ ⊗ₜ y) := by
-  simp
-
-end Contraction
-
 /-- An arrow `g : Z ⟶ X*` is determined by its composite with the evaluation of `X`: if
 `g ▷ X ≫ ε_X = k`, then `g z` is the functional `x ↦ k (z ⊗ x)`. -/
 theorem hom_apply_apply_of_whiskerRight_evaluation {Z : FDHilbertCat.{u, u} 𝕜} {g : Z ⟶ dual X}
     {k : Z ⊗ X ⟶ 𝟙_ (FDHilbertCat.{u, u} 𝕜)} (h : g ▷ X ≫ ε_ X (dual X) = k) (z : Z) (x : X) :
     (g.hom : Z →L[𝕜] StrongDual 𝕜 X) z x = (k.hom : Z ⊗[𝕜] X →L[𝕜] 𝕜) (z ⊗ₜ x) := by
   subst h
-  simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, whiskerRight_hom]
-  exact (StrongDual.evaluation_hom_tmul ((g.hom : Z →L[𝕜] StrongDual 𝕜 X) z) x).symm.trans
-    (comp_rTensor_tmul (g.hom : Z →L[𝕜] StrongDual 𝕜 X)
-      ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) z x).symm
+  -- The right-hand side is the evaluation at `g z ⊗ₜ x`, by `ContinuousLinearMap.rTensor_tmul`.
+  exact (StrongDual.evaluation_hom_tmul ((g.hom : Z →L[𝕜] StrongDual 𝕜 X) z) x).symm
 
 /-- The evaluation of the tensor product of the pairings of `X` and `Y` sends
 `(ψ ⊗ φ) ⊗ (x ⊗ y)` to `φ x * ψ y`. -/
-theorem tensor_evaluation_hom_tmul {Y : FDHilbertCat.{u, u} 𝕜} (ψ : StrongDual 𝕜 Y)
-    (φ : StrongDual 𝕜 X) (x : X) (y : Y) :
+@[simp↓] theorem _root_.StrongDual.tensor_evaluation_hom_tmul {Y : FDHilbertCat.{u, u} 𝕜}
+    (ψ : StrongDual 𝕜 Y) (φ : StrongDual 𝕜 X) (x : X) (y : Y) :
     ((ε_ (X ⊗ Y : FDHilbertCat.{u, u} 𝕜) (dual Y ⊗ dual X : FDHilbertCat.{u, u} 𝕜)).hom :
       (dual Y ⊗ dual X : FDHilbertCat.{u, u} 𝕜) ⊗[𝕜] (X ⊗ Y : FDHilbertCat.{u, u} 𝕜) →L[𝕜] 𝕜)
         ((ψ ⊗ₜ[𝕜] φ : dual Y ⊗[𝕜] dual X) ⊗ₜ[𝕜] (x ⊗ₜ[𝕜] y : X ⊗[𝕜] Y)) = φ x * ψ y := by
   rw [ExactPairing.tensor_evaluation_eq_comp]
   simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, whiskerLeft_hom,
     whiskerRight_hom, associator_hom_hom, associator_inv_hom, leftUnitor_hom_hom]
-  -- `simp` cannot contract here, because the carriers of `X ⊗ Y` and `dual Y ⊗ dual X` have to be
-  -- unfolded to tensor products. The `exact` only identifies these carriers.
-  exact (nested_contraction_tmul ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜)
-    ((ε_ Y (dual Y)).hom : StrongDual 𝕜 Y ⊗[𝕜] Y →L[𝕜] 𝕜) ψ φ x y).trans
-    (congrArg₂ (· * ·) (StrongDual.evaluation_hom_tmul φ x) (StrongDual.evaluation_hom_tmul ψ y))
+  -- The associators, the evaluation of `X` and the left unitor send the vector to `ψ ⊗ (φ x • y)`.
+  -- Their simp lemmas do not apply, because the carriers of `X ⊗ Y` and `dual Y ⊗ dual X` have to
+  -- be unfolded to tensor products.
+  refine (StrongDual.evaluation_hom_tmul (X := Y) ψ
+    (((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) (φ ⊗ₜ x) • y)).trans ?_
+  rw [map_smul, smul_eq_mul]
+  exact congrArg (· * ψ y) (StrongDual.evaluation_hom_tmul φ x)
 
 /-- The dagger of the coevaluation is the flipped evaluation: it sends `x ⊗ φ` to `φ x`. -/
 @[simp↓] theorem dagger_coevaluation_hom_tmul (x : X) (φ : StrongDual 𝕜 X) :
@@ -338,14 +314,14 @@ theorem _root_.OrthonormalBasis.toMatrix_rightAdjointMate {ι κ : Type*} [Finty
 
 /-- The inverse tensor comparison `Y* ⊗ X* ⟶ (X ⊗ Y)*` sends `ψ ⊗ φ` to the functional
 `x ⊗ y ↦ φ x * ψ y`. -/
-@[simp↓] theorem rightDualTensorIso_inv_hom_tmul_apply_tmul (ψ : StrongDual 𝕜 Y)
-    (φ : StrongDual 𝕜 X) (x : X) (y : Y) :
+@[simp↓] theorem _root_.StrongDual.rightDualTensorIso_inv_hom_tmul_apply_tmul
+    (ψ : StrongDual 𝕜 Y) (φ : StrongDual 𝕜 X) (x : X) (y : Y) :
     DFunLike.coe (F := StrongDual 𝕜 (X ⊗[𝕜] Y))
       (((rightDualTensorIso X Y).inv.hom : dual Y ⊗[𝕜] dual X →L[𝕜] StrongDual 𝕜 (X ⊗[𝕜] Y))
         (ψ ⊗ₜ[𝕜] φ)) (x ⊗ₜ[𝕜] y) = φ x * ψ y :=
   (hom_apply_apply_of_whiskerRight_evaluation (X := X ⊗ Y) (Z := dual Y ⊗ dual X)
     (rightDualTensorIso_inv_whiskerRight_evaluation X Y) (ψ ⊗ₜ[𝕜] φ) (x ⊗ₜ[𝕜] y)).trans
-    (tensor_evaluation_hom_tmul ψ φ x y)
+    (StrongDual.tensor_evaluation_hom_tmul ψ φ x y)
 
 /-- The inverse tensor comparison `Y* ⊗ X* ⟶ (X ⊗ Y)*` sends `⟪y, ·⟫ ⊗ ⟪x, ·⟫` to
 `⟪x ⊗ y, ·⟫`. -/
@@ -353,7 +329,7 @@ theorem _root_.OrthonormalBasis.toMatrix_rightAdjointMate {ι κ : Type*} [Finty
     ((rightDualTensorIso X Y).inv.hom : dual Y ⊗[𝕜] dual X →L[𝕜] StrongDual 𝕜 (X ⊗[𝕜] Y))
       (innerSL 𝕜 y ⊗ₜ[𝕜] innerSL 𝕜 x) = innerSL 𝕜 (x ⊗ₜ[𝕜] y) := by
   refine ContinuousLinearMap.coe_injective (TensorProduct.ext' fun x' y' ↦ ?_)
-  refine (rightDualTensorIso_inv_hom_tmul_apply_tmul _ _ x' y').trans ?_
+  refine (StrongDual.rightDualTensorIso_inv_hom_tmul_apply_tmul _ _ x' y').trans ?_
   simp
 
 /-- The tensor comparison `(X ⊗ Y)* ⟶ Y* ⊗ X*` sends `⟪x ⊗ y, ·⟫` to `⟪y, ·⟫ ⊗ ⟪x, ·⟫`. -/
