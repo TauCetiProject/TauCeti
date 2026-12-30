@@ -52,7 +52,8 @@ theorem mahlerInvariant_def (ξ : ℝ) :
     mahlerInvariant ξ = limsup (fun n : ℕ ↦ mahlerExponent n ξ / n) atTop :=
   (rfl)
 
-/-- Koksma's invariant uses approximation by algebraic numbers of bounded degree. -/
+/-- Koksma's invariant of `ξ` is the limsup of `algebraicApproximationExponent n ξ / n`
+as `n → ∞`. It measures approximation of `ξ` by algebraic numbers of degree at most `n`. -/
 def koksmaInvariant (ξ : ℝ) : ℝ≥0∞ :=
   limsup (fun n : ℕ ↦ algebraicApproximationExponent n ξ / n) atTop
 
@@ -60,15 +61,14 @@ theorem koksmaInvariant_def (ξ : ℝ) :
     koksmaInvariant ξ = limsup (fun n : ℕ ↦ algebraicApproximationExponent n ξ / n) atTop :=
   (rfl)
 
-/-- The upper comparison of the exponents persists after normalization and passage to limsup. -/
+/-- Koksma's invariant is at most Mahler's invariant. -/
 theorem koksmaInvariant_le_mahlerInvariant (ξ : ℝ) :
     koksmaInvariant ξ ≤ mahlerInvariant ξ := by
   rw [koksmaInvariant_def, mahlerInvariant_def]
   exact limsup_le_limsup (Eventually.of_forall fun n ↦
     ENNReal.div_le_div_right (algebraicApproximationExponent_le_mahlerExponent n ξ) _)
 
-/-- The fixed degree of an algebraic number bounds its exponents uniformly, so its
-normalized exponents tend to zero. -/
+/-- The Mahler invariant of a real algebraic number is zero. -/
 theorem _root_.IsAlgebraic.mahlerInvariant_eq_zero {ξ : ℝ} (h : IsAlgebraic ℚ ξ) :
     mahlerInvariant ξ = 0 := by
   let d := (minpoly ℚ ξ).natDegree - 1
@@ -82,7 +82,7 @@ theorem _root_.IsAlgebraic.mahlerInvariant_eq_zero {ξ : ℝ} (h : IsAlgebraic �
         ENNReal.div_le_div_right (h.mahlerExponent_le n) _)
     _ = 0 := by simpa only [div_eq_mul_inv, mul_zero] using hd.limsup_eq
 
-/-- For transcendental numbers the box principle gives a normalized lower bound of one. -/
+/-- The Mahler invariant of a transcendental real number is at least one. -/
 theorem _root_.Transcendental.one_le_mahlerInvariant {ξ : ℝ} (h : Transcendental ℚ ξ) :
     1 ≤ mahlerInvariant ξ := by
   rw [mahlerInvariant_def]
@@ -154,7 +154,7 @@ theorem isANumber_iff (ξ : ℝ) : IsANumber ξ ↔ IsAlgebraic ℚ ξ := by
   refine ⟨fun hz ↦ by_contra fun ht ↦ ?_, IsAlgebraic.mahlerInvariant_eq_zero⟩
   exact one_ne_zero (le_antisymm ((Transcendental.one_le_mahlerInvariant ht).trans_eq hz) bot_le)
 
-/-- The upper comparison puts every Mahler A-number in Koksma's A* class. -/
+/-- Every Mahler A-number is a Koksma A*-number. -/
 theorem IsANumber.isAStarNumber {ξ : ℝ} (h : IsANumber ξ) : IsAStarNumber ξ :=
   isAStarNumber_iff.2 (le_antisymm ((koksmaInvariant_le_mahlerInvariant ξ).trans_eq
     (isANumber_iff_mahlerInvariant_eq_zero.1 h)) bot_le)
