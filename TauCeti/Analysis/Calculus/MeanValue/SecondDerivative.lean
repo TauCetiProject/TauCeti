@@ -40,8 +40,8 @@ Here the bounds are assumed on the whole space, where the constant is not sharp:
 ## References
 
 * E. Landau, *Die Ungleichungen für zweimal differentiierbare Funktionen*, Danske Vid. Selsk.
-  Mat.-Fys. Medd. 6, no. 10 (1925), Einleitung, 1) and 2): the constant `2` on an interval, and
-  `√2` at the midpoint of a long enough interval.
+  Mat.-Fys. Medd. 6, no. 10 (1925), Einleitung, 1) and 2): for long enough intervals, the constant
+  `2` on the whole interval and `√2` at its midpoint.
 -/
 
 public section
