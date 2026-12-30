@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Map
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
 
 /-!
 # Tangent coordinates of a split torus
@@ -52,15 +53,8 @@ private def monomialDerivative (d : Derivation R A C) : (I →₀ ℤ) →+ C wh
   toFun m := d (MonoidAlgebra.single (Multiplicative.ofAdd m) 1)
   map_zero' := by
     simpa only [ofAdd_zero, ← MonoidAlgebra.one_def] using d.map_one_eq_zero
-  map_add' m n := by
-    rw [ofAdd_add, ← mul_one (1 : R), ← MonoidAlgebra.single_mul_single,
-      Derivation.leibniz]
-    simp only [Algebra.smul_def, CounitAlgebra.algebraMap_apply,
-      MonoidAlgebra.counit_single, _root_.Bialgebra.counit_one, map_one]
-    -- The counit calculation leaves `1 : B`, while derivation values lie in the synonym `C`.
-    -- Display its identical multiplication on `C` so that `one_mul` applies.
-    change (1 : C) * d _ + (1 : C) * d _ = d _ + d _
-    simp only [one_mul, add_comm]
+  map_add' m n := (CounitAlgebra.algEquivSelf R A B).injective <| by
+    rw [ofAdd_add, d.algEquivSelf_apply_single_mul, map_add]
 
 /-- A tangent derivation of a split torus is determined by its coordinate monomials.
 The index type need not be finite for this generator test. -/

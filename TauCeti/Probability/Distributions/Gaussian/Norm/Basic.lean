@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Group.SeparationQuotient
 import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Maximum
@@ -88,6 +89,16 @@ theorem integrable_sum_smul_gaussianReal [NormedAddCommGroup E] [NormedSpace ℝ
 
 end Finset
 
+/-- A continuous seminorm on a separable real Banach space has finite moments of every finite order
+under a Gaussian measure. -/
+theorem ProbabilityTheory.IsGaussian.memLp_seminorm [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) [IsGaussian μ] {p : Seminorm ℝ E} (hp : Continuous p) {q : ENNReal}
+    (hq : q ≠ ⊤) : MemLp p q μ := by
+  obtain ⟨C, hC, hbound⟩ := p.bound_of_continuous_normedSpace hp
+  exact (p.lipschitzWith_of_le_mul_norm (L := ⟨C, hC.le⟩) hbound).comp_memLp
+    (map_zero p) (IsGaussian.memLp_id μ q hq)
+
 namespace Seminorm
 
 /-- A real seminorm evaluated on a finite Gaussian linear combination of fixed vectors is
@@ -103,6 +114,13 @@ theorem integrable_seminorm_sum_smul_gaussianReal [AddCommGroup E] [Module ℝ E
     simp_rw [← map_smul, ← map_sum]
     exact SeparationQuotient.norm_mk _
   simpa only [hq] using (s.integrable_sum_smul_gaussianReal (fun i ↦ q (v i)) hlaw).norm
+
+/-- Every seminorm on a finite-dimensional real normed space belongs to every finite
+`Lᵖ` space for any Gaussian measure. -/
+theorem memLp_of_isGaussian [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (p : Seminorm ℝ E) (μ : Measure E) [IsGaussian μ]
+    {q : ENNReal} (hq : q ≠ ⊤) : MemLp p q μ :=
+  IsGaussian.memLp_seminorm μ p.continuous_of_finiteDimensional hq
 
 end Seminorm
 
@@ -318,22 +336,6 @@ end TauCeti.Probability
 
 end StandardGaussian
 
-section GaussianMeasure
-
-/-- A continuous seminorm on a separable real Banach space has finite moments of every finite order
-under a Gaussian measure. -/
-theorem ProbabilityTheory.IsGaussian.memLp_seminorm {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E]
-    [BorelSpace E] (μ : Measure E) [IsGaussian μ] {p : Seminorm ℝ E} (hp : Continuous p)
-    {q : ENNReal} (hq : q ≠ ⊤) : MemLp p q μ := by
-  obtain ⟨C, -, hC⟩ := p.bound_of_continuous_normedSpace hp
-  refine (IsGaussian.memLp_id μ q hq).of_le_mul (c := C) hp.aestronglyMeasurable
-    (.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (apply_nonneg p x)]
-  exact hC x
-
-end GaussianMeasure
-
 section StdGaussian
 
 variable {ι E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -345,8 +347,7 @@ namespace Seminorm
 standard Gaussian law. -/
 theorem integrable_seminorm_stdGaussian (p : Seminorm ℝ E) :
     Integrable p (stdGaussian E) :=
-  (IsGaussian.memLp_seminorm _ p.continuous_of_finiteDimensional ENNReal.one_ne_top).integrable
-    le_rfl
+  memLp_one_iff_integrable.mp (p.memLp_of_isGaussian (stdGaussian E) ENNReal.one_ne_top)
 
 /-- If an orthonormal basis `b` of `E` satisfies `c ≤ p (b i)` for every `i`, then the expected
 value of `p` under `stdGaussian E` is at least `c * √(log (finrank ℝ E)) / 32`. -/
