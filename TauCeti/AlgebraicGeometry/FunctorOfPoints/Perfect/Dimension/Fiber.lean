@@ -39,6 +39,8 @@ closure of the compositum `K L`, whose transcendence degree over `K` is at most 
   `TauCeti.FunctorOfPoints.Perfect.dimension_add_le_dimension`,
   `TauCeti.FunctorOfPoints.Perfect.dimension_eq_dimension_add`: upper bound, lower bound and formula
   for the dimension of `F`, in terms of the dimensions of `G` and of the geometric fibres.
+* `TauCeti.FunctorOfPoints.Perfect.dimension_eq_dimension_add_of_bijOn`: the formula when the
+  fibres are parametrised by functors of the same dimension, bijectively on perfect field points.
 * `TauCeti.FunctorOfPoints.Perfect.pointSet.trdeg_mk_app_le`,
   `TauCeti.FunctorOfPoints.Perfect.IsFiber.trdeg_add_trdeg_le_trdeg_mk_app`: the transcendence
   degree of a point of `F` in the fibre over `g ∈ G(K)`, compared with that of the point of the
@@ -246,5 +248,26 @@ theorem dimension_eq_dimension_add {π : F ⟶ G} (hG : PreservesFieldIntersecti
     let ⟨H, j, hj, h⟩ := hπ K hK g; ⟨H, j, hj, h.le⟩).antisymm <|
     dimension_add_le_dimension hG fun K _ _ _ hK g ↦
       let ⟨H, j, hj, h⟩ := hπ K hK g; ⟨H, j, hj, h.ge⟩
+
+/-- **The dimension of a map in terms of parametrisations of its geometric fibres.** Let `π : F ⟶ G`
+be a map such that `G` preserves intersections of fields. Suppose that for every point `g` of `G` in
+an algebraically closed field `K`, there is a functor `H` of dimension `d` on perfect `K`-algebras
+with a natural map to `F` which, over every perfect field, is a bijection onto the points of the
+fibre over `g`. Then the dimension of `F` is that of `G` plus `d`. In contrast to
+`TauCeti.FunctorOfPoints.Perfect.dimension_eq_dimension_add`, `H` need not be the fibre itself. -/
+theorem dimension_eq_dimension_add_of_bijOn {π : F ⟶ G} (hG : PreservesFieldIntersections G)
+    {d : WithBot ℕ∞}
+    (hπ : ∀ (K : Type w) [Field K] [IsAlgClosed K] [Algebra k K]
+      (hK : CommAlgCat.isPerfectFpAlgebra p (of k K)) (g : G.obj ⟨of k K, hK⟩),
+      ∃ (H : PerfectFpAlgCat.{w} p K ⥤ Type v)
+        (j : H ⟶ perfectRestrictScalars (algebraMap k K) ⋙ F),
+        (∀ T : PerfectFpAlgCat.{w} p K, IsField T.obj →
+          Set.BijOn (j.app T) Set.univ ((fiber (S := ⟨of k K, hK⟩) π g).obj T)) ∧
+        dimension H = d) :
+    dimension F = dimension G + d :=
+  dimension_eq_dimension_add hG fun K _ _ _ hK g ↦ by
+    obtain ⟨H, j, hj, hd⟩ := hπ K hK g
+    exact ⟨_, _, isFiber_fiber_ι π g,
+      (dimension_eq_dimension_toFunctor_of_bijOn j hj).symm.trans hd⟩
 
 end TauCeti.FunctorOfPoints.Perfect
