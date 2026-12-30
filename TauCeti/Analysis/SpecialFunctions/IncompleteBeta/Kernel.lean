@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.CurveIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Complex.Convex
@@ -36,7 +37,8 @@ depends only on `v₂ - v₁` (`incompleteBetaKernel_add_right`); on the diagona
 for `ξ` in the slit plane `ℂ \ (-∞, 0]` (`incompleteBetaKernel_self`), and along a row it is
 `K_ξ(v; v + (m, 0)) = |ξ|^m sin(m arg ξ) / (πm)` for `m ≠ 0` (`incompleteBetaKernel_add_row`).
 For `ξ = ξ(s, t)` these are the density `s` (`incompleteBetaKernel_complexSlope_self`) and the
-discrete sine kernel `sin(πsm) / (πm)` twisted by `|ξ|^m`.
+discrete sine kernel `sin(πsm) / (πm)` twisted by `|ξ|^m`; in terms of `Real.sinc`, which covers
+`m = 0` too, this is `incompleteBetaKernel_row_eq_sinc`.
 
 The kernel gives the correlations of the incomplete beta process, the ergodic translation-invariant
 Gibbs measure on lozenge tilings of slope `(s, t)`.
@@ -337,5 +339,23 @@ theorem incompleteBetaKernel_add_row (ξ : ℂ) (v : ℤ × ℤ) {m : ℤ} (hm :
     rw [div_sub_div_same, ← map_zpow₀, sub_conj]
     push_cast
     field_simp
+
+/-- **The incomplete beta kernel along a row is a twisted discrete sine kernel**: for `ξ` in the
+slit plane `ℂ \ (-∞, 0]`, `K_ξ((x₁, y); (x₂, y)) = |ξ|^m S(m)` for `m = x₂ - x₁`, where
+`S(m) = (θ / π) sinc(θ m)` with `θ = arg ξ`, that is `S(m) = sin(θ m) / (π m)` for `m ≠ 0` and
+`S(0) = θ / π`. For `ξ = ξ(s, t)` the kernel `S` is the discrete sine kernel of density `s`. -/
+theorem incompleteBetaKernel_row_eq_sinc {ξ : ℂ} (hξ : ξ ∈ slitPlane) (x₁ x₂ y : ℤ) :
+    incompleteBetaKernel ξ (x₁, y) (x₂, y) =
+      ((‖ξ‖ ^ (x₂ - x₁) * (arg ξ / π * Real.sinc (arg ξ * (x₂ - x₁ : ℤ))) : ℝ) : ℂ) := by
+  rcases eq_or_ne (x₂ - x₁) 0 with hm | hm
+  · rw [sub_eq_zero.1 hm, incompleteBetaKernel_self hξ]
+    simp
+  have hrow : ((x₂, y) : ℤ × ℤ) = (x₁, y) + (x₂ - x₁, 0) := by simp
+  rw [hrow, incompleteBetaKernel_add_row ξ _ hm]
+  rcases eq_or_ne (arg ξ) 0 with harg | harg
+  · simp [harg]
+  rw [Real.sinc_of_ne_zero (mul_ne_zero harg (Int.cast_ne_zero.2 hm))]
+  congr 2
+  field_simp
 
 end TauCeti
