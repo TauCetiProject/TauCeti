@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Fourier.Haar.Grid.Convergence
 import TauCeti.Analysis.Fourier.Haar.Grid.LogarithmicAverage
 import TauCeti.Analysis.Convolution.ShortScale
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.ImproperGeometric
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Probability.Distributions.LogUniform.Basic
 
 /-!
 # Continuous scale limits of Haar correlations
@@ -47,32 +46,6 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X
   (hB : UMD.RandomBound X true p B) (hp : 1 < p) (ht : p ≠ ∞)
   (hf : MemLp f p volume)
 
-omit [CompleteSpace X] in
-private theorem exists_isProbabilityMeasure_integral_inv_smul_eq_log_two_smul :
-    ∃ ν : Measure (Ioi (0 : ℝ)), IsProbabilityMeasure ν ∧
-      ∀ F : ℝ → X, (∫ r in (1 : ℝ)..2, r⁻¹ • F r) = Real.log 2 • ∫ r, F r ∂ν := by
-  let w := fun r : ℝ ↦ (Real.log 2)⁻¹ * r⁻¹
-  let μ := (volume.restrict (Ioc (1 : ℝ) 2)).withDensity fun r ↦ ENNReal.ofReal (w r)
-  have hlog : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hpos : ∀ᵐ r ∂volume.restrict (Ioc (1 : ℝ) 2), r ∈ Ioi 0 :=
-    (ae_restrict_mem measurableSet_Ioc).mono fun _ hr ↦ zero_lt_one.trans hr.1
-  have hnn : 0 ≤ᵐ[volume.restrict (Ioc (1 : ℝ) 2)] w :=
-    hpos.mono fun _ hr ↦ mul_nonneg (inv_nonneg.mpr hlog.le) (inv_nonneg.mpr (mem_Ioi.mp hr).le)
-  have hw : ∫ r in Ioc (1 : ℝ) 2, w r = 1 := by
-    dsimp only [w]
-    rw [integral_const_mul, ← intervalIntegral.integral_of_le (by norm_num),
-      integral_inv_of_pos zero_lt_one (by norm_num), div_one, inv_mul_cancel₀ hlog.ne']
-  have : IsProbabilityMeasure μ := MeasureTheory.isProbabilityMeasure_withDensity_ofReal hnn hw
-  have hμ : ∀ᵐ r ∂μ, r ∈ Ioi 0 := (withDensity_absolutelyContinuous _ _).ae_le hpos
-  refine ⟨μ.comap Subtype.val, ?_, fun F ↦ ?_⟩
-  · apply (MeasurableEmbedding.subtypeVal measurableSet_Ioi).isProbabilityMeasure_comap
-    simpa only [Subtype.range_val] using hμ
-  · rw [integral_subtype_comap measurableSet_Ioi F, Measure.restrict_eq_self_of_ae_mem hμ,
-      intervalIntegral.integral_of_le (by norm_num)]
-    have hm : Measurable w := measurable_const.mul measurable_inv
-    rw [MeasureTheory.integral_withDensity_ofReal hm.aemeasurable hnn]
-    simp only [w, mul_smul, integral_smul, smul_inv_smul₀ hlog.ne']
-
 include hk hc hA hB hp ht hf
 
 -- Use a single exceptional set for all integer windows before taking the limit.
@@ -86,7 +59,9 @@ private theorem exists_ae_eq_integral_inv_smul_convolution_shiftCorrelation_dyad
         Real.log 2 • ∫ z, ∑ j ∈ Finset.Ico m n,
           randomHaarShiftGeneration k f z.1 j z.2 x ∂ρ := by
   obtain ⟨ν, hν, havg⟩ :=
-    exists_isProbabilityMeasure_integral_inv_smul_eq_log_two_smul (X := X)
+    Probability.exists_isProbabilityMeasure_integral_inv_smul_eq_log_div_smul
+      (E := X) zero_lt_one (by norm_num : (1 : ℝ) < 2)
+  simp only [div_one] at havg
   let ρ := ν.prod randomDyadicGridLaw
   have : Fact (1 ≤ p) := ⟨hp₁⟩
   refine ⟨ρ, inferInstance, ae_all_iff.2 fun m ↦ ae_all_iff.2 fun n ↦ ?_⟩
