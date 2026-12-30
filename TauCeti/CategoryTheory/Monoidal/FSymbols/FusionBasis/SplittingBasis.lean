@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.DualBasis
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
@@ -76,20 +77,19 @@ variable (hS : IsSplitSimpleFamily R S)
 /-- The **splitting basis** `ψ^{ab→c}` of `S c ⟶ S a ⊗ S b`, dual to the fusion basis `φ^{ab→c}`
 of `S a ⊗ S b ⟶ S c` under composition. -/
 def splittingBasis (a b c : ι) : Module.Basis (Fin (N.N a b c)) R (S c ⟶ S a ⊗ S b) :=
-  (hS.exists_homToDual c (S a ⊗ S b) (φ.basis a b c)).choose
+  hS.homToDual (φ.basis a b c)
 
 /-- The splitting basis is dual to the fusion basis. -/
 @[reassoc (attr := simp)]
 theorem splittingBasis_comp_basis (a b c : ι) (i j : Fin (N.N a b c)) :
-    φ.splittingBasis hS a b c i ≫ φ.basis a b c j = if i = j then 𝟙 (S c) else 0 :=
-  (hS.exists_homToDual c (S a ⊗ S b) (φ.basis a b c)).choose_spec i j
+    φ.splittingBasis hS a b c i ≫ φ.basis a b c j = if i = j then 𝟙 (S c) else 0 := by
+  rw [splittingBasis, hS.homToDual_comp]
 
 /-- A family dual to the fusion basis is the splitting basis. -/
 theorem eq_splittingBasis {a b c : ι} {ψ : Fin (N.N a b c) → (S c ⟶ S a ⊗ S b)}
     (h : ∀ i j, ψ i ≫ φ.basis a b c j = if i = j then 𝟙 (S c) else 0) :
-    ψ = φ.splittingBasis hS a b c :=
-  funext fun i ↦ hS.hom_ext_of_basis (φ.basis a b c) fun j ↦ by
-    rw [h, splittingBasis_comp_basis]
+    ψ = φ.splittingBasis hS a b c := by
+  rw [splittingBasis, ← hS.eq_homToDual h]
 
 section Families
 
@@ -150,30 +150,28 @@ open scoped Classical in
 `TauCeti.FusionBasis.leftBasis`. -/
 def splittingLeftBasis (a b c d : ι) :
     Module.Basis (N.Left a b c d) R (S d ⟶ (S a ⊗ S b) ⊗ S c) :=
-  (hS.exists_homToDual d _ (φ.leftBasis hS a b c d)).choose
+  hS.homToDual (φ.leftBasis hS a b c d)
 
 @[simp]
 theorem coe_splittingLeftBasis (a b c d : ι) :
     ⇑(φ.splittingLeftBasis hS a b c d) = φ.splittingLeft hS a b c d := by
   classical
-  refine funext fun x ↦ hS.hom_ext_of_basis (φ.leftBasis hS a b c d) fun x' ↦ ?_
-  rw [splittingLeftBasis, (hS.exists_homToDual d _ (φ.leftBasis hS a b c d)).choose_spec,
-    coe_leftBasis, splittingLeft_comp_left]
+  rw [splittingLeftBasis]
+  exact (hS.eq_homToDual fun x x' ↦ by rw [coe_leftBasis, splittingLeft_comp_left]).symm
 
 open scoped Classical in
 /-- The right splitting family is a basis of `S d ⟶ S a ⊗ (S b ⊗ S c)`, the dual basis of
 `TauCeti.FusionBasis.rightBasis`. -/
 def splittingRightBasis (a b c d : ι) :
     Module.Basis (N.Right a b c d) R (S d ⟶ S a ⊗ (S b ⊗ S c)) :=
-  (hS.exists_homToDual d _ (φ.rightBasis hS a b c d)).choose
+  hS.homToDual (φ.rightBasis hS a b c d)
 
 @[simp]
 theorem coe_splittingRightBasis (a b c d : ι) :
     ⇑(φ.splittingRightBasis hS a b c d) = φ.splittingRight hS a b c d := by
   classical
-  refine funext fun y ↦ hS.hom_ext_of_basis (φ.rightBasis hS a b c d) fun y' ↦ ?_
-  rw [splittingRightBasis, (hS.exists_homToDual d _ (φ.rightBasis hS a b c d)).choose_spec,
-    coe_rightBasis, splittingRight_comp_right]
+  rw [splittingRightBasis]
+  exact (hS.eq_homToDual fun y y' ↦ by rw [coe_rightBasis, splittingRight_comp_right]).symm
 
 end Families
 
@@ -239,8 +237,8 @@ theorem eq_fSymbols_of_splittingLeft_comp_associator {P : FSymbols R N}
         ∑ y, P.Finv a b c d y x • φ.splittingRight hS a b c d y) :
     P = φ.fSymbols hS := by
   refine FSymbols.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ funext fun d ↦ ?_
-  refine (fSymbols_F_eq_transpose (G := (P.Finv a b c d).transpose)
-    (H := (P.F a b c d).transpose) (fun x ↦ ?_) ?_).symm
+  refine ((fSymbols_F_eq_transpose (G := (P.Finv a b c d).transpose)
+    (H := (P.F a b c d).transpose) (fun x ↦ ?_) ?_).trans (Matrix.transpose_transpose _)).symm
   · simpa only [Matrix.transpose_apply] using hP a b c d x
   · rw [← Matrix.transpose_mul, P.Finv_mul_F, Matrix.transpose_one]
 
