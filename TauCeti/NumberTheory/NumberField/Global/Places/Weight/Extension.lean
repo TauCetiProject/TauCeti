@@ -78,9 +78,7 @@ theorem globalWeightPullback_injective : Function.Injective (globalWeightPullbac
     (F : Type*) [Field F] [Algebra F K] [Algebra F L] [IsScalarTower F K L] [NumberField K]
     (x : globalWeight F) :
     globalWeightPullback K L (globalWeightPullback F K x) = globalWeightPullback F L x := by
-  ext w
-  simp only [globalWeightPullback_apply, under_under]
-  rw [localDegree_tower F K w, Nat.cast_mul, mul_assoc, mul_left_comm]
+  exact Subtype.ext (DFunLike.congr_fun (weightedPullback_localDegree_comp K L F ℚ) x.val)
 
 /-- Extending a global weight over the same number field leaves it unchanged. -/
 @[simp] theorem globalWeightPullback_self (x : globalWeight L) :

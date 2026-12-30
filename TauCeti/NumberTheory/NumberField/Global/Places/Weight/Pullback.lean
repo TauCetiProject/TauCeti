@@ -18,7 +18,9 @@ total degree by the extension degree and restricts to the injective map
 `degreeZeroPullback` on integral families of degree zero. More generally,
 `weightedPullback_localDegree_injective` gives injectivity over a semiring with
 `HasUniqueDiv`. For towers with number fields at the top and middle,
-`degreeZeroPullback_degreeZeroPullback` gives composition. For a number field,
+`weightedPullback_localDegree_comp` gives composition over any semiring and
+`degreeZeroPullback_degreeZeroPullback` gives it for integral families of degree zero.
+For a number field,
 `degreeZeroPullback_self` gives the identity.
 
 In Kottwitz’s global construction the degree-zero integral families form the character
@@ -57,6 +59,18 @@ theorem weightedPullback_localDegree_injective (R : Type*) [Semiring R] [HasUniq
   exact weightedPullback_injective R (under K : Place L → Place K) (localDegree K)
     (fun v ↦ by rw [mapDomain_localDegree]; exact Module.finrank_pos)
 
+/-- For a tower with number fields at the top and middle, pulling back twice with local
+degrees agrees with direct pullback over any semiring. -/
+theorem weightedPullback_localDegree_comp (F R : Type*) [Field F] [Semiring R]
+    [Algebra F K] [Algebra F L] [IsScalarTower F K L] [NumberField K] :
+    weightedPullback R (under K : Place L → Place K) (localDegree K) ∘ₗ
+      weightedPullback R (under F : Place K → Place F) (localDegree F) =
+        weightedPullback R (under F : Place L → Place F) (localDegree F) := by
+  rw [← weightedPullback_comp]
+  congr 1
+  · exact funext (under_under F K)
+  · exact funext fun w ↦ by rw [localDegree_tower F K w, Nat.mul_comm]
+
 /-- For an extension `L/K` of number fields, pull back integral families of degree zero
 from the places of `K` to those of `L`. At a place `w` above `v`, the new coefficient is
 the old coefficient at `v` multiplied by `[L_w : K_v]` (Kottwitz 2014, §10.3). -/
@@ -88,9 +102,7 @@ theorem degreeZeroPullback_injective : Function.Injective (degreeZeroPullback K 
     (F : Type*) [Field F] [Algebra F K] [Algebra F L] [IsScalarTower F K L] [NumberField K]
     (x : (Finsupp.degree : (Place F →₀ ℤ) →+ ℤ).ker) :
     degreeZeroPullback K L (degreeZeroPullback F K x) = degreeZeroPullback F L x := by
-  ext w
-  simp only [degreeZeroPullback_apply, under_under]
-  rw [localDegree_tower F K w, Nat.cast_mul, mul_assoc, mul_left_comm]
+  exact Subtype.ext (DFunLike.congr_fun (weightedPullback_localDegree_comp K L F ℤ) x.val)
 
 /-- Pullback over the same number field fixes each integral family of degree zero. -/
 @[simp] theorem degreeZeroPullback_self (x : (Finsupp.degree : (Place L →₀ ℤ) →+ ℤ).ker) :
