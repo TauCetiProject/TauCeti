@@ -12,13 +12,14 @@ public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Products
 # Direction edges of exterior products
 
 For a family `F` of simplicial objects indexed by `I`, its exterior product is
-`Functor.pi F ⋙ Limits.Pi.functor I`. It sends a tuple of degrees `a` to the product
+Mathlib's `CategoryTheory.Limits.pointwiseProduct F`. It sends a tuple of degrees `a` to the product
 of the objects `(F i).obj (a i)`. Conditions on maps out of its diagonal often specify
 the images of edges in a given direction. In the square `Δ[1] × Δ[1]`, for example,
 these edges run parallel to a side or are degenerate.
 
-In a category with `I`-indexed products, `multisimplicialDiagonalPiIso` identifies the
-diagonal with the product of the factors. For a map to a constant degree tuple,
+In a category with `I`-indexed products, `TauCeti.diagonalPiIso F` identifies
+`(multisimplicialDiagonal I C).obj (pointwiseProduct F)` with the product of the factors.
+For a map to a constant degree tuple,
 `TauCeti.map_comp_piObjIso_inv_comp_π` computes each projection. With decidable equality on `I`,
 `map_directionEdgeMap_comp_piObjIso_inv_comp_π_self` keeps the edge in direction `i` and
 `map_directionEdgeMap_comp_piObjIso_inv_comp_π_of_ne` gives a degeneracy at each `j ≠ i`.
@@ -46,49 +47,13 @@ universe u v w
 
 variable {I : Type u} {C : Type v} [Category.{w} C] [HasProductsOfShape I C]
 
-/-- The diagonal of the exterior product of a family of simplicial objects is
-isomorphic to their product when the target admits products of this shape. -/
-noncomputable def multisimplicialDiagonalPiIso (F : I → SimplicialObject C) :
-    (multisimplicialDiagonal I C).obj (Functor.pi F ⋙ Limits.Pi.functor I) ≅ ∏ᶜ F :=
-  diagonalPiIso F
-
-/-- In degree `n` the comparison assembles a tuple into a simplex of the product. -/
-@[simp]
-lemma multisimplicialDiagonalPiIso_hom_app (F : I → SimplicialObject C)
-    (n : SimplexCategoryᵒᵖ) :
-    (multisimplicialDiagonalPiIso F).hom.app n = (piObjIso F n).inv :=
-  diagonalPiIso_hom_app F n
-
-/-- In degree `n` the inverse comparison evaluates a simplex in each factor. -/
-@[simp]
-lemma multisimplicialDiagonalPiIso_inv_app (F : I → SimplicialObject C)
-    (n : SimplexCategoryᵒᵖ) :
-    (multisimplicialDiagonalPiIso F).inv.app n = (piObjIso F n).hom :=
-  diagonalPiIso_inv_app F n
-
-/-- Projecting the assembled simplex to factor `j` recovers the corresponding coordinate. -/
-@[reassoc (attr := simp↓)]
-lemma multisimplicialDiagonalPiIso_hom_app_comp_π (F : I → SimplicialObject C)
-    (n : SimplexCategoryᵒᵖ) (j : I) :
-    (multisimplicialDiagonalPiIso F).hom.app n ≫ (Limits.Pi.π F j).app n =
-      Limits.Pi.π (fun k ↦ (F k).obj n) j :=
-  diagonalPiIso_hom_app_comp_π F n j
-
-/-- Coordinate `j` of the inverse comparison is the degree-`n` product projection. -/
-@[reassoc (attr := simp↓)]
-lemma multisimplicialDiagonalPiIso_inv_app_comp_π (F : I → SimplicialObject C)
-    (n : SimplexCategoryᵒᵖ) (j : I) :
-    (multisimplicialDiagonalPiIso F).inv.app n ≫ Limits.Pi.π (fun k ↦ (F k).obj n) j =
-      (Limits.Pi.π F j).app n :=
-  diagonalPiIso_inv_app_comp_π F n j
-
 variable [DecidableEq I]
 
 /-- In the active direction the projection keeps the chosen edge, up to the
 identification of its degree with one. -/
 @[reassoc (attr := simp↓), elementwise nosimp]
 lemma map_directionEdgeMap_comp_piObjIso_inv_comp_π_self (F : I → SimplicialObject C) (i : I) :
-    (Functor.pi F ⋙ Limits.Pi.functor I).map (directionEdgeMap i) ≫
+    (pointwiseProduct F).map (directionEdgeMap i) ≫
         (piObjIso F (op ⦋1⦌)).inv ≫ (Limits.Pi.π F i).app (op ⦋1⦌) =
       Limits.Pi.π (fun k ↦ (F k).obj (directionDegree i k)) i ≫
         eqToHom (congrArg (F i).obj (directionDegree_self i)) := by
@@ -99,7 +64,7 @@ after identifying its degree with zero. -/
 @[reassoc (attr := simp↓), elementwise nosimp]
 lemma map_directionEdgeMap_comp_piObjIso_inv_comp_π_of_ne (F : I → SimplicialObject C)
     {i j : I} (h : j ≠ i) :
-    (Functor.pi F ⋙ Limits.Pi.functor I).map (directionEdgeMap i) ≫
+    (pointwiseProduct F).map (directionEdgeMap i) ≫
         (piObjIso F (op ⦋1⦌)).inv ≫ (Limits.Pi.π F j).app (op ⦋1⦌) =
       Limits.Pi.π (fun k ↦ (F k).obj (directionDegree i k)) j ≫
         eqToHom (congrArg (F j).obj (directionDegree_of_ne h)) ≫ (F j).σ 0 := by

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
+public import Mathlib.CategoryTheory.Limits.FilteredColimitCommutesProduct
 public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Set.Finite.Basic
@@ -22,7 +22,7 @@ maps.
 
 For functors `F i : D ⥤ C` indexed by `I`, with `I`-indexed products in `C`,
 `TauCeti.diagonalPiIso` identifies the restriction of the exterior product
-`Functor.pi F ⋙ Limits.Pi.functor I` to the diagonal with the product of the functors.
+`pointwiseProduct F` to the diagonal with the product of the functors.
 `TauCeti.map_comp_piObjIso_inv_comp_π` computes the projection to one factor after
 a morphism of tuples with constant target.
 
@@ -104,7 +104,7 @@ variable {I : Type w} {C : Type*} {D : Type*} [Category* C] [Category* D] [HasPr
 /-- For a family of functors with common source and target, restriction of their exterior
 product to the diagonal gives their product when the target has products of this shape. -/
 noncomputable def diagonalPiIso (F : I → D ⥤ C) :
-    Functor.pi' (fun _ : I ↦ 𝟭 D) ⋙ Functor.pi F ⋙ Limits.Pi.functor I ≅ ∏ᶜ F := by
+    Functor.pi' (fun _ : I ↦ 𝟭 D) ⋙ pointwiseProduct F ≅ ∏ᶜ F := by
   refine Iso.symm (NatIso.ofComponents (piObjIso F) ?_)
   intro d d' g
   -- The diagonal repeats g in every coordinate, so its image is the product of the maps.
@@ -148,7 +148,7 @@ applies the corresponding component map in the selected factor. -/
 @[reassoc]
 lemma map_comp_piObjIso_inv_comp_π (F : I → D ⥤ C)
     {a : I → D} {d : D} (φ : a ⟶ fun _ ↦ d) (j : I) :
-    (Functor.pi F ⋙ Limits.Pi.functor I).map φ ≫
+    (pointwiseProduct F).map φ ≫
         (piObjIso F d).inv ≫ (Limits.Pi.π F j).app d =
       Limits.Pi.π (fun k ↦ (F k).obj (a k)) j ≫ (F j).map (φ j) := by
   rw [piObjIso_inv_comp_π]
