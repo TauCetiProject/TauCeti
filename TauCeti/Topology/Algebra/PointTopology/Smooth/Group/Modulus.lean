@@ -133,7 +133,7 @@ theorem conjModulus_eq_normalizedAbsoluteValue_stabilizerAdjointDet [Field K]
     (hm : (m : WithConv (H →ₐ[K] K)) ∈ MulAction.stabilizer (WithConv (H →ₐ[K] K)) I) :
     N.conjModulus m = normalizedAbsoluteValue K (I.stabilizerAdjointDet ⟨m, hm⟩ : Kˣ) := by
   subst hN
-  have hI : I.conjugate m = I := MulAction.mem_stabilizer_iff.mp hm
+  have hI : I.conjugate m = I := mem_stabilizer_iff_conjugate_eq_self.mp hm
   rw [Subgroup.conjModulus_apply,
     ← I.projectiveDet_dualCotangentMap_quotientConjugationEquiv ⟨m, hm⟩,
     LinearMap.projectiveDet_eq_det, ← BialgEquiv.modulus_mapDomainContinuousMulEquiv]

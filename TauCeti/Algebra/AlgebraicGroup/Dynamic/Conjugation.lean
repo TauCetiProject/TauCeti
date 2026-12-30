@@ -612,9 +612,8 @@ theorem conjugate_unipotentDefiningHopfIdeal_eq_self_of_mem_parabolic
 conjugation. -/
 theorem parabolic_le_stabilizer_unipotentDefiningHopfIdeal (l : H →ₐc[R] LaurentPolynomial R) :
     parabolic R l ≤ MulAction.stabilizer (WithConv (H →ₐ[R] R)) l.unipotentDefiningHopfIdeal :=
-  fun _ hp ↦ by
-    rw [MulAction.mem_stabilizer_iff, HopfIdeal.smul_eq_conjugate,
-      l.conjugate_unipotentDefiningHopfIdeal_eq_self_of_mem_parabolic hp]
+  fun _ hp ↦ HopfIdeal.mem_stabilizer_iff_conjugate_eq_self.mpr <|
+    l.conjugate_unipotentDefiningHopfIdeal_eq_self_of_mem_parabolic hp
 
 /-- **The normalizer of the dynamic Levi in the dynamic parabolic is the Levi.** A rational
 point `p` of `P(λ)` conjugates the closed subgroup `Z(λ)` to itself exactly when `p` lies in
@@ -647,7 +646,7 @@ theorem stabilizer_leviDefiningHopfIdeal_inf_parabolic (l : H →ₐc[R] Laurent
     MulAction.stabilizer (WithConv (H →ₐ[R] R)) (leviDefiningHopfIdeal l) ⊓ parabolic R l =
       levi R l := by
   ext p
-  rw [Subgroup.mem_inf, MulAction.mem_stabilizer_iff, HopfIdeal.smul_eq_conjugate]
+  rw [Subgroup.mem_inf, HopfIdeal.mem_stabilizer_iff_conjugate_eq_self]
   exact ⟨fun h => (conjugate_leviDefiningHopfIdeal_eq_self_iff l h.2).mp h.1,
     fun h => ⟨(conjugate_leviDefiningHopfIdeal_eq_self_iff l (levi_le_parabolic h)).mpr h,
       levi_le_parabolic h⟩⟩

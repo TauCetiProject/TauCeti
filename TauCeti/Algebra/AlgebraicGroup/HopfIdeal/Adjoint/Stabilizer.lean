@@ -90,7 +90,7 @@ noncomputable def stabilizerAdjointRepresentation :
       ((AlgHom.mapValue (Algebra.ofId R B)).comp (Subgroup.subtype _)))
     (I.lieSubalgebra (B := B)).toSubmodule fun g _ hd ↦
       adjointRepresentation_apply_mem_lieSubalgebra
-        (g := g) (MulAction.mem_stabilizer_iff.mp g.property).ge hd
+        (g := g) (mem_stabilizer_iff_conjugate_eq_self.mp g.property).ge hd
 
 @[simp]
 theorem coe_stabilizerAdjointRepresentation_apply
@@ -143,7 +143,7 @@ theorem quotientLieEquiv_derivationComp_quotientConjugationEquiv
     (g : MulAction.stabilizer (WithConv (H →ₐ[R] R)) I)
     (d : Derivation R (H ⧸ I.toIdeal) (Bialgebra.CounitAlgebra R (H ⧸ I.toIdeal) B)) :
     I.quotientLieEquiv (derivationComp (B := B) (I.quotientConjugationEquiv I g
-        (MulAction.mem_stabilizer_iff.mp g.property).symm).toBialgHom d) =
+        (mem_stabilizer_iff_conjugate_eq_self.mp g.property).symm).toBialgHom d) =
       I.stabilizerAdjointRepresentation g (I.quotientLieEquiv d) :=
   Subtype.ext <| (I.coe_quotientLieEquiv_derivationComp_quotientConjugationEquiv I g _ d).trans
     (I.coe_stabilizerAdjointRepresentation_apply g _).symm
@@ -159,7 +159,7 @@ theorem projectiveDet_dualCotangentMap_quotientConjugationEquiv
     [Module.Finite R (I.lieSubalgebra (B := R))] [Module.Projective R (I.lieSubalgebra (B := R))]
     (g : MulAction.stabilizer (WithConv (H →ₐ[R] R)) I) :
     LinearMap.projectiveDet (Derivation.dualCotangentMap (I.quotientConjugationEquiv I g
-        (MulAction.mem_stabilizer_iff.mp g.property).symm).toBialgHom) =
+        (mem_stabilizer_iff_conjugate_eq_self.mp g.property).symm).toBialgHom) =
       I.stabilizerAdjointDet g := by
   rw [val_stabilizerAdjointDet_apply]
   refine (LinearMap.projectiveDet_eq_map_of_comp_eq (σ := RingHom.id R)
