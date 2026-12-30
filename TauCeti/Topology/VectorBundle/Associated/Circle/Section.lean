@@ -87,7 +87,9 @@ theorem singularCohomologyMap_projHom_characterFirstChernClass_eq_zero (χ : G �
   let _ := χ.distribMulActionComplex
   let φ : X →[G] ℂ :=
     { toFun x := s x
-      map_smul' g x := by rw [hsχ, Circle.coe_mul]; rfl }
+      map_smul' g x := by
+        rw [hsχ, Circle.coe_mul]
+        exact (χ.distribMulActionComplex_smul g (s x)).symm }
   let f : C(TotalSpace X (AssociatedBundle G P X), B) :=
     ⟨TotalSpace.proj, FiberBundle.continuous_proj X (AssociatedBundle G P X)⟩
   rw [characterFirstChernClass_def, lineFirstChernClass_def]

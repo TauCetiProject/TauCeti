@@ -82,7 +82,8 @@ theorem complexEulerClass_associatedBundle_eq_degreeTwoCupMultilinear_of_basis
   -- acts through `χⱼ`.
   let act (j : Fin (r + 1)) : DistribMulAction G ℂ := (χ j).distribMulActionComplex
   let _ : DistribMulAction G (Fin (r + 1) → ℂ) := @Pi.distribMulAction _ (fun _ ↦ ℂ) G _ _ act
-  have hact (g : G) (v : Fin (r + 1) → ℂ) (j : Fin (r + 1)) : (g • v) j = χ j g * v j := rfl
+  have hact (g : G) (v : Fin (r + 1) → ℂ) (j : Fin (r + 1)) : (g • v) j = χ j g * v j :=
+    (χ j).distribMulActionComplex_smul g (v j)
   have : SMulCommClass G ℂ (Fin (r + 1) → ℂ) :=
     ⟨fun g c v ↦ funext fun j ↦ by simp only [hact, Pi.smul_apply, smul_eq_mul, mul_left_comm]⟩
   have : ContinuousSMul G (Fin (r + 1) → ℂ) := ⟨by
