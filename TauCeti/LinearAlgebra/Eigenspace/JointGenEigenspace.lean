@@ -10,7 +10,8 @@ public import TauCeti.RepresentationTheory.GFinite
 import Mathlib.LinearAlgebra.Eigenspace.Pi
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Algebra.Algebra.Hom.Interpolation
-import TauCeti.LinearAlgebra.Eigenspace.Commute
+import TauCeti.LinearAlgebra.Eigenspace.Character
+import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # Joint generalized eigenspaces of a representation
@@ -54,13 +55,12 @@ theorem iSupIndep_iInf_maxGenEigenspace {R G V : Type*} [CommRing R] [IsDomain R
   -- Group the sum by the eigenvalue at `g`: each partial sum vanishes, so the sum weighted by the
   -- eigenvalues does too.
   have key (g : G) : ∑ ψ ∈ s, ψ g • v ψ = 0 := by
-    have hz := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).1
-      (End.independent_maxGenEigenspace (ρ g)) (s.image fun ψ ↦ ψ g)
-      (fun μ ↦ ∑ ψ ∈ s with ψ g = μ, v ψ)
-      (fun μ _ ↦ Submodule.sum_mem _ fun ψ hψ ↦ by
-        obtain ⟨hs, rfl⟩ := Finset.mem_filter.1 hψ
-        exact (Submodule.mem_iInf _).1 (hv ψ hs) g)
-      ((Finset.sum_fiberwise_of_maps_to (fun ψ hψ ↦ Finset.mem_image_of_mem _ hψ) _).trans h0)
+    have hz : ∀ μ ∈ s.image fun ψ ↦ ψ g, ∑ ψ ∈ s with ψ g = μ, v ψ = 0 := by
+      refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).1
+        (End.independent_maxGenEigenspace (ρ g)) _ _ (fun μ _ ↦ Submodule.sum_mem _ fun ψ hψ ↦ ?_)
+        ((Finset.sum_fiberwise_of_maps_to (fun ψ hψ ↦ Finset.mem_image_of_mem _ hψ) _).trans h0)
+      obtain ⟨hs, rfl⟩ := Finset.mem_filter.1 hψ
+      exact (Submodule.mem_iInf _).1 (hv ψ hs) g
     rw [← Finset.sum_fiberwise_of_maps_to (t := s.image fun ψ ↦ ψ g) (g := fun ψ ↦ ψ g)
       (fun ψ hψ ↦ Finset.mem_image_of_mem _ hψ)]
     refine Finset.sum_eq_zero fun μ hμ ↦ ?_
@@ -102,22 +102,23 @@ theorem iSup_inf_iInf_maxGenEigenspace_eq_of_isGFinite {k G V : Type*} [Field k]
       mem_cyclicSubrepresentation_self v⟩
   have hc (g h : G) : Commute (W.toRepresentation g) (W.toRepresentation h) :=
     LinearMap.ext fun w ↦ Subtype.ext congr($(hρ g h) (w : V))
-  have htop := End.iSup_iInf_maxGenEigenspace_eq_top_of_iSup_maxGenEigenspace_eq_top_of_commute
-    W.toRepresentation (fun g h _ ↦ hc g h) fun g ↦ End.iSup_maxGenEigenspace_eq_top _
+  -- Decompose `W` as a module over the monoid algebra, whose characters are those of `G`.
+  have htop := AlgHom.iSup_maxGenCharSpace_eq_top W.toRepresentation.asAlgebraHom
+    (fun a b ↦ commute_asAlgebraHom_of_forall_commute _
+      (fun g ↦ (commute_asAlgebraHom_of_forall_commute _ (hc g) a).symm) b)
+    fun a ↦ End.iSup_maxGenEigenspace_eq_top _
   have hv' := Submodule.mem_map_of_mem (f := W.toSubmodule.subtype)
     (htop.ge (Submodule.mem_top (x := ⟨v, hvW⟩)))
   rw [Submodule.map_iSup] at hv'
   refine (iSup_le fun χ ↦ ?_ : _ ≤ ⨆ χ : G →* k, p ⊓ ⨅ g, End.maxGenEigenspace (ρ g) (χ g)) hv'
-  by_cases h0 : ⨅ g, End.maxGenEigenspace (W.toRepresentation g) (χ g) = ⊥
-  · rw [h0, Submodule.map_bot]
-    exact bot_le
-  -- A nonzero joint generalized eigenspace has multiplicative eigenvalues.
-  let ψ : G →* k :=
-    { toFun := χ
-      map_one' := End.map_one_of_iInf_genEigenspace_ne_bot W.toRepresentation χ ⊤ h0
-      map_mul' := End.map_mul_of_iInf_genEigenspace_ne_bot_of_commute W.toRepresentation χ ⊤ h0 hc }
-  refine le_iSup_of_le ψ (le_trans (le_of_eq ?_) (inf_le_inf_right _ hWp))
-  exact (W.toSubmodule.inf_iInf_maxGenEigenspace_of_forall_mapsTo (fun g ↦ ρ g)
-    (fun g _ hw ↦ W.apply_mem_toSubmodule g hw)).symm
+  let ψ : G →* k := (MonoidAlgebra.lift k k G).symm χ
+  have hle : W.toRepresentation.asAlgebraHom.maxGenCharSpace χ ≤
+      ⨅ g, End.maxGenEigenspace (W.toRepresentation g) (ψ g) := le_iInf fun g ↦ by
+    simpa only [ψ, MonoidAlgebra.lift_symm_apply, asAlgebraHom_single_one] using
+      W.toRepresentation.asAlgebraHom.maxGenCharSpace_le χ (MonoidAlgebra.single g 1)
+  refine le_iSup_of_le ψ (le_trans ?_ (inf_le_inf_right _ hWp))
+  exact (Submodule.map_mono hle).trans_eq
+    (W.toSubmodule.inf_iInf_maxGenEigenspace_of_forall_mapsTo (fun g ↦ ρ g)
+      (fun g _ hw ↦ W.apply_mem_toSubmodule g hw)).symm
 
 end Representation

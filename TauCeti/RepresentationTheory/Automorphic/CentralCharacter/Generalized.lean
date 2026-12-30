@@ -277,8 +277,7 @@ theorem exists_finsupp_leftInvariant_hasGeneralizedCentralCharacter [IsAlgClosed
     ∃ F : (Z →* kˣ) →₀ (G → k), (∀ χ, HasGeneralizedCentralCharacter Z χ (F χ) ∧
       ∀ γ ∈ Γ, ∀ g, F χ (γ * g) = F χ g) ∧
       (∀ χ ∈ F.support, ∀ z : Z, (z : G) ∈ Γ → χ z = 1) ∧ F.sum (fun _ φ ↦ φ) = f := by
-  have : IsMulCommutative Z := ⟨⟨fun z z' ↦
-    Subtype.ext (Subgroup.mem_center_iff.1 (hZ z'.property) z)⟩⟩
+  have : IsMulCommutative Z := isMulCommutative_anti hZ
   obtain ⟨F, hF, hs⟩ := exists_finsupp_hasGeneralizedCentralCharacter hf
   -- Left translation by `γ` and the identity agree on the translates of `f`, so on their span.
   have hinv (χ : Z →* kˣ) (γ : G) (hγ : γ ∈ Γ) (g : G) : F χ (γ * g) = F χ g := by
