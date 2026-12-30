@@ -57,6 +57,9 @@ are combinations of `α` with rational coefficients in the set `I`, for `I` one 
 * `TauCeti.genFun_simplicialMonoid_mul_prod`, `TauCeti.genFun_simplicialInterior_mul_prod`:
   the generating functions, with denominators cleared, for a linearly independent family of vectors
   with finitely many coordinates.
+* `TauCeti.genFun_simplicialMonoid_mul_coe_prod`,
+  `TauCeti.genFun_simplicialInterior_mul_coe_prod`: the same identities, with the product and the
+  sum written as coercions of polynomials.
 
 ## References
 
@@ -415,6 +418,40 @@ theorem genFun_simplicialInterior_mul_prod
         monomial (Finsupp.equivFunOnFinite.symm β) 1 := by
   rw [← genFun_coe_finset, Set.Finite.coe_toFinset, ← image_add_fundamentalParallelepipedBar]
   exact genFun_mul_prod_one_sub_monomial R (bijOn_add_fundamentalParallelepipedBar hα).injOn
+
+/-- The identity `M(α)(x) ∏ₖ (1 - x^(αₖ)) = ∑_{β ∈ D(α)} x^β` of
+`TauCeti.genFun_simplicialMonoid_mul_prod`, with the product `∏ₖ (1 - x^(αₖ))` and the
+sum on the right written as coercions of polynomials. -/
+theorem genFun_simplicialMonoid_mul_coe_prod
+    (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) :
+    genFun R (simplicialMonoid α : Set (ι → ℕ)) *
+        ((∏ k, (1 - MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R)) :
+          MvPolynomial ι R) : MvPowerSeries ι R) =
+      ((∑ β ∈ (finite_fundamentalParallelepiped α).toFinset,
+        MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm β) (1 : R) : MvPolynomial ι R) :
+          MvPowerSeries ι R) := by
+  rw [← MvPolynomial.coeToMvPowerSeries.ringHom_apply,
+    ← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_prod, map_sum]
+  simp only [map_sub, map_one, MvPolynomial.coeToMvPowerSeries.ringHom_apply,
+    MvPolynomial.coe_monomial]
+  exact genFun_simplicialMonoid_mul_prod R hα
+
+/-- The identity `M⁺(α)(x) ∏ₖ (1 - x^(αₖ)) = ∑_{β ∈ D⁺(α)} x^β` of
+`TauCeti.genFun_simplicialInterior_mul_prod`, with the product `∏ₖ (1 - x^(αₖ))` and the
+sum on the right written as coercions of polynomials. -/
+theorem genFun_simplicialInterior_mul_coe_prod
+    (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) :
+    genFun R (simplicialInterior α) *
+        ((∏ k, (1 - MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R)) :
+          MvPolynomial ι R) : MvPowerSeries ι R) =
+      ((∑ β ∈ (finite_fundamentalParallelepipedBar α).toFinset,
+        MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm β) (1 : R) : MvPolynomial ι R) :
+          MvPowerSeries ι R) := by
+  rw [← MvPolynomial.coeToMvPowerSeries.ringHom_apply,
+    ← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_prod, map_sum]
+  simp only [map_sub, map_one, MvPolynomial.coeToMvPowerSeries.ringHom_apply,
+    MvPolynomial.coe_monomial]
+  exact genFun_simplicialInterior_mul_prod R hα
 
 end GenFun
 

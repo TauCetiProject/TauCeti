@@ -36,18 +36,21 @@ polynomials with `B ≠ 0`, which does not depend on the presentation
 `∏ₖ (1 - x^(αₖ))` gives `(-1)^#κ x^(-s)` times itself, where `s = ∑ₖ αₖ`. In the numerator, it
 gives `∑_{β ∈ D(α)} x^(-β) = x^(-s) ∑_{β ∈ D(α)} x^(s - β)`, which is `x^(-s)` times the numerator
 for `M⁺(α)`, because `β ↦ s - β` carries `D(α)` onto `D⁺(α)`
-(`TauCeti.fundamentalParallelepipedBar_eq_image`). This part needs no linear independence
-(`TauCeti.invVars_sum_fundamentalParallelepiped_div_prod`).
+(`TauCeti.fundamentalParallelepipedBar_eq_image`). This identity between the two fractions needs no
+linear independence (`TauCeti.invVars_sum_fundamentalParallelepiped_div_prod`), but the
+fractions are the values of `M(α)` and `M⁺(α)` in general only for a linearly independent family.
 
 ## Main results
 
+* `TauCeti.prod_one_sub_monomial_ne_zero_of_linearIndependent`: the denominator `∏ₖ (1 - x^(αₖ))`
+  is not zero.
 * `TauCeti.genFun_simplicialMonoid_mul_coe_eq_coe_iff`,
   `TauCeti.genFun_simplicialInterior_mul_coe_eq_coe_iff`: the values of the generating functions
   of `M(α)` and `M⁺(α)` as rational functions.
 * `TauCeti.invVars_sum_fundamentalParallelepiped`: inverting the variables in the sum of the
   monomials over `D(α)` gives `x^(-s)` times the sum over `D⁺(α)`.
 * `TauCeti.invVars_sum_fundamentalParallelepiped_div_prod`: the reciprocity between the two
-  rational functions, for every finite family.
+  parallelepiped fractions, for every finite family.
 * `TauCeti.genFun_simplicialInterior_mul_coe_eq_coe_iff_invVars`: **Stanley's reciprocity
   theorem for simplicial monoids**, `M⁺(α)(x) = (-1)^#κ M(α)(1/x)` as rational functions.
 
@@ -55,7 +58,7 @@ for `M⁺(α)`, because `β ↦ s - β` carries `D(α)` onto `D⁺(α)`
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, 2nd ed., Cambridge University Press, 2012,
   §4.5, Lemma 4.5.13.
-* M. Beck and S. Robins, *Computing the Continuous Discretely*, 2nd ed., Springer, 2015, §4.2,
+* M. Beck and S. Robins, *Computing the Continuous Discretely*, 2nd ed., Springer, 2015, §4.1,
   Theorem 4.2.
 * R. P. Stanley, *Combinatorial reciprocity theorems*, Adv. Math. 14 (1974), 194–253.
 -/
@@ -73,71 +76,46 @@ variable {ι κ : Type*} [Finite ι] [Fintype κ] (R : Type*) [CommRing R] {α :
 
 section Value
 
-/-- The denominator `∏ₖ (1 - x^(αₖ))` of a linearly independent family is not zero. -/
-private theorem prod_one_sub_monomial_ne_zero [Nontrivial R]
+/-- Over a nontrivial commutative ring, the denominator `∏ₖ (1 - x^(αₖ))` of a linearly independent
+family `α` is not zero. -/
+theorem prod_one_sub_monomial_ne_zero_of_linearIndependent [Nontrivial R]
     (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) :
     ∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R)) ≠ 0 := by
-  refine fun h => one_ne_zero (α := R) ?_
-  rw [← constantCoeff_prod_one_sub_monomial (s := (univ : Finset κ)) (fun k _ => ?_)
-    fun _ => (1 : R), h, map_zero]
+  refine prod_one_sub_monomial_ne_zero (fun k _ => ?_) fun _ => (1 : R)
   refine mt (Equiv.symm_apply_eq _).1 fun h0 => hα.ne_zero k (funext fun i => ?_)
   simp [h0]
 
-/-- The identity `M(α)(x) ∏ₖ (1 - x^(αₖ)) = ∑_{β ∈ D(α)} x^β` of
-`TauCeti.genFun_simplicialMonoid_mul_prod`, with both factors on the right written as
-polynomials. -/
-private theorem genFun_simplicialMonoid_mul_coe_prod
-    (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) :
-    genFun R (simplicialMonoid α : Set (ι → ℕ)) *
-        ((∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R)) :
-          MvPolynomial ι R) : MvPowerSeries ι R) =
-      ((∑ β ∈ (finite_fundamentalParallelepiped α).toFinset,
-        monomial (Finsupp.equivFunOnFinite.symm β) (1 : R) : MvPolynomial ι R) :
-          MvPowerSeries ι R) := by
-  rw [← coeToMvPowerSeries.ringHom_apply, ← coeToMvPowerSeries.ringHom_apply, map_prod, map_sum]
-  simp only [map_sub, map_one, coeToMvPowerSeries.ringHom_apply, coe_monomial]
-  exact genFun_simplicialMonoid_mul_prod R hα
-
-/-- The identity `M⁺(α)(x) ∏ₖ (1 - x^(αₖ)) = ∑_{β ∈ D⁺(α)} x^β` of
-`TauCeti.genFun_simplicialInterior_mul_prod`, with both factors on the right written as
-polynomials. -/
-private theorem genFun_simplicialInterior_mul_coe_prod
-    (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) :
-    genFun R (simplicialInterior α) *
-        ((∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R)) :
-          MvPolynomial ι R) : MvPowerSeries ι R) =
-      ((∑ β ∈ (finite_fundamentalParallelepipedBar α).toFinset,
-        monomial (Finsupp.equivFunOnFinite.symm β) (1 : R) : MvPolynomial ι R) :
-          MvPowerSeries ι R) := by
-  rw [← coeToMvPowerSeries.ringHom_apply, ← coeToMvPowerSeries.ringHom_apply, map_prod, map_sum]
-  simp only [map_sub, map_one, coeToMvPowerSeries.ringHom_apply, coe_monomial]
-  exact genFun_simplicialInterior_mul_prod R hα
-
 /-- **The value of the generating function of a simplicial monoid**: for a linearly independent
 family `α` and polynomials `A` and `B ≠ 0`, `M(α)(x) B = A` holds exactly when
-`A / B = (∑_{β ∈ D(α)} x^β) / ∏ₖ (1 - x^(αₖ))` in the field of rational functions. -/
-theorem genFun_simplicialMonoid_mul_coe_eq_coe_iff [IsDomain R]
+`A / B = (∑_{β ∈ D(α)} x^β) / ∏ₖ (1 - x^(αₖ))` in a field of fractions `K` of the polynomial
+ring. -/
+theorem genFun_simplicialMonoid_mul_coe_eq_coe_iff (K : Type*) [Field K]
+    [Algebra (MvPolynomial ι R) K] [IsFractionRing (MvPolynomial ι R) K]
     (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) {A B : MvPolynomial ι R} (hB : B ≠ 0) :
     genFun R (simplicialMonoid α : Set (ι → ℕ)) * B = A ↔
-      algebraMap (MvPolynomial ι R) (FractionRing (MvPolynomial ι R)) A / algebraMap _ _ B =
-        algebraMap _ _ (∑ β ∈ (finite_fundamentalParallelepiped α).toFinset,
+      algebraMap (MvPolynomial ι R) K A / algebraMap _ K B =
+        algebraMap _ K (∑ β ∈ (finite_fundamentalParallelepiped α).toFinset,
             monomial (Finsupp.equivFunOnFinite.symm β) (1 : R)) /
-          algebraMap _ _ (∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R))) :=
-  MvPowerSeries.mul_coe_eq_coe_iff_div_eq_div (genFun_simplicialMonoid_mul_coe_prod R hα)
-    (prod_one_sub_monomial_ne_zero R hα) hB
+          algebraMap _ K (∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R))) :=
+  have : Nontrivial R := ((algebraMap (MvPolynomial ι R) K).comp C).domain_nontrivial
+  MvPowerSeries.mul_coe_eq_coe_iff_div_eq_div K (genFun_simplicialMonoid_mul_coe_prod R hα)
+    (prod_one_sub_monomial_ne_zero_of_linearIndependent R hα) hB
 
 /-- **The value of the generating function of the interior of a simplicial monoid**: for a
 linearly independent family `α` and polynomials `A` and `B ≠ 0`, `M⁺(α)(x) B = A` holds exactly
-when `A / B = (∑_{β ∈ D⁺(α)} x^β) / ∏ₖ (1 - x^(αₖ))` in the field of rational functions. -/
-theorem genFun_simplicialInterior_mul_coe_eq_coe_iff [IsDomain R]
+when `A / B = (∑_{β ∈ D⁺(α)} x^β) / ∏ₖ (1 - x^(αₖ))` in a field of fractions `K` of the polynomial
+ring. -/
+theorem genFun_simplicialInterior_mul_coe_eq_coe_iff (K : Type*) [Field K]
+    [Algebra (MvPolynomial ι R) K] [IsFractionRing (MvPolynomial ι R) K]
     (hα : LinearIndependent ℚ fun k i => (α k i : ℚ)) {A B : MvPolynomial ι R} (hB : B ≠ 0) :
     genFun R (simplicialInterior α) * B = A ↔
-      algebraMap (MvPolynomial ι R) (FractionRing (MvPolynomial ι R)) A / algebraMap _ _ B =
-        algebraMap _ _ (∑ β ∈ (finite_fundamentalParallelepipedBar α).toFinset,
+      algebraMap (MvPolynomial ι R) K A / algebraMap _ K B =
+        algebraMap _ K (∑ β ∈ (finite_fundamentalParallelepipedBar α).toFinset,
             monomial (Finsupp.equivFunOnFinite.symm β) (1 : R)) /
-          algebraMap _ _ (∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R))) :=
-  MvPowerSeries.mul_coe_eq_coe_iff_div_eq_div (genFun_simplicialInterior_mul_coe_prod R hα)
-    (prod_one_sub_monomial_ne_zero R hα) hB
+          algebraMap _ K (∏ k, (1 - monomial (Finsupp.equivFunOnFinite.symm (α k)) (1 : R))) :=
+  have : Nontrivial R := ((algebraMap (MvPolynomial ι R) K).comp C).domain_nontrivial
+  MvPowerSeries.mul_coe_eq_coe_iff_div_eq_div K (genFun_simplicialInterior_mul_coe_prod R hα)
+    (prod_one_sub_monomial_ne_zero_of_linearIndependent R hα) hB
 
 end Value
 
@@ -169,12 +147,8 @@ theorem invVars_sum_fundamentalParallelepiped (α : κ → ι → ℕ) :
       rw [← fundamentalParallelepiped_eq_ratCombinations]
       exact (Set.Finite.mem_toFinset _).1 hβ
   have hinj : Set.InjOn (s - ·) ((finite_fundamentalParallelepiped α).toFinset : Set (ι → ℕ)) :=
-    fun β hβ β' hβ' h => funext fun i => by
-      have := congrFun h i
-      have := hle β hβ i
-      have := hle β' hβ' i
-      simp only [Pi.sub_apply] at *
-      omega
+    fun β hβ β' hβ' h => funext fun i =>
+      (tsub_right_inj (hle β hβ i) (hle β' hβ' i)).1 (congrFun h i)
   rw [hD, sum_image hinj, map_sum (algebraMap _ _), map_sum invVars, map_sum (algebraMap _ _),
     mul_sum]
   refine sum_congr rfl fun β hβ => ?_
@@ -190,9 +164,12 @@ theorem invVars_sum_fundamentalParallelepiped (α : κ → ι → ℕ) :
   rw [invVars_algebraMap_monomial, hs, map_mul]
   field_simp [hm]
 
-/-- **Reciprocity for the rational function of a simplicial monoid**: for every finite family `α`,
+/-- **Reciprocity between the two parallelepiped fractions**: for every finite family `α`,
 inverting the variables in `(∑_{β ∈ D(α)} x^β) / ∏ₖ (1 - x^(αₖ))` gives `(-1)^#κ` times
-`(∑_{β ∈ D⁺(α)} x^β) / ∏ₖ (1 - x^(αₖ))`. -/
+`(∑_{β ∈ D⁺(α)} x^β) / ∏ₖ (1 - x^(αₖ))`. If `α` is linearly independent, then these fractions are
+the values of the generating functions of `M(α)` and `M⁺(α)`; for a linearly dependent family they
+need not be. If some `αₖ` is zero, then the denominator is zero, and both sides are `0` by the
+convention `x / 0 = 0`. -/
 theorem invVars_sum_fundamentalParallelepiped_div_prod (α : κ → ι → ℕ) :
     invVars (algebraMap (MvPolynomial ι R) (FractionRing (MvPolynomial ι R))
         (∑ β ∈ (finite_fundamentalParallelepiped α).toFinset,
@@ -235,8 +212,8 @@ theorem genFun_simplicialInterior_mul_coe_eq_coe_iff_invVars [IsDomain R]
     genFun R (simplicialInterior α) * B' = A' ↔
       algebraMap (MvPolynomial ι R) (FractionRing (MvPolynomial ι R)) A' / algebraMap _ _ B' =
         (-1) ^ Fintype.card κ * invVars (algebraMap _ _ A / algebraMap _ _ B) := by
-  rw [genFun_simplicialInterior_mul_coe_eq_coe_iff R hα hB',
-    (genFun_simplicialMonoid_mul_coe_eq_coe_iff R hα hB).1 hM,
+  rw [genFun_simplicialInterior_mul_coe_eq_coe_iff R (FractionRing (MvPolynomial ι R)) hα hB',
+    (genFun_simplicialMonoid_mul_coe_eq_coe_iff R (FractionRing (MvPolynomial ι R)) hα hB).1 hM,
     invVars_sum_fundamentalParallelepiped_div_prod, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg,
     one_pow, one_mul]
 
