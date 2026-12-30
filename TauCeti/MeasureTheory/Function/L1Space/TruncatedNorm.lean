@@ -16,6 +16,7 @@ truncated integral is the integrability condition for integrals against a Poisso
 
 ## Main results
 
+* `TauCeti.eNorm_min_norm_one`: `‖min (‖x‖, 1)‖ₑ = min (‖x‖ₑ, 1)`.
 * `MeasureTheory.AEStronglyMeasurable.integrable_min_norm_one`: `min (‖f‖, 1)` is integrable when
   `∫ min (‖f‖, 1) dμ < ∞`.
 -/
@@ -24,6 +25,12 @@ public section
 
 open MeasureTheory
 open scoped ENNReal
+
+/-- The extended norm of the truncated norm `min (‖x‖, 1)` is the truncated extended norm. -/
+theorem TauCeti.eNorm_min_norm_one {E : Type*} [SeminormedAddGroup E] (x : E) :
+    ‖min ‖x‖ 1‖ₑ = min ‖x‖ₑ 1 := by
+  rw [Real.eNorm_of_nonneg (le_min (norm_nonneg _) zero_le_one), ENNReal.ofReal_min,
+    ofReal_norm, ENNReal.ofReal_one]
 
 namespace MeasureTheory.AEStronglyMeasurable
 
@@ -35,9 +42,6 @@ theorem integrable_min_norm_one {E : Type*} [SeminormedAddGroup E] {f : X → E}
     (hf : AEStronglyMeasurable f μ) (hfin : ∫⁻ x, min ‖f x‖ₑ 1 ∂μ < ∞) :
     Integrable (fun x ↦ min ‖f x‖ 1) μ := by
   refine ⟨(continuous_norm.min continuous_const).comp_aestronglyMeasurable hf, ?_⟩
-  rw [hasFiniteIntegral_iff_eNorm]
-  convert hfin using 3 with x
-  rw [Real.eNorm_of_nonneg (le_min (norm_nonneg _) zero_le_one), ENNReal.ofReal_min,
-    ofReal_norm, ENNReal.ofReal_one]
+  simpa only [hasFiniteIntegral_iff_eNorm, TauCeti.eNorm_min_norm_one] using hfin
 
 end MeasureTheory.AEStronglyMeasurable

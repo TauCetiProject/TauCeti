@@ -20,6 +20,8 @@ equality with a sigma-finite-intensity Poisson random measure to be upgraded to
 almost-everywhere equality of measures. The exceptional event is independent
 of the tested measurable set. A countable generating π-system and a finite-intensity cover
 allow the finite-measure integrality and extensionality criteria to be applied on each piece.
+Without countable generation, the count on one random measurable set is still almost surely a
+natural number or infinite.
 
 Sigma-finite intensity also implies sigma-finiteness of almost every realization, without
 any countable-generation assumption. On a Lindelöf space, a locally finite intensity implies
@@ -93,6 +95,66 @@ theorem IsPoissonRandomMeasure.ae_isIntegerValued (h : IsPoissonRandomMeasure P 
     h.ae_isIntegerValued_restrict (measurableSet_spanningSets Λ n) (measure_spanningSets_lt_top Λ n)
   filter_upwards [ae_all_iff.2 hpiece] with ω hω
   exact Measure.isIntegerValued_of_restrict (iUnion_spanningSets Λ) hω
+
+/-- The sum of a sequence of natural numbers is a natural number if it is finite. -/
+private theorem exists_tsum_eq_natCast {a : ℕ → ℝ≥0∞} (ha : ∀ i, ∃ n : ℕ, a i = n)
+    (hfin : ∑' i, a i < ∞) : ∃ n : ℕ, ∑' i, a i = n := by
+  choose n hn using ha
+  have h := Measure.IsIntegerValued.sum fun i ↦
+    (Measure.isIntegerValued_dirac ()).nsmul (n i)
+  have hsum : Measure.sum (fun i ↦ n i • Measure.dirac ()) univ = ∑' i, a i := by
+    simp [Measure.sum_apply _ MeasurableSet.univ, hn]
+  rw [← hsum] at hfin ⊢
+  exact h.exists_eq_natCast .univ hfin
+
+/-- A Poisson random measure with σ-finite intensity almost surely gives a random measurable set,
+the section of a measurable set `C ⊆ Ω × X`, a mass which is a natural number or infinite. The null
+event depends on `C`. In contrast to
+`TauCeti.Probability.IsPoissonRandomMeasure.ae_isIntegerValued`, the space `X` need not be countably
+generated. -/
+theorem IsPoissonRandomMeasure.ae_exists_apply_prodMk_preimage_eq_natCast [SigmaFinite Λ]
+    (h : IsPoissonRandomMeasure P N Λ) {C : Set (Ω × X)} (hC : MeasurableSet C) :
+    ∀ᵐ ω ∂P, N ω (Prod.mk ω ⁻¹' C) < ∞ → ∃ n : ℕ, N ω (Prod.mk ω ⁻¹' C) = n := by
+  -- Inside a set of finite intensity all masses are finite, and a monotone class argument applies.
+  have key {A : Set X} (hA : MeasurableSet A) (hfin : Λ A < ∞) :
+      ∀ᵐ ω ∂P, ∃ n : ℕ, (N ω).restrict A (Prod.mk ω ⁻¹' C) = n := by
+    have hNA := h.ae_exists_eq_natCast hA hfin
+    induction C, hC using MeasurableSpace.induction_on_inter generateFrom_prod.symm
+      isPiSystem_prod with
+    | empty => exact .of_forall fun ω ↦ ⟨0, by simp⟩
+    | basic _ hs =>
+      obtain ⟨F, -, B, hB : MeasurableSet B, rfl⟩ := hs
+      filter_upwards [h.ae_exists_eq_natCast (hB.inter hA)
+        ((measure_mono inter_subset_right).trans_lt hfin)] with ω ⟨n, hn⟩
+      by_cases hω : ω ∈ F
+      · exact ⟨n, by rw [mk_preimage_prod_right hω, Measure.restrict_apply hB, hn]⟩
+      · exact ⟨0, by simp [mk_preimage_prod_right_eq_empty hω]⟩
+    | compl s hs ih =>
+      filter_upwards [hNA, ih] with ω ⟨m, hm⟩ ⟨n, hn⟩
+      refine ⟨m - n, ?_⟩
+      rw [preimage_compl, measure_compl (measurable_prodMk_left hs) (by simp [hn]),
+        Measure.restrict_apply_univ, hm, hn, ENNReal.natCast_sub]
+    | iUnion s hd hs ih =>
+      filter_upwards [hNA, ae_all_iff.2 ih] with ω ⟨m, hm⟩ hω
+      have hU : (N ω).restrict A (Prod.mk ω ⁻¹' ⋃ i, s i) =
+          ∑' i, (N ω).restrict A (Prod.mk ω ⁻¹' s i) := by
+        rw [preimage_iUnion]
+        exact measure_iUnion (fun i j hij ↦ (hd hij).preimage _)
+          fun i ↦ measurable_prodMk_left (hs i)
+      rw [hU]
+      refine exists_tsum_eq_natCast hω (hU ▸ (measure_mono (subset_univ _)).trans_lt ?_)
+      simp [hm]
+  -- Cut `X` into countably many pieces of finite intensity.
+  let D := disjointed (spanningSets Λ)
+  have hD (k : ℕ) : MeasurableSet (D k) := .disjointed (measurableSet_spanningSets Λ) k
+  filter_upwards [ae_all_iff.2 fun k ↦ key (hD k) ((measure_mono (disjointed_subset _ k)).trans_lt
+    (measure_spanningSets_lt_top Λ k))] with ω hω hlt
+  have hsum : N ω (Prod.mk ω ⁻¹' C) = ∑' k, (N ω).restrict (D k) (Prod.mk ω ⁻¹' C) := by
+    rw [← Measure.sum_apply _ (measurable_prodMk_left hC),
+      ← Measure.restrict_iUnion (disjoint_disjointed _) hD, iUnion_disjointed,
+      iUnion_spanningSets, Measure.restrict_univ]
+  rw [hsum] at hlt ⊢
+  exact exists_tsum_eq_natCast hω hlt
 
 /-- On a countably generated measurable space, setwise almost-everywhere equality of a random
 measure `M` with a sigma-finite-intensity Poisson random measure `N` upgrades to almost-everywhere

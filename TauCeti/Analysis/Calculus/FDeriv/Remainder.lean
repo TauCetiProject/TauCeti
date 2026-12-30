@@ -70,7 +70,8 @@ For a map `g` whose derivative is `L`-Lipschitz on the whole space the remainder
 globally, with an explicit constant: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b‖²`
 (`LipschitzWith.norm_add_sub_sub_fderiv_le`, the case `α = 1`, `s = univ`), and between two points
 of a convex set on which the derivative is `L`-Lipschitz the remainder is at most `L ‖y - x‖²`
-(`LipschitzOnWith.norm_sub_sub_fderiv_le`). More generally, if
+(`LipschitzOnWith.norm_sub_sub_fderiv_le`), as is the case, for some `L`, for a `C²` map and a
+compact convex set (`ContDiff.exists_norm_sub_sub_fderiv_le`). More generally, if
 `g` is differentiable on the closed ball of radius `‖b‖` about `a` and `‖Dg(a + w) - M‖ ≤ φ ‖w‖`
 for `‖w‖ ≤ ‖b‖`, with `M` continuous linear and `φ` monotone on `[0, ‖b‖]`, then
 `‖g (a + b) - g a - M b‖ ≤ ∫₀^‖b‖ φ` (`TauCeti.norm_add_sub_sub_le_integral`). The case
@@ -370,6 +371,17 @@ theorem LipschitzOnWith.norm_sub_sub_fderiv_le {s : Set E} (hL : LipschitzOnWith
     (fun z hz ↦ (hg z hz).hasFDerivAt.hasFDerivWithinAt) (x := x) (w := y - x)
     (by rw [add_sub_cancel]; exact hs.segment_subset hx hy)
   rwa [add_sub_cancel, NNReal.coe_one, one_add_one_eq_two, Real.rpow_two] at h
+
+/-- On a compact convex set `K`, the first-order Taylor remainder of a `C²` map is at most a
+constant multiple of the squared increment: `‖g y - g x - Dg(x) (y - x)‖ ≤ C ‖y - x‖²` for
+`x, y ∈ K`. -/
+theorem ContDiff.exists_norm_sub_sub_fderiv_le {K : Set E} (hg : ContDiff ℝ 2 g)
+    (hK : IsCompact K) (hKc : Convex ℝ K) :
+    ∃ C : ℝ≥0, ∀ x ∈ K, ∀ y ∈ K, ‖g y - g x - fderiv ℝ g x (y - x)‖ ≤ C * ‖y - x‖ ^ 2 := by
+  have hg' : ContDiff ℝ 1 (fderiv ℝ g) := hg.fderiv_right one_add_one_eq_two.le
+  obtain ⟨C, hC⟩ := hg'.contDiffOn.exists_lipschitzOnWith one_ne_zero hKc hK
+  exact ⟨C, fun x hx y hy ↦
+    hC.norm_sub_sub_fderiv_le (fun z _ ↦ hg.differentiable two_ne_zero z) hKc hx hy⟩
 
 /-- The first-order Taylor remainder of a map whose derivative is `L`-Lipschitz is at most
 `L ‖b‖²`. -/
