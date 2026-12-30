@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+import Mathlib.Algebra.Module.Torsion.Basic
 import TauCeti.GroupTheory.Index.Comap
 
 /-!
@@ -17,8 +18,9 @@ has `|ker g| * |ker f|` elements when counted along `g`, and `|ker f| * |ker g �
 when counted along `f`.
 
 This applies to an endomorphism `f` of a divisible abelian group `M` and to multiplication by an
-integer `n` on the subgroup of the elements of `M` killed by a power of `n`. If `f` has finite
-kernel on this subgroup, then `f` maps it onto itself. For example, on the points of an abelian
+integer `n` on the subgroup of the elements of `M` killed by a power of `n`. If each power of `n`
+kills only finitely many elements of `M`, and `f` has finite kernel on this subgroup, then `f` maps
+it onto itself. For example, on the points of an abelian
 variety over an algebraic closure of a finite field, this shows that Frobenius minus the identity is
 surjective on `n`-power torsion.
 
@@ -56,42 +58,37 @@ theorem AddMonoidHom.exists_apply_eq_of_pow_zsmul_eq_zero {M : Type*} [AddCommGr
     (hf : {x : M | f x = 0 ∧ ∃ i : ℕ, n ^ i • x = 0}.Finite) {j : ℕ}
     (hj : {x : M | n ^ j • x = 0}.Finite) {y : M} (hy : n ^ j • y = 0) :
     ∃ x : M, (∃ i : ℕ, n ^ i • x = 0) ∧ f x = y := by
-  have hnj : Function.Surjective fun x : M ↦ n ^ j • x := by
-    clear hj hy
-    induction j with
-    | zero => exact fun x ↦ ⟨x, (congrArg (· • x) (pow_zero n)).trans (one_smul ℤ x)⟩
-    | succ j ih => simpa only [pow_succ, mul_smul, Function.comp_def] using ih.comp hn
   -- the subgroup `T` of the elements killed by a power of `n`, with the restrictions `f'` of `f`
   -- and `g` of multiplication by `n ^ j`
-  let T : AddSubgroup M :=
-    { carrier := {x | ∃ i : ℕ, n ^ i • x = 0}
-      zero_mem' := ⟨0, smul_zero _⟩
-      add_mem' := by
-        rintro a b ⟨i, hi⟩ ⟨k, hk⟩
-        refine ⟨i + k, ?_⟩
-        rw [smul_add, pow_add, mul_comm, mul_smul, hi, mul_comm, mul_smul, hk, smul_zero,
-          smul_zero, add_zero]
-      neg_mem' := by
-        rintro a ⟨i, hi⟩
-        exact ⟨i, by rw [smul_neg, hi, neg_zero]⟩ }
-  let f' : T →+ T := (f.comp T.subtype).codRestrict T fun ⟨x, i, hi⟩ ↦
-    ⟨i, by simp only [AddMonoidHom.comp_apply, AddSubgroup.subtype_apply, ← map_zsmul, hi,
+  let T : AddSubgroup M := (Submodule.torsion' ℤ M (Submonoid.powers n)).toAddSubgroup
+  have hT {x : M} : x ∈ T ↔ ∃ i : ℕ, n ^ i • x = 0 := by
+    rw [Submodule.mem_toAddSubgroup, Submodule.mem_torsion'_iff, Subtype.exists]
+    simp only [Submonoid.mem_powers_iff, Submonoid.mk_smul, exists_prop, exists_exists_eq_and]
+  let f' : T →+ T := (f.comp T.subtype).codRestrict T fun x ↦ by
+    obtain ⟨i, hi⟩ := hT.1 x.property
+    exact hT.2 ⟨i, by rw [AddMonoidHom.comp_apply, AddSubgroup.subtype_apply, ← map_zsmul, hi,
       map_zero]⟩
   let g : T →+ T := zsmulAddGroupHom (n ^ j)
-  have := hf.to_subtype
-  have : Finite f'.ker := Finite.of_injective
-    (fun x ↦ (⟨x, congrArg Subtype.val x.property, (x : T).property⟩ :
-      {x : M | f x = 0 ∧ ∃ i : ℕ, n ^ i • x = 0}))
-    fun a b hab ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj hab))
-  have := hj.to_subtype
-  have : Finite g.ker := Finite.of_injective
-    (fun x ↦ (⟨x, congrArg Subtype.val x.property⟩ : {x : M | n ^ j • x = 0}))
-    fun a b hab ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj hab))
+  have hf' (x : T) : (f' x : M) = f x := rfl
+  have hg' (x : T) : (g x : M) = n ^ j • (x : M) := rfl
+  have hker {e : T →+ T} {x : T} : x ∈ e.ker ↔ (e x : M) = 0 := by
+    rw [AddMonoidHom.mem_ker, ZeroMemClass.coe_eq_zero]
+  have : Finite f'.ker := by
+    have := hf.to_subtype
+    exact Finite.of_injective (fun x ↦ (⟨x, (hf' x).symm.trans (hker.1 x.property),
+      hT.1 (x : T).property⟩ : {x : M | f x = 0 ∧ ∃ i : ℕ, n ^ i • x = 0}))
+      fun a b hab ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj hab))
+  have : Finite g.ker := by
+    have := hj.to_subtype
+    exact Finite.of_injective (fun x ↦ (⟨x, (hg' x).symm.trans (hker.1 x.property)⟩ :
+      {x : M | n ^ j • x = 0})) fun a b hab ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj hab))
   have hg : Function.Surjective g := by
-    rintro ⟨x, i, hi⟩
-    obtain ⟨z, rfl⟩ := hnj x
-    exact ⟨⟨z, i + j, by rw [pow_add, mul_smul, hi]⟩, rfl⟩
+    intro x
+    obtain ⟨i, hi⟩ := hT.1 x.property
+    obtain ⟨z, hz⟩ := hn.iterate j x
+    replace hz : n ^ j • z = x := (congrFun (smul_iterate n j) z).symm.trans hz
+    exact ⟨⟨z, hT.2 ⟨i + j, by rw [pow_add, mul_smul, hz, hi]⟩⟩, Subtype.ext ((hg' _).trans hz)⟩
   have hcomm : f'.comp g = g.comp f' := AddMonoidHom.ext fun x ↦ map_zsmul f' (n ^ j) x
   obtain ⟨x, hx⟩ := AddMonoidHom.ker_le_range_of_comp_eq_comp hcomm hg
-    (show (⟨y, j, hy⟩ : T) ∈ g.ker from Subtype.ext hy)
-  exact ⟨x, x.property, congrArg Subtype.val hx⟩
+    (hker.2 ((hg' ⟨y, hT.2 ⟨j, hy⟩⟩).trans hy))
+  exact ⟨x, hT.1 x.property, (hf' x).symm.trans (congrArg Subtype.val hx)⟩

@@ -8,7 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Etale
 public import TauCeti.AlgebraicGeometry.GroupScheme.Reduction
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Equalizer
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
 /-!
 # Unramified torsion of an abelian scheme
@@ -25,6 +28,9 @@ order invertible on the base is unramified.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.eq_of_zpow_eq_one_of_comp_eq`: two points killed by
   `n`, with values in a connected `Z`, that agree after composition with some `W ⟶ Z`, `W`
   nonempty, are equal.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.eq_of_specOverMap_comp_zpow_eq_one`: two points with
+  values in a local ring `O` that agree over the residue field, and are killed by `n` over some ring
+  that contains `O`, are equal.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one`: a point
   killed by `n`, with values in a connected `Z`, whose composition with some `W ⟶ Z`, `W` nonempty,
   is killed by an integer prime to `n` is the unit point.
@@ -63,6 +69,42 @@ theorem eq_of_zpow_eq_one_of_comp_eq (hn : IsUnit (n : Γ(S, ⊤))) {Z : Over S}
     {W : Over S} [Nonempty W.left] (q : W ⟶ Z) (hq : q ≫ x = q ≫ y) : x = y := by
   have : Etale (𝟙 A.toOver ^ n).left := A.mulBy_eq_zpow n ▸ A.etale_mulBy_left_of_isUnit hn
   exact GroupScheme.eq_of_zpow_eq_one_of_comp_eq hx hy q hq
+
+/-- **Torsion points of invertible order over a local ring are determined by their reduction.**
+Let `A` be an abelian scheme over `R`, `n` an integer that is a unit in `R`, `O` a local ring over
+`R`, and `M` a ring that contains `O`, for example its fraction field when `O` is a domain. Two
+`O`-valued points of `A` that are killed by `n` over `M` and agree over the residue field of `O` are
+equal. -/
+theorem eq_of_specOverMap_comp_zpow_eq_one {R : Type u} [CommRing R]
+    (A : AbelianScheme (Spec (.of R))) {n : ℤ} (hn : IsUnit (n : R)) {O : Type u} (M : Type u)
+    [CommRing O] [IsLocalRing O] [CommRing M] [Algebra O M] [FaithfulSMul O M] [Algebra R O]
+    [Algebra R M] [IsScalarTower R O M]
+    {x y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O))) ⟶ A.toOver}
+    (hx : (specOverMap (IsScalarTower.toAlgHom R O M) ≫ x) ^ n = 1)
+    (hy : (specOverMap (IsScalarTower.toAlgHom R O M) ≫ y) ^ n = 1)
+    (h : specOverMap (IsScalarTower.toAlgHom R O (IsLocalRing.ResidueField O)) ≫ x =
+      specOverMap (IsScalarTower.toAlgHom R O (IsLocalRing.ResidueField O)) ≫ y) : x = y := by
+  -- a point over `O` that is killed by `n` over `M` is killed by `n`
+  have hpow {z : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O))) ⟶ A.toOver}
+      (hz : (specOverMap (IsScalarTower.toAlgHom R O M) ≫ z) ^ n = 1) : z ^ n = 1 :=
+    A.toOver.specOverMap_comp_injective (FaithfulSMul.algebraMap_injective O M) <| by
+      change _ ≫ z ^ n = _ ≫ 1 -- beta reduction
+      rw [GrpObj.comp_zpow, hz, MonObj.comp_one]
+  -- the spectrum of `O` is connected, since every nonempty closed set contains the closed point
+  have : PreconnectedSpace (PrimeSpectrum O) := preconnectedSpace_iff_clopen.2 fun s hs ↦ by
+    by_cases h : IsLocalRing.closedPoint O ∈ s
+    · exact .inr (congrArg SetLike.coe
+        ((IsLocalRing.closedPoint_mem_iff (U := ⟨s, hs.isOpen⟩)).1 h))
+    · exact .inl (Set.compl_univ_iff.1 (congrArg SetLike.coe
+        ((IsLocalRing.closedPoint_mem_iff (U := ⟨sᶜ, hs.compl.isOpen⟩)).1 h)))
+  -- the underlying spaces are prime spectra, by definition
+  have : PreconnectedSpace (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R O)))).left :=
+    inferInstanceAs (PreconnectedSpace (PrimeSpectrum O))
+  have : Nonempty (Over.mk (Spec.map (CommRingCat.ofHom
+      (algebraMap R (IsLocalRing.ResidueField O))))).left :=
+    inferInstanceAs (Nonempty (PrimeSpectrum (IsLocalRing.ResidueField O)))
+  exact A.eq_of_zpow_eq_one_of_comp_eq ((CommRingCat.isUnit_intCast_ΓSpec_iff (.of R) n).2 hn)
+    (hpow hx) (hpow hy) _ h
 
 /-- **Torsion of coprime orders.** Let `A` be an abelian scheme over `S`, `n` an integer invertible
 on `S`, and `Z` a connected scheme over `S`. A point `x` of `A` with values in `Z` that is killed by

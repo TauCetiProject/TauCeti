@@ -33,8 +33,8 @@ The theorem of Lang on the reduction of `A` is not needed.
 
 ## Main results
 
-* `AbelianVariety.finite_setOf_smul_eq_self_and_pow_zsmul_eq_zero`: only finitely many points in
-  `A(Lˢ)` are fixed by `G_L` and killed by a power of `n`.
+* `AbelianVariety.finite_setOf_smul_eq_self_and_zsmul_eq_zero`: only finitely many points in
+  `A(Lˢ)` are fixed by `G_L` and killed by an integer that is nonzero in the residue field.
 * `AbelianVariety.exists_smul_sub_eq_of_pow_zsmul_eq_zero`: a Frobenius element minus the identity
   is surjective on the points of `A(Lˢ)` killed by a power of `n`.
 * `AbelianVariety.localKummerCondition_eq_unramifiedH1`: the local Kummer condition is the group of
@@ -62,24 +62,24 @@ variable {K : Type u} [Field K] {A B : AbelianVariety K} {L : Type u} [Field L] 
   [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L] {n : ℤ}
 
 /-- **Finiteness of rational torsion prime to the residue characteristic.** Let `A` be an abelian
-variety over `K` whose base change to a nonarchimedean local field `L` has good reduction, and `n`
-an integer that is nonzero in the residue field of `L`. Only finitely many points in `A(Lˢ)` are
-fixed by `G_L` and killed by a power of `n`. -/
-theorem finite_setOf_smul_eq_self_and_pow_zsmul_eq_zero
-    (h : (A.baseChange L).HasGoodModel 𝒪[L]) (hn : (n : 𝓀[L]) ≠ 0) :
+variety over `K` whose base change to a nonarchimedean local field `L` has good reduction. Only
+finitely many points in `A(Lˢ)` are fixed by `G_L` and killed by an integer that is nonzero in the
+residue field of `L`. -/
+theorem finite_setOf_smul_eq_self_and_zsmul_eq_zero (h : (A.baseChange L).HasGoodModel 𝒪[L]) :
     {P : A.PointCoeff L | (∀ g : AbsoluteGaloisGroup L, g • P = P) ∧
-      ∃ j : ℕ, n ^ j • P = 0}.Finite := by
-  have hn' : IsUnit (n : 𝒪[L]) :=
-    (IsLocalRing.residue_ne_zero_iff_isUnit _).1 (by rwa [map_intCast])
-  have hfin := h.finite_setOf_pow_zsmul_eq_zero hn' 𝒪[L] (M := L)
+      ∃ m : ℤ, (m : 𝓀[L]) ≠ 0 ∧ m • P = 0}.Finite := by
+  have hfin := h.finite_setOf_isUnit_zsmul_eq_zero 𝒪[L] (M := L)
   refine (hfin.image fun Q ↦ PointCoeff.baseChangeEquiv A L
     ((A.baseChange L).basePointCoeff L Q)).subset ?_
-  rintro P ⟨hP, j, hj⟩
+  rintro P ⟨hP, m, hm, hmP⟩
   obtain ⟨P, rfl⟩ := (PointCoeff.baseChangeEquiv A L).surjective P
   obtain ⟨Q, rfl⟩ := mem_H0_pointCoeff_iff.1 <| (FixedPoints.mem_addSubgroup _ _ _).2 fun g ↦
     (PointCoeff.baseChangeEquiv A L).injective ((PointCoeff.baseChangeEquiv_smul g P).trans (hP g))
-  refine ⟨Q, ⟨j, basePointCoeff_injective ((PointCoeff.baseChangeEquiv A L).injective ?_)⟩, rfl⟩
-  rw [map_zsmul, map_zsmul, hj, map_zero, map_zero]
+  have hm' : IsUnit (m : 𝒪[L]) :=
+    (IsLocalRing.residue_ne_zero_iff_isUnit _).1 (by rwa [map_intCast])
+  refine ⟨Q, ⟨m, hm', basePointCoeff_injective
+    ((PointCoeff.baseChangeEquiv A L).injective ?_)⟩, rfl⟩
+  rw [map_zsmul, map_zsmul, hmP, map_zero, map_zero]
 
 /-- Inertia fixes the points of `A(Lˢ)` that are killed by a power of `n`, at good reduction and for
 `n` nonzero in the residue field. -/
@@ -108,19 +108,23 @@ theorem exists_smul_sub_eq_of_pow_zsmul_eq_zero (h : (A.baseChange L).HasGoodMod
   have := A.etale_mulBy_of_intCast_ne_zero hnK
   -- a point killed by a power of `n` and fixed by `σ` is fixed by inertia, hence by `G_L`
   have hfix {P : A.PointCoeff L} {i : ℕ} (hP : n ^ i • P = 0)
-      (hσP : absoluteGaloisGroupRestrictEquiv L σ • P - P = 0) (g : AbsoluteGaloisGroup L) :
-      g • P = P :=
-    sub_eq_zero.1 (apply_eq_smul_sub_of_isArithFrobeniusLift 0 hσ
-      (fun g hg ↦ (sub_eq_zero.2 (smul_eq_self_of_pow_zsmul_eq_zero h hn hg hP)).symm)
-      hσP.symm g).symm
+      (hσP : absoluteGaloisGroupRestrictEquiv L σ • P = P) (g : AbsoluteGaloisGroup L) :
+      g • P = P := by
+    have hle := Subgroup.topologicalClosure_minimal _ (sup_le (Subgroup.zpowers_le.2 hσP)
+      fun τ hτ ↦ smul_eq_self_of_pow_zsmul_eq_zero h hn hτ hP)
+      (Subgroup.isClosed_of_isOpen _ (stabilizer_isOpen _ P))
+    rw [hσ.topologicalClosure_zpowers_sup_separableClosureInertiaSubgroup] at hle
+    exact MulAction.mem_stabilizer_iff.1 (hle (Subgroup.mem_top g))
   have := finite_kerCoeff_of_comp_eq_mulBy L (pow_ne_zero j hn0)
     (Category.comp_id (mulBy A (n ^ j)))
   refine AddMonoidHom.exists_apply_eq_of_pow_zsmul_eq_zero (fun P ↦ ?_)
     (DistribSMul.toAddMonoidHom _ (absoluteGaloisGroupRestrictEquiv L σ) - .id _)
-    ((finite_setOf_smul_eq_self_and_pow_zsmul_eq_zero h hn).subset
-      fun P ⟨hP, i, hi⟩ ↦ ⟨hfix hi hP, i, hi⟩) ?_ hQ
+    ((finite_setOf_smul_eq_self_and_zsmul_eq_zero h).subset fun P ⟨hP, i, hi⟩ ↦
+      ⟨hfix hi ?_, n ^ i, by rw [Int.cast_pow]; exact pow_ne_zero i hn, hi⟩) ?_ hQ
   · obtain ⟨Q, hQ⟩ := pointCoeffMap_surjective L (mulBy A n) P
     exact ⟨Q, (pointCoeffMap_mulBy n Q).symm.trans hQ⟩
+  · rwa [sub_apply, DistribSMul.toAddMonoidHom_apply, AddMonoidHom.id_apply,
+      sub_eq_zero] at hP
   · refine (Set.toFinite (Set.range fun P : KerCoeff L (mulBy A (n ^ j)) ↦
       (P : A.PointCoeff L))).subset fun P hP ↦ ⟨⟨P, ?_⟩, rfl⟩
     exact (pointCoeffMap_mulBy _ P).trans hP

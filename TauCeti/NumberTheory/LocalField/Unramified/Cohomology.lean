@@ -694,7 +694,8 @@ theorem eq_zero_of_apply_inertiaSubgroup_eq_zero_of_isArithFrobeniusLift {K : Ty
   · exact hI g hg
 
 /-- **A continuous 1-cocycle that agrees with a coboundary on inertia and at a Frobenius lift is
-that coboundary.** For `m = 0` and the Galois group of the separable closure this is
+that coboundary.** The group here is the Galois group of the separable closure. The case `m = 0` for
+`Field.absoluteGaloisGroup K`, the automorphism group of the algebraic closure, is
 `eq_zero_of_apply_inertiaSubgroup_eq_zero_of_isArithFrobeniusLift`. -/
 theorem apply_eq_smul_sub_of_isArithFrobeniusLift {K : Type u} [Field K] [ValuativeRel K]
     [TopologicalSpace K] [IsNonarchimedeanLocalField K] {M : Type v} [AddCommGroup M]
@@ -707,13 +708,10 @@ theorem apply_eq_smul_sub_of_isArithFrobeniusLift {K : Type u} [Field K] [Valuat
     (hσm : (c : AbsoluteGaloisGroup K → M) (absoluteGaloisGroupRestrictEquiv K σ) =
       absoluteGaloisGroupRestrictEquiv K σ • m - m) (g : AbsoluteGaloisGroup K) :
     (c : AbsoluteGaloisGroup K → M) g = g • m - m := by
-  let e := absoluteGaloisGroupRestrictEquiv K
-  have htop : (Subgroup.closure ({e σ} ∪ (separableClosureInertiaSubgroup K : Set _))
-      ).topologicalClosure = ⊤ := by
+  have htop : (Subgroup.closure ({absoluteGaloisGroupRestrictEquiv K σ} ∪
+      (separableClosureInertiaSubgroup K : Set _))).topologicalClosure = ⊤ := by
     rw [Subgroup.closure_union, ← Subgroup.zpowers_eq_closure, Subgroup.closure_eq]
-    have h := DenseRange.topologicalClosure_map_subgroup (f := e.toMonoidHom)
-      e.continuous e.surjective.denseRange hσ.topologicalClosure_zpowers_sup_inertiaSubgroup
-    rwa [Subgroup.map_sup, MonoidHom.map_zpowers, ← separableClosureInertiaSubgroup_def] at h
+    exact hσ.topologicalClosure_zpowers_sup_separableClosureInertiaSubgroup
   have h := eq_of_mem_Z1_of_eqOn_of_topologicalClosure_closure_eq_top c.property
     (B1_le_Z1 _ _ (d0_mem_B1 m)) htop <| by
       rintro g (rfl | hg)
