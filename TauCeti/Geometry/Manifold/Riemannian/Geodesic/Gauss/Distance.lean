@@ -59,14 +59,17 @@ In the namespace `TauCeti.Manifold.IsNormalDomain`:
   at distance less than the radius.
 * `isCompact_closedEBall` and `isCompact_closedBall`: a closed metric ball whose tangent ball
   lies in a normal domain is compact, without any completeness assumption.
-* `contMDiffOn_toReal_edist_sq` and `contMDiffOn_dist_sq`: the squared distance from the centre is
-  smooth on a metric normal ball.
+* `contMDiffOn_toReal_edist_sq`, `contMDiffAt_toReal_edist_sq` and `contMDiffOn_dist_sq`: the
+  squared distance from the centre is smooth on a metric normal ball.
+* `contMDiffAt_toReal_edist`: the extended distance from the centre, read as a real number, is
+  smooth at each noncentral point of a normal ball.
 * `mvfderiv_norm_riemannianLog_sq_riemannianExp_apply`, `mvfderiv_norm_riemannianLog_sq_apply`,
   `mgradient_norm_riemannianLog_sq`, `mvfderiv_toReal_edist_sq_apply`,
   `mgradient_toReal_edist_sq`, `mvfderiv_dist_sq_apply`, and `mgradient_dist_sq`: the differential
   and gradient of the squared distance at a point `q` in a normal ball about `p` are expressed via
   the reversed logarithm `-2 • log_q p`.
-* `contMDiffOn_dist` and `contMDiffAt_dist`: the distance is smooth off the centre.
+* `contMDiffOn_dist` and `contMDiffAt_dist`: the distance from the centre is smooth on a metric
+  normal ball away from its centre.
 * `mvfderiv_dist_sq_riemannianExp`: the squared-distance differential is dual to twice the
   radial velocity.
 * `mgradient_dist_riemannianExp`: the distance gradient is the unit radial velocity.
@@ -455,6 +458,22 @@ theorem contMDiffOn_toReal_edist_sq (h : IsNormalDomain I M p U) (hU : Metric.ba
     (h.contMDiffOn_riemannianLog.mono hsub)).congr fun q hq ↦ ?_
   simp only [Function.comp_apply, h.toReal_edist_eq_norm_riemannianLog_of_mem_eball hU hq]
 
+/-- The squared distance from the centre is smooth at each point of a normal ball. -/
+theorem contMDiffAt_toReal_edist_sq (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hq : q ∈ eball p (ENNReal.ofReal r)) :
+    ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ (edist p y).toReal ^ 2) q :=
+  (h.contMDiffOn_toReal_edist_sq hU).contMDiffAt (isOpen_eball.mem_nhds hq)
+
+/-- The distance from the centre is smooth at each noncentral point of a normal ball. -/
+theorem contMDiffAt_toReal_edist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)
+    (hq : q ∈ eball p (ENNReal.ofReal r)) (hne : q ≠ p) :
+    ContMDiffAt I 𝓘(ℝ) ∞ (fun y ↦ (edist p y).toReal) q := by
+  have hpos : 0 < (edist p q).toReal :=
+    ENNReal.toReal_pos (edist_pos.2 hne.symm).ne' (mem_eball'.1 hq).ne_top
+  have hsq := h.contMDiffAt_toReal_edist_sq hU hq
+  have := (Real.contDiffAt_sqrt (n := ∞) (pow_pos hpos 2).ne').contMDiffAt.comp q hsq
+  exact this.congr_of_eventuallyEq (.of_forall fun y ↦ (Real.sqrt_sq ENNReal.toReal_nonneg).symm)
+
 /-- **Differential of the squared Riemannian distance.** If the open tangent ball of radius `r`
 lies in normal domains `U` at `p` and `V` at `q`, and `edist p q < ENNReal.ofReal r`, then the
 differential of `x ↦ (edist p x).toReal ^ 2` at `q` is `-2 * ⟪log_q p, ·⟫`. -/
@@ -682,19 +701,9 @@ namespace IsNormalDomain
 theorem contMDiffOn_dist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U) :
     ContMDiffOn I 𝓘(ℝ) ∞ (fun x ↦ dist p x) (Metric.ball p r \ {p}) := by
   intro q hq
-  have hq' : q ∈ riemannianExp I M p '' U := by
-    apply image_mono hU
-    rw [h.image_riemannianExp_ball_eq_ball hU]
-    exact hq.1
-  have hlog := h.contMDiffOn_riemannianLog.contMDiffAt (h.isOpen_image.mem_nhds hq')
-  have hzero : riemannianLog I M p U q ≠ 0 := by
-    apply norm_ne_zero_iff.1
-    rw [← h.dist_eq_norm_riemannianLog_of_mem_ball hU hq.1]
-    exact dist_ne_zero.2 (Ne.symm hq.2)
-  apply ContMDiffAt.contMDiffWithinAt
-  apply ((contDiffAt_norm ℝ hzero).contMDiffAt.comp q hlog).congr_of_eventuallyEq
-  filter_upwards [isOpen_ball.mem_nhds hq.1] with x hx
-  exact h.dist_eq_norm_riemannianLog_of_mem_ball hU hx
+  simp only [dist_edist]
+  have hq' : q ∈ eball p (ENNReal.ofReal r) := by rw [Metric.eball_ofReal]; exact hq.1
+  exact (h.contMDiffAt_toReal_edist hU hq' hq.2).contMDiffWithinAt
 
 /-- The distance from the centre is smooth at each noncentral point of a metric normal ball. -/
 theorem contMDiffAt_dist (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U)

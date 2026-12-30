@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
+import TauCeti.Algebra.Bialgebra.Hom.Descend
 
 /-!
 # Base change of a cocharacter
@@ -31,7 +32,10 @@ Conversely, if `K → S` is injective and the Laurent polynomials `l (1 ⊗ h)` 
 `Spec (K ⊗[R] H)` (`BialgHom.exists_baseChangeCocharacter_comp_eq`), which is unique
 (`BialgHom.baseChangeCocharacter_tower_injective`). The base change from `K` to `S` is compatible
 with automorphisms of `K` that extend to `S`, for the action described next
-(`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`).
+(`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`). For an injective scalar extension
+`R → S`, a cocharacter over `S` of a closed subgroup is the base change of one over `R` as soon as
+its composite with the inclusion is a base change
+(`BialgHom.exists_baseChangeCocharacter_eq_of_surjective`).
 
 An automorphism `σ` of `S` over `R` acts on the cocharacters of `Spec (S ⊗[R] H)` through the
 coefficients of the Laurent polynomials (`BialgHom.scalarConjCocharacter`). This is an action
@@ -129,6 +133,25 @@ theorem exists_baseChangeCocharacter_comp_eq {K : Type*} [CommSemiring K] [Algeb
   refine ⟨ofBaseChange hK f' F hF, ?_⟩
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
   simp [f', hf]
+
+variable {S} in
+/-- **Descent of a cocharacter along a closed immersion.** Let `f` be a surjective homomorphism of
+bialgebras and let `R → S` be injective. If the composite of a cocharacter `l` over `S` with `f`
+is the base change of a cocharacter over `R`, then so is `l`. -/
+theorem exists_baseChangeCocharacter_eq_of_surjective {H' : Type*} [Semiring H'] [Bialgebra R H']
+    (hS : Function.Injective (algebraMap R S)) {f : H' →ₐc[R] H} (hf : Function.Surjective f)
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) (l' : H' →ₐc[R] LaurentPolynomial R)
+    (h : l'.baseChangeCocharacter S =
+      l.comp (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) f)) :
+    ∃ l₀ : H →ₐc[R] LaurentPolynomial R, l₀.baseChangeCocharacter S = l := by
+  have key (a : H') : AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R S) (l' a) = l (1 ⊗ₜ f a) := by
+    simpa using DFunLike.congr_fun h (1 ⊗ₜ a)
+  have hinj : Function.Injective (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R S)) :=
+    AddMonoidAlgebra.map_injective _ hS
+  refine ⟨f.descend hf l' fun a b hab ↦ hinj (by rw [key, key, hab]), ?_⟩
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  obtain ⟨a, rfl⟩ := hf x
+  simpa using key a
 
 variable {S} in
 /-- If `K → S` is injective, a cocharacter of `Spec (K ⊗[R] H)` is determined by its base

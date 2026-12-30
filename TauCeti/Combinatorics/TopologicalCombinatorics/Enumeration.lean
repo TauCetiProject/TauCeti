@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
+import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Data.Fin.Tuple.Spacing
 import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
-# Counting Kuhn cells
+# Counting Kuhn cells and grid points
 
 The `N`-th staircase subdivision of the `n`-simplex has `N ^ n` cells. In cumulative
 coordinates, a cell is a weakly increasing vector in `[0, N)` together with a step order
@@ -20,6 +21,9 @@ the cumulative coordinates and the step order, proving `card_kuhnCells`.
 
 The membership criterion `mem_kuhnCells_iff_prefixSum` also tests whether a proposed
 staircase extension of a face stays inside the simplex.
+
+The grid itself has `(N + n).choose n` points (`card_simplexGrid`): they are the ways to write `N`
+as an ordered sum of `n + 1` natural numbers.
 
 The subdivision is due to H. W. Kuhn, *Some combinatorial lemmas in topology* (1960).
 The counting argument is adapted from the unmerged TauCetiProject/TauCeti#56844, using
@@ -108,5 +112,21 @@ private theorem kuhnCellOfWord_kuhnCellWord {n N : ℕ}
         (fun _ ↦ kuhnCellWord_mem) (fun _ ↦ kuhnCellOfWord_mem)
         (fun _ ↦ kuhnCellOfWord_kuhnCellWord) (fun f _ ↦ kuhnCellWord_kuhnCellOfWord N f)
     _ = N ^ n := by simp
+
+/-- The grid of the `N`-th subdivision of the `n`-simplex has `(N + n).choose n` points. -/
+@[simp] theorem card_simplexGrid (n N : ℕ) : (simplexGrid n N).card = (N + n).choose n := by
+  -- the grid points are the functions `Fin (n + 1) → ℕ` with sum `N`, cast to `ℤ`
+  have h : simplexGrid n N = (piAntidiag univ N).image fun f => ((↑) : ℕ → ℤ) ∘ f := by
+    ext x
+    simp only [mem_simplexGrid, mem_image, mem_piAntidiag, mem_univ, implies_true, and_true]
+    constructor
+    · rintro ⟨hx, hsum⟩
+      lift x to Fin (n + 1) → ℕ using hx
+      exact ⟨x, by simpa [← Nat.cast_sum] using hsum, rfl⟩
+    · rintro ⟨f, rfl, rfl⟩
+      simp
+  rw [h, card_image_of_injective _ (Nat.cast_injective (R := ℤ)).comp_left,
+    card_piAntidiag_nat_eq_choose, card_fin, Nat.add_right_comm, Nat.add_sub_cancel, Nat.add_comm n,
+    Nat.choose_symm_add]
 
 end TauCeti.TopologicalCombinatorics
