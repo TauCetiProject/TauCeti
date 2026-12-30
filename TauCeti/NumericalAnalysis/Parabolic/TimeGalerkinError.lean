@@ -159,7 +159,7 @@ private theorem isDGReferenceErrorBound_zero (m : ℕ) : IsDGReferenceErrorBound
 /-- Rescaling a step `[a, a + k]` to the unit interval: if `u' + λ u = g` on `[a, a + k]`, then
 `v(t) = u(a + k t)` solves `v' + kλ v = k g(a + k t)` on `[0, 1]`. -/
 private theorem deriv_comp_add_mul_add_mul_eq {u g : ℝ → ℝ} (hu : Differentiable ℝ u)
-    {a k lam : ℝ} (hk : 0 < k) (heq : ∀ t ∈ Icc a (a + k), deriv u t + lam * u t = g t) :
+    {a k lam : ℝ} (hk : 0 ≤ k) (heq : ∀ t ∈ Icc a (a + k), deriv u t + lam * u t = g t) :
     ∀ t ∈ Icc (0 : ℝ) 1, deriv (fun s ↦ u (a + k * s)) t + (k * lam) * u (a + k * t) =
       k * g (a + k * t) := by
   intro t ht
@@ -227,15 +227,13 @@ private theorem iteratedDeriv_inner_left {n : ℕ} {u : ℝ → S} (hu : ContDif
   simpa only [Function.comp_def, innerSL_apply_apply] using
     (innerSL ℝ ψ).iteratedDeriv_comp_left hu.contDiffAt (i := j) (by exact_mod_cast hj)
 
-/-- In a left eigenmode `ψ` of `A` with eigenvalue `λ`, the coordinate `⟪ψ, u⟫` of a `C^n`
-curve, `n ≥ 1`, with `u' + A u = f` at `t` satisfies `w' + λ w = ⟪ψ, f⟫` at `t`. -/
-private theorem deriv_inner_add_mul_eq {n : ℕ} {u f : ℝ → S} (hu : ContDiff ℝ n u)
-    (hn : 1 ≤ n) (hmode : ∀ y, ⟪ψ, A y⟫_ℝ = lam * ⟪ψ, y⟫_ℝ) {t : ℝ}
-    (h : deriv u t + A (u t) = f t) :
+/-- In a left eigenmode `ψ` of `A` with eigenvalue `λ`, the coordinate `⟪ψ, u⟫` of a curve `u`
+differentiable at `t` with `u' + A u = f` at `t` satisfies `w' + λ w = ⟪ψ, f⟫` at `t`. -/
+private theorem deriv_inner_add_mul_eq {u f : ℝ → S} {t : ℝ} (hu : DifferentiableAt ℝ u t)
+    (hmode : ∀ y, ⟪ψ, A y⟫_ℝ = lam * ⟪ψ, y⟫_ℝ) (h : deriv u t + A (u t) = f t) :
     deriv (fun s ↦ ⟪ψ, u s⟫_ℝ) t + lam * ⟪ψ, u t⟫_ℝ = ⟪ψ, f t⟫_ℝ := by
-  have hd := iteratedDeriv_inner_left hu ψ hn t
-  simp only [iteratedDeriv_one] at hd
-  rw [hd, ← hmode, ← inner_add_right, h]
+  rw [((hasDerivAt_const t ψ).inner ℝ hu.hasDerivAt).deriv, inner_zero_left, add_zero, ← hmode,
+    ← inner_add_right, h]
 
 /-- The vectors of the orthonormal eigenbasis of a symmetric operator are left eigenmodes:
 `⟪bᵢ, A y⟫ = λᵢ ⟪bᵢ, y⟫`. -/
@@ -273,7 +271,8 @@ private theorem exists_dgStep_sq_inner_error_le_of_reference (m r : ℕ) {B : �
   have hv' : ContDiff ℝ 1 v := hv.of_le (by exact_mod_cast Nat.succ_pos m)
   have heq' : ∀ t ∈ Icc (0 : ℝ) 1, deriv v t + (k * lam) * v t =
       k * ⟪ψ, f (a + k * t)⟫_ℝ :=
-    deriv_comp_add_mul_add_mul_eq (hu.differentiable (by exact_mod_cast Nat.succ_ne_zero m)) hk heq
+    deriv_comp_add_mul_add_mul_eq (hu.differentiable (by exact_mod_cast Nat.succ_ne_zero m)) hk.le
+      heq
   have h := hc.sq_inner_sub_le_of_reference hbound hmode (mul_nonneg hk.le hlam) hv' heq'
   have hp := mul_le_mul_of_nonneg_left (hproj v hv)
     (mul_nonneg hB (pow_nonneg (mul_nonneg hk.le hlam) (r + 1)))
@@ -331,7 +330,8 @@ private theorem exists_dgNodal_sq_inner_error_le_of_reference (m r : ℕ) {B : �
   let w := fun t : ℝ ↦ ⟪ψ, u t⟫_ℝ
   have hw : ContDiff ℝ (m + 1 : ℕ) w := ContDiff.inner ℝ contDiff_const hu
   have heq' : ∀ t, 0 ≤ t → deriv w t + lam * w t = ⟪ψ, f t⟫_ℝ := fun t ht ↦
-    deriv_inner_add_mul_eq hu (Nat.le_add_left 1 m) hmode (heq t ht)
+    deriv_inner_add_mul_eq ((hu.differentiable (by exact_mod_cast Nat.succ_ne_zero m)) t) hmode
+      (heq t ht)
   have hbound (n : ℕ) :
       (⟪ψ, dgNodal x c n⟫_ℝ - w (n * k)) ^ 2 ≤ (⟪ψ, x⟫_ℝ - w 0) ^ 2 +
         C * k ^ (2 * (m + 1) + r) * lam ^ (r + 1) * ∫ t in (0 : ℝ)..(n * k),
@@ -525,7 +525,8 @@ theorem exists_sq_inner_dgPoly_sub_le (m : ℕ) :
   have hv : ContDiff ℝ (m + 1 : ℕ) v := hu.comp (by fun_prop)
   have heq' : ∀ t ∈ Icc (0 : ℝ) 1, deriv v t + (k * lam) * v t =
       k * ⟪ψ, f (a + k * t)⟫_ℝ :=
-    deriv_comp_add_mul_add_mul_eq (hu.differentiable (by exact_mod_cast Nat.succ_ne_zero m)) hk heq
+    deriv_comp_add_mul_add_mul_eq (hu.differentiable (by exact_mod_cast Nat.succ_ne_zero m)) hk.le
+      heq
   let P : degreeLT ℝ (m + 1) := (degreeLTEquiv ℝ (m + 1)).symm (fun i ↦ ⟪ψ, c i⟫_ℝ)
   have h := hscalar (mul_nonneg hk.le hlam) hv P
     (fun p hp ↦ hc.dgHeatForm_inner_eq hmode heq' hp) τ hτ
@@ -571,7 +572,8 @@ theorem exists_norm_dgPoly_sub_sq_le (q : ℕ) :
         k ^ (2 * m + 1) * ∫ t in a..(a + k), ⟪b i, iteratedDeriv (m + 1) u t⟫_ℝ ^ 2) := by
     have h := hmodeBound S A (b i) _ (eigenvalues_nonneg hA hpos i)
       (inner_eigenvectorBasis_apply hA i) a k hk f _ (ContDiff.inner ℝ contDiff_const hu)
-      (fun t ht ↦ deriv_inner_add_mul_eq hu (Nat.le_add_left 1 m)
+      (fun t ht ↦ deriv_inner_add_mul_eq
+        ((hu.differentiable (by exact_mod_cast Nat.succ_ne_zero m)) t)
         (inner_eigenvectorBasis_apply hA i) (heq t ht)) x c hc τ hτ
     simpa only [iteratedDeriv_inner_left hu _ le_rfl, inner_sub_right] using h
   have hsum (y : S) : ‖y‖ ^ 2 = ∑ i, ⟪b i, y⟫_ℝ ^ 2 := (b.sum_sq_inner_right y).symm
