@@ -7,6 +7,9 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Points
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Data.ENat.Lattice
+import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
 /-!
 # The dimension of a functor on perfect algebras
@@ -36,6 +39,8 @@ points, such as universal homeomorphisms.
 
 ## Main results
 
+* `TauCeti.FunctorOfPoints.Perfect.pointSet.exists_isAlgClosed_mk_eq_toENat_trdeg_eq`: every point
+  is defined over an algebraically closed field with the transcendence degree of the point.
 * `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.dimension_le`: the dimension is monotone
   for fieldwise embeddings.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_iSup` and
@@ -43,7 +48,9 @@ points, such as universal homeomorphisms.
   supremum of the dimensions of the members of a covering or stratification.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_of_equiv`: the dimension only depends on the points
   over perfect fields; `TauCeti.FunctorOfPoints.Perfect.dimension_eq_of_bijective` is the case of a
-  natural map which is bijective on these points.
+  natural map which is bijective on these points, and
+  `TauCeti.FunctorOfPoints.Perfect.dimension_eq_dimension_toFunctor_of_bijOn` and
+  `TauCeti.FunctorOfPoints.Perfect.dimension_toFunctor_eq_of_bijOn` are versions for subfunctors.
 
 ## References
 
@@ -62,6 +69,19 @@ universe v v' w u
 namespace TauCeti.FunctorOfPoints.Perfect
 
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k]
+
+omit [Fact p.Prime] in
+/-- For a perfect extension field `T` of `K`, the transcendence degree over `k` is the sum of the
+transcendence degrees of `K` over `k` and of `T` over `K`. -/
+theorem trdeg_perfectRestrictScalars_obj {K : Type w} [Field K] [Algebra k K]
+    {T : PerfectFpAlgCat.{w} p K} (hT : IsField T.obj) :
+    Algebra.trdeg k ((perfectRestrictScalars (algebraMap k K)).obj T).obj =
+      Algebra.trdeg k K + Algebra.trdeg K T.obj := by
+  let := hT.toField
+  -- The restriction of `T` to `k` has the underlying ring `T` and this algebra structure.
+  let : Algebra k T.obj := Algebra.compHom _ (algebraMap k K)
+  have : IsScalarTower k K T.obj := .of_algebraMap_eq' rfl
+  exact (trdeg_add_eq k K (A := T.obj)).symm
 
 /-! ### The transcendence degree of a point -/
 
@@ -108,6 +128,22 @@ theorem exists_mk_eq_toENat_trdeg_eq (x : pointSet F) :
   refine ⟨K, hK, y, hy, le_antisymm (le_trdeg_iff.2 fun L hL z hz ↦ ?_) (hy ▸ trdeg_mk_le hK y)⟩
   exact h.trans_le (iInf_le _ (⟨⟨L, z⟩, hL, hz⟩ : ι))
 
+/-- Every point is defined over an algebraically closed field whose transcendence degree is that of
+the point. -/
+theorem exists_isAlgClosed_mk_eq_toENat_trdeg_eq (x : pointSet F) :
+    ∃ (K : Type w) (_ : Field K) (_ : IsAlgClosed K) (_ : Algebra k K)
+      (hK : CommAlgCat.isPerfectFpAlgebra p (of k K)) (y : F.obj ⟨of k K, hK⟩),
+      mk (Field.toIsField K) y = x ∧ (Algebra.trdeg k K).toENat = x.trdeg := by
+  obtain ⟨K, hK, y, rfl, h⟩ := x.exists_mk_eq_toENat_trdeg_eq
+  obtain ⟨K, _, _, _, _, hK', rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
+  let Ω := AlgebraicClosure K
+  let E : PerfectFpAlgCat.{w} p k :=
+    ⟨of k Ω, CommAlgCat.isPerfectFpAlgebra_iff.2 ⟨inferInstance, CharP.cast_eq_zero Ω p⟩⟩
+  let i : (⟨of k K, hK'⟩ : PerfectFpAlgCat.{w} p k) ⟶ E :=
+    ObjectProperty.homMk (ofHom (IsScalarTower.toAlgHom k K Ω))
+  exact ⟨Ω, inferInstance, inferInstance, inferInstance, E.property, F.map i y,
+    pointSet.mk_map hK _ i y, by rw [← h, ← trdeg_eq_of_isAlgebraic_top (S := K)]⟩
+
 /-- Natural maps do not increase the transcendence degree of points. -/
 theorem trdeg_map_le (f : G ⟶ F) (x : pointSet G) : (map f x).trdeg ≤ x.trdeg :=
   le_trdeg_iff.2 fun K hK y hy ↦ by
@@ -140,6 +176,12 @@ most `d`. -/
 theorem dimension_le_iff {d : WithBot ℕ∞} :
     dimension F ≤ d ↔ ∀ x : pointSet F, (x.trdeg : WithBot ℕ∞) ≤ d :=
   iSup_le_iff
+
+/-- The sum of `a` and the dimension of `F` is at most `d` exactly when this holds for the sum of
+`a` and the transcendence degree of every point of `F`. -/
+theorem add_dimension_le_iff {a d : WithBot ℕ∞} :
+    a + dimension F ≤ d ↔ ∀ x : pointSet F, a + x.trdeg ≤ d := by
+  rw [dimension, WithBot.add_iSup_enat, iSup_le_iff]
 
 /-- The transcendence degree of a point is at most the dimension. -/
 theorem trdeg_le_dimension (x : pointSet F) : (x.trdeg : WithBot ℕ∞) ≤ dimension F :=
@@ -232,6 +274,28 @@ theorem dimension_eq_of_bijective (f : G ⟶ F)
     dimension G = dimension F :=
   dimension_eq_of_equiv (fun K hK ↦ .ofBijective _ (hf K hK)) fun _ _ _ _ φ x ↦
     NatTrans.naturality_apply f φ x
+
+/-- If a natural map `f : G ⟶ F` is, over every perfect field, a bijection onto the points of a
+subfunctor `T` of `F`, then `G` and `T` have the same dimension. The map `f` need not take values in
+`T` over other rings. -/
+theorem dimension_eq_dimension_toFunctor_of_bijOn {T : Subfunctor F} (f : G ⟶ F)
+    (hf : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj →
+      Set.BijOn (f.app K) Set.univ (T.obj K)) : dimension G = dimension T.toFunctor :=
+  let e (K) (hK) : G.obj K ≃ T.toFunctor.obj K := (Equiv.Set.univ _).symm.trans (hf K hK).equiv
+  have he (K hK) (x : G.obj K) : (e K hK x).val = f.app K x := rfl
+  dimension_eq_of_equiv e fun K L hK hL φ x ↦ Subtype.ext <|
+    (he L hL _).trans <| (NatTrans.naturality_apply f φ x).trans
+      (congrArg (F.map φ) (he K hK x).symm)
+
+/-- If a natural map `f : G ⟶ F` restricts, over every perfect field, to a bijection between the
+points of the subfunctors `S` of `G` and `T` of `F`, then `S` and `T` have the same dimension. The
+map `f` need not send `S` to `T` over other rings. -/
+theorem dimension_toFunctor_eq_of_bijOn {S : Subfunctor G} {T : Subfunctor F} (f : G ⟶ F)
+    (hf : ∀ K : PerfectFpAlgCat.{w} p k, IsField K.obj →
+      Set.BijOn (f.app K) (S.obj K) (T.obj K)) : dimension S.toFunctor = dimension T.toFunctor :=
+  dimension_eq_dimension_toFunctor_of_bijOn (S.ι ≫ f) fun K hK ↦
+    (hf K hK).comp ⟨fun x _ ↦ x.property, Subtype.val_injective.injOn,
+      fun x hx ↦ ⟨⟨x, hx⟩, trivial, rfl⟩⟩
 
 /-- Isomorphic functors have the same dimension. -/
 theorem dimension_congr (e : F ≅ G) : dimension F = dimension G :=

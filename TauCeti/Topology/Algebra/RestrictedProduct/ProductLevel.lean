@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.Principal
-import TauCeti.Topology.Algebra.RestrictedProduct.ContinuousRng
 import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
 
 /-!
@@ -84,17 +83,7 @@ theorem mem_of_forall_mulSingle_mem [DecidableEq ι]
     | @insert i S hi ih =>
       rw [RestrictedProduct.mulIndicator_insert x hi]
       exact U.mul_mem (hx i) ih
-  have ht : Tendsto (fun S : Finset ι ↦ x.mulIndicator S) atTop (𝓝 x) := by
-    refine (tendsto_restrictedProduct_iff_of_eventually_mem
-      (le_principal_iff.mpr x.eventually) (.of_forall fun S i hi ↦ ?_)).mpr ?_
-    · rw [RestrictedProduct.mulIndicator_apply]
-      split_ifs
-      exacts [hi, (B i).one_mem]
-    · intro i
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_ge_atTop ({i} : Finset ι)] with S hS
-      simp [hS (Finset.mem_singleton_self i)]
-  exact hU.mem_of_tendsto ht (.of_forall hf)
+  exact hU.mem_of_tendsto (RestrictedProduct.tendsto_mulIndicator_atTop x) (.of_forall hf)
 
 /-- Openness of a subgroup forces it to contain the reference subgroup supported at one index
 for all but finitely many indices. -/

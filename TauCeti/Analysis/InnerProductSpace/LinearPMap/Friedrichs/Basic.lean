@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
@@ -540,7 +539,8 @@ theorem IsSymmetricBoundedBelow.deficiencySubspace_eq_bot_of_isSelfAdjoint_closu
     S.deficiencySubspace (c : 𝕜) = ⊥ := by
   have hdense : Dense (S.domain : Set E) := S.closureHasCore.dense h.dense_domain
   refine (Submodule.eq_bot_iff _).2 fun w hw ↦ ?_
-  rw [mem_deficiencySubspace_iff_adjoint hdense, adjoint_eq_closure_of_isSelfAdjoint_closure h,
+  rw [mem_deficiencySubspace_iff_adjoint hdense,
+    (h.hasCore_domain_iff_adjoint_eq S.le_closure hdense).1 S.closureHasCore,
     ← friedrichsExtension_eq_closure hS hdense h] at hw
   obtain ⟨hw, hval⟩ := hw
   have hle := mul_norm_sq_le_re_inner_friedrichsExtension hS hdense ⟨w, hw⟩

@@ -89,6 +89,9 @@ base ring is an arbitrary commutative ring.
   fields kill the vacuum.
 * `TauCeti.CurrentAlgebra.eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem`: the
   vacuum generates the vacuum module under the modes of the current fields.
+* `TauCeti.CurrentAlgebra.vacuumModule_induction`: the resulting induction principle.
+* `TauCeti.CurrentAlgebra.vacuumModule_linearMap_ext`: `R`-linear maps out of `V` which intertwine
+  the modes with the same operators agree once they agree on the vacuum.
 * `TauCeti.CurrentAlgebra.ncoeff_zero_currentField_ncoeff_currentField_vacuum`,
   `TauCeti.CurrentAlgebra.ncoeff_one_currentField_ncoeff_currentField_vacuum` and
   `TauCeti.CurrentAlgebra.ncoeff_currentField_ncoeff_currentField_vacuum_eq_zero_of_two_le`: the
@@ -241,8 +244,7 @@ completed enveloping algebra `Û` acts on it via `TauCeti.ModuleTower.limSmul`. 
 theorem smoothModules_natCast_vacuumModule :
     smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n)
       (ModuleCat.of UK (VacuumModule Φ hΦ hΦs a)) :=
-  (smoothModules_orderLeftIdeal_natCast Φ hΦ hΦs a).symm ▸
-    smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a 0
+  smoothModules_natCast_quotient_orderLeftIdeal Φ hΦ hΦs a 0
 
 /-- **The vacuum axiom for current fields.** The nonnegative modes `J^x[[n]] = xₙ` of the current
 field of `x` on the vacuum module kill the vacuum, so `J^x(z)|0⟩` is a power series in `z`. -/
@@ -272,6 +274,38 @@ theorem eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem
   obtain ⟨u, rfl⟩ := exists_smul_vacuum_eq v
   exact smul_mem_of_forall_ncoeff_currentField_apply_mem
     (smoothModules_quotient_orderLeftIdeal Φ hΦ hΦs a 0) hW u hvac
+
+variable {Φ hΦ hΦs a} in
+/-- **Induction on the vacuum module.** A property of vectors which is stable under sums and scalar
+multiples holds for every vector if it holds for `|0⟩` and is inherited from `v` by every
+`xₙ v = J^x[[n]] v`. -/
+@[elab_as_elim]
+theorem vacuumModule_induction {p : VacuumModule Φ hΦ hΦs a → Prop}
+    (vacuum : p (vacuum Φ hΦ hΦs a))
+    (ncoeff_apply : ∀ (x : L) (n : ℤ) v, p v → p (((J x)[[n]]) v))
+    (add : ∀ v w, p v → p w → p (v + w)) (smul : ∀ (r : R) v, p v → p (r • v))
+    (v : VacuumModule Φ hΦ hΦs a) : p v :=
+  let W : Submodule R (VacuumModule Φ hΦ hΦs a) :=
+    { carrier := {v | p v}
+      zero_mem' := by simpa using smul 0 _ vacuum
+      add_mem' := add _ _
+      smul_mem' := fun r _ ↦ smul r _ }
+  have hW : W = ⊤ := eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem vacuum
+    ncoeff_apply
+  (hW ▸ Submodule.mem_top : v ∈ W)
+
+variable {Φ hΦ hΦs a} in
+/-- **Linear maps out of the vacuum module are determined by the modes.** Two `R`-linear maps
+`V → W` which agree on `|0⟩` and intertwine the modes `xₙ = J^x[[n]]` with the same operators
+`ρ n x` are equal. No relation between the operators is needed. -/
+theorem vacuumModule_linearMap_ext {W : Type*} [AddCommGroup W] [Module R W]
+    {f g : VacuumModule Φ hΦ hΦs a →ₗ[R] W} {ρ : ℤ → L → Module.End R W}
+    (h₀ : f (vacuum Φ hΦ hΦs a) = g (vacuum Φ hΦ hΦs a))
+    (hf : ∀ (x : L) (n : ℤ) (v : VacuumModule Φ hΦ hΦs a), f (((J x)[[n]]) v) = ρ n x (f v))
+    (hg : ∀ (x : L) (n : ℤ) (v : VacuumModule Φ hΦ hΦs a), g (((J x)[[n]]) v) = ρ n x (g v)) :
+    f = g :=
+  LinearMap.eqLocus_eq_top.1 <| eq_top_of_vacuum_mem_of_forall_ncoeff_currentField_apply_mem h₀
+    fun x n v hv ↦ by rw [LinearMap.mem_eqLocus, hf, hg, LinearMap.mem_eqLocus.1 hv]
 
 /-! ### Products of the generating states -/
 

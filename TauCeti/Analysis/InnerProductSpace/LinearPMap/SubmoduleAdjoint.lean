@@ -32,8 +32,11 @@ As a consequence, the adjoint of a closable partial linear map has dense domain.
   operator.
 * `LinearPMap.adjoint_adjoint`, `LinearPMap.adjoint_adjoint_apply`: `T†† = T` for a closed
   densely defined operator.
-* `LinearPMap.adjoint_eq_closure_of_isSelfAdjoint_closure`: the adjoint of an essentially
-  self-adjoint operator is its closure.
+* `LinearPMap.IsFormalAdjoint.closure_left`, `LinearPMap.IsFormalAdjoint.closure`: formal
+  adjointness passes to closures, so the closure of a symmetric operator is symmetric.
+* `LinearPMap.adjoint_anti`: taking the adjoint reverses extension order on densely defined
+  operators.
+* `LinearPMap.adjoint_closure`: `(closure T)† = T†` for a densely defined operator.
 
 ## Provenance
 
@@ -183,19 +186,45 @@ theorem adjoint_adjoint {T : E →ₗ.[𝕜] F} (hT : T.IsClosed) (hd : Dense (T
     T.adjoint.adjoint = T :=
   (adjoint_adjoint_eq_closure hT.isClosable hd).trans hT.closure_eq
 
-/-- **The adjoint of an essentially self-adjoint operator is its closure.** If the closure of `T` is
-self-adjoint, then `T† = closure T`. -/
-theorem adjoint_eq_closure_of_isSelfAdjoint_closure {T : E →ₗ.[𝕜] E}
-    (h : IsSelfAdjoint T.closure) : T.adjoint = T.closure := by
-  have hT : T.IsClosable := h.isClosed.isClosable.leIsClosable T.le_closure
-  have hd : Dense (T.domain : Set E) := T.closureHasCore.dense h.dense_domain
-  rw [← adjoint_adjoint (adjoint_isClosed hd) (dense_adjoint_domain hT),
-    adjoint_adjoint_eq_closure hT hd, isSelfAdjoint_def.1 h]
-
 /-- For a closed densely defined `T`, the double adjoint `T††` evaluates as `T` on `dom T`. -/
 theorem adjoint_adjoint_apply {T : E →ₗ.[𝕜] F} (hT : T.IsClosed) (hd : Dense (T.domain : Set E))
     (x : T.domain) : T.adjoint.adjoint ⟨x, (adjoint_adjoint hT hd).symm ▸ x.property⟩ = T x :=
   (adjoint_adjoint hT hd).le.2 rfl
+
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- A formal adjoint `S` of `T` is also a formal adjoint of the closure of `T`: for fixed
+`y ∈ dom S`, the identity `⟪T x, y⟫ = ⟪x, S y⟫` cuts out a closed set containing the graph of
+`T`. -/
+theorem IsFormalAdjoint.closure_left {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜] E}
+    (h : T.IsFormalAdjoint S) : T.closure.IsFormalAdjoint S := by
+  intro x y
+  have hs : _root_.IsClosed {p : E × F | inner 𝕜 p.2 (y : F) = inner 𝕜 p.1 (S y)} :=
+    isClosed_eq (by fun_prop) (by fun_prop)
+  exact closure_apply_mem_of_isClosed hs (fun x' ↦ h x' y) x
+
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- **The closure preserves formal adjointness.** If `S` is a formal adjoint of `T`, then the
+closure of `S` is a formal adjoint of the closure of `T`; in particular the closure of a symmetric
+operator is symmetric. -/
+theorem IsFormalAdjoint.closure {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜] E}
+    (h : T.IsFormalAdjoint S) : T.closure.IsFormalAdjoint S.closure :=
+  h.closure_left.symm.closure_left.symm
+
+omit [CompleteSpace F] in
+/-- Taking the adjoint reverses extension order on densely defined partial linear maps. -/
+theorem adjoint_anti {A B : E →ₗ.[𝕜] F} (hAB : A ≤ B) (hA : Dense (A.domain : Set E)) :
+    B† ≤ A† :=
+  IsFormalAdjoint.le_adjoint hA fun x y => by
+    rw [apply_comp_inclusion hAB x]
+    exact (adjoint_isFormalAdjoint (hA.mono hAB.1)).symm _ y
+
+omit [CompleteSpace F] in
+/-- **The closure has the same adjoint.** For a densely defined partial linear map `T` on a
+Hilbert space, `(closure T)† = T†`. (If `T` is not closable, its closure is `T` itself.) -/
+theorem adjoint_closure {T : E →ₗ.[𝕜] F} (hd : Dense (T.domain : Set E)) :
+    T.closure.adjoint = T.adjoint :=
+  le_antisymm (adjoint_anti T.le_closure hd)
+    ((adjoint_isFormalAdjoint hd).symm.closure_left.le_adjoint (hd.mono T.le_closure.1))
 
 /-- For a closable `A` and a family `uᵢ → 0` of `dom A` with `‖A uᵢ‖` eventually bounded, the
 vectors `A uᵢ` tend to zero weakly: they do so against the dense domain of the adjoint
