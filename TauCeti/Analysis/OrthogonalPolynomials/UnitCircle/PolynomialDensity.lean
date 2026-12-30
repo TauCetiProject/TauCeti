@@ -37,8 +37,8 @@ values of a continuous function at the powers of an element of a compact group.
 * `MeasureTheory.Measure.polynomial_dense_iff`: the **Kolmogorov–Krein theorem**, the polynomials
   are dense in `L²(μ)` if and only if `∑ |αₙ|²` diverges.
 * `MeasureTheory.Measure.polynomial_dense_iff_forall_exists_polyInner_monicOP_lt`: for every
-  measure, the polynomials are dense in `L²(μ)` if and only if the norms of the monic orthogonal
-  polynomials have infimum `0`.
+  finite measure, the polynomials are dense in `L²(μ)` if and only if the norms of the monic
+  orthogonal polynomials have infimum `0`.
 
 ## References
 
@@ -58,7 +58,7 @@ variable {μ : Measure Circle}
 
 /-! ## Approximation of `z⁻¹` by polynomials -/
 
-/-- The square of the distance from `z⁻¹` to a polynomial `P` is the norm of `1 - z P`. -/
+/-- Multiplication by `z` preserves the squared error integral on the unit circle. -/
 private theorem integral_norm_inv_sub_eval_sq (μ : Measure Circle) (P : ℂ[X]) :
     ∫ z : Circle, ‖(z : ℂ)⁻¹ - P.eval (z : ℂ)‖ ^ 2 ∂μ =
       (polyInner μ (1 - X * P) (1 - X * P)).re := by
@@ -69,8 +69,8 @@ private theorem integral_norm_inv_sub_eval_sq (μ : Measure Circle) (P : ℂ[X])
     simp
   rw [h, norm_mul, Circle.norm_coe, one_mul]
 
-/-- The function `z⁻¹` is a limit of polynomials in `L²(μ)` exactly when the norms of the monic
-orthogonal polynomials have infimum `0`. -/
+/-- For finite `μ`, this integral equivalence says that `z⁻¹` is a limit of polynomials in
+`L²(μ)` exactly when the norms of the monic orthogonal polynomials have infimum `0`. -/
 private theorem forall_exists_integral_norm_inv_sub_lt_iff (μ : Measure Circle) :
     (∀ ε > (0 : ℝ), ∃ P : ℂ[X], ∫ z : Circle, ‖(z : ℂ)⁻¹ - P.eval (z : ℂ)‖ ^ 2 ∂μ < ε) ↔
       ∀ ε > (0 : ℝ), ∃ n, (polyInner μ (monicOP μ n) (monicOP μ n)).re < ε := by
@@ -241,33 +241,14 @@ private theorem polyClosure_eq_top
 
 end Dense
 
-/-- For a measure of infinite mass, the constant `1` is not at finite distance from a square
-integrable function `f`, so the integral of `‖f - 1‖ ^ 2` is `0` by convention. -/
-private theorem integral_norm_sub_eval_one_sq_eq_zero (hfin : ¬IsFiniteMeasure μ) {f : Circle → ℂ}
-    (hf : MemLp f 2 μ) : ∫ z, ‖f z - (1 : ℂ[X]).eval (z : ℂ)‖ ^ 2 ∂μ = 0 := by
-  refine integral_undef fun hint ↦ hfin ?_
-  simp only [eval_one] at hint
-  have h1 : MemLp (fun _ : Circle ↦ (1 : ℂ)) 2 μ := by
-    simpa using hf.sub ((memLp_two_iff_integrable_sq_norm (hf.aestronglyMeasurable.sub
-      aestronglyMeasurable_const)).2 hint)
-  exact ⟨((memLp_const_iff ENNReal.ofNat_ne_top).1 h1).resolve_left one_ne_zero⟩
-
-/-- **Density of polynomials and the norms of the orthogonal polynomials.** For a measure `μ` on
-the unit circle, the polynomials are dense in `L²(μ)` if and only if the norms in `L²(μ)` of the
-monic orthogonal polynomials have infimum `0`. The measure may be trivial or zero. For a measure of
-infinite mass both sides hold, by the convention that the integral of a nonintegrable function
-is `0`. -/
+/-- **Density of polynomials and the norms of the orthogonal polynomials.** For a finite measure
+`μ` on the unit circle, the polynomials are dense in `L²(μ)` if and only if the norms in `L²(μ)` of
+the monic orthogonal polynomials have infimum `0`. The measure may be trivial or zero. -/
 theorem _root_.MeasureTheory.Measure.polynomial_dense_iff_forall_exists_polyInner_monicOP_lt
-    (μ : Measure Circle) :
+    (μ : Measure Circle) [IsFiniteMeasure μ] :
     (∀ f : Circle → ℂ, MemLp f 2 μ → ∀ ε > (0 : ℝ),
         ∃ P : ℂ[X], ∫ z, ‖f z - P.eval (z : ℂ)‖ ^ 2 ∂μ < ε) ↔
       ∀ ε > (0 : ℝ), ∃ n, (polyInner μ (monicOP μ n) (monicOP μ n)).re < ε := by
-  by_cases hfin : IsFiniteMeasure μ
-  swap
-  · refine iff_of_true (fun f hf ε hε ↦ ⟨1, ?_⟩) fun ε hε ↦ ⟨0, ?_⟩
-    · rwa [integral_norm_sub_eval_one_sq_eq_zero hfin hf]
-    · rwa [monicOP_eq_X_pow_of_not_isFiniteMeasure hfin,
-        polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure hfin, Complex.zero_re]
   rw [← forall_exists_integral_norm_inv_sub_lt_iff]
   have hmem : MemLp (fun z : Circle ↦ (z : ℂ)⁻¹) 2 μ := by
     have hc : Continuous fun z : Circle ↦ (z : ℂ)⁻¹ :=
