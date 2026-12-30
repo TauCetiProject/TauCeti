@@ -49,9 +49,11 @@ strongly measurable function is the integral of `‖f‖ⁿ`
 norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 `MeasureTheory.lpNorm_one_eq_integral_norm`.
 
-For positive real-valued norms, comparing their logarithms is the same as comparing the extended
-norms `eLpNorm` (`MeasureTheory.log_lpNorm_le_log_lpNorm_iff`). The two functions may live on
-different measure spaces and have different exponents.
+For `p ≠ 0` and a nonzero measure, a function in `Lᵖ` that vanishes nowhere has a positive `Lᵖ` norm
+(`MeasureTheory.MemLp.lpNorm_pos_of_forall_ne_zero`). For positive real-valued norms, comparing
+their logarithms is the same as comparing the extended norms `eLpNorm`
+(`MeasureTheory.log_lpNorm_le_log_lpNorm_iff`). The two functions may live on different measure
+spaces and have different exponents.
 
 For a natural number `k` and `g, h ∈ Lᵏ⁺¹`, Hölder's inequality reads `∫ ‖g‖ᵏ ‖h‖ ≤ ‖g‖ᵏ ‖h‖` with
 the `Lᵏ⁺¹` norms on the right (`MeasureTheory.MemLp.integral_norm_pow_mul_norm_le`). For
@@ -348,6 +350,14 @@ theorem log_lpNorm_eq_log_integral_norm_rpow_div {f : α → F}
   · simp [← hzero, hp.ne']
   · rw [Real.log_rpow hpos]
     ring
+
+/-- For `p ≠ 0` and a nonzero measure, a function in `Lᵖ` that vanishes nowhere has a positive
+real-valued `Lᵖ` norm. -/
+theorem MemLp.lpNorm_pos_of_forall_ne_zero [NeZero μ] {f : α → F} (hf : MemLp f p μ) (hp : p ≠ 0)
+    (hf0 : ∀ x, f x ≠ 0) : 0 < lpNorm f p μ := by
+  refine lpNorm_nonneg.lt_of_ne' fun h ↦ ?_
+  obtain ⟨x, hx⟩ := ((lpNorm_eq_zero hf hp).mp h).exists
+  exact hf0 x hx
 
 /-- If the real-valued norms of `f` and `g` are positive, their logarithms compare in the same way
 as the extended norms. The functions may have different domains, codomains and exponents. Positivity

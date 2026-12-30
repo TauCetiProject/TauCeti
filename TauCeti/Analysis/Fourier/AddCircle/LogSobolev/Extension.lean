@@ -20,13 +20,15 @@ inequality
 for normalized Haar measure on `AddCircle T` holds for all strictly positive real trigonometric
 polynomials `f`. Then it holds for every strictly positive continuous function whose Fourier series
 converges absolutely and whose energy, the right side, is finite
-(`TauCeti.mul_entropy_sq_le_of_pos_re_sum_fourier`). The weights `w n = 2 * |n|` give the energy of
-the generator of Poisson dilation, and `w n = 2 * n²` that of the heat semigroup at period `2π`.
+(`TauCeti.mul_entropy_sq_le_of_pos_re_sum_fourier`). The weights `w n = 2 * |n|` give twice the
+energy of the generator of Poisson dilation. At period `2π`, the weights `w n = 2 * n²` give twice
+the energy of the generator of the heat semigroup.
 
-The partial sums of the Fourier series converge uniformly, so they are eventually strictly positive
-and their entropies converge. The real part of a partial sum has Fourier coefficients of modulus at
-most those of the function (`TauCeti.norm_fourierCoeff_re_sum_fourierCoeff_le`), which bounds its
-energy.
+The partial sums of the Fourier series converge uniformly to the function. They can be complex,
+since the frequency sets need not be symmetric, but their real parts are eventually strictly
+positive and the entropies of the squares of these real parts converge. The real part of a partial
+sum has Fourier coefficients of modulus at most those of the function
+(`TauCeti.norm_fourierCoeff_re_sum_fourierCoeff_le`), which bounds its energy.
 -/
 
 public section
@@ -58,7 +60,7 @@ theorem mul_entropy_sq_le_of_pos_re_sum_fourier {c : ℝ} {w : ℤ → ℝ} (hw 
   let S (s : Finset ℤ) (x : AddCircle T) : ℝ := (∑ n ∈ s, b n * AddCircle.fourier n x).re
   have hV : HasSum (fun n ↦ b n • AddCircle.fourier n) V :=
     AddCircle.hasSum_fourier_series_of_summable (f := V) hF.of_norm
-  -- The partial sums converge uniformly, so they are eventually strictly positive.
+  -- The partial sums converge uniformly, so their real parts are eventually strictly positive.
   have hpos : ∀ᶠ s in atTop, ∀ x, 0 < S s x := by
     have hU : IsOpen {z : ℂ | 0 < z.re} := isOpen_lt continuous_const Complex.continuous_re
     filter_upwards [hV.eventually (ContinuousMap.eventually_mapsTo isCompact_univ hU

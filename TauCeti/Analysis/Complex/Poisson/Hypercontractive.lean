@@ -41,9 +41,10 @@ exponents reads `ρ² (q - 1) ≤ p - 1`.
 
 Along `q(t) = 1 + (p - 1) exp(2ct)`, the logarithm of `‖P_exp(-t) f‖_{q(t)}` grows at most at a
 rate controlled by `c * Ent(v²) - 2 * ∑ |n| ‖v̂ n‖²` with `v = (P_exp(-t) f) ^ (q(t) / 2)`
-(`Finset.exists_log_lpNorm_poissonDilation_sub_div_le`). The power `v` is no longer a
-trigonometric polynomial, but its Fourier series converges absolutely, so the inequality passes to
-`v` from the partial sums of this series (`TauCeti.mul_entropy_sq_le_of_pos_re_sum_fourier`).
+(`Finset.exists_log_lpNorm_poissonDilation_sub_div_le`). The power `v` need not be a
+trigonometric polynomial, but its Fourier series converges absolutely and its Fourier energy
+`∑ |n| ‖v̂ n‖²` is finite. So the inequality passes to `v` from the real parts of the partial sums
+of this series (`TauCeti.mul_entropy_sq_le_of_pos_re_sum_fourier`).
 Conversely, for `p = 2` the derivative of the logarithm at `t = 0` is a positive multiple of
 `c * Ent(f²) - 2 * ∑ |n| ‖f̂ n‖²`, and it is nonpositive if the norms do not exceed their initial
 value.
@@ -59,17 +60,9 @@ value.
 public section
 
 open MeasureTheory Filter
-open scoped ENNReal Topology
+open scoped Topology
 
 namespace TauCeti
-
-/-- A strictly positive continuous function on the circle has positive moment norms. -/
-private theorem lpNorm_haarAddCircle_pos {f : UnitAddCircle → ℝ} (hf : Continuous f)
-    (hf0 : ∀ x, 0 < f x) {p : ℝ≥0∞} (hp : p ≠ 0) : 0 < lpNorm f p AddCircle.haarAddCircle := by
-  refine lpNorm_nonneg.lt_of_ne' fun h ↦ ?_
-  obtain ⟨x, hx⟩ := ((lpNorm_eq_zero (hf.memLp_of_hasCompactSupport (.of_compactSpace _)) hp).mp
-    h).exists
-  exact (hf0 x).ne' hx
 
 section LogSobolev
 
@@ -131,11 +124,11 @@ private theorem eLpNorm_poissonDilation_exp_le_of_mul_entropy_sq_le
   have hqT : 0 < q T := add_pos_of_pos_of_nonneg zero_lt_one
     (mul_nonneg (sub_nonneg.mpr hp) (Real.exp_pos _).le)
   exact (log_lpNorm_le_log_lpNorm_iff
-    (lpNorm_haarAddCircle_pos (hu T hT)
-      (poissonDilation_pos (Real.exp_pos _).le (hρ T hT) hf.integrable_of_compactSpace hpos)
-      (ENNReal.ofReal_pos.mpr hqT).ne')
-    (lpNorm_haarAddCircle_pos hf hpos
-      (ENNReal.ofReal_pos.mpr (zero_lt_one.trans_le hp)).ne')).mp hlog
+    (((hu T hT).memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_forall_ne_zero
+      (ENNReal.ofReal_pos.mpr hqT).ne' fun x ↦ (poissonDilation_pos (Real.exp_pos _).le (hρ T hT)
+        hf.integrable_of_compactSpace hpos x).ne')
+    ((hf.memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_forall_ne_zero
+      (ENNReal.ofReal_pos.mpr (zero_lt_one.trans_le hp)).ne' fun x ↦ (hpos x).ne')).mp hlog
 
 /-- **Hypercontractivity from the logarithmic Sobolev inequality.** Suppose that
 `c * Ent(f²) ≤ 2 * ∑ |n| ‖f̂ n‖²` for the real parts `f` of all trigonometric polynomials that are
@@ -215,10 +208,11 @@ private theorem mul_entropy_sq_le_of_forall_eLpNorm_poissonDilation_le {c : ℝ}
       fun_prop
     simp only [neg_zero, mul_zero, Real.exp_zero, poissonDilation_one, one_add_one_eq_two]
     exact (log_lpNorm_le_log_lpNorm_iff
-      (lpNorm_haarAddCircle_pos hu
-        (poissonDilation_pos (Real.exp_pos _).le hρ1 hf.integrable_of_compactSpace hpos)
-        (ENNReal.ofReal_pos.mpr (by positivity)).ne')
-      (lpNorm_haarAddCircle_pos hf hpos (ENNReal.ofReal_pos.mpr two_pos).ne')).mpr (h t ht)
+      ((hu.memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_forall_ne_zero
+        (ENNReal.ofReal_pos.mpr (by positivity)).ne' fun x ↦ (poissonDilation_pos
+          (Real.exp_pos _).le hρ1 hf.integrable_of_compactSpace hpos x).ne')
+      ((hf.memLp_of_hasCompactSupport (.of_compactSpace _)).lpNorm_pos_of_forall_ne_zero
+        (ENNReal.ofReal_pos.mpr two_pos).ne' fun x ↦ (hpos x).ne')).mpr (h t ht)
   have hd0 := hmax.hasDerivWithinAt_Ici_nonpos hd
   -- The pairing in this derivative is the Fourier energy of `f`.
   have hsum : Summable fun n : ℤ ↦ (1 + (n.natAbs : ℝ)) *
