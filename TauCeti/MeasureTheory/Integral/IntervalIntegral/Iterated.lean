@@ -117,18 +117,6 @@ theorem iteratedIntegral_nonneg (hab : a ≤ b) (hκ : ∀ c, ∀ t ∈ Icc a b,
     exact intervalIntegral.integral_nonneg hab fun t ht ↦ mul_nonneg (hκ c t ht)
       (ih ht.1 fun c' t' ht' ↦ hκ c' t' ⟨ht'.1, ht'.2.trans ht.2⟩)
 
-/-- The derivative of `b ↦ I_{a,b}(c :: u)` on `s`, given the continuity of `b ↦ I_{a,b}(u)`. -/
-private theorem hasDerivAt_iteratedIntegral_cons_of_continuousOn (hs : IsOpen s)
-    (hs' : s.OrdConnected) (hκ : ∀ c, ContinuousOn (κ c) s) (ha : a ∈ s) (hb : b ∈ s) (c : ι)
-    {u : List ι} (hu : ContinuousOn (fun b ↦ iteratedIntegral κ a b u) s) :
-    HasDerivAt (fun b ↦ iteratedIntegral κ a b (c :: u))
-      (κ c b * iteratedIntegral κ a b u) b := by
-  have hf := (hκ c).mul hu
-  simp only [iteratedIntegral_cons]
-  exact intervalIntegral.integral_hasDerivAt_right
-    ((hf.mono (hs'.uIcc_subset ha hb)).intervalIntegrable)
-    (hf.stronglyMeasurableAtFilter hs b hb) (hf.continuousAt (hs.mem_nhds hb))
-
 /-- An order-connected subset of the real line is locally closed. -/
 private theorem _root_.Set.OrdConnected.isLocallyClosed (hs : s.OrdConnected) :
     IsLocallyClosed s := by
@@ -155,9 +143,13 @@ theorem continuousOn_iteratedIntegral (hs : s.OrdConnected)
 theorem hasDerivAt_iteratedIntegral_cons (hs : IsOpen s) (hs' : s.OrdConnected)
     (hκ : ∀ c, ContinuousOn (κ c) s) (ha : a ∈ s) (hb : b ∈ s) (c : ι) (u : List ι) :
     HasDerivAt (fun b ↦ iteratedIntegral κ a b (c :: u))
-      (κ c b * iteratedIntegral κ a b u) b :=
-  hasDerivAt_iteratedIntegral_cons_of_continuousOn hs hs' hκ ha hb c
-    (continuousOn_iteratedIntegral hs' (fun c ↦ (hκ c).locallyIntegrableOn hs.measurableSet) u)
+      (κ c b * iteratedIntegral κ a b u) b := by
+  have hf := (hκ c).mul (continuousOn_iteratedIntegral (a := a) hs'
+    (fun c ↦ (hκ c).locallyIntegrableOn hs.measurableSet) u)
+  simp only [iteratedIntegral_cons]
+  exact intervalIntegral.integral_hasDerivAt_right
+    ((hf.mono (hs'.uIcc_subset ha hb)).intervalIntegrable)
+    (hf.stronglyMeasurableAtFilter hs b hb) (hf.continuousAt (hs.mem_nhds hb))
 
 /-- For continuous kernels, the iterated integral of a word is continuous in its upper
 endpoint. -/
