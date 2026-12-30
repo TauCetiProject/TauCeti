@@ -71,6 +71,9 @@ deviation `√Var[X]`.
 * `MeasureTheory.MemLp.integrable_norm_sub_sq_prod`: for `f ∈ L²(μ)` and a finite measure `μ`,
   the function `(x, y) ↦ ‖f x - f y‖²` is integrable for `μ ⊗ μ`.
 * `TauCeti.integral_norm_sub_sq_prod`: the identity above.
+* `MeasureTheory.AEStronglyMeasurable.lintegral_ofReal_sub_sq_prod`: for a real random variable `X`
+  on a probability space, `∫∫ (X x - X y)² dμ(x) dμ(y)` is twice the extended variance of `X`,
+  whether or not `X` is square-integrable.
 * `MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq`: the variance of the norm
   as the difference of squared `L²` and `L¹` norms.
 * `MeasureTheory.MemLp.tendsto_integral_norm_sub_integral_sq_cond`: for events `A i` of masses
@@ -395,6 +398,40 @@ theorem integral_norm_sub_sq_prod [IsFiniteMeasure μ] {f : α → E} (hf : MemL
   ring
 
 end InnerProductSpace
+
+end TauCeti
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+/-- **The mean squared distance between two independent copies, in `[0, ∞]`.** For a real random
+variable `X` on a probability space, `∫∫ (X x - X y)² dμ(x) dμ(y) = 2 Var X`. Both sides are `∞`
+when `X` is not square-integrable. -/
+theorem lintegral_ofReal_sub_sq_prod {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : AEStronglyMeasurable X μ) :
+    ∫⁻ z, ENNReal.ofReal ((X z.1 - X z.2) ^ 2) ∂μ.prod μ = 2 * evariance X μ := by
+  by_cases hX2 : MemLp X 2 μ
+  · have h := TauCeti.integral_norm_sub_sq_prod hX2
+    simp only [Real.norm_eq_abs, sq_abs, probReal_univ, one_mul] at h
+    rw [← ofReal_integral_eq_lintegral_ofReal
+        (by simpa [Real.norm_eq_abs, sq_abs] using hX2.integrable_norm_sub_sq_prod)
+        (.of_forall fun _ ↦ sq_nonneg _), h, ← ofReal_variance hX2, variance_eq_sub hX2,
+      ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+    simp only [Pi.pow_apply]
+  -- Otherwise `X - X y` is not square-integrable for any `y`, so every section integral is `∞`.
+  have hsec (y : Ω) : ∫⁻ x, ENNReal.ofReal ((X x - X y) ^ 2) ∂μ = ∞ := by
+    by_contra hne
+    have hsub : MemLp (fun x ↦ X x - X y) 2 μ := by
+      rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top
+        (show AEStronglyMeasurable (fun x ↦ X x - X y) μ from hX.sub aestronglyMeasurable_const)]
+      simpa [← eNorm_pow, Real.eNorm_of_nonneg (sq_nonneg _)] using lt_top_iff_ne_top.2 hne
+    exact hX2 (by simpa [Pi.add_def] using hsub.add (memLp_const (X y)))
+  rw [evariance_eq_top hX hX2, lintegral_prod_symm _ (by
+    exact ((hX.comp_fst.sub hX.comp_snd).aemeasurable.pow_const 2).ennreal_ofReal)]
+  simp [hsec]
+
+end MeasureTheory.AEStronglyMeasurable
+
+namespace TauCeti
 
 /-- Mathlib's variance of a square-integrable observable under a finite measure, expanded in terms
 of the total mass: it is the integral of the square plus the mass minus `2`, times the square of
