@@ -83,6 +83,8 @@ noncomputable def cocycleFunctorBaseChangeIso :
                   (congrArg _ (baseChangeCocycleEquiv_symm_apply_eq K ρ c γ))).symm
 
 /-- The comparison restricts the values of a crossed cocycle along `h ↦ 1 ⊗ h`. -/
+-- `simp↓`: otherwise `CategoryTheory.Functor.comp_obj` first rewrites a type on the left.
+@[simp↓]
 theorem cocycleFunctorBaseChangeIso_hom_app_apply {A : CommAlgCat.{w'} K}
     (c : CrossedCocycle (pointsAction (baseChangeAction K ρ) A)) (γ : Γ) :
     DFunLike.coe (F := CrossedCocycle
@@ -93,6 +95,8 @@ theorem cocycleFunctorBaseChangeIso_hom_app_apply {A : CommAlgCat.{w'} K}
 
 /-- The inverse of the comparison extends the values of a crossed cocycle to `K`-algebra
 homomorphisms on the base change. -/
+-- `simp↓`: otherwise `CategoryTheory.Functor.comp_obj` first rewrites a type on the left.
+@[simp↓]
 theorem cocycleFunctorBaseChangeIso_inv_app_apply {A : CommAlgCat.{w'} K}
     (c : CrossedCocycle
       (pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj (algebraMap k K) A))) (γ : Γ) :
@@ -143,6 +147,7 @@ noncomputable def locallyConstantCocyclesBaseChangeIso :
 
 /-- On underlying crossed cocycles, the comparison of the locally constant crossed cocycles is that
 of all crossed cocycles. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
 @[simp↓]
 theorem coe_locallyConstantCocyclesBaseChangeIso_hom_app_apply {A : CommAlgCat.{w'} K}
     (c : (locallyConstantCocycles (baseChangeAction K ρ)).toFunctor.obj A) :
@@ -152,6 +157,7 @@ theorem coe_locallyConstantCocyclesBaseChangeIso_hom_app_apply {A : CommAlgCat.{
 
 /-- On underlying crossed cocycles, the inverse of the comparison of the locally constant crossed
 cocycles is that of all crossed cocycles. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
 @[simp↓]
 theorem coe_locallyConstantCocyclesBaseChangeIso_inv_app_apply {A : CommAlgCat.{w'} K}
     (c : (_root_.CommAlgCat.restrictScalars (algebraMap k K) ⋙

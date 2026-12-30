@@ -127,9 +127,9 @@ noncomputable def weilFunctorIso :
         (η := η.comp (continuousToWeil Δ))
         (isOpen_ker_of_eq_comp_continuousToWeil (fun _ ↦ rfl) hη) ψ
 
-/-- The crossed cocycle of an L-parameter of `W_K` is its restriction to `W_K⁰`. Not a `simp` lemma,
-since `simp` rewrites the type of the crossed cocycle through
-`CategoryTheory.Subfunctor.toFunctor_obj`. -/
+/-- The crossed cocycle of an L-parameter of `W_K` is its restriction to `W_K⁰`. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
+@[simp↓]
 theorem weilFunctorIso_hom_app_apply {A : CommAlgCat.{w'} R} (ψ : LParameter ρ η A)
     (x : WeilDiscretization Δ) :
     DFunLike.coe (F := CrossedCocycle (pointsAction ρ' A))
@@ -142,8 +142,9 @@ theorem weilFunctorIso_hom_app_apply {A : CommAlgCat.{w'} R} (ψ : LParameter ρ
         (comapNatTrans_app_apply ρ η (continuousToWeil Δ) ψ) x).trans <|
         (ψ.comap_apply (continuousToWeil Δ) x).trans (congrArg ψ (continuousToWeil_apply Δ x))
 
-/-- The L-parameter of `W_K` given by a crossed cocycle of `W_K⁰` extends this crossed cocycle.
-Not a `simp` lemma, for the same reason as `weilFunctorIso_hom_app_apply`. -/
+/-- The L-parameter of `W_K` given by a crossed cocycle of `W_K⁰` extends this crossed cocycle. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
+@[simp↓]
 theorem weilFunctorIso_inv_app_apply_toWeil {A : CommAlgCat.{w'} R}
     (c : (locallyConstantCocycles ρ').toFunctor.obj A) (x : WeilDiscretization Δ) :
     DFunLike.coe (F := LParameter ρ η A)
@@ -333,7 +334,9 @@ noncomputable def weilFunctorBaseChangeIso :
     hf hp hη hφ hηφ hτ hΔ
 
 /-- The crossed cocycle of an L-parameter of `W_K` with values in the base change is its restriction
-to `W_K⁰`. Not a `simp` lemma, for the same reason as `weilFunctorIso_hom_app_apply`. -/
+to `W_K⁰`. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
+@[simp↓]
 theorem weilFunctorBaseChangeIso_hom_app_apply {A : CommAlgCat.{w'} R}
     (ψ : LParameter (baseChangeAction R ρ) η A) (x : WeilDiscretization Δ) :
     DFunLike.coe (F := CrossedCocycle (pointsAction (baseChangeAction R ρ') A))
@@ -341,8 +344,9 @@ theorem weilFunctorBaseChangeIso_hom_app_apply {A : CommAlgCat.{w'} R}
   weilFunctorIso_hom_app_apply _ _ _ _ _ _ _ _ ψ x
 
 /-- The L-parameter of `W_K` given by a crossed cocycle of `W_K⁰` with values in the base change
-extends this crossed cocycle. Not a `simp` lemma, for the same reason as
-`weilFunctorIso_hom_app_apply`. -/
+extends this crossed cocycle. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
+@[simp↓]
 theorem weilFunctorBaseChangeIso_inv_app_apply_toWeil {A : CommAlgCat.{w'} R}
     (c : (locallyConstantCocycles (baseChangeAction R ρ')).toFunctor.obj A)
     (x : WeilDiscretization Δ) :

@@ -141,8 +141,9 @@ noncomputable def functorIsoLocallyConstantCocycles :
         φ.toCrossedCocycle.comapOfEq_map (.id Γ) (hη A) (hη B) (AlgHom.mapValue f.hom)
           fun γ ↦ mapValue_pointsAction ρ f.hom (η γ)
 
-/-- The crossed cocycle of an L-parameter has the same values. Not a `simp` lemma, since `simp`
-rewrites the type of the crossed cocycle through `CategoryTheory.Subfunctor.toFunctor_obj`. -/
+/-- The crossed cocycle of an L-parameter has the same values. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
+@[simp↓]
 theorem functorIsoLocallyConstantCocycles_hom_app_apply {A : CommAlgCat.{w'} R}
     (φ : LParameter ρ η A) (γ : Γ) :
     DFunLike.coe (F := CrossedCocycle (pointsAction ρ' A))
@@ -151,8 +152,9 @@ theorem functorIsoLocallyConstantCocycles_hom_app_apply {A : CommAlgCat.{w'} R}
   -- subtypes that do not change the underlying function.
   coe_locallyConstantEquiv_apply hρ ⟨φ, h A φ⟩ γ
 
-/-- The L-parameter of a locally constant crossed cocycle has the same values. Not a `simp` lemma,
-for the same reason as `functorIsoLocallyConstantCocycles_hom_app_apply`. -/
+/-- The L-parameter of a locally constant crossed cocycle has the same values. -/
+-- `simp↓`: otherwise `CategoryTheory.Subfunctor.toFunctor_obj` first rewrites a type on the left.
+@[simp↓]
 theorem functorIsoLocallyConstantCocycles_inv_app_apply {A : CommAlgCat.{w'} R}
     (c : (locallyConstantCocycles ρ').toFunctor.obj A) (γ : Γ) :
     DFunLike.coe (F := LParameter ρ η A)
