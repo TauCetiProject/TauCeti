@@ -49,9 +49,11 @@ topology on `X` for which some orbit map is a quotient map.
 * `TauCeti.isOpenQuotientMap_smul_of_sigmaCompact`: the orbit map of such an action is an open
   quotient map.
 * `TauCeti.secondCountableTopology_of_injOn_smul` applies to a σ-compact topological group
-  acting continuously and transitively on a second-countable Hausdorff Baire space.
+  acting continuously and transitively on a first-countable Hausdorff Baire space.
   If an orbit map is injective near the identity, the group has a countable base.
 * `TauCeti.orbitTopology`: the finest topology for which the orbit maps are continuous.
+* `IsOpenMap.isOpen_orbit`: if some orbit map is open and surjective, the orbits of an open subgroup
+  are open.
 * `TauCeti.isOpenQuotientMap_smul_orbitTopology`: for a transitive action the orbit maps are open
   quotient maps onto `X` with the orbit topology.
 * `Topology.IsQuotientMap.eq_orbitTopology`: a topology for which some orbit map is a quotient map
@@ -173,14 +175,14 @@ theorem isOpenQuotientMap_smul_of_sigmaCompact (b : X) :
 
 open scoped Topology in
 /-- Suppose a σ-compact topological group acts continuously and transitively on a
-second countable Hausdorff Baire space. If an orbit map is injective on an open
+first-countable Hausdorff Baire space. If an orbit map is injective on an open
 identity neighborhood, the group is second countable. -/
-theorem secondCountableTopology_of_injOn_smul [SecondCountableTopology X] {V : Set G}
+theorem secondCountableTopology_of_injOn_smul [FirstCountableTopology X] {V : Set G}
     (x : X) (hV : IsOpen V) (h1 : 1 ∈ V) (hi : Set.InjOn (fun g : G ↦ g • x) V) :
     SecondCountableTopology G := by
   have he := (isOpenMap_smul_of_sigmaCompact (G := G) x).isOpenEmbedding_domRestrict
     (continuous_id.smul continuous_const).continuousOn hV hi
-  have : SecondCountableTopology V := he.isEmbedding.secondCountableTopology
+  have : FirstCountableTopology V := he.isEmbedding.firstCountableTopology
   have : (𝓝 (1 : G)).IsCountablyGenerated := by
     rw [← map_nhds_subtypeVal_eq_nhds h1 (hV.mem_nhds h1)]
     infer_instance
@@ -241,6 +243,18 @@ theorem isOpenMap_smul_orbitTopology [SeparatelyContinuousMul G] (x : X) :
       exact ⟨g * k, hk, mul_smul g k x⟩
   rw [h]
   exact isOpen_iUnion fun k ↦ hU.preimage (continuous_mul_const (k : G))
+
+/-- If the orbit map `g ↦ g • x` is open and surjective, every orbit of an open subgroup of `G` is
+open. -/
+theorem _root_.IsOpenMap.isOpen_orbit [SeparatelyContinuousMul G] [TopologicalSpace X] {x : X}
+    (hx : IsOpenMap fun g : G ↦ g • x) (hs : Function.Surjective fun g : G ↦ g • x)
+    {H : Subgroup G} (hH : IsOpen (H : Set G)) (y : X) : IsOpen (orbit H y) := by
+  -- By definition the orbit is the range of `h ↦ h • y` on `H`. It is open for the orbit topology,
+  -- and `X` has at least as many open sets.
+  have himage : (fun g : G ↦ g • y) '' H = orbit H y :=
+    Set.image_eq_range (fun g : G ↦ g • y) (H : Set G)
+  have h := isOpen_orbitTopology_iff.1 (himage ▸ isOpenMap_smul_orbitTopology y _ hH) x
+  exact Set.image_preimage_eq (orbit H y) hs ▸ hx _ h
 
 /-- For a transitive action the orbit maps are open quotient maps for the orbit topology. -/
 theorem isOpenQuotientMap_smul_orbitTopology [SeparatelyContinuousMul G] [IsPretransitive G X]

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
+public import TauCeti.RingTheory.TensorProduct.TriangularLift
+import Mathlib.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
@@ -31,6 +33,9 @@ integral PBW basis.
 
 * `toSubmodule_integralForm_eq_mul`: `U_A = U_A^- · U_A^0 · U_A^+`, when `v` is not a root of
   unity.
+* `range_triangularMap_val`, `triangularMap_inclusion_surjective`: under the same hypothesis, the
+  multiplication map `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_v` has range `U_A`, and the multiplication map
+  `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_A` is surjective.
 * `toSubmodule_integralForm_eq_positive_mul_torus_mul_negative`: `U_A = U_A^+ · U_A^0 · U_A^-`
   under the same hypothesis, by applying the Chevalley involution.
 * `toSubmodule_integralFormTorus_mul_integralFormNegative_le`,
@@ -226,6 +231,41 @@ theorem toSubmodule_integralForm_eq_mul (hv : IsGenericQuantumParameter v) :
     rwa [smul_eq_mul, mul_one] at h
   · exact Subalgebra.mul_mul_le_toSubmodule (integralFormNegative_le_integralForm D K)
       (integralFormTorus_le_integralForm D) (integralFormPositive_le_integralForm D K)
+
+/-- The multiplication map `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_v`. -/
+local notation "μ" => AlgHom.triangularMap (Subalgebra.val (integralFormNegative D K))
+  (Subalgebra.val (integralFormTorus D K)) (Subalgebra.val (integralFormPositive D K))
+
+/-- The multiplication map `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_A`. -/
+local notation "μ_A" => AlgHom.triangularMap
+  (Subalgebra.inclusion (integralFormNegative_le_integralForm D K))
+  (Subalgebra.inclusion (integralFormTorus_le_integralForm D))
+  (Subalgebra.inclusion (integralFormPositive_le_integralForm D K))
+
+variable (D) in
+/-- When `v` is not a root of unity, the multiplication map `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_v` has
+range `U_A`. -/
+theorem range_triangularMap_val (hv : IsGenericQuantumParameter v) :
+    LinearMap.range μ = Subalgebra.toSubmodule (integralForm D K) := by
+  -- On `x ⊗ (t ⊗ y)` the right-hand side is `x * (t * y)` by the definition of `Submodule.mulMap`.
+  have h : μ = Submodule.mulMap 𝒩 (𝒯 * 𝒫) ∘ₗ (Submodule.mulMap' 𝒯 𝒫).lTensor _ :=
+    TensorProduct.ext_threefold' fun x t y => AlgHom.triangularMap_tmul _ _ _ x t y
+  rw [toSubmodule_integralForm_eq_mul hv, mul_assoc, ← Submodule.mulMap_range, h]
+  exact LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2
+    (LinearMap.lTensor_surjective _ (Submodule.mulMap'_surjective _ _)))
+
+variable (D) in
+/-- When `v` is not a root of unity, the products `x t y` with `x ∈ U_A^-`, `t ∈ U_A^0` and
+`y ∈ U_A^+` span `U_A`: the multiplication map `U_A^- ⊗ (U_A^0 ⊗ U_A^+) → U_A` is surjective. -/
+theorem triangularMap_inclusion_surjective (hv : IsGenericQuantumParameter v) :
+    Function.Surjective μ_A := by
+  intro u
+  have hu : (u : U) ∈ Subalgebra.toSubmodule (integralForm D K) := u.property
+  -- Composed with the inclusion of `U_A` in `U_v`, this is the map of `range_triangularMap_val`.
+  have h : μ = (integralForm D K).val.toLinearMap ∘ₗ μ_A :=
+    TensorProduct.ext_threefold' fun x t y => by simp
+  rw [← range_triangularMap_val D hv, h] at hu
+  exact hu.imp fun _ hz => by simpa using hz
 
 /-! ### The opposite order -/
 

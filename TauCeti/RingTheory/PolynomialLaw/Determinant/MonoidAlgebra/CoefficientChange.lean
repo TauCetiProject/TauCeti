@@ -8,7 +8,9 @@ module
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.BaseChange
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Continuous
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.MonoidAlgebra
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Reconstruction
+import Mathlib.Topology.Algebra.Group.Neighborhood
 
 /-!
 # Changing the coefficients of a determinant on a monoid
@@ -24,7 +26,9 @@ of a determinant by their characteristic polynomials.
 
 Coefficient change commutes with restriction along a monoid map
 (`coefficientChange_comap_mapDomainAlgHom`), and coefficient change along a continuous ring map
-preserves continuity (`IsContinuous.coefficientChange`).
+preserves continuity (`IsContinuous.coefficientChange`). Conversely, a determinant is continuous
+if its reductions modulo arbitrarily small ideals have locally constant characteristic coefficients
+(`isContinuous_of_isLocallyConstant_coefficientChange`).
 
 See [Chenevier, §1.1, Remark 1.4 and §2.30](https://arxiv.org/abs/0809.0415).
 -/
@@ -33,7 +37,7 @@ public section
 
 noncomputable section
 
-open TensorProduct MonoidAlgebra
+open TensorProduct MonoidAlgebra Topology
 
 namespace TauCeti.Determinant
 
@@ -201,6 +205,22 @@ theorem IsContinuous.coefficientChange [TopologicalSpace G] [TopologicalSpace A]
   isContinuous_iff.2 fun i ↦ by
     simp only [charpoly_coefficientChange_of, Polynomial.coeff_map]
     exact hφ.comp (isContinuous_iff.1 hD i)
+
+/-- A determinant on `A[G]` is continuous if its reductions modulo ideals `J i`, such that every
+neighbourhood of `0` contains one of them, have locally constant characteristic coefficients. -/
+theorem isContinuous_of_isLocallyConstant_coefficientChange [TopologicalSpace G]
+    [TopologicalSpace A] [IsTopologicalAddGroup A] {ι : Type*} {J : ι → Ideal A}
+    (hJ : ∀ U ∈ 𝓝 (0 : A), ∃ i, (J i : Set A) ⊆ U) (E : Determinant A (MonoidAlgebra A G) d)
+    (h : ∀ i k, IsLocallyConstant fun g : G ↦
+      ((E.coefficientChange (Ideal.Quotient.mk (J i))).charpoly (of (A ⧸ J i) G g)).coeff k) :
+    E.IsContinuous := by
+  refine isContinuous_iff.2 fun k ↦ continuous_iff_continuousAt.2 fun g ↦ ?_
+  rw [ContinuousAt, ((𝓝 (0 : A)).basis_sets.nhds_of_zero _).tendsto_right_iff]
+  intro U hU
+  obtain ⟨i, hi⟩ := hJ U hU
+  filter_upwards [(h i k).eventually_eq g] with g' hg'
+  simp only [charpoly_coefficientChange_of, Polynomial.coeff_map] at hg'
+  exact hi (Ideal.Quotient.eq.1 hg')
 
 end CommRing
 

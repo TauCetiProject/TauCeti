@@ -17,6 +17,7 @@ import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Polynomial.Basic
 
 /-!
 # Norm bounds for Pochhammer polynomials
@@ -26,8 +27,10 @@ evaluated ascending Pochhammer polynomial `(ascPochhammer R n).eval x = x (x + 1
 in a seminormed ring satisfying `‖(1 : R)‖ = 1`. It also bounds the two endpoint factors on a
 complex vertical line by the evaluated ascending Pochhammer polynomial, and shows that the rising
 factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞` and that the functions `zᵏ / (a)ₖ₊₁` form an
-asymptotic scale as `a → ∞`, and records that evaluating the complex polynomial at a real point
-gives the cast of the real one.
+asymptotic scale as `a → ∞`, and records that evaluating the complex ascending or descending
+polynomial at a real point gives the cast of the real one.
+For paired real or complex arguments `a ± μ`, it gives a factorial lower bound when the factors
+with indices `1 ≤ j ≤ k` stay uniformly away from zero.
 
 ## Main results
 
@@ -54,6 +57,8 @@ gives the cast of the real one.
   `a (n + 1)! ≤ (ascPochhammer ℝ (n + 1)).eval a`.
 * `TauCeti.mul_factorial_le_norm_ascPochhammer_eval`: the same lower bound for the norm after
   mapping to a normed real algebra with `‖1‖ = 1`.
+* `TauCeti.tendsto_ascPochhammer_eval_div_pow_cobounded`: in a normed division ring,
+  `(x)ₙ / xⁿ → 1` as `‖x‖ → ∞` for fixed `n`.
 * `TauCeti.tendsto_ascPochhammer_eval_add_natCast_div_pow`: over `ℝ`, `ℂ` or any topological
   field of characteristic zero with continuous `ℚ≥0`-action, `(x + n)ₖ / nᵏ → 1` as `n → ∞`.
 * `TauCeti.tendsto_ascPochhammer_eval_add_natCast_sub_div_pow`: the same limit for the shifted
@@ -62,10 +67,17 @@ gives the cast of the real one.
   functions `a ↦ zᵏ / (a)ₖ₊₁` form an asymptotic scale as `a → ∞`.
 * `Complex.ascPochhammer_eval_ofReal`: for real `x`,
   `((ascPochhammer ℝ n).eval x : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ)`.
+* `Complex.descPochhammer_eval_ofReal`, `Complex.norm_descPochhammer_eval_ofReal`: the same for the
+  descending Pochhammer polynomial, and the resulting value of its norm at a real point.
 
-The two norm lower bounds and their real-valued prerequisite are adapted from the Pochhammer
-bounds in the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
-`DLMF/Struve/RelativeBounds.lean`.
+* `TauCeti.mul_pow_mul_factorial_le_norm_ascPochhammer_pair`: a factorial lower bound for
+  `‖(a + μ)ₖ₊₁ (a - μ)ₖ₊₁‖` when `‖a‖ ≤ ‖μ‖` and `‖a + j ± μ‖ ≥ δ ≥ 0` for `1 ≤ j ≤ k`.
+
+`TauCeti.pow_le_norm_ascPochhammer_eval`, `TauCeti.mul_factorial_le_ascPochhammer_eval` and
+`TauCeti.mul_factorial_le_norm_ascPochhammer_eval` are adapted from B. Braams, lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>), `DLMF/Struve/RelativeBounds.lean`. The paired bound
+adapts `AngerAsymptotics.integerProduct_tail_ge` in
+`DLMF/Struve/Asymptotics/BinomialAndAnger.lean`.
 -/
 
 public section
@@ -261,6 +273,13 @@ theorem mul_factorial_le_norm_ascPochhammer_eval {R : Type*} [SeminormedRing R]
     Real.norm_eq_abs, abs_of_nonneg (ascPochhammer_pos _ _ (zero_lt_one.trans_le ha)).le]
   exact mul_factorial_le_ascPochhammer_eval ha n
 
+open Bornology Filter Topology in
+/-- For fixed `n`, the normalized rising factorial `(x)ₙ / xⁿ` tends to one as `‖x‖ → ∞`. -/
+theorem tendsto_ascPochhammer_eval_div_pow_cobounded {𝕜 : Type*} [NormedDivisionRing 𝕜] (n : ℕ) :
+    Tendsto (fun x : 𝕜 => (ascPochhammer 𝕜 n).eval x / x ^ n) (cobounded 𝕜) (𝓝 1) := by
+  simpa [(monic_ascPochhammer 𝕜 n).leadingCoeff] using
+    (ascPochhammer 𝕜 n).tendsto_eval_div_pow_natDegree_cobounded
+
 open Filter Topology in
 /-- In a topological field of characteristic zero in which `1 / n → 0` (such as `ℝ` or `ℂ`), the
 rising factorial `(x + n)ₖ = (x + n) (x + n + 1) ⋯ (x + n + k - 1)` is asymptotic to `nᵏ`:
@@ -293,6 +312,51 @@ theorem tendsto_ascPochhammer_eval_add_natCast_sub_div_pow {𝕜 : Type*} [Field
   have hx : x - j + n = x + ((n : 𝕜) - j) := by ring
   rw [Nat.cast_sub hj, hx]
 
+/-- If `‖a‖ ≤ ‖μ‖` and `‖a + j ± μ‖ ≥ δ ≥ 0` for `1 ≤ j ≤ k`, then
+`‖(a + μ)(a - μ)‖ (δ/2)^k k! ≤ ‖(a + μ)ₖ₊₁ (a - μ)ₖ₊₁‖`. -/
+theorem mul_pow_mul_factorial_le_norm_ascPochhammer_pair {𝕜 : Type*} [RCLike 𝕜]
+    {a μ : 𝕜} {δ : ℝ} (hδ : 0 ≤ δ) (ha : ‖a‖ ≤ ‖μ‖) (k : ℕ)
+    (hμ : ∀ j : ℕ, 1 ≤ j → j ≤ k → δ ≤ ‖(a + j : 𝕜) + μ‖ ∧ δ ≤ ‖(a + j : 𝕜) - μ‖) :
+    ‖(a + μ : 𝕜) * (a - μ)‖ * ((δ / 2) ^ k * k !) ≤
+      ‖(ascPochhammer 𝕜 (k + 1)).eval (a + μ : 𝕜) *
+        (ascPochhammer 𝕜 (k + 1)).eval (a - μ : 𝕜)‖ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    obtain ⟨h₁, h₂⟩ := hμ (k + 1) (Nat.succ_pos _) le_rfl
+    specialize ih fun j hj hjk => hμ j hj (Nat.le_succ_of_le hjk)
+    set m : 𝕜 := a + ((k + 1 : ℕ) : 𝕜) with hm_def
+    have hm : (k + 1 : ℝ) ≤ ‖m‖ + ‖μ‖ := by
+      have h := norm_sub_le m a
+      rw [show m - a = ((k + 1 : ℕ) : 𝕜) by rw [hm_def, add_sub_cancel_left],
+        RCLike.norm_natCast] at h
+      push_cast at h
+      exact h.trans (add_le_add_right ha _)
+    have hdiff := norm_sub_le (m + μ) (m - μ)
+    rw [show m + μ - (m - μ) = 2 * μ by ring, norm_mul, RCLike.norm_two] at hdiff
+    -- `‖m + μ‖ + ‖m - μ‖ ≥ ‖2m‖`, so the larger of the two norms is at least `‖m‖`
+    have hsum : 2 * ‖m‖ ≤ ‖m + μ‖ + ‖m - μ‖ := by
+      have := norm_add_le (m + μ) (m - μ)
+      rwa [show m + μ + (m - μ) = 2 * m by ring, norm_mul, RCLike.norm_two] at this
+    have hfac : δ * ((k + 1) / 2) ≤ ‖(m + μ) * (m - μ)‖ := by
+      rw [norm_mul]
+      rcases le_total ‖m + μ‖ ‖m - μ‖ with h | h
+      · exact mul_le_mul h₁ (by linarith) (by positivity) (norm_nonneg _)
+      · rw [mul_comm ‖m + μ‖]
+        exact mul_le_mul h₂ (by linarith) (by positivity) (norm_nonneg _)
+    have heq : (ascPochhammer 𝕜 (k + 1 + 1)).eval (a + μ : 𝕜) *
+        (ascPochhammer 𝕜 (k + 1 + 1)).eval (a - μ : 𝕜) =
+        (ascPochhammer 𝕜 (k + 1)).eval (a + μ : 𝕜) *
+          (ascPochhammer 𝕜 (k + 1)).eval (a - μ : 𝕜) * ((m + μ) * (m - μ)) := by
+      rw [ascPochhammer_succ_eval (k + 1), ascPochhammer_succ_eval (k + 1), hm_def]
+      ring
+    rw [heq, norm_mul _ ((m + μ) * (m - μ))]
+    calc _ = ‖(a + μ : 𝕜) * (a - μ)‖ * ((δ / 2) ^ k * k !) * (δ * ((k + 1) / 2)) := by
+          rw [Nat.factorial_succ]
+          push_cast
+          ring
+      _ ≤ _ := by gcongr
+
 end TauCeti
 
 namespace Asymptotics
@@ -321,5 +385,20 @@ one evaluated at `(x : ℂ)`: `((x)ₙ : ℝ)` is `(x)ₙ` computed in `ℂ`. -/
 theorem ascPochhammer_eval_ofReal (n : ℕ) (x : ℝ) :
     (((ascPochhammer ℝ n).eval x : ℝ) : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ) :=
   ((ascPochhammer_eval₂ ofRealHom n (x : ℂ)).trans (Polynomial.eval₂_at_apply ofRealHom x)).symm
+
+/-- The cast to `ℂ` of the real descending Pochhammer polynomial evaluated at `x` is the complex
+one evaluated at `(x : ℂ)`. -/
+@[norm_cast]
+theorem descPochhammer_eval_ofReal (n : ℕ) (x : ℝ) :
+    (((descPochhammer ℝ n).eval x : ℝ) : ℂ) = (descPochhammer ℂ n).eval (x : ℂ) := by
+  rw [← descPochhammer_map ofRealHom, Polynomial.eval_map]
+  exact (Polynomial.eval₂_at_apply ofRealHom x).symm
+
+/-- At a real point the norm of the complex descending Pochhammer polynomial is the absolute value
+of the real one. -/
+@[simp]
+theorem norm_descPochhammer_eval_ofReal (n : ℕ) (x : ℝ) :
+    ‖(descPochhammer ℂ n).eval (x : ℂ)‖ = |(descPochhammer ℝ n).eval x| := by
+  rw [← descPochhammer_eval_ofReal, norm_real, Real.norm_eq_abs]
 
 end Complex

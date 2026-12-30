@@ -8,14 +8,14 @@ module
 public import TauCeti.MeasureTheory.Group.OrbitImage.ModularCharacter
 import TauCeti.Dynamics.Ergodic.Action.Recurrence
 import TauCeti.Topology.Algebra.GroupAction.Covering
-import Mathlib.Topology.Algebra.Group.OpenMapping
+import TauCeti.Topology.Algebra.GroupAction.Transitive
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # Unimodularity from finite invariant volume
 
 Let a σ-compact locally compact group `G` act continuously and transitively on a
-second-countable locally compact Hausdorff space `X`. Give `X` a nonzero invariant
+first-countable locally compact Hausdorff space `X`. Give `X` a nonzero invariant
 Borel measure and suppose one point has a discrete stabilizer.
 
 If the measure is locally finite, the modular character of `G` is trivial on that
@@ -40,7 +40,7 @@ namespace MeasureTheory
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SigmaCompactSpace G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
-  [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X]
+  [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [FirstCountableTopology X]
   [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousSMul G X]
   [MulAction.IsPretransitive G X] (m : Measure G) [m.IsHaarMeasure]
 
@@ -50,13 +50,17 @@ variable [IsLocallyFiniteMeasure μ] in
 include μ in
 omit [MeasurableSpace G] [BorelSpace G] in
 /-- Let a σ-compact locally compact group act continuously and transitively on a
-second-countable locally compact Hausdorff space with a locally finite nonzero
+first-countable locally compact Hausdorff space with a locally finite nonzero
 invariant Borel measure. The modular character is trivial on any discrete stabilizer. -/
 theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
     [DiscreteTopology (MulAction.stabilizer G x)] {g : G} (hg : g ∈ MulAction.stabilizer G x) :
     Measure.modularCharacter g = 1 := by
   rw [MulAction.mem_stabilizer_iff] at hg
   obtain ⟨O, ho, h1, hiO⟩ := TauCeti.isLocallyInjective_smul_const (H := G) (y := x) 1
+  have : SecondCountableTopology G := TauCeti.secondCountableTopology_of_injOn_smul G x ho h1 hiO
+  have : SecondCountableTopology X :=
+    Topology.IsOpenQuotientMap.secondCountableTopology
+      (TauCeti.isOpenQuotientMap_smul_of_sigmaCompact G x)
   obtain ⟨K, hK, hK1, hKO⟩ := exists_compact_subset ho h1
   let U := interior K
   have hi : InjOn (fun a : G ↦ a • x) U := hiO.mono (interior_subset.trans hKO)
@@ -85,7 +89,7 @@ variable [IsFiniteMeasure μ]
 include μ in
 omit [MeasurableSpace G] [BorelSpace G] in
 /-- Let a σ-compact locally compact group act continuously and transitively on a
-second-countable locally compact Hausdorff space with a finite nonzero invariant
+first-countable locally compact Hausdorff space with a finite nonzero invariant
 Borel measure. If one stabilizer is discrete, the modular character is trivial
 on the whole group. -/
 theorem modularCharacter_eq_one_of_discreteTopology_stabilizer (x : X)
@@ -98,7 +102,7 @@ theorem modularCharacter_eq_one_of_discreteTopology_stabilizer (x : X)
 
 include μ in
 /-- Let a σ-compact locally compact group act continuously and transitively on a
-second-countable locally compact Hausdorff space with a finite nonzero invariant
+first-countable locally compact Hausdorff space with a finite nonzero invariant
 Borel measure. If one stabilizer is discrete, every left Haar measure on the Borel
 sets of the group is right invariant. -/
 theorem Measure.isMulRightInvariant_of_discreteTopology_stabilizer (x : X)

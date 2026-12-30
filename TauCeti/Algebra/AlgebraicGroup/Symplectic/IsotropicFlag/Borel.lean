@@ -88,18 +88,6 @@ section Triangularization
 
 variable {k : Type u} [Field k] {m : ℕ}
 
-/-- Read through the symplectic coordinate morphism, the general-linear matrix of a point of
-`Sp₂ₘ` is its symplectic matrix. -/
-private theorem pointsMulEquiv_comp_coordinateMap {A : Type v} [CommRing A] [Algebra k A]
-    (ψ : Symplectic.coordinateHopfAlgebra k m →ₐ[k] A) :
-    GeneralLinear.pointsMulEquiv (m + m)
-        (toConv (ψ.comp ((Symplectic.coordinateMap k m).hom :
-          GeneralLinear.coordinateHopfAlgebra k (m + m) →ₐ[k]
-            Symplectic.coordinateHopfAlgebra k m))) =
-      (Symplectic.pointsMulEquiv k m (A := A) (toConv ψ) : GL (Fin (m + m)) A) := by
-  rw [← Symplectic.pointsMulEquiv_coe, CommHopfAlgCat.quotientPointsHom_apply,
-    Symplectic.coordinateMap_def, ofConv_toConv]
-
 variable {Q : Type v} [CommRing Q] [HopfAlgebra k Q]
 
 /-- The standard alternating form is invariant under the rational points of a group `Q` mapping

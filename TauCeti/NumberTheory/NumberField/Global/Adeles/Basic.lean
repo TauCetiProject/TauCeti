@@ -30,8 +30,9 @@ corresponding sums, finite sums, products, differences, and negatives of compone
 `NumberField.AdeleRing.fst_add`, `NumberField.AdeleRing.snd_add`, `NumberField.AdeleRing.fst_sum`,
 `NumberField.AdeleRing.snd_sum`, `NumberField.AdeleRing.fst_sub`,
 `NumberField.AdeleRing.snd_sub`, `NumberField.AdeleRing.fst_neg`, `NumberField.AdeleRing.snd_neg`),
-and that the embeddings of a completion at an infinite place into the infinite adele ring and into
-the adele ring are continuous (`NumberField.InfiniteAdeleRing.continuous_ofCompletion`,
+that an adele is determined by its components (`NumberField.AdeleRing.ext`), and that the embeddings
+of a completion at an infinite place into the infinite adele ring and into the adele ring are
+continuous (`NumberField.InfiniteAdeleRing.continuous_ofCompletion`,
 `NumberField.AdeleRing.continuous_ofCompletion`), as is the embedding of a completion at a finite
 place into the adele ring (`NumberField.AdeleRing.continuous_ofAdicCompletion`).
 
@@ -307,6 +308,13 @@ instance AdeleRing.instT2Space : T2Space (AdeleRing R K) :=
   inferInstanceAs <| T2Space (InfiniteAdeleRing K × IsDedekindDomain.FiniteAdeleRing R K)
 
 attribute [simp] AdeleRing.algebraMap_fst_def AdeleRing.algebraMap_snd_def
+
+variable {R K} in
+/-- An adele is determined by its components at the infinite and the finite places. -/
+theorem AdeleRing.ext {a b : AdeleRing R K} (h₁ : ∀ w, a.1 w = b.1 w) (h₂ : ∀ v, a.2 v = b.2 v) :
+    a = b :=
+  -- The adele ring is by definition the product of the infinite and the finite adele rings.
+  Prod.ext (funext h₁) (IsDedekindDomain.FiniteAdeleRing.ext K h₂)
 
 variable {R K} in
 /-- The infinite component of a product of adeles is the product of their infinite components. -/

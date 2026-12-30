@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Conservative
 public import Mathlib.MeasureTheory.Group.Action
-import Mathlib.Topology.Algebra.Group.OpenMapping
+import TauCeti.Topology.Algebra.GroupAction.Transitive
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.Topology.Instances.NNReal
 
@@ -19,7 +19,7 @@ lift to elements of the monoid near its identity. The conservative map need not
 come from the action.
 
 Let a σ-compact topological group act continuously and transitively on a
-second-countable Hausdorff Baire space with a finite nonzero invariant Borel measure.
+Hausdorff Baire space with a finite nonzero invariant Borel measure.
 Any continuous character into `ℝ≥0` that is trivial on one stabilizer is trivial
 on the group. This applies to the modular character in the unimodularity criterion.
 -/
@@ -54,36 +54,35 @@ namespace MeasureTheory
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SigmaCompactSpace G]
-  [TopologicalSpace X] [T2Space X] [BaireSpace X] [SecondCountableTopology X]
+  [TopologicalSpace X] [T2Space X] [BaireSpace X]
   [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousSMul G X]
   [MulAction.IsPretransitive G X]
   (μ : Measure X) [IsFiniteMeasure μ] [NeZero μ] [SMulInvariantMeasure G X μ]
 
 include μ in
 /-- Let a σ-compact topological group act continuously and transitively on a
-second-countable Hausdorff Baire space with a finite nonzero invariant Borel measure.
+Hausdorff Baire space with a finite nonzero invariant Borel measure.
 A continuous character into `ℝ≥0` that is trivial on one stabilizer is trivial on the group. -/
 theorem monoidHom_apply_eq_one_of_eq_one_on_stabilizer (χ : G →* ℝ≥0) (hc : Continuous χ)
     (x : X) (hker : ∀ h ∈ MulAction.stabilizer G x, χ h = 1) (g : G) : χ g = 1 := by
-  have hx : MulAction.stabilizer G x ≤ χ.ker :=
-    fun {_} hh ↦ MonoidHom.mem_ker.mpr (hker _ hh)
-  have hall (y : X) : MulAction.stabilizer G y ≤ χ.ker := by
-    obtain ⟨c, rfl⟩ := MulAction.exists_smul_eq G x y
-    exact TauCeti.MulAction.stabilizer_smul_le_iff_of_normal.2 hx
+  have hfac : Function.FactorsThrough χ (fun b : G ↦ b • x) := by
+    intro b c h
+    exact χ.eq_iff.mpr (MonoidHom.mem_ker.mpr (hker _
+      ((TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer x c b).mp h.symm)))
+  obtain ⟨F, hF⟩ := (Function.factorsThrough_iff ⇑χ).mp hfac
+  have hcont : Continuous F := by
+    rw [(TauCeti.isOpenQuotientMap_smul_of_sigmaCompact G x).isQuotientMap.continuous_iff, ← hF]
+    exact hc
+  have hval (b : G) : F (b • x) = χ b := congrFun hF.symm b
   have hle (a : G) : χ a ≤ 1 := by
     by_contra! ha
-    have hv : {b : G | χ b < χ a} ∈ 𝓝 (1 : G) :=
-      (isOpen_lt hc continuous_const).mem_nhds (by simpa)
-    obtain ⟨y, hy⟩ := ((measurePreserving_smul a μ).conservative.ae_frequently_smul_return
-      G MeasurableSet.univ.nullMeasurableSet).exists
-    have hr := hy (mem_univ y) (isOpenMap_smul_of_sigmaCompact y) _ hv
-    obtain ⟨n, ⟨_, b, hb, he⟩, hn⟩ := (hr.and_eventually
-      (eventually_gt_atTop 0)).exists
-    rw [smul_iterate] at he
-    have heq : χ a ^ n = χ b := by
-      rw [← map_pow, χ.eq_iff]
-      exact hall y ((TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer y b (a ^ n)).mp he)
-    exact (show χ b < χ a from hb).not_ge (heq ▸ le_self_pow₀ ha.le hn.ne')
+    have hlt (y : X) : F y < F (a • y) := by
+      obtain ⟨b, rfl⟩ := MulAction.exists_smul_eq G x y
+      rw [← mul_smul, hval, hval, map_mul]
+      exact lt_mul_of_one_lt_left ((Group.isUnit b).map χ).ne_zero.bot_lt ha
+    obtain ⟨y, hy⟩ := ((measurePreserving_smul a μ).conservative.comp_ae_eq_of_ae_le_comp
+      hcont.measurable.nullMeasurable (Eventually.of_forall fun y ↦ (hlt y).le)).exists
+    exact (hlt y).ne hy.symm
   exact χ.eq_one_of_mem_of_forall_le (K := ⊤) (M := 1) (fun a _ ↦ hle a) (Subgroup.mem_top g)
 
 end MeasureTheory

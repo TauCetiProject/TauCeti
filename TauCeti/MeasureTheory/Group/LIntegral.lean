@@ -115,9 +115,9 @@ the product of the volumes of `W` and `f '' U`. -/
 the product of the volumes of `W` and `f '' U`. -/]
 theorem lintegral_measure_image_inter_preimage_mul_left {G X : Type*}
     [Mul G] [TopologicalSpace G] [ContinuousMul G] [MeasurableSpace G] [OpensMeasurableSpace G]
-    [MeasurableMul G] [TopologicalSpace X] [SecondCountableTopologyEither G X]
+    [TopologicalSpace X] [SecondCountableTopologyEither G X]
     [MeasurableSpace X] [OpensMeasurableSpace X] (m : Measure G) [SFinite m]
-    [m.IsMulRightInvariant] (μ : Measure X) [SFinite μ] {U W : Set G} (f : G → X)
+    [SMulInvariantMeasure Gᵐᵒᵖ G m] (μ : Measure X) [SFinite μ] {U W : Set G} (f : G → X)
     (ho : IsOpenMap f) (hU : IsOpen U) (hW : IsOpen W) (hi : InjOn f U) :
     (∫⁻ g, μ (f '' (U ∩ (g * ·) ⁻¹' W)) ∂m) = m W * μ (f '' U) := by
   rw [lintegral_measure_image_inter_preimage_mul_left_eq_lintegral m μ _ ho hU hW,
@@ -130,7 +130,7 @@ theorem lintegral_measure_image_inter_preimage_mul_left {G X : Type*}
     have he : {g : G | ∃ a ∈ U, f a = f u ∧ g * a ∈ W} = (· * u) ⁻¹' W :=
       hi.setOf_exists_mem_eq_apply hu (fun a ↦ (· * a) ⁻¹' W)
     rw [he]
-    exact (measurePreserving_mul_right m u).measure_preimage hW.measurableSet.nullMeasurableSet
+    exact SMulInvariantMeasure.measure_preimage_smul (μ := m) (MulOpposite.op u) hW.measurableSet
   rw [indicator_of_notMem hy]
   have he : {g : G | ∃ u ∈ U, f u = y ∧ g * u ∈ W} = ∅ :=
     Set.setOf_exists_mem_eq_empty_of_notMem_image hy (fun u ↦ (· * u) ⁻¹' W)

@@ -20,7 +20,7 @@ nonidentity element in a prescribed set form a measurable set when
 the nonidentity elements form a countable union of compact sets.
 
 Let a σ-compact locally compact group act continuously and transitively on a
-second-countable locally compact Hausdorff space with a finite nonzero invariant
+first-countable locally compact Hausdorff space with a finite nonzero invariant
 Borel measure. For each open identity neighborhood `U`, the thick part consists
 of points whose stabilizers meet `U` only at the identity.
 The theorem `isCompact_compl_thinPart` shows that this set is compact.
@@ -55,7 +55,7 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SigmaCompactSpace G] [T2Space X]
   [MulAction.IsPretransitive G X]
 
-variable [LocallyCompactSpace G] [LocallyCompactSpace X] [SecondCountableTopology X]
+variable [LocallyCompactSpace G] [LocallyCompactSpace X] [FirstCountableTopology X]
   [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [NeZero μ]
   [SMulInvariantMeasure G X μ]
 
@@ -63,7 +63,7 @@ variable [IsFiniteMeasure μ]
 
 include μ in
 /-- Let a σ-compact locally compact group act continuously and transitively on a
-second-countable locally compact Hausdorff space with a finite nonzero invariant
+first-countable locally compact Hausdorff space with a finite nonzero invariant
 Borel measure. For each open identity neighborhood `U`, the points whose stabilizers
 meet `U` only at the identity form a compact set. -/
 theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
@@ -71,7 +71,8 @@ theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
   rcases (thinPart X U)ᶜ.eq_empty_or_nonempty with he | ⟨x, hx⟩
   · exact he.symm ▸ isCompact_empty
   have hu : (Subtype.val : stabilizer G x → G) ⁻¹' U = {1} :=
-    Set.Subset.antisymm (fun g hg ↦ Subtype.ext (mem_compl_thinPart_iff.mp hx g hg g.property))
+    Set.Subset.antisymm (fun g hg ↦ Subtype.ext (mem_compl_thinPart_iff.mp hx g hg
+      (MulAction.mem_stabilizer_iff.mp g.property)))
       (singleton_subset_iff.mpr h1)
   have : DiscreteTopology (stabilizer G x) :=
     discreteTopology_of_isOpen_singleton_one (hu ▸ ho.preimage continuous_subtypeVal)
@@ -82,6 +83,9 @@ theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
     exists_isCompact_forall_mem_compl_thinPart_injOn_smul (X := X) (ho.mem_nhds h1)
   have : SecondCountableTopology G :=
     TauCeti.secondCountableTopology_of_injOn_smul G x isOpen_interior hK1 (hinj x hx)
+  have : SecondCountableTopology X :=
+    Topology.IsOpenQuotientMap.secondCountableTopology
+      (TauCeti.isOpenQuotientMap_smul_of_sigmaCompact G x)
   have : m.IsInvInvariant := Measure.isInvInvariant_of_isMulRightInvariant m
   have hr : m (interior K) ≠ 0 := (isOpen_interior.measure_pos m ⟨1, hK1⟩).ne'
   have hf : m (interior K) ≠ ∞ := measure_ne_top_of_subset interior_subset hK.measure_ne_top

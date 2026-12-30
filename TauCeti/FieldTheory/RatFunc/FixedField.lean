@@ -84,12 +84,7 @@ theorem mem_range_of_forall_mapRingHom_eq
       (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
         (Polynomial.map_injective _ σ.injective)) z = z) :
     z ∈ Set.range (algebraMap (RatFunc F) (RatFunc K)) := by
-  have heq : algebraMap (RatFunc F) (RatFunc K) =
-      ratFuncMapRingHom F K := by
-    apply IsFractionRing.ringHom_ext (A := F[X])
-    intro p
-    rw [algebraMap_ratFunc_algebraMap_polynomial hX, ratFuncMapRingHom_algebraMap]
-  rw [heq]
+  rw [algebraMap_eq_ratFuncMapRingHom hX]
   exact z.mem_range_mapRingHom_of_forall_fixed hS hz
 
 end TauCeti.RatFunc

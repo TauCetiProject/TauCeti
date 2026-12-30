@@ -134,10 +134,8 @@ local notation "∇⁺" => AssociatedBundle.covariantDerivative (F := o.HalfSpin
       (isMetricCompatible_leviCivitaConnection IB)) A')
 
 /-- The `Spinᶜ` connection on `W⁺` of a connection form is smooth. -/
-local notation "smooth∇⁺" hA' => AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-  (F := o.HalfSpinModel hQ b ρ hρ 1) (SpinCStructure.isConnectionForm_connectionForm s hs _ A'
-    (CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm
-      (leviCivitaConnection IB B) (isMetricCompatible_leviCivitaConnection IB)) hA') ⊤
+local notation "smooth∇⁺" hA' => SpinCStructure.contMDiffCovariantDerivative_connectionForm
+  o hQ b ρ hρ 1 s hs _ _ (isMetricCompatible_leviCivitaConnection IB) hA'
 
 /-- The curvature two-form `F` of the determinant connection at `x`, `F_A = i F`
 (`TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature`), as a two-vector `F♯` of the tangent
