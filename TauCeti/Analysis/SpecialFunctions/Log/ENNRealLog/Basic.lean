@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
+public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Data.EReal.Inv
 public import Mathlib.Order.LiminfLimsup
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Scaled logarithms of extended nonnegative reals
@@ -57,6 +59,18 @@ bounds on its extended logarithm.
   negative limsup of scaled logarithms forces the sequence to tend to `0`.
 * `TauCeti.ENNReal.log_bounds_of_eq_mul_exp`: if `p = F * exp (-(N * D)) ≤ 1`, `N ≥ 0` and
   `exp (-L) ≤ F ≤ 1`, then `log p` lies between `-N * max D 0 - L` and `-N * max D 0`.
+* `ENNReal.le_inv_rpow_iff_toENNReal_log_div_le`: for `ε ∈ (0, 1)`, `N ≤ ε⁻¹ ^ d` holds exactly
+  when `(log N / log ε⁻¹).toENNReal ≤ d`.
+* `ENNReal.toENNReal_log_div_log_inv_eq_ofReal`: for finite `n : ℕ∞` and `ε ≤ 1`, the extended
+  logarithm ratio agrees with `ENNReal.ofReal (Real.log n.toNat / Real.log ε⁻¹)`.
+* `ENNReal.iInf_eventually_le_eq_limsup` and `ENNReal.iInf_frequently_le_eq_liminf`: the infimum
+  of `d : ℝ≥0` eventually (respectively frequently) bounding `f : α → ℝ≥0∞` is `limsup f`
+  (respectively `liminf f`).
+* `ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_toENNReal_log_div`,
+  `ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_toENNReal_log_div`,
+  `ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_ofReal_log_div`, and
+  `ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_ofReal_log_div`: power-growth exponents expressed
+  as `limsup` and `liminf` of log ratios.
 -/
 
 public section
@@ -243,5 +257,112 @@ theorem log_bounds_of_eq_mul_exp {p F D L N : ℝ} (hN : 0 ≤ N) (hF0 : 0 < F)
     constructor <;> nlinarith [mul_nonneg hN (neg_nonneg.2 h)]
   · rw [max_eq_left h]
     constructor <;> linarith
+
+/-- For `ε ∈ (0, 1)` in `ℝ≥0`, `N ≤ ε⁻¹ ^ d` holds if and only if
+`(ENNReal.log N / ENNReal.log ε⁻¹).toENNReal ≤ d`. -/
+theorem _root_.ENNReal.le_inv_rpow_iff_toENNReal_log_div_le {N : ℝ≥0∞} {ε d : ℝ≥0}
+    (hε₀ : 0 < ε) (hε₁ : ε < 1) :
+    N ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ) ↔
+      (ENNReal.log N / ENNReal.log (ε : ℝ≥0∞)⁻¹).toENNReal ≤ d := by
+  have hlog_eq : ENNReal.log (ε : ℝ≥0∞)⁻¹ = (Real.log (ε : ℝ)⁻¹ : EReal) := by
+    rw [ENNReal.log_inv, ENNReal.log_of_nnreal hε₀.ne', Real.log_inv, EReal.coe_neg]
+  have hlog_pos : 0 < Real.log (ε : ℝ)⁻¹ :=
+    Real.log_pos ((one_lt_inv₀ (NNReal.coe_pos.2 hε₀)).2 (NNReal.coe_lt_coe.2 hε₁))
+  rw [← ENNReal.log_le_log_iff, ENNReal.log_rpow,
+    ← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_toENNReal_eq_max, max_le_iff,
+    and_iff_right (EReal.coe_ennreal_nonneg _), hlog_eq,
+    EReal.div_le_iff_le_mul (EReal.coe_pos.2 hlog_pos) (EReal.coe_ne_top _), mul_comm]
+  rfl
+
+/-- For a finite `n : ℕ∞` and `ε ≤ 1` in `ℝ≥0`, the `ℝ≥0∞`-valued ratio of extended logarithms
+agrees with `ENNReal.ofReal (Real.log n.toNat / Real.log ε⁻¹)`. At `ε = 0` and `ε = 1` both sides
+are `0`. -/
+theorem _root_.ENNReal.toENNReal_log_div_log_inv_eq_ofReal {n : ℕ∞} (hn : n ≠ ⊤) {ε : ℝ≥0}
+    (hε : ε ≤ 1) :
+    (ENNReal.log (n : ℝ≥0∞) / ENNReal.log (ε : ℝ≥0∞)⁻¹).toENNReal =
+      ENNReal.ofReal (Real.log n.toNat / Real.log (ε : ℝ)⁻¹) := by
+  rcases eq_zero_or_pos ε with rfl | hε₀
+  · simp [EReal.div_top]
+  rcases eq_or_lt_of_le hε with rfl | hε₁
+  · simp [EReal.div_zero]
+  obtain ⟨k, rfl⟩ := ENat.ne_top_iff_exists.1 hn
+  rw [ENat.toENNReal_coe, ENat.toNat_natCast]
+  have hlog_eq : ENNReal.log (ε : ℝ≥0∞)⁻¹ = (Real.log (ε : ℝ)⁻¹ : EReal) := by
+    rw [ENNReal.log_inv, ENNReal.log_of_nnreal hε₀.ne', Real.log_inv, EReal.coe_neg]
+  have hlog_pos : 0 < Real.log (ε : ℝ)⁻¹ :=
+    Real.log_pos ((one_lt_inv₀ (NNReal.coe_pos.2 hε₀)).2 (NNReal.coe_lt_coe.2 hε₁))
+  rcases eq_or_ne k 0 with rfl | hk
+  · rw [Nat.cast_zero, ENNReal.log_zero, hlog_eq,
+      EReal.bot_div_of_pos_ne_top (EReal.coe_pos.2 hlog_pos) (EReal.coe_ne_top _)]
+    simp
+  · rw [hlog_eq, ← ENNReal.ofReal_natCast k, ENNReal.log_ofReal_of_pos (Nat.cast_pos.2
+      (Nat.pos_of_ne_zero hk)), ← EReal.coe_div, EReal.real_coe_toENNReal]
+
+/-- The infimum of exponents `d : ℝ≥0` that eventually bound `f : α → ℝ≥0∞` along `l` equals
+`limsup f l`. -/
+theorem _root_.ENNReal.iInf_eventually_le_eq_limsup {α : Type*} (f : α → ℝ≥0∞) (l : Filter α) :
+    (⨅ (d : ℝ≥0) (_ : ∀ᶠ a in l, f a ≤ d), (d : ℝ≥0∞)) = limsup f l := by
+  refine le_antisymm ?_ ?_
+  · refine ENNReal.le_of_forall_nnreal_gt fun d hd => ?_
+    exact iInf₂_le d ((Filter.eventually_lt_of_limsup_lt hd).mono fun _ h => h.le)
+  · exact le_iInf₂ fun _ hd => Filter.limsup_le_of_le (by isBoundedDefault) hd
+
+/-- The infimum of exponents `d : ℝ≥0` that frequently bound `f : α → ℝ≥0∞` along `l` equals
+`liminf f l`. -/
+theorem _root_.ENNReal.iInf_frequently_le_eq_liminf {α : Type*} (f : α → ℝ≥0∞) (l : Filter α) :
+    (⨅ (d : ℝ≥0) (_ : ∃ᶠ a in l, f a ≤ d), (d : ℝ≥0∞)) = liminf f l := by
+  refine le_antisymm ?_ ?_
+  · refine ENNReal.le_of_forall_nnreal_gt fun d hd => ?_
+    exact iInf₂_le d ((Filter.frequently_lt_of_liminf_lt (by isBoundedDefault) hd).mono
+      fun _ h => h.le)
+  · exact le_iInf₂ fun _ hd => Filter.liminf_le_of_frequently_le' hd
+
+/-- Along scales eventually in `(0, 1)`, the infimum of exponents `d : ℝ≥0` with
+`N a ≤ (r a)⁻¹ ^ d` eventually is the `limsup` of `(log (N a) / log (r a)⁻¹).toENNReal`. -/
+theorem _root_.ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_toENNReal_log_div {α : Type*}
+    {l : Filter α} (N : α → ℝ≥0∞) {r : α → ℝ≥0} (hr : ∀ᶠ a in l, r a ∈ Set.Ioo 0 1) :
+    (⨅ (d : ℝ≥0) (_ : ∀ᶠ a in l, N a ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      limsup (fun a => (ENNReal.log (N a) / ENNReal.log (r a : ℝ≥0∞)⁻¹).toENNReal) l := by
+  have heq (d : ℝ≥0) : (∀ᶠ a in l, N a ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)) ↔
+      ∀ᶠ a in l, (ENNReal.log (N a) / ENNReal.log (r a : ℝ≥0∞)⁻¹).toENNReal ≤ d :=
+    eventually_congr (hr.mono fun _ h => ENNReal.le_inv_rpow_iff_toENNReal_log_div_le h.1 h.2)
+  simp_rw [heq]
+  exact ENNReal.iInf_eventually_le_eq_limsup _ l
+
+/-- Along scales eventually in `(0, 1)`, the infimum of exponents `d : ℝ≥0` with
+`N a ≤ (r a)⁻¹ ^ d` frequently is the `liminf` of `(log (N a) / log (r a)⁻¹).toENNReal`. -/
+theorem _root_.ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_toENNReal_log_div {α : Type*}
+    {l : Filter α} (N : α → ℝ≥0∞) {r : α → ℝ≥0} (hr : ∀ᶠ a in l, r a ∈ Set.Ioo 0 1) :
+    (⨅ (d : ℝ≥0) (_ : ∃ᶠ a in l, N a ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      liminf (fun a => (ENNReal.log (N a) / ENNReal.log (r a : ℝ≥0∞)⁻¹).toENNReal) l := by
+  have heq (d : ℝ≥0) : (∃ᶠ a in l, N a ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)) ↔
+      ∃ᶠ a in l, (ENNReal.log (N a) / ENNReal.log (r a : ℝ≥0∞)⁻¹).toENNReal ≤ d :=
+    frequently_congr (hr.mono fun _ h => ENNReal.le_inv_rpow_iff_toENNReal_log_div_le h.1 h.2)
+  simp_rw [heq]
+  exact ENNReal.iInf_frequently_le_eq_liminf _ l
+
+/-- Along scales eventually in `(0, 1)` and eventually finite counts `N : α → ℕ∞`, the upper
+power-growth exponent is the `limsup` of `ENNReal.ofReal (Real.log (N a).toNat / Real.log (r a)⁻¹)`.
+-/
+theorem _root_.ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_ofReal_log_div {α : Type*}
+    {l : Filter α} (N : α → ℕ∞) {r : α → ℝ≥0} (hr : ∀ᶠ a in l, r a ∈ Set.Ioo 0 1)
+    (hN : ∀ᶠ a in l, N a ≠ ⊤) :
+    (⨅ (d : ℝ≥0) (_ : ∀ᶠ a in l, (N a : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      limsup (fun a => ENNReal.ofReal (Real.log (N a).toNat / Real.log (r a : ℝ)⁻¹)) l := by
+  rw [ENNReal.iInf_eventually_le_inv_rpow_eq_limsup_toENNReal_log_div _ hr]
+  exact limsup_congr ((hr.and hN).mono fun _ ⟨h, hn⟩ =>
+    ENNReal.toENNReal_log_div_log_inv_eq_ofReal hn h.2.le)
+
+/-- Along scales eventually in `(0, 1)` and eventually finite counts `N : α → ℕ∞`, the lower
+power-growth exponent is the `liminf` of `ENNReal.ofReal (Real.log (N a).toNat / Real.log (r a)⁻¹)`.
+-/
+theorem _root_.ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_ofReal_log_div {α : Type*}
+    {l : Filter α} (N : α → ℕ∞) {r : α → ℝ≥0} (hr : ∀ᶠ a in l, r a ∈ Set.Ioo 0 1)
+    (hN : ∀ᶠ a in l, N a ≠ ⊤) :
+    (⨅ (d : ℝ≥0) (_ : ∃ᶠ a in l, (N a : ℝ≥0∞) ≤ (r a : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)) =
+      liminf (fun a => ENNReal.ofReal (Real.log (N a).toNat / Real.log (r a : ℝ)⁻¹)) l := by
+  rw [ENNReal.iInf_frequently_le_inv_rpow_eq_liminf_toENNReal_log_div _ hr]
+  exact liminf_congr ((hr.and hN).mono fun _ ⟨h, hn⟩ =>
+    ENNReal.toENNReal_log_div_log_inv_eq_ofReal hn h.2.le)
 
 end TauCeti.ENNReal

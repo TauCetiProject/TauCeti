@@ -34,6 +34,8 @@ Hausdorff dimension from above: a cover of `A` by `N(ε, A)` closed balls of rad
 
 ## Main results
 
+* `TauCeti.upperBoxDim_def` and `TauCeti.lowerBoxDim_def`: defining expressions of `upperBoxDim`
+  and `lowerBoxDim`.
 * `TauCeti.upperBoxDim_le_iff` and `TauCeti.lowerBoxDim_le_iff`: the dimension is at most `D`
   exactly when, for every exponent `d > D`, the covering numbers are eventually (respectively
   frequently) at most `ε ^ (-d)`.
@@ -99,6 +101,16 @@ arbitrarily small `ε > 0`. It is `∞` when no exponent qualifies. -/
 noncomputable def lowerBoxDim (A : Set X) : ℝ≥0∞ :=
   ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
     (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞)
+
+/-- Defining expression of `upperBoxDim`. -/
+theorem upperBoxDim_def :
+    upperBoxDim A = ⨅ (d : ℝ≥0) (_ : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+      (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := (rfl)
+
+/-- Defining expression of `lowerBoxDim`. -/
+theorem lowerBoxDim_def :
+    lowerBoxDim A = ⨅ (d : ℝ≥0) (_ : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
+      (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d : ℝ)), (d : ℝ≥0∞) := (rfl)
 
 /-- An exponent at which the covering numbers are eventually bounded bounds the upper box-counting
 dimension. -/
