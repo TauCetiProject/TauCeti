@@ -154,8 +154,8 @@ private theorem exists_ideleCoeffComponent_placeIdele {E : Ω} {v : HeightOneSpe
   obtain ⟨τ, hτ⟩ := IsSepClosed.exists_comp_eq_of_isSeparable E.val
     ((τ'.restrictScalars K).comp (IsScalarTower.toAlgHom K E (w.adicCompletion E)))
   have h := ideleCoeffComponent_ofAdicCompletion_self E.val w
-    (Units.map (algebraMap (v.adicCompletion K) (w.adicCompletion E)) π) τ' τ fun x ↦
-      congrArg (fun ψ : E →ₐ[K] _ ↦ ψ x) hτ
+    (Units.map (algebraMap (v.adicCompletion K) (w.adicCompletion E)) π) τ' τ fun x ↦ by
+      simpa using DFunLike.congr_fun hτ x
   rw [ideleCoeffOfAlgHom_val, ideleCoeffOfIntermediateField_coe] at h
   exact ⟨τ, h.trans (Additive.toMul.injective (Units.ext
     ((τ'.commutes (π : v.adicCompletion K)).trans

@@ -126,7 +126,9 @@ theorem pullbackSnd_comp_inl : (S.pullbackSnd q).comp (S.pullback q).inl = S.inl
 theorem pullback_hom_ext {H : Type*} [Group H] {ψ ψ' : H →* S.pullbackSubgroup q}
     (h : (S.pullback q).rightHom.comp ψ = (S.pullback q).rightHom.comp ψ')
     (h' : (S.pullbackSnd q).comp ψ = (S.pullbackSnd q).comp ψ') : ψ = ψ' :=
-  MonoidHom.ext fun x ↦ Subtype.ext (Prod.ext (DFunLike.congr_fun h x) (DFunLike.congr_fun h' x))
+  MonoidHom.ext fun x ↦ Subtype.ext <| Prod.ext
+    (by simpa only [MonoidHom.comp_apply, pullback_rightHom_apply] using DFunLike.congr_fun h x)
+    (by simpa only [MonoidHom.comp_apply, pullbackSnd_apply] using DFunLike.congr_fun h' x)
 
 section Lift
 

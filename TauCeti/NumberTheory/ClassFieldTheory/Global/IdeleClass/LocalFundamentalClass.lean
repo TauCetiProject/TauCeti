@@ -226,7 +226,8 @@ private theorem ideleSumLocalInv_map_unitsLevelHom
   obtain ⟨τ, hτ⟩ : ∃ τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K),
       ∀ x : L, τ (ι x) = τ' (algebraMap L (w.adicCompletion L) x) :=
     (IsSepClosed.exists_comp_eq_of_isSeparable ι ((τ'.restrictScalars K).comp
-      (IsScalarTower.toAlgHom K L (w.adicCompletion L)))).imp fun _ ↦ DFunLike.congr_fun
+      (IsScalarTower.toAlgHom K L (w.adicCompletion L)))).imp fun _ h x ↦ by
+        simpa using DFunLike.congr_fun h x
   -- The image of `G_{K_v}` in `G_K` lies in the ground of the layer.
   have hmem (g : AbsoluteGaloisGroup (v.adicCompletion K)) :
       absoluteGaloisGroupMap τ g ∈ M.ground :=

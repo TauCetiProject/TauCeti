@@ -186,9 +186,9 @@ theorem _root_.AlgHom.apply_restrictNormalHom_eq_absoluteGaloisGroupMap {E M : T
       (ι'.restrictNormalHom g) x) = absoluteGaloisGroupMap τ g (ι x) := by
   refine τ.injective ?_
   rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, absoluteGaloisGroupMap_commutes, hτ, hτ,
-    ← AlgHom.restrictNormalHom_commutes]
-  exact congrArg ι' (AlgEquiv.restrictNormal_commutes
-    ((ι'.restrictNormalHom g).restrictScalars K) E x)
+    ← AlgHom.restrictNormalHom_commutes, MonoidHom.comp_apply, AlgEquiv.restrictScalarsHom_apply,
+    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes,
+    AlgEquiv.restrictScalars_apply]
 
 /-- **Embeddings through one extension of `L` lie in one double coset.** Let `ι : E → Kˢ` be a
 `K`-embedding and let `E → M` be a homomorphism to an extension `M` of `L`. If `τ ∘ ι` and

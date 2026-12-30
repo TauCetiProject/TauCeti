@@ -117,7 +117,10 @@ theorem exists_absoluteGaloisGroupMap_apply_eq_of_mem_stabilizer
     { τ'.toRingHom.comp (algebraMap E (w.adicCompletion E)) with commutes' := hcomm }
   -- Extend `j` along `ι` to `τ : Kˢ →ₐ[K] K_vˢ`.
   obtain ⟨τ, hτ⟩ := IsSepClosed.exists_comp_eq_of_isSeparable ι j
-  have hτι (x : E) : τ (ι x) = τ' (algebraMap E (w.adicCompletion E) x) := DFunLike.congr_fun hτ x
+  -- `j` is by definition the inclusion of `E` in `E_w` followed by `τ'`.
+  have hj (x : E) : j x = τ' (algebraMap E (w.adicCompletion E) x) := rfl
+  have hτι (x : E) : τ (ι x) = τ' (algebraMap E (w.adicCompletion E) x) := by
+    rw [← hj, ← hτ, AlgHom.comp_apply]
   refine ⟨τ, fun σ hσ ↦ ?_⟩
   -- The automorphism of `E_w` induced by `σ` extends along `τ'` to an automorphism `g₀` of the
   -- normal extension `K_vˢ` of `F_u`, in particular over `K_v`.

@@ -90,7 +90,7 @@ theorem ideleCoeffComponent_ofAdicCompletion_eq_zero {v : HeightOneSpectrum (�
   · exact Additive.toMul.injective
       ((toMul_ideleCoeffComponent_ideleCoeffOfAlgHom_eq_map_ideleFiniteCoord ι w' τ' τ hτ _).trans
         ((congrArg _ (HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne w' hw b)).trans
-          (map_one _)))
+          ((map_one _).trans toMul_zero.symm)))
 
 /-- At the infinite places, the coordinates of an idele of `L` concentrated at a finite place
 vanish. -/

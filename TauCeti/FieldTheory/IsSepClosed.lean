@@ -117,7 +117,11 @@ theorem IsSepClosed.exists_comp_eq_of_isSeparable {K L E M : Type*} [Field K] [F
   let : Algebra L E := ι.toRingHom.toAlgebra
   have : IsScalarTower K L E := .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
   have : Algebra.IsSeparable L E := Algebra.isSeparable_tower_top_of_isSeparable K L E
-  exact IsSepClosed.surjective_domRestrict_of_isSeparable L f
+  -- The structure map of `E` over `L` is `ι` by the choice of the algebra structure.
+  have hι : IsScalarTower.toAlgHom K L E = ι := AlgHom.ext fun _ ↦ rfl
+  obtain ⟨τ, hτ⟩ := IsSepClosed.surjective_domRestrict_of_isSeparable (E := E) L f
+  refine ⟨τ, ?_⟩
+  simpa only [AlgHom.domRestrict, hι] using hτ
 
 /-- **The product over the `n`-th roots of a unit `a`**: if `n` is invertible in a separably closed
 field, then `∏ (c - x) = c ^ n - a`, where `x` runs through the units with `x ^ n = a`. -/
