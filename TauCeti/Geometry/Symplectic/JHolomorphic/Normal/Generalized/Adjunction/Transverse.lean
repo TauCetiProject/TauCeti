@@ -34,7 +34,7 @@ where `δ` is the number of double points, the unordered pairs `{x, y}` with `x 
 contributes the intersection index of the two branches of `u`, which is `1` when they are transverse
 (`TauCeti.intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top`). There are finitely many of them
 by `IsCompact.finite_doublePoints_of_range_mfderiv_sup_eq_top`, and twice as many as unordered ones
-(`Sym2.two_mul_ncard_setOf_not_isDiag_and_isDiag_map`).
+(`Sym2.two_mul_ncard_fromRel`).
 
 ## Main results
 
@@ -105,7 +105,8 @@ theorem curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard
     curveChernNumber G' J u = eulerChar S +
       oN.intersectionForm hE rfl (oS.mapFundamentalClass Complex.finrank_real_complex f)
         (oS.mapFundamentalClass Complex.finrank_real_complex f) -
-      2 * {z : Sym2 S | ¬z.IsDiag ∧ (z.map u).IsDiag}.ncard := by
+      2 * (Sym2.fromRel (r := fun x y ↦ x ≠ y ∧ u x = u y)
+        ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩).ncard := by
   let _ : ChartedSpace (ℂ × ℂ) (S × S) := prodChartedSpace ℂ S ℂ S
   intro oS oN f
   have hD := finite_doublePoints_of_surface hE himm ht
@@ -119,7 +120,11 @@ theorem curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard
       (hJu.isPseudoholomorphicAt q.1) (hJu.isPseudoholomorphicAt q.2) (ht _ _ hq'.1 hq'.2)
   refine (curveChernNumber_eq_eulerChar_add_intersectionForm_sub_sum hJu G' hE himm hD).trans ?_
   -- Every unordered double point gives two ordered ones.
-  rw [hsum, ← Sym2.two_mul_ncard_setOf_not_isDiag_and_isDiag_map]
+  have : Std.Irrefl fun x y ↦ x ≠ y ∧ u x = u y := ⟨fun _ h ↦ h.1 rfl⟩
+  have hδ : 2 * _ = {q : S × S | q.1 ≠ q.2 ∧ u q.1 = u q.2}.ncard :=
+    Sym2.two_mul_ncard_fromRel (r := fun x y ↦ x ≠ y ∧ u x = u y)
+      ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩
+  rw [hsum, ← hδ]
   push_cast
   ring
 
@@ -158,13 +163,13 @@ theorem curveChernNumber_eq_eulerChar_add_intersectionForm_iff_injective_of_rang
       oN.intersectionForm hE rfl (oS.mapFundamentalClass Complex.finrank_real_complex f)
         (oS.mapFundamentalClass Complex.finrank_real_complex f) ↔ Function.Injective u := by
   intro oS oN f
-  have hfin := (Sym2.finite_setOf_not_isDiag_and_isDiag_map_iff u).2
-    (finite_doublePoints_of_surface hE himm ht)
+  have hfin := (Sym2.finite_fromRel_iff (r := fun x y ↦ x ≠ y ∧ u x = u y)
+    ⟨fun _ _ h ↦ ⟨h.1.symm, h.2.symm⟩⟩).2 (finite_doublePoints_of_surface hE himm ht)
   rw [curveChernNumber_eq_eulerChar_add_intersectionForm_sub_two_mul_ncard hJu G' hE himm ht,
     sub_eq_self, mul_eq_zero_iff_left two_ne_zero, Nat.cast_eq_zero, ncard_eq_zero hfin]
   refine ⟨fun h x y hxy ↦ by_contra fun hne ↦ ?_, fun h ↦ ?_⟩
-  · exact eq_empty_iff_forall_notMem.1 h s(x, y) (by simpa using ⟨hne, hxy⟩)
-  · exact eq_empty_of_forall_notMem fun z hz ↦ hz.1 ((Sym2.isDiag_map h).1 hz.2)
+  · exact eq_empty_iff_forall_notMem.1 h s(x, y) (Sym2.fromRel_prop.2 ⟨hne, hxy⟩)
+  · exact eq_empty_of_forall_notMem (Sym2.ind fun x y hxy ↦ hxy.1 (h hxy.2))
 
 end Adjunction
 

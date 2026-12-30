@@ -376,10 +376,7 @@ theorem intersectionIndex_eq_localIndex_of_eventually_eq_sub (hF : finrank ℝ F
     (continuous_subtypeVal.tendsto (⟨p, mem_univ p⟩ : (⊤ : Opens P))).eventually hδ
   rw [o.intersectionIndex_eq_localIndex_sub oX f g hF oF hS hφS hp hφ h (W := ⊤) (mem_univ p)
     (δ := δ.comp ⟨Subtype.val, continuous_subtypeVal⟩) hδ']
-  have h' := o.localIndex_comap oF hF (⊤ : Opens P).isOpenEmbedding' .id
-    (f := δ.comp ⟨Subtype.val, continuous_subtypeVal⟩) (g := δ) (x := ⟨p, mem_univ _⟩)
-    (.of_forall fun _ ↦ rfl)
-  rwa [comap_id] at h'
+  exact o.localIndex_comap_comp oF hF (⊤ : Opens P).isOpenEmbedding' δ ⟨p, mem_univ p⟩
 
 variable {f g} in
 /-- **The intersection index through a map with the germ of a chart.** Let `f` and `g` agree at
@@ -395,10 +392,7 @@ theorem intersectionIndex_eq_localIndex_comp_sub (hF : finrank ℝ F = n)
   obtain ⟨T, hT, hTo, hpT⟩ := _root_.eventually_nhds_iff.1 hΦ
   let S : Opens X := ⟨T ∩ φ.source, hTo.inter φ.open_source⟩
   have hpS : f p ∈ S := ⟨hpT, hp⟩
-  have hφS := oX.localIndex_comap oF hF S.isOpenEmbedding' .id
-    (f := Φ.comp ⟨Subtype.val, continuous_subtypeVal⟩) (g := Φ) (x := ⟨f p, hpS⟩)
-    (.of_forall fun _ ↦ rfl)
-  rw [comap_id] at hφS
+  have hφS := oX.localIndex_comap_comp oF hF S.isOpenEmbedding' Φ ⟨f p, hpS⟩
   refine o.intersectionIndex_eq_localIndex_of_eventually_eq_sub oX f g hF oF (S := S)
     inter_subset_right (fun x ↦ hT x x.property.1) hpS (hφS.trans hΦ₁) h ?_
   filter_upwards [f.continuous.continuousAt.eventually hΦ,
