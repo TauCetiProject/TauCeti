@@ -214,7 +214,7 @@ in particular algebraic fppf covering families. -/
 theorem zariskiTopology_le_fppfTopologyAlgebraic :
     zariskiTopology R ≤ fppfTopologyAlgebraic R := by
   rw [← flatEpiPrecoverage_toGrothendieck, fppfTopologyAlgebraic_def]
-  exact Precoverage.toGrothendieck_mono inf_le_left
+  exact Precoverage.toGrothendieck_mono fun _ _ hS ↦ (mem_flatEpiPrecoverage_iff.mp hS).1
 
 variable (R) in
 /-- **Every Zariski cover is an fpqc cover.** -/
