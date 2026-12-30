@@ -63,6 +63,13 @@ noncomputable def rightDualFunctorIso :
   -- Both sides are identities after removing the two opposite-category wrappers.
   rfl
 
+/-- Inverting the comparison exchanges the two choices of right duals. -/
+@[simp] theorem rightDualFunctorIso_symm :
+    (R.rightDualFunctorIso S).symm = S.rightDualFunctorIso R := by
+  ext X
+  rw [Iso.symm_hom, rightDualFunctorIso_inv_app, rightDualFunctorIso_hom_app,
+    rightDualIso_inv, rightDualIso_hom]
+
 /-- Comparing through an intermediate choice of duals gives the direct comparison. -/
 @[simp] theorem rightDualFunctorIso_trans (T : RightRigidCategory C) :
     R.rightDualFunctorIso S ≪≫ S.rightDualFunctorIso T = R.rightDualFunctorIso T := by

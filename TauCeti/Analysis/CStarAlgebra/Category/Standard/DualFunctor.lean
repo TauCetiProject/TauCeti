@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Dagger.UnitaryDual
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Comparison
 import TauCeti.Analysis.CStarAlgebra.Category.Order
 import TauCeti.Analysis.CStarAlgebra.Category.Standard.Existence
+import TauCeti.Analysis.CStarAlgebra.Category.UnitaryDualTrace
 
 /-!
 # Standard solutions give a spherical unitary dual functor
@@ -104,8 +105,7 @@ theorem scalarPart_trace_pivotalCategoryOfUnitaryDual {X Y : C} {P : ExactPairin
     CStarAlgebra.scalarPart hC (End.of (trace a.asHom)) = hP.trace hC a := by
   have hs := sphericalCategory_pivotalCategoryOfUnitaryDual_iff.mp ‹SphericalCategory C› X
   rw [hP.trace_eq hC hs, IsStandard.trace_apply_eq_coevaluationFunctional,
-    coevaluationFunctional_apply, trace_eq_rightTrace, rightTrace_pivotalCategoryOfUnitaryDual]
-  exact congrArg (CStarAlgebra.scalarPart hC) (End.ext (coevaluationClosure_asHom _ a).symm)
+    coevaluationFunctional_apply, trace_eq_rightTrace, rightTrace_eq_coevaluationClosure]
 
 omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
 /-- Over a scalar unit the quantum dimension for a spherical unitary dual functor is
