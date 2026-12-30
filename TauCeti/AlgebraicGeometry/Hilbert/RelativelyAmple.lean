@@ -15,7 +15,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple.FiniteSet
 Let `f : X ⟶ S` be a morphism locally of finite type with a relatively ample line-bundle class.
 Such a morphism is separated, and over an affine open of `S` a power of the ample class immerses
 `X` into projective space, so a finite set of points in a fibre of `f` has a common affine
-neighborhood (`LineBundleClass.IsRelativelyAmple.exists_affineOpens_superset`). The affine Hilbert
+neighborhood (`LineBundleClass.IsRelativelyAmple.exists_isAffineOpen_superset`). The affine Hilbert
 charts therefore cover, and the functor of finite locally free closed subschemes of degree `d` is
 representable for every `d`, over an arbitrary base scheme
 (`Hilbert.isRepresentable_hilbertFunctor_of_isRelativelyAmple`).
@@ -42,7 +42,11 @@ subschemes of degree `d` is representable for every `d`. The base is arbitrary. 
 theorem Hilbert.isRepresentable_hilbertFunctor_of_isRelativelyAmple (ha : a.IsRelativelyAmple f)
     (d : ℕ) : (hilbertFunctor f d).IsRepresentable :=
   have := ha.isSeparated
-  isRepresentable_hilbertFunctor_of_forall_subset_affineOpens f d fun _ _ hA hAs _ ↦
-    ha.exists_affineOpens_superset hA hAs
+  isRepresentable_hilbertFunctor_of_forall_subset_affineOpens f d fun s _ hA hAs _ ↦
+    have ⟨_, hV, hsV, _⟩ := exists_isAffineOpen_mem_and_subset (x := s) (U := ⊤) trivial
+    have ⟨U, hU, hAU, _⟩ := ha.exists_isAffineOpen_superset hV hA
+      (hAs.trans (Set.preimage_mono (Set.singleton_subset_iff.mpr hsV))) (W := ⊤)
+      (Set.subset_univ _)
+    ⟨⟨U, hU⟩, hAU⟩
 
 end TauCeti.AlgebraicGeometry

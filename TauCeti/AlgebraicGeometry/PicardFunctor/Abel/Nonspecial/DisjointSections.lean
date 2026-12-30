@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Translate
 import TauCeti.AlgebraicGeometry.Curves.Nonspecial.DistinctPoints
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section.Ample
+import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 
 /-!
 # The Picard scheme of a family of curves with disjoint sections
@@ -21,8 +22,9 @@ scheme is smooth over `S` of relative dimension `g`
 A combination of the sections twists any line bundle on the base change of `f` to a field into a
 rank-one nonspecial one (`HasNonspecialTranslates.of_sections`): on that curve the sections are
 distinct rational points, and `LineBundleClass.exists_mem_closure_nonspecial` applies. A section is
-relatively ample, so the effective divisors of every degree are representable. The Picard scheme is
-then glued from translates of the chart of rank-one nonspecial divisors of degree `g`
+relatively ample, so the effective divisors of every degree are representable, and it makes the
+relative Picard presheaf an fppf sheaf. The Picard scheme is then glued from translates of the chart
+of rank-one nonspecial divisors of degree `g`
 (`hasPicardScheme_of_hasNonspecialTranslates`).
 
 A smooth proper family of curves acquires any number of disjoint sections étale locally on the base,
@@ -105,9 +107,11 @@ a nonempty finite family of at least `2 d` pairwise disjoint sections. Then the 
 sheaf of `f` is representable. -/
 theorem hasPicardScheme_of_sections : HasPicardScheme f :=
   have i : ι := Classical.arbitrary ι
+  have := SmoothOfRelativeDimension.smooth 1 f
+  have := isIso_relativePicardToFppfSheaf_of_section (hσ i)
   have := isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_section (hσ i) d
   hasPicardScheme_of_hasNonspecialTranslates
-    (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.representableBy hd (hσ i)
+    (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.representableBy hd
       (.of_sections hd hσ hdisj hcard)
 
 /-- The Picard scheme of a smooth proper family of geometrically connected curves of genus `d`, over
@@ -116,7 +120,9 @@ sections, is smooth over the base, of relative dimension `d`. -/
 theorem smoothOfRelativeDimension_picardScheme_of_sections [HasPicardScheme f] :
     SmoothOfRelativeDimension d (picardScheme f).hom :=
   have i : ι := Classical.arbitrary ι
-  smoothOfRelativeDimension_picardScheme_of_hasNonspecialTranslates hd (hσ i)
+  have := SmoothOfRelativeDimension.smooth 1 f
+  have := isIso_relativePicardToFppfSheaf_of_section (hσ i)
+  smoothOfRelativeDimension_picardScheme_of_hasNonspecialTranslates hd
     (.of_sections hd hσ hdisj hcard) fun n _ ↦
       isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_section (hσ i) n
 

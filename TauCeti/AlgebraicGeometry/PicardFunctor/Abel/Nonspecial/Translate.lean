@@ -9,16 +9,16 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Representa
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Scheme
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Divisor
-import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 import TauCeti.AlgebraicGeometry.Sites.Big.GroupOpenRepresentability
 
 /-!
 # Gluing the Picard scheme from translates of the nonspecial chart
 
 Let `f : X ⟶ S` be a smooth proper family of geometrically connected curves of genus `g` over a
-locally Noetherian scheme, with a section, for which the functor of effective divisors of degree `g`
-is representable. The rank-one nonspecial divisors of degree `g` form a chart of the relative Picard
-functor (`rankOneNonspecialDivisorSchemeRepresentableBy`). The family **has nonspecial translates**
+locally Noetherian scheme, for which the functor of effective divisors of degree `g` is
+representable and the relative Picard presheaf is an fppf sheaf. The rank-one nonspecial divisors of
+degree `g` form a chart of the relative Picard functor
+(`rankOneNonspecialDivisorSchemeRepresentableBy`). The family **has nonspecial translates**
 (`HasNonspecialTranslates`) if every line bundle on the base change of `f` to a field becomes
 rank-one nonspecial after a twist by a line bundle on `X`. If so, the translates of the chart by
 classes on `X` cover the relative Picard functor, and `f` has a Picard scheme
@@ -28,8 +28,9 @@ subscheme isomorphic to the chart
 relative dimension `g` if the effective divisors of every degree less than `g` are representable too
 (`smoothOfRelativeDimension_picardScheme_of_hasNonspecialTranslates`).
 
-A section of `f` makes the relative Picard presheaf an fppf sheaf
-(`isIso_relativePicardToFppfSheaf_of_section`), so the Picard scheme represents
+The assumption that the relative Picard presheaf is an fppf sheaf is the instance
+`IsIso (relativePicardToFppfSheaf f)`; it holds if `f` has a section
+(`isIso_relativePicardToFppfSheaf_of_section`). Under it the Picard scheme represents
 `T ↦ Pic(X_T) / Pic(T)` itself (`relativePicardGrpPresheafRepresentableBy`), and the gluing takes
 place in that presheaf, a Zariski sheaf (`isSheaf_zariskiTopology_relativePicardGrpPresheaf`).
 
@@ -135,12 +136,11 @@ private theorem exists_translate_chart (h : HasNonspecialTranslates f) (K : Type
 include rD hd in
 /-- **The Picard scheme, glued from translates of the nonspecial chart.** Let `f : X ⟶ S` be a
 smooth proper family of geometrically connected curves of genus `d` over a locally Noetherian
-scheme, with a section, whose effective divisors of degree `d` are representable. If `f` has
-nonspecial translates, then its relative Picard fppf sheaf is representable. -/
-theorem hasPicardScheme_of_hasNonspecialTranslates {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
+scheme, whose effective divisors of degree `d` are representable and whose relative Picard presheaf
+is an fppf sheaf, for instance because `f` has a section. If `f` has nonspecial translates, then its
+relative Picard fppf sheaf is representable. -/
+theorem hasPicardScheme_of_hasNonspecialTranslates [IsIso (relativePicardToFppfSheaf f)]
     (h : HasNonspecialTranslates f) : HasPicardScheme f := by
-  have := SmoothOfRelativeDimension.smooth 1 f
-  have := isIso_relativePicardToFppfSheaf_of_section hx₀
   have hrep : (relativePicardGrpPresheaf f ⋙ forget GrpCat).IsRepresentable :=
     Scheme.LocalRepresentability.isRepresentable_of_translates (relativePicardGrpPresheaf f)
       (isSheaf_zariskiTopology_relativePicardGrpPresheaf f) (A := rankOneNonspecialDivisorScheme rD)
@@ -150,33 +150,31 @@ theorem hasPicardScheme_of_hasNonspecialTranslates {x₀ : S ⟶ X} (hx₀ : x�
       (exists_translate_chart rD hd h)
   exact ((Functor.representableBy _).ofIso (relativePicardGrpPresheafForgetIso f)).isRepresentable
 
-variable [HasPicardScheme f] {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S) (h : HasNonspecialTranslates f)
+variable [IsIso (relativePicardToFppfSheaf f)] [HasPicardScheme f] (h : HasNonspecialTranslates f)
 
-include hd hx₀ h in
-/-- If a family of curves of genus `d` with a section has nonspecial translates, every point of its
-Picard scheme lies in an open subscheme isomorphic to the scheme of rank-one nonspecial divisors of
-degree `d`. -/
+include hd h in
+/-- If a family of curves of genus `d` whose relative Picard presheaf is an fppf sheaf has
+nonspecial translates, every point of its Picard scheme lies in an open subscheme isomorphic to the
+scheme of rank-one nonspecial divisors of degree `d`. -/
 theorem exists_isOpenImmersion_rankOneNonspecialDivisorScheme (t : (picardScheme f).left) :
     ∃ ψ : rankOneNonspecialDivisorScheme rD ⟶ picardScheme f,
       IsOpenImmersion ψ.left ∧ t ∈ Set.range ψ.left :=
-  have := SmoothOfRelativeDimension.smooth 1 f
-  have := isIso_relativePicardToFppfSheaf_of_section hx₀
   Scheme.LocalRepresentability.exists_isOpenImmersion_of_translates (relativePicardGrpPresheaf f)
     (rankOneNonspecialDivisorClass rD)
     (fun _ _ h ↦ map_rankOneNonspecialDivisorClass_injective rD hd _ h)
     (fun _ _ x ↦ (exists_opens_chart rD hd x).imp fun _ h W _ a ↦ h W a)
     (exists_translate_chart rD hd h) (relativePicardGrpPresheafRepresentableBy f) t
 
-include hd hx₀ h in
-/-- If a family of curves of genus `d` with a section has nonspecial translates and representable
-effective divisors of every degree at most `d`, its Picard scheme is smooth over the base, of
-relative dimension `d`. -/
+include hd h in
+/-- If a family of curves of genus `d` whose relative Picard presheaf is an fppf sheaf has
+nonspecial translates and representable effective divisors of every degree at most `d`, its Picard
+scheme is smooth over the base, of relative dimension `d`. -/
 theorem smoothOfRelativeDimension_picardScheme_of_hasNonspecialTranslates
     (hD : ∀ n ≤ d, (relativeEffectiveCartierDegreeSubfunctor f n).toFunctor.IsRepresentable) :
     SmoothOfRelativeDimension d (picardScheme f).hom := by
   have := hD d le_rfl
   let rD := (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.representableBy
-  choose ψ hψ ht using exists_isOpenImmersion_rankOneNonspecialDivisorScheme rD hd hx₀ h
+  choose ψ hψ ht using exists_isOpenImmersion_rankOneNonspecialDivisorScheme rD hd h
   let 𝒰 : (picardScheme f).left.OpenCover := Scheme.Cover.mkOfCovers (picardScheme f).left
     (fun _ ↦ (rankOneNonspecialDivisorScheme rD).left) (fun t ↦ (ψ t).left) (fun t ↦ ⟨t, ht t⟩) hψ
   refine IsZariskiLocalAtSource.of_openCover (P := @SmoothOfRelativeDimension _) 𝒰 fun t ↦ ?_

@@ -21,8 +21,11 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 Let `f : X ⟶ S` be a smooth proper family of geometrically connected curves over an arbitrary
 scheme, with a section `s`. The line bundle `𝒪(s)` has degree one on every fibre, so it is ample on
 every fibre, and hence relatively ample (`isRelativelyAmple_mk_sectionDivisorLineBundle`).
-Consequently the functor of relative effective Cartier divisors of degree `d` on such a family is
-representable for every `d`
+
+On a smooth proper family of curves with a relatively ample class, the functor of relative effective
+Cartier divisors of degree `d` is representable for every `d`
+(`isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_isRelativelyAmple`). In particular
+this holds for a family with a section
 (`isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_section`).
 
 ## References
@@ -40,7 +43,18 @@ namespace TauCeti.AlgebraicGeometry
 universe u
 
 variable {X S : Scheme.{u}} {f : X ⟶ S} [IsProper f] [SmoothOfRelativeDimension 1 f]
-  [GeometricallyConnected f] {s : S ⟶ X}
+
+/-- **Divisors on a family of curves with a relatively ample class.** Let `f` be a proper morphism,
+smooth of relative dimension one, over an arbitrary scheme. If `f` has a relatively ample
+line-bundle class, its functor of relative effective Cartier divisors of degree `d` is representable
+for every `d`. The fibres need not be connected. -/
+theorem isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_isRelativelyAmple
+    {a : LineBundleClass X} (ha : a.IsRelativelyAmple f) (d : ℕ) :
+    (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.IsRepresentable :=
+  have := Hilbert.isRepresentable_hilbertFunctor_of_isRelativelyAmple ha d
+  isRepresentable_of_natIso _ (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d)
+
+variable [GeometricallyConnected f] {s : S ⟶ X}
 
 /-- **A section of a family of curves is relatively ample.** For a section `s` of a smooth proper
 family of geometrically connected curves, the class of `𝒪(s)` is relatively ample. -/
@@ -73,8 +87,7 @@ geometrically connected curves over an arbitrary scheme. If `f` has a section, i
 relative effective Cartier divisors of degree `d` is representable for every `d`. -/
 theorem isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_section (hs : s ≫ f = 𝟙 S)
     (d : ℕ) : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.IsRepresentable :=
-  have := Hilbert.isRepresentable_hilbertFunctor_of_isRelativelyAmple
+  isRepresentable_relativeEffectiveCartierDegreeSubfunctor_of_isRelativelyAmple
     (isRelativelyAmple_mk_sectionDivisorLineBundle hs) d
-  isRepresentable_of_natIso _ (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d)
 
 end TauCeti.AlgebraicGeometry
