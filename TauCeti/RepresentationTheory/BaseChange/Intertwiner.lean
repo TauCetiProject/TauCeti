@@ -59,17 +59,16 @@ field `L`, the dimension of the intertwiner space over `L` is computed by the ch
   intertwiner space from a finitely generated representation is unchanged by scalar extension.
 * `Representation.intertwiningMapBaseChangeEquivOfProjective`: arbitrary scalar extension commutes
   with intertwiner spaces out of a finitely generated projective representation.
-* `Representation.isIntertwiningMap_of_forall_mem_span`: a linear map is an intertwining map if it
-  commutes with a set of elements `t` for which the pairs `(ρ t, σ t)` span all pairs `(ρ g, σ g)`.
-* `Representation.intertwiningMapBaseChangeEquivOfFlat`: flat scalar extension commutes with
-  intertwiner spaces out of a representation on a finitely presented module, if finitely many
-  elements of the monoid suffice to test intertwiners.
 * `Representation.finrank_intertwiningMap_baseChange_of_projective`: the rank of such an
   intertwiner space is unchanged by scalar extension to a nonzero algebra, when the intertwiner
   space is free over `K`.
 * `Representation.finrank_intertwiningMap_baseChange_eq_of_projective`: over a principal ideal
   domain, intertwiners out of a projective lattice into a lattice have the same rank on every
   fibre.
+* `Representation.intertwiningMapBaseChangeEquivOfFlat`: flat scalar extension commutes with
+  intertwiner spaces out of a representation on a finitely presented module, if finitely many
+  elements of the monoid suffice to test intertwiners. A spanning condition for this is in
+  `Representation.isIntertwiningMap_of_forall_mem_span`.
 * `Representation.sum_character_mul_character_inv_eq_card_mul_finrank_baseChange`: the pairing of
   the characters of two lattices is `|G|` times the dimension of the intertwiner space over a field
   containing the coefficient ring.
@@ -236,20 +235,6 @@ If `V` is finitely presented over `K`, then `L ⊗ Hom_K(V, W) ≃ Hom_L(L ⊗ V
 and the intertwiners are the common kernel of the maps `f ↦ f ∘ ρ t - σ t ∘ f`, which flat scalar
 extension preserves if there are finitely many of them. -/
 
-/-- If the pairs `(ρ t, σ t)` for `t ∈ T` span all pairs `(ρ g, σ g)`, a map is an intertwining map
-as soon as it commutes with the elements of `T`. -/
-theorem isIntertwiningMap_of_forall_mem_span {ρ : Representation K G V}
-    {σ : Representation K G W} {T : Set G}
-    (hT : ∀ g, (ρ g, σ g) ∈ Submodule.span K ((fun t ↦ (ρ t, σ t)) '' T)) (f : V →ₗ[K] W)
-    (hf : ∀ t ∈ T, f ∘ₗ ρ t = σ t ∘ₗ f) : ρ.IsIntertwiningMap σ f := by
-  refine ⟨fun g ↦ LinearMap.congr_fun (?_ : f ∘ₗ ρ g = σ g ∘ₗ f)⟩
-  have h : Submodule.span K ((fun t ↦ (ρ t, σ t)) '' T) ≤ LinearMap.eqLocus
-      (LinearMap.llcomp K V V W f ∘ₗ .fst K _ _) (LinearMap.lcomp K W f ∘ₗ .snd K _ _) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨t, ht, rfl⟩
-    exact hf t ht
-  exact h (hT g)
-
 section Flat
 
 variable [Module.Flat K L] [Module.FinitePresentation K V] {ρ : Representation K G V}
@@ -272,7 +257,9 @@ private theorem intertwiningMapBaseChangeHom_bijective_of_flat {T : Set G} (hT :
   refine ⟨fun x y hxy ↦ ?_, fun F ↦ ?_⟩
   · refine (c.injective.comp (Module.Flat.lTensor_preserves_injective_linearMap (M := L) i
       (IntertwiningMap.toLinearMap_injective ρ σ))) ?_
-    exact (hci x).symm.trans ((congrArg IntertwiningMap.toLinearMap hxy).trans (hci y))
+    have h := congrArg IntertwiningMap.toLinearMap hxy
+    rwa [toLinearMap_intertwiningMapBaseChangeHom, toLinearMap_intertwiningMapBaseChangeHom, hci,
+      hci] at h
   -- The intertwiners are the common kernel of the maps `d t : f ↦ f ∘ ρ t - σ t ∘ f` for `t ∈ T`.
   let d (t : T) : (V →ₗ[K] W) →ₗ[K] V →ₗ[K] W :=
     LinearMap.lcomp K W (ρ t) - LinearMap.llcomp K V W W (σ t)

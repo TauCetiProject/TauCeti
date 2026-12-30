@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
+import TauCeti.RepresentationTheory.OfGL
 
 /-!
 # Similarity and conjugacy descent over a field (Noether–Deuring theorem)
@@ -48,24 +49,13 @@ namespace Matrix
 
 variable {k₀ k' n : Type*} [Field k₀] [Fintype n] [DecidableEq n]
 
-/-- Let `A` and `B` act as representations of the free monoid on one generator, by their powers.
-These representations become equivalent over `K` exactly when an invertible matrix over `K`
-intertwines `A` and `B`. -/
-private theorem nonempty_equiv_powersHom_baseChange_iff (K : Type*) [CommRing K] [Algebra k₀ K]
-    (A B : Matrix n n k₀) :
-    Nonempty ((Representation.baseChange K (powersHom _ A.mulVecLin)).Equiv
-        (Representation.baseChange K (powersHom _ B.mulVecLin))) ↔
-      ∃ P : GL n K, P.val * A.map (algebraMap k₀ K) = B.map (algebraMap k₀ K) * P.val := by
-  have hpow (M : Matrix n n k₀) (g : Multiplicative ℕ) :
-      LinearMap.toMatrix (Pi.basisFun k₀ n) (Pi.basisFun k₀ n) (powersHom _ M.mulVecLin g) =
-        M ^ g.toAdd := by
-    rw [powersHom_apply, ← Matrix.mulVecLin_pow, LinearMap.toMatrix_eq_toMatrix',
-      Matrix.toMatrix'_mulVecLin]
-  rw [Representation.nonempty_equiv_baseChange_iff_exists_matrix (Pi.basisFun k₀ n)
-    (Pi.basisFun k₀ n)]
-  simp only [hpow, Matrix.map_pow]
-  exact exists_congr fun P ↦ ⟨fun h ↦ by simpa using h (.ofAdd 1),
-    fun h g ↦ SemiconjBy.pow_right h g.toAdd⟩
+/-- Let `A` act as a representation of the free monoid on one generator, by its powers. The matrix
+of this representation at `g` is a power of `A`. -/
+private theorem toMatrix_powersHom_mulVecLin (A : Matrix n n k₀) (g : Multiplicative ℕ) :
+    LinearMap.toMatrix (Pi.basisFun k₀ n) (Pi.basisFun k₀ n) (powersHom _ A.mulVecLin g) =
+      A ^ g.toAdd := by
+  rw [powersHom_apply, ← Matrix.mulVecLin_pow, LinearMap.toMatrix_eq_toMatrix',
+    Matrix.toMatrix'_mulVecLin]
 
 variable [CommRing k'] [Nontrivial k'] [Algebra k₀ k']
 
@@ -77,11 +67,17 @@ theorem exists_gl_mul_eq_mul_of_map {A B : Matrix n n k₀}
     (h : ∃ P : GL n k', (P : Matrix n n k') * A.map (algebraMap k₀ k') =
       B.map (algebraMap k₀ k') * (P : Matrix n n k')) :
     ∃ Q : GL n k₀, (Q : Matrix n n k₀) * A = B * (Q : Matrix n n k₀) := by
-  have h₀ := (nonempty_equiv_powersHom_baseChange_iff k₀ A B).1 <|
-    (Representation.nonempty_equiv_baseChange_iff _ _).2 <|
-      Representation.nonempty_equiv_of_nonempty_equiv_baseChange _ _
-        ((nonempty_equiv_powersHom_baseChange_iff k' A B).2 h)
-  simpa using h₀
+  obtain ⟨P, hP⟩ := h
+  obtain ⟨Q, hQ⟩ := (Representation.nonempty_equiv_iff_exists_matrix (Pi.basisFun k₀ n)
+    (Pi.basisFun k₀ n) _ _).1 <|
+    Representation.nonempty_equiv_of_nonempty_equiv_baseChange (L := k') (powersHom _ A.mulVecLin)
+      (powersHom _ B.mulVecLin) <|
+    (Representation.nonempty_equiv_baseChange_iff_exists_matrix (Pi.basisFun k₀ n)
+      (Pi.basisFun k₀ n) k' _ _).2 ⟨P, fun g ↦ by
+        rw [toMatrix_powersHom_mulVecLin, toMatrix_powersHom_mulVecLin, Matrix.map_pow,
+          Matrix.map_pow]
+        exact (SemiconjBy.pow_right hP g.toAdd).eq⟩
+  exact ⟨Q, by simpa [toMatrix_powersHom_mulVecLin] using hQ (.ofAdd 1)⟩
 
 namespace GeneralLinearGroup
 

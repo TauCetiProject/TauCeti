@@ -22,8 +22,8 @@ surjective endomorphism of the finite module `S ⊗ M` is injective.
 
 ## Main statements
 
-* `LinearMap.surjective_liftBaseChange_of_faithfullyFlat`: this statement, for the linear map
-  `B ⊗[R] M → P` that extends `s`.
+* `LinearMap.surjective_liftBaseChange_of_faithfullyFlat`: generation of `P` over `B` by the image
+  of `s` is tested over `S`, as surjectivity of the linear map `B ⊗[R] M → P` that extends `s`.
 * `LinearMap.surjective_liftBaseChange_of_faithfullyFlat_rTensor`: the case `P = B ⊗[R] N`, where
   `S ⊗[B] P` is written as `S ⊗[R] N`.
 * `LinearMap.bijective_of_surjective_of_surjective_baseChange`: the criterion for bijectivity.

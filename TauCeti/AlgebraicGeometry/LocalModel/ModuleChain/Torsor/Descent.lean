@@ -27,7 +27,6 @@ standard chain and the conditions on a chain descend along `R → S`.
 
 ## Main definitions
 
-* `TauCeti.ELDatum.ModuleChain.isoSetoid`: the relation of being isomorphic on chains of modules.
 * `TauCeti.ELDatum.ModuleChain.isoClassesEquivNonabelianH1`: the bijection between isomorphism
   classes of chains of modules and classes of torsors.
 
@@ -55,7 +54,7 @@ noncomputable section
 open CategoryTheory IsLocalRing Opposite TauCeti.IntegralOrder TensorProduct
 open Algebra.TensorProduct (includeLeft includeRight)
 
-universe u w
+universe u
 
 namespace TauCeti.ELDatum
 
@@ -169,21 +168,6 @@ end PeriodicSystem
 
 namespace ModuleChain
 
-section Setoid
-
-variable {O K B V : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
-  [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
-  [IsScalarTower O K V] [IsScalarTower O B V]
-
-/-- The relation of being isomorphic on chains of modules over `R`. -/
-@[expose, implicit_reducible]
-def isoSetoid (D : ELDatum O K B V) (R : Type u) [CommRing R] [Algebra O R] :
-    Setoid (ModuleChain.{u, w} D R) where
-  r M M' := Nonempty (M.toPeriodicSystem.Iso M'.toPeriodicSystem)
-  iseqv := ⟨fun _ ↦ ⟨.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨e'⟩ ↦ ⟨e.trans e'⟩⟩
-
-end Setoid
-
 variable {O V : Type u} {K B : Type*} [CommRing O] [Field K] [Algebra O K] [Ring B]
   [Algebra K B] [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V]
   [Module B V] [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
@@ -217,10 +201,10 @@ corresponds to the class of the torsor of isomorphisms between the standard chai
 def isoClassesEquivNonabelianH1 :
     _root_.Quotient (isoSetoid.{u, u} D R) ≃ Sheaf.NonabelianH1 (autPointsSheaf D hJ) :=
   .ofBijective
-    (_root_.Quotient.lift (fun M ↦ .mk (M.torsor hϖ hJ hZ)) fun _ _ ↦
-      (mk_torsor_eq_mk_torsor_iff hϖ hJ hZ).2)
+    (_root_.Quotient.lift (fun M ↦ .mk (M.torsor hϖ hJ hZ)) fun _ _ h ↦
+      (mk_torsor_eq_mk_torsor_iff hϖ hJ hZ).2 (isoSetoid_r.1 h))
     ⟨fun x y ↦ _root_.Quotient.inductionOn₂ x y fun _ _ h ↦
-      _root_.Quotient.sound ((mk_torsor_eq_mk_torsor_iff hϖ hJ hZ).1 h),
+      _root_.Quotient.sound (isoSetoid_r.2 ((mk_torsor_eq_mk_torsor_iff hϖ hJ hZ).1 h)),
     fun x ↦ x.ind fun T ↦ by
       obtain ⟨M, i⟩ := exists_nonempty_torsor_iso hϖ hJ hZ T
       exact ⟨_root_.Quotient.mk _ M, Sheaf.NonabelianH1.mk_eq_mk_iff.2 i⟩⟩

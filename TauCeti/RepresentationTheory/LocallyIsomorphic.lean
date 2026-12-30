@@ -16,7 +16,9 @@ import Mathlib.RingTheory.LocalProperties.Projective
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
+import TauCeti.RepresentationTheory.Intertwining.Span
 import TauCeti.RingTheory.Flat.FaithfullyFlat.LiftBaseChange
+import TauCeti.RingTheory.Localization.Finiteness
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.Support.Fiber
 
@@ -227,16 +229,32 @@ private theorem range_extendHom (U : Submodule k (W →ₗ[k] V)) :
   ext
   simp
 
-/-- If `r` is composition with `e` on `U`, its extension of scalars is composition with that of
-`e`. -/
-private theorem extendHom_baseChange {U : Submodule k (W →ₗ[k] V)} {r : U →ₗ[k] U}
-    {e : Module.End k W} (hr : ∀ u, (r u).val = u.val ∘ₗ e) (x : L ⊗[k] U) :
-    extendHom L U (r.baseChange L x) = extendHom L U x ∘ₗ e.baseChange L := by
+/-- An algebra `E` of endomorphisms of `W` acts on the right, by composition, on every space of
+linear maps `W → V` which is stable under it. -/
+private def compRep (E : Subalgebra k (Module.End k W)) (U : Submodule k (W →ₗ[k] V))
+    (hU : ∀ u ∈ U, ∀ e ∈ E, u ∘ₗ e ∈ U) : Representation k Eᵐᵒᵖ U where
+  toFun e := (LinearMap.lcomp k V e.unop.val).restrict (p := U) (q := U) fun u hu ↦ by
+    rw [LinearMap.lcomp_apply']
+    exact hU u hu _ e.unop.property
+  map_one' := by ext; simp
+  map_mul' _ _ := by ext; simp
+
+private theorem coe_compRep {E : Subalgebra k (Module.End k W)} {U : Submodule k (W →ₗ[k] V)}
+    (hU : ∀ u ∈ U, ∀ e ∈ E, u ∘ₗ e ∈ U) (e : Eᵐᵒᵖ) (u : U) :
+    (compRep E U hU e u).val = u.val ∘ₗ e.unop.val := by
+  ext; simp [compRep]
+
+/-- The extension of scalars of composition with `e` is composition with that of `e`. -/
+private theorem extendHom_baseChange {E : Subalgebra k (Module.End k W)}
+    {U : Submodule k (W →ₗ[k] V)} (hU : ∀ u ∈ U, ∀ e ∈ E, u ∘ₗ e ∈ U) (e : Eᵐᵒᵖ)
+    (x : L ⊗[k] U) : extendHom L U ((compRep E U hU).baseChange L e x) =
+      extendHom L U x ∘ₗ e.unop.val.baseChange L := by
+  rw [baseChange_apply]
   induction x with
   | add x y hx hy => simp only [map_add, hx, hy, LinearMap.add_comp]
   | tmul a x =>
-    rw [LinearMap.baseChange_tmul, extendHom_tmul, extendHom_tmul, hr, LinearMap.baseChange_comp,
-      LinearMap.smul_comp]
+    rw [LinearMap.baseChange_tmul, extendHom_tmul, extendHom_tmul, coe_compRep,
+      LinearMap.baseChange_comp, LinearMap.smul_comp]
 
 /-- Let an isomorphism `φ : L ⊗ W ≃ L ⊗ V` be a combination of extensions of scalars of maps in `H`.
 If all maps in `H` factor through `h : W → V`, then `h` is bijective. -/
@@ -249,8 +267,9 @@ private theorem bijective_of_forall_exists_eq_comp [Nontrivial L] [FiniteDimensi
     refine Submodule.span_le.2 ?_ hφ
     rintro _ ⟨u, hu, rfl⟩
     obtain ⟨e, he⟩ := hH u hu
-    exact ⟨e.baseChange L, (LinearMap.baseChange_comp ..).symm.trans
-      (congrArg (LinearMap.baseChange L) he.symm)⟩
+    exact ⟨e.baseChange L, by
+      rw [LinearMap.llcomp_apply', ← LinearMap.baseChange_comp, ← he,
+        LinearMap.baseChangeHom_apply]⟩
   have hs : Function.Surjective h := by
     have : Function.Surjective (h.baseChange L) := fun v ↦
       ⟨y (φ.symm v), (LinearMap.congr_fun hy (φ.symm v)).trans (φ.apply_symm_apply v)⟩
@@ -269,41 +288,37 @@ private theorem exists_bijective_of_equiv_baseChange [Nontrivial L] [FiniteDimen
     (hφ' : ∀ h ∈ H, φ.symm.toLinearMap ∘ₗ h.baseChange L ∈ baseChangeSpan L E.toSubmodule) :
     ∃ h ∈ H, Function.Bijective h := by
   -- `E` acts on `E` and on `H` on the right, by composition.
-  let σ : Representation k Eᵐᵒᵖ E.toSubmodule :=
-    { toFun e := LinearMap.mulRight k e.unop
-      map_one' := by ext; simp
-      map_mul' _ _ := by ext; simp [mul_assoc] }
-  let ρ : Representation k Eᵐᵒᵖ H :=
-    { toFun e := (LinearMap.lcomp k V e.unop.val).restrict fun h hh ↦ hH h hh _ e.unop.property
-      map_one' := rfl
-      map_mul' _ _ := rfl }
+  let σ := compRep E E.toSubmodule fun _ h _ h' ↦ E.mul_mem h h'
+  let ρ := compRep E H hH
   let jE := extendHom L E.toSubmodule
   let jH := extendHom L H
   let c : (L ⊗[k] W →ₗ[L] L ⊗[k] W) ≃ₗ[L] (L ⊗[k] W →ₗ[L] L ⊗[k] V) := .congrRight φ
+  have hcφ (f) : c f = φ.toLinearMap ∘ₗ f := by ext; simp [c, LinearEquiv.congrRight]
+  have hcφ' (f) : c.symm f = φ.symm.toLinearMap ∘ₗ f := by
+    rw [LinearEquiv.symm_apply_eq, hcφ]
+    ext
+    simp
   have hc : (LinearMap.range jE).map c.toLinearMap = LinearMap.range jH := by
     rw [range_extendHom, range_extendHom, Submodule.map_span]
     refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
     · rintro _ ⟨_, ⟨e, he, rfl⟩, rfl⟩
+      rw [LinearEquiv.coe_toLinearMap, hcφ]
       exact hφ e he
     · rintro _ ⟨h, hh, rfl⟩
       rw [← Submodule.map_span]
-      exact ⟨c.symm (h.baseChange L), hφ' h hh, c.apply_symm_apply _⟩
+      exact ⟨c.symm (h.baseChange L), hcφ' _ ▸ hφ' h hh, c.apply_symm_apply _⟩
   -- Composition with `φ` is an isomorphism between the extensions of scalars of `E` and of `H`.
   let eE := LinearEquiv.ofInjective jE (extendHom_injective _)
   let eH := LinearEquiv.ofInjective jH (extendHom_injective _)
   let Θ : L ⊗[k] E.toSubmodule ≃ₗ[L] L ⊗[k] H := eE ≪≫ₗ c.ofSubmodules _ _ hc ≪≫ₗ eH.symm
-  have hΘ (x) : jH (Θ x) = φ.toLinearMap ∘ₗ jE x :=
-    congrArg Subtype.val (eH.apply_symm_apply _)
+  have hΘ (x) : jH (Θ x) = φ.toLinearMap ∘ₗ jE x := by
+    have h : eH (Θ x) = c.ofSubmodules _ _ hc (eE x) := by simp [Θ]
+    rw [← hcφ, ← LinearEquiv.ofInjective_apply jE (h := extendHom_injective _),
+      ← LinearEquiv.ofSubmodules_apply c hc, ← h, LinearEquiv.ofInjective_apply]
   obtain ⟨θ⟩ := nonempty_equiv_of_nonempty_equiv_baseChange (L := L) σ ρ
-    ⟨.mk Θ fun e ↦ LinearMap.ext fun x ↦ extendHom_injective _ <| (hΘ _).trans <| by
-      have h₁ : jE (σ.baseChange L e x) = jE x ∘ₗ e.unop.val.baseChange L := by
-        rw [baseChange_apply]
-        exact extendHom_baseChange (r := σ e) (fun _ ↦ rfl) x
-      have h₂ : jH (ρ.baseChange L e (Θ x)) = jH (Θ x) ∘ₗ e.unop.val.baseChange L := by
-        rw [baseChange_apply]
-        exact extendHom_baseChange (r := ρ e) (fun _ ↦ rfl) (Θ x)
-      rw [h₁]
-      exact (h₂.trans (by rw [hΘ, LinearMap.comp_assoc])).symm⟩
+    ⟨.mk Θ fun e ↦ LinearMap.ext fun x ↦ extendHom_injective _ <| by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hΘ,
+        extendHom_baseChange, extendHom_baseChange, hΘ, LinearMap.comp_assoc]⟩
   -- `H` is generated by the image `h` of `1`, so `φ` factors through `h`.
   let h := θ ⟨1, one_mem E⟩
   have hθ (u : H) : ∃ e : W →ₗ[k] W, u.val = h.val ∘ₗ e := by
@@ -311,9 +326,9 @@ private theorem exists_bijective_of_equiv_baseChange [Nontrivial L] [FiniteDimen
     have := IntertwiningMap.isIntertwining _ _ θ.toIntertwiningMap
       (MulOpposite.op ⟨e.val, e.property⟩) ⟨1, one_mem E⟩
     have h₁ : σ (MulOpposite.op ⟨e.val, e.property⟩) ⟨1, one_mem E⟩ = e :=
-      Subtype.ext (one_mul e.val)
+      Subtype.ext ((coe_compRep _ _ _).trans (LinearMap.id_comp e.val))
     rw [h₁] at this
-    exact ⟨e.val, congrArg Subtype.val this⟩
+    exact ⟨e.val, (congrArg Subtype.val this).trans (coe_compRep hH _ _)⟩
   have hφ₁ : φ.toLinearMap ∈ baseChangeSpan L H := by
     simpa [Module.End.one_eq_id] using hφ 1 (one_mem E)
   exact ⟨h.val, h.property, bijective_of_forall_exists_eq_comp φ hφ₁ h.val fun u hu ↦ hθ ⟨u, hu⟩⟩
@@ -328,31 +343,23 @@ private theorem exists_smul_eq_baseChange (p : Ideal R) [p.IsPrime] (U : Submodu
     {x : p.ResidueField ⊗[R] W →ₗ[p.ResidueField] p.ResidueField ⊗[R] V}
     (hx : x ∈ baseChangeSpan p.ResidueField U) :
     ∃ s ∉ p, ∃ u ∈ U, algebraMap R p.ResidueField s • x = u.baseChange p.ResidueField := by
-  induction hx using Submodule.span_induction with
-  | mem x hx => obtain ⟨u, hu, rfl⟩ := hx; exact ⟨1, p.one_notMem, u, hu, by simp⟩
-  | zero => exact ⟨1, p.one_notMem, 0, zero_mem _, by simp⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨s, hs, u, hu, hsu⟩ := hx
-    obtain ⟨t, ht, v, hv, htv⟩ := hy
-    refine ⟨s * t, ‹p.IsPrime›.mul_notMem hs ht, t • u + s • v,
-      add_mem (U.smul_mem _ hu) (U.smul_mem _ hv), ?_⟩
-    rw [LinearMap.baseChange_add, LinearMap.baseChange_smul, LinearMap.baseChange_smul, ← hsu,
-      ← htv]
-    simp only [algebraMap_smul]
-    module
-  | smul c x _ hx =>
-    obtain ⟨s, hs, u, hu, hsu⟩ := hx
-    obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := R ⧸ p) c
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-    have hb' : b ∉ p := fun h ↦ nonZeroDivisors.ne_zero hb (Ideal.Quotient.eq_zero_iff_mem.2 h)
-    have hb0 : algebraMap R p.ResidueField b ≠ 0 := by simpa using hb'
-    refine ⟨b * s, ‹p.IsPrime›.mul_notMem hb' hs, a • u, U.smul_mem _ hu, ?_⟩
-    rw [LinearMap.baseChange_smul, ← hsu, ← algebraMap_smul p.ResidueField a, smul_smul, smul_smul]
-    congr 1
-    rw [← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply,
-      ← IsScalarTower.algebraMap_apply, map_mul]
-    field_simp
+  -- The residue field is the fraction field of `R ⧸ p`, so denominators can be cleared there.
+  have hP : (Submodule.span (R ⧸ p) (LinearMap.baseChangeHom R p.ResidueField W V '' U) : Set _) =
+      LinearMap.baseChangeHom R p.ResidueField W V '' U := by
+    rw [← Submodule.coe_restrictScalars R,
+      Submodule.restrictScalars_span R (R ⧸ p) Ideal.Quotient.mk_surjective, ← Submodule.map_coe,
+      Submodule.span_eq]
+  obtain ⟨a, ha, y, hy, hay⟩ := (LinearMap.mem_span_image_iff_exists_smul_eq (K := p.ResidueField)
+    (LinearMap.id (R := R ⧸ p) (M := p.ResidueField ⊗[R] W →ₗ[p.ResidueField] _))
+      (nonZeroDivisors (R ⧸ p))
+        (Submodule.span (R ⧸ p) (LinearMap.baseChangeHom R p.ResidueField W V '' U))).1 <| by
+      rwa [LinearMap.id_coe, Set.image_id, hP]
+  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective a
+  rw [← SetLike.mem_coe, hP] at hy
+  obtain ⟨u, hu, rfl⟩ := hy
+  refine ⟨s, fun h ↦ nonZeroDivisors.ne_zero ha (Ideal.Quotient.eq_zero_iff_mem.2 h), u, hu, ?_⟩
+  rw [LinearMap.id_apply, LinearMap.baseChangeHom_apply] at hay
+  rw [← hay, ← Ideal.Quotient.algebraMap_eq, algebraMap_smul, algebraMap_smul]
 
 section Tower
 
@@ -424,24 +431,10 @@ private theorem comp_mem_span_baseChange (κ : Type*) [CommRing κ] [Algebra R �
     {UE : Submodule R (Module.End R W)} {UH : Submodule R (W →ₗ[R] V)}
     (hU : ∀ h ∈ UH, ∀ e ∈ UE, h ∘ₗ e ∈ UH) :
     ∀ h ∈ baseChangeSpan κ UH, ∀ e ∈ baseChangeSpan κ UE, h ∘ₗ e ∈ baseChangeSpan κ UH := by
-  intro h hh e he
-  refine Submodule.span_induction₂ (p := fun h e _ _ ↦ h ∘ₗ e ∈ _) ?_ ?_ ?_ ?_ ?_ ?_ ?_ hh he
-  · rintro _ _ ⟨h, hh, rfl⟩ ⟨e, he, rfl⟩
-    exact Submodule.subset_span ⟨h ∘ₗ e, hU h hh e he, LinearMap.baseChange_comp ..⟩
-  · simp
-  · simp
-  · intro x y z _ _ _ hx hy
-    rw [LinearMap.add_comp]
-    exact add_mem hx hy
-  · intro x y z _ _ _ hx hy
-    rw [LinearMap.comp_add]
-    exact add_mem hx hy
-  · intro r x y _ _ hx
-    rw [LinearMap.smul_comp]
-    exact Submodule.smul_mem _ _ hx
-  · intro r x y _ _ hx
-    rw [LinearMap.comp_smul]
-    exact Submodule.smul_mem _ _ hx
+  refine fun h hh e he ↦ LinearMap.BilinMap.apply_apply_mem_of_mem_span (baseChangeSpan κ UH) _ _
+    (LinearMap.llcomp κ (κ ⊗[R] W) (κ ⊗[R] W) (κ ⊗[R] V)) ?_ h e hh he
+  rintro _ ⟨h, hh, rfl⟩ _ ⟨e, he, rfl⟩
+  exact Submodule.subset_span ⟨h ∘ₗ e, hU h hh e he, LinearMap.baseChange_comp ..⟩
 
 /-- If finitely many of the pairs `(ρ g, σ g)` span all of them, the intertwiners between flat
 extensions of scalars are linear combinations of extensions of scalars of intertwiners. -/

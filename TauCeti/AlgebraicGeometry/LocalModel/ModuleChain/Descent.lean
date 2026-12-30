@@ -107,13 +107,34 @@ private def componentₗ {T : Type v'} [CommRing T] [Algebra O T] [Algebra R T] 
     (g : (P.baseChange T).Iso (P.baseChange T)) (Λ : D.Lattice) :
     T ⊗[R] P.obj Λ →ₗ[T] T ⊗[R] P.obj Λ := (g.equiv Λ).toLinearMap
 
+private theorem componentₗ_apply {T : Type v'} [CommRing T] [Algebra O T] [Algebra R T]
+    [IsScalarTower O R T] (g : (P.baseChange T).Iso (P.baseChange T)) (Λ : D.Lattice)
+    (x : (P.baseChange T).obj Λ) : componentₗ g Λ x = g.equiv Λ x :=
+  rfl
+
+-- The module `(P.baseChange T).obj Λ` is `T ⊗[R] P.obj Λ` by definition (`baseChange_obj`). In the
+-- next lemmas the vectors lie in the tensor product, so the equations for `Iso.equiv` are composed
+-- with `componentₗ_apply`, not rewritten.
+private theorem componentₗ_one {T : Type v'} [CommRing T] [Algebra O T] [Algebra R T]
+    [IsScalarTower O R T] (Λ : D.Lattice) (x : T ⊗[R] P.obj Λ) :
+    componentₗ (1 : (P.baseChange T).Iso (P.baseChange T)) Λ x = x :=
+  (componentₗ_apply _ Λ x).trans (Iso.one_equiv_apply (P := P.baseChange T) Λ x)
+
+private theorem componentₗ_mul {T : Type v'} [CommRing T] [Algebra O T] [Algebra R T]
+    [IsScalarTower O R T] (g g' : (P.baseChange T).Iso (P.baseChange T)) (Λ : D.Lattice)
+    (x : T ⊗[R] P.obj Λ) :
+    componentₗ (g * g') Λ x = componentₗ g Λ (componentₗ g' Λ x) :=
+  (componentₗ_apply _ Λ x).trans <| (Iso.mul_equiv_apply g g' Λ x).trans <|
+    (congrArg _ (componentₗ_apply g' Λ x).symm).trans (componentₗ_apply g Λ _).symm
+
 private theorem componentₗ_rTensor {T : Type v'} [CommRing T] [Algebra O T] [Algebra R T]
     [IsScalarTower O R T] (g : (P.baseChange S).Iso (P.baseChange S)) (f : S →ₐ[R] T)
     (Λ : D.Lattice) (x : S ⊗[R] P.obj Λ) :
     componentₗ (g.mapAlgHom f) Λ (f.toLinearMap.rTensor _ x) =
       f.toLinearMap.rTensor _ (componentₗ g Λ x) :=
-  (congrArg _ (P.baseChangeMap_apply f Λ x).symm).trans <|
-    (g.mapAlgHom_equiv_baseChangeMap f Λ x).trans (P.baseChangeMap_apply f Λ _)
+  (componentₗ_apply _ Λ _).trans <| (congrArg _ (P.baseChangeMap_apply f Λ x).symm).trans <|
+    (g.mapAlgHom_equiv_baseChangeMap f Λ x).trans <| (P.baseChangeMap_apply f Λ _).trans <|
+      congrArg _ (componentₗ_apply g Λ x).symm
 
 variable (g : (P.baseChange (S ⊗[R] S)).Iso (P.baseChange (S ⊗[R] S)))
 
@@ -128,18 +149,17 @@ variable {g}
 
 private theorem mem_descendObj {Λ : D.Lattice} {x : S ⊗[R] P.obj Λ} : x ∈ descendObj g Λ ↔
     g.equiv Λ (P.baseChangeMap includeLeft Λ x) = P.baseChangeMap includeRight Λ x := by
-  rw [baseChangeMap_apply, baseChangeMap_apply]
-  -- `componentₗ g Λ` is `g.equiv Λ` as a linear map by definition
+  rw [descendObj, LinearMap.mem_eqLocus, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    ← baseChangeMap_apply, ← baseChangeMap_apply, componentₗ_apply]
+  -- The two sides differ in the type of `x`, which is `S ⊗[R] P.obj Λ` or `(P.baseChange S).obj Λ`.
   exact Iff.rfl
 
 private theorem isBaseChange_subtype_descendObj [Module.Flat R S] (hg : g.IsCocycle)
     (Λ : D.Lattice) : IsBaseChange S (descendObj g Λ).subtype :=
   Module.Flat.isBaseChange_subtype_eqLocus_of_cocycle _ _ _ _ (componentₗ_rTensor g _ Λ)
-    (componentₗ_rTensor g _ Λ) (componentₗ_rTensor g _ Λ) (fun x ↦ congr(($hg).equiv Λ x))
-    fun x ↦ by
-      rw [← componentₗ_rTensor, hg.mapAlgHom_lmul']
-      -- the components of the identity are the identity maps by definition
-      rfl
+    (componentₗ_rTensor g _ Λ) (componentₗ_rTensor g _ Λ)
+    (fun x ↦ by rw [← componentₗ_mul, Iso.isCocycle_iff.1 hg])
+    fun x ↦ by rw [← componentₗ_rTensor, hg.mapAlgHom_lmul', componentₗ_one]
 
 private theorem action_mem_descendObj {Λ : D.Lattice} (a : D.order) {x : (P.baseChange S).obj Λ}
     (hx : x ∈ descendObj g Λ) : (P.baseChange S).action Λ a x ∈ descendObj g Λ := by
@@ -217,6 +237,18 @@ theorem descendVal_map (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤
     descendVal g Λ' ((descend g).map b h x) = (P.baseChange S).map b h (descendVal g Λ x) :=
   (rfl)
 
+@[simp]
+theorem descendVal_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (x : (descend g).obj Λ) :
+    descendVal g Λ' ((descend g).transition h x) =
+      (P.baseChange S).transition h (descendVal g Λ x) := by
+  rw [transition_apply, transition_apply, descendVal_map]
+
+@[simp]
+theorem descendVal_periodicity (b : D.normalizer) (Λ : D.Lattice) (x : (descend g).obj Λ) :
+    descendVal g (b • Λ) ((descend g).periodicity b Λ x) =
+      (P.baseChange S).periodicity b Λ (descendVal g Λ x) := by
+  rw [periodicity_apply, periodicity_apply, descendVal_map]
+
 variable {g} [Module.Flat R S] (hg : g.IsCocycle)
 
 /-- **Descent data on periodic systems are effective**: if `S` is flat over `R` and `g` is a
@@ -238,6 +270,21 @@ theorem descendIso_equiv_toBaseChange (Λ : D.Lattice) (x : (descend g).obj Λ) 
   rw [descendIso, Iso.ofBijective_equiv_apply]
   exact Hom.liftBaseChange_hom_toBaseChange ..
 
+/-- The isomorphism `S ⊗ descend g ≃ S ⊗ P` sends `s ⊗ x` to `s • x`. -/
+@[simp]
+theorem descendIso_equiv_tmul (Λ : D.Lattice) (s : S) (x : (descend g).obj Λ) :
+    (descendIso hg).equiv Λ (s ⊗ₜ[R] x) = s • descendVal g Λ x := by
+  rw [descendIso]
+  -- The tensor lies in `((descend g).baseChange S).obj Λ` by definition (`baseChange_obj`), so the
+  -- equations are composed, not rewritten.
+  exact (Iso.ofBijective_equiv_apply ..).trans (Hom.liftBaseChange_hom_tmul ..)
+
+/-- The isomorphism `S ⊗ P ≃ S ⊗ descend g` sends a descended vector `x` to `1 ⊗ x`. -/
+@[simp]
+theorem descendIso_equiv_symm_descendVal (Λ : D.Lattice) (x : (descend g).obj Λ) :
+    ((descendIso hg).equiv Λ).symm (descendVal g Λ x) = (descend g).toBaseChange S Λ x :=
+  ((descendIso hg).equiv Λ).injective <| by simp
+
 /-- The isomorphism `φ : S ⊗ descend g ≃ S ⊗ P` identifies `g` with the canonical descent datum:
 `g ∘ φ₁ = φ₂`, where `φ₁` and `φ₂` are the two extensions of scalars of `φ` to `S ⊗ S`. -/
 theorem mapAlgHom_includeLeft_descendIso_trans :
@@ -257,14 +304,22 @@ private def repₛₗ (P : PeriodicSystem.{u, w} D R) (Λ : D.Lattice) :
     rw [rep_apply, Algebra.smul_def, map_mul]
     exact P.action_algebraMap Λ c _
 
+private theorem repₛₗ_apply (P : PeriodicSystem.{u, w} D R) (Λ : D.Lattice) (a : D.order) :
+    repₛₗ P Λ a = P.rep Λ a :=
+  rfl
+
 /-- The action of the order on the cokernel of `P_Λ' → P_Λ` as a semilinear map. -/
 private def quotientₛₗ (P : PeriodicSystem.{u, w} D R) {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) :
     D.order →ₛₗ[algebraMap O R] Module.End R (P.obj Λ ⧸ (P.transition h).range.toSubmodule) where
   toFun := P.quotient h
-  map_add' a b := Submodule.linearMap_qext _ <| LinearMap.ext fun m ↦
-    congrArg Submodule.Quotient.mk (LinearMap.congr_fun (map_add (repₛₗ P Λ) a b) m)
-  map_smul' c a := Submodule.linearMap_qext _ <| LinearMap.ext fun m ↦
-    congrArg Submodule.Quotient.mk (LinearMap.congr_fun (map_smulₛₗ (repₛₗ P Λ) c a) m)
+  map_add' a b := Submodule.linearMap_qext _ <| LinearMap.ext fun m ↦ by
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, LinearMap.add_apply,
+      Subrepresentation.quotient_apply_quotientMk, ← repₛₗ_apply, map_add,
+      Submodule.Quotient.mk_add]
+  map_smul' c a := Submodule.linearMap_qext _ <| LinearMap.ext fun m ↦ by
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, LinearMap.smul_apply,
+      Subrepresentation.quotient_apply_quotientMk, ← repₛₗ_apply, map_smulₛₗ,
+      Submodule.Quotient.mk_smul]
 
 /-- **The local conditions on a chain of modules descend along faithfully flat algebras**: if
 `S ⊗ P` is locally standard for a faithfully flat `R`-algebra `S`, then so is `P`. -/

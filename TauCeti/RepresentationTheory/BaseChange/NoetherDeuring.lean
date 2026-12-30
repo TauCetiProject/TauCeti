@@ -9,7 +9,9 @@ public import TauCeti.RepresentationTheory.BaseChange
 import Mathlib.RingTheory.Finiteness.Descent
 import Mathlib.RingTheory.Jacobson.Ring
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
+import TauCeti.RepresentationTheory.BaseChange.DirectSum
 import TauCeti.RepresentationTheory.Finsupp
+import TauCeti.RepresentationTheory.OfGL
 import TauCeti.RingTheory.KrullSchmidt.DirectSum
 
 /-!
@@ -37,6 +39,7 @@ finite over `K`.
 * `Representation.nonempty_equiv_baseChange_iff`: the same as an equivalence of statements.
 * `Representation.nonempty_equiv_baseChange_iff_exists_matrix`: in bases, an equivalence after
   scalar extension is an invertible matrix which intertwines the matrices of the representations.
+  The case without scalar extension is `Representation.nonempty_equiv_iff_exists_matrix`.
 
 ## References
 
@@ -66,41 +69,13 @@ theorem nonempty_equiv_baseChange_iff_exists_matrix {ι : Type*} [Fintype ι] [D
     Nonempty ((baseChange A ρ).Equiv (baseChange A σ)) ↔ ∃ P : GL ι A, ∀ g,
       P.val * (LinearMap.toMatrix b b (ρ g)).map (algebraMap K A) =
         (LinearMap.toMatrix c c (σ g)).map (algebraMap K A) * P.val := by
-  let bA := Algebra.TensorProduct.basis A b
-  let cA := Algebra.TensorProduct.basis A c
-  have key (f : A ⊗[K] V →ₗ[A] A ⊗[K] W) (g : G) :
-      f ∘ₗ baseChange A ρ g = baseChange A σ g ∘ₗ f ↔
-        LinearMap.toMatrix bA cA f * (LinearMap.toMatrix b b (ρ g)).map (algebraMap K A) =
-          (LinearMap.toMatrix c c (σ g)).map (algebraMap K A) * LinearMap.toMatrix bA cA f := by
-    rw [← LinearMap.toMatrix_baseChange, ← LinearMap.toMatrix_baseChange, ← LinearMap.toMatrix_comp,
-      ← LinearMap.toMatrix_comp, baseChange_apply, baseChange_apply]
-    exact (LinearMap.toMatrix bA cA).injective.eq_iff.symm
-  refine ⟨fun ⟨e⟩ ↦ ⟨⟨LinearMap.toMatrix bA cA e.toLinearMap,
-    LinearMap.toMatrix cA bA e.symm.toLinearMap, ?_, ?_⟩,
-      fun g ↦ (key _ g).1 (e.isIntertwining' g)⟩, fun ⟨P, hP⟩ ↦ ?_⟩
-  · rw [← LinearMap.toMatrix_comp, ← LinearMap.toMatrix_id cA]
-    exact congrArg _ (LinearMap.ext e.apply_symm_apply)
-  · rw [← LinearMap.toMatrix_comp, ← LinearMap.toMatrix_id bA]
-    exact congrArg _ (LinearMap.ext e.symm_apply_apply)
-  · let e : A ⊗[K] V ≃ₗ[A] A ⊗[K] W :=
-      .ofLinearMap (Matrix.toLin bA cA P.val) (Matrix.toLin cA bA P⁻¹.val)
-      (by rw [← Matrix.toLin_mul, P.mul_inv, Matrix.toLin_one])
-      (by rw [← Matrix.toLin_mul, P.inv_mul, Matrix.toLin_one])
-    exact ⟨.mk e fun g ↦ (key _ g).2 (by simpa [e] using hP g)⟩
+  simp only [nonempty_equiv_iff_exists_matrix (Algebra.TensorProduct.basis A b)
+    (Algebra.TensorProduct.basis A c), baseChange_apply, LinearMap.toMatrix_baseChange]
 
 end Matrix
 
 variable {K L G V W : Type*} [Field K] [CommRing L] [Algebra K L] [Monoid G]
   [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-
-/-- In a basis of `L` over `K`, the representation `L ⊗ V` is a direct sum of copies of `V`. -/
-private theorem equivFinsuppOfBasisLeft_baseChange {ι : Type*} [DecidableEq ι] (b : Basis ι K L)
-    (ρ : Representation K G V) (g : G) (x : L ⊗[K] V) :
-    equivFinsuppOfBasisLeft b (ρ.baseChange L g x) =
-      ρ.finsupp ι g (equivFinsuppOfBasisLeft b x) := by
-  ext i
-  rw [baseChange_apply, LinearMap.baseChange_eq_lTensor,
-    Basis.equivFinsuppOfBasisLeft_lTensor_apply, finsupp_apply_apply]
 
 /-- The Noether–Deuring theorem for a finite algebra `L`, by the Krull–Schmidt theorem. -/
 private theorem nonempty_equiv_of_equiv_baseChange_of_finite [FiniteDimensional K V]
