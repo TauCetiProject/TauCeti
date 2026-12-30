@@ -52,8 +52,8 @@ symbols, `TauCeti.ParameterSymbol.IsQuasiHomogeneousAbove`
 * `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.spatialDeriv`,
   `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.frequencyDeriv`: a position derivative keeps
   the degree, and a frequency derivative lowers it by `1` above every larger radius.
-  `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.mixedDeriv_nil_eval_smul` is the
-  corresponding identity for the iterated frequency derivatives.
+  `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.mixedDeriv_eval_smul` is the
+  corresponding identity for the mixed derivatives `∂_x^α ∂_ξ^β`, of degree `μ - |β|`.
 * `TauCeti.WeakParameterSymbol.isQuasiHomogeneousAbove_ofSymbol`: a parameter-independent symbol
   homogeneous of degree `μ` at large frequencies is quasi-homogeneous of degree `μ`.
 * `TauCeti.WeakParameterSymbol.isQuasiHomogeneousAbove_normalizedResolvent`,
@@ -245,28 +245,37 @@ theorem IsQuasiHomogeneousAbove.frequencyDeriv {a : WeakParameterSymbol n R V W 
   simp only [coefficient_frequencyDeriv, coordinateDeriv_singleton, heq.fderiv_eq, hdil.fderiv]
   simp [g, smul_smul, Real.rpow_sub_one ht0.ne', div_eq_mul_inv]
 
-/-- The frequency derivatives `∂_ξ^β a` of a symbol quasi-homogeneous of degree `μ` above the radius
-`ρ` satisfy the identity of quasi-homogeneity of degree `μ - |β|` above every larger radius `ρ'`. -/
-theorem IsQuasiHomogeneousAbove.mixedDeriv_nil_eval_smul {a : WeakParameterSymbol n R V W d m}
-    (ha : a.IsQuasiHomogeneousAbove μ ρ) (hρ : ρ < ρ') (β : List (Fin n)) (x : CoordinateSpace n)
+/-- The mixed derivatives `∂_x^α ∂_ξ^β a` of a symbol quasi-homogeneous of degree `μ` above the
+radius `ρ` satisfy the identity of quasi-homogeneity of degree `μ - |β|` above every larger radius
+`ρ'`: position derivatives keep the degree and each frequency derivative lowers it by `1`. -/
+theorem IsQuasiHomogeneousAbove.mixedDeriv_eval_smul {a : WeakParameterSymbol n R V W d m}
+    (ha : a.IsQuasiHomogeneousAbove μ ρ) (hρ : ρ < ρ') (α β : List (Fin n)) (x : CoordinateSpace n)
     {ξ : CoordinateSpace n} (hξ : ρ' ≤ ‖ξ‖) {r : ℂ} (hr : r ∈ R) {t : ℝ} (ht : 1 ≤ t)
     (htr : ((t ^ d)⁻¹ : ℝ) • r ∈ R) :
-    mixedDeriv [] β (a.eval (((t ^ d)⁻¹ : ℝ) • r)).coefficient x (t • ξ) =
-      t ^ (μ - β.length) • mixedDeriv [] β (a.eval r).coefficient x ξ := by
-  induction β using List.reverseRecOn generalizing m μ ρ a with
-  | nil => simpa using ha x ξ (hρ.le.trans hξ) r hr t ht htr
-  | append_singleton β l ih =>
-    obtain ⟨ρ₁, h₁, h₂⟩ := exists_between hρ
-    have hs (s : ℂ) (η : CoordinateSpace n) :
-        mixedDeriv [] (β ++ [l]) (a.eval s).coefficient x η =
-          mixedDeriv [] β ((WeakParameterSymbol.frequencyDeriv l a).eval s).coefficient x η := by
-      rw [eval_frequencyDeriv, ← mixedDeriv_coordinateDeriv_snd]
-      exact congrArg (mixedDeriv [] β · x η)
-        (funext fun p ↦ (Symbol.coefficient_frequencyDeriv l (a.eval s) p.1 p.2).symm)
-    rw [hs, hs, ih (ha.frequencyDeriv h₁ l) h₂]
-    congr 2
-    simp
-    ring
+    mixedDeriv α β (a.eval (((t ^ d)⁻¹ : ℝ) • r)).coefficient x (t • ξ) =
+      t ^ (μ - β.length) • mixedDeriv α β (a.eval r).coefficient x ξ := by
+  have hnil (y : CoordinateSpace n) :
+      mixedDeriv [] β (a.eval (((t ^ d)⁻¹ : ℝ) • r)).coefficient y (t • ξ) =
+        t ^ (μ - β.length) • mixedDeriv [] β (a.eval r).coefficient y ξ := by
+    induction β using List.reverseRecOn generalizing m μ ρ a with
+    | nil => simpa using ha y ξ (hρ.le.trans hξ) r hr t ht htr
+    | append_singleton β l ih =>
+      obtain ⟨ρ₁, h₁, h₂⟩ := exists_between hρ
+      have hs (s : ℂ) (η : CoordinateSpace n) :
+          mixedDeriv [] (β ++ [l]) (a.eval s).coefficient y η =
+            mixedDeriv [] β ((WeakParameterSymbol.frequencyDeriv l a).eval s).coefficient y η := by
+        rw [eval_frequencyDeriv, ← mixedDeriv_coordinateDeriv_snd]
+        exact congrArg (mixedDeriv [] β · y η)
+          (funext fun p ↦ (Symbol.coefficient_frequencyDeriv l (a.eval s) p.1 p.2).symm)
+      rw [hs, hs, ih (ha.frequencyDeriv h₁ l) h₂]
+      congr 2
+      simp
+      ring
+  have h : (fun y ↦ coordinateDeriv β
+        (fun η ↦ (a.eval (((t ^ d)⁻¹ : ℝ) • r)).coefficient (y, η)) (t • ξ)) =
+      t ^ (μ - β.length) • fun y ↦ coordinateDeriv β (fun η ↦ (a.eval r).coefficient (y, η)) ξ :=
+    funext fun y ↦ by simpa [mixedDeriv_def] using hnil y
+  rw [mixedDeriv_def, h, coordinateDeriv_const_smul, Pi.smul_apply, mixedDeriv_def]
 
 end Deriv
 

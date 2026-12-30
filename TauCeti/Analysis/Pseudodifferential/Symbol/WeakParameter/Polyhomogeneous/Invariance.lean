@@ -153,7 +153,7 @@ theorem IsQuasiHomogeneousAbove.frameChangeTerm {a : WeakParameterSymbol n R V W
     (frameChangeTerm hΦ hΨ k a).IsQuasiHomogeneousAbove (μ - k) ρ' := by
   refine isQuasiHomogeneousAbove_iff.2 fun x ξ hξ r hr t ht htr ↦ ?_
   simp only [coefficient_frameChangeTerm_eq_sum,
-    ha.mixedDeriv_nil_eval_smul hρ _ x hξ hr ht htr, List.length_ofFn,
+    ha.mixedDeriv_eval_smul hρ [] _ x hξ hr ht htr, List.length_ofFn,
     ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, ← Finset.smul_sum]
   rw [smul_comm]
 
