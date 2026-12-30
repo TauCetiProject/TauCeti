@@ -22,6 +22,7 @@ the entrywise image of the real matrix `X`.
 
 * `TauCeti.Lie.complexGroupLieAlgebraGLLieEquiv n`: the isomorphism
   `ℂ ⊗ Lie(GLₙ(ℝ)) ≃ 𝔤𝔩ₙ(ℂ)`.
+* `TauCeti.Lie.groupLieAlgebraGLInclusion n`: the inclusion of `Lie(GLₙ(ℝ))` in `𝔤𝔩ₙ(ℂ)`.
 
 ## Main results
 
@@ -85,5 +86,34 @@ theorem complexGroupLieAlgebraGLLieEquiv_symm_map (X : Matrix n n ℝ) :
   -- `Matrix n n ℝ`; `rw` does not see through this identification.
   refine (LieEquiv.symm_apply_eq _).mpr ?_
   exact ((complexGroupLieAlgebraGLLieEquiv_tmul 1 X).trans (one_smul ℂ _)).symm
+
+variable (n) in
+/-- **The inclusion of the Lie algebra of `GLₙ(ℝ)` in `𝔤𝔩ₙ(ℂ)`**, sending a real matrix to its
+entrywise image, as a homomorphism of real Lie algebras. -/
+def groupLieAlgebraGLInclusion :
+    GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) →ₗ⁅ℝ⁆ Matrix n n ℂ :=
+  (AlgHom.toLieHom ((Algebra.ofId ℝ ℂ).mapMatrix (m := n))).comp
+    (groupLieAlgebraUnitsLieEquiv (R := Matrix n n ℝ)).toLieHom
+
+/-- The inclusion takes the entrywise image of a real matrix. -/
+theorem groupLieAlgebraGLInclusion_apply (X : Matrix n n ℝ) :
+    groupLieAlgebraGLInclusion n (X : GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ)) =
+      X.map (algebraMap ℝ ℂ) := by
+  -- `v` is `X` seen as an element of the Lie algebra of `GLₙ(ℝ)`, definitionally `Matrix n n ℝ`
+  let v : GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ) := X
+  calc groupLieAlgebraGLInclusion n v
+      = (groupLieAlgebraUnitsLieEquiv (R := Matrix n n ℝ) v).map (algebraMap ℝ ℂ) := by
+        rw [groupLieAlgebraGLInclusion, LieHom.comp_apply]
+        rfl
+    _ = X.map (algebraMap ℝ ℂ) := by rw [groupLieAlgebraUnitsLieEquiv_apply]
+
+/-- The inclusion is `X ↦ 1 ⊗ X` under the identification of the complexified Lie algebra of
+`GLₙ(ℝ)` with `𝔤𝔩ₙ(ℂ)`. -/
+theorem complexGroupLieAlgebraGLLieEquiv_one_tmul
+    (X : GroupLieAlgebra 𝓘(ℝ, Matrix n n ℝ) (GL n ℝ)) :
+    complexGroupLieAlgebraGLLieEquiv n (1 ⊗ₜ[ℝ] X) = groupLieAlgebraGLInclusion n X :=
+  -- the Lie algebra of `GLₙ(ℝ)` is definitionally `Matrix n n ℝ`
+  (complexGroupLieAlgebraGLLieEquiv_tmul 1 (X : Matrix n n ℝ)).trans
+    ((one_smul ℂ _).trans (groupLieAlgebraGLInclusion_apply (X : Matrix n n ℝ)).symm)
 
 end TauCeti.Lie
