@@ -19,7 +19,8 @@ compared and added on the intersection of these sets.
 ## Main definitions
 
 * `TauCeti.WeakParameterSymbol.restrict`: the restriction to a smaller open set of parameters, as a
-  linear map.
+  linear map. Restrictions compose (`TauCeti.WeakParameterSymbol.restrict_restrict`), and
+  restricting to the same set does nothing (`TauCeti.WeakParameterSymbol.restrict_self`).
 
 ## References
 
@@ -69,6 +70,17 @@ theorem iteratedDerivSymbol_restrict (h : R' ≤ R) (a : WeakParameterSymbol n R
     {r : ℂ} (hr : r ∈ R') :
     (restrict h a).iteratedDerivSymbol j hr = a.iteratedDerivSymbol j (h hr) :=
   iteratedDerivSymbol_ofIteratedDerivSymbolOn ..
+
+/-- Restricting to the same open set of parameters does not change a symbol. -/
+@[simp]
+theorem restrict_self (a : WeakParameterSymbol n R V W d m) : restrict le_rfl a = a :=
+  ext_of_mem fun p _ hr ↦ coefficient_restrict le_rfl a p hr
+
+/-- Restricting twice is restricting once, to the smaller open set of parameters. -/
+@[simp]
+theorem restrict_restrict {R'' : Opens ℂ} (h : R' ≤ R) (h' : R'' ≤ R')
+    (a : WeakParameterSymbol n R V W d m) : restrict h' (restrict h a) = restrict (h'.trans h) a :=
+  ext_of_mem fun p _ hr ↦ by simp [hr, h' hr]
 
 end WeakParameterSymbol
 

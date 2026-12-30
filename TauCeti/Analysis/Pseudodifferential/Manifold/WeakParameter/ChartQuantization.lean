@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.WeakParameter.Basic
-import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.CoordinateChange
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Restrict
@@ -107,55 +106,19 @@ private theorem exists_quantizeSchwartzValue_eq_smul_complexCutoffPullback
   obtain ⟨hΨ, hΨc, hΨs⟩ := OpenPartialHomeomorph.overlapCutoff_spec he he' ψ' φ
   refine ⟨WeakParameterSymbol.coordinateChange hκ hκ' ⟨_, hΦ, hΦc, hΦs⟩ ⟨_, hΨ, hΨc, hΨs⟩ A,
     fun r u x ↦ ?_⟩
+  -- On the overlap the input of `Op(A(r))`, read through `κ`, is `ψ' · (φ ∘ κ) · u`, and off the
+  -- overlap it vanishes.
   rw [← WeakParameterSymbol.eval_eq_toSymbol _ r.property,
     WeakParameterSymbol.quantizeSchwartzValue_coordinateChange hκ hκ' _ _ A r
-      (v := e.cutoffPushforwardSchwartz he φ (e'.complexCutoffPullback he' ψ'
-        (ContMDiffMap.ofContDiff u (u.smooth ⊤)))) (fun y hy ↦ ?_) (fun z hz ↦ ?_),
+      (OpenPartialHomeomorph.cutoffPushforwardSchwartz_complexCutoffPullback_apply he he' φ ψ' u)
+      (OpenPartialHomeomorph.cutoffPushforwardSchwartz_complexCutoffPullback_eq_zero he he' φ ψ' u),
     WeakParameterSymbol.eval_eq_toSymbol _ r.property, TestFunction.coe_mk]
-  · by_cases hx : e'.symm x ∈ e.source
-    · rw [OpenPartialHomeomorph.overlapCutoff_apply_of_mem he he' φ' θ hx,
-        e.complexCutoffPullback_apply_of_mem he _ _ hx, ContMDiffMap.coe_ofContDiff, mul_smul,
-        OpenPartialHomeomorph.coe_trans, Function.comp_apply]
-    · rw [OpenPartialHomeomorph.overlapCutoff_apply_of_notMem he he' φ' θ fun h ↦ hx h.2,
-        e.complexCutoffPullback_apply_of_notMem he _ _ hx, zero_smul, smul_zero]
-  · -- On the overlap the input of `Op(A(r))`, read through `κ`, is `ψ' · (φ ∘ κ) · u`.
-    rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at hy
-    rw [TestFunction.coe_mk, OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply,
-      OpenPartialHomeomorph.overlapCutoff_apply_of_mem he he' ψ' φ hy.2,
-      OpenPartialHomeomorph.coe_trans, Function.comp_apply, e.left_inv hy.2,
-      e'.complexCutoffPullback_apply_of_mem he' _ _ (e'.map_target hy.1), e'.right_inv hy.1,
-      ContMDiffMap.coe_ofContDiff, smul_smul, mul_comm]
-  · -- Off the overlap it vanishes.
-    rw [OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply]
-    by_cases hz' : z ∈ e.target
-    · rw [e'.complexCutoffPullback_apply_of_notMem he' _ _ fun h ↦ hz ⟨hz', h⟩, smul_zero]
-    · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hz' (φ.tsupport_subset h), zero_smul]
-
-/-- **Localization.** Let `a` be the symbol of the chart compression of `P` by `φ` and `ψ`. For
-cutoffs `θ` and `ψ₁` equal to `1` on the supports of `φ` and `ψ`, the local quantization of `a` by
-`ψ₁` and `θ` is `u ↦ φ · P (ψ u)`, with `φ` and `ψ` read on `M`. -/
-private theorem complexCutoffPullback_quantizeSchwartzValue_eq_mul
-    {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    {φ ψ θ ψ₁ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hθ : ∀ y ∈ tsupport φ, θ y = 1)
-    (hψ₁ : ∀ y ∈ tsupport ψ, ψ₁ y = 1) {a : Symbol n ℂ ℂ m}
-    (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
-      quantizeSchwartzValue a.coefficient u x =
-        e.complexChartCompression he φ ψ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x)
-    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    e.complexCutoffPullback he θ (ContMDiffMap.ofContDiff
-        (quantizeSchwartzValue a.coefficient (e.cutoffPushforwardSchwartz he ψ₁ u))
-        (Symbol.contDiff_quantizeSchwartzValue _ _)) =
-      e.complexCutoffPullback he φ 1 * P (e.complexCutoffPullback he ψ 1 * u) := by
-  ext p
-  by_cases hp : p ∈ e.source
-  · rw [e.complexCutoffPullback_apply_of_mem he _ _ hp, ContMDiffMap.coe_ofContDiff, ha,
-      e.complexChartCompression_apply, e.left_inv hp,
-      e.complexCutoffPullback_cutoffPushforwardSchwartz he hψ₁, smul_smul,
-      mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ hθ _ (subset_tsupport _ h),
-      ContMDiffMap.coe_mul, Pi.mul_apply, e.complexCutoffPullback_apply_of_mem he _ _ hp,
-      ContMDiffMap.coe_one, Pi.one_apply, smul_one_mul]
-  · simp [e.complexCutoffPullback_apply_of_notMem he _ _ hp]
+  by_cases hx : e'.symm x ∈ e.source
+  · rw [OpenPartialHomeomorph.overlapCutoff_apply_of_mem he he' φ' θ hx,
+      e.complexCutoffPullback_apply_of_mem he _ _ hx, ContMDiffMap.coe_ofContDiff, mul_smul,
+      OpenPartialHomeomorph.coe_trans, Function.comp_apply]
+  · rw [OpenPartialHomeomorph.overlapCutoff_apply_of_notMem he he' φ' θ fun h ↦ hx h.2,
+      e.complexCutoffPullback_apply_of_notMem he _ _ hx, zero_smul, smul_zero]
 
 end Local
 
@@ -239,13 +202,11 @@ private theorem mulLeft_comp_comp_mulLeft_mem_of_hasCompactSupport
       weakParameterPseudodifferentialOperators R d m := by
   -- `f P θ = f P` for one compactly supported `θ`, so `f P g = f P (θ g)`.
   obtain ⟨θ, hθc, hθ⟩ := hP.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq hf
-  convert hoff f (θ * g) hf (by rw [ContMDiffMap.coe_mul]; exact hθc.mul_right)
-    (hfg.mono_right (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right)) using 1
-  funext r
-  ext u x
-  have h := congrArg (fun T ↦ T (g * u) x) (hθ r)
-  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply] at h ⊢
-  rw [← h, mul_assoc]
+  rw [show (fun r ↦ LinearMap.mulLeft ℂ f ∘ₗ P r ∘ₗ LinearMap.mulLeft ℂ g) =
+      fun r ↦ LinearMap.mulLeft ℂ f ∘ₗ P r ∘ₗ LinearMap.mulLeft ℂ (θ * g) from
+    funext fun r ↦ (mulLeft_comp_comp_mulLeft_mul_of_mulLeft_comp_comp_mulLeft_eq (hθ r) g).symm]
+  exact hoff f (θ * g) hf (by rw [ContMDiffMap.coe_mul]; exact hθc.mul_right)
+    (hfg.mono_right (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right))
 
 /-- **Weakly parametric pseudodifferential operators from one atlas.** Let `A` be a set of charts of
 the maximal atlas whose sources cover `M`, and `P` a uniformly properly supported family of
@@ -302,7 +263,7 @@ theorem mem_weakParameterPseudodifferentialOperators_of_atlas
       patchedSymbolQuantization_apply]
     rw [← Finset.sum_add_distrib, LinearMap.comp_apply, LinearMap.mulLeft_apply, Finset.sum_mul]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [complexCutoffPullback_quantizeSchwartzValue_eq_mul (he i)
+    rw [(e i).complexCutoffPullback_quantizeSchwartzValue_eq_mul (he i)
       (fun y hy ↦ (hχ i).self_of_nhdsSet y hy) (fun y hy ↦ (hχ' i).self_of_nhdsSet y hy)
       (ha i r) u, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
       LinearMap.mulLeft_apply, sub_mul, one_mul, map_sub, mul_sub, add_sub_cancel]

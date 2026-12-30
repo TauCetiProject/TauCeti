@@ -34,11 +34,12 @@ with `C` independent of `r` and `u`.
 
 ## Main results
 
-* `TauCeti.patchedExpansionRightNormalizedResolventParametrix_mem` and
-  `TauCeti.patchedRightNormalizedResolventParametrix_mem`: the patched parametrices of `1 - r P` are
-  weakly parametric pseudodifferential operators of frequency order `0`.
+* `TauCeti.patchedExpansionRightNormalizedResolventParametrix_mem_weakParameterPseudodifferentialOperators`,
+  `TauCeti.patchedRightNormalizedResolventParametrix_mem_weakParameterPseudodifferentialOperators`:
+  the patched parametrices of `1 - r P` are weakly parametric pseudodifferential operators of
+  frequency order `0`.
 * `TauCeti.smul_patchedExpansionRightNormalizedResolventParametrix_mem`: multiplied by `r`, they
-  have frequency order `-d`.
+  have frequency order `-d` in the class.
 * `TauCeti.exists_mem_weakParameterPseudodifferentialOperators_sub_smul_sub_le_of_pos`: right
   parametrices of `1 - r P` in the class, gaining any number of orders uniformly on a sector.
 
@@ -74,7 +75,8 @@ contained in all the `Rᵢ`, the patched parametrix `G(r)` of expansions
 `1 - r (pᵢ + bᵢ₀ + bᵢ₁ + ⋯)` with `pᵢ` parameter-elliptic on `Rᵢ`
 (`TauCeti.patchedExpansionRightNormalizedResolventParametrix`) is a weakly parametric
 pseudodifferential operator of frequency order `0` and anisotropy `d`. -/
-theorem patchedExpansionRightNormalizedResolventParametrix_mem
+theorem
+    patchedExpansionRightNormalizedResolventParametrix_mem_weakParameterPseudodifferentialOperators
     (b : ι → (l : ℕ) → Symbol n ℂ ℂ (d - ((l + 1 : ℕ) : ℝ))) (N : ℕ) :
     (fun r : R ↦ patchedExpansionRightNormalizedResolventParametrix he φ ψ₁ θ hp b N r
         fun i ↦ hR i r.property) ∈ weakParameterPseudodifferentialOperators R d 0 := by
@@ -86,11 +88,13 @@ theorem patchedExpansionRightNormalizedResolventParametrix_mem
 all the `Rᵢ`, the patched parametrix of the `1 - r pᵢ`, with `pᵢ` parameter-elliptic on `Rᵢ`
 (`TauCeti.patchedRightNormalizedResolventParametrix`), is a weakly parametric pseudodifferential
 operator of frequency order `0` and anisotropy `d`. -/
-theorem patchedRightNormalizedResolventParametrix_mem (N : ℕ) :
+theorem patchedRightNormalizedResolventParametrix_mem_weakParameterPseudodifferentialOperators
+    (N : ℕ) :
     (fun r : R ↦ patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N r
         fun i ↦ hR i r.property) ∈ weakParameterPseudodifferentialOperators R d 0 := by
   simpa only [patchedExpansionRightNormalizedResolventParametrix_zero_right] using
-    patchedExpansionRightNormalizedResolventParametrix_mem he φ ψ₁ θ hR hp (fun _ _ ↦ 0) N
+    patchedExpansionRightNormalizedResolventParametrix_mem_weakParameterPseudodifferentialOperators
+      he φ ψ₁ θ hR hp (fun _ _ ↦ 0) N
 
 /-- **The patched parametrices of the resolvent have frequency order `-d`.** For the patched
 parametrix `G(r)` of expansions `1 - r (pᵢ + bᵢ₀ + bᵢ₁ + ⋯)`, the family `r G(r)` is a weakly
@@ -102,21 +106,10 @@ theorem smul_patchedExpansionRightNormalizedResolventParametrix_mem
     (b : ι → (l : ℕ) → Symbol n ℂ ℂ (d - ((l + 1 : ℕ) : ℝ))) (N : ℕ) :
     (fun r : R ↦ (r : ℂ) • patchedExpansionRightNormalizedResolventParametrix he φ ψ₁ θ hp b N r
         fun i ↦ hR i r.property) ∈ weakParameterPseudodifferentialOperators R d (-d) := by
-  -- `r ψ₁ᵢ Bₙ,ᵢ(r)` is a weakly parametric symbol `Bᵢ(r)` of frequency order `-d`.
-  choose B _ hB using fun i ↦ exists_smul_complexCutoffPullback_eq_of_hasParameterDecay (he i)
-    (φ i) (θ i) ((WeakParameterSymbol.hasParameterDecay_expansionRightNormalizedResolventParametrix
-      (hp := hp i) (a := b i) N).comp_right (WeakParameterSymbol.ofSymbol (R := R' i) (d := d)
-        (Symbol.ofSpatial (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ)
-          ((ψ₁ i).contDiff.smul contDiff_const))))
-  have hG : (fun r : R ↦ (r : ℂ) • patchedExpansionRightNormalizedResolventParametrix he φ ψ₁ θ hp
-      b N r fun i ↦ hR i r.property) =
-      fun r : R ↦ patchedSymbolQuantization he φ θ fun i ↦ (B i).toSymbol (hR i r.property) := by
-    funext r
-    refine LinearMap.ext fun u ↦ ?_
-    rw [LinearMap.smul_apply, patchedExpansionRightNormalizedResolventParametrix_apply,
-      patchedSymbolQuantization_apply, Finset.smul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ hB i ⟨r, hR i r.property⟩ u
-  rw [hG]
+  -- `r G(r)` is the patched quantization of symbols `Bᵢ(r)` of frequency order `-d`.
+  obtain ⟨B, hB⟩ :=
+    exists_smul_patchedExpansionRightNormalizedResolventParametrix_eq he φ ψ₁ θ hp b N
+  simp only [hB]
   exact weakParameterPseudodifferentialOperators_mono le_rfl (by simp)
     (patchedSymbolQuantization_mem_weakParameterPseudodifferentialOperators he φ θ hR B)
 
@@ -165,7 +158,8 @@ theorem exists_mem_weakParameterPseudodifferentialOperators_sub_smul_sub_le_of_p
     exists_patchedExpansionRightNormalizedResolventParametrix_sub_smul_sub_le_of_pos hP hpos he hφ
       hφψ hψψ₁ (fun i ↦ (hψ₁θ i).self_of_nhdsSet) hc hR
   exact ⟨_,
-    patchedExpansionRightNormalizedResolventParametrix_mem he φ ψ₁ θ (fun _ ↦ le_rfl) hp b K,
+    patchedExpansionRightNormalizedResolventParametrix_mem_weakParameterPseudodifferentialOperators
+      he φ ψ₁ θ (fun _ ↦ le_rfl) hp b K,
     smul_patchedExpansionRightNormalizedResolventParametrix_mem he φ ψ₁ θ (fun _ ↦ le_rfl) hp b K,
     fun s ↦ (hG K hK s).imp fun _ hC r u ↦ hC r r.property u⟩
 

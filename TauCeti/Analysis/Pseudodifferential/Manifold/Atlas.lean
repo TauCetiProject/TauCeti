@@ -117,12 +117,9 @@ private theorem mulLeft_comp_comp_mulLeft_mem_smoothing_of_hasCompactSupport
     LinearMap.mulLeft ℂ f ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ g ∈ smoothingPseudodifferentialOperators := by
   -- `f P θ = f P` for a compactly supported `θ`, so `f P g = f P (θ g)`.
   obtain ⟨θ, hθc, hθ⟩ := hP.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq hf
-  convert hoff f (θ * g) hf (by rw [ContMDiffMap.coe_mul]; exact hθc.mul_right)
-    (hfg.mono_right (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right)) using 1
-  ext u x
-  have h := congrArg (fun T ↦ T (g * u) x) hθ
-  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply] at h ⊢
-  rw [← h, mul_assoc]
+  rw [← mulLeft_comp_comp_mulLeft_mul_of_mulLeft_comp_comp_mulLeft_eq hθ g]
+  exact hoff f (θ * g) hf (by rw [ContMDiffMap.coe_mul]; exact hθc.mul_right)
+    (hfg.mono_right (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right))
 
 /-- **Classical pseudodifferential operators from one atlas.** Let `A` be a set of charts of the
 maximal atlas whose sources cover `M`, and `P` a properly supported operator such that

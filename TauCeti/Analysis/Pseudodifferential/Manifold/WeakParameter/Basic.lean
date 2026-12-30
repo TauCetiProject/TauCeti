@@ -9,10 +9,9 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Basic
 import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.CoordinateChange
+import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Quantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Restrict
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Complex
 
 /-!
 # Weakly parametric pseudodifferential operators on a manifold
@@ -49,7 +48,6 @@ vanishes (`TauCeti.WeakParameterSymbol.exists_coefficient_eq_coordinateChange_of
 
 ## Main definitions
 
-* `TauCeti.IsUniformlyProperlySupported`: uniform proper support of a family of operators.
 * `TauCeti.weakParameterPseudodifferentialOperators`: the weakly parametric pseudodifferential
   operators on `M`, a submodule of the families of operators indexed by `R`.
 
@@ -89,164 +87,7 @@ open scoped ContDiff Manifold Distributions SchwartzMap Topology
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-
-/-! ### Uniformly properly supported families -/
-
-section ProperSupport
-
-variable {ι : Type*}
-
-/-- A family `(Pᵢ)` of operators on the complex-valued smooth functions on `M` is **uniformly
-properly supported** when for every compact set `K` there is a compact set `K'`, the same for all
-`i`, such that `Pᵢ f` is supported in `K'` whenever `f` is supported in `K`, and `Pᵢ f` vanishes on
-`K` whenever `f` vanishes on a neighbourhood of `K'`. For one operator this is
-`TauCeti.IsProperlySupported`. -/
-def IsUniformlyProperlySupported
-    (P : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) : Prop :=
-  ∀ K : Set M, IsCompact K → ∃ K' : Set M, IsCompact K' ∧
-    (∀ i, ∀ f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      tsupport f ⊆ K → tsupport (P i f) ⊆ K') ∧
-      ∀ i f, (∀ᶠ y in 𝓝ˢ K', f y = 0) → ∀ x ∈ K, P i f x = 0
-
-variable {P Q : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-  C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-
-theorem isUniformlyProperlySupported_iff :
-    IsUniformlyProperlySupported P ↔ ∀ K : Set M, IsCompact K → ∃ K' : Set M, IsCompact K' ∧
-      (∀ i, ∀ f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-        tsupport f ⊆ K → tsupport (P i f) ⊆ K') ∧
-        ∀ i f, (∀ᶠ y in 𝓝ˢ K', f y = 0) → ∀ x ∈ K, P i f x = 0 :=
-  Iff.rfl
-
-/-- Every member of a uniformly properly supported family is properly supported. -/
-theorem IsUniformlyProperlySupported.isProperlySupported (hP : IsUniformlyProperlySupported P)
-    (i : ι) : IsProperlySupported (P i) :=
-  isProperlySupported_iff.2 fun K hK ↦
-    let ⟨K', hK', h₁, h₂⟩ := hP K hK
-    ⟨K', hK', h₁ i, h₂ i⟩
-
-/-- A constant family is uniformly properly supported when its value is properly supported. -/
-theorem IsProperlySupported.isUniformlyProperlySupported_const
-    {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hP : IsProperlySupported P) :
-    IsUniformlyProperlySupported fun _ : ι ↦ P := fun K hK ↦
-  let ⟨K', hK', h₁, h₂⟩ := isProperlySupported_iff.1 hP K hK
-  ⟨K', hK', fun _ ↦ h₁, fun _ ↦ h₂⟩
-
-/-- Reindexing a uniformly properly supported family keeps it uniformly properly supported. -/
-theorem IsUniformlyProperlySupported.comp_index {κ : Type*} (hP : IsUniformlyProperlySupported P)
-    (g : κ → ι) : IsUniformlyProperlySupported fun k ↦ P (g k) := fun K hK ↦
-  let ⟨K', hK', h₁, h₂⟩ := hP K hK
-  ⟨K', hK', fun k ↦ h₁ (g k), fun k ↦ h₂ (g k)⟩
-
-/-- On a compact manifold every family of operators is uniformly properly supported. -/
-theorem isUniformlyProperlySupported_of_compactSpace [CompactSpace M]
-    (P : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    IsUniformlyProperlySupported P := fun _ _ ↦
-  ⟨univ, isCompact_univ, fun _ _ _ ↦ subset_univ _, fun i f hf x _ ↦ by
-    have hf0 : f = 0 := ContMDiffMap.ext fun y ↦ by simpa using hf.self_of_nhdsSet y (mem_univ y)
-    simp [hf0]⟩
-
-theorem IsUniformlyProperlySupported.add (hP : IsUniformlyProperlySupported P)
-    (hQ : IsUniformlyProperlySupported Q) : IsUniformlyProperlySupported (P + Q) := by
-  intro K hK
-  obtain ⟨K₁, hK₁, hP₁, hP₂⟩ := hP K hK
-  obtain ⟨K₂, hK₂, hQ₁, hQ₂⟩ := hQ K hK
-  refine ⟨K₁ ∪ K₂, hK₁.union hK₂, fun i f hf ↦ ?_, fun i f hf x hx ↦ ?_⟩
-  · rw [Pi.add_apply, LinearMap.add_apply, ContMDiffMap.coe_add]
-    exact (tsupport_add _ _).trans (union_subset_union (hP₁ i f hf) (hQ₁ i f hf))
-  · rw [Pi.add_apply, LinearMap.add_apply, ContMDiffMap.coe_add, Pi.add_apply,
-      hP₂ i f (hf.filter_mono (nhdsSet_mono subset_union_left)) x hx,
-      hQ₂ i f (hf.filter_mono (nhdsSet_mono subset_union_right)) x hx, add_zero]
-
-/-- Multiplying a uniformly properly supported family on the left by a smooth function keeps it
-uniformly properly supported. -/
-theorem IsUniformlyProperlySupported.mulLeft_comp (hP : IsUniformlyProperlySupported P)
-    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    IsUniformlyProperlySupported fun i ↦ LinearMap.mulLeft ℂ g ∘ₗ P i := by
-  intro K hK
-  obtain ⟨K', hK', hP₁, hP₂⟩ := hP K hK
-  refine ⟨K', hK', fun i f hf ↦ ?_, fun i f hf x hx ↦ by simp [hP₂ i f hf x hx]⟩
-  rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul]
-  exact tsupport_mul_subset_right.trans (hP₁ i f hf)
-
-theorem IsUniformlyProperlySupported.smul (hP : IsUniformlyProperlySupported P) (c : ℂ) :
-    IsUniformlyProperlySupported (c • P) := by
-  have h : c • P = fun i ↦ LinearMap.mulLeft ℂ
-      (c • (1 : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)) ∘ₗ P i := by
-    funext i
-    ext f x
-    simp
-  exact h ▸ hP.mulLeft_comp _
-
-/-- Multiplying a uniformly properly supported family on the right by a smooth function keeps it
-uniformly properly supported. -/
-theorem IsUniformlyProperlySupported.comp_mulLeft (hP : IsUniformlyProperlySupported P)
-    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    IsUniformlyProperlySupported fun i ↦ P i ∘ₗ LinearMap.mulLeft ℂ g := by
-  intro K hK
-  obtain ⟨K', hK', hP₁, hP₂⟩ := hP K hK
-  refine ⟨K', hK', fun i f hf ↦ hP₁ i _ ?_, fun i f hf ↦ hP₂ i _ (hf.mono fun y hy ↦ by simp [hy])⟩
-  rw [LinearMap.mulLeft_apply, ContMDiffMap.coe_mul]
-  exact tsupport_mul_subset_right.trans hf
-
-/-- **A uniformly properly supported family localized on the left sees a compactly supported part of
-its input.** If `f` is a compactly supported smooth function, there is one compactly supported
-smooth function `θ` with `f Pᵢ θ = f Pᵢ` for every `i`. -/
-theorem IsUniformlyProperlySupported.exists_hasCompactSupport_mulLeft_comp_comp_mulLeft_eq
-    [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] (hP : IsUniformlyProperlySupported P)
-    {f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) :
-    ∃ θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport θ ∧
-      ∀ i, LinearMap.mulLeft ℂ f ∘ₗ P i ∘ₗ LinearMap.mulLeft ℂ θ =
-        LinearMap.mulLeft ℂ f ∘ₗ P i := by
-  obtain ⟨K', hK', -, hP₂⟩ := hP _ hf.isCompact
-  obtain ⟨θ, hθc, hθ⟩ := hK'.exists_contMDiffMap_complex_one_nhds_hasCompactSupport
-    𝓘(ℝ, CoordinateSpace n)
-  refine ⟨θ, hθc, fun i ↦ ?_⟩
-  ext u x
-  simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
-  by_cases hx : x ∈ tsupport f
-  · -- `θ u - u` vanishes near `K'`.
-    have h := hP₂ i (θ * u - u) (hθ.mono fun y hy ↦ by simp [hy]) x hx
-    rw [map_sub, ContMDiffMap.coe_sub, Pi.sub_apply, sub_eq_zero] at h
-    rw [h]
-  · rw [image_eq_zero_of_notMem_tsupport hx, zero_mul, zero_mul]
-
-/-- **Uniform proper support under a diffeomorphism.** Transporting a uniformly properly supported
-family on `M` to `N` along a diffeomorphism `Φ : N → M`, by conjugation `f ↦ (Pᵢ (f ∘ Φ⁻¹)) ∘ Φ`
-with the pullback, gives a uniformly properly supported family. -/
-theorem IsUniformlyProperlySupported.conj (hP : IsUniformlyProperlySupported P) {N : Type*}
-    [TopologicalSpace N] [ChartedSpace (CoordinateSpace n) N]
-    (Φ : N ≃ₘ⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M) :
-    IsUniformlyProperlySupported fun i ↦
-      Φ.compRightComplexAlgEquiv.toLinearEquiv.conj (P i) := by
-  have hconj (i : ι) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯) :
-      ⇑(Φ.compRightComplexAlgEquiv.toLinearEquiv.conj (P i) f) =
-        P i (Φ.symm.compRightComplexAlgEquiv f) ∘ Φ.toHomeomorph := by
-    ext x
-    simp
-  have hsymm (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯) :
-      ⇑(Φ.symm.compRightComplexAlgEquiv f) = f ∘ Φ.symm.toHomeomorph := by
-    rw [Diffeomorph.coe_compRightComplexAlgEquiv_apply, Diffeomorph.coe_toHomeomorph]
-  intro K hK
-  obtain ⟨K', hK', hP₁, hP₂⟩ := hP (Φ '' K) (hK.image Φ.continuous)
-  refine ⟨Φ.symm '' K', hK'.image Φ.symm.continuous, fun i f hf ↦ ?_, fun i f hf x hx ↦ ?_⟩
-  · have hf' : tsupport (Φ.symm.compRightComplexAlgEquiv f) ⊆ Φ '' K := by
-      rw [hsymm, tsupport_comp_eq_preimage]
-      exact fun z hz ↦ ⟨Φ.symm z, hf hz, Φ.apply_symm_apply z⟩
-    rw [hconj, tsupport_comp_eq_preimage]
-    exact fun x hx ↦ ⟨Φ x, hP₁ i _ hf' hx, Φ.symm_apply_apply x⟩
-  · have hf' : ∀ᶠ y in 𝓝ˢ K', Φ.symm.compRightComplexAlgEquiv f y = 0 :=
-      ((Φ.symm.continuous.tendsto_nhdsSet (mapsTo_image _ _)).eventually hf).mono fun y hy ↦ by
-        rwa [Diffeomorph.compRightComplexAlgEquiv_apply]
-    rw [hconj, Function.comp_apply, Diffeomorph.coe_toHomeomorph]
-    exact hP₂ i _ hf' (Φ x) (mem_image_of_mem Φ hx)
-
-end ProperSupport
-
-variable [T2Space M]
+  [T2Space M]
 
 /-! ### Weakly parametric pseudodifferential operators -/
 
@@ -394,17 +235,6 @@ end Diffeomorph
 
 /-! ### Multiplication by smooth functions -/
 
-omit [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M] in
-/-- The quantization of `a + c b`, for weakly parameter-dependent symbols `a` and `b`. -/
-private theorem quantizeSchwartzValue_toSymbol_add_smul (a b : WeakParameterSymbol n R ℂ ℂ d m)
-    (c : ℂ) (r : R) (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n) :
-    quantizeSchwartzValue ((a + c • b).toSymbol r.property).coefficient u x =
-      quantizeSchwartzValue (a.toSymbol r.property).coefficient u x +
-        c * quantizeSchwartzValue (b.toSymbol r.property).coefficient u x := by
-  rw [WeakParameterSymbol.toSymbol_add, WeakParameterSymbol.toSymbol_smul, Symbol.coefficient_add,
-    Symbol.quantizeSchwartzValue_coefficient_add, Symbol.coefficient_smul,
-    quantizeSchwartzValue_smul_left, smul_eq_mul]
-
 /-- **Multiplication on the left.** If `P` is a weakly parametric pseudodifferential operator, then
 so is `u ↦ g · P(r) u` for every complex-valued smooth function `g`, with the same orders. -/
 theorem mulLeft_comp_mem_weakParameterPseudodifferentialOperators
@@ -416,7 +246,9 @@ theorem mulLeft_comp_mem_weakParameterPseudodifferentialOperators
   obtain ⟨a₁, ha₁⟩ := hP.2 e he (chartPartCutoff he g Complex.reCLM φ) ψ
   obtain ⟨a₂, ha₂⟩ := hP.2 e he (chartPartCutoff he g Complex.imCLM φ) ψ
   refine ⟨a₁ + Complex.I • a₂, fun r u x ↦ ?_⟩
-  rw [quantizeSchwartzValue_toSymbol_add_smul, ha₁, ha₂, complexChartCompression_mulLeft_comp]
+  rw [WeakParameterSymbol.quantizeSchwartzValue_toSymbol_add,
+    WeakParameterSymbol.quantizeSchwartzValue_toSymbol_smul, ha₁, ha₂, smul_eq_mul,
+    complexChartCompression_mulLeft_comp]
 
 /-- **Multiplication on the right.** If `P` is a weakly parametric pseudodifferential operator, then
 so is `u ↦ P(r) (g u)` for every complex-valued smooth function `g`, with the same orders. -/
@@ -429,22 +261,11 @@ theorem comp_mulLeft_mem_weakParameterPseudodifferentialOperators
   obtain ⟨a₁, ha₁⟩ := hP.2 e he φ (chartPartCutoff he g Complex.reCLM ψ)
   obtain ⟨a₂, ha₂⟩ := hP.2 e he φ (chartPartCutoff he g Complex.imCLM ψ)
   refine ⟨a₁ + Complex.I • a₂, fun r u x ↦ ?_⟩
-  rw [quantizeSchwartzValue_toSymbol_add_smul, ha₁, ha₂, complexChartCompression_comp_mulLeft]
+  rw [WeakParameterSymbol.quantizeSchwartzValue_toSymbol_add,
+    WeakParameterSymbol.quantizeSchwartzValue_toSymbol_smul, ha₁, ha₂, smul_eq_mul,
+    complexChartCompression_comp_mulLeft]
 
 /-! ### Uniform pseudolocality -/
-
-omit [T2Space M] in
-/-- The cutoff `φ · L (g ∘ e⁻¹)` is supported in the support of `φ`, over the support of `g`. -/
-private theorem tsupport_chartPartCutoff_subset {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (L : ℂ →L[ℝ] ℝ)
-    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
-    tsupport (chartPartCutoff he g L φ) ⊆ tsupport φ ∩ e.symm ⁻¹' tsupport g := by
-  refine closure_minimal (fun y hy ↦ ?_) ((e.continuousOn_symm.mono
-    φ.tsupport_subset).preimage_isClosed_of_isClosed (isClosed_tsupport _) (isClosed_tsupport g))
-  rw [Function.mem_support, chartPartCutoff_apply] at hy
-  refine ⟨subset_tsupport _ (right_ne_zero_of_mul hy), subset_tsupport _ fun h ↦ hy ?_⟩
-  rw [h, map_zero, zero_mul]
 
 /-- In a chart, the compression of a weakly parametric pseudodifferential operator by two cutoffs
 with disjoint supports is the quantization of weakly parameter-dependent symbols of every frequency
@@ -520,7 +341,8 @@ theorem mulLeft_comp_comp_mulLeft_mem_weakParameterPseudodifferentialOperators
   refine ⟨(b Complex.reCLM Complex.reCLM + Complex.I • b Complex.reCLM Complex.imCLM) +
     Complex.I • (b Complex.imCLM Complex.reCLM + Complex.I • b Complex.imCLM Complex.imCLM),
     fun r u x ↦ ?_⟩
-  simp only [quantizeSchwartzValue_toSymbol_add_smul, hb, complexChartCompression_mulLeft_comp,
-    complexChartCompression_comp_mulLeft]
+  simp only [WeakParameterSymbol.quantizeSchwartzValue_toSymbol_add,
+    WeakParameterSymbol.quantizeSchwartzValue_toSymbol_smul, smul_eq_mul, hb,
+    complexChartCompression_mulLeft_comp, complexChartCompression_comp_mulLeft]
 
 end TauCeti
