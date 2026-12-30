@@ -328,11 +328,13 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
 
-/-- Real signs, viewed as complex scalars, have modulus one almost surely. -/
-theorem ae_norm_eq_one_map_ofReal_rademacherMeasure :
-    ∀ᵐ c ∂rademacherMeasure.map Complex.ofReal, ‖c‖ = 1 := by
-  apply (ae_map_iff (by fun_prop) (measurableSet_eq_fun measurable_norm measurable_const)).2
-  simpa only [Complex.norm_real, id_eq] using HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
+/-- Real signs, viewed as real or complex scalars, have modulus one almost surely. -/
+theorem ae_norm_eq_one_map_ofReal_rademacherMeasure {𝕜 : Type*} [RCLike 𝕜] :
+    ∀ᵐ c ∂rademacherMeasure.map (RCLike.ofReal : ℝ → 𝕜), ‖c‖ = 1 := by
+  apply (ae_map_iff RCLike.continuous_ofReal.measurable.aemeasurable
+    (measurableSet_eq_fun measurable_norm measurable_const)).2
+  simpa only [RCLike.norm_ofReal, Real.norm_eq_abs, id_eq] using
+    HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
 
 /-- Real signs, viewed as complex coefficients, have a law invariant under negation. -/
 instance : (rademacherMeasure.map Complex.ofReal).IsNegInvariant :=
