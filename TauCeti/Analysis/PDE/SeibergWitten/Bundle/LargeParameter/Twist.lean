@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.LargeParameter.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ClosedManifold
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Twist.Determinant
-public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Twist
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.LargeParameter.CurvatureBounds
 import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Twist.Curvature
 
@@ -40,12 +39,12 @@ parts bounded below by a fixed multiple of the metric.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.exists_forall_isCoarselyBounded_circleCurvature_twist`: Taubes's coarse
+* `TauCeti.SpinCStructure.exists_forall_isCoarselyBounded_circleCurvature_of_twist`: Taubes's coarse
   estimates for `-F_a`, the growth bound for `|P ψ|` and the bound on the total defect energy.
 * `TauCeti.SpinCStructure.`
-  `exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_circleCurvature_twist_le`: the refined
-  bound on `F_a⁻`.
-* `TauCeti.SpinCStructure.exists_forall_circleCurvature_twist_apply_vecCons_self_apply_le`: the
+  `exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_circleCurvature_le_of_twist`: the
+  refined bound on `F_a⁻`.
+* `TauCeti.SpinCStructure.exists_forall_circleCurvature_apply_vecCons_self_apply_le_of_twist`: the
   Hermitian curvature theorem for `F_a`.
 
 ## References
@@ -160,7 +159,7 @@ following, for the Clifford projection `P` of `ω`. The closed form `-F_a` satis
 `|P ψ| / √r` and `|ψ - P ψ| / √r` the coarse estimates with constant `C`; the growth bound
 `|P ψ|(x) ≤ |P ψ|(y) + C r dist(x, y)` holds; and the total defect energy `(1 / 4) ∫ |r - |ψ|²|` is
 at most `C`. -/
-theorem exists_forall_isCoarselyBounded_circleCurvature_twist [IsRiemannianManifold I M]
+theorem exists_forall_isCoarselyBounded_circleCurvature_of_twist [IsRiemannianManifold I M]
     [MeasurableSpace M] [BorelSpace M] (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hoX : ∀ x, s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
       oX.orientationAt x) (hω : ω[j].IsClosed) (hA₀ : IsConnectionForm A₀) {Λ : ℝ} (hΛ : 0 ≤ Λ) :
@@ -189,7 +188,7 @@ orientation, `A₀` a connection on its determinant circle bundle, `L` a smooth 
 `r ≥ r₀` and every connection `a` on `L`, every solution `(A₀ + 2 a, ψ)` on `s ⊗ E` of
 `D_A⁺ ψ = 0`, `F_A⁺ = q(ψ) + F_{A₀}⁺ - (r / 4) ω + μ` with forcing bounded by `Λ` satisfies
 `|F_a⁻| ≤ (r / (4 √2)) (1 - |ψ|² / r) + C` on all of `M`. -/
-theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_circleCurvature_twist_le
+theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_circleCurvature_le_of_twist
     [IsRiemannianManifold I M] (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hoX : ∀ x, s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
       oX.orientationAt x) (hω : ω[j].IsClosed) (hA₀ : IsConnectionForm A₀) {Λ : ℝ} (hΛ : 0 ≤ Λ) :
@@ -218,7 +217,7 @@ orientation, `A₀` a connection on its determinant circle bundle, `L` a smooth 
 `r ≥ r₀` and every connection `a` on `L`, every solution `(A₀ + 2 a, ψ)` on `s ⊗ E` of
 `D_A⁺ ψ = 0`, `F_A⁺ = q(ψ) + F_{A₀}⁺ - (r / 4) ω + μ` with forcing bounded by `Λ` satisfies
 `F_a(v, j v) ≤ C |v|²` for all tangent vectors `v`. -/
-theorem exists_forall_circleCurvature_twist_apply_vecCons_self_apply_le
+theorem exists_forall_circleCurvature_apply_vecCons_self_apply_le_of_twist
     [IsRiemannianManifold I M] (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     (hoX : ∀ x, s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
       oX.orientationAt x) (hω : ω[j].IsClosed) (hA₀ : IsConnectionForm A₀) {Λ : ℝ} (hΛ : 0 ≤ Λ) :

@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeTwo
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Leibniz
 
@@ -49,6 +50,11 @@ connection of `A₀` (`TauCeti.SpinCStructure.metricSpinorBundle`,
 
 ## Main results
 
+* `TauCeti.SpinCStructure.spinorFrame_and_spinorProjection_compatible` and
+  `TauCeti.SpinCStructure.metricSpinorConnection_leviCivitaConnection_compatible`: the metric spinor
+  bundle, with the projection of `ω₀` and the `Spinᶜ` connection of `A₀`, satisfies the hypotheses
+  of the estimates for bundles of Clifford modules.
+* `TauCeti.SpinCStructure.IsLargeParameterSolution.mono`: the bound `Λ` can be enlarged.
 * `TauCeti.SpinCStructure.IsLargeParameterSolution.of_selfDualPart_sub`: a change of the fixed
   two-form `F₀` is a change of the forcing.
 * `TauCeti.SpinCStructure.exists_mextDerivₗ_eq_and_diracOperator_eq_zero_and_add_hodgeStar_eq`: the
@@ -133,6 +139,92 @@ local notation "D⁺[" A "]" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ
 local notation "∇⁺⁻[" A₀ "]" => SpinCStructure.metricSpinorConnection o hQ b ρ hρ s hs A₀
   (leviCivitaConnection I M) (isMetricCompatible_leviCivitaConnection I)
 
+/-- The two-vector representing the two-form `ω₀` at `x`. -/
+local notation "Ω[" ω₀ ", " x "]" =>
+  LinearEquiv.symm (alternatingFormEquiv (TangentSpace I x) 2) (Subtype.val ω₀ x)
+
+/-! ### The metric spinor bundle as a bundle of Clifford modules -/
+
+omit [I.Boundaryless] [SigmaCompactSpace M]
+  [ContinuousFiberNorm E (fun x : M ↦ TangentSpace I x)] in
+variable {s oX} in
+/-- **The metric spinor bundle in frames.** Let `ω₀` be a self-dual two-form of norm `√2` and `p x`
+points of the principal bundle of `s`. Read in the frames of the points `p x`, the metric spinor
+bundle is the model Clifford module with complex structure `i`. The projection of `ω₀` is
+self-adjoint, idempotent and complex linear, and in the frames it is the model projection of the
+two-vectors `Ω'_x` of `ω₀`, which are self-dual of norm `√2`. Positive spinors are positive in the
+frames. These are the hypotheses on the frames and on the projection in the estimates for bundles of
+Clifford modules in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter`. -/
+theorem spinorFrame_and_spinorProjection_compatible {ω₀ : SmoothForm I M ℝ 2}
+    (hoX : ∀ x, s.fiberOrientation (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x =
+      oX.orientationAt x) (hωsd : ω₀ ∈ SmoothForm.selfDualForms oX)
+    (hω₂ : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω₀.val x) (ω₀.val x) = 2)
+    (p : ∀ x, s.P x) :
+    (∀ x, Orientation.map (Fin (2 + 2)) (s.vectorFrame b (p x)).toLinearEquiv
+      (oX.orientationAt x) = o) ∧
+    (∀ x v ψ, s.spinorFrame o hQ b ρ hρ I (p x) (s.metricCliffordMul o hQ b ρ hρ I x v ψ) =
+      ρ (ι Q (s.vectorFrame b (p x) v)) (s.spinorFrame o hQ b ρ hρ I (p x) ψ)) ∧
+    (∀ x ψ, s.spinorFrame o hQ b ρ hρ I (p x) (s.spinorComplexStructure o hQ b ρ hρ I x ψ) =
+      Complex.I • s.spinorFrame o hQ b ρ hρ I (p x) ψ) ∧
+    (∀ x u v, ⟪s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[ω₀, y]) x u, v⟫_ℝ =
+      ⟪u, s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[ω₀, y]) x v⟫_ℝ) ∧
+    (∀ x ψ, s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[ω₀, y]) x
+      (s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[ω₀, y]) x ψ) =
+        s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[ω₀, y]) x ψ) ∧
+    (∀ x, (s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[ω₀, y]) x).comp
+      (s.spinorComplexStructure o hQ b ρ hρ I x) = (s.spinorComplexStructure o hQ b ρ hρ I x).comp
+        (s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[ω₀, y]) x)) ∧
+    (∀ x u w, ⟪exteriorPower.map 2 (s.vectorFrame b (p x)).toLinearMap Ω[ω₀, x],
+      exteriorPower.ιMulti ℝ 2 ![s.vectorFrame b (p x) u, s.vectorFrame b (p x) w]⟫_ℝ =
+        ω₀.val x ![u, w]) ∧
+    (∀ x, o.hodgeStar (Fact.out : finrank ℝ V = 4).symm
+      (exteriorPower.map 2 (s.vectorFrame b (p x)).toLinearMap Ω[ω₀, x]) =
+        exteriorPower.map 2 (s.vectorFrame b (p x)).toLinearMap Ω[ω₀, x]) ∧
+    (∀ x, ‖exteriorPower.map 2 (s.vectorFrame b (p x)).toLinearMap Ω[ω₀, x]‖ ^ 2 = 2) ∧
+    (∀ x ψ (φ : positiveHalfSpinors o ρ), s.spinorFrame o hQ b ρ hρ I (p x) ψ = φ →
+      s.spinorFrame o hQ b ρ hρ I (p x) (s.spinorProjection o hQ b ρ hρ I (fun y ↦ Ω[ω₀, y]) x ψ) =
+        SeibergWitten.cliffordProjection o ρ
+          (exteriorPower.map 2 (s.vectorFrame b (p x)).toLinearMap Ω[ω₀, x]) φ) ∧
+    ∀ x ψ, s.spinorFrame o hQ b ρ hρ I (p x) (s.positiveSpinor o hQ b ρ hρ I x ψ) ∈
+      positiveHalfSpinors o ρ := by
+  have hΩ (x : M) := alternatingFormEquiv_symm_mem_selfDualForms (o := o) (b := b) (s := s) (hoX x)
+    hωsd
+  have hΩ₂ (x : M) : ‖Ω[ω₀, x]‖ ^ 2 = 2 := by
+    rw [← ContinuousAlternatingMap.alternatingFormInner_self_eq_norm_sq, hω₂]
+  exact ⟨fun x ↦ hoX x ▸ s.map_vectorFrame_fiberOrientation (p x),
+    fun x ↦ s.spinorFrame_metricCliffordMul (p x),
+    fun x ↦ s.spinorFrame_spinorComplexStructure (p x),
+    fun x ↦ s.inner_spinorProjection_left_eq_right _,
+    fun x ↦ s.spinorProjection_spinorProjection (hΩ x) (hΩ₂ x),
+    s.spinorProjection_comp_spinorComplexStructure _,
+    fun x ↦ s.inner_map_vectorFrame_alternatingFormEquiv_symm_ιMulti (p x) (ω₀.val x),
+    fun x ↦ s.hodgeStar_map_vectorFrame_of_mem_selfDualForms (p x) (hΩ x),
+    fun x ↦ (congrArg (· ^ 2) (exteriorPower.norm_map (s.vectorFrame b (p x)).toLinearIsometry
+      Ω[ω₀, x])).trans (hΩ₂ x),
+    fun x _ _ h ↦ s.spinorFrame_spinorProjection (p x) _ h,
+    fun x ψ ↦ (s.spinorFrame_positiveSpinor (IB := I) (p x) ψ).symm ▸
+      s.halfSpinorFrame_mem_positiveHalfSpinors (p x) _⟩
+
+omit [I.Boundaryless] in
+variable {s} in
+/-- **The `Spinᶜ` connection over the Levi-Civita connection.** For a connection `A₀` on the
+determinant circle bundle, the `Spinᶜ` connection on the metric spinor bundle is smooth, compatible
+with the metric and with Clifford multiplication, and the complex structure is parallel. These are
+the hypotheses on the reference connection in the estimates for bundles of Clifford modules in
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter`. -/
+theorem metricSpinorConnection_leviCivitaConnection_compatible (hA₀ : IsConnectionForm A₀) :
+    ContMDiffCovariantDerivative ∇⁺⁻[A₀] ∞ ∧ (∇⁺⁻[A₀]).IsMetricCompatible ∧
+      (∀ x, (∇⁺⁻[A₀]).IsCliffordCompatibleAt (leviCivitaConnection I M)
+        (s.metricCliffordMul o hQ b ρ hρ I) x) ∧
+      ∀ x, (∇⁺⁻[A₀]).hom ∇⁺⁻[A₀] (s.spinorComplexStructure o hQ b ρ hρ I) x = 0 :=
+  have hLC := isMetricCompatible_leviCivitaConnection I (M := M)
+  ⟨s.contMDiffCovariantDerivative_metricSpinorConnection hs _ hLC hA₀,
+    s.isMetricCompatible_metricSpinorConnection hs _ hLC hA₀,
+    isCliffordCompatible_iff _ _ _ |>.1 (s.isCliffordCompatible_metricSpinorConnection hs A₀ _ hLC),
+    s.hom_metricSpinorConnection_spinorComplexStructure_eq_zero hs A₀ _ hLC⟩
+
+/-! ### Solutions with bounded forcing -/
+
 /-- **Solutions of Taubes's equations with bounded forcing.** The pair `(A, ψ)` is a smooth solution
 of `D_A⁺ ψ = 0`, `F_A⁺ = q(ψ) + F₀⁺ - (r / 4) ω₀ + μ` for a connection `A` on the determinant circle
 bundle, and `μ`, `∇μ` and `d d* μ` are bounded by `Λ`. Here `F₀` is a fixed real two-form, such as
@@ -158,6 +250,20 @@ structure IsLargeParameterSolution (F₀ ω₀ : SmoothForm I M ℝ 2) (r Λ : �
   /-- The form `d d* μ` is bounded by `Λ`. -/
   abs_mextDerivₗ_codifferential_le : ∀ x (u w : TangentSpace I x),
     |(mextDerivₗ I 1 (SmoothForm.codifferential oX rfl μ)).val x ![u, w]| ≤ Λ * ‖u‖ * ‖w‖
+
+variable {s hs oX} in
+/-- A solution with forcing bounded by `Λ` is a solution with forcing bounded by every `Λ' ≥ Λ`. -/
+theorem IsLargeParameterSolution.mono {hA : IsConnectionForm A} {F₀ ω₀ μ : SmoothForm I M ℝ 2}
+    {r Λ Λ' : ℝ} {ψ : ∀ x, s.halfSpinorBundle o hQ b ρ hρ 1 x}
+    (h : s.IsLargeParameterSolution hs oX F₀ ω₀ r Λ hA μ ψ) (hΛ : Λ ≤ Λ') :
+    s.IsLargeParameterSolution hs oX F₀ ω₀ r Λ' hA μ ψ where
+  contMDiff := h.contMDiff
+  halfSpinorDiracOperator_eq_zero := h.halfSpinorDiracOperator_eq_zero
+  selfDualPart_circleCurvature_eq := h.selfDualPart_circleCurvature_eq
+  abs_apply_le x u w := (h.abs_apply_le x u w).trans (by gcongr)
+  abs_derivBilinearTensor_le x u w v := (h.abs_derivBilinearTensor_le x u w v).trans (by gcongr)
+  abs_mextDerivₗ_codifferential_le x u w :=
+    (h.abs_mextDerivₗ_codifferential_le x u w).trans (by gcongr)
 
 variable {s hs oX} in
 /-- **Changing the fixed two-form.** A solution for the two-form `F₀` and the forcing `μ` is a

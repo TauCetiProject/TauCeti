@@ -165,7 +165,7 @@ theorem IsCoarselyBounded.add {F' : SmoothForm I M ℝ 2} {B : ℝ}
         ((J.kahlerTwoForm hJo.inner_apply_apply).val y)
         ((J.kahlerTwoForm hJo.inner_apply_apply).val y)) ≤ 2 := by
       have : Fact (finrank ℝ (TangentSpace I y) = 4) := o.fact_finrank_tangentSpace y
-      rw [J.alternatingFormInner_kahlerTwoForm_self]
+      rw [J.alternatingFormInner_kahlerTwoForm_self_eq_two]
       exact Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
     have hωF' := (ContinuousAlternatingMap.abs_alternatingFormInner_le_sqrt_mul_sqrt
       ((J.kahlerTwoForm hJo.inner_apply_apply).val y) (F'.val y)).trans
