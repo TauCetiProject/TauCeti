@@ -30,9 +30,9 @@ a finite set of places.
   factor is a maximal compact subgroup and `U_v ≤ 𝓗(𝒪_v)` for almost all `v`. If the rings `𝒪_v`
   are compact, as over a number field, then in fact `U_v = 𝓗(𝒪_v)` for almost all `v`.
 * When every `𝒪_v` is compact and `G` is of finite type, any two maximal compact subgroups of
-  `G(𝔸_K)` have the same factor at almost all places. If moreover `G` is connected reductive and `K`
-  has characteristic zero, these factors are the integral points of a reductive model outside a
-  finite set of places.
+  `G(𝔸_K)` have the same factor at almost all finite places. If moreover `G` is connected reductive
+  and `K` has characteristic zero, the factors at the finite places outside a finite set are the
+  integral points of a reductive model.
 * When every `𝒪_v` is compact, a maximal compact subgroup exists in `G(𝔸_{K,f})` exactly when each
   `G(K_v)` has one and `𝓗(𝒪_v)` is one for almost all `v`. For `G` of finite type, one exists in
   `G(𝔸_K)` exactly when one exists in `G(𝔸_{K,f})`: the infinite places impose no condition.
@@ -55,12 +55,13 @@ For `GLₙ`, when every `𝒪_v` is compact, the standard maximal compact subgro
   `TauCeti.AdelicPoints.exists_maximal_isCompact_iff_exists_maximal_isCompact_finiteAdelicPoints`:
   existence.
 * `TauCeti.AdelicPoints.eventually_eq_of_maximal_isCompact_placeProduct`: two maximal compact
-  subgroups have the same factor at almost all places, when every `𝒪_v` is compact.
+  subgroups have the same factor at almost all finite places, when every `𝒪_v` is compact and `G` is
+  of finite type.
 * `TauCeti.AdelicPoints.isOpen_of_maximal_isCompact_finiteAdelicPoints`: maximal compact subgroups
-  of `G(𝔸_{K,f})` are open, when every `𝒪_v` is compact.
+  of `G(𝔸_{K,f})` are open, when every `𝒪_v` is compact and `G` is of finite type.
 * `TauCeti.AdelicPoints.exists_isReductive_forall_eq_localPoints`: for a connected reductive group
-  in characteristic zero, when every `𝒪_v` is compact, the factors are the integral points of a
-  reductive model outside a finite set of places.
+  in characteristic zero, when every `𝒪_v` is compact, the factors at the finite places outside a
+  finite set are the integral points of a reductive model.
 * `TauCeti.AdelicPoints.maximal_isCompact_placeProduct_generalLinear`: the standard maximal compact
   subgroup of `GLₙ(𝔸_K)`.
 
@@ -352,10 +353,10 @@ theorem isOpen_of_maximal_isCompact_finiteAdelicPoints {P : Subgroup (FiniteAdel
   exact Subgroup.isOpen_of_maximal_isCompact hP
 
 /-- **The factors of a maximal compact subgroup of a reductive adelic group are hyperspecial at
-almost all places.** Suppose that every `𝒪_v` is compact. Let `G` be connected reductive over `K`,
-of characteristic zero, and let `∏_w C_w × ∏_v U_v` be a maximal compact subgroup of `G(𝔸_K)`. Then
-there are a finite set `T` of finite places and a reductive integral model `𝓗` of `G` away from `T`
-such that `U_v = 𝓗(𝒪_v)` for all `v ∉ T`. -/
+almost all finite places.** Suppose that every `𝒪_v` is compact. Let `G` be connected reductive over
+`K`, of characteristic zero, and let `∏_w C_w × ∏_v U_v` be a maximal compact subgroup of `G(𝔸_K)`.
+Then there are a finite set `T` of finite places and a reductive integral model `𝓗` of `G` away from
+`T` such that `U_v = 𝓗(𝒪_v)` for all finite places `v ∉ T`. -/
 theorem exists_isReductive_forall_eq_localPoints [CharZero K]
     (hH : reductiveCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.of K H))
     (hU : Maximal (fun P : Subgroup (AdelicPoints R K H) ↦
