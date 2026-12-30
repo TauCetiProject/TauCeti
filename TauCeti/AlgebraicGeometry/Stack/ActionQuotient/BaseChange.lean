@@ -74,7 +74,7 @@ with the group laws and the actions: the morphism of quotient stacks induced by
 `TauCeti.CategoryTheory.AddModObj.actionGroupoid.baseChangeHom`, followed by the comparison
 `TauCeti.Stack.quotient.precompMap` of the quotient stack of the restricted action groupoid with the
 restricted quotient stack. -/
--- The body is exposed so that the statement of `baseChangePointIso_def` typechecks.
+-- The body is exposed so that the exposed body of `baseChangePointIso` typechecks.
 @[expose] def baseChange :
     addActionQuotient E' C' ⟶ (Over.map g).op.toPseudofunctor.comp (addActionQuotient E C) :=
   TauCeti.Stack.quotient.map (Scheme.fppfTopology.over Y)
@@ -120,8 +120,14 @@ lemma baseChangeEquivalence_hom :
   (rfl)
 
 /-- The morphism `baseChange` sends the image in `[C'/E']` of a point `t` of `C'` to the image in
-`[C/E]` of the point `ψC t` of `C`. -/
-def baseChangePointIso {T : Over Y} (t : T ⟶ C') :
+`[C/E]` of the point `ψC t` of `C`: the image under `precompMap` of the component at `t` of the
+comparison `TauCeti.Stack.quotient.unitCompMapIso` for `baseChangeHom`, followed by the component
+at `ψC t` of the comparison `TauCeti.Stack.quotient.unitCompPrecompMapIso`, up to the
+identifications of objects given by `baseChangeHom_homX_app` and
+`TauCeti.CategoryTheory.GroupoidObject.toPseudofunctorPrecomp_app_toFunctor`. -/
+-- The body is exposed as its defining equation (`baseChangePointIso.eq_def`): restating it as a
+-- separate lemma makes the statement too expensive for the `checkType` environment linter.
+@[expose] def baseChangePointIso {T : Over Y} (t : T ⟶ C') :
     ((baseChange hadd hvadd).app (.mk (op T))).toFunctor.obj (point t) ≅
       point ((Over.map g).map t ≫ ψC) :=
   ((TauCeti.Stack.quotient.precompMap (Scheme.fppfTopology.over X) (Scheme.fppfTopology.over Y)
@@ -141,31 +147,5 @@ def baseChangePointIso {T : Over Y} (t : T ⟶ C') :
       (actionGroupoid E C)).app (.mk (op ((Over.map g).obj T)))).toFunctor.obj
     (Functor.congr_obj (GroupoidObject.toPseudofunctorPrecomp_app_toFunctor
       (actionGroupoid E C) (Over.map g) (.mk (op T))) ⟨(Over.map g).map t ≫ ψC⟩))
-
-/-- The isomorphism `baseChangePointIso` is the image under `precompMap` of the component at `t` of
-the comparison `TauCeti.Stack.quotient.unitCompMapIso` for `baseChangeHom`, followed by the
-component at `ψC t` of the comparison `TauCeti.Stack.quotient.unitCompPrecompMapIso`, up to the
-identifications of objects given by `baseChangeHom_homX_app` and
-`TauCeti.CategoryTheory.GroupoidObject.toPseudofunctorPrecomp_app_toFunctor`. -/
-lemma baseChangePointIso_def {T : Over Y} (t : T ⟶ C') :
-    baseChangePointIso hadd hvadd t =
-      ((TauCeti.Stack.quotient.precompMap (Scheme.fppfTopology.over X) (Scheme.fppfTopology.over Y)
-          (actionGroupoid E C) (Over.map g)).app (.mk (op T))).toFunctor.mapIso
-        ((Cat.Hom.toNatIso (StrongTrans.isoApp (TauCeti.Stack.quotient.unitCompMapIso
-          (Scheme.fppfTopology.over Y) (actionGroupoid.baseChangeHom hadd hvadd))
-            (.mk (op T)))).app ⟨t⟩ ≪≫
-        eqToIso (congrArg ((TauCeti.Stack.quotient.unit (Scheme.fppfTopology.over Y)
-          ((actionGroupoid E C).precomp (Over.map g))).app (.mk (op T))).toFunctor.obj
-            (GroupoidObject.Fiber.ext
-              ((GroupoidObject.Hom.toPseudofunctorMap_app_toFunctor_obj_as _ _).trans
-                (actionGroupoid.baseChangeHom_homX_app hadd hvadd t))))) ≪≫
-      (Cat.Hom.toNatIso (StrongTrans.isoApp (TauCeti.Stack.quotient.unitCompPrecompMapIso
-          (Scheme.fppfTopology.over X) (Scheme.fppfTopology.over Y) (actionGroupoid E C)
-            (Over.map g)) (.mk (op T)))).app ⟨(Over.map g).map t ≫ ψC⟩ ≪≫
-      eqToIso (congrArg ((TauCeti.Stack.quotient.unit (Scheme.fppfTopology.over X)
-          (actionGroupoid E C)).app (.mk (op ((Over.map g).obj T)))).toFunctor.obj
-        (Functor.congr_obj (GroupoidObject.toPseudofunctorPrecomp_app_toFunctor
-          (actionGroupoid E C) (Over.map g) (.mk (op T))) ⟨(Over.map g).map t ≫ ψC⟩)) :=
-  (rfl)
 
 end CategoryTheory.Over.addActionQuotient
