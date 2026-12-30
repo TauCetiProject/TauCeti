@@ -167,16 +167,15 @@ theorem timeDependentFlow_timeDependentFlowBoxPushforward_displacementIsotopyGen
 
 /-- **The support of the steering.** If `ρ` is constant up to `τ₀` and from `τ₁` on, the steered
 field differs from `v` only in the tube swept out by the orbits, between the times `τ₀` and `τ₁`, of
-the points of the closed support of the displacement `h - id`, when this support is compact. -/
+the points of the closed support of the displacement `h - id`. -/
 theorem tsupport_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_subset
     (hu : LipschitzWith c fun z ↦ h z - z) (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) {τ₁ : ℝ}
-    (hρ₀ : ∀ τ ≤ τ₀, ρ τ = ρ τ₀) (hρ₁ : ∀ τ, τ₁ ≤ τ → ρ τ = ρ τ₁)
-    (hh : HasCompactSupport fun z ↦ h z - z) :
+    (hρ₀ : ∀ τ ≤ τ₀, ρ τ = ρ τ₀) (hρ₁ : ∀ τ, τ₁ ≤ τ → ρ τ = ρ τ₁) :
     (tsupport fun p : ℝ × E ↦ timeDependentFlowBoxPushforward hv τ₀
         (displacementIsotopyGenerator hu hc hρ) p.1 p.2 - v p.1 p.2) ⊆
       timeDependentFlowBox hv τ₀ '' (Icc τ₀ τ₁ ×ˢ tsupport fun z ↦ h z - z) := by
   refine closure_minimal ?_
-    ((isCompact_Icc.prod hh).image (timeDependentFlowBox hv τ₀).continuous).isClosed
+    ((timeDependentFlowBox hv τ₀).isClosedMap _ (isClosed_Icc.prod (isClosed_tsupport _)))
   rintro ⟨t, y⟩ hy
   rw [mem_support, sub_ne_zero] at hy
   refine ⟨(t, timeDependentFlow v hv t τ₀ y), ⟨?_, ?_⟩, by simp⟩

@@ -130,7 +130,6 @@ private theorem exists_pos_forall_exists_timeDependentFlow_eq_comp
   have hρ1' (τ : ℝ) (hτ : τ₁ ≤ τ) : ρ τ = ρ τ₁ := (hρ1 τ hτ).trans (hρ1 τ₁ le_rfl).symm
   have hts := tsupport_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_subset
     (hv := hv) hu hhalf hρ hρ0' hρ1'
-    ((isCompact_closedBall (0 : V) r).of_isClosed_subset (isClosed_tsupport _) hsupp)
   refine ⟨timeDependentFlowBoxPushforward hv τ₀ (displacementIsotopyGenerator hu hhalf hρ),
     contDiff_timeDependentFlowBoxPushforward hv τ₀ n hvs
       (contDiff_displacementIsotopyGenerator hu hhalf hρ hh (hρs.of_le (by exact_mod_cast le_top))),
@@ -230,8 +229,9 @@ private theorem exists_isOpen_forall_exists_smoothing
   refine ⟨interior (χ ⁻¹' {1}), isOpen_interior, hχT,
     fun p hp ↦ hχO (subset_tsupport _ (by simp [hχ1 p hp])), fun ε hε ↦ ?_⟩
   obtain ⟨g, hg, hgc, hgε⟩ :=
-    ContDiff.exists_contDiff_hasCompactSupport_norm_iteratedFDeriv_smul_sub_le
-      (hvs.of_le (by exact_mod_cast hmn)) (hχ.of_le (by exact_mod_cast le_top)) hχc hε
+    (hvs.of_le (by exact_mod_cast hmn)).contDiffOn
+      |>.exists_contDiff_hasCompactSupport_norm_iteratedFDeriv_smul_sub_le isOpen_univ
+        (hχ.of_le (by exact_mod_cast le_top)) hχc (subset_univ _) hε
   obtain ⟨C, hC⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hgc hg (by simp)
   set d : ℝ × V → V := fun p ↦ χ p • (g p - v p.1 p.2)
   have hd : ContDiff ℝ n d := hχn.smul ((hg.of_le (by exact_mod_cast le_top)).sub hvs)
@@ -282,14 +282,14 @@ private theorem exists_isOpen_forall_smoothing_forall_mem
     (a := τ₀) (b := τ₁) (W := W ∩ ((Prod.fst ⁻¹' Icc σ₀ σ₁)ᶜ ∪ G)) fun z hz t ht ↦
       ⟨hZW z hz t ht, or_iff_not_imp_left.2 fun h ↦ hTG ⟨(t, z), ⟨not_not.1 h, hz⟩, by simp⟩⟩
   exact ⟨G, η, hG, hGW, hη, fun hw hwv z hz ↦
-    ⟨fun t ht ↦ (hηG hw (fun t _ ↦ hwv t) z hz t ht).1, fun t ht ↦
-      (hηG hw (fun t _ ↦ hwv t) z hz t (hσI ht)).2.resolve_left (not_not.2 ht)⟩, H⟩
+    ⟨fun t ht ↦ (hηG hw z hz (fun t _ ↦ hwv t _) t ht).1, fun t ht ↦
+      (hηG hw z hz (fun t _ ↦ hwv t _) t (hσI ht)).2.resolve_left (not_not.2 ht)⟩, H⟩
 
-/-- **Transversality through a modified slab.** In the situation of
-`timeDependentFlow_eq_comp_of_forall_mem`, for the orbit of a point `a x` with
-`φ'(τ₀, τ₁) (a x) = b y`, transversality of the traces of `a` and `b`, carried by the flow of `v₁`
-to the times `σ₀` and `σ₁`, for the flow of `s'` implies that of `a` and `b` for the flow of `v'`.
--/
+/-- **Transversality through a modified slab.** Let `v'` agree with `v₁` outside the open slab
+`(σ₀, σ₁)`, and with `s'` at the points of an open set `G`, which contains the orbit of `a x` for
+`v'` during `[σ₀, σ₁]`. If `φ'(τ₀, τ₁) (a x) = b y`, transversality of the traces of `a` and `b`,
+carried by the flow of `v₁` to the times `σ₀` and `σ₁`, for the flow of `s'` implies that of `a` and
+`b` for the flow of `v'`. -/
 private theorem range_fderiv_timeDependentFlow_comp_sup_eq_top_of_forall_mem
     {v₁ s' v' : ℝ → V → V} {K₁ K₂ K' : ℝ≥0}
     (hv₁ : LipschitzWith K₁ (timeDependentSuspension v₁))
@@ -313,7 +313,10 @@ private theorem range_fderiv_timeDependentFlow_comp_sup_eq_top_of_forall_mem
       (timeDependentFlow s' hs' σ₀ σ₁ (timeDependentFlow v₁ hv₁ τ₀ σ₀ z)) :=
     Filter.mem_of_superset
       ((isOpen_setOf_forall_timeDependentFlow_mem hv' hGo isCompact_Icc τ₀).mem_nhds hx)
-      fun z hz ↦ timeDependentFlow_eq_comp_of_forall_mem hv₁ hs' hv' h₀ hσ h₁ hout hG hz
+      fun z hz ↦ timeDependentFlow_eq_comp_of_forall_mem_uIcc hv₁ hs' hv₁ hv'
+        (fun t ht ↦ by rw [hout t fun h ↦ h.1.not_ge (uIcc_of_le h₀ ▸ ht).2])
+        (fun t ht ↦ hG _ (hz t (uIcc_of_le hσ ▸ ht)))
+        fun t ht ↦ by rw [hout t fun h ↦ h.2.not_ge (uIcc_of_le h₁ ▸ ht).1]
   have hxy' : timeDependentFlow s' hs' σ₀ σ₁ (timeDependentFlow v₁ hv₁ τ₀ σ₀ (a x)) =
       timeDependentFlow v₁ hv₁ τ₁ σ₁ (b y) := by
     rw [← hxy, hev.self_of_nhds, timeDependentFlow_trans, timeDependentFlow_self]
