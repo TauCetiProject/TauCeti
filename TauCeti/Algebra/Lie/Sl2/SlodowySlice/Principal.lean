@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Lie.Killing.Basic
 public import TauCeti.Algebra.Lie.Sl2.Exponents
 public import TauCeti.Algebra.Lie.Sl2.SlodowySlice.Regular
+import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
+import TauCeti.Algebra.MvPolynomial.Eval
 
 /-!
 # The degrees of the basic invariants are the exponents plus one
@@ -22,15 +24,17 @@ Kostant slice `f + ker (ad e)` is the isomorphism
 
 The eigenvalues of `ad (2ρ^∨)` on `ker (ad e)` are the doubles `2 dᵢ` of the exponents
 (`IsSl2Triple.exponents`), so the invariants restricting to coordinates on the slice are polynomial
-generators of `S(L*)^L`, homogeneous of degrees `dᵢ + 1`. The exponents here are defined by the
-principal grading, or equivalently by the heights of the roots
-(`IsSl2Triple.natCard_height_eq_countP_exponents`); the theorem says that they are also the
-exponents of the invariant theory of `L`. The field `K` need not be algebraically closed.
+generators of `S(L*)^L`, homogeneous of degrees `dᵢ + 1`; transported by the Killing form, the
+same holds for `S(L)^L`. The exponents here are defined by the principal grading, or equivalently
+by the heights of the roots (`IsSl2Triple.natCard_height_eq_countP_exponents`); the theorem says
+that they are also the exponents of the invariant theory of `L`. The field `K` need not be
+algebraically closed.
 
 ## Main results
 
 * `IsSl2Triple.exists_bijective_aeval_lieInvariants_dual_exponents`: `S(L*)^L` is a polynomial
   algebra on `dim H` homogeneous invariants of degrees `dᵢ + 1`, for the exponents `dᵢ`.
+* `IsSl2Triple.exists_bijective_aeval_lieInvariants_exponents`: the same for `S(L)^L`.
 
 ## References
 
@@ -44,7 +48,8 @@ exponents of the invariant theory of `L`. The field `K` need not be algebraicall
 
 public section
 
-open LieAlgebra LieAlgebra.IsKilling Module _root_.SymmetricAlgebra TauCeti.SymmetricAlgebra
+open LieAlgebra LieAlgebra.IsKilling Module _root_.SymmetricAlgebra TauCeti
+  TauCeti.SymmetricAlgebra
 
 -- A Lie algebra with nondegenerate Killing form is finite-dimensional; this supplies the finiteness
 -- instance that the root system and the exponents take.
@@ -76,5 +81,24 @@ theorem exists_bijective_aeval_lieInvariants_dual_exponents
   refine ⟨g, d, hd, fun i ↦ ?_, hbij⟩
   have h : m i = d i + 1 := by have := (hg i).1; omega
   exact h ▸ (hg i).2.1
+
+/-- **The degrees of the basic invariants are the exponents plus one, for `S(L)^L`.** For a
+principal `sl₂` triple `(2ρ^∨, e, f)` in a split semisimple Lie algebra `L` over a field of
+characteristic zero, the algebra `S(L)^L` of invariant polynomial functions on `L*` is a polynomial
+algebra on homogeneous invariants of degrees `dᵢ + 1`, where the `dᵢ` are the exponents of the
+triple, counted with multiplicity. -/
+theorem exists_bijective_aeval_lieInvariants_exponents
+    (t : IsSl2Triple ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L) e f) :
+    ∃ (P : Fin (finrank K H) → lieInvariants K L L) (d : Fin (finrank K H) → ℕ),
+      Finset.univ.val.map d = t.exponents ∧
+      (∀ i, (P i : _root_.SymmetricAlgebra K L) ∈ homogeneousSubmodule K L (d i + 1)) ∧
+      Function.Bijective (MvPolynomial.aeval (R := K) P) := by
+  -- Transport the generators of `S(L*)^L` along the Killing form, which preserves degrees.
+  obtain ⟨g, d, hd, hg, hbij⟩ := t.exists_bijective_aeval_lieInvariants_dual_exponents
+  refine ⟨(killingLieInvariantsEquiv K L).symm ∘ g, d, hd, fun i ↦ ?_,
+    (MvPolynomial.bijective_aeval_algEquiv_comp_iff _).2 hbij⟩
+  rw [Function.comp_apply, coe_killingLieInvariantsEquiv_symm_apply, killingSymmetricEquiv_symm,
+    mapEquiv_apply]
+  exact map_mem_homogeneousSubmodule _ (hg i)
 
 end IsSl2Triple

@@ -15,11 +15,31 @@ import TauCeti.RingTheory.Localization.IsSumSq
 # The Pythagoras number of the rationals
 
 The Pythagoras number of `ℚ` is `4` (`TauCeti.pythagorasNumber_rat`). Four squares suffice by
-Lagrange's theorem. After clearing denominators, `Int.eq_zero_of_mul_sq_eq_sum_three_sq`
-rules out a representation of `7` by three rational squares.
+Lagrange's theorem (`Rat.exists_sum_four_sq_eq_of_nonneg`). After clearing denominators,
+`Int.eq_zero_of_mul_sq_eq_sum_three_sq` rules out a representation of `7` by three rational squares.
 -/
 
 public section
+
+namespace Rat
+
+/-- **Lagrange's four-square theorem for nonnegative rationals.** Every nonnegative rational
+number is a sum of four rational squares. -/
+theorem exists_sum_four_sq_eq_of_nonneg {q : ℚ} (hq : 0 ≤ q) :
+    ∃ u : Fin 4 → ℚ, ∑ i, u i ^ 2 = q := by
+  obtain ⟨a, b, c, d, h⟩ := Nat.sum_four_squares (q.num.toNat * q.den)
+  have hnum : ((q.num.toNat : ℤ) : ℚ) = q.num := by
+    rw [Int.toNat_of_nonneg (Rat.num_nonneg.2 hq)]
+  have hden : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.2 q.den_ne_zero
+  refine ⟨![a / q.den, b / q.den, c / q.den, d / q.den], ?_⟩
+  simp only [Fin.sum_univ_four, Matrix.cons_val, div_pow, ← add_div]
+  rw [div_eq_iff (pow_ne_zero 2 hden)]
+  have h' : (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 : ℚ) = q.num * q.den := by
+    rw [← hnum]
+    exact_mod_cast h
+  rw [h', sq, ← mul_assoc, Rat.mul_den_eq_num]
+
+end Rat
 
 namespace TauCeti
 
@@ -29,17 +49,8 @@ theorem, and `7` is not a sum of three squares. -/
 theorem pythagorasNumber_rat : pythagorasNumber ℚ = 4 := by
   refine le_antisymm ?_ ?_
   · refine pythagorasNumber_le_iff.2 fun x hx ↦ ?_
-    obtain ⟨a, b, c, d, h⟩ := Nat.sum_four_squares (x.num.toNat * x.den)
-    have hnum : ((x.num.toNat : ℤ) : ℚ) = x.num := by
-      rw [Int.toNat_of_nonneg (Rat.num_nonneg.2 hx.nonneg)]
-    have hden : (x.den : ℚ) ≠ 0 := Nat.cast_ne_zero.2 x.den_ne_zero
-    refine ⟨![a / x.den, b / x.den, c / x.den, d / x.den], ?_⟩
-    simp only [Fin.sum_univ_four, Matrix.cons_val, div_pow, ← add_div]
-    rw [eq_div_iff (pow_ne_zero 2 hden)]
-    have h' : (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 : ℚ) = x.num * x.den := by
-      rw [← hnum]
-      exact_mod_cast h
-    rw [h', sq, ← mul_assoc, Rat.mul_den_eq_num]
+    obtain ⟨u, hu⟩ := Rat.exists_sum_four_sq_eq_of_nonneg hx.nonneg
+    exact ⟨u, hu.symm⟩
   · by_contra! hlt
     have hle : pythagorasNumber ℚ ≤ (3 : ℕ) := by
       rw [← ENat.lt_add_one_iff (ENat.natCast_ne_top 3)]

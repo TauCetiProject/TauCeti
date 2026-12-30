@@ -125,6 +125,8 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
 * `TauCeti.Floer.exists_isSmoothBasedCap_orbitLoop`: the loop of an orbit of a `C^∞` field has a
   smooth based cap.
 * `TauCeti.Floer.CappedOrbit.action_vadd`: the recapping law of the capped action.
+* `TauCeti.Floer.CappedOrbit.hamiltonianAction_vadd_eq_sub`: the recapping law of the action of a
+  Hamiltonian, in the form taken by the completed Floer chains.
 * `TauCeti.Floer.CappedOrbit.action_mk_homotopyClass`: the action of the class of a smooth cap is
   the capped action of its disc.
 * `TauCeti.Floer.CappedOrbit.conleyZehnderIndex_vadd`: the recapping law of the Conley–Zehnder
@@ -134,6 +136,8 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
 * `TauCeti.Floer.CappedOrbit.grading_eq_conleyZehnderIndex`,
   `TauCeti.Floer.CappedOrbit.grading_vadd`: the grading is the index at a nondegenerate orbit, and
   its recapping law.
+* `TauCeti.Floer.CappedOrbit.hamiltonianGrading_sub_hamiltonianGrading`: the recapping law of the
+  grading of a Hamiltonian, for two cap classes of an orbit.
 * `TauCeti.Floer.CappedOrbit.even_hamiltonianGrading_sub`: the parity of the grading does not depend
   on the cap.
 * `TauCeti.Floer.CappedOrbit.action_reflect`,
@@ -552,6 +556,27 @@ theorem even_hamiltonianGrading_sub
     Even (hamiltonianGrading hσ hc hHam ⟨x, q⟩ - hamiltonianGrading hσ hc hHam ⟨x, q'⟩) := by
   rw [hamiltonianGrading, hamiltonianGrading, grading_sub_grading]
   exact PeriodGroup.even_degree _ _ _
+
+variable [PathConnectedSpace M] in
+/-- **The recapping law of the action of a Hamiltonian**, in the form in which it makes the
+completed combinations of capped orbits (`TauCeti.NovikovModule`) a module over the Floer Novikov
+ring `TauCeti.Floer.NovikovRing`, whose periods are minus the area:
+`A ⟨x, B +ᵥ κ⟩ = A ⟨x, κ⟩ - (-area) B`. -/
+theorem hamiltonianAction_vadd_eq_sub
+    (x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (Ham t)) 1)
+    (B : SphericalPeriodGroup ω c) (κ : OrbitCapClass ω c x) :
+    hamiltonianAction hσ hω hHam ⟨x, B +ᵥ κ⟩ =
+      hamiltonianAction hσ hω hHam ⟨x, κ⟩ - (-PeriodGroup.area _ _) B := by
+  simp [hamiltonianAction]
+
+/-- **The recapping law of the grading of a Hamiltonian**: the gradings of two cap classes `q, q'`
+of an orbit differ by twice the first Chern number of the class `q -ᵥ q'` of the period group. -/
+theorem hamiltonianGrading_sub_hamiltonianGrading
+    {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (Ham t)) 1}
+    (q q' : OrbitCapClass ω c x) :
+    hamiltonianGrading hσ hc hHam ⟨x, q⟩ - hamiltonianGrading hσ hc hHam ⟨x, q'⟩ =
+      2 * PeriodGroup.chern _ _ (q -ᵥ q') :=
+  (grading_sub_grading _ _ _ _ _ _ _ _).trans (PeriodGroup.degree_apply _ _ _)
 
 end CappedOrbit
 
