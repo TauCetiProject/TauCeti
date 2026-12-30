@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Padic.ResidueField
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Plus.Quotient
 
+import TauCeti.Data.Nat.Cast.IsUnit
+
 /-!
 # Integral structure sheaves modulo `p^n` over `Spa(ℚ_p, ℤ_p)`
 
@@ -55,10 +57,9 @@ theorem Hom.isIso_plusQuotientNatSheafMap_pow_of_hom_spaPadic
     (n : ℕ) :
     IsIso (f.plusQuotientNatSheafMap (p ^ n)) :=
   f.isIso_plusQuotientNatSheafMap hX hY hf (p ^ n)
-    (fun x ↦ by
-      rw [Nat.cast_pow]
-      exact (isUnit_natCast_stalk (isUnit_natCast_of_hom_spaPadic gY)
-        (Opens.mem_top (f.base x))).pow n)
+    (fun x ↦
+      (isUnit_natCast_stalk (isUnit_natCast_of_hom_spaPadic gY)
+        (Opens.mem_top (f.base x))).natCast_pow n)
     (f.continuous_withValMap_residueFieldMap_of_hom_spaPadic hX gY)
     hsurj
 

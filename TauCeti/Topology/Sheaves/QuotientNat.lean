@@ -230,9 +230,9 @@ noncomputable def quotientNatPresheafMap {F : Y.Presheaf CommRingCat.{u}}
     quotientNatPresheaf F m ⟶ (pushforward CommRingCat.{u} f).obj (quotientNatPresheaf G m) :=
   quotientNatPresheafLift (φ ≫ (pushforward CommRingCat.{u} f).map (toQuotientNatPresheaf G m))
     fun U ↦ by
-      rw [NatTrans.comp_app, CommRingCat.comp_apply, map_natCast (φ.app U).hom]
-      change (toQuotientNatPresheaf G m).app (op ((Opens.map f).obj U.unop)) _ = 0
-      rw [toQuotientNatPresheaf_app_apply, Ideal.Quotient.mk_singleton_self]
+      rw [NatTrans.comp_app, CommRingCat.comp_apply, TopCat.Presheaf.pushforward_map_app',
+        map_natCast (φ.app U).hom, toQuotientNatPresheaf_app_apply,
+        Ideal.Quotient.mk_singleton_self]
       rfl
 
 /-- `quotientNatPresheafMap` commutes with the quotient projections. -/
@@ -365,20 +365,7 @@ theorem isIso_quotientNatSheafMap_of_isInducing_of_surjective
       (quotientNatSheafMap f φ m).hom
       (CategoryTheory.toSheafify (Opens.grothendieckTopology X) (quotientNatPresheaf G m))
       (toSheafify_comp_quotientNatSheafMap_hom f φ m) x
-    have hR : IsIso ((stalkFunctor CommRingCat.{u} (f x)).map
-          (CategoryTheory.toSheafify (Opens.grothendieckTopology Y) (quotientNatPresheaf F m)) ≫
-        ((stalkFunctor CommRingCat.{u} (f x)).map (quotientNatSheafMap f φ m).hom ≫
-          stalkPushforward CommRingCat.{u} f
-            ((sheafToPresheaf (Opens.grothendieckTopology X) CommRingCat.{u}).obj
-              (quotientNatSheaf G m)) x)) :=
-      hsq ▸ (inferInstance : IsIso (_ ≫ _))
-    have hM : IsIso ((stalkFunctor CommRingCat.{u} (f x)).map (quotientNatSheafMap f φ m).hom ≫
-        stalkPushforward CommRingCat.{u} f
-          ((sheafToPresheaf (Opens.grothendieckTopology X) CommRingCat.{u}).obj
-            (quotientNatSheaf G m)) x) :=
-      IsIso.of_isIso_comp_left
-        ((stalkFunctor CommRingCat.{u} (f x)).map
-          (CategoryTheory.toSheafify (Opens.grothendieckTopology Y) (quotientNatPresheaf F m))) _
+    have hM := IsIso.of_isIso_fac_left hsq
     exact @IsIso.of_isIso_comp_right _ _ _ _ _ _ _ hspQ hM
   exact isIso_of_stalkFunctor_map_iso (quotientNatSheafMap f φ m)
 

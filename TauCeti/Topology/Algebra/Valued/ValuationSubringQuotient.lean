@@ -151,9 +151,10 @@ private theorem valuationSubringQuotientCompletionEquivAux_mk [ValuativeRel K]
     (x : (Valued.v : Valuation K Γ₀).valuationSubring) :
     valuationSubringQuotientCompletionEquivAux hϖ (Ideal.Quotient.mk _ x) =
       Ideal.Quotient.mk _ (valuationSubringToCompletion x) := by
-  unfold valuationSubringQuotientCompletionEquivAux
-  refine (congrArg _ (UniformSpace.Completion.integerQuotientRingEquiv_mk _ _)).trans ?_
-  exact congrArg (Ideal.Quotient.mk _) (integerCompletionEquivValuationSubring_algebraMap x)
+  dsimp only [valuationSubringQuotientCompletionEquivAux]
+  rw [RingEquiv.trans_apply, RingEquiv.trans_apply, Ideal.quotientEquiv_mk,
+    UniformSpace.Completion.integerQuotientRingEquiv_mk, Ideal.quotientEquiv_mk,
+    integerCompletionEquivValuationSubring_algebraMap]
 
 /-- Equip `K` with the `ValuativeRel` structure induced by `Valued.v` for a single definition or
 proof, avoiding a polymorphic `local instance` diamond on `UniformSpace.Completion K`. -/

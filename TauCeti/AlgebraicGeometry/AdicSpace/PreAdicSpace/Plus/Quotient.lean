@@ -156,12 +156,11 @@ noncomputable def plusStalkQuotientToCompletionEquiv (X : PreAdicSpace.{u})
   let ϖW : vSubW := ((WithVal.equiv v).valuationSubringComap v.valuationSubring).symm
     (X.plusStalkResidue x ϖ')
   have hϖ_ne : (ϖW : WithVal v) ≠ 0 := by
-    have h := (hϖ.map (IsLocalRing.residue _)).ne_zero
-    rw [← X.coe_plusStalkResidue ϖ'] at h
-    intro h0
-    have h0' : (WithVal.equiv v).symm
-        (X.plusStalkResidue x ϖ' : IsLocalRing.ResidueField _) = 0 := h0
-    exact h ((WithVal.equiv v).symm.injective (h0'.trans (map_zero _).symm))
+    dsimp only [ϖW]
+    rw [RingEquiv.valuationSubringComap_symm_apply_coe, WithVal.equiv_symm_apply,
+      X.coe_plusStalkResidue ϖ']
+    exact (WithVal.toVal_eq_zero v _).not.mpr
+      ((IsLocalRing.residue_ne_zero_iff_isUnit ϖ'.val).mpr hϖ)
   let ePlus := Ideal.quotientEquiv (Ideal.span {ϖ}) (Ideal.span {ϖ'}) (X.plusStalkEquiv x) (by
     rw [Ideal.map_span, Set.image_singleton]; rfl)
   let eRes := (Ideal.quotEquivOfEq (by rw [pow_one] : Ideal.span {ϖ'} = Ideal.span {ϖ' ^ 1})).trans
@@ -179,12 +178,18 @@ theorem plusStalkQuotientToCompletionEquiv_mk (X : PreAdicSpace.{u})
     (hϖ : IsUnit (X.plusStalkEquiv x ϖ).val) (a : X.plusPresheaf.stalk x) :
     X.plusStalkQuotientToCompletionEquiv hX x ϖ hϖ (Ideal.Quotient.mk _ a) =
       Ideal.Quotient.mk _ (X.plusStalkCompletedResidue x a) := by
-  unfold plusStalkQuotientToCompletionEquiv
-  -- `Ideal.quotientEquiv_mk` and `Ideal.quotEquivOfEq_mk` are definitional; rewrite only
-  -- `plusStalkQuotientEquiv_mk` and `valuationSubringQuotientCompletionEquiv_mk`.
-  exact (congrArg _ (congrArg _ (congrArg _
-      (X.plusStalkQuotientEquiv_mk hX hϖ 1 (X.plusStalkEquiv x a))))).trans
+  dsimp only [plusStalkQuotientToCompletionEquiv]
+  refine (RingEquiv.trans_apply _ _ _).trans ?_
+  refine (congrArg _ ((RingEquiv.trans_apply _ _ _).trans ?_)).trans
     (Valued.valuationSubringQuotientCompletionEquiv_mk _ _)
+  refine (congrArg _ ((RingEquiv.trans_apply _ _ _).trans ?_)).trans
+    (Ideal.quotientEquiv_mk _ _ _ _ _)
+  refine (congrArg _ (Ideal.quotientEquiv_mk _ _ _ _ _)).trans ?_
+  refine (RingEquiv.trans_apply _ _ _).trans ?_
+  refine (congrArg _ (Ideal.quotEquivOfEq_mk _ _)).trans ?_
+  refine (RingEquiv.trans_apply _ _ _).trans ?_
+  exact (congrArg _ (X.plusStalkQuotientEquiv_mk hX hϖ 1 (X.plusStalkEquiv x a))).trans
+    (Ideal.quotEquivOfEq_mk _ _)
 
 /-- Under `plusStalkQuotientToCompletionEquiv`, the stalk map of `f.plusPresheafMap` sending `ϖY`
 to `ϖX` corresponds to the quotient map induced by `f.completedValuationSubringMap`. -/

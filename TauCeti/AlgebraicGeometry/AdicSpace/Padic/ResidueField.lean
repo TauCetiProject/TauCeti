@@ -45,12 +45,12 @@ theorem Hom.continuous_withValMap_residueFieldMap_of_hom_spaPadic
     (f : X ⟶ Y) (gY : Y ⟶ spaPadic p) (x : X) :
     Continuous (WithVal.map (Y.valuation (f.base x)).valuation (X.valuation x).valuation
       (f.residueFieldMap x)) := by
-  have hpY : IsUnit (p : IsLocalRing.ResidueField
-      (Y.toRingPresheafedSpace.presheaf.stalk (f.base x))) := by
-    have h1 := isUnit_natCast_stalk (isUnit_natCast_of_hom_spaPadic gY) (Opens.mem_top (f.base x))
-    have heq := map_natCast (IsLocalRing.residue
-      (Y.toRingPresheafedSpace.presheaf.stalk (f.base x))) p
-    exact heq ▸ h1.map (IsLocalRing.residue _)
+  have hpY : (p : IsLocalRing.ResidueField
+      (Y.toRingPresheafedSpace.presheaf.stalk (f.base x))) ≠ 0 := by
+    rw [← map_natCast (IsLocalRing.residue
+      (Y.toRingPresheafedSpace.presheaf.stalk (f.base x))) p]
+    exact (IsLocalRing.residue_ne_zero_iff_isUnit _).mpr
+      (isUnit_natCast_stalk (isUnit_natCast_of_hom_spaPadic gY) (Opens.mem_top (f.base x)))
   have hnil := isTopologicallyNilpotent_residue_germ hX (Opens.mem_top x)
     (isTopologicallyNilpotent_natCast_of_hom_spaPadicInt ((f ≫ gY) ≫ spaPadicToSpaPadicInt p))
   have hresEq : IsLocalRing.residue _
@@ -60,7 +60,7 @@ theorem Hom.continuous_withValMap_residueFieldMap_of_hom_spaPadic
         (Y.toRingPresheafedSpace.presheaf.stalk (f.base x))) := by
     exact (congrArg (IsLocalRing.residue _) (X.germ_natCast x (Opens.mem_top x) p)).trans
       ((map_natCast (IsLocalRing.residue _) p).trans (map_natCast (f.residueFieldMap x) p).symm)
-  exact f.continuous_withValMap_residueFieldMap_of_isTopologicallyNilpotent x hpY.ne_zero
+  exact f.continuous_withValMap_residueFieldMap_of_isTopologicallyNilpotent x hpY
     (hresEq ▸ hnil)
 
 end TauCeti.PreAdicSpace
