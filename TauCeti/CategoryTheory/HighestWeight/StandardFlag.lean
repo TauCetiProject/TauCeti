@@ -121,29 +121,23 @@ theorem hasStandardFlag_of_ext_eq_zero
     -- The labels `ν` with `Hom(M, L(ν)) ≠ 0` form a finite nonempty set.
     let U : Set Λ := {nu | ∃ f : M ⟶ H.simple nu, f ≠ 0}
     have hU : U.Finite := hT.subset fun nu ⟨f, hf⟩ =>
-      H.mem_of_hom_costandard_ne_zero hMT (f := f ≫ H.socle nu)
-        fun h' => hf ((cancel_mono _).mp (h'.trans zero_comp.symm))
+      H.mem_of_hom_costandard_ne_zero hMT ((comp_eq_zero_iff_of_mono (H.socle nu)).not.mpr hf)
     have hne : U.Nonempty := by
-      obtain ⟨nu, -, hnu⟩ := H.exists_hom_simple_ne_zero hM (f := 𝟙 M)
-        fun h' => hM₀ ((IsZero.iff_id_eq_zero M).mpr h')
+      obtain ⟨nu, -, hnu⟩ := H.exists_hom_simple_ne_zero hM ((IsZero.iff_id_eq_zero M).not.mp hM₀)
       exact ⟨nu, hnu⟩
-    obtain ⟨lam, ⟨p, hp⟩, hmin⟩ := hU.exists_minimal hne
+    obtain ⟨lam, hlam⟩ := hU.exists_minimal hne
+    obtain ⟨p, hp⟩ := hlam.prop
     obtain ⟨q, hq⟩ := H.exists_epi_standard h hp fun nu hnu f => by
       by_contra hf
-      exact hnu.not_ge (hmin ⟨f, hf⟩ hnu.le)
+      exact hlam.not_prop_of_lt hnu ⟨f, hf⟩
     -- The kernel of `M ⟶ Δ(λ)` is shorter and satisfies the same hypotheses.
-    have hlen := length_eq_length_kernel_add q
     have hK := H.hasLabelsIn_of_mono hM (kernel.ι q)
     obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp (HasLabelsIn.length_ne_top H hK)
-    obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.mp (HasLabelsIn.length_ne_top H H.hasLabelsIn_standard)
-    have hd₀ : d ≠ 0 := by
-      rintro rfl
-      have := (length_eq_zero_iff.mp hd.symm).of_epi (H.head lam)
-      exact Simple.not_isZero _ this
-    rw [← hn, ← hm, ← hd] at hlen
+    have hpos : 0 < length (H.standard lam) := zero_lt_one.trans_le <|
+      (length_eq_one_iff.mpr (H.simple_simple lam)).ge.trans (length_le_of_epi (H.head lam))
     have hmn : m < n := by
-      have : n = m + d := by exact_mod_cast hlen
-      lia
+      rw [← ENat.natCast_lt_natCast, hn, hm, length_eq_length_kernel_add q, add_comm]
+      exact ENat.lt_add_left (HasLabelsIn.length_ne_top H hK) hpos
     -- The first object of `kernelSequence q` is `kernel q`, by definition.
     exact (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂
       (ExactStructure.abelian_conflation_of_epi q)

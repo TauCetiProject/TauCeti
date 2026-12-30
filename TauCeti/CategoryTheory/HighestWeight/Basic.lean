@@ -210,7 +210,7 @@ theorem exists_hom_simple_ne_zero (hN : H.HasLabelsIn S N) {f : M ⟶ N} (hf : f
     ∃ nu ∈ S, ∃ g : M ⟶ H.simple nu, g ≠ 0 := by
   obtain ⟨Z, hZ, g, hg⟩ := hN.exists_hom_ne_zero_of_tgt hf
   obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hZ
-  exact ⟨nu, hnu, g ≫ e.hom, fun h => hg ((cancel_mono e.hom).mp (h.trans zero_comp.symm))⟩
+  exact ⟨nu, hnu, g ≫ e.hom, (comp_eq_zero_iff_of_mono e.hom).not.mpr hg⟩
 
 /-! ### Maps from standard and to costandard objects -/
 
@@ -353,8 +353,8 @@ theorem ext_simple_eq_zero {nu : Λ}
   -- The complex `cokernelSequence (H.socle nu)` is this one, by definition.
   have hS : (ShortComplex.mk (H.socle nu) (cokernel.π _) (cokernel.condition _)).ShortExact :=
     cokernelSequence_shortExact _
-  obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ _ hS x (h _) (zero_add 1)
-  obtain ⟨f, rfl⟩ := Ext.homEquiv₀.symm.surjective y
+  have : Subsingleton (Ext.{t} M (H.costandard nu) 1) := subsingleton_of_forall_eq 0 h
+  obtain ⟨f, rfl⟩ := hS.exists_mk₀_comp_extClass_eq x
   have hf : f = 0 := by
     by_contra hf
     obtain ⟨kap, hkap, g, hg⟩ := H.exists_hom_simple_ne_zero (H.hasFiniteFlag_cokernel_socle nu) hf
