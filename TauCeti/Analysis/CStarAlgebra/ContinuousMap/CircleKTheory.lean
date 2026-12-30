@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.Homotopy
-public import TauCeti.Analysis.Complex.Circle.Basic
+public import TauCeti.Analysis.Complex.Circle.CoordinateUnit
 public import TauCeti.Analysis.Fourier.Winding.Units
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Unital
 public import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
@@ -41,6 +41,8 @@ injectivity is Bott periodicity for `ℂ`.
 
 ## Main statements
 
+* `TauCeti.eq_circleKOneEquiv_zsmul_ofUnits_circleCoordinateUnit`: a class of `K₁(C(S¹, ℂ))` is the
+  multiple of the class of `z` by its winding number.
 * `TauCeti.UnitizationKZero.map_evalNonUnitalStarAlgHom_unitAddCircle_bijective`,
   `TauCeti.UnitizationKZero.map_evalNonUnitalStarAlgHom_circle_bijective`: if `K₁(A) = 0`,
   evaluation at the base point is an isomorphism `K₀(C(S¹, A)) ≃ K₀(A)`.
@@ -190,5 +192,13 @@ theorem circleKOneEquiv_ofUnits_of_coe_eq_coordinate {u : C(Circle, ℂ)ˣ}
     circleKOneEquiv (.ofMul (UnitizationKOne.ofUnits ℂ _ u)) = 1 := by
   rw [circleKOneEquiv_ofUnits (w := AddCircle.fourierUnit ℂ 1) fun t ↦ by simp [hu],
     windingNumberHom_fourierUnit, toAdd_ofAdd]
+
+/-- Every class of `K₁(C(S¹, ℂ))` is the multiple of the class of `z` by its winding number. -/
+theorem eq_circleKOneEquiv_zsmul_ofUnits_circleCoordinateUnit
+    (x : Additive (UnitizationKOne ℂ C(Circle, ℂ))) :
+    x = circleKOneEquiv x • .ofMul (UnitizationKOne.ofUnits ℂ _ circleCoordinateUnit) :=
+  circleKOneEquiv.injective <| by
+    rw [map_zsmul, circleKOneEquiv_ofUnits_of_coe_eq_coordinate coe_circleCoordinateUnit,
+      smul_eq_mul, mul_one]
 
 end TauCeti
