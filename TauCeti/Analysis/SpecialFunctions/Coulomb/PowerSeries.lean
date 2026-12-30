@@ -46,6 +46,7 @@ terminating Gauss sum (DLMF 33.6.4),
 
 ## Main results
 
+* `TauCeti.abs_coulombSeriesCoeff_le`: a bound for the coefficients that is uniform in `ℓ`.
 * `TauCeti.coulombFReduced_ode`: the reduced Coulomb wave equation for `φ`.
 * `TauCeti.hasSum_coulombSeriesCoeff_of_ode`: an entire solution of the reduced equation with
   value `1` at `0` is `∑ A^ℓ_{ℓ+1+j} z^j`.
@@ -120,6 +121,47 @@ theorem coulombSeriesCoeff_one_mul (ℓ : ℕ) (η : ℝ) :
     ((ℓ : ℝ) + 1) * coulombSeriesCoeff ℓ η 1 = η * coulombSeriesCoeff ℓ η 0 := by
   rw [coulombSeriesCoeff_one, coulombSeriesCoeff_zero]
   field_simp
+
+/-- The coefficients satisfy `|A^ℓ_{ℓ+1+j}(η)| ≤ (1 + |η|)^j / j!`, uniformly in `ℓ`. -/
+theorem abs_coulombSeriesCoeff_le (ℓ : ℕ) (η : ℝ) (j : ℕ) :
+    |coulombSeriesCoeff ℓ η j| ≤ (1 + |η|) ^ j / j ! := by
+  have hη := abs_nonneg η
+  induction j using Nat.twoStepInduction with
+  | zero => simp
+  | one =>
+    have hℓ : (0 : ℝ) < (ℓ : ℝ) + 1 := by positivity
+    rw [coulombSeriesCoeff_one, abs_div, abs_of_pos hℓ, div_le_iff₀ hℓ, Nat.factorial_one,
+      Nat.cast_one, div_one, pow_one]
+    nlinarith [mul_nonneg hη (Nat.cast_nonneg (α := ℝ) ℓ), Nat.cast_nonneg (α := ℝ) ℓ]
+  | more j h₀ h₁ =>
+    set c := 1 + |η|
+    have hden : (0 : ℝ) < ((j : ℝ) + 2) * (j + 2 * ℓ + 3) := by positivity
+    have hc : 2 * |η| * c + (j + 1) ≤ c ^ 2 * (j + 2 * ℓ + 3) := by
+      have h1 : 1 ≤ c ^ 2 := one_le_pow₀ (by simp [c])
+      have h2 : |η| * c ≤ c ^ 2 := by rw [pow_two]; gcongr; simp [c]
+      calc 2 * |η| * c + (j + 1) ≤ c ^ 2 * 2 + c ^ 2 * (j + 1) :=
+            add_le_add (by linarith [h2]) (le_mul_of_one_le_left (by positivity) h1)
+        _ = c ^ 2 * (j + 3) := by ring
+        _ ≤ c ^ 2 * (j + 2 * ℓ + 3) := by
+            gcongr
+            exact le_add_of_nonneg_right (by positivity)
+    rw [coulombSeriesCoeff_add_two, abs_div, abs_of_pos hden, div_le_iff₀ hden]
+    calc |2 * η * coulombSeriesCoeff ℓ η (j + 1) - coulombSeriesCoeff ℓ η j|
+        ≤ 2 * |η| * |coulombSeriesCoeff ℓ η (j + 1)| + |coulombSeriesCoeff ℓ η j| := by
+          simpa only [abs_mul, abs_two] using
+            abs_sub (2 * η * coulombSeriesCoeff ℓ η (j + 1)) (coulombSeriesCoeff ℓ η j)
+      _ ≤ 2 * |η| * (c ^ (j + 1) / (j + 1)!) + c ^ j / j ! := by gcongr
+      _ = c ^ j / (j + 1)! * (2 * |η| * c + (j + 1)) := by
+          rw [Nat.factorial_succ]
+          push_cast
+          field_simp
+          ring
+      _ ≤ c ^ j / (j + 1)! * (c ^ 2 * (j + 2 * ℓ + 3)) := by gcongr
+      _ = c ^ (j + 2) / (j + 2)! * (((j : ℝ) + 2) * (j + 2 * ℓ + 3)) := by
+          rw [Nat.factorial_succ (j + 1)]
+          push_cast
+          field_simp
+          ring
 
 /-! ### Entire solutions of the reduced equation -/
 
