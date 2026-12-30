@@ -116,7 +116,7 @@ theorem hyperplaneIdeal_ideal_basicOpen {f : A} (hf : f ∈ 𝒜 1) :
       a * awayToSection 𝒜 f (Away.mk 𝒜 hf 1 v (by simpa using hv)) := by
     rw [twistingSheaf.chartSectionsLinearEquiv_apply, Scheme.Modules.Hom.app_smul,
       hyperplaneMul_app_chartGenerator]
-    rfl
+    exact Scheme.Modules.unit_smul_eq_mul _ _ _ _
   constructor
   · rintro ⟨s, rfl⟩
     obtain ⟨a, rfl⟩ := e.surjective s
