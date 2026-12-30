@@ -67,6 +67,9 @@ over arbitrary `X`-schemes are not treated here.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianChartMap_comp`: the comparison morphisms compose.
 * `AlgebraicGeometry.Scheme.Modules.isPullback_grassmannianι_fromSpec`: over an affine open `U`,
   the relative Grassmannian is `G(k, Γ(E, U))` over `Spec Γ(X, U)`.
+* `AlgebraicGeometry.Scheme.Modules.exists_toSchemeHom_grassmannianι_eq`: a morphism to the
+  relative Grassmannian, restricted to an affine scheme over an affine open `U`, classifies a point
+  of the Grassmannian of `Γ(E, U)`.
 * `AlgebraicGeometry.Scheme.Modules.opensRange_grassmannianι`: the part over an affine open `U` is
   the inverse image of `U`.
 * `AlgebraicGeometry.Scheme.Modules.iSup_opensRange_grassmannianι_eq_top`: the parts over the
@@ -486,6 +489,22 @@ theorem isPullback_grassmannianι_fromSpec (U : X.affineOpens) :
     (by simp) (by simp)
     (by rw [Iso.refl_hom, Category.comp_id]; exact (IsAffineOpen.isoSpec_hom_fromSpec _).symm)
     (by simp)
+
+open Module.Grassmannian TensorProduct in
+variable {E k} in
+/-- **Points of the relative Grassmannian over an affine open.** Let `U` be an affine open of `X`
+and `a : Spec A ⟶ T` a morphism lying over `Spec Γ(X, U)`. A morphism `c : T ⟶ G(k, E)` over
+`g : T ⟶ X`, restricted along `a`, factors through the part over `U`, as the morphism classifying
+a point of `G(k, A ⊗[Γ(X, U)] Γ(E, U); A)`. -/
+theorem exists_toSchemeHom_grassmannianι_eq (U : X.affineOpens) {A : Type u} [CommRing A]
+    [Algebra Γ(X, U.val) A] {T : Scheme.{u}} {g : T ⟶ X} (a : Spec (.of A) ⟶ T)
+    (ha : a ≫ g = Spec.map (CommRingCat.ofHom (algebraMap Γ(X, U.val) A)) ≫ U.property.fromSpec)
+    (c : T ⟶ grassmannian E k) (hc : c ≫ grassmannianToBase E k = g) :
+    ∃ N : G(k, A ⊗[Γ(X, U.val)] Γ(E, U.val); A), toSchemeHom N ≫ grassmannianι E k U = a ≫ c := by
+  have hpb := isPullback_grassmannianι_fromSpec E k U
+  obtain ⟨N, hN⟩ := exists_toSchemeHom_eq (hpb.lift _ (a ≫ c)
+    (by rw [Category.assoc, hc, ha])) (hpb.lift_fst _ _ _)
+  exact ⟨N, by rw [hN, hpb.lift_snd]⟩
 
 /-- Over an affine scheme `X`, the part of the relative Grassmannian over the affine open `⊤` is
 all of it, because `Spec Γ(X, ⊤) ⟶ X` is an isomorphism. -/
