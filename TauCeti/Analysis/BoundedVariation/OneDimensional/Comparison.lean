@@ -28,9 +28,7 @@ classical variation of the right-limit representative.
 The reverse bound uses partitions through Lebesgue points and approximation from the right;
 it complements the integration-by-parts upper bound in `OneDimensional.Basic`.
 
-For every function, `totalVariationOn volume Ω f` is at most the classical variation on `Ω`
-(`TopologicalSpace.Opens.totalVariationOn_le_eVariationOn`). For functions locally integrable
-on `Ω`, the left side is the distributional variation. Conversely, the classical variation of the
+The classical variation of the
 Lebesgue values of a locally integrable function along a monotone family of points is at most
 its distributional variation on `Ω` provided every closed interval between sampled points
 lies in `Ω` (`MeasureTheory.LocallyIntegrableOn.eVariationOn_le_totalVariationOn`).
@@ -201,48 +199,6 @@ theorem variationMeasure_singleton (hf : BoundedVariationOn f univ)
 end BoundedVariationOn
 
 namespace TauCeti.Real
-
-open TestFunction in
-/-- `totalVariationOn volume Ω f` is bounded by the pointwise variation on `Ω`. For `f` locally
-integrable on `Ω`, the left side is the distributional variation. -/
-theorem _root_.TopologicalSpace.Opens.totalVariationOn_le_eVariationOn
-    (Ω : Opens ℝ) (f : ℝ → ℝ) :
-    totalVariationOn volume Ω f ≤ eVariationOn f Ω := by
-  by_cases hf : BoundedVariationOn f Ω
-  swap
-  · rw [BoundedVariationOn, not_ne_iff] at hf
-    rw [hf]
-    exact le_top
-  refine totalVariationOn_le_iff.mpr fun φ hφ ↦ ?_
-  -- Retract the line monotonically onto the compact support of the divergence.
-  let K := tsupport (divergenceCLM φ)
-  have hK : IsCompact K := (divergenceCLM φ).hasCompactSupport.isCompact
-  obtain h | h := K.eq_empty_or_nonempty
-  · have hz (x : ℝ) : divergenceCLM φ x = 0 :=
-      image_eq_zero_of_notMem_tsupport (show x ∉ K by simp [h])
-    simp [hz]
-  obtain ⟨m, hm⟩ := hK.exists_isGreatest h
-  have hex (x : ℝ) : ∃ y, IsLeast (K ∩ Ici (min x m)) y :=
-    (hK.inter_right isClosed_Ici).exists_isLeast ⟨m, hm.1, min_le_right _ _⟩
-  choose r hr using hex
-  have hmono : Monotone r := fun x y hxy ↦
-    (hr x).2 ⟨(hr y).1.1, (min_le_min_right m hxy).trans (hr y).1.2⟩
-  have hfix (x : ℝ) (hx : x ∈ K) : r x = x :=
-    le_antisymm ((hr x).2 ⟨hx, min_le_left _ _⟩)
-      ((min_eq_left (hm.2 hx)).ge.trans (hr x).1.2)
-  -- The pairing is unchanged, and the extension cannot increase variation.
-  have heq (x : ℝ) : divergenceCLM φ x * f x = divergenceCLM φ x * (f ∘ r) x := by
-    by_cases hx : x ∈ K
-    · simp [hfix x hx]
-    · rw [image_eq_zero_of_notMem_tsupport hx, zero_mul, zero_mul]
-  have hle : eVariationOn (f ∘ r) univ ≤ eVariationOn f Ω :=
-    eVariationOn.comp_le_of_monotoneOn f r (hmono.monotoneOn univ)
-      fun x _ ↦ (divergenceCLM φ).tsupport_subset (hr x).1.1
-  have hg : BoundedVariationOn (f ∘ r) univ := ne_top_of_le_ne_top hf hle
-  simp_rw [heq]
-  exact (ofReal_integral_le_totalVariationOn φ hφ).trans <|
-    (hg.totalVariationOn_le_variation_vectorMeasure Ω).trans <|
-      (measure_mono (subset_univ _)).trans (hg.variation_vectorMeasure_univ_le.trans hle)
 
 /-- **The variation along Lebesgue points is bounded by the total variation.** Let `x : α → ℝ` be
 monotone with `[x a, x b] ⊆ Ω` for all `a` and `b`, and let `u` be locally integrable on `Ω` with

@@ -151,7 +151,8 @@ theorem cellAverage_eq_intervalIntegral (hΔx : Δx ≠ 0) (u₀ : ℝ → E) (j
   rw [intervalIntegral.integral_comp_mul_add _ hΔx, cellAverage_def]
   congr 2 <;> ring
 
-/-- Averaging a constant over a cell of nonzero width returns that constant. -/
+/-- In a complete space, averaging a constant over a cell of nonzero width returns
+that constant. -/
 @[simp]
 theorem cellAverage_const [CompleteSpace E] (hΔx : Δx ≠ 0) (c : E) (j : ℤ) :
     cellAverage Δx (fun _ ↦ c) j = c := by
@@ -178,8 +179,8 @@ theorem cellAverage_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E
     cellAverage Δx (fun x ↦ c • u x) j = c • cellAverage Δx u j := by
   simp only [cellAverage_def, intervalIntegral.integral_smul, smul_comm Δx⁻¹ c]
 
-/-- If the data lie almost everywhere in a closed convex set on a cell of nonzero width,
-then the cell average belongs to that set. -/
+/-- Let `S` be a closed convex subset of a complete space. If the data are interval integrable
+on a cell of nonzero width and lie in `S` almost everywhere, their cell average lies in `S`. -/
 theorem _root_.Convex.cellAverage_mem [CompleteSpace E] {S : Set E} (hS : Convex ℝ S)
     (hSc : IsClosed S) (hΔx : Δx ≠ 0) {u₀ : ℝ → E} {j : ℤ}
     (hu₀ : IntervalIntegrable u₀ volume (j * Δx) ((j + 1) * Δx))
@@ -201,8 +202,8 @@ theorem cellAverage_eq_setAverage (hΔx : 0 ≤ Δx) (u₀ : ℝ → E) (j : ℤ
   rw [cellAverage_def, intervalIntegral.integral_of_le (by linarith), integral_Ioc_eq_integral_Ioo]
   simp [setAverage_eq, hlen, hΔx]
 
-/-- **Cell averages invert the reconstruction.** The cell averages of the piecewise constant
-reconstruction of `v` are the values of `v`, for a mesh width `Δx` of either sign. -/
+/-- **Cell averages invert the reconstruction.** For grid values in a complete space and any
+nonzero mesh width `Δx`, averaging the piecewise constant reconstruction of `v` recovers `v`. -/
 @[simp]
 theorem cellAverage_finiteVolumeReconstruction [CompleteSpace E] (hΔx : Δx ≠ 0) (v : ℤ → E) :
     cellAverage Δx (finiteVolumeReconstruction Δx v) = v := by
