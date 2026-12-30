@@ -10,9 +10,9 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.LineDeriv.MeanValue
+import TauCeti.Analysis.Calculus.ParametricIntegral.Segment
 import TauCeti.Geometry.Manifold.Boundary.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
@@ -69,11 +69,11 @@ private theorem lineDeriv_family
   TauCeti.Manifold.contMDiffAt_lineDeriv_fst_of_contMDiffAt (hf z) w (by simp)
 
 omit [IsManifold I ∞ M] in
-/-- The members of a jointly smooth family are differentiable in the parameter. -/
-private theorem differentiable_family
+/-- A jointly smooth family is smooth in the parameter at each point. -/
+private theorem contDiff_family
     (hf : ContMDiff (𝓘(ℝ, V).prod I) 𝓘(ℝ, F) ∞ fun z : V × M ↦ f z.1 z.2) (x : M) :
-    Differentiable ℝ fun u ↦ f u x :=
-  (hf.comp (contMDiff_id.prodMk contMDiff_const)).contDiff.differentiable (by simp)
+    ContDiff ℝ ∞ fun u ↦ f u x :=
+  (hf.comp (contMDiff_id.prodMk contMDiff_const)).contDiff
 
 variable [CompleteSpace F]
 
@@ -102,22 +102,14 @@ theorem hasLineDerivAt_continuousLinearMap_apply
   have hq₀ : q 0 = f' := ContMDiffMap.ext fun x ↦ by
     simpa [q] using (hf' x).lineDeriv
   have hfq (t : ℝ) : f (v + t • w) = f v + t • q t := ContMDiffMap.ext fun x ↦ by
-    have h₁ (s : ℝ) : HasDerivAt (fun s : ℝ ↦ f (v + (s * t) • w) x)
-        (t • lineDeriv ℝ (fun u ↦ f u x) (v + (s * t) • w) w) s := by
-      have hd := hf.differentiable_family x (v + (s * t) • w)
-      have hs : HasDerivAt (fun s : ℝ ↦ v + (s * t) • w) (t • w) s := by
-        simpa using (((hasDerivAt_id s).mul_const t).smul_const w).const_add v
-      simpa [hd.lineDeriv_eq_fderiv, comp_def] using hd.hasFDerivAt.comp_hasDerivAt s hs
-    have hc : Continuous fun s : ℝ ↦ lineDeriv ℝ (fun u ↦ f u x) (v + (s * t) • w) w :=
-      (hf.lineDeriv_family w).continuous.comp (by fun_prop : Continuous fun s : ℝ ↦
-        (v + (s * t) • w, x))
-    have h₂ := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ h₁ s)
-      ((hc.const_smul t).intervalIntegrable 0 1)
+    have h := TauCeti.sub_eq_intervalIntegral_fderiv_apply (𝕜 := ℝ) (a := v) (b := v + t • w)
+      fun s _ ↦ ((hf.contDiff_family x).of_le (by simp)).contDiffAt
+    simp only [add_sub_cancel_left, lineDeriv_smul, smul_smul, RCLike.ofReal_real_eq_id, id_eq,
+      ← ((hf.contDiff_family x).differentiable (by simp) _).lineDeriv_eq_fderiv] at h
     rw [intervalIntegral.integral_smul, intervalIntegral.integral_of_le zero_le_one,
-      ← integral_Icc_eq_integral_Ioc] at h₂
-    simp only [one_mul, zero_mul, zero_smul, add_zero] at h₂
+      ← integral_Icc_eq_integral_Ioc] at h
     rw [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_smul, Pi.smul_apply,
-      ContMDiffMap.coeFn_mk, h₂, add_sub_cancel]
+      ContMDiffMap.coeFn_mk, ← h, add_sub_cancel]
   -- Hence `T (f (v + t • w)) = T (f v) + t • T (q t)`, and `T (q t)` is continuous in `t`.
   have hslope : HasDerivAt (fun t : ℝ ↦ T (f v) + t • T (q t)) (T f') 0 := by
     rw [hasDerivAt_iff_tendsto_slope, ← hq₀]
@@ -140,10 +132,12 @@ private theorem contDiff_continuousLinearMap_apply_nat (T : C^∞⟮I, M; 𝓘(�
     let d (w v : V) : C^∞⟮I, M; 𝓘(ℝ, F), F⟯ :=
       ⟨fun x ↦ lineDeriv ℝ (fun u ↦ f u x) v w,
         (hf.lineDeriv_family w).comp (contMDiff_const.prodMk contMDiff_id)⟩
+    have hx (x : M) : Differentiable ℝ fun u ↦ f u x :=
+      (hf.contDiff_family x).differentiable (by simp)
     have hline (v w : V) (x : M) : HasLineDerivAt ℝ (fun u ↦ f u x) (d w v x) v w :=
-      ((hf.differentiable_family x v).lineDifferentiableAt).hasLineDerivAt
+      (hx x v).lineDifferentiableAt.hasLineDerivAt
     have hd (v w : V) (x : M) : d w v x = fderiv ℝ (fun u ↦ f u x) v w :=
-      (hf.differentiable_family x v).lineDeriv_eq_fderiv
+      (hx x v).lineDeriv_eq_fderiv
     -- The candidate derivative of `v ↦ T (f v)`, continuous in `v` by the case `n = 0`.
     let D (v : V) : V →L[ℝ] F' := LinearMap.toContinuousLinearMap
       { toFun := fun w ↦ T (d w v)
