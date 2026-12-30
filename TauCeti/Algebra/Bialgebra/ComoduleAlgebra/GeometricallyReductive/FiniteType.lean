@@ -233,7 +233,8 @@ theorem finiteType_coinvariants [Algebra.FiniteType k A] :
     exact fun a ha ↦ ⟨SymmetricAlgebra.ι k V ⟨a, hsV (Set.mem_insert_of_mem _ ha)⟩, by simp [φ]⟩
   let 𝒮 := SymmetricAlgebra.homogeneousSubmodule k V
   have h𝒮 (i : ℕ) (x) (hx : x ∈ 𝒮 i) := symmetricAlgebra_coact_mem_decomposeTensor (H := H) hx
-  -- The graded case applies to the quotient of `Sym V` by the homogeneous core `J` of `ker φ`.
+  -- The graded case applies to `Sym V ⧸ J`, for the homogeneous core `J` of `ker φ`. This core is
+  -- `Submodule.relationIdeal` of `V.toSubmodule`, but in the symmetric algebra of the comodule `V`.
   let J := ((RingHom.ker (φ : SymmetricAlgebra k V →+* A)).homogeneousCore 𝒮).toIdeal
   have hJ (x) (hx : x ∈ J) :=
     Ideal.coact_mem_map_includeLeft_homogeneousCore _
