@@ -72,6 +72,7 @@ theorem one_tmul_mul_inv_cancel_left (u : Bˣ) (x : A ⊗[R] B) :
 
 /-- The tensor product `f ⊗ g` of two algebra maps carries multiplication by an element `a` of the
 first factor to multiplication by `f a`. -/
+@[simp]
 theorem map_apply_smul {R S A B C D : Type*} [CommSemiring R] [CommSemiring S]
     [Algebra R S] [Semiring A] [Algebra R A] [Algebra S A] [IsScalarTower R S A] [Semiring B]
     [Algebra R B] [Semiring C] [Algebra R C] [Algebra S C] [IsScalarTower R S C] [Semiring D]

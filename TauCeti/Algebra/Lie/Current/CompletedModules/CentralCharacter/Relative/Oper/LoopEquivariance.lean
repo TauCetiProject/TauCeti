@@ -39,6 +39,8 @@ differentials on `PGLₙ`-opers. The characters `χ` are arbitrary, and need not
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.leftLinearFirstOrderTransportOperSpecialLinear_eq`: the equivariant
+  structure is the general one, for the corrections `b (g, ξ)`.
 * `leftLinearFirstOrderTransportOperSpecialLinear_μₗ_hom_twistElem` and
   `leftLinearFirstOrderTransportOperSpecialLinear_δₗ_hom_twistElem`, in the namespace
   `TauCeti.CurrentAlgebra`: the lineators are multiplication by `1 - e g⁻¹ (b (g, ξ))` and by
@@ -119,8 +121,24 @@ def leftLinearFirstOrderTransportOperSpecialLinear :
     (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
       h ξ) hχ
 
--- The two lemmas on the lineators are not simp lemmas: `simp` already proves them, by the simp
--- lemmas for `leftLinearFirstOrderTransport`, since the structure above is reducible to that one.
+/-- The equivariant structure on `T(ξ)` is that of
+`TauCeti.derivationLieAlgebra.leftLinearFirstOrderTransport` for the corrections `b (g, ξ)`. So the
+general results apply to it, for instance those on the lineators of the inverse and on the
+comparisons for sums of derivations. -/
+theorem leftLinearFirstOrderTransportOperSpecialLinear_eq :
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear.{v} χ
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionSpecialLinear.{v} χ'
+    leftLinearFirstOrderTransportOperSpecialLinear.{v} h he ξ hχ =
+      leftLinearFirstOrderTransport.{v} (b := baseChangeLoopOperCorrection S h ξ) _ _ _ he
+        (continuousDerivationLieAlgebra.continuous (D₀ ξ))
+        (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_specialLinear
+          h ξ) hχ :=
+  (rfl)
+
+-- The two lemmas on the lineators are not simp lemmas: the simpNF linter sees the body of the
+-- structure above and rejects the attribute, since the simp lemmas for
+-- `leftLinearFirstOrderTransport` then prove them. In other files, where the body is hidden,
+-- rewrite with these lemmas, or first with `leftLinearFirstOrderTransportOperSpecialLinear_eq`.
 
 /-- The lax lineator `T_g (T(ξ) M) ⟶ T(ξ) (T_g M)`, for the twists `T_g`, multiplies the elements of
 `M` by `1 - e g⁻¹ (b (g, ξ))`. -/

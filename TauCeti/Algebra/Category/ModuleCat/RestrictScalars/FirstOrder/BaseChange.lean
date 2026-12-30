@@ -299,26 +299,6 @@ private lemma map_one_sub_smul_symm (h : H) {y : R ⊗[k] Λ} {y' : S ⊗[k] Λ}
     rw [RingEquiv.eq_symm_apply, ← hg, RingEquiv.apply_symm_apply, hy]
   rw [map_sub, map_one, Algebra.TensorProduct.map_apply_smul, hge, hs]
 
-/-- A morphism out of the twist of a base change, after a restriction of scalars along an
-endomorphism `σ` of `S ⊗[k] Λ`, is determined by its values on the twisted tensors `s ⊗ m`. -/
-private lemma twist_restrictScalars_moduleCatBaseChange_hom_ext {σ : S ⊗[k] Λ →+* S ⊗[k] Λ}
-    (c : Discrete H) {M : ModuleCat.{u} (R ⊗[k] Λ)} {N : ModuleCat.{u} (S ⊗[k] Λ)}
-    {φ ψ : letI := aS.restrictScalarsMonoidalLeftAction.{u}
-      c ⊙ₗ (moduleCatBaseChange Λ g ⋙ ModuleCat.restrictScalars.{u} σ).obj M ⟶ N}
-    (h : ∀ (s : S) (m : M), φ.hom (aS.twistElem c (moduleCatBaseChangeTmul Λ g s m)) =
-      ψ.hom (aS.twistElem c (moduleCatBaseChangeTmul Λ g s m))) : φ = ψ := by
-  let := aS.restrictScalarsMonoidalLeftAction.{u}
-  refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-  obtain ⟨x, rfl⟩ := aS.exists_twistElem_eq c x
-  -- Restriction of scalars does not change the underlying group, so induction on elements of the
-  -- base change applies.
-  induction x using moduleCatBaseChange_obj_inductionOn with
-  | add x y hx hy =>
-    have hφ := φ.hom.map_add (aS.twistElem c x) (aS.twistElem c y)
-    have hψ := ψ.hom.map_add (aS.twistElem c x) (aS.twistElem c y)
-    exact hφ.trans (.trans (congrArg₂ _ hx hy) hψ.symm)
-  | tmul s m => exact h s m
-
 /-- **The base-change comparison of first-order restrictions is equivariant.** Let a monoid `H` act
 on `R ⊗[k] Λ` and `S ⊗[k] Λ` compatibly with `g`, and let the inner corrections `b` of `P` and `b'`
 of `Q` be compatible with `g`. Then the comparison is compatible with the equivariant structures on
@@ -340,7 +320,7 @@ theorem isLeftLinear_moduleCatBaseChangeCompFirstOrder_hom
   let := leftLinearRestrictScalarsFirstOrder.{u} he' hS hb'
   refine ⟨fun c M ↦ ?_⟩
   rw [Functor.LaxLeftLinear.comp_μₗ, Functor.LaxLeftLinear.comp_μₗ]
-  refine twist_restrictScalars_moduleCatBaseChange_hom_ext g c fun s m ↦ ?_
+  refine twist_restrictScalars_moduleCatBaseChange_hom_ext c fun s m ↦ ?_
   set r : R ⊗[k] Λ := 1 - e • (aR c.as).symm (b c.as)
   -- Both composites send `s ⊗ m` to `s ⊗ r m`. They are evaluated one factor at a time, and the
   -- lemmas are applied as terms, since `rw` does not identify the underlying types of a module and

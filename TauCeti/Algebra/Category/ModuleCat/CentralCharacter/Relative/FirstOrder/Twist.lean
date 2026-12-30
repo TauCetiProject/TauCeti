@@ -204,11 +204,26 @@ theorem inverseLeftLinear_firstOrderTransport_μₗ_hom_twistElem (c : Discrete 
   let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
   let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ' ha hS hz
   let := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h
-  rw [Equivalence.inverseLeftLinear_μₗ]
+  let T := firstOrderTransport.{w} e he hD h
+  -- The lineator is the composite of the unit, of the oplax lineator `δ` of `T(D)` and of the twist
+  -- `κ` of the counit. The inverse transport does not change the underlying maps.
+  rw [Equivalence.inverseLeftLinear_μₗ, ObjectProperty.FullSubcategory.comp_hom,
+    firstOrderTransport_inverse_map_hom, ObjectProperty.FullSubcategory.comp_hom]
+  let δ := (δₗ T.functor c (T.inverse.obj M)).hom
+  let κ := (c ⊴ₗ T.counit.app M).hom
+  have hη := firstOrderTransport_unitIso_hom_app_hom_hom_apply e he hD h (c ⊙ₗ T.inverse.obj M)
+    (a.twistElem c (X := (T.inverse.obj M).obj) x)
   have hδ := leftLinearFirstOrderTransport_δₗ_hom_twistElem.{w} ha hS hz he hD hb h c
-    ((firstOrderTransport.{w} e he hD h).inverse.obj M) x
-  exact hδ.trans (congrArg (a.twistElem c) (smul_firstOrderTransport_inverse he hD h
-    (by rw [map_add, map_one, firstOrderAlgEquiv_symm_apply_smul]) M x))
+    (T.inverse.obj M) x
+  have hκ (y : M.obj) : κ.hom (a.twistElem c
+      (X := (T.functor.obj (T.inverse.obj M)).obj) y) = a.twistElem c y :=
+    (a.actionHomRight_hom_twistElem c (T.counit.app M).hom y).trans <|
+      congrArg (a.twistElem c) (firstOrderTransport_counitIso_hom_app_hom_hom_apply e he hD h M y)
+  -- The factors are evaluated one after the other. The lemmas are applied as terms, since `rw` does
+  -- not identify the underlying types of a module and of its restriction of scalars.
+  exact (congrArg (fun y ↦ κ.hom (δ.hom y)) hη).trans <| (congrArg κ.hom hδ).trans <|
+    (hκ _).trans <| congrArg (a.twistElem c) <| smul_firstOrderTransport_inverse he hD h
+      (by rw [map_add, map_one, firstOrderAlgEquiv_symm_apply_smul]) M x
 
 /-- The oplax lineators of the inverse equivalence, with the equivariant structure
 `CategoryTheory.Equivalence.inverseLeftLinear`, are multiplication by `1 - e (a g)⁻¹ (b g)`. -/
@@ -225,11 +240,24 @@ theorem inverseLeftLinear_firstOrderTransport_δₗ_hom_twistElem (c : Discrete 
   let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hS hz
   let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ' ha hS hz
   let := leftLinearFirstOrderTransport.{w} ha hS hz he hD hb h
-  rw [Equivalence.inverseLeftLinear_δₗ]
+  let T := firstOrderTransport.{w} e he hD h
+  -- The lineator is the composite of the twist of the inverse counit, of the lax lineator `μ` of
+  -- `T(D)` and of the inverse unit `η`. The inverse transport does not change the underlying maps.
+  rw [Equivalence.inverseLeftLinear_δₗ, ObjectProperty.FullSubcategory.comp_hom,
+    firstOrderTransport_inverse_map_hom, ObjectProperty.FullSubcategory.comp_hom]
+  let μ := (μₗ T.functor c (T.inverse.obj M)).hom
+  let η := (T.unitInv.app (c ⊙ₗ T.inverse.obj M)).hom
+  have hκ : (c ⊴ₗ T.counitInv.app M).hom.hom (a.twistElem c x) =
+      a.twistElem c (X := (T.functor.obj (T.inverse.obj M)).obj) x :=
+    (a.actionHomRight_hom_twistElem c (T.counitInv.app M).hom x).trans <|
+      congrArg (a.twistElem c) (firstOrderTransport_counitIso_inv_app_hom_hom_apply e he hD h M x)
   have hμ := leftLinearFirstOrderTransport_μₗ_hom_twistElem.{w} ha hS hz he hD hb h c
-    ((firstOrderTransport.{w} e he hD h).inverse.obj M) x
-  exact hμ.trans (congrArg (a.twistElem c) (smul_firstOrderTransport_inverse he hD h
-    (by rw [map_sub, map_one, firstOrderAlgEquiv_symm_apply_smul]) M x))
+    (T.inverse.obj M) x
+  have hη := firstOrderTransport_unitIso_inv_app_hom_hom_apply e he hD h (c ⊙ₗ T.inverse.obj M)
+  -- As for the lax lineators, the factors are evaluated one after the other, by terms.
+  exact (congrArg (fun y ↦ η.hom (μ.hom y)) hκ).trans <| (congrArg η.hom hμ).trans <|
+    (hη _).trans <| congrArg (a.twistElem c) <| smul_firstOrderTransport_inverse he hD h
+      (by rw [map_sub, map_one, firstOrderAlgEquiv_symm_apply_smul]) M x
 
 /-- **Changing the derivation by an inner derivation.** If `E = D + ad c`, multiplication by
 `1 + e ⊗ c` is an equivariant isomorphism from the transport along `D`, with the correction `b`, to
