@@ -121,6 +121,7 @@ theorem ennAbs_algebraMap_eq_one_iff {u : R} : ennAbs R K (algebraMap R K u) = 1
     (integers_valuation_maximalIdeal K).isUnit_iff_valuation_eq_one]
 
 /-- The units of `R` have absolute value one. -/
+@[simp]
 theorem ennAbs_algebraMap_units (u : Rˣ) : ennAbs R K (algebraMap R K u) = 1 :=
   ennAbs_algebraMap_eq_one_iff.2 u.isUnit
 

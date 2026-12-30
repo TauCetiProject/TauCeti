@@ -55,9 +55,9 @@ theorem inv_mul_smul_mem_orbit_iff {G X : Type*} [Group G] [MulAction G X] {N : 
     (n : N) (g : G) (y : X) : ((n : G)⁻¹ * g) • y ∈ orbit N y ↔ g • y ∈ orbit N y := by
   rw [mul_smul, ← Subgroup.coe_inv, ← Subgroup.smul_def, ← orbit_eq_iff, orbit_smul, orbit_eq_iff]
 
-/-- Let `s` be a set that meets every `T`-orbit, such that an element of `T` maps a point of `s` into
-`s` exactly when it is in `T₀`, where `T₀ ∩ T` is normal in `T`. If `w` normalizes `T` and `T₀`, then
-translation by `w` can be corrected on each `T`-orbit by an element `l` of `T`, so that
+/-- Let `s` be a set that meets every `T`-orbit, such that an element of `T` maps a point of `s`
+into `s` exactly when it is in `T₀`, where `T₀ ∩ T` is normal in `T`. If `w` normalizes `T` and
+`T₀`, then translation by `w` can be corrected on each `T`-orbit by an element `l` of `T`, so that
 `x ↦ l • w • x` maps the points of `s` in this orbit into `s`. -/
 theorem exists_forall_smul_smul_mem_of_mem_normalizer {G X : Type*} [Group G] [MulAction G X]
     {T T₀ : Subgroup G} [hn : (T₀.subgroupOf T).Normal] {s : Set X}
