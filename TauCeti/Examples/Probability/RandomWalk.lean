@@ -56,29 +56,26 @@ example (h : IsSimpleRandomWalk P ξ) :
       P {ω | partialSum ξ 5 ω = 1} = 5 / 16 := by
   have h3 : P {ω | partialSum ξ 5 ω = 3} = 5 / 32 := by
     have hraw := h.measure_partialSum_eq_sub_two_mul 5 1
-    norm_num [Nat.choose] at hraw
-    exact hraw
+    rw [show ((5 : ℕ) : ℤ) - 2 * ((1 : ℕ) : ℤ) = 3 by norm_num] at hraw
+    refine hraw.trans ?_
+    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
+    norm_num [ENNReal.toReal_div, Nat.choose]
   have h1 : P {ω | partialSum ξ 5 ω = 1} = 5 / 16 := by
     have hraw := h.measure_partialSum_eq_sub_two_mul 5 2
     rw [show ((5 : ℕ) : ℤ) - 2 * ((2 : ℕ) : ℤ) = 1 by norm_num] at hraw
     refine hraw.trans ?_
     rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
     norm_num [ENNReal.toReal_div, Nat.choose]
-  have hp3 : P {ω | (∀ j ∈ Icc 1 5, 0 < partialSum ξ j ω) ∧ partialSum ξ 5 ω = 3} = 3 / 32 := by
-    have hbal := h.natCast_mul_measure_forall_pos_and_partialSum_eq 5 3
-    rw [Nat.cast_ofNat, Nat.cast_ofNat, h3] at hbal
-    refine (ENNReal.mul_right_inj (show (5 : ℝ≥0∞) ≠ 0 by simp)
-      (show (5 : ℝ≥0∞) ≠ ∞ by simp)).1 (hbal.trans ?_)
+  have hbal3 := h.natCast_mul_measure_forall_pos_and_partialSum_eq 5 3
+  have hbal1 := h.natCast_mul_measure_forall_pos_and_partialSum_eq 5 1
+  rw [Nat.cast_ofNat, Nat.cast_ofNat, h3] at hbal3
+  rw [Nat.cast_ofNat, Nat.cast_one, h1] at hbal1
+  have hcancel {b c : ℝ≥0∞} : 5 * b = 5 * c → b = c :=
+    (ENNReal.mul_right_inj (by simp) (by simp)).1
+  refine ⟨hcancel (hbal3.trans ?_), h3, hcancel (hbal1.trans ?_), h1⟩
+  all_goals
     rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
     norm_num [ENNReal.toReal_div, ENNReal.toReal_mul]
-  have hp1 : P {ω | (∀ j ∈ Icc 1 5, 0 < partialSum ξ j ω) ∧ partialSum ξ 5 ω = 1} = 1 / 16 := by
-    have hbal := h.natCast_mul_measure_forall_pos_and_partialSum_eq 5 1
-    rw [Nat.cast_ofNat, Nat.cast_one, h1] at hbal
-    refine (ENNReal.mul_right_inj (show (5 : ℝ≥0∞) ≠ 0 by simp)
-      (show (5 : ℝ≥0∞) ≠ ∞ by simp)).1 (hbal.trans ?_)
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
-    norm_num [ENNReal.toReal_div, ENNReal.toReal_mul]
-  exact ⟨hp3, h3, hp1, h1⟩
 
 /-- The walk avoids zero at times `1, ..., 4` with probability `3 / 8`. -/
 example (h : IsSimpleRandomWalk P ξ) :
