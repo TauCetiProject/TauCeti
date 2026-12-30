@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Basic
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
@@ -48,6 +48,8 @@ The construction works uniformly over `[RCLike 𝕜]`, so the real case needs no
   `LinearPMap.mul_norm_sq_le_re_inner_friedrichsExtension` and the uniqueness statement
   `LinearPMap.eq_friedrichsExtension_of_isSelfAdjoint`; it is the closure of `S` when that closure
   is self-adjoint (`LinearPMap.friedrichsExtension_eq_closure`).
+* `LinearPMap.IsSymmetricBoundedBelow.deficiencySubspace_eq_bot_of_isSelfAdjoint_closure`: when
+  that closure is self-adjoint, the deficiency subspaces of `S` at real `c < γ` vanish.
 * `LinearPMap.exists_seq_tendsto_inner_friedrichsExtension`: vectors of its domain are limits of
   vectors of the domain of `S`, together with the values of the quadratic forms.
 * `LinearPMap.exists_isSelfAdjoint_extension_of_isSymmetricBoundedBelow`: every densely defined
@@ -528,6 +530,24 @@ theorem mul_norm_sq_le_re_inner_friedrichsExtension (hdense : Dense (S.domain : 
     γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re ⟪friedrichsExtension hS hdense x, (x : E)⟫_𝕜 :=
   ContinuousLinearMap.mul_norm_sq_le_re_inner_closedFormOperator _ _ _ _
     (mul_norm_sq_le_re_friedrichsForm hS) x
+
+/-- If the closure of `S` is self-adjoint, then the deficiency subspace `ker (S† - c)` vanishes for
+every real `c` below the lower bound `γ` of `S`: the adjoint `S†` is the closure of `S`, which has
+the same lower bound. -/
+theorem IsSymmetricBoundedBelow.deficiencySubspace_eq_bot_of_isSelfAdjoint_closure
+    (hS : S.IsSymmetricBoundedBelow γ) (h : IsSelfAdjoint S.closure) {c : ℝ} (hc : c < γ) :
+    S.deficiencySubspace (c : 𝕜) = ⊥ := by
+  have hdense : Dense (S.domain : Set E) := S.closureHasCore.dense h.dense_domain
+  refine (Submodule.eq_bot_iff _).2 fun w hw ↦ ?_
+  rw [mem_deficiencySubspace_iff_adjoint hdense,
+    (h.hasCore_domain_iff_adjoint_eq S.le_closure hdense).1 S.closureHasCore,
+    ← friedrichsExtension_eq_closure hS hdense h] at hw
+  obtain ⟨hw, hval⟩ := hw
+  have hle := mul_norm_sq_le_re_inner_friedrichsExtension hS hdense ⟨w, hw⟩
+  rw [hval, inner_smul_left, RCLike.conj_ofReal, RCLike.re_ofReal_mul,
+    inner_self_eq_norm_sq] at hle
+  have hw0 : ‖w‖ ^ 2 = 0 := by nlinarith [sq_nonneg ‖w‖]
+  simpa using hw0
 
 /-- **Approximation in the form norm.** Every vector `x` of the domain of the Friedrichs extension
 `T` of `S` is the limit of a sequence `x_n` in the domain of `S` whose quadratic forms
