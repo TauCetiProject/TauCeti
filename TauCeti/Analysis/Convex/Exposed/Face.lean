@@ -46,7 +46,8 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] {F : Set E}
 open Classical in
 /-- The **rank** of a face `F` in the face lattice of a set: `0` if `F` is empty, and one more
 than the dimension of the affine hull of `F` otherwise. The dimension is a `finrank`, so it is
-meaningful when the affine hull is finite-dimensional, as it is for every face of a polytope. -/
+meaningful when the affine hull is finite-dimensional, as it is for every face of a polytope; a
+nonempty set with infinite-dimensional affine hull has rank `1`. -/
 noncomputable def faceRank (F : Set E) : ℕ :=
   if F.Nonempty then finrank ℝ (vectorSpan ℝ F) + 1 else 0
 
@@ -77,7 +78,7 @@ theorem faceRank_eq_zero_iff : faceRank F = 0 ↔ F = ∅ := by
 theorem faceRank_singleton (x : E) : faceRank {x} = 1 := by
   rw [(singleton_nonempty x).faceRank_eq, vectorSpan_singleton, finrank_bot]
 
-/-- The faces of rank one are the points. -/
+/-- A set with finite-dimensional affine hull has rank one exactly when it is a point. -/
 theorem faceRank_eq_one_iff [FiniteDimensional ℝ (vectorSpan ℝ F)] :
     faceRank F = 1 ↔ ∃ x, F = {x} := by
   refine ⟨fun h => ?_, by rintro ⟨x, rfl⟩; exact faceRank_singleton x⟩
