@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Polish
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.EuclideanCoordinates
 
 /-!
 # Riemannian volume of an isometrically immersed manifold

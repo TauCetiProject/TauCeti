@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
+import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.AreaFormula
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.EuclideanCoordinates
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Integral.FiberCardinality
@@ -154,15 +156,6 @@ theorem riemannianVolume_eq_lintegral_encard_of_inner_mfderiv (hf : ContMDiff I 
     riemannianVolume I M u = ∫⁻ y, ((u ∩ f ⁻¹' {y}).encard : ℝ≥0∞) ∂μHE[finrank ℝ E] :=
   (aemeasurable_encard_and_riemannianVolume_eq_lintegral_encard_of_inner_mfderiv hf hu hinner).2
 
-/-- The number of points in the fibre of an isometric immersion is almost everywhere measurable for
-the Hausdorff measure in the dimension of the source. -/
-theorem aemeasurable_encard_fiber_of_inner_mfderiv (hf : ContMDiff I J 1 f)
-    (hinner : ∀ x (v w : TangentSpace I x),
-      ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
-    AEMeasurable (fun y ↦ ((f ⁻¹' {y}).encard : ℝ≥0∞)) μHE[finrank ℝ E] := by
-  simpa only [univ_inter] using
-    aemeasurable_encard_inter_fiber_of_inner_mfderiv hf .univ fun x _ ↦ hinner x
-
 /-- **Riemannian volume of an immersed manifold.** An isometric immersion `f : M → N` of a manifold
 of dimension `k`, that is, a `C¹` map whose tangent maps preserve the inner products, carries the
 Riemannian volume of `M` to the normalized `k`-dimensional Hausdorff measure of `N`, weighted by the
@@ -203,11 +196,7 @@ theorem map_riemannianVolume_eq_restrict_euclideanHausdorffMeasure_of_contMDiff_
     ← withDensity_indicator_one hr]
   congr 1
   ext y
-  by_cases hy : y ∈ range f
-  · obtain ⟨x, rfl⟩ := hy
-    rw [indicator_of_mem (mem_range_self x), ← image_singleton, preimage_image_eq _ hinj]
-    simp
-  · rw [indicator_of_notMem hy, preimage_singleton_eq_empty.2 hy]
-    simp
+  rw [← univ_inter (f ⁻¹' {y}), hinj.injOn.encard_inter_preimage_singleton, image_univ]
+  by_cases hy : y ∈ range f <;> simp [hy]
 
 end TauCeti
