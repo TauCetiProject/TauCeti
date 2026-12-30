@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Away.Basic
 import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
 
@@ -27,8 +28,10 @@ in both directions, and `U` differs from a product at finitely many places only.
 The condition at almost all places is stated with the restricting subgroups
 `IntegralModel.SIntegerModel.level` of the model: the integral points `𝓗(𝒪_v)` for `v ∉ S`
 (`IntegralModel.SIntegerModel.level_of_notMem`) and all of `G(K_v)` for `v ∈ S`. As `S` is finite,
-these are the integral points at almost all places. Only the openness of `∏_v U_v` is proved for a
-model away from an arbitrary set `S`, and there the condition also concerns the places of `S`.
+these are the integral points at almost all places. Two results are proved for a model away from an
+arbitrary set `S`: the openness of `∏_v U_v`, where the condition also concerns the places of `S`,
+and that the components of the points of a compact set lie in these subgroups at almost all places,
+which says nothing at the places of `S`.
 
 That any two compact open subgroups of `G(𝔸_{K,f})` are commensurable holds in every topological
 group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
@@ -44,6 +47,17 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
 * `TauCeti.IntegralModel.SIntegerModel.exists_productLevel_le`,
   `TauCeti.IntegralModel.SIntegerModel.exists_le_productLevel`: every compact open subgroup contains
   a compact open product level and is contained in one.
+* `TauCeti.AdelicPoints.eventually_image_finiteLocalProjection_subset_image`: at almost all places
+  the components of the points of a compact set are components of points of a given neighbourhood of
+  `1`. Hence two compact open subgroups, or product levels, agree at almost all places
+  (`TauCeti.AdelicPoints.eventually_map_finiteLocalProjection_eq`,
+  `TauCeti.AdelicPoints.eventually_eq_of_productLevel`).
+* `TauCeti.IntegralModel.SIntegerModel.eventually_image_finiteLocalProjection_subset_level`,
+  `TauCeti.IntegralModel.SIntegerModel.eventually_level_subset_image_finiteLocalProjection`: at
+  almost all places the components of the points of a compact set are integral points of the model,
+  and every integral point is the component of a point of a given neighbourhood of `1`. Hence the
+  component of a compact open subgroup is the group of integral points
+  (`TauCeti.IntegralModel.SIntegerModel.eventually_map_finiteLocalProjection_eq_level`).
 
 ## References
 
@@ -85,6 +99,18 @@ theorem productLevel_mono {U V : ∀ v, Subgroup (LocalPoints R K H v)} (h : ∀
     productLevel U ≤ productLevel V :=
   fun _ hx ↦ mem_productLevel.2 fun v ↦ h v (mem_productLevel.1 hx v)
 
+/-- The component at `v` of the product level `∏_v U_v` is `U_v`. -/
+@[simp]
+theorem map_finiteLocalProjection_productLevel (U : ∀ v, Subgroup (LocalPoints R K H v))
+    (v : HeightOneSpectrum R) : (productLevel U).map (finiteLocalProjection R K H v) = U v := by
+  refine le_antisymm (Subgroup.map_le_iff_le_comap.2 fun x hx ↦ mem_productLevel.1 hx v)
+    fun g hg ↦ ?_
+  obtain ⟨x, rfl, hx⟩ := exists_finiteLocalProjection_eq_and_forall_ne v g
+  refine Subgroup.mem_map_of_mem _ (mem_productLevel.2 fun w ↦ ?_)
+  obtain rfl | hw := eq_or_ne w v
+  · exact hg
+  · exact hx w hw ▸ one_mem _
+
 /-- A product level `∏_v U_v` is open if every `U_v` is open and there is a neighbourhood `W` of `1`
 whose points have their component at `v` in `U_v`, for almost all places `v`. -/
 theorem isOpen_productLevel_of_mem_nhds {U : ∀ v, Subgroup (LocalPoints R K H v)}
@@ -101,6 +127,60 @@ theorem isOpen_productLevel_of_mem_nhds {U : ∀ v, Subgroup (LocalPoints R K H 
   · by_cases hv : ∀ x ∈ W, finiteLocalProjection R K H v x ∈ U v
     · exact hv x hx
     · exact Set.mem_iInter₂.1 hxU v hv
+
+/-- Every `h ∈ H` is integral on a compact set `C` of finite adelic points at almost all places. -/
+theorem eventually_forall_finiteLocalProjection_apply_mem_of_isCompact
+    {C : Set (FiniteAdelicPoints R K H)} (hC : IsCompact C) (h : H) :
+    ∀ᶠ v in cofinite, ∀ x ∈ C,
+      finiteLocalProjection R K H v x h ∈ v.adicCompletionIntegers K := by
+  filter_upwards [RestrictedProduct.eventually_forall_mem_open_of_isCompact
+    (hC.image (f := fun x ↦ x h) (PointTopology.continuous_eval_ofConv h) :)] with v hv x hx
+  rw [finiteLocalProjection_apply_apply]
+  exact hv _ (Set.mem_image_of_mem _ hx) _ (Valued.isOpen_valuationSubring _) subset_rfl
+
+/-- Let `P_v` be a set of points of `G(K_v)` for every finite place `v`, such that every `h ∈ H`
+takes integral values on `P_v` for almost all `v`. Then, for a neighbourhood `W` of `1` in
+`G(𝔸_{K,f})`, at almost all places `v` every point of `P_v` is the component of a point of `W`. -/
+theorem eventually_subset_image_finiteLocalProjection {P : ∀ v, Set (LocalPoints R K H v)}
+    (hP : ∀ h : H, ∀ᶠ v in cofinite,
+      Set.MapsTo (fun g : LocalPoints R K H v ↦ g h) (P v) (v.adicCompletionIntegers K))
+    {W : Set (FiniteAdelicPoints R K H)} (hW : W ∈ 𝓝 1) :
+    ∀ᶠ v in cofinite, P v ⊆ finiteLocalProjection R K H v '' W := by
+  filter_upwards [eventually_forall_mem_of_mem_nhds_one hP hW] with v hv g hg
+  obtain ⟨x, rfl, hx⟩ := exists_finiteLocalProjection_eq_and_forall_ne v g
+  exact Set.mem_image_of_mem _ (hv x hx hg)
+
+/-- For a compact set `C` of finite adelic points and a neighbourhood `W` of `1` in `G(𝔸_{K,f})`,
+at almost all places `v` the component of every point of `C` is the component of a point of `W`. -/
+theorem eventually_image_finiteLocalProjection_subset_image {C W : Set (FiniteAdelicPoints R K H)}
+    (hC : IsCompact C) (hW : W ∈ 𝓝 1) :
+    ∀ᶠ v in cofinite, finiteLocalProjection R K H v '' C ⊆ finiteLocalProjection R K H v '' W := by
+  refine eventually_subset_image_finiteLocalProjection (fun h ↦ ?_) hW
+  filter_upwards [eventually_forall_finiteLocalProjection_apply_mem_of_isCompact hC h] with v hv
+  exact Set.forall_mem_image.2 hv
+
+/-- **Two compact open subgroups agree at almost all places.** Any two compact open subgroups of the
+finite adelic points `G(𝔸_{K,f})` have the same component in `G(K_v)` at almost all places `v`. -/
+theorem eventually_map_finiteLocalProjection_eq {U V : Subgroup (FiniteAdelicPoints R K H)}
+    (hUo : IsOpen (U : Set (FiniteAdelicPoints R K H)))
+    (hUc : IsCompact (U : Set (FiniteAdelicPoints R K H)))
+    (hVo : IsOpen (V : Set (FiniteAdelicPoints R K H)))
+    (hVc : IsCompact (V : Set (FiniteAdelicPoints R K H))) :
+    ∀ᶠ v in cofinite,
+      U.map (finiteLocalProjection R K H v) = V.map (finiteLocalProjection R K H v) := by
+  filter_upwards [eventually_image_finiteLocalProjection_subset_image hUc (hVo.mem_nhds V.one_mem),
+    eventually_image_finiteLocalProjection_subset_image hVc (hUo.mem_nhds U.one_mem)] with v h₁ h₂
+  exact SetLike.coe_injective (h₁.antisymm h₂)
+
+/-- Two families of local subgroups whose product levels are compact and open agree at almost all
+places. -/
+theorem eventually_eq_of_productLevel {U V : ∀ v, Subgroup (LocalPoints R K H v)}
+    (hUo : IsOpen (productLevel U : Set (FiniteAdelicPoints R K H)))
+    (hUc : IsCompact (productLevel U : Set (FiniteAdelicPoints R K H)))
+    (hVo : IsOpen (productLevel V : Set (FiniteAdelicPoints R K H)))
+    (hVc : IsCompact (productLevel V : Set (FiniteAdelicPoints R K H))) :
+    ∀ᶠ v in cofinite, U v = V v := by
+  simpa using eventually_map_finiteLocalProjection_eq hUo hUc hVo hVc
 
 end AdelicPoints
 
@@ -178,6 +258,60 @@ theorem exists_le_productLevel (hS : S.Finite) {U : Subgroup (FiniteAdelicPoints
   refine ⟨V, hVo, hVc, hVM, fun x hx ↦ ?_⟩
   rw [← M.comap_integralSubgroupOf_level hS]
   exact hUV (by simpa [e] using hx)
+
+/-- For a compact set `C` of finite adelic points and an integral model away from a set `S` of
+places, at almost all places `v` the components of the points of `C` lie in the restricting subgroup
+of the model. The set `S` may be infinite. -/
+theorem eventually_image_finiteLocalProjection_subset_level {C : Set (FiniteAdelicPoints R K H)}
+    (hC : IsCompact C) :
+    ∀ᶠ v in cofinite, finiteLocalProjection R K H v '' C ⊆ M.level v := by
+  filter_upwards [eventually_image_finiteLocalProjection_subset_image hC
+    ((M.isOpen_productLevel M.isOpen_level (.of_forall fun _ ↦ le_rfl)).mem_nhds (one_mem _))]
+    with v hv
+  rwa [← Subgroup.coe_map, map_finiteLocalProjection_productLevel] at hv
+
+/-- For a neighbourhood `W` of `1` in `G(𝔸_{K,f})` and an integral model away from a finite set of
+places, at almost all places `v` the set `W` contains the finite adelic points supported at `v`
+whose component at `v` is an integral point of the model. -/
+theorem eventually_forall_mem_of_finiteLocalProjection_mem_level (hS : S.Finite)
+    {W : Set (FiniteAdelicPoints R K H)} (hW : W ∈ 𝓝 1) :
+    ∀ᶠ v in cofinite, ∀ x : FiniteAdelicPoints R K H,
+      (∀ w ≠ v, finiteLocalProjection R K H w x = 1) →
+        finiteLocalProjection R K H v x ∈ M.level v → x ∈ W :=
+  eventually_forall_mem_of_mem_nhds_one (M.eventually_mapsTo_level hS) hW
+
+/-- For a neighbourhood `W` of `1` in `G(𝔸_{K,f})` and an integral model away from a finite set of
+places, at almost all places `v` every integral point of the model is the component of a point of
+`W`. -/
+theorem eventually_level_subset_image_finiteLocalProjection (hS : S.Finite)
+    {W : Set (FiniteAdelicPoints R K H)} (hW : W ∈ 𝓝 1) :
+    ∀ᶠ v in cofinite, (M.level v : Set _) ⊆ finiteLocalProjection R K H v '' W :=
+  eventually_subset_image_finiteLocalProjection (M.eventually_mapsTo_level hS) hW
+
+/-- **A compact open subgroup is integral at almost all places.** For a compact open subgroup `U` of
+the finite adelic points `G(𝔸_{K,f})` and an integral model away from a finite set of places, the
+component of `U` at `v` is, at almost all places `v`, the group of integral points of the model. -/
+theorem eventually_map_finiteLocalProjection_eq_level (hS : S.Finite)
+    {U : Subgroup (FiniteAdelicPoints R K H)}
+    (hUo : IsOpen (U : Set (FiniteAdelicPoints R K H)))
+    (hUc : IsCompact (U : Set (FiniteAdelicPoints R K H))) :
+    ∀ᶠ v in cofinite, U.map (finiteLocalProjection R K H v) = M.level v := by
+  filter_upwards [M.eventually_image_finiteLocalProjection_subset_level hUc,
+    M.eventually_level_subset_image_finiteLocalProjection hS (hUo.mem_nhds U.one_mem)] with v h₁ h₂
+  exact SetLike.coe_injective (h₁.antisymm h₂)
+
+/-- For a compact neighbourhood `W` of `1` in `G(𝔸_{K,f})`, for instance a compact open subgroup,
+and an integral model away from a finite set of places, at almost all places `v` a finite adelic
+point supported at `v` lies in `W` exactly when its component at `v` is an integral point of the
+model. -/
+theorem eventually_forall_mem_iff_finiteLocalProjection_mem_level (hS : S.Finite)
+    {W : Set (FiniteAdelicPoints R K H)} (hW : W ∈ 𝓝 1) (hWc : IsCompact W) :
+    ∀ᶠ v in cofinite, ∀ x : FiniteAdelicPoints R K H,
+      (∀ w ≠ v, finiteLocalProjection R K H w x = 1) →
+        (x ∈ W ↔ finiteLocalProjection R K H v x ∈ M.level v) := by
+  filter_upwards [M.eventually_image_finiteLocalProjection_subset_level hWc,
+    M.eventually_forall_mem_of_finiteLocalProjection_mem_level hS hW] with v h₁ h₂ x hx
+  exact ⟨fun h ↦ h₁ (Set.mem_image_of_mem _ h), h₂ x hx⟩
 
 end IntegralModel.SIntegerModel
 
