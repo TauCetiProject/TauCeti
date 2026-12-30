@@ -29,9 +29,10 @@ computed by its linear dual complex. The isomorphism `derivedDualCoefficientQhOb
 duality on cochain maps with precomposition, as expressed by
 `derivedDualCoefficientQhObjIso_hom_naturality`.
 
-The biduality map `TauCeti.derivedBidual` at `R[0]`, from a derived object to its double
-coefficient dual, is then invertible on a cochain model exactly when the signed bidual map into
-the double linear dual complex is a quasi-isomorphism
+On a cochain model, the biduality map `TauCeti.derivedBidual` at `R[0]`, from a derived object
+to its double coefficient dual, is the signed bidual map into the double linear dual complex
+under these identifications (`derivedBidual_coefficient_app_Qh`). It is therefore invertible on
+a cochain model exactly when that signed bidual map is a quasi-isomorphism
 (`isIso_derivedBidual_coefficient_app_Qh_iff`). Hence it is invertible exactly when the cohomology
 modules are reflexive, with no boundedness hypothesis (`isIso_derivedBidual_coefficient_app_iff`).
 The cohomology calculation is provided by `CochainComplex.quasiIso_bidualHom_iff`.
@@ -158,6 +159,41 @@ theorem derivedDualCoefficientQhObjIso_hom_naturality
   rw [derivedDualCoefficientQhObjIso, derivedDualCoefficientQhObjIso, Iso.trans_hom,
     Iso.trans_hom, derivedDualQhObjIso_hom_naturality_assoc, Category.assoc, Functor.mapIso_hom,
     Functor.mapIso_hom, ← Functor.map_comp, ← Functor.map_comp, h']
+
+/-- Changing the target back along the replacement of `R[0]` is postcomposition with a
+representative of the replacement map. -/
+private lemma replacementTargetIso_inv {g : S ⟶ ((I).obj Ω).as}
+    (hg : (q).map g = (coefficientReplacementIso R).hom) (K : CochainComplex (ModuleCat.{u} R) ℤ) :
+    (replacementTargetIso R K).inv = (q).map (linearHomComplexPostcomp R K g) := by
+  rw [replacementTargetIso, Functor.mapIso_inv, Iso.symm_inv]
+  -- The K-injective replacement `(I).obj Ω` is by definition the class of its underlying complex.
+  exact (congrArg _ hg).symm.trans (linearHomComplexHomotopyFunctor_obj_map R K g)
+
+/-- **The biduality map at `R[0]` on a cochain model.** Over a self-injective ring, under the
+identifications of the coefficient dual with the linear dual complex
+(`TauCeti.derivedDualCoefficientQhObjIso`), the biduality map `TauCeti.derivedBidual` at `R[0]` on
+a cochain complex `K` is the signed bidual map `K ⟶ K∨∨` of `CochainComplex.bidualHom`. -/
+@[reassoc]
+theorem derivedBidual_coefficient_app_Qh (K : CochainComplex (ModuleCat.{u} R) ℤ) :
+    (derivedBidual R Ω).app (Qh.obj ((q).obj K)) ≫
+      (G).map (derivedDualCoefficientQhObjIso R K).inv.op ≫
+      (derivedDualCoefficientQhObjIso R (CochainComplex.linearDual R K)).hom =
+      Qh.map ((q).map (CochainComplex.bidualHom K)) := by
+  obtain ⟨g, hg⟩ := (q).map_surjective (coefficientReplacementIso R).hom
+  -- Undo the change of target with `(replacementTargetIso R K∨).inv`, then use dinaturality of
+  -- the signed evaluation in its target and the general formula `derivedBidual_app_Qh`.
+  have h : (q).map (CochainComplex.linearHomComplexEval K ((I).obj Ω).as) ≫
+      (q).map (linearHomComplexPrecomp R (linearHomComplexPostcomp R K g) ((I).obj Ω).as) ≫
+        (replacementTargetIso R (CochainComplex.linearDual R K)).hom =
+      (q).map (CochainComplex.linearHomComplexEval K S) := by
+    rw [← Functor.map_comp_assoc,
+      ← CochainComplex.linearHomComplexEval_comp_linearHomComplexPostcomp, Functor.map_comp,
+      Category.assoc, ← replacementTargetIso_inv R hg, Iso.inv_hom_id, Category.comp_id]
+  rw [derivedDualCoefficientQhObjIso, derivedDualCoefficientQhObjIso, Iso.trans_inv,
+    Iso.trans_hom, op_comp, Functor.map_comp, Category.assoc, Functor.mapIso_inv,
+    Functor.mapIso_hom, replacementTargetIso_inv R hg, derivedDualQhObjIso_hom_naturality_assoc,
+    derivedBidual_app_Qh_assoc, ← Functor.map_comp, ← Functor.map_comp, h,
+    CochainComplex.linearHomComplexEval_eq_bidualHom]
 
 /-- **Biduality over self-injective coefficients on a cochain model.** For `ω = R[0]` over a
 self-injective ring, the biduality map of `TauCeti.derivedBidual` on a cochain complex `K` is
