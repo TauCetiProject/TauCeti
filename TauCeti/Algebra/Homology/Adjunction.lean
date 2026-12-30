@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import Mathlib.Algebra.Homology.Additive
-public import TauCeti.Algebra.Homology.CochainComplex.SingleFunctors
+public import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Basic
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import TauCeti.CategoryTheory.Adjunction.Additive
 public import Mathlib.Algebra.Homology.HomotopyCategory
@@ -39,10 +39,8 @@ On a complex `X[n]` with a single nonzero term, the counit on cochain complexes 
 For an adjunction from abelian groups with additive right adjoint, the Hom complex from the
 image of the lifted integers in degree zero is the termwise right-adjoint complex, lifted to
 the target morphism universe. The comparison uses the degreewise preadditive coyoneda
-description of the Hom complex from any degree-zero object. These single-source constructions
-are adapted from Paul-Lez/HodgeConjecture, commit
-2ead713179628a3c738197d5996f51c8a9c886ac,
-HodgeConjecture/Mathlib/Algebra/Homology/HomComplexSingle.lean.
+description of the Hom complex from any degree-zero object,
+`CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda`.
 -/
 
 public section
@@ -320,7 +318,7 @@ lemma homComplexULiftIntIso_hom_f_naturality (adj : L ⊣ R)
                 (Cochain.fromSingleEquiv (zero_add n) z) (g.f n))).symm
     _ = (adj.homEquiv _ _
         (Cochain.fromSingleEquiv (zero_add n) (z.comp (.ofHom g) (add_zero n)))) (ULift.up 1) := by
-          rw [fromSingleEquiv_postcomp g (zero_add n) z]
+          rw [Cochain.fromSingleEquiv_postcomp g (zero_add n) z]
     _ = _ := by
       exact (congrArg ULift.down h₂).symm
 
