@@ -84,14 +84,15 @@ theorem trace_frobeniusAlgebra_mahlerLogDeriv (u : R⟦X⟧ˣ) :
         mahlerDerivation_frobeniusSubst, smul_apply, map_nsmul, nsmul_eq_mul]) u
     rwa [smul_apply, nsmul_eq_mul, mul_comm (↑u⁻¹ : R⟦X⟧), ← mahlerLogDeriv_def] at this
   -- Multiply by `N u⁻¹`.
-  rw [mahlerLogDeriv_def (Units.map N u), Units.coe_map, Units.coe_map_inv, ← mul_assoc, h,
-    mul_comm, ← mul_assoc, ← map_mul, Units.inv_mul, map_one, one_mul]
+  have hinv : N ↑u⁻¹ * N ↑u = 1 := by rw [← map_mul, Units.inv_mul, map_one]
+  rw [mahlerLogDeriv_def (Units.map N u), Units.coe_map, Units.coe_map_inv]
+  linear_combination -N ↑u⁻¹ * h - τ (mahlerLogDeriv u) * hinv
 
 /-- For a norm-fixed unit `u`, Coleman's trace multiplies the Mahler logarithmic derivative by
 `p`: `τ (Δ u) = p Δ u`. -/
 theorem trace_frobeniusAlgebra_mahlerLogDeriv_of_mem {u : R⟦X⟧ˣ}
     (hu : u ∈ frobeniusNormFixedUnits R p) : τ (mahlerLogDeriv u) = p * mahlerLogDeriv u := by
   rw [trace_frobeniusAlgebra_mahlerLogDeriv, show Units.map N u = u from Units.ext
-    ((mem_frobeniusNormFixedUnits p).mp hu)]
+    ((Units.coe_map N u).trans ((mem_frobeniusNormFixedUnits p).mp hu))]
 
 end PowerSeries

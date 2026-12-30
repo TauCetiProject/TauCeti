@@ -77,7 +77,7 @@ theorem psiSeries_mahlerLogDeriv_of_mem {u : ℤ_[p]⟦X⟧ˣ}
     (hu : u ∈ frobeniusNormFixedUnits ℤ_[p] p) :
     psiSeries p (mahlerLogDeriv u) = mahlerLogDeriv u := by
   rw [← mahlerLogDeriv_map_norm_frobeniusAlgebra, show Units.map N u = u from Units.ext
-    ((mem_frobeniusNormFixedUnits p).mp hu)]
+    ((Units.coe_map N u).trans ((mem_frobeniusNormFixedUnits p).mp hu))]
 
 /-- **The logarithmic derivative on norm-fixed units.** The homomorphism sending a norm-fixed unit
 `u` of `ℤ_p⟦T⟧` to its Mahler logarithmic derivative `Δ u = (1 + T) u' / u`, which is fixed by
