@@ -7,10 +7,8 @@ module
 
 -- Imported publicly: `Matrix.charpoly` occurs in exported statements, the matrix simplicity
 -- instance is needed to state `TauCeti.Algebra.reducedCharpoly_matrix`, the base-change module
--- supplies the instances making `L ⊗[K] A` central simple over `L`, the splitting module supplies
--- `TauCeti.Algebra.deg`, and `SeparableClosure K` occurs in the type of
--- `TauCeti.Algebra.sepClosureSplitting`.
-public import Mathlib.FieldTheory.IsSepClosed
+-- supplies the instances making `L ⊗[K] A` central simple over `L`, and the splitting module
+-- supplies `TauCeti.Algebra.deg` and the chosen splitting `TauCeti.Algebra.sepClosureSplitting`.
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.SimpleRing.Matrix
 public import TauCeti.Algebra.CentralSimple.BaseChange
@@ -45,7 +43,8 @@ the reduced norm (`TauCeti.Algebra.reducedNorm`), up to sign.
 ## The construction
 
 The definition uses the separable closure `SeparableClosure K`, which splits `A`
-(`TauCeti.Algebra.isSplittingField_of_isSepClosed`), and a chosen splitting over it. The choice
+(`TauCeti.Algebra.isSplittingField_of_isSepClosed`), and the chosen splitting
+`TauCeti.Algebra.sepClosureSplitting` over it. The choice
 does not matter: two splittings over the same field differ by an automorphism of a matrix
 algebra, which is inner by Skolem-Noether, and the characteristic polynomial is invariant under
 conjugation. Twisting a splitting by a Galois automorphism `σ` gives another splitting, so the
@@ -58,7 +57,6 @@ unfolding the definition.
 
 ## Main results
 
-* `TauCeti.Algebra.sepClosureSplitting`: a chosen splitting of `A` over the separable closure.
 * `TauCeti.Algebra.reducedCharpoly`: the reduced characteristic polynomial.
 * `TauCeti.Algebra.map_reducedCharpoly`: for every field extension `L / K` and every splitting
   `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the reduced characteristic polynomial of `a` maps to the
@@ -156,12 +154,6 @@ section Def
 
 variable (K A : Type*) [Field K] [Ring A] [Algebra K A]
   [Algebra.IsCentral K A] [IsSimpleRing A] [FiniteDimensional K A]
-
-/-- A chosen splitting of `A` over the separable closure of `K`. -/
-noncomputable def sepClosureSplitting :
-    SeparableClosure K ⊗[K] A ≃ₐ[SeparableClosure K]
-      Matrix (Fin (deg K A)) (Fin (deg K A)) (SeparableClosure K) :=
-  (isSplittingField_of_isSepClosed K A (SeparableClosure K)).nonempty_algEquiv_matrix_deg.some
 
 private theorem exists_map_eq_charpoly_sepClosureSplitting (a : A) :
     ∃ p : K[X], p.map (algebraMap K (SeparableClosure K)) =
