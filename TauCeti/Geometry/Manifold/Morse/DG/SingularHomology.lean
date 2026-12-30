@@ -215,24 +215,19 @@ theorem cubicalChainModuleLof_unstableCochainMap_f_basis {n : ℕ} {i : ℤ}
 critical points in the region `M`, evaluated in a point. -/
 private theorem augmentedMatrix_barraudCorneaCocycle_eq_region
     (x y : criticalPointsIn 𝓘(ℝ, E) f univ) :
-    (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedMatrix (loopChainAugmentation Y y₀ R)
-        (Equiv.subtypeUnivEquiv mem_univ x) (Equiv.subtypeUnivEquiv mem_univ y) =
+    (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedMatrix (loopChainAugmentation Y y₀ R) x y =
       (hX.regionBarraudCorneaCocycle hf hdense isSublevelSaturated_univ hc
         (θ := .const _ PUnit.unit.{u + 1}) (fun _ ↦ rfl) S).augmentedMatrix
           (cubicalChainAugmentation (MooreLoopSpace PUnit.{u + 1} PUnit.unit) R) x y := by
   rw [augmentedMatrix_barraudCorneaCocycle_apply, TwistingCocycle.augmentedMatrix_apply,
     regionBarraudCorneaCocycle_m, cubicalChainAugmentation_cubicalChainSumMap]
-  -- The two sides differ only in the critical points `Equiv.subtypeUnivEquiv mem_univ x` and `↑x`,
-  -- equal by unfolding the equivalence. The trajectory spaces in the types of the chains depend on
-  -- them, so they are identified by `rfl` rather than by rewriting.
-  rfl
 
 include hf hdense in
 /-- The chain of an unstable manifold in `M` is the push-forward of its chain in the homotopy
 pullback over a point. -/
 private theorem unstableChain_eq_region [Countable ι] (h : hX.IsMorseSmale)
     (x : criticalPointsIn 𝓘(ℝ, E) f univ) :
-    hX.unstableChain hc Γ (Equiv.subtypeUnivEquiv mem_univ x) =
+    hX.unstableChain hc Γ x =
       cubicalChainModuleLinearMap R ((ContinuousMap.subtypeVal univ).comp
           (MoorePathPullback.proj (.const _ PUnit.unit.{u + 1}) PUnit.unit))
         ((hX.regionCellChainSystem hf hdense isSublevelSaturated_univ hc Γ).evaluatedChain
@@ -276,10 +271,10 @@ theorem quasiIso_unstableCochainMap_of_isRepresenting [Countable ι] (h : hX.IsM
       (MooreReplacement.Fiber (.id PUnit.{u + 1}) PUnit.unit) _ R)).hom _).1 hΨ
   let e := (MooreReplacement.pullbackIdHomotopyEquiv θ').trans
     (Homeomorph.Set.univ M).toHomotopyEquiv
+  have hlin := hX.linearCombination_evaluatedChain_regionCellEvaluation hf hdense
+    isSublevelSaturated_univ hc h (θ := θ') (fun _ ↦ rfl) Unit Γ
   have key := quasiIso_augmentedPairingCochainMap m
-    (hX.regionCellChainSystem hf hdense isSublevelSaturated_univ hc Γ).evaluatedChain_mem
-    (hX.linearCombination_evaluatedChain_regionCellEvaluation hf hdense isSublevelSaturated_univ hc
-      h (fun _ ↦ rfl) Unit Γ)
+    (hX.regionCellChainSystem hf hdense isSublevelSaturated_univ hc Γ).evaluatedChain_mem hlin
     (q := (ContinuousMap.subtypeVal univ).comp (MoorePathPullback.proj θ' PUnit.unit))
     (fun g y ↦ by simp) MooreReplacementPullback.appendFromMap_op_smul hΨ (g := e.toFun)
     e.quasiIso_normalizedCubicalChainComplex_map (fun x y ↦ by
@@ -293,18 +288,21 @@ theorem quasiIso_unstableCochainMap_of_isRepresenting [Countable ι] (h : hX.IsM
     (fun _ _ ↦ m.augmentedMatrix_degree _) (m.augmentedMatrix_mul_self _)
     (fun x ↦ cubicalChainModuleLinearMap_mem _
       ((hX.regionCellChainSystem hf hdense isSublevelSaturated_univ hc Γ).evaluatedChain_mem x))
-    (cubicalChainModuleDifferential_linearMap_eq_sum_augmentedMatrix_smul m
-      (hX.linearCombination_evaluatedChain_regionCellEvaluation hf hdense
-        isSublevelSaturated_univ hc h (fun _ ↦ rfl) Unit Γ) (fun g y ↦ by simp))
+    (cubicalChainModuleDifferential_linearMap_eq_sum_augmentedMatrix_smul m hlin
+      (fun g y ↦ by simp))
     (D' := (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedMatrix
       (loopChainAugmentation Y y₀ R))
     (fun _ _ ↦ (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedMatrix_degree _)
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedMatrix_mul_self _)
     (hX.unstableChain_mem hc Γ)
     (hX.cubicalChainModuleDifferential_unstableChain_eq_sum_augmentedMatrix hf hdense hθ hc Γ)
-    (Equiv.subtypeUnivEquiv mem_univ) (fun _ ↦ rfl)
-    (Matrix.ext (hX.augmentedMatrix_barraudCorneaCocycle_eq_region hf hdense hθ hc))
-    (hX.unstableChain_eq_region hf hdense hc Γ h)
+    (Equiv.subtypeUnivEquiv (p := (· ∈ criticalPointsIn 𝓘(ℝ, E) f univ)) fun x ↦ mem_univ x.val)
+    (fun _ ↦ by rw [Equiv.subtypeUnivEquiv_apply])
+    (Matrix.ext fun x y ↦ by
+      rw [Matrix.submatrix_apply, Equiv.subtypeUnivEquiv_apply, Equiv.subtypeUnivEquiv_apply,
+        hX.augmentedMatrix_barraudCorneaCocycle_eq_region hf hdense hθ hc])
+    (fun x ↦ (congrArg _ (Equiv.subtypeUnivEquiv_apply _ x)).trans
+      (hX.unstableChain_eq_region hf hdense hc Γ h x))
   rw [← hcomp] at key
   exact (quasiIso_iff_comp_left _ _).1 key
 
