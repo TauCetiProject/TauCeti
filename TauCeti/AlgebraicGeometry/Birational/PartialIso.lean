@@ -67,13 +67,24 @@ theorem toPartialMap_injective : Function.Injective (toPartialMap (X := X) (Y :=
   subst e'
   rfl
 
+/-- Over a base, representatives with the same source of the same rational map agree
+when the target is separated over that base. -/
+theorem IsOver.eq_of_source_eq_of_toRationalMap_eq [IsReduced X] {S : Scheme.{u}}
+    {sX : X ⟶ S} {sY : Y ⟶ S} [IsSeparated sY] {φ ψ : X.PartialIso Y}
+    (hφ : φ.IsOver sX sY) (hψ : ψ.IsOver sX sY) (hs : φ.source = ψ.source)
+    (h : φ.toRationalMap = ψ.toRationalMap) : φ = ψ := by
+  have : φ.toPartialMap.IsOver sX sY := ⟨(Category.assoc _ _ _).trans hφ⟩
+  have : ψ.toPartialMap.IsOver sX sY := ⟨(Category.assoc _ _ _).trans hψ⟩
+  apply toPartialMap_injective
+  exact (PartialMap.equiv_iff_of_domain_eq_of_isSeparated sX sY hs).mp
+    (PartialMap.toRationalMap_eq_iff.mp h)
+
 /-- Representatives with the same source of the same rational map agree. -/
 theorem eq_of_source_eq_of_toRationalMap_eq [IsReduced X] [Y.IsSeparated]
     {φ ψ : X.PartialIso Y} (hs : φ.source = ψ.source)
-    (h : φ.toRationalMap = ψ.toRationalMap) : φ = ψ := by
-  apply toPartialMap_injective
-  exact (PartialMap.equiv_iff_of_domain_eq_of_isSeparated (Limits.terminal.from X)
-    (Limits.terminal.from Y) hs).mp (PartialMap.toRationalMap_eq_iff.mp h)
+    (h : φ.toRationalMap = ψ.toRationalMap) : φ = ψ :=
+  IsOver.eq_of_source_eq_of_toRationalMap_eq (sX := Limits.terminal.from X)
+    (sY := Limits.terminal.from Y) (Limits.terminal.hom_ext _ _) (Limits.terminal.hom_ext _ _) hs h
 
 /-- The partial map of a partial isomorphism followed by that of its inverse is equivalent to the
 identity. -/

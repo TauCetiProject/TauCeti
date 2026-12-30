@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Birational.PartialIso
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
-import TauCeti.AlgebraicGeometry.Birational.OpenImmersion
-import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -18,8 +17,11 @@ For `X` reduced and `Y` separated, a rational map `f : X ⤏ Y` is an isomorphis
 `U` if it is defined on `U` and induces an open immersion `U ⟶ Y`. The open need not be dense.
 The morphism `h.hom` of `h : f.IsIsoOn U` has image `h.hom.opensRange`.
 
-Suppose also that `X` is separated. Given a partial isomorphism `φ` representing `f`, one can
-prescribe such an open `U` and enlarge the source of the representative to `U ⊔ φ.source`.
+Suppose the morphism on the domain of definition is separated. For separated `X`, this follows
+by applying `Scheme.IsSeparated.of_isSeparated` to `f.toPartialMap.domain.ι` and then using
+typeclass inference.
+Given a partial isomorphism `φ` representing `f`, one can prescribe such an open `U` and enlarge
+the source of the representative to `U ⊔ φ.source`.
 The target grows to the union of the original target and the image of `U`
 (`PartialIso.existsUnique_partialIso_source_eq_sup`). Thus a factorization preserving the source
 of the enlarged representative preserves the prescribed open at both ends.
@@ -98,11 +100,10 @@ theorem opensRange_hom_sup (h : f.IsIsoOn (U ⊔ V)) :
   exact TopologicalSpace.Opens.ext (Set.image_union _ _ _)
 
 /-- If `f` is an isomorphism on two opens, one dense, it is an isomorphism on their union
-when the source is separated. -/
-theorem sup_of_dense [X.IsSeparated] (h : f.IsIsoOn U) (h' : f.IsIsoOn V)
+when the morphism on the domain of definition is separated. -/
+theorem sup_of_dense [IsSeparated f.toPartialMap.hom] (h : f.IsIsoOn U) (h' : f.IsIsoOn V)
     (hd : Dense (V : Set X)) : f.IsIsoOn (U ⊔ V) := by
   let g := f.toPartialMap.hom
-  have := Scheme.IsSeparated.of_isSeparated f.toPartialMap.domain.ι
   have hi := Opens.isDominant_homOfLE hd (h'.le_domain.trans_eq f.toPartialMap_domain.symm)
   have := h'.isOpenImmersion
   have hd' := g.dense_preimage_isoLocus_of_isOpenImmersion_comp
@@ -147,9 +148,8 @@ has dense image. -/
 theorem isDominant_hom (h : f.IsIsoOn U) (hd : Dense (U : Set X)) : IsDominant h.hom := by
   have : IsDominant f.toPartialMap.hom := by
     rwa [← PartialMap.isDominant_toRationalMap_iff, toRationalMap_toPartialMap]
-  have := Opens.isDominant_homOfLE hd (h.le_domain.trans_eq f.toPartialMap_domain.symm)
-  rw [hom_def]
-  infer_instance
+  exact f.toPartialMap.isDominant_restrict_hom U hd
+    (h.le_domain.trans_eq f.toPartialMap_domain.symm)
 
 /-- A dominant rational map gives a partial isomorphism with any prescribed dense source
 on which the map is an isomorphism. -/
@@ -167,6 +167,13 @@ theorem partialIso_source (h : f.IsIsoOn U) (hd : Dense (U : Set X)) :
 @[simp]
 theorem partialIso_target (h : f.IsIsoOn U) (hd : Dense (U : Set X)) :
     (h.partialIso hd).target = h.hom.opensRange := (rfl)
+
+/-- The isomorphism is the one onto the open image, transported along the source
+and target equalities. -/
+theorem partialIso_iso (h : f.IsIsoOn U) (hd : Dense (U : Set X)) :
+    (h.partialIso hd).iso = X.isoOfEq (h.partialIso_source hd) ≪≫ h.hom.isoOpensRange ≪≫
+      Y.isoOfEq (h.partialIso_target hd).symm := by
+  simp [partialIso]
 
 /-- The underlying partial map is the restriction of the canonical representative. -/
 theorem toPartialMap_partialIso (h : f.IsIsoOn U) (hd : Dense (U : Set X)) :
@@ -186,7 +193,7 @@ end RationalMap.IsIsoOn
 
 namespace PartialIso
 
-variable [X.IsSeparated] (φ : X.PartialIso Y)
+variable (φ : X.PartialIso Y) [IsSeparated φ.toRationalMap.toPartialMap.hom]
 
 /-- **Enlarging a representative.** If the map is an isomorphism on `U`, there is a unique
 representative on the union of `U` and the original source. Its target is the union of the
