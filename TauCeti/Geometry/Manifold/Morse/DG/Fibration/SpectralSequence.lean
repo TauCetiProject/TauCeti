@@ -73,6 +73,8 @@ namespace TauCeti
 
 namespace IsAdaptedPseudoGradient.IsMorseSmale
 
+universe u
+
 /-- **The index spectral sequence of the DG Morse complex is the Serre spectral sequence from `E²`
 on.** Let `θ : M → Y` be a weak homotopy equivalence sending the critical points of the Morse
 function `f` to `y₀`, and `S` a chain system on the trajectory spaces extending to the Latour cells,
@@ -82,19 +84,19 @@ Moore-path replacement of `p` to the Serre spectral sequence of `p`, which is an
 every page `r ≥ 3`, that is from `E²` on. -/
 theorem exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-    [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type}
+    {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+    [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type u}
     [Countable ι] {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ}
     (hf : IsMorse 𝓘(ℝ, E) f)
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+    {Y : Type u} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
-    {k : Type} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+    {k : Type u} [CommRing k] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
       (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) k}
     (hS : hX.ExtendsToLatourCells hc S) (hθw : θ.IsWeakHomotopyEquivalence)
-    {Z : Type} [TopologicalSpace Z] {p : C(Z, Y)} (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
+    {Z : Type u} [TopologicalSpace Z] {p : C(Z, Y)} (hp : TopCat.serreFibrations (TopCat.ofHom p)) :
     ∃ φ : (hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence
         (fibrationLocalSystem k p y₀).differential (fibrationLocalSystem k p y₀).isDGRightModule ⟶
       (TopCat.ofHom p).arbitraryBaseSerreSpectralSequence k,

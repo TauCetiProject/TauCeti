@@ -44,7 +44,7 @@ The class modulo the tame image of the family given by `q` is multiplicative in 
 the linear functions of `q`, of `star q * (q * r)` and of `q * r`. We obtain a homomorphism from
 `Qˣ` to the cokernel of the tame symbols. Its target is commutative, so it is trivial on the
 elements of reduced norm one, which are products of commutators
-(`QuaternionAlgebra.mem_commutator_units_iff`).
+(`TauCeti.QuaternionAlgebra.mem_commutatorSet_of_normForm_eq_one`).
 
 ## Main results
 
@@ -581,8 +581,11 @@ private theorem mem_tameImage {w : ∀ P : Place k K, P.ResidueFieldˣ} (hw : {P
   -- hence `q` is a product of commutators, whose image in an abelian group is trivial
   have : IsMulCommutative ((∀ P : Place k K, P.ResidueFieldˣ) ⧸ tameImage k K) :=
     ⟨⟨fun x y ↦ Quotient.inductionOn₂ x y fun v v' ↦ congrArg _ (mul_comm v v')⟩⟩
+  have hD := (anisotropic_normForm_iff a 0 b).1
+    ((isDomain_iff_anisotropic_normForm a 0 b).1 inferInstance)
   have hq1 : h.toCokernel q = 1 :=
-    Group.Abelianization.commutator_le_ker h.toCokernel (mem_commutator_units_iff.2 hs)
+    Group.Abelianization.commutator_le_ker h.toCokernel <| commutator_eq_closure ℍ[k,a,b]ˣ ▸
+      Subgroup.subset_closure (mem_commutatorSet_of_normForm_eq_one hD hs)
   have hsmem : s ∈ tameImage k K := (QuotientGroup.eq_one_iff s).1 (hqs.symm.trans hq1)
   simpa using mul_mem hsmem (inv_mem hmem)
 

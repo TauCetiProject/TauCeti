@@ -5,71 +5,127 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Quaternion.NormForm
+public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.Commutator.Basic
-import TauCeti.Algebra.Quaternion.ReducedCharpoly
+public import TauCeti.Algebra.Quaternion.NormForm
+import TauCeti.Algebra.Quaternion.CentralSimple
+import TauCeti.Algebra.Quaternion.SpecialLinear
+import TauCeti.Algebra.Quaternion.SplittingCriterion
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
 
 /-!
-# The commutator subgroup of a quaternion division algebra
+# Quaternions of reduced norm one are products of commutators
 
-In a quaternion division algebra `D` over a field the commutator subgroup of `Dˣ` is the group of
-the elements of reduced norm one: the group `SK₁(D)` is trivial. An element `u ≠ -1` of norm one is
-`s (star s)⁻¹` for `s = 1 + u`, and `-1` is `s (star s)⁻¹` for `s = j`. The elements `s` and
-`star s` have the same reduced trace and norm, so they are conjugate, and `u` is a commutator.
+Let `K` be a field in which `2` is invertible, let `a, b ∈ Kˣ` and let `D = ℍ[K,a,b]`. The reduced
+norm `Dˣ → Kˣ` is a homomorphism to a commutative group, so it kills commutators. This file proves
+the converse: a unit of reduced norm one is a product of commutators. Hence every homomorphism from
+`Dˣ` to a commutative group is determined by, and factors through, the reduced norm; in particular
+every one-dimensional representation of `Dˣ` is `χ ∘ Nrd` for a character `χ` of the group of
+reduced norms.
+
+If `D` is a division algebra, a unit `x` of reduced norm one is a single commutator, and this needs
+no condition on the characteristic. By Hilbert's Theorem 90 for the quadratic algebra `K[x]` it is
+`(star y)⁻¹ * y` for some `y`, and `star y` is conjugate to `y`. If `D` is split, the statement is
+that `SL₂(K)` is the commutator subgroup of `GL₂(K)`, which holds for every field with more than two
+elements.
 
 ## Main results
 
-* `QuaternionAlgebra.mem_commutator_units_iff`: a unit of a quaternion division algebra lies in
-  the commutator subgroup exactly when its norm is one.
+* `TauCeti.QuaternionAlgebra.mem_commutatorSet_of_normForm_eq_one`: in a quaternion algebra in
+  which every nonzero element is invertible (for example a division algebra), every unit of reduced
+  norm one is a commutator.
+* `TauCeti.QuaternionAlgebra.ker_units_map_normFormMonoidHom`: the units of reduced norm one of
+  `ℍ[K,a,b]` form the commutator subgroup, for `2`, `a` and `b` invertible in the field `K`.
+* `TauCeti.QuaternionAlgebra.isAbelianization_units_map_normFormMonoidHom`: if every element of
+  `Kˣ` is a reduced norm, then the reduced norm exhibits `Kˣ` as the abelianization of `ℍ[K,a,b]ˣ`.
 
 ## References
 
-* R. Elman, N. Karpenko, A. Merkurjev, *The Algebraic and Geometric Theory of Quadratic Forms*,
-  AMS Colloquium Publications 56 (2008), Lemma 46.17.
+* P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology*, Cambridge University
+  Press (2006), §2.8.
+* H. Jacquet and R. P. Langlands, *Automorphic Forms on GL(2)*, Lecture Notes in Mathematics 114,
+  Springer (1970), §4.
 -/
 
 public section
 
 open scoped Quaternion commutatorElement
 
-namespace QuaternionAlgebra
+namespace TauCeti.QuaternionAlgebra
 
-variable {F : Type*} [Field F] {c₁ c₂ c₃ : F} [IsDomain ℍ[F,c₁,c₂,c₃]]
+open _root_.QuaternionAlgebra
 
-/-- A unit `u` with `u * star s = s` for some `s ≠ 0` lies in the commutator subgroup, since `s`
-and `star s` are conjugate. -/
-private theorem mem_commutator_of_mul_star_eq {u : ℍ[F,c₁,c₂,c₃]ˣ} {s : ℍ[F,c₁,c₂,c₃]}
-    (hs : s ≠ 0) (h : u * star s = s) : u ∈ commutator ℍ[F,c₁,c₂,c₃]ˣ := by
-  have hunit := (anisotropic_normForm_iff c₁ c₂ c₃).1
-    ((isDomain_iff_anisotropic_normForm c₁ c₂ c₃).1 inferInstance)
-  obtain ⟨t, rfl⟩ := hunit s hs
-  obtain ⟨t', ht'⟩ := hunit (star (t : ℍ[F,c₁,c₂,c₃])) (star_ne_zero.2 hs)
-  obtain ⟨c, hc⟩ := isConj_iff_reducedCharpoly_eq.2
-    (reducedCharpoly_star (t : ℍ[F,c₁,c₂,c₃]))
-  have hut : u * t' = t := Units.ext (by rw [Units.val_mul, ht', h])
-  have hct : c * t' = t * c := Units.ext (by rw [Units.val_mul, Units.val_mul, ht', hc.eq])
-  have hu : u = ⁅t, c⁻¹⁆ := by
-    rw [eq_mul_inv_of_mul_eq hut, eq_inv_mul_of_mul_eq hct, commutatorElement_def]
-    group
-  exact hu ▸ Subgroup.commutator_mem_commutator (Subgroup.mem_top t) (Subgroup.mem_top c⁻¹)
+section Division
 
-/-- **The commutator subgroup of a quaternion division algebra** consists of the elements of
-reduced norm one. -/
-theorem mem_commutator_units_iff {u : ℍ[F,c₁,c₂,c₃]ˣ} :
-    u ∈ commutator ℍ[F,c₁,c₂,c₃]ˣ ↔ normForm c₁ c₂ c₃ (u : ℍ[F,c₁,c₂,c₃]) = 1 := by
-  constructor
-  · intro hu
-    have := Group.Abelianization.commutator_le_ker (Units.map (normFormMonoidHom c₁ c₂ c₃)) hu
-    simpa [MonoidHom.mem_ker, Units.ext_iff] using this
-  · intro hu
-    have hu' : (u : ℍ[F,c₁,c₂,c₃]) * star (u : ℍ[F,c₁,c₂,c₃]) = 1 := by
-      rw [self_mul_star, hu, coe_one]
-    by_cases h : (1 + u : ℍ[F,c₁,c₂,c₃]) = 0
-    · refine mem_commutator_of_mul_star_eq (s := ⟨0, 0, 1, 0⟩) (fun h0 ↦ ?_) ?_
-      · simpa using congrArg imJ h0
-      · rw [← neg_eq_of_add_eq_zero_right h]
-        ext <;> simp
-    · refine mem_commutator_of_mul_star_eq h ?_
-      rw [star_add, star_one, mul_add, mul_one, hu', add_comm]
+variable {K : Type*} [CommRing K] {c₁ c₂ c₃ : K}
 
-end QuaternionAlgebra
+/-- **Norm-one quaternions are commutators.** In a quaternion algebra in which every nonzero element
+is invertible, a unit of reduced norm one is a commutator. -/
+theorem mem_commutatorSet_of_normForm_eq_one (hD : ∀ x : ℍ[K,c₁,c₂,c₃], x ≠ 0 → IsUnit x)
+    {x : ℍ[K,c₁,c₂,c₃]ˣ} (hx : normForm c₁ c₂ c₃ (x : ℍ[K,c₁,c₂,c₃]) = 1) :
+    x ∈ commutatorSet ℍ[K,c₁,c₂,c₃]ˣ := by
+  have : NoZeroDivisors ℍ[K,c₁,c₂,c₃] := ⟨fun {y z} hyz ↦ or_iff_not_imp_left.mpr fun hy ↦
+    (hD y hy).mul_right_eq_zero.mp hyz⟩
+  rcases eq_or_ne x 1 with rfl | hx1
+  · exact one_mem_commutatorSet _
+  have : Nontrivial K := not_subsingleton_iff_nontrivial.mp fun _ ↦ hx1 (Subsingleton.elim _ _)
+  obtain ⟨y, hy, hyx⟩ := exists_star_mul_eq hx
+  -- The `j`-square `c₃` is a unit, since `j` is.
+  have hc₃ : IsLeftRegular c₃ := by
+    have hj : IsUnit (⟨0, 0, 1, 0⟩ : ℍ[K,c₁,c₂,c₃]) := hD _ fun h ↦ by simpa using congrArg imJ h
+    rw [isUnit_iff_normForm_isUnit, normForm_apply_coordinates] at hj
+    exact (IsUnit.neg_iff c₃).mp (by simpa using hj) |>.isRegular.left
+  -- `star y` is not central, since otherwise it would be `y` and `x` would be `1`.
+  have hc : star y ∉ Subalgebra.center K ℍ[K,c₁,c₂,c₃] := fun hc ↦ hx1 <| Units.ext <| by
+    rw [← star_eq_self_of_mem_center hc₃ hc, star_star] at hyx
+    exact mul_left_cancel₀ hy (hyx.trans (mul_one y).symm)
+  obtain ⟨z, hz⟩ : ∃ z, star y * z - z * star y ≠ 0 := by
+    by_contra! h
+    exact hc (Subalgebra.mem_center_iff.mpr fun z ↦ (sub_eq_zero.mp (h z)).symm)
+  lift y to ℍ[K,c₁,c₂,c₃]ˣ using hD y hy
+  -- The commutator `w` of `star y` with `z` conjugates `y` to `star y`.
+  obtain ⟨w, hw⟩ := hD _ hz
+  have key : (w : ℍ[K,c₁,c₂,c₃]) * y = star (y : ℍ[K,c₁,c₂,c₃]) * w := by
+    rw [hw]
+    ext <;> simp <;> ring
+  refine ⟨w, y⁻¹, Units.ext <| mul_left_cancel₀ (star_ne_zero.mpr hy) (.trans ?_ hyx.symm)⟩
+  simp [commutatorElement_def, ← mul_assoc, ← key]
+
+end Division
+
+section Field
+
+variable {K : Type*} [Field K] [Invertible (2 : K)] (a b : Kˣ)
+
+/-- **The units of reduced norm one form the commutator subgroup** of `ℍ[K,a,b]ˣ`, whether the
+quaternion algebra is split or not. -/
+theorem ker_units_map_normFormMonoidHom :
+    (Units.map (normFormMonoidHom (a : K) 0 (b : K))).ker = commutator ℍ[K,(a : K),(b : K)]ˣ := by
+  refine le_antisymm (fun x hx ↦ ?_) (Group.Abelianization.commutator_le_ker _)
+  have hx1 := (mem_ker_units_map_normFormMonoidHom_iff _ _ _).mp hx
+  rcases forall_isUnit_or_nonempty_algEquiv_matrix a b with hD | ⟨⟨e⟩⟩
+  · exact commutator_eq_closure ℍ[K,(a : K),(b : K)]ˣ ▸
+      Subgroup.subset_closure (mem_commutatorSet_of_normForm_eq_one hD hx1)
+  · have h2 : (-1 : K) ≠ 1 := fun h ↦ Invertible.ne_zero (2 : K) (by linear_combination -h)
+    -- Transport the statement for `GL₂(K)` along the splitting `e`.
+    let E : ℍ[K,(a : K),(b : K)]ˣ ≃* Matrix.GeneralLinearGroup (Fin 2) K :=
+      Units.mapEquiv e.toMulEquiv
+    have hx2 : E x ∈ commutator (Matrix.GeneralLinearGroup (Fin 2) K) := by
+      rw [Matrix.GeneralLinearGroup.commutator_eq_ker_det (neg_ne_zero.mpr one_ne_zero) h2,
+        MonoidHom.mem_ker, Units.ext_iff, Matrix.GeneralLinearGroup.val_det_apply, Units.val_one,
+        Units.coe_mapEquiv]
+      exact (det_apply_eq_normForm_of_algEquiv_matrix e x).trans hx1
+    rwa [← map_commutator_of_surjective (f := E.toMonoidHom) E.surjective, Subgroup.mem_map_equiv,
+      E.symm_apply_apply] at hx2
+
+/-- If every element of `Kˣ` is a reduced norm, then **the reduced norm exhibits `Kˣ` as the
+abelianization of `ℍ[K,a,b]ˣ`**: every homomorphism from `ℍ[K,a,b]ˣ` to a commutative group is
+`χ ∘ Nrd` for a unique homomorphism `χ` on `Kˣ` (`Group.IsAbelianization.lift`). -/
+theorem isAbelianization_units_map_normFormMonoidHom
+    (h : (Units.map (normFormMonoidHom (a : K) 0 (b : K))).range = ⊤) :
+    Group.IsAbelianization (Units.map (normFormMonoidHom (a : K) 0 (b : K))) :=
+  ⟨MonoidHom.range_eq_top.mp h, ker_units_map_normFormMonoidHom a b⟩
+
+end Field
+
+end TauCeti.QuaternionAlgebra
