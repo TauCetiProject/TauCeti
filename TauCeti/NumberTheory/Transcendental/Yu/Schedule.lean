@@ -97,7 +97,7 @@ private theorem natCast_div_pow_add_one_sub_bounds {q : ℕ} (hq : 1 < q) (T J :
       (Nat.le_succ _)
   rw [Nat.cast_sub hle]
   push_cast
-  have h1 := Nat.cast_div_lt_cast_div_add_one (α := ℝ) T (q ^ J)
+  have h1 := Nat.cast_div_cast_lt_cast_div_add_one (α := ℝ) T (q ^ J)
   rw [Nat.cast_pow] at h1
   have h2 : ((T / q ^ (J + 1) : ℕ) : ℝ) ≤ (T / (q : ℝ) ^ J) / q := by
     rw [div_div, ← pow_succ]
@@ -163,7 +163,7 @@ private theorem stage_gain_le {q : ℕ} (hq : 1 < q) (S T J : ℕ) :
     rwa [Nat.cast_mul, Nat.cast_pow] at h
   -- `(q - 1) m ≥ G - (q - 1)`, since `N'_J / q < m + 1`.
   have hm : G - ((q : ℝ) - 1) ≤ ((q : ℝ) - 1) * m := by
-    have h := Nat.cast_div_lt_cast_div_add_one (α := ℝ) (q ^ J * S + 1) q
+    have h := Nat.cast_div_cast_lt_cast_div_add_one (α := ℝ) (q ^ J * S + 1) q
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_one] at h
     change _ < m + 1 at h
     have hG : G = ((q : ℝ) - 1) * (((q : ℝ) ^ J * S + 1) / q) - ((q : ℝ) - 1) / q := by
@@ -382,7 +382,7 @@ private theorem card_mul_lt_of_lt {ι : Type*} [Fintype ι] {q : ℕ} (hq : 1 < 
     push_cast
     rw [sum_div]
     exact sum_le_sum fun j _ ↦ natCast_div_pow_le (L j) q J₀
-  have hT₀ := Nat.cast_div_lt_cast_div_add_one (α := ℝ) T (q ^ J₀)
+  have hT₀ := Nat.cast_div_cast_lt_cast_div_add_one (α := ℝ) T (q ^ J₀)
   rw [Nat.cast_pow] at hT₀
   -- So the natural subtraction `T_{J₀} + 1 - ∑ j, ⌊L_j / q ^ J₀⌋` does not truncate.
   have hle : ∑ j, L j / q ^ J₀ ≤ T / q ^ J₀ + 1 := by

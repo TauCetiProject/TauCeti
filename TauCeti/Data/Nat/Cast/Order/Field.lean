@@ -22,8 +22,8 @@ A natural number `b < M`, cast into a linearly ordered field, satisfies
 (`Nat.cast_add_one_div_mem_Icc`).
 
 The field quotient `m / n` of natural numbers, in a linearly ordered semifield, exceeds the cast of
-the natural quotient `m / n` by less than one (`Nat.cast_div_lt_cast_div_add_one`), the strict
-companion of Mathlib's `Nat.cast_div_le`.
+the natural quotient `m / n` by less than one (`Nat.cast_div_cast_lt_cast_div_add_one`), the
+strict companion of Mathlib's `Nat.cast_div_le`.
 -/
 
 public section
@@ -68,7 +68,7 @@ lemma cast_add_one_div_mem_Icc {α : Type*} [Semifield α] [LinearOrder α] [IsS
 
 /-- The field quotient `m / n` of natural numbers is less than the cast of their natural quotient
 plus one, in a linearly ordered semifield. This is the strict companion of `Nat.cast_div_le`. -/
-lemma cast_div_lt_cast_div_add_one {α : Type*} [Semifield α] [LinearOrder α]
+lemma cast_div_cast_lt_cast_div_add_one {α : Type*} [Semifield α] [LinearOrder α]
     [IsStrictOrderedRing α] (m n : ℕ) : (m : α) / n < ((m / n : ℕ) : α) + 1 := by
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
