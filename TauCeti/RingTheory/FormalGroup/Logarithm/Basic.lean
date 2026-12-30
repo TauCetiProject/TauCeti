@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 
 import Mathlib.RingTheory.PowerSeries.WellKnown
-import TauCeti.RingTheory.MvPowerSeries.InverseFunction
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Primitive
 import TauCeti.RingTheory.PowerSeries.Subst.Inv
@@ -585,11 +584,12 @@ theorem subst_X_add_X_exp_eq_subst_iff (G : MvPowerSeries (Fin 2) R) :
   have hexp := HasSubst.toMvPowerSeries (σ := Fin 2) F.constantCoeff_exp
   have hlog := HasSubst.toMvPowerSeries (σ := Fin 2) F.constantCoeff_log
   -- substituting `log_F` in each variable undoes substituting `exp_F`
-  have hcancel (i : Fin 2) : substAlgHom (R := R) hlog (F.exp.toMvPowerSeries i) = X i := by
-    rw [coe_substAlgHom, PowerSeries.subst_toMvPowerSeries_toMvPowerSeries F.constantCoeff_log,
-      F.subst_log_exp, PowerSeries.toMvPowerSeries_X]
+  have hcancel (i : Fin 2) :
+      (F.exp.toMvPowerSeries i).subst (fun j ↦ F.log.toMvPowerSeries j) = X i := by
+    rw [PowerSeries.subst_toMvPowerSeries_toMvPowerSeries F.constantCoeff_log, F.subst_log_exp,
+      PowerSeries.toMvPowerSeries_X]
   rw [hF, eq_comm, ← coe_substAlgHom hexp]
-  exact (substAlgHom_injective_of_substAlgHom_apply_eq_X hexp hlog hcancel).eq_iff
+  exact (substAlgHom_injective_of_subst_eq_X hexp hlog hcancel).eq_iff
 
 @[simp]
 theorem logIso_toHom : F.logIso.toHom = F.logHom := by
