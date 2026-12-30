@@ -60,6 +60,10 @@ a continuous extension of this derivative to the triangle.
   equation satisfies the second.
 * `TauCeti.volterra_resolvent_solution`: the function `g + ∫₀ R(·, s) g(s) ds` is continuous and
   solves the Volterra equation.
+* `TauCeti.intervalIntegrable_integral_volterra_mul`: the Volterra integral of an integrable
+  function is integrable.
+* `TauCeti.integral_volterra_resolvent_mul_sub_integral`: applying the resolvent to `u - K u`
+  gives `K u`, for integrable `u`.
 * `TauCeti.volterra_existsUnique_solution`: unique solvability of the Volterra equation, with
   the solution given by the resolvent kernel.
 * `TauCeti.eqOn_zero_of_eq_integral_volterra`: a continuous solution on `[a, T]` of the
@@ -607,6 +611,80 @@ theorem volterra_resolvent_solution {T : ℝ} {K R : ℝ → ℝ → ℝ}
   have hsT : s ∈ Icc 0 T := ⟨hs.1, hs.2.trans ht.2⟩
   simp only [volterraExtend_eq (⟨hs.1, hs.2, ht.2⟩ : (t, s) ∈ volterraTriangle T), hgeq s hsT,
     hI s hsT]
+
+/-- A continuous function on the plane times a function `u` of the second variable, with `u`
+integrable on `[0, t]`, is integrable on the square `[0, t]²`. -/
+private theorem integrableOn_continuous_mul_snd {F : ℝ × ℝ → ℝ} (hF : Continuous F) {t : ℝ}
+    {u : ℝ → ℝ} (hu : IntervalIntegrable u volume 0 t) :
+    IntegrableOn (fun p ↦ F p * u p.2) (uIcc 0 t ×ˢ uIcc 0 t) := by
+  have : IsFiniteMeasure (volume.restrict (uIcc 0 t)) :=
+    isFiniteMeasure_restrict.2 isCompact_uIcc.measure_lt_top.ne
+  refine IntegrableOn.continuousOn_mul hF.continuousOn ?_ (isCompact_uIcc.prod isCompact_uIcc)
+  rw [IntegrableOn, Measure.volume_eq_prod, ← Measure.prod_restrict]
+  exact ((intervalIntegrable_iff' (by finiteness)).1 hu).comp_snd _
+
+/-- If `K` is continuous on the triangle and `u` is integrable on `[0, t]` for a `t ∈ [0, T]`, then
+so is the Volterra integral `s ↦ ∫₀ˢ K(s, v) u(v) dv`. -/
+theorem intervalIntegrable_integral_volterra_mul {T : ℝ} {K : ℝ → ℝ → ℝ}
+    (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T)) {t : ℝ} (ht : t ∈ Icc 0 T)
+    {u : ℝ → ℝ} (hu : IntervalIntegrable u volume 0 t) :
+    IntervalIntegrable (fun s ↦ ∫ v in (0 : ℝ)..s, K s v * u v) volume 0 t := by
+  refine (intervalIntegral.intervalIntegrable_integral_triangle
+    (g := fun s v ↦ volterraExtend T K s v * u v) (integrableOn_continuous_mul_snd
+      (continuous_volterraExtend (ht.1.trans ht.2) hK) hu)).congr fun s hs ↦ ?_
+  rw [uIoc_of_le ht.1] at hs
+  refine intervalIntegral.integral_congr fun v hv ↦ ?_
+  rw [uIcc_of_le hs.1.le] at hv
+  simp only [volterraExtend_eq (⟨hv.1, hv.2, hs.2.trans ht.2⟩ : (s, v) ∈ volterraTriangle T)]
+
+/-- **The resolvent applied to `u - K u`.** Let `K` and `R` be continuous on the triangle, with `R`
+satisfying the first resolvent equation. If `u` is integrable on `[0, t]` for a `t ∈ [0, T]`, then
+`∫₀ᵗ R(t, s) (u(s) - ∫₀ˢ K(s, v) u(v) dv) ds = ∫₀ᵗ K(t, s) u(s) ds`. The function `u` need not be
+continuous; for instance it can be the error of a discontinuous approximate solution. -/
+theorem integral_volterra_resolvent_mul_sub_integral {T : ℝ} {K R : ℝ → ℝ → ℝ}
+    (hK : ContinuousOn (Function.uncurry K) (volterraTriangle T))
+    (hR : ContinuousOn (Function.uncurry R) (volterraTriangle T))
+    (hRK : ∀ p ∈ volterraTriangle T, R p.1 p.2 = K p.1 p.2 + ∫ v in p.2..p.1, K p.1 v * R v p.2)
+    {t : ℝ} (ht : t ∈ Icc 0 T) {u : ℝ → ℝ} (hu : IntervalIntegrable u volume 0 t) :
+    ∫ s in (0 : ℝ)..t, R t s * (u s - ∫ v in (0 : ℝ)..s, K s v * u v) =
+      ∫ s in (0 : ℝ)..t, K t s * u s := by
+  have hT := ht.1.trans ht.2
+  have hH := continuous_volterraExtend hT hK
+  have hQ := continuous_volterraExtend hT hR
+  have hmem {s v : ℝ} (hs : s ∈ Icc 0 t) (hv : v ∈ Icc 0 s) : (s, v) ∈ volterraTriangle T :=
+    ⟨hv.1, hv.2, hs.2.trans ht.2⟩
+  have hrow (s : ℝ) (hs : s ∈ Icc 0 t) : (t, s) ∈ volterraTriangle T :=
+    hmem (right_mem_Icc.2 ht.1) hs
+  have hRt : ContinuousOn (R t) (uIcc 0 t) := by
+    rw [uIcc_of_le ht.1]
+    exact hR.comp (f := fun s ↦ (t, s)) (by fun_prop) hrow
+  have hprod := ((continuous_volterraProd hQ hH).uncurry_left t).continuousOn (s := uIcc 0 t)
+  simp only [mul_sub]
+  rw [intervalIntegral.integral_sub (hu.continuousOn_mul hRt)
+    ((intervalIntegrable_integral_volterra_mul hK ht hu).continuousOn_mul hRt)]
+  -- Fubini's theorem on the triangle turns the double integral into `∫₀ᵗ (R ⋆ K)(t, v) u(v) dv`.
+  have hswap : ∫ s in (0 : ℝ)..t, R t s * ∫ v in (0 : ℝ)..s, K s v * u v =
+      ∫ v in (0 : ℝ)..t, volterraProd (volterraExtend T R) (volterraExtend T K) t v * u v := by
+    have h := intervalIntegral.integral_integral_swap_triangle (c := 0) (d := t)
+      (g := fun s v ↦ volterraExtend T R t s * volterraExtend T K s v * u v)
+      (integrableOn_continuous_mul_snd (F := fun p ↦ volterraExtend T R t p.1 *
+        volterraExtend T K p.1 p.2) (((hQ.uncurry_left t).comp continuous_fst).mul hH) hu)
+    simp only [volterraProd, ← intervalIntegral.integral_mul_const]
+    rw [← h]
+    refine intervalIntegral.integral_congr fun s hs ↦ ?_
+    rw [uIcc_of_le ht.1] at hs
+    simp only [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun v hv ↦ ?_
+    rw [uIcc_of_le hs.1] at hv
+    simp only [volterraExtend_eq (hrow s hs), volterraExtend_eq (hmem hs hv), mul_assoc]
+  rw [hswap, ← intervalIntegral.integral_sub (hu.continuousOn_mul hRt)
+    (hu.continuousOn_mul hprod)]
+  refine intervalIntegral.integral_congr fun v hv ↦ ?_
+  rw [uIcc_of_le ht.1] at hv
+  have h := volterra_resolvent_eq_integral_mul hK hR hRK (hrow v hv)
+  simp only at h ⊢
+  rw [volterraProd_congr (fun q hq ↦ volterraExtend_eq hq) (fun q hq ↦ volterraExtend_eq hq)
+    (hrow v hv), ← sub_mul, h, volterraProd, add_sub_cancel_right]
 
 /-- **Unique solvability by the resolvent.** Let `K` and `R` be continuous on the triangle, with
 `R` satisfying the first resolvent equation. For every `g` continuous on `[0, T]` the Volterra

@@ -28,6 +28,8 @@ As a consequence, the second primitive `θ(t) = ∫_t^d (s - t) g(s) ds` of `g` 
 * `MeasureTheory.setIntegral_indicator_fst_le` and `MeasureTheory.setIntegral_indicator_snd_lt`:
   integrals over slices of the two triangles `s ≤ t` and `t < s` in `(a, b)²`.
 * `intervalIntegral.integral_integral_swap_triangle`: Fubini's theorem on a triangle.
+* `intervalIntegral.intervalIntegrable_integral_triangle`: the inner integral of a double integral
+  over a triangle is integrable.
 * `TauCeti.integrableOn_Icc_prod_Icc_of_norm_le_mul`: a pairing `Θ (y s) (z t)` bounded by
   `m (y s) ‖z t‖`, with `m ∘ y` integrable and `z` continuous, is integrable on the square, as
   Fubini's theorem on a triangle requires; `TauCeti.integrableOn_Icc_of_norm_le_mul` is the same
@@ -134,6 +136,35 @@ theorem integral_integral_swap_triangle {g : ℝ → ℝ → E} {c d : ℝ}
           (integral_integral_swap_triangle_of_le (g := fun v w ↦ g w v) h hg.swap).symm
       _ = ∫ w in c..d, ∫ v in w..d, g v w :=
           integral_integral_symm (fun w v ↦ g v w) d c
+
+/-- If `g` is integrable on the square with side the interval between `c` and `d`, then the inner
+integral `v ↦ ∫ w in c..v, g v w` of the double integral over a triangle in
+`intervalIntegral.integral_integral_swap_triangle` is integrable between `c` and `d`. -/
+theorem intervalIntegrable_integral_triangle {g : ℝ → ℝ → E} {c d : ℝ}
+    (hg : IntegrableOn (Function.uncurry g) (uIcc c d ×ˢ uIcc c d)) :
+    IntervalIntegrable (fun v ↦ ∫ w in c..v, g v w) volume c d := by
+  have hg' : Integrable (Function.uncurry g)
+      ((volume.restrict (uIoc c d)).prod (volume.restrict (uIoc c d))) := by
+    rw [Measure.prod_restrict, ← Measure.volume_eq_prod]
+    exact hg.mono_set (prod_mono uIoc_subset_uIcc uIoc_subset_uIcc)
+  rw [intervalIntegrable_iff]
+  rcases le_total c d with h | h
+  · refine IntegrableOn.congr_fun (hg'.indicator
+      (measurableSet_le measurable_snd measurable_fst)).integral_prod_left (fun v hv ↦ ?_)
+      measurableSet_uIoc
+    rw [uIoc_of_le h] at hv ⊢
+    simp only [integral_eq_integral_indicator_le hv.1.le hv.2, indicator_apply, mem_Iic,
+      mem_ofPred_eq, Function.uncurry_apply_pair]
+  · refine IntegrableOn.congr_fun (hg'.indicator
+      (measurableSet_lt measurable_fst measurable_snd)).integral_prod_left.neg (fun v hv ↦ ?_)
+      measurableSet_uIoc
+    rw [uIoc_of_ge h] at hv ⊢
+    have hset : Ioi v ∩ Ioc d c = Ioc v c := by
+      rw [inter_comm, Ioc_inter_Ioi, sup_eq_right.2 hv.1.le]
+    simp only [Pi.neg_apply]
+    rw [integral_of_ge hv.2, ← hset, ← Measure.restrict_restrict measurableSet_Ioi,
+      ← MeasureTheory.integral_indicator measurableSet_Ioi]
+    simp only [indicator_apply, mem_Ioi, mem_ofPred_eq, Function.uncurry_apply_pair]
 
 end intervalIntegral
 

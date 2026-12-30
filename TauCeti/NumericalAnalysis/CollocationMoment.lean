@@ -36,12 +36,12 @@ approximating a function `F` of class `C^(m + κ)` on `[a, b]` by a polynomial o
 than `m + κ`, and correcting that polynomial by its interpolant at the collocation points, which
 is small because `F` vanishes there, gives
 `|∫ₐᵇ F| ≤ (1 + m Λ) M (b - a)^(m + κ + 1) / (m + κ)!`, where `M` bounds `|F^(m + κ)|` on `[a, b]`
-and `Λ` is the Lebesgue constant of the parameters on `[0, 1]`. This per-cell bound is meant for
-the nodal superconvergence estimate, which this file does not prove: there the error of the
-iterated collocation solution at a mesh point is the integral of a function that vanishes at the
-collocation points of every cell of a mesh of width `h`, and if its derivative of order `m + κ`
-is bounded on each cell uniformly in `h`, summing the bound over the `O(1 / h)` cells gives
-`O(h^(m + κ))`.
+and `Λ` is the Lebesgue constant of the parameters on `[0, 1]`. This per-cell bound gives the
+nodal superconvergence of Volterra collocation (`TauCeti.volterraCollocation_nodal_error_le`): the
+error of the iterated collocation solution at a mesh point is the integral of a function that
+vanishes at the collocation points of every cell of a mesh of width at most `h`. That function has
+polynomial approximations of order `m + κ` on the cells, uniformly in the mesh, and summing the
+bounds, each `O(h^(m + κ))` times the width of the cell, gives `O(h^(m + κ))`.
 
 ## Main definitions
 

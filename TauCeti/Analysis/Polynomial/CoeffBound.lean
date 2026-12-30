@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.Topology.Algebra.Polynomial
 public import TauCeti.Analysis.Polynomial.L1Norm
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
-# Coefficient bounds in terms of root bounds
+# Coefficient bounds in terms of roots or of values at nodes
 
 Mathlib's `Polynomial.coeff_le_of_roots_le` bounds every coefficient of a monic polynomial by
 `B ^ (p.natDegree - i)` times a binomial coefficient, where `B` bounds all its roots. This file
@@ -28,6 +30,10 @@ the number of factors; in particular it moves by less than `1 / 4` once
 `4 h (2 + M) ^ (h - 1) δ < 1`. These are the estimates used to recover a polynomial with integer
 coefficients, such as a Hilbert class polynomial, from sufficiently precise approximations to
 its roots.
+
+A polynomial of degree less than the number of distinct nodes `vᵢ` is also controlled by its values
+at the scaled nodes `h vᵢ`: these bound its `k`-th coefficient times `‖h‖ ^ k`, with a constant
+that does not depend on `h`.
 
 The recovery step itself is the last part of the file. An integer polynomial is determined by
 real intervals around its coefficients that each contain a single integer, and two integer
@@ -49,6 +55,9 @@ polynomial whose coefficients lie within `3 / 4` of those of the approximate pro
   changes each coefficient by at most `h δ (1 + M + δ) ^ (h - 1)`.
 * `Polynomial.norm_coeff_prod_X_sub_C_sub_prod_X_sub_C_lt_one_div_four`: the perturbation is
   below `1 / 4` once `4 h (2 + M) ^ (h - 1) δ < 1`.
+* `Polynomial.norm_coeff_mul_pow_le_of_norm_eval_mul_le`: the `k`-th coefficient times `‖h‖ ^ k`
+  is at most `∑ᵢ ‖[X^k] ℓᵢ‖` times a bound for the values at the points `h vᵢ`, where `ℓᵢ` are the
+  Lagrange basis polynomials of the nodes `v`.
 * `Polynomial.eq_of_coeff_mem_Icc`: an integer polynomial is the one whose coefficients are the
   unique integers in real intervals containing its coefficients.
 * `Polynomial.eq_of_norm_coeff_sub_add_norm_coeff_sub_lt_one`: two integer polynomials whose
@@ -70,6 +79,25 @@ open Polynomial
 namespace Polynomial
 
 variable {K : Type*} [NormedField K]
+
+/-- **Coefficients from values at scaled nodes.** Let `v i`, `i ∈ s`, be distinct nodes and let `p`
+have degree less than their number. If `‖p (h * v i)‖ ≤ ε` at every node, then
+`‖p.coeff k‖ * ‖h‖ ^ k ≤ (∑ᵢ ‖[X^k] ℓᵢ‖) * ε`, where `ℓᵢ` are the Lagrange basis polynomials of the
+nodes `v`. The factor in front of `ε` does not depend on `h`. -/
+theorem norm_coeff_mul_pow_le_of_norm_eval_mul_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
+    {v : ι → K} (hv : Set.InjOn v s) {p : K[X]} (hp : p.degree < s.card) {h : K} {ε : ℝ}
+    (hε : ∀ i ∈ s, ‖p.eval (h * v i)‖ ≤ ε) (k : ℕ) :
+    ‖p.coeff k‖ * ‖h‖ ^ k ≤ (∑ i ∈ s, ‖(Lagrange.basis s v i).coeff k‖) * ε := by
+  have hdeg : (p.comp (C h * X)).degree < s.card := by
+    rcases eq_or_ne h 0 with rfl | hh
+    · rcases s.eq_empty_or_nonempty with rfl | hs
+      · simp_all
+      · simpa using degree_C_le.trans_lt (by exact_mod_cast hs.card_pos)
+    · rwa [degree_comp (by rw [degree_C_mul_X hh]; exact one_pos), degree_C_mul_X hh, mul_one]
+  rw [← norm_pow, ← norm_mul, ← comp_C_mul_X_coeff, ← Lagrange.sum_coeff_basis_mul_eval hv hdeg,
+    Finset.sum_mul]
+  refine norm_sum_le_of_le s fun i hi ↦ (norm_mul_le _ _).trans ?_
+  exact mul_le_mul_of_nonneg_left (by simpa using hε i hi) (norm_nonneg _)
 
 /-- **The constant coefficient against a distinguished root.** A monic polynomial `p` that splits
 over a normed field, all of whose roots are bounded by `B`, has constant coefficient at most
