@@ -20,7 +20,7 @@ conjugation, through its conjugation copy `ConjAct G`
 (`TauCeti.Lie.contMDiffSMul_conjAct_homRegularLocus`). The centre `Z(G)` acts trivially and the
 stabilizer of `ρ` in `G ⧸ Z(G)` is the finite group `C(ρ) / Z(G)`, where `C(ρ)` is the centralizer
 of the image of `ρ`. The quotient is open in the space `Hom(Γ, G) / G` of all conjugacy classes
-(`TauCeti.Lie.isOpenEmbedding_homRegularLocusToConjugacyClass`), and this file proves that it is an
+(`TauCeti.Lie.isOpenEmbedding_toConjugacyClass_homRegularLocus`), and this file proves that it is an
 orbifold.
 
 * Near the class of `ρ` the quotient is modelled on the quotient of a neighbourhood of `0` in a
@@ -125,8 +125,8 @@ theorem exists_orbifoldChart_homRegularLocus (ρ : homRegularLocus I G Γ) :
     rw [ContRepresentation.restrict_apply_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
     refine ⟨h₁, (congrArg Subtype.val h₂).trans ?_⟩
     rw [coe_homRegularLocusStabilizerEquiv_mk, quotientKerToPermHom_mk_smul, SubMulAction.val_smul]
-  · simpa only [Function.comp_def, homRegularLocusToConjugacyClass_mk] using
-      isOpenEmbedding_homRegularLocusToConjugacyClass.isOpenMap.comp hopen
+  · simpa only [Function.comp_def, SubMulAction.toConjugacyClass_mk] using
+      isOpenEmbedding_toConjugacyClass_homRegularLocus.isOpenMap.comp hopen
   · have h := hiff (QuotientGroup.mk (ConjAct.toConjAct k)) v hv w hw
     rw [quotientKerToPermHom_mk_smul, Subtype.ext_iff, SubMulAction.val_smul] at h
     simp only [ContRepresentation.restrict_apply_apply, MulEquiv.toMonoidHom_eq_coe,

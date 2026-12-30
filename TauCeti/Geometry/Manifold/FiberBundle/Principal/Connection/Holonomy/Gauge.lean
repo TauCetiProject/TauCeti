@@ -11,10 +11,9 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.IneffectiveK
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
-import TauCeti.Geometry.Lie.Subgroup.Center
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Finite
 
 /-!
 # Gauge covariance of the holonomy of flat connections and the holonomy of the flat moduli
@@ -93,9 +92,9 @@ an element commuting with the `C²` holonomies is the value at `x₀` of a gauge
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`), the
 stabilizer of that representation under conjugation. The holonomy maps thus match the stabilizers
 of the two sides, including those of the reducible connections. For a connected structure group
-and a base of positive dimension, the gauge transformations acting trivially on all connections
-form the group `I_P` of the constant central ones, so this identification descends to an
-isomorphism of `Stab(A) / I_P` with `C(ρ) / Z(G)`, where `C(ρ)` is the centralizer of the image
+and a σ-compact base of positive dimension, the gauge transformations acting trivially on all
+connections form the group `I_P` of the constant central ones, so this identification descends to
+an isomorphism of `Stab(A) / I_P` with `C(ρ) / Z(G)`, where `C(ρ)` is the centralizer of the image
 of the holonomy `ρ` (`TauCeti.PrincipalBundle.residualStabilizerEquiv`). If the flat bundle of a
 representation receives a smooth equivariant fibre-preserving map from the given bundle, then the
 representation lies in the image of the framed holonomy map at every point that the map sends to
@@ -118,9 +117,9 @@ holonomy maps is proved in
   stabilizer identification under the completeness and base hypotheses above.
 * `TauCeti.PrincipalBundle.gaugeStabilizerEquivCentralizerRangeFlatHolonomy`: the same
   identification for a flat connection form over a connected finite-dimensional base.
-* `TauCeti.PrincipalBundle.residualStabilizerEquiv`: for a connected structure group and a base of
-  positive dimension, the induced isomorphism of the stabilizer modulo the ineffective kernel of the
-  gauge action with the centralizer of the holonomy modulo the centre of `G`.
+* `TauCeti.PrincipalBundle.residualStabilizerEquiv`: for a connected structure group and a σ-compact
+  base of positive dimension, the induced isomorphism of the stabilizer modulo the ineffective
+  kernel of the gauge action with the centralizer of the holonomy modulo the centre of `G`.
 
 ## Main results
 
@@ -679,12 +678,12 @@ theorem gaugeStabilizerEquivCentralizerRangeFlatHolonomy_symm_apply_apply
   rw [← coe_gaugeStabilizerEquivCentralizerRangeFlatHolonomy_apply hβ hx₀ A,
     MulEquiv.apply_symm_apply]
 
-variable [Nontrivial EB] [PreconnectedSpace G] [T2Space B]
+variable [Nontrivial EB] [PreconnectedSpace G] [T2Space B] [SigmaCompactSpace B]
 
 /-- **The residual stabilizer of a flat connection is that of its holonomy**: for a connected
-structure group and a base of positive dimension, evaluation at `x₀` identifies `Stab(A) / I_P`,
-where `I_P` is the ineffective kernel of the gauge action, with `C(ρ) / Z(G)`, where `C(ρ)` is the
-centralizer of the image of the holonomy `ρ` of `A` at `x₀`. -/
+structure group and a σ-compact base of positive dimension, evaluation at `x₀` identifies
+`Stab(A) / I_P`, where `I_P` is the ineffective kernel of the gauge action, with `C(ρ) / Z(G)`,
+where `C(ρ)` is the centralizer of the image of the holonomy `ρ` of `A` at `x₀`. -/
 def residualStabilizerEquiv :
     gaugeStabilizer (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) ⧸
         (gaugeIneffectiveKernel G P IB IG).subgroupOf (gaugeStabilizer _) ≃*
@@ -697,24 +696,12 @@ def residualStabilizerEquiv :
       Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
       coe_gaugeStabilizerEquivCentralizerRangeFlatHolonomy_apply]
     have hA := ((mem_flatConnectionForms_iff hβ).1 A.property).1
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · -- `u` fixes `A` and its translates, so `Ad (u x₀)⁻¹` is the identity and `u x₀` is central.
-      have : T2Space G := IG.t2Space_of_lieGroup ∞
-      have hc := (Lie.adjointContinuousLinearMap_eq_id_iff_mem_centralizer_connectedComponent_one
-        _).1 <| ContinuousLinearMap.ext <|
-          adjointContinuousLinearMap_inv_apply_eq_self_of_mpullback_gaugeMap_eq_self hA
-            (u : gaugeGroup G P IB IG).property (fun a ha ↦ mem_gaugeIneffectiveKernel_iff.1 h _
-              (hA.add_isAdTensorialForm (mem_adTensorialForms.1 ha))) x₀
-      rw [PreconnectedSpace.connectedComponent_eq_univ, Subgroup.centralizer_univ] at hc
-      exact inv_mem_iff.1 hc
-    · -- The locally constant gauge function with value `u x₀` is in `I_P`, so it fixes `A`, and
-      -- elements of the stabilizer of `A` are determined by their value at `x₀`.
-      have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
-      obtain ⟨v, hv, hlc, hvx⟩ := exists_mem_gaugeGroup_isLocallyConstant_apply_eq (IB := IB)
-        (IG := IG) (P := P) (Subgroup.center_le_centralizer (componentStabilizer G x₀ : Set G) h)
-      have hvK := mem_gaugeIneffectiveKernel_of_isLocallyConstant (u := ⟨v, hv⟩) hlc
-      exact hA.eq_of_mem_gaugeStabilizer_of_apply_eq (gaugeIneffectiveKernel_le_gaugeStabilizer hA
-        hvK) u.property hvx ▸ hvK)
+    have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
+    refine ⟨fun h ↦ ?_, fun h ↦
+      (hA.mem_gaugeIneffectiveKernel_iff_apply_mem_centralizer u.property x₀).2
+        (Subgroup.center_le_centralizer _ h)⟩
+    obtain ⟨c, hc, hu⟩ := mem_gaugeIneffectiveKernel_iff_exists_mem_center.1 h
+    rwa [hu])
 
 /-- The class of `u` in the residual stabilizer corresponds to the class of `u(x₀)`. -/
 @[simp]

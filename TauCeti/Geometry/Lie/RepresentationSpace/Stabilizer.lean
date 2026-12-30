@@ -8,8 +8,7 @@ module
 public import TauCeti.Geometry.Lie.RepresentationSpace.RegularLocus
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 public import TauCeti.GroupTheory.GroupAction.Effective
-public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+public import TauCeti.Topology.Algebra.PointwiseTopology.ConjugacyClass
 import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Lie.Subgroup.FiniteIndex
@@ -17,7 +16,6 @@ import TauCeti.GroupTheory.GroupAction.ConjAct.HomCentralizer
 import TauCeti.GroupTheory.GroupAction.ConjAct.HomStabilizer
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.Topology.Algebra.Group.Subgroup
-import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Conjugation on the regular locus of a space of representations
@@ -42,8 +40,6 @@ the diagonal matrices of `SO(3)`, a Klein four-group, it is that Klein four-grou
 
 ## Main definitions
 
-* `TauCeti.Lie.homRegularLocusToConjugacyClass`: the map from the orbit space of the regular locus
-  under conjugation to the space of all conjugacy classes of homomorphisms.
 * `TauCeti.Lie.homRegularLocusStabilizerEquiv`: the stabilizer of `ρ` in the group acting
   faithfully is `C(ρ) / Z(G)`.
 
@@ -51,8 +47,8 @@ the diagonal matrices of `SO(3)`, a Klein four-group, it is that Klein four-grou
 
 * `TauCeti.Lie.finite_centralizer_quotient_center_iff`: for a compact connected group, `ρ` is in
   the regular locus exactly when `C(ρ) / Z(G)` is finite.
-* `TauCeti.Lie.isOpenEmbedding_homRegularLocusToConjugacyClass`: the orbit space of the regular
-  locus is open in the space of all conjugacy classes.
+* `TauCeti.Lie.isOpenEmbedding_toConjugacyClass_homRegularLocus`: the orbit space of the regular
+  locus is open in the space of all conjugacy classes, by the map `SubMulAction.toConjugacyClass`.
 * `TauCeti.Lie.ker_toPermHom_homRegularLocus`: the kernel of the action is the centre.
 * `TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_ker_toPermHom_homRegularLocus`: the dimension of the
   kernel is that of the centre of the Lie algebra.
@@ -127,55 +123,12 @@ theorem finite_centralizer_quotient_center_iff [CompactSpace G] [PreconnectedSpa
 
 /-! ### The action by conjugation -/
 
-variable (I G Γ) in
-/-- The map from the orbit space of the regular locus under conjugation to the space of conjugacy
-classes of homomorphisms `Γ →* G`. -/
-def homRegularLocusToConjugacyClass :
-    orbitRel.Quotient (ConjAct G) (homRegularLocus I G Γ) → MonoidHom.ConjugacyClass Γ G :=
-  (homRegularLocus I G Γ).subtype.orbitRelQuotientMap
-
-/-- The map to the conjugacy classes sends the orbit of `ρ` to the conjugacy class of `ρ`. -/
-@[simp]
-theorem homRegularLocusToConjugacyClass_mk (ρ : homRegularLocus I G Γ) :
-    homRegularLocusToConjugacyClass I G Γ (Quotient.mk _ ρ) = ρ.val.conjugacyClass :=
-  ((homRegularLocus I G Γ).subtype.orbitRelQuotientMap_mk ρ).trans
-    (MonoidHom.quotient_mk_eq_conjugacyClass _)
-
-/-- The map from the orbit space of the regular locus to the space of conjugacy classes is
-injective. It is an open embedding, by
-`TauCeti.Lie.isOpenEmbedding_homRegularLocusToConjugacyClass`. -/
-theorem homRegularLocusToConjugacyClass_injective :
-    Function.Injective (homRegularLocusToConjugacyClass I G Γ) :=
-  (homRegularLocus I G Γ).subtype.orbitRelQuotientMap_injective Subtype.val_injective
-    Function.surjective_id
-
 /-- **The orbit space of the regular locus is open in the space of all conjugacy classes** of
 homomorphisms. -/
-theorem isOpenEmbedding_homRegularLocusToConjugacyClass :
-    IsOpenEmbedding (homRegularLocusToConjugacyClass I G Γ) := by
+theorem isOpenEmbedding_toConjugacyClass_homRegularLocus :
+    IsOpenEmbedding (homRegularLocus I G Γ).toConjugacyClass :=
   have : ContinuousMul G := continuousMul_of_contMDiffMul I ∞
-  refine ⟨(homRegularLocus I G Γ).subtype.isEmbedding_orbitRelQuotientMap .subtypeVal
-    Function.surjective_id, ?_⟩
-  have h : range (homRegularLocusToConjugacyClass I G Γ) =
-      Quotient.mk (orbitRel (ConjAct G) (Γ →* G)) '' (homRegularLocus I G Γ : Set (Γ →* G)) :=
-    (homRegularLocus I G Γ).subtype.range_orbitRelQuotientMap.trans
-      (congrArg _ Subtype.range_coe)
-  rw [h]
-  exact isOpenMap_quotient_mk'_mul (Γ := ConjAct G) _ (isOpen_homRegularLocus I G Γ)
-
-/-- The conjugacy class of `ρ` comes from the regular locus exactly when `ρ` is in it. The simp
-priority is above that of `Set.mem_range`, which would leave an existential statement. -/
-@[simp high]
-theorem conjugacyClass_mem_range_homRegularLocusToConjugacyClass_iff :
-    ρ.conjugacyClass ∈ range (homRegularLocusToConjugacyClass I G Γ) ↔
-      ρ ∈ homRegularLocus I G Γ := by
-  refine ⟨?_, fun h ↦ ⟨Quotient.mk _ ⟨ρ, h⟩, homRegularLocusToConjugacyClass_mk _⟩⟩
-  rintro ⟨c, hσ⟩
-  induction c using Quotient.ind with | _ σ =>
-  rw [homRegularLocusToConjugacyClass_mk] at hσ
-  obtain ⟨k, hk⟩ := MonoidHom.conjugacyClass_eq_iff.1 hσ.symm
-  rw [hk, ← ConjAct.ofConjAct_toConjAct k, ← MonoidHom.conjAct_smul_def]
-  exact (homRegularLocus I G Γ).smul_mem _ σ.property
+  SubMulAction.isOpenEmbedding_toConjugacyClass (isOpen_homRegularLocus I G Γ)
 
 /-- Read in the conjugation copy `ConjAct G`, the residual group `C(ρ) / Z(G)` is the stabilizer of
 `ρ` modulo the centre. -/
@@ -192,6 +145,13 @@ private def residualEquivStabilizerQuotient (ρ : homRegularLocus I G Γ) :
       Subgroup.mem_subgroupOf, ConjAct.mem_center_iff]
     simp only [MulEquiv.symm_trans_apply, MulEquiv.subgroupMap_symm_apply,
       MulEquiv.subgroupCongr_symm_apply, ConjAct.to_mul_symm_eq])
+
+/-- The class of `k` corresponds to the class of `k` read in `ConjAct G`. -/
+private theorem residualEquivStabilizerQuotient_mk (ρ : homRegularLocus I G Γ)
+    (k : Subgroup.centralizer (range ρ.val)) :
+    ∃ l : stabilizer (ConjAct G) ρ, (l : ConjAct G) = ConjAct.toConjAct (k : G) ∧
+      residualEquivStabilizerQuotient ρ (QuotientGroup.mk k) = QuotientGroup.mk l :=
+  ⟨_, by simp, QuotientGroup.congr_mk _ _ _ _ _⟩
 
 /-- **Only the centre acts trivially on the regular locus**, for a compact connected group and a
 nonempty regular locus. -/
@@ -258,11 +218,8 @@ theorem coe_homRegularLocusStabilizerEquiv_mk (ρ : homRegularLocus I G Γ)
     (homRegularLocusStabilizerEquiv ρ (QuotientGroup.mk k) :
       ConjAct G ⧸ (toPermHom (ConjAct G) (homRegularLocus I G Γ)).ker) =
         QuotientGroup.mk (ConjAct.toConjAct (k : G)) := by
-  rw [homRegularLocusStabilizerEquiv, MulEquiv.trans_apply, MulEquiv.trans_apply,
-    residualEquivStabilizerQuotient, QuotientGroup.congr_mk,
-    QuotientGroup.quotientMulEquivOfEq_mk, effectiveStabilizerEquiv_mk,
-    effectiveStabilizerMap_apply, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
-    MulEquiv.coe_subgroupMap_apply]
+  obtain ⟨l, hl, h⟩ := residualEquivStabilizerQuotient_mk ρ k
+  simp [homRegularLocusStabilizerEquiv, h, hl]
 
 /-- **The effective stabilizers of the regular locus are finite**, for a compact connected group. -/
 theorem finite_stabilizer_quotientKerToPermHom_homRegularLocus (ρ : homRegularLocus I G Γ) :

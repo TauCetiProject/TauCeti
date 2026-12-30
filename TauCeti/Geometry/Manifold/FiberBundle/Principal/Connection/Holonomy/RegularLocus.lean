@@ -196,34 +196,36 @@ For compact `G` and path-connected `B` it does not depend on `y₀`, by
 `TauCeti.PrincipalBundle.mk_mem_flatRegularLocus_iff`. -/
 def flatRegularLocus : Set (flatModuli G P IB IG hβ) :=
   flatModuliHolonomy IB IG hβ y₀ hy₀ ⁻¹'
-    range (Lie.homRegularLocusToConjugacyClass IG G (FundamentalGroup B b₀))
+    range (Lie.homRegularLocus IG G (FundamentalGroup B b₀)).toConjugacyClass
 
 /-- A class is in the regular locus exactly when its holonomy at `y₀` is the conjugacy class of a
-representation in the regular locus `TauCeti.Lie.homRegularLocus`. -/
-@[simp]
+representation in the regular locus `TauCeti.Lie.homRegularLocus`. Not `@[simp]`: simp would unfold
+the right-hand side to an existential statement by `Set.mem_range`. -/
 theorem mem_flatRegularLocus_iff {c : flatModuli G P IB IG hβ} :
     c ∈ flatRegularLocus IB IG hβ y₀ hy₀ ↔
       flatModuliHolonomy IB IG hβ y₀ hy₀ c ∈
-        range (Lie.homRegularLocusToConjugacyClass IG G (FundamentalGroup B b₀)) :=
+        range (Lie.homRegularLocus IG G (FundamentalGroup B b₀)).toConjugacyClass :=
   Iff.rfl
 
 /-- The class of a flat connection `A` is in the regular locus exactly when the holonomy
 representation of `A` at `y₀` is in the regular locus `TauCeti.Lie.homRegularLocus`. -/
+@[simp]
 theorem mk_mem_flatRegularLocus_iff_flatHolonomy_mem (A : flatConnectionForms G P IB IG hβ) :
     (Quotient.mk'' A : flatModuli G P IB IG hβ) ∈ flatRegularLocus IB IG hβ y₀ hy₀ ↔
       flatHolonomy hβ y₀ hy₀ A ∈ Lie.homRegularLocus IG G (FundamentalGroup B b₀) := by
   rw [mem_flatRegularLocus_iff, flatModuliHolonomy_mk,
-    Lie.conjugacyClass_mem_range_homRegularLocusToConjugacyClass_iff]
+    SubMulAction.conjugacyClass_mem_range_toConjugacyClass_iff]
 
 /-- **The regular loci correspond under the quotient map** from the framed moduli space at `y₀` to
 the moduli space: the image of a framed class `c` is in the regular locus exactly when `c` is. -/
+@[simp]
 theorem framedFlatModuliQuotientEquiv_mk_mem_flatRegularLocus_iff
     {c : framedFlatModuli IB IG hβ y₀} :
     framedFlatModuliQuotientEquiv IB IG hβ y₀ (Quotient.mk'' c) ∈
         flatRegularLocus IB IG hβ y₀ hy₀ ↔
       c ∈ framedFlatRegularLocus IB IG hβ y₀ hy₀ := by
   rw [mem_flatRegularLocus_iff, flatModuliHolonomy_framedFlatModuliQuotientEquiv,
-    Lie.conjugacyClass_mem_range_homRegularLocusToConjugacyClass_iff,
+    SubMulAction.conjugacyClass_mem_range_toConjugacyClass_iff,
     mem_framedFlatRegularLocus_iff]
 
 /-- **For a compact group the regular locus is given by `H⁰_A([𝔤, 𝔤]) = 0`**: the class of a flat
@@ -245,7 +247,7 @@ theorem isOpen_framedFlatRegularLocus : IsOpen (framedFlatRegularLocus IB IG hβ
 
 /-- **The regular locus is open in the moduli space of flat connections.** -/
 theorem isOpen_flatRegularLocus : IsOpen (flatRegularLocus IB IG hβ y₀ hy₀) :=
-  Lie.isOpenEmbedding_homRegularLocusToConjugacyClass.isOpen_range.preimage
+  Lie.isOpenEmbedding_toConjugacyClass_homRegularLocus.isOpen_range.preimage
     (continuous_flatModuliHolonomy_weakWhitney hβ hy₀)
 
 variable [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] [PathConnectedSpace B]

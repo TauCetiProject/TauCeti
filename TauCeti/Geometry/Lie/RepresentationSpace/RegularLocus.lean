@@ -14,6 +14,7 @@ import TauCeti.Geometry.Lie.Adjoint.Smooth
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.GroupTheory.GroupAction.ConjAct.HomStabilizer
+import TauCeti.RepresentationTheory.BaseChange.Noetherian
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -30,10 +31,11 @@ If `G` is connected then `𝔷 ≤ 𝔤^ρ` for every `ρ`, so the locus is give
 (`TauCeti.Lie.mem_homRegularLocus_iff_finrank_le`).
 
 For every `G`, connected or not, the locus is open in the topology of pointwise convergence
-(`TauCeti.Lie.isOpen_homRegularLocus`): `𝔤^ρ` is cut out by finitely many of the equations
-`Ad_{ρ γ} X = X`, the space these cut out at `σ` can only shrink in dimension near `ρ`, and it
-contains `𝔤^ρ` when each `σ γ` lies in the component of `ρ γ`, because the identity component acts
-trivially on `𝔷`.
+(`TauCeti.Lie.isOpen_homRegularLocus`). Let `ρ` be in the locus, so that `𝔤^ρ ≤ 𝔷`. Finitely many
+`γ` suffice to cut out `𝔤^ρ` by the equations `Ad_{ρ γ} X = X`. For `σ` near `ρ`, let `W` be the
+space cut out by the equations `Ad_{σ γ} X = X` for the same `γ`. It has dimension at most
+`dim 𝔤^ρ`. It contains `𝔤^ρ`, because each `σ γ` lies in the component of `ρ γ` and the identity
+component acts trivially on `𝔷`. So `𝔤^σ ≤ W = 𝔤^ρ ≤ 𝔷`, and `σ` is in the locus.
 
 If `G` is compact, possibly disconnected, then `𝔤 = 𝔷 ⊕ [𝔤, 𝔤]`, and the locus is given by
 `𝔤^ρ ∩ [𝔤, 𝔤] = 0`
@@ -62,7 +64,7 @@ public section
 noncomputable section
 
 open LieAlgebra Module
-open scoped ContDiff Manifold TauCeti.PointwiseTopology
+open scoped ContDiff Manifold TauCeti.PointwiseTopology Topology
 
 namespace TauCeti.Lie
 
@@ -141,6 +143,49 @@ theorem mem_homRegularLocus_iff_finrank_le :
 
 end Connected
 
+/-! ### Openness -/
+
+variable (I) in
+/-- The map `Ad_g` on the model space `E`, which is definitionally the Lie algebra
+`GroupLieAlgebra I G`. In this form the normed-space API applies to it. -/
+private def adjointModel (g : G) : E →L[ℝ] E := adjointContinuousLinearMap (I := I) g
+
+variable (I) in
+/-- The map `X ↦ (Ad_{σ γ} X - X)_{γ ∈ s}` for a finite set `s ⊆ Γ`, whose kernel is the space of
+the vectors fixed by `Ad_{σ γ}` for `γ ∈ s`. -/
+private def adjointSubId (s : Finset Γ) (σ : Γ →* G) : E →L[ℝ] (s → E) :=
+  .pi fun γ ↦ adjointModel I (σ γ) - .id ℝ E
+
+omit [FiniteDimensional ℝ E] in
+private theorem adjointSubId_apply (s : Finset Γ) (σ : Γ →* G) (X : E) (γ : s) :
+    adjointSubId I s σ X γ = adjointModel I (σ γ) X - X := by
+  rw [adjointSubId, ContinuousLinearMap.pi_apply, sub_apply, ContinuousLinearMap.id_apply]
+
+omit [FiniteDimensional ℝ E] in
+private theorem mem_ker_adjointSubId_iff (s : Finset Γ) (σ : Γ →* G) (X : E) :
+    X ∈ LinearMap.ker (adjointSubId I s σ).toLinearMap ↔ ∀ γ ∈ s, adjointModel I (σ γ) X = X := by
+  simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, funext_iff, Subtype.forall,
+    Pi.zero_apply, adjointSubId_apply, sub_eq_zero]
+
+private theorem continuous_adjointSubId (s : Finset Γ) :
+    Continuous (adjointSubId (G := G) I s) := by
+  refine continuous_clm_apply.2 fun X ↦ continuous_pi fun γ ↦ ?_
+  have h : Continuous fun σ : Γ →* G ↦ adjointModel I (σ γ) :=
+    (contMDiff_adjointContinuousLinearMap (I := I) (G := G)).continuous.comp
+      (PointwiseTopology.continuous_eval (γ : Γ))
+  simp only [adjointSubId_apply]
+  exact (h.clm_apply continuous_const).sub continuous_const
+
+/-- The dimension of the space cut out by finitely many of the equations `Ad_{σ γ} X = X` does not
+increase near `ρ`. -/
+private theorem eventually_finrank_ker_adjointSubId_le (s : Finset Γ) (ρ : Γ →* G) :
+    ∀ᶠ σ in 𝓝 ρ, finrank ℝ (LinearMap.ker (adjointSubId I s σ).toLinearMap) ≤
+      finrank ℝ (LinearMap.ker (adjointSubId I s ρ).toLinearMap) := by
+  have h := ContinuousLinearMap.isOpen_setOf_finrank_ker_le (𝕜 := ℝ) (E := E) (F := s → E)
+    (finrank ℝ (LinearMap.ker (adjointSubId I s ρ).toLinearMap))
+  exact (continuous_adjointSubId s).continuousAt.eventually
+    (h.eventually_mem (Set.mem_ofPred.2 le_rfl))
+
 variable (I G Γ) in
 /-- **The regular locus is open** in `Hom(Γ, G)` with the topology of pointwise convergence, for
 every group `Γ` and every finite-dimensional real Lie group `G`, connected or not. -/
@@ -149,54 +194,34 @@ theorem isOpen_homRegularLocus : IsOpen (homRegularLocus I G Γ : Set (Γ →* G
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := I.locallyPathConnectedSpace_of_chartedSpace G
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  -- For a finite set `s ⊆ Γ`, the vectors fixed by `Ad ∘ σ` lie in the kernel of
-  -- `A s σ : X ↦ (Ad_{σ γ} X - X)_{γ ∈ s}`, which depends continuously on `σ`. The Lie algebra
-  -- `GroupLieAlgebra I G` is definitionally the model space `E`; `A s σ` is a map on `E`, so that
-  -- the normed-space API (`continuous_clm_apply`,
-  -- `ContinuousLinearMap.isOpen_setOf_finrank_ker_le`) applies to it.
-  let A (s : Finset Γ) (σ : Γ →* G) : E →L[ℝ] (s → E) :=
-    .pi fun γ ↦ (show E →L[ℝ] E from adjointContinuousLinearMap (I := I) (σ γ)) - .id ℝ E
-  have hA (s : Finset Γ) : Continuous (A s) := by
-    refine continuous_clm_apply.2 fun X ↦ continuous_pi fun γ ↦ ?_
-    exact (((contMDiff_adjointContinuousLinearMap (I := I) (G := G)).continuous.comp
-      (PointwiseTopology.continuous_eval (γ : Γ))).clm_apply continuous_const).sub continuous_const
-  have hK (s : Finset Γ) (σ : Γ →* G) (X : E) :
-      X ∈ LinearMap.ker (A s σ).toLinearMap ↔
-        ∀ γ ∈ s, adjointContinuousLinearMap (I := I) (σ γ) X = X := by
-    simp only [LinearMap.mem_ker, funext_iff, Subtype.forall, Pi.zero_apply]
-    exact forall₂_congr fun γ _ ↦ sub_eq_zero
-  classical
   refine isOpen_iff_mem_nhds.2 fun ρ hρ ↦ ?_
-  -- A finite set `s` cuts out the fixed vectors of `Ad ∘ ρ`, by the descending chain condition.
-  obtain ⟨_, ⟨s, rfl⟩, hmin⟩ := wellFounded_lt.has_min
-    (Set.range fun s : Finset Γ ↦ LinearMap.ker (A s ρ).toLinearMap) ⟨_, ∅, rfl⟩
-  have hs : ∀ X ∈ LinearMap.ker (A s ρ).toLinearMap,
-      X ∈ (center ℝ (GroupLieAlgebra I G)).toSubmodule := by
-    refine fun X hX ↦ hρ fun γ ↦ ?_
-    have hle : LinearMap.ker (A (insert γ s) ρ).toLinearMap ≤ LinearMap.ker (A s ρ).toLinearMap :=
-      fun Y hY ↦ (hK s ρ Y).2 fun δ hδ ↦ (hK _ ρ Y).1 hY δ (Finset.mem_insert_of_mem hδ)
-    exact (adjointRepresentation_apply (ρ γ) X).trans ((hK _ ρ X).1
-      ((eq_of_le_of_not_lt hle (hmin _ ⟨_, rfl⟩)).ge hX) γ (Finset.mem_insert_self _ _))
-  -- The same kernel of `A s σ`, read back as a subspace of the Lie algebra, to compare it with `𝔷`
-  -- and with the vectors fixed by `Ad ∘ σ`.
+  -- A finite set `s` cuts out the fixed vectors of `Ad ∘ ρ`.
+  obtain ⟨s, hsinv⟩ := Representation.exists_finset_mem_invariants_iff
+    ((adjointRepresentation ℝ I G).comp ρ)
+  -- The kernel of `adjointSubId I s σ`, read as a subspace of the Lie algebra, to compare it with
+  -- `𝔷` and with the vectors fixed by `Ad ∘ σ`.
   let K (σ : Γ →* G) : Submodule ℝ (GroupLieAlgebra I G) :=
-    LinearMap.ker (show GroupLieAlgebra I G →ₗ[ℝ] s → E from (A s σ).toLinearMap)
+    LinearMap.ker (show GroupLieAlgebra I G →ₗ[ℝ] s → E from (adjointSubId I s σ).toLinearMap)
+  have hK {σ : Γ →* G} {X : GroupLieAlgebra I G} :
+      X ∈ K σ ↔ ∀ γ ∈ s, adjointContinuousLinearMap (I := I) (σ γ) X = X :=
+    mem_ker_adjointSubId_iff (I := I) s σ X
+  have hs (X) (hX : X ∈ K ρ) : X ∈ (center ℝ (GroupLieAlgebra I G)).toSubmodule :=
+    hρ <| (hsinv X).2 fun γ hγ ↦ (adjointRepresentation_apply (ρ γ) X).trans (hK.1 hX γ hγ)
   -- Near `ρ`, each `σ γ` with `γ ∈ s` lies in the component of `ρ γ`, and the kernel at `σ` has
   -- dimension at most that at `ρ`.
   have hU : IsOpen (⋂ γ ∈ s, {σ : Γ →* G | (ρ γ)⁻¹ * σ γ ∈ connectedComponent (1 : G)}) :=
     isOpen_biInter_finset fun γ _ ↦ isOpen_connectedComponent.preimage
       (continuous_const.mul (PointwiseTopology.continuous_eval γ))
   filter_upwards [hU.mem_nhds (Set.mem_iInter₂.2 fun γ _ ↦ by simpa using mem_connectedComponent),
-    ((ContinuousLinearMap.isOpen_setOf_finrank_ker_le (finrank ℝ (K ρ))).preimage
-      (hA s)).mem_nhds (le_refl (finrank ℝ (K ρ)))] with σ hσU hσ
+    eventually_finrank_ker_adjointSubId_le (I := I) s ρ] with σ hσU hσ
   -- The kernel at `ρ` is central, so it is fixed by `Ad_{σ γ} = Ad_{ρ γ} Ad_{(ρ γ)⁻¹ σ γ}`.
-  have hle : K ρ ≤ K σ := fun X hX ↦ (hK s σ X).2 fun γ hγ ↦ by
+  have hle : K ρ ≤ K σ := fun X hX ↦ hK.2 fun γ hγ ↦ by
     rw [← mul_inv_cancel_left (ρ γ) (σ γ), adjointContinuousLinearMap_mul,
       ContinuousLinearMap.comp_apply,
       adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne
         (Set.mem_iInter₂.1 hσU γ hγ) (hs X hX)]
-    exact (hK s ρ X).1 hX γ hγ
-  exact fun X hX ↦ hs X <| (Submodule.eq_of_le_of_finrank_le hle hσ).ge <| (hK s σ X).2
+    exact hK.1 hX γ hγ
+  exact fun X hX ↦ hs X <| (Submodule.eq_of_le_of_finrank_le hle hσ).ge <| hK.2
     fun γ _ ↦ (adjointRepresentation_apply (σ γ) X).symm.trans (hX γ)
 
 /-- **For a compact group the regular locus is given by `𝔤^ρ ∩ [𝔤, 𝔤] = 0`**: the projection of a

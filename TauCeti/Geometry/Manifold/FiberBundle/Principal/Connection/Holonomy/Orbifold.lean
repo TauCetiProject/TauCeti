@@ -98,7 +98,7 @@ section Residual
 
 variable [PreconnectedSpace B] (A : flatConnectionForms G P IB IG hβ)
 
-variable [Nontrivial EB] [PreconnectedSpace G] [T2Space B]
+variable [Nontrivial EB] [PreconnectedSpace G] [T2Space B] [SigmaCompactSpace B]
 
 /-- A representation `r` of `C(ρ) / Z(G)`, restricted along the isomorphism of the residual
 stabilizer with `C(ρ) / Z(G)`, takes at the class of `u` the value of `r` at the class of
@@ -295,8 +295,10 @@ space of flat connections, continuous and open, with `φ 0` the class of `A`, su
 `U` have the same image exactly when they are in the same orbit of the group. So `φ` induces a
 homeomorphism of `U / (Stab(A) / I_P)` onto an open neighbourhood of the class of `A`. The dimension
 of `V` is `(2g - 2) dim 𝔤 + 2 dim 𝔷` for `g ≠ 0`, by
-`TauCeti.Lie.homRegularLocusDim_add_finrank`. The map `φ` lifts to a smooth slice in the framed
-moduli space, by `TauCeti.PrincipalBundle.exists_slice_framedFlatRegularLocus`. -/
+`TauCeti.Lie.homRegularLocusDim_add_finrank`. The statement does not record a smooth lift of `φ`.
+For a chart together with a smooth lift to the framed moduli space, use
+`TauCeti.PrincipalBundle.exists_slice_framedFlatRegularLocus`, whose slice `σ` induces such a map
+`v ↦ [σ v]`. -/
 theorem exists_orbifoldChart_flatModuli [CompactSpace G] [Nontrivial EB]
     (A : flatConnectionForms G P IB IG hβ)
     (hA : adDerivedCohomologyZero hβ ((mem_flatConnectionForms_iff hβ).1 A.property).1 = ⊥) :
