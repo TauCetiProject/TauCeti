@@ -8,10 +8,10 @@ module
 public import TauCeti.Probability.Martingale.Local.Basic
 public import TauCeti.Probability.Process.IntegrableSup
 import TauCeti.Probability.Martingale.ClassD.IntegrableSup
-import TauCeti.Probability.Martingale.ContinuousStopping.Submartingale
 import TauCeti.Probability.Martingale.Local.Stability
+import TauCeti.Probability.Martingale.Quasimartingale.Indicator
+import TauCeti.Probability.Martingale.Quasimartingale.IntegrableSup
 import TauCeti.Probability.Process.LocalProperty
-import TauCeti.Probability.Process.LocalProperty.IntegrableSup
 import TauCeti.Probability.Process.Progressive
 
 /-!
@@ -45,10 +45,9 @@ interval.
 
 A martingale with right-continuous paths is of class DL, so
 `TauCeti.Probability.Martingale.ClassD.IntegrableSup` applies. A real submartingale need not be of
-class DL, but its values at bounded stopping times are integrable
-(`MeasureTheory.Submartingale.integrable_stoppedValue_of_ae_isRightContinuous`), which is enough.
-The local statements follow from the global ones since the processes with integrable supremum form a
-stable class.
+class DL, but it is a quasimartingale (`MeasureTheory.Submartingale.isQuasimartingale`), so
+`TauCeti.IsQuasimartingale.hasLocallyIntegrableSup` applies. The local statements follow from the
+global ones since the processes with integrable supremum form a stable class.
 
 ## References
 
@@ -102,12 +101,8 @@ variable {X : ι → Ω → ℝ}
 /-- On a right-continuous filtration with complete trims of a finite measure, a real submartingale
 with càdlàg paths has locally integrable supremum. -/
 theorem MeasureTheory.Submartingale.hasLocallyIntegrableSup (hX : Submartingale X ℱ P)
-    (hc : ∀ ω, IsCadlag (X · ω)) : HasLocallyIntegrableSup X ℱ P := by
-  have hrc (ω : Ω) : IsRightContinuous (X · ω) := (hc ω).isRightContinuous
-  exact (hX.stronglyAdapted.isStronglyProgressive_of_isRightContinuous
-    hrc).hasLocallyIntegrableSup_of_integrable_stoppedValue (ae_of_all _ hc) fun _ _ hτ hτt ↦
-      hX.integrable_stoppedValue_of_ae_isRightContinuous (ae_of_all _ hrc) hτ
-        (ae_of_all _ fun _ ↦ bot_le) (ae_of_all _ hτt)
+    (hc : ∀ ω, IsCadlag (X · ω)) : HasLocallyIntegrableSup X ℱ P :=
+  hX.isQuasimartingale.hasLocallyIntegrableSup hc
 
 /-- **Real local submartingales have locally integrable supremum**, on a right-continuous filtration
 with complete trims of a finite measure. -/
