@@ -16,12 +16,10 @@ import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Pi
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Distributions.Laplace.Mixture
-import TauCeti.Probability.Kernel.OfFunOfCountable
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Statistics.Learning.Privacy.Local.Basic
 import TauCeti.Statistics.Learning.Privacy.Mechanisms
 import TauCeti.Statistics.Minimax.LeCam
-import TauCeti.Statistics.Minimax.Risk
 
 /-!
 # The local minimax rate of a private mean
@@ -193,27 +191,24 @@ private theorem ofReal_div_le_iSup_of_klDiv_le_one {n : ℕ} (Q : Fin n → Kern
     ENNReal.ofReal (δ ^ 2 / 12) ≤
       ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
         ∫⁻ z, ENNReal.ofReal ((est z - ∫ x, x ∂P) ^ 2) ∂(Measure.pi fun i ↦ Q i ∘ₘ P) := by
-  let r : Bool → I := fun b ↦ if b then p else q
-  let K : Kernel Bool (Fin n → ℝ) :=
-    Kernel.ofFunOfCountable fun b ↦ Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, r b)
-  have : IsMarkovKernel K := Kernel.isMarkovKernel_ofFunOfCountable fun b ↦ by infer_instance
   -- the parameter is the mean, `2 r - 1`
-  let g : Bool → ℝ := fun b ↦ ∫ x, x ∂Ber((1 : ℝ), -1, r b)
-  have hs : 2 * δ ≤ dist (g true) (g false) := by
-    simp only [g, r, integral_bernoulliMeasure, smul_eq_mul, ite_true, Bool.false_eq_true,
-      ite_false, hp, hq, Real.dist_eq]
+  have hs : 2 * δ ≤ dist (∫ x, x ∂Ber((1 : ℝ), -1, p)) (∫ x, x ∂Ber((1 : ℝ), -1, q)) := by
+    simp only [integral_bernoulliMeasure, smul_eq_mul, hp, hq, Real.dist_eq]
     rw [abs_of_nonneg (by linarith)]
     linarith
-  refine le_trans ?_ ((minimaxRisk_ge_of_klDiv K g true false hδ0 hs zero_le_one hKL).trans
-    ((minimaxRisk_le_iSup_lintegral _ K hest).trans (iSup_le fun b ↦ ?_)))
-  · -- `exp (-1) ≥ 1 / 3`
-    have he : 1 / 3 ≤ Real.exp (-1) := le_trans (by norm_num) Real.exp_neg_one_gt_d9.le
-    refine ENNReal.ofReal_le_ofReal ?_
-    nlinarith [le_max_left (Real.exp (-1) / 4) ((1 - √(1 / 2)) / 2), sq_nonneg δ]
-  · refine le_iSup₂_of_le (Ber((1 : ℝ), -1, r b))
+  have hr (r : I) : ∫⁻ z, ENNReal.ofReal (dist (est z) (∫ x, x ∂Ber((1 : ℝ), -1, r)) ^ 2)
+        ∂(Measure.pi fun i ↦ Q i ∘ₘ Ber((1 : ℝ), -1, r)) ≤
+      ⨆ (P : Measure ℝ) (_ : IsProbabilityMeasure P ∧ P (Icc (-1 : ℝ) 1)ᶜ = 0),
+        ∫⁻ z, ENNReal.ofReal ((est z - ∫ x, x ∂P) ^ 2) ∂(Measure.pi fun i ↦ Q i ∘ₘ P) := by
+    simp only [Real.dist_eq, sq_abs]
+    exact le_iSup₂_of_le (Ber((1 : ℝ), -1, r))
       ⟨inferInstance, bernoulliMeasure_apply_of_notMem_of_notMem _ measurableSet_Icc.compl
-        (by norm_num) (by norm_num)⟩ (le_of_eq ?_)
-    simp only [K, Kernel.ofFunOfCountable_apply, g, Real.dist_eq, sq_abs]
+        (by norm_num) (by norm_num)⟩ le_rfl
+  refine le_trans (ENNReal.ofReal_le_ofReal ?_) ((max_lintegral_dist_sq_ge_of_klDiv _ _ hest
+    hδ0 hs zero_le_one hKL).trans (max_le (hr p) (hr q)))
+  -- `exp (-1) ≥ 1 / 3`
+  have he : 1 / 3 ≤ Real.exp (-1) := le_trans (by norm_num) Real.exp_neg_one_gt_d9.le
+  nlinarith [le_max_left (Real.exp (-1) / 4) ((1 - √(1 / 2)) / 2), sq_nonneg δ]
 
 /-- **The lower bound for the local minimax risk of a private mean.** For every number `n` of
 individuals and every `ε`, the minimax mean squared error is at least

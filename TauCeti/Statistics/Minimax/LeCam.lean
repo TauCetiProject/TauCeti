@@ -14,7 +14,9 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import TauCeti.InformationTheory.KullbackLeibler.BretagnolleHuber
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Kernel.Composition.TotalVariation
+import TauCeti.Probability.Kernel.OfFunOfCountable
 import TauCeti.Statistics.Minimax.ReductionToTesting
+import TauCeti.Statistics.Minimax.Risk
 
 /-!
 # Le Cam's two-point method
@@ -45,6 +47,8 @@ total variation. The events need not be measurable: their measurable hulls take 
   distance loss is at least `s² (1 - tvDist (P θ₀) (P θ₁) / 2) / 2`.
 * `TauCeti.minimaxRisk_ge_of_klDiv`: its Kullback–Leibler form: if `klDiv (P θ₀) (P θ₁) ≤ α`
   with `0 ≤ α`, then `minimaxRisk` is at least `s² max (exp (-α) / 4) ((1 - √(α / 2)) / 2)`.
+* `TauCeti.max_lintegral_dist_sq_ge_of_klDiv`: the same lower bound for the larger of the two mean
+  squared errors of a measurable estimator under two laws.
 
 ## References
 
@@ -157,5 +161,25 @@ theorem minimaxRisk_ge_of_klDiv [OpensMeasurableSpace Y] {Θ : Type*} [Measurabl
   gcongr
   rw [max_le_iff] at h ⊢
   constructor <;> linarith [h.1, h.2]
+
+/-- **Le Cam's bound for two laws and a measurable estimator.** Let `μ`, `ν` be probability
+measures with `klDiv μ ν ≤ α`, where `0 ≤ α`, and let `2 s ≤ dist θ₀ θ₁` with `0 ≤ s`. For a
+measurable `est : X → Y`, the mean squared distance from `est` to `θ₀` under `μ` or that to `θ₁`
+under `ν` is at least `s² max (exp (-α) / 4) ((1 - √(α / 2)) / 2)`. -/
+theorem max_lintegral_dist_sq_ge_of_klDiv [OpensMeasurableSpace Y] (μ ν : Measure X)
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {est : X → Y} (hest : Measurable est)
+    {θ₀ θ₁ : Y} {s α : ℝ} (hs0 : 0 ≤ s) (hs : 2 * s ≤ dist θ₀ θ₁) (hα0 : 0 ≤ α)
+    (hα : klDiv μ ν ≤ ENNReal.ofReal α) :
+    ENNReal.ofReal (s ^ 2 * max (Real.exp (-α) / 4) ((1 - √(α / 2)) / 2)) ≤
+      max (∫⁻ x, ENNReal.ofReal (dist (est x) θ₀ ^ 2) ∂μ)
+        (∫⁻ x, ENNReal.ofReal (dist (est x) θ₁ ^ 2) ∂ν) := by
+  -- the two laws as a data generating kernel on the parameter space `Bool`
+  let K : Kernel Bool X := Kernel.ofFunOfCountable fun b ↦ if b then μ else ν
+  have : IsMarkovKernel K := Kernel.isMarkovKernel_ofFunOfCountable fun b ↦ by
+    cases b <;> simpa
+  refine (minimaxRisk_ge_of_klDiv K (fun b ↦ if b then θ₀ else θ₁) true false hs0
+    (by simpa using hs) hα0 (by simpa [K] using hα)).trans
+      ((minimaxRisk_le_iSup_lintegral _ K hest).trans (iSup_le fun b ↦ ?_))
+  cases b <;> simp [K]
 
 end TauCeti
