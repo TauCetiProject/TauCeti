@@ -13,13 +13,14 @@ import TauCeti.Data.ZMod.Units
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.FiniteExtension
 import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.Norm
 import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
+import TauCeti.NumberTheory.LocalField.Henselian
+import TauCeti.NumberTheory.LocalField.IntegerRing.Basic
 import TauCeti.NumberTheory.LocalField.Norm.Basic
 import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.RingTheory.Valuation.ValuativeRel.Henselian
 
 /-!
 # The cyclotomic character of the local Artin symbols of `ℚ_p`
@@ -71,11 +72,12 @@ norms `a² - 3b²` fill only `1 + 3ℤ_3`, while the image is all of `ℤ_3ˣ`.
   character of `G_{ℚ_p}` maps its inertia subgroup onto `ℤ_pˣ`; in particular every integer prime
   to `p` is a value on inertia (`TauCeti.ClassFieldTheory.` +
   `exists_mem_inertiaSubgroup_coe_localCyclotomicCharacter_eq_intCast_padic`).
-* `TauCeti.ClassFieldTheory.abelianizedLocalCyclotomicCharacter_artinMap_mul_normUnits`: for
-  `F/ℚ_p` finite and any `x : Fˣ`, `χ_cyc(Art_F x) · N_{F/ℚ_p}(x) = p ^ v_{ℚ_p}(N_{F/ℚ_p}(x))`.
-* `TauCeti.ClassFieldTheory.localCyclotomicCharacter_artinMap_unit`: for `F/ℚ_p` finite, a
-  representative of the Artin symbol of a unit `u` of the valuation ring of `F` has cyclotomic
-  character `N_{F/ℚ_p}(u)⁻¹`, for every finite `ℚ_p`-algebra structure on the local field `F`.
+* `TauCeti.ClassFieldTheory.abelianizedLocalCyclotomicCharacter_artinMap_mul_normUnits`: for a
+  local field `F` over `ℚ_p` and any `x : Fˣ`,
+  `χ_cyc(Art_F x) · N_{F/ℚ_p}(x) = p ^ v_{ℚ_p}(N_{F/ℚ_p}(x))`.
+* `TauCeti.ClassFieldTheory.localCyclotomicCharacter_artinMap_unit`: for a local field `F`
+  over `ℚ_p`, a representative of the Artin symbol of a unit `u` of the valuation ring of `F` has
+  cyclotomic character `N_{F/ℚ_p}(u)⁻¹`, for every `ℚ_p`-algebra structure on `F`.
 * `TauCeti.ClassFieldTheory.localArtinMap_cyclotomic_padic_primePow`: over `ℚ_p`, a
   representative of the finite Artin symbol of `pᵏ u` acts on the roots of unity of order dividing
   `pⁿ` by the power `u⁻¹ mod pⁿ`.
@@ -337,18 +339,18 @@ theorem exists_mem_inertiaSubgroup_coe_localCyclotomicCharacter_eq_intCast_padic
   exact ⟨σ, hσ, by rw [h, IsUnit.unit_spec]⟩
 
 /-- **The cyclotomic normalization of the local Artin map of a finite extension of `ℚ_p` for
-arbitrary elements.** Let `F` be a nonarchimedean local field with any finite `ℚ_p`-algebra
-structure. For every `x : Fˣ`,
+arbitrary elements.** Let `F` be a nonarchimedean local field with any `ℚ_p`-algebra structure;
+it is automatically finite. For every `x : Fˣ`,
 
 ```text
 χ_cyc (Art_F x) · N_{F/ℚ_p}(x) = p ^ v_{ℚ_p}(N_{F/ℚ_p}(x)).
 ```
 
 No compatibility of the valuation of `F` with that of `ℚ_p` is assumed: it is automatic
-(`ValuativeExtension.of_isIntegral`). -/
+(`ValuativeExtension.of_isNonarchimedeanLocalField`). -/
 theorem abelianizedLocalCyclotomicCharacter_artinMap_mul_normUnits (F : Type) [Field F]
     [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Algebra ℚ_[p] F]
-    [FiniteDimensional ℚ_[p] F] (x : Fˣ) :
+    (x : Fˣ) :
     Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom
           (abelianizedLocalCyclotomicCharacter p F (artinMap F x)) *
         Algebra.normUnits ℚ_[p] x =
@@ -356,8 +358,6 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_mul_normUnits (F : Type) [F
   -- Instance search does not find `Nontrivial ℚ_[p]` within its budget, so it is supplied from
   -- the field structure.
   have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
-  -- The valuation of `F` restricts to the `p`-adic valuation, whatever the `ℚ_p`-algebra structure.
-  have : ValuativeExtension ℚ_[p] F := ValuativeExtension.of_isIntegral ℚ_[p] F
   obtain ⟨u, hu⟩ := _root_.Padic.exists_eq_zpow_valuation_mul
     (Units.ne_zero (Algebra.normUnits ℚ_[p] x))
   have hχ : abelianizedLocalCyclotomicCharacter p F (artinMap F x) = u⁻¹ := by
@@ -374,19 +374,19 @@ theorem abelianizedLocalCyclotomicCharacter_artinMap_mul_normUnits (F : Type) [F
   rw [mul_left_comm, inv_mul_cancel, mul_one]
 
 /-- **The cyclotomic normalization of the local Artin map of a finite extension of `ℚ_p`.** Let
-`F` be a nonarchimedean local field with any finite `ℚ_p`-algebra structure. If `σ ∈ G_F`
-represents the absolute Artin symbol of a unit `u` of the valuation ring of `F` (`v(u) = 1`), then
-the `p`-adic cyclotomic character of `σ` is the inverse of the norm of `u`:
+`F` be a nonarchimedean local field with any `ℚ_p`-algebra structure; it is
+automatically finite. If `σ ∈ G_F` represents the absolute Artin symbol of a unit `u` of the
+valuation ring of `F` (`v(u) = 1`), then the `p`-adic cyclotomic character of `σ` is the inverse of
+the norm of `u`:
 
 ```text
 χ_cyc (Art_F u) = N_{F/ℚ_p}(u)⁻¹.
 ```
 
 No compatibility of the valuation of `F` with that of `ℚ_p` is assumed: it is automatic
-(`ValuativeExtension.of_isIntegral`). -/
+(`ValuativeExtension.of_isNonarchimedeanLocalField`). -/
 theorem localCyclotomicCharacter_artinMap_unit (F : Type) [Field F] [ValuativeRel F]
-    [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Algebra ℚ_[p] F]
-    [FiniteDimensional ℚ_[p] F] (u : Fˣ)
+    [TopologicalSpace F] [IsNonarchimedeanLocalField F] [Algebra ℚ_[p] F] (u : Fˣ)
     (hu : ValuativeRel.valuation F (u : F) = 1) (σ : Field.absoluteGaloisGroup F)
     (hσ : (σ : Field.absoluteGaloisGroupAbelianization F) = artinMap F u) :
     Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom (localCyclotomicCharacter p F σ) =
@@ -395,7 +395,7 @@ theorem localCyclotomicCharacter_artinMap_unit (F : Type) [Field F] [ValuativeRe
   -- the field structure.
   have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
   -- The valuation of `F` restricts to the `p`-adic valuation, whatever the `ℚ_p`-algebra structure.
-  have : ValuativeExtension ℚ_[p] F := ValuativeExtension.of_isIntegral ℚ_[p] F
+  have : ValuativeExtension ℚ_[p] F := .of_isNonarchimedeanLocalField ℚ_[p] F
   -- The norm of `u` is a unit of `ℤ_p`.
   have hv : (Algebra.normUnits ℚ_[p] u : ℚ_[p]).valuation = 0 := by
     rw [← _root_.Padic.toAdd_normalizedValuation_eq_valuation,
@@ -504,7 +504,7 @@ theorem localArtinMap_Q2_neg_three (L : Type*) [Field L] [Algebra ℚ_[2] L]
   exact pow_val_natCast (n := 2 ^ 4) hζ 5
 
 variable (K : Type) [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K] [FiniteDimensional ℚ_[p] K]
+  [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K]
 
 /-- **The cyclotomic characters of the Artin symbols of units are the unit norms.** For a finite
 extension `K/ℚ_p`, the values `χ_cyc(Art_K u)` at the units `u` of the valuation ring of `K` form
@@ -537,7 +537,7 @@ theorem map_unitFiltration_zero_artinMap_eq_comap_map_normUnits :
 instance while elaborating `inertiaDegree ℚ_[p] K` in the uniformizer and range statements. -/
 local instance : ValuativeExtension ℚ_[p] K :=
   have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
-  ValuativeExtension.of_isIntegral ℚ_[p] K
+  .of_isNonarchimedeanLocalField ℚ_[p] K
 
 /-- If `σ` represents the arithmetic Artin symbol of a uniformizer `ϖ` of `K`, then
 `χ_cyc(σ) · N_{K/ℚ_p}(ϖ) = p ^ f(K/ℚ_p)` in `ℚ_pˣ`. -/
@@ -548,6 +548,7 @@ theorem localCyclotomicCharacter_artinMap_uniformizer (ϖ : Kˣ)
         Algebra.normUnits ℚ_[p] ϖ =
       padicPrimeUnit p ^ inertiaDegree ℚ_[p] K := by
   have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
+  have : Module.Finite ℚ_[p] K := finite_of_valuativeExtension ℚ_[p] K
   have : Algebra.IsSeparable ℚ_[p] K :=
     (inferInstance : Algebra.IsAlgebraic ℚ_[p] K).isSeparable_of_perfectField
   have hval : (Algebra.normUnits ℚ_[p] ϖ : ℚ_[p]).valuation =
@@ -575,18 +576,29 @@ theorem map_inertiaSubgroup_localCyclotomicCharacter :
   simp [abelianizedLocalCyclotomicCharacter_mk]
 
 /-- **The image of the cyclotomic character, from unit norms and a uniformizer.** Let `K/ℚ_p` be
-finite with inertia degree `f`, let `ϖ` be a uniformizer of `K`, and let `w ∈ ℤ_pˣ` be the unit
-with `w · N_{K/ℚ_p}(ϖ) = p ^ f`; it is the cyclotomic character of the Artin symbol of `ϖ`
-(`localCyclotomicCharacter_artinMap_uniformizer`). Then the image of the `p`-adic cyclotomic
-character of `G_K` is the closed subgroup of `ℤ_pˣ` generated by `w` and the norms
-`N_{K/ℚ_p}(u)` of the units `u` of the valuation ring of `K`. -/
-theorem range_localCyclotomicCharacter_eq_topologicalClosure_zpowers_sup {ϖ : Kˣ}
-    (hϖ : IsUniformizer K ϖ) {w : ℤ_[p]ˣ}
+finite with inertia degree `f`, and let `ϖ ∈ Kˣ` and `w ∈ ℤ_pˣ` satisfy
+`w · N_{K/ℚ_p}(ϖ) = p ^ f`. Comparing valuations, `ϖ` is a uniformizer of `K`, and `w` is the
+cyclotomic character of the Artin symbol of `ϖ` (`localCyclotomicCharacter_artinMap_uniformizer`).
+Then the image of the `p`-adic cyclotomic character of `G_K` is the closed subgroup of `ℤ_pˣ`
+generated by `w` and the norms `N_{K/ℚ_p}(u)` of the units `u` of the valuation ring of `K`. -/
+theorem range_localCyclotomicCharacter_eq_topologicalClosure_zpowers_sup {ϖ : Kˣ} {w : ℤ_[p]ˣ}
     (hw : Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom w * Algebra.normUnits ℚ_[p] ϖ =
       padicPrimeUnit p ^ inertiaDegree ℚ_[p] K) :
     (localCyclotomicCharacter p K).range =
       (Subgroup.zpowers w ⊔ ((unitFiltration K 0).map (Algebra.normUnits ℚ_[p])).comap
         (Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom)).topologicalClosure := by
+  -- Comparing valuations in `hw` gives `f · v_K(ϖ) = f`.
+  have hϖ : IsUniformizer K ϖ := by
+    have h := congrArg (fun u : ℚ_[p]ˣ ↦ (normalizedValuation ℚ_[p] u).toAdd) hw
+    have hw0 : (Units.map (algebraMap ℤ_[p] ℚ_[p]).toMonoidHom w : ℚ_[p]).valuation = 0 := by
+      simp [PadicInt.valuation_eq_zero_of_isUnit w.isUnit]
+    have hp1 : (padicPrimeUnit p : ℚ_[p]).valuation = 1 := by simp
+    simp only [map_mul, map_pow, toAdd_mul, toAdd_pow, toAdd_normalizedValuation_norm,
+      _root_.Padic.toAdd_normalizedValuation_eq_valuation, hw0, hp1, zero_add, nsmul_eq_mul,
+      mul_one] at h
+    have hf : (inertiaDegree ℚ_[p] K : ℤ) ≠ 0 := by exact_mod_cast inertiaDegree_pos.ne'
+    rw [isUniformizer_def, ← ofAdd_toAdd (normalizedValuation K ϖ)]
+    exact congrArg _ (mul_left_cancel₀ hf (h.trans (mul_one _).symm))
   set φ := (abelianizedLocalCyclotomicCharacter p K).toMonoidHom.comp (artinMap K)
   -- The value at `ϖ` is `w`, by the uniformizer evaluation.
   have hφ : φ ϖ = w := by

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.Data.Int.Order.Units
-public import TauCeti.CategoryTheory.Dagger.Monoidal
+public import TauCeti.CategoryTheory.Dagger.Monoidal.Basic
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Preadditive.Schur
 import TauCeti.CategoryTheory.Monoidal.Rigid.Simple

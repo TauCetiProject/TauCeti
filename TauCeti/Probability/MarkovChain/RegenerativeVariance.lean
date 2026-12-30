@@ -62,6 +62,8 @@ through `ProbabilityTheory.Kernel.cycleSum_ae_eq_zero_of_eq_sub` and
 ## Main statements
 
 * `ProbabilityTheory.Kernel.regenerativeVariance_nonneg`: `0 ≤ σ²_x(f)`.
+* `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_mul_variance`: for `π`-integrable `f`,
+  `σ²_x(f)` is `π {x}` times the variance of the cycle sum of `f₀`.
 * `ProbabilityTheory.Kernel.IsRecurrent.integral_cycleSum_sq`: at a recurrent state of a chain on a
   countable state space, for `h` whose absolute cycle sum is square integrable,
   `E_x (cycleSum x h)² = ∫ h (2 c - h) ∂λ_x`, where `c y = E_y cycleSum x h`.
@@ -121,6 +123,24 @@ omit [MeasurableSingletonClass α] in
 theorem regenerativeVariance_nonneg (κ : Kernel α α) [IsMarkovKernel κ] (π : Measure α)
     (f : α → ℝ) (x : α) : 0 ≤ κ.regenerativeVariance π f x :=
   mul_nonneg measureReal_nonneg (integral_nonneg fun _ => sq_nonneg _)
+
+section Variance
+
+variable [IsIrreducible Measure.count κ] {π : Measure α} [IsProbabilityMeasure π] {f : α → ℝ}
+
+/-- On an irreducible chain with invariant probability `π`, for a `π`-integrable `f`, the
+regenerative variance is `π {x}` times the variance of the sum of `f - ∫ f ∂π` over one return cycle
+from `x`. -/
+theorem Invariant.regenerativeVariance_eq_mul_variance (hπ : κ.Invariant π) (hf : Integrable f π)
+    (x : α) :
+    κ.regenerativeVariance π f x = π.real {x} *
+      Var[cycleSum x fun z => f z - ∫ u, f u ∂π; markovChainLaw (Measure.dirac x) κ] := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  rw [regenerativeVariance_def, variance_of_integral_eq_zero
+    (stronglyMeasurable_cycleSum x .of_discrete).aemeasurable
+    ((hπ.integral_cycleSum_eq_poissonSolution hf x x).trans (poissonSolution_self κ π f x))]
+
+end Variance
 
 /-! ### Domination of the terms of the expansion -/
 

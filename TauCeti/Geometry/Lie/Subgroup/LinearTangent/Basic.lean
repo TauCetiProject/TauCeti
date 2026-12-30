@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # Tangent spaces of subgroups in a linear representation
@@ -66,6 +67,26 @@ theorem mem_linearTangent_iff :
 variable [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
 
 include hρ
+
+open Filter in
+/-- If the tangent space of a closed subgroup `H` lies in that of `K`, then every element
+of `H` sufficiently close to the identity belongs to `K`. -/
+theorem _root_.Topology.IsClosedEmbedding.eventually_mem_of_linearTangent_le
+    (hH : IsClosed (H : Set G)) (h : linearTangent ρ H ≤ linearTangent ρ K) :
+    ∀ᶠ g in 𝓝 (1 : G), g ∈ H → g ∈ K := by
+  have : CompleteSpace R := FiniteDimensional.completeSpace ℝ R
+  apply (eventually_nhdsWithin_iff (s := (H : Set G)) (p := fun g ↦ g ∈ K)).mp
+  apply (eventually_nhds_subtype_iff (H : Set G) (1 : H) (fun g ↦ g ∈ K)).mp
+  have hf : Continuous (ρ.subgroupMap H) :=
+    hρ.continuous.subgroupHom (MonoidHom.subgroupMap_apply_coe ρ H)
+  have ht := hf.tendsto' 1 1 (map_one (ρ.subgroupMap H))
+  filter_upwards [ht.eventually ((H.map ρ).eventually_exists_expUnit_of_isClosed
+    (hρ.isClosedMap _ hH))] with g hg
+  obtain ⟨x, hx, he⟩ := hg
+  have hx' : x ∈ linearTangent ρ H := mem_linearTangent_iff.mpr (mem_linearLieAlgebra_iff.mp hx)
+  have hm := mem_linearTangent_iff.mp (h hx') 1
+  rw [one_smul, he, MonoidHom.subgroupMap_apply_coe] at hm
+  exact (mem_map_iff_mem hρ.injective).mp hm
 
 /-- If a closed connected subgroup has its tangent space in that of a second subgroup,
 then the first subgroup is contained in the second. -/

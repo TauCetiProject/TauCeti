@@ -85,6 +85,10 @@ elements of `M`, on which such structure is defined. The image is represented in
   descriptions of surjectivity and injectivity of the map induced on homology.
 * `LinearMap.homologyMap_eq_of_sub_eq`: chain maps differing by `e ∘ h + h ∘ d` induce the same
   map on homology.
+* `LinearMap.sub_eq_of_mappingCone_diagonal_homotopy`: component homotopies give a signed
+  diagonal homotopy between maps of mapping cones.
+* `LinearMap.homologyMap_mappingCone_eq_of_diagonal_homotopy`: diagonally homotopic chain
+  maps induce equal maps on cone homology.
 * `LinearMap.isInternal_range_homologyMap`: orthogonal idempotent chain maps adding up to the
   identity split the homology into the internal direct sum of the images of the induced maps.
 * `LinearMap.mem_range_homologyMap_iff_exists`: the image of the map induced by an idempotent chain
@@ -1163,6 +1167,67 @@ theorem homologyRTensorEquiv_symm_mk_tmul (N : Type*) [AddCommGroup N] [Module S
 end Tensor
 
 section MappingConeHomotopy
+
+section DiagonalGeneral
+
+variable {S M N : Type*} [Semiring S] [AddCommGroup M] [Module S M]
+  [AddCommMonoid N] [Module S N]
+  (d : M →ₗ[S] M) (e : N →ₗ[S] N) (f : M →ₗ[S] N)
+
+variable {M' N' : Type*} [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
+  (d' : M' →ₗ[S] M') (e' : N' →ₗ[S] N') (g : M' →ₗ[S] N')
+  (F G : M × N →ₗ[S] M' × N') (u : M →ₗ[S] M') (v : N →ₗ[S] N')
+  (h₁ : ∀ x, (F x).1 - (G x).1 = d' (u x.1) + u (d x.1))
+  (h₂ : ∀ x, (F x).2 - (G x).2 = e' (v x.2) + v (e x.2) + (v (f x.1) - g (u x.1)))
+
+include h₁ h₂
+
+/-- Component homotopies with overlap correction `v ∘ₗ f - g ∘ₗ u` give a diagonal
+homotopy between maps of cones. The shifted summand contributes the sign on `u`. -/
+theorem sub_eq_of_mappingCone_diagonal_homotopy :
+    F - G = mappingCone d' e' g ∘ₗ ((-u).prodMap v) +
+      ((-u).prodMap v) ∘ₗ mappingCone d e f := by
+  refine LinearMap.ext fun x ↦ ?_
+  erw [LinearMap.sub_apply, LinearMap.add_apply]
+  simp only [LinearMap.comp_apply, mappingCone_apply, prodMap_apply]
+  refine Prod.ext ?_ ?_
+  · simp only [Prod.fst_sub, h₁, Prod.fst_add]
+    erw [LinearMap.neg_apply, LinearMap.neg_apply, map_neg, map_neg, neg_neg, neg_neg]
+  · simp only [Prod.snd_sub, h₂, map_add, Prod.snd_add]
+    erw [LinearMap.neg_apply, map_neg]
+    abel
+
+end DiagonalGeneral
+
+section DiagonalHomology
+
+variable {S M N : Type*} [Ring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
+  (d : M →ₗ[S] M) (hd : d ∘ₗ d = 0) (e : N →ₗ[S] N) (he : e ∘ₗ e = 0)
+  (f : M →ₗ[S] N) (hf : f ∘ₗ d = e ∘ₗ f)
+
+section Diagonal
+
+variable {M' N' : Type*} [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
+  (d' : M' →ₗ[S] M') (e' : N' →ₗ[S] N') (g : M' →ₗ[S] N')
+  (F G : M × N →ₗ[S] M' × N') (u : M →ₗ[S] M') (v : N →ₗ[S] N')
+  (h₁ : ∀ x, (F x).1 - (G x).1 = d' (u x.1) + u (d x.1))
+  (h₂ : ∀ x, (F x).2 - (G x).2 = e' (v x.2) + v (e x.2) + (v (f x.1) - g (u x.1)))
+
+include h₁ h₂
+
+/-- Diagonally homotopic chain maps between two cones induce equal maps on homology. -/
+theorem homologyMap_mappingCone_eq_of_diagonal_homotopy
+    (hd' : d' ∘ₗ d' = 0) (he' : e' ∘ₗ e' = 0) (hg : g ∘ₗ d' = e' ∘ₗ g)
+    (hF : F ∘ₗ mappingCone d e f = mappingCone d' e' g ∘ₗ F)
+    (hG : G ∘ₗ mappingCone d e f = mappingCone d' e' g ∘ₗ G) :
+    homologyMap F (mappingCone_comp_self f hd he hf) (mappingCone_comp_self g hd' he' hg) hF =
+      homologyMap G (mappingCone_comp_self f hd he hf) (mappingCone_comp_self g hd' he' hg) hG :=
+  homologyMap_eq_of_sub_eq F G ((-u).prodMap v) _ _ hF hG
+    (sub_eq_of_mappingCone_diagonal_homotopy d e f d' e' g F G u v h₁ h₂)
+
+end Diagonal
+
+end DiagonalHomology
 
 /-- A chain homotopy `e ∘ h + h ∘ d = f - g` makes
 `(LinearEquiv.refl S M).skewProd (LinearEquiv.refl S N) h` intertwine the mapping cones of `f` and

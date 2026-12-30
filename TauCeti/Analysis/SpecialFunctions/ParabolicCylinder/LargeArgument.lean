@@ -41,9 +41,10 @@ for every `δ > 0`. So `U(a, ·)` is recessive and `V(a, ·)` is dominant along 
 
 For `Re a > −½` the Laplace form DLMF 12.5.1 of `U` may be taken along any ray `arg t = θ` with
 `|θ| < π/4`, where `e^{−t²/2}` still decays. Both sides are entire in `z`, so the rotated form
-holds for every `z`. Watson's lemma along the ray gives the expansion in `|arg z + θ| < π/2`, and
-two rays, near `θ = ±π/4`, cover the sector `|arg z| ≤ 3π/4 − δ`. The recurrence DLMF 12.8.1 in
-the form `G(a − 1, z) = G(a, z) + (a + ½) z^{−2} G(a + 1, z)`, for
+holds for every `z`. Watson's lemma along the ray gives the expansion in
+`|arg z + θ| ≤ π/2 − η` for every `η > 0`, and finitely many of these sectors cover the sector
+`|arg z| ≤ 3π/4 − δ`. The recurrence DLMF 12.8.1 in the form
+`G(a − 1, z) = G(a, z) + (a + ½) z^{−2} G(a + 1, z)`, for
 `G(a, z) = e^{z²/4} z^{a+½} U(a, z)`, carries the expansion to every `a`. The expansion of `V`
 follows from the connection formula DLMF 12.2.20, in which the term in `U(a, z)` is
 exponentially small in the smaller sector.
@@ -394,29 +395,10 @@ theorem hasAsymptoticExpansion_parabolicCylinderU (a : ℂ) {δ : ℝ} (hδ : 0 
   induction n using Nat.strong_induction_on generalizing a with
   | _ n ih =>
   rcases lt_or_ge (-1 / 2) a.re with ha | ha
-  · -- the two rays `θ = ±(π/4 - ε/2)` cover the sector
-    set ε := min δ (π / 2)
-    have hε : 0 < ε := lt_min hδ (by positivity)
-    have hεδ : ε ≤ δ := min_le_left _ _
-    have hεπ : ε ≤ π / 2 := min_le_right _ _
-    have hθ : |π / 4 - ε / 2| < π / 4 := abs_lt.2 ⟨by linarith, by linarith⟩
-    have h₁ := hasAsymptoticExpansion_parabolicCylinderU_ray ha hθ (half_pos hε)
-    have h₂ := hasAsymptoticExpansion_parabolicCylinderU_ray ha
-      (θ := -(π / 4 - ε / 2)) (by rwa [abs_neg]) (half_pos hε)
-    have hcover : cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ 3 * π / 4 - δ} ≤
-        cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z + (π / 4 - ε / 2)| ≤ π / 2 - ε / 2} ⊔
-          cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z + -(π / 4 - ε / 2)| ≤ π / 2 - ε / 2} := by
-      rw [← inf_sup_left, sup_principal]
-      refine inf_le_inf_left _ (principal_mono.2 fun z (hz : |arg z| ≤ 3 * π / 4 - δ) => ?_)
-      have := abs_le.1 hz
-      rcases le_total (arg z) 0 with h | h
-      · left
-        rw [mem_ofPred_eq, abs_le]
-        constructor <;> linarith
-      · right
-        rw [mem_ofPred_eq, abs_le]
-        constructor <;> linarith
-    exact .of_isBigO fun N => ((h₁.isBigO N).sup (h₂.isBigO N)).mono hcover
+  · -- the sectors around the rays `|θ| < π/4` cover the sector
+    rw [show 3 * π / 4 - δ = π / 4 + π / 2 - δ by ring]
+    exact .of_forall_abs_add_le (by positivity) (half_pos Real.pi_pos) hδ fun θ hθ η hη =>
+      hasAsymptoticExpansion_parabolicCylinderU_ray ha hθ hη
   · have hn1 : 1 ≤ n := by
       by_contra h0
       rw [show n = 0 by omega, Nat.cast_zero] at hn

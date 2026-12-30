@@ -46,10 +46,6 @@ They apply to differential modules without requiring a grading or a splitting of
 the quotient map. For example, they compare the complexes obtained by setting either of two
 chain-homotopic polynomial variables to zero, when both variables act injectively.
 
-`LinearMap.sub_eq_of_mappingCone_diagonal_homotopy` constructs the signed diagonal homotopy
-between maps of two cones from the component identities. For chain maps this gives equality
-on homology by `LinearMap.homologyMap_mappingCone_eq_of_diagonal_homotopy`.
-
 ## References
 
 C. Weibel, *An Introduction to Homological Algebra*, Section 1.5 (mapping cones).
@@ -59,62 +55,9 @@ public section
 
 namespace LinearMap
 
-section DiagonalGeneral
-
-variable {S M N : Type*} [Semiring S] [AddCommGroup M] [Module S M]
-  [AddCommMonoid N] [Module S N]
-  (d : M →ₗ[S] M) (e : N →ₗ[S] N) (f : M →ₗ[S] N)
-
-variable {M' N' : Type*} [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
-  (d' : M' →ₗ[S] M') (e' : N' →ₗ[S] N') (g : M' →ₗ[S] N')
-  (F G : M × N →ₗ[S] M' × N') (u : M →ₗ[S] M') (v : N →ₗ[S] N')
-  (h₁ : ∀ x, (F x).1 - (G x).1 = d' (u x.1) + u (d x.1))
-  (h₂ : ∀ x, (F x).2 - (G x).2 = e' (v x.2) + v (e x.2) + (v (f x.1) - g (u x.1)))
-
-include h₁ h₂
-
-/-- Component homotopies with overlap correction `v ∘ₗ f - g ∘ₗ u` give a diagonal
-homotopy between maps of cones. The shifted summand contributes the sign on `u`. -/
-theorem sub_eq_of_mappingCone_diagonal_homotopy :
-    F - G = mappingCone d' e' g ∘ₗ ((-u).prodMap v) +
-      ((-u).prodMap v) ∘ₗ mappingCone d e f := by
-  refine LinearMap.ext fun x ↦ ?_
-  erw [LinearMap.sub_apply, LinearMap.add_apply]
-  simp only [LinearMap.comp_apply, mappingCone_apply, prodMap_apply]
-  refine Prod.ext ?_ ?_
-  · simp only [Prod.fst_sub, h₁, Prod.fst_add]
-    erw [LinearMap.neg_apply, LinearMap.neg_apply, map_neg, map_neg, neg_neg, neg_neg]
-  · simp only [Prod.snd_sub, h₂, map_add, Prod.snd_add]
-    erw [LinearMap.neg_apply, map_neg]
-    abel
-
-end DiagonalGeneral
-
 variable {S M N : Type*} [Ring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
   (d : M →ₗ[S] M) (hd : d ∘ₗ d = 0) (e : N →ₗ[S] N) (he : e ∘ₗ e = 0)
   (f : M →ₗ[S] N) (hf : f ∘ₗ d = e ∘ₗ f)
-
-section Diagonal
-
-variable {M' N' : Type*} [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
-  (d' : M' →ₗ[S] M') (e' : N' →ₗ[S] N') (g : M' →ₗ[S] N')
-  (F G : M × N →ₗ[S] M' × N') (u : M →ₗ[S] M') (v : N →ₗ[S] N')
-  (h₁ : ∀ x, (F x).1 - (G x).1 = d' (u x.1) + u (d x.1))
-  (h₂ : ∀ x, (F x).2 - (G x).2 = e' (v x.2) + v (e x.2) + (v (f x.1) - g (u x.1)))
-
-include h₁ h₂
-
-/-- Diagonally homotopic chain maps between two cones induce equal maps on homology. -/
-theorem homologyMap_mappingCone_eq_of_diagonal_homotopy
-    (hd' : d' ∘ₗ d' = 0) (he' : e' ∘ₗ e' = 0) (hg : g ∘ₗ d' = e' ∘ₗ g)
-    (hF : F ∘ₗ mappingCone d e f = mappingCone d' e' g ∘ₗ F)
-    (hG : G ∘ₗ mappingCone d e f = mappingCone d' e' g ∘ₗ G) :
-    homologyMap F (mappingCone_comp_self f hd he hf) (mappingCone_comp_self g hd' he' hg) hF =
-      homologyMap G (mappingCone_comp_self f hd he hf) (mappingCone_comp_self g hd' he' hg) hG :=
-  homologyMap_eq_of_sub_eq F G ((-u).prodMap v) _ _ hF hG
-    (sub_eq_of_mappingCone_diagonal_homotopy d e f d' e' g F G u v h₁ h₂)
-
-end Diagonal
 
 /-- The projection from the mapping cone to the cokernel sends `(a, b)` to the class of `b`. -/
 def mappingConeQuotientProjection : M × N →ₗ[S] N ⧸ range f :=
