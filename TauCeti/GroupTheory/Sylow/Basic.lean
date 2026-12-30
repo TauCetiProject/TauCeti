@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Sylow
+import TauCeti.GroupTheory.Index.Coatom
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.Index.Basic
 
@@ -22,6 +23,8 @@ generate conjugate subgroups. More generally, every element of prime-power order
 to an element of any chosen Sylow subgroup for that prime. For `p = 2`: when `4` does not
 divide the order, all elements of order `2` are conjugate and so form a single conjugacy class.
 
+Finally, a Sylow `p`-subgroup is normal as soon as every maximal subgroup has index at most `p`.
+
 ## Main results
 
 * `Sylow.exists_isConj_of_orderOf_dvd_pow`: an element of prime-power order has a conjugate
@@ -32,6 +35,8 @@ divide the order, all elements of order `2` are conjugate and so form a single c
   order of the group but `p ^ 2` does not.
 * `Sylow.mul_card_sylow_dvd_card`: if `p` divides the order of the group, then so does `p` times
   the number of Sylow `p`-subgroups.
+* `Sylow.normal_of_forall_isCoatom_index_le`: if every maximal subgroup has index at most `p`, then
+  the Sylow `p`-subgroups are normal.
 * `TauCeti.exists_mul_mul_inv_mem_zpowers_of_not_sq_dvd`: if `p ^ 2` does not divide the order of
   the group, some conjugate of an element of order `p` is a power of any other element of
   order `p`.
@@ -103,6 +108,33 @@ theorem mul_card_sylow_dvd_card (hdvd : p ∣ Nat.card G) :
     hP.trans (Subgroup.card_dvd_of_le Subgroup.le_normalizer)
   rw [P.card_eq_index_normalizer, ← (Subgroup.normalizer (P : Set G)).index_mul_card, mul_comm]
   exact Nat.mul_dvd_mul_left _ hN
+
+/-- If every maximal subgroup of a group with finitely many Sylow `p`-subgroups has index at most
+`p`, then the Sylow `p`-subgroups are normal. For a finite group whose maximal subgroups have prime
+index, this applies to the largest prime divisor of the order. -/
+theorem normal_of_forall_isCoatom_index_le [Finite (Sylow p G)]
+    (h : ∀ M : Subgroup G, IsCoatom M → M.index ≤ p) (P : Sylow p G) : (P : Subgroup G).Normal := by
+  by_contra hP
+  have hfin : (Subgroup.normalizer (P : Set G)).FiniteIndex :=
+    ⟨P.card_eq_index_normalizer ▸ Nat.card_pos.ne'⟩
+  obtain ⟨M, hM, hle⟩ := Subgroup.exists_isCoatom_le_of_finiteIndex
+    (K := Subgroup.normalizer (P : Set G)) (mt Subgroup.normalizer_eq_top_iff.mp hP)
+  have hPM : (P : Subgroup G) ≤ M := Subgroup.le_normalizer.trans hle
+  -- The numbers of Sylow subgroups of `G` and of `M` are `1` modulo `p`, hence so is `M.index`.
+  have hG : (Subgroup.normalizer (P : Set G)).index ≡ 1 [MOD p] :=
+    P.card_eq_index_normalizer ▸ card_sylow_modEq_one p G
+  have hM' : (Subgroup.normalizer (P : Set G)).relIndex M ≡ 1 [MOD p] := by
+    have := (P.subtype hPM).card_eq_index_normalizer ▸ card_sylow_modEq_one p M
+    rwa [← Sylow.coe_coe, P.coe_subtype, ← Subgroup.subgroupOf_normalizer_eq hPM,
+      ← Subgroup.relIndex] at this
+  have hM1 : M.index ≡ 1 [MOD p] := by
+    rw [← Subgroup.relIndex_mul_index hle] at hG
+    simpa using (hM'.symm.mul_right M.index).trans hG
+  obtain hlt | heq := (h M hM).lt_or_eq
+  · exact hM.1 (Subgroup.index_eq_one.mp (hM1.eq_of_lt_of_lt hlt hp.out.one_lt))
+  · rw [heq] at hM1
+    exact hp.out.one_lt.ne' (Nat.dvd_one.mp
+      (Nat.modEq_zero_iff_dvd.mp (hM1.symm.trans (Nat.modEq_zero_iff_dvd.mpr dvd_rfl))))
 
 end Sylow
 
