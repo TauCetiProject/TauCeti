@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Zonal
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.MeasureTheory.Function.L1Space.Domination
 import TauCeti.MeasureTheory.Integral.Radial.Basic
 
 /-!
@@ -79,20 +80,15 @@ theorem DifferentiableOn.integrable_comp_norm_mul_sq_norm_fderiv_comp_norm_mul_i
     rw [← restrict_compl_singleton (μ := μ) (0 : E)]
     exact (hg.continuousOn.comp continuous_norm.continuousOn fun x hx ↦
       norm_pos_iff.2 hx).aemeasurable (measurableSet_singleton _).compl
-  have hm : AEMeasurable (fun x ↦ ‖fderiv ℝ u x‖ ^ 2 / P x) μ :=
-    ((measurable_fderiv ℝ u).norm.pow_const 2).aemeasurable.div
-      ((((measurable_deriv g).comp measurable_norm).pow_const 2).aemeasurable.add
-        (((hgm.div measurable_norm.aemeasurable).pow_const 2).const_mul _))
-  refine (hw.mul_bdd (c := ‖e‖ ^ 2) hm.aestronglyMeasurable ?_).congr ?_
-  · filter_upwards [μ.ae_ne 0] with x hx
-    rw [Real.norm_of_nonneg (div_nonneg (sq_nonneg _) (hP x))]
-    exact div_le_of_le_mul₀ (hP x) (sq_nonneg _) (by linarith [hle hx])
-  · filter_upwards [μ.ae_ne 0] with x hx
-    rcases (hP x).eq_or_lt with h0 | h0
-    · have h1 := hle hx
-      rw [← h0, zero_mul] at h1
-      simp [h1.antisymm (sq_nonneg _)]
-    · rw [mul_assoc, mul_div_cancel₀ _ h0.ne']
+  have hPm : AEMeasurable P μ :=
+    (((measurable_deriv g).comp measurable_norm).pow_const 2).aemeasurable.add
+      (((hgm.div measurable_norm.aemeasurable).pow_const 2).const_mul _)
+  simp only [mul_comm (w _)] at hw ⊢
+  refine hw.smul_of_norm_le_mul (C := ‖e‖ ^ 2)
+    ((measurable_fderiv ℝ u).norm.pow_const 2).aestronglyMeasurable hPm.aestronglyMeasurable ?_
+  filter_upwards [μ.ae_ne 0] with x hx
+  rw [Real.norm_of_nonneg (sq_nonneg _), Real.norm_of_nonneg (hP x), mul_comm]
+  exact hle hx
 
 /-- **The weighted Dirichlet integral of `g(r) cos θ`.** On an inner product space of dimension `n`,
 for every radial weight `w` and every `g` differentiable on `(0, ∞)`, the function

@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Uniform.Sphere.Moments
 public import TauCeti.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.MeasureTheory.Function.L1Space.Domination
 
 /-!
 # Quadratic forms against radial weights
@@ -138,18 +139,12 @@ theorem _root_.MeasureTheory.Measure.integral_bilinear_self_mul_radial (μ : Mea
     refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
     simp only [map_smul, smul_apply, smul_eq_mul, norm_smul_of_mem_sphere hr.le]
     ring
-  · -- `B x x * w ‖x‖` is `‖x‖ ^ 2 * w ‖x‖` times the bounded function `B x x / ‖x‖ ^ 2`.
+  · -- `|B x x| ≤ ‖B‖ * ‖x‖ ^ 2`, so if the second moment is integrable then so is `B x x * w ‖x‖`.
     rw [integral_undef hF, integral_undef, mul_zero]
-    refine fun hw ↦ hF ((hw.mul_bdd (c := ‖B‖) (g := fun x ↦ B x x / ‖x‖ ^ 2)
-      (((B.continuous.clm_apply continuous_id).measurable.div
-        (by fun_prop)).aestronglyMeasurable) (ae_of_all _ fun x ↦ ?_)).congr
-        (ae_of_all _ fun x ↦ ?_))
-    · rw [norm_div, norm_pow, norm_norm]
-      refine div_le_of_le_mul₀ (by positivity) (by positivity) ?_
-      simpa [pow_two, mul_assoc] using B.le_opNorm₂ x x
-    · rcases eq_or_ne x 0 with rfl | hx
-      · simp
-      · field_simp [norm_ne_zero_iff.2 hx]
+    refine fun hw ↦ hF (hw.smul_of_norm_le_mul (C := ‖B‖)
+      (B.continuous.clm_apply continuous_id).aestronglyMeasurable
+      (by fun_prop) (ae_of_all _ fun x ↦ ?_))
+    simpa [pow_two, mul_assoc] using B.le_opNorm₂ x x
 
 omit [Nontrivial E] in
 /-- The integral of a bilinear form on the diagonal against a radial weight on a ball is its
