@@ -135,23 +135,18 @@ theorem of_forall_exists_le
   have : CompactSpace (K : Subgroup G) := isCompact_iff_compactSpace.1 hK
   -- The vectors fixed by `K'` are smooth, and averaging the smooth vectors over `K` gives a
   -- retraction of the inclusion `V^K ⊆ V^{K'}`.
-  have hsm : invariants (ρ.comp (K' : Subgroup G).subtype) ≤ ρ.smoothVectors.toSubmodule :=
-    fun v hv ↦ mem_smoothVectors_iff_exists_openSubgroup.2
-      ⟨K', fun k hk ↦ mem_stabilizer.2 (hv ⟨k, hk⟩)⟩
   let σ := ρ.smoothVectors.toRepresentation.comp (K : Subgroup G).subtype
+  let e := ρ.invariantsSmoothVectorsEquiv K.isOpen
   let r : invariants (ρ.comp (K' : Subgroup G).subtype) →ₗ[A]
       invariants (ρ.comp (K : Subgroup G).subtype) :=
-    (ρ.smoothVectors.subtype.res (K : Subgroup G).subtype).invariantsMap ∘ₗ
-      (isProj_smoothAverage σ hKA).codRestrict ∘ₗ Submodule.inclusion hsm
+    e.toLinearMap ∘ₗ (isProj_smoothAverage σ hKA).codRestrict ∘ₗ
+      Submodule.inclusion (invariants_le_toSubmodule_smoothVectors K'.isOpen)
   have hr : r ∘ₗ Submodule.inclusion (invariants_comp_subtype_antitone hK') = LinearMap.id :=
     LinearMap.ext fun v ↦ by
-      let w : invariants σ := ⟨Submodule.inclusion hsm
-        (Submodule.inclusion (invariants_comp_subtype_antitone hK') v),
-        fun k ↦ Subtype.ext
-          ((ρ.smoothVectors.coe_toRepresentation_apply _ _).trans (v.property k))⟩
-      ext
-      simpa [r, w] using congrArg (fun x : invariants σ ↦ ((x : ρ.smoothVectors.toSubmodule) : V))
-        ((isProj_smoothAverage σ hKA).codRestrict_apply_cod w)
+      have hv : Submodule.inclusion (invariants_le_toSubmodule_smoothVectors K'.isOpen)
+          (Submodule.inclusion (invariants_comp_subtype_antitone hK') v) = (e.symm v).val :=
+        Subtype.ext (coe_coe_invariantsSmoothVectorsEquiv_symm_apply K.isOpen v).symm
+      simp [r, hv]
   exact ⟨.of_surjective r (LinearMap.surjective_of_comp_eq_id _ _ hr), .of_split _ r hr⟩
 
 /-- A smooth representation on a finitely generated projective module has finite projective

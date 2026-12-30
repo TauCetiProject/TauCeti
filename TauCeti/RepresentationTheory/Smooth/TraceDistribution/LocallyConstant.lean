@@ -8,7 +8,9 @@ module
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
 public import TauCeti.RepresentationTheory.Smooth.TraceDistribution.CharacterValue
 import Mathlib.LinearAlgebra.Trace
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Topology.Algebra.Group.FiniteType
+import TauCeti.Topology.Algebra.GroupAction.Stabilizer
 
 /-!
 # The character of the locally constant functions on a compact homogeneous space
@@ -94,8 +96,7 @@ theorem traceDistribution_locallyConstantRep_eq_zero [CompactSpace (G ⧸ H)]
   have hq : (Quotient.mk'' (h⁻¹ • q.out) : orbitRel.Quotient (K : Subgroup G) (G ⧸ H)) = q := by
     by_contra hq
     exact hφh (by rw [hφ, coe_locallyConstantRepInvariantsEquiv_symm_apply, Pi.single_eq_of_ne hq])
-  obtain ⟨k, hk⟩ : h⁻¹ • q.out ∈ orbit (K : Subgroup G) q.out :=
-    Quotient.exact' (hq.trans q.out_eq'.symm)
+  obtain ⟨k, hk⟩ := TauCeti.MulAction.exists_smul_out_eq hq
   have hk' : (k : G) • q.out = h⁻¹ • q.out := by simpa [Subgroup.smul_def] using hk
   refine hf (k * h) ?_ ((k : G) • q.out) ?_
   · have : f.val (k * h) = f.val h := by simpa using congr(($(hfK k⁻¹)).val h)
@@ -108,12 +109,9 @@ theorem hasCharacterValueAt_locallyConstantRep_zero [IsClosed (H : Set G)] [Comp
     (hG : HasCofinalUnitProOrder A G) {g : G} (hg : ∀ x : G ⧸ H, g • x ≠ x) :
     (locallyConstantRep A G (G ⧸ H) A).HasCharacterValueAt hG g 0 := by
   -- The elements with a fixed point form a closed set, by compactness of `G ⧸ H`.
-  have hopen : IsOpen {g : G | ∀ x : G ⧸ H, g • x ≠ x} := by
-    have hc : IsClosed {p : G × (G ⧸ H) | p.1 • p.2 = p.2} :=
-      isClosed_eq continuous_smul continuous_snd
-    convert (isClosedMap_fst_of_compactSpace _ hc).isOpen_compl using 1
-    ext; simp
-  exact (hasCharacterValueAt_iff _ hG).2 ⟨_, hopen.mem_nhds hg, fun f hf μ ↦ by
-    rw [traceDistribution_locallyConstantRep_eq_zero hG f hf μ, zero_mul]⟩
+  have hopen := (isClosed_setOf_exists_smul_eq (M := G) (X := G ⧸ H)).isOpen_compl
+  refine (hasCharacterValueAt_iff _ hG).2
+    ⟨_, hopen.mem_nhds fun ⟨x, hx⟩ ↦ hg x hx, fun f hf μ ↦ ?_⟩
+  rw [traceDistribution_locallyConstantRep_eq_zero hG f (fun h hh x hx ↦ hf hh ⟨x, hx⟩) μ, zero_mul]
 
 end TauCeti

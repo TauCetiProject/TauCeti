@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.TitsSystem.Parabolic.Basic
 public import TauCeti.RepresentationTheory.Smooth.LocallyConstant
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # Generalized Steinberg representations
@@ -188,19 +189,19 @@ variable (T R M) in
 /-- The projection `LC(G ⧸ P_J, M) → Sp_J(M)` onto the generalized Steinberg representation. -/
 def generalizedSteinbergMk (J : Set T.simple) :
     (locallyConstantRep R G (G ⧸ T.standardParabolic J) M).IntertwiningMap
-      (T.generalizedSteinberg R M J) where
-  toLinearMap := (T.steinbergRelations R M J).mkQ
-  isIntertwining' g := LinearMap.ext fun f ↦ (generalizedSteinberg_apply_mk J g f).symm
+      (T.generalizedSteinberg R M J) :=
+  Subrepresentation.mkQ
+    ⟨T.steinbergRelations R M J, fun g _ h ↦ T.steinbergRelations_le_comap R M J g h⟩
 
 @[simp]
 theorem generalizedSteinbergMk_apply (J : Set T.simple)
     (f : LocallyConstant (G ⧸ T.standardParabolic J) M) :
     T.generalizedSteinbergMk R M J f = Submodule.Quotient.mk f :=
-  (rfl)
+  congrFun (Subrepresentation.coe_mkQ _) f
 
 theorem generalizedSteinbergMk_surjective (J : Set T.simple) :
     Surjective (T.generalizedSteinbergMk R M J) :=
-  Submodule.Quotient.mk_surjective _
+  Subrepresentation.mkQ_surjective _
 
 /-- When a single simple reflection `s` is missing from `J`, the kernel of the projection
 `LC(G ⧸ P_J, M) → Sp_J(M)` consists of the constant functions. -/

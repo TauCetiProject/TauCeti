@@ -42,7 +42,6 @@ functions is `TauCeti.compactlySupportedRep`.
 * `TauCeti.locallyConstantRepQuotientComap R M h`: pullback along `G ⧸ H → G ⧸ K` for `H ≤ K`.
 * `TauCeti.locallyConstantRepMap R G X φ`: composition with a linear map `φ : M → N` of
   coefficients, as an intertwining map.
-
 * `TauCeti.locallyConstantRepInvariantsEquiv R M H K`: the invariants of an open subgroup `K` in
   `LocallyConstant (G ⧸ H) M` are the functions on the set of `K`-orbits in `G ⧸ H`.
 
@@ -272,16 +271,17 @@ def locallyConstantRepInvariantsEquiv (H : Subgroup G) (K : OpenSubgroup G) :
     Representation.invariants
         ((locallyConstantRep R G (G ⧸ H) M).comp (K : Subgroup G).subtype) ≃ₗ[R]
       (MulAction.orbitRel.Quotient (K : Subgroup G) (G ⧸ H) → M) where
-  toFun f := Quotient.lift (f : LocallyConstant (G ⧸ H) M) fun x y ⟨k, hk⟩ ↦ by
-    simpa [← hk, Subgroup.smul_def] using congr($(f.property k⁻¹) y)
-  map_add' _ _ := funext fun q ↦ q.inductionOn fun _ ↦ rfl
-  map_smul' _ _ := funext fun q ↦ q.inductionOn fun _ ↦ rfl
+  toFun f := TauCeti.MulAction.orbitRelQuotientLift (f : LocallyConstant (G ⧸ H) M) fun k x ↦ by
+    simpa [Subgroup.smul_def] using congr($(f.property k⁻¹) x)
+  map_add' _ _ := funext fun q ↦ q.inductionOn fun _ ↦ by simp
+  map_smul' _ _ := funext fun q ↦ q.inductionOn fun _ ↦ by simp
   invFun c := ⟨⟨c ∘ Quotient.mk'', (QuotientGroup.isLocallyConstant_orbitRel_mk H K).comp c⟩,
     fun k ↦ LocallyConstant.ext fun x ↦ by
       rw [MonoidHom.comp_apply, locallyConstantRep_apply]
       exact congrArg c (Quotient.sound' ⟨k⁻¹, rfl⟩)⟩
-  left_inv _ := rfl
-  right_inv _ := funext fun q ↦ q.inductionOn fun _ ↦ rfl
+  left_inv _ := Subtype.ext <| LocallyConstant.ext fun _ ↦
+    TauCeti.MulAction.orbitRelQuotientLift_mk _
+  right_inv _ := funext fun q ↦ q.inductionOn TauCeti.MulAction.orbitRelQuotientLift_mk
 
 @[simp]
 theorem locallyConstantRepInvariantsEquiv_apply_mk {H : Subgroup G} {K : OpenSubgroup G}
@@ -290,7 +290,7 @@ theorem locallyConstantRepInvariantsEquiv_apply_mk {H : Subgroup G} {K : OpenSub
     (x : G ⧸ H) :
     locallyConstantRepInvariantsEquiv R M H K f (Quotient.mk'' x) =
       (f : LocallyConstant (G ⧸ H) M) x :=
-  (rfl)
+  TauCeti.MulAction.orbitRelQuotientLift_mk x
 
 theorem locallyConstantRepInvariantsEquiv_apply {H : Subgroup G} {K : OpenSubgroup G}
     (f : Representation.invariants

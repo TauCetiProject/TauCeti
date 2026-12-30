@@ -46,27 +46,20 @@ variable {A G : Type*} [CommRing A] [Group G] [TopologicalSpace G] (T : TitsSyst
 
 /-- The generalized Steinberg representation attached to the maximal standard parabolic subgroup `P`
 which misses the simple reflection `s` has finite projective invariants under compact open subgroups
-of invertible pro-order: subtracting the value at the base point splits the projection from the
-locally constant functions on `G ⧸ P`. -/
+of invertible pro-order: the value at the base point splits the exact sequence
+`0 → A → LC(G ⧸ P, A) → Sp → 0`. -/
 instance hasFiniteProjectiveInvariants_generalizedSteinberg_compl_singleton [ContinuousMul G] :
     (T.generalizedSteinberg A A {s}ᶜ).HasFiniteProjectiveInvariants := by
   have := Subgroup.compactSpace_quotient_of_le (T.subgroupB_le_standardParabolic {s}ᶜ)
   let ev : LocallyConstant (G ⧸ T.standardParabolic {s}ᶜ) A →ₗ[A] A :=
     FunLike.evalLinearMap A (LocallyConstant (G ⧸ T.standardParabolic {s}ᶜ) A)
       ((1 : G) : G ⧸ T.standardParabolic {s}ᶜ)
-  let r := LinearMap.id - LocallyConstant.constₗ A ∘ₗ ev
-  have hr : T.steinbergRelations A A {s}ᶜ ≤ LinearMap.ker r := by
-    rw [steinbergRelations_compl_singleton]
-    rintro _ ⟨a, rfl⟩
-    ext x
-    simp [r, ev]
-  refine .of_rightInverse (T.generalizedSteinbergMk A A {s}ᶜ) (s := Submodule.liftQ _ r hr)
-    fun x ↦ ?_
-  induction x using Submodule.Quotient.induction_on with
-  | H f =>
-    rw [Submodule.liftQ_apply, generalizedSteinbergMk_apply, Submodule.Quotient.eq,
-      steinbergRelations_compl_singleton]
-    exact ⟨-f (1 : G), LocallyConstant.ext fun x ↦ by simp [r, ev]⟩
+  have hsplit : (∃ r, (T.generalizedSteinbergMk A A {s}ᶜ).toLinearMap ∘ₗ r = LinearMap.id) ↔
+      ∃ l, l ∘ₗ (locallyConstantRepConst A G _ A).toLinearMap = LinearMap.id :=
+    ((exact_locallyConstantRepConst_generalizedSteinbergMk s).split_tfae
+      locallyConstantRepConst_injective (generalizedSteinbergMk_surjective _)).out 1 2
+  obtain ⟨r, hr⟩ := hsplit.2 ⟨ev, by ext; simp [ev]⟩
+  exact .of_rightInverse (T.generalizedSteinbergMk A A {s}ᶜ) (s := r) fun x ↦ congr($hr x)
 
 /-- **The character of `Sp = LC(G ⧸ P, A) / A` is `-1` at the elements without fixed points on
 `G ⧸ P`.** Here `P` is the maximal standard parabolic subgroup which misses the simple reflection
