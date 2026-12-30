@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Ergodic.IsomorphicModNull
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
-public import TauCeti.InformationTheory.PartitionEntropy.Conditional
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Iterate
 

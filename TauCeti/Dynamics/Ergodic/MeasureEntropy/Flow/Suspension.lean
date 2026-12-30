@@ -17,7 +17,6 @@ import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Flow.Basic
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.InducedMap
 import TauCeti.MeasureTheory.Group.Prod
-import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
