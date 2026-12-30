@@ -38,6 +38,9 @@ group of `L`, and this homomorphism compares the abelianization with the idele c
 * `GroupExtension.InducesAction.transfer_inl`: on the kernel the transfer is the norm.
 * `GroupExtension.Section.transfer_section`: on a section the transfer is a product of values of
   the factor set.
+* `GroupExtension.transfer_apply_of_bijective`,
+  `GroupExtension.InducesAction.transfer_apply_eq_prod_smul`: the transfer after a morphism of
+  extensions that is the identity on the kernel.
 * `GroupExtension.InducesAction.smul_transfer`: the values of the transfer are fixed by `G`.
 * `GroupExtension.transfer_restrict_ker_comp`: transitivity of the transfer.
 * `GroupExtension.InducesAction.transfer_restrict_conjNormal`: over a normal subgroup `H` of `G`,
@@ -101,6 +104,25 @@ theorem Section.transfer_eq_prod [Fintype G] (σ : S.Section) {e : E} {m : G →
   transfer_eq_prod_of_bijective σ (by simp only [σ.rightHom_section]; exact Function.bijective_id)
     _ hm
 
+/-- **The transfer is invariant under morphisms that are bijective on the quotients.** Let `ρ` be a
+morphism of extensions that is the identity on the kernel `M` and lies over a bijection of the
+quotients. Then the transfer of `ρ e` is the transfer of `e`. -/
+theorem transfer_apply_of_bijective {E₁ G₁ : Type*} [Group E₁] [Group G₁]
+    {S₁ : GroupExtension M E₁ G₁} [Finite G] [Finite G₁] {p : G₁ →* G}
+    (hp : Function.Bijective p) {ρ : E₁ →* E} (hinl : ρ.comp S₁.inl = S.inl)
+    (hright : S.rightHom.comp ρ = p.comp S₁.rightHom) (e : E₁) :
+    S.transfer (ρ e) = S₁.transfer e := by
+  have := Fintype.ofFinite G₁
+  let σ := S₁.surjInvRightHom
+  choose m hm using fun g ↦ S₁.exists_eq_inl_mul_of_rightHom_eq
+    (e := σ g * e) (e' := σ (g * S₁.rightHom e)) (by simp)
+  rw [σ.transfer_eq_prod hm]
+  have hσ (g : G₁) : S.rightHom (ρ (σ g)) = p g := by
+    rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, σ.rightHom_section]
+  refine transfer_eq_prod_of_bijective (fun g ↦ ρ (σ g)) (by simpa only [hσ] using hp)
+    (· * S₁.rightHom e) fun g ↦ ?_
+  rw [← map_mul, hm, map_mul, ← hinl, MonoidHom.comp_apply]
+
 /-- **On a section the transfer is the product of Nakayama** of the factor set `α`: the transfer of
 `σ g` is the product of the values `α (h, g)`. -/
 theorem Section.transfer_section [Fintype G] (σ : S.Section) (g : G) :
@@ -163,6 +185,31 @@ theorem InducesAction.transfer_inl [Fintype G] (hS : S.InducesAction) (m : M) :
     S.transfer (S.inl m) = ∏ g : G, g • m :=
   S.surjInvRightHom.transfer_eq_prod fun g ↦ by
     rw [S.surjInvRightHom.inl_smul hS, S.rightHom_inl, mul_one, inv_mul_cancel_right]
+
+/-- **The transfer on a subgroup of the quotient.** Let `ρ` be a morphism of extensions that is the
+identity on the kernel `M` and lies over `p : G₁ →* G`. If `f i ∈ G` are representatives of the
+cosets of the image of `p`, in the sense that `(i, g) ↦ f i * p g` is a bijection onto `G`, then the
+transfer of `ρ e` is the product of the elements `f i • transfer e`. -/
+theorem InducesAction.transfer_apply_eq_prod_smul {E₁ G₁ : Type*} [Group E₁] [Group G₁]
+    {S₁ : GroupExtension M E₁ G₁} [Finite G] [Finite G₁] (hS : S.InducesAction) {p : G₁ →* G}
+    {ρ : E₁ →* E} (hinl : ρ.comp S₁.inl = S.inl)
+    (hright : S.rightHom.comp ρ = p.comp S₁.rightHom) {ι : Type*} [Fintype ι] {f : ι → G}
+    (hf : Function.Bijective fun x : ι × G₁ ↦ f x.1 * p x.2) (e : E₁) :
+    S.transfer (ρ e) = ∏ i, f i • S₁.transfer e := by
+  have := Fintype.ofFinite G₁
+  let σ := S₁.surjInvRightHom
+  let τ := S.surjInvRightHom
+  choose m hm using fun g ↦ S₁.exists_eq_inl_mul_of_rightHom_eq
+    (e := σ g * e) (e' := σ (g * S₁.rightHom e)) (by simp)
+  have hσ (g : G₁) : S.rightHom (ρ (σ g)) = p g := by
+    rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, σ.rightHom_section]
+  rw [σ.transfer_eq_prod hm]
+  simp only [Finset.smul_prod', ← Fintype.prod_prod_type']
+  refine transfer_eq_prod_of_bijective (fun x : ι × G₁ ↦ τ (f x.1) * ρ (σ x.2))
+    (by simpa only [map_mul, τ.rightHom_section, hσ] using hf)
+    (fun x ↦ (x.1, x.2 * S₁.rightHom e)) fun x ↦ ?_
+  rw [mul_assoc, ← map_mul, hm, map_mul, τ.inl_smul hS, ← MonoidHom.comp_apply ρ, hinl]
+  group
 
 /-- The values of the transfer are fixed by `G`. -/
 theorem InducesAction.smul_transfer [Finite G] (hS : S.InducesAction) (g : G) (e : E) :
