@@ -43,6 +43,7 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- Two measurable sets are inseparable in `MeasuredSets μ` exactly when they agree almost
 everywhere. -/
+@[simp]
 theorem inseparable_iff_ae_eq {s t : MeasuredSets μ} :
     Inseparable s t ↔ (s : Set α) =ᵐ[μ] t := by
   rw [EMetric.inseparable_iff, edist_def, measure_symmDiff_eq_zero_iff]

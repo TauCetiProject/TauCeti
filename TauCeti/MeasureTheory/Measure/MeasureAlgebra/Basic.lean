@@ -46,19 +46,22 @@ nonseparable `L∞`.
 * `TauCeti.MeasureAlgebra.lift` and `TauCeti.MeasureAlgebra.lift₂`: the universal property of the
   quotient, with `TauCeti.MeasureAlgebra.lift_mk` and `TauCeti.MeasureAlgebra.lift_unique`.
 * `TauCeti.MeasureAlgebra.instBooleanAlgebra`: the Boolean algebra structure, with
-  `TauCeti.MeasureAlgebra.mk_sup`, `mk_inf`, `mk_compl`, `mk_sdiff`, `mk_himp` and
+  `TauCeti.MeasureAlgebra.mk_sup_mk`, `mk_inf_mk`, `compl_mk`, `mk_sdiff_mk`, `mk_himp_mk` and
   `TauCeti.MeasureAlgebra.mk_le_mk`.
 * `TauCeti.MeasureAlgebra.measure`: the measure of a class, with
   `TauCeti.MeasureAlgebra.measure_sup_add_measure_inf` and
   `TauCeti.MeasureAlgebra.measure_eq_zero_iff`.
-* `TauCeti.MeasureAlgebra.edist_eq_measure_symmDiff`: `edist a b = (a ∆ b).measure`; the lattice
+* `TauCeti.MeasureAlgebra.edist_eq_measure_symmDiff`: `edist a b = (a ∆ b).measure`, with the
+  real-valued form `TauCeti.MeasureAlgebra.dist_eq_measure_symmDiff` for finite `μ`; the lattice
   operations are continuous (`TauCeti.MeasureAlgebra.instTopologicalLattice`) and complement is an
   isometry (`TauCeti.MeasureAlgebra.isometry_compl`).
 * `TauCeti.MeasureAlgebra.isSeparable_iff_separableSpace` and
   `TauCeti.MeasureAlgebra.separableSpace_iff_separableSpace_Lp`: separability of the measure
   algebra of a finite measure.
 * `TauCeti.MeasureAlgebra.completionIsometryEquiv`: completing `μ` does not change its measure
-  algebra.
+  algebra; the equivalence preserves the distance, the order
+  (`TauCeti.MeasureAlgebra.completionIsometryEquiv_le_iff`) and the measure
+  (`TauCeti.MeasureAlgebra.measure_completionIsometryEquiv`).
 
 ## References
 
@@ -208,8 +211,8 @@ end Lift
 /-! ### Boolean operations -/
 
 /-- The lattice of the measure algebra: union and intersection of representatives
-(`TauCeti.MeasureAlgebra.mk_sup` and `TauCeti.MeasureAlgebra.mk_inf`), ordered by almost-everywhere
-inclusion (`TauCeti.MeasureAlgebra.mk_le_mk`). -/
+(`TauCeti.MeasureAlgebra.mk_sup_mk` and `TauCeti.MeasureAlgebra.mk_inf_mk`), ordered by
+almost-everywhere inclusion (`TauCeti.MeasureAlgebra.mk_le_mk`). -/
 instance instLattice : Lattice (MeasureAlgebra μ) :=
   inferInstanceAs (Lattice (SeparationQuotient (MeasuredSets μ)))
 
@@ -226,17 +229,17 @@ instance : Compl (MeasureAlgebra μ) where
 instance : Top (MeasureAlgebra μ) := ⟨mk univ .univ⟩
 
 @[simp]
-theorem mk_sup : (mk s hs ⊔ mk t ht : MeasureAlgebra μ) = mk (s ∪ t) (hs.union ht) :=
+theorem mk_sup_mk : (mk s hs ⊔ mk t ht : MeasureAlgebra μ) = mk (s ∪ t) (hs.union ht) :=
   (SeparationQuotient.mk_sup (X := MeasuredSets μ) ⟨s, hs⟩ ⟨t, ht⟩).symm.trans
     (mk_coe_eq (MeasuredSets.coe_sup _ _))
 
 @[simp]
-theorem mk_inf : (mk s hs ⊓ mk t ht : MeasureAlgebra μ) = mk (s ∩ t) (hs.inter ht) :=
+theorem mk_inf_mk : (mk s hs ⊓ mk t ht : MeasureAlgebra μ) = mk (s ∩ t) (hs.inter ht) :=
   (SeparationQuotient.mk_inf (X := MeasuredSets μ) ⟨s, hs⟩ ⟨t, ht⟩).symm.trans
     (mk_coe_eq (MeasuredSets.coe_inf _ _))
 
 @[simp]
-theorem mk_compl : (mk s hs : MeasureAlgebra μ)ᶜ = mk sᶜ hs.compl :=
+theorem compl_mk : (mk s hs : MeasureAlgebra μ)ᶜ = mk sᶜ hs.compl :=
   lift_mk _ _ s hs
 
 @[simp]
@@ -249,7 +252,7 @@ theorem mk_univ : (mk univ .univ : MeasureAlgebra μ) = ⊤ := (rfl)
 /-- The order of the measure algebra is almost-everywhere inclusion of representatives. -/
 @[simp]
 theorem mk_le_mk : (mk s hs : MeasureAlgebra μ) ≤ mk t ht ↔ s ≤ᵐ[μ] t := by
-  rw [← sup_eq_right, mk_sup, mk_eq_mk, union_ae_eq_right_iff_ae_subset]
+  rw [← sup_eq_right, mk_sup_mk, mk_eq_mk, union_ae_eq_right_iff_ae_subset]
 
 theorem mk_le_mk_iff_measure_sdiff : (mk s hs : MeasureAlgebra μ) ≤ mk t ht ↔ μ (s \ t) = 0 :=
   mk_le_mk.trans ae_subset
@@ -258,21 +261,21 @@ theorem mk_le_mk_of_subset (h : s ⊆ t) : (mk s hs : MeasureAlgebra μ) ≤ mk 
   mk_le_mk.2 (EventuallySubset.of_subset h)
 
 /-- The Boolean algebra of the measure algebra: complement, top and bottom are those of
-representatives (`TauCeti.MeasureAlgebra.mk_compl` and its companions). -/
+representatives (`TauCeti.MeasureAlgebra.compl_mk` and its companions). -/
 instance instBooleanAlgebra : BooleanAlgebra (MeasureAlgebra μ) where
   __ := instLattice
   __ := instOrderBot
   le_sup_inf a b c := by
     induction a, b, c using ind₃ with | h s hs t ht u hu => ?_
-    simp only [mk_sup, mk_inf]
+    simp only [mk_sup_mk, mk_inf_mk]
     exact mk_le_mk_of_subset (union_inter_distrib_left s t u).ge
   inf_compl_le_bot a := by
     induction a using ind with | h s hs => ?_
-    rw [mk_compl, mk_inf, ← mk_empty]
+    rw [compl_mk, mk_inf_mk, ← mk_empty]
     exact mk_le_mk_of_subset (inter_compl_self s).le
   top_le_sup_compl a := by
     induction a using ind with | h s hs => ?_
-    rw [mk_compl, mk_sup, ← mk_univ]
+    rw [compl_mk, mk_sup_mk, ← mk_univ]
     exact mk_le_mk_of_subset (union_compl_self s).ge
   le_top a := by
     induction a using ind with | h s hs => ?_
@@ -280,13 +283,13 @@ instance instBooleanAlgebra : BooleanAlgebra (MeasureAlgebra μ) where
     exact mk_le_mk_of_subset (subset_univ s)
 
 @[simp]
-theorem mk_sdiff : (mk s hs \ mk t ht : MeasureAlgebra μ) = mk (s \ t) (hs.diff ht) := by
-  rw [_root_.sdiff_eq, mk_compl, mk_inf]
+theorem mk_sdiff_mk : (mk s hs \ mk t ht : MeasureAlgebra μ) = mk (s \ t) (hs.diff ht) := by
+  rw [_root_.sdiff_eq, compl_mk, mk_inf_mk]
   exact mk_congr (Set.sdiff_eq s t).symm
 
 @[simp]
-theorem mk_himp : (mk s hs ⇨ mk t ht : MeasureAlgebra μ) = mk (t ∪ sᶜ) (ht.union hs.compl) := by
-  rw [himp_eq, mk_compl, mk_sup]
+theorem mk_himp_mk : (mk s hs ⇨ mk t ht : MeasureAlgebra μ) = mk (t ∪ sᶜ) (ht.union hs.compl) := by
+  rw [himp_eq, compl_mk, mk_sup_mk]
 
 @[simp]
 theorem mk_eq_bot : (mk s hs : MeasureAlgebra μ) = ⊥ ↔ μ s = 0 := by
@@ -297,15 +300,15 @@ theorem mk_eq_top : (mk s hs : MeasureAlgebra μ) = ⊤ ↔ μ sᶜ = 0 := by
   rw [← mk_univ, mk_eq_mk, ae_eq_univ]
 
 @[simp]
-theorem mk_symmDiff : (mk s hs ∆ mk t ht : MeasureAlgebra μ) = mk (s ∆ t) (hs.symmDiff ht) := by
-  rw [symmDiff_def, mk_sdiff, mk_sdiff, mk_sup]
+theorem mk_symmDiff_mk : (mk s hs ∆ mk t ht : MeasureAlgebra μ) = mk (s ∆ t) (hs.symmDiff ht) := by
+  rw [symmDiff_def, mk_sdiff_mk, mk_sdiff_mk, mk_sup_mk]
   exact mk_congr (symmDiff_def _ _).symm
 
 instance : Inhabited (MeasureAlgebra μ) := ⟨⊥⟩
 
 @[simp]
-theorem disjoint_mk : Disjoint (mk s hs : MeasureAlgebra μ) (mk t ht) ↔ μ (s ∩ t) = 0 := by
-  rw [disjoint_iff, mk_inf, mk_eq_bot]
+theorem disjoint_mk_mk : Disjoint (mk s hs : MeasureAlgebra μ) (mk t ht) ↔ μ (s ∩ t) = 0 := by
+  rw [disjoint_iff, mk_inf_mk, mk_eq_bot]
 
 /-! ### The measure of a class -/
 
@@ -325,27 +328,41 @@ theorem measure_bot : (⊥ : MeasureAlgebra μ).measure = 0 := by
 theorem measure_top : (⊤ : MeasureAlgebra μ).measure = μ univ := by
   rw [← mk_univ, measure_mk]
 
+/-- An element of the measure algebra has measure zero exactly when it is `⊥`, the class of the null
+sets. -/
 @[simp]
 theorem measure_eq_zero_iff {a : MeasureAlgebra μ} : a.measure = 0 ↔ a = ⊥ := by
   induction a using ind
   rw [measure_mk, mk_eq_bot]
 
+/-- For a finite measure, every element of the measure algebra has finite measure. -/
+@[simp]
+theorem measure_ne_top [IsFiniteMeasure μ] (a : MeasureAlgebra μ) : a.measure ≠ ∞ := by
+  induction a using ind
+  rw [measure_mk]
+  exact MeasureTheory.measure_ne_top _ _
+
+/-- The measure of a class is monotone for almost-everywhere inclusion. -/
 @[gcongr]
 theorem measure_mono {a b : MeasureAlgebra μ} (h : a ≤ b) : a.measure ≤ b.measure := by
   induction a, b using ind₂
   rw [measure_mk, measure_mk]
   exact measure_mono_ae (mk_le_mk.1 h)
 
+/-- The measure is modular: the measures of `a ⊔ b` and `a ⊓ b` add up to those of `a` and `b`. -/
 theorem measure_sup_add_measure_inf (a b : MeasureAlgebra μ) :
     (a ⊔ b).measure + (a ⊓ b).measure = a.measure + b.measure := by
   induction a, b using ind₂ with | h s hs t ht => ?_
-  simp only [mk_sup, mk_inf, measure_mk]
+  simp only [mk_sup_mk, mk_inf_mk, measure_mk]
   exact measure_union_add_inter s ht
 
+/-- The measure is additive on disjoint elements of the measure algebra. -/
 theorem measure_sup_of_disjoint {a b : MeasureAlgebra μ} (h : Disjoint a b) :
     (a ⊔ b).measure = a.measure + b.measure := by
   rw [← measure_sup_add_measure_inf, h.eq_bot, measure_bot, add_zero]
 
+/-- The measure is subadditive: the measure of `a ⊔ b` is at most the sum of those of `a` and
+`b`. -/
 theorem measure_sup_le (a b : MeasureAlgebra μ) : (a ⊔ b).measure ≤ a.measure + b.measure :=
   (le_self_add).trans (measure_sup_add_measure_inf a b).le
 
@@ -357,54 +374,79 @@ theorem edist_mk_mk : edist (mk s hs : MeasureAlgebra μ) (mk t ht) = μ (s ∆ 
   -- unfold to `s` and `t`.
   (SeparationQuotient.edist_mk _ _).trans (MeasuredSets.edist_def _ _)
 
-/-- The distance between two classes is the measure of their symmetric difference. -/
+/-- The extended distance between two classes is the measure of their symmetric difference. -/
 theorem edist_eq_measure_symmDiff (a b : MeasureAlgebra μ) : edist a b = (a ∆ b).measure := by
   induction a, b using ind₂
-  rw [edist_mk_mk, mk_symmDiff, measure_mk]
+  rw [edist_mk_mk, mk_symmDiff_mk, measure_mk]
 
 /-- For a finite measure, the measure algebra is a metric space. -/
 instance [IsFiniteMeasure μ] : MetricSpace (MeasureAlgebra μ) :=
   -- Built from the extended metric above, so that the two extended distances agree by unfolding
   -- instances. Transferring `SeparationQuotient.instMetricSpace` loses this outside this file.
   EMetricSpace.toMetricSpace fun a b ↦ by
-    induction a, b using ind₂
-    rw [edist_mk_mk]
-    exact measure_ne_top _ _
+    rw [edist_eq_measure_symmDiff]
+    exact measure_ne_top _
 
 @[simp]
 theorem dist_mk_mk [IsFiniteMeasure μ] :
     dist (mk s hs : MeasureAlgebra μ) (mk t ht) = μ.real (s ∆ t) := by
   rw [dist_edist, edist_mk_mk, measureReal_def]
 
+/-- For a finite measure, the distance between two classes is the measure of their symmetric
+difference, as a real number. -/
+theorem dist_eq_measure_symmDiff [IsFiniteMeasure μ] (a b : MeasureAlgebra μ) :
+    dist a b = (a ∆ b).measure.toReal := by
+  rw [dist_edist, edist_eq_measure_symmDiff]
+
+/-- The measure of a class is its extended distance to `⊥`. -/
+@[simp]
 theorem edist_bot_right (a : MeasureAlgebra μ) : edist a ⊥ = a.measure := by
   rw [edist_eq_measure_symmDiff, symmDiff_bot]
 
+/-- For a finite measure, the measure of a class, as a real number, is its distance to `⊥`. -/
+@[simp]
+theorem dist_bot_right [IsFiniteMeasure μ] (a : MeasureAlgebra μ) :
+    dist a ⊥ = a.measure.toReal := by
+  rw [dist_edist, edist_bot_right]
+
+/-- Complement preserves the extended distance of the measure algebra. -/
+@[simp]
 theorem edist_compl_compl (a b : MeasureAlgebra μ) : edist aᶜ bᶜ = edist a b := by
   rw [edist_eq_measure_symmDiff, edist_eq_measure_symmDiff, compl_symmDiff_compl]
 
-/-- Complementation is an isometric involution of the measure algebra. -/
+/-- Complementation is an isometry of the measure algebra. -/
 theorem isometry_compl : Isometry (compl : MeasureAlgebra μ → MeasureAlgebra μ) :=
   edist_compl_compl
 
+/-- The measure of a class depends continuously on the class. -/
 theorem continuous_measure : Continuous (measure : MeasureAlgebra μ → ℝ≥0∞) :=
   -- By definition, `measure` is the descent `SeparationQuotient.lift` of `s ↦ μ s` along the
   -- quotient map `MeasuredSets μ → MeasureAlgebra μ`, whose continuity Mathlib provides.
   SeparationQuotient.continuous_lift MeasuredSets.continuous_measure
 
+/-- The supremum is non-expansive in each variable: the extended distance between `a ⊔ b` and
+`c ⊔ d` is at most the sum of the extended distances between `a` and `c` and between `b` and
+`d`. -/
 theorem edist_sup_sup_le (a b c d : MeasureAlgebra μ) :
     edist (a ⊔ b) (c ⊔ d) ≤ edist a c + edist b d := by
   obtain ⟨s, rfl⟩ := exists_mk_coe_eq a
   obtain ⟨t, rfl⟩ := exists_mk_coe_eq b
   obtain ⟨u, rfl⟩ := exists_mk_coe_eq c
   obtain ⟨v, rfl⟩ := exists_mk_coe_eq d
-  simpa only [mk_sup, edist_mk_mk, MeasuredSets.edist_def, MeasuredSets.coe_sup] using
+  simpa only [mk_sup_mk, edist_mk_mk, MeasuredSets.edist_def, MeasuredSets.coe_sup] using
     MeasuredSets.edist_sup_sup_le s t u v
 
+/-- The infimum is non-expansive in each variable: the extended distance between `a ⊓ b` and
+`c ⊓ d` is at most the sum of the extended distances between `a` and `c` and between `b` and
+`d`. -/
 theorem edist_inf_inf_le (a b c d : MeasureAlgebra μ) :
     edist (a ⊓ b) (c ⊓ d) ≤ edist a c + edist b d := by
   rw [← edist_compl_compl, compl_inf, compl_inf, ← edist_compl_compl a, ← edist_compl_compl b]
   exact edist_sup_sup_le _ _ _ _
 
+/-- Difference is non-expansive in each variable: the extended distance between `a \ b` and
+`c \ d` is at most the sum of the extended distances between `a` and `c` and between `b` and
+`d`. -/
 theorem edist_sdiff_sdiff_le (a b c d : MeasureAlgebra μ) :
     edist (a \ b) (c \ d) ≤ edist a c + edist b d := by
   rw [_root_.sdiff_eq, _root_.sdiff_eq, ← edist_compl_compl b]
@@ -432,7 +474,7 @@ instance [IsFiniteMeasure μ] [IsSeparable μ] : SeparableSpace (MeasureAlgebra 
     (f := fun s : {s : MeasuredSets μ // μ s ≠ ∞} ↦
       (SeparationQuotient.mk s.val : MeasureAlgebra μ))
     (Function.Surjective.denseRange fun a ↦
-      ind (fun s hs ↦ ⟨⟨⟨s, hs⟩, measure_ne_top μ s⟩, mk_def.symm⟩) a)
+      ind (fun s hs ↦ ⟨⟨⟨s, hs⟩, MeasureTheory.measure_ne_top μ s⟩, mk_def.symm⟩) a)
     (SeparationQuotient.continuous_mk.comp continuous_subtypeVal)
 
 /-- A finite measure is separable exactly when its measure algebra is separable. -/
@@ -481,6 +523,28 @@ theorem completionIsometryEquiv_symm_mk (s : Set (NullMeasurableSpace α μ)) (h
     (completionIsometryEquiv μ).symm (mk s hs) = mk t ht := by
   rw [IsometryEquiv.symm_apply_eq, completionIsometryEquiv_mk]
   exact mk_eq_mk.2 (by rwa [Measure.ae_completion])
+
+/-- The completion equivalence preserves and reflects the order. -/
+@[simp]
+theorem completionIsometryEquiv_le_iff (a b : MeasureAlgebra μ) :
+    completionIsometryEquiv μ a ≤ completionIsometryEquiv μ b ↔ a ≤ b := by
+  induction a, b using ind₂ with | h s hs t ht => ?_
+  rw [completionIsometryEquiv_mk, completionIsometryEquiv_mk]
+  refine mk_le_mk.trans ?_
+  rw [Measure.ae_completion, mk_le_mk]
+  -- `NullMeasurableSpace α μ` is a type synonym of `α`, so the two sides are the same almost
+  -- everywhere inclusion, stated for sets in `NullMeasurableSpace α μ` and for sets in `α`.
+  rfl
+
+/-- The completion equivalence preserves the measure of a class. -/
+@[simp]
+theorem measure_completionIsometryEquiv (a : MeasureAlgebra μ) :
+    (completionIsometryEquiv μ a).measure = a.measure := by
+  induction a using ind with | h s hs => ?_
+  rw [completionIsometryEquiv_mk, measure_mk, ← μ.completion_apply s]
+  -- `measure_mk` for `μ.completion` is about sets in `NullMeasurableSpace α μ`, a type synonym of
+  -- `α`, so it is applied as a term rather than by rewriting.
+  exact measure_mk
 
 end MeasureAlgebra
 
