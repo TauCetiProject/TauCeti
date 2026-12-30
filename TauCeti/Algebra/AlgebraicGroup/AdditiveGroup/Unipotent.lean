@@ -156,7 +156,7 @@ theorem coeff_gaScalarTensorBialgEquiv_tmul {K : Type*} [CommSemiring K] [Algebr
     (gaScalarTensorBialgEquiv (k := R) (K := K)) (fun m ↦ ?_) (c ⊗ₜ a)
   · rw [coeff_eq_coord, coeff_eq_coord, Basis.coord_apply, Basis.coord_apply, h,
       Basis.baseChange_repr_tmul, Algebra.smul_def, mul_comm]
-  · rw [Basis.baseChange_apply, monomialBasis_apply R, ← one_pow m,
+  · rw [Basis.baseChange_apply, monomialBasis_apply R, ← one_pow (M := K) m,
       ← Algebra.TensorProduct.tmul_pow, map_pow, gaScalarTensorBialgEquiv_tmul_ι, map_one, one_smul,
       monomialBasis_apply]
 
