@@ -10,10 +10,12 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 /-!
 # The Lebesgue integral of a truncated difference
 
-For functions `f g : α → ℝ≥0∞`, the truncated difference `f - g` vanishes where `f ≤ g`. So its
-integral is the difference of the integrals of `f` and `g` over the set `{g < f}`. The statement is
-written as a sum, and then needs no finiteness. Mathlib's `MeasureTheory.lintegral_sub` is the case
-`g ≤ f`.
+For measurable functions `f g : α → ℝ≥0∞`, the truncated difference `f - g` vanishes where `f ≤ g`.
+So its integral, plus the integral of `g` over the set `{g < f}`, is the integral of `f` over that
+set. This additive form needs no finiteness. When the integral of `g` over `{g < f}` is finite, it
+can be subtracted, and the integral of `f - g` is the difference of the integrals of `f` and `g`
+over `{g < f}`. Mathlib's `MeasureTheory.lintegral_sub` is this difference formula when `g ≤ f`
+almost everywhere, and it assumes that the integral of `g` is finite.
 
 ## Main results
 
@@ -29,8 +31,8 @@ namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f g : α → ℝ≥0∞}
 
-/-- The integral of the truncated difference `f - g`, plus the integral of `g` over `{g < f}`, is
-the integral of `f` over `{g < f}`. -/
+/-- For measurable `f` and `g`, the integral of the truncated difference `f - g`, plus the integral
+of `g` over `{g < f}`, is the integral of `f` over `{g < f}`. -/
 theorem lintegral_tsub_add_setLIntegral_setOf_lt (hf : Measurable f) (hg : Measurable g) :
     ∫⁻ x, f x - g x ∂μ + ∫⁻ x in {x | g x < f x}, g x ∂μ = ∫⁻ x in {x | g x < f x}, f x ∂μ := by
   have hsupp : (fun x ↦ f x - g x).support ⊆ {x | g x < f x} := fun x hx ↦

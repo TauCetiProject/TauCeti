@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Integral.Scheffe
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
-import TauCeti.MeasureTheory.Measure.WithDensity.Lattice
+import TauCeti.MeasureTheory.Measure.WithDensity.Sub
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
 /-!
@@ -59,9 +59,12 @@ where `P_s` is the part of `P` singular to `Q`. For probability measures and `b 
 * `MeasureTheory.iSup_measure_sub_mul_eq_lintegral_rnDeriv_sub_add` and
   `MeasureTheory.iSup_mul_measure_sub_eq_lintegral_sub_rnDeriv`: the largest excess of `P` over
   `b • Q`, and of `b • Q` over `P`, by the density of `P` with respect to `Q` and its singular part;
-* `MeasureTheory.etvDist_add_two_mul_lintegral_min_rnDeriv` and
-  `MeasureTheory.tvDist_eq_measureReal_univ_add_sub_two_mul_integral_min_rnDeriv`: Scheffé's
-  identity for measures of any mass;
+* `MeasureTheory.etvDist_add_two_mul_lintegral_min_rnDeriv`: Scheffé's identity
+  `etvDist P Q + 2 * ∫⁻ min p q dμ = P univ + Q univ`, written as a sum, which needs no finiteness
+  of `P` and `Q`;
+* `MeasureTheory.tvDist_eq_measureReal_univ_add_sub_two_mul_integral_min_rnDeriv`: Scheffé's
+  identity `tvDist P Q = P univ + Q univ - 2 * ∫ min p q dμ` for finite measures, whose masses may
+  differ;
 * `MeasureTheory.integral_min_rnDeriv_eq_one_sub_tvDist_div_two`: Scheffé's identity
   `∫ min p q dμ = 1 - tvDist P Q / 2` for probability measures;
 * `MeasureTheory.tendsto_tvDist_of_ae_tendsto_rnDeriv`: almost everywhere convergence of the
@@ -135,13 +138,13 @@ theorem tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv [IsFiniteMeasure P] [IsFinite
     Measure.variation_real_univ_withDensityᵥ (hpi.sub hqi)]
   simp only [Pi.sub_apply, Real.norm_eq_abs, p, q]
 
-/-- On a measurable event, the excess of a measure with density `f` over one with density `g` is at
-most the integral of the truncated difference `f - g`. -/
-private theorem withDensity_apply_sub_le_lintegral {f g : α → ℝ≥0∞} (hg : Measurable g)
-    {A : Set α} (hA : MeasurableSet A) :
-    μ.withDensity f A - μ.withDensity g A ≤ ∫⁻ x, f x - g x ∂μ := by
-  rw [withDensity_apply f hA, withDensity_apply g hA]
-  exact (lintegral_sub_le _ _ hg).trans (setLIntegral_le_lintegral A _)
+/-- On a measurable event equal almost everywhere to `{g < f}`, the measure with density `f` exceeds
+the measure with density `g` by exactly the integral of the truncated difference `f - g`. -/
+private theorem withDensity_apply_eq_lintegral_sub_add {f g : α → ℝ≥0∞} (hf : Measurable f)
+    (hg : Measurable g) {A : Set α} (hA : MeasurableSet A) (hAt : A =ᵐ[μ] {x | g x < f x}) :
+    μ.withDensity f A = ∫⁻ x, f x - g x ∂μ + μ.withDensity g A := by
+  rw [withDensity_apply f hA, withDensity_apply g hA, setLIntegral_congr hAt,
+    setLIntegral_congr hAt, lintegral_tsub_add_setLIntegral_setOf_lt hf hg]
 
 /-- The largest excess over measurable events of a measure with density `f` relative to `μ` and
 singular part `ρ` over a finite measure with density `g`: the singular part counts in full, and the
@@ -150,11 +153,12 @@ theorem iSup_withDensity_add_sub_withDensity {f g : α → ℝ≥0∞} (hf : Mea
     (hg : Measurable g) (hg_fin : ∫⁻ x, g x ∂μ ≠ ∞) {ρ : Measure α} (hρ : ρ ⟂ₘ μ) :
     (⨆ (A : Set α) (_ : MeasurableSet A), (μ.withDensity f + ρ) A - μ.withDensity g A) =
       ∫⁻ x, f x - g x ∂μ + ρ univ := by
-  refine le_antisymm (iSup₂_le fun A hA ↦ ?_) ?_
+  refine le_antisymm (iSup₂_le fun A _ ↦ ?_) ?_
   · exact add_tsub_le_tsub_add.trans
-      (add_le_add (withDensity_apply_sub_le_lintegral hg hA) (measure_mono (subset_univ A)))
+      (add_le_add (withDensity_apply_sub_le_lintegral hg.aemeasurable A)
+        (measure_mono (subset_univ A)))
   · -- The supremum is attained at the union of `{g < f}` with a set carrying `ρ`.
-    set t := {x | g x < f x} with ht_def
+    set t := {x | g x < f x}
     have hm : MeasurableSet (t ∪ hρ.nullSetᶜ) :=
       (measurableSet_lt hg hf).union hρ.measurableSet_nullSet.compl
     have hA : (t ∪ hρ.nullSetᶜ : Set α) =ᵐ[μ] t :=
@@ -164,10 +168,11 @@ theorem iSup_withDensity_add_sub_withDensity {f g : α → ℝ≥0∞} (hf : Mea
       rw [compl_union, compl_compl]
       exact inter_subset_right
     refine le_iSup₂_of_le (t ∪ hρ.nullSetᶜ) hm ?_
-    rw [_root_.add_apply, withDensity_apply f hm, withDensity_apply g hm, setLIntegral_congr hA,
-      setLIntegral_congr hA, hρA, ht_def, ← lintegral_tsub_add_setLIntegral_setOf_lt hf hg,
-      add_right_comm, ENNReal.add_sub_cancel_right
-        (ne_top_of_le_ne_top hg_fin (setLIntegral_le_lintegral _ _))]
+    have hfin : μ.withDensity g (t ∪ hρ.nullSetᶜ) ≠ ∞ := by
+      rw [withDensity_apply g hm]
+      exact ne_top_of_le_ne_top hg_fin (setLIntegral_le_lintegral _ _)
+    rw [_root_.add_apply, hρA, withDensity_apply_eq_lintegral_sub_add hf hg hm hA,
+      add_right_comm, ENNReal.add_sub_cancel_right hfin]
 
 /-- The largest excess over measurable events of a finite measure with density `g` relative to `μ`
 over a measure with density `f` and singular part `ρ`: the singular part does not contribute, and
@@ -176,22 +181,25 @@ theorem iSup_withDensity_sub_withDensity_add {f g : α → ℝ≥0∞} (hf : Mea
     (hg : Measurable g) (hg_fin : ∫⁻ x, g x ∂μ ≠ ∞) {ρ : Measure α} (hρ : ρ ⟂ₘ μ) :
     (⨆ (A : Set α) (_ : MeasurableSet A), μ.withDensity g A - (μ.withDensity f + ρ) A) =
       ∫⁻ x, g x - f x ∂μ := by
-  refine le_antisymm (iSup₂_le fun A hA ↦ ?_) ?_
+  refine le_antisymm (iSup₂_le fun A _ ↦ ?_) ?_
   · -- Discarding `ρ` increases the excess, which leaves the case of two densities.
-    exact (tsub_le_tsub_left le_self_add _).trans (withDensity_apply_sub_le_lintegral hf hA)
+    exact (tsub_le_tsub_left le_self_add _).trans
+      (withDensity_apply_sub_le_lintegral hf.aemeasurable A)
   · -- The supremum is attained on `{f < g}`, outside a set carrying `ρ`.
-    set t := {x | f x < g x} with ht_def
+    set t := {x | f x < g x}
     have hm : MeasurableSet (t ∩ hρ.nullSet) :=
       (measurableSet_lt hf hg).inter hρ.measurableSet_nullSet
     have hA : (t ∩ hρ.nullSet : Set α) =ᵐ[μ] t :=
       inter_ae_eq_left_of_ae_eq_univ (ae_eq_univ.2 hρ.measure_compl_nullSet)
     have hρA : ρ (t ∩ hρ.nullSet) = 0 := measure_mono_null inter_subset_right hρ.measure_nullSet
-    have hfin : ∫⁻ x in t, f x ∂μ ≠ ∞ := ne_top_of_le_ne_top hg_fin
-      ((setLIntegral_mono hg fun _ hx ↦ le_of_lt hx).trans (setLIntegral_le_lintegral _ _))
+    have hfin : μ.withDensity f (t ∩ hρ.nullSet) ≠ ∞ := by
+      rw [withDensity_apply f hm]
+      have hle : ∀ x ∈ t ∩ hρ.nullSet, f x ≤ g x := fun _ hx ↦ le_of_lt hx.1
+      exact ne_top_of_le_ne_top hg_fin
+        ((setLIntegral_mono hg hle).trans (setLIntegral_le_lintegral _ _))
     refine le_iSup₂_of_le (t ∩ hρ.nullSet) hm ?_
-    rw [_root_.add_apply, withDensity_apply f hm, withDensity_apply g hm, setLIntegral_congr hA,
-      setLIntegral_congr hA, hρA, add_zero, ht_def,
-      ← lintegral_tsub_add_setLIntegral_setOf_lt hg hf, ENNReal.add_sub_cancel_right hfin]
+    rw [_root_.add_apply, hρA, add_zero, withDensity_apply_eq_lintegral_sub_add hg hf hm hA,
+      ENNReal.add_sub_cancel_right hfin]
 
 /-- The largest excess `P A - Q A` over measurable events is the integral `∫⁻ (dP/dμ - dQ/dμ) dμ`
 of the truncated difference of the densities, for every dominating measure `μ` with respect to
@@ -214,7 +222,7 @@ theorem iSup_measure_sub_mul_eq_lintegral_rnDeriv_sub_add [IsFiniteMeasure Q]
     (⨆ (A : Set α) (_ : MeasurableSet A), P A - b * Q A) =
       ∫⁻ x, P.rnDeriv Q x - b ∂Q + P.singularPart Q univ := by
   have h := iSup_withDensity_add_sub_withDensity (P.measurable_rnDeriv Q)
-    (measurable_const (a := b)) (by simpa using ENNReal.mul_ne_top hb (measure_ne_top Q univ))
+    (measurable_const (a := b)) (lintegral_const_lt_top (μ := Q) hb).ne
     (P.mutuallySingular_singularPart Q)
   simpa only [P.rnDeriv_add_singularPart Q, withDensity_const, _root_.smul_apply, smul_eq_mul]
     using h
@@ -225,17 +233,10 @@ theorem iSup_mul_measure_sub_eq_lintegral_sub_rnDeriv [IsFiniteMeasure Q]
     [P.HaveLebesgueDecomposition Q] {b : ℝ≥0∞} (hb : b ≠ ∞) :
     (⨆ (A : Set α) (_ : MeasurableSet A), b * Q A - P A) = ∫⁻ x, b - P.rnDeriv Q x ∂Q := by
   have h := iSup_withDensity_sub_withDensity_add (P.measurable_rnDeriv Q)
-    (measurable_const (a := b)) (by simpa using ENNReal.mul_ne_top hb (measure_ne_top Q univ))
+    (measurable_const (a := b)) (lintegral_const_lt_top (μ := Q) hb).ne
     (P.mutuallySingular_singularPart Q)
   simpa only [P.rnDeriv_add_singularPart Q, withDensity_const, _root_.smul_apply, smul_eq_mul]
     using h
-
-/-- The infimum of two measures dominated by `μ` has density `min (dP/dμ) (dQ/dμ)`. -/
-theorem inf_eq_withDensity_min_rnDeriv [P.HaveLebesgueDecomposition μ]
-    [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
-    P ⊓ Q = μ.withDensity fun x ↦ min (P.rnDeriv μ x) (Q.rnDeriv μ x) := by
-  conv_lhs => rw [← P.withDensity_rnDeriv_eq μ hP, ← Q.withDensity_rnDeriv_eq μ hQ]
-  exact (withDensity_inf (P.measurable_rnDeriv μ) (Q.measurable_rnDeriv μ)).symm
 
 /-- **Scheffé's identity in `ℝ≥0∞`.** For any two measures dominated by `μ`, with Lebesgue
 decompositions with respect to it, the total variation distance plus twice the overlap
@@ -255,25 +256,23 @@ theorem tvDist_eq_measureReal_univ_add_sub_two_mul_integral_min_rnDeriv [IsFinit
     (hP : P ≪ μ) (hQ : Q ≪ μ) :
     tvDist P Q = P.real univ + Q.real univ -
       2 * ∫ x, min (P.rnDeriv μ x).toReal (Q.rnDeriv μ x).toReal ∂μ := by
-  have hpi : Integrable (fun x ↦ (P.rnDeriv μ x).toReal) μ := Measure.integrable_toReal_rnDeriv
-  have hqi : Integrable (fun x ↦ (Q.rnDeriv μ x).toReal) μ := Measure.integrable_toReal_rnDeriv
-  have hsum : Integrable (fun x ↦ (P.rnDeriv μ x).toReal + (Q.rnDeriv μ x).toReal) μ :=
-    hpi.add hqi
-  have hinf : Integrable (fun x ↦ min (P.rnDeriv μ x).toReal (Q.rnDeriv μ x).toReal) μ :=
-    hpi.inf hqi
-  have hmin (a b : ℝ) : |a - b| = a + b - 2 * min a b := by
-    linarith [min_add_max a b, max_sub_min_eq_abs' a b]
-  simp_rw [tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv hP hQ, hmin]
-  rw [integral_sub hsum (hinf.const_mul 2), integral_add hpi hqi,
-    integral_const_mul, ← setIntegral_univ (f := fun x ↦ (P.rnDeriv μ x).toReal),
-    ← setIntegral_univ (f := fun x ↦ (Q.rnDeriv μ x).toReal),
-    Measure.setIntegral_toReal_rnDeriv' hP .univ, Measure.setIntegral_toReal_rnDeriv' hQ .univ]
+  have hlt : ∀ᵐ x ∂μ, min (P.rnDeriv μ x) (Q.rnDeriv μ x) < ∞ :=
+    (P.rnDeriv_lt_top μ).mono fun _ hx ↦ min_lt_of_left_lt hx
+  rw [tvDist_eq_measureReal_univ_add_sub_two_mul_measureReal_inf,
+    inf_eq_withDensity_min_rnDeriv hP hQ, withDensity_real_apply_eq_integral
+      ((P.measurable_rnDeriv μ).min (Q.measurable_rnDeriv μ)).aemeasurable
+      (hlt.mono fun _ hx _ ↦ hx) MeasurableSet.univ.nullMeasurableSet, setIntegral_univ]
+  congr 2
+  refine integral_congr_ae ?_
+  filter_upwards [P.rnDeriv_ne_top μ, Q.rnDeriv_ne_top μ] with x hPx hQx
+  exact ENNReal.toReal_min hPx hQx
 
-/-- **Scheffé's identity.** For probability measures `P` and `Q` and a σ-finite measure `μ`
-dominating both, the overlap `∫ min (dP/dμ) (dQ/dμ) dμ` of the densities is
-`1 - tvDist P Q / 2`. -/
+/-- **Scheffé's identity.** For probability measures `P` and `Q` dominated by `μ`, with Lebesgue
+decompositions with respect to it (automatic for σ-finite `μ`), the overlap
+`∫ min (dP/dμ) (dQ/dμ) dμ` of the densities is `1 - tvDist P Q / 2`. -/
 theorem integral_min_rnDeriv_eq_one_sub_tvDist_div_two [IsProbabilityMeasure P]
-    [IsProbabilityMeasure Q] [SigmaFinite μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    [IsProbabilityMeasure Q] [P.HaveLebesgueDecomposition μ] [Q.HaveLebesgueDecomposition μ]
+    (hP : P ≪ μ) (hQ : Q ≪ μ) :
     ∫ x, min (P.rnDeriv μ x).toReal (Q.rnDeriv μ x).toReal ∂μ = 1 - tvDist P Q / 2 := by
   rw [tvDist_eq_measureReal_univ_add_sub_two_mul_integral_min_rnDeriv hP hQ, probReal_univ,
     probReal_univ]

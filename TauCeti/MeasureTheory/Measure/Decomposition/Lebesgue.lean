@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.EReal.Operations
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.WithDensity.Lattice
 import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
@@ -48,7 +49,8 @@ everywhere is a Hahn decomposition for `μ.withDensity f` and `μ.withDensity g`
 (`MeasureTheory.isHahnDecomposition_withDensity`). In particular, for measures `P` and `Q`
 dominated by a common measure `μ` with respect to which both admit a Lebesgue decomposition, the
 set `{x | P.rnDeriv μ x ≤ Q.rnDeriv μ x}` is a Hahn decomposition for `P` and `Q`
-(`MeasureTheory.isHahnDecomposition_setOf_rnDeriv_le`).
+(`MeasureTheory.isHahnDecomposition_setOf_rnDeriv_le`), and the infimum `P ⊓ Q` has density
+`min (dP/dμ) (dQ/dμ)` relative to `μ` (`MeasureTheory.inf_eq_withDensity_min_rnDeriv`).
 -/
 
 public section
@@ -112,6 +114,15 @@ theorem isHahnDecomposition_setOf_rnDeriv_le {P Q : Measure α} [P.HaveLebesgueD
   have h := isHahnDecomposition_withDensity (μ := μ) hs (ae_restrict_mem hs)
     ((ae_restrict_mem hs.compl).mono fun _ hx ↦ (not_le.1 hx).le)
   rwa [P.withDensity_rnDeriv_eq μ hP, Q.withDensity_rnDeriv_eq μ hQ] at h
+
+/-- The infimum of two measures `P` and `Q` dominated by `μ`, with Lebesgue decompositions with
+respect to it (automatic for σ-finite `μ` and s-finite `P` and `Q`), has density
+`min (dP/dμ) (dQ/dμ)` relative to `μ`. -/
+theorem inf_eq_withDensity_min_rnDeriv {P Q : Measure α} [P.HaveLebesgueDecomposition μ]
+    [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    P ⊓ Q = μ.withDensity fun x ↦ min (P.rnDeriv μ x) (Q.rnDeriv μ x) := by
+  conv_lhs => rw [← P.withDensity_rnDeriv_eq μ hP, ← Q.withDensity_rnDeriv_eq μ hQ]
+  exact (withDensity_inf (P.measurable_rnDeriv μ) (Q.measurable_rnDeriv μ)).symm
 
 namespace Measure
 

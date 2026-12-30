@@ -63,13 +63,17 @@ estimates into total-variation estimates.
   over `ν` on an event plus the largest excess of `ν` over `μ`;
 * `Set.measure_le_add_etvDist`: the mass of any set under `μ` is at most its mass under `ν`
   plus `etvDist μ ν`;
-* `MeasureTheory.iSup_measure_sub_eq_measure_univ_sub_inf`,
-  `MeasureTheory.etvDist_add_two_mul_measure_univ_inf`: for measures of any mass, the largest excess
-  of `μ` over `ν` is the mass of `μ` not shared with `ν`, the shared part being `μ ⊓ ν`, and
-  `etvDist μ ν` is the sum of the masses minus twice the shared mass;
-* `MeasureTheory.etvDist_add_measure_univ_eq_two_mul_iSup_sub_add`,
-  `MeasureTheory.tvDist_eq_two_mul_iSup_measureReal_sub_add`: for measures of any mass, the
-  distance is twice the largest excess of `μ` over `ν` corrected by the difference of the masses;
+* `MeasureTheory.iSup_measure_sub_eq_measure_univ_sub_inf`: for a finite measure `μ` and any
+  measure `ν`, the largest excess of `μ` over `ν` is the mass of `μ` not shared with `ν`, the shared
+  part being `μ ⊓ ν`;
+* `MeasureTheory.etvDist_add_two_mul_measure_univ_inf`: for any two measures, `etvDist μ ν` plus
+  twice the shared mass is the sum of the masses;
+  `MeasureTheory.tvDist_eq_measureReal_univ_add_sub_two_mul_measureReal_inf` is its real-valued form
+  for finite measures, with the shared mass subtracted;
+* `MeasureTheory.etvDist_add_measure_univ_eq_two_mul_iSup_sub_add`: for any two measures,
+  `etvDist μ ν` plus the mass of `μ` is twice the largest excess of `μ` over `ν` plus the mass of
+  `ν`; `MeasureTheory.tvDist_eq_two_mul_iSup_measureReal_sub_add` is its real-valued form for finite
+  measures, with the difference of the masses as a correction;
 * `MeasureTheory.iSup_measure_sub_comm`, `MeasureTheory.etvDist_eq_two_mul_iSup_sub`: for finite
   measures of equal total mass, the two one-sided excesses agree and `etvDist μ ν` is twice either
   of them; `MeasureTheory.tvDist_eq_two_mul_iSup_measureReal_sub` and
@@ -272,8 +276,9 @@ theorem _root_.Set.measure_le_add_etvDist (A : Set α) : μ A ≤ ν A + etvDist
 omit [IsFiniteMeasure ν] in
 /-- **Excess and overlap.** For a finite measure `μ` and any measure `ν`, the largest excess
 `μ A - ν A` over measurable events is the mass of `μ` that is not shared with `ν`, the shared part
-being the infimum `μ ⊓ ν`. Finiteness of `μ` is needed: for distinct points `x` and `y`,
-`μ = δ_x + ∞ • δ_y` and `ν = ∞ • δ_y`, the excess is `1` and the right side is `∞ - ∞ = 0`. -/
+being the infimum `μ ⊓ ν`. Finiteness of `μ` is needed: if some measurable event contains `x` but
+not `y`, then for `μ = δ_x + ∞ • δ_y` and `ν = ∞ • δ_y` the excess is `1` and the right side is
+`∞ - ∞ = 0`. -/
 theorem iSup_measure_sub_eq_measure_univ_sub_inf :
     (⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A) = μ univ - (μ ⊓ ν) univ := by
   rw [Measure.inf_apply .univ]
@@ -308,10 +313,9 @@ theorem etvDist_add_two_mul_measure_univ_inf (μ ν : Measure α) :
     rcases h with h | h <;> simp [h]
 
 omit [IsFiniteMeasure μ] [IsFiniteMeasure ν] in
-/-- For any two measures, the total variation distance is twice the largest excess `μ A - ν A` over
-measurable events, corrected by the difference `ν univ - μ univ` of the total masses. The equation
-is written without subtraction of the masses, so it holds whichever of them is larger, and also for
-infinite measures. For equal finite masses see `etvDist_eq_two_mul_iSup_sub`. -/
+/-- For any two measures, the total variation distance plus the total mass of `μ` is twice the
+largest excess `μ A - ν A` over measurable events plus the total mass of `ν`. If one of the measures
+is infinite, both sides are `∞`. For equal finite masses see `etvDist_eq_two_mul_iSup_sub`. -/
 theorem etvDist_add_measure_univ_eq_two_mul_iSup_sub_add (μ ν : Measure α) :
     etvDist μ ν + μ univ =
       2 * (⨆ (A : Set α) (_ : MeasurableSet A), μ A - ν A) + ν univ := by
