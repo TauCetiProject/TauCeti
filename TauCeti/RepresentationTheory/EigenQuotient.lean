@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Intertwining.Span
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import Mathlib.LinearAlgebra.DirectSum.Finite
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.LinearAlgebra.Span.Range
 
 /-!
 # Eigenquotients of families of representations
@@ -199,13 +200,10 @@ module over `K`. -/
 theorem IsEigenQuotient.span_range_smul_eq_top (h : IsEigenQuotient ρ T θ r F) :
     Submodule.span K
       (⋃ p : L × ι, Set.range ((LinearMap.lsmul L Q p.1).restrictScalars K ∘ₗ F p.2)) = ⊤ := by
-  have htop := Submodule.span_smul_of_span_eq_top (R := K) (Submodule.span_univ (R := K) (M := L))
-    (⋃ i, Set.range (F i))
-  rw [h.span_eq_top, Submodule.restrictScalars_top] at htop
-  refine eq_top_iff.2 (htop ▸ Submodule.span_mono ?_)
-  rintro _ ⟨l, -, _, hx, rfl⟩
-  obtain ⟨i, v, rfl⟩ := Set.mem_iUnion.1 hx
-  exact Set.mem_iUnion.2 ⟨(l, i), v, rfl⟩
+  simpa only [Set.range_sigma_eq_iUnion_range, LinearMap.coe_comp, LinearMap.coe_restrictScalars,
+    Function.comp_def, LinearMap.lsmul_apply] using
+    Submodule.span_range_smul_eq_top_of_span_range_eq_top (R := K) (S := L)
+      (fun i (x : V i) ↦ F i x) h.span_range_sigma_eq_top
 
 variable [DecidableEq ι]
 
