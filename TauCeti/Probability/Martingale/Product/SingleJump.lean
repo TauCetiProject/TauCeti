@@ -91,8 +91,7 @@ private theorem Martingale.condExp_bilin_sub_stoppedProcess_singleJump [Nonempty
     μ[fun ω ↦ B (L t ω - stoppedProcess L S t ω) (singleJump S ξ t ω) |
       ((hS.min_const t).max_const s).measurableSpace] =ᵐ[μ]
         fun ω ↦ B (L s ω - stoppedProcess L S s ω) (singleJump S ξ s ω) := by
-  have hstop : Integrable (stoppedProcess L S t) μ := memLp_one_iff_integrable.1
-    (hL.memLp_stoppedProcess hcont hS le_rfl (memLp_one_iff_integrable.2 (hL.integrable t)))
+  have hstop := hL.integrable_stoppedProcess hcont hS t
   have hρ := (hS.min_const t).max_const s
   have hst' : (s : WithTop ι) ≤ t := WithTop.coe_le_coe.2 hst
   have hle : (hS.min_const t).measurableSpace ≤ hρ.measurableSpace :=
@@ -143,6 +142,31 @@ theorem Martingale.bilin_sub_stoppedProcess_singleJump [Nonempty ι]
     hρ.measurableSpace_le).symm.trans <| (condExp_congr_ae
       (hL.condExp_bilin_sub_stoppedProcess_singleJump B hprog hcont hS hξ hst (hinc t))).trans <|
       .of_eq (condExp_of_stronglyMeasurable (𝓕.le s) (hadp s) (hinc s))
+
+omit [MeasurableSpace ι] [BorelSpace ι] in
+/-- The product `B (L_t - L_S, ξ) 1_{S ≤ t}` has mean zero as soon as it is integrable. This only
+uses optional sampling for integrals, so `L` need not be progressive. -/
+private theorem Martingale.integral_bilin_sub_stoppedProcess_singleJump [Nonempty ι]
+    (B : E →L[ℝ] F →L[ℝ] G) (hL : Martingale L 𝓕 μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (L · ω))
+    (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ) {t : ι}
+    (hint : Integrable (fun ω ↦ B (L t ω - stoppedProcess L S t ω) (singleJump S ξ t ω)) μ) :
+    ∫ ω, B (L t ω - stoppedProcess L S t ω) (singleJump S ξ t ω) ∂μ = 0 := by
+  have hρ := hS.min_const t
+  have hstop := hL.integrable_stoppedProcess hcont hS t
+  have hsub : Integrable (fun ω ↦ L t ω - stoppedProcess L S t ω) μ := (hL.integrable t).sub hstop
+  have hzero : μ[fun ω ↦ L t ω - stoppedProcess L S t ω | hρ.measurableSpace] =ᵐ[μ] 0 := by
+    refine (ae_eq_condExp_of_forall_setIntegral_eq hρ.measurableSpace_le hsub
+      (fun _ _ _ ↦ integrableOn_zero) (fun A hA _ ↦ ?_) aestronglyMeasurable_zero).symm
+    have h := hL.setIntegral_stoppedValue_eq hcont hρ (fun _ ↦ min_le_right _ _) hA
+    rw [integral_sub (hL.integrable t).integrableOn hstop.integrableOn, ← h]
+    simp [stoppedProcess, stoppedValue, min_comm]
+  rw [← integral_condExp hρ.measurableSpace_le]
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [condExp_bilin_of_stronglyMeasurable_right B
+    (hS.stronglyMeasurable_singleJump_min_const hξ t) hint hsub, hzero] with ω h1 h2
+  rw [h1, h2]
+  simp
 
 omit [MeasurableSpace ι] [BorelSpace ι] [CompleteSpace G] in
 /-- By Hölder's inequality, `B (L_t - L_S, ξ) 1_{S ≤ t}` is integrable if `L_t ∈ L^p` and
@@ -279,14 +303,15 @@ theorem Martingale.bilin_singleJump_of_memLp [p.HolderConjugate q] (B : E →L[�
   · simp [h, stoppedProcess_eq_of_ge h, stoppedValue]
   · simp [h]
 
+omit [MeasurableSpace ι] [BorelSpace ι] in
 /-- **Expected product of a martingale with a centered jump**, at a time `t`. Let `L` be a
 right-continuous martingale, `S` a stopping time, `ξ` known at time `S` with `ξ 1_{S < ∞}`
 integrable and centered given the strict past of `S`, and `η` such that `η 1_{S < ∞}` is almost
 surely equal to a random variable known strictly before `S`. If `B (L_t - L_S, ξ) 1_{S ≤ t}` and
 `B (η, ξ) 1_{S ≤ t}` are integrable at this time `t`, then
-`E[B (L_t, ξ 1_{S ≤ t})] = E[B (L_S - η, ξ) 1_{S ≤ t}]`. -/
+`E[B (L_t, ξ 1_{S ≤ t})] = E[B (L_S - η, ξ) 1_{S ≤ t}]`. The martingale need not be progressive. -/
 theorem Martingale.integral_bilin_singleJump (B : E →L[ℝ] F →L[ℝ] G)
-    (hL : Martingale L 𝓕 μ) (hprog : IsStronglyProgressive 𝓕 L)
+    (hL : Martingale L 𝓕 μ)
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (L · ω))
     (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
     (hξint : Integrable ({ω | S ω < ⊤}.indicator ξ) μ)
@@ -296,12 +321,7 @@ theorem Martingale.integral_bilin_singleJump (B : E →L[ℝ] F →L[ℝ] G)
     (hint : Integrable (singleJump S (fun ω ↦ B (η ω) (ξ ω)) t) μ) :
     ∫ ω, B (L t ω) (singleJump S ξ t ω) ∂μ =
       ∫ ω, singleJump S (fun ω ↦ B (stoppedValue L S ω - η ω) (ξ ω)) t ω ∂μ := by
-  -- The increment product has the mean of its value at time `⊥`, which is zero.
-  have h1 : ∫ ω, B (L t ω - stoppedProcess L S t ω) (singleJump S ξ t ω) ∂μ = 0 := by
-    rw [← integral_condExp ((hS.min_const t).max_const ⊥).measurableSpace_le]
-    refine integral_eq_zero_of_ae ((hL.condExp_bilin_sub_stoppedProcess_singleJump B hprog hcont hS
-      hξ bot_le hinc).trans (.of_forall fun ω ↦ ?_))
-    simp [stoppedProcess_eq_of_le (u := L) (show ((⊥ : ι) : WithTop ι) ≤ S ω by simp)]
+  have h1 := hL.integral_bilin_sub_stoppedProcess_singleJump B hcont hS hξ hinc
   have h2 : ∫ ω, singleJump S (fun ω ↦ B (η ω) (ξ ω)) t ω ∂μ = 0 := by
     rw [← integral_condExp hS.leftMeasurableSpace_le_ambient]
     exact integral_eq_zero_of_ae (condExp_singleJump_bilin_eq_zero B hη hξint hcond hint)
@@ -319,12 +339,13 @@ theorem Martingale.integral_bilin_singleJump (B : E →L[ℝ] F →L[ℝ] G)
     exact sub_eq_zero.1 ((integral_sub' hf hg).symm.trans hzero)
   · rw [integral_undef hg, integral_undef fun hf ↦ hg (sub_sub_cancel f g ▸ hf.sub hsub)]
 
+omit [MeasurableSpace ι] [BorelSpace ι] in
 /-- **Expected product of a martingale with a centered jump** at a time `t` for which `L_t ∈ L^p`,
 when `ξ 1_{S < ∞}` is in the dual `L^q`: `MeasureTheory.Martingale.integral_bilin_singleJump` with
 the integrability of the increment product given by Hölder's inequality. Nothing is asked of the
 moments of `L` at other times. -/
 theorem Martingale.integral_bilin_singleJump_of_memLp [p.HolderConjugate q]
-    (B : E →L[ℝ] F →L[ℝ] G) (hL : Martingale L 𝓕 μ) (hprog : IsStronglyProgressive 𝓕 L)
+    (B : E →L[ℝ] F →L[ℝ] G) (hL : Martingale L 𝓕 μ)
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (L · ω)) {t : ι} (hLp : MemLp (L t) p μ)
     (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
     (hξq : MemLp ({ω | S ω < ⊤}.indicator ξ) q μ)
@@ -333,7 +354,7 @@ theorem Martingale.integral_bilin_singleJump_of_memLp [p.HolderConjugate q]
     (hint : Integrable (singleJump S (fun ω ↦ B (η ω) (ξ ω)) t) μ) :
     ∫ ω, B (L t ω) (singleJump S ξ t ω) ∂μ =
       ∫ ω, singleJump S (fun ω ↦ B (stoppedValue L S ω - η ω) (ξ ω)) t ω ∂μ :=
-  hL.integral_bilin_singleJump B hprog hcont hS hξ
+  hL.integral_bilin_singleJump B hcont hS hξ
     (hξq.integrable (ENNReal.HolderConjugate.one_le q p)) hcond hη
     (hL.integrable_bilin_sub_stoppedProcess_singleJump B hcont hS hLp
       (by simpa only [singleJump_indicator_lt_top] using hS.memLp_singleJump hξq t)) hint

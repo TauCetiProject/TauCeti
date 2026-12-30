@@ -130,8 +130,7 @@ theorem integral_bilin_singleJump (hL : IsSquareIntegrable L 𝓕 P) (B : E →L
     (hcond : P[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[P] 0) (t : ι) :
     ∫ ω, B (L t ω) (singleJump S ξ t ω) ∂P = ∫ ω, singleJump S
       (fun ω ↦ B (stoppedValue L S ω - stoppedValue (leftLimProcess L) S ω) (ξ ω)) t ω ∂P := by
-  borelize ι
-  exact hL.martingale.integral_bilin_singleJump_of_memLp B hL.isStronglyProgressive
+  exact hL.martingale.integral_bilin_singleJump_of_memLp B
     (.of_forall fun ω ↦ (hL.isCadlag ω).isRightContinuous) (hL.memLp_two t) hS hξ hξ2 hcond
     (hL.martingale.stronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess
       (fun ω ↦ (hL.isCadlag ω).tendsto_nhdsLT) S).aestronglyMeasurable
