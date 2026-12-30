@@ -44,6 +44,8 @@ units congruent to `1` modulo the conductor (Lemma 4.2); that identification is 
 
 ## Main results
 
+* `TauCeti.EisensteinKronecker.exists_fin_representatives_smul`: for `Λ ≠ 0`, the classes of
+  `Γ t` modulo `Λ` are finite in number.
 * `TauCeti.EisensteinKronecker.unitOrbitTerm_smul`: a unit `u` multiplies the summand by `u ^ μ`.
 * `TauCeti.EisensteinKronecker.unitOrbitSeries_eq_tsum`: for `μ` trivial on `Γ`, the series is
   the sum over any choice of orbit representatives.
@@ -138,6 +140,41 @@ theorem unitOrbitSupport_smul_of_mem {γ : (𝓞 K)ˣ} (hγ : γ ∈ Γ) :
     fun ⟨γ', hγ', h⟩ ↦ ⟨γ' * γ⁻¹, Γ.mul_mem hγ' (Γ.inv_mem hγ), by simpa [mul_smul] using h⟩⟩
 
 variable [NumberField K]
+
+/-- **The `Γ`-orbit of `t` modulo a lattice is finite.** If `Λ ≠ 0`, finitely many `t'_i ∈ Γ t`
+represent the classes of `Γ t` modulo `Λ`, each class once. -/
+theorem exists_fin_representatives_smul (Γ : Subgroup (𝓞 K)ˣ) (hΛ : Λ ≠ ⊥) (t : K) :
+    ∃ (n : ℕ) (t' : Fin n → K), (∀ i, ∃ γ ∈ Γ, t' i = γ • t) ∧
+      (∀ γ ∈ Γ, ∃ i, γ • t - t' i ∈ Λ) ∧ ∀ i j, t' i - t' j ∈ Λ → i = j := by
+  obtain ⟨l, hl, hl0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hΛ
+  -- A nonzero integer `b` multiplies `t` into `Λ`, so `γ t` modulo `Λ` depends on `γ` modulo `b`.
+  obtain ⟨⟨a, b⟩, hab⟩ := IsLocalization.surj (𝓞 K)⁰ (t / l)
+  have hbt : b.val • t ∈ Λ := by
+    have : b.val • t = a • l := by
+      rw [Algebra.smul_def, Algebra.smul_def, ← hab]
+      field_simp
+    exact this ▸ Λ.smul_mem a hl
+  let g : Γ → K ⧸ Λ := fun γ ↦ Λ.mkQ (γ • t)
+  choose r hr using fun q : Set.range g ↦ q.property
+  have hg (γ γ' : Γ) : g γ = g γ' ↔ γ • t - γ' • t ∈ Λ := Submodule.Quotient.eq Λ
+  have : Finite (𝓞 K ⧸ Ideal.span {b.val}) := Ring.HasFiniteQuotients.finiteQuotient (by simp)
+  have : Finite (Set.range g) := by
+    refine .of_injective (fun q ↦ Ideal.Quotient.mk (Ideal.span {b.val}) (r q).val) fun q q' h ↦ ?_
+    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.1 (Ideal.Quotient.eq.1 h)
+    refine Subtype.ext ?_
+    rw [← hr q, ← hr q', hg]
+    have : r q • t - r q' • t = c • b.val • t := by
+      rw [Subgroup.smul_def, Subgroup.smul_def, Units.smul_def, Units.smul_def, ← sub_smul, hc,
+        mul_comm, mul_smul]
+    exact this ▸ Λ.smul_mem c hbt
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin (Set.range g)
+  refine ⟨n, fun i ↦ r (e.symm i) • t, fun i ↦ ⟨_, (r (e.symm i)).property, rfl⟩,
+    fun γ hγ ↦ ⟨e ⟨g ⟨γ, hγ⟩, Set.mem_range_self _⟩, ?_⟩,
+    fun i j hij ↦ e.symm.injective (Subtype.ext ?_)⟩
+  · refine (hg ⟨γ, hγ⟩ _).1 ?_
+    rw [Equiv.symm_apply_apply, hr]
+  · rw [← hr, ← hr]
+    exact (hg _ _).2 hij
 
 /-! ### The summand -/
 
