@@ -48,6 +48,10 @@ operators extends to a representation on `ℋ_B`.
   `ContinuousLinearMap.hilbertCompletionIsometry_toHilbertCompletion`,
   `ContinuousLinearMap.hilbertCompletionHom_toHilbertCompletion`: the extensions send `j x` to
   `T x`, to `j (T x)` and to `j (π g x)`.
+* `ContinuousLinearMap.commute_hilbertCompletionIsometry_iff`: two linear operators preserving
+  `B` commute on the completion exactly when they commute on `X`.
+* `ContinuousLinearMap.commute_hilbertCompletionHom_iff`: operators from two monoid
+  representations preserving `B` commute on the completion exactly when they commute on `X`.
 
 ## References
 
@@ -199,6 +203,26 @@ theorem hilbertCompletionIsometry_toHilbertCompletion (T : X →ₗ[𝕜] X)
   -- `hilbertCompletionIsometry T` is `fromHilbertCompletionIsometry (j ∘ T)`
   fromHilbertCompletionIsometry_toHilbertCompletion _ _ x
 
+/-- Two linear operators preserving a bounded positive definite Hermitian form commute if and
+only if their extensions, viewed as bounded operators on the Hilbert completion, commute. -/
+theorem commute_hilbertCompletionIsometry_iff (S T : X →ₗ[𝕜] X)
+    (hS : ∀ x y, B (S x) (S y) = B x y) (hT : ∀ x y, B (T x) (T y) = B x y) :
+    Commute (B.hilbertCompletionIsometry hB hpos S hS).toContinuousLinearMap
+      (B.hilbertCompletionIsometry hB hpos T hT).toContinuousLinearMap ↔ Commute S T := by
+  simp only [commute_iff_eq]
+  constructor
+  · intro h
+    ext x
+    apply toHilbertCompletion_injective (B := B) (hB := hB) (hpos := hpos)
+    simpa only [mul_apply_eq_comp, LinearIsometry.coe_toContinuousLinearMap,
+      hilbertCompletionIsometry_toHilbertCompletion] using
+      DFunLike.congr_fun h (B.toHilbertCompletion hB hpos x)
+  · intro h
+    refine ext_toHilbertCompletion fun x ↦ ?_
+    simpa only [mul_apply_eq_comp, LinearIsometry.coe_toContinuousLinearMap,
+      hilbertCompletionIsometry_toHilbertCompletion] using
+      congrArg (B.toHilbertCompletion hB hpos) (DFunLike.congr_fun h x)
+
 section Hom
 
 variable {G : Type*} [Monoid G]
@@ -221,6 +245,20 @@ theorem hilbertCompletionHom_toHilbertCompletion (π : G →* X →L[𝕜] X)
     B.hilbertCompletionHom hB hpos π hπ g (B.toHilbertCompletion hB hpos x) =
       B.toHilbertCompletion hB hpos (π g x) := by
   simp [hilbertCompletionHom]
+
+/-- Operators from two monoid representations preserving the same bounded positive definite
+Hermitian form `B` commute on the Hilbert completion if and only if they commute on `X`. -/
+theorem commute_hilbertCompletionHom_iff {G' : Type*} [Monoid G']
+    (π : G →* X →L[𝕜] X) (π' : G' →* X →L[𝕜] X)
+    (hπ : ∀ g x y, B (π g x) (π g y) = B x y)
+    (hπ' : ∀ g x y, B (π' g x) (π' g y) = B x y) (g : G) (g' : G') :
+    Commute (B.hilbertCompletionHom hB hpos π hπ g)
+      (B.hilbertCompletionHom hB hpos π' hπ' g') ↔ Commute (π g) (π' g') := by
+  -- The value of `hilbertCompletionHom` is the bounded operator from the isometric extension.
+  change Commute (B.hilbertCompletionIsometry hB hpos (π g) (hπ g)).toContinuousLinearMap
+    (B.hilbertCompletionIsometry hB hpos (π' g') (hπ' g')).toContinuousLinearMap ↔ _
+  rw [commute_hilbertCompletionIsometry_iff]
+  simp only [commute_iff_eq, ← toLinearMap_mul, coe_inj]
 
 variable (B hB hpos) in
 /-- The embedding `j : X → ℋ_B` as a continuous intertwiner from a representation `π` of a monoid
