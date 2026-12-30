@@ -96,9 +96,9 @@ theorem isPushout_singularHomologyFunctor_map_succ_iff (m : ℕ) :
   exact (mayerVietoris_exact₃ R hU hV hUV (m + 1) m).epi_f_iff.trans
     (mayerVietoris_exact₁ R hU hV hUV (m + 1) m).mono_g_iff.symm
 
-/-- **Homology isomorphisms are stable under gluing along an open cover.** If `U` and `V` are an
-open cover of `X` and `U ∩ V ⟶ V` induces isomorphisms on singular homology in all degrees, then so
-does `U ⟶ X`. -/
+/-- **Homology isomorphisms are stable under cobase change along an open cover.** If `U` and `V` are
+an open cover of `X` and `U ∩ V ⟶ V` induces isomorphisms on singular homology in all degrees, then
+so does `U ⟶ X`. -/
 theorem isIso_singularHomologyFunctor_map_subtypeVal
     (h : ∀ n, IsIso ((H n).map
       (ofHom (ContinuousMap.inclusion (Set.inter_subset_right (s := U) (t := V)))))) (n : ℕ) :

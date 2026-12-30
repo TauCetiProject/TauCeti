@@ -22,8 +22,8 @@ In `TopCat`, the span uses universe lifts of `C₀` and `A` to the universe of `
 The inclusions of `A` and `B` are closed embeddings (`TauCeti.GraphOfSpaces.segmentInl`,
 `TauCeti.GraphOfSpaces.segmentInr`), every slice of the cylinder at an interior height is a copy of
 `C₀` (`TauCeti.GraphOfSpaces.isEmbedding_segment_cylinder_false`), and these pieces cover the double
-mapping cylinder (`TauCeti.GraphOfSpaces.segment_ind`). The two inclusions form a square with `f` and
-`g` which commutes up to homotopy
+mapping cylinder (`TauCeti.GraphOfSpaces.segment_ind`). The two inclusions form a square with `f`
+and `g` which commutes up to homotopy
 (`TauCeti.GraphOfSpaces.homotopic_segmentInl_comp_segmentInr_comp`). The height function
 (`TauCeti.GraphOfSpaces.segmentHeight`) is `0` on `A`, `1` on `B` and the second projection on the
 cylinder. A map of spans gives a morphism of graphs of spaces (`TauCeti.GraphOfSpaces.segmentHom`),
