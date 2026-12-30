@@ -308,6 +308,12 @@ weight vector `ρ`, started at the zero table, whose softmax policy is uniform. 
 def npgIterate (γ : ℝ≥0) (ρ : S → ℝ) (η : ℝ) (t : ℕ) : S → A → ℝ :=
   (M.npgStep γ ρ η)^[t] 0
 
+/-- The natural policy gradient iterates are the iterates of `TauCeti.MDP.npgStep` from the zero
+table. -/
+theorem npgIterate_def (ρ : S → ℝ) (η : ℝ) (t : ℕ) :
+    M.npgIterate γ ρ η t = (M.npgStep γ ρ η)^[t] 0 :=
+  (rfl)
+
 /-- The natural policy gradient iterates start at the zero table. -/
 @[simp]
 theorem npgIterate_zero (ρ : S → ℝ) (η : ℝ) : M.npgIterate γ ρ η 0 = 0 :=
@@ -377,7 +383,7 @@ theorem softmaxPolicy_npgIterate_eq_iterate_mwStep (hγ : γ < 1) {ρ : S → �
     {σ : S → A → ℝ} {s : S} (hs : M.visitation γ ρ σ s ≠ 0) (t : ℕ) :
     softmaxPolicy (M.npgIterate γ ρ η t) s =
       (M.mwStep γ η)^[t] (fun _ _ ↦ (Fintype.card A : ℝ)⁻¹) s := by
-  rw [← softmaxPolicy_zero]
+  rw [npgIterate_def, ← softmaxPolicy_zero]
   exact softmaxPolicy_iterate_npgStep_eq_iterate_mwStep hγ hρ η 0 hs t
 
 /-- For `γ < 1` and `ρ ≥ 0`, the softmax policy of the natural policy gradient iterate `θ_t` has the
@@ -387,7 +393,7 @@ theorem objective_softmaxPolicy_npgIterate (hγ : γ < 1) {ρ : S → ℝ} (hρ 
     (t : ℕ) :
     M.objective γ ρ (softmaxPolicy (M.npgIterate γ ρ η t)) =
       M.objective γ ρ ((M.mwStep γ η)^[t] fun _ _ ↦ (Fintype.card A : ℝ)⁻¹) := by
-  rw [← softmaxPolicy_zero]
+  rw [npgIterate_def, ← softmaxPolicy_zero]
   exact objective_softmaxPolicy_iterate_npgStep hγ hρ η 0 t
 
 /-- The **convergence rate of natural policy gradient from any initial table** `θ₀`: for `γ < 1`, a
