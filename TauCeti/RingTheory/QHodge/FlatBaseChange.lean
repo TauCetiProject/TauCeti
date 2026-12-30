@@ -17,8 +17,8 @@ import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.FilteredAlgebra.Localization
 import TauCeti.RingTheory.Flat.TensorProduct
-import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Quotient.Colon
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.RingTheory.Ideal.TensorProduct
@@ -359,10 +359,10 @@ theorem comap_map_completedBaseChange {F : AlgFiltration D} (hK : IsUnit (algebr
       exact hK.pow s
     rw [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply, Algebra.smul_def, map_pow,
       Submodule.restrictScalars_mem] at hd
-    have hFn : ((F.ideal n).map (algebraMap D K)).comap (algebraMap D K) = F.ideal n := by
-      rw [← AlgFiltration.map_ideal, ← AlgFiltration.comap_ideal, hF]
-    rwa [Submodule.restrictScalars_mem,
-      ← Ideal.mul_mem_sup_span_mul_iff_of_isUnit_algebraMap hFn hs, ← pow_add]
+    have hreg : IsSMulRegular (D ⧸ F.ideal n) (algebraMap A D ϖ ^ s) :=
+      Ideal.isSMulRegular_quotient_of_isUnit_algebraMap
+        (by rw [← AlgFiltration.map_ideal, ← AlgFiltration.comap_ideal, hF]) hs
+    rwa [Submodule.restrictScalars_mem, ← hreg.mul_mem_sup_span_mul_iff, ← pow_add]
   refine add_mem ?_
     (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
   rw [← Ideal.map_map_includeRightRingHom_sup_span_pow]
@@ -526,10 +526,11 @@ theorem map_naiveFiltration_completedBaseChange {F : AlgFiltration D}
     have hsup := sup_le_sup_right (Ideal.map_mono (f := (π' : Q' →+* D'))
       (B.map_naiveFiltration_ideal_le F n)) (Ideal.span {algebraMap A' D' (algebraMap A A' ϖ)})
     have hy₂ := Submodule.mem_inf.2 ⟨hy, hsup hy₁⟩
-    have hFn : (((F.completedBaseChange ϖ δ).ideal n).map (algebraMap D' K')).comap
-        (algebraMap D' K') = (F.completedBaseChange ϖ δ).ideal n := by
-      rw [← AlgFiltration.map_ideal, ← AlgFiltration.comap_ideal, hF']
-    rw [Ideal.inf_sup_span_singleton_of_isUnit_algebraMap hFn hϖ' hle] at hy₂
+    have hreg : IsSMulRegular (D' ⧸ (F.completedBaseChange ϖ δ).ideal n)
+        (algebraMap A' D' (algebraMap A A' ϖ)) :=
+      Ideal.isSMulRegular_quotient_of_isUnit_algebraMap
+        (by rw [← AlgFiltration.map_ideal, ← AlgFiltration.comap_ideal, hF']) hϖ'
+    rw [hreg.inf_sup_span_singleton hle] at hy₂
     obtain ⟨_, hw, _, hb, rfl⟩ := Submodule.mem_sup.1 hy₂
     obtain ⟨x, hx, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ H'.surjective).1 hw
     obtain ⟨z, hz, rfl⟩ := Ideal.mem_span_singleton_mul.1 hb
@@ -575,9 +576,10 @@ private theorem ideal_le_map_naiveFiltration_sup_smul_of_completedBaseChange
     Ideal.restrictScalars_map_includeRightRingHom_eq_baseChange,
     Submodule.one_tmul_mem_baseChange_iff_of_smul_top_le (Ideal.span {ϖ}) hWI] at h1
   rw [Submodule.restrictScalars_mem, pow_one] at h1
-  have hFn : ((F.ideal n).map (algebraMap D K)).comap (algebraMap D K) = F.ideal n := by
-    rw [← AlgFiltration.map_ideal, ← AlgFiltration.comap_ideal, hF]
-  rw [smul_eq_mul, ← Ideal.inf_sup_span_singleton_of_isUnit_algebraMap hFn hϖ hle]
+  have hreg : IsSMulRegular (D ⧸ F.ideal n) (algebraMap A D ϖ) :=
+    Ideal.isSMulRegular_quotient_of_isUnit_algebraMap
+      (by rw [← AlgFiltration.map_ideal, ← AlgFiltration.comap_ideal, hF]) hϖ
+  rw [smul_eq_mul, ← hreg.inf_sup_span_singleton hle]
   exact ⟨hf, h1⟩
 
 /-- **Descent**: if `A' ⧸ ϖ A'` is faithfully flat over `A ⧸ (ϖ)` and the naive filtration of `Q'`

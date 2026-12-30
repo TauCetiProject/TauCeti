@@ -42,10 +42,6 @@ Pullback along a surjective ring homomorphism commutes with colon of ideals.
 * `Ideal.inf_span_singleton_eq_span_singleton_mul_colon`: `I ∩ (f) = f · (I : f)`.
 * `Ideal.colon_singleton_eq_of_inf_span_singleton_eq`: for regular `f`, if `I ∩ (f) = f · J`
   then `(I : f) = J`.
-* `Ideal.mul_mem_iff_of_isUnit_algebraMap`, `Ideal.mul_mem_sup_span_mul_iff_of_isUnit_algebraMap`
-  and `Ideal.inf_sup_span_singleton_of_isUnit_algebraMap`: if `J` is contracted from an
-  `A`-algebra in which `s` is a unit, then `s` can be cancelled from membership in `J` and in
-  `J + (s b)`, and `J ∩ (W + (s)) = W + s J` for `W ⊆ J`.
 * `Ideal.span_singleton_mul_colon_singleton`: a regular principal factor cancels from colon.
 * `Ideal.exists_eq_span_pow_mul_colon_not_le`: an ideal not contained in every power of `(f)` is
   `(f ^ k) · (I : f ^ k)` with `(I : f ^ k)` not contained in `(f)`.
@@ -165,42 +161,6 @@ theorem inf_span_singleton_eq_span_singleton_mul_colon (I : Ideal R) (f : R) :
     exact ⟨a, hx, mul_comm f a⟩
   · rintro ⟨a, ha, rfl⟩
     exact ⟨mul_comm f a ▸ ha, a, mul_comm a f⟩
-
-/-- Let `J` be an ideal of `A` contracted from its extension to an `A`-algebra `B`. An element that
-becomes a unit in `B` can be cancelled from membership in `J`. -/
-theorem mul_mem_iff_of_isUnit_algebraMap {A B : Type*} [CommSemiring A] [CommSemiring B]
-    [Algebra A B] {J : Ideal A} (hJ : (J.map (algebraMap A B)).comap (algebraMap A B) = J)
-    {s a : A} (hs : IsUnit (algebraMap A B s)) : s * a ∈ J ↔ a ∈ J := by
-  rw [← hJ, mem_comap, mem_comap, map_mul, unit_mul_mem_iff_mem _ hs]
-
-/-- Let `J` be an ideal of `A` contracted from its extension to an `A`-algebra `B`. An element `s`
-that becomes a unit in `B` can be cancelled from membership in `J` modulo a multiple of `s`. -/
-theorem mul_mem_sup_span_mul_iff_of_isUnit_algebraMap {A B : Type*} [CommRing A] [CommSemiring B]
-    [Algebra A B] {J : Ideal A} (hJ : (J.map (algebraMap A B)).comap (algebraMap A B) = J)
-    {s a b : A} (hs : IsUnit (algebraMap A B s)) :
-    s * a ∈ J ⊔ span {s * b} ↔ a ∈ J ⊔ span {b} := by
-  simp only [Submodule.mem_sup, mem_span_singleton]
-  constructor
-  · rintro ⟨x, hx, _, ⟨t, rfl⟩, h⟩
-    refine ⟨a - b * t, (mul_mem_iff_of_isUnit_algebraMap hJ hs).1 ?_, b * t, ⟨t, rfl⟩,
-      sub_add_cancel _ _⟩
-    rwa [mul_sub, ← mul_assoc, ← h, add_sub_cancel_right]
-  · rintro ⟨x, hx, _, ⟨t, rfl⟩, rfl⟩
-    exact ⟨s * x, J.mul_mem_left _ hx, s * b * t, ⟨t, rfl⟩, by ring⟩
-
-/-- Let `J` be an ideal of `A` contracted from its extension to an `A`-algebra `B` in which `s`
-becomes a unit, and let `W ⊆ J`. The elements of `J` that lie in `W` modulo `s` lie in `W` modulo
-`s J`. -/
-theorem inf_sup_span_singleton_of_isUnit_algebraMap {A B : Type*} [CommRing A] [CommSemiring B]
-    [Algebra A B] {J W : Ideal A} (hJ : (J.map (algebraMap A B)).comap (algebraMap A B) = J)
-    {s : A} (hs : IsUnit (algebraMap A B s)) (hW : W ≤ J) :
-    J ⊓ (W ⊔ span {s}) = W ⊔ span {s} * J := by
-  have hcolon : J.colon {s} = J := by
-    ext a
-    rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm,
-      mul_mem_iff_of_isUnit_algebraMap hJ hs]
-  rw [inf_comm, sup_inf_assoc_of_le _ hW, inf_comm, inf_span_singleton_eq_span_singleton_mul_colon,
-    hcolon]
 
 /-- **Colon ideals from intersections.** If `f` is regular and `I ∩ (f) = f · J`, then the colon
 ideal `(I : f)` is `J`. -/
