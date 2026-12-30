@@ -29,10 +29,13 @@ points the multiplier is `1`, and only the character is left.
 ## Main results
 
 * `TauCeti.WeilData.norm_vacuumCoeff`: `‖mc_{M,b}(γ)‖ = [Ôⁿ : Ôⁿ ∩ γ⁻¹ Ôⁿ]^{-M/2}`.
-* `TauCeti.WeilData.vacuumCoeff_mul_right_of_mem`: the rule for integral right factors.
+* `TauCeti.WeilData.vacuumCoeff_mul_right_eq_mul_inv_det_of_mem`:
+  `mc_{M,b}(γk) = mc_{M,b}(γ) · b(det k)⁻¹` for `k ∈ K₀`.
 * `TauCeti.WeilData.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup`:
   `mc_{M,b}(γ) = b(det γ)⁻¹` for `γ ∈ K₀`.
-* `TauCeti.WeilData.vacuumCoeff_mul_inv_eq`: the inverse-lattice index power from `γ` and `γ⁻¹`.
+* `TauCeti.WeilData.vacuumCoeff_inv`: `mc_{M,b}(γ⁻¹) = conj (mc_{M,b}(γ))`.
+* `TauCeti.WeilData.vacuumCoeff_mul_vacuumCoeff_inv`:
+  `mc_{M,b}(γ) · mc_{M,b}(γ⁻¹) = [Ôⁿ : Ôⁿ ∩ γ⁻¹Ôⁿ]^{-M}`.
 * `TauCeti.WeilData.vacuumCoeff_pow`: the power rule when it holds for the finite multiplier.
 
 ## Attribution
@@ -99,7 +102,7 @@ theorem norm_vacuumCoeff (M : ℕ) (b : normOneAutomorphicCharacters E)
 
 /-- Right multiplication by an integral unitary element multiplies the vacuum coefficient by
 its inverse determinant-character value. -/
-theorem vacuumCoeff_mul_right_of_mem (M : ℕ) (b : normOneAutomorphicCharacters E)
+theorem vacuumCoeff_mul_right_eq_mul_inv_det_of_mem (M : ℕ) (b : normOneAutomorphicCharacters E)
     (γ : finiteAdelicUnitaryGroup E n) {k : finiteAdelicUnitaryGroup E n}
     (hk : k ∈ integralAdelicUnitaryGroup E n) :
     W.vacuumCoeff M b (γ * k) = W.vacuumCoeff M b γ *
@@ -115,19 +118,30 @@ theorem vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup (M : ℕ)
     (hγ : γ ∈ integralAdelicUnitaryGroup E n) :
     W.vacuumCoeff M b γ =
       (b.val (finiteAdelicUnitaryGroup.detNormOneIdele E γ) : ℂ)⁻¹ := by
-  simpa only [one_mul, vacuumCoeff_one] using W.vacuumCoeff_mul_right_of_mem M b 1 hγ
+  simpa only [one_mul, vacuumCoeff_one] using W.vacuumCoeff_mul_right_eq_mul_inv_det_of_mem M b 1 hγ
+
+/-- At the inverse of a finite unitary element, the vacuum coefficient is the complex conjugate
+of the original coefficient. -/
+@[simp]
+theorem vacuumCoeff_inv (M : ℕ) (b : normOneAutomorphicCharacters E)
+    (g : finiteAdelicUnitaryGroup E n) :
+    W.vacuumCoeff M b g⁻¹ = conj (W.vacuumCoeff M b g) := by
+  simp only [W.vacuumCoeff_def, Complex.conj_inv, map_mul, map_pow,
+    conj_val_apply_normOneAutomorphicCharacters, map_inv, Units.val_inv_eq_inv_val,
+    Subgroup.coe_inv, W.finMultiplier_coe_inv]
 
 /-- The product of the vacuum coefficients at `γ` and `γ⁻¹` is the inverse lattice index
 raised to the vacuum exponent. -/
-theorem vacuumCoeff_mul_inv_eq (M : ℕ) (b : normOneAutomorphicCharacters E)
+theorem vacuumCoeff_mul_vacuumCoeff_inv (M : ℕ) (b : normOneAutomorphicCharacters E)
     (g : finiteAdelicUnitaryGroup E n) :
     W.vacuumCoeff M b g * W.vacuumCoeff M b g⁻¹ =
       (finiteAdelicUnitaryGroup.relIndexLattice g : ℂ)⁻¹ ^ M := by
-  rw [W.vacuumCoeff_def, W.vacuumCoeff_def]
-  simp only [map_inv, Units.val_inv_eq_inv_val, Subgroup.coe_inv, W.finMultiplier_coe_inv]
-  rw [← mul_inv, mul_mul_mul_comm, mul_inv_cancel₀ (Units.ne_zero _), one_mul, ← mul_pow,
-    Complex.mul_conj', ← Complex.ofReal_pow, W.norm_finMultiplier_sq_eq_relIndexLattice,
-    Complex.ofReal_natCast, inv_pow]
+  rw [W.vacuumCoeff_inv, Complex.mul_conj', ← Complex.ofReal_pow, W.norm_vacuumCoeff,
+    finiteAdelicUnitaryGroup.vacuumCoeffNorm_def]
+  rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul (Nat.cast_nonneg _), Nat.cast_ofNat,
+    div_mul_cancel₀ _ two_ne_zero]
+  rw [Real.rpow_neg (Nat.cast_nonneg _), Real.rpow_natCast, Complex.ofReal_inv,
+    Complex.ofReal_pow, Complex.ofReal_natCast, inv_pow]
 
 /-- The vacuum coefficient of `g ^ k` is the `k`-th power of the coefficient at `g` if the
 finite multiplier has the same power law at `g`. -/

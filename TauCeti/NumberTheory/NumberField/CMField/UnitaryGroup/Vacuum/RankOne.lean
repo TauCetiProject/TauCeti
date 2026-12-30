@@ -25,7 +25,14 @@ If `conj w = w` there is one coset
 `ϖ` at `w` (`TauCeti.finiteAdelicUnitaryGroup.mk_ofSplitPlace_scalar_zpow_bijective`), and the
 lattice index of `ι_w(ϖ ^ z)` is `q_w ^ |z|`
 (`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace_scalar_zpow`). The sum is then a
-geometric series in both directions, with value `(1 - q_w ^ (-M)) / (1 - q_w ^ (-M/2)) ^ 2`.
+geometric series in both directions. For positive `M`, the moduli sum to
+`(1 - q_w ^ (-M)) / (1 - q_w ^ (-M/2)) ^ 2`.
+
+At a split place and for positive `M`, if `b ∘ det` is trivial on the integral subgroup supported
+on `{w, conj w}`, the complex vacuum coefficients also have a geometric series in each direction.
+For `g = ι_w(ϖ)`, their ratios are `mc(g)` and `mc(g⁻¹)`, whose product is `q_w ^ (-M)`. The complex
+sum is `(1 - q_w ^ (-M)) / ((1 - mc(g)) * (1 - mc(g⁻¹)))`.
+
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_eq` and
@@ -41,8 +48,9 @@ Adapted from `New.vacuumCoeff_ofSplitPlace_uniformizer_zpow` and
 `New.exists_hasSum_vacuumCoeff_at_place` in `src/Lib/SiegelWeil/RallisInner/SharpData.lean` of
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0), which
-descends from grh-lean (https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There
-the original vacuum coefficients include the character of `U(1)`.
+descends from grh-lean (https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+The split-place sum follows the computation of the character-weighted coefficients in that source,
+and the modulus sum uses the corresponding absolute values.
 -/
 
 public section
@@ -128,15 +136,11 @@ theorem hasSum_vacuumCoeff_cosetRep_of_conjPlace_ne [Unique ι] (hw : w.conjPlac
         ((1 - W.vacuumCoeff M b g) * (1 - W.vacuumCoeff M b g⁻¹))) := by
   dsimp only
   set g := ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι ϖ)
-  have hϖint : (ϖ : w.adicCompletion E) ∈ w.adicCompletionIntegers E := by
-    rw [mem_adicCompletionIntegers, hϖ, ← WithZero.exp_zero, WithZero.exp_le_exp]
-    norm_num
   have hint : ∀ i j,
       (GeneralLinearGroup.scalar ι ϖ : Matrix ι ι (w.adicCompletion E)) i j ∈
         w.adicCompletionIntegers E := by
-    rw [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
-    exact Set.mem_matrix.1 <|
-      (Matrix.diagonal_mem_matrix_iff (zero_mem (w.adicCompletionIntegers E))).2 fun _ ↦ hϖint
+    simpa only [pow_one] using scalar_pow_mem_adicCompletionIntegers (ι := ι)
+      (hϖ.le.trans (WithZero.exp_le_one_iff.mpr (by decide))) 1
   have hΔ (k : ℕ) : W.finMultiplier ((g : GL ι 𝔸ᶠ[E]) ^ k) =
       W.finMultiplier (g : GL ι 𝔸ᶠ[E]) ^ k :=
     W.finMultiplier_pow_ofSplitPlace hw hint k
@@ -147,18 +151,17 @@ theorem hasSum_vacuumCoeff_cosetRep_of_conjPlace_ne [Unique ι] (hw : w.conjPlac
       map_pow, W.finMultiplier_coe_inv]
   have hidx : relIndexLattice g = w.asIdeal.absNorm := by
     simpa [g] using relIndexLattice_ofSplitPlace_scalar_zpow (ι := ι) hw hϖ 1
-  have hidx' : relIndexLattice g⁻¹ = w.asIdeal.absNorm := by
-    simpa [g] using relIndexLattice_ofSplitPlace_scalar_zpow (ι := ι) hw hϖ (-1)
   have hq : (1 : ℝ) < w.asIdeal.absNorm := mod_cast Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
   have hsmall : (w.asIdeal.absNorm : ℝ) ^ (-(M : ℝ) / 2) < 1 :=
     Real.rpow_lt_one_of_one_lt_of_neg hq
       (div_neg_of_neg_of_pos (neg_neg_of_pos (Nat.cast_pos.2 hM)) (by norm_num))
-  rw [← hidx, ← W.vacuumCoeff_mul_inv_eq M b g]
+  rw [← hidx, ← W.vacuumCoeff_mul_vacuumCoeff_inv M b g]
   refine hasSum_comp_cosetRep_of_conjPlace_ne hw hϖ ?_ ?_ ?_ ?_ ?_
   · intro u _ k hk
-    rw [W.vacuumCoeff_mul_right_of_mem M b u hk.1, hb k hk, Units.val_one, inv_one, mul_one]
+    rw [W.vacuumCoeff_mul_right_eq_mul_inv_det_of_mem M b u hk.1, hb k hk, Units.val_one,
+      inv_one, mul_one]
   · rwa [W.norm_vacuumCoeff, vacuumCoeffNorm_def, hidx]
-  · rwa [W.norm_vacuumCoeff, vacuumCoeffNorm_def, hidx']
+  · rwa [W.vacuumCoeff_inv, Complex.norm_conj, W.norm_vacuumCoeff, vacuumCoeffNorm_def, hidx]
   · intro k
     simpa only [g, zpow_natCast, map_pow] using W.vacuumCoeff_pow M b g k (hΔ k)
   · intro k
