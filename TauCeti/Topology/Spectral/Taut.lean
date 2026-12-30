@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Spectral.Prespectral
 public import Mathlib.Topology.QuasiSeparated
-import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Sets.CompactOpens
 import TauCeti.Topology.Spectral.Prespectral
 
@@ -29,8 +28,6 @@ a quasi-compact space along an open subset that is not quasi-compact.
 
 * `IsCompact.closure_of_tautSpace`, `TauCeti.tautSpace_iff_isCompact_closure`: on a prespectral
   space, tautness controls the closures of all quasi-compact subsets.
-* `LocallyFinite.tautSpace_of_cover`: a quasiseparated space with a locally finite cover
-  by quasi-compact open subsets is taut.
 * Quasi-compact quasiseparated spaces, Hausdorff spaces, and products of two taut spaces are taut.
 
 ## References
@@ -65,12 +62,6 @@ quasi-compact closure. -/
 theorem tautSpace_iff_isCompact_closure [PrespectralSpace X] [QuasiSeparatedSpace X] :
     TautSpace X ↔ ∀ K : Set X, IsCompact K → IsCompact (closure K) :=
   ⟨fun _ _ hK ↦ hK.closure_of_tautSpace, fun h ↦ ⟨fun _ hU ↦ h _ hU⟩⟩
-
-/-- A quasiseparated space with a locally finite cover by quasi-compact open subsets is taut. -/
-theorem _root_.LocallyFinite.tautSpace_of_cover [QuasiSeparatedSpace X] {ι : Type*} {U : ι → Set X}
-    (hfin : LocallyFinite U) (ho : ∀ i, IsOpen (U i)) (hc : ∀ i, IsCompact (U i))
-    (hcover : ⋃ i, U i = univ) : TautSpace X where
-  isCompact_closure_of_isOpen _ hK := hK.closure_of_locallyFinite_cover hfin ho hc hcover
 
 /-- A quasi-compact quasiseparated space is taut. -/
 instance (priority := 100) [CompactSpace X] [QuasiSeparatedSpace X] : TautSpace X :=

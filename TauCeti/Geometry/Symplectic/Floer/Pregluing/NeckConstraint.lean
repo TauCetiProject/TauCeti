@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Translation
+public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Analysis.Fredholm.Constraint
 import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -24,17 +25,13 @@ For points `zu`, `zv` and functionals `lu`, `lv` on `V`, the **neck constraints*
 are the two numbers `lu (ξ (zu - (R, 0)))` and `lv (ξ (zv + (R, 0)))`
 (`TauCeti.CylinderSobolev.neckConstraint`). They vanish exactly when `w_R + ξ` meets the
 hyperplanes `lu = lu (u zu)` and `lv = lv (v zv)` where `w_R` does
-(`TauCeti.CylinderSobolev.neckConstraint_eq_zero_iff`). Each of them is the condition
-`TauCeti.CylinderSobolev.pointConstraint` at one point of the plane.
+(`TauCeti.CylinderSobolev.neckConstraint_eq_zero_iff`).
 
 * **Approximate kernel.** If `ζ` lies in the kernel of `D_u`, then `D_{w_R}` of its translate
   `ζ(· + R, ·)` tends to zero as `R → ∞`, and likewise for the kernel of `D_v` and the translates by
   `-R` (`TauCeti.SymplecticForm.tendsto_floerSobolevOperator_preglue_translate_left` and
   `TauCeti.SymplecticForm.tendsto_floerSobolevOperator_preglue_translate_right`). No cutoff is
-  needed: the translate is small where the operator is not that of its piece. Both hold for
-  domain-dependent data that agree on the two halves with the translated data of `u` and `v`
-  (`TauCeti.SymplecticForm.tendsto_floerSobolevOperator_preglue_translate_left_of_eventually_eq` and
-  `TauCeti.SymplecticForm.tendsto_floerSobolevOperator_preglue_translate_right_of_eventually_eq`).
+  needed: the translate is small where the operator is not that of its piece.
 * **The constraints separate the two translates.** On `ζ_u(· + R, ·)` they tend to
   `(lu (ζ_u zu), 0)`, and on `ζ_v(· - R, ·)` to `(0, lv (ζ_v zv))`, since a section in `W^{1,q}`
   decays along the ends.
@@ -72,14 +69,15 @@ continuous representative: one at the place where a pre-glued map runs through `
 it runs through `v zv`. -/
 noncomputable def neckConstraint (q : ℝ≥0∞) [Fact (1 ≤ q)] (zu zv : ℝ × ℝ)
     (lu lv : V →L[ℝ] ℝ) (R : ℝ) : W1p V q →L[ℝ] ℝ × ℝ :=
-  (pointConstraint q (zu - (R, 0)) lu).prod (pointConstraint q (zv + (R, 0)) lv)
+  ((lu.comp (BoundedContinuousFunction.evalCLM ℝ (zu - (R, 0)))).prod
+    (lv.comp (BoundedContinuousFunction.evalCLM ℝ (zv + (R, 0))))).comp (continuousValue q)
 
 /-- The neck constraints read the continuous representative at `zu - (R, 0)` and `zv + (R, 0)`. -/
 @[simp]
 theorem neckConstraint_apply (zu zv : ℝ × ℝ) (lu lv : V →L[ℝ] ℝ) (R : ℝ) (ξ : W1p V q) :
     neckConstraint q zu zv lu lv R ξ =
-      (lu (continuousValue q ξ (zu - (R, 0))), lv (continuousValue q ξ (zv + (R, 0)))) := by
-  simp [neckConstraint]
+      (lu (continuousValue q ξ (zu - (R, 0))), lv (continuousValue q ξ (zv + (R, 0)))) :=
+  (rfl)
 
 /-- **The geometric meaning of the neck constraints.** Along the pre-glued map
 `w_R = TauCeti.Floer.preglue x u v R`, with `R` so large that `zu - (R, 0)` and `zv + (R, 0)` lie on
@@ -99,8 +97,13 @@ theorem neckConstraint_eq_zero_iff {x : ℝ → V} {u v : ℝ × ℝ → V} {zu 
 /-- The neck constraints are bounded independently of the gluing parameter. -/
 theorem norm_neckConstraint_le (zu zv : ℝ × ℝ) (lu lv : V →L[ℝ] ℝ) (R : ℝ) :
     ‖neckConstraint q zu zv lu lv R‖ ≤ max ‖lu‖ ‖lv‖ * ‖continuousValue (V := V) q‖ := by
-  rw [neckConstraint, ContinuousLinearMap.opNorm_prod, Prod.norm_def]
-  refine max_le ((norm_pointConstraint_le _ lu).trans ?_) ((norm_pointConstraint_le _ lv).trans ?_)
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun ξ ↦ ?_
+  have h (l : V →L[ℝ] ℝ) (z : ℝ × ℝ) :
+      ‖l (continuousValue q ξ z)‖ ≤ ‖l‖ * ‖continuousValue (V := V) q‖ * ‖ξ‖ := by
+    rw [mul_assoc]
+    exact l.le_opNorm_of_le (norm_continuousValue_apply_le_of_norm_le le_rfl z)
+  rw [neckConstraint_apply, Prod.norm_def]
+  refine max_le ((h lu _).trans ?_) ((h lv _).trans ?_)
   · gcongr
     exact le_max_left _ _
   · gcongr
@@ -153,14 +156,9 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
   {u v : ℝ × ℝ → V} {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
-variable {Ju Jv : ℝ × ℝ → V → V →L[ℝ] V} {Ksu Ktu Ksv Ktv : ℝ × ℝ → V → ℝ}
-  {Jg : ℝ → ℝ × ℝ → V → V →L[ℝ] V} {Ksg Ktg : ℝ → ℝ × ℝ → V → ℝ}
-
-/-- As the neck grows, the linearized operator along the pre-glued map, for data
-`(J_R, K_s^R, K_t^R)` that agree on the two halves with the translated data of `u` and of `v`,
-approaches the operator of the glued coefficient field in operator norm. -/
-private theorem tendsto_norm_floerSobolevOperator_preglue_sub_of_eventually_eq
-    (ω : SymplecticForm V)
+/-- As the neck grows, the linearized operator along the pre-glued map approaches the operator of
+the glued coefficient field in operator norm. -/
+private theorem tendsto_norm_floerSobolevOperator_preglue_sub (ω : SymplecticForm V)
     (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
     (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
     (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
@@ -170,60 +168,20 @@ private theorem tendsto_norm_floerSobolevOperator_preglue_sub_of_eventually_eq
     (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
     (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t)) (fun t ↦
       (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
-    (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t)
-    (hdv : ∀ᶠ s in atBot, ∀ t, Jv (s, t) = J t ∧ Ksv (s, t) = 0 ∧ Ktv (s, t) = H t)
-    (hgu : ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, z.1 < 0 →
-      Jg R z = Ju (z + (R, 0)) ∧ Ksg R z = Ksu (z + (R, 0)) ∧ Ktg R z = Ktu (z + (R, 0)))
-    (hgv : ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, 0 ≤ z.1 →
-      Jg R z = Jv (z - (R, 0)) ∧ Ksg R z = Ksv (z - (R, 0)) ∧ Ktg R z = Ktv (z - (R, 0)))
-    (hMu : MemLp (ω.floerJetCoeff Ju Ksu Ktu u) ∞ stripMeasure)
-    (hMv : MemLp (ω.floerJetCoeff Jv Ksv Ktv v) ∞ stripMeasure) :
-    Tendsto (fun R ↦ ‖ω.floerSobolevOperator q (Jg R) (Ksg R) (Ktg R) (preglue x u v R) -
-      (jetOperator q stripMeasure (uncurry (gluedCoeff (curry (ω.floerJetCoeff Ju Ksu Ktu u))
-        (curry (ω.floerJetCoeff Jv Ksv Ktv v)) R))).comp (W1p V q).subtypeL‖) atTop (𝓝 0) :=
+    (hMu : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u) ∞
+      stripMeasure)
+    (hMv : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞
+      stripMeasure) :
+    Tendsto (fun R ↦ ‖ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
+      (fun p ↦ H p.2) (preglue x u v R) - (jetOperator q stripMeasure (uncurry (gluedCoeff
+        (curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u))
+        (curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v)) R))).comp
+          (W1p V q).subtypeL‖) atTop (𝓝 0) :=
   NormedAddGroup.tendsto_nhds_zero.2 fun _ hε ↦
-    (ω.eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq (q := q) hJ hH hJp hHp
-      hx hxp hu hv hux hdux hvx hdvx hdu hdv hgu hgv hMu hMv (half_pos hε)).mono fun _ hR ↦
+    (ω.eventually_norm_floerSobolevOperator_preglue_sub_le (q := q) hJ hH hJp hHp hx hxp hu hv
+      hux hdux hvx hdvx hMu hMv (half_pos hε)).mono fun _ hR ↦
         (Real.norm_of_nonneg (ContinuousLinearMap.opNorm_nonneg _)).trans_lt
           (hR.trans_lt (half_lt_self hε))
-
-/-- **Translates of the kernel of one piece are nearly in the kernel along the pre-glued map, for
-domain-dependent data.** Under the hypotheses of
-`TauCeti.SymplecticForm.eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq`, for
-a finite exponent `q`, let `ζ` lie in the kernel of the linearized operator `D_u` of the data
-`(J_u, K_s^u, K_t^u)`. Then the linearized operators along `w_R` of the data `(J_R, K_s^R, K_t^R)`
-send the translates `ζ(· + R, ·)` to sections that tend to zero in `L^q` as the neck grows. -/
-theorem tendsto_floerSobolevOperator_preglue_translate_left_of_eventually_eq
-    (ω : SymplecticForm V) (hq : q ≠ ∞)
-    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
-    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
-    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
-    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t)) (fun t ↦
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop)
-    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
-    (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t)) (fun t ↦
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
-    (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t)
-    (hdv : ∀ᶠ s in atBot, ∀ t, Jv (s, t) = J t ∧ Ksv (s, t) = 0 ∧ Ktv (s, t) = H t)
-    (hgu : ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, z.1 < 0 →
-      Jg R z = Ju (z + (R, 0)) ∧ Ksg R z = Ksu (z + (R, 0)) ∧ Ktg R z = Ktu (z + (R, 0)))
-    (hgv : ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, 0 ≤ z.1 →
-      Jg R z = Jv (z - (R, 0)) ∧ Ksg R z = Ksv (z - (R, 0)) ∧ Ktg R z = Ktv (z - (R, 0)))
-    (hMu : MemLp (ω.floerJetCoeff Ju Ksu Ktu u) ∞ stripMeasure)
-    (hMv : MemLp (ω.floerJetCoeff Jv Ksv Ktv v) ∞ stripMeasure)
-    {ζ : W1p V q} (hζ : ω.floerSobolevOperator q Ju Ksu Ktu u ζ = 0) :
-    Tendsto (fun R ↦ ω.floerSobolevOperator q (Jg R) (Ksg R) (Ktg R) (preglue x u v R)
-      (StripSobolev.translate q (testSection V) R ζ)) atTop (𝓝 0) := by
-  have ha (R : ℝ) : ‖StripSobolev.translate q (testSection V) R ζ‖ ≤ ‖ζ‖ :=
-    (LinearIsometryEquiv.norm_map _ ζ).le
-  refine ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub
-    (ω.tendsto_norm_floerSobolevOperator_preglue_sub_of_eventually_eq (q := q) hJ hH hJp hHp hx hxp
-      hu hv hux hdux hvx hdvx hdu hdv hgu hgv hMu hMv) (.of_forall ha) ?_
-  have h := StripSobolev.tendsto_jetOperator_gluedCoeff_translateLp_sub_left hq hMu hMv
-    (ζ : Lp (V × V × V) q stripMeasure)
-  rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hζ
-  simpa [hζ] using h
 
 /-- **Translates of the kernel of one piece are nearly in the kernel along the pre-glued map.**
 Under the hypotheses of
@@ -247,47 +205,13 @@ theorem tendsto_floerSobolevOperator_preglue_translate_left (ω : SymplecticForm
     {ζ : W1p V q}
     (hζ : ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u ζ = 0) :
     Tendsto (fun R ↦ ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-      (preglue x u v R) (StripSobolev.translate q (testSection V) R ζ)) atTop (𝓝 0) :=
-  ω.tendsto_floerSobolevOperator_preglue_translate_left_of_eventually_eq (Jg := fun _ p ↦ J p.2)
-    (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ p ↦ H p.2) hq hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
-    (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-    (eventually_cylindricalData_translate J H).1 (eventually_cylindricalData_translate J H).2
-    hMu hMv hζ
-
-/-- **Translates of the kernel of the second piece are nearly in the kernel along the pre-glued map,
-for domain-dependent data.** Under the hypotheses of
-`TauCeti.SymplecticForm.eventually_norm_floerSobolevOperator_preglue_sub_le_of_eventually_eq`, for
-a finite exponent `q`, let `ζ` lie in the kernel of the linearized operator `D_v` of the data
-`(J_v, K_s^v, K_t^v)`. Then the linearized operators along `w_R` of the data `(J_R, K_s^R, K_t^R)`
-send the translates `ζ(· - R, ·)` to sections that tend to zero in `L^q` as the neck grows. -/
-theorem tendsto_floerSobolevOperator_preglue_translate_right_of_eventually_eq
-    (ω : SymplecticForm V) (hq : q ≠ ∞)
-    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
-    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
-    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
-    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t)) (fun t ↦
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop)
-    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
-    (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t)) (fun t ↦
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
-    (hdu : ∀ᶠ s in atTop, ∀ t, Ju (s, t) = J t ∧ Ksu (s, t) = 0 ∧ Ktu (s, t) = H t)
-    (hdv : ∀ᶠ s in atBot, ∀ t, Jv (s, t) = J t ∧ Ksv (s, t) = 0 ∧ Ktv (s, t) = H t)
-    (hgu : ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, z.1 < 0 →
-      Jg R z = Ju (z + (R, 0)) ∧ Ksg R z = Ksu (z + (R, 0)) ∧ Ktg R z = Ktu (z + (R, 0)))
-    (hgv : ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, 0 ≤ z.1 →
-      Jg R z = Jv (z - (R, 0)) ∧ Ksg R z = Ksv (z - (R, 0)) ∧ Ktg R z = Ktv (z - (R, 0)))
-    (hMu : MemLp (ω.floerJetCoeff Ju Ksu Ktu u) ∞ stripMeasure)
-    (hMv : MemLp (ω.floerJetCoeff Jv Ksv Ktv v) ∞ stripMeasure)
-    {ζ : W1p V q} (hζ : ω.floerSobolevOperator q Jv Ksv Ktv v ζ = 0) :
-    Tendsto (fun R ↦ ω.floerSobolevOperator q (Jg R) (Ksg R) (Ktg R) (preglue x u v R)
-      (StripSobolev.translate q (testSection V) (-R) ζ)) atTop (𝓝 0) := by
-  have ha (R : ℝ) : ‖StripSobolev.translate q (testSection V) (-R) ζ‖ ≤ ‖ζ‖ :=
+      (preglue x u v R) (StripSobolev.translate q (testSection V) R ζ)) atTop (𝓝 0) := by
+  have ha (R : ℝ) : ‖StripSobolev.translate q (testSection V) R ζ‖ ≤ ‖ζ‖ :=
     (LinearIsometryEquiv.norm_map _ ζ).le
   refine ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub
-    (ω.tendsto_norm_floerSobolevOperator_preglue_sub_of_eventually_eq (q := q) hJ hH hJp hHp hx hxp
-      hu hv hux hdux hvx hdvx hdu hdv hgu hgv hMu hMv) (.of_forall ha) ?_
-  have h := StripSobolev.tendsto_jetOperator_gluedCoeff_translateLp_sub_right hq hMu hMv
+    (ω.tendsto_norm_floerSobolevOperator_preglue_sub (q := q) hJ hH hJp hHp hx hxp hu hv hux hdux
+      hvx hdvx hMu hMv) (.of_forall ha) ?_
+  have h := StripSobolev.tendsto_jetOperator_gluedCoeff_translateLp_sub_left hq hMu hMv
     (ζ : Lp (V × V × V) q stripMeasure)
   rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hζ
   simpa [hζ] using h
@@ -314,12 +238,16 @@ theorem tendsto_floerSobolevOperator_preglue_translate_right (ω : SymplecticFor
     {ζ : W1p V q}
     (hζ : ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ = 0) :
     Tendsto (fun R ↦ ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
-      (preglue x u v R) (StripSobolev.translate q (testSection V) (-R) ζ)) atTop (𝓝 0) :=
-  ω.tendsto_floerSobolevOperator_preglue_translate_right_of_eventually_eq (Jg := fun _ p ↦ J p.2)
-    (Ksg := fun _ _ _ ↦ 0) (Ktg := fun _ p ↦ H p.2) hq hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx
-    (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩) (.of_forall fun _ _ ↦ ⟨rfl, rfl, rfl⟩)
-    (eventually_cylindricalData_translate J H).1 (eventually_cylindricalData_translate J H).2
-    hMu hMv hζ
+      (preglue x u v R) (StripSobolev.translate q (testSection V) (-R) ζ)) atTop (𝓝 0) := by
+  have ha (R : ℝ) : ‖StripSobolev.translate q (testSection V) (-R) ζ‖ ≤ ‖ζ‖ :=
+    (LinearIsometryEquiv.norm_map _ ζ).le
+  refine ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub
+    (ω.tendsto_norm_floerSobolevOperator_preglue_sub (q := q) hJ hH hJp hHp hx hxp hu hv hux hdux
+      hvx hdvx hMu hMv) (.of_forall ha) ?_
+  have h := StripSobolev.tendsto_jetOperator_gluedCoeff_translateLp_sub_right hq hMu hMv
+    (ζ : Lp (V × V × V) q stripMeasure)
+  rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hζ
+  simpa [hζ] using h
 
 /-- **The linearized operator with the neck constraints is uniformly invertible.** Let
 `2 < q < ∞`, let `u` and `v` converge to the one-periodic orbit `x` in `C¹`, uniformly in `t`, as

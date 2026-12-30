@@ -13,7 +13,6 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Torus
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
-import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 

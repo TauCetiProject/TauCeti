@@ -10,7 +10,7 @@ public import TauCeti.Algebra.NilHecke.Concatenation.Grading
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.BaseFinite
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
-import TauCeti.Algebra.Module.GradedModule.FormalCharacter
+import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basis
 
 /-!
 # Graded multiplicities in Kato's theorem

@@ -514,9 +514,9 @@ lemma δ_map_shiftFunctor_comp_shiftIso_hom_app (n i j i' j' : ℤ) (hij : i + 1
     hS.exists_cycles_lift_δ (i := i + n) (j := j + n) (by simp; lia)
   have e₃ : (S.X₃.shiftCyclesIso n i (i + n) hi).inv ≫ (S.X₃⟦n⟧).iCycles i =
       S.X₃.iCycles (i + n) := by
-    rw [CochainComplex.shiftCyclesIso_inv_iCycles]
+    rw [Iso.inv_comp_eq, CochainComplex.shiftCyclesIso_hom_iCycles]
     -- `(K⟦n⟧).X i` is `K.X (i + n)` by definition, and `shiftFunctorObjXIso` is the identity.
-    exact Category.comp_id _
+    exact (Category.comp_id _).symm
   have key := (hS.map_of_exact (shiftFunctor (CochainComplex C ℤ) n)).δ_eq i j
     (by simpa using hij) (a₃ ≫ S.X₃.iCycles (i + n))
     (by simp) a₂ h₂ (n.negOnePow • a₁)

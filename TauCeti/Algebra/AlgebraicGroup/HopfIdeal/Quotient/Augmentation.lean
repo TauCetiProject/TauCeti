@@ -36,9 +36,7 @@ splits it, so the kernel quotient equivalence applies verbatim.
 ## References
 
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, §2.1.
-* J. S. Milne, *Algebraic Groups* (2017), §1.e, p. 23 (the coordinate ring of a kernel, applied to
-  the identity homomorphism), and Lemma 3.22(a) (the augmentation ideal is a complement of the
-  scalars).
+* J. S. Milne, *Algebraic Groups* (2017), around Proposition 4.1.
 -/
 
 public section

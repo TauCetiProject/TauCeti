@@ -64,8 +64,7 @@ theorem dyadicNode_two_pow (s t : ℝ) (n : ℕ) : dyadicNode s t n (2 ^ n) = t 
   field_simp
   ring
 
-/-- Each dyadic node at level `n` is the previous one plus `(t - s) / 2 ^ n`, which is negative when
-`t < s`. -/
+/-- Consecutive dyadic nodes of `[s, t]` at level `n` are `(t - s) / 2 ^ n` apart. -/
 theorem dyadicNode_succ (s t : ℝ) (n k : ℕ) :
     dyadicNode s t n (k + 1) = dyadicNode s t n k + (t - s) / 2 ^ n := by
   rw [dyadicNode_def, dyadicNode_def]

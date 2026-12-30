@@ -61,6 +61,8 @@ variable {m : ℕ}
 local notation "S₀" => CommHopfAlgCat.of ℝ DeligneTorus.S
 local notation "Fℝ" => CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)
 
+attribute [local instance] mulActionBaseChangeHom
+
 /-! ### Real points -/
 
 /-- The real points of the group of the Siegel datum are the real symplectic similitudes. -/

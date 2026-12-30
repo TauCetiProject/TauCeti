@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.Topology.Sets.Closeds
-import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import TauCeti.CategoryTheory.Comma.Over.OverClass
 import TauCeti.Topology.Sets.Closeds
 
@@ -30,8 +29,6 @@ the inclusions `AlgebraicGeometry.Scheme.overOpensι`. A morphism `f : T' ⟶ T`
   `W` of `T` as a scheme over `S`, with its inclusion into `T`;
 * `AlgebraicGeometry.Scheme.overOpensMap`: the restriction `W' ⟶ W` of a morphism `f : T' ⟶ T` to
   opens with `W' ⊆ f⁻¹ W`;
-* `AlgebraicGeometry.Scheme.isPullback_overOpensι`: the intersection of two opens is their pullback
-  over `T`;
 * `AlgebraicGeometry.Scheme.overComplMap`: the restriction `T' ∖ Z' ⟶ T ∖ Z` of a morphism
   `f : T' ⟶ T` with `f⁻¹ Z ⊆ Z'`;
 * `AlgebraicGeometry.Scheme.Hom.isOver_resLE`: for schemes with a chosen structure over `S`
@@ -74,6 +71,23 @@ abbrev overOpensι (T : Over S) (W : T.left.Opens) : overOpens T W ⟶ T :=
 lemma overOpensFunctor_obj (T : Over S) (W : T.left.Opens) :
     (overOpensFunctor T).obj W = overOpens T W :=
   (rfl)
+
+/-- Two morphisms into opens `U` and `V` of `X` that agree as morphisms into an open `W` containing
+both factor through `U ⊓ V`, which is the pullback of `U` and `V` over `W`. -/
+theorem exists_overOpensFunctor_inf {X Z : Over S} {U V W : X.left.Opens} (hU : U ≤ W)
+    (hV : V ≤ W) (a : Z ⟶ (overOpensFunctor X).obj U) (b : Z ⟶ (overOpensFunctor X).obj V)
+    (h : a ≫ (overOpensFunctor X).map (homOfLE hU) = b ≫ (overOpensFunctor X).map (homOfLE hV)) :
+    ∃ k : Z ⟶ (overOpensFunctor X).obj (U ⊓ V),
+      k ≫ (overOpensFunctor X).map (homOfLE inf_le_left) = a ∧
+        k ≫ (overOpensFunctor X).map (homOfLE inf_le_right) = b := by
+  have hpb := isPullback_opens_inf_le hU hV
+  let l : Z.left ⟶ ((overOpensFunctor X).obj (U ⊓ V)).left :=
+    hpb.lift a.left b.left (congrArg CommaMorphism.left h)
+  have hl : l ≫ ((overOpensFunctor X).map (homOfLE inf_le_left)).left = a.left :=
+    hpb.lift_fst _ _ _
+  refine ⟨Over.homMk l ?_, Over.OverMorphism.ext hl, Over.OverMorphism.ext (hpb.lift_snd _ _ _)⟩
+  rw [← Over.w ((overOpensFunctor X).map (homOfLE inf_le_left)), ← Category.assoc, hl]
+  exact Over.w a
 
 /-- `X` is the open `⊤` of `X`, as a scheme over `S`. -/
 @[expose, simps! hom_left inv_left]
@@ -123,15 +137,6 @@ lemma overOpensMap_comp_overOpensMap {T'' : Over S} (g : T'' ⟶ T') {W'' : T''.
 
 end opensMap
 
-/-- For opens `U` and `V` of an `S`-scheme `T`, the open `U ⊓ V` is the pullback of `U` and `V` over
-`T`, in schemes over `S`. -/
-theorem isPullback_overOpensι (T : Over S) (U V : T.left.Opens) :
-    IsPullback ((overOpensFunctor T).map (homOfLE inf_le_left : U ⊓ V ⟶ U))
-      ((overOpensFunctor T).map (homOfLE inf_le_right : U ⊓ V ⟶ V))
-      (overOpensι T U) (overOpensι T V) :=
-  -- the image of the square under `Over.forget S` is by definition that of `isPullback_opens_inf`
-  .of_map_of_faithful (Over.forget S) (isPullback_opens_inf U V)
-
 section complMap
 
 variable {T' T : Over S} (f : T' ⟶ T) {Z' : Closeds T'.left} {Z : Closeds T.left}
@@ -176,19 +181,26 @@ lemma preimage_id_subset {T : Over S} {Z' Z : Closeds T.left} (hZ : (Z' : Set T.
   intro x hx
   exact hZ (by simpa using hx)
 
+/-- Let `f : V ⟶ T` be a morphism of `S`-schemes and `Z ⊆ T` closed. A morphism to `V` whose
+composite with `f` factors through `T ∖ Z` factors through `V ∖ f⁻¹ Z`. -/
+lemma exists_comp_overOpensι_preimage_eq {T V : Over S} (f : V ⟶ T) {Z : Closeds T.left}
+    {Y : Over S} (g₁ : Y ⟶ overOpens T Z.compl) (g₂ : Y ⟶ V)
+    (hg : g₁ ≫ overOpensι T Z.compl = g₂ ≫ f) :
+    ∃ c : Y ⟶ overOpens V (Z.preimage f.left.continuous).compl, c ≫ overOpensι _ _ = g₂ := by
+  have hg' : g₁.left ≫ Scheme.Opens.ι Z.compl = g₂.left ≫ f.left := by
+    simpa using congrArg CommaMorphism.left hg
+  let l := (isPullback_morphismRestrict f.left Z.compl).lift g₁.left g₂.left hg'
+  have hl : l ≫ (f.left ⁻¹ᵁ Z.compl).ι = g₂.left := IsPullback.lift_snd _ _ _ _
+  exact ⟨Over.homMk l ((reassoc_of% hl) V.hom |>.trans (Over.w g₂)), Over.OverMorphism.ext hl⟩
+
 /-- A morphism to an open `V ⊆ T` whose composite with `V ⟶ T` factors through `T ∖ Z` factors
 through `V ∖ Z`. -/
 lemma exists_comp_overOpensι_eq {T : Over S} {Z : Closeds T.left} (V : T.left.Opens)
     {Y : Over S} (g₁ : Y ⟶ overOpens T Z.compl)
     (g₂ : Y ⟶ overOpens T V) (hg : g₁ ≫ overOpensι T Z.compl = g₂ ≫ overOpensι T V) :
     ∃ c : Y ⟶ overOpens (overOpens T V) (Z.preimage V.ι.continuous).compl,
-      c ≫ overOpensι _ _ = g₂ := by
-  have hg' : g₁.left ≫ Scheme.Opens.ι Z.compl = g₂.left ≫ V.ι := by
-    simpa using congrArg CommaMorphism.left hg
-  let l := (isPullback_morphismRestrict V.ι Z.compl).lift g₁.left g₂.left hg'
-  have hl : l ≫ (V.ι ⁻¹ᵁ Z.compl).ι = g₂.left := IsPullback.lift_snd _ _ _ _
-  exact ⟨Over.homMk l ((reassoc_of% hl) (V.ι ≫ T.hom) |>.trans (Over.w g₂)),
-    Over.OverMorphism.ext hl⟩
+      c ≫ overOpensι _ _ = g₂ :=
+  exists_comp_overOpensι_preimage_eq (overOpensι T V) g₁ g₂ hg
 
 /-- For closed `Z' ⊆ Z ⊆ T`, the complement of the trace of `Z` on `T ∖ Z'` is `T ∖ Z`: the
 restriction `(T ∖ Z') ∖ Z ⟶ T ∖ Z` of the inclusion of `T ∖ Z'` is an isomorphism. -/

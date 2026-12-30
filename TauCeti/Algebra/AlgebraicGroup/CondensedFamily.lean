@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
-import TauCeti.Algebra.Coalgebra.Convolution.Points
 import TauCeti.Algebra.Group.End
 
 /-!
@@ -213,7 +212,11 @@ theorem fgContinuousOnCompacts_mul_apply [IsTopologicalRing R] {k : Type*} [Comm
     (hx : ∀ h, FGContinuousOnCompacts R fun t ↦ (x t).ofConv h)
     (hy : ∀ h, FGContinuousOnCompacts R fun t ↦ (y t).ofConv h) (h : H) :
     FGContinuousOnCompacts R fun t ↦ (x t * y t).ofConv h := by
-  simpa only [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)] using .sum fun i _ ↦ (hx _).mul (hy _)
+  have h' (t : X) : (x t * y t).ofConv h =
+      ∑ i ∈ (ℛ k h).index, (x t).ofConv ((ℛ k h).left i) * (y t).ofConv ((ℛ k h).right i) := by
+    simpa only [← AlgHom.toLinearMap_convMul, AlgHom.toLinearMap_apply] using
+      (ℛ k h).convMul_apply (toConv (x t).ofConv.toLinearMap) (toConv (y t).ofConv.toLinearMap)
+  simpa only [h'] using .sum fun i _ ↦ (hx _).mul (hy _)
 
 namespace IsCondensedFamily
 

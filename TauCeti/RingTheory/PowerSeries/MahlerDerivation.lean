@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.Substitution
-import TauCeti.RingTheory.PowerSeries.PiTopology
 
 /-!
 # The Mahler derivation of power series
@@ -60,8 +59,6 @@ turned into measures.
 * `PowerSeries.one_add_mul_mahlerLogDeriv_of_coe_eq_subst`: the weighted chain rule.
 * `PowerSeries.mahlerLogDeriv_eq_smul_subst_binomialSeries`:
   `Δ (f ((1 + X) ^ r - 1)) = r (Δ f) ((1 + X) ^ r - 1)`.
-* `PowerSeries.continuous_mahlerDerivation`, `PowerSeries.continuous_mahlerLogDeriv`: `∂` and `Δ`
-  are continuous for the coefficientwise topology.
 
 ## References
 
@@ -350,28 +347,5 @@ example (f : (ZMod 3)⟦X⟧ˣ) (hf : (f : (ZMod 3)⟦X⟧) = 1 + X ^ 3) :
     simp at h3
 
 end LogDeriv
-
-/-! ## Continuity -/
-
-section Topology
-
-open scoped WithPiTopology
-
-/-- The Mahler derivation is continuous for the coefficientwise topology, since it is the formal
-derivative followed by multiplication by `1 + X`. -/
-@[fun_prop]
-theorem continuous_mahlerDerivation {R : Type*} [CommSemiring R] [TopologicalSpace R]
-    [IsTopologicalSemiring R] : Continuous (mahlerDerivation R) :=
-  continuous_const.mul WithPiTopology.continuous_derivative
-
-/-- The Mahler logarithmic derivative is continuous from the units of `R⟦X⟧`, with their usual
-topology, to `R⟦X⟧` with the coefficientwise topology. -/
-@[fun_prop]
-theorem continuous_mahlerLogDeriv {R : Type*} [CommRing R] [TopologicalSpace R]
-    [IsTopologicalSemiring R] : Continuous (mahlerLogDeriv : R⟦X⟧ˣ → R⟦X⟧) :=
-  ((continuous_mahlerDerivation.comp Units.continuous_val).mul Units.continuous_coe_inv).congr
-    fun f ↦ (mahlerLogDeriv_def f).symm
-
-end Topology
 
 end PowerSeries

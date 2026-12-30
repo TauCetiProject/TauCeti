@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
-public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Lattice
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange

@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Topology.Algebra.PointTopology.Functoriality
-import TauCeti.Algebra.Coalgebra.Convolution.Points
 
 /-!
 # The topological group of points of an affine group scheme
@@ -102,7 +101,11 @@ when the coefficients form a topological semiring. -/
 instance instContinuousMulWithConv : ContinuousMul (WithConv (H →ₐ[k] R)) where
   continuous_mul := continuous_withConv_iff.2 fun h ↦ by
     -- Writing `Δ h = ∑ i, h₁ i ⊗ h₂ i`, the value of `f * g` at `h` is `∑ i, f (h₁ i) * g (h₂ i)`.
-    simp_rw [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)]
+    have hsum (p : WithConv (H →ₐ[k] R) × WithConv (H →ₐ[k] R)) : (p.fst * p.snd).ofConv h =
+        ∑ i ∈ (ℛ k h).index, p.fst.ofConv ((ℛ k h).left i) * p.snd.ofConv ((ℛ k h).right i) := by
+      rw [AlgHom.convMul_apply, ← (ℛ k h).eq, map_sum]
+      simp
+    simp_rw [hsum]
     refine continuous_finsetSum _ fun i _ ↦ .mul ?_ ?_
     · exact (continuous_eval_ofConv _).comp continuous_fst
     · exact (continuous_eval_ofConv _).comp continuous_snd
@@ -121,11 +124,13 @@ instance instSeparatelyContinuousMulWithConv :
   continuous_const_mul {g} := continuous_withConv_iff.2 fun h ↦ by
     refine (continuous_eval_ofConv
       (∑ i ∈ (ℛ k h).index, g.ofConv ((ℛ k h).left i) • (ℛ k h).right i)).congr fun f ↦ ?_
-    simp [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h)]
+    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    simp
   continuous_mul_const {g} := continuous_withConv_iff.2 fun h ↦ by
     refine (continuous_eval_ofConv
       (∑ i ∈ (ℛ k h).index, g.ofConv ((ℛ k h).right i) • (ℛ k h).left i)).congr fun f ↦ ?_
-    simp [AlgHom.convMul_apply_eq_sum _ _ (ℛ k h), mul_comm]
+    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    simp [mul_comm]
 
 end BaseRing
 

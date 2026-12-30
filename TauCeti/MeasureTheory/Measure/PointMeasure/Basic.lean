@@ -709,16 +709,10 @@ theorem toLocallyFinite_ground (ξ : MarkedPointMeasure S E) :
     ξ.ground.toLocallyFinite = ξ.toMarkedLocallyFinite.ground :=
   LocallyFiniteMeasure.ext (by simp)
 
-/-- The ground measure of a measurable set is the mass of the cylinder over it. -/
-theorem ground_apply (ξ : MarkedPointMeasure S E) {A : Set S} (hA : MeasurableSet A) :
-    (ξ.ground : Measure S) A = (ξ : Measure (S × E)) (A ×ˢ univ) := by
-  simpa only [← toLocallyFinite_ground, PointMeasure.toMeasure_toLocallyFinite,
-    toMeasure_toMarkedLocallyFinite] using ξ.toMarkedLocallyFinite.ground_apply hA
-
 /-- The ground count of a measurable set is the mass of the cylinder over it. -/
 theorem coe_count_ground (ξ : MarkedPointMeasure S E) {A : Set S} (hA : MeasurableSet A) :
     (ξ.ground.count A : ℝ≥0∞) = (ξ : Measure (S × E)) (A ×ˢ univ) := by
-  rw [PointMeasure.coe_count, ground_apply ξ hA]
+  rw [PointMeasure.coe_count, toMeasure_ground, Measure.fst_apply hA, prod_univ]
 
 @[simp]
 theorem ground_zero : (0 : MarkedPointMeasure S E).ground = 0 :=

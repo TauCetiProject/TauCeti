@@ -323,7 +323,7 @@ end Open
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R : C}
   {k : Type*} [Ring k] [Linear k C] {M : C}
 
-section FiberThomPair
+section ThomClass
 
 variable {B : Type w} [TopologicalSpace B] (F : Type*) [TopologicalSpace F] (E : B → Type w)
   [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
@@ -566,13 +566,7 @@ theorem fiberThomPairMap_comp_thomPairOverUnivIso_inv_comp_thomPairOverMap {W W'
   rw [← fiberThomPairOverMap_comp_thomPairOverUnivIso_hom, Category.assoc, Iso.hom_inv_id_assoc,
     fiberThomPairOverMap_comp_thomPairOverMap, fiberThomPairOverMap_comp_thomPairOverMap]
 
-end FiberThomPair
-
-section ThomClass
-
-variable {B : Type w} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
-  (E : B → Type w) [TopologicalSpace (TotalSpace F E)] [∀ b, TopologicalSpace (E b)]
-  [FiberBundle F E] [∀ b, Zero (E b)]
+variable [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- A Thom class of a real vector bundle with finite-dimensional model fibre `F` of rank
 `r = finrank ℝ F`: a relative class `u ∈ Hʳ(E, E₀)` whose restriction to the fibre pair
@@ -756,8 +750,6 @@ theorem pullbackThomPairMap_snd_apply (v : (thomPair F ((⇑f) *ᵖ E)).snd) :
   unfold pullbackThomPairMap
   exact TopPair.ofSubsetMap_snd_apply _ _ _
 
-section FiberThomPair
-
 variable [TopologicalSpace F] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
 
 /-- The fibre of the Thom pair of `f*E` over `b'` is included in the Thom pair of `E` as the fibre
@@ -772,9 +764,7 @@ theorem pullbackThomPairMap_fst_comp_thomPairProj :
       thomPairProj F ((⇑f) *ᵖ E) ≫ TopCat.ofHom f :=
   TopCat.ext fun v ↦ congrArg TotalSpace.proj (pullbackThomPairMap_fst_apply F E f v)
 
-end FiberThomPair
-
-variable [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+variable [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 variable {F E} in
 /-- The pullback of a Thom class of `E` along a continuous map `f` is a Thom class of `f*E`. -/

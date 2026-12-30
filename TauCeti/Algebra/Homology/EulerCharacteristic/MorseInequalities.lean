@@ -58,8 +58,7 @@ of natural numbers `b` and `c`:
 
 * J. Milnor, *Morse Theory*, Section 5.
 * R. Bott, *Lectures on Morse theory, old and new*, Bulletin of the American Mathematical
-  Society 7 (1982), 331--358, Lecture 2, p. 338: the polynomial identity (2.6) and the lacunary
-  principle after it.
+  Society 7 (1982), 331--358, Section 1.
 -/
 
 public section

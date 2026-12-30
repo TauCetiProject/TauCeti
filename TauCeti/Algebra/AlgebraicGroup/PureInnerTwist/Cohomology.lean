@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.PureInnerTwist.Basic
-public import TauCeti.Algebra.AlgebraicGroup.RigidInnerTwist.Cohomology
 
 /-!
 # The cohomology class of a pure inner twist
@@ -61,12 +60,12 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [
 /-- The class in `H¹(Gal(L/k), G(L))` of the cocycle of a pure inner twist. -/
 noncomputable def cohomologyClass (P : PureInnerTwist H L) :
     NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L) :=
-  (RigidInnerTwist.cohomologyClass P).val
+  .mk P.cocycle
 
 /-- The cohomology class of `(G', ψ, z)` is the class of `z`. -/
 theorem cohomologyClass_def (P : PureInnerTwist H L) :
     P.cohomologyClass = NonabelianH1.mk P.cocycle :=
-  RigidInnerTwist.coe_cohomologyClass P
+  (rfl)
 
 /-- The trivial pure inner twist has the trivial class. -/
 @[simp]
@@ -81,21 +80,21 @@ theorem cohomologyClass_ofIsCocomm [Coalgebra.IsCocomm k H]
   rw [cohomologyClass_def, ofIsCocomm_cocycle]
 
 /-- Isomorphic pure inner twists have the same cohomology class. -/
-theorem cohomologyClass_eq_of_hom (a : RigidInnerTwist.Hom P Q) :
-    P.cohomologyClass = Q.cohomologyClass :=
-  congrArg Subtype.val (RigidInnerTwist.Hom.cohomologyClass_eq a)
+theorem Hom.cohomologyClass_eq (a : Hom P Q) : P.cohomologyClass = Q.cohomologyClass :=
+  NonabelianH1.mk_eq_mk_iff.mpr
+    ⟨a.point⁻¹, fun σ ↦ by rw [a.cocycle_eq, inv_inv, smul_inv']⟩
 
 variable (H L) in
 /-- The cohomology class of an isomorphism class of pure inner twists. -/
 noncomputable def isoClassToH1 : Quotient (isIsomorphicSetoid (PureInnerTwist H L)) →
     NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L) :=
-  Subtype.val ∘ RigidInnerTwist.isoClassToH1 H (MonoidHom.id (L ≃ₐ[k] L)) ⊥
+  Quotient.lift cohomologyClass fun _ _ ⟨e⟩ ↦ Hom.cohomologyClass_eq e.hom
 
 /-- The cohomology class of the isomorphism class of a pure inner twist is its cohomology class. -/
 @[simp]
 theorem isoClassToH1_mk (P : PureInnerTwist H L) :
     isoClassToH1 H L (Quotient.mk _ P) = P.cohomologyClass :=
-  congrArg Subtype.val (RigidInnerTwist.isoClassToH1_mk P)
+  (rfl)
 
 section Galois
 
@@ -104,8 +103,10 @@ variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 /-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, two pure inner twists
 are isomorphic exactly when their cohomology classes are equal. -/
 theorem nonempty_iso_iff : Nonempty (P ≅ Q) ↔ P.cohomologyClass = Q.cohomologyClass := by
-  exact (RigidInnerTwist.nonempty_iso_iff (P := P) (Q := Q)
-    Function.surjective_id (fun _ _ ↦ rfl)).trans Subtype.ext_iff
+  refine ⟨fun ⟨e⟩ ↦ Hom.cohomologyClass_eq e.hom, fun h ↦ ?_⟩
+  obtain ⟨g, hg⟩ := NonabelianH1.mk_eq_mk_iff.mp h
+  exact ⟨(Groupoid.isoEquivHom P Q).symm <| homOfPoint g⁻¹ fun σ ↦ by
+    rw [hg, smul_inv', inv_inv]⟩
 
 /-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, a pure inner twist is
 trivial exactly when its cohomology class is trivial. -/
@@ -116,10 +117,8 @@ variable (H L) in
 /-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, isomorphism classes of
 pure inner twists of `G` split by `L` embed in `H¹(Gal(L/k), G(L))`. -/
 theorem isoClassToH1_injective : Function.Injective (isoClassToH1 H L) := by
-  intro x y h
-  exact RigidInnerTwist.isoClassToH1_injective (H := H)
-    (π := MonoidHom.id (L ≃ₐ[k] L)) (Z := ⊥) Function.surjective_id
-    (fun _ _ ↦ rfl) (Subtype.ext h)
+  rintro ⟨P⟩ ⟨Q⟩ h
+  exact Quotient.sound (nonempty_iso_iff.mpr h)
 
 section Commutative
 
@@ -134,7 +133,7 @@ theorem nonempty_iso_ofIsCocomm (P : PureInnerTwist H L) :
 /-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, the group underlying a
 pure inner twist of a commutative group `G` is isomorphic to `G`. -/
 theorem nonempty_form_iso_of_isCocomm (P : PureInnerTwist H L) : Nonempty (P.form ≅ H) :=
-  P.nonempty_iso_ofIsCocomm.map fun e ↦ (RigidInnerTwist.Hom.iso e.hom).symm
+  P.nonempty_iso_ofIsCocomm.map fun e ↦ (Hom.iso e.hom).symm
 
 variable (H L) in
 /-- If `k` is the fixed field of `Gal(L/k)`, for instance if `L/k` is Galois, isomorphism classes of
@@ -164,20 +163,3 @@ end Commutative
 end Galois
 
 end TauCeti.PureInnerTwist
-
-namespace TauCeti.RigidInnerTwist
-
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [Field L]
-  [Algebra k L] {W : Type*} [Group W] [TopologicalSpace W]
-  [MulDistribMulAction W (GaloisPoints k H L)]
-
-/-- The class of an inflated pure inner twist is the inflation of its class. -/
-@[simp]
-theorem coe_cohomologyClass_ofPure (π : W →ₜ* (L ≃ₐ[k] L)) (Z : Subgroup (GaloisPoints k H L))
-    (hact : ∀ (w : W) (g : GaloisPoints k H L), w • g = π w • g) (P : PureInnerTwist H L) :
-    ((ofPure π Z hact P).cohomologyClass : NonabelianH1 W (GaloisPoints k H L)) =
-      NonabelianH1.map π (.id _) (fun w g ↦ by simpa using (hact w g).symm)
-        (PureInnerTwist.cohomologyClass P) := by
-  rw [ofPure, coe_cohomologyClass_map, coe_cohomologyClass, PureInnerTwist.cohomologyClass_def]
-
-end TauCeti.RigidInnerTwist

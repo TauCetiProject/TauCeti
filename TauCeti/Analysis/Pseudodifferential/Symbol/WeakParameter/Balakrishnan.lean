@@ -546,10 +546,11 @@ theorem coefficient_balakrishnanIntegral (p : CoordinateSpace n × CoordinateSpa
   rw [balakrishnanIntegral, Symbol.coefficient_smul, Pi.smul_apply, coefficient_integralSymbol,
     Complex.coe_smul]
 
-/-- If `a` has compact spatial support, then so does its Balakrishnan integral. -/
-theorem hasCompactSpatialSupport_balakrishnanIntegral (hac : a.HasCompactSpatialSupport) :
+/-- If `a` vanishes at the positions outside a compact set `K`, for every frequency and parameter,
+then so does its Balakrishnan integral. -/
+theorem hasCompactSpatialSupport_balakrishnanIntegral {K : Set (CoordinateSpace n)}
+    (hK : IsCompact K) (haK : ∀ x ∉ K, ∀ ξ r, a.coefficient (x, ξ) r = 0) :
     (balakrishnanIntegral hR hσ0 hσ1 ha).HasCompactSpatialSupport :=
-  let ⟨K, hK, haK⟩ := hasCompactSpatialSupport_iff.1 hac
   Symbol.hasCompactSpatialSupport_iff.2
     ⟨K, hK, fun x hx ξ ↦ by simp [coefficient_balakrishnanIntegral, haK x hx ξ]⟩
 

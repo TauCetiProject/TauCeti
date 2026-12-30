@@ -17,12 +17,10 @@ principle: `J` is zero as soon as that inverse image is no larger than the Hopf 
 quotiented by. It also describes the inverse image `J.comap f` along a morphism `f` whose composite
 with the quotient by `J` is surjective.
 
-Contravariantly, the quotient morphism is the inclusion of the closed subgroup scheme `Spec (H ⧸ I)`
-in `Spec H`, and the inverse image of `J` is the ideal in `H` of the closed subgroup scheme that `J`
-cuts out in `Spec (H ⧸ I)`, regarded as a closed subgroup scheme of `Spec H`. The reflection
-principle says that this closed subgroup scheme is all of `Spec (H ⧸ I)` as soon as it contains
-`Spec (H ⧸ I)` inside `Spec H`. Rigidity arguments use it in this form: when the inverse image of
-`J` is contained in `I`, the ideal `J` is zero.
+Contravariantly, a closed subgroup scheme of a quotient group scheme is the whole quotient
+exactly when its preimage in the ambient group scheme is everything; the statement below is the
+form in which rigidity arguments use it, turning "the preimage is small" into "the ideal is
+trivial".
 
 ## Main declarations
 
@@ -30,9 +28,8 @@ principle says that this closed subgroup scheme is all of `Spec (H ⧸ I)` as so
   `H ⧸ I` contains `I`.
 * `TauCeti.CommHopfAlgCat.eq_bot_of_comapOfSurjective_le`: a Hopf ideal of `H ⧸ I` whose
   inverse image along the quotient morphism lies inside `I` is zero.
-* `TauCeti.CommHopfAlgCat.kerOfSurjective_comp_mkQuotient`: for a homomorphism that is a closed
-  immersion on a closed subgroup, the Hopf ideal of the image of the subgroup is the inverse image
-  of its Hopf ideal, when the two quotient algebras are flat.
+* `TauCeti.CommHopfAlgCat.kerOfSurjective_comp_mkQuotient`: the Hopf ideal of the image of a closed
+  subgroup on which a homomorphism is a closed immersion.
 * `TauCeti.CommHopfAlgCat.ker_comp_mkQuotient`: over a field, the Hopf ideal of the image of a
   closed subgroup is the inverse image of its Hopf ideal.
 
@@ -65,11 +62,9 @@ theorem le_comapOfSurjective_mkQuotient {I : HopfIdeal R H} (J : HopfIdeal R (qu
   exact zero_mem J
 
 /-- A Hopf ideal of a quotient whose preimage lies back inside the ideal quotiented by is zero.
-Contravariantly, a closed subgroup scheme of `Spec (H ⧸ I)` which contains `Spec (H ⧸ I)`, both
-regarded as closed subgroup schemes of `Spec H`, is all of `Spec (H ⧸ I)`.
 
 This is the reflection principle behind the rigidity statements for generated closed subgroup
-schemes. -/
+schemes: it turns "the preimage is small" into "the ideal is trivial". -/
 theorem eq_bot_of_comapOfSurjective_le {I : HopfIdeal R H} (J : HopfIdeal R (quotient H I))
     (hJ : HopfIdeal.comapOfSurjective J (mkQuotient H I).hom (mkQuotient_surjective H I) ≤ I) :
     J = ⊥ := by
