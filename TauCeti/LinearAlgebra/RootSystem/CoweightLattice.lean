@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.LinearAlgebra.BilinearForm.SumSelf
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Basic
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
@@ -75,9 +76,11 @@ the lattice of translations of the extended affine Weyl group `P∨ ⋊ W`.
 Over a linearly ordered ring the coroot lattice of a crystallographic pairing with finitely many
 roots contains no nonzero minuscule element, no nonzero `v` at which every root takes one of the
 values `-1`, `0` and `1` (`RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`).
-This is what makes the affine Weyl group `Q∨ ⋊ W` act freely on the alcoves. If every root is at
-most `1` in absolute value at an arbitrary point `x`, then `|2 (t, x)| ≤ (t, t)` for every `t` in
-the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`).
+This is what makes the affine Weyl group `Q∨ ⋊ W` act freely on the alcoves. The same holds over a
+field of characteristic zero carrying no order
+(`RootPairing.eq_zero_of_mem_corootSpan_of_forall_root'_eq_intCast_of_abs_lt_two`). If every
+root is at most `1` in absolute value at an arbitrary point `x`, then `|2 (t, x)| ≤ (t, t)` for
+every `t` in the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`).
 
 ## Main definitions
 
@@ -117,6 +120,8 @@ the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_corootForm_le`)
   every root is at most `1` in absolute value at `x`.
 * `RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`: a minuscule element of the
   coroot lattice is zero.
+* `RootPairing.eq_zero_of_mem_corootSpan_of_forall_root'_eq_intCast_of_abs_lt_two`: the same
+  over any field of characteristic zero, with no order.
 
 ## References
 
@@ -476,5 +481,33 @@ theorem eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two [Finite ι] {v : N}
     (Submodule.span_subset_span ℤ R _ hv) h0
 
 end Minuscule
+
+/-- **A minuscule element of the coroot lattice is zero, over a field of characteristic zero.** If
+every root takes one of the values `-1`, `0` and `1` at a point `v` of the coroot lattice, then
+`v = 0`. The field carries no order, so this applies to the root system of a split semisimple Lie
+algebra over any field of characteristic zero; for ordered coefficients see
+`RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`. -/
+theorem eq_zero_of_mem_corootSpan_of_forall_root'_eq_intCast_of_abs_lt_two {ι R M N : Type*}
+    [Finite ι] [Field R] [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (P : RootPairing ι R M N) [P.IsCrystallographic] {v : N} (hv : v ∈ P.corootSpan ℤ)
+    (h : ∀ j, ∃ z : ℤ, |z| < 2 ∧ P.root' j v = z) : v = 0 := by
+  -- The coroot lattice of `P` is that of its restriction to `ℚ`, where the ordered case applies.
+  have := Fintype.ofFinite ι
+  have := IsValuedIn.trans P ℚ ℤ
+  let _ : Module ℚ M := Module.compHom M (algebraMap ℚ R)
+  let _ : Module ℚ N := Module.compHom N (algebraMap ℚ R)
+  have hmap : P.corootSpan ℤ = ((P.restrictScalars' ℚ).corootSpan ℤ).map
+      ((Submodule.subtype _).restrictScalars ℤ) := by
+    simp [corootSpan, Submodule.map_span, ← Set.range_comp, Function.comp_def]
+  rw [hmap] at hv
+  obtain ⟨v, hv, rfl⟩ := hv
+  suffices v = 0 by simp [this]
+  refine (P.restrictScalars' ℚ).eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two hv fun j ↦ ?_
+  obtain ⟨z, hz, hj⟩ := h j
+  have hj' : (P.restrictScalars' ℚ).root' j v = z := (algebraMap ℚ R).injective <| by
+    rw [root', restrictScalars_toLinearMap_apply_apply, restrictScalars_coe_root, map_intCast]
+    exact hj
+  rw [hj']
+  exact_mod_cast hz
 
 end RootPairing

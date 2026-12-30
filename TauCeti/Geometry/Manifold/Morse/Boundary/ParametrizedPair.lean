@@ -70,8 +70,8 @@ compactification is a compact space locally modelled on the half-line whose endp
 kinds of ends, and they are evenly many (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`).
 They are also finitely many and collared in the compactification
 (`IsParametrizedMorseSmalePair.finite_parametrizedEndRecords`,
-`IsParametrizedMorseSmalePair.isCollared_parametrizedEndRecords`), which is how the
-one-dimensional parametrized spaces of broken continuation trajectories get their collars
+`IsParametrizedMorseSmalePair.isCollared_parametrizedEndRecords`). The one-dimensional parametrized
+spaces of broken continuation trajectories are copies of this compactification
 (`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Collar`).
 
 ## Main definitions

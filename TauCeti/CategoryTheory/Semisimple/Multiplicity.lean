@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.Simple.Classes
 public import Mathlib.Data.Finsupp.Basic
+import TauCeti.CategoryTheory.Simple.Biproduct
 
 /-!
 # Multiplicities in finite simple decompositions
@@ -237,13 +238,8 @@ theorem simpleMultiplicities_apply_classOf_ne_zero_iff (X S : C) [Simple S] :
     exact ⟨a.hom ≫ biproduct.ι A i ≫ e.inv,
       fun h ↦ Simple.not_isZero S (.of_mono_eq_zero _ h)⟩
   · rintro ⟨f, hf⟩
-    obtain ⟨i, hi⟩ : ∃ i, f ≫ e.hom ≫ biproduct.π A i ≠ 0 := by
-      by_contra! h
-      apply hf
-      apply (cancel_mono e.hom).1
-      exact biproduct.hom_ext _ _ fun i ↦ by simpa using h i
-    have := isIso_of_hom_simple hi
-    exact ⟨i, ⟨asIso (f ≫ e.hom ≫ biproduct.π A i)⟩⟩
+    obtain ⟨i, _⟩ := exists_isIso_comp_π_of_ne_zero (f := f ≫ e.hom) (by simpa using hf)
+    exact ⟨i, ⟨asIso ((f ≫ e.hom) ≫ biproduct.π A i)⟩⟩
 
 namespace IsFiniteSemisimpleCategory
 

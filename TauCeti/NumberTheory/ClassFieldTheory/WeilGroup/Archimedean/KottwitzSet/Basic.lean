@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AlgebraicCocycle.Cohomology
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Extension
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Extension.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.CrossedCocycle
 
@@ -45,6 +45,10 @@ cocharacters of `G`.
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycleEquiv`: for a commutative Hopf algebra
+  over `ℝ`, the equivalence between algebraic 1-cocycles and pairs `(ν, J)` satisfying
+  `J σ(J) = ν(-1)` and `J σ(ν) J⁻¹ = ν`.
+
 * `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycle_ext_j`,
   `TauCeti.ClassFieldTheory.WeilGroupReal.algebraicCocycleOfJ_newtonPoint_apply_j`: an algebraic
   1-cocycle of `W_ℝ` is determined by its pair `(ν, J)`, and it is recovered from it.
@@ -52,6 +56,9 @@ cocharacters of `G`.
   relation `J σ(J) = ν(-1)`.
 * `TauCeti.ClassFieldTheory.WeilGroupReal.kottwitzSet_mk_eq_mk_iff`: equality in `B(ℝ, G)` in terms
   of the pairs `(ν, J)`.
+* `TauCeti.ClassFieldTheory.WeilGroupReal.kottwitzSet_mk_mem_range_map_iff`: for a surjection on
+  complex points with central kernel and a chosen lift of the value at `j`, a class lifts exactly
+  when a compatible lift of its cocharacter admits a norm correction in the kernel.
 * `TauCeti.ClassFieldTheory.WeilGroupComplex.kottwitzSet_newtonPoint_bijective`: `B(ℂ, G)` is the
   set of conjugacy classes of cocharacters of `G`.
 
@@ -156,6 +163,37 @@ theorem algebraicCocycleOfJ_newtonPoint_apply_j (b : AlgebraicCocycle extension 
       (algebraicCocycle_apply_j_smul_scalarConjCocharacter b) = b :=
   algebraicCocycle_ext_j (by simp) (by simp)
 
+/-- The algebraic 1-cocycles of `W_ℝ` in `G(ℂ)` correspond to pairs of a cocharacter `ν` and
+a point `J` with `J σ(J) = ν(-1)` and `J σ(ν) J⁻¹ = ν`. -/
+noncomputable def algebraicCocycleEquiv (H : Type*) [CommSemiring H] [HopfAlgebra ℝ H] :
+    AlgebraicCocycle extension H ≃
+      {p : (ℂ ⊗[ℝ] H →ₐc[ℂ] LaurentPolynomial ℂ) × GaloisPoints ℝ H ℂ //
+        p.2 * Complex.conjAe • p.2 = ofCocharacter p.1 (-1) ∧
+          p.2 • p.1.scalarConjCocharacter Complex.conjAe = p.1} where
+  toFun b := ⟨(b.newtonPoint, b.toCrossedCocycle j),
+    algebraicCocycle_apply_j_mul_conj_smul_apply_j b,
+    algebraicCocycle_apply_j_smul_scalarConjCocharacter b⟩
+  invFun p := algebraicCocycleOfJ p.val.1 p.val.2 p.property.1 p.property.2
+  left_inv := algebraicCocycleOfJ_newtonPoint_apply_j
+  right_inv p := Subtype.ext <| Prod.ext
+    (newtonPoint_algebraicCocycleOfJ _ _ p.property.1 p.property.2)
+    (algebraicCocycleOfJ_apply_j _ _ p.property.1 p.property.2)
+
+/-- The forward map records the Newton point and the value of the cocycle at `j`. -/
+@[simp]
+theorem coe_algebraicCocycleEquiv_apply (b : AlgebraicCocycle extension H) :
+    (algebraicCocycleEquiv H b).val = (b.newtonPoint, b.toCrossedCocycle j) :=
+  (rfl)
+
+/-- The inverse constructs the cocycle from the admissible pair using `algebraicCocycleOfJ`. -/
+@[simp]
+theorem algebraicCocycleEquiv_symm_apply
+    {ν : ℂ ⊗[ℝ] H →ₐc[ℂ] LaurentPolynomial ℂ} {J : GaloisPoints ℝ H ℂ}
+    (h : J * Complex.conjAe • J = ofCocharacter ν (-1) ∧
+      J • ν.scalarConjCocharacter Complex.conjAe = ν) :
+    (algebraicCocycleEquiv H).symm ⟨(ν, J), h⟩ = algebraicCocycleOfJ ν J h.1 h.2 :=
+  (rfl)
+
 /-- **Equality in `B(ℝ, G)`**: the classes of `(ν, J)` and `(ν', J')` agree exactly when some
 `g ∈ G(ℂ)` satisfies `g ν g⁻¹ = ν'` and `g J σ(g)⁻¹ = J'`. -/
 theorem kottwitzSet_mk_eq_mk_iff {b b' : AlgebraicCocycle extension H} :
@@ -167,6 +205,74 @@ theorem kottwitzSet_mk_eq_mk_iff {b b' : AlgebraicCocycle extension H} :
   · rintro rfl
     simp
   · simpa using h.2
+
+section Lift
+
+variable {H' : Type*} [CommSemiring H'] [HopfAlgebra ℝ H']
+  {φ : H' →ₐc[ℝ] H}
+
+/-- Correcting a lift of the value at `j` by a point of the central kernel changes its
+twisted square by a norm and leaves its action on the cocharacter unchanged. -/
+private theorem correction_iff
+    (hc : ∀ z, GaloisPoints.map ℂ φ z = 1 → ∀ g, Commute z g)
+    (ν : ℂ ⊗[ℝ] H →ₐc[ℂ] LaurentPolynomial ℂ) (J z : GaloisPoints ℝ H ℂ)
+    (hz : GaloisPoints.map ℂ φ z = 1) :
+    ((z * J) * (Complex.conjAe • (z * J)) = ofCocharacter ν (-1) ∧
+      (z * J) • ν.scalarConjCocharacter Complex.conjAe = ν) ↔
+    (z * (Complex.conjAe • z) = ofCocharacter ν (-1) * (J * (Complex.conjAe • J))⁻¹ ∧
+      J • ν.scalarConjCocharacter Complex.conjAe = ν) := by
+  have hs : GaloisPoints.map ℂ φ (Complex.conjAe • z) = 1 := by
+    rw [GaloisPoints.map_smul, hz, smul_one]
+  have hfix (μ : ℂ ⊗[ℝ] H →ₐc[ℂ] LaurentPolynomial ℂ) : z • μ = μ := by
+    apply ofCocharacter_injective
+    ext1 t
+    rw [ofCocharacter_smul, (hc z hz _).eq, mul_inv_cancel_right]
+  rw [smul_mul', (hc _ hs J).symm.mul_mul_mul_comm, mul_smul, hfix, eq_mul_inv_iff_mul_eq]
+
+/-- **Lifting a real Kottwitz class.** Suppose the map on complex points is surjective
+with central kernel. Fix a lift `J` of the value of `b` at `j`. The class of `b` lifts exactly
+when its Newton cocharacter has a lift `ν` fixed by conjugation by `J` after complex conjugation
+and the discrepancy between `ν(-1)` and `J σ(J)` is a norm from the kernel. -/
+theorem kottwitzSet_mk_mem_range_map_iff
+    (hp : Function.Surjective (GaloisPoints.map ℂ φ))
+    (hc : ∀ z, GaloisPoints.map ℂ φ z = 1 → ∀ g, Commute z g)
+    (b : AlgebraicCocycle extension H') (J : GaloisPoints ℝ H ℂ)
+    (hJ : GaloisPoints.map ℂ φ J = b.toCrossedCocycle j) :
+    AlgebraicH1.mk b ∈ Set.range (AlgebraicH1.map φ) ↔
+      ∃ (ν : ℂ ⊗[ℝ] H →ₐc[ℂ] LaurentPolynomial ℂ) (z : GaloisPoints ℝ H ℂ),
+        ν.comp (Bialgebra.TensorProduct.map (BialgHom.id ℂ ℂ) φ) = b.newtonPoint ∧
+        GaloisPoints.map ℂ φ z = 1 ∧
+        z * (Complex.conjAe • z) = ofCocharacter ν (-1) * (J * (Complex.conjAe • J))⁻¹ ∧
+        J • ν.scalarConjCocharacter Complex.conjAe = ν := by
+  constructor
+  · rintro ⟨x, hx⟩
+    obtain ⟨a, rfl⟩ := AlgebraicH1.mk_surjective x
+    rw [AlgebraicH1.map_mk, AlgebraicH1.mk_eq_mk_iff] at hx
+    obtain ⟨g, hg⟩ := hx
+    obtain ⟨u, rfl⟩ := hp g
+    rw [← AlgebraicCocycle.map_smul] at hg
+    let c := u • a
+    have he : c.map φ = b := hg
+    have hj : GaloisPoints.map ℂ φ (c.toCrossedCocycle j) = b.toCrossedCocycle j := by
+      rw [← AlgebraicCocycle.toCrossedCocycle_map_apply, he]
+    have hz : GaloisPoints.map ℂ φ (c.toCrossedCocycle j * J⁻¹) = 1 := by
+      rw [map_mul, map_inv, hj, hJ, mul_inv_cancel]
+    refine ⟨c.newtonPoint, _, ?_, hz, (correction_iff hc _ _ _ hz).mp ?_⟩
+    · rw [← AlgebraicCocycle.newtonPoint_map, he]
+    · rw [inv_mul_cancel_right]
+      exact ⟨algebraicCocycle_apply_j_mul_conj_smul_apply_j c,
+        algebraicCocycle_apply_j_smul_scalarConjCocharacter c⟩
+  · rintro ⟨ν, z, hν, hz, h⟩
+    obtain ⟨hn, hs⟩ := (correction_iff hc ν J z hz).mpr h
+    refine ⟨AlgebraicH1.mk (algebraicCocycleOfJ ν (z * J) hn hs), ?_⟩
+    rw [AlgebraicH1.map_mk]
+    apply congrArg AlgebraicH1.mk
+    apply algebraicCocycle_ext_j
+    · rw [AlgebraicCocycle.newtonPoint_map, newtonPoint_algebraicCocycleOfJ, hν]
+    · simp only [AlgebraicCocycle.toCrossedCocycle_map_apply, algebraicCocycleOfJ_apply_j,
+        map_mul, hz, one_mul, hJ]
+
+end Lift
 
 end WeilGroupReal
 

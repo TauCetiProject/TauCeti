@@ -57,6 +57,8 @@ characterises when it equals one.
 * `TauCeti.BranchingRandomWalk.integrable_additiveMartingaleLimit`,
   `TauCeti.BranchingRandomWalk.integral_additiveMartingaleLimit_le_one`: `W∞` is integrable with
   mean at most one.
+* `TauCeti.BranchingRandomWalk.ae_additiveMartingaleLimit_eq_zero_of_not_admissible`: outside the
+  admissible parameters, `W∞` vanishes almost surely.
 
 ## References
 
@@ -320,5 +322,15 @@ theorem integral_additiveMartingaleLimit_le_one (t : ℝ) :
   simp_rw [additiveMartingaleLimit_def]
   rw [integral_toReal hm.aemeasurable (ae_lt_top hm (hle.trans_lt ENNReal.one_lt_top).ne)]
   exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by rwa [ENNReal.ofReal_one])
+
+/-- Outside the admissible parameters, the limit of the additive martingale vanishes almost
+surely. -/
+theorem ae_additiveMartingaleLimit_eq_zero_of_not_admissible {t : ℝ} (ht : ¬ Admissible L t) :
+    ∀ᵐ ω ∂fieldLaw L, additiveMartingaleLimit L t ω = 0 := by
+  filter_upwards [ae_all_iff.2 fun n : ℕ ↦
+    ae_totalWeight_eq_zero_of_not_admissible ht n.add_one_ne_zero] with ω hω
+  simp only [additiveMartingaleLimit_def]
+  rw [← liminf_nat_add _ 1]
+  simp [hω]
 
 end TauCeti.BranchingRandomWalk

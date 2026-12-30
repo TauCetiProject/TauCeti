@@ -83,6 +83,8 @@ set still normalizes it after a point commuting with that element is added or re
   if and only if `M` is closed under `MulAut.conjNormal g` for every `g ∈ D`.
 * `Subgroup.normalizer_map_le_normalizer_map_of_characteristic`: if `Q ≤ H` is characteristic in `H`
   and `ρ` is injective on `H`, then the normalizer of `H.map ρ` normalizes `Q.map ρ`.
+* `Subgroup.normal_map_subtype_subgroupOf_of_characteristic`: a characteristic subgroup of `H` is
+  normal in every `N ≥ H` in which `H` is normal.
 * `MonoidHom.normal_range_of_eq_ker`: a range equal to a kernel is normal.
 * `Subgroup.smul_mem_normalizer_smul_iff`: `a • g` normalizes `a • S` if and only if `g` normalizes
   `S`, for a group acting by automorphisms.
@@ -320,6 +322,19 @@ theorem Subgroup.normalizer_map_le_normalizer_map_of_characteristic {G P : Type*
   let φ := MulAut.congr e.symm (normalizerMonoidHom _ ⟨n, hn⟩)
   refine ⟨φ ⟨q, hQ hq⟩, characteristic_iff_le_comap.mp ‹_› φ (mem_subgroupOf.mpr hq), ?_⟩
   exact (he _).symm.trans (by simp [φ, he ⟨q, hQ hq⟩, -coe_map])
+
+/-- If `H ≤ N` is normal in `N`, then every characteristic subgroup of `H` is normal in `N`. For
+`N = G` this is Mathlib's `ConjAct.normal_of_characteristic_of_normal`. -/
+theorem Subgroup.normal_map_subtype_subgroupOf_of_characteristic {G : Type*} [Group G]
+    {H N : Subgroup G} (hHN : H ≤ N) [(H.subgroupOf N).Normal] (K : Subgroup H)
+    [K.Characteristic] : ((K.map H.subtype).subgroupOf N).Normal := by
+  have : ((K.map H.subtype).subgroupOf H).Characteristic := by
+    rwa [← comap_subtype, comap_map_eq_self_of_injective H.subtype_injective]
+  have h := normalizer_map_le_normalizer_map_of_characteristic (ρ := MonoidHom.id G)
+    (Set.injOn_id _) (map_subtype_le K)
+  rw [map_id, map_id] at h
+  exact (normal_subgroupOf_iff_le_normalizer ((map_subtype_le K).trans hHN)).mpr
+    ((le_normalizer_of_normal_subgroupOf hHN).trans h)
 
 /-- A homomorphism whose range is the kernel of another homomorphism has normal range. -/
 theorem MonoidHom.normal_range_of_eq_ker {G Γ M : Type*} [Group G] [Group Γ] [MulOneClass M]

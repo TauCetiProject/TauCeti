@@ -70,6 +70,8 @@ difference in a domain is replaced by cancellation of a regular difference.
   `TauCeti.bijective_of_injective_to_monoidHom`: a finite monoid `G` has finitely many
   homomorphisms into a domain `M`, at most `#G` of them, and any injective map from `G` into
   `G →* N` for a monoid `N` embedding multiplicatively into `M` is bijective.
+* `TauCeti.finite_monoidHom_of_injective`, `TauCeti.natCard_monoidHom_le_of_injective`: the same
+  finiteness and bound for homomorphisms into a monoid `N` embedding multiplicatively into `M`.
 * `MonoidHom.index_ker_le_index`: for a pairing `A →* (B →* Mˣ)` into the units of a domain whose
   characters are all trivial on a normal subgroup `K` of the finite group `B`, the kernel has index
   at most `[B : K]`.
@@ -169,18 +171,30 @@ theorem natCard_monoidHom_le : Nat.card (G →* M) ≤ Nat.card G := by
   rw [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card] at h
   rwa [← Nat.cast_le (α := Cardinal), Nat.cast_card]
 
+/-- A finite monoid `G` has only finitely many homomorphisms into a monoid `N` that admits an
+injective monoid homomorphism into a domain `M`. -/
+theorem finite_monoidHom_of_injective {G N M : Type*} [MulOneClass G] [Finite G]
+    [MulOneClass N] [CommRing M] [IsDomain M] {ι : N →* M} (hι : Function.Injective ι) :
+    Finite (G →* N) :=
+  .of_injective (ι.comp ·) fun _ _ ↦ (MonoidHom.cancel_left hι).1
+
+/-- **Dedekind's bound**, for homomorphisms from a finite monoid `G` into a monoid `N` that admits
+an injective monoid homomorphism into a domain `M`: there are at most `#G` of them. -/
+theorem natCard_monoidHom_le_of_injective {G N M : Type*} [MulOneClass G] [Finite G]
+    [MulOneClass N] [CommRing M] [IsDomain M] {ι : N →* M} (hι : Function.Injective ι) :
+    Nat.card (G →* N) ≤ Nat.card G :=
+  (Nat.card_le_card_of_injective (ι.comp ·) fun _ _ ↦ (MonoidHom.cancel_left hι).1).trans
+    (natCard_monoidHom_le G M)
+
 /-- Any injective map from a finite monoid `G` into `G →* N`, where `N` admits an injective
 monoid homomorphism into a domain `M`, is bijective (by Dedekind's bound
 `#(G →* N) ≤ #(G →* M) ≤ #G`). -/
 theorem bijective_of_injective_to_monoidHom {G N M : Type*} [MulOneClass G] [Finite G]
     [MulOneClass N] [CommRing M] [IsDomain M] {ι : N →* M} (hι : Function.Injective ι)
     {f : G → (G →* N)} (hf : Function.Injective f) :
-    Function.Bijective f := by
-  have hpost : Function.Injective (fun g : G →* N ↦ ι.comp g) :=
-    fun g₁ g₂ h ↦ MonoidHom.ext fun x ↦ hι (DFunLike.congr_fun h x)
-  have : Finite (G →* N) := .of_injective _ hpost
-  exact hf.bijective_of_nat_card_le
-    ((Nat.card_le_card_of_injective _ hpost).trans (natCard_monoidHom_le G M))
+    Function.Bijective f :=
+  have : Finite (G →* N) := finite_monoidHom_of_injective hι
+  hf.bijective_of_nat_card_le (natCard_monoidHom_le_of_injective hι)
 
 end TauCeti
 
@@ -227,9 +241,8 @@ in the units of a domain `M`, with `B` finite, such that every character `P a` i
 normal subgroup `K` of `B`. Then the left kernel of `P` has index at most `[B : K]`. -/
 theorem index_ker_le_index {A B : Type*} [Group A] [Group B] [Finite B] (P : A →* B →* Mˣ)
     (K : Subgroup B) [K.Normal] (hK : ∀ a, ∀ b ∈ K, P a b = 1) : P.ker.index ≤ K.index := by
-  have hinj : Function.Injective fun χ : B ⧸ K →* Mˣ ↦ (Units.coeHom M).comp χ :=
-    fun χ χ' h ↦ MonoidHom.ext fun b ↦ Units.ext (DFunLike.congr_fun h b)
-  have : Finite (B ⧸ K →* Mˣ) := .of_injective _ hinj
+  have hι : Function.Injective (Units.coeHom M) := Units.val_injective
+  have : Finite (B ⧸ K →* Mˣ) := TauCeti.finite_monoidHom_of_injective hι
   -- Each character in the range of `P` descends to `B ⧸ K`, injectively.
   let F : P.range → (B ⧸ K →* Mˣ) := fun χ ↦ QuotientGroup.lift K χ.val fun b hb ↦ by
     obtain ⟨a, ha⟩ := MonoidHom.mem_range.1 χ.property
@@ -238,7 +251,6 @@ theorem index_ker_le_index {A B : Type*} [Group A] [Group B] [Finite B] (P : A �
   have hF : Function.Injective F := fun χ χ' h ↦ Subtype.ext <| MonoidHom.ext fun b ↦ by
     simpa [F] using DFunLike.congr_fun h (b : B ⧸ K)
   rw [Subgroup.index_ker, K.index_eq_card]
-  exact (Nat.card_le_card_of_injective F hF).trans <|
-    (Nat.card_le_card_of_injective _ hinj).trans (TauCeti.natCard_monoidHom_le _ _)
+  exact (Nat.card_le_card_of_injective F hF).trans (TauCeti.natCard_monoidHom_le_of_injective hι)
 
 end MonoidHom

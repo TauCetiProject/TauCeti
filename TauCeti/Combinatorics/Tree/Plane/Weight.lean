@@ -13,7 +13,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.Enumerative.WeightedWords
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
-import TauCeti.Combinatorics.Tree.Plane.LeafCount
+import TauCeti.Combinatorics.Tree.Plane.Leaf.Count
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
 import TauCeti.Data.List.Finite
 
@@ -80,6 +80,13 @@ theorem weight_eq_zero_iff {α : Type*} {w : ℕ → ℝ≥0∞} {t : PlaneTree 
     t.weight w = 0 ↔ ∃ k ∈ t.degrees, w k = 0 := by
   simp [weight_def]
 
+/-- When `w 0 = 0`, every plane tree has product weight zero, since a finite tree has a leaf. -/
+theorem weight_eq_zero_of_apply_zero_eq_zero {α : Type*} {w : ℕ → ℝ≥0∞} (h : w 0 = 0)
+    (t : PlaneTree α) : t.weight w = 0 := by
+  refine weight_eq_zero_iff.2 ⟨0, ?_, h⟩
+  rw [← List.count_pos_iff, ← leafCount_def]
+  exact t.leafCount_pos
+
 private theorem prod_map_forest_degrees {α : Type*} (w : ℕ → ℝ≥0∞)
     (ts : PlaneForest α) :
     ((PlaneForest.degrees ts).map w).prod = (ts.map (weight w)).prod := by
@@ -125,13 +132,7 @@ theorem partitionFunction_def (w : ℕ → ℝ≥0∞) (n : ℕ) :
 /-- When `w 0 = 0`, every partition function vanishes, since a finite tree has a leaf. -/
 theorem partitionFunction_eq_zero_of_apply_zero_eq_zero {w : ℕ → ℝ≥0∞} (h : w 0 = 0) (n : ℕ) :
     partitionFunction w n = 0 := by
-  rw [partitionFunction_def, tsum_eq_zero_iff]
-  rintro ⟨t, -⟩
-  have hleaf : 0 ∈ t.degrees := by
-    rw [← List.count_pos_iff, ← leafCount_def]
-    exact t.leafCount_pos
-  rw [weight_def]
-  exact List.prod_eq_zero (List.mem_map.2 ⟨0, hleaf, h⟩)
+  simp [partitionFunction_def, weight_eq_zero_of_apply_zero_eq_zero h]
 
 /-- When `w` charges only multiples of `d`, the partition function vanishes at every size not
 congruent to `1` modulo `d`, since a tree with `n` vertices has `n - 1` edges. For `d = 0`, the

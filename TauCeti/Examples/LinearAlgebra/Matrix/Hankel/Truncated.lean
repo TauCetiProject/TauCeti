@@ -23,8 +23,8 @@ second as the degree grows.
   `3` is a Hilbert matrix, positive definite of rank `3`. The three-point Gauss–Legendre measure
   with nodes `1/2 - √15/10`, `1/2`, `1/2 + √15/10` and weights `5/18`, `4/9`, `5/18` represents the
   same moments, up to degree `5`, but has sixth moment `57/400 ≠ 1/7`. So infinitely many measures
-  represent these moments up to degree `4`, among them one with exactly `rank = 3` atoms, as
-  `TauCeti.RepresentsUpTo.exists_atomic` predicts.
+  represent these moments through degree `5`. For degree `4`,
+  `TauCeti.RepresentsUpTo.exists_atomic` predicts a solution with exactly `rank = 3` atoms.
 * The moments `6, 9, 33, 75, 261, …` of `δ₋₂ + 2 δ₁ + 3 δ₃`: the sections of sizes `1, 2, 3` are
   positive definite, and from size `4` on every section is singular, of rank `3` like its leading
   section.
@@ -88,14 +88,14 @@ example :
 and weights `5/18`, `4/9`, `5/18`, represents the moments `1 / (k + 1)` of Lebesgue measure on
 `[0, 1]` up to degree `5`, but its sixth moment is `57/400`, not `1/7`. So the mixtures
 `(1 - c) λ + c G` of `G` and Lebesgue measure `λ` on `[0, 1]`, for `c ∈ [0, 1]`, are infinitely
-many distinct measures representing these moments up to degree `4`, although the section of size
-`3` is positive definite. -/
+many distinct measures representing these moments through every degree `d ≤ 5`, although the
+section of size `3` is positive definite. -/
 example :
     let m : ℕ → ℝ := fun k => 1 / ((k : ℝ) + 1)
     let G : Measure ℝ := ∑ x ∈ ({1 / 2 - √15 / 10, 1 / 2, 1 / 2 + √15 / 10} : Finset ℝ),
       ENNReal.ofReal (if x = 1 / 2 then 4 / 9 else 5 / 18) • Measure.dirac x
     RepresentsUpTo G m 5 ∧ ∫ x, x ^ 6 ∂G = 57 / 400 ∧
-      {μ : Measure ℝ | RepresentsUpTo μ m 4}.Infinite := by
+      ∀ d ≤ 5, {μ : Measure ℝ | RepresentsUpTo μ m d}.Infinite := by
   intro m G
   set s : Finset ℝ := {1 / 2 - √15 / 10, 1 / 2, 1 / 2 + √15 / 10}
   set w : ℝ → ℝ := fun x => if x = 1 / 2 then 4 / 9 else 5 / 18
@@ -136,6 +136,7 @@ example :
     convert (hL.smul ENNReal.ofReal_ne_top).add (hG.smul ENNReal.ofReal_ne_top) using 1
     ext k
     simp [ENNReal.toReal_ofReal (sub_nonneg.mpr hc.2), ENNReal.toReal_ofReal hc.1]
+  intro d hd
   refine Set.infinite_of_injOn_mapsTo (fun c hc c' hc' hcc' => ?_)
     (fun c hc => representsUpTo_iff.mpr fun k hk => ⟨(hmix hc).integrable_pow k, by
       rw [(hmix hc).integral_pow, hle (by omega)]; ring⟩) (Set.Icc_infinite zero_lt_one)

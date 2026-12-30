@@ -181,6 +181,28 @@ theorem coeff_one_frobenius (n : ℕ) (hn : n ∈ S) (x : BigWittVector S R) :
   have h := ghostMap_frobenius n x ⟨1, (TruncationSet.one_mem_div_iff).2 hn⟩
   simpa only [ghostMap_apply, ghostPolynomial_one, Nat.mul_one] using h
 
+/-- The coordinate of `F_n x` at `k` depends only on the coordinates of `x` at the divisors of
+`n * k`. -/
+theorem coeff_frobenius_congr {n k : ℕ} {x y : BigWittVector S R}
+    (h : ∀ e, e ∣ n * k → x.coeff e = y.coeff e) :
+    (frobenius n x).coeff k = (frobenius n y).coeff k := by
+  by_cases hk : k ∈ S / n
+  swap
+  · rw [coeff_eq_zero_of_notMem _ k hk, coeff_eq_zero_of_notMem _ k hk]
+  have hnk := TruncationSet.mem_div.1 hk
+  have hle := (TruncationSet.divisors_le_iff (S.ne_zero_of_mem hnk)).2 hnk
+  have hxy : restrict hle x = restrict hle y := by
+    ext e
+    by_cases he : e ∈ TruncationSet.divisors (n * k)
+    · simpa [he] using h e (TruncationSet.mem_divisors.1 he).1
+    · rw [coeff_eq_zero_of_notMem _ e he, coeff_eq_zero_of_notMem _ e he]
+  have hk' : k ∈ TruncationSet.divisors (n * k) / n :=
+    TruncationSet.mem_div.2 (TruncationSet.mem_divisors_self (S.ne_zero_of_mem hnk))
+  have hF (z : BigWittVector S R) :
+      (frobenius n z).coeff k = (frobenius n (restrict hle z)).coeff k := by
+    rw [frobenius_restrict, coeff_restrict_of_mem _ _ hk']
+  rw [hF, hF, hxy]
+
 /-- Frobenius at index zero is zero because its target truncation set is empty. -/
 @[simp]
 theorem frobenius_zero (x : BigWittVector S R) : frobenius 0 x = 0 := by

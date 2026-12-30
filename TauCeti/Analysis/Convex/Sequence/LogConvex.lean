@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Convex.Sequence.Basic
 
 /-!
@@ -29,11 +30,17 @@ This is the form in which interpolation inequalities
 `‖D^j u‖ ≤ C ‖u‖ ^ (1 - j / k) ‖D^k u‖ ^ (j / k)` for intermediate derivatives follow from a
 one-step inequality `‖D^j u‖ ^ 2 ≤ C ‖D^(j-1) u‖ ‖D^(j+1) u‖`.
 
+The weighted condition `x (k + 1) ≤ x k ^ a * x (k + 2) ^ b` with `a + b = 1` and `b < 1 / 2` is
+stronger than log-convexity where the sequence grows. A nonnegative sequence that satisfies it for
+all `k` and is multiplied by a constant `C > 1` over some period is zero.
+
 ## Main results
 
 * `TauCeti.pow_le_mul_pow_mul_pow_of_sq_le_mul`: the geometric interpolation bound.
 * `TauCeti.le_mul_rpow_mul_rpow_of_pow_le`: the `k`-th root of such a bound, with the real exponents
   `1 - j / k` and `j / k`.
+* `TauCeti.eq_zero_of_le_rpow_mul_rpow_of_add_eq_mul`: the vanishing of quasi-periodic sequences
+  with a weighted log-convexity condition.
 -/
 
 public section
@@ -145,5 +152,49 @@ theorem le_mul_rpow_mul_rpow_of_pow_le {j k : ℕ} (hk : k ≠ 0) (hjk : j ≤ k
   rw [mul_pow, mul_pow, ← Real.rpow_mul_natCast hA, ← Real.rpow_mul_natCast hB,
     show (1 - (j : ℝ) / k) * k = ((k - j : ℕ) : ℝ) by rw [Nat.cast_sub hjk]; field_simp,
     show (j : ℝ) / k * k = (j : ℕ) by field_simp, Real.rpow_natCast, Real.rpow_natCast]
+
+/-- **Vanishing of quasi-periodic sequences with a weighted log-convexity condition.** Let `x` be a
+nonnegative sequence with `x (k + 1) ≤ x k ^ a * x (k + 2) ^ b` for all `k`, where `a + b = 1` and
+`b < 1 / 2`. If `x (k + m) = C * x k` for all `k`, with a constant `C > 1`, then `x = 0`. -/
+theorem eq_zero_of_le_rpow_mul_rpow_of_add_eq_mul {x : ℕ → ℝ} {m : ℕ} {C a b : ℝ}
+    (hx : ∀ k, 0 ≤ x k) (hC : 1 < C) (hab : a + b = 1) (hb : b < 1 / 2)
+    (h : ∀ k, x (k + 1) ≤ x k ^ a * x (k + 2) ^ b) (hper : ∀ k, x (k + m) = C * x k) (k : ℕ) :
+    x k = 0 := by
+  by_contra hk
+  have hC0 : 0 < C := one_pos.trans hC
+  have hiter (i : ℕ) : x (k + i * m) = C ^ i * x k := by
+    simpa using Function.apply_add_nsmul_eq_pow_mul hper i k
+  have hm : 0 < m := Nat.pos_of_ne_zero fun hm ↦ hk <| by
+    have := hper k
+    rw [hm, add_zero] at this
+    nlinarith
+  -- A zero would propagate to all later terms, but `x (k + i * m) ≠ 0` for all `i`.
+  have hpos (j : ℕ) : 0 < x j := (hx j).lt_of_ne' fun hj ↦ by
+    have hzero (i : ℕ) (hi : j ≤ i) : x i = 0 := by
+      induction i, hi using Nat.le_induction with
+      | base => exact hj
+      | succ i _ ih =>
+        refine (hx _).antisymm' ((h i).trans_eq ?_)
+        rw [ih, Real.zero_rpow (by linarith), zero_mul]
+    have := hiter j
+    rw [hzero _ ((Nat.le_mul_of_pos_right j hm).trans (Nat.le_add_left _ k))] at this
+    exact mul_ne_zero (pow_ne_zero j hC0.ne') hk this.symm
+  -- Sum the logarithms of the inequalities over one period.
+  have hlog (j : ℕ) : Real.log (x (j + 1)) ≤ a * Real.log (x j) + b * Real.log (x (j + 2)) := by
+    rw [← Real.log_rpow (hpos _), ← Real.log_rpow (hpos _), ← Real.log_mul
+      (Real.rpow_pos_of_pos (hpos _) _).ne' (Real.rpow_pos_of_pos (hpos _) _).ne']
+    exact Real.log_le_log (hpos _) (h j)
+  have hshift (j : ℕ) : ∑ i ∈ Finset.range m, Real.log (x (i + (j + 1))) =
+      ∑ i ∈ Finset.range m, Real.log (x (i + j)) + Real.log C := by
+    have h1 := Finset.sum_range_succ (fun i ↦ Real.log (x (i + j))) m
+    have h2 := Finset.sum_range_succ' (fun i ↦ Real.log (x (i + j))) m
+    rw [add_comm m j, hper, Real.log_mul hC0.ne' (hpos j).ne'] at h1
+    simp only [add_assoc, add_comm 1 j, zero_add] at h1 h2
+    linarith
+  have hsum := Finset.sum_le_sum fun i (_ : i ∈ Finset.range m) ↦ hlog i
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hshift 1, hshift 0] at hsum
+  simp only [add_zero] at hsum
+  obtain rfl : a = 1 - b := by linarith
+  nlinarith [Real.log_pos hC]
 
 end TauCeti

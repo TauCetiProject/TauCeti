@@ -8,12 +8,17 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Section
 public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Section
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Energy
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bound
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Commutator
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
+import TauCeti.Topology.VectorBundle.ContinuousSection
+import TauCeti.Topology.VectorBundle.Riemannian.OperatorNorm
 
 /-!
 # The rough Laplacian as a differential operator on smooth sections
@@ -60,6 +65,9 @@ This is the symbol of an operator of Laplace type with constant `1`
   constant `1`.
 * `CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothRoughLaplacian`: for a metric
   connection, `∇*∇` is formally self-adjoint for the Riemannian volume.
+* `CovariantDerivative.`
+  `exists_norm_hom_le_and_norm_roughLaplacian_hom_le_and_norm_curvatureTensor_le`: on a compact
+  manifold, `∇P`, `∇*∇P` and the curvature of `∇` are bounded, for a smooth endomorphism field `P`.
 
 ## References
 
@@ -231,5 +239,45 @@ theorem IsMetricCompatible.isFormalAdjoint_smoothRoughLaplacian (hcov : cov.IsMe
   · exact hcov.integral_inner_roughLaplacian_left_eq_right σ.contMDiff τ.contMDiff hτc
 
 end FormalAdjoint
+
+/-! ### Bounds on a compact manifold -/
+
+section Compact
+
+variable [CompactSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+  (cov : _root_.CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
+
+-- The norm of `∇P` is continuous for a continuous metric, which the smooth one is.
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+/-- **Bounds for a smooth connection and a smooth endomorphism field on a compact manifold.** On
+the compact `M`, the derivatives `∇P` and `∇*∇P` (with the Levi-Civita connection on the tangent
+bundle) of the smooth field of endomorphisms `P` and the curvature of the smooth connection `∇`
+are bounded. -/
+theorem exists_norm_hom_le_and_norm_roughLaplacian_hom_le_and_norm_curvatureTensor_le
+    {P : Π x : M, V x →L[ℝ] V x} (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x))) :
+    ∃ c₁ ≥ 0, ∃ c₂ ≥ 0, ∃ C_V ≥ 0, (∀ x, ‖cov.hom cov P x‖ ≤ c₁) ∧
+      (∀ x, ‖(cov.hom cov).roughLaplacian (leviCivitaConnection I M) P x‖ ≤ c₂) ∧
+      ∀ x (u w : TangentSpace I x) (s : V x),
+        ‖cov.curvatureTensor x u w s‖ ≤ C_V * ‖u‖ * ‖w‖ * ‖s‖ := by
+  have : IsContinuousRiemannianBundle F V :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  obtain ⟨c₁, hc₁, h₁⟩ := isCompact_univ.exists_forall_norm_section_le
+    ((cov.hom cov).contMDiff_covariantDerivative (n := ∞)
+      (by simpa using hP)).continuous.continuousOn
+  obtain ⟨c₂, hc₂, h₂⟩ := isCompact_univ.exists_forall_norm_section_le
+    ((cov.hom cov).contMDiff_roughLaplacian (leviCivitaConnection I M) P).continuous.continuousOn
+  obtain ⟨C_V, hC_V, h₃⟩ := cov.exists_norm_curvatureTensor_le_of_isCompact isCompact_univ
+  exact ⟨c₁, hc₁, c₂, hc₂, C_V, hC_V, fun x ↦ h₁ x (Set.mem_univ x), fun x ↦ h₂ x (Set.mem_univ x),
+    fun x ↦ h₃ x (Set.mem_univ x)⟩
+
+end Compact
 
 end CovariantDerivative

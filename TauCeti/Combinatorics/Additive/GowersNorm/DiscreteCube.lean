@@ -37,7 +37,14 @@ the cube is the product of the two halves `Fin.cons false ω` and `Fin.cons true
 (`TauCeti.DiscreteCube.prod_cons`), and `conjPow`, `shift` and `select` are computed on
 `Fin.cons b ω` from their values on `ω` (`TauCeti.DiscreteCube.conjPow_cons`,
 `TauCeti.DiscreteCube.shift_cons`, `TauCeti.DiscreteCube.select_cons`), as the weight is by
-`TauCeti.hammingNorm_cons`.
+`TauCeti.hammingNorm_cons`. For a cube split into two blocks of coordinates, `conjPow` and `select`
+are computed on `Fin.append ω ω'` by `TauCeti.DiscreteCube.conjPow_append` and
+`TauCeti.DiscreteCube.select_append`.
+
+A configuration of points of an abelian group indexed by the vertices is a cube `ω ↦ x + ω · h`
+exactly when each of its two-dimensional faces is a parallelogram
+(`TauCeti.DiscreteCube.exists_eq_add_shift_iff`). This is what makes cubes invariant under Freiman
+isomorphisms of order `2`.
 
 In positive dimension, exactly half the vertices have even weight and hence leave their factor
 unconjugated in the cube product (`TauCeti.natCard_even_hammingNorm`).
@@ -156,6 +163,13 @@ theorem conjPow_cons {k : ℕ} (b : Bool) (ω : Fin k → Bool) (z : ℂ) :
   cases b <;> by_cases h : Even (hammingNorm ω) <;>
     simp [conjPow_apply, hammingNorm_cons, Bool.zero_eq_false, h, Nat.even_add_one]
 
+/-- On a concatenation `Fin.append ω ω'`, `conjPow` is the composition of those of the two parts. -/
+@[simp]
+theorem conjPow_append {m n : ℕ} (ω : Fin m → Bool) (ω' : Fin n → Bool) (z : ℂ) :
+    conjPow (Fin.append ω ω') z = conjPow ω (conjPow ω' z) := by
+  simp only [conjPow_apply, hammingNorm_append, Nat.even_add]
+  split_ifs <;> simp_all
+
 /-- In positive dimension, the product of the conjugates `conjPow ω z` of a fixed `z` over all the
 vertices of the cube is the real number `‖z‖ ^ 2 ^ |ι|`: half of the factors are `z` and half are
 `conj z`. -/
@@ -212,7 +226,80 @@ theorem shift_cons {k : ℕ} (b : Bool) (ω : Fin k → Bool) (h₀ : G) (h : Fi
       (if b then h₀ else 0) + shift ω h := by
   simp [shift_apply, Fin.sum_univ_succ]
 
+/-- Switching on a coordinate `i` of a vertex adds `h i` to the shift. -/
+theorem shift_update_true [DecidableEq ι] {ω : ι → Bool} {i : ι} (hi : ω i = false) (h : ι → G) :
+    shift (Function.update ω i true) h = shift ω h + h i := by
+  simp only [shift_apply, ← add_sum_erase _ _ (mem_univ i), Function.update_self, hi,
+    Bool.false_eq_true, ↓reduceIte, zero_add]
+  rw [add_comm]
+  congr 1
+  exact sum_congr rfl fun j hj ↦ by rw [Function.update_of_ne (ne_of_mem_erase hj)]
+
+/-- The shift at the vertex whose only `true` coordinate is `i` is `h i`. -/
+@[simp]
+theorem shift_single [DecidableEq ι] (i : ι) (h : ι → G) :
+    shift (Pi.single i true : ι → Bool) h = h i := by
+  rw [Pi.single, shift_update_true rfl, shift_zero, zero_add]
+
 end Shift
+
+/-! ### Cubes and parallelograms -/
+
+section Parallelogram
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {G : Type*} [AddCommGroup G]
+
+/-- If every two-dimensional face of a configuration `p` of points indexed by the vertices of the
+discrete cube is a parallelogram, then `p` is a cube: it is spanned by the point `p 0` and the
+differences between `p 0` and its neighbours. -/
+theorem eq_add_shift_of_parallelogram {p : (ι → Bool) → G}
+    (hp : ∀ (ω : ι → Bool) (i j : ι), i ≠ j → ω i = false → ω j = false →
+      p ω + p (Function.update (Function.update ω i true) j true) =
+        p (Function.update ω i true) + p (Function.update ω j true))
+    (ω : ι → Bool) :
+    p ω = p 0 + shift ω fun i ↦ p (Pi.single i true) - p 0 := by
+  -- `e s` is the vertex whose `true` coordinates are the elements of `s`.
+  let e (s : Finset ι) : ι → Bool := fun i ↦ decide (i ∈ s)
+  have he (i : ι) (s : Finset ι) : e (insert i s) = Function.update (e s) i true := by
+    ext j
+    by_cases h : j = i <;> simp [e, h]
+  have he₀ : e ∅ = 0 := by
+    ext i
+    simp [e, Bool.zero_eq_false]
+  -- Parallel edges of the cube have equal differences.
+  have hedge (s : Finset ι) (i : ι) (hi : i ∉ s) :
+      p (e (insert i s)) - p (e s) = p (Pi.single i true) - p 0 := by
+    induction s using Finset.induction_on with
+    | empty => rw [he, he₀, Pi.single]
+    | insert j s hj ih =>
+      obtain ⟨hij, hi⟩ := not_or.1 (mt mem_insert.2 hi)
+      rw [← ih hi, insert_comm, he j, he i, he j]
+      have := hp (e s) i j hij (by simp [e, hi]) (by simp [e, hj])
+      rw [sub_eq_sub_iff_add_eq_add, add_comm, this]
+  have hω : ω = e {i | ω i = true} := by
+    ext i
+    simp [e]
+  rw [hω]
+  induction ({i | ω i = true} : Finset ι) using Finset.induction_on with
+  | empty => simp [he₀]
+  | insert i s hi ih =>
+    rw [he, shift_update_true (by simp [e, hi]), ← add_assoc, ← ih, ← hedge s i hi, he]
+    abel
+
+/-- A configuration of points indexed by the vertices of the discrete cube is a cube
+`ω ↦ x + ω · h` if and only if each of its two-dimensional faces is a parallelogram. -/
+theorem exists_eq_add_shift_iff {p : (ι → Bool) → G} :
+    (∃ (x : G) (h : ι → G), ∀ ω, p ω = x + shift ω h) ↔
+      ∀ (ω : ι → Bool) (i j : ι), i ≠ j → ω i = false → ω j = false →
+        p ω + p (Function.update (Function.update ω i true) j true) =
+          p (Function.update ω i true) + p (Function.update ω j true) := by
+  refine ⟨?_, fun hp ↦ ⟨_, _, eq_add_shift_of_parallelogram hp⟩⟩
+  rintro ⟨x, h, hp⟩ ω i j hij hi hj
+  rw [hp, hp, hp, hp, shift_update_true (by rwa [Function.update_of_ne hij.symm]),
+    shift_update_true hi, shift_update_true hj]
+  abel
+
+end Parallelogram
 
 /-! ### Selecting a vertex of a box -/
 
@@ -263,6 +350,16 @@ theorem select_not (ω : ι → Bool) (x₀ x₁ : ∀ i, X i) :
     select (fun i ↦ !ω i) x₀ x₁ = select ω x₁ x₀ := by
   ext i
   cases h : ω i <;> simp [select_apply, h]
+
+/-- Selecting by the concatenation `Fin.append ω ω'` in a box spanned by two concatenated tuples
+selects by `ω` in the first block of coordinates and by `ω'` in the second. -/
+@[simp]
+theorem select_append {A : Type*} {m n : ℕ} (ω : Fin m → Bool) (ω' : Fin n → Bool)
+    (x₀ x₁ : Fin m → A) (y₀ y₁ : Fin n → A) :
+    select (Fin.append ω ω') (Fin.append x₀ y₀) (Fin.append x₁ y₁) =
+      Fin.append (select ω x₀ x₁) (select ω' y₀ y₁) := by
+  ext i
+  induction i using Fin.addCases <;> simp [select_apply]
 
 /-- Selecting by `Fin.cons b ω` in a box spanned by `Fin.cons a₀ x₀` and `Fin.cons a₁ x₁` selects
 `a₁` or `a₀` in the first coordinate according to `b`, and selects by `ω` in the others. -/

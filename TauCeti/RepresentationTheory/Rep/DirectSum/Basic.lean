@@ -204,9 +204,10 @@ namespace Rep
 universe v w
 
 variable {k G : Type*} [CommSemiring k] [Monoid G] {ι : Type v} [Finite ι]
-  (A : Rep.{v} k G) (B : ι → Rep.{v} k G)
+  (A : Rep.{max v w} k G) (B : ι → Rep.{max v w} k G)
 
-/-- Morphisms into a finite direct sum are families of morphisms into its summands. -/
+/-- Morphisms into a finite direct sum are families of morphisms into its summands.
+The index type may live in a smaller universe than the carriers of the representations. -/
 noncomputable def homDirectSumLinearEquiv :
     (A ⟶ Rep.of (directSum fun i ↦ (B i).ρ)) ≃ₗ[k] (∀ i, A ⟶ B i) where
   toFun φ i := Rep.ofHom (IntertwiningMap.directSumLinearEquiv A.ρ (fun i ↦ (B i).ρ) φ.hom i)
@@ -232,7 +233,7 @@ theorem homDirectSumLinearEquiv_symm_apply (φ : ∀ i, A ⟶ B i) (x : A) (i : 
 
 /-- Taking a component commutes with precomposition. -/
 @[simp]
-theorem homDirectSumLinearEquiv_comp {A' : Rep.{v} k G} (f : A' ⟶ A)
+theorem homDirectSumLinearEquiv_comp {A' : Rep.{max v w} k G} (f : A' ⟶ A)
     (φ : A ⟶ Rep.of (directSum fun i ↦ (B i).ρ)) (i : ι) :
     homDirectSumLinearEquiv A' B (f ≫ φ) i =
       f ≫ homDirectSumLinearEquiv A B φ i := by
