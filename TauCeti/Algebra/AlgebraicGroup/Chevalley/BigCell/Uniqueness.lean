@@ -25,8 +25,8 @@ is open, or that Weyl translates cover the group scheme, is made.
 The proof uses `ChevalleyDatum.negativePoints_mul_diagonal_mul_positivePoints_inj` from
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Blocks`, the uniqueness of the factors around
 any invertible diagonal matrix. It follows from the triangularity of the root subgroups in a
-height-ordered weight basis. The coordinate weights span the actual character lattice, making its torus
-parametrization faithful even over nonreduced rings, as proved by
+height-ordered weight basis. The coordinate weights span the actual character lattice, making its
+torus parametrization faithful even over nonreduced rings, as proved by
 `ChevalleyDatum.torusPoints_injective` in
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic`.
 

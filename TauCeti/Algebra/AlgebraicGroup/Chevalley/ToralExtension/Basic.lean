@@ -45,6 +45,7 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
   matrix-valued points.
 * `ToralExtension.groupSchemeι` and `ToralExtension.torus`: the closed immersions `G → GLₙ` and
   `T → G`.
+* `ToralExtension.groupSchemeInclusion`: the closed immersion `G_D → G`.
 * `ToralExtension.pointsInclusion`: the inclusion `G_D(A) → G(A)`.
 * `ToralExtension.torusPoints`: the inclusion `T(A) → G(A)`.
 
@@ -477,6 +478,25 @@ theorem definingIdeal_le :
   simp only [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     BialgHom.coe_toAlgHom] at h ⊢
   rw [hfactor, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, h, map_zero]
+
+/-- **The inclusion of the group scheme of `D`** in the group scheme of a toral extension. Followed
+by it, the root subgroups of `D` are root subgroups of the extension. -/
+noncomputable def groupSchemeInclusion : D.groupScheme ⟶ E.groupScheme :=
+  CommHopfAlgCat.quotientSpecMapOfLe (GeneralLinear.coordinateHopfAlgebra ℤ D.dim)
+    E.definingIdeal_le
+
+/-- The inclusion of the group scheme of `D` is compatible with the inclusions into `GLₙ`. -/
+@[reassoc (attr := simp)]
+theorem groupSchemeInclusion_comp_groupSchemeι :
+    E.groupSchemeInclusion ≫ E.groupSchemeι = D.groupSchemeι := by
+  rw [groupSchemeInclusion, groupSchemeι_def, D.groupSchemeι_def, kostantToralGroupSchemeι_def,
+    kostantToralGroupSchemeι_def, ← Category.assoc,
+    CommHopfAlgCat.quotientSpecMapOfLe_comp_quotientSpecι]
+
+/-- The group scheme of `D` is a closed subgroup scheme of that of a toral extension. -/
+instance isClosedImmersion_groupSchemeInclusion :
+    IsClosedImmersion E.groupSchemeInclusion.hom.hom.left :=
+  CommHopfAlgCat.isClosedImmersion_quotientSpecMapOfLe _ _
 
 /-- **The group of `D` is contained in the group of the extension.** -/
 theorem le_points (A : Type v) [CommRing A] : D.points A ≤ E.points A := by
