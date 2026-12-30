@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
+public import Mathlib.CategoryTheory.Preadditive.Schur
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
@@ -21,8 +22,10 @@ nonzero map into a simple object is an epimorphism.
 
 ## Main results
 
-* `CategoryTheory.Iso.exists_nonempty_iso_of_biproduct`: a simple object isomorphic to a biproduct is
-  isomorphic to one of its summands.
+* `CategoryTheory.Iso.exists_nonempty_iso_of_biproduct`: a simple object isomorphic to a biproduct
+  is isomorphic to one of its summands.
+* `TauCeti.exists_isIso_comp_π_of_ne_zero`: a nonzero morphism from a simple object to a biproduct
+  of simple objects has a component which is an isomorphism.
 * `TauCeti.epi_biprod_lift_of_epi_of_simple`: if `S` is simple, `g₂ : N ⟶ Y` is an epimorphism,
   `g₁ : N ⟶ S` is nonzero, and every morphism `Y ⟶ S` is zero, then `biprod.lift g₁ g₂` is an
   epimorphism.
@@ -57,6 +60,16 @@ end CategoryTheory
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
+
+/-- **Schur's lemma for a biproduct.** A nonzero morphism from a simple object to a biproduct of
+simple objects has a component which is an isomorphism. -/
+theorem exists_isIso_comp_π_of_ne_zero {C : Type*} [Category* C] [Preadditive C] [HasKernels C]
+    {S : C} [Simple S] {ι : Type*} {A : ι → C} [HasBiproduct A] [∀ i, Simple (A i)] {f : S ⟶ ⨁ A}
+    (hf : f ≠ 0) : ∃ i, IsIso (f ≫ biproduct.π A i) := by
+  obtain ⟨i, hi⟩ : ∃ i, f ≫ biproduct.π A i ≠ 0 := by
+    by_contra! h
+    exact hf (biproduct.hom_ext _ _ fun i ↦ by simpa using h i)
+  exact ⟨i, isIso_of_hom_simple hi⟩
 
 variable {C : Type*} [Category* C] [Abelian C]
 

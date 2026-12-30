@@ -82,7 +82,8 @@ omit [RightRigidCategory C] in
 /-- If the simple objects of a rigid neutral Tannakian category form a Cartan family indexed by a
 finitely generated `M`, its group is of finite type. -/
 theorem finiteType_reconstructionCoalgebra_of_isCartanFamily [LeftRigidCategory C]
-    {M : Type*} [Add M] [IsAddFG M] {S : M → C} (hS : IsCartanFamily S) : Algebra.FiniteType K ω.ReconstructionCoalgebra :=
+    {M : Type*} [Add M] [IsAddFG M] {S : M → C} (hS : IsCartanFamily S) :
+    Algebra.FiniteType K ω.ReconstructionCoalgebra :=
   letI := BraidedCategory.rightRigidCategoryOfLeftRigidCategory (C := C)
   ω.finiteType_reconstructionCoalgebra_iff_exists_isTensorGenerator.2 hS.exists_isTensorGenerator
 

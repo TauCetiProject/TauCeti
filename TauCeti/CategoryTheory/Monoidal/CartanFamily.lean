@@ -40,9 +40,10 @@ Two properties of the index `M` then control the tensor structure of an abelian 
 For the representations of an affine group scheme these are the categorical forms of being of finite
 type and of being connected (Deligne–Milne, Proposition 2.20 and Corollary 2.22).
 
-The second statement needs the hypothesis on multiples: for the group `ℤ/2` the trivial and the sign
-representation form a Cartan family indexed by `ℤ/2`, and the hull of the regular representation is
-everything. It also needs the members to be nonisomorphic: the powers `sgn ^ n` are indexed by `ℕ`.
+The second statement needs the hypothesis on multiples: for the group `ℤ/2` over a field of
+characteristic other than two, the trivial and the sign representation form a Cartan family indexed
+by `ℤ/2`, and the hull of the regular representation is everything. It also needs the members to be
+nonisomorphic: the powers `sgn ^ n` are indexed by `ℕ`.
 
 ## Main definitions
 
@@ -243,18 +244,23 @@ theorem exists_isTensorGenerator [RightRigidCategory C] [IsAddFG M] :
 
 end Add
 
+/-- If `S 0 ⊗ S ν` is isomorphic to `S 0`, then `ν = 0`: the constituent `S (0 + ν) = S ν` of this
+simple object is isomorphic to it. -/
+private theorem eq_zero_of_tensor_iso [AddZeroClass M] (hS : IsCartanFamily S) {ν : M}
+    (i : S 0 ⊗ S ν ≅ S 0) : ν = 0 := by
+  have := hS.simple
+  have h : subquotientHull (S 0) (S (0 + ν)) := (hS.subquotientHull_tensor 0 ν).mono_left i.hom
+  rw [zero_add] at h
+  obtain ⟨f, hf⟩ := (IsSemisimpleObject.of_simple (S 0)).subquotientHull_iff_exists_ne_zero.1 h
+  have := isIso_of_hom_simple hf
+  exact hS.eq_of_iso (asIso f)
+
 /-- **The member at zero is the unit**, if the unit is simple. -/
 theorem nonempty_iso_tensorUnit [AddZeroClass M] (hS : IsCartanFamily S) [Simple (𝟙_ C)] :
     Nonempty (S 0 ≅ 𝟙_ C) := by
   obtain ⟨μ, ⟨e⟩⟩ := hS.exists_nonempty_iso (𝟙_ C)
-  have := hS.simple
-  -- `S μ = S (0 + μ)` is a constituent of `S 0 ⊗ S μ ≅ S 0`, so it is isomorphic to `S 0`.
-  have h : subquotientHull (S 0) (S (0 + μ)) :=
-    (hS.subquotientHull_tensor 0 μ).mono_left (whiskerLeftIso _ e ≪≫ ρ_ _).hom
-  rw [zero_add] at h
-  obtain ⟨f, hf⟩ := (IsSemisimpleObject.of_simple (S 0)).subquotientHull_iff_exists_ne_zero.1 h
-  have := isIso_of_hom_simple hf
-  exact ⟨(asIso f).symm ≪≫ e⟩
+  obtain rfl := hS.eq_zero_of_tensor_iso (whiskerLeftIso _ e ≪≫ ρ_ _)
+  exact ⟨e⟩
 
 /-- In a Cartan family the member at zero is a constituent of the unit, if the tensor product is
 additive. -/
@@ -262,16 +268,12 @@ theorem subquotientHull_tensorUnit [AddZeroClass M] (hS : IsCartanFamily S)
     [MonoidalPreadditive C] : subquotientHull (𝟙_ C) (S 0) := by
   have := hS.simple
   obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct (𝟙_ C)
-  -- `S 0` is isomorphic to `S 0 ⊗ 𝟙_ C`, so to one of the `S 0 ⊗ S (f k)`. The constituent
-  -- `S (0 + f k) = S (f k)` of this simple object is then isomorphic to it.
+  -- `S 0` is isomorphic to `S 0 ⊗ 𝟙_ C`, so to one of the `S 0 ⊗ S (f k)`, and then `f k = 0`.
   obtain ⟨k, ⟨i⟩⟩ := ((ρ_ (S 0)).symm ≪≫ whiskerLeftIso _ e ≪≫
     leftDistributor _ _).exists_nonempty_iso_of_biproduct
-  have h : subquotientHull (S 0) (S (0 + f k)) := (hS.subquotientHull_tensor 0 (f k)).mono_left i.hom
-  rw [zero_add] at h
-  obtain ⟨a, ha⟩ := (IsSemisimpleObject.of_simple (S 0)).subquotientHull_iff_exists_ne_zero.1 h
-  have := isIso_of_hom_simple ha
-  exact (subquotientHull _).prop_of_mono
-    ((asIso a).inv ≫ biproduct.ι (fun k ↦ S (f k)) k ≫ e.inv) subquotientHull_self
+  rw [← hS.eq_zero_of_tensor_iso i]
+  exact (subquotientHull _).prop_of_mono (biproduct.ι (fun k ↦ S (f k)) k ≫ e.inv)
+    subquotientHull_self
 
 /-- **Tensor generators from generators of the monoid.** If a finite family `g` generates `M` as an
 additive monoid, the sum of the members `S (g i)` of a Cartan family tensor-generates a right rigid

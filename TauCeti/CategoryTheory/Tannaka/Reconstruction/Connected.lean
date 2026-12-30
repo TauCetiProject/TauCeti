@@ -40,8 +40,9 @@ The statements transport
 `TauCeti.Tannaka.connectedSpace_primeSpectrum_of_forall_not_tensorLE_subquotientHull` along the
 monoidal equivalence `ω.reconstructionEquivalence`.
 
-The hull condition holds if the simple objects of `C` form a Cartan family (`TauCeti.IsCartanFamily`)
-indexed by an additive monoid in which the multiples of every nonzero element are pairwise distinct.
+The hull condition holds if the simple objects of `C` form a Cartan family
+(`TauCeti.IsCartanFamily`) indexed by an additive monoid in which the multiples of every nonzero
+element are pairwise distinct.
 
 As a check, for `FGModuleCat K` with its identity fibre every object is a sum of units, so the
 hull condition holds vacuously and the group is geometrically connected.

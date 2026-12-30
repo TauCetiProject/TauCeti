@@ -15,9 +15,10 @@ import TauCeti.CategoryTheory.Monoidal.Mono
 
 If the tensor product is additive and preserves monomorphisms and epimorphisms in each variable, the
 tensor product of a member of the hull of `X` and a member of the hull of `X'` lies in the hull of
-`X ⊗ X'` (`TauCeti.subquotientHull.tensor`). If the hull of `X` is closed under tensor products and
-contains the member `S μ` of a family in which `S (μ + ν)` is a constituent of `S μ ⊗ S ν`, it
-contains all the `S (n • μ)` with `n ≠ 0` (`TauCeti.subquotientHull.nsmul`).
+`X ⊗ X'` (`TauCeti.subquotientHull.tensor`). In an abelian monoidal category, if the hull of
+`X` is closed under tensor products and contains the member `S μ` of a family in which `S (μ + ν)` is
+a constituent of `S μ ⊗ S ν`, it contains all the `S (n • μ)` with `n ≠ 0`
+(`TauCeti.subquotientHull.nsmul`).
 
 A monoidal equivalence identifies the hulls of corresponding objects, including the condition
 that these hulls are closed under tensor products. Together with transport of sums of units,
@@ -62,10 +63,10 @@ section Abelian
 
 attribute [local instance] Abelian.hasFiniteBiproducts
 
-/-- **Multiples in a tensor-closed hull.** Let `S` be a family of objects, indexed by an additive
-monoid, such that `S (μ + ν)` is a subquotient of a finite sum of copies of `S μ ⊗ S ν`. If the hull
-of `X` is closed under tensor products and contains `S μ`, it contains `S (n • μ)` for all
-`n ≠ 0`. -/
+/-- **Multiples in a tensor-closed hull.** Let `S` be a family of objects of an abelian monoidal
+category, indexed by an additive monoid, such that `S (μ + ν)` is a subquotient of a finite sum of
+copies of `S μ ⊗ S ν`. If the hull of `X` is closed under tensor products and contains `S μ`, it
+contains `S (n • μ)` for all `n ≠ 0`. -/
 theorem subquotientHull.nsmul {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
     {M : Type*} [AddMonoid M] {S : M → C} {X : C}
     [(subquotientHull X).TensorLE (subquotientHull X) (subquotientHull X)] {μ : M}

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.CartanFamily
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.Connected
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.FiniteType
 public import TauCeti.CategoryTheory.Tannaka.Reconstruction.LinearlyReductive
@@ -36,10 +36,10 @@ generated, the group is of finite type
 (`CategoryTheory.Functor.finiteType_reconstructionCoalgebra_of_isCartanFamily`). If the multiples of
 every nonzero element of `M` are pairwise distinct, it is geometrically connected
 (`CategoryTheory.Functor.geometricallyConnected_reconstructionCoalgebra_of_isCartanFamily`). With
-both, in characteristic zero the group is reductive. The monoid of dominant weights of a root pairing over
-`ℤ` with finitely generated weight lattice has both properties, so a neutral Tannakian category
-whose simple objects are indexed by dominant weights in this way is the category of representations
-of a reductive group
+both, in characteristic zero the group is reductive. The monoid of dominant weights of a root
+pairing over `ℤ` with finitely generated weight lattice has both properties, so in characteristic
+zero a neutral Tannakian category whose simple objects are indexed by dominant weights in this way is
+the category of representations of a reductive group
 (`CategoryTheory.Functor.reductive_reconstructionCoalgebra_of_dominantWeights`). For the Satake
 category of a reductive group, with the intersection cohomology sheaves indexed by dominant
 coweights, this is how the dual group is shown to be reductive. The indexing root pairing is only

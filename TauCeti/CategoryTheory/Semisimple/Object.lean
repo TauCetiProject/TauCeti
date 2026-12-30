@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Semisimple.Basic
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 import TauCeti.CategoryTheory.Abelian.Subobject.Splitting
+import TauCeti.CategoryTheory.Simple.Biproduct
 import TauCeti.CategoryTheory.Subobject.Image
 import TauCeti.CategoryTheory.Subobject.IndependentCoproduct
 import TauCeti.Order.Atoms
@@ -178,10 +179,7 @@ theorem finite_setOf_subquotientHull (h : IsSemisimpleObject X) {ι : Type*} {S 
   refine (Set.finite_iUnion fun k ↦ Set.Subsingleton.finite (s := {i | Nonempty (S i ≅ A k)})
     fun i ⟨a⟩ j ⟨b⟩ ↦ hS (a ≪≫ b.symm)).subset fun i hi ↦ Set.mem_iUnion.2 ?_
   obtain ⟨f, hf⟩ := h.subquotientHull_iff_exists_ne_zero.1 hi
-  obtain ⟨k, hk⟩ : ∃ k, (f ≫ e.hom) ≫ biproduct.π A k ≠ 0 := by
-    by_contra! h0
-    exact hf ((cancel_mono e.hom).1 (biproduct.hom_ext _ _ fun k ↦ by simpa using h0 k))
-  have := isIso_of_hom_simple hk
+  obtain ⟨k, _⟩ := exists_isIso_comp_π_of_ne_zero (f := f ≫ e.hom) (by simpa using hf)
   exact ⟨k, ⟨asIso ((f ≫ e.hom) ≫ biproduct.π A k)⟩⟩
 
 end CategoryTheory.IsSemisimpleObject

@@ -41,8 +41,8 @@ comodules be read on any category monoidally equivalent to them.
 * `TauCeti.IsTensorGenerator`: the object `X` tensor-generates with its right dual, unfolded by
   `TauCeti.isTensorGenerator_iff`.
 * `TauCeti.IsTensorGenerator.of_tensorPow` and `TauCeti.IsTensorGenerator.of_tensorPowRetractHull`:
-  if `X` has a right dual, it suffices to reach every object from tensor powers of `X`. The dual need
-  not occur in the tensor words.
+  if `X` has a right dual, it suffices to reach every object from tensor powers of `X`. The dual
+  need not occur in the tensor words.
 * `TauCeti.IsTensorGenerator.of_closure_eq_top`: let `S : M → C` be a family in an abelian monoidal
   category which reaches every object and in which `S (μ + ν)` is a constituent of `S μ ⊗ S ν`. If
   tensoring is additive and preserves monomorphisms and epimorphisms in each variable, an object `X`
@@ -93,8 +93,8 @@ theorem IsTensorGenerator.of_tensorPow {X : C} [HasRightDual X]
   exact ⟨ι, inferInstance, a, fun _ ↦ 0, Z,
     i ≫ (biproduct.mapIso fun j ↦ (ρ_ (tensorPow X (a j))).symm).hom, p, mono_comp _ _, hp⟩
 
-/-- An object `X` with a right dual tensor-generates if every object is a subquotient of a finite sum
-of copies of a retract of a finite sum of tensor powers of `X`. -/
+/-- An object `X` with a right dual tensor-generates if every object is a subquotient of a finite
+sum of copies of a retract of a finite sum of tensor powers of `X`. -/
 theorem IsTensorGenerator.of_tensorPowRetractHull {C : Type u} [Category.{v} C] [Preadditive C]
     [HasFiniteBiproducts C] [MonoidalCategory C] {X : C} [HasRightDual X]
     (h : ∀ Y : C, ∃ W, tensorPowRetractHull X W ∧ subquotientHull W Y) :
