@@ -26,6 +26,7 @@ The injectivity and separation results hold for any free character lattice.
 * `tangentLinearEquiv`: the coordinate equivalence over any ring of coefficients.
 * `tangentBasis_apply`: the basis vectors are the coordinate-cocharacter differentials.
 * `algEquivSelf_tangentBasis_single`: a basis vector differentiates a character to its exponent.
+* `algEquivSelf_apply_single`: the value of a tangent vector on a character in coordinates.
 * `exists_derivation_ne_zero` and `Set.Finite.exists_splitTorus_derivation_injOn`: in
   characteristic zero some tangent vector does not kill a given nontrivial character, or separates
   a given finite set of characters.
@@ -174,6 +175,17 @@ theorem algEquivSelf_tangentLinearEquiv_symm_single (v : I → B)
     tangentAddHomEquiv_symm_apply_single, exponentHomEquiv_symm_apply,
     addMonoidHomLequivInt_symm_apply, LinearMap.toAddMonoidHom_coe,
     LinearEquiv.symm_symm, Finsupp.llift_apply, Finsupp.lift_apply]
+
+/-- A tangent vector of a split torus differentiates the character `x` to the combination of its
+coordinates whose coefficients are the exponents of `x`. -/
+theorem algEquivSelf_apply_single [Fintype I] (d : Derivation R A C)
+    (x : Multiplicative (I →₀ ℤ)) :
+    CounitAlgebra.algEquivSelf R A B (d (MonoidAlgebra.single x 1)) =
+      ∑ i, (x.toAdd i : B) * tangentLinearEquiv d i := by
+  have h := algEquivSelf_tangentLinearEquiv_symm_single (R := R) (tangentLinearEquiv d) x
+  rw [LinearEquiv.symm_apply_apply, Finsupp.sum_fintype] at h
+  · simpa only [zsmul_eq_mul] using h
+  · exact fun i ↦ zero_smul ℤ _
 
 private def coordinateDerivation (i : I) : Derivation R A C :=
   derivationComp
