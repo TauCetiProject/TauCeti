@@ -13,7 +13,6 @@ public import Mathlib.LinearAlgebra.Prod
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Hom
 
-import Mathlib.Algebra.Lie.Semisimple.Basic
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.Lie.Faithful
 
@@ -222,57 +221,31 @@ variable {R : Type u} {L : Type v} {M : Type w} {N : Type w₁}
 variable [CommRing R] [LieRing L] [AddCommGroup M] [Module R M] [LieRingModule L M]
   [AddCommGroup N] [Module R N] [LieRingModule L N]
 
-/-- A pair lies in the image of a product Lie submodule under `LieModuleEquiv.prodComm` if and
-only if its swapped pair lies in the submodule. -/
-theorem mem_map_prodComm_iff (S : LieSubmodule R L (M × N)) {q : N × M} :
-    q ∈ S.map (LieModuleEquiv.prodComm R L M N : M × N →ₗ⁅R,L⁆ N × M) ↔ q.swap ∈ S := by
-  rw [LieSubmodule.mem_map]
-  refine ⟨?_, fun hq ↦ ⟨q.swap, hq, by simp⟩⟩
-  rintro ⟨p, hp, hpq⟩
-  have hEq : q.swap = p := by
-    have := congrArg Prod.swap hpq
-    simpa using this.symm
-  exact hEq ▸ hp
-
 /-- A Lie submodule of a product is the whole product if and only if its preimages along both
 factor inclusions are the whole factors. -/
 theorem eq_top_iff_comap_inl_and_comap_inr (S : LieSubmodule R L (M × N)) :
     S = ⊤ ↔ S.comap (LieModuleHom.inl R L M N) = ⊤ ∧ S.comap (LieModuleHom.inr R L M N) = ⊤ := by
-  refine ⟨by rintro rfl; exact ⟨by ext; simp, by ext; simp⟩,
-    fun ⟨hl, hr⟩ ↦ eq_top_iff.mpr fun p _ ↦ ?_⟩
-  have h1 : ((p.1, 0) : M × N) ∈ S := by
-    have hp1 : p.1 ∈ S.comap (LieModuleHom.inl R L M N) := hl ▸ LieSubmodule.mem_top p.1
-    simpa [LieSubmodule.mem_comap] using hp1
-  have h2 : ((0, p.2) : M × N) ∈ S := by
-    have hp2 : p.2 ∈ S.comap (LieModuleHom.inr R L M N) := hr ▸ LieSubmodule.mem_top p.2
-    simpa [LieSubmodule.mem_comap] using hp2
-  simpa using add_mem h1 h2
+  have hinl : (LieModuleHom.inl R L M N : M →ₗ[R] M × N) = LinearMap.inl R M N :=
+    LinearMap.ext LieModuleHom.inl_apply
+  have hinr : (LieModuleHom.inr R L M N : N →ₗ[R] M × N) = LinearMap.inr R M N :=
+    LinearMap.ext LieModuleHom.inr_apply
+  rw [← toSubmodule_eq_top, eq_top_iff, ← Submodule.prod_top, Submodule.prod_le_iff,
+    Submodule.map_le_iff_le_comap, Submodule.map_le_iff_le_comap, top_le_iff, top_le_iff,
+    ← toSubmodule_eq_top, ← toSubmodule_eq_top, toSubmodule_comap, toSubmodule_comap, hinl, hinr]
 
 /-- A product Lie submodule contains the whole irreducible first factor if and only if it contains
 `(m, 0)` for some nonzero `m`. -/
 theorem comap_inl_eq_top_iff [LieModule.IsIrreducible R L M] (S : LieSubmodule R L (M × N)) :
     S.comap (LieModuleHom.inl R L M N) = ⊤ ↔ ∃ m : M, m ≠ 0 ∧ (m, (0 : N)) ∈ S := by
-  refine ⟨fun h ↦ ?_, fun ⟨m, hm, hmS⟩ ↦ ?_⟩
-  · have := LieModule.nontrivial_of_isIrreducible R L M
-    obtain ⟨m, hm⟩ := exists_ne (0 : M)
-    have hm' : m ∈ S.comap (LieModuleHom.inl R L M N) := h ▸ LieSubmodule.mem_top m
-    exact ⟨m, hm, by simpa [LieSubmodule.mem_comap] using hm'⟩
-  · have : Nontrivial (S.comap (LieModuleHom.inl R L M N)) :=
-      ⟨⟨m, by simpa [LieSubmodule.mem_comap] using hmS⟩, 0, ne_of_apply_ne Subtype.val hm⟩
-    exact LieSubmodule.eq_top_of_isIrreducible R L M _
+  rw [LieSubmodule.eq_top_iff_exists_mem_ne_zero]
+  simp [LieSubmodule.mem_comap, and_comm]
 
 /-- A product Lie submodule contains the whole irreducible second factor if and only if it contains
 `(0, n)` for some nonzero `n`. -/
 theorem comap_inr_eq_top_iff [LieModule.IsIrreducible R L N] (S : LieSubmodule R L (M × N)) :
     S.comap (LieModuleHom.inr R L M N) = ⊤ ↔ ∃ n : N, n ≠ 0 ∧ ((0 : M), n) ∈ S := by
-  refine ⟨fun h ↦ ?_, fun ⟨n, hn, hnS⟩ ↦ ?_⟩
-  · have := LieModule.nontrivial_of_isIrreducible R L N
-    obtain ⟨n, hn⟩ := exists_ne (0 : N)
-    have hn' : n ∈ S.comap (LieModuleHom.inr R L M N) := h ▸ LieSubmodule.mem_top n
-    exact ⟨n, hn, by simpa [LieSubmodule.mem_comap] using hn'⟩
-  · have : Nontrivial (S.comap (LieModuleHom.inr R L M N)) :=
-      ⟨⟨n, by simpa [LieSubmodule.mem_comap] using hnS⟩, 0, ne_of_apply_ne Subtype.val hn⟩
-    exact LieSubmodule.eq_top_of_isIrreducible R L N _
+  rw [LieSubmodule.eq_top_iff_exists_mem_ne_zero]
+  simp [LieSubmodule.mem_comap, and_comm]
 
 /-- The first projection of a Lie submodule of a product. -/
 def prodFst (S : LieSubmodule R L (M × N)) : S →ₗ⁅R,L⁆ M :=
@@ -296,27 +269,15 @@ theorem prodSnd_apply (S : LieSubmodule R L (M × N)) (p : S) :
 contains a pair with nonzero first coordinate. -/
 theorem prodFst_surjective_iff [LieModule.IsIrreducible R L M] (S : LieSubmodule R L (M × N)) :
     Function.Surjective S.prodFst ↔ ∃ p ∈ S, p.1 ≠ 0 := by
-  refine ⟨fun h ↦ ?_, fun ⟨p, hp, hp1⟩ ↦ ?_⟩
-  · have := LieModule.nontrivial_of_isIrreducible R L M
-    obtain ⟨m, hm⟩ := exists_ne (0 : M)
-    obtain ⟨p, rfl⟩ := h m
-    exact ⟨p.val, p.property, by simpa using hm⟩
-  · have : Nontrivial (LieModuleHom.range S.prodFst) :=
-      ⟨⟨p.1, ⟨⟨p, hp⟩, by simp⟩⟩, 0, ne_of_apply_ne Subtype.val hp1⟩
-    exact (LieModuleHom.range_eq_top _).mp (LieSubmodule.eq_top_of_isIrreducible R L M _)
+  rw [S.prodFst.surjective_iff_exists_ne_zero]
+  simp
 
 /-- A Lie submodule of a product projects onto an irreducible second factor if and only if it
 contains a pair with nonzero second coordinate. -/
 theorem prodSnd_surjective_iff [LieModule.IsIrreducible R L N] (S : LieSubmodule R L (M × N)) :
     Function.Surjective S.prodSnd ↔ ∃ p ∈ S, p.2 ≠ 0 := by
-  refine ⟨fun h ↦ ?_, fun ⟨p, hp, hp2⟩ ↦ ?_⟩
-  · have := LieModule.nontrivial_of_isIrreducible R L N
-    obtain ⟨n, hn⟩ := exists_ne (0 : N)
-    obtain ⟨p, rfl⟩ := h n
-    exact ⟨p.val, p.property, by simpa using hn⟩
-  · have : Nontrivial (LieModuleHom.range S.prodSnd) :=
-      ⟨⟨p.2, ⟨⟨p, hp⟩, by simp⟩⟩, 0, ne_of_apply_ne Subtype.val hp2⟩
-    exact (LieModuleHom.range_eq_top _).mp (LieSubmodule.eq_top_of_isIrreducible R L N _)
+  rw [S.prodSnd.surjective_iff_exists_ne_zero]
+  simp
 
 end LieSubmodule
 
@@ -337,9 +298,11 @@ theorem map_lieSpan_prodComm (s : Set (M × N)) :
 
 /-- A pair lies in the Lie submodule spanned by `Prod.swap '' s` if and only if its swapped pair
 lies in the Lie submodule spanned by `s`. -/
+@[simp]
 theorem mem_lieSpan_image_swap_iff {s : Set (M × N)} {q : N × M} :
     q ∈ LieSubmodule.lieSpan R L (Prod.swap '' s) ↔ q.swap ∈ LieSubmodule.lieSpan R L s := by
-  rw [← map_lieSpan_prodComm, LieSubmodule.mem_map_prodComm_iff]
+  rw [← map_lieSpan_prodComm, LieSubmodule.mem_map_equiv]
+  simp
 
 end TauCeti
 
