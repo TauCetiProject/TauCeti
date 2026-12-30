@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.Geometry.Manifold.Riemannian.Induced
 
 /-!
 # Euclidean graphs as minimal immersions
@@ -74,31 +75,24 @@ variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ
 `C^(n+1)` on `Ω`. It is a `C^n` metric on `Ω`. -/
 def graphMetric (hu : ContDiffOn ℝ (n + 1) u Ω) :
     ContMDiffRiemannianMetric I n E (fun x : Ω ↦ TangentSpace I x) :=
-  (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
-    (IB := J) (n := n) (F := P) (V := fun q : P ↦ TangentSpace J q)).pullback
-    ((fun y ↦ WithLp.toLp 2 (y, u y)) ∘ Subtype.val) hu.graph.contMDiff_comp_subtypeVal
-    fun x ↦ by
+  inducedRiemannianMetric (fun y : Ω ↦ WithLp.toLp 2 ((y : E), u y))
+    hu.graph.contMDiff_comp_subtypeVal fun x ↦ by
+      rw [injective_mvfderiv_iff]
+      -- Write the graph map as a composition to apply the open-subtype derivative lemma.
+      change Function.Injective
+        (mfderiv I J ((fun y : E ↦ WithLp.toLp 2 (y, u y)) ∘ (Subtype.val : Ω → E)) x)
       rw [injective_mfderiv_comp_subtype_val_iff, mfderiv_eq_fderiv,
-        (hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.property).fderiv_graph]
+        (hu.differentiableAt (by simp) (Ω.isOpen.mem_nhds x.property)).fderiv_graph]
       exact (NormedSpace.fromTangentSpace (WithLp.toLp 2 ((x : E), u x))).symm.injective.comp
         ((ContinuousLinearMap.injective_graphL _).comp
           (NormedSpace.fromTangentSpace (x : E)).injective)
-
-/-- The graph metric is exactly the ambient inner product of the graph differentials. -/
-theorem graphMetric_inner_eq_inner_mfderiv (hu : ContDiffOn ℝ (n + 1) u Ω) (x : Ω)
-    (v w : TangentSpace I x) :
-    (graphMetric hu).inner x v w =
-      inner ℝ (mfderiv I J (fun y : Ω ↦ WithLp.toLp 2 ((y : E), u y)) x v)
-        (mfderiv I J (fun y : Ω ↦ WithLp.toLp 2 ((y : E), u y)) x w) := by
-  unfold graphMetric
-  exact ContMDiffRiemannianMetric.pullback_ofIsContMDiffRiemannianBundle_inner _ _ _ x v w
 
 /-- In Euclidean coordinates the graph metric is the flat metric plus the square of the
 height differential. -/
 @[simp]
 theorem graphMetric_inner (hu : ContDiffOn ℝ (n + 1) u Ω) (x : Ω) (v w : TangentSpace I x) :
     (graphMetric hu).inner x v w = @inner ℝ E _ v w + fderiv ℝ u x v * fderiv ℝ u x w := by
-  have hd := hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.property
+  have hd := hu.differentiableAt (by simp) (Ω.isOpen.mem_nhds x.property)
   have hval : MDiffAt (Subtype.val : Ω → E) x := contMDiff_subtypeVal.mdifferentiableAt one_ne_zero
   have hgraph (v : TangentSpace I x) :
       mvfderiv I (fun y : Ω ↦ WithLp.toLp 2 ((y : E), u y)) x v =
@@ -106,8 +100,8 @@ theorem graphMetric_inner (hu : ContDiffOn ℝ (n + 1) u Ω) (x : Ω) (v w : Tan
           fderiv ℝ u x (mvfderiv I (Subtype.val : Ω → E) x v)) := by
     rw [← ContinuousLinearMap.graphL_apply, ← hd.fderiv_graph]
     exact mvfderiv_comp_apply_of_differentiableAt
-      (hu.graph.differentiableAt_of_isOpen (by simp) Ω.isOpen x.property) hval v
-  rw [graphMetric_inner_eq_inner_mfderiv, inner_mfderiv_eq_inner_mvfderiv, hgraph, hgraph,
+      (hu.graph.differentiableAt (by simp) (Ω.isOpen.mem_nhds x.property)) hval v
+  rw [graphMetric, inducedRiemannianMetric_inner, hgraph, hgraph,
     mvfderiv_subtype_val_apply, mvfderiv_subtype_val_apply, WithLp.prod_inner_apply,
     Real.inner_apply]
 
@@ -137,13 +131,13 @@ and vertical component `D u(v)`. -/
 theorem mvfderiv_inclusion_apply (hu : ContDiffOn ℝ (n + 1) u Ω) (x : GraphHypersurface hu)
     (v : TangentSpace I x) :
     mvfderiv I (inclusion hu) x v = WithLp.toLp 2 (v, fderiv ℝ u x.ofWithMetric v) := by
-  have hd := hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.ofWithMetric.property
+  have hd := hu.differentiableAt (by simp) (Ω.isOpen.mem_nhds x.ofWithMetric.property)
   have hval : MDifferentiableAt I I (fun y : GraphHypersurface hu ↦ (y.ofWithMetric : E)) x :=
     (contMDiff_subtypeVal.comp WithMetric.contMDiff_ofWithMetric).mdifferentiableAt one_ne_zero
   -- `inclusion hu` is by definition the graph map applied to the horizontal coordinate.
   have h := mvfderiv_comp_apply_of_differentiableAt (φ := fun y ↦ WithLp.toLp 2 (y, u y))
     (g := fun y : GraphHypersurface hu ↦ (y.ofWithMetric : E))
-    (hu.graph.differentiableAt_of_isOpen (by simp) Ω.isOpen x.ofWithMetric.property) hval v
+    (hu.graph.differentiableAt (by simp) (Ω.isOpen.mem_nhds x.ofWithMetric.property)) hval v
   rwa [hd.fderiv_graph, ContinuousLinearMap.graphL_apply,
     WithMetric.mvfderiv_coe_ofWithMetric_apply] at h
 
@@ -162,8 +156,8 @@ theorem inner_mfderiv_inclusion (hu : ContDiffOn ℝ (n + 1) u Ω) (x : GraphHyp
       mvfderiv I (fun y : Ω ↦ WithLp.toLp 2 ((y : E), u y)) x.ofWithMetric
         (mfderiv I I WithMetric.ofWithMetric x v) :=
     WithMetric.mvfderiv_comp_ofWithMetric_apply (fun y : Ω ↦ WithLp.toLp 2 ((y : E), u y)) x v
-  rw [WithMetric.inner_def x v w, graphMetric_inner_eq_inner_mfderiv,
-    inner_mfderiv_eq_inner_mvfderiv, inner_mfderiv_eq_inner_mvfderiv, h, h]
+  rw [inner_mfderiv_eq_inner_mvfderiv, h, h, WithMetric.inner_def (g := graphMetric hu) x v w]
+  exact (inducedRiemannianMetric_inner _ _ _ _ _ _).symm
 
 /-- The first coordinate of the graph inclusion is the parameter. -/
 @[simp] theorem fst_inclusion (hu : ContDiffOn ℝ (n + 1) u Ω) (x : GraphHypersurface hu) :
@@ -209,7 +203,7 @@ theorem isMinimalImmersion_inclusion_iff (hn : 1 ≤ n) (hu : ContDiffOn ℝ (n 
       (inclusion hu) x
     rcases eq_or_ne (Module.finrank ℝ E) 0 with h0 | h0
     · exact immersionMeanCurvatureVector_eq_zero_of_finrank_eq_zero h0
-    have hd := hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.ofWithMetric.property
+    have hd := hu.differentiableAt (by simp) (Ω.isOpen.mem_nhds x.ofWithMetric.property)
     have horth (e : E) : ⟪fderiv ℝ (fun y ↦ WithLp.toLp 2 (y, u y)) x.ofWithMetric e,
         NormedSpace.fromTangentSpace (inclusion hu x) T⟫_ℝ = 0 := by
       let v : TangentSpace I x := e

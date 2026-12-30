@@ -201,8 +201,7 @@ theorem exists_pos_forall_pi_mul_sq_mul_norm_fderiv_one_sq_le_of_small_energy
         fun _ _ ↦ sq_nonneg _) (ball_subset_ball hρr.le).eventuallySubset
     have hπ : π * ρ ^ 2 ≤ π * r ^ 2 := by gcongr
     have h := hmean (u := fun w ↦ WithLp.toLp 2 (w, u w)) hρ
-      (WithLp.contDiff_toLp.comp_contDiffOn (contDiffOn_id.prodMk (hu.mono
-        (ball_subset_closedBall.trans hsub))))
+      ((hu.mono (ball_subset_closedBall.trans hsub)).graph)
       (((WithLp.prod_continuous_toLp 2 ℂ V).comp_continuousOn
         ((continuousOn_const (c := (1 : ℂ))).prodMk
           (hu'.mono (hsub.trans ball_subset_closedBall)))).congr fun y hy ↦ by
@@ -277,7 +276,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset
   have hgE : ∀ k, ∫ y in Ω, ‖fderiv ℝ (g k) y 1‖ ^ 2 ≤ volume.real Ω + E := fun k ↦
     (hsplit k Ω subset_rfl hΩ.measurableSet).trans_le (by linarith [hE k])
   obtain ⟨φ, Z, w, hφ, hZΩ, -, hconc, hbd, hwcont, hwK, hlim⟩ := hconv hΩ
-    (u := g) (fun k ↦ WithLp.contDiff_toLp.comp_contDiffOn (contDiffOn_id.prodMk (hu k)))
+    (u := g) (fun k ↦ (hu k).graph)
     (fun k y hy ↦ (fderiv_toLp_prodMk_I_eq_graphStructure_iff (hdiff k y hy)).2 (hCR k y hy))
     (fun k y hy ↦ ⟨hΩD hy, huK k hy⟩) hgint hgE
   -- Energy at least `δ` of the graphs concentrates at `Z`, so energy at least `δ / 2` of the
