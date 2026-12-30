@@ -21,7 +21,8 @@ The descents are those of the word of row indices, for the reversed order of the
 indices are the ones of `TauCeti.maj` and `TauCeti.comaj` at this descent set.
 
 The number of descents of a tableau of shape `μ` is at most the number of cells outside the top row
-(`TauCeti.StandardYoungTableau.card_descents_add_rowLen_zero_le`).
+(`TauCeti.StandardYoungTableau.card_descents_add_rowLen_zero_le`), and a tableau with a single row
+has no descents (`TauCeti.StandardYoungTableau.descents_eq_empty_of_colLen_zero_le_one`).
 
 For example, the standard tableaux of shape `(2, 1)` are the one with rows `0 1 / 2`, with the
 single descent `1`, major index `2` and comajor index `1`, and the one with rows `0 2 / 1`, with the
@@ -111,6 +112,16 @@ theorem card_descents_add_rowLen_zero_le (T : StandardYoungTableau μ) :
     (rowIndex T.toTableau · = 0)
   rw [card_filter_rowIndex_eq, card_univ, Fintype.card_fin] at hcard
   have := (card_le_card h).trans card_image_le
+  omega
+
+/-- A standard Young tableau with at most one row has no descents. -/
+theorem descents_eq_empty_of_colLen_zero_le_one (T : StandardYoungTableau μ)
+    (hμ : μ.colLen 0 ≤ 1) : T.descents = ∅ := by
+  refine eq_empty_of_forall_notMem fun i hi => ?_
+  obtain ⟨c, d, -, -, hlt⟩ := mem_descents_iff_exists_cells.mp hi
+  have hd : d.val.1 < μ.colLen d.val.2 :=
+    YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells _).mp d.property)
+  have := μ.colLen_anti 0 d.val.2 (Nat.zero_le _)
   omega
 
 /-- The **major index** of a standard Young tableau `T`: the sum of `i + 1` over its descents `i`,

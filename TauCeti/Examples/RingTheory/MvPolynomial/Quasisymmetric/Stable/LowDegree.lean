@@ -82,7 +82,7 @@ section CommSemiring
 variable (R : Type*) [CommSemiring R]
 
 /-- `F_(2) = M_(2) + M_(1,1)`. -/
-private theorem stableFundamentalQuasisymmetric_single_two :
+theorem stableFundamentalQuasisymmetric_single_two :
     stableFundamentalQuasisymmetric R (Composition.single 2 two_pos) =
       stableMonomialQuasisymmetric R (Composition.single 2 two_pos) +
         stableMonomialQuasisymmetric R (Composition.ones 2) := by
@@ -173,7 +173,7 @@ private theorem of_ones_one_mul_of_ones_one :
 /-- **The product rule for `F_(1) F_(1)`**: `F_(1) F_(1) = F_(2) + F_(1,1)`. In the monomial basis
 this is `M_(1) M_(1) = M_(2) + 2 M_(1,1)`, since `F_(1) = M_(1)`, `F_(2) = M_(2) + M_(1,1)` and
 `F_(1,1) = M_(1,1)`. -/
-example :
+theorem of_stableFundamentalQuasisymmetric_ones_one_mul_self :
     (of _ 1 (stableFundamentalQuasisymmetric R (Composition.ones 1)) *
         of _ 1 (stableFundamentalQuasisymmetric R (Composition.ones 1)) :
         QuasisymmetricFunction R) =

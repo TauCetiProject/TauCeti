@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Young.RobinsonSchensted
 public import TauCeti.Combinatorics.Young.StandardTableau.Order
 public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
+public import TauCeti.Combinatorics.Young.StandardTableau.Descent
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
 import TauCeti.Data.List.OfFn
 
@@ -24,7 +25,14 @@ among the first `k` letters is the length of row `i` in the diagram of the cells
 This identifies the recording words of Robinson–Schensted insertion with standard recording
 tableaux. The bijection uses the existing corner restriction and extension of standard tableaux:
 the final letter specifies the corner occupied by the largest label. The labels of a tableau are the
-positions of the letters of its row word (`TauCeti.StandardYoungTableau.idxOfNth_rowWord`).
+positions of the letters of its row word (`TauCeti.StandardYoungTableau.idxOfNth_rowWord`), and its
+descents are the ascents of the row word
+(`TauCeti.StandardYoungTableau.mem_descents_iff_getElem_rowWord`).
+
+Being a lattice word is decidable, so the standard tableaux of a concrete shape can be listed by
+filtering the rearrangements of one word (`TauCeti.StandardYoungTableau.image_rowWord_univ`), and
+sums over their descent sets computed
+(`TauCeti.StandardYoungTableau.sum_descents_eq_sum_isLatticeWord`).
 
 ## References
 
@@ -58,6 +66,12 @@ theorem length_rowWord (T : StandardYoungTableau μ) : T.rowWord.length = μ.car
 theorem getElem_rowWord (T : StandardYoungTableau μ) (k : ℕ) (hk : k < T.rowWord.length) :
     T.rowWord[k] = rowIndex T.toTableau ⟨k, by simpa using hk⟩ := by
   simp [rowWord]
+
+/-- **The descents of a tableau are the ascents of its row word**: `i` is a descent exactly when the
+letter at the position `i + 1` is greater than the letter at the position `i`. -/
+theorem mem_descents_iff_getElem_rowWord {T : StandardYoungTableau μ} {i : ℕ} :
+    i ∈ T.descents ↔ ∃ h : i + 1 < T.rowWord.length, T.rowWord[i] < T.rowWord[i + 1] := by
+  simp
 
 /-- The label of the cell `(i, j)` is the position of the `j`-th letter `i` in the row word,
 counting both positions and occurrences from `0`. -/
@@ -203,5 +217,32 @@ theorem rowWord_latticeWordEquiv_symm (r : {r : List ℕ //
     r.IsLatticeWord ∧ ∀ i, r.count i = μ.rowLen i}) :
     ((latticeWordEquiv μ).symm r).rowWord = r.val :=
   congrArg Subtype.val ((latticeWordEquiv μ).apply_symm_apply r)
+
+/-- **Listing the standard tableaux of a shape**: if the word `w` contains each row index of `μ` as
+many times as that row has cells, then the row words of the standard tableaux of shape `μ` are the
+rearrangements of `w` that are lattice words. -/
+theorem image_rowWord_univ {w : List ℕ} (hw : ∀ i, w.count i = μ.rowLen i) :
+    (Finset.univ : Finset (StandardYoungTableau μ)).image rowWord =
+      {r ∈ w.permutations'.toFinset | r.IsLatticeWord} := by
+  ext r
+  simp only [Finset.mem_image, Finset.mem_univ, true_and, exists_rowWord_eq_iff,
+    Finset.mem_filter, mem_toFinset, mem_permutations', perm_iff_count, hw, and_comm]
+
+/-- **Sums over the descent sets of the standard tableaux of a shape**: if the word `w` contains
+each row index of `μ` as many times as that row has cells, then the sum of a function of the descent
+set over the standard tableaux of shape `μ` is its sum over the rearrangements of `w` that are
+lattice words, evaluated at the ascents of each of them. -/
+theorem sum_descents_eq_sum_isLatticeWord {M : Type*} [AddCommMonoid M] {w : List ℕ}
+    (hw : ∀ i, w.count i = μ.rowLen i) (f : Finset ℕ → M) :
+    ∑ T : StandardYoungTableau μ, f T.descents =
+      ∑ r ∈ w.permutations'.toFinset with r.IsLatticeWord,
+        f {i ∈ Finset.range (r.length - 1) | r.getD i 0 < r.getD (i + 1) 0} := by
+  rw [← image_rowWord_univ hw, Finset.sum_image rowWord_injective.injOn]
+  refine Finset.sum_congr rfl fun T _ => congrArg f (Finset.ext fun i => ?_)
+  rw [mem_descents_iff_getElem_rowWord, Finset.mem_filter, Finset.mem_range]
+  by_cases h : i + 1 < T.rowWord.length
+  · rw [getD_eq_getElem _ _ h, getD_eq_getElem _ _ (Nat.lt_of_succ_lt h)]
+    exact ⟨fun ⟨_, hlt⟩ => ⟨by omega, hlt⟩, fun ⟨_, hlt⟩ => ⟨h, hlt⟩⟩
+  · exact iff_of_false (fun hi => h hi.1) fun hi => h (by omega)
 
 end TauCeti.StandardYoungTableau
