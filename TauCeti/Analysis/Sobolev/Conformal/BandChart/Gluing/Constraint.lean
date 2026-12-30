@@ -214,8 +214,8 @@ end Glued
 Let `2 < p < ∞`, let `Φ` be a `C²` conformal band chart of an end of `U`, whose height goes out of
 every compact subset of `U`, and let `Tr` be a far-end transfer: on `Lᵖ` jets it is the transfer
 along `Φ` with a cutoff `β`, and beyond some height `b` it is the change of coordinates, on jet
-coefficients and on values. Suppose that the `W^{1,p}` jet coefficient of this transfer is bounded,
-and that beyond the height `b` the conformal factor `r √ρ` read in the chart is at least `1`. Let
+coefficients and on values. Suppose that the `W^{1,p}` jet coefficient of this transfer is
+essentially bounded, and that beyond the height `b` the conformal factor `r √ρ` read in the chart is at least `1`. Let
 the operators `D` on `U`, with coefficient field `M`, and `D_N` on
 the cylinder, with coefficient field `N`, match along the end, that is, `M` read in the chart as
 `s → ∞` and `N` as `s → -∞` converge to the same limit `G`, and let them have right inverses `Q₁`

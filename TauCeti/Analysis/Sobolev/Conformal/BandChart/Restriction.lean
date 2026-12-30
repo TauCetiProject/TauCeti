@@ -45,7 +45,9 @@ chart and cut off by a slowly varying cutoff.
 * **Test sections.** If `φ` is `C²` and, for every compact subset `K` of `U`, for `|s|` large either
   `χ(s) = 0` or `φ(s, t) ∉ K`, a test section of `U` read along the chart and cut off by a `C²`
   cutoff is a test section of the cylinder
-  (`TauCeti.ConformalBandChart.smul_comp_chart_mem_testSection`).
+  (`TauCeti.ConformalBandChart.smul_comp_chart_mem_testSection`). The condition on `χ` and `φ`
+  holds if `χ` vanishes for `s < 0` and `φ` leaves every compact subset of `U` as `s → +∞`
+  (`TauCeti.ConformalBandChart.exists_forall_eq_zero_or_chart_notMem`).
 * **The restriction.** The inverse of the `L²` isometry along the chart
   (`TauCeti.ConformalBandChart.lpEquiv`) followed by the operator of the coefficient field is the
   bounded operator `TauCeti.ConformalBandChart.restrict`, which sends the conformal jet of a test
@@ -356,6 +358,19 @@ end Coeff
 /-! ### Test sections read along a band chart and cut off -/
 
 section TestSection
+
+/-- **A chart leaving every compact subset at the positive end.** If `χ` vanishes on the negative
+half-line and the chart leaves every compact subset of `U` as `s → +∞`, then far out on either end
+of the cylinder either `χ(s)` vanishes or the chart misses the compact subset. -/
+theorem exists_forall_eq_zero_or_chart_notMem {χ : ℝ → ℝ} (hχ : ∀ s < 0, χ s = 0)
+    (hφK : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → Φ.chart ζ ∉ K) :
+    ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → χ ζ.1 = 0 ∨ Φ.chart ζ ∉ K := by
+  intro K hKU hK
+  obtain ⟨N₀, hN₀⟩ := hφK K hKU hK
+  refine ⟨max N₀ 0, fun ζ hζ ↦ ?_⟩
+  rcases le_or_gt 0 ζ.1 with h0 | h0
+  · exact Or.inr (hN₀ ζ (by rw [abs_of_nonneg h0] at hζ; exact (le_max_left _ _).trans hζ))
+  · exact Or.inl (hχ _ h0)
 
 /-- **Test sections of `U` read along a band chart and cut off.** Suppose the chart is `C²` and,
 for every compact subset `K` of `U`, far out on the cylinder either the cutoff `χ(s)` vanishes or

@@ -29,8 +29,8 @@ The setting is that of `TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing`. Th
 on the conformal jets of a weight `ρ`, the operator `D_N` of the cylinder through an essentially
 bounded coefficient field `N`, and their ends match along `φ`. Sections of the cylinder are moved
 to `U` by a far-end transfer `Tr`, which on `L²` jets is the transfer along `φ` with a cutoff `β`
-whose jet coefficient is bounded and, beyond some height `a`, is that of the cutoff `1`; beyond
-`a` the conformal scale `r` of the chart and the weight also satisfy `r √ρ ≥ 1`. The pieces are
+whose jet coefficient is essentially bounded and, beyond some height `a`, is that of the cutoff
+`1`; beyond `a` the conformal scale `r` of the chart and the weight also satisfy `r √ρ ≥ 1`. The pieces are
 stabilized by bounded linear maps `ι₁ : S₁ → L²(U)` and `ι₂ : S₂ → L²`, the sections `ι₁ σ₁`
 vanishing beyond the height `T` and the sections `ι₂ σ₂` for `s < -T`, with kernels `E₁` and `E₂`
 of the stabilized operators `A₁ (ξ, σ) = D ξ + ι₁ σ` and `A₂ (ξ, σ) = D_N ξ + ι₂ σ`. A first-order
@@ -631,14 +631,8 @@ private theorem exists_restrictH1_cutoff (hρm : Measurable ρ) (hφ : ContDiff 
   obtain ⟨hχs, hχ1, hχB, hχB'⟩ := slowCutoff_two_mul_props hc0 hL
   have hrc : ∀ ζ : ℝ × ℝ, ζ.1 ∈ tsupport (slowCutoff (2 * c)) →
       1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)) := fun ζ hζ ↦ hρ ζ (hac.trans (hχs hζ))
-  have hend : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| →
-      slowCutoff (2 * c) ζ.1 = 0 ∨ Φ.chart ζ ∉ K := by
-    intro K hKU hK
-    obtain ⟨N₀, hN₀⟩ := hφK K hKU hK
-    refine ⟨max N₀ 0, fun ζ hζ ↦ ?_⟩
-    rcases le_or_gt 0 ζ.1 with h0 | h0
-    · exact Or.inr (hN₀ ζ (by rw [abs_of_nonneg h0] at hζ; exact (le_max_left _ _).trans hζ))
-    · exact Or.inl (slowCutoff_eq_zero (by linarith) (by linarith))
+  have hend := Φ.exists_forall_eq_zero_or_chart_notMem (χ := slowCutoff (2 * c))
+    (fun s hs ↦ slowCutoff_eq_zero (by linarith) (by linarith)) hφK
   exact ⟨2 * c, slowCutoff (2 * c), by linarith, by linarith, hχ1,
     Φ.memLp_restrictCoeff hρm ((contDiff_slowCutoff _).of_le one_le_two) one_pos hrc hχB hχB',
     max 1 (L / c) * (1⁻¹ + 2), by positivity, Φ.norm_restrictCoeff_le one_pos hrc hχB hχB',

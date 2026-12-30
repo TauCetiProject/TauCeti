@@ -322,16 +322,11 @@ private theorem norm_toW1p_le_of_cut [CompleteSpace V] (hρ : HasBoundedGeometry
   have hB : 0 ≤ B := nonneg_of_ae_norm_le_stripMeasure
     ((Φ.quasiMeasurePreserving_chart_areaMeasure hρ.isWeight).ae hMB)
   have hε : 0 ≤ ε := (mul_nonneg (abs_nonneg _) hτ0).trans (hβ 0)
-  have hend : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| →
-      slowCutoff R ζ.1 = 0 ∨ Φ.chart ζ ∉ K := by
-    intro K hKU hK
-    obtain ⟨N₀, hN₀⟩ := hφK K hKU hK
-    refine ⟨N₀, fun ζ hζ ↦ ?_⟩
-    rcases le_or_gt 0 ζ.1 with h0 | h0
-    · exact Or.inr (hN₀ ζ (by rwa [abs_of_nonneg h0] at hζ))
-    · exact Or.inl (slowCutoff_eq_zero hR (by linarith))
+  -- The part `y` of `ξ` along the neck and beyond, as a test section of the cylinder.
   let y : CylinderSobolev.testSection V :=
-    ⟨_, Φ.smul_comp_chart_mem_testSection hφ (contDiff_slowCutoff R) hend ξ.property⟩
+    ⟨_, Φ.smul_comp_chart_mem_testSection hφ (contDiff_slowCutoff R)
+      (Φ.exists_forall_eq_zero_or_chart_notMem
+        (fun s hs ↦ slowCutoff_eq_zero hR (by linarith)) hφK) ξ.property⟩
   have hy : (y : ℝ × ℝ → V) = fun ζ ↦ slowCutoff R ζ.1 • (ξ : ℝ × ℝ → V) (Φ.chart ζ) := rfl
   obtain ⟨x, hx⟩ : ∃ x, x = ConformalSobolev.toW1p p hρ.isWeight ξ := ⟨_, rfl⟩
   obtain ⟨y', hy'⟩ : ∃ y', y' = CylinderSobolev.toW1p p y := ⟨_, rfl⟩
@@ -341,9 +336,11 @@ private theorem norm_toW1p_le_of_cut [CompleteSpace V] (hρ : HasBoundedGeometry
           ‖(x : Lp (V × V × V) p (areaMeasure U ρ)) z‖ := by
     rw [hTr, hx, hy', coe_toJetClosure, ConformalSobolev.coe_toW1p]
     exact Φ.ae_norm_areaTransfer_sub_slowCutoff_smul_le hρ.isWeight hpt hc hΛ hτ hΛ₁ hR hRb ξ y hy
+  -- What is left of `ξ` lies below the height `R`, where `M'` is close to `M`.
   have hP₁ := (h₁ (x - Tr y')).trans (mul_le_mul_of_nonneg_left
     (Φ.norm_jetOperator_sub_le (M := M) hR hB hδ hε hβ hM hM' hMB hcore hcut) hA₁)
   have hP₂ := Φ.norm_jetOperator_le hB hε hβ hM' hMB hcut
+  -- On the cylinder, the translate of `y` obeys the estimate of the cylinder operator.
   have hyval : CylinderSobolev.continuousValue p
       (translate p (CylinderSobolev.testSection V) (2 * R) y') z₀ =
         ConformalSobolev.continuousValue p hρ x (Φ.chart (z₀ + (2 * R, 0))) := by
