@@ -16,9 +16,7 @@ import TauCeti.Data.Int.Sign
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Haar.Character
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.NumberTheory.LocalField.Units.Shell
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 
 /-!
 # Integration on `N \ GL_m(F)` over the cells of the Iwasawa decomposition
@@ -135,17 +133,16 @@ variable [MeasurableSpace (GL m F)]
 /-- **Growth of the measure of the cells.** For a `GL_m(F)`-invariant measure on `N \ GL_m(F)`, the
 measure of the cell of `a` is at most `B ^ N` times that of the cell of `0`, if `|aᵢ| ≤ N` for
 every `i`. -/
-theorem exists_forall_measure_iwasawaCell_le {π : Fˣ} (hπ : IsUniformizer F π)
+theorem exists_forall_measure_iwasawaCell_le (π : Fˣ)
     (ρ : Measure (UpperUnitriangularQuotient m F))
     [SMulInvariantMeasure (GL m F)ᵐᵒᵖ (UpperUnitriangularQuotient m F) ρ] :
     ∃ B : ℝ≥0, ∀ (a : m → ℤ) (N : ℕ), (∀ i, (a i).natAbs ≤ N) →
       ρ (iwasawaCell π a) ≤ (B : ℝ≥0∞) ^ N * ρ (iwasawaCell π 0) := by
   have hKo := isOpen_integralGL_integer F m
   have hS : IsCompact ((GeneralLinearGroup.diagonal '' Set.univ.pi fun _ : m ↦
-      ⋃ k ∈ Set.Icc (-1 : ℤ) 1, valuationShell F k) * (integralGL 𝒪[F] F m : Set (GL m F))) :=
-    ((isCompact_univ_pi fun _ ↦ (Set.finite_Icc _ _).isCompact_biUnion fun k _ ↦
-      isCompact_valuationShell k).image continuous_diagGL).mul
-        (isCompact_integralGL_integer F m)
+      (π ^ ·) '' Set.Icc (-1 : ℤ) 1) * (integralGL 𝒪[F] F m : Set (GL m F))) :=
+    ((Set.Finite.pi fun _ ↦ (Set.finite_Icc _ _).image _).image _).isCompact.mul
+      (isCompact_integralGL_integer F m)
   -- Finitely many right translates of the maximal compact subgroup cover this compact set.
   obtain ⟨J, -, hJ⟩ := hS.elim_nhds_subcover (fun g ↦ (· * g⁻¹) ⁻¹' (integralGL 𝒪[F] F m : Set _))
     fun g _ ↦ (hKo.preimage (continuous_mul_const g⁻¹)).mem_nhds
@@ -156,8 +153,8 @@ theorem exists_forall_measure_iwasawaCell_le {π : Fˣ} (hπ : IsUniformizer F �
       ⋃ j ∈ J, MulOpposite.op j • iwasawaCell π fun i ↦ a i - (a i).sign := by
     rintro _ ⟨k, hk, rfl⟩
     have hmem := hJ (Set.mul_mem_mul (Set.mem_image_of_mem GeneralLinearGroup.diagonal
-      (x := fun i ↦ π ^ (a i).sign) (Set.mem_univ_pi.2 fun i ↦ Set.mem_iUnion₂.2
-        ⟨(a i).sign, ?_, mem_valuationShell.2 ?_⟩)) hk)
+      (x := fun i ↦ π ^ (a i).sign) (Set.mem_univ_pi.2 fun i ↦
+        Set.mem_image_of_mem _ ?_)) hk)
     · obtain ⟨j, hj, hjk⟩ := Set.mem_iUnion₂.1 hmem
       refine Set.mem_iUnion₂.2 ⟨j, hj, _, ⟨_, hjk, rfl⟩, ?_⟩
       have : (fun i ↦ π ^ a i) = (fun i ↦ π ^ (a i - (a i).sign)) * fun i ↦ π ^ (a i).sign :=
@@ -168,7 +165,6 @@ theorem exists_forall_measure_iwasawaCell_le {π : Fˣ} (hπ : IsUniformizer F �
       congr 1
       group
     · rcases Int.sign_trichotomy (a i) with h | h | h <;> simp [h]
-    · rw [normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def π).1 hπ), toAdd_ofAdd]
   refine (measure_mono hsub).trans ((measure_biUnion_finset_le _ _).trans_eq ?_)
   simp
 
@@ -184,7 +180,7 @@ theorem exists_forall_lintegral_lt_top {π : Fˣ} (hπ : IsUniformizer F π)
           f (Quotient.mk _ (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k)) ≤
             A * ∏ i, if c ≤ a i then ((M ^ (a i).natAbs * w ^ a i : ℝ≥0) : ℝ≥0∞) else 0) →
         ∫⁻ q, f q ∂ρ < ∞ := by
-  obtain ⟨B, hB⟩ := exists_forall_measure_iwasawaCell_le hπ ρ
+  obtain ⟨B, hB⟩ := exists_forall_measure_iwasawaCell_le π ρ
   refine ⟨max B 1, fun {M w} hw c A hA f hf ↦ ?_⟩
   have hprod (a : m → ℤ) :
       (∏ i, if c ≤ a i then ((M ^ (a i).natAbs * w ^ a i : ℝ≥0) : ℝ≥0∞) else 0) *

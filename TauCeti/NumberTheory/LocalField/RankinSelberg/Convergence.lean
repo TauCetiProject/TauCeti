@@ -98,12 +98,13 @@ theorem continuous_equalRankIntegrand_out {ψ : AddChar F ℂ} {W W' : GL (Fin (
   exact ((hWc.mul hWc').mul (hΦ.comp (continuous_pi fun _ ↦
     Units.continuous_val.matrix_elem _ _))).mul (continuous_absDet_cpow s)
 
-/-- A bound for a product `w w' x ^ s` with `x > 0`, from bounds for the factors `w` and `w'`. -/
-private theorem enorm_mul_mul_cpow_le {A A' B B' x : ℝ≥0} (hx : 0 < x) {N : ℕ} {w w' s : ℂ}
+/-- A bound for a product `w w' x ^ s` with `x ≥ 0`, from bounds for the factors `w` and `w'`. -/
+private theorem enorm_mul_mul_cpow_le {A A' B B' x : ℝ≥0} {N : ℕ} {w w' s : ℂ}
     {σ : ℝ} (hw : ‖w‖ ≤ A * B ^ N) (hw' : ‖w'‖ ≤ A' * B' ^ N) (hs : s.re = σ) :
     ‖w * w' * ((x : ℝ) : ℂ) ^ s‖ₑ ≤ ((A * A' * (B * B') ^ N * x ^ σ : ℝ≥0) : ℝ≥0∞) := by
-  rw [eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm, norm_mul, norm_mul,
-    Complex.norm_cpow_eq_rpow_re_of_pos (NNReal.coe_pos.2 hx), hs]
+  have hx : ‖((x : ℝ) : ℂ) ^ s‖ ≤ (x : ℝ) ^ σ :=
+    (Complex.norm_cpow_le _ _).trans_eq (by simp [Complex.arg_ofReal_of_nonneg, hs])
+  rw [eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm, norm_mul, norm_mul]
   push_cast
   rw [mul_pow, mul_mul_mul_comm]
   gcongr
@@ -176,7 +177,7 @@ theorem exists_forall_integrable_unequalRankIntegrand (hψ : ψ ≠ 1)
     by_contra hx
     exact hxD (hW x (left_ne_zero_of_mul (left_ne_zero_of_mul (eNorm_ne_zero.1 hx)))).1)]
   refine setLIntegral_mono measurable_const fun x _ ↦
-    enorm_mul_mul_cpow_le (absDet_pos _) ?_ hW' (by simp)
+    enorm_mul_mul_cpow_le ?_ hW' (by simp)
   by_cases hx : (whittakerMap ℓ v).val
       (blockEmbedding h.le (GeneralLinearGroup.diagonal (fun i ↦ π ^ a i) * k) x) = 0
   · rw [hx, norm_zero]
@@ -200,8 +201,8 @@ theorem exists_forall_differentiableOn_unequalRankIntegral (hψ : ψ ≠ 1)
   obtain ⟨α, hα⟩ := exists_forall_integrable_unequalRankIntegrand hψ ℓ ℓ' ν
   have : SigmaCompactSpace (UpperUnitriangularQuotient (Fin (m + 1)) F) :=
     isSigmaCompact_univ_iff.1 <| by
-      rw [← Quotient.mk_surjective.range_eq, ← Set.image_univ]
-      exact isSigmaCompact_univ.image continuous_quotient_mk'
+      rw [← Quotient.mk_surjective.range_eq]
+      exact isSigmaCompact_range continuous_quotient_mk'
   exact ⟨α, fun h _ _ μ _ v v' ↦ differentiableOn_unequalRankIntegral h fun σ hσ ↦
     hα h μ v v' (by simpa using hσ)⟩
 
@@ -260,7 +261,7 @@ theorem exists_forall_integrable_equalRankIntegrand (hψ : ψ ≠ 1)
     (Fin.mul_add_le_of_forall_add_succ_le (min_le_right c 0) (fun i ↦
       (add_le_add_left (min_le_left c 0) _).trans (hstep i)) (Fin.le_last i)), ?_⟩
   rw [mul_assoc (_ : ℂ) _ (Φ _)]
-  refine enorm_mul_mul_cpow_le (absDet_pos _) hW ?_ rfl
+  refine enorm_mul_mul_cpow_le hW ?_ rfl
   rw [norm_mul, NNReal.coe_mul, mul_right_comm]
   gcongr
   exact hC _
