@@ -10,11 +10,13 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.Algebra.MvPolynomial.SignSets
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.RingTheory.MvPolynomial.Bezout.Points
@@ -26,7 +28,9 @@ import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 Over a field, a line that is not contained in the zero set of a polynomial `f` meets it in at most
 `deg f` points. In the plane every line is itself the zero set of an irreducible polynomial of
 degree `1`, and over an infinite field the zero set of a nonzero polynomial `f` contains at most
-`deg f` lines.
+`deg f` lines. The same holds for the lines of any plane of `σ → K` that is not contained in the
+zero set of `f`, as the restriction of `f` to such a plane is a nonzero polynomial in two variables
+of degree at most `deg f`.
 
 ## Main results
 
@@ -36,6 +40,9 @@ degree `1`, and over an infinite field the zero set of a nonzero polynomial `f` 
   irreducible polynomial of degree `1`.
 * `MvPolynomial.card_lines_le_totalDegree`: over an infinite field, at most `deg f` lines of the
   plane lie in the zero set of `f ≠ 0`.
+* `MvPolynomial.card_lines_le_totalDegree_of_not_subset_zeroLocus`: over an infinite field, at
+  most `deg f` lines of a plane of `σ → K` that is not contained in the zero set of `f` lie in that
+  zero set.
 
 ## Implementation notes
 
@@ -45,6 +52,10 @@ line of any affine space `P`, and a polynomial is evaluated at a point of `P` th
 coordinates of the point, an affine map `φ : P →ᵃ[K] (σ → K)` or, for the plane, an affine
 equivalence `φ : P ≃ᵃ[K] (Fin 2 → K)`. So these statements apply to lines of `σ → K`, with `φ` the
 identity, and to lines of `EuclideanSpace ℝ σ`, with `φ` the map to the coordinate function.
+
+A plane of `σ → K` is an affine subspace whose direction has dimension `2`. For lines in a plane
+of `σ → K`, the zero set of `f` is Mathlib's `MvPolynomial.zeroLocus` of the ideal `(f)`, as in the
+Bézout bound for lines `MvPolynomial.card_lines_subset_inter_le`.
 
 ## References
 
@@ -162,5 +173,44 @@ theorem card_lines_le_totalDegree [Infinite K] (φ : P ≃ᵃ[K] (Fin 2 → K))
       rw [hL ℓ hℓ]
       exact image_subset_iff.2 (hSf ℓ hℓ)
   rwa [Finset.sum_congr rfl hLdeg, Finset.sum_const, smul_eq_mul, mul_one] at key
+
+/-- Over an infinite field, a plane `s` of `σ → K`, an affine subspace whose direction has
+dimension `2`, that is not contained in the zero set of a polynomial `f` contains at most `deg f`
+lines lying in that zero set. -/
+theorem card_lines_le_totalDegree_of_not_subset_zeroLocus [Infinite K]
+    {s : AffineSubspace K (σ → K)} (hs : finrank K s.direction = 2) {f : MvPolynomial σ K}
+    (hf : ¬ (s : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {f}))
+    {S : Finset (AffineSubspace K (σ → K))} (hS : ∀ ℓ ∈ S, finrank K ℓ.direction = 1)
+    (hSs : ∀ ℓ ∈ S, ℓ ≤ s) (hSf : ∀ ℓ ∈ S, (ℓ : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {f})) :
+    #S ≤ f.totalDegree := by
+  classical
+  have : Module.Finite K s.direction := Module.finite_of_finrank_eq_succ hs
+  obtain ⟨x₀, hx₀, hfx₀⟩ := not_subset.1 hf
+  have : Nonempty s := ⟨⟨x₀, hx₀⟩⟩
+  -- Affine coordinates `φ : s ≃ K²` on the plane.
+  let φ : s ≃ᵃ[K] (Fin 2 → K) := (AffineEquiv.vaddConst K (⟨x₀, hx₀⟩ : s)).symm.trans
+    (LinearEquiv.ofFinrankEq s.direction (Fin 2 → K) (by simp [hs])).toAffineEquiv
+  -- The restriction `F` of `f` to `s` is a nonzero polynomial of degree at most `deg f`.
+  set F := (s.subtype.comp φ.symm.toAffineMap).compMvPolynomial f
+  have hFf (x : s) : eval (φ x) F = eval (x : σ → K) f := by
+    simp [F, AffineMap.eval_compMvPolynomial]
+  have hF : F ≠ 0 := fun hF ↦ hfx₀ (by simpa [zeroLocus_span, hF] using (hFf ⟨x₀, hx₀⟩).symm)
+  -- A line of `s` is the image of its preimage in `s`.
+  have hmap (ℓ) (hℓ : ℓ ≤ s) : (ℓ.comap s.subtype).map s.subtype = ℓ :=
+    SetLike.coe_injective (image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, hℓ hx⟩, rfl⟩)
+  calc #S = #(S.image fun ℓ ↦ ℓ.comap s.subtype) := by
+        refine (Finset.card_image_of_injOn fun ℓ hℓ ℓ' hℓ' h ↦ ?_).symm
+        rw [← hmap ℓ (hSs ℓ hℓ), ← hmap ℓ' (hSs ℓ' hℓ')]
+        exact congrArg (AffineSubspace.map s.subtype) h
+    _ ≤ F.totalDegree := by
+        refine card_lines_le_totalDegree φ hF ?_ ?_ <;>
+          simp only [Finset.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+        · intro ℓ hℓ
+          conv_rhs => rw [← hS ℓ hℓ, ← hmap ℓ (hSs ℓ hℓ), AffineSubspace.map_direction,
+            AffineSubspace.subtype_linear, Submodule.finrank_map_subtype_eq]
+        · intro ℓ hℓ x hx
+          rw [mem_preimage, mem_zeroSet, hFf]
+          simpa [zeroLocus_span] using hSf ℓ hℓ hx
+    _ ≤ f.totalDegree := AffineMap.totalDegree_compMvPolynomial_le _ f
 
 end MvPolynomial

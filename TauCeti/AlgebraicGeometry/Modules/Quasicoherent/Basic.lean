@@ -28,17 +28,21 @@ an isomorphism of schemes induces an equivalence of their quasicoherent-sheaf ca
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.QuasicoherentSheaf X`: quasicoherent sheaves on `X`;
+* `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.toModules X`: the fully faithful, additive,
+  strong symmetric monoidal inclusion of the quasicoherent sheaves on `X` into `X.Modules`;
 * `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.free`: the finite free quasicoherent sheaf;
 * `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.exactPairingFree`: finite free quasicoherent
   sheaves are self-dual;
 * `TauCeti.AlgebraicGeometry.QuasicoherentSheaf.pullback f`: the pullback of quasicoherent
-  sheaves along a morphism of schemes `f`, which commutes with the inclusion into all modules
-  (`TauCeti.AlgebraicGeometry.QuasicoherentSheaf.pullbackCompιIso`).
+  sheaves along a morphism of schemes `f`, an additive functor which commutes with the inclusion
+  into all modules (`TauCeti.AlgebraicGeometry.QuasicoherentSheaf.pullbackCompιIso`).
 -/
 
 -- The pullback comparisons follow the full-subcategory construction in
 -- `TauCeti/AlgebraicGeometry/VectorBundle/Functoriality.lean`, which in turn follows
 -- `TauCeti/AlgebraicGeometry/LineBundle/Functoriality.lean`.
+-- The inclusion `toModules` follows `FinitelyPresentedSheaf.toModules` in
+-- `TauCeti/AlgebraicGeometry/FinitelyPresentedSheaf/Basic.lean`.
 
 public section
 
@@ -86,6 +90,82 @@ instance : SymmetricCategory (QuasicoherentSheaf X) :=
   ObjectProperty.fullSymmetricSubcategory _
 
 namespace QuasicoherentSheaf
+
+/-- The inclusion of the quasicoherent sheaves on a scheme `X` into the category `X.Modules` of all
+sheaves of modules on `X`. It is the inclusion `ObjectProperty.ι` of the full subcategory, but with
+target `X.Modules` in place of `SheafOfModules X.ringCatSheaf`. Typeclass search does not identify
+these two categories. For example, it finds that `toModules X` followed by pullback of modules is
+additive, but not that `ObjectProperty.ι` followed by pullback of modules is. -/
+-- Exposed because the statement of `toModules_map` typechecks only if `(toModules X).obj E` unfolds
+-- to `E.obj`.
+-- Implicit-reducible, like `ObjectProperty.ι`, so that `simp` and instance search match the
+-- implicit arguments `(toModules X).obj E` and `E.obj`, for example in the tensor comparisons of
+-- pullback.
+@[expose, implicit_reducible]
+def toModules : QuasicoherentSheaf X ⥤ X.Modules :=
+  (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf).ι
+
+-- As for `FinitelyPresentedSheaf.toModules`, the next two lemmas are not simp lemmas: their
+-- right-hand sides live in `SheafOfModules X.ringCatSheaf`, and simp lemmas about `X.Modules` do
+-- not apply to them.
+/-- The value of `toModules` on an object is the underlying sheaf. -/
+lemma toModules_obj (E : QuasicoherentSheaf X) : (toModules X).obj E = E.obj :=
+  (rfl)
+
+/-- The value of `toModules` on a morphism is the underlying morphism of sheaves of modules. -/
+lemma toModules_map {E F : QuasicoherentSheaf X} (φ : E ⟶ F) : (toModules X).map φ = φ.hom :=
+  (rfl)
+
+/-- Every morphism between the underlying modules is a morphism of quasicoherent sheaves. -/
+instance : (toModules X).Full :=
+  inferInstanceAs (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf).ι.Full
+
+/-- A morphism of quasicoherent sheaves is determined by the morphism of underlying modules. -/
+instance : (toModules X).Faithful :=
+  inferInstanceAs (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf).ι.Faithful
+
+/-- The inclusion of quasicoherent sheaves into all modules is additive. -/
+instance : (toModules X).Additive :=
+  inferInstanceAs (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf).ι.Additive
+
+/-- The inclusion of quasicoherent sheaves into all modules is strong symmetric monoidal. -/
+instance : (toModules X).Braided :=
+  @ObjectProperty.instBraidedFullSubcategoryι X.Modules _ _
+    (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf)
+    (Scheme.Modules.isMonoidal_isQuasicoherent X) _
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+/-- The unit comparison of the inclusion of quasicoherent sheaves is the identity. -/
+@[simp]
+lemma toModules_ε :
+    ε (toModules X) = 𝟙 (𝟙_ X.Modules) :=
+  (rfl)
+
+/-- The inverse unit comparison of the inclusion of quasicoherent sheaves is the identity. -/
+@[simp]
+lemma toModules_η :
+    η (toModules X) = 𝟙 (𝟙_ X.Modules) :=
+  (rfl)
+
+variable {X} in
+/-- The tensor comparison of the inclusion of quasicoherent sheaves is the identity. -/
+@[simp]
+lemma toModules_μ (E F : QuasicoherentSheaf X) :
+    μ (toModules X) E F = 𝟙 (E.obj ⊗ F.obj : X.Modules) :=
+  (rfl)
+
+variable {X} in
+/-- The inverse tensor comparison of the inclusion of quasicoherent sheaves is the identity. -/
+@[simp]
+lemma toModules_δ (E F : QuasicoherentSheaf X) :
+    δ (toModules X) E F = 𝟙 (E.obj ⊗ F.obj : X.Modules) :=
+  (rfl)
+
+/-- The underlying sheaf of a quasicoherent sheaf, as an object of `X.Modules`, is
+quasicoherent. -/
+instance (E : QuasicoherentSheaf X) : ((toModules X).obj E).IsQuasicoherent :=
+  E.property
 
 /-- The free sheaf on a finite type, as a quasicoherent sheaf.
 
@@ -147,7 +227,7 @@ variable {X} in
 def pullback {Y : Scheme.{u}} (f : X ⟶ Y) :
     QuasicoherentSheaf Y ⥤ QuasicoherentSheaf X :=
   (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf).lift
-    ((_root_.SheafOfModules.isQuasicoherent Y.ringCatSheaf).ι ⋙ Scheme.Modules.pullback f)
+    (toModules Y ⋙ Scheme.Modules.pullback f)
     fun E ↦ Scheme.Modules.isQuasicoherent_pullback f E.obj
 
 variable {X} in
@@ -155,7 +235,7 @@ variable {X} in
 subcategories of quasicoherent sheaves. -/
 lemma pullback_def {Y : Scheme.{u}} (f : X ⟶ Y) :
     pullback f = (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf).lift
-      ((_root_.SheafOfModules.isQuasicoherent Y.ringCatSheaf).ι ⋙ Scheme.Modules.pullback f)
+      (toModules Y ⋙ Scheme.Modules.pullback f)
       fun E ↦ Scheme.Modules.isQuasicoherent_pullback f E.obj :=
   (rfl)
 
@@ -203,25 +283,55 @@ theorem comp_eqToHom_eq_eqToHom_comp_pullback_map_hom {Y : Scheme.{u}} (f : X �
   rfl
 
 variable {X} in
-/-- Pullback of quasicoherent sheaves commutes with the inclusion into all modules. This is
-Mathlib's `ObjectProperty.liftCompιIso` for the lift defining `pullback f`; its components are
-identities (`pullbackCompιIso_hom_app`). -/
+/-- The underlying module of the pullback of a quasicoherent sheaf is the pullback of its
+underlying module. This is `pullback_obj_obj` for the functors `toModules`. -/
+@[simp]
+lemma toModules_obj_pullback_obj {Y : Scheme.{u}} (f : X ⟶ Y) (E : QuasicoherentSheaf Y) :
+    (toModules X).obj ((pullback f).obj E) =
+      (Scheme.Modules.pullback f).obj ((toModules Y).obj E) :=
+  pullback_obj_obj f E
+
+variable {X} in
+/-- The module morphism underlying the pullback of a morphism of quasicoherent sheaves is the
+pullback of the underlying module morphism, up to the identifications
+`toModules_obj_pullback_obj`. -/
+@[simp]
+lemma toModules_map_pullback_map {Y : Scheme.{u}} (f : X ⟶ Y) {E F : QuasicoherentSheaf Y}
+    (φ : E ⟶ F) :
+    (toModules X).map ((pullback f).map φ) =
+      eqToHom (toModules_obj_pullback_obj f E) ≫
+        (Scheme.Modules.pullback f).map ((toModules Y).map φ) ≫
+          eqToHom (toModules_obj_pullback_obj f F).symm :=
+  pullback_map_hom f φ
+
+variable {X} in
+/-- Pullback of quasicoherent sheaves commutes with the inclusions `toModules` into all modules.
+This is Mathlib's `ObjectProperty.liftCompιIso` for the lift defining `pullback f`; its components
+are identities (`pullbackCompιIso_hom_app`). -/
 def pullbackCompιIso {Y : Scheme.{u}} (f : X ⟶ Y) :
-    pullback f ⋙ (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf).ι ≅
-      (_root_.SheafOfModules.isQuasicoherent Y.ringCatSheaf).ι ⋙ Scheme.Modules.pullback f :=
+    pullback f ⋙ toModules X ≅ toModules Y ⋙ Scheme.Modules.pullback f :=
   ObjectProperty.liftCompιIso _ _ _
 
 variable {X} in
+/-- The components of `pullbackCompιIso` are the identity, as `eqToHom`. -/
 @[simp]
 lemma pullbackCompιIso_hom_app {Y : Scheme.{u}} (f : X ⟶ Y) (E : QuasicoherentSheaf Y) :
-    (pullbackCompιIso f).hom.app E = eqToHom (pullback_obj_obj f E) :=
+    (pullbackCompιIso f).hom.app E = eqToHom (toModules_obj_pullback_obj f E) :=
   (rfl)
 
 variable {X} in
+/-- The components of the inverse of `pullbackCompιIso` are the identity, as `eqToHom`. -/
 @[simp]
 lemma pullbackCompιIso_inv_app {Y : Scheme.{u}} (f : X ⟶ Y) (E : QuasicoherentSheaf Y) :
-    (pullbackCompιIso f).inv.app E = eqToHom (pullback_obj_obj f E).symm :=
+    (pullbackCompιIso f).inv.app E = eqToHom (toModules_obj_pullback_obj f E).symm :=
   (rfl)
+
+variable {X} in
+/-- Pullback of quasicoherent sheaves along a morphism of schemes is an additive functor. -/
+instance pullback_additive {Y : Scheme.{u}} (f : X ⟶ Y) : (pullback f).Additive :=
+  have : (pullback f ⋙ toModules X).Additive :=
+    Functor.additive_of_iso (pullbackCompιIso f).symm
+  Functor.additive_of_comp_faithful _ (toModules X)
 
 /-- Pullback of quasi-coherent modules along the identity is naturally the identity. -/
 noncomputable def pullbackId (X : Scheme.{u}) :

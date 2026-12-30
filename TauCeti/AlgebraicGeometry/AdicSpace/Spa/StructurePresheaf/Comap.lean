@@ -50,14 +50,18 @@ here.
 * `TauCeti.ValuationSpectrum.presentationLimitComap_comp_map_comp_π`: when `φ` carries open ideals
   to open ideals, on the rational open `f⁻¹(R(T/s)) = R(φ(T)/φ(s))` the morphism is the base change
   `A⟨T/s⟩ → B⟨φ(T)/φ(s)⟩`.
-* `TauCeti.ValuationSpectrum.presentationLimit_hom_ext_of_isSheaf`: morphisms into
-  `𝒪_{Spa B}(f⁻¹U)` are determined by their restrictions to the opens `f⁻¹(R(T/s))` for the
-  rational opens `R(T/s) ⊆ U`.
+* `TauCeti.ValuationSpectrum.presentationLimit_topHom_ext_of_isSheaf`,
+  `TauCeti.ValuationSpectrum.presentationLimit_hom_ext_of_isSheaf`: morphisms into
+  `𝒪_{Spa B}(f⁻¹U)`, from an arbitrary topological ring and from a complete Hausdorff one, are
+  determined by their restrictions to the opens `f⁻¹(R(T/s))` for the rational opens
+  `R(T/s) ⊆ U`.
 * `TauCeti.ValuationSpectrum.presentationLimitMap_comp_presentationLimitComap`: the components are
   natural in `U`.
 * `TauCeti.ValuationSpectrum.presentationLimitComap_id`,
   `TauCeti.ValuationSpectrum.presentationLimitComap_comp`: the components are contravariantly
   functorial in `φ`.
+* `TauCeti.ValuationSpectrum.toPresentationLimitTopHom_comp_presentationLimitComap`: the components
+  are compatible with the canonical maps from `A` and `B`, which need not be complete.
 * `TauCeti.ValuationSpectrum.toPresentationLimit_comp_presentationLimitComap`: for complete
   Hausdorff `A` and `B`, the components are compatible with the canonical maps from `A` and `B`.
 
@@ -296,9 +300,35 @@ private theorem presentationLimitComap_comp_map_le_open (i : PresentationIndex (
   simpa only [presentationLimitComap, Category.assoc] using this
 
 include hsheaf in
+/-- **Continuous ring homomorphisms into `𝒪_{Spa B}(f⁻¹U)` are determined by their restrictions to
+the opens `f⁻¹(R(i))`**, `i` ranging over the indices of `U`: these opens cover `f⁻¹U` and
+`𝒪_{Spa B}` is a sheaf. The source is an arbitrary topological ring, not assumed complete. -/
+theorem presentationLimit_topHom_ext_of_isSheaf {X : TopCommRingCat.{v}}
+    {g₁ g₂ : X ⟶
+      (presentationLimit (P := P') Bplus ((Opens.map (spaComapTopHom φ hφ hplus)).obj U)).obj}
+    (h : ∀ i : PresentationIndex (P := P) Aplus U,
+      g₁ ≫ (presentationLimitMap
+          ((Opens.map (spaComapTopHom φ hφ hplus)).monotone i.le_open)).hom =
+        g₂ ≫ (presentationLimitMap
+          ((Opens.map (spaComapTopHom φ hφ hplus)).monotone i.le_open)).hom) :
+    g₁ = g₂ := by
+  rw [← cancel_mono (eqToHom (presentationLimitPresheaf_obj P' Bplus
+    (op ((Opens.map (spaComapTopHom φ hφ hplus)).obj U))).symm).hom]
+  -- the structure presheaf of `Spa(B, B⁺)` is also a sheaf of topological rings
+  refine Presheaf.IsSheaf.hom_ext_ofArrows
+    (Presheaf.isSheaf_comp_of_isSheaf _ _ TopCommRingCat.isCompleteSeparated.ι hsheaf)
+    (fun i : PresentationIndex (P := P) Aplus U ↦
+      homOfLE ((Opens.map (spaComapTopHom φ hφ hplus)).monotone i.le_open))
+    (ofArrows_mem_grothendieckTopology φ hφ hplus U) fun i ↦ ?_
+  simp only [Functor.comp_map, ObjectProperty.ι_map, presentationLimitPresheaf_map, Category.assoc,
+    ← ObjectProperty.FullSubcategory.comp_hom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  simp only [ObjectProperty.FullSubcategory.comp_hom]
+  rw [← Category.assoc, h i, Category.assoc]
+
+include hsheaf in
 /-- **Morphisms into `𝒪_{Spa B}(f⁻¹U)` are determined by their restrictions to the opens
-`f⁻¹(R(i))`**, `i` ranging over the indices of `U`: these opens cover `f⁻¹U` and `𝒪_{Spa B}` is a
-sheaf. -/
+`f⁻¹(R(i))`**, `i` ranging over the indices of `U`. This is
+`presentationLimit_topHom_ext_of_isSheaf` for a complete Hausdorff source. -/
 theorem presentationLimit_hom_ext_of_isSheaf {X : CompleteSeparatedTopCommRingCat.{v}}
     {g₁ g₂ : X ⟶
       presentationLimit (P := P') Bplus ((Opens.map (spaComapTopHom φ hφ hplus)).obj U)}
@@ -306,15 +336,9 @@ theorem presentationLimit_hom_ext_of_isSheaf {X : CompleteSeparatedTopCommRingCa
       g₁ ≫ presentationLimitMap ((Opens.map (spaComapTopHom φ hφ hplus)).monotone i.le_open) =
         g₂ ≫ presentationLimitMap ((Opens.map (spaComapTopHom φ hφ hplus)).monotone i.le_open)) :
     g₁ = g₂ := by
-  rw [← cancel_mono (eqToHom (presentationLimitPresheaf_obj P' Bplus
-    (op ((Opens.map (spaComapTopHom φ hφ hplus)).obj U))).symm)]
-  refine Presheaf.IsSheaf.hom_ext_ofArrows hsheaf
-    (fun i : PresentationIndex (P := P) Aplus U ↦
-      homOfLE ((Opens.map (spaComapTopHom φ hφ hplus)).monotone i.le_open))
-    (ofArrows_mem_grothendieckTopology φ hφ hplus U) fun i ↦ ?_
-  simp only [presentationLimitPresheaf_map, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
-    Category.id_comp]
-  rw [← Category.assoc, h i, Category.assoc]
+  apply InducedCategory.hom_ext
+  refine presentationLimit_topHom_ext_of_isSheaf (P := P) φ hφ hplus hsheaf fun i ↦ ?_
+  simpa only [ObjectProperty.FullSubcategory.comp_hom] using congrArg (·.hom) (h i)
 
 include hsheaf in
 /-- **Morphisms into `𝒪_{Spa B}(f⁻¹U)` are determined by their restrictions to the rational opens
@@ -644,6 +668,27 @@ end Comp
 
 /-! ### Compatibility with the canonical maps from the coefficient rings -/
 
+include hsheaf in
+/-- **The induced morphism is compatible with the canonical maps from `A` and `B`**, which need not
+be complete: the component at `U` sends the image of `a ∈ A` in `𝒪_{Spa A}(U)` to the image of
+`φ(a)` in `𝒪_{Spa B}(f⁻¹U)`. -/
+@[reassoc]
+theorem toPresentationLimitTopHom_comp_presentationLimitComap (U : Opens ↥(spa Aplus)) :
+    toPresentationLimitTopHom (P := P) Aplus U ≫
+        (presentationLimitComap φ hφ hplus hBplus hsheaf U).hom =
+      (⟨φ, hφ⟩ : _root_.TopCommRingCat.of A ⟶ _root_.TopCommRingCat.of B) ≫
+        toPresentationLimitTopHom Bplus ((Opens.map (spaComapTopHom φ hφ hplus)).obj U) := by
+  refine presentationLimit_topHom_ext_of_isSheaf (P := P) φ hφ hplus hsheaf fun i ↦ ?_
+  refine presentationLimit_topHom_ext fun m ↦ ?_
+  have hm := rationalSubset_subset_comap_preimage φ hφ hplus i.pres le_rfl m
+  have e := congrArg (·.hom) (presentationLimitComap_comp_map_comp_π_of_subset φ hφ hplus hBplus
+    hsheaf i ((Opens.map (spaComapTopHom φ hφ hplus)).monotone i.le_open) m hm)
+  simp only [ObjectProperty.FullSubcategory.comp_hom] at e
+  simp only [Category.assoc, e, toPresentationLimitTopHom_comp_presentationLimitMap_assoc,
+    toPresentationLimitTopHom_comp_πToPresentation_assoc,
+    toPresentationLimitTopHom_comp_πToPresentation,
+    Presentation.toCompletionLocTopHom_comp_mapHomOfSubset]
+
 section Canonical
 
 variable {A B : Type v} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
@@ -666,23 +711,9 @@ theorem toPresentationLimit_comp_presentationLimitComap (U : Opens ↥(spa Aplus
           (⟨φ, hφ⟩ : _root_.TopCommRingCat.of A ⟶ _root_.TopCommRingCat.of B) ≫
           eqToHom (CompleteSeparatedTopCommRingCat.of_obj B).symm) ≫
         toPresentationLimit Bplus ((Opens.map (spaComapTopHom φ hφ hplus)).obj U) := by
-  refine presentationLimit_hom_ext_of_isSheaf (P := P) φ hφ hplus hsheaf fun i ↦ ?_
-  refine presentationLimit_hom_ext_toPresentation fun m ↦ ?_
-  simp only [Category.assoc]
-  rw [presentationLimitComap_comp_map_comp_π_of_subset φ hφ hplus hBplus hsheaf i _ m
-    (rationalSubset_subset_comap_preimage φ hφ hplus i.pres le_rfl m)]
-  simp only [toPresentationLimit_comp_presentationLimitMap_assoc,
-    toPresentationLimit_comp_πToPresentation_assoc, toPresentationLimit_comp_πToPresentation]
-  -- both sides are morphisms out of `A`; compare them as structure maps followed by base change
-  have eA (p : Presentation P) : p.toCompletionLocObjHom.hom =
-      eqToHom (CompleteSeparatedTopCommRingCat.of_obj A) ≫ p.toCompletionLocTopHom := by
-    rw [Presentation.toCompletionLocObjHom_hom, Presentation.toCompletionLocTopHom_eq]
-  have eB (p : Presentation P') : p.toCompletionLocObjHom.hom =
-      eqToHom (CompleteSeparatedTopCommRingCat.of_obj B) ≫ p.toCompletionLocTopHom := by
-    rw [Presentation.toCompletionLocObjHom_hom, Presentation.toCompletionLocTopHom_eq]
   apply InducedCategory.hom_ext
-  simp only [ObjectProperty.FullSubcategory.comp_hom, eA, eB, Category.assoc,
-    Presentation.toCompletionLocTopHom_comp_mapHomOfSubset, ObjectProperty.homMk_hom,
+  simp only [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom,
+    toPresentationLimit_hom, Category.assoc, toPresentationLimitTopHom_comp_presentationLimitComap,
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
 
 end Canonical

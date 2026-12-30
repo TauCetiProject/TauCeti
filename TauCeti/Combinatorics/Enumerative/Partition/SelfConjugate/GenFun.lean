@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Partition.DistinctParts
+public import TauCeti.Combinatorics.Enumerative.Partition.DistinctParts.Basic
 public import TauCeti.Combinatorics.Enumerative.Partition.SelfConjugate.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Log.Summable

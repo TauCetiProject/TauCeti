@@ -47,6 +47,10 @@ split place `w`.
 * `TauCeti.conjScalar_mem_unitarySimilitudes`, `TauCeti.centralScalar_mem_unitarySimilitudes`:
   `conj(y)·1 ∈ GU` and `c_w ∈ GU`.
 * `TauCeti.commute_centralScalar`: `c_w` is central.
+* `TauCeti.centralScalar_mul`: `c_w` is multiplicative in `π`.
+* `TauCeti.centralScalar_mem_similitudePrincipalLevel`: for a unit `π` of `𝒪_w`, `c_w` lies in
+  the principal level `K(𝔑)` when `𝔑` lies in no place above the conjugate of the place of `K₀`
+  below `w`.
 * `TauCeti.map_proj_centralScalar_of_under_ne`: the component of `c_w` at a finite place `u` is `1`
   unless `conj u` and `w` lie over the same place of `K₀`.
 * `TauCeti.map_proj_centralScalar_self`: `c_w` is trivial at `w` when the place of `K₀` below `w`
@@ -171,6 +175,17 @@ theorem commute_centralScalar (w : HeightOneSpectrum (𝓞 E)) (π : (w.adicComp
     (g : GL n 𝔸ᶠ[E]) : Commute (centralScalar E K₀ n w π) g :=
   commute_conjScalar _ g
 
+/-- `c_w` is multiplicative in `π`. -/
+theorem centralScalar_mul (w : HeightOneSpectrum (𝓞 E)) (π π' : (w.adicCompletion E)ˣ) :
+    centralScalar E K₀ n w (π * π') = centralScalar E K₀ n w π * centralScalar E K₀ n w π' := by
+  simp only [centralScalar_def, normUnitsOfAdicCompletion_mul, map_mul]
+
+/-- The central scalar of `π⁻¹` is `c_w⁻¹`. -/
+theorem centralScalar_inv (w : HeightOneSpectrum (𝓞 E)) (π : (w.adicCompletion E)ˣ) :
+    centralScalar E K₀ n w π⁻¹ = (centralScalar E K₀ n w π)⁻¹ := by
+  simpa only [MonoidHom.mk'_apply] using
+    map_inv (MonoidHom.mk' (centralScalar E K₀ n w) (centralScalar_mul w)) π
+
 /-- The component of `c_w` at a finite place `u` is `1` when the place of `K₀` below `conj u` is not
 the one below `w`. -/
 theorem map_proj_centralScalar_of_under_ne {w u : HeightOneSpectrum (𝓞 E)}
@@ -202,5 +217,39 @@ theorem centralScalar_mem_unitarySimilitudes [IsCMField K₀]
     [Algebra.IsQuadraticExtension ℚ K₀] (w : HeightOneSpectrum (𝓞 E))
     (π : (w.adicCompletion E)ˣ) : centralScalar E K₀ n w π ∈ unitarySimilitudes E n :=
   conjScalar_mem_unitarySimilitudes _
+
+/-- **The central scalar of a unit of `𝒪_w` lies in `K(𝔑)`** when `𝔑` lies in no place of `E` above
+the conjugate of the place of `K₀` below `w`, for an imaginary quadratic field `K₀ ⊆ E`: these are
+the only places at which `c_w` is not trivial. -/
+theorem centralScalar_mem_similitudePrincipalLevel [IsCMField K₀]
+    [Algebra.IsQuadraticExtension ℚ K₀] {w : HeightOneSpectrum (𝓞 E)} {𝔑 : Ideal (𝓞 E)}
+    (h𝔑 : ∀ v : HeightOneSpectrum (𝓞 E),
+      v.under (𝓞 K₀) = (w.under (𝓞 K₀)).conjPlace → ¬ 𝔑 ≤ v.asIdeal)
+    {π : (w.adicCompletion E)ˣ} (hπ : (π : w.adicCompletion E) ∈ w.adicCompletionIntegers E)
+    (hπ' : (↑π⁻¹ : w.adicCompletion E) ∈ w.adicCompletionIntegers E) :
+    centralScalar E K₀ n w π ∈ similitudePrincipalLevel E n 𝔑 := by
+  have hint {π : (w.adicCompletion E)ˣ}
+      (hπ : (π : w.adicCompletion E) ∈ w.adicCompletionIntegers E) (i j : n) :
+      (centralScalar E K₀ n w π : Matrix n n 𝔸ᶠ[E]) i j ∈ integralAdeles (𝓞 E) E := by
+    rw [coe_centralScalar, Matrix.scalar_apply, Matrix.diagonal_apply]
+    split_ifs
+    · exact star_finiteAdeleExtension_normUnitsOfAdicCompletion_mem_integralAdeles hπ
+    · exact zero_mem _
+  refine mem_similitudePrincipalLevel_iff_forall.2 ⟨centralScalar_mem_unitarySimilitudes w π,
+    hint hπ, fun i j ↦ ?_, fun i j ↦ mem_completedIdeal_iff_forall_valued_le.2
+      fun v k hk hle ↦ ?_⟩
+  · rw [← centralScalar_inv]
+    exact hint hπ' i j
+  · -- `𝔑 ⊆ v`, so `v` does not lie above the conjugate of the place below `w`
+    have hv : v.conjPlace.under (𝓞 K₀) ≠ w.under (𝓞 K₀) := fun h ↦
+      h𝔑 v (by rw [← h, HeightOneSpectrum.under_conjPlace_eq_conjPlace_under,
+        HeightOneSpectrum.conjPlace_conjPlace]) (hle.trans (Ideal.pow_le_self hk.ne'))
+    have h₁ := congrArg (fun g : GL n (v.adicCompletion E) ↦
+      (g : Matrix n n (v.adicCompletion E)) i j)
+      (map_proj_centralScalar_of_under_ne (K₀ := K₀) (n := n) hv π)
+    have h₂ : (centralScalar E K₀ n w π : Matrix n n 𝔸ᶠ[E]) i j v =
+        (1 : Matrix n n (v.adicCompletion E)) i j := by simpa using h₁
+    simp only [Subalgebra.coe_sub, FiniteAdeleRing.sub_apply, h₂, Matrix.one_apply]
+    split <;> simp
 
 end TauCeti

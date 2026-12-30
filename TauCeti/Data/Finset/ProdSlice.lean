@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Data.Fintype.Prod
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+
 /-!
 # Slices of a finite set of pairs
 
@@ -25,6 +27,8 @@ the slices add up to the size of the set.
 * `Finset.map_sectR_prodSlice`: with only one first coordinate, a finite set of pairs is recovered
   from its slice.
 * `Finset.sum_card_prodSlice`: the sizes of the slices add up to the size of the set.
+* `Finset.card_filter_insert_product`: for `a ∉ s`, the filtered count in `insert a s ×ˢ t`
+  is the sum of the filtered counts in the slice at `a` and in `s ×ˢ t`.
 * `Finset.card_prodSlice_image`: a map that is injective on a set of pairs and preserves first
   coordinates preserves the sizes of the slices.
 
@@ -145,6 +149,13 @@ theorem sum_card_prodSlice [Fintype ι] (B : Finset (ι × α)) : ∑ i, #(B.pro
 theorem card_prodSlice (B : Finset (ι × α)) (i : ι) : #(B.prodSlice i) = #{p ∈ B | p.1 = i} :=
   card_nbij' (fun x => (i, x)) Prod.snd (by simp [Set.MapsTo]) (by grind [Set.MapsTo])
     (by simp [Set.LeftInvOn]) (by grind [Set.LeftInvOn])
+
+/-- For `a ∉ s`, the pairs in `insert a s ×ˢ t` satisfying `p` are those with first entry `a` and
+those in `s ×ˢ t`. -/
+theorem card_filter_insert_product {s : Finset ι} {a : ι} (ha : a ∉ s) (t : Finset κ)
+    (p : ι × κ → Prop) [DecidablePred p] :
+    #{x ∈ insert a s ×ˢ t | p x} = #{b ∈ t | p (a, b)} + #{x ∈ s ×ˢ t | p x} := by
+  simp only [card_filter, sum_product, sum_insert ha]
 
 /-- The image of a finite set of pairs under a map that is injective on it and preserves first
 coordinates has slices of the same sizes. -/

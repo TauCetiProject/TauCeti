@@ -163,6 +163,8 @@ This file records general-purpose facts about open subsets of schemes.
   `AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_comp_eq_comp_ι`: a morphism whose preimage
   of an open `U` is everything factors through the open subscheme `U`, and this can be tested
   after composition with a surjective morphism.
+* `TauCeti.AlgebraicGeometry.le_preimage_of_preimage_le_of_comp_eq`: whether an open lies in the
+  preimage of another one can be tested after pulling back along a surjective morphism.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
 * `AlgebraicGeometry.Scheme.exists_mem_opens_appTop_eq_of_germ_eq`: two global sections with the
@@ -742,6 +744,16 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_comp_of_surjectiv
   refine top_le_iff.mp fun y _ ↦ ?_
   obtain ⟨z, rfl⟩ := i.surjective y
   exact h.ge (Opens.mem_top z)
+
+/-- If `i` is surjective and `i ≫ b = a`, an open whose preimage under `i` lies in `a ⁻¹ᵁ V` lies in
+`b ⁻¹ᵁ V`. -/
+theorem le_preimage_of_preimage_le_of_comp_eq {T T' : Scheme.{u}} {i : T ⟶ T'} {a : T ⟶ X}
+    {b : T' ⟶ X} (hb : i ≫ b = a) [Surjective i] {V : X.Opens} {U : T'.Opens}
+    (h : i ⁻¹ᵁ U ≤ a ⁻¹ᵁ V) : U ≤ b ⁻¹ᵁ V := by
+  intro x hx
+  obtain ⟨t, rfl⟩ := i.surjective x
+  subst hb
+  exact h hx
 
 /-- If `i` is surjective and `i ≫ f` factors through the open subscheme `U` as `g ≫ U.ι`, then `f`
 factors through `U` as `w ≫ U.ι` with `i ≫ w = g`. -/

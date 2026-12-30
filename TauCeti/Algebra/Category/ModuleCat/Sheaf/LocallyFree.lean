@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
+public import Mathlib.CategoryTheory.ObjectProperty.Ind
 public import Mathlib.CategoryTheory.Sites.CoversTop.Over
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.GeneratingSections
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Biprod
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
+import Mathlib.CategoryTheory.Limits.Constructions.Filtered
 
 /-!
 # Locally free sheaves of modules
@@ -50,6 +52,8 @@ descent construction is adapted from
   `SheafOfModules.IsLocallyFree.of_coversTop` shows that local freeness descends from a cover;
 * `TauCeti.SheafOfModules.isFiniteLocallyFree_free`: the free sheaf on a finite type is finite
   locally free;
+* `TauCeti.SheafOfModules.ind_isFiniteLocallyFree_free`: the free sheaf on an arbitrary type is a
+  filtered colimit of finite locally free sheaves;
 * `TauCeti.SheafOfModules.containsZero_isFiniteLocallyFree` and
   `TauCeti.SheafOfModules.isClosedUnderFiniteProducts_isFiniteLocallyFree`: finite locally free
   sheaves contain a zero object and are closed under finite products.
@@ -275,6 +279,22 @@ omit [HasPullbacks C] in
 theorem isFiniteLocallyFree_free (I : Type u) [Finite I] :
     isFiniteLocallyFree R (_root_.SheafOfModules.free (R := R) I) :=
   ⟨inferInstance, isFinitePresentation_free I⟩
+
+omit [HasPullbacks C] in
+/-- The free sheaf of modules on a type `I` is a filtered colimit of finite locally free sheaves,
+namely of the free sheaves on the finite subsets of `I`. -/
+theorem ind_isFiniteLocallyFree_free (I : Type u) :
+    (isFiniteLocallyFree R).ind.{u} (_root_.SheafOfModules.free (R := R) I) :=
+  -- `e J` identifies the free sheaf on `J` with the chosen coproduct of copies of `unit R`.
+  let e (J : Type u) : _root_.SheafOfModules.free (R := R) J ≅ ∐ fun _ : J ↦ unit R :=
+    (isColimitFreeCofan J).coconePointUniqueUpToIso (coproductIsCoproduct _)
+  (isFiniteLocallyFree R).ind.prop_of_iso (e I).symm
+    ⟨Finset (Discrete I), inferInstance, inferInstance,
+      { diag := _
+        ι := _
+        isColimit := CoproductsFromFiniteFiltered.isColimitFiniteSubproductsCocone
+          fun _ : I ↦ unit R },
+      fun S ↦ (isFiniteLocallyFree R).prop_of_iso (e S) (isFiniteLocallyFree_free S)⟩
 
 /-- The zero sheaf of modules is finite locally free, being the free sheaf on the empty type. -/
 instance containsZero_isFiniteLocallyFree : (isFiniteLocallyFree R).ContainsZero where

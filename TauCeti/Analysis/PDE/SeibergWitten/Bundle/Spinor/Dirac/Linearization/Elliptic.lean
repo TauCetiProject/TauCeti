@@ -35,7 +35,9 @@ abelian deformation operator `T θ = (2 div θ♯, d⁺θ)` and the Dirac operat
 (`TauCeti.SpinCStructure.gaugeFixedPotentialSection`), which has order zero. The diagonal part is
 elliptic since `T` and `D_A⁺` are, and terms of order zero do not change the principal symbol. For
 the same reason, and since the Dirac operators of two connections differ in order zero, the
-linearizations at two configurations `(A, ψ)` differ by an operator of order zero.
+linearizations at two configurations `(A, ψ)` differ by an operator of order zero. At `ψ = 0` the
+zeroth-order part vanishes, so `ℒ` is the diagonal operator `T ⊕ D_A⁺`
+(`TauCeti.SpinCStructure.gaugeFixedLinearizationSection_zero`).
 
 The sections of `Λ⁺_s` are compared with two-vectors on `B` by
 `TauCeti.SpinCStructure.selfDualTwoVector`; through it, the operator on sections is the pointwise
@@ -54,10 +56,13 @@ expression `gaugeFixedLinearization`
   order one.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_sub_mem_differentialOperators_zero`:
   changing `A` and `ψ` changes `ℒ` in order zero.
+* `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_zero`: at `ψ = 0`, `ℒ` is `T ⊕ D_A⁺`.
 * `TauCeti.SpinCStructure.isSectionElliptic_gaugeFixedLinearizationSection`: `ℒ` is elliptic.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply`: the value of `ℒ` at a point.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization`: the
   comparison with the pointwise expression.
+* `TauCeti.SpinCStructure.gaugeFixedPotentialSection_add`,
+  `TauCeti.SpinCStructure.gaugeFixedPotentialSection_smul`: the zeroth-order part is linear in `ψ`.
 
 ## References
 
@@ -225,6 +230,29 @@ theorem gaugeFixedPotentialSection_apply (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)) 
   refine (ContMDiffSection.blockLinearMap_apply ..).trans ?_
   simp [reInnerSection_apply, polarSection, halfCliffordSection]
 
+/-- The zeroth-order part is additive in the spinor. -/
+@[simp]
+theorem gaugeFixedPotentialSection_add (ψ ψ' : Γ(W⁺)) :
+    s.gaugeFixedPotentialSection hs (ψ + ψ') =
+      s.gaugeFixedPotentialSection hs ψ + s.gaugeFixedPotentialSection hs ψ' := by
+  refine LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ ?_
+  simp only [gaugeFixedPotentialSection_apply, ContMDiffSection.coe_add, LinearMap.add_apply,
+    Pi.add_apply, _root_.map_add, _root_.add_apply, smul_add, inner_add_left, Complex.add_re,
+    neg_add, Prod.mk_add_mk]
+
+/-- The zeroth-order part commutes with real scalar multiplication of the spinor. -/
+@[simp]
+theorem gaugeFixedPotentialSection_smul (c : ℝ) (ψ : Γ(W⁺)) :
+    s.gaugeFixedPotentialSection hs (c • ψ) = c • s.gaugeFixedPotentialSection hs ψ := by
+  refine LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ ?_
+  have h : (⟪Complex.I • c • ψ x, (σ x).2⟫_ℂ).re = c * (⟪Complex.I • ψ x, (σ x).2⟫_ℂ).re := by
+    rw [smul_comm Complex.I c, inner_smul_left_eq_star_smul, conj_trivial, Complex.smul_re,
+      smul_eq_mul]
+  simp only [gaugeFixedPotentialSection_apply, ContMDiffSection.coe_smul, LinearMap.smul_apply,
+    Pi.smul_apply, _root_.map_smul, _root_.smul_apply, h, Prod.smul_mk, smul_eq_mul]
+  -- `simp` does not find the instances for `smul_neg` on the fibre of `Λ⁺_s`.
+  exact congrArg (fun a ↦ ((_, a), _)) (smul_neg c _).symm
+
 /-- The zeroth-order part is linear over the smooth functions. -/
 theorem gaugeFixedPotentialSection_mem_differentialOperators_zero (ψ : Γ(W⁺)) :
     s.gaugeFixedPotentialSection hs ψ ∈
@@ -237,6 +265,17 @@ theorem gaugeFixedPotentialSection_mem_differentialOperators_zero (ψ : Γ(W⁺)
       ContMDiffSection.inrLinearMap_mem_differentialOperators_zero
       (s.polarSection ψ).restrictScalars_mem_differentialOperators_zero),
     (s.halfCliffordSection hs ψ).restrictScalars_mem_differentialOperators_zero, zero_mem _⟩
+
+/-- The zeroth-order part vanishes at the zero spinor. -/
+@[simp]
+theorem gaugeFixedPotentialSection_zero : s.gaugeFixedPotentialSection hs (0 : Γ(W⁺)) = 0 := by
+  ext σ x : 2
+  -- With the generic `map_zero`, instance search for the fibrewise operator spaces times out, so
+  -- the maps vanishing at zero are named.
+  simp only [gaugeFixedPotentialSection_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero,
+    Pi.zero_apply, (s.quadraticTwoFormSelfDualPolar o hQ b ρ hρ x).map_zero,
+    (s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x (σ x).1).map_zero, zero_apply, neg_zero,
+    smul_zero, inner_zero_left, Complex.zero_re, Prod.mk_zero_zero]
 
 /-! ### The operator -/
 
@@ -264,6 +303,18 @@ theorem gaugeFixedLinearizationSection_def (hA' : IsConnectionForm A') (ψ : Γ(
             (isMetricCompatible_leviCivitaConnection IB) hA') +
         s.gaugeFixedPotentialSection hs ψ :=
   (rfl)
+
+/-- **At the zero spinor the gauge-fixed linearization is the direct sum** of the abelian
+deformation operator and the Dirac operator. -/
+theorem gaugeFixedLinearizationSection_zero (hA' : IsConnectionForm A') :
+    s.gaugeFixedLinearizationSection hs hA' (0 : Γ(W⁺)) =
+      ContMDiffSection.blockLinearMap (s.abelianDeformationSection o hQ b hs) 0 0
+        (s.halfSpinorDiracSection o hQ b ρ hρ hs (leviCivitaConnection IB B) rfl
+          (isMetricCompatible_leviCivitaConnection IB) hA') := by
+  rw [gaugeFixedLinearizationSection_def, gaugeFixedPotentialSection_zero]
+  -- `rw [add_zero]` times out unifying the additive structure of the operator space with the
+  -- one in the goal, which `simp only` matches directly.
+  simp only [add_zero]
 
 /-- **The gauge-fixed linearization has order one.** -/
 theorem gaugeFixedLinearizationSection_mem_differentialOperators_one (hA' : IsConnectionForm A')

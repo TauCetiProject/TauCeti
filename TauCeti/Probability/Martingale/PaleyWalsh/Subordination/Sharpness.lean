@@ -133,7 +133,8 @@ theorem exists_martingale_mul_eLpNorm_lt_of_lt_max_conjExponent_sub_one
         Nat.cast_succ, norm_paleyWalshProcess_sub] using hvw j (bitPrefix r j ω)
     · simp [Nat.min_eq_right (Nat.le_of_not_gt hj),
         Nat.min_eq_right (by omega : n ≤ j + 1)]
-  · have hlaw := map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hr
+  · have hlaw := map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton (n := n)
+      (fun i ↦ (hr i).aemeasurable)
       (measure_bitPrefix_preimage_singleton hind hfair (N := n) le_rfl)
     simp only [Nat.min_self]
     rw [eLpNorm_paleyWalshProcess_eq_cube 0 v n (.ofReal p)

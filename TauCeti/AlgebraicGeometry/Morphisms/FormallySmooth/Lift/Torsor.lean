@@ -160,15 +160,6 @@ theorem preimage_preimage_le_of_comp_eq (V : X.Opens) : i ⁻¹ᵁ (b ⁻¹ᵁ V
   subst hb
   exact le_rfl
 
-/-- If `b` lifts `a` along a surjective `i`, an open of `T'` whose part in `T` lies over `V` lies in
-`b ⁻¹ᵁ V`. -/
-theorem le_preimage_of_preimage_le_of_comp_eq [Surjective i] {V : X.Opens} {U : T'.Opens}
-    (h : i ⁻¹ᵁ U ≤ a ⁻¹ᵁ V) : U ≤ b ⁻¹ᵁ V := by
-  intro x hx
-  obtain ⟨t, rfl⟩ := i.surjective x
-  subst hb
-  exact h hx
-
 /-- If `b` lifts `a` along `i`, restricting the sections `b^* x` to `T` gives `a^* x`. -/
 theorem app_appLE_of_comp_eq {V : X.Opens} {U : T'.Opens} (e : U ≤ b ⁻¹ᵁ V)
     (h : i ⁻¹ᵁ U ≤ a ⁻¹ᵁ V) (x : Γ(X, V)) :

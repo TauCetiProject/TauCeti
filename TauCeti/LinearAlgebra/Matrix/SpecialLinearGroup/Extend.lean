@@ -45,6 +45,8 @@ such as one on `SLₙ(A, I)` for `n ≥ 3`, is evaluated on matrices of smaller 
 * `Function.Embedding.map_extendSL`: extension commutes with ring homomorphisms.
 * `Function.Embedding.extendSLKer_conjNormal`: on principal congruence subgroups, extension
   intertwines conjugation by `x` and by the extension of `x`.
+* `Function.Embedding.kerMap_extendSLKer`: on principal congruence subgroups, extension commutes
+  with the homomorphisms `Matrix.SpecialLinearGroup.kerMap` induced by ring homomorphisms.
 -/
 
 public section
@@ -204,6 +206,14 @@ theorem coe_extendSLKer {S : Type*} [CommRing S] (f : R →+* S)
     (e.extendSLKer f u : SpecialLinearGroup m R) = e.extendSL R u :=
   (rfl)
 
+/-- Extension by the identity along the identity embedding is the identity on principal congruence
+subgroups. -/
+@[simp]
+theorem extendSLKer_refl {S : Type*} [CommRing S] (f : R →+* S) :
+    (Function.Embedding.refl n).extendSLKer f =
+      MonoidHom.id (SpecialLinearGroup.map (n := n) f).ker :=
+  MonoidHom.ext fun u ↦ Subtype.ext <| by simp
+
 /-- Successive extensions on principal congruence subgroups compose according to the
 embeddings. -/
 @[simp]
@@ -220,5 +230,14 @@ theorem extendSLKer_conjNormal {S : Type*} [CommRing S] (f : R →+* S) (x : Spe
     e.extendSLKer f (MulAut.conjNormal x u) =
       MulAut.conjNormal (e.extendSL R x) (e.extendSLKer f u) :=
   Subtype.ext <| by simp
+
+/-- Extension by the identity on principal congruence subgroups commutes with the homomorphisms
+induced by a ring homomorphism `f` carrying `I` into `J`. -/
+@[simp]
+theorem kerMap_extendSLKer {S : Type*} [CommRing S] {I : Ideal R} {J : Ideal S} (f : R →+* S)
+    (h : I ≤ J.comap f) (u : (SpecialLinearGroup.map (n := n) (Ideal.Quotient.mk I)).ker) :
+    SpecialLinearGroup.kerMap f h (e.extendSLKer (Ideal.Quotient.mk I) u) =
+      e.extendSLKer (Ideal.Quotient.mk J) (SpecialLinearGroup.kerMap f h u) :=
+  Subtype.ext <| by simp [map_extendSL]
 
 end Function.Embedding

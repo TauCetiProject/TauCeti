@@ -19,6 +19,8 @@ objects all of whose local lifts belong to the given substack. This works whenev
 * `Substack.descentOrderIso` identifies substacks with invariant substacks of the presentation.
 * `Substack.isOpen_comap_iff`, `Substack.isClosed_comap_iff` and
   `Substack.isLocallyClosed_comap_iff` restrict this correspondence to each kind of immersion.
+* `Substack.orderIsoOfComap` turns a parametrization of the invariant substacks of the presentation
+  into a parametrization of the substacks.
 * `Substack.exists_comp_ι_iso_iff_exists_comp_comap_ι_iso`
   tests factorization on the presentation.
 
@@ -26,8 +28,10 @@ objects all of whose local lifts belong to the given substack. This works whenev
 
 These are stack-level analogues of Stacks Project, Properties of Algebraic Stacks,
 Lemmas 100.9.7, 100.9.8 and 100.9.11 for any fppf-locally essentially surjective morphism.
-The comparison with invariant algebraic subspaces of an atlas and the identification of
-the inverse with the quotient `[Z/R_Z]` are outside the scope of this file.
+For the comparison with invariant subspaces and subschemes of an atlas see
+`TauCeti.AlgebraicGeometry.Stack.Substack.Subsheaf` and
+`TauCeti.AlgebraicGeometry.Stack.Substack.Subscheme`. The identification of the inverse with the
+quotient `[Z/R_Z]` is outside the scope of this file.
 -/
 
 public section
@@ -147,6 +151,38 @@ theorem coe_descentOrderIso_apply (Z : Substack X) :
 @[simp]
 theorem descentOrderIso_symm_apply (W : {W : Substack U // W.IsInvariant p}) :
     (descentOrderIso p).symm W = W.val.kernMap p := (rfl)
+
+section OrderIsoOfComap
+
+variable {A : Substack X → Prop} {K : Type*} [PartialOrder K] (F : K → Substack U)
+  (hle : ∀ k k', F k ≤ F k' ↔ k ≤ k') (hF : ∀ k, (F k).IsInvariant p)
+  (hA : ∀ Z k, F k = Z.comap p → A Z) (hex : ∀ Z, A Z → ∃ k, F k = Z.comap p)
+
+/-- Let `F` be an order embedding of a partial order `K` in the substacks of a presentation `U` of
+`X`, whose values are the inverse images of the substacks `Z` of `X` with a property `A`. Then these
+substacks of `X` correspond, in order, to the elements of `K`. -/
+noncomputable def orderIsoOfComap : {Z : Substack X // A Z} ≃o K :=
+  (RelIso.ofSurjective (OrderEmbedding.ofMapLEIff
+    (fun k ↦ (⟨(F k).kernMap p, hA _ _ ((comap_kernMap_eq_iff p _).2 (hF k)).symm⟩ :
+      {Z : Substack X // A Z})) fun k k' ↦ by
+        rw [← hle, ← Subtype.coe_le_coe, ← comap_le_comap_iff p,
+          (comap_kernMap_eq_iff p _).2 (hF k), (comap_kernMap_eq_iff p _).2 (hF k')])
+    fun Z ↦ by
+      obtain ⟨k, hk⟩ := hex _ Z.property
+      exact ⟨k, Subtype.ext ((congrArg (kernMap p) hk).trans (kernMap_comap p _))⟩).symm
+
+/-- The inverse image of the substack corresponding to `k` is `F k`. -/
+@[simp]
+theorem comap_orderIsoOfComap_symm (k : K) :
+    ((orderIsoOfComap p F hle hF hA hex).symm k).val.comap p = F k :=
+  (comap_kernMap_eq_iff p _).2 (hF k)
+
+/-- The element of `K` corresponding to `Z` describes the inverse image of `Z`. -/
+theorem apply_orderIsoOfComap (Z : {Z : Substack X // A Z}) :
+    F (orderIsoOfComap p F hle hF hA hex Z) = Z.val.comap p := by
+  rw [← comap_orderIsoOfComap_symm p F hle hF hA hex, OrderIso.symm_apply_apply]
+
+end OrderIsoOfComap
 
 /-- Openness of a substack can be checked on a presentation. -/
 @[simp]

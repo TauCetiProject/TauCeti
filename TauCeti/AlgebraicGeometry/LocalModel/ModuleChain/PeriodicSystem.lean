@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Datum
 public import TauCeti.RepresentationTheory.BaseChange.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Periodic systems of modules indexed by the lattices of an EL datum
@@ -37,6 +38,7 @@ descriptions are equivalent: `transition` and `periodicity` recover the original
 * `TauCeti.ELDatum.PeriodicSystem.baseChange`: extension of scalars, with
   `TauCeti.ELDatum.PeriodicSystem.baseChangeSelfIso` for the identity of `R` and
   `TauCeti.ELDatum.PeriodicSystem.baseChangeTowerIso` for a tower `R → S → T`.
+* `TauCeti.ELDatum.PeriodicSystem.toBaseChange P S Λ`: the map `M_Λ → S ⊗ M_Λ`, `m ↦ 1 ⊗ m`.
 
 ## Main results
 
@@ -53,7 +55,7 @@ public section
 
 open TensorProduct
 
-universe u v w w' w''
+universe u v w w' w'' w'''
 
 namespace TauCeti.ELDatum
 
@@ -395,6 +397,50 @@ def trans (e : P.Iso Q) (e' : Q.Iso T) : P.Iso T where
   equiv Λ := (e.equiv Λ).trans (e'.equiv Λ)
   equiv_map b Λ Λ' h m := by simp [e.equiv_map, e'.equiv_map]
 
+@[simp]
+theorem symm_symm (e : P.Iso Q) : e.symm.symm = e :=
+  rfl
+
+@[simp]
+theorem refl_symm : (refl P).symm = refl P :=
+  rfl
+
+@[simp]
+theorem refl_trans (e : P.Iso Q) : (refl P).trans e = e :=
+  rfl
+
+@[simp]
+theorem trans_refl (e : P.Iso Q) : e.trans (refl Q) = e :=
+  rfl
+
+/-- Composition of isomorphisms of periodic systems is associative. -/
+@[simp]
+theorem trans_assoc {U : PeriodicSystem.{u, w'''} D R} (e : P.Iso Q) (e' : Q.Iso T)
+    (e'' : T.Iso U) : (e.trans e').trans e'' = e.trans (e'.trans e'') :=
+  rfl
+
+@[simp]
+theorem symm_trans (e : P.Iso Q) (e' : Q.Iso T) : (e.trans e').symm = e'.symm.trans e.symm :=
+  rfl
+
+@[simp]
+theorem self_trans_symm (e : P.Iso Q) : e.trans e.symm = refl P := by
+  ext Λ m
+  exact (e.equiv Λ).symm_apply_apply m
+
+@[simp]
+theorem symm_trans_self (e : P.Iso Q) : e.symm.trans e = refl Q := by
+  ext Λ m
+  exact (e.equiv Λ).apply_symm_apply m
+
+@[simp]
+theorem self_trans_symm_assoc (e : P.Iso Q) (e' : P.Iso T) : e.trans (e.symm.trans e') = e' := by
+  rw [← trans_assoc, self_trans_symm, refl_trans]
+
+@[simp]
+theorem symm_trans_self_assoc (e : P.Iso Q) (e' : Q.Iso T) : e.symm.trans (e.trans e') = e' := by
+  rw [← trans_assoc, symm_trans_self, refl_trans]
+
 /-- The automorphisms of a periodic system form a group, with `(e * e') m = e (e' m)`. -/
 instance : Group (P.Iso P) where
   mul e e' := e'.trans e
@@ -446,6 +492,32 @@ theorem quotientEquiv_symm_mk (e : P.Iso Q) {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ
       Submodule.Quotient.mk ((e.equiv Λ).symm m) :=
   Representation.IntertwiningMap.quotientRangeCongr_symm_mk ..
 
+/-- An isomorphism `e : P ≃ Q` of periodic systems identifies their groups of automorphisms, by
+`f ↦ e ∘ f ∘ e⁻¹`. -/
+def autCongr (e : P.Iso Q) : P.Iso P ≃* Q.Iso Q where
+  toFun f := e.symm.trans (f.trans e)
+  invFun f := e.trans (f.trans e.symm)
+  left_inv f := by simp
+  right_inv f := by simp
+  map_mul' f f' := by simp [mul_def]
+
+@[simp]
+theorem autCongr_apply (e : P.Iso Q) (f : P.Iso P) : e.autCongr f = e.symm.trans (f.trans e) :=
+  (rfl)
+
+@[simp]
+theorem autCongr_refl : (refl P).autCongr = .refl (P.Iso P) :=
+  MulEquiv.ext fun f ↦ by simp
+
+@[simp]
+theorem autCongr_symm (e : P.Iso Q) : e.autCongr.symm = e.symm.autCongr :=
+  MulEquiv.ext fun f ↦ e.autCongr.injective <| by simp
+
+@[simp]
+theorem autCongr_trans (e : P.Iso Q) (e' : Q.Iso T) :
+    e.autCongr.trans e'.autCongr = (e.trans e').autCongr :=
+  MulEquiv.ext fun f ↦ by simp
+
 end Iso
 
 section BaseChange
@@ -455,7 +527,9 @@ variable (P : PeriodicSystem.{u, w} D R) (S : Type v) [CommRing S] [Algebra O S]
 
 /-- The extension of scalars `Λ ↦ S ⊗ M_Λ` of a periodic system along a map `R → S` of
 `O`-algebras. -/
-@[expose, simps obj map]
+-- The equation for `map` is not a simp lemma: its right-hand side is a map between tensor products,
+-- to which the lemmas about periodic systems do not apply.
+@[expose, simps obj, simps -isSimp map]
 noncomputable def baseChange : D.PeriodicSystem S where
   obj Λ := S ⊗[R] P.obj Λ
   -- The action is `(P.rep Λ).baseChange S`, with additivity. Each equation below is stated between
@@ -510,6 +584,12 @@ theorem baseChange_action_tmul (Λ : D.Lattice) (a : D.order) (s : S) (m : P.obj
   -- The module `(P.baseChange S).obj Λ` is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`).
   (LinearMap.congr_fun (P.baseChange_action S Λ a) (s ⊗ₜ[R] m)).trans (LinearMap.baseChange_tmul ..)
 
+@[simp]
+theorem baseChange_map_tmul (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ') (s : S)
+    (m : P.obj Λ) : (P.baseChange S).map b h (s ⊗ₜ[R] m) = s ⊗ₜ[R] P.map b h m :=
+  -- The structure map is `(P.map b h).baseChange S` by definition (`baseChange_map`).
+  LinearMap.baseChange_tmul ..
+
 variable {P S} in
 /-- A linear map out of a module of the extension of scalars of a periodic system is determined by
 its values on the tensors `1 ⊗ m`. -/
@@ -538,9 +618,9 @@ theorem baseChange_transition_tmul {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (s : S)
 @[simp]
 theorem baseChange_periodicity_tmul (b : D.normalizer) (Λ : D.Lattice) (s : S) (m : P.obj Λ) :
     (P.baseChange S).periodicity b Λ (s ⊗ₜ[R] m) = s ⊗ₜ[R] P.periodicity b Λ m :=
-  -- The structure map is `(P.map b _).baseChange S` by `baseChange_map`, and its source is
-  -- `S ⊗[R] P.obj Λ` by `baseChange_obj`.
-  (periodicity_apply ..).trans <| (LinearMap.baseChange_tmul ..).trans <|
+  -- The tensor lies in `(P.baseChange S).obj Λ` by definition (`baseChange_obj`), so the equations
+  -- are composed, not rewritten.
+  (periodicity_apply ..).trans <| (P.baseChange_map_tmul S b _ s m).trans <|
     congrArg (s ⊗ₜ[R] ·) (P.periodicity_apply b Λ m).symm
 
 variable {P} in
@@ -565,6 +645,117 @@ theorem Iso.baseChange_equiv_tmul {Q : PeriodicSystem.{u, w'} D R} (e : P.Iso Q)
   -- The component is `(e.equiv Λ).baseChange S` by definition (`Iso.baseChange_equiv`).
   (e.equiv Λ).baseChange_tmul S s m
 
+/-- The map `M_Λ → S ⊗ M_Λ`, `m ↦ 1 ⊗ m`, into the extension of scalars of a periodic system. -/
+noncomputable def toBaseChange (Λ : D.Lattice) :
+    P.obj Λ →ₛₗ[algebraMap R S] (P.baseChange S).obj Λ :=
+  -- The module `(P.baseChange S).obj Λ` is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`), here
+  -- and below.
+  mkSemilinear R S
+
+theorem toBaseChange_apply (Λ : D.Lattice) (m : P.obj Λ) :
+    P.toBaseChange S Λ m = 1 ⊗ₜ[R] m :=
+  mkSemilinear_apply R S m
+
+@[simp]
+theorem toBaseChange_action (Λ : D.Lattice) (a : D.order) (m : P.obj Λ) :
+    P.toBaseChange S Λ (P.action Λ a m) = (P.baseChange S).action Λ a (P.toBaseChange S Λ m) := by
+  rw [toBaseChange_apply, toBaseChange_apply, baseChange_action_tmul]
+
+@[simp]
+theorem toBaseChange_map (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ') (m : P.obj Λ) :
+    P.toBaseChange S Λ' (P.map b h m) = (P.baseChange S).map b h (P.toBaseChange S Λ m) := by
+  rw [toBaseChange_apply, toBaseChange_apply, baseChange_map_tmul]
+
+@[simp]
+theorem toBaseChange_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ) :
+    P.toBaseChange S Λ' (P.transition h m) =
+      (P.baseChange S).transition h (P.toBaseChange S Λ m) := by
+  rw [transition_apply, transition_apply, toBaseChange_map]
+
+@[simp]
+theorem toBaseChange_periodicity (b : D.normalizer) (Λ : D.Lattice) (m : P.obj Λ) :
+    P.toBaseChange S (b • Λ) (P.periodicity b Λ m) =
+      (P.baseChange S).periodicity b Λ (P.toBaseChange S Λ m) := by
+  rw [periodicity_apply, periodicity_apply, toBaseChange_map]
+
+theorem smul_toBaseChange (Λ : D.Lattice) (s : S) (m : P.obj Λ) :
+    s • P.toBaseChange S Λ m = s ⊗ₜ[R] m := by
+  rw [toBaseChange_apply]
+  -- The scalar multiplication is that of `S ⊗[R] P.obj Λ` only by definition (`baseChange_obj`), so
+  -- the equations are composed, not rewritten.
+  exact (smul_tmul' s 1 m).trans (congrArg (· ⊗ₜ[R] m) (mul_one s))
+
+variable {P S} in
+/-- The module `S ⊗ M_Λ` is generated by the vectors `1 ⊗ m`. -/
+@[elab_as_elim]
+theorem baseChange_induction {Λ : D.Lattice} {motive : (P.baseChange S).obj Λ → Prop}
+    (smul : ∀ (s : S) (m : P.obj Λ), motive (s • P.toBaseChange S Λ m))
+    (add : ∀ x y, motive x → motive y → motive (x + y)) (x : (P.baseChange S).obj Λ) : motive x :=
+  -- The vector `x` lies in `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`).
+  TensorProduct.inductionOn (motive := motive) x
+    (fun s m ↦ P.smul_toBaseChange S Λ s m ▸ smul s m) add
+
+namespace Iso
+
+variable {P} {Q : PeriodicSystem.{u, w'} D R} {T : PeriodicSystem.{u, w''} D R}
+
+@[simp]
+theorem baseChange_equiv_toBaseChange (e : P.Iso Q) (Λ : D.Lattice) (m : P.obj Λ) :
+    (e.baseChange S).equiv Λ (P.toBaseChange S Λ m) = Q.toBaseChange S Λ (e.equiv Λ m) := by
+  rw [toBaseChange_apply, toBaseChange_apply, baseChange_equiv_tmul]
+
+@[simp]
+theorem baseChange_equiv_symm_toBaseChange (e : P.Iso Q) (Λ : D.Lattice) (m : Q.obj Λ) :
+    ((e.baseChange S).equiv Λ).symm (Q.toBaseChange S Λ m) =
+      P.toBaseChange S Λ ((e.equiv Λ).symm m) :=
+  ((e.baseChange S).equiv Λ).injective <| by simp
+
+variable {S} in
+/-- An isomorphism out of the extension of scalars of a periodic system is determined by its values
+on the vectors `1 ⊗ m`. -/
+@[ext high]
+theorem ext_baseChange {Q : PeriodicSystem.{v, w'} D S} {e e' : (P.baseChange S).Iso Q}
+    (h : ∀ Λ (m : P.obj Λ),
+      e.equiv Λ (P.toBaseChange S Λ m) = e'.equiv Λ (P.toBaseChange S Λ m)) : e = e' := by
+  refine Iso.ext <| funext fun Λ ↦ DFunLike.ext _ _ fun x ↦ ?_
+  induction x using baseChange_induction with
+  | smul s m => simp only [map_smul, h]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+@[simp]
+theorem baseChange_refl : (refl P).baseChange S = refl (P.baseChange S) := by
+  ext Λ m
+  simp
+
+@[simp]
+theorem baseChange_trans (e : P.Iso Q) (e' : Q.Iso T) :
+    (e.trans e').baseChange S = (e.baseChange S).trans (e'.baseChange S) := by
+  ext Λ m
+  simp
+
+@[simp]
+theorem baseChange_symm (e : P.Iso Q) : e.symm.baseChange S = (e.baseChange S).symm := by
+  have h : (e.baseChange S).trans (e.symm.baseChange S) = refl _ := by
+    rw [← baseChange_trans, self_trans_symm, baseChange_refl]
+  simpa using congrArg (e.baseChange S).symm.trans h
+
+-- The group operations are `refl`, `trans` and `symm` by definition (`one_def`, `mul_def`,
+-- `inv_def`).
+@[simp]
+theorem baseChange_one : (1 : P.Iso P).baseChange S = 1 :=
+  baseChange_refl S
+
+@[simp]
+theorem baseChange_mul (e e' : P.Iso P) :
+    (e * e').baseChange S = e.baseChange S * e'.baseChange S :=
+  baseChange_trans S e' e
+
+@[simp]
+theorem baseChange_inv (e : P.Iso P) : e⁻¹.baseChange S = (e.baseChange S)⁻¹ :=
+  baseChange_symm S e
+
+end Iso
+
 /-- Extension of scalars of a periodic system along the identity of `R` does not change it. -/
 noncomputable def baseChangeSelfIso : (P.baseChange R).Iso P where
   -- The representation `(P.baseChange R).rep Λ` is `(P.rep Λ).baseChange R` by definition
@@ -583,15 +774,22 @@ theorem baseChangeSelfIso_equiv_tmul (Λ : D.Lattice) (r : R) (m : P.obj Λ) :
   -- The component is `Representation.baseChangeSelfEquiv` by definition, here and below.
   (P.rep Λ).baseChangeSelfEquiv_tmul r m
 
+@[simp]
+theorem baseChangeSelfIso_equiv_toBaseChange (Λ : D.Lattice) (m : P.obj Λ) :
+    P.baseChangeSelfIso.equiv Λ (P.toBaseChange R Λ m) = m := by
+  rw [toBaseChange_apply, baseChangeSelfIso_equiv_tmul, one_smul]
+
 /-- The inverse of the isomorphism `R ⊗ M_Λ ≃ M_Λ` is `m ↦ 1 ⊗ m`. -/
 @[simp]
 theorem baseChangeSelfIso_equiv_symm_apply (Λ : D.Lattice) (m : P.obj Λ) :
-    (P.baseChangeSelfIso.equiv Λ).symm m = 1 ⊗ₜ[R] m :=
-  (P.rep Λ).baseChangeSelfEquiv_symm_apply m
+    (P.baseChangeSelfIso.equiv Λ).symm m = P.toBaseChange R Λ m :=
+  ((P.rep Λ).baseChangeSelfEquiv_symm_apply m).trans (P.toBaseChange_apply R Λ m).symm
 
 /-- Extension of scalars of a periodic system in two steps `R → S → T` is extension of scalars along
 the composite. -/
-@[expose, simps]
+-- The equation for the components is not a simp lemma: it replaces them by equivalences of
+-- representations, to which the lemmas about `toBaseChange` do not apply.
+@[expose, simps -isSimp]
 noncomputable def baseChangeTowerIso (T : Type*) [CommRing T] [Algebra O T] [Algebra R T]
     [Algebra S T] [IsScalarTower O R T] [IsScalarTower O S T] [IsScalarTower R S T] :
     ((P.baseChange S).baseChange T).Iso (P.baseChange T) where
@@ -605,6 +803,22 @@ noncomputable def baseChangeTowerIso (T : Type*) [CommRing T] [Algebra O T] [Alg
         (Representation.baseChangeTowerEquiv (P.rep Λ)).toLinearMap) <| by
     ext m
     simp
+
+/-- The isomorphism `T ⊗ (S ⊗ M_Λ) ≃ T ⊗ M_Λ` is `t ⊗ (s ⊗ m) ↦ s t ⊗ m`. -/
+@[simp]
+theorem baseChangeTowerIso_equiv_tmul (T : Type*) [CommRing T] [Algebra O T] [Algebra R T]
+    [Algebra S T] [IsScalarTower O R T] [IsScalarTower O S T] [IsScalarTower R S T]
+    (Λ : D.Lattice) (t : T) (s : S) (m : P.obj Λ) :
+    (P.baseChangeTowerIso S T).equiv Λ (t ⊗ₜ[S] (s ⊗ₜ[R] m)) = (s • t) ⊗ₜ[R] m :=
+  -- The component is `Representation.baseChangeTowerEquiv` by definition, here and below.
+  Representation.baseChangeTowerEquiv_tmul ..
+
+@[simp]
+theorem baseChangeTowerIso_equiv_symm_tmul (T : Type*) [CommRing T] [Algebra O T] [Algebra R T]
+    [Algebra S T] [IsScalarTower O R T] [IsScalarTower O S T] [IsScalarTower R S T]
+    (Λ : D.Lattice) (t : T) (m : P.obj Λ) :
+    ((P.baseChangeTowerIso S T).equiv Λ).symm (t ⊗ₜ[R] m) = t ⊗ₜ[S] (1 ⊗ₜ[R] m) :=
+  Representation.baseChangeTowerEquiv_symm_tmul ..
 
 -- By `baseChange_rep` the identity is an equivalence from `(P.baseChange S).rep Λ` to
 -- `(P.rep Λ).baseChange S`. The two vectors in the square below therefore live in modules which

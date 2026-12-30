@@ -13,7 +13,9 @@ import TauCeti.CategoryTheory.Abelian.Projective.SimpleHead
 
 At any label satisfying `i ≤ i`, the action of endomorphisms of the standard module on its
 simple head gives a surjective ring homomorphism whose kernel consists of the nonunits.
-For a finite-length standard the action is faithful exactly when the head has multiplicity one.
+The action is faithful exactly when the standard has division endomorphisms. In this case
+it identifies the two endomorphism spaces over any commutative base. For a finite-length
+standard, faithfulness is equivalent to multiplicity one of the head.
 
 The family predicate `HasDivisionStandardEnds` expresses the endomorphism condition for
 quasiheredity independently of any flag condition or splitting hypothesis. The family
@@ -99,15 +101,12 @@ theorem standardHeadEndHom_eq_zero_iff (f : End (standardQuotient D.P i)) :
 
 section Multiplicity
 
-variable [IsNoetherian R (standardQuotient D.P i)] [IsArtinian R (standardQuotient D.P i)]
-
-/-- For a finite-length standard, the action on the head is faithful precisely when the
-head occurs only once as a composition factor. -/
-theorem standardHeadEndHom_injective_iff :
+/-- The action on the simple head is faithful exactly when every nonzero
+endomorphism of the standard is invertible. No finiteness assumption is needed. -/
+theorem standardHeadEndHom_injective_iff_forall_isIso_of_ne_zero :
     Function.Injective (standardHeadEndHom D i hi) ↔
-      jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) = 1 := by
-  rw [injective_iff_map_eq_zero,
-    ← forall_isIso_of_ne_zero_iff_jordanHolderMultiplicity_eq_one D i hi]
+      ∀ f : standardQuotient D.P i ⟶ standardQuotient D.P i, f ≠ 0 → IsIso f := by
+  rw [injective_iff_map_eq_zero]
   constructor
   · intro h f hf
     by_contra hn
@@ -120,27 +119,57 @@ theorem standardHeadEndHom_injective_iff :
     exact (standardHeadEndHom_eq_zero_iff D i hi f).1 hf
       ((isUnit_iff_isIso f).2 (h f.asHom hne))
 
-/-- For a finite-length standard whose simple head occurs with multiplicity one, the standard
-and its head have canonically isomorphic endomorphism rings. -/
-noncomputable def standardHeadEndEquiv
-    (h : jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) = 1) :
-    End (standardQuotient D.P i) ≃+* End (D.L i) :=
-  have hi := le_of_jordanHolderMultiplicity_standardQuotient_ne_zero D i (j := i)
-    (h.trans_ne one_ne_zero)
-  RingEquiv.ofBijective (standardHeadEndHom D i hi)
-    ⟨(standardHeadEndHom_injective_iff D i hi).2 h, standardHeadEndHom_surjective D i hi⟩
-
-/-- The canonical isomorphism acts by the homomorphism induced on heads. -/
-@[simp]
-theorem standardHeadEndEquiv_apply
-    (h : jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) = 1)
-    (f : End (standardQuotient D.P i)) :
-    standardHeadEndEquiv D i h f =
-      standardHeadEndHom D i
-        (le_of_jordanHolderMultiplicity_standardQuotient_ne_zero D i (h.trans_ne one_ne_zero)) f :=
-  (rfl)
+/-- For a finite-length standard, the action on the head is faithful precisely when the
+head occurs only once as a composition factor. -/
+theorem standardHeadEndHom_injective_iff
+    [IsNoetherian R (standardQuotient D.P i)] [IsArtinian R (standardQuotient D.P i)] :
+    Function.Injective (standardHeadEndHom D i hi) ↔
+      jordanHolderMultiplicity R (standardQuotient D.P i) (D.L i) = 1 :=
+  (standardHeadEndHom_injective_iff_forall_isIso_of_ne_zero D i hi).trans
+    (forall_isIso_of_ne_zero_iff_jordanHolderMultiplicity_eq_one D i hi)
 
 end Multiplicity
+
+section Division
+
+variable (hd : ∀ f : standardQuotient D.P i ⟶ standardQuotient D.P i, f ≠ 0 → IsIso f)
+
+/-- With division endomorphisms the standard and its simple head have
+canonically isomorphic endomorphism rings. -/
+noncomputable def standardHeadEndEquiv : End (standardQuotient D.P i) ≃+* End (D.L i) :=
+  RingEquiv.ofBijective (standardHeadEndHom D i hi)
+    ⟨(standardHeadEndHom_injective_iff_forall_isIso_of_ne_zero D i hi).2 hd,
+      standardHeadEndHom_surjective D i hi⟩
+
+@[simp]
+theorem standardHeadEndEquiv_apply (f : End (standardQuotient D.P i)) :
+    standardHeadEndEquiv D i hi hd f = standardHeadEndHom D i hi f :=
+  (rfl)
+
+open scoped ModuleCat.Algebra
+
+variable (S : Type*) [CommSemiring S] [Algebra S R]
+
+/-- The action on the simple head of a standard with division endomorphisms
+identifies the two endomorphism spaces over the base. -/
+noncomputable def standardHeadEndLinearEquiv :
+    Module.End R (standardQuotient D.P i) ≃ₗ[S] Module.End R (D.L i) := by
+  let e (M : ModuleCat.{v} R) : End M ≃ₗ[S] Module.End R M :=
+    End.linearEquiv.trans ModuleCat.homLinearEquiv
+  refine (e _).symm.trans (LinearEquiv.trans
+    ((standardHeadEndEquiv D i hi hd).toAddEquiv.toLinearEquiv ?_) (e _))
+  intro r f
+  apply End.ext
+  apply (cancel_epi (standardHead D i hi)).mp
+  simp
+
+@[simp]
+theorem standardHeadEndLinearEquiv_apply (f : Module.End R (standardQuotient D.P i)) :
+    standardHeadEndLinearEquiv D i hi hd S f =
+      (standardHeadEndHom D i hi (End.of (ModuleCat.ofHom f))).asHom.hom :=
+  (rfl)
+
+end Division
 
 /-- For finite-length standards the division condition amounts to ones on the diagonal
 of the composition multiplicity matrix. Either condition forces reflexivity, since a

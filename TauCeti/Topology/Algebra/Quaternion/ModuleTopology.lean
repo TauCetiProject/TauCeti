@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Quaternion.Map
+public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Topology.Algebra.Group.Units.Embedding
+import TauCeti.Topology.Algebra.QuadraticForm.Continuity
+
+/-!
+# The module topology on quaternion algebras
+
+For a topological commutative ring `R`, equip `Q = ℍ[R,a,b,c]` with the module topology.
+Scalars embed topologically in `Q`, and coefficient change inherits continuity, openness
+and the embedding property from the map of scalars.
+
+The unit-group topology records both a quaternion and its inverse. With this topology,
+the reduced norm is continuous on units, and continuous homomorphisms of coefficient rings
+induce continuous maps on quaternion units. The inclusion `Qˣ → Q` is
+a topological embedding exactly when `Rˣ → R` is one. Thus one can use the subspace topology
+over a topological field by `Units.isEmbedding_val₀`. Over the finite adeles of a number
+field, `IsDedekindDomain.FiniteAdeleRing.not_isEmbedding_val` rules this out.
+
+The results apply to any topology on `Q` satisfying `IsModuleTopology R Q`. The usual topology
+on the real Hamilton quaternions `ℍ[ℝ]` satisfies this condition by
+`isModuleTopologyOfFiniteDimensional`.
+-/
+
+public section
+
+open scoped Quaternion
+open Topology
+
+namespace QuaternionAlgebra
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
+  (a b c : R) [TopologicalSpace ℍ[R,a,b,c]] [IsModuleTopology R ℍ[R,a,b,c]]
+
+/-- Quaternion coordinates identify the module topology with the product topology. -/
+theorem isHomeomorph_equivTuple : IsHomeomorph (equivTuple a b c) := by
+  simpa only [LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology, coe_linearEquivTuple]
+    using (linearEquivTuple a b c).toContinuousLinearEquivOfIsModuleTopology.isHomeomorph
+
+/-- The scalar inclusion is a topological embedding for the module topology. -/
+@[fun_prop]
+theorem isEmbedding_algebraMap : IsEmbedding (algebraMap R ℍ[R,a,b,c]) := by
+  exact Function.LeftInverse.isEmbedding (g := algebraMap R ℍ[R,a,b,c])
+    (f := reₗ a b c) (fun r ↦ by simp [algebraMap_eq])
+    (IsModuleTopology.continuous_of_linearMap _) (continuous_algebraMap ..)
+
+/-- Over a Hausdorff base the scalar quaternions form a closed copy of the base ring. -/
+@[fun_prop]
+theorem isClosedEmbedding_algebraMap [T2Space R] :
+    IsClosedEmbedding (algebraMap R ℍ[R,a,b,c]) := by
+  have := TauCeti.ModuleTopology.t2Space (basisOneIJK a b c)
+  exact Function.LeftInverse.isClosedEmbedding (g := algebraMap R ℍ[R,a,b,c])
+    (f := reₗ a b c) (fun r ↦ by simp [algebraMap_eq])
+    (IsModuleTopology.continuous_of_linearMap _) (continuous_algebraMap ..)
+
+/-- Quaternion conjugation is continuous for the module topology. -/
+instance : ContinuousStar ℍ[R,a,b,c] where
+  continuous_star := by
+    have := IsModuleTopology.toContinuousAdd R ℍ[R,a,b,c]
+    exact IsModuleTopology.continuous_of_linearMap
+      (R := R) (A := ℍ[R,a,b,c]) (B := ℍ[R,a,b,c])
+      { toFun := star, map_add' := star_add, map_smul' := star_smul }
+
+/-- The reduced norm is continuous on units with their unit-group topologies. -/
+@[fun_prop]
+theorem continuous_units_map_normFormMonoidHom :
+    Continuous (Units.map (normFormMonoidHom a b c)) := by
+  apply Units.continuous_map
+  exact (normForm a b c).continuous.congr fun x ↦ (normFormMonoidHom_apply a b c x).symm
+
+/-- The quaternion units carry the subspace topology if and only if the scalar units do. -/
+@[simp]
+theorem isEmbedding_units_val_iff :
+    IsEmbedding (Units.val : ℍ[R,a,b,c]ˣ → ℍ[R,a,b,c]) ↔ IsEmbedding (Units.val : Rˣ → R) := by
+  constructor
+  · -- The scalar embedding induces an embedding on units for the unit-group topologies.
+    intro h
+    have he : IsEmbedding (algebraMap R ℍ[R,a,b,c]).toMonoidHom :=
+      isEmbedding_algebraMap a b c
+    apply he.of_comp_iff.mp
+    simpa only [Function.comp_def, Units.coe_map] using h.comp he.units_map
+  · intro h
+    rw [Units.isEmbedding_val_iff_continuousOn_inverse] at h ⊢
+    have hinv := h.comp (normForm a b c).continuous.continuousOn
+      (s := {x | IsUnit x}) (fun x hx ↦ (isUnit_iff_normForm_isUnit a b c x).mp hx)
+    exact (hinv.smul continuousOn_star).congr fun x _ ↦ ringInverse_eq_smul_star a b c x
+
+end QuaternionAlgebra
+
+namespace TauCeti.QuaternionAlgebra
+
+open _root_.QuaternionAlgebra
+
+variable {R S : Type*} [CommRing R] [CommRing S]
+  [TopologicalSpace R] [TopologicalSpace S]
+  (a b c : R) {a' b' c' : S} [TopologicalSpace ℍ[R,a,b,c]] [IsModuleTopology R ℍ[R,a,b,c]]
+  [TopologicalSpace ℍ[S,a',b',c']]
+  (f : R →+* S) (ha : f a = a') (hb : f b = b') (hc : f c = c')
+
+section
+variable [ContinuousAdd ℍ[S,a',b',c']] [ContinuousSMul S ℍ[S,a',b',c']]
+
+/-- Continuous coefficient maps give continuous ring maps on quaternion algebras. -/
+@[fun_prop]
+theorem continuous_map (hf : Continuous f) : Continuous (map a b c f ha hb hc) :=
+  IsModuleTopology.continuous_of_linearMapₛₗ hf
+    { (map a b c f ha hb hc).toAddMonoidHom with map_smul' := map_smulₛₗ a b c f ha hb hc }
+
+/-- A continuous coefficient change also acts continuously on quaternion units. -/
+@[fun_prop]
+theorem continuous_units_map (hf : Continuous f) :
+    Continuous (Units.map (map a b c f ha hb hc).toMonoidHom) :=
+  Units.continuous_map (continuous_map a b c f ha hb hc hf)
+
+end
+
+variable [IsTopologicalRing R] [IsTopologicalRing S] [IsModuleTopology S ℍ[S,a',b',c']]
+
+/-- A topological embedding of coefficient rings induces one of quaternion algebras. -/
+@[fun_prop]
+theorem isEmbedding_map (hf : IsEmbedding f) : IsEmbedding (map a b c f ha hb hc) := by
+  rw [map_eq_comp_piMap]
+  exact ((Equiv.isHomeomorph_symm_iff _).mpr (isHomeomorph_equivTuple a' b' c')).isEmbedding.comp
+    ((IsEmbedding.piMap fun _ ↦ hf).comp (isHomeomorph_equivTuple a b c).isEmbedding)
+
+/-- An open homomorphism of coefficient rings induces an open map of quaternion algebras. -/
+theorem isOpenMap_map (hf : IsOpenMap f) : IsOpenMap (map a b c f ha hb hc) := by
+  rw [map_eq_comp_piMap]
+  exact ((Equiv.isHomeomorph_symm_iff _).mpr (isHomeomorph_equivTuple a' b' c')).isOpenMap.comp
+    ((IsOpenMap.piMap (fun _ ↦ hf) (by simp)).comp (isHomeomorph_equivTuple a b c).isOpenMap)
+
+/-- A homeomorphism of coefficient rings induces one of quaternion algebras. -/
+theorem isHomeomorph_map (hf : IsHomeomorph f) : IsHomeomorph (map a b c f ha hb hc) :=
+  isHomeomorph_iff_isEmbedding_surjective.mpr
+    ⟨isEmbedding_map a b c f ha hb hc hf.isEmbedding,
+      (map_surjective_iff a b c f ha hb hc).mpr hf.surjective⟩
+
+end TauCeti.QuaternionAlgebra
