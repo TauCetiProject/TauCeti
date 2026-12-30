@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.PadicTest.PrimitiveMap
+public import TauCeti.RingTheory.Perfectoid.PadicTest.Primitive.Map
 public import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 public import TauCeti.Algebra.Category.CommAlgCat.LocallyConstant
+public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.RingTheory.Perfect.TensorProduct
+import TauCeti.Topology.LocallyConstant.CharP
 
 /-!
 # The primitive map of coefficient algebras
@@ -20,6 +23,9 @@ functions on the spectrum of its generic ring (`CommRingCat.locallyConstantSpecA
 to `PreTilt R p`, and its target is the tilt functor.
 
 * `TauCeti.PadicTest.tiltLocallyConstant`: the `𝔽_p`-valued functions extended to the base tilt.
+  Its values are perfect and flat over the base tilt
+  (`TauCeti.PadicTest.perfectRing_tiltLocallyConstant`,
+  `TauCeti.PadicTest.flat_tiltLocallyConstant`).
 * `TauCeti.PadicTest.primitiveAlgebraMap`: the natural primitive map to the tilt.
 * `TauCeti.PadicTest.primitiveAlgebraMap_app_hom`: its components are the primitive maps.
 
@@ -36,6 +42,7 @@ public section
 universe u
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti.PadicTest
 
@@ -48,6 +55,18 @@ noncomputable abbrev tiltLocallyConstant :
     TestRingCat.{u} ⥤ CommAlgCat.{u} (PreTilt R p) :=
   CommRingCat.isTestRing.ι ⋙ CommRingCat.locallyConstantSpecAlgebra.{0, u} (ZMod p) ⋙
     CommAlgCat.extendScalars (ZMod p) (PreTilt R p)
+
+/-- The ring `R♭ ⊗ LC(Spec A, 𝔽_p)` is perfect. -/
+instance perfectRing_tiltLocallyConstant (A : TestRingCat.{u}) :
+    PerfectRing ((tiltLocallyConstant (p := p) (R := R)).obj A) p :=
+  inferInstanceAs (PerfectRing
+    (PreTilt R p ⊗[ZMod p] LocallyConstant (PrimeSpectrum A.obj) (ZMod p)) p)
+
+/-- The algebra `R♭ ⊗ LC(Spec A, 𝔽_p)` is flat over `R♭`. -/
+instance flat_tiltLocallyConstant (A : TestRingCat.{u}) :
+    Module.Flat (PreTilt R p) ((tiltLocallyConstant (p := p) (R := R)).obj A) :=
+  inferInstanceAs (Module.Flat (PreTilt R p)
+    (PreTilt R p ⊗[ZMod p] LocallyConstant (PrimeSpectrum A.obj) (ZMod p)))
 
 /-- The primitive map from the `𝔽_p`-valued locally constant functions on the generic test,
 extended to `PreTilt R p`, to the tilt of the test. -/

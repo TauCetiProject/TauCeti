@@ -40,13 +40,13 @@ theorem derivedComplete_derivedLimit {I : Ideal R} (M : DerivedCategory (ModuleT
     (h : ∀ n : ℕ, derivedComplete I
       (((evaluation ℕᵒᵖ (ModuleCat.{u} R)).obj (op n)).mapDerivedCategory.obj M)) :
     derivedComplete I ((derivedLimit R).obj M) :=
-  (derivedComplete I).derivedLimit M h
+  (derivedComplete I).prop_derivedLimit M h
 
 /-- If every stage is derived complete at the submonoid `S`, so is the derived limit. -/
 theorem derivedCompleteAt_derivedLimit {S : Submonoid R} (M : DerivedCategory (ModuleTower.{u} R))
     (h : ∀ n : ℕ, derivedCompleteAt S
       (((evaluation ℕᵒᵖ (ModuleCat.{u} R)).obj (op n)).mapDerivedCategory.obj M)) :
     derivedCompleteAt S ((derivedLimit R).obj M) :=
-  (derivedCompleteAt S).derivedLimit M h
+  (derivedCompleteAt S).prop_derivedLimit M h
 
 end DerivedCategory

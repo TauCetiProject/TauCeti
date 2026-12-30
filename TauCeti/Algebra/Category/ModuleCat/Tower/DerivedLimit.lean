@@ -12,8 +12,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Tower.Product
 public import TauCeti.Algebra.Homology.DerivedCategory.MappingCone
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCocone.Basic
 public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
-import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.Algebra.Category.ModuleCat.Products
+import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Homology.DerivedCategory.Product
 
 /-!
@@ -85,8 +85,8 @@ with localization.
   `K` is `K`; its levels are identified with `K` by `TauCeti.ModuleTower.constComplexEvalIso`.
 * `TauCeti.ModuleTower.constDerivedLimitIso`: the derived limit of the constant tower on an object
   `M` of `D(R)` is `M`.
-* `CategoryTheory.ObjectProperty.derivedLimit`: a triangulated property closed under isomorphisms
-  and countable products passes from all stages of a tower to its derived limit.
+* `CategoryTheory.ObjectProperty.prop_derivedLimit`: a triangulated property closed under
+  isomorphisms and countable products passes from all stages of a tower to its derived limit.
 
 ## References
 
@@ -629,7 +629,7 @@ open CategoryTheory CategoryTheory.Limits DerivedCategory Opposite TauCeti TauCe
 
 /-- A triangulated property closed under isomorphisms and countable products holds for the
 derived limit of any tower whose stages have the property. -/
-theorem CategoryTheory.ObjectProperty.derivedLimit {R : Type u} [Ring R]
+theorem CategoryTheory.ObjectProperty.prop_derivedLimit {R : Type u} [Ring R]
     [HasDerivedCategory.{w} (ModuleTower.{v} R)] [HasDerivedCategory.{w'} (ModuleCat.{v} R)]
     (P : ObjectProperty (DerivedCategory (ModuleCat.{v} R))) [P.IsTriangulated]
     [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderLimitsOfShape (Discrete ℕ)]
@@ -645,10 +645,6 @@ theorem CategoryTheory.ObjectProperty.derivedLimit {R : Type u} [Ring R]
   have hc : IsLimit c := HomologicalComplex.isLimitOfEval _ c fun i ↦
     (Fan.isLimitMapConeEquiv (HomologicalComplex.eval _ _ i) _ c).symm <|
       ModuleCat.productConeIsLimit (fun n : ℕ ↦ (K.X i).obj (op n))
-  -- The ring and its modules may lie in different universes.
-  have := (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).preservesFiniteColimits_of_preservesHomology
-  have : HasExactLimitsOfShape (Discrete ℕ) (ModuleCat.{v} R) :=
-    HasExactLimitsOfShape.domain_of_functor _ (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})
   have hp : P (Q.obj ((productComplexFunctor R).obj K)) := by
     refine P.prop_of_isLimit (isLimitOfPreserves Q hc) ?_
     intro ⟨n⟩

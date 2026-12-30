@@ -5,24 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
+public import Mathlib.Algebra.Homology.QuasiIso
+public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.Algebra.Homology.HomologicalComplex.Replacement
+import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 
 /-!
-# Projective replacements of complexes with terms of bounded projective dimension
+# Projective replacements of complexes
 
-In an abelian category with enough projectives, every complex whose terms have projective
-dimension `< d` receives a quasi-isomorphism from a complex with projective terms
-(`HomologicalComplex.exists_quasiIso_of_hasProjectiveDimensionLT`). The complexes may have any
-shape in which every index is both the source and the target of a relation, so they may be
-unbounded in both directions or cyclic; no bound on the complex itself is needed.
-
-The replacement is built by induction on the bound on the projective dimension of the terms.
-Cover `X` by a degreewise epimorphism `π : Q ⟶ X` from a complex `Q` with projective terms
-(`HomologicalComplex.exists_projective_contractible_epi_f`). The terms of its kernel `N` are
-syzygies of those of `X`, so by induction there is a quasi-isomorphism `q : P ⟶ N` from a complex
-`P` of projectives. The mapping cone of `P ⟶ N ⟶ Q` again has projective terms, and maps to `X`
-by a quasi-isomorphism: it factors through the mapping cone of `N ⟶ Q`, which computes the
-cokernel `X` of `N ⟶ Q` (`CategoryTheory.ShortComplex.ShortExact.quasiIso_homotopyCofiberDesc`).
+In an abelian category with enough projectives, every complex whose terms have projective dimension
+`< d` receives a quasi-isomorphism from a complex with projective terms
+(`HomologicalComplex.exists_quasiIso_of_hasProjectiveDimensionLT`). This is the replacement by
+syzygies `HomologicalComplex.exists_quasiIso_of_syzygies` for the classes of objects of projective
+dimension `≤ n`. The complexes may have any shape in which every index is both the source and the
+target of a relation, so they may be unbounded in both directions or cyclic; no bound on the complex
+itself is needed.
 
 ## Main results
 
@@ -43,53 +40,30 @@ namespace HomologicalComplex
 
 open CategoryTheory CategoryTheory.Limits
 
-variable {C : Type u} [Category.{v} C] [Abelian C] [EnoughProjectives C] {ι : Type*}
-  {c : ComplexShape ι}
-
-/-- The induction on the bound on the projective dimension of the terms. -/
-private lemma exists_quasiIso_of_hasProjectiveDimensionLT_succ (hc : ∀ i, ∃ j, c.Rel i j)
-    (hc' : ∀ j, ∃ i, c.Rel i j) (m : ℕ) :
-    ∀ X : HomologicalComplex C c, (∀ i, HasProjectiveDimensionLT (X.X i) (m + 1)) →
-      ∃ (P : HomologicalComplex C c) (_ : ∀ i, Projective (P.X i)) (π : P ⟶ X),
-        QuasiIso π := by
-  classical
-  induction m with
-  | zero =>
-    intro X hX
-    exact ⟨X, fun i ↦ projective_iff_hasProjectiveDimensionLT_one.mpr (hX i), 𝟙 X,
-      inferInstance⟩
-  | succ m ih =>
-    intro X hX
-    obtain ⟨Q, π, hQ, _, -⟩ := X.exists_projective_contractible_epi_f hc hc'
-    have : Epi π := epi_of_epi_f π inferInstance
-    -- The short exact sequence `0 ⟶ ker π ⟶ Q ⟶ X ⟶ 0`.
-    have hS : (ShortComplex.mk (kernel.ι π) π (kernel.condition π)).ShortExact :=
-      { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel π) }
-    have hN (i : ι) : HasProjectiveDimensionLT ((kernel π).X i) (m + 1) :=
-      have := hQ i
-      ((shortExact_iff_degreewise_shortExact _).1 hS i).hasProjectiveDimensionLT_X₁ (m + 1)
-        (hasProjectiveDimensionLT_of_ge (Q.X i) 1 (m + 1) (by lia)) (hX i)
-    obtain ⟨P, _, q, _⟩ := ih (kernel π) hN
-    let α : Arrow.mk (q ≫ kernel.ι π) ⟶ Arrow.mk (kernel.ι π) := Arrow.homMk q (𝟙 Q) (by simp)
-    have : QuasiIso α.left := by dsimp [α]; infer_instance
-    have : QuasiIso α.right := by dsimp [α]; infer_instance
-    have := homotopyCofiber.quasiIso_mapArrowHom _ _ hc' α
-    have := hS.quasiIso_homotopyCofiberDesc hc'
-    refine ⟨homotopyCofiber (q ≫ kernel.ι π), fun i ↦ ?_,
-      homotopyCofiber.mapArrowHom _ _ hc' α ≫
-        homotopyCofiber.desc (kernel.ι π) π (Homotopy.ofEq (kernel.condition π)), inferInstance⟩
-    obtain ⟨j, hij⟩ := hc i
-    exact Projective.of_iso (homotopyCofiber.XIsoBiprod (q ≫ kernel.ι π) i j hij).symm
-      inferInstance
+variable {C : Type u} [Category.{v} C] [Abelian C] {ι : Type*} {c : ComplexShape ι}
 
 /-- In an abelian category with enough projectives, a complex whose terms all have projective
 dimension `< d` receives a quasi-isomorphism from a complex with projective terms. Every index of
 the shape must be both the source and the target of a relation. -/
-theorem exists_quasiIso_of_hasProjectiveDimensionLT (hc : ∀ i, ∃ j, c.Rel i j)
-    (hc' : ∀ j, ∃ i, c.Rel i j) (X : HomologicalComplex C c) (d : ℕ)
+theorem exists_quasiIso_of_hasProjectiveDimensionLT [EnoughProjectives C]
+    (hc : ∀ i, ∃ j, c.Rel i j) (hc' : ∀ j, ∃ i, c.Rel i j) (X : HomologicalComplex C c) (d : ℕ)
     (hd : ∀ i, HasProjectiveDimensionLT (X.X i) d) :
-    ∃ (P : HomologicalComplex C c) (_ : ∀ i, Projective (P.X i)) (π : P ⟶ X), QuasiIso π :=
-  exists_quasiIso_of_hasProjectiveDimensionLT_succ hc hc' d X
+    ∃ (P : HomologicalComplex C c) (_ : ∀ i, Projective (P.X i)) (π : P ⟶ X), QuasiIso π := by
+  let D (n : ℕ) : ObjectProperty C := fun Y ↦ HasProjectiveDimensionLT Y (n + 1)
+  have hD : D 0 = isProjective C := by
+    ext Y
+    exact projective_iff_hasProjectiveDimensionLT_one.symm
+  have : (D 0).IsClosedUnderIsomorphisms := hD ▸ inferInstance
+  have : (D 0).IsClosedUnderBinaryProducts := hD ▸ inferInstance
+  have : (D 0).ContainsZero := hD ▸ inferInstance
+  obtain ⟨P, π, hP, hπ, -⟩ := X.exists_quasiIso_of_syzygies hc hc' D
+    (fun n Y _ ↦ ⟨_, Projective.π Y, hD ▸ Projective.projective_over Y, inferInstance⟩)
+    (fun n S hS h₂ h₃ ↦
+      -- by definition of `D`, the hypothesis `h₂` bounds the projective dimension of `S.X₂`
+      have : HasProjectiveDimensionLT S.X₂ 1 := h₂
+      hS.hasProjectiveDimensionLT_X₁ (n + 1) (hasProjectiveDimensionLT_of_ge _ 1 (n + 1) (by lia))
+        h₃) d
     fun i ↦ hasProjectiveDimensionLT_of_ge _ d (d + 1) (by lia)
+  exact ⟨P, fun i ↦ hD.le _ (hP i), π, hπ⟩
 
 end HomologicalComplex
