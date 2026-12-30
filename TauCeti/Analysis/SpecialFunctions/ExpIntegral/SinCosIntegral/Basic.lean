@@ -795,11 +795,7 @@ theorem coshIntegral_neg_eq_add_pi_mul_I {z : ℂ} (hz : z.im < 0 ∨ z.im = 0 �
 the closed right half-plane without `0`. -/
 theorem coshIntegral_eq_cosIntegral_I_mul {z : ℂ} (hz : z ≠ 0) (harg : arg z ≤ π / 2) :
     coshIntegral z = cosIntegral (I * z) - π / 2 * I := by
-  have hlog : log (I * z) = log z + π / 2 * I := by
-    rw [Complex.log_mul I_ne_zero hz ⟨by rw [arg_I]; linarith [neg_pi_lt_arg z],
-      by rw [arg_I]; linarith⟩, log_I]
-    ring
-  rw [coshIntegral_eq_cosIntegralCin, cosIntegral_def, hlog]
+  rw [coshIntegral_eq_cosIntegralCin, cosIntegral_def, log_I_mul hz harg]
   ring
 
 /-! ### The exponential integral forms on the right half-plane and `slitPlane`; `Ci(x) → 0` -/
@@ -811,7 +807,7 @@ private theorem expIntegralE_one_I_mul {z : ℂ} (hz : 0 < z.re) :
   have hz0 : z ≠ 0 := fun h ↦ hz.ne' (by rw [h, zero_re])
   have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hz))
   rw [expIntegralE_one (mem_slitPlane_iff.2 (Or.inr (by simp [hz.ne']))),
-    Complex.log_mul I_ne_zero hz0 ⟨by linarith [arg_I, Real.pi_pos], by linarith [arg_I]⟩, log_I]
+    log_I_mul hz0 harg.2.le]
   ring
 
 /-- DLMF 6.2.4 at `−iz` for `Re z > 0`: `E₁(−iz) = Ein(−iz) − ln z + πi/2 − γ`. -/
@@ -821,8 +817,7 @@ private theorem expIntegralE_one_neg_I_mul {z : ℂ} (hz : 0 < z.re) :
   have hz0 : z ≠ 0 := fun h ↦ hz.ne' (by rw [h, zero_re])
   have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hz))
   rw [expIntegralE_one (mem_slitPlane_iff.2 (Or.inr (by simp [hz.ne']))),
-    Complex.log_mul (neg_ne_zero.2 I_ne_zero) hz0 ⟨by linarith [arg_neg_I],
-      by linarith [arg_neg_I, Real.pi_pos]⟩, log_neg_I]
+    log_neg_I_mul hz0 harg.1]
   ring
 
 /-- **DLMF 6.5.5**: `Si(z) = (i/2)(E₁(−iz) − E₁(iz)) + π/2` for `Re z > 0`. -/

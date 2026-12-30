@@ -70,7 +70,11 @@ For a map `g` whose derivative is `L`-Lipschitz on the whole space the remainder
 globally, with an explicit constant: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b‖²`
 (`LipschitzWith.norm_add_sub_sub_fderiv_le`, the case `α = 1`, `s = univ`), and between two points
 of a convex set on which the derivative is `L`-Lipschitz the remainder is at most `L ‖y - x‖²`
-(`LipschitzOnWith.norm_sub_sub_fderiv_le`). More generally, if
+(`LipschitzOnWith.norm_sub_sub_fderiv_le`). If `g` moreover has compact support, the bound
+improves by the factor `1 / (1 + ‖a‖²)`, up to the constant
+(`HasCompactSupport.exists_norm_add_sub_sub_fderiv_le`): for large `a` both `g a` and `Dg(a)`
+vanish, and `g (a + b)` can be nonzero only if `b` is at least comparable to `a`. This decay
+compensates a quadratic growth in `a` of the squared increments. More generally, if
 `g` is differentiable on the closed ball of radius `‖b‖` about `a` and `‖Dg(a + w) - M‖ ≤ φ ‖w‖`
 for `‖w‖ ≤ ‖b‖`, with `M` continuous linear and `φ` monotone on `[0, ‖b‖]`, then
 `‖g (a + b) - g a - M b‖ ≤ ∫₀^‖b‖ φ` (`TauCeti.norm_add_sub_sub_le_integral`). The case
@@ -378,6 +382,54 @@ theorem LipschitzWith.norm_add_sub_sub_fderiv_le (hL : LipschitzWith L (fderiv �
     ‖g (a + b) - g a - fderiv ℝ g a b‖ ≤ L * ‖b‖ * ‖b‖ := by
   simpa [sq, mul_assoc] using (hL.lipschitzOnWith (s := univ)).norm_sub_sub_fderiv_le
     (fun y _ ↦ hg y) convex_univ (mem_univ a) (mem_univ (a + b))
+
+/-- The derivative of a compactly supported `C²` map is Lipschitz. -/
+theorem HasCompactSupport.exists_lipschitzWith_fderiv (hgc : HasCompactSupport g)
+    (hg : ContDiff ℝ 2 g) : ∃ L : ℝ≥0, LipschitzWith L (fderiv ℝ g) :=
+  ContDiff.lipschitzWith_of_hasCompactSupport (hgc.fderiv ℝ)
+    (hg.fderiv_right (m := 1) one_add_one_eq_two.le) one_ne_zero
+
+/-- **The Taylor remainder of a compactly supported map.** If `g` is differentiable with compact
+support and a Lipschitz derivative, then for some constant `C`, all points `x` and all increments
+`h`, `‖g (x + h) - g x - Dg(x) h‖ ≤ C ‖h‖² / (1 + ‖x‖²)`. -/
+theorem HasCompactSupport.exists_norm_add_sub_sub_fderiv_le (hgc : HasCompactSupport g)
+    (hg : Differentiable ℝ g) (hL : LipschitzWith L (fderiv ℝ g)) :
+    ∃ C, 0 ≤ C ∧ ∀ x h, ‖g (x + h) - g x - fderiv ℝ g x h‖ ≤ C * ‖h‖ ^ 2 / (1 + ‖x‖ ^ 2) := by
+  obtain ⟨M, hM⟩ := hgc.exists_bound_of_continuous hg.continuous
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
+  obtain ⟨R, hR, hsupp⟩ := hgc.isCompact.isBounded.subset_closedBall_lt 0 0
+  refine ⟨L * (1 + 4 * R ^ 2) + 8 * M + M * R⁻¹ ^ 2, by positivity, fun x h ↦ ?_⟩
+  rw [le_div_iff₀ (by positivity)]
+  rcases le_or_gt ‖x‖ (2 * R) with hx | hx
+  · -- Near the support the derivative is Lipschitz.
+    have h1 := hL.norm_add_sub_sub_fderiv_le hg x h
+    have h2 : ‖x‖ ^ 2 ≤ 4 * R ^ 2 := by nlinarith [norm_nonneg x]
+    calc ‖g (x + h) - g x - fderiv ℝ g x h‖ * (1 + ‖x‖ ^ 2)
+        ≤ (L * ‖h‖ * ‖h‖) * (1 + 4 * R ^ 2) := by gcongr
+      _ = L * (1 + 4 * R ^ 2) * ‖h‖ ^ 2 := by ring
+      _ ≤ _ := by gcongr; linarith [show 0 ≤ 8 * M + M * R⁻¹ ^ 2 by positivity]
+  · -- Away from it only `g (x + h)` can be nonzero, and only for `‖h‖ ≥ ‖x‖ / 2`.
+    have hxs : x ∉ tsupport g := fun hxs ↦ by
+      have := mem_closedBall_zero_iff.1 (hsupp hxs)
+      linarith
+    rw [image_eq_zero_of_notMem_tsupport hxs, fderiv_of_notMem_tsupport ℝ hxs]
+    by_cases hxh : g (x + h) = 0
+    · simp only [hxh, sub_zero, FunLike.coe_zero, Pi.zero_apply, norm_zero, zero_mul]
+      positivity
+    have h1 : ‖x + h‖ ≤ R := mem_closedBall_zero_iff.1 (hsupp (subset_tsupport g hxh))
+    have h2 : ‖x‖ ≤ 2 * ‖h‖ := by linarith [norm_sub_le_norm_add x h]
+    have h3 : 1 ≤ R⁻¹ ^ 2 * ‖h‖ ^ 2 := by
+      rw [← mul_pow]
+      exact one_le_pow₀ (by rw [inv_mul_eq_div, one_le_div hR]; linarith)
+    have h4 : ‖x‖ ^ 2 ≤ 8 * ‖h‖ ^ 2 := by nlinarith [norm_nonneg x]
+    simp only [sub_zero, FunLike.coe_zero, Pi.zero_apply]
+    calc ‖g (x + h)‖ * (1 + ‖x‖ ^ 2) ≤ M * (R⁻¹ ^ 2 * ‖h‖ ^ 2 + 8 * ‖h‖ ^ 2) := by
+          gcongr
+          exact hM _
+      _ = (8 * M + M * R⁻¹ ^ 2) * ‖h‖ ^ 2 := by ring
+      _ ≤ _ := by
+          gcongr
+          linarith [show 0 ≤ L * (1 + 4 * R ^ 2) by positivity]
 
 /-- **The remainder of an affine approximation under a modulus.** Let `f` be differentiable at
 every point of the closed ball of radius `‖v‖` about `ω`, let `L` be a continuous linear map with

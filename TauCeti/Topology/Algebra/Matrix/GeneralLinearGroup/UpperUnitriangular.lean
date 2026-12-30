@@ -6,21 +6,30 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Constructions
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.Topology.Instances.Matrix
 
 /-!
-# Upper-unitriangular matrices form a closed subgroup
+# The topology of the upper-unitriangular group
 
 Over a ring whose points are closed, upper-unitriangular matrices are a closed subset of the
 general linear group. Their diagonal entries equal one and their entries below the diagonal
 vanish. Continuity of ring operations is not required.
 In particular they form a locally compact group if the general linear group is locally compact.
 
+Over a commutative ring with separately continuous multiplication, conjugation by the powers of a
+diagonal matrix `diag(s i)` contracts each upper-unitriangular matrix to `1` when the ratios
+`s i / s j` for `i < j` are topologically nilpotent.
+
 ## Main results
 
 * `TauCeti.isClosed_upperUnitriangularGroup`: the closedness instance.
 * `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
+* `TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`: contraction by a
+  diagonal matrix.
 
 ## References
 
@@ -30,9 +39,11 @@ In particular they form a locally compact group if the general linear group is l
 
 public section
 
-open Matrix
+open Matrix Filter Topology
 
 namespace TauCeti
+
+section Closed
 
 variable (ι R : Type*) [Fintype ι] [LinearOrder ι] [Ring R] [TopologicalSpace R] [T1Space R]
 
@@ -55,6 +66,40 @@ instance isClosed_upperUnitriangularGroup :
 /-- The upper-unitriangular matrices are locally compact if the general linear group is. -/
 instance [LocallyCompactSpace (GL ι R)] : LocallyCompactSpace (upperUnitriangularGroup ι R) :=
   (isClosed_upperUnitriangularGroup ι R).isClosedEmbedding_subtypeVal.locallyCompactSpace
+
+end Closed
+
+/-- Let `s` be a tuple of units such that `s i / s j` is topologically nilpotent for all `i < j`.
+Then conjugation by the powers of the diagonal matrix with entries `s i` contracts each
+upper-unitriangular matrix to `1`. -/
+theorem tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup {ι R : Type*} [Fintype ι]
+    [LinearOrder ι] [CommRing R] [TopologicalSpace R] [SeparatelyContinuousMul R]
+    {s : ι → Rˣ} (hs : ∀ ⦃i j⦄, i < j → IsTopologicallyNilpotent ((s i * (s j)⁻¹ : Rˣ) : R))
+    {u : GL ι R} (hu : u ∈ upperUnitriangularGroup ι R) :
+    Tendsto (fun k : ℕ ↦ GeneralLinearGroup.diagonal s ^ k * u *
+      (GeneralLinearGroup.diagonal s ^ k)⁻¹) atTop (𝓝 1) := by
+  -- Entrywise convergence of the matrices. It applies to `u⁻¹` as well as to `u`.
+  have hval {u : GL ι R} (hu : u ∈ upperUnitriangularGroup ι R) :
+      Tendsto (fun k : ℕ ↦ ((GeneralLinearGroup.diagonal s ^ k * u *
+        (GeneralLinearGroup.diagonal s ^ k)⁻¹ : GL ι R) : Matrix ι ι R)) atTop (𝓝 1) := by
+    refine tendsto_iff_tendsto_apply.mpr fun i j ↦ ?_
+    have hentry (k : ℕ) : ((GeneralLinearGroup.diagonal s ^ k * u *
+        (GeneralLinearGroup.diagonal s ^ k)⁻¹ : GL ι R) : Matrix ι ι R) i j =
+        ((s i * (s j)⁻¹ : Rˣ) : R) ^ k * (u : Matrix ι ι R) i j := by
+      rw [← map_pow, diagGL_mul_mul_inv_apply]
+      simp only [Pi.pow_apply, ← inv_pow, Units.val_mul, Units.val_pow_eq_pow_val]
+      ring
+    obtain ⟨hlow, hdiag⟩ := (isUpperUnitriangular_def _).mp (UpperUnitriangularGroup.mem_iff.mp hu)
+    simp only [hentry]
+    rcases lt_trichotomy i j with hij | rfl | hji
+    · simpa [one_apply_ne hij.ne] using (hs hij).mul_const ((u : Matrix ι ι R) i j)
+    · simpa [hdiag] using tendsto_const_nhds
+    · simpa [hlow hji, one_apply_ne hji.ne'] using tendsto_const_nhds
+  rw [Units.isInducing_embedProduct.tendsto_nhds_iff]
+  -- By definition `Units.embedProduct` sends `x` to `(x, op x⁻¹)`, and `1` to `(1, op 1)`.
+  refine (hval hu).prodMk_nhds ((MulOpposite.continuous_op.tendsto 1).comp ?_)
+  refine (hval (inv_mem hu)).congr fun k ↦ congrArg Units.val ?_
+  group
 
 end TauCeti
 

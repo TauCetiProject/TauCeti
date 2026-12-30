@@ -159,13 +159,13 @@ noncomputable def restrictNormalContinuousMonoidHom : Gal(L/K) →ₜ* Gal(M/K) 
   continuous_toFun := InfiniteGalois.restrictNormalHom_continuous M
 
 @[simp]
-theorem coe_restrictNormalContinuousMonoidHom :
+theorem toMonoidHom_restrictNormalContinuousMonoidHom :
     (M.restrictNormalContinuousMonoidHom : Gal(L/K) →* Gal(M/K)) =
       AlgEquiv.restrictNormalHom M :=
   (rfl)
 
 @[simp]
-theorem coe_fn_restrictNormalContinuousMonoidHom :
+theorem coe_restrictNormalContinuousMonoidHom :
     ⇑M.restrictNormalContinuousMonoidHom = ⇑(AlgEquiv.restrictNormalHom M) :=
   (rfl)
 
@@ -182,7 +182,7 @@ theorem restrictNormalContinuousMonoidHom_apply (σ : Gal(L/K)) :
 /-- Automorphisms of a normal intermediate field extend across a normal ambient extension. -/
 theorem restrictNormalContinuousMonoidHom_surjective [Normal K L] :
     Function.Surjective M.restrictNormalContinuousMonoidHom := by
-  rw [M.coe_fn_restrictNormalContinuousMonoidHom]
+  rw [M.coe_restrictNormalContinuousMonoidHom]
   exact AlgEquiv.restrictNormalHom_surjective L
 
 end IntermediateField

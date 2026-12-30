@@ -94,13 +94,13 @@ theorem restrictionS_eq_one_iff {σ : Gal(Ω/K)} :
 
 /-- **Restriction to `G_{K,S}` is an open map.** -/
 theorem isOpenMap_restrictionS : IsOpenMap (restrictionS K Ω S) := by
-  rw [restrictionS, IntermediateField.coe_fn_restrictNormalContinuousMonoidHom]
+  rw [restrictionS, IntermediateField.coe_restrictNormalContinuousMonoidHom]
   exact isOpenMap_restrictNormalHom (maxUnramifiedOutside K Ω S)
 
 /-- **Restriction to `G_{K,S}` is a quotient map**: `G_{K,S}` carries the quotient topology of
 `Gal(Ω / K)`. -/
 theorem isQuotientMap_restrictionS : Topology.IsQuotientMap (restrictionS K Ω S) := by
-  rw [restrictionS, IntermediateField.coe_fn_restrictNormalContinuousMonoidHom]
+  rw [restrictionS, IntermediateField.coe_restrictNormalContinuousMonoidHom]
   exact isQuotientMap_restrictNormalHom (maxUnramifiedOutside K Ω S)
 
 variable {S}

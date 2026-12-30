@@ -100,6 +100,8 @@ manifolds (`TauCeti.isLocalDiffeomorph_ofFnNodup`) whose real differential is co
 * `TauCeti.isLocalDiffeomorph_ofFnNodup`: the quotient map `TauCeti.ofFnNodup` from tuples of
   distinct points to unordered tuples without repeated points is a smooth local diffeomorphism of
   the underlying real manifolds.
+* `TauCeti.mfderiv_ofFnNodup_apply`: the real differential of `TauCeti.ofFnNodup` is that of
+  `Sym.ofFn`.
 * `TauCeti.mfderiv_ofFnNodup_smul`: the real differential of `TauCeti.ofFnNodup` is complex linear.
 * `Sym.oneDiffeomorph`: the first symmetric power of a complex curve is biholomorphic to the curve.
 
@@ -494,7 +496,7 @@ theorem contMDiff_ofFnNodup :
 omit [IsManifold 𝓘(ℂ) 1 α] in
 /-- The real differential of `ofFnNodup` at a tuple of distinct points is the real differential
 of `Sym.ofFn` there. -/
-private theorem mfderiv_ofFnNodup_apply (p : injectiveTupleOpens α n)
+theorem mfderiv_ofFnNodup_apply (p : injectiveTupleOpens α n)
     (v : TangentSpace (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) p) :
     mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ) ofFnNodup p v =
       mfderiv (ModelWithCorners.pi fun _ : Fin n => 𝓘(ℝ, ℂ)) 𝓘(ℝ, Fin n → ℂ)
