@@ -338,12 +338,11 @@ private theorem map_layerLevelHom (ι : L →ₐ[K] SeparableClosure K) (n : ℕ
         (u : (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).Gal) x : ι.fieldRange) :
           SeparableClosure K) = (u : AbsoluteGaloisGroup K) x :=
     coe_autCongr_layerGalEquiv_mk_apply ι u x
-  have h : groupCohomology.map (layerGalEquiv ι).toMonoidHom (layerLevelHom ι) n x =
-      ((NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).ideleClassCohomologyEquiv
-        (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup ι)
-        (e := (layerGalEquiv ι).trans ι.equivFieldRange.autCongr)
-        he n).symm (ideleClassCohomologyCongr ι.equivFieldRange n x) := by
-    rw [NormalLayer.ideleClassCohomologyEquiv_symm_apply, ideleClassCohomologyCongr_apply,
+  trans ((NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).ideleClassCohomologyEquiv
+    (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup ι)
+    (e := (layerGalEquiv ι).trans ι.equivFieldRange.autCongr)
+    he n).symm (ideleClassCohomologyCongr ι.equivFieldRange n x)
+  · rw [NormalLayer.ideleClassCohomologyEquiv_symm_apply, ideleClassCohomologyCongr_apply,
       groupCohomology.mapIso_hom, groupCohomology.mapIso_hom, ← ModuleCat.comp_apply,
       ← groupCohomology.map_comp]
     refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr ?_ ?_ n)) x
@@ -354,9 +353,7 @@ private theorem map_layerLevelHom (ι : L →ₐ[K] SeparableClosure K) (n : ℕ
       -- the comparison maps composed on the right.
       ext c
       rfl
-  rw [AddEquiv.eq_symm_apply, globalLayerCohomologyEquiv_apply, h, AddEquiv.apply_symm_apply,
-    ← AddEquiv.trans_apply, ← AlgEquiv.ideleClassCohomologyCongr_trans, AlgEquiv.self_trans_symm,
-    ← AlgEquiv.aut_one, AlgEquiv.ideleClassCohomologyCongr_self, AddEquiv.refl_apply]
+  · exact (globalLayerCohomologyEquiv_symm_apply ι n x).symm
 
 /-- **The layer of a subgroup of `Gal(L/K)`**, given by an injective homomorphism
 `q : Γ → Gal(L/K)`: a restriction of the layer of `L/K` whose Galois group is `Γ`. -/
