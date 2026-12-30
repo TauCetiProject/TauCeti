@@ -28,8 +28,8 @@ Additions to Mathlib's `Mathlib.ModelTheory.Types` for working with complete typ
   over parameters `a : ι → M` is realized in `M`.
 * `FirstOrder.Language.Theory.CompleteType.subsingleton_of_subsingleton`: the complete theory of
   a subsingleton structure has at most one complete type in any set of variables.
-* `FirstOrder.Language.Theory.CompleteType.card_le`,
-  `FirstOrder.Language.Theory.CompleteType.card_le_two_power`, and
+* `FirstOrder.Language.Theory.card_completeType_le`,
+  `FirstOrder.Language.Theory.card_completeType_le_two_power`, and
   `FirstOrder.Language.card_sigma_completeType_le`: cardinality bounds on complete-type spaces.
 -/
 
@@ -143,7 +143,7 @@ open scoped Cardinal
 
 /-- The number of complete `α`-types over any theory `T` is at most
 `2 ^ max ℵ₀ L[[α]].card`. -/
-theorem Theory.CompleteType.card_le.{u, v, w₁} {L : Language.{u, v}} (T : L.Theory)
+theorem Theory.card_completeType_le.{u, v, w₁} {L : Language.{u, v}} (T : L.Theory)
     (α : Type w₁) : #(T.CompleteType α) ≤ 2 ^ max ℵ₀ L[[α]].card := by
   have hSent : #L[[α]].Sentence ≤ max ℵ₀ L[[α]].card := by
     refine (Cardinal.mk_le_of_injective
@@ -158,13 +158,13 @@ theorem Theory.CompleteType.card_le.{u, v, w₁} {L : Language.{u, v}} (T : L.Th
 
 /-- If `κ` is an infinite cardinal bounding both `L.card` and `#α`, then any theory `T` in `L`
 has at most `2 ^ κ` complete `α`-types (after universe lifting). -/
-theorem Theory.CompleteType.card_le_two_power.{u, v, w₁, w₂} {L : Language.{u, v}} (T : L.Theory)
+theorem Theory.card_completeType_le_two_power.{u, v, w₁, w₂} {L : Language.{u, v}} (T : L.Theory)
     {α : Type w₂} {κ : Cardinal.{w₁}} (hκ : ℵ₀ ≤ κ)
     (hL : Cardinal.lift.{w₁} L.card ≤ Cardinal.lift.{max u v} κ)
     (hα : Cardinal.lift.{w₁} #α ≤ Cardinal.lift.{w₂} κ) :
     Cardinal.lift.{w₁} #(T.CompleteType α) ≤ Cardinal.lift.{max u v w₂} (2 ^ κ) := by
   have hcard := lift_card_withConstants_le hκ hL hα
-  have h := Cardinal.lift_le.{w₁}.2 (Theory.CompleteType.card_le T α)
+  have h := Cardinal.lift_le.{w₁}.2 (T.card_completeType_le α)
   rw [Cardinal.lift_power, Cardinal.lift_ofNat, Cardinal.lift_max, Cardinal.lift_aleph0] at h
   have hmax : max (ℵ₀ : Cardinal.{max u v w₁ w₂}) (Cardinal.lift.{w₁} L[[α]].card) ≤
       Cardinal.lift.{max u v w₂} κ :=
@@ -210,7 +210,7 @@ theorem card_sigma_completeType_le.{u, v, w₁, w₂} {L : Language.{u, v}} {M :
     have hLK₀ : Cardinal.lift.{w₁} L[[K₀]].card ≤ Cardinal.lift.{max (max u w₁) v} κ := by
       simpa only [Cardinal.lift_id', Cardinal.lift_umax] using
         lift_card_withConstants_le hκ hL (Cardinal.lift_le.2 hK₀)
-    have h := Theory.CompleteType.card_le_two_power (L[[K₀]].completeTheory M) hκ hLK₀ hα
+    have h := (L[[K₀]].completeTheory M).card_completeType_le_two_power hκ hLK₀ hα
     rw [Cardinal.lift_id'.{w₁, max (max (max u w₁) v) w₂}] at h
     exact h.trans_eq (congrFun Cardinal.lift_umax.{w₁, max u v w₂} _)
   have hpow : #(K₀ → M) ≤ #M ^ κ :=

@@ -27,12 +27,17 @@ union remains a subset of `U` without changing type; unlike `aElementary_iSup`, 
 * `FirstOrder.Language.SubModel.ElemLe.toElementaryEmbedding`: the inclusion map bundled as an
   elementary embedding.
 * `FirstOrder.Language.SubModel.iUnion`: the union of a nonempty family of subset-presented
-  structures, with operations interpreted in any stage containing the arguments.
+  structures; when `Directed ElemLe S` holds, operations and relations are independent of the
+  chosen containing stage (for arbitrary families, functions evaluate in a classically chosen
+  containing stage or fall back to the first argument when none exists, and relations hold
+  existentially in some containing stage).
 
 ## Main results
 
 * `FirstOrder.Language.SubModel.elemLe_iUnion`: every member of a nonempty directed family of
   subset-presented structures is elementary in their union.
+* `FirstOrder.Language.SubModel.iUnion_elemLe_iff`: a nonempty directed union is elementary in
+  `B` if and only if every stage is elementary in `B`.
 * `FirstOrder.Language.SubModel.elemLe_iUnion_of_monotone`: the chain form for a monotone family
   indexed by a nonempty directed order.
 * `FirstOrder.Language.SubModel.exists_equiv_of_injective`: transports an `L`-structure along an
@@ -153,8 +158,13 @@ theorem exists_elemLe_equiv_of_injective {B : Type*} [L.Structure B] (A : L.SubM
       exact hfix a),
     hfix⟩
 
-/-- The union of a nonempty family of subset-presented structures in an ambient type `U`, equipped
-with the structure induced from stages containing the arguments. -/
+/-- The union of a nonempty family of subset-presented structures in an ambient type `U`.
+
+For an arbitrary family `S`, a function symbol evaluates in a classically chosen stage containing
+all arguments when one exists, and otherwise falls back to the first argument `x 0` (necessarily
+`n > 0` since `ι` is nonempty); a relation holds when some stage contains all arguments and
+satisfies the relation. When `Directed ElemLe S` holds, every finite tuple of arguments lies in a
+common stage and all containing stages agree, so the induced structure is stage-independent. -/
 noncomputable def iUnion {ι : Type*} [Nonempty ι] (S : ι → L.SubModel U) : L.SubModel U where
   carrier := ⋃ i : ι, (S i).carrier
   str :=
@@ -234,6 +244,30 @@ theorem elemLe_iUnion {ι : Type*} [Nonempty ι] {S : ι → L.SubModel U}
       (fun _ _ hjk => (ElemLe.toElementaryEmbedding hjk).aElementary_firstOrder) i
   exact ⟨Set.subset_iUnion (fun k => (S k).carrier) i,
     fun φ x => aElementary_firstOrder_iff.1 hElem φ x⟩
+
+/-- The union of a nonempty directed family of subset-presented structures is an elementary
+substructure of `B` if and only if every stage is an elementary substructure of `B`. -/
+theorem iUnion_elemLe_iff {ι : Type*} [Nonempty ι] {S : ι → L.SubModel U}
+    (hdir : Directed ElemLe S) {B : L.SubModel U} :
+    (SubModel.iUnion S).ElemLe B ↔ ∀ i, (S i).ElemLe B := by
+  refine ⟨fun h i => (elemLe_iUnion hdir i).trans h, fun hB => ?_⟩
+  have hsub : (SubModel.iUnion S).carrier ⊆ B.carrier :=
+    Set.iUnion_subset fun i => (hB i).subset
+  refine ⟨hsub, fun {n} φ x => ?_⟩
+  have hex : ∃ i : ι, ∀ k : Fin n, (x k : U) ∈ (S i).carrier := by
+    clear φ
+    induction n with
+    | zero => exact ⟨Classical.arbitrary ι, fun k => k.elim0⟩
+    | succ n ih =>
+      obtain ⟨i, hi⟩ := ih fun k => x k.castSucc
+      obtain ⟨j, hj⟩ := Set.mem_iUnion.1 (x (Fin.last n)).property
+      obtain ⟨m, him, hjm⟩ := hdir i j
+      exact ⟨m, Fin.lastCases (hjm.subset hj) fun k => him.subset (hi k)⟩
+  obtain ⟨i, hi⟩ := hex
+  let x' : Fin n → (S i).carrier := fun k => ⟨(x k : U), hi k⟩
+  have h1 := (hB i).map_formula φ x'
+  have h2 := (elemLe_iUnion hdir i).map_formula φ x'
+  exact h1.trans h2.symm
 
 /-- Every stage of a monotone elementary chain of subset-presented structures indexed by a
 nonempty directed order is an elementary substructure of their union. -/
