@@ -55,6 +55,9 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 
 * `HeckeRing.GLn.mem_integralGL_iff`: `g ∈ GL_ι(R)` exactly when `g` is the image of an integral
   matrix with unit determinant.
+* `HeckeRing.GLn.map_det_integralGL`: `det GL_ι(R) = Rˣ` for nonempty `ι`, so that a character
+  `μ ∘ det` is trivial on `GL_ι(R)` exactly when `μ` is trivial on `Rˣ`
+  (`HeckeRing.GLn.integralGL_le_ker_comp_det_iff`).
 * `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
   right cosets of `GL_ι(R)`, `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly when `GL_ι(R) g = GL_ι(R) h`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
@@ -168,6 +171,24 @@ theorem mem_integralGL_of_map_eq (hinj : Function.Injective (algebraMap R K)) {g
     rw [RingHom.map_det, RingHom.mapMatrix_apply, hA, hdet]
   rw [hinj h]
   exact u.isUnit
+
+/-- **`det GL_ι(R) = Rˣ`** for nonempty `ι`: the determinants of the integral points are the images
+of the units of `R`. -/
+theorem map_det_integralGL [Nonempty ι] :
+    (integralGL R K ι).map GeneralLinearGroup.det =
+      (Units.map (algebraMap R K : R →* K)).range := by
+  have h : (GeneralLinearGroup.det (n := ι)).comp (GeneralLinearGroup.map (algebraMap R K)) =
+      (Units.map (algebraMap R K : R →* K)).comp GeneralLinearGroup.det :=
+    MonoidHom.ext fun g ↦ GeneralLinearGroup.map_det _ g
+  rw [integralGL, ← MonoidHom.range_comp, h, MonoidHom.range_comp,
+    MonoidHom.range_eq_top.2 GeneralLinearGroup.det_surjective, ← MonoidHom.range_eq_map]
+
+/-- For nonempty `ι`, a homomorphism `μ` on `Kˣ` composed with the determinant is trivial on
+`GL_ι(R)` exactly when `μ` is trivial on the units of `R`. -/
+theorem integralGL_le_ker_comp_det_iff [Nonempty ι] {M : Type*} [MulOneClass M] {μ : Kˣ →* M} :
+    integralGL R K ι ≤ (μ.comp GeneralLinearGroup.det).ker ↔
+      (Units.map (algebraMap R K : R →* K)).range ≤ μ.ker := by
+  rw [← map_det_integralGL (ι := ι), Subgroup.map_le_iff_le_comap, MonoidHom.comap_ker]
 
 /-- The determinant of an element of `GL_ι(R)` is the image of a unit of `R`. -/
 theorem exists_det_eq_algebraMap_of_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R K ι) :
