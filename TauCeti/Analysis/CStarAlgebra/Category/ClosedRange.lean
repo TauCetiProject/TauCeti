@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.CStarAlgebra.Category.Functor
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
+import TauCeti.Analysis.Normed.Module.Basic
+
+/-!
+# C*-categories from closed subspaces of Hom spaces
+
+Let `F : D ⥤ C` be a faithful complex linear dagger functor to a C*-category. If the image of every
+Hom space of `D` is closed, then `D` is a C*-category for the norms `‖f‖ = ‖F.map f‖`. This applies
+to categories of objects with structure whose morphisms are the arrows of `C` that commute with the
+structure.
+
+Closedness of the images is needed only for completeness of the Hom spaces and for positivity of
+`f†f`. For the latter, the image of `End X` is a closed star subalgebra of `End (F.obj X)`, so it
+contains the square roots of its positive elements.
+
+## Main declarations
+
+* `TauCeti.CStarCategory.of_faithful_of_isClosed_range`: the statement above.
+-/
+
+public section
+
+open CategoryTheory
+
+universe v₁ v₂ u₁ u₂
+
+namespace TauCeti.CStarCategory
+
+variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] [Linear ℂ C]
+  [DaggerCategory C] [DaggerPreadditive C] [DaggerLinear ℂ C]
+  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
+variable {D : Type u₂} [Category.{v₂} D] [Preadditive D] [Linear ℂ D]
+  [DaggerCategory D] [DaggerPreadditive D] [DaggerLinear ℂ D]
+variable (F : D ⥤ C) [F.Additive] [F.Linear ℂ] [F.PreservesDagger] [F.Faithful]
+
+section
+
+attribute [local instance] normedAddCommGroup
+
+omit [DaggerLinear ℂ D] [F.Faithful] in
+/-- If the image of `End X` under `F` is closed, then for `f : X ⟶ Y` the square root of
+`F (f ≫ dagger f)` lies in this image. -/
+private theorem exists_map_asHom_eq_sqrt {X Y : D} (f : X ⟶ Y)
+    (hF : IsClosed (Set.range (F.map : (X ⟶ X) → (F.obj X ⟶ F.obj X)))) :
+    ∃ g : X ⟶ X, F.map g = (CFC.sqrt (End.of (F.map f ≫ dagger (F.map f)))).asHom := by
+  let S : StarSubalgebra ℂ (End (F.obj X)) := (F.mapEndStarAlgHom ℂ X).range
+  have hmem (a : End (F.obj X)) : a ∈ S ↔ ∃ g : X ⟶ X, F.map g = a.asHom := by
+    refine ⟨?_, fun ⟨g, hg⟩ => ⟨End.of g, End.ext ((F.mapEndStarAlgHom_asHom X _).trans hg)⟩⟩
+    rintro ⟨g, rfl⟩
+    exact ⟨g.asHom, (F.mapEndStarAlgHom_asHom X g).symm⟩
+  have hS : IsClosed (S : Set (End (F.obj X))) := by
+    let φ : End (F.obj X) →+ (F.obj X ⟶ F.obj X) := AddMonoidHom.mk' End.asHom (End.add_asHom _)
+    have hφ : Isometry φ := AddMonoidHomClass.isometry_of_norm φ fun a => (End.norm_def a).symm
+    convert hF.preimage hφ.continuous using 1
+    ext a
+    exact hmem a
+  have ha : End.of (F.map f ≫ dagger (F.map f)) ∈ S := (hmem _).2 ⟨f ≫ dagger f, by simp⟩
+  refine (hmem _).1 ?_
+  rw [CFC.sqrt]
+  exact cfcₙ_nnreal_mem (𝕜 := ℂ) (hs := hS) _ ha
+
+end
+
+/-- Let `F : D ⥤ C` be a faithful complex linear dagger functor to a C*-category such that the image
+of every Hom space of `D` is closed. If the Hom spaces of `D` have the norms `‖f‖ = ‖F.map f‖`, then
+`D` is a C*-category. -/
+theorem of_faithful_of_isClosed_range [∀ X Y : D, Norm (X ⟶ Y)]
+    (hn : ∀ {X Y : D} (f : X ⟶ Y), ‖f‖ = ‖F.map f‖)
+    (hF : ∀ X Y : D, letI := normedAddCommGroup (F.obj X) (F.obj Y)
+      IsClosed (Set.range (F.map : (X ⟶ Y) → (F.obj X ⟶ F.obj Y)))) : CStarCategory D := by
+  have hcore (X Y : D) : NormedSpace.Core ℂ (X ⟶ Y) :=
+    (normedSpaceCore (F.obj X) (F.obj Y)).induced (F.mapLinearMap ℂ)
+      (fun _ _ h => F.map_injective h) fun f => (hn f).symm
+  refine ⟨hcore, fun X Y => ?_, fun f g => ?_, fun f => ?_, fun {X Y} f => ?_⟩
+  · let := NormedAddCommGroup.ofCore (hcore X Y)
+    let := normedAddCommGroup (F.obj X) (F.obj Y)
+    have : CompleteSpace (F.obj X ⟶ F.obj Y) := completeSpace _ _
+    have hι : Isometry (F.mapAddHom : (X ⟶ Y) →+ _) :=
+      AddMonoidHomClass.isometry_of_norm _ fun f => (hn f).symm
+    rw [completeSpace_iff_isComplete_range hι.isUniformInducing]
+    exact (hF X Y).isComplete
+  · simpa only [hn, F.map_comp] using norm_comp_le (F.map f) (F.map g)
+  · simpa only [hn, F.map_comp, F.map_dagger] using norm_mul_self_le (F.map f)
+  · obtain ⟨g, hg⟩ := exists_map_asHom_eq_sqrt F f (hF X X)
+    have h := congrArg End.asHom <|
+      CFC.sqrt_mul_sqrt_self _ (End.self_comp_dagger_nonneg (F.map f))
+    have h' := congrArg End.asHom
+      (CFC.sqrt_nonneg (End.of (F.map f ≫ dagger (F.map f)))).isSelfAdjoint.star_eq
+    rw [End.mul_asHom, ← hg] at h
+    rw [End.star_asHom, ← hg] at h'
+    refine ⟨g, F.map_injective ?_⟩
+    rw [F.map_comp, F.map_comp, F.map_dagger, F.map_dagger, h', h]
+
+end TauCeti.CStarCategory
