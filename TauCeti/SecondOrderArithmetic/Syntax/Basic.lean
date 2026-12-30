@@ -26,8 +26,9 @@ and universal number quantification `∀ⁿ φ`.
   specializations.
 * `TauCeti.SecondOrder.Theory`: sets of second-order sentences.
 * `TauCeti.SecondOrder.BoundedFormula.relabel`, `subst`, `substBoundN`, `substLast`,
-  `substLastShift`, `liftN`, `renameS`, `liftS`, `allsN`, `allsS`, `alls`, `exsN`, `exsS`, and
-  `exs`: variable-management combinators and quantifier closures.
+  `substLastShift`, `liftN`, `insertN`, `renameS`, `liftS`, `wrapQ`, `freeVarN`, `freeVarS`,
+  `bindFree`, `allsN`, `allsS`, `alls`, `exsN`, `exsS`, and `exs`: variable-management
+  combinators and quantifier closures.
 * `TauCeti.SecondOrder.BoundedFormula.IsSetQF`: language-polymorphic predicate for formulas
   containing no set quantifiers (allowing free and bound set variables).
 * `FirstOrder.Language.BoundedFormula.toSecondOrder` and `FirstOrder.Language.Theory.toSecondOrder`:
@@ -196,6 +197,29 @@ theorem sizeOf_lt_sizeOf_allN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s
     sizeOf φ < sizeOf (∀ⁿ φ) := by
   simp
   omega
+
+/-- Uniform wrapper for an unbounded number quantifier: `∃ⁿ` when `isEx = true` and `∀ⁿ` when
+`isEx = false`. -/
+def wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    BoundedFormula L α β n s :=
+  if isEx then ∃ⁿ φ else ∀ⁿ φ
+
+/-- `wrapQ true` wraps a formula in an existential number quantifier `∃ⁿ`. -/
+@[simp] theorem wrapQ_true {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    wrapQ true φ = ∃ⁿ φ :=
+  (rfl)
+
+/-- `wrapQ false` wraps a formula in a universal number quantifier `∀ⁿ`. -/
+@[simp] theorem wrapQ_false {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    wrapQ false φ = ∀ⁿ φ :=
+  (rfl)
+
+/-- `φ` is strictly smaller than `wrapQ isEx φ` under `sizeOf`. -/
+theorem sizeOf_lt_sizeOf_wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    sizeOf φ < sizeOf (wrapQ isEx φ) := by
+  cases isEx
+  · simpa using sizeOf_lt_sizeOf_allN φ
+  · simpa using sizeOf_lt_sizeOf_exN φ
 
 /-- `∃ˢ φ` is `∼∀ˢ ∼φ`. -/
 theorem exS_def {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) : ∃ˢ φ = ∼(∀ˢ (∼φ)) :=
@@ -519,6 +543,13 @@ preserving all existing bound variable indices (`Fin.castSucc`). -/
 def liftN {n s : ℕ} (φ : BoundedFormula L α β n s) : BoundedFormula L α β (n + 1) s :=
   φ.substBoundN (fun i => &(i.castSucc))
 
+/-- Insert an unused bound number variable at position `p : Fin (n + 1)`, keeping bound
+variables below `p` unchanged and shifting those at or above `p` up by `1` via
+`Fin.succAbove`. -/
+def insertN {n s : ℕ} (p : Fin (n + 1)) (φ : BoundedFormula L α β n s) :
+    BoundedFormula L α β (n + 1) s :=
+  φ.substBoundN (fun i => &(p.succAbove i))
+
 theorem substLast_def {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (φ : BoundedFormula L α β (n + 1) s) :
     φ.substLast t = φ.substBoundN (Fin.snoc (fun i => &i) t) :=
   (rfl)
@@ -531,6 +562,15 @@ theorem substLastShift_def {n s : ℕ} (t : L.Term (α ⊕ Fin (n + 1)))
 theorem liftN_def {n s : ℕ} (φ : BoundedFormula L α β n s) :
     φ.liftN = φ.substBoundN (fun i => &(i.castSucc)) :=
   (rfl)
+
+theorem insertN_def {n s : ℕ} (p : Fin (n + 1)) (φ : BoundedFormula L α β n s) :
+    φ.insertN p = φ.substBoundN (fun i => &(p.succAbove i)) :=
+  (rfl)
+
+/-- Inserting an unused bound number variable at `Fin.last n` agrees with `liftN`. -/
+@[simp] theorem insertN_last {n s : ℕ} (φ : BoundedFormula L α β n s) :
+    φ.insertN (Fin.last n) = φ.liftN := by
+  simp [insertN_def, liftN_def]
 
 /-- Simultaneous renaming of bound set variables. -/
 def renameS {n s s' : ℕ} (τ : Fin s → Fin s') :
@@ -708,6 +748,167 @@ theorem alls_def {n s : ℕ} (φ : BoundedFormula L α β n s) :
 theorem exs_def {n s : ℕ} (φ : BoundedFormula L α β n s) :
     φ.exs = exsS (exsN φ) := (rfl)
 
+/-- Finite set of free number variables occurring in a bounded formula. -/
+def freeVarN [DecidableEq α] : {n s : ℕ} → BoundedFormula L α β n s → Finset α
+  | _, _, .falsum => ∅
+  | _, _, .equal t₁ t₂ => t₁.varFinsetLeft ∪ t₂.varFinsetLeft
+  | _, _, .rel _ ts => Finset.univ.biUnion fun i => (ts i).varFinsetLeft
+  | _, _, .mem t _ => t.varFinsetLeft
+  | _, _, .imp φ ψ => freeVarN φ ∪ freeVarN ψ
+  | _, _, .allN φ => freeVarN φ
+  | _, _, .allS φ => freeVarN φ
+
+/-- Finite set of free set variables occurring in a bounded formula. -/
+def freeVarS [DecidableEq β] : {n s : ℕ} → BoundedFormula L α β n s → Finset β
+  | _, _, .falsum | _, _, .equal _ _ | _, _, .rel _ _ => ∅
+  | _, _, .mem _ (.inl Y) => {Y}
+  | _, _, .mem _ (.inr _) => ∅
+  | _, _, .imp φ ψ => freeVarS φ ∪ freeVarS ψ
+  | _, _, .allN φ => freeVarS φ
+  | _, _, .allS φ => freeVarS φ
+
+section FreeVarNSimp
+variable [DecidableEq α]
+@[simp] theorem freeVarN_falsum {n s : ℕ} :
+    (.falsum : BoundedFormula L α β n s).freeVarN = ∅ := (rfl)
+@[simp] theorem freeVarN_bot {n s : ℕ} :
+    (⊥ : BoundedFormula L α β n s).freeVarN = ∅ := (rfl)
+@[simp] theorem freeVarN_equal {n s : ℕ} (t₁ t₂ : L.Term (α ⊕ Fin n)) :
+    (t₁ =' t₂ : BoundedFormula L α β n s).freeVarN = t₁.varFinsetLeft ∪ t₂.varFinsetLeft := (rfl)
+@[simp] theorem freeVarN_rel {n s l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
+    (BoundedFormula.rel R ts : BoundedFormula L α β n s).freeVarN =
+      Finset.univ.biUnion fun i => (ts i).varFinsetLeft := (rfl)
+@[simp] theorem freeVarN_mem {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (X : β ⊕ Fin s) :
+    (BoundedFormula.mem t X : BoundedFormula L α β n s).freeVarN = t.varFinsetLeft := (rfl)
+@[simp] theorem freeVarN_bdMem {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (X : Fin s) :
+    (bdMem t X : BoundedFormula L α β n s).freeVarN = t.varFinsetLeft := (rfl)
+@[simp] theorem freeVarN_imp {n s : ℕ} (φ ψ : BoundedFormula L α β n s) :
+    (φ ⟹ ψ).freeVarN = φ.freeVarN ∪ ψ.freeVarN := (rfl)
+@[simp] theorem freeVarN_allN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    (∀ⁿ φ).freeVarN = φ.freeVarN := (rfl)
+@[simp] theorem freeVarN_allS {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) :
+    (∀ˢ φ).freeVarN = φ.freeVarN := (rfl)
+@[simp] theorem freeVarN_not {n s : ℕ} (φ : BoundedFormula L α β n s) :
+    (∼φ).freeVarN = φ.freeVarN := by simp [not_def]
+@[simp] theorem freeVarN_top {n s : ℕ} :
+    (⊤ : BoundedFormula L α β n s).freeVarN = ∅ := by simp [top_def]
+@[simp] theorem freeVarN_inf {n s : ℕ} (φ ψ : BoundedFormula L α β n s) :
+    (φ ⊓ ψ).freeVarN = φ.freeVarN ∪ ψ.freeVarN := by simp [inf_def]
+@[simp] theorem freeVarN_sup {n s : ℕ} (φ ψ : BoundedFormula L α β n s) :
+    (φ ⊔ ψ).freeVarN = φ.freeVarN ∪ ψ.freeVarN := by simp [sup_def]
+@[simp] theorem freeVarN_iff {n s : ℕ} (φ ψ : BoundedFormula L α β n s) :
+    (φ ⇔ ψ).freeVarN = φ.freeVarN ∪ ψ.freeVarN := by
+  simp only [iff_def, freeVarN_inf, freeVarN_imp]
+  rw [Finset.union_comm ψ.freeVarN, Finset.union_self]
+@[simp] theorem freeVarN_exN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    (∃ⁿ φ).freeVarN = φ.freeVarN := by simp [exN_def]
+@[simp] theorem freeVarN_exS {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) :
+    (∃ˢ φ).freeVarN = φ.freeVarN := by simp [exS_def]
+@[simp] theorem freeVarN_wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    (wrapQ isEx φ).freeVarN = φ.freeVarN := by cases isEx <;> simp
+end FreeVarNSimp
+
+section FreeVarSSimp
+variable [DecidableEq β]
+@[simp] theorem freeVarS_falsum {n s : ℕ} :
+    (.falsum : BoundedFormula L α β n s).freeVarS = ∅ := (rfl)
+@[simp] theorem freeVarS_bot {n s : ℕ} :
+    (⊥ : BoundedFormula L α β n s).freeVarS = ∅ := (rfl)
+@[simp] theorem freeVarS_equal {n s : ℕ} (t₁ t₂ : L.Term (α ⊕ Fin n)) :
+    (t₁ =' t₂ : BoundedFormula L α β n s).freeVarS = ∅ := (rfl)
+@[simp] theorem freeVarS_rel {n s l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
+    (BoundedFormula.rel R ts : BoundedFormula L α β n s).freeVarS = ∅ := (rfl)
+@[simp] theorem freeVarS_mem_inl {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (Y : β) :
+    (BoundedFormula.mem t (.inl Y) : BoundedFormula L α β n s).freeVarS = {Y} := (rfl)
+@[simp] theorem freeVarS_mem_inr {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (X : Fin s) :
+    (BoundedFormula.mem t (.inr X) : BoundedFormula L α β n s).freeVarS = ∅ := (rfl)
+@[simp] theorem freeVarS_bdMem {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (X : Fin s) :
+    (bdMem t X : BoundedFormula L α β n s).freeVarS = ∅ := (rfl)
+@[simp] theorem freeVarS_imp {n s : ℕ} (φ ψ : BoundedFormula L α β n s) :
+    (φ ⟹ ψ).freeVarS = φ.freeVarS ∪ ψ.freeVarS := (rfl)
+@[simp] theorem freeVarS_allN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    (∀ⁿ φ).freeVarS = φ.freeVarS := (rfl)
+@[simp] theorem freeVarS_allS {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) :
+    (∀ˢ φ).freeVarS = φ.freeVarS := (rfl)
+@[simp] theorem freeVarS_not {n s : ℕ} (φ : BoundedFormula L α β n s) :
+    (∼φ).freeVarS = φ.freeVarS := by simp [not_def]
+@[simp] theorem freeVarS_top {n s : ℕ} :
+    (⊤ : BoundedFormula L α β n s).freeVarS = ∅ := by simp [top_def]
+@[simp] theorem freeVarS_inf {n s : ℕ} (φ ψ : BoundedFormula L α β n s) :
+    (φ ⊓ ψ).freeVarS = φ.freeVarS ∪ ψ.freeVarS := by simp [inf_def]
+@[simp] theorem freeVarS_sup {n s : ℕ} (φ ψ : BoundedFormula L α β n s) :
+    (φ ⊔ ψ).freeVarS = φ.freeVarS ∪ ψ.freeVarS := by simp [sup_def]
+@[simp] theorem freeVarS_iff {n s : ℕ} (φ ψ : BoundedFormula L α β n s) :
+    (φ ⇔ ψ).freeVarS = φ.freeVarS ∪ ψ.freeVarS := by
+  simp only [iff_def, freeVarS_inf, freeVarS_imp]
+  rw [Finset.union_comm ψ.freeVarS, Finset.union_self]
+@[simp] theorem freeVarS_exN {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    (∃ⁿ φ).freeVarS = φ.freeVarS := by simp [exN_def]
+@[simp] theorem freeVarS_exS {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) :
+    (∃ˢ φ).freeVarS = φ.freeVarS := by simp [exS_def]
+@[simp] theorem freeVarS_wrapQ (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L α β (n + 1) s) :
+    (wrapQ isEx φ).freeVarS = φ.freeVarS := by cases isEx <;> simp
+end FreeVarSSimp
+
+/-- Move `p` free number variables and `q` free set variables into the leading bound slots of a
+`BareFormula`. -/
+def bindFree {p q : ℕ} :
+    {n s : ℕ} → BoundedFormula L (Fin p) (Fin q) n s → BareFormula L (p + n) (q + s)
+  | _, _, .falsum => .falsum
+  | _, _, .equal t₁ t₂ =>
+    .equal (t₁.relabel (Sum.inr ∘ finSumFinEquiv)) (t₂.relabel (Sum.inr ∘ finSumFinEquiv))
+  | _, _, .rel R ts => .rel R fun i => (ts i).relabel (Sum.inr ∘ finSumFinEquiv)
+  | _, _, .mem t X => .mem (t.relabel (Sum.inr ∘ finSumFinEquiv)) (Sum.inr (finSumFinEquiv X))
+  | _, _, .imp φ ψ => .imp (bindFree (p := p) (q := q) φ) (bindFree (p := p) (q := q) ψ)
+  | _, _, .allN φ => .allN (bindFree (p := p) (q := q) φ)
+  | _, _, .allS φ => .allS (bindFree (p := p) (q := q) φ)
+
+section BindFreeSimp
+variable {p q : ℕ}
+@[simp] theorem bindFree_falsum {n s : ℕ} :
+    (.falsum : BoundedFormula L (Fin p) (Fin q) n s).bindFree = .falsum := (rfl)
+@[simp] theorem bindFree_bot {n s : ℕ} :
+    (⊥ : BoundedFormula L (Fin p) (Fin q) n s).bindFree = ⊥ := (rfl)
+@[simp] theorem bindFree_equal {n s : ℕ} (t₁ t₂ : L.Term (Fin p ⊕ Fin n)) :
+    (t₁ =' t₂ : BoundedFormula L (Fin p) (Fin q) n s).bindFree =
+      .equal (t₁.relabel (Sum.inr ∘ finSumFinEquiv)) (t₂.relabel (Sum.inr ∘ finSumFinEquiv)) :=
+  (rfl)
+@[simp] theorem bindFree_rel {n s l : ℕ} (R : L.Relations l)
+    (ts : Fin l → L.Term (Fin p ⊕ Fin n)) :
+    (BoundedFormula.rel R ts : BoundedFormula L (Fin p) (Fin q) n s).bindFree =
+      .rel R fun i => (ts i).relabel (Sum.inr ∘ finSumFinEquiv) := (rfl)
+@[simp] theorem bindFree_mem {n s : ℕ} (t : L.Term (Fin p ⊕ Fin n)) (X : Fin q ⊕ Fin s) :
+    (BoundedFormula.mem t X : BoundedFormula L (Fin p) (Fin q) n s).bindFree =
+      .mem (t.relabel (Sum.inr ∘ finSumFinEquiv)) (Sum.inr (finSumFinEquiv X)) := (rfl)
+@[simp] theorem bindFree_bdMem {n s : ℕ} (t : L.Term (Fin p ⊕ Fin n)) (X : Fin s) :
+    (bdMem t X : BoundedFormula L (Fin p) (Fin q) n s).bindFree =
+      bdMem (t.relabel (Sum.inr ∘ finSumFinEquiv)) (Fin.natAdd q X) := by
+  simp [bdMem_def, finSumFinEquiv_apply_right]
+@[simp] theorem bindFree_imp {n s : ℕ} (φ ψ : BoundedFormula L (Fin p) (Fin q) n s) :
+    (φ ⟹ ψ).bindFree = φ.bindFree ⟹ ψ.bindFree := (rfl)
+@[simp] theorem bindFree_allN {n s : ℕ} (φ : BoundedFormula L (Fin p) (Fin q) (n + 1) s) :
+    (∀ⁿ φ).bindFree = ∀ⁿ φ.bindFree := (rfl)
+@[simp] theorem bindFree_allS {n s : ℕ} (φ : BoundedFormula L (Fin p) (Fin q) n (s + 1)) :
+    (∀ˢ φ).bindFree = ∀ˢ φ.bindFree := (rfl)
+@[simp] theorem bindFree_not {n s : ℕ} (φ : BoundedFormula L (Fin p) (Fin q) n s) :
+    (∼φ).bindFree = ∼φ.bindFree := (rfl)
+@[simp] theorem bindFree_top {n s : ℕ} :
+    (⊤ : BoundedFormula L (Fin p) (Fin q) n s).bindFree = ⊤ := (rfl)
+@[simp] theorem bindFree_inf {n s : ℕ} (φ ψ : BoundedFormula L (Fin p) (Fin q) n s) :
+    (φ ⊓ ψ).bindFree = φ.bindFree ⊓ ψ.bindFree := (rfl)
+@[simp] theorem bindFree_sup {n s : ℕ} (φ ψ : BoundedFormula L (Fin p) (Fin q) n s) :
+    (φ ⊔ ψ).bindFree = φ.bindFree ⊔ ψ.bindFree := (rfl)
+@[simp] theorem bindFree_iff {n s : ℕ} (φ ψ : BoundedFormula L (Fin p) (Fin q) n s) :
+    (φ ⇔ ψ).bindFree = (φ.bindFree ⇔ ψ.bindFree) := (rfl)
+@[simp] theorem bindFree_exN {n s : ℕ} (φ : BoundedFormula L (Fin p) (Fin q) (n + 1) s) :
+    (∃ⁿ φ).bindFree = ∃ⁿ φ.bindFree := (rfl)
+@[simp] theorem bindFree_exS {n s : ℕ} (φ : BoundedFormula L (Fin p) (Fin q) n (s + 1)) :
+    (∃ˢ φ).bindFree = ∃ˢ φ.bindFree := (rfl)
+@[simp] theorem bindFree_wrapQ (isEx : Bool) {n s : ℕ}
+    (φ : BoundedFormula L (Fin p) (Fin q) (n + 1) s) :
+    (wrapQ isEx φ).bindFree = wrapQ isEx φ.bindFree := by cases isEx <;> rfl
+end BindFreeSimp
+
 section SetQF
 
 /-- Second-order quantifier-free formulas over `L` (no set quantifiers; free and bound set
@@ -763,6 +964,10 @@ inductive IsSetQF : {n s : ℕ} → BoundedFormula L α β n s → Prop
 
 @[simp] theorem isSetQF_exN_iff {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} :
     (∃ⁿ φ).IsSetQF ↔ φ.IsSetQF := by simp [exN_def]
+
+@[simp] theorem isSetQF_wrapQ_iff {isEx : Bool} {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} :
+    (wrapQ isEx φ).IsSetQF ↔ φ.IsSetQF := by
+  cases isEx <;> simp
 
 @[simp] theorem not_isSetQF_exS {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) :
     ¬ (∃ˢ φ).IsSetQF := by simp [exS_def]
@@ -822,6 +1027,11 @@ theorem IsSetQF.liftN {n s : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSe
     φ.liftN.IsSetQF := by
   rw [liftN_def]; exact h.substBoundN _
 
+/-- Inserting an unused bound number variable preserves `IsSetQF`. -/
+theorem IsSetQF.insertN {n s : ℕ} {p : Fin (n + 1)} {φ : BoundedFormula L α β n s}
+    (h : φ.IsSetQF) : (φ.insertN p).IsSetQF := by
+  rw [insertN_def]; exact h.substBoundN _
+
 /-- Bound set-variable renaming preserves `IsSetQF`. -/
 theorem IsSetQF.renameS {n s s' : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF)
     (τ : Fin s → Fin s') : (φ.renameS τ).IsSetQF := by
@@ -831,6 +1041,11 @@ theorem IsSetQF.renameS {n s s' : ℕ} {φ : BoundedFormula L α β n s} (h : φ
 theorem IsSetQF.liftS {n s : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF) :
     φ.liftS.IsSetQF := by
   rw [liftS_def]; exact h.renameS Fin.castSucc
+
+/-- Binding free variables into leading bound slots preserves `IsSetQF`. -/
+theorem IsSetQF.bindFree {p q n s : ℕ} {φ : BoundedFormula L (Fin p) (Fin q) n s}
+    (h : φ.IsSetQF) : φ.bindFree.IsSetQF := by
+  induction h <;> simp [*]
 
 /-- Decidability of `IsSetQF`. -/
 instance decidableIsSetQF :

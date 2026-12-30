@@ -22,7 +22,8 @@ and negation duality for the language `L₂` of second-order arithmetic:
   (equivalently `L2.exLtN`).
 * `TauCeti.SecondOrder.BoundedFormula.IsArithLevel`, `IsSigma0`, and `IsPi0`: unified
   polarity-indexed inductive for the arithmetical hierarchy `Σ⁰ₖ` (`isSigma = true`) and `Π⁰ₖ`
-  (`isSigma = false`) of alternating unbounded number-quantifier blocks over a `Σ⁰₀` matrix.
+  (`isSigma = false`) of alternating unbounded number-quantifier blocks over a `Σ⁰₀` matrix,
+  together with the `wrapQ` hierarchy characterizations and `wrapQInduction`.
 * `TauCeti.SecondOrder.BoundedFormula.pushNot`: negation-pushing syntactic duality between
   `IsSigma0 k` and `IsPi0 k` preserving `IsSigma00` and bounded quantifiers.
 
@@ -217,6 +218,11 @@ theorem IsSigma00.liftN {n s : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.I
     φ.liftN.IsSigma00 := by
   rw [liftN_def]; exact h.substBoundN _
 
+/-- Inserting an unused bound number variable preserves `IsSigma00`. -/
+theorem IsSigma00.insertN {n s : ℕ} {p : Fin (n + 1)} {φ : BoundedFormula L2 α β n s}
+    (h : φ.IsSigma00) : (φ.insertN p).IsSigma00 := by
+  rw [insertN_def]; exact h.substBoundN _
+
 /-- Bound set-variable renaming preserves `IsSigma00`. -/
 theorem IsSigma00.renameS {n s s' : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.IsSigma00)
     (τ : Fin s → Fin s') : (φ.renameS τ).IsSigma00 := by
@@ -226,6 +232,11 @@ theorem IsSigma00.renameS {n s s' : ℕ} {φ : BoundedFormula L2 α β n s} (h :
 theorem IsSigma00.liftS {n s : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.IsSigma00) :
     φ.liftS.IsSigma00 := by
   rw [liftS_def]; exact h.renameS Fin.castSucc
+
+/-- Binding free variables into leading bound slots preserves `IsSigma00`. -/
+theorem IsSigma00.bindFree {p q n s : ℕ} {φ : BoundedFormula L2 (Fin p) (Fin q) n s}
+    (h : φ.IsSigma00) : φ.bindFree.IsSigma00 := by
+  induction h <;> simp [*]
 
 private theorem isSigma00_allN_imp_lt_iff {n s : ℕ}
     (ts : Fin 2 → L2.Term (α ⊕ Fin (n + 1))) (χ : BoundedFormula L2 α β (n + 1) s) :
@@ -409,6 +420,12 @@ theorem IsArithLevel.liftN {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α �
     (h : φ.IsArithLevel b k) : φ.liftN.IsArithLevel b k := by
   rw [liftN_def]; exact h.substBoundN _
 
+/-- Inserting an unused bound number variable preserves `IsArithLevel`. -/
+theorem IsArithLevel.insertN {b : Bool} {k n s : ℕ} {p : Fin (n + 1)}
+    {φ : BoundedFormula L2 α β n s} (h : φ.IsArithLevel b k) :
+    (φ.insertN p).IsArithLevel b k := by
+  rw [insertN_def]; exact h.substBoundN _
+
 /-- Bound set-variable renaming preserves `IsArithLevel`. -/
 theorem IsArithLevel.renameS {b : Bool} {k n s s' : ℕ} {φ : BoundedFormula L2 α β n s}
     (h : φ.IsArithLevel b k) (τ : Fin s → Fin s') : (φ.renameS τ).IsArithLevel b k := by
@@ -422,6 +439,16 @@ theorem IsArithLevel.renameS {b : Bool} {k n s s' : ℕ} {φ : BoundedFormula L2
 theorem IsArithLevel.liftS {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α β n s}
     (h : φ.IsArithLevel b k) : φ.liftS.IsArithLevel b k := by
   rw [liftS_def]; exact h.renameS Fin.castSucc
+
+/-- Binding free variables into leading bound slots preserves `IsArithLevel`. -/
+theorem IsArithLevel.bindFree {b : Bool} {k p q n s : ℕ}
+    {φ : BoundedFormula L2 (Fin p) (Fin q) n s} (h : φ.IsArithLevel b k) :
+    φ.bindFree.IsArithLevel b k := by
+  induction h with
+  | sigma00 h => exact .sigma00 h.bindFree
+  | lift _ ih => exact .lift ih
+  | exN _ ih => simpa using .exN ih
+  | allN _ ih => simpa using .allN ih
 
 /-- Existential number closure preserves `IsSigma0 (k + 1)`. -/
 theorem IsArithLevel.exsN {k n s : ℕ} {φ : BoundedFormula L2 α β n s}
@@ -492,6 +519,51 @@ theorem isArithLevel_true_of_not_allN {k n s : ℕ} {φ : BoundedFormula L2 α �
   cases h with
   | lift h' => exact h'
   | allN _ => exact absurd rfl (hne _)
+
+/-- Wrapping a formula of class `(isEx, k + 1)` in `wrapQ isEx` preserves
+`IsArithLevel isEx (k + 1)`. -/
+theorem IsArithLevel.wrapQ {isEx : Bool} {k n s : ℕ}
+    {φ : BoundedFormula L2 α β (n + 1) s} (h : φ.IsArithLevel isEx (k + 1)) :
+    (wrapQ isEx φ).IsArithLevel isEx (k + 1) := by
+  cases isEx <;> [simpa using IsArithLevel.allN h; simpa using IsArithLevel.exN h]
+
+/-- If `wrapQ isEx φ` lies in `IsArithLevel b' k`, then `φ` lies in `IsArithLevel isEx k`. -/
+theorem isArithLevel_of_wrapQ {b' isEx : Bool} {k n s : ℕ}
+    {φ : BoundedFormula L2 α β (n + 1) s} (h : (wrapQ isEx φ).IsArithLevel b' k) :
+    φ.IsArithLevel isEx k := by
+  cases isEx <;>
+    [exact isArithLevel_of_allN (by simpa using h);
+      exact isArithLevel_of_exN (by simpa using h)]
+
+/-- A formula of class `(isEx, k + 1)` not of the form `wrapQ isEx ψ` already lies in the
+dual class `(!isEx, k)`. -/
+theorem isArithLevel_not_of_ne_wrapQ {isEx : Bool} {k n s : ℕ}
+    {φ : BoundedFormula L2 α β n s} (h : φ.IsArithLevel isEx (k + 1))
+    (hne : ∀ ψ, φ ≠ wrapQ isEx ψ) : φ.IsArithLevel (!isEx) k := by
+  cases isEx <;>
+    [exact isArithLevel_true_of_not_allN h (by simpa using hne);
+      exact isArithLevel_false_of_not_exN h (by simpa using hne)]
+
+/-- Size-based induction principle on `L₂`-formulas peeling leading non-`Σ⁰₀` quantifiers of kind
+`isEx` (`∃ⁿ` when `true`, `∀ⁿ` when `false`). -/
+theorem wrapQInduction (isEx : Bool) {s : ℕ}
+    {P : ∀ {n : ℕ}, BoundedFormula L2 α β n s → Prop}
+    (sigma00 : ∀ {n : ℕ} {φ : BoundedFormula L2 α β n s}, φ.IsSigma00 → P φ)
+    (wrap : ∀ {n : ℕ} {ψ : BoundedFormula L2 α β (n + 1) s},
+      ¬ (wrapQ isEx ψ).IsSigma00 → P ψ → P (wrapQ isEx ψ))
+    (other : ∀ {n : ℕ} {φ : BoundedFormula L2 α β n s},
+      ¬ φ.IsSigma00 → (∀ ψ, φ ≠ wrapQ isEx ψ) → P φ)
+    {n : ℕ} (φ : BoundedFormula L2 α β n s) : P φ := by
+  by_cases hsig : φ.IsSigma00
+  · exact sigma00 hsig
+  · by_cases hw : ∃ ψ, φ = wrapQ isEx ψ
+    · obtain ⟨ψ, hψ⟩ := hw
+      have hlt : sizeOf ψ < sizeOf φ := hψ ▸ sizeOf_lt_sizeOf_wrapQ isEx ψ
+      subst hψ
+      exact wrap hsig (wrapQInduction isEx sigma00 wrap other ψ)
+    · push Not at hw
+      exact other hsig hw
+termination_by sizeOf φ
 
 end ArithLevel
 

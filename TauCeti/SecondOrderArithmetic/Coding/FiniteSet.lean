@@ -8,6 +8,7 @@ module
 public import TauCeti.SecondOrderArithmetic.Coding.Divisibility
 public import TauCeti.SecondOrderArithmetic.Coding.Pairing
 import TauCeti.ModelTheory.Semantics
+import TauCeti.SecondOrderArithmetic.Subsystems.Induction
 
 /-!
 # Gödel's `β`-coding of finite sets in models of `RCA₀`
@@ -613,7 +614,8 @@ theorem existsUnique_codesFiniteSet (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0k
       obtain ⟨hkl, hml, hnl⟩ := lt_add_one_of_eq_pair_pair hB hI0 hc
       exact ⟨k, hkl, m, hml, n, hnl, hc, fun i _ => hmem i⟩
   obtain ⟨c, hc, hmin⟩ :=
-    exists_least_of_models_sigma0kInd_zero hB hI0 ψ (by simp [ψ]) ![b] ![X] hψ ⟨c₀, hc₀⟩
+    exists_least_of_models_sigma0kInd hB hI0 ψ (.of_isSigma00 (by simp [ψ]))
+      ![b] ![X] hψ ⟨c₀, hc₀⟩
   exact ⟨c, ⟨hc, hmin⟩, fun c' hc' => CodesFiniteSet.unique hB hI0 hc' ⟨hc, hmin⟩⟩
 
 /-- In any model of `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension, every triple
