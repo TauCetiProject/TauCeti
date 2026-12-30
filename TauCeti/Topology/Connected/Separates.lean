@@ -33,6 +33,8 @@ component is contained in the intersection of the clopen sets containing it, and
 * `Set.Separates.preimage`: separation pulls back along continuous maps.
 * `Set.Separates.inter_nonempty`: a preconnected set containing two points meets every set that
   separates them.
+* `IsPreconnected.subset_left_of_subset_union_of_disjoint_closure`: a preconnected subset of the
+  union of two separated sets lies in the one that it meets.
 * `TauCeti.not_isPreconnected_compl_iff_exists_separates`: the complement of a set is not
   preconnected if and only if the set separates some two points.
 * `Set.separates_iff_notMem_connectedComponentIn`: if the space of components of the complement of a
@@ -172,6 +174,17 @@ theorem separates_iff_notMem_connectedComponentIn
     ⟨hp, hq, _, ha.preimage ConnectedComponents.continuous_coe, hpa, hqa⟩
 
 end Set
+
+/-- If a preconnected set lies in the union of two sets `u` and `v`, neither of which meets the
+closure of the other, and meets `u`, then it lies in `u`. -/
+theorem IsPreconnected.subset_left_of_subset_union_of_disjoint_closure {u v : Set X}
+    (hs : IsPreconnected s) (huv : Disjoint (closure u) v) (hvu : Disjoint u (closure v))
+    (hsuv : s ⊆ u ∪ v) (hsu : (s ∩ u).Nonempty) : s ⊆ u := by
+  obtain ⟨p, hps, hpu⟩ := hsu
+  refine fun q hq ↦ (hsuv hq).resolve_right fun hqv ↦ ?_
+  have h : (u ∪ v)ᶜ.Separates p q := ⟨u, v, hpu, hqv, (compl_compl _).symm, huv, hvu⟩
+  obtain ⟨x, hxs, hx⟩ := h.inter_nonempty hs hps hq
+  exact hx (hsuv hxs)
 
 /-- Separation is invariant under homeomorphisms. -/
 @[simp]
