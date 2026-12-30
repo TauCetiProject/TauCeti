@@ -174,6 +174,18 @@ theorem hasDerivAt_comp_endSign_mul_positiveEndHamiltonian {q : Puncture} {y : �
   hasDerivAt_comp_endSign_mul (H := positiveEndHamiltonian H)
     (by simpa only [positiveEndHamiltonian_positiveEndHamiltonian] using hy) t
 
+/-- **Replacing the orbit at one end.** If `x_r` is an orbit of the positive end Hamiltonian `H'_r`
+at every end `r ≠ q`, and `y` is an orbit of `H'_q`, then the family `x` with `y` in place of `x_q`
+consists of orbits at all ends. -/
+theorem hasDerivAt_update_positiveEndHamiltonian {x : Puncture → ℝ → V} {q : Puncture} {y : ℝ → V}
+    (hx : ∀ r, r ≠ q → ∀ t, HasDerivAt (x r)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (x r t)) t)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t) :
+    ∀ r t, HasDerivAt (update x q y r)
+      (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (update x q y r t)) t :=
+  (forall_update_iff x fun r z ↦ ∀ t, HasDerivAt z
+    (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (z t)) t).2 ⟨hy, hx⟩
+
 omit [FiniteDimensional ℝ V] in
 /-- The action of a loop for the positive end Hamiltonian `H'_q` is `±` the action, for `H_q`,
 of the loop read with the time `±t` of the end. -/
