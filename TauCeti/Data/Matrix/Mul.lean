@@ -513,6 +513,32 @@ theorem eq_vecMulVec_of_isUnit_apply {α m n : Type*} [CommMonoid α] {A : Matri
   rw [vecMulVec_apply, col_apply, Pi.smul_apply, row_apply, smul_eq_mul, mul_left_comm,
     hA k j i l, mul_left_comm, h.val_inv_mul, mul_one]
 
+/-- Equal nonzero outer products determine both factors up to reciprocal scaling. -/
+theorem exists_smul_of_vecMulVec_eq {K m n : Type*} [CommGroupWithZero K]
+    {u u' : m → K} {v v' : n → K} (hne : vecMulVec u v ≠ 0)
+    (e : vecMulVec u v = vecMulVec u' v') :
+    ∃ c : K, c ≠ 0 ∧ u' = c • u ∧ v = c • v' := by
+  obtain ⟨hu₀, hv₀⟩ := not_or.mp (mt vecMulVec_eq_zero.mpr hne)
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hu₀
+  obtain ⟨j, hj⟩ := Function.ne_iff.mp hv₀
+  simp only [Pi.zero_apply] at hi hj
+  have he (k : m) (l : n) : u k * v l = u' k * v' l := by
+    simpa only [vecMulVec_apply] using congrArg (fun A => A k l) e
+  have hj' : v' j ≠ 0 := by
+    intro hz
+    exact mul_ne_zero hi hj ((he i j).trans (by rw [hz, mul_zero]))
+  let c := v j / v' j
+  have hu : u' = c • u := by
+    funext k
+    apply mul_right_cancel₀ hj'
+    rw [← he, Pi.smul_apply, smul_eq_mul, mul_comm c, mul_assoc,
+      show c * v' j = v j from div_mul_cancel₀ _ hj']
+  refine ⟨c, div_ne_zero hj hj', hu, ?_⟩
+  funext l
+  apply mul_left_cancel₀ hi
+  rw [he, hu, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_comm c (u i),
+    mul_assoc]
+
 /-- A matrix product is the sum, over the inner index `k`, of the outer products of column `k` of
 the left factor and row `k` of the right factor. -/
 theorem mul_eq_sum_vecMulVec {R m n o : Type*} [Mul R] [AddCommMonoid R] [Fintype n]

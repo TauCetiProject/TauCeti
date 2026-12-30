@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.GroupAction.QuotientAddGroup
 public import TauCeti.NumberTheory.NumberField.Global.Places.Weight.Reduction
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 public import Mathlib.Algebra.Group.Action.Sum
@@ -37,16 +38,14 @@ variable {F K : Type*} [Field F] [Field K] [Algebra F K]
 
 /-- Transport of slopes by the action of field automorphisms on places. -/
 noncomputable instance globalWeightDistribMulAction :
-    DistribMulAction (K ≃ₐ[F] K) (globalWeight K) := by
-  letI : SMul (K ≃ₐ[F] K) (globalWeight K) := ⟨fun σ x ↦ ⟨σ • x.val, by
-    obtain ⟨hx, h⟩ := (mem_globalWeight K _).mp x.property
+    DistribMulAction (K ≃ₐ[F] K) (globalWeight K) :=
+  (globalWeight K).restrictDistribMulAction (G := K ≃ₐ[F] K) fun σ x hx ↦ by
+    obtain ⟨hx, h⟩ := (mem_globalWeight K _).mp hx
     refine (mem_globalWeight K _).mpr ⟨?_, fun w ↦ ?_⟩
     · rw [comapSMul_def, degree_mapDomain, hx]
     · obtain ⟨n, hn, he⟩ := h (σ⁻¹ • w)
       refine ⟨n, ?_, fun hw ↦ he (InfinitePlace.isComplex_smul_iff.mpr hw)⟩
-      rw [comapSMul_apply, Sum.smul_inr, hn]⟩⟩
-  exact Function.Injective.distribMulAction (globalWeight K).subtype
-    Subtype.val_injective fun _ _ ↦ rfl
+      rw [comapSMul_apply, Sum.smul_inr, hn]
 
 /-- The slope at a place comes from its inverse image. -/
 @[simp] theorem smul_globalWeight_apply (σ : K ≃ₐ[F] K) (x : globalWeight K) (v : Place K) :
@@ -61,18 +60,23 @@ theorem coe_smul_globalWeight (σ : K ≃ₐ[F] K) (x : globalWeight K) :
 
 /-- Transport of integral families preserves degree zero. -/
 noncomputable instance degreeZeroDistribMulAction :
-    DistribMulAction (K ≃ₐ[F] K) (degree : (Place K →₀ ℤ) →+ ℤ).ker := by
-  letI : SMul (K ≃ₐ[F] K) (degree : (Place K →₀ ℤ) →+ ℤ).ker := ⟨fun σ x ↦ ⟨σ • x.val, by
-    rw [AddMonoidHom.mem_ker, comapSMul_def, degree_mapDomain]
-    exact x.property⟩⟩
-  exact Function.Injective.distribMulAction (degree : (Place K →₀ ℤ) →+ ℤ).ker.subtype
-    Subtype.val_injective fun _ _ ↦ rfl
+    DistribMulAction (K ≃ₐ[F] K) (degree : (Place K →₀ ℤ) →+ ℤ).ker :=
+  (degree : (Place K →₀ ℤ) →+ ℤ).ker.restrictDistribMulAction (G := K ≃ₐ[F] K)
+    fun σ x hx ↦ by
+      rw [AddMonoidHom.mem_ker, comapSMul_def, degree_mapDomain]
+      exact hx
 
 /-- An integral coefficient is read at the inverse image of the place. -/
 @[simp] theorem smul_degreeZero_apply (σ : K ≃ₐ[F] K)
     (x : (degree : (Place K →₀ ℤ) →+ ℤ).ker) (v : Place K) :
     (σ • x).val v = x.val (σ⁻¹ • v) :=
   comapSMul_apply σ x.val v
+
+/-- The entire integral family is transported by the permutation of places. -/
+theorem coe_smul_degreeZero (σ : K ≃ₐ[F] K) (x : (degree : (Place K →₀ ℤ) →+ ℤ).ker) :
+    (σ • x).val = equivMapDomain (MulAction.toPerm σ) x.val := by
+  ext v
+  rw [smul_degreeZero_apply, equivMapDomain_apply, MulAction.toPerm_symm_apply]
 
 /-- Inclusion of the integral families commutes with transport. -/
 @[simp] theorem smul_integralWeight (σ : K ≃ₐ[F] K) (x : (degree : (Place K →₀ ℤ) →+ ℤ).ker) :
