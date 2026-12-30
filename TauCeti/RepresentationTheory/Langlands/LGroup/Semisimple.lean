@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
-public import TauCeti.Algebra.Group.Subgroup.Finite
+public import TauCeti.GroupTheory.Index.Map
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.RestrictActing
 import TauCeti.Algebra.AlgebraicGroup.Representation.FiniteOrder

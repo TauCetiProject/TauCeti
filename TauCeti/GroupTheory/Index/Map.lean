@@ -49,6 +49,8 @@ for instance the local factor `[E₂(K) : φ E₁(K)] / #E₁(K)[φ]` of an isog
   kernel cardinality along a commutative square with group isomorphisms.
 * `MonoidHom.finite_range_of_le_ker` and its additive form `AddMonoidHom.finite_range_of_le_ker`:
   a homomorphism whose kernel contains a subgroup of finite index has finite range.
+* `MonoidHom.finite_range_comp_of_finite_range` and its additive form
+  `AddMonoidHom.finite_range_comp_of_finite_range`: `g.comp f` has finite range if `g` has.
 
 For a subgroup `H` and a surjective homomorphism `f` with proof `hf`, use
 `H.index_map_mul_relIndex_ker f hf`. The same dot notation works for additive subgroups.
@@ -210,5 +212,14 @@ theorem finite_range_of_le_ker {M : Type*} [MulOneClass M] {H : Subgroup G} [H.F
   refine (Set.finite_range fun q : G ⧸ H ↦ f q.out).subset (Set.range_subset_iff.2 fun g ↦ ⟨g, ?_⟩)
   obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul H g
   simp only [hk, map_mul, f.mem_ker.1 (h k.property), mul_one]
+
+/-- If a homomorphism has finite range, then so does its composite with any homomorphism into its
+source. -/
+@[to_additive /-- If an additive homomorphism has finite range, then so does its composite with any
+additive homomorphism into its source. -/]
+instance finite_range_comp_of_finite_range {G'' : Type*} [Group G''] (f : G →* G') (g : G' →* G'')
+    [Finite g.range] : Finite (g.comp f).range :=
+  .of_injective _ <| Subgroup.inclusion_injective <|
+    (range_comp g f).trans_le (Subgroup.map_le_range g _)
 
 end MonoidHom
