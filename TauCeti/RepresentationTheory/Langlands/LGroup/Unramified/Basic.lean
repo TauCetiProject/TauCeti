@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
+public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -37,6 +38,8 @@ members of a family of subgroups that shrinks to `1`.
 
 ## Main results
 
+* `TauCeti.Langlands.LHom.isUnramifiedOn_pointHom_iff`: the point homomorphism of an L-homomorphism
+  `(f, a)` is unramified on `I` exactly when the cocycle `a` is trivial on `I`.
 * `TauCeti.Langlands.LGroup.isUnramifiedOn_conj_iff` and
   `TauCeti.Langlands.LGroup.isUnramifiedOn_subgroupMap_conj_iff`: if `I` acts trivially on `G₂`,
   then being unramified on `I` depends only on the equivalence class of `ρ` under `G₂(K)` and on the
@@ -63,9 +66,11 @@ noncomputable section
 
 open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
 
-namespace TauCeti.Langlands.LGroup
+namespace TauCeti.Langlands
 
 universe u
+
+namespace LGroup
 
 section Algebra
 
@@ -351,4 +356,17 @@ theorem exists_openSubgroup_isUnramifiedOn [NonarchimedeanGroup W]
 
 end Topology
 
-end TauCeti.Langlands.LGroup
+end LGroup
+
+/-- **Unramified L-homomorphisms.** The point homomorphism of an L-homomorphism `(f, a)` is
+unramified on `I` exactly when the crossed cocycle `a` is trivial on `I`. The results on
+homomorphisms over `W` apply to it by `TauCeti.Langlands.LHom.rightHom_comp_pointHom`. -/
+@[simp]
+theorem LHom.isUnramifiedOn_pointHom_iff {E : Type u} [CommRing E] [TopologicalSpace E]
+    [IsTopologicalSemiring E] {A B : _root_.CommHopfAlgCat.{u} E} {W : Type*} [Group W]
+    [TopologicalSpace W] {σ : W →* Aut A} {τ : W →* Aut B} (φ : LHom σ τ) {I : Subgroup W} :
+    LGroup.IsUnramifiedOn (φ.pointHom : LGroup σ E →* LGroup τ E) I ↔ I ≤ φ.cocycle.ker := by
+  simp [LGroup.isUnramifiedOn_iff_left_eq_one φ.rightHom_comp_pointHom, IsMemLE.le_iff_mem_imp_mem,
+    CrossedCocycle.mem_ker]
+
+end TauCeti.Langlands

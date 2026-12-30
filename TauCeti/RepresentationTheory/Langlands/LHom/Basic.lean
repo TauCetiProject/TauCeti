@@ -142,6 +142,12 @@ theorem pointHom_left (φ : LHom σ τ) (x : LGroup σ E) :
 theorem pointHom_right (φ : LHom σ τ) (x : LGroup σ E) : (φ.pointHom x).right = x.right := by
   rw [pointHom_apply]
 
+/-- The point homomorphism is a homomorphism over `W`, as an equation of homomorphisms. -/
+@[simp]
+theorem rightHom_comp_pointHom (φ : LHom σ τ) :
+    rightHom.comp (φ.pointHom : LGroup σ E →* LGroup τ E) = rightHom :=
+  MonoidHom.ext φ.pointHom_right
+
 /-- On the points of the affine group, the point homomorphism of `(f, a)` is `f`. -/
 @[simp]
 theorem pointHom_inl (φ : LHom σ τ) (h : WithConv (A →ₐ[E] E)) :

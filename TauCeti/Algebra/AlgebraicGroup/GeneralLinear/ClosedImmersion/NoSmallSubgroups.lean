@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.MulAction
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
-public import TauCeti.Topology.Algebra.PointTopology.Basic
+public import TauCeti.Topology.Algebra.PointTopology.Group
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 
