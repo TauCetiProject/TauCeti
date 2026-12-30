@@ -98,15 +98,16 @@ theorem trace_comp_eq_sum_trace_block {ι : Type*} [Fintype ι] [DecidableEq ι]
   · simpa only [toContinuousLinearMap_block] using
       comp_mem_traceClass (block i j A) (block j i B)
 
-/-- **Amplifications of a transposed pair.** If `Tr (T(A) B) = Tr (A T'(B))` for all
-Hilbert–Schmidt operators `A` and `B`, the same holds for the amplifications of `T` and `T'`. -/
+/-- **Amplifications of a transposed pair.** Let `p` and `q` be conjugate exponents. If
+`Tr (T(A) B) = Tr (A T'(B))` for all `A ∈ S_p` and `B ∈ S_q`, the same holds for the amplifications
+of `T` and `T'`. -/
 theorem trace_amplify_comp_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F'}
-    {T' : SchattenClass 𝕜 2 F' E' →ₗ[𝕜] SchattenClass 𝕜 2 F E}
+    {T : SchattenClass 𝕜 p E F →ₗ[𝕜] SchattenClass 𝕜 p E' F'}
+    {T' : SchattenClass 𝕜 q F' E' →ₗ[𝕜] SchattenClass 𝕜 q F E}
     (h : ∀ A B, ((T A).toContinuousLinearMap ∘L B.toContinuousLinearMap).trace =
       (A.toContinuousLinearMap ∘L (T' B).toContinuousLinearMap).trace)
-    (A : SchattenClass 𝕜 2 (PiLp 2 fun _ : ι ↦ E) (PiLp 2 fun _ : ι ↦ F))
-    (B : SchattenClass 𝕜 2 (PiLp 2 fun _ : ι ↦ F') (PiLp 2 fun _ : ι ↦ E')) :
+    (A : SchattenClass 𝕜 p (PiLp 2 fun _ : ι ↦ E) (PiLp 2 fun _ : ι ↦ F))
+    (B : SchattenClass 𝕜 q (PiLp 2 fun _ : ι ↦ F') (PiLp 2 fun _ : ι ↦ E')) :
     ((amplify ι T A).toContinuousLinearMap ∘L B.toContinuousLinearMap).trace =
       (A.toContinuousLinearMap ∘L (amplify ι T' B).toContinuousLinearMap).trace := by
   simp only [trace_comp_eq_sum_trace_block, block_amplify, h]

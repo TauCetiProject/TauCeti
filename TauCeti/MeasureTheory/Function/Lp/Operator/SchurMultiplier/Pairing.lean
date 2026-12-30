@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.CompletelyBounded
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Duality
 import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Trace
 import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Transpose
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
@@ -89,10 +89,11 @@ theorem trace_schurMultiplierOperator_comp_eq_trace_comp_swapKernel (M : Lp 𝕜
 
 /-- **Convergence of the trace pairings.** If `M_i → N` almost everywhere, with the `M_i` eventually
 uniformly bounded in `L^∞`, then `Tr (S_{M_i}(A) B) → Tr (S_N(A) B)` for all Hilbert–Schmidt `A`
-and `B`. The symbols `M_i` enter through representatives `f i`, whose choice may depend on `i`. -/
+and `B`. The symbols `M_i` enter through functions `f i` which represent them eventually along the
+filter, and whose choice may depend on `i`. -/
 theorem tendsto_trace_schurMultiplierOperator_comp {ι : Type*} {l : Filter ι}
     [l.IsCountablyGenerated] {M : ι → Lp 𝕜 ∞ (μ.prod ν)} {N : Lp 𝕜 ∞ (μ.prod ν)}
-    {f : ι → α × β → 𝕜} (hf : ∀ i, M i =ᵐ[μ.prod ν] f i) {C : ℝ} (hC : ∀ᶠ i in l, ‖M i‖ ≤ C)
+    {f : ι → α × β → 𝕜} (hf : ∀ᶠ i in l, M i =ᵐ[μ.prod ν] f i) {C : ℝ} (hC : ∀ᶠ i in l, ‖M i‖ ≤ C)
     (hMN : ∀ᵐ z ∂μ.prod ν, Tendsto (fun i ↦ f i z) l (𝓝 (N z)))
     (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) (B : SchattenClass 𝕜 2 (Lp 𝕜 2 μ) (Lp 𝕜 2 ν)) :
     Tendsto (fun i ↦ ((schurMultiplierOperator (M i) A).toContinuousLinearMap ∘L
@@ -101,19 +102,16 @@ theorem tendsto_trace_schurMultiplierOperator_comp {ι : Type*} {l : Filter ι}
         B.toContinuousLinearMap).trace) := by
   have hint := integrable_mul_comp_swap A.kernel B.kernel
   simp_rw [trace_schurMultiplierOperator_comp]
-  have hcongr (i : ι) : ∫ z, M i z * (A.kernel z * B.kernel z.swap) ∂μ.prod ν =
-      ∫ z, f i z * (A.kernel z * B.kernel z.swap) ∂μ.prod ν :=
-    integral_congr_ae ((hf i).mono fun z hz ↦ by simp only [hz])
-  simp_rw [hcongr]
-  refine MeasureTheory.tendsto_integral_filter_of_dominated_convergence
-    (fun z ↦ C * ‖A.kernel z * B.kernel z.swap‖) (.of_forall fun i ↦ ?_) ?_
-    (hint.norm.const_mul C) (hMN.mono fun z hz ↦ hz.mul_const _)
-  · exact ((Lp.aestronglyMeasurable (M i)).congr (hf i)).mul hint.aestronglyMeasurable
-  · filter_upwards [hC] with i hi
-    filter_upwards [hf i, Lp.ae_norm_le_norm_top (M i)] with z hz hM
-    rw [norm_mul, ← hz]
-    gcongr
-    exact hM.trans hi
+  have hcongr : (fun i ↦ ∫ z, f i z • (A.kernel z * B.kernel z.swap) ∂μ.prod ν) =ᶠ[l]
+      fun i ↦ ∫ z, M i z * (A.kernel z * B.kernel z.swap) ∂μ.prod ν :=
+    hf.mono fun i hi ↦ integral_congr_ae (hi.mono fun z hz ↦ by simp only [hz, smul_eq_mul])
+  refine Tendsto.congr' hcongr ?_
+  simp_rw [← smul_eq_mul (a := (N _ : 𝕜))]
+  refine tendsto_integral_smul_of_tendsto_ae (K := C) hint
+    (hf.mono fun i hi ↦ (Lp.aestronglyMeasurable (M i)).congr hi) ?_ hMN
+  filter_upwards [hf, hC] with i hi hCi
+  filter_upwards [hi, Lp.ae_norm_le_norm_top (M i)] with z hz hM
+  exact hz ▸ hM.trans hCi
 
 /-! ### The pairing formula -/
 
@@ -177,9 +175,10 @@ variable (p : ℝ≥0∞) [Fact (1 ≤ p)] {ι : Type*} {l : Filter ι} [l.IsCou
 
 /-- **Lower semicontinuity of the `S_p` norm.** If `M_i → N` almost everywhere, with the symbols
 `M_i` eventually uniformly bounded in `L^∞`, then `‖S_N‖_p ≤ liminf ‖S_{M_i}‖_p`. The symbols `M_i`
-enter through representatives `f i`, whose choice may depend on `i`; with `fun _ ↦ .rfl` for `hf`
-they are the chosen representatives of the classes. -/
-theorem schurMultiplierNorm_le_liminf {f : ι → α × β → 𝕜} (hf : ∀ i, M i =ᵐ[μ.prod ν] f i)
+enter through functions `f i` which represent them eventually along the filter, and whose choice may
+depend on `i`; with `.of_forall fun _ ↦ .rfl` for `hf` they are the chosen representatives of the
+classes. -/
+theorem schurMultiplierNorm_le_liminf {f : ι → α × β → 𝕜} (hf : ∀ᶠ i in l, M i =ᵐ[μ.prod ν] f i)
     (hC : ∀ᶠ i in l, ‖M i‖ ≤ C) (hMN : ∀ᵐ z ∂μ.prod ν, Tendsto (fun i ↦ f i z) l (𝓝 (N z))) :
     schurMultiplierNorm p N ≤ liminf (fun i ↦ schurMultiplierNorm p (M i)) l := by
   rcases l.eq_or_neBot with rfl | hl
@@ -202,14 +201,14 @@ theorem schurMultiplierNorm_le_liminf {f : ι → α × β → 𝕜} (hf : ∀ i
 the symbols `M_i` eventually uniformly bounded in `L^∞`, then
 `‖S_N‖_{cb,p} ≤ liminf ‖S_{M_i}‖_{cb,p}`. The symbols `M_i` enter through representatives `f i`, as
 in `TauCeti.schurMultiplierNorm_le_liminf`. -/
-theorem schurMultiplierCbNorm_le_liminf {f : ι → α × β → 𝕜} (hf : ∀ i, M i =ᵐ[μ.prod ν] f i)
+theorem schurMultiplierCbNorm_le_liminf {f : ι → α × β → 𝕜} (hf : ∀ᶠ i in l, M i =ᵐ[μ.prod ν] f i)
     (hC : ∀ᶠ i in l, ‖M i‖ ≤ C) (hMN : ∀ᵐ z ∂μ.prod ν, Tendsto (fun i ↦ f i z) l (𝓝 (N z))) :
     schurMultiplierCbNorm p N ≤ liminf (fun i ↦ schurMultiplierCbNorm p (M i)) l := by
   refine schurMultiplierCbNorm_le_iff.2 fun m ↦ ?_
   have hqmp := Measure.quasiMeasurePreserving_prodMap_fst_fst μ ν
     (Measure.count : Measure (Fin m)) (Measure.count : Measure (Fin m))
   refine (schurMultiplierNorm_le_liminf p
-    (fun i ↦ (coeFn_amplifySymbol _ _ (M i)).trans (hqmp.ae_eq_comp (hf i)))
+    (hf.mono fun i hi ↦ (coeFn_amplifySymbol _ _ (M i)).trans (hqmp.ae_eq_comp hi))
     (hC.mono fun i hi ↦ (norm_amplifySymbol_le _ _ (M i)).trans hi) ?_).trans
     (liminf_le_liminf (.of_forall fun i ↦
       schurMultiplierNorm_amplifySymbol_le_schurMultiplierCbNorm (M i) m))

@@ -49,24 +49,22 @@ def diagonalSymbol (k : ℕ) :
     Lp 𝕜 ∞ ((Measure.count : Measure ℕ).prod (Measure.count : Measure ℕ)) :=
   linftyIndicator _ 𝕜 {(k, k)} (measurableSet_singleton _)
 
+theorem diagonalSymbol_def (k : ℕ) :
+    diagonalSymbol 𝕜 k = linftyIndicator _ 𝕜 {(k, k)} (measurableSet_singleton _) :=
+  (rfl)
+
 /-- The symbol `1_{(k, k)}` is `1` at `(k, k)` and `0` elsewhere. -/
+@[simp]
 theorem coeFn_diagonalSymbol (k : ℕ) (z : ℕ × ℕ) :
     diagonalSymbol 𝕜 k z = if z = (k, k) then 1 else 0 := by
-  rw [diagonalSymbol, ae_iff_of_countable.1 (coeFn_linftyIndicator _) z
-    (by rcases z with ⟨a, b⟩; simp [← Set.singleton_prod_singleton])]
+  rw [diagonalSymbol_def, ae_iff_of_countable.1 (coeFn_linftyIndicator _) z (by simp)]
   simp [Set.indicator_apply]
-
-/-- `1_{(k, k)} (x, y) = 1_{k} (x) 1_{k} (y)`. -/
-private theorem diagonalSymbol_eq_prodMul (k : ℕ) : diagonalSymbol 𝕜 k =
-    prodMul (linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k))
-      (linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k)) := by
-  simp only [prodMul_linftyIndicator, Set.singleton_prod_singleton, diagonalSymbol]
 
 theorem isIdempotentElem_diagonalSymbol (k : ℕ) : IsIdempotentElem (diagonalSymbol 𝕜 k) :=
   isIdempotentElem_linftyIndicator _
 
 theorem diagonalSymbol_ne_zero (k : ℕ) : diagonalSymbol 𝕜 k ≠ 0 := by
-  rw [diagonalSymbol, Ne, linftyIndicator_eq_zero_iff, ← Set.singleton_prod_singleton]
+  rw [diagonalSymbol_def, Ne, linftyIndicator_eq_zero_iff]
   simp
 
 /-- The symbols `1_{(k, k)}` are bounded by `1` in `L^∞`. -/
@@ -76,14 +74,9 @@ theorem norm_diagonalSymbol_le (k : ℕ) : ‖diagonalSymbol 𝕜 k‖ ≤ 1 :=
 /-- **Check: `‖S_{M_k}‖_p = 1`** for the symbol `M_k = 1_{(k, k)}` and every `p`. -/
 theorem schurMultiplierNorm_diagonalSymbol (k : ℕ) :
     schurMultiplierNorm p (diagonalSymbol 𝕜 k) = 1 := by
-  refine le_antisymm ?_
-    (one_le_schurMultiplierNorm_of_isIdempotentElem (isIdempotentElem_diagonalSymbol 𝕜 k)
-      (diagonalSymbol_ne_zero 𝕜 k))
-  have h : ‖linftyIndicator Measure.count 𝕜 {k} (measurableSet_singleton k)‖ₑ ≤ 1 := by
-    rw [← ofReal_norm, ENNReal.ofReal_le_one]
-    exact (norm_linftyIndicator_le _).trans_eq norm_one
-  rw [diagonalSymbol_eq_prodMul]
-  exact (schurMultiplierNorm_prodMul_le _ _).trans (mul_le_one h h)
+  simpa only [diagonalSymbol_def, Set.singleton_prod_singleton] using
+    schurMultiplierNorm_linftyIndicator_prod (𝕜 := 𝕜) (p := p) (μ := .count) (ν := .count)
+      (measurableSet_singleton k) (measurableSet_singleton k) (by simp) (by simp)
 
 /-- The symbols `1_{(k, k)}` tend to `0`. -/
 theorem ae_tendsto_diagonalSymbol :
@@ -101,7 +94,7 @@ theorem ae_tendsto_diagonalSymbol :
 example : schurMultiplierNorm p
       (0 : Lp 𝕜 ∞ ((Measure.count : Measure ℕ).prod (Measure.count : Measure ℕ))) ≤
     liminf (fun k ↦ schurMultiplierNorm p (diagonalSymbol 𝕜 k)) atTop :=
-  schurMultiplierNorm_le_liminf p (fun _ ↦ .rfl) (.of_forall (norm_diagonalSymbol_le 𝕜))
+  schurMultiplierNorm_le_liminf p (.of_forall fun _ ↦ .rfl) (.of_forall (norm_diagonalSymbol_le 𝕜))
     (ae_tendsto_diagonalSymbol 𝕜)
 
 /-- **Check: lower semicontinuity can be strict.** The symbols `1_{(k, k)}` tend to `0`, and

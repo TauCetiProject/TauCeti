@@ -153,7 +153,7 @@ theorem piLpEntry_one (i j : ι) :
 
 /-- The matrix entries of a product are the matrix products of the entries. -/
 theorem piLpEntry_mul [Fintype ι]
-    (T U : PiLp 2 (fun _ : ι => H) →L[𝕜] PiLp 2 (fun _ : ι => H))
+    (T U : PiLp 2 (fun _ : ι => E) →L[𝕜] PiLp 2 (fun _ : ι => E))
     (i k : ι) : (T * U).piLpEntry i k = ∑ j, T.piLpEntry i j * U.piLpEntry j k :=
   piLpEntry_comp T U i k
 
