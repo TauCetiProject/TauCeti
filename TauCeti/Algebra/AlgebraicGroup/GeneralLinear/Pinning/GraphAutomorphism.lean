@@ -108,6 +108,7 @@ def unitaryPinnedAction :
     rcases Int.units_eq_one_or (ε q) with h | h
     · simp [h]
     · rw [h, typeAGraphAction_neg_one]
+      dsimp only
       exact typeAGraphCoordinateIso_hom_mem_definingHopfIdeal_iff
   dualCotangentMap_simpleRootVector q i := by
     obtain ⟨j, rfl⟩ := (diagonalSupportEquiv.{u} n).symm.surjective i

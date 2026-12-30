@@ -77,7 +77,7 @@ theorem pointsMulEquiv_comp_typeAGraphCoordinateIso (A : Type v) [CommRing A] [A
   rw [typeAGraphCoordinateIso, Iso.trans_hom, toConv_comp_comp_hom,
     pointsMulEquiv_toConv_comp_conjCoordinateIso,
     pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso, typeAGraphAutomorphism_apply]
-  simp only [Matrix.GeneralLinearGroup.map, RingHom.toMonoidHom_eq_coe, map_typeAGraphConjugator]
+  rw [Matrix.GeneralLinearGroup.map_eq_unitsMap, map_typeAGraphConjugator]
 
 variable {R r}
 
@@ -161,7 +161,9 @@ variable (R : Type u) [CommRing R] (r : ℕ)
 noncomputable def typeAGraphAction : ℤˣ →* Aut (coordinateHopfAlgebra R (r + 1)) :=
   intUnitsHomOfMulSelfEqOne (.of (typeAGraphCoordinateIso R r)) <| by
     ext1
-    exact Iso.ext typeAGraphCoordinateIso_hom_comp_self
+    rw [Aut.mul_asIso, Aut.one_asIso]
+    ext1
+    rw [Iso.trans_hom, Iso.refl_hom, typeAGraphCoordinateIso_hom_comp_self]
 
 @[simp]
 theorem typeAGraphAction_neg_one :
