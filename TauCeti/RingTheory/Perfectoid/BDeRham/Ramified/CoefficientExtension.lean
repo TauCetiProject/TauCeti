@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Ramified.Map
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.CoefficientExtension
 
-import Mathlib.RingTheory.Localization.Finiteness
+import Mathlib.RingTheory.RingHom.Finite
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Etale.Lifting
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
@@ -154,18 +154,9 @@ theorem coefficientMapAway_self (x : L) : coefficientMapAway π π R p f f Q Q x
   exact congr($key x)
 
 /-- The extension of coefficients is finite after inverting the uniformizers too. -/
-theorem finite_coefficientMapAway : (coefficientMapAway π π' R p f f' Q Q').Finite := by
-  let : Algebra W W' := (coefficientMap : W →+* W').toAlgebra
-  let : Algebra L L' := (coefficientMapAway π π' R p f f' Q Q').toAlgebra
-  have : IsScalarTower W L L' := .of_algebraMap_eq fun x ↦
-    (IsScalarTower.algebraMap_apply W W' L' x).trans
-      (coefficientMapAway_algebraMap π π' R p f f' Q Q' x).symm
-  have : Module.Finite W W' := finite_coefficientMap
-  have : IsLocalization (Algebra.algebraMapSubmonoid W' (.powers (algebraMap O W π))) L' := by
-    rw [Algebra.algebraMapSubmonoid_powers]
-    exact isLocalization_away_coefficientMap π π' R p f f' Q Q'
-  exact RingHom.finite_algebraMap.2
-    (Module.Finite.of_isLocalization W W' (.powers (algebraMap O W π)) (Rₚ := L) (Sₚ := L'))
+theorem finite_coefficientMapAway : (coefficientMapAway π π' R p f f' Q Q').Finite :=
+  RingHom.localization_away_map_finite W W' L L' coefficientMap (algebraMap O W π)
+    finite_coefficientMap
 
 section Theta
 
@@ -227,13 +218,21 @@ noncomputable def bDeRhamPlusCoefficientMap : B⁺ →+* B'⁺ :=
   (AdicCompletion.mapₐ (coefficientMapAway π π' R p f f' Q Q').toIntAlgHom
     (untiltIdeal_le_comap_toIntAlgHom π π' R p f f' Q Q')).toRingHom
 
+/-- The defining formula of `bDeRhamPlusCoefficientMap`. It serves the proofs in this file; the
+choice of the base ring `ℤ` is immaterial by `bDeRhamPlusCoefficientMap_eq_mapₐ`. -/
+private theorem bDeRhamPlusCoefficientMap_apply (x : B⁺) :
+    bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x =
+      AdicCompletion.mapₐ (coefficientMapAway π π' R p f f' Q Q').toIntAlgHom
+        (untiltIdeal_le_comap_toIntAlgHom π π' R p f f' Q Q') x := by
+  rw [bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+
 /-- `bDeRhamPlusCoefficientMap` is the map of completions `AdicCompletion.mapₐ` of every algebra
 homomorphism, over any base ring, with the values of `coefficientMapAway`. -/
 theorem bDeRhamPlusCoefficientMap_eq_mapₐ {k : Type*} [CommRing k] [Algebra k L] [Algebra k L']
     (g : L →ₐ[k] L') (hg : ∀ y, g y = coefficientMapAway π π' R p f f' Q Q' y)
     (hI : untiltIdeal π R p f Q ≤ (untiltIdeal π' R p f' Q').comap g) (x : B⁺) :
     bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x = AdicCompletion.mapₐ g hI x := by
-  rw [bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  rw [bDeRhamPlusCoefficientMap_apply]
   exact AdicCompletion.mapₐ_congr (fun y ↦ (RingHom.toIntAlgHom_apply _ y).trans (hg y).symm) x
 
 /-- Modulo the `n`-th powers of the ideals of the untilt, `bDeRhamPlusCoefficientMap` is the map
@@ -246,8 +245,7 @@ theorem evalₐ_bDeRhamPlusCoefficientMap (n : ℕ) (x : B⁺) :
         (Ideal.pow_le_comap_pow_of_le_comap (coefficientMapAway π π' R p f f' Q Q')
           (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').ge n)
         (AdicCompletion.evalₐ (untiltIdeal π R p f Q) n x) := by
-  rw [bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    AdicCompletion.evalₐ_mapₐ]
+  rw [bDeRhamPlusCoefficientMap_apply, AdicCompletion.evalₐ_mapₐ]
   simp only [AlgHom.toRingHom_eq_coe, RingHom.toIntAlgHom_toRingHom]
 
 /-- Modulo the ideals of the untilt, `bDeRhamPlusCoefficientMap` is the map induced by
@@ -259,8 +257,7 @@ theorem evalOneₐ_bDeRhamPlusCoefficientMap (x : B⁺) :
       Ideal.quotientMap _ (coefficientMapAway π π' R p f f' Q Q')
         (comap_untiltIdeal_coefficientMapAway π π' R p f f' Q Q').ge
         (AdicCompletion.evalOneₐ (untiltIdeal π R p f Q) x) := by
-  rw [bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    AdicCompletion.evalOneₐ_mapₐ]
+  rw [bDeRhamPlusCoefficientMap_apply, AdicCompletion.evalOneₐ_mapₐ]
   simp only [RingHom.toIntAlgHom_toRingHom]
 
 /-- `bDeRhamPlusCoefficientMap` extends `coefficientMapAway`. -/
@@ -268,7 +265,7 @@ theorem evalOneₐ_bDeRhamPlusCoefficientMap (x : B⁺) :
 theorem bDeRhamPlusCoefficientMap_algebraMap_away (x : L) :
     bDeRhamPlusCoefficientMap π π' R p f f' Q Q' (algebraMap L B⁺ x) =
       algebraMap L' B'⁺ (coefficientMapAway π π' R p f f' Q Q' x) := by
-  rw [bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  rw [bDeRhamPlusCoefficientMap_apply]
   exact (AdicCompletion.mapₐ_of _ _ x).trans (congrArg _ (RingHom.toIntAlgHom_apply _ x))
 
 /-- Without a change of the coefficients, the uniformizer or the polynomial,
@@ -353,8 +350,7 @@ theorem bDeRhamPlusCoefficientMap_bDeRhamPlusMap (g : R →ₐ[O'] S) (x : B⁺)
   rw [bDeRhamPlusMap_def, bDeRhamPlusMap_def,
     AdicCompletion.mapₐ_congr (f₂ := σ) (hf₂ := hσI) (fun y ↦ (hσ y).symm) x,
     AdicCompletion.mapₐ_congr (f₂ := τ) (hf₂ := hτI) (fun y ↦ (hτ y).symm),
-    bDeRhamPlusCoefficientMap, bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingHom.coe_coe]
+    bDeRhamPlusCoefficientMap_apply, bDeRhamPlusCoefficientMap_apply]
   refine AdicCompletion.mapₐ_comm _ _ _ _ σ _ τ _ (fun y ↦ ?_) x
   rw [hτ, hσ, RingHom.toIntAlgHom_apply, RingHom.toIntAlgHom_apply]
   exact (coefficientMapAway_mapAway π π' p f f' Q Q' P P' g y).symm
@@ -390,9 +386,7 @@ theorem bDeRhamPlusCoefficientMap_bDeRhamPlusCoefficientMap (x : B⁺) :
     bDeRhamPlusCoefficientMap π' π'' R p f' f'' Q' Q''
         (bDeRhamPlusCoefficientMap π π' R p f f' Q Q' x) =
       bDeRhamPlusCoefficientMap π π'' R p f f'' Q Q'' x := by
-  rw [bDeRhamPlusCoefficientMap, bDeRhamPlusCoefficientMap,
-    AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, RingHom.coe_coe,
-    AdicCompletion.mapₐ_mapₐ]
+  rw [bDeRhamPlusCoefficientMap_apply, bDeRhamPlusCoefficientMap_apply, AdicCompletion.mapₐ_mapₐ]
   refine (bDeRhamPlusCoefficientMap_eq_mapₐ π π'' R p f f'' Q Q'' _ (fun y ↦ ?_) _ x).symm
   rw [AlgHom.comp_apply, RingHom.toIntAlgHom_apply, RingHom.toIntAlgHom_apply,
     coefficientMapAway_coefficientMapAway]
@@ -479,7 +473,7 @@ theorem bDeRhamPlusCoefficientMap_bijective
     (hθ : Function.Surjective
       (fontaineThetaAway π R p f Q (Localization.Away (algebraMap O R π)))) :
     Function.Bijective (bDeRhamPlusCoefficientMap π π' R p f f' Q Q') := by
-  rw [bDeRhamPlusCoefficientMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  rw [funext (bDeRhamPlusCoefficientMap_apply π π' R p f f' Q Q')]
   refine AdicCompletion.mapₐ_bijective _ _ fun n ↦ ?_
   simp only [AlgHom.toRingHom_eq_coe, RingHom.toIntAlgHom_toRingHom]
   exact quotientMap_pow_coefficientMapAway_bijective π π' R p f f' Q Q' hθ n

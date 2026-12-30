@@ -244,8 +244,7 @@ theorem pow_dvd_map_iff (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π' ρ')
 
 /-- **The lift of a finite map is finite over an integral extension of coefficients.** Let `O'` be
 integral over `O` with maximal ideal `(π')`. If `ψ : A → A'` is finite, so is the map `S → S'` of
-strict lifts that lifts it: `S' ⧸ π'` is `A'`, some power of `π'` is divisible by `π`, and `S` is
-`π`-adically complete. -/
+strict lifts that lifts it. -/
 theorem finite_map [Algebra.IsIntegral O O'] [Fact (maximalIdeal O' = Ideal.span {π'})]
     (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π' ρ') {ψ : A →ₐ[O] A'}
     (hψ : (ψ : A →+* A').Finite) : (hρ.map hρ' ψ : S →+* S').Finite := by

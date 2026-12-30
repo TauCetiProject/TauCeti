@@ -101,8 +101,7 @@ end Algebra.FormallyUnramified
 /-- **Corresponding ideals agree in the completion.** Let `A` be an essentially finite type,
 formally unramified `R`-algebra and let the ideal `I` of `R` go into the ideal `J` of `A`. If
 `R ⧸ I → A ⧸ J` is an isomorphism, then `I` and `J` generate the same ideal of the `J`-adic
-completion of `A`. Indeed some `g ≡ 1` modulo `J` satisfies `g J ⊆ I A`, and `g` is a unit in the
-completion. The ideals need not be finitely generated. -/
+completion of `A`. The ideals need not be finitely generated. -/
 theorem TauCeti.Algebra.FormallyUnramified.map_algebraMap_adicCompletion_eq {R A : Type*}
     [CommRing R] [CommRing A] [Algebra R A] [Algebra.EssFiniteType R A]
     [Algebra.FormallyUnramified R A] {I : Ideal R} {J : Ideal A}
@@ -113,6 +112,7 @@ theorem TauCeti.Algebra.FormallyUnramified.map_algebraMap_adicCompletion_eq {R A
   refine le_antisymm (Ideal.map_mono (Ideal.map_le_iff_le_comap.2 hI))
     (Ideal.map_le_iff_le_comap.2 fun x hx ↦ ?_)
   let e : (R ⧸ I) ≃ₐ[R] A ⧸ J := .ofBijective (Ideal.quotientMapₐ J (Algebra.ofId R A) hI) h
+  -- Some `g ≡ 1` modulo `J` satisfies `g J ⊆ I A`, and `g` is a unit in the completion.
   obtain ⟨g, hg, hgJ⟩ := exists_mul_mem_map_of_eq_zero I
     ((e.symm : (A ⧸ J) →ₐ[R] R ⧸ I).comp (Ideal.Quotient.mkₐ R J))
   have hg : Ideal.Quotient.mk J g = 1 := by simpa using hg

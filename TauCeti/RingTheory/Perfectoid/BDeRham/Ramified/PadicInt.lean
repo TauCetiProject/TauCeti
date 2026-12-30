@@ -44,6 +44,13 @@ It combines the independence of `B_dR⁺` of the coefficient ring for `ℤ_[p] �
 * `TauCeti.RamifiedWittVector.fontaineThetaBDeRhamPlus_bDeRhamPlusEquivPTypicalOfFinite`: it is
   compatible with Fontaine's maps to `R[1/p]`.
 
+## Implementation notes
+
+The statements use that `(ℤ_[p], p)`, with residue degree `1` and the polynomial `X ^ p`, satisfies
+the hypotheses on `(O, π)`, and that `R[1/p]` is `R[1/π]`. These facts are instances scoped to the
+namespace `TauCeti.RamifiedWittVector`. To state results that also involve the ring over `ℤ_[p]`,
+make `charP_quotient_span_algebraMap` and `isAdicComplete_span_algebraMap` local instances, as here.
+
 ## References
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge `p`-adique*,
@@ -73,32 +80,32 @@ omit [Finite (ResidueField O)] [Fact (π ∈ nonZeroDivisors O)]
   [IsAdicComplete (Ideal.span {algebraMap O R π}) R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (Ideal.span {(p : R)}) R] in
 /-- The ring `R[1/p]` is the localization of the `O`-algebra `R` away from `π`. -/
-local instance isLocalization_away_uniformizer :
+scoped instance isLocalization_away_uniformizer :
     IsLocalization.Away (algebraMap O R π) (Localization.Away (p : R)) :=
   (PadicInt.isLocalization_away_natCast_iff (p := p) Fact.out _).1 inferInstance
 
 /-- `p` is a uniformizer of `ℤ_[p]`. -/
-local instance fact_maximalIdeal_padicInt :
+scoped instance fact_maximalIdeal_padicInt :
     Fact (maximalIdeal ℤ_[p] = Ideal.span {(p : ℤ_[p])}) := ⟨PadicInt.maximalIdeal_eq_span_p⟩
 
 /-- `p` is a nonzerodivisor of `ℤ_[p]`. -/
-local instance fact_mem_nonZeroDivisors_padicInt :
+scoped instance fact_mem_nonZeroDivisors_padicInt :
     Fact ((p : ℤ_[p]) ∈ nonZeroDivisors ℤ_[p]) :=
   ⟨mem_nonZeroDivisors_of_ne_zero (mod_cast (Fact.out : p.Prime).ne_zero)⟩
 
 /-- The residue field of `ℤ_[p]` has `p ^ 1` elements. -/
-local instance fact_card_residueField_padicInt :
+scoped instance fact_card_residueField_padicInt :
     Fact (Nat.card (ResidueField ℤ_[p]) = p ^ 1) :=
   ⟨(PadicInt.card_residueField p).trans (pow_one p).symm⟩
 
 /-- The polynomial `X ^ p` over `ℤ_[p]` satisfies the congruence required of `Q`. -/
-local instance fact_map_X_pow_padicInt :
+scoped instance fact_map_X_pow_padicInt :
     Fact ((X ^ Nat.card (ResidueField ℤ_[p]) : ℤ_[p][X]).map
       (Ideal.Quotient.mk (Ideal.span {(p : ℤ_[p])})) = X ^ Nat.card (ResidueField ℤ_[p])) :=
   ⟨by simp⟩
 
 /-- The residue degree `1` of `ℤ_[p]` is nonzero. -/
-local instance fact_one_ne_zero : Fact (1 ≠ 0) := ⟨one_ne_zero⟩
+scoped instance fact_one_ne_zero : Fact (1 ≠ 0) := ⟨one_ne_zero⟩
 
 /-- The ring `O[1/π]` is formally étale over `ℤ_[p]`. -/
 local instance formallyEtale_localizationAway_uniformizer :
@@ -160,7 +167,7 @@ theorem fontaineThetaBDeRhamPlus_bDeRhamPlusEquivPTypicalOfFinite (x : BDeRhamPl
   let : Algebra ℤ_[p] R := .compHom R (algebraMap ℤ_[p] O)
   have : IsScalarTower ℤ_[p] O R := .of_algebraMap_eq fun _ ↦ rfl
   rw [bDeRhamPlusEquivPTypicalOfFinite, RingEquiv.trans_apply,
-    fontaineThetaBDeRhamPlus_bDeRhamPlusEquivPTypical]
-  exact fontaineThetaBDeRhamPlus_bDeRhamPlusCoefficientEquiv_symm _ _ _ _ _ _ _ _ _ _ x
+    fontaineThetaBDeRhamPlus_bDeRhamPlusEquivPTypical,
+    fontaineThetaBDeRhamPlus_bDeRhamPlusCoefficientEquiv_symm]
 
 end TauCeti.RamifiedWittVector

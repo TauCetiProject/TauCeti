@@ -243,10 +243,11 @@ theorem IsLocalHom.of_forall_exists_sub_mem_maximalIdeal {R S : Type*} [CommRing
   exact isLocalHom_of_comp f (IsLocalRing.residue S)
 
 /-- Every ring homomorphism `f` from a local ring to a local ring with finite residue field is a
-local homomorphism: the residue field is finite, hence integral, over the source. -/
+local homomorphism. -/
 theorem RingHom.isLocalHom_of_finite_residueField {R S : Type*} [CommRing R] [IsLocalRing R]
     [CommRing S] [IsLocalRing S] [_root_.Finite (IsLocalRing.ResidueField S)] (f : R →+* S) :
     IsLocalHom f := by
+  -- The residue field of `S` is finite, hence integral, over `R`.
   let := ((IsLocalRing.residue S).comp f).toAlgebra
   have : IsLocalHom ((IsLocalRing.residue S).comp f) :=
     TauCeti.IsLocalRing.isLocalHom_algebraMap_of_isIntegral R (IsLocalRing.ResidueField S)
