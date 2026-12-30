@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Comparable
 public import TauCeti.Computability.SingleOracle.BitString
 public import TauCeti.Computability.SingleOracle.Combinators
+import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.List.CommonPrefix
 import TauCeti.Data.PFun.Basic
 
@@ -31,7 +32,8 @@ function extends arbitrarily long outputs of the tree), subtrees, and the full s
   map `List Bool →. List Bool`.
 * `TauCeti.FunctionTree.IsFunctionTree`: predicate asserting that `T : List Bool →. List Bool`
   is a binary function tree.
-* `TauCeti.FunctionTree.IsTotalTree`: predicate asserting that `T` converges on every string.
+* `TauCeti.FunctionTree.IsTotalTree`: predicate asserting that `T` is a total binary function
+  tree.
 * `TauCeti.FunctionTree.IsPath`: predicate asserting that a set `G : Set ℕ` extends arbitrarily
   long outputs of `T`.
 * `TauCeti.FunctionTree.IsSubtree`: predicate asserting that every output of `S` is an output of
@@ -104,36 +106,18 @@ theorem dom_evalTree_iff {C : Set ℕ} {t : Code} {σ : List Bool} :
 
 /-- The identity program `pair left right` computes `Part.some` as a function tree. -/
 @[simp]
-theorem evalTree_pair_left_right (C : Set ℕ) (σ : List Bool) :
-    evalTree C (Code.pair Code.left Code.right) σ = Part.some σ := by
-  ext ρ
+theorem evalTree_pair_left_right (C : Set ℕ) :
+    evalTree C (Code.pair Code.left Code.right) = Part.some := by
+  funext σ; ext ρ
   simp [mem_evalTree_iff, eq_comm]
 
 /-- Every indexed partial map `evalTree C t` is recursive in `{C.oracle}`. -/
 theorem recursiveIn_evalTree (C : Set ℕ) (t : Code) :
-    RecursiveIn {C.oracle} (evalTree C t) := by
-  unfold RecursiveIn
-  have hdec : Nat.RecursiveIn {C.oracle} fun m : ℕ =>
-      ((decode (α := List Bool) m).map encode : Part ℕ) :=
-    (Partrec.nat_iff.1 (Computable.ofOption
-      (Primrec.option_map (Primrec.decode (α := List Bool))
-        (Primrec.encode.comp Primrec.snd).to₂).to_comp)).recursiveIn
-  refine (Nat.RecursiveIn.comp hdec
-    (Nat.RecursiveIn.comp (Code.recursiveIn_eval C.oracle t) hdec)).of_eq fun n => ?_
-  cases h : decode (α := List Bool) n with
-  | none =>
-    have hnb : Part.none >>= Code.eval C.oracle t = Part.none := Part.bind_none _
-    simp [hnb]
-  | some σ =>
-    ext y
-    simp only [Option.map_some, Part.coe_some, PFun.some_bind, Part.bind_eq_bind,
-      Part.mem_bind_iff, Part.mem_ofOption, Option.mem_def, Option.map_eq_some_iff,
-      Part.bind_some, Part.mem_map_iff, mem_evalTree_iff]
-    constructor
-    · rintro ⟨m, hm, ρ, hd, rfl⟩
-      exact ⟨ρ, ⟨m, hm, hd⟩, rfl⟩
-    · rintro ⟨ρ, ⟨m, hm, hd⟩, rfl⟩
-      exact ⟨m, hm, ρ, hd, rfl⟩
+    RecursiveIn {C.oracle} (evalTree C t) :=
+  ((RecursiveIn.iff_nat.2 (Code.recursiveIn_eval C.oracle t)).comp
+    Primrec.encode.computableIn).bind
+    ((Computable.ofOption (Primrec.decode (α := List Bool)).to_comp).recursiveIn.comp
+      ComputableIn.snd)
 
 /-- Every `C`-recursive partial map `List Bool →. List Bool` is represented by an oracle
 program. -/
@@ -267,26 +251,23 @@ end IsFunctionTree
 
 /-! ### Total trees, paths, subtrees, and full subtrees -/
 
-/-- A partial map `T : List Bool →. List Bool` is a **total tree** when it converges on every
-binary string. -/
-def IsTotalTree (T : List Bool →. List Bool) : Prop :=
-  ∀ σ : List Bool, (T σ).Dom
+/-- A **total binary function tree** is a binary function tree that converges on every binary
+string. -/
+structure IsTotalTree (T : List Bool →. List Bool) : Prop extends IsFunctionTree T where
+  /-- `T` converges on every binary string. -/
+  dom : ∀ σ : List Bool, (T σ).Dom
 
-/-- Unfolding `IsTotalTree`. -/
-theorem isTotalTree_def (T : List Bool →. List Bool) :
-    IsTotalTree T ↔ ∀ σ : List Bool, (T σ).Dom :=
-  Iff.rfl
-
-/-- `Part.some` is a total tree. -/
+/-- `Part.some` is a total binary function tree. -/
 @[simp]
-theorem isTotalTree_some : IsTotalTree (Part.some : List Bool →. List Bool) :=
-  fun _ => trivial
+theorem isTotalTree_some : IsTotalTree (Part.some : List Bool →. List Bool) where
+  toIsFunctionTree := isFunctionTree_some
+  dom _ := trivial
 
 /-- On a total binary function tree, every output is at least as long as its input. -/
-theorem IsFunctionTree.length_le_of_isTotalTree {T : List Bool →. List Bool}
-    (hT : IsFunctionTree T) (htot : IsTotalTree T) {σ ρ : List Bool} (hρ : ρ ∈ T σ) :
+theorem IsTotalTree.length_le {T : List Bool →. List Bool}
+    (htot : IsTotalTree T) {σ ρ : List Bool} (hρ : ρ ∈ T σ) :
     σ.length ≤ ρ.length :=
-  hT.length_le_of_equiconvergent (fun _ => ⟨fun _ => htot _, fun _ => htot _⟩) hρ
+  htot.length_le_of_equiconvergent (fun _ => ⟨fun _ => htot.dom _, fun _ => htot.dom _⟩) hρ
 
 /-- A set `G : Set ℕ` is a **path** through `T` when it extends arbitrarily long outputs of `T`. -/
 def IsPath (T : List Bool →. List Bool) (G : Set ℕ) : Prop :=
@@ -442,10 +423,11 @@ theorem IsFunctionTree.fullSubtree {T : List Bool →. List Bool} (hT : IsFuncti
     have h₁' : ρ₁ ∈ T ((σ₀ ++ σ) ++ [true]) := by simpa [List.append_assoc] using h₁
     exact hT.incomparable_concat h₀' h₁'
 
-/-- Every full subtree of a total tree is a total tree. -/
+/-- Every full subtree of a total binary function tree is a total binary function tree. -/
 theorem IsTotalTree.fullSubtree {T : List Bool →. List Bool} (htot : IsTotalTree T)
-    (σ₀ : List Bool) : IsTotalTree (fullSubtree T σ₀) :=
-  fun τ => htot (σ₀ ++ τ)
+    (σ₀ : List Bool) : IsTotalTree (fullSubtree T σ₀) where
+  toIsFunctionTree := htot.toIsFunctionTree.fullSubtree σ₀
+  dom τ := htot.dom (σ₀ ++ τ)
 
 /-- Every full subtree of `T` is a subtree of `T`. -/
 theorem isSubtree_fullSubtree (T : List Bool →. List Bool) (σ₀ : List Bool) :
@@ -487,8 +469,9 @@ theorem primrec₂_fullSubtreeCode : Primrec₂ fullSubtreeCode :=
 
 /-- `fullSubtreeCode t σ₀` computes `fullSubtree (evalTree C t) σ₀`, uniformly in `C`. -/
 @[simp]
-theorem evalTree_fullSubtreeCode (C : Set ℕ) (t : Code) (σ₀ τ : List Bool) :
-    evalTree C (fullSubtreeCode t σ₀) τ = fullSubtree (evalTree C t) σ₀ τ := by
+theorem evalTree_fullSubtreeCode (C : Set ℕ) (t : Code) (σ₀ : List Bool) :
+    evalTree C (fullSubtreeCode t σ₀) = fullSubtree (evalTree C t) σ₀ := by
+  funext τ
   simp [evalTree, fullSubtreeCode, fullSubtree, Code.eval_comp, Code.eval_curry,
     Code.eval_appendListCode, PFun.some_bind]
 

@@ -19,6 +19,7 @@ domain-restricted identity maps.
 ## Main results
 
 * `PFun.some_bind`: `Part.some a >>= f = f a` for a partial function `f`.
+* `PFun.bind_eq_bind`: `p >>= f = p.bind fun a => f a` for a partial function `f`.
 * `PFun.ran_res`: the range of `PFun.res h S` is `h '' S`.
 * `PFun.res_le_some`: a total function extends its restriction to any set.
 * `PFun.ran_comp`: the range of `g.comp f` is `g.image f.ran`.
@@ -35,6 +36,11 @@ namespace PFun
 @[simp]
 theorem some_bind {α β : Type u} (f : α →. β) (a : α) : Part.some a >>= f = f a :=
   Part.bind_some a f
+
+/-- Unfolding monadic bind on `Part` when the continuation is a partial function `α →. β`. -/
+theorem bind_eq_bind {α β : Type u} (p : Part α) (f : α →. β) :
+    p >>= f = p.bind fun a => f a :=
+  rfl
 
 /-- The range of a total function restricted to a set `S` is `h '' S`. -/
 @[simp]

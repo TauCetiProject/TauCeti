@@ -52,19 +52,17 @@ private noncomputable def test (A : Set ℕ) (c d : Code) (σ : List Bool)
 private theorem computableIn_test (A : Set ℕ) :
     ComputableIn {A.oracle} fun p : ((Code × Code) × List Bool) × List Bool × ℕ × ℕ × ℕ =>
       test A p.1.1.1 p.1.1.2 p.1.2 p.2 := by
-  have hans : ComputableIn₂ {A.oracle} (fun (_ : ℕ) z => A.indicator 1 z) :=
-    A.computableIn_indicator.comp ComputableIn.snd
   let P := ((Code × Code) × List Bool) × List Bool × ℕ × ℕ × ℕ
-  have hargs : Primrec fun p : P => (0, p.2.2.2.1, p.1.1.1, p.2.2.1) := by
+  have hargs : Primrec fun p : P => (p.2.2.2.1, p.1.1.1, p.2.2.1) := by
     open Primrec in
-    exact (Primrec.const 0).pair <| (fst.comp (snd.comp (snd.comp snd))).pair <|
+    exact (fst.comp (snd.comp (snd.comp snd))).pair <|
       (fst.comp (fst.comp fst)).pair (fst.comp (snd.comp snd))
   have hleft : ComputableIn {A.oracle} fun p : P =>
-      evaln (setAnswers A) p.2.2.2.1 p.1.1.1 p.2.2.1 := by
-    rw [funext (setAnswers_apply A)]
-    have hrun := (computableIn_evaln (σ := fun (_ : ℕ) z => A.indicator 1 z) hans).comp
+      evaln (setAnswers A) p.2.2.2.1 p.1.1.1 p.2.2.1 :=
+    (computableIn_evaln_setAnswers A.computableIn_indicator).comp
+      (f := fun q => evaln (setAnswers A) q.1 q.2.1 q.2.2)
+      (g := fun p : P => (p.2.2.2.1, p.1.1.1, p.2.2.1))
       hargs.computableIn
-    exact hrun
   have hright : Primrec fun p : P =>
       evaln (bitAnswers (p.1.2 ++ p.2.1)) p.2.2.2.2 p.1.1.2 p.2.2.1 := by
     open Primrec in

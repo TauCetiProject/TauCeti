@@ -138,7 +138,7 @@ theorem eval_appendListCode {α : Type*} [Primcodable α] (O : ℕ →. ℕ) (a 
 
 /-- There is an oracle-independent program that halts with output `v` exactly when its input
 decodes to an element of `α`. -/
-theorem exists_decodeGuardCode (α : Type*) [Primcodable α] (v : ℕ) :
+private theorem exists_decodeGuardCode (α : Type*) [Primcodable α] (v : ℕ) :
     ∃ c : Code, ∀ (O : ℕ →. ℕ) (n : ℕ),
       eval O c n = ((decode (α := α) n).map (fun _ => v) : Part ℕ) := by
   have hp : Nat.Partrec fun n : ℕ => ((decode (α := α) n).map (fun _ => v) : Part ℕ) :=

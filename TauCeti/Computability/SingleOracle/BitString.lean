@@ -76,9 +76,10 @@ This file develops the three components of that finite-extension machinery:
 ## Main results
 
 * `Set.ExtendsBits.prefix_of_length_le`, `Set.ExtendsBits.not_incompRel_prefix`,
-  `TauCeti.primrec₂_joinBitsList`, `Set.joinBits`, `Set.length_joinBits`,
-  `Set.getElem_joinBits`, `Set.getElem_joinBits_two_mul`,
+  `TauCeti.getElem_joinBitsList`, `TauCeti.primrec₂_joinBitsList`, `Set.joinBits`,
+  `Set.length_joinBits`, `Set.getElem_joinBits`, `Set.getElem_joinBits_two_mul`,
   `Set.getElem_joinBits_two_mul_add_one_eq_true_iff`, `Set.joinBits_prefix_joinBits`,
+  `Set.computableIn_joinBits_of_indicator`, `Set.joinBitsList_false_range_map_indicator`,
   `Set.ExtendsBits.join_joinBits`, `Set.computableIn_joinBits`, `Set.oracleJoinBits`,
   `Set.length_oracleJoinBits`, `Set.getElem_oracleJoinBits`,
   `Set.getElem_oracleJoinBits_two_mul_eq_true_iff`,
@@ -145,6 +146,20 @@ theorem length_joinBitsList (oracleFirst : Bool) (l : List ℕ) (w : List Bool) 
     (joinBitsList oracleFirst l w).length = 2 * w.length := by
   simp [joinBitsList]
 
+/-- Coordinatewise characterization of `joinBitsList`. -/
+theorem getElem_joinBitsList (oracleFirst : Bool) (l : List ℕ) (w : List Bool) {z : ℕ}
+    (hz : z < (joinBitsList oracleFirst l w).length) :
+    (joinBitsList oracleFirst l w)[z] =
+      if z % 2 = 0 then
+        if oracleFirst then l.getD (z / 2) 0 == 1
+        else w[z / 2]'(by rw [length_joinBitsList] at hz; omega)
+      else
+        if oracleFirst then w[z / 2]'(by rw [length_joinBitsList] at hz; omega)
+        else l.getD (z / 2) 0 == 1 := by
+  have hw : z / 2 < w.length := by rw [length_joinBitsList] at hz; omega
+  simp only [joinBitsList, List.getElem_map, List.getElem_range]
+  cases oracleFirst <;> split_ifs <;> simp [List.getD, hw]
+
 /-- `joinBitsList oracleFirst` is primitive recursive in the oracle-bit prefix and word. -/
 theorem primrec₂_joinBitsList (oracleFirst : Bool) : Primrec₂ (joinBitsList oracleFirst) := by
   have hlen : Primrec fun p : List ℕ × List Bool => 2 * p.2.length :=
@@ -178,7 +193,7 @@ theorem joinBitsList_range_map_indicator_of_le (oracleFirst : Bool) {X : Set ℕ
   refine List.ext_getElem (by simp) fun z hz₁ hz₂ => ?_
   have hwz : z / 2 < w.length := by rw [length_joinBitsList] at hz₁; omega
   have hmz : z / 2 < m := hwz.trans_le hw
-  simp only [joinBitsList, List.getElem_map, List.getElem_range]
+  rw [getElem_joinBitsList oracleFirst _ w hz₁, getElem_joinBitsList oracleFirst _ w hz₂]
   cases oracleFirst <;> split_ifs <;> simp [List.getD, hwz, hmz]
 
 /-- Relative computability of `joinBitsList oracleFirst` applied to the indicator prefix of
@@ -353,8 +368,9 @@ theorem getElem_joinBits {X : Set ℕ} {w : List Bool} {z : ℕ} (hz : z < (X.jo
       if z % 2 = 0 then w[z / 2]'(by rw [length_joinBits] at hz; omega)
       else X.indicator 1 (z / 2) == 1 := by
   have hw : z / 2 < w.length := by rw [length_joinBits] at hz; omega
-  simp only [joinBits, TauCeti.joinBitsList, List.getElem_map, List.getElem_range]
-  by_cases h : z % 2 = 0 <;> simp [h, List.getD, hw]
+  refine (TauCeti.getElem_joinBitsList false
+    ((List.range w.length).map (X.indicator 1)) w hz).trans ?_
+  by_cases hp : z % 2 = 0 <;> simp [hp, List.getD, hw]
 
 /-- Even entries of `X.joinBits w` recover the bits of `w`. -/
 @[simp]
@@ -392,9 +408,22 @@ theorem joinBits_prefix_joinBits {X : Set ℕ} {u v : List Bool} (huv : u <+: v)
   exact (hv.of_prefix huv).join_joinBits.prefix_of_length_le hv.join_joinBits
     (by simpa using huv.length_le)
 
+/-- `Set.joinBits X` is computable in any oracle computing `X.indicator 1`. -/
+theorem computableIn_joinBits_of_indicator {X : Set ℕ} {O : Set (ℕ →. ℕ)}
+    (hX : ComputableIn O (X.indicator 1 : ℕ → ℕ)) :
+    ComputableIn O X.joinBits :=
+  TauCeti.computableIn_joinBitsList_indicator false hX
+
 /-- `Set.joinBits X` is computable relative to `{X.oracle}`. -/
 theorem computableIn_joinBits (X : Set ℕ) : ComputableIn {X.oracle} X.joinBits :=
-  TauCeti.computableIn_joinBitsList_indicator false X.computableIn_indicator
+  computableIn_joinBits_of_indicator X.computableIn_indicator
+
+/-- Supplying an indicator prefix of length `m ≥ w.length` to `joinBitsList false` gives
+`X.joinBits w`. -/
+theorem joinBitsList_false_range_map_indicator {X : Set ℕ} {m : ℕ} {w : List Bool}
+    (hw : w.length ≤ m) :
+    TauCeti.joinBitsList false ((List.range m).map (X.indicator 1)) w = X.joinBits w :=
+  TauCeti.joinBitsList_range_map_indicator_of_le false hw
 
 /-- The finite binary string of length `2 * w.length` interleaving the characteristic bits of `C`
 at even indices with `w` at odd indices. This is the parity-reversed counterpart of `Set.joinBits`,
@@ -415,8 +444,9 @@ theorem getElem_oracleJoinBits {C : Set ℕ} {w : List Bool} {z : ℕ}
       if z % 2 = 0 then C.indicator 1 (z / 2) == 1
       else w[z / 2]'(by rw [length_oracleJoinBits] at hz; omega) := by
   have hw : z / 2 < w.length := by rw [length_oracleJoinBits] at hz; omega
-  simp only [oracleJoinBits, TauCeti.joinBitsList, List.getElem_map, List.getElem_range]
-  by_cases h : z % 2 = 0 <;> simp [h, List.getD, hw]
+  refine (TauCeti.getElem_joinBitsList true
+    ((List.range w.length).map (C.indicator 1)) w hz).trans ?_
+  by_cases hp : z % 2 = 0 <;> simp [hp, List.getD, hw]
 
 /-- Even entries of `C.oracleJoinBits w` record membership in `C`. -/
 @[simp]

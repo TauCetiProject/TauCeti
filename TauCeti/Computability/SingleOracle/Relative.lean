@@ -47,4 +47,16 @@ theorem computableIn_evaln {σ : α → ℕ → ℕ} (hσ : ComputableIn₂ G σ
   computableIn_evaln_option (σ := fun a z => some (σ a z))
     (Primrec.option_some.computableIn.comp hσ)
 
+/-- Bounded evaluation against `setAnswers C` is computable in any oracle family `G` that
+computes `C.indicator 1`, uniformly in fuel, program and input. -/
+theorem computableIn_evaln_setAnswers {C : Set ℕ}
+    (hC : ComputableIn G (C.indicator (1 : ℕ → ℕ))) :
+    ComputableIn G fun p : ℕ × Code × ℕ => evaln (setAnswers C) p.1 p.2.1 p.2.2 := by
+  have hC₂ : ComputableIn₂ G fun (_ : ℕ) z => C.indicator (1 : ℕ → ℕ) z :=
+    hC.comp ComputableIn.snd
+  have hargs : Primrec fun p : ℕ × Code × ℕ => (0, p.1, p.2.1, p.2.2) :=
+    (Primrec.const 0).pair Primrec.id
+  refine ((computableIn_evaln hC₂).comp hargs.computableIn).of_eq fun p => ?_
+  rw [← funext (setAnswers_apply C)]
+
 end TauCeti.Oracle.Single.Code

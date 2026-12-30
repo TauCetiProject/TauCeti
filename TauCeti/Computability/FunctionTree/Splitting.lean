@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.FunctionTree.Basic
 import TauCeti.Computability.Partrec.Search
+import TauCeti.Computability.RecursiveIn
 import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Computability.SingleOracle.Universal
 import TauCeti.Data.PFun.Basic
@@ -19,22 +20,21 @@ For a binary oracle program `c` and a base oracle `C : Set ℕ`, two binary stri
 distinct outputs against `C.oracleJoinBits ρ₀` and `C.oracleJoinBits ρ₁` (defined in
 `TauCeti.Computability.SingleOracle.BitString` as the parity-reversed counterpart of
 `Set.joinBits`, placing `C` on even indices and the binary string on odd indices to match
-`C ⊕ G`). The predicate `IsSplittingTree C c S` asserts the sibling equiconvergence and
-`c`-splitting condition: for every `σ`, the sibling extensions `σ ++ [false]` and `σ ++ [true]`
-converge together and their outputs `c`-split. It does not by itself imply `IsFunctionTree S`,
-which is taken as a separate hypothesis when treehood is required.
+`C ⊕ G`). The predicate `IsSplittingTree C c S` extends `IsFunctionTree S` with sibling
+equiconvergence and `c`-splitting: for every `σ`, the sibling extensions `σ ++ [false]` and
+`σ ++ [true]` converge together and their outputs `c`-split.
 
-This file defines `c`-splitting strings and the splitting condition, constructs the `C`-recursive
-`c`-splitting subtree `Sp(T, c)` with a primitive recursive index compiler `splitTreeCode`, and
-proves the density of splitting and non-splitting subtrees among total `C`-recursive binary
-function trees.
+This file defines `c`-splitting strings and splitting binary function trees, constructs the
+`C`-recursive `c`-splitting subtree `Sp(T, c)` with a primitive recursive index compiler
+`splitTreeCode`, and proves the density of splitting and non-splitting subtrees among total
+`C`-recursive binary function trees.
 
 ## Main definitions
 
 * `TauCeti.FunctionTree.ESplits`: `c`-splitting binary strings relative to `C`.
 * `TauCeti.FunctionTree.NoSplits`: no two outputs of a tree `c`-split.
 * `TauCeti.FunctionTree.HasSplitAbove`: a node admits two extending outputs that `c`-split.
-* `TauCeti.FunctionTree.IsSplittingTree`: sibling equiconvergence and `c`-splitting condition.
+* `TauCeti.FunctionTree.IsSplittingTree`: `c`-splitting binary function trees relative to `C`.
 * `TauCeti.FunctionTree.IsSplitWitness`: bounded stage-witness predicate for `findSplit`.
 * `TauCeti.FunctionTree.findSplit`: `C`-recursive search for a `c`-splitting pair above a node.
 * `TauCeti.FunctionTree.splitIdx`: input indices of the splitting subtree `Sp(T, c)`.
@@ -43,27 +43,27 @@ function trees.
 
 ## Main results
 
-* `TauCeti.FunctionTree.mem_findSplit_iff`,
+* `TauCeti.FunctionTree.isSplitWitness_def`,
+  `TauCeti.FunctionTree.mem_findSplit_iff`,
   `TauCeti.FunctionTree.dom_findSplit_iff`,
   `TauCeti.FunctionTree.recursiveIn_findSplit`,
   `TauCeti.FunctionTree.recursiveIn_splitIdx`,
   `TauCeti.FunctionTree.mem_splitTree_iff`: characterization and `C`-recursiveness of `findSplit`,
   `splitIdx`, and `splitTree`.
 * `TauCeti.FunctionTree.isSplittingTree_splitTree`,
-  `TauCeti.FunctionTree.isFunctionTree_splitTree`,
   `TauCeti.FunctionTree.isTotalTree_splitTree`,
   `TauCeti.FunctionTree.evalTree_splitTreeCode`,
   `TauCeti.FunctionTree.primrec₂_splitTreeCode`: Proposition 9.2.18 of Shore.
 * `TauCeti.FunctionTree.exists_total_code_noSplits_or_isSplittingTree`,
   `TauCeti.FunctionTree.exists_total_subtree_noSplits_or_isSplittingTree`: Lemma 9.2.20 of Shore.
 * `TauCeti.FunctionTree.isSplittingTree_some_oracle`,
-  `TauCeti.FunctionTree.noSplits_zero`,
-  `TauCeti.FunctionTree.noSplits_some_zero`: sanity checks on `Code.oracle` and `Code.zero`.
+  `TauCeti.FunctionTree.noSplits_zero`: sanity checks on `Code.oracle` and `Code.zero`.
 
 ## References
 
-* R. A. Shore, *The Turing Degrees: Global and Local Structure*, draft, 2015, §9.2
-  (Definitions 5.2.10 and 9.2.17, Lemma 9.2.20, Proposition 9.2.18, pp. 117–121).
+* R. A. Shore, *The Turing Degrees: Global and Local Structure*, draft, 2015, §5.2
+  (Definition 5.2.10) and §9.2 (Definition 9.2.17, Proposition 9.2.18, Lemma 9.2.20,
+  pp. 117–121).
 -/
 
 public section
@@ -174,41 +174,26 @@ theorem noSplits_fullSubtree_iff (C : Set ℕ) (c : Code) (T : List Bool →. Li
       ρ₀, by simpa only [fullSubtree_apply] using hρ₀,
       ρ₁, by simpa only [fullSubtree_apply] using hρ₁, hsp⟩
 
-/-- The sibling equiconvergence and `c`-splitting condition relative to `C`: for every `σ`, the
-two sibling extensions `σ ++ [false]` and `σ ++ [true]` converge together and their outputs
-`c`-split (Shore, Def. 9.2.17). This predicate does not by itself imply `IsFunctionTree S`,
-which is taken as a separate hypothesis when treehood is required. -/
-def IsSplittingTree (C : Set ℕ) (c : Code) (S : List Bool →. List Bool) : Prop :=
-  ∀ σ : List Bool,
-    ((S (σ ++ [false])).Dom ↔ (S (σ ++ [true])).Dom) ∧
-      ∀ ⦃ρ₀ ρ₁ : List Bool⦄, ρ₀ ∈ S (σ ++ [false]) → ρ₁ ∈ S (σ ++ [true]) →
-        ESplits C c ρ₀ ρ₁
+/-- A **`c`-splitting binary function tree** relative to `C` is a binary function tree whose
+sibling extensions `σ ++ [false]` and `σ ++ [true]` converge together and whose sibling outputs
+`c`-split relative to `C` (Shore, Def. 9.2.17). -/
+structure IsSplittingTree (C : Set ℕ) (c : Code) (S : List Bool →. List Bool) : Prop
+    extends IsFunctionTree S where
+  /-- Sibling extensions converge together. -/
+  equiconvergent : ∀ σ : List Bool, (S (σ ++ [false])).Dom ↔ (S (σ ++ [true])).Dom
+  /-- Outputs at sibling extensions `c`-split relative to `C`. -/
+  eSplits : ∀ ⦃σ ρ₀ ρ₁ : List Bool⦄,
+    ρ₀ ∈ S (σ ++ [false]) → ρ₁ ∈ S (σ ++ [true]) → ESplits C c ρ₀ ρ₁
 
-/-- Unfolding `IsSplittingTree`. -/
-theorem isSplittingTree_def (C : Set ℕ) (c : Code) (S : List Bool →. List Bool) :
-    IsSplittingTree C c S ↔
-      ∀ σ : List Bool,
-        ((S (σ ++ [false])).Dom ↔ (S (σ ++ [true])).Dom) ∧
-          ∀ ⦃ρ₀ ρ₁ : List Bool⦄, ρ₀ ∈ S (σ ++ [false]) → ρ₁ ∈ S (σ ++ [true]) →
-            ESplits C c ρ₀ ρ₁ :=
-  Iff.rfl
-
-/-- Every `c`-splitting tree is equiconvergent on sibling extensions. -/
-theorem IsSplittingTree.equiconvergent {C : Set ℕ} {c : Code} {S : List Bool →. List Bool}
-    (hS : IsSplittingTree C c S) (σ : List Bool) :
-    (S (σ ++ [false])).Dom ↔ (S (σ ++ [true])).Dom :=
-  (hS σ).1
-
-/-- Every full subtree of a `c`-splitting tree is `c`-splitting. -/
+/-- Every full subtree of a `c`-splitting binary function tree is `c`-splitting. -/
 theorem IsSplittingTree.fullSubtree {C : Set ℕ} {c : Code} {S : List Bool →. List Bool}
     (hS : IsSplittingTree C c S) (σ₀ : List Bool) :
-    IsSplittingTree C c (FunctionTree.fullSubtree S σ₀) := by
-  intro σ
-  have h := hS (σ₀ ++ σ)
-  constructor
-  · simpa only [fullSubtree_apply, List.append_assoc] using h.1
-  · intro ρ₀ ρ₁ h₀ h₁
-    exact h.2 (by simpa only [fullSubtree_apply, List.append_assoc] using h₀)
+    IsSplittingTree C c (FunctionTree.fullSubtree S σ₀) where
+  toIsFunctionTree := hS.toIsFunctionTree.fullSubtree σ₀
+  equiconvergent σ := by
+    simpa only [fullSubtree_apply, List.append_assoc] using hS.equiconvergent (σ₀ ++ σ)
+  eSplits σ ρ₀ ρ₁ h₀ h₁ :=
+    hS.eSplits (σ := σ₀ ++ σ) (by simpa only [fullSubtree_apply, List.append_assoc] using h₀)
       (by simpa only [fullSubtree_apply, List.append_assoc] using h₁)
 
 /-! ### The `c`-splitting subtree `Sp(T, c)` (Shore, Prop. 9.2.18) -/
@@ -407,6 +392,23 @@ def IsSplitWitness (C : Set ℕ) (t c : Code) (α : List Bool) (step : ℕ)
     Code.evaln (Code.bitAnswers (C.oracleJoinBits ρ₀)) step c x = some d₀ ∧
     Code.evaln (Code.bitAnswers (C.oracleJoinBits ρ₁)) step c x = some d₁ ∧
     d₀.output ≠ d₁.output
+
+/-- Unfolding `IsSplitWitness`. -/
+theorem isSplitWitness_def (C : Set ℕ) (t c : Code) (α : List Bool) (step : ℕ)
+    (p : List Bool × List Bool) :
+    IsSplitWitness C t c α step p ↔
+      ∃ (δ₀ δ₁ ρ₀ ρ₁ : List Bool) (x : ℕ) (h₀ h₁ d₀ d₁ : Code.Halt),
+        decode (α := List Bool × List Bool × ℕ) step.unpair.1 = some (δ₀, δ₁, x) ∧
+        p = (α ++ δ₀, α ++ δ₁) ∧
+        ρ₀.length ≤ step ∧ ρ₁.length ≤ step ∧
+        Code.evaln (Code.setAnswers C) step t (encode (α ++ δ₀)) = some h₀ ∧
+        decode (α := List Bool) h₀.output = some ρ₀ ∧
+        Code.evaln (Code.setAnswers C) step t (encode (α ++ δ₁)) = some h₁ ∧
+        decode (α := List Bool) h₁.output = some ρ₁ ∧
+        Code.evaln (Code.bitAnswers (C.oracleJoinBits ρ₀)) step c x = some d₀ ∧
+        Code.evaln (Code.bitAnswers (C.oracleJoinBits ρ₁)) step c x = some d₁ ∧
+        d₀.output ≠ d₁.output :=
+  Iff.rfl
 
 private theorem checkSplitStep_range_map_eq_true_iff {C : Set ℕ} {step : ℕ} {c : Code} {x : ℕ}
     {ρ₀ ρ₁ : List Bool} (hl₀ : ρ₀.length ≤ step) (hl₁ : ρ₁.length ≤ step) :
@@ -648,34 +650,30 @@ theorem isSubtree_splitTree (C : Set ℕ) (t c : Code) :
   obtain ⟨α, -, hα⟩ := Part.mem_bind_iff.1 hρ
   exact ⟨α, hα⟩
 
-/-- `splitTree C t c` satisfies the sibling equiconvergence and `c`-splitting condition relative
-to `C` (Shore, Prop. 9.2.18). Pair with `isFunctionTree_splitTree` to obtain a splitting binary
-function tree. -/
-theorem isSplittingTree_splitTree (C : Set ℕ) (t c : Code) :
-    IsSplittingTree C c (splitTree C t c) := by
-  intro σ
-  constructor
-  · rw [dom_splitTree_concat_iff, dom_splitTree_concat_iff]
-  · intro ρ₀ ρ₁ h₀ h₁
-    obtain ⟨α₀, hα₀, hρ₀⟩ := Part.mem_bind_iff.1 h₀
-    obtain ⟨α₁, hα₁, hρ₁⟩ := Part.mem_bind_iff.1 h₁
-    rw [splitIdx_concat, Part.mem_bind_iff] at hα₀ hα₁
-    obtain ⟨γ₀, hγ₀, hp₀⟩ := hα₀
-    obtain ⟨γ₁, hγ₁, hp₁⟩ := hα₁
-    obtain rfl : γ₁ = γ₀ := Part.mem_unique hγ₁ hγ₀
-    rw [Part.mem_map_iff] at hp₀ hp₁
-    obtain ⟨⟨a₀, a₁⟩, hsp₀, rfl⟩ := hp₀
-    obtain ⟨⟨b₀, b₁⟩, hsp₁, rfl⟩ := hp₁
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Part.mem_unique hsp₀ hsp₁)
-    obtain ⟨-, -, r₀, hr₀, r₁, hr₁, hsplit⟩ := mem_findSplit_spec hsp₀
-    obtain rfl : r₀ = ρ₀ := Part.mem_unique hr₀ hρ₀
-    obtain rfl : r₁ = ρ₁ := Part.mem_unique hr₁ hρ₁
-    exact hsplit
+/-- Sibling outputs of `splitTree C t c` `c`-split relative to `C`. -/
+private theorem eSplits_splitTree_concat {C : Set ℕ} {t c : Code} {σ ρ₀ ρ₁ : List Bool}
+    (h₀ : ρ₀ ∈ splitTree C t c (σ ++ [false])) (h₁ : ρ₁ ∈ splitTree C t c (σ ++ [true])) :
+    ESplits C c ρ₀ ρ₁ := by
+  obtain ⟨α₀, hα₀, hρ₀⟩ := Part.mem_bind_iff.1 h₀
+  obtain ⟨α₁, hα₁, hρ₁⟩ := Part.mem_bind_iff.1 h₁
+  rw [splitIdx_concat, Part.mem_bind_iff] at hα₀ hα₁
+  obtain ⟨γ₀, hγ₀, hp₀⟩ := hα₀
+  obtain ⟨γ₁, hγ₁, hp₁⟩ := hα₁
+  obtain rfl : γ₁ = γ₀ := Part.mem_unique hγ₁ hγ₀
+  rw [Part.mem_map_iff] at hp₀ hp₁
+  obtain ⟨⟨a₀, a₁⟩, hsp₀, rfl⟩ := hp₀
+  obtain ⟨⟨b₀, b₁⟩, hsp₁, rfl⟩ := hp₁
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Part.mem_unique hsp₀ hsp₁)
+  obtain ⟨-, -, r₀, hr₀, r₁, hr₁, hsplit⟩ := mem_findSplit_spec hsp₀
+  obtain rfl : r₀ = ρ₀ := Part.mem_unique hr₀ hρ₀
+  obtain rfl : r₁ = ρ₁ := Part.mem_unique hr₁ hρ₁
+  exact hsplit
 
-/-- The splitting subtree of a binary function tree is a binary function tree. -/
-theorem isFunctionTree_splitTree {C : Set ℕ} {t c : Code}
+/-- The splitting subtree of a binary function tree is a `c`-splitting binary function tree
+relative to `C` (Shore, Prop. 9.2.18). -/
+theorem isSplittingTree_splitTree {C : Set ℕ} {t c : Code}
     (ht : IsFunctionTree (evalTree C t)) :
-    IsFunctionTree (splitTree C t c) where
+    IsSplittingTree C c (splitTree C t c) where
   dom_of_prefix σ τ hστ hdom := by
     rw [dom_splitTree_iff_dom_splitIdx] at hdom ⊢
     obtain ⟨δ, rfl⟩ := hστ
@@ -688,23 +686,25 @@ theorem isFunctionTree_splitTree {C : Set ℕ} {t c : Code}
     obtain ⟨α, hα, hρ₁⟩ := Part.mem_bind_iff.1 h₁
     obtain ⟨β, hβ, hρ₂⟩ := Part.mem_bind_iff.1 h₂
     exact ht.prefix_of_prefix (prefix_of_mem_splitIdx hστ hα hβ) hρ₁ hρ₂
-  incomparable_concat σ ρ₀ ρ₁ h₀ h₁ :=
-    ((isSplittingTree_splitTree C t c σ).2 h₀ h₁).incomparable
+  incomparable_concat _ _ _ h₀ h₁ := (eSplits_splitTree_concat h₀ h₁).incomparable
+  equiconvergent _ := by rw [dom_splitTree_concat_iff, dom_splitTree_concat_iff]
+  eSplits _ _ _ h₀ h₁ := eSplits_splitTree_concat h₀ h₁
 
-/-- If `evalTree C t []` converges and every node in its domain admits a `c`-split above it,
-then `splitTree C t c` is a total tree. -/
+/-- If `evalTree C t` is a binary function tree converging at `[]` and every node in its domain
+admits a `c`-split above it, then `splitTree C t c` is a total binary function tree. -/
 theorem isTotalTree_splitTree {C : Set ℕ} {t c : Code}
+    (ht : IsFunctionTree (evalTree C t))
     (h0 : (evalTree C t []).Dom)
     (hsp : ∀ α, (evalTree C t α).Dom → HasSplitAbove C c (evalTree C t) α) :
-    IsTotalTree (splitTree C t c) := by
-  rw [isTotalTree_def]
-  intro σ
-  induction σ using List.reverseRecOn with
-  | nil => rwa [splitTree_nil]
-  | append_singleton σ b ih =>
-    rw [dom_splitTree_concat_iff]
-    obtain ⟨α, hα⟩ := Part.dom_iff_mem.1 ((dom_splitTree_iff_dom_splitIdx C t c σ).1 ih)
-    exact ⟨α, hα, dom_findSplit_iff.2 (hsp α (dom_evalTree_of_mem_splitIdx hα))⟩
+    IsTotalTree (splitTree C t c) where
+  toIsFunctionTree := (isSplittingTree_splitTree ht).toIsFunctionTree
+  dom σ := by
+    induction σ using List.reverseRecOn with
+    | nil => rwa [splitTree_nil]
+    | append_singleton σ b ih =>
+      rw [dom_splitTree_concat_iff]
+      obtain ⟨α, hα⟩ := Part.dom_iff_mem.1 ((dom_splitTree_iff_dom_splitIdx C t c σ).1 ih)
+      exact ⟨α, hα, dom_findSplit_iff.2 (hsp α (dom_evalTree_of_mem_splitIdx hα))⟩
 
 /-! ### Uniform index compiler for `splitTree` -/
 
@@ -795,20 +795,6 @@ private noncomputable def splitIdxBody : Code :=
 private noncomputable def splitTreeBody : Code :=
   Code.comp Code.universal (Code.pair (Code.comp Code.left Code.left) splitIdxBody)
 
-/-- Any value produced by `findSplitCode` decodes to a valid pair of strings and equals the
-encoding of that pair. -/
-private theorem eq_encode_of_mem_findSplitCode {C : Set ℕ} {t c : Code} {α : List Bool} {m : ℕ}
-    (hm : m ∈ Code.eval C.oracle findSplitCode (Nat.pair (Nat.pair (encode t) (encode c))
-      (encode α))) :
-    ∃ p : List Bool × List Bool,
-      decode (α := List Bool × List Bool) m = some p ∧ m = encode p := by
-  rw [C.oracle_eq_indicator, eval_findSplitCode] at hm
-  exact eq_encode_of_mem_rfindOpt_splitSearchStep hm
-
-private theorem pfun_bind_eq_part_bind (p : Part ℕ) (f : ℕ →. ℕ) :
-    (p >>= f) = p.bind fun m => f m :=
-  rfl
-
 private theorem eval_splitInitCode (C : Set ℕ) (t c : Code) (σ : List Bool) :
     Code.eval C.oracle splitInitCode (Nat.pair (Nat.pair (encode t) (encode c)) (encode σ)) =
       (evalTree C t []).map fun _ => encode ([] : List Bool) := by
@@ -828,7 +814,7 @@ private theorem eval_splitInitCode (C : Set ℕ) (t c : Code) (σ : List Bool) :
       Code.eval C.oracle t (encode ([] : List Bool)) := by
     rw [C.oracle_eq_indicator, Code.eval_universal, ofNat_encode]
   rw [splitInitCode, Code.eval_comp, Code.eval_comp, hpair, PFun.some_bind, huniv,
-    evalTree_def, Part.map_bind, pfun_bind_eq_part_bind]
+    evalTree_def, Part.map_bind, PFun.bind_eq_bind]
   congr 1; funext n
   rw [Code.eval_decodeGuardCode]
   cases decode (α := List Bool) n <;> simp
@@ -855,7 +841,22 @@ private theorem eval_splitStepCode (C : Set ℕ) (t c : Code) (σ α : List Bool
       Code.eval C.oracle findSplitCode (Nat.pair (Nat.pair (encode t) (encode c)) (encode α)) := by
     rw [Code.eval_comp, Code.eval_pair_of_left_eq_some h3, h4, Part.map_some, PFun.some_bind]
   rw [splitStepCode, Code.eval_comp, Code.eval_pair_of_left_eq_some h1,
-    Code.eval_pair_of_left_eq_some h2, hfind, pfun_bind_eq_part_bind, Part.bind_map, Part.bind_map]
+    Code.eval_pair_of_left_eq_some h2, hfind, PFun.bind_eq_bind, Part.bind_map, Part.bind_map]
+
+private theorem eval_findSplitCode_eq_map_findSplit (C : Set ℕ) (t c : Code) (α : List Bool) :
+    Code.eval C.oracle findSplitCode (Nat.pair (Nat.pair (encode t) (encode c)) (encode α)) =
+      (findSplit C t c α).map encode := by
+  rw [findSplit, Part.map_bind, C.oracle_eq_indicator, eval_findSplitCode]
+  ext y
+  simp only [Part.mem_bind_iff, Part.mem_map_iff, Part.mem_coe, Option.mem_def]
+  constructor
+  · intro hy
+    obtain ⟨p, hdec, rfl⟩ := eq_encode_of_mem_rfindOpt_splitSearchStep hy
+    exact ⟨encode p, hy, p, hdec, rfl⟩
+  · rintro ⟨m, hm, p, hdec, rfl⟩
+    obtain ⟨p', hdec', rfl⟩ := eq_encode_of_mem_rfindOpt_splitSearchStep hm
+    obtain rfl : p' = p := Option.some.inj (hdec'.symm.trans hdec)
+    exact hm
 
 private theorem eval_splitPrec_eq (C : Set ℕ) (t c : Code) (σ : List Bool) (k : ℕ)
     (hk : k ≤ σ.length) :
@@ -870,25 +871,12 @@ private theorem eval_splitPrec_eq (C : Set ℕ) (t c : Code) (σ : List Bool) (k
   | succ k ih =>
     have hlt : k < σ.length := Nat.lt_of_succ_le hk
     have hget : σ.getD k false = σ[k] := by simp [List.getD, hlt]
-    rw [Code.eval_prec_succ, ih hlt.le, List.take_succ_eq_append_getElem hlt, splitIdx_concat]
-    rw [Part.bind_eq_bind, Part.bind_map, Part.map_bind]
+    rw [Code.eval_prec_succ, ih hlt.le, List.take_succ_eq_append_getElem hlt, splitIdx_concat,
+      Part.bind_eq_bind, Part.bind_map, Part.map_bind]
     congr 1; funext α
-    rw [eval_splitStepCode, C.oracle_eq_indicator, eval_findSplitCode, findSplit]
-    simp only [Part.map_map, Part.map_bind]
-    ext y
-    simp only [Part.mem_bind_iff, Part.mem_map_iff, Part.mem_coe, Option.mem_def,
-      Function.comp_apply]
-    constructor
-    · rintro ⟨m, hm, hy⟩
-      obtain ⟨p, -, rfl⟩ := eq_encode_of_mem_rfindOpt_splitSearchStep hm
-      rw [← C.oracle_eq_indicator, eval_splitSelectCode, hget, Part.mem_some_iff] at hy
-      exact ⟨encode p, hm, p, Encodable.encodek p, hy.symm⟩
-    · rintro ⟨m, hm, p, hdec, rfl⟩
-      obtain ⟨p', hdec', rfl⟩ := eq_encode_of_mem_rfindOpt_splitSearchStep hm
-      obtain rfl : p' = p := Option.some.inj (hdec'.symm.trans hdec)
-      refine ⟨encode p', hm, ?_⟩
-      rw [← C.oracle_eq_indicator, eval_splitSelectCode, hget]
-      exact Part.mem_some _
+    rw [eval_splitStepCode, eval_findSplitCode_eq_map_findSplit, Part.bind_map]
+    simp only [eval_splitSelectCode, hget, Part.bind_some_eq_map, Part.map_map,
+      Function.comp_def]
 
 private theorem eval_splitIdxBody (C : Set ℕ) (t c : Code) (σ : List Bool) :
     Code.eval C.oracle splitIdxBody (Nat.pair (Nat.pair (encode t) (encode c)) (encode σ)) =
@@ -902,43 +890,20 @@ private theorem recursiveIn_of_eval_triple {β : Type*} [Primcodable β] {C : Se
       Code.eval C.oracle d (Nat.pair (Nat.pair (encode t) (encode c)) (encode α)) =
         (f (t, c, α)).map encode) :
     RecursiveIn {C.oracle} f := by
-  let harg : Code × Code × List Bool → ℕ :=
-    fun q => Nat.pair (Nat.pair (encode q.1) (encode q.2.1)) (encode q.2.2)
-  have harg_prim : Primrec harg :=
+  have harg : Primrec fun q : Code × Code × List Bool =>
+      Nat.pair (Nat.pair (encode q.1) (encode q.2.1)) (encode q.2.2) :=
     Primrec₂.natPair.comp
       (Primrec₂.natPair.comp (Primrec.encode.comp Primrec.fst)
         (Primrec.encode.comp (Primrec.fst.comp Primrec.snd)))
       (Primrec.encode.comp (Primrec.snd.comp Primrec.snd))
-  have hdec : Nat.RecursiveIn {C.oracle} fun n : ℕ =>
-      ((decode (α := Code × Code × List Bool) n).map harg : Part ℕ) :=
-    (Partrec.nat_iff.1 (Computable.ofOption
-      (Primrec.option_map (Primrec.decode (α := Code × Code × List Bool))
-        (harg_prim.comp Primrec.snd).to₂).to_comp)).recursiveIn
-  refine (Nat.RecursiveIn.comp (Code.recursiveIn_eval C.oracle d) hdec).of_eq fun n => ?_
-  cases decode (α := Code × Code × List Bool) n with
-  | none =>
-    have hnb : Part.none >>= Code.eval C.oracle d = Part.none := Part.bind_none _
-    simp [hnb]
-  | some q =>
-    rcases q with ⟨t, c, α⟩
-    simp only [Option.map_some, Part.coe_some, PFun.some_bind, Part.bind_some, harg]
-    exact heq t c α
+  exact RecursiveIn.map_encode_iff.1 <|
+    ((RecursiveIn.iff_nat.2 (Code.recursiveIn_eval C.oracle d)).comp
+      harg.computableIn).of_eq fun ⟨t, c, α⟩ => heq t c α
 
 /-- `findSplit` is uniformly `C`-recursive in `(t, c, α)`. -/
 theorem recursiveIn_findSplit (C : Set ℕ) :
-    RecursiveIn {C.oracle} fun q : Code × Code × List Bool => findSplit C q.1 q.2.1 q.2.2 := by
-  refine recursiveIn_of_eval_triple (d := findSplitCode) fun t c α => ?_
-  rw [findSplit, Part.map_bind, C.oracle_eq_indicator, eval_findSplitCode]
-  ext y
-  simp only [Part.mem_bind_iff, Part.mem_map_iff, Part.mem_coe, Option.mem_def]
-  constructor
-  · intro hy
-    obtain ⟨p, hdec, rfl⟩ := eq_encode_of_mem_rfindOpt_splitSearchStep hy
-    exact ⟨encode p, hy, p, hdec, rfl⟩
-  · rintro ⟨m, hm, p, hdec, rfl⟩
-    obtain ⟨p', hdec', rfl⟩ := eq_encode_of_mem_rfindOpt_splitSearchStep hm
-    obtain rfl : p' = p := Option.some.inj (hdec'.symm.trans hdec)
-    exact hm
+    RecursiveIn {C.oracle} fun q : Code × Code × List Bool => findSplit C q.1 q.2.1 q.2.2 :=
+  recursiveIn_of_eval_triple (d := findSplitCode) (eval_findSplitCode_eq_map_findSplit C)
 
 /-- `splitIdx` is uniformly `C`-recursive in `(t, c, σ)`. -/
 theorem recursiveIn_splitIdx (C : Set ℕ) :
@@ -957,13 +922,14 @@ theorem primrec₂_splitTreeCode : Primrec₂ splitTreeCode :=
 
 /-- `splitTreeCode t c` computes `splitTree C t c`, uniformly in `C`. -/
 @[simp]
-theorem evalTree_splitTreeCode (C : Set ℕ) (t c : Code) (σ : List Bool) :
-    evalTree C (splitTreeCode t c) σ = splitTree C t c σ := by
+theorem evalTree_splitTreeCode (C : Set ℕ) (t c : Code) :
+    evalTree C (splitTreeCode t c) = splitTree C t c := by
+  funext σ
   let x := Nat.pair (Nat.pair (encode t) (encode c)) (encode σ)
   have hleft : Code.eval C.oracle (Code.comp Code.left Code.left) x = Part.some (encode t) := by
     simp [x, Code.eval_comp, Code.eval_left]
   rw [evalTree_def, splitTreeCode, Code.eval_curry, splitTreeBody, Code.eval_comp,
-    Code.eval_pair_of_left_eq_some hleft, eval_splitIdxBody, pfun_bind_eq_part_bind,
+    Code.eval_pair_of_left_eq_some hleft, eval_splitIdxBody, PFun.bind_eq_bind,
     Part.bind_map, Part.bind_map, Part.bind_assoc, splitTree_def]
   congr 1; funext α
   rw [C.oracle_eq_indicator, Code.eval_universal, ofNat_encode, ← C.oracle_eq_indicator,
@@ -971,10 +937,8 @@ theorem evalTree_splitTreeCode (C : Set ℕ) (t c : Code) (σ : List Bool) :
 
 /-- `splitTree C t c` is recursive in `{C.oracle}`. -/
 theorem recursiveIn_splitTree (C : Set ℕ) (t c : Code) :
-    RecursiveIn {C.oracle} (splitTree C t c) := by
-  have h := recursiveIn_evalTree C (splitTreeCode t c)
-  rw [← funext (evalTree_splitTreeCode C t c)]
-  exact h
+    RecursiveIn {C.oracle} (splitTree C t c) :=
+  evalTree_splitTreeCode C t c ▸ recursiveIn_evalTree C (splitTreeCode t c)
 
 /-! ### Density among total trees (Shore, Lemma 9.2.20) -/
 
@@ -982,44 +946,36 @@ theorem recursiveIn_splitTree (C : Set ℕ) (t c : Code) :
 function tree `evalTree C t` and every program `c`, there is an index `t'` of a total binary
 function subtree that either has no `c`-splits or is `c`-splitting relative to `C`. -/
 theorem exists_total_code_noSplits_or_isSplittingTree {C : Set ℕ} {t : Code}
-    (ht : IsFunctionTree (evalTree C t)) (htot : IsTotalTree (evalTree C t)) (c : Code) :
+    (htot : IsTotalTree (evalTree C t)) (c : Code) :
     ∃ t' : Code,
-      IsFunctionTree (evalTree C t') ∧
       IsTotalTree (evalTree C t') ∧
       IsSubtree (evalTree C t') (evalTree C t) ∧
       (NoSplits C c (evalTree C t') ∨ IsSplittingTree C c (evalTree C t')) := by
   by_cases h : ∃ α : List Bool, ¬HasSplitAbove C c (evalTree C t) α
   · obtain ⟨α, hα⟩ := h
-    have heq : evalTree C (fullSubtreeCode t α) = fullSubtree (evalTree C t) α :=
-      funext (evalTree_fullSubtreeCode C t α)
-    refine ⟨fullSubtreeCode t α, ?_, ?_, ?_, Or.inl ?_⟩
-    · rw [heq]; exact ht.fullSubtree α
-    · rw [heq]; exact htot.fullSubtree α
-    · rw [heq]; exact isSubtree_fullSubtree (evalTree C t) α
-    · rw [heq]; exact (noSplits_fullSubtree_iff C c (evalTree C t) α).2 hα
+    refine ⟨fullSubtreeCode t α, ?_, ?_, Or.inl ?_⟩
+    · simp [htot.fullSubtree α]
+    · rw [evalTree_fullSubtreeCode]; exact isSubtree_fullSubtree (evalTree C t) α
+    · simp [(noSplits_fullSubtree_iff C c (evalTree C t) α).2 hα]
   · push Not at h
-    have heq : evalTree C (splitTreeCode t c) = splitTree C t c :=
-      funext (evalTree_splitTreeCode C t c)
-    refine ⟨splitTreeCode t c, ?_, ?_, ?_, Or.inr ?_⟩
-    · rw [heq]; exact isFunctionTree_splitTree ht
-    · rw [heq]; exact isTotalTree_splitTree ((isTotalTree_def _).1 htot []) fun α _ => h α
-    · rw [heq]; exact isSubtree_splitTree C t c
-    · rw [heq]; exact isSplittingTree_splitTree C t c
+    refine ⟨splitTreeCode t c, ?_, ?_, Or.inr ?_⟩
+    · simp [isTotalTree_splitTree htot.toIsFunctionTree (htot.dom []) fun α _ => h α]
+    · simp [isSubtree_splitTree]
+    · simp [isSplittingTree_splitTree htot.toIsFunctionTree]
 
 /-- **Density** (Shore, Lemma 9.2.20): every total `C`-recursive binary function tree has a
 total `C`-recursive subtree that either has no `c`-splits or is `c`-splitting relative to `C`. -/
 theorem exists_total_subtree_noSplits_or_isSplittingTree {C : Set ℕ}
-    {T : List Bool →. List Bool} (hT : IsFunctionTree T)
-    (hT_comp : RecursiveIn {C.oracle} T) (hT_tot : IsTotalTree T) (c : Code) :
+    {T : List Bool →. List Bool} (hT_comp : RecursiveIn {C.oracle} T)
+    (hT_tot : IsTotalTree T) (c : Code) :
     ∃ S : List Bool →. List Bool,
-      IsFunctionTree S ∧
       RecursiveIn {C.oracle} S ∧
       IsTotalTree S ∧
       IsSubtree S T ∧
       (NoSplits C c S ∨ IsSplittingTree C c S) := by
   obtain ⟨t, rfl⟩ := exists_code_evalTree hT_comp
-  obtain ⟨t', ht', htot', hsub', hor⟩ := exists_total_code_noSplits_or_isSplittingTree hT hT_tot c
-  exact ⟨evalTree C t', ht', recursiveIn_evalTree C t', htot', hsub', hor⟩
+  obtain ⟨t', htot', hsub', hor⟩ := exists_total_code_noSplits_or_isSplittingTree hT_tot c
+  exact ⟨evalTree C t', recursiveIn_evalTree C t', htot', hsub', hor⟩
 
 /-! ### Sanity checks on the identity tree -/
 
@@ -1027,32 +983,33 @@ theorem exists_total_subtree_noSplits_or_isSplittingTree {C : Set ℕ}
 input `2 * σ.length + 1`, `Code.oracle` reads bit `σ.length` from `C.oracleJoinBits (σ ++ [b])`. -/
 @[simp]
 theorem isSplittingTree_some_oracle (C : Set ℕ) :
-    IsSplittingTree C Code.oracle (Part.some : List Bool →. List Bool) := by
-  intro σ
-  refine ⟨⟨fun _ => trivial, fun _ => trivial⟩, fun ρ₀ ρ₁ h₀ h₁ => ?_⟩
-  simp only [Part.mem_some_iff] at h₀ h₁
-  subst h₀ h₁
-  let x := 2 * σ.length + 1
-  let k := x + 1
-  have hl₀ : x < (C.oracleJoinBits (σ ++ [false])).length := by
-    rw [Set.length_oracleJoinBits]; simp only [List.length_append, List.length_singleton]; omega
-  have hl₁ : x < (C.oracleJoinBits (σ ++ [true])).length := by
-    rw [Set.length_oracleJoinBits]; simp only [List.length_append, List.length_singleton]; omega
-  have hbit₀ : (C.oracleJoinBits (σ ++ [false]))[x] = false := by
-    have h := Set.getElem_oracleJoinBits_two_mul_add_one (C := C) (w := σ ++ [false])
-      (i := σ.length) hl₀
-    rw [h]
-    simp
-  have hbit₁ : (C.oracleJoinBits (σ ++ [true]))[x] = true := by
-    have h := Set.getElem_oracleJoinBits_two_mul_add_one (C := C) (w := σ ++ [true])
-      (i := σ.length) hl₁
-    rw [h]
-    simp
-  refine ⟨x, k, k, ⟨0, k⟩, ⟨1, k⟩, ?_, ?_, Nat.zero_ne_one⟩
-  · exact Code.evaln_succ_oracle_eq_some.2 ⟨le_rfl, 0, by
-      rw [Code.bitAnswers_of_lt hl₀, hbit₀]; rfl, rfl⟩
-  · exact Code.evaln_succ_oracle_eq_some.2 ⟨le_rfl, 1, by
-      rw [Code.bitAnswers_of_lt hl₁, hbit₁]; rfl, rfl⟩
+    IsSplittingTree C Code.oracle (Part.some : List Bool →. List Bool) where
+  toIsFunctionTree := isFunctionTree_some
+  equiconvergent _ := ⟨fun _ => trivial, fun _ => trivial⟩
+  eSplits σ ρ₀ ρ₁ h₀ h₁ := by
+    simp only [Part.mem_some_iff] at h₀ h₁
+    subst h₀ h₁
+    let x := 2 * σ.length + 1
+    let k := x + 1
+    have hl₀ : x < (C.oracleJoinBits (σ ++ [false])).length := by
+      rw [Set.length_oracleJoinBits]; simp only [List.length_append, List.length_singleton]; omega
+    have hl₁ : x < (C.oracleJoinBits (σ ++ [true])).length := by
+      rw [Set.length_oracleJoinBits]; simp only [List.length_append, List.length_singleton]; omega
+    have hbit₀ : (C.oracleJoinBits (σ ++ [false]))[x] = false := by
+      have h := Set.getElem_oracleJoinBits_two_mul_add_one (C := C) (w := σ ++ [false])
+        (i := σ.length) hl₀
+      rw [h]
+      simp
+    have hbit₁ : (C.oracleJoinBits (σ ++ [true]))[x] = true := by
+      have h := Set.getElem_oracleJoinBits_two_mul_add_one (C := C) (w := σ ++ [true])
+        (i := σ.length) hl₁
+      rw [h]
+      simp
+    refine ⟨x, k, k, ⟨0, k⟩, ⟨1, k⟩, ?_, ?_, Nat.zero_ne_one⟩
+    · exact Code.evaln_succ_oracle_eq_some.2 ⟨le_rfl, 0, by
+        rw [Code.bitAnswers_of_lt hl₀, hbit₀]; rfl, rfl⟩
+    · exact Code.evaln_succ_oracle_eq_some.2 ⟨le_rfl, 1, by
+        rw [Code.bitAnswers_of_lt hl₁, hbit₁]; rfl, rfl⟩
 
 /-- No partial map has `Code.zero`-splits relative to any oracle `C`: `Code.zero` ignores its
 oracle and always outputs `0`. -/
@@ -1068,10 +1025,5 @@ theorem noSplits_zero (C : Set ℕ) (T : List Bool →. List Bool) : NoSplits C 
       obtain ⟨-, rfl⟩ := Code.evaln_succ_zero_eq_some.1 h₀
       obtain ⟨-, rfl⟩ := Code.evaln_succ_zero_eq_some.1 h₁
       exact hne rfl
-
-/-- The identity tree `Part.some` has no `Code.zero`-splits relative to any oracle `C`. -/
-theorem noSplits_some_zero (C : Set ℕ) :
-    NoSplits C Code.zero (Part.some : List Bool →. List Bool) :=
-  noSplits_zero C Part.some
 
 end TauCeti.FunctionTree

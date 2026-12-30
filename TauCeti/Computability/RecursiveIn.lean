@@ -37,14 +37,15 @@ statement on codes `Nat.pair a b` of pairs. Total oracle-computable functions ar
 composition, pairing, primitive recursion, conditionals (`ComputableIn.cond`, `ComputableIn.ite`),
 forming finite initial segments of a sequence, and total unbounded search (`ComputableIn.find`),
 derived from partial Boolean search (`RecursiveIn.rfind`); unbounded option search over a binary
-oracle-computable sequence (`RecursiveIn.rfindOpt`) and iterating a partial step function from a
-fixed initial value (`RecursiveIn.iterate`) are recursive in the same oracle, and partial
-oracle-recursive functions are closed under precomposition with total oracle-computable functions
-(`RecursiveIn.comp`). Empty and
+oracle-computable sequence (`RecursiveIn.rfindOpt`) and partial primitive recursion
+(`RecursiveIn.nat_rec`) are recursive in the same oracle, and partial oracle-recursive functions
+are closed under precomposition with total oracle-computable functions (`RecursiveIn.comp`),
+monadic bind (`RecursiveIn.bind`), and encoding outputs (`RecursiveIn.map_encode_iff`). Empty and
 constant oracle sets reduce `RecursiveIn` and `ComputableIn` to `Partrec` and `Computable`.
 These closure proofs adapt Mathlib's `Computable.comp`, `Computable.pair`, `Computable.nat_rec`,
-`Partrec.comp`, `Partrec.rfind`, and `Partrec.rfindOpt` in `Mathlib.Computability.Partrec`, and
-`Computable.find` in `Mathlib.Computability.RE`, to `Nat.RecursiveIn`.
+`Partrec.comp`, `Partrec.bind`, `Partrec.map_encode_iff`, `Partrec.nat_rec`, `Partrec.rfind`, and
+`Partrec.rfindOpt` in `Mathlib.Computability.Partrec`, and `Computable.find` in
+`Mathlib.Computability.RE`, to `Nat.RecursiveIn`.
 -/
 
 public section
@@ -292,27 +293,50 @@ theorem iff_nat_map_encode {β : Type*} [Primcodable β] {O : Set (ℕ →. ℕ)
     RecursiveIn O f ↔ Nat.RecursiveIn O fun n => (f n).map encode := by
   simp [RecursiveIn]
 
-/-- Iterating a partial step function `step : α →. α` recursive in `O` from an initial value
-`init : α` is recursive in `O`. -/
-theorem iterate {α : Type*} [Primcodable α] {O : Set (ℕ →. ℕ)} {step : α →. α}
-    (hstep : RecursiveIn O step) (init : α) :
-    RecursiveIn O
-      (Nat.rec (motive := fun _ => Part α) (Part.some init) fun _ ih => ih.bind step) := by
-  have hstep_nat : Nat.RecursiveIn O fun q : ℕ =>
-      (decode (α := α) q.unpair.2.unpair.2 : Part α).bind fun a => (step a).map encode :=
-    Nat.RecursiveIn.comp_primrec hstep
-      (Primrec.nat_iff.1 (Primrec.snd.comp (Primrec.unpair.comp (Primrec.snd.comp Primrec.unpair))))
-  have hrec := (Nat.RecursiveIn.prec (Nat.Primrec.const (encode init)).recursiveIn
-    hstep_nat).comp_primrec (Primrec.nat_iff.1 (Primrec₂.natPair.comp (Primrec.const 0) Primrec.id))
-  refine RecursiveIn.iff_nat_map_encode.2 (hrec.of_eq fun n => ?_)
-  simp only [Nat.unpair_pair, id_eq]
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    simp only [Part.bind_eq_bind] at ih ⊢
-    rw [ih, Part.bind_map]
-    simp only [Encodable.encodek, Part.coe_some, Part.bind_some]
-    exact (Part.map_bind (fun a => step a) _ encode).symm
+/-- Monadic bind of oracle-recursive partial functions. This is the oracle-relative form of
+`Partrec.bind`. -/
+protected theorem bind {α β σ : Type*} [Primcodable α] [Primcodable β] [Primcodable σ]
+    {O : Set (ℕ →. ℕ)} {f : α →. β} {g : α → β →. σ} (hf : RecursiveIn O f)
+    (hg : RecursiveIn₂ O g) : RecursiveIn O fun a => (f a).bind (g a) :=
+  (Nat.RecursiveIn.comp hg ((Nat.Primrec.id.recursiveIn (O := O)).pair hf)).of_eq fun n => by
+    cases e : decode (α := α) n with
+    | none => simp [Seq.seq]
+    | some a =>
+      simp only [Seq.seq, e, id_eq, Part.coe_some, Part.map_eq_map, Part.map_some, Part.bind_some,
+        decode_prod_val, Nat.unpair_pair, Part.bind_eq_bind, Part.bind_map, Encodable.encodek,
+        Option.bind_some, Option.map_some]
+      exact (Part.map_bind (g a) (f a) encode).symm
+
+/-- Mapping the output of a partial function through `encode` does not change recursiveness in
+`O`. This is the oracle-relative form of `Partrec.map_encode_iff`. -/
+theorem map_encode_iff {α σ : Type*} [Primcodable α] [Primcodable σ] {O : Set (ℕ →. ℕ)}
+    {f : α →. σ} : (RecursiveIn O fun a => (f a).map encode) ↔ RecursiveIn O f := by
+  simp [RecursiveIn, Part.map_id']
+
+/-- Partial primitive recursion for oracle-recursive functions. This is the oracle-relative form
+of `Partrec.nat_rec`. -/
+theorem nat_rec {α β : Type*} [Primcodable α] [Primcodable β] {O : Set (ℕ →. ℕ)}
+    {f : α → ℕ} {g : α →. β} {h : α → ℕ × β →. β}
+    (hf : ComputableIn O f) (hg : RecursiveIn O g) (hh : RecursiveIn₂ O h) :
+    RecursiveIn O fun a =>
+      Nat.rec (motive := fun _ => Part β) (g a)
+        (fun n ih => ih.bind fun b => h a (n, b)) (f a) := by
+  have hr := (Nat.RecursiveIn.prec hg hh).comp
+    (Nat.RecursiveIn.pair (Nat.Primrec.id.recursiveIn (O := O)) hf)
+  refine hr.of_eq fun n => ?_
+  cases e : decode (α := α) n with
+  | none => simp [Seq.seq]
+  | some a =>
+    simp only [Seq.seq, id_eq, Part.coe_some, Part.map_eq_map, Part.map_some, encode_nat,
+      Part.bind_some, Part.bind_eq_bind, Nat.unpair_pair]
+    generalize f a = k
+    induction k with
+    | zero => simp [e]
+    | succ k ih =>
+      dsimp only
+      rw [ih, Part.bind_map, Part.map_bind]
+      congr 1; funext b
+      simp [decode_prod_val, Nat.unpair_pair, e, Encodable.encodek]
 
 end RecursiveIn
 
