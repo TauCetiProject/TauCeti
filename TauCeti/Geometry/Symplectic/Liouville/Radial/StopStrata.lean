@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Normalize.Prod
-public import TauCeti.Geometry.Symplectic.Liouville.Radial.ProductStop
+public import TauCeti.Geometry.Symplectic.Liouville.Radial.Product.Stop
 
 /-!
 # The three strata of a radial product stop

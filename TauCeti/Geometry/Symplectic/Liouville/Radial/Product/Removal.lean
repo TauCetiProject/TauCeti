@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Liouville.Radial.ProductStop
+public import TauCeti.Geometry.Symplectic.Liouville.Radial.Product.Stop
 
 /-!
 # Removing directions from a radial product stop
@@ -26,35 +26,40 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The second axis is unaffected by changing the first stop. Away from it, the
 first direction determines which points of the original stop disappear. -/
-theorem mem_productStop_diff_left {p : E × F} :
+theorem mem_productStop_sdiff_left {p : E × F} :
     p ∈ productStop s t \ productStop u t ↔
       ‖p‖ = 1 ∧ p.1 ≠ 0 ∧ normalize p.1 ∈ s \ u ∧ p.2 ∈ relativeSkeleton t := by
   simp only [mem_sdiff, mem_productStop, mem_relativeSkeleton]
   tauto
 
 /-- Rescale the pair of a discarded direction and a skeletal point to the unit sphere. -/
-theorem normalize_mem_productStop_diff_left {x : E} {y : F}
+theorem normalize_mem_productStop_sdiff_left {x : E} {y : F}
     (hx : x ∈ Metric.sphere 0 1 ∩ (s \ u)) (hy : y ∈ relativeSkeleton t) :
     normalize (x, y) ∈ productStop s t \ productStop u t := by
   have hx₀ := ne_zero_of_mem_unit_sphere ⟨x, hx.1⟩
   have h : (x, y) ≠ (0 : E × F) := fun e ↦ hx₀ (congrArg Prod.fst e)
   have hr := inv_pos.mpr (norm_pos_iff.mpr h)
-  refine mem_productStop_diff_left.mpr ⟨norm_normalize h, ?_, ?_, ?_⟩
+  have hfst : (normalize (x, y)).1 = ‖(x, y)‖⁻¹ • x := by
+    rw [NormedSpace.normalize, Prod.smul_fst]
+  have hsnd : (normalize (x, y)).2 = ‖(x, y)‖⁻¹ • y := by
+    rw [NormedSpace.normalize, Prod.smul_snd]
+  rw [mem_productStop_sdiff_left, hfst, hsnd]
+  refine ⟨norm_normalize h, ?_, ?_, ?_⟩
   · exact smul_ne_zero hr.ne' hx₀
-  · rw [show (normalize (x, y)).1 = ‖(x, y)‖⁻¹ • x from rfl, normalize_smul_of_pos hr,
+  · rw [normalize_smul_of_pos hr,
       normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp hx.1)]
     exact hx.2
   · exact (smul_mem_relativeSkeleton_iff hr y t).mpr hy
 
 /-- The part lost when changing the first stop is a trivial family of second
 relative skeleta over the lost unit directions. No nesting of the stops is required. -/
-noncomputable def productStopDiffLeftHomeomorph (s u : Set E) (t : Set F) :
+noncomputable def productStopSdiffLeftHomeomorph (s u : Set E) (t : Set F) :
     ↥(Metric.sphere 0 1 ∩ (s \ u)) × ↥(relativeSkeleton t) ≃ₜ
       ↥(productStop s t \ productStop u t) where
   toFun q := ⟨normalize (q.1.val, q.2.val),
-    normalize_mem_productStop_diff_left q.1.property q.2.property⟩
+    normalize_mem_productStop_sdiff_left q.1.property q.2.property⟩
   invFun p :=
-    have h := mem_productStop_diff_left.mp p.property
+    have h := mem_productStop_sdiff_left.mp p.property
     (⟨normalize p.val.1, mem_sphere_zero_iff_norm.mpr (norm_normalize h.2.1), h.2.2.1⟩,
       ⟨‖p.val.1‖⁻¹ • p.val.2,
         (smul_mem_relativeSkeleton_iff (inv_pos.mpr (norm_pos_iff.mpr h.2.1)) _ _).mpr h.2.2.2⟩)
@@ -64,13 +69,18 @@ noncomputable def productStopDiffLeftHomeomorph (s u : Set E) (t : Set F) :
       ne_zero_of_mem_unit_sphere ⟨_, q.1.property.1⟩ (congrArg Prod.fst e)
     have hr := inv_pos.mpr (norm_pos_iff.mpr h)
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-    · exact (normalize_smul_of_pos hr _).trans (normalize_eq_self_of_norm_eq_one hx)
-    · change ‖‖(q.1.val, q.2.val)‖⁻¹ • q.1.val‖⁻¹ • (‖(q.1.val, q.2.val)‖⁻¹ • q.2.val) = _
+    · simp only [NormedSpace.normalize, Prod.smul_fst]
+      exact (normalize_smul_of_pos hr _).trans (normalize_eq_self_of_norm_eq_one hx)
+    · simp only [NormedSpace.normalize, Prod.smul_fst, Prod.smul_snd]
       rw [norm_smul, Real.norm_of_nonneg hr.le, hx, mul_one, inv_smul_smul₀ hr.ne']
   right_inv p := by
-    have h := mem_productStop_diff_left.mp p.property
+    have h := mem_productStop_sdiff_left.mp p.property
     apply Subtype.ext
-    change normalize (‖p.val.1‖⁻¹ • p.val) = p.val
+    -- Expose the two components returned by the inverse chart.
+    change normalize (normalize p.val.1, ‖p.val.1‖⁻¹ • p.val.2) = p.val
+    have hfirst : normalize p.val.1 = ‖p.val.1‖⁻¹ • p.val.1 := by
+      rw [NormedSpace.normalize]
+    rw [hfirst, ← Prod.smul_def]
     rw [normalize_smul_of_pos (inv_pos.mpr (norm_pos_iff.mpr h.2.1)),
       normalize_eq_self_of_norm_eq_one h.1]
   continuous_toFun := by
@@ -79,25 +89,25 @@ noncomputable def productStopDiffLeftHomeomorph (s u : Set E) (t : Set F) :
         ne_zero_of_mem_unit_sphere ⟨_, q.1.property.1⟩ (congrArg Prod.fst e)) _
   continuous_invFun := by
     have h (p : ↥(productStop s t \ productStop u t)) :=
-      (mem_productStop_diff_left.mp p.property).2.1
+      (mem_productStop_sdiff_left.mp p.property).2.1
     refine .prodMk (.subtype_mk (continuous_iff_continuousAt.mpr fun p ↦ ?_) _)
       (.subtype_mk (.smul (.inv₀ (by fun_prop) fun p ↦ norm_ne_zero_iff.mpr (h p))
         (by fun_prop)) _)
     exact (Continuous.tendsto (by fun_prop) p).normalize (h p)
 
 /-- The forward chart normalizes the pair simultaneously. -/
-@[simp] theorem coe_productStopDiffLeftHomeomorph_apply
+@[simp] theorem coe_productStopSdiffLeftHomeomorph_apply
     (q : ↥(Metric.sphere 0 1 ∩ (s \ u)) × ↥(relativeSkeleton t)) :
-    (productStopDiffLeftHomeomorph s u t q : E × F) = normalize (q.1.val, q.2.val) := (rfl)
+    (productStopSdiffLeftHomeomorph s u t q : E × F) = normalize (q.1.val, q.2.val) := (rfl)
 
 /-- The base coordinate is the first direction. -/
-@[simp] theorem coe_productStopDiffLeftHomeomorph_symm_apply_fst
+@[simp] theorem coe_productStopSdiffLeftHomeomorph_symm_apply_fst
     (p : ↥(productStop s t \ productStop u t)) :
-    (((productStopDiffLeftHomeomorph s u t).symm p).1 : E) = normalize p.val.1 := (rfl)
+    (((productStopSdiffLeftHomeomorph s u t).symm p).1 : E) = normalize p.val.1 := (rfl)
 
 /-- The fibre coordinate records the second vector relative to the first radius. -/
-@[simp] theorem coe_productStopDiffLeftHomeomorph_symm_apply_snd
+@[simp] theorem coe_productStopSdiffLeftHomeomorph_symm_apply_snd
     (p : ↥(productStop s t \ productStop u t)) :
-    (((productStopDiffLeftHomeomorph s u t).symm p).2 : F) = ‖p.val.1‖⁻¹ • p.val.2 := (rfl)
+    (((productStopSdiffLeftHomeomorph s u t).symm p).2 : F) = ‖p.val.1‖⁻¹ • p.val.2 := (rfl)
 
 end TauCeti.Radial
