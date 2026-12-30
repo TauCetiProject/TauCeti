@@ -13,7 +13,6 @@ import TauCeti.Algebra.BigOperators.Group.Finset.Extend
 import TauCeti.Algebra.Order.Floor.BigOperators
 import TauCeti.Analysis.Convex.StdSimplex.Combination
 import TauCeti.Data.Fin.Tuple.Spacing
-import TauCeti.LinearAlgebra.AffineSpace.Combination
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -49,9 +48,6 @@ with `bⱼ = v₀ + ⋯ + vⱼ`, the simplex with base `v` and step order `σ` i
   `TauCeti.TopologicalCombinatorics.vertices_kuhnComplex`: for `0 < N`, the Kuhn triangulation
   covers the scaled simplex, its facets are the simplices of the cells and its vertices are the grid
   points.
-* `TauCeti.TopologicalCombinatorics.exists_eq_intCast_of_sum_smul_eq_of_subset_kuhnSimplex`,
-  `TauCeti.TopologicalCombinatorics.intCast_comp_mem_vectorSpan_int_of_subset_kuhnSimplex`: the
-  staircase simplices and their faces are unimodular for the lattice of integer vectors.
 * `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_subset_kuhnCellVertices_iff`: for `0 < N`,
   a set of grid points lies in a cell exactly when, for any two of its points, all partial sums of
   one exceed those of the other by `0` or `1`.
@@ -177,75 +173,6 @@ theorem affineIndependent_intCast_comp_kuhnVertex (v : Fin (n + 1) → ℤ)
   refine congrFun (eq_zero_of_forall_sum_Iic_eq_zero (Fin.lastCases ?_ fun k ↦ ?_))
   · simpa [← Fin.top_eq_last] using hw
   · simpa [h, hw] using prefixSum_sum_smul_kuhnVertex v σ w (σ k)
-
-/-- **The simplex of a staircase chain is unimodular**: if a combination of its vertices is an
-integer vector and the sum of its weights is an integer, then all the weights are integers. -/
-theorem exists_eq_intCast_of_sum_smul_kuhnVertex_eq (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
-    {w : Fin (n + 1) → 𝕜} {m : ℤ} {z : Fin (n + 1) → ℤ} (hm : ∑ t, w t = m)
-    (hz : ∑ t, w t • (Int.cast ∘ kuhnVertex v σ t : Fin (n + 1) → 𝕜) = Int.cast ∘ z)
-    (t : Fin (n + 1)) : ∃ k : ℤ, w t = k := by
-  -- The partial sums of the weights are integers, and each weight is the difference of two of them.
-  have h (t : Fin (n + 1)) : ∃ k : ℤ, ∑ r ∈ Iic t, w r = k := by
-    refine Fin.lastCases ⟨m, by rw [← hm, ← Fin.top_eq_last, Iic_top]⟩ (fun k ↦ ?_) t
-    have := prefixSum_sum_smul_kuhnVertex v σ w (σ k)
-    rw [hz, hm, Equiv.symm_apply_apply, Function.comp_def, ← Int.cast_prefixSum, eq_sub_iff_add_eq,
-      ← eq_sub_iff_add_eq'] at this
-    exact ⟨m * (prefixSum ((σ k).val + 1) v + 1) - prefixSum ((σ k).val + 1) z,
-      by rw [this]; push_cast; rfl⟩
-  obtain ⟨a, ha⟩ := h t
-  rw [← sum_Iio_add_eq_sum_Iic] at ha
-  induction t using Fin.cases with
-  | zero => exact ⟨a, by simpa [show Iio (0 : Fin (n + 1)) = ∅ by ext; simp] using ha⟩
-  | succ t =>
-    obtain ⟨b, hb⟩ := h t.castSucc
-    have hIio : Iio t.succ = Iic t.castSucc := by
-      ext r
-      simp [Fin.le_castSucc_iff]
-    exact ⟨a - b, by rw [Int.cast_sub, ← ha, ← hb, hIio, add_sub_cancel_left]⟩
-
-/-- **The simplices of the staircase chains and their faces are unimodular**: if a combination of
-the points of a subset of a staircase simplex is an integer vector and the sum of its weights is an
-integer, then all the weights are integers. -/
-theorem exists_eq_intCast_of_sum_smul_eq_of_subset_kuhnSimplex [DecidableEq 𝕜]
-    {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} {s : Finset (Fin (n + 1) → 𝕜)}
-    (hs : s ⊆ kuhnSimplex 𝕜 c) {w : (Fin (n + 1) → 𝕜) → 𝕜} {m : ℤ} {z : Fin (n + 1) → ℤ}
-    (hm : ∑ x ∈ s, w x = m) (hz : ∑ x ∈ s, w x • x = Int.cast ∘ z) {x : Fin (n + 1) → 𝕜}
-    (hx : x ∈ s) : ∃ k : ℤ, w x = k := by
-  obtain _ | _ := subsingleton_or_nontrivial 𝕜
-  · exact ⟨0, Subsingleton.elim _ _⟩
-  -- Extend the weights by zero to all the vertices of the chain.
-  have hs' := coe_subset.2 hs
-  rw [coe_kuhnSimplex] at hs'
-  obtain ⟨y, -, hy, hy1, hy2⟩ :=
-    (affineIndependent_intCast_comp_kuhnVertex c.1 c.2).injective.exists_sum_smul_eq_of_subset_range
-      hs' w
-  obtain ⟨t, rfl⟩ := hs' hx
-  exact hy t hx ▸
-    exists_eq_intCast_of_sum_smul_kuhnVertex_eq c.1 c.2 (hy1.trans hm) (hy2.trans hz) t
-
-/-- An integer vector parallel to a face `s` of a staircase simplex is an integer combination of
-differences of points of `s`. -/
-theorem intCast_comp_mem_vectorSpan_int_of_subset_kuhnSimplex [DecidableEq 𝕜]
-    {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} {s : Finset (Fin (n + 1) → 𝕜)}
-    (hs : s ⊆ kuhnSimplex 𝕜 c) {z : Fin (n + 1) → ℤ}
-    (hz : (Int.cast ∘ z : Fin (n + 1) → 𝕜) ∈ vectorSpan 𝕜 (s : Set (Fin (n + 1) → 𝕜))) :
-    (Int.cast ∘ z : Fin (n + 1) → 𝕜) ∈ vectorSpan ℤ (s : Set (Fin (n + 1) → 𝕜)) := by
-  obtain ⟨w, hw, hwz⟩ := mem_vectorSpan_finset_iff.1 hz
-  have hint (x) (hx : x ∈ s) : ∃ k : ℤ, w x = k :=
-    exists_eq_intCast_of_sum_smul_eq_of_subset_kuhnSimplex hs (m := 0) (by simpa using hw) hwz hx
-  choose! b hb using hint
-  obtain rfl | ⟨p, hp⟩ := s.eq_empty_or_nonempty
-  · simp [← hwz]
-  -- the integers `b x` have sum zero in `𝕜`, so the combination is one of the differences `x - p`
-  have hb0 : ((∑ x ∈ s, b x : ℤ) : 𝕜) = 0 := by
-    rw [Int.cast_sum, ← hw]
-    exact sum_congr rfl fun x hx ↦ (hb x hx).symm
-  have h : (Int.cast ∘ z : Fin (n + 1) → 𝕜) = ∑ x ∈ s, b x • (x -ᵥ p) := by
-    simp only [vsub_eq_sub, smul_sub, sum_sub_distrib, ← sum_smul]
-    rw [← Int.cast_smul_eq_zsmul 𝕜 (∑ x ∈ s, b x), hb0, zero_smul, sub_zero, ← hwz]
-    exact sum_congr rfl fun x hx ↦ by rw [hb x hx, Int.cast_smul_eq_zsmul]
-  rw [h]
-  exact sum_mem fun x hx ↦ Submodule.smul_mem _ _ (vsub_mem_vectorSpan ℤ hx hp)
 
 /-- The vertex set of a staircase simplex is affinely independent. -/
 theorem affineIndependent_kuhnSimplex [DecidableEq 𝕜] (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)) :

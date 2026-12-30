@@ -12,7 +12,7 @@ import TauCeti.Algebra.BigOperators.Group.Finset.Extend
 import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
-import TauCeti.GroupTheory.Index.Basic
+import TauCeti.Geometry.Convex.AEquivalent
 import TauCeti.LinearAlgebra.AffineSpace.Combination
 import TauCeti.LinearAlgebra.AffineSpace.Independent
 import TauCeti.Logic.Function.Extend
@@ -354,62 +354,6 @@ open SimplicialComplex
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {L : Submodule ℤ E} {n : ℕ}
   {K : SimplicialComplex ℝ E} {w : Fin (n + 1) ↪ E} {N : ℕ} {s t : Finset E}
 
-/-- Let `t` be the image of a set `u` of vertices of a Kuhn simplex with support in an affinely
-independent set `s` of lattice points. The vectors of the edge lattice of `s` that are parallel to
-`t` lie in the edge lattice of `t`. -/
-private lemma edgeLattice_inf_directionLattice_le [DecidableEq E] (hsL : (s : Set E) ⊆ L)
-    (hind : AffineIndependent ℝ ((↑) : s → E)) {u : Finset (Fin (n + 1) → ℝ)}
-    (hu : u ∈ (kuhnComplex ℝ n N).faces) (hus : ∀ x ∈ u, ∀ i, x i ≠ 0 → w i ∈ s)
-    (htL : ((u.image fun x ↦ ∑ i, x i • w i : Finset E) : Set E) ⊆ L) :
-    L.edgeLattice s ⊓ L.directionLattice (u.image fun x ↦ ∑ i, x i • w i) ≤
-      L.edgeLattice (u.image fun x ↦ ∑ i, x i • w i) := by
-  classical
-  intro z hz
-  obtain ⟨hzs, hzt⟩ := AddSubgroup.mem_inf.1 hz
-  let f : (Fin (n + 1) → ℝ) →ₗ[ℝ] E := Fintype.linearCombination ℝ w
-  have hf : ((u.image fun x ↦ ∑ i, x i • w i : Finset E) : Set E) = f '' u := by
-    rw [coe_image, coe_linearCombination]
-  -- `z` is the image of a combination `x` of the points of `u` with weights `a` of sum `0`
-  have hzt := ((L.mem_directionLattice _).1 hzt).2
-  rw [hf, ← f.coe_toAffineMap, ← AffineMap.map_vectorSpan, Submodule.mem_map] at hzt
-  obtain ⟨x, hx, hxz⟩ := hzt
-  replace hxz : ∑ i, x i • w i = z := by
-    rwa [LinearMap.toAffineMap_linear, coe_linearCombination] at hxz
-  obtain ⟨a, ha, hax⟩ := mem_vectorSpan_finset_iff.1 hx
-  -- `z` is an integer combination of the points of `s`, so the coordinates of `x` are integers
-  rw [L.edgeLattice_eq_vectorSpan_int s hsL, Submodule.mem_toAddSubgroup,
-    mem_vectorSpan_finset_iff] at hzs
-  obtain ⟨m, hm, hmz⟩ := hzs
-  have hxs (i) (hi : x i ≠ 0) : w i ∈ s := by
-    rw [← hax, Finset.sum_apply] at hi
-    obtain ⟨y, hy, hyi⟩ := exists_ne_zero_of_sum_ne_zero hi
-    exact hus y hy i (right_ne_zero_of_mul hyi)
-  have hx0 : ∑ i, x i = 0 := by
-    rw [← hax]
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-    rw [sum_comm]
-    simp only [← mul_sum]
-    rw [sum_congr rfl fun y hy ↦ by
-      rw [(space_kuhnComplex_subset ((kuhnComplex ℝ n N).subset_space hu hy)).2], ← sum_mul, ha,
-      zero_mul]
-  have hxm : x = Int.cast ∘ fun i ↦ if w i ∈ s then m (w i) else 0 := by
-    funext i
-    by_cases hi : w i ∈ s
-    · simpa [hi] using hind.eq_apply_of_sum_smul_eq w.injective (a := fun v ↦ (m v : ℝ)) hxs
-        (by rw [hx0]; exact_mod_cast hm.symm)
-        (by simpa only [Int.cast_smul_eq_zsmul, hmz] using hxz) hi
-    · simpa [hi] using not_imp_comm.1 (hxs i) hi
-  -- since the Kuhn simplices are unimodular, `x` is an integer combination of differences
-  obtain ⟨-, c, -, huc⟩ := mem_kuhnComplex_faces.1 hu
-  have hxu : x ∈ vectorSpan ℤ (u : Set (Fin (n + 1) → ℝ)) := by
-    rw [hxm] at hx ⊢
-    exact intCast_comp_mem_vectorSpan_int_of_subset_kuhnSimplex huc hx
-  rw [L.edgeLattice_eq_vectorSpan_int _ htL, Submodule.mem_toAddSubgroup, hf,
-    ← LinearMap.coe_restrictScalars ℤ, ← LinearMap.coe_toAffineMap, ← AffineMap.map_vectorSpan]
-  refine ⟨x, hxu, ?_⟩
-  rw [LinearMap.toAffineMap_linear, LinearMap.coe_restrictScalars, coe_linearCombination]
-  exact hxz
-
 /-- **The index does not grow under dilation**: the index of a simplex of the canonical refinement
 divides the index of every face `s` of the complex with vertices in `L` whose dilate contains the
 simplex. -/
@@ -418,32 +362,45 @@ theorem latticeIndex_dvd_of_mem_faces_canonicalRefinement (hs : s ∈ K.faces)
     (hts : (t : Set E) ⊆ (N : ℝ) • convexHull ℝ (s : Set E)) :
     L.latticeIndex t ∣ L.latticeIndex s := by
   classical
-  have hspan : vectorSpan ℝ (t : Set E) ≤ vectorSpan ℝ (s : Set E) := by
-    rw [vectorSpan_def, Submodule.span_le]
-    rintro _ ⟨p, hp, q, hq, rfl⟩
-    obtain ⟨a, ha, rfl⟩ := hts hp
-    obtain ⟨b, hb, rfl⟩ := hts hq
-    rw [← direction_affineSpan]
-    simpa only [vsub_eq_sub, ← smul_sub, SetLike.mem_coe] using Submodule.smul_mem _ (N : ℝ)
-      (AffineSubspace.vsub_mem_direction (convexHull_subset_affineSpan (s : Set E) ha)
-        (convexHull_subset_affineSpan (s : Set E) hb))
-  have hdir : L.directionLattice t ≤ L.directionLattice s := fun z hz ↦ by
-    rw [mem_directionLattice] at hz ⊢
-    exact hz.imp_right fun h ↦ hspan h
-  obtain ⟨u, hu, ⟨s', hs', hus'⟩, rfl⟩ := mem_faces_canonicalRefinement.1 ht
-  have hus (x) (hx : x ∈ u) (i) (hi : x i ≠ 0) : w i ∈ s := by
+  obtain rfl | hN := N.eq_zero_or_pos
+  · rw [Nat.cast_zero] at hts
+    rw [L.latticeIndex_eq_one_of_subsingleton t
+      (Set.subsingleton_singleton.anti (hts.trans (Set.zero_smul_set_subset _)))]
+    exact one_dvd _
+  -- the simplex is a face of the canonical refinement of the complex of the faces of `s`
+  have ht' : t ∈ ((K.restrict (s : Set E)).canonicalRefinement w N).faces := by
+    obtain ⟨u, hu, ⟨s', hs', hus'⟩, rfl⟩ := mem_faces_canonicalRefinement.1 ht
+    refine mem_faces_canonicalRefinement.2
+      ⟨u, hu, ⟨s, mem_restrict_faces.2 ⟨hs, subset_rfl⟩, fun x hx i hi ↦ ?_⟩, rfl⟩
     obtain ⟨hx0, hxN⟩ := space_kuhnComplex_subset ((kuhnComplex ℝ n N).subset_space hu hx)
     exact mem_of_sum_smul_mem_smul_convexHull hs' hs hx0 hxN (hus' x hx)
       (hts (mem_coe.2 (mem_image_of_mem _ hx))) hi
-  have htL : ((u.image fun x ↦ ∑ i, x i • w i : Finset E) : Set E) ⊆ L := by
-    rw [coe_image]
-    exact Set.image_subset_iff.2 fun x hx ↦
-      sum_smul_mem_of_mem_kuhnComplex_faces hu hx hsL (hus x hx)
-  rw [latticeIndex_def, latticeIndex_def]
-  refine dvd_trans ?_ (AddSubgroup.relIndex_dvd_of_le_right hdir)
-  rw [← AddSubgroup.inf_relIndex_right (L.edgeLattice s)]
-  exact AddSubgroup.relIndex_dvd_of_le_left _
-    (edgeLattice_inf_directionLattice_le hsL (K.indep hs) hu hus htL)
+  -- so it is a face of a canonical cell of the dilate of a face `r ⊆ s`
+  obtain ⟨r, hr, k, e, her, u, hu, rfl⟩ :=
+    (mem_faces_canonicalRefinement_iff_exists_orderEmbedding hN).1 ht'
+  obtain ⟨hrK, hrs⟩ := mem_restrict_faces.1 hr
+  obtain ⟨-, c, -, huc⟩ := mem_kuhnComplex_faces.1 hu
+  have hrw : univ.image (w ∘ e) = r := by rw [← coe_inj, coe_image, coe_univ, Set.image_univ, her]
+  -- the cell is A-equivalent to `r`, so it is a simplex of the same index
+  have h := aEquivalent_kuhnVertex (w ∘ e) c.1 c.2
+  have hrL : Set.range (w ∘ e) ⊆ L := her ▸ hrs.trans hsL
+  have hind : AffineIndependent ℝ (w ∘ e) :=
+    .of_set_of_injective (her ▸ K.indep hrK) (w.injective.comp e.injective)
+  have hspan : vectorSpan ℤ (Set.range (w ∘ e)) ≤ L := by
+    rw [vectorSpan_def, Submodule.span_le]
+    rintro _ ⟨p, hp, q, hq, rfl⟩
+    exact L.sub_mem (hrL hp) (hrL hq)
+  refine .trans ?_ (L.latticeIndex_dvd_of_subset s hsL (K.indep hs) (coe_subset.1 hrs))
+  rw [← hrw, h.latticeIndex_eq hspan]
+  refine L.latticeIndex_dvd_of_subset _ ?_ ?_ ?_
+  · rw [coe_image, coe_univ, Set.image_univ, Set.range_subset_iff]
+    exact fun τ ↦ L.sum_mem fun i _ ↦ L.smul_mem _ (hrL (Set.mem_range_self i))
+  · have := (h.affineIndependent_iff.1 hind).range
+    rwa [← Set.image_univ, ← coe_univ, ← coe_image] at this
+  · rw [image_subset_iff]
+    intro x hx
+    obtain ⟨τ, rfl⟩ := (coe_kuhnSimplex c).subset (huc hx)
+    exact mem_image.2 ⟨τ.rev, mem_univ _, by simp [Int.cast_smul_eq_zsmul]⟩
 
 /-- **Dilation preserves unimodular triangulations**: if every face of a complex with vertices in
 `L` has index `1`, then so does every simplex of its canonical refinement. -/
