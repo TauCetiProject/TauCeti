@@ -41,6 +41,12 @@ theorem scalarEquiv_apply (h : Function.Bijective (algebraMap R (End X))) (r : R
   -- `scalarEquiv h` is the algebra map, read as a map to `X ⟶ X`.
   algebraMap_asHom r
 
+/-- The scalar of the identity is `1`. With `map_smul`, the scalar of `r • 𝟙 X` is `r`. -/
+@[simp]
+theorem scalarEquiv_symm_id (h : Function.Bijective (algebraMap R (End X))) :
+    (scalarEquiv h).symm (𝟙 X) = 1 := by
+  rw [LinearEquiv.symm_apply_eq, scalarEquiv_apply, one_smul]
+
 /-- Every endomorphism is its scalar times the identity. -/
 @[simp]
 theorem scalarEquiv_symm_smul_id (h : Function.Bijective (algebraMap R (End X))) (f : X ⟶ X) :

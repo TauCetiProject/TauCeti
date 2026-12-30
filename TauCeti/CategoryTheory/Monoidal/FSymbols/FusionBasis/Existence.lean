@@ -214,6 +214,20 @@ def ofHomFinrank : FusionBasis R S (FusionRules.ofHomFinrank R e hS hS') where
 @[simp]
 theorem ofHomFinrank_unitIso : (ofHomFinrank R e hS hS').unitIso = e := (rfl)
 
+/-- The basis vectors of `S i₀ ⊗ S a ⟶ S a` are the left unitor. This is
+`TauCeti.FusionBasis.basis_unitLeft` with the label `i₀` for the unit. -/
+@[simp]
+theorem ofHomFinrank_basis_unitLeft (a : ι) (i) :
+    (ofHomFinrank R e hS hS').basis i₀ a a i = (e.inv ▷ S a) ≫ (λ_ (S a)).hom :=
+  exists_basis_choose_left e hS a i
+
+/-- The basis vectors of `S a ⊗ S i₀ ⟶ S a` are the right unitor. This is
+`TauCeti.FusionBasis.basis_unitRight` with the label `i₀` for the unit. -/
+@[simp]
+theorem ofHomFinrank_basis_unitRight (a : ι) (i) :
+    (ofHomFinrank R e hS hS').basis a i₀ a i = (S a ◁ e.inv) ≫ (ρ_ (S a)).hom :=
+  exists_basis_choose_right e hS a i
+
 end Existence
 
 /-- Over the zero ring all morphism spaces are zero, so a fusion basis only needs a member
@@ -272,6 +286,22 @@ def fusionBasis (e : 𝟙_ C ≅ S i₀) :
 
 @[simp]
 theorem fusionBasis_unitIso (e : 𝟙_ C ≅ S i₀) : (hS.fusionBasis e).unitIso = e := (rfl)
+
+/-- The basis vectors of `S i₀ ⊗ S a ⟶ S a` are the left unitor. -/
+@[simp]
+theorem fusionBasis_basis_unitLeft (e : 𝟙_ C ≅ S i₀) (a : ι) (i) :
+    (hS.fusionBasis e).basis i₀ a a i = (e.inv ▷ S a) ≫ (λ_ (S a)).hom :=
+  have (a b c : ι) := (hS.free_finite_homTo c (S a ⊗ S b)).1
+  have (a b c : ι) := (hS.free_finite_homTo c (S a ⊗ S b)).2
+  FusionBasis.ofHomFinrank_basis_unitLeft e hS.bijective_algebraMap hS.homOrthogonal a i
+
+/-- The basis vectors of `S a ⊗ S i₀ ⟶ S a` are the right unitor. -/
+@[simp]
+theorem fusionBasis_basis_unitRight (e : 𝟙_ C ≅ S i₀) (a : ι) (i) :
+    (hS.fusionBasis e).basis a i₀ a i = (S a ◁ e.inv) ≫ (ρ_ (S a)).hom :=
+  have (a b c : ι) := (hS.free_finite_homTo c (S a ⊗ S b)).1
+  have (a b c : ι) := (hS.free_finite_homTo c (S a ⊗ S b)).2
+  FusionBasis.ofHomFinrank_basis_unitRight e hS.bijective_algebraMap hS.homOrthogonal a i
 
 include hS in
 /-- A split simple family has a normalized fusion basis, for some fusion rules, if and only if the
