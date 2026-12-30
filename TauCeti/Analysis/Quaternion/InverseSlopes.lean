@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Quaternion.QuotientDeriv
-import Mathlib.Algebra.GroupWithZero.Units.Equiv
 
 /-!
 # Right quotient derivatives of inverse quaternionic functions
@@ -23,18 +22,17 @@ functions*, arXiv:1203.5619v1, §1, p. 2.
 
 public section
 
+open Filter Topology
 open scoped Quaternion
 
 namespace TauCeti
 
-/-- The right slopes of a map and a left inverse at corresponding points multiply to one,
-with the slope of the inverse on the left. -/
+/-- The right slopes of a map and a local left inverse at corresponding points multiply
+to one, with the slope of the inverse on the left. -/
 theorem HasRightQuotientFDerivAt.mul_eq_one_of_leftInverse {f g : ℍ → ℍ} {q a b : ℍ}
     (hg : HasRightQuotientFDerivAt g (f q) b) (hf : HasRightQuotientFDerivAt f q a)
-    (h : Function.LeftInverse g f) : b * a = 1 := by
-  have hc := hg.comp q hf
-  rw [h.comp_eq_id] at hc
-  exact hc.unique (hasRightQuotientFDerivAt_id q)
+    (h : g ∘ f =ᶠ[𝓝 q] id) : b * a = 1 :=
+  (hg.comp q hf).unique ((hasRightQuotientFDerivAt_id q).congr_of_eventuallyEq h)
 
 private theorem realizeRightSlopes {a b : ℍ} (h : b * a = 1) :
     ∃ e : ℍ ≃ ℍ, ⇑e = (a * ·) ∧ ⇑e.symm = (b * ·) ∧
@@ -56,7 +54,7 @@ theorem exists_equiv_hasRightQuotientFDerivAt_symm_iff {a b : ℍ} :
       ∀ q, HasRightQuotientFDerivAt e.symm q b) ↔ b * a = 1 := by
   constructor
   · rintro ⟨e, he, hi⟩
-    exact (hi (e 0)).mul_eq_one_of_leftInverse (he 0) e.left_inv
+    exact (hi (e 0)).mul_eq_one_of_leftInverse (he 0) (Eventually.of_forall e.left_inv)
   · intro h
     obtain ⟨e, _, _, he, hi⟩ := realizeRightSlopes h
     exact ⟨e, he, hi⟩
