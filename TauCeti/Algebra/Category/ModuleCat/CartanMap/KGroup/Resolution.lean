@@ -95,7 +95,7 @@ def resolutionEquiv :
   have := isResolving_essImage_ιOfLE
     (isExtensionClosed_admitsFiniteResolution (finiteProjectiveModules_le_isProjective R)) rfl
     (le_admitsFiniteResolution _ _) (finiteProjectiveResolutionExactStructure_conflation_iff R)
-  SmallKGroup.resolutionEquiv.{u} (isConflationExact_ιOfLE_finiteProjectiveResolution R)
+  SmallKGroup.mapEquivOfIsResolving.{u} (isConflationExact_ιOfLE_finiteProjectiveResolution R)
     -- An inclusion of full subcategories does not change the underlying short complex of modules,
     -- by definition.
     ⟨fun hS ↦ (finiteProjectiveModulesExactStructure_conflation_iff R _).2

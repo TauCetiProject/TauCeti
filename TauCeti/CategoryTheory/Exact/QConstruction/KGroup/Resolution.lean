@@ -22,7 +22,7 @@ particular this holds for the inclusion of a resolving full subcategory. There n
 bound on the lengths of the resolutions.
 
 For small exact categories this is the homotopy equivalence of classifying spaces
-`TauCeti.ExactStructure.QConstruction.resolutionHomotopyEquiv` read on homotopy groups. The
+`TauCeti.ExactStructure.QConstruction.mapHomotopyEquivOfIsResolving` read on homotopy groups. The
 hypotheses are invariant under exact equivalences, so the result passes to essentially small exact
 categories in arbitrary universes, through their small exact models.
 
@@ -31,9 +31,9 @@ category of the objects with a finite `P`-resolution, so the K-groups of these t
 
 ## Main definitions
 
-* `TauCeti.ExactStructure.KGroup.resolutionEquiv` and
-  `TauCeti.ExactStructure.SmallKGroup.resolutionEquiv`: the isomorphism of K-groups induced by `F`,
-  for small and for essentially small exact categories.
+* `TauCeti.ExactStructure.KGroup.mapEquivOfIsResolving` and
+  `TauCeti.ExactStructure.SmallKGroup.mapEquivOfIsResolving`: the isomorphism of K-groups induced
+  by `F`, for small and for essentially small exact categories.
 * `TauCeti.ExactStructure.SmallKGroup.resolvingSubcategoryEquiv`: the isomorphism of K-groups
   induced by the inclusion of a resolving subcategory.
 * `TauCeti.ExactStructure.SmallKGroup.admitsFiniteResolutionEquiv`: the isomorphism from the
@@ -81,13 +81,13 @@ theorem map_bijective_of_isResolving : Function.Bijective (map hF n) := by
 
 /-- The isomorphism `K_n(E') ≃* K_n(E)` induced by a functor `F` as in
 `TauCeti.ExactStructure.KGroup.map_bijective_of_isResolving`. -/
-noncomputable def resolutionEquiv : E'.KGroup n ≃* E.KGroup n :=
+noncomputable def mapEquivOfIsResolving : E'.KGroup n ≃* E.KGroup n :=
   .ofBijective (map hF n) (map_bijective_of_isResolving.{v, u} hF hF' n)
 
-/-- The isomorphism `resolutionEquiv` is the map of K-groups induced by `F`. -/
+/-- The isomorphism `mapEquivOfIsResolving` is the map of K-groups induced by `F`. -/
 @[simp]
-theorem resolutionEquiv_apply (x : E'.KGroup n) :
-    resolutionEquiv.{v, u} hF hF' n x = map hF n x :=
+theorem mapEquivOfIsResolving_apply (x : E'.KGroup n) :
+    mapEquivOfIsResolving.{v, u} hF hF' n x = map hF n x :=
   (rfl)
 
 end KGroup
@@ -125,13 +125,13 @@ theorem map_bijective_of_isResolving : Function.Bijective (map.{w} hF n) := by
 
 /-- The isomorphism `K_n(E') ≃* K_n(E)` induced by a functor `F` as in
 `TauCeti.ExactStructure.SmallKGroup.map_bijective_of_isResolving`. -/
-noncomputable def resolutionEquiv : E'.SmallKGroup n ≃* E.SmallKGroup n :=
+noncomputable def mapEquivOfIsResolving : E'.SmallKGroup n ≃* E.SmallKGroup n :=
   .ofBijective (map.{w} hF n) (map_bijective_of_isResolving hF hF' n)
 
-/-- The isomorphism `resolutionEquiv` is the map of K-groups induced by `F`. -/
+/-- The isomorphism `mapEquivOfIsResolving` is the map of K-groups induced by `F`. -/
 @[simp]
-theorem resolutionEquiv_apply (x : E'.SmallKGroup n) :
-    resolutionEquiv.{w} hF hF' n x = map hF n x :=
+theorem mapEquivOfIsResolving_apply (x : E'.SmallKGroup n) :
+    mapEquivOfIsResolving.{w} hF hF' n x = map hF n x :=
   (rfl)
 
 end Map
@@ -144,7 +144,7 @@ variable (E : ExactStructure C) (P : ObjectProperty C) (n : ℕ)
 inclusion of the full exact subcategory on `P` induces isomorphisms of K-groups. -/
 noncomputable def resolvingSubcategoryEquiv [E.IsResolving P] :
     (E.resolvingSubcategory P).SmallKGroup.{w} n ≃* E.SmallKGroup.{w} n :=
-  resolutionEquiv.{w} (IsResolving.isConflationExact_ι E P)
+  mapEquivOfIsResolving.{w} (IsResolving.isConflationExact_ι E P)
     (IsResolving.reflectsConflations_ι E P) n
 
 /-- The isomorphism `resolvingSubcategoryEquiv` is the map of K-groups induced by the inclusion. -/
@@ -175,7 +175,7 @@ noncomputable def admitsFiniteResolutionEquiv :
   have := IsPreresolving.isResolving_essImage_ιOfLE E P
     (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P) rfl
     (E.le_admitsFiniteResolution P)
-  resolutionEquiv.{w} (E.isConflationExact_ιOfLE _ _ (E.le_admitsFiniteResolution P))
+  mapEquivOfIsResolving.{w} (E.isConflationExact_ιOfLE _ _ (E.le_admitsFiniteResolution P))
     (E.reflectsConflations_ιOfLE _ _ _) n
 
 /-- The isomorphism `admitsFiniteResolutionEquiv` is the map of K-groups induced by the

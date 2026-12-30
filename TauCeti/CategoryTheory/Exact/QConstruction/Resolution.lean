@@ -56,7 +56,7 @@ functor `Q(E') ⥤ Q(E)` factors through `Q_P`, and Quillen's Theorem A applies 
 
 ## Main definitions
 
-* `TauCeti.ExactStructure.QConstruction.resolutionHomotopyEquiv`: the homotopy equivalence
+* `TauCeti.ExactStructure.QConstruction.mapHomotopyEquivOfIsResolving`: the homotopy equivalence
   `BQ(E') ≃ BQ(E)` induced by `F`.
 * `TauCeti.ExactStructure.QConstruction.resolvingSubcategoryHomotopyEquiv`: the homotopy equivalence
   `BQ(P) ≃ BQ(E)` induced by the inclusion of a resolving subcategory.
@@ -463,16 +463,17 @@ theorem weakEquivalence_nerveMap_map_of_isResolving : WeakEquivalence (nerveMap 
 /-- **The Resolution theorem** (Quillen). Let `F` be a fully faithful functor from an exact category
 `E'` to an exact category `E` that preserves and reflects conflations and whose essential image is
 resolving. Then `F` induces a homotopy equivalence `BQ(E') ≃ BQ(E)`. -/
-noncomputable def resolutionHomotopyEquiv :
+noncomputable def mapHomotopyEquivOfIsResolving :
     ContinuousMap.HomotopyEquiv (classifyingSpace E'.QConstruction)
       (classifyingSpace E.QConstruction) :=
   have := weakEquivalence_nerveMap_map_of_isResolving.{v, u} hF hF'
   toTopHomotopyEquivOfWeakEquivalence (nerveMap (map hF))
 
-/-- The underlying map of `resolutionHomotopyEquiv` is the map `BQ(E') → BQ(E)` induced by `F`. -/
+/-- The underlying map of `mapHomotopyEquivOfIsResolving` is the map `BQ(E') → BQ(E)` induced by
+`F`. -/
 @[simp]
-theorem resolutionHomotopyEquiv_toFun :
-    (resolutionHomotopyEquiv.{v, u} hF hF').toFun = (map hF).classifyingSpaceMap.hom :=
+theorem mapHomotopyEquivOfIsResolving_toFun :
+    (mapHomotopyEquivOfIsResolving.{v, u} hF hF').toFun = (map hF).classifyingSpaceMap.hom :=
   have := weakEquivalence_nerveMap_map_of_isResolving.{v, u} hF hF'
   toTopHomotopyEquivOfWeakEquivalence_toFun (nerveMap (map hF))
 
@@ -487,7 +488,7 @@ inclusion of the full exact subcategory on `P` induces a homotopy equivalence `B
 noncomputable def resolvingSubcategoryHomotopyEquiv [E.IsResolving P] :
     ContinuousMap.HomotopyEquiv (classifyingSpace (E.resolvingSubcategory P).QConstruction)
       (classifyingSpace E.QConstruction) :=
-  resolutionHomotopyEquiv.{v, u} (IsResolving.isConflationExact_ι E P)
+  mapHomotopyEquivOfIsResolving.{v, u} (IsResolving.isConflationExact_ι E P)
     (IsResolving.reflectsConflations_ι E P)
 
 /-- The underlying map of `resolvingSubcategoryHomotopyEquiv` is induced by the inclusion. -/
@@ -495,7 +496,7 @@ noncomputable def resolvingSubcategoryHomotopyEquiv [E.IsResolving P] :
 theorem resolvingSubcategoryHomotopyEquiv_toFun [E.IsResolving P] :
     (resolvingSubcategoryHomotopyEquiv.{v, u} E P).toFun =
       (map (IsResolving.isConflationExact_ι E P)).classifyingSpaceMap.hom :=
-  resolutionHomotopyEquiv_toFun.{v, u} _ _
+  mapHomotopyEquivOfIsResolving_toFun.{v, u} _ _
 
 variable [E.IsPreresolving P]
 
@@ -510,7 +511,8 @@ noncomputable def admitsFiniteResolutionHomotopyEquiv :
   have := IsPreresolving.isResolving_essImage_ιOfLE E P
     (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P) rfl
     (E.le_admitsFiniteResolution P)
-  resolutionHomotopyEquiv.{v, u} (E.isConflationExact_ιOfLE _ _ (E.le_admitsFiniteResolution P))
+  mapHomotopyEquivOfIsResolving.{v, u}
+    (E.isConflationExact_ιOfLE _ _ (E.le_admitsFiniteResolution P))
     (E.reflectsConflations_ιOfLE _ _ _)
 
 /-- The underlying map of `admitsFiniteResolutionHomotopyEquiv` is induced by the inclusion. -/
@@ -523,7 +525,7 @@ theorem admitsFiniteResolutionHomotopyEquiv_toFun :
   have := IsPreresolving.isResolving_essImage_ιOfLE E P
     (IsPreresolving.isExtensionClosed_admitsFiniteResolution E P) rfl
     (E.le_admitsFiniteResolution P)
-  resolutionHomotopyEquiv_toFun.{v, u} _ (E.reflectsConflations_ιOfLE _ _ _)
+  mapHomotopyEquivOfIsResolving_toFun.{v, u} _ (E.reflectsConflations_ιOfLE _ _ _)
 
 end Subcategory
 
