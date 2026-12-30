@@ -17,15 +17,16 @@ import TauCeti.Probability.RandomSums.UnitRandomization
 /-!
 # Predictable contractions via randomized martingale bounds
 
-Compare two martingales whose jumps satisfy a pointwise comparison of real Rademacher
-norms. Randomize the input with the upper bound, integrate the pointwise comparison,
-then remove the randomization of the output with the lower bound. Only one direction
-is needed in each space. The initial values participate as jumps at time zero.
+For `1 ≤ p < ∞`, let `f` and `g` be martingales on a cover with σ-finite initial level.
+If the real Rademacher norm of the jumps of `g` through `k` is almost everywhere at most
+`K` times that of `f` through `n`, then `‖g k‖ₚ ≤ B * K * A * ‖f n‖ₚ`. Here `A` is an upper
+randomized constant for the input space and `B` a lower one for the output space.
+The jumps include the initial values.
 
-For a predictable scalar transform, the pointwise step is the contraction principle.
-It costs one for real multipliers and π / 2 for complex multipliers acting on real signs.
-Thus this argument accounts separately for the two randomized bounds and for the
-scalar field. The sharp predictable transform estimate via cube bounds is in
+For predictable scalar contractions, `‖scalarTransform v f n‖ₚ ≤ C * ‖f n‖ₚ` with
+`C = B * A` for real coefficients and `C = B * (π / 2) * A` for complex coefficients.
+The contraction principle gives the jump comparison for real Rademacher signs.
+The sharp predictable transform estimate via cube bounds is in
 `TauCeti.Analysis.Normed.Module.UMD.Predictable.Martingale`.
 
 ## References
@@ -90,10 +91,11 @@ private theorem RandomBound.compare_jumps_of_probability [IsProbabilityMeasure �
   simpa only [huk, hju, Bool.false_eq_true, ite_false] using
     hB.with_initial_value hu hp htop (n := k) (by rwa [huk])
 
-/-- A pointwise comparison of the randomized jumps, including the initial values,
-passes to the terminal norms with the lower randomized constant of the output space
-and the upper randomized constant of the input space. The horizons may differ, and
-neither path is assumed globally integrable. -/
+/-- For `1 ≤ p < ∞`, let `f` and `g` be martingales on a cover with σ-finite initial level.
+If the Rademacher norm of the jumps of `g` through `k` is almost everywhere at most `K`
+times that of `f` through `n`, including both initial values, then
+`‖g k‖ₚ ≤ B * K * A * ‖f n‖ₚ` for any upper randomized constant `A` of `E` and lower
+randomized constant `B` of `Y`. Neither path need be globally integrable. -/
 theorem RandomBound.eLpNorm_le_of_lawNorm_jumpDiff_le [SigmaFinite (μ.trim (F.le 0))]
     (hA : RandomBound E true p A) (hB : RandomBound Y false p B)
     (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
@@ -139,8 +141,10 @@ private theorem RandomBound.scalarTransform_le_of_contraction {𝕜 : Type*} [RC
   simp only [jumpDiff_scalarTransform]
   exact hc (fun i ↦ jumpDiff f i ω) (fun i ↦ w i ω) (fun i ↦ hω i)
 
-/-- The elementary randomized estimate for predictable real contractions. The product
-of the lower and upper constants covers the full transform, including time zero. -/
+/-- For `1 ≤ p < ∞`, let `A` and `B` be upper and lower randomized constants of `E`.
+If `f` is a martingale on a cover with σ-finite initial level and the real coefficients
+`v` are almost everywhere predictable and bounded in norm by one through time `n`,
+including time zero, then `‖scalarTransform v f n‖ₚ ≤ B * A * ‖f n‖ₚ`. -/
 theorem RandomBound.eLpNorm_scalarTransform_real_le
     (hA : RandomBound E true p A) (hB : RandomBound E false p B)
     (hf : MartingaleOnCover f F μ) (hp : 1 ≤ p) (htop : p ≠ ∞)
@@ -153,8 +157,10 @@ theorem RandomBound.eLpNorm_scalarTransform_real_le
         Measure.lawNorm_smul_le_of_forall_norm_le
           Measure.isUnitLaw_rademacherMeasure.symmetricLaw hp (M := 1) (a := z) hz x
 
-/-- For complex contractions the same proof with real signs costs an additional π / 2
-from the complex contraction principle. -/
+/-- For `1 ≤ p < ∞`, let `A` and `B` be upper and lower randomized constants of `X`.
+If `u` is a martingale on a cover with σ-finite initial level and the complex coefficients
+`v` are almost everywhere predictable and bounded in norm by one through time `n`,
+including time zero, then `‖scalarTransform v u n‖ₚ ≤ B * (π / 2) * A * ‖u n‖ₚ`. -/
 theorem RandomBound.eLpNorm_scalarTransform_complex_le {X : Type*}
     [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X] {u : ℕ → Ω → X}
     (hA : RandomBound X true p A) (hB : RandomBound X false p B)

@@ -18,6 +18,10 @@ every finite Lᵖ difference sequence, for `p ≥ 1`, as the increments of a zer
 martingale on a cover. The realization is constant after the last difference and belongs
 to Lᵖ at every time. This permits estimates for martingales on general filtrations to be
 applied directly to the finite difference tests.
+
+On a σ-finite filtration, stopping a martingale on a cover at an integrable level gives
+an ordinary martingale with the same terminal value and the same jumps through that time.
+This lets us apply ordinary martingale estimates to those jumps.
 -/
 
 public section

@@ -41,6 +41,9 @@ Comparisons between two functions on each summand also pass to a countable sum o
 (`MeasureTheory.eLpNorm_sum_measure_le_mul_of_forall_le`). Unlike subadditivity, this keeps the
 constant unchanged and works at every exponent, including `∞`; it therefore glues estimates
 on disjoint measurable pieces without a loss depending on the number of pieces.
+If the measure is σ-finite on a sub-σ-algebra, a comparison on every finite-measure set
+in that sub-σ-algebra holds globally with the same constant
+(`MeasureTheory.eLpNorm_le_mul_of_forall_restrict_le`).
 
 For the real-valued norm `lpNorm`, monotonicity in the measure needs `f ∈ Lᵖ(μ)`, since
 `lpNorm` is `0` off `Lᵖ` (`MeasureTheory.lpNorm_mono_measure`). In particular, on the subsets of
@@ -52,6 +55,8 @@ and if `ψ = 1` on `t`, the `Lᵖ` norm of `f` on `t` is at most that of `ψ •
 
 * `MeasureTheory.eLpNorm_sum_measure_le_mul_of_forall_le`: scaled comparisons pass to a countable
   sum of measures, with no loss in the constant.
+* `MeasureTheory.eLpNorm_le_mul_of_forall_restrict_le`: scaled comparisons on finite-measure
+  restrictions in a σ-finite sub-σ-algebra pass to the whole space.
 * `MeasureTheory.lpNorm_mono_measure`: monotonicity of `lpNorm` in the measure.
 * `MeasureTheory.lpNorm_restrict_mono_set`: monotonicity of `lpNorm` in the set.
 * `MeasureTheory.lpNorm_restrict_le_lpNorm_smul`: comparing `lpNorm` across a cutoff.
