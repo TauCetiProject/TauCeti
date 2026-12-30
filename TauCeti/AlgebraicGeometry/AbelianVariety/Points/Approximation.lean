@@ -99,7 +99,7 @@ theorem pointCoeffEquiv_map_mem_range_pointCoeffBaseChange {F : Type u} [Field F
   -- the image of `j` lies in that of `τ`, so `j` factors through `τ`
   have hj (x : F) : j x ∈ τ.range :=
     (AlgHom.mem_range τ).2 <| AlgHom.mem_fieldRange.1 <| τ.separableClosure_le_fieldRange <|
-      mem_separableClosure_iff.2 <| (Algebra.IsSeparable.isSeparable L x).map j j.injective
+      mem_separableClosure_iff.2 <| (Algebra.IsSeparable.isSeparable L x).map j j.toRingHom.injective
   let i : F →ₐ[L] SeparableClosure L :=
     (AlgEquiv.ofInjectiveField τ).symm.toAlgHom.comp (j.codRestrict τ.range hj)
   have hi (x : F) : τ (i x) = j x :=
