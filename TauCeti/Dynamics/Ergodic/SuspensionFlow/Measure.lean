@@ -356,6 +356,16 @@ theorem ae_suspensionProbability (hr : Integrable r μ) :
   have := isFiniteMeasure_suspensionMeasure (h := h) hr
   exact Measure.ae_ennreal_smul_measure_eq (ENNReal.inv_ne_zero.2 (measure_ne_top _ _)) _
 
+/-- For an integrable roof, the suspension measure and its normalisation have the same a.e. strongly
+measurable functions. -/
+theorem aestronglyMeasurable_suspensionProbability_iff {E : Type*} [TopologicalSpace E]
+    (hr : Integrable r μ) {f : SuspensionSpace h → E} :
+    AEStronglyMeasurable f (suspensionProbability h μ) ↔
+      AEStronglyMeasurable f (suspensionMeasure h μ) := by
+  have hae := ae_suspensionProbability (h := h) hr
+  exact ⟨fun hf ↦ hf.mono_ac (Measure.ae_le_iff_absolutelyContinuous.1 hae.ge),
+    fun hf ↦ hf.mono_ac (Measure.ae_le_iff_absolutelyContinuous.1 hae.le)⟩
+
 /-- For an integrable roof and an s-finite measure `μ` preserved by `T`, the suspension flow is
 ergodic for the normalised suspension measure if and only if `T` is ergodic for `μ`. -/
 theorem ergodicVAdd_suspensionProbability_iff [SFinite μ] (h : IsSuspensionRoof T r)

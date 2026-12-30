@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Basic
 public import TauCeti.Dynamics.Ergodic.IsomorphicModNull
+public import TauCeti.Dynamics.Ergodic.SuspensionFlow.Eigenfunction
 public import TauCeti.Dynamics.Ergodic.SuspensionFlow.Measure
 import TauCeti.Dynamics.Ergodic.Action.Eigenfunction
 import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Diagonal
@@ -20,15 +21,19 @@ Checks for the suspension flow of an automorphism `T` under a constant roof `c >
 (`TauCeti/Dynamics/Ergodic/SuspensionFlow/Basic.lean`).
 
 * **Any base.** The function `(x, s) ↦ exp(2πis/c)` is an eigenfunction of frequency `1/c`
-  (`phase_vadd`), so the flow is not weakly mixing for any nonzero finite invariant measure of
-  the base, however mixing `T` is (`not_isWeaklyMixing`).
+  (`phase_vadd`), the one given by the solution `g = 1` of the cohomological equation
+  (`suspensionEigenfunction_const`), so the flow is not weakly mixing for any nonzero finite
+  invariant measure of the base, however mixing `T` is (`not_isWeaklyMixing`).
 * **The one-point base.** The flow is the rotation flow on `AddCircle c`: the map `s ↦ [s]` is a
   bijection carrying the suspension measure to Lebesgue measure and the time-`t` map to the rotation
   by `t` (`bijective_toAddCircle`, `measurePreserving_toAddCircle`, `toAddCircle_vadd`).
 * **The swap of two points of equal mass, with roof `1`.** At time `1` the flow exchanges the two
   sheets (`one_vadd_swap`), so the space is a single closed orbit of length `2`
   (`isLeast_period_swap`, `exists_vadd_eq_swap`), of total mass `2`
-  (`suspensionMeasure_univ_swap`). The flow is ergodic, as the swap is (`ergodicVAdd_swap`).
+  (`suspensionMeasure_univ_swap`). The flow is ergodic, as the swap is (`ergodicVAdd_swap`). The
+  function `g = (1, -1)` solves the cohomological equation at frequency `1/2`
+  (`swapSign_swap`), giving the eigenfunction `(x, s) ↦ g x * exp(πis)`
+  (`suspensionEigenfunction_swapSign`).
 -/
 
 public section
@@ -72,6 +77,21 @@ theorem phase_vadd (hc : 0 < c) (t : ℝ) (q : SuspensionSpace (isSuspensionRoof
   push_cast
   field_simp
   ring
+
+/-- Under the roof `c`, the constant `1` solves the cohomological equation at frequency `1/c`. -/
+theorem exp_two_pi_one_div_mul_eq_one (hc : 0 < c) :
+    Complex.exp (2 * π * (1 / c : ℝ) * c * Complex.I) = 1 := by
+  have hc' : (c : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hc.ne'
+  rw [← Complex.exp_two_pi_mul_I]
+  congr 1
+  push_cast
+  field_simp
+
+/-- The phase is the eigenfunction given by the solution `1` of the cohomological equation. -/
+theorem suspensionEigenfunction_const (hc : 0 < c) :
+    suspensionEigenfunction (isSuspensionRoof_const T hc) (1 / c) (fun _ ↦ 1) = phase hc := by
+  ext q
+  rw [suspensionEigenfunction_apply, phase, mul_one]
 
 theorem measurable_phase (hc : 0 < c) :
     Measurable (phase hc : SuspensionSpace (isSuspensionRoof_const T hc) → ℂ) := by
@@ -237,6 +257,28 @@ theorem swapPhase_vadd (t : ℝ) (q : SuspensionSpace isSuspensionRoof_swap) :
     ring
   rw [swapPhase, swapPhase, vadd_def, toProd_proj, hsign, birkhoffSumInt_const_apply, zsmul_eq_mul]
   linear_combination (if q.toProd.1 then 1 else -1) * hexp _
+
+/-- The function with value `1` at `true` and `-1` at `false`. -/
+def swapSign (b : Bool) : ℂ := if b then 1 else -1
+
+/-- The function `swapSign` solves the cohomological equation of the roof `1` at frequency
+`1/2`. -/
+theorem swapSign_swap (b : Bool) :
+    swapSign (swap b) = Complex.exp (2 * π * (1 / 2 : ℝ) * (1 : ℝ) * Complex.I) * swapSign b := by
+  have h : (2 * π * (1 / 2 : ℝ) * (1 : ℝ) * Complex.I : ℂ) = π * Complex.I := by
+    push_cast
+    ring
+  rw [h, Complex.exp_pi_mul_I, swap_apply]
+  cases b <;> simp [swapSign]
+
+/-- The eigenfunction given by the solution `swapSign` is `swapPhase`. -/
+theorem suspensionEigenfunction_swapSign :
+    suspensionEigenfunction isSuspensionRoof_swap (1 / 2) swapSign = swapPhase := by
+  ext q
+  rw [suspensionEigenfunction_apply, swapPhase, swapSign, mul_comm]
+  congr 3
+  push_cast
+  ring
 
 /-- The least period of every point is `2`, so the closed orbit has length `2`. -/
 theorem isLeast_period_swap (q : SuspensionSpace isSuspensionRoof_swap) :
