@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.DataEstimate
 import TauCeti.Analysis.Holder.C2HolderBoundary.Ball
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
+import TauCeti.Analysis.Normed.Group.Lipschitz
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables.Homothety
-import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -74,28 +74,12 @@ namespace PDE
 
 variable {n : ℕ}
 
-/-- The homothety `z ↦ R z + p` is Lipschitz with constant `|R|`. -/
-private theorem lipschitzWith_smul_add_const {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (R : ℝ) (p : E) : LipschitzWith ‖R‖₊ (fun z : E => R • z + p) := by
-  simpa using (lipschitzWith_smul R).add (LipschitzWith.const p)
-
-/-- A function that agrees almost everywhere with a composite `G ∘ Φ`, `Φ` a change of variables
-from `U` into `V`, has essential supremum at most that of `G`. -/
-private theorem eLpNorm_top_le_of_ae_eq_comp {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {U V : Opens E} {Φ : E → E} {k : ℕ} {L c : ℝ} (h : Wkp.IsChangeOfVariables k U V Φ L c)
-    {F G : E → ℝ} (hFG : F =ᵐ[volume.restrict U] fun x => G (Φ x)) :
-    eLpNorm F ⊤ (volume.restrict (U : Set E)) ≤ eLpNorm G ⊤ (volume.restrict (V : Set E)) := by
-  rw [eLpNorm_congr_ae hFG]
-  refine (eLpNorm_comp_restrict_le U.isOpen h.differentiableOn h.injOn subset_rfl
-    U.isOpen.measurableSet h.pos h.le_abs_det G).trans ?_
-  simpa using eLpNorm_mono_measure G (Measure.restrict_mono h.mapsTo.image_subset le_rfl)
-
 /-- The factor of `‖f‖_{L^q}` under a homothety of ratio `R`. -/
 private theorem sq_mul_inv_pow_rpow {R : ℝ} (hR : 0 < R) (d : ℕ) (q : ℝ≥0∞) :
     R ^ 2 * (R ^ d)⁻¹ ^ (1 / q).toReal = R ^ (2 - (d : ℝ) / q.toReal) := by
-  rw [one_div, ENNReal.toReal_inv, Real.inv_rpow (by positivity), ← Real.rpow_natCast R d,
-    ← Real.rpow_mul hR.le, Real.rpow_sub hR, Real.rpow_two, div_eq_mul_inv, div_eq_mul_inv]
+  have hd : (R ^ d) ^ q.toReal⁻¹ = R ^ ((d : ℝ) / q.toReal) := by
+    rw [div_eq_mul_inv, Real.rpow_mul hR.le, Real.rpow_natCast]
+  simp [Real.rpow_sub hR, Real.inv_rpow (pow_nonneg hR.le d), hd, div_eq_mul_inv]
 
 /-- **Undoing the homothety in the gradient estimate.** Let `T z = R z + p`, `R > 0`, map `Ω` onto
 `V`. If `∇(u ∘ T)` agrees almost everywhere on `Ω` with a function that is `β`-Hölder with constant
@@ -121,14 +105,16 @@ private theorem exists_holderOnWith_gradient_of_w1pCompL {F : Type*} [NormedAddC
       ae_restrict_mem V.isOpen.measurableSet] with y h1 h2 hy
     have hy' : R • (R⁻¹ • y + -(R⁻¹ • p)) + p = y := hTS hy
     rw [← h1, h2, hy', inv_smul_smul₀ hR.ne']
-  · refine ((hH.comp_lipschitzOnWith
-      (lipschitzWith_smul_add_const R⁻¹ _).lipschitzOnWith hmaps).smul R⁻¹).mono_const ?_
-    rw [Real.toNNReal_mul' (Real.rpow_nonneg hR.le _), mul_assoc]
-    gcongr
-    rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (Real.rpow_nonneg hR.le _)]
-    push_cast
-    rw [Real.norm_of_nonneg (inv_nonneg.2 hR.le), Real.inv_rpow hR.le, ← Real.rpow_neg hR.le,
-      neg_add_rev, Real.rpow_add hR, Real.rpow_neg_one]
+  · have hLip : LipschitzWith ‖R⁻¹‖₊ (fun y => R⁻¹ • y + -(R⁻¹ • p)) := by
+      simpa [sub_eq_add_neg] using LipschitzWith.id.const_smul_sub_const R⁻¹ (R⁻¹ • p)
+    -- The two factors `R⁻¹` and `R^{-β}` of the Hölder constant.
+    have hscale : (R ^ (-(1 + (β : ℝ)))).toNNReal = ‖R⁻¹‖₊ ^ (β : ℝ) * ‖R⁻¹‖₊ := by
+      ext
+      have hpos : 0 ≤ R⁻¹ * (R ^ (β : ℝ))⁻¹ := by positivity
+      simp [Real.rpow_add hR, Real.rpow_neg hR.le, Real.inv_rpow hR.le, abs_of_pos hR, hpos,
+        mul_comm]
+    refine ((hH.comp_lipschitzOnWith hLip.lipschitzOnWith hmaps).smul R⁻¹).mono_const ?_
+    rw [Real.toNNReal_mul' (Real.rpow_nonneg hR.le _), hscale, mul_assoc]
   · rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hR.le), mul_inv_cancel_left₀ hR.ne']
     exact hsup _ (hmaps hy)
 
@@ -180,7 +166,9 @@ private theorem data_le {Ω V : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {R : �
   -- The essential supremum of `g` does not change.
   have hg : eLpNorm (W1p.value (hT.w1pCompL ENNReal.ofNat_ne_top g)) ⊤
       (volume.restrict (Ω : Set _)) = eLpNorm (W1p.value g) ⊤ (volume.restrict (V : Set _)) := by
-    refine le_antisymm (eLpNorm_top_le_of_ae_eq_comp hT hval) (eLpNorm_top_le_of_ae_eq_comp hS ?_)
+    refine le_antisymm
+      (hT.eLpNorm_top_le_of_ae_eq_comp Ω.isOpen.measurableSet subset_rfl hT.mapsTo hval)
+      (hS.eLpNorm_top_le_of_ae_eq_comp V.isOpen.measurableSet subset_rfl hS.mapsTo ?_)
     filter_upwards [hS.ae_comp hval, ae_restrict_mem V.isOpen.measurableSet] with y h1 hy
     rw [h1]
     exact congrArg _ (hTS hy).symm
@@ -191,9 +179,8 @@ private theorem data_le {Ω V : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {R : �
       (sq_nonneg R) ((hT.memLp_comp Ω.isOpen.measurableSet subset_rfl hT.mapsTo
         hf).const_mul (R ^ 2)).aestronglyMeasurable hf
       (ae_of_all _ fun z => (by rw [norm_mul, Real.norm_of_nonneg (sq_nonneg R)]))
-    rw [← mul_assoc, sq_mul_inv_pow_rpow hR, finrank_euclideanSpace_fin, ← toReal_eLpNorm,
-      ← toReal_eLpNorm] at h
-    exact_mod_cast h
+    rw [← mul_assoc, sq_mul_inv_pow_rpow hR] at h
+    simpa [toReal_eLpNorm] using h
   have hpow : R ^ (1 + (α : ℝ)) = R ^ (α : ℝ) * R := by
     rw [add_comm, Real.rpow_add hR, Real.rpow_one]
   rw [hg, hpow]
@@ -282,22 +269,23 @@ theorem exists_holderOnWith_gradient_closure_and_mul_norm_le_of_eq_image_smul_ad
   obtain ⟨hS, hST, -⟩ := Wkp.IsChangeOfVariables.smul_add_const_inv (k := 1) hR hV.symm
   have hcl : MapsTo (fun z => R • z + p) (closure (Ω : Set _)) (closure (V : Set _)) :=
     hT.mapsTo.closure (by fun_prop)
-  have hLip := (lipschitzWith_smul_add_const R p).lipschitzOnWith (s := closure (Ω : Set _))
+  have hLip : LipschitzWith ‖R‖₊ (fun z : EuclideanSpace ℝ (Fin (n + 1)) => R • z + p) := by
+    simpa using LipschitzWith.id.const_smul_sub_const R (-p)
   have hp : (2 : ℝ≥0∞) ≠ ⊤ := ENNReal.ofNat_ne_top
   -- The rescaled problem on `Ω`, solved by `u ∘ T` with boundary values `g ∘ T`.
   obtain ⟨-, H⟩ := H (g := hT.w1pCompL hp g) (a := fun z => a (R • z + p))
     (c := fun z => R ^ 2 * c (R • z + p)) (f := fun z => R ^ 2 * f (R • z + p))
     (G := fun z => R • G (R • z + p)) (Dg := fun z => R • Dg (R • z + p))
     (Mg := ‖R‖₊ * Mg) (hell.comp hcl)
-    hratio (hKa.comp_lipschitzOnWith hLip hcl) (by simpa [abs_of_pos hR] using hKaM)
+    hratio (hKa.comp_lipschitzOnWith hLip.lipschitzOnWith hcl) (by simpa [abs_of_pos hR] using hKaM)
     (((hc.mono_ac (Measure.absolutelyContinuous_of_le_smul
       (hT.map_restrict_le volume))).comp_aemeasurable hT.aemeasurable).const_mul _)
     (fun z hz => mul_nonneg (sq_nonneg R) (hc0 _ (hT.mapsTo hz)))
-    (fun z hz => hcΓ _ (hT.mapsTo hz)) ((hG.comp_lipschitzOnWith hLip hcl).smul R)
+    (fun z hz => hcΓ _ (hT.mapsTo hz)) ((hG.comp_lipschitzOnWith hLip.lipschitzOnWith hcl).smul R)
     ((hT.memLp_comp Ω.isOpen.measurableSet subset_rfl hT.mapsTo hf).const_mul _)
     ((hT.gradient_w1pCompL_smul_add_const_ae hp g).trans
       ((hT.ae_comp hgD).mono fun z hz => congrArg (R • ·) hz))
-    ((hDg.comp_lipschitzOnWith hLip hcl).smul R)
+    ((hDg.comp_lipschitzOnWith hLip.lipschitzOnWith hcl).smul R)
     (fun z hz => by
       rw [norm_smul]
       exact mul_le_mul_of_nonneg_left (hMg _ (hcl hz)) (norm_nonneg R))
@@ -307,7 +295,7 @@ theorem exists_holderOnWith_gradient_closure_and_mul_norm_le_of_eq_image_smul_ad
       exact hT.w1pCompL_mem_w1p0Submodule_of_leftInvOn hp hS.differentiableOn.continuousOn
         hS.mapsTo hST hug)
     fun φ => by
-      simpa only [Pi.zero_apply, smul_zero] using!
+      simpa only [Pi.zero_apply, smul_zero, ← Pi.zero_def] using
         energyFormH1_w1pCompL_smul_add_const_eq hR hV.symm hT hu φ
   have hQ := mul_le_mul_of_nonneg_left
     (data_le hR hV.symm hT hf g (α := α) (KG := KG) (Kg := Kg) (Mg := Mg) (Γ := Γ) hell.pos) hC

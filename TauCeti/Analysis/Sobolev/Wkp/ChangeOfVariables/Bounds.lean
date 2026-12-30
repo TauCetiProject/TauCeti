@@ -41,6 +41,8 @@ and weak Hessian of `u ∘ Φ`, and the transfer of local `W^{k,p}` regularity o
   bounded on `Lᵖ`, between measurable subsets of its domain and of its target, and
   `TauCeti.Wkp.IsChangeOfVariables.lpNorm_le_of_ae_le_mul_comp` the resulting bound for a function
   dominated pointwise by such a composition.
+* `TauCeti.Wkp.IsChangeOfVariables.eLpNorm_top_le_of_ae_eq_comp`: precomposition with a change of
+  variables does not increase the essential supremum.
 * `TauCeti.Wkp.IsChangeOfVariables.memLp_of_ae_eq_adjoint_comp`: a vector field transported by
   the adjoint derivative of a change of variables, the shape of the weak gradient of `u ∘ Φ`,
   stays in `L^q`.
@@ -259,6 +261,18 @@ theorem lpNorm_le_of_ae_le_mul_comp [mu.IsAddHaarMeasure] {p : ℝ≥0∞}
     lpNorm F p (mu.restrict S) ≤ K * (c⁻¹ ^ (1 / p).toReal * lpNorm g p (mu.restrict T)) :=
   (lpNorm_le_mul_lpNorm_of_ae_le_mul hF (h.memLp_comp hS hSU hST hg) hFg).trans
     (mul_le_mul_of_nonneg_left (h.lpNorm_comp_le hS hSU hST hg) hK)
+
+/-- **Essential supremum of a composite.** If `Φ` maps a measurable `S ⊆ U` into `T` and `F` agrees
+with `g ∘ Φ` almost everywhere on `S`, then `‖F‖_{L^∞(S)} ≤ ‖g‖_{L^∞(T)}`. Neither side needs to be
+finite. -/
+theorem eLpNorm_top_le_of_ae_eq_comp [mu.IsAddHaarMeasure] (h : IsChangeOfVariables k U V Φ L c)
+    {S T : Set E} (hS : MeasurableSet S) (hSU : S ⊆ U) (hST : MapsTo Φ S T) {G : Type*}
+    [NormedAddCommGroup G] {F g : E → G} (hF : F =ᵐ[mu.restrict S] fun x => g (Φ x)) :
+    eLpNorm F ⊤ (mu.restrict S) ≤ eLpNorm g ⊤ (mu.restrict T) := by
+  rw [eLpNorm_congr_ae hF]
+  refine (eLpNorm_comp_restrict_le U.isOpen h.differentiableOn (h.injOn.mono hSU) hSU hS h.pos
+    (fun x hx => h.le_abs_det x (hSU hx)) g).trans ?_
+  simpa using eLpNorm_mono_measure g (Measure.restrict_mono hST.image_subset le_rfl)
 
 end IsChangeOfVariables
 
