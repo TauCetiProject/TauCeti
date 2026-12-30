@@ -163,15 +163,7 @@ theorem indexEquiv_equivOfSimple_apply (i : b.support) :
 
 /-- **The isomorphism determined by matching simple roots and coroots carries `b` to `c`.** -/
 @[simp]
-theorem map_equivOfSimple : b.map (b.equivOfSimple c f e hroot hcoroot) = c := by
-  classical
-  refine Base.ext ?_
-  rw [support_map_eq]
-  ext j
-  rw [Finset.mem_image]
-  refine ⟨?_, fun hj ↦ ⟨e.symm ⟨j, hj⟩, (e.symm ⟨j, hj⟩).property, by simp⟩⟩
-  rintro ⟨i, hi, rfl⟩
-  rw [indexEquiv_equivOfSimple_apply b c f e hroot hcoroot ⟨i, hi⟩]
-  exact (e ⟨i, hi⟩).property
+theorem map_equivOfSimple : b.map (b.equivOfSimple c f e hroot hcoroot) = c :=
+  map_eq_of_indexEquiv_apply e (b.indexEquiv_equivOfSimple_apply c f e hroot hcoroot)
 
 end RootPairing.Base
