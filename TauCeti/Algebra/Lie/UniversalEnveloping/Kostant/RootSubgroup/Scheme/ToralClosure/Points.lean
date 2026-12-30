@@ -68,10 +68,10 @@ universe u v w v'
 attribute [local instance high] Algebra.toModule
 
 variable {L : Type u} [LieRing L] [LieAlgebra ℚ L]
-variable {I : Type w} {κ : Type}
+variable {I : Type w} {ν κ : Type}
 variable {V : Type} [AddCommGroup V] [Module ℚ V]
 
-variable (e : I → L) (h : κ → L)
+variable (e : I → L) (h : ν → L)
 variable (ρ : _root_.UniversalEnvelopingAlgebra ℚ L →ₐ[ℚ] Module.End ℚ V)
 variable (M : AddSubgroup V)
 variable (hM : ∀ u ∈ kostantForm e h, ∀ m ∈ M, ρ u m ∈ M)
@@ -242,6 +242,46 @@ theorem map_kostantToralWeightTorusPoints
     coe_kostantToralWeightTorusPoints, coe_kostantToralWeightTorusPoints]
   exact map_kostantTorusMatrix (M := M) (b := b) (wt := wt) f s
 
+end Fintype
+
+/-! ### Scheme-valued points -/
+
+section SchemePoints
+
+variable [Finite κ]
+
+/-- The toral closure is represented by its quotient coordinate Hopf algebra. -/
+theorem kostantToralGroupScheme_eq_hopfSpec :
+    kostantToralGroupScheme e h ρ M hM hnil b wt =
+      (hopfSpec (CommRingCat.of ℤ)).obj (Opposite.op
+        (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra ℤ n)
+          (kostantToralDefiningIdeal e h ρ M hM hnil b wt))) :=
+  (rfl)
+
+/-- The underlying scheme of the toral closure is the spectrum of its coordinate ring. -/
+theorem kostantToralGroupScheme_X_left :
+    (kostantToralGroupScheme e h ρ M hM hnil b wt).X.left =
+      Spec (CommRingCat.of (CommHopfAlgCat.quotient
+        (GeneralLinear.coordinateHopfAlgebra ℤ n)
+        (kostantToralDefiningIdeal e h ρ M hM hnil b wt))) :=
+  congrArg (fun G : Grp (Over (Spec (CommRingCat.of ℤ))) ↦ G.X.left)
+    (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt)
+
+end SchemePoints
+
+/-! ### The torus indexed by a Cartan family
+
+Here the characters of the torus and the designated Cartan vectors are indexed by the same type. -/
+
+section Weight
+
+variable {L : Type u} [LieRing L] [LieAlgebra ℚ L] {I : Type w} {κ : Type} [Fintype κ]
+variable {V : Type} [AddCommGroup V] [Module ℚ V] (e : I → L) (h : κ → L)
+variable (ρ : _root_.UniversalEnvelopingAlgebra ℚ L →ₐ[ℚ] Module.End ℚ V) (M : AddSubgroup V)
+variable (hM : ∀ u ∈ kostantForm e h, ∀ m ∈ M, ρ u m ∈ M)
+variable (hnil : ∀ i, IsNilpotent (ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i))))
+variable {n : ℕ} (b : Module.Basis (Fin n) ℤ M) (wt : Fin n → κ → ℤ)
+
 /-- The pinning equation in the matrix-valued points of the toral Kostant closure. If `e i` has
 Cartan weight `α`, conjugation by the weight-torus point `s` rescales the root-subgroup
 parameter by `α(s)`. This is not a `simp` lemma: the weight `α` is pinned only by the hypothesis
@@ -290,31 +330,6 @@ theorem map_kostantTorusSubsystemSubgroup_le_toralPoints
     rw [basisMatrix_kostantTorusPoints]
     exact kostantTorusMatrix_mem_toralPoints e h ρ M hM hnil b wt A s
 
-end Fintype
-
-/-! ### Scheme-valued points -/
-
-section SchemePoints
-
-variable [Finite κ]
-
-/-- The toral closure is represented by its quotient coordinate Hopf algebra. -/
-theorem kostantToralGroupScheme_eq_hopfSpec :
-    kostantToralGroupScheme e h ρ M hM hnil b wt =
-      (hopfSpec (CommRingCat.of ℤ)).obj (Opposite.op
-        (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra ℤ n)
-          (kostantToralDefiningIdeal e h ρ M hM hnil b wt))) :=
-  (rfl)
-
-/-- The underlying scheme of the toral closure is the spectrum of its coordinate ring. -/
-theorem kostantToralGroupScheme_X_left :
-    (kostantToralGroupScheme e h ρ M hM hnil b wt).X.left =
-      Spec (CommRingCat.of (CommHopfAlgCat.quotient
-        (GeneralLinear.coordinateHopfAlgebra ℤ n)
-        (kostantToralDefiningIdeal e h ρ M hM hnil b wt))) :=
-  congrArg (fun G : Grp (Over (Spec (CommRingCat.of ℤ))) ↦ G.X.left)
-    (kostantToralGroupScheme_eq_hopfSpec e h ρ M hM hnil b wt)
-
-end SchemePoints
+end Weight
 
 end TauCeti.UniversalEnvelopingAlgebra
