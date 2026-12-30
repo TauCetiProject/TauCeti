@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.ApproximateUnitaryEquivalence.Asymptotic
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Multiplier
-import TauCeti.Analysis.CStarAlgebra.TensorProduct.Hom
 
 /-!
 # Stabilization of approximate and asymptotic unitary equivalence
@@ -48,15 +47,20 @@ private theorem tendsto_conj_unitaryTmul {ι : Type*} {l : Filter ι}
     (hu : ∀ a, Tendsto (fun i ↦ (u i : B) * φ a * star (u i : B)) l (𝓝 (ψ a)))
     (hv : ∀ d, Tendsto (fun i ↦ (v i : E) * ρ d * star (v i : E)) l (𝓝 (σ d)))
     (x : MinTensorProduct A D) :
-    Tendsto (fun i ↦ (unitaryTmul (u i, v i) : MinTensorProduct B E) *
-      MinTensorProduct.map φ ρ x * star (unitaryTmul (u i, v i) : MinTensorProduct B E))
+    Tendsto (fun i ↦ (unitaryTmul (minCStarTensorNorm B E) (u i, v i) : MinTensorProduct B E) *
+      MinTensorProduct.map φ ρ x *
+      star (unitaryTmul (minCStarTensorNorm B E) (u i, v i) : MinTensorProduct B E))
       l (𝓝 (MinTensorProduct.map ψ σ x)) := by
-  let f i := (Unitary.conjStarAlgAut ℂ _ (unitaryTmul (u i, v i))).toNonUnitalStarAlgHom.comp
+  let w i := unitaryTmul (minCStarTensorNorm B E) (u i, v i)
+  let f i := (Unitary.conjStarAlgAut ℂ _ (w i)).toNonUnitalStarAlgHom.comp
     (MinTensorProduct.map φ ρ)
-  refine NonUnitalStarAlgHom.tendsto_of_tmul (f := f) (g := MinTensorProduct.map ψ σ) ?_ x
+  suffices Tendsto (fun i ↦ f i x) l (𝓝 (MinTensorProduct.map ψ σ x)) by
+    simpa only [f, w, NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply,
+      Unitary.conjStarAlgAut_apply] using this
+  refine NonUnitalStarAlgHom.tendsto_of_tmul ?_ x
   intro a d
-  simp only [f, NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply,
-    Unitary.conjStarAlgAut_apply, coe_unitaryTmul, map_of_tmul, ← map_star, ← map_mul,
+  simp only [f, w, NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply,
+    Unitary.conjStarAlgAut_apply, Prod.coe_unitaryTmul, map_of_tmul, ← map_star, ← map_mul,
     TensorProduct.star_tmul, Algebra.TensorProduct.tmul_mul_tmul]
   exact (continuous_of_tmul.tendsto (ψ a, σ d)).comp ((hu a).prodMk_nhds (hv d))
 
@@ -67,7 +71,8 @@ theorem ApproximatelyUnitarilyEquivalent.minTensor
   classical
   obtain ⟨u, hu⟩ := h.exists_unitary_net
   obtain ⟨v, hv⟩ := k.exists_unitary_net
-  exact .of_tendsto (l := atTop ×ˢ atTop) (fun i ↦ unitaryTmul (u i.1, v i.2))
+  exact .of_tendsto (l := atTop ×ˢ atTop) (fun i ↦
+    unitaryTmul (minCStarTensorNorm B E) (u i.1, v i.2))
     (tendsto_conj_unitaryTmul (u := u ∘ Prod.fst) (v := v ∘ Prod.snd)
       (fun a ↦ (hu a).comp tendsto_fst) (fun d ↦ (hv d).comp tendsto_snd))
 
@@ -78,7 +83,7 @@ theorem AsymptoticallyUnitarilyEquivalent.minTensor
   obtain ⟨u, hu⟩ := (asymptoticallyUnitarilyEquivalent_def _ _).mp h
   obtain ⟨v, hv⟩ := (asymptoticallyUnitarilyEquivalent_def _ _).mp k
   exact (asymptoticallyUnitarilyEquivalent_def _ _).mpr
-    ⟨unitaryTmul.comp (u.prodMk v), tendsto_conj_unitaryTmul hu hv⟩
+    ⟨(unitaryTmul (minCStarTensorNorm B E)).comp (u.prodMk v), tendsto_conj_unitaryTmul hu hv⟩
 
 end Unital
 

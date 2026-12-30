@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.TensorProduct
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Analysis.CStarAlgebra.Hom
+import Mathlib.LinearAlgebra.UnitaryGroup
 
 /-!
 # The C*-tensor product of unital C*-algebras
@@ -206,6 +207,27 @@ theorem includeRight_mul_includeLeft (a : A) (b : B) :
 theorem commute_includeLeft_includeRight (a : A) (b : B) :
     Commute (includeLeft N a) (includeRight N b) := by
   rw [Commute, SemiconjBy, includeLeft_mul_includeRight, includeRight_mul_includeLeft]
+
+open scoped _root_.CStarAlgebra in
+variable (N) in
+/-- The continuous tensor product of unitaries for any C⋆-tensor norm. -/
+def unitaryTmul : C(unitary A × unitary B, unitary (CStarTensorProduct N)) := by
+  let f : C(unitary A × unitary B, CStarTensorProduct N) :=
+    ⟨fun p ↦ of N ((p.1 : A) ⊗ₜ (p.2 : B)), by
+      simp only [← includeLeft_mul_includeRight]
+      exact ((map_continuous (includeLeft N)).comp
+        (continuous_subtypeVal.comp continuous_fst)).mul
+        ((map_continuous (includeRight N)).comp
+          (continuous_subtypeVal.comp continuous_snd))⟩
+  have h (p : unitary A × unitary B) : f p ∈ unitary (CStarTensorProduct N) := by
+    simpa only [f, ContinuousMap.coe_mk, ofStarAlgHom_apply] using
+      Unitary.map_mem (ofStarAlgHom N) (Unitary.tmul_mem p.1.property p.2.property)
+  exact ⟨fun p ↦ ⟨f p, h p⟩, f.continuous.subtype_mk h⟩
+
+@[simp]
+theorem _root_.Prod.coe_unitaryTmul (p : unitary A × unitary B) :
+    (unitaryTmul N p : CStarTensorProduct N) = of N ((p.1 : A) ⊗ₜ (p.2 : B)) :=
+  (rfl)
 
 /-- **Uniqueness for unital star homomorphisms.** Two unital star homomorphisms out of
 `CStarTensorProduct N` into a C*-algebra agree if they agree on `a ⊗ 1` and on `1 ⊗ b`. -/

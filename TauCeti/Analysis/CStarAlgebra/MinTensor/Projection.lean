@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
 public import TauCeti.Algebra.Algebra.Unitization
+import TauCeti.Analysis.CStarAlgebra.MinTensor.Comm
 
 /-!
 # Tensoring with a projection in the minimal tensor product
@@ -69,7 +70,7 @@ theorem tmulProjection_injective {p : B} (hp : IsStarProjection p) (hp0 : p ≠ 
 
 /-- On a tensor supported in the corner of `p`, conjugating by the unitized map of
 `a ↦ a ⊗ p` acts by conjugation on the first factor. -/
-theorem conjStar_starMap_tmulProjection {p : B} (hp : IsStarProjection p)
+theorem _root_.IsStarProjection.conjStar_starMap_tmulProjection {p : B} (hp : IsStarProjection p)
     (u : Unitization ℂ A) (a : A) {b : B} (hl : p * b = b) (hr : b * p = b) :
     (Unitization.starMap (tmulProjection hp) u).conjStar (of _ (a ⊗ₜ b)) =
       of (minCStarTensorNorm A B) (u.conjStar a ⊗ₜ b) := by
@@ -110,6 +111,21 @@ theorem projectionTmul_injective {p : A} (hp : IsStarProjection p) (hp0 : p ≠ 
   have h := norm_projectionTmul hp b
   rw [hb, norm_zero, eq_comm, mul_eq_zero, norm_eq_zero, norm_eq_zero] at h
   exact h.resolve_left hp0
+
+/-- On a tensor supported in the corner of `p`, conjugating by the unitized map of
+`b ↦ p ⊗ b` acts by conjugation on the second factor. -/
+theorem _root_.IsStarProjection.conjStar_starMap_projectionTmul {p : A} (hp : IsStarProjection p)
+    (u : Unitization ℂ B) (b : B) {a : A} (hl : p * a = a) (hr : a * p = a) :
+    (Unitization.starMap (projectionTmul hp) u).conjStar (of _ (a ⊗ₜ b)) =
+      of (minCStarTensorNorm A B) (a ⊗ₜ u.conjStar b) := by
+  have h := congrArg (commHom minCStarTensorNorm_comm)
+    (hp.conjStar_starMap_tmulProjection u b hl hr)
+  have hflip : (NonUnitalStarAlgHom.ofClass (commHom minCStarTensorNorm_comm) :
+      MinTensorProduct B A →⋆ₙₐ[ℂ] MinTensorProduct A B).comp (tmulProjection hp) =
+      projectionTmul hp := NonUnitalStarAlgHom.ext fun x ↦ by simp
+  rw [Unitization.map_conjStar, ← StarAlgHom.comp_apply, ← Unitization.starMap_comp,
+    hflip] at h
+  simpa only [commHom_of, TensorProduct.comm_tmul] using h
 
 end MinTensorProduct
 

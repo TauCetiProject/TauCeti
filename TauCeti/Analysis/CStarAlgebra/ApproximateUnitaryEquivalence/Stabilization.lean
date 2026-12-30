@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.ApproximateUnitaryEquivalence.Unitization
 public import TauCeti.Analysis.CStarAlgebra.ApproximateUnitaryEquivalence.Sequential
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Projection
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
-import TauCeti.Analysis.CStarAlgebra.TensorProduct.Hom
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 import TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge.Compact
 
@@ -66,12 +64,14 @@ private theorem tendsto_conj_tmulProjection {ι : Type*} {l : Filter ι}
     have hl : p i * e i = e i := by simp only [e, ← mul_assoc, (hp i).isIdempotentElem.eq]
     have hr : e i * p i = e i := by rw [mul_assoc (p i * d), (hp i).isIdempotentElem.eq]
     simp only [Function.comp_apply, w, ← inr_conjStar,
-      conjStar_starMap_tmulProjection (hp i) _ b hl hr, e]
+      (hp i).conjStar_starMap_tmulProjection _ b hl hr, e]
   -- Unitary conjugation preserves the compression error.
   refine hc.congr_dist ?_
   have hw (i) : w i ∈ unitary _ := Unitary.map_mem _ (u i).property
-  exact (tendsto_iff_dist_tendsto_zero.mp he).congr fun i ↦
-    ((StarAlgEquiv.isometry (Unitary.conjStarAlgAut ℂ _ ⟨w i, hw i⟩)).dist_eq _ _).symm
+  refine (tendsto_iff_dist_tendsto_zero.mp he).congr fun i ↦ ?_
+  simpa only [Unitary.conjStarAlgAut_apply] using
+    ((StarAlgEquiv.isometry (Unitary.conjStarAlgAut ℂ _ ⟨w i, hw i⟩)).dist_eq
+      (inr (of _ (b ⊗ₜ e i))) (inr (of _ (b ⊗ₜ d)))).symm
 
 private theorem of_tendsto_unitization_minTensor {ι : Type*} {l : Filter ι} [l.NeBot]
     {p : ι → D} (hp : ∀ i, IsStarProjection (p i))
@@ -87,10 +87,13 @@ private theorem of_tendsto_unitization_minTensor {ι : Type*} {l : Filter ι} [l
   let f := (inrNonUnitalStarAlgHom ℂ _).comp (MinTensorProduct.map φ (.id ℂ D))
   let g := (inrNonUnitalStarAlgHom ℂ _).comp (MinTensorProduct.map ψ (.id ℂ D))
   refine of_tendsto (l := l) w ?_
-  refine NonUnitalStarAlgHom.tendsto_of_tmul (g := g)
-    (f := fun i ↦ (Unitary.conjStarAlgAut ℂ _ (w i)).toNonUnitalStarAlgHom.comp f) ?_
+  let F i := (Unitary.conjStarAlgAut ℂ _ (w i)).toNonUnitalStarAlgHom.comp f
+  suffices ∀ x, Tendsto (fun i ↦ F i x) l (𝓝 (g x)) by
+    simpa only [F, f, g, NonUnitalStarAlgHom.comp_apply, StarAlgEquiv.toNonUnitalStarAlgHom_apply,
+      Unitary.conjStarAlgAut_apply] using this
+  refine NonUnitalStarAlgHom.tendsto_of_tmul ?_
   intro a d
-  simp only [f, g, NonUnitalStarAlgHom.comp_apply, NonUnitalStarAlgHom.coe_id, id_eq,
+  simp only [F, f, g, NonUnitalStarAlgHom.comp_apply, NonUnitalStarAlgHom.coe_id, id_eq,
     StarAlgEquiv.toNonUnitalStarAlgHom_apply, Unitary.conjStarAlgAut_apply,
     map_of_tmul, inrNonUnitalStarAlgHom_apply]
   exact tendsto_conj_tmulProjection hp (hu a) d (hd d)
