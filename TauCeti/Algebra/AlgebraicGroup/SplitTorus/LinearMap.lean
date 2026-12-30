@@ -204,6 +204,8 @@ theorem pointsMulEquiv_mapDomain_characterGroupMapOfLinearMap {R : Type*} {A : T
       DiagonalizableGroup.charOfPoint_apply_coe]
   ext i
   rw [pointsMulEquiv_apply_coe, BialgHom.mapDomain_apply_apply]
+  -- `coordinateMap_single` is about the carrier of the coordinate ring, which is the group algebra
+  -- by definition but not syntactically, so it cannot be used by `rw`.
   refine (congrArg q.ofConv (DiagonalizableGroup.coordinateMap_single R _ _ _)).trans ?_
   rw [hom_hom_characterGroupMapOfLinearMap, characterMapOfLinearMap_ofAdd, hq, torusPointMap_apply]
   simp

@@ -79,11 +79,14 @@ theorem existsUnique_bialgHom_of_forall_isAlgClosed {R : Type v} {O : Type u} {H
     refine AlgHom.ext_of_forall_isAlgClosed fun k _ _ _ g ↦ ?_
     have hφf (p : O →ₐ[R] k) : toConv (p.comp f) = φ k (toConv p) :=
       ofConv_injective (hf k p).symm
+    have hl : (g.comp (Algebra.TensorProduct.map f f)).comp Algebra.TensorProduct.includeLeft =
+        (g.comp Algebra.TensorProduct.includeLeft).comp f := by
+      simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft]
+    have hr : (g.comp (Algebra.TensorProduct.map f f)).comp Algebra.TensorProduct.includeRight =
+        (g.comp Algebra.TensorProduct.includeRight).comp f := by
+      simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeRight]
     refine toConv_injective ?_
-    rw [← AlgHom.comp_assoc, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom, hφf,
-      AlgHom.toConv_comp_comulAlgHom, map_mul, ← hφf, ← hφf, AlgHom.comp_assoc, AlgHom.comp_assoc,
-      Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
-      AlgHom.comp_assoc, AlgHom.comp_assoc]
+    simp only [← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom, hl, hr, hφf, map_mul]
   refine ⟨.ofAlgHom f h1 h2, fun k _ _ _ p ↦ ofConv_injective <| AlgHom.ext fun x ↦ ?_,
     fun g hg ↦ BialgHom.ext fun x ↦
       DFunLike.congr_fun (hf' g fun k _ _ _ p ↦ by rw [hg k, BialgHom.mapDomain_apply]) x⟩

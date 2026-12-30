@@ -84,6 +84,19 @@ variable {t : DynkinType} {ht : t.Valid} (D E F : ChevalleyDatum t ht)
 
 /-! ## The comparison on coordinate algebras -/
 
+/-- On points, the restriction of the comparison to the torus of `D` is restriction of characters
+followed by the torus of `E`. -/
+private theorem mulEquiv_mapDomain_torusCoordinateMap_comp (h : E.weightLattice ≤ D.weightLattice)
+    (A : Type v) [CommRing A] [Algebra ℤ A]
+    (q : WithConv (MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ)) →ₐ[ℤ] A)) :
+    (E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
+        (BialgHom.mapDomain (E.torusCoordinateMap ≫ (DiagonalizableGroup.coordinateMap ℤ
+          (SplitTorus.characterGroupMapOfLinearMap (D.weightLatticeInclusion E h))).hom).hom q) =
+      E.torusPoints A (D.torusRestriction E h (SplitTorus.pointsMulEquiv q)) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    mulEquiv_mapDomain_torusCoordinateMap,
+    SplitTorus.pointsMulEquiv_mapDomain_characterGroupMapOfLinearMap, torusRestriction_def]
+
 /-- The defining property of the comparison: it exists and is unique, by descent from
 algebraically closed fields. -/
 private theorem existsUnique_comparisonCoordinateMap (h : E.weightLattice ≤ D.weightLattice) :
@@ -111,10 +124,8 @@ private theorem existsUnique_comparisonCoordinateMap (h : E.weightLattice ≤ D.
     rw [hφ, extendedElementaryComparison_rootSubgroupPoints, e.symm_apply_eq,
       mulEquiv_mapDomain_rootSubgroupCoordinateMap]
   refine ⟨φ, fun i q ↦ hroot _ q, fun i q ↦ hroot _ q, fun q ↦ ?_⟩
-  rw [hφ, extendedElementaryComparison_torusPoints, e.symm_apply_eq, torusRestriction_def,
-    ← SplitTorus.pointsMulEquiv_mapDomain_characterGroupMapOfLinearMap,
-    ← mulEquiv_mapDomain_torusCoordinateMap, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  rw [hφ, extendedElementaryComparison_torusPoints, e.symm_apply_eq,
+    mulEquiv_mapDomain_torusCoordinateMap_comp]
 
 /-- **The comparison of Chevalley data on coordinate algebras.** For Chevalley data `D` and `E` of
 the same type with `Λ(E) ≤ Λ(D)`, the homomorphism of Hopf algebras over `ℤ` from the coordinate
@@ -167,13 +178,16 @@ theorem comparisonPoints_map {A : Type u} {B : Type v} [CommRing A] [CommRing B]
     D.comparisonPoints E h B ((D.pointsPresentation A).map (D.pointsPresentation B) f g) =
       (E.pointsPresentation A).map (E.pointsPresentation B) f (D.comparisonPoints E h A g) := by
   obtain ⟨p, rfl⟩ := ((D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)).surjective g
-  have hnat (G : ChevalleyDatum t ht) (q : G.coordinateHopfAlgebra →ₐ[ℤ] A) :=
-    GeneralLinear.IntegralPointsPresentation.mulEquiv_toConv_comp (A := CommAlgCat.of ℤ A)
-      (B := CommAlgCat.of ℤ B) (G.pointsPresentation A) (G.pointsPresentation B) f.toIntAlgHom q
-  have hf : f = f.toIntAlgHom.toRingHom := rfl
-  rw [← mulEquiv_mapDomain_comparisonCoordinateMap, ← toConv_ofConv p, hf, ← hnat,
-    ← mulEquiv_mapDomain_comparisonCoordinateMap, BialgHom.mapDomain_apply,
-    BialgHom.mapDomain_apply, ← hnat, ofConv_toConv, ofConv_toConv, AlgHom.comp_assoc]
+  have hf : f.toIntAlgHom.toRingHom = f := RingHom.ext (RingHom.toIntAlgHom_apply f)
+  have hnat (G : ChevalleyDatum t ht) (q : WithConv (G.coordinateHopfAlgebra →ₐ[ℤ] A)) :
+      (G.pointsPresentation A).map (G.pointsPresentation B) f
+          ((G.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) q) =
+        (G.pointsPresentation B).mulEquiv (A := CommAlgCat.of ℤ B)
+          (AlgHom.mapValue f.toIntAlgHom q) := by
+    rw [AlgHom.mapValue_apply, GeneralLinear.IntegralPointsPresentation.mulEquiv_toConv_comp
+      (A := CommAlgCat.of ℤ A) (B := CommAlgCat.of ℤ B) (G.pointsPresentation A), hf, toConv_ofConv]
+  rw [hnat, ← mulEquiv_mapDomain_comparisonCoordinateMap,
+    ← mulEquiv_mapDomain_comparisonCoordinateMap, hnat, BialgHom.mapDomain_mapValue_apply]
 
 /-- The comparison on points is compatible with a root subgroup if it is on coordinate algebras. -/
 private theorem comparisonPoints_rootSubgroupPoints_of_comp {γ : Fin t.numRoots}
@@ -203,9 +217,7 @@ theorem comparisonPoints_torusPoints (A : Type v) [CommRing A] (s : Fin t.rank �
     D.comparisonPoints E h A (D.torusPoints A s) = E.torusPoints A (D.torusRestriction E h s) := by
   obtain ⟨q, rfl⟩ := (SplitTorus.pointsMulEquiv (R := ℤ) (A := A)).surjective s
   rw [← mulEquiv_mapDomain_torusCoordinateMap, ← mulEquiv_mapDomain_comparisonCoordinateMap,
-    torusRestriction_def, ← SplitTorus.pointsMulEquiv_mapDomain_characterGroupMapOfLinearMap,
-    ← mulEquiv_mapDomain_torusCoordinateMap, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    ← _root_.CommHopfAlgCat.hom_comp, comparisonCoordinateMap_comp_torusCoordinateMap,
+    ← mulEquiv_mapDomain_torusCoordinateMap_comp, ← comparisonCoordinateMap_comp_torusCoordinateMap,
     _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
 
 /-- **The comparison matches every root subgroup** on coordinate algebras. -/
@@ -216,13 +228,10 @@ theorem comparisonCoordinateMap_comp_rootSubgroupCoordinateMap (γ : Fin t.numRo
   refine CommHopfAlgCat.hom_ext_of_apply_points
     (fun A ↦ (E.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A))
     (fun _ ↦ MulEquiv.injective _) fun A q ↦ ?_
-  have h1 := comparisonPoints_rootSubgroupPoints E h γ A (AdditiveGroup.gaPointsMulEquiv q)
-  rw [← mulEquiv_mapDomain_rootSubgroupCoordinateMap,
-    ← mulEquiv_mapDomain_rootSubgroupCoordinateMap,
-    ← mulEquiv_mapDomain_comparisonCoordinateMap, ← MonoidHom.comp_apply,
-    ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_apply,
-    BialgHom.mapDomain_apply] at h1
-  exact h1
+  rw [← BialgHom.mapDomain_apply, ← BialgHom.mapDomain_apply, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply, mulEquiv_mapDomain_comparisonCoordinateMap,
+    mulEquiv_mapDomain_rootSubgroupCoordinateMap, mulEquiv_mapDomain_rootSubgroupCoordinateMap,
+    comparisonPoints_rootSubgroupPoints]
 
 /-- **Uniqueness of the comparison**: a homomorphism of Hopf algebras that is compatible with the
 root subgroups of the simple roots and their negatives is the comparison. No condition on the
