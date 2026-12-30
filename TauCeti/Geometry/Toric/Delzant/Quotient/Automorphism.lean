@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Countable
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Analysis.Complex.BranchLogRoot
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.OrbifoldTwist
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.RealExtension
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Twist
@@ -109,9 +110,17 @@ private theorem sliceMoment_eq (y : StrongDual ℝ V) :
     sliceMoment c b (fun j ↦ y (b j) - c j) = y :=
   ContinuousLinearMap.coe_injective (b.ext fun j ↦ by simp [sliceMoment_basis])
 
-private theorem contDiff_sliceMoment : ContDiff ℝ ∞ (sliceMoment c b) :=
-  ((b.constr ℝ).trans LinearMap.toContinuousLinearMap).toLinearMap.toContinuousLinearMap
-    |>.contDiff.comp (contDiff_id.add (contDiff_const (c := fun j : A ↦ c j)))
+private theorem contDiff_sliceMoment : ContDiff ℝ ∞ (sliceMoment c b) := by
+  -- `sliceMoment` is the linear map `b.constr` after a translation.
+  let L : (A → ℝ) →L[ℝ] StrongDual ℝ V := LinearMap.toContinuousLinearMap
+    ((b.constr ℝ).trans LinearMap.toContinuousLinearMap).toLinearMap
+  have h : sliceMoment c b = fun s ↦ L (s + fun j : A ↦ c j) :=
+    funext fun s ↦ ContinuousLinearMap.coe_injective (b.ext fun j ↦ by
+      simp only [L, ContinuousLinearMap.coe_coe, sliceMoment_basis,
+        LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
+        Basis.constr_basis, Pi.add_apply])
+  rw [h]
+  exact L.contDiff.comp (contDiff_id.add contDiff_const)
 
 variable (i u c) in
 /-- The slice of the kernel torus at the basis `b` of normals: the point of `ℂ^ι` with the
@@ -343,29 +352,30 @@ private def SliceRel (w x : EuclideanSpace ℝ A × EuclideanSpace ℝ A) : Prop
   ∃ z z' : delzantLevel i u c, (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) = slice i u c b w ∧
     (z' : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) = slice i u c b x ∧ φ (mk z) = mk z'
 
-omit [Fintype A] in
-private theorem reducedMomentMap_mk_of_eq_slice {z : delzantLevel i u c}
-    (hz : (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) = slice i u c b w)
-    (hw : halfSqRadii w ∈ sliceRadii i u c b) :
-    reducedMomentMap hβ (mk z) = sliceMoment c b (halfSqRadii w) :=
-  (reducedMomentMap_mk_eq_iff hβ).2 fun j ↦ hz ▸ slice_moment hb hw j
-
 omit [FiniteDimensional ℝ V] [Fintype A] hb in
 private theorem halfSqRadii_slice_apply (j : A) :
     halfSqRadii (slice i u c b w) j = halfSqRadii w j :=
   halfSqRadii_realExtension_of_mem _ w j.property
 
 omit [Fintype A] in
+private theorem reducedMomentMap_mk_of_eq_slice {z : delzantLevel i u c}
+    (hz : (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) = slice i u c b w) :
+    reducedMomentMap hβ (mk z) = sliceMoment c b (halfSqRadii w) :=
+  -- Both covectors have the same values on the basis `b`.
+  ContinuousLinearMap.coe_injective (b.ext fun j ↦ by
+    rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, sliceMoment_basis, hb,
+      reducedMomentMap_mk_apply, hz, ← halfSqRadii_apply, halfSqRadii_slice_apply])
+
+omit [Fintype A] in
 /-- The relation induced on the slice by a map of the Delzant quotient that preserves the moment
 map preserves the half squared radii. -/
 private theorem SliceRel.halfSqRadii_eq {x : EuclideanSpace ℝ A × EuclideanSpace ℝ A}
     (hφμ : reducedMomentMap hβ (c := c) ⁻¹' {sliceMoment c b (halfSqRadii w)} ⊆
-      {q | reducedMomentMap hβ (φ q) = reducedMomentMap hβ q})
-    (hw : halfSqRadii w ∈ sliceRadii i u c b) (h : SliceRel b φ w x) :
+      {q | reducedMomentMap hβ (φ q) = reducedMomentMap hβ q}) (h : SliceRel b φ w x) :
     halfSqRadii x = halfSqRadii w := by
   obtain ⟨z, z', hz, hz', hzz'⟩ := h
   have hμ : reducedMomentMap hβ (mk z') = reducedMomentMap hβ (mk z) :=
-    hzz' ▸ hφμ (reducedMomentMap_mk_of_eq_slice hb hβ hz hw)
+    hzz' ▸ hφμ (reducedMomentMap_mk_of_eq_slice hb hβ hz)
   ext j
   have h := congrArg (· (i (u j))) hμ
   simp only [reducedMomentMap_mk_apply, hz, hz', add_left_inj] at h
@@ -382,7 +392,7 @@ private theorem countable_setOf_sliceRel (hi : IsIntegralLattice i)
     (hw : halfSqRadii w ∈ sliceRadii i u c b) : {x | SliceRel b φ w x}.Countable := by
   rcases {x | SliceRel b φ w x}.eq_empty_or_nonempty with h | ⟨x₁, hx₁⟩
   · simp [h]
-  have hs₁ := hx₁.halfSqRadii_eq hb hβ hφμ hw
+  have hs₁ := hx₁.halfSqRadii_eq hb hβ hφμ
   obtain ⟨z₁, y₁, hz₁, hy₁, h₁⟩ := hx₁
   have := Fintype.ofFinite A
   have := hi.finite
@@ -391,7 +401,7 @@ private theorem countable_setOf_sliceRel (hi : IsIntegralLattice i)
     simpa only [LinearIndepOn, ← hb] using b.linearIndependent
   refine ((countable_ker_facetTorusHom_inf_pi (p := 2 * π) hA).image fun θ ↦
     coordRestrict A (torusRotation θ (slice i u c b x₁))).mono fun x hx ↦ ?_
-  have hs := SliceRel.halfSqRadii_eq hb hβ hφμ hw hx
+  have hs := SliceRel.halfSqRadii_eq hb hβ hφμ hx
   obtain ⟨z, y, hz, hy, h⟩ := hx
   obtain rfl : z = z₁ := Subtype.ext (hz.trans hz₁.symm)
   obtain ⟨θ, hθ, hθy⟩ := mk_eq_mk_iff.1 (h.symm.trans h₁)
@@ -429,7 +439,6 @@ of the elements `[t]` of the torus with `Σ_j t_j i(u_j) = -Σ_j ξ_j b_j`. -/
 private theorem SliceRel.eq_vadd {q : DelzantQuotient i u c}
     (hφT : ∀ (θ : ι → AddCircle (2 * π)) q',
       reducedMomentMap hβ q' = reducedMomentMap hβ q → φ (θ +ᵥ q') = θ +ᵥ φ q')
-    (hw : halfSqRadii w ∈ sliceRadii i u c b)
     (hq : sliceMoment c b (halfSqRadii w) = reducedMomentMap hβ q) {ξ : A → ℝ}
     (h : SliceRel b φ w (weightRotation ξ w)) {t : ι → ℝ}
     (ht : Fintype.linearCombination ℝ (fun j ↦ i (u j)) t = -∑ j, ξ j • b j) :
@@ -438,7 +447,7 @@ private theorem SliceRel.eq_vadd {q : DelzantQuotient i u c}
   obtain ⟨z, z', hz, hz', h⟩ := h
   -- The class `q` is a translate of the class of a point of the slice.
   have hzq : reducedMomentMap hβ (mk z) = reducedMomentMap hβ q :=
-    (reducedMomentMap_mk_of_eq_slice hb hβ hz hw).trans hq
+    (reducedMomentMap_mk_of_eq_slice hb hβ hz).trans hq
   obtain ⟨θ, hθ⟩ := (reducedMomentMap_eq_reducedMomentMap_iff hβ).1 hzq.symm
   induction θ using QuotientAddGroup.induction_on with | H θ =>
   rw [coe_vadd] at hθ
@@ -518,15 +527,15 @@ private theorem exists_hasFDerivAt_eq_vadd_of_slice (hi : IsIntegralLattice i)
   -- Normalize the lift `F` into the slice, and apply the classification in `ℂ^A`.
   obtain ⟨G, t, hG, hGσ, hGF⟩ := exists_slice_eq_weightRotation hb hs₀ hF hFσ (by
     filter_upwards [hFφ, hnear] with w ⟨z, z', hz, hz', h⟩ hw j
-    have hzw := reducedMomentMap_mk_of_eq_slice hb hβ hz hw.1
+    have hzw := reducedMomentMap_mk_of_eq_slice hb hβ hz
     have hμ := hφμ (mk z) (by rw [hzw]; exact hw.2)
     rw [h, hzw] at hμ
     rw [← hμ, reducedMomentMap_mk_apply, hz', halfSqRadii_apply])
   obtain ⟨V', κ, f, hV', hw₀V', hV'W₀, hκ, hf, hfκ, hrel⟩ :=
     exists_hasFDerivAt_rel_weightRotation_halfSqRadii (r := SliceRel b φ) hW₀
       (fun ξ w hw x h ↦ h.rotate fun θ z hz ↦ hφT θ _ (by
-        rw [reducedMomentMap_mk_of_eq_slice hb hβ hz hw.1]; exact hw.2))
-      (fun w hw x h ↦ h.halfSqRadii_eq hb hβ (hφμ' hw) hw.1)
+        rw [reducedMomentMap_mk_of_eq_slice hb hβ hz]; exact hw.2))
+      (fun w hw x h ↦ h.halfSqRadii_eq hb hβ (hφμ' hw))
       (fun w hw ↦ (countable_setOf_sliceRel hb hβ hi (hφμ' hw) hw.1).isTotallyDisconnected)
       ⟨hs₀, hU₀⟩ hG hGσ (by
         filter_upwards [hFφ, hGF] with w ⟨z, z', hz, hz', h⟩ ⟨htw, hw⟩
@@ -546,8 +555,7 @@ private theorem exists_hasFDerivAt_eq_vadd_of_slice (hi : IsIntegralLattice i)
     have hwq : sliceMoment c b (halfSqRadii w) = reducedMomentMap hβ q := by
       rw [hw, sliceMoment_eq]
     exact (hrel w hwV).eq_vadd hb hβ
-      (fun θ q' hq' ↦ hφT θ q' (by rw [hq', ← hwq]; exact (hV'W₀ hwV).2)) (hV'W₀ hwV).1 hwq
-      (by rw [ht', hw])
+      (fun θ q' hq' ↦ hφT θ q' (by rw [hq', ← hwq]; exact (hV'W₀ hwV).2)) hwq (by rw [ht', hw])
 
 end Slice
 
@@ -588,34 +596,26 @@ private theorem stdSymplecticForm_fderiv_eq_of_comp_subtypeVal {E : Type*} [Norm
   let _ := delzantLevelChartedSpace hΔ hβ
   have := isManifold_delzantLevel hΔ hβ ∞
   have hcoe (z) := (contMDiff_coe_delzantLevel hΔ hβ (m := ∞) z).mdifferentiableAt (by simp)
-  -- The differentials of `F` and `S` at `x`, through the chain rule on the level.
-  have hF' (a : TangentSpace 𝓘(ℝ, E) x) : mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-      𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) Subtype.val (f (s x))
-        (mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-          𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) f (s x)
-          (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s x a)) =
-      fderiv ℝ F x a := by
-    rw [← mfderiv_comp_apply (s x) (hcoe _) hfx, ← mfderiv_comp_apply x ((hcoe _).comp _ hfx) hsx,
-      Function.comp_assoc, ← hF, Manifold.mfderiv_comp_subtype_val_apply, mfderiv_eq_fderiv]
-    -- The identifications of a normed space with its tangent spaces are the identity.
-    rfl
-  have hS' (a : TangentSpace 𝓘(ℝ, E) x) : mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-      𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) Subtype.val (s x)
-        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s x a) =
-      fderiv ℝ S x a := by
-    rw [← mfderiv_comp_apply x (hcoe _) hsx, ← hS, Manifold.mfderiv_comp_subtype_val_apply,
-      mfderiv_eq_fderiv]
-    -- As above.
-    rfl
+  -- The differential of an extension `G` of a map `g` into the level, by the chain rule.
+  have hG {g : O → delzantLevel i u c} {G : E → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
+      (hGg : G ∘ Subtype.val = Subtype.val ∘ g)
+      (hg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) g x)
+      (a : TangentSpace 𝓘(ℝ, E) x) :
+      mvfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
+        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (g x)
+          (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) g x a) =
+        fderiv ℝ G x a := by
+    rw [← mvfderiv_comp_apply x (hcoe _) hg, ← hGg, Manifold.mvfderiv_comp_subtype_val]
+    exact mvfderiv_eq_fderiv_apply G x a
   have h := hfσ.apply hxW
     (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s x v)
     (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) s x v')
   rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback,
-    SymplecticForm.fromTangentSpace_constSmooth_apply,
-    SymplecticForm.fromTangentSpace_constSmooth_apply] at h
-  simp only [NormedSpace.fromTangentSpace_apply] at h
-  rw [← hF' v, ← hF' v', ← hS' v, ← hS' v']
-  exact h
+    SymplecticForm.eval₂_constSmooth_mfderiv_eq, SymplecticForm.eval₂_constSmooth_mfderiv_eq] at h
+  have hF' (a : TangentSpace 𝓘(ℝ, E) x) :=
+    (congrArg _ (mfderiv_comp_apply x hfx hsx a)).symm.trans (hG hF (hfx.comp x hsx) a)
+  exact (congrArg₂ (stdSymplecticForm · ·) (hF' v) (hF' v')).symm.trans
+    (h.trans (congrArg₂ (stdSymplecticForm · ·) (hG hS hsx v) (hG hS hsx v')))
 
 /-- Following the slice by a smooth map `f` of the level that preserves the restricted form gives a
 smooth map into `ℂ^ι` that preserves the standard symplectic forms. -/
@@ -761,7 +761,7 @@ theorem exists_hasFDerivAt_apply_mk_eq_mk_smul_of_isToricOrbifoldMapOn (hi : IsI
       fun w₀ hw₀ hwU ↦ by
         obtain ⟨W, hW, hzW, f, hf, hfσ, hfφ⟩ := hφ.exists_lift
           (x := ⟨slice i u c b w₀, slice_mem_delzantLevel hb hw₀⟩)
-          (hmem (by rwa [reducedMomentMap_mk_of_eq_slice hb hβ rfl hw₀]))
+          (hmem (by rwa [reducedMomentMap_mk_of_eq_slice hb hβ rfl]))
         obtain ⟨F, hF, hFσ, hFf⟩ := exists_contDiffAt_eq_apply_slice hΔ hβ hb hW hf hfσ hw₀ hzW
         exact ⟨F, hF, hFσ, hFf.mono fun w ⟨z, hz, hzw, hfz⟩ ↦
           ⟨z, f z, hzw, hfz, hφe.2 (hfφ z hz).symm⟩⟩
