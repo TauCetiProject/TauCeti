@@ -22,8 +22,8 @@ This file checks the invariant quotients `X // G = Spec O(X)^G` on three small e
 * **`𝔾ₘ` on `𝔸²` with weights `1` and `-1`.** The invariants are the polynomials in `x y`, so the
   quotient `𝔸² // 𝔾ₘ` is the line with coordinate `x y`
   (`TauCeti.QuotientExamples.coinvariants_mvPolynomialWeight_one_neg_one_eq_adjoin`).
-* **`C₂` on `𝔸¹` by `x ↦ -x`.** Over a ring without additive torsion, such as the `2`-adic
-  integers `ℤ_[2]`, the invariants of `R[x]` are `R[x²]`
+* **`C₂` on `𝔸¹` by `x ↦ -x`.** Over a ring in which `2` is not a zero divisor, such as the
+  `2`-adic integers `ℤ_[2]`, the invariants of `R[x]` are `R[x²]`
   (`TauCeti.QuotientExamples.fixedPoints_negX_eq_adjoin`). Over a ring of characteristic two,
   such as `𝔽₂`, the action is trivial, so `x` is invariant
   (`TauCeti.QuotientExamples.fixedPoints_negX_eq_top`), while `x` does not lie in `R[x²]`
@@ -141,20 +141,16 @@ theorem mem_fixedPoints_negX_iff {p : R[X]} :
   · exact one_smul _ p
   · exact (negXAction_smul_ofAdd_one p).trans hp
 
-/-- **Over a ring without additive torsion, the `C₂`-invariants of `R[X]` are `R[X²]`.** This
-applies to the `2`-adic integers `ℤ_[2]`. -/
-theorem fixedPoints_negX_eq_adjoin [IsAddTorsionFree R] :
+/-- **Over a ring in which `2` is not a zero divisor, the `C₂`-invariants of `R[X]` are `R[X²]`.**
+This applies to the `2`-adic integers `ℤ_[2]`. -/
+theorem fixedPoints_negX_eq_adjoin (h2 : (2 : R) ∈ nonZeroDivisors R) :
     letI := negXAction R
     FixedPoints.subring R[X] (Multiplicative (ZMod 2)) =
       (Algebra.adjoin R {(X ^ 2 : R[X])}).toSubring := by
   let := negXAction R
   ext p
-  rw [mem_fixedPoints_negX_iff, Subalgebra.mem_toSubring, mem_adjoin_X_sq_iff]
-  refine ⟨fun hp ↦ ?_, ?_⟩
-  · obtain ⟨r, rfl⟩ := exists_eq_comp_X_sq_of_comp_neg_X_eq hp
-    exact ⟨r, rfl⟩
-  · rintro ⟨r, rfl⟩
-    simp [comp_assoc]
+  rw [mem_fixedPoints_negX_iff, Subalgebra.mem_toSubring,
+    comp_neg_X_eq_self_iff_mem_adjoin_X_sq h2]
 
 /-- **In characteristic two, `C₂` acts trivially on `R[X]`**, since `-X = X`: every polynomial,
 in particular `X`, is invariant. -/
@@ -173,7 +169,7 @@ theorem X_notMem_map_fixedPoints_padicInt :
     (X : (ZMod 2)[X]) ∉ (FixedPoints.subring ℤ_[2][X] (Multiplicative (ZMod 2))).map
       (mapRingHom (PadicInt.toZMod (p := 2))) := by
   let := negXAction ℤ_[2]
-  rw [fixedPoints_negX_eq_adjoin]
+  rw [fixedPoints_negX_eq_adjoin (mem_nonZeroDivisors_of_ne_zero two_ne_zero)]
   rintro ⟨q, hq, hqX⟩
   obtain ⟨r, rfl⟩ := mem_adjoin_X_sq_iff.1 (Subalgebra.mem_toSubring.1 hq)
   refine X_notMem_adjoin_X_sq (R := ZMod 2) (mem_adjoin_X_sq_iff.2 ⟨r.map PadicInt.toZMod, ?_⟩)
