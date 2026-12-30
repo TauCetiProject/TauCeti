@@ -509,6 +509,12 @@ theorem mul_bruhatLE_demazureMul {u v x y : W} (hx : cs.BruhatLE x u) (hy : cs.B
     cs.BruhatLE (x * y) (cs.demazureMul u v) :=
   cs.bruhatLE_demazureMul_iff.mpr ⟨x, y, hx, hy, rfl⟩
 
+/-- **Where lengths add, the product is monotone for the Bruhat order**: if `x ≤ u`, `y ≤ v` and
+`ℓ(u v) = ℓ(u) + ℓ(v)`, then `x y ≤ u v`. -/
+theorem mul_bruhatLE_mul_of_length_mul {u v x y : W} (hx : cs.BruhatLE x u) (hy : cs.BruhatLE y v)
+    (h : ℓ (u * v) = ℓ u + ℓ v) : cs.BruhatLE (x * y) (u * v) :=
+  cs.demazureMul_eq_mul_of_length_mul h ▸ cs.mul_bruhatLE_demazureMul hx hy
+
 /-- The Demazure product is itself a product `x y` with `x ≤ u` and `y ≤ v`. -/
 theorem exists_bruhatLE_mul_eq_demazureMul (u v : W) :
     ∃ x y, cs.BruhatLE x u ∧ cs.BruhatLE y v ∧ x * y = cs.demazureMul u v :=
