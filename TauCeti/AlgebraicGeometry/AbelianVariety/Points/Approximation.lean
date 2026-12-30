@@ -99,8 +99,8 @@ theorem Points.exists_mapHom_add_map_eq (hK : DenseRange (algebraMap K M)) (φ :
         mapAlgHom (separableClosure K M).val r := by
     rw [coe_overHomMulEquiv, overHomEquiv_specOverMap_comp, coe_overHomMulEquiv_symm,
       Equiv.apply_symm_apply]
-  rw [toMul_add, Points.toMul_mapHom, Points.toMul_map, toMul_ofMul, toMul_ofMul, map_mul, h1, h2,
-    mul_comm, hq, hp]
+  simp only [toMul_add, Points.toMul_mapHom, Points.toMul_map, toMul_ofMul, map_mul, h1, h2]
+  exact (mul_comm (mapMonoidHom (Hom.toOverHom φ) q) _).trans (hq.trans hp)
 
 variable [CharZero K] (τ : SeparableClosure K →ₐ[K] SeparableClosure M)
 
