@@ -10,6 +10,7 @@ public import TauCeti.Computability.TypeTwo.Computable
 import TauCeti.Computability.SingleOracle.Domain
 import TauCeti.Computability.SingleOracle.Substitution.Basic
 import TauCeti.Computability.SingleOracle.Universal
+import TauCeti.Computability.TypeTwo.Domain
 import TauCeti.Computability.TypeTwo.Join
 import TauCeti.Data.PFun.Basic
 
@@ -20,8 +21,8 @@ This file proves the basic closure properties of the lightface and relativized a
 pointclasses `Σ¹₁`, `Π¹₁`, and `Δ¹₁` on `α × (ℕ → ℕ)` defined in
 `TauCeti.Computability.Pointclass.Analytical.Basic`:
 
-* closure under joint computable substitution (with coordinatewise `preimage_fst`, `preimage_snd`,
-  and `preimage_prod` corollaries, including `z`-computable maps for relativized classes);
+* closure under joint computable substitution (with coordinatewise `preimage_fst` and
+  `preimage_snd` corollaries, including `z`-computable maps for relativized classes);
 * constant truth/falsity and closure under finite conjunction and disjunction;
 * closure under existential and universal quantification over any `Primcodable` type;
 * closure of `Σ¹₁` under existential quantification over Baire space `ℕ → ℕ`, and dually of
@@ -40,51 +41,6 @@ public section
 open Encodable TauCeti.Oracle.Single TauCeti.TypeTwo
 
 namespace TauCeti
-
-/-! ### Private code-construction helpers -/
-
-/-- A program halting on `join y x` iff for some `k`, `c` halts on `Nat.pair n k` against
-`join y (fun i => x (Nat.pair k i))`. -/
-private theorem exists_code_unstack (c : Code) :
-    ∃ d : Code, ∀ (y x : ℕ → ℕ) (n : ℕ),
-      (Code.eval (join y x : ℕ →. ℕ) d n).Dom ↔
-        ∃ k, (Code.eval (join y (fun i => x (Nat.pair k i)) : ℕ →. ℕ) c (Nat.pair n k)).Dom := by
-  obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
-  obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
-  obtain ⟨J, hJpr, hJ⟩ := exists_parityJoin_join
-  obtain ⟨cp, hcp⟩ := Code.exists_code_of_computable₂ Primrec₂.natPair.to_comp
-  let prog : ℕ → Code := fun k => c.subst (J evenQ (.comp oddQ (cp.curry k)))
-  have hprog : Primrec prog :=
-    Code.primrec₂_subst.comp (Primrec.const c)
-      (hJpr.comp (Primrec.const evenQ)
-        (Code.primrec₂_comp.comp (Primrec.const oddQ)
-          (Code.primrec₂_curry.comp (Primrec.const cp) Primrec.id)))
-  let g : ℕ → ℕ := fun p => Nat.pair (encode (prog p.unpair.2)) p
-  have hg : Primrec g :=
-    Primrec₂.natPair.comp (Primrec.encode.comp (hprog.comp (Primrec.snd.comp Primrec.unpair))) .id
-  obtain ⟨cg, hcg⟩ := Code.exists_code_of_computable hg.to_comp
-  refine ⟨Code.projDom (Code.comp Code.universal cg), fun y x n => ?_⟩
-  have hdom : (Code.eval (join y x : ℕ →. ℕ) (Code.projDom (Code.comp Code.universal cg)) n).Dom ↔
-      ∃ k, (Code.eval (join y x : ℕ →. ℕ) (Code.comp Code.universal cg) (Nat.pair n k)).Dom := by
-    simpa [PFun.Dom] using
-      Set.ext_iff.1 (Code.dom_eval_projDom (join y x) (Code.comp Code.universal cg)) n
-  rw [hdom]
-  refine exists_congr fun k => ?_
-  have hcur : Code.eval (join y x : ℕ →. ℕ) (.comp oddQ (cp.curry k)) =
-      ((fun i => x (Nat.pair k i) : ℕ → ℕ) : ℕ →. ℕ) := by
-    funext i
-    have hp : Code.eval (join y x : ℕ →. ℕ) (cp.curry k) i = Part.some (Nat.pair k i) := by
-      rw [Code.eval_curry]
-      simpa using hcp (join y x : ℕ →. ℕ) k i
-    rw [Code.eval_comp, hp, PFun.some_bind, hodd, PFun.coe_val, PFun.coe_val]
-  have heval : Code.eval (join y x : ℕ →. ℕ) (Code.comp Code.universal cg) (Nat.pair n k) =
-      Code.eval (join y (fun i => x (Nat.pair k i)) : ℕ →. ℕ) c (Nat.pair n k) := by
-    rw [Code.eval_comp, hcg, PFun.some_bind]
-    simp only [g, Nat.unpair_pair]
-    rw [Code.eval_universal, Denumerable.ofNat_encode]
-    dsimp only [prog]
-    rw [Code.eval_subst, hJ (heven y x) hcur]
-  rw [heval]
 
 namespace AnalyticalPointset
 
@@ -246,28 +202,6 @@ theorem IsDelta11In.preimage_snd (hP : IsDelta11In z P) {F : (ℕ → ℕ) → �
   isDelta11In_iff.2
     ⟨(isDelta11In_iff.1 hP).1.preimage_snd hF, (isDelta11In_iff.1 hP).2.preimage_snd hF⟩
 
-/-- `Σ¹₁(z)` pointsets are closed under product `z`-computable and Type-2 `z`-computable
-substitution. -/
-theorem IsSigma11In.preimage_prod (hP : IsSigma11In z P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hf : ComputableIn {(z : ℕ →. ℕ)} f) (hF : Type2ComputableIn z F) :
-    IsSigma11In z fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
-  (hP.preimage_fst hf).preimage_snd hF
-
-/-- `Π¹₁(z)` pointsets are closed under product `z`-computable and Type-2 `z`-computable
-substitution. -/
-theorem IsPi11In.preimage_prod (hP : IsPi11In z P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hf : ComputableIn {(z : ℕ →. ℕ)} f) (hF : Type2ComputableIn z F) :
-    IsPi11In z fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
-  (hP.preimage_fst hf).preimage_snd hF
-
-/-- `Δ¹₁(z)` pointsets are closed under product `z`-computable and Type-2 `z`-computable
-substitution. -/
-theorem IsDelta11In.preimage_prod (hP : IsDelta11In z P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hf : ComputableIn {(z : ℕ →. ℕ)} f) (hF : Type2ComputableIn z F) :
-    IsDelta11In z fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
-  isDelta11In_iff.2
-    ⟨(isDelta11In_iff.1 hP).1.preimage_prod hf hF, (isDelta11In_iff.1 hP).2.preimage_prod hf hF⟩
-
 /-- `Σ¹₁` pointsets are closed under computable substitution in the discrete coordinate. -/
 theorem IsSigma11.preimage_fst (hP : IsSigma11 P) {f : β → α} (hf : Computable f) :
     IsSigma11 fun q : β × (ℕ → ℕ) => P (f q.1, q.2) :=
@@ -300,25 +234,6 @@ theorem IsPi11.preimage_snd (hP : IsPi11 P) {F : (ℕ → ℕ) → ℕ → ℕ} 
 theorem IsDelta11.preimage_snd (hP : IsDelta11 P) {F : (ℕ → ℕ) → ℕ → ℕ} (hF : Type2Computable F) :
     IsDelta11 fun q : α × (ℕ → ℕ) => P (q.1, F q.2) :=
   isDelta11_iff.2 ⟨(isDelta11_iff.1 hP).1.preimage_snd hF, (isDelta11_iff.1 hP).2.preimage_snd hF⟩
-
-/-- `Σ¹₁` pointsets are closed under product computable and Type-2 computable substitution. -/
-theorem IsSigma11.preimage_prod (hP : IsSigma11 P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hf : Computable f) (hF : Type2Computable F) :
-    IsSigma11 fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
-  (hP.preimage_fst hf).preimage_snd hF
-
-/-- `Π¹₁` pointsets are closed under product computable and Type-2 computable substitution. -/
-theorem IsPi11.preimage_prod (hP : IsPi11 P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hf : Computable f) (hF : Type2Computable F) :
-    IsPi11 fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
-  (hP.preimage_fst hf).preimage_snd hF
-
-/-- `Δ¹₁` pointsets are closed under product computable and Type-2 computable substitution. -/
-theorem IsDelta11.preimage_prod (hP : IsDelta11 P) {f : β → α} {F : (ℕ → ℕ) → ℕ → ℕ}
-    (hf : Computable f) (hF : Type2Computable F) :
-    IsDelta11 fun q : β × (ℕ → ℕ) => P (f q.1, F q.2) :=
-  isDelta11_iff.2
-    ⟨(isDelta11_iff.1 hP).1.preimage_prod hf hF, (isDelta11_iff.1 hP).2.preimage_prod hf hF⟩
 
 end Substitution
 
@@ -396,9 +311,10 @@ theorem IsSigma11.and (hP : IsSigma11 P) (hQ : IsSigma11 Q) :
   obtain ⟨c₂, hc₂⟩ := isSigma11_iff.1 hQ
   obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
   obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
-  obtain ⟨J, -, hJ⟩ := exists_parityJoin_join
-  let c₁' : Code := c₁.subst (J evenQ (evenQ.subst oddQ))
-  let c₂' : Code := c₂.subst (J evenQ (oddQ.subst oddQ))
+  obtain ⟨Q₁, hQ₁⟩ := exists_code_map_join_right evenQ
+  obtain ⟨Q₂, hQ₂⟩ := exists_code_map_join_right oddQ
+  let c₁' : Code := c₁.subst Q₁
+  let c₂' : Code := c₂.subst Q₂
   refine isSigma11_iff.2 ⟨Code.union c₁' c₂', fun a y => ?_⟩
   have hdom : ∀ x : ℕ → ℕ,
       (Code.eval (join y x : ℕ →. ℕ) (Code.union c₁' c₂') (encode a)).Dom ↔
@@ -406,22 +322,15 @@ theorem IsSigma11.and (hP : IsSigma11 P) (hQ : IsSigma11 Q) :
           (Code.eval (join y x : ℕ →. ℕ) c₂' (encode a)).Dom := fun x => by
     simpa [PFun.Dom] using Set.ext_iff.1 (Code.dom_eval_union (join y x) c₁' c₂') (encode a)
   have h1 : ∀ x₁ x₂ : ℕ → ℕ,
-      Code.eval (join y (join x₁ x₂) : ℕ →. ℕ) c₁' = Code.eval (join y x₁ : ℕ →. ℕ) c₁ := by
-    intro x₁ x₂
-    have ho : Code.eval (join y (join x₁ x₂) : ℕ →. ℕ) (evenQ.subst oddQ) = (x₁ : ℕ →. ℕ) := by
-      rw [Code.eval_subst, hodd, heven]
-    rw [Code.eval_subst, hJ (heven y (join x₁ x₂)) ho]
+      Code.eval (join y (join x₁ x₂) : ℕ →. ℕ) c₁' = Code.eval (join y x₁ : ℕ →. ℕ) c₁ :=
+    fun x₁ x₂ => by rw [Code.eval_subst, hQ₁ (heven x₁ x₂) y]
   have h2 : ∀ x₁ x₂ : ℕ → ℕ,
-      Code.eval (join y (join x₁ x₂) : ℕ →. ℕ) c₂' = Code.eval (join y x₂ : ℕ →. ℕ) c₂ := by
-    intro x₁ x₂
-    have ho : Code.eval (join y (join x₁ x₂) : ℕ →. ℕ) (oddQ.subst oddQ) = (x₂ : ℕ →. ℕ) := by
-      rw [Code.eval_subst, hodd, hodd]
-    rw [Code.eval_subst, hJ (heven y (join x₁ x₂)) ho]
+      Code.eval (join y (join x₁ x₂) : ℕ →. ℕ) c₂' = Code.eval (join y x₂ : ℕ →. ℕ) c₂ :=
+    fun x₁ x₂ => by rw [Code.eval_subst, hQ₂ (hodd x₁ x₂) y]
   rw [hc₁ a y, hc₂ a y, ← exists_join_iff (P := fun x =>
     ¬ (Code.eval (join y x : ℕ →. ℕ) (Code.union c₁' c₂') (encode a)).Dom)]
   simp only [hdom, not_or, h1, h2]
-  exact ⟨fun ⟨⟨x₁, hx₁⟩, ⟨x₂, hx₂⟩⟩ => ⟨x₁, x₂, hx₁, hx₂⟩,
-    fun ⟨x₁, x₂, hx₁, hx₂⟩ => ⟨⟨x₁, hx₁⟩, ⟨x₂, hx₂⟩⟩⟩
+  exact exists_and_exists_comm
 
 /-- `Σ¹₁` pointsets are closed under finite disjunction. -/
 theorem IsSigma11.or (hP : IsSigma11 P) (hQ : IsSigma11 Q) :
@@ -514,10 +423,8 @@ variable {α β : Type*} [Primcodable α] [Primcodable β] {z : ℕ → ℕ}
 private theorem isSigma11_exists_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
     IsSigma11 fun q : α × (ℕ → ℕ) => ∃ k : ℕ, P ((q.1, k), q.2) := by
   obtain ⟨c, hc⟩ := isSigma11_iff.1 hP
-  obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
-  obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
-  obtain ⟨J, -, hJ⟩ := exists_parityJoin_join
-  let c' : Code := c.subst (J evenQ (.comp oddQ .succ))
+  obtain ⟨Q, hQ⟩ := exists_code_map_join_right (.comp .oracle .succ)
+  let c' : Code := c.subst Q
   let c'' : Code := Code.comp c' (Code.pair (Code.pair .left .right) (Code.oracle.fixInput 1))
   refine isSigma11_iff.2 ⟨c'', fun a y => ?_⟩
   have heval : ∀ x : ℕ → ℕ,
@@ -526,12 +433,13 @@ private theorem isSigma11_exists_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop}
     have hq : x 0 ∈ Code.eval (join y x : ℕ →. ℕ) (Code.oracle.fixInput 1) (encode a) := by
       rw [Code.eval_fixInput, Code.eval_oracle, PFun.coe_val]
       exact Part.mem_some_iff.2 (join_two_mul_add_one y x 0).symm
-    have htail : Code.eval (join y x : ℕ →. ℕ) (.comp oddQ .succ) =
+    have htail : Code.eval (x : ℕ →. ℕ) (.comp .oracle .succ) =
         ((fun i => x (i + 1) : ℕ → ℕ) : ℕ →. ℕ) := funext fun i => by
-      rw [Code.eval_comp, Code.eval_succ, PFun.some_bind, hodd, PFun.coe_val, PFun.coe_val]
+      rw [Code.eval_comp, Code.eval_succ, PFun.some_bind, Code.eval_oracle, PFun.coe_val,
+        PFun.coe_val]
     dsimp only [c'', c']
     rw [Code.eval_comp_pair (a := encode a) (b := x 0) (by simp) hq,
-      Code.eval_subst, hJ (heven y x) htail, Encodable.encode_prod_val, Encodable.encode_nat]
+      Code.eval_subst, hQ htail y, Encodable.encode_prod_val, Encodable.encode_nat]
   constructor
   · rintro ⟨k, hk⟩
     obtain ⟨x, hx⟩ := (hc (a, k) y).1 hk
@@ -548,7 +456,7 @@ private theorem isSigma11_exists_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop}
 private theorem isSigma11_forall_nat {P : (α × ℕ) × (ℕ → ℕ) → Prop} (hP : IsSigma11 P) :
     IsSigma11 fun q : α × (ℕ → ℕ) => ∀ k : ℕ, P ((q.1, k), q.2) := by
   obtain ⟨c, hc⟩ := isSigma11_iff.1 hP
-  obtain ⟨d, hd⟩ := exists_code_unstack c
+  obtain ⟨d, hd⟩ := exists_code_dom_eval_join_pair c
   refine isSigma11_iff.2 ⟨d, fun a y => ?_⟩
   constructor
   · intro hall
@@ -656,20 +564,15 @@ theorem IsSigma11In.exists_baire {P : α × (ℕ → ℕ) → Prop} (hP : IsSigm
     IsSigma11In z fun q : α × (ℕ → ℕ) => ∃ w : ℕ → ℕ, P (q.1, join q.2 w) := by
   rw [isSigma11In_iff_join_right] at hP ⊢
   obtain ⟨c, hc⟩ := hP
-  obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
-  obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
   obtain ⟨L, hL⟩ := exists_code_eval_join_assoc_left
-  obtain ⟨J, -, hJ⟩ := exists_parityJoin_join
-  let c' : Code := c.subst (J evenQ (L.subst oddQ))
+  obtain ⟨Q, hQ⟩ := exists_code_map_join_right L
+  let c' : Code := c.subst Q
   refine ⟨c', fun a y => ?_⟩
   have hstep : ∀ w x : ℕ → ℕ,
       Code.eval (join z (join (join y w) x) : ℕ →. ℕ) c (encode a) =
         Code.eval (join z (join y (join w x)) : ℕ →. ℕ) c' (encode a) := fun w x => by
-    have hinner : Code.eval (join z (join y (join w x)) : ℕ →. ℕ) (L.subst oddQ) =
-        (join (join y w) x : ℕ →. ℕ) := by
-      rw [Code.eval_subst, hodd, hL y w x]
     dsimp only [c']
-    rw [Code.eval_subst, hJ (heven z (join y (join w x))) hinner]
+    rw [Code.eval_subst, hQ (hL y w x) z]
   refine (exists_congr fun w => hc a (join y w)).trans ?_
   simp only [hstep]
   exact exists_join_iff

@@ -10,7 +10,6 @@ public import TauCeti.Computability.Pointclass.Analytical.Basic
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Pointclass.Analytical.Closure
 import TauCeti.Computability.SingleOracle.Substitution.Basic
-import TauCeti.Computability.TypeTwo.Computable
 
 /-!
 # Closure of discrete analytical predicates and arithmetical inclusion

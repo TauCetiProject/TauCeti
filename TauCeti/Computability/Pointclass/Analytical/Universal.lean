@@ -9,6 +9,7 @@ public import TauCeti.Computability.Pointclass.Analytical.Basic
 import TauCeti.Computability.Pointclass.Analytical.Closure
 import TauCeti.Computability.Pointclass.Analytical.Discrete
 import TauCeti.Computability.SingleOracle.Universal
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Universal `Σ¹₁` sets and the `Σ¹₁`–`Π¹₁` separation
@@ -77,16 +78,8 @@ theorem isSigma11_universalSigma11 {α : Type*} [Primcodable α] :
 /-- A predicate on `α` is `Σ¹₁` exactly when it is a section of `universalSigma11`. -/
 theorem isSigma11_iff_exists_section_universalSigma11 {α : Type*} [Primcodable α] (p : α → Prop) :
     IsSigma11 p ↔ ∃ e : ℕ, ∀ a, p a ↔ universalSigma11 (e, a) := by
-  rw [isSigma11_iff]
-  exact ⟨fun ⟨c, hc⟩ => ⟨encode c, fun a => by simpa [universalSigma11] using hc a⟩,
-    fun ⟨e, he⟩ => ⟨ofNat Code e, he⟩⟩
-
-/-- Shared Cantor diagonalization step for any universal `ℕ × ℕ` predicate of a class `C`. -/
-private theorem not_mem_of_universal {U : ℕ × ℕ → Prop} {C : (ℕ → Prop) → Prop}
-    (hU : ∀ p : ℕ → Prop, C p → ∃ e : ℕ, ∀ n, p n ↔ U (e, n)) :
-    ¬ C fun n => ¬ U (n, n) := fun h => by
-  obtain ⟨e, he⟩ := hU _ h
-  exact iff_not_self (he e).symm
+  simp only [isSigma11_iff, universalSigma11_iff]
+  exact (Denumerable.eqv Code).exists_congr_left
 
 /-- The diagonal complement of `universalSigma11` on `ℕ` is `Π¹₁`. -/
 theorem isPi11_diag_not_universalSigma11 :
@@ -97,7 +90,8 @@ theorem isPi11_diag_not_universalSigma11 :
 `Π¹₁`. -/
 theorem not_isSigma11_diag_not_universalSigma11 :
     ¬ IsSigma11 fun n : ℕ => ¬ universalSigma11 (n, n) :=
-  not_mem_of_universal fun p => (isSigma11_iff_exists_section_universalSigma11 p).1
+  Function.not_of_universal (U := fun e n => universalSigma11 (e, n))
+    fun p => (isSigma11_iff_exists_section_universalSigma11 p).1
 
 namespace AnalyticalPointset
 
@@ -121,9 +115,8 @@ theorem isSigma11_universalSigma11 {α : Type*} [Primcodable α] :
 theorem isSigma11_iff_exists_section_universalSigma11 {α : Type*} [Primcodable α]
     (P : α × (ℕ → ℕ) → Prop) :
     IsSigma11 P ↔ ∃ e : ℕ, ∀ a y, P (a, y) ↔ universalSigma11 ((e, a), y) := by
-  rw [isSigma11_iff]
-  exact ⟨fun ⟨c, hc⟩ => ⟨encode c, fun a y => by simpa [universalSigma11] using hc a y⟩,
-    fun ⟨e, he⟩ => ⟨ofNat Code e, he⟩⟩
+  simp only [isSigma11_iff, universalSigma11_iff]
+  exact (Denumerable.eqv Code).exists_congr_left
 
 /-- The universal relativized `Σ¹₁(z)` pointset on `(ℕ × α) × (ℕ → ℕ)`. -/
 def universalSigma11In {α : Type*} [Primcodable α] (z : ℕ → ℕ) (q : (ℕ × α) × (ℕ → ℕ)) : Prop :=
@@ -146,10 +139,8 @@ theorem isSigma11In_universalSigma11In {α : Type*} [Primcodable α] (z : ℕ �
 theorem isSigma11In_iff_exists_section_universalSigma11In {α : Type*} [Primcodable α]
     (z : ℕ → ℕ) (P : α × (ℕ → ℕ) → Prop) :
     IsSigma11In z P ↔ ∃ e : ℕ, ∀ a y, P (a, y) ↔ universalSigma11In z ((e, a), y) := by
-  rw [isSigma11In_iff]
-  exact ⟨fun ⟨c, hc⟩ => ⟨encode c, fun a y => by
-      simpa [universalSigma11In, universalSigma11] using hc a y⟩,
-    fun ⟨e, he⟩ => ⟨ofNat Code e, he⟩⟩
+  simp only [isSigma11In_iff, universalSigma11In_iff, universalSigma11_iff]
+  exact (Denumerable.eqv Code).exists_congr_left
 
 /-- The universal lightface `Σ¹₁` subset of `ℕ × (ℕ → ℕ)`. -/
 def universalSigma11Baire (q : ℕ × (ℕ → ℕ)) : Prop :=
@@ -184,15 +175,8 @@ theorem isSigma11In_universalSigma11In {α : Type*} [Primcodable α] (z : ℕ �
 theorem isSigma11In_iff_exists_section_universalSigma11In {α : Type*} [Primcodable α]
     (z : ℕ → ℕ) (p : α → Prop) :
     IsSigma11In z p ↔ ∃ e : ℕ, ∀ a, p a ↔ universalSigma11In z (e, a) := by
-  rw [isSigma11In_iff_exists_pointset]
-  constructor
-  · rintro ⟨P, hP, hp⟩
-    obtain ⟨e, he⟩ := (AnalyticalPointset.isSigma11_iff_exists_section_universalSigma11 P).1 hP
-    exact ⟨e, fun a => (hp a).trans (he a z)⟩
-  · rintro ⟨e, he⟩
-    exact ⟨fun q => AnalyticalPointset.universalSigma11 ((e, q.1), q.2),
-      (AnalyticalPointset.isSigma11_iff_exists_section_universalSigma11 _).2
-        ⟨e, fun _ _ => Iff.rfl⟩, he⟩
+  simp only [isSigma11In_iff, universalSigma11In_iff, AnalyticalPointset.universalSigma11_iff]
+  exact (Denumerable.eqv Code).exists_congr_left
 
 /-- The diagonal complement of `universalSigma11In z` on `ℕ` is `Π¹₁(z)`. -/
 theorem isPi11In_diag_not_universalSigma11In (z : ℕ → ℕ) :
@@ -204,7 +188,8 @@ theorem isPi11In_diag_not_universalSigma11In (z : ℕ → ℕ) :
 `Σ¹₁(z)` from `Π¹₁(z)`. -/
 theorem not_isSigma11In_diag_not_universalSigma11In (z : ℕ → ℕ) :
     ¬ IsSigma11In z fun n : ℕ => ¬ universalSigma11In z (n, n) :=
-  not_mem_of_universal fun p => (isSigma11In_iff_exists_section_universalSigma11In z p).1
+  Function.not_of_universal (U := fun e n => universalSigma11In z (e, n))
+    fun p => (isSigma11In_iff_exists_section_universalSigma11In z p).1
 
 end TauCeti
 

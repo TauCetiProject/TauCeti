@@ -10,7 +10,6 @@ public import TauCeti.Computability.SingleOracle.Code
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.BitString
-import TauCeti.Computability.SingleOracle.Substitution.Basic
 import TauCeti.Computability.TypeTwo.Cantor
 
 /-!
@@ -118,19 +117,8 @@ theorem isSigma11Cantor_iff {α : Type*} [Primcodable α] (p : α → Prop) :
   · intro hp
     obtain ⟨c, hc⟩ := ArithmeticalHierarchy.isSigma_one_iff_exists_code.1
       (ArithmeticalHierarchy.isSigma_not_iff.2 hp)
-    refine ⟨c.subst .zero, fun a => ?_⟩
-    have hval : ∀ Z : Set ℕ, Code.eval Z.oracle (c.subst .zero) (encode a) =
-        Code.eval (∅ : Set ℕ).oracle c (encode a) := fun Z => by
-      rw [Code.eval_subst, Set.oracle_empty]
-      congr 1
-      funext k
-      exact Code.eval_zero k
-    constructor
-    · intro ha
-      exact ⟨∅, fun hdom => (hc a).2 (by rwa [hval ∅] at hdom) ha⟩
-    · rintro ⟨Z, hZ⟩
-      by_contra hna
-      have hdom : (Code.eval (∅ : Set ℕ).oracle c (encode a)).Dom := (hc a).1 hna
-      exact hZ (by rwa [hval Z])
+    refine ⟨c.toPartrecCode.toSingleOracleCode, fun a => ?_⟩
+    simp only [Code.eval_toSingleOracleCode,
+      ← Code.eval_toPartrecCode (congrFun Set.oracle_empty) c, exists_const, ← hc a, not_not]
 
 end TauCeti

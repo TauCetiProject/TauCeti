@@ -1101,7 +1101,8 @@ theorem exists_code {α β : Type*} [Primcodable α] [Primcodable β] {O : ℕ �
     ∃ c : TauCeti.Oracle.Single.Code,
       ∀ a, TauCeti.Oracle.Single.Code.eval O c (Encodable.encode a) =
         Part.some (Encodable.encode (f a)) := by
+  unfold ComputableIn RecursiveIn at hf
   obtain ⟨c, hc⟩ := TauCeti.Oracle.Single.Code.exists_code.1 hf
-  exact ⟨c, fun a => by simp [hc]⟩
+  exact ⟨c, fun a => by simpa [Encodable.encodek] using congrFun hc (Encodable.encode a)⟩
 
 end ComputableIn

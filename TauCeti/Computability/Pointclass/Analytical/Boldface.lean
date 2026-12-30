@@ -7,9 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import TauCeti.Computability.Pointclass.Analytical.Basic
-import TauCeti.Computability.SingleOracle.Domain
 import TauCeti.Computability.SingleOracle.FiniteUse
-import TauCeti.Computability.TypeTwo.Composition
+import TauCeti.Computability.TypeTwo.Domain
 import TauCeti.Computability.TypeTwo.Interpreter
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 
@@ -68,41 +67,6 @@ theorem IsSigma11In.analyticSet {α : Type*} [Primcodable α] {z : ℕ → ℕ}
   rw [← himg]
   exact ((c.isClosed_not_dom_eval (Encodable.encode a)).preimage hφ).analyticSet.image_fst
 
-/-- From a Type-2 computation of `f` relative to `z`, build a program whose divergence on
-`join (join z y) x` characterizes `f x = y`. -/
-private theorem exists_code_eq_range_witness {eF : Code} {z : ℕ → ℕ} {f : (ℕ → ℕ) → ℕ → ℕ}
-    (hf : ComputesIn z eF f) :
-    ∃ c : Code, ∀ y x, ¬ (Code.eval (join (join z y) x : ℕ →. ℕ) c 0).Dom ↔ f x = y := by
-  obtain ⟨comp, -, hcomp⟩ := TypeTwo.exists_compose
-  obtain ⟨eId, hid⟩ := TypeTwo.exists_forall_computesIn_id
-  obtain ⟨eConst, hconst⟩ := TypeTwo.exists_forall_computesIn_const
-  obtain ⟨ceq, hceq⟩ := Code.exists_code_of_computable
-    (Primrec.ite (Primrec.eq.comp (Primrec.fst.comp Primrec.unpair)
-      (Primrec.snd.comp Primrec.unpair)) (Primrec.const 1) (Primrec.const 0)).to_comp
-  let fCode : Code := comp eF eId
-  let yCode : Code := comp eId eConst
-  let probe : Code := .comp ceq (.pair fCode yCode)
-  refine ⟨Code.rangeDom probe, fun y x => ?_⟩
-  have hprobe : ∀ n, Code.eval (join (join z y) x : ℕ →. ℕ) probe n =
-      Part.some (if f x n = y n then 1 else 0) := fun n => by
-    have hfx : f x n ∈ Code.eval (join (join z y) x : ℕ →. ℕ) fCode n := by
-      rw [computesIn_iff.1 (hcomp z y eF eId f id hf (hid y)) x n]
-      exact Part.mem_some _
-    have hyn : y n ∈ Code.eval (join (join z y) x : ℕ →. ℕ) yCode n := by
-      rw [computesIn_iff.1 (hcomp z y eId eConst id (fun _ => y) (hid z) (hconst y)) x n]
-      exact Part.mem_some _
-    rw [Code.eval_comp_pair hfx hyn, hceq]
-    simp
-  have hdom : (Code.eval (join (join z y) x : ℕ →. ℕ) (Code.rangeDom probe) 0).Dom ↔
-      ∃ n, f x n ≠ y n := by
-    have hmem : (Code.eval (join (join z y) x : ℕ →. ℕ) (Code.rangeDom probe) 0).Dom ↔
-        0 ∈ (Code.eval (join (join z y) x : ℕ →. ℕ) probe).ran := by
-      simpa [PFun.Dom] using Set.ext_iff.1 (Code.dom_eval_rangeDom (join (join z y) x) probe) 0
-    rw [hmem]
-    simp only [PFun.ran, Set.mem_ofPred_eq, hprobe, Part.mem_some_iff]
-    exact exists_congr fun n => by by_cases h : f x n = y n <;> simp [h]
-  exact (not_congr hdom).trans (by simp [funext_iff])
-
 end TauCeti.AnalyticalPointset
 
 namespace MeasureTheory
@@ -114,10 +78,10 @@ theorem AnalyticSet.exists_isSigma11In {A : Set (ℕ → ℕ)} (hA : AnalyticSet
   · obtain ⟨f, hf, hrange⟩ := hA.exists_nat_nat_continuous_range_eq hne
     obtain ⟨z, hz⟩ := TauCeti.TypeTwo.continuous_iff_exists_type2ComputableIn.1 hf
     obtain ⟨eF, heF⟩ := TauCeti.TypeTwo.type2ComputableIn_iff.1 hz
-    obtain ⟨c, hc⟩ := TauCeti.AnalyticalPointset.exists_code_eq_range_witness heF
+    obtain ⟨c, hc⟩ := heF.exists_code_not_dom_eval_iff_eq
     refine ⟨z, TauCeti.AnalyticalPointset.isSigma11In_iff.2 ⟨c, fun () y => ?_⟩⟩
-    rw [← hrange, Set.mem_range, Encodable.encode_star]
-    exact exists_congr fun x => (hc y x).symm
+    rw [← hrange, Set.mem_range]
+    exact exists_congr fun x => (hc y x (Encodable.encode ())).symm
   · rw [Set.not_nonempty_iff_eq_empty] at hne
     subst hne
     exact ⟨fun _ => 0, TauCeti.AnalyticalPointset.isSigma11In_iff.2 ⟨.zero, fun () _ => by simp⟩⟩

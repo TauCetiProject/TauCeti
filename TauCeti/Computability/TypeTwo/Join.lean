@@ -17,6 +17,8 @@ Baire-space streams `TauCeti.TypeTwo.join`:
 
 * `TauCeti.TypeTwo.exists_parityJoin_join`: stream-level total evaluation law for the parity-join
   combinator from `TauCeti.Oracle.Single.Code.exists_parityJoin`.
+* `TauCeti.TypeTwo.exists_code_map_join_right`: uniform lift of a program `d` to the right
+  coordinate of a join.
 * `TauCeti.TypeTwo.exists_code_eval_join_assoc_left`: uniform program turning
   `join z (join y x)` into `join (join z y) x`.
 * `TauCeti.TypeTwo.exists_code_eval_join_assoc_right`: uniform program turning
@@ -45,6 +47,18 @@ theorem exists_parityJoin_join :
   have hb : Code.eval O c₂ (n / 2) = Part.some (b (n / 2)) :=
     (congrFun h₂ (n / 2)).trans (PFun.coe_val b (n / 2))
   rw [hJ n ha hb, PFun.coe_val, join_apply]
+
+/-- Lifting a program `d` to the right coordinate of a join: if `d` transforms `x` into `x'`,
+then the lifted program transforms `join y x` into `join y x'` for every `y`. -/
+theorem exists_code_map_join_right (d : Code) :
+    ∃ Q : Code, ∀ {x x' : ℕ → ℕ},
+      Code.eval (x : ℕ →. ℕ) d = (x' : ℕ →. ℕ) →
+        ∀ y : ℕ → ℕ, Code.eval (join y x : ℕ →. ℕ) Q = (join y x' : ℕ →. ℕ) := by
+  obtain ⟨evenQ, heven⟩ := exists_code_eval_join_left
+  obtain ⟨oddQ, hodd⟩ := exists_code_eval_join_right
+  obtain ⟨J, -, hJ⟩ := exists_parityJoin_join
+  refine ⟨J evenQ (d.subst oddQ), fun {x x'} hd y => hJ (heven y x) ?_⟩
+  rw [Code.eval_subst, hodd, hd]
 
 /-- One program reassociates `join z (join y x)` to `join (join z y) x`. -/
 theorem exists_code_eval_join_assoc_left :
