@@ -18,8 +18,6 @@ first image has a conjugate fixing the second if the source fields are arithmeti
 This supplies the single conjugating element used in Uchida's argument. The conjugator may
 depend on the automorphism.
 
-* `AlgHom.dedekindZeta_eq_iff_almostConjugate` expresses Perlis' criterion in terms of the
-  chosen embeddings into a Galois number field.
 * `TauCeti.finrank_eq_of_dedekindZeta_eq` compares absolute degrees without a chosen
   common overfield.
 * `IntermediateField.exists_conj_mem_fixingSubgroup_of_dedekindZeta_eq` allows even an
@@ -39,16 +37,6 @@ public section
 open IntermediateField NumberField
 
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
-
-/-- Perlis' criterion for arbitrary embeddings of two number fields into a Galois number
-field. The zeta functions are those of the source fields. -/
-theorem AlgHom.dedekindZeta_eq_iff_almostConjugate {N : Type*} [Field N] [NumberField N]
-    [IsGalois ℚ N] (i : K →ₐ[ℚ] N) (j : L →ₐ[ℚ] N) :
-    dedekindZeta K = dedekindZeta L ↔
-      i.fieldRange.fixingSubgroup.AlmostConjugate j.fieldRange.fixingSubgroup := by
-  rw [← Subgroup.dedekindZeta_eq_iff_almostConjugate,
-    InfiniteGalois.fixedField_fixingSubgroup, InfiniteGalois.fixedField_fixingSubgroup,
-    i.equivFieldRange.toRingEquiv.dedekindZeta_eq, j.equivFieldRange.toRingEquiv.dedekindZeta_eq]
 
 /-- Arithmetically equivalent number fields have the same absolute degree. -/
 theorem TauCeti.finrank_eq_of_dedekindZeta_eq (h : dedekindZeta K = dedekindZeta L) :
