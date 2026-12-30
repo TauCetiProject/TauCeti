@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.IterateContraction
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Ward
-import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
 
 /-!
 # The Pastur equation
@@ -62,8 +62,8 @@ arguments follow those for Silverstein's equation of sample covariance matrices 
 * `TauCeti.Probability.IsPasturSolution.tendsto_iterate`: the iterates of `m ↦ m_ν(z + t m)`
   converge to the solution from any point of the closed upper half-plane.
 * `TauCeti.Probability.IsPasturSolution.tendsto_of_tendsto_sub`: points of the closed upper
-  half-plane that solve the equations of weakly convergent probability measures up to a vanishing
-  error converge to the solution of the limiting equation.
+  half-plane solving the equations up to a vanishing error converge to the limiting solution
+  as the finite measures converge weakly and the variances and spectral parameters converge.
 * `TauCeti.Probability.IsPasturSolution.tendsto`: the solution depends continuously on `t` and `z`.
 * `TauCeti.Probability.IsPasturSolution.hasDerivAt`,
   `TauCeti.Probability.IsPasturSolution.hasDerivWithinAt_variance`: with `w = z + t m`, the solution
@@ -127,7 +127,7 @@ theorem im_le_im_add_mul (h : IsPasturSolution ν t z m) : z.im ≤ (z + t * m).
   im_le_im_add_mul_of_nonneg h.im_pos.le
 
 /-- The Pastur equation of the zero measure has no solution. -/
-theorem ne_zero (h : IsPasturSolution ν t z m) : ν ≠ 0 := by
+theorem measure_ne_zero (h : IsPasturSolution ν t z m) : ν ≠ 0 := by
   rintro rfl
   have h₀ := h.eq_resolventTransform
   rw [resolventTransform_zero_measure, Pi.zero_apply] at h₀
@@ -325,67 +325,74 @@ the solution of the Pastur equation. -/
 theorem IsPasturSolution.tendsto_iterate (h : IsPasturSolution ν t z m) (hz : 0 < z.im)
     {m₀ : ℂ} (hm₀ : 0 ≤ m₀.im) :
     Tendsto (fun n ↦ (fun w ↦ resolventTransform ν (z + t * w))^[n] m₀) atTop (𝓝 m) := by
-  obtain ⟨m', hm', hlim⟩ := exists_tendsto_iterate (t := t) h.ne_zero hz hm₀
+  obtain ⟨m', hm', hlim⟩ := exists_tendsto_iterate (t := t) h.measure_ne_zero hz hm₀
   rwa [hm'.unique h hz] at hlim
 
 end Existence
 
 /-! ### Stability -/
 
-/-- *Stability of the Pastur equation*: let the probability measures `νs i` tend weakly to `ν`, and
-let `w i` be points of the closed upper half-plane that solve the Pastur equation of `νs i` up to
-an error tending to `0`. Then `w i` tends to the solution of the Pastur equation of `ν`. -/
-theorem IsPasturSolution.tendsto_of_tendsto_sub {ι : Type*} {l : Filter ι}
-    {νs : ι → ProbabilityMeasure ℝ} {ν : ProbabilityMeasure ℝ}
-    (h : IsPasturSolution (ν : Measure ℝ) t z m) (hz : 0 < z.im) (hν : Tendsto νs l (𝓝 ν))
-    {w : ι → ℂ} (hw : ∀ᶠ i in l, 0 ≤ (w i).im)
-    (hsub : Tendsto (fun i ↦ w i - resolventTransform (νs i : Measure ℝ) (z + t * w i)) l (𝓝 0)) :
-    Tendsto w l (𝓝 m) := by
-  -- The points `w i` eventually stay in a compact part of the closed upper half-plane.
-  have hK : IsCompact (Metric.closedBall (0 : ℂ) (1 + z.im⁻¹) ∩ {w | 0 ≤ w.im}) :=
-    (isCompact_closedBall _ _).inter_right (isClosed_le continuous_const continuous_im)
-  refine hK.tendsto_nhds_of_unique_mapClusterPt ?_ fun c hc hcl ↦ ?_
-  · filter_upwards [hw, hsub.eventually (Metric.closedBall_mem_nhds 0 one_pos)] with i hi hsi
-    refine ⟨mem_closedBall_zero_iff.2 ?_, hi⟩
-    have him := im_add_mul_pos (t := t) hz hi
-    have hb := norm_resolventTransform_le (μ := (νs i : Measure ℝ)) him.ne'
-    rw [probReal_univ, mul_one, abs_of_pos him] at hb
-    calc ‖w i‖ = ‖(w i - resolventTransform (νs i : Measure ℝ) (z + t * w i)) +
-          resolventTransform (νs i : Measure ℝ) (z + t * w i)‖ := by rw [sub_add_cancel]
-      _ ≤ 1 + z.im⁻¹ := norm_add_le_of_le (mem_closedBall_zero_iff.1 hsi)
-          (hb.trans (inv_anti₀ hz (im_le_im_add_mul_of_nonneg hi)))
-  -- A cluster point `c` solves the limiting equation, by continuity along an ultrafilter.
-  obtain ⟨U, hU, hUc⟩ := mapClusterPt_iff_ultrafilter.1 hcl
-  have hc₀ := im_add_mul_pos (t := t) hz hc.2
-  have h₁ : Tendsto (fun i ↦ resolventTransform (νs i : Measure ℝ) (z + t * w i) -
-      resolventTransform (νs i : Measure ℝ) (z + t * c)) U (𝓝 0) := by
-    have hbound : Tendsto (fun i ↦ ‖(z + t * w i) - (z + t * c)‖ / (z.im * (z + t * c).im)) U
-        (𝓝 0) := by
-      have : Tendsto (fun i ↦ (z + t * w i) - (z + t * c)) U (𝓝 0) := by
-        simpa using ((hUc.const_mul (t : ℂ)).const_add z).sub_const (z + t * c)
-      simpa using this.norm.div_const (z.im * (z + t * c).im)
-    refine squeeze_zero_norm' ?_ hbound
-    filter_upwards [hU hw] with i hi
-    have him := im_add_mul_pos (t := t) hz hi
-    refine (norm_resolventTransform_sub_le him.ne' hc₀.ne').trans ?_
-    rw [probReal_univ, mul_one, abs_of_pos him, abs_of_pos hc₀]
-    gcongr
-    exact im_le_im_add_mul_of_nonneg hi
-  have h₂ := ProbabilityMeasure.tendsto_resolventTransform_of_tendsto (hν.mono_left hU) hc₀.ne'
-  have hlim : Tendsto w U (𝓝 (resolventTransform (ν : Measure ℝ) (z + t * c))) := by
-    simpa using ((hsub.mono_left hU).add h₁).add h₂
-  have hceq := tendsto_nhds_unique hUc hlim
-  refine IsPasturSolution.unique ⟨?_, hceq⟩ h hz
-  rw [hceq]
-  exact im_resolventTransform_pos (IsProbabilityMeasure.ne_zero _) hc₀
-
-/-! ### Dependence on the variance and the spectral parameter -/
-
 /-- The point `z + t m` at which `m_ν` is evaluated depends continuously on `z`, `t` and `m`. -/
 private lemma tendsto_add_mul {ι : Type*} {l : Filter ι} {ts : ι → ℝ≥0} {zs ms : ι → ℂ}
     (hts : Tendsto ts l (𝓝 t)) (hzs : Tendsto zs l (𝓝 z)) (hms : Tendsto ms l (𝓝 m)) :
     Tendsto (fun i ↦ zs i + (ts i : ℂ) * ms i) l (𝓝 (z + t * m)) :=
   hzs.add ((((continuous_ofReal.comp NNReal.continuous_coe).tendsto t).comp hts).mul hms)
+
+/-- *Stability of the Pastur equation*: suppose the finite measures `νs i` converge weakly to
+`ν`, the variances converge to `t` and the spectral parameters converge to `z` with `Im z > 0`.
+If `w i` eventually lies in the closed upper half-plane and solves the corresponding equation
+up to a vanishing error, then it converges to the solution of the limiting equation. -/
+theorem IsPasturSolution.tendsto_of_tendsto_sub {ι : Type*} {l : Filter ι}
+    {νs : ι → FiniteMeasure ℝ} {ν : FiniteMeasure ℝ} {ts : ι → ℝ≥0} {zs w : ι → ℂ}
+    (h : IsPasturSolution (ν : Measure ℝ) t z m) (hz : 0 < z.im) (hν : Tendsto νs l (𝓝 ν))
+    (hts : Tendsto ts l (𝓝 t)) (hzs : Tendsto zs l (𝓝 z)) (hw : ∀ᶠ i in l, 0 ≤ (w i).im)
+    (hsub : Tendsto (fun i ↦ w i - resolventTransform (νs i : Measure ℝ)
+      (zs i + ts i * w i)) l (𝓝 0)) : Tendsto w l (𝓝 m) := by
+  let u i := zs i + (ts i : ℂ) * w i
+  have hmass : Tendsto (fun i ↦ (νs i : Measure ℝ).real Set.univ) l (𝓝 (ν.mass : ℝ)) :=
+    NNReal.tendsto_coe.2 hν.mass
+  have him := (continuous_im.tendsto z).comp hzs
+  have hb := (him.inv₀ hz.ne').mul hmass
+  -- The residual and the bound on the transform give an eventual compact bound.
+  have hK : IsCompact (Metric.closedBall (0 : ℂ) (1 + (z.im⁻¹ * ν.mass + 1)) ∩
+      {w | 0 ≤ w.im}) :=
+    (isCompact_closedBall _ _).inter_right (isClosed_le continuous_const continuous_im)
+  refine hK.tendsto_nhds_of_unique_mapClusterPt ?_ fun c hc hcl ↦ ?_
+  · filter_upwards [hw, him.eventually_const_lt hz, hb.eventually_lt_const (lt_add_one _),
+      hsub.eventually (Metric.closedBall_mem_nhds 0 one_pos)] with i hi hzi hbi hsi
+    refine ⟨mem_closedBall_zero_iff.2 ?_, hi⟩
+    have hui : 0 < (u i).im := im_add_mul_pos hzi hi
+    have hn := norm_resolventTransform_le (μ := (νs i : Measure ℝ)) hui.ne'
+    rw [abs_of_pos hui] at hn
+    rw [← sub_add_cancel (w i) (resolventTransform (νs i : Measure ℝ) (u i))]
+    exact norm_add_le_of_le (mem_closedBall_zero_iff.1 hsi) (hn.trans
+      ((mul_le_mul_of_nonneg_right (inv_anti₀ hzi (im_le_im_add_mul_of_nonneg hi))
+        measureReal_nonneg).trans hbi.le))
+  -- Pass to the limiting equation along an ultrafilter through the cluster point.
+  obtain ⟨U, hU, hUc⟩ := mapClusterPt_iff_ultrafilter.1 hcl
+  have hc₀ := im_add_mul_pos (t := t) hz hc.2
+  have hu : Tendsto u U (𝓝 (z + t * c)) :=
+    tendsto_add_mul (hts.mono_left hU) (hzs.mono_left hU) hUc
+  have h₁ : Tendsto (fun i ↦ resolventTransform (νs i : Measure ℝ) (u i) -
+      resolventTransform (νs i : Measure ℝ) (z + t * c)) U (𝓝 0) := by
+    have hui := (continuous_im.tendsto _).comp hu
+    have hbound := (((hu.sub_const (z + t * c)).norm.div
+      (hui.abs.mul_const |(z + t * c).im|) (by positivity)).mul (hmass.mono_left hU))
+    simp only [sub_self, norm_zero, zero_div, zero_mul] at hbound
+    refine squeeze_zero_norm' ?_ hbound
+    filter_upwards [hui.eventually_const_lt hc₀] with i hi
+    exact norm_resolventTransform_sub_le hi.ne' hc₀.ne'
+  have h₂ := FiniteMeasure.tendsto_integral_of_continuous_of_norm_le _
+    (Complex.continuous_resolvent_real hc₀.ne') (Complex.norm_resolvent_real_le _ · hc₀.ne')
+    (hν.mono_left hU)
+  have hlim : Tendsto w U (𝓝 (resolventTransform (ν : Measure ℝ) (z + t * c))) := by
+    simpa [u, resolventTransform_apply] using ((hsub.mono_left hU).add h₁).add h₂
+  have hceq := tendsto_nhds_unique hUc hlim
+  refine IsPasturSolution.unique ⟨?_, hceq⟩ h hz
+  rw [hceq]
+  exact im_resolventTransform_pos h.measure_ne_zero hc₀
+
+/-! ### Dependence on the variance and the spectral parameter -/
 
 namespace IsPasturSolution
 
@@ -398,26 +405,10 @@ theorem tendsto {ι : Type*} {l : Filter ι} {ts : ι → ℝ≥0} {zs ms : ι �
     (h : IsPasturSolution ν t z m) (hz : 0 < z.im)
     (hms : ∀ᶠ i in l, IsPasturSolution ν (ts i) (zs i) (ms i)) (hts : Tendsto ts l (𝓝 t))
     (hzs : Tendsto zs l (𝓝 z)) : Tendsto ms l (𝓝 m) := by
-  have hz2 : ∀ᶠ i in l, z.im / 2 < (zs i).im :=
-    ((continuous_im.tendsto z).comp hzs).eventually_const_lt (half_lt_self hz)
-  have hK : IsCompact (Metric.closedBall (0 : ℂ) (ν.real Set.univ / (z.im / 2)) ∩ {w | 0 ≤ w.im}) :=
-    (isCompact_closedBall _ _).inter_right (isClosed_le continuous_const continuous_im)
-  refine hK.tendsto_nhds_of_unique_mapClusterPt ?_ fun c hc hcl ↦ ?_
-  · filter_upwards [hms, hz2] with i hi hzi
-    refine ⟨mem_closedBall_zero_iff.2 ((hi.norm_le ((half_pos hz).trans hzi)).trans ?_),
-      hi.im_pos.le⟩
-    gcongr
-  -- A cluster point `c` solves the equation at `t` and `z`, by continuity along an ultrafilter.
-  obtain ⟨U, hU, hUc⟩ := mapClusterPt_iff_ultrafilter.1 hcl
-  have hc₀ := im_add_mul_pos (t := t) hz hc.2
-  have hw := tendsto_add_mul (hts.mono_left hU) (hzs.mono_left hU) hUc
-  have hceq : c = resolventTransform ν (z + t * c) :=
-    tendsto_nhds_unique hUc (((hasDerivAt_resolventTransform_of_im_ne_zero
-      hc₀.ne').continuousAt.tendsto.comp hw).congr' ((hms.filter_mono hU).mono
-        fun i hi ↦ hi.eq_resolventTransform.symm))
-  refine IsPasturSolution.unique ⟨?_, hceq⟩ h hz
-  rw [hceq]
-  exact im_resolventTransform_pos h.ne_zero hc₀
+  refine IsPasturSolution.tendsto_of_tendsto_sub (ν := ⟨ν, inferInstance⟩) h hz
+    tendsto_const_nhds hts hzs (hms.mono fun _ hi ↦ hi.im_pos.le) ?_
+  exact tendsto_const_nhds.congr' (hms.mono fun _ hi ↦
+    (sub_eq_zero.2 hi.eq_resolventTransform).symm)
 
 /-- At a solution with `Im z > 0`, `|t m_ν'(z + t m)| < 1`. -/
 theorem norm_mul_deriv_lt_one (h : IsPasturSolution ν t z m) (hz : 0 < z.im) :
