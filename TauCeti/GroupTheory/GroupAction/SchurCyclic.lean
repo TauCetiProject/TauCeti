@@ -12,6 +12,7 @@ import Mathlib.GroupTheory.GroupAction.Jordan
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Data.ZMod.Cyclic
 import TauCeti.Data.ZMod.GCD
 import TauCeti.GroupTheory.GroupAction.ZModTranslation
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.GeneratingTuples
@@ -73,41 +74,7 @@ namespace ZModAction
 
 variable {n : ℕ} {G : Type*} [Group G] [MulAction G (ZMod n)] {c : G}
 
-section GroupAlgebra
-
-open _root_.AddMonoidAlgebra
-
-variable {R : Type*} [Semiring R]
-
-/-- Products of `G₀`-invariant elements of the group algebra are `G₀`-invariant. -/
-private theorem coeff_mul_smul (hc : ∀ x : ZMod n, c • x = x + 1)
-    {F₁ F₂ : AddMonoidAlgebra R (ZMod n)}
-    (h₁ : ∀ h ∈ stabilizer G (0 : ZMod n), ∀ z, F₁.coeff (h • z) = F₁.coeff z)
-    (h₂ : ∀ h ∈ stabilizer G (0 : ZMod n), ∀ z, F₂.coeff (h • z) = F₂.coeff z) :
-    ∀ h ∈ stabilizer G (0 : ZMod n), ∀ z, (F₁ * F₂).coeff (h • z) = (F₁ * F₂).coeff z := by
-  intro h hh z
-  rw [coeff_mul_apply_left, coeff_mul_apply_left, Finsupp.sum, Finsupp.sum]
-  symm
-  refine Finset.sum_equiv (MulAction.toPerm h) (fun b ↦ ?_) fun b _ ↦ ?_
-  · rw [Finsupp.mem_support_iff, Finsupp.mem_support_iff, MulAction.toPerm_apply, h₁ h hh]
-  · obtain ⟨k, hk, e⟩ := exists_mem_stabilizer_smul_sub_eq hc h b z
-    rw [MulAction.toPerm_apply, h₁ h hh, neg_add_eq_sub, neg_add_eq_sub, ← e, h₂ k hk]
-
-/-- Powers of `G₀`-invariant elements of the group algebra are `G₀`-invariant. -/
-private theorem coeff_pow_smul (hc : ∀ x : ZMod n, c • x = x + 1)
-    {F : AddMonoidAlgebra R (ZMod n)}
-    (hF : ∀ h ∈ stabilizer G (0 : ZMod n), ∀ z, F.coeff (h • z) = F.coeff z) (k : ℕ) :
-    ∀ h ∈ stabilizer G (0 : ZMod n), ∀ z, (F ^ k).coeff (h • z) = (F ^ k).coeff z := by
-  induction k with
-  | zero =>
-    intro h hh z
-    have hz : h • z = 0 ↔ z = 0 := by
-      rw [← smul_left_cancel_iff h (x := z), mem_stabilizer_iff.1 hh]
-    simp only [pow_zero, one_def, coeff_single, Finsupp.single_apply, hz]
-  | succ k ih =>
-    rw [pow_succ]
-    exact coeff_mul_smul hc ih hF
-
+open _root_.AddMonoidAlgebra in
 /-- **Schur's congruence.** Let `c` act on `ℤ/n` as the translation by `1`, let `T` be a set that is
 invariant under the stabilizer of `0`, and let `p` be a prime. Then the number of `t ∈ T` with
 `p • t = z` is, modulo `p`, constant on the orbits of the stabilizer of `0`. -/
@@ -131,85 +98,6 @@ theorem natCast_card_filter_nsmul_eq_smul (hc : ∀ x : ZMod n, c • x = x + 1)
   rw [← coeff_sum_single_one, ← coeff_sum_single_one, ← hpow]
   exact coeff_pow_smul hc hinv p h hh z
 
-end GroupAlgebra
-
-private theorem eq_zero_of_nsmul_eq_zero {p : ℕ} (hp : p ≠ 0) {x : ZMod 0} (hx : p • x = 0) :
-    x = 0 :=
-  (smul_eq_zero.1 hx).resolve_left hp
-
-/-- Let `K` be the kernel of multiplication by `p` on `ℤ/n`. If the number of points of `X` in a
-coset `z + K` with `z ∈ X` is divisible by `p`, then the coset is contained in `X`. -/
-private theorem add_mem_of_dvd_card_filter_nsmul_eq {p : ℕ} {X : Finset (ZMod n)}
-    {z q : ZMod n} (hdvd : p ∣ #{t ∈ X | p • t = p • z}) (hz : z ∈ X) (hq : p • q = 0) :
-    z + q ∈ X := by
-  have hpos : 0 < #{t ∈ X | p • t = p • z} := card_pos.2 ⟨z, mem_filter.2 ⟨hz, rfl⟩⟩
-  have hp : 0 < p := Nat.pos_of_dvd_of_pos hdvd hpos
-  rcases eq_zero_or_neZero n with rfl | _
-  · rwa [eq_zero_of_nsmul_eq_zero hp.ne' hq, add_zero]
-  have hsub : ({t ∈ X | p • t = p • z} : Finset _) ⊆
-      ({x | p • x = 0} : Finset (ZMod n)).map (addLeftEmbedding z) := fun t ht ↦
-    mem_map.2 ⟨t - z, mem_filter.2 ⟨mem_univ _, by rw [smul_sub, (mem_filter.1 ht).2, sub_self]⟩,
-      add_sub_cancel z t⟩
-  have hcard : #(({x | p • x = 0} : Finset (ZMod n)).map (addLeftEmbedding z)) ≤
-      #{t ∈ X | p • t = p • z} := by
-    rw [card_map]
-    exact (IsAddCyclic.card_nsmul_eq_zero_le hp).trans (Nat.le_of_dvd hpos hdvd)
-  have hmem : z + q ∈ ({x | p • x = 0} : Finset (ZMod n)).map (addLeftEmbedding z) :=
-    mem_map.2 ⟨q, mem_filter.2 ⟨mem_univ _, hq⟩, rfl⟩
-  exact (mem_filter.1 (eq_of_subset_of_card_le hsub hcard ▸ hmem)).1
-
-/-- For a `G₀`-invariant set `X`, the number of `u ∈ X` with `u - g ∉ X` is constant on the
-`G₀`-orbits of `g`. -/
-private theorem card_filter_sub_smul_notMem (hc : ∀ x : ZMod n, c • x = x + 1)
-    {X : Finset (ZMod n)} (hX : ∀ h ∈ stabilizer G (0 : ZMod n), ∀ x ∈ X, h • x ∈ X) {h : G}
-    (hh : h ∈ stabilizer G (0 : ZMod n)) (g : ZMod n) :
-    #{u ∈ X | u - h • g ∉ X} = #{u ∈ X | u - g ∉ X} := by
-  have hmem (k : G) {x y : ZMod n} (hxy : x - y ∈ X) :
-      k • x - k • y ∈ X := smul_sub_smul_mem (T := X) hc hX k hxy
-  refine card_nbij' (h⁻¹ • ·) (h • ·) (fun u hu ↦ ?_) (fun u hu ↦ ?_)
-    (fun u _ ↦ smul_inv_smul h u) (fun u _ ↦ inv_smul_smul h u) <;>
-    simp only [coe_filter, Set.mem_ofPred_eq] at hu ⊢
-  · exact ⟨hX _ (inv_mem hh) u hu.1, fun H ↦ hu.2 (by simpa only [smul_inv_smul] using hmem h H)⟩
-  · exact ⟨hX h hh u hu.1, fun H ↦
-      hu.2 (by simpa only [inv_smul_smul] using hmem h⁻¹ H)⟩
-
-/-- In a cyclic group, if a subgroup-like subset `W` of the kernel of multiplication by a prime `p`
-misses an element `m` of that kernel, then `W` has no nonzero element. -/
-private theorem eq_zero_of_sub_mem {p : ℕ} [hp : Fact p.Prime] {W : Set (ZMod n)}
-    {m w : ZMod n}
-    (hWp : ∀ x ∈ W, p • x = 0) (hW : ∀ a ∈ W, ∀ b ∈ W, a - b ∈ W) (hm : p • m = 0) (hmW : m ∉ W)
-    (hw : w ∈ W) : w = 0 := by
-  by_contra hw₀
-  have hm₀ : m ≠ 0 := fun h ↦ hmW (h ▸ sub_self w ▸ hW w hw w hw)
-  have hcard : Nat.card (AddSubgroup.zmultiples m) = p := by
-    rw [Nat.card_zmultiples, addOrderOf_eq_prime hm hm₀]
-  have : Finite (AddSubgroup.zmultiples m) :=
-    Nat.finite_of_card_ne_zero (hcard ▸ hp.out.ne_zero)
-  have hmw : AddSubgroup.zmultiples m ≤ AddSubgroup.zmultiples w := by
-    rw [IsAddCyclic.addSubgroup_le_iff_card_dvd, hcard, Nat.card_zmultiples,
-      addOrderOf_eq_prime (hWp w hw) hw₀]
-  let V := AddSubgroup.ofSub W ⟨w, hw⟩ (by simpa only [← sub_eq_add_neg] using hW)
-  -- The carrier of ofSub is its defining set.
-  have hV {y : ZMod n} : y ∈ V ↔ y ∈ W := Iff.rfl
-  have hle : AddSubgroup.zmultiples w ≤ V := AddSubgroup.zmultiples_le.2 (hV.2 hw)
-  exact hmW (hV.1 (hle (hmw (AddSubgroup.mem_zmultiples m))))
-
-/-- In a primitive action, for a divisor `p ≠ n` of `n`, a `G₀`-invariant set with a nonzero
-element is not contained in the kernel of multiplication by `p`. -/
-private theorem exists_mem_nsmul_ne_zero [IsPreprimitive G (ZMod n)]
-    (hc : ∀ x : ZMod n, c • x = x + 1) {p : ℕ} (hpn : p ∣ n) (hne : p ≠ n)
-    {X : Finset (ZMod n)} (hX : ∀ h ∈ stabilizer G (0 : ZMod n), ∀ x ∈ X, h • x ∈ X) {m : ZMod n}
-    (hmX : m ∈ X) (hm₀ : m ≠ 0) : ∃ z ∈ X, p • z ≠ 0 := by
-  by_contra! hall
-  have hle : AddSubgroup.closure (X : Set (ZMod n)) ≤ (nsmulAddMonoidHom p).ker := by
-    rw [AddSubgroup.closure_le]
-    exact fun z hz ↦ AddMonoidHom.mem_ker.2 (by simpa using hall z hz)
-  rw [closure_eq_top hc (T := X) hX hmX hm₀] at hle
-  have h1 : p • (1 : ZMod n) = 0 := by
-    simpa using AddMonoidHom.mem_ker.1 (hle (AddSubgroup.mem_top 1))
-  rw [nsmul_one, ZMod.natCast_eq_zero_iff] at h1
-  exact hne (hpn.antisymm h1)
-
 /-- The combinatorial core of Schur's theorem. Let `K` be the kernel of multiplication by a prime
 `p` on `ℤ/n`, let `X` be a set such that `X \ K` is a nonempty union of cosets of `K`, and let `m ∈
 K`. If the number of `u ∈ X` with `u - g ∉ X` is the same for all `g ∈ X` and for `g = m`, then `u -
@@ -224,7 +112,7 @@ private theorem sub_mem_of_mem_of_ne {p : ℕ} [hp : Fact p.Prime] {X : Finset (
   have hzero : #{u ∈ X | u - 0 ∉ X} = 0 := by simp
   have h₀ : 0 ∉ X := fun h ↦ hpos (hD 0 h ▸ hzero)
   rcases eq_zero_or_neZero n with rfl | _
-  · exact hpos (eq_zero_of_nsmul_eq_zero hp.out.ne_zero hm ▸ hzero)
+  · exact hpos ((smul_eq_zero_iff_right hp.out.ne_zero).mp hm ▸ hzero)
   -- if `u ∈ X` and `u - g ∉ X` for some `g ∈ K`, then `u ∈ K`
   have hker {u g : ZMod n} (hu : u ∈ X) (hgp : p • g = 0) (hug : u - g ∉ X) : p • u = 0 := by
     by_contra hpu
@@ -249,7 +137,8 @@ private theorem sub_mem_of_mem_of_ne {p : ℕ} [hp : Fact p.Prime] {X : Finset (
   have hmX : m ∈ X := by simpa using hadd hWz hm (hWmem.2 ⟨smul_zero p, h₀⟩)
   -- so `K \ X` is closed under subtraction, and it is `{0}`
   have hW₀ {w : ZMod n} (hw : w ∈ W) : w = 0 := by
-    refine eq_zero_of_sub_mem (W := W) (m := m) (fun x hx ↦ (hWmem.1 hx).1) (fun a ha b hb ↦ ?_)
+    refine ZMod.eq_zero_of_sub_mem_of_prime_nsmul_eq_zero (W := W) (m := m)
+      (fun x hx ↦ (hWmem.1 hx).1) (fun a ha b hb ↦ ?_)
       hm (fun h ↦ (hWmem.1 h).2 hmX) hw
     have hab : p • (a - b) = 0 := by rw [smul_sub, (hWmem.1 ha).1, (hWmem.1 hb).1, sub_zero]
     exact hWmem.2 ⟨hab, fun h ↦ (hWmem.1 ha).2 (by simpa using hadd (hD _ h ▸ hWz) hab hb)⟩
@@ -286,7 +175,7 @@ theorem isMultiplyPretransitive_two_of_not_prime [NeZero n] [IsPreprimitive G (Z
   obtain ⟨z, hz, hpz⟩ := exists_mem_nsmul_ne_zero hc hpn (fun h ↦ hn (h ▸ hp)) hX hmX hm₀
   have hcoset (z : ZMod n) (hz : z ∈ X) (hpz : p • z ≠ 0) (q : ZMod n) (hq : p • q = 0) :
       z + q ∈ X := by
-    refine add_mem_of_dvd_card_filter_nsmul_eq (not_not.1 fun hne ↦ ?_) hz hq
+    refine ZMod.add_mem_of_dvd_card_filter_nsmul_eq (not_not.1 fun hne ↦ ?_) hz hq
     rw [← ZMod.natCast_eq_zero_iff] at hne
     -- A nonzero count at z would give a generating set consisting of multiples of p.
     let S := {w : ZMod n | (#{t ∈ X | p • t = w} : ZMod p) ≠ 0}
