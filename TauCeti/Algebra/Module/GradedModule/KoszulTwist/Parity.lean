@@ -5,11 +5,11 @@ Authors: Fedor K. Popov
 -/
 module
 
-public import TauCeti.Data.ZMod.Two
 public import TauCeti.Algebra.Group.AddChar.Int
 public import TauCeti.Algebra.DirectSum.IsCompl
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import Mathlib.LinearAlgebra.Projection
+import TauCeti.Data.ZMod.IntUnitsPower
 
 /-!
 # The fermion-number operator and Koszul signs of a parity grading
@@ -33,7 +33,8 @@ Koszul twists `P.ofParity.koszulTwist 1` and `P.ofParity.koszulTwist (p.val : �
 of parity `q`, the twist of parameter `p.val` is multiplication by `koszulBichar R p q`; the twist
 of parameter `1` fixes even vectors and negates odd vectors; and it is the projection formula
 `2 π₀ - id` of Definition 3.27, where `π₀` projects onto `𝒱₀` along `𝒱₁`. The source works over
-`ℂ`; the statements hold over any commutative ring.
+`ℂ`; the sign formula holds over any commutative ring and the other three statements over any
+ring, the even action on any additive commutative monoid.
 
 ## Main results
 
@@ -42,8 +43,8 @@ of parameter `1` fixes even vectors and negates odd vectors; and it is the proje
 * `TauCeti.InternalGrading.koszulTwist_ofParity_one_apply_of_mem_zero`,
   `TauCeti.InternalGrading.koszulTwist_ofParity_one_apply_of_mem_one`: the fermion-number operator
   is `+1` on even vectors and `-1` on odd vectors.
-* `TauCeti.InternalGrading.koszulTwist_ofParity_one_eq_projection`: the fermion-number operator is
-  `2 π₀ - id`.
+* `TauCeti.InternalGrading.koszulTwist_ofParity_one_eq_two_smul_projection_sub_id`: the
+  fermion-number operator is `2 π₀ - id`.
 
 ## References
 
@@ -55,7 +56,9 @@ public section
 
 namespace TauCeti.InternalGrading
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+section Sign
+
+variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
   (P : InternalGrading R M (ZMod 2))
 
 /-- On a vector of parity `q`, the Koszul twist of parameter `p.val` of `P.ofParity` is
@@ -64,16 +67,26 @@ operator `(-1)^F`; for `p = 0` it is the identity. -/
 theorem koszulTwist_ofParity_apply_of_mem (p : ZMod 2) {q : ZMod 2} {u : M}
     (hu : u ∈ P.piece q) :
     P.ofParity.koszulTwist (p.val : ℤ) u = koszulBichar R p q • u := by
-  rcases q.eq_zero_or_eq_one with rfl | rfl
-  · rw [koszulTwist_apply_of_mem _ (show u ∈ P.ofParity.piece 0 by rwa [ofParity_piece_zero])]
-    rcases p.eq_zero_or_eq_one with rfl | rfl <;> simp
-  · rw [koszulTwist_apply_of_mem _ (show u ∈ P.ofParity.piece 1 by rwa [ofParity_piece_one])]
-    rcases p.eq_zero_or_eq_one with rfl | rfl <;> simp [ZMod.val_one]
+  have hu' : u ∈ P.ofParity.piece (q.val : ℤ) := by
+    rcases (by decide : ∀ j : ZMod 2, j = 0 ∨ j = 1) q with rfl | rfl <;>
+      simpa [ZMod.val_one] using hu
+  rw [koszulTwist_apply_of_mem _ hu', koszulBichar_apply, ← uzpow_intCast_eq_negOnePow]
+  push_cast
+  simp only [ZMod.natCast_val, ZMod.cast_id', id_eq]
+
+end Sign
+
+section Action
+
+variable {R M : Type*} [Ring R]
 
 /-- The fermion-number operator fixes every even vector. -/
-theorem koszulTwist_ofParity_one_apply_of_mem_zero {u : M} (hu : u ∈ P.piece 0) :
+theorem koszulTwist_ofParity_one_apply_of_mem_zero [AddCommMonoid M] [Module R M]
+    (P : InternalGrading R M (ZMod 2)) {u : M} (hu : u ∈ P.piece 0) :
     P.ofParity.koszulTwist 1 u = u :=
   koszulTwist_apply_of_mem_zero _ (by rwa [ofParity_piece_zero]) 1
+
+variable [AddCommGroup M] [Module R M] (P : InternalGrading R M (ZMod 2))
 
 /-- The fermion-number operator negates every odd vector. -/
 theorem koszulTwist_ofParity_one_apply_of_mem_one {u : M} (hu : u ∈ P.piece 1) :
@@ -83,18 +96,19 @@ theorem koszulTwist_ofParity_one_apply_of_mem_one {u : M} (hu : u ∈ P.piece 1)
 
 /-- The fermion-number operator is `2 π₀ - id`, where `π₀` is the projection onto the even piece
 along the odd piece, as in Definition 3.27 of Popov–Rastelli. -/
-theorem koszulTwist_ofParity_one_eq_projection :
+theorem koszulTwist_ofParity_one_eq_two_smul_projection_sub_id :
     P.ofParity.koszulTwist 1 =
-      (2 : R) • (P.piece 0).projection (P.piece 1) P.isInternal.isCompl_fin_two -
+      (2 : ℕ) • (P.piece 0).projection (P.piece 1) P.isInternal.isCompl_fin_two -
         LinearMap.id := by
   have hc : IsCompl (P.piece 0) (P.piece 1) := P.isInternal.isCompl_fin_two
   ext u
-  obtain ⟨u₀, h₀, u₁, h₁, rfl⟩ := Submodule.mem_sup.1 (hc.sup_eq_top ▸ Submodule.mem_top (x := u))
-  have hp : (P.piece 0).projection (P.piece 1) hc (u₀ + u₁) = u₀ := by
-    rw [map_add, Submodule.projection_apply_of_mem_left hc h₀,
-      Submodule.projection_apply_of_mem_right hc h₁, add_zero]
-  rw [LinearMap.sub_apply, LinearMap.smul_apply, hp, LinearMap.id_apply, map_add,
-    koszulTwist_ofParity_one_apply_of_mem_zero P h₀, koszulTwist_ofParity_one_apply_of_mem_one P h₁]
+  conv_lhs => rw [← Submodule.projection_add_projection_eq_self hc u]
+  rw [map_add, koszulTwist_ofParity_one_apply_of_mem_zero P (Submodule.projection_apply_mem hc u),
+    koszulTwist_ofParity_one_apply_of_mem_one P (Submodule.projection_apply_mem hc.symm u),
+    Submodule.projection_eq_self_sub_projection hc, LinearMap.sub_apply, LinearMap.smul_apply,
+    LinearMap.id_apply]
   module
+
+end Action
 
 end TauCeti.InternalGrading
