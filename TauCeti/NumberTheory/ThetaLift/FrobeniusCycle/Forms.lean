@@ -279,6 +279,13 @@ theorem exponentEquivFunSym_symm_apply_val {N : ℕ} [NeZero N] (k n : ℕ)
     ((exponentEquivFunSym k n).symm f).val (b, s) = Multiset.count b (f s : Multiset (Fin k)) := by
   simp [exponentEquivFunSym, Sym.equivNatSumOfFintype, Sym.coe_equivNatSum_apply_apply]
 
+/-- The multiplicity of `b` in `exponentEquivFunSym k n β s` is `β.val (b, s)`. -/
+@[simp]
+theorem count_exponentEquivFunSym_apply {N : ℕ} [NeZero N] (k n : ℕ)
+    (β : Exponent N k n) (s : ZMod N) (b : Fin k) :
+    Multiset.count b (exponentEquivFunSym k n β s : Multiset (Fin k)) = β.val (b, s) := by
+  rw [← exponentEquivFunSym_symm_apply_val, Equiv.symm_apply_apply]
+
 /-- The exponents of block degree `n` are independently counted by stars and bars in
 each letter. -/
 theorem card_exponent {N : ℕ} [NeZero N] (k n : ℕ) :
@@ -505,7 +512,7 @@ theorem blockLetterRep_eq_prod_coeff [NeZero N] (n : ℕ)
       map_prod] at h
     refine h.trans (Finset.prod_congr rfl fun s _ ↦ ?_)
     rw [← AlgHom.comp_apply, rename_comp_rename, hcurry s]
-    rfl
+    exact congrArg (fun f ↦ rename f _) (funext fun _ ↦ rfl)
   rw [hmono, map_prod]
   simp_rw [polynomialAction_blockDiagonal_rename]
   let e : Fin k × ZMod N ≃ Σ _ : ZMod N, Fin k :=
@@ -514,12 +521,12 @@ theorem blockLetterRep_eq_prod_coeff [NeZero N] (n : ℕ)
   have hren (s : ZMod N) (p : MvPolynomial (Fin k) S) :
       rename e (rename (fun i : Fin k ↦ (i, s)) p) = rename (Sigma.mk s) p := by
     rw [← AlgHom.comp_apply, rename_comp_rename]
-    rfl
+    exact congrArg (fun f ↦ rename f p) (funext fun i ↦ by simp [e])
   simp_rw [hren]
   rw [MvPolynomial.coeff_prod_rename]
   refine Finset.prod_congr rfl fun s _ ↦ congrArg _ (Finsupp.ext fun i ↦ ?_)
-  rw [Finsupp.sigmaFinsuppEquivPiFinsupp_apply,
-    show (⟨s, i⟩ : Σ _ : ZMod N, Fin k) = e (i, s) from rfl,
+  have he : (⟨s, i⟩ : Σ _ : ZMod N, Fin k) = e (i, s) := by simp [e]
+  rw [Finsupp.sigmaFinsuppEquivPiFinsupp_apply, he,
     Finsupp.mapDomain_apply_of_injective e.injective]
   simp
 

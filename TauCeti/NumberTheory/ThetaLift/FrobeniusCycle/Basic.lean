@@ -17,6 +17,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Periodic
@@ -302,6 +303,14 @@ theorem not_isUnit_natCast_p : ¬ IsUnit (T.p : W) := by
     exact dvd_pow_self _ (mul_ne_zero T.e_ne_zero (NeZero.ne N))
   intro h
   exact not_isUnit_prime_of_dvd_card hdvd (by simpa using h.map (residue W))
+
+/-- If a prime `q` lies in the maximal ideal of `W`, then the cycle prime `T.p` equals `q`. -/
+theorem p_eq_of_natCast_mem_maximalIdeal {q : ℕ} (hq : q.Prime)
+    (hqW : (q : W) ∈ maximalIdeal W) : T.p = q :=
+  CharP.eq (ResidueField W)
+    ((charP_residueField_iff T.prime).mpr
+      ((mem_maximalIdeal _).mpr (mem_nonunits_iff.mpr T.not_isUnit_natCast_p)))
+    ((charP_residueField_iff hq).mpr hqW)
 
 /-- The cycle prime `p` is at most the Frobenius power `P = p ^ e`. -/
 theorem p_le_P : T.p ≤ T.P := by

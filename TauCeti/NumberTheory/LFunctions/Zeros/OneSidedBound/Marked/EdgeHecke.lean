@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.EdgeHecke
 public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.FrobeniusCycle
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Uniformizer
 import TauCeti.NumberTheory.NumberField.CMField.PadicEmbedding
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Edge.Coordinates
@@ -49,8 +50,6 @@ In particular, given a matching Frobenius cycle `T` as above, `Y_l` preserves
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.frobeniusCycle_p_eq`: any Frobenius cycle over
-  `Localization.AtPrime l.asIdeal` for `l ∈ Λ` has prime `p`.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.exists_edgeCoordinates_sourceScaledHeckeOperator_comp_eq`:
   given a matching Frobenius cycle `T`, `Y_l` intertwines with an edge Hecke operator of `T` on a
   coordinate presentation of `D.integralSourceForms p ι`.
@@ -104,121 +103,19 @@ private theorem sourceWeightDiagram_eq_rect_of_mem_aPlaces {τ : InfinitePlace E
     D.sourceWeightDiagram τ = YoungDiagram.rect 1 (x * D.b) := by
   rw [D.sourceWeightDiagram_def, ite_eq_left (D.mem_aPlaces.mp hτ)]
 
-omit [IsUltrametricDist F] in
-/-- Any Frobenius cycle over `Localization.AtPrime l.asIdeal` for a marked prime `l ∈ Λ` at `p`
-has prime `p`. -/
-theorem IsMarked.frobeniusCycle_p_eq (h : D.IsMarked p ι Λ)
-    {l : HeightOneSpectrum (𝓞 E)} (hl : l ∈ Λ) {R : Type*} [CommRing R] {N : ℕ}
-    (T : FrobeniusCycle (Localization.AtPrime l.asIdeal) R N) : T.p = p := by
-  by_contra hne
-  have hcop : IsCoprime (T.p : ℤ) (p : ℤ) :=
-    Int.isCoprime_iff_nat_coprime.mpr ((T.prime.coprime_iff_not_dvd).mpr
-      fun hdvd ↦ hne ((Nat.prime_dvd_prime_iff_eq T.prime Fact.out).mp hdvd))
-  obtain ⟨a, b, hab⟩ := hcop
-  have hp_mem : (p : Localization.AtPrime l.asIdeal) ∈
-      maximalIdeal (Localization.AtPrime l.asIdeal) := by
-    rw [← map_natCast (algebraMap (𝓞 E) (Localization.AtPrime l.asIdeal)),
-      ← IsLocalization.AtPrime.map_eq_maximalIdeal l.asIdeal]
-    exact Ideal.mem_map_of_mem _ (h.natCast_mem_asIdeal hl)
-  have hTp_mem : (T.p : Localization.AtPrime l.asIdeal) ∈
-      maximalIdeal (Localization.AtPrime l.asIdeal) :=
-    (mem_maximalIdeal _).mpr (mem_nonunits_iff.mpr T.not_isUnit_natCast_p)
-  have h1 : (1 : Localization.AtPrime l.asIdeal) ∈
-      maximalIdeal (Localization.AtPrime l.asIdeal) := by
-    have hcast : (a : Localization.AtPrime l.asIdeal) * T.p +
-        (b : Localization.AtPrime l.asIdeal) * p = 1 := by
-      simpa only [Int.cast_add, Int.cast_mul, Int.cast_natCast, Int.cast_one] using
-        congrArg (Int.cast (R := Localization.AtPrime l.asIdeal)) hab
-    rw [← hcast]
-    exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ hTp_mem) (Ideal.mul_mem_left _ _ hp_mem)
-  exact Ideal.IsPrime.ne_top' (Ideal.eq_top_of_isUnit_mem _ h1 isUnit_one)
+omit [IsUltrametricDist F] [Fact p.Prime] [NormedAlgebra ℚ_[p] F] in
+private theorem colLen_sourceWeightDiagram_le_one_of_mem_aPlaces {τ : InfinitePlace E}
+    (hτ : P.hostPlaceEquiv (22 * D.e) τ ∈ D.aPlaces) :
+    (D.sourceWeightDiagram τ).colLen 0 ≤ 1 := by
+  rw [sourceWeightDiagram_eq_rect_of_mem_aPlaces hτ, YoungDiagram.colLen_rect]
+  split_ifs <;> omega
 
-private theorem isEven_iff_hostPadicPrime_eq (h : D.IsMarked p ι Λ)
-    {l : HeightOneSpectrum (𝓞 E)} (hl : l ∈ Λ) {N : ℕ}
-    (T : FrobeniusCycle (Localization.AtPrime l.asIdeal) 𝒪 N)
-    {Q : InfinitePlace E → Prop} (t : ZMod N ≃ Subtype Q)
-    (hι : ∀ (s : ZMod N) (y : Localization.AtPrime l.asIdeal),
-      (T.ι s y : ℂ) = (if T.isEven s then (P.hostCMType (22 * D.e)).embedding (t s).val
-        else ComplexEmbedding.conjugate ((P.hostCMType (22 * D.e)).embedding (t s).val))
-          (algebraMap (Localization.AtPrime l.asIdeal) E y))
-    (s : ZMod N) :
-    T.isEven s = true ↔
-      P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) (t s).val) = l := by
-  have hTp : T.p = p := h.frobeniusCycle_p_eq hl T
-  have hle : ∀ (ψ : E →+* ℂ),
-      (∀ y : Localization.AtPrime l.asIdeal,
-        (T.ι s y : ℂ) = ψ (algebraMap (Localization.AtPrime l.asIdeal) E y)) →
-      (ι.comp ψ).padicPrime p = l := fun ψ hψ ↦ by
-    have hsub : l.asIdeal ≤ ((ι.comp ψ).padicPrime p).asIdeal := fun z hz ↦ by
-      have hz_max : algebraMap (𝓞 E) (Localization.AtPrime l.asIdeal) z ∈
-          maximalIdeal (Localization.AtPrime l.asIdeal) := by
-        rw [← IsLocalization.AtPrime.map_eq_maximalIdeal l.asIdeal]
-        exact Ideal.mem_map_of_mem _ hz
-      obtain ⟨u, hu⟩ := T.dvd_ι_of_mem_maximalIdeal hz_max s
-      rw [RingHom.mem_padicPrime_iff, RingHom.comp_apply, RingOfIntegers.coe_eq_algebraMap,
-        IsScalarTower.algebraMap_apply (𝓞 E) (Localization.AtPrime l.asIdeal) E, ← hψ, hu,
-        Subring.coe_mul, Subring.coe_natCast, hTp, map_mul, map_natCast, norm_mul]
-      have hp_lt : ‖(p : F)‖ < 1 := by
-        have hmem := (RingHom.mem_padicPrime_iff (σ := ι.comp ψ) (p := p)).mp
-          ((ι.comp ψ).natCast_p_mem_padicPrime p)
-        simpa only [RingOfIntegers.coe_eq_algebraMap, map_natCast] using hmem
-      exact (mul_le_of_le_one_right (norm_nonneg _)
-        (RingHom.mem_integralScalarSubring.mp u.property)).trans_lt hp_lt
-    exact (HeightOneSpectrum.ext_iff.mpr
-      ((l.isMaximal.eq_of_le ((ι.comp ψ).padicPrime p).isPrime.ne_top hsub).symm))
-  have hprime_eq : P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) (t s).val) =
-      (ι.comp ((P.hostCMType (22 * D.e)).embedding (t s).val)).padicPrime p := by
-    simp only [Parameters.hostPadicPrime_def, Parameters.embedding_hostCMType]
-    -- `AlgHom.toRingHom` and the coercion to `RingHom` are definitionally equal
-    rfl
-  cases hs : T.isEven s
-  · simp only [Bool.false_eq_true, false_iff]
-    have hconj : (ι.comp (ComplexEmbedding.conjugate
-        ((P.hostCMType (22 * D.e)).embedding (t s).val))).padicPrime p = l :=
-      hle _ fun y ↦ by simpa only [hs, Bool.false_eq_true, ↓reduceIte] using hι s y
-    rw [RingHom.padicPrime_comp_star, ← hprime_eq] at hconj
-    intro heq
-    exact h.conjPlace_ne hl (heq ▸ hconj)
-  · simp only [true_iff, hprime_eq]
-    exact hle _ fun y ↦ by simpa only [hs, ↓reduceIte] using hι s y
-
-private theorem heckeScalingExponent_eq_mul_card_isEven (h : D.IsMarked p ι Λ)
-    {l : HeightOneSpectrum (𝓞 E)} (hl : l ∈ Λ) {N : ℕ}
-    (T : FrobeniusCycle (Localization.AtPrime l.asIdeal) 𝒪 N)
-    {Q : InfinitePlace E → Prop}
-    (hQ : ∀ τ : InfinitePlace E, Q τ ↔ P.hostPlaceEquiv (22 * D.e) τ ∈ D.aPlaces ∧
-      (P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ) = l ∨
-        P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ) = l.conjPlace))
-    (t : ZMod N ≃ Subtype Q)
-    (hι : ∀ (s : ZMod N) (y : Localization.AtPrime l.asIdeal),
-      (T.ι s y : ℂ) = (if T.isEven s then (P.hostCMType (22 * D.e)).embedding (t s).val
-        else ComplexEmbedding.conjugate ((P.hostCMType (22 * D.e)).embedding (t s).val))
-          (algebraMap (Localization.AtPrime l.asIdeal) E y)) :
-    letI := T.neZero
-    D.heckeScalingExponent p ι l =
-      x * D.b * (Finset.univ.filter fun s : ZMod N ↦ T.isEven s = true).card := by
-  have := T.neZero
-  classical
-  rw [D.heckeScalingExponent_def]
-  congr 1
-  refine Finset.card_bij
-    (fun σ hσ ↦ t.symm ⟨(P.hostPlaceEquiv (22 * D.e)).symm σ, (hQ _).mpr ?_⟩)
-    (fun σ hσ ↦ ?_) (fun σ₁ h₁ σ₂ h₂ heq ↦ ?_) (fun s hs ↦ ?_)
-  · simp only [Finset.mem_filter] at hσ
-    simpa only [Equiv.apply_symm_apply] using ⟨hσ.1, Or.inl hσ.2⟩
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ ⊢
-    rw [isEven_iff_hostPadicPrime_eq h hl T t hι, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    exact hσ.2
-  · have := congrArg (fun s ↦ P.hostPlaceEquiv (22 * D.e) (t s).val) heq
-    simpa only [Equiv.apply_symm_apply] using this
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs
-    refine ⟨P.hostPlaceEquiv (22 * D.e) (t s).val, ?_, ?_⟩
-    · simp only [Finset.mem_filter]
-      exact ⟨((hQ (t s).val).mp (t s).property).1,
-        (isEven_iff_hostPadicPrime_eq h hl T t hι s).mp hs⟩
-    · apply t.injective
-      ext
-      simp only [Equiv.apply_symm_apply, Equiv.symm_apply_apply]
+omit [IsUltrametricDist F] [Fact p.Prime] [NormedAlgebra ℚ_[p] F] in
+private theorem card_sourceWeightDiagram_of_mem_aPlaces {τ : InfinitePlace E}
+    (hτ : P.hostPlaceEquiv (22 * D.e) τ ∈ D.aPlaces) :
+    (D.sourceWeightDiagram τ).card = x * D.b := by
+  rw [sourceWeightDiagram_eq_rect_of_mem_aPlaces hτ]
+  simp [YoungDiagram.card_rect]
 
 omit [NormedAlgebra ℚ_[p] F] in
 private theorem letterMatrix_eq_transpose_map_of_not_isEven {l : HeightOneSpectrum (𝓞 E)} {N r : ℕ}
@@ -489,29 +386,17 @@ multisets on `Fin n₀`. -/
 private def sourceWeightPlaceEquivSym {τ : InfinitePlace E}
     (hτ : P.hostPlaceEquiv (22 * D.e) τ ∈ D.aPlaces) :
     BoundedSSYT n₀ (D.sourceWeightDiagram τ) ≃ Sym (Fin n₀) (x * D.b) :=
-  let hcol : (D.sourceWeightDiagram τ).colLen 0 ≤ 1 := by
-    rw [sourceWeightDiagram_eq_rect_of_mem_aPlaces hτ, YoungDiagram.colLen_rect]
-    split_ifs <;> omega
-  (BoundedSSYT.rowMultisetEquiv hcol).trans
-    (Equiv.cast (congrArg (Sym (Fin n₀)) (by
-      rw [sourceWeightDiagram_eq_rect_of_mem_aPlaces hτ]; simp [YoungDiagram.card_rect])))
+  (BoundedSSYT.rowMultisetEquiv (colLen_sourceWeightDiagram_le_one_of_mem_aPlaces hτ)).trans
+    (Sym.cast (card_sourceWeightDiagram_of_mem_aPlaces hτ))
 
 omit [IsUltrametricDist F] [Fact p.Prime] [NormedAlgebra ℚ_[p] F] in
 private theorem count_sourceWeightPlaceEquivSym {τ : InfinitePlace E}
     (hτ : P.hostPlaceEquiv (22 * D.e) τ ∈ D.aPlaces)
     (X : BoundedSSYT n₀ (D.sourceWeightDiagram τ)) (i : Fin n₀) :
     Multiset.count i (sourceWeightPlaceEquivSym hτ X : Multiset (Fin n₀)) = X.weight i := by
-  have hcol : (D.sourceWeightDiagram τ).colLen 0 ≤ 1 := by
-    rw [sourceWeightDiagram_eq_rect_of_mem_aPlaces hτ, YoungDiagram.colLen_rect]
-    split_ifs <;> omega
-  have hcast : ∀ {m₁ m₂ : ℕ} (h : m₁ = m₂) (u : Sym (Fin n₀) m₁),
-      Multiset.count i (Equiv.cast (congrArg (Sym (Fin n₀)) h) u : Multiset (Fin n₀)) =
-        Multiset.count i (u : Multiset (Fin n₀)) := by
-    rintro _ _ rfl _; rfl
-  simp only [sourceWeightPlaceEquivSym, Equiv.trans_apply]
-  rw [hcast (by rw [sourceWeightDiagram_eq_rect_of_mem_aPlaces hτ]; simp [YoungDiagram.card_rect]),
+  simp only [sourceWeightPlaceEquivSym, Equiv.trans_apply, Sym.coe_cast,
     BoundedSSYT.rowMultisetEquiv_apply_coe, ← Multiset.toFinsupp_apply,
-    BoundedSSYT.weight_eq_toFinsupp hcol]
+    BoundedSSYT.weight_eq_toFinsupp (colLen_sourceWeightDiagram_le_one_of_mem_aPlaces hτ)]
 
 omit [IsUltrametricDist F] [Fact p.Prime] [NormedAlgebra ℚ_[p] F] in
 /-- Splitting the source-weight tableaux into Frobenius exponents at `Q` (indexed by `t : ZMod N ≃
@@ -599,11 +484,8 @@ private theorem prod_Q_schurMatrix_eq_letterRep {l : HeightOneSpectrum (𝓞 E)}
             (ComplexEmbedding.conjugate (Φ.embedding (t s).val)))ᵀ)
         (monomial (Finsupp.equivFunOnFinite.symm fun i : Fin n₀ ↦ (J A).1.val (i, s)) 1)).coeff
         (Finsupp.equivFunOnFinite.symm fun i : Fin n₀ ↦ (J B).1.val (i, s)) := by
-    have hdiag := sourceWeightDiagram_eq_rect_of_mem_aPlaces (D := D) (ha s)
-    have hcol : (D.sourceWeightDiagram (t s).val).colLen 0 ≤ 1 := by
-      rw [hdiag, YoungDiagram.colLen_rect]; split_ifs <;> omega
-    have hcard : (D.sourceWeightDiagram (t s).val).card = x * D.b := by
-      rw [hdiag]; simp [YoungDiagram.card_rect]
+    have hcol := colLen_sourceWeightDiagram_le_one_of_mem_aPlaces (D := D) (ha s)
+    have hcard := card_sourceWeightDiagram_of_mem_aPlaces (D := D) (ha s)
     have hsmul := congrFun (congrFun (schurMatrix_smul (D.sourceWeightDiagram (t s).val)
       (if T.isEven s = true then (p : ℂ) else 1)
       ((γ.val : Matrix (Fin n₀) (Fin n₀) E).map
@@ -626,6 +508,19 @@ private theorem prod_Q_schurMatrix_eq_letterRep {l : HeightOneSpectrum (𝓞 E)}
     blockLetterRep_letterMatrix, blockLetterRep_letterMatrix,
     T.blockLetterRep_diagonal_depth (x * D.b) r (T.p : 𝒪)]
   simp only [Matrix.map_apply, transpose_apply, Subring.coe_subtype, J]
+
+omit [IsUltrametricDist F] [Fact p.Prime] [NormedAlgebra ℚ_[p] F] in
+private theorem pow_mul_prod_infinitePlace_eq {N : ℕ} [NeZero N]
+    {Q : InfinitePlace E → Prop} [DecidablePred Q] (t : ZMod N ≃ Subtype Q)
+    (isEven : ZMod N → Bool) {A_exp : ℕ}
+    (h_exp : A_exp = x * D.b * (Finset.univ.filter fun s : ZMod N ↦ isEven s = true).card)
+    (c : ℂ) (f : InfinitePlace E → ℂ) :
+    c ^ A_exp * ∏ τ : InfinitePlace E, f τ =
+      (∏ s : ZMod N, (if isEven s = true then c else 1) ^ (x * D.b) * f (t s).val) *
+        ∏ τ : {τ : InfinitePlace E // ¬Q τ}, f τ.val := by
+  rw [← Fintype.prod_subtype_mul_prod_subtype Q, ← t.prod_comp, h_exp, pow_mul',
+    ← Finset.prod_const, Finset.prod_filter, ← Finset.prod_pow, ← mul_assoc,
+    ← Finset.prod_mul_distrib]
 
 omit [NormedAlgebra ℚ_[p] F] in
 private theorem edgeHeckeBlock_eq_prod_schurMatrix {l : HeightOneSpectrum (𝓞 E)} {N r : ℕ}
@@ -666,9 +561,8 @@ private theorem edgeHeckeBlock_eq_prod_schurMatrix {l : HeightOneSpectrum (𝓞 
   rw [coe_prodSchurRep_apply]
   simp only [Pi.zero_apply, zpow_zero, Units.val_one, Finset.prod_const_one, one_smul,
     prodSchurMatrix_apply, GeneralLinearGroup.val_map_apply]
-  rw [← Fintype.prod_subtype_mul_prod_subtype Q, ← t.prod_comp, h_exp, pow_mul',
-    ← Finset.prod_const, Finset.prod_filter, ← Finset.prod_pow, ← mul_assoc,
-    ← Finset.prod_mul_distrib, prod_Q_schurMatrix_eq_letterRep T hTp t ha hι γ hW gW hhW A B]
+  rw [pow_mul_prod_infinitePlace_eq t T.isEven h_exp,
+    prod_Q_schurMatrix_eq_letterRep T hTp t ha hι γ hW gW hhW A B]
   have hnotQ_prod : (∏ τ : {τ : InfinitePlace E // ¬Q τ},
       schurMatrix (D.sourceWeightDiagram τ.val)
         ((γ.val : Matrix (Fin n₀) (Fin n₀) E).map
@@ -712,7 +606,7 @@ private theorem exists_edgeLift_localization {l : HeightOneSpectrum (𝓞 E)} (h
     have hstd := FramedHermitianSpace.proj_finiteRationalEmbedding (X₀) l
       ((X₀).splitEdgeRationalPart D.sourceLevel c hc hl_ne q tHat b')
     rw [FramedHermitianSpace.frame_standard] at hstd
-    simpa using hstd.symm
+    simpa only [Prod.snd_one, map_one, inv_one, one_mul, mul_one] using hstd.symm
   · congr 1
     · rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp_apply]
       exact congrArg (fun f ↦ GeneralLinearGroup.map f gW)
@@ -813,12 +707,9 @@ private theorem sourceScaledHeckeOperator_comp_eq_of_edgeBlock (h : D.IsMarked p
     c hc (h.conjPlace_ne hl) (irreducible_natCast_adicCompletionIntegers h hl)
     (show algebraMap (l.adicCompletionIntegers E) (l.adicCompletion E) p = π by simp [π])
     gHat hgHat (hcl q) (h.sphericalSubgroup_le_sourceLevel hl) (f F).property,
-    finsum_eq_sum_of_fintype, ← eP.sum_comp, ← htHat' q,
-    show (∑ b, (X₀).coefficientRep D.sourceWeightRep _ _).coords A =
-      ∑ b, ((X₀).coefficientRep D.sourceWeightRep _ _).coords A from by
-        simpa only [WeylCoord.toCoords_apply, Finset.sum_apply] using congrFun
-          (map_sum (WeylCoord.toCoords (fun _ ↦ n₀) D.sourceWeightDiagram) _ Finset.univ) A,
-    Finset.mul_sum, hcoord, EdgeCoordinates.edgeHeckeOperator_apply, finsum_eq_sum_of_fintype,
+    finsum_eq_sum_of_fintype, ← eP.sum_comp, ← htHat' q, WeylCoord.coords_sum, Finset.sum_apply,
+    Finset.mul_sum]
+  rw [hcoord, EdgeCoordinates.edgeHeckeOperator_apply, finsum_eq_sum_of_fintype,
     Finset.sum_apply, AddSubmonoidClass.coe_finsetSum]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [Φ.coords_coefficientRep_schurWeightRep_standard D.sourceWeightDiagram 0, Matrix.mulVec,
@@ -988,7 +879,7 @@ theorem IsMarked.exists_edgeCoordinates_sourceScaledHeckeOperator_comp_eq (h : D
       hcl gHat hgHat tHat (fun _ _ ↦ rfl) 𝓔 (fun _ _ ↦ rfl) fun q b A B ↦ by
         simpa only [EdgeCoordinates.edgeHeckeBlock_def, 𝓔] using
           edgeHeckeBlock_eq_prod_schurMatrix T (h.frobeniusCycle_p_eq hl T) t ha hι
-            (heckeScalingExponent_eq_mul_card_isEven h hl T hQ t hι) _ (hW (q, b)) (gW b)
+            (h.heckeScalingExponent_eq_mul_card_isEven hl T hQ t hι) _ (hW (q, b)) (gW b)
             (hhW_E (q, b)) (μ (q, b)) (hμ (q, b)) A B⟩
 
 /-- **Integrality of the scaled Hecke operator.** Under a matching Frobenius cycle `T` for a
