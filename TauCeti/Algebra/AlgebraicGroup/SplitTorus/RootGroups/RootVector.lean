@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 
 /-!
 # Root vectors of a system of root groups
@@ -18,6 +19,11 @@ and a root datum `P`. The *root vector* `X_i ∈ Lie G` is the image of the unit
 root space of the root `α_i`. Hence this root space lies in the Lie algebra of a closed subgroup
 exactly when `X_i` does.
 
+The relation between opposite root groups gives the adjoint action of `x_{-i}` on `X_i`, in terms of
+the coroot vector `H_i` (`TauCeti.SplitMaximalTorus.corootVector`) and of the root vector `X_{-i}`
+of the opposite root: `Ad(x_{-i}(b)) X_i = X_i - b H_i - b² X_{-i}`. For `b = 1` this
+expresses `H_i` through root vectors and one conjugate of a root vector.
+
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.RootGroups.rootVector`: the root vector `X_i`.
@@ -25,11 +31,13 @@ exactly when `X_i` does.
   in terms of `X_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.forall_mem_lieSubalgebra_iff`: the root space of `α_i` lies
   in the Lie algebra of a closed subgroup exactly when `X_i` does.
+* `TauCeti.SplitMaximalTorus.RootGroups.adDerivation_opposite_rootPoints_rootVector`: the adjoint
+  action of the opposite root group on `X_i`.
 
 ## References
 
-* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XXII, Théorème 1.1 and
-  Notations 1.3.
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XX, Théorème 2.1 (the relation
+  between opposite root groups), and Exposé XXII, Théorème 1.1 and Notations 1.3.
 -/
 
 public section
@@ -54,6 +62,42 @@ noncomputable def rootVector (i : ι) : Derivation R H (Bialgebra.CounitAlgebra 
 theorem rootVector_def (i : ι) :
     D.rootVector i = derivationComp (B := R) (D.rootHom i).hom (gaTangentLinearEquiv.symm 1) :=
   (rfl)
+
+/-- The root vector over an `R`-algebra `A` is the image of the unit tangent vector of `𝔾ₐ` over
+`A`. -/
+theorem mapValue_rootVector {A : Type*} [CommRing A] [Algebra R A] (i : ι) :
+    Derivation.mapValue (Algebra.ofId R A) (D.rootVector i) =
+      derivationComp (B := A) (D.rootHom i).hom (gaTangentLinearEquiv.symm 1) := by
+  rw [rootVector_def, mapValue_derivationComp_gaTangentLinearEquiv_symm_one]
+
+/-- **The adjoint action of the opposite root group on a root vector**:
+`Ad(x_{-i}(b)) X_i = X_i - b H_i - b² X_{-i}`, over every `R`-algebra `A` and for every `b ∈ A`. -/
+theorem adDerivation_opposite_rootPoints_rootVector {A : Type*} [CommRing A] [Algebra R A] (i : ι)
+    (b : A) :
+    Derivation.adDerivation A ((Bialgebra.CounitAlgebra.pointsMulEquiv R H A).symm
+        (D.rootPoints (P.reflectionPerm i i) (.ofAdd b)))
+        (Derivation.mapValue (Algebra.ofId R A) (D.rootVector i)) =
+      Derivation.mapValue (Algebra.ofId R A) (D.rootVector i) -
+        b • Derivation.mapValue (Algebra.ofId R A) (T.corootVector P i) -
+        b ^ 2 • Derivation.mapValue (Algebra.ofId R A) (D.rootVector (P.reflectionPerm i i)) := by
+  -- Over the dual numbers `x_i(ε) = 1 + ε X_i`, and `1 + ε b` is a unit.
+  have h := D.opposite_mul_rootPoints i (.inr 1 : DualNumber A) (.inl b) (dualNumberUnit b)
+    (by ext <;> simp)
+  have ha : (↑(dualNumberUnit b)⁻¹ * .inr 1 : DualNumber A) = .inr 1 := by
+    ext <;> simp
+  have hb : (↑(dualNumberUnit b)⁻¹ * .inl b : DualNumber A) = .inr (-b ^ 2) + .inl b := by
+    ext <;> simp [sq]
+  have hg : D.rootPoints (P.reflectionPerm i i) (.ofAdd (.inl b)) =
+      AlgHom.mapValue (TrivSqZeroExt.inlAlgHom R A A)
+        (D.rootPoints (P.reflectionPerm i i) (.ofAdd b)) := by
+    rw [mapValue_rootPoints, TrivSqZeroExt.inlAlgHom_apply]
+  rw [ha, hb, ofAdd_add, map_mul, rootPoints_inr, rootPoints_inr, ← map_inv, dualNumberUnit_inv,
+    T.corootPoints_dualNumberUnit, hg, one_smul, ← mapValue_rootVector, ← mapValue_rootVector,
+    WithConv.mapValue_inlAlgHom_mul_dualNumberPoint] at h
+  refine Derivation.dualNumberPoint_injective ?_
+  rw [← mul_assoc, mul_left_inj, ← Derivation.dualNumberPoint_add,
+    ← Derivation.dualNumberPoint_add] at h
+  rw [h, neg_smul, neg_smul, ← sub_eq_add_neg, ← sub_eq_add_neg]
 
 /-- If the root group `x_i` has values in the closed subgroup `B`, then `X_i ∈ Lie B`. -/
 theorem rootVector_mem_lieSubalgebra_of_forall_eq_zero {B : HopfIdeal R H} {i : ι}
