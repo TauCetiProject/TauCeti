@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.MooreBound
 public import TauCeti.Combinatorics.SimpleGraph.GeneralizedPolygon.Basic
-import TauCeti.Combinatorics.SimpleGraph.Girth
 
 /-!
 # Equality in the bipartite Moore bound
@@ -61,7 +60,7 @@ theorem isGeneralizedPolygon_of_card_le_bipartiteMooreBound (hdeg : ∀ v, k ≤
     rcases key hxy v with ⟨-, h⟩ | ⟨-, h⟩
     · exact hxy.reachable.trans (.of_dist_ne_zero (by omega))
     · exact .of_dist_ne_zero (by omega)⟩
-  have : Nontrivial V := ⟨x, _, hxy.ne⟩
+  have : Nontrivial V := hxy.nontrivial
   have hdist (u v : V) : G.dist u v ≤ m := by
     obtain ⟨w, huw⟩ := hconn.preconnected.exists_adj_of_nontrivial u
     rcases key huw v with h | h <;> omega
@@ -75,9 +74,8 @@ theorem isGeneralizedPolygon_of_card_le_bipartiteMooreBound (hdeg : ∀ v, k ≤
     omega
   · obtain ⟨u, v, huv⟩ := G.exists_dist_eq_diam
     refine le_antisymm (huv ▸ hdist u v) ?_
-    obtain ⟨y, hy⟩ := hconn.preconnected.exists_egirth_le_two_mul_dist_add_one hcyc x
-    have hy' : 2 * m ≤ 2 * G.dist x y + 1 := by rw [hg] at hy; exact_mod_cast hy
-    have := dist_le_diam htop (u := x) (v := y)
+    have h := girth_le_two_mul_diam_add_one htop
+    rw [(girth_eq_iff_of_not_isAcyclic hcyc).2 hg] at h
     omega
 
 end SimpleGraph
