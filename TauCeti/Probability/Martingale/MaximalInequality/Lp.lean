@@ -75,6 +75,8 @@ In `MeasureTheory.Martingale`:
   `lintegral_iSup_eNorm_rpow_le`, `eLpNorm_iSup_eNorm_le`, `memLp_toReal_iSup_eNorm`,
   `integral_toReal_iSup_eNorm_rpow_le`: Doob's `Lᵖ` maximal inequalities for Banach-valued
   martingales (`1 < p < ∞`).
+* `exists_memLp_forall_norm_le`: one `Lᵖ` random variable bounds the norm of the path up to time `T`
+  (`1 < p < ∞`).
 * `eLpNorm_iSup_eNorm_le_iSup`, `lintegral_iSup_eNorm_rpow_le_iSup`: the same for the supremum over
   all times, on a second-countable linear order.
 * `tendsto_eLpNorm_iSup_eNorm_sub`: terminal `Lᵖ` convergence implies `Lᵖ` running-supremum
@@ -701,6 +703,18 @@ theorem memLp_toReal_iSup_eNorm
   simp_rw [← ofReal_norm]
   exact hM.norm.memLp_toReal_iSup_ofReal (hcont.mono fun _ hω t ht ↦ (hω t ht).norm) hp hp_top
     hT.norm
+
+/-- **An `Lᵖ` bound on the path of a right-continuous martingale** (`1 < p < ∞`). If `M T ∈ Lᵖ`,
+then one `Lᵖ` random variable almost surely bounds `‖M t‖` for all times `t ≤ T` at once. -/
+theorem exists_memLp_forall_norm_le
+    (hM : Martingale M ℱ μ) {T : ι}
+    (hcont : ∀ᵐ ω ∂μ, ∀ t < T, ContinuousWithinAt (fun u ↦ M u ω) (Ioi t) t)
+    {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) (hT : MemLp (M T) p μ) :
+    ∃ g : Ω → ℝ, MemLp g p μ ∧ ∀ᵐ ω ∂μ, ∀ t ≤ T, ‖M t ω‖ ≤ g ω := by
+  refine ⟨_, hM.memLp_toReal_iSup_eNorm hcont hp hp_top hT, ?_⟩
+  filter_upwards [hM.ae_iSup_eNorm_lt_top hcont] with ω hω t ht
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hω.ne (le_iSup₂ (f := fun s (_ : s ≤ T) ↦ ‖M s ω‖ₑ) t ht)
 
 /-- **Doob's continuous-time `Lᵖ` maximal inequality for Banach-valued martingales (Bochner moment
 form).** Requires `MemLp` only at the terminal time `T`. -/

@@ -37,6 +37,8 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
   cosets of `L ∩ K` in `K` meet `J`.
 * `Subgroup.relIndex_eq_relIndex_of_subset_mul`: for subgroups `J ≤ K` with `K ⊆ J L`, all of them
   do, so `[K : L ∩ K] = [J : L ∩ J]`.
+* `Subgroup.subset_mul_of_relIndex_eq`: conversely, for subgroups `J ≤ K`, if
+  `[K : L ∩ K] = [J : L ∩ J]` is finite, then `K ⊆ J L`.
 * `Subgroup.exists_eq_mul_of_relIndex_conjAct_smul_eq_mul`: every element of `K` is a product
   `a * b` with `u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L` if the number of left cosets of `L` in `HuvL` is
   finite and is the product of the numbers of left cosets of `K` in `HuK` and of `L` in `KvL`.
@@ -193,6 +195,20 @@ theorem relIndex_eq_relIndex_of_subset_mul (hJK : J ≤ K) (h : (K : Set G) ⊆ 
     ⟨(quotientSubgroupOfEmbeddingOfLE L hJK).injective,
       quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul L hJK h⟩).symm
 
+/-- **A subgroup meeting every coset.** If `J ≤ K` and `[K : L ∩ K] = [J : L ∩ J]` is finite, then
+`K ⊆ J L`. -/
+@[to_additive /-- If `J ≤ K` and `[K : L ∩ K] = [J : L ∩ J]` is finite, then `K ⊆ J + L`. -/]
+theorem subset_mul_of_relIndex_eq [L.IsFiniteRelIndex K] (hJK : J ≤ K)
+    (h : L.relIndex K = L.relIndex J) : (K : Set G) ⊆ (J : Set G) * L := by
+  -- the cosets of `L ∩ J` in `J` inject into the equally many cosets of `L ∩ K` in `K`
+  have hsurj := ((quotientSubgroupOfEmbeddingOfLE L hJK).injective.bijective_of_nat_card_le
+    h.le).surjective
+  intro k hk
+  obtain ⟨c, hc⟩ := hsurj (QuotientGroup.mk ⟨k, hk⟩)
+  induction c using QuotientGroup.induction_on with | H j => ?_
+  rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf] at hc
+  exact ⟨j, j.property, (j : G)⁻¹ * k, by simpa using hc, mul_inv_cancel_left _ _⟩
+
 /-- If the number of left cosets of `L` in `HuvL` is finite and is the product of the numbers of
 left cosets of `K` in `HuK` and of `L` in `KvL`, then every element of `K` is a product `a * b` with
 `u a u⁻¹ ∈ H` and `v⁻¹ b v ∈ L`. -/
@@ -211,16 +227,15 @@ theorem exists_eq_mul_of_relIndex_conjAct_smul_eq_mul {H : Subgroup G} {u v : G}
     refine Nat.le_of_mul_le_mul_right ?_ (Nat.pos_of_ne_zero hu)
     rw [hL, relIndex_inf_mul_relIndex, mul_comm, ← h]
     exact relIndex_le_of_le_left inf_le_left (relIndex_inf_ne_zero h₀ hu)
-  have : L'.IsFiniteRelIndex K' := ⟨hL.trans_ne hv⟩
-  simp only [relIndex, index_eq_card] at hle
-  obtain ⟨q, hq⟩ := ((quotientSubgroupOfEmbeddingOfLE L'
-    (inf_le_left : K' ⊓ H ≤ K')).injective.bijective_of_nat_card_le hle).surjective
-      (QuotientGroup.mk ⟨u * c * u⁻¹, mem_conjAct_smul_iff.2 (by simpa [mul_assoc] using hc)⟩)
-  induction q using QuotientGroup.induction_on with | H x => ?_
-  rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf,
-    mem_conjAct_smul_iff] at hq
-  exact ⟨u⁻¹ * x * u, u⁻¹ * (x : G)⁻¹ * u * c, by simp [mul_assoc],
-    by simpa [mul_assoc] using x.property.2, by simpa [mul_assoc] using hq⟩
+  have hK' : L'.relIndex K' ≠ 0 := hL.trans_ne hv
+  have : L'.IsFiniteRelIndex K' := ⟨hK'⟩
+  obtain ⟨x, hx, y, hy, hxy⟩ := subset_mul_of_relIndex_eq (inf_le_left : K' ⊓ H ≤ K')
+    (hle.antisymm (relIndex_le_of_le_right inf_le_left hK'))
+    (show u * c * u⁻¹ ∈ K' from mem_conjAct_smul_iff.2 (by simpa [mul_assoc] using hc))
+  obtain rfl : y = x⁻¹ * (u * c * u⁻¹) := eq_inv_mul_of_mul_eq hxy
+  rw [SetLike.mem_coe, mem_conjAct_smul_iff] at hy
+  exact ⟨u⁻¹ * x * u, u⁻¹ * x⁻¹ * u * c, by simp [mul_assoc],
+    by simpa [mul_assoc] using hx.2, by simpa [mul_assoc] using hy⟩
 
 end Subgroup
 
