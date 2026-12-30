@@ -43,7 +43,8 @@ section CommSemiring
 variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 
 /-- If a positive integer `p` vanishes in a nontrivial semiring `R`, then every series over an
-`R`-algebra satisfies the equation `f⁽ᵖ⁾ = 0`, of order `p`, with coefficients in `R[X]`. -/
+`R`-algebra satisfies a linear differential equation of order `p` over `R[X]`. For the identity
+`f⁽ᵖ⁾ = 0`, see `PowerSeries.iterate_derivative_eq_zero_of_natCast_eq_zero`. -/
 theorem exists_equation_of_natCast_eq_zero [Nontrivial R] {p : ℕ} (hp : p ≠ 0)
     (hpR : (p : R) = 0) (f : A⟦X⟧) :
     ∃ c : Fin (p + 1) → R[X], c (Fin.last p) ≠ 0 ∧ ∑ i, c i • (d⁄dX)^[i] f = 0 := by

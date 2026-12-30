@@ -97,8 +97,7 @@ theorem binomial_localLimit {p : I} (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) <
     simpa [X, Function.comp_def] using (hasLaw_natCast_bernoulliMeasure p).comp
       (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)) 0).hasLaw
   have hmem : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P :=
-    hreal.memLp ((memLp_two_iff_integrable_sq aestronglyMeasurable_id).2
-      (integrable_bernoulliMeasure _ _ _ _))
+    hreal.memLp_comp_bernoulliMeasure id 2
   intro ε hε
   filter_upwards [localLimit_lattice_of_memLp X hindep hident hspan hmem ε hε] with n hn k
   have h := hn k

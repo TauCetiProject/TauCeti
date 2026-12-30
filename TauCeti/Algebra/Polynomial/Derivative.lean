@@ -130,26 +130,29 @@ namespace Polynomial
 
 open Set
 
-variable {R : Type*} [CommRing R] [IsDomain R]
-
-/-- If no positive integer up to the degree of an annihilating polynomial vanishes in
-the coefficient domain, the root is simple for some annihilating polynomial of no larger degree. -/
-theorem exists_aeval_eq_zero_and_aeval_derivative_ne_zero {A : Type*} [Semiring A] [Algebra R A]
+/-- Suppose the coefficient map is injective and a nonzero polynomial `P` annihilates `x`.
+If multiplication by each positive integer up to `P.natDegree` is injective on `R`, then
+`x` is a simple root of some polynomial of no larger degree. -/
+theorem exists_aeval_eq_zero_and_aeval_derivative_ne_zero {R A : Type*}
+    [CommSemiring R] [Semiring A] [Algebra R A]
     {P : R[X]} {x : A} (hP : P ≠ 0) (hx : aeval x P = 0)
     (hinj : Function.Injective (algebraMap R A))
-    (hchar : ∀ n : ℕ, n ≠ 0 → n ≤ P.natDegree → (n : R) ≠ 0) :
+    (hchar : ∀ n : ℕ, n ≠ 0 → n ≤ P.natDegree → IsSMulRegular R n) :
     ∃ Q : R[X], Q.natDegree ≤ P.natDegree ∧ aeval x Q = 0 ∧ aeval x (derivative Q) ≠ 0 := by
+  have : Nontrivial R := Polynomial.nontrivial_iff.mp ⟨⟨P, 0, hP⟩⟩
   obtain ⟨Q, hmin⟩ := exists_minimalFor_of_wellFoundedLT
     (fun q : R[X] ↦ q ≠ 0 ∧ aeval x q = 0) natDegree ⟨P, hP, hx⟩
   obtain ⟨hQ, hQx⟩ := hmin.1
   have hle := hmin.le (j := P) ⟨hP, hx⟩
-  have hn := (natDegree_pos_of_aeval_root hQ hQx fun _ h ↦ hinj (by rw [h, map_zero])).ne'
-  have hreg : IsSMulRegular R Q.natDegree :=
-    isRegular_natCast.mp (IsRegular.of_ne_zero (hchar _ hn hle))
+  have hn := (natDegree_pos_of_eval₂_root hQ (algebraMap R A) (z := x) hQx
+    fun _ h ↦ hinj (by rw [h, map_zero])).ne'
+  have hreg := hchar _ hn hle
   have hder : derivative Q ≠ 0 := by
     intro h
     simpa [h] using degree_derivative_of_isSMulRegular hreg
   exact ⟨Q, hle, hQx, fun h ↦ (natDegree_derivative_lt hn).not_ge (hmin.le ⟨hder, h⟩)⟩
+
+variable {R : Type*} [CommRing R] [IsDomain R]
 
 /-- The roots of the nonzero derivatives of `p`, of every order, form a finite set. -/
 theorem finite_setOfPred_isRoot_iterate_derivative (p : R[X]) :

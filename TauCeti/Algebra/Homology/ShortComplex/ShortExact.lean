@@ -65,6 +65,9 @@ simultaneously.
 * `CategoryTheory.ShortComplex.ShortExact.of_isColimit_cokernelCofork`: the cokernel of a morphism
   of short exact sequences whose third component is a monomorphism is short exact; the source
   only needs to be exact with an epimorphic second map.
+* `CategoryTheory.ShortComplex.ShortExact.of_isLimit_kernelFork`: dually, the kernel of a morphism
+  of short exact sequences whose first component is an epimorphism is short exact; the target only
+  needs to be exact with a monomorphic first map.
 * `CategoryTheory.Functor.cokernelMapFToMapX₃`: for a functor `G` and a short complex
   `X ⟶ I ⟶ Q`, the morphism `coker (G X ⟶ G I) ⟶ G Q`, with
   `CategoryTheory.Functor.shortExact_cokernelMapFToMapX₃` the short exactness of
@@ -432,6 +435,32 @@ lemma ShortExact.of_isColimit_cokernelCofork {L₁ L₂ L₃ : ShortComplex C} (
       mono_L₂_f := h₂.mono_f }
   have hδ : S.δ = 0 := (KernelFork.IsLimit.isZero_of_mono S.h₀τ₃).eq_of_src _ _
   exact ShortExact.mk' S.L₃_exact (S.L₂'_exact.mono_g hδ) S.epi_L₃_g
+
+/-- **The kernel of a morphism from a short exact sequence.** Let `v : L₁ ⟶ L₂` be a morphism from a
+short exact sequence `L₁` to an exact sequence `L₂` whose first map is a monomorphism, and suppose
+that the first component of `v` is an epimorphism. Then the kernel `L₀` of `v`, computed
+componentwise, is short exact. This is the snake lemma in the case where the cokernel of the first
+component, and hence the connecting morphism, vanishes. -/
+lemma ShortExact.of_isLimit_kernelFork {L₀ L₁ L₂ : ShortComplex C} (h₁ : L₁.ShortExact)
+    (h₂ : L₂.Exact) [Mono L₂.f] (v : L₁ ⟶ L₂) [Epi v.τ₁] (i : L₀ ⟶ L₁) (w : i ≫ v = 0)
+    (hi : IsLimit (KernelFork.ofι i w)) : L₀.ShortExact := by
+  have := h₁.mono_f
+  let S : SnakeInput C :=
+    { L₀ := L₀
+      L₁ := L₁
+      L₂ := L₂
+      L₃ := cokernel v
+      v₀₁ := i
+      v₁₂ := v
+      v₂₃ := cokernel.π v
+      h₀ := hi
+      h₃ := cokernelIsCokernel v
+      L₁_exact := h₁.exact
+      epi_L₁_g := h₁.epi_g
+      L₂_exact := h₂
+      mono_L₂_f := inferInstance }
+  have hδ : S.δ = 0 := (CokernelCofork.IsColimit.isZero_of_epi S.h₃τ₁).eq_of_tgt _ _
+  exact ShortExact.mk' S.L₀_exact S.mono_L₀_f (S.L₁'_exact.epi_f hδ)
 
 /-- An exact sequence `A₁ ⟶ X₂ ⟶ A₂` stays exact after precomposing its first map with an
 epimorphism `X₁ ⟶ A₁` and postcomposing its second map with a monomorphism `A₂ ⟶ X₃`. -/

@@ -30,6 +30,9 @@ least the eigenvalues.
 
 ## Main results
 
+* `TauCeti.CompactFormPair.tendsto_rayleighMinMax_of_hilbertBasis_of_tendsto_norm`: for a given
+  eigenbasis with eigenvalues `λ₀ ≤ λ₁ ≤ ⋯`, `rayleighMinMax Lᵢ k → λₖ` for every `k`. This does not
+  need `V` to be complete.
 * `TauCeti.CompactFormPair.tendsto_rayleighMinMax_of_tendsto_norm`:
   `rayleighMinMax Lᵢ k → rayleighMinMax ⊤ k` for every `k`.
 * `TauCeti.CompactFormPair.exists_pos_eventually_le_abs_rayleighMinMax_sub`: the Ritz values whose
@@ -47,7 +50,28 @@ namespace TauCeti
 namespace CompactFormPair
 
 variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedAddCommGroup H]
-  [InnerProductSpace ℝ H] [CompleteSpace V] [CompleteSpace H]
+  [InnerProductSpace ℝ H]
+
+/-- **Convergence of the Ritz values to the eigenvalues of a given eigenbasis.** Let `j u₀, j u₁, …`
+be a Hilbert basis of `H` formed by variational eigenvectors with eigenvalues `λ₀ ≤ λ₁ ≤ ⋯`. If the
+solution operators of solution maps `S i` on subspaces `L i` converge in norm to that of a solution
+map `S₀` on `V`, then `rayleighMinMax (L i) k → λₖ` for every `k`. The space `V` need not be
+complete. -/
+theorem tendsto_rayleighMinMax_of_hilbertBasis_of_tendsto_norm (P : CompactFormPair ℝ V H)
+    (b : HilbertBasis ℕ ℝ H) {u : ℕ → V} {lam : ℕ → ℝ} (hb : ∀ k, P.inclusion (u k) = b k)
+    (hlam : Monotone lam) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {ι : Type*} {l : Filter ι}
+    {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀) {S : ι → H →L[ℝ] V}
+    (hS : ∀ i, P.IsSolutionMap (L i) (S i))
+    (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) (k : ℕ) :
+    Tendsto (fun i ↦ P.rayleighMinMax (L i) k) l (𝓝 (lam k)) := by
+  -- `Sᵢ (λₘ j uₘ) ∈ Lᵢ` converges to `uₘ`, so the distance of `uₘ` to `Lᵢ` tends to zero.
+  refine tendsto_rayleighMinMax_of_tendsto_infDist b hb hlam heq fun m _ ↦ ?_
+  have hSu := P.tendsto_solutionMap_smul_inclusion_of_tendsto_norm hS₀ hS hconv (heq m)
+  exact squeeze_zero (fun _ ↦ infDist_nonneg)
+    (fun i ↦ infDist_le_dist_of_mem ((hS i).apply_mem (lam m • P.inclusion (u m))))
+    (by simpa [dist_comm] using tendsto_iff_dist_tendsto_zero.1 hSu)
+
+variable [CompleteSpace V] [CompleteSpace H]
 
 /-- **Convergence of the Ritz values under norm convergence.** For a real compact form pair on
 Hilbert spaces, a solution map `S₀` on `V` and solution maps `S i` on subspaces `L i` whose solution
@@ -65,18 +89,7 @@ theorem tendsto_rayleighMinMax_of_tendsto_norm
     rw [hi]
   obtain ⟨b, u, lam, hb, hmono, -, heq⟩ := P.exists_ordered_eigenbasis hH
   rw [← eigenvalue_eq_rayleighMinMax b hb hmono heq k]
-  -- Norm convergence of the solution operators gives convergence at each `f`.
-  have hT (f : H) : Tendsto (fun i ↦ P.inclusion (S i f)) l (𝓝 (P.inclusion (S₀ f))) :=
-    ((ContinuousLinearMap.apply ℝ H f).continuous.tendsto _).comp
-      (tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [norm_sub_rev] using hconv))
-  refine tendsto_rayleighMinMax_of_tendsto_infDist b hb hmono heq fun m _ ↦ ?_
-  -- `Sᵢ (λₘ j uₘ) ∈ Lᵢ` converges to `uₘ`.
-  have hSu := P.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace hS (heq m) (by
-    simpa only [hS₀.apply_smul_inclusion_of_mem_formEigenspace (heq m)] using
-      hT (lam m • P.inclusion (u m)))
-  exact squeeze_zero (fun _ ↦ infDist_nonneg)
-    (fun i ↦ infDist_le_dist_of_mem ((hS i).apply_mem (lam m • P.inclusion (u m))))
-    (by simpa [dist_comm] using tendsto_iff_dist_tendsto_zero.1 hSu)
+  exact P.tendsto_rayleighMinMax_of_hilbertBasis_of_tendsto_norm b hb hmono heq hS₀ hS hconv k
 
 /-- **Uniform separation of the Ritz values.** For a compact form pair on Hilbert spaces, let the
 solution operators on `L i` converge in norm to that of a solution map `S₀` on `V`,

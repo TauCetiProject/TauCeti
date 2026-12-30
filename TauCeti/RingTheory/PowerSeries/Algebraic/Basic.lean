@@ -279,7 +279,8 @@ theorem isAlgebraic_subst [IsDomain R] {g h : R⟦X⟧} (hg : IsAlgebraic R[X] g
 /-! ### Derivatives -/
 
 /-- Over a domain, if `P(X, f) = 0` and `P_Y(X, f) ≠ 0`, then the derivative `f'` has a nonzero
-`R[X]`-multiple in `R[X][f]`. -/
+`R[X]`-multiple in `R[X][f]`. The scalar is nonzero in `R[X]` but can act as zero if `R → K` is
+not injective. -/
 theorem exists_smul_derivative_mem_adjoin [IsDomain R] {K : Type*} [CommRing K] [IsDomain K]
     [Algebra R K] {f : K⟦X⟧} {P : R[X][X]}
     (hPf : Polynomial.aeval f P = 0) (hP' : Polynomial.aeval f (Polynomial.derivative P) ≠ 0) :

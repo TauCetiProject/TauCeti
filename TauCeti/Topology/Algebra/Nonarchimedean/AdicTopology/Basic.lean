@@ -32,6 +32,7 @@ series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
 
 ## Main results
 
+* `WithIdeal.isAdic` : the topology of a ring with a registered ideal is the adic one.
 * `IsAdic.comap` : an adic topology transports along an inducing ring equivalence, without
   separate assumptions that either ring has continuous operations.
 * `IsAdic.isOpen_pow` : in a ring whose topology is `I`-adic, every power of `I` is open.
@@ -92,6 +93,10 @@ no. 6.
 -/
 
 public section
+
+/-- The topology which `WithIdeal` puts on a ring is the adic topology of the registered ideal. -/
+theorem WithIdeal.isAdic (R : Type*) [CommRing R] [WithIdeal R] : IsAdic (WithIdeal.i : Ideal R) :=
+  rfl
 
 namespace IsAdic
 

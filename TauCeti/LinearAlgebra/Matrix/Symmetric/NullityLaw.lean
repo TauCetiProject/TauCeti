@@ -16,7 +16,7 @@ import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.QPochhammer.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.Symmetric.RankCount
@@ -157,13 +157,8 @@ theorem symmetricKernelLaw_eq_prod {r n : ℕ} (h : n ≤ r) :
   -- `∏_{i=1}^{m} (qⁱ - 1) = q ^ ((m + 1).choose 2) ∏_{i=1}^{m} (1 - q⁻ⁱ)`
   have hG (m : ℕ) : ∏ i ∈ range m, (q ^ (i + 1) - 1) =
       q ^ (m + 1).choose 2 * ∏ i ∈ range m, (1 - q⁻¹ ^ (i + 1)) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [prod_range_succ, prod_range_succ, ih, Nat.choose_succ_succ (m + 1), Nat.choose_one_right,
-        pow_add, inv_pow]
-      field_simp
-      ring
+    rw [prod_pow_succ_sub_one_eq hq₀, qPochhammer_self, Nat.choose_succ_succ m 1,
+      Nat.choose_one_right, add_comm m (m.choose 2)]
   -- the factors `q ^ (r - i) - 1` for `i < r - n` complete `∏_{i=1}^{n} (qⁱ - 1)` to
   -- `∏_{i=1}^{r} (qⁱ - 1)`
   have hrefl : (∏ i ∈ range (r - n), (q ^ (r - i) - 1)) * ∏ i ∈ range n, (q ^ (i + 1) - 1) =

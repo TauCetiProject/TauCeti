@@ -86,7 +86,7 @@ variable {R K : Type*} [CommRing R] [CommRing K] [IsDomain K] [Algebra R K]
 
 /-- Over a domain, if `P(X, f) = 0` and `P_Y(X, f) ≠ 0`, then every derivative of `f` has a nonzero
 `R[X]`-multiple in the `R[X]`-span of `1, f, …, f ^ (d - 1)`, where `d` is the degree of `P` in
-`Y`. -/
+`Y`. A nonzero scalar in `R[X]` can act as zero when `R → K` is not injective. -/
 theorem exists_smul_iterate_derivative_mem_span_pow [IsDomain R] {f : K⟦X⟧} {P : R[X][X]}
     (hPf : Polynomial.aeval f P = 0) (hP' : Polynomial.aeval f (Polynomial.derivative P) ≠ 0)
     (m : ℕ) :
@@ -103,7 +103,8 @@ theorem exists_smul_iterate_derivative_mem_span_pow [IsDomain R] {f : K⟦X⟧} 
 /-- **The order of an algebraic series.** If `R` is a commutative ring, `K` a domain that is an
 `R`-algebra, and `f ∈ K⟦X⟧` is a root of a nonzero `P ∈ R[X][Y]`, then `f` satisfies a linear
 differential equation `∑ i ≤ n, cᵢ f⁽ⁱ⁾ = 0` with `cᵢ ∈ R[X]`, `cₙ ≠ 0` and `n` at most the degree
-of `P` in `Y`. No hypothesis on the characteristic is needed. -/
+of `P` in `Y`. If `R → K` is not injective, a nonzero constant in the kernel gives a trivial
+equation of order zero. -/
 theorem exists_equation_le_natDegree {f : K⟦X⟧} {P : R[X][X]} (hP : P ≠ 0)
     (hPf : Polynomial.aeval f P = 0) :
     ∃ n ≤ P.natDegree, ∃ c : Fin (n + 1) → R[X], c (Fin.last n) ≠ 0 ∧
@@ -128,6 +129,8 @@ theorem exists_equation_le_natDegree {f : K⟦X⟧} {P : R[X][X]} (hP : P ≠ 0)
     exact Polynomial.coe_injective R (map_injective _ hinj h)
   obtain ⟨P₀, hle, hP₀f, hP₀'⟩ := Polynomial.exists_aeval_eq_zero_and_aeval_derivative_ne_zero
     hP hPf hinjX (fun n hn hle ↦ by
+      apply isRegular_natCast.mp
+      apply IsRegular.of_ne_zero
       rw [← map_natCast Polynomial.C]
       exact Polynomial.C_ne_zero.mpr (hchar n hn hle))
   -- Nonzero multiples of all derivatives lie in the span of the `d` powers `f ^ i`, `i < d`.
