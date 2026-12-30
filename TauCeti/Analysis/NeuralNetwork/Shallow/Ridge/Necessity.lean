@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.RidgeFunction
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 public import Mathlib.Analysis.Distribution.TestFunction
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.MvPolynomial.Homogeneous.Vanishing
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
@@ -16,7 +15,6 @@ import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import TauCeti.Analysis.Distribution.TestFunction.IntegrationByParts
 import TauCeti.MeasureTheory.Integral.ClosureOnCompacts
-import TauCeti.RingTheory.MvPolynomial.JetPairing.LineRestriction
 import TauCeti.RingTheory.MvPolynomial.Polarization
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
 
@@ -36,17 +34,17 @@ supported smooth function `ψ = ∑ k, c k • ∂_{b k}^m φ` is orthogonal to 
 `s (⟪a, x⟫)` with `a ∈ Ω`: integrating by parts `m` times turns its integral against `ψ` into
 `(-1)^m Q(a) ∫ s^(m) (⟪a, x⟫) φ(x) dx = 0`. By the Weierstrass theorem `ψ` is then orthogonal to
 every ridge function with direction in `Ω`, and hence to their uniform limits on compact sets. But
-`∫ Q ψ = (-1)^m m! (∑ j, c j * Q (b j)) ∫ φ`, and `m! ∑ j, c j * Q (b j)` is the jet pairing of `q`
-with itself, which is positive; so `Q` is not such a limit. The analytic part holds in every real
+`∫ ⟪w, x⟫^m ψ(x) dx = (-1)^m m! Q(w) ∫ φ`, so a point where `Q(w) ≠ 0` gives a power
+outside the closure. The analytic part holds in every real
 inner product space, after restriction to the finite-dimensional span of the `b k`.
 
 ## Main results
 
-* `MeasureTheory.Integrable.integral_mul_eq_zero_of_mem_closureOnCompacts_ridgeSpan`:
+* `MeasureTheory.Integrable.integral_smul_eq_zero_of_mem_closureOnCompacts_ridgeSpan`:
   a compactly supported weight orthogonal to the ridge polynomials with directions in `Ω`
   is orthogonal to every function approximated by `ridgeSpan Ω` on compact sets.
 * `TauCeti.not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow`: if the form
-  `Q = ∑ k, c k * ⟪b k, ·⟫ ^ m` vanishes on `Ω` and `∑ j, c j * Q (b j) ≠ 0`, then `ridgeSpan Ω` is
+  `Q = ∑ k, c k * ⟪b k, ·⟫ ^ m` vanishes on `Ω` and is nonzero somewhere, then `ridgeSpan Ω` is
   not dense on compact sets.
 * `OrthonormalBasis.noHomogeneousVanishingOn_of_denseOnCompacts_ridgeSpan`: if `ridgeSpan Ω` is
   dense on compact sets, then `NoHomogeneousVanishingOn u Ω` (necessity in the theorem of
@@ -72,41 +70,41 @@ section Seminormed
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- Let `ψ` be integrable with compact support. If `∫ s(⟪a, x⟫) ψ(x) dμ = 0` for every real
-polynomial `s` and every `a ∈ Ω`, then `∫ f ψ dμ = 0` for every `f` approximated by `ridgeSpan Ω`
+/-- Let `ψ` be integrable with compact support. If `∫ s(⟪a, x⟫) • ψ(x) dμ = 0` for every real
+polynomial `s` and every `a ∈ Ω`, then `∫ f • ψ dμ = 0` for every `f` approximated by `ridgeSpan Ω`
 uniformly on compact sets. -/
-theorem _root_.MeasureTheory.Integrable.integral_mul_eq_zero_of_mem_closureOnCompacts_ridgeSpan
-    [MeasurableSpace E]
-    [OpensMeasurableSpace E] {μ : Measure E} {ψ : E → ℝ} (hψ : Integrable ψ μ)
+theorem _root_.MeasureTheory.Integrable.integral_smul_eq_zero_of_mem_closureOnCompacts_ridgeSpan
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace E]
+    [OpensMeasurableSpace E] {μ : Measure E} {ψ : E → F} (hψ : Integrable ψ μ)
     (hψc : HasCompactSupport ψ) {Ω : Set E}
-    (hs : ∀ a ∈ Ω, ∀ s : ℝ[X], ∫ x, s.eval ⟪a, x⟫ * ψ x ∂μ = 0) {f : E → ℝ}
-    (hf : f ∈ closureOnCompacts (ridgeSpan Ω : Set (E → ℝ))) : ∫ x, f x * ψ x ∂μ = 0 := by
-  have hint {k : E → ℝ} (hk : Continuous k) : Integrable (fun x => k x * ψ x) μ :=
+    (hs : ∀ a ∈ Ω, ∀ s : ℝ[X], ∫ x, s.eval ⟪a, x⟫ • ψ x ∂μ = 0) {f : E → ℝ}
+    (hf : f ∈ closureOnCompacts (ridgeSpan Ω : Set (E → ℝ))) : ∫ x, f x • ψ x ∂μ = 0 := by
+  have hint {k : E → ℝ} (hk : Continuous k) : Integrable (fun x => k x • ψ x) μ :=
     (integrableOn_iff_integrable_of_support_subset
-      ((Function.support_mul_subset_right _ _).trans (subset_tsupport ψ))).mp
-      (hψ.integrableOn.continuousOn_mul_of_subset hk.continuousOn hψc
+      ((Function.support_smul_subset_right _ _).trans (subset_tsupport ψ))).mp
+      (hψ.integrableOn.continuousOn_smul_of_subset hk.continuousOn hψc
         (isClosed_tsupport ψ).measurableSet subset_rfl)
-  -- the continuous functions `g` with `∫ g ψ = 0`, a submodule containing `ridgeSpan Ω`
+  -- the continuous functions `g` with `∫ g • ψ = 0`, a submodule containing `ridgeSpan Ω`
   let A : Submodule ℝ (E → ℝ) :=
-    { carrier := {g | Continuous g ∧ ∫ x, g x * ψ x ∂μ = 0}
+    { carrier := {g | Continuous g ∧ ∫ x, g x • ψ x ∂μ = 0}
       add_mem' := fun {g h} hg hh => ⟨hg.1.add hh.1, by
-        simp only [Pi.add_apply, add_mul]
+        simp only [Pi.add_apply, add_smul]
         rw [integral_add (hint hg.1) (hint hh.1), hg.2, hh.2, add_zero]⟩
       zero_mem' := ⟨continuous_const, by simp⟩
       smul_mem' := fun r g hg => ⟨hg.1.const_smul r, by
-        simp only [Pi.smul_apply, smul_eq_mul, mul_assoc]
-        rw [integral_const_mul, hg.2, mul_zero]⟩ }
+        simp only [Pi.smul_apply, smul_eq_mul, mul_smul]
+        rw [integral_smul, hg.2, smul_zero]⟩ }
   have hA : ridgeSpan Ω ≤ A := by
     refine ridgeSpan_le_iff.mpr fun a ha h hh => ⟨by fun_prop, ?_⟩
     -- Weierstrass: `h ∘ ⟪a, ·⟫` is a uniform limit of ridge polynomials on compact sets
-    refine hψ.integral_mul_eq_zero_of_mem_closureOnCompacts hψc
+    refine hψ.integral_smul_eq_zero_of_mem_closureOnCompacts hψc
       (S := Set.range fun s : ℝ[X] => fun x => s.eval ⟪a, x⟫) ?_ ?_
     · rintro _ ⟨s, rfl⟩
       exact ⟨hint (by fun_prop), hs a ha s⟩
     · exact comp_mem_closureOnCompacts (e := fun x => ⟪a, x⟫) (by fun_prop)
         (by rintro _ ⟨s, rfl⟩; exact ⟨s, rfl⟩)
         (denseOnCompacts_polynomial_eval.mem_closureOnCompacts hh)
-  exact hψ.integral_mul_eq_zero_of_mem_closureOnCompacts (S := (A : Set (E → ℝ))) hψc
+  exact hψ.integral_smul_eq_zero_of_mem_closureOnCompacts (S := (A : Set (E → ℝ))) hψc
     (fun g (hg : Continuous g ∧ _) => ⟨hint hg.1, hg.2⟩)
     (closureOnCompacts_mono (fun g hg => hA hg) hf)
 
@@ -114,14 +112,12 @@ end Seminormed
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- The finite-dimensional case of `not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow`, where an
-additive Haar measure and smooth bump functions are available. -/
-private theorem not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow_of_finiteDimensional
+/-- Test a single power against the differentiated bump in finite dimension. -/
+private theorem sum_mul_inner_pow_eq_zero_of_mem_closureOnCompacts_ridgeSpan_of_finiteDimensional
     [FiniteDimensional ℝ E] {κ : Type*} [Fintype κ] (c : κ → ℝ) (b : κ → E) (m : ℕ) {Ω : Set E}
     (hΩ : ∀ a ∈ Ω, ∑ k, c k * ⟪b k, a⟫ ^ m = 0)
-    (hQ : ∑ j, c j * ∑ k, c k * ⟪b k, b j⟫ ^ m ≠ 0) :
-    ¬ DenseOnCompacts (ridgeSpan Ω : Set (E → ℝ)) := by
-  intro hdense
+    {w : E} (hw : (fun x => ⟪w, x⟫ ^ m) ∈ closureOnCompacts (ridgeSpan Ω : Set (E → ℝ))) :
+    ∑ k, c k * ⟪b k, w⟫ ^ m = 0 := by
   borelize E
   set μ : Measure E := Measure.addHaar
   -- a smooth bump `φ`, and `ψ = ∑ k, c k • ∂_{b k}^m φ`
@@ -145,51 +141,31 @@ private theorem not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow_of_finiteDime
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [real_inner_comm, neg_pow]
     ring
-  refine hQ ?_
   have hφ : 0 < ∫ x, φ x ∂μ := f.integral_pos
-  have hzero := Integrable.integral_mul_eq_zero_of_mem_closureOnCompacts_ridgeSpan (μ := μ)
+  have hzero := Integrable.integral_smul_eq_zero_of_mem_closureOnCompacts_ridgeSpan (μ := μ)
     (ψ.continuous.integrable_of_hasCompactSupport ψ.hasCompactSupport) ψ.hasCompactSupport
     (fun a ha s => by
+      simp only [smul_eq_mul]
       rw [key (h := fun t => s.eval t) (by simpa using Polynomial.contDiff_aeval (𝕜 := ℝ) s m),
         hΩ a ha, mul_zero, zero_mul])
-    (hdense.mem_closureOnCompacts (f := fun x => ∑ j, c j * ⟪b j, x⟫ ^ m) (by fun_prop))
-  -- `∫ Q ψ dμ = (-1)^m m! (∑ j, c j * Q (b j)) ∫ φ dμ`
-  have h1 (j : κ) : ∫ x, ⟪b j, x⟫ ^ m * ψ x ∂μ =
-      (-1) ^ m * (∑ k, c k * ⟪b k, b j⟫ ^ m) * (m.factorial * ∫ x, φ x ∂μ) := by
-    simpa [Nat.descFactorial_self, integral_const_mul] using
-      key (h := (· ^ m)) (by fun_prop) (b j)
-  simp_rw [Finset.sum_mul, mul_assoc] at hzero
-  rw [integral_finsetSum _ fun j _ => (hint (by fun_prop) ψ).const_mul (c j)] at hzero
-  simp_rw [integral_const_mul, h1] at hzero
-  have hprod : (∑ j, c j * ∑ k, c k * ⟪b k, b j⟫ ^ m) *
-      ((-1) ^ m * (m.factorial * ∫ x, φ x ∂μ)) = 0 := by
-    rw [← hzero, Finset.sum_mul]
-    exact Finset.sum_congr rfl fun j _ => by ring
-  exact (mul_eq_zero.mp hprod).resolve_right
-    (mul_ne_zero (pow_ne_zero _ (by norm_num)) (mul_ne_zero (by positivity) hφ.ne'))
+    hw
+  simp only [smul_eq_mul] at hzero
+  have hpow := key (h := (· ^ m)) (by fun_prop) w
+  rw [hpow] at hzero
+  simpa [Nat.descFactorial_self, integral_const_mul, hφ.ne', Nat.factorial_ne_zero] using hzero
 
-/-- Let `Q x = ∑ k, c k * ⟪b k, x⟫ ^ m` be a form of degree `m` in finitely many linear forms on a
-real inner product space. If `Q` vanishes on `Ω` and `∑ j, c j * Q (b j) ≠ 0`, then the ridge
-functions with directions in `Ω` are not dense on compact sets. -/
-theorem not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow {κ : Type*} [Fintype κ] (c : κ → ℝ)
-    (b : κ → E) (m : ℕ) {Ω : Set E} (hΩ : ∀ a ∈ Ω, ∑ k, c k * ⟪b k, a⟫ ^ m = 0)
-    (hQ : ∑ j, c j * ∑ k, c k * ⟪b k, b j⟫ ^ m ≠ 0) :
-    ¬ DenseOnCompacts (ridgeSpan Ω : Set (E → ℝ)) := by
-  -- restrict to the finite-dimensional span `V` of the `b k`, with directions projected to `V`
-  intro hdense
+/-- If a form `Q x = ∑ k, c k * ⟪b k, x⟫ ^ m` vanishes on `Ω`, it also vanishes at any `w`
+whose associated power lies in the compact-convergence closure of `ridgeSpan Ω`. -/
+theorem sum_mul_inner_pow_eq_zero_of_mem_closureOnCompacts_ridgeSpan
+    {κ : Type*} [Fintype κ] (c : κ → ℝ) (b : κ → E) (m : ℕ) {Ω : Set E}
+    (hΩ : ∀ a ∈ Ω, ∑ k, c k * ⟪b k, a⟫ ^ m = 0)
+    {w : E} (hw : (fun x => ⟪w, x⟫ ^ m) ∈ closureOnCompacts (ridgeSpan Ω : Set (E → ℝ))) :
+    ∑ k, c k * ⟪b k, w⟫ ^ m = 0 := by
+  -- Restrict to the span of the `b k`, projecting both the directions and `w`.
   let V := Submodule.span ℝ (Set.range b)
   have : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (Set.finite_range b)
-  refine not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow_of_finiteDimensional (E := V) c
-    (fun k => ⟨b k, Submodule.subset_span ⟨k, rfl⟩⟩) m (Ω := V.orthogonalProjectionOnto '' Ω) ?_
-    (by simpa using hQ) ?_
-  · rintro _ ⟨a, ha, rfl⟩
-    simp only [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left]
-    exact hΩ a ha
-  · refine denseOnCompacts_iff.mpr fun K hK f hf ε hε => ?_
-    obtain ⟨g, hg, hfg⟩ := denseOnCompacts_iff.mp hdense (hK.image continuous_subtypeVal)
-      (f := f ∘ V.orthogonalProjectionOnto)
-      (hf.comp V.orthogonalProjectionOnto.continuous.continuousOn
-        (by rintro _ ⟨x, hx, rfl⟩; simpa using hx)) hε
+  have hrestrict : (fun x => ⟪V.orthogonalProjectionOnto w, x⟫ ^ m) ∈
+      closureOnCompacts (ridgeSpan (V.orthogonalProjectionOnto '' Ω) : Set (V → ℝ)) := by
     have hle : ridgeSpan Ω ≤ (ridgeSpan (V.orthogonalProjectionOnto '' Ω)).comap
         (LinearMap.funLeft ℝ ℝ (Subtype.val : V → E)) :=
       ridgeSpan_le_iff.mpr fun a ha h hh => Submodule.mem_comap.mpr <| by
@@ -197,7 +173,27 @@ theorem not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow {κ : Type*} [Fintype
           using 1
         ext x
         simp [LinearMap.funLeft_apply]
-    exact ⟨g ∘ Subtype.val, hle hg, fun x hx => by simpa using hfg x ⟨x, hx, rfl⟩⟩
+    simpa [Function.comp_def] using comp_mem_closureOnCompacts
+      (T := (ridgeSpan (V.orthogonalProjectionOnto '' Ω) : Set (V → ℝ)))
+      (continuous_subtypeVal (p := fun x => x ∈ V)) (fun _ hg => hle hg) hw
+  let B : κ → V := fun k => ⟨b k, Submodule.subset_span ⟨k, rfl⟩⟩
+  have hproj : ∀ a ∈ V.orthogonalProjectionOnto '' Ω, ∑ k, c k * ⟪B k, a⟫ ^ m = 0 := by
+    rintro _ ⟨a, ha, rfl⟩
+    simp only [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left]
+    exact hΩ a ha
+  simpa only [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left] using
+    sum_mul_inner_pow_eq_zero_of_mem_closureOnCompacts_ridgeSpan_of_finiteDimensional
+      c B m hproj hrestrict
+
+/-- A form vanishing on `Ω` but nonzero somewhere obstructs density of `ridgeSpan Ω`. -/
+theorem not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow {κ : Type*} [Fintype κ] (c : κ → ℝ)
+    (b : κ → E) (m : ℕ) {Ω : Set E} (hΩ : ∀ a ∈ Ω, ∑ k, c k * ⟪b k, a⟫ ^ m = 0)
+    (hQ : ∃ w, ∑ k, c k * ⟪b k, w⟫ ^ m ≠ 0) :
+    ¬ DenseOnCompacts (ridgeSpan Ω : Set (E → ℝ)) := by
+  obtain ⟨w, hw⟩ := hQ
+  intro hdense
+  exact hw (sum_mul_inner_pow_eq_zero_of_mem_closureOnCompacts_ridgeSpan c b m hΩ
+    (w := w) (hdense.mem_closureOnCompacts (by fun_prop)))
 
 /-- **Vostrecov–Kreines, necessity.** Let `u` be an orthonormal basis of `E`, indexed by a finite
 type. If the ridge functions with directions in `Ω` are dense on compact sets, then no nonzero
@@ -216,22 +212,16 @@ theorem _root_.OrthonormalBasis.noHomogeneousVanishingOn_of_denseOnCompacts_ridg
     exact (mem_homogeneousSubmodule m q).mpr hq
   obtain ⟨n, c, g, hcg⟩ := Submodule.mem_span_set'.mp hmem
   choose y _ hy using fun k => (g k).property
-  have hcoord (k : Fin n) : (fun i => ⟪u i, ∑ i, y k i • u i⟫) = y k :=
-    funext (u.orthonormal.inner_right_fintype (y k))
   have heval (x : E) : eval (fun i => ⟪u i, x⟫) q = ∑ k, c k * ⟪∑ i, y k i • u i, x⟫ ^ m := by
     simp [← hcg, ← hy, sum_inner, real_inner_smul_left]
   refine not_denseOnCompacts_ridgeSpan_of_sum_mul_inner_pow c (fun k => ∑ i, y k i • u i) m
     (fun a ha => (heval a).symm.trans (hΩ a ha)) ?_ h
-  -- `m! ∑ j, c j * q (y j)` is the jet pairing of `q` with itself, which is positive
-  simp_rw [← heval, hcoord]
-  have hjet : jetPairing q (q : MvPowerSeries ι ℝ) =
-      m.factorial * ∑ k, c k * eval (y k) q := by
-    nth_rewrite 1 [← hcg]
-    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, ← hy,
-      Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    simp_rw [smul_eq_C_mul, hq.jetPairing_linearForm_pow, smul_eq_mul]
-    ring
-  exact right_ne_zero_of_mul (hjet ▸ (jetPairing_self_pos hq0).ne')
+  by_contra! hzero
+  apply hq0
+  refine MvPolynomial.funext fun z => ?_
+  have hcoord : (fun i => ⟪u i, ∑ i, z i • u i⟫) = z :=
+    funext (u.orthonormal.inner_right_fintype z)
+  rw [← hcoord, heval]
+  exact hzero _
 
 end TauCeti
