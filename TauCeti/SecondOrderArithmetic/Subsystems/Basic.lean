@@ -520,6 +520,17 @@ theorem models_sigma0kCA_zero_of_models_delta0kCA {k : ℕ} (h : M ⊨ delta0kCA
 theorem models_sigma0kCA_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kCA 0 :=
   models_sigma0kCA_zero_of_models_delta0kCA (models_RCA0_iff.mp hM).2.2
 
+/-- Induction along a `Σ⁰ₖ` formula in a model of `Σ⁰ₖ` induction, for a predicate `P` on `N`
+that the formula defines with number parameters `ρ` and set parameters `σ`: if `P 0` holds and
+`P` is preserved by successor, then `P` holds everywhere. -/
+theorem induction_of_models_sigma0kInd {k : ℕ} (hI : M ⊨ sigma0kInd k) {n s : ℕ}
+    (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsSigma0 k) (ρ : Fin n → N)
+    (σ : Fin s → CodedSet M) {P : N → Prop} (hP : ∀ x, φ.Realize M (Fin.snoc ρ x) σ ↔ P x)
+    (h0 : P L2.zero) (hs : ∀ x, P x → P (L2.add x L2.one)) : ∀ x, P x := by
+  have h := (M.satisfies_indInstance φ).mp (models_sigma0kInd_iff.mp hI n s φ hφ) ρ σ
+  simp only [hP] at h
+  exact h h0 hs
+
 /-- Every model of `RCA₀` satisfies `Σ⁰₀` induction. -/
 theorem models_sigma0kInd_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kInd 0 :=
   (models_RCA0_iff.mp hM).2.1.mono (sigma0kInd_mono zero_le_one)
@@ -556,11 +567,14 @@ theorem satisfies_deltaCAInstance_of_satisfies_caInstance {n s : ℕ}
     M ⊨ deltaCAInstance φ ψ :=
   (M.satisfies_deltaCAInstance φ ψ).mpr fun ρ σ _ => (M.satisfies_caInstance φ).mp h ρ σ
 
+/-- `Σ⁰ₖ` comprehension implies `Δ⁰ₖ` comprehension, for every `k`. -/
+theorem models_delta0kCA_of_models_sigma0kCA {k : ℕ} (h : M ⊨ sigma0kCA k) : M ⊨ delta0kCA k :=
+  models_delta0kCA_iff.mpr fun n s φ ψ hφ _ =>
+    satisfies_deltaCAInstance_of_satisfies_caInstance ψ (models_sigma0kCA_iff.mp h n s φ hφ)
+
 /-- Arithmetical comprehension implies `Δ⁰ₖ` comprehension, for every `k`. -/
 theorem models_delta0kCA_of_models_arithCA (k : ℕ) (h : M ⊨ arithCA) : M ⊨ delta0kCA k :=
-  models_delta0kCA_iff.mpr fun n s φ ψ hφ _ =>
-    satisfies_deltaCAInstance_of_satisfies_caInstance ψ
-      (models_arithCA_iff.mp h n s φ hφ.isSetQF)
+  models_delta0kCA_of_models_sigma0kCA (h.mono (sigma0kCA_subset_arithCA k))
 
 /-- The comprehension instance of a formula `φ₀` implies the separation instance of `φ₀` and
 any `φ₁`: the set defined by `φ₀` separates. -/

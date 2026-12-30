@@ -10,9 +10,17 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 public import TauCeti.Geometry.Manifold.Orientation.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
+public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
-# Top forms on the complex frames of an oriented almost complex surface
+# Complex frames and orientation on almost complex surfaces
+
+A smooth almost complex structure is compatible with a surface orientation when every tangent
+basis of the form `(v, J v)` is positive. The predicate and subtype are
+`TauCeti.SmoothAlmostComplexStructure.IsOrientationCompatible` and
+`TauCeti.SmoothAlmostComplexStructure.OrientationCompatible`. The defining condition is
+`TauCeti.SmoothAlmostComplexStructure.isOrientationCompatible_iff`.
 
 Let `j` be an almost complex structure on a surface `C`, oriented at a point `c` so that every
 frame `(e, j e)` of the tangent plane is positive. Every nonzero `e` gives such a frame
@@ -54,6 +62,11 @@ is such a point, so the signed count `degreeAtRegularValue` of the fibre over `y
 cardinality (`TauCeti.degreeAtRegularValue_eq_ncard_of_isPseudoholomorphicAt`): a pseudoholomorphic
 map covers its regular values with no cancellation of signs.
 
+Taming forms see the same positivity. If `σ` tames `j` on the surface `C` and `Ω` tames `J`, a
+pseudoholomorphic map `u` with injective differential at `c` pulls `Ω` back to a positive multiple
+of `σ` at `c`: `u^* Ω` is positive on every pair of tangent vectors on which `σ` is positive
+(`TauCeti.SmoothTwoForm.Tames.eval₂_mfderiv_pos`).
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
@@ -71,9 +84,35 @@ namespace TauCeti
 
 namespace SmoothAlmostComplexStructure
 
-variable {E H C : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace C] [ChartedSpace H C]
-  [IsManifold I ∞ C] (j : SmoothAlmostComplexStructure I C) {o : Manifold.Orientation I C (Fin 2)}
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+
+section Compatibility
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+
+/-- Every `J`-adapted tangent basis has the given surface orientation. -/
+def IsOrientationCompatible (J : SmoothAlmostComplexStructure I M)
+    (o : Manifold.Orientation I M (Fin 2)) : Prop :=
+  ∀ x (b : Module.Basis (Fin 2) ℝ (TangentSpace I x)),
+    b 1 = J x (b 0) → b.orientation = o.orientationAt x
+
+/-- Compatibility with the orientation is equivalent to positivity of every `J`-adapted basis. -/
+theorem isOrientationCompatible_iff {J : SmoothAlmostComplexStructure I M}
+    {o : Manifold.Orientation I M (Fin 2)} :
+    J.IsOrientationCompatible o ↔
+      ∀ x (b : Module.Basis (Fin 2) ℝ (TangentSpace I x)),
+        b 1 = J x (b 0) → b.orientation = o.orientationAt x :=
+  Iff.rfl
+
+/-- The smooth almost complex structures compatible with the surface orientation `o`. -/
+abbrev OrientationCompatible (o : Manifold.Orientation I M (Fin 2)) :=
+  {J : SmoothAlmostComplexStructure I M // J.IsOrientationCompatible o}
+
+end Compatibility
+
+variable {C : Type*} [TopologicalSpace C] [ChartedSpace H C] [IsManifold I ∞ C]
+  (j : SmoothAlmostComplexStructure I C) {o : Manifold.Orientation I C (Fin 2)}
 
 omit [FiniteDimensional ℝ E] in
 /-- The complex frame `(e, j e)` of a nonzero tangent vector `e` of an almost complex surface `C`,
@@ -316,5 +355,41 @@ theorem degreeAtRegularValue_eq_ncard_of_isPseudoholomorphicAt
   exact hw (by simpa [h0] using he.symm)
 
 end Pseudoholomorphic
+
+/-! ### Taming forms on pseudoholomorphic immersions -/
+
+section Tames
+
+variable {E H X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X]
+  {ES HS S : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [TopologicalSpace HS]
+  {KS : ModelWithCorners ℝ ES HS} [TopologicalSpace S] [ChartedSpace HS S] [IsManifold KS ∞ S]
+
+/-- **Pseudoholomorphic immersions of surfaces are positive.** Let `σ` tame `j` on a surface `S`
+and `Ω` tame `J` on `X`, and let `u : S → X` be pseudoholomorphic with injective differential at
+`z`. Then `u^* Ω` is positive on every pair of tangent vectors at `z` on which `σ` is positive. -/
+theorem SmoothTwoForm.Tames.eval₂_mfderiv_pos {σ : SmoothTwoForm KS S}
+    {j : SmoothAlmostComplexStructure KS S} {Ω : SmoothTwoForm I X}
+    {J : SmoothAlmostComplexStructure I X} (hΩ : Ω.Tames J) (hσ : σ.Tames j)
+    (hS : finrank ℝ ES = 2) {u : S → X} {z : S} (hu : IsPseudoholomorphicAt j J u z)
+    (hinj : Function.Injective (mfderiv KS I u z)) {ξ ξ' : TangentSpace KS z}
+    (hξ : 0 < σ.eval₂ z ξ ξ') :
+    0 < Ω.eval₂ (u z) (mfderiv KS I u z ξ) (mfderiv KS I u z ξ') := by
+  have hσ' := tames_iff.1 hσ z
+  have hΩ' := tames_iff.1 hΩ (u z)
+  have hΩ₀ := hΩ.eval₂_nonneg (u z)
+  simp only [SmoothBundleForm.eval₂_apply] at hσ' hΩ' hΩ₀ hξ ⊢
+  -- `u^* Ω` is a nonnegative multiple of `σ` at `z`, and it is not zero.
+  obtain ⟨c, hc, hcσ⟩ := (σ.val z).exists_nonneg_apply_map_eq_mul hS (Ω.val (u z)) hσ' hΩ₀
+    (mfderiv KS I u z) hu.mfderiv_apply_commute
+  refine (mul_pos (hc.lt_of_ne' fun h0 ↦ ?_) hξ).trans_eq (hcσ ξ ξ').symm
+  have hξ0 : ξ ≠ 0 := by
+    rintro rfl
+    exact hξ.ne' ((σ.val z).map_coord_zero 0 rfl)
+  have h := hΩ' (mfderiv KS I u z ξ) ((map_ne_zero_iff _ hinj).2 hξ0)
+  exact h.ne' <| (congrArg (fun ζ ↦ Ω.val (u z) ![mfderiv KS I u z ξ, ζ])
+    (hu.mfderiv_apply_commute ξ).symm).trans ((hcσ ξ _).trans (by rw [h0, zero_mul]))
+
+end Tames
 
 end TauCeti

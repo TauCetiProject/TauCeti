@@ -10,6 +10,8 @@ public import Mathlib.Probability.CDF
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Orthogonal splitting of the standard Gaussian measure
@@ -40,6 +42,9 @@ identities turn a norm into an average of scalar moduli.
 * `Submodule.stdGaussian_preimage_orthogonalProjectionOnto`: for any `U ⊆ F`, the cylinder
   `U ⊕ Fᗮ`, the preimage of `U` under the orthogonal projection onto `F` (see
   `Submodule.preimage_orthogonalProjectionOnto_eq`), has Gaussian measure `γ_F(U)`.
+* `LinearIsometry.stdGaussian_preimage_adjoint`: more generally, for a linear isometric embedding
+  `ι : F → E` and any `S ⊆ F`, the preimage of `S` under the adjoint of `ι` has Gaussian measure
+  `γ_F(S)`.
 * `TauCeti.Probability.map_inner_stdGaussian`: the law of `⟪x, ν⟫` is `gaussianReal 0 ‖ν‖²`,
   and `gaussianReal 0 1` for a unit vector (`map_inner_stdGaussian_of_norm_eq_one`).
 * `TauCeti.Probability.stdGaussian_real`: the standard Gaussian on `ℝ` is `gaussianReal 0 1`.
@@ -131,6 +136,20 @@ theorem stdGaussian_preimage_orthogonalProjectionOnto (F : Submodule ℝ E) (U :
 
 end Submodule
 
+/-- **The Gaussian measure of a cylinder over an isometrically embedded set.** For a linear
+isometric embedding `ι : F → E` and any `S ⊆ F`, the preimage of `S` under the adjoint of `ι`, the
+cylinder `ι(S) ⊕ (range ι)ᗮ`, has standard Gaussian measure `γ_E(ι(S) ⊕ (range ι)ᗮ) = γ_F(S)`. -/
+@[simp]
+theorem LinearIsometry.stdGaussian_preimage_adjoint {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+    (ι : F →ₗᵢ[ℝ] E) (S : Set F) :
+    stdGaussian E (LinearMap.adjoint ι.toLinearMap ⁻¹' S) = stdGaussian F S := by
+  have he : MeasurableEmbedding ι.equivRange.symm :=
+    ι.equivRange.symm.toHomeomorph.measurableEmbedding
+  rw [ι.coe_adjoint_toLinearMap, Set.preimage_comp,
+    Submodule.stdGaussian_preimage_orthogonalProjectionOnto, ← he.map_apply,
+    stdGaussian_map]
+
 namespace TauCeti.Probability
 
 /-- Under the standard Gaussian, the coordinate `⟪x, ν⟫` along a vector `ν` has law
@@ -159,6 +178,18 @@ theorem map_inner_stdGaussian_of_norm_eq_one {ν : E} (hν : ‖ν‖ = 1) :
 the law of the coordinate along the unit vector `1`. -/
 theorem stdGaussian_real : stdGaussian ℝ = gaussianReal 0 1 := by
   simpa using map_inner_stdGaussian_of_norm_eq_one (E := ℝ) norm_one
+
+/-- A standard normal along a unit vector plus an independent standard Gaussian
+in its orthogonal complement is standard Gaussian. -/
+theorem map_smul_add_prod_stdGaussian {ν : E} (hν : ‖ν‖ = 1) :
+    ((gaussianReal 0 1).prod (stdGaussian (ℝ ∙ ν)ᗮ)).map
+      (fun p ↦ p.1 • ν + (p.2 : E)) = stdGaussian E := by
+  let e := LinearIsometryEquiv.toSpanUnitSingleton (𝕜 := ℝ) ν hν
+  have he := e.measurePreserving_stdGaussian.prod (MeasurePreserving.id (stdGaussian (ℝ ∙ ν)ᗮ))
+  have hadd : MeasurePreserving (fun p : (ℝ ∙ ν) × (ℝ ∙ ν)ᗮ ↦ (p.1 : E) + p.2)
+      ((stdGaussian (ℝ ∙ ν)).prod (stdGaussian (ℝ ∙ ν)ᗮ)) (stdGaussian E) :=
+    ⟨by fun_prop, Submodule.map_add_prod_stdGaussian _⟩
+  simpa [e, Function.comp_def, stdGaussian_real] using (hadd.comp he).map_eq
 
 /-- Scaling the standard Gaussian measure on `ℝ` by `c` gives the centered normal law of
 variance `c ^ 2`. -/

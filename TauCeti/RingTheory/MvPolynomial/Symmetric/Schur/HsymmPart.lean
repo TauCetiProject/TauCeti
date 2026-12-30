@@ -71,7 +71,7 @@ open MvPolynomial Finset
 
 namespace TauCeti
 
-open YoungDiagram (ofPartition card_ofPartition)
+open YoungDiagram (ofPartition card_ofPartition ofPartition_partition_zero)
 
 variable {R : Type*} [CommSemiring R]
 
@@ -115,16 +115,13 @@ private theorem prod_hsymm_eq_sum_card_smul (N : ℕ) :
   | 0, c, n, hc => by
     rw [Fin.sum_univ_zero] at hc
     subst hc
-    have hbot : ofPartition (default : Nat.Partition 0) = ⊥ :=
-      YoungDiagram.ext ((Finset.card_eq_zero.mp (card_ofPartition _)).trans
-        YoungDiagram.cells_bot.symm)
     have hcard : Nat.card {T : BoundedSSYT 0 (ofPartition (default : Nat.Partition 0)) //
         ⇑(BoundedSSYT.weight T) = c} = 1 := by
-      rw [hbot, Nat.card_eq_one_iff_unique]
+      rw [ofPartition_partition_zero, Nat.card_eq_one_iff_unique]
       exact ⟨⟨fun T T' => Subtype.ext (Subsingleton.elim _ _)⟩,
         ⟨⟨default, Subsingleton.elim _ _⟩⟩⟩
-    rw [Fin.prod_univ_zero, Fintype.sum_unique, hcard, hbot, diagramSchurPoly_bot, Nat.cast_one,
-      one_smul]
+    rw [Fin.prod_univ_zero, Fintype.sum_unique, hcard, ofPartition_partition_zero,
+      diagramSchurPoly_bot, Nat.cast_one, one_smul]
   | k + 1, c, n, hc => by
     rw [Fin.sum_univ_castSucc] at hc
     subst hc

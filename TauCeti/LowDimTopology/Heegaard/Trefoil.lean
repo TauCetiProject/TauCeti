@@ -61,16 +61,17 @@ multiples of the whole surface. Hence:
   of domains is not claimed to be the count of holomorphic disks.
 
 The relative gradings are determined only up to an overall shift. The Maslov gradings `0`, `-2`,
-`-1` and the Alexander gradings `1`, `-1`, `0` of `x₀`, `x₁`, `x₂` are integer lifts of them,
-a knot grading in the sense of `TauCeti.HeegaardRegionSystem.IsKnotGrading`
+`-1` and the Alexander gradings `1`, `-1`, `0` of `x₀`, `x₁`, `x₂` are integer lifts of them, a knot
+grading in the sense of `TauCeti.HeegaardRegionSystem.IsKnotGrading`
 (`TauCeti.HeegaardRegionSystem.isKnotGrading_trefoil`). Their graded Euler characteristic
 `∑ₓ (-1)^{M(x)} T^{A(x)}` is `T - 1 + T⁻¹`, the symmetrized Alexander polynomial of the trefoil
 (`TauCeti.HeegaardRegionSystem.gradedEulerChar_trefoil`); forgetting the Maslov parity would give
 `T + 1 + T⁻¹` instead. Since it is symmetric, these are the only Alexander gradings of a knot
 grading of this diagram with symmetric graded Euler characteristic
-(`TauCeti.HeegaardRegionSystem.eq_trefoilAlexanderGrading_of_isKnotGrading`). The identification
-of this symmetric normalization with the one by a Seifert surface, and of the Maslov normalization
-with the absolute grading of `HF̂(S³)`, is not formalized here.
+(`TauCeti.HeegaardRegionSystem.eq_trefoilAlexanderGrading_of_isKnotGrading`). The identification of
+this symmetric normalization with the one by a Seifert surface is not formalized here. The Maslov
+values are not the absolute ones: `x₁` represents the generator of `HF̂(S³)`, which has absolute
+grading `0`, so the absolute gradings are `2`, `0`, `1`. This is not formalized here.
 
 ## Main definitions
 
@@ -457,8 +458,9 @@ theorem exists_isDomainBetween_trefoil (x y : (trefoil b).Generator) :
   exact ⟨![0, (if a = 1 then 1 else 0) - (if c = 1 then 1 else 0),
     (if a = 0 then 1 else 0) - (if c = 0 then 1 else 0)], by simp⟩
 
-/-- The Maslov grading of the generators `x₀`, `x₁`, `x₂` of the doubly pointed trefoil
-diagram: `0`, `-2` and `-1`. -/
+/-- An integer lift of the relative Maslov grading of the generators `x₀`, `x₁`, `x₂` of the doubly
+pointed trefoil diagram: `0`, `-2` and `-1`. The lift is normalized by the value `0` at `x₀`; the
+absolute grading is larger by `2`. -/
 def trefoilMaslovGrading (x : (trefoil ![1, 2]).Generator) : ℤ :=
   ![0, -2, -1] ((trefoil ![1, 2]).point x 0)
 

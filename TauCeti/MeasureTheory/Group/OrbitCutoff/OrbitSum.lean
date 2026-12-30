@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
+import TauCeti.GroupTheory.GroupAction.Orbit.Stabilizer.Sum
 
 /-!
 # Unfolding sums over orbits
@@ -25,7 +26,10 @@ More generally, if `Y` is countable and `C ⊂ Y` is a block, in the sense that 
 `C` into `C` exactly when `γ` lies in a subgroup `S ⊂ Γ`, and `∑_{y ∈ D} ‖k_y‖` has finite integral
 over `Γ \ G`, or equivalently `∑_{y ∈ C} ‖k_y‖` has finite integral over `S \ G`, then the integral
 over `Γ \ G` of the sum over the union `D` of the translates of `C` is the integral over `S \ G` of
-the sum over `C` (`Subgroup.integral_tsum_block`).
+the sum over `C` (`Subgroup.integral_tsum_block`). For the action of `Γ` on the cosets of a
+subgroup `S ⊂ Γ`, this says that the integral over `Γ \ G` of `∑_{q ∈ Γ / S} F ((r q)⁻¹ x)`, for
+coset representatives `r q`, is the integral of `F` over `S \ G` when `F` is left `S`-invariant
+(`Subgroup.integral_tsum_quotient_eq_integral`).
 
 Integrals over `Γ \ G` are integrals against `Γ.cutoffMeasure μ`
 (`TauCeti/MeasureTheory/Group/OrbitCutoff/Basic.lean`).
@@ -40,6 +44,10 @@ The statements and proofs are adapted from grh-lean (https://github.com/lsernau/
 embedded group is adapted from `New.integral_tsum_orbit_of_lt_top_or_integrable` in the same file of
 leanprover-community/riemann-hypothesis (https://github.com/leanprover-community/riemann-hypothesis,
 commit `bc0e48a9c6`, Apache 2.0, descended from grh-lean).
+`Subgroup.integral_tsum_quotient_eq_integral` is adapted from
+`New.Grading.integral_tsum_ratBessel_quot` in `src/Lib/Weil/Periods/Unfolding.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), where the representatives are `Quotient.out`.
 -/
 
 public section
@@ -63,16 +71,15 @@ private theorem tsum_ite_smul_mem_eq (hS : S ≤ Γ) (hC : ∀ γ : Γ, ∀ y �
   split_ifs with hy
   · obtain ⟨γ₀, hγ₀⟩ := (hD y).1 hy
     -- `(γ γ₀) • y ∈ C` exactly when `γ ∈ S`
-    let b : G → ℝ≥0∞ := (S : Set G).indicator fun g ↦ β (g * (γ₀ * x))
+    have hmem (γ : Γ) : (γ * γ₀) • y ∈ C ↔ γ ∈ S.subgroupOf Γ := by
+      rw [mul_smul, hC _ _ hγ₀, Subgroup.mem_subgroupOf]
     calc ∑' γ : Γ, (if γ • y ∈ C then β (γ * x) else 0)
-      _ = ∑' γ : Γ, (if (γ * γ₀) • y ∈ C then β (↑(γ * γ₀) * x) else 0) :=
-          ((Equiv.mulRight γ₀).tsum_eq _).symm
-      _ = ∑' γ : Γ, b γ := by
-          refine tsum_congr fun γ ↦ ?_
-          simp [b, indicator, mul_smul, mul_assoc, hC _ _ hγ₀]
-      _ = ∑' g : G, b g :=
-          tsum_subtype_eq_of_support_subset fun g hg ↦ hS (support_indicator_subset hg)
-      _ = ∑' s : S, β (s * (γ₀ * x)) := (tsum_subtype (S : Set G) _).symm
+      _ = ∑' γ : Γ, C.indicator (fun _ ↦ β (γ * x)) (γ • y) := by simp only [indicator_apply]
+      _ = ∑' s : S.subgroupOf Γ, β (↑((s : Γ) * γ₀) * x) :=
+          TauCeti.MulAction.tsum_indicator_smul_eq_tsum_subgroup hmem fun _ γ ↦ β (γ * x)
+      _ = ∑' s : S, β (s * (γ₀ * x)) := by
+          rw [← (Subgroup.subgroupOfEquivOfLe hS).toEquiv.tsum_eq]
+          simp [mul_assoc]
       _ = 1 := hβ _
   · simp [not_exists.1 (mt (hD y).2 hy)]
 
@@ -224,6 +231,51 @@ theorem integral_tsum_orbit_eq_integral_stabilizer {k : Y → G → E} {y : Y} (
   simp only [C, h_univ, h_univ', tsum_fintype, Finset.univ_unique, default_coe_singleton,
     Finset.sum_singleton] at h_orbit h_int h_int' h_eq
   exact ⟨h_orbit, h_int, h_int', h_eq⟩
+
+/-- **Unfolding over cosets.** Let `S ⊂ Γ`, let `r` choose a representative of each coset of `S` in
+`Γ`, and let `F` be measurable and left `S`-invariant. If `∑_{q ∈ Γ/S} ‖F ((r q)⁻¹ x)‖` has finite
+integral over `Γ \ G`, or `F` is integrable over `S \ G`, then both hold,
+`∑_{q ∈ Γ/S} F ((r q)⁻¹ x)` is integrable over `Γ \ G`, and
+`∫_{Γ\G} ∑_{q ∈ Γ/S} F ((r q)⁻¹ x) = ∫_{S\G} F`. -/
+theorem integral_tsum_quotient_eq_integral (hS : S ≤ Γ) {r : Γ ⧸ S.subgroupOf Γ → Γ}
+    (hr : Function.RightInverse r QuotientGroup.mk) {F : G → E} (hF : Measurable F)
+    (hF_inv : ∀ s ∈ S, ∀ x, F (s * x) = F x)
+    (h_fin : ∫⁻ x, ∑' q : Γ ⧸ S.subgroupOf Γ, ‖F ((r q : G)⁻¹ * x)‖ₑ ∂Γ.cutoffMeasure μ < ∞ ∨
+      Integrable F (S.cutoffMeasure μ)) :
+    ∫⁻ x, ∑' q : Γ ⧸ S.subgroupOf Γ, ‖F ((r q : G)⁻¹ * x)‖ₑ ∂Γ.cutoffMeasure μ < ∞ ∧
+      Integrable (fun x ↦ ∑' q : Γ ⧸ S.subgroupOf Γ, F ((r q : G)⁻¹ * x)) (Γ.cutoffMeasure μ) ∧
+      Integrable F (S.cutoffMeasure μ) ∧
+      ∫ x, ∑' q : Γ ⧸ S.subgroupOf Γ, F ((r q : G)⁻¹ * x) ∂Γ.cutoffMeasure μ =
+        ∫ x, F x ∂S.cutoffMeasure μ := by
+  have : Countable Γ := countable_of_Lindelof_of_discrete
+  have : Countable (Γ ⧸ S.subgroupOf Γ) := Quotient.countable
+  let k (q : Γ ⧸ S.subgroupOf Γ) (x : G) : E := F ((r q : G)⁻¹ * x)
+  -- The term of a coset may be read at any representative.
+  have hk (γ : Γ) (x : G) : k γ x = F ((γ : G)⁻¹ * x) := by
+    have h : (r γ)⁻¹ * γ ∈ S.subgroupOf Γ := QuotientGroup.eq.1 (hr _)
+    simpa [k, mul_assoc] using hF_inv _ (mem_subgroupOf.1 h) ((γ : G)⁻¹ * x)
+  have hk_one : k (1 : Γ) = F := funext fun x ↦ by simp [hk]
+  have hk_inv (γ : Γ) (q : Γ ⧸ S.subgroupOf Γ) (x : G) : k (γ • q) (γ * x) = k q x := by
+    induction q using QuotientGroup.induction_on with | _ δ
+    rw [MulAction.Quotient.smul_coe, smul_eq_mul, hk, hk]
+    simp [mul_assoc]
+  -- The coset `S` is a block with group `S`, and its translates are all the cosets.
+  have hC (γ : Γ) : ∀ q ∈ ({((1 : Γ) : Γ ⧸ S.subgroupOf Γ)} : Set (Γ ⧸ S.subgroupOf Γ)),
+      γ • q ∈ ({((1 : Γ) : Γ ⧸ S.subgroupOf Γ)} : Set (Γ ⧸ S.subgroupOf Γ)) ↔ (γ : G) ∈ S := by
+    rintro _ rfl
+    simp [QuotientGroup.eq, mem_subgroupOf]
+  have hD (q : Γ ⧸ S.subgroupOf Γ) : q ∈ univ ↔
+      ∃ γ : Γ, γ • q ∈ ({((1 : Γ) : Γ ⧸ S.subgroupOf Γ)} : Set (Γ ⧸ S.subgroupOf Γ)) :=
+    ⟨fun _ ↦ exists_smul_eq Γ q _, fun _ ↦ mem_univ q⟩
+  have h_univ (x : G) := tsum_univ fun q ↦ k q x
+  have h_univ' (x : G) := tsum_univ fun q ↦ ‖k q x‖ₑ
+  have h := integral_tsum_block (μ := μ) hS hC hD (k := k)
+    (fun q ↦ hF.comp (measurable_const_mul _)) hk_inv
+  simp only [h_univ, h_univ', tsum_fintype, Finset.univ_unique, default_coe_singleton,
+    Finset.sum_singleton, hk_one] at h
+  obtain ⟨h₁, -, h₂, h₃, h₄⟩ :=
+    h (h_fin.imp_right fun h ↦ (hasFiniteIntegral_def _ _).1 h.hasFiniteIntegral)
+  exact ⟨h₁, h₂, h₃, h₄⟩
 
 end Subgroup
 

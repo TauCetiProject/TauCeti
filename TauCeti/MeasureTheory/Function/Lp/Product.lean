@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 public import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -31,6 +32,8 @@ product as an `Lp` vector with its almost-everywhere representative and additive
 the product of two indicator classes is the indicator class of the rectangle
 (`MeasureTheory.Lp.prodMul_indicatorConstLp`), and for finite measures the product of two
 constant classes is the constant class of the product (`MeasureTheory.Lp.prodMul_const`).
+Precomposition with a product of measure-preserving maps acts factor by factor
+(`MeasureTheory.Lp.compMeasurePreserving_prodMul`).
 The norm of `prodMul f g` is at most the product of the factor norms, with equality for
 multiplicative norms when `ν` is s-finite (`MeasureTheory.Lp.norm_prodMul`). If `ν` is s-finite and
 there are no zero divisors, the product vanishes exactly when a factor does
@@ -42,6 +45,10 @@ as a bounded bilinear map of norm at most one.
 
 When the factors commute almost everywhere, the conjugate of a product is the product of the
 conjugates (`MeasureTheory.Lp.star_prodMul_of_ae_commute` and `MeasureTheory.Lp.star_prodMul`).
+For `p = ∞`, where `Lᵖ` is a ring, `prodMul` is multiplicative in the pair of factors:
+`(F ⊗ G) (F' ⊗ G') = (F F') ⊗ (G G')` when `G` and `F'` commute almost everywhere
+(`MeasureTheory.Lp.prodMul_mul_prodMul_of_ae_commute` and `MeasureTheory.Lp.prodMul_mul_prodMul`),
+and `1 ⊗ 1 = 1` (`MeasureTheory.Lp.prodMul_one_one`).
 For s-finite `ν` and `ξ` and arbitrary `μ` and `η`, the product kernel
 `MeasureTheory.Lp.prodKernel K L`, the `Lᵖ` class on `(μ ⊗ ξ) ⊗ (ν ⊗ η)` represented by
 `((x, z), (y, w)) ↦ K (x, y) * L (z, w)` (`MeasureTheory.Lp.coeFn_prodKernel`), is `prodMul K L`
@@ -297,6 +304,26 @@ theorem prodMul_const [IsFiniteMeasure μ] [IsFiniteMeasure ν] (c d : A) :
     prodMul_indicatorConstLp]
   simp only [Set.univ_prod_univ, indicatorConstLp_univ]
 
+/-- Precomposition with the product of two measure-preserving maps acts on a product vector factor
+by factor: `(F ⊗ G) ∘ (φ × ψ) = (F ∘ φ) ⊗ (G ∘ ψ)`. -/
+@[simp]
+theorem compMeasurePreserving_prodMul {γ δ : Type*} {mγ : MeasurableSpace γ}
+    {mδ : MeasurableSpace δ} {ξ : Measure γ} {η : Measure δ} [SFinite ξ] [SFinite η] {φ : γ → α}
+    {ψ : δ → β} (hφ : MeasurePreserving φ ξ μ) (hψ : MeasurePreserving ψ η ν) (F : Lp A p μ)
+    (G : Lp A p ν) :
+    compMeasurePreserving (Prod.map φ ψ) (hφ.prod hψ) (prodMul F G) =
+      prodMul (compMeasurePreserving φ hφ F) (compMeasurePreserving ψ hψ G) := by
+  have hprod := hφ.prod hψ
+  refine Lp.ext ?_
+  filter_upwards [coeFn_compMeasurePreserving (prodMul F G) hprod,
+    hprod.quasiMeasurePreserving.ae (coeFn_prodMul F G),
+    coeFn_prodMul (compMeasurePreserving φ hφ F) (compMeasurePreserving ψ hψ G),
+    Measure.quasiMeasurePreserving_fst.ae (coeFn_compMeasurePreserving F hφ),
+    Measure.quasiMeasurePreserving_snd.ae (coeFn_compMeasurePreserving G hψ)]
+    with z hz hFG hz' hF hG
+  rw [hz, hz', hF, hG, Function.comp_apply, hFG, Prod.map_fst, Prod.map_snd, Function.comp_apply,
+    Function.comp_apply]
+
 section SMul
 
 variable {R : Type*} [NormedRing R] [Module R A] [IsBoundedSMul R A]
@@ -483,6 +510,36 @@ theorem star_prodMul_of_ae_commute [NonUnitalNormedRing A] [StarRing A] [NormedS
   star_prodMul_of_ae_commute F G (Filter.Eventually.of_forall fun _ ↦ Commute.all _ _)
 
 end Star
+
+section Linfty
+
+/-- In `L^∞` the product vector of two units is the unit. -/
+@[simp] theorem prodMul_one_one [NormedRing A] :
+    prodMul (1 : Lp A ∞ μ) (1 : Lp A ∞ ν) = 1 := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_prodMul (1 : Lp A ∞ μ) (1 : Lp A ∞ ν), coeFn_one (E := A) (μ := μ.prod ν),
+    Measure.quasiMeasurePreserving_fst.ae (coeFn_one (E := A) (μ := μ)),
+    Measure.quasiMeasurePreserving_snd.ae (coeFn_one (E := A) (μ := ν))] with z h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄, Pi.one_apply, Pi.one_apply, Pi.one_apply, mul_one]
+
+/-- In `L^∞` the product of two product vectors is taken factor by factor when the inner factors
+commute almost everywhere. -/
+theorem prodMul_mul_prodMul_of_ae_commute [NormedRing A] (F F' : Lp A ∞ μ) (G G' : Lp A ∞ ν)
+    (hcomm : ∀ᵐ z ∂μ.prod ν, Commute (G z.2) (F' z.1)) :
+    prodMul F G * prodMul F' G' = prodMul (F * F') (G * G') := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_mul (prodMul F G) (prodMul F' G'), coeFn_prodMul F G, coeFn_prodMul F' G',
+    coeFn_prodMul (F * F') (G * G'), Measure.quasiMeasurePreserving_fst.ae (coeFn_mul F F'),
+    Measure.quasiMeasurePreserving_snd.ae (coeFn_mul G G'), hcomm] with z h₁ h₂ h₃ h₄ h₅ h₆ hz
+  rw [h₁, Pi.mul_apply, h₂, h₃, h₄, h₅, h₆, Pi.mul_apply, Pi.mul_apply, hz.mul_mul_mul_comm]
+
+/-- In `L^∞` over a commutative ring, the product of two product vectors is taken factor by
+factor. -/
+theorem prodMul_mul_prodMul [NormedCommRing A] (F F' : Lp A ∞ μ) (G G' : Lp A ∞ ν) :
+    prodMul F G * prodMul F' G' = prodMul (F * F') (G * G') :=
+  prodMul_mul_prodMul_of_ae_commute F F' G G' (.of_forall fun _ ↦ .all _ _)
+
+end Linfty
 
 section CommKernel
 

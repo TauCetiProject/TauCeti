@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.InnerProductSpace.Trace
+public import TauCeti.Analysis.InnerProductSpace.Symmetric.Basic
 import Mathlib.LinearAlgebra.Center
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 
 /-!
 # Elementary inequalities for positive operators
@@ -43,12 +45,15 @@ If `0 ≤ D ≤ C` in the Loewner order then `‖D x‖² ≤ ‖C‖ re ⟪D x,
 (`ContinuousLinearMap.norm_apply_sq_le_of_nonneg_of_le`), obtained without square roots by
 expanding `re ⟪D (c x - D x), c x - D x⟫ ≥ 0` with `c = ‖C‖`. Hence the operator norm is monotone
 on positive operators (`ContinuousLinearMap.norm_le_norm_of_nonneg_of_le`), for real as well as
-complex scalars. Conjugating a positive operator by a symmetric one keeps it positive
-(`ContinuousLinearMap.IsPositive.conj_of_isSymmetric`), with no completeness assumption. Powers
-of a positive operator are positive (`ContinuousLinearMap.IsPositive.pow`), and the powers of a
-positive contraction `0 ≤ T ≤ 1` decrease (`ContinuousLinearMap.pow_le_pow_of_le_one`), because
+complex scalars, and an operator between `A` and `B` has norm at most `‖A‖ + ‖B - A‖`
+(`ContinuousLinearMap.norm_le_norm_add_norm_sub_of_le_of_le`). Conjugating a positive operator
+by a symmetric one keeps it positive (`ContinuousLinearMap.IsPositive.conj_of_isSymmetric`), with
+no completeness assumption. Powers of a positive operator are positive
+(`ContinuousLinearMap.IsPositive.pow`), and the powers of a positive contraction `0 ≤ T ≤ 1`
+decrease (`ContinuousLinearMap.pow_le_pow_of_le_one`), because
 `T - T²` is the positive sum `(1 - T) T (1 - T) + T (1 - T) T`. These inequalities drive Vigier's
-monotone convergence theorem.
+monotone convergence theorem. Every operator `T ≤ 1` satisfies the operator Bernoulli
+inequality `1 - (1 - T)ⁿ ≤ n • T` (`ContinuousLinearMap.one_sub_one_sub_pow_le_nsmul`).
 
 Compressing a positive operator to `Kᗮ` keeps it positive
 (`ContinuousLinearMap.one_sub_starProjection_mul_mul_nonneg`). An operator `B ≤ 1` whose range
@@ -74,6 +79,18 @@ namespace LinearMap
 open scoped InnerProductSpace
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- A linear map is positive exactly when its realification is positive for the
+real part of the inner product. -/
+@[simp]
+theorem isPositive_restrictScalars_iff {T : E →ₗ[𝕜] E} :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    haveI := IsScalarTower.restrictScalars ℝ 𝕜 E
+    (T.restrictScalars ℝ).IsPositive ↔ T.IsPositive := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  have := IsScalarTower.restrictScalars ℝ 𝕜 E
+  simp only [IsPositive, isSymmetric_restrictScalars_iff, coe_restrictScalars ℝ,
+    RCLike.re_to_real, real_inner_eq_re_inner 𝕜]
 
 /-- For a positive endomorphism `A`, `2 re ⟪x, A y⟫ ≤ re ⟪x, A x⟫ + re ⟪y, A y⟫`. -/
 theorem IsPositive.two_mul_re_inner_le {A : E →ₗ[𝕜] E} (hA : A.IsPositive) (x y : E) :
@@ -157,6 +174,19 @@ theorem IsPositive.re_inner_pos_left_of_apply_ne_zero {T : E →ₗ[𝕜] E} (hT
     hT.apply_eq_zero_of_inner_map_self_eq_zero <| by
       rw [← hT.isSymmetric.coe_re_inner_apply_self, ← h, RCLike.ofReal_zero]
 
+/-- The kernel of a sum of positive maps is the intersection of their kernels. -/
+theorem IsPositive.ker_add {p q : E →ₗ[𝕜] E} (hp : p.IsPositive) (hq : q.IsPositive) :
+    (p + q).ker = p.ker ⊓ q.ker := by
+  ext x
+  simp only [mem_ker, LinearMap.add_apply, Submodule.mem_inf]
+  refine ⟨fun h => ?_, fun ⟨a, b⟩ => by rw [a, b, add_zero]⟩
+  have he := congrArg (fun y => RCLike.re ⟪y, x⟫_𝕜) h
+  simp only [inner_add_left, map_add, inner_zero_left, map_zero] at he
+  rw [add_eq_zero_iff_of_nonneg_left (hp.re_inner_nonneg_left x)
+    (hq.re_inner_nonneg_left x)] at he
+  exact ⟨Classical.byContradiction fun h => (hp.re_inner_pos_left_of_apply_ne_zero h).ne he.1.symm,
+    Classical.byContradiction fun h => (hq.re_inner_pos_left_of_apply_ne_zero h).ne he.2.symm⟩
+
 /-- In finite dimension, an endomorphism is strictly positive exactly when it is positive and
 injective. -/
 theorem isStrictlyPositive_toContinuousLinearMap_iff [FiniteDimensional 𝕜 E] {a : E →ₗ[𝕜] E} :
@@ -185,6 +215,16 @@ namespace ContinuousLinearMap
 open scoped InnerProductSpace InnerProduct ComplexOrder
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- Realification preserves and reflects positivity, even without completeness.
+The real quadratic form is the real part of the original one. -/
+@[simp]
+theorem isPositive_restrictScalars_iff {T : E →L[𝕜] E} :
+    letI := InnerProductSpace.rclikeToReal 𝕜 E
+    (T.restrictScalars ℝ).IsPositive ↔ T.IsPositive := by
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  rw [← isPositive_toLinearMap_iff, coe_restrictScalars,
+    LinearMap.isPositive_restrictScalars_iff, isPositive_toLinearMap_iff]
 
 /-- Scaling a nonzero positive bounded operator by `α : 𝕜` preserves positivity if and only if
 `0 ≤ α`. -/
@@ -268,6 +308,20 @@ theorem forall_nonneg_mul_nonneg_iff {T : E →L[𝕜] E} :
     rw [smul_mul_assoc, one_mul]
     exact smul_nonneg hc ha
 
+/-- A positive operator with norm at most `C` has real spectrum contained in `[0, C]`. -/
+theorem IsPositive.spectrum_subset_Icc_of_norm_le [CompleteSpace E]
+    [Algebra ℝ (E →L[𝕜] E)] [IsScalarTower ℝ 𝕜 (E →L[𝕜] E)]
+    {T : E →L[𝕜] E} (hT : T.IsPositive) {C : ℝ} (h : ‖T‖ ≤ C) :
+    spectrum ℝ T ⊆ Set.Icc 0 C := by
+  intro μ hμ
+  constructor
+  · exact spectrum_nonneg_of_nonneg (𝕜 := ℝ) hT.nonneg hμ
+  · have hμ' : algebraMap ℝ 𝕜 μ ∈ spectrum 𝕜 T := spectrum.algebraMap_mem 𝕜 hμ
+    have hnorm : |μ| ≤ ‖T‖ := by
+      simpa only [RCLike.algebraMap_eq_ofReal, RCLike.norm_ofReal, Real.norm_eq_abs] using
+        spectrum.norm_le_norm_of_mem hμ'
+    exact (le_abs_self μ).trans (hnorm.trans h)
+
 /-- A positive operator dominated by `C` in the Loewner order satisfies
 `‖D x‖² ≤ ‖C‖ re ⟪D x, x⟫`. -/
 theorem norm_apply_sq_le_of_nonneg_of_le {D C : E →L[𝕜] E} (hD : 0 ≤ D) (hDC : D ≤ C)
@@ -294,15 +348,17 @@ theorem norm_apply_sq_le_of_nonneg_of_le {D C : E →L[𝕜] E} (hD : 0 ≤ D) (
 
 /-- On positive operators the operator norm is monotone for the Loewner order. -/
 theorem norm_le_norm_of_nonneg_of_le {D C : E →L[𝕜] E} (hD : 0 ≤ D) (hDC : D ≤ C) :
-    ‖D‖ ≤ ‖C‖ := by
-  refine opNorm_le_bound _ (norm_nonneg C) fun x => ?_
-  rcases (norm_nonneg (D x)).eq_or_lt with h0 | h0
-  · rw [← h0]
-    positivity
-  · have h := norm_apply_sq_le_of_nonneg_of_le hD hDC x
-    have h' := re_inner_le_norm (𝕜 := 𝕜) (D x) x
-    refine le_of_mul_le_mul_left ?_ h0
-    nlinarith [norm_nonneg C]
+    ‖D‖ ≤ ‖C‖ :=
+  norm_le_of_norm_sq_le_mul_re_inner D (norm_nonneg C)
+    (norm_apply_sq_le_of_nonneg_of_le hD hDC)
+
+/-- An operator lying between `A` and `B` in the Loewner order has norm at most `‖A‖ + ‖B - A‖`. -/
+theorem norm_le_norm_add_norm_sub_of_le_of_le {A S B : E →L[𝕜] E} (hAS : A ≤ S) (hSB : S ≤ B) :
+    ‖S‖ ≤ ‖A‖ + ‖B - A‖ :=
+  calc ‖S‖ ≤ ‖A‖ + ‖S - A‖ := norm_le_norm_add_norm_sub' S A
+    _ ≤ ‖A‖ + ‖B - A‖ := by
+      gcongr
+      exact norm_le_norm_of_nonneg_of_le (sub_nonneg.2 hAS) (sub_le_sub_right hSB _)
 
 /-- Rewrites `T ^ k * T * T ^ k` as a single power. -/
 private theorem pow_mul_mul_pow (T : E →L[𝕜] E) (k : ℕ) :
@@ -367,6 +423,26 @@ theorem IsPositive.pow {T : E →L[𝕜] E} (hT : T.IsPositive) (n : ℕ) : (T ^
 theorem pow_le_pow_of_le_one {T : E →L[𝕜] E} (h0 : 0 ≤ T) (h1 : T ≤ 1) {m n : ℕ}
     (hmn : m ≤ n) : T ^ n ≤ T ^ m :=
   antitone_nat_of_succ_le (pow_succ_le_pow h0 h1) hmn
+
+/-- **Operator Bernoulli inequality.** An operator `T ≤ 1` satisfies `1 - (1 - T)ⁿ ≤ n • T`:
+with the positive operator `S = 1 - T`, the difference `n • T - (1 - Sⁿ)` is the sum over `i < n`
+of `T - T Sⁱ = ∑ j < i, T Sʲ T`, a sum of positive operators since `T = 1 - S` is symmetric. -/
+theorem one_sub_one_sub_pow_le_nsmul {T : E →L[𝕜] E} (h1 : T ≤ 1) (n : ℕ) :
+    1 - (1 - T) ^ n ≤ n • T := by
+  have hS : (1 - T).IsPositive := le_def.mp h1
+  have hT : (T : E →ₗ[𝕜] E).IsSymmetric := fun x y ↦ by
+    simpa [inner_sub_left, inner_sub_right] using hS.isSymmetric x y
+  have hterm (i : ℕ) : T - T * (1 - T) ^ i = ∑ j ∈ Finset.range i, T * (1 - T) ^ j * T := by
+    have h := geom_sum_mul_neg (1 - T) i
+    rw [sub_sub_cancel] at h
+    rw [← Finset.sum_mul, ← Finset.mul_sum, mul_assoc, h, mul_sub, mul_one]
+  have hdiff : n • T - (1 - (1 - T) ^ n) = ∑ i ∈ Finset.range n, (T - T * (1 - T) ^ i) := by
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_const, Finset.card_range,
+      ← mul_neg_geom_sum, sub_sub_cancel]
+  rw [le_def, hdiff]
+  refine isPositive_sum _ fun i _ ↦ ?_
+  rw [hterm]
+  exact isPositive_sum _ fun j _ ↦ (hS.pow j).conj_of_isSymmetric hT
 
 /-- Compressing a positive operator to the orthogonal complement of a subspace `K` keeps it
 positive: `0 ≤ (1 - P) R (1 - P)` for `P = K.starProjection`. -/

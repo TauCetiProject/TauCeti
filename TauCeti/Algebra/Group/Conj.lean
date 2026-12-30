@@ -46,6 +46,8 @@ conjugacy, with no finiteness assumption.
   `TauCeti.isRealClass_iff_inv_eq` identifying it with being fixed by inversion.
 * `ConjClasses.ncard_carrier_inv` and `ConjClasses.card_carrier_inv`: a conjugacy
   class and its inverse have the same size, in `Set.ncard` and in `Nat.card` form.
+* `ConjClasses.bijOn_out_conj`: conjugating by coset representatives of the centralizer runs once
+  through a conjugacy class.
 * `ConjClasses.ncard_carrier_mk` and `ConjClasses.card_carrier_mk`: the size of a
   conjugacy class is the index of the centralizer of any of its members, in `Set.ncard` and in
   `Nat.card` form.
@@ -174,6 +176,17 @@ theorem zpow {G : Type*} [Group G] {a b : G} (z : ℤ) : IsConj a b → IsConj (
 
 end IsConj
 
+/-- A homomorphism is nontrivial on every element of a conjugacy class exactly when it is
+nontrivial on a representative. -/
+theorem MonoidHom.forall_mem_conjClasses_mk_map_ne_one_iff {M N : Type*} [Monoid M] [Monoid N]
+    (f : M →* N) (x : M) : (∀ y ∈ (ConjClasses.mk x).carrier, f y ≠ 1) ↔ f x ≠ 1 := by
+  refine ⟨fun h ↦ h _ ConjClasses.mem_carrier_mk, ?_⟩
+  intro h y hy he
+  rw [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj] at hy
+  have hc := f.map_isConj hy
+  rw [he, isConj_one_right] at hc
+  exact h hc
+
 namespace ConjClasses
 
 variable {G : Type*} [Group G]
@@ -223,6 +236,21 @@ to `(C⁻¹).carrier.ncard` and the simp normal form linter rejects the pair; th
 `ConjClasses.ncard_carrier_inv`. -/
 theorem card_carrier_inv (C : ConjClasses G) : Nat.card (C⁻¹).carrier = Nat.card C.carrier :=
   ncard_carrier_inv C
+
+/-- Conjugating `g` by representatives of the left cosets of its centralizer runs once through the
+conjugacy class of `g`. The centralizer is given as a subgroup `H` with a proof that it is the
+centralizer, so that the lemma applies to other descriptions of it. -/
+theorem bijOn_out_conj {g : G} {H : Subgroup G} (hH : H = Subgroup.centralizer {g}) :
+    Set.BijOn (fun q : G ⧸ H ↦ q.out * g * q.out⁻¹) Set.univ (ConjClasses.mk g).carrier := by
+  subst hH
+  have hconj (x y : G) : x * g * x⁻¹ = y * g * y⁻¹ ↔
+      (x : G ⧸ Subgroup.centralizer {g}) = y := by
+    rw [QuotientGroup.eq, Subgroup.mul_mem_centralizer_singleton_iff, inv_inv]
+  refine ⟨fun q _ ↦ ?_, fun q _ q' _ h ↦ ?_, fun x hx ↦ ?_⟩
+  · exact mem_carrier_iff_mk_eq.2 (mk_eq_mk_iff_isConj.2 (isConj_iff.2 ⟨q.out, rfl⟩).symm)
+  · simpa using (hconj _ _).1 h
+  · obtain ⟨y, rfl⟩ := isConj_iff.1 (mk_eq_mk_iff_isConj.1 (mem_carrier_iff_mk_eq.1 hx)).symm
+    exact ⟨y, Set.mem_univ _, (hconj _ _).2 (QuotientGroup.out_eq' _)⟩
 
 /-- **The size of a conjugacy class is the index of the centralizer of any of its members.** The
 class is the orbit of `g` under the conjugation action and the centralizer is the stabilizer, so

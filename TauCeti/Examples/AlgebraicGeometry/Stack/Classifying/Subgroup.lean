@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.AlgebraicGeometry.Stack.Classifying
+public import TauCeti.AlgebraicGeometry.Stack.Classifying.ContinuousMap
 
 /-!
 # `BH ⟶ BG` is not a relative gerbe for a proper subgroup `H` of `G`

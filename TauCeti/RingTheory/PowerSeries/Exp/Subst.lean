@@ -15,6 +15,7 @@ import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -41,6 +42,11 @@ The universal case `exp (X₀ + X₁) = exp X₀ * exp X₁` in two variables is
 * `PowerSeries.subst_exp_algebraMap`: substituted into a series over an algebra `S` over `A`, the
   exponential over `A` is the exponential over `S`.
 * `PowerSeries.constantCoeff_subst_exp`: `exp g` has constant coefficient one when `g` has none.
+* `PowerSeries.HasSubst.coeff_le_coeff_subst_exp` and
+  `PowerSeries.HasSubst.coeff_subst_exp_nonneg` give `0 ≤ [Xᵏ] g ≤ [Xᵏ] exp g` for a substitutable
+  series `g` with nonnegative coefficients through degree `k` in a preordered commutative
+  `ℚ`-algebra. We assume `0 ≤ 1` and that addition, multiplication by nonnegative elements
+  and scaling by nonnegative rationals preserve the order.
 * `MvPowerSeries.pderiv_subst_exp`: the multivariate chain rule `∂ᵢ (exp g) = ∂ᵢ g · exp g`.
 * `PowerSeries.derivative_subst_exp` and `PowerSeries.eq_subst_exp_of_derivative_eq_mul`: the
   chain rule `(exp g)′ = g′ exp g`, and its converse: a series `f` with constant coefficient one
@@ -222,5 +228,29 @@ theorem eq_subst_exp_of_derivative_eq_mul {f g : S⟦X⟧} (hg : constantCoeff g
     (by rw [one_mul, derivative_subst_exp hsub])
 
 end Derivative
+
+section Ordered
+
+variable [Preorder A] [IsOrderedAddMonoid A] [ZeroLEOneClass A] [PosMulMono A] [PosSMulMono ℚ A]
+
+/-- If a substitutable series `g` has nonnegative coefficients through degree `k`, the
+linear term of the exponential gives the lower bound `[Xᵏ] g ≤ [Xᵏ] exp g`. -/
+theorem HasSubst.coeff_le_coeff_subst_exp {g : A⟦X⟧} (hg : HasSubst g)
+    (k : ℕ) (h : ∀ n ≤ k, 0 ≤ coeff n g) :
+    coeff k g ≤ coeff k ((exp A).subst g) := by
+  rw [coeff_subst' hg]
+  refine le_trans ?_ (single_le_finsum 1 (coeff_subst_finite' hg (exp A) k) fun n ↦ ?_)
+  · simp
+  · rw [coeff_exp, algebraMap_smul]
+    exact smul_nonneg (div_nonneg zero_le_one (Nat.cast_nonneg _)) (coeff_pow_nonneg _ k h)
+
+/-- If a substitutable series `g` has nonnegative coefficients through degree `k`, the
+coefficient of degree `k` in `exp g` is nonnegative. -/
+theorem HasSubst.coeff_subst_exp_nonneg {g : A⟦X⟧} (hg : HasSubst g)
+    (k : ℕ) (h : ∀ n ≤ k, 0 ≤ coeff n g) :
+    0 ≤ coeff k ((exp A).subst g) :=
+  (h k le_rfl).trans (hg.coeff_le_coeff_subst_exp k h)
+
+end Ordered
 
 end PowerSeries

@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 public import TauCeti.AlgebraicGeometry.Cohomology.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
-public import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
+public import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
@@ -43,8 +43,8 @@ opens, so this applies to them (`TauCeti.AlgebraicGeometry.Curves.Genus.BaseChan
 The structure sheaf is written as the trivial line bundle `(InvertibleSheaf.trivial X).obj`, as for
 the genus `Scheme.genus`. The degree-one isomorphisms are stated as `Nonempty` linear
 equivalences: their construction depends on the chosen cover, and no naturality is claimed.
-The degree-zero coefficient equivalence is canonical and has the expected section equation on
-`1 ⊗ x`. Coefficient comparisons use the canonical pullback `(Scheme.Modules.pullback g).obj M`.
+The degree-zero equivalences are canonical: they send `1 ⊗ x` to the pullback of `x` along `g`.
+Coefficient comparisons use the canonical pullback `(Scheme.Modules.pullback g).obj M`.
 
 On sections, flat base change is
 `AlgebraicGeometry.isIso_pushoutSection_of_isQuasiSeparated_of_flat_right`: for a quasi-compact
@@ -61,9 +61,10 @@ Serre's vanishing theorem, before and after base change.
 
 * `TauCeti.AlgebraicGeometry.linearEquivTensorCohomologyZeroPullback`: canonical flat base
   change for `H⁰` of quasicoherent coefficients on a quasi-compact quasi-separated scheme.
-* `TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_zero_trivial`,
-  `TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_one_trivial`: flat base
-  change for `H⁰` and `H¹` of the structure sheaf.
+* `CategoryTheory.IsPullback.linearEquivTensorCohomologyZeroTrivial`: canonical flat base change
+  for `H⁰` of the structure sheaf on a quasi-compact quasi-separated scheme.
+* `TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_one_trivial`: flat base
+  change for `H¹` of the structure sheaf.
 * `TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_one_pullback`: base change
   for `H¹` of a quasicoherent sheaf on a two-affine cover, along any base-ring map.
 * `TauCeti.AlgebraicGeometry.subsingleton_cohomology_one_pullback`: on such a cover, vanishing
@@ -258,17 +259,18 @@ private lemma nonempty_linearEquiv_tensor_cohomology_one_structureModule [Module
   have hUVc : IsCompact ((U ⊓ V : X.Opens) : Set X) := hUc.inter_of_isOpen hVc U.is_open' V.is_open'
   -- The vertical maps pull back sections along `g`.
   let σU : Γ(structureModule X, U) →ₗ[R] Γ(structureModule Y, g ⁻¹ᵁ U) :=
-    sectionsBaseChange H (W := U) (W' := g ⁻¹ᵁ U) le_rfl
+    sectionsBaseChange H.toCommSq (W := U) (W' := g ⁻¹ᵁ U) le_rfl
   let σV : Γ(structureModule X, V) →ₗ[R] Γ(structureModule Y, g ⁻¹ᵁ V) :=
-    sectionsBaseChange H (W := V) (W' := g ⁻¹ᵁ V) le_rfl
+    sectionsBaseChange H.toCommSq (W := V) (W' := g ⁻¹ᵁ V) le_rfl
   let σUV : Γ(structureModule X, U ⊓ V) →ₗ[R] Γ(structureModule Y, g ⁻¹ᵁ U ⊓ g ⁻¹ᵁ V) :=
-    sectionsBaseChange H (W := U ⊓ V) (W' := g ⁻¹ᵁ U ⊓ g ⁻¹ᵁ V)
+    sectionsBaseChange H.toCommSq (W := U ⊓ V) (W' := g ⁻¹ᵁ U ⊓ g ⁻¹ᵁ V)
       (Scheme.Hom.preimage_inf (f := g)).ge
   -- Restriction commutes with pulling back along `g`.
   have hres {W₁ W₂ : X.Opens} {W₂' : Y.Opens} (h₂ : W₂' ≤ g ⁻¹ᵁ W₂) (hW : W₂ ≤ W₁)
       (hW' : W₂' ≤ g ⁻¹ᵁ W₁) (s : Γ(X, W₁)) :
-      sectionsBaseChange H h₂ (X.presheaf.map (homOfLE hW).op s) =
-        Y.presheaf.map (homOfLE hW').op (sectionsBaseChange H (W' := g ⁻¹ᵁ W₁) le_rfl s) := by
+      sectionsBaseChange H.toCommSq h₂ (X.presheaf.map (homOfLE hW).op s) =
+        Y.presheaf.map (homOfLE hW').op
+          (sectionsBaseChange H.toCommSq (W' := g ⁻¹ᵁ W₁) le_rfl s) := by
     simp only [sectionsBaseChange_apply, ← CommRingCat.comp_apply, Scheme.Hom.map_appLE,
       Scheme.Hom.appLE_map]
   exact nonempty_linearEquiv_tensor_cohomology_one_of_isBaseChange U V hUV
@@ -457,19 +459,34 @@ lemma linearEquivTensorCohomologyZeroPullback_one_tmul [Module.Flat R R'] [Compa
   exact one_smul R' (g.pullbackSections M ⊤ (cohomologyZeroEquiv M x))
 
 /-- **Flat base change for `H⁰(X, 𝒪_X)`.** For a quasi-compact quasi-separated scheme `X` over
-`R` and its base change `Y = X ×_R R'` along a flat ring map `R → R'`,
-`H⁰(Y, 𝒪_Y) ≅ R' ⊗_R H⁰(X, 𝒪_X)` as `R'`-modules. -/
-theorem nonempty_linearEquiv_tensor_cohomology_zero_trivial [Module.Flat R R'] [CompactSpace X]
-    [QuasiSeparatedSpace X] :
-    Nonempty (R' ⊗[R] Cohomology (InvertibleSheaf.trivial X).obj 0 ≃ₗ[R']
-      Cohomology (InvertibleSheaf.trivial Y).obj 0) := by
+`R` and its base change `Y = X ×_R R'` along a flat ring map `R → R'`, the canonical equivalence
+`R' ⊗_R H⁰(X, 𝒪_X) ≃ H⁰(Y, 𝒪_Y)` of `R'`-modules. Its action on `1 ⊗ x` is characterized by
+`CategoryTheory.IsPullback.linearEquivTensorCohomologyZeroTrivial_one_tmul`. -/
+def _root_.CategoryTheory.IsPullback.linearEquivTensorCohomologyZeroTrivial [Module.Flat R R']
+    [CompactSpace X] [QuasiSeparatedSpace X] :
+    R' ⊗[R] Cohomology (InvertibleSheaf.trivial X).obj 0 ≃ₗ[R']
+      Cohomology (InvertibleSheaf.trivial Y).obj 0 :=
   let : Module R Γ(Y, ⊤) := Module.compHom _ (algebraMap R R')
   have : IsScalarTower R R' Γ(Y, ⊤) := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   have h := isBaseChange_sectionsBaseChange H (W := ⊤) isCompact_univ isQuasiSeparated_univ
     (W' := ⊤) (Scheme.Hom.preimage_top g).symm
-  let eX := trivialCohomologyZeroBaseLinearEquiv R X
-  let eY := trivialCohomologyZeroBaseLinearEquiv R' Y
-  exact ⟨(eX.baseChange R R' _ _).trans (h.equiv.trans eY.symm)⟩
+  ((trivialCohomologyZeroBaseLinearEquiv R X).baseChange R R' _ _).trans
+    (h.equiv.trans (trivialCohomologyZeroBaseLinearEquiv R' Y).symm)
+
+/-- The zeroth-cohomology comparison sends `1 ⊗ x` to the class of the pullback along `g : Y ⟶ X`
+of the global function represented by `x`. -/
+@[simp]
+lemma _root_.CategoryTheory.IsPullback.linearEquivTensorCohomologyZeroTrivial_one_tmul
+    [Module.Flat R R'] [CompactSpace X] [QuasiSeparatedSpace X]
+    (x : Cohomology (InvertibleSheaf.trivial X).obj 0) :
+    H.linearEquivTensorCohomologyZeroTrivial ((1 : R') ⊗ₜ[R] x) =
+      (trivialCohomologyZeroBaseLinearEquiv R' Y).symm
+        (g.appTop (trivialCohomologyZeroBaseLinearEquiv R X x)) := by
+  let : Module R Γ(Y, ⊤) := Module.compHom _ (algebraMap R R')
+  have : IsScalarTower R R' Γ(Y, ⊤) := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  have happ : g.appLE ⊤ ⊤ (Scheme.Hom.preimage_top g).ge = g.appTop := g.appLE_eq_app
+  simp only [IsPullback.linearEquivTensorCohomologyZeroTrivial, LinearEquiv.trans_apply,
+    LinearEquiv.baseChange_tmul, IsBaseChange.equiv_tmul, one_smul, sectionsBaseChange_apply, happ]
 
 end FlatBaseChange
 
@@ -548,8 +565,7 @@ quasi-compact quasi-separated scheme over a field. -/
 theorem finrank_cohomology_zero_trivial_eq_of_isPullback [CompactSpace X] [QuasiSeparatedSpace X] :
     finrank K (Cohomology (InvertibleSheaf.trivial Y).obj 0) =
       finrank k (Cohomology (InvertibleSheaf.trivial X).obj 0) := by
-  obtain ⟨e⟩ := nonempty_linearEquiv_tensor_cohomology_zero_trivial H
-  rw [← e.finrank_eq, Module.finrank_baseChange]
+  rw [← H.linearEquivTensorCohomologyZeroTrivial.finrank_eq, Module.finrank_baseChange]
 
 end Field
 

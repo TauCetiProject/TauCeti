@@ -69,6 +69,9 @@ critical point `p` is the centre of the chart.
   time-`T` map of the flow is a slice chart for every flow-invariant set it flattens, used for the
   stable manifolds in `TauCeti.Geometry.Manifold.Morse.Bott.StableManifold` and
   `TauCeti.Geometry.Manifold.Morse.Stable.Manifold`.
+* `TauCeti.IsBottAdaptedPseudoGradient.apply_le_of_mem_stableSet`,
+  `TauCeti.IsBottAdaptedPseudoGradient.apply_le_of_mem_unstableSet`: a point of `W^s(z)` lies at or
+  above the level of `z`, and a point of `W^u(z)` at or below it.
 * `TauCeti.IsBottAdaptedPseudoGradient.flow_toChart_symm_of_forall_mem_uIcc`: in a Morse–Bott
   chart the flow is the linear flow while the linear orbit stays in the chart.
 * `TauCeti.IsBottAdaptedPseudoGradient.tendsto_flow_of_forall_coord_eq_zero`: points of the stable
@@ -80,7 +83,9 @@ critical point `p` is the centre of the chart.
   that never goes below `f x` starts on the stable slice.
 * `TauCeti.IsBottAdaptedPseudoGradient.exists_forall_mem_stableSet_iff`: on a small coordinate cube,
   the stable set of a critical point `p` is the slice of the points with vanishing coordinates of
-  negative weight and the coordinates of weight `0` of `p`.
+  negative weight and the coordinates of weight `0` of `p`, with
+  `TauCeti.IsBottAdaptedPseudoGradient.mem_stableSet_iff_of_norm_coord_lt`: a cube on which this
+  holds, depending only on the chart.
 * `TauCeti.IsBottAdaptedPseudoGradient.exists_tendsto_atTop`,
   `TauCeti.IsBottAdaptedPseudoGradient.exists_tendsto_atBot`: every orbit converges to a critical
   point forward, and backward, in time.
@@ -221,6 +226,16 @@ theorem exists_isSliceChart_of_flow_mem {e : OpenPartialHomeomorph M E}
 theorem antitone_flow (y : M) : Antitone fun t ↦ f (hX.flow t y) :=
   hX.antitone_comp (hX.isMIntegralCurve_flow y)
 
+/-- A point of the stable set `W^s(z)` lies at or above the level of `z`, since `f` decreases along
+its orbit, which converges to `z`. -/
+theorem apply_le_of_mem_stableSet {y z : M} (hy : y ∈ hX.flow.stableSet z) : f z ≤ f y :=
+  Flow.le_of_mem_stableSet_of_antitone hy (hX.mdifferentiable z).continuousAt (hX.antitone_flow y)
+
+/-- A point of the unstable set `W^u(z)` lies at or below the level of `z`, since `f` decreases
+along its orbit, which converges to `z` backward in time. -/
+theorem apply_le_of_mem_unstableSet {y z : M} (hy : y ∈ hX.flow.unstableSet z) : f y ≤ f z :=
+  Flow.le_of_mem_unstableSet_of_antitone hy (hX.mdifferentiable z).continuousAt (hX.antitone_flow y)
+
 /-- Critical points of `f` are rest points of the flow. -/
 theorem flow_apply_of_mfderiv_eq_zero {p : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) (t : ℝ) :
     hX.flow t p = p :=
@@ -281,7 +296,7 @@ theorem flow_toChart_symm (φ : MorseBottChart E f x)
     hX.flow t (φ.toChart.symm (φ.coord.symm z)) =
       φ.toChart.symm (φ.coord.symm (φ.linearFlow t z)) := by
   have heq := (φ.isMIntegralCurveOn_toChart_symm_linearFlow hφ hz).eqOn_maximalIntegralCurve
-    (hX.contMDiff.of_le (by simp)) h0 (by simp :
+    (fun _ _ ↦ hX.contMDiff.of_le (by simp) _) h0 (by simp :
       φ.toChart.symm (φ.coord.symm (φ.linearFlow 0 z)) = φ.toChart.symm (φ.coord.symm z))
   rw [hX.flow_apply]
   exact heq ht
@@ -480,19 +495,22 @@ theorem forall_coord_eq_zero_of_forall_le_apply_flow (φ : MorseBottChart E f x)
   let ⟨T, _, hT⟩ := hX.exists_flow_lt_of_coord_ne_zero φ hφ hrT hy hyr hi hz
   hT.not_ge (hle T)
 
-/-- **The local stable sets in a Morse–Bott chart.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ`
-in the Morse–Bott chart `φ`. On a small coordinate cube around `x`, a point `y` lies in the stable
-set `W^s(p)` of a critical point `p` in the chart exactly when the coordinates of negative weight of
-`y` vanish and its coordinates of weight `0` are those of `p`. -/
-theorem exists_forall_mem_stableSet_iff (φ : MorseBottChart E f x)
+/-- **The local stable sets in a Morse–Bott chart, on an explicit cube.** Let `X` be the linear
+field `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse–Bott chart `φ`, and let the coordinates of `y` be small compared
+with the radius `r` of a cube in the chart. Then `y` lies in the stable set `W^s(p)` of a critical
+point `p` in the chart exactly when the coordinates of negative weight of `y` vanish and its
+coordinates of weight `0` are those of `p`. The bound depends only on the chart, so it is the same
+for all fields which are linear in `φ`. -/
+theorem mem_stableSet_iff_of_norm_coord_lt (φ : MorseBottChart E f x)
     (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i)) :
-    ∃ ε > 0, ∀ y ∈ φ.toChart.source, ‖φ.coord (φ.toChart y)‖ < ε →
-      ∀ p ∈ φ.toChart.source, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 →
-        (y ∈ hX.flow.stableSet p ↔ (∀ i, φ.weight i < 0 → φ.coord (φ.toChart y) i = 0) ∧
-          ∀ i, φ.weight i = 0 → φ.coord (φ.toChart y) i = φ.coord (φ.toChart p) i) := by
-  obtain ⟨r, hr, hrT⟩ := φ.exists_pos_forall_norm_lt_mem_target
-  refine ⟨r / (4 * (Module.finrank ℝ E + 1)), by positivity, fun y hy hyε p hp hcrit ↦ ?_⟩
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {r : ℝ} (hrT : ∀ z, ‖z‖ < r → φ.coord.symm z ∈ φ.toChart.target)
+    {y : M} (hy : y ∈ φ.toChart.source)
+    (hyε : ‖φ.coord (φ.toChart y)‖ < r / (4 * (Module.finrank ℝ E + 1)))
+    {p : M} (hp : p ∈ φ.toChart.source) (hcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) :
+    y ∈ hX.flow.stableSet p ↔ (∀ i, φ.weight i < 0 → φ.coord (φ.toChart y) i = 0) ∧
+      ∀ i, φ.weight i = 0 → φ.coord (φ.toChart y) i = φ.coord (φ.toChart p) i := by
+  have hr : 0 < r := (div_pos_iff_of_pos_right (by positivity)).1 ((norm_nonneg _).trans_lt hyε)
   have hyr : ‖φ.coord (φ.toChart y)‖ < r / 2 := lt_half_of_lt_div hr hyε
   -- The coordinates of nonzero weight of the critical point `p` vanish, so `p` is the projection of
   -- `y` onto the critical set as soon as their coordinates of weight `0` agree.
@@ -510,8 +528,7 @@ theorem exists_forall_mem_stableSet_iff (φ : MorseBottChart E f x)
     -- energy barrier: the coordinates of negative weight vanish.
     have hu := hX.forall_coord_eq_zero_of_forall_le_apply_flow φ hφ hrT hy hyε fun T ↦ by
       rw [← φ.apply_eq_of_mfderiv_eq_zero hp hcrit]
-      exact Flow.le_of_mem_stableSet_of_antitone (Flow.isInvariant_stableSet _ _ T hs)
-        (hX.mdifferentiable p).continuousAt (hX.antitone_flow _)
+      exact hX.apply_le_of_mem_stableSet (Flow.isInvariant_stableSet _ _ T hs)
     -- The orbit then converges to the projection of `y`, which is therefore `p`.
     have hlim := tendsto_nhds_unique (hX.tendsto_flow_of_forall_coord_eq_zero φ hφ hrT hy hyr hu)
       (Flow.mem_stableSet.1 hs)
@@ -524,6 +541,21 @@ theorem exists_forall_mem_stableSet_iff (φ : MorseBottChart E f x)
     have hlim := hX.tendsto_flow_of_forall_coord_eq_zero φ hφ hrT hy hyr hu
     rw [hproj h0, φ.toChart_symm_coord_symm_coord hp] at hlim
     exact Flow.mem_stableSet.2 hlim
+
+/-- **The local stable sets in a Morse–Bott chart.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ`
+in the Morse–Bott chart `φ`. On a small coordinate cube around `x`, a point `y` lies in the stable
+set `W^s(p)` of a critical point `p` in the chart exactly when the coordinates of negative weight of
+`y` vanish and its coordinates of weight `0` are those of `p`. -/
+theorem exists_forall_mem_stableSet_iff (φ : MorseBottChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i)) :
+    ∃ ε > 0, ∀ y ∈ φ.toChart.source, ‖φ.coord (φ.toChart y)‖ < ε →
+      ∀ p ∈ φ.toChart.source, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 →
+        (y ∈ hX.flow.stableSet p ↔ (∀ i, φ.weight i < 0 → φ.coord (φ.toChart y) i = 0) ∧
+          ∀ i, φ.weight i = 0 → φ.coord (φ.toChart y) i = φ.coord (φ.toChart p) i) := by
+  obtain ⟨r, hr, hrT⟩ := φ.exists_pos_forall_norm_lt_mem_target
+  exact ⟨r / (4 * (Module.finrank ℝ E + 1)), by positivity,
+    fun y hy hyr p hp hcrit ↦ hX.mem_stableSet_iff_of_norm_coord_lt φ hφ hrT hy hyr hp hcrit⟩
 
 /-- **Every orbit converges forward in time to a critical point.** For every `y`, the forward
 orbit `t ↦ hX.flow t y` converges to a single critical point of `f`, even though the critical points
@@ -539,7 +571,8 @@ theorem exists_tendsto_atTop (y : M) :
   obtain ⟨p, hp⟩ := exists_clusterPt_of_compactSpace (map γ atTop)
   have hp : MapClusterPt p atTop γ := mapClusterPt_def.2 hp
   have hpc : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 := hX.mfderiv_eq_zero_of_forall_eq
-    (Flow.apply_flow_eq_of_mapClusterPt_of_antitone (hX.antitone_flow y) hfc hp)
+    (Flow.apply_flow_eq_of_mapClusterPt_of_antitone (hX.antitone_flow y)
+      (fun _ ↦ hfc.continuousAt) hp)
   -- The orbit enters a small cube of a Morse–Bott chart at `p` at some time `t₀`.
   obtain ⟨φ, hφ⟩ := hX.exists_morseBottChart p hpc
   obtain ⟨r, hr, hrT⟩ := φ.exists_pos_forall_norm_lt_mem_target
@@ -674,16 +707,12 @@ theorem mem_biUnion_unstableSet_iff {S : Set M} {y : M} :
 /-- `f` at the forward endpoint of `y` is at most `f y`, since `f` does not increase along
 orbits. -/
 theorem apply_stableEndpoint_le (y : M) : f (hX.stableEndpoint y) ≤ f y :=
-  le_of_tendsto (hX.mdifferentiable.continuous.tendsto _ |>.comp
-    (hX.tendsto_flow_stableEndpoint y)) <| (eventually_ge_atTop 0).mono fun t ht ↦ by
-      simpa using hX.antitone_flow y ht
+  hX.apply_le_of_mem_stableSet (hX.stableEndpoint_eq_iff_mem_stableSet.1 rfl)
 
 /-- `f` at the backward endpoint of `y` is at least `f y`, since `f` does not increase along
 orbits. -/
 theorem le_apply_unstableEndpoint (y : M) : f y ≤ f (hX.unstableEndpoint y) :=
-  ge_of_tendsto (hX.mdifferentiable.continuous.tendsto _ |>.comp
-    (hX.tendsto_flow_unstableEndpoint y)) <| (eventually_le_atBot 0).mono fun t ht ↦ by
-      simpa using hX.antitone_flow y ht
+  hX.apply_le_of_mem_unstableSet (hX.unstableEndpoint_eq_iff_mem_unstableSet.1 rfl)
 
 /-- **`f` drops along a trajectory leaving a critical point.** A point `z ≠ x` of the unstable set
 of `x` lies strictly below `x`. -/
@@ -693,9 +722,7 @@ theorem apply_lt_of_mem_unstableSet_of_ne {z : M} (hz : z ∈ hX.flow.unstableSe
   have hcrit : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z ≠ 0 := fun h ↦
     hzx (Flow.eq_of_mem_unstableSet (hX.flow_apply_of_mfderiv_eq_zero h) hz)
   have hanti := hX.strictAnti_flow_of_mfderiv_ne_zero hcrit (neg_lt_zero.2 one_pos)
-  have hle := Flow.le_of_mem_unstableSet_of_antitone
-    (Flow.isInvariant_unstableSet _ _ (-1) hz) (hX.mdifferentiable x).continuousAt
-    (hX.antitone_flow _)
+  have hle := hX.apply_le_of_mem_unstableSet (Flow.isInvariant_unstableSet _ _ (-1) hz)
   simp only [Flow.map_zero_apply] at hanti
   exact hanti.trans_le hle
 

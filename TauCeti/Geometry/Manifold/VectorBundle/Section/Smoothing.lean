@@ -244,19 +244,12 @@ theorem dense_setOf_contMDiff :
     rw [smul_apply, ContMDiffMap.coeFn_mk]
   refine isClosed_closure.mem_of_tendsto (f := fun n ↦ ψ' n • s) (b := atTop) ?_
     (Eventually.of_forall fun n ↦ smul_mem_closure_setOf_contMDiff e U hU s (ψ := ψ' n) (hψc n))
-  -- The frame coefficients of `ψ n • s` agree with those of `s` near each compact set, for `n`
-  -- large.
-  rw [(isInducing_sectionFrameCoordinates e U hU).tendsto_nhds_iff, tendsto_pi_nhds]
-  intro i
-  refine ContMDiffMap.tendsto_manifoldWeakWhitney_of_eventually_eventuallyEq_nhdsSet
-    fun C hC ↦ ?_
-  obtain ⟨m, hm⟩ := K.exists_superset_of_isCompact (hC.image continuous_subtypeVal)
+  refine tendsto_frameTopology_of_eventually_eventuallyEq_nhdsSet e U hU fun C hC ↦ ?_
+  obtain ⟨m, hm⟩ := K.exists_superset_of_isCompact hC
   filter_upwards [eventually_ge_atTop m] with n hn
-  have hsub : C ⊆ Subtype.val ⁻¹' interior (K (n + 1)) := fun x hx ↦
-    K.subset_interior_succ n (K.subset hn (hm (mem_image_of_mem _ hx)))
-  filter_upwards [(isOpen_interior.preimage continuous_subtypeVal).mem_nhdsSet.2 hsub]
-    with x hx
-  simp [hψ', (hψ1 n).self_of_nhdsSet _ (interior_subset hx)]
+  have hsub : C ⊆ K (n + 1) := hm.trans (K.subset (hn.trans (Nat.le_succ n)))
+  filter_upwards [(hψ1 n).filter_mono (nhdsSet_mono hsub)] with x hx
+  simp [hψ', hx]
 
 /-- **Relative smoothing.** A `C^N` section `s` that is smooth near a closed set `S` is a limit of
 smooth sections equal to `s` near `S`, for the frame topology of any specified family of smooth

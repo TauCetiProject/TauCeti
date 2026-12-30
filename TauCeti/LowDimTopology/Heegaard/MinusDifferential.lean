@@ -230,7 +230,7 @@ theorem StronglyAdmissible.finite_minusDomains [Subsingleton Basepoint]
 minus differential from any generator to `y`, whatever their multiplicities at the basepoints.
 So are those counted by the full differential, which records the multiplicity at each basepoint by
 its own variable. -/
-theorem StronglyAdmissible.finite_minusDomains_of_alphaComponent [Finite Basepoint]
+theorem StronglyAdmissible.finite_minusDomains_of_alphaComponent
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     (hχ : ∀ z, H.alphaComponentEuler χ (H.basepoint z) =
       2 - H.alphaComponentBoundaryCount (H.basepoint z))
@@ -337,7 +337,11 @@ variable (H) in
 /-- The minus differential of a Heegaard diagram with region Euler characteristics `χ`: the
 `(ZMod 2)[X]`-linear endomorphism of the free `(ZMod 2)[X]`-module on generators whose coefficient
 from `x` to `y` is the sum of `U ^ n_z(D)`, with `U = X`, over the nonnegative domains `D` of
-Maslov index one from `x` to `y` (`TauCeti.HeegaardRegionSystem.minusCoefficient`). -/
+Maslov index one from `x` to `y` (`TauCeti.HeegaardRegionSystem.minusCoefficient`).
+
+Each such domain is counted once. The differential of Ozsváth and Szabó counts holomorphic disks
+instead, so a domain can contribute zero to it, and the two maps differ in general. That `∂ ∘ ∂ = 0`
+is not proved for the map defined here. -/
 noncomputable def minusDifferential (χ : Region → ℤ) :
     (H.Generator →₀ (ZMod 2)[X]) →ₗ[(ZMod 2)[X]] H.Generator →₀ (ZMod 2)[X] :=
   Finsupp.linearCombination (ZMod 2)[X] fun x =>

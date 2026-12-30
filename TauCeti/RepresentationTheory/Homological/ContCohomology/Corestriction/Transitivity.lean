@@ -28,7 +28,8 @@ to `G`, and conversely a corestriction from `V` may be recognised as one from an
 ## Main declarations
 
 * `explicitCor0Le`, `explicitCor1Le`, `explicitCor2Le`: corestriction along a subgroup inclusion
-  `V ≤ U`, evaluated by `coe_explicitCor0Le`, `explicitCor1Le_mk`, and `explicitCor2Le_mk`.
+  `V ≤ U`, evaluated by `coe_explicitCor0Le`, `explicitCor1Le_mk`, `explicitCor2Le_apply` and
+  `explicitCor2Le_mk`.
 * `explicitCor2Le_explicitMap2_subgroupInclusion`: relative corestriction after restriction is
   multiplication by the relative index `[U : V]` in degree two.
 * `explicitCor0Le_trans`: transitivity of relative degree-zero corestriction in a subgroup tower.
@@ -219,6 +220,21 @@ noncomputable def explicitCor2Le [(V.subgroupOf U).FiniteIndex]
           MonoidHom.coe_ofClass] using
           Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU))
 
+/-- Relative degree-two corestriction is corestriction from `V.subgroupOf U` to `U` after transport
+along the identification of `V.subgroupOf U` with `V`. -/
+theorem explicitCor2Le_apply [(V.subgroupOf U).FiniteIndex]
+    (hV : IsOpen ((V.subgroupOf U : Subgroup U) : Set U)) (x : H2 V M) :
+    explicitCor2Le G M U V hVU hV x =
+      explicitCor2 U M (V.subgroupOf U) hV
+        (explicitMap2 V M (V.subgroupOf U) M
+          (Subgroup.subgroupOfContinuousMulEquivOfLe hVU).toContinuousMonoidHom
+          (AddMonoidHom.id M) continuous_id
+          (by
+            simpa only [AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+              MonoidHom.coe_ofClass] using
+              Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU) x) :=
+  (rfl)
+
 /-- Relative degree-two corestriction sends the class of a continuous `2`-cocycle on `V` to the
 class of the degree-two corestriction cochain of its transport to `V.subgroupOf U`, taken over the
 canonical transversal. -/
@@ -234,7 +250,7 @@ theorem explicitCor2Le_mk [(V.subgroupOf U).FiniteIndex]
             simpa only [AddMonoidHom.id_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
               MonoidHom.coe_ofClass] using
               Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU) f) : H2 U M) := by
-  rw [explicitCor2Le, AddMonoidHom.comp_apply, explicitMap2_mk, explicitCor2_mk]
+  rw [explicitCor2Le_apply, explicitMap2_mk, explicitCor2_mk]
 
 /-- **`cor²_V^U ∘ res²_U^V = [U : V] • id`** on `H²(U, M)`: restricting along the inclusion
 `V ≤ U` and corestricting back multiplies by the relative index. -/
@@ -268,7 +284,7 @@ theorem explicitCor2Le_explicitMap2_subgroupInclusion [(V.subgroupOf U).FiniteIn
           Subgroup.subgroupOfContinuousMulEquivOfLe_smul (M := M) hVU)) x).symm.trans ?_
     exact DFunLike.congr_fun (explicitMap2_congr_of_eq _ _ _ _ _ _ _ _
       (ContinuousMonoidHom.ext fun _ => rfl) (AddMonoidHom.ext fun _ => rfl)) x
-  rw [explicitCor2Le, AddMonoidHom.comp_apply, hres, explicitCor2_comp_res2, Subgroup.relIndex]
+  rw [explicitCor2Le_apply, hres, explicitCor2_comp_res2, Subgroup.relIndex]
 
 end DegreeTwo
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.LensSpace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.ModelGeometry.Basic
-public import TauCeti.Geometry.Manifold.SMulGroupoid
+public import TauCeti.Geometry.Manifold.SMulGroupoid.Basic
 import TauCeti.GroupTheory.GroupAction.Free
 
 /-!

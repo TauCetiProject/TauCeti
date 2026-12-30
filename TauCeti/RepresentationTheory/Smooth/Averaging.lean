@@ -33,6 +33,8 @@ Bernstein's notes onto `V^U`.
 ## Main definitions
 
 * `Representation.smoothAverage σ hK`: the averaging projector `e_K : V →ₗ[A] V`.
+* `Representation.coinvariantsEquivInvariants σ hK`: the equivalence from the coinvariants `V_K` to
+  the invariants `V^K` induced by `e_K`.
 
 ## Main results
 
@@ -56,6 +58,8 @@ Bernstein's notes onto `V^U`.
 * `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
   drops out of `φ (ρ t (e_C v))` whenever every `c ∈ C` factors as `a * b` with `t a t⁻¹ ∈ C` and
   `ρ b v = v`.
+* `Representation.exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors`: a smooth vector is
+  fixed by a compact open subgroup of invertible pro-order, as soon as one such subgroup exists.
 * `Representation.isSelfAdjoint_smoothAverage`: `e_K` is self-adjoint
   (`LinearMap.IsSelfAdjoint`) for every `σ`-invariant sesquilinear form.
 * `Representation.IntertwiningMap.invariantsMap_surjective`: a surjective intertwining map out of
@@ -70,6 +74,8 @@ Bernstein's notes onto `V^U`.
 * `Representation.smoothAverage_apply_comm_of_mem_normalizer`,
   `Representation.smoothAverage_apply_comm_of_normal`: `e_C` commutes with `ρ g` whenever `g`
   normalizes `C` (in particular when `C` is normal).
+* `Convex.smoothAverage_mem`: over a linearly ordered field, the average of a vector lies in every
+  convex set containing its orbit.
 
 ## References
 
@@ -96,6 +102,18 @@ variable {A K V W : Type*} [CommRing A] [Group K] [AddCommGroup V] [Module A V]
   [AddCommGroup W] [Module A W]
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
+
+/-- A smooth vector is fixed by a compact open subgroup of invertible pro-order, as soon as one
+compact open subgroup of invertible pro-order exists. -/
+theorem exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors {A G V : Type*} [Semiring A]
+    [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V]
+    (ρ : Representation A G V) {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
+    (hA : TauCeti.HasUnitProOrder A U₀) {v : V} (hv : v ∈ ρ.smoothVectors) :
+    ∃ (K : OpenSubgroup G) (_ : IsCompact (K : Set G)), TauCeti.HasUnitProOrder A K ∧
+      ∀ k ∈ K, ρ k v = v :=
+  have ⟨W, hW⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hv
+  ⟨U₀ ⊓ W, hU₀.inter_right W.isClosed, hA.mono_openSubgroup hU₀ inf_le_left,
+    fun _ hk ↦ mem_stabilizer.1 (hW (OpenSubgroup.mem_inf.1 hk).2)⟩
 
 section Compact
 
@@ -231,6 +249,29 @@ theorem ker_smoothAverage : LinearMap.ker (σ.smoothAverage hK) = Coinvariants.k
       Submodule.neg_mem _ (σ.smoothAverage_apply_sub_mem_ker hK v)
   · rintro _ ⟨⟨k, x⟩, rfl⟩
     simp
+
+/-- **Averaging identifies coinvariants with invariants**: the averaging projector induces a linear
+equivalence from the coinvariants `V_K` onto the invariants `V^K`. -/
+noncomputable def coinvariantsEquivInvariants : Coinvariants σ ≃ₗ[A] invariants σ :=
+  Submodule.quotientEquivOfIsCompl (Coinvariants.ker σ) (invariants σ) <| by
+    simpa only [ker_smoothAverage] using (σ.isProj_smoothAverage hK).isCompl.symm
+
+/-- The inverse equivalence sends an invariant vector to its class in the coinvariants. -/
+@[simp]
+theorem coinvariantsEquivInvariants_symm_apply (v : invariants σ) :
+    (σ.coinvariantsEquivInvariants hK).symm v = Coinvariants.mk σ v :=
+  -- `Coinvariants.mk σ` is by definition the quotient map by `Coinvariants.ker σ`.
+  Submodule.quotientEquivOfIsCompl_symm_apply _ _ _ v
+
+/-- The equivalence from coinvariants to invariants sends the class of `v` to its average. -/
+@[simp]
+theorem coe_coinvariantsEquivInvariants_mk (v : V) :
+    (σ.coinvariantsEquivInvariants hK (Coinvariants.mk σ v) : V) = σ.smoothAverage hK v := by
+  have h : Coinvariants.mk σ v = (σ.coinvariantsEquivInvariants hK).symm
+      ⟨σ.smoothAverage hK v, σ.smoothAverage_apply_mem_invariants hK v⟩ := by
+    rw [coinvariantsEquivInvariants_symm_apply, eq_comm, Coinvariants.mk_eq_iff]
+    exact σ.smoothAverage_apply_sub_mem_ker hK v
+  rw [h, LinearEquiv.apply_symm_apply]
 
 include hK in
 /-- A vector fixed by an open subgroup `H` and lying in the span of the vectors `σ k x - x` has
@@ -434,3 +475,21 @@ theorem smoothAverage_eq_averageMap [Fintype K] [TopologicalSpace K] [Separately
   exact σ.apply_eq_apply_of_quotientGroup_mk_eq hbot (QuotientGroup.out_eq' _).symm
 
 end Representation
+
+/-- **The average lies in the convex hull of the orbit.** If a smooth representation of a compact
+group over a linearly ordered field carries `v` into a convex set `s`, then `s` contains the average
+of `v`. For a finite group and an invariant set this is `Convex.averageMap_mem`. -/
+theorem Convex.smoothAverage_mem {𝕜 K V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [Group K] [TopologicalSpace K] [SeparatelyContinuousMul K] [CompactSpace K] [AddCommGroup V]
+    [Module 𝕜 V] {σ : Representation 𝕜 K V} [Representation.IsSmooth σ]
+    (hK : TauCeti.HasUnitProOrder 𝕜 K) {s : Set V} (hs : Convex 𝕜 s) {v : V}
+    (hv : ∀ k, σ k v ∈ s) : σ.smoothAverage hK v ∈ s := by
+  have hH := Representation.IsSmooth.isOpen_stabilizer (ρ := σ) v
+  have := (σ.stabilizer v).quotient_finite_of_isOpen hH
+  have := Fintype.ofFinite (K ⧸ σ.stabilizer v)
+  rw [σ.smoothAverage_apply_of_le hK hH le_rfl, finsum_eq_sum_of_fintype, Finset.smul_sum,
+    Ring.inverse_eq_inv']
+  refine hs.sum_mem (fun _ _ ↦ inv_nonneg.2 (Nat.cast_nonneg _)) ?_ fun q _ ↦ hv q.out
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card,
+    ← Subgroup.index_eq_card]
+  exact mul_inv_cancel₀ (hK.isUnit_index hH).ne_zero

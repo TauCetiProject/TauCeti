@@ -10,8 +10,11 @@ public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 public import TauCeti.AlgebraicGeometry.Modules.Sections
+public import TauCeti.RingTheory.Grassmannian.RestrictScalars
 
 import TauCeti.AlgebraicGeometry.Gluing.Relative
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
+import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 
 /-!
 # The Grassmannian of a quasi-coherent sheaf over an arbitrary base
@@ -43,6 +46,9 @@ over arbitrary `X`-schemes are not treated here.
   morphism `G(k, Γ(E, V)) ⟶ G(k, Γ(E, U))` over the restriction `Spec Γ(X, V) ⟶ Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Modules.grassmannian E k`: the relative Grassmannian.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianToBase E k`: its structure morphism to `X`.
+* `AlgebraicGeometry.Scheme.Modules.grassmannianOver X E k`: for `X` over a scheme `S`, the
+  relative Grassmannian as a scheme over `S`, with projection
+  `AlgebraicGeometry.Scheme.Modules.grassmannianOverToBase X E k` to `X`.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianι E k U`: the inclusion of `G(k, Γ(E, U))` as the
   part over the affine open `U`.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianOpenCover E k`: its open cover by the
@@ -56,13 +62,19 @@ over arbitrary `X`-schemes are not treated here.
 * `AlgebraicGeometry.Scheme.Modules.isPullback_grassmannianChartMap`: for affine opens `V ≤ U`,
   `G(k, Γ(E, V))` is the part of `G(k, Γ(E, U))` over `V`; in particular `grassmannianChartMap`
   is an open immersion.
+* `AlgebraicGeometry.Scheme.Modules.exists_toSchemeHom_comp_grassmannianChartMap_eq`: the
+  description of `grassmannianChartMap` on points, by kernels of quotients.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianChartMap_comp`: the comparison morphisms compose.
 * `AlgebraicGeometry.Scheme.Modules.isPullback_grassmannianι_fromSpec`: over an affine open `U`,
   the relative Grassmannian is `G(k, Γ(E, U))` over `Spec Γ(X, U)`.
+* `AlgebraicGeometry.Scheme.Modules.opensRange_grassmannianι`: the part over an affine open `U` is
+  the inverse image of `U`.
 * `AlgebraicGeometry.Scheme.Modules.iSup_opensRange_grassmannianι_eq_top`: the parts over the
   affine opens cover the relative Grassmannian.
 * `AlgebraicGeometry.Scheme.Hom.grassmannian_hom_ext_of_affinePairs`: for `f : Y ⟶ X`, it
   suffices to test equality on the parts over affine opens of `Y` mapping into affine opens of `X`.
+  `AlgebraicGeometry.Scheme.Hom.grassmannian_hom_ext_of_affineTriples` is the analogue for two
+  composable morphisms.
 * `AlgebraicGeometry.Scheme.Modules.grassmannian_hom_ext`: morphisms out of the relative
   Grassmannian are determined by their restrictions to the parts over the affine opens.
 * `AlgebraicGeometry.Scheme.Modules.isIso_grassmannianι_top`: over an affine scheme `X`, the part
@@ -80,6 +92,7 @@ public section
 universe u
 
 open CategoryTheory Limits Opposite TopologicalSpace
+open scoped TensorProduct Module.Grassmannian
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -129,6 +142,38 @@ theorem grassmannianChartMap_eq {U V : X.affineOpens} (h : V.val ≤ U.val) :
       (E.isBaseChange_sectionsRestrictionLinearMap U.property V.property h
         fun _ ↦ rfl).grassmannianSchemeHom k :=
   (rfl)
+
+variable {E k} in
+/-- Let `V ≤ U` be affine opens. A quotient `N` of `T ⊗ Γ(E, V)` gives a quotient `N'` of
+`T ⊗ Γ(E, U)`, whose kernel is the preimage of the kernel of `N`, and `grassmannianChartMap` sends
+the point of `G(k, Γ(E, V))` defined by `N` to the point of `G(k, Γ(E, U))` defined by `N'`. -/
+theorem exists_toSchemeHom_comp_grassmannianChartMap_eq {U V : X.affineOpens} (h : V.val ≤ U.val)
+    (T : CommAlgCat.{u} Γ(X, V.val)) (N : G(k, T ⊗[Γ(X, V.val)] Γ(E, V.val); T)) :
+    letI := ((CommAlgCat.restrictScalars (X.presheaf.map (homOfLE h).op).hom).obj T).algebra
+    ∃ N' : G(k, T ⊗[Γ(X, U.val)] Γ(E, U.val); T),
+      (∀ z, z ∈ N'.toSubmodule ↔
+        LinearMap.restrictScalarsTensorMap (σ := (X.presheaf.map (homOfLE h).op).hom)
+          (E.val.restrictₛₗ (homOfLE h).op) T z ∈ N.toSubmodule) ∧
+      Module.Grassmannian.toSchemeHom N ≫ grassmannianChartMap E k h =
+        Module.Grassmannian.toSchemeHom N' := by
+  let := Scheme.restrictionAlgebra h
+  let := E.restrictionModule h
+  have := E.isScalarTower_restriction h
+  let := ((CommAlgCat.restrictScalars (X.presheaf.map (homOfLE h).op).hom).obj T).algebra
+  have : IsScalarTower Γ(X, U.val) Γ(X, V.val) T := .of_algebraMap_eq' rfl
+  have hf := E.isBaseChange_sectionsRestrictionLinearMap U.property V.property h fun _ ↦ rfl
+  have hs : (E.sectionsRestrictionLinearMap h fun _ ↦ rfl).toSemilinearMapOfCompHom
+      (fun a m ↦ (algebraMap_smul Γ(X, V.val) a m).symm) =
+        E.val.restrictₛₗ (homOfLE h).op :=
+    LinearMap.ext fun s ↦ (congrFun (LinearMap.coe_toSemilinearMapOfCompHom _ _) s).trans <|
+      (sectionsRestrictionLinearMap_apply ..).trans <|
+        (E.val.presheaf_map_apply_coe (homOfLE h).op s).trans
+          (E.val.restrictₛₗ_apply (homOfLE h).op s).symm
+  refine ⟨(hf.grassmannianFunctorIso k).inv.app T N,
+    fun _ ↦ hs ▸ hf.mem_grassmannianFunctorIso_inv_iff, ?_⟩
+  rw [grassmannianChartMap_eq]
+  exact (IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom hf N).trans
+    (congrArg _ (hf.grassmannianFunctorIso_inv_app_apply N).symm)
 
 /-- `grassmannianChartMap` lies over the restriction `Spec Γ(X, V) ⟶ Spec Γ(X, U)`. -/
 @[reassoc (attr := simp)]
@@ -271,6 +316,21 @@ noncomputable def grassmannian : Scheme.{u} :=
 noncomputable def grassmannianToBase : grassmannian E k ⟶ X :=
   (grassmannianGluingData E k).toBase
 
+section Over
+
+variable {S : Scheme.{u}} (X : Over S) (E : X.left.Modules) [E.IsQuasicoherent] (k : ℕ)
+
+/-- The relative Grassmannian `G(k, E)` of a quasi-coherent module `E` on a scheme `X` over `S`, as
+a scheme over `S`. -/
+noncomputable abbrev grassmannianOver : Over S :=
+  Over.mk (grassmannianToBase E k ≫ X.hom)
+
+/-- The projection of the relative Grassmannian `G(k, E)` to `X`, as a morphism over `S`. -/
+noncomputable abbrev grassmannianOverToBase : grassmannianOver X E k ⟶ X :=
+  Over.homMk (grassmannianToBase E k)
+
+end Over
+
 /-- The inclusion of the Grassmannian `G(k, Γ(E, U))` of the sections over an affine open `U` into
 the relative Grassmannian, as the part over `U`. -/
 noncomputable def grassmannianι (U : X.affineOpens) :
@@ -284,6 +344,14 @@ theorem grassmannianι_toBase (U : X.affineOpens) :
     grassmannianι E k U ≫ grassmannianToBase E k =
       Module.Grassmannian.toSpec Γ(X, U.val) Γ(E, U.val) k ≫ U.property.fromSpec := by
   exact ((grassmannianGluingData E k).ι_toBase U).trans (Category.assoc _ _ _)
+
+/-- The point of the relative Grassmannian defined by a quotient `N` of `T ⊗ Γ(E, U)` lies over the
+point `Spec T ⟶ Spec Γ(X, U) ⟶ X` of `X`. -/
+theorem toSchemeHom_comp_grassmannianι_toBase (U : X.affineOpens) {T : Type u} [CommRing T]
+    [Algebra Γ(X, U.val) T] (N : G(k, T ⊗[Γ(X, U.val)] Γ(E, U.val); T)) :
+    (Module.Grassmannian.toSchemeHom N ≫ grassmannianι E k U) ≫ grassmannianToBase E k =
+      Spec.map (CommRingCat.ofHom (algebraMap Γ(X, U.val) T)) ≫ U.property.fromSpec := by
+  rw [Category.assoc, grassmannianι_toBase, Module.Grassmannian.toSchemeHom_toSpec_assoc]
 
 /-- For affine opens `V ≤ U`, the inclusion of the part over `V` factors through the inclusion of
 the part over `U`. -/
@@ -344,6 +412,13 @@ instance isOpenImmersion_grassmannianι (U : X.affineOpens) :
     IsOpenImmersion (grassmannianι E k U) :=
   MorphismProperty.of_isPullback (P := @IsOpenImmersion) (isPullback_grassmannianι E k U)
     inferInstance
+
+/-- The part of the relative Grassmannian over an affine open `U` is the inverse image of `U` under
+the structure morphism. -/
+theorem opensRange_grassmannianι (U : X.affineOpens) :
+    (grassmannianι E k U).opensRange = grassmannianToBase E k ⁻¹ᵁ U.val := by
+  rw [← U.val.opensRange_ι,
+    Scheme.preimage_opensRange_of_isPullback (isPullback_grassmannianι E k U)]
 
 /-- The parts of the relative Grassmannian over the affine opens cover it. -/
 theorem iSup_opensRange_grassmannianι_eq_top :
@@ -434,5 +509,16 @@ theorem grassmannian_hom_ext_of_affinePairs {X Y : Scheme.{u}} (f : Y ⟶ X)
     (h : ∀ (V : Y.affineOpens) (U : X.affineOpens), V.val ≤ f ⁻¹ᵁ U.val →
       F.grassmannianι d V ≫ a = F.grassmannianι d V ≫ b) : a = b :=
   (Modules.grassmannianGluingData F d).hom_ext_of_affinePairs f h
+
+/-- For morphisms `h : T ⟶ Y` and `f : Y ⟶ X`, two maps out of the relative Grassmannian over `T`
+agree if they agree on the charts over affine opens `V'` contained in the preimage of some affine
+open `V` of `Y`, which is itself contained in the preimage of some affine open `U` of `X`. -/
+theorem grassmannian_hom_ext_of_affineTriples {T X Y : Scheme.{u}} (h : T ⟶ Y) (f : Y ⟶ X)
+    {F : T.Modules} [F.IsQuasicoherent] {d : ℕ} {Z : Scheme.{u}} {a b : F.grassmannian d ⟶ Z}
+    (hab : ∀ (V' : T.affineOpens) (V : Y.affineOpens) (U : X.affineOpens),
+      V'.val ≤ h ⁻¹ᵁ V.val → V.val ≤ f ⁻¹ᵁ U.val →
+        F.grassmannianι d V' ≫ a = F.grassmannianι d V' ≫ b) : a = b :=
+  (Modules.grassmannianGluingData F d).hom_ext_of_isOpenCover (h.isOpenCover_affineTriple f)
+    fun p ↦ hab _ _ _ p.property.1 p.property.2
 
 end AlgebraicGeometry.Scheme.Hom

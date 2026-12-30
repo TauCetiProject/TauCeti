@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
 
 /-!
 # The Minkowski form
@@ -29,6 +31,8 @@ Minkowski form is its underlying bilinear form.
 
 * `TauCeti.toBilinForm_lorentzForm`: the bilinear form of `lorentzForm` is `minkowskiForm E`.
 * `TauCeti.minkowskiForm_apply_self`: `minkowskiForm E v v = -v.1 ^ 2 + ‖v.2‖ ^ 2`.
+* `TauCeti.lorentzForm_smul_sub_sum_eq_neg`: contracting a linear map `L` with the Lorentz form
+  in an orthonormal frame of `ℝ × E` gives `-L p`.
 * `TauCeti.ker_minkowskiForm`, `TauCeti.nondegenerate_minkowskiForm`: the Minkowski form has
   trivial radical, so it is nondegenerate, in every dimension.
 * `TauCeti.sigPos_minkowskiForm`, `TauCeti.sigNeg_minkowskiForm`: for finite-dimensional `E` it
@@ -45,6 +49,8 @@ Minkowski form is its underlying bilinear form.
 * `Prod.isTimelike_minkowskiForm_and_fst_pos_iff` and
   `Prod.isCausal_minkowskiForm_and_fst_pos_iff`: the open and closed future cones
   `‖x‖ < t` and `‖x‖ ≤ t`, `v ≠ 0`.
+* `TauCeti.timeCone_minkowskiForm_of_pos`: for `t > 0`, the time cone of `(t, 0)` is the open
+  future cone `‖x‖ < t`.
 * `Prod.isSpacelike_minkowskiForm_iff`: the zero vector and the vectors whose spatial
   norm exceeds the absolute time coordinate are spacelike.
 
@@ -77,6 +83,22 @@ noncomputable def lorentzForm : (ℝ × E) →L[ℝ] (ℝ × E) →L[ℝ] ℝ :=
 /-- The Lorentz form is symmetric. -/
 theorem lorentzForm_comm (p q : ℝ × E) : lorentzForm p q = lorentzForm q p := by
   simp [real_inner_comm, mul_comm]
+
+/-- A linear map `L` on `ℝ × E`, contracted with the Lorentz form in an orthonormal frame
+`(1, 0), (0, b₁), …` of `ℝ × E`, gives `-L p`:
+`η(p, (1, 0)) • L(1, 0) - ∑ᵢ η(p, (0, bᵢ)) • L(0, bᵢ) = -L p`. -/
+theorem lorentzForm_smul_sub_sum_eq_neg {ι F : Type*} [Fintype ι] [AddCommGroup F]
+    [Module ℝ F] (p : ℝ × E) (b : OrthonormalBasis ι ℝ E) (L : ℝ × E →ₗ[ℝ] F) :
+    lorentzForm p (1, 0) • L (1, 0) - ∑ i, lorentzForm p (0, b i) • L (0, b i) = -L p := by
+  have hp : p = p.1 • ((1 : ℝ), (0 : E)) + ∑ i, ⟪b i, p.2⟫_ℝ • ((0 : ℝ), b i) := by
+    ext
+    · simp [Prod.fst_sum]
+    · simp [Prod.snd_sum, b.sum_repr']
+  conv_rhs => rw [hp, map_add, map_smul, map_sum]
+  simp_rw [map_smul]
+  simp only [lorentzForm_apply, inner_zero_right, mul_one, mul_zero, zero_sub, sub_zero, neg_smul,
+    real_inner_comm (b _) p.2]
+  abel
 
 variable (E) in
 /-- The Minkowski form on `ℝ × E`: `((t, x), (s, y)) ↦ -t s + ⟪x, y⟫`, the bilinear form of the
@@ -185,6 +207,15 @@ theorem _root_.Prod.isTimelike_minkowskiForm_and_fst_pos_iff (v : ℝ × E) :
   rw [Prod.isTimelike_minkowskiForm_iff]
   refine ⟨fun ⟨h, h1⟩ ↦ (pow_lt_pow_iff_left₀ (norm_nonneg _) h1.le two_ne_zero).mp h,
     fun h ↦ ⟨pow_lt_pow_left₀ h (norm_nonneg _) two_ne_zero, (norm_nonneg _).trans_lt h⟩⟩
+
+/-- For `t > 0`, the time cone of `(t, 0)` for `minkowskiForm` is the open future cone
+`{q | ‖q.2‖ < q.1}`. -/
+theorem timeCone_minkowskiForm_of_pos {t : ℝ} (ht : 0 < t) :
+    (minkowskiForm E).timeCone (t, (0 : E)) = {q : ℝ × E | ‖q.2‖ < q.1} := by
+  ext q
+  rw [LinearMap.BilinForm.mem_timeCone, Set.mem_ofPred_eq,
+    ← Prod.isTimelike_minkowskiForm_and_fst_pos_iff, minkowskiForm_apply, inner_zero_left,
+    add_zero, neg_lt_zero, mul_pos_iff_of_pos_left ht]
 
 /-- A vector is causal for `minkowskiForm` with positive time coordinate exactly when it is
 nonzero and its spatial norm is at most its time coordinate: the closed future cone

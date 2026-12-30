@@ -101,12 +101,12 @@ theorem exists_mul_natCast_dvd_sub_pow (hplus : IsRingOfIntegralElements Rplus)
   TauCeti.exists_mul_natCast_dvd_sub_pow hplus.exists_natCast_dvd_sub_pow hdvd x
 
 /-- Relative Frobenius on any ring of integral elements of a perfectoid Tate ring is
-bijective for every pseudouniformiser satisfying the required divisibility in that ring. -/
+bijective for every element `ϖ` of it which is a unit of `R` and satisfies `ϖ ^ p ∣ p` there. -/
 theorem bijective_frobeniusModPow (hplus : IsRingOfIntegralElements Rplus)
-    {ϖ : Rplus} (hϖ : IsPseudoUniformizer (ϖ : R)) (hdvd : ϖ ^ p ∣ (p : Rplus)) :
+    {ϖ : Rplus} (hϖ : IsUnit (ϖ : R)) (hdvd : ϖ ^ p ∣ (p : Rplus)) :
     Function.Bijective (frobeniusModPow p hdvd) := by
   have := hplus.isIntegrallyClosedIn
-  exact ⟨frobeniusModPow_injective (B := R) hdvd hϖ.isUnit,
+  exact ⟨frobeniusModPow_injective (B := R) hdvd hϖ,
     (frobeniusModPow_surjective_iff hdvd).mpr fun x ↦
       (hplus.exists_natCast_dvd_sub_pow x).imp fun _ ↦ hdvd.trans⟩
 
@@ -114,7 +114,6 @@ theorem bijective_frobeniusModPow (hplus : IsRingOfIntegralElements Rplus)
 Tate ring. This supplies the `Fact` hypothesis in Mathlib's integral tilt and Frobenius. -/
 theorem not_isUnit_natCast [Nontrivial R] (hplus : IsRingOfIntegralElements Rplus) :
     ¬ IsUnit (p : Rplus) := by
-  have := IsPerfectoidTateRing.isUniform p (R := R)
   obtain ⟨ϖ, -, c, hc, hnil⟩ := hplus.exists_pseudoUniformizer_natCast_eq_pow_mul (p := p)
   apply hplus.not_isUnit_of_isTopologicallyNilpotent
   have hcR : (p : R) = (ϖ : R) ^ p * (c : R) := by exact_mod_cast hc

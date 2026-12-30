@@ -51,6 +51,13 @@ instance : PreservesFiniteColimits
     Preadditive.hasCoequalizers_of_hasCokernels
   exact Functor.preservesFiniteColimits_of_preservesCokernels _
 
+/-- An epimorphism of comodules is surjective. -/
+theorem surjective_of_epi {M N : ComoduleCat.{u, v, w} R C} (f : M ⟶ N) [Epi f] :
+    Function.Surjective f :=
+  -- The underlying function of the image of `f` in modules is that of `f`, by definition.
+  (ModuleCat.epi_iff_surjective _).1
+    (inferInstance : Epi ((forget₂ (ComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).map f))
+
 variable [Module.Flat R C]
 
 instance {M N : ComoduleCat.{u, v, w} R C} (f : M ⟶ N) :

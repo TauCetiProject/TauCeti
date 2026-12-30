@@ -52,6 +52,11 @@ map (`TauCeti.BrownModel.fibrationComparison`).
 ## Main results
 
 * `TauCeti.coefficientPairing_coefficientDifferential`: it commutes with the differentials.
+* `TauCeti.coefficientPairing_mem_cubicalChainModuleGrading`: it adds degrees.
+* `TauCeti.isHomogeneous_coefficientPairing`: it preserves degrees when each `c x` has degree
+  `-ind x`.
+* `TauCeti.isHomogeneous_coefficientPairing_comp_koszulTwist`: after the Koszul sign, pairing with
+  chains `k x` of degree `-ind x - 1` lowers degrees by one.
 * `TauCeti.coefficientPairing_coefficientMap`: pairing after a continuation map.
 * `TauCeti.coefficientPairing_sub_coefficientPairing`: homotopic solutions of the cocycle equation
   have chain homotopic pairings.
@@ -93,7 +98,7 @@ theorem coefficientPairing_single (c : P → cubicalChainModule Y K R) (f : C(X 
   simp [coefficientPairing]
 
 /-- **Pushing the pairing forward** along `g : Z → Z'` is the pairing along `g ∘ f`. -/
-theorem cubicalChainModuleLinearMap_coefficientPairing {Z' : Type uZ} [TopologicalSpace Z']
+theorem cubicalChainModuleLinearMap_coefficientPairing {Z' : Type*} [TopologicalSpace Z']
     (c : P → cubicalChainModule Y K R) (f : C(X × Y, Z)) (g : C(Z, Z'))
     (u : P →₀ cubicalChainModule X G R) :
     cubicalChainModuleLinearMap R g (coefficientPairing c f u) =
@@ -107,7 +112,7 @@ theorem cubicalChainModuleLinearMap_coefficientPairing {Z' : Type uZ} [Topologic
 
 /-- **Pairing push-forwards of the coefficients** along `h : X' → X` is the pairing along
 `f ∘ (h × 1)`. -/
-theorem coefficientPairing_mapRange_cubicalChainModuleLinearMap {X' : Type uX}
+theorem coefficientPairing_mapRange_cubicalChainModuleLinearMap {X' : Type*}
     [TopologicalSpace X'] {G' : Type*} (c : P → cubicalChainModule Y K R) (f : C(X × Y, Z))
     (h : C(X', X)) (u : P →₀ cubicalChainModule X' G' R) :
     coefficientPairing c f
@@ -122,7 +127,7 @@ theorem coefficientPairing_mapRange_cubicalChainModuleLinearMap {X' : Type uX}
 
 /-- **Pairing with push-forwards of the family** along `k : Y' → Y` is the pairing along
 `f ∘ (1 × k)`. -/
-theorem coefficientPairing_cubicalChainModuleLinearMap_comp {Y' : Type uY} [TopologicalSpace Y']
+theorem coefficientPairing_cubicalChainModuleLinearMap_comp {Y' : Type*} [TopologicalSpace Y']
     (c : P → cubicalChainModule Y' K R) (k : C(Y', Y)) (f : C(X × Y, Z))
     (u : P →₀ cubicalChainModule X G R) :
     coefficientPairing (cubicalChainModuleLinearMap (G' := K) R k ∘ c) f u =
@@ -146,6 +151,47 @@ theorem coefficientPairing_mem_cubicalChainModuleSupportedIn {c : P → cubicalC
   exact Submodule.finsuppSum_mem _ _ _ _ fun x hx ↦
     cubicalChainPairing_mem_cubicalChainModuleSupportedIn hf _
       (hu x (Finsupp.mem_support_iff.2 hx))
+
+/-- **The pairing adds degrees**: if every chain `c x` has degree `-ind x + j`, the pairing with
+`c` sends a coefficient vector of total degree `n` to a chain of degree `n + j`. -/
+theorem coefficientPairing_mem_cubicalChainModuleGrading {ind : P → ℤ} {n j : ℤ}
+    {c : P → cubicalChainModule Y K R}
+    (hc : ∀ x, c x ∈ cubicalChainModuleGrading Y K R (-ind x + j)) (f : C(X × Y, Z))
+    {u : P →₀ cubicalChainModule X G R}
+    (hu : u ∈ rowFiniteTotalGrading (cubicalChainModuleGrading X G R) ind n) :
+    coefficientPairing c f u ∈ cubicalChainModuleGrading Z K R (n + j) := by
+  rw [coefficientPairing, Finsupp.lsum_apply]
+  refine Submodule.finsuppSum_mem _ _ _ _ fun x _ ↦ ?_
+  have h := cubicalChainPairing_mem f ((mem_rowFiniteTotalGrading_iff _ _).1 hu x) (hc x)
+  rwa [add_assoc, add_neg_cancel_left] at h
+
+/-- Pairing with chains `c x` of degree `-ind x` preserves degrees. -/
+theorem isHomogeneous_coefficientPairing {ind : P → ℤ} {c : P → cubicalChainModule Y K R}
+    (hc : ∀ x, c x ∈ cubicalChainModuleGrading Y K R (-ind x)) (f : C(X × Y, Z)) :
+    LinearMap.IsHomogeneous (coefficientPairing (G := G) c f)
+      (rowFiniteTotalGrading (cubicalChainModuleGrading X G R) ind)
+      (cubicalChainModuleGrading Z K R) 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hu ↦
+    coefficientPairing_mem_cubicalChainModuleGrading (fun x ↦ by simpa using hc x) f hu
+
+/-- Pairing with chains `k x` of degree `-ind x - 1`, after the Koszul sign on the coefficients,
+lowers degrees by one. This is the form of the chain homotopy between the pairings with two
+homotopic solutions of the cocycle equation
+(`TauCeti.coefficientPairing_sub_coefficientPairing`). -/
+theorem isHomogeneous_coefficientPairing_comp_koszulTwist {ind : P → ℤ}
+    {k : P → cubicalChainModule Y K R}
+    (hk : ∀ x, k x ∈ cubicalChainModuleGrading Y K R (-ind x - 1)) (f : C(X × Y, Z)) :
+    LinearMap.IsHomogeneous (coefficientPairing (G := G) k f ∘ₗ Finsupp.mapRange.linearMap
+        ((InternalGrading.ofDecomposition (cubicalChainModuleGrading X G R)).koszulTwist 1))
+      (rowFiniteTotalGrading (cubicalChainModuleGrading X G R) ind)
+      (cubicalChainModuleGrading Z K R) (-1) :=
+  LinearMap.isHomogeneous_def.mpr fun n u hu ↦ by
+    have hu' (x : P) := InternalGrading.koszulTwist_mem_ofDecomposition _
+      ((mem_rowFiniteTotalGrading_iff _ _).1 hu x) 1
+    simpa only [LinearMap.comp_apply, ← sub_eq_add_neg] using
+      coefficientPairing_mem_cubicalChainModuleGrading (j := -1)
+        (fun x ↦ by simpa only [sub_eq_add_neg] using hk x) f
+        ((mem_rowFiniteTotalGrading_iff _ _).2 fun x ↦ by simpa using hu' x)
 
 variable [Monoid G] [TopologicalSpace G] [ContinuousMul G] [MulAction Gᵐᵒᵖ X]
   [ContinuousSMul Gᵐᵒᵖ X] [MulAction G Y] [ContinuousSMul G Y] {ind : P → ℤ}

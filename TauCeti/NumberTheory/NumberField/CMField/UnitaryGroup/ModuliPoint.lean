@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.PeriodMap
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.CMType.SolutionLattice
 
 /-!
 # Signed frames, moduli points and their isomorphisms at a level
@@ -52,6 +53,8 @@ the coordinates `Φ → n → ℂ` given by `Φ`, where `Eⁿ` sits diagonally
   unitary similitudes on the right and, conjugating `J` by `φ₀(z)`, by `z ∈ GL_n(E)` on the left.
 * `TauCeti.isSignedFrame_mul_iff`: for `g ∈ GU` and `z ∈ GL_n(E)`, `(x g, J)` is a signed frame
   if and only if `(z x, φ₀(z) J φ₀(z)⁻¹)` is.
+* `TauCeti.isSignedFrame_one_map_mul_mul_iff`: definite frames, those `x` with `(x, 1)` a signed
+  frame, are stable under `GL_n(E)` on the left and `GU` on the right.
 * `TauCeti.ModuliPoint.exists_isPeriodMap`: the reflection of a moduli point has a period map.
 * `TauCeti.ModuliPoint.act_one`, `TauCeti.ModuliPoint.act_act`: the action is a right action.
 * `TauCeti.ModuliPoint.isLevelIso_equivalence`: for `K ⊆ GL_n(Ô)`, being isomorphic at level `K`
@@ -70,6 +73,8 @@ the coordinates `Φ → n → ℂ` given by `Φ`, where `Eⁿ` sits diagonally
   lemma split into its left and right halves. The same commit, file
   `Lib/Shimura/Transfer/MarkedPairs` (`New.Variety.isSignedFrame_mul_iff`), is the source of
   `TauCeti.isSignedFrame_mul_iff`.
+* M. Rapoport, B. Smithling, W. Zhang, *Arithmetic diagonal cycles on unitary Shimura varieties*,
+  arXiv:1710.06962, (1.4)–(1.5) and Remark 5.3 (the remark on the parity of `|n|`).
 -/
 
 public section
@@ -162,10 +167,30 @@ theorem isSignedFrame_mul_iff {x g : GL n 𝔸ᶠ[E]} {J : Matrix n n ℂ} (z : 
   · -- move back by `z⁻¹`, then apply `g`
     simpa [mul_assoc, map_inv, smul_smul] using (h.map_mul z⁻¹).mul hg
 
+/-- Being a definite frame is unchanged by `GL_n(E)` on the left and `GU` on the right. -/
+theorem isSignedFrame_one_map_mul_mul_iff (z : GL n E) {x g : GL n 𝔸ᶠ[E]}
+    (hg : g ∈ unitarySimilitudes E n) :
+    IsSignedFrame Φ φ₀ (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x * g) 1 ↔
+      IsSignedFrame Φ φ₀ x 1 := by
+  rw [mul_assoc]
+  have h₁ := isSignedFrame_mul_iff (Φ := Φ) (φ₀ := φ₀) (x := x * g) (J := 1) z (one_mem _)
+  have h₂ := isSignedFrame_mul_iff (Φ := Φ) (φ₀ := φ₀) (x := x) (J := 1) 1 hg
+  simp only [mul_one, map_one, one_mul, smul_one] at h₁ h₂
+  rw [← h₁, h₂]
+
 variable (Φ φ₀ n) in
 /-- A **moduli point** with marked vectors indexed by `ι`: a signed frame `(x, J)` whose matrix
 `J` is a negative reflection, together with vectors `P_i` of `(E ⊗ ℝ)ⁿ`, written in the
-coordinates `Φ → n → ℂ`. -/
+coordinates `Φ → n → ℂ`.
+
+*Remark*, not formalised here: there are no moduli points when `|n|` is even, and there are some
+when `|n|` is odd. Let `|n|` be even and nonzero, and let `β` be the matrix of the signed frame.
+Then `x* β x = ε·1` makes `det β` a norm from `E` at every finite place of the totally real
+subfield of `E`, as `ε ^ |n|` is a square. But `det β` is negative at `φ₀` and positive at the
+other embeddings in `Φ`, which contradicts the product formula for the norm residue symbol of `E`
+over its totally real subfield. See Rapoport–Smithling–Zhang, (1.4)–(1.5), for the product formula
+and the existence of hermitian spaces with given completions, and Remark 5.3 there for a parity
+condition of the same kind. -/
 @[ext]
 structure ModuliPoint (ι : Type*) where
   /-- The finite adelic frame `x`, which gives the lattice `Eⁿ ∩ x Ôⁿ`. -/
@@ -262,9 +287,7 @@ private theorem matrixAction_mem_map_frameLattice {x x' : GL n 𝔸ᶠ[E]} {z : 
       (integralGL E n).range)
     {P : Φ → n → ℂ} (hP : P ∈ x.frameLattice.toAddSubgroup.map Φ.vecEmbedding) :
     Φ.matrixAction z P ∈ x'.frameLattice.toAddSubgroup.map Φ.vecEmbedding := by
-  obtain ⟨y, hy, rfl⟩ := hP
-  refine ⟨(z : Matrix n n E) *ᵥ y, GeneralLinearGroup.mulVec_mem_frameLattice (fun i j ↦ ?_) hy,
-    (Φ.matrixAction_vecEmbedding _ _).symm⟩
+  refine CMType.matrixAction_mem_map_frameLattice (fun i j ↦ ?_) hP
   simpa using (mem_range_integralGL_iff.1 hz).1 i j
 
 /-- Every moduli point is isomorphic to itself at every level, through `z = 1`. -/

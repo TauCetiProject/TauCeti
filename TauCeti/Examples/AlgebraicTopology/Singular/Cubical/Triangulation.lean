@@ -13,12 +13,11 @@ public import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic
 
 /-!
-# Native endpoint and sign clients
+# Endpoint and sign clients of the ordered triangulation
 
-These clients distinguish the positive integral reference from the native cubical boundary,
-and distinguish raw singular chains from any proposed normalized descent. Noncommutative
-matrix coefficients, the zero ring and the actual empty space are retained.
--/
+These clients check the endpoint signs of the triangulation, and distinguish raw singular
+chains from any proposed normalized descent. Noncommutative matrix coefficients, the zero ring and
+the actual empty space are retained. -/
 
 public section
 noncomputable section
@@ -39,15 +38,6 @@ lemma positive_interval :
   rw [orderedTriangulation_single, orderedChain_one]
   rfl
 
-/-- The native degree-one map has the opposite sign from the positive interval reference. -/
-lemma native_negative_interval :
-    nativeOrderedTriangulation (TopCat.of unitInterval) (ModuleCat.of ℤ ℤ) 1
-      (Finsupp.single intervalCube 1) =
-      -(((TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex (R := ModuleCat.of ℤ ℤ)
-        (TauCeti.TopCat.simplex₁ (ContinuousMap.id unitInterval))).hom 1) := by
-  rw [nativeOrderedTriangulation_apply, positive_interval]
-  simp only [pow_one, neg_one_zsmul]
-
 /-- Positive triangulation has endpoint boundary `[1] − [0]`. -/
 lemma positive_interval_boundary :
     (((TopCat.toSSet.obj (TopCat.of unitInterval)).chainComplex (ModuleCat.of ℤ ℤ)).d 1 0).hom
@@ -57,39 +47,9 @@ lemma positive_interval_boundary :
         (TopCat.toSSetObj₀Equiv.symm 1)).hom 1 -
       ((TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex (R := ModuleCat.of ℤ ℤ)
         (TopCat.toSSetObj₀Equiv.symm 0)).hom 1 := by
-  rw [positive_interval]
-  have hc := SSet.ιChainComplex_d (TopCat.toSSet.obj (TopCat.of unitInterval))
-    (ModuleCat.of ℤ ℤ)
-      (TauCeti.TopCat.simplex₁ (X := TopCat.of unitInterval) (ContinuousMap.id unitInterval))
-  have hc' : (TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex
-      (R := ModuleCat.of ℤ ℤ)
-      (TauCeti.TopCat.simplex₁ (ContinuousMap.id unitInterval)) ≫
-      ((TopCat.toSSet.obj (TopCat.of unitInterval)).chainComplex (ModuleCat.of ℤ ℤ)).d 1 0 =
-        (TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex
-          (TopCat.toSSetObj₀Equiv.symm 1) -
-        (TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex
-          (TopCat.toSSetObj₀Equiv.symm 0) := by
-    simpa only [Nat.zero_add, Fin.succ_zero_eq_one, Fin.sum_univ_succ,
-      Fin.sum_univ_zero, Fin.val_zero, Fin.val_succ,
-      pow_zero, pow_one, one_smul, neg_one_zsmul, add_zero, sub_eq_add_neg,
-      TauCeti.TopCat.δ_zero_simplex₁, TauCeti.TopCat.δ_one_simplex₁,
-      ContinuousMap.id_apply] using hc
-  have h := congrArg (fun f ↦ f.hom (1 : ℤ)) hc'
-  simpa only [ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.hom_sub, LinearMap.sub_apply] using h
-
-/-- The native degree-one boundary is `[0] − [1]`, rather than the positive reference. -/
-lemma native_interval_boundary :
-    (((TopCat.toSSet.obj (TopCat.of unitInterval)).chainComplex (ModuleCat.of ℤ ℤ)).d 1 0).hom
-      (nativeOrderedTriangulation (TopCat.of unitInterval) (ModuleCat.of ℤ ℤ) 1
-        (Finsupp.single intervalCube 1)) =
-      ((TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex (R := ModuleCat.of ℤ ℤ)
-        (TopCat.toSSetObj₀Equiv.symm 0)).hom 1 -
-      ((TopCat.toSSet.obj (TopCat.of unitInterval)).ιChainComplex (R := ModuleCat.of ℤ ℤ)
-        (TopCat.toSSetObj₀Equiv.symm 1)).hom 1 := by
-  rw [nativeOrderedTriangulation_apply]
-  simp only [pow_one, neg_one_zsmul, map_neg]
-  rw [positive_interval_boundary, neg_sub]
+  rw [positive_interval, SSet.ιChainComplex_d_apply]
+  simp [Fin.sum_univ_two, TauCeti.TopCat.δ_zero_simplex₁, TauCeti.TopCat.δ_one_simplex₁,
+    sub_eq_add_neg]
 
 /-- The degree-zero law applies to an actual point, and preserves its coefficient. -/
 lemma point_augmentation (a : ℤ) :
@@ -141,16 +101,14 @@ lemma empty_chains (n : ℕ) (a : SingularCube (TopCat.of PEmpty) n →₀ ℤ) 
   ext c
   exact (c 0).elim
 
-/-- On the actual empty source both triangulations vanish. -/
+/-- On the actual empty source the triangulation vanishes. -/
 lemma empty_orderedTriangulation (n : ℕ) (a : SingularCube (TopCat.of PEmpty) n →₀ ℤ) :
-    orderedTriangulation (TopCat.of PEmpty) (ModuleCat.of ℤ ℤ) n a = 0 ∧
-      nativeOrderedTriangulation (TopCat.of PEmpty) (ModuleCat.of ℤ ℤ) n a = 0 := by
-  rw [empty_chains n a]
-  simp only [map_zero, and_self]
+    orderedTriangulation (TopCat.of PEmpty) (ModuleCat.of ℤ ℤ) n a = 0 := by
+  rw [empty_chains n a, map_zero]
 
 /-- The zero ring is admitted literally, without any nontriviality hypothesis. -/
 lemma zero_ring (n : ℕ) (a : SingularCube (TopCat.of PUnit) n →₀ ZMod 1) :
-    nativeOrderedTriangulation (TopCat.of PUnit) (ModuleCat.of (ZMod 1) (ZMod 1)) n a = 0 := by
+    orderedTriangulation (TopCat.of PUnit) (ModuleCat.of (ZMod 1) (ZMod 1)) n a = 0 := by
   have ha : a = 0 := Subsingleton.elim _ _
   rw [ha, map_zero]
 
@@ -217,17 +175,6 @@ lemma matrix_coefficient_naturality (n : ℕ)
           (Finsupp.mapRange.linearMap matrixCoefficientEval.hom a) := by
   exact LinearMap.congr_fun (orderedTriangulation_coefficient_naturality matrixCoefficientEval n) a
 
-/-- The sign-corrected map retains that same actual noncommutative coefficient naturality. -/
-lemma matrix_native_coefficient_naturality (n : ℕ)
-    (a : SingularCube (TopCat.of unitInterval) n →₀ (Fin 2 → Matrix (Fin 2) (Fin 2) ℤ)) :
-    ((((SSet.chainComplexFunctor (ModuleCat (Matrix (Fin 2) (Fin 2) ℤ))).map
-      matrixCoefficientEval).app (TopCat.toSSet.obj (TopCat.of unitInterval))).f n).hom
-      (nativeOrderedTriangulation (TopCat.of unitInterval) _ n a) =
-        nativeOrderedTriangulation (TopCat.of unitInterval) _ n
-          (Finsupp.mapRange.linearMap matrixCoefficientEval.hom a) := by
-  exact LinearMap.congr_fun (nativeOrderedTriangulation_coefficient_naturality
-    matrixCoefficientEval n) a
-
 /-- The literal integral comparison is available in a high dimension without new hypotheses. -/
 lemma integral_dimension_seven :
     iteratedIntegralShuffle 7 =
@@ -286,10 +233,10 @@ example (n : ℕ) :
     ((((SSet.chainComplexFunctor (ModuleCat.{1} ℤ)).map
       (ModuleCat.ofHom (2 • (LinearMap.id : ULift.{1} ℤ →ₗ[ℤ] ULift.{1} ℤ)))).app
       (TopCat.toSSet.obj largePoint)).f n).hom ∘ₗ
-        nativeOrderedTriangulation.{0, 1, 1} largePoint largeIntegerCoefficients n =
-      nativeOrderedTriangulation.{0, 1, 1} largePoint largeIntegerCoefficients n ∘ₗ
+        orderedTriangulation.{0, 1, 1} largePoint largeIntegerCoefficients n =
+      orderedTriangulation.{0, 1, 1} largePoint largeIntegerCoefficients n ∘ₗ
         Finsupp.mapRange.linearMap (2 • (LinearMap.id : ULift.{1} ℤ →ₗ[ℤ] ULift.{1} ℤ)) := by
-  exact nativeOrderedTriangulation_coefficient_naturality.{0, 1, 1} _ _
+  exact orderedTriangulation_coefficient_naturality.{0, 1, 1} _ _
 
 /-- Ordinary point spaces also admit the genuinely larger native coefficient object. -/
 example : rawCubicalChainComplexObj.{1, 0, 0} (TopCat.of PUnit.{1}) largeIntegerCoefficients ⟶

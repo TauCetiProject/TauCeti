@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.LinearAlgebra.Determinant.ConstantRank
-public import TauCeti.RingTheory.Flat.Rank
+public import TauCeti.RingTheory.Flat.Rank.Basic
 
 /-!
 # Invertible modules are the finite projective modules of rank one
@@ -26,6 +26,8 @@ invertible.
 ## Main results
 
 * `Module.Invertible.rankAtStalk_eq_one`: an invertible module has rank one at every prime.
+* `Module.Invertible.finrank_eq_one_of_isDomain`: over a domain, an invertible module has
+  `Module.finrank` equal to one.
 * `Module.Invertible.of_rankAtStalk_eq_one`: a finite projective module of rank one at every prime
   is invertible.
 * `Module.invertible_iff_rankAtStalk_eq_one`: the resulting characterization.
@@ -52,6 +54,11 @@ theorem rankAtStalk_eq_one [Module.Invertible R M] (p : PrimeSpectrum R) :
     rankAtStalk M p = 1 := by
   rw [rankAtStalk]
   exact Module.Invertible.finrank_eq_one ..
+
+/-- Over a domain, an invertible module has rank one. Over a general commutative ring,
+`Module.Invertible.finrank_eq_one` states this for free invertible modules. -/
+theorem finrank_eq_one_of_isDomain [IsDomain R] [Module.Invertible R M] : finrank R M = 1 := by
+  simpa using rankAtStalk_eq_one (R := R) (M := M) ⊥
 
 /-- A finite projective module whose rank is one at every prime is invertible. -/
 theorem of_rankAtStalk_eq_one [Module.Finite R M] [Module.Projective R M]

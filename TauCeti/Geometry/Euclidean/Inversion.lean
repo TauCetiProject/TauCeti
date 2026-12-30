@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.Geometry.Euclidean.Inversion.Calculus
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Inversion: the punctured space, analyticity, isometries, and orientation
@@ -59,6 +60,8 @@ of one orientation class give an oriented atlas.
 * `LinearIsometry.map_inversion`: the same for a linear isometry.
 * `EuclideanGeometry.norm_inversion_zero`, `EuclideanGeometry.norm_inversion_zero_one`: the norm
   of the inversion about the origin.
+* `EuclideanGeometry.norm_sub_rpow_eq_norm_rpow_mul_inversion_zero_one`: powers of `‖x - a‖`
+  in terms of the inversion of `x`.
 * `EuclideanGeometry.inv_lt_norm_inversion_iff`, `EuclideanGeometry.norm_inversion_lt_inv_iff`:
   the inversion about the origin in the unit sphere exchanges the regions `‖v‖ < r` and
   `r⁻¹ < ‖w‖`.
@@ -76,7 +79,7 @@ of one orientation class give an oriented atlas.
 public section
 
 open EuclideanGeometry
-open scoped ComplexConjugate ContDiff
+open scoped ComplexConjugate ContDiff RealInnerProductSpace
 
 namespace EuclideanGeometry
 
@@ -143,6 +146,38 @@ theorem norm_inversion_zero_one {V : Type*} [NormedAddCommGroup V] [InnerProduct
     (x : V) : ‖inversion (0 : V) 1 x‖ = ‖x‖⁻¹ := by
   rw [norm_inversion_zero, one_pow, one_div]
 
+/-- Powers of the distance to a point `a` in terms of the inversion `x* = x / ‖x‖²` in the unit
+sphere: `‖x - a‖ ^ p = ‖x‖ ^ p (1 - 2 ⟪x*, a⟫ + ‖a‖² ‖x*‖²) ^ (p / 2)`. The second factor extends
+smoothly to `x* = 0`, so this is an expansion of `‖x - a‖ ^ p` at infinity. -/
+theorem norm_sub_rpow_eq_norm_rpow_mul_inversion_zero_one {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] {x : V} (hx : x ≠ 0) (a : V) (p : ℝ) :
+    ‖x - a‖ ^ p = ‖x‖ ^ p *
+      (1 - 2 * ⟪inversion 0 1 x, a⟫ + ‖a‖ ^ 2 * ‖inversion 0 1 x‖ ^ 2) ^ (p / 2) := by
+  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
+  have h : ‖x - a‖ ^ 2 = ‖x‖ ^ 2 *
+      (1 - 2 * ⟪inversion 0 1 x, a⟫ + ‖a‖ ^ 2 * ‖inversion 0 1 x‖ ^ 2) := by
+    rw [norm_sub_sq_real, norm_inversion_zero_one, inversion_def]
+    simp only [dist_zero_right, vsub_eq_sub, sub_zero, vadd_eq_add, add_zero, real_inner_smul_left]
+    field_simp
+  have h0 : 0 ≤ 1 - 2 * ⟪inversion 0 1 x, a⟫ + ‖a‖ ^ 2 * ‖inversion 0 1 x‖ ^ 2 :=
+    nonneg_of_mul_nonneg_right (h ▸ sq_nonneg _) (by positivity)
+  rw [← Real.sq_rpow_div_two (norm_nonneg (x - a)) p, h, Real.mul_rpow (sq_nonneg _) h0,
+    Real.sq_rpow_div_two hx'.le]
+
+/-- Inversion about the origin turns scalar multiplication into multiplication by the reciprocal. -/
+theorem inversion_zero_smul {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] (R a : ℝ) (v : V) :
+    inversion 0 R (a • v) = a⁻¹ • inversion 0 R v := by
+  by_cases ha : a = 0
+  · simp [ha]
+  by_cases hv : v = 0
+  · simp [hv]
+  simp only [inversion, dist_zero_right, norm_smul, Real.norm_eq_abs,
+    vsub_eq_sub, sub_zero, vadd_eq_add, add_zero, smul_smul]
+  congr 1
+  rw [div_pow, div_pow, mul_pow, sq_abs]
+  field_simp [ha, norm_ne_zero_iff.2 hv]
+
 /-- The distance between two inverted points, as an extended nonnegative norm. -/
 theorem eNorm_inversion_sub_inversion {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] {c x y : V} (hx : x ≠ c) (hy : y ≠ c) (R : ℝ) :
@@ -177,6 +212,20 @@ theorem norm_inversion_lt_inv_iff {V : Type*} [NormedAddCommGroup V] [InnerProdu
     {r : ℝ} (hr : 0 < r) {v : V} (hv : v ≠ 0) :
     ‖inversion (0 : V) 1 v‖ < r⁻¹ ↔ r < ‖v‖ := by
   rw [norm_inversion_zero_one, inv_lt_inv₀ (norm_pos_iff.2 hv) hr]
+
+/-- Under inversion in the unit sphere, a nonzero vector has image of norm at least `r⁻¹`
+exactly when its norm is at most `r`. -/
+theorem inv_le_norm_inversion_iff {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    {r : ℝ} (hr : 0 < r) {v : V} (hv : v ≠ 0) :
+    r⁻¹ ≤ ‖inversion (0 : V) 1 v‖ ↔ ‖v‖ ≤ r := by
+  rw [norm_inversion_zero_one, inv_le_inv₀ hr (norm_pos_iff.2 hv)]
+
+/-- Under inversion in the unit sphere, a nonzero vector has image of norm at most `r⁻¹`
+exactly when its norm is at least `r`. -/
+theorem norm_inversion_le_inv_iff {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    {r : ℝ} (hr : 0 < r) {v : V} (hv : v ≠ 0) :
+    ‖inversion (0 : V) 1 v‖ ≤ r⁻¹ ↔ r ≤ ‖v‖ := by
+  rw [norm_inversion_zero_one, inv_le_inv₀ (norm_pos_iff.2 hv) hr]
 
 /-- **Inversion is conformal**: its derivative at `x` multiplies inner products by
 `(R / dist x c) ^ 4`. At the centre both sides vanish. -/

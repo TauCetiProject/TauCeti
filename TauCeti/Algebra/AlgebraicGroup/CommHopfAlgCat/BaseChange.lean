@@ -7,14 +7,18 @@ module
 
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Bialgebra.TensorProduct
 import TauCeti.RingTheory.Flat.Descent
+public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
 public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
+public import TauCeti.Algebra.Group.Subgroup.FiniteRange
 
 /-!
 # Base change of commutative Hopf algebras
@@ -33,6 +37,8 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.baseChangeAlgEquiv`: the underlying algebra of base change, available as
   `H.baseChangeAlgEquiv`.
 * `CommHopfAlgCat.baseChangeMap`: scalar extension of a coordinate morphism.
+* `CommHopfAlgCat.baseChangeMap_id` and `CommHopfAlgCat.baseChangeMap_comp`: scalar extension
+  preserves identities and composition.
 * `CommHopfAlgCat.baseChangeMap_injective_hom`: scalar extension along an injective algebra map
   distinguishes coordinate morphisms whose target is flat over the ground ring.
 * `CommHopfAlgCat.baseChangeMap_unit_comp_counit`: base change preserves the trivial morphism.
@@ -42,10 +48,22 @@ evaluated on `K`-algebras.
 * `CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap`: faithful flatness of a
   morphism descends along a faithfully flat extension of the base ring.
 * `CommHopfAlgCat.baseChangeFunctor`: functorial base change on commutative Hopf algebras.
+* `CommHopfAlgCat.baseChangeAction`: the action of a monoid on the base change that extends an
+  action on the Hopf algebra.
+* `CommHopfAlgCat.orderOf_baseChangeAction`: along an injective algebra map, the base change of an
+  action on a flat Hopf algebra acts by automorphisms of the same orders.
 * `CommHopfAlgCat.baseChangeTowerIso` and `CommHopfAlgCat.baseChangeSelfIso`: base change
-  composes in stages and is trivial along the identity.
+  composes in stages and is trivial along the identity. The tower comparison is natural by
+  `CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality`.
+* `CommHopfAlgCat.baseChangeTensorProductIso`: the base change of a tensor product is the tensor
+  product of the base changes, compatibly with the inclusions of the factors.
+* `CommHopfAlgCat.baseChangeTensorProductDesc` and
+  `CommHopfAlgCat.baseChange_tensorProduct_hom_ext`: a morphism out of the base change of a tensor
+  product is uniquely determined by its restrictions to the base-changed factors.
 * `CommHopfAlgCat.baseChangePointsMulEquiv`: the inherited point equivalence
   `(K ⊗[k] H →ₐ[K] A) ≃* (H →ₐ[k] A)`.
+* `CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp`: the effect of a
+  composite `baseChangeMap f ≫ g` on points, read over the ground ring.
 * `CommHopfAlgCat.baseChangeIsoPointsMulEquiv`: the same equivalence for a Hopf `K`-algebra
   presented as a scalar extension by an isomorphism `L ≅ K ⊗[k] H`.
 * `CommHopfAlgCat.baseChangeIsoPointsMulEquiv_mapPointsFunctor`: point transport through such a
@@ -161,35 +179,27 @@ theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_faithfullyFlat_baseChangeMap
   refine RingHom.FaithfullyFlat.of_lTensor (S := k) K (f := φ.hom.toAlgHom) ?_
   rwa [hom_baseChangeMap, Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom] at h
 
+/-- Scalar extension preserves identities. -/
+@[simp]
+theorem baseChangeMap_id (H : _root_.CommHopfAlgCat.{v} k) :
+    baseChangeMap (K := K) (𝟙 H) = 𝟙 (baseChange (K := K) H) :=
+  _root_.CommHopfAlgCat.hom_ext (TauCeti.Bialgebra.TensorProduct.map_id k K K H)
+
+/-- Scalar extension preserves composition. -/
+@[simp]
+theorem baseChangeMap_comp {H L M : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ L) (ψ : L ⟶ M) :
+    baseChangeMap (K := K) (φ ≫ ψ) = baseChangeMap (K := K) φ ≫ baseChangeMap (K := K) ψ := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  simp only [hom_baseChangeMap, CommHopfAlgCat.hom_comp,
+    TauCeti.Bialgebra.TensorProduct.map_id_comp]
+
 /-- Base change is functorial on commutative Hopf algebras. -/
 noncomputable abbrev baseChangeFunctor :
     _root_.CommHopfAlgCat.{v} k ⥤ _root_.CommHopfAlgCat.{max w v} K where
   obj H := baseChange (K := K) H
   map φ := baseChangeMap (K := K) φ
-  map_id H := by
-    apply _root_.CommHopfAlgCat.hom_ext
-    apply _root_.BialgHom.ext
-    intro x
-    have hAlg :
-        ((baseChangeMap (K := K) (𝟙 H)).hom).toAlgHom =
-          ((𝟙 (baseChange (K := K) H) : baseChange (K := K) H ⟶
-            baseChange (K := K) H).hom).toAlgHom := by
-      apply Algebra.TensorProduct.ext'
-      intro s h
-      simp
-    exact AlgHom.congr_fun hAlg x
-  map_comp φ ψ := by
-    apply _root_.CommHopfAlgCat.hom_ext
-    apply _root_.BialgHom.ext
-    intro x
-    have hAlg :
-        ((baseChangeMap (K := K) (φ ≫ ψ)).hom).toAlgHom =
-          (((baseChangeMap (K := K) φ ≫ baseChangeMap (K := K) ψ) :
-            baseChange (K := K) _ ⟶ baseChange (K := K) _).hom).toAlgHom := by
-      apply Algebra.TensorProduct.ext'
-      intro s h
-      simp
-    exact AlgHom.congr_fun hAlg x
+  map_id H := baseChangeMap_id H
+  map_comp φ ψ := baseChangeMap_comp φ ψ
 
 /-- The object part of `baseChangeFunctor` is the bundled base-change object. -/
 @[simp]
@@ -202,6 +212,58 @@ lemma baseChangeFunctor_obj (H : _root_.CommHopfAlgCat.{v} k) :
 lemma baseChangeFunctor_map {H L : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ L) :
     (baseChangeFunctor (K := K)).map φ = baseChangeMap (K := K) φ :=
   (rfl)
+
+section Action
+
+variable {H : _root_.CommHopfAlgCat.{v} k} {Θ : Type*} [Monoid Θ]
+
+variable (K) in
+/-- The action of `Θ` on the base change of `H` to `K` that extends an action on `H`. -/
+-- It unfolds in implicit arguments, because the base change of the restriction of `ρ` along
+-- `Θ' → Θ` has to agree there with the restriction of the base change. Otherwise a statement that
+-- compares objects over the two actions is not type-correct for `rw` and `simp`.
+@[expose, implicit_reducible]
+noncomputable def baseChangeAction (ρ : Θ →* Aut H) : Θ →* Aut (baseChange (K := K) H) :=
+  ((baseChangeFunctor (K := K)).mapAut H).comp ρ
+
+/-- An element `θ` acts on the base change by the scalar extension of its action on `H`. -/
+@[simp]
+theorem baseChangeAction_asIso_hom (ρ : Θ →* Aut H) (θ : Θ) :
+    (baseChangeAction K ρ θ).asIso.hom = baseChangeMap (ρ θ).asIso.hom :=
+  (rfl)
+
+/-- The inverse of the automorphism by which `θ` acts on the base change is the scalar extension of
+the inverse of `ρ θ`. -/
+@[simp]
+theorem baseChangeAction_asIso_inv (ρ : Θ →* Aut H) (θ : Θ) :
+    (baseChangeAction K ρ θ).asIso.inv = baseChangeMap (ρ θ).asIso.inv :=
+  (rfl)
+
+/-- The base change of an equivariant morphism is equivariant. -/
+theorem baseChangeAction_comp_baseChangeMap {L : _root_.CommHopfAlgCat.{v} k} {Θ' : Type*}
+    [Monoid Θ'] {ρ : Θ →* Aut H} {ρ' : Θ' →* Aut L} {φ : L ⟶ H} {θ : Θ} {θ' : Θ'}
+    (h : (ρ' θ').asIso.hom ≫ φ = φ ≫ (ρ θ).asIso.hom) :
+    (baseChangeAction K ρ' θ').asIso.hom ≫ baseChangeMap (K := K) φ =
+      baseChangeMap (K := K) φ ≫ (baseChangeAction K ρ θ).asIso.hom := by
+  rw [baseChangeAction_asIso_hom, baseChangeAction_asIso_hom, ← baseChangeMap_comp, h,
+    baseChangeMap_comp]
+
+/-- If `H` is flat over `k` and `k` embeds into `K`, then `θ` acts on `H` and on its base change by
+automorphisms of the same order. -/
+theorem orderOf_baseChangeAction [Module.Flat k H] (hK : Function.Injective (algebraMap k K))
+    (ρ : Θ →* Aut H) (θ : Θ) : orderOf (baseChangeAction K ρ θ) = orderOf (ρ θ) := by
+  refine orderOf_injective ((baseChangeFunctor (K := K)).mapAut H) (fun g g' h ↦ ?_) (ρ θ)
+  have h' := congrArg (fun a ↦ a.asIso.hom) h
+  rw [Functor.mapAut_apply_asIso, Functor.mapAut_apply_asIso, Functor.mapIso_hom,
+    Functor.mapIso_hom, baseChangeFunctor_map, baseChangeFunctor_map] at h'
+  exact Aut.ext <| Iso.ext <| baseChangeMap_injective_hom hK h'
+
+/-- If `Θ` acts on `H` through a finite quotient, then it does so on the base change. -/
+instance finite_range_baseChangeAction {Θ : Type*} [Group Θ] (ρ : Θ →* Aut H) [Finite ρ.range] :
+    Finite (baseChangeAction K ρ).range :=
+  MonoidHom.finite_range_comp_of_right _ ρ
+
+end Action
 
 /-- If a surjective coordinate map and its composite with a lift commute with base-change
 identifications, then the lift itself commutes with those identifications. -/
@@ -259,6 +321,23 @@ lemma hom_baseChangeTowerIso_hom (H : _root_.CommHopfAlgCat.{v} k) :
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K).toBialgHom :=
   (rfl)
 
+/-- The inverse tower comparison is the inverse of the bialgebra tower equivalence. -/
+lemma hom_baseChangeTowerIso_inv (H : _root_.CommHopfAlgCat.{v} k) :
+    (baseChangeTowerIso (E := E) k K H).inv.hom =
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k E H K).symm.toBialgHom := by
+  rw [baseChangeTowerIso, _root_.CommHopfAlgCat.isoMk_inv, _root_.CommHopfAlgCat.hom_ofHom]
+
+variable {k K} in
+/-- The tower comparison commutes with scalar extension of a Hopf algebra morphism. -/
+@[reassoc (attr := simp)]
+theorem _root_.CommHopfAlgCat.Hom.baseChangeTowerIso_hom_naturality
+    {A B : _root_.CommHopfAlgCat.{v} k} (f : A ⟶ B) :
+    baseChangeMap (K := K) (baseChangeMap (K := E) f) ≫ (baseChangeTowerIso k K B).hom =
+      (baseChangeTowerIso (E := E) k K A).hom ≫ baseChangeMap (K := K) f := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  simp only [_root_.CommHopfAlgCat.hom_comp, hom_baseChangeTowerIso_hom, hom_baseChangeMap]
+  exact TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_naturality E K f.hom
+
 /-- The tower comparison sends `1 ⊗ x` to the base change of `x ∈ E ⊗[k] H` along `E → K`. -/
 lemma baseChangeTowerIso_hom_one_tmul (H : _root_.CommHopfAlgCat.{v} k) (x : E ⊗[k] H) :
     (baseChangeTowerIso k K H).hom.hom ((1 : K) ⊗ₜ[E] x) =
@@ -294,6 +373,128 @@ lemma _root_.CommHopfAlgCat.hom_baseChangeSelfIso_inv (H : _root_.CommHopfAlgCat
   (rfl)
 
 end Self
+
+section TensorProduct
+
+open _root_.CommHopfAlgCat (includeLeft includeRight tensorProductDesc tensorProduct_hom_ext)
+
+variable (K) (H L : _root_.CommHopfAlgCat.{v} k)
+
+/-- **Base change commutes with products of affine groups.** This is
+`Bialgebra.TensorProduct.baseChangeTensorBialgEquiv` bundled as an isomorphism of commutative Hopf
+algebras. -/
+noncomputable def baseChangeTensorProductIso :
+    baseChange (K := K) (_root_.CommHopfAlgCat.of k (H ⊗[k] L)) ≅
+      _root_.CommHopfAlgCat.of K (baseChange (K := K) H ⊗[K] baseChange (K := K) L) :=
+  _root_.CommHopfAlgCat.isoMk (Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L)
+
+/-- The bialgebra map underlying the product/base-change isomorphism is the canonical
+tensor-product comparison. -/
+@[simp]
+theorem hom_baseChangeTensorProductIso_hom :
+    (baseChangeTensorProductIso K H L).hom.hom =
+      (Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L).toBialgHom :=
+  (rfl)
+
+/-- The bialgebra map underlying the inverse of the product/base-change isomorphism is the inverse
+of the canonical tensor-product comparison. -/
+@[simp]
+theorem hom_baseChangeTensorProductIso_inv :
+    (baseChangeTensorProductIso K H L).inv.hom =
+      (Bialgebra.TensorProduct.baseChangeTensorBialgEquiv k K H L).symm.toBialgHom :=
+  (rfl)
+
+/-- The product/base-change isomorphism carries the base change of the left coordinate inclusion
+to the left coordinate inclusion between the base-changed factors. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_includeLeft_comp_baseChangeTensorProductIso_hom :
+    baseChangeMap (K := K) (includeLeft H L) ≫ (baseChangeTensorProductIso K H L).hom =
+      includeLeft (baseChange (K := K) H) (baseChange (K := K) L) := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  apply _root_.BialgHom.coe_toAlgHom_injective
+  apply Algebra.TensorProduct.ext'
+  intro s h
+  simp [Algebra.TensorProduct.one_def]
+
+/-- The product/base-change isomorphism carries the base change of the right coordinate inclusion
+to the right coordinate inclusion between the base-changed factors. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_includeRight_comp_baseChangeTensorProductIso_hom :
+    baseChangeMap (K := K) (includeRight H L) ≫ (baseChangeTensorProductIso K H L).hom =
+      includeRight (baseChange (K := K) H) (baseChange (K := K) L) := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  apply _root_.BialgHom.coe_toAlgHom_injective
+  apply Algebra.TensorProduct.ext'
+  intro s l
+  simpa [Algebra.TensorProduct.one_def, TensorProduct.smul_tmul'] using
+    TensorProduct.smul_tmul s ((1 : K) ⊗ₜ[k] (1 : H)) ((1 : K) ⊗ₜ[k] l)
+
+/-- The inverse of the product/base-change isomorphism carries the left coordinate inclusion to
+the base change of the left coordinate inclusion. -/
+@[reassoc (attr := simp)]
+theorem includeLeft_comp_baseChangeTensorProductIso_inv :
+    includeLeft (baseChange (K := K) H) (baseChange (K := K) L) ≫
+        (baseChangeTensorProductIso K H L).inv =
+      baseChangeMap (K := K) (includeLeft H L) := by
+  rw [Iso.comp_inv_eq, baseChangeMap_includeLeft_comp_baseChangeTensorProductIso_hom]
+
+/-- The inverse of the product/base-change isomorphism carries the right coordinate inclusion to
+the base change of the right coordinate inclusion. -/
+@[reassoc (attr := simp)]
+theorem includeRight_comp_baseChangeTensorProductIso_inv :
+    includeRight (baseChange (K := K) H) (baseChange (K := K) L) ≫
+        (baseChangeTensorProductIso K H L).inv =
+      baseChangeMap (K := K) (includeRight H L) := by
+  rw [Iso.comp_inv_eq, baseChangeMap_includeRight_comp_baseChangeTensorProductIso_hom]
+
+variable {K H L} {M : _root_.CommHopfAlgCat.{max w v} K}
+
+/-- The morphism out of the base change of a tensor product determined by a morphism on each
+base-changed factor. -/
+noncomputable def baseChangeTensorProductDesc (f : baseChange (K := K) H ⟶ M)
+    (g : baseChange (K := K) L ⟶ M) :
+    baseChange (K := K) (_root_.CommHopfAlgCat.of k (H ⊗[k] L)) ⟶ M :=
+  (baseChangeTensorProductIso K H L).hom ≫ tensorProductDesc f g
+
+/-- The induced morphism multiplies the images of a pure tensor's two factors, with the scalar
+assigned to the left one. -/
+@[simp]
+theorem baseChangeTensorProductDesc_apply_tmul (f : baseChange (K := K) H ⟶ M)
+    (g : baseChange (K := K) L ⟶ M) (s : K) (h : H) (l : L) :
+    (baseChangeTensorProductDesc f g).hom (s ⊗ₜ[k] (h ⊗ₜ[k] l)) =
+      f.hom (s ⊗ₜ[k] h) * g.hom (1 ⊗ₜ[k] l) := by
+  simp only [baseChangeTensorProductDesc, _root_.CommHopfAlgCat.hom_comp,
+    hom_baseChangeTensorProductIso_hom, _root_.BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
+    Bialgebra.TensorProduct.baseChangeTensorBialgEquiv_tmul]
+  exact _root_.CommHopfAlgCat.tensorProductDesc_apply_tmul f g _ _
+
+/-- Restricting the induced morphism to the left base-changed factor recovers its left input. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_includeLeft_comp_baseChangeTensorProductDesc
+    (f : baseChange (K := K) H ⟶ M) (g : baseChange (K := K) L ⟶ M) :
+    baseChangeMap (includeLeft H L) ≫ baseChangeTensorProductDesc f g = f := by
+  simp [baseChangeTensorProductDesc]
+
+/-- Restricting the induced morphism to the right base-changed factor recovers its right input. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_includeRight_comp_baseChangeTensorProductDesc
+    (f : baseChange (K := K) H ⟶ M) (g : baseChange (K := K) L ⟶ M) :
+    baseChangeMap (includeRight H L) ≫ baseChangeTensorProductDesc f g = g := by
+  simp [baseChangeTensorProductDesc]
+
+/-- Two morphisms out of the base change of a tensor product agree if they agree on both
+base-changed factors. -/
+theorem baseChange_tensorProduct_hom_ext
+    {f g : baseChange (K := K) (_root_.CommHopfAlgCat.of k (H ⊗[k] L)) ⟶ M}
+    (hl : baseChangeMap (includeLeft H L) ≫ f = baseChangeMap (includeLeft H L) ≫ g)
+    (hr : baseChangeMap (includeRight H L) ≫ f = baseChangeMap (includeRight H L) ≫ g) :
+    f = g := by
+  rw [← cancel_epi (baseChangeTensorProductIso K H L).inv]
+  apply tensorProduct_hom_ext
+  · simpa only [includeLeft_comp_baseChangeTensorProductIso_inv_assoc] using hl
+  · simpa only [includeRight_comp_baseChangeTensorProductIso_inv_assoc] using hr
+
+end TensorProduct
 
 variable (A : CommAlgCat.{x} K)
 
@@ -370,6 +571,21 @@ lemma baseChangePointsMulEquiv_mapDomain {H L : _root_.CommHopfAlgCat.{v} k}
   simpa [baseChangePointsMulEquiv, hom_baseChangeMap]
     using BialgHom.baseChangePointsMulEquiv_symm_mapDomain (k := k) (K := K)
       (A := H) (B := L) (R := A) φ.hom f
+
+/-- **Points of a composite with a base-changed morphism.** The point of `H` underlying the image
+of `s` under `baseChangeMap f ≫ g` is the image under `f` of the point of `L` underlying the image
+of `s` under `g`. -/
+theorem baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp
+    {H L : _root_.CommHopfAlgCat.{v} k} {M : _root_.CommHopfAlgCat.{max w v} K} (f : H ⟶ L)
+    (g : baseChange (K := K) L ⟶ M) {B : Type*} [CommRing B] [Algebra K B] [Algebra k B]
+    [IsScalarTower k K B] (s : WithConv (M →ₐ[K] B)) :
+    (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := B)).symm
+        (BialgHom.mapDomain (baseChangeMap f ≫ g).hom s) =
+      BialgHom.mapDomain f.hom
+        ((AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := L) (R := B)).symm
+          (BialgHom.mapDomain g.hom s)) := by
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    hom_baseChangeMap, BialgHom.baseChangePointsMulEquiv_symm_mapDomain]
 
 variable {H : _root_.CommHopfAlgCat.{v} k} {L : _root_.CommHopfAlgCat.{max w v} K}
 

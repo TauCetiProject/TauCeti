@@ -18,13 +18,17 @@ public import TauCeti.Algebra.CentralSimple.BaseChange
 public import TauCeti.Algebra.Quaternion.ReducedTrace
 -- Used only in proofs: the separable and algebraic closures and infinite Galois descent, the
 -- Skolem-Noether theorem, splitting over a separably closed field, the Galois twist of a splitting
--- and tower base change, the trace of a reindexed matrix and of left multiplication on matrices.
+-- and tower base change, the trace of a reindexed matrix and of left multiplication on matrices,
+-- and the identifications `S ⊗ Mₙ(A) ≃ Mₙ(S ⊗ A)` and `Mₙ(M_d(S)) ≃ M_{n × d}(S)`.
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.IsSepClosed
 import TauCeti.Algebra.CentralSimple.SkolemNoether
 import TauCeti.Algebra.CentralSimple.Splitting
 import TauCeti.Algebra.CrossedProduct.Splitting.Basic
+import TauCeti.Algebra.Matrix.BaseChange
+import TauCeti.Algebra.Star.Opposite
+import Mathlib.Data.Matrix.Composition
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.LinearMap
 -- Used only in proofs: the trace of left multiplication by a quaternion.
@@ -70,6 +74,10 @@ derived without unfolding the definition.
   `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the reduced trace of `a` is the trace of `e (1 ⊗ a)`.
 * `TauCeti.Algebra.reducedTrace_eq_trace`, `TauCeti.Algebra.reducedTrace_matrix`: on a matrix
   algebra over `K` the reduced trace is the matrix trace.
+* `TauCeti.Algebra.reducedTrace_matrix_eq_sum`: on a matrix algebra `Mₙ(A)` over a central simple
+  algebra, the reduced trace is the sum of the reduced traces of the diagonal entries.
+* `TauCeti.Algebra.reducedTrace_single_mul`: the reduced trace of `d • E_{i j} * Y` on `Mₙ(A)` is
+  the reduced trace of `d * Y j i`.
 * `TauCeti.Algebra.reducedTrace_one`, `TauCeti.Algebra.reducedTrace_algebraMap`: the reduced
   trace of a scalar `c` is `deg K A * c`.
 * `TauCeti.Algebra.reducedTrace_mul_comm`: `Trd (a * b) = Trd (b * a)`.
@@ -81,8 +89,9 @@ derived without unfolding the definition.
 * `TauCeti.Algebra.reducedTrace_tmul`: compatibility with base change to a field extension.
 * `TauCeti.Algebra.trace_mulLeft_eq_deg_mul_reducedTrace`: the regular trace of left
   multiplication is `deg K A` times the reduced trace.
-* `TauCeti.Algebra.reducedTrace_quaternionAlgebra`: on a central simple quaternion algebra the
-  reduced trace is the quaternion reduced trace `x + star x`.
+* `TauCeti.Algebra.deg_quaternionAlgebra`, `TauCeti.Algebra.reducedTrace_quaternionAlgebra`: a
+  quaternion algebra has degree `2`, and on a central simple quaternion algebra the reduced trace
+  is the quaternion reduced trace `x + star x`.
 
 ## References
 
@@ -250,6 +259,11 @@ theorem reducedTrace_one : reducedTrace K A 1 = deg K A := by
 theorem reducedTrace_algebraMap (c : K) : reducedTrace K A (algebraMap K A c) = deg K A * c := by
   rw [Algebra.algebraMap_eq_smul_one, map_smul, reducedTrace_one, smul_eq_mul, mul_comm]
 
+/-- The reduced trace of the base field over itself is the identity. -/
+@[simp]
+theorem reducedTrace_self (c : K) : reducedTrace K K c = c := by
+  simpa using reducedTrace_algebraMap (A := K) c
+
 /-- The reduced trace is a trace: it vanishes on commutators. -/
 theorem reducedTrace_mul_comm (a b : A) : reducedTrace K A (a * b) = reducedTrace K A (b * a) := by
   apply (algebraMap K (SeparableClosure K)).injective
@@ -307,13 +321,7 @@ theorem reducedTrace_op (a : A) :
 @[simp]
 theorem reducedTrace_star [StarRing K] [TrivialStar K] [StarRing A] [StarModule K A] (a : A) :
     reducedTrace K A (star a) = reducedTrace K A a := by
-  -- The involution is a `K`-algebra isomorphism `A ≃ₐ[K] Aᵐᵒᵖ`.
-  let f : A ≃ₐ[K] Aᵐᵒᵖ :=
-    { starRingEquiv with map_smul' := fun c x ↦ by simp [star_smul] }
-  -- `f` is `starRingEquiv` with the commutation proof attached, so it evaluates through
-  -- `starRingEquiv_apply`.
-  have hf : f a = MulOpposite.op (star a) := starRingEquiv_apply a
-  rw [← reducedTrace_op, ← hf, reducedTrace_algEquiv]
+  rw [← reducedTrace_op, ← starOpAlgEquiv_apply K, reducedTrace_algEquiv]
 
 /-- **The reduced trace is compatible with base change**: on `L ⊗[K] A`, central simple over `L`,
 the reduced trace of `l ⊗ a` is `l` times the reduced trace of `a`. -/
@@ -360,6 +368,32 @@ theorem reducedTrace_matrix [Nonempty n] (M : Matrix n n K) :
     reducedTrace K (Matrix n n K) M = M.trace :=
   reducedTrace_eq_trace AlgEquiv.refl M
 
+variable {K} (A : Type*) [Ring A] [Algebra K A] [Algebra.IsCentral K A] [IsSimpleRing A]
+  [FiniteDimensional K A]
+
+/-- **The reduced trace of a matrix algebra over a central simple algebra** `A` is the sum of the
+reduced traces of the diagonal entries: `Trd (M) = ∑ i, Trd (M i i)` on `Mₙ(A)`. -/
+theorem reducedTrace_matrix_eq_sum [Nonempty n] (M : Matrix n n A) :
+    reducedTrace K (Matrix n n A) M = ∑ i, reducedTrace K A (M i i) := by
+  -- Split `A` over a separably closed field `Ω`; then `Ω ⊗ Mₙ(A) ≃ Mₙ(Ω ⊗ A) ≃ Mₙ(M_d(Ω))`,
+  -- which is the matrix algebra of size `n × d` with the splittings of the entries as blocks.
+  let Ω := SeparableClosure K
+  obtain ⟨e⟩ := (isSplittingField_of_isSepClosed K A Ω).nonempty_algEquiv_matrix_deg
+  let f : Ω ⊗[K] Matrix n n A ≃ₐ[Ω] Matrix (n × Fin (deg K A)) (n × Fin (deg K A)) Ω :=
+    (matrixCoeffBaseChangeAlgEquiv K Ω n A).trans
+      (e.mapMatrix.trans (Matrix.compAlgEquiv n (Fin (deg K A)) Ω Ω))
+  apply (algebraMap K Ω).injective
+  rw [algebraMap_reducedTrace f, map_sum]
+  simp only [f, Matrix.trace, Fintype.sum_prod_type, AlgEquiv.trans_apply, Matrix.diag_apply,
+    Matrix.compAlgEquiv_apply, Matrix.comp_apply, AlgEquiv.mapMatrix_apply, Matrix.map_apply,
+    matrixCoeffBaseChangeAlgEquiv_tmul_apply, algebraMap_reducedTrace e]
+
+/-- The reduced trace of `d • E_{i j} * Y` in `Mₙ(A)` is the reduced trace of `d * Y j i`. -/
+theorem reducedTrace_single_mul [Nonempty n] (i j : n) (d : A) (Y : Matrix n n A) :
+    reducedTrace K (Matrix n n A) (Matrix.single i j d * Y) = reducedTrace K A (d * Y j i) := by
+  rw [reducedTrace_matrix_eq_sum, Fintype.sum_eq_single i fun k hk ↦ by
+    rw [Matrix.single_mul_apply_of_ne (h := hk), map_zero], Matrix.single_mul_apply_same]
+
 end Matrix
 
 section Quaternion
@@ -371,14 +405,18 @@ open scoped _root_.Quaternion
 variable {K : Type*} [Field K] {c₁ c₂ c₃ : K}
   [Algebra.IsCentral K ℍ[K,c₁,c₂,c₃]] [IsSimpleRing ℍ[K,c₁,c₂,c₃]]
 
+omit [Algebra.IsCentral K ℍ[K,c₁,c₂,c₃]] [IsSimpleRing ℍ[K,c₁,c₂,c₃]] in
+/-- A quaternion algebra has degree `2`. -/
+@[simp]
+theorem deg_quaternionAlgebra : deg K ℍ[K,c₁,c₂,c₃] = 2 :=
+  deg_eq_of_finrank_eq_sq (by rw [QuaternionAlgebra.finrank_eq_four]; norm_num)
+
 /-- On a central simple quaternion algebra over a field of characteristic other than two, the
 reduced trace is the quaternion reduced trace `x + star x = 2 x.re + c₂ x.imI`. -/
 theorem reducedTrace_quaternionAlgebra [NeZero (2 : K)] (x : ℍ[K,c₁,c₂,c₃]) :
     reducedTrace K ℍ[K,c₁,c₂,c₃] x = QuaternionAlgebra.reducedTrace c₁ c₂ c₃ x := by
-  have hdeg : deg K ℍ[K,c₁,c₂,c₃] = 2 :=
-    deg_eq_of_finrank_eq_sq (by rw [QuaternionAlgebra.finrank_eq_four]; norm_num)
   have h := trace_mulLeft_eq_deg_mul_reducedTrace (K := K) x
-  rw [QuaternionAlgebra.trace_mulLeft, hdeg, Nat.cast_two] at h
+  rw [QuaternionAlgebra.trace_mulLeft, deg_quaternionAlgebra, Nat.cast_two] at h
   exact (mul_left_cancel₀ two_ne_zero h).symm
 
 end Quaternion

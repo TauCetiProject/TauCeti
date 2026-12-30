@@ -176,6 +176,14 @@ theorem residueField_toAlgEquiv_frobeniusAlgEquiv [IsUnramified K L] :
   rw [← MulSemiringAction.toAlgAut_apply, ← residueFieldAutEquiv_apply]
   exact (residueFieldAutEquiv (K := K) (L := L)).apply_symm_apply _
 
+/-- Arithmetic Frobenius acts on the residue field as the `q`-th power map, where `q` is the
+cardinality of the residue field of the base. -/
+@[simp]
+theorem frobeniusAlgEquiv_smul_residueField [IsUnramified K L] (a : 𝓀[L]) :
+    frobeniusAlgEquiv (K := K) (L := L) • a = a ^ Nat.card 𝓀[K] := by
+  rw [← MulSemiringAction.toAlgEquiv_apply 𝓀[K] 𝓀[L], residueField_toAlgEquiv_frobeniusAlgEquiv,
+    FiniteField.coe_frobeniusAlgEquivOfAlgebraic, Fintype.card_eq_nat_card]
+
 /-- The order of Frobenius is the inertia degree of an unramified local extension. -/
 theorem orderOf_frobeniusAlgEquiv [IsUnramified K L] :
     orderOf (frobeniusAlgEquiv (K := K) (L := L)) = inertiaDegree K L := by
@@ -191,6 +199,24 @@ theorem zpowers_frobeniusAlgEquiv [IsUnramified K L] :
     orderOf_frobeniusAlgEquiv, IsGalois.card_aut_eq_finrank,
     IsUnramified.inertiaDegree_eq_finrank]
 
+section Generator
+
+attribute [local instance] finite_of_valuativeExtension
+
+variable (K L : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [IsGalois K L]
+  [IsUnramified K L]
+
+/-- Every automorphism of an unramified local extension is a power of Frobenius. This is the
+elementwise form of `zpowers_frobeniusAlgEquiv` that the constructions at a generator take. -/
+theorem mem_zpowers_frobeniusAlgEquiv (σ : L ≃ₐ[K] L) :
+    σ ∈ Subgroup.zpowers (frobeniusAlgEquiv (K := K) (L := L)) := by
+  rw [zpowers_frobeniusAlgEquiv]
+  exact Subgroup.mem_top σ
+
+end Generator
+
 /-- The Galois group of an unramified local extension is cyclic. -/
 noncomputable instance isCyclic_algEquiv [IsUnramified K L] : IsCyclic (L ≃ₐ[K] L) :=
   (residueFieldAutEquiv (K := K) (L := L)).isCyclic.mpr inferInstance
@@ -198,42 +224,9 @@ noncomputable instance isCyclic_algEquiv [IsUnramified K L] : IsCyclic (L ≃ₐ
 /-- Frobenius satisfies its characteristic congruence modulo the maximal ideal. -/
 theorem valuation_frobeniusAlgEquiv_sub_pow [IsUnramified K L] (y : 𝒪[L]) :
     valuation L (frobeniusAlgEquiv (K := K) (L := L) (y : L) -
-      (y : L) ^ Nat.card 𝓀[K]) < 1 := by
-  let z : 𝒪[L] :=
-    (frobeniusAlgEquiv (K := K) (L := L)).integerRingEquiv y -
-      y ^ Nat.card 𝓀[K]
-  have hres :
-      IsLocalRing.residue 𝒪[L]
-          ((frobeniusAlgEquiv (K := K) (L := L)).integerRingEquiv y) =
-        (IsLocalRing.residue 𝒪[L] y) ^ Nat.card 𝓀[K] := by
-    calc
-      IsLocalRing.residue 𝒪[L]
-          ((frobeniusAlgEquiv (K := K) (L := L)).integerRingEquiv y) =
-          (frobeniusAlgEquiv (K := K) (L := L)).residueFieldEquiv
-            (IsLocalRing.residue 𝒪[L] y) := by
-              rw [AlgEquiv.residueFieldEquiv_apply, AlgEquiv.integerRingEquiv_apply,
-                IsLocalRing.ResidueField.residue_smul]
-      _ = residueFieldAutEquiv (frobeniusAlgEquiv (K := K) (L := L))
-          (IsLocalRing.residue 𝒪[L] y) := by
-            rw [residueFieldAutEquiv_apply, residueField_toAlgAut_apply]
-      _ = FiniteField.frobeniusAlgEquivOfAlgebraic 𝓀[K] 𝓀[L]
-          (IsLocalRing.residue 𝒪[L] y) := by
-            rw [residueFieldAutEquiv_apply, MulSemiringAction.toAlgAut_apply,
-              residueField_toAlgEquiv_frobeniusAlgEquiv]
-      _ = (IsLocalRing.residue 𝒪[L] y) ^ Nat.card 𝓀[K] := by
-        rw [FiniteField.coe_frobeniusAlgEquivOfAlgebraic,
-          Fintype.card_eq_nat_card]
-  have hz : z ∈ 𝓂[L] := by
-    rw [← IsLocalRing.residue_eq_zero_iff]
-    simp only [z, map_sub, map_pow, hres, sub_self]
-  have hv := (Valuation.mem_maximalIdeal_iff (v := valuation L)).1 hz
-  dsimp only [z] at hv
-  -- Coercing the integral congruence to `L` exposes the field-valued statement.
-  change valuation L
-    ((((frobeniusAlgEquiv (K := K) (L := L)).integerRingEquiv y : 𝒪[L]) : L) -
-      (y : L) ^ Nat.card 𝓀[K]) < 1 at hv
-  rw [AlgEquiv.integerRingEquiv_apply, AlgEquiv.coe_smul_integerRing] at hv
-  exact hv
+      (y : L) ^ Nat.card 𝓀[K]) < 1 :=
+  (frobeniusAlgEquiv (K := K) (L := L)).valuation_apply_sub_pow_lt_one
+    frobeniusAlgEquiv_smul_residueField y.property
 
 /-- An automorphism satisfying the characteristic Frobenius congruence is Frobenius. -/
 theorem eq_frobeniusAlgEquiv_of_valuation_sub_pow_lt_one [IsUnramified K L]
@@ -245,9 +238,7 @@ theorem eq_frobeniusAlgEquiv_of_valuation_sub_pow_lt_one [IsUnramified K L]
   ext x
   obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective x
   simp only [residueFieldAutEquiv_apply, MulSemiringAction.toAlgAut_apply,
-    residueField_toAlgEquiv_frobeniusAlgEquiv,
-    FiniteField.coe_frobeniusAlgEquivOfAlgebraic, Fintype.card_eq_nat_card,
-    MulSemiringAction.toAlgEquiv_apply]
+    MulSemiringAction.toAlgEquiv_apply, frobeniusAlgEquiv_smul_residueField]
   rw [← IsLocalRing.ResidueField.residue_smul]
   rw [← sub_eq_zero, ← map_pow, ← map_sub, IsLocalRing.residue_eq_zero_iff]
   apply (Valuation.mem_maximalIdeal_iff (v := valuation L)).2

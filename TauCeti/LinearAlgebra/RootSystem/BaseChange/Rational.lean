@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Torsion.Free.Quotient
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Base
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
@@ -32,6 +33,8 @@ take the same values (`RootPairing.rationalCoweight`). For a semisimple datum th
 * `RootPairing.Base.rationalBase`: the base of the rational root system given by a base of the
   root datum.
 * `RootPairing.rationalCoweight`: the projection of a cocharacter to the rational coroot space.
+* `RootPairing.rationalCocharacterEquiv`: the rational cocharacters `ℚ ⊗ N` are the additive maps
+  `M →+ ℚ`.
 
 ## References
 
@@ -128,18 +131,25 @@ roots take the same values (`RootPairing.eq_rationalCoweight_iff`). -/
 noncomputable def rationalCoweight : N →ₗ[ℤ] P.RationalCorootSpace :=
   ((P.baseChange ℚ).flip.rootSpanProj.restrictScalars ℤ).comp (TensorProduct.mk ℤ ℚ N 1)
 
+/-- The roots of the rational root system take the same values on the rational coroot space as the
+roots of the base change to `ℚ`. -/
+theorem root'_rationalRootSystem_apply (i : ι) (y : P.RationalCorootSpace) :
+    P.rationalRootSystem.root' i y = (P.baseChange ℚ).root' i (y : ℚ ⊗[ℤ] N) := by
+  have h := (P.baseChange ℚ).restrictScalars_toLinearMap_apply_apply ℚ
+    (P.rationalRootSystem.root i) y
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, coe_rationalRootSystem_root] at h
+  rw [root', root', baseChange_root]
+  exact h
+
 /-- The roots take the same values on a cocharacter and on its projection to the rational coroot
 space. -/
 @[simp]
 theorem root'_rationalCoweight (i : ι) (x : N) :
     P.rationalRootSystem.root' i (P.rationalCoweight x) = P.root' i x := by
-  have h := (P.baseChange ℚ).restrictScalars_toLinearMap_apply_apply ℚ
-    (P.rationalRootSystem.root i) (P.rationalCoweight x)
-  simp only [Algebra.algebraMap_self, RingHom.id_apply, coe_rationalRootSystem_root] at h
-  refine h.trans ?_
+  refine (P.root'_rationalRootSystem_apply i _).trans ?_
   -- Evaluate the composite without rewriting across the two integer-module structures on tensors.
   have hx : P.rationalCoweight x = (P.baseChange ℚ).flip.rootSpanProj (1 ⊗ₜ x) := rfl
-  rw [hx]
+  rw [hx, root', baseChange_root]
   simpa using (P.baseChange ℚ).flip.toLinearMap_coe_rootSpanProj_coroot i (1 ⊗ₜ x)
 
 /-- **The projection of a cocharacter to the rational coroot space is determined by the values of
@@ -156,5 +166,33 @@ theorem rationalCoweight_coroot (i : ι) :
     P.rationalCoweight (P.coroot i) = P.rationalRootSystem.coroot i :=
   (P.eq_rationalCoweight_iff.mpr fun j ↦ by
     simp only [root'_coroot_eq_pairing, rationalRootSystem_pairing]).symm
+
+end RootPairing
+
+namespace RootPairing
+
+variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N)
+  [Module.Finite ℤ M]
+
+/-- **Rational cocharacters are the additive maps from the characters to `ℚ`.** The rational
+cocharacter `x` corresponds to the map `m ↦ ⟨m, x⟩`. -/
+noncomputable def rationalCocharacterEquiv : ℚ ⊗[ℤ] N ≃+ (M →+ ℚ) :=
+  ((TensorProduct.comm ℤ ℚ N).trans
+    (TensorProduct.congr P.flip.toLinearMap.toPerfPair (.refl ℤ ℚ))).toAddEquiv.trans
+      (TauCeti.dualTensorAddMonoidHomEquivOfIsTorsionFree M ℚ)
+
+/-- The rational cocharacter `a ⊗ y` corresponds to the additive map `m ↦ a ⟨m, y⟩`. -/
+@[simp]
+theorem rationalCocharacterEquiv_tmul_apply (a : ℚ) (y : N) (m : M) :
+    P.rationalCocharacterEquiv (a ⊗ₜ y) m = a * P.toLinearMap m y := by
+  simp [rationalCocharacterEquiv, mul_comm]
+
+/-- The additive map corresponding to a rational cocharacter is the pairing with it in the extension
+of scalars of the dual root datum. -/
+theorem rationalCocharacterEquiv_apply [Free ℤ M] (x : ℚ ⊗[ℤ] N) (m : M) :
+    P.rationalCocharacterEquiv x m = (P.flip.baseChange ℚ).toLinearMap x (1 ⊗ₜ m) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a y => simp
+  | add x y hx hy => rw [map_add, map_add, add_apply, LinearMap.add_apply, hx, hy]
 
 end RootPairing

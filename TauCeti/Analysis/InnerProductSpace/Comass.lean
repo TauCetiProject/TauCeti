@@ -60,6 +60,9 @@ relates that norm to the two norms of geometric measure theory.
 * `ContinuousAlternatingMap.norm_le_sqrt_alternatingFormInner_self`,
   `ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le`: comass and Hilbert norm of real
   forms are comparable, `‖φ‖ ≤ √⟨φ, φ⟩ ≤ √(n choose k) ‖φ‖`.
+* `ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le`: a bound
+  `|φ(u, w)| ≤ B |u| |w|` of a two-form gives `√⟨φ, φ⟩ ≤ √(n choose 2) B`. In dimension four this
+  is `ContinuousAlternatingMap.sqrt_alternatingFormInner_self_le_sqrt_six_mul`: `√⟨φ, φ⟩ ≤ √6 B`.
 
 ## References
 
@@ -222,6 +225,19 @@ theorem continuousAlternatingMapLinearEquiv_alternatingFormEquiv (a : ⋀[ℝ]^k
   ext v
   simp
 
+/-- **Expansion of a vector-valued form in an orthonormal basis** `(cᵢ)` of `⋀ᵏ E`:
+`α = ∑ᵢ ⟪cᵢ, ·⟫ α(cᵢ)`, where `⟪cᵢ, ·⟫` is the real form of `cᵢ` and `α(cᵢ)` is the value of the
+linear map on `⋀ᵏ E` induced by `α`. -/
+theorem sum_smulRight_alternatingFormEquiv {N ι : Type*} [AddCommGroup N] [Module ℝ N]
+    [TopologicalSpace N] [ContinuousAdd N] [ContinuousSMul ℝ N] [Fintype ι]
+    (c : OrthonormalBasis ι ℝ (⋀[ℝ]^k E)) (α : E [⋀^Fin k]→L[ℝ] N) :
+    ∑ i, (alternatingFormEquiv E k (c i)).smulRight
+      (continuousAlternatingMapLinearEquiv ℝ E k N α (c i)) = α := by
+  ext v
+  rw [sum_apply, ← continuousAlternatingMapLinearEquiv_apply_ιMulti,
+    ← c.sum_repr' (ιMulti ℝ k v), _root_.map_sum]
+  simp [alternatingFormEquiv_apply]
+
 end TauCeti
 
 namespace exteriorPower
@@ -353,6 +369,30 @@ theorem sqrt_alternatingFormInner_self_le (φ : E [⋀^Fin k]→L[ℝ] ℝ) :
     √(alternatingFormInner E k φ φ) ≤ √((finrank ℝ E).choose k) * ‖φ‖ := by
   rw [sqrt_alternatingFormInner_self]
   simpa using norm_le_sqrt_choose_mul_norm_alternatingFormEquiv ((alternatingFormEquiv E k).symm φ)
+
+/-- A pointwise bound `|φ(u, w)| ≤ B |u| |w|` of a two-form on a space of dimension `n` gives
+`|φ| ≤ √(n choose 2) B`. -/
+theorem sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le {φ : E [⋀^Fin 2]→L[ℝ] ℝ}
+    {B : ℝ} (h : ∀ u w, |φ ![u, w]| ≤ B * ‖u‖ * ‖w‖) :
+    √(alternatingFormInner E 2 φ φ) ≤ √((finrank ℝ E).choose 2) * B := by
+  rcases subsingleton_or_nontrivial E with _ | _
+  · simpa [finrank_zero_of_subsingleton] using φ.sqrt_alternatingFormInner_self_le
+  obtain ⟨u, hu⟩ := exists_norm_eq E zero_le_one
+  have hB : 0 ≤ B := by simpa [hu] using (abs_nonneg _).trans (h u u)
+  refine φ.sqrt_alternatingFormInner_self_le.trans ?_
+  gcongr
+  refine φ.opNorm_le_bound hB fun v ↦ ?_
+  have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
+  rw [hv, Fin.prod_univ_two, ← mul_assoc]
+  exact h _ _
+
+/-- A pointwise bound `|φ(u, w)| ≤ B |u| |w|` of a two-form on a four-dimensional space gives
+`|φ| ≤ √6 B`, since `4 choose 2 = 6`. -/
+theorem sqrt_alternatingFormInner_self_le_sqrt_six_mul (hE : finrank ℝ E = 4)
+    {φ : E [⋀^Fin 2]→L[ℝ] ℝ} {B : ℝ} (h : ∀ u w, |φ ![u, w]| ≤ B * ‖u‖ * ‖w‖) :
+    √(alternatingFormInner E 2 φ φ) ≤ √6 * B := by
+  simpa [hE, Nat.choose_two_right] using
+    sqrt_alternatingFormInner_self_le_of_forall_abs_apply_le h
 
 /-- In degree one, the `1`-vector representing a real `1`-form has norm equal to the comass of
 the form. -/

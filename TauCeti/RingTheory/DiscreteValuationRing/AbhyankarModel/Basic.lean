@@ -19,7 +19,7 @@ import Mathlib.RingTheory.Unramified.Field
 import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.MinimalPrime
-import TauCeti.RingTheory.RamificationInertia.Unramified
+import TauCeti.RingTheory.LocalRing.ResidueField.Instances
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.IntegralClosure.Transfer
@@ -108,7 +108,7 @@ integral closure of `B` in it.
 ## References
 
 * A. Grothendieck, *Revêtements étales et groupe fondamental* (SGA 1), Exposé X, Lemme 3.6.
-* [Stacks Project, Lemma 15.116.4](https://stacks.math.columbia.edu/tag/0BRM).
+* [Stacks Project, Lemma 15.117.4](https://stacks.math.columbia.edu/tag/0BRM).
 -/
 
 public section
@@ -577,7 +577,7 @@ theorem isSeparable_residueField_localization_abhyankarModel (hϖ : ϖ ∈ maxim
   have : M.LiesOver (maximalIdeal B) :=
     ⟨by rw [← IsLocalization.AtPrime.under_maximalIdeal (Localization.AtPrime M) M,
       Ideal.under_under, ← Ideal.over_def _ (maximalIdeal B)]⟩
-  exact (Ideal.isSeparable_quotient_iff_residueField M).mp
+  exact (M.isSeparable_quotient_iff_residueField (Localization.AtPrime M)).mp
     (isSeparable_abhyankarModel_quotient M hϖ hu he hd)
 
 end LocalRing

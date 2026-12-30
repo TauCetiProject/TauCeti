@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Algebra.Module.GradedModule.Shift
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 
 /-!
@@ -41,6 +42,12 @@ degrees. This grading is used by tensor products of differential graded objects 
   `TauCeti.InternalGrading.tmul_mem_tensorProduct_ofDecomposition`: degrees add on pure tensors.
 * `TauCeti.InternalGrading.tensorProduct_piece_le_of_add_eq`: a submodule containing every
   homogeneous pure tensor `x ⊗ₜ y` with `p + q = n` contains the degree-`n` piece.
+* `TauCeti.InternalGrading.apply_tmul_mem_map_tensorProduct_piece`,
+  `TauCeti.InternalGrading.map_tensorProduct_piece_le_of_add_eq` and
+  `TauCeti.InternalGrading.map_tensorProduct_induction_on`: pure tensors, containment and additive
+  induction on a total-degree piece transported by a linear equivalence.
+* `TauCeti.InternalGrading.tensorProduct_piece_eq_map_comm`: for commutative addition, the grading
+  of `N ⊗ M` is that of `M ⊗ N`, transported along the exchange of the factors.
 * `TauCeti.InternalGrading.tensorProduct_piece_eq_iSup` and
   `TauCeti.InternalGrading.tensorProduct_piece_le`: for an additive commutative group `ι`, the
   degree-`n` piece is the sum over `G.piece p ⊗ H.piece (n - p)`.
@@ -50,6 +57,8 @@ degrees. This grading is used by tensor products of differential graded objects 
   span the tensor product.
 * `TauCeti.InternalGrading.piTensorProduct_ext`: linear maps from a finite tensor product agree
   when they agree on pure tensors of homogeneous elements.
+* `TauCeti.InternalGrading.tensorProduct_linearMap_ext`: linear maps on `M ⊗ N` agree if they agree
+  on tensors of homogeneous elements.
 * `LinearMap.IsHomogeneous.tensorProduct`: tensoring homogeneous maps adds their degrees.
 * `TauCeti.InternalGrading.isHomogeneous_assoc`,
   `TauCeti.InternalGrading.isHomogeneous_assoc_symm`, and
@@ -97,6 +106,20 @@ theorem piTensorProduct_ext (G : ∀ i, InternalGrading R (M i) ℤ)
   · exact h
 
 end PiTensorProduct
+
+section Ext
+
+variable {R M N P ι κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid P] [Module R P] [DecidableEq ι] [DecidableEq κ]
+
+/-- Linear maps on a tensor product of graded modules agree if they agree on tensors of homogeneous
+elements. -/
+theorem tensorProduct_linearMap_ext (G : InternalGrading R M ι) (H : InternalGrading R N κ)
+    {f g : M ⊗[R] N →ₗ[R] P}
+    (h : ∀ p q, ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, f (x ⊗ₜ y) = g (x ⊗ₜ y)) : f = g :=
+  TensorProduct.ext (DirectSum.decompose_lhom_ext₂ G.piece H.piece h)
+
+end Ext
 
 section Pieces
 
@@ -176,6 +199,63 @@ theorem tensorProduct_piece_le_of_add_eq {ι : Type*} [DecidableEq ι] [Add ι]
     (h : ∀ p q : ι, p + q = n → ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, x ⊗ₜ[R] y ∈ C) :
     (G.tensorProduct H).piece n ≤ C :=
   iSup_le fun d ↦ iSup_le fun hd ↦ Submodule.map₂_le.2 fun x hx y hy ↦ h d.1 d.2 hd x hx y hy
+
+section Transport
+
+variable {ι P : Type*} [DecidableEq ι] [Add ι] [AddCommMonoid P] [Module R P]
+    (G : InternalGrading R M ι) (H : InternalGrading R N ι) (e : M ⊗[R] N ≃ₗ[R] P)
+
+/-- Under a linear equivalence, a homogeneous pure tensor retains its total degree. -/
+theorem apply_tmul_mem_map_tensorProduct_piece {p q : ι} {x : M} {y : N}
+    (hx : x ∈ G.piece p) (hy : y ∈ H.piece q) :
+    e (x ⊗ₜ[R] y) ∈ ((G.tensorProduct H).map e).piece (p + q) :=
+  ((G.tensorProduct H).apply_mem_map_piece_iff e _ _).mpr (G.tmul_mem_tensorProduct H hx hy)
+
+/-- If a submodule contains the images of all homogeneous pure tensors of total degree `n`,
+it contains the transported piece of degree `n`. -/
+theorem map_tensorProduct_piece_le_of_add_eq {n : ι} {C : Submodule R P}
+    (h : ∀ p q, p + q = n → ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, e (x ⊗ₜ[R] y) ∈ C) :
+    ((G.tensorProduct H).map e).piece n ≤ C := by
+  rw [map_piece, Submodule.map_le_iff_le_comap]
+  refine G.tensorProduct_piece_le_of_add_eq H fun p q hpq x hx y hy ↦ ?_
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
+  exact h p q hpq x hx y hy
+
+/-- An additive predicate holding at zero and on the images of homogeneous pure tensors of
+total degree `n` holds on the transported piece of degree `n`. -/
+@[elab_as_elim]
+theorem map_tensorProduct_induction_on {n : ι} {motive : P → Prop} {z : P}
+    (hz : z ∈ ((G.tensorProduct H).map e).piece n)
+    (pure : ∀ p q, p + q = n → ∀ x ∈ G.piece p, ∀ y ∈ H.piece q, motive (e (x ⊗ₜ[R] y)))
+    (zero : motive 0) (add : ∀ a b, motive a → motive b → motive (a + b)) : motive z := by
+  let s : Set P := {u | ∃ p q, p + q = n ∧
+    ∃ x ∈ G.piece p, ∃ y ∈ H.piece q, e (x ⊗ₜ[R] y) = u}
+  have h : ((G.tensorProduct H).map e).piece n ≤ Submodule.span R s := by
+    refine G.map_tensorProduct_piece_le_of_add_eq H e fun p q hpq x hx y hy ↦ ?_
+    exact Submodule.subset_span ⟨p, q, hpq, x, hx, y, hy, rfl⟩
+  refine Submodule.closure_induction (p := fun u _ ↦ motive u) zero
+    (fun a b _ _ ↦ add a b) ?_ (h hz)
+  rintro c _ ⟨p, q, hpq, x, hx, y, hy, rfl⟩
+  rw [← map_smul, TensorProduct.smul_tmul']
+  exact pure p q hpq _ ((G.piece p).smul_mem c hx) y hy
+
+end Transport
+
+/-- The tensor-product grading of `N ⊗ M` is that of `M ⊗ N`, transported along the exchange of the
+factors. -/
+theorem tensorProduct_piece_eq_map_comm {ι : Type*} [DecidableEq ι] [AddCommMagma ι]
+    (G : InternalGrading R M ι) (H : InternalGrading R N ι) (n : ι) :
+    (H.tensorProduct G).piece n =
+      ((G.tensorProduct H).map (TensorProduct.comm R M N)).piece n := by
+  rw [map_piece]
+  refine le_antisymm (H.tensorProduct_piece_le_of_add_eq G fun q p hqp y hy x hx ↦ ?_)
+    (Submodule.map_le_iff_le_comap.2
+      (G.tensorProduct_piece_le_of_add_eq H fun p q hpq x hx y hy ↦ ?_))
+  · refine ⟨x ⊗ₜ y, ?_, by simp⟩
+    rw [← hqp, add_comm]
+    exact tmul_mem_tensorProduct G H hx hy
+  · rw [← hpq, add_comm, Submodule.mem_comap]
+    exact tmul_mem_tensorProduct H G hy hx
 
 /-- The degree-`n` piece of the tensor-product grading is the sum of the tensor-product images
 whose first degree is `p` and whose second degree is `n - p`. -/

@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Convex.Jensen
+public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Tactic.Field
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Finset.SquaredDeviation
 
 /-!
@@ -24,10 +27,12 @@ as an inner product space over `ℝ` or `ℂ`, does not carry as an instance.
 
 Over a field of characteristic zero, this file records the identities of descriptive statistics
 used for sample means and scatter operators: the sum of a family is its size times its mean, the
-deviations `zᵢ - m` sum to zero, for a scalar family the squared deviations from `m` sum to the
-squared deviations from any point `c` less `card ι (m - c)²`, subtracting a constant `c` from a
-nonempty family subtracts it from the mean, and appending a point `y` to a family of `n` points
-moves the mean by `(n + 1)⁻¹ (y - m)`, including for `n = 0`.
+deviations `zᵢ - m` sum to zero (also when each member is centred at the mean of its group), the
+means of the fibres of a map weighted by the fibre sizes sum to `card ι • m`, for a scalar family
+the squared deviations from `m` sum to the squared deviations from any point `c` less
+`card ι (m - c)²`, subtracting a constant `c` from a nonempty family subtracts it from the mean,
+and appending a point `y` to a family of `n` points moves the mean by `(n + 1)⁻¹ (y - m)`,
+including for `n = 0`.
 
 The sample variance of a scalar family `x : ι → R` is `s² = (r - 1)⁻¹ ∑ᵢ (x i - m)²`, where `r`
 is the number of samples and `m` the mean. Through total inversion it is `0` for `r ≤ 1`. Over a
@@ -35,12 +40,23 @@ field of characteristic zero it equals `r / (r - 1)` times the mean of the squar
 of the mean. Its unbiasedness and strong consistency are proved in
 `TauCeti.Probability.Moments.Sample.Variance`.
 
+For real families, the square of the mean is at most the mean of the squares (Jensen's
+inequality).
+
 ## Main declarations
 
 * `TauCeti.finiteMean`: the mean of a finite family.
 * `TauCeti.finiteMean_of_isEmpty`: the mean of the empty family is `0`.
+* `TauCeti.finiteMean_sub_mul_sub`, `TauCeti.inv_mul_sum_range_sub_mul_sub`: the empirical
+  covariance of two scalar families, and of the first terms of two sequences.
+* `TauCeti.inv_mul_sum_range_const_add_const_mul`: the mean of the first terms of a scalar sequence
+  commutes with affine maps.
 * `TauCeti.sum_eq_card_smul_finiteMean`: `∑ i, z i = card ι • m`.
 * `TauCeti.sum_sub_finiteMean`: `∑ i, (z i - m) = 0`.
+* `TauCeti.finiteMean_sub_finiteMean_fiber`: a family centred at the means of its groups has
+  mean zero.
+* `TauCeti.sum_card_smul_finiteMean_fiber`: the sizes of the fibres of a map times their means
+  sum to `card ι • m`.
 * `TauCeti.sum_sub_finiteMean_sq`: `∑ i, (z i - m) ^ 2 = ∑ i, (z i - c) ^ 2 - card ι * (m - c) ^ 2`
   for a scalar family.
 * `TauCeti.finiteMean_sub_const`: the mean of the deviations `zᵢ - c` is `m - c`.
@@ -50,6 +66,9 @@ of the mean. Its unbiasedness and strong consistency are proved in
 * `TauCeti.sampleVariance_nonneg`: nonnegativity over an ordered field.
 * `TauCeti.card_sub_one_mul_sampleVariance`: the sum of the squared deviations from the mean.
 * `TauCeti.sampleVariance_eq_mul_finiteMean_sub`: `s² = r / (r - 1) (mean of x² - m²)`.
+* `TauCeti.sq_finiteMean_le`: `m² ≤` the mean of the squares, over an ordered field.
+* `TauCeti.tendsto_sampleVariance_of_tendsto`: the sample variances along a sequence converge
+  once the sample means of the terms and of their squares converge.
 
 ## References
 
@@ -132,6 +151,23 @@ theorem finiteMean_sub_mul_sub (f g : ι → R) :
   field_simp
   ring
 
+/-- `TauCeti.finiteMean_sub_mul_sub` for the first `n` terms of two scalar sequences: their
+empirical covariance is the mean of the products minus the product of the means. -/
+theorem inv_mul_sum_range_sub_mul_sub (a b : ℕ → R) (n : ℕ) :
+    (n : R)⁻¹ * ∑ i ∈ range n, (a i - (n : R)⁻¹ * ∑ k ∈ range n, a k) *
+        (b i - (n : R)⁻¹ * ∑ k ∈ range n, b k) =
+      (n : R)⁻¹ * ∑ i ∈ range n, a i * b i -
+        ((n : R)⁻¹ * ∑ k ∈ range n, a k) * ((n : R)⁻¹ * ∑ k ∈ range n, b k) := by
+  simpa only [finiteMean_eq_inv_smul_sum, Fintype.card_fin, smul_eq_mul, sum_range] using
+    finiteMean_sub_mul_sub (R := R) (fun i : Fin n ↦ a i) fun i ↦ b i
+
+/-- The mean of the first `n` terms of a scalar sequence commutes with the affine map
+`x ↦ a + b * x`, if `n` is not `0` in the field. -/
+theorem inv_mul_sum_range_const_add_const_mul (a b : R) (u : ℕ → R) {n : ℕ} (hn : (n : R) ≠ 0) :
+    (n : R)⁻¹ * ∑ k ∈ range n, (a + b * u k) = a + b * ((n : R)⁻¹ * ∑ k ∈ range n, u k) := by
+  rw [sum_add_distrib, sum_const, card_range, nsmul_eq_mul, ← mul_sum]
+  field_simp
+
 /-- The sample variance `(r - 1)⁻¹ ∑ᵢ (x i - m)²` of a finite family `x`, with `r` the number of
 samples and `m = TauCeti.finiteMean R x` the sample mean. It is `0` for `r ≤ 1`. -/
 noncomputable def sampleVariance (x : ι → R) : R :=
@@ -173,6 +209,13 @@ theorem sampleVariance_nonneg [LinearOrder R] [IsStrictOrderedRing R] (x : ι �
   refine mul_nonneg (inv_nonneg.2 (sub_nonneg.2 ?_)) (sum_nonneg fun i _ ↦ sq_nonneg _)
   exact_mod_cast Fintype.card_pos
 
+/-- Jensen's inequality for the square: the square of the mean is at most the mean of the squares.
+For an empty sample both are `0`. -/
+theorem sq_finiteMean_le [LinearOrder R] [IsStrictOrderedRing R] (x : ι → R) :
+    finiteMean R x ^ 2 ≤ finiteMean R fun i ↦ x i ^ 2 := by
+  simpa only [finiteMean_eq_inv_smul_sum, smul_eq_mul, inv_mul_eq_div, Finset.card_univ] using
+    (sum_div_card_sq_le_sum_sq_div_card (s := Finset.univ) (f := x))
+
 variable [CharZero R]
 
 /-- The sum of a finite family is its size times its mean. -/
@@ -183,6 +226,27 @@ theorem sum_eq_card_smul_finiteMean (z : ι → E) :
 /-- The deviations of a finite family from its mean sum to zero. -/
 theorem sum_sub_finiteMean (z : ι → E) : ∑ i, (z i - finiteMean R z) = 0 := by
   simp [← Nat.cast_smul_eq_nsmul R, ← sum_eq_card_smul_finiteMean]
+
+/-- A family centred at the means of its groups, the fibres of a map `g`, has mean zero: each
+member `z i` is replaced by its deviation from the mean of the group `{j | g j = g i}`. -/
+theorem finiteMean_sub_finiteMean_fiber {κ : Type*} [DecidableEq κ] (g : ι → κ) (z : ι → E) :
+    finiteMean R (fun i ↦ z i - finiteMean R fun j : {j // g j = g i} ↦ z j) = 0 := by
+  rw [finiteMean_eq_inv_smul_sum, sum_eq_sum_image_fiber g]
+  refine smul_eq_zero_of_right _ (sum_eq_zero fun k _ ↦ ?_)
+  calc ∑ i : {i // g i = k}, (z i - finiteMean R fun j : {j // g j = g i} ↦ z j)
+      = ∑ i : {i // g i = k}, (z i - finiteMean R fun j : {j // g j = k} ↦ z j) :=
+        sum_congr rfl fun i _ ↦ by rw [i.property]
+    _ = 0 := sum_sub_finiteMean _
+
+/-- **The mean is the weighted mean of the group means.** Splitting a finite family into the
+fibres of a map `g`, the sizes of the fibres times their means add up to the size of the family
+times its mean. Empty fibres contribute `0`. -/
+theorem sum_card_smul_finiteMean_fiber {κ : Type*} [Fintype κ] [DecidableEq κ] (g : ι → κ)
+    (z : ι → E) :
+    ∑ k, (Fintype.card {i // g i = k} : R) • finiteMean R (fun i : {i // g i = k} ↦ z i) =
+      (Fintype.card ι : R) • finiteMean R z := by
+  simp_rw [← sum_eq_card_smul_finiteMean (R := R)]
+  exact Fintype.sum_fiberwise g z
 
 /-- **König–Huygens for a scalar family.** The sum of the squared deviations of a finite family
 from its mean is the sum of its squared deviations from any point `c`, less the size of the family
@@ -233,6 +297,19 @@ theorem sampleVariance_eq_mul_finiteMean_sub (x : ι → R) :
     smul_eq_mul]
   simp only [sq, h]
   ring
+
+open Filter Topology in
+/-- **Sample variances along a sequence.** If the sample means of `z` and of `z ^ 2` over the
+first `n` terms converge to `a` and `b`, the sample variances of the first `n` terms converge
+to `b - a ^ 2`. -/
+theorem tendsto_sampleVariance_of_tendsto {z : ℕ → ℝ} {a b : ℝ}
+    (h1 : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ z j)) atTop (𝓝 a))
+    (h2 : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ z j ^ 2)) atTop (𝓝 b)) :
+    Tendsto (fun n : ℕ ↦ sampleVariance (fun j : Fin n ↦ z j)) atTop (𝓝 (b - a ^ 2)) := by
+  have hfactor : Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) - 1)) atTop (𝓝 1) := by
+    simpa only [← sub_eq_add_neg] using tendsto_natCast_div_add_atTop (-1 : ℝ)
+  simpa only [sampleVariance_eq_mul_finiteMean_sub, Fintype.card_fin, one_mul] using
+    hfactor.mul (h2.sub (h1.pow 2))
 
 end TauCeti
 

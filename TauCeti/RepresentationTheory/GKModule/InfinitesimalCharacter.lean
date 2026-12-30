@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
+public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CenterFinite
 public import TauCeti.RepresentationTheory.GKModule.Schur
+import TauCeti.Algebra.Lie.UniversalEnveloping.InnerAutomorphism
 
 /-!
 # Adjoint covariance of the enveloping-algebra action on `(𝔤, K)`-modules
@@ -18,7 +21,9 @@ The covariance extends from `𝔤` to the whole enveloping algebra: `ρ g (u v) 
 Consequently a central element of `U(𝔤)` fixed by `Ad g` acts by an operator commuting with `ρ g`.
 When `Ad(K)` fixes the centre `Z(U(𝔤))` pointwise, the action of `Z(U(𝔤))` commutes with `K`, and
 Schur's lemma gives the infinitesimal character of an irreducible admissible `(𝔤, K)`-module from
-the adjoint action alone.
+the adjoint action alone. In characteristic zero this holds when every element of `K` acts on `𝔤` by
+an inner automorphism, that is, an element of the group `Int 𝔤` (`TauCeti.intLieAlgebra`) generated
+by the `exp (ad x)` with `ad x` nilpotent; the group `K` need not be connected.
 
 ## Main statements
 
@@ -26,10 +31,14 @@ the adjoint action alone.
   of `U(𝔤)`.
 * `TauCeti.GKModule.map_centralAction_of_map_eq`: a central element of `U(𝔤)` fixed by `Ad g`
   acts by an operator commuting with `ρ g`.
+* `TauCeti.GKModule.isCenterFinite_apply`: a group `K` preserves the vectors killed by an ideal of
+  finite codimension in `Z(U(𝔤))`.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_map_eq`: an irreducible
   admissible `(𝔤, K)`-module has an infinitesimal character when `Ad(K)` fixes `Z(U(𝔤))`.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_trivial`: in particular when
   `K` acts trivially on `𝔤`.
+* `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_mem_intLieAlgebra`: and, in
+  characteristic zero, when `K` acts on `𝔤` by inner automorphisms.
 
 ## References
 
@@ -65,6 +74,23 @@ theorem map_centralAction_of_map_eq (M : GKModule Ad V) {g : K}
     M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v) := by
   rw [centralAction_apply, centralAction_apply, map_representation, hz]
 
+/-- **The action of a group `K` preserves finiteness under the centre.** The ideal of `Z(U(𝔤))`
+killing `v` is moved by the automorphism that `Ad a` induces on the centre, so `Ad(K)` need not fix
+the centre. -/
+theorem isCenterFinite_apply {K : Type*} [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad]
+    (M : GKModule Ad V) {v : V} (hv : IsCenterFinite k 𝔤 v) (a : K) :
+    IsCenterFinite k 𝔤 (M.ρ a v) := by
+  let e : 𝔤 ≃ₗ⁅k⁆ 𝔤 := LieEquiv.ofBijective (Ad.toLieHom a) <| by
+    simpa only [funext (Ad.toLieHom_apply a)] using Ad.apply_bijective a
+  refine hv.map_of_intertwining (M.ρ a) (Subalgebra.centerCongr (mapEquiv k e)).surjective
+    fun z ↦ ?_
+  have he : e.toLieHom = Ad.toLieHom a := rfl
+  have hz : (Subalgebra.centerCongr (mapEquiv k e) z : UniversalEnvelopingAlgebra k 𝔤) =
+      map k (Ad.toLieHom a) z := by
+    rw [← he, ← mapEquiv_toAlgHom, AlgEquiv.toAlgHom_apply]
+    exact Subalgebra.centerCongr_apply_coe _ z
+  rw [centralAction_apply, centralAction_apply, map_representation, hz]
+
 /-- **An irreducible admissible `(𝔤, K)`-module has an infinitesimal character** when the algebra
 endomorphisms of `U(𝔤)` induced by `Ad(K)` fix the centre `Z(U(𝔤))` pointwise. The centre then
 commutes with `K` by `TauCeti.GKModule.map_centralAction_of_map_eq`, and
@@ -88,5 +114,31 @@ theorem IsIrreducible.exists_hasInfinitesimalCharacter_of_trivial [IsAlgClosed k
   have : (Representation.trivial k K 𝔤).toLieHom g = LieHom.id :=
     LieHom.ext fun _ ↦ by simp
   rw [this, map_id, AlgHom.id_apply]
+
+section Inner
+
+variable [CharZero k] [LieAlgebra ℚ 𝔤]
+
+/-- The centre of `U(𝔤)` acts on a `(𝔤, K)`-module by operators commuting with every `g ∈ K` that
+acts on `𝔤` by an inner automorphism. -/
+theorem map_centralAction_of_mem_intLieAlgebra (M : GKModule Ad V) {g : K}
+    {φ : LinearMap.GeneralLinearGroup k 𝔤} (hφ : φ ∈ intLieAlgebra k 𝔤)
+    (hg : ∀ x, Ad g x = φ • x) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (v : V) :
+    M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v) :=
+  M.map_centralAction_of_map_eq
+    (map_eq_self_of_mem_intLieAlgebra hφ (by simpa using hg) z.property) v
+
+/-- **An irreducible admissible `(𝔤, K)`-module has an infinitesimal character** when every element
+of `K` acts on `𝔤` by an inner automorphism. -/
+theorem IsIrreducible.exists_hasInfinitesimalCharacter_of_mem_intLieAlgebra [IsAlgClosed k]
+    {M : GKModule Ad V} (hM : M.IsIrreducible) (hadm : M.ρ.HasFiniteMultiplicities)
+    (hAd : ∀ g : K, ∃ φ ∈ intLieAlgebra k 𝔤, ∀ x, Ad g x = φ • x) :
+    ∃ χ : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →ₐ[k] k,
+      HasInfinitesimalCharacter k 𝔤 V χ :=
+  hM.exists_hasInfinitesimalCharacter hadm fun g ↦
+    have ⟨_, hφ, hg⟩ := hAd g
+    M.map_centralAction_of_mem_intLieAlgebra hφ hg
+
+end Inner
 
 end TauCeti.GKModule

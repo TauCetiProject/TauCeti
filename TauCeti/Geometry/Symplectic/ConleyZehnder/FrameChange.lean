@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder.FrameChange
 public import TauCeti.Geometry.Symplectic.ConleyZehnder
+public import TauCeti.Topology.Circle.Loop
 
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
@@ -17,11 +18,16 @@ import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 Let `(V, ω)` be a finite-dimensional symplectic vector space. The Conley–Zehnder index
 `TauCeti.SymplecticForm.conleyZehnderIndex` of a path of linear symplectic maps of `V` is read in a
 symplectic basis, and so is the Maslov index of a loop of linear symplectic maps of `V`
-(`TauCeti.SymplecticForm.maslovIndex`): it is the Maslov index
-`TauCeti.GLSymplectic.maslovIndex` of the loop of its matrices in a symplectic basis. It does not
-depend on the basis (`TauCeti.SymplecticForm.maslovIndex_eq`): the matrices in two symplectic bases
-indexed by the same type are conjugate by the change of basis matrix, and conjugating by a constant
-symplectic matrix does not change the Maslov index, by the product axiom
+(`TauCeti.SymplecticForm.maslovIndex`): it is minus the Maslov index
+`TauCeti.GLSymplectic.maslovIndex` of the loop of its matrices in a symplectic basis, one in which
+`ω` has the matrix `Matrix.J = !![0, -1; 1, 0]`. Such a basis `(e, f)` has `ω (eᵢ, fᵢ) = -1`, the
+opposite of the convention of the references, so reading a loop in it reverses the direction of
+rotation. The minus sign restores the standard normalization: for a complex structure compatible
+with `ω`, the loop `t ↦ e^(2πit)` on a complex line has Maslov index `1`
+(`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_windingRotationLoop`). The index does
+not depend on the basis (`TauCeti.SymplecticForm.maslovIndex_eq`): the matrices in two symplectic
+bases indexed by the same type are conjugate by the change of basis matrix, and conjugating by a
+constant symplectic matrix does not change the Maslov index, by the product axiom
 `TauCeti.GLSymplectic.maslovIndex_mul`; a change of index type reindexes the matrices, which does
 not change it either (`TauCeti.GLSymplectic.maslovIndex_eq_of_coe_eq_submatrix`).
 
@@ -30,7 +36,8 @@ not change it either (`TauCeti.GLSymplectic.maslovIndex_eq_of_coe_eq_submatrix`)
   homotopies through loops, and is preserved by conjugation with a linear symplectomorphism
   (`TauCeti.SymplecticForm.maslovIndex_refl`, `maslovIndex_trans`, `maslovIndex_mul`,
   `maslovIndex_symm`, `maslovIndex_eq_of_homotopy`, `maslovIndex_map_conj`), each read from the
-  matrix law in a symplectic basis.
+  matrix law in a symplectic basis. For a loop given on the circle, the Maslov index does not
+  depend on the starting point (`TauCeti.SymplecticForm.maslovIndex_toBasedLoopAt`).
 * **Loops through a contractible space.** A loop of linear symplectic maps `t ↦ a(β t)` that
   factors through a continuous map `a` on a contractible space has Maslov index zero
   (`TauCeti.SymplecticForm.maslovIndex_map_eq_zero`): contracting the space contracts the loop
@@ -39,9 +46,10 @@ not change it either (`TauCeti.GLSymplectic.maslovIndex_eq_of_coe_eq_submatrix`)
   symplectic frame `e`, and let `e'(t) = e(t) g(t)` be another frame, with `g` a loop. Then
   `Ψ` read in `e'` is the path `t ↦ g(t)⁻¹ Ψ(t) g(0)`
   (`TauCeti.SymplecticForm.frameChange`, given the pointwise inverses `g'` of `g`), and its
-  Conley–Zehnder index is `CZ(Ψ) + 2 μ(g)`
+  Conley–Zehnder index is `CZ(Ψ) - 2 μ(g)`
   (`TauCeti.SymplecticForm.conleyZehnderIndex_frameChange`). This is the matrix law
-  `TauCeti.GLSymplectic.conleyZehnderIndex_frameChange` read in a symplectic basis.
+  `TauCeti.GLSymplectic.conleyZehnderIndex_frameChange` read in a symplectic basis, where the
+  Maslov index of the matrices is `-μ(g)`.
 
 The law is the reason the Conley–Zehnder index of a contractible periodic orbit depends on the
 choice of a trivialization along the orbit only through the Maslov index of the change of
@@ -90,21 +98,25 @@ theorem maslovIndex_matrixPath_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
     GLSymplectic.maslovIndex_refl, GLSymplectic.maslovIndex_refl, zero_add, add_zero]
 
 /-- **The Maslov index of a loop of linear symplectic maps.** For a loop `g` of linear maps of a
-finite-dimensional symplectic vector space `(V, ω)` preserving `ω`, this is the Maslov index of
-the loop of its matrices in a symplectic basis indexed by `Fin m ⊕ Fin m`. By
-`TauCeti.SymplecticForm.maslovIndex_eq` it does not depend on the basis. -/
+finite-dimensional symplectic vector space `(V, ω)` preserving `ω`, this is minus the Maslov index
+of the loop of its matrices in a symplectic basis indexed by `Fin m ⊕ Fin m`, one in which `ω` has
+the matrix `Matrix.J`. By `TauCeti.SymplecticForm.maslovIndex_eq` it does not depend on the basis.
+Since `ω (eᵢ, fᵢ) = -1` in such a basis, the sign makes the index of a full positive turn of a
+complex line `1`, for a complex structure compatible with `ω`
+(`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_windingRotationLoop`). -/
 def maslovIndex {A : V →L[ℝ] V} (g : Path A A) (hg : ∀ t u v, ω (g t u) (g t v) = ω u v) : ℤ :=
-  GLSymplectic.maslovIndex
+  -GLSymplectic.maslovIndex
     (ω.matrixPath (ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate).choose_spec.choose_spec
       g hg)
 
 /-- **The Maslov index in any symplectic basis.** The Maslov index of a loop of linear symplectic
-maps is the Maslov index of its matrices in any symplectic basis, indexed by `ι ⊕ ι` for any
+maps is minus the Maslov index of its matrices in any symplectic basis, indexed by `ι ⊕ ι` for any
 finite type `ι`. -/
 theorem maslovIndex_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {b : Basis (ι ⊕ ι) ℝ V}
     (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J ι ℝ) {A : V →L[ℝ] V}
     (g : Path A A) (hg : ∀ t u v, ω (g t u) (g t v) = ω u v) :
-    ω.maslovIndex g hg = GLSymplectic.maslovIndex (ω.matrixPath hb g hg) := by
+    ω.maslovIndex g hg = -GLSymplectic.maslovIndex (ω.matrixPath hb g hg) := by
+  rw [maslovIndex, neg_inj]
   -- Read the index in the basis reindexed by `Fin (card ι)`, where it does not depend on the
   -- basis, and compare the two loops of matrices by naturality under reindexing.
   let e := (Fintype.equivFin ι).symm
@@ -121,7 +133,7 @@ theorem maslovIndex_congr {A A' : V →L[ℝ] V} (g : Path A A) (g' : Path A' A'
     (hg : ∀ t u v, ω (g t u) (g t v) = ω u v) (h : ∀ t, g t = g' t) :
     ω.maslovIndex g hg = ω.maslovIndex g' fun t ↦ h t ▸ hg t := by
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
-  rw [ω.maslovIndex_eq hb, ω.maslovIndex_eq hb]
+  rw [ω.maslovIndex_eq hb, ω.maslovIndex_eq hb, neg_inj]
   refine GLSymplectic.maslovIndex_congr _ _ fun t ↦ ?_
   rw [matrixPath_apply, matrixPath_apply]
   exact ω.toGLSymplectic_congr hb (congrArg ContinuousLinearMap.toLinearMap (h t)) _ _
@@ -132,7 +144,7 @@ theorem maslovIndex_refl (A : V →L[ℝ] V)
     (hA : ∀ t u v, ω (Path.refl A t u) (Path.refl A t v) = ω u v) :
     ω.maslovIndex (Path.refl A) hA = 0 := by
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
-  rw [ω.maslovIndex_eq hb, ← GLSymplectic.maslovIndex_refl
+  rw [ω.maslovIndex_eq hb, neg_eq_zero, ← GLSymplectic.maslovIndex_refl
     (ω.toGLSymplectic hb A (by simpa using hA 0))]
   exact GLSymplectic.maslovIndex_congr _ _ fun t ↦ by simp
 
@@ -142,7 +154,7 @@ theorem maslovIndex_trans {A : V →L[ℝ] V} (g₁ g₂ : Path A A)
     ω.maslovIndex (g₁.trans g₂) (ω.apply_path_trans_apply h₁ h₂) =
       ω.maslovIndex g₁ h₁ + ω.maslovIndex g₂ h₂ := by
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
-  rw [ω.maslovIndex_eq hb, ω.maslovIndex_eq hb, ω.maslovIndex_eq hb,
+  rw [ω.maslovIndex_eq hb, ω.maslovIndex_eq hb, ω.maslovIndex_eq hb, ← neg_add, neg_inj,
     ← GLSymplectic.maslovIndex_trans]
   exact GLSymplectic.maslovIndex_congr _ _ (ω.matrixPath_trans_apply hb g₁ g₂ h₁ h₂)
 
@@ -151,7 +163,7 @@ theorem maslovIndex_symm {A : V →L[ℝ] V} (g : Path A A)
     (hg : ∀ t u v, ω (g t u) (g t v) = ω u v) :
     ω.maslovIndex g.symm (ω.apply_path_symm_apply hg) = -ω.maslovIndex g hg := by
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
-  rw [ω.maslovIndex_eq hb, ω.maslovIndex_eq hb, ← GLSymplectic.maslovIndex_symm]
+  rw [ω.maslovIndex_eq hb, ω.maslovIndex_eq hb, neg_inj, ← GLSymplectic.maslovIndex_symm]
   exact GLSymplectic.maslovIndex_congr _ _ fun t ↦ by simp [Path.symm_apply]
 
 /-- **The product axiom.** The pointwise composition `t ↦ g₁(t) ∘ g₂(t)` of two loops of linear
@@ -161,7 +173,7 @@ theorem maslovIndex_mul {A B : V →L[ℝ] V} (g₁ : Path A A) (g₂ : Path B B
     ω.maslovIndex (g₁.mul g₂) (ω.apply_path_mul_apply h₁ h₂) =
       ω.maslovIndex g₁ h₁ + ω.maslovIndex g₂ h₂ := by
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
-  rw [ω.maslovIndex_eq hb, ω.maslovIndex_eq hb, ω.maslovIndex_eq hb,
+  rw [ω.maslovIndex_eq hb, ω.maslovIndex_eq hb, ω.maslovIndex_eq hb, ← neg_add, neg_inj,
     ← GLSymplectic.maslovIndex_mul]
   refine GLSymplectic.maslovIndex_congr _ _ fun t ↦ ?_
   conv_rhs => rw [Path.mul_apply, matrixPath_apply, matrixPath_apply]
@@ -177,7 +189,7 @@ theorem maslovIndex_eq_of_homotopy {A B : V →L[ℝ] V} (g₀ : Path A A) (g₁
     (h₀ : ∀ t, F (0, t) = g₀ t) (h₁ : ∀ t, F (1, t) = g₁ t) (hF₀₁ : ∀ s, F (s, 0) = F (s, 1)) :
     ω.maslovIndex g₀ (fun t ↦ h₀ t ▸ hF (0, t)) = ω.maslovIndex g₁ (fun t ↦ h₁ t ▸ hF (1, t)) := by
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
-  rw [ω.maslovIndex_eq hb, ω.maslovIndex_eq hb]
+  rw [ω.maslovIndex_eq hb, ω.maslovIndex_eq hb, neg_inj]
   -- The matrices of `F` form a homotopy of loops of symplectic matrices.
   refine GLSymplectic.maslovIndex_eq_of_homotopy _ _
     ⟨fun p ↦ ω.toGLSymplectic hb (F p) (hF p), ω.continuous_toGLSymplectic hb F.continuous hF⟩
@@ -188,6 +200,28 @@ theorem maslovIndex_eq_of_homotopy {A B : V →L[ℝ] V} (g₀ : Path A A) (g₁
     exact ω.toGLSymplectic_congr hb (congrArg ContinuousLinearMap.toLinearMap (h₁ t)) _ _
   · exact ω.toGLSymplectic_congr hb (congrArg ContinuousLinearMap.toLinearMap (hF₀₁ s)) _ _
 
+omit [FiniteDimensional ℝ V] in
+/-- A family `L` of linear symplectic maps parametrized by the circle, read as a loop started at
+any point `θ` of the circle, is a loop of linear symplectic maps. -/
+theorem apply_toBasedLoopAt_apply (L : C(Circle, V →L[ℝ] V))
+    (hL : ∀ w u v, ω (L w u) (L w v) = ω u v) (θ : Circle) (t : I) (u v : V) :
+    ω (L.toBasedLoopAt θ t u) (L.toBasedLoopAt θ t v) = ω u v := by
+  rw [ContinuousMap.toBasedLoopAt_apply]
+  exact hL _ u v
+
+/-- **The Maslov index of a loop on the circle does not depend on its starting point.** For a
+family `L` of linear symplectic maps parametrized by the circle, the loop `t ↦ L (θ e^(2πit))`
+started at `θ` has the Maslov index of the loop `t ↦ L (e^(2πit))` started at `1`. -/
+theorem maslovIndex_toBasedLoopAt (L : C(Circle, V →L[ℝ] V))
+    (hL : ∀ w u v, ω (L w u) (L w v) = ω u v) (θ : Circle) :
+    ω.maslovIndex (L.toBasedLoopAt θ) (ω.apply_toBasedLoopAt_apply L hL θ) =
+      ω.maslovIndex (L.toBasedLoopAt 1) (ω.apply_toBasedLoopAt_apply L hL 1) := by
+  obtain ⟨s, rfl⟩ := Circle.exp_surjective θ
+  -- Rotate the starting point back to `1` along `Circle.exp ((1 - r) s)`.
+  exact ω.maslovIndex_eq_of_homotopy _ _
+    ⟨fun p : I × I ↦ L (Circle.exp ((1 - p.1) * s) * TauCeti.unitToCircle p.2), by fun_prop⟩
+    (fun p ↦ hL _) (fun t ↦ by simp) (fun t ↦ by simp) (fun r ↦ by simp)
+
 /-- **Loops through a contractible space have Maslov index zero.** If `a` is a continuous family of
 linear symplectic maps of `(V, ω)` parametrized by a contractible space `Y`, the loop
 `t ↦ a(β t)` along any loop `β` in `Y` has Maslov index zero. -/
@@ -196,7 +230,7 @@ theorem maslovIndex_map_eq_zero {Y : Type*} [TopologicalSpace Y] [ContractibleSp
     {y₀ : Y} (β : Path y₀ y₀) :
     ω.maslovIndex (β.map ha) (fun t ↦ by simpa using ha' (β t)) = 0 := by
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
-  rw [ω.maslovIndex_eq hb]
+  rw [ω.maslovIndex_eq hb, neg_eq_zero]
   -- Contracting `Y` to a point `y₁` contracts the loop of matrices through loops.
   obtain ⟨y₁, ⟨H⟩⟩ := id_nullhomotopic Y
   let F : C(I × I, GLSymplectic (Fin m) ℝ) :=
@@ -246,15 +280,15 @@ theorem apply_frameChange_apply {A A' B C : V →L[ℝ] V} {g : Path A A} {g' : 
 /-- **Change of frame for the Conley–Zehnder index of linear symplectic maps.** Let `g` be a loop
 of linear maps preserving `ω`, with pointwise inverses `g'`, and `Ψ` a path of linear maps
 preserving `ω`. Reading `Ψ` in the frame changed by `g`, that is, passing to the path
-`t ↦ g(t)⁻¹ Ψ(t) g(0)`, adds twice the Maslov index of `g` to its Conley–Zehnder index. -/
+`t ↦ g(t)⁻¹ Ψ(t) g(0)`, subtracts twice the Maslov index of `g` from its Conley–Zehnder index. -/
 theorem conleyZehnderIndex_frameChange {A A' B C : V →L[ℝ] V} (g : Path A A)
     (hg : ∀ t u v, ω (g t u) (g t v) = ω u v) (g' : Path A' A') (hg' : ∀ t u, g' t (g t u) = u)
     (Ψ : Path B C) (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v) :
     ω.conleyZehnderIndex (frameChange g' Ψ A) (ω.apply_frameChange_apply hg hg' hΨ) =
-      ω.conleyZehnderIndex Ψ hΨ + 2 * ω.maslovIndex g hg := by
+      ω.conleyZehnderIndex Ψ hΨ - 2 * ω.maslovIndex g hg := by
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
   rw [ω.conleyZehnderIndex_eq hb, ω.conleyZehnderIndex_eq hb, ω.maslovIndex_eq hb,
-    ← GLSymplectic.conleyZehnderIndex_frameChange]
+    Int.cast_neg, mul_neg, sub_neg_eq_add, ← GLSymplectic.conleyZehnderIndex_frameChange]
   refine GLSymplectic.conleyZehnderIndex_congr _ _ fun t ↦ ?_
   have hA (u v : V) : ω (A u) (A v) = ω u v := by simpa using hg 0 u v
   have hgt : ∀ u v, ω (g' t u) (g' t v) = ω u v :=
@@ -281,7 +315,7 @@ theorem maslovIndex_map_conj (e : V ≃L[ℝ] W) (he : IsSymplectomorphism ω ω
       ω.maslovIndex g hg := by
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
   -- The image of a symplectic basis under `e` is a symplectic basis with the same matrices.
-  rw [ω'.maslovIndex_eq (ω.toMatrix_map_eq_J e he hb), ω.maslovIndex_eq hb]
+  rw [ω'.maslovIndex_eq (ω.toMatrix_map_eq_J e he hb), ω.maslovIndex_eq hb, neg_inj]
   refine GLSymplectic.maslovIndex_congr _ _ fun t ↦ ?_
   rw [matrixPath_apply, matrixPath_apply]
   exact ω.toGLSymplectic_conj e he hb (g t) (hg t) (apply_path_map_conj_apply ω e he hg t)

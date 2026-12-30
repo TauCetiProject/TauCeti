@@ -12,6 +12,8 @@ public import Mathlib.Algebra.Order.Sub.Basic
 public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Nat.Find
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Finset.Order
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -45,6 +47,9 @@ below by the quadratic `2 * S * k - k ^ 2 - k` in any ordered ring (with equalit
   pointwise minima equals their `L¹` distance.
 * `Finset.sub_sum_min_eq_sum_abs_div_two`: for two families with common sum `S`, `S` minus the sum
   of their pointwise minima is half their `L¹` distance.
+* `Finset.sum_le_sum_of_forall_sum_min_le`: truncated sums control the total.
+* `Finset.forall_min_le_sum_min_iff`: an element is at most a sum exactly when its truncations are
+  at most the truncated sums.
 * `Finset.sum_min_add_one`, `Multiset.sum_map_min_add_one`: the first-difference identity for
   truncated sums.
 * `Finset.sum_eq_sum_ite_add_card_filter`, `Finset.sum_min_add_one_eq_sum_min_ite_add_card_filter`:
@@ -77,6 +82,36 @@ theorem sum_min_add_sum_tsub {M : Type*} [AddCommMonoid M] [LinearOrder M]
     [CanonicallyOrderedAdd M] [Sub M] [OrderedSub M] (s : Finset ι) (f g : ι → M) :
     ∑ x ∈ s, min (f x) (g x) + ∑ x ∈ s, (f x - g x) = ∑ x ∈ s, f x := by
   simp_rw [← sum_add_distrib, add_comm (min _ _), tsub_add_min]
+
+/-- If the truncated sums of `f` are bounded by those of `g`, then so is the sum of `f` by that of
+`g`: truncating above every member of both families changes neither sum. -/
+theorem sum_le_sum_of_forall_sum_min_le {M : Type*} [AddCommMonoid M] [LinearOrder M]
+    {s : Finset ι} {t : Finset κ} {f : ι → M} {g : κ → M}
+    (h : ∀ k, ∑ i ∈ s, min k (f i) ≤ ∑ l ∈ t, min k (g l)) :
+    ∑ i ∈ s, f i ≤ ∑ l ∈ t, g l := by
+  classical
+  obtain ⟨k, hk⟩ := (s.image f ∪ t.image g).exists_le
+  have hf : ∀ i ∈ s, f i ≤ k := fun i hi ↦ hk _ (mem_union_left _ (mem_image_of_mem f hi))
+  have hg : ∀ l ∈ t, g l ≤ k := fun l hl ↦ hk _ (mem_union_right _ (mem_image_of_mem g hl))
+  calc ∑ i ∈ s, f i = ∑ i ∈ s, min k (f i) := sum_congr rfl fun i hi ↦ (min_eq_right (hf i hi)).symm
+    _ ≤ ∑ l ∈ t, min k (g l) := h k
+    _ = ∑ l ∈ t, g l := sum_congr rfl fun l hl ↦ min_eq_right (hg l hl)
+
+/-- The truncations of a single element `c` are bounded by the truncated sums of `g` exactly when
+`c` is at most the sum of `g`. -/
+theorem forall_min_le_sum_min_iff {M : Type*} [AddCommMonoid M] [LinearOrder M]
+    [CanonicallyOrderedAdd M] {t : Finset κ} {c : M} {g : κ → M} :
+    (∀ k, min k c ≤ ∑ l ∈ t, min k (g l)) ↔ c ≤ ∑ l ∈ t, g l := by
+  have := CanonicallyOrderedAdd.toIsOrderedAddMonoid (α := M)
+  refine ⟨fun h ↦ (min_self c).ge.trans ((h c).trans (sum_le_sum fun _ _ ↦ min_le_right _ _)),
+    fun h k ↦ ?_⟩
+  by_cases hk : ∃ l ∈ t, k ≤ g l
+  · obtain ⟨l, hl, hkl⟩ := hk
+    exact (min_le_left _ _).trans ((min_eq_left hkl).ge.trans
+      (single_le_sum (f := fun l ↦ min k (g l)) (fun _ _ ↦ zero_le) hl))
+  · push Not at hk
+    rw [sum_congr rfl fun l hl ↦ min_eq_right (hk l hl).le]
+    exact (min_le_right _ _).trans h
 
 /-- Raising the truncation level of `∑ l, min k (c l)` by one adds the number of members of the
 family `c` exceeding `k`, the length of the `k`-th column of its Young diagram. -/

@@ -11,12 +11,12 @@ public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.PowerSeries.ScaledIntegral
 import Mathlib.Algebra.Polynomial.Taylor
-import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Algebraic.Integral
-import Mathlib.RingTheory.Localization.Integral
 import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.RingTheory.Algebraic.Denominator
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.SqrtOneAddFour
@@ -34,10 +34,10 @@ an algebraic integer then `f` itself lies in `TauCeti.scaledIntegralSeries (inte
 Over `ℚ`, integrality over `ℤ` means integer values, so `c • f` (respectively `f` when `a₀ ∈ ℤ`)
 lies in `TauCeti.scaledIntegralSeries ℤ M`.
 
-The proof follows the elementary tail-series argument of Bilu and Borichev. Clearing rational
-denominators of the minimal polynomial of `f` over `K(X)` gives a bivariate polynomial `P ∈ K[X][Y]`
-with `P(f) = 0` and `P_Y(f) ≠ 0`, since `K(X)` has characteristic zero and `minpoly K(X) f` is
-separable. Writing `s` for the `X`-adic order of `P_Y(f)`, setting `N = s + 1`, and decomposing
+The proof follows the elementary tail-series argument of Bilu and Borichev. There is a bivariate
+polynomial `P ∈ K[X][Y]` with `P(f) = 0` and `P_Y(f) ≠ 0`
+(`PowerSeries.exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic`). Writing `s` for the
+`X`-adic order of `P_Y(f)`, setting `N = s + 1`, and decomposing
 `f = b + X ^ N * (g₀ + u)` where `b` is the truncation below `N` and `u` has zero constant term,
 Taylor expansion of `P` around `b` divided by `X ^ (N + s)` isolates a linear constant term in `X`
 with nonzero scalar coefficient and yields `u = X * R(X, u)` for a polynomial `R ∈ K[X][Y]`.
@@ -50,18 +50,14 @@ positive integer `M` clearing the coefficients of `R`, the nonconstant coefficie
 
 ## Main results
 
-* `PowerSeries.exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic`: clearing
-  denominators of the minimal polynomial yields `P ∈ K[X][Y]` with `P(f) = 0` and `P_Y(f) ≠ 0`.
-* `PowerSeries.isIntegral_pow_mul_coeff_of_eq_X_mul_aeval`: rescaling `u = X * R(X, u)` by `M`
-  clearing the coefficients of `R` makes `Mⁿ * coeff n u` integral over `ℤ`.
 * `PowerSeries.exists_eq_X_mul_aeval_of_linear_const`: a series annihilated by `Q ∈ K[X][Y]`
-  with linear constant term `(Q.coeff 1)(0) ≠ 0` and `(Q.coeff k)(0) = 0` for `k ≥ 2` satisfies
+  with linear constant term `(Q.coeff 1)(0)` a unit and `(Q.coeff k)(0) = 0` for `k ≥ 2` satisfies
   `g - C (constantCoeff g) = X * R(X, g - C (constantCoeff g))`.
 * `PowerSeries.exists_tail_eq_X_mul_aeval_of_aeval_eq_zero`: the Bilu–Borichev tail-series
   reduction of an equation `P(f) = 0` with `P_Y(f) ≠ 0` to `u = X * R(X, u)`.
 * `PowerSeries.exists_finiteDimensional_intermediateField_of_isAlgebraic`: all coefficients of an
   algebraic series over `K(X)` lie in a common finite-dimensional intermediate field of `K / F` when
-  `K / F` is algebraic in characteristic zero.
+  `K / F` is algebraic.
 * `PowerSeries.exists_numberField_of_isAlgebraic`: when `K / ℚ` is algebraic in characteristic zero,
   all coefficients of `f` lie in a common intermediate `NumberField`.
 * `TauCeti.exists_pos_nat_sub_C_mem_scaledIntegralSeries`: `f - C (constantCoeff f)` lies in
@@ -86,74 +82,6 @@ open PowerSeries
 open scoped LaurentSeries Polynomial RatFunc
 
 namespace PowerSeries
-
-/-- Clearing the rational-function denominators of the minimal polynomial of an algebraic series
-`f ∈ K⟦X⟧` over `K(X)` produces a bivariate polynomial `P ∈ K[X][Y]` annihilating `f` whose
-`Y`-derivative is nonzero at `f`. -/
-theorem exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic {K : Type*} [Field K]
-    [CharZero K] {f : K⟦X⟧} (hf : IsAlgebraic K⟮X⟯ (f : K⸨X⸩)) :
-    ∃ P : K[X][X], Polynomial.aeval f P = 0 ∧ Polynomial.aeval f P.derivative ≠ 0 := by
-  set Q := minpoly K⟮X⟯ (f : K⸨X⸩)
-  have hQd_ne : Polynomial.aeval (f : K⸨X⸩) Q.derivative ≠ 0 :=
-    (minpoly.irreducible hf.isIntegral).separable.aeval_derivative_ne_zero
-      (minpoly.aeval K⟮X⟯ (f : K⸨X⸩))
-  set P := IsLocalization.integerNormalization (nonZeroDivisors K[X]) Q
-  obtain ⟨D, hD_mem, hmap⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors K[X]) Q
-  have hD_ne : D ≠ 0 := nonZeroDivisors.ne_zero hD_mem
-  have hmap' : P.map (algebraMap K[X] K⟮X⟯) = Polynomial.C (algebraMap K[X] K⟮X⟯ D) * Q := by
-    rw [hmap, Algebra.smul_def, Polynomial.algebraMap_apply]
-  have haeval (A : K[X][X]) (B : K⟮X⟯[X])
-      (hAB : A.map (algebraMap K[X] K⟮X⟯) = Polynomial.C (algebraMap K[X] K⟮X⟯ D) * B) :
-      ((Polynomial.aeval f A : K⟦X⟧) : K⸨X⸩) =
-        algebraMap K[X] K⸨X⸩ D * Polynomial.aeval (f : K⸨X⸩) B := by
-    rw [coe_aeval_polynomial_powerSeries, Polynomial.aeval_def,
-      IsScalarTower.algebraMap_eq K[X] K⟮X⟯ K⸨X⸩, ← Polynomial.eval₂_map, hAB,
-      Polynomial.eval₂_mul, Polynomial.eval₂_C, RingHom.comp_apply,
-      ← IsScalarTower.algebraMap_apply, ← Polynomial.aeval_def]
-  refine ⟨P, ?_, fun h ↦ hQd_ne ?_⟩
-  · apply HahnSeries.ofPowerSeries_injective (Γ := ℤ)
-    rw [haeval P Q hmap', minpoly.aeval, mul_zero, map_zero]
-  · have h' := congrArg (HahnSeries.ofPowerSeries ℤ K) h
-    have hmap_deriv : P.derivative.map (algebraMap K[X] K⟮X⟯) =
-        Polynomial.C (algebraMap K[X] K⟮X⟯ D) * Q.derivative := by
-      rw [← Polynomial.derivative_map, hmap', Polynomial.derivative_C_mul]
-    rw [haeval P.derivative Q.derivative hmap_deriv, map_zero, mul_eq_zero] at h'
-    exact h'.resolve_left fun hD0 ↦ hD_ne <|
-      (injective_iff_map_eq_zero _).mp (FaithfulSMul.algebraMap_injective K[X] K⸨X⸩) D hD0
-
-/-- Rescaling the recurrence `u = X * R(X, u)` by a natural number `M` clearing the coefficients
-of `R` makes `Mⁿ * coeff n u` integral over `ℤ` for all `n`. -/
-theorem isIntegral_pow_mul_coeff_of_eq_X_mul_aeval {K : Type*} [CommRing K] {u : K⟦X⟧}
-    {R : Polynomial (Polynomial K)} (hu : u = X * Polynomial.aeval u R) (M : ℕ)
-    (hRM : ∀ j i, IsIntegral ℤ ((M : K) * (R.coeff j).coeff i)) (n : ℕ) :
-    IsIntegral ℤ ((M : K) ^ n * coeff n u) := by
-  let R' : Polynomial (Polynomial K) := Polynomial.C (Polynomial.C (M : K)) *
-    R.map (Polynomial.compRingHom (Polynomial.C (M : K) * Polynomial.X))
-  have hrescale_coe (p : Polynomial K) :
-      rescale (M : K) (p : K⟦X⟧) =
-        ((p.comp (Polynomial.C (M : K) * Polynomial.X) : Polynomial K) : K⟦X⟧) := by
-    ext k
-    rw [coeff_rescale, Polynomial.coeff_coe, Polynomial.coeff_coe,
-      Polynomial.comp_C_mul_X_coeff, mul_comm]
-  have huM : rescale (M : K) u = X * Polynomial.aeval (rescale (M : K) u) R' := by
-    have h := congrArg (rescale (M : K)) hu
-    rw [map_mul, rescale_X, mul_assoc, mul_left_comm (C (M : K)) X] at h
-    have heq : (rescale (M : K)).comp (algebraMap (Polynomial K) K⟦X⟧) =
-        (algebraMap (Polynomial K) K⟦X⟧).comp
-          (Polynomial.compRingHom (Polynomial.C (M : K) * Polynomial.X)) :=
-      RingHom.ext fun p ↦ by simpa [algebraMap_polynomial_powerSeries] using hrescale_coe p
-    conv_lhs => rw [h]
-    rw [map_mul, Polynomial.aeval_C, algebraMap_polynomial_powerSeries, Polynomial.coe_C,
-      Polynomial.aeval_def, Polynomial.aeval_def, Polynomial.eval₂_map, ← heq,
-      ← Polynomial.hom_eval₂]
-  have hR' : ∀ j i, (R'.coeff j).coeff i ∈ (integralClosure ℤ K).toSubring := by
-    intro j i
-    rw [Subalgebra.mem_toSubring, mem_integralClosure_iff, Polynomial.coeff_C_mul,
-      Polynomial.coeff_map, Polynomial.coe_compRingHom_apply, Polynomial.coeff_C_mul,
-      Polynomial.comp_C_mul_X_coeff, mul_comm ((R.coeff j).coeff i), mul_left_comm]
-    exact ((isIntegral_natCast M).pow i).mul (hRM j i)
-  have hmem := coeff_mem_subring_of_eq_X_mul_aeval (R := (integralClosure ℤ K).toSubring) huM hR' n
-  rwa [Subalgebra.mem_toSubring, mem_integralClosure_iff, coeff_rescale] at hmem
 
 section TailRecurrence
 
@@ -238,10 +166,10 @@ private theorem exists_div_X_pow_eq_zero_of_aeval_eq_zero {K : Type*} [Field K] 
     rw [hq_eq, Polynomial.coeff_X_mul_zero]
 
 /-- Evaluating the Taylor shift and scalar normalization of `Q` at `X = 0` yields `Y`. -/
-private theorem map_eval_zero_normalize_taylor {K : Type*} [Field K] {g : K⟦X⟧}
-    {Q : K[X][X]} (hQ_eval : Polynomial.aeval g Q = 0) (hQ1 : (Q.coeff 1).coeff 0 ≠ 0)
+private theorem map_eval_zero_normalize_taylor {K : Type*} [CommRing K] {g : K⟦X⟧}
+    {Q : K[X][X]} (hQ_eval : Polynomial.aeval g Q = 0) (hQ1 : IsUnit ((Q.coeff 1).coeff 0))
     (hQ_ge : ∀ k, 2 ≤ k → (Q.coeff k).coeff 0 = 0) :
-    (Polynomial.C (Polynomial.C ((Q.coeff 1).coeff 0)⁻¹) *
+    (Polynomial.C (Polynomial.C (↑hQ1.unit⁻¹ : K)) *
         Q.taylor (Polynomial.C (constantCoeff g))).map (Polynomial.evalRingHom 0) =
       Polynomial.X := by
   let g₀ : K := constantCoeff g
@@ -269,12 +197,12 @@ private theorem map_eval_zero_normalize_taylor {K : Type*} [Field K] {g : K⟦X�
     rw [mul_add, ← Polynomial.C_mul, add_comm (Polynomial.C _ * Polynomial.X), ← add_assoc,
       ← Polynomial.C_add, hQ_const, map_zero, zero_add]
   rw [Polynomial.map_mul, Polynomial.map_C, hQ1_map, ← mul_assoc, ← Polynomial.C_mul]
-  simp [inv_mul_cancel₀ hQ1]
+  simp
 
 /-- Second stage of the Bilu–Borichev reduction: shifting `g` by its constant term `g₀` and
 normalizing by `(Q.coeff 1)(0)⁻¹` rewrites `u = g - C g₀` as `u = X * R(X, u)`. -/
-theorem exists_eq_X_mul_aeval_of_linear_const {K : Type*} [Field K] {g : K⟦X⟧}
-    {Q : K[X][X]} (hQ_eval : Polynomial.aeval g Q = 0) (hQ1 : (Q.coeff 1).coeff 0 ≠ 0)
+theorem exists_eq_X_mul_aeval_of_linear_const {K : Type*} [CommRing K] {g : K⟦X⟧}
+    {Q : K[X][X]} (hQ_eval : Polynomial.aeval g Q = 0) (hQ1 : IsUnit ((Q.coeff 1).coeff 0))
     (hQ_ge : ∀ k, 2 ≤ k → (Q.coeff k).coeff 0 = 0) :
     ∃ R : K[X][X], g - C (constantCoeff g) = X * Polynomial.aeval (g - C (constantCoeff g)) R := by
   let g₀ : K := constantCoeff g
@@ -285,7 +213,7 @@ theorem exists_eq_X_mul_aeval_of_linear_const {K : Type*} [Field K] {g : K⟦X�
       simp [u, algebraMap_polynomial_powerSeries]
     simpa only [Q₁, Polynomial.taylor_apply, Polynomial.aeval_comp, map_add, Polynomial.aeval_X,
       Polynomial.aeval_C, heq] using hQ_eval
-  let Q₂ : K[X][X] := Polynomial.C (Polynomial.C ((Q.coeff 1).coeff 0)⁻¹) * Q₁
+  let Q₂ : K[X][X] := Polynomial.C (Polynomial.C (↑hQ1.unit⁻¹ : K)) * Q₁
   have hQ2_eval : Polynomial.aeval u Q₂ = 0 := by simp [Q₂, hQ1_eval]
   have hQ2_map : Q₂.map (Polynomial.evalRingHom 0) = Polynomial.X :=
     map_eval_zero_normalize_taylor hQ_eval hQ1 hQ_ge
@@ -316,7 +244,7 @@ theorem exists_tail_eq_X_mul_aeval_of_aeval_eq_zero {K : Type*} [Field K] {f : K
   obtain ⟨N, Q, hN, hfg, hQ_eval, hQ1, hQ_ge⟩ :=
     exists_div_X_pow_eq_zero_of_aeval_eq_zero hf hfd
   let g : K⟦X⟧ := mk fun n ↦ coeff (n + N) f
-  obtain ⟨R, huR⟩ := exists_eq_X_mul_aeval_of_linear_const hQ_eval hQ1 hQ_ge
+  obtain ⟨R, huR⟩ := exists_eq_X_mul_aeval_of_linear_const hQ_eval hQ1.isUnit hQ_ge
   refine ⟨N, constantCoeff g, g - C (constantCoeff g), R, hN, ?_, by simp, huR⟩
   simpa [sub_add_cancel] using hfg
 
@@ -352,15 +280,16 @@ end Helpers
 
 namespace PowerSeries
 
-/-- If `K / F` is an algebraic extension in characteristic zero and `f ∈ K⟦X⟧` is algebraic over
+/-- If `K / F` is an algebraic extension, in any characteristic, and `f ∈ K⟦X⟧` is algebraic over
 `K(X)`, then all coefficients of `f` lie in a single finite-dimensional intermediate field of
 `K / F`. -/
 theorem exists_finiteDimensional_intermediateField_of_isAlgebraic {F K : Type*} [Field F]
-    [Field K] [CharZero K] [Algebra F K] [Algebra.IsAlgebraic F K] (f : K⟦X⟧)
+    [Field K] [Algebra F K] [Algebra.IsAlgebraic F K] (f : K⟦X⟧)
     (hf : IsAlgebraic K⟮X⟯ (f : K⸨X⸩)) :
     ∃ E : IntermediateField F K, FiniteDimensional F E ∧ ∀ n, coeff n f ∈ E := by
   classical
-  obtain ⟨P, hP, hPd⟩ := exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic hf
+  obtain ⟨P, hP, hPd⟩ :=
+    exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic (isAlgebraic_coe_iff.mp hf)
   obtain ⟨N, g₀, u, R, -, hfg, hu₀, huR⟩ :=
     exists_tail_eq_X_mul_aeval_of_aeval_eq_zero hP hPd
   let b : K[X] := trunc N f
@@ -400,30 +329,26 @@ theorem exists_pos_nat_sub_C_mem_scaledIntegralSeries {K : Type*} [Field K] [Cha
     ∃ M : ℕ, 0 < M ∧
       f - C (constantCoeff f) ∈ scaledIntegralSeries (integralClosure ℤ K) (M : K) := by
   classical
-  obtain ⟨P, hP, hPd⟩ := exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic hf
+  obtain ⟨P, hP, hPd⟩ :=
+    exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isAlgebraic (isAlgebraic_coe_iff.mp hf)
   obtain ⟨N, g₀, u, R, hN, hfg, hu₀, huR⟩ :=
     exists_tail_eq_X_mul_aeval_of_aeval_eq_zero hP hPd
   let T : Finset K := tailCoeffSet g₀ (trunc N f) R
   obtain ⟨M, hMpos, hM_int⟩ :=
     Algebra.exists_pos_nat_mul_isIntegral T (fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x)
-  have huM_int := isIntegral_pow_mul_coeff_of_eq_X_mul_aeval huR M
-    (fun j i ↦ hM_int _ (coeff_coeff_mem_tailCoeffSet g₀ (trunc N f) R j i))
+  have hM_pow (x : K) (hx : x ∈ T) (k : ℕ) (hk : 1 ≤ k) : IsIntegral ℤ ((M : K) ^ k * x) :=
+    IsIntegral.pow_mul_of_le (a := 1) (by simpa using hM_int x hx) (isIntegral_natCast M) hk
+  have huM_int := isIntegral_pow_mul_coeff_of_eq_X_mul_aeval (A := ℤ) huR (M : K)
+    fun j i ↦ hM_pow _ (coeff_coeff_mem_tailCoeffSet g₀ (trunc N f) R j i) _ i.succ_pos
   refine ⟨M, hMpos, mem_scaledIntegralSeries_integralClosure_iff.mpr fun n ↦ ?_⟩
   rcases eq_or_ne n 0 with rfl | hn0
   · simp [isIntegral_zero]
   rw [map_sub, coeff_C, ite_eq_right hn0, sub_zero, coeff_eq_of_eq_trunc_add_X_pow_mul hfg hu₀ n]
   split_ifs with hlt hEq
-  · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hn0
-    rw [hk, pow_succ, mul_assoc]
-    exact ((isIntegral_natCast M).pow k).mul
-      (hM_int _ (coeff_mem_tailCoeffSet g₀ (trunc N f) R k.succ))
-  · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N ≠ 0)
-    rw [hEq, hk, pow_succ, mul_assoc]
-    exact ((isIntegral_natCast M).pow k).mul (hM_int _ (mem_tailCoeffSet_self g₀ (trunc N f) R))
-  · have hpow : (M : K) ^ n = (M : K) ^ N * (M : K) ^ (n - N) := by
-      rw [← pow_add, Nat.add_sub_of_le (le_of_not_gt hlt)]
-    rw [hpow, mul_assoc]
-    exact ((isIntegral_natCast M).pow N).mul (huM_int (n - N))
+  · exact hM_pow _ (coeff_mem_tailCoeffSet g₀ (trunc N f) R n) n (Nat.pos_of_ne_zero hn0)
+  · rw [hEq]
+    exact hM_pow _ (mem_tailCoeffSet_self g₀ (trunc N f) R) N (by omega)
+  · exact (huM_int (n - N)).pow_mul_of_le (isIntegral_natCast M) (Nat.sub_le n N)
 
 /-- **Eisenstein's theorem.** If `K / ℚ` is an algebraic extension and `f ∈ K⟦X⟧` is algebraic
 over `K(X)`, then there exist positive rational integers `c` and `M` such that

@@ -39,6 +39,10 @@ the second-order remainder at `α = 1` in summation by parts.
 * `Real.abs_rpow_sub_add_one_rpow_le` and `Real.abs_rpow_sub_add_one_rpow_add_mul_le`:
   unit-step specializations for `1 ≤ x`.
 * `Real.isBigO_rpow_sub_add_one_rpow_atTop`: `x ^ α - (x + 1) ^ α = O(α * x ^ (α - 1))`.
+* `Real.tendsto_rpow_add_one_mul_rpow_neg_sub`: the exact order of the decrements of `x ^ (-p)`,
+  `x ^ (p + 1) * (x ^ (-p) - (x + 1) ^ (-p)) → p`.
+* `Real.tendsto_rpow_mul_add_one_rpow_sub_rpow`, `Real.tendsto_add_one_rpow_div_rpow`:
+  `x ^ a * ((x + 1) ^ b - x ^ b) → 0` for `a + b < 1`, and `(x + 1) ^ p / x ^ p → 1`.
 * `Real.isBigO_rpow_sub_add_one_rpow_add_mul_principal_Ici`,
   `Real.isBigO_rpow_sub_add_one_rpow_add_mul_atTop`, and
   `Real.isBigO_natCast_rpow_sub_add_one_rpow_add_mul_atTop`: uniform and asymptotic forms of
@@ -53,6 +57,7 @@ the second-order remainder at `α = 1` in summation by parts.
 public section
 
 open Asymptotics Filter Set
+open scoped Topology
 
 namespace Real
 
@@ -160,6 +165,47 @@ theorem isBigO_rpow_sub_add_one_rpow_atTop (α : ℝ) :
   rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_of_pos (Real.rpow_pos_of_pos hx₀ _),
     ← mul_assoc]
   exact abs_rpow_sub_add_one_rpow_le α hx
+
+/-- The decrements of `x ^ (-p)` are of order `p x ^ (-(p + 1))`: for every real `p`,
+`x ^ (p + 1) (x ^ (-p) - (x + 1) ^ (-p)) → p` as `x → ∞`. -/
+theorem tendsto_rpow_add_one_mul_rpow_neg_sub (p : ℝ) :
+    Tendsto (fun x : ℝ ↦ x ^ (p + 1) * (x ^ (-p) - (x + 1) ^ (-p))) atTop (𝓝 p) := by
+  have hd : HasDerivAt (fun y : ℝ ↦ (1 + y) ^ (-p)) (-p) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).const_add 1).rpow_const (p := -p) (by simp)
+  have h := (hd.tendsto_slope_zero_right.comp tendsto_inv_atTop_nhdsGT_zero).neg
+  rw [neg_neg] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  have hprod : x ^ (-p) * (1 + x⁻¹) ^ (-p) = (x + 1) ^ (-p) := by
+    rw [← Real.mul_rpow hx.le (by positivity), mul_add, mul_one, mul_inv_cancel₀ hx.ne']
+  have hx1 : x ^ (p + 1) * x ^ (-p) = x := by
+    rw [← Real.rpow_add hx]
+    simp
+  simp only [Function.comp_apply, zero_add, inv_inv, add_zero, Real.one_rpow, smul_eq_mul]
+  rw [← hprod]
+  linear_combination (1 - (1 + x⁻¹) ^ (-p)) * -hx1
+
+/-- The increments of `x ^ b` are of smaller order than `x ^ (-a)` for `a + b < 1`: then
+`x ^ a ((x + 1) ^ b - x ^ b) → 0` as `x → ∞`. -/
+theorem tendsto_rpow_mul_add_one_rpow_sub_rpow {a b : ℝ} (h : a + b < 1) :
+    Tendsto (fun x : ℝ ↦ x ^ a * ((x + 1) ^ b - x ^ b)) atTop (𝓝 0) := by
+  have h1 := (tendsto_rpow_neg_atTop (sub_pos.2 h)).mul
+    (tendsto_rpow_add_one_mul_rpow_neg_sub (-b)).neg
+  simp only [neg_neg, zero_mul] at h1
+  refine h1.congr' ((eventually_gt_atTop 0).mono fun x hx ↦ ?_)
+  have hxa : x ^ (-(1 - (a + b))) * x ^ (-b + 1) = x ^ a := by
+    rw [← rpow_add hx]
+    ring_nf
+  linear_combination ((x + 1) ^ b - x ^ b) * hxa
+
+/-- Consecutive powers are asymptotically equal: `(x + 1) ^ p / x ^ p → 1` as `x → ∞`. -/
+theorem tendsto_add_one_rpow_div_rpow (p : ℝ) :
+    Tendsto (fun x : ℝ ↦ (x + 1) ^ p / x ^ p) atTop (𝓝 1) := by
+  have h := (tendsto_inv_atTop_zero.const_add (1 : ℝ)).rpow_const (p := p) (.inl (by norm_num))
+  rw [add_zero, one_rpow] at h
+  refine h.congr' ((eventually_gt_atTop 0).mono fun x hx ↦ ?_)
+  dsimp only
+  rw [← div_rpow (by positivity) hx.le, add_div, div_self hx.ne', one_div]
 
 /-- Uniformly on `[1, ∞)`, `(x ^ α - (x + 1) ^ α) + α * x ^ (α - 1) = O(α * (α - 1) * x ^ (α - 2))`
 for every real `α`. -/

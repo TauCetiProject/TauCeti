@@ -40,9 +40,13 @@ module extends along an `I`-adically dense linear map `β : F →ₗ[S] M`
   carries complexes to complexes.
 * `AdicCompletion.map_comp_map_eq_smul_id`: completion preserves scalar inverses, maps with
   `g ∘ f = r • id`.
+* `AdicCompletion.map_lsmul_apply`: the completion of multiplication by `r` is multiplication
+  by `r`.
 * `AdicCompletion.map_comp_eq_comp_map`: completion preserves commutative squares, so it carries
   chain maps to chain maps.
 * `AdicCompletion.map_bijective`: completion preserves bijective maps.
+* `AdicCompletion.eval_map_of_eval_eq_mk`: if `m` represents `x` modulo `I ^ n`, then `f m`
+  represents the image of `x` under the completion of `f`.
 * `AdicCompletion.map_apply_mem_smul_top`: completion preserves maps with values in `I • ⊤`, for
   finitely generated `I`.
 * `Ideal.exists_linearMap_comp_eq_of_comap_le`: extension of an `I`-adically continuous linear
@@ -103,6 +107,14 @@ theorem map_comp_map_eq_smul_id {f : M →ₗ[R] N} {g : N →ₗ[R] M} {r : R}
   simpa [_root_.map_smul, map_id] using LinearMap.congr_fun hcomp x
 
 variable {M} in
+/-- The completion of multiplication by `r` is multiplication by `r`. -/
+@[simp]
+theorem map_lsmul_apply (r : R) (x : AdicCompletion I M) :
+    map I (LinearMap.lsmul R M r) x = r • x := by
+  have h : LinearMap.lsmul R M r = r • LinearMap.id := LinearMap.ext fun _ ↦ rfl
+  rw [h, _root_.map_smul, LinearMap.smul_apply, map_id, LinearMap.id_apply]
+
+variable {M} in
 /-- Completion preserves commutative squares: if `f' ∘ g = g' ∘ f`, then the same holds for the
 completed maps. In particular the completion of a chain map is a chain map of the completions. -/
 theorem map_comp_eq_comp_map {P Q : Type*} [AddCommGroup P] [Module R P] [AddCommGroup Q]
@@ -117,6 +129,14 @@ theorem map_bijective {f : M →ₗ[R] N} (hf : Function.Bijective f) :
   (congr I (LinearEquiv.ofBijective f hf)).bijective
 
 variable {I M}
+
+/-- If `m` represents `x` modulo `I ^ n`, then `f m` represents the image of `x` under the
+completion of `f`. -/
+theorem eval_map_of_eval_eq_mk (f : M →ₗ[R] N) {n : ℕ} {x : AdicCompletion I M} {m : M}
+    (hm : eval I M n x = Submodule.Quotient.mk m) :
+    eval I N n (map I f x) = Submodule.Quotient.mk (f m) := by
+  rw [eval_apply, map_val_apply, ← eval_apply, hm]
+  exact LinearMap.reduceModIdeal_apply _ f m
 
 /-- **Completion preserves divisibility by `I`.** If `I` is finitely generated and `f` takes its
 values in `I • ⊤`, then so does its completion `AdicCompletion.map I f`. -/

@@ -15,7 +15,9 @@ import Mathlib.Probability.HasLawExists
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.WeakSpace
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
 import TauCeti.Probability.Distributions.Rademacher.Realization
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.IndependentSeries.BoundedPartialSums
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 
 /-!
 # Random sign series and copies of `c₀`
@@ -386,13 +388,10 @@ theorem tendsto_zero_of_ae_bounded_rademacher_partialSum [CompleteSpace X]
   set R : Ω → ℕ → ℝ := fun ω i ↦ r i ω
   have hR : AEMeasurable R μ := AEMeasurable.of_eval fun i ↦ (hr i).aemeasurable
   -- Under the law, the coordinates are again independent Rademacher signs.
+  have hd : IdentDistrib R (fun σ j ↦ σ j) μ (μ.map R) := (hasLaw_map hR).identDistrib HasLaw.id
   have hlaw (j : ℕ) : HasLaw (fun σ : ℕ → ℝ ↦ σ j) rademacherMeasure (μ.map R) :=
-    ⟨(measurable_pi_apply j).aemeasurable, by
-      rw [AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply j).aemeasurable hR]
-      exact (hr j).map_eq⟩
-  have hind : iIndepFun (fun j (σ : ℕ → ℝ) ↦ σ j) (μ.map R) := by
-    rw [hi.map_fun_eq_infinitePi_map₀ hR, funext fun i ↦ (hr i).map_eq]
-    exact iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id
+    (hd.comp (measurable_pi_apply j)).hasLaw (hr j)
+  have hind : iIndepFun (fun j (σ : ℕ → ℝ) ↦ σ j) (μ.map R) := hi.of_identDistrib hd
   have hν := HasKWiseIndepSigns.of_iIndepFun hind hlaw 2
   -- With probability greater than `1/2` all partial sums are bounded by one constant.
   have hU : ∀ᵐ σ ∂μ.map R, σ ∈ ⋃ M : ℕ, boundedEvent 𝕜 x M := by

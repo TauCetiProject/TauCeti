@@ -283,6 +283,24 @@ theorem collisionTime_neg_velocity (ε : ℝ) (a u : E) :
       (inner ℝ a u - Real.sqrt (collisionDiscriminant ε a u)) / ‖u‖ ^ 2 := by
   rw [collisionTime_def, collisionDiscriminant_neg_velocity, inner_neg_right, neg_neg, norm_neg]
 
+/-- The reduced discriminant does not change when the position changes sign. -/
+@[simp]
+theorem collisionDiscriminant_neg_position (ε : ℝ) (a u : E) :
+    collisionDiscriminant ε (-a) u = collisionDiscriminant ε a u := by
+  simp [collisionDiscriminant_def]
+
+/-- The collision time does not change when position and velocity change sign. -/
+@[simp]
+theorem collisionTime_neg_neg (ε : ℝ) (a u : E) :
+    collisionTime ε (-a) (-u) = collisionTime ε a u := by
+  simp [collisionTime_def]
+
+/-- The collision point changes sign with position and velocity. -/
+@[simp]
+theorem collisionPoint_neg_neg (ε : ℝ) (a u : E) :
+    collisionPoint ε (-a) (-u) = -collisionPoint ε a u := by
+  simp [collisionPoint_def, neg_add_rev, add_comm]
+
 /-- The smaller-root formula is at most the larger-root formula `-collisionTime ε a (-u)`.
 This holds for all data, since the square root is nonnegative. For a collision radius `0 ≤ ε`,
 a velocity `u ≠ 0` and a nonnegative reduced discriminant, the two formulas are the contact

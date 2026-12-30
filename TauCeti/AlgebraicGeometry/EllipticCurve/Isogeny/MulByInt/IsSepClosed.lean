@@ -28,6 +28,9 @@ with the division-polynomial torsion theory in `DivisionPolynomial.Torsion.IsSep
   closed field to any field with a field map from it.
 * `WeierstrassCurve.torsionMapAlong_bijective_of_natCard`: nor from any field already having all
   `N²` points of `E[N]` to any field with a field map from it.
+* `WeierstrassCurve.torsionBaseChange_bijective` and
+  `WeierstrassCurve.torsionBaseChange_bijective_of_natCard`: the same two statements for a curve
+  over a base ring `k` and the map `E[N](F) → E[N](K)` induced by a `k`-embedding `F → K`.
 * `TauCeti.Isogeny.card_ker_mulByPrimeIsogeny`,
   `TauCeti.Isogeny.finrank_ker_mulByPrimeIsogeny` and
   `TauCeti.Isogeny.nonempty_linearEquiv_ker_mulByPrimeIsogeny`: `E[ℓ] ≅ (ZMod ℓ) ²` at a prime.
@@ -36,6 +39,7 @@ with the division-polynomial torsion theory in `DivisionPolynomial.Torsion.IsSep
 * `WeierstrassCurve.Affine.exists_point_zsmul_eq_of_zsmul_eq_zero` and
   `WeierstrassCurve.Affine.natCard_setOf_zsmul_eq_zero`: the same two facts on the points of `W`
   itself rather than of `W⁄F`.
+* `WeierstrassCurve.Affine.natCard_setOf_zsmul_eq_zero_nsmul`: `#E[n] • R = n • (n • R)`.
 * `WeierstrassCurve.Affine.infinite_point`: the points of `W` are infinitely many, the torsion
   alone being unbounded.
 
@@ -45,6 +49,8 @@ with the division-polynomial torsion theory in `DivisionPolynomial.Torsion.IsSep
 -/
 
 public section
+
+open scoped WeierstrassCurve
 
 namespace TauCeti.Isogeny
 
@@ -141,6 +147,13 @@ theorem natCard_setOf_zsmul_eq_zero {n : ℤ} (hchar : (n : F) ≠ 0) :
   · have := (Submodule.mem_torsionBy_iff _ _).mp h
     rwa [← map_zsmul, AddEquiv.map_eq_zero_iff] at this
 
+/-- **`#E[n] • R = n • (n • R)`** over a separably closed field in which `n` is invertible: the sum
+of `#E[n]` copies of a point `R` is `n ² • R`. -/
+theorem natCard_setOf_zsmul_eq_zero_nsmul {n : ℤ} (hchar : (n : F) ≠ 0)
+    (R : W.Point) : Nat.card {S : W.Point | n • S = 0} • R = n • (n • R) := by
+  rw [W.natCard_setOf_zsmul_eq_zero hchar, ← natCast_zsmul, Nat.cast_pow, Int.natAbs_sq, sq,
+    mul_smul]
+
 end WeierstrassCurve.Affine
 
 namespace WeierstrassCurve.Affine
@@ -169,10 +182,10 @@ namespace WeierstrassCurve
 
 variable {K : Type*} [Field K] [IsSepClosed K] (W : WeierstrassCurve K) [W.IsElliptic]
 
-open scoped Classical in
 /-- The `n`-torsion read on `W.toAffine.Point` itself, rather than on the trivial base change
-`W⁄K`, has order `n.natAbs ^ 2` when `n` is invertible in `K`. -/
-theorem natCard_torsionBy {n : ℤ} (hn : (n : K) ≠ 0) :
+`W⁄K`, has order `n.natAbs ^ 2` when `n` is invertible in `K`. The decidable equality of `K` is an
+argument, so that the statement applies to whichever instance the points are built with. -/
+theorem natCard_torsionBy [DecidableEq K] {n : ℤ} (hn : (n : K) ≠ 0) :
     Nat.card (AddSubgroup.torsionBy W.toAffine.Point n) = n.natAbs ^ 2 := by
   have h := W.toAffine.natCard_torsionBy hn
   rwa [Affine.baseChange_self] at h
@@ -184,39 +197,50 @@ variable {F : Type*} [Field F] [DecidableEq F] [DecidableEq K] (W : WeierstrassC
 
 omit [IsSepClosed K] in
 /-- **`E[N](F) → E[N](K)` is bijective once `E(F)` has `N²` points of order dividing `N`**: for
-`N` invertible, the map is injective and `E[N](K)` has at most `N²` elements, as it embeds into the
-`N²` elements of the torsion over a separable closure of `K`. -/
+`N` invertible, the map is injective and `E[N](K)` has at most `N²` elements. -/
 theorem torsionMapAlong_bijective_of_natCard {N : ℤ} (hN : (N : F) ≠ 0)
     (hF : Nat.card (AddSubgroup.torsionBy W.toAffine.Point N) = N.natAbs ^ 2) :
     Function.Bijective (W.torsionMapAlong f N) := by
-  classical
-  have hNK : (N : K) ≠ 0 := by rwa [← map_intCast f, map_ne_zero]
-  let g : K →+* SeparableClosure K := algebraMap K (SeparableClosure K)
-  -- the torsion over a separable closure of `K` has `N²` elements
-  have hKs : Nat.card (Submodule.torsionBy ℤ ((W.map f).map g).toAffine.Point N) =
-      N.natAbs ^ 2 := by
-    convert ((W.map f).map g).natCard_torsionBy
-      (by rwa [← map_intCast g, map_ne_zero] : (N : SeparableClosure K) ≠ 0) with P
-    simp only [Submodule.mem_torsionBy_iff, AddSubgroup.torsionBy, Submodule.mem_toAddSubgroup]
-    convert Iff.rfl
   have hN₀ : N ≠ 0 := by rintro rfl; exact hN Int.cast_zero
-  have : Finite (Submodule.torsionBy ℤ ((W.map f).map g).toAffine.Point N) :=
-    ((W.map f).map g).finite_torsionBy hN₀
-  have hK : Nat.card (Submodule.torsionBy ℤ (W.map f).toAffine.Point N) ≤ N.natAbs ^ 2 :=
-    hKs ▸ Nat.card_le_card_of_injective _ ((W.map f).torsionMapAlong_injective g N)
-  have : Finite (Submodule.torsionBy ℤ (W.map f).toAffine.Point N) :=
-    (W.map f).finite_torsionBy hN₀
-  exact (W.torsionMapAlong_injective f N).bijective_of_nat_card_le (hK.trans_eq hF.symm)
+  have hfin := (W.map f).finite_torsionBy hN₀
+  have hle := ((W.map f).natCard_torsionBy_le_natAbs_sq hN₀).trans_eq hF.symm
+  -- pass from `AddSubgroup.torsionBy` to `Submodule.torsionBy ℤ`
+  simp only [Submodule.mem_toAddSubgroup] at hfin hle
+  exact (W.torsionMapAlong_injective f N).bijective_of_nat_card_le hle
 
 omit [IsSepClosed K] in
 /-- **The `N`-torsion does not grow from a separably closed field `F` to any field `K`**: for `N`
 invertible, `E[N](F) → E[N](K)` is bijective, both groups having `N²` elements. -/
 theorem torsionMapAlong_bijective [IsSepClosed F] {N : ℤ} (hN : (N : F) ≠ 0) :
     Function.Bijective (W.torsionMapAlong f N) :=
-  W.torsionMapAlong_bijective_of_natCard f hN <| by
-    convert W.natCard_torsionBy hN
+  W.torsionMapAlong_bijective_of_natCard f hN (W.natCard_torsionBy hN)
 
 end MapAlong
+
+end WeierstrassCurve
+
+namespace WeierstrassCurve
+
+/-! ### Base changes of a curve along an embedding -/
+
+variable {k F K : Type*} [CommRing k] [Field F] [Field K] [DecidableEq F] [DecidableEq K]
+  [Algebra k F] [Algebra k K] (C : WeierstrassCurve k) (ψ : F →ₐ[k] K)
+
+/-- **`C[N](F) → C[N](K)` is bijective once `C(F)` has `N²` points of order dividing `N`**, for `N`
+invertible. -/
+theorem torsionBaseChange_bijective_of_natCard [(C⁄F).IsElliptic] {N : ℤ} (hN : (N : F) ≠ 0)
+    (hF : Nat.card (AddSubgroup.torsionBy (C⁄F).toAffine.Point N) = N.natAbs ^ 2) :
+    Function.Bijective (C.torsionBaseChange ψ N) := by
+  rw [funext (C.torsionBaseChange_apply ψ N)]
+  -- as in the definition of `torsionBaseChange`, `Submodule.torsionBy ℤ` is read as
+  -- `AddSubgroup.torsionBy`
+  exact ((AddEquiv.cast (M := fun V ↦ V.toAffine.Point) (C.map_baseChange ψ)).torsionByCongr
+    N).bijective.comp <| torsionMapAlong_bijective_of_natCard (C⁄F) (ψ : F →+* K) hN hF
+
+/-- **The `N`-torsion does not grow beyond a separably closed field**, for `N` invertible. -/
+theorem torsionBaseChange_bijective [(C⁄F).IsElliptic] [IsSepClosed F] {N : ℤ}
+    (hN : (N : F) ≠ 0) : Function.Bijective (C.torsionBaseChange ψ N) :=
+  C.torsionBaseChange_bijective_of_natCard ψ hN ((C⁄F).natCard_torsionBy hN)
 
 end WeierstrassCurve
 

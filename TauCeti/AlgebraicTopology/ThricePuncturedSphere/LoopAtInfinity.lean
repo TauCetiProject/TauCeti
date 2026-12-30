@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.PeripheralLoops
 public import TauCeti.Topology.Homotopy.Path
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.ThricePuncturedSphere.ClosedHalfPlanes
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -216,12 +217,9 @@ lying on the same side of `0` and on the same side of `1`. -/
 private noncomputable def realSegment (z w : ThricePuncturedSphere) (a b : ℝ) (hz : (z : ℂ) = a)
     (hw : (w : ℂ) = b) (h₀ : 0 < a * b) (h₁ : 0 < (a - 1) * (b - 1)) : Path z w where
   toFun t := ⟨((1 - t) * a + t * b : ℝ),
-    -- a convex combination of two reals of the same sign is not zero, by convexity of the
-    -- open half-lines `Ioi 0` and `Iio 0`
-    have hne {a b : ℝ} (hab : 0 < a * b) : (1 - t) * a + t * b ≠ 0 := by
-      rcases mul_pos_iff.1 hab with ⟨ha, hb⟩ | ⟨ha, hb⟩
-      · exact (convex_Ioi 0 ha hb (sub_nonneg.2 t.property.2) t.property.1 (sub_add_cancel 1 _)).ne'
-      · exact (convex_Iio 0 ha hb (sub_nonneg.2 t.property.2) t.property.1 (sub_add_cancel 1 _)).ne
+    -- a convex combination of two reals of the same sign is not zero
+    have hne {a b : ℝ} (hab : 0 < a * b) : (1 - t) * a + t * b ≠ 0 :=
+      mul_add_mul_ne_zero_of_mul_pos hab (sub_nonneg.2 t.property.2) t.property.1 (by simp)
     ⟨fun h ↦ hne h₀ (by exact_mod_cast h), fun h ↦ hne h₁ (by
       have : ((1 - t) * a + t * b : ℝ) = 1 := by exact_mod_cast h
       linear_combination this)⟩⟩

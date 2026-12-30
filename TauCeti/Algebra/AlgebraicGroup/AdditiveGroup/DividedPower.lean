@@ -7,8 +7,14 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Polynomial.HasseDeriv
+public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
+import Mathlib.Algebra.BigOperators.ModEq
+import Mathlib.Data.Int.GCD
+import Mathlib.Data.Nat.Factorial.BigOperators
+import Mathlib.Data.Nat.Choose.Lucas
+import Mathlib.Data.Nat.Prime.Factorial
 
 /-!
 # Representations of the additive group are locally finite divided-power families
@@ -69,6 +75,16 @@ of `𝔾ₐ` acts on `V` by `∑ₙ aⁿ E⁽ⁿ⁾` with `E⁽ⁿ⁾ = dividedP
   a comodule are a locally finite divided-power family.
 * `TauCeti.AdditiveGroup.isDividedPowerFamily_hasseDeriv`: the Hasse derivatives of polynomials
   are a locally finite divided-power family.
+* `TauCeti.AdditiveGroup.IsDividedPowerFamily.commute`,
+  `TauCeti.AdditiveGroup.IsDividedPowerFamily.apply_pow`: the operators commute, and
+  `Nₘ ^ k = (∏_{i < k} ((i + 1) m choose m)) Nₖₘ`.
+* `TauCeti.AdditiveGroup.IsDividedPowerFamily.apply_pow_eq_zero`: if a natural number `p ≠ 0`
+  kills `V`, then `Nₘ ^ p = 0` for `m ≠ 0`.
+* `TauCeti.AdditiveGroup.IsDividedPowerFamily.comp_prime_mul`,
+  `TauCeti.AdditiveGroup.IsDividedPowerFamily.factorial_mod_smul_apply`,
+  `TauCeti.AdditiveGroup.IsDividedPowerFamily.eq_of_apply_prime_pow_eq`: if `p` kills `V`, then
+  `(n % p)! • Nₙ = N₁ ^ (n % p) * N_{p (n / p)}`; if moreover `p` is prime, then `n ↦ N_{p n}` is a
+  divided-power family, and the family is determined by the operators `N_{pʲ}`.
 * `TauCeti.AdditiveGroup.IsDividedPowerFamily.coact_comodule` and
   `TauCeti.AdditiveGroup.IsDividedPowerFamily.coactComponent_comodule`: the coaction and the
   components of the comodule of a family.
@@ -82,6 +98,8 @@ of `𝔾ₐ` acts on `V` by `∑ₙ aⁿ E⁽ⁿ⁾` with `E⁽ⁿ⁾ = dividedP
   morphism to the coordinate algebra of `𝔾ₐ` are a locally finite divided-power family.
 * `TauCeti.AdditiveGroup.endOfPoint_comp_tmul_eq_finsum`: for a homomorphism `x : 𝔾ₐ → G`, the
   point `x(a)` acts by `∑ₙ aⁿ E⁽ⁿ⁾`.
+* `TauCeti.AdditiveGroup.endOfPoint_comp_eq_exp`: if `E⁽¹⁾` is nilpotent, then over a `ℚ`-algebra
+  `x(a)` acts by `exp (a E⁽¹⁾)`.
 
 ## References
 
@@ -146,14 +164,110 @@ include h
 theorem apply_apply (i j : ℕ) (v : V) : N i (N j v) = (i + j).choose i • N (i + j) v := by
   rw [← mul_apply_eq_comp, h.mul, LinearMap.smul_apply]
 
+/-- The operators of a divided-power family commute with each other. -/
+theorem commute (i j : ℕ) : Commute (N i) (N j) := by
+  rw [Commute, SemiconjBy, h.mul, h.mul, Nat.add_comm j i, Nat.choose_symm_add]
+
+/-- **Powers of one operator of a divided-power family**:
+`Nₘ ^ k = (∏_{i < k} ((i + 1) m choose m)) Nₖₘ`. For `m = 1` the coefficient is `k!`
+(`TauCeti.AdditiveGroup.IsDividedPowerFamily.apply_one_pow`). -/
+theorem apply_pow (m k : ℕ) :
+    N m ^ k = (∏ i ∈ Finset.range k, ((i + 1) * m).choose m) • N (k * m) := by
+  induction k with
+  | zero => rw [pow_zero, Finset.prod_range_zero, one_smul, Nat.zero_mul, h.zero]
+  | succ k ih =>
+    rw [pow_succ', ih, mul_smul_comm, h.mul, smul_smul, Finset.prod_range_succ,
+      show m + k * m = (k + 1) * m by ring, mul_comm]
+
 /-- **The first operator determines a divided-power family up to factorials**: `N₁ ^ n = n! Nₙ`.
 Over a `ℚ`-algebra this says `Nₙ = N₁ ^ n / n!`. -/
 theorem apply_one_pow (n : ℕ) : N 1 ^ n = n ! • N n := by
-  induction n with
-  | zero => rw [pow_zero, Nat.factorial_zero, one_smul, h.zero]
-  | succ n ih =>
-    rw [pow_succ', ih, mul_smul_comm, h.mul, Nat.choose_one_right, smul_smul, Nat.add_comm 1 n,
-      Nat.factorial_succ, mul_comm]
+  simpa only [Nat.mul_one, Nat.choose_one_right, Finset.prod_range_add_one_eq_factorial] using
+    h.apply_pow 1 n
+
+/-- **The operators of positive index are nilpotent in characteristic `p`.** If a natural number
+`p ≠ 0` kills `V`, then `Nₘ ^ p = 0` for every `m ≠ 0`. In particular `N₁ ^ p = 0`. -/
+theorem apply_pow_eq_zero {p m : ℕ} (hp : p ≠ 0) (hm : m ≠ 0) (hV : ∀ v : V, p • v = 0) :
+    N m ^ p = 0 := by
+  -- The coefficient of `N (p * m)` in `N m ^ p` has the factor `(p m choose m)`, which `p`
+  -- divides.
+  have hdvd : p ∣ ∏ i ∈ Finset.range p, ((i + 1) * m).choose m := by
+    have hmem : p - 1 ∈ Finset.range p := Finset.mem_range.2 (by omega)
+    refine dvd_trans ?_ (Finset.dvd_prod_of_mem _ hmem)
+    rw [Nat.sub_add_cancel (by omega)]
+    exact ⟨_, Nat.choose_mul_right hm⟩
+  obtain ⟨c, hc⟩ := hdvd
+  refine LinearMap.ext fun v ↦ ?_
+  rw [h.apply_pow, hc, LinearMap.smul_apply, mul_comm, mul_smul, hV, smul_zero,
+    LinearMap.zero_apply]
+
+/-- **The Frobenius family.** If a prime `p` kills `V`, then `n ↦ N_{p n}` is again a locally
+finite divided-power family: by Lucas's theorem, `(p (i + j) choose p i)` is congruent to
+`(i + j choose i)` modulo `p`. -/
+theorem comp_prime_mul {p : ℕ} (hp : p.Prime) (hV : ∀ v : V, p • v = 0) :
+    IsDividedPowerFamily fun n ↦ N (p * n) where
+  zero := by rw [Nat.mul_zero, h.zero]
+  mul i j := LinearMap.ext fun v ↦ by
+    have : Fact p.Prime := ⟨hp⟩
+    have hmod : (p * (i + j)).choose (p * i) ≡ (i + j).choose i [MOD p] := by
+      simpa [Nat.mul_div_cancel_left _ hp.pos] using
+        Choose.choose_modEq_choose_mod_mul_choose_div_nat (p := p) (n := p * (i + j)) (k := p * i)
+    rw [mul_apply_eq_comp, h.apply_apply, LinearMap.smul_apply, ← mul_add,
+      nsmul_eq_mod_nsmul _ (hV _), hmod, ← nsmul_eq_mod_nsmul _ (hV _)]
+  finite_support v := (h.finite_support v).preimage fun a _ b _ hab ↦
+    Nat.eq_of_mul_eq_mul_left hp.pos hab
+
+/-- **The base-`p` recursion.** If a natural number `p` kills `V`, then
+`(n % p)! • Nₙ = N₁ ^ (n % p) * N_{p (n / p)}`. For a prime `p`, together with the Frobenius family
+(`TauCeti.AdditiveGroup.IsDividedPowerFamily.comp_prime_mul`), this computes `Nₙ` from the
+operators `N_{pʲ}` and the base-`p` digits `nⱼ` of `n` as `Nₙ = ∏ⱼ N_{pʲ} ^ nⱼ / nⱼ!`, where the
+`nⱼ!` are invertible modulo `p`. -/
+theorem factorial_mod_smul_apply {p : ℕ} (hV : ∀ v : V, p • v = 0) (n : ℕ) :
+    (n % p).factorial • N n = N 1 ^ (n % p) * N (p * (n / p)) := by
+  -- `(n % p)! * (n choose n % p)` is the falling factorial `n (n - 1) ⋯ (n - n % p + 1)`, which
+  -- is congruent to `(n % p)!` modulo `p`.
+  have hmod : (n % p).factorial * n.choose (n % p) ≡ (n % p).factorial [MOD p] := by
+    rw [← Nat.descFactorial_eq_factorial_mul_choose, ← Nat.descFactorial_self,
+      Nat.descFactorial_eq_prod_range, Nat.descFactorial_eq_prod_range]
+    refine Nat.ModEq.prod fun i hi ↦ ?_
+    have hi : i < n % p := Finset.mem_range.1 hi
+    have hn : n - i = n % p - i + p * (n / p) := by
+      have := Nat.mod_add_div n p
+      omega
+    rw [hn]
+    exact Nat.add_mul_mod_self_left _ _ _
+  rw [h.apply_one_pow, smul_mul_assoc, h.mul, Nat.mod_add_div, smul_smul]
+  refine LinearMap.ext fun v ↦ ?_
+  rw [LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mod_nsmul _ (hV _), ← hmod,
+    ← nsmul_eq_mod_nsmul _ (hV _)]
+
+/-- **In characteristic `p`, a divided-power family is determined by its operators of prime-power
+index.** If a prime `p` kills `V`, two locally finite divided-power families `N` and `M` with
+`N_{pʲ} = M_{pʲ}` for all `j` are equal. -/
+theorem eq_of_apply_prime_pow_eq {M : ℕ → Module.End R V} (hM : IsDividedPowerFamily M)
+    {p : ℕ} (hp : p.Prime) (hV : ∀ v : V, p • v = 0) (hNM : ∀ j, N (p ^ j) = M (p ^ j)) :
+    N = M := by
+  funext n
+  induction n using Nat.strong_induction_on generalizing N M with
+  | _ n ih =>
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · rw [h.zero, hM.zero]
+    -- Both sides satisfy the base-`p` recursion, whose right-hand sides agree by induction,
+    -- applied to the Frobenius families. The factor `(n % p)!` is invertible modulo `p`.
+    have hq : N (p * (n / p)) = M (p * (n / p)) :=
+      ih (n / p) (Nat.div_lt_self hn hp.one_lt) (h.comp_prime_mul hp hV) (hM.comp_prime_mul hp hV)
+        fun j ↦ by simpa only [pow_succ'] using hNM (j + 1)
+    have h1 : N 1 = M 1 := by simpa only [pow_zero] using hNM 0
+    have key : (n % p).factorial • N n = (n % p).factorial • M n := by
+      rw [h.factorial_mod_smul_apply hV, hM.factorial_mod_smul_apply hV, h1, hq]
+    obtain ⟨u, -, hu⟩ := Nat.exists_mul_mod_eq_one_of_coprime
+      (hp.coprime_factorial_of_lt (Nat.mod_lt n hp.pos)).symm hp.one_lt
+    have hu' : u * (n % p).factorial % p = 1 := by rw [mul_comm, hu]
+    refine LinearMap.ext fun v ↦ ?_
+    have hv := congrArg (fun f : Module.End R V ↦ u • f v) key
+    simp only [LinearMap.smul_apply, smul_smul] at hv
+    rwa [nsmul_eq_mod_nsmul _ (hV (N n v)), nsmul_eq_mod_nsmul _ (hV (M n v)), hu', one_smul,
+      one_smul] at hv
 
 /-- The finitely supported family `n ↦ Nₙ v` of a vector `v`. -/
 private noncomputable def decomposition : V →ₗ[R] ℕ →₀ V where
@@ -412,8 +526,8 @@ variable {H : Type w} [Semiring H] [Bialgebra R H] (V) [Comodule R H V]
 variable {A : Type*} [CommSemiring A] [Algebra R A]
 
 /-- **A point of the additive group acts through the divided-power operators.** For a
-homomorphism `x : 𝔾ₐ → G` and a point `g` of `𝔾ₐ` with parameter `g s`, the point `x(g)` of `G`
-sends `a ⊗ v` to `∑ₙ a (g s)ⁿ ⊗ E⁽ⁿ⁾ v`, a sum with finitely many nonzero terms. -/
+homomorphism `x : 𝔾ₐ → G` and a point `g` of `𝔾ₐ` with parameter `b = g (ι R R 1)`, the point `x(g)`
+of `G` sends `a ⊗ v` to `∑ₙ a bⁿ ⊗ E⁽ⁿ⁾ v`, a sum with finitely many nonzero terms. -/
 theorem endOfPoint_comp_tmul_eq_finsum (x : H →ₐc[R] SymmetricAlgebra R R)
     (g : SymmetricAlgebra R R →ₐ[R] A) (a : A) (v : V) :
     Comodule.endOfPoint V (g.comp (x : H →ₐ[R] SymmetricAlgebra R R)) (a ⊗ₜ[R] v) =
@@ -429,5 +543,44 @@ theorem endOfPoint_comp_tmul_eq_finsum (x : H →ₐc[R] SymmetricAlgebra R R)
     exact fun h0 ↦ hn (by simp only [h0, TensorProduct.tmul_zero])
 
 end Points
+
+section Exponential
+
+variable {R : Type u} [CommSemiring R] (V : Type v) [AddCommGroup V] [Module R V]
+variable {H : Type w} [Semiring H] [Bialgebra R H] [Comodule R H V]
+variable {A : Type*} [CommRing A] [Algebra R A] [Module ℚ (A ⊗[R] V)]
+
+/-- **A point of the additive group acts by an exponential.** Let `x : 𝔾ₐ → G` be a homomorphism
+whose first divided-power operator `E = E⁽¹⁾` on a representation `V` of `G` is nilpotent. If
+`A ⊗[R] V` is a `ℚ`-module, then the image in `G` of the point `g` of `𝔾ₐ` with parameter
+`b = g (ι R R 1)` acts on it by `exp (b • E)`. -/
+theorem endOfPoint_comp_eq_exp (x : H →ₐc[R] SymmetricAlgebra R R)
+    (hx : IsNilpotent (dividedPower V x.toCoalgHom 1)) (g : SymmetricAlgebra R R →ₐ[R] A) :
+    Comodule.endOfPoint V (g.comp (x : H →ₐ[R] SymmetricAlgebra R R)) =
+      IsNilpotent.exp (g (ι R R 1) • (dividedPower V x.toCoalgHom 1).baseChange A) := by
+  obtain ⟨k, hk⟩ := hx
+  have hpow (n : ℕ) (a : A) (v : V) :
+      ((g (ι R R 1) • (dividedPower V x.toCoalgHom 1).baseChange A) ^ n) (a ⊗ₜ[R] v) =
+        (n ! : ℚ) • ((a * g (ι R R 1) ^ n) ⊗ₜ[R] dividedPower V x.toCoalgHom n v) := by
+    rw [smul_pow, ← LinearMap.baseChange_pow, LinearMap.smul_apply, LinearMap.baseChange_tmul,
+      (isDividedPowerFamily_dividedPower V x.toCoalgHom).apply_one_pow]
+    simp [TensorProduct.smul_tmul', Nat.cast_smul_eq_nsmul, mul_assoc, mul_comm,
+      mul_left_comm]
+  have hzero : (g (ι R R 1) • (dividedPower V x.toCoalgHom 1).baseChange A) ^ k = 0 := by
+    rw [smul_pow, ← LinearMap.baseChange_pow, hk, LinearMap.baseChange_zero, smul_zero]
+  refine TensorProduct.AlgebraTensorModule.ext fun a v ↦ ?_
+  rw [endOfPoint_comp_tmul_eq_finsum, IsNilpotent.exp_eq_sum hzero, LinearMap.sum_apply]
+  have hterm (n : ℕ) : (a * g (ι R R 1) ^ n) ⊗ₜ[R] dividedPower V x.toCoalgHom n v =
+      ((n ! : ℚ)⁻¹ • (g (ι R R 1) • (dividedPower V x.toCoalgHom 1).baseChange A) ^ n)
+        (a ⊗ₜ[R] v) := by
+    rw [LinearMap.smul_apply, hpow, inv_smul_smul₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
+  simp only [hterm]
+  refine finsum_eq_sum_of_support_subset _ fun n hn ↦ ?_
+  rw [Finset.coe_range, Set.mem_Iio]
+  by_contra! h
+  exact hn (by simp only [pow_eq_zero_of_le h hzero, LinearMap.smul_apply, LinearMap.zero_apply,
+    smul_zero])
+
+end Exponential
 
 end TauCeti.AdditiveGroup

@@ -40,7 +40,8 @@ theorem abs_ricciTensor_le_finrank_mul_riemannCurvatureNorm
   have hnorm (u : TangentSpace I x) : Real.sqrt (g.inner x u u) = ‖u‖ := by
     rw [← g.norm_sq, Real.sqrt_sq (norm_nonneg _)]
   rw [g.ricciTensor_def, g.riemannCurvatureNorm_def, hnorm v, hnorm w]
-  exact (leviCivitaConnection I M).abs_ricciTensor_le_finrank_mul_riemannCurvatureNorm x v w
+  exact CovariantDerivative.abs_ricciTensor_le_finrank_mul_riemannCurvatureNorm
+    (CovariantDerivative.leviCivitaConnection I M) x v w
 
 /-- The full Riemann curvature norm controls the scalar curvature: `|R| ≤ n² |Rm|` in
 dimension `n`. -/
@@ -48,6 +49,16 @@ theorem abs_scalarCurvature_le_finrank_sq_mul_riemannCurvatureNorm (x : M) :
     |g.scalarCurvature x| ≤ Module.finrank ℝ E ^ 2 * g.riemannCurvatureNorm x := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   rw [g.scalarCurvature_eq_scalarCurvature_leviCivitaConnection rfl, g.riemannCurvatureNorm_def]
-  exact (leviCivitaConnection I M).abs_scalarCurvature_le_finrank_sq_mul_riemannCurvatureNorm x
+  exact CovariantDerivative.abs_scalarCurvature_le_finrank_sq_mul_riemannCurvatureNorm
+    (CovariantDerivative.leviCivitaConnection I M) x
+
+/-- Nonzero scalar curvature at a point implies positive full Riemann curvature norm there. -/
+theorem riemannCurvatureNorm_pos_of_scalarCurvature_ne_zero {x : M}
+    (hx : g.scalarCurvature x ≠ 0) : 0 < g.riemannCurvatureNorm x := by
+  apply lt_of_le_of_ne (g.riemannCurvatureNorm_nonneg x)
+  intro hz
+  have h := g.abs_scalarCurvature_le_finrank_sq_mul_riemannCurvatureNorm x
+  rw [← hz, mul_zero] at h
+  exact (abs_pos.2 hx).not_ge h
 
 end Bundle.ContMDiffRiemannianMetric

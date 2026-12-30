@@ -20,6 +20,9 @@ When the morphism is itself a closed immersion, so is the lift
 This file packages that lift in `Over S`, for use with structure maps of group schemes.
 Sections over a base with at most one point are also closed immersions.
 
+A closed immersion `s` that is surjective on global sections stays so when read on the closed
+subscheme `V(ker s)` (`AlgebraicGeometry.Scheme.Hom.ker_subschemeι_appTop_surjective`).
+
 A closed immersion also preserves the height of every point for the specialization order
 (`AlgebraicGeometry.Scheme.Hom.height_apply_eq_height`): the closure of a point of the source is
 carried homeomorphically onto the closure of its image. So the dimension of the closure of a point
@@ -186,6 +189,16 @@ theorem exists_ideal_le_ker_iff_factors {S : Type*} [CommRing S] {X Z : Scheme} 
         CommRingCat.ofHom γ := Spec.map_inj.mp (by simpa using hu)
     simpa [Ideal.Quotient.eq_zero_iff_mem.mpr hx] using
       (ConcreteCategory.congr_hom h_factor x).symm
+
+/-- If a closed immersion `s : Z ⟶ X` is surjective on global sections, then so is the inclusion of
+the closed subscheme `V(ker s)` that it defines. -/
+theorem ker_subschemeι_appTop_surjective (s : Z ⟶ X) [IsClosedImmersion s]
+    (hs : Function.Surjective s.appTop) : Function.Surjective s.ker.subschemeι.appTop := by
+  have := IsClosedImmersion.isIso_lift s _ s.ker.ker_subschemeι.symm
+  rw [← IsClosedImmersion.lift_fac s s.ker.subschemeι s.ker.ker_subschemeι.ge, comp_appTop,
+    ConcreteCategory.coe_comp]
+  -- `appTop` abbreviates `app ⊤`, for which Mathlib registers the `IsIso` instance.
+  exact (ConcreteCategory.bijective_of_isIso ((IsClosedImmersion.lift s _ _).app ⊤)).2.comp hs
 
 end AlgebraicGeometry.Scheme.Hom
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Belyi.Model.Basic
 import TauCeti.FieldTheory.FunctionField.Belyi.BaseChange
 import TauCeti.FieldTheory.Galois.ClosedSubgroup
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.FieldTheory.RatFunc.Transcendental
 
 /-!

@@ -149,9 +149,10 @@ theorem inner_apply_apply_comm_of_skew_of_rightInverse {f g : E → E}
 
 /-- A skew-symmetric linear map of a real inner product space of odd finite dimension has a
 nonzero kernel vector. -/
-theorem exists_ne_zero_apply_eq_zero_of_skew_of_odd_finrank [FiniteDimensional ℝ E]
+theorem exists_ne_zero_apply_eq_zero_of_skew_of_odd_finrank
     {f : E →ₗ[ℝ] E} (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (hodd : Odd (finrank ℝ E)) :
     ∃ x, x ≠ 0 ∧ f x = 0 := by
+  have := FiniteDimensional.of_finrank_pos hodd.pos
   by_contra! hker
   have hinj (x : E) (hx : f x = 0) : x = 0 := by_contra fun h ↦ hker x h hx
   -- The form `x, y ↦ ⟪f x, y⟫` is alternating, and nondegenerate since `f` is injective, so

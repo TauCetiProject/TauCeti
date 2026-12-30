@@ -48,10 +48,15 @@ differentiation commutes with this extension.
 * `TauCeti.contMDiffOn_mextDerivWithin`, `TauCeti.isSmoothBundleForm_mextDeriv`,
   `TauCeti.isSmoothForm_mextDeriv`: the exterior derivative lowers regularity by one.
 * `TauCeti.mextDeriv_mem_smoothBundleForms`: the exterior derivative preserves smooth forms.
-* `TauCeti.exists_mextDeriv_eq_of_forall_eventuallyEq_add_const`: a global function which near
-  every point differs by a constant from a local primitive of a `1`-form is itself a primitive.
+* `TauCeti.isSmoothForm_ofFunction_and_mextDeriv_eq_of_forall_eventuallyEq_add_const`: a global
+  function which near every point differs by a constant from a local `C^r` primitive of a `1`-form
+  is itself a `C^r` primitive.
 * `TauCeti.mextDerivₗ`: the exterior derivative as a linear map on smooth fixed-coefficient forms,
-  which vanishes in degrees at least the dimension (`TauCeti.mem_ker_mextDerivₗ_of_finrank_le`).
+  which vanishes in degrees at least the dimension (`TauCeti.mem_ker_mextDerivₗ_of_finrank_le`),
+  and at the points near which the form vanishes
+  (`TauCeti.mextDerivₗ_apply_eq_zero_of_eventually_eq_zero`).
+* `TauCeti.SmoothForm.exists_forall_norm_le`: a smooth form on a finite-dimensional space which
+  vanishes outside a ball is bounded.
 * `TauCeti.contMDiffAt_ofFunction_iff`, `TauCeti.isSmoothForm_ofFunction_iff`: the `0`-form of a
   function is as regular as the function, pointwise and globally.
 * `TauCeti.mdifferentiableAt_ofFunction`: the `0`-form of a differentiable function is a
@@ -532,12 +537,12 @@ theorem mdifferentiableAt_ofFunction [IsManifold I 1 M] {f : M → F} {x : M}
 /-- **Local primitives glue to a global one.** If near every point `x` the function `f` differs by
 a constant from a function `g` which is `C^r` at `x` with `d g = φ` at `x`, then the
 `0`-form of `f` is a `C^r` primitive of `φ`. -/
-theorem exists_mextDeriv_eq_of_forall_eventuallyEq_add_const [IsManifold I 1 M]
-    {r : WithTop ℕ∞} {φ : RoughForm I M F 1} {f : M → F}
+theorem isSmoothForm_ofFunction_and_mextDeriv_eq_of_forall_eventuallyEq_add_const
+    [IsManifold I 1 M] {r : WithTop ℕ∞} {φ : RoughForm I M F 1} {f : M → F}
     (hloc : ∀ x, ∃ g : M → F, ∃ c : F, ContMDiffAt I 𝓘(ℝ, F) r g x ∧
       (∀ᶠ y in 𝓝 x, f y = g y + c) ∧ mextDeriv (RoughForm.ofFunction I g) x = φ x) :
-    ∃ ψ : RoughForm I M F 0, IsSmoothForm I r ψ ∧ mextDeriv ψ = φ := by
-  refine ⟨RoughForm.ofFunction I f, isSmoothForm_ofFunction_iff.mpr fun x ↦ ?_, funext fun x ↦ ?_⟩
+    IsSmoothForm I r (RoughForm.ofFunction I f) ∧ mextDeriv (RoughForm.ofFunction I f) = φ := by
+  refine ⟨isSmoothForm_ofFunction_iff.mpr fun x ↦ ?_, funext fun x ↦ ?_⟩
   · obtain ⟨g, c, hg, hfg, -⟩ := hloc x
     exact (hg.add contMDiffAt_const).congr_of_eventuallyEq hfg
   · obtain ⟨g, c, -, hfg, hdg⟩ := hloc x
@@ -603,6 +608,13 @@ variable (I) in
 theorem mextDerivₗ_apply [IsManifold I 2 M] (k : ℕ) (φ : SmoothForm I M F k) :
     (mextDerivₗ I k φ : RoughForm I M F (k + 1)) = mextDeriv φ.val :=
   (rfl)
+
+/-- The exterior derivative of a smooth form vanishes at the points near which the form vanishes. -/
+theorem mextDerivₗ_apply_eq_zero_of_eventually_eq_zero [IsManifold I 2 M] {k : ℕ}
+    {φ : SmoothForm I M F k} {x : M} (h : ∀ᶠ y in 𝓝 x, φ.val y = 0) :
+    (mextDerivₗ I k φ).val x = 0 := by
+  rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq (η := 0) h]
+  simp
 
 /-- On a manifold of finite dimension at most `k`, every smooth `k`-form is closed: it lies in the
 kernel of the exterior derivative. -/
@@ -712,6 +724,15 @@ theorem mem_ker_bilinFormAt_mextDerivₗ_iff [IsManifold I 2 M] {α : SmoothForm
     {v : TangentSpace I x} :
     v ∈ LinearMap.ker ((mextDerivₗ I 1 α).bilinFormAt x) ↔ ∀ w, mextDeriv α.val x ![v, w] = 0 := by
   rw [mem_ker_bilinFormAt_iff, mextDerivₗ_apply]
+
+/-- A smooth form on a finite-dimensional space vanishing outside a ball is bounded. -/
+theorem exists_forall_norm_le [FiniteDimensional ℝ E] (ζ : SmoothForm 𝓘(ℝ, E) E F k) {ρ : ℝ}
+    (hζ : ∀ z, ρ < ‖z‖ → ζ.val z = 0) :
+    ∃ D : ℝ, ∀ z, ‖(show E [⋀^Fin k]→L[ℝ] F from ζ.val z)‖ ≤ D := by
+  have hc : ContDiff ℝ (E := E) (F := E [⋀^Fin k]→L[ℝ] F) ∞ ζ.val :=
+    isSmoothForm_modelSpace_iff.1 ζ.isSmoothForm
+  exact (HasCompactSupport.intro (isCompact_closedBall (0 : E) ρ) fun z hz ↦
+    hζ z (by simpa using hz)).exists_bound_of_continuous hc.continuous
 
 end SmoothForm
 

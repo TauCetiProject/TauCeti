@@ -15,8 +15,9 @@ import Mathlib.Analysis.Real.Pi.Bounds
   is one, since the nearest `πj/n` is at distance `π/(2n) > n^{-3/2}`. So the "`n` or `n + 2`" of
   Gorin's Lemma 4.7 (*Lectures on random lozenge tilings*, 2021) fails at `θ = π/2`, while
   "`n` or `n + 1`" holds.
-* `θ = 2π/3`: `3` is not a good torus size (`j = 2`), and `4` is one, since
-  `min_j |2π/3 - πj/4| = π/12 > 1/8`.
+* `θ = 2π/3`: `3` is not a good torus size (`j = 2`), and every `n ≡ 1` modulo `3` is one: `2n - 3j`
+  is a nonzero integer, so `|2π/3 - πj/n| = π |2n - 3j| / (3n) ≥ π / (3n) > n^{-3/2}`. In particular
+  `4` is one.
 * `θ = 0.1`: neither `188` nor `189` is a good torus size, through `j = 6` in both cases. How large
   `n` must be in `TauCeti.eventually_mem_goodTorusSizes_or_add_one` depends on `θ`.
 -/
@@ -66,20 +67,27 @@ theorem three_notMem_goodTorusSizes_two_pi_div_three : 3 ∉ goodTorusSizes (2 *
   rw [show 2 * π / 3 - π * ((2 : ℤ) : ℝ) / ((3 : ℕ) : ℝ) = 0 by push_cast; ring, abs_zero] at this
   exact this.not_ge (by positivity)
 
+/-- Every `n ≡ 1` modulo `3` is a good torus size for `θ = 2π/3`. -/
+theorem three_mul_add_one_mem_goodTorusSizes_two_pi_div_three (m : ℕ) :
+    3 * m + 1 ∈ goodTorusSizes (2 * π / 3) := by
+  refine mem_goodTorusSizes.2 ⟨by omega, fun j => ?_⟩
+  set n := 3 * m + 1
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
+  have hs : (1 : ℝ) ≤ √n := one_le_sqrt.2 hn1
+  have hne : (1 : ℝ) ≤ |((2 * n - 3 * j : ℤ) : ℝ)| := by
+    exact_mod_cast Int.one_le_abs (by omega)
+  have heq : 2 * π / 3 - π * j / n =
+      π * ((2 * n - 3 * j : ℤ) : ℝ) / (3 * n) := by
+    push_cast
+    field_simp
+  rw [heq, abs_div, abs_mul, abs_of_pos pi_pos, abs_of_pos (by positivity : (0 : ℝ) < 3 * n),
+    inv_eq_one_div, div_lt_div_iff₀ (by positivity) (by positivity)]
+  have hA := one_le_mul_of_one_le_of_one_le hne hs
+  nlinarith [pi_gt_three, mul_le_mul_of_nonneg_left hA (by positivity : 0 ≤ π * n)]
+
 /-- `4` is a good torus size for `θ = 2π/3`. -/
 theorem four_mem_goodTorusSizes_two_pi_div_three : 4 ∈ goodTorusSizes (2 * π / 3) := by
-  refine mem_goodTorusSizes.2 ⟨by norm_num, fun j => ?_⟩
-  have hne : (1 : ℝ) ≤ |((8 - 3 * j : ℤ) : ℝ)| := by
-    exact_mod_cast Int.one_le_abs (by omega)
-  have hs : √((4 : ℕ) : ℝ) = 2 := by
-    rw [show ((4 : ℕ) : ℝ) = 2 ^ 2 by norm_num, sqrt_sq zero_le_two]
-  have heq : 2 * π / 3 - π * j / ((4 : ℕ) : ℝ) = π * ((8 - 3 * j : ℤ) : ℝ) / 12 := by
-    push_cast
-    ring
-  rw [hs, heq, abs_div, abs_mul, abs_of_pos pi_pos, abs_of_pos (by norm_num : (0 : ℝ) < 12),
-    lt_div_iff₀ (by norm_num)]
-  push_cast at hne ⊢
-  nlinarith [pi_gt_three]
+  simpa using three_mul_add_one_mem_goodTorusSizes_two_pi_div_three 1
 
 /-- `188` is not a good torus size for `θ = 0.1`. -/
 theorem notMem_goodTorusSizes_one_eighty_eight : 188 ∉ goodTorusSizes 0.1 := by

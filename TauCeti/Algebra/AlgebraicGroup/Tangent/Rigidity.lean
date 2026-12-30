@@ -80,10 +80,10 @@ theorem eq_unit_comp_counit_of_derivationCompLieHom_eq_zero_of_geometricallyConn
     f = CommHopfAlgCat.ofHom
       ((Bialgebra.unitBialgHom k K).comp (Bialgebra.counitBialgHom k H)) := by
   apply f.eq_of_derivationCompLieHom_eq_of_geometricallyConnected hK
-  rw [hf]; ext d a
-  -- Mathlib has no application lemma for `Bialgebra.unitBialgHom`, and the counit zeros are defeq.
-  simp [TauCeti.derivationCompLieHom_apply, TauCeti.derivationComp_apply, Bialgebra.unitBialgHom]
-  rfl
+  refine hf.trans (LieHom.ext fun d ↦ ?_)
+  rw [TauCeti.derivationCompLieHom_apply, CommHopfAlgCat.hom_ofHom,
+    TauCeti.derivationComp_unitBialgHom_comp_counitBialgHom, zero_apply,
+    LinearMap.zero_apply]
 
 end CommHopfAlgCat.Hom
 
@@ -112,11 +112,9 @@ theorem existsUnique_hom_of_surjective_of_derivationCompLieHom_eq
     apply HopfIdeal.eq_bot_of_lieSubalgebra_eq_top_of_charZero hK
     rw [eq_top_iff]; rintro d -
     rw [HopfIdeal.lieSubalgebra_map, LieSubalgebra.mem_comap, ← hdiff, LieHom.comp_apply,
-      derivationCompLieHom_apply, HopfIdeal.mem_lieSubalgebra_iff]
-    intro x hx; apply (Bialgebra.CounitAlgebra.algEquivSelf k A k).injective
-    rw [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
-      (HopfIdeal.mem_kerOfSurjective q hq).mp (HopfIdeal.mem_toIdeal.mp hx), map_zero, map_zero,
-      map_zero]
+      derivationCompLieHom_apply]
+    exact HopfIdeal.derivationComp_mem_lieSubalgebra_of_forall_eq_zero
+      (fun _ ↦ (HopfIdeal.mem_kerOfSurjective q hq).mp) _
   have hker : I.toIdeal ≤ RingHom.ker ρ.toAlgHom.toRingHom := fun x hx ↦
     RingHom.mem_ker.mpr ((HopfIdeal.map_eq_bot_iff I ρ).mp hImap hx)
   let φ₀ : B →ₐc[k] K := (Bialgebra.Quotient.liftBialgHom I.toIdeal ρ hker).comp

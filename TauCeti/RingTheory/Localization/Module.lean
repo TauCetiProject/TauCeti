@@ -12,9 +12,12 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Support
+public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
+import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
+import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Module.LocalizedModule.Map
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Localization.Away.Basic
@@ -42,8 +45,8 @@ submonoid `S`:
   presented and `N` is finitely generated, a left inverse of the localization `iₛ` of
   `i : N → M` descends to a map `φ : M → N` with `φ ∘ i` multiplication by some element of `S`.
 * `Module.FinitePresentation.exists_bijective_map_of_isLocalizedModule`: if `M` is finitely
-  presented, an isomorphism between localizations of `M` and `N` at `S` gives a map `M → N` whose
-  localization at `S` is bijective.
+  presented, an isomorphism `l` between localizations of `M` and `N` at `S` comes from a map
+  `M → N` up to a scalar: its localization at `S` is `s • l` for some `s ∈ S`, and so is bijective.
 * `Module.FinitePresentation.exists_notMem_localizedMap_away_surjective`: if `M` is finitely
   presented, `N` is finite and their localizations at a prime `p` admit a surjection, then some
   map `M → N` becomes surjective after inverting some `s ∉ p`.
@@ -54,13 +57,19 @@ submonoid `S`:
   map `M → M**` becomes bijective after localizing at `S` exactly when the localization `Mₛ` is
   reflexive over `Rₛ`. Taking duals commutes with localization for finitely presented modules,
   so `(M**)ₛ` is the double dual of `Mₛ` over `Rₛ`.
+* `LinearMap.exists_localized_map_mul_eq`: a linear map from an algebra to its base ring induces
+  an additive map on localizations at a submonoid and its image with the projection formula.
 * `AlgHom.bijective_localizedModule_map_iff_bijective_awayMap`: for an `R`-algebra map `φ` and
   `r : R`, localizing `φ` at the powers of `r` as a map of `R`-modules gives a bijection exactly
   when `Localization.awayMap φ (algebraMap R B r)` is bijective.
 
-We also record that localization commutes with dividing by an element:
+We also record that localization commutes with quotients:
 
 * `TauCeti.localizedQuotSMulTopEquiv`: localizing `M ⧸ a M` gives `M_S ⧸ a M_S`.
+* `TauCeti.localizedModuleQuotientEquiv`: localizing an algebra quotient `B ⧸ I` at a submonoid
+  `S` of `A` gives `(A_S ⊗_A B) ⧸ I(A_S ⊗_A B)`.
+* `TauCeti.localizedModuleQuotientSpanEquiv`: specializing to a principal ideal `I = (b)` gives
+  `(A_S ⊗_A B) ⧸ (1 ⊗ b)`.
 -/
 
 public section
@@ -253,17 +262,15 @@ variable {R : Type*} [CommRing R] (S : Submonoid R) {M N M' N' : Type*} [AddComm
   [Module R N'] (f : M →ₗ[R] M') [IsLocalizedModule S f] (g : N →ₗ[R] N') [IsLocalizedModule S g]
 
 /-- Let `M` be finitely presented. An isomorphism `l : M' ≃ N'` between localizations of `M` and
-`N` at `S` comes, up to multiplication by an element of `S`, from a linear map `h : M → N`; in
-particular the localization of `h` is bijective. This is the first step of the proof of Mathlib's
-`Module.FinitePresentation.exists_lift_equiv_of_isLocalizedModule`. -/
+`N` at `S` comes, up to multiplication by an element `s` of `S`, from a linear map `h : M → N`: the
+localization of `h` is `s • l`. In particular it is bijective. For an arbitrary linear map in place
+of `l`, the first part is `Module.FinitePresentation.isLocalizedModule_map`. -/
 theorem exists_bijective_map_of_isLocalizedModule [FinitePresentation R M] (l : M' ≃ₗ[R] N') :
-    ∃ h : M →ₗ[R] N, Function.Bijective (IsLocalizedModule.map S f g h) := by
-  obtain ⟨h, s, hh⟩ := exists_lift_of_isLocalizedModule S g (l.toLinearMap ∘ₗ f)
-  refine ⟨h, ?_⟩
-  have : IsLocalizedModule.map S f g h = (s • LinearMap.id) ∘ₗ l.toLinearMap := by
-    refine IsLocalizedModule.ext S f (IsLocalizedModule.map_units g) (LinearMap.ext fun x ↦ ?_)
-    simpa using congr($hh x)
-  rw [this]
+    ∃ (h : M →ₗ[R] N) (s : S), IsLocalizedModule.map S f g h = s • l.toLinearMap ∧
+      Function.Bijective (IsLocalizedModule.map S f g h) := by
+  obtain ⟨⟨h, s⟩, hs⟩ := IsLocalizedModule.surj S (IsLocalizedModule.map S f g) l.toLinearMap
+  refine ⟨h, s, hs.symm, ?_⟩
+  rw [← hs]
   exact ((Module.End.isUnit_iff _).mp (IsLocalizedModule.map_units g s)).comp l.bijective
 
 end Module.FinitePresentation
@@ -355,6 +362,44 @@ theorem bijective_map_dual_eval_iff (f : M →ₗ[R] M') [IsLocalizedModule S f]
 
 end LocalizedModule
 
+/-- An `A`-linear map `B → A` induces an additive map on localizations at `M` and its image
+that agrees with it on coefficients and satisfies the projection formula. -/
+theorem LinearMap.exists_localized_map_mul_eq {A B : Type*} [CommSemiring A] [CommSemiring B]
+    [Algebra A B] (M : Submonoid A) (S : Type*) [CommSemiring S] [Algebra A S]
+    [IsLocalization M S]
+    (S' : Type*) [CommSemiring S'] [Algebra B S']
+    [IsLocalization (Algebra.algebraMapSubmonoid B M) S']
+    (σ : B →ₗ[A] A) :
+    ∃ r : S' →+ S, (∀ b : B, r (algebraMap B S' b) = algebraMap A S (σ b)) ∧
+      ∀ x : S, ∀ y : S',
+        r (IsLocalization.map S' (algebraMap A B)
+          (show M ≤ (Algebra.algebraMapSubmonoid B M).comap (algebraMap A B)
+            from M.le_comap_map) x * y) = x * r y := by
+  let F : S →+* S' := IsLocalization.map S' (algebraMap A B)
+    (show M ≤ (Algebra.algebraMapSubmonoid B M).comap (algebraMap A B)
+      from M.le_comap_map)
+  let _ : Algebra S S' := F.toAlgebra
+  let _ : Algebra A S' := ((algebraMap B S').comp (algebraMap A B)).toAlgebra
+  have _ : IsScalarTower A B S' := .of_algebraMap_eq fun _ ↦ rfl
+  have _ : IsScalarTower A S S' :=
+    .of_algebraMap_eq fun a ↦ by
+      rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
+      unfold F
+      rw [IsLocalization.map_eq]
+  set r : S' →ₗ[S] S := IsLocalizedModule.mapExtendScalars M
+    (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ
+  have hrB (b : B) : r (algebraMap B S' b) = algebraMap A S (σ b) := by
+    have h := IsLocalizedModule.map_apply M (IsScalarTower.toAlgHom A B S').toLinearMap
+      (Algebra.linearMap A S) σ b
+    rw [← IsLocalizedModule.mapExtendScalars_apply_apply M
+      (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ] at h
+    simp only [AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom', Algebra.linearMap_apply] at h
+    exact h
+  have hrF (x : S) (y : S') : r (F x * y) = x * r y := by
+    rw [← RingHom.smul_toAlgebra F]
+    exact r.map_smul x y
+  exact ⟨r.toAddMonoidHom, hrB, hrF⟩
+
 /-- For an `R`-algebra map `φ : B → C` and `r : R`, the localization of `φ` at the powers of `r`,
 as a map of `R`-modules, is bijective if and only if the ring homomorphism
 `awayMap φ (algebraMap R B r) : B_r → C_r` is. -/
@@ -417,5 +462,55 @@ theorem localizedQuotSMulTopEquiv_mk (a : R) (S : Submonoid R) (m : M) (s : S) :
     rw [LocalizedModule.mk_smul_mk, one_smul, mul_one]
   rw [hs, map_smul, ← LocalizedModule.mkLinearMap_apply, h1, LocalizedModule.mkLinearMap_apply,
     ← Submodule.Quotient.mk_smul, hs]
+
+open scoped TensorProduct in
+/-- Localizing `B ⧸ I` at a submonoid `S` of `A` gives `(A_S ⊗_A B) ⧸ I(A_S ⊗_A B)`, linearly over
+`A_S`. -/
+noncomputable def localizedModuleQuotientEquiv {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] (S : Submonoid A) (I : Ideal B) :
+    LocalizedModule S (B ⧸ I) ≃ₗ[Localization S]
+      (Localization S ⊗[A] B) ⧸
+        I.map (Algebra.TensorProduct.includeRightRingHom
+          (R := A) (A := Localization S) (B := B)) :=
+  (LocalizedModule.equivTensorProduct S (B ⧸ I)).trans
+    (Algebra.TensorProduct.tensorQuotientEquiv (R := A) (Localization S) B (Localization S)
+      I).toLinearEquiv
+
+open scoped TensorProduct in
+/-- `TauCeti.localizedModuleQuotientEquiv` sends `(x mod I) / s` to
+`(1 / s ⊗ₜ x) mod I(A_S ⊗_A B)`. -/
+@[simp]
+theorem localizedModuleQuotientEquiv_mk {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] (S : Submonoid A) (I : Ideal B) (x : B) (s : S) :
+    localizedModuleQuotientEquiv S I (LocalizedModule.mk (Ideal.Quotient.mk I x) s) =
+      Ideal.Quotient.mk _ (Localization.mk 1 s ⊗ₜ[A] x) := by
+  rw [localizedModuleQuotientEquiv, LinearEquiv.trans_apply,
+    LocalizedModule.equivTensorProduct_apply_mk, AlgEquiv.toLinearEquiv_apply,
+    Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul]
+
+open scoped TensorProduct in
+/-- Localizing `B ⧸ (b)` at a submonoid `S` of `A` gives `(A_S ⊗_A B) ⧸ (1 ⊗ b)`, linearly over
+`A_S`. -/
+noncomputable def localizedModuleQuotientSpanEquiv {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] (S : Submonoid A) (b : B) :
+    LocalizedModule S (B ⧸ Ideal.span {b}) ≃ₗ[Localization S]
+      (Localization S ⊗[A] B) ⧸ Ideal.span {(1 : Localization S) ⊗ₜ[A] b} :=
+  have hI : (Ideal.span {b}).map
+      (Algebra.TensorProduct.includeRightRingHom (R := A) (A := Localization S) (B := B)) =
+      Ideal.span {(1 : Localization S) ⊗ₜ[A] b} := by
+    rw [Ideal.map_span, Set.image_singleton, Algebra.TensorProduct.includeRightRingHom_apply]
+  (localizedModuleQuotientEquiv S (Ideal.span {b})).trans
+    (Ideal.quotientEquivAlgOfEq (Localization S) hI).toLinearEquiv
+
+open scoped TensorProduct in
+/-- `TauCeti.localizedModuleQuotientSpanEquiv` sends `(x mod (b)) / s` to
+`(1 / s ⊗ₜ x) mod (1 ⊗ₜ b)`. -/
+@[simp]
+theorem localizedModuleQuotientSpanEquiv_mk {A B : Type*} [CommRing A] [CommRing B]
+    [Algebra A B] (S : Submonoid A) (b x : B) (s : S) :
+    localizedModuleQuotientSpanEquiv S b (LocalizedModule.mk (Ideal.Quotient.mk _ x) s) =
+      Ideal.Quotient.mk _ (Localization.mk 1 s ⊗ₜ[A] x) := by
+  rw [localizedModuleQuotientSpanEquiv, LinearEquiv.trans_apply, localizedModuleQuotientEquiv_mk,
+    AlgEquiv.toLinearEquiv_apply, Ideal.quotientEquivAlgOfEq_mk]
 
 end TauCeti

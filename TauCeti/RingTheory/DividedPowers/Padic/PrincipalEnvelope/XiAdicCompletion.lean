@@ -37,6 +37,11 @@ many of its terms vanish. The construction makes this precise without choosing s
 * Hence the reduction `D → Dₙ` extends to `D̂`, and composing with `Aₙ[1/p] → A[1/p] ⧸ J ^ n`
   gives maps `D̂ → A[1/p] ⧸ J ^ n` that are compatible in `n`. Their limit is the map.
 
+Accordingly, modulo `J ^ n` the image of a `p`-adically convergent series of envelope elements
+whose terms eventually lie in `ξ ^ n A[1/p]` is a finite partial sum
+(`TauCeti.periodPDEnvelopeCompletion.evalₐ_toAdicCompletion_of_hasSum`). This computes the
+image of the crystalline logarithm in `B_dR⁺`.
+
 For a ring homomorphism `f : A → B` killing `ξ` into a `p`-adically complete and `p`-torsion-free
 ring `B`, and an extension `γ : A[1/p] → B[1/p]` of `f` killing `J`, the first projection of the
 map, followed by `γ`, is the augmentation `D̂ → B` of `f`
@@ -236,6 +241,76 @@ theorem toAdicCompletion_algebraMap (hreg : IsWeaklyRegular A [(p : A), ξ])
       algebraMap (Localization.Away (p : A)) _ (x : Localization.Away (p : A)) :=
   AdicCompletion.ext_evalₐ fun n ↦ by
     simp [evalₐ_toAdicCompletion, levelMap_algebraMap]
+
+omit [IsAdicComplete (span {(p : A)}) A] in
+/-- Reduction modulo `ξ ^ n` kills the envelope elements lying in `ξ ^ n A[1/p]`. -/
+private theorem reduction_eq_zero {n : ℕ} {d : periodPDEnvelope p A ξ}
+    (hd : (d : Localization.Away (p : A)) ∈
+      span {algebraMap A (Localization.Away (p : A)) ξ ^ n}) :
+    reduction n d = 0 := by
+  obtain ⟨c, hc⟩ := mem_span_singleton'.mp hd
+  have hξ : Ideal.Quotient.mk (span {ξ ^ n}) ξ ^ n = 0 := by
+    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+    exact mem_span_singleton_self _
+  apply Subtype.ext
+  rw [RingHom.coe_mapPeriodPDEnvelope, ← hc, map_mul, map_pow,
+    Localization.awayNatCastMap_algebraMap, ← map_pow, hξ]
+  simp
+
+/-- The reduction modulo `ξ ^ n` of the tail of a `p`-adically convergent sum vanishes once its
+terms lie in `ξ ^ n A[1/p]`: the tail is `p`-adically small, and its terms are killed. -/
+private theorem toQuotient_sub_sum_eq_zero (hreg : IsWeaklyRegular A [(p : A), ξ])
+    {d : ℕ → periodPDEnvelope p A ξ} {s : periodPDEnvelopeCompletion p A ξ}
+    (hs : HasSum (fun m ↦ algebraMap _ (periodPDEnvelopeCompletion p A ξ) (d m)) s) {n M : ℕ}
+    (hd : ∀ m, M ≤ m → (d m : Localization.Away (p : A)) ∈
+      span {algebraMap A (Localization.Away (p : A)) ξ ^ n}) :
+    toQuotient hreg n
+      (s - algebraMap _ (periodPDEnvelopeCompletion p A ξ) (∑ m ∈ Finset.range M, d m)) = 0 := by
+  let := isAdicComplete_quotient hreg n
+  refine IsHausdorff.haus (I := span {(p : E n)}) inferInstance _ fun k ↦ ?_
+  have hopen : ((span {(p : periodPDEnvelopeCompletion p A ξ)} ^ k : Ideal _) : Set _) ∈
+      nhds (0 : periodPDEnvelopeCompletion p A ξ) :=
+    (isAdic p A ξ).hasBasis_nhds_zero.mem_of_mem trivial
+  have hlim : Filter.Tendsto (fun N ↦ s - ∑ m ∈ Finset.range N,
+      algebraMap _ (periodPDEnvelopeCompletion p A ξ) (d m)) Filter.atTop (nhds 0) := by
+    simpa only [sub_self] using (tendsto_const_nhds (x := s)).sub hs.tendsto_sum_nat
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hlim hopen)
+  obtain ⟨y, hy⟩ := mem_span_singleton'.mp
+    (span_singleton_pow (p : periodPDEnvelopeCompletion p A ξ) k ▸ hN (max M N) (le_max_right M N))
+  have hsplit : s - algebraMap _ (periodPDEnvelopeCompletion p A ξ) (∑ m ∈ Finset.range M, d m) =
+      y * (p : periodPDEnvelopeCompletion p A ξ) ^ k +
+        algebraMap _ _ (∑ m ∈ Finset.range (max M N), d m - ∑ m ∈ Finset.range M, d m) := by
+    dsimp only at hy
+    rw [hy, map_sub, map_sum, map_sum]
+    abel
+  have hzero : reduction n (∑ m ∈ Finset.range (max M N), d m -
+      ∑ m ∈ Finset.range M, d m) = 0 := by
+    rw [← Finset.sum_range_add_sum_Ico _ (le_max_left M N), add_sub_cancel_left, map_sum]
+    exact Finset.sum_eq_zero fun m hm ↦ reduction_eq_zero (hd m (Finset.mem_Ico.mp hm).1)
+  simp only [SModEq.zero, smul_eq_mul, mul_top, hsplit, map_add, toQuotient_algebraMap, hzero,
+    add_zero, map_mul, map_pow, map_natCast, span_singleton_pow]
+  exact mul_mem_left _ _ (mem_span_singleton_self _)
+
+/-- **Truncation of convergent series.** If `s` is the `p`-adic sum of the images of `dₘ ∈ D` and
+`dₘ ∈ ξ ^ n A[1/p]` for every `m ≥ M`, then modulo `J ^ n` the image of `s` in the `J`-adic
+completion of `A[1/p]` is the finite sum `∑ m < M, dₘ`. For instance a divided power series
+`∑ aₘ ξ ^ m / m!` is computed modulo `J ^ n` by its terms of degree less than `n`. -/
+theorem evalₐ_toAdicCompletion_of_hasSum (hreg : IsWeaklyRegular A [(p : A), ξ])
+    (hJ : algebraMap A (Localization.Away (p : A)) ξ ∈ J) {d : ℕ → periodPDEnvelope p A ξ}
+    {s : periodPDEnvelopeCompletion p A ξ}
+    (hs : HasSum (fun m ↦ algebraMap _ (periodPDEnvelopeCompletion p A ξ) (d m)) s) {n M : ℕ}
+    (hd : ∀ m, M ≤ m → (d m : Localization.Away (p : A)) ∈
+      span {algebraMap A (Localization.Away (p : A)) ξ ^ n}) :
+    AdicCompletion.evalₐ J n (toAdicCompletion hreg hJ s) =
+      Ideal.Quotient.mk (J ^ n) (∑ m ∈ Finset.range M, (d m : Localization.Away (p : A))) := by
+  let := isAdicComplete_quotient hreg n
+  let P := algebraMap _ (periodPDEnvelopeCompletion p A ξ) (∑ m ∈ Finset.range M, d m)
+  have htail : toQuotient hreg n (s - P) = 0 := toQuotient_sub_sum_eq_zero hreg hs hd
+  have hP : AdicCompletion.evalₐ J n (toAdicCompletion hreg hJ P) =
+      Ideal.Quotient.mk (J ^ n) (∑ m ∈ Finset.range M, (d m : Localization.Away (p : A))) := by
+    simp [P]
+  rw [← sub_add_cancel s P, map_add, map_add, hP, evalₐ_toAdicCompletion]
+  simp [levelMap, htail]
 
 /-- **Compatibility with augmentations.** Let `f : A → B` kill `ξ`, where `B` is `p`-adically
 complete and `p`-torsion-free, and let `γ : A[1/p] → B[1/p]` extend `f` and kill `J`. Then the
