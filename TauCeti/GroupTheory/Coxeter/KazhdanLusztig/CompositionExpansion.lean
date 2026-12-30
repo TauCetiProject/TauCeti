@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.PPolynomial
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.RtPolynomial
 public import TauCeti.Combinatorics.LatticePath.CompositionPolynomial
-import TauCeti.Algebra.BigOperators.Intervals.Total
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Polynomial.Reverse.Truncation
 import TauCeti.Combinatorics.Enumerative.Composition.FirstPart
 import TauCeti.Combinatorics.Enumerative.Composition.Refinement
@@ -418,8 +418,18 @@ private theorem sum_psiPolynomial_eq_neg_sum (u v : W) :
         ((-1) ^ β.length * ((∑ a ∈ (cs.interval_finite u v).toFinset,
           (cs.rtPolynomial u a).coeff k * cs.rtMonomialCoeff β a v : ℕ) : ℤ)) • p := by
     rw [Nat.cast_sum, Finset.mul_sum, Finset.sum_smul]
+  -- Regroup the sum over `k` and `m` by the total `n = k + m`.
+  have hreindex {N : ℕ} (G : ℕ → ℕ → ℤ[X]) (hG : ∀ k m, N < k + m → G k m = 0) :
+      ∑ k ∈ Finset.Icc 1 N, ∑ m ∈ Finset.range (N + 1), G k m =
+        ∑ n ∈ Finset.Icc 1 N, ∑ k ∈ Finset.Icc 1 n, G k (n - k) := by
+    have hIcc (n : ℕ) (f : ℕ → ℤ[X]) :
+        ∑ k ∈ Finset.Icc 1 n, f k = ∑ k ∈ Finset.range n, f (k + 1) := by
+      rw [Finset.range_eq_Ico, Finset.sum_Ico_add', ← Finset.Ico_add_one_right_eq_Icc]
+    have hN (k : ℕ) : G (k + 1) N = 0 := hG _ _ (by omega)
+    simp_rw [hIcc, Finset.sum_range_succ _ N, hN, add_zero, Nat.add_sub_add_right]
+    exact (TauCeti.sum_range_triangle N _ fun c q h ↦ hG (c + 1) q (by omega)).symm
   simp only [hswap, hinner, ← Finset.sum_neg_distrib]
-  rw [Finset.sum_Icc_sum_range_eq_sum_Icc_sum_Icc]
+  rw [hreindex]
   · refine Finset.sum_congr rfl fun n hn ↦ ?_
     refine Composition.sum_eq_sum_Icc_sum (by rw [Finset.mem_Icc] at hn; omega) _ _
       fun α k β h ↦ ?_
