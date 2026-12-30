@@ -69,7 +69,7 @@ private theorem exists_regular_stoneCech_integral_eq [MeasurableSpace (StoneCech
   obtain ⟨m, hm, hmL⟩ := exists_regular_integral_eq (L ∘ₗ restr) fun h hh ↦
     hpos _ fun x ↦ (hh (stoneCechUnit x)).trans_eq (hrestr h x).symm
   refine ⟨m, hm, ?_, fun h f hf ↦ ?_⟩
-  · refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_) zero_le
+  · refine mem_ae_iff.2 (le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_) zero_le)
     rw [zero_add]
     obtain ⟨K, hK, hKL⟩ := htight ε hε
     have hK' : IsClosed (stoneCechUnit '' K) := (hK.image continuous_stoneCechUnit).isClosed

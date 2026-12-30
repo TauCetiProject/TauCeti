@@ -137,7 +137,7 @@ theorem map_comap_of_ae_mem_range {α β : Type*} [mα : MeasurableSpace α]
   ext t ht
   rw [map_apply hmeas ht, comap_apply₀ _ _ hinj himage (hmeas ht).nullMeasurableSet,
     image_preimage_eq_inter_range]
-  exact measure_inter_conull h
+  exact measure_inter_conull (mem_ae_iff.1 h)
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ : Measure α}
   [IsFiniteMeasureOnCompacts μ]

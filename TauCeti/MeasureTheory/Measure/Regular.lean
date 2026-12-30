@@ -141,7 +141,7 @@ protected theorem InnerRegular.of_map_of_isInducing [TopologicalSpace α] [Borel
     obtain ⟨C, hC, rfl⟩ := hpre hU
     -- Remove from `C` a measurable null set containing the complement of the range.
     let N : Set β := toMeasurable (μ.map f) (range f)ᶜ
-    have hN : μ.map f N = 0 := (measure_toMeasurable _).trans h
+    have hN : μ.map f N = 0 := (measure_toMeasurable _).trans (mem_ae_iff.1 h)
     rw [← map_apply hmeas hC, ← measure_sdiff_null hN] at hr
     obtain ⟨K, hKC, hK, hrK⟩ :=
       (hC.diff (measurableSet_toMeasurable _ _)).exists_lt_isCompact hr
