@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Sobolev.Strip.ExpWeight
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Ends
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
@@ -252,6 +252,12 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp
     hJper hK hJt hL hx₀ hnd₀ hx hnd
   obtain ⟨κ₂, hκ₂, C₂, R₂, h₂⟩ := hv.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp hH hHper hJ
     hJper hK hJt hL hx hnd hx₁ hnd₁
-  exact exists_pos_eventually_le_mul_exp_of_forall_le_mul_exp_abs hκ₁ hκ₂ h₁ h₂
+  -- Weaken both estimates to the smaller rate and the larger constant.
+  have hC0 : 0 ≤ max |C₁| |C₂| := (abs_nonneg _).trans (le_max_left _ _)
+  obtain ⟨hu₀, hu₁⟩ := eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs h₁
+    ((le_abs_self _).trans (le_max_left _ _)) hC0 (min_le_left _ _)
+  obtain ⟨hv₀, hv₁⟩ := eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs h₂
+    ((le_abs_self _).trans (le_max_right _ _)) hC0 (min_le_right _ _)
+  exact ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|, hu₀, hu₁, hv₀, hv₁⟩
 
 end TauCeti.SymplecticForm

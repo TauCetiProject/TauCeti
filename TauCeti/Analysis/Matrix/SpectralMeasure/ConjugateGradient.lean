@@ -35,6 +35,8 @@ therefore `0`.
 
 ## Main results
 
+* `Matrix.PosDef.energyNorm_sub_inv_mulVec_sq`: for every `x`, `‖x − A⁻¹ b‖_A² = ∫ t⁻¹ dν` with the
+  scalar spectral measure `ν` of `A` at the residual `b − A x`.
 * `Matrix.IsCGIterate.energyNorm_sub_le_of_forall_mem_support`: a bound on a normalized residual
   polynomial on the support of the scalar spectral measure of `A` at the initial error gives the
   same relative bound on the energy error.
@@ -154,6 +156,24 @@ theorem PosDef.isCGIterate_inv_mulVec_add_aeval_mulVec_iff {ι 𝕜 : Type*} [Fi
     have := h (X ^ (i : ℕ)) (by rw [degree_X_pow]; exact_mod_cast i.isLt)
     rw [← aeval_X_pow (R := ℝ) A, hX', star_neg, neg_dotProduct_neg,
       ← hA.isHermitian.pairing_vectorSpectralMeasure, this, RCLike.ofReal_zero]
+
+/-- For positive definite `A`, the squared energy norm of the error `x − A⁻¹ b` of any vector `x` is
+the integral of `t⁻¹` against the scalar spectral measure of `A` at the residual `b − A x`. -/
+theorem PosDef.energyNorm_sub_inv_mulVec_sq {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
+    [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.PosDef) (b x : ι → 𝕜) :
+    energyNorm A (x - A⁻¹ *ᵥ b) ^ 2 =
+      ∫ t, t⁻¹ ∂hA.isHermitian.vectorSpectralMeasure (b - A *ᵥ x) := by
+  -- the residual is `A e` for `e = A⁻¹ b − x`, so the integral is `∫ t² t⁻¹ dν = ∫ t dν = e* A e`
+  -- for the spectral measure `ν` at `e`
+  have hr : b - A *ᵥ x = aeval A (X : ℝ[X]) *ᵥ (A⁻¹ *ᵥ b - x) := by
+    rw [aeval_X, ← neg_sub x, mulVec_neg, mulVec_sub_nonsing_inv_mulVec hA.isUnit, neg_neg]
+  have h (t : ℝ) : ‖aeval (t : 𝕜) (X : ℝ[X])‖ ^ 2 • t⁻¹ = t ^ 1 := by
+    rw [aeval_X, RCLike.norm_ofReal, sq_abs, smul_eq_mul, sq, pow_one, mul_self_mul_inv]
+  rw [hr, hA.isHermitian.integral_vectorSpectralMeasure_aeval_mulVec, energyNorm_sub_rev,
+    hA.posSemidef.energyNorm_sq]
+  simp_rw [h]
+  rw [← RCLike.ofReal_re (K := 𝕜) (∫ t, t ^ 1 ∂_),
+    hA.isHermitian.integral_pow_vectorSpectralMeasure, pow_one]
 
 namespace IsCGIterate
 

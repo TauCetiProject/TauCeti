@@ -145,7 +145,7 @@ theorem exists_glue_of_pair {S U V W : Scheme.{u}} {f : U ⟶ S} {g : V ⟶ S}
     (Pseudofunctor.DescentData.ofPair H L M e')
   obtain ⟨s, t, h⟩ := Pseudofunctor.DescentData.exists_iso_of_iso_ofPair
     (F := qcohPseudofunctor) H L M e' φ
-  exact ⟨P, (ObjectProperty.ι _).mapIso s, (ObjectProperty.ι _).mapIso t,
+  exact ⟨P, (QuasicoherentSheaf.toModules U).mapIso s, (QuasicoherentSheaf.toModules V).mapIso t,
     (qcohPseudofunctor_toDescentData_obj_hom_comp_iff (Limits.pairArrows f g)
       (i := .left) (j := .right) H.toCommSq P s.hom t.hom e'.hom).mp h⟩
 

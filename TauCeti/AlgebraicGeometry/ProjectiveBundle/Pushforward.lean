@@ -8,9 +8,11 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.SymmetricPower.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GeneratingSections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.Projection
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.GlobalSections
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
 
 /-!
 # Direct images of the nonnegative twists of a projective bundle
@@ -42,6 +44,8 @@ In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
 
 * `isIso_symmetricPowerToTwistingSheaf_iff`: for a vector bundle `E`, the canonical morphism
   `Symᵈ E ⟶ π_* 𝒪(d)` is an isomorphism exactly when `d ≠ 0` or the rank of `E` is nowhere zero.
+* `epi_symmetricPowerToTwistingSheaf`: for a vector bundle `E` of any rank, the canonical morphism
+  `Symᵈ E ⟶ π_* 𝒪(d)` is an epimorphism.
 * `bijective_symmetricPowerToTwistingSheaf_app_iff_of_basis`: for a quasi-coherent module `E`, it is
   bijective on sections over every affine open `U` for which `Γ(E, U)` has a nonempty basis, finite
   or not. For an empty basis, it is bijective exactly when `d ≠ 0` or `U` is empty.
@@ -192,6 +196,27 @@ theorem isIso_symmetricPowerToTwistingSheaf_iff (E : FiniteLocallyFreeSheaf S)
     exact Scheme.Modules.Hom.isIso_of_bijective_app _ hU
       (top_unique fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hxU x⟩)
       fun x ↦ (key x).mpr fun hd ↦ .inl ((hne x).mpr (hE hd x))
+
+/-- The canonical morphism `Symᵈ E ⟶ π_* 𝒪(n)`, for `d = n`, of a vector bundle `E` is an
+epimorphism, also for `d = 0` and `E` of rank zero at some points: over a neighbourhood of such a
+point the projective bundle is empty. -/
+theorem epi_symmetricPowerToTwistingSheaf (E : FiniteLocallyFreeSheaf S) (h : (d : ℤ) = n) :
+    Epi (symmetricPowerToTwistingSheaf S E.obj h) := by
+  have : (twistingSheaf S E.obj n).obj.IsQuasicoherent := InvertibleSheaf.isQuasicoherent_obj _
+  obtain ⟨U, hU, hcover, hb⟩ := E.exists_isAffineOpen_iSup_eq_top_basis_sections
+  refine Scheme.Modules.Hom.epi_of_forall_surjective_app _ hU hcover fun x ↦ ?_
+  let W := projection S E.obj ⁻¹ᵁ U x
+  by_cases hx : E.rank x = 0
+  · -- `Γ(E, U x)` is the value of the sections functor by definition
+    have : Subsingleton ((Scheme.Modules.sectionsFunctor (U x)).obj E.obj) :=
+      ((hb x).some.reindex (finCongr hx)).equivFun.toEquiv.subsingleton
+    have : IsEmpty W.toScheme := Function.isEmpty (projectionChartIso (hU x)).hom
+    have := Scheme.Modules.subsingleton_sections_of_isEmpty (twistingSheaf S E.obj n).obj W
+    -- the sections of a direct image over `U x` are the sections over `W` by definition
+    exact fun y ↦ ⟨0, Subsingleton.elim (α := Γ((twistingSheaf S E.obj n).obj, W)) _ _⟩
+  · have : NeZero (E.rank x) := ⟨hx⟩
+    exact ((bijective_symmetricPowerToTwistingSheaf_app_iff_of_basis (hU x) (hb x).some h).2
+      fun _ ↦ .inl ⟨0⟩).2
 
 /-- **The isomorphism `Symᵈ E ≅ π_* 𝒪(n)`**, for `d = n`, on the projective bundle `π : P(E) ⟶ S` of
 a vector bundle `E`, given by the canonical morphism `symmetricPowerToTwistingSheaf`. The source is

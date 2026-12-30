@@ -44,9 +44,6 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
   `t → +∞` and `0 < a`, then `b = 0`.
 * `TauCeti.exists_pos_eventually_forall_le_mul_exp`: finitely many eventual exponential bounds
   `f i s t ≤ A_i exp (-κ_i s)` combine into one, with the slowest rate and the largest constant.
-* `TauCeti.exists_pos_eventually_le_mul_exp_of_forall_le_mul_exp_abs`: two exponential bounds in
-  `|s|` for `|s|` large combine into one-sided bounds near `-∞` and `∞`, with the slower rate and
-  the larger constant.
 * `TauCeti.exists_pos_eventually_le_mul_exp_of_neck_of_ends`: exponential bounds on a neck
   `|s - R_k| ≤ R_k - ρ`, beyond it and on a family of ends combine into one, with the slowest rate,
   the largest constant and the largest height.
@@ -77,6 +74,9 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
 * `TauCeti.abs_log_div_le_iff`: `|log (y / x)| ≤ C ↔ exp (-C) * x ≤ y ∧ y ≤ exp C * x` for
   `0 < x` and `0 < y`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
+* `TauCeti.exp_neg_mul_mul_add_div_pow_le`: an exponentially small error is absorbed by an
+  inverse-power one, `exp (-(κ r)) K + K' / rⁿ ≤ (n! / κⁿ K + K') / rⁿ` for `0 < κ`, `0 < r` and
+  `0 ≤ K`.
 * `TauCeti.pow_le_factorial_mul_exp_one_pow`: `nⁿ ≤ n! eⁿ` for every natural `n`.
 * `TauCeti.two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow`: `(2n - 1)ⁿ ≤ n! (2e)ⁿ` for
   every natural `n`.
@@ -249,47 +249,6 @@ theorem exists_pos_eventually_forall_le_mul_exp {ι α : Type*} [Finite ι] {f :
   calc f i s t ≤ A i * exp (-(κ i * s)) := hs i t
     _ ≤ A₀ * exp (-(κ₀ * s)) := mul_exp_neg_mul_le_mul_exp_neg_mul ((le_max_left _ _).trans hAi)
       ((le_max_right _ _).trans hAi) hκi hs₀
-
-/-- **A common rate for two exponential estimates at the ends.** Let `a₁ s t` and `b₁ s t` be at
-most `C₁ e^{-κ₁ |s|}` for `s ≤ -R₁` and for `s ≥ R₁` respectively, and `a₂ s t` and `b₂ s t` at most
-`C₂ e^{-κ₂ |s|}` for `s ≤ -R₂` and for `s ≥ R₂`, for all `t` in a set `I`, with `κ₁, κ₂ > 0`. Then
-for one `κ > 0` and one `C` the `aᵢ s t` are at most `C e^{κ s}` near `-∞` and the `bᵢ s t` at most
-`C e^{-κ s}` near `∞`, uniformly in `t ∈ I`. -/
-theorem exists_pos_eventually_le_mul_exp_of_forall_le_mul_exp_abs {ι : Type*} {I : Set ι}
-    {a₁ b₁ a₂ b₂ : ℝ → ι → ℝ} {κ₁ κ₂ C₁ C₂ R₁ R₂ : ℝ} (hκ₁ : 0 < κ₁) (hκ₂ : 0 < κ₂)
-    (h₁ : ∀ s, ∀ t ∈ I, (s ≤ -R₁ → a₁ s t ≤ C₁ * exp (-(κ₁ * |s|))) ∧
-      (R₁ ≤ s → b₁ s t ≤ C₁ * exp (-(κ₁ * |s|))))
-    (h₂ : ∀ s, ∀ t ∈ I, (s ≤ -R₂ → a₂ s t ≤ C₂ * exp (-(κ₂ * |s|))) ∧
-      (R₂ ≤ s → b₂ s t ≤ C₂ * exp (-(κ₂ * |s|)))) :
-    ∃ κ > 0, ∃ C, (∀ᶠ s in atBot, ∀ t ∈ I, a₁ s t ≤ C * exp (κ * s)) ∧
-      (∀ᶠ s in atTop, ∀ t ∈ I, b₁ s t ≤ C * exp (-(κ * s))) ∧
-      (∀ᶠ s in atBot, ∀ t ∈ I, a₂ s t ≤ C * exp (κ * s)) ∧
-      ∀ᶠ s in atTop, ∀ t ∈ I, b₂ s t ≤ C * exp (-(κ * s)) := by
-  -- Reflect the bounds near `-∞` to `+∞` and combine the four of them.
-  have hend {f : ℝ → ι → ℝ} {κ' C' R' : ℝ} (hκ' : 0 < κ')
-      (hf : ∀ s, R' ≤ s → ∀ t ∈ I, f s t ≤ C' * exp (-(κ' * |s|))) :
-      ∃ κ > 0, ∃ A, ∀ᶠ s in atTop, ∀ t : I, f s t ≤ A * exp (-(κ * s)) :=
-    ⟨κ', hκ', C', by
-      filter_upwards [eventually_ge_atTop R', eventually_ge_atTop 0] with s hs hs0 t
-      simpa only [abs_of_nonneg hs0] using hf s hs t t.property⟩
-  obtain ⟨κ, hκ, C, h⟩ := exists_pos_eventually_forall_le_mul_exp (α := I)
-    (f := ![fun s t ↦ a₁ (-s) t, fun s t ↦ b₁ s t, fun s t ↦ a₂ (-s) t, fun s t ↦ b₂ s t])
-    fun i ↦ by
-      fin_cases i
-      · exact hend hκ₁ fun s hs t ht ↦ by simpa using (h₁ (-s) t ht).1 (neg_le_neg hs)
-      · exact hend hκ₁ fun s hs t ht ↦ (h₁ s t ht).2 hs
-      · exact hend hκ₂ fun s hs t ht ↦ by simpa using (h₂ (-s) t ht).1 (neg_le_neg hs)
-      · exact hend hκ₂ fun s hs t ht ↦ (h₂ s t ht).2 hs
-  have hbot := tendsto_neg_atBot_atTop.eventually h
-  refine ⟨κ, hκ, C, ?_, ?_, ?_, ?_⟩
-  · filter_upwards [hbot] with s hs t ht
-    simpa using hs 0 ⟨t, ht⟩
-  · filter_upwards [h] with s hs t ht
-    simpa using hs 1 ⟨t, ht⟩
-  · filter_upwards [hbot] with s hs t ht
-    simpa using hs 2 ⟨t, ht⟩
-  · filter_upwards [h] with s hs t ht
-    simpa using hs 3 ⟨t, ht⟩
 
 /-- **One choice of constants for the neck, beyond it and on the ends.** Bounds
 `f_k(s, t) ≤ C_A e^{-κ_A (R_k - |s - R_k|)}` on the neck `|s - R_k| ≤ R_k - ρ_A` and
@@ -541,6 +500,17 @@ theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
     exp (-y) ≤ n ! / y ^ n := by
   rw [exp_neg, ← inv_div]
   exact inv_anti₀ (by positivity) (pow_div_factorial_le_exp y hy.le n)
+
+/-- An exponentially small error is absorbed by an inverse-power one:
+`exp (-(κ r)) K + K' / rⁿ ≤ (n! / κⁿ K + K') / rⁿ` for `0 < κ`, `0 < r` and `0 ≤ K`. The constant
+on the right does not depend on `r`. -/
+theorem exp_neg_mul_mul_add_div_pow_le {κ r K : ℝ} (hκ : 0 < κ) (hr : 0 < r) (hK : 0 ≤ K)
+    (K' : ℝ) (n : ℕ) :
+    exp (-(κ * r)) * K + K' / r ^ n ≤ ((n ! : ℝ) / κ ^ n * K + K') / r ^ n := by
+  calc _ ≤ (n ! : ℝ) / (κ * r) ^ n * K + K' / r ^ n := by
+        gcongr
+        exact exp_neg_le_factorial_div_pow (mul_pos hκ hr) n
+    _ = _ := by rw [mul_pow]; field_simp
 
 /-- `nⁿ ≤ n! eⁿ` for every natural `n`: the term `nⁿ / n!` of the exponential series of
 `exp n` is at most `exp n`. -/

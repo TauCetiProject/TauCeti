@@ -156,12 +156,9 @@ lemma graphsCompl_comp [IsSeparated f] (s : Set I) (φ : T' ⟶ T) (x : I → (T
 /-- If the legs indexed by `s` are isolated, the complement of their graphs and the complement of
 the other graphs cover `T ×_B X`. -/
 lemma LegsIsolated.graphsCompl_sup_eq_top [IsSeparated f] {s : Set I} {x : I → (T ⟶ Over.mk f)}
-    (h : LegsIsolated s x) : graphsCompl sᶜ x ⊔ graphsCompl s x = ⊤ := by
-  refine top_le_iff.mp fun z _ ↦ ?_
-  by_contra hz
-  simp only [TopologicalSpace.Opens.mem_sup, mem_graphsCompl_iff, not_or, not_forall, not_not] at hz
-  obtain ⟨⟨i', hi', h'⟩, i, hi, hz⟩ := hz
-  exact Set.disjoint_left.mp (h i hi i' hi') hz h'
+    (h : LegsIsolated s x) : graphsCompl sᶜ x ⊔ graphsCompl s x = ⊤ :=
+  legsCompl_sup_legsCompl_eq_top fun i' i hi' hi ↦
+    (h i (by simpa using hi) i' (by simpa using hi')).symm
 
 end Legs
 

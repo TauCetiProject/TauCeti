@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Constr
 import TauCeti.Analysis.Calculus.FDeriv.TranslateLimit
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
@@ -339,9 +339,13 @@ private theorem exists_pos_eventually_norm_sub_le_exp_of_mem
   obtain ⟨κ₂, hκ₂, C₂, R₂, h₂⟩ :=
     exists_pos_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_connectingCylinderSet hcyl hH hHper hJ
       hJper hK hJt hLm hLp hx hnd hx₁ hnd₁ hv
-  obtain ⟨κ, hκ, C, -, hue, hve, -⟩ :=
-    exists_pos_eventually_le_mul_exp_of_forall_le_mul_exp_abs hκ₁ hκ₂ h₁ h₂
-  exact ⟨κ, hκ, C,
+  -- Weaken both estimates to the smaller rate and the larger constant.
+  have hC0 : 0 ≤ max |C₁| |C₂| := (abs_nonneg _).trans (le_max_left _ _)
+  have hue := (eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs h₁
+    ((le_abs_self _).trans (le_max_left _ _)) hC0 (min_le_left κ₁ κ₂)).2
+  have hve := (eventually_le_mul_exp_of_le_mul_exp_neg_mul_abs h₂
+    ((le_abs_self _).trans (le_max_right _ _)) hC0 (min_le_right κ₁ κ₂)).1
+  exact ⟨min κ₁ κ₂, lt_min hκ₁ hκ₂, max |C₁| |C₂|,
     hue.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _),
     hue.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_right (hs t ht) (norm_nonneg _),
     hve.mono fun s hs t ht ↦ le_of_add_le_of_nonneg_left (hs t ht) (norm_nonneg _),

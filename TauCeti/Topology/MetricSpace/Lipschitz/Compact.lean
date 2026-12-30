@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.MetricSpace.Bounded
 public import Mathlib.Topology.MetricSpace.Lipschitz
+public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
@@ -22,7 +23,8 @@ import TauCeti.Topology.MetricSpace.Holder
 # From local to global Lipschitz bounds over compact sets
 
 A map which is Lipschitz near every point of a compact set is Lipschitz, with a single constant, on
-a neighbourhood of the set (`IsCompact.exists_mem_nhdsSet_lipschitzOnWith`). For a function of a
+a neighbourhood of the set (`IsCompact.exists_mem_nhdsSet_lipschitzOnWith`), for instance on a
+closed thickening of it (`IsCompact.exists_lipschitzOnWith_cthickening`). For a function of a
 parameter `p` and a point `y`, this gives a Lipschitz constant in `y` on the compact set that is
 uniform for `p` near a given parameter (`IsCompact.exists_eventually_lipschitzOnWith_prodMk`).
 Mathlib's
@@ -83,6 +85,16 @@ theorem IsCompact.exists_mem_nhdsSet_lipschitzOnWith {X Y : Type*} [PseudoMetric
   rw [NNReal.coe_one, Real.rpow_one]
   exact ((hK i).weaken (Finset.le_sup i.property)).dist_le_mul p
     (hi (mem_ball.2 (hpx.trans (half_lt_self hδ)))) q (hi (mem_ball.2 hqx))
+
+/-- A map which is Lipschitz on a neighbourhood of each point of a compact set `s` is Lipschitz on
+some closed thickening of `s`. -/
+theorem IsCompact.exists_lipschitzOnWith_cthickening {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {f : X → Y} {s : Set X} (hs : IsCompact s)
+    (hf : ∀ x ∈ s, ∃ K : ℝ≥0, ∃ V ∈ 𝓝 x, LipschitzOnWith K f V) :
+    ∃ K : ℝ≥0, ∃ δ > 0, LipschitzOnWith K f (cthickening δ s) := by
+  obtain ⟨K, U, hU, hK⟩ := hs.exists_mem_nhdsSet_lipschitzOnWith hf
+  obtain ⟨δ, hδ, hsub⟩ := (hasBasis_nhdsSet_cthickening hs).mem_iff.mp hU
+  exact ⟨K, δ, hδ, hK.mono hsub⟩
 
 /-- A function `f (p, y)` which is Lipschitz near each point `(p₀, y)`, `y ∈ K`, for a compact set
 `K`, is Lipschitz in `y ∈ K` with a constant that does not depend on `p`, for `p` near `p₀`. -/

@@ -61,6 +61,9 @@ Only the norms of `α` and `β` enter, so for sections of a bundle one takes the
 * `TauCeti.SeibergWitten.IsCoarselyBounded.mono`: the constant can be enlarged.
 * `TauCeti.SeibergWitten.IsCoarselyBounded.isCurvatureDensity`: the defect density is a curvature
   density.
+* `TauCeti.SeibergWitten.IsCoarselyBounded.abs_apply_le_mul`: the curvature is `O(r)`.
+* `TauCeti.SeibergWitten.exists_forall_ofReal_mul_le_defectMeasure_closedBall`: the lower bound
+  `E_r(B_σ(z)) ≥ κ r c σ⁴` where `|1 - |α|² - |β|²| ≥ c`.
 * `TauCeti.SeibergWitten.exists_forall_ofReal_div_le_defectMeasure_closedBall`: the lower bound
   `E_r(B_{c₀ / √r}(z)) ≥ c₁ / r` where `α` is small.
 * `TauCeti.SeibergWitten.exists_forall_defectMeasure_closedBall_le`: the quadratic upper bound.
@@ -213,6 +216,25 @@ theorem IsCoarselyBounded.isCurvatureDensity (h : IsCoarselyBounded hJo F α β 
     nlinarith
   abs_apply_le := h.abs_apply_le hr hK
 
+/-- Under Taubes's coarse estimates with constant `K` at parameter `r ≥ 1`, the curvature is `O(r)`:
+`|F(u, v)| ≤ ((2 + K) (1 + K) + K (K + 4)) r |u| |v|`. -/
+theorem IsCoarselyBounded.abs_apply_le_mul (h : IsCoarselyBounded hJo F α β r K) (hr : 1 ≤ r)
+    (hK : 0 ≤ K) (y : M) (u v : TangentSpace I y) :
+    |F.val y ![u, v]| ≤ ((2 + K) * (1 + K) + K * (K + 4)) * r * ‖u‖ * ‖v‖ := by
+  refine (h.abs_apply_le hr hK y u v).trans ?_
+  have h₁ : |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| ≤ 1 + K := by
+    have h₂ := h.norm_sq_add_norm_sq_le y
+    have h₃ : K / r ≤ K := div_le_self hK hr
+    rw [abs_le]
+    constructor <;> nlinarith [sq_nonneg ‖α y‖, sq_nonneg ‖β y‖]
+  have h₄ : (2 + K) * (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) + K * (K + 4) ≤
+      ((2 + K) * (1 + K) + K * (K + 4)) * r := by
+    have h₅ : K * (K + 4) ≤ K * (K + 4) * r := le_mul_of_one_le_right (by positivity) hr
+    calc _ ≤ (2 + K) * (r * (1 + K)) + K * (K + 4) * r :=
+          add_le_add (by gcongr; linarith) h₅
+      _ = _ := by ring
+  gcongr
+
 end Pointwise
 
 section Global
@@ -249,6 +271,28 @@ private theorem one_sub_div_two_le_abs_one_sub_sub {K s₀ r a a₀ b t : ℝ} (
   exact le_trans (by linarith) (le_abs_self _)
 
 variable (I M) in
+/-- **The defect energy of a ball on which `|χ|²` stays away from `1`.** On a closed Riemannian
+four-manifold there are constants `κ, R > 0` such that `E_r(closedBall z σ) ≥ κ r c σ⁴` for every
+radius `0 < σ ≤ R`, whenever `|1 - |α|² - |β|²| ≥ c` on the ball. -/
+theorem exists_forall_ofReal_mul_le_defectMeasure_closedBall (hE : finrank ℝ E = 4) :
+    ∃ κ > 0, ∃ R > 0, ∀ (r c : ℝ), 0 ≤ r → 0 ≤ c → ∀ (α : M → G) (β : M → G') (z : M) (σ : ℝ),
+      0 < σ → σ ≤ R → (∀ y ∈ closedBall z σ, c ≤ |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) →
+      ENNReal.ofReal (κ * r * c * σ ^ 4) ≤
+        defectMeasure (riemannianVolume I M) r α β (closedBall z σ) := by
+  obtain ⟨κ, hκ, R, hR, hvol⟩ :=
+    Manifold.exists_pos_mul_rpow_le_riemannianVolume_real_closedBall (I := I) (M := M)
+  refine ⟨κ / 4, by positivity, R, hR, fun r c hr hc α β z σ hσ hσR h ↦ ?_⟩
+  have hv := hvol z σ hσ hσR
+  rw [hE, Real.rpow_natCast] at hv
+  rw [defectMeasure_apply]
+  refine le_trans ?_ (setLIntegral_mono' measurableSet_closedBall fun y hy ↦
+    ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (h y hy) (by positivity : 0 ≤ r / 4)))
+  rw [setLIntegral_const, ← ofReal_measureReal (measure_ne_top _ _),
+    ← ENNReal.ofReal_mul (by positivity)]
+  exact ENNReal.ofReal_le_ofReal (le_trans (le_of_eq (by ring))
+    (mul_le_mul_of_nonneg_left hv (by positivity)))
+
+variable (I M) in
 /-- **The defect energy at the smallest scale.** Let `M` be a closed Riemannian four-manifold, and
 fix `K ≥ 0` and `s₀ < 1`. There are constants `c₀, c₁ > 0` and `r₀ ≥ 1` such that for `r ≥ r₀`
 the defect energy of the ball of radius `c₀ / √r` about `z` is at least `c₁ / r`, whenever
@@ -259,38 +303,28 @@ theorem exists_forall_ofReal_div_le_defectMeasure_closedBall (hE : finrank ℝ E
       ‖α z‖ ^ 2 ≤ s₀ → (∀ y, ‖α y‖ ≤ ‖α z‖ + K * √r * dist y z) → (∀ y, r * ‖β y‖ ^ 2 ≤ K) →
       ENNReal.ofReal (c₁ / r) ≤
         defectMeasure (riemannianVolume I M) r α β (closedBall z (c₀ / √r)) := by
-  obtain ⟨κ, hκ, R, hR, hvol⟩ :=
-    Manifold.exists_pos_mul_rpow_le_riemannianVolume_real_closedBall (I := I) (M := M)
+  obtain ⟨κ, hκ, R, hR, hball⟩ :=
+    exists_forall_ofReal_mul_le_defectMeasure_closedBall I M (G := G) (G' := G') hE
   have hs : 0 < 1 - s₀ := by linarith
   set c₀ := min R ((1 - s₀) / (16 * (K + 1)))
   have hc₀ : 0 < c₀ := by positivity
-  refine ⟨c₀, hc₀, (1 - s₀) / 8 * (κ * c₀ ^ 4), by positivity, max 1 (4 * K / (1 - s₀)),
+  refine ⟨c₀, hc₀, κ * ((1 - s₀) / 2) * c₀ ^ 4, by positivity, max 1 (4 * K / (1 - s₀)),
     le_max_left _ _, fun r hr α β z hz hα hβ ↦ ?_⟩
   have hr1 : 1 ≤ r := (le_max_left _ _).trans hr
   have hr0 : 0 < r := by linarith
   have hrK : 4 * K ≤ (1 - s₀) * r := (div_le_iff₀' hs).1 ((le_max_right _ _).trans hr)
   have hsr : 0 < √r := Real.sqrt_pos.2 hr0
-  have hv := hvol z (c₀ / √r) (by positivity)
-    ((div_le_self hc₀.le (Real.one_le_sqrt.2 hr1)).trans (min_le_left _ _))
-  rw [hE, Real.rpow_natCast] at hv
   have hδ (y : M) (hy : y ∈ closedBall z (c₀ / √r)) :
-      ENNReal.ofReal (r / 4 * ((1 - s₀) / 2)) ≤
-        ENNReal.ofReal (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) := by
-    refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ (by positivity))
+      (1 - s₀) / 2 ≤ |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| := by
     have hd : √r * dist y z ≤ c₀ := (le_div_iff₀' hsr).1 hy
     refine one_sub_div_two_le_abs_one_sub_sub hK hs₁ hr0 hrK (norm_nonneg _) hz
       ((hα y).trans_eq (by rw [mul_assoc])) (by positivity) ?_ (hβ y)
     exact (le_div_iff₀ (by positivity)).1 (hd.trans (min_le_right _ _))
-  rw [defectMeasure_apply]
-  refine le_trans ?_ (setLIntegral_mono' measurableSet_closedBall hδ)
-  rw [setLIntegral_const, ← ofReal_measureReal (measure_ne_top _ _),
-    ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal (le_trans (le_of_eq ?_)
-    (mul_le_mul_of_nonneg_left hv (by positivity)))
+  refine le_trans (le_of_eq (congrArg _ ?_)) (hball r _ hr0.le (by positivity) α β z (c₀ / √r)
+    (by positivity) ((div_le_self hc₀.le (Real.one_le_sqrt.2 hr1)).trans (min_le_left _ _)) hδ)
   have h4 : √r ^ 4 = r ^ 2 := by rw [show √r ^ 4 = (√r ^ 2) ^ 2 by ring, Real.sq_sqrt hr0.le]
   rw [div_pow, h4]
   field_simp
-  ring
 
 variable {J : SmoothAlmostComplexStructure I M} {o : Manifold.Orientation I M (Fin (2 + 2))}
   (hJo : J.IsCompatibleOrientation o) (hω : (J.kahlerTwoForm hJo.inner_apply_apply).IsClosed)

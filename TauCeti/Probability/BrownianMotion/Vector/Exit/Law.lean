@@ -14,7 +14,7 @@ import TauCeti.Probability.BrownianMotion.Vector.Version
 import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Exit
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Exit laws of Brownian motion near a regular boundary point
