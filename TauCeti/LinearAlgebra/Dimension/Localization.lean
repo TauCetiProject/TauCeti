@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.RingTheory.TensorProduct.Pi
 import TauCeti.Algebra.Module.LocalizedModule.Lift
-import TauCeti.LinearAlgebra.LinearIndependent.SpanUpToTorsion
+import TauCeti.LinearAlgebra.LinearIndependent.Span.UpToTorsion
 
 /-!
 # The rank of a module tensored with a localization

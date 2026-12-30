@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
-import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearIndependent.Span.Eq
 
 /-!
 # Spans of orthonormal subfamilies

@@ -40,7 +40,7 @@ in the trivial square-zero extension shows that every `m` belongs to `N`. For in
 group of finite type is the vector group of a finite module.
 
 For a free module over a commutative ring it is enough that the symmetric algebra is algebraic over
-a subalgebra of finite type (`TauCeti.SymmetricAlgebra.module_finite_of_isAlgebraic`).
+a subalgebra of finite type (`Subalgebra.module_finite_of_isAlgebraic_symmetricAlgebra`).
 -/
 
 public section
@@ -178,7 +178,8 @@ instance instFinitePresentation [Module.FinitePresentation R M] :
 variable {R M} in
 /-- **A free module whose symmetric algebra is algebraic over a subalgebra of finite type is
 finite.** -/
-theorem module_finite_of_isAlgebraic [Module.Free R M] (A : Subalgebra R (SymmetricAlgebra R M))
+theorem _root_.Subalgebra.module_finite_of_isAlgebraic_symmetricAlgebra [Module.Free R M]
+    (A : Subalgebra R (SymmetricAlgebra R M))
     [hA : Algebra.FiniteType R A] [Algebra.IsAlgebraic A (SymmetricAlgebra R M)] :
     Module.Finite R M := by
   classical

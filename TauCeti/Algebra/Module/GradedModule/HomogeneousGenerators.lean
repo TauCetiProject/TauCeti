@@ -11,7 +11,7 @@ public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.LinearAlgebra.LinearIndependent.SpanUpToTorsion
+import TauCeti.LinearAlgebra.LinearIndependent.Span.UpToTorsion
 
 /-!
 # Homogeneous generators of decomposed modules

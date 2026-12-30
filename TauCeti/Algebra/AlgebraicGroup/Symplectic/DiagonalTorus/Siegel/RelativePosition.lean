@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Diagona
 import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.LinearAlgebra.Basis.CoordinateSubspace
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
-import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearIndependent.Span.Eq
 
 /-!
 # Kostant's sequences as intersection dimensions

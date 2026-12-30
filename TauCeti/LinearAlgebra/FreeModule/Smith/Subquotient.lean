@@ -12,7 +12,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Span.Basic
-import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearIndependent.Span.Eq
 
 /-!
 # Subquotients of a free module by rescaled basis vectors

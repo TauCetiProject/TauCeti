@@ -20,7 +20,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 public import TauCeti.Algebra.Module.Filtration.Basic
 import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.Algebra.Module.Submodule.Finite
-import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearIndependent.Span.Eq
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 
 /-!

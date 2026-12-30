@@ -16,7 +16,7 @@ import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Translation
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.MulLeftRight
-import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearIndependent.Span.Eq
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import TauCeti.Algebra.Module.Lattice

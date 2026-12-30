@@ -194,7 +194,7 @@ theorem prod_eq_card_of_bijective_aeval_symmetricAlgebraInvariants
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
     ∏ i, d i = Fintype.card G := by
   have : Algebra.FiniteType K ρ.symmetricAlgebraInvariants := .of_surjective _ hbij.2
-  have := TauCeti.SymmetricAlgebra.module_finite_of_isAlgebraic ρ.symmetricAlgebraInvariants
+  have := ρ.symmetricAlgebraInvariants.module_finite_of_isAlgebraic_symmetricAlgebra
   exact ρ.prod_eq_card_of_mk_finrank_mul_prod_eq_one (S := ℤ) hρ <|
     ρ.mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_mul_prod_one_sub_X_pow ℤ hf
       hbij

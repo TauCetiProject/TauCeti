@@ -52,11 +52,15 @@ theorem algebraicIndependent_and_finrank_adjoin_eq_prod {K W : Type*} [Field K]
       Module.finrank (Algebra.adjoin K (Set.range θ)) (SymmetricAlgebra K W) = ∏ i, d i := by
   have : Algebra.FiniteType K (Algebra.adjoin K (Set.range θ)) :=
     .adjoin_of_finite (Set.finite_range θ)
-  have := module_finite_of_isAlgebraic (Algebra.adjoin K (Set.range θ))
+  have := (Algebra.adjoin K (Set.range θ)).module_finite_of_isAlgebraic_symmetricAlgebra
   let b := Module.finBasis K W
   have hbij : Function.Bijective
-      (MvPolynomial.aeval (R := K) fun j ↦ SymmetricAlgebra.ι K W (b j)) :=
-    (SymmetricAlgebra.equivMvPolynomial b).symm.bijective
+      (MvPolynomial.aeval (R := K) fun j ↦ SymmetricAlgebra.ι K W (b j)) := by
+    have h := MvPolynomial.aeval_unique (SymmetricAlgebra.equivMvPolynomial b).symm.toAlgHom
+    simp only [Function.comp_def, AlgEquiv.coe_toAlgHom,
+      SymmetricAlgebra.equivMvPolynomial_symm_X] at h
+    rw [← h, AlgEquiv.coe_toAlgHom]
+    exact (SymmetricAlgebra.equivMvPolynomial b).symm.bijective
   simpa using GradedAlgebra.algebraicIndependent_and_finrank_adjoin_mul_prod_eq_prod
     (homogeneousSubmodule K W) (by simpa using hn)
     (fun j ↦ ι_mem_homogeneousSubmodule K W (b j)) hbij hθ

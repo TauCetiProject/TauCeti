@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.NonnegRepr.Facet
 public import TauCeti.RepresentationTheory.Automorphic.ChamberExpansion
-import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearIndependent.Span.Eq
 
 /-!
 # Common face coefficients in Arthur's splitting formula

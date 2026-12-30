@@ -16,7 +16,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Anticommute
 import Mathlib.LinearAlgebra.Eigenspace.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
-import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearIndependent.Span.Eq
 import TauCeti.Order.Monotone.FiberCard
 
 /-!

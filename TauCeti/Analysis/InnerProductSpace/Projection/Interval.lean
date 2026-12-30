@@ -11,7 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
 import TauCeti.Analysis.InnerProductSpace.Projection.Nested
 import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearIndependent.Span.Eq
 
 /-!
 # A basis for the orthogonal difference of two coordinate subspaces

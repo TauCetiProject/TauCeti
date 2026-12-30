@@ -11,7 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 public import TauCeti.Analysis.Normed.Lp.Basic
 import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.Real.Cardinality
-import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.LinearAlgebra.LinearIndependent.Span.Eq
 
 /-!
 # Hilbert dimension and unitary classification of Hilbert spaces
