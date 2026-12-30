@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Localization
-public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+public import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Basic
 public import Mathlib.Topology.Algebra.Group.OpenMapping
 import TauCeti.RepresentationTheory.RelativeNorm
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
@@ -22,23 +21,19 @@ on `X` is a multiple of the indicator function of `K • x`, for a point `x` and
 subgroup `K` on which `χ` is trivial. So a `χ`-equivariant distribution on `X` is determined by its
 value at one test function.
 
-If the kernel of `χ` is not open, there are no nonzero equivariant distributions at all, on any
-space with a continuous action. So this statement and its two consequences recorded here need no
-hypothesis on `χ`. There are no nonzero equivariant distributions if `χ` is nontrivial
-on a compact element of the stabilizer of a point. And if an involution `τ` of `X`, compatible with
+If the kernel of `χ` is not open, there are no nonzero equivariant distributions at all
+(`TauCeti.eigendistributionKer_eq_top_of_not_isSmoothCharacter`). So this statement and its two
+consequences recorded here need no hypothesis on `χ`. There are no nonzero equivariant
+distributions if `χ` is nontrivial on a compact element of the stabilizer of a point. And if an involution `τ` of `X`, compatible with
 a self-map of `H` which preserves `χ`, fixes a point, then every equivariant distribution is
 invariant under `τ`.
 
 ## Main results
 
-* `TauCeti.congrLeftₗ_mem_eigendistributionKer`: a homeomorphism which intertwines the action with
-  a twist of it preserving `χ` maps the eigendistribution kernel to itself.
-* `TauCeti.eigendistributionKer_eq_top_of_not_isSmoothCharacter`: the eigendistribution kernel is
-  everything if the kernel of `χ` is not open.
 * `TauCeti.exists_span_singleton_sup_eigendistributionKer_eq_top`: modulo the eigendistribution
   kernel, every test function on a homogeneous space is a multiple of one fixed test function.
-* `TauCeti.eigendistributionKer_eq_top_of_stabilizer`: the eigendistribution kernel is everything
-  if `χ` is nontrivial on a compact element of a stabilizer.
+* `TauCeti.eigendistributionKer_eq_top_of_smul_eq_of_ne_one`: the eigendistribution kernel is
+  everything if `χ` is nontrivial on a compact element of a stabilizer.
 * `TauCeti.sub_congrLeftₗ_mem_eigendistributionKer_of_isPretransitive`: `f - f ∘ τ` lies in the
   eigendistribution kernel if `τ` has a fixed point.
 
@@ -55,23 +50,10 @@ open scoped Pointwise
 
 namespace TauCeti
 
-section Transport
+section RelativeNorm
 
 variable {k H X : Type*} [CommRing k] [Group H] [TopologicalSpace X] [MulAction H X]
   [ContinuousConstSMul H X] {χ : H →* kˣ}
-
-/-- Let `τ` be a homeomorphism of `X` with `τ (h • x) = θ h • τ x`, where `θ` preserves `χ`. Then
-transport along `τ` maps the eigendistribution kernel to itself. -/
-theorem congrLeftₗ_mem_eigendistributionKer {τ : X ≃ₜ X} {θ : H → H}
-    (hτ : ∀ h x, τ (h • x) = θ h • τ x) (hθ : ∀ h, χ (θ h) = χ h) {f : compactlySupported k X k}
-    (hf : f ∈ eigendistributionKer X χ) :
-    compactlySupported.congrLeftₗ k k τ f ∈ eigendistributionKer X χ := by
-  refine coinvariantsKer_map_le _ (ρ' := charTwist χ⁻¹ (compactlySupportedRep k H X k)) θ
-    (compactlySupported.congrLeftₗ k k τ).toLinearMap
-    (fun h f ↦ compactlySupported.ext fun x ↦ ?_) ⟨f, hf, rfl⟩
-  have : h⁻¹ • τ.symm x = τ.symm ((θ h)⁻¹ • x) := by
-    rw [inv_smul_eq_iff, τ.symm_apply_eq, hτ, τ.apply_symm_apply, smul_inv_smul]
-  simp [this, hθ]
 
 /-- Let `K` be a subgroup in the kernel of `χ`. Modulo the eigendistribution kernel, the sum of the
 translates of `f` by representatives of `K ⧸ L` is `[K : L]` times `f`. -/
@@ -79,29 +61,12 @@ private theorem relNorm_sub_smul_mem {K : Subgroup H} (hχ : ∀ h ∈ K, χ h =
     [Fintype (K ⧸ L)] (f : compactlySupported k X k) :
     relNorm ((compactlySupportedRep k H X k).comp K.subtype) L f -
       (Fintype.card (K ⧸ L) : k) • f ∈ eigendistributionKer X χ := by
-  have : relNorm ((compactlySupportedRep k H X k).comp K.subtype) L f -
-      (Fintype.card (K ⧸ L) : k) • f =
-        ∑ q : K ⧸ L, (compactlySupportedRep k H X k (q.out : H) f - f) := by
-    simp [relNorm_apply, Finset.sum_sub_distrib, Nat.cast_smul_eq_nsmul]
-  rw [this]
-  refine sum_mem fun q _ ↦ ?_
-  have := apply_sub_smul_mem_eigendistributionKer χ (q.out : H) f
-  rwa [hχ _ q.out.property, Units.val_one, one_smul] at this
+  rw [Nat.cast_smul_eq_nsmul, ← Nat.card_eq_fintype_card, ← L.index_eq_card]
+  exact coinvariantsKer_map_le _ (ρ' := charTwist χ⁻¹ (compactlySupportedRep k H X k)) K.subtype
+    LinearMap.id (fun h f ↦ by simp [hχ _ h.property])
+    ⟨_, relNorm_sub_index_nsmul_mem f, rfl⟩
 
-end Transport
-
-/-- If the kernel of `χ` is not open, then the eigendistribution kernel is the space of all test
-functions, so that zero is the only `χ`-equivariant distribution on `X`. -/
-theorem eigendistributionKer_eq_top_of_not_isSmoothCharacter {k H X : Type*} [Field k] [Group H]
-    [TopologicalSpace H] [IsTopologicalGroup H] [TopologicalSpace X] [MulAction H X]
-    [ContinuousSMul H X] {χ : H →* kˣ} (hχ : ¬ IsSmoothCharacter χ) :
-    eigendistributionKer X χ = ⊤ := by
-  refine eq_top_iff.2 fun f _ ↦ ?_
-  -- some `h` with `χ h ≠ 1` fixes `f`
-  obtain ⟨h, hhf, hh⟩ : ∃ h ∈ (compactlySupportedRep k H X k).stabilizer f, χ h ≠ 1 := by
-    by_contra! h
-    exact hχ (isSmoothCharacter_iff.2 (Subgroup.isOpen_mono h (IsSmooth.isOpen_stabilizer f)))
-  exact mem_coinvariantsKer_charTwist_inv_of_apply_eq (mem_stabilizer.1 hhf) hh
+end RelativeNorm
 
 section Indicator
 
@@ -158,10 +123,9 @@ private theorem compactlySupportedRep_orbitIndicator {K K' : OpenSubgroup H}
     {hK : IsCompact (K : Set H)} {hK' : IsCompact (K' : Set H)} {x y : X} (h : H)
     (H' : ∀ z, (∃ g ∈ K, g • x = h⁻¹ • z) ↔ ∃ g ∈ K', g • y = z) :
     compactlySupportedRep k H X k h (orbitIndicator k K hK x) = orbitIndicator k K' hK' y :=
-  compactlySupported.ext fun z ↦ by
-    classical
-    rw [compactlySupportedRep_apply_coe, orbitIndicator_apply, orbitIndicator_apply]
-    exact if_congr (H' z) rfl rfl
+  (compactlySupportedRep_apply_compactOpenIndicator h _ _).trans <|
+    congrArg (openIndicator k) <| SetLike.ext fun z ↦
+      CompactOpens.mem_smul_iff_inv_smul_mem.trans (H' z)
 
 /-- Let `K` be a compact open subgroup in the kernel of `χ`, and let `C` be a compact open set with
 `x ∈ C ⊆ K • x`. Modulo the eigendistribution kernel, the indicators of `K • x` and `C` are nonzero
@@ -310,8 +274,8 @@ private theorem mem_span_orbitIndicator_sup (hχ : IsSmoothCharacter χ) {K : Op
   exact sum_mem fun q _ ↦ Submodule.smul_mem _ _
     (orbitIndicator_mem_span_sup hL hK (fun h hh ↦ (hLs hh).2) hKχ x _)
 
-/-- **Equivariant distributions on a homogeneous space.** Let `H` act transitively on `X`. Modulo the
-eigendistribution kernel, every test function on `X` is a multiple of one fixed test function `e`,
+/-- **Equivariant distributions on a homogeneous space.** Let `H` act transitively on `X`. Modulo
+the eigendistribution kernel, every test function on `X` is a multiple of one fixed test function `e`,
 so that a `χ`-equivariant distribution on `X` is determined by its value at `e`. -/
 theorem exists_span_singleton_sup_eigendistributionKer_eq_top :
     ∃ e : compactlySupported k X k, Submodule.span k {e} ⊔ eigendistributionKer X χ = ⊤ := by
@@ -330,8 +294,8 @@ theorem exists_span_singleton_sup_eigendistributionKer_eq_top :
 /-- Let `H` act transitively on `X`. If `χ s ≠ 1` for an element `s` of a compact open subgroup
 which fixes a point of `X`, then the eigendistribution kernel is the space of all test functions, so
 that zero is the only `χ`-equivariant distribution on `X`. -/
-theorem eigendistributionKer_eq_top_of_stabilizer [TotallyDisconnectedSpace H] {L : OpenSubgroup H}
-    (hL : IsCompact (L : Set H)) {s : H} (hs : s ∈ L) {x : X} (hsx : s • x = x) (hχs : χ s ≠ 1) :
+theorem eigendistributionKer_eq_top_of_smul_eq_of_ne_one [TotallyDisconnectedSpace H]
+    {L : OpenSubgroup H} (hL : IsCompact (L : Set H)) {s : H} (hs : s ∈ L) {x : X} (hsx : s • x = x) (hχs : χ s ≠ 1) :
     eigendistributionKer X χ = ⊤ := by
   by_cases hχ : IsSmoothCharacter χ
   swap

@@ -91,7 +91,7 @@ theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrde
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[F]
   let ϖ : Fˣ := Units.mk0 (π : F) fun h ↦ hπ.ne_zero (Subtype.ext h)
   have hϖ : IsTopologicallyNilpotent (ϖ : F) := hπ.isTopologicallyNilpotent_coe
-  obtain ⟨s, hs⟩ := hϖ.exists_forall_lt_mul_inv (ι := Fin n)
+  obtain ⟨s, hs⟩ := hϖ.exists_forall_lt_isTopologicallyNilpotent_mul_inv (ι := Fin n)
   obtain ⟨J, hJc, hJ⟩ := GeneralLinear.exists_openSubgroup_isCompact_isProP F (Fin n) p
   have : CompactSpace J.toSubgroup := isCompact_iff_compactSpace.mp hJc
   have : IsTopologicalGroup J := inferInstanceAs (IsTopologicalGroup J.toSubgroup)

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Antitranspose
 import TauCeti.Algebra.Order.BigOperators.Group.LocallyFinite
+import TauCeti.GroupTheory.Perm.Involution
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.CornerRank
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DoubleCoset
@@ -69,73 +70,6 @@ open Finset Matrix MulAction Representation ValuativeRel
 namespace TauCeti
 
 open UpperUnitriangularGroup
-
-/-! ### Permutations -/
-
-section Perm
-
-variable {m : ℕ} {M : Type*} {p : Equiv.Perm (Fin m)} {c : Fin m → M}
-
-/-- If `p` ascends from `k` to `k + 1`, then `p i < p (k + 1)` for all `i ≤ k`. -/
-private theorem lt_of_ascent
-    (h : ∀ i j : Fin m, (i : ℕ) + 1 = j → p i < p j ∨ (p j : ℕ) + 1 = p i ∧ c j = c i)
-    {k l : Fin m} (hkl : (k : ℕ) + 1 = l) (hp : p k < p l) (i : Fin m) (hi : i ≤ k) :
-    p i < p l := by
-  obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (Fin.le_def.1 hi)
-  induction t generalizing i with
-  | zero => rwa [show i = k from Fin.ext ht.symm]
-  | succ t ih =>
-    let j : Fin m := ⟨i + 1, by omega⟩
-    have hj := ih j (Fin.le_def.2 (by simp only [j]; omega)) (by simp only [j]; omega)
-    rcases h i j rfl with h' | ⟨h', -⟩
-    · exact h'.trans hj
-    · have hne : (p i : ℕ) ≠ p l := fun h ↦ by
-        have := congrArg Fin.val (p.injective (Fin.ext h))
-        omega
-      rw [Fin.lt_def] at hj ⊢
-      omega
-
-/-- At an inversion of `p`, every step between the two indices is a descent by one. -/
-private theorem add_eq_add_of_inversion
-    (h : ∀ i j : Fin m, (i : ℕ) + 1 = j → p i < p j ∨ (p j : ℕ) + 1 = p i ∧ c j = c i)
-    {i j : Fin m} (hij : i < j) (hp : p j < p i) : (p i + i : ℕ) = p j + j ∧ c j = c i := by
-  obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_lt (Fin.lt_def.1 hij)
-  induction t generalizing j with
-  | zero =>
-    obtain h' | ⟨h', hc⟩ := h i j (by omega)
-    · exact absurd h' hp.not_gt
-    · exact ⟨by omega, hc⟩
-  | succ t ih =>
-    let k : Fin m := ⟨i + t + 1, by omega⟩
-    have hik : i < k := Fin.lt_def.2 (by simp only [k]; omega)
-    have hkj : (k : ℕ) + 1 = j := by simp only [k]; omega
-    obtain h' | ⟨h', hc⟩ := h k j hkj
-    · exact absurd (lt_of_ascent h hkj h' i hik.le) hp.not_gt
-    · have hne : (p i : ℕ) ≠ p k := fun h ↦ hik.ne (p.injective (Fin.ext h))
-      have := ih hik (Fin.lt_def.2 (by rw [Fin.lt_def] at hp; omega)) rfl
-      exact ⟨by omega, hc.trans this.2⟩
-
-/-- A permutation of `Fin m` each of whose steps is an ascent or a descent by one is an
-involution. If a tuple `c` is constant along the descents by one, then it is invariant. -/
-private theorem apply_apply_eq_of_forall_step
-    (h : ∀ i j : Fin m, (i : ℕ) + 1 = j → p i < p j ∨ (p j : ℕ) + 1 = p i ∧ c j = c i)
-    (i : Fin m) : p (p i) = i ∧ c (p i) = c i := by
-  induction i using WellFoundedLT.induction with
-  | ind i ih =>
-    rcases lt_trichotomy (p i) i with hi | hi | hi
-    · have := ih _ hi
-      have hpi := p.injective this.1
-      exact ⟨hpi, by rw [← this.2, hpi]⟩
-    · exact ⟨by rw [hi, hi], by rw [hi]⟩
-    · obtain ⟨k, rfl⟩ := p.surjective i
-      rcases lt_trichotomy k (p k) with hk | hk | hk
-      · exact absurd hi (by rw [(ih k hk).1]; exact hk.not_gt)
-      · exact absurd hi (by rw [← hk, ← hk]; exact lt_irrefl _)
-      · have := add_eq_add_of_inversion h hk hi
-        have hk' : k = p (p k) := Fin.ext (by omega)
-        exact ⟨congrArg p hk'.symm, hk' ▸ this.2⟩
-
-end Perm
 
 /-! ### The orbits of `N × N` on `GLₙ₊₁` -/
 
@@ -227,8 +161,8 @@ private theorem symm_add_one_eq_of_lt (hψ : ψ ≠ 1) {w : Equiv.Perm (Fin (n +
     refine fun s _ ↦ ite_eq_right fun h' ↦ hadj ?_
     rw [← h'.1, ← h'.2, Fin.val_castSucc, Fin.val_succ]
 
-/-- Let `n = P_w diag(d)`, and suppose that `ψ_N(u) = ψ_N(u')` whenever `u n = n u'` with
-`u, u' ∈ N`. Then `n` is equal to its antitranspose. -/
+/-- Let `g = P_w diag(d)`, and suppose that `ψ_N(u) = ψ_N(u')` whenever `u g = g u'` with
+`u, u' ∈ N`. Then `g` is equal to its antitranspose. -/
 private theorem antitranspose_monomial_eq (hψ : ψ ≠ 1) {w : Equiv.Perm (Fin (n + 1))}
     {d : Fin (n + 1) → Fˣ}
     (h : ∀ u u' : N, (u : GL (Fin (n + 1)) F) * (permutationGL w * GeneralLinearGroup.diagonal d) =
@@ -238,19 +172,22 @@ private theorem antitranspose_monomial_eq (hψ : ψ ≠ 1) {w : Equiv.Perm (Fin 
       Matrix (Fin (n + 1)) (Fin (n + 1)) F).antitranspose =
         (permutationGL w * GeneralLinearGroup.diagonal d : GL (Fin (n + 1)) F) := by
   let p : Equiv.Perm (Fin (n + 1)) := w.symm.trans Fin.revPerm
-  have hp := apply_apply_eq_of_forall_step (p := p) (c := fun i ↦ d (w.symm i)) fun i j hij ↦ by
+  have hstep (i j : Fin (n + 1)) (hij : (i : ℕ) + 1 = j) : p i < p j ∨ (p j : ℕ) + 1 = p i := by
     rcases (w.symm.injective.ne (show i ≠ j by rintro rfl; omega)).lt_or_gt with h' | h'
-    · obtain ⟨h₁, h₂⟩ := symm_add_one_eq_of_lt hψ h i j hij h'
-      refine .inr ⟨?_, h₂⟩
+    · have := (symm_add_one_eq_of_lt hψ h i j hij h').1
       simp only [p, Equiv.trans_apply, Fin.revPerm_apply, Fin.val_rev]
       omega
     · exact .inl (Fin.rev_lt_rev.2 h')
+  have hp := Equiv.Perm.apply_apply_eq_of_forall_lt_or_add_one_eq hstep
+  have hd := Equiv.Perm.apply_eq_of_forall_lt_or_add_one_eq (c := fun i ↦ d (w.symm i)) hstep
+    fun i j hij h' ↦ (symm_add_one_eq_of_lt hψ h i j hij (Fin.rev_lt_rev.1
+      (Fin.lt_def.2 (Nat.lt_of_succ_le h'.le)))).2
   ext a b
   have hw (i j : Fin (n + 1)) : w j = i ↔ w.symm i = j := by rw [Equiv.symm_apply_eq, eq_comm]
   rw [antitranspose_apply, coe_permutationGL_mul_diagGL_apply, coe_permutationGL_mul_diagGL_apply]
   simp only [hw]
-  have h₁ := (hp a).1
-  have h₂ := (hp a).2
+  have h₁ := hp a
+  have h₂ := hd a
   simp only [p, Equiv.trans_apply, Fin.revPerm_apply] at h₁ h₂
   by_cases hab : w.symm a = b
   · subst hab
@@ -259,7 +196,7 @@ private theorem antitranspose_monomial_eq (hψ : ψ ≠ 1) {w : Equiv.Perm (Fin 
     rw [ite_eq_left h₃, ite_eq_left rfl, ← h₂, h₃]
   · rw [ite_eq_right hab, ite_eq_right]
     intro h'
-    have := (hp b.rev).1
+    have := hp b.rev
     simp only [p, Equiv.trans_apply, Fin.revPerm_apply, h', Fin.rev_rev] at this
     exact hab (Fin.rev_injective this ▸ rfl)
 
@@ -296,17 +233,17 @@ private def prodReversal (p : N × N) : N × N :=
 /-- The involution of `N × N` preserves the character. -/
 private theorem prodChar_prodReversal (ψ : AddChar F A) (p : N × N) :
     prodChar ψ (prodReversal p) = prodChar ψ p := by
-  rw [prodChar_apply, prodChar_apply, prodReversal, adjacentChar_reversal, adjacentChar_reversal,
-    Pi.one_comp, map_inv, map_inv, inv_div_inv]
+  rw [prodChar_apply, prodChar_apply, prodReversal, adjacentChar_reversal, adjacentChar_reversal]
+  simp only [Pi.one_comp, map_inv, inv_div_inv]
 
 /-- A permutation `w` with `g ∈ N P_w D N`, for `D` the diagonal matrices. -/
 private noncomputable def bruhatPerm (g : GL (Fin (n + 1)) F) : Equiv.Perm (Fin (n + 1)) :=
-  (exists_eq_mul_permutationGL_mul_diagonal_mul g).choose
+  (exists_eq_mul_permutationGL_mul_diagGL_mul g).choose
 
 private theorem bruhatPerm_spec (g : GL (Fin (n + 1)) F) :
     ∃ d : Fin (n + 1) → Fˣ, ∃ u ∈ N, ∃ u' ∈ N,
       g = u * (permutationGL (bruhatPerm g) * GeneralLinearGroup.diagonal d) * u' :=
-  (exists_eq_mul_permutationGL_mul_diagonal_mul g).choose_spec
+  (exists_eq_mul_permutationGL_mul_diagGL_mul g).choose_spec
 
 /-- The ranks of the lower left corners of `g`, and the leading principal minors of `P_w⁻¹ g` for
 `g ∈ N P_w D N`. These determine the double coset of `g` modulo `N`. -/
@@ -318,7 +255,7 @@ private noncomputable def orbitInvariant (g : GL (Fin (n + 1)) F) :
 
 /-- The permutation in the Bruhat normal form depends only on the corner ranks. -/
 private theorem bruhatPerm_eq_of_cornerRank_eq {g h : GL (Fin (n + 1)) F}
-    (hgh : ∀ i j, (g : Matrix (Fin (n + 1)) (Fin (n + 1)) F).cornerRank i j =
+    (hgh : ∀ i j : Fin (n + 1 + 1), (g : Matrix (Fin (n + 1)) (Fin (n + 1)) F).cornerRank i j =
       (h : Matrix (Fin (n + 1)) (Fin (n + 1)) F).cornerRank i j) :
     bruhatPerm g = bruhatPerm h := by
   obtain ⟨d, u, hu, u', hu', hg⟩ := bruhatPerm_spec g
@@ -338,8 +275,8 @@ private theorem orbitInvariant_mul_mul {u u' : GL (Fin (n + 1)) F} (hu : u ∈ N
     (g : GL (Fin (n + 1)) F) : orbitInvariant (u * g * u') = orbitInvariant g := by
   have hNB : N ≤ upperTriangularGroup (Fin (n + 1)) F :=
     UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup
-  have hr (i j) := cornerRank_mul_mul (hNB hu) (hNB hu') g i j
-  have hw := bruhatPerm_eq_of_cornerRank_eq hr
+  have hr (i j : ℕ) := cornerRank_mul_mul (hNB hu) (hNB hu') g i j
+  have hw := bruhatPerm_eq_of_cornerRank_eq fun i j ↦ hr i j
   refine Prod.ext (funext fun i ↦ hr i.1 i.2) (funext fun j ↦ ?_)
   simp only [orbitInvariant]
   rw [hw]
@@ -393,9 +330,8 @@ private theorem antitransposeHomeomorph_smul (p : N × N) (g : GL (Fin (n + 1)) 
   have h₁ := GeneralLinearGroup.antitransposeHomeomorph_coe_upperUnitriangularGroup p.1
   have h₂ := GeneralLinearGroup.antitransposeHomeomorph_coe_upperUnitriangularGroup p.2⁻¹
   rw [inv_inv, Subgroup.coe_inv] at h₂
-  rw [prod_smul_def, prod_smul_def, GeneralLinearGroup.antitransposeHomeomorph_mul,
-    GeneralLinearGroup.antitransposeHomeomorph_mul, h₁, h₂, prodReversal, map_inv,
-    Subgroup.coe_inv, mul_assoc]
+  simp only [prod_smul_def, GeneralLinearGroup.antitransposeHomeomorph_mul, h₁, h₂, prodReversal,
+    map_inv, Subgroup.coe_inv, mul_assoc]
 
 private theorem rankSum_antitransposeHomeomorph (g : GL (Fin (n + 1)) F) :
     rankSum (GeneralLinearGroup.antitransposeHomeomorph F (n + 1) g) = rankSum g :=
@@ -461,7 +397,7 @@ private theorem exists_fixed_or_exists_stabilizer {A : Type*} [CommGroup A] {ψ 
     (∃ y ∈ orbit (N × N) g, GeneralLinearGroup.antitransposeHomeomorph F (n + 1) y = y) ∨
       ∃ L : OpenSubgroup (N × N), IsCompact (L : Set (N × N)) ∧
         ∃ s ∈ L, s • g = g ∧ prodChar ψ s ≠ 1 := by
-  obtain ⟨w, d, u, hu, u', hu', hg⟩ := exists_eq_mul_permutationGL_mul_diagonal_mul g
+  obtain ⟨w, d, u, hu, u', hu', hg⟩ := exists_eq_mul_permutationGL_mul_diagGL_mul g
   by_cases h : ∀ v v' : N,
       (v : GL (Fin (n + 1)) F) * (permutationGL w * GeneralLinearGroup.diagonal d) =
         (permutationGL w * GeneralLinearGroup.diagonal d) * (v' : GL (Fin (n + 1)) F) →
@@ -474,12 +410,13 @@ private theorem exists_fixed_or_exists_stabilizer {A : Type*} [CommGroup A] {ψ 
     have : LocallyCompactSpace N := inferInstance
     have : NonarchimedeanGroup N :=
       IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace
-    -- the stabilizer of `u n u'` contains `(u v u⁻¹, u'⁻¹ v' u')`
+    -- if `g = u g₀ u'` with `v g₀ = g₀ v'`, then the stabilizer of `g` contains
+    -- `(u v u⁻¹, u'⁻¹ v' u')`
     let s : N × N := (⟨u, hu⟩ * v * ⟨u, hu⟩⁻¹, ⟨u', hu'⟩⁻¹ * v' * ⟨u', hu'⟩)
     obtain ⟨x, hx, hx1⟩ := Valuation.IsNontrivial.exists_lt_one (v := valuation F)
     have hx' : IsTopologicallyNilpotent (Units.mk0 x hx : F) :=
       isTopologicallyNilpotent_of_valuation_lt_one hx1
-    obtain ⟨t, ht⟩ := hx'.exists_forall_lt_mul_inv (ι := Fin (n + 1))
+    obtain ⟨t, ht⟩ := hx'.exists_forall_lt_isTopologicallyNilpotent_mul_inv (ι := Fin (n + 1))
     obtain ⟨L₁, hL₁, h₁⟩ := UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem ht s.1
     obtain ⟨L₂, hL₂, h₂⟩ := UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem ht s.2
     refine .inr ⟨L₁.prod L₂, hL₁.prod hL₂, s, ⟨h₁, h₂⟩, ?_, ?_⟩
@@ -488,9 +425,9 @@ private theorem exists_fixed_or_exists_stabilizer {A : Type*} [CommGroup A] {ψ 
       rw [prod_smul_def, mul_inv_eq_iff_eq_mul, hg]
       simp only [s, Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc, inv_mul_cancel_left,
         mul_inv_cancel_left, this]
-    · rw [prodChar_apply, Ne, div_eq_one]
-      rwa [map_mul, map_mul, map_mul, map_mul, map_inv, map_inv, mul_inv_cancel_comm,
-        inv_mul_cancel_comm]
+    · -- the character does not see the conjugations by `u` and `u'`
+      rw [prodChar_apply, Ne, div_eq_one]
+      simpa only [s, map_mul, map_inv, mul_inv_cancel_comm, inv_mul_cancel_comm] using hne
 
 /-- **The theorem of Gelfand and Kazhdan.** Let `F` be a nonarchimedean local field, `ψ` a
 nontrivial additive character of `F` with values in a field `k` of characteristic
@@ -528,7 +465,7 @@ theorem apply_congrLeftₗ_antitransposeHomeomorph_eq {k M : Type*} [Field k] [C
   have h := sub_congrLeftₗ_mem_eigendistributionKer
     GeneralLinearGroup.antitransposeHomeomorph_antitransposeHomeomorph
     antitransposeHomeomorph_smul (prodChar_prodReversal ψ) lowerSemicontinuous_rankSum
-    (fun g ↦ sum_le_sum fun i _ ↦ cornerRank_le _ _ _)
+    (fun g ↦ sum_le_sum fun i _ ↦ cornerRank_le_width _ _ _)
     (fun p g ↦ by simp only [rankSum, orbitInvariant_smul]) rankSum_antitransposeHomeomorph
     continuousOn_orbitInvariant orbitInvariant_smul (fun _ _ _ ↦ mem_orbit_of_orbitInvariant_eq)
     (exists_fixed_or_exists_stabilizer hψ) f

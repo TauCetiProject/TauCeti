@@ -26,8 +26,9 @@ In particular they form a locally compact group if the general linear group is l
 
 Over a commutative ring with separately continuous multiplication, conjugation by the powers of a
 diagonal matrix `diag(s i)` contracts each upper-unitriangular matrix to `1` when the ratios
-`s i / s j` for `i < j` are topologically nilpotent. When the group is locally compact and
-nonarchimedean, it follows that it is the union of its compact open subgroups.
+`s i / s j` for `i < j` are topologically nilpotent. If there is such a tuple `s`, for instance over
+a nonarchimedean local field, and the group is locally compact and nonarchimedean, then it follows
+that the group is the union of its compact open subgroups.
 
 ## Main results
 
@@ -35,10 +36,10 @@ nonarchimedean, it follows that it is the union of its compact open subgroups.
 * `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
 * `TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`: contraction by a
   diagonal matrix.
-* `IsTopologicallyNilpotent.exists_forall_lt_mul_inv`: a topologically nilpotent unit gives a
-  diagonal matrix to which this applies.
-* `TauCeti.UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem`: every upper-unitriangular
-  matrix lies in a compact open subgroup of the upper-unitriangular group.
+* `IsTopologicallyNilpotent.exists_forall_lt_isTopologicallyNilpotent_mul_inv`: a topologically
+  nilpotent unit gives a diagonal matrix to which this applies.
+* `TauCeti.UpperUnitriangularGroup.exists_isCompact_openSubgroup_mem`: given such a tuple `s`,
+  every upper-unitriangular matrix lies in a compact open subgroup of the upper-unitriangular group.
 
 ## References
 
@@ -113,8 +114,8 @@ theorem tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup {ι R : 
 /-- If there is a topologically nilpotent unit `x`, then the entries of a diagonal matrix which
 contracts the upper-unitriangular group can be chosen: there is a tuple `s` of units such that
 `s i / s j` is topologically nilpotent for all `i < j`. -/
-theorem _root_.IsTopologicallyNilpotent.exists_forall_lt_mul_inv {ι M : Type*} [Finite ι]
-    [Preorder ι] [MonoidWithZero M] [TopologicalSpace M] {x : Mˣ}
+theorem _root_.IsTopologicallyNilpotent.exists_forall_lt_isTopologicallyNilpotent_mul_inv
+    {ι M : Type*} [Finite ι] [Preorder ι] [MonoidWithZero M] [TopologicalSpace M] {x : Mˣ}
     (hx : IsTopologicallyNilpotent (x : M)) :
     ∃ s : ι → Mˣ, ∀ ⦃i j⦄, i < j → IsTopologicallyNilpotent ((s i * (s j)⁻¹ : Mˣ) : M) := by
   let e (i : ι) : ℕ := (Set.Iio i).ncard

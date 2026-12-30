@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Homogeneous
+public import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Basic
 public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.Topology.Semicontinuity.Basic
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.RepresentationTheory.Smooth.CompactSupport.Filtration
 import TauCeti.RepresentationTheory.Smooth.CompactSupport.OpenClosed
+import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Homogeneous
+import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Localization
 
 /-!
 # Invariance of equivariant distributions under an involution
@@ -92,7 +94,8 @@ private theorem sub_congrLeftₗ_mem_of_stratum {τ : X ≃ₜ X} {θ : H → H}
         rw [hφa]
         exact congrArg (f.val a - ·) (hT f a)
       rw [hg', Submodule.coe_sub, sub_apply, compactlySupported.congrLeftₗ_apply, hφa, hφa, hτa]
-  obtain ⟨d', hd', hφd⟩ := ((IntertwiningMap.charTwistLinearEquiv χ⁻¹ φ).map_coinvariantsKer_of_surjective (by
+  obtain ⟨d', hd', hφd⟩ := ((IntertwiningMap.charTwistLinearEquiv χ⁻¹
+      φ).map_coinvariantsKer_of_surjective (by
     rw [IntertwiningMap.coe_charTwistLinearEquiv, coe_compactlySupportedRestrictStratum]
     exact restrictStratum_surjective hV hW _)).ge (hφ ▸ hfZ (φ f'))
   rw [IntertwiningMap.toLinearMap_apply, IntertwiningMap.coe_charTwistLinearEquiv] at hφd
@@ -170,7 +173,7 @@ private theorem sub_congrLeftₗ_mem_of_forall_orbit {τ : X ≃ₜ X} {θ : H �
     convert this using 1
     rw [map_sub, sub_right_inj]
     exact compactlySupported.ext fun a ↦ by simp [hρ, τF]
-  · rw [eigendistributionKer_eq_top_of_stabilizer hL hs (x := (⟨x, hx⟩ : F))
+  · rw [eigendistributionKer_eq_top_of_smul_eq_of_ne_one hL hs (x := (⟨x, hx⟩ : F))
       (Subtype.ext hsx) hχs]
     trivial
 

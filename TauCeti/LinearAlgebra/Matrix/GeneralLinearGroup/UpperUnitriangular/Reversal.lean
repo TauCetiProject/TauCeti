@@ -323,6 +323,7 @@ theorem adjacentHom_reversal (g : upperUnitriangularGroup (Fin (n + 1)) R) :
 
 /-- The character with coefficients `a`, evaluated at the reversal of `g`, is the character with the
 reversed coefficients, evaluated at `g⁻¹`. -/
+@[simp]
 theorem adjacentChar_reversal {M : Type*} [Monoid M] (ψ : AddChar R M) (a : Fin n → R)
     (g : upperUnitriangularGroup (Fin (n + 1)) R) :
     adjacentChar ψ a (reversal R (n + 1) g) = adjacentChar ψ (a ∘ Fin.rev) g⁻¹ := by

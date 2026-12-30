@@ -16,13 +16,13 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Diagon
 Let `N` be the group of upper unitriangular matrices in `GLₙ(k)`, for a field `k`. By the Bruhat
 decomposition every `g ∈ GLₙ(k)` has the form `u P_w D u'` with `u, u' ∈ N`, a permutation matrix
 `P_w` and an invertible diagonal matrix `D`. The permutation `w` is determined by the ranks of the
-lower left corners of `g`; see `TauCeti.perm_eq_of_cornerRank_eq`. Once `w` is known, `D` can be
+lower-left blocks of `g`; see `TauCeti.perm_eq_of_cornerRank_eq`. Once `w` is known, `D` can be
 read off from `g` as well: the leading principal minors of `P_w⁻¹ g` are the partial products of the
 diagonal entries of `D`.
 
 ## Main results
 
-* `TauCeti.exists_eq_mul_permutationGL_mul_diagonal_mul`: the normal form `g = u P_w D u'`.
+* `TauCeti.exists_eq_mul_permutationGL_mul_diagGL_mul`: the normal form `g = u P_w D u'`.
 * `TauCeti.principalMinor_permutationGL_inv_mul`: the leading principal minors of
   `P_w⁻¹ (u P_w D u')` are the products of the leading entries of `D`.
 -/
@@ -96,7 +96,7 @@ variable {k : Type*} [Field k] {n : ℕ}
 
 /-- **Bruhat normal form.** Every invertible matrix over a field is a product `u P_w D u'` with `u`
 and `u'` upper unitriangular, `P_w` a permutation matrix and `D` diagonal. -/
-theorem exists_eq_mul_permutationGL_mul_diagonal_mul (g : GL (Fin n) k) :
+theorem exists_eq_mul_permutationGL_mul_diagGL_mul (g : GL (Fin n) k) :
     ∃ (w : Equiv.Perm (Fin n)) (d : Fin n → kˣ), ∃ u ∈ upperUnitriangularGroup (Fin n) k,
       ∃ u' ∈ upperUnitriangularGroup (Fin n) k,
         g = u * (permutationGL w * GeneralLinearGroup.diagonal d) * u' := by

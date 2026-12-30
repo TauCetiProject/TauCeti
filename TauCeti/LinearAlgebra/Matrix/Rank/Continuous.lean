@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.ColumnReduction
 public import TauCeti.LinearAlgebra.Matrix.Rank.Closed
-public import TauCeti.LinearAlgebra.Matrix.Rank.Corner
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Semicontinuity.Defs
 
@@ -15,9 +15,9 @@ public import Mathlib.Topology.Semicontinuity.Defs
 
 A continuous family of finite matrices has rank at least its rank at a given point throughout
 some neighbourhood of that point. In other words, the rank is lower semicontinuous, and so are the
-ranks of the lower left corners of a square matrix. For idempotents, the same bound for the complementary
-idempotents forces equality. Consequently the rank is locally constant, and constant on every
-preconnected parameter domain.
+ranks of the lower-left blocks of a matrix (`Matrix.cornerRank`). For idempotents, the same bound
+for the complementary idempotents forces equality. Consequently the rank is locally constant, and
+constant on every preconnected parameter domain.
 
 In particular, a continuous family of products of commuting idempotents has constant rank on a
 preconnected domain. This applies to the product of an isotypic projection with a commuting
@@ -57,14 +57,11 @@ theorem Matrix.lowerSemicontinuous_rank {m n : Type*} [Finite m] [Finite n] :
     LowerSemicontinuous (rank : Matrix m n K → ℕ) :=
   fun _ _ hp ↦ continuousAt_id.eventually_le_matrix_rank.mono fun _ ↦ hp.trans_le
 
-/-- The ranks of the lower left corners of a square matrix are lower semicontinuous. -/
-theorem Matrix.lowerSemicontinuous_cornerRank {n : ℕ} (i j : Fin (n + 1)) :
-    LowerSemicontinuous fun A : Matrix (Fin n) (Fin n) K ↦ A.cornerRank i j := by
+/-- The ranks of the lower-left blocks of a matrix are lower semicontinuous. -/
+theorem Matrix.lowerSemicontinuous_cornerRank {m n : ℕ} (i j : ℕ) :
+    LowerSemicontinuous fun A : Matrix (Fin m) (Fin n) K ↦ A.cornerRank i j := by
   simp only [cornerRank_def]
-  refine lowerSemicontinuous_rank.comp (continuous_matrix fun a b ↦ ?_)
-  by_cases h : i ≤ a.castSucc ∧ b.castSucc < j
-  · simpa [h] using continuous_id.matrix_elem a b
-  · simpa [h] using continuous_const
+  exact lowerSemicontinuous_rank.comp (continuous_id.matrix_submatrix _ _)
 
 /-- The rank of a continuous family of idempotent matrices is locally constant over any
 topological field with closed points. -/

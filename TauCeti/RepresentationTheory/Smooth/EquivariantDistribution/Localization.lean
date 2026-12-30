@@ -5,31 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Coinvariants.CharTwist
-public import TauCeti.RepresentationTheory.Smooth.CompactSupport
+public import TauCeti.RepresentationTheory.Smooth.EquivariantDistribution.Basic
 
 /-!
 # Localization of equivariant distributions along an invariant map
 
-Let a group `H` act on a space `X` by homeomorphisms, and let `χ : H →* kˣ` be a character. A
-distribution `T` on `X`, that is, a linear form on the compactly supported locally constant
-functions, is *`χ`-equivariant* if `T (h • f) = χ h • T f` for all `h` and `f`. The equivariant
-distributions are the linear forms which vanish on the span of the functions `h • f - χ h • f`, here
-called `TauCeti.eigendistributionKer X χ`. A statement about all equivariant distributions is thus a
-statement about this subspace, in which no distribution appears.
+Let a group `H` act on a space `X` by homeomorphisms, and let `χ : H →* kˣ` be a character. The
+`χ`-equivariant distributions on `X` are the linear forms which vanish on the subspace
+`TauCeti.eigendistributionKer X χ` of the test functions.
 
 Let `q : X → Y` be a continuous `H`-invariant map to a zero-dimensional Hausdorff space. The main
 result says that membership of `f` in this subspace may be checked one fibre of `q` at a time. In
 terms of distributions, it reduces questions on `X` to questions on the fibres.
 
-## Main definitions
-
-* `TauCeti.eigendistributionKer`: the span of the functions `h • f - χ h • f`.
-
 ## Main results
 
-* `TauCeti.eigendistributionKer_le_ker_iff`: a linear map vanishes on this subspace if and only if
-  it is `χ`-equivariant.
 * `TauCeti.smulLocallyConstant_mem_eigendistributionKer`: this subspace is stable under
   multiplication by invariant locally constant functions.
 * `TauCeti.mem_eigendistributionKer_of_forall_fiber`: a test function which agrees on each fibre of
@@ -48,30 +38,7 @@ open Function LocallyConstant Representation Set TopologicalSpace
 namespace TauCeti
 
 variable {k H X : Type*} [CommRing k] [Group H] [TopologicalSpace X] [MulAction H X]
-  [ContinuousConstSMul H X]
-
-variable (X) in
-/-- The subspace of the test functions on `X` spanned by the functions `h • f - χ h • f`. A linear
-map `T` on the test functions vanishes on it if and only if `T (h • f) = χ h • T f` for all `h` and
-`f`; see `TauCeti.eigendistributionKer_le_ker_iff`. -/
-abbrev eigendistributionKer (χ : H →* kˣ) : Submodule k (compactlySupported k X k) :=
-  Coinvariants.ker (charTwist χ⁻¹ (compactlySupportedRep k H X k))
-
-variable {χ : H →* kˣ}
-
-variable (χ) in
-/-- The functions `h • f - χ h • f` lie in the eigendistribution kernel. -/
-theorem apply_sub_smul_mem_eigendistributionKer (h : H) (f : compactlySupported k X k) :
-    compactlySupportedRep k H X k h f - (χ h : k) • f ∈ eigendistributionKer X χ :=
-  apply_sub_smul_mem_coinvariantsKer_charTwist_inv h f
-
-/-- A linear map `T` on the test functions vanishes on the eigendistribution kernel if and only if
-it is `χ`-equivariant, that is, `T (h • f) = χ h • T f` for all `h` and `f`. -/
-theorem eigendistributionKer_le_ker_iff {M : Type*} [AddCommGroup M] [Module k M]
-    {T : compactlySupported k X k →ₗ[k] M} :
-    eigendistributionKer X χ ≤ LinearMap.ker T ↔
-      ∀ h f, T (compactlySupportedRep k H X k h f) = χ h • T f := by
-  simp [coinvariantsKer_charTwist_inv_le_iff, sub_eq_zero, Units.smul_def]
+  [ContinuousConstSMul H X] {χ : H →* kˣ}
 
 /-- The eigendistribution kernel is stable under multiplication by `H`-invariant locally constant
 functions. -/
@@ -83,8 +50,8 @@ theorem smulLocallyConstant_mem_eigendistributionKer {w : LocallyConstant X k}
     { toFun f := compactlySupported.smulLocallyConstant f w
       map_add' f g := compactlySupported.ext fun x ↦ by simp [add_mul]
       map_smul' c f := compactlySupported.ext fun x ↦ by simp [mul_assoc] }
-  exact coinvariantsKer_map_le _ (ρ' := charTwist χ⁻¹ (compactlySupportedRep k H X k)) id m
-    (fun h f ↦ compactlySupported.ext fun x ↦ by simp [m, hw]) ⟨f, hf, rfl⟩
+  exact map_mem_eigendistributionKer (L := m) (θ := id)
+    (fun h f ↦ compactlySupported.ext fun x ↦ by simp [m, hw]) (fun _ ↦ rfl) hf
 
 /-- **Localization along an invariant map.** Let `q : X → Y` be a continuous `H`-invariant map to a
 zero-dimensional Hausdorff space. If a test function `f` agrees on each fibre of `q` with an element
