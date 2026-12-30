@@ -27,8 +27,9 @@ public section
 namespace TauCeti
 
 /-- If `y : α → X` maps points of `Q` to points whose sets `B (y x)` are nonempty and separated
-whenever `x ≠ x'`, then `y` is injective on `Q` and its image is pairwise disjoint for `B`. Hence
-the sum of weights along `y` is bounded by `S`. -/
+whenever `x ≠ x'`, then `y` is injective on `Q` and its image is pairwise disjoint for `B`. Hence,
+if `S` bounds `∑ p ∈ s, w p` for every finite `s` that is pairwise disjoint for `B`, then
+`∑ x ∈ Q, w (y x) ≤ S`. -/
 theorem sum_le_of_pairwiseDisjoint_of_nonempty {α X Y M : Type*} [AddCommMonoid M] [LE M]
     {B : X → Set Y} {Q : Finset α} {y : α → X}
     (hne : ∀ x ∈ Q, (B (y x)).Nonempty)

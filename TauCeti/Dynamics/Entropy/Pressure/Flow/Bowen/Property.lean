@@ -31,9 +31,9 @@ namespace TauCeti
 
 variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
 
-/-- If a continuous potential has the flow Bowen property, its time-one integral has the discrete
-Bowen property for the time-one map with the dynamical distance `Flow.dynamicalPseudoMetricSpace 1`.
--/
+/-- If a continuous potential `F` has the flow Bowen property for a flow `g`, its time-one integral
+has the discrete Bowen property for the time-one map `g 1` with respect to the dynamical
+pseudometric `Flow.dynamicalPseudoMetricSpace g 1`. -/
 theorem HasFlowBowenProperty.hasBowenProperty_flowTimeOnePotential
     {g : Flow ℝ X} {F : C(X, ℝ)} (hF : HasFlowBowenProperty g F) :
     @HasBowenProperty X (g.dynamicalPseudoMetricSpace 1) (g 1) (flowTimeOnePotential g F) := by
@@ -43,7 +43,8 @@ theorem HasFlowBowenProperty.hasBowenProperty_flowTimeOnePotential
   rcases n.eq_zero_or_pos with rfl | hn
   · simpa using hK
   simp only [g.dist_dynamicalPseudoMetricSpace 1, abs_one,
-    g.dynEntourage_dynamicalDistance_le_eq_flowBowenEntourage zero_le_one hn ε, mul_one] at hxy
+    ← g.flowBowenEntourage_dist_le_eq zero_le_one ε,
+    g.dynEntourage_flowBowenEntourage_eq _ hn, mul_one] at hxy
   rw [birkhoffSum_flowTimeOnePotential, birkhoffSum_flowTimeOnePotential]
   exact h (Nat.cast_nonneg n) hxy
 
