@@ -199,6 +199,7 @@ theorem lift_flip_baseChange_tensorComponentEquiv_symm {A : Type*} [CommSemiring
 /-- Evaluating the pullback of a polynomial function along `f` at a vector `z` of the scalar
 extension `A ⊗[R] M` is evaluating the polynomial function at the image of `z`. The value at `z` is
 the value of the algebra map that extends the coordinates `φ ↦ φ(z)`. -/
+-- Not `@[simp]`: `lift_map_apply` simplifies the LHS to `lift (_ ∘ₗ f.dualMap) p`.
 theorem lift_flip_baseChange_map_dualMap {N A : Type*} [AddCommMonoid N] [Module R N]
     [CommSemiring A] [Algebra R A] (f : M →ₗ[R] N) (z : A ⊗[R] M)
     (p : SymmetricAlgebra R (Module.Dual R N)) :
