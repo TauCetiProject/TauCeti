@@ -12,17 +12,21 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.Scaling
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.EdgeHecke
 public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Uniformizer
 import TauCeti.NumberTheory.NumberField.CMField.PadicEmbedding
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Edge.Coordinates
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeakApproximation.IntegralOn
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Localization
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
-import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.OneRow
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.FaithfullyFlat
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Localization
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # The scaled Hecke operator at a marked prime as an edge Hecke operator
@@ -85,16 +89,7 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 section LocalHelpers
 
-/-- The local ring homomorphism `R_v → 𝒪_v` is a local homomorphism. -/
-private theorem isLocalHom_localizationToCompletionIntegers {R K : Type*} [CommRing R]
-    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
-    (v : HeightOneSpectrum R) :
-    IsLocalHom (v.localizationToCompletionIntegers (K := K)) := by
-  refine ⟨fun x hx ↦ ?_⟩
-  rw [isUnit_iff_dvd_one] at hx ⊢
-  exact (v.localizationToCompletionIntegers_dvd_iff (K := K)).mp (by simpa using hx)
-
-/-- The canonical map `R_v → 𝒪_v` induces a bijection on two-block parahoric cosets. -/
+/-- Every element of `GL n 𝒪_v` has a lift to `GL n R_v` with the same residue-field reduction. -/
 private theorem exists_gl_localization_residue_eq {R K : Type*} [CommRing R] [IsDedekindDomain R]
     [Field K] [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R) {n : ℕ}
     (g' : GL (Fin n) (v.adicCompletionIntegers K)) :
@@ -102,20 +97,19 @@ private theorem exists_gl_localization_residue_eq {R K : Type*} [CommRing R] [Is
       (GeneralLinearGroup.map (v.localizationToCompletionIntegers (K := K)) g).val.map
         (residue _) = g'.val.map (residue _) := by
   let φ := v.localizationToCompletionIntegers (K := K)
-  have : IsLocalHom φ := isLocalHom_localizationToCompletionIntegers v
+  have : IsLocalHom φ := by
+    dsimp only [φ]
+    rw [← v.algebraMap_localization_adicCompletionIntegers (K := K)]
+    infer_instance
   have hsurj : Function.Surjective ((residue (v.adicCompletionIntegers K)).comp φ) := fun y ↦ by
     obtain ⟨r, hr⟩ := v.residue_algebraMap_adicCompletionIntegers_surjective (K := K) y
     exact ⟨algebraMap R _ r, by simpa [φ] using hr⟩
-  choose A hA using fun a c : Fin n ↦ hsurj (residue _ (g' a c))
-  have hdet_u : IsUnit (Matrix.of A).det := by
-    refine isUnit_of_map_unit φ _ ?_
-    rw [RingHom.map_det, ← notMem_maximalIdeal, ← residue_eq_zero_iff, RingHom.map_det]
-    simp only [RingHom.mapMatrix_apply]
-    have hres : ((Matrix.of A).map φ).map (residue _) =
-        (g' : Matrix (Fin n) (Fin n) _).map (residue _) := Matrix.ext hA
-    rw [hres, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-    exact ((Units.isUnit (GeneralLinearGroup.det g')).map (residue _)).ne_zero
-  exact ⟨Matrix.nonsingInvUnit (Matrix.of A) hdet_u, Matrix.ext hA⟩
+  have : IsLocalHom ((residue (v.adicCompletionIntegers K)).comp φ) :=
+    RingHom.isLocalHom_comp _ _
+  obtain ⟨g, hg⟩ := GeneralLinearGroup.map_surjective
+    ((residue (v.adicCompletionIntegers K)).comp φ) hsurj (GeneralLinearGroup.map (residue _) g')
+  rw [GeneralLinearGroup.map_comp, MonoidHom.comp_apply] at hg
+  exact ⟨g, by simpa only [GeneralLinearGroup.val_map_apply] using congrArg Units.val hg⟩
 
 /-- The natural map `ParahoricCosets R_v n j → ParahoricCosets 𝒪_v n j` is a bijection. -/
 private def parahoricCosetsEquivCompletion {R K : Type*} [CommRing R] [IsDedekindDomain R]
@@ -123,7 +117,10 @@ private def parahoricCosetsEquivCompletion {R K : Type*} [CommRing R] [IsDedekin
     ParahoricCosets (Localization.AtPrime v.asIdeal) n j ≃
       ParahoricCosets (v.adicCompletionIntegers K) n j := by
   let φ := v.localizationToCompletionIntegers (K := K)
-  have : IsLocalHom φ := isLocalHom_localizationToCompletionIntegers v
+  have : IsLocalHom φ := by
+    dsimp only [φ]
+    rw [← v.algebraMap_localization_adicCompletionIntegers (K := K)]
+    infer_instance
   let f : GL (Fin n) (Localization.AtPrime v.asIdeal) →*
       GL (Fin n) (v.adicCompletionIntegers K) := GeneralLinearGroup.map φ
   have hmem (g : GL (Fin n) (Localization.AtPrime v.asIdeal)) :
@@ -171,44 +168,25 @@ private theorem exists_gl_localization_of_map_eq {R K : Type*} [CommRing R] [IsD
     ∃ L : GL (Fin n) (Localization.AtPrime v.asIdeal),
       GeneralLinearGroup.map (algebraMap (Localization.AtPrime v.asIdeal) K) L = M ∧
       GeneralLinearGroup.map (v.localizationToCompletionIntegers (K := K)) L = M' := by
-  have hentry (A : Matrix (Fin n) (Fin n) K)
-      (A' : Matrix (Fin n) (Fin n) (v.adicCompletionIntegers K))
-      (hA : A.map (algebraMap K (v.adicCompletion K)) =
-        A'.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K))) :
-      ∃ B : Matrix (Fin n) (Fin n) (Localization.AtPrime v.asIdeal),
-        B.map (algebraMap (Localization.AtPrime v.asIdeal) K) = A := by
-    have h (a c : Fin n) : IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) (A a c) :=
-      (v.isInteger_adicCompletionIntegers_algebraMap_iff (A a c)).mp
-        ⟨A' a c, (congrFun (congrFun hA a) c).symm⟩
-    choose B hB using h
-    exact ⟨Matrix.of B, Matrix.ext fun a c ↦ hB a c⟩
-  obtain ⟨B, hB⟩ := hentry M.val M'.val (congrArg Units.val hM)
-  obtain ⟨C, hC⟩ := hentry M⁻¹.val M'⁻¹.val (by
-    simpa only [← GeneralLinearGroup.val_map_apply, map_inv] using congrArg (fun u ↦ (u⁻¹).val) hM)
-  have hinj : Function.Injective (algebraMap (Localization.AtPrime v.asIdeal) K) :=
-    FaithfulSMul.algebraMap_injective (Localization.AtPrime v.asIdeal) K
-  have hBC : B * C = 1 := Matrix.ext fun a c ↦ hinj <| by
-    have hmul : (B * C).map (algebraMap (Localization.AtPrime v.asIdeal) K) =
-        (1 : Matrix (Fin n) (Fin n) K) := by
-      rw [Matrix.map_mul, hB, hC, Units.mul_inv]
-    simpa [Matrix.one_apply] using congrFun (congrFun hmul a) c
-  have hCB : C * B = 1 := Matrix.ext fun a c ↦ hinj <| by
-    have hmul : (C * B).map (algebraMap (Localization.AtPrime v.asIdeal) K) =
-        (1 : Matrix (Fin n) (Fin n) K) := by
-      rw [Matrix.map_mul, hC, hB, Units.inv_mul]
-    simpa [Matrix.one_apply] using congrFun (congrFun hmul a) c
-  let L : GL (Fin n) (Localization.AtPrime v.asIdeal) :=
-    { val := B, inv := C, val_inv := hBC, inv_val := hCB }
-  refine ⟨L, Units.ext (show (GeneralLinearGroup.map _ L).val = M.val from hB),
-    Units.ext (show (GeneralLinearGroup.map _ L).val = M'.val from
-      Matrix.ext fun a c ↦ Subtype.val_injective ?_)⟩
-  have hcomp :=
-    RingHom.congr_fun (v.algebraMap_comp_localizationToCompletionIntegers (K := K)) (B a c)
-  have h1 := congrFun (congrFun
-    (congrArg (fun u : GL (Fin n) (v.adicCompletion K) ↦ u.val) hM) a) c
-  have h2 := congrFun (congrFun hB a) c
-  simp only [RingHom.comp_apply] at hcomp; simp only [Matrix.map_apply] at h2
-  exact hcomp.trans (by rw [h2]; exact h1)
+  have hmem : M ∈ (GeneralLinearGroup.map (n := Fin n)
+      (algebraMap (Localization.AtPrime v.asIdeal) K)).range :=
+    (GeneralLinearGroup.mem_range_map_iff_of_injective
+      (FaithfulSMul.algebraMap_injective (Localization.AtPrime v.asIdeal) K)).mpr
+      ⟨fun a c ↦ (v.isInteger_adicCompletionIntegers_algebraMap_iff (M.val a c)).mp
+          ⟨M'.val a c,
+            (congrArg (fun u : GL (Fin n) (v.adicCompletion K) ↦ u.val a c) hM).symm⟩,
+       fun a c ↦ (v.isInteger_adicCompletionIntegers_algebraMap_iff (M⁻¹.val a c)).mp
+          ⟨M'⁻¹.val a c, by
+            have hinv := congrArg (fun u : GL (Fin n) (v.adicCompletion K) ↦ (u⁻¹).val a c) hM
+            rw [← map_inv, ← map_inv, GeneralLinearGroup.val_map_apply,
+              GeneralLinearGroup.val_map_apply, Matrix.map_apply, Matrix.map_apply] at hinv
+            exact hinv.symm⟩⟩
+  obtain ⟨L, hL⟩ := hmem
+  refine ⟨L, hL, GeneralLinearGroup.map_injective
+    (f := algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) Subtype.val_injective ?_⟩
+  rw [← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp,
+    v.algebraMap_comp_localizationToCompletionIntegers, GeneralLinearGroup.map_comp,
+    MonoidHom.comp_apply, hL, hM]
 
 /-- `blockLetterRep` of a diagonal family of depth powers is `diagonal (fun β ↦ p ^ depth r β)`. -/
 private theorem blockLetterRep_diagonal_depth {W R : Type*} [CommRing W] [IsLocalRing W]
@@ -220,15 +198,8 @@ private theorem blockLetterRep_diagonal_depth {W R : Type*} [CommRing W] [IsLoca
   have := T.neZero
   classical
   ext α β
-  rw [blockLetterRep_apply]
-  have hbd : blockDiagonal (fun s : ZMod N ↦
-      diagonal fun i : Fin k ↦ (T.p : R) ^ (if T.IsDeep r (i, s) then 1 else 0)) =
-      diagonal fun x : Fin k × ZMod N ↦ (T.p : R) ^ (if T.IsDeep r x then 1 else 0) := by
-    ext ⟨i, s⟩ ⟨j, t⟩
-    by_cases hst : s = t
-    · subst hst; simp [blockDiagonal_apply, diagonal_apply]
-    · simp [blockDiagonal_apply, hst]
-  rw [hbd, polynomialAction_diagonal, rescale_monomial, coeff_monomial, diagonal_apply]
+  rw [blockLetterRep_apply, Matrix.blockDiagonal_diagonal, polynomialAction_diagonal,
+    rescale_monomial, coeff_monomial, diagonal_apply]
   by_cases h : β = α
   · subst h
     simp only [↓reduceIte, mul_one, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
@@ -247,18 +218,6 @@ private theorem sum_mapDomain_prod_apply {N k : ℕ} [NeZero N]
   · intro t _ hts
     exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨_, h⟩ ↦ hts (Prod.mk.inj h).2
   · intro h; exact absurd (Finset.mem_univ s) h
-
-private theorem prod_monomial_mapDomain {S : Type*} [CommRing S] {N k : ℕ} [NeZero N]
-    (m : ZMod N → (Fin k →₀ ℕ)) (c : ZMod N → S) :
-    (∏ s : ZMod N, monomial (Finsupp.mapDomain (fun i : Fin k ↦ (i, s)) (m s)) (c s)) =
-      monomial (∑ s : ZMod N, Finsupp.mapDomain (fun i : Fin k ↦ (i, s)) (m s))
-        (∏ s : ZMod N, c s) := by
-  classical
-  induction (Finset.univ : Finset (ZMod N)) using Finset.induction_on with
-  | empty => simp [monomial_zero']
-  | @insert s t hst ih =>
-    rw [Finset.prod_insert hst, Finset.sum_insert hst, Finset.prod_insert hst, ih,
-      monomial_mul_monomial]
 
 private theorem polynomialAction_blockDiagonal_rename {S : Type*} [CommRing S] {N k : ℕ}
     [NeZero N] (M : ZMod N → Matrix (Fin k) (Fin k) S) (s : ZMod N) (g : MvPolynomial (Fin k) S) :
@@ -286,7 +245,7 @@ private theorem blockLetterRep_eq_prod_coeff {S : Type*} [CommRing S] {N k : ℕ
   have hmono : (monomial β.val (1 : S)) =
       ∏ s : ZMod N, MvPolynomial.rename (fun i : Fin k ↦ (i, s))
         (monomial (Finsupp.equivFunOnFinite.symm fun i : Fin k ↦ β.val (i, s)) 1) := by
-    simp only [rename_monomial, prod_monomial_mapDomain, Finset.prod_const_one]
+    simp only [rename_monomial, ← monomial_sum_prod, Finset.prod_const_one]
     exact congrArg (fun d ↦ monomial d (1 : S))
       (Finsupp.ext fun ⟨i, s⟩ ↦ by rw [sum_mapDomain_prod_apply]; simp)
   rw [hmono, map_prod]
@@ -300,7 +259,7 @@ private theorem blockLetterRep_eq_prod_coeff {S : Type*} [CommRing S] {N k : ℕ
           (∏ s : ZMod N, (f s).coeff (m s)) := by
     conv_lhs => arg 2; ext s; rw [(f s).as_sum, map_sum]
     rw [Finset.prod_univ_sum]
-    exact Finset.sum_congr rfl fun m _ ↦ by simp only [rename_monomial, prod_monomial_mapDomain]
+    exact Finset.sum_congr rfl fun m _ ↦ by simp only [rename_monomial, ← monomial_sum_prod]
   rw [hexp, coeff_sum]
   let m₀ : ZMod N → (Fin k →₀ ℕ) :=
     fun s ↦ Finsupp.equivFunOnFinite.symm fun i : Fin k ↦ α.val (i, s)
@@ -495,12 +454,9 @@ private theorem letterMatrix_eq_smul_transpose_map_of_isEven {l : HeightOneSpect
     T.letterMatrix_mul_diagonal_mul_letterMatrix_of_isEven hs]
   have hunitary : ((γ.val⁻¹ : GL (Fin n₀) E) : Matrix (Fin n₀) (Fin n₀) E) =
       (γ.val : Matrix (Fin n₀) (Fin n₀) E)ᴴ := by
-    have hmem : (γ.val : Matrix (Fin n₀) (Fin n₀) E)ᴴ *
-        (γ.val : Matrix (Fin n₀) (Fin n₀) E) = 1 := by
-      simpa [FramedHermitianSpace.gram_standard, star_eq_conjTranspose] using
-        mem_unitaryGroupOf_iff.mp γ.property
-    have h := congrArg (fun M ↦ M * ((γ.val⁻¹ : GL (Fin n₀) E) : Matrix _ _ _)) hmem
-    simpa [Matrix.mul_assoc] using h.symm
+    rw [val_inv_of_mem_unitaryGroupOf
+      (by rw [FramedHermitianSpace.gram_standard]; exact isUnit_one) γ.property]
+    simp [FramedHermitianSpace.gram_standard, star_eq_conjTranspose]
   have hγinv : (p : E) • ((γ.val⁻¹ : GL (Fin n₀) E) : Matrix (Fin n₀) (Fin n₀) E) =
       ((hW : Matrix (Fin n₀) (Fin n₀) W) * diagonal dW *
         ((gW⁻¹ : GL (Fin n₀) W) : Matrix (Fin n₀) (Fin n₀) W)).map (algebraMap W E) := by
@@ -614,9 +570,7 @@ private theorem exists_offPlace_schur_single {l : HeightOneSpectrum (𝓞 E)}
       ⟨fun h1 ↦ hnot.2 (by rw [← conjPlace_conjPlace (P.hostPadicPrime _ _ _ _), ← hv_eq, h1]),
        fun h2 ↦ hnot.1 (by rw [← conjPlace_conjPlace (P.hostPadicPrime _ _ _ _), ← hv_eq, h2,
          conjPlace_conjPlace])⟩
-    have hpv : (p : 𝓞 E) ∈ v.asIdeal := by
-      rw [RingHom.mem_padicPrime_iff]; simp only [map_natCast]
-      exact TauCeti.norm_natCast_p_lt_one
+    have hpv : (p : 𝓞 E) ∈ v.asIdeal := RingHom.natCast_p_mem_padicPrime _ p
     obtain ⟨Mv, hMv⟩ := MonoidHom.mem_range.mp (hγ_int v hpv hvl.1 hvl.2)
     obtain ⟨Lv, hLv_E, -⟩ := exists_gl_localization_of_map_eq v γ.val Mv
       (by simpa [FramedHermitianSpace.proj_finiteRationalEmbedding] using hMv.symm)
@@ -681,11 +635,8 @@ private def sourceWeightEquiv {N : ℕ} [NeZero N] {Q : InfinitePlace E → Prop
       {m : Fin n₀ →₀ ℕ // ∑ i : Fin n₀, m i = x * D.b} :=
     (BoundedSSYT.rowMultisetEquiv hcol_rect).trans
       ((Equiv.cast (congrArg (Sym (Fin n₀)) (by simp [YoungDiagram.card_rect]))).trans
-        ((Sym.equivNatSumOfFintype (Fin n₀) (x * D.b)).trans
-          { toFun := fun ⟨f, hf⟩ ↦ ⟨Finsupp.equivFunOnFinite.symm f, by simpa using hf⟩
-            invFun := fun ⟨m, hm⟩ ↦ ⟨m, by simpa using hm⟩
-            left_inv := fun ⟨_, _⟩ ↦ rfl
-            right_inv := fun ⟨_, _⟩ ↦ Subtype.ext (Finsupp.ext fun _ ↦ rfl) }))
+        ((Sym.equivNatSum (Fin n₀) (x * D.b)).trans
+          (Equiv.subtypeEquivRight (by simp [Finsupp.sum_fintype]))))
   let eExp : (∀ s : ZMod N, BoundedSSYT n₀ (D.sourceWeightDiagram (t s).val)) ≃
       Exponent N n₀ (x * D.b) :=
     { toFun := fun A ↦ ⟨Finsupp.equivFunOnFinite.symm fun p : Fin n₀ × ZMod N ↦
@@ -724,13 +675,14 @@ private theorem sourceWeightEquiv_fst_apply {N : ℕ} [NeZero N] {Q : InfinitePl
         (A (t s).val)))
   rw [← hw]
   have hcast_sym : ∀ {m₁ m₂ : ℕ} (h : m₁ = m₂) (u : Sym (Fin n₀) m₁),
-      (Sym.equivNatSumOfFintype (Fin n₀) m₂ (Equiv.cast (congrArg (Sym (Fin n₀)) h) u)).val i =
+      (Sym.equivNatSum (Fin n₀) m₂ (Equiv.cast (congrArg (Sym (Fin n₀)) h) u)).val i =
         Multiset.count i (u : Multiset (Fin n₀)) := by
-    rintro _ _ rfl _; rfl
+    rintro _ _ rfl u
+    exact Sym.coe_equivNatSum_apply_apply (Fin n₀) _ u i
   have hpi : (Equiv.piCongrLeft' (fun τ : Subtype Q ↦ BoundedSSYT n₀ (D.sourceWeightDiagram τ.val))
       t.symm) (fun τ : Subtype Q ↦ A τ.val) s = A (t s).val := by
     rw [Equiv.piCongrLeft'_apply]; simp
-  change (Sym.equivNatSumOfFintype (Fin n₀) (x * D.b)
+  change (Sym.equivNatSum (Fin n₀) (x * D.b)
       (Equiv.cast (congrArg (Sym (Fin n₀)) (by simp [YoungDiagram.card_rect]))
         (BoundedSSYT.rowMultisetEquiv hcol_rect
           (Equiv.cast (congrArg (BoundedSSYT n₀)
@@ -752,27 +704,8 @@ private theorem irreducible_natCast_adicCompletionIntegers (h : D.IsMarked p ι 
       WithZero.exp (-1) :=
     P.valued_natCast_hostField_eq_exp_neg_one_of_legendreSym_eq_neg_one
       h.isExceptional.legendreSym_eq_neg_one l
-  rw [IsDiscreteValuationRing.irreducible_iff_uniformizer]
-  refine le_antisymm (fun y hy ↦ Ideal.mem_span_singleton.mpr ?_)
-    ((Ideal.span_singleton_le_iff_mem _).mpr (by
-      rw [mem_maximalIdeal, mem_nonunits_iff, adicCompletionIntegers.isUnit_iff_valued_eq_one,
-        hval]
-      exact ne_of_lt (WithZero.exp_lt_exp.mpr (by norm_num : (-1 : ℤ) < 0))))
-  have hvy : Valued.v (y : l.adicCompletion E) < 1 :=
-    lt_of_le_of_ne y.property fun h1 ↦
-      (mem_nonunits_iff.mp ((mem_maximalIdeal _).mp hy))
-        (adicCompletionIntegers.isUnit_iff_valued_eq_one.mpr h1)
-  have hle : Valued.v (y : l.adicCompletion E) ≤
-      Valued.v ((p : l.adicCompletionIntegers E) : l.adicCompletion E) := by
-    rw [hval]
-    cases hv : Valued.v (y : l.adicCompletion E) with
-    | zero => simp
-    | coe a =>
-      rw [hv] at hvy
-      have ha : Multiplicative.toAdd a < 0 :=
-        Multiplicative.toAdd_lt.mpr (WithZero.coe_lt_coe.mp hvy)
-      exact WithZero.coe_le_coe.mpr (Multiplicative.toAdd_le.mp (by rw [toAdd_ofAdd]; omega))
-  exact (adicCompletionIntegers.integers E l).dvd_iff_le.mpr hle
+  exact (Valuation.irreducible_iff_isUniformizer _ _).2
+    (TauCeti.isUniformizer_adicCompletion_iff.mpr hval)
 
 omit [NormedAlgebra ℚ_[p] F] in
 private theorem prod_Q_schurMatrix_eq_letterRep {l : HeightOneSpectrum (𝓞 E)} {N r : ℕ}
@@ -1121,8 +1054,7 @@ private theorem exists_sourceLevel_rep_integral_over_prime :
   obtain ⟨c, hc, hcp⟩ := (X₀).exists_rep_mem_integralOn D.sourceLevel hSp_fin
   refine ⟨c, hc, hcp, fun q ↦ integralOn_antitone ?_ (hcp q)⟩
   rintro _ ⟨τ, rfl⟩
-  exact (RingHom.mem_padicPrime_iff _ _).mpr (by
-    simp only [map_natCast]; exact TauCeti.norm_natCast_p_lt_one)
+  exact RingHom.natCast_p_mem_padicPrime _ p
 
 /-- **The scaled Hecke operator at a marked prime as an edge Hecke operator.**
 Let `Λ` be a marked set at `(p, ι)`, `l ∈ Λ`, and `T` a Frobenius cycle over
