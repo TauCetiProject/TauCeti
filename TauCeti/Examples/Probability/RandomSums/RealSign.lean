@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Probability.Distributions.Exponential
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.RandomSums.FirstChaos.Basic
@@ -13,7 +12,7 @@ public import TauCeti.Probability.RandomSums.Realization
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.Const
+import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.Probability.Distributions.Exponential.Independence
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Moments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
@@ -71,14 +70,11 @@ theorem eLpNorm_sum_smul_hadamardPair_of_ae_sign
     {u : Fin 2 → Ω → ℂ} (hu : ∀ i, AEStronglyMeasurable (u i) Q)
     (hs : ∀ᵐ ω ∂Q, ∀ i, u i ω = 1 ∨ u i ω = -1) {p : ℝ≥0∞} (hp : p ≠ 0) :
     eLpNorm (fun ω ↦ ∑ i, u i ω • hadamardPair i) p Q = 2 := by
-  refine (eLpNorm_congr_norm_ae (g := fun _ ↦ (2 : ℝ))
+  rw [eLpNorm_eq_ofReal_of_ae_norm_eq (c := 2)
     (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hu i).smul_const _)
-    aestronglyMeasurable_const ?_).trans ?_
-  · filter_upwards [hs] with ω hω
-    rw [Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-    exact norm_sum_smul_hadamardPair_of_sign (z := fun i ↦ u i ω) hω
-  · rw [eLpNorm_const_of_isProbabilityMeasure _ hp, ← ofReal_norm]
-    norm_num
+    (hs.mono fun ω hω ↦ norm_sum_smul_hadamardPair_of_sign (z := fun i ↦ u i ω) hω)
+    hp (IsProbabilityMeasure.ne_zero Q), measure_univ, ENNReal.one_rpow, mul_one]
+  norm_num
 
 /-- Every positive moment norm of the real sign sum is two, including the essential supremum. -/
 theorem lawNorm_rademacherMeasure_hadamardPair {p : ℝ≥0∞} (hp : p ≠ 0) :
@@ -94,55 +90,6 @@ theorem lawNorm_rademacherMeasure_hadamardPair {p : ℝ≥0∞} (hp : p ≠ 0) :
   filter_upwards [Measure.ae_pi_of_ae (μ := fun _ : Fin 2 ↦ rademacherMeasure)
     (p := fun _ x ↦ x = 1 ∨ x = -1) fun _ ↦ h] with z hz i
   rcases hz i with hi | hi <;> simp [hi]
-
-/-- The normalized sum and difference of independent standard circular Gaussians are
-again independent standard circular Gaussians. -/
-theorem hasLaw_add_sub_div_sqrt_two_properComplexGaussianScalar :
-    HasLaw (fun z : Fin 2 → ℂ ↦ ![(z 0 + z 1) / ↑(√2), (z 0 - z 1) / ↑(√2)])
-      (Measure.pi fun _ : Fin 2 ↦ properComplexGaussianScalar)
-      (Measure.pi fun _ : Fin 2 ↦ properComplexGaussianScalar) := by
-  let c : ℂ := (↑(√2) : ℂ)⁻¹
-  let H : Matrix (Fin 2) (Fin 2) ℂ := !![c, c; c, -c]
-  have hc : c * c = 1 / 2 := by
-    unfold c
-    rw [← sq, inv_pow, ← Complex.ofReal_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
-    simp
-  have hH : H * Hᴴ = 1 := by
-    have hc' : starRingEnd ℂ c = c := by simp [c]
-    apply Matrix.ext
-    intro i j
-    fin_cases i <;> fin_cases j <;>
-      norm_num [H, Matrix.mul_apply, Fin.sum_univ_two, hc', hc, Matrix.one_apply]
-  have hU : HasLaw (fun z ↦ H *ᵥ z) (Measure.pi fun _ ↦ properComplexGaussianScalar)
-      (Measure.pi fun _ ↦ properComplexGaussianScalar) :=
-    ⟨(continuous_const.matrix_mulVec continuous_id).aemeasurable,
-      map_mulVec_pi_properComplexGaussianScalar_of_mul_conjTranspose_eq_one H hH⟩
-  refine hU.congr (.of_forall fun z ↦ ?_)
-  funext i
-  fin_cases i <;>
-    simp [H, Matrix.mulVec, dotProduct, Fin.sum_univ_two, c, div_eq_mul_inv] <;> ring
-
-/-- The squared moduli of the two coordinates of the circular Gaussian sum are independent
-exponentials of rate `1 / 2`. -/
-theorem hasLaw_norm_sq_add_sub_properComplexGaussianScalar :
-    HasLaw (fun z : Fin 2 → ℂ ↦ ![‖z 0 + z 1‖ ^ 2, ‖z 0 - z 1‖ ^ 2])
-      (Measure.pi fun _ : Fin 2 ↦ expMeasure (1 / 2))
-      (Measure.pi fun _ : Fin 2 ↦ properComplexGaussianScalar) := by
-  obtain ⟨hi, hl⟩ := hasLaw_pi_iff.mp hasLaw_add_sub_div_sqrt_two_properComplexGaussianScalar
-  let f (z : Fin 2 → ℂ) := ![(z 0 + z 1) / ↑(√2), (z 0 - z 1) / ↑(√2)]
-  have hm (i : Fin 2) : HasLaw (fun z ↦ 2 * ‖f z i‖ ^ 2) (expMeasure (1 / 2))
-      (Measure.pi fun _ ↦ properComplexGaussianScalar) :=
-    ((HasLaw.mk (by fun_prop) map_norm_sq_properComplexGaussianScalar).fun_comp
-      (hl i)).const_mul_expMeasure two_pos
-  refine ((hi.comp (fun _ z ↦ 2 * ‖z‖ ^ 2) (fun _ ↦ by fun_prop)).hasLaw_pi hm).congr
-    (.of_forall fun z ↦ ?_)
-  have he (v : ℂ) : ‖v‖ ^ 2 = 2 * ‖v / ↑(√2)‖ ^ 2 := by
-    rw [norm_div, div_pow, Complex.norm_real, Real.norm_of_nonneg (sqrt_nonneg _),
-      sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), mul_div_cancel₀ _ (by norm_num)]
-  funext i
-  fin_cases i
-  · exact he (z 0 + z 1)
-  · exact he (z 0 - z 1)
 
 /-- The circular Gaussian sum has squared supremum norm of mean three. -/
 theorem integral_norm_sq_sum_smul_hadamardPair :
