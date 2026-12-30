@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Dual
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
 import Mathlib.NumberTheory.SumFourSquares
 import TauCeti.Algebra.Field.Basic
-import TauCeti.Algebra.Quaternion.SplittingCriterion
+import TauCeti.Algebra.Quaternion.Splitting.Criterion
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 

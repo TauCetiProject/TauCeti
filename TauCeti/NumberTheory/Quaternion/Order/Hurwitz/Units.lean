@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.Quaternion.Order.Hurwitz.Map
 public import TauCeti.NumberTheory.Quaternion.Order.Units
 import TauCeti.Algebra.Quaternion.Basic
 import TauCeti.Algebra.Quaternion.SpecialLinear
-import TauCeti.Algebra.Quaternion.SplittingCriterion
+import TauCeti.Algebra.Quaternion.Splitting.Criterion
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Three
 import TauCeti.RepresentationTheory.SU2.BinaryTetrahedral
 import Mathlib.Data.Rat.Floor

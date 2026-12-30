@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
-public import TauCeti.Algebra.Quaternion.SplittingPGL
+public import TauCeti.Algebra.CharP.SumSquares
+public import TauCeti.Algebra.Quaternion.Splitting.PGL
 import TauCeti.Combinatorics.SimpleGraph.Cayley.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Determinant
 

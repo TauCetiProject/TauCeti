@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.QuaternionBasis
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
-public import TauCeti.Algebra.CharP.SumSquares
 public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Algebra.Quaternion.NormForm
 

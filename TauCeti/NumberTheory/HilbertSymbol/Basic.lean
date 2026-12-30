@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Quaternion.SplittingCriterion
+public import TauCeti.Algebra.Quaternion.Splitting.Criterion
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Hom
@@ -20,7 +20,7 @@ criteria, symmetry, square rescaling, invariance under isomorphisms of fields, a
 split values.
 
 The comparison theorems reuse the four-fold splitting criterion in
-`TauCeti.Algebra.Quaternion.SplittingCriterion`. No local classification enters the
+`TauCeti.Algebra.Quaternion.Splitting.Criterion`. No local classification enters the
 definition. In particular, no bimultiplicativity is asserted over an arbitrary field:
 that property needs a local norm-index theorem.
 

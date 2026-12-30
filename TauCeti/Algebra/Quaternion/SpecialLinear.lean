@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.FinTwo
 
-import TauCeti.Algebra.Quaternion.SplittingCriterion
+import TauCeti.Algebra.Quaternion.Splitting.Criterion
 import TauCeti.Algebra.Ring.Invertible
 
 /-!
