@@ -5,17 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Topology.MetricSpace.Basic
+import Mathlib.Topology.Algebra.Ring.Real
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 import Mathlib.Topology.UniformSpace.Compact
 
 /-!
 # Shrinking sphere tests for spacetime sets
 
-A sphere about `c` passing through `x` at time `t` has initial squared radius
-`dist x c ^ 2 + 2 * n * t`. Before extinction this tests only centres distinct from
-`x`. Compact initial data allow passage to the closure of the track, as in
-the construction of level set flow. At a non-isolated point `x`, a further limit
-in the centre recovers the test at `c = x`.
+By the mean curvature flow shrinking law, a sphere about `c` passing through `x` at time `t`
+has initial squared radius `dist x c ^ 2 + 2 * n * t`. Before extinction this tests only centres
+distinct from `x`. Compactness of bounded pieces of the initial set allows passage to the
+closure of the track, as in the construction of level set flow. At a non-isolated
+point `x`, a further limit in the centre recovers the test at `c = x`.
 -/
 
 public section
@@ -39,17 +42,55 @@ theorem avoidsShrinkingSpheres_iff :
         ∃ y ∈ K, dist y c ^ 2 = dist x c ^ 2 + 2 * n * t :=
   Iff.rfl
 
-private theorem isClosed_sphereTest (hK : IsCompact K) (n : ℕ) :
+/-- Restricting the track and enlarging the initial set preserve avoidance. -/
+theorem AvoidsShrinkingSpheres.mono {W' : Set (E × ℝ)} {K' : Set E}
+    (h : W.AvoidsShrinkingSpheres K n) (hW : W' ⊆ W) (hK : K ⊆ K') :
+    W'.AvoidsShrinkingSpheres K' n := by
+  intro x t hx ht c hc
+  obtain ⟨y, hy, he⟩ := h (hW hx) ht c hc
+  exact ⟨y, hK hy, he⟩
+
+/-- A union of tracks passes the sphere tests exactly when each track does. -/
+@[simp] theorem avoidsShrinkingSpheres_sUnion {S : Set (Set (E × ℝ))} :
+    (⋃₀ S).AvoidsShrinkingSpheres K n ↔ ∀ W ∈ S, W.AvoidsShrinkingSpheres K n := by
+  refine ⟨fun h _ hw => h.mono (subset_sUnion_of_mem hw) Subset.rfl, ?_⟩
+  rintro h x t ⟨W, hw, hx⟩
+  exact h W hw hx
+
+private theorem isClosed_sphereTest
+    (hK : ∀ c r, IsCompact (K ∩ Metric.closedBall c r)) (n : ℕ) :
     IsClosed {p : (E × ℝ) × E | ∃ y ∈ K,
       dist y p.2 ^ 2 = dist p.1.1 p.2 ^ 2 + 2 * n * p.1.2} := by
   have h : IsClosed {p : ((E × ℝ) × E) × E |
       dist p.2 p.1.2 ^ 2 = dist p.1.1.1 p.1.2 ^ 2 + 2 * n * p.1.1.2} :=
     isClosed_eq (by fun_prop) (by fun_prop)
-  exact h.relPreimage_of_isCompact hK
+  rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
+  intro p hp
+  let R (q : (E × ℝ) × E) := dist q.1.1 q.2 ^ 2 + 2 * n * q.1.2
+  have hR : Continuous R := by
+    unfold R
+    fun_prop
+  -- Nearby centres move by less than one and the squared radius grows by less than one.
+  have hc := h.relPreimage_of_isCompact (hK p.2 (R p + 3))
+  have hn := hc.isOpen_compl.mem_nhds (x := p) (by
+    rintro ⟨y, hy, he⟩
+    exact hp ⟨y, hy.1, he⟩)
+  filter_upwards [hn, (isOpen_lt hR continuous_const).mem_nhds
+    (show R p < R p + 1 by linarith),
+    continuous_snd.continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds p.2 zero_lt_one)]
+      with q hq hr hd
+  rintro ⟨y, hy, he⟩
+  refine hq ⟨y, ⟨hy, ?_⟩, he⟩
+  change dist y p.2 ≤ R p + 3
+  change dist q.2 p.2 < 1 at hd
+  change R q < R p + 1 at hr
+  change dist y q.2 ^ 2 = R q at he
+  nlinarith [dist_triangle y q.2 p.2, sq_nonneg (dist y q.2 - 1)]
 
-/-- For compact initial data the distinct-centre tests pass to the closed track. -/
+/-- The sphere tests pass to the closed track if closed balls cut out compact pieces of `K`. -/
 theorem AvoidsShrinkingSpheres.closure (h : W.AvoidsShrinkingSpheres K n)
-    (hK : IsCompact K) : (closure W).AvoidsShrinkingSpheres K n := by
+    (hK : ∀ c r, IsCompact (K ∩ Metric.closedBall c r)) :
+    (closure W).AvoidsShrinkingSpheres K n := by
   intro x t hx ht d hd
   have ho : IsOpen {p : E × ℝ | 0 < p.2 ∧ p.1 ≠ d} :=
     (isOpen_lt continuous_const continuous_snd).inter
@@ -60,10 +101,12 @@ theorem AvoidsShrinkingSpheres.closure (h : W.AvoidsShrinkingSpheres K n)
   rintro ⟨z, s⟩ ⟨⟨hs, hz⟩, hw⟩
   exact h hw hs d hz
 
-/-- For compact initial data, even a sphere going extinct at a positive-time point
-of the closed track with non-isolated spatial coordinate has an initial contact. -/
+/-- When closed balls cut out compact pieces of `K`, even a sphere going extinct at a
+positive-time point of the closed track with non-isolated spatial coordinate has an
+initial contact. -/
 theorem AvoidsShrinkingSpheres.exists_dist_sq (h : AvoidsShrinkingSpheres W K n)
-    (hK : IsCompact K) {x : E} [Filter.NeBot (𝓝[≠] x)] {t : ℝ}
+    (hK : ∀ c r, IsCompact (K ∩ Metric.closedBall c r))
+    {x : E} [Filter.NeBot (𝓝[≠] x)] {t : ℝ}
     (hx : (x, t) ∈ _root_.closure W) (ht : 0 < t) (c : E) :
     ∃ y ∈ K, dist y c ^ 2 = dist x c ^ 2 + 2 * n * t := by
   refine closure_minimal (s := {x}ᶜ) ?_
@@ -77,7 +120,8 @@ theorem AvoidsShrinkingSpheres.notMem_closure_of_singleton [Nontrivial E] {p : E
     (h : W.AvoidsShrinkingSpheres {p} n) (hn : 0 < n)
     {x : E} {t : ℝ} (ht : 0 < t) : (x, t) ∉ _root_.closure W := by
   intro hx
-  have test := h.closure isCompact_singleton hx ht
+  have test := h.closure
+    (fun _ _ => isCompact_singleton.inter_right Metric.isClosed_closedBall) hx ht
   simp only [mem_singleton_iff, exists_eq_left] at test
   by_cases hxp : x = p
   · obtain ⟨c, hc⟩ := exists_ne x
