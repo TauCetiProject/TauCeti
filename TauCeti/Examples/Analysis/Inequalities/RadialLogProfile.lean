@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
 import TauCeti.Analysis.Calculus.Hardy.Radial.Integral
 import TauCeti.Analysis.Normed.Group.CompactSupport
+import TauCeti.Analysis.SpecialFunctions.Integrals.TruncatedParabola
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -21,10 +22,11 @@ import TauCeti.MeasureTheory.Integral.Dilation
 Let `ψ(t) = (1 - t²)²` for `|t| ≤ 1` and `ψ(t) = 0` otherwise. On a real inner product space of
 dimension `n ≥ 1`, and for real `s` and `R > 0`, put
 
-`u(x) = ‖x‖ ^ (-(n + s - 2) / 2) ψ(log ‖x‖ / R)`.
+`u(x) = ‖x‖ ^ (-(n + s - 2) / 2) ψ(log ‖x‖ / R)` for `x ≠ 0`, and `u(0) = 0`.
 
 This is a `C¹` function supported in a compact subset of the complement of the origin. The two sides
-of Hardy's inequality with exponent two can be evaluated on it, and their quotient is
+of Hardy's inequality with exponent two can be evaluated on it. Both are positive and finite, and
+their quotient is
 
 `∫ u² ‖x‖ ^ (s - 2) / ∫ ‖Du‖² ‖x‖ ^ s = 4 R² / ((n + s - 2)² R² + 12)`.
 
@@ -40,7 +42,9 @@ of Hardy's inequality with exponent two can be evaluated on it, and their quotie
   `TauCeti.Examples.RadialLogProfile.hasCompactSupport_testFunction` and
   `TauCeti.Examples.RadialLogProfile.zero_notMem_tsupport_testFunction`: `u` is an admissible
   function in Hardy's inequality.
-* `TauCeti.Examples.RadialLogProfile.lintegral_testFunction_sq_eq`: the quotient above.
+* `TauCeti.Examples.RadialLogProfile.lintegral_testFunction_sq` and
+  `TauCeti.Examples.RadialLogProfile.lintegral_fderiv_testFunction_sq`: the values of the two sides.
+* `TauCeti.Examples.RadialLogProfile.lintegral_testFunction_sq_div_eq`: the quotient above.
 * `TauCeti.Examples.RadialLogProfile.four_mul_sq_div_lt` and
   `TauCeti.Examples.RadialLogProfile.tendsto_four_mul_sq_div`: its comparison with the constant.
 -/
@@ -77,24 +81,9 @@ theorem hasCompactSupport_bump : HasCompactSupport bump :=
       exact ht (abs_le.1 (abs_le_one_iff_mul_self_le_one.2 (by nlinarith)))
     simp [bump_def, max_eq_right this]
 
-/-- The integral over the line of `f(t) max(1 - t², 0) ^ k`, for `k ≠ 0`, is an integral over
-`[-1, 1]`. -/
-private theorem integral_mul_max_pow (f : ℝ → ℝ) {k : ℕ} (hk : k ≠ 0) :
-    ∫ t, f t * max (1 - t ^ 2) 0 ^ k = ∫ t in (-1 : ℝ)..1, f t * (1 - t ^ 2) ^ k := by
-  rw [← intervalIntegral.integral_eq_integral_of_support_subset (a := -1) (b := 1)]
-  · refine intervalIntegral.integral_congr fun t ht ↦ ?_
-    rw [uIcc_of_le (by norm_num)] at ht
-    have : 0 ≤ 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
-    simp only [max_eq_left this]
-  · intro t ht
-    have : 0 < 1 - t ^ 2 := by
-      by_contra! h
-      simp [max_eq_right h, hk] at ht
-    constructor <;> nlinarith
-
 theorem integral_bump_sq : ∫ t, bump t ^ 2 = 256 / 315 := by
-  have h := integral_mul_max_pow (fun _ ↦ 1) (k := 4) (by norm_num)
-  simp only [one_mul] at h
+  have h := integral_comp_max_parabola 0 zero_le_one (fun _ y ↦ y ^ 4) (by simp)
+  simp only [sub_zero, one_pow] at h
   simp_rw [bump_def, ← pow_mul]
   rw [h]
   have h (t : ℝ) : (1 - t ^ 2) ^ 4 = 1 - 4 * t ^ 2 + 6 * t ^ 4 - 4 * t ^ 6 + t ^ 8 := by ring
@@ -104,7 +93,8 @@ theorem integral_bump_sq : ∫ t, bump t ^ 2 = 256 / 315 := by
   norm_num
 
 theorem integral_deriv_bump_sq : ∫ t, deriv bump t ^ 2 = 256 / 105 := by
-  have h := integral_mul_max_pow (fun t ↦ 16 * t ^ 2) (k := 2) (by norm_num)
+  have h := integral_comp_max_parabola 0 zero_le_one (fun t y ↦ 16 * t ^ 2 * y ^ 2) (by simp)
+  simp only [sub_zero, one_pow] at h
   have hd (t : ℝ) : deriv bump t ^ 2 = 16 * t ^ 2 * max (1 - t ^ 2) 0 ^ 2 := by
     rw [(hasDerivAt_bump t).deriv]
     ring
@@ -120,8 +110,8 @@ theorem integral_deriv_bump_sq : ∫ t, deriv bump t ^ 2 = 256 / 105 := by
 
 variable {E : Type*} [NormedAddCommGroup E] {R : ℝ}
 
-/-- The radial function `‖x‖ ^ (-a) ψ(log ‖x‖ / R)`, where `ψ(t) = (1 - t²)²` on `[-1, 1]` and zero
-elsewhere. -/
+/-- The radial function equal to `‖x‖ ^ (-a) ψ(log ‖x‖ / R)` for `x ≠ 0` and to zero at the origin,
+where `ψ(t) = (1 - t²)²` on `[-1, 1]` and zero elsewhere. -/
 def testFunction (a R : ℝ) (x : E) : ℝ := radialLogProfile a (fun t ↦ bump (t / R)) ‖x‖
 
 theorem testFunction_def (a R : ℝ) (x : E) :
@@ -135,15 +125,26 @@ private theorem hasCompactSupport_bump_div (hR : R ≠ 0) :
   simpa only [div_eq_inv_mul, smul_eq_mul] using
     hasCompactSupport_bump.comp_smul (inv_ne_zero hR)
 
+private theorem memLp_bump_div (hR : R ≠ 0) : MemLp (fun t ↦ bump (t / R)) 2 :=
+  (contDiff_bump_div R).continuous.memLp_of_hasCompactSupport (hasCompactSupport_bump_div hR)
+
+private theorem integral_bump_div_sq (hR : 0 < R) : ∫ t, bump (t / R) ^ 2 = 256 / 315 * R := by
+  rw [Measure.integral_comp_div (fun t ↦ bump t ^ 2) R, integral_bump_sq, abs_of_pos hR,
+    smul_eq_mul, mul_comm]
+
+/-- On a real inner product space of any dimension, for `R ≠ 0`, the test function is continuously
+differentiable, including at the origin. -/
 theorem contDiff_testFunction [InnerProductSpace ℝ E] (a : ℝ) (hR : R ≠ 0) :
     ContDiff ℝ 1 (testFunction a R : E → ℝ) :=
   (contDiff_bump_div R).radialLogProfile_norm (hasCompactSupport_bump_div hR) a
 
-theorem hasCompactSupport_testFunction [NormedSpace ℝ E] [FiniteDimensional ℝ E] (a : ℝ)
-    (hR : R ≠ 0) : HasCompactSupport (testFunction a R : E → ℝ) :=
-  have := FiniteDimensional.proper_real E
+/-- On a proper normed group, for instance a finite-dimensional real normed space, the test function
+has compact support when `R ≠ 0`. -/
+theorem hasCompactSupport_testFunction [ProperSpace E] (a : ℝ) (hR : R ≠ 0) :
+    HasCompactSupport (testFunction a R : E → ℝ) :=
   ((hasCompactSupport_bump_div hR).radialLogProfile a).comp_norm
 
+/-- On any normed group, for `R ≠ 0`, the test function vanishes near the origin. -/
 theorem zero_notMem_tsupport_testFunction (a : ℝ) (hR : R ≠ 0) :
     (0 : E) ∉ tsupport (testFunction a R) :=
   (hasCompactSupport_bump_div hR).zero_notMem_tsupport_radialLogProfile_norm a
@@ -153,31 +154,56 @@ theorem zero_notMem_tsupport_testFunction (a : ℝ) (hR : R ≠ 0) :
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   [Nontrivial E]
 
-/-- **The exact quotient in Hardy's inequality.** For the test function with exponent
-`a = (n + s - 2) / 2`, the left-hand side of Hardy's inequality with exponent two is
-`4 R² / ((n + s - 2)² R² + 12)` times the weighted Dirichlet integral. -/
-theorem lintegral_testFunction_sq_eq (μ : Measure E) [μ.IsAddHaarMeasure] (s : ℝ) (hR : 0 < R) :
+/-- The left-hand side of Hardy's inequality with exponent two, at the test function with exponent
+`a = (n + s - 2) / 2`. It is positive and finite. -/
+theorem lintegral_testFunction_sq (μ : Measure E) [μ.IsAddHaarMeasure] (s : ℝ) (hR : 0 < R) :
     ∫⁻ x : E, ‖testFunction ((finrank ℝ E + s - 2) / 2) R x‖ₑ ^ (2 : ℝ) *
         ENNReal.ofReal (‖x‖ ^ (s - 2)) ∂μ =
-      ENNReal.ofReal (4 * R ^ 2 / ((finrank ℝ E + s - 2) ^ 2 * R ^ 2 + 12)) *
-        ∫⁻ x : E, ‖fderiv ℝ (testFunction ((finrank ℝ E + s - 2) / 2) R) x‖ₑ ^ (2 : ℝ) *
-          ENNReal.ofReal (‖x‖ ^ s) ∂μ := by
+      finrank ℝ E * μ (ball 0 1) * ENNReal.ofReal (256 / 315 * R) := by
+  simp_rw [testFunction_def]
+  rw [lintegral_radialLogProfile_norm_sq_mul μ (memLp_bump_div hR.ne') (by ring),
+    integral_bump_div_sq hR]
+
+/-- The weighted Dirichlet integral on the right-hand side of Hardy's inequality with exponent two,
+at the test function with exponent `a = (n + s - 2) / 2`. It is positive and finite. -/
+theorem lintegral_fderiv_testFunction_sq (μ : Measure E) [μ.IsAddHaarMeasure] (s : ℝ)
+    (hR : 0 < R) :
+    ∫⁻ x : E, ‖fderiv ℝ (testFunction ((finrank ℝ E + s - 2) / 2) R) x‖ₑ ^ (2 : ℝ) *
+        ENNReal.ofReal (‖x‖ ^ s) ∂μ =
+      finrank ℝ E * μ (ball 0 1) *
+        ENNReal.ofReal (64 / (315 * R) * ((finrank ℝ E + s - 2) ^ 2 * R ^ 2 + 12)) := by
   have hc := contDiff_bump_div R
-  have hs := hasCompactSupport_bump_div hR.ne'
-  have h2 : MemLp (fun t ↦ bump (t / R)) 2 := hc.continuous.memLp_of_hasCompactSupport hs
-  have h2' : MemLp (deriv fun t ↦ bump (t / R)) 2 :=
-    (hc.continuous_deriv le_rfl).memLp_of_hasCompactSupport hs.deriv
-  have hI : ∫ t, bump (t / R) ^ 2 = R * (256 / 315) := by
-    rw [Measure.integral_comp_div (fun t ↦ bump t ^ 2) R, integral_bump_sq, abs_of_pos hR,
-      smul_eq_mul]
+  have h2 : MemLp (deriv fun t ↦ bump (t / R)) 2 :=
+    (hc.continuous_deriv le_rfl).memLp_of_hasCompactSupport
+      (hasCompactSupport_bump_div hR.ne').deriv
   have hfun : (testFunction ((finrank ℝ E + s - 2) / 2) R : E → ℝ) =
       fun x ↦ radialLogProfile ((finrank ℝ E + s - 2) / 2) (fun t ↦ bump (t / R)) ‖x‖ :=
     funext (testFunction_def _ _)
-  rw [hfun, lintegral_radialLogProfile_norm_sq_mul μ hc.continuous.measurable h2 (by ring),
-    lintegral_fderiv_radialLogProfile_norm_sq_mul μ (hc.differentiable one_ne_zero) h2 h2'
-      (by ring), integral_deriv_sq_comp_div bump hR, integral_deriv_bump_sq, hI, mul_left_comm,
-    ← ENNReal.ofReal_mul (by positivity)]
+  rw [hfun, lintegral_fderiv_radialLogProfile_norm_sq_mul μ (hc.differentiable one_ne_zero)
+    (memLp_bump_div hR.ne') h2 (by ring), integral_deriv_sq_comp_div bump hR,
+    integral_deriv_bump_sq, integral_bump_div_sq hR]
   congr 2
+  field_simp
+  ring
+
+/-- **The exact quotient in Hardy's inequality.** For the test function with exponent
+`a = (n + s - 2) / 2`, the quotient of the left-hand side of Hardy's inequality with exponent two by
+the weighted Dirichlet integral is `4 R² / ((n + s - 2)² R² + 12)`. Both integrals are positive and
+finite, by `TauCeti.Examples.RadialLogProfile.lintegral_testFunction_sq` and
+`TauCeti.Examples.RadialLogProfile.lintegral_fderiv_testFunction_sq`. -/
+theorem lintegral_testFunction_sq_div_eq (μ : Measure E) [μ.IsAddHaarMeasure] (s : ℝ)
+    (hR : 0 < R) :
+    (∫⁻ x : E, ‖testFunction ((finrank ℝ E + s - 2) / 2) R x‖ₑ ^ (2 : ℝ) *
+        ENNReal.ofReal (‖x‖ ^ (s - 2)) ∂μ) /
+      (∫⁻ x : E, ‖fderiv ℝ (testFunction ((finrank ℝ E + s - 2) / 2) R) x‖ₑ ^ (2 : ℝ) *
+        ENNReal.ofReal (‖x‖ ^ s) ∂μ) =
+      ENNReal.ofReal (4 * R ^ 2 / ((finrank ℝ E + s - 2) ^ 2 * R ^ 2 + 12)) := by
+  rw [lintegral_testFunction_sq μ s hR, lintegral_fderiv_testFunction_sq μ s hR,
+    ENNReal.mul_div_mul_left _ _
+      (mul_ne_zero (Nat.cast_ne_zero.2 finrank_pos.ne') (measure_ball_pos μ 0 one_pos).ne')
+      (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) measure_ball_lt_top.ne),
+    ← ENNReal.ofReal_div_of_pos (by positivity)]
+  congr 1
   field_simp
   ring
 
@@ -207,17 +233,18 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
 /-- For `n = 3` and `s = 0` the quotient is `4 R² / (R² + 12)`. -/
 theorem lintegral_testFunction_sq_div_norm_sq (hR : 0 < R) :
-    ∫⁻ x : ℝ³, ‖testFunction (1 / 2) R x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (-2 : ℝ)) =
-      ENNReal.ofReal (4 * R ^ 2 / (R ^ 2 + 12)) *
-        ∫⁻ x : ℝ³, ‖fderiv ℝ (testFunction (1 / 2) R) x‖ₑ ^ (2 : ℝ) := by
-  have h := lintegral_testFunction_sq_eq (volume : Measure ℝ³) 0 hR
+    (∫⁻ x : ℝ³, ‖testFunction (1 / 2) R x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (-2 : ℝ))) /
+      (∫⁻ x : ℝ³, ‖fderiv ℝ (testFunction (1 / 2) R) x‖ₑ ^ (2 : ℝ)) =
+      ENNReal.ofReal (4 * R ^ 2 / (R ^ 2 + 12)) := by
+  have h := lintegral_testFunction_sq_div_eq (volume : Measure ℝ³) 0 hR
   norm_num at h ⊢
   exact h
 
 /-- For `n = 3`, `s = 0` and `R = 10` the quotient is `25 / 7`. -/
 example :
-    ∫⁻ x : ℝ³, ‖testFunction (1 / 2) 10 x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (-2 : ℝ)) =
-      ENNReal.ofReal (25 / 7) * ∫⁻ x : ℝ³, ‖fderiv ℝ (testFunction (1 / 2) 10) x‖ₑ ^ (2 : ℝ) := by
+    (∫⁻ x : ℝ³, ‖testFunction (1 / 2) 10 x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (-2 : ℝ))) /
+      (∫⁻ x : ℝ³, ‖fderiv ℝ (testFunction (1 / 2) 10) x‖ₑ ^ (2 : ℝ)) =
+      ENNReal.ofReal (25 / 7) := by
   rw [lintegral_testFunction_sq_div_norm_sq (by norm_num)]
   norm_num
 
@@ -229,14 +256,14 @@ example : Tendsto (fun R : ℝ ↦ 4 * R ^ 2 / (R ^ 2 + 12)) atTop (𝓝 4) := b
 
 /-- For `n = 3` and the critical weight `s = -1` the quotient is `R² / 3`. -/
 example (hR : 0 < R) :
-    ∫⁻ x : ℝ³, ‖testFunction 0 R x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (-3 : ℝ)) =
-      ENNReal.ofReal (R ^ 2 / 3) *
-        ∫⁻ x : ℝ³, ‖fderiv ℝ (testFunction 0 R) x‖ₑ ^ (2 : ℝ) *
-          ENNReal.ofReal (‖x‖ ^ (-1 : ℝ)) := by
-  have h := lintegral_testFunction_sq_eq (volume : Measure ℝ³) (-1) hR
+    (∫⁻ x : ℝ³, ‖testFunction 0 R x‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ (-3 : ℝ))) /
+      (∫⁻ x : ℝ³, ‖fderiv ℝ (testFunction 0 R) x‖ₑ ^ (2 : ℝ) *
+        ENNReal.ofReal (‖x‖ ^ (-1 : ℝ))) =
+      ENNReal.ofReal (R ^ 2 / 3) := by
+  have h := lintegral_testFunction_sq_div_eq (volume : Measure ℝ³) (-1) hR
   norm_num at h ⊢
   rw [h]
-  congr 2
+  congr 1
   ring
 
 end Space

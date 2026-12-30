@@ -24,20 +24,22 @@ integral of the `p`-th power of the radial function `‖x‖ ^ (-a) g(log ‖x�
 dimension. This evaluates both sides of the inequalities of Hardy and Rellich on the functions
 showing that the constants are best possible.
 
-On an inner product space the derivative of `‖x‖ ^ (-a) φ(log ‖x‖)` has norm
-`‖x‖ ^ (-a - 1) |φ' - a φ|(log ‖x‖)`, so its weighted integrals reduce in the same way. For `p = 2`
-the cross term of `(φ' - a φ)²` integrates to zero, and the weighted Dirichlet energy is
-`n μ(B(0, 1)) (∫ φ'² + a² ∫ φ²)`. So in Hardy's inequality with exponent two, the difference of the
-two sides at such a function is a multiple of `∫ φ'²`.
+On an inner product space and for differentiable `φ`, the derivative of `‖x‖ ^ (-a) φ(log ‖x‖)` at
+`x ≠ 0` has norm `‖x‖ ^ (-a - 1) |φ' - a φ|(log ‖x‖)`, so its weighted integrals reduce in the same
+way. If `p = 2` and both `φ` and `φ'` are square integrable, then the cross term of `(φ' - a φ)²`
+integrates to zero, and the weighted Dirichlet energy is `n μ(B(0, 1)) (∫ φ'² + a² ∫ φ²)`. So in
+Hardy's inequality with exponent two, the difference of the two sides at such a function is a
+multiple of `∫ φ'²`.
 
 ## Main results
 
 * `TauCeti.lintegral_radialLogProfile_norm_rpow_mul`: the integral is `n μ(B(0, 1)) ∫ |g|^p`.
-* `TauCeti.lintegral_fderiv_radialLogProfile_norm_rpow_mul`: the integral for the derivative is
-  `n μ(B(0, 1)) ∫ |φ' - a φ|^p`.
+* `TauCeti.lintegral_fderiv_radialLogProfile_norm_rpow_mul`: for differentiable `φ`, the integral
+  for the derivative is `n μ(B(0, 1)) ∫ |φ' - a φ|^p`.
 * `TauCeti.lintegral_radialLogProfile_norm_sq_mul` and
   `TauCeti.lintegral_fderiv_radialLogProfile_norm_sq_mul`: the case `p = 2`, with real integrals on
-  the line.
+  the line, for square integrable `g`, respectively for differentiable `φ` with `φ` and `φ'` square
+  integrable.
 -/
 
 public section
@@ -53,7 +55,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- On a nontrivial normed space of dimension `n`, if `-a * p + w = -n`, then the integral of
 `|‖x‖ ^ (-a) g(log ‖x‖)|^p ‖x‖ ^ w` is `n μ(B(0, 1)) ∫ |g|^p`. -/
 theorem lintegral_radialLogProfile_norm_rpow_mul (μ : Measure E) [μ.IsAddHaarMeasure]
-    {g : ℝ → ℝ} (hg : Measurable g) {a p w : ℝ} (hw : -a * p + w = -(finrank ℝ E : ℝ)) :
+    {g : ℝ → ℝ} (hg : AEMeasurable g) {a p w : ℝ} (hw : -a * p + w = -(finrank ℝ E : ℝ)) :
     ∫⁻ x, ‖radialLogProfile a g ‖x‖‖ₑ ^ p * ENNReal.ofReal (‖x‖ ^ w) ∂μ =
       finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖g t‖ₑ ^ p := by
   rw [← lintegral_rpow_mul_comp_log_norm_rpow_mul μ hg.eNorm hw]
@@ -65,23 +67,22 @@ theorem lintegral_radialLogProfile_norm_rpow_mul (μ : Measure E) [μ.IsAddHaarM
 /-- On a nontrivial normed space of dimension `n`, if `-a * 2 + w = -n` and `g` is square
 integrable, then the integral of `(‖x‖ ^ (-a) g(log ‖x‖))² ‖x‖ ^ w` is `n μ(B(0, 1)) ∫ g²`. -/
 theorem lintegral_radialLogProfile_norm_sq_mul (μ : Measure E) [μ.IsAddHaarMeasure]
-    {g : ℝ → ℝ} (hg : Measurable g) (hg2 : MemLp g 2) {a w : ℝ}
-    (hw : -a * 2 + w = -(finrank ℝ E : ℝ)) :
+    {g : ℝ → ℝ} (hg : MemLp g 2) {a w : ℝ} (hw : -a * 2 + w = -(finrank ℝ E : ℝ)) :
     ∫⁻ x, ‖radialLogProfile a g ‖x‖‖ₑ ^ (2 : ℝ) * ENNReal.ofReal (‖x‖ ^ w) ∂μ =
       finrank ℝ E * μ (ball 0 1) * ENNReal.ofReal (∫ t, g t ^ 2) := by
   have h : Integrable fun t ↦ ‖g t‖ ^ 2 :=
-    (memLp_two_iff_integrable_sq_norm hg2.aestronglyMeasurable).1 hg2
-  simp_rw [lintegral_radialLogProfile_norm_rpow_mul μ hg hw, ENNReal.rpow_two,
-    h.lintegral_enorm_pow_eq_ofReal_integral, Real.norm_eq_abs, sq_abs]
+    (memLp_two_iff_integrable_sq_norm hg.aestronglyMeasurable).1 hg
+  simp_rw [lintegral_radialLogProfile_norm_rpow_mul μ hg.aestronglyMeasurable.aemeasurable hw,
+    ENNReal.rpow_two, h.lintegral_enorm_pow_eq_ofReal_integral, Real.norm_eq_abs, sq_abs]
 
 section InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
 
-/-- On a nontrivial real inner product space of dimension `n`, if `(-a - 1) * p + w = -n`, then the
-integral of the `p`-th power of the norm of the derivative of `‖x‖ ^ (-a) φ(log ‖x‖)` against
-`‖x‖ ^ w` is `n μ(B(0, 1)) ∫ |φ' - a φ|^p`. -/
+/-- On a nontrivial real inner product space of dimension `n`, if `(-a - 1) * p + w = -n` and `φ` is
+differentiable, then the integral of the `p`-th power of the norm of the derivative of
+`‖x‖ ^ (-a) φ(log ‖x‖)` against `‖x‖ ^ w` is `n μ(B(0, 1)) ∫ |φ' - a φ|^p`. -/
 theorem lintegral_fderiv_radialLogProfile_norm_rpow_mul (μ : Measure E) [μ.IsAddHaarMeasure]
     {φ : ℝ → ℝ} (hφ : Differentiable ℝ φ) {a p w : ℝ}
     (hw : (-a - 1) * p + w = -(finrank ℝ E : ℝ)) :
@@ -90,7 +91,7 @@ theorem lintegral_fderiv_radialLogProfile_norm_rpow_mul (μ : Measure E) [μ.IsA
       finrank ℝ E * μ (ball 0 1) * ∫⁻ t, ‖deriv φ t - a * φ t‖ₑ ^ p := by
   have hm : Measurable fun t ↦ ‖deriv φ t - a * φ t‖ₑ :=
     ((measurable_deriv φ).sub (hφ.continuous.measurable.const_mul a)).eNorm
-  rw [← lintegral_rpow_mul_comp_log_norm_rpow_mul μ hm hw]
+  rw [← lintegral_rpow_mul_comp_log_norm_rpow_mul μ hm.aemeasurable hw]
   refine lintegral_congr_ae ?_
   filter_upwards [μ.ae_ne 0] with x hx
   rw [← ofReal_norm (fderiv ℝ _ x), norm_fderiv_radialLogProfile_norm a (hφ _) hx,

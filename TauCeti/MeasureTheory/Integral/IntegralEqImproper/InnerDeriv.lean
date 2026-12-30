@@ -17,16 +17,18 @@ import TauCeti.MeasureTheory.Function.L2Space
 /-!
 # Orthogonality of a function on the line and its derivative
 
-Let `f : ℝ → F` be differentiable with values in a real inner product space, and suppose that `f`
-and `f'` are square integrable on the line. Then `2 ⟪f, f'⟫` is the integrable derivative of the
-integrable function `‖f‖²`, so its integral vanishes. Hence the `L²` norm of `f' - a f`, for a real
-number `a`, is given by Pythagoras' theorem. This is the energy of `f` for the first-order operators
+Let `f : ℝ → F` be differentiable and square integrable, with values in a real inner product space.
+If `⟪f, f'⟫` is integrable on the line, then `2 ⟪f, f'⟫` is the integrable derivative of the
+integrable function `‖f‖²`, so its integral vanishes. This applies when `f'` is also square
+integrable, and then the `L²` norm of `f' - a f`, for a real number `a`, is given by Pythagoras'
+theorem. This is the energy of `f` for the first-order operators
 with constant coefficients to which scale-invariant operators reduce in logarithmic coordinates.
 
 ## Main results
 
-* `MeasureTheory.integral_inner_deriv_self_eq_zero`: `∫ ⟪f, f'⟫ = 0`.
-* `MeasureTheory.integral_norm_deriv_sub_smul_sq`: `∫ ‖f' - a f‖² = ∫ ‖f'‖² + a² ∫ ‖f‖²`.
+* `MeasureTheory.integral_inner_deriv_self_eq_zero`: `∫ ⟪f, f'⟫ = 0` for `f` square integrable.
+* `MeasureTheory.integral_norm_deriv_sub_smul_sq`: `∫ ‖f' - a f‖² = ∫ ‖f'‖² + a² ∫ ‖f‖²` for `f`
+  and `f'` square integrable.
 -/
 
 public section
@@ -37,12 +39,16 @@ namespace MeasureTheory
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {f : ℝ → F}
 
-/-- A differentiable function on the line that is square integrable together with its derivative is
-orthogonal to its derivative: `∫ ⟪f, f'⟫ = 0`. -/
-theorem integral_inner_deriv_self_eq_zero (hd : Differentiable ℝ f) (hf : MemLp f 2)
-    (hf' : MemLp (deriv f) 2) : ∫ t, ⟪f t, deriv f t⟫ = 0 := by
+/-- A differentiable function on the line that is square integrable is orthogonal to its derivative:
+`∫ ⟪f, f'⟫ = 0`. The derivative need not be square integrable; if `⟪f, f'⟫` is not integrable, the
+statement holds because its Bochner integral is zero by convention. -/
+theorem integral_inner_deriv_self_eq_zero (hd : Differentiable ℝ f) (hf : MemLp f 2) :
+    ∫ t, ⟪f t, deriv f t⟫ = 0 := by
+  by_cases hi : Integrable fun t ↦ ⟪f t, deriv f t⟫
+  swap
+  · exact integral_undef hi
   have h := integral_eq_zero_of_hasDerivAt_of_integrable
-    (fun t ↦ (hd t).hasDerivAt.norm_sq) ((hf.integrable_inner hf').const_mul 2)
+    (fun t ↦ (hd t).hasDerivAt.norm_sq) (hi.const_mul 2)
     ((memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf)
   rwa [integral_const_mul, mul_eq_zero_iff_left two_ne_zero] at h
 
@@ -64,6 +70,6 @@ theorem integral_norm_deriv_sub_smul_sq (hd : Differentiable ℝ f) (hf : MemLp 
   simp_rw [h]
   rw [integral_sub (f := fun t ↦ ‖deriv f t‖ ^ 2 + a ^ 2 * ‖f t‖ ^ 2) (h2.add (h1.const_mul _))
     (h3.const_mul _), integral_add h2 (h1.const_mul _), integral_const_mul, integral_const_mul,
-    integral_inner_deriv_self_eq_zero hd hf hf', mul_zero, sub_zero]
+    integral_inner_deriv_self_eq_zero hd hf, mul_zero, sub_zero]
 
 end MeasureTheory
