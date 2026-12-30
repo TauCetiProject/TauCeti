@@ -98,10 +98,8 @@ nonzero `k`-algebra. Then the map from the conjugacy classes of `G(k) ⋊ W` to 
 injective. -/
 theorem conjClasses_map_mapValue_ofId_injective [Algebra.FiniteType k H] (A : Type*) [CommRing A]
     [Nontrivial A] [Algebra k A] :
-    Function.Injective (ConjClasses.map (mapValue σ (Algebra.ofId k A))) := by
-  refine ConjClasses.forall_isConj.mpr fun y ↦ ConjClasses.forall_isConj.mpr fun y' h ↦ ?_
-  rw [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj] at h
-  exact ConjClasses.mk_eq_mk_iff_isConj.mpr ((isConj_mapValue_ofId_iff A).mp h)
+    Function.Injective (ConjClasses.map (mapValue σ (Algebra.ofId k A))) :=
+  ConjClasses.map_injective_iff.mpr fun _ _ ↦ (isConj_mapValue_ofId_iff A).mp
 
 section FiniteForm
 

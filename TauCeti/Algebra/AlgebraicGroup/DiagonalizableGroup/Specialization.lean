@@ -314,6 +314,8 @@ theorem exists_surjective_kerOfSurjective_le_of_baseChange [IsAlgClosed k] [Nont
   let t := baseChangeCoordinateHopfAlgebraIso A k G
   have hψ := specialization_hom_surjective χ hφA
   refine ⟨specialization χ φA, hψ, ?_⟩
+  -- By definition, `specialization χ φA` is the composite of `e.inv`, the base change of `φA` along
+  -- the algebra structure given by `χ`, and `t.hom`.
   rw [← CommHopfAlgCat.map_baseChangeHopfIdeal_kerOfSurjective e t hφA hψ (by
     rw [specialization])]
   intro x hx

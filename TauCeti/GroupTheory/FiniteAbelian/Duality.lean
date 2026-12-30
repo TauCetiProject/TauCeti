@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.FiniteAbelian.Duality
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 import TauCeti.GroupTheory.ResiduallyFinite
 
 /-!
@@ -41,8 +42,8 @@ complete list of linear characters.
 
 * `TauCeti.card_monoidHom_eq_card_abelianization`: **the linear characters of a finite group are
   counted by its abelianization.**
-* `CommGroup.exists_apply_ne_one_and_orderOf_ne_zero`: for a finitely generated
-  commutative group and an algebraically closed field `M`, the characters of finite order invertible
+* `CommGroup.exists_natCast_orderOf_ne_zero_and_apply_ne_one`: for a finitely generated
+  commutative group and a separably closed field `M`, the characters of finite order invertible
   in `M` separate from `1` the elements `a ≠ 1` whose order, if finite, is invertible in `M`.
 * `CommGroup.card_monoidHom_le_ker`, `CommGroup.card_monoidHom_not_le_ker`: for a finite
   commutative group `G` and a subgroup `H`, the characters of `G` that are trivial on `H` are
@@ -86,11 +87,11 @@ theorem card_monoidHom_eq_card_abelianization (G M : Type*) [Group G] [Finite G]
 end TauCeti
 
 /-- **Characters of finite invertible order separate from `1` the elements whose order, if finite,
-is invertible.** Let `G` be a finitely generated commutative group, let `M` be an algebraically
+is invertible.** Let `G` be a finitely generated commutative group, let `M` be a separably
 closed field and let `a ≠ 1`. If the order of `a` is finite, assume that it is invertible in `M`.
 Then there is a homomorphism `φ : G →* Mˣ` of finite order invertible in `M` such that `φ a ≠ 1`. -/
-theorem CommGroup.exists_apply_ne_one_and_orderOf_ne_zero {G : Type*} [CommGroup G] [IsMulFG G]
-    (M : Type*) [Field M] [IsAlgClosed M] {a : G} (ha : a ≠ 1)
+theorem CommGroup.exists_natCast_orderOf_ne_zero_and_apply_ne_one {G : Type*} [CommGroup G] [IsMulFG G]
+    (M : Type*) [Field M] [IsSepClosed M] {a : G} (ha : a ≠ 1)
     (hM : orderOf a ≠ 0 → (orderOf a : M) ≠ 0) :
     ∃ φ : G →* Mˣ, (orderOf φ : M) ≠ 0 ∧ φ a ≠ 1 := by
   -- Choose a prime `q ≠ 0` in `M` that divides the order of `a`.
@@ -105,10 +106,8 @@ theorem CommGroup.exists_apply_ne_one_and_orderOf_ne_zero {G : Type*} [CommGroup
   obtain ⟨n, hn⟩ := exists_notMem_range_powMonoidHom hq.ne_one hqa
   let N := (powMonoidHom (q ^ n) : G →* G).range
   have : N.FiniteIndex := Subgroup.finiteIndex_range_powMonoidHom_of_fg G (pow_ne_zero n hq.ne_zero)
-  have hexp (b : G ⧸ N) : b ^ q ^ n = 1 := by
-    obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective b
-    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
-    exact ⟨b, powMonoidHom_apply _ b⟩
+  have hexp (b : G ⧸ N) : b ^ q ^ n = 1 :=
+    QuotientGroup.pow_eq_one_quotient_range_powMonoidHom (q ^ n) b
   have hne {m : ℕ} (hm : m ∣ q ^ n) : (m : M) ≠ 0 :=
     ne_zero_of_dvd_ne_zero (by simpa using pow_ne_zero n hqM) (Nat.cast_dvd_cast hm)
   have : NeZero (Monoid.exponent (G ⧸ N) : M) :=

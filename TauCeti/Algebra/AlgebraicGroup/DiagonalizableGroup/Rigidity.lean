@@ -42,9 +42,9 @@ statements about `K`-points here are weaker than the ones about homomorphisms of
 * `TauCeti.DiagonalizableGroup.exists_forall_mul_pointsHomOfBaseChange_mul_inv_eq`: the members of
   a family of homomorphisms `D(X) → G` with a connected base are conjugate.
 * `TauCeti.DiagonalizableGroup.exists_forall_mul_mapDomain_mul_inv_eq`: a homomorphism `D(X) → G`
-  over `K` is conjugate to one over `k`.
+  over `K` is conjugate on `K`-points to one over `k`.
 * `TauCeti.DiagonalizableGroup.exists_surjective_forall_mul_mapDomain_mul_inv_eq`: a diagonalizable
-  closed subgroup over `K` is conjugate to one over `k`.
+  closed subgroup over `K` is conjugate on `K`-points to one over `k`.
 
 ## References
 
@@ -103,7 +103,7 @@ private theorem forall_mul_pointsHomOfBaseChange_mul_inv_eq [IsMulFG X]
       (pointsHomOfBaseChange ν t z).ofConv h := by
     simp only [a, map_sub, hof, map_mul, map_inv, hgi, hs]
   rw [← sub_eq_zero, ← ha]
-  refine MonoidAlgebra.lift_eq_zero_of_forall_orderOf_ne_zero (k := k) (fun χ hχ ↦ ?_) _
+  refine MonoidAlgebra.lift_eq_zero_of_forall_natCast_orderOf_ne_zero (k := k) (fun χ hχ ↦ ?_) _
   have h0 := ha (AlgHom.mapValue (Algebra.ofId k K) (toConv (point χ)))
   have hχ' : (orderOf (toConv (point χ) : WithConv (MonoidAlgebra k X →ₐ[k] k)) : k) ≠ 0 := by
     rwa [← pointsMulEquiv_symm_apply, MulEquiv.orderOf_eq (pointsMulEquiv (R := k) (A := k)).symm χ]
@@ -161,12 +161,12 @@ theorem exists_forall_mul_pointsHomOfBaseChange_mul_inv_eq [Algebra.FiniteType k
   refine ⟨b.symm g, forall_mul_pointsHomOfBaseChange_mul_inv_eq ν s t _ fun z hz ↦ ?_⟩
   exact b.injective (by simpa only [map_mul, map_inv, b.apply_symm_apply] using hg ⟨z, hz⟩)
 
-/-- **Homomorphisms from a diagonalizable group are conjugate to homomorphisms over the smaller
-field.** Let `K` be an algebraically closed extension of an algebraically closed field `k`, let `G`
-be an affine group of finite type over `k`, and let `X` be a finitely generated commutative group.
-For each homomorphism `D(X)_K → G_K` over `K` there are a homomorphism `D(X) → G` over `k` and an
-element of `G(K)` that conjugates the second homomorphism `D(X)(K) → G(K)` to the first. If the
-homomorphism over `K` is a closed embedding, then so is the one over `k`. -/
+/-- **Homomorphisms from a diagonalizable group are conjugate on points to homomorphisms over the
+smaller field.** Let `K` be an algebraically closed extension of an algebraically closed field `k`,
+let `G` be an affine group of finite type over `k`, and let `X` be a finitely generated commutative
+group. For each homomorphism `D(X)_K → G_K` over `K` there are a homomorphism `D(X) → G` over `k`
+and an element of `G(K)` that conjugates the second homomorphism `D(X)(K) → G(K)` to the first. If
+the homomorphism over `K` is a closed embedding, then so is the one over `k`. -/
 theorem exists_forall_mul_mapDomain_mul_inv_eq [IsAlgClosed K] {X : Type u} [CommGroup X]
     [IsMulFG X] [Algebra.FiniteType k H] (φ : K ⊗[k] H →ₐc[K] MonoidAlgebra K X) :
     ∃ (ψ : H →ₐc[k] MonoidAlgebra k X) (g : WithConv (H →ₐ[k] K)),
@@ -185,20 +185,28 @@ theorem exists_forall_mul_mapDomain_mul_inv_eq [IsAlgClosed K] {X : Type u} [Com
   obtain ⟨g, hg⟩ := exists_forall_mul_pointsHomOfBaseChange_mul_inv_eq φA.hom
     ((Algebra.ofId k K).comp s) A.val
   refine ⟨ψ, g, fun hφ ↦ specialization_hom_surjective s (hφA hφ), fun z ↦ ?_⟩
-  rw [pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom φA.hom φ A.val, AlgHom.id_comp, ← hg,
-    ← pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom φA.hom (ψ.monoidAlgebraBaseChange k) s,
-    pointsHomOfBaseChange_monoidAlgebraBaseChange]
-  · intro h
-    rw [BialgHom.monoidAlgebraBaseChange_tmul, one_smul, specialization_hom_apply,
-      Algebra.ofId_self, MonoidAlgebra.mapAlgHom_id, AlgHom.id_apply]
-  · intro h
+  -- The coefficients of `φ` and of `ψ` are the images of those of `φA` in `K` and in `k`.
+  have hφ' (h : H) : φ (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom X A.val (φA.hom (1 ⊗ₜ h)) := by
     have hval : IsScalarTower.toAlgHom k A K = A.val := AlgHom.ext A.algebraMap_apply
-    rw [← hval, ← baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul, hΦ,
-      _root_.CommHopfAlgCat.hom_ofHom]
+    have h' := baseChangeTowerIso_inv_comp_baseChangeMap_comp_hom_one_tmul (K := K) φA h
+    rwa [hΦ, hval, _root_.CommHopfAlgCat.hom_ofHom] at h'
+  have hψ (h : H) : ψ.monoidAlgebraBaseChange k (1 ⊗ₜ h) =
+      MonoidAlgebra.mapAlgHom X s (φA.hom (1 ⊗ₜ h)) := by
+    rw [BialgHom.monoidAlgebraBaseChange_tmul, one_smul, Algebra.ofId_self,
+      MonoidAlgebra.mapAlgHom_id, AlgHom.id_apply]
+    exact specialization_hom_apply s φA h
+  rw [pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom _ _ _ hφ', AlgHom.id_comp, ← hg,
+    ← pointsHomOfBaseChange_eq_of_forall_eq_mapAlgHom _ _ _ hψ,
+    pointsHomOfBaseChange_monoidAlgebraBaseChange]
 
-/-- **Diagonalizable subgroups are conjugate to subgroups over the smaller field.** This is the case
-of a closed embedding in `exists_forall_mul_mapDomain_mul_inv_eq`. The character group `X` is then
-finitely generated, because `G` is of finite type. -/
+/-- **Diagonalizable subgroups are conjugate on points to subgroups over the smaller field.** Let `K`
+be an algebraically closed extension of an algebraically closed field `k`, and let `G` be an affine
+group of finite type over `k`. For each closed embedding `D(X)_K → G_K` there are a closed embedding
+`D(X) → G` over `k` and an element of `G(K)` that conjugates the second homomorphism
+`D(X)(K) → G(K)` to the first. If `X` has torsion of order the characteristic of `k`, this is weaker
+than conjugacy of the two subgroup schemes. This is a case of
+`exists_forall_mul_mapDomain_mul_inv_eq`: the group `X` is finitely generated, because `G` is of
+finite type. -/
 theorem exists_surjective_forall_mul_mapDomain_mul_inv_eq [IsAlgClosed K] {X : Type u}
     [CommGroup X] [Algebra.FiniteType k H] (φ : K ⊗[k] H →ₐc[K] MonoidAlgebra K X)
     (hφ : Function.Surjective φ) :

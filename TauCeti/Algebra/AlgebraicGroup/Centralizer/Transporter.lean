@@ -359,9 +359,7 @@ injective. -/
 theorem conjClasses_map_mapValue_ofId_injective {K : Type u} {H : Type v} [Field K] [IsAlgClosed K]
     [CommRing H] [_root_.HopfAlgebra K H] [Algebra.FiniteType K H] (A : Type w) [CommRing A]
     [Nontrivial A] [Algebra K A] :
-    Function.Injective (ConjClasses.map (AlgHom.mapValue (H := H) (Algebra.ofId K A))) := by
-  refine ConjClasses.forall_isConj.mpr fun g ↦ ConjClasses.forall_isConj.mpr fun g' h ↦ ?_
-  rw [ConjClasses.map_mk, ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj] at h
-  exact ConjClasses.mk_eq_mk_iff_isConj.mpr ((isConj_mapValue_ofId_iff A).mp h)
+    Function.Injective (ConjClasses.map (AlgHom.mapValue (H := H) (Algebra.ofId K A))) :=
+  ConjClasses.map_injective_iff.mpr fun _ _ ↦ (isConj_mapValue_ofId_iff A).mp
 
 end TauCeti.HopfAlgebra

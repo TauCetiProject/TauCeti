@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
@@ -35,11 +35,11 @@ through `k[A ⧸ T]`. They then detect whether the image of an element there is 
 the classes modulo `T` of the elements of its support
 (`AddMonoidAlgebra.mapDomain_mk_eq_zero_iff_forall_lift_pairingChar`).
 
-Let `G` be a finitely generated commutative group and let `k` be an algebraically closed field. The
+Let `G` be a finitely generated commutative group and let `k` be a separably closed field. The
 characters `G →* kˣ` of finite order invertible in `k` are the torsion points of order invertible
 in `k` of the diagonalizable group with character group `G`. An element of `k[G]` that vanishes at
 all of them vanishes at each character
-(`MonoidAlgebra.lift_eq_zero_of_forall_orderOf_ne_zero`), so that these points are dense.
+(`MonoidAlgebra.lift_eq_zero_of_forall_natCast_orderOf_ne_zero`), so that these points are dense.
 -/
 
 public section
@@ -105,12 +105,12 @@ theorem MonoidAlgebra.eq_of_forall_algHom_apply_eq {R A G : Type*} [CommSemiring
     (Function.Injective.injOn fun g g' hg ↦ hG g g' (DFunLike.congr_fun hg)) fun _ ↦ h _
 
 /-- **The torsion points of a diagonalizable group are dense.** Let `G` be a finitely generated
-commutative group, `k` an algebraically closed field and `K` a domain over `k`. If an element of
+commutative group, `k` a separably closed field and `K` a domain over `k`. If an element of
 `K[G]` vanishes at each character `G →* kˣ` whose order is finite and invertible in `k`, then it
 vanishes at each character `G →* Kˣ`. The group `G` can have `p`-torsion for the characteristic `p`
 of `k`, and then the element is not always zero. -/
-theorem MonoidAlgebra.lift_eq_zero_of_forall_orderOf_ne_zero {k K G : Type*} [Field k]
-    [IsAlgClosed k] [CommRing K] [IsDomain K] [Algebra k K] [CommGroup G] [IsMulFG G]
+theorem MonoidAlgebra.lift_eq_zero_of_forall_natCast_orderOf_ne_zero {k K G : Type*} [Field k]
+    [IsSepClosed k] [CommRing K] [IsDomain K] [Algebra k K] [CommGroup G] [IsMulFG G]
     {a : MonoidAlgebra K G}
     (h : ∀ χ : G →* kˣ, (orderOf χ : k) ≠ 0 →
       MonoidAlgebra.lift K K G (((algebraMap k K : k →* K).comp (Units.coeHom k)).comp χ) a = 0)
@@ -123,7 +123,7 @@ theorem MonoidAlgebra.lift_eq_zero_of_forall_orderOf_ne_zero {k K G : Type*} [Fi
   let P : G →* T →* kˣ := T.subtype.flip
   have hz : P.ker ≤ z.ker := fun x hx ↦ by
     by_contra hzx
-    obtain ⟨φ, hφ, hφx⟩ := CommGroup.exists_apply_ne_one_and_orderOf_ne_zero k
+    obtain ⟨φ, hφ, hφx⟩ := CommGroup.exists_natCast_orderOf_ne_zero_and_apply_ne_one k
       (a := z.rangeRestrict x) (fun h ↦ hzx (congrArg Subtype.val h)) fun h0 h0' ↦ by
         -- The order of `z x` is the order of a root of unity in `K`, so it is nonzero in `K`.
         have : NeZero (orderOf (z x)) := ⟨by simpa [← Subgroup.orderOf_coe] using h0⟩
