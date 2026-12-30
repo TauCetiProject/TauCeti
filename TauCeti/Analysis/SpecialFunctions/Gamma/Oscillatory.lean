@@ -168,9 +168,11 @@ theorem tendsto_integral_cpow_mul_cos {z : ℂ} (h₀ : 0 < z.re) (h₁ : z.re <
   filter_upwards [eventually_ge_atTop 0] with R hR
   have hint := intervalIntegral.intervalIntegrable_cpow' (a := 0) (b := R)
     (r := z - 1) (by simpa using h₀)
-  rw [intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi h₁ hR (g := Real.cos)
-    (hint.mul_continuousOn (continuous_ofReal.comp Real.continuous_cos).continuousOn).1]
-  simp_rw [Real.integral_exp_neg_mul_mul_cos]
+  simpa only [smul_eq_mul, real_smul, ← ofReal_mul, intervalIntegral.integral_ofReal,
+    Real.integral_exp_neg_mul_mul_cos] using
+    (intervalIntegral_cpow_smul_eq_inv_Gamma_smul_integral_Ioi h₁ hR
+      (g := fun t ↦ (Real.cos t : ℂ))
+      (hint.mul_continuousOn (continuous_ofReal.comp Real.continuous_cos).continuousOn).1).symm
 
 /-- **Euler's sine integral** (DLMF 5.9.7): for `-1 < Re z < 1`,
 `∫₀^R t^(z-1) sin t dt → π / (2 Γ(1 - z) cos(π z / 2))` as `R → ∞`. For `z ≠ 0` the limit is
@@ -207,8 +209,10 @@ theorem tendsto_integral_cpow_mul_sin {z : ℂ} (h₀ : -1 < z.re) (h₁ : z.re 
         (by simpa [abs_of_pos ht.1] using Real.abs_sin_le_abs (x := t))
         (Real.rpow_nonneg ht.1.le _)
       _ = _ := by rw [Real.rpow_sub_one ht.1.ne', div_mul_cancel₀ _ ht.1.ne']
-  rw [intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi h₁ hR hint]
-  simp_rw [Real.integral_exp_neg_mul_mul_sin]
+  simpa only [smul_eq_mul, real_smul, ← ofReal_mul, intervalIntegral.integral_ofReal,
+    Real.integral_exp_neg_mul_mul_sin] using
+    (intervalIntegral_cpow_smul_eq_inv_Gamma_smul_integral_Ioi h₁ hR
+      (g := fun t ↦ (Real.sin t : ℂ)) hint).symm
 
 /-- **The generalized Fresnel integrals** (DLMF 5.9.8–5.9.9): for `n ≥ 2`,
 `∫₀^R cos(tⁿ) dt → Γ(1 + 1/n) cos(π / (2n))` and `∫₀^R sin(tⁿ) dt → Γ(1 + 1/n) sin(π / (2n))` as

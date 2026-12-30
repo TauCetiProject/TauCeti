@@ -34,7 +34,7 @@ adapts B. Braams's `integral_rpow_mul_eq` from `lean-DLMF`,
 
 ## Main results
 
-* `Complex.intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi`: the finite-interval exchange.
+* `Complex.intervalIntegral_cpow_smul_eq_inv_Gamma_smul_integral_Ioi`: the finite-interval exchange.
 * `Complex.integrable_cpow_mul_exp_neg_mul_smul_prod`: the joint integrand of the Gamma-mixture
   representation is integrable on the product of two half-lines.
 * `Complex.integral_Ioi_cpow_neg_smul`: the exchange identity displayed above.
@@ -104,34 +104,31 @@ theorem integral_Ioi_cpow_neg_smul (hα : -1 < α.re)
       refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
       simp only [mul_smul, coe_smul, integral_smul]
 
-/-- For `Re z < 1`, `R ≥ 0` and `t^(z-1) g t` integrable on `(0, R]`, the Gamma mixture
+/-- For `Re z < 1`, `R ≥ 0` and `t^(z-1) • g t` integrable on `(0, R]`, the Gamma mixture
 `t^(z-1) = Γ(1 - z)⁻¹ ∫₀^∞ s^(-z) e^(-ts) ds` gives
-`∫₀^R t^(z-1) g t dt = Γ(1 - z)⁻¹ ∫₀^∞ s^(-z) ∫₀^R e^(-ts) g t dt ds`. -/
-theorem intervalIntegral_cpow_mul_eq_inv_Gamma_mul_integral_Ioi {z : ℂ} (hz : z.re < 1)
-    {R : ℝ} (hR : 0 ≤ R) {g : ℝ → ℝ}
-    (hint : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) * g t) (Ioc 0 R)) :
-    ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (z - 1) * g t = (Gamma (1 - z))⁻¹ *
-      ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ (-z) *
-        ((∫ t in (0 : ℝ)..R, Real.exp (-(t * s)) * g t : ℝ) : ℂ) := by
-  set G : ℝ → ℂ := (Ioc 0 R).indicator fun t ↦ (g t : ℂ)
+`∫₀^R t^(z-1) • g t dt = Γ(1 - z)⁻¹ • ∫₀^∞ s^(-z) • ∫₀^R e^(-ts) • g t dt ds`. -/
+theorem intervalIntegral_cpow_smul_eq_inv_Gamma_smul_integral_Ioi {z : ℂ} (hz : z.re < 1)
+    {R : ℝ} (hR : 0 ≤ R)
+    (hint : IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ (z - 1) • g t) (Ioc 0 R)) :
+    ∫ t in (0 : ℝ)..R, (t : ℂ) ^ (z - 1) • g t = (Gamma (1 - z))⁻¹ •
+      ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ (-z) •
+        ∫ t in (0 : ℝ)..R, Real.exp (-(t * s)) • g t := by
+  let G := (Ioc 0 R).indicator g
   have he : -(-z + 1) = z - 1 := by ring
   have hset : Ioi (0 : ℝ) ∩ Ioc 0 R = Ioc 0 R := inter_eq_right.2 Ioc_subset_Ioi_self
   have hG : (fun t : ℝ ↦ (t : ℂ) ^ (-(-z + 1)) • G t) =
-      (Ioc 0 R).indicator fun t ↦ (t : ℂ) ^ (z - 1) * g t := by
-    rw [← indicator_smul (Ioc 0 R) (fun t : ℝ ↦ (t : ℂ) ^ (-(-z + 1)))]
-    simp only [he, smul_eq_mul]
+      (Ioc 0 R).indicator fun t ↦ (t : ℂ) ^ (z - 1) • g t := by
+    rw [he, ← indicator_smul (Ioc 0 R) (fun t : ℝ ↦ (t : ℂ) ^ (z - 1))]
   have h := integral_Ioi_cpow_neg_smul (α := -z) (g := G) (by simpa using hz)
     (by rw [hG]; exact ((integrable_indicator_iff measurableSet_Ioc).2 hint).integrableOn)
-  rw [hG, setIntegral_indicator measurableSet_Ioc, hset, neg_add_eq_sub,
-    smul_eq_mul] at h
+  rw [hG, setIntegral_indicator measurableSet_Ioc, hset, neg_add_eq_sub] at h
   rw [intervalIntegral.integral_of_le hR, h]
   congr 1
   refine setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ ?_
   have hI : (fun x : ℝ ↦ Real.exp (-(x * s)) • G x) =
-      (Ioc 0 R).indicator fun x ↦ ((Real.exp (-(x * s)) * g x : ℝ) : ℂ) := by
+      (Ioc 0 R).indicator fun x ↦ Real.exp (-(x * s)) • g x := by
     rw [← indicator_smul (Ioc 0 R) (fun x ↦ Real.exp (-(x * s)))]
-    simp only [ofReal_mul, real_smul]
-  rw [smul_eq_mul, hI, setIntegral_indicator measurableSet_Ioc, hset,
-    intervalIntegral.integral_of_le hR, integral_complex_ofReal]
+  rw [hI, setIntegral_indicator measurableSet_Ioc, hset,
+    intervalIntegral.integral_of_le hR]
 
 end Complex
