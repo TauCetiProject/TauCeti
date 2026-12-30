@@ -222,8 +222,8 @@ instance BilinForm.isPerfPair_baseChange (B : LinearMap.BilinForm R M) [B.IsPerf
   infer_instance
 
 /-- If a symmetric bilinear form identifies a projective module with its dual, then its base change
-identifies the base change of the module with its dual. The module is then finitely generated, by
-`LinearMap.IsPerfPair.finite_right_of_projective`. -/
+identifies the base change of the module with its dual. The module need not be assumed finitely
+generated, by `LinearMap.IsPerfPair.finite_right_of_projective`. -/
 theorem BilinForm.IsSymm.bijective_baseChange [Projective R M] {B : LinearMap.BilinForm R M}
     (hs : B.IsSymm) (hB : Function.Bijective B) : Function.Bijective (B.baseChange S) := by
   have : B.IsPerfPair := ⟨hB, by rwa [← isSymm_iff_eq_flip.1 (BilinForm.isSymm_iff.1 hs)]⟩

@@ -18,7 +18,8 @@ Perfectly paired projective modules over a commutative semiring are finitely gen
 (`LinearMap.IsPerfPair.finite_left_of_projective` and
 `LinearMap.IsPerfPair.finite_right_of_projective`). In particular a projective module with a perfect
 bilinear form is finitely generated. It is not enough that one of the modules is projective: the
-free `ℤ`-module on a countably infinite set is perfectly paired with its dual, by a theorem of Specker.
+free `ℤ`-module on a countably infinite set is perfectly paired with its dual, by a theorem of
+Specker.
 
 Over a field, perfectly paired spaces are therefore finite-dimensional
 (`LinearMap.IsPerfPair.finiteDimensional_left` and `LinearMap.IsPerfPair.finiteDimensional_right`)
