@@ -46,9 +46,11 @@ theorem locallyNilpotentExp_toEnd_apply_lie {K L M : Type*} [CommRing K] [LieRin
     locallyNilpotentExp (LieModule.toEnd K L M x) hM ⁅y, m⁆ =
       ⁅expAd x hx y, locallyNilpotentExp (LieModule.toEnd K L M x) hM m⁆ := by
   rw [expAd_apply_eq_locallyNilpotentExp]
-  let : LieRing (Module.End K M) := LieRing.ofAssociativeRing
-  let B := LinearMap.toAddMonoidHom'.comp (LieModule.toEnd K L M).toLinearMap.toAddMonoidHom
-  exact B.locallyNilpotentExp_biadditive_of_leibniz (fun y m => (leibniz_lie x y m).trans
-    (add_comm _ _)) hx hM hM y m
+  have h := (LieRingModule.toEnd L M).locallyNilpotentExp_biadditive_of_leibniz
+    (by
+      intro z v
+      simp only [LieRingModule.toEnd_apply_apply, LieModule.toEnd_apply_apply, LieAlgebra.ad_apply]
+      exact (leibniz_lie x z v).trans (add_comm _ _)) hx hM hM y m
+  simpa only [LieRingModule.toEnd_apply_apply] using h
 
 end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.KacMoody.HighestWeight
 public import TauCeti.Algebra.Lie.KacMoody.Reflection
 import TauCeti.Algebra.Lie.InnerAutomorphism.LocallyNilpotent
 import TauCeti.Algebra.Lie.Sl2.Weyl.ExtremeVector
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Simple Weyl intertwiners on Kac–Moody modules
@@ -87,19 +88,15 @@ theorem simpleWeylIntertwiner_apply_of_highest (hii : A i i = 2) {m : M} {n : �
     simpleWeylIntertwiner he hf m =
       ((-1 : K) ^ n * (n.factorial : K)⁻¹) • (ρ (negativeGenerator R i) ^ n) m := by
   let : Module ℚ M := Module.compHom M (algebraMap ℚ K)
-  by_cases hi : cartanElement R (R.coroot i) = 0
-  · let : HasUniqueDiv (PresentedLieAlgebra R) := HasUniqueDiv.of_module_rat _
-    have t := isSl2TripleOrZero_generators (R := R) hii
-    have hE := t.e_eq_zero_iff.mpr hi
-    have hF := t.f_eq_zero_iff.mpr hi
-    rw [simpleWeylIntertwiner_apply]
+  let : HasUniqueDiv (PresentedLieAlgebra R) := HasUniqueDiv.of_module_rat _
+  rcases isSl2TripleOrZero_iff.mp (isSl2TripleOrZero_generators (R := R) hii) with ⟨hi, hE, hF⟩ | t
+  · rw [simpleWeylIntertwiner_apply]
     simp only [hE, hF, map_zero, locallyNilpotentExp_zero, LinearEquiv.refl_symm,
       LinearEquiv.refl_apply]
     rw [hi, zero_lie, ← Nat.cast_smul_eq_nsmul K, eq_comm, smul_eq_zero,
       Nat.cast_eq_zero] at hh
     rcases hh with rfl | rfl <;> simp
-  · have t := isSl2Triple_generators hii hi
-    have hf' : ∀ m : M, ∃ n : ℕ, (ρ (-negativeGenerator R i) ^ n) m = 0 := by
+  · have hf' : ∀ m : M, ∃ n : ℕ, (ρ (-negativeGenerator R i) ^ n) m = 0 := by
       simpa only [map_neg, neg_pow_apply_eq_zero_iff] using hf
     have h := t.locallyNilpotentExp_e_neg_f_e_apply_of_highest he hf' hh hm
     simp only [simpleWeylIntertwiner_apply, locallyNilpotentExp_symm]
@@ -112,22 +109,20 @@ variable (hdiag : ∀ i, A i i = 2)
 theorem map_simpleWeylIntertwiner_weightSpace (μ : Dual K H) :
     (weightSpace R M μ).map (simpleWeylIntertwiner he hf).toLinearMap =
       weightSpace R M (R.simpleReflection (CartanRealization.diag_map_intCast hdiag) i μ) := by
-  ext m
-  rw [Submodule.mem_map_equiv, mem_weightSpace_iff, mem_weightSpace_iff]
   let S := simpleWeylIntertwiner he hf
-  constructor
-  · intro hm x
-    have h := congrArg S
-      (hm (R.simpleCoreflection (CartanRealization.diag_map_intCast hdiag) i x))
-    simpa only [S, simpleWeylIntertwiner_apply_lie, weylAut_cartanElement R hdiag,
-      R.simpleCoreflection_simpleCoreflection, LinearEquiv.apply_symm_apply, map_smul,
-      R.simpleReflection_apply_apply] using h
-  · intro hm x
-    apply S.injective
-    simpa only [S, simpleWeylIntertwiner_apply_lie, weylAut_cartanElement R hdiag,
-      LinearEquiv.apply_symm_apply, map_smul, R.simpleReflection_apply_apply,
-      R.simpleCoreflection_simpleCoreflection] using
-      hm (R.simpleCoreflection (CartanRealization.diag_map_intCast hdiag) i x)
+  rw [← Submodule.map_comap_eq_of_surjective S.surjective
+    (weightSpace R M (R.simpleReflection (CartanRealization.diag_map_intCast hdiag) i μ))]
+  apply congrArg (Submodule.map S.toLinearMap)
+  rw [weightSpace_def, weightSpace_def, Submodule.comap_iInf]
+  refine (R.simpleCoreflection (CartanRealization.diag_map_intCast hdiag) i).toEquiv.iInf_congr
+    fun x ↦ ?_
+  simp only [LinearEquiv.coe_toEquiv, R.simpleReflection_apply_apply,
+    R.simpleCoreflection_simpleCoreflection]
+  symm
+  apply eigenspace_eq_comap_of_intertwine
+  intro m
+  simpa only [S, toEnd_apply_apply, weylAut_cartanElement R hdiag] using
+    simpleWeylIntertwiner_apply_lie he hf (cartanElement R x) m
 
 /-- A vector has weight `μ` exactly when its Weyl transform has weight `sᵢ μ`. -/
 @[simp]
