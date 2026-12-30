@@ -87,11 +87,9 @@ theorem smul_mem_iff (t : Kˣ) {L : fullLattices O K V} : t • L ∈ C.chain �
 /-- On the chain, the grade reverses the order of inclusion. -/
 @[simp]
 theorem grade_le_grade_iff {L M : fullLattices O K V} (hL : L ∈ C.chain) (hM : M ∈ C.chain) :
-    C.grade L ≤ C.grade M ↔ M ≤ L := by
-  refine ⟨fun h => ?_, C.strictAntiOn.antitoneOn hM hL⟩
-  by_contra hn
-  have hlt := lt_of_le_not_ge ((C.isChain.total hL hM).resolve_right hn) hn
-  exact (C.strictAntiOn hL hM hlt).not_ge h
+    C.grade L ≤ C.grade M ↔ M ≤ L :=
+  ⟨fun h => C.isChain.le_of_not_gt hL hM fun hlt => (C.strictAntiOn hL hM hlt).not_ge h,
+    C.strictAntiOn.antitoneOn hM hL⟩
 
 /-- On the chain, grades detect strict inclusion in reverse order. -/
 @[simp]
