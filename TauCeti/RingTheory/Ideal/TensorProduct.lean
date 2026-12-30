@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Kernel
@@ -18,6 +19,7 @@ import Mathlib.RingTheory.TensorProduct.DirectLimitFG
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Extended ideals and annihilators under scalar extension
@@ -46,7 +48,9 @@ submodule `I M` (`Ideal.tensorEquivSMulTop`): a bilinear map `B` on `I × M` giv
 with `a • x ↦ B a x`.
 
 Along a flat ring map `R → S` the base change `S ⊗[R] I` is the extended ideal `I S`
-(`Ideal.liftBaseChange_idealMap_bijective`), so the fibres of `I` and `I S` at a field-valued point
+(`Ideal.liftBaseChange_idealMap_bijective`); more generally, `I → I S` exhibits `I S` as the base
+change `S ⊗[R] I` if and only if `S ⊗[R] I → S ⊗[R] R` is injective
+(`Ideal.isBaseChange_idealMap_iff`), so the fibres of `I` and `I S` at a field-valued point
 of `S` have the same dimension (`Ideal.finrank_tensor_map_of_flat`). Without flatness, over a
 commutative `S`, the map `S ⊗[R] I → I S` is still surjective
 (`Ideal.liftBaseChange_idealMap_surjective`), hence bijective when `I` and `I S` are invertible
@@ -430,6 +434,14 @@ end Ideal
 namespace Ideal
 
 variable {R : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S] (I : Ideal R)
+
+/-- For an ideal `I` of `R` and a commutative `R`-algebra `S`, the map `I → I S` exhibits `I S`
+as the base change `S ⊗[R] I` if and only if `S ⊗[R] I → S ⊗[R] R` is injective. -/
+theorem isBaseChange_idealMap_iff :
+    IsBaseChange S (Algebra.idealMap S I) ↔ Function.Injective (I.subtype.lTensor S) := by
+  rw [IsBaseChange.restrict_iff_injective_and_injOn_and_eq_span
+    (f := Algebra.linearMap R S) fun _ ↦ rfl]
+  exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, (IsBaseChange.linearMap R S).liftBaseChange_injective.injOn, rfl⟩⟩
 
 /-- The map `S ⊗[R] I → I S` induced by `I → I S` is surjective. -/
 theorem liftBaseChange_idealMap_surjective :

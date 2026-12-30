@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.IsTensorProduct
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
+import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -93,16 +94,8 @@ flat over `R`), then `I / I² → (I S) / (I S)²` exhibits `(I S) / (I S)²` as
 `I / I²` to `S`. -/
 theorem isBaseChange_mapCotangent (hI : Function.Injective (I.subtype.lTensor S)) :
     IsBaseChange S
-      (I.mapCotangent (I.map (algebraMap R S)) (Algebra.ofId R S) le_comap_map) := by
-  have hbc : IsBaseChange S (Algebra.idealMap S I) := by
-    refine (IsBaseChange.restrict_iff_injective_and_injOn_and_eq_span
-      (f := (Algebra.ofId R S).toLinearMap) fun _ ↦ rfl).2 ⟨hI, ?_, rfl⟩
-    have he : (Algebra.ofId R S).toLinearMap.liftBaseChange S =
-        (TensorProduct.AlgebraTensorModule.rid R S S).toLinearMap := by
-      ext
-      simp
-    rw [he]
-    exact (TensorProduct.AlgebraTensorModule.rid R S S).injective.injOn
-  exact (Algebra.ofId R S).isBaseChange_mapCotangent (fun _ ↦ rfl) hbc
+      (I.mapCotangent (I.map (algebraMap R S)) (Algebra.ofId R S) le_comap_map) :=
+  (Algebra.ofId R S).isBaseChange_mapCotangent (fun _ ↦ rfl)
+    ((I.isBaseChange_idealMap_iff S).2 hI)
 
 end Ideal
