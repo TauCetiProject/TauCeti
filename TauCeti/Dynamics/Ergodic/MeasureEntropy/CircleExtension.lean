@@ -14,11 +14,11 @@ import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Dynamics.BirkhoffSum.SkewProduct
-import TauCeti.Dynamics.Ergodic.CircleExtension
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Congr
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.IncreasingSigmaAlgebras
+import TauCeti.Dynamics.Ergodic.SkewProduct
 import TauCeti.InformationTheory.PartitionEntropy.Finite
 import TauCeti.InformationTheory.PartitionEntropy.Mismatch
 import TauCeti.MeasureTheory.Measure.AddCircle
@@ -337,7 +337,8 @@ private theorem mul_partitionEntropyRate_circleExtension_le [IsProbabilityMeasur
       (countablePartitionEntropy ρ
           (mismatchLabel (iteratedPartitionLabel G ξ L) (approxItinerary T f a N L M)) +
         ENNReal.ofReal (Real.log (L * N + 1 : ℕ))) :=
-    (hfst.mul_partitionEntropyRate_le hG hT hξ (hc M) L).trans <| add_le_add le_rfl <|
+    (hfst.mul_partitionEntropyRate_le hG hT hξ (hc M)
+      (countablePartitionEntropy_ne_top _ _) L).trans <| add_le_add le_rfl <|
       (conditionalPartitionEntropy_le_countablePartitionEntropy_mismatchLabel_add hξL (hη M)
         ((hc M).comp measurable_fst)).trans
           (add_le_add le_rfl (conditionalPartitionEntropy_approxItinerary_le hT hf ha N L M))
@@ -456,7 +457,7 @@ theorem measureEntropy_circleExtension_prod {μ : Measure X} [IsZeroOrProbabilit
       (fun q : X × AddCircle p ↦ (T q.1, f q.1 + q.2)) = measureEntropy μ T := by
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
   · simp
-  rw [measureEntropy_circleExtension (measurePreserving_circleExtension hT hf),
+  rw [measureEntropy_circleExtension (measurePreserving_skewProduct hT hf),
     Measure.map_fst_prod, measure_univ, one_smul]
 
 end TauCeti

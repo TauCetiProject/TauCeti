@@ -8,14 +8,15 @@ module
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 public import TauCeti.Dynamics.Ergodic.SuspensionFlow.Carrier
 import TauCeti.Algebra.AddCircle.Fract
+import TauCeti.Dynamics.BirkhoffSum.AddCircle
 import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.BirkhoffSum.SkewProduct
-import TauCeti.Dynamics.Ergodic.CircleExtension
 import TauCeti.Dynamics.Ergodic.IsomorphicModNull
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.CircleExtension
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Factor
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Flow.Basic
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.InducedMap
+import TauCeti.Dynamics.Ergodic.SkewProduct
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
@@ -116,16 +117,6 @@ private def lowSection (h : IsSuspensionRoof T r) : Set (SuspensionSpace h) :=
 private theorem mem_lowSection_iff {q : SuspensionSpace h} :
     q ∈ lowSection h ↔ q.toProd.2 < 1 := Iff.rfl
 
-/-- The projection of `(x, s)` for `s ≥ 0`, together with the bounds which say that it is a point
-of the suspension space. -/
-private theorem exists_toProd_proj_eq_and_bounds (h : IsSuspensionRoof T r) (x : X) {s : ℝ}
-    (hs : 0 ≤ s) :
-    ∃ m : ℕ, (proj h (x, s)).toProd = (T^[m] x, s - birkhoffSum T r m x) ∧
-      0 ≤ s - birkhoffSum T r m x ∧ s - birkhoffSum T r m x < r (T^[m] x) := by
-  obtain ⟨m, hm⟩ := exists_toProd_proj_eq (h := h) (x := x) hs
-  exact ⟨m, hm, by simpa only [hm] using (proj h (x, s)).snd_nonneg,
-    by simpa only [hm] using (proj h (x, s)).snd_lt⟩
-
 private theorem iterate_one_vadd (k : ℕ) (q : SuspensionSpace h) :
     ((1 : ℝ) +ᵥ · : SuspensionSpace h → SuspensionSpace h)^[k] q =
       proj h (q.toProd.1, q.toProd.2 + k) := by
@@ -136,7 +127,7 @@ private theorem iterate_mem_lowSection_iff {q : SuspensionSpace h} {k : ℕ} :
       ∃ m, IsVisit T r q.toProd.1 q.toProd.2 m k := by
   rw [iterate_one_vadd]
   refine ⟨fun hk ↦ ?_, fun ⟨m, hv⟩ ↦ ?_⟩
-  · obtain ⟨m, hm, h₁, h₂⟩ := exists_toProd_proj_eq_and_bounds h q.toProd.1
+  · obtain ⟨m, hm, h₁, h₂⟩ := exists_toProd_proj_eq h q.toProd.1
       (add_nonneg q.snd_nonneg k.cast_nonneg)
     rw [mem_lowSection_iff, hm] at hk
     exact ⟨m, h₁, hk, h₂⟩
@@ -153,7 +144,7 @@ private theorem exists_pos_iterate_mem_lowSection (q : SuspensionSpace h) :
   have h₂ := Nat.ceil_lt_add_one hpos.le
   refine ⟨⌈r q.toProd.1 - q.toProd.2⌉₊, Nat.ceil_pos.2 hpos, ?_⟩
   set k := ⌈r q.toProd.1 - q.toProd.2⌉₊
-  obtain ⟨m, hm, -, hlt⟩ := exists_toProd_proj_eq_and_bounds h q.toProd.1
+  obtain ⟨m, hm, -, hlt⟩ := exists_toProd_proj_eq h q.toProd.1
     (add_nonneg q.snd_nonneg k.cast_nonneg)
   have hm0 : 1 ≤ m := by
     rw [Nat.one_le_iff_ne_zero]
@@ -176,24 +167,17 @@ private def circleExt (T : X ≃ᵐ X) (r : X → ℝ) (p : X × UnitAddCircle) 
 private def circleSection (r : X → ℝ) : Set (X × UnitAddCircle) :=
   {p | (AddCircle.equivIco 1 0 p.2 : ℝ) < r p.1}
 
-/-- `circleExt T r` as an explicit map, the form in which general results on circle extensions are
+/-- `circleExt T r` as an explicit map, the form in which general results on skew products are
 stated. -/
 private theorem circleExt_eq (T : X ≃ᵐ X) (r : X → ℝ) :
     circleExt T r = fun p ↦ (T p.1, ((-r p.1 : ℝ) : UnitAddCircle) + p.2) := rfl
-
-/-- Reduction modulo `1` commutes with Birkhoff sums. -/
-private theorem coe_birkhoffSum {α : Type*} (T : α → α) (g : α → ℝ) (m : ℕ) (x : α) :
-    ((birkhoffSum T g m x : ℝ) : UnitAddCircle) =
-      birkhoffSum T (fun x ↦ (g x : UnitAddCircle)) m x := by
-  have := map_birkhoffSum (QuotientAddGroup.mk' (AddSubgroup.zmultiples (1 : ℝ))) T g m x
-  simpa only [QuotientAddGroup.coe_mk', comp_def] using this
 
 private theorem iterate_circleExt (m : ℕ) (x : X) (s : ℝ) :
     (circleExt T r)^[m] (x, (s : UnitAddCircle)) =
       (T^[m] x, ((s - birkhoffSum T r m x : ℝ) : UnitAddCircle)) := by
   have hsum : birkhoffSum T (fun x ↦ ((-r x : ℝ) : UnitAddCircle)) m x =
       ((-birkhoffSum T r m x : ℝ) : UnitAddCircle) := by
-    simp only [← birkhoffSum_neg_apply, coe_birkhoffSum, Pi.neg_apply]
+    simp only [← birkhoffSum_neg_apply, AddCircle.coe_birkhoffSum, Pi.neg_apply]
   rw [circleExt_eq, iterate_skewProduct T fun x ↦ ((-r x : ℝ) : UnitAddCircle), hsum,
     ← AddCircle.coe_add, neg_add_eq_sub]
 
@@ -230,7 +214,7 @@ private theorem exists_iterate_mem_circleSection (h : IsSuspensionRoof T r)
     (p : X × UnitAddCircle) : ∃ m, (circleExt T r)^[m] p ∈ circleSection r := by
   obtain ⟨x, z⟩ := p
   obtain ⟨s, hs, rfl⟩ := AddCircle.eq_coe_Ico z
-  obtain ⟨m, -, h₁, h₂⟩ := exists_toProd_proj_eq_and_bounds h x hs.1
+  obtain ⟨m, -, h₁, h₂⟩ := exists_toProd_proj_eq h x hs.1
   have hS := birkhoffSum_nonneg (T := T) (fun y ↦ (h.pos y).le) m x
   exact ⟨m, (iterate_circleExt_mem_iff h hs.2).2 ⟨0, by simpa using h₁,
     by simp only [Nat.cast_zero, add_zero]; linarith [hs.2], by simpa using h₂⟩⟩
@@ -362,17 +346,12 @@ private theorem suspensionProbability_lowSection [SFinite μ] (hr : Integrable r
       MeasurableSet.univ.nullMeasurableSet
   rw [suspensionProbability_eq hr, smul_apply, smul_eq_mul, hAB]
 
-private theorem ofReal_integral_ne_zero [NeZero μ] (h : IsSuspensionRoof T r)
-    (hr : Integrable r μ) : ENNReal.ofReal (∫ x, r x ∂μ) ≠ 0 := by
-  rw [← suspensionMeasure_univ_eq_ofReal_integral (h := h) hr]
-  exact suspensionMeasure_univ_ne_zero
-
 /-- The identification of the two sections preserves the normalised measures. -/
 private theorem measurePreserving_toCircle_cond [SFinite μ] [NeZero μ] (h : IsSuspensionRoof T r)
     (hr : Integrable r μ) :
     MeasurePreserving toCircle (suspensionProbability h μ)[|lowSection h]
       (μ.prod AddCircle.haarAddCircle)[|circleSection r] := by
-  have hc0 := ofReal_integral_ne_zero h hr
+  have hc0 := h.ofReal_integral_ne_zero hr
   have hcond : (suspensionProbability h μ)[|lowSection h] =
       (μ.prod AddCircle.haarAddCircle (circleSection r))⁻¹ •
         (suspensionMeasure h μ).restrict (lowSection h) := by
@@ -400,7 +379,7 @@ private theorem measureEntropy_inducedMap_lowSection [IsProbabilityMeasure μ]
   have hG : MeasurePreserving (circleExt T r) (μ.prod AddCircle.haarAddCircle)
       (μ.prod AddCircle.haarAddCircle) :=
     circleExt_eq T r ▸
-      measurePreserving_circleExtension hT (AddCircle.measurable_mk'.comp h.measurable.neg)
+      measurePreserving_skewProduct hT (AddCircle.measurable_mk'.comp h.measurable.neg)
   have hUB := measurePreserving_inducedMap_smul hG hB
   have hj := measurePreserving_toCircle_cond h hr
   have hAae := ae_cond_mem (μ := suspensionProbability h μ) hA
@@ -445,7 +424,7 @@ theorem measureEntropy_one_vadd_suspensionProbability [IsProbabilityMeasure μ]
   have hf : Measurable fun x ↦ ((-r x : ℝ) : UnitAddCircle) :=
     AddCircle.measurable_mk'.comp h.measurable.neg
   have hG : MeasurePreserving (circleExt T r) ν ν :=
-    circleExt_eq T r ▸ measurePreserving_circleExtension hT hf
+    circleExt_eq T r ▸ measurePreserving_skewProduct hT hf
   have hGT : measureEntropy ν (circleExt T r) = measureEntropy μ T :=
     circleExt_eq T r ▸ measureEntropy_circleExtension_prod hT hf
   -- Abramov's formula for induced maps, on both sides.

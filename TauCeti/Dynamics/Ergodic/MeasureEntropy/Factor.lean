@@ -27,7 +27,8 @@ they have the same entropy.
 * `TauCeti.IsFactorMap.measureEntropy_le`: a factor has at most the entropy of the extension,
   `h_ν(S) ≤ h_μ(T)`.
 * `TauCeti.IsFactorMap.mul_partitionEntropyRate_le`: `n * h_μ(T, a)` is at most `n * h_ν(S)` plus
-  the conditional entropy of the length-`n` itinerary of `a` given a finite label of the factor.
+  the conditional entropy of the length-`n` itinerary of `a` given a countable label of finite
+  entropy of the factor.
 * `TauCeti.IsIsomorphicModNull.measureEntropy_eq`: the measure entropy is invariant under
   isomorphism mod 0; in particular (`TauCeti.measureEntropy_eq_of_measurableEquiv`) under
   conjugacy by a measure-preserving measurable equivalence.
@@ -95,14 +96,14 @@ theorem IsFactorMap.measureEntropy_le (h : IsFactorMap π T S μ ν)
   rwa [countablePartitionEntropy_comp_of_measurePreserving hπ ha]
 
 /-- **Entropy rates over a factor.** Let `π` be a factor map from the measure-preserving map `T` of
-`(X, μ)` to `S` on `(Y, ν)`. For a measurable countable label `a` of `X` and a measurable finite
-label `c` of `Y`, `n * h_μ(T, a)` is at most `n * h_ν(S)` plus the conditional entropy of the
-length-`n` itinerary of `a` given `c ∘ π`. -/
+`(X, μ)` to `S` on `(Y, ν)`. For a measurable countable label `a` of `X` and a measurable countable
+label `c` of `Y` of finite entropy, `n * h_μ(T, a)` is at most `n * h_ν(S)` plus the conditional
+entropy of the length-`n` itinerary of `a` given `c ∘ π`. -/
 theorem IsFactorMap.mul_partitionEntropyRate_le [IsZeroOrProbabilityMeasure μ]
     (h : IsFactorMap π T S μ ν) (hT : MeasurePreserving T μ μ) (hS : Measurable S)
-    [Countable ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] {κ : Type*} [Finite κ]
+    [Countable ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] {κ : Type*} [Countable κ]
     [MeasurableSpace κ] [MeasurableSingletonClass κ] {a : X → ι} (ha : Measurable a) {c : Y → κ}
-    (hc : Measurable c) (n : ℕ) :
+    (hc : Measurable c) (hfin : countablePartitionEntropy ν c ≠ ∞) (n : ℕ) :
     n * partitionEntropyRate μ T a ≤ n * measureEntropy ν S +
       conditionalPartitionEntropy μ (iteratedPartitionLabel T a n) (c ∘ π) := by
   have : IsZeroOrProbabilityMeasure ν := h.measurePreserving.map_eq ▸ inferInstance
@@ -114,7 +115,7 @@ theorem IsFactorMap.mul_partitionEntropyRate_le [IsZeroOrProbabilityMeasure μ]
     (measurable_iteratedPartitionLabel hT.measurable ha n)
     (hc.comp h.measurePreserving.measurable)).trans (add_le_add_left ?_ _)
   rw [hn.partitionEntropyRate_comp (hT.iterate n).quasiMeasurePreserving (hS.iterate n) hc]
-  exact partitionEntropyRate_le_measureEntropy_of_finite _ hc
+  exact partitionEntropyRate_le_measureEntropy_of_countable _ hc hfin
 
 /-- **Isomorphism invariance.** Systems that are isomorphic mod 0 have the same measure entropy,
 for measure-preserving `T` and measurable `S`. -/

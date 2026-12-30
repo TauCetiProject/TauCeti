@@ -46,7 +46,7 @@ that is positive only almost everywhere, one restricts first to an invariant con
 * `TauCeti.isSuspensionRoof_of_le`: a measurable roof bounded below by a positive constant
   satisfies the hypotheses at every point.
 * `TauCeti.SuspensionSpace.exists_toProd_proj_eq`: for `s ≥ 0` the projection of `(x, s)` is
-  `(T^m x, s - S_m r x)` for a natural number `m`.
+  `(T^m x, s - S_m r x)` for a natural number `m`, and this point is under the roof.
 * `TauCeti.SuspensionSpace.instMeasurableVAdd₂`: the flow is jointly measurable.
 * `TauCeti.SuspensionSpace.isLeast_return_base` and `TauCeti.SuspensionSpace.roof_vadd_base`: the
   base is a cross-section, whose first return time is `r` and whose first return map is `T`. The
@@ -243,14 +243,18 @@ theorem proj_eq_mk {x : X} {s : ℝ} {n : ℤ}
   apply toProd_injective
   rw [toProd_proj, hn, toProd_mk]
 
+variable (h) in
 /-- The projection of a point `(x, s)` with `s ≥ 0` is `(T^m x, s - S_m r x)` for some natural
-number `m`. -/
-theorem exists_toProd_proj_eq {x : X} {s : ℝ} (hs : 0 ≤ s) :
-    ∃ m : ℕ, (proj h (x, s)).toProd = (T^[m] x, s - birkhoffSum T r m x) := by
+number `m`. The bounds, which say that this point is under the roof, characterise `m`. -/
+theorem exists_toProd_proj_eq (x : X) {s : ℝ} (hs : 0 ≤ s) :
+    ∃ m : ℕ, (proj h (x, s)).toProd = (T^[m] x, s - birkhoffSum T r m x) ∧
+      0 ≤ s - birkhoffSum T r m x ∧ s - birkhoffSum T r m x < r (T^[m] x) := by
   obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (h.crossings_nonneg (p := (x, s)) hs)
-  refine ⟨m, ?_⟩
-  rw [toProd_proj, hm, birkhoffSumInt_natCast_apply, T.toEquiv_zpow_natCast_apply,
-    MeasurableEquiv.coe_toEquiv]
+  have hproj : (proj h (x, s)).toProd = (T^[m] x, s - birkhoffSum T r m x) := by
+    rw [toProd_proj, hm, birkhoffSumInt_natCast_apply, T.toEquiv_zpow_natCast_apply,
+      MeasurableEquiv.coe_toEquiv]
+  exact ⟨m, hproj, by simpa only [hproj] using (proj h (x, s)).snd_nonneg,
+    by simpa only [hproj] using (proj h (x, s)).snd_lt⟩
 
 /-- The projection fixes the points under the roof. -/
 @[simp]
