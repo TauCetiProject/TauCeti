@@ -90,15 +90,19 @@ steps, if `T ≤ R₀ ≤ A` with `R₀` integrally closed and `f : R₀ →+* B
 * `Subring.exists_map_mem_of_isIntegral`: for `T ≤ R₀` with `R₀` integrally closed in `A` and
   `f : R₀ →+* B` carrying `T` into a subring `S` integrally closed in `B`, an element of `A`
   integral over `T` lies in `R₀` and is sent into `S`.
-* `Subring.integralClosure_adjoin_toSubring_le_iff`: for a subring `U` integrally closed in `K`
-  and a set `s : Set K`, `(integralClosure (Algebra.adjoin S s) K).toSubring ≤ U ↔ S ≤ U ∧ s ⊆ U`.
+* `Subring.integralClosure_adjoin_toSubring_le_iff`: for an `R`-algebra `A`, a subring `U`
+  integrally closed in `A` and a set `s : Set A`, the integral closure of `Algebra.adjoin R s` in
+  `A` lies in `U` if and only if `U` contains the image of `R` and `s`.
+* `TauCeti.isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero`: a commutative ring is
+  integrally closed if and only if cleared monic equations with nonzerodivisor denominators force
+  divisibility of the numerator.
+* `TauCeti.IsIntegrallyClosed.of_forall_dvd_of_algebraMap_dvd`: if `A` is integrally closed and
+  `algebraMap R A` preserves nonzerodivisors and reflects divisibility by them, then `R` is
+  integrally closed.
 * `Function.LeftInverse.isIntegrallyClosed_of_nonZeroDivisors_le` and
   `Function.LeftInverse.isIntegrallyClosed`: if `A` is integrally closed and `algebraMap R A` has
   an `R`-linear left inverse and preserves nonzerodivisors (in particular when `A` has no zero
   divisors), then `R` is integrally closed.
-* `TauCeti.isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero`: a commutative ring is
-  integrally closed if and only if cleared monic equations with nonzerodivisor denominators force
-  divisibility of the numerator.
 * `IsIntegrallyClosed.dvd_of_eval_scaleRoots_eq_zero`: in an integrally closed ring without zero
   divisors, `(p.scaleRoots b).eval a = 0` for a monic `p` implies `b ∣ a` for every `b` (including
   `b = 0`).
@@ -289,7 +293,7 @@ theorem of_isLocalization_away {x : R} (hx : x ∈ nonZeroDivisors R)
   have hM₀ : Submonoid.powers x ≤ nonZeroDivisors R := Submonoid.powers_le.mpr hx
   have hinj : Function.Injective (algebraMap R A) := IsLocalization.injective A hM₀
   have hxA : algebraMap R A x ∈ nonZeroDivisors A :=
-    IsLocalization.map_nonZeroDivisors_le (Submonoid.powers x) A ⟨x, hx, rfl⟩
+    IsLocalization.map_nonZeroDivisors_le (Submonoid.powers x) A (Submonoid.mem_map_of_mem _ hx)
   -- `x` divides `a` whenever `a / x` is integral over `R`, since `(x)` is a radical ideal
   have hdvd {w : A} (hw : IsIntegral R w) {a : R} (ha : algebraMap R A x * w = algebraMap R A a) :
       x ∣ a := by
@@ -368,9 +372,10 @@ closed in `B`, then `S.comap f` is integrally closed in `A` for every ring homom
 `f : A →+* B`. -/
 instance isIntegrallyClosedIn_comap (f : A →+* B) (S : Subring B) [IsIntegrallyClosedIn S B] :
     IsIntegrallyClosedIn (S.comap f) A :=
-  Subring.isIntegrallyClosedIn_iff.mpr fun _ hx ↦ (Subring.isIntegrallyClosedIn_iff (S := S)).mp
-    inferInstance (hx.map_of_comp_eq (f.restrict _ S fun _ hy ↦ hy) f
-      (algebraMap_comp_restrict ..))
+  Subring.isIntegrallyClosedIn_iff.mpr fun _ hx ↦ Subring.mem_comap.mpr <|
+    Subring.isIntegrallyClosedIn_iff.mp inferInstance <|
+      hx.map_of_comp_eq (f.restrict _ S fun _ ↦ Subring.mem_comap.mp) f
+        (algebraMap_comp_restrict ..)
 
 /-- A subring `S` integrally closed in `A` contains every element `a` some positive power of which
 lies in `S`. -/
@@ -405,10 +410,11 @@ theorem isIntegrallyClosedIn_map_of_ker_le (S : Subring A) [IsIntegrallyClosedIn
     (f : A →+* B) (hf : Function.Surjective f) (hker : (RingHom.ker f : Set A) ⊆ S) :
     IsIntegrallyClosedIn (S.map f) B := by
   classical
-  let g : S →+* S.map f := f.restrict S (S.map f) fun x hx ↦ ⟨x, hx, rfl⟩
+  let g : S →+* S.map f := f.restrict S (S.map f) fun x hx ↦
+    Subring.mem_map.mpr ⟨x, hx, rfl⟩
   have hg : Function.Surjective g := by
     rintro ⟨_, a, ha, rfl⟩
-    exact ⟨⟨a, ha⟩, rfl⟩
+    exact ⟨⟨a, ha⟩, Subtype.ext (RingHom.coe_restrict_apply ..)⟩
   refine Subring.isIntegrallyClosedIn_iff.mpr fun b ⟨q, hq, hqb⟩ ↦ ?_
   obtain ⟨a, rfl⟩ := hf b
   obtain ⟨p, hpq, -, hp⟩ := Polynomial.lifts_and_natDegree_eq_and_monic
@@ -417,15 +423,17 @@ theorem isIntegrallyClosedIn_map_of_ker_le (S : Subring A) [IsIntegrallyClosedIn
     (algebraMap_comp_restrict ..).symm
   have heval : f (Polynomial.aeval a p) = 0 := by
     rw [Polynomial.aeval_def, Polynomial.hom_eval₂, hcomp, ← Polynomial.eval₂_map, hpq, hqb]
-  have hmem : Polynomial.aeval a p ∈ S := hker heval
+  have hmem : Polynomial.aeval a p ∈ S := hker (RingHom.mem_ker.mpr heval)
   by_cases hdeg : p.natDegree = 0
   · have hone : (1 : B) = 0 := by
       simpa [Polynomial.eq_one_of_monic_natDegree_zero hp hdeg] using heval
     have hfa : f a = 0 := by rw [← mul_one (f a), hone, mul_zero]
-    exact ⟨a, hker hfa, rfl⟩
-  · have ha : IsIntegral S a := IsIntegral.of_aeval_monic hp hdeg
-      (isIntegral_algebraMap (x := (⟨_, hmem⟩ : S)))
-    exact ⟨a, Subring.isIntegrallyClosedIn_iff.mp inferInstance ha, rfl⟩
+    exact Subring.mem_map.mpr ⟨a, hker (RingHom.mem_ker.mpr hfa), rfl⟩
+  · have hint : IsIntegral S (Polynomial.aeval a p) := by
+      simpa only [Algebra.algebraMap_ofSubsemiring_apply] using
+        isIntegral_algebraMap (R := S) (A := A) (x := ⟨_, hmem⟩)
+    exact Subring.mem_map.mpr
+      ⟨a, Subring.isIntegrallyClosedIn_iff.mp inferInstance (hint.of_aeval_monic hp hdeg), rfl⟩
 
 /-- Let `T ≤ R₀` be subrings of `A` with `R₀` integrally closed in `A`, and let `f : R₀ →+* B`
 carry `T` into a subring `S` integrally closed in `B`. Then an element of `A` integral over `T`
@@ -434,66 +442,43 @@ theorem exists_map_mem_of_isIntegral {T R₀ : Subring A} (hT : T ≤ R₀) [IsI
     {S : Subring B} [IsIntegrallyClosedIn S B] (f : R₀ →+* B)
     (hf : ∀ a : R₀, (a : A) ∈ T → f a ∈ S) {x : A} (hx : IsIntegral T x) :
     ∃ hx₀ : x ∈ R₀, f ⟨x, hx₀⟩ ∈ S := by
-  have hx₀ : x ∈ R₀ := Subring.isIntegrallyClosedIn_iff.mp inferInstance
-    (RingHom.IsIntegralElem.of_comp (f := Subring.inclusion hT) hx)
-  let g : T →+* S := (f.comp (Subring.inclusion hT)).codRestrict S fun t ↦ hf _ t.property
+  -- `x` is integral over `R₀`, and `f x` is integral over the image of `T`, which lies in `S`.
+  have hT' : (algebraMap R₀ A).comp (Subring.inclusion hT) = algebraMap T A := by
+    ext t
+    simp only [RingHom.comp_apply, Algebra.algebraMap_ofSubsemiring_apply, Subring.coe_inclusion]
+  have hx' : ((algebraMap R₀ A).comp (Subring.inclusion hT)).IsIntegralElem x := by
+    rw [hT']
+    exact hx
+  have hx₀ : x ∈ R₀ := Subring.isIntegrallyClosedIn_iff.mp inferInstance hx'.of_comp
+  let g : T →+* S := (f.comp (Subring.inclusion hT)).codRestrict S fun t ↦ by
+    rw [RingHom.comp_apply]
+    exact hf _ (by rw [Subring.coe_inclusion]; exact t.property)
+  have hg : (algebraMap S B).comp g = f.comp (Subring.inclusion hT) := by
+    ext t
+    rw [RingHom.comp_apply, Algebra.algebraMap_ofSubsemiring_apply, RingHom.codRestrict_apply]
   have hy : (Subring.inclusion hT).IsIntegralElem ⟨x, hx₀⟩ :=
-    RingHom.IsIntegralElem.of_map R₀.subtype_injective hx
-  exact ⟨hx₀, Subring.isIntegrallyClosedIn_iff.mp inferInstance
-    (RingHom.IsIntegralElem.of_comp (f := g) (hy.map f))⟩
+    .of_map (FaithfulSMul.algebraMap_injective R₀ A)
+      (by rwa [Algebra.algebraMap_ofSubsemiring_apply])
+  have hfy : ((algebraMap S B).comp g).IsIntegralElem (f ⟨x, hx₀⟩) := by
+    rw [hg]
+    exact hy.map f
+  exact ⟨hx₀, Subring.isIntegrallyClosedIn_iff.mp inferInstance hfy.of_comp⟩
 
-/-- Universal property of the integral closure of `Algebra.adjoin S s` in `A`: when a subring
-`U ≤ A` is integrally closed in `A`, `(integralClosure (Algebra.adjoin S s) A).toSubring ≤ U`
-holds if and only if `S ≤ U` and `s ⊆ U`. -/
-theorem integralClosure_adjoin_toSubring_le_iff {S U : Subring A} {s : Set A}
-    [IsIntegrallyClosedIn U A] :
-    (integralClosure (Algebra.adjoin S s) A).toSubring ≤ U ↔ S ≤ U ∧ s ⊆ U := by
+/-- Universal property of the integral closure of `Algebra.adjoin R s` in an `R`-algebra `A`: when a
+subring `U` is integrally closed in `A`, `(integralClosure (Algebra.adjoin R s) A).toSubring ≤ U`
+holds if and only if `U` contains the image of `R` and the set `s`. -/
+theorem integralClosure_adjoin_toSubring_le_iff {R : Type*} [CommRing R] [Algebra R A]
+    {U : Subring A} {s : Set A} [IsIntegrallyClosedIn U A] :
+    (integralClosure (Algebra.adjoin R s) A).toSubring ≤ U ↔
+      (∀ r, algebraMap R A r ∈ U) ∧ s ⊆ U := by
   simp only [Subring.integralClosure_le_iff, Subalgebra.algebraMap_def,
     Algebra.algebraMap_self_apply]
-  refine ⟨fun h ↦ ⟨fun x hx ↦ by
-        simpa only [Subalgebra.coe_algebraMap, Algebra.algebraMap_ofSubsemiring_apply] using
-          h (algebraMap S _ ⟨x, hx⟩),
-      fun z hz ↦ h ⟨z, Algebra.subset_adjoin hz⟩⟩,
-    fun ⟨hSU, hsU⟩ r ↦ ?_⟩
-  exact Algebra.adjoin_induction (p := fun y _ ↦ y ∈ U)
-    (fun z hz ↦ hsU hz)
-    (fun a ↦ hSU a.property) (fun _ _ _ _ ↦ U.add_mem) (fun _ _ _ _ ↦ U.mul_mem) r.property
+  refine ⟨fun h ↦ ⟨fun r ↦ h ⟨_, Subalgebra.algebraMap_mem _ r⟩,
+      fun z hz ↦ h ⟨z, Algebra.subset_adjoin hz⟩⟩, fun ⟨hR, hs⟩ r ↦ ?_⟩
+  exact Algebra.adjoin_induction (p := fun y _ ↦ y ∈ U) (fun z hz ↦ hs hz) hR
+    (fun _ _ _ _ ↦ U.add_mem) (fun _ _ _ _ ↦ U.mul_mem) r.property
 
 end Subring
-
-/-- **A linear retract of an integrally closed ring along a nonzerodivisor-preserving structure map
-is integrally closed.** If `algebraMap R A` has an `R`-linear left inverse `π : A →ₗ[R] R` and
-carries nonzerodivisors of `R` to nonzerodivisors of `A`, and `A` is integrally closed, then `R` is
-integrally closed. -/
-theorem Function.LeftInverse.isIntegrallyClosed_of_nonZeroDivisors_le {R A : Type*} [CommRing R]
-    [CommRing A] [Algebra R A] [IsIntegrallyClosed A] {π : A →ₗ[R] R}
-    (h : Function.LeftInverse π (algebraMap R A))
-    (hnzd : nonZeroDivisors R ≤ (nonZeroDivisors A).comap (algebraMap R A)) :
-    IsIntegrallyClosed R := by
-  let i := algebraMap R A
-  let f : FractionRing R →+* FractionRing A := IsLocalization.map (FractionRing A) i hnzd
-  have hf (r : R) : f (algebraMap R (FractionRing R) r) = algebraMap A (FractionRing A) (i r) :=
-    IsLocalization.map_eq hnzd r
-  refine (isIntegrallyClosed_iff (FractionRing R)).mpr fun {z} hz ↦ ?_
-  obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp
-    (hz.map_of_comp_eq i f (IsLocalization.map_comp hnzd).symm)
-  obtain ⟨⟨a, b⟩, hzb⟩ := IsLocalization.surj (nonZeroDivisors R) z
-  dsimp only at hzb
-  have hyb : y * i b.val = i a := IsFractionRing.injective A (FractionRing A) <| by
-    rw [map_mul, hy, ← hf b.val, ← map_mul, hzb, hf a]
-  refine ⟨π y, (IsLocalization.map_units (FractionRing R) b).mul_right_cancel ?_⟩
-  have hπ : π y * b.val = a := by
-    rw [← h a, ← hyb, mul_comm y, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm]
-  rw [hzb, ← hπ, map_mul]
-
-/-- **A linear retract of an integrally closed ring without zero divisors is integrally closed.** If
-`algebraMap R A` has an `R`-linear left inverse and `A` is integrally closed without zero divisors,
-then `R` is integrally closed. -/
-theorem Function.LeftInverse.isIntegrallyClosed {R A : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [NoZeroDivisors A] [IsIntegrallyClosed A] {π : A →ₗ[R] R}
-    (h : Function.LeftInverse π (algebraMap R A)) : IsIntegrallyClosed R :=
-  h.isIntegrallyClosed_of_nonZeroDivisors_le
-    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ h.injective)
 
 namespace TauCeti
 
@@ -516,7 +501,46 @@ theorem isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero {R : Type*}
   refine ⟨c, (IsLocalization.map_units (FractionRing R) b).mul_right_cancel ?_⟩
   rw [hzb, ← map_mul, mul_comm, ← hc]
 
+/-- **Descent of integral closedness along a divisibility-reflecting algebra.** If `A` is integrally
+closed, `algebraMap R A` carries nonzerodivisors of `R` to nonzerodivisors of `A`, and a
+nonzerodivisor of `R` divides an element of `R` whenever it does so in `A`, then `R` is integrally
+closed. -/
+theorem IsIntegrallyClosed.of_forall_dvd_of_algebraMap_dvd {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [IsIntegrallyClosed A]
+    (hnzd : nonZeroDivisors R ≤ (nonZeroDivisors A).comap (algebraMap R A))
+    (hdvd : ∀ {a b : R}, b ∈ nonZeroDivisors R → algebraMap R A b ∣ algebraMap R A a → b ∣ a) :
+    IsIntegrallyClosed R := by
+  refine isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero.mpr
+    fun {p} hp {a b} hb h ↦ hdvd hb ?_
+  nontriviality A
+  refine isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero.mp ‹_›
+    (hp.map (algebraMap R A)) (Submonoid.mem_comap.mp (hnzd hb)) ?_
+  rw [← Polynomial.map_scaleRoots _ _ _ (by simp [hp.leadingCoeff]),
+    Polynomial.eval_map_algebraMap, Polynomial.aeval_algebraMap_apply,
+    Polynomial.coe_aeval_eq_eval, h, map_zero]
+
 end TauCeti
+
+/-- **A linear retract of an integrally closed ring along a nonzerodivisor-preserving structure map
+is integrally closed.** If `algebraMap R A` has an `R`-linear left inverse `π : A →ₗ[R] R` and
+carries nonzerodivisors of `R` to nonzerodivisors of `A`, and `A` is integrally closed, then `R` is
+integrally closed. -/
+theorem Function.LeftInverse.isIntegrallyClosed_of_nonZeroDivisors_le {R A : Type*} [CommRing R]
+    [CommRing A] [Algebra R A] [IsIntegrallyClosed A] {π : A →ₗ[R] R}
+    (h : Function.LeftInverse π (algebraMap R A))
+    (hnzd : nonZeroDivisors R ≤ (nonZeroDivisors A).comap (algebraMap R A)) :
+    IsIntegrallyClosed R :=
+  TauCeti.IsIntegrallyClosed.of_forall_dvd_of_algebraMap_dvd hnzd fun {a b} _ ⟨y, hy⟩ ↦
+    ⟨π y, by rw [← h a, hy, ← Algebra.smul_def, map_smul, smul_eq_mul]⟩
+
+/-- **A linear retract of an integrally closed ring without zero divisors is integrally closed.** If
+`algebraMap R A` has an `R`-linear left inverse and `A` is integrally closed without zero divisors,
+then `R` is integrally closed. -/
+theorem Function.LeftInverse.isIntegrallyClosed {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [NoZeroDivisors A] [IsIntegrallyClosed A] {π : A →ₗ[R] R}
+    (h : Function.LeftInverse π (algebraMap R A)) : IsIntegrallyClosed R :=
+  h.isIntegrallyClosed_of_nonZeroDivisors_le
+    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ h.injective)
 
 open Polynomial in
 /-- **Rational root test in an integrally closed ring without zero divisors.** If `a / b` is a root
