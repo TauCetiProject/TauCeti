@@ -20,6 +20,7 @@ monotone along the vertices of every simplex.
 
 ## Main results
 
+* `SSet.exists_stdSimplex_zero_app_eq`: every vertex is the value of a map out of `Δ[0]`.
 * `SSet.map_const_map`: the vertices of the image of a simplex under a simplicial operator.
 * `SSet.monotone_map_const`: a map on vertices that is monotone along edges is monotone along the
   vertices of each simplex.
@@ -48,6 +49,11 @@ universe u
 namespace SSet
 
 variable {X : SSet.{u}}
+
+/-- Every vertex is the value of a map out of a point at a vertex of the point. -/
+lemma exists_stdSimplex_zero_app_eq (x : X _⦋0⦌) :
+    ∃ (p : Δ[0] ⟶ X) (k : Δ[0] _⦋0⦌), p.app _ k = x :=
+  ⟨const x, yonedaEquiv (𝟙 _), by simp⟩
 
 /-- Pulling back a totally degenerate simplex along a simplicial operator gives the totally
 degenerate simplex at the same vertex. -/
