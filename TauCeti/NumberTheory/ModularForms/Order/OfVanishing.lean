@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import TauCeti.NumberTheory.ModularForms.Basic
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Meromorphic
 import TauCeti.Analysis.Meromorphic.Order
 
 /-!
@@ -80,16 +80,6 @@ lemma orderOfVanishingAt_eq_zero_of_ne_zero {z : ℍ}
   rw [orderOfVanishingAt, hf.meromorphicOrderAt_eq_zero_iff.mpr this]
   rfl
 
-private lemma meromorphicOrderAt_comp_ofComplex_ne_top (hf : MDiff f) (hne : f ≠ 0)
-    (z : ℍ) : meromorphicOrderAt (f ∘ ofComplex) (z : ℂ) ≠ ⊤ := by
-  obtain ⟨τ, hτ⟩ := Function.ne_iff.mp hne
-  refine MeromorphicOn.meromorphicOrderAt_ne_top_of_isPreconnected
-    (fun w hw ↦ (analyticAt_comp_ofComplex hf hw).meromorphicAt)
-    (Convex.isPreconnected (convex_halfSpace_im_gt 0)) τ.im_pos z.im_pos ?_
-  rw [((analyticAt_comp_ofComplex hf τ.im_pos).meromorphicNFAt).meromorphicOrderAt_eq_zero_iff.mpr
-    (by simpa [Function.comp_apply, ofComplex_apply] using hτ)]
-  exact WithTop.zero_ne_top
-
 /-- A zero of a nonzero holomorphic function on `ℍ` has nonzero vanishing order. -/
 lemma orderOfVanishingAt_ne_zero_of_eq_zero (hf : MDiff f) (hne : f ≠ 0) {z : ℍ}
     (hz : f z = 0) : orderOfVanishingAt f z ≠ 0 := by
@@ -99,7 +89,7 @@ lemma orderOfVanishingAt_ne_zero_of_eq_zero (hf : MDiff f) (hne : f ≠ 0) {z : 
     h_nf.meromorphicOrderAt_eq_zero_iff.mp h0 (by simp [ofComplex_apply, hz])
   rw [orderOfVanishingAt]
   exact fun h ↦ h_ne (((WithTop.untop₀_eq_zero).mp h).resolve_right
-    (meromorphicOrderAt_comp_ofComplex_ne_top hf hne z))
+    (hf.meromorphicOrderAt_comp_ofComplex_ne_top hne z))
 
 /-- For a nonzero holomorphic function on `ℍ`, the vanishing order at `z` is zero exactly
 when the function does not vanish at `z`. -/
@@ -118,8 +108,8 @@ lemma orderOfVanishingAt_mul {g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g)
   rw [orderOfVanishingAt_def, orderOfVanishingAt_def, orderOfVanishingAt_def, hmul,
     meromorphicOrderAt_mul (analyticAt_comp_ofComplex hf z.im_pos).meromorphicAt
       (analyticAt_comp_ofComplex hg z.im_pos).meromorphicAt]
-  exact WithTop.untop₀_add (meromorphicOrderAt_comp_ofComplex_ne_top hf hfne z)
-    (meromorphicOrderAt_comp_ofComplex_ne_top hg hgne z)
+  exact WithTop.untop₀_add (hf.meromorphicOrderAt_comp_ofComplex_ne_top hfne z)
+    (hg.meromorphicOrderAt_comp_ofComplex_ne_top hgne z)
 
 private lemma untop₀_sum {ι : Type*} {s : Finset ι} {g : ι → WithTop ℤ}
     (hg : ∀ i ∈ s, g i ≠ ⊤) :
@@ -182,7 +172,7 @@ lemma orderOfVanishingAt_prod {ι : Type*} {s : Finset ι} {F : ι → ℍ → �
   rw [hcomp, meromorphicOrderAt_fun_prod
     (fun i hi ↦ (analyticAt_comp_ofComplex (hF i hi) z.im_pos).meromorphicAt)]
   exact untop₀_sum fun i hi ↦
-    meromorphicOrderAt_comp_ofComplex_ne_top (hF i hi) (hFne i hi) z
+    (hF i hi).meromorphicOrderAt_comp_ofComplex_ne_top (hFne i hi) z
 
 /-- Vanishing orders scale under powers of a holomorphic function. -/
 lemma orderOfVanishingAt_pow (hf : MDiff f) (n : ℕ) (z : ℍ) :
@@ -202,25 +192,16 @@ Möbius action on `ℍ`; no invariance of `g` under `γ` is assumed. -/
 lemma orderOfVanishingAt_slash (g : ℍ → ℂ) {γ : GL (Fin 2) ℝ}
     (hdet : 0 < γ.val.det) (z : ℍ) :
     orderOfVanishingAt (g ∣[k] γ) z = orderOfVanishingAt g (γ • z) := by
-  have hden_ne : denom γ (z : ℂ) ≠ 0 := denom_ne_zero γ z
-  have hdet_ne : ((|(γ.det : ℝ)| : ℝ) : ℂ) ≠ 0 := by
-    exact_mod_cast (abs_pos.mpr (γ.det : ℝˣ).ne_zero).ne'
   have hcongr : ((g ∣[k] γ) ∘ ofComplex) =ᶠ[nhds (z : ℂ)]
       (fun w : ℂ ↦ ((|(γ.det : ℝ)| : ℝ) : ℂ) ^ (k - 1) * denom γ w ^ (-k)) *
         (fun w : ℂ ↦ g (γ • ofComplex w)) := by
     refine (ModularForm.slash_comp_ofComplex_eventuallyEq hdet k g z).trans (.of_eq ?_)
     funext w
     simp [ofComplex_apply]
-  -- `denom` is unfolded only here, where `fun_prop` needs to see the linear form in `w`.
-  have h_an : AnalyticAt ℂ (fun w : ℂ ↦ ((|(γ.det : ℝ)| : ℝ) : ℂ) ^ (k - 1) *
-      denom γ w ^ (-k)) (z : ℂ) :=
-    AnalyticAt.mul analyticAt_const
-      (AnalyticAt.zpow (by unfold denom; fun_prop) hden_ne)
-  have h_ne : ((|(γ.det : ℝ)| : ℝ) : ℂ) ^ (k - 1) * denom γ (z : ℂ) ^ (-k) ≠ 0 :=
-    mul_ne_zero (zpow_ne_zero _ hdet_ne) (zpow_ne_zero _ hden_ne)
   unfold orderOfVanishingAt
   rw [meromorphicOrderAt_congr (hcongr.filter_mono nhdsWithin_le_nhds),
-    meromorphicOrderAt_mul_of_ne_zero h_an h_ne, meromorphicOrderAt_comp_smul hdet,
+    meromorphicOrderAt_mul_of_ne_zero (γ.analyticAt_slash_automorphyFactor k z)
+      (γ.slash_automorphyFactor_ne_zero k z), meromorphicOrderAt_comp_smul hdet,
     Function.comp_def]
 
 /-- The vanishing order of a slash-invariant form is constant along the action of any

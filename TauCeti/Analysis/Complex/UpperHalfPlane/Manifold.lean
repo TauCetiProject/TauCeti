@@ -52,7 +52,7 @@ roots `aᵢ` are holomorphic.
   `TauCeti.UpperHalfPlane.mdifferentiable_iff_differentiableOn_comp_ofComplex` —
   canonical complex-chart differentiability for normed-space targets, without completeness.
 * `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex` — analyticity of the canonical extension
-  for complete normed-space targets.
+  at a point of the upper half plane, for complete normed-space targets.
 * `TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex_of_im_pos` — analyticity of a complex germ
   restricted to `ℍ` and extended by `ofComplex` at a point with positive imaginary part.
 * `MvPolynomial.mdifferentiable_aeval_coe` — `z ↦ P(z, 1)` is holomorphic for a polynomial `P`
