@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
-public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.CategoryTheory.Sites.Canonical
 import Mathlib.CategoryTheory.Sites.Preserves
@@ -17,7 +15,6 @@ import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 import TauCeti.Algebra.Category.CommAlgCat.Limits
 import TauCeti.Algebra.Category.Ring.Pushout
 import TauCeti.CategoryTheory.Limits.Types.Products
-import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # The affine fpqc sheaf criterion
@@ -40,24 +37,13 @@ extension (`exists_faithfullyFlat_nonempty`).
 
 public section
 
-open CategoryTheory Limits Opposite TensorProduct
+open CategoryTheory Limits Opposite
 
 universe u v
 
 namespace TauCeti.CommAlgCat
 
 variable {R : Type u} [CommRing R]
-
-/-- The Zariski topology on affine test objects is coarser than the fpqc topology. -/
-theorem zariskiTopology_le_fpqcTopology : zariskiTopology R ≤ fpqcTopology R := by
-  intro X S hS
-  obtain ⟨n, f, hf, h⟩ := exists_away_of_mem_zariskiTopology (A := X.unop) hS
-  refine mem_fpqcTopology_iff.2 ⟨n, _, fun i ↦ X.unop.principalLocalizationMap (f i), ?_, h⟩
-  have : (RingHom.pi fun i ↦ (X.unop.principalLocalizationMap (f i)).hom.toRingHom) =
-      RingHom.pi fun i ↦ algebraMap X.unop (Localization.Away (f i)) :=
-    RingHom.ext fun a ↦ funext fun i ↦ X.unop.principalLocalizationMap_apply (f i) a
-  rw [this]
-  exact RingHom.FaithfullyFlat.pi_algebraMap_localizationAway f hf
 
 variable {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type v} {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
 
@@ -161,17 +147,6 @@ theorem isSheaf_fpqcTopology_iff (F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type v)
   rw [Equalizer.Presieve.isSheafFor_singleton_iff h.cone h.isLimit,
     Types.type_equalizer_iff_unique]
   simp only [IsPullback.cone_fst, IsPullback.cone_snd]
-
-/-- A faithfully flat `R`-algebra covers the affine site of `R` for the fpqc topology. -/
-theorem coversTop_fpqcTopology_of_faithfullyFlat (S : CommAlgCat.{u} R) [Module.FaithfullyFlat R S]
-    {ι : Type*} [Nonempty ι] : (fpqcTopology R).CoversTop fun _ : ι ↦ op S := by
-  intro X
-  let f : X.unop ⟶ .of R (X.unop ⊗[R] S) := CommAlgCat.ofHom Algebra.TensorProduct.includeLeft
-  refine (fpqcTopology R).superset_covering ?_ (generate_singleton_op_mem_fpqcTopology f ?_)
-  · rw [Sieve.generate_le_iff]
-    rintro _ _ ⟨⟩
-    exact ⟨Classical.arbitrary ι, ⟨(CommAlgCat.ofHom Algebra.TensorProduct.includeRight).op⟩⟩
-  · exact (RingHom.faithfullyFlat_algebraMap_iff (R := X.unop) (S := X.unop ⊗[R] S)).2 inferInstance
 
 /-- Let `J` lie between the Zariski and the fpqc topology. A `J`-sheaf of sets having sections
 locally for `J` has a section over a single faithfully flat extension of any given algebra `A`. -/

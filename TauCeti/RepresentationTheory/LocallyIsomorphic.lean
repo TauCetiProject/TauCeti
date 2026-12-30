@@ -14,10 +14,11 @@ import Mathlib.RingTheory.Finiteness.Descent
 import Mathlib.RingTheory.LocalProperties.FinitePresentation
 import Mathlib.RingTheory.LocalProperties.Projective
 import Mathlib.RingTheory.Localization.Finiteness
-import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
+import TauCeti.RingTheory.Flat.FaithfullyFlat.LiftBaseChange
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
+import TauCeti.RingTheory.Support.Fiber
 
 /-!
 # Representations that are isomorphic locally on the base
@@ -313,9 +314,9 @@ private theorem exists_bijective_of_equiv_baseChange [Nontrivial L] [FiniteDimen
       Subtype.ext (one_mul e.val)
     rw [h₁] at this
     exact ⟨e.val, congrArg Subtype.val this⟩
-  exact ⟨h.val, h.property, bijective_of_forall_exists_eq_comp φ (LinearMap.comp_id φ.toLinearMap ▸
-    LinearMap.baseChange_id (R := k) (A := L) (M := W) ▸ hφ 1 (one_mem E)) h.val
-      fun u hu ↦ hθ ⟨u, hu⟩⟩
+  have hφ₁ : φ.toLinearMap ∈ baseChangeSpan L H := by
+    simpa [Module.End.one_eq_id] using hφ 1 (one_mem E)
+  exact ⟨h.val, h.property, bijective_of_forall_exists_eq_comp φ hφ₁ h.val fun u hu ↦ hθ ⟨u, hu⟩⟩
 
 end FieldLemma
 
@@ -336,8 +337,9 @@ private theorem exists_smul_eq_baseChange (p : Ideal R) [p.IsPrime] (U : Submodu
     refine ⟨s * t, ‹p.IsPrime›.mul_notMem hs ht, t • u + s • v,
       add_mem (U.smul_mem _ hu) (U.smul_mem _ hv), ?_⟩
     rw [LinearMap.baseChange_add, LinearMap.baseChange_smul, LinearMap.baseChange_smul, ← hsu,
-      ← htv, map_mul, smul_add, mul_smul, mul_smul, smul_comm, algebraMap_smul, algebraMap_smul,
-      algebraMap_smul, algebraMap_smul]
+      ← htv]
+    simp only [algebraMap_smul]
+    module
   | smul c x _ hx =>
     obtain ⟨s, hs, u, hu, hsu⟩ := hx
     obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := R ⧸ p) c
@@ -416,54 +418,6 @@ private theorem conj_comp_mem_span {U : Submodule R (X →ₗ[R] Y)} {U' : Submo
     exact Submodule.smul_mem _ _ hx
 
 end Tower
-
-/-- A surjective map between finite modules which become isomorphic, by any isomorphism, over a
-faithfully flat algebra is bijective. -/
-private theorem bijective_of_surjective_of_equiv_baseChange (S : Type*) [CommRing S] [Algebra R S]
-    [Module.FaithfullyFlat R S] [Module.Finite R W] (φ : S ⊗[R] W ≃ₗ[S] S ⊗[R] V)
-    (u : W →ₗ[R] V) (hu : Function.Surjective u) : Function.Bijective u := by
-  refine ⟨(Module.FaithfullyFlat.lTensor_injective_iff_injective R S u).1 ?_, hu⟩
-  have h : Function.Injective (φ.symm.toLinearMap ∘ₗ u.baseChange S) :=
-    OrzechProperty.injective_of_surjective_endomorphism _
-      (φ.symm.surjective.comp (LinearMap.lTensor_surjective S hu))
-  exact .of_comp h
-
-/-- A map to a finite module which is surjective over the residue field of `p` is surjective over a
-basic open neighbourhood of `p`. -/
-private theorem exists_surjective_baseChange_away [Module.Finite R V] (p : Ideal R) [p.IsPrime]
-    (u : W →ₗ[R] V) (hu : Function.Surjective (u.baseChange p.ResidueField)) :
-    ∃ f ∉ p, Function.Surjective (u.baseChange (Localization.Away f)) := by
-  let C := V ⧸ LinearMap.range u
-  have h : ⟨p, ‹_›⟩ ∉ Module.support R C := by
-    rw [Module.mem_support_iff_nontrivial_residueField_tensorProduct,
-      not_nontrivial_iff_subsingleton]
-    have h := lTensor_exact p.ResidueField (LinearMap.exact_map_mkQ_range u)
-      (Submodule.mkQ_surjective _)
-    refine ⟨fun x y ↦ ?_⟩
-    have h0 (x : p.ResidueField ⊗[R] C) : x = 0 := by
-      obtain ⟨v, rfl⟩ := LinearMap.lTensor_surjective p.ResidueField (Submodule.mkQ_surjective _) x
-      exact (h v).2 (hu v)
-    rw [h0 x, h0 y]
-  rw [Module.mem_support_iff_of_finite, not_le_iff_exists_mem_notMem] at h
-  obtain ⟨f, hf, hfp⟩ := h
-  refine ⟨f, hfp, LinearMap.baseChange_surjective_of_isTorsion'_coker (S := .powers f) u ?_ ?_⟩
-  · rintro _ ⟨n, rfl⟩
-    rw [map_pow]
-    exact (IsLocalization.Away.algebraMap_isUnit f).pow n
-  · exact fun {x} ↦ ⟨⟨f, Submonoid.mem_powers f⟩, Module.mem_annihilator.1 hf x⟩
-
-/-- If the pairs `(ρ t, σ t)` for `t ∈ T` span all pairs `(ρ g, σ g)`, a map is an intertwining map
-as soon as it commutes with the elements of `T`. -/
-private theorem isIntertwiningMap_of_forall_mem_span {T : Set G}
-    (hT : ∀ g, (ρ g, σ g) ∈ Submodule.span R ((fun t ↦ (ρ t, σ t)) '' T)) (f : V →ₗ[R] W)
-    (hf : ∀ t ∈ T, f ∘ₗ ρ t = σ t ∘ₗ f) : ρ.IsIntertwiningMap σ f := by
-  refine ⟨fun g ↦ LinearMap.congr_fun (?_ : f ∘ₗ ρ g = σ g ∘ₗ f)⟩
-  have h : Submodule.span R ((fun t ↦ (ρ t, σ t)) '' T) ≤ LinearMap.eqLocus
-      (LinearMap.llcomp R V V W f ∘ₗ .fst R _ _) (LinearMap.lcomp R W f ∘ₗ .snd R _ _) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨t, ht, rfl⟩
-    exact hf t ht
-  exact h (hT g)
 
 /-- Stability under composition passes to the spans of the extensions of scalars. -/
 private theorem comp_mem_span_baseChange (κ : Type*) [CommRing κ] [Algebra R κ]
@@ -564,13 +518,15 @@ theorem of_nonempty_equiv_baseChange (S : Type*) [CommRing S] [Algebra R S]
   have : Module.Finite R V := Module.Finite.of_finite_tensorProduct_of_faithfullyFlat S
   intro ⟨p, hp⟩
   obtain ⟨u, hu⟩ := exists_bijective_baseChange_residueField S hT hG e p
-  obtain ⟨f, hfp, hf⟩ := exists_surjective_baseChange_away p u.toLinearMap hu.surjective
+  obtain ⟨f, hfp, hf⟩ :=
+    u.toLinearMap.exists_surjective_baseChange_away_of_residueField p hu.surjective
   let A := Localization.Away f
   let B := A ⊗[R] S
   let : Algebra S B := Algebra.TensorProduct.rightAlgebra
   refine ⟨f, hfp, ⟨((u.baseChange A).ofBijective ?_).symm⟩⟩
   rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_baseChange]
-  exact bijective_of_surjective_of_equiv_baseChange B (conj A S B e.symm.toLinearEquiv) _ hf
+  exact LinearMap.bijective_of_surjective_of_surjective_baseChange B hf _
+    (conj A S B e.symm.toLinearEquiv).symm.surjective
 
 /-- Locally isomorphic representations become isomorphic over a faithfully flat algebra: a finite
 product of localizations. -/

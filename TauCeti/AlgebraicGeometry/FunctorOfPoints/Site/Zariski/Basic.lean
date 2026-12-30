@@ -355,8 +355,8 @@ theorem mem_zariskiTopology_of_bijective_pi {ι : Type*} [_root_.Finite ι] {A :
       ((Function.surjective_eval i).comp hπ.surjective)
     · exact hπ.injective (by rw [map_mul, he, ← Pi.single_mul, one_mul])
     · rw [← hπ.injective.eq_iff, map_mul, map_mul, he, ← Pi.single_mul_left, ← Pi.single_mul_left,
-        one_mul, one_mul, (Pi.single_injective i).eq_iff]
-      rfl
+        one_mul, one_mul, (Pi.single_injective i).eq_iff, RingHom.pi_apply, RingHom.pi_apply,
+        RingHom.algebraMap_toAlgebra]
   let g := IsLocalization.algEquiv (.powers (e i)) (B i) (Localization.Away (e i))
   have hg : principalLocalizationMap A (e i) =
       π i ≫ ofHom (g.restrictScalars R : B i →ₐ[R] Localization.Away (e i)) :=

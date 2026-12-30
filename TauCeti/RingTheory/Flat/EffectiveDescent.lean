@@ -152,6 +152,22 @@ private noncomputable def tripleAssoc :
   AlgebraTensorModule.map .id (TensorProduct.assoc R S S M).toLinearMap ∘ₗ
     (AlgebraTensorModule.assoc R R S S (S ⊗[R] S) M).toLinearMap
 
+private theorem algebraTensorModule_assoc (x : (S ⊗[R] S) ⊗[R] M) :
+    AlgebraTensorModule.assoc R R S S S M x = TensorProduct.assoc R S S M x := by
+  induction x with
+  | tmul x m =>
+    induction x with
+    | tmul s t => simp
+    | add x y hx hy => rw [add_tmul, map_add, map_add, hx, hy]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+private theorem map_includeLeft_id (x : S ⊗[R] M) :
+    AlgebraTensorModule.map (includeLeft : S →ₐ[S] S ⊗[R] S).toLinearMap LinearMap.id x =
+      (includeLeft : S →ₐ[R] S ⊗[R] S).toLinearMap.rTensor M x := by
+  induction x with
+  | tmul s m => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
 private theorem assoc_rTensor_includeRight (x : S ⊗[R] M) :
     TensorProduct.assoc R S S M (includeRight.toLinearMap.rTensor M x) = 1 ⊗ₜ x := by
   induction x with
@@ -211,7 +227,9 @@ theorem Module.Flat.isBaseChange_subtype_eqLocus_of_cocycle [Module.Flat R S]
   let θ : S ⊗[R] M →ₗ[S] S ⊗[R] (S ⊗[R] M) :=
     (AlgebraTensorModule.assoc R R S S S M).toLinearMap ∘ₗ φ.restrictScalars S ∘ₗ
       AlgebraTensorModule.map (includeLeft : S →ₐ[S] S ⊗[R] S).toLinearMap LinearMap.id
-  have hθ (x) : θ x = TensorProduct.assoc R S S M (φ (includeLeft.toLinearMap.rTensor M x)) := rfl
+  have hθ (x) : θ x = TensorProduct.assoc R S S M (φ (includeLeft.toLinearMap.rTensor M x)) := by
+    simp only [θ, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      LinearEquiv.coe_toLinearMap, map_includeLeft_id, algebraTensorModule_assoc]
   have h : LinearMap.eqLocus
       (φ.restrictScalars R ∘ₗ (includeLeft : S →ₐ[R] S ⊗[R] S).toLinearMap.rTensor M)
       ((includeRight : S →ₐ[R] S ⊗[R] S).toLinearMap.rTensor M) =

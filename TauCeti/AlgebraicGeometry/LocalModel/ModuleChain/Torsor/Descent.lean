@@ -35,7 +35,8 @@ standard chain and the conditions on a chain descend along `R → S`.
 
 * `TauCeti.ELDatum.PeriodicSystem.exists_forall_nonempty_iso_isoTorsor`: a torsor under the
   automorphisms of a periodic system `P` with a section over a faithfully flat algebra is the torsor
-  of isomorphisms between `P` and a descended periodic system.
+  of isomorphisms between `P` and a descended periodic system `Q`, provided that `P` and `Q` are
+  locally isomorphic for the topology of the torsor.
 * `TauCeti.ELDatum.ModuleChain.exists_nonempty_torsor_iso`: every torsor is the torsor of a chain
   of modules.
 
@@ -157,7 +158,7 @@ theorem exists_forall_nonempty_iso_isoTorsor (T : Sheaf.Torsor (autSheaf P hJ))
   -- The isomorphisms form an fpqc sheaf, so the sections can be compared over the cover `S`.
   obtain ⟨f, -⟩ := T.exists_hom_app_eq_of_sdiv_eq (Q := isoTorsor hJ h)
     (isoSheaf P Q le_rfl).property
-    (CommAlgCat.coversTop_fpqcTopology_of_faithfullyFlat S (ι := Unit))
+    (CommAlgCat.coversTop_fpqcTopology_of_faithfullyFlat S)
     (fun _ ↦ s) (fun _ ↦ q) fun Z _ _ a b ↦ by
       refine (isoTorsor hJ h).eq_sdiv_of_smul_eq ?_
       rw [isoTorsor_smul, isoTorsor_sheaf_obj_map_apply, isoTorsor_sheaf_obj_map_apply]

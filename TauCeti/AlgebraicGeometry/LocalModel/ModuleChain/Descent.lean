@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Chain
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.MapAlgHom
+import TauCeti.LinearAlgebra.Span.Semilinear
 import TauCeti.RingTheory.Flat.EffectiveDescent
 
 /-!
@@ -128,6 +129,7 @@ variable {g}
 private theorem mem_descendObj {Λ : D.Lattice} {x : S ⊗[R] P.obj Λ} : x ∈ descendObj g Λ ↔
     g.equiv Λ (P.baseChangeMap includeLeft Λ x) = P.baseChangeMap includeRight Λ x := by
   rw [baseChangeMap_apply, baseChangeMap_apply]
+  -- `componentₗ g Λ` is `g.equiv Λ` as a linear map by definition
   exact Iff.rfl
 
 private theorem isBaseChange_subtype_descendObj [Module.Flat R S] (hg : g.IsCocycle)
@@ -246,18 +248,6 @@ end Descend
 
 section IsLocallyStandard
 
-/-- The images of the elements of a module under a pair of semilinear maps are linear combinations
-of the images of the elements of a spanning set. -/
-private theorem prodMk_mem_span_image {A N N' : Type*} [AddCommGroup A] [Module O A]
-    [AddCommGroup N] [Module R N] [AddCommGroup N'] [Module R N'] (f : A →ₛₗ[algebraMap O R] N)
-    (f' : A →ₛₗ[algebraMap O R] N') {T : Set A} (hT : Submodule.span O T = ⊤) (a : A) :
-    (f a, f' a) ∈ Submodule.span R ((fun t ↦ (f t, f' t)) '' T) := by
-  induction hT ▸ Submodule.mem_top (x := a) using Submodule.span_induction with
-  | mem t ht => exact Submodule.subset_span ⟨t, ht, rfl⟩
-  | zero => rw [map_zero, map_zero]; exact zero_mem _
-  | add x y _ _ hx hy => simpa using add_mem hx hy
-  | smul c x _ hx => simpa using Submodule.smul_mem _ (algebraMap O R c) hx
-
 /-- The action of the order on `P_Λ` as a semilinear map. -/
 private def repₛₗ (P : PeriodicSystem.{u, w} D R) (Λ : D.Lattice) :
     D.order →ₛₗ[algebraMap O R] Module.End R (P.obj Λ) where
@@ -278,7 +268,7 @@ private def quotientₛₗ (P : PeriodicSystem.{u, w} D R) {Λ' Λ : D.Lattice} 
 
 /-- **The local conditions on a chain of modules descend along faithfully flat algebras**: if
 `S ⊗ P` is locally standard for a faithfully flat `R`-algebra `S`, then so is `P`. -/
-theorem IsLocallyStandard.of_baseChange [IsNoetherianRing O] (S : Type u) [CommRing S]
+theorem IsLocallyStandard.of_baseChange [IsNoetherianRing O] (S : Type v) [CommRing S]
     [Algebra O S] [Algebra R S] [IsScalarTower O R S] [Module.FaithfullyFlat R S]
     (hP : (P.baseChange S).IsLocallyStandard) : P.IsLocallyStandard := by
   have := D.isMaximalOrder.isOrder.finite
@@ -286,7 +276,8 @@ theorem IsLocallyStandard.of_baseChange [IsNoetherianRing O] (S : Type u) [CommR
   refine ⟨fun Λ ↦ ?_, fun {Λ' Λ} h ↦ ?_⟩
   · have := Module.finitePresentation_of_finite O (D.latticeSystem.obj Λ)
     exact .of_baseChange S T.finite_toSet
-      (prodMk_mem_span_image (repₛₗ P Λ) (repₛₗ (D.standard R) Λ) hT)
+      (fun a ↦ (repₛₗ P Λ).prodMk_mem_span_image_of_mem_span (repₛₗ (D.standard R) Λ)
+        (hT ▸ Submodule.mem_top (x := a)))
       ((hP.isLocallyIsomorphic_rep Λ).trans
         (.of_equiv (Representation.baseChangeTowerEquiv _).symm))
   · have := Module.finitePresentation_of_finite O
@@ -296,7 +287,8 @@ theorem IsLocallyStandard.of_baseChange [IsNoetherianRing O] (S : Type u) [CommR
       .of_equiv (D.latticeSystem.quotientBaseChangeEquiv R h.le).toLinearEquiv.symm
     have key : (P.quotient h.le).IsLocallyIsomorphic ((D.standard R).quotient h.le) :=
       .of_baseChange S T.finite_toSet
-        (prodMk_mem_span_image (quotientₛₗ P h.le) (quotientₛₗ (D.standard R) h.le) hT) <|
+        (fun a ↦ (quotientₛₗ P h.le).prodMk_mem_span_image_of_mem_span
+          (quotientₛₗ (D.standard R) h.le) (hT ▸ Submodule.mem_top (x := a))) <|
       (Representation.IsLocallyIsomorphic.of_equiv (P.quotientBaseChangeEquiv S h.le).symm).trans <|
       (hP.isLocallyIsomorphic_quotient h).trans <|
       .of_equiv <| (Representation.baseChangeTowerEquiv _).symm.trans <|

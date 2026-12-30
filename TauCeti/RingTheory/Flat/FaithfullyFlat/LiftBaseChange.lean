@@ -6,14 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import Mathlib.RingTheory.FiniteType
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
-# Generation of a base change, tested over a faithfully flat algebra
+# Surjective and bijective maps, tested over a faithfully flat algebra
 
 Let `R → B → S` be maps of commutative rings such that `S` is faithfully flat over `B`, and let
 `s : M → P` be an `R`-linear map to a `B`-module. If the image of `s` generates `S ⊗[B] P` over `S`,
 then it generates `P` over `B`.
+
+A surjective map `u : M → N` from a finite `R`-module is bijective as soon as there is, over a
+faithfully flat algebra `S`, any surjective map `S ⊗ N → S ⊗ M` in the other direction, since a
+surjective endomorphism of the finite module `S ⊗ M` is injective.
 
 ## Main statements
 
@@ -21,6 +26,7 @@ then it generates `P` over `B`.
   `B ⊗[R] M → P` that extends `s`.
 * `LinearMap.surjective_liftBaseChange_of_faithfullyFlat_rTensor`: the case `P = B ⊗[R] N`, where
   `S ⊗[B] P` is written as `S ⊗[R] N`.
+* `LinearMap.bijective_of_surjective_of_surjective_baseChange`: the criterion for bijectivity.
 -/
 
 public section
@@ -76,5 +82,17 @@ theorem surjective_liftBaseChange_of_faithfullyFlat_rTensor [Module.FaithfullyFl
       AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul]
   obtain ⟨z, hz⟩ := h (e y)
   exact ⟨z, e.injective ((LinearMap.congr_fun he z).trans hz)⟩
+
+/-- Let `S` be a faithfully flat `R`-algebra and `M` a finite `R`-module. A surjective linear map
+`u : M → N` is bijective if there is a surjective `S`-linear map `S ⊗ N → S ⊗ M`, for instance if
+`M` and `N` become isomorphic over `S` by any isomorphism. -/
+theorem bijective_of_surjective_of_surjective_baseChange (S : Type*) [CommRing S] [Algebra R S]
+    [Module.FaithfullyFlat R S] [Module.Finite R M] {u : M →ₗ[R] N} (hu : Function.Surjective u)
+    (φ : S ⊗[R] N →ₗ[S] S ⊗[R] M) (hφ : Function.Surjective φ) : Function.Bijective u := by
+  refine ⟨(Module.FaithfullyFlat.lTensor_injective_iff_injective R S u).1 ?_, hu⟩
+  have h : Function.Injective (φ ∘ₗ u.baseChange S) :=
+    OrzechProperty.injective_of_surjective_endomorphism _
+      (hφ.comp (LinearMap.lTensor_surjective S hu))
+  exact .of_comp h
 
 end LinearMap
