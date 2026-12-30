@@ -250,13 +250,14 @@ theorem coroot'_leadingBlockWeight_nonneg {γ : Fin t.numRoots}
       (D.rootSubgroupPoints_mem_positivePoints ℚ hγ _),
     D.leadingBlockMinor_mul_of_mem_negativePoints a
       (D.rootSubgroupPoints_mem_negativePoints ℚ hδ _), leadingBlockMinor_torusPoints,
-    ← corootParameter_eq_fullWeightTorusRestriction, torusCharacter_corootParameter,
-    hint, hint, ← map_mul, leadingBlockMinor_map, eq_intCast] at h
+    ← corootParameter_eq_fullWeightTorusRestriction, torusCharacter_corootParameter] at h
+  simp only [hint, ← map_mul] at h
   rw [← Submodule.algebraMap_zpow_mem_one_iff (O := ℤ) (E := ℚ) two_ne_zero
     (by simp [Int.isUnit_iff]), Submodule.mem_one]
   refine ⟨D.leadingBlockMinor a (D.rootSubgroupPoints γ ℤ (ofAdd 1) *
     D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm γ γ) ℤ (ofAdd 1)), ?_⟩
-  rw [eq_intCast, h, Units.val_zpow_eq_zpow_val, Units.val_mk0, map_ofNat]
+  rw [algebraMap_int_eq, ← leadingBlockMinor_map, h, Units.val_zpow_eq_zpow_val, Units.val_mk0,
+    map_ofNat]
 
 /-- **The weights of the leading weight-block minors separate cocharacters.** -/
 theorem eq_of_forall_dotProduct_leadingBlockWeight_eq {l l' : Fin t.rank → ℤ}

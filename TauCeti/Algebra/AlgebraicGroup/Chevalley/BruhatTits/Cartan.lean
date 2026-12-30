@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Minor
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Word
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.GroupTheory.DoubleCoset.Identity
 
 /-!
 # The Cartan decomposition of a split semisimple Chevalley group
@@ -165,11 +166,14 @@ private theorem dotProduct_leadingBlockWeight_le [IsLocalRing O] (hf : Function.
         ψ (n⁻¹ * k) * D.torusPoints K (fun i ↦ π ^ l i) := by
     rw [← hconj, h]
     simp [mul_assoc]
-  have key := congrArg (D.leadingBlockMinor a) hmul
-  rw [leadingBlockMinor_torusPoints_mul, leadingBlockMinor_mul_torusPoints, leadingBlockMinor_map,
-    leadingBlockMinor_map, torusCharacter_torusPointMap, torusCharacter_zpow,
-    torusCharacter_zpow, ← dotProduct, ← dotProduct, Units.val_zpow_eq_zpow_val,
-    Units.val_zpow_eq_zpow_val] at key
+  have key : (π : K) ^ (l' ⬝ᵥ (w.map D.simpleReflectionCharacterMap).prod
+      (D.weightLatticeBasis.repr (D.leadingBlockWeight a))) *
+        f (D.leadingBlockMinor a (n⁻¹ * k'⁻¹)) = f (D.leadingBlockMinor a (n⁻¹ * k)) *
+          (π : K) ^ (l ⬝ᵥ D.weightLatticeBasis.repr (D.leadingBlockWeight a)) := by
+    rw [← D.leadingBlockMinor_map a f, ← D.leadingBlockMinor_map a f]
+    simpa only [leadingBlockMinor_torusPoints_mul, leadingBlockMinor_mul_torusPoints,
+      torusCharacter_torusPointMap, torusCharacter_zpow, dotProduct,
+      Units.val_zpow_eq_zpow_val] using congrArg (D.leadingBlockMinor a) hmul
   obtain ⟨u, hu⟩ := D.mem_range_bigCellMul_iff_forall_isUnit_leadingBlockMinor.mp hw a
   refine le_trans ?_
     (D.dotProduct_list_prod_simpleReflectionCharacterMap_le_of_mem_dominantCocharacters hl'
@@ -236,10 +240,10 @@ local notation "φ" => GeneralLinear.IntegralPointsPresentation.map (D.pointsPre
 
 section Existence
 
-omit [IsDomain O] [IsDiscreteValuationRing O] in
+omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K] in
 /-- If an integral point has big-cell factorization `v t u` over `K`, and the inverse of the
 character of `t` is integral, then `v` and `u` are integral. -/
-private theorem mem_range_of_map_eq_mul {k : D.points O} {v u : D.points K}
+private theorem mem_range_of_map_eq_mul [FaithfulSMul O K] {k : D.points O} {v u : D.points K}
     (hv : v ∈ D.negativePoints K) (hu : u ∈ D.positivePoints K) {s : Fin t.rank → Kˣ}
     (hk : φ k = v * D.torusPoints K s * u) {c : O}
     (hc : algebraMap O K c = ((D.minorChar s)⁻¹ : Kˣ)) :
@@ -249,7 +253,7 @@ private theorem mem_range_of_map_eq_mul {k : D.points O} {v u : D.points K}
       minorProd_torusPoints]
   rw [GeneralLinear.IntegralPointsPresentation.coe_map, Matrix.GeneralLinearGroup.val_map_apply,
     Matrix.leadingBlockMinorProduct_map] at hF
-  have hunit : IsUnit Δ(k) := .of_mul_eq_one c (IsFractionRing.injective O K (by
+  have hunit : IsUnit Δ(k) := .of_mul_eq_one c (FaithfulSMul.algebraMap_injective O K (by
     rw [map_mul, hF, hc, Units.mul_inv, map_one]))
   obtain ⟨v₀, hv₀, r, u₀, hu₀, rfl⟩ := D.mem_range_bigCellMul_iff.mp
     (D.mem_range_bigCellMul_iff_isUnit_leadingBlockMinorProduct.mpr hunit)
@@ -258,10 +262,12 @@ private theorem mem_range_of_map_eq_mul {k : D.points O} {v u : D.points K}
     (D.map_negativePoints_le _ ⟨v₀, hv₀, rfl⟩) hv (D.map_positivePoints_le _ ⟨u₀, hu₀, rfl⟩) hu hk
   exact ⟨⟨v₀, rfl⟩, ⟨u₀, rfl⟩⟩
 
+omit [IsDomain O] [IsDiscreteValuationRing O] in
 /-- The values of the product of the minors on `𝒢(O) g 𝒢(O)` have a common denominator. -/
 private theorem exists_forall_algebraMap_eq_mul_minorProd (g : D.points K) :
     ∃ b : O, b ≠ 0 ∧ ∀ k k' : D.points O, ∃ c : O,
       algebraMap O K c = algebraMap O K b * Δ(φ k * g * φ k') := by
+  have := (IsFractionRing.injective O K).isDomain (algebraMap O K)
   obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors O)
     fun p : Fin D.dim × Fin D.dim ↦ g.val.val p.1 p.2
   choose M hM using hb
@@ -316,9 +322,11 @@ private theorem exists_minorProd_ne_zero_forall_dvd (g : D.points K) :
   · obtain ⟨d, hd⟩ := hmul (e * k) (k' * e')
     exact ⟨d, by rw [← hd, map_mul, map_mul]; simp only [mul_assoc]⟩
 
+omit [IsDiscreteValuationRing O] in
 /-- Suppose that the product of the minors at a point `v t u` of the big cell divides all its values
 on the double coset. Then `v` is integral, by the Iwasawa decomposition of `v⁻¹`. -/
-private theorem negativePoints_mem_range_of_forall_dvd {v u : D.points K} {s : Fin t.rank → Kˣ}
+private theorem negativePoints_mem_range_of_forall_dvd [ValuationRing O] {v u : D.points K}
+    {s : Fin t.rank → Kˣ}
     (hv : v ∈ D.negativePoints K) (hu : u ∈ D.positivePoints K)
     (hdvd : ∀ e e' : D.points O, ∃ c : O,
       Δ(φ e * (v * D.torusPoints K s * u) * φ e') = algebraMap O K c * D.minorChar s) :
@@ -342,9 +350,11 @@ private theorem negativePoints_mem_range_of_forall_dvd {v u : D.points K} {s : F
       D.minorProd_of_mem_positivePoints (mul_mem hu₃ hu), mul_one, minorChar_inv] at hc
     exact (mul_right_cancel₀ (Units.ne_zero _) hc).symm
 
+omit [IsDiscreteValuationRing O] in
 /-- Suppose that the product of the minors at a point `v t u` of the big cell divides all its values
 on the double coset. Then `u` is integral, by the opposite Iwasawa decomposition of `u`. -/
-private theorem positivePoints_mem_range_of_forall_dvd {v u : D.points K} {s : Fin t.rank → Kˣ}
+private theorem positivePoints_mem_range_of_forall_dvd [ValuationRing O] {v u : D.points K}
+    {s : Fin t.rank → Kˣ}
     (hv : v ∈ D.negativePoints K) (hu : u ∈ D.positivePoints K)
     (hdvd : ∀ e e' : D.points O, ∃ c : O,
       Δ(φ e * (v * D.torusPoints K s * u) * φ e') = algebraMap O K c * D.minorChar s) :
@@ -361,9 +371,9 @@ private theorem positivePoints_mem_range_of_forall_dvd {v u : D.points K} {s : F
       rw [mul_assoc v v₃, ← h₃, ← h]
       simp [mul_assoc]
     rw [hue, minorProd_mul_torusPoints, minorProd_mul_torusPoints,
-      D.minorProd_of_mem_negativePoints (mul_mem hv hv₃), one_mul, mul_comm] at hc
+      D.minorProd_of_mem_negativePoints (mul_mem hv hv₃), one_mul] at hc
     rw [minorChar_inv, inv_inv]
-    exact (mul_right_cancel₀ (Units.ne_zero _) hc).symm
+    exact mul_right_cancel₀ (D.minorChar s).ne_zero (hc.symm.trans (mul_comm _ _))
 
 /-- Every double coset of `𝒢(O)` in `𝒢(K)` contains a torus point at which the product of the minors
 divides all its other values on the double coset. -/
@@ -491,8 +501,7 @@ noncomputable def dominantCocharactersEquivDoubleCosetQuotient {p : O} (hp : Irr
       ⟨q.out, DoubleCoset.out_eq' q⟩
     refine (existsUnique_congr fun l ↦ ?_).mp
       (D.existsUnique_dominantCocharacters_mem_doubleCoset hp hπ g)
-    rw [DoubleCoset.eq]
-    simp only [DoubleCoset.mem_doubleCoset, SetLike.mem_coe]
+    rw [eq_comm, doubleCosetMk_eq_mk_iff_mem]
 
 -- Not a `simp` lemma: the left-hand side is not in simp normal form, since `MonoidHom.coe_range`
 -- rewrites the subgroups in its type.
@@ -512,9 +521,8 @@ theorem dominantCocharactersEquivDoubleCosetQuotient_symm_mk_eq_iff {p : O} (hp 
         (DoubleCoset.mk (φ).range (φ).range g) = l ↔
       g ∈ DoubleCoset.doubleCoset (D.torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i)
         (φ).range (φ).range := by
-  rw [Equiv.symm_apply_eq, dominantCocharactersEquivDoubleCosetQuotient_apply, eq_comm,
-    DoubleCoset.eq]
-  simp only [DoubleCoset.mem_doubleCoset, SetLike.mem_coe]
+  rw [Equiv.symm_apply_eq, dominantCocharactersEquivDoubleCosetQuotient_apply,
+    doubleCosetMk_eq_mk_iff_mem]
 
 end DoubleCoset
 
