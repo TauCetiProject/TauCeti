@@ -182,9 +182,13 @@ theorem posConvolution_assoc_ae [NullSingletonClass μ] [CompleteSpace F] [Compl
   swap
   · simp [posConvolution_of_not_completeSpace hF']
   -- `u`, `v`, `w` are the three functions cut off to `(0, T]`
-  obtain ⟨u, hu, hui, hfu⟩ := hf.exists_integrable_support_subset_Ioi
-  obtain ⟨v, hv, hvi, hgv⟩ := hg.exists_integrable_support_subset_Ioi
-  obtain ⟨w, hw, hwi, hkw⟩ := hk.exists_integrable_support_subset_Ioi
+  have hs : NullMeasurableSet (Ioc 0 T) μ := measurableSet_Ioc.nullMeasurableSet
+  obtain ⟨u, hu, hui, hfu⟩ := hf.exists_integrable_support_subset hs
+  obtain ⟨v, hv, hvi, hgv⟩ := hg.exists_integrable_support_subset hs
+  obtain ⟨w, hw, hwi, hkw⟩ := hk.exists_integrable_support_subset hs
+  have hu := hu.trans Ioc_subset_Ioi_self
+  have hv := hv.trans Ioc_subset_Ioi_self
+  have hw := hw.trans Ioc_subset_Ioi_self
   have hfg : posConvolution f g L μ =ᵐ[μ.restrict (Ioc 0 T)] u ⋆[L, μ] v := by
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
     rw [posConvolution_congr_ae L hfu hgv hx.2, posConvolution_eq_convolution L μ hu hv]
@@ -205,8 +209,9 @@ theorem posConvolution_assoc_ae [NullSingletonClass μ] [CompleteSpace F] [Compl
     (hvi.norm.ae_convolution_exists (.mul ℝ ℝ) hwi.norm) h
 
 open ContinuousLinearMap (lsmul) in
-/-- For integrable scalar kernels, `(f * k) * r = f * (k * r)` almost everywhere on `(0, T]`,
-even if the target space is incomplete. -/
+/-- If the vector-valued function `f` and scalar kernels `k` and `r` are all integrable on
+`(0, T]`, then `(f * k) * r = f * (k * r)` almost everywhere there, even if the target space
+is incomplete. -/
 theorem posConvolution_smul_assoc_ae [NullSingletonClass μ] {𝕜 V : Type*} [RCLike 𝕜]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V]
     {f : ℝ → V} {k r : ℝ → 𝕜}

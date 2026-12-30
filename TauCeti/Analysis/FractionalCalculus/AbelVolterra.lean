@@ -20,7 +20,7 @@ to equality almost everywhere on `(0, T]`, given by the Hille–Tamarkin formula
 `v(t) = f(t) + c ∫₀^t (t - τ)^(α - 1) E_{α,α}(c (t - τ)^α) f(τ) dτ`.
 
 The kernel `r(s) = c s^(α - 1) E_{α,α}(c s^α)` is the resolvent of the kernel
-`k(s) = c s^(α - 1) / Γ(α)` of `c I^α`: for the forward convolution, `r = k + k * r = k + r * k`.
+`k(s) = c s^(α - 1) / Γ(α)` of `c I^α`: for the forward convolution, `r = k + r * k = k + k * r`.
 This follows from the recurrence `E_{α,α}(z) = 1 / Γ(α) + z E_{α,2α}(z)` and the fractional integral
 of `s^(α - 1) E_{α,α}(c s^α)`. The first form shows that the formula solves the equation, and the
 second that every integrable solution is given by the formula. A solution is always integrable: if
@@ -94,7 +94,7 @@ private theorem smul_integral_eq (α : ℝ) (c : ℂ) (f : ℝ → E) {t : ℝ} 
   rw [posConvolution_of_pos _ _ _ _ ht, ← intervalIntegral.integral_smul]
   simp only [resolvent, mul_smul, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply]
 
-/-- The resolvent equation `r = k + k * r` on `(0, ∞)`. -/
+/-- The resolvent equation `r = k + r * k` on `(0, ∞)`. -/
 private theorem resolvent_eq {α : ℝ} (hα : 0 ≤ α) (c : ℂ) {t : ℝ} (ht : 0 < t) :
     resolvent α c t =
       kernel α c t + posConvolution (resolvent α c) (kernel α c) (.mul ℝ ℂ) volume t := by
