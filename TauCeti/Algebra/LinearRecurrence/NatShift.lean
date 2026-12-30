@@ -25,8 +25,9 @@ For the shift `E` and a scalar `a`, the operator `E - a` sends `f` to `n ↦ f (
 `a = 1` it is the forward difference. Over a linearly ordered commutative ring, `(E - a) ^ k`
 multiplies a geometric bound `C * b ^ n` by at most `(b + |a|) ^ k`.
 
-If no shorter scalar recurrence holds, the first shifts up to the proposed order
-are linearly independent. In particular a shortest recurrence has unique coefficients.
+Suppose the scalars form a division ring. If `f` satisfies no scalar recurrence of order
+less than `r`, the shifts `n ↦ f (n + i)` for `0 ≤ i < r` are linearly independent.
+In particular, a recurrence of least order has unique coefficients.
 
 ## Main results
 
