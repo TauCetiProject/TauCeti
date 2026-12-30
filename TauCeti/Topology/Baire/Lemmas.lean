@@ -12,6 +12,7 @@ import Mathlib.SetTheory.Cardinal.Order
 import Mathlib.Topology.Closure
 import Mathlib.Topology.Constructions
 import Mathlib.Topology.LocallyClosed
+import TauCeti.Topology.LocallyClosed
 
 /-!
 # Meagre sets and closed covers of open sets
@@ -167,10 +168,8 @@ theorem isMeagre_inter_sUnion_of_isOpen {X : Type*} [TopologicalSpace X] {s : Se
     {x ∈ A V n | x ∈ V.val ∧ ∀ W : U, WellOrderingRel W V → x ∉ W.val}
   let B (n : ℕ) : Set X := ⋃ V : U, piece V n
   refine (isMeagre_iUnion (f := B) fun n : ℕ ↦ ?_).mono ?_
-  · refine IsNowhereDense.isMeagre ?_
-    by_contra hne
-    obtain ⟨x₀, hx₀⟩ := ne_empty_iff_nonempty.1 hne
-    obtain ⟨y, hyO, hyB⟩ := mem_closure_iff.1 (interior_subset hx₀) _ isOpen_interior hx₀
+  · refine IsNowhereDense.isMeagre <|
+      isNowhereDense_iff_disjoint.2 (Set.disjoint_left.2 fun y hyB hyO ↦ ?_)
     obtain ⟨V₁, -, hyV₁, -⟩ := mem_iUnion.1 hyB
     let S : Set U := {V : U | (interior (closure (B n)) ∩ V.val).Nonempty}
     have hSne : S.Nonempty := ⟨V₁, y, hyO, hyV₁⟩
@@ -188,9 +187,8 @@ theorem isMeagre_inter_sUnion_of_isOpen {X : Type*} [TopologicalSpace X] {s : Se
     have hcl : interior (closure (B n)) ∩ V₀.val ⊆ closure (A V₀ n) :=
       (subset_inter Subset.rfl (inter_subset_left.trans interior_subset)).trans
         (hopen.inter_closure.trans (closure_mono hsub))
-    have hemp : interior (closure (B n)) ∩ V₀.val ⊆ ∅ :=
-      hAnd V₀ n ▸ interior_maximal hcl hopen
-    exact hV₀.ne_empty (subset_empty_iff.1 hemp)
+    obtain ⟨z, hz, hznot⟩ := (hAnd V₀ n).closure.exists_mem_notMem hopen hV₀
+    exact hznot (hcl hz)
   · rintro x ⟨hxs, hxU⟩
     let T : Set U := {V : U | x ∈ V.val}
     obtain ⟨V, hVU, hxV⟩ := mem_sUnion.1 hxU

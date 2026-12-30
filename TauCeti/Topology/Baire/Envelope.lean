@@ -309,15 +309,6 @@ theorem baireMeasurableSet_of_closure_suslin {F : List ℕ → Set X}
     simpa only [compl_compl] using isClosed_closure.isOpen_compl.baireMeasurableSet.compl
   exact (hcl []).inter (baireMeasurableSet_souslinOperation fun s _ ↦ hcl s)
 
-/-- In any topological space, if each `F s` is covered by its immediate children `F (s ++ [i])` and
-every branch's intersection of closures lies in `F []`, then `(F []).baireEnvelope \ F []` is
-meagre. -/
-theorem isMeagre_baireEnvelope_sdiff_of_closure_suslin {F : List ℕ → Set X}
-    (hcov : ∀ s, F s ⊆ ⋃ i : ℕ, F (s ++ [i]))
-    (hlim : ∀ y : ℕ → ℕ, (⋂ n : ℕ, closure (F (List.ofFn fun i : Fin n ↦ y i))) ⊆ F []) :
-    IsMeagre ((F []).baireEnvelope \ F []) :=
-  (baireMeasurableSet_of_closure_suslin hcov hlim).isMeagre_baireEnvelope_sdiff Subset.rfl
-
 end TauCeti
 
 /-- In any topological space `X`, the projection of any closed subset of `X × (ℕ → ℕ)` onto `X`
