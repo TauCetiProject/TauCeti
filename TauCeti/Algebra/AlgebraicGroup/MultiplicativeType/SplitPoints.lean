@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Group.TypeTags.IntDual
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import Mathlib.RingTheory.Valuation.Basic
@@ -130,7 +128,7 @@ theorem continuous_splitPointsMulEquiv_apply [TopologicalSpace A] [IsTopological
 /-- For a valuation `v` of `A`, the values `v (f(b))` of a function `f` on `Spec H` are bounded on
 the set of points `b` at which every character `χ` over `L` satisfies `v (χ(b)) ≤ 1`. -/
 theorem exists_forall_valuation_apply_le {A Γ₀ : Type*} [CommRing A] [Algebra L A] [Algebra k A]
-    [IsScalarTower k L A] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation A Γ₀) (f : H) :
+    [IsScalarTower k L A] [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation A Γ₀) (f : H) :
     ∃ γ : Γ₀, ∀ b : WithConv (H →ₐ[k] A),
       (∀ χ : CharacterGroup k L H, v (splitPointsMulEquiv A hsplit b χ) ≤ 1) →
         v (b.ofConv f) ≤ γ := by

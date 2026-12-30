@@ -37,6 +37,8 @@ two maps above are compatible with these actions.
 
 ## Main results
 
+* `MonoidHom.intDual_eq_of_eqOn_dense`: an element of `Hom(X, ℤ)` is determined by its values on
+  generators of `X`.
 * `MonoidHom.toIntDual_ofIntDual`: `toIntDual o` is a left inverse of `ofIntDual u` if `o u = 1`.
 * `MonoidHom.toIntDual_surjective`: `toIntDual o` is surjective if `o` is.
 * `MonoidHom.toAdd_toIntDual_comp`, `MonoidHom.ofIntDual_comp`: naturality in `X`.
@@ -69,6 +71,12 @@ theorem toAdd_intDualMulEquiv_apply_ofMul (f : X →* Multiplicative ℤ) (x : X
 theorem intDualMulEquiv_symm_apply_apply (l : Multiplicative (Module.Dual ℤ (Additive X))) (x : X) :
     intDualMulEquiv.symm l x = .ofAdd (l.toAdd (.ofMul x)) :=
   (rfl)
+
+/-- An element of the dual `Hom(X, ℤ)` is determined by its values on generators of `X`. -/
+theorem intDual_eq_of_eqOn_dense {S : Set X} (hS : Subgroup.closure S = ⊤)
+    {l l' : Multiplicative (Module.Dual ℤ (Additive X))}
+    (h : ∀ x ∈ S, l.toAdd (.ofMul x) = l'.toAdd (.ofMul x)) : l = l' :=
+  intDualMulEquiv.symm.injective <| eq_of_eqOn_dense hS fun x hx ↦ by simp [h x hx]
 
 /-- Composition with `o : U →* ℤ`, as a homomorphism from the group of homomorphisms `X →* U` to
 the dual `Hom(X, ℤ)`. -/

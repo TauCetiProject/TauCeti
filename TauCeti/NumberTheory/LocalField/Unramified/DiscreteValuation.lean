@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
 public import TauCeti.Topology.Algebra.ValuativeRel.Completion
-import TauCeti.NumberTheory.LocalField.Unramified.Character
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
@@ -233,18 +231,12 @@ theorem normalizedValuation_algebraMap_of_isUniformizer {π : Eˣ} (hπ : IsUnif
 theorem normalizedValuation_algebraMap (x : Eˣ) :
     (valuation (Breve E)).normalizedValuation
       (Units.map (algebraMap E (Breve E) : E →* Breve E) x) = normalizedValuation E x := by
-  obtain ⟨π, hπ⟩ := exists_isUniformizer E
-  -- Both sides are trivial on the units of `𝒪[E]` and send `π` to `1`.
-  have h := apply_eq_unramifiedCharacter_of_isUniformizer
-    (δ := (valuation (Breve E)).normalizedValuation.comp
-      (Units.map (algebraMap E (Breve E) : E →* Breve E)))
-    (fun u hu ↦ by
-      rw [MonoidHom.comp_apply, Valuation.normalizedValuation_eq_one_iff, Units.coe_map,
-        MonoidHom.coe_ofClass, Valuation.HasExtension.val_map_eq_one_iff (valuation E), hu]) hπ x
-  rw [MonoidHom.comp_apply, MonoidHom.comp_apply,
-    normalizedValuation_algebraMap_of_isUniformizer hπ, unramifiedCharacter_apply, ← ofAdd_zsmul,
-    smul_eq_mul, mul_one, ofAdd_toAdd] at h
-  exact h
+  -- The uniformizers of `E` generate `Eˣ`, and both sides send each of them to `1`.
+  refine DFunLike.congr_fun (monoidHom_ext_of_isUniformizer
+    (f := (valuation (Breve E)).normalizedValuation.comp
+      (Units.map (algebraMap E (Breve E) : E →* Breve E))) fun π hπ ↦ ?_) x
+  rw [MonoidHom.comp_apply, normalizedValuation_algebraMap_of_isUniformizer hπ,
+    (isUniformizer_def π).mp hπ]
 
 end TauCeti.MaxUnramifiedCompletion
 

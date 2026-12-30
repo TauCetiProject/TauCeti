@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.FixedCocharacter
+public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-public import TauCeti.NumberTheory.LocalField.Unramified.Torus.Basic
 public import TauCeti.Topology.Algebra.Group.CompactElements
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
-import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
-import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.Bounded
 import TauCeti.Topology.Algebra.ValuativeRel.NormalizedValuation
 
@@ -33,10 +31,14 @@ generated. So `T(E) / T(E)⁰` is isomorphic to `Y`.
 
 A character of `T(E)` is unramified if it is trivial on `T(E)⁰`. The unramified characters with
 values in the units of a commutative algebra `A` are therefore the homomorphisms from `Y` to `Aˣ`,
-that is, the `A`-valued points of the diagonalizable group with character group `Y`. This group is
-the quotient of the dual torus, whose character group is `Hom(X, ℤ)`, by the elements `y / σ(y)`:
-the Frobenius coinvariants of the dual torus. The point `s` corresponds to the character
-`t ↦ s(v(t))`, and the unramified character `θ` to the point `λ ↦ θ(λ(π))`.
+that is, the `A`-valued points of the diagonalizable group with character group `Y`. The point `s`
+corresponds to the character `t ↦ s(v(t))`, and the unramified character `θ` to the point
+`λ ↦ θ(λ(π))`.
+
+If `T` is a torus, the diagonalizable group with character group `Y` is the group scheme of
+Frobenius coinvariants of the dual torus: the quotient, as a group scheme, of the torus with
+character group `Hom(X, ℤ)` by the image of `y ↦ y / σ(y)`. The `A`-valued points of this quotient
+need not be the quotient of the `A`-valued points.
 
 ## Main definitions
 
@@ -49,17 +51,16 @@ the Frobenius coinvariants of the dual torus. The point `s` corresponds to the c
 
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.isCompact_ker_torusValuation`,
-  `TauCeti.MaxUnramifiedCompletion.isOpen_ker_torusValuation`: the kernel of the valuation is
-  compact and open.
+* `TauCeti.MaxUnramifiedCompletion.isCompact_ker_torusValuation`: the kernel of the valuation is
+  compact.
+* `TauCeti.MaxUnramifiedCompletion.isOpen_ker_torusValuation`: the kernel of the valuation is open
+  if `X` is finitely generated.
 * `TauCeti.MaxUnramifiedCompletion.compactElements_eq_ker_torusValuation`: the kernel of the
   valuation is the group of compact elements.
 * `TauCeti.MaxUnramifiedCompletion.torusValuation_mapDomain`,
   `TauCeti.MaxUnramifiedCompletion.torusUnramifiedCharactersEquiv_mapDomain`: naturality in `T`.
-* `TauCeti.MaxUnramifiedCompletion.isSmoothCharacter_torusUnramifiedCharactersEquiv`: unramified
-  characters are smooth.
-* `TauCeti.TorusCommHopfAlgCat.IsUnramified.splitsOver_breve`: an unramified torus splits over
-  `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.isSmoothCharacter_of_mem_torusUnramifiedCharacters`: unramified
+  characters are smooth if `X` is finitely generated.
 
 ## References
 
@@ -75,6 +76,31 @@ open TauCeti.MultiplicativeType
 open scoped TensorProduct TauCeti.PointTopology
 
 namespace TauCeti.MaxUnramifiedCompletion
+
+/-! ### The group of unramified characters -/
+
+section UnramifiedCharacters
+
+variable {E H : Type*} [CommSemiring E] [TopologicalSpace E] [IsTopologicalSemiring E]
+  [CommSemiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
+
+variable (E H) in
+/-- **The group of unramified characters** of `T(E)` with values in a commutative group `M`: the
+homomorphisms which are trivial on the compact elements of `T(E)`. -/
+noncomputable abbrev torusUnramifiedCharacters (M : Type*) [CommGroup M] :
+    Subgroup (WithConv (H →ₐ[E] E) →* M) :=
+  (MonoidHom.domRestrictHom (compactElements (WithConv (H →ₐ[E] E))) M).ker
+
+variable {M : Type*} [CommGroup M]
+
+/-- A character is unramified exactly when it is trivial on the compact elements. -/
+theorem mem_torusUnramifiedCharacters_iff {θ : WithConv (H →ₐ[E] E) →* M} :
+    θ ∈ torusUnramifiedCharacters E H M ↔
+      ∀ t ∈ compactElements (WithConv (H →ₐ[E] E)), θ t = 1 := by
+  rw [MonoidHom.mem_ker, MonoidHom.domRestrictHom_apply,
+    MonoidHom.domRestrict_eq_one_iff]
+
+end UnramifiedCharacters
 
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {H : Type*} [CommRing H] [HopfAlgebra E H]
@@ -100,6 +126,7 @@ theorem toAdd_torusValuation_apply_ofMul (t : WithConv (H →ₐ[E] E))
 
 /-- For a character `χ` defined over `E`, the pairing of the valuation of `t` with `χ` is the
 normalized valuation in `E` of the value `χ(t)`. -/
+@[simp↓]
 theorem toAdd_torusValuation_groupLikeBaseChange (t : WithConv (H →ₐ[E] E)) (χ : GroupLike E H) :
     (torusValuation hsplit t : Multiplicative (CocharacterGroup E (Breve E) H)).toAdd
         (.ofMul (groupLikeBaseChange χ)) =
@@ -119,6 +146,7 @@ theorem mem_ker_torusValuation_iff {t : WithConv (H →ₐ[E] E)} :
     Valuation.normalizedValuation_eq_one_iff]
 
 /-- For a uniformizer `π` of `E`, the valuation of the rational point `λ(π)` is `λ`. -/
+-- Not `@[simp]`: `isUniformizer_def` simplifies the hypothesis, so `simp` could not discharge it.
 theorem torusValuation_pointOfFixedCocharacter {π : Eˣ} (hπ : IsUniformizer E π)
     (l : fixedCocharacters H (frobenius E)) :
     torusValuation hsplit (pointOfFixedCocharacter hsplit (fixedPoints_frobenius E) π l) = l :=
@@ -129,6 +157,14 @@ theorem torusValuation_pointOfFixedCocharacter {π : Eˣ} (hπ : IsUniformizer E
 theorem torusValuation_surjective : Function.Surjective (torusValuation hsplit) := fun l ↦
   let ⟨_, hπ⟩ := exists_isUniformizer E
   ⟨_, torusValuation_pointOfFixedCocharacter hsplit hπ l⟩
+
+/-- If Frobenius acts on the characters by inversion, all rational points have trivial
+valuation. -/
+theorem torusValuation_eq_one_of_smul_eq_inv
+    (hinv : ∀ χ : CharacterGroup E (Breve E) H, frobenius E • χ = χ⁻¹)
+    (t : WithConv (H →ₐ[E] E)) : torusValuation hsplit t = 1 :=
+  Subtype.ext <| Subgroup.mem_bot.mp <|
+    (fixedCocharacters_eq_bot_of_smul_eq_inv hinv).le (torusValuation hsplit t).property
 
 /-- **Naturality of the valuation** in the group. -/
 theorem torusValuation_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra E H']
@@ -179,8 +215,9 @@ theorem isOpen_ker_torusValuation [Group.FG (CharacterGroup E (Breve E) H)] :
     Set.mem_iInter.mpr fun χ ↦ ?_
   let f := (valuation (Breve E)).normalizedValuation.comp
     (splitPointsMulEquiv (Breve E) hsplit (AlgHom.mapValue (Algebra.ofId E (Breve E)) t))
-  have hf : f = 1 := MonoidHom.eq_of_eqOn_dense hS fun χ hχ ↦ Set.mem_iInter₂.mp ht χ hχ
-  exact DFunLike.congr_fun hf χ
+  have hf : f = 1 := MonoidHom.eq_of_eqOn_dense hS fun χ hχ ↦ by
+    simpa [f] using Set.mem_iInter₂.mp ht χ hχ
+  simpa [f] using DFunLike.congr_fun hf χ
 
 /-- **The kernel of the valuation is compact.** -/
 theorem isCompact_ker_torusValuation :
@@ -208,24 +245,18 @@ variable [Coalgebra.IsCocomm E H]
 /-- **The kernel of the valuation is the group of compact elements** of `T(E)`. -/
 theorem compactElements_eq_ker_torusValuation :
     compactElements (WithConv (H →ₐ[E] E)) = (torusValuation hsplit).ker := by
-  refine le_antisymm (fun t ht ↦ ?_)
+  refine le_antisymm (fun t ht ↦ (fixedCocharacterOfPoint_eq_one_iff hsplit _).mpr fun χ ↦ ?_)
     ((torusValuation hsplit).ker.le_compactElements (isCompact_ker_torusValuation hsplit))
-  obtain ⟨K, hK, htK⟩ := mem_compactElements_iff.mp ht
-  have := isCompact_iff_compactSpace.mp hK
-  refine (fixedCocharacterOfPoint_eq_one_iff hsplit _).mpr fun χ ↦ ?_
-  -- Pairing the valuation with `χ` is a continuous homomorphism from the compact group `K` to `ℤ`,
-  -- so it is trivial.
-  let f : K →ₜ* Multiplicative ℤ :=
-    { toFun x := .ofAdd <| (torusValuation hsplit x :
-        Multiplicative (CocharacterGroup E (Breve E) H)).toAdd (.ofMul χ)
-      map_one' := by simp
-      map_mul' x y := by simp
-      continuous_toFun := ((continuous_normalizedValuation_splitPointsMulEquiv hsplit χ).comp
-        continuous_subtypeVal).congr fun x ↦ Multiplicative.toAdd.injective
-          (toAdd_torusValuation_apply_ofMul hsplit x χ).symm }
-  exact Multiplicative.toAdd.injective <|
-    (toAdd_torusValuation_apply_ofMul hsplit t χ).symm.trans <|
-      congrArg Multiplicative.toAdd (DFunLike.congr_fun f.eq_one_of_isMulTorsionFree ⟨t, htK⟩)
+  -- The valuation of `χ(t)` is a compact element of the discrete torsion-free group `ℤ`.
+  let f : WithConv (H →ₐ[E] E) →* Multiplicative ℤ :=
+    ((valuation (Breve E)).normalizedValuation.comp (MonoidHom.eval (N := (Breve E)ˣ) χ)).comp <|
+      (splitPointsMulEquiv (Breve E) hsplit).toMonoidHom.comp <|
+        AlgHom.mapValue (Algebra.ofId E (Breve E))
+  have hf : Continuous f :=
+    (continuous_normalizedValuation_splitPointsMulEquiv hsplit χ).congr fun t ↦ by simp [f]
+  have h := f.map_compactElements_le hf (Subgroup.mem_map_of_mem f ht)
+  rw [compactElements_eq_torsion, CommGroup.mem_torsion, isOfFinOrder_iff_eq_one] at h
+  simpa [f] using h
 
 /-- **The quotient of `T(E)` by its compact elements** is isomorphic to the group of
 Frobenius-fixed cocharacters, by the valuation. -/
@@ -238,8 +269,8 @@ noncomputable def torusQuotientCompactElementsEquiv :
 /-- The isomorphism sends the class of `t` to the valuation of `t`. -/
 @[simp]
 theorem torusQuotientCompactElementsEquiv_mk (t : WithConv (H →ₐ[E] E)) :
-    torusQuotientCompactElementsEquiv hsplit (QuotientGroup.mk t) = torusValuation hsplit t :=
-  (rfl)
+    torusQuotientCompactElementsEquiv hsplit (QuotientGroup.mk t) = torusValuation hsplit t := by
+  rw [torusQuotientCompactElementsEquiv, QuotientGroup.liftEquiv_mk]
 
 /-- For every uniformizer `π` of `E`, the inverse isomorphism sends `λ` to the class of `λ(π)`. -/
 theorem torusQuotientCompactElementsEquiv_symm_apply {π : Eˣ} (hπ : IsUniformizer E π)
@@ -253,21 +284,7 @@ theorem torusQuotientCompactElementsEquiv_symm_apply {π : Eˣ} (hπ : IsUniform
 
 section Characters
 
-variable (E H) in
-/-- **The group of unramified characters** of `T(E)` with values in a commutative group `M`: the
-homomorphisms which are trivial on the compact elements of `T(E)`. -/
-noncomputable def torusUnramifiedCharacters (M : Type*) [CommGroup M] :
-    Subgroup (WithConv (H →ₐ[E] E) →* M) :=
-  (MonoidHom.domRestrictHom (compactElements (WithConv (H →ₐ[E] E))) M).ker
-
 variable {M : Type*} [CommGroup M]
-
-/-- A character is unramified exactly when it is trivial on the compact elements. -/
-theorem mem_torusUnramifiedCharacters_iff {θ : WithConv (H →ₐ[E] E) →* M} :
-    θ ∈ torusUnramifiedCharacters E H M ↔
-      ∀ t ∈ compactElements (WithConv (H →ₐ[E] E)), θ t = 1 := by
-  rw [torusUnramifiedCharacters, MonoidHom.mem_ker, MonoidHom.domRestrictHom_apply,
-    MonoidHom.domRestrict_eq_one_iff]
 
 include hsplit in
 /-- An unramified character is trivial on the points of trivial valuation. -/
@@ -296,19 +313,27 @@ theorem torusUnramifiedCharactersEquiv_apply_apply
     (s : WithConv (MonoidAlgebra R (fixedCocharacters H (frobenius E)) →ₐ[R] A))
     (t : WithConv (H →ₐ[E] E)) :
     (torusUnramifiedCharactersEquiv hsplit s : WithConv (H →ₐ[E] E) →* Aˣ) t =
-      DiagonalizableGroup.pointsMulEquiv s (torusValuation hsplit t) :=
-  (rfl)
+      DiagonalizableGroup.pointsMulEquiv s (torusValuation hsplit t) := by
+  simp [torusUnramifiedCharactersEquiv]
 
+include hsplit in
 /-- **Unramified characters are smooth** if the characters of `T` over `Breve E` are finitely
+generated. -/
+theorem isSmoothCharacter_of_mem_torusUnramifiedCharacters {A : Type*} [CommMonoid A]
+    [Group.FG (CharacterGroup E (Breve E) H)] {θ : WithConv (H →ₐ[E] E) →* Aˣ}
+    (hθ : θ ∈ torusUnramifiedCharacters E H Aˣ) : IsSmoothCharacter θ :=
+  isSmoothCharacter_iff.mpr <| Subgroup.isOpen_mono
+    (fun _ ht ↦ apply_eq_one_of_mem_torusUnramifiedCharacters hsplit hθ ht)
+    (isOpen_ker_torusValuation hsplit)
+
+/-- The character of a point is smooth if the characters of `T` over `Breve E` are finitely
 generated. -/
 theorem isSmoothCharacter_torusUnramifiedCharactersEquiv
     [Group.FG (CharacterGroup E (Breve E) H)]
     (s : WithConv (MonoidAlgebra R (fixedCocharacters H (frobenius E)) →ₐ[R] A)) :
     IsSmoothCharacter (torusUnramifiedCharactersEquiv hsplit s : WithConv (H →ₐ[E] E) →* Aˣ) :=
-  isSmoothCharacter_iff.mpr <| Subgroup.isOpen_mono
-    (fun _ ht ↦ apply_eq_one_of_mem_torusUnramifiedCharacters hsplit
-      (torusUnramifiedCharactersEquiv hsplit s).property ht)
-    (isOpen_ker_torusValuation hsplit)
+  isSmoothCharacter_of_mem_torusUnramifiedCharacters hsplit
+    (torusUnramifiedCharactersEquiv hsplit s).property
 
 /-- The point of an unramified character `θ` sends a Frobenius-fixed cocharacter `λ` to `θ(λ(π))`,
 for every uniformizer `π` of `E`. -/
@@ -338,41 +363,18 @@ the morphism of diagonalizable groups given by the map of `φ` on fixed cocharac
 theorem torusUnramifiedCharactersEquiv_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra E H']
     [Coalgebra.IsCocomm E H'] (hsplit' : SplitsOver E (Breve E) H') (φ : H →ₐc[E] H')
     (s : WithConv (MonoidAlgebra R (fixedCocharacters H (frobenius E)) →ₐ[R] A)) :
-    (torusUnramifiedCharactersEquiv hsplit' (BialgHom.mapDomain
-        (MonoidAlgebra.mapDomainBialgHom R (fixedCocharactersMap φ (frobenius E))) s) :
+    (torusUnramifiedCharactersEquiv hsplit'
+        (DiagonalizableGroup.pointsMap (fixedCocharactersMap φ (frobenius E)) s) :
           WithConv (H' →ₐ[E] E) →* Aˣ) =
       (torusUnramifiedCharactersEquiv hsplit s : WithConv (H →ₐ[E] E) →* Aˣ).comp
         (BialgHom.mapDomain φ) := by
-  refine MonoidHom.ext fun t ↦ Units.ext ?_
+  refine MonoidHom.ext fun t ↦ ?_
   rw [MonoidHom.comp_apply, torusUnramifiedCharactersEquiv_apply_apply,
-    torusUnramifiedCharactersEquiv_apply_apply, torusValuation_mapDomain hsplit hsplit']
-  simp
+    torusUnramifiedCharactersEquiv_apply_apply, torusValuation_mapDomain hsplit hsplit',
+    DiagonalizableGroup.pointsMulEquiv_pointsMap, MonoidHom.comp_apply]
 
 end Characters
 
 end IsCocomm
 
 end TauCeti.MaxUnramifiedCompletion
-
-namespace TauCeti.TorusCommHopfAlgCat.IsUnramified
-
-open MaxUnramifiedCompletion
-
-universe u
-
-variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
-  [IsNonarchimedeanLocalField E] {T : TorusCommHopfAlgCat E}
-
-/-- **An unramified torus splits over `Breve E`.** -/
-theorem splitsOver_breve (hT : T.IsUnramified) : SplitsOver E (Breve E) T.obj.obj := by
-  obtain ⟨L, _, hle, hs⟩ := isUnramified_iff.mp hT
-  let i : L →ₐ[E] Breve E :=
-    (Algebra.ofId (Unramified E) (Breve E)).restrictScalars E |>.comp
-      (IntermediateField.inclusion hle)
-  let := i.toAlgebra
-  have := IsScalarTower.of_algHom i
-  exact span_groupLike_eq_top_of_scalarTower (L := L)
-    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp <|
-      (DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp (hs.groupLikeSpanned _ _))
-
-end TauCeti.TorusCommHopfAlgCat.IsUnramified
