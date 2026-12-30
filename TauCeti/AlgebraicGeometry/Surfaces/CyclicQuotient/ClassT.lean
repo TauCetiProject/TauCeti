@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.ModEq
+import Mathlib.Data.Nat.Prime.Basic
 
 /-!
 # Class T weights of cyclic surface quotients
@@ -62,5 +63,49 @@ theorem coprime_classT_weight {d n a : ℕ} (hp : 0 < d * n * a) :
   apply coprime_of_dvd_succ_sq
   rw [Nat.sub_add_cancel hp]
   exact order_dvd_sq d n a
+
+/-- The order and the weight residue recover the product of the first two class T
+parameters. We use the shifted weight to avoid subtraction in the naturals. -/
+theorem gcd_classT {d n a s : ℕ} (hc : n.Coprime a)
+    (hs : s ≡ d * n * a [MOD d * n ^ 2]) :
+    s.gcd (d * n ^ 2) = d * n := by
+  rw [hs.gcd_eq, sq, ← mul_assoc, Nat.gcd_mul_left, hc.symm.gcd_eq_one, mul_one]
+
+/-- Two class T presentations give the same ordered weights exactly when their first
+two parameters agree and the last parameters agree modulo the common index.
+The congruence compares the second weights after adding one to both. -/
+theorem classT_parameters_iff {d n a e m b : ℕ} (hp : 0 < d * n)
+    (ha : n.Coprime a) (hb : m.Coprime b) :
+    d * n ^ 2 = e * m ^ 2 ∧ d * n * a ≡ e * m * b [MOD d * n ^ 2] ↔
+      d = e ∧ n = m ∧ a ≡ b [MOD n] := by
+  constructor
+  · rintro ⟨hr, hw⟩
+    have hg : d * n = e * m := by
+      rw [← gcd_classT ha (Nat.ModEq.refl (d * n * a)), hr]
+      rw [hr] at hw
+      exact gcd_classT hb hw
+    rw [sq, sq, ← mul_assoc, ← mul_assoc, ← hg] at hr
+    obtain rfl := Nat.eq_of_mul_eq_mul_left hp hr
+    obtain rfl := Nat.eq_of_mul_eq_mul_right (Nat.pos_of_mul_pos_left hp) hg
+    rw [sq, ← mul_assoc] at hw
+    exact ⟨rfl, rfl, Nat.ModEq.mul_left_cancel' hp.ne' hw⟩
+  · rintro ⟨rfl, rfl, h⟩
+    rw [sq, ← mul_assoc]
+    exact ⟨rfl, h.mul_left' _⟩
+
+/-- The scalar cyclic action has a class T presentation precisely in orders one,
+two and four. In particular this rules out the scalar quotient of order three. -/
+theorem scalar_classT_iff {r : ℕ} :
+    (∃ d n a : ℕ, 0 < d * n * a ∧ n.Coprime a ∧
+      r = d * n ^ 2 ∧ 1 ≡ d * n * a - 1 [MOD r]) ↔ r = 1 ∨ r = 2 ∨ r = 4 := by
+  rw [← dvd_sq_iff_exists_classT, Nat.dvd_prime_pow Nat.prime_two]
+  constructor
+  · rintro ⟨k, hk, rfl⟩
+    have : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+    rcases this with rfl | rfl | rfl <;> decide
+  · rintro (rfl | rfl | rfl)
+    · exact ⟨0, by decide, rfl⟩
+    · exact ⟨1, by decide, rfl⟩
+    · exact ⟨2, le_rfl, rfl⟩
 
 end TauCeti.CyclicQuotient
