@@ -229,6 +229,18 @@ theorem linearIndependent_dpMonomial (b : Basis ι R M) :
   refine linearIndependent_iff_linearIndepOn_finset.mpr fun s ↦ ?_
   exact (hT (s.biUnion support)).mono fun e he ↦ Finset.subset_biUnion_of_mem _ he
 
+/-- If a family `v` spans `M`, then the divided powers `dp R n (v i)` generate `Γ_R(M)` as an
+`R`-algebra. -/
+theorem adjoin_range_dp_eq_top {v : ι → M} (hv : Submodule.span R (Set.range v) = ⊤) :
+    Algebra.adjoin R (Set.range fun p : ℕ × ι ↦ dp R p.1 (v p.2)) = ⊤ := by
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  have hx : x ∈ Submodule.span R (Set.range (dpMonomial R v)) := by
+    simp [funext (dpMonomial_def (R := R) v), submodule_span_prod_dp_eq_top hv]
+  rw [← Subalgebra.mem_toSubmodule]
+  refine Submodule.span_le.mpr ?_ hx
+  rintro _ ⟨e, rfl⟩
+  exact Subalgebra.prod_mem _ fun i _ ↦ Algebra.subset_adjoin ⟨(e i, i), rfl⟩
+
 /-- The divided monomial basis `e ↦ b^[e] = ∏ᵢ dp R (e i) (b i)` of the divided power algebra of a
 module with basis `b`. -/
 def _root_.Module.Basis.dividedPowerAlgebra (b : Basis ι R M) :
