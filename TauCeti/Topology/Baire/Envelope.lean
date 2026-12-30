@@ -34,7 +34,7 @@ It satisfies:
 Using the Baire envelope, the file proves **Nikodym's theorem** that the class of sets with the
 Baire property is closed under the Souslin operation
 (`TauCeti.baireMeasurableSet_souslinOperation`), as well as a closure-limit variant
-(`TauCeti.baireMeasurableSet_of_closure_suslin`) from which it follows that the projection of any
+(`TauCeti.baireMeasurableSet_of_closure_souslin`) from which it follows that the projection of any
 closed subset of `X × (ℕ → ℕ)` onto any topological space `X` has the Baire property
 (`IsClosed.baireMeasurableSet_image_fst`).
 
@@ -51,7 +51,8 @@ closed subset of `X × (ℕ → ℕ)` onto any topological space `X` has the Bai
 * `Set.baireMeasurableSet_baireEnvelope`: the Baire envelope has the Baire property.
 * `BaireMeasurableSet.isMeagre_baireEnvelope_sdiff`: minimality of the Baire envelope modulo
   meagre sets.
-* `TauCeti.baireMeasurableSet_souslinOperation` and `TauCeti.baireMeasurableSet_of_closure_suslin`:
+* `TauCeti.baireMeasurableSet_souslinOperation` and
+  `TauCeti.baireMeasurableSet_of_closure_souslin`:
   Souslin-operation closure of sets with the Baire property.
 * `IsClosed.baireMeasurableSet_image_fst`: projections of closed subsets of `X × (ℕ → ℕ)` have
   the Baire property.
@@ -290,7 +291,7 @@ theorem baireMeasurableSet_souslinOperation {B : List ℕ → Set X}
 /-- Closure-limit form of Souslin's theorem for the Baire property: in any topological space, if
 each `F s` is covered by its immediate children `F (s ++ [i])` and every branch's intersection of
 closures lies in `F []`, then `F []` has the Baire property. -/
-theorem baireMeasurableSet_of_closure_suslin {F : List ℕ → Set X}
+theorem baireMeasurableSet_of_closure_souslin {F : List ℕ → Set X}
     (hcov : ∀ s, F s ⊆ ⋃ i : ℕ, F (s ++ [i]))
     (hlim : ∀ y : ℕ → ℕ, (⋂ n : ℕ, closure (F (List.ofFn fun i : Fin n ↦ y i))) ⊆ F []) :
     BaireMeasurableSet (F []) := by
@@ -337,4 +338,4 @@ theorem IsClosed.baireMeasurableSet_image_fst {F : Set (X × (ℕ → ℕ))} (hF
     obtain ⟨x', hx'U, ⟨⟨x'', y'⟩, ⟨hpF, -, hy'⟩, rfl⟩⟩ := mem_closure_iff.1 hxn U hU hxU
     exact ⟨(x'', y'), hUV ⟨hx'U, hwV hy'⟩, hpF⟩
   rw [← hA_nil]
-  exact TauCeti.baireMeasurableSet_of_closure_suslin hA_cov hA_lim
+  exact TauCeti.baireMeasurableSet_of_closure_souslin hA_cov hA_lim
