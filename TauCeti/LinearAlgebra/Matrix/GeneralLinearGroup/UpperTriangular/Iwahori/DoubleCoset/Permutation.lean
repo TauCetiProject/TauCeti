@@ -49,9 +49,8 @@ noncomputable def iwahoriPermutationCellEquivBruhatCell (f : R →+* K)
     (map_permutationGL f w)
   let reduce := leftCosetsEquivOfComap r (H := iwahori ι R)
     (hB ▸ Subgroup.map_comap_eq_self_of_surjective hr B) hB (map_permutationGL (residue R) w)
-  (Equiv.subtypeEquivRight (Set.ext_iff.mp (iwahoriCell_def f (permutationGL w)))).trans
-    (extend.symm.trans (reduce.trans
-      (Equiv.subtypeEquivRight (Set.ext_iff.mp (bruhatCell_def (ResidueField R) w).symm))))
+  (Set.equivOfEq (iwahoriCell_def f (permutationGL w))).trans
+    (extend.symm.trans (reduce.trans (Set.equivOfEq (bruhatCell_def (ResidueField R) w).symm)))
 
 /-- On a representative over `R`, the permutation-cell equivalence reduces the matrix
 entrywise to the residue field. -/
@@ -65,8 +64,7 @@ theorem coe_iwahoriPermutationCellEquivBruhatCell_mk (f : R →+* K)
           (fun _ ↦ Subgroup.mem_map_of_mem _) (fun _ ↦ Subgroup.mem_map_of_mem _) hg)⟩ :
       GL ι (ResidueField R) ⧸ upperTriangularGroup ι (ResidueField R)) =
       QuotientGroup.mk (GeneralLinearGroup.map (residue R) g) := by
-  simp only [iwahoriPermutationCellEquivBruhatCell, Equiv.trans_apply,
-    Equiv.subtypeEquivRight_apply_coe]
+  simp only [iwahoriPermutationCellEquivBruhatCell, Equiv.trans_apply, Set.equivOfEq_apply]
   let e := leftCosetsEquivOfComap (GeneralLinearGroup.map f) (H := iwahori ι R) rfl
     (Subgroup.comap_map_eq_self (ker_map_le_iwahori f))
     (map_permutationGL f w)
