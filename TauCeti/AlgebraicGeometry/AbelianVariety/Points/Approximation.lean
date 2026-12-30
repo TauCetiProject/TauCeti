@@ -78,7 +78,7 @@ theorem IsIsogeny.pointCoeffMap_mem_range_pointCoeffBaseChange_iff {φ : A ⟶ B
       P ∈ (A.pointCoeffBaseChange τ).range := by
   refine ⟨fun ⟨R, hR⟩ ↦ ?_, fun ⟨R, hR⟩ ↦
     ⟨pointCoeffMap L φ R, by rw [pointCoeffBaseChange_pointCoeffMap, hR]⟩⟩
-  obtain ⟨S, rfl⟩ := pointCoeffMap_surjective (L := L) φ R
+  obtain ⟨S, rfl⟩ := pointCoeffMap_surjective L φ R
   rw [pointCoeffBaseChange_pointCoeffMap] at hR
   have hker : P - A.pointCoeffBaseChange τ S ∈
       (pointCoeffMap M φ : A.PointCoeff M →+ B.PointCoeff M).ker := by
@@ -98,8 +98,8 @@ theorem pointCoeffEquiv_map_mem_range_pointCoeffBaseChange {F : Type u} [Field F
       (A.pointCoeffBaseChange τ).range := by
   -- the image of `j` lies in that of `τ`, so `j` factors through `τ`
   have hj (x : F) : j x ∈ τ.range :=
-    AlgHom.mem_fieldRange.1 <| τ.separableClosure_le_fieldRange <| mem_separableClosure_iff.2 <|
-      (Algebra.IsSeparable.isSeparable L x).map j
+    (AlgHom.mem_range τ).2 <| AlgHom.mem_fieldRange.1 <| τ.separableClosure_le_fieldRange <|
+      mem_separableClosure_iff.2 <| (Algebra.IsSeparable.isSeparable L x).map j j.injective
   let i : F →ₐ[L] SeparableClosure L :=
     (AlgEquiv.ofInjectiveField τ).symm.toAlgHom.comp (j.codRestrict τ.range hj)
   have hi (x : F) : τ (i x) = j x :=
@@ -124,15 +124,18 @@ theorem Points.exists_mapHom_add_map_eq (hK : DenseRange (algebraMap K M)) (φ :
     [Smooth (Hom.toSchemeHom φ)] (P : B.Points M) :
     ∃ (Q : A.Points M) (R : B.Points (separableClosure K M)),
       Points.mapHom M φ Q + Points.map (separableClosure K M).val R = P := by
-  let p := overHomMulEquiv M B.toOver P.toMul
+  obtain ⟨p, hp⟩ : ∃ p, p = overHomMulEquiv M B.toOver P.toMul := ⟨_, rfl⟩
   -- the image of `φ` on points over `M` is an open subgroup
   have hopen : IsOpen (Set.range (mapMonoidHom (R := M) (Hom.toOverHom φ))) := by
     rw [funext (mapMonoidHom_apply (R := M) (Hom.toOverHom φ))]
     exact (isOpenMap_map_of_smooth (Hom.toSchemeHom φ) (Over.w (Hom.toOverHom φ))).isOpen_range
   -- so one of the points over the separable closure lies in the coset of `p`
-  obtain ⟨r, q, hq⟩ := (denseRange_mapAlgHom_separableClosure B.toOver.hom hK).exists_mem_open
-    (hopen.preimage (f := fun r ↦ p * r⁻¹) (continuous_const.mul continuous_inv))
-    ⟨p, 1, by rw [map_one, mul_inv_cancel]⟩
+  have hcont : Continuous fun r : SchemePointTopology.Points (R := M) B.toOver.hom ↦ p * r⁻¹ :=
+    continuous_const.mul continuous_inv
+  obtain ⟨r, q, hq'⟩ := (denseRange_mapAlgHom_separableClosure B.toOver.hom hK).exists_mem_open
+    (hopen.preimage hcont) ⟨p, 1, (map_one _).trans (mul_inv_cancel p).symm⟩
+  have hq : mapMonoidHom (Hom.toOverHom φ) q =
+      p * (mapAlgHom (separableClosure K M).val r)⁻¹ := hq'
   refine ⟨.ofMul ((overHomMulEquiv M A.toOver).symm q),
     .ofMul ((overHomMulEquiv (separableClosure K M) B.toOver).symm r), ?_⟩
   refine Additive.toMul.injective ((overHomMulEquiv M B.toOver).injective ?_)
@@ -146,7 +149,7 @@ theorem Points.exists_mapHom_add_map_eq (hK : DenseRange (algebraMap K M)) (φ :
     rw [coe_overHomMulEquiv, overHomEquiv_specOverMap_comp, coe_overHomMulEquiv_symm,
       Equiv.apply_symm_apply]
   rw [toMul_add, Points.toMul_mapHom, Points.toMul_map, toMul_ofMul, toMul_ofMul, map_mul, h1, h2,
-    hq, inv_mul_cancel_right]
+    hq, inv_mul_cancel_right, hp]
 
 variable [CharZero K] (τ : SeparableClosure K →ₐ[K] SeparableClosure M)
 

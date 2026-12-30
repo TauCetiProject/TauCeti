@@ -76,7 +76,6 @@ theorem pointRes_completion_eq_zero_iff :
 
 /-- **The two Tate–Shafarevich groups agree**: a class of `H¹(K, A)` is trivial in `H¹(K_v, A(Kˢ))`
 for every place `v` exactly when it is trivial in `H¹(K_v, A(K_vˢ))` for every `v`. -/
-@[simp]
 theorem pointRepH1Equiv_mem_sha_iff {x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)} :
     A.pointRepH1Equiv x ∈ A.sha ↔ x ∈ A.classicalSha := by
   rw [mem_sha_iff, mem_classicalSha_iff fun _ ↦ IsSepClosed.lift]

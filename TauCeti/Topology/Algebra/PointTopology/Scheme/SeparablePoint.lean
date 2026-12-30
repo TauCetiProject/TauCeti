@@ -54,7 +54,9 @@ theorem denseRange_mapAlgHom_separableClosure (f : X ⟶ Spec (.of k)) [Smooth f
   intro x
   obtain ⟨A, i, hi, _, a, rfl⟩ := exists_mem_range_chartPoint f x
   -- the coordinate algebra of the chart is smooth over `k`
-  have hs : Smooth (Spec.algebraMap k A) := hi ▸ inferInstance
+  have hs : Smooth (Spec.algebraMap k A) := by
+    rw [← hi]
+    infer_instance
   have : Algebra.Smooth k A :=
     RingHom.smooth_algebraMap.1 ((HasRingHomProperty.Spec_iff (P := @Smooth)).1 hs)
   refine closure_mono ?_ ((continuous_chartPoint (R := K) f A i hi).range_subset_closure_image_dense
