@@ -7,12 +7,9 @@ module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.MeasureTheory.Function.IntervalStep.CellAverage
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -38,10 +35,6 @@ the truncated mean, in renewal theory and for domains of attraction of stable la
   `TauCeti.IsRegularlyVarying.integral_of_neg_one_lt`, `TauCeti.IsRegularlyVarying.integral`:
   the integral `x ↦ ∫ t in c..x, U t` is regularly varying with index `ρ + 1` when it is
   eventually positive, when `ρ > -1`, and when `ρ ≥ -1` and `U ≥ 0` on `(c, ∞)`.
-* `TauCeti.IsRegularlyVarying.tendsto_natCast_mul_div_sum_Icc_of_natCeil`: Karamata's theorem for a
-  regularly varying sequence, `n * a n / (a 1 + ⋯ + a n) → ρ + 1` for `ρ ≥ -1`.
-* `TauCeti.IsRegularlyVarying.exists_eventually_sum_Icc_le_of_natCeil`: for `ρ > -1`, the partial
-  sums `a 1 + ⋯ + a n` are eventually at most a constant multiple of `n * a n`.
 
 ## Implementation notes
 
@@ -366,39 +359,5 @@ theorem IsRegularlyVarying.integral (h : IsRegularlyVarying ρ U) (hU : Measurab
     intervalIntegral_pos_of_pos_on (hii hy (hy.trans hx.le))
       (fun t ht ↦ hx₀ t ((le_max_left _ _).trans ht.1.le)) hx
   linarith
-
-/-! ### Karamata's theorem for sequences -/
-
-/-- **Karamata's theorem for sequences.** If `a` is regularly varying with index `ρ ≥ -1`, then
-`n * a n / ∑ k ∈ Finset.Icc 1 n, a k → ρ + 1`. -/
-theorem IsRegularlyVarying.tendsto_natCast_mul_div_sum_Icc_of_natCeil {a : ℕ → ℝ}
-    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : -1 ≤ ρ) :
-    Tendsto (fun n : ℕ ↦ n * a n / ∑ k ∈ Finset.Icc 1 n, a k) atTop (𝓝 (ρ + 1)) := by
-  -- The sum is the integral of the step function `t ↦ a ⌈t⌉₊`.
-  have hsum (n : ℕ) : ∫ t in (0 : ℝ)..n, a ⌈t⌉₊ = ∑ k ∈ Finset.Icc 1 n, a k := by
-    simpa [intervalCellIndex_def, Finset.sum_Icc_one_eq_sum_range] using
-      intervalIntegral_comp_intervalCellIndex a 0 1 n
-  have hint (x : ℝ) : IntegrableOn (fun t ↦ a ⌈t⌉₊) (Ioc 0 x) := by
-    have h := intervalIntegrable_comp_intervalCellIndex a 0 1 ⌈x⌉₊
-    simp only [intervalCellIndex_def, sub_zero, div_one, zero_add, mul_one] at h
-    exact ((intervalIntegrable_iff_integrableOn_Ioc_of_le (Nat.cast_nonneg _)).1 h).mono_set
-      (Ioc_subset_Ioc_right (Nat.le_ceil x))
-  refine ((h.tendsto_mul_div_integral (measurable_from_nat.comp Nat.measurable_ceil) hint hρ).comp
-    tendsto_natCast_atTop_atTop).congr fun n ↦ ?_
-  simp only [Function.comp_apply, Nat.ceil_natCast, hsum]
-
-/-- If `a` is regularly varying with index `ρ > -1`, then the partial sums `∑ k ∈ Icc 1 n, a k` are
-eventually at most a constant multiple of `n * a n`, a sum of `n` terms equal to the last one. -/
-theorem IsRegularlyVarying.exists_eventually_sum_Icc_le_of_natCeil {a : ℕ → ℝ}
-    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : -1 < ρ) :
-    ∃ K > 0, ∀ᶠ n : ℕ in atTop, ∑ k ∈ Finset.Icc 1 n, a k ≤ K * (n * a n) := by
-  obtain ⟨K, hK, hle⟩ := Asymptotics.isBigO_iff'.1 <|
-    Asymptotics.isBigO_of_div_tendsto_nhds_of_ne_zero
-      (h.tendsto_natCast_mul_div_sum_Icc_of_natCeil hρ.le) (neg_lt_iff_pos_add.1 hρ).ne'
-  refine ⟨K, hK, ?_⟩
-  filter_upwards [hle, tendsto_natCast_atTop_atTop.eventually h.eventually_pos] with n hn hpos
-  rw [Nat.ceil_natCast] at hpos
-  rw [Real.norm_of_nonneg (mul_nonneg n.cast_nonneg hpos.le)] at hn
-  exact (Real.le_norm_self _).trans hn
 
 end TauCeti
