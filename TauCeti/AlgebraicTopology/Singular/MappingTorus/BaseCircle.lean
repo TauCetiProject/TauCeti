@@ -15,8 +15,10 @@ import TauCeti.AlgebraicTopology.Singular.ModuleChains.HomologyZero
 # The Wang class of a mapping torus comes from the base circle
 
 Let `φ : F ≃ₜ F` be a homeomorphism and `T_φ` its mapping torus. The Wang sequence ends with
-`H₁(T_φ) ⟶ H₀(F) ⟶ 0`, where the first map is the Wang connecting morphism `δ`
-(`TauCeti.MappingTorus.wangδ`). Composing with the augmentation `ε : H₀(F) ⟶ R` gives the
+`H₁(T_φ) ⟶ H₀(F) ⟶ H₀(F) ⟶ H₀(T_φ) ⟶ 0`, where the first map is the Wang connecting morphism `δ`
+(`TauCeti.MappingTorus.wangδ`) and the second is `𝟙 - φ_*`. If `φ_*` is the identity of `H₀(F)`,
+for instance if `F` is path connected, then `δ : H₁(T_φ) ⟶ H₀(F)` is an epimorphism.
+Composing `δ` with the augmentation `ε : H₀(F) ⟶ R` gives the
 **Wang class** `ε ∘ δ : H₁(T_φ) ⟶ R` (`TauCeti.MappingTorus.wangClass`). Under the hypotheses
 of `TauCeti.MappingTorus.cohomologyOneEquiv` (coefficients in an integral domain `k`, a
 path-connected fibre, `H₁(F; k)` free of finite rank, `det (𝟙 - φ_*) ≠ 0` on it and a torsion-free

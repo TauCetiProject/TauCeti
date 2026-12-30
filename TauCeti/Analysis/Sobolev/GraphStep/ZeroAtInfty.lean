@@ -63,6 +63,8 @@ length one the `L¹` norm is at most the `Lᵖ` norm. These local `Lᵖ` norms t
 * `TauCeti.WeakDerivStep.integral_weakFDeriv_apply_one_eq_sub`,
   `TauCeti.WeakDerivStep.integral_weakFDeriv_apply_one_eq_zero`: the fundamental theorem of
   calculus `∫ r in s..t, u' r = u t - u s`, and `∫ r, u' r = 0` when `u'` is integrable.
+* `TauCeti.WeakDerivStep.ae_hasDerivAt_toZeroAtInfty`: the continuous representative is
+  differentiable almost everywhere, with derivative the weak derivative.
 * `TauCeti.WeakDerivStep.forall_hasDerivAt_toZeroAtInfty_iff`: the continuous representative has
   a continuous derivative `g` exactly when the weak derivative is `g` almost everywhere.
 * `TauCeti.WeakDerivStep.exists_coe_toZeroAtInfty_eq`: a differentiable function in `Lᵖ` with
@@ -331,6 +333,15 @@ theorem integral_weakFDeriv_apply_one_eq_sub (hp : p ≠ ∞)
   exact (((hasWeakLineDerivOn_prev u).mono (Ω' := ⟨Ioo a b, isOpen_Ioo⟩) le_top).integral_eq_sub
     hdI (toZeroAtInfty hp u).continuous.continuousOn
     (ae_restrict_of_ae (prev_ae_eq_toZeroAtInfty hp u)) hs ht)
+
+/-- **The continuous representative is differentiable almost everywhere**, and its derivative is the
+weak derivative of the path. -/
+theorem ae_hasDerivAt_toZeroAtInfty (hp : p ≠ ∞)
+    (u : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    ∀ᵐ t, HasDerivAt (toZeroAtInfty hp u) (weakFDeriv _ u t 1) t :=
+  (hasWeakLineDerivOn_prev u).ae_hasDerivAt_top (toZeroAtInfty hp u).continuous
+    (prev_ae_eq_toZeroAtInfty hp u)
 
 /-- **The derivative of the continuous representative is the weak derivative.** For a continuous
 `g`, the continuous representative of a path `u` has derivative `g t` at every `t` exactly when the
