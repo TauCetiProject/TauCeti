@@ -572,9 +572,11 @@ theorem scalarCurvature_warpedProdTangentSpace
         Module.finrank ℝ F * (Module.finrank ℝ F - 1) *
           g₁ p.1 (g₁.gradient f p.1) (g₁.gradient f p.1) / f p.1 ^ 2 := by
   let S : TangentSpace I p.1 →ₗ[ℝ] TangentSpace I p.1 := D₁ (g₁.gradient f) p.1
-  -- The Ricci tensor is the sum of a form on the base and a form on the fibre.
-  rw [scalarCurvature_def, LinearMap.BilinForm.traceOf_eq_add_of_linearEquiv_prod
-    (tangentSpaceProdEquiv (I := I) (J := J) p).toLinearEquiv
+  set e := tangentSpaceProdEquiv (I := I) (J := J) p with he
+  have hRic := h.ricciTensor_warpedProdTangentSpace h₁ h₂ hk p
+  rw [← he] at hRic
+  -- The diagonal blocks of the Ricci tensor on the tangent spaces of the base and of the fibre.
+  rw [scalarCurvature_def, LinearMap.BilinForm.traceOf_eq_add_of_linearEquiv_prod e.toLinearEquiv
     (D₁ := D₁.ricciTensor p.1 -
       (Module.finrank ℝ F / f p.1 : ℝ) • (g₁ p.1).toBilinForm.compLeft S)
     (D₂ := D₂.ricciTensor p.2 -
@@ -582,7 +584,7 @@ theorem scalarCurvature_warpedProdTangentSpace
         (Module.finrank ℝ F - 1) * g₁ p.1 (g₁.gradient f p.1) (g₁.gradient f p.1)) •
           (g₂ p.2).toBilinForm)
     _ (g₁.nondegenerate p.1) (g₂.nondegenerate p.2)
-    (fun v w ↦ warpedProdTangentSpace_apply g₁ hf hf₀ g₂ p v w) fun v w ↦ ?_]
+    (fun v w ↦ warpedProdTangentSpace_apply g₁ hf hf₀ g₂ p v w) (fun v w ↦ ?_) fun v w ↦ ?_]
   · have hS : (g₁ p.1).toBilinForm.traceOf (g₁.nondegenerate p.1)
         ((g₁ p.1).toBilinForm.compLeft S) = LinearMap.trace ℝ (TangentSpace I p.1) S :=
       LinearMap.BilinForm.traceOf_eq_trace _ _ fun v w ↦
@@ -594,11 +596,8 @@ theorem scalarCurvature_warpedProdTangentSpace
     simp only [smul_eq_mul, S]
     field_simp
     ring
-  · rw [h.ricciTensor_warpedProdTangentSpace h₁ h₂ hk]
-    simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.BilinForm.compLeft_apply,
-      ContinuousLinearMap.toBilinForm_apply, smul_eq_mul, S,
-      ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearMap.coe_coe]
-    ring
+  · simp [hRic, S]
+  · simp [hRic, S]
 
 /-- **Warped products of constant curvature.** At the point `p`, suppose that the base has constant
 curvature `κ`, that `∇_v (grad f) = -κ f v` on the base, and that the fibre has constant curvature

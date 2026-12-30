@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
-import TauCeti.LinearAlgebra.Trace.Prod
+import Mathlib.LinearAlgebra.Basis.Prod
 
 /-!
 # The trace with respect to a warped sum of bilinear forms
 
 On `A × C`, identified with `V` by a linear equivalence, let `B` be the orthogonal sum
-`B₁ + c B₂` of nondegenerate forms. The trace with respect to `B` of a bilinear form
-that is also a sum of forms `D₁` on `A` and `D₂` on `C` is `tr_{B₁} D₁ + c⁻¹ tr_{B₂} D₂`. This is
-the algebra behind the scalar curvature of products and warped products, where `c` is the square of
-the warping function.
+`B₁ + c B₂` of nondegenerate forms. The trace with respect to `B` of a bilinear map `D` with
+diagonal blocks `D₁` on `A` and `D₂` on `C` is `tr_{B₁} D₁ + c⁻¹ tr_{B₂} D₂`; the mixed blocks of
+`D` do not contribute. This is the algebra behind the scalar curvature of products and warped
+products, where `c` is the square of the warping function.
 
 ## Main results
 
@@ -24,40 +24,44 @@ the warping function.
 
 public section
 
+open Module
+
 namespace LinearMap.BilinForm
 
-/-- Let the linear equivalence `e : V ≃ A × C` carry `B` to the orthogonal sum `B₁ + c B₂` and
-`D` to the sum `D₁ + D₂`, where `B`, `B₁` and `B₂` are nondegenerate. Then
-`tr_B D = tr_{B₁} D₁ + c⁻¹ tr_{B₂} D₂`. If `c = 0`, then `C` is trivial and the last term is `0`. -/
-theorem traceOf_eq_add_of_linearEquiv_prod {K V A C : Type*} [Field K]
+/-- Let the linear equivalence `e : V ≃ A × C` carry `B` to the orthogonal sum `B₁ + c B₂`, where
+`B`, `B₁` and `B₂` are nondegenerate, and let `D₁` and `D₂` be the diagonal blocks of the bilinear
+map `D` on `V`. Then `tr_B D = tr_{B₁} D₁ + c⁻¹ tr_{B₂} D₂`, whatever the mixed blocks of `D` are.
+If `c = 0`, then `C` is trivial and the last term is `0`. -/
+theorem traceOf_eq_add_of_linearEquiv_prod {K V A C W : Type*} [Field K]
     [AddCommGroup V] [Module K V] [FiniteDimensional K V]
     [AddCommGroup A] [Module K A] [FiniteDimensional K A]
     [AddCommGroup C] [Module K C] [FiniteDimensional K C]
-    (e : V ≃ₗ[K] A × C) {B D : LinearMap.BilinForm K V} {B₁ D₁ : LinearMap.BilinForm K A}
-    {B₂ D₂ : LinearMap.BilinForm K C} {c : K}
+    [AddCommGroup W] [Module K W]
+    (e : V ≃ₗ[K] A × C) {B : LinearMap.BilinForm K V} {B₁ : LinearMap.BilinForm K A}
+    {B₂ : LinearMap.BilinForm K C} {c : K} {D : LinearMap.BilinMap K V W}
+    {D₁ : LinearMap.BilinMap K A W} {D₂ : LinearMap.BilinMap K C W}
     (hB : B.Nondegenerate) (hB₁ : B₁.Nondegenerate) (hB₂ : B₂.Nondegenerate)
     (h : ∀ v w, B v w = B₁ (e v).1 (e w).1 + c * B₂ (e v).2 (e w).2)
-    (hD : ∀ v w, D v w = D₁ (e v).1 (e w).1 + D₂ (e v).2 (e w).2) :
-    B.traceOf hB D = B₁.traceOf hB₁ D₁ + c⁻¹ * B₂.traceOf hB₂ D₂ := by
-  -- For `c = 0` the factor `C` lies in the kernel of `B`, so it is trivial.
-  have hC (hc : c = 0) (x : C) : x = 0 := by
-    have := hB.1 (e.symm (0, x)) fun w ↦ by simp [h, hc]
-    simpa using this
-  -- The endomorphisms representing `D₁` and `D₂` give the diagonal blocks of the one for `D`.
-  let S₁ := D₁.symmCompOfNondegenerate B₁ hB₁
-  let S₂ := D₂.symmCompOfNondegenerate B₂ hB₂
-  have hS₁ (v w) : B₁ (S₁ v) w = D₁ v w := D₁.symmCompOfNondegenerate_left_apply hB₁ w v
-  have hS₂ (v w) : B₂ (S₂ v) w = D₂ v w := D₂.symmCompOfNondegenerate_left_apply hB₂ w v
-  let S : V →ₗ[K] V := e.symm.conj (S₁.prodMap (c⁻¹ • S₂))
-  have hS (v : V) : e (S v) = (S₁ (e v).1, c⁻¹ • S₂ (e v).2) := by
-    simp [S, LinearEquiv.conj_apply]
-  rw [B.traceOf_eq_trace hB (S := S) fun v w ↦ ?_, B₁.traceOf_eq_trace hB₁ hS₁,
-    B₂.traceOf_eq_trace hB₂ hS₂,
-    LinearMap.trace_eq_add_of_linearEquiv_prod e (fA := S₁) (fC := c⁻¹ • S₂) (by simp [hS])
-      (by simp [hS]), map_smul, smul_eq_mul]
-  rw [h, hD, hS]
-  rcases eq_or_ne c 0 with hc | hc
-  · simp [hS₁, hC hc (e v).2]
-  · simp [hS₁, hS₂, mul_inv_cancel_left₀ hc]
+    (hD₁ : ∀ a a', D (e.symm (a, 0)) (e.symm (a', 0)) = D₁ a a')
+    (hD₂ : ∀ x x', D (e.symm (0, x)) (e.symm (0, x')) = D₂ x x') :
+    B.traceOf hB D = B₁.traceOf hB₁ D₁ + c⁻¹ • B₂.traceOf hB₂ D₂ := by
+  let b₁ := finBasis K A
+  let b₂ := finBasis K C
+  -- For `c = 0` the factor `C` lies in the kernel of `B`, so its basis is empty.
+  have hc (j : Fin (finrank K C)) : c ≠ 0 := fun hc ↦ b₂.ne_zero j <| by
+    simpa using hB.1 (e.symm (0, b₂ j)) fun w ↦ by simp [h, hc]
+  have hdual : ⇑(B.dualBasis hB ((b₁.prod b₂).map e.symm)) =
+      Sum.elim (fun i ↦ e.symm (B₁.dualBasis hB₁ b₁ i, 0))
+        fun j ↦ c⁻¹ • e.symm (0, B₂.dualBasis hB₂ b₂ j) := by
+    refine (B.dualBasis_eq_iff hB _ _).mpr ?_
+    rintro (i | i) (j | j)
+    · simp [h, apply_dualBasis_left]
+    · simp [h]
+    · simp [h]
+    · simp [h, apply_dualBasis_left, hc i]
+  rw [B.traceOf_eq_sum_dualBasis hB D ((b₁.prod b₂).map e.symm), hdual,
+    B₁.traceOf_eq_sum_dualBasis hB₁ D₁ b₁, B₂.traceOf_eq_sum_dualBasis hB₂ D₂ b₂,
+    Fintype.sum_sum_type, Finset.smul_sum]
+  simp [hD₁, hD₂]
 
 end LinearMap.BilinForm
