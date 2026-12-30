@@ -26,7 +26,7 @@ construction. This file shows that the condition is automatic once the sources a
 * `MorphismProperty.hasSmallObjectArgument_of_isLocallyPresentable`: in a locally presentable
   category, every small class of morphisms permits the small object argument.
 
-Combined with the instance `MorphismProperty.isWeakFactorizationSystem_llp_rlp` (in
+Combined with the instance `MorphismProperty.isWeakFactorizationSystem_llp` for `P = I.rlp` (in
 `TauCeti.CategoryTheory.MorphismProperty.WeakFactorizationSystem`), every small class `I` in a
 locally presentable category generates a weak factorization system `(I.rlp.llp, I.rlp)`, whose
 left class consists of the retracts of transfinite compositions of pushouts of coproducts of

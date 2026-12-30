@@ -63,6 +63,14 @@ instance instCharP {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Mo
     {p : ℕ} [CharP R p] : CharP (TrivSqZeroExt R M) p :=
   charP_of_injective_ringHom (f := inlHom R M) inl_injective p
 
+/-- The first inclusion is not surjective when the second factor is nontrivial. -/
+@[simp] theorem not_surjective_inl (R M : Type*) [Nonempty R] [Zero M] [Nontrivial M] :
+    ¬ Function.Surjective (inl : R → TrivSqZeroExt R M) := by
+  intro h
+  have hs := snd_surjective.comp h
+  rw [snd_comp_inl] at hs
+  exact not_subsingleton M (hs.isConst_iff.mp (fun _ _ ↦ rfl))
+
 /-- The sequence `M → TrivSqZeroExt R M → R` is exact. -/
 theorem exact_inr_fst (R M : Type*) [Zero R] :
     Function.Exact (inr : M → TrivSqZeroExt R M) fst := fun x ↦
