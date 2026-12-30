@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.Sqrt
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Ring
 
 /-!
 # The vertex exponent of the Laplacian
@@ -26,6 +24,7 @@ Kondratiev's theory:
 * `TauCeti.PDE.vertexExponent_strictMonoOn`: `λ⁺` is strictly increasing on `[0, ∞)`;
 * `TauCeti.PDE.vertexExponent_nonneg`, `TauCeti.PDE.vertexExponent_pos`: `λ⁺(μ) ≥ 0` for
   `μ ≥ 0` and `λ⁺(μ) > 0` for `μ > 0`;
+* `TauCeti.PDE.vertexExponent_zero`: for `d ≥ 2`, `λ⁺(0) = 0`;
 * `TauCeti.PDE.eq_vertexExponent_of_mul_add`: a root `λ ≥ -(d - 2) / 2` of
   `λ (λ + d - 2) = μ` is `λ⁺(μ)`;
 * `TauCeti.PDE.one_le_vertexExponent_iff`: for `μ ≥ 0`, `λ⁺(μ) ≥ 1` if and only if
@@ -85,6 +84,14 @@ theorem vertexExponent_def (d : ℕ) (μ : ℝ) :
   have hneg : -((d : ℝ) - 2) / 2 = -(((d : ℝ) - 2) / 2) := by ring
   rw [vertexExponent, hneg, add_comm, ← sub_eq_add_neg]
   exact sub_pos.mpr (lt_of_le_of_lt (le_abs_self _) hsqrt)
+
+/-- For `d ≥ 2`, the zero eigenvalue has vertex exponent zero. -/
+@[simp] theorem vertexExponent_zero {d : ℕ} (hd : 2 ≤ d) : vertexExponent d 0 = 0 := by
+  have hc : 0 ≤ ((d : ℝ) - 2) / 2 := by
+    have : (2 : ℝ) ≤ d := by exact_mod_cast hd
+    linarith
+  rw [vertexExponent_def, add_zero, Real.sqrt_sq hc]
+  ring
 
 /-- A root `λ ≥ -(d - 2) / 2` of `λ (λ + d - 2) = μ` is the vertex exponent `λ⁺(μ)`. -/
 theorem eq_vertexExponent_of_mul_add (d : ℕ) {μ l : ℝ}
