@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax.Basic
 public import TauCeti.RingTheory.WittVector.Tensor.Map
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.Stability
 import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
 
 /-!
@@ -79,6 +81,11 @@ open scoped PeriodBase
 
 /-- The period ring `B_max` of `𝓞_ℂ_ℓ`. -/
 abbrev BMax (ℓ : ℕ) [Fact ℓ.Prime] : Type := Perfectoid.BMax ℓ (PeriodBase ℓ)
+
+/-- `B_max` is flat over `ℤ_ℓ`. -/
+instance flat_bMax (ℓ : ℕ) [Fact ℓ.Prime] : Module.Flat ℤ_[ℓ] (BMax ℓ) :=
+  have : Module.Flat ℤ_[ℓ] ℚ_[ℓ] := IsLocalization.flat ℚ_[ℓ] (nonZeroDivisors ℤ_[ℓ])
+  .trans ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ)
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 

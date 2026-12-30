@@ -12,6 +12,7 @@ import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Exhaustion
@@ -232,8 +233,8 @@ theorem finite_floerPlanes_of_injective
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u)))
     (hbreak : ∀ b ∈ Icc (a - E) a, (ω.floerPlanes K J H B E b).Nonempty → b = a) :
     (ω.floerPlanes K J H B E a).Finite := by
-  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
+  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) :=
+    ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t
   -- A sequence of them has a subsequence converging to one of them, which is isolated.
   rw [← image_id (ω.floerPlanes K J H B E a)]
   refine finite_image_of_forall_exists_strictMono_eventually_eq fun w hw ↦ ?_
@@ -290,8 +291,8 @@ theorem finite_floerPlanes_of_surjective_of_index_eq_zero
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
       ω.hamiltonianAction H y ∉ Ico (a - E) a) :
     (ω.floerPlanes K J H B E a).Finite := by
-  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
+  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) :=
+    ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t
   exact finite_floerPlanes_of_injective hKH hH hB hJeq hL hnd hKs hKt hJ hJt
     (fun u hu ↦ (ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ (hfin u hu)
       (hsurj u hu) (hindex u hu)).injective)

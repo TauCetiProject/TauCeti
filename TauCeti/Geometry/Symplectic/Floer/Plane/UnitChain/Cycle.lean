@@ -232,7 +232,7 @@ theorem finite_negativePSSPlanes_of_floerDegree_eq {x : ω.periodicOrbitsIn H B}
         (fun t ht y hy ↦ (le_abs_self _).trans (hC (t, y) ⟨ht, hy⟩)) hu,
       tendsto_hamiltonianAction_of_mem_floerPlanes hE⟩
 
-include hω hH hB hJeq hnd hJ hJc hregEnd hHs in
+include hω hH hJeq hnd hJ hJc hregEnd hHs in
 /-- The degree increases by at least one along the connecting trajectories of `(H, J_e)` between
 different orbits, when the trajectories of the reversed data are regular. This is
 `TauCeti.SymplecticForm.IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le` for the reflected
@@ -262,7 +262,7 @@ private theorem floerDegree_add_one_le_of_reversed {x y : ω.periodicOrbitsIn H 
   have h := hu.orbitConleyZehnderIndex_add_one_le hns hω
     (hHs.of_le (hle (n := 3))).uncurry_neg_comp_neg hH'
     (contDiff_uncurry_endStructure_of_eq (Je := fun t ↦ Je (-t)) (fun ζ hζ ↦ hJeq' ζ hζ.le)
-      (hJ.of_le (hle (n := 2)))) (periodic_endStructure_of_eq hJeq') hB
+      (hJ.of_le (hle (n := 2)))) (periodic_endStructure_of_eq hJeq')
     (fun t y ↦ compatible_endStructure_of_eq (Je := fun t ↦ Je (-t)) (hJc · y) hJeq' t) hL'
     (hneg y) (hndw y) (hneg x) (hndw x) (hregEnd _ _ _ hu hns)
   have hrev (w : ω.periodicOrbitsIn H B) := (ω.orbitConleyZehnderIndex_comp_neg hH₂ hH
@@ -308,7 +308,7 @@ theorem floerMatrix_mulVec_pssUnitChain_apply [Fintype (ω.periodicOrbitsIn H B)
     rcases (ω.negativePSSPlanes J H B y).eq_empty_or_nonempty with h | ⟨u, hu⟩
     · simp [h]
     have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-    have h₁ := floerDegree_add_one_le_of_reversed (hH₂ := hH₂) hω hH hHs hB hJeq hL hnd hJ hJc
+    have h₁ := floerDegree_add_one_le_of_reversed (hH₂ := hH₂) hω hH hHs hJeq hL hnd hJ hJc
       hregEnd (Ne.symm hyz)
     have h₂ := floerDegree_le_finrank_of_mem_negativePSSPlanes (hH₂ := hH₂) hω hH
       (hHs.of_le (hle (n := 4))) hB hJeq hL hnd (hJ.of_le (hle (n := 3))) hJc hu (hreg y u hu)
