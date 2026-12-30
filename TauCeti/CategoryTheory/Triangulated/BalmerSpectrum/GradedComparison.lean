@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Triangulated.BalmerSpectrum.Comparison
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.GradedCentralRing
 public import TauCeti.RingTheory.Spectrum.Homogeneous.DegreeZero
+import TauCeti.CategoryTheory.Monoidal.GradedCentralRing.Commutativity
 import TauCeti.CategoryTheory.Triangulated.ThickTensor.InvertibleCone
 
 /-!
@@ -222,6 +223,26 @@ theorem comap_comapZero_gradedComparisonMap (P : Spc C) :
       (gradedComparisonMap φ P).comapZero = comparisonMap P := by
   ext r
   simp [scalarRingHom_apply, MorphismProperty.cancel_right_of_respectsIso]
+
+/-- For an integer-graded central ring with a homogeneous unit of nonzero degree, the
+graded comparison map is a homeomorphism exactly when the ordinary comparison map is.
+This includes the two-periodic case, without requiring the odd components to vanish. -/
+theorem isHomeomorph_gradedComparisonMap_iff_of_unit
+    {ψ : Discrete ℤ ⥤ C} [ψ.Monoidal]
+    {d : ℤ} (hd : d ≠ 0) (β : (GradedCentralRing ψ)ˣ)
+    (hβ : (β : GradedCentralRing ψ) ∈ grading ψ d) :
+    IsHomeomorph (gradedComparisonMap ψ) ↔ IsHomeomorph (comparisonMap (C := C)) := by
+  have h := (PrimeSpectrum.isHomeomorph_comap_of_bijective
+    (f := (gradeZeroRingEquiv ψ : End (𝟙_ C) →+* grading ψ 0))
+    (gradeZeroRingEquiv ψ).bijective).comp
+      (HomogeneousSpectrum.isHomeomorph_comapZero_of_unit hd β hβ)
+  let e := h.homeomorph
+  have he : e ∘ gradedComparisonMap ψ = comparisonMap :=
+    funext (comap_comapZero_gradedComparisonMap ψ)
+  rw [← he]
+  refine ⟨fun hg ↦ e.isHomeomorph.comp hg, fun hc ↦ ?_⟩
+  simpa only [← Function.comp_assoc, Homeomorph.symm_comp_self, Function.id_comp] using
+    e.symm.isHomeomorph.comp hc
 
 /-! ### Detection of isomorphisms -/
 
