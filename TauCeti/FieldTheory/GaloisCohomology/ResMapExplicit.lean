@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
 import TauCeti.FieldTheory.GaloisCohomology.RestrictedCoefficients
 import TauCeti.RepresentationTheory.Continuous.TopRep.Discrete
+import TauCeti.RepresentationTheory.Continuous.TopRep.Res
 import TauCeti.RepresentationTheory.Homological.ContCohomology.InnerConjugation
 
 /-!
@@ -133,7 +134,7 @@ private theorem explicitMap2_id_eq_zero_of_resMap_eq_zero
   -- `Y` is `M` with the action of `G_L` through `φ`.
   let Y : TopRep R (Field.absoluteGaloisGroup L) :=
     TopRep.res (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) X
-  have : DiscreteTopology Y.V := inferInstanceAs (DiscreteTopology X.V)
+  have : DiscreteTopology Y.V := TopRep.discreteTopology_res _ X
   let q : X.V →+ W.V := e'.toAddMonoidHom.comp e.symm.toAddMonoidHom
   have hq (m : M) : q (e m) = e' m := congrArg e' (e.symm_apply_apply m)
   -- The identity of `M` as a morphism of coefficients along `φ`.
