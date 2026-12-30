@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Etale.StandardEtale
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
-import TauCeti.RingTheory.MvPolynomial.Basic
+import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
 /-!
 # Standard étale algebras over a polynomial ring, after extension of the coefficients

@@ -136,7 +136,7 @@ section Descent
 
 section Subalgebra
 
-open TensorProduct.Algebra (rTensor_val_apply)
+open Subalgebra (rTensor_val_apply)
 
 variable {A L H : Type u} [CommRing A] [CommRing L] [Algebra A L] [CommRing H] [HopfAlgebra A H]
   {A' : Subalgebra A L}

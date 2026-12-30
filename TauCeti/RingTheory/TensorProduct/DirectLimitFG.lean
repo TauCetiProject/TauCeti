@@ -24,8 +24,6 @@ on generators of `H` comes from an algebra homomorphism `A ⊗[R] H → A`.
 
 * `TensorProduct.Algebra.exists_finset_mem_range_rTensor`: an element of `S ⊗[R] N` comes from
   `A ⊗[R] N` for every subalgebra `A` that contains a given finite set of scalars.
-* `TensorProduct.Algebra.rTensor_val_apply`: extension of scalars from `A` to `S` as a homomorphism
-  of `A`-algebras.
 * `TensorProduct.Algebra.exists_algHom_forall_coe_eq`: an `S`-point of `S ⊗[R] H` with values in
   `A` on generators of `H` comes from an `A`-point of `A ⊗[R] H`.
 -/
@@ -49,15 +47,6 @@ theorem exists_finset_mem_range_rTensor (u : S ⊗[R] N) :
   rw [← Subalgebra.val_comp_inclusion (Algebra.adjoin_le hA), AlgHom.comp_toLinearMap,
     LinearMap.rTensor_comp] at hu
   exact LinearMap.range_comp_le_range _ _ hu
-
-/-- For a subalgebra `A` of `S`, extension of scalars `A ⊗[R] H → S ⊗[R] H` along the inclusion is a
-homomorphism of `A`-algebras. -/
-theorem rTensor_val_apply {R S H : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
-    [Semiring H] [Algebra R H] {A : Subalgebra R S} (x : A ⊗[R] H) :
-    A.val.toLinearMap.rTensor H x = Algebra.TensorProduct.rTensor H (Algebra.ofId A S) x := by
-  induction x with
-  | tmul a h => simp [Algebra.ofId_apply, Subalgebra.algebraMap_apply]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 /-- An `S`-algebra homomorphism `S ⊗[R] H → S` that takes values in a subalgebra `A` of `S` on
 generators of `H` comes from an `A`-algebra homomorphism `A ⊗[R] H → A`. -/
