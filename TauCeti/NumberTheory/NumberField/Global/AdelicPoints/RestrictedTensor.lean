@@ -26,7 +26,8 @@ restricted tensor product `⨂'_v ρ_v` with respect to the `w_v` is a represent
 It does not depend on the integral model. If the `ρ_v` are smooth, so is the restricted tensor
 product; it is admissible if the `ρ_v` are and almost all of them have at most a line of vectors
 fixed by `𝓗(𝒪_v)`; and it is irreducible if the `ρ_v` are irreducible and admissible, over an
-algebraically closed field.
+algebraically closed field, if almost all references `w_v` are nonzero and the completed local rings
+`𝒪_v` are compact.
 
 ## Main definitions
 

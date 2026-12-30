@@ -278,9 +278,9 @@ vector is `0`, and so is the local factor.
 
 Under the hypotheses of `Representation.exists_isFactorizableVector` (`τ` is irreducible and
 admissible, and the `K i` are compact and open of invertible pro-order in `k`) there is a
-factorizable vector. If `k` is algebraically closed, then `τ` is the restricted tensor product of
-the local factors (`Representation.localTensorEquiv`), and this determines them up to equivalence
-(`Representation.nonempty_equiv_localFactor`). -/
+factorizable vector, and the local factors are the only possible factors of `τ` up to equivalence
+(`Representation.nonempty_equiv_localFactor`). If moreover `k` is algebraically closed, then `τ` is
+the restricted tensor product of the local factors (`Representation.localTensorEquiv`). -/
 def localFactor (i : ι) : Subrepresentation (τ.comp (RestrictedProduct.mulSingleMonoidHom K i)) :=
   cyclicFactor τ (factorizableVector τ) i
 
@@ -355,12 +355,13 @@ fixed by a subgroup `H` of `G i` exactly when `τ` has one. -/
 theorem invariants_localFactor_eq_bot_iff (i : ι) (H : Subgroup (G i)) :
     invariants ((localFactor τ i).toRepresentation.comp H.subtype) = ⊥ ↔
       invariants ((τ.comp (RestrictedProduct.mulSingleMonoidHom K i)).comp H.subtype) = ⊥ := by
-  simp only [Submodule.eq_bot_iff]
-  refine ⟨fun h x hx ↦ ?_, fun h x hx ↦
-    Subtype.ext (h x fun g ↦ congrArg Subtype.val (hx g))⟩
+  simp only [Submodule.eq_bot_iff, mem_invariants_comp_subtype_iff, IsMemLE.le_iff_mem_imp_mem,
+    mem_stabilizer]
+  refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ Subtype.ext (h x fun g hg ↦ by
+    rw [← Subrepresentation.coe_toRepresentation_apply, hx hg])⟩
   by_contra hx0
   obtain ⟨T, hT⟩ := exists_intertwiningMap_localFactor_apply_ne_zero τ hKo hKc hK i hx0
-  exact hT (h _ fun g ↦ (T.isIntertwining _ _ (g : G i) x).symm.trans (congrArg T (hx g)))
+  exact hT (h _ fun g hg ↦ by rw [← T.isIntertwining, hx hg])
 
 section Unique
 
@@ -405,7 +406,7 @@ theorem eventually_exists_smul_localFactorRef_eq (e : (restrictedTensor σ w hw)
   obtain ⟨c, hc⟩ := h f.symm
   refine ⟨c⁻¹, eq_inv_smul_iff.2 ?_⟩
   rw [← f.apply_symm_apply (localFactorRef τ i), hc]
-  exact (f.toLinearEquiv.map_smul (c : k) (w i)).symm
+  exact (map_smul f (c : k) (w i)).symm
 
 end Unique
 
@@ -441,8 +442,8 @@ theorem localTensorEquiv_tprod_apply_ref (g : Πʳ i, [G i, K i])
     (cyclicFactorsMap_tprod_apply_ref _ g hg)
 
 /-- **The spherical lines.** Under the hypotheses of `Representation.exists_isFactorizableVector`,
-for almost all `i` the vectors of the local factor at `i` fixed by `K i` are the multiples of the
-reference vector. -/
+and over an algebraically closed field `k`, for almost all `i` the vectors of the local factor at
+`i` fixed by `K i` are the multiples of the reference vector. -/
 theorem eventually_invariants_localFactor_eq_span :
     ∀ᶠ i in cofinite, invariants ((localFactor τ i).toRepresentation.comp (K i).subtype) =
       Submodule.span k {localFactorRef τ i} := by
@@ -453,8 +454,8 @@ theorem eventually_invariants_localFactor_eq_span :
   exact eventually_invariants_eq_span_of_isAdmissible_restrictedTensor hKo hKc
 
 /-- **Almost all local factors are unramified**: under the hypotheses of
-`Representation.exists_isFactorizableVector`, for almost all `i` the space of `K i`-fixed vectors of
-the local factor at `i` is one-dimensional. -/
+`Representation.exists_isFactorizableVector`, and over an algebraically closed field `k`, for almost
+all `i` the space of `K i`-fixed vectors of the local factor at `i` is one-dimensional. -/
 theorem eventually_finrank_invariants_localFactor_eq_one :
     ∀ᶠ i in cofinite, Module.finrank k
       (invariants ((localFactor τ i).toRepresentation.comp (K i).subtype)) = 1 := by
@@ -462,9 +463,9 @@ theorem eventually_finrank_invariants_localFactor_eq_one :
   rw [hi, finrank_span_singleton (localFactorRef_ne_zero τ hKo hKc hK i)]
 
 /-- **Irreducible admissible representations are determined by their local factors.** Under the
-hypotheses of `Representation.exists_isFactorizableVector`, two irreducible admissible
-representations of `Πʳ i, [G i, K i]` are equivalent exactly when their local factors at every `i`
-are. -/
+hypotheses of `Representation.exists_isFactorizableVector`, and over an algebraically closed field
+`k`, two irreducible admissible representations of `Πʳ i, [G i, K i]` are equivalent exactly when
+their local factors at every `i` are. -/
 theorem nonempty_equiv_iff_forall_nonempty_equiv_localFactor {U' : Type*} [AddCommGroup U']
     [Module k U'] (τ' : Representation k (Πʳ i, [G i, K i]) U') [IsAdmissible τ']
     [τ'.IsIrreducible] :

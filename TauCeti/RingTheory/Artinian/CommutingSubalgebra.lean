@@ -115,10 +115,12 @@ private theorem exists_ne_bot_forall_notMem_apply_eq_zero
       ∀ i ∉ T, ∀ b ∈ A i, ∀ x ∈ W ⊓ LinearMap.ker a, b x ∈ W ⊓ LinearMap.ker a := by
     refine ⟨inf_le_left.trans hWM, (Submodule.ne_bot_iff _).2 ⟨x, ⟨hx, hax⟩, hx0⟩, insert j T,
       fun i hi b hb z ⟨hz, haz⟩ ↦ ⟨hT i (by simp_all) b hb z hz, ?_⟩⟩
-    exact LinearMap.mem_ker.2 ((LinearMap.congr_fun (hA (by simp_all) b hb a ha).eq z).symm.trans
-      ((congrArg b (LinearMap.mem_ker.1 haz)).trans (map_zero b)))
-  exact (hmin hker (Submodule.comap_mono inf_le_left)
-    (show (⟨y, hWM hy⟩ : M) ∈ W.comap M.subtype from hy)).2
+    have hba : b * a = a * b := (hA (by simp_all) b hb a ha).eq
+    rw [SetLike.mem_coe, LinearMap.mem_ker, ← mul_apply_eq_comp, ← hba, mul_apply_eq_comp,
+      LinearMap.mem_ker.1 haz, map_zero]
+  have hyW : (⟨y, hWM hy⟩ : M) ∈ W.comap M.subtype := Submodule.mem_comap.2 hy
+  exact LinearMap.mem_ker.1
+    (Submodule.mem_comap.1 (hmin hker (Submodule.comap_mono inf_le_left) hyW)).2
 
 /-- **Vectors generating simple submodules for commuting algebras.** Let `A i` be a family of
 algebras of endomorphisms of a module `E` which commute with each other, indexed by any type, and

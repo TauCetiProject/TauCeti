@@ -47,10 +47,14 @@ model is usually given; there `M.level v` is the whole group `G(K_v)` for `v ∈
 * `TauCeti.AdelicPoints.localFactor`: the local factor at `v`, on the subspace
   `TauCeti.AdelicPoints.localFactorSpace` of `τ`, with its reference vector
   `TauCeti.AdelicPoints.localFactorRef`.
+* `TauCeti.AdelicPoints.factorizableVector`: the vector of `τ` which generates the local factors and
+  underlies the reference vectors.
 * `TauCeti.AdelicPoints.tensorEquiv`: `τ` is the restricted tensor product of its local factors.
 
 ## Main results
 
+* `TauCeti.AdelicPoints.localFactorSpace_eq_span`: the space of the local factor at `v` is spanned
+  by translates of the vector `TauCeti.AdelicPoints.factorizableVector`.
 * `TauCeti.AdelicPoints.coe_localFactor_apply`: a finite adelic point whose local components away
   from `v` are trivial acts on the local factor at `v` through its component at `v`.
 * `TauCeti.AdelicPoints.isAdmissible_localFactor`,
@@ -129,15 +133,36 @@ private instance [τ.IsIrreducible] : (toProduct τ).IsIrreducible :=
 
 variable [DecidableEq (HeightOneSpectrum R)]
 
+/-- The element of the restricted product supported at `v` with value `g` acts as any finite adelic
+point with component `g` at `v` and trivial components away from `v`. -/
+private theorem toProduct_mulSingle {v : HeightOneSpectrum R} {g : LocalPoints R K H v}
+    {x : FiniteAdelicPoints R K H} (hg : finiteLocalProjection R K H v x = g)
+    (hx : ∀ w ≠ v, finiteLocalProjection R K H w x = 1) :
+    toProduct τ (RestrictedProduct.mulSingle _ v g) = τ x := by
+  rw [← ((model R K H).restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
+    Set.finite_empty).2 ⟨hg, hx⟩]
+  simp [toProduct, comparison]
+
 /-! ### The local factors -/
 
 section LocalFactor
 
+/-- **The vector of `τ` which generates the local factors**, and which underlies all their reference
+vectors (`TauCeti.AdelicPoints.coe_localFactorRef`). It is a chosen nonzero vector whose
+translates under `G(K_v)` span an irreducible representation of `G(K_v)` for every `v`, or `0` if
+there is none. -/
+def factorizableVector : U :=
+  Representation.factorizableVector (toProduct τ)
+
 variable (v : HeightOneSpectrum R)
 
+-- The next three definitions are those for the abstract restricted product, applied to
+-- `toProduct τ`. The proofs below apply the abstract theorems through this definitional equality.
+
 /-- **The space of the local factor at `v`** of a representation `τ` of the finite adelic points:
-the subspace of `τ` spanned by the translates under `G(K_v)` of a chosen vector of `τ`, which does
-not depend on `v`. See `TauCeti.AdelicPoints.localFactor`. -/
+the subspace of `τ` spanned by the translates under `G(K_v)` of the vector
+`TauCeti.AdelicPoints.factorizableVector τ`, which does not depend on `v`
+(`TauCeti.AdelicPoints.localFactorSpace_eq_span`). See `TauCeti.AdelicPoints.localFactor`. -/
 def localFactorSpace : Submodule k U :=
   (Representation.localFactor (toProduct τ) v).toSubmodule
 
@@ -145,33 +170,52 @@ def localFactorSpace : Submodule k U :=
 `G(𝔸_{K,f})`, a representation of `G(K_v)`. The action is the restriction of `τ` to the finite
 adelic points with trivial components away from `v` (`TauCeti.AdelicPoints.coe_localFactor_apply`).
 
-This is meaningful if `τ` is irreducible and admissible, over an algebraically closed field of
-characteristic zero. Then `τ` is the restricted tensor product of its local factors
-(`TauCeti.AdelicPoints.tensorEquiv`), and this determines them up to equivalence
-(`TauCeti.AdelicPoints.nonempty_equiv_localFactor`). In general the local factors may all be `0`. -/
+If the `𝒪_v` are compact, `k` has characteristic zero and `τ` is irreducible and admissible, the
+local factors are irreducible, and they are the only possible factors of `τ` up to equivalence
+(`TauCeti.AdelicPoints.nonempty_equiv_localFactor`). If moreover `k` is algebraically closed, then
+`τ` is their restricted tensor product (`TauCeti.AdelicPoints.tensorEquiv`). In general the local
+factors may all be `0`. -/
 def localFactor : Representation k (LocalPoints R K H v) (localFactorSpace τ v) :=
   (Representation.localFactor (toProduct τ) v).toRepresentation
 
-/-- **The reference vector of the local factor at `v`.** As a vector of `τ` it does not depend on
-`v` (`TauCeti.AdelicPoints.coe_localFactorRef_eq`), and for almost all `v` it is fixed by the
-integral points. -/
+/-- **The reference vector of the local factor at `v`.** As a vector of `τ` it is
+`TauCeti.AdelicPoints.factorizableVector τ` for every `v`
+(`TauCeti.AdelicPoints.coe_localFactorRef`), and if `τ` is smooth, then for almost all `v` it is
+fixed by the integral points. -/
 def localFactorRef : localFactorSpace τ v :=
   Representation.localFactorRef (toProduct τ) v
 
-/-- The reference vectors of the local factors are the same vector of `τ`. -/
-theorem coe_localFactorRef_eq (v w : HeightOneSpectrum R) :
-    (localFactorRef τ v : U) = localFactorRef τ w :=
-  (Representation.coe_localFactorRef (toProduct τ) v).trans
-    (Representation.coe_localFactorRef (toProduct τ) w).symm
+/-- The reference vectors of the local factors are all the same vector of `τ`. -/
+@[simp]
+theorem coe_localFactorRef : (localFactorRef τ v : U) = factorizableVector τ :=
+  Representation.coe_localFactorRef (toProduct τ) v
+
+/-- **The space of the local factor at `v`** is spanned by the translates of
+`TauCeti.AdelicPoints.factorizableVector τ` under the finite adelic points whose local components
+away from `v` are trivial. -/
+theorem localFactorSpace_eq_span : localFactorSpace τ v = Submodule.span k
+    ((fun x ↦ τ x (factorizableVector τ)) ''
+      {x | ∀ w ≠ v, finiteLocalProjection R K H w x = 1}) := by
+  rw [localFactorSpace, Representation.localFactor_def, toSubmodule_cyclicFactor,
+    ← factorizableVector]
+  congr 1
+  ext u
+  constructor
+  · rintro ⟨g, rfl⟩
+    obtain ⟨hg, hx⟩ := ((model R K H).restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
+      Set.finite_empty (g := g)).1 rfl
+    exact ⟨_, hx, by simp only [toProduct_mulSingle τ hg hx]⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨finiteLocalProjection R K H v x, by simp only [toProduct_mulSingle τ rfl hx]⟩
 
 /-- A finite adelic point whose local components away from `v` are trivial acts on the local factor
 at `v` through its local component at `v`. -/
 theorem coe_localFactor_apply {v : HeightOneSpectrum R} {x : FiniteAdelicPoints R K H}
     (hx : ∀ w ≠ v, finiteLocalProjection R K H w x = 1) (u : localFactorSpace τ v) :
     (localFactor τ v (finiteLocalProjection R K H v x) u : U) = τ x u :=
-  congrArg (fun y ↦ τ y (u : U))
-    (((model R K H).restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
-      Set.finite_empty).2 ⟨rfl, hx⟩)
+  (Subrepresentation.coe_toRepresentation_apply _ _ u).trans (by
+    rw [MonoidHom.comp_apply, RestrictedProduct.mulSingleMonoidHom_apply,
+      toProduct_mulSingle τ rfl hx])
 
 /-- For almost all `v` the reference vector of the local factor at `v` is fixed by the integral
 points at `v` of an integral model. -/
@@ -192,7 +236,7 @@ private theorem isCompact_level_model (v : HeightOneSpectrum R) :
     IsCompact ((model R K H).level v : Set (LocalPoints R K H v)) :=
   (model R K H).isCompact_level v (Set.notMem_empty v)
 
-/-- The local factors of an admissible representation are admissible. -/
+/-- The local factors of an admissible representation are admissible, if the `𝒪_v` are compact. -/
 instance isAdmissible_localFactor [IsAdmissible τ] : IsAdmissible (localFactor τ v) :=
   Representation.isAdmissible_localFactor (toProduct τ) (model R K H).isOpen_level
     (isCompact_level_model R K H) v
@@ -267,22 +311,27 @@ private theorem hasUnitProOrder_level_model (v : HeightOneSpectrum R) :
   hasUnitProOrder_of_algebra ℚ
 
 /-- **The local factors are irreducible**, for an irreducible admissible representation of
-`G(𝔸_{K,f})` over a field of characteristic zero. -/
+`G(𝔸_{K,f})` over a field of characteristic zero, if the `𝒪_v` are compact. -/
 instance isIrreducible_localFactor (v : HeightOneSpectrum R) : (localFactor τ v).IsIrreducible :=
   Representation.isIrreducible_localFactor (toProduct τ) (model R K H).isOpen_level
     (isCompact_level_model R K H) (hasUnitProOrder_level_model R K H k) v
 
+/-- The vector `TauCeti.AdelicPoints.factorizableVector τ` is nonzero for an irreducible admissible
+representation `τ` of `G(𝔸_{K,f})` over a field of characteristic zero, if the `𝒪_v` are compact. -/
+theorem factorizableVector_ne_zero : factorizableVector τ ≠ 0 :=
+  (isFactorizableVector_factorizableVector (toProduct τ) (model R K H).isOpen_level
+    (isCompact_level_model R K H) (hasUnitProOrder_level_model R K H k)).ne_zero
+
 /-- The reference vectors of the local factors of an irreducible admissible representation of
-`G(𝔸_{K,f})` over a field of characteristic zero are nonzero. -/
-theorem localFactorRef_ne_zero (v : HeightOneSpectrum R) : localFactorRef τ v ≠ 0 :=
-  Representation.localFactorRef_ne_zero (toProduct τ) (model R K H).isOpen_level
-    (isCompact_level_model R K H) (hasUnitProOrder_level_model R K H k) v
+`G(𝔸_{K,f})` over a field of characteristic zero are nonzero, if the `𝒪_v` are compact. -/
+theorem localFactorRef_ne_zero (v : HeightOneSpectrum R) : localFactorRef τ v ≠ 0 := fun h ↦
+  factorizableVector_ne_zero τ (by rw [← coe_localFactorRef τ v, h, ZeroMemClass.coe_zero])
 
 /-- **Fixed vectors of a local factor.** Let `τ` be an irreducible admissible representation of
-`G(𝔸_{K,f})` over a field of characteristic zero. A subgroup `J` of `G(K_v)` fixes a nonzero vector
-of the local factor at `v` exactly when it fixes a nonzero vector of `τ`, where an element of
-`G(K_v)` is seen as a finite adelic point with trivial components away from `v`. The lemma states
-the equivalence of the negations. -/
+`G(𝔸_{K,f})` over a field of characteristic zero, and let the `𝒪_v` be compact. A subgroup `J` of
+`G(K_v)` fixes a nonzero vector of the local factor at `v` exactly when it fixes a nonzero vector of
+`τ`, where an element of `G(K_v)` is seen as a finite adelic point with trivial components away from
+`v`. The lemma states the equivalence of the negations. -/
 theorem invariants_localFactor_eq_bot_iff (v : HeightOneSpectrum R)
     (J : Subgroup (LocalPoints R K H v)) :
     invariants ((localFactor τ v).comp J.subtype) = ⊥ ↔
@@ -291,14 +340,13 @@ theorem invariants_localFactor_eq_bot_iff (v : HeightOneSpectrum R)
   refine (Representation.invariants_localFactor_eq_bot_iff (toProduct τ)
     (model R K H).isOpen_level (isCompact_level_model R K H)
     (hasUnitProOrder_level_model R K H k) v J).trans ?_
-  rw [Submodule.eq_bot_iff]
-  refine forall_congr' fun u ↦ imp_congr_left ⟨fun h x hx hx' ↦ ?_, fun h g ↦ ?_⟩
-  · exact (congrArg (fun y ↦ τ y u)
-      (((model R K H).restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
-        Set.finite_empty).2 ⟨rfl, hx'⟩)).symm.trans (h ⟨_, hx⟩)
-  · obtain ⟨hg, hg'⟩ := ((model R K H).restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
-      Set.finite_empty (g := (g : LocalPoints R K H v))).1 rfl
-    exact h _ (hg ▸ g.property) hg'
+  simp only [Submodule.eq_bot_iff, mem_invariants_comp_subtype_iff, IsMemLE.le_iff_mem_imp_mem,
+    mem_stabilizer, MonoidHom.comp_apply, RestrictedProduct.mulSingleMonoidHom_apply]
+  refine forall_congr' fun u ↦ imp_congr_left ⟨fun h x hx hx' ↦ ?_, fun h g hg ↦ ?_⟩
+  · rw [← toProduct_mulSingle τ rfl hx', h hx]
+  · obtain ⟨hx, hx'⟩ := ((model R K H).restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff
+      Set.finite_empty (g := g)).1 rfl
+    rw [toProduct_mulSingle τ hx hx', h _ (hx.symm ▸ hg) hx']
 
 variable {S : Set (HeightOneSpectrum R)} (M : SIntegerModel R K H S) (hS : S.Finite)
 
@@ -309,9 +357,10 @@ variable {W : HeightOneSpectrum R → Type*} [∀ v, AddCommGroup (W v)] [∀ v,
   {hw : ∀ᶠ v in cofinite, ∀ g ∈ M.level v, σ v g (w v) = w v}
 
 /-- **Flath's theorem: uniqueness of the factors.** Let `τ` be an irreducible admissible
-representation of `G(𝔸_{K,f})` over a field of characteristic zero. If `τ` is equivalent to a
-restricted tensor product of representations `σ v` of the `G(K_v)`, with any reference vectors, and
-`σ v` is irreducible, then `σ v` is equivalent to the local factor of `τ` at `v`. -/
+representation of `G(𝔸_{K,f})` over a field of characteristic zero, and let the `𝒪_v` be compact. If
+`τ` is equivalent to a restricted tensor product of representations `σ v` of the `G(K_v)`, with any
+reference vectors, and `σ v` is irreducible, then `σ v` is equivalent to the local factor of `τ` at
+`v`. -/
 theorem nonempty_equiv_localFactor (e : (M.restrictedTensor hS σ w hw).Equiv τ)
     (v : HeightOneSpectrum R) [(σ v).IsIrreducible] : Nonempty ((σ v).Equiv (localFactor τ v)) :=
   Representation.nonempty_equiv_localFactor (toProduct τ) (model R K H).isOpen_level
@@ -319,10 +368,10 @@ theorem nonempty_equiv_localFactor (e : (M.restrictedTensor hS σ w hw).Equiv τ
     (equivToProduct (eventually_forall_mem_level_model_apply_eq_self (hS := hS) (hw := hw)) e) v
 
 /-- **Flath's theorem: uniqueness of the reference lines.** Let `τ` be an irreducible admissible
-representation of `G(𝔸_{K,f})` over a field of characteristic zero. If `τ` is equivalent to a
-restricted tensor product of representations `σ v` with reference vectors `w v`, then for almost all
-`v` every equivalence of `σ v` with the local factor of `τ` at `v` sends `w v` to a nonzero multiple
-of the reference vector of the local factor. -/
+representation of `G(𝔸_{K,f})` over a field of characteristic zero, and let the `𝒪_v` be compact. If
+`τ` is equivalent to a restricted tensor product of representations `σ v` with reference vectors
+`w v`, then for almost all `v` every equivalence of `σ v` with the local factor of `τ` at `v` sends
+`w v` to a nonzero multiple of the reference vector of the local factor. -/
 theorem eventually_exists_smul_localFactorRef_eq (e : (M.restrictedTensor hS σ w hw).Equiv τ) :
     ∀ᶠ v in cofinite, ∀ f : (σ v).Equiv (localFactor τ v),
       ∃ c : kˣ, f (w v) = c • localFactorRef τ v :=
@@ -336,7 +385,7 @@ variable [IsAlgClosed k]
 
 /-- **Flath's theorem: the factorization.** An irreducible admissible representation `τ` of the
 finite adelic points `G(𝔸_{K,f})` over an algebraically closed field of characteristic zero is
-equivalent to the restricted tensor product of its local factors. -/
+equivalent to the restricted tensor product of its local factors, if the `𝒪_v` are compact. -/
 def tensorEquiv :
     (M.restrictedTensor hS (localFactor τ) (localFactorRef τ)
       (eventually_forall_mem_level_localFactor_apply_ref_eq_self τ M hS)).Equiv τ :=
@@ -347,17 +396,18 @@ def tensorEquiv :
 
 /-- The factorization sends the pure tensor of the reference vectors to the vector of `τ` which
 underlies each of them. -/
-theorem tensorEquiv_tprod_ref (v : HeightOneSpectrum R) :
+@[simp]
+theorem tensorEquiv_tprod_ref :
     tensorEquiv τ M hS (RestrictedTensor.tprod k (localFactorRef τ) (localFactorRef τ)
-      (by simp)) = localFactorRef τ v :=
-  (localTensorEquiv_tprod_ref (toProduct τ) (model R K H).isOpen_level
-    (isCompact_level_model R K H) (hasUnitProOrder_level_model R K H k)).trans
-      (Representation.coe_localFactorRef (toProduct τ) v).symm
+      (by simp)) = factorizableVector τ :=
+  localTensorEquiv_tprod_ref (toProduct τ) (model R K H).isOpen_level
+    (isCompact_level_model R K H) (hasUnitProOrder_level_model R K H k)
 
 include hS in
 /-- **The spherical lines.** For an irreducible admissible representation of `G(𝔸_{K,f})` over an
-algebraically closed field of characteristic zero, and for almost all `v`, the vectors of the local
-factor at `v` fixed by the integral points are the multiples of the reference vector. -/
+algebraically closed field of characteristic zero, if the `𝒪_v` are compact, then for almost all `v`
+the vectors of the local factor at `v` fixed by the integral points are the multiples of the
+reference vector. -/
 theorem eventually_invariants_localFactor_eq_span : ∀ᶠ v in cofinite,
     invariants ((localFactor τ v).comp (M.level v).subtype) =
       Submodule.span k {localFactorRef τ v} := by
@@ -370,8 +420,9 @@ theorem eventually_invariants_localFactor_eq_span : ∀ᶠ v in cofinite,
 
 include hS in
 /-- **Almost all local factors are unramified**: for an irreducible admissible representation of
-`G(𝔸_{K,f})` over an algebraically closed field of characteristic zero, and for almost all `v`, the
-vectors of the local factor at `v` fixed by the integral points form a line. -/
+`G(𝔸_{K,f})` over an algebraically closed field of characteristic zero, if the `𝒪_v` are compact,
+then for almost all `v` the vectors of the local factor at `v` fixed by the integral points form a
+line. -/
 theorem eventually_finrank_invariants_localFactor_eq_one : ∀ᶠ v in cofinite,
     Module.finrank k (invariants ((localFactor τ v).comp (M.level v).subtype)) = 1 := by
   filter_upwards [eventually_invariants_localFactor_eq_span τ M hS] with v hv
@@ -379,7 +430,7 @@ theorem eventually_finrank_invariants_localFactor_eq_one : ∀ᶠ v in cofinite,
 
 /-- **Irreducible admissible representations are determined by their local factors**: two of them,
 of `G(𝔸_{K,f})` over an algebraically closed field of characteristic zero, are equivalent exactly
-when their local factors at every finite place are. -/
+when their local factors at every finite place are, if the `𝒪_v` are compact. -/
 theorem nonempty_equiv_iff_forall_nonempty_equiv_localFactor {U' : Type*} [AddCommGroup U']
     [Module k U'] (τ' : Representation k (FiniteAdelicPoints R K H) U') [IsAdmissible τ']
     [τ'.IsIrreducible] :
