@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Velocity
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SmoothAction
 import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge.Stabilizer
 import TauCeti.Topology.Algebra.GroupAction.InvariantBasis
 
@@ -18,8 +21,13 @@ Let `P` be a principal `G`-bundle over a connected compact manifold `M`, with an
 on the Lie algebra `𝔤`, and let `Θ` be a smooth connection form on `P`. The stabilizer `Z_Θ` of `Θ`
 in the gauge group acts linearly on the space `H^s(T*M ⊗ ad P)` of one-forms of class `H^s`
 (`TauCeti.AssociatedBundle.sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer`). This
-file shows that it acts by uniformly bounded operators, so that `0` has arbitrarily small open
-neighbourhoods invariant under `Z_Θ`.
+file defines this representation and shows that it acts by uniformly bounded operators, so that `0`
+has arbitrarily small open neighbourhoods invariant under `Z_Θ`.
+
+## Main definitions
+
+* `TauCeti.AssociatedBundle.sobolevStabilizerRepresentation`: the representation of the stabilizer
+  of `Θ` on `H^s(T*M ⊗ ad P)`.
 
 ## Main results
 
@@ -27,6 +35,11 @@ neighbourhoods invariant under `Z_Θ`.
   on `H^s(T*M ⊗ ad P)` by uniformly bounded operators.
 * `TauCeti.AssociatedBundle.exists_isOpen_forall_sobolevGaugeTransform_mem_subset`: `0` has
   arbitrarily small open neighbourhoods in `H^s(T*M ⊗ ad P)` invariant under the stabilizer of `Θ`.
+* `TauCeti.AssociatedBundle.isBounded_range_sobolevStabilizerRepresentation`: the operators of the
+  representation form a bounded set.
+* `TauCeti.AssociatedBundle.exists_hasDerivAt_sobolevStabilizerRepresentation`: a parallel section
+  `ξ` of `ad(P)` is the generator of a curve in the stabilizer whose velocity on `H^s` is the
+  infinitesimal action of `ξ`.
 
 ## Implementation notes
 
@@ -72,6 +85,31 @@ variable {κ : Type*} [Fintype κ]
   (B : SquareChartPartition κ 𝓘(ℝ, E) ((E →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
     (fun x : M ↦ (TangentSpace 𝓘(ℝ, E) x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
       DensityBundle 𝓘(ℝ, E) M x)) (s : ℝ)
+
+omit [PreconnectedSpace M] in
+/-- The representation of the stabilizer `Z_Θ` of a connection form `Θ` on the `ad(P)`-valued
+one-forms of class `H^s`, the tangent vectors at `Θ` to the connections of class `H^s`. An element
+`u` acts by `TauCeti.AssociatedBundle.sobolevGaugeTransform`, the gauge action on connections in the
+coordinate `a ↦ Θ + a`, which is linear for `u ∈ Z_Θ`. -/
+def sobolevStabilizerRepresentation :
+    ContRepresentation ℝ (gaugeStabilizer Θ) (B.sobolevSpace s) :=
+  .ofMonoidHom
+    { toFun u := B.sobolevMapCLM B
+        (gaugeActionOneForm (AdjointModule IG G) (u : gaugeGroup G P 𝓘(ℝ, E) IG)).contMDiff s
+      map_one' := ContinuousLinearMap.ext fun a ↦ by
+        rw [← sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s (one_mem _)]
+        exact sobolevGaugeTransform_one hΘ B s a
+      map_mul' u v := ContinuousLinearMap.ext fun a ↦ by
+        rw [mul_apply_eq_comp]
+        iterate 3 rw [← sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s
+          (Subtype.property _)]
+        exact sobolevGaugeTransform_mul hΘ B s u v a }
+
+omit [PreconnectedSpace M] in
+@[simp]
+theorem sobolevStabilizerRepresentation_apply (u : gaugeStabilizer Θ) (a : B.sobolevSpace s) :
+    sobolevStabilizerRepresentation hΘ B s u a = sobolevGaugeTransform hΘ B s u a :=
+  (sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer hΘ B s u.property a).symm
 
 include hΘ in
 /-- A linear relation between the operators `Ad(u(x₀))`, for `u` in the stabilizer of `Θ`, holds
@@ -143,6 +181,18 @@ theorem exists_forall_norm_sobolevGaugeTransform_le [IsIsometricSMul G (AdjointM
   exact (mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg _)).trans
     (mul_le_of_le_one_right (abs_nonneg C) (hρ _))
 
+/-- The operators of the representation of the stabilizer of a connection on `H^s` form a bounded
+set, over a connected base and for an `Ad`-invariant norm on the Lie algebra. -/
+theorem isBounded_range_sobolevStabilizerRepresentation [IsIsometricSMul G (AdjointModule IG G)] :
+    Bornology.IsBounded (Set.range (sobolevStabilizerRepresentation hΘ B s)) := by
+  obtain ⟨C, hC⟩ := exists_forall_norm_sobolevGaugeTransform_le hΘ B s
+  refine (isBounded_iff_forall_norm_le (E := B.sobolevSpace s →L[ℝ] B.sobolevSpace s)).2
+    ⟨max C 0, ?_⟩
+  rintro _ ⟨u, rfl⟩
+  refine ContinuousLinearMap.opNorm_le_bound _ (le_max_right C 0) fun a ↦ ?_
+  rw [sobolevStabilizerRepresentation_apply]
+  exact (hC u u.property a).trans (by gcongr; exact le_max_left C 0)
+
 /-- **Invariant neighbourhoods of a connection.** Every neighbourhood of `0` in `H^s(T*M ⊗ ad P)`
 contains an open neighbourhood of `0` invariant under the stabilizer of `Θ`. -/
 theorem exists_isOpen_forall_sobolevGaugeTransform_mem_subset
@@ -162,5 +212,41 @@ theorem exists_isOpen_forall_sobolevGaugeTransform_mem_subset
   obtain ⟨W, hWo, hW0, hW, hWU⟩ := exists_isOpen_forall_smul_mem_subset_of_norm_smul_le
     (fun u a ↦ (hsmul u a).symm ▸ hC u u.property a) hU
   exact ⟨W, hWo, hW0, fun u hu a ha ↦ hsmul ⟨u, hu⟩ a ▸ hW ⟨u, hu⟩ a ha, hWU⟩
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+omit [PreconnectedSpace M] in
+/-- **The infinitesimal action of the stabilizer on `H^s`.** Let `ξ` be a parallel section of
+`ad(P)`, an element of the Lie algebra of the stabilizer of `Θ`, and let `dim M < 2 s`. There is a
+curve in the stabilizer, with the value `1` at `0`, namely `t ↦ exp(t ξ)`, whose action on every
+smooth one-form has the velocity `a ↦ -[a, ξ]` at `0`. -/
+theorem exists_hasDerivAt_sobolevStabilizerRepresentation [IG.Boundaryless]
+    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {s : ℝ}
+    (hs : finrank ℝ E < 2 * s) {ξ : adTensorialForms G P 𝓘(ℝ, E) IG 0}
+    (hξ : adCovariantDeriv hβ hΘ ξ = 0) :
+    ∃ c : ℝ → gaugeStabilizer Θ, c 0 = 1 ∧ ∀ η : adTensorialForms G P 𝓘(ℝ, E) IG 1,
+      HasDerivAt (fun t ↦ sobolevStabilizerRepresentation hΘ B s (c t)
+          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)))
+        (sobolevInfinitesimalAction B hs ξ
+          (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η))) 0 := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have hξ' (t : ℝ) : adCovariantDeriv hβ hΘ (t • -ξ) = 0 := by
+    rw [LinearMap.map_smul, LinearMap.map_neg, hξ, neg_zero, smul_zero]
+  -- `Φ_{exp ζ}^*` is the action of `(exp ζ)⁻¹`, so the curve is `t ↦ (exp (-t ξ))⁻¹`.
+  let c (t : ℝ) : gaugeStabilizer Θ :=
+    ⟨_, inv_mem (hΘ.mulInvariantExp_mem_gaugeStabilizer hβ (hξ' t))⟩
+  have hc (t : ℝ) (η : adTensorialForms G P 𝓘(ℝ, E) IG 1) :
+      gaugeTransform hΘ (c t) η = expGaugeTransform hΘ (t • -ξ) η := by
+    refine Subtype.ext (add_left_cancel (a := Θ) ?_)
+    rw [add_coe_expGaugeTransform_eq_inv_smul, coe_gaugeTransform, add_sub_cancel]
+  refine ⟨c, ?_, fun η ↦ ?_⟩
+  · refine Subtype.ext (inv_eq_one.2 (Subtype.ext (funext fun y ↦ ?_)))
+    have h0 : ((0 : ℝ) • -ξ).val.val y 0 = 0 := by
+      rw [zero_smul, ZeroMemClass.coe_zero, SmoothBundleForm.val_zero_apply]
+    exact (congrArg (mulInvariantExp (I := IG) (G := G)) h0).trans mulInvariantExp_zero
+  · simp only [sobolevStabilizerRepresentation_apply, sobolevGaugeTransform_ofContMDiffSection, hc]
+    rw [sobolevInfinitesimalAction_ofContMDiffSection_of_parallel hβ hΘ B hs hξ,
+      ← LinearMap.map_neg]
+    exact hasDerivAt_ofContMDiffSection_expGaugeTransform_smul hβ hΘ B hs (-ξ) η
 
 end TauCeti.AssociatedBundle

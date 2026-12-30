@@ -181,7 +181,7 @@ private theorem IsSymplectic.exists_equivariant_darbouxChart_aux {form : SmoothT
     calc _ = (η (ρ g y)).compContinuousLinearMap (fderiv ℝ (ρ g) y) := by rw [(ρ g).fderiv]
       _ = η y := by rwa [mpullback_eq_flat] at h
   -- The flat equivariant Darboux theorem for `η`, transported back to `M` along `e`.
-  obtain ⟨ψ, U, hUo, h0U, -, hUρ, hψ0, hψρ, hψ⟩ :=
+  obtain ⟨ψ, U, hUo, h0U, -, hUρ, hψ0, -, hψρ, hψ⟩ :=
     exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq (r := ⊤)
       (isCompact_range hρc).isBounded (fun g ↦ map_zero (ρ g)) le_top e.open_target
       (hex₀ ▸ e.map_source hx₀e) (form.contDiffOn_mpullback e.open_target hes)

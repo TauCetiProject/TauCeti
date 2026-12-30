@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Kuranishi
-import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.StabilizerAction
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.StabilizerAction
 
 /-!
 # Kuranishi's chart on a neighbourhood invariant under the stabilizer
@@ -26,6 +26,8 @@ linear action of `Z_Θ` on the finite-dimensional space of harmonic one-forms.
 
 ## Main results
 
+* `sobolevStabilizerRepresentation_mem_sobolevHarmonicOneForms`, in the namespace
+  `TauCeti.AssociatedBundle`: the stabilizer preserves the harmonic one-forms in `H^s`.
 * `exists_openPartialHomeomorph_forall_sobolevGaugeTransform_mem_source`, in the namespace
   `TauCeti.AssociatedBundle`: Kuranishi's chart with invariant source and target.
 
@@ -89,6 +91,19 @@ variable (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n)
     ((CoordinateSpace n →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
     (fun x : M ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] AdjointBundle IG G P x) →L[ℝ]
       DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)) {s : ℝ}
+
+omit [IsIsometricSMul G (AdjointModule IG G)] in
+/-- The representation of the stabilizer of `Θ` on `H^s` preserves the space `ℋ¹_Θ` of harmonic
+one-forms. -/
+theorem sobolevStabilizerRepresentation_mem_sobolevHarmonicOneForms (u : gaugeStabilizer Θ)
+    (a : B.sobolevSpace s) (ha : a ∈ sobolevHarmonicOneForms hΘ B s) :
+    sobolevStabilizerRepresentation hΘ B s u a ∈ sobolevHarmonicOneForms hΘ B s := by
+  obtain ⟨η, hη, rfl⟩ := (mem_sobolevHarmonicOneForms hΘ B).1 ha
+  rw [sobolevStabilizerRepresentation_apply, sobolevGaugeTransform_ofContMDiffSection,
+    ofContMDiffSection_mem_sobolevHarmonicOneForms_iff, gaugeTransform_eq_gaugePullback_inv_add,
+    (gaugeTransform_zero_eq_zero_iff hΘ).2 u.property, add_zero]
+  exact (gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer hΘ _
+    (inv_mem u.property)).2 hη
 
 variable [PreconnectedSpace M]
 

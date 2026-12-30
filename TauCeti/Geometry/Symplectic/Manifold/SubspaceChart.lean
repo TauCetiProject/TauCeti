@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.FDeriv.Equiv.SubmodulePreimage
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.TwoForm.Closed
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
@@ -33,6 +34,8 @@ restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not 
 ## Main definitions
 
 * `TauCeti.SymplecticSubspaceChart`: a symplectic chart at `0` of a subset of `X` by a subspace.
+* `TauCeti.SymplecticSubspaceChart.compDiffeomorph`: the change of coordinates by a diffeomorphism
+  of the subspace that is tangent to the identity at `0`.
 * `TauCeti.SymplecticSubspaceChart.hamiltonianVelocity`: the Hamiltonian vector field of a function
   on the chart, with values in `X`.
 
@@ -40,7 +43,7 @@ restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not 
 
 * `TauCeti.SmoothTwoForm.exists_opens_isSymplectic_mpullback_const`: the pullback of a constant form
   is symplectic near a point where it is nondegenerate.
-* `TauCeti.SymplecticSubspaceChart.nonempty_of_openPartialHomeomorph`: existence of charts.
+* `TauCeti.SymplecticSubspaceChart.exists_of_openPartialHomeomorph`: existence of charts.
 * `TauCeti.SymplecticSubspaceChart.apply_hamiltonianVelocity`: Hamilton's equation in `X`.
 * `TauCeti.SymplecticSubspaceChart.hamiltonianVelocity_comp`: Hamiltonian vector fields on a chart.
 
@@ -137,12 +140,13 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (ℋ : Submodule
 
 /-- **Existence of symplectic charts.** Let `φ` be a smooth local homeomorphism of `X`, tangent to
 the identity at `0`, and let the continuous alternating form `Ω` be nondegenerate on the
-finite-dimensional subspace `ℋ`. Then `φ⁻¹(ℋ)` has a symplectic chart at `0` by `ℋ`. -/
-theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X →L[ℝ] X →L[ℝ] ℝ}
+finite-dimensional subspace `ℋ`. Then `φ⁻¹(ℋ)` has a symplectic chart at `0` by `ℋ`, given by the
+inverse of `φ`. -/
+theorem exists_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X →L[ℝ] X →L[ℝ] ℝ}
     (hΩ : ∀ a, Ω a a = 0) (hnd : ∀ v : ℋ, (∀ w : ℋ, Ω v w = 0) → v = 0) (h0 : 0 ∈ φ.source)
     (hφ0 : φ 0 = 0) (hφ' : HasFDerivAt φ (.id ℝ X) 0) (hφ : ContDiffOn ℝ ∞ φ φ.source)
     (hφs : ContDiffOn ℝ ∞ φ.symm φ.target) :
-    Nonempty (SymplecticSubspaceChart Ω ℋ (φ ⁻¹' ℋ)) := by
+    ∃ D : SymplecticSubspaceChart Ω ℋ (φ ⁻¹' ℋ), ∀ y, D.toFun y ∈ φ.source ∧ φ (D.toFun y) = y := by
   have hψ0 : φ.symm 0 = 0 := by simpa [hφ0] using φ.left_inv h0
   have hW : IsOpen (ℋ.subtypeL ⁻¹' φ.target) := φ.open_target.preimage ℋ.subtypeL.continuous
   have hψ : ContDiffOn ℝ ∞ (φ.symm ∘ ℋ.subtypeL) (ℋ.subtypeL ⁻¹' φ.target) :=
@@ -185,7 +189,8 @@ theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X �
         ℋ.isClosed_of_finiteDimensional hy
         ((hφ.contDiffAt (φ.open_source.mem_nhds (φ.map_target hy))).differentiableAt (by simp))
         ((hφs.contDiffAt (φ.open_target.mem_nhds hy)).differentiableAt (by simp)) hc hc0 hcS
-      exact ⟨w, (hmf y w).trans hw⟩ }⟩
+      exact ⟨w, (hmf y w).trans hw⟩ },
+    fun y ↦ ⟨φ.map_target (hUt y y.property), φ.right_inv (hUt y y.property)⟩⟩
 
 end Slice
 
@@ -238,6 +243,112 @@ theorem mfderiv_injective (y : D.source) : Injective (mfderiv 𝓘(ℝ, ℋ) �
     fun w ↦ (D.eval₂_form y v w).trans ?_
   rw [hv]
   exact Ω.map_zero₂ _
+
+section CompDiffeomorph
+
+variable (θ : ℋ ≃ₘ⟮𝓘(ℝ, ℋ), 𝓘(ℝ, ℋ)⟯ ℋ) {U : Opens ℋ}
+
+/-- The restriction of a diffeomorphism of a normed space to a map between open subsets has
+bijective derivatives. -/
+private theorem bijective_mfderiv_of_val_eq {U V : Opens ℋ} {j : U → V}
+    (hj : ∀ y, (j y : ℋ) = θ y) (y : U) : Bijective (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y) := by
+  have h : ⇑(mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y) = mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) θ (y : ℋ) :=
+    funext fun v ↦ Manifold.mfderiv_apply_of_subtype_val_comp_eq (funext hj) v
+  rw [h, ← θ.mfderivToContinuousLinearEquiv_coe (by simp)]
+  exact (θ.mfderivToContinuousLinearEquiv (by simp) (y : ℋ)).bijective
+
+/-- The restriction of a diffeomorphism of a normed space to a map between open subsets has open
+range. -/
+private theorem isOpen_range_of_val_eq {U V : Opens ℋ} {j : U → V} (hj : ∀ y, (j y : ℋ) = θ y) :
+    IsOpen (range j) := by
+  have h : range j = Subtype.val ⁻¹' (θ '' (U : Set ℋ)) := by
+    refine Set.ext fun z ↦ ⟨?_, ?_⟩
+    · rintro ⟨y, rfl⟩
+      exact ⟨y, y.property, (hj y).symm⟩
+    · rintro ⟨y, hy, hyz⟩
+      exact ⟨⟨y, hy⟩, Subtype.ext ((hj _).trans hyz)⟩
+  rw [h]
+  exact (θ.toHomeomorph.isOpenMap _ U.isOpen).preimage continuous_subtypeVal
+
+/-- The image under the chart of an open neighbourhood of `0` is the subset `S` near `0`. -/
+private theorem exists_range_comp_eq {j : U → D.source} (hj : IsOpen (range j))
+    (h0 : ⟨0, D.zero_mem_source⟩ ∈ range j) : ∃ N ∈ 𝓝 (0 : X), range (D ∘ j) = N ∩ S := by
+  obtain ⟨N, hN, hDN⟩ := D.exists_range_eq
+  obtain ⟨O, hO, hOj⟩ := D.isEmbedding_toFun.isOpen_iff.1 hj
+  refine ⟨O ∩ N, inter_mem (hO.mem_nhds ?_) hN, ?_⟩
+  · rwa [← hOj, mem_preimage, D.map_zero'] at h0
+  · rw [range_comp, ← hOj, image_preimage_eq_inter_range, hDN, inter_assoc]
+
+/-- **Change of coordinates in a symplectic chart.** The composition of a chart `D` with a
+diffeomorphism `θ` of the subspace that fixes `0` and is tangent to the identity there, on an open
+neighbourhood `U` of `0` that `θ` maps into the domain of `D`. -/
+def compDiffeomorph (h0 : 0 ∈ U) (hθ0 : θ 0 = 0) (hθ' : HasFDerivAt θ (.id ℝ ℋ) 0)
+    (hU : ∀ y ∈ U, θ y ∈ D.source) : SymplecticSubspaceChart Ω ℋ S :=
+  let j : U → D.source := fun y ↦ ⟨θ y, hU y y.property⟩
+  have hj : ContMDiff 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) ∞ j := ContMDiff.restrict_of_val_eq θ.contMDiff fun _ ↦ rfl
+  have hb (y : U) : Bijective (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y) :=
+    bijective_mfderiv_of_val_eq θ (fun _ ↦ rfl) y
+  have hj0 : j ⟨0, h0⟩ = ⟨0, D.zero_mem_source⟩ := Subtype.ext hθ0
+  have hd (y : U) (v : TangentSpace 𝓘(ℝ, ℋ) y) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) (D ∘ j) y v =
+      mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) D (j y) (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y v) :=
+    mfderiv_comp_apply y ((D.contMDiff_toFun _).mdifferentiableAt (by simp))
+      ((hj y).mdifferentiableAt (by simp)) v
+  { source := U
+    zero_mem_source := h0
+    toFun := D ∘ j
+    form := SmoothForm.mpullback j hj D.form
+    contMDiff_toFun := D.contMDiff_toFun.comp hj
+    isEmbedding_toFun := D.isEmbedding_toFun.comp <|
+      .of_comp hj.continuous continuous_subtypeVal
+        (θ.toHomeomorph.isEmbedding.comp Topology.IsEmbedding.subtypeVal)
+    exists_range_eq :=
+      D.exists_range_comp_eq (isOpen_range_of_val_eq θ fun _ ↦ rfl) ⟨_, hj0⟩
+    map_zero' := (congrArg D hj0).trans D.map_zero'
+    mfderiv_zero_apply := fun v ↦ by
+      have h : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j ⟨0, h0⟩ v = v := by
+        refine (Manifold.mfderiv_apply_of_subtype_val_comp_eq (A := θ) (f := j) rfl v).trans ?_
+        exact congrArg (fun A : ℋ →L[ℝ] ℋ ↦ A v) hθ'.hasMFDerivAt.mfderiv
+      refine (hd _ v).trans ((congrArg _ h).trans ?_)
+      rw [hj0]
+      exact D.mfderiv_zero_apply v
+    isSymplectic_form := ⟨D.isSymplectic_form.isClosed.mpullback _ hj,
+      D.isSymplectic_form.isNondegenerate.isNondegenerate_mpullback_of_bijective hj hb⟩
+    eval₂_form := fun y v w ↦ by rw [SmoothForm.eval₂_mpullback, D.eval₂_form, hd, hd]
+    exists_mfderiv_eq := fun y c v hc hc0 hcS ↦ by
+      obtain ⟨w, hw⟩ := D.exists_mfderiv_eq (j y) hc hc0 hcS
+      obtain ⟨u, rfl⟩ := (hb y).2 w
+      exact ⟨u, (hd y u).trans hw⟩ }
+
+variable (h0 : 0 ∈ U) (hθ0 : θ 0 = 0) (hθ' : HasFDerivAt θ (.id ℝ ℋ) 0)
+  (hU : ∀ y ∈ U, θ y ∈ D.source)
+
+@[simp]
+theorem source_compDiffeomorph : (D.compDiffeomorph θ h0 hθ0 hθ' hU).source = U :=
+  (rfl)
+
+@[simp]
+theorem compDiffeomorph_apply {y : ℋ} (hy : y ∈ (D.compDiffeomorph θ h0 hθ0 hθ' hU).source) :
+    D.compDiffeomorph θ h0 hθ0 hθ' hU ⟨y, hy⟩ =
+      D ⟨θ y, hU y (D.source_compDiffeomorph θ h0 hθ0 hθ' hU ▸ hy)⟩ :=
+  (rfl)
+
+/-- The form of a chart in new coordinates is the pullback of the form. -/
+theorem eval₂_form_compDiffeomorph {y : ℋ} (hy : y ∈ (D.compDiffeomorph θ h0 hθ0 hθ' hU).source)
+    (v w : ℋ) :
+    SmoothBundleForm.eval₂ (D.compDiffeomorph θ h0 hθ0 hθ' hU).form ⟨y, hy⟩ v w =
+      SmoothBundleForm.eval₂ D.form
+        ⟨θ y, hU y (D.source_compDiffeomorph θ h0 hθ0 hθ' hU ▸ hy)⟩
+        (fderiv ℝ θ y v) (fderiv ℝ θ y w) := by
+  let j : U → D.source := fun y ↦ ⟨θ y, hU y y.property⟩
+  have hj : ContMDiff 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) ∞ j := ContMDiff.restrict_of_val_eq θ.contMDiff fun _ ↦ rfl
+  let z : U := ⟨y, D.source_compDiffeomorph θ h0 hθ0 hθ' hU ▸ hy⟩
+  have hd (v : ℋ) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j z v = fderiv ℝ θ y v :=
+    (Manifold.mfderiv_apply_of_subtype_val_comp_eq (f := j) (x := z) (A := θ) rfl v).trans
+      (DFunLike.congr_fun mfderiv_eq_fderiv v)
+  exact (SmoothForm.eval₂_mpullback j hj D.form z v w).trans
+    (congrArg₂ (SmoothBundleForm.eval₂ D.form (j z)) (hd v) (hd w))
+
+end CompDiffeomorph
 
 /-- A smooth function on the normed space is smooth in the chart. -/
 theorem contMDiff_comp {m : X → ℝ} (hm : ContDiff ℝ ∞ m) :

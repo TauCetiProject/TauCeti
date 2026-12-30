@@ -117,8 +117,9 @@ variable [IG.Boundaryless]
   (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin 2)) (hκs : ∀ u v, κ u v = κ v u)
 
 include hκs in
-/-- The Atiyah–Bott form is nondegenerate on the harmonic one-forms. -/
-private theorem eq_zero_of_forall_sobolevAtiyahBottForm_eq_zero
+/-- **The Atiyah–Bott form is nondegenerate on the harmonic one-forms** `ℋ¹_Θ` in `H^s`, for a
+symmetric nondegenerate `κ`. -/
+theorem eq_zero_of_forall_sobolevAtiyahBottForm_eq_zero
     [IsIsometricSMul G (AdjointModule IG G)] (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (v : sobolevHarmonicOneForms hΘ B s)
@@ -159,10 +160,10 @@ theorem nonempty_kuranishiSymplecticChart [IsIsometricSMul G (AdjointModule IG G
   rw [← sobolevHarmonicOneForms_eq_map_harmonicOneForms hΘ B] at hpre
   rw [KuranishiSymplecticChart,
     ← hpre.trans (Set.ext fun _ ↦ (mem_sobolevKuranishiThickening hΘ B).symm)]
-  exact SymplecticSubspaceChart.nonempty_of_openPartialHomeomorph _ φ
+  exact (SymplecticSubspaceChart.exists_of_openPartialHomeomorph _ φ
     (sobolevAtiyahBottForm_self hκ o B hs hκs)
     (eq_zero_of_forall_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ') h0 hφ0
-    hφ'.hasFDerivAt (hφ.of_le le_top).contDiffOn (hφs.of_le le_top)
+    hφ'.hasFDerivAt (hφ.of_le le_top).contDiffOn (hφs.of_le le_top)).nonempty
 
 namespace KuranishiSymplecticChart
 
@@ -226,7 +227,9 @@ theorem stabilizerMoment_oneForm_eq_zero_iff [IsIsometricSMul G (AdjointModule I
   exact ⟨fun h0 ↦ (h.2 ⟨hD, h0⟩).2, fun h0 ↦
     (h.1 ⟨(CovariantDerivative.mem_kuranishiThickening.1 hD).1, h0⟩).2⟩
 
-private theorem stabilizerMoment_oneForm (y : D.source)
+/-- The moment map of the stabilizer of `Θ` in the chart is the restriction of the quadratic
+function `½ Ω(-[a, ξ], a)` on `H^s`. -/
+theorem stabilizerMoment_oneForm (y : D.source)
     (ξ : LinearMap.ker (adCovariantDeriv (G := G) (P := P) (IB := I₀) hβ hΘ)) :
     stabilizerMoment hβ hΘ hκ o hκs (D.oneForm y) ξ =
       sobolevStabilizerMoment hκ o B hs ξ (D y) := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.Gauge.Velocity
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SmoothAction
 public import TauCeti.Geometry.Symplectic.AtiyahBott.StabilizerMoment
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.AdPairing
@@ -45,6 +46,8 @@ for a parallel `ξ` do they describe the action on connections and its moment ma
 * `TauCeti.AssociatedBundle.sobolevAtiyahBottForm_inclusion`: the form does not depend on the order
   of the Sobolev space.
 * `TauCeti.AssociatedBundle.sobolevAtiyahBottForm_self`: the form is alternating.
+* `TauCeti.AssociatedBundle.sobolevAtiyahBottForm_sobolevGaugeTransform`: the stabilizer of a
+  connection acts by symplectic maps.
 * `TauCeti.AssociatedBundle.sobolevStabilizerMoment_ofContMDiffSection`: for parallel `ξ`, the
   quadratic function extends the component `⟨m, ξ⟩` of the moment map on smooth forms.
 * `TauCeti.AssociatedBundle.sobolevAtiyahBottForm_sobolevInfinitesimalAction_comm`: the linear map
@@ -180,6 +183,27 @@ theorem sobolevAtiyahBottForm_swap (hκs : ∀ u v, κ u v = κ v u) (a b : B.so
 variable {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {Θ : SmoothForm (𝓘(ℝ, E).prod IG) (ManifoldTotalSpace G P) EG 1} (hΘ : IsConnectionForm Θ)
   (hκs : ∀ u v, κ u v = κ v u)
+
+/-- **The stabilizer of a connection acts by symplectic maps on `H^s`.** The linear action of the
+stabilizer of a connection form `Θ` on one-forms of class `H^s`, which is the gauge action on
+connections in the coordinate `a ↦ Θ + a`, preserves the Atiyah–Bott form. -/
+theorem sobolevAtiyahBottForm_sobolevGaugeTransform {u : gaugeGroup G P I₀ IG}
+    (hu : u ∈ gaugeStabilizer Θ) (a b : B.sobolevSpace s) :
+    sobolevAtiyahBottForm hκ o B hs (sobolevGaugeTransform hΘ B s u a)
+        (sobolevGaugeTransform hΘ B s u b) = sobolevAtiyahBottForm hκ o B hs a b := by
+  have hc := continuous_sobolevGaugeTransform hΘ B s u
+  refine B.eq_of_forall_ofContMDiffSection B
+    (f := fun a b ↦ sobolevAtiyahBottForm hκ o B hs (sobolevGaugeTransform hΘ B s u a)
+      (sobolevGaugeTransform hΘ B s u b))
+    (f' := fun a b ↦ sobolevAtiyahBottForm hκ o B hs a b)
+    (by fun_prop) (by fun_prop) (fun σ τ ↦ ?_) a b
+  obtain ⟨η, rfl⟩ := adTensorialOneFormsEquivSection.surjective σ
+  obtain ⟨η', rfl⟩ := adTensorialOneFormsEquivSection.surjective τ
+  have h (η : adTensorialForms G P I₀ IG 1) : gaugeTransform hΘ u η = gaugePullback u⁻¹ η := by
+    rw [gaugeTransform_eq_gaugePullback_inv_add, (gaugeTransform_zero_eq_zero_iff hΘ).2 hu,
+      add_zero]
+  simp only [sobolevGaugeTransform_ofContMDiffSection, sobolevAtiyahBottForm_ofContMDiffSection, h,
+    atiyahBottForm_gaugePullback]
 
 omit [IG.Boundaryless] in
 /-- The quadratic function `a ↦ ½ Ω(-[a, ξ], a)` on `H^s(T^*Σ ⊗ ad P)`, for a smooth section `ξ` of

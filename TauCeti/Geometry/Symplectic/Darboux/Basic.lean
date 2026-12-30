@@ -57,9 +57,11 @@ invariant primitive on an invariant convex neighbourhood
 (`ContRepresentation.nhds_basis_isOpen_convex_mapsTo`), so a `ρ`-invariant closed form
 nondegenerate at `x₀` is constant in coordinates which are `ρ`-equivariant on an invariant
 neighbourhood of `x₀`: this is the **equivariant Darboux theorem**
-(`TauCeti.exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq`). Choosing a
-symplectic basis of `ω(x₀)` then conjugates `ρ` into a representation by linear symplectic maps
-of the standard symplectic space; the basis itself need not be `ρ`-invariant.
+(`TauCeti.exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq`). The coordinates can
+be chosen tangent to the identity at `x₀`: the derivative of any equivariant Darboux coordinates at
+`x₀` is an equivariant linear symplectic map of `(V, ω(x₀))`, whose inverse can be applied first.
+Choosing a symplectic basis of `ω(x₀)` then conjugates `ρ` into a representation by linear
+symplectic maps of the standard symplectic space; the basis itself need not be `ρ`-invariant.
 
 Forms are Mathlib's continuous alternating maps, `V [⋀^Fin 2]→L[ℝ] ℝ`, with Mathlib's exterior
 derivative `extDeriv`, and the pullback of `ω` along `ψ` at `x` is
@@ -237,15 +239,9 @@ theorem exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq_of_extD
   ext v
   simp
 
-/-- **Darboux's theorem**, equivariant form. Let a group `G` act on a finite-dimensional real
-normed space through a continuous representation `ρ` whose operators form a bounded set (for
-instance a finite group, or a compact group acting continuously), fixing a point `x₀`. A closed
-`C^r` two-form `ω` (`r ≥ 1`) on an open set `W ∋ x₀`, invariant under every `ρ g` at the points of
-`W` and nondegenerate at `x₀`, is constant in equivariant coordinates near `x₀`: there is a `C^r`
-diffeomorphism `ψ` of the space fixing `x₀` and a `ρ`-invariant open neighbourhood `U ⊆ W` of `x₀`
-such that `ψ` commutes with every `ρ g` on `U` and the pullback `ψ^* ω` equals the constant form
-`ω(x₀)` on `U`. -/
-theorem exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq
+/-- The equivariant Darboux theorem without the normalization of the derivative at the fixed point:
+Moser's lemma for the constant form `ω x₀` and `ω`. -/
+private theorem exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq_aux
     (hρ : Bornology.IsBounded (range ρ)) {ω : V → V [⋀^Fin 2]→L[ℝ] ℝ} {W : Set V} {x₀ : V}
     (hρx₀ : ∀ g, ρ g x₀ = x₀) {r : ℕ∞} (hr : 1 ≤ r) (hW : IsOpen W) (hx₀ : x₀ ∈ W)
     (hω : ContDiffOn ℝ r ω W) (hdω : ∀ x ∈ W, extDeriv ω x = 0)
@@ -281,6 +277,96 @@ theorem exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq
       (fun g y hy ↦ hωρ g y (hU₀W hy)) hαρ
   exact ⟨ψ, U, hUo, hxU, hUU₀.trans hU₀W, hUρ, hfix x₀ hxU hα₀, hψρ, hψ⟩
 
+omit [FiniteDimensional ℝ V] in
+/-- The affine diffeomorphism `x ↦ x₀ + A (x - x₀)`, for a linear automorphism `A`. -/
+private theorem exists_diffeomorph_apply_eq_add_apply_sub (A : V ≃L[ℝ] V) (x₀ : V)
+    (r : WithTop ℕ∞) : ∃ θ : V ≃ₘ^r⟮𝓘(ℝ, V), 𝓘(ℝ, V)⟯ V, ∀ x, θ x = x₀ + A (x - x₀) := by
+  have h (B : V ≃L[ℝ] V) : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, V) r fun x ↦ x₀ + B (x - x₀) :=
+    ContDiff.contMDiff (by fun_prop)
+  exact ⟨{ toFun := fun x ↦ x₀ + A (x - x₀)
+           invFun := fun x ↦ x₀ + A.symm (x - x₀)
+           left_inv := fun x ↦ by simp
+           right_inv := fun x ↦ by simp
+           contMDiff_toFun := h A
+           contMDiff_invFun := h A.symm }, fun _ ↦ rfl⟩
+
+/-- A derivative `A` at `x₀` which preserves the nondegenerate form `ω`, of a map which commutes
+near `x₀` with the operators `ρ g`, is invertible, and its inverse preserves `ω` and commutes with
+every `ρ g`. -/
+private theorem exists_continuousLinearEquiv_of_equivariant {ω : V [⋀^Fin 2]→L[ℝ] ℝ}
+    (hnd : ∀ v, (∀ w, ω ![v, w] = 0) → v = 0) {ψ : V → V} {A : V →L[ℝ] V} {x₀ : V}
+    (hρx₀ : ∀ g, ρ g x₀ = x₀) (hψ : HasFDerivAt ψ A x₀) (hAω : ω.compContinuousLinearMap A = ω)
+    (hψρ : ∀ g, ∀ᶠ x in 𝓝 x₀, ψ (ρ g x) = ρ g (ψ x)) :
+    ∃ e : V ≃L[ℝ] V, (e : V →L[ℝ] V) = A ∧
+      ω.compContinuousLinearMap (e.symm : V →L[ℝ] V) = ω ∧
+        ∀ g v, e.symm (ρ g v) = ρ g (e.symm v) := by
+  have hinj : Function.Injective A := (injective_iff_map_eq_zero _).2 fun v hv ↦ hnd v fun w ↦ by
+    rw [← hAω, ContinuousAlternatingMap.compContinuousLinearMap_apply]
+    exact ω.map_coord_zero 0 hv
+  let e : V ≃L[ℝ] V := (LinearEquiv.ofInjectiveEndo A.toLinearMap hinj).toContinuousLinearEquiv
+  have he : (e : V →L[ℝ] V) = A := ContinuousLinearMap.ext fun _ ↦ rfl
+  refine ⟨e, he, ?_, fun g v ↦ ?_⟩
+  · ext m
+    nth_rw 1 [← hAω]
+    exact congrArg ω (funext fun i ↦ e.apply_symm_apply (m i))
+  · have h₁ : HasFDerivAt (ψ ∘ ρ g) (A.comp (ρ g)) x₀ :=
+      HasFDerivAt.comp x₀ (by rwa [hρx₀]) (ρ g).hasFDerivAt
+    have h := h₁.unique (((ρ g).hasFDerivAt.comp x₀ hψ).congr_of_eventuallyEq (hψρ g))
+    rw [← he] at h
+    rw [e.symm_apply_eq]
+    simpa using (DFunLike.congr_fun h (e.symm v)).symm
+
+/-- **Darboux's theorem**, equivariant form. Let a group `G` act on a finite-dimensional real
+normed space through a continuous representation `ρ` whose operators form a bounded set (for
+instance a finite group, or a compact group acting continuously), fixing a point `x₀`. A closed
+`C^r` two-form `ω` (`r ≥ 1`) on an open set `W ∋ x₀`, invariant under every `ρ g` at the points of
+`W` and nondegenerate at `x₀`, is constant in equivariant coordinates near `x₀`: there is a `C^r`
+diffeomorphism `ψ` of the space fixing `x₀`, with derivative the identity at `x₀`, and a
+`ρ`-invariant open neighbourhood `U ⊆ W` of `x₀` such that `ψ` commutes with every `ρ g` on `U` and
+the pullback `ψ^* ω` equals the constant form `ω(x₀)` on `U`. -/
+theorem exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq
+    (hρ : Bornology.IsBounded (range ρ)) {ω : V → V [⋀^Fin 2]→L[ℝ] ℝ} {W : Set V} {x₀ : V}
+    (hρx₀ : ∀ g, ρ g x₀ = x₀) {r : ℕ∞} (hr : 1 ≤ r) (hW : IsOpen W) (hx₀ : x₀ ∈ W)
+    (hω : ContDiffOn ℝ r ω W) (hdω : ∀ x ∈ W, extDeriv ω x = 0)
+    (hnd : ∀ v, (∀ w, ω x₀ ![v, w] = 0) → v = 0)
+    (hωρ : ∀ g, ∀ y ∈ W, (ω (ρ g y)).compContinuousLinearMap (ρ g) = ω y) :
+    ∃ (ψ : V ≃ₘ^r⟮𝓘(ℝ, V), 𝓘(ℝ, V)⟯ V) (U : Set V), IsOpen U ∧ x₀ ∈ U ∧ U ⊆ W ∧
+      (∀ g, MapsTo (ρ g) U U) ∧ ψ x₀ = x₀ ∧ HasFDerivAt ψ (.id ℝ V) x₀ ∧
+      (∀ g, ∀ x ∈ U, ψ (ρ g x) = ρ g (ψ x)) ∧
+      ∀ x ∈ U, (ω (ψ x)).compContinuousLinearMap (fderiv ℝ ψ x) = ω x₀ := by
+  obtain ⟨ψ, U, hUo, hxU, -, -, hψx₀, hψρ, hψ⟩ :=
+    exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq_aux hρ hρx₀ hr hW hx₀ hω hdω
+      hnd hωρ
+  have hr0 : (r : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (one_pos.trans_le hr).ne'
+  have hψd (x : V) : HasFDerivAt ψ (fderiv ℝ ψ x) x :=
+    (ψ.contMDiff.contDiff.differentiable hr0 x).hasFDerivAt
+  -- The derivative `A` of `ψ` at `x₀` is an equivariant linear automorphism of `(V, ω x₀)`.
+  obtain ⟨A, hA, hAω, hAρ⟩ := exists_continuousLinearEquiv_of_equivariant hnd hρx₀ (hψd x₀)
+    (by simpa only [hψx₀] using hψ x₀ hxU) fun g ↦ eventually_of_mem (hUo.mem_nhds hxU) (hψρ g)
+  -- Precompose `ψ` with the affine map `θ` which fixes `x₀` and has derivative `A⁻¹`.
+  obtain ⟨θ, hθ⟩ := exists_diffeomorph_apply_eq_add_apply_sub A.symm x₀ r
+  have hθx₀ : θ x₀ = x₀ := by simp [hθ]
+  have hθd (x : V) : HasFDerivAt θ (A.symm : V →L[ℝ] V) x := by
+    rw [funext hθ]
+    exact ((A.symm : V →L[ℝ] V).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const x₀)).const_add x₀
+  have hd (x : V) : HasFDerivAt (θ.trans ψ) ((fderiv ℝ ψ (θ x)).comp (A.symm : V →L[ℝ] V)) x :=
+    (hψd (θ x)).comp x (hθd x)
+  obtain ⟨U', ⟨hU'o, -, hxU', hU'ρ⟩, hU'⟩ :=
+    (ContRepresentation.nhds_basis_isOpen_convex_mapsTo ρ hρ hρx₀).mem_iff.1
+      (inter_mem (hW.mem_nhds hx₀) (θ.continuous.continuousAt.preimage_mem_nhds
+        (hUo.mem_nhds (hθx₀.symm ▸ hxU))))
+  refine ⟨θ.trans ψ, U', hU'o, hxU', fun x hx ↦ (hU' hx).1, hU'ρ,
+    (congrArg ψ hθx₀).trans hψx₀, ?_, fun g x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · convert hd x₀
+    rw [hθx₀, ← hA, A.coe_comp_coe_symm]
+  · have h : θ (ρ g x) = ρ g (θ x) := by
+      have hg : ρ g x - x₀ = ρ g (x - x₀) := by rw [map_sub, hρx₀]
+      rw [hθ, hθ, hg, hAρ, map_add, hρx₀]
+    exact (congrArg ψ h).trans (hψρ g _ (hU' hx).2)
+  · ext m
+    rw [(hd x).fderiv, ← hAω, ← hψ (θ x) (hU' hx).2]
+    simp [Function.comp_def]
+
 end Equivariant
 
 /-- **Moser's lemma**, local form. Let `ω₀`, `ω₁` be closed `C^r` two-forms (`r ≥ 1`) on an open
@@ -313,7 +399,7 @@ theorem exists_diffeomorph_eventually_compContinuousLinearMap_fderiv_eq
     (hnd : ∀ v, (∀ w, ω x₀ ![v, w] = 0) → v = 0) :
     ∃ ψ : V ≃ₘ^r⟮𝓘(ℝ, V), 𝓘(ℝ, V)⟯ V, ψ x₀ = x₀ ∧
       ∀ᶠ x in 𝓝 x₀, (ω (ψ x)).compContinuousLinearMap (fderiv ℝ ψ x) = ω x₀ := by
-  obtain ⟨ψ, U, hUo, hxU, -, -, hψx₀, -, hψ⟩ :=
+  obtain ⟨ψ, U, hUo, hxU, -, -, hψx₀, -, -, hψ⟩ :=
     exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq
       (ρ := ContRepresentation.trivial ℝ Unit V) (finite_range _).isBounded (fun _ ↦ rfl) hr hW
       hx₀ hω hdω hnd (fun _ _ _ ↦ by ext; simp [Function.comp_def])
