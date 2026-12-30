@@ -130,7 +130,9 @@ noncomputable def constantSheafIsoEtaleLocallyConstantModuleSheaf :
   asIso f
 
 /-- The comparison isomorphism sends the class of `n` in the constant sheaf to the constant
-function `n`. Not a `simp` lemma: `simp` first unfolds the sections of the constant presheaf. -/
+function `n`. -/
+-- Apply before `simp` unfolds the sections of the constant presheaf.
+@[simp↓]
 theorem constantSheafIsoEtaleLocallyConstantModuleSheaf_hom_hom_app_toSheafify (U : S.Etaleᵒᵖ)
     (n : N) :
     (constantSheafIsoEtaleLocallyConstantModuleSheaf S Λ N).hom.hom.app U

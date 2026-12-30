@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Etale.ConstantSheaf.Module
+public import TauCeti.AlgebraicGeometry.Sites.Etale.ConstantSheaf.Representation
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct.Linear
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
@@ -31,11 +31,10 @@ Nothing is assumed about the order of `G` or the characteristic of `Λ`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.etaleLocallyConstantGrpSheafMap S φ`: the morphism of constant étale
-  sheaves of groups given by a group homomorphism `φ`.
-* `AlgebraicGeometry.Scheme.etaleRepresentationSheaf S ρ`: the constant étale sheaf `N` with the
-  linear action of the constant sheaf of groups `G` given by a representation `ρ`.
 * `CategoryTheory.Sheaf.Torsor.associatedSheaf P ρ`: the sheaf of `Λ`-modules `P ×^G N`.
+* `CategoryTheory.Sheaf.Torsor.associatedSheafIsoLinearContractedProduct`: it is the twist by `P` of
+  the constant sheaf `N` with the action of `G` through `ρ`
+  (`AlgebraicGeometry.Scheme.etaleRepresentationSheaf S ρ`).
 * `CategoryTheory.Sheaf.Torsor.associatedSheafLinearEquiv`: a section of `P` over `U` identifies
   the sections of `P ×^G N` over `U` with the locally constant functions `U → N`.
 * `CategoryTheory.Sheaf.Torsor.characterSheaf P χ`: the sheaf `P ×^G Λ(χ)`.
@@ -70,68 +69,6 @@ universe u
 
 open CategoryTheory Limits Opposite AlgebraicGeometry Scheme
 
-namespace AlgebraicGeometry.Scheme
-
-variable (S : Scheme.{u})
-
-section Group
-
-variable {G G' : Type u} [Group G] [Group G']
-
-/-- The morphism of constant étale sheaves of groups induced by a group homomorphism `φ : G →* G'`,
-composing locally constant functions with `φ`. -/
-def etaleLocallyConstantGrpSheafMap (φ : G →* G') :
-    etaleLocallyConstantGrpSheaf S G ⟶ etaleLocallyConstantGrpSheaf S G' :=
-  ObjectProperty.homMk
-    { app U := GrpCat.ofHom (LocallyConstant.mapMonoidHom φ) }
-
-/-- The morphism of constant sheaves induced by `φ` composes locally constant functions with `φ`. -/
-@[simp]
-lemma etaleLocallyConstantGrpSheafMap_hom_app (φ : G →* G') (U : S.Etaleᵒᵖ)
-    (g : LocallyConstant U.unop.left G) :
-    (etaleLocallyConstantGrpSheafMap S φ).hom.app U g = g.map φ :=
-  (rfl)
-
-end Group
-
-variable {Λ : Type u} [Ring Λ] {G : Type u} [Group G] {N : Type u} [AddCommGroup N] [Module Λ N]
-
-/-- A representation `ρ` of a group `G` on a `Λ`-module `N` makes the constant étale sheaf of groups
-`G` act on the constant étale sheaf of `Λ`-modules `N`: a locally constant function `g : U → G` acts
-on a locally constant function `s : U → N` by `(g • s) x = ρ (g x) (s x)`. The body is exposed so
-that its sections are locally constant functions by definition; use
-`etaleRepresentationSheaf_smul_apply` for the action. -/
-@[expose, implicit_reducible]
-def etaleRepresentationSheaf (ρ : Representation Λ G N) :
-    Sheaf.LinearMulActionSheaf Λ (etaleLocallyConstantGrpSheaf S G) :=
-  letI act (U : S.Etaleᵒᵖ) :
-      DistribMulAction (LocallyConstant U.unop.left G) (LocallyConstant U.unop.left N) :=
-    { smul g s :=
-        ⟨fun x ↦ ρ (g x) (s x), g.isLocallyConstant.comp₂ s.isLocallyConstant fun a n ↦ ρ a n⟩
-      one_smul s := LocallyConstant.ext fun x ↦ congr($(map_one ρ) (s x))
-      mul_smul g h s := LocallyConstant.ext fun x ↦ congr($(map_mul ρ (g x) (h x)) (s x))
-      smul_zero g := LocallyConstant.ext fun x ↦ map_zero (ρ (g x))
-      smul_add g s t := LocallyConstant.ext fun x ↦ map_add (ρ (g x)) (s x) (t x) }
-  have comm (U : S.Etaleᵒᵖ) :
-      SMulCommClass (LocallyConstant U.unop.left G) Λ (LocallyConstant U.unop.left N) :=
-    ⟨fun g r s ↦ LocallyConstant.ext fun x ↦ map_smul (ρ (g x)) r (s x)⟩
-  { sheaf := etaleLocallyConstantModuleSheaf S Λ N
-    distribMulAction := act
-    smulCommClass := comm
-    map_smul _ _ _ _ _ := rfl }
-
-/-- The action of a locally constant function with values in `G` on one with values in a
-representation `ρ` of `G` is pointwise. -/
-@[simp]
-lemma etaleRepresentationSheaf_smul_apply (ρ : Representation Λ G N) {U : S.Etaleᵒᵖ}
-    (g : LocallyConstant U.unop.left G) (s : LocallyConstant U.unop.left N) (x : U.unop.left) :
-    (show LocallyConstant U.unop.left N from
-      (show (etaleLocallyConstantGrpSheaf S G).obj.obj U from g) •
-        (show (etaleRepresentationSheaf S ρ).sheaf.obj.obj U from s)) x = ρ (g x) (s x) :=
-  rfl
-
-end AlgebraicGeometry.Scheme
-
 namespace CategoryTheory.Sheaf.Torsor
 
 open TauCeti.AlgebraicGeometry.Scheme
@@ -158,6 +95,29 @@ noncomputable def associatedSheafLinearEquiv {U : S.Etaleᵒᵖ} (p : P.sheaf.ob
     LocallyConstant U.unop.left N ≃ₗ[Λ] (P.associatedSheaf ρ).obj.obj U :=
   contractedProductLinearEquiv (M := etaleRepresentationSheaf S ρ) p
 
+/-- The sheaf associated to `P` and `ρ` is the twist by `P` of the constant sheaf `N` with the
+action of `G` through `ρ`. Through this isomorphism the universal property of the twist
+(`linearContractedProductDesc`) and the description of its global sections
+(`linearContractedProductSectionsEquiv`) apply to `P ×^G N`. -/
+noncomputable def associatedSheafIsoLinearContractedProduct :
+    P.associatedSheaf ρ ≅ P.linearContractedProduct (etaleRepresentationSheaf S ρ) :=
+  Iso.refl _
+
+/-- The isomorphism `associatedSheafIsoLinearContractedProduct` sends the class `[p, s]` of
+`associatedSheafLinearEquiv` to the class `[p, s]` of `contractedProductLinearEquiv`. -/
+@[simp]
+lemma associatedSheafIsoLinearContractedProduct_hom_hom_app {U : S.Etaleᵒᵖ}
+    (p : P.sheaf.obj.obj U) (s : LocallyConstant U.unop.left N) :
+    (P.associatedSheafIsoLinearContractedProduct ρ).hom.hom.app U
+        (P.associatedSheafLinearEquiv ρ p s) =
+      contractedProductLinearEquiv (M := etaleRepresentationSheaf S ρ) p s :=
+  (rfl)
+
+-- In the statements below, a section of a constant sheaf is by definition a locally constant
+-- function. The ascription `show (etaleLocallyConstantGrpSheaf S G).obj.obj U from g` selects the
+-- action of the sheaf of groups on `P`, and `show LocallyConstant _ _ from t` presents a section as
+-- a function, so that it can be evaluated.
+
 /-- The classes of `(g • p, x ↦ ρ (g x) (s x))` and `(p, s)` agree. -/
 lemma associatedSheafLinearEquiv_smul {U : S.Etaleᵒᵖ} (g : LocallyConstant U.unop.left G)
     (p : P.sheaf.obj.obj U) (s t : LocallyConstant U.unop.left N)
@@ -165,9 +125,11 @@ lemma associatedSheafLinearEquiv_smul {U : S.Etaleᵒᵖ} (g : LocallyConstant U
     P.associatedSheafLinearEquiv ρ
         ((show (etaleLocallyConstantGrpSheaf S G).obj.obj U from g) • p) t =
       P.associatedSheafLinearEquiv ρ p s := by
+  -- The ascriptions select the action in the bundled sheaf `etaleRepresentationSheaf S ρ`.
   obtain rfl : t = (show LocallyConstant U.unop.left N from
       (show (etaleLocallyConstantGrpSheaf S G).obj.obj U from g) •
-        (show (etaleRepresentationSheaf S ρ).sheaf.obj.obj U from s)) := LocallyConstant.ext h
+        (show (etaleRepresentationSheaf S ρ).sheaf.obj.obj U from s)) :=
+    LocallyConstant.ext fun x ↦ (h x).trans (etaleRepresentationSheaf_smul_apply S ρ g s x).symm
   exact contractedProductLinearEquiv_smul_smul (M := etaleRepresentationSheaf S ρ) _ p s
 
 /-- Restriction sends the class of `(p, s)` to the class of the restrictions. -/
@@ -219,8 +181,10 @@ lemma associatedSheafTrivialIso_hom_hom_app {U : S.Etaleᵒᵖ}
     (show LocallyConstant U.unop.left N from (associatedSheafTrivialIso ρ).hom.hom.app U
       (associatedSheafLinearEquiv (trivial (etaleLocallyConstantGrpSheaf S G)) ρ g s)) x =
       ρ (g x)⁻¹ (s x) :=
-  congrArg (fun t : LocallyConstant U.unop.left N ↦ t x)
-    (linearContractedProductTrivialIso_hom_hom_app (etaleRepresentationSheaf S ρ) (U := U) g s)
+  have h :=
+    linearContractedProductTrivialIso_hom_hom_app (etaleRepresentationSheaf S ρ) (U := U) g s
+  (congrArg (fun t : LocallyConstant U.unop.left N ↦ t x) h).trans
+    (etaleRepresentationSheaf_smul_apply S ρ g⁻¹ s x)
 
 /-- The sheaf associated to any torsor and a representation which acts trivially on `N` is the
 sheaf of locally constant functions with values in `N`, which is the constant sheaf by
@@ -229,7 +193,8 @@ noncomputable def associatedSheafIsoOfIsTrivial [ρ.IsTrivial] :
     P.associatedSheaf ρ ≅ etaleLocallyConstantModuleSheaf S Λ N :=
   P.linearContractedProductIsoOfSMulEqSelf (etaleRepresentationSheaf S ρ)
     fun U (g : LocallyConstant U.unop.left G) (s : LocallyConstant U.unop.left N) ↦
-      LocallyConstant.ext fun x ↦ ρ.isTrivial_apply (g x) (s x)
+      LocallyConstant.ext fun x ↦
+        (etaleRepresentationSheaf_smul_apply S ρ g s x).trans (ρ.isTrivial_apply (g x) (s x))
 
 /-- The isomorphism `associatedSheafIsoOfIsTrivial` sends `[p, s]` to `s`. -/
 @[simp]
@@ -271,7 +236,14 @@ noncomputable def associatedSheafMapIso {G' : Type u} [Group G'] (φ : G →* G'
   P.linearContractedProductMapIso (M := etaleRepresentationSheaf S ρ)
     (M' := etaleRepresentationSheaf S ρ') (etaleLocallyConstantGrpSheafMap S φ) (Iso.refl _)
     fun U (g : LocallyConstant U.unop.left G) (s : LocallyConstant U.unop.left N) ↦
-      LocallyConstant.ext fun x ↦ congr($h.symm (g x) (s x))
+      LocallyConstant.ext fun x ↦ by
+        refine (etaleRepresentationSheaf_smul_apply S ρ g s x).trans (Eq.trans ?_
+          (etaleRepresentationSheaf_smul_apply S ρ'
+            ((etaleLocallyConstantGrpSheafMap S φ).hom.app U g) s x).symm)
+        rw [etaleLocallyConstantGrpSheafMap_hom_app, ← h]
+        -- Both sides are `ρ' (φ (g x)) (s x)`, by definition of `ρ'.comp φ`, `g.map φ` and
+        -- `Iso.refl`.
+        rfl
 
 variable {ρ} in
 /-- The isomorphism `associatedSheafMapIso` sends `[p, s]` to `[q, s]`, where `q` is the image of
@@ -328,6 +300,28 @@ noncomputable def characterSheafTrivialIso :
       (constantSheaf (smallEtaleTopology S) (ModuleCat.{u} Λ)).obj (ModuleCat.of Λ Λ) :=
   associatedSheafTrivialIso _ ≪≫ (constantSheafIsoEtaleLocallyConstantModuleSheaf S Λ Λ).symm
 
+/-- Under the identification of the constant sheaf `Λ` with locally constant functions, the
+isomorphism `characterSheafTrivialIso` sends `[g, s]` to `x ↦ χ (g x)⁻¹ * s x`. -/
+@[simp]
+lemma constantSheafIsoEtaleLocallyConstantModuleSheaf_characterSheafTrivialIso_hom_hom_app
+    {U : S.Etaleᵒᵖ} (g : LocallyConstant U.unop.left G) (s : LocallyConstant U.unop.left Λ)
+    (x : U.unop.left) :
+    (show LocallyConstant U.unop.left Λ from
+      (constantSheafIsoEtaleLocallyConstantModuleSheaf S Λ Λ).hom.hom.app U
+        ((characterSheafTrivialIso χ).hom.hom.app U
+          (associatedSheafLinearEquiv (trivial (etaleLocallyConstantGrpSheaf S G))
+            (Representation.ofLinearCharacter χ) g s))) x = (χ (g x)⁻¹ : Λ) * s x := by
+  let e := constantSheafIsoEtaleLocallyConstantModuleSheaf S Λ Λ
+  let t := associatedSheafLinearEquiv (trivial (etaleLocallyConstantGrpSheaf S G))
+    (Representation.ofLinearCharacter χ) g s
+  let y := (associatedSheafTrivialIso (Representation.ofLinearCharacter χ)).hom.hom.app U t
+  -- `characterSheafTrivialIso χ` is `associatedSheafTrivialIso _` followed by the inverse of `e`.
+  have h : e.hom.hom.app U ((characterSheafTrivialIso χ).hom.hom.app U t) = y :=
+    congr($(e.inv_hom_id).hom.app U y)
+  refine (congrArg (fun t : LocallyConstant U.unop.left Λ ↦ t x) h).trans
+    ((associatedSheafTrivialIso_hom_hom_app _ g s x).trans ?_)
+  simp
+
 /-- The sheaf attached to any torsor and the trivial character is the constant sheaf `Λ`. -/
 noncomputable def characterSheafOneIso :
     P.characterSheaf (1 : G →* Λˣ) ≅
@@ -337,6 +331,26 @@ noncomputable def characterSheafOneIso :
     infer_instance
   P.associatedSheafIsoOfIsTrivial _ ≪≫
     (constantSheafIsoEtaleLocallyConstantModuleSheaf S Λ Λ).symm
+
+/-- Under the identification of the constant sheaf `Λ` with locally constant functions, the
+isomorphism `characterSheafOneIso` sends `[p, s]` to `s`. -/
+@[simp]
+lemma constantSheafIsoEtaleLocallyConstantModuleSheaf_characterSheafOneIso_hom_hom_app
+    {U : S.Etaleᵒᵖ} (p : P.sheaf.obj.obj U) (s : LocallyConstant U.unop.left Λ) :
+    (constantSheafIsoEtaleLocallyConstantModuleSheaf S Λ Λ).hom.hom.app U
+        (P.characterSheafOneIso.hom.hom.app U
+          (P.associatedSheafLinearEquiv (Representation.ofLinearCharacter 1) p s)) = s := by
+  have : (Representation.ofLinearCharacter (1 : G →* Λˣ)).IsTrivial := by
+    rw [Representation.ofLinearCharacter_one]
+    infer_instance
+  let e := constantSheafIsoEtaleLocallyConstantModuleSheaf S Λ Λ
+  let t := P.associatedSheafLinearEquiv (Representation.ofLinearCharacter (1 : G →* Λˣ)) p s
+  let y := (P.associatedSheafIsoOfIsTrivial
+    (Representation.ofLinearCharacter (1 : G →* Λˣ))).hom.hom.app U t
+  -- `characterSheafOneIso` is `associatedSheafIsoOfIsTrivial _` followed by the inverse of `e`.
+  have h : e.hom.hom.app U (P.characterSheafOneIso.hom.hom.app U t) = y :=
+    congr($(e.inv_hom_id).hom.app U y)
+  exact h.trans (P.associatedSheafIsoOfIsTrivial_hom_hom_app _ p s)
 
 /-- **Functoriality in the group.** For a group homomorphism `φ : G →* G'` and a character `χ'` of
 `G'`, the sheaf attached to `P` and `χ' ∘ φ` is the sheaf attached to `χ'` and the `G'`-torsor

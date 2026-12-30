@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Limits.Forget
 public import TauCeti.CategoryTheory.Sites.LocallyConstant.Basic
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf.Linear
+import Mathlib.Algebra.Group.MinimalAxioms
+import Mathlib.Algebra.Module.MinimalAxioms
 
 /-!
 # Twisting a sheaf of modules by a torsor
@@ -33,8 +35,10 @@ checked over the objects over which `P` has a section `p`, where they are those 
 * `CategoryTheory.Sheaf.Torsor.contractedProductLinearEquiv`: for a section `p` of `P` over `U`, the
   linear equivalence `M(U) ≃ (P ×^G M)(U)`, `m ↦ [p, m]`.
 * `CategoryTheory.Sheaf.Torsor.linearContractedProductDesc`: the universal property of `P ×^G M`.
-* `CategoryTheory.Sheaf.Torsor.linearContractedProductOverIso`: a section of `P` over `Y`
-  identifies the restrictions of `M` and `P ×^G M` to the slice over `Y`.
+* `CategoryTheory.Sheaf.Torsor.linearContractedProductCompIsoOfSection`: compatible sections of `P`
+  along a functor `u` identify the restrictions of `M` and `P ×^G M` along `u`. In particular, so
+  does a section of `P` over `Y` for the slice over `Y` (`linearContractedProductOverIso`), and a
+  global section for the whole site (`linearContractedProductIsoOfSection`).
 * `CategoryTheory.Sheaf.Torsor.isLocallyConstantIn_linearContractedProduct`: the twist of a locally
   constant sheaf is locally constant, with the same values.
 * `CategoryTheory.Sheaf.Torsor.linearContractedProductTrivialIso`,
@@ -65,7 +69,7 @@ namespace CategoryTheory.Sheaf.Torsor
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C} {G : Sheaf J GrpCat.{w}}
   [HasWeakSheafify J (Type w)] [J.WEqualsLocallyBijective (Type w)]
-  {Λ : Type t} [Ring Λ] [Small.{w} Λ]
+  {Λ : Type t} [Ring Λ] [J.HasSheafCompose (forget (ModuleCat.{w} Λ))]
 
 section Module
 
@@ -94,35 +98,36 @@ private lemma map_cls (f : U ⟶ V) (p : P.sheaf.obj.obj U) (m : M.sheaf.obj.obj
   rw [cls_apply, cls_apply]
   exact contractedProduct_map_contractedProductMk (X := M.toMulActionSheaf) f p m
 
-omit [HasWeakSheafify J (Type w)] [J.WEqualsLocallyBijective (Type w)] in
-variable (P) in
-/-- Two sections agree as soon as their restrictions along every `f : U ⟶ V` such that `P` has a
-section over `V` agree. -/
-private lemma twist_ext {F : Sheaf J (Type w)} {y z : F.obj.obj U}
-    (h : ∀ (V : Cᵒᵖ) (f : U ⟶ V), P.sheaf.obj.obj V → F.obj.map f y = F.obj.map f z) : y = z :=
-  P.coversTop.ext_of_sheaf (U := U.unop) _ fun V f i b ↦
-    h (op V) f.op (P.sheaf.obj.map b.op i.property.some)
+/-- The sum of `y = [p, m]` and `z = [p, n]` computed with the section `p`, that is `[p, m + n]`. -/
+private def addAt (p : P.sheaf.obj.obj U) (y z : (twist P M).obj.obj U) : (twist P M).obj.obj U :=
+  cls p ((cls p).symm y + (cls p).symm z)
+
+private lemma addAt_cls (p : P.sheaf.obj.obj U) (m n : M.sheaf.obj.obj U) :
+    addAt p (cls p m) (cls p n) = cls p (m + n) := by
+  simp only [addAt, Equiv.symm_apply_apply]
+
+private lemma map_addAt (f : U ⟶ V) (p : P.sheaf.obj.obj U) (y z : (twist P M).obj.obj U) :
+    (twist P M).obj.map f (addAt p y z) =
+      addAt (P.sheaf.obj.map f p) ((twist P M).obj.map f y) ((twist P M).obj.map f z) := by
+  obtain ⟨m, rfl⟩ := (cls p).surjective y
+  obtain ⟨n, rfl⟩ := (cls p).surjective z
+  simp only [addAt_cls, map_cls, map_add]
 
 variable (P M) in
 /-- The morphism `(p, [p, m], [p, n]) ↦ [p, m + n]`. -/
 private def addPairing : P.sheaf ⊗ (twist P M ⊗ twist P M) ⟶ twist P M :=
   ObjectProperty.homMk
     { app U := ↾fun x : P.sheaf.obj.obj U × ((twist P M).obj.obj U × (twist P M).obj.obj U) ↦
-        cls x.1 ((cls x.1).symm x.2.1 + (cls x.1).symm x.2.2)
+        addAt x.1 x.2.1 x.2.2
       naturality U V f := by
         ext ⟨p, y, z⟩
-        obtain ⟨m, rfl⟩ := (cls p).surjective y
-        obtain ⟨n, rfl⟩ := (cls p).surjective z
-        change cls (P.sheaf.obj.map f p)
-            ((cls (P.sheaf.obj.map f p)).symm ((twist P M).obj.map f (cls p m)) +
-              (cls (P.sheaf.obj.map f p)).symm ((twist P M).obj.map f (cls p n))) =
-          (twist P M).obj.map f (cls p ((cls p).symm (cls p m) + (cls p).symm (cls p n)))
-        simp only [map_cls, Equiv.symm_apply_apply, map_add] }
+        -- Sections of a product of sheaves of sets are pairs, restricted componentwise, by
+        -- definition.
+        exact (map_addAt f p y z).symm }
 
 private lemma addPairing_app (p : P.sheaf.obj.obj U) (m n : M.sheaf.obj.obj U) :
-    (addPairing P M).hom.app U (p, cls p m, cls p n) = cls p (m + n) := by
-  change cls p ((cls p).symm (cls p m) + (cls p).symm (cls p n)) = _
-  simp only [Equiv.symm_apply_apply]
+    (addPairing P M).hom.app U (p, cls p m, cls p n) = cls p (m + n) :=
+  addAt_cls p m n
 
 private lemma addPairing_smul (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U)
     (x : (twist P M ⊗ twist P M).obj.obj U) :
@@ -148,6 +153,14 @@ private lemma map_add_twist (f : U ⟶ V) (y z : (twist P M).obj.obj U) :
     (twist P M).obj.map f (y + z) = (twist P M).obj.map f y + (twist P M).obj.map f z :=
   congr($((addHom P M).hom.naturality f) (y, z)).symm
 
+private lemma map_cls_zero (f : U ⟶ V) (p : P.sheaf.obj.obj U) :
+    (twist P M).obj.map f (cls p 0) = cls (P.sheaf.obj.map f p) 0 := by
+  rw [map_cls, map_zero]
+
+private lemma cls_smul_zero (g : G.obj.obj U) (p : P.sheaf.obj.obj U) :
+    (cls (g • p) 0 : (twist P M).obj.obj U) = cls p 0 := by
+  rw [← cls_smul g p, smul_zero]
+
 variable (P M) in
 /-- The zero section `[p, 0]` of the twisted sheaf. -/
 private lemma exists_zero : ∃ s : (twist P M).obj.sections,
@@ -157,12 +170,8 @@ private lemma exists_zero : ∃ s : (twist P M).obj.sections,
       { app U := ↾fun p : P.sheaf.obj.obj U ↦ cls p (0 : M.sheaf.obj.obj U)
         naturality U V f := by
           ext p
-          refine Eq.trans ?_ (map_cls f p (0 : M.sheaf.obj.obj U)).symm
-          rw [map_zero]
-          rfl })
-    fun U g p ↦ by
-      change cls (g • p) (0 : M.sheaf.obj.obj U) = cls p 0
-      rw [← cls_smul g p, smul_zero]
+          exact (map_cls_zero f p).symm })
+    fun _ g p ↦ cls_smul_zero g p
 
 private instance : Zero ((twist P M).obj.obj U) where
   zero := (exists_zero P M).choose.val U
@@ -181,6 +190,8 @@ private def smulEnd (r : Λ) : M.toMulActionSheaf ⟶ M.toMulActionSheaf where
       naturality U V f := by
         ext m
         exact ((M.sheaf.obj.map f).hom.map_smul r m).symm }
+  -- The sections of `M.toMulActionSheaf` are by definition those of `M`. The ascription presents
+  -- `m` as a section of the sheaf of modules, where instance search finds the action of `Λ`.
   map_smul U g m := (smul_comm g r (show M.sheaf.obj.obj U from m)).symm
 
 private instance : SMul Λ ((twist P M).obj.obj U) where
@@ -199,52 +210,46 @@ private lemma map_smul_twist (f : U ⟶ V) (r : Λ) (y : (twist P M).obj.obj U) 
 private instance : Neg ((twist P M).obj.obj U) where
   neg y := (-1 : Λ) • y
 
-/-- The module structure on the sections of the twisted sheaf for which `m ↦ [p, m]` is linear for
-every section `p` of `P`. The axioms are checked locally, on classes `[p, m]`. -/
+/-- The additive group structure on the sections of the twisted sheaf for which `m ↦ [p, m]` is
+additive for every section `p` of `P`. The axioms are checked locally, on classes `[p, m]`. -/
 private instance : AddCommGroup ((twist P M).obj.obj U) where
-  add_assoc x y z := twist_ext P fun V f p ↦ by
-    obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
-    obtain ⟨m, hm⟩ := (cls p).surjective ((twist P M).obj.map f y)
-    obtain ⟨n, hn⟩ := (cls p).surjective ((twist P M).obj.map f z)
-    simp only [map_add_twist, ← hl, ← hm, ← hn, ← cls_add, add_assoc]
-  add_comm x y := twist_ext P fun V f p ↦ by
+  __ := AddGroup.ofLeftAxioms
+      (fun x y z ↦ P.eq_of_forall_map_eq fun V f p ↦ by
+        obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
+        obtain ⟨m, hm⟩ := (cls p).surjective ((twist P M).obj.map f y)
+        obtain ⟨n, hn⟩ := (cls p).surjective ((twist P M).obj.map f z)
+        simp only [map_add_twist, ← hl, ← hm, ← hn, ← cls_add, add_assoc])
+      (fun x ↦ P.eq_of_forall_map_eq fun V f p ↦ by
+        obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
+        simp only [map_add_twist, map_zero_twist, ← hl, ← cls_zero p, ← cls_add, zero_add])
+      (fun x ↦ P.eq_of_forall_map_eq fun V f p ↦ by
+        obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
+        -- By definition, `-x` is `(-1 : Λ) • x`.
+        change (twist P M).obj.map f ((-1 : Λ) • x + x) = _
+        simp only [map_add_twist, map_smul_twist, map_zero_twist, ← hl, ← cls_zero p,
+          ← cls_smul_scalar, ← cls_add, neg_smul, one_smul, neg_add_cancel])
+  add_comm x y := P.eq_of_forall_map_eq fun V f p ↦ by
     obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
     obtain ⟨m, hm⟩ := (cls p).surjective ((twist P M).obj.map f y)
     simp only [map_add_twist, ← hl, ← hm, ← cls_add, add_comm]
-  zero_add x := twist_ext P fun V f p ↦ by
-    obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
-    simp only [map_add_twist, map_zero_twist, ← hl, ← cls_zero p, ← cls_add, zero_add]
-  add_zero x := twist_ext P fun V f p ↦ by
-    obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
-    simp only [map_add_twist, map_zero_twist, ← hl, ← cls_zero p, ← cls_add, add_zero]
-  neg_add_cancel x := twist_ext P fun V f p ↦ by
-    obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
-    -- By definition, `-x` is `(-1 : Λ) • x`.
-    change (twist P M).obj.map f ((-1 : Λ) • x + x) = _
-    simp only [map_add_twist, map_smul_twist, map_zero_twist, ← hl, ← cls_zero p,
-      ← cls_smul_scalar, ← cls_add, neg_smul, one_smul, neg_add_cancel]
-  nsmul := nsmulRec
-  zsmul := zsmulRec
 
-private instance : Module Λ ((twist P M).obj.obj U) where
-  one_smul x := twist_ext P fun V f p ↦ by
-    obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
-    simp only [map_smul_twist, ← hl, ← cls_smul_scalar, one_smul]
-  mul_smul r s x := twist_ext P fun V f p ↦ by
-    obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
-    simp only [map_smul_twist, ← hl, ← cls_smul_scalar, mul_smul]
-  smul_zero r := twist_ext P fun V f p ↦ by
-    simp only [map_smul_twist, map_zero_twist, ← cls_zero p, ← cls_smul_scalar, smul_zero]
-  zero_smul x := twist_ext P fun V f p ↦ by
-    obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
-    simp only [map_smul_twist, map_zero_twist, ← hl, ← cls_zero p, ← cls_smul_scalar, zero_smul]
-  smul_add r x y := twist_ext P fun V f p ↦ by
-    obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
-    obtain ⟨m, hm⟩ := (cls p).surjective ((twist P M).obj.map f y)
-    simp only [map_smul_twist, map_add_twist, ← hl, ← hm, ← cls_add, ← cls_smul_scalar, smul_add]
-  add_smul r s x := twist_ext P fun V f p ↦ by
-    obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
-    simp only [map_smul_twist, map_add_twist, ← hl, ← cls_add, ← cls_smul_scalar, add_smul]
+/-- The module structure on the sections of the twisted sheaf for which `m ↦ [p, m]` is linear for
+every section `p` of `P`. -/
+private instance : Module Λ ((twist P M).obj.obj U) :=
+  Module.ofMinimalAxioms
+    (fun r x y ↦ P.eq_of_forall_map_eq fun V f p ↦ by
+      obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
+      obtain ⟨m, hm⟩ := (cls p).surjective ((twist P M).obj.map f y)
+      simp only [map_smul_twist, map_add_twist, ← hl, ← hm, ← cls_add, ← cls_smul_scalar, smul_add])
+    (fun r s x ↦ P.eq_of_forall_map_eq fun V f p ↦ by
+      obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
+      simp only [map_smul_twist, map_add_twist, ← hl, ← cls_add, ← cls_smul_scalar, add_smul])
+    (fun r s x ↦ P.eq_of_forall_map_eq fun V f p ↦ by
+      obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
+      simp only [map_smul_twist, ← hl, ← cls_smul_scalar, mul_smul])
+    (fun x ↦ P.eq_of_forall_map_eq fun V f p ↦ by
+      obtain ⟨l, hl⟩ := (cls p).surjective ((twist P M).obj.map f x)
+      simp only [map_smul_twist, ← hl, ← cls_smul_scalar, one_smul])
 
 variable (P M) in
 /-- The **contracted product of a torsor with a sheaf of modules**: the sheaf of `Λ`-modules
@@ -276,8 +281,9 @@ def contractedProductLinearEquiv (p : P.sheaf.obj.obj U) :
     map_smul' r m := cls_smul_scalar r p m }
 
 /-- On underlying sets, `contractedProductLinearEquiv p m` is the class `[p, m]` of the contracted
-product of sheaves of sets. Not a `simp` lemma: `simp` first unfolds the sections of the composite
-with the forgetful functor. -/
+product of sheaves of sets. -/
+-- Apply before `simp` unfolds the sections of the composite with the forgetful functor.
+@[simp↓]
 lemma linearContractedProductForgetIso_hom_hom_app (p : P.sheaf.obj.obj U)
     (m : M.sheaf.obj.obj U) :
     (P.linearContractedProductForgetIso M).hom.hom.app U (contractedProductLinearEquiv p m) =
@@ -361,8 +367,8 @@ def linearContractedProductDesc : P.linearContractedProduct M ⟶ F :=
   ObjectProperty.homMk
     { app U := ModuleCat.ofHom
         { toFun := (descHom u hmap hsmul).hom.app U
-          map_add' y z := twist_ext P (F := (sheafCompose J (forget (ModuleCat.{w} Λ))).obj F)
-            fun V f p ↦ by
+          map_add' y z := P.eq_of_forall_map_eq
+            (F := (sheafCompose J (forget (ModuleCat.{w} Λ))).obj F) fun V f p ↦ by
               obtain ⟨m, hm⟩ := (cls p).surjective ((twist P M).obj.map f y)
               obtain ⟨n, hn⟩ := (cls p).surjective ((twist P M).obj.map f z)
               have hmn : cls p (m + n) = (twist P M).obj.map f (y + z) := by
@@ -372,8 +378,8 @@ def linearContractedProductDesc : P.linearContractedProduct M ⟶ F :=
               rw [map_add]
               exact congr($((map_descHom u hmap hsmul f hm).symm) +
                 $((map_descHom u hmap hsmul f hn).symm))
-          map_smul' r y := twist_ext P (F := (sheafCompose J (forget (ModuleCat.{w} Λ))).obj F)
-            fun V f p ↦ by
+          map_smul' r y := P.eq_of_forall_map_eq
+            (F := (sheafCompose J (forget (ModuleCat.{w} Λ))).obj F) fun V f p ↦ by
               obtain ⟨m, hm⟩ := (cls p).surjective ((twist P M).obj.map f y)
               have hrm : cls p (r • m) = (twist P M).obj.map f (r • y) := by
                 rw [cls_smul_scalar, hm, map_smul_twist]
@@ -416,32 +422,55 @@ section Trivialization
 
 variable {P : Torsor G} (M : LinearMulActionSheaf Λ G)
 
+/-- Compatible sections `s` of `P` along a functor `u : D ⥤ C` identify the restrictions of `M` and
+of `P ×^G M` along `u`, as presheaves of modules, by `m ↦ [s d, m]` over `u d`. This is the linear
+form of `contractedProductCompIsoOfSection`. -/
+def linearContractedProductCompIsoOfSection {D : Type*} [Category D] (u : D ⥤ C)
+    (s : ∀ d : D, P.sheaf.obj.obj (op (u.obj d)))
+    (hs : ∀ ⦃d d' : D⦄ (f : d ⟶ d'), P.sheaf.obj.map (u.map f).op (s d') = s d) :
+    u.op ⋙ M.sheaf.obj ≅ u.op ⋙ (P.linearContractedProduct M).obj :=
+  NatIso.ofComponents (fun d ↦ (contractedProductLinearEquiv (M := M) (s d.unop)).toModuleIso)
+    fun {d d'} f ↦ by
+      ext m
+      exact (congrArg (contractedProductLinearEquiv · _) (hs f.unop)).symm.trans
+        (linearContractedProduct_map_contractedProductLinearEquiv _ _ _).symm
+
+/-- The isomorphism `linearContractedProductCompIsoOfSection` sends `m` over `u d` to `[s d, m]`. -/
+-- Apply before `Functor.comp_obj` and `Functor.op_obj` normalize the types of the component.
+@[simp↓]
+lemma linearContractedProductCompIsoOfSection_hom_app_apply {D : Type*} [Category D] (u : D ⥤ C)
+    (s : ∀ d : D, P.sheaf.obj.obj (op (u.obj d)))
+    (hs : ∀ ⦃d d' : D⦄ (f : d ⟶ d'), P.sheaf.obj.map (u.map f).op (s d') = s d) (d : Dᵒᵖ)
+    (m : M.sheaf.obj.obj (op (u.obj d.unop))) :
+    (linearContractedProductCompIsoOfSection M u s hs).hom.app d m =
+      contractedProductLinearEquiv (s d.unop) m :=
+  (rfl)
+
 /-- A section `p` of `P` over `Y` identifies the restrictions of `M` and of `P ×^G M` to the slice
 over `Y`, by `m ↦ [p, m]`. -/
 def linearContractedProductOverIso {Y : C} (p : P.sheaf.obj.obj (op Y)) :
     M.sheaf.over Y ≅ (P.linearContractedProduct M).over Y :=
   (fullyFaithfulSheafToPresheaf _ _).preimageIso
-    (NatIso.ofComponents
-      (fun V ↦ (contractedProductLinearEquiv (P.sheaf.obj.map V.unop.hom.op p)).toModuleIso)
-      fun {V W} f ↦ by
-        ext m
-        refine Eq.trans ?_ (linearContractedProduct_map_contractedProductLinearEquiv
-          f.unop.left.op (P.sheaf.obj.map V.unop.hom.op p) m).symm
-        have h : P.sheaf.obj.map W.unop.hom.op p =
-            P.sheaf.obj.map f.unop.left.op (P.sheaf.obj.map V.unop.hom.op p) := by
-          rw [← Over.w f.unop, op_comp, Functor.map_comp_apply]
-        exact congrArg (fun q ↦ contractedProductLinearEquiv q _) h)
+    (linearContractedProductCompIsoOfSection M (Over.forget Y)
+      (fun V ↦ P.sheaf.obj.map V.hom.op p) fun V W f ↦ by
+        rw [← Functor.map_comp_apply, ← op_comp, Over.forget_map, Over.w])
+
+/-- The isomorphism given by a section `p` of `P` over `Y` sends a section `m` over `V ⟶ Y` to the
+class `[p, m]`, for the restriction of `p` to `V`. -/
+-- Apply before `simp` unfolds the sections of the restrictions to the slice.
+@[simp↓]
+lemma linearContractedProductOverIso_hom_hom_app {Y : C} (p : P.sheaf.obj.obj (op Y))
+    (V : (Over Y)ᵒᵖ) (m : M.sheaf.obj.obj (op V.unop.left)) :
+    (linearContractedProductOverIso M p).hom.hom.app V m =
+      contractedProductLinearEquiv (P.sheaf.obj.map V.unop.hom.op p) m :=
+  (rfl)
 
 /-- A global section `s` of `P` identifies `M` with `P ×^G M`, by `m ↦ [s, m]`. -/
 def linearContractedProductIsoOfSection (s : P.sheaf.obj.sections) :
     M.sheaf ≅ P.linearContractedProduct M :=
   (fullyFaithfulSheafToPresheaf _ _).preimageIso
-    (NatIso.ofComponents (fun V ↦ (contractedProductLinearEquiv (s.val V)).toModuleIso)
-      fun {V W} f ↦ by
-        ext m
-        refine Eq.trans ?_
-          (linearContractedProduct_map_contractedProductLinearEquiv f (s.val V) m).symm
-        exact congrArg (fun q ↦ contractedProductLinearEquiv q _) (s.property f).symm)
+    (linearContractedProductCompIsoOfSection M (𝟭 C) (fun V ↦ s.val (op V))
+      fun _ _ f ↦ s.property f.op)
 
 /-- The isomorphism given by a global section `s` of `P` sends `m` to `[s, m]`. -/
 @[simp]
@@ -629,6 +658,9 @@ corresponding to a `G`-equivariant morphism `f : P ⟶ M` of sheaves of sets has
 over every object over which `P` has a section `p`, see
 `contractedProductLinearEquiv_linearContractedProductSectionsEquiv`. -/
 def linearContractedProductSectionsEquiv :
+    -- The sections of the sheaf of sets underlying `M` are by definition those of `M`. The
+    -- ascription presents `f p` as a section of the sheaf of modules, where instance search finds
+    -- the action of `G`.
     ((P.linearContractedProduct M).obj ⋙ forget (ModuleCat.{w} Λ)).sections ≃
       {f : P.sheaf ⟶ (sheafCompose J (forget (ModuleCat.{w} Λ))).obj M.sheaf //
         ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
@@ -636,8 +668,9 @@ def linearContractedProductSectionsEquiv :
   P.contractedProductSectionsEquiv M.toMulActionSheaf
 
 /-- The global section `s` of `P ×^G M` has the value `[p, f p]`, for `f` the equivariant morphism
-corresponding to it. Not a `simp` lemma: `simp` first unfolds the sections of the composite with
-the forgetful functor. -/
+corresponding to it. -/
+-- Apply before `simp` unfolds the sections of the composite with the forgetful functor.
+@[simp↓]
 lemma contractedProductLinearEquiv_linearContractedProductSectionsEquiv
     (s : ((P.linearContractedProduct M).obj ⋙ forget (ModuleCat.{w} Λ)).sections) {U : Cᵒᵖ}
     (p : P.sheaf.obj.obj U) :

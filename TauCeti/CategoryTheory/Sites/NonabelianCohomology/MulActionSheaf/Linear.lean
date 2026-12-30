@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf
 
 /-!
@@ -21,7 +21,9 @@ restriction. They are the coefficients which a `G`-torsor `P` twists into a shea
 * `CategoryTheory.Sheaf.LinearMulActionSheaf Λ G`: a sheaf of `Λ`-modules with a `Λ`-linear action
   of `G`.
 * `CategoryTheory.Sheaf.LinearMulActionSheaf.toMulActionSheaf`: the underlying sheaf of sets with
-  its action of `G`.
+  its action of `G`. It needs the forgetful functor to preserve the sheaf condition, which holds for
+  every `Λ` on a small site, and on every site if `Λ` is small, by
+  `TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable`.
 -/
 
 public section
@@ -60,14 +62,16 @@ of `G`.
 The body is exposed because its sections are, by definition, those of the sheaf of modules, with the
 same action. -/
 @[expose, implicit_reducible]
-def toMulActionSheaf [Small.{w} Λ] (M : LinearMulActionSheaf Λ G) : MulActionSheaf G where
+def toMulActionSheaf [J.HasSheafCompose (forget (ModuleCat.{w} Λ))] (M : LinearMulActionSheaf Λ G) :
+    MulActionSheaf G where
   sheaf := (sheafCompose J (forget (ModuleCat.{w} Λ))).obj M.sheaf
   mulAction U := (M.distribMulAction U).toMulAction
   map_smul _ _ f g m := M.map_smul f g m
 
 /-- The sheaf of sets underlying `M.toMulActionSheaf` is the one underlying the sheaf of modules. -/
 @[simp]
-lemma toMulActionSheaf_sheaf [Small.{w} Λ] (M : LinearMulActionSheaf Λ G) :
+lemma toMulActionSheaf_sheaf [J.HasSheafCompose (forget (ModuleCat.{w} Λ))]
+    (M : LinearMulActionSheaf Λ G) :
     M.toMulActionSheaf.sheaf = (sheafCompose J (forget (ModuleCat.{w} Λ))).obj M.sheaf :=
   rfl
 
