@@ -9,6 +9,7 @@ public import TauCeti.SecondOrderArithmetic.Subsystems.Arithmetic
 import Mathlib.Algebra.GroupWithZero.Divisibility
 import Mathlib.Algebra.Ring.Divisibility.Basic
 import TauCeti.ModelTheory.Semantics
+import TauCeti.SecondOrderArithmetic.Subsystems.Induction
 
 /-!
 # Divisibility and relative primality in models of `RCA₀`
@@ -379,7 +380,8 @@ theorem exists_bezout {m₁ m₂ : N} (h : m₁ ≠ zero ∨ m₂ ≠ zero) :
       one, (lt_add_one_iff hB).mpr ((one_le_iff_ne_zero hB hI).mpr hm₁),
       .inr (by rw [mul_one hB hI, mul_zero hB, zero_add hB hI])⟩
   obtain ⟨d, ⟨hd0, x, _, y, _, hxy⟩, hmin⟩ :=
-    exists_least_of_models_sigma0kInd_zero hB hI φ (by simp [φ]) ![m₁, m₂] Fin.elim0 hP ⟨m₁, hw₁⟩
+    exists_least_of_models_sigma0kInd hB hI φ (.of_isSigma00 (by simp [φ]))
+      ![m₁, m₂] Fin.elim0 hP ⟨m₁, hw₁⟩
   have hd₁ : le d m₁ := (not_lt hB hI).mp fun hlt => hmin m₁ hlt hw₁
   have hd₂ : le d m₂ := (not_lt hB hI).mp fun hlt => hmin m₂ hlt hw₂
   have hdvd₁ := dvd_of_bezout_minimal hB hI hd0 hd₁ hd₂ hxy hmin

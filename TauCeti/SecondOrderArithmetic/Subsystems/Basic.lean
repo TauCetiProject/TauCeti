@@ -486,6 +486,11 @@ theorem sigma0kInd_mono {k k' : ℕ} (hk : k ≤ k') : sigma0kInd k ⊆ sigma0kI
 theorem pi0kInd_mono {k k' : ℕ} (hk : k ≤ k') : pi0kInd k ⊆ pi0kInd k' :=
   fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
 
+/-- At level `0`, `Π⁰₀` and `Σ⁰₀` induction are literally the same theory. -/
+@[simp] theorem pi0kInd_zero_eq_sigma0kInd_zero : pi0kInd 0 = sigma0kInd 0 := by
+  ext τ
+  simp [mem_pi0kInd, mem_sigma0kInd, BoundedFormula.IsPi0, BoundedFormula.IsSigma0]
+
 /-- The `Σ⁰ₖ` bounding schemes increase with `k`. -/
 theorem sigma0kBound_mono {k k' : ℕ} (hk : k ≤ k') : sigma0kBound k ⊆ sigma0kBound k' :=
   fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
@@ -528,6 +533,16 @@ theorem induction_of_models_sigma0kInd {k : ℕ} (hI : M ⊨ sigma0kInd k) {n s 
     (σ : Fin s → CodedSet M) {P : N → Prop} (hP : ∀ x, φ.Realize M (Fin.snoc ρ x) σ ↔ P x)
     (h0 : P L2.zero) (hs : ∀ x, P x → P (L2.add x L2.one)) : ∀ x, P x := by
   have h := (M.satisfies_indInstance φ).mp (models_sigma0kInd_iff.mp hI n s φ hφ) ρ σ
+  simp only [hP] at h
+  exact h h0 hs
+
+/-- Induction along a `Π⁰ₖ` formula in a model of `Π⁰ₖ` induction, mirroring
+`induction_of_models_sigma0kInd`. -/
+theorem induction_of_models_pi0kInd {k : ℕ} (hI : M ⊨ pi0kInd k) {n s : ℕ}
+    (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsPi0 k) (ρ : Fin n → N)
+    (σ : Fin s → CodedSet M) {P : N → Prop} (hP : ∀ x, φ.Realize M (Fin.snoc ρ x) σ ↔ P x)
+    (h0 : P L2.zero) (hs : ∀ x, P x → P (L2.add x L2.one)) : ∀ x, P x := by
+  have h := (M.satisfies_indInstance φ).mp (models_pi0kInd_iff.mp hI n s φ hφ) ρ σ
   simp only [hP] at h
   exact h h0 hs
 

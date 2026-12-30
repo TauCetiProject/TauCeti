@@ -320,6 +320,16 @@ evaluating `φ` at `fun i => xs i.castSucc`. -/
   simp only [liftN_def, realize_substBoundN, Function.comp_apply, Term.realize_var,
     Sum.elim_inr]
 
+/-- Realizing `φ.insertN p` drops the inserted bound number coordinate `p` via
+`Fin.removeNth`. -/
+@[simp] theorem realize_insertN {n s : ℕ} {v : α → N} {xs : Fin (n + 1) → N}
+    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (p : Fin (n + 1))
+    (φ : BoundedFormula L α β n s) :
+    (φ.insertN p).Realize M v xs V Xs ↔ φ.Realize M v (p.removeNth xs) V Xs := by
+  simp only [insertN_def, realize_substBoundN, Function.comp_apply, Term.realize_var,
+    Sum.elim_inr]
+  rfl
+
 /-- Realizing a formula after bound set-variable renaming `τ` evaluates `φ` at the reindexed
 set valuation `fun i => Xs (τ i)`. -/
 @[simp] theorem realize_renameS {n s s' : ℕ} {v : α → N} {xs : Fin n → N}

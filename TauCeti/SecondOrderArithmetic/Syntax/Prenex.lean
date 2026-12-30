@@ -16,9 +16,10 @@ arithmetical `L₂`-formulas over `TauCeti.SecondOrderArithmetic.Syntax.Hierarch
 
 * `TauCeti.SecondOrder.BoundedFormula.wrapQ` and `wrapQInduction`: uniform quantifier wrapper
   for `∃ⁿ`/`∀ⁿ` and size-based induction principle peeling leading non-`Σ⁰₀` number quantifiers.
-* `TauCeti.SecondOrder.BoundedFormula.prenexInf`, `prenexSup`, `prenexImp`, `prenexExLtN`, and
-  `prenexAllLtN`: level-preserving prenex combinators for conjunction, disjunction, implication,
-  and bounded number quantifiers (inspired by `Mathlib.ModelTheory.Complexity`).
+* `TauCeti.SecondOrder.BoundedFormula.prenexInf`, `prenexSup`, `prenexImp`, `prenexExLtN`,
+  `prenexAllLtN`, and `allLtNPi0`: level-preserving prenex combinators for conjunction,
+  disjunction, implication, and bounded number quantifiers (inspired by
+  `Mathlib.ModelTheory.Complexity`).
 * `TauCeti.SecondOrder.BoundedFormula.toPrenex` and `prenexLevel`: prenex normal form converting
   every `IsArithmetical` formula into a semantically equivalent `IsSigma0` formula while
   preserving `Σ⁰₀` formulas verbatim.
@@ -105,17 +106,22 @@ private theorem sizeOf_lt_sizeOf_wrapQ (isEx : Bool) {n s : ℕ}
   · exact sizeOf_lt_sizeOf_allN φ
   · exact sizeOf_lt_sizeOf_exN φ
 
-private theorem isArithLevel_wrapQ (isEx : Bool) (k : ℕ) {n s : ℕ}
+/-- Wrapping a formula of class `(isEx, k + 1)` in `wrapQ isEx` preserves
+`IsArithLevel isEx (k + 1)`. -/
+theorem IsArithLevel.wrapQ {isEx : Bool} {k n s : ℕ}
     {φ : BoundedFormula L2 α β (n + 1) s} (h : φ.IsArithLevel isEx (k + 1)) :
     (wrapQ isEx φ).IsArithLevel isEx (k + 1) := by
   cases isEx <;> [exact .allN h; exact .exN h]
 
-private theorem isArithLevel_of_wrapQ {b' : Bool} (isEx : Bool) {k n s : ℕ}
+/-- If `wrapQ isEx φ` lies in `IsArithLevel b' k`, then `φ` lies in `IsArithLevel isEx k`. -/
+theorem isArithLevel_of_wrapQ {b' isEx : Bool} {k n s : ℕ}
     {φ : BoundedFormula L2 α β (n + 1) s} (h : (wrapQ isEx φ).IsArithLevel b' k) :
     φ.IsArithLevel isEx k := by
   cases isEx <;> [exact isArithLevel_of_allN h; exact isArithLevel_of_exN h]
 
-private theorem isArithLevel_not_of_ne_wrapQ (isEx : Bool) {k n s : ℕ}
+/-- A formula of class `(isEx, k + 1)` not of the form `wrapQ isEx ψ` already lies in the
+dual class `(!isEx, k)`. -/
+theorem isArithLevel_not_of_ne_wrapQ {isEx : Bool} {k n s : ℕ}
     {φ : BoundedFormula L2 α β n s} (h : φ.IsArithLevel isEx (k + 1))
     (hne : ∀ ψ, φ ≠ wrapQ isEx ψ) : φ.IsArithLevel (!isEx) k := by
   cases isEx <;>
@@ -227,7 +233,9 @@ private theorem peelLeft_of_ne_wrapQ (isEx : Bool) {s : ℕ}
   · exact peelLeft_of_isSigma00 isEx cont φ ψ hsig
   · rw [peelLeft, ite_eq_right fun hs => absurd hs hsig, peelMatch_of_ne_wrapQ isEx φ _ _ hne]
 
-private theorem realize_wrapQ {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+/-- Semantic characterization of `wrapQ isEx φ`: existential quantification when
+`isEx = true` and universal quantification when `isEx = false`. -/
+@[simp] theorem realize_wrapQ {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
     (isEx : Bool) {n s : ℕ} (φ : BoundedFormula L2 α β (n + 1) s)
     {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
     (wrapQ isEx φ).Realize M v xs V Xs ↔
@@ -336,10 +344,10 @@ private theorem isArithLevel_peelRight (isEx : Bool) {k s : ℕ}
     exact .lift (hcont hφ (.of_isSigma00 hsig))
   | wrap hsig ih =>
     rw [peelRight_wrapQ isEx cont φ _ hsig]
-    exact isArithLevel_wrapQ isEx k (ih φ.liftN hφ.liftN (isArithLevel_of_wrapQ isEx hψ))
+    exact (ih φ.liftN hφ.liftN (isArithLevel_of_wrapQ hψ)).wrapQ
   | other _ hw =>
     rw [peelRight_of_ne_wrapQ isEx cont φ _ hw]
-    exact .lift (hcont hφ (isArithLevel_not_of_ne_wrapQ isEx hψ hw))
+    exact .lift (hcont hφ (isArithLevel_not_of_ne_wrapQ hψ hw))
 
 private theorem isArithLevel_peelLeft (isEx : Bool) {k s : ℕ}
     (cont : ∀ {n : ℕ}, BoundedFormula L2 α β n s → BoundedFormula L2 α β n s →
@@ -356,11 +364,11 @@ private theorem isArithLevel_peelLeft (isEx : Bool) {k s : ℕ}
     exact isArithLevel_peelRight isEx cont hcont _ ψ (.of_isSigma00 hsig) hψ
   | wrap hsig ih =>
     rw [peelLeft_wrapQ isEx cont _ ψ hsig]
-    exact isArithLevel_wrapQ isEx k (ih ψ.liftN (isArithLevel_of_wrapQ isEx hφ) hψ.liftN)
+    exact (ih ψ.liftN (isArithLevel_of_wrapQ hφ) hψ.liftN).wrapQ
   | other _ hw =>
     rw [peelLeft_of_ne_wrapQ isEx cont _ ψ hw]
     exact isArithLevel_peelRight isEx cont hcont _ ψ
-      (isArithLevel_not_of_ne_wrapQ isEx hφ hw) hψ
+      (isArithLevel_not_of_ne_wrapQ hφ hw) hψ
 
 private theorem isArithLevel_prenexCombine (isAnd : Bool) :
     ∀ (b : Bool) (k : ℕ) {n s : ℕ} {φ ψ : BoundedFormula L2 α β n s},
@@ -472,6 +480,39 @@ theorem IsArithLevel.prenexAllLtN {k n s : ℕ} (t : L2.Term (α ⊕ Fin n))
     {φ : BoundedFormula L2 α β (n + 1) s} (hφ : φ.IsPi0 (k + 1)) :
     (prenexAllLtN k t φ).IsPi0 (k + 1) :=
   .allN ((IsArithLevel.of_isSigma00 (isSigma00_ltFormula _ _).not).prenexSup hφ)
+
+/-- Bounded universal quantifier preserving `IsPi0 k` (using `L2.allLtN` at `k = 0` and
+`prenexAllLtN` at `k + 1`). -/
+def allLtNPi0 : (k : ℕ) → {n s : ℕ} → L2.Term (α ⊕ Fin n) →
+    BoundedFormula L2 α β (n + 1) s → BoundedFormula L2 α β n s
+  | 0, _, _, t, φ => L2.allLtN t φ
+  | k + 1, _, _, t, φ => prenexAllLtN k t φ
+
+@[simp] theorem allLtNPi0_zero {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    (φ : BoundedFormula L2 α β (n + 1) s) :
+    allLtNPi0 0 t φ = L2.allLtN t φ :=
+  (rfl)
+
+@[simp] theorem allLtNPi0_succ (k : ℕ) {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    (φ : BoundedFormula L2 α β (n + 1) s) :
+    allLtNPi0 (k + 1) t φ = prenexAllLtN k t φ :=
+  (rfl)
+
+/-- Semantic characterization of `allLtNPi0 k t φ`. -/
+@[simp] theorem realize_allLtNPi0 {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    (k : ℕ) {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M}
+    {Xs : Fin s → CodedSet M} (t : L2.Term (α ⊕ Fin n)) (φ : BoundedFormula L2 α β (n + 1) s) :
+    (allLtNPi0 k t φ).Realize M v xs V Xs ↔
+      ∀ x : N, L2.lt x (t.realize (Sum.elim v xs)) → φ.Realize M v (Fin.snoc xs x) V Xs := by
+  cases k <;> simp [allLtNPi0]
+
+/-- `allLtNPi0 k t` preserves membership in `IsPi0 k`. -/
+theorem IsArithLevel.allLtNPi0 {k n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    {φ : BoundedFormula L2 α β (n + 1) s} (hφ : φ.IsPi0 k) :
+    (allLtNPi0 k t φ).IsPi0 k := by
+  cases k with
+  | zero => exact .sigma00 (.allLtN t (isArithLevel_zero_iff.mp hφ))
+  | succ _ => exact hφ.prenexAllLtN t
 
 /-- Convert an arithmetical `L₂` formula to a `(k, φ')` pair with `φ'.IsSigma0 k`. -/
 private def toPrenexPair : {n s : ℕ} → BoundedFormula L2 α β n s → ℕ × BoundedFormula L2 α β n s

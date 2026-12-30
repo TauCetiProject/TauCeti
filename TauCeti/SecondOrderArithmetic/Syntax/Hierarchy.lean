@@ -217,6 +217,11 @@ theorem IsSigma00.liftN {n s : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.I
     φ.liftN.IsSigma00 := by
   rw [liftN_def]; exact h.substBoundN _
 
+/-- Inserting an unused bound number variable preserves `IsSigma00`. -/
+theorem IsSigma00.insertN {n s : ℕ} {p : Fin (n + 1)} {φ : BoundedFormula L2 α β n s}
+    (h : φ.IsSigma00) : (φ.insertN p).IsSigma00 := by
+  rw [insertN_def]; exact h.substBoundN _
+
 /-- Bound set-variable renaming preserves `IsSigma00`. -/
 theorem IsSigma00.renameS {n s s' : ℕ} {φ : BoundedFormula L2 α β n s} (h : φ.IsSigma00)
     (τ : Fin s → Fin s') : (φ.renameS τ).IsSigma00 := by
@@ -408,6 +413,12 @@ theorem IsArithLevel.substLastShift {b : Bool} {k n s : ℕ} {φ : BoundedFormul
 theorem IsArithLevel.liftN {b : Bool} {k n s : ℕ} {φ : BoundedFormula L2 α β n s}
     (h : φ.IsArithLevel b k) : φ.liftN.IsArithLevel b k := by
   rw [liftN_def]; exact h.substBoundN _
+
+/-- Inserting an unused bound number variable preserves `IsArithLevel`. -/
+theorem IsArithLevel.insertN {b : Bool} {k n s : ℕ} {p : Fin (n + 1)}
+    {φ : BoundedFormula L2 α β n s} (h : φ.IsArithLevel b k) :
+    (φ.insertN p).IsArithLevel b k := by
+  rw [insertN_def]; exact h.substBoundN _
 
 /-- Bound set-variable renaming preserves `IsArithLevel`. -/
 theorem IsArithLevel.renameS {b : Bool} {k n s s' : ℕ} {φ : BoundedFormula L2 α β n s}

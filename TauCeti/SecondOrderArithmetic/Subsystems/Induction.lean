@@ -8,6 +8,7 @@ module
 public import TauCeti.SecondOrderArithmetic.Coding.Pairing
 public import TauCeti.SecondOrderArithmetic.Syntax.Prenex
 import TauCeti.ModelTheory.Semantics
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # `Π⁰ₖ` induction, minimization, and `Σ⁰ₖ` bounding in models of `RCA₀`
@@ -17,13 +18,17 @@ schemes, and bounded-quantifier closure properties for arithmetical formulas in 
 `basicAxioms` and `Σ⁰ₖ` induction, together with their `RCA₀` specializations:
 
 * `TauCeti.SecondOrder.BoundedFormula.contractPair` and `contractExN`: contraction of leading
-  existential number-quantifier blocks into a single existential quantifier over a `Π⁰ₖ` matrix
-  via the quadratic pairing map `L2.pair`, with an explicit `Σ⁰₀` pair-decoding guard so
-  non-pairs cannot satisfy the universal clause vacuously.
+  existential number-quantifier blocks into a single existential quantifier via the quadratic
+  pairing map `L2.pair`, with an explicit `Σ⁰₀` pair-decoding guard so non-pairs cannot satisfy
+  the universal clause vacuously. Semantic equivalence under `∃ⁿ` holds unconditionally for all
+  formulas; `contractPair k ψ` is `Π⁰ₖ` when `ψ` is `Π⁰ₖ`, and `contractExN k φ` is `Π⁰ₖ` when
+  `φ` is `Σ⁰_{k+1}`.
 * `TauCeti.SecondOrder.BoundedFormula.boundAllLtN` and `boundExLtN`: syntactic closure of `Σ⁰ₖ`
   under bounded universal quantification (and dually `Π⁰ₖ` under bounded existential
-  quantification), equivalent to `L2.allLtN` (and `L2.exLtN`) in any model of `basicAxioms`,
-  `Σ⁰₀` induction, and `BΣ⁰ₖ`.
+  quantification) for arbitrary bounded formulas. At level `0`, semantic equivalence holds
+  unconditionally; at positive levels `k + 1`, semantic equivalence with `L2.allLtN` (and
+  `L2.exLtN`) is proved for `BareFormula` and terms without free variables in any model of
+  `basicAxioms`, `Σ⁰₀` induction, and `BΣ⁰_{k+1}`.
 * `TauCeti.SecondOrderArithmetic.models_pi0kInd_iff_models_sigma0kInd` and `models_pi01Ind`:
   equivalence of `Π⁰ₖ` and `Σ⁰ₖ` induction over `basicAxioms`, and in particular `M ⊨ pi0kInd 1`
   for every `M ⊨ RCA0`.
@@ -54,72 +59,6 @@ section QuantifierCombinators
 
 variable {α : Type u'} {β : Type v'}
 
-/-- Bounded universal quantifier preserving `IsPi0 k` (using `L2.allLtN` at `k = 0` and
-`prenexAllLtN` at `k + 1`). -/
-def allLtNPi0 : (k : ℕ) → {n s : ℕ} → L2.Term (α ⊕ Fin n) →
-    BoundedFormula L2 α β (n + 1) s → BoundedFormula L2 α β n s
-  | 0, _, _, t, φ => L2.allLtN t φ
-  | k + 1, _, _, t, φ => prenexAllLtN k t φ
-
-@[simp] theorem allLtNPi0_zero {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
-    (φ : BoundedFormula L2 α β (n + 1) s) :
-    allLtNPi0 0 t φ = L2.allLtN t φ :=
-  (rfl)
-
-@[simp] theorem allLtNPi0_succ (k : ℕ) {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
-    (φ : BoundedFormula L2 α β (n + 1) s) :
-    allLtNPi0 (k + 1) t φ = prenexAllLtN k t φ :=
-  (rfl)
-
-/-- Semantic characterization of `allLtNPi0 k t φ`. -/
-@[simp] theorem realize_allLtNPi0 {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
-    (k : ℕ) {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M}
-    {Xs : Fin s → CodedSet M} (t : L2.Term (α ⊕ Fin n)) (φ : BoundedFormula L2 α β (n + 1) s) :
-    (allLtNPi0 k t φ).Realize M v xs V Xs ↔
-      ∀ x : N, L2.lt x (t.realize (Sum.elim v xs)) → φ.Realize M v (Fin.snoc xs x) V Xs := by
-  cases k <;> simp [allLtNPi0]
-
-/-- `allLtNPi0 k t` preserves membership in `IsPi0 k`. -/
-theorem IsArithLevel.allLtNPi0 {k n s : ℕ} (t : L2.Term (α ⊕ Fin n))
-    {φ : BoundedFormula L2 α β (n + 1) s} (hφ : φ.IsPi0 k) :
-    (allLtNPi0 k t φ).IsPi0 k := by
-  cases k with
-  | zero => exact .sigma00 (.allLtN t (isArithLevel_zero_iff.mp hφ))
-  | succ _ => exact hφ.prenexAllLtN t
-
-private def weakenLift1 (n : ℕ) : Fin (n + 1) → L2.Term (α ⊕ Fin (n + 2)) :=
-  Term.liftSubst (fun i : Fin n => &(i.castSucc))
-
-private def weakenLift2 (n : ℕ) : Fin (n + 2) → L2.Term (α ⊕ Fin (n + 3)) :=
-  Term.liftSubst (weakenLift1 n)
-
-private def weaken2Lift1 (n : ℕ) : Fin (n + 1) → L2.Term (α ⊕ Fin (n + 3)) :=
-  Term.liftSubst (fun i : Fin n => &(i.castSucc.castSucc))
-
-private theorem realize_substBoundN_weakenLift1 {N : Type w} [L2.Structure N]
-    {M : SecondOrder.Model N} {n s : ℕ} {v : α → N} {xs : Fin n → N} {b y : N}
-    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (φ : BoundedFormula L2 α β (n + 1) s) :
-    (φ.substBoundN (weakenLift1 n)).Realize M v (Fin.snoc (Fin.snoc xs b) y) V Xs ↔
-      φ.Realize M v (Fin.snoc xs y) V Xs := by
-  simp only [weakenLift1, realize_substBoundN, Term.realize_liftSubst, Function.comp_apply,
-    Term.realize_var, Sum.elim_inr, Fin.snoc_castSucc]
-
-private theorem realize_substBoundN_weakenLift2 {N : Type w} [L2.Structure N]
-    {M : SecondOrder.Model N} {n s : ℕ} {v : α → N} {xs : Fin n → N} {w x y : N}
-    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (ψ : BoundedFormula L2 α β (n + 2) s) :
-    (ψ.substBoundN (weakenLift2 n)).Realize M v (Fin.snoc (Fin.snoc (Fin.snoc xs w) x) y) V Xs ↔
-      ψ.Realize M v (Fin.snoc (Fin.snoc xs x) y) V Xs := by
-  simp only [weakenLift2, weakenLift1, realize_substBoundN, Term.realize_liftSubst,
-    Function.comp_apply, Term.realize_var, Sum.elim_inr, Fin.snoc_castSucc]
-
-private theorem realize_substBoundN_weaken2Lift1 {N : Type w} [L2.Structure N]
-    {M : SecondOrder.Model N} {n s : ℕ} {v : α → N} {xs : Fin n → N} {a j x : N}
-    {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (φ : BoundedFormula L2 α β (n + 1) s) :
-    (φ.substBoundN (weaken2Lift1 n)).Realize M v (Fin.snoc (Fin.snoc (Fin.snoc xs a) j) x) V Xs ↔
-      φ.Realize M v (Fin.snoc xs x) V Xs := by
-  simp only [weaken2Lift1, realize_substBoundN, Term.realize_liftSubst, Function.comp_apply,
-    Term.realize_var, Sum.elim_inr, Fin.snoc_castSucc]
-
 /-- Contract two adjacent bound number variables `(x, y)` of `ψ` into a single variable `p`
 representing `L2.pair x y`, using an explicit `Σ⁰₀` pair-decoding guard so non-pairs do not
 satisfy the universal clause vacuously, while preserving `IsPi0 k`. -/
@@ -129,7 +68,7 @@ def contractPair (k : ℕ) {n s : ℕ} (ψ : BoundedFormula L2 α β (n + 2) s) 
   let x3 : L2.Term (α ⊕ Fin (n + 3)) := &((Fin.last (n + 1)).castSucc)
   let y3 : L2.Term (α ⊕ Fin (n + 3)) := &(Fin.last (n + 2))
   let eqPair : BoundedFormula L2 α β (n + 3) s := p3 =' L2.pairTerm x3 y3
-  let ψ3 : BoundedFormula L2 α β (n + 3) s := ψ.substBoundN (weakenLift2 n)
+  let ψ3 : BoundedFormula L2 α β (n + 3) s := ψ.insertN (Fin.last n).castSucc.castSucc
   let guard : BoundedFormula L2 α β (n + 1) s :=
     L2.exLtN (&(Fin.last n) + 1) (L2.exLtN (&((Fin.last n).castSucc) + 1) eqPair)
   let body : BoundedFormula L2 α β (n + 1) s :=
@@ -144,7 +83,7 @@ theorem IsArithLevel.contractPair {k n s : ℕ} {ψ : BoundedFormula L2 α β (n
       (t₁ =' t₂ : BoundedFormula L2 α β m s).IsSigma00 := fun _ _ => isSigma00_equal _ _
   refine (IsArithLevel.of_isSigma00 (by simp [heq])).prenexInf ?_
   refine IsArithLevel.allLtNPi0 _ (IsArithLevel.allLtNPi0 _ ?_)
-  exact (IsArithLevel.of_isSigma00 (heq _ _)).prenexImp (hψ.substBoundN _)
+  exact (IsArithLevel.of_isSigma00 (heq _ _)).prenexImp hψ.insertN
 
 /-- Semantic characterization of `contractPair k ψ` in any model of `basicAxioms` and `Σ⁰₀`
 induction. -/
@@ -157,7 +96,7 @@ theorem realize_contractPair {N : Type w} [L2.Structure N] {M : SecondOrder.Mode
   simp only [contractPair, realize_prenexInf, L2.realize_exLtN, realize_allLtNPi0,
     realize_prenexImp, realize_equal, L2.realize_pairTerm, L2.realize_add, L2.realize_one,
     Function.comp_apply, Term.realize_var, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc,
-    realize_substBoundN_weakenLift2]
+    realize_insertN, Fin.removeNth_castSucc_snoc, Fin.removeNth_last, Fin.init_snoc]
   constructor
   · rintro ⟨⟨x, hx, y, hy, hpair⟩, hall⟩
     exact ⟨x, y, hpair, hall x hx y hy hpair⟩
@@ -180,8 +119,9 @@ theorem realize_exN_contractPair {N : Type w} [L2.Structure N] {M : SecondOrder.
   exact ⟨fun ⟨_, x, y, _, h⟩ => ⟨x, y, h⟩, fun ⟨x, y, h⟩ => ⟨L2.pair x y, x, y, rfl, h⟩⟩
 
 /-- Contract any leading block of unbounded existential number quantifiers of `φ` into a single
-`Π⁰ₖ` matrix so `∃ⁿ (contractExN k φ)` is equivalent to `φ` in every model of `basicAxioms` and
-`sigma0kInd 0`. -/
+matrix so that `∃ⁿ (contractExN k φ)` is equivalent to `φ` in every model of `basicAxioms` and
+`sigma0kInd 0` (`realize_exN_contractExN`). When `φ` is `Σ⁰_{k+1}`, the output `contractExN k φ`
+is `Π⁰ₖ` (`IsArithLevel.contractExN`). -/
 def contractExN (k : ℕ) :
     {n s : ℕ} → BoundedFormula L2 α β n s → BoundedFormula L2 α β (n + 1) s
   | _, _, φ@(.imp (.allN (.imp ψ .falsum)) .falsum) =>
@@ -210,7 +150,7 @@ theorem contractExN_of_ne_exN (k : ℕ) {n s : ℕ} {φ : BoundedFormula L2 α �
     contractExN k φ = φ.liftN := by
   unfold contractExN
   split
-  · exact absurd rfl (hne _)
+  · exact absurd (exN_eq_imp_allN _).symm (hne _)
   · rfl
 
 /-- `contractExN k` maps any `Σ⁰_{k+1}` formula to a `Π⁰ₖ` formula. -/
@@ -252,15 +192,17 @@ theorem realize_exN_contractExN {N : Type w} [L2.Structure N] {M : SecondOrder.M
     rw [contractExN_of_ne_exN k hex]
     simp
 
-/-- Syntactic closure of `Σ⁰ₖ` under bounded universal quantification `(∀ x < t) φ`: produces a
-`Σ⁰ₖ` formula equivalent to `L2.allLtN t φ` in every model of `basicAxioms`, `sigma0kInd 0`,
-and `sigma0kBound k` (for `k ≥ 1`; unconditionally equal to `L2.allLtN t φ` at `k = 0`). -/
+/-- Syntactic closure of `Σ⁰ₖ` under bounded universal quantification `(∀ x < t) φ` for arbitrary
+bounded formulas. At `k = 0`, it equals `L2.allLtN t φ`; at positive levels `k + 1`, its semantic
+equivalence with `L2.allLtN t φ` is proved for `BareFormula` and terms without free variables in
+any model of `basicAxioms`, `sigma0kInd 0`, and `sigma0kBound (k + 1)`
+(`realize_boundAllLtN_succ`). -/
 def boundAllLtN : (k : ℕ) → {n s : ℕ} → L2.Term (α ⊕ Fin n) →
     BoundedFormula L2 α β (n + 1) s → BoundedFormula L2 α β n s
   | 0, _, _, t, φ => L2.allLtN t φ
   | k + 1, n, s, t, φ =>
     let ψ : BoundedFormula L2 α β (n + 2) s := contractExN k φ
-    let ψ' : BoundedFormula L2 α β (n + 3) s := ψ.substBoundN (weakenLift2 n)
+    let ψ' : BoundedFormula L2 α β (n + 3) s := ψ.insertN (Fin.last n).castSucc.castSucc
     let exY : BoundedFormula L2 α β (n + 2) s :=
       (boundAllLtN k (&((Fin.last n).castSucc)) ψ'.pushNot).pushNot
     ∃ⁿ (allLtNPi0 k (t.liftAt 1 n) exY)
@@ -290,7 +232,7 @@ theorem IsArithLevel.boundAllLtN {k n s : ℕ} (t : L2.Term (α ⊕ Fin n))
   | succ k ih =>
     dsimp only [BoundedFormula.boundAllLtN]
     refine .exN (.lift (IsArithLevel.allLtNPi0 _ ?_))
-    exact (ih _ ((hφ.contractExN.substBoundN _).pushNot)).pushNot
+    exact (ih _ (hφ.contractExN.insertN.pushNot)).pushNot
 
 /-- `boundExLtN k t` preserves membership in `IsPi0 k`. -/
 theorem IsArithLevel.boundExLtN {k n s : ℕ} (t : L2.Term (α ⊕ Fin n))
@@ -306,17 +248,20 @@ theorem IsArithLevel.boundExLtN {k n s : ℕ} (t : L2.Term (α ⊕ Fin n))
       ∃ x : N, L2.lt x (t.realize (Sum.elim v xs)) ∧ φ.Realize M v (Fin.snoc xs x) V Xs := by
   simp [boundExLtN_def]
 
-/-- Helper: `boundAllLtN (k + 1) t φ` unfolds to `∃ⁿ (allLtNPi0 k (t.liftAt 1 n) ...)`. -/
-private theorem boundAllLtN_succ_eq (k : ℕ) {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+/-- Unfolding equation for `boundAllLtN (k + 1) t φ` in terms of `allLtNPi0`, `boundExLtN`,
+`contractExN`, and `insertN` (valid for arbitrary bounded formulas, including open formulas
+with free variables). -/
+theorem boundAllLtN_succ (k : ℕ) {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
     (φ : BoundedFormula L2 α β (n + 1) s) :
     boundAllLtN (k + 1) t φ =
       ∃ⁿ (allLtNPi0 k (t.liftAt 1 n)
         (boundExLtN k (&((Fin.last n).castSucc))
-          ((contractExN k φ).substBoundN (weakenLift2 n)))) :=
+          ((contractExN k φ).insertN (Fin.last n).castSucc.castSucc))) :=
   (rfl)
 
-/-- Semantic equivalence of `boundAllLtN (k + 1) t φ` and `(∀ x < t) φ` for `Σ⁰_{k+1}` formulas
-in any model of `basicAxioms`, `Σ⁰₀` induction, and `BΣ⁰_{k+1}`. -/
+/-- Semantic equivalence of `boundAllLtN (k + 1) t φ` and `(∀ x < t) φ` for `Σ⁰_{k+1}`
+`BareFormula` inputs (no free variables) in any model of `basicAxioms`, `Σ⁰₀` induction, and
+`BΣ⁰_{k+1}`. -/
 theorem realize_boundAllLtN_succ {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
     (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) :
     ∀ {k n s : ℕ}, M ⊨ sigma0kBound (k + 1) →
@@ -328,11 +273,13 @@ theorem realize_boundAllLtN_succ {N : Type w} [L2.Structure N] {M : SecondOrder.
   | k, n, s, hBk, t, φ, hφ, xs, Xs => by
     let ψ : BareFormula L2 (n + 2) s := contractExN k φ
     have hψ : ψ.IsPi0 k := hφ.contractExN
-    let ψ' : BareFormula L2 (n + 3) s := ψ.substBoundN (weakenLift2 n)
+    let ψ' : BareFormula L2 (n + 3) s := ψ.insertN (Fin.last n).castSucc.castSucc
     have hψ'_real : ∀ w x y : N,
         BareFormula.Realize ψ' M (Fin.snoc (Fin.snoc (Fin.snoc xs w) x) y) Xs ↔
-          BareFormula.Realize ψ M (Fin.snoc (Fin.snoc xs x) y) Xs :=
-      fun _ _ _ => realize_substBoundN_weakenLift2 ψ
+          BareFormula.Realize ψ M (Fin.snoc (Fin.snoc xs x) y) Xs := by
+      intro w x y
+      simp only [ψ', BareFormula.Realize, realize_insertN, Fin.removeNth_castSucc_snoc,
+        Fin.removeNth_last, Fin.init_snoc]
     have hexY : ∀ w x : N,
         BareFormula.Realize (boundExLtN k (&((Fin.last n).castSucc)) ψ') M
             (Fin.snoc (Fin.snoc xs w) x) Xs ↔
@@ -343,14 +290,14 @@ theorem realize_boundAllLtN_succ {N : Type w} [L2.Structure N] {M : SecondOrder.
         simp [BareFormula.Realize, hψ'_real]
       | succ k' =>
         have ih := realize_boundAllLtN_succ hB hI (hBk.mono (sigma0kBound_mono (Nat.le_succ _)))
-          (&((Fin.last n).castSucc)) (φ := ψ'.pushNot) ((hψ.substBoundN _).pushNot)
+          (&((Fin.last n).castSucc)) (φ := ψ'.pushNot) (hψ.insertN.pushNot)
           (xs := Fin.snoc (Fin.snoc xs w) x) (Xs := Xs)
         simp only [boundExLtN_def, BareFormula.Realize, realize_pushNot] at ih ⊢
         rw [ih]
         simp only [Function.comp_apply, Term.realize_var, Sum.elim_inr, Fin.snoc_castSucc,
           Fin.snoc_last, not_forall, not_not, exists_prop]
         exact exists_congr fun y => and_congr_right fun _ => hψ'_real w x y
-    rw [boundAllLtN_succ_eq]
+    rw [boundAllLtN_succ]
     simp only [realize_exN, realize_allLtNPi0]
     have hLHS :
         (∃ w : N, ∀ x : N, L2.lt x ((t.liftAt 1 n).realize (Sum.elim Empty.elim (Fin.snoc xs w))) →
@@ -370,7 +317,8 @@ theorem realize_boundAllLtN_succ {N : Type w} [L2.Structure N] {M : SecondOrder.
             (realize_exN_contractExN hB hI k φ).mpr (h x hx)
 
 /-- Dual semantic equivalence: `boundExLtN (k + 1) t φ` is equivalent to `(∃ x < t) φ` for
-`Π⁰_{k+1}` formulas in any model of `basicAxioms`, `Σ⁰₀` induction, and `BΣ⁰_{k+1}`. -/
+`Π⁰_{k+1}` `BareFormula` inputs (no free variables) in any model of `basicAxioms`, `Σ⁰₀`
+induction, and `BΣ⁰_{k+1}`. -/
 theorem realize_boundExLtN_succ {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
     (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) {k n s : ℕ}
     (hBk : M ⊨ sigma0kBound (k + 1)) (t : L2.Term (Empty ⊕ Fin n))
@@ -393,21 +341,6 @@ open scoped FirstOrder TauCeti.SecondOrder
 
 variable {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
 
-/-- Induction along a `Π⁰ₖ` formula in a model of `Π⁰ₖ` induction, mirroring
-`induction_of_models_sigma0kInd`. -/
-theorem induction_of_models_pi0kInd {k : ℕ} (hI : M ⊨ pi0kInd k) {n s : ℕ}
-    (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsPi0 k) (ρ : Fin n → N)
-    (σ : Fin s → CodedSet M) {P : N → Prop} (hP : ∀ x, φ.Realize M (Fin.snoc ρ x) σ ↔ P x)
-    (h0 : P L2.zero) (hs : ∀ x, P x → P (L2.add x L2.one)) : ∀ x, P x := by
-  have h := (M.satisfies_indInstance φ).mp (models_pi0kInd_iff.mp hI n s φ hφ) ρ σ
-  simp only [hP] at h
-  exact h h0 hs
-
-/-- At level `0`, `Π⁰₀` and `Σ⁰₀` induction are literally the same theory. -/
-@[simp] theorem pi0kInd_zero_eq_sigma0kInd_zero : pi0kInd 0 = sigma0kInd 0 := by
-  ext τ
-  simp [mem_pi0kInd, mem_sigma0kInd, BoundedFormula.IsPi0, BoundedFormula.IsSigma0]
-
 /-- Over `basicAxioms`, `Σ⁰ₖ` induction implies `Π⁰ₖ` induction [S, Ex. II.3.14]. -/
 theorem models_pi0kInd_of_models_sigma0kInd (hB : M ⊨ basicAxioms) {k : ℕ}
     (hI : M ⊨ sigma0kInd k) : M ⊨ pi0kInd k := by
@@ -424,14 +357,14 @@ theorem models_pi0kInd_of_models_sigma0kInd (hB : M ⊨ basicAxioms) {k : ℕ}
       ((&(Fin.last (n + 2)) + &((Fin.last (n + 1)).castSucc)) ='
         (&((Fin.last n).castSucc.castSucc)))
     let φNot : BareFormula L2 (n + 3) s :=
-      (φ.substBoundN (BoundedFormula.weaken2Lift1 n)).pushNot
+      ((φ.insertN (Fin.last n).castSucc).insertN (Fin.last (n + 1)).castSucc).pushNot
     let indF : BareFormula L2 (n + 2) s :=
       BoundedFormula.prenexSup true (k + 1) ltA
         (∃ⁿ (BoundedFormula.prenexInf true (k + 1) eqSum φNot))
     have hindF : indF.IsSigma0 (k + 1) :=
       (BoundedFormula.IsArithLevel.of_isSigma00 (by simp [ltA])).prenexSup
         (.exN ((BoundedFormula.IsArithLevel.of_isSigma00 (by simp [eqSum])).prenexInf
-          ((hφ.substBoundN _).pushNot)))
+          hφ.insertN.insertN.pushNot))
     have hP : ∀ j : N, indF.Realize M (Fin.snoc (Fin.snoc ρ a) j) σ ↔
         L2.lt a j ∨ ∃ x : N, L2.add x j = a ∧ ¬ φ.Realize M (Fin.snoc ρ x) σ := by
       intro j
@@ -439,7 +372,8 @@ theorem models_pi0kInd_of_models_sigma0kInd (hB : M ⊨ basicAxioms) {k : ℕ}
         BoundedFormula.realize_prenexInf, BoundedFormula.realize_exN,
         BoundedFormula.realize_pushNot,
         L2.realize_ltFormula, BoundedFormula.realize_equal, L2.realize_add,
-        BoundedFormula.realize_substBoundN_weaken2Lift1, Function.comp_apply, Term.realize_var,
+        BoundedFormula.realize_insertN, Fin.removeNth_castSucc_snoc, Fin.removeNth_last,
+        Fin.init_snoc, Function.comp_apply, Term.realize_var,
         Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
     have hall : ∀ j : N, L2.lt a j ∨ ∃ x : N, L2.add x j = a ∧ ¬ φ.Realize M (Fin.snoc ρ x) σ := by
       refine induction_of_models_sigma0kInd hI indF hindF (Fin.snoc ρ a) σ hP
@@ -472,18 +406,19 @@ theorem models_sigma0kInd_of_models_pi0kInd (hB : M ⊨ basicAxioms) {k : ℕ}
       ((&(Fin.last (n + 2)) + &((Fin.last (n + 1)).castSucc)) ='
         (&((Fin.last n).castSucc.castSucc)))
     let φNot : BareFormula L2 (n + 3) s :=
-      (φ.substBoundN (BoundedFormula.weaken2Lift1 n)).pushNot
+      ((φ.insertN (Fin.last n).castSucc).insertN (Fin.last (n + 1)).castSucc).pushNot
     let indF : BareFormula L2 (n + 2) s :=
       ∀ⁿ (BoundedFormula.prenexImp false (k + 1) eqSum φNot)
     have hindF : indF.IsPi0 (k + 1) :=
       .allN ((BoundedFormula.IsArithLevel.of_isSigma00 (by simp [eqSum])).prenexImp
-        ((hφ.substBoundN _).pushNot))
+        hφ.insertN.insertN.pushNot)
     have hP : ∀ j : N, indF.Realize M (Fin.snoc (Fin.snoc ρ a) j) σ ↔
         ∀ x : N, L2.add x j = a → ¬ φ.Realize M (Fin.snoc ρ x) σ := by
       intro j
       simp only [indF, eqSum, φNot, BareFormula.Realize, BoundedFormula.realize_allN,
         BoundedFormula.realize_prenexImp, BoundedFormula.realize_equal, L2.realize_add,
-        BoundedFormula.realize_pushNot, BoundedFormula.realize_substBoundN_weaken2Lift1,
+        BoundedFormula.realize_pushNot, BoundedFormula.realize_insertN,
+        Fin.removeNth_castSucc_snoc, Fin.removeNth_last, Fin.init_snoc,
         Function.comp_apply, Term.realize_var, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
     have hall : ∀ j : N, ∀ x : N, L2.add x j = a → ¬ φ.Realize M (Fin.snoc ρ x) σ := by
       refine induction_of_models_pi0kInd hI indF hindF (Fin.snoc ρ a) σ hP
@@ -510,17 +445,18 @@ theorem exists_least_of_models_sigma0kInd {k : ℕ} (hB : M ⊨ basicAxioms)
     (ρ : Fin n → N) (σ : Fin s → CodedSet M) {P : N → Prop}
     (hP : ∀ x, φ.Realize M (Fin.snoc ρ x) σ ↔ P x) (hx : ∃ x, P x) :
     ∃ x, P x ∧ ∀ y, L2.lt y x → ¬ P y := by
-  let φ' : BareFormula L2 (n + 2) s := φ.substBoundN (BoundedFormula.weakenLift1 n)
+  let φ' : BareFormula L2 (n + 2) s := φ.insertN (Fin.last n).castSucc
   let indF : BareFormula L2 (n + 1) s :=
     BoundedFormula.allLtNPi0 k (&(Fin.last n)) φ'.pushNot
   have hindF : indF.IsPi0 k :=
-    BoundedFormula.IsArithLevel.allLtNPi0 (&(Fin.last n)) ((hφ.substBoundN _).pushNot)
+    BoundedFormula.IsArithLevel.allLtNPi0 (&(Fin.last n)) hφ.insertN.pushNot
   refine exists_least_of_induction hB
     (induction_of_models_pi0kInd (models_pi0kInd_of_models_sigma0kInd hB hI)
       indF hindF ρ σ (P := fun b => ∀ y, L2.lt y b → ¬ P y) ?_) hx
   intro b
   simp only [indF, φ', BareFormula.Realize, BoundedFormula.realize_allLtNPi0,
-    BoundedFormula.realize_pushNot, BoundedFormula.realize_substBoundN_weakenLift1,
+    BoundedFormula.realize_pushNot, BoundedFormula.realize_insertN,
+    Fin.removeNth_castSucc_snoc, Fin.removeNth_last, Fin.init_snoc,
     Function.comp_apply, Term.realize_var, Sum.elim_inr, Fin.snoc_last]
   exact forall₂_congr fun y _ => not_congr (hP y)
 
@@ -581,8 +517,9 @@ private theorem satisfies_boundInstance_of_isPi0 (hB : M ⊨ basicAxioms) {k : �
   have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono (Nat.zero_le _))
   refine (M.satisfies_boundInstance φ).mpr fun ρ σ z hz => ?_
   let φ5 : BareFormula L2 (n + 5) s :=
-    φ.substBoundN (Term.liftSubst (Term.liftSubst
-      (fun i : Fin n => &(i.castSucc.castSucc.castSucc))))
+    ((φ.insertN (Fin.last n).castSucc.castSucc).insertN
+      (Fin.last (n + 1)).castSucc.castSucc).insertN
+      (Fin.last (n + 2)).castSucc.castSucc
   let indF : BareFormula L2 (n + 2) s :=
     BoundedFormula.prenexSup true (k + 1)
       (L2.ltFormula (&((Fin.last n).castSucc)) (&(Fin.last (n + 1))))
@@ -590,7 +527,8 @@ private theorem satisfies_boundInstance_of_isPi0 (hB : M ⊨ basicAxioms) {k : �
         (BoundedFormula.boundExLtN k (&((Fin.last (n + 2)).castSucc)) φ5)))
   have hindF : indF.IsSigma0 (k + 1) :=
     (BoundedFormula.IsArithLevel.of_isSigma00 (by simp)).prenexSup
-      (.exN (.lift (BoundedFormula.IsArithLevel.allLtNPi0 _ ((hφ.substBoundN _).boundExLtN _))))
+      (.exN (.lift (BoundedFormula.IsArithLevel.allLtNPi0 _
+        (hφ.insertN.insertN.insertN.boundExLtN _))))
   have hP : ∀ u : N, indF.Realize M (Fin.snoc (Fin.snoc ρ z) u) σ ↔
       L2.lt z u ∨ ∃ w : N, ∀ x : N, L2.lt x u →
         ∃ y : N, L2.lt y w ∧ φ.Realize M (Fin.snoc (Fin.snoc ρ x) y) σ := by
@@ -599,9 +537,10 @@ private theorem satisfies_boundInstance_of_isPi0 (hB : M ⊨ basicAxioms) {k : �
       L2.realize_ltFormula, BoundedFormula.realize_exN, BoundedFormula.realize_allLtNPi0,
       Function.comp_apply, Term.realize_var, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
     refine or_congr_right (exists_congr fun w => forall₂_congr fun x _ => ?_)
-    refine (realize_boundExLtN_of_bound hB hI0 hBk _ (hφ.substBoundN _)).trans ?_
-    simp only [BareFormula.Realize, BoundedFormula.realize_substBoundN, Term.realize_liftSubst,
-      Function.comp_apply, Term.realize_var, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
+    refine (realize_boundExLtN_of_bound hB hI0 hBk _ hφ.insertN.insertN.insertN).trans ?_
+    simp only [BareFormula.Realize, BoundedFormula.realize_insertN,
+      Fin.removeNth_castSucc_snoc, Fin.removeNth_last, Fin.init_snoc,
+      Term.realize_var, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
   have hall : ∀ u : N, L2.lt z u ∨ ∃ w : N, ∀ x : N, L2.lt x u →
       ∃ y : N, L2.lt y w ∧ φ.Realize M (Fin.snoc (Fin.snoc ρ x) y) σ := by
     refine induction_of_models_sigma0kInd hI indF hindF (Fin.snoc ρ z) σ hP
@@ -639,7 +578,8 @@ theorem models_sigma01Bound (hM : M ⊨ RCA0) : M ⊨ sigma0kBound 1 :=
   models_sigma0kBound_of_models_sigma0kInd hB hI
 
 /-- Specialization of `BoundedFormula.realize_boundAllLtN_succ` to models of `RCA₀`: for any
-`Σ⁰₁` formula `φ`, `boundAllLtN 1 t φ` is a `Σ⁰₁` formula equivalent to `(∀ x < t) φ`. -/
+`Σ⁰₁` `BareFormula` `φ` and term `t` without free variables, `boundAllLtN 1 t φ` is a `Σ⁰₁`
+formula equivalent to `(∀ x < t) φ`. -/
 theorem realize_boundAllLtN_sigma01 (hM : M ⊨ RCA0) {n s : ℕ}
     (t : L2.Term (Empty ⊕ Fin n)) {φ : BareFormula L2 (n + 1) s} (hφ : φ.IsSigma0 1)
     {xs : Fin n → N} {Xs : Fin s → CodedSet M} :
@@ -659,25 +599,26 @@ theorem exists_least_pi0_of_models_sigma0kInd {k : ℕ} (hB : M ⊨ basicAxioms)
     ∃ x, P x ∧ ∀ y, L2.lt y x → ¬ P y := by
   cases k with
   | zero =>
-    exact exists_least_of_models_sigma0kInd_zero hB hI φ
-      (BoundedFormula.isArithLevel_zero_iff.mp hφ) ρ σ hP hx
+    exact exists_least_of_models_sigma0kInd hB hI φ
+      (.of_isSigma00 (BoundedFormula.isArithLevel_zero_iff.mp hφ)) ρ σ hP hx
   | succ k =>
     have hI0 : M ⊨ sigma0kInd 0 := hI.mono (sigma0kInd_mono (Nat.zero_le _))
     have hBk : M ⊨ sigma0kBound (k + 1) := models_sigma0kBound_of_models_sigma0kInd hB hI
-    let φ' : BareFormula L2 (n + 2) s := φ.substBoundN (BoundedFormula.weakenLift1 n)
+    let φ' : BareFormula L2 (n + 2) s := φ.insertN (Fin.last n).castSucc
     let indF : BareFormula L2 (n + 1) s :=
       BoundedFormula.boundAllLtN (k + 1) (&(Fin.last n)) φ'.pushNot
     have hindF : indF.IsSigma0 (k + 1) :=
-      BoundedFormula.IsArithLevel.boundAllLtN (&(Fin.last n)) ((hφ.substBoundN _).pushNot)
+      BoundedFormula.IsArithLevel.boundAllLtN (&(Fin.last n)) hφ.insertN.pushNot
     refine exists_least_of_induction hB
       (induction_of_models_sigma0kInd hI indF hindF ρ σ (P := fun b => ∀ y, L2.lt y b → ¬ P y) ?_)
       hx
     intro b
     have hreal := BoundedFormula.realize_boundAllLtN_succ hB hI0 hBk (&(Fin.last n))
-      (φ := φ'.pushNot) ((hφ.substBoundN _).pushNot) (xs := Fin.snoc ρ b) (Xs := σ)
+      (φ := φ'.pushNot) hφ.insertN.pushNot (xs := Fin.snoc ρ b) (Xs := σ)
     refine hreal.trans ?_
     simp only [φ', BareFormula.Realize, Function.comp_apply, Term.realize_var, Sum.elim_inr,
-      Fin.snoc_last, BoundedFormula.realize_pushNot, BoundedFormula.realize_substBoundN_weakenLift1]
+      Fin.snoc_last, BoundedFormula.realize_pushNot, BoundedFormula.realize_insertN,
+      Fin.removeNth_castSucc_snoc, Fin.removeNth_last, Fin.init_snoc]
     exact forall₂_congr fun y _ => not_congr (hP y)
 
 /-- `Π⁰₁` minimization in any model of `RCA₀` [S, Cor. II.3.10]. -/
