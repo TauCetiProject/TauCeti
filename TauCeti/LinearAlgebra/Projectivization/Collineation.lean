@@ -15,6 +15,10 @@ the span of two projective points. `Projectivization.preservesLines_map` proves 
 for the projective map of an injective semilinear map over a surjective scalar homomorphism.
 The equivalence `LinearEquiv.mapProjectivization` supplies bijectivity and the composition
 and inverse laws when the inducing semilinear map is an equivalence.
+
+This file also records that line-preserving maps are closed under identity, composition, and
+inverses of bijections, that every line-preserving map is injective, and that it preserves and
+reflects collinearity of triples.
 -/
 
 public section
@@ -58,5 +62,48 @@ theorem preservesLines_mapProjectivization {σ : K →+* L} {σi : L →+* K}
     (e : V ≃ₛₗ[σ] W) : PreservesLines e.mapProjectivization := by
   rw [funext (LinearEquiv.mapProjectivization_apply e)]
   exact preservesLines_map (e : V →ₛₗ[σ] W) e.injective
+
+omit L W [DivisionRing L] [AddCommGroup W] [Module L W] in
+/-- The identity map on a projective space preserves lines. -/
+@[simp]
+theorem preservesLines_id :
+    PreservesLines (id : Projectivization K V → Projectivization K V) :=
+  fun _ _ _ ↦ Iff.rfl
+
+/-- A composition of line-preserving maps preserves lines. -/
+theorem PreservesLines.comp {M U : Type*} [DivisionRing M] [AddCommGroup U] [Module M U]
+    {g : Projectivization L W → Projectivization M U}
+    {f : Projectivization K V → Projectivization L W}
+    (hg : PreservesLines g) (hf : PreservesLines f) : PreservesLines (g ∘ f) :=
+  fun x y z ↦ (hf x y z).trans (hg (f x) (f y) (f z))
+
+/-- The inverse of a line-preserving bijection preserves lines. -/
+theorem PreservesLines.symm {f : Projectivization K V ≃ Projectivization L W}
+    (hf : PreservesLines f) : PreservesLines f.symm := fun x y z ↦ by
+  simpa only [Equiv.apply_symm_apply] using (hf (f.symm x) (f.symm y) (f.symm z)).symm
+
+/-- The inverse of a bijection preserves lines exactly when the bijection itself does. -/
+@[simp]
+theorem preservesLines_symm {f : Projectivization K V ≃ Projectivization L W} :
+    PreservesLines f.symm ↔ PreservesLines f :=
+  ⟨fun h ↦ by simpa only [Equiv.symm_symm] using h.symm, PreservesLines.symm⟩
+
+/-- Every line-preserving map of projective spaces is injective. -/
+theorem PreservesLines.injective {f : Projectivization K V → Projectivization L W}
+    (hf : PreservesLines f) : Function.Injective f := fun x y hxy ↦ by
+  have h := hf y y x
+  simp only [Set.pair_eq_singleton, rep_mem_span_rep_iff] at h
+  exact h.2 hxy
+
+/-- A line-preserving map preserves and reflects collinearity of triples. -/
+theorem PreservesLines.isCollinear_triple_iff {f : Projectivization K V → Projectivization L W}
+    (hf : PreservesLines f) (x y z : Projectivization K V) :
+    IsCollinear {f x, f y, f z} ↔ IsCollinear {x, y, z} := by
+  by_cases hxy : x = y
+  · subst hxy
+    simp [isCollinear_pair]
+  rw [isCollinear_triple_iff_submodule_le_sup (hf.injective.ne hxy),
+    isCollinear_triple_iff_submodule_le_sup hxy]
+  exact ((preservesLines_iff.1 hf) x y z).symm
 
 end Projectivization
