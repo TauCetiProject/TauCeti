@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
-public import TauCeti.GroupTheory.GroupAction.ConjAct.Conjugators
 import TauCeti.Algebra.Group.Hom.Conj
 import TauCeti.GroupTheory.GroupExtension.Int
-import TauCeti.GroupTheory.GroupExtension.Basic
 import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -82,6 +80,25 @@ theorem liftMint_comp_inl : (f.liftMint s h).comp SemidirectProduct.inl = f := b
 theorem liftMint_comp_inr : (f.liftMint s h).comp SemidirectProduct.inr = zpowersHom H s := by
   rw [liftMint, SemidirectProduct.lift_comp_inr]
 
+/-- The extension sends the inclusion of `n` to `f n`. -/
+-- Use the restriction before the general coordinate formula in liftMint_apply.
+@[simp 1100]
+theorem liftMint_inl (n : N) : f.liftMint s h (SemidirectProduct.inl n) = f n := by
+  rw [← MonoidHom.comp_apply, liftMint_comp_inl]
+
+/-- The extension sends the inclusion of an integer to the corresponding power of `s`. -/
+-- Use the restriction before the general coordinate formula in liftMint_apply.
+@[simp 1100]
+theorem liftMint_inr (m : Multiplicative ℤ) :
+    f.liftMint s h (SemidirectProduct.inr m) = s ^ m.toAdd := by
+  rw [← MonoidHom.comp_apply, liftMint_comp_inr, zpowersHom_apply]
+
+/-- The extension sends the generator of the second factor to `s`. -/
+-- Evaluate the generator before liftMint_inr introduces an integer power.
+@[simp high]
+theorem liftMint_inr_ofAdd_one : f.liftMint s h (SemidirectProduct.inr (ofAdd 1)) = s := by
+  rw [liftMint_inr, toAdd_ofAdd, zpow_one]
+
 /-- Composition of an extension with a homomorphism `g` extends `g.comp f`, with value `g s` at the
 generator. For conjugation by an element this describes the change of the value at the
 generator. -/
@@ -106,7 +123,7 @@ noncomputable def extensionEquivConjugators (f : N →* H) {φ : Multiplicative 
     (t := SemidirectProduct.inr (ofAdd 1))
     (by rw [SemidirectProduct.toGroupExtension_rightHom, SemidirectProduct.rightHom_inr]) f).trans
     (Equiv.subtypeEquivRight fun s ↦ by
-      simp only [SemidirectProduct.toGroupExtension_conjAct_inr])
+      simp only [MonoidHom.toGroupExtension_conjAct_inr])
 
 @[simp]
 theorem coe_extensionEquivConjugators_apply (f : N →* H) {φ : Multiplicative ℤ →* MulAut N}
@@ -130,8 +147,7 @@ theorem coe_extensionEquivConjugators_symm_apply (f : N →* H) {φ : Multiplica
     (by rw [SemidirectProduct.toGroupExtension_rightHom, SemidirectProduct.rightHom_inr])
   · rw [SemidirectProduct.toGroupExtension_inl, liftMint_comp_inl]
     exact (f.extensionEquivConjugators.symm s).property
-  · rw [← coe_extensionEquivConjugators_apply, Equiv.apply_symm_apply]
-    simp
+  · rw [← coe_extensionEquivConjugators_apply, Equiv.apply_symm_apply, liftMint_inr_ofAdd_one]
 
 /-- **The extensions form a torsor under the centralizer.** If `F` is one extension of `f : N →* H`
 to `N ⋊[φ] Multiplicative ℤ`, then the centralizer of the range of `f` parametrizes all extensions

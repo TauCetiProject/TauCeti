@@ -37,6 +37,8 @@ required on `𝔭`.
 
 ## Main results
 
+* `TauCeti.Lie.IsSymmetricPair.exists_isLocalRiemannianIsometry_smul_mk_one_eq`: for an invariant
+  metric, points and tangent vectors are translated to the base point by local isometries.
 * `TauCeti.Lie.IsSymmetricPair.isSymmetryAt_symmetryIsometry` and
   `TauCeti.Lie.IsSymmetricPair.isRiemannianSymmetricSpace_of_inner_mfderiv_smul`: `G ⧸ K` is a
   Riemannian symmetric space for every `G`-invariant metric.
@@ -74,6 +76,34 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {σ : G ≃ₜ* G} {K : Subgroup G} (h : IsSymmetricPair I σ K)
 
 /-! ### Invariant metrics are symmetric -/
+
+/-- **Translation to the base point**: for a `G`-invariant metric on `G ⧸ K`, every point `x` is
+`g • o` for some `g : G` which acts by a local Riemannian isometry, and every tangent vector at `x`
+is the image under this translation of the vector at `o` of some `X ∈ 𝔭`. -/
+theorem exists_isLocalRiemannianIsometry_smul_mk_one_eq (x : G ⧸ K) :
+    letI := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
+    ∀ [RiemannianBundle
+        (fun x : G ⧸ K ↦ TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) x)],
+      (∀ (g : G) (x : G ⧸ K) (v w : TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) x),
+        inner ℝ (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
+            𝓘(ℝ, Subgroup.QuotientModelSpace I K) (g • ·) x v)
+          (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
+            𝓘(ℝ, Subgroup.QuotientModelSpace I K) (g • ·) x w) = inner ℝ v w) →
+      ∃ g : G, g • ((1 : G) : G ⧸ K) = x ∧
+        IsLocalRiemannianIsometry 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
+          𝓘(ℝ, Subgroup.QuotientModelSpace I K) (fun y : G ⧸ K ↦ g • y) ∧
+        ∀ u : TangentSpace 𝓘(ℝ, Subgroup.QuotientModelSpace I K) (g • ((1 : G) : G ⧸ K)),
+          ∃ X : (σ.lieEquiv I I).cartanP,
+            mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I K) 𝓘(ℝ, Subgroup.QuotientModelSpace I K)
+              (fun y : G ⧸ K ↦ g • y) ((1 : G) : G ⧸ K) (h.tangentEquiv X) = u := by
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed
+  intro _ hm
+  have := Subgroup.contMDiffConstSMul_quotientOfIsClosed (I := I) h.isClosed
+  obtain ⟨g, hg⟩ : ∃ g : G, g • ((1 : G) : G ⧸ K) = x := MulAction.exists_smul_eq G _ x
+  have hiso := (RiemannianIsometry.constSMul (I := 𝓘(ℝ, Subgroup.QuotientModelSpace I K))
+    (M := G ⧸ K) g (hm g)).isLocalRiemannianIsometry
+  rw [RiemannianIsometry.coe_constSMul] at hiso
+  exact ⟨g, hg, hiso, (hiso.mfderiv_surjective _).comp h.tangentEquiv.surjective⟩
 
 /-- **The symmetry `[g] ↦ [σ g]` preserves every `G`-invariant metric on `G ⧸ K`.** -/
 theorem inner_mfderiv_symmetry :

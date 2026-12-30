@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.GraphOfGroups.Pre.Presentation
 public import TauCeti.GroupTheory.GraphOfGroups.OneEdge
-public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.GroupTheory.SemidirectProduct.Int
 
 /-!
@@ -324,16 +323,15 @@ private theorem toSemidirect_edge_false :
 
 private theorem ofSemidirect_inl (g : G) :
     ofSemidirect ψ (SemidirectProduct.inl g) = of ∅ () g := by
-  rw [← MonoidHom.comp_apply]
-  exact DFunLike.congr_fun (MonoidHom.liftMint_comp_inl (N := G) (φ := zpowersHom (MulAut G) ψ)
-    (of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ()) (edge ∅ ((), false)) _) g
+  unfold ofSemidirect
+  exact MonoidHom.liftMint_inl (N := G) (φ := zpowersHom (MulAut G) ψ)
+    (of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ()) (edge ∅ ((), false)) _ g
 
 private theorem ofSemidirect_inr (n : Multiplicative ℤ) :
     ofSemidirect ψ (SemidirectProduct.inr n) = edge ∅ ((), false) ^ n.toAdd := by
-  rw [← MonoidHom.comp_apply]
-  exact (DFunLike.congr_fun (MonoidHom.liftMint_comp_inr (N := G) (φ := zpowersHom (MulAut G) ψ)
-    (of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ()) (edge ∅ ((), false)) _) n).trans
-    (zpowersHom_apply _ (edge (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ((), false)) n)
+  unfold ofSemidirect
+  exact MonoidHom.liftMint_inr (N := G) (φ := zpowersHom (MulAut G) ψ)
+    (of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ()) (edge ∅ ((), false)) _ n
 
 /-- For an automorphism `ψ` of `G`, the fundamental group of the loop with `α = id` and `ω = ψ`
 is isomorphic to the semidirect product `G ⋊[zpowersHom (MulAut G) ψ] Multiplicative ℤ`, sending

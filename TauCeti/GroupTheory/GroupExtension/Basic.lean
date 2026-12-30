@@ -18,7 +18,7 @@ This file provides operations on an existing group extension.
 
 ## Main definitions and results
 
-* `SemidirectProduct.toGroupExtension_conjAct_inr`: conjugation by the canonical lift gives
+* `MonoidHom.toGroupExtension_conjAct_inr`: conjugation by the canonical lift gives
   the specified action on the kernel.
 
 * `GroupExtension.card_fiber_rightHom`: every fiber of the projection has the cardinality of the
@@ -580,7 +580,8 @@ theorem toMonoidHom_inr_splitting : (inr_splitting φ).toMonoidHom = inr :=
 /-- Conjugation by the canonical lift of a group element acts on the kernel through the
 given action. -/
 @[simp]
-theorem toGroupExtension_conjAct_inr (g : G) : (toGroupExtension φ).conjAct (inr g) = φ g := by
+theorem _root_.MonoidHom.toGroupExtension_conjAct_inr (g : G) :
+    (toGroupExtension φ).conjAct (inr g) = φ g := by
   apply MulEquiv.ext
   intro n
   apply (toGroupExtension φ).inl_injective
