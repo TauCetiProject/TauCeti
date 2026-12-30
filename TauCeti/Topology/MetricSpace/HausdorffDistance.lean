@@ -18,8 +18,10 @@ import TauCeti.Topology.Sets.OuterInnerLimit
 
 For a nonempty set in a pseudometric space, the extended distance `Metric.infEDist x S` equals
 `ENNReal.ofReal t` for some `t ≥ 0` exactly when the real distance `Metric.infDist x S` equals `t`
-(`Metric.infEDist_eq_ofReal_iff`). For any two sets `S` and `T` in a pseudometric space, the real
-infimum `sInf ((fun z ↦ infDist z T) '' S)` agrees with `(⨅ z ∈ S, ⨅ ζ ∈ T, edist z ζ).toReal`
+(`Metric.infEDist_eq_ofReal_iff`), and the first is less than `ENNReal.ofReal r` exactly when the
+second is less than `r` (`Metric.infEDist_lt_ofReal_iff`). For any two sets `S` and `T` in a
+pseudometric space, the real infimum `sInf ((fun z ↦ infDist z T) '' S)` agrees with
+`(⨅ z ∈ S, ⨅ ζ ∈ T, edist z ζ).toReal`
 (`Metric.sInf_image_infDist_eq_toReal_biInf`), including when `S` or `T` is empty.
 In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - y‖` over `y ∈ s`
 (`Metric.infDist_eq_iInf_norm_sub`); for a set containing `0`, such as a pointed cone, it is at
@@ -128,6 +130,12 @@ theorem infEDist_eq_ofReal_iff {X : Type*} [PseudoMetricSpace X] {x : X} {S : Se
     rw [infDist, h, ENNReal.toReal_ofReal ht]
   · intro h
     rw [← h, infDist, ENNReal.ofReal_toReal (infEDist_ne_top hS)]
+
+/-- For a nonempty set in a pseudometric space, the extended distance to it is less than the real
+number `r` exactly when the real distance is. -/
+theorem infEDist_lt_ofReal_iff {X : Type*} [PseudoMetricSpace X] {x : X} {S : Set X} {r : ℝ}
+    (hS : S.Nonempty) : infEDist x S < ENNReal.ofReal r ↔ infDist x S < r :=
+  ENNReal.lt_ofReal_iff_toReal_lt (infEDist_ne_top hS)
 
 /-- For any subsets `S` and `T` of a pseudometric space, the infimum over `z ∈ S` of the ordinary
 distance `infDist z T` equals `(⨅ z ∈ S, ⨅ ζ ∈ T, edist z ζ).toReal` (evaluating to `0` on both
