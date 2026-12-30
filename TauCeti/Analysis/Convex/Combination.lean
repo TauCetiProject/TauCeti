@@ -165,13 +165,14 @@ theorem Convex.sum_mem_of_ne_zero {𝕜 E ι : Type*} [DivisionSemiring 𝕜] [L
     { weights := Finsupp.equivFunOnFinite.symm fun i ↦ w i
       nonneg := fun i ↦ hw₀ i i.property
       total := by
-        rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
-        exact (t.sum_coe_sort w).trans hw₁ }
+        rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl, Finsupp.coe_equivFunOnFinite_symm,
+          t.sum_coe_sort w, hw₁] }
+  have hW (i : t) : W.weights i = w i := congrFun (Finsupp.coe_equivFunOnFinite_symm _) i
   have h := hs.sum_weights_smul_mem (w := W) (x := fun i : t ↦ z i) fun i hi ↦
-    hz i i.property hi
+    hz i i.property (hW i ▸ hi)
   rw [Finsupp.sum_fintype _ (fun (i : t) c ↦ c • z i) fun _ ↦ zero_smul _ _] at h
   rw [← t.sum_coe_sort]
-  exact h
+  simpa only [hW] using h
 
 namespace Convex
 
