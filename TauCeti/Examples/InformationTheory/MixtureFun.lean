@@ -19,6 +19,9 @@ the weight that the divergence gives to the part of the first measure singular t
 * For the Kullback–Leibler divergence, `x * log x + 1 - x` has slope `∞`: the divergence of `μ` from
   `ν` is infinite if `μ` is not absolutely continuous.
 * For the squared Hellinger distance, `(√x - 1) ^ 2` has slope `1`.
+
+Each function has the value `∞` at `∞`, its limit there, so that it is continuous on `[0, ∞]`. The
+slope at infinity does not depend on this value.
 -/
 
 public section
@@ -30,8 +33,14 @@ namespace TauCeti.MixtureFunExamples
 
 /-! ### Total variation -/
 
-/-- The function `x ↦ |1 - x|` of total variation. -/
-noncomputable def absFun (x : ℝ≥0∞) : ℝ≥0∞ := ENNReal.ofReal |1 - x.toReal|
+/-- The function `x ↦ |1 - x|` of total variation, with the value `∞` at `∞`. -/
+noncomputable def absFun (x : ℝ≥0∞) : ℝ≥0∞ :=
+  if x = ∞ then ∞ else ENNReal.ofReal |1 - x.toReal|
+
+/-- At a finite point, `absFun` is given by its formula. -/
+theorem absFun_ofReal {x : ℝ} (hx : 0 ≤ x) :
+    absFun (ENNReal.ofReal x) = ENNReal.ofReal |1 - x| := by
+  simp [absFun, ENNReal.toReal_ofReal hx]
 
 theorem derivAtTop_absFun : derivAtTop absFun = 1 := by
   have h : recessionConstant (fun x ↦ |1 - x|) = ((1 : ℝ) : EReal) := by
@@ -42,7 +51,7 @@ theorem derivAtTop_absFun : derivAtTop absFun = 1 := by
   rw [derivAtTop_eq_toENNReal_recessionConstant (φ := fun x ↦ |1 - x|), h]
   · rw [EReal.real_coe_toENNReal, ENNReal.ofReal_one]
   · filter_upwards [eventually_ge_atTop 0] with x hx
-    simp [absFun, ENNReal.toReal_ofReal hx]
+    exact absFun_ofReal hx
 
 /-- The mixture function of `x ↦ |1 - x|` is `p ↦ |1 - 2 p|` on `[0, 1]`. -/
 example {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -52,8 +61,8 @@ example {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
   have hq : 0 < 1 - p := sub_pos.2 hp
   rw [mixtureFun_of_add_eq_one (q := ENNReal.ofReal (1 - p))
       (by rw [← ENNReal.ofReal_add hp0 hq.le, add_sub_cancel, ENNReal.ofReal_one])
-      (ENNReal.ofReal_pos.2 hq).ne', ← ENNReal.ofReal_div_of_pos hq, absFun,
-    ENNReal.toReal_ofReal (div_nonneg hp0 hq.le), ← ENNReal.ofReal_mul hq.le]
+      (ENNReal.ofReal_pos.2 hq).ne', ← ENNReal.ofReal_div_of_pos hq,
+    absFun_ofReal (div_nonneg hp0 hq.le), ← ENNReal.ofReal_mul hq.le]
   nth_rw 1 [← abs_of_pos hq]
   rw [← abs_mul]
   congr 2
@@ -62,7 +71,7 @@ example {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
 
 /-! ### The Kullback–Leibler divergence -/
 
-example : derivAtTop (fun x ↦ ENNReal.ofReal (klFun x.toReal)) = ∞ := by
+example : derivAtTop (fun x ↦ if x = ∞ then ∞ else ENNReal.ofReal (klFun x.toReal)) = ∞ := by
   have h : recessionConstant klFun = ⊤ := by
     refine recessionConstant_eq_of_tendsto
       ((tendsto_sub_div_sub_atTop_iff (c := 1) (a := 0)).1 ?_)
@@ -75,11 +84,12 @@ example : derivAtTop (fun x ↦ ENNReal.ofReal (klFun x.toReal)) = ∞ := by
     ring
   rw [derivAtTop_eq_toENNReal_recessionConstant (φ := klFun), h, EReal.toENNReal_top]
   filter_upwards [eventually_ge_atTop 0] with x hx
-  rw [ENNReal.toReal_ofReal hx]
+  simp [ENNReal.toReal_ofReal hx]
 
 /-! ### The squared Hellinger distance -/
 
-example : derivAtTop (fun x ↦ ENNReal.ofReal ((√x.toReal - 1) ^ 2)) = 1 := by
+example :
+    derivAtTop (fun x ↦ if x = ∞ then ∞ else ENNReal.ofReal ((√x.toReal - 1) ^ 2)) = 1 := by
   have h : recessionConstant (fun x ↦ (√x - 1) ^ 2) = ((1 : ℝ) : EReal) := by
     refine recessionConstant_eq_of_tendsto (EReal.tendsto_coe.2 ?_)
     have hlim : Tendsto (fun s : ℝ ↦ (1 - (√s)⁻¹) ^ 2) atTop (𝓝 1) := by
@@ -92,6 +102,6 @@ example : derivAtTop (fun x ↦ ENNReal.ofReal ((√x.toReal - 1) ^ 2)) = 1 := b
   rw [derivAtTop_eq_toENNReal_recessionConstant (φ := fun x ↦ (√x - 1) ^ 2), h]
   · rw [EReal.real_coe_toENNReal, ENNReal.ofReal_one]
   · filter_upwards [eventually_ge_atTop 0] with x hx
-    rw [ENNReal.toReal_ofReal hx]
+    simp [ENNReal.toReal_ofReal hx]
 
 end TauCeti.MixtureFunExamples

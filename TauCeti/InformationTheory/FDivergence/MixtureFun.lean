@@ -25,9 +25,10 @@ integral of the single function `mixtureFun f ∘ p` for `μ + ν`: the singular
 restriction of `μ` to the set `{p = 1}`. This formula has no hypothesis of absolute continuity and
 treats the two measures in the same way.
 
-For a convex `f` the mixture function is continuous and convex on `[0, 1]`. So a divergence is the
-integral of a continuous convex function of a density with values in `[0, 1]`, to which the
-conditional Jensen inequality and convergence theorems apply directly.
+For a convex `f` the mixture function is convex on `[0, 1]`. If moreover `f` is continuous on
+`[0, ∞)`, which convexity does not imply, then the mixture function is continuous. For such an `f` a
+divergence is the integral of a continuous convex function of a density with values in `[0, 1]`, to
+which the conditional Jensen inequality and convergence theorems apply directly.
 
 ## Main definitions
 
@@ -37,7 +38,8 @@ conditional Jensen inequality and convergence theorems apply directly.
 
 * `TauCeti.lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart`: the two terms of an
   `f`-divergence as a single integral for `μ + ν`.
-* `ConvexOn.continuous_mixtureFun`, `ConvexOn.convexOn_mixtureFun`: continuity and convexity.
+* `ConvexOn.convexOn_mixtureFun`: the mixture function of a convex `f` is convex on `[0, 1]`.
+* `ConvexOn.continuous_mixtureFun`: it is continuous if `f` is also continuous on `[0, ∞)`.
 * `ConvexOn.mixtureFun_le`: the mixture function lies below its chord on `[0, 1]`.
 * `ConvexOn.lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart_le`: the divergence is at most
   `f 0 * ν(X) + f'(∞) * μ(X)`, its value for mutually singular measures.

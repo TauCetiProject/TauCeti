@@ -39,7 +39,9 @@ The slope at infinity of a real function is `TauCeti.recessionConstant`, with va
 
 * `ConvexOn.tendsto_div_derivAtTop`, `ConvexOn.tendsto_div_sub_derivAtTop`: for a convex `f`,
   `f y / y` and `f y / (y - a)`, for `a ≠ ∞`, tend to the slope at infinity.
-* `ConvexOn.tendsto_ofReal_rightDeriv_derivAtTop`: so does the right derivative of `f`.
+* `ConvexOn.tendsto_ofReal_rightDeriv_derivAtTop`: so does the right derivative of the real function
+  of `f`, if `f` is finite at large finite points. Without this hypothesis the real function is `0`
+  where `f` is infinite, and its right derivative tends to `0` while the slope can be `∞`.
 * `ConvexOn.apply_le_add_derivAtTop_mul_sub`, `ConvexOn.apply_add_le_add_derivAtTop_mul`: growth at
   most at the rate of the slope at infinity.
 * `ConvexOn.derivAtTop_eq_top`, `ConvexOn.derivAtTop_eq_zero_iff`: the extreme values of the slope.
