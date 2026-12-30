@@ -56,6 +56,8 @@ open neighbourhood of that point.
   the pointwise descriptions of the two loci.
 * `AlgebraicGeometry.Scheme.Hom.injOn_preimage_isoLocus`: `f` is injective on the preimage of
   its iso locus.
+* `AlgebraicGeometry.Scheme.Hom.isClosed_singleton_of_mem_isoLocus`: a point over a closed point
+  of `Y` lying in the iso locus is closed.
 * `AlgebraicGeometry.Scheme.Hom.isClosed_centre`: the centre is closed.
 * `AlgebraicGeometry.Scheme.Hom.centre_eq_empty_iff`: the centre is empty exactly when `f` is an
   isomorphism.
@@ -232,6 +234,13 @@ theorem subsingleton_preimage_singleton_of_mem_isoLocus (f : X ⟶ Y) {y : Y}
   have h : f a ∈ f.isoLocus := ha.symm ▸ hy
   have h' : f b ∈ f.isoLocus := hb.symm ▸ hy
   exact f.injOn_preimage_isoLocus h h' (ha.trans hb.symm)
+
+/-- A point over a closed point of `Y` lying in the iso locus is closed: it is the whole fibre. -/
+theorem isClosed_singleton_of_mem_isoLocus (f : X ⟶ Y) {x : X}
+    (hfx : IsClosed ({f x} : Set Y)) (h : f x ∈ f.isoLocus) : IsClosed ({x} : Set X) := by
+  rw [← (f.subsingleton_preimage_singleton_of_mem_isoLocus h).eq_singleton_of_mem
+    (Set.mem_singleton (f x))]
+  exact hfx.preimage f.continuous
 
 /-- The centre of `f` is empty exactly when `f` is an isomorphism. -/
 @[simp]

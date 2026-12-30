@@ -46,6 +46,8 @@ imaginary form `i α`.
 * `TauCeti.SpinCStructure.selfDualPartSection`: the self-dual part of smooth two-forms.
 * `TauCeti.SpinCStructure.selfDualDerivSection`: the operator `d⁺`.
 * `TauCeti.SpinCStructure.selfDualCurvatureSection`: the self-dual curvature `F_A⁺`.
+* `TauCeti.SpinCStructure.selfDualFormEquiv`: if `s` induces the orientation of `M`, the self-dual
+  two-forms on `T_x M` are identified with `Λ⁺_s x`.
 
 ## Main results
 
@@ -60,6 +62,8 @@ imaginary form `i α`.
   `F_{A + iθ}⁺ = F_A⁺ + d⁺θ`.
 * `TauCeti.SpinCStructure.twoFormBundleEquivAlternatingForm_selfDualPartForm`: if `s` induces the
   orientation of `M`, the self-dual part in `Λ⁺_s` is the self-dual part of forms on `M`.
+* `TauCeti.SpinCStructure.selfDualPartForm_selfDualProjCLM`: the self-dual part in `Λ⁺_s` of a
+  two-form only depends on its self-dual part.
 
 ## References
 
@@ -393,6 +397,69 @@ theorem twoFormBundleEquivAlternatingForm_selfDualPartForm {x : M}
       selfDualProjCLM om x η := by
   rw [selfDualTwoFormBundleInclusion_selfDualPartForm,
     ← selfDualProjCLM_twoFormBundleEquivAlternatingForm hs, LinearEquiv.apply_symm_apply]
+
+/-- **The two models of the self-dual two-forms**: when `s` induces the orientation of `M` at `x`,
+taking the self-dual part in `Λ⁺_s x` (`TauCeti.SpinCStructure.selfDualPartForm`) is an equivalence
+from the self-dual two-forms on `T_x M` to `Λ⁺_s x`. The inverse sends a vector of `Λ⁺_s x` to its
+two-form. -/
+def selfDualFormEquiv {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) :
+    selfDualSubspace om x ≃ₗ[ℝ] s.selfDualTwoFormBundle o hQ b x :=
+  .ofBijective (s.selfDualPartForm o hQ b x ∘ₗ (selfDualSubspace om x).subtype) <| by
+    refine ⟨fun β γ h ↦ Subtype.ext ?_, fun α ↦ ?_⟩
+    · have h' := congrArg (fun α ↦ s.twoFormBundleEquivAlternatingForm hQ b x
+        (s.selfDualTwoFormBundleInclusion o hQ b α)) h
+      simpa only [LinearMap.comp_apply, Submodule.subtype_apply,
+        twoFormBundleEquivAlternatingForm_selfDualPartForm hs,
+        selfDualProjCLM_eq_self_of_mem β.property, selfDualProjCLM_eq_self_of_mem γ.property]
+        using h'
+    · have h :=
+        s.selfDualPartForm_twoFormBundleEquivAlternatingForm_selfDualTwoFormBundleInclusion α
+      refine ⟨⟨s.twoFormBundleEquivAlternatingForm hQ b x
+        (s.selfDualTwoFormBundleInclusion o hQ b α), ?_⟩, h⟩
+      rw [← h, twoFormBundleEquivAlternatingForm_selfDualPartForm hs]
+      exact selfDualProjCLM_mem_selfDualSubspace om even_two x _
+
+/-- The vector of `Λ⁺_s` of a self-dual two-form is its self-dual part. -/
+@[simp]
+theorem selfDualFormEquiv_apply {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) (β : selfDualSubspace om x) :
+    selfDualFormEquiv (hQ := hQ) hs β = s.selfDualPartForm o hQ b x β :=
+  (rfl)
+
+/-- The two-form of a vector of `Λ⁺_s`. -/
+@[simp]
+theorem coe_selfDualFormEquiv_symm_apply {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) (α : s.selfDualTwoFormBundle o hQ b x) :
+    ((selfDualFormEquiv hs).symm α : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) =
+      s.twoFormBundleEquivAlternatingForm hQ b x (s.selfDualTwoFormBundleInclusion o hQ b α) := by
+  obtain ⟨β, rfl⟩ := (selfDualFormEquiv (hQ := hQ) hs).surjective α
+  rw [LinearEquiv.symm_apply_apply, selfDualFormEquiv_apply,
+    twoFormBundleEquivAlternatingForm_selfDualPartForm hs,
+    selfDualProjCLM_eq_self_of_mem β.property]
+
+/-- **The self-dual part of a self-dual form**: when `s` induces the orientation of `M` at `x`,
+the two-form of the self-dual part in `Λ⁺_s x` of a self-dual two-form `η` of `M` at `x` is `η`. -/
+theorem twoFormBundleEquivAlternatingForm_selfDualPartForm_of_mem {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) {η : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ}
+    (hη : η ∈ selfDualSubspace om x) :
+    s.twoFormBundleEquivAlternatingForm hQ b x
+        (s.selfDualTwoFormBundleInclusion o hQ b (s.selfDualPartForm o hQ b x η)) = η := by
+  rw [twoFormBundleEquivAlternatingForm_selfDualPartForm hs, selfDualProjCLM_eq_self_of_mem hη]
+
+/-- **The self-dual part in `Λ⁺_s` only sees the self-dual part**: when `s` induces the orientation
+of `M` at `x`, a two-form `η` of `M` at `x` and its self-dual part `(η + ⋆η) / 2` have the same
+self-dual part in `Λ⁺_s x`. -/
+theorem selfDualPartForm_selfDualProjCLM {x : M}
+    (hs : OrthonormalFrameLift.fiberOrientation s (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
+      = om.orientationAt x) (η : TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) :
+    s.selfDualPartForm o hQ b x (selfDualProjCLM om x η) = s.selfDualPartForm o hQ b x η := by
+  rw [← twoFormBundleEquivAlternatingForm_selfDualPartForm (hQ := hQ) (b := b) hs η,
+    selfDualPartForm_twoFormBundleEquivAlternatingForm_selfDualTwoFormBundleInclusion]
 
 end Oriented
 

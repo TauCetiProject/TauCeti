@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
+public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Basic
 
 /-!
 # Exponential coordinates for a tangent frame

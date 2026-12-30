@@ -30,6 +30,9 @@ type over a field, this compares the integrals of two functions when the transla
 differs from the other by a constant on geometric points
 (`LinearMap.IsLeftInvariantIntegral.apply_eq_add_of_forall_mul_apply_eq`).
 
+Left translations commute with right translations
+(`TauCeti.HopfAlgebra.leftTranslationAlgEquiv_rightTranslationAlgHom`).
+
 Right translation and conjugation by the same point are related by
 `(ρ_g f)(x (g y g⁻¹)) = f((x g) y)`
 (`TauCeti.HopfAlgebra.map_id_pointConjugationAlgHom_comp_comulAlgHom_comp_rightTranslationAlgHom`),
@@ -206,6 +209,17 @@ theorem leftTranslationAlgEquiv_inv (g : WithConv (H →ₐ[R] R)) :
     leftTranslationAlgEquiv g⁻¹ = (leftTranslationAlgEquiv g)⁻¹ := by
   apply eq_inv_of_mul_eq_one_left
   rw [← leftTranslationAlgEquiv_mul, mul_inv_cancel, leftTranslationAlgEquiv_one]
+
+/-- Left translations commute with right translations. -/
+theorem leftTranslationAlgEquiv_rightTranslationAlgHom (g g' : WithConv (H →ₐ[R] R)) (h : H) :
+    leftTranslationAlgEquiv g (rightTranslationAlgHom g' h) =
+      rightTranslationAlgHom g' (leftTranslationAlgEquiv g h) := by
+  refine DFunLike.congr_fun (f := (leftTranslationAlgEquiv g).toAlgHom.comp
+    (rightTranslationAlgHom g')) (g := (rightTranslationAlgHom g').comp
+      (leftTranslationAlgEquiv g).toAlgHom) (toConv_injective ?_) h
+  rw [toConv_comp_leftTranslationAlgEquiv g (toConv (rightTranslationAlgHom g')),
+    comp_rightTranslationAlgHom (toConv (leftTranslationAlgEquiv g).toAlgHom),
+    toConv_leftTranslationAlgEquiv, toConv_rightTranslationAlgHom, mul_assoc]
 
 /-- Left translation by a base-valued point fixes a point valued in an algebra with injective
 structure map only when the translating point is the identity. Thus the left translation action

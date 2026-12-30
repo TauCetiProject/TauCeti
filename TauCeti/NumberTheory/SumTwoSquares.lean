@@ -12,8 +12,9 @@ public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 # Sums of two squares
 
 A prime `p` has at most one representation `p = a² + b²` up to the order and signs of `a` and `b`
-(`Nat.Prime.sq_add_sq_unique`); Mathlib's `Nat.Prime.sq_add_sq` gives one when `p ≢ 3 (mod 4)`.
-The argument goes back to Euler: two representations satisfy
+(`Nat.Prime.sq_add_sq_unique`), and it has one exactly when `p ≢ 3 (mod 4)`
+(`Nat.Prime.eq_sq_add_sq_iff`); the existence is Mathlib's `Nat.Prime.sq_add_sq`.
+The argument for uniqueness goes back to Euler: two representations satisfy
 `(a d - b c) (a d + b c) = p (a² - c²)` and `(a c + b d)² + (a d - b c)² = p²`, so `p` divides one
 of `a d ∓ b c`, which is then `0` or `±p`. Normalising the odd member of an odd prime's
 representation to be `1` modulo `4` fixes it (`Nat.Prime.eq_of_sq_add_sq_of_emod_four_eq_one`).
@@ -29,6 +30,10 @@ value, the rational form after clearing denominators and, in the converse direct
 
 In particular a natural number is a sum of two natural squares exactly when it is a sum of two
 rational squares (`Nat.eq_sq_add_sq_iff_rat`).
+
+The criterion also shows that a product of two coprime natural numbers is a sum of two squares
+exactly when both factors are (`Nat.Coprime.mul_eq_sq_add_sq_iff`): the indicator function of the
+sums of two squares is multiplicative.
 
 ## References
 
@@ -108,6 +113,19 @@ theorem eq_of_sq_add_sq_of_emod_four_eq_one (hp : p.Prime) (hab : a ^ 2 + b ^ 2 
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp hac with h | h
   · exact h
   · omega
+
+/-- **Fermat's theorem on sums of two squares.** A prime is a sum of two squares if and only if it
+is not congruent to `3` modulo `4`. -/
+theorem eq_sq_add_sq_iff (hp : p.Prime) : (∃ x y : ℕ, p = x ^ 2 + y ^ 2) ↔ p % 4 ≠ 3 := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨x, y, rfl⟩
+    have hx := Int.sq_emod_four x
+    have hy := Int.sq_emod_four y
+    norm_cast at hx hy
+    lia
+  · have : Fact p.Prime := ⟨hp⟩
+    obtain ⟨x, y, hxy⟩ := Nat.Prime.sq_add_sq h
+    exact ⟨x, y, hxy.symm⟩
 
 end Nat.Prime
 
@@ -235,6 +253,28 @@ theorem eq_sq_add_sq_iff {a : ℚ} :
 end Rat
 
 namespace Nat
+
+/-- A product of two coprime natural numbers is a sum of two squares if and only if both factors
+are. -/
+theorem Coprime.mul_eq_sq_add_sq_iff {m n : ℕ} (h : m.Coprime n) :
+    (∃ x y : ℕ, m * n = x ^ 2 + y ^ 2) ↔
+      (∃ x y : ℕ, m = x ^ 2 + y ^ 2) ∧ ∃ x y : ℕ, n = x ^ 2 + y ^ 2 := by
+  -- A prime dividing `a` does not divide `b`, so it has the same valuation at `a` and at `a * b`.
+  have key {a b : ℕ} (hab : a.Coprime b) (H : ∃ x y : ℕ, a * b = x ^ 2 + y ^ 2) :
+      ∃ x y : ℕ, a = x ^ 2 + y ^ 2 := by
+    simp only [Nat.eq_sq_add_sq_iff, Nat.padicValNat_def] at H ⊢
+    intro q hq hq4
+    have hqp := Nat.prime_of_mem_primeFactors hq
+    have : Fact q.Prime := ⟨hqp⟩
+    have hqb : ¬q ∣ b := fun hdvd ↦
+      hqp.one_lt.ne' (Nat.eq_one_of_dvd_coprimes hab (Nat.dvd_of_mem_primeFactors hq) hdvd)
+    have hb : b ≠ 0 := fun h0 ↦ hqb (h0 ▸ dvd_zero q)
+    have ha : a ≠ 0 := (Nat.mem_primeFactors.1 hq).2.2
+    have := H q (Nat.primeFactors_mono (_root_.dvd_mul_right a b) (mul_ne_zero ha hb) hq) hq4
+    rwa [Nat.multiplicity_mul ha hb, multiplicity_eq_zero_of_not_dvd hqb, add_zero] at this
+  refine ⟨fun H ↦ ⟨key h H, key h.symm (by rwa [mul_comm])⟩, ?_⟩
+  rintro ⟨⟨a, b, rfl⟩, c, d, rfl⟩
+  exact Nat.sq_add_sq_mul rfl rfl
 
 /-- A natural number is a sum of two squares of natural numbers if and only if it is a sum of two
 squares of rational numbers. -/

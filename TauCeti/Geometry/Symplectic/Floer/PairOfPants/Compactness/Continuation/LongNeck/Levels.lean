@@ -416,6 +416,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
         (periodic_comp_endSign_mul (q := q) hJ₁p t))
       (fun t ↦ ⟨J₁ q (q.endSign * t), (J₁ q (q.endSign * t)).almostComplexStructureAt_apply⟩)
       he he_inj hde (fun t x ↦ hω.tames_iff.1 (hJ₁ q _) x) hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun L u x A hL hu hfl hx harea htop ↦ ?_⟩
   -- Each solution, read in the positive end chart, is a Floer band over `(2, Lₖ q)`.
   have hband (k : ℕ) := floerBand_pantsContinuation_inner h₀ q hJ₁p hG hH hGs hHs hGB hHB hΔ
@@ -593,6 +594,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
         (periodic_comp_endSign_mul (q := q) hJ₂p t))
       (fun t ↦ ⟨J₂ q (q.endSign * t), (J₂ q (q.endSign * t)).almostComplexStructureAt_apply⟩)
       he he_inj hde (fun t x ↦ hω.tames_iff.1 (hJ₂ q _) x) hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun L u x A hL hu hfl hx harea htop x₁ hx₁ hux₁ ↦ ?_⟩
   -- Each solution, read at the neck position, is a Floer half-cylinder beyond the height `1`.
   have hhalf (k : ℕ) := floerHalfCylinder_pantsContinuation_outer h₀ q hJ₁p hJ₂p hG hH hGs hHs

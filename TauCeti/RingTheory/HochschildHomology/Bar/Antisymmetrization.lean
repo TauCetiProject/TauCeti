@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.HochschildHomology.Antisymmetrization
+public import TauCeti.RingTheory.HochschildHomology.Bar.ChangeOfRings
 public import TauCeti.RingTheory.HochschildHomology.Bar.Tensor
 
 /-!
@@ -29,6 +30,9 @@ any algebra `A` and bimodule `M`.
 * `TauCeti.hochschildBarChainsTensorEquiv_tmul_antisymmetrizedHochschildChain`: for every algebra
   `A` and bimodule `M`, `M ⊗_{Aᵉ} -` sends `x ⊗ Alt(1 ⊗ 1; a)` to the antisymmetrized Hochschild
   chain `Alt(x; a)`.
+* `TauCeti.hochschildBarChainsSemilinearMap_antisymmetrizedHochschildChain`: a map `φ` of algebras
+  over a map of ground rings sends `Alt(m; a)` to `Alt(e(m); φ ∘ a)`, for the induced map `e` of
+  enveloping algebras.
 
 ## References
 
@@ -92,5 +96,29 @@ theorem hochschildBarChainsTensorEquiv_tmul_antisymmetrizedHochschildChain (n : 
     hochschildBarChainsTensorEquiv_tmul, op_one, one_smul, one_smul]
 
 end Tensor
+
+section ChangeOfRings
+
+variable {k k' A A' : Type u} [CommRing k] [CommRing k'] [Ring A] [Algebra k A] [Ring A']
+  [Algebra k' A']
+
+/-- The map of bar chains induced by a change of rings `φ : A → A'` over `σ : k → k'` sends the
+antisymmetrized bar chain of `a₁, …, aₙ` with outer factors `m` to that of `φ(a₁), …, φ(aₙ)` with
+outer factors `e(m)`, where `e` is the induced map of enveloping algebras. -/
+@[simp]
+theorem hochschildBarChainsSemilinearMap_antisymmetrizedHochschildChain (σ : k →+* k')
+    (φ : A →+* A') (hφ : φ.comp (algebraMap k A) = (algebraMap k' A').comp σ)
+    (e : A ⊗[k] Aᵐᵒᵖ →+* A' ⊗[k'] A'ᵐᵒᵖ) (he : ∀ a b, e (a ⊗ₜ op b) = φ a ⊗ₜ op (φ b)) (n : ℕ)
+    (m : InnerBimodule k A) (a : Fin n → A) :
+    hochschildBarChainsSemilinearMap σ φ hφ e he n
+        (antisymmetrizedHochschildChain k A (InnerBimodule k A) n m a) =
+      antisymmetrizedHochschildChain k' A' (InnerBimodule k' A') n (.of (e m.toEnveloping))
+        (φ ∘ a) := by
+  rw [hochschildBarChainsSemilinearMap_eq_hochschildChainsSemilinearMap,
+    hochschildChainsSemilinearMap_antisymmetrizedHochschildChain]
+  exact congrArg (antisymmetrizedHochschildChain k' A' _ n · (φ ∘ a))
+    (InnerBimodule.semilinearMap_of σ φ hφ e he m.toEnveloping)
+
+end ChangeOfRings
 
 end TauCeti

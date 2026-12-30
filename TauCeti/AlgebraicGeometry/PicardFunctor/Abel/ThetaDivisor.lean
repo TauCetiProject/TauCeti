@@ -62,8 +62,8 @@ In genus zero there is no theta divisor. There `thetaDivisor` has the junk value
 
 ## References
 
-* J. S. Milne, *Abelian varieties* (2008), Part I, Section 11, and Part III, *Jacobian varieties*,
-  Section 6, for the theta divisor.
+* J. S. Milne, *Abelian varieties* (2008), Part III, *Jacobian varieties*, Section 5 for the
+  subvarieties `W^r` of the Jacobian and Section 6 (p. 105) for the theta divisor `Θ = W^{g-1}`.
 -/
 
 public section

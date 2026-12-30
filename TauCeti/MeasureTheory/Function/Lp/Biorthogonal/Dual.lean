@@ -27,6 +27,9 @@ absolutely homogeneous (`TauCeti.jointSumNorm_smul`), and a coefficient function
 norm is bounded on every tuple of finite joint sum norm by the product of the two norms
 (`TauCeti.enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm`).
 
+For one coordinate, `TauCeti.jointSumNorm_unique` and `TauCeti.jointDualNorm_unique` give the
+ordinary norm times the coordinate norm and the operator norm divided by it, respectively.
+
 The range of `TauCeti.synthesisLp`, with its inherited Bochner norm, is the finite coefficient
 space. On arbitrary measure spaces, `TauCeti.finiteDualCoordinates` extracts the coordinates of
 any continuous functional on this range. Under biorthogonality,
@@ -144,6 +147,32 @@ theorem enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm (hf : jointDualNorm a 
     exact ENNReal.le_mul_of_forall_enorm_mul_le 𝕜 h0 hx fun c hc ↦ key c hc.le
 
 end Definitions
+
+/-- For a single coordinate the synthesis norm is the product of the two norms. -/
+@[simp] theorem jointSumNorm_unique [Unique ι] {a : ι → Ω → 𝕜} {x : ι → X} :
+    jointSumNorm a p μ x = eLpNorm (a default) p μ * ‖x default‖ₑ := by
+  simp only [jointSumNorm_def, Fintype.sum_unique, eLpNorm_smul_const]
+
+/-- The dual norm for one coordinate is the operator norm divided by the coordinate norm.
+This also holds for a zero or infinite coordinate norm, with extended nonnegative division. -/
+@[simp] theorem jointDualNorm_unique [Unique ι] {a : ι → Ω → 𝕜}
+    {f : ι → StrongDual 𝕜 X} :
+    jointDualNorm a p μ f = ‖f default‖ₑ / eLpNorm (a default) p μ := by
+  apply le_antisymm
+  · refine jointDualNorm_le_iff.mpr fun x hx ↦ ?_
+    rw [jointSumNorm_unique, mul_comm, ← ENNReal.le_inv_iff_mul_le] at hx
+    rw [Fintype.sum_unique, div_eq_mul_inv]
+    exact ((f default).le_opENorm _).trans (mul_le_mul_right hx _)
+  · by_cases htop : eLpNorm (a default) p μ = ∞
+    · simp [htop]
+    by_cases hD : jointDualNorm a p μ f = ∞
+    · simp [hD]
+    refine ENNReal.div_le_of_le_mul ((f default).opENorm_le_bound fun x ↦ ?_)
+    have hx : jointSumNorm a p μ (fun _ ↦ x) ≠ ∞ := by
+      rw [jointSumNorm_unique]
+      exact ENNReal.mul_ne_top htop eNorm_ne_top
+    simpa only [Fintype.sum_unique, jointSumNorm_unique, mul_assoc] using
+      enorm_sum_apply_le_jointDualNorm_mul_jointSumNorm hD hx
 
 section Representatives
 

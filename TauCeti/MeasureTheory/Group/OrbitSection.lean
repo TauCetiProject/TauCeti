@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.MeasureTheory.Measure.RegularityCompacts
 import TauCeti.MeasureTheory.MeasurableSpace.Selection
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Quotient
@@ -28,6 +29,11 @@ To obtain the section, invert the measurable embedding of the stabilizer quotien
 on the orbit. Then apply a Borel section of the quotient map.
 The group topology makes the quotient map open. Continuity of the orbit
 map alone need not give a Borel orbit.
+
+A σ-finite Borel measure carried by this orbit is inner regular. The section
+lifts the measure to the Polish group. The continuous orbit map transfers
+compact approximation on sets of finite measure back to the original space.
+Sigma-finiteness then gives inner regularity on all measurable sets.
 -/
 
 public section
@@ -86,3 +92,26 @@ theorem exists_measurable_orbit_section (y : X) (hc : Continuous (fun g : G ↦ 
     congrArg (ofQuotientStabilizer G y) (hri (q g))
 
 end TauCeti
+
+open MeasureTheory
+
+/-- A σ-finite Borel measure on a Hausdorff space is inner regular if a conull
+orbit of a Polish group has a continuous orbit map. -/
+theorem Continuous.innerRegular_of_measure_compl_orbit_eq_zero {G X : Type*}
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [PolishSpace G]
+    [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
+    [MulAction G X] {x : X} {μ : Measure X} [SigmaFinite μ]
+    (hc : Continuous (fun g : G ↦ g • x)) (ho : μ (orbit G x)ᶜ = 0) :
+    μ.InnerRegular := by
+  let _ := borel G
+  have : BorelSpace G := ⟨rfl⟩
+  obtain ⟨σ, hσ, he⟩ := TauCeti.exists_measurable_orbit_section G x hc
+  have ha : ∀ᵐ y ∂μ, y ∈ orbit G x := mem_ae_iff.mpr ho
+  have heq : ((fun g : G ↦ g • x) ∘ σ) =ᵐ[μ] id :=
+    ha.mono fun y hy ↦ he y hy
+  have hm : (μ.map σ).map (fun g : G ↦ g • x) = μ := by
+    rw [Measure.map_map hc.measurable hσ, Measure.map_congr heq, Measure.map_id]
+  have : μ.InnerRegularCompactLTTop := by
+    rw [← hm]
+    exact Measure.InnerRegularCompactLTTop.map_of_continuous hc
+  infer_instance

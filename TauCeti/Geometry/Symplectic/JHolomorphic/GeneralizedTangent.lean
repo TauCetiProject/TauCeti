@@ -533,7 +533,7 @@ theorem exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow
     rw [inChart_ofComplexManifold (hball hz).1] at h
     exact h
   obtain ⟨z, hz, hzne⟩ := exists_writtenInExtChartAt_ne_of_isPseudoholomorphic
-    (hu.of_le (by simp)) hJu hne isOpen_ball (mem_ball_self hε) hBs
+    (hu.of_le (by simp)) hJu hne (ball_mem_nhds _ hε)
   obtain ⟨k, r, hr, hsub, F, hF, hinj, hJF, hfac⟩ :=
     exists_fderiv_eq_comp_lsmul_sub_pow_of_nonconstant_cauchyRiemann (Ω := B)
       (hcd.mono hball) (isOpen_extChartAt_target (u x₀)) (hmaps.mono hball subset_rfl)

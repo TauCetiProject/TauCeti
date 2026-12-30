@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Sub
+public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Algebra.Order.Group.Bounds
 
 /-!
 # Total variation controls integrals of bounded functions
@@ -134,16 +135,9 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two_of_forall_mem_sub_le [Is
     (hgν : AEStronglyMeasurable g ν) {s : Set α} (hμ : ∀ᵐ x ∂μ, x ∈ s) (hν : ∀ᵐ x ∂ν, x ∈ s)
     {c : ℝ} (hg : ∀ x ∈ s, ∀ y ∈ s, g x - g y ≤ c) :
     |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ c * (tvDist μ ν / 2) := by
-  rcases eq_or_ne μ 0 with rfl | hμ0
-  · obtain rfl : ν = 0 := Measure.measure_univ_eq_zero.1 (h.symm.trans (by simp))
-    simp
-  have : NeZero μ := ⟨hμ0⟩
-  obtain ⟨x₀, hx₀⟩ := hμ.exists
-  have hmem (x : α) (hx : x ∈ s) : g x ∈ Icc (sInf (g '' s)) (sInf (g '' s) + c) := by
-    refine ⟨csInf_le ⟨g x₀ - c, forall_mem_image.2 fun y hy ↦ ?_⟩ (mem_image_of_mem g hx), ?_⟩
-    · linarith [hg x₀ hx₀ y hy]
-    · linarith [le_csInf ⟨_, mem_image_of_mem g hx₀⟩ (a := g x - c)
-        (forall_mem_image.2 fun y hy ↦ by linarith [hg x hx y hy])]
+  have hmem (x : α) (hx : x ∈ s) : g x ∈ Icc (⨅ y : s, g y) ((⨅ y : s, g y) + c) :=
+    TauCeti.mem_Icc_iInf_of_forall_le_add (f := fun y : s ↦ g y)
+      (fun x y ↦ sub_le_iff_le_add'.1 (hg x x.prop y y.prop)) ⟨x, hx⟩
   simpa only [add_sub_cancel_left] using
     abs_integral_sub_integral_le_mul_tvDist_div_two h hgμ hgν (hμ.mono hmem) (hν.mono hmem)
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.PointProcess.Poisson.Count
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.PointProcess.Poisson.Construction
 import TauCeti.Probability.RandomMeasure.Cumulative
@@ -105,8 +106,7 @@ theorem isPoissonRandomMeasure_of_count_increments
     hcount'.mono fun _ hω ↦ funext fun t ↦ (hω t).symm
   have heqQ : (fun μ t ↦ (C t μ : ℝ≥0∞)) =ᵐ[Q] (fun μ t ↦ μ (Iic t)) :=
     hCcount.mono fun _ hμ ↦ funext fun t ↦ (hμ t).symm
-  have hcum' := (IdentDistrib.of_ae_eq hcum.aemeasurable_fst heqM).symm.trans
-    (hcum.trans (IdentDistrib.of_ae_eq hcum.aemeasurable_snd heqQ))
+  have hcum' := hcum.congr heqM heqQ
   exact hQ.of_identDistrib hM
     ((identDistrib_measure_iff_Iic hM.aemeasurable measurable_id.aemeasurable
       hfinite hQfinite).mpr hcum').symm

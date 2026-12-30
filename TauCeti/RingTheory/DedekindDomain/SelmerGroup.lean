@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
 public import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 public import TauCeti.RingTheory.DedekindDomain.ValuationOfNeZero
+public import TauCeti.RingTheory.Valuation.Discrete.Order
 
 import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 
@@ -31,6 +32,8 @@ to that criterion, and transports the valuation mod `n` along ring isomorphisms.
   a unit is the `n`-th power of that of another unit, then `n` divides its `v`-adic order.
 * `IsDedekindDomain.HeightOneSpectrum.finite_setOfPred_valuation_ne_one`: a nonzero element has
   trivial valuation at all but finitely many primes.
+* `IsDedekindDomain.HeightOneSpectrum.finite_setOf_ord_valuation_ne_zero`: every element has order
+  zero at all but finitely many primes.
 
 Michael Stoll's elliptic-curves formalisation
 (`github.com/MichaelStollBayreuth/EllipticCurves`, at commit `66889eada51a`, Apache 2.0, by
@@ -74,6 +77,15 @@ theorem finite_setOfPred_valuation_ne_one {x : K} (hx : x ≠ 0) :
       one_lt_inv₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hx))]
     exact h
   · exact .inl h
+
+/-- An element of the fraction field of a Dedekind domain has nonzero order at only finitely many
+primes. -/
+theorem finite_setOf_ord_valuation_ne_zero (x : K) :
+    {v : HeightOneSpectrum R | (v.valuation K).ord x ≠ 0}.Finite := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · exact (finite_setOfPred_valuation_ne_one hx).subset fun v hv h ↦ hv <| by
+      rw [Valuation.ord_def, h, WithZero.log_one, neg_zero]
 
 section RingEquivTransport
 

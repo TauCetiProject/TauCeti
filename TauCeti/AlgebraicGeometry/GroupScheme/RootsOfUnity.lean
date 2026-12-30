@@ -29,7 +29,8 @@ of `μ_{N,S}` have a base change to sections of `μ_{N,S'}`
 
 Over every base, the points of `μ_N` are killed by `N` (`TauCeti.GroupScheme.mu_pow_eq_one`), so
 are the homomorphisms out of `μ_N` (`TauCeti.GroupScheme.mu_hom_pow_eq_one`), and the power map
-`[a]` carries a point `x` to `x ^ a` (`TauCeti.GroupScheme.comp_muPow`).
+`[a]` carries a point `x` to `x ^ a` (`TauCeti.GroupScheme.comp_muPow`,
+`TauCeti.GroupScheme.comp_muPow_of_intCast_eq`).
 
 ## Main declarations
 
@@ -196,6 +197,13 @@ theorem comp_muPow {T : Over S} (x : T ⟶ (mu S N).X) (a : ZMod N) :
         AddMonoidHom.id_apply, ULift.smul_down]
       rw [nsmul_eq_mul, ZMod.natCast_zmod_val]
   rw [muPow_def, h, comp_diagonalizableMap_nsmul_id]
+
+/-- The power map `[a]` of `μ_N` carries a point `x` to `x ^ n` for every integer `n` in the
+class `a`. -/
+theorem comp_muPow_of_intCast_eq {T : Over S} (x : T ⟶ (mu S N).X) {a : ZMod N} {n : ℤ}
+    (hn : (n : ZMod N) = a) : x ≫ (muPow S N a).hom.hom = x ^ n := by
+  rw [comp_muPow, ← hn, ← zpow_natCast, ← ZMod.cast_eq_val, ZMod.coe_intCast,
+    zpow_eq_zpow_emod' n (mu_pow_eq_one x)]
 
 /-! ### Base change of sections -/
 

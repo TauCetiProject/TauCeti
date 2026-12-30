@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.KrullDimension.Basic
+import Mathlib.Topology.LocalAtTarget
 
 /-!
 # Local Krull dimension of topological spaces
@@ -84,6 +85,15 @@ theorem iSup_topologicalKrullDimAt (X : Type*) [TopologicalSpace X] :
   exact (q.map _ (IrreducibleCloseds.orderIsoOfIsOpenEmbedding f
     U.property.1.isOpenEmbedding_subtypeVal).symm.strictMono).length_le_krullDim
 
+/-- An inducing map cannot decrease local dimension at the image point. -/
+theorem _root_.Topology.IsInducing.topologicalKrullDimAt_le {f : X → Y}
+    (hf : IsInducing f) (x : X) :
+    topologicalKrullDimAt X x ≤ topologicalKrullDimAt Y (f x) := by
+  rw [topologicalKrullDimAt_eq_iInf (f x)]
+  refine le_iInf fun V ↦ (topologicalKrullDimAt_le_of_isOpen
+    (V.property.1.preimage hf.continuous) (Set.mem_preimage.mpr V.property.2)).trans ?_
+  exact (hf.restrictPreimage V.val).topologicalKrullDim_le
+
 end TauCeti
 
 namespace Topology.IsOpenEmbedding
@@ -95,19 +105,12 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 /-- An open embedding preserves local Krull dimension. -/
 theorem topologicalKrullDimAt_eq {f : X → Y} (hf : IsOpenEmbedding f) (x : X) :
     topologicalKrullDimAt X x = topologicalKrullDimAt Y (f x) := by
-  apply le_antisymm
-  · refine le_iInf fun V ↦ ?_
-    let U : {U : Set X // IsOpen U ∧ x ∈ U} :=
-      ⟨f ⁻¹' V.val, V.property.1.preimage hf.continuous, V.property.2⟩
-    have hdim : topologicalKrullDim U.val ≤ topologicalKrullDim V.val :=
-      ((hf.isEmbedding.comp IsEmbedding.subtypeVal).codRestrict V.val fun z ↦
-        z.property).isInducing.topologicalKrullDim_le
-    exact (iInf_le _ U).trans hdim
-  · refine le_iInf fun U ↦ ?_
-    let V : {V : Set Y // IsOpen V ∧ f x ∈ V} :=
-      ⟨f '' U.val, hf.isOpenMap U.val U.property.1, mem_image_of_mem f U.property.2⟩
-    refine (iInf_le _ V).trans_eq ?_
-    exact (hf.isEmbedding.homeomorphImage U.val).symm.isHomeomorph.topologicalKrullDim_eq
+  refine le_antisymm (hf.isEmbedding.isInducing.topologicalKrullDimAt_le x) ?_
+  refine le_iInf fun U ↦ ?_
+  let V : {V : Set Y // IsOpen V ∧ f x ∈ V} :=
+    ⟨f '' U.val, hf.isOpenMap U.val U.property.1, mem_image_of_mem f U.property.2⟩
+  refine (iInf_le _ V).trans_eq ?_
+  exact (hf.isEmbedding.homeomorphImage U.val).symm.isHomeomorph.topologicalKrullDim_eq
 
 end Topology.IsOpenEmbedding
 

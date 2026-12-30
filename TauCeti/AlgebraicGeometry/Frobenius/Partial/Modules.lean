@@ -261,27 +261,30 @@ private theorem isLocallyFinite_sectionsEnd [IsProper (X ↘ Spec (.of K))]
   have := moduleFinite_hom_of_isProper Ω ((pullback g).obj J) M
   -- Evaluation of morphisms `g^* J ⟶ M` at the pullback of a section of `J`.
   let ev : ((pullback g).obj J ⟶ M) →ₗ[Ω] Γ(M, g ⁻¹ᵁ U) :=
-    { toFun β := β.app (g ⁻¹ᵁ U) (g.pullbackSections J U (t ()))
-      map_add' β β' := by rw [Hom.add_app, AddCommGrpCat.hom_add_apply]
+    { __ := evalAtSectionAddHom _ (g ⁻¹ᵁ U) (g.pullbackSections J U (t ()))
       map_smul' c β := by
+        simp only [ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe, evalAtSectionAddHom_apply]
         rw [smul_eq_comp_globalSectionsSmul, Hom.comp_app, ConcreteCategory.comp_apply,
           globalSectionsSmul_app_apply]
         -- By the definition of `sectionsBaseModule`, `c` acts on sections of `M` as the function
         -- `(P.baseRingToStructurePresheaf Ω).app _ c`.
         exact congrArg (· • _) (ConcreteCategory.congr_hom
           (baseRingToStructurePresheaf_app Ω P (op (g ⁻¹ᵁ U))) c).symm }
+  have hev β : ev β = β.app (g ⁻¹ᵁ U) (g.pullbackSections J U (t ())) :=
+    evalAtSectionAddHom_apply ..
   refine ⟨LinearMap.range ev, Module.Finite.iff_fg.mp inferInstance, ?_,
     ((pullbackPushforwardAdjunction g).homEquiv J M).symm j, ?_⟩
   · rintro _ ⟨β, rfl⟩
     have e : g ⁻¹ᵁ U ≤ partialFrobenius H ha ⁻¹ᵁ g ⁻¹ᵁ U := by
       rw [← Hom.comp_preimage, partialFrobenius_fst]
-    exact ⟨(pullbackCompIsoOfEq hφ).inv.app J ≫ (pullback _).map β ≫ ψ,
+    rw [hev]
+    exact ⟨(pullbackCompIsoOfEq hφ).inv.app J ≫ (pullback _).map β ≫ ψ, (hev _).trans <|
       (pullbackCompIsoOfEq_inv_app_comp_map_comp_app_pullbackSections hφ ψ β U e (t ())).trans
         (pushforwardEnd_app_apply hφ ψ U e _).symm⟩
   · have h := pullbackPushforwardAdjunction_homEquiv_app_apply g
       (((pullbackPushforwardAdjunction g).homEquiv J M).symm j) U (t ())
     rw [Equiv.apply_symm_apply] at h
-    exact h.symm.trans (ht ())
+    exact (hev _).trans (h.symm.trans (ht ()))
 
 omit [IsSepClosed Ω] in
 /-- If `ψ` is an isomorphism, the Frobenius endomorphism of the sections of `M` over `g⁻¹ U`

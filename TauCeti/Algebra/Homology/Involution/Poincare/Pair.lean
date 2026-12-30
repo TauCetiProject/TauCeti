@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.Involution.Poincare.Basic
 public import TauCeti.Algebra.Homology.Involution.RelativeDuality
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
+import TauCeti.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import TauCeti.Algebra.Homology.ModuleCat.Biprod
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
 import TauCeti.CategoryTheory.Preadditive.Comma
@@ -55,6 +56,8 @@ nonsingular pairing of `Q` with `DC'`
 
 * `TauCeti.ModuleWithInvolution.isRelativePoincare_iff_of_splitting`: the relative Poincaré
   condition for the inclusion of a direct summand.
+* `TauCeti.ModuleWithInvolution.isRelativePoincare_homologyMap_iff`: homotopy invariance of the
+  relative Poincaré condition.
 * `TauCeti.ModuleWithInvolution.isRelativePoincare_relativeOrthogonalSum_iff`: an orthogonal sum
   satisfies the relative Poincaré condition if and only if both summands do.
 * `TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg`:
@@ -62,6 +65,8 @@ nonsingular pairing of `Q` with `DC'`
   to the other are cobordant.
 * `TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_orthogonalSum_neg_self`:
   `X ⊕ (-X)` is a boundary.
+* `TauCeti.ModuleWithInvolution.SymmetricPoincarePair.exists_boundary_eq_of_quasiIso`: a Poincaré
+  complex related to a boundary by such a quasi-isomorphism is a boundary.
 
 ## References
 
@@ -143,6 +148,34 @@ theorem isRelativePoincare_iff_of_splitting {Q : ChainComplex (ModuleCat.{v} R) 
   rw [isRelativePoincare_iff, ← isNonsingularPairing_homologyMap_iff e (.refl K'),
     HomotopyEquiv.refl_hom, h₁, h₂, homologyMap_comp, homologyMap_comp, AddCommGrpCat.comp_apply,
     AddCommGrpCat.comp_apply, homologyMap_inr_relativeDualityClass]
+
+section HomotopyInvariance
+
+variable {C C' B B' : ChainComplex (ModuleCat.{v} R) ℤ} {f : C ⟶ C'} {f₁ : B ⟶ B'}
+
+/-- **Homotopy invariance** of the relative Poincaré condition under maps of pairs whose components
+are homotopy equivalences. -/
+theorem isRelativePoincare_homologyMap_iff (α : Arrow.mk f ⟶ Arrow.mk f₁)
+    (hl : homotopyEquivalences _ _ α.left) (hr : homotopyEquivalences _ _ α.right)
+    (hmn : (down ℤ).Rel m n)
+    (η : (J.relativeSymmetricPairingComplex (J.formDualComplexMap f)).homology m) :
+    IsRelativePoincare (J.formDualComplexMap f₁) hmn
+        ((homologyMap (J.relativeSymmetricPairingComplexMap α) m).hom η) ↔
+      IsRelativePoincare (J.formDualComplexMap f) hmn η := by
+  have hD {K L : ChainComplex (ModuleCat.{v} R) ℤ} {φ : K ⟶ L} (h : homotopyEquivalences _ _ φ) :
+      homotopyEquivalences _ _ (J.formDualComplexMap φ) := by
+    obtain ⟨e, rfl⟩ := h
+    exact ⟨e.formDualComplex J, by simp⟩
+  obtain ⟨e₂, he₂⟩ := hD hr
+  obtain ⟨e₁, he₁⟩ := homotopyCofiber.homotopyEquivalences_mapArrowHom
+    (J.formDualComplexMap f₁) (J.formDualComplexMap f)
+    (J.formDualArrowFunctor.map α.op) (hD hr) (hD hl)
+  rw [isRelativePoincare_iff, relativeDualityClass_homologyMap, isRelativePoincare_iff,
+    ← isNonsingularPairing_homologyMap_iff e₁ e₂, he₁, he₂]
+  -- The functor `formDualArrowFunctor` sends `f` to `Df` by definition.
+  exact Iff.rfl
+
+end HomotopyInvariance
 
 section Sum
 
@@ -329,14 +362,64 @@ theorem orthogonalSum_form :
     (P.orthogonalSum Q).form = relativeOrthogonalSum P.form Q.form :=
   rfl
 
+/-- **Changing a Poincaré pair by quasi-isomorphisms.** Let `f : C ⟶ C'` be the chain map of a
+Poincaré pair, `Y` a Poincaré complex and `D` a bounded below complex of projective
+modules. Let `φ : Y ⟶ C` and `e : D ⟶ C'` be quasi-isomorphisms and `g : Y ⟶ D` a chain map with
+`g ≫ e = φ ≫ f`, such that `φ` carries the symmetric structure of `Y` to that of `C`. Then there is
+a relative symmetric structure on `g` which satisfies the relative Poincaré condition and whose
+boundary is the symmetric structure of `Y`. -/
+theorem exists_isRelativePoincare_of_quasiIso (P : J.SymmetricPoincarePair n)
+    {Y : J.SymmetricPoincareComplex n} {D : ChainComplex (ModuleCat.{v} R) ℤ}
+    {b : ℤ} (hD : ∀ i < b, IsZero (D.X i)) [∀ i, Module.Projective R (D.X i)]
+    (φ : Y.complex ⟶ P.boundary.complex) [QuasiIso φ]
+    (hφ : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom Y.form =
+      P.boundary.form)
+    (g : Y.complex ⟶ D) (e : D ⟶ P.complex) [QuasiIso e] (w : g ≫ e = φ ≫ P.hom) :
+    ∃ η : (J.relativeSymmetricPairingComplex (J.formDualComplexMap g)).homology ((n : ℤ) + 1),
+      (homotopyCofiber.homologyδ (J.symmetricPairingComplexMap (J.formDualComplexMap g))
+        (fun j ↦ ⟨j + 1, rfl⟩) ((n : ℤ) + 1) n rfl).hom η = Y.form ∧
+      IsRelativePoincare (J.formDualComplexMap g) rfl η := by
+  -- All complexes are bounded below and projective, so `φ` and `e` are homotopy equivalences.
+  have h₁ := (ChainComplex.quasiIso_iff_homotopyEquivalences_of_projective
+    (fun i hi ↦ Y.isZero_X i (.inl hi)) (fun i hi ↦ P.boundary.isZero_X i (.inl hi)) φ).1 ‹_›
+  have h₂ := (ChainComplex.quasiIso_iff_homotopyEquivalences_of_projective
+    hD (fun i hi ↦ P.isZero_X i (.inl hi)) e).1 ‹_›
+  let α : Arrow.mk g ⟶ Arrow.mk P.hom := Arrow.homMk φ e w.symm
+  have := J.quasiIso_relativeSymmetricPairingComplexMap α h₁ h₂
+  obtain ⟨η, hη⟩ := (ConcreteCategory.bijective_of_isIso
+    (homologyMap (J.relativeSymmetricPairingComplexMap α) ((n : ℤ) + 1))).2 P.form
+  refine ⟨η, ?_, ?_⟩
+  · have : QuasiIso (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) := by
+      obtain ⟨E, rfl⟩ := h₁
+      exact J.quasiIso_symmetricPairingComplexMap_formDualComplexMap E
+    apply (ConcreteCategory.bijective_of_isIso
+      (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) (n : ℤ))).1
+    have h := congr(($(J.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ α
+      (m := (n : ℤ) + 1) (l := n) rfl)).hom η)
+    rw [AddCommGrpCat.comp_apply, AddCommGrpCat.comp_apply] at h
+    exact h.symm.trans ((congrArg _ hη).trans (P.homologyδ_form.trans hφ.symm))
+  · rw [← isRelativePoincare_homologyMap_iff α h₁ h₂]
+    exact hη ▸ P.isRelativePoincare
+
+/-- If a quasi-isomorphism carries the symmetric structure of `Y` to that of the boundary of a
+Poincaré pair `C ⟶ C'`, then `Y` is the boundary of a Poincaré pair `Y ⟶ C'`. -/
+theorem exists_boundary_eq_of_quasiIso (P : J.SymmetricPoincarePair n)
+    {Y : J.SymmetricPoincareComplex n} (φ : Y.complex ⟶ P.boundary.complex) [QuasiIso φ]
+    (hφ : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom Y.form =
+      P.boundary.form) :
+    ∃ P' : J.SymmetricPoincarePair n, P'.boundary = Y ∧ P'.complex = P.complex := by
+  obtain ⟨η, hη, hη'⟩ := P.exists_isRelativePoincare_of_quasiIso
+    (fun i hi ↦ P.isZero_X i (.inl hi)) φ hφ (φ ≫ P.hom) (𝟙 _) (Category.comp_id _)
+  exact ⟨⟨Y, P.complex, P.isZero_X, P.finite, P.projective, φ ≫ P.hom, η, hη, hη'⟩, rfl, rfl⟩
+
 /-- If a homotopy equivalence `e : C ⟶ C'` carries the symmetric structure of `(C, q)` to the
-negative of that of `(C', q')`, then `(C, q) ⊕ (C', q')` is the boundary of a Poincaré pair. The
-proof uses the chain map `(e, 𝟙) : C ⊞ C' ⟶ C'`. -/
+negative of that of `(C', q')`, then `(C, q) ⊕ (C', q')` is the boundary of a Poincaré pair with
+target `C'`. The proof uses the chain map `(e, 𝟙) : C ⊞ C' ⟶ C'`. -/
 private lemma exists_boundary_eq_orthogonalSum {X Y : J.SymmetricPoincareComplex n}
     (e : HomotopyEquiv X.complex Y.complex)
     (he : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap e.hom)) n).hom X.form =
       -Y.form) :
-    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum Y := by
+    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum Y ∧ P.complex = Y.complex := by
   let f : X.complex ⊞ Y.complex ⟶ Y.complex := biprod.desc e.hom (𝟙 _)
   let b := J.formDualComplexBicone (BinaryBiproduct.bicone X.complex Y.complex)
   have hf₁ : J.formDualComplexMap f ≫ J.formDualComplexMap biprod.inl =
@@ -349,7 +432,7 @@ private lemma exists_boundary_eq_orthogonalSum {X Y : J.SymmetricPoincareComplex
       rw [hf₁, hf₂, he, symmetricPairingComplexMap_id, homologyMap_id]
       exact neg_add_cancel Y.form
   refine ⟨⟨X.orthogonalSum Y, Y.complex, fun i hi ↦ Y.isZero_X i (by omega), Y.finite,
-    Y.projective, f, η, hη, ?_⟩, rfl⟩
+    Y.projective, f, η, hη, ?_⟩, rfl, rfl⟩
   -- The dual of `f` is the inclusion of a direct summand, with complement `DC`.
   have hs₁ : J.formDualComplexMap (biprod.fst : X.complex ⊞ Y.complex ⟶ _) ≫
       J.formDualComplexMap biprod.inl = 𝟙 _ := by simp [← formDualComplexMap_comp]
@@ -373,12 +456,13 @@ private lemma exists_boundary_eq_orthogonalSum {X Y : J.SymmetricPoincareComplex
 
 /-- **Quasi-isomorphisms preserving the symmetric structures give cobordisms.** If a
 quasi-isomorphism `φ : C ⟶ C'` carries the symmetric structure of `(C, q)` to that of `(C', q')`,
-then `(C, q) ⊕ (C', -q')` is the boundary of a Poincaré pair. -/
+then `(C, q) ⊕ (C', -q')` is the boundary of a Poincaré pair with target `C'`. -/
 theorem exists_boundary_eq_orthogonalSum_neg {X Y : J.SymmetricPoincareComplex n}
     (φ : X.complex ⟶ Y.complex) [QuasiIso φ]
     (hφ : (homologyMap (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) n).hom X.form =
       Y.form) :
-    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-Y) := by
+    ∃ P : J.SymmetricPoincarePair n,
+      P.boundary = X.orthogonalSum (-Y) ∧ P.complex = Y.complex := by
   -- Both complexes are bounded below and projective, so `φ` is a homotopy equivalence.
   obtain ⟨e, rfl⟩ := (ChainComplex.quasiIso_iff_homotopyEquivalences_of_projective
     (fun i hi ↦ X.isZero_X i (.inl hi)) (fun i hi ↦ Y.isZero_X i (.inl hi)) φ).1 ‹_›
@@ -387,9 +471,10 @@ theorem exists_boundary_eq_orthogonalSum_neg {X Y : J.SymmetricPoincareComplex n
     rw [SymmetricPoincareComplex.neg_form, neg_neg]; exact hφ)
 
 /-- For every symmetric Poincaré complex `X`, the orthogonal sum `X ⊕ (-X)` is the boundary of a
-Poincaré pair. -/
+Poincaré pair whose target is the underlying complex of `X`. -/
 theorem exists_boundary_eq_orthogonalSum_neg_self (X : J.SymmetricPoincareComplex n) :
-    ∃ P : J.SymmetricPoincarePair n, P.boundary = X.orthogonalSum (-X) :=
+    ∃ P : J.SymmetricPoincarePair n,
+      P.boundary = X.orthogonalSum (-X) ∧ P.complex = X.complex :=
   exists_boundary_eq_orthogonalSum_neg (𝟙 X.complex) (by simp)
 
 end SymmetricPoincarePair

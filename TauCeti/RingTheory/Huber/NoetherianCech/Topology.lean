@@ -104,6 +104,11 @@ theorem mul_mem_numerators {p : ℕ} {t : B} (ht : t ∈ numerators f p) (a : ι
   apply (mem_numerators f).mpr
   exact ⟨Fin.snoc j a, by simp [Fin.prod_univ_castSucc]⟩
 
+/-- A finite cover gives a finite numerator set in each degree. -/
+theorem finite_numerators [Finite ι] (p : ℕ) : (numerators f p).Finite :=
+  (Set.finite_range fun j : Fin (p + 1) → ι ↦ ∏ k, f (j k)).subset fun _ h ↦
+    (mem_numerators f).mp h
+
 variable [TopologicalSpace B] [IsTopologicalRing B] (P : PairOfDefinition B)
 
 /-- **The denominator-power hypothesis holds on every face.** If the `f i` generate the unit
@@ -114,6 +119,14 @@ theorem hasDenominatorPower (hf : Ideal.span (Set.range f) = ⊤) (p : ℕ) (S :
       (Localization.Away (∏ i ∈ S, f i)) :=
   P.hasDenominatorPower_of_isOpen_span _ _ _ <| by
     rw [span_numerators_eq_top f hf p]; exact isOpen_univ
+
+/-- The denominator condition for the finite presentation of a face. -/
+theorem hasDenominatorPower_toFinset [Finite ι] (hf : Ideal.span (Set.range f) = ⊤)
+    (p : ℕ) (S : Finset ι) :
+    P.HasDenominatorPower (finite_numerators f p).toFinset (∏ i ∈ S, f i)
+      (Localization.Away (∏ i ∈ S, f i)) := by
+  rw [Set.Finite.coe_toFinset]
+  exact hasDenominatorPower f P hf p S
 
 /-! ### The topology of a face -/
 
@@ -239,6 +252,44 @@ theorem isTopologicalAddGroup_faceModuleTopology (hf : Ideal.span (Set.range f) 
   haveI := isModuleTopology_faceModuleTopology f P M hf p S
   IsModuleTopology.isTopologicalAddGroup (Localization.Away (∏ i ∈ S, f i)) _
 
+section
+
+variable (hf : Ideal.span (Set.range f) = ⊤) (p : ℕ) (S : Finset ι)
+
+/-- The additive uniformity of the localized module on a face. -/
+@[instance_reducible]
+noncomputable def faceModuleUniformSpace :
+    UniformSpace (LocalizedModule (.powers (∏ i ∈ S, f i)) M) :=
+  @IsTopologicalAddGroup.rightUniformSpace _ _ (faceModuleTopology f P M hf p S)
+    (isTopologicalAddGroup_faceModuleTopology f P M hf p S)
+
+/-- The face uniformity induces the natural module topology. -/
+@[simp]
+theorem faceModuleUniformSpace_toTopologicalSpace :
+    (faceModuleUniformSpace f P M hf p S).toTopologicalSpace = faceModuleTopology f P M hf p S :=
+  (rfl)
+
+/-- The localized module is a uniform additive group for its face uniformity. -/
+instance isUniformAddGroup_faceModuleUniformSpace :
+    @IsUniformAddGroup _ (faceModuleUniformSpace f P M hf p S) _ :=
+  @isUniformAddGroup_of_addCommGroup _ _ (faceModuleTopology f P M hf p S)
+    (isTopologicalAddGroup_faceModuleTopology f P M hf p S)
+
+/-- For a finite cover, the face uniformity induces the module topology over the
+localization presented by the finite set of numerators. -/
+theorem isModuleTopology_faceModuleUniformSpace [Finite ι] :
+    letI := P.locTopology _ _ _ (hasDenominatorPower_toFinset f P hf p S)
+    letI := faceModuleUniformSpace f P M hf p S
+    IsModuleTopology (Localization.Away (∏ i ∈ S, f i))
+      (LocalizedModule (.powers (∏ i ∈ S, f i)) M) := by
+  rw [faceModuleUniformSpace_toTopologicalSpace,
+    P.locTopology_congr _ _ _ _ _ (hasDenominatorPower f P hf p S)
+      (hasDenominatorPower_toFinset f P hf p S) (by simp),
+    ← faceTopology_eq_locTopology f P hf p S]
+  exact isModuleTopology_faceModuleTopology f P M hf p S
+
+end
+
 /-- The natural topology on a localized module makes its action by the original coefficient
 ring continuous. -/
 theorem continuousSMul_faceModuleTopology (hf : Ideal.span (Set.range f) = ⊤) (p : ℕ)
@@ -299,6 +350,21 @@ instance isUniformAddGroup_termUniformSpace (hf : Ideal.span (Set.range f) = ⊤
     @IsUniformAddGroup _ (termUniformSpace f P M hf p) _ :=
   @isUniformAddGroup_of_addCommGroup _ _ (termTopology f P M hf p)
     (isTopologicalAddGroup_termTopology f P M hf p)
+
+/-- The additive uniformity of a Čech term is the product of the face uniformities. -/
+theorem termUniformSpace_eq_pi (hf : Ideal.span (Set.range f) = ⊤) (p : ℕ) :
+    termUniformSpace f P M hf p =
+      @Pi.uniformSpace {S : Finset ι // S.card = p + 1}
+        (fun S ↦ LocalizedModule (.powers (∏ i ∈ S.val, f i)) M)
+        fun S ↦ faceModuleUniformSpace f P M hf p S.val := by
+  let G := fun S : {S : Finset ι // S.card = p + 1} ↦
+    LocalizedModule (.powers (∏ i ∈ S.val, f i)) M
+  let _ : ∀ S, UniformSpace (G S) := fun S ↦ faceModuleUniformSpace f P M hf p S.val
+  have : ∀ S, IsUniformAddGroup (G S) := fun S ↦
+    isUniformAddGroup_faceModuleUniformSpace f P M hf p S.val
+  refine IsUniformAddGroup.ext (isUniformAddGroup_termUniformSpace f P M hf p)
+    (inferInstanceAs (IsUniformAddGroup (∀ S, G S))) ?_
+  rw [termUniformSpace_toTopologicalSpace, termTopology_eq_pi]
 
 /-! ### Huber's filtration -/
 

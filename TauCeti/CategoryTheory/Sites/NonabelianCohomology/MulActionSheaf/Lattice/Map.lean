@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subobject.MonoOver
+import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Sites.Limits
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.MulActionSheaf.Lattice.Quotient
@@ -192,6 +193,23 @@ lemma latticeMapIso_hom (κ : K ≅ K') (u : X.sheaf ≅ Y.sheaf)
     (latticeMapIso κ u hu).hom = latticeMap κ.hom u.hom hu :=
   (rfl)
 
+/-- A section `p` of `X` belongs to a lattice `L` if and only if `u p` belongs to the image of `L`
+under `latticeMapIso κ u hu`. -/
+lemma mem_latticeMapIso_hom_hom_app_carrier_iff (κ : K ≅ K') (u : X.sheaf ≅ Y.sheaf)
+    (hu : ∀ (U : Cᵒᵖ) (k : K.obj.obj U) (p : X.sheaf.obj.obj U),
+      u.hom.hom.app U (i.hom.app U k • p) =
+        i'.hom.app U (κ.hom.hom.app U k) • u.hom.hom.app U p)
+    {U V : C} (L : Lattice i X U) {f : V ⟶ U} {p : X.sheaf.obj.obj (op V)} :
+    u.hom.hom.app (op V) p ∈ Lattice.carrier ((latticeMapIso κ u hu).hom.hom.app (op U) L) f ↔
+      p ∈ L.carrier f := by
+  refine ⟨fun h ↦ ?_, mem_latticeMap_hom_app_carrier κ.hom u.hom hu L⟩
+  have hinj : Function.Injective ((latticeMapIso κ u hu).hom.hom.app (op V)) :=
+    injective_app_of_mono (latticeMapIso κ u hu).hom (op V)
+  exact Lattice.ofSection_eq_restrict_iff.1 <| hinj <|
+    (latticeMap_hom_app_ofSection κ.hom u.hom hu p).trans <|
+      (Lattice.ofSection_eq_restrict_iff.2 h).trans <|
+        ((latticeSheaf_hom_app_restrict _ f L).trans (latticeSheaf_obj_map_apply i' Y f.op _)).symm
+
 /-- The projections to the sheaves of lattices intertwine `u.inv` and the inverse of
 `latticeMapIso κ u hu`. -/
 @[reassoc (attr := simp)]
@@ -322,6 +340,11 @@ variable (i) in
 def latticeSheafMap (a : X ⟶ Y) : latticeSheaf i X ⟶ latticeSheaf i Y :=
   latticeMap (𝟙 K) a.hom fun U _ p ↦ a.map_smul U _ p
 
+/-- The morphism `latticeSheafMap i a` is the case `κ = 𝟙 K` of `latticeMap`. -/
+lemma latticeSheafMap_eq_latticeMap (a : X ⟶ Y) :
+    latticeSheafMap.{w} i a = latticeMap.{w} (𝟙 K) a.hom fun U _ p ↦ a.map_smul U _ p :=
+  (rfl)
+
 /-- The projections to the sheaves of lattices are natural in the sheaf with an action of `G`. -/
 @[reassoc (attr := simp)]
 lemma toLatticeSheaf_latticeSheafMap (a : X ⟶ Y) :
@@ -367,6 +390,12 @@ lemma latticeSheafMap_comp_latticeTranslationIso_hom (a : X ⟶ Y) {i₁ : K' �
 
 end LatticeSheafMap
 
+/-- A morphism `κ : K ⟶ K'` over `G` does not change the image in `G` of a section of `K`. -/
+lemma monoOver_arrow_hom_app_hom_left {G : Sheaf J GrpCat.{w}} {K K' : MonoOver G} (κ : K ⟶ K')
+    (U : Cᵒᵖ) (k : K.obj.left.obj.obj U) :
+    K'.arrow.hom.app U (κ.hom.left.hom.app U k) = K.arrow.hom.app U k := by
+  rw [← comp_hom_app_apply, MonoOver.w]
+
 omit [∀ U, IsCancelSMul (G.obj.obj U) (X.sheaf.obj.obj U)] in
 /-- For `κ : K ⟶ K'` over `G`, the identity of `X` is equivariant along `κ`. -/
 lemma id_hom_app_monoOver_smul {K K' : MonoOver G} (κ : K ⟶ K') (U : Cᵒᵖ)
@@ -374,7 +403,7 @@ lemma id_hom_app_monoOver_smul {K K' : MonoOver G} (κ : K ⟶ K') (U : Cᵒᵖ)
     (𝟙 X.sheaf : X.sheaf ⟶ X.sheaf).hom.app U (K.arrow.hom.app U k • p) =
       K'.arrow.hom.app U (κ.hom.left.hom.app U k) •
         (𝟙 X.sheaf : X.sheaf ⟶ X.sheaf).hom.app U p := by
-  rw [← comp_hom_app_apply, MonoOver.w]
+  rw [monoOver_arrow_hom_app_hom_left]
   simp
 
 variable (X) in

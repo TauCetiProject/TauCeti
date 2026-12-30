@@ -29,6 +29,8 @@ neighbourhood inside any given identity neighbourhood.
 
 ## Main results
 
+* `TauCeti.interior_inv`, with its additive form `TauCeti.interior_neg`: the interior commutes
+  with pointwise inversion. Mathlib has the analogue for the closure, `inv_closure`.
 * `TauCeti.closure_div_closure_subset`, with its additive form
   `TauCeti.closure_sub_closure_subset`.
 * `IsClosed.div_mem_of_mem_closure`, with its additive form `IsClosed.sub_mem_of_mem_closure`: if
@@ -56,6 +58,13 @@ open Set Pointwise
 open scoped Topology
 
 namespace TauCeti
+
+/-- The interior of the pointwise inverse of a set is the inverse of its interior. -/
+@[to_additive /-- The interior of the pointwise negation of a set is the negation of its
+interior. -/]
+theorem interior_inv {G : Type*} [TopologicalSpace G] [InvolutiveInv G] [ContinuousInv G]
+    (s : Set G) : interior s⁻¹ = (interior s)⁻¹ :=
+  ((Homeomorph.inv G).preimage_interior s).symm
 
 section Div
 

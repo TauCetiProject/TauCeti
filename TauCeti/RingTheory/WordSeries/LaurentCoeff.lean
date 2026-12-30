@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.HahnSeries.Summable
 public import TauCeti.Algebra.FreeMonoid.ToFreeGroup
 public import TauCeti.RingTheory.WordSeries.Polynomial
+import TauCeti.Data.Finsupp.Fiber
 import TauCeti.RingTheory.HahnSeries.Summable
 
 /-!
@@ -36,6 +37,7 @@ to `u` form a summable family of Hahn series, and that its formal sum is `z`.
   coefficient at `u` is linear in the series.
 * `TauCeti.WordSeries.hasLaurentCoeff_ofFreeAlgebra`: every coefficient of a polynomial is defined.
   It is the coefficient of the image of the polynomial in the group algebra of the free group.
+  `TauCeti.WordSeries.finsum_coeff_ofFreeAlgebra` is the corresponding finite sum.
 * `TauCeti.WordSeries.hasLaurentCoeff_monomial_one_mul_iff`,
   `TauCeti.WordSeries.HasLaurentCoeff.monomial_mul`: multiplying a series on the left by a
   word `v` turns its coefficient at `u` into the coefficient at the value of `v` times `u`.
@@ -50,7 +52,10 @@ to `u` form a summable family of Hahn series, and that its formal sum is `z`.
   `EnumerativeCombinatorics/Definitions.lean`, for one element `u` and with the sum as an argument.
   The statements on polynomials and on multiplication by a word are adapted from
   `isLaurentSpecializable_of_mem_polynomials` and `exists_summableFamily_wordsOver_one_ofWord_mul`
-  in `EnumerativeCombinatorics/NoncommutativeSeries/Diagonal.lean`.
+  in `EnumerativeCombinatorics/NoncommutativeSeries/Diagonal.lean`. The finite sum
+  `TauCeti.WordSeries.finsum_coeff_ofFreeAlgebra` is a step in the proof of
+  `exists_summableFamily_wordsOver_ringInverse_one_sub_X_smul` in
+  `EnumerativeCombinatorics/NoncommutativeSeries/LaurentPolynomialPowers.lean`.
 -/
 
 public section
@@ -158,6 +163,15 @@ theorem HasLaurentCoeff.monomial_mul (h : HasLaurentCoeff f u z) (v : FreeMonoid
     simp
   rw [← hr, smul_mul_assoc]
   exact .smul r (by simpa using h)
+
+/-- The coefficients of a polynomial at the words that reduce to `u` add up to the coefficient at
+`u` of its image in the group algebra of the free group. -/
+theorem finsum_coeff_ofFreeAlgebra (p : FreeAlgebra S (A ⊕ A)) (u : FreeGroup A) :
+    ∑ᶠ w : {w // toFreeGroup w = u}, coeff w.val (ofFreeAlgebra S (A ⊕ A) p) =
+      (MonoidAlgebra.mapDomainAlgHom S S toFreeGroup
+        (FreeAlgebra.equivMonoidAlgebraFreeMonoid p)).coeff u := by
+  rw [finsum_subtype_eq_finsum_cond (f := fun w => coeff w _) (toFreeGroup · = u)]
+  simp [Finsupp.mapDomain_apply_eq_finsum, basisFreeMonoid]
 
 /-- The coefficients of a polynomial in the letters `x_a` and `y_a` are always defined. They are
 those of its image in the group algebra of the free group, where each word is sent to its value. -/

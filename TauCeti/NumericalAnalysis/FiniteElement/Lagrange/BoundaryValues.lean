@@ -30,6 +30,8 @@ frontier is empty.
 * `TauCeti.SimplicialMesh.mem_lagrangeSubmoduleW1p_and_mem_w1p0Submodule_iff`: the zero-boundary
   Lagrange finite element functions in `W^{1,p}` are those whose value is almost everywhere a
   Lagrange function vanishing on the frontier.
+* `TauCeti.SimplicialMesh.finrank_lagrangeSubmoduleW1p0`: at positive degree and finite exponent,
+  the dimension of the zero-boundary space is the number of nodes off the frontier.
 
 ## References
 
@@ -93,5 +95,64 @@ theorem mem_lagrangeSubmoduleW1p_and_mem_w1p0Submodule_iff (hp : p ≠ ∞)
   · rintro ⟨v, hv, h0, hu⟩
     rw [← (M.coe_lagrangeEquivW1p_eq_iff ⟨v, hv⟩ u).2 hu]
     exact ⟨Submodule.coe_mem _, M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp ⟨v, hv⟩ h0⟩
+
+/-- At positive degree and finite exponent, the dimension of the zero-boundary Lagrange
+space is the number of global nodes off the frontier of the mesh region. -/
+theorem finrank_lagrangeSubmoduleW1p0 (hk : 0 < k) (hp : p ≠ ∞) :
+    Module.finrank ℝ (M.lagrangeSubmoduleW1p0 k M.domainOpens p) =
+      Nat.card ↥(M.globalNodes k \ frontier M.domain) := by
+  let L := M.lagrangeSubmoduleW1p k M.domainOpens p
+  let Z := W1p0 volume M.domainOpens p
+  let e := (M.lagrangeEquivW1p k p).symm.trans (M.lagrangeNodesEquiv k hk)
+  let N := {a : M.globalNodes k | a.val ∈ (frontier M.domain)ᶜ}
+  have hmap : (Z.submoduleOf L).map e.toLinearMap = Pi.spanSubset ℝ N := by
+    ext c
+    simp only [Submodule.mem_map_equiv, Submodule.mem_submoduleOf, e,
+      LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm, Z, W1p0,
+      ClosedSubmodule.mem_toSubmodule_iff, M.coe_lagrangeEquivW1p_mem_w1p0Submodule_iff hp]
+    rw [M.eqOn_frontier_iff_eqOn_globalNodes hk (Submodule.coe_mem _) (zero_mem _)]
+    simp only [Pi.mem_spanSubset_iff, N, mem_ofPred_eq, mem_compl_iff, not_not]
+    constructor
+    · intro h a ha
+      rw [← M.lagrangeNodesEquiv_symm_apply k hk c a]
+      exact h ⟨a.property, ha⟩
+    · intro h x hx
+      rw [M.lagrangeNodesEquiv_symm_apply k hk c ⟨x, hx.1⟩]
+      exact h ⟨x, hx.1⟩ hx.2
+  have hZ : M.lagrangeSubmoduleW1p0 k M.domainOpens p = L.submoduleOf Z := by
+    ext u
+    rw [M.mem_lagrangeSubmoduleW1p0_iff, Submodule.mem_submoduleOf]
+  calc
+    _ = Module.finrank ℝ (Z.submoduleOf L) := by
+      rw [hZ, (L.submoduleOfEquivInf Z).finrank_eq, (Z.submoduleOfEquivInf L).finrank_eq, inf_comm]
+    _ = Module.finrank ℝ (Pi.spanSubset ℝ N) := by rw [← hmap, e.finrank_map_eq]
+    _ = N.ncard := Pi.dim_spanSubset
+    _ = _ := by
+      rw [Set.ncard_subtype, ofPred_mem_eq]
+      simp only [Nat.card_coe_set_eq, sdiff_eq, inter_comm]
+
+variable [NeZero d] in
+/-- With at most one simplex, all Lagrange functions of degree at most `d` with
+zero boundary values vanish. Every node of degree `d` lies on a boundary facet. -/
+theorem lagrangeSubmoduleW1p0_eq_bot_of_numCells_le_one (hM : M.numCells ≤ 1)
+    {k : ℕ} (hk : k ≤ d) (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    M.lagrangeSubmoduleW1p0 k M.domainOpens p = ⊥ := by
+  refine eq_bot_iff.mpr fun u hu ↦ ?_
+  have hu' := M.lagrangeSubmoduleW1p0_le_of_lagrangeSpace_le (M.lagrangeSpace_mono hk) hu
+  obtain ⟨f, hf, he⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp
+    (M.mem_lagrangeSubmoduleW1p0_iff.mp hu')
+  have hb := M.eqOn_zero_frontier_of_mem_w1p0Submodule (p := p) ⟨f, hf⟩
+    (by rw [(M.coe_lagrangeEquivW1p_eq_iff _ _).mpr he]; exact u.property)
+  have hd := NeZero.pos d
+  have hf0 : (⟨f, hf⟩ : M.lagrangeSpace d) = 0 := by
+    apply (M.lagrangeNodesEquiv d hd).injective
+    ext x
+    rw [map_zero, M.lagrangeNodesEquiv_apply]
+    have : Subsingleton (Fin M.numCells) := Fin.subsingleton_iff_le_one.mpr hM
+    exact hb (M.globalNodes_subset_frontier_of_subsingleton hd le_rfl x.property)
+  have hf' : f = 0 := congrArg Subtype.val hf0
+  rw [hf'] at he
+  rw [Submodule.mem_bot]
+  exact Subtype.ext (W1p.ext_value_ae (he.trans W1p.value_zero_ae.symm))
 
 end TauCeti.SimplicialMesh

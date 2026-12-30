@@ -10,10 +10,15 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Contraction.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Ample
 import TauCeti.AlgebraicGeometry.Descent.Contraction.Basic
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.CanonicalSection
 import TauCeti.AlgebraicGeometry.Frobenius.Factorization
 import TauCeti.AlgebraicGeometry.Frobenius.Thickening
 import TauCeti.AlgebraicGeometry.IdealSheaf.MayerVietoris
+import TauCeti.AlgebraicGeometry.IdealSheaf.Power
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Frobenius
+import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Frobenius
+import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Keel
 import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
@@ -56,6 +61,17 @@ is the class of `L` and that `b` on `V₂` is the pullback of the class of `A` o
   `T`. It is nilpotent on the scheme `T`, so some `p ^ N`-th power of it glues with the zero section
   on `V₁`.
 
+**Extending semiampleness over one of the two subschemes.** The same method gives a statement in
+which `V₁ = V(I)` and `V₂ = V(J)` play different roles, without a morphism `g`. Suppose that `D` is
+an effective Cartier divisor on `V(J)`, with support `V(I) ∩ V(J)`, such that `b ^ n (-D)` is ample
+on `V(J)`. If `X` is proper over a Noetherian ring and covered by `V(I)` and `V(J)`, then `b` is
+semiample as soon as it is semiample on `V(I)`. For the proof, replace `V(I)` by a thickening which
+contains `D`. A high power of Frobenius maps a multiple of `D` into `D`, so sections over `V(I)`
+pull back along it to this multiple, and they extend from there to `V(J)` by Serre's vanishing
+theorem. The remaining points of `V(J)` are treated with sections which vanish on `D`. For
+`V(J) = X` this is Keel's extension theorem from a divisor. In general it is the inductive step in
+the proof of his criterion for semiampleness on reducible schemes.
+
 ## Main results
 
 All are in the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`.
@@ -65,6 +81,9 @@ All are in the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`.
   closed subschemes `V(I)` and `V(J)`.
 * `isSemiample_pullback_subschemeι_last_iff`: the gluing theorem for a finite union, obtained by
   adding one closed subscheme at a time.
+* `isSemiample_iff_pullback_subschemeι_of_isAmple_pow_mul`: semiampleness extends from `V(I)` to the
+  union `X` of `V(I)` and `V(J)`, if `X` is proper over a Noetherian ring and `b ^ n (-D)` is ample
+  on `V(J)` for an effective Cartier divisor `D` on `V(J)` with support `V(I) ∩ V(J)`.
 
 For unions that are all of `X` up to nilpotents, combine these with
 `isSemiample_pullback_subschemeι_iff_of_isNilpotent`.
@@ -280,6 +299,36 @@ private theorem exists_section_of_mem_range [IsContraction c] [IsFinite q] [Univ
   · rw [← not_imp_not, key, key, h]
     exact id
 
+/-- Let `t` be a section of a positive power of `A` on `Z` which vanishes at the points of the image
+of `T`. After a power of Frobenius its pullback to `V₂` extends by zero, so that a positive power of
+`L` has a section on `X` which vanishes at no point of `V₂` at which `t` does not vanish. -/
+private theorem exists_section_of_forall_notMem [AlgebraicGeometry.IsNoetherian T]
+    (hpush : IsPushout j₁ j₂ i₁ i₂) (hX : (p : Γ(X, ⊤)) = 0) (hZ : (p : Γ(Z, ⊤)) = 0)
+    {L : InvertibleSheaf X} {A B : InvertibleSheaf Z}
+    (hLA : pullback i₂ (mk L) = pullback g (mk A)) {m : ℕ} (hm : 0 < m) (hB : mk B = mk A ^ m)
+    (s : Γ(B.obj, ⊤)) (hs : ∀ x, g (j₂ x) ∉ B.obj.nonvanishingLocus s) :
+    ∃ n : ℕ, 0 < n ∧ ∃ (M : InvertibleSheaf X) (_ : mk M = mk L ^ n) (s' : Γ(M.obj, ⊤)),
+      ∀ y : V₂, g y ∈ B.obj.nonvanishingLocus s → i₂ y ∈ M.obj.nonvanishingLocus s' := by
+  obtain ⟨t, ht, hts⟩ := exists_totalSpace_lift_of_section (𝟙 Z) (L := B) (K := B)
+    (pullback_id _).symm s
+  obtain ⟨a, ha, haz, har⟩ :=
+    exists_isPullback_totalSpaceProj_of_mk_eq g _ B (pullback_mk g B).symm
+  obtain ⟨l, hl, hlz, hlr⟩ := exists_isPullback_totalSpaceProj_of_mk_eq i₂
+    ((InvertibleSheaf.pullback g).obj B) (L.objTensorPow m)
+    (by rw [mk_objTensorPow, pullback_pow, hLA, ← pullback_pow, ← hB, pullback_mk])
+  obtain ⟨N, v, hv, w, hwa, hwl⟩ := exists_glue_zero hpush hX hZ ha hl
+    (totalSpaceZeroSection_comp_totalSpaceProj _) (totalSpaceZeroSection_comp_totalSpaceProj _)
+    (totalSpaceZeroSection_comp_totalSpaceProj _) haz hlz t ht (by
+      rintro _ ⟨x, rfl⟩
+      rw [← Category.assoc, Scheme.Hom.comp_apply, hts, Scheme.Hom.comp_apply]
+      exact hs x)
+  obtain ⟨σ, hσ⟩ := exists_section_of_comp_eq hX hv
+  refine ⟨m * p ^ N, Nat.mul_pos hm (Nat.pow_pos (Fact.out : p.Prime).pos), _,
+    by rw [mk_objTensorPow, mk_objTensorPow, pow_mul], σ, fun y hy ↦ not_not.mp ((hσ _).not.mp ?_)⟩
+  rw [apply_mem_range_iff_of_comp_eq har hlr hwa hwl, Scheme.Hom.comp_apply,
+    iterateFrobenius_apply, hts]
+  exact not_not.mpr hy
+
 /-- Let `C ⊆ Z` be a closed set containing the image of `T`. Every point outside `C` has a
 neighbourhood `U` such that a fixed positive power of `L` has a section on `X` which vanishes at no
 point of `V₂` over `U`. -/
@@ -292,25 +341,189 @@ private theorem exists_section_of_notMem_range [AlgebraicGeometry.IsNoetherian T
       (s : Γ(M.obj, ⊤)), ∀ y : V₂, g y ∈ U → i₂ y ∈ M.obj.nonvanishingLocus s := by
   obtain ⟨m, hm, B, hB, s, hzs, hsC, -⟩ :=
     hA.exists_isAffineOpen_nonvanishingLocus_le (U := ⟨Cᶜ, hC.isOpen_compl⟩) hz
-  obtain ⟨t, ht, hts⟩ := exists_totalSpace_lift_of_section (𝟙 Z) (L := B) (K := B)
-    (pullback_id _).symm s
-  obtain ⟨a, ha, haz, har⟩ :=
-    exists_isPullback_totalSpaceProj_of_mk_eq g _ B (pullback_mk g B).symm
-  obtain ⟨l, hl, hlz, hlr⟩ := exists_isPullback_totalSpaceProj_of_mk_eq i₂
-    ((InvertibleSheaf.pullback g).obj B) (L.objTensorPow m)
-    (by rw [mk_objTensorPow, pullback_pow, hLA, ← pullback_pow, ← hB, pullback_mk])
-  obtain ⟨N, v, hv, w, hwa, hwl⟩ := exists_glue_zero hpush hX hZ ha hl
-    (totalSpaceZeroSection_comp_totalSpaceProj _) (totalSpaceZeroSection_comp_totalSpaceProj _)
-    (totalSpaceZeroSection_comp_totalSpaceProj _) haz hlz t ht (by
-      rintro _ ⟨x, rfl⟩
-      rw [← Category.assoc, Scheme.Hom.comp_apply, hts]
-      exact fun h ↦ hsC h (hjC ⟨x, rfl⟩))
-  obtain ⟨σ, hσ⟩ := exists_section_of_comp_eq hX hv
-  refine ⟨m * p ^ N, Nat.mul_pos hm (Nat.pow_pos (Fact.out : p.Prime).pos), _, hzs, _,
-    by rw [mk_objTensorPow, mk_objTensorPow, pow_mul], σ, fun y hy ↦ not_not.mp ((hσ _).not.mp ?_)⟩
-  rw [apply_mem_range_iff_of_comp_eq har hlr hwa hwl, Scheme.Hom.comp_apply,
-    iterateFrobenius_apply, hts]
-  exact not_not.mpr hy
+  obtain ⟨n, hn, h⟩ := exists_section_of_forall_notMem hpush hX hZ hLA hm hB s
+    fun x hx ↦ hsC hx (hjC ⟨x, Scheme.Hom.comp_apply _ _ _⟩)
+  exact ⟨n, hn, _, hzs, h⟩
+
+/-! ### Extending semiampleness over a closed subscheme -/
+
+/-- Let `D` be an effective Cartier divisor on `V₂` with the same support as `T` and contained in
+`T`, such that the twist of `L` by `-D` is ample on `V₂`. If `L` is globally generated on `V₁`, then
+some power of `L` has, at each point of `V₁`, a nonvanishing section on `X`. -/
+private theorem exists_section_of_isAmple_mul (hpush : IsPushout j₁ j₂ i₁ i₂)
+    (hX : (p : Γ(X, ⊤)) = 0) (f : V₂ ⟶ Spec (.of R)) [IsProper f] [IsClosedImmersion j₂]
+    {D : V₂.IdealSheafData} (hD : D.IsEffectiveCartier) {ρ : D.subscheme ⟶ T}
+    (hρ : ρ ≫ j₂ = D.subschemeι) (hT : Set.range j₂ ⊆ D.support) {L : InvertibleSheaf X}
+    (hL : (pullback i₁ (mk L)).IsGloballyGenerated)
+    (hLD : (pullback i₂ (mk L) * mk hD.toInvertibleSheaf).IsAmple) :
+    ∃ N : ℕ, ∀ y : V₁, ∃ s : Γ((L.objTensorPow (p ^ N)).obj, ⊤),
+      i₁ y ∈ (L.objTensorPow (p ^ N)).obj.nonvanishingLocus s := by
+  have : AlgebraicGeometry.IsNoetherian V₂ := isNoetherian_of_finiteType f
+  have h₂ := natCast_eq_zero_of_hom i₂ hX
+  have hT₀ := natCast_eq_zero_of_hom j₂ h₂
+  have h₁ := natCast_eq_zero_of_hom i₁ hX
+  have hp : 1 < p := (Fact.out : p.Prime).one_lt
+  -- `T` is contained in a multiple `m D`, and for large `N` sections of `L ^ p ^ N` over `p ^ N D`
+  -- extend to `V₂`.
+  obtain ⟨m, hm⟩ := IdealSheafData.exists_pow_le_of_support_le (I := j₂.ker) (J := D)
+    (fun U ↦ (IsLocallyNoetherian.component_noetherian U).noetherian (D.ideal U)) (by
+      rw [← SetLike.coe_subset_coe, Scheme.Hom.support_ker]
+      exact closure_minimal hT D.support.isClosed)
+  obtain ⟨N, hN, hmN⟩ := (((tendsto_pow_atTop_atTop_of_one_lt hp).eventually
+    (hLD.eventually_subsingleton_cohomology_tensor_pow_sheaf f hD)).and
+    (eventually_ge_atTop m)).exists
+  replace hm : D ^ p ^ N ≤ j₂.ker :=
+    (IdealSheafData.pow_le_pow_right D (hmN.trans (Nat.lt_pow_self hp).le)).trans hm
+  refine ⟨N, fun y ↦ ?_⟩
+  rw [pullback_mk, isGloballyGenerated_mk_iff] at hL
+  obtain ⟨s₀, hs₀⟩ := InvertibleSheaf.isGloballyGenerated_iff.mp hL y
+  obtain ⟨t, ht, hty⟩ := exists_totalSpace_lift_of_section i₁ (pullback_mk i₁ L).symm s₀
+  -- The `N`-th power of Frobenius maps `p ^ N D` to `D`, hence to `T`.
+  let φ : (D ^ p ^ N).subscheme ⟶ D.subscheme := IdealSheafData.subschemeMap _ _
+    (V₂.iterateFrobenius p h₂ N)
+    (IdealSheafData.le_map_iff_comap_le.mpr (D.comap_iterateFrobenius_le_pow h₂ N))
+  have hφ : φ ≫ D.subschemeι = (D ^ p ^ N).subschemeι ≫ V₂.iterateFrobenius p h₂ N :=
+    IdealSheafData.subschemeMap_subschemeι ..
+  let τ : T ⟶ (D ^ p ^ N).subscheme := IsClosedImmersion.lift (D ^ p ^ N).subschemeι j₂
+    (by rwa [IdealSheafData.ker_subschemeι])
+  have hτ : τ ≫ (D ^ p ^ N).subschemeι = j₂ := IsClosedImmersion.lift_fac _ _ _
+  have hF : τ ≫ φ ≫ ρ = T.iterateFrobenius p hT₀ N := by
+    rw [← cancel_mono j₂, Category.assoc, Category.assoc, hρ, hφ, reassoc_of% hτ,
+      iterateFrobenius_naturality]
+  obtain ⟨K, hK⟩ := mk_surjective (pullback i₂ (mk L) ^ p ^ N)
+  obtain ⟨e⟩ := (mk_eq_pullback_mk_iff (V₂.iterateFrobenius p h₂ N ≫ i₂) (K := K) (L := L)).mp
+    (by rw [hK, ← pullback_comp, pullback_iterateFrobenius])
+  obtain ⟨v, hv, hDv⟩ := exists_comp_totalSpaceProj_eq_and_subschemeι_comp_eq
+    (V₂.iterateFrobenius p h₂ N ≫ i₂) e (D ^ p ^ N) (hN K hK 1 one_pos) (t := φ ≫ ρ ≫ j₁ ≫ t) (by
+      simp only [Category.assoc, ht]
+      rw [hpush.w, reassoc_of% hρ, reassoc_of% hφ])
+  -- So the pullback of `t` along Frobenius extends to `X`.
+  have hw : j₁ ≫ V₁.iterateFrobenius p h₁ N ≫ t = j₂ ≫ v := by
+    rw [← hτ, Category.assoc, hDv, reassoc_of% hF, iterateFrobenius_naturality_assoc hT₀ h₁]
+  obtain ⟨σ, hσ⟩ := exists_section_of_comp_eq hX (v := hpush.desc _ v hw) (by
+    apply hpush.hom_ext
+    · rw [hpush.inl_desc_assoc, Category.assoc, ht, iterateFrobenius_naturality]
+    · rw [hpush.inr_desc_assoc, hv, iterateFrobenius_naturality])
+  refine ⟨σ, not_not.mp ((hσ _).not.mp ?_)⟩
+  rw [← Scheme.Hom.comp_apply, hpush.inl_desc, Scheme.Hom.comp_apply, iterateFrobenius_apply, hty]
+  exact not_not.mpr hs₀
+
+/-- In the situation of `exists_section_of_isAmple_mul`, the line bundle `L` is semiample. -/
+private theorem isSemiample_mk_of_isAmple_mul [CompactSpace X]
+    (hpush : IsGeometricPushout j₁ j₂ i₁ i₂) (hX : (p : Γ(X, ⊤)) = 0) (f : V₂ ⟶ Spec (.of R))
+    [IsProper f] [IsClosedImmersion j₂] {D : V₂.IdealSheafData} (hD : D.IsEffectiveCartier)
+    {ρ : D.subscheme ⟶ T} (hρ : ρ ≫ j₂ = D.subschemeι) (hT : Set.range j₂ ⊆ D.support)
+    {L : InvertibleSheaf X} (hL : (pullback i₁ (mk L)).IsGloballyGenerated)
+    (hLD : (pullback i₂ (mk L) * mk hD.toInvertibleSheaf).IsAmple) : (mk L).IsSemiample := by
+  have : AlgebraicGeometry.IsNoetherian T := isNoetherian_of_finiteType (j₂ ≫ f)
+  obtain ⟨N, hN⟩ := exists_section_of_isAmple_mul hpush.isPushout hX f hD hρ hT hL hLD
+  have h₁ (y : V₁) : ∃ n : ℕ, 0 < n ∧ ∃ (M : InvertibleSheaf X) (_ : mk M = mk L ^ n)
+      (s : Γ(M.obj, ⊤)), i₁ y ∈ M.obj.nonvanishingLocus s :=
+    ⟨p ^ N, Nat.pow_pos (Fact.out : p.Prime).pos, _, mk_objTensorPow _ _, hN y⟩
+  refine isSemiample_iff_forall_exists_nonvanishingLocus.mpr fun x ↦ ?_
+  obtain ⟨y, rfl⟩ | ⟨y, rfl⟩ :=
+    (TopCat.range_union_range_of_isPushout hpush.isPushout_base).ge (Set.mem_univ x)
+  · exact h₁ y
+  by_cases hy : y ∈ D.support
+  · -- The points of the divisor lie on `V₁`.
+    rw [← SetLike.mem_coe, ← IdealSheafData.range_subschemeι, ← hρ] at hy
+    obtain ⟨z, rfl⟩ := hy
+    rw [Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply j₂, ← hpush.w, Scheme.Hom.comp_apply]
+    exact h₁ _
+  -- At the other points take a section of a power of the ample class `L(-D)`, multiplied by the
+  -- canonical section of a multiple of `D`.
+  obtain ⟨m, hm, A, hA, s, hys, -⟩ := hLD.exists_isAffineOpen_nonvanishingLocus y
+  obtain ⟨B, hB⟩ := mk_surjective (pullback i₂ (mk L) ^ m)
+  obtain ⟨s', hs'⟩ := hD.exists_nonvanishingLocus_eq_inf_support_compl (L := A) (M := B) hm
+    (by rw [hA, hB, ← mul_pow, mul_inv_cancel_right]) s
+  obtain ⟨n, hn, M, hM, σ, hσ⟩ := exists_section_of_forall_notMem (g := 𝟙 V₂) hpush.isPushout hX
+    (natCast_eq_zero_of_hom i₂ hX) (A := (InvertibleSheaf.pullback i₂).obj L)
+    (by rw [pullback_id, pullback_mk]) hm (by rw [hB, pullback_mk]) s'
+    fun x hx ↦ by
+      simp only [Scheme.Hom.id_base, TopCat.hom_id, ContinuousMap.id_apply] at hx
+      exact (hs' ▸ hx).2 (hT ⟨x, rfl⟩)
+  refine ⟨n, hn, M, hM, σ, hσ y ?_⟩
+  simp only [Scheme.Hom.id_base, TopCat.hom_id, ContinuousMap.id_apply]
+  exact hs' ▸ ⟨hys, hy⟩
+
+/-- The case of the extension theorem in which the divisor `D` on `V(J)` is contained in `V(I)`, and
+`X` is replaced by the union `V(I ⊓ J)`. -/
+private theorem isSemiample_pullback_inf_of_isAmple_pow_mul (hX : (p : Γ(X, ⊤)) = 0)
+    (f : X ⟶ Spec (.of R)) [IsProper f] {I J : X.IdealSheafData}
+    {D : J.subscheme.IdealSheafData} (hD : D.IsEffectiveCartier) (hID : I.comap J.subschemeι ≤ D)
+    (hsupp : J.subschemeι ⁻¹' I.support ⊆ D.support) {b : LineBundleClass X} {n : ℕ}
+    (h : (pullback J.subschemeι b ^ n * mk hD.toInvertibleSheaf).IsAmple)
+    (hI : (pullback I.subschemeι b).IsSemiample) (hJ : (pullback J.subschemeι b).IsSemiample) :
+    (pullback (I ⊓ J).subschemeι b).IsSemiample := by
+  have : AlgebraicGeometry.IsNoetherian (I ⊓ J).subscheme :=
+    isNoetherian_of_finiteType ((I ⊓ J).subschemeι ≫ f)
+  -- Pass to a power `L` of `b` which is globally generated on `V(I)` with `L(-D)` ample on `V(J)`.
+  obtain ⟨e, he, hbe⟩ := isSemiample_iff.mp hI
+  obtain ⟨L, hL⟩ := mk_surjective (pullback (I ⊓ J).subschemeι b ^ (e * (n + 1)))
+  have hLI : (pullback (IdealSheafData.inclusion inf_le_left) (mk L)).IsGloballyGenerated := by
+    rw [hL, pullback_pow, pullback_comp, IdealSheafData.inclusion_subschemeι, pow_mul]
+    exact hbe.pow _
+  have hLJ : (pullback (IdealSheafData.inclusion inf_le_right) (mk L) *
+      mk hD.toInvertibleSheaf).IsAmple := by
+    obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (show n ≤ e * (n + 1) by nlinarith)
+    rw [hL, pullback_pow, pullback_comp, IdealSheafData.inclusion_subschemeι, hk, pow_add,
+      mul_right_comm]
+    exact h.mul_of_isSemiample (hJ.pow k)
+  refine .of_pow (Nat.mul_pos he n.succ_pos) (hL ▸ ?_)
+  obtain ⟨ρ, hρ, -⟩ := (IdealSheafData.existsUnique_lift_iff_le_ker (I ⊔ J)
+    (D.subschemeι ≫ J.subschemeι)).mpr (sup_le
+      (by
+        rw [Scheme.Hom.ker_comp, IdealSheafData.ker_subschemeι]
+        exact IdealSheafData.le_map_iff_comap_le.mpr hID)
+      ((IdealSheafData.ker_subschemeι J).ge.trans (Scheme.Hom.le_ker_comp _ _)))
+  refine isSemiample_mk_of_isAmple_mul (IdealSheafData.isGeometricPushout_inclusion I J)
+    (natCast_eq_zero_of_hom (I ⊓ J).subschemeι hX) (J.subschemeι ≫ f) hD (ρ := ρ) ?_ ?_ hLI hLJ
+  · rw [← cancel_mono J.subschemeι, Category.assoc, IdealSheafData.inclusion_subschemeι, hρ]
+  · rintro _ ⟨x, rfl⟩
+    refine hsupp ?_
+    rw [Set.mem_preimage, ← Scheme.Hom.comp_apply, IdealSheafData.inclusion_subschemeι]
+    exact IdealSheafData.support_antitone (le_sup_left : I ≤ I ⊔ J)
+      ((I ⊔ J).range_subschemeι.le ⟨x, rfl⟩)
+
+/-- **Extending semiampleness over a closed subscheme.** Let `X` be proper over a Noetherian ring,
+of characteristic `p`, and let `V(I)` and `V(J)` be closed subschemes covering `X`. Suppose that `D`
+is an effective Cartier divisor on `V(J)` with support `V(I) ∩ V(J)` such that `b ^ n (-D)` is ample
+on `V(J)` for some `n`. Then `b` is semiample exactly when its restriction to `V(I)` is.
+
+For `V(J) = X` this is `isSemiample_iff_of_isAmple_pow_mul`. -/
+theorem isSemiample_iff_pullback_subschemeι_of_isAmple_pow_mul (hX : (p : Γ(X, ⊤)) = 0)
+    (f : X ⟶ Spec (.of R)) [IsProper f] {I J : X.IdealSheafData} (hIJ : I.support ⊔ J.support = ⊤)
+    {D : J.subscheme.IdealSheafData} (hD : D.IsEffectiveCartier)
+    (hID : J.subschemeι ⁻¹' I.support = D.support) {b : LineBundleClass X} {n : ℕ}
+    (h : (pullback J.subschemeι b ^ n * mk hD.toInvertibleSheaf).IsAmple) :
+    b.IsSemiample ↔ (pullback I.subschemeι b).IsSemiample := by
+  refine ⟨fun hb ↦ hb.pullback _, fun hb ↦ ?_⟩
+  have : AlgebraicGeometry.IsNoetherian X := isNoetherian_of_finiteType f
+  have : AlgebraicGeometry.IsNoetherian J.subscheme :=
+    isNoetherian_of_finiteType (J.subschemeι ≫ f)
+  have hJ := natCast_eq_zero_of_hom J.subschemeι hX
+  have hsupp : (I.comap J.subschemeι).support = D.support := by
+    ext x
+    simp [IdealSheafData.support_comap, ← hID]
+  -- `b` is semiample on `V(J)`, because it is on the divisor.
+  have hbJ : (pullback J.subschemeι b).IsSemiample := by
+    rw [isSemiample_iff_of_isAmple_pow_mul hJ (J.subschemeι ≫ f) hD h hsupp.ge, pullback_comp,
+      ← IdealSheafData.subschemeMap_subschemeι _ I J.subschemeι (I.le_map_comap _),
+      ← pullback_comp]
+    exact hb.pullback _
+  -- Replace `V(I)` by a thickening containing the divisor.
+  obtain ⟨m, hm⟩ := IdealSheafData.exists_pow_le_of_support_le
+    (fun U ↦ (IsLocallyNoetherian.component_noetherian U).noetherian
+      ((I.comap J.subschemeι).ideal U)) hsupp.ge
+  have hI : (I ^ (m + 1)).support = I.support := I.support_pow_succ m
+  refine (isSemiample_pullback_subschemeι_iff_of_isNilpotent hX
+    ((I ^ (m + 1) ⊓ J).isNilpotent_of_support_eq_top ?_)).mp
+    (isSemiample_pullback_inf_of_isAmple_pow_mul hX f hD ?_ ?_ h
+      (hb.pullback_subschemeι_of_pow_le hX le_rfl) hbJ)
+  · rw [IdealSheafData.support_inf, hI, hIJ]
+  · rw [IdealSheafData.comap_pow]
+    exact (IdealSheafData.pow_le_pow_right _ m.le_succ).trans hm
+  · rw [hI, hID]
 
 /-! ### The gluing theorem -/
 

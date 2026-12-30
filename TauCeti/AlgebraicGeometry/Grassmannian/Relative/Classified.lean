@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Quotient
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule
 public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.BaseChange
 import TauCeti.AlgebraicGeometry.VectorBundle.Epimorphism
 

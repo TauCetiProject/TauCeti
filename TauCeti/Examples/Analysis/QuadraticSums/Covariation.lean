@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.QuadraticSums.Covariation
+import Mathlib.Analysis.Normed.Field.Basic
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRightLim
@@ -20,8 +21,8 @@ size `1` at `c` and no other jump, and for `c = 0` it is constant and has no jum
 
 * The covariation of `1_{[c, ∞)}` and `1_{[d, ∞)}` over `(s, t]` is `1` if `c = d ∈ (s, t]`, and `0`
   otherwise. Only common jumps count.
-* For `f = g = 1_{[1, ∞)}` on `[0, 2]`, every grid sum is equal to `1`, as exactly one cell contains
-  the time `1`.
+* For `f = g = 1_{[c, ∞)}` and `s < c ≤ t`, every grid sum is equal to `1`, as exactly one cell
+  contains the time `c`. In particular this holds for `c = 1` on `[0, 2]`.
 * For `f = 1_{[1, ∞)}` and `g = 1_{[1/2, ∞)}` on `[0, 2]`, the two jumps lie in one cell of the grid
   with a single cell. The grid sum is then `1`, although the limit is `0`: the grid sums vanish only
   once the mesh separates the jumps.
@@ -91,19 +92,30 @@ theorem _root_.NNReal.sum_sub_mul_sub_indicator_Ici (c : ℝ≥0) {u : ℕ → �
   · simp [h, h.trans (hu k.le_succ)]
   · by_cases h' : c ≤ u (k + 1) <;> simp [h, h']
 
-/-- **A common jump.** For `f = g = 1_{[1, ∞)}` on `[0, 2]`, every grid sum is `1`: exactly one cell
-of the grid contains the time `1`. -/
+/-- **A common jump.** For `s < c ≤ t`, exactly one cell of every uniform grid of `[s, t]` contains
+the time `c`, so the squared increments of `1_{[c, ∞)}` over the grid add up to `1`. -/
+theorem _root_.NNReal.sum_mul_self_grid_indicator_Ici {c s t : ℝ≥0} (hs : s < c) (ht : c ≤ t)
+    (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1),
+        ((Ici c).indicator (1 : ℝ≥0 → ℝ) (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) -
+            (Ici c).indicator 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) *
+          ((Ici c).indicator 1 (s + ((k + 1 : ℝ≥0) / (n + 1)) * (t - s)) -
+            (Ici c).indicator 1 (s + ((k : ℝ≥0) / (n + 1)) * (t - s))) = 1 := by
+  have hu : Monotone fun k : ℕ ↦ s + ((k : ℝ≥0) / (n + 1)) * (t - s) := fun a b hab ↦ by
+    dsimp only
+    gcongr
+  have hn : (n + 1 : ℝ≥0) ≠ 0 := by positivity
+  simpa [hn, add_tsub_cancel_of_le (hs.le.trans ht), ht, hs.not_ge] using
+    c.sum_sub_mul_sub_indicator_Ici hu (n + 1)
+
+/-- For `f = g = 1_{[1, ∞)}` on `[0, 2]`, every grid sum is `1`. -/
 example (n : ℕ) :
     ∑ k ∈ Finset.range (n + 1),
         ((Ici 1).indicator (1 : ℝ≥0 → ℝ) (0 + ((k + 1 : ℝ≥0) / (n + 1)) * (2 - 0)) -
             (Ici 1).indicator 1 (0 + ((k : ℝ≥0) / (n + 1)) * (2 - 0))) *
           ((Ici 1).indicator 1 (0 + ((k + 1 : ℝ≥0) / (n + 1)) * (2 - 0)) -
-            (Ici 1).indicator 1 (0 + ((k : ℝ≥0) / (n + 1)) * (2 - 0))) = 1 := by
-  have hu : Monotone fun k : ℕ ↦ 0 + ((k : ℝ≥0) / (n + 1)) * (2 - 0) := fun a b hab ↦ by
-    dsimp only
-    gcongr
-  have hn : (n + 1 : ℝ≥0) ≠ 0 := by positivity
-  simpa [hn] using NNReal.sum_sub_mul_sub_indicator_Ici 1 hu (n + 1)
+            (Ici 1).indicator 1 (0 + ((k : ℝ≥0) / (n + 1)) * (2 - 0))) = 1 :=
+  NNReal.sum_mul_self_grid_indicator_Ici zero_lt_one one_le_two n
 
 /-- The limit of these grid sums, the sum of the products of the jumps in `(0, 2]`, is
 `Δf_1 Δg_1 = 1` as well. -/
