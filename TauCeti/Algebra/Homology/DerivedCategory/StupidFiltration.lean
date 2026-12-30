@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stupid
 
 /-!
@@ -144,46 +145,76 @@ theorem comp_mem_homStupidFiltration {Z' : DerivedCategory C} (g : Z' ⟶ Z)
   obtain ⟨y, rfl⟩ := mem_homStupidFiltration.1 hx
   exact mem_homStupidFiltration.2 ⟨g ≫ y, Category.assoc _ _ _⟩
 
-/-- A quasi-isomorphism on the p-th brutal truncation maps the p-th filtration
-step of derived morphisms onto the corresponding step in the target. -/
+/-- A split surjection on the localized brutal truncation maps the filtration step onto the
+corresponding step in the target. An epimorphism in the derived category splits. -/
+@[simp] theorem map_homStupidFiltration_eq_of_epi {p n : ℤ} (f : K ⟶ L)
+    [Epi (Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))] :
+    (homStupidFiltration Z K p n).map (Preadditive.rightComp Z ((Q.map f)⟦n⟧')) =
+      homStupidFiltration Z L p n := by
+  have : IsSplitEpi
+      (Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p))) :=
+    isSplitEpi_of_epi _
+  have : IsSplitEpi
+      ((Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))⟦n⟧') :=
+    inferInstance
+  have hs : Function.Surjective (Preadditive.rightComp Z
+      ((Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))⟦n⟧')) := by
+    intro y
+    refine ⟨y ≫ section_ ((Q.map (HomologicalComplex.stupidTruncMap f
+      (ComplexShape.embeddingUpIntGE p)))⟦n⟧'), ?_⟩
+    simp [Preadditive.rightComp, Category.assoc]
+  have hsq :
+      (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE p)))⟦n⟧' ≫ (Q.map f)⟦n⟧' =
+        (Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))⟦n⟧' ≫
+          (Q.map (L.ιStupidTrunc (ComplexShape.embeddingUpIntGE p)))⟦n⟧' := by
+    simp only [← Functor.map_comp, HomologicalComplex.ιStupidTrunc_naturality]
+  have he :
+      (Preadditive.rightComp Z ((Q.map f)⟦n⟧')).comp
+          (Preadditive.rightComp Z ((Q.map (K.ιStupidTrunc
+            (ComplexShape.embeddingUpIntGE p)))⟦n⟧')) =
+        (Preadditive.rightComp Z ((Q.map (L.ιStupidTrunc
+          (ComplexShape.embeddingUpIntGE p)))⟦n⟧')).comp
+          (Preadditive.rightComp Z
+            ((Q.map (HomologicalComplex.stupidTruncMap f
+              (ComplexShape.embeddingUpIntGE p)))⟦n⟧')) := by
+    apply AddMonoidHom.ext
+    intro y
+    simp only [AddMonoidHom.comp_apply, Preadditive.rightComp, AddMonoidHom.mk'_apply,
+      Category.assoc, hsq]
+  unfold homStupidFiltration
+  rw [AddMonoidHom.map_range, he, AddMonoidHom.range_comp_of_surjective _ _ hs]
+
+/-- A quasi-isomorphism on the p-th brutal truncation maps the filtration step onto the
+corresponding step in the target. -/
 theorem map_homStupidFiltration_eq {p n : ℤ} (f : K ⟶ L)
     [QuasiIso (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p))] :
     (homStupidFiltration Z K p n).map (Preadditive.rightComp Z ((Q.map f)⟦n⟧')) =
       homStupidFiltration Z L p n := by
   have : IsIso (Q.map (HomologicalComplex.stupidTruncMap f
       (ComplexShape.embeddingUpIntGE p))) := (isIso_Q_map_iff_quasiIso C _).2 inferInstance
-  have hsq :
-      (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE p)))⟦n⟧' ≫ (Q.map f)⟦n⟧' =
-        (Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))⟦n⟧' ≫
-          (Q.map (L.ιStupidTrunc (ComplexShape.embeddingUpIntGE p)))⟦n⟧' := by
-    simp only [← Functor.map_comp, HomologicalComplex.ιStupidTrunc_naturality]
-  apply le_antisymm
-  · rintro _ ⟨x, hx, rfl⟩
-    exact comp_shift_map_mem_homStupidFiltration f hx
-  · intro x hx
-    obtain ⟨y, hy⟩ := mem_homStupidFiltration.1 hx
-    refine ⟨(y ≫ inv ((Q.map (HomologicalComplex.stupidTruncMap f
-      (ComplexShape.embeddingUpIntGE p)))⟦n⟧')) ≫
-        (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE p)))⟦n⟧',
-      mem_homStupidFiltration.2 ⟨_, rfl⟩, ?_⟩
-    change ((y ≫ inv _) ≫ _) ≫ _ = x
-    rw [Category.assoc, hsq, Category.assoc, IsIso.inv_hom_id_assoc]
-    exact hy
+  exact map_homStupidFiltration_eq_of_epi f
 
-/-- If both the complex map and its (p)-th brutal truncation are quasi-isomorphisms,
-membership in the filtration step is equivalent on either side of the comparison. -/
-theorem shift_map_mem_homStupidFiltration_iff {p n : ℤ} (f : K ⟶ L) [QuasiIso f]
+/-- If the localized truncation is epic and the localized map is monic, composition with the
+shifted map reflects membership in the filtration step. -/
+@[simp] theorem comp_shift_map_mem_homStupidFiltration_iff_of_epi_of_mono {p n : ℤ} (f : K ⟶ L)
+    [Epi (Q.map (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p)))]
+    [Mono (Q.map f)] (x : Z ⟶ (Q.obj K)⟦n⟧) :
+    x ≫ (Q.map f)⟦n⟧' ∈ homStupidFiltration Z L p n ↔ x ∈ homStupidFiltration Z K p n := by
+  rw [← map_homStupidFiltration_eq_of_epi (Z := Z) (n := n) f]
+  exact AddSubgroup.mem_map_iff_mem
+    (f := Preadditive.rightComp Z ((Q.map f)⟦n⟧'))
+    (fun _ _ h ↦ (cancel_mono ((Q.map f)⟦n⟧')).1 h)
+
+/-- If both the complex map and its brutal truncation are quasi-isomorphisms, composition with
+the shifted map reflects membership in the filtration step. -/
+theorem comp_shift_map_mem_homStupidFiltration_iff {p n : ℤ} (f : K ⟶ L) [QuasiIso f]
     [QuasiIso (HomologicalComplex.stupidTruncMap f (ComplexShape.embeddingUpIntGE p))]
     (x : Z ⟶ (Q.obj K)⟦n⟧) :
     x ≫ (Q.map f)⟦n⟧' ∈ homStupidFiltration Z L p n ↔ x ∈ homStupidFiltration Z K p n := by
   have : IsIso (Q.map f) := (isIso_Q_map_iff_quasiIso C f).2 inferInstance
-  constructor
-  · intro hx
-    rw [← map_homStupidFiltration_eq (Z := Z) (n := n) f] at hx
-    obtain ⟨y, hy, he⟩ := hx
-    have : y = x := (cancel_mono ((Q.map f)⟦n⟧')).1 he
-    exact this ▸ hy
-  · exact comp_shift_map_mem_homStupidFiltration f
+  have : IsIso (Q.map (HomologicalComplex.stupidTruncMap f
+      (ComplexShape.embeddingUpIntGE p))) := (isIso_Q_map_iff_quasiIso C _).2 inferInstance
+  exact comp_shift_map_mem_homStupidFiltration_iff_of_epi_of_mono f x
 
 end
 
