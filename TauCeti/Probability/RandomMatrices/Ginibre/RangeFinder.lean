@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.RangeFinder
+public import TauCeti.Probability.RandomMatrices.RangeFinder
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 
 import TauCeti.Analysis.Matrix.CovariancePseudoInverse
@@ -36,10 +36,8 @@ full row rank, and then the deterministic bound for the range finder gives
 `Vᵀ * Ω` are independent because `(A - B) * V = 0`, and `E ‖(Vᵀ * Ω)†‖_F² = r / (l - r - 1)` for
 `r = rank B ≤ k`.
 
-## Main results
+## Main result
 
-* `Matrix.integrable_frobenius_norm_sub_rangeProj_mul_sq_ginibreReal`: the squared
-  Frobenius error of the Gaussian range finder is integrable.
 * `Matrix.integral_frobenius_norm_sub_rangeProj_mul_sq_ginibreReal_le`: the bound by
   the squared tail of the singular values of `A`.
 
@@ -58,20 +56,6 @@ open scoped Matrix Matrix.Norms.Frobenius
 namespace TauCeti.Probability
 
 variable {m : Type*} {n l : ℕ}
-
-/-- The squared Frobenius error of the Gaussian range finder is integrable. -/
-theorem _root_.Matrix.integrable_frobenius_norm_sub_rangeProj_mul_sq_ginibreReal
-    [Fintype m] [DecidableEq m] (A : Matrix m (Fin n) ℝ) :
-    Integrable (fun Ω ↦ ‖A - Matrix.rangeProj (A * Ω) * A‖ ^ 2) (ginibreReal n l) := by
-  have hmul : Measurable fun Ω : Matrix (Fin n) (Fin l) ℝ ↦ A * Ω :=
-    (by fun_prop : Continuous fun Ω : Matrix (Fin n) (Fin l) ℝ ↦ A * Ω).measurable
-  have herr : Continuous fun P : Matrix m m ℝ ↦ ‖A - P * A‖ ^ 2 := by fun_prop
-  refine (integrable_const (‖A‖ ^ 2)).mono'
-    (herr.measurable.comp (Matrix.measurable_rangeProj.comp hmul)).aestronglyMeasurable
-    (.of_forall fun Ω ↦ ?_)
-  rw [Real.norm_of_nonneg (by positivity)]
-  gcongr
-  simpa using Matrix.frobenius_norm_sub_rangeProj_mul_le A (A * Ω) 0
 
 section Orthogonal
 
@@ -163,7 +147,7 @@ theorem _root_.Matrix.integral_frobenius_norm_sub_rangeProj_mul_sq_ginibreReal_l
   have hr : (B.rank : ℝ) ≤ k := mod_cast hBk
   calc ∫ Ω, ‖A - Matrix.rangeProj (A * Ω) * A‖ ^ 2 ∂ginibreReal n l
       ≤ ∫ Ω, (‖A - B‖ ^ 2 + ‖(A - B) * Ω * (Vᵀ * Ω).moorePenroseInverse‖ ^ 2) ∂ginibreReal n l :=
-        integral_mono_ae (Matrix.integrable_frobenius_norm_sub_rangeProj_mul_sq_ginibreReal A)
+        integral_mono_ae (A.integrable_frobenius_norm_sub_rangeProj_mul_sq _)
           ((integrable_const _).add hint) hle
     _ = ‖A - B‖ ^ 2 + ‖A - B‖ ^ 2 * (B.rank / (l - B.rank - 1)) := by
         rw [integral_add (integrable_const _) hint, hval]

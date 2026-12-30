@@ -84,6 +84,7 @@ open scoped Kronecker
 namespace Matrix
 
 /-- A Kronecker product over a type without zero divisors vanishes exactly when a factor does. -/
+@[simp]
 theorem kronecker_eq_zero_iff {R l m n p : Type*} [MulZeroClass R] [NoZeroDivisors R]
     (A : Matrix l m R) (B : Matrix n p R) : A ⊗ₖ B = 0 ↔ A = 0 ∨ B = 0 := by
   refine ⟨fun h ↦ ?_, by rintro (h | h) <;> simp [h]⟩

@@ -11,20 +11,24 @@ import TauCeti.Probability.Distributions.MatrixNormal.Independence
 import TauCeti.Probability.Distributions.MatrixNormal.Transport
 
 /-!
-# Symmetries of Ginibre and complex Gaussian Gram laws
+# Linear images of Ginibre matrices and symmetries of complex Gaussian Gram laws
 
 A rectangular standard complex Ginibre matrix is invariant under multiplication by deterministic
 unitaries on either side. More generally, rectangular matrices with orthonormal rows on the left
 and orthonormal columns on the right send it to the standard law in the target shape. Its Gram
 matrix therefore has a unitary-conjugation-invariant law and obeys orthonormal compression.
 The real Ginibre law has the same invariance under real matrices with orthonormal rows on the left
-and orthonormal columns on the right.
+and orthonormal columns on the right. More generally, for a real Ginibre matrix `Ω`, the product
+`D * Ω` is matrix normal with row covariance `D * Dᵀ` and identity column covariance. The images
+`D * Ω` and `C * Ω` are independent when `D * Cᵀ = 0`. These real results follow from matrix normal
+transport and independence.
+
 Transpose swaps the dimensions of the real and of the complex Ginibre law, and so does conjugate
 transpose in the complex case; the companion Gram matrix
 `Xᴴ * X` has the Gaussian Gram law with dimension and sample size exchanged.
-The proofs use the proper complex Gaussian covariance transformation under the vectorized
-matrix map `X ↦ U * X * V`. The invariance is stated both as equality of pushforward measures
-and for random matrices with the prescribed law.
+The complex invariance proofs use the proper complex Gaussian covariance transformation under the
+vectorized matrix map `X ↦ U * X * V`. The invariance is stated both as equality of pushforward
+measures and for random matrices with the prescribed law.
 
 ## References
 

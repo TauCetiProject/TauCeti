@@ -247,7 +247,7 @@ theorem mul_moorePenroseInverse_eq_rangeProj (A : Matrix m n 𝕜) :
     (isHermitian_mul_moorePenroseInverse A).eq, h₂] using congrArg conjTranspose h₁
 
 /-- The product `A⁺ A` is the orthogonal projector onto the row space of `A`. -/
-theorem moorePenroseInverse_mul_eq_rangeProj (A : Matrix m n 𝕜) :
+theorem moorePenroseInverse_mul_eq_rangeProj_conjTranspose (A : Matrix m n 𝕜) :
     A.moorePenroseInverse * A = rangeProj Aᴴ := by
   rw [← mul_moorePenroseInverse_eq_rangeProj, moorePenroseInverse_conjTranspose,
     ← conjTranspose_mul, (isHermitian_moorePenroseInverse_mul A).eq]
