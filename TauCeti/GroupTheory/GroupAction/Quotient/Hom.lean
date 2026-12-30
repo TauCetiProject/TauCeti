@@ -7,7 +7,6 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import TauCeti.GroupTheory.QuotientGroup.Congr
-import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
@@ -26,7 +25,7 @@ computes the effect of a change of base point between two coset spaces.
   for a point `s` fixed by `H`.
 * `Subgroup.quotientMapₑ`: the map `G' ⧸ H' → G ⧸ H` induced by a homomorphism `f : G' →* G` with
   `f H' ≤ H`, as a map equivariant along `f`.
-* `MonoidHom.mapCoset`: the induced map between cosets of homomorphism ranges, equivariant
+* `MonoidHom.mapCoset`: the induced map between coset spaces, equivariant
   for compatible changes of the acting monoids.
 * `Subgroup.quotientHomEquivFixedPoints`: evaluation at the base coset is a bijection between
   `G ⧸ H →[G] S` and the fixed points of `H` in `S`.
@@ -207,29 +206,27 @@ end Subgroup
 
 namespace MonoidHom
 
-variable {H K G : Type*} [Monoid H] [Group K] [Group G]
-variable {H' K' G' : Type*} [Monoid H'] [Group K'] [Group G']
-  (a : H →* H') (b : K →* K') (γ : G →* G')
-  {φ : H →* G} {ψ : K →* G} {φ' : H' →* G'} {ψ' : K' →* G'}
-  (hφ : ∀ h, γ (φ h) = φ' (a h)) (hψ : ∀ k, γ (ψ k) = ψ' (b k))
+variable {H G : Type*} [Monoid H] [Group G]
+variable {H' G' : Type*} [Monoid H'] [Group G']
+  (a : H →* H') (γ : G →* G') {φ : H →* G} {φ' : H' →* G'}
+  {S : Subgroup G} {S' : Subgroup G'}
+  (hφ : ∀ h, γ (φ h) = φ' (a h)) (hr : S ≤ S'.comap γ)
 
 /-- The induced map on cosets, equivariant for the change of left labels. -/
 def mapCoset :
-    letI := MulAction.compHom (G ⧸ ψ.range) φ
-    letI := MulAction.compHom (G' ⧸ ψ'.range) φ'
-    G ⧸ ψ.range →ₑ[a] G' ⧸ ψ'.range := by
-  letI := MulAction.compHom (G ⧸ ψ.range) φ
-  letI := MulAction.compHom (G' ⧸ ψ'.range) φ'
-  have hr : ψ.range ≤ ψ'.range.comap γ :=
-    MonoidHom.range_le_comap_range_of_comp_eq (f₀ := b) (MonoidHom.ext hψ)
+    letI := MulAction.compHom (G ⧸ S) φ
+    letI := MulAction.compHom (G' ⧸ S') φ'
+    G ⧸ S →ₑ[a] G' ⧸ S' := by
+  letI := MulAction.compHom (G ⧸ S) φ
+  letI := MulAction.compHom (G' ⧸ S') φ'
   exact {
-    toFun := ψ'.range.quotientMapₑ γ hr
+    toFun := S'.quotientMapₑ γ hr
     map_smul' h q := by
       rw [MulAction.compHom_smul_def, MulAction.compHom_smul_def, map_smulₛₗ, hφ] }
 
 @[simp↓]
 theorem mapCoset_mk (g : G) :
-    mapCoset a b γ hφ hψ (QuotientGroup.mk g) = QuotientGroup.mk (γ g) := by
+    mapCoset a γ hφ hr (QuotientGroup.mk g) = QuotientGroup.mk (γ g) := by
   unfold mapCoset
   exact Subgroup.quotientMapₑ_mk _ _ _
 

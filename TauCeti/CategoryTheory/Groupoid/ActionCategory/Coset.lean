@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.CategoryTheory.Groupoid.ActionCategory.TwoSided
 public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 
@@ -107,7 +108,8 @@ theorem map_comp_map_twoSidedActToCoset
     ActionCategory.map _ (TwoSidedAct.map a b γ hφ hψ) ⋙
       ActionCategory.map _ (twoSidedActToCoset φ' ψ') =
       ActionCategory.map _ (twoSidedActToCoset φ ψ) ⋙
-        ActionCategory.map _ (mapCoset a b γ hφ hψ) := by
+        ActionCategory.map _ (mapCoset a γ hφ
+          (range_le_comap_range_of_comp_eq (f₀ := b) (MonoidHom.ext hψ))) := by
   let := MulAction.compHom (G ⧸ ψ.range) φ
   let := MulAction.compHom (G' ⧸ ψ'.range) φ'
   let r := a.comp (MonoidHom.fst H K)
@@ -138,9 +140,10 @@ with transition maps induced by those of `N` and `G`. -/
   map {X Y} f := by
     letI := MulAction.compHom (G.obj X ⧸ (j.app X).hom.range) (i.app X).hom
     letI := MulAction.compHom (G.obj Y ⧸ (j.app Y).hom.range) (i.app Y).hom
-    exact ActionCategory.map _ ((N.map f).hom.mapCoset (M.map f).hom (G.map f).hom
+    exact ActionCategory.map _ ((N.map f).hom.mapCoset (G.map f).hom
       (fun n ↦ (ConcreteCategory.congr_hom (i.naturality f) n).symm)
-      fun m ↦ (ConcreteCategory.congr_hom (j.naturality f) m).symm)
+      (MonoidHom.range_le_comap_range_of_comp_eq (f₀ := (M.map f).hom)
+        (congrArg GrpCat.Hom.hom (j.naturality f).symm)))
   map_id X := by
     let := MulAction.compHom (G.obj X ⧸ (j.app X).hom.range) (i.app X).hom
     refine (ActionCategory.map_congr (by ext; simp) ?_).trans (ActionCategory.map_id _ _)
@@ -170,9 +173,10 @@ theorem cosetActionGroupoid_map {X Y : D} (f : X ⟶ Y) :
     letI := MulAction.compHom (G.obj X ⧸ (j.app X).hom.range) (i.app X).hom
     letI := MulAction.compHom (G.obj Y ⧸ (j.app Y).hom.range) (i.app Y).hom
     (cosetActionGroupoid i j).map f =
-      ActionCategory.map _ ((N.map f).hom.mapCoset (M.map f).hom (G.map f).hom
+      ActionCategory.map _ ((N.map f).hom.mapCoset (G.map f).hom
         (fun n ↦ (ConcreteCategory.congr_hom (i.naturality f) n).symm)
-        fun m ↦ (ConcreteCategory.congr_hom (j.naturality f) m).symm) := (rfl)
+        (MonoidHom.range_le_comap_range_of_comp_eq (f₀ := (M.map f).hom)
+          (congrArg GrpCat.Hom.hom (j.naturality f).symm))) := (rfl)
 
 /-- The natural comparison from double actions to actions on cosets. -/
 def twoSidedToCoset : twoSidedActionGroupoid i j ⟶ cosetActionGroupoid i j where
