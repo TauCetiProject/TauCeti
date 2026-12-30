@@ -10,7 +10,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Basic
 import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.Deriv.Const
-import TauCeti.Analysis.Calculus.Deriv.RescaledProfile
+import TauCeti.Analysis.Calculus.Deriv.InvPow
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.MeasureTheory.Function.L1Space.Integrable

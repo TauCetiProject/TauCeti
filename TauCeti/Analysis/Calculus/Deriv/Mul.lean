@@ -14,6 +14,9 @@ import TauCeti.Analysis.Calculus.FDeriv.Smul
 /-!
 # Derivatives of scalar multiples
 
+`HasDerivAt.smul_of_tvs` gives the product rule for scalar multiplication of a curve into a
+topological vector space, without a norm on the codomain.
+
 `HasDerivWithinAt.smul_of_eq_zero` and `HasDerivAt.smul_of_eq_zero` differentiate a scalar
 multiple at a zero of the scalar factor assuming only continuity of the vector factor. The
 scalar factor may take values in a normed algebra over the parameter field.
@@ -31,6 +34,39 @@ how a first variation is read off from an exact quadratic expansion along a line
 -/
 
 public section
+
+open Filter Topology in
+/-- The product rule for scalar multiplication of a curve into a topological vector space,
+without a norm on the codomain. -/
+theorem HasDerivAt.smul_of_tvs {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F] [ContinuousAdd F] [ContinuousSMul 𝕜 F]
+    {c : 𝕜 → 𝕜} {c' : 𝕜} {f : 𝕜 → F} {f' : F} {x : 𝕜}
+    (hc : HasDerivAt c c' x) (hf : HasDerivAt f f' x) :
+    HasDerivAt (fun y ↦ c y • f y) (c x • f' + c' • f x) x := by
+  rw [hasDerivAt_iff_hasFDerivAt, hasFDerivAt_iff_isLittleOTVS,
+    Asymptotics.isLittleOTVS_iff_tendsto_inv_smul (Eventually.of_forall
+      fun y hy ↦ by rw [sub_eq_zero.1 hy]; simp)]
+  have h1 : Tendsto (fun y ↦ c y • ((y - x)⁻¹ • (f y - f x - (y - x) • f'))) (𝓝 x) (𝓝 0) := by
+    simpa only [smul_zero, ContinuousLinearMap.toSpanSingleton_apply] using
+      hc.continuousAt.tendsto.smul hf.hasFDerivAt.isLittleOTVS.tendsto_inv_smul
+  have h2 : Tendsto (fun y ↦ ((y - x)⁻¹ * (c y - c x - (y - x) * c')) • f x) (𝓝 x) (𝓝 0) := by
+    simpa only [zero_smul, ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul] using
+      (hc.hasFDerivAt.isLittleOTVS.tendsto_inv_smul).smul_const (f x)
+  have h3 : Tendsto (fun y ↦ (c y - c x) • f') (𝓝 x) (𝓝 0) := by
+    simpa only [sub_self, zero_smul] using
+      (hc.continuousAt.tendsto.sub (tendsto_const_nhds (x := c x))).smul_const f'
+  have hsum : Tendsto (fun y ↦ c y • ((y - x)⁻¹ • (f y - f x - (y - x) • f')) +
+      ((y - x)⁻¹ * (c y - c x - (y - x) * c')) • f x + (c y - c x) • f') (𝓝 x) (𝓝 0) := by
+    simpa only [add_zero] using (h1.add h2).add h3
+  refine hsum.congr fun y ↦ ?_
+  simp only [ContinuousLinearMap.toSpanSingleton_apply]
+  rcases eq_or_ne y x with rfl | hy
+  · simp
+  · have h3' : (c y - c x) • f' = (y - x)⁻¹ • (((y - x) * (c y - c x)) • f') := by
+      rw [smul_smul, ← mul_assoc, inv_mul_cancel₀ (sub_ne_zero.2 hy), one_mul]
+    rw [smul_comm (c y) (y - x)⁻¹, mul_smul, h3', ← smul_add, ← smul_add]
+    congr 1
+    module
 
 variable {𝕜 𝕜' F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedRing 𝕜'] [NormedAlgebra 𝕜 𝕜']
