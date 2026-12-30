@@ -442,15 +442,14 @@ theorem klDiv_add_le {μ₁ μ₂ ν₁ ν₂ : Measure α} [IsFiniteMeasure μ�
     klDiv_eq_lintegral_rnDeriv_mul_klFun_div hμ₁ν₁ hν₁ξ,
     klDiv_eq_lintegral_rnDeriv_mul_klFun_div hμ₂ν₂ hν₂ξ, ← lintegral_add_left (by fun_prop)]
   refine lintegral_mono_ae ?_
-  filter_upwards [Measure.rnDeriv_add' μ₁ μ₂ ξ, Measure.rnDeriv_add' ν₁ ν₂ ξ, ξ.rnDeriv_self,
+  filter_upwards [Measure.rnDeriv_add' μ₁ μ₂ ξ, Measure.ae_rnDeriv_add_rnDeriv_eq_one ν₁ ν₂,
     Measure.ae_toReal_rnDeriv_eq_zero_imp (κ := ξ) hμ₁ν₁,
     Measure.ae_toReal_rnDeriv_eq_zero_imp (κ := ξ) hμ₂ν₂,
     Measure.rnDeriv_lt_top μ₁ ξ, Measure.rnDeriv_lt_top μ₂ ξ,
     Measure.rnDeriv_lt_top ν₁ ξ, Measure.rnDeriv_lt_top ν₂ ξ]
-    with x hμadd hνadd hξself hzero₁ hzero₂ hμ₁fin hμ₂fin hν₁fin hν₂fin
+    with x hμadd hνsum hzero₁ hzero₂ hμ₁fin hμ₂fin hν₁fin hν₂fin
   have hvsum : (ν₁.rnDeriv ξ x).toReal + (ν₂.rnDeriv ξ x).toReal = 1 := by
-    have h := congrArg ENNReal.toReal (hνadd.symm.trans hξself)
-    rwa [Pi.add_apply, ENNReal.toReal_add hν₁fin.ne hν₂fin.ne, ENNReal.toReal_one] at h
+    rw [← ENNReal.toReal_add hν₁fin.ne hν₂fin.ne, hνsum, ENNReal.toReal_one]
   have hconv := klFun_add_le_of_add_eq_one ENNReal.toReal_nonneg ENNReal.toReal_nonneg
     ENNReal.toReal_nonneg ENNReal.toReal_nonneg hvsum hzero₁ hzero₂
   rw [hμadd, Pi.add_apply, ENNReal.toReal_add hμ₁fin.ne hμ₂fin.ne]

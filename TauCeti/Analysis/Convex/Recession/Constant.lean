@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Analysis.Convex.Deriv
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # The recession constant of a function on the half-line
@@ -71,19 +72,6 @@ theorem recessionConstant_eq_of_tendsto {U : ℝ → ℝ} {L : EReal}
     recessionConstant U = L :=
   h.limsup_eq
 
-/-- Multiplying by a factor that tends to `1` and adding a term that tends to `0` does not change a
-limit in `EReal`. -/
-private theorem tendsto_mul_add_of_tendsto_one_of_tendsto_zero {α : Type*} {l : Filter α}
-    {V r e : α → ℝ} {L : EReal} (hV : Tendsto (fun s ↦ (V s : EReal)) l (𝓝 L))
-    (hr : Tendsto r l (𝓝 1)) (he : Tendsto e l (𝓝 0)) :
-    Tendsto (fun s ↦ ((V s * r s + e s : ℝ) : EReal)) l (𝓝 L) := by
-  have hmul : Tendsto (fun s ↦ (V s : EReal) * (r s : EReal)) l (𝓝 (L * (1 : ℝ))) :=
-    EReal.Tendsto.mul hV (EReal.tendsto_coe.2 hr) (.inr (EReal.coe_ne_bot _))
-      (.inr (EReal.coe_ne_top _)) (.inr (by simp)) (.inr (by simp))
-  have hsum := (EReal.continuousAt_add (.inr (EReal.coe_ne_bot 0))
-    (.inr (EReal.coe_ne_top 0))).tendsto.comp (hmul.prodMk_nhds (EReal.tendsto_coe.2 he))
-  simpa [Function.comp_def] using hsum
-
 /-- The slopes at infinity of `U` do not depend on the point they are measured from:
 `(U(s) - c) / (s - a)` and `U(s) / s` have the same limit as `s → ∞`, if any. -/
 theorem tendsto_sub_div_sub_atTop_iff {U : ℝ → ℝ} {c a : ℝ} {L : EReal} :
@@ -96,7 +84,7 @@ theorem tendsto_sub_div_sub_atTop_iff {U : ℝ → ℝ} {c a : ℝ} {L : EReal} 
       simpa using (tendsto_inv_atTop_zero.const_mul a).const_sub 1
     have he : Tendsto (fun s : ℝ ↦ c * s⁻¹) atTop (𝓝 0) := by
       simpa using tendsto_inv_atTop_zero.const_mul c
-    refine (tendsto_mul_add_of_tendsto_one_of_tendsto_zero h hr he).congr' ?_
+    refine (EReal.tendsto_coe_mul_add_of_tendsto_one_of_tendsto_zero h hr he).congr' ?_
     filter_upwards [eventually_gt_atTop 0, eventually_gt_atTop a] with s hs hsa
     have := sub_ne_zero.2 hsa.ne'
     congr 1
@@ -106,7 +94,7 @@ theorem tendsto_sub_div_sub_atTop_iff {U : ℝ → ℝ} {c a : ℝ} {L : EReal} 
       simpa using ((hinv a).const_mul a).const_add 1
     have he : Tendsto (fun s : ℝ ↦ -c * (s - a)⁻¹) atTop (𝓝 0) := by
       simpa using (hinv a).const_mul (-c)
-    refine (tendsto_mul_add_of_tendsto_one_of_tendsto_zero h hr he).congr' ?_
+    refine (EReal.tendsto_coe_mul_add_of_tendsto_one_of_tendsto_zero h hr he).congr' ?_
     filter_upwards [eventually_gt_atTop 0, eventually_gt_atTop a] with s hs hsa
     have := sub_ne_zero.2 hsa.ne'
     congr 1

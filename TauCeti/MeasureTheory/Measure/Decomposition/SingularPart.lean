@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 
 /-!
 # The singular part and densities
@@ -82,13 +83,9 @@ theorem singularPart_eq_restrict_setOf_rnDeriv_eq_zero {ξ : Measure α}
     measure_eq_zero_iff_ae_notMem.2 ((rnDeriv_pos hν).mono fun _ hx ↦ hx.ne')
   refine singularPart_eq_restrict ?_ hνN
   -- outside of this set, `μ` is absolutely continuous with respect to `ν`
-  have hac : μ.restrict {x | ν.rnDeriv ξ x = 0}ᶜ ≪ ν := by
-    refine AbsolutelyContinuous.mk fun s hs hνs ↦ ?_
-    rw [restrict_apply hs]
-    refine hμ ?_
-    rw [← setLIntegral_rnDeriv' hν hs, setLIntegral_eq_zero_iff hs (ν.measurable_rnDeriv _)] at hνs
-    rw [← compl_compl (s ∩ _), ← mem_ae_iff]
-    filter_upwards [hνs] with x hx hxN using hxN.2 (hx hxN.1)
+  have hac : μ.restrict {x | ν.rnDeriv ξ x = 0}ᶜ ≪ ν :=
+    (absolutelyContinuous_iff_ae_rnDeriv_ne_zero (absolutelyContinuous_restrict.trans hμ) hν).2
+      (ae_restrict_mem hN.compl)
   rw [← restrict_apply_univ, ← singularPart_restrict μ ν hN.compl, singularPart_eq_zero_of_ac hac]
   simp
 

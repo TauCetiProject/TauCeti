@@ -72,16 +72,9 @@ example {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
 /-! ### The Kullback–Leibler divergence -/
 
 example : derivAtTop (fun x ↦ if x = ∞ then ∞ else ENNReal.ofReal (klFun x.toReal)) = ∞ := by
-  have h : recessionConstant klFun = ⊤ := by
-    refine recessionConstant_eq_of_tendsto
-      ((tendsto_sub_div_sub_atTop_iff (c := 1) (a := 0)).1 ?_)
-    refine (EReal.tendsto_coe_atTop.comp
-      (tendsto_atTop_add_const_right atTop (-1) Real.tendsto_log_atTop)).congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with s hs
-    rw [Function.comp_apply, klFun_apply]
-    congr 1
-    field_simp
-    ring
+  have h : recessionConstant klFun = ⊤ :=
+    tendsto_nhds_unique convexOn_klFun.tendsto_rightDeriv_recessionConstant
+      (EReal.tendsto_coe_atTop.comp tendsto_rightDeriv_klFun_atTop)
   rw [derivAtTop_eq_toENNReal_recessionConstant (φ := klFun), h, EReal.toENNReal_top]
   filter_upwards [eventually_ge_atTop 0] with x hx
   simp [ENNReal.toReal_ofReal hx]

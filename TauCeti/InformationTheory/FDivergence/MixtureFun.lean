@@ -7,9 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import TauCeti.Analysis.Convex.Recession.ENNReal
+import TauCeti.Analysis.Convex.ENNReal
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Convex
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
-import TauCeti.Topology.Instances.ENNReal.NhdsTop
 
 /-!
 # The mixture function, and `f`-divergences as a single integral
@@ -38,6 +39,8 @@ which the conditional Jensen inequality and convergence theorems apply directly.
 
 * `TauCeti.lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart`: the two terms of an
   `f`-divergence as a single integral for `μ + ν`.
+* `TauCeti.mixtureFun_mono`, `TauCeti.mixtureFun_const_mul`, `ConvexOn.mixtureFun_add`: monotonicity
+  and linearity in `f`.
 * `ConvexOn.convexOn_mixtureFun`: the mixture function of a convex `f` is convex on `[0, 1]`.
 * `ConvexOn.continuous_mixtureFun`: it is continuous if `f` is also continuous on `[0, ∞)`.
 * `ConvexOn.mixtureFun_le`: the mixture function lies below its chord on `[0, 1]`.
@@ -62,7 +65,7 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
-variable {f : ℝ≥0∞ → ℝ≥0∞} {p q : ℝ≥0∞}
+variable {f g : ℝ≥0∞ → ℝ≥0∞} {p q : ℝ≥0∞}
 
 /-- The mixture function of `f`: `p ↦ (1 - p) * f (p / (1 - p))` on `[0, 1)`, extended by the slope
 at infinity of `f` on `[1, ∞]`. If `p` is the density of `μ` with respect to `μ + ν`, then the
@@ -95,6 +98,28 @@ theorem mixtureFun_of_add_eq_one (hpq : p + q = 1) (hq : q ≠ 0) :
 theorem mixtureFun_inv_two (f : ℝ≥0∞ → ℝ≥0∞) : mixtureFun f 2⁻¹ = 2⁻¹ * f 1 := by
   rw [mixtureFun_of_add_eq_one ENNReal.inv_two_add_inv_two (by simp),
     ENNReal.div_self (by simp) (by simp)]
+
+/-- The mixture function is monotone in the function, compared at finite points. -/
+theorem mixtureFun_mono (h : ∀ x ≠ ∞, f x ≤ g x) (p : ℝ≥0∞) : mixtureFun f p ≤ mixtureFun g p := by
+  rcases lt_or_ge p 1 with hp | hp
+  · rw [mixtureFun_of_lt_one hp, mixtureFun_of_lt_one hp]
+    gcongr
+    exact h _ (ENNReal.div_ne_top hp.ne_top (tsub_pos_of_lt hp).ne')
+  · rw [mixtureFun_of_one_le hp, mixtureFun_of_one_le hp]
+    exact derivAtTop_mono (eventually_mem_nhdsWithin.mono fun y hy ↦ h y (ne_of_lt hy))
+
+@[simp]
+theorem mixtureFun_zero_left (p : ℝ≥0∞) : mixtureFun 0 p = 0 := by
+  rcases lt_or_ge p 1 with hp | hp
+  · simp [mixtureFun_of_lt_one hp]
+  · simp [mixtureFun_of_one_le hp]
+
+/-- The mixture function is homogeneous in the function, for constants `c ≠ ∞`. -/
+theorem mixtureFun_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : ℝ≥0∞ → ℝ≥0∞) (p : ℝ≥0∞) :
+    mixtureFun (fun y ↦ c * f y) p = c * mixtureFun f p := by
+  rcases lt_or_ge p 1 with hp | hp
+  · rw [mixtureFun_of_lt_one hp, mixtureFun_of_lt_one hp, mul_left_comm]
+  · rw [mixtureFun_of_one_le hp, mixtureFun_of_one_le hp, derivAtTop_const_mul hc]
 
 theorem measurable_mixtureFun (hf : Measurable f) : Measurable (mixtureFun f) := by
   have hsub : Measurable fun p : ℝ≥0∞ ↦ 1 - p := measurable_const.sub measurable_id
@@ -150,7 +175,14 @@ open TauCeti
 
 namespace ConvexOn
 
-variable {f : ℝ≥0∞ → ℝ≥0∞}
+variable {f g : ℝ≥0∞ → ℝ≥0∞}
+
+/-- The mixture function is additive on convex functions. -/
+theorem mixtureFun_add (hf : ConvexOn ℝ≥0 univ f) (hg : ConvexOn ℝ≥0 univ g) (p : ℝ≥0∞) :
+    mixtureFun (f + g) p = mixtureFun f p + mixtureFun g p := by
+  rcases lt_or_ge p 1 with hp | hp
+  · simp only [mixtureFun_of_lt_one hp, Pi.add_apply, mul_add]
+  · simp only [mixtureFun_of_one_le hp, hf.derivAtTop_add hg]
 
 /-- The mixture function of a convex function which is continuous on `[0, ∞)` is continuous. At `1`
 this is the convergence of `f y / y` to the slope at infinity of `f`. -/
@@ -196,29 +228,19 @@ private theorem mixtureFun_le_of_ne_zero (hf : ConvexOn ℝ≥0 univ f) {u v p�
     mixtureFun f ↑(u * p₁ + v * p₂) ≤ u * mixtureFun f p₁ + v * mixtureFun f p₂ := by
   have hq : u * q₁ + v * q₂ ≠ 0 := by
     intro h
-    obtain ⟨hu, hv⟩ : u = 0 ∧ v = 0 := by simpa [hq₁, hq₂] using h
-    simp [hu, hv] at huv
+    obtain ⟨hu, hv⟩ := add_eq_zero.1 h
+    simp [(mul_eq_zero.1 hu).resolve_right hq₁, (mul_eq_zero.1 hv).resolve_right hq₂] at huv
   have hsum : u * p₁ + v * p₂ + (u * q₁ + v * q₂) = 1 := by
     rw [add_add_add_comm, ← mul_add, ← mul_add, h₁, h₂, mul_one, mul_one, huv]
   rw [mixtureFun_of_add_eq_one (mod_cast hsum) (ENNReal.coe_ne_zero.2 hq),
     mixtureFun_of_add_eq_one (mod_cast h₁) (ENNReal.coe_ne_zero.2 hq₁),
     mixtureFun_of_add_eq_one (mod_cast h₂) (ENNReal.coe_ne_zero.2 hq₂)]
-  set q := u * q₁ + v * q₂
-  have hconv := hf.2 (mem_univ ((p₁ / q₁ : ℝ≥0) : ℝ≥0∞)) (mem_univ ((p₂ / q₂ : ℝ≥0) : ℝ≥0∞))
-    (zero_le (a := u * q₁ / q)) (zero_le (a := v * q₂ / q)) (by rw [← add_div, div_self hq])
-  have hx : (u * q₁ / q) • ((p₁ / q₁ : ℝ≥0) : ℝ≥0∞) + (v * q₂ / q) • ((p₂ / q₂ : ℝ≥0) : ℝ≥0∞) =
-      ((u * p₁ + v * p₂) / q : ℝ≥0) := by
-    simp only [ENNReal.smul_def, smul_eq_mul]
-    norm_cast
-    field_simp
-  rw [hx] at hconv
-  rw [← ENNReal.coe_div hq, ← ENNReal.coe_div hq₁, ← ENNReal.coe_div hq₂]
-  calc (q : ℝ≥0∞) * f ((u * p₁ + v * p₂) / q : ℝ≥0)
-      ≤ q * ((u * q₁ / q) • f (p₁ / q₁ : ℝ≥0) + (v * q₂ / q) • f (p₂ / q₂ : ℝ≥0)) := by gcongr
-    _ = u * (q₁ * f (p₁ / q₁ : ℝ≥0)) + v * (q₂ * f (p₂ / q₂ : ℝ≥0)) := by
-        simp only [ENNReal.smul_def, smul_eq_mul, mul_add, ← mul_assoc]
-        norm_cast
-        rw [mul_div_cancel₀ _ hq, mul_div_cancel₀ _ hq]
+  have h := hf.add_mul_apply_div_le (u * q₁) (v * q₂) (p₁ / q₁) (p₂ / q₂)
+  have hcancel (w p : ℝ≥0) {q : ℝ≥0} (hq : q ≠ 0) :
+      ((w * q : ℝ≥0) : ℝ≥0∞) * (p / q) = (w * p : ℝ≥0) := by
+    rw [← ENNReal.coe_div hq, ← ENNReal.coe_mul, mul_assoc, mul_div_cancel₀ _ hq]
+  rw [hcancel u p₁ hq₁, hcancel v p₂ hq₂] at h
+  simpa only [ENNReal.coe_add, ENNReal.coe_mul, mul_assoc] using h
 
 /-- Convexity of the mixture function between a point of `[0, 1)` and the point `1`. -/
 private theorem mixtureFun_mul_add_le (hf : ConvexOn ℝ≥0 univ f) {u v p q : ℝ≥0}
@@ -238,7 +260,7 @@ private theorem mixtureFun_mul_add_le (hf : ConvexOn ℝ≥0 univ f) {u v p q : 
       ≤ (u * q : ℝ≥0) * (f (p / q : ℝ≥0) + derivAtTop f * (v / (u * q) : ℝ≥0)) := by
         rw [hx, ENNReal.coe_add]
         gcongr
-        exact hf.apply_add_le_add_derivAtTop_mul ENNReal.coe_ne_top ENNReal.coe_ne_top
+        exact hf.apply_add_le_add_derivAtTop_mul _ ENNReal.coe_ne_top
     _ = u * (q * f (p / q : ℝ≥0)) + v * derivAtTop f := by
         rw [mul_add, ENNReal.coe_mul, mul_assoc, mul_left_comm _ (derivAtTop f), ← ENNReal.coe_mul,
           ← ENNReal.coe_mul, mul_div_cancel₀ _ huq, mul_comm (derivAtTop f)]
@@ -277,15 +299,14 @@ theorem mixtureFun_le (hf : ConvexOn ℝ≥0 univ f) {p q : ℝ≥0∞} (hpq : p
 /-- For a convex `f` and σ-finite measures, the `f`-divergence of `μ` from `ν` is at most
 `f 0 * ν(X) + f'(∞) * μ(X)`, which is its value when `μ` and `ν` are mutually singular. -/
 theorem lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart_le (hf : ConvexOn ℝ≥0 univ f)
-    (hfm : Measurable f) {α : Type*} [MeasurableSpace α] (μ ν : Measure α) [SigmaFinite μ]
-    [SigmaFinite ν] :
+    {α : Type*} [MeasurableSpace α] (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν] :
     ∫⁻ x, f (μ.rnDeriv ν x) ∂ν + derivAtTop f * μ.singularPart ν univ ≤
       f 0 * ν univ + derivAtTop f * μ univ := by
   have hμ : μ ≪ μ + ν := Measure.AbsolutelyContinuous.rfl.add_right ν
   have hν : ν ≪ μ + ν := Measure.AbsolutelyContinuous.rfl.add_right' μ
   calc ∫⁻ x, f (μ.rnDeriv ν x) ∂ν + derivAtTop f * μ.singularPart ν univ
       = ∫⁻ x, mixtureFun f (μ.rnDeriv (μ + ν) x) ∂(μ + ν) :=
-        lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart hfm μ ν
+        lintegral_comp_rnDeriv_add_derivAtTop_mul_singularPart hf.measurable_ennreal μ ν
     _ ≤ ∫⁻ x, (ν.rnDeriv (μ + ν) x * f 0 + μ.rnDeriv (μ + ν) x * derivAtTop f) ∂(μ + ν) :=
         lintegral_mono_ae <| (Measure.ae_rnDeriv_add_rnDeriv_eq_one μ ν).mono
           fun x hx ↦ hf.mixtureFun_le hx

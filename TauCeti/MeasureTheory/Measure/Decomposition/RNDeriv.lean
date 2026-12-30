@@ -56,8 +56,8 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
 
 * `MeasureTheory.Measure.ofReal_toReal_rnDeriv`: `ENNReal.ofReal ∘ (μ.rnDeriv ν ·).toReal`
   agrees `ν`-almost everywhere with `μ.rnDeriv ν` for σ-finite `μ`.
-* `MeasureTheory.Measure.ae_rnDeriv_add_rnDeriv_eq_one`: the densities of `μ` and `ν` with respect
-  to `μ + ν` have sum `1`.
+* `MeasureTheory.Measure.ae_rnDeriv_add_rnDeriv_eq_one`: for σ-finite `μ` and `ν`, the
+  densities of `μ` and `ν` with respect to `μ + ν` have sum `1`, `(μ + ν)`-almost everywhere.
 * `MeasureTheory.Measure.toReal_rnDeriv_pos`: `0 < (μ.rnDeriv ν ·).toReal` holds `μ`-almost
   everywhere when `μ ≪ ν`; `MeasureTheory.Measure.toReal_rnDeriv_pos'` is the same for
   `(ν.rnDeriv μ ·).toReal`.
@@ -110,7 +110,8 @@ theorem ofReal_toReal_rnDeriv (μ ν : Measure α) [SigmaFinite μ] :
     (fun x ↦ ENNReal.ofReal (μ.rnDeriv ν x).toReal) =ᵐ[ν] μ.rnDeriv ν :=
   (μ.rnDeriv_lt_top ν).mono fun _ hx ↦ ENNReal.ofReal_toReal hx.ne
 
-/-- The densities of two σ-finite measures `μ` and `ν` with respect to `μ + ν` have sum `1`. -/
+/-- The densities of two σ-finite measures `μ` and `ν` with respect to `μ + ν` have sum `1`,
+`(μ + ν)`-almost everywhere. -/
 theorem ae_rnDeriv_add_rnDeriv_eq_one (μ ν : Measure α) [SigmaFinite μ] [SigmaFinite ν] :
     ∀ᵐ x ∂(μ + ν), μ.rnDeriv (μ + ν) x + ν.rnDeriv (μ + ν) x = 1 := by
   filter_upwards [rnDeriv_add' μ ν (μ + ν), (μ + ν).rnDeriv_self] with x h1 h2

@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Analysis.Convex.Recession.Constant
 import Mathlib.Order.Filter.ENNReal
-import Mathlib.Tactic.FieldSimp
+import TauCeti.Analysis.Convex.ENNReal
 import TauCeti.Topology.Instances.ENNReal.NhdsTop
 
 /-!
@@ -94,7 +94,7 @@ theorem derivAtTop_congr (h : f =ᶠ[𝓝[<] ∞] g) : derivAtTop f = derivAtTop
 @[simp]
 theorem derivAtTop_zero : derivAtTop 0 = 0 := derivAtTop_eq_of_tendsto (by simp)
 
-/-- The slope at infinity is homogeneous. -/
+/-- The slope at infinity is homogeneous for constants `c ≠ ∞`. -/
 theorem derivAtTop_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : ℝ≥0∞ → ℝ≥0∞) :
     derivAtTop (fun y ↦ c * f y) = c * derivAtTop f := by
   simp only [derivAtTop_def, mul_div_assoc, ENNReal.limsup_const_mul_of_ne_top hc]
@@ -118,39 +118,6 @@ open TauCeti
 namespace ConvexOn
 
 variable {f g : ℝ≥0∞ → ℝ≥0∞}
-
-/-- The three-point inequality for a function on `[0, ∞]` which is convex with weights in `ℝ≥0`: at
-finite points, the graph of `f` lies below its chords. -/
-theorem sub_mul_apply_le (hf : ConvexOn ℝ≥0 univ f) {x y z : ℝ≥0∞} (hyx : y ≤ x) (hxz : x ≤ z)
-    (hz : z ≠ ∞) : (z - y) * f x ≤ (z - x) * f y + (x - y) * f z := by
-  lift z to ℝ≥0 using hz
-  lift x to ℝ≥0 using ne_top_of_le_ne_top ENNReal.coe_ne_top hxz
-  lift y to ℝ≥0 using ne_top_of_le_ne_top ENNReal.coe_ne_top hyx
-  norm_cast at hyx hxz
-  rcases (hyx.trans hxz).eq_or_lt with rfl | hyz
-  · simp
-  have hd : z - y ≠ 0 := (tsub_pos_of_lt hyz).ne'
-  have hsum : (z - x) / (z - y) + (x - y) / (z - y) = 1 := by
-    rw [← add_div, tsub_add_tsub_cancel hxz hyx, div_self hd]
-  have hx : ((z - x) / (z - y)) • (y : ℝ≥0∞) + ((x - y) / (z - y)) • (z : ℝ≥0∞) = x := by
-    simp only [ENNReal.smul_def, smul_eq_mul]
-    norm_cast
-    rw [← NNReal.coe_inj]
-    push_cast [NNReal.coe_sub hxz, NNReal.coe_sub hyx, NNReal.coe_sub hyz.le]
-    have : (z : ℝ) - y ≠ 0 := sub_ne_zero.2 (mod_cast hyz.ne')
-    field_simp
-    ring
-  have h := hf.2 (mem_univ (y : ℝ≥0∞)) (mem_univ (z : ℝ≥0∞)) zero_le zero_le hsum
-  rw [hx] at h
-  calc ((z : ℝ≥0∞) - y) * f x
-      ≤ ((z - y : ℝ≥0) : ℝ≥0∞) *
-          (((z - x) / (z - y)) • f y + ((x - y) / (z - y)) • f z) := by
-        rw [ENNReal.coe_sub]
-        gcongr
-    _ = (z - x) * f y + (x - y) * f z := by
-        simp only [ENNReal.smul_def, smul_eq_mul, mul_add, ← mul_assoc]
-        norm_cast
-        rw [mul_div_cancel₀ _ hd, mul_div_cancel₀ _ hd]
 
 /-- The growth bound with the lower limit of `f z / z`; the upper limit is then the same. -/
 private theorem apply_le_add_liminf_mul_sub (hf : ConvexOn ℝ≥0 univ f) {x y : ℝ≥0∞} (hyx : y ≤ x)
@@ -225,13 +192,14 @@ theorem tendsto_div_sub_derivAtTop (hf : ConvexOn ℝ≥0 univ f) {a : ℝ≥0�
   rw [div_eq_mul_inv, ENNReal.inv_div (Or.inl hy.2.ne) (Or.inl hy0),
     ENNReal.div_mul_div_cancel hy0 hy.2.ne]
 
-/-- A convex function grows at most at the rate of its slope at infinity. -/
+/-- A convex function grows at most at the rate of its slope at infinity between finite points:
+`f x ≤ f y + f'(∞) * (x - y)` for `y ≤ x < ∞`. -/
 theorem apply_le_add_derivAtTop_mul_sub (hf : ConvexOn ℝ≥0 univ f) {x y : ℝ≥0∞} (hyx : y ≤ x)
     (hx : x ≠ ∞) : f x ≤ f y + derivAtTop f * (x - y) := by
   simpa only [hf.tendsto_div_derivAtTop.liminf_eq] using hf.apply_le_add_liminf_mul_sub hyx hx
 
-/-- A convex function grows at most at the rate of its slope at infinity, up to the point `∞` if the
-function is continuous there. -/
+/-- If a convex function is continuous at `∞`, then `f x ≤ f y + f'(∞) * (x - y)` for all `y ≤ x`,
+including `x = ∞`. -/
 theorem apply_le_add_derivAtTop_mul_sub_of_continuousAt (hf : ConvexOn ℝ≥0 univ f)
     (hc : ContinuousAt f ∞) {x y : ℝ≥0∞} (hyx : y ≤ x) :
     f x ≤ f y + derivAtTop f * (x - y) := by
@@ -246,9 +214,11 @@ theorem apply_le_add_derivAtTop_mul_sub_of_continuousAt (hf : ConvexOn ℝ≥0 u
     simpa [h0] using hf.apply_le_add_derivAtTop_mul_sub hz.1.le hz.2.ne
   · simp [ENNReal.top_sub hy, ENNReal.mul_top h0]
 
-/-- A convex function grows at most at the rate of its slope at infinity. -/
-theorem apply_add_le_add_derivAtTop_mul (hf : ConvexOn ℝ≥0 univ f) {x y : ℝ≥0∞} (hx : x ≠ ∞)
+/-- For a convex `f` and an increment `y ≠ ∞`, `f (x + y) ≤ f x + f'(∞) * y`. -/
+theorem apply_add_le_add_derivAtTop_mul (hf : ConvexOn ℝ≥0 univ f) (x : ℝ≥0∞) {y : ℝ≥0∞}
     (hy : y ≠ ∞) : f (x + y) ≤ f x + derivAtTop f * y := by
+  rcases eq_or_ne x ∞ with rfl | hx
+  · simp
   simpa [ENNReal.add_sub_cancel_left hx] using
     hf.apply_le_add_derivAtTop_mul_sub (le_self_add : x ≤ x + y) (ENNReal.add_ne_top.2 ⟨hx, hy⟩)
 
@@ -281,28 +251,6 @@ theorem derivAtTop_eq_zero_iff (hf : ConvexOn ℝ≥0 univ f) {y : ℝ≥0∞} (
     filter_upwards [Ioo_mem_nhdsLT hy.lt_top] with z hz
     exact ENNReal.div_le_div_right (h hy.lt_top hz.2 hz.1.le) z
 
-/-- The real function of a convex function on `[0, ∞]` is convex where the function is finite. -/
-private theorem convexOn_toReal_comp_ofReal (hf : ConvexOn ℝ≥0 univ f) {a : ℝ} (ha : 0 ≤ a)
-    (h : ∀ x, a ≤ x → f (ENNReal.ofReal x) ≠ ∞) :
-    ConvexOn ℝ (Ici a) fun x ↦ (f (ENNReal.ofReal x)).toReal := by
-  refine ⟨convex_Ici a, fun x hx y hy u v hu hv huv ↦ ?_⟩
-  lift u to ℝ≥0 using hu
-  lift v to ℝ≥0 using hv
-  have hxy : ENNReal.ofReal ((u : ℝ) • x + (v : ℝ) • y) =
-      u • ENNReal.ofReal x + v • ENNReal.ofReal y := by
-    rw [smul_eq_mul, smul_eq_mul, ENNReal.ofReal_add (mul_nonneg u.coe_nonneg (ha.trans hx))
-      (mul_nonneg v.coe_nonneg (ha.trans hy)), ENNReal.ofReal_mul u.coe_nonneg,
-      ENNReal.ofReal_mul v.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
-    simp only [ENNReal.smul_def, smul_eq_mul]
-  have hle := hf.2 (mem_univ (ENNReal.ofReal x)) (mem_univ (ENNReal.ofReal y)) zero_le
-    zero_le (mod_cast huv)
-  have hfin (w : ℝ≥0) {z : ℝ} (hz : z ∈ Ici a) : (w : ℝ≥0∞) * f (ENNReal.ofReal z) ≠ ∞ :=
-    ENNReal.mul_ne_top ENNReal.coe_ne_top (h z hz)
-  rw [← hxy] at hle
-  simp only [ENNReal.smul_def, smul_eq_mul] at hle
-  simpa [ENNReal.toReal_add (hfin u hx) (hfin v hy)] using
-    ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hfin u hx, hfin v hy⟩) hle
-
 /-- If a convex function is finite at large finite points, its right derivative tends to its slope
 at infinity. -/
 theorem tendsto_ofReal_rightDeriv_derivAtTop (hf : ConvexOn ℝ≥0 univ f)
@@ -311,7 +259,8 @@ theorem tendsto_ofReal_rightDeriv_derivAtTop (hf : ConvexOn ℝ≥0 univ f)
       (derivWithin (fun y ↦ (f (ENNReal.ofReal y)).toReal) (Ioi x) x)) atTop
       (𝓝 (derivAtTop f)) := by
   obtain ⟨a, ha⟩ := eventually_atTop.1 (h.and (eventually_ge_atTop 0))
-  have hconv := hf.convexOn_toReal_comp_ofReal (ha a le_rfl).2 fun x hx ↦ (ha x hx).1
+  have hconv := hf.convexOn_toReal_comp_ofReal (convex_Ici a) (Ici_subset_Ici.2 (ha a le_rfl).2)
+    fun x hx ↦ (ha x hx).1
   rw [derivAtTop_eq_toENNReal_recessionConstant
     (h.mono fun x hx ↦ (ENNReal.ofReal_toReal hx).symm)]
   exact (EReal.continuous_toENNReal.tendsto _).comp hconv.tendsto_rightDeriv_recessionConstant

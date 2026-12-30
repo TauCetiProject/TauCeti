@@ -37,7 +37,8 @@ namespace ENNReal
 instance nhdsLT_top_neBot : (𝓝[<] (∞ : ℝ≥0∞)).NeBot :=
   nhdsLT_neBot_of_exists_lt ⟨0, zero_lt_top⟩
 
-/-- The left neighbourhoods of `∞` in `ℝ≥0∞` are the images of the neighbourhoods of `+∞` in `ℝ`. -/
+/-- The filter `𝓝[<] ∞` of left neighbourhoods of `∞` in `ℝ≥0∞` is the image under `ENNReal.ofReal`
+of the filter `atTop` on `ℝ`. -/
 theorem map_ofReal_atTop : map ENNReal.ofReal atTop = 𝓝[<] ∞ := by
   refine le_antisymm (tendsto_nhdsWithin_iff.2
     ⟨tendsto_ofReal_atTop, .of_forall fun _ ↦ ofReal_lt_top⟩) fun s hs ↦ ?_
