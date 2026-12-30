@@ -15,9 +15,9 @@ import TauCeti.MeasureTheory.Integral.Exp.Complex
 Let `f` be, on `(0, ∞)`, a primitive of `g` plus finitely many jumps: `j i` at the point `a i ≥ 0`.
 If the Laplace integrals of `f` and `g` converge absolutely at `s`, then
 
-`∫₀^∞ e^(-s t) g(t) dt = s ∫₀^∞ e^(-s t) f(t) dt - f(0+) - ∑ᵢ e^(-s aᵢ) jᵢ`,
+`∫₀^∞ e^(-s t) g(t) dt = s ∫₀^∞ e^(-s t) f(t) dt - c - ∑ᵢ e^(-s aᵢ) jᵢ`,
 
-where a jump at `0` is counted separately from the constant `f(0+)` of the primitive. There is no
+where `c` is the value of the primitive at `0`. The sum includes all jumps at `0`. There is no
 condition on the sign of `Re s` and no growth condition on `f`. The second form of the rule is for a
 function that agrees with a primitive of `g` on each interval of a partition
 `0 = t₀ ≤ t₁ ≤ ⋯ ≤ t_m < ∞`; the jump at an interior point of the partition is the difference of the
@@ -181,7 +181,7 @@ theorem hasLaplace_deriv_of_piecewise_primitive {m : ℕ} {t : ℕ → ℝ} (ht0
     lt_of_le_of_ne (not_lt.1 fun h ↦ (hmax i ⟨hi, h⟩).not_gt hki) (hxt i)
   rw [hfx k hk hkx fun h ↦ hlt (k + 1) h k.lt_succ_self,
     hval k hk x hkx.le fun h ↦ (hlt (k + 1) h k.lt_succ_self).le]
-  -- the jumps in `(0, x]` are those at `t 1, …, t k`
+  -- the jumps in `[0, x]` are those at `t 1, …, t k`
   refine congrArg _ ((Finset.sum_congr rfl fun i hi ↦ ?_).trans
     (Finset.sum_subset (Finset.range_subset_range.2 hk) fun i hi hik ↦ ?_))
   · have hik : i + 1 ≤ k := Finset.mem_range.1 hi
