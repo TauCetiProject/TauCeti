@@ -90,14 +90,17 @@ theorem _root_.ConvexOn.expect_units_smul_smul_le {E : ι → Type*} [∀ i, Add
   -- the average is a convex function of `α`, so its maximum over a cube is attained at a vertex
   let L (ε : ι → ℤˣ) : (ι → ℝ) →ₗ[ℝ] ∀ i, E i :=
     .pi fun i ↦ (LinearMap.toSpanSingleton ℝ (E i) (ε i • x i)).comp (.proj i)
-  have hL (ε : ι → ℤˣ) (u : ι → ℝ) : L ε u = fun i ↦ ε i • u i • x i :=
-    funext fun i ↦ smul_comm (u i) (ε i) (x i)
+  have hL (ε : ι → ℤˣ) (u : ι → ℝ) : L ε u = fun i ↦ ε i • u i • x i := by
+    ext i
+    simp only [L, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.toSpanSingleton_apply,
+      LinearMap.proj_apply, smul_comm (u i) (ε i) (x i)]
   have hvertex {u : ι → ℝ} (hu : u ∈ Set.univ.pi fun _ ↦ {-1, 1}) :
       ∃ η : ι → ℤˣ, ∀ ε, L ε u = fun i ↦ (ε * η) i • x i := by
+    simp only [Set.mem_univ_pi, Set.mem_insert_iff, Set.mem_singleton_iff] at hu
     have (i : ι) : ∃ η : ℤˣ, u i • x i = η • x i := by
-      rcases hu i (Set.mem_univ i) with h | h
-      · exact ⟨-1, by simp [show u i = -1 from h]⟩
-      · exact ⟨1, by simp [show u i = 1 from h]⟩
+      rcases hu i with h | h
+      · exact ⟨-1, by simp [h]⟩
+      · exact ⟨1, by simp [h]⟩
     choose η hη using this
     exact ⟨η, fun ε ↦ by simp only [hL, hη, Pi.mul_apply, mul_smul]⟩
   have hconv : ConvexOn ℝ (⋂ ε, L ε ⁻¹' s) fun u ↦ ∑ ε, F (L ε u) := by
@@ -106,7 +109,7 @@ theorem _root_.ConvexOn.expect_units_smul_smul_le {E : ι → Type*} [∀ i, Add
   have hmem : α ∈ convexHull ℝ (Set.univ.pi fun _ : ι ↦ ({-1, 1} : Set ℝ)) :=
     mem_convexHull_pi fun i _ ↦ by
       rw [convexHull_pair, segment_eq_Icc (by norm_num)]
-      exact abs_le.1 (hα i)
+      exact Set.mem_Icc.2 (abs_le.1 (hα i))
   obtain ⟨u, hu, hle⟩ := hconv.exists_ge_of_mem_convexHull (fun u hu ↦ Set.mem_iInter.2 fun ε ↦ by
     obtain ⟨η, hη⟩ := hvertex hu
     simpa only [Set.mem_preimage, hη] using hx (ε * η)) hmem
@@ -145,12 +148,10 @@ theorem _root_.ConvexOn.expect_map_norm_sum_smul_le [NormedSpace ℝ E] {Φ : �
   have hM : 0 ≤ M := (abs_nonneg (α i₀)).trans (hα i₀)
   have hα' (i : ι) : M * (α i / M) = α i :=
     mul_div_cancel_of_imp' fun h ↦ abs_nonpos_iff.1 (h ▸ hα i)
-  have h0 (y : E) : M * ‖y‖ ∈ Set.Ici 0 := mul_nonneg hM (norm_nonneg y)
-  have hF : ConvexOn ℝ Set.univ fun y : E ↦ Φ (M * ‖y‖) :=
-    ⟨convex_univ, fun y _ z _ a b ha hb hab ↦
-      (hΦ_mono (h0 _) (convex_Ici 0 (h0 y) (h0 z) ha hb hab)
-        ((convexOn_univ_norm.smul hM).2 trivial trivial ha hb hab)).trans
-          (hΦ_conv.2 (h0 y) (h0 z) ha hb hab)⟩
+  have h0 (y : E) : M * ‖y‖ ∈ Set.Ici 0 := Set.mem_Ici.2 (mul_nonneg hM (norm_nonneg y))
+  have hF : ConvexOn ℝ Set.univ fun y : E ↦ Φ (M * ‖y‖) := by
+    simpa only [Function.comp_def, smul_eq_mul] using
+      hΦ_conv.comp_of_mapsTo (convexOn_univ_norm.smul hM) hΦ_mono fun y _ ↦ h0 y
   have h := hF.expect_sum_units_smul_smul_le (x := x) (α := fun i ↦ α i / M)
     (fun _ ↦ Set.mem_univ _) fun i ↦ by
       rw [abs_div, abs_of_nonneg hM]
