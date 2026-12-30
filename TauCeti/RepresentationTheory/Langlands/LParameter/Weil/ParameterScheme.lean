@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ParameterScheme.BaseChange
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Functor
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Weil.Discretization
+import TauCeti.CategoryTheory.Types.Basic
 import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
@@ -116,7 +117,7 @@ of a topological generator `τ` of tame inertia. The action `ρ'` of `W_K⁰` is
 noncomputable def weilFunctorIso :
     functor ρ η ≅ (locallyConstantCocycles.{u, v, w, w'} ρ').toFunctor :=
   have : IsIso (comapNatTrans.{u, v, w, w'} ρ η (continuousToWeil Δ)) :=
-    (NatTrans.isIso_iff_isIso_app _).2 fun A ↦ (ConcreteCategory.isIso_iff_bijective _).2 <|
+    (FunctorToTypes.isIso_iff_bijective _).2 fun A ↦
       funext (comapNatTrans_app_apply ρ η (continuousToWeil Δ) (A := A)) ▸
         comap_continuousToWeil_bijective hf hp hη hφ hηφ hτ hΔ
   have : Algebra.FiniteType R H := .of_surjective

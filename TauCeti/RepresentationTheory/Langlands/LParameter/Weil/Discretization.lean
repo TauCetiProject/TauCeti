@@ -94,9 +94,7 @@ theorem isLocallyConstant_weilDiscretization [Algebra.FiniteType R H] {I : Ideal
   exact φ.isLocallyConstant_of_hasUnitProOrder hI hIj hη (P := (ofWild Δ).range)
     (by rwa [MonoidHom.coe_range]) hc ((isProP_range_ofWild Δ (ringChar 𝓀[K])).hasUnitProOrder hp)
 
-variable {η : WeilGroup K →ₜ* Q}
-
-variable [IsTopologicalRing R] [CompactSpace R] [T2Space R]
+variable [IsTopologicalRing R] [CompactSpace R] [T2Space R] {η : WeilGroup K →ₜ* Q}
 
 /-- The extension theorem `TauCeti.LParameter.exists_forall_apply_toWeil_eq`, for generators `φ` and
 `τ` that are given with lifts `a` and `b` to `W_K⁰`, and for an open normal subgroup `N` such that
