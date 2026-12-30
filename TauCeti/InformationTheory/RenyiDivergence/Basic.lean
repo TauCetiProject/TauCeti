@@ -34,6 +34,8 @@ the divergence behind Rényi differential privacy.
 * `toReal_renyiDiv`: for probability measures and `α ≥ 0`, the identity
   `(renyiDiv α P Q).toReal = log H / (α - 1)`, and `hellingerIntegral_eq_ofReal_exp`
   recovers the Hellinger integral from a finite divergence.
+* `one_sub_mul_toReal_renyiDiv`: the same identity without a quotient,
+  `(1 - α) * (renyiDiv α P Q).toReal = -log H`, valid at `α = 1` too.
 * `renyiDiv_cond`: the divergence of a conditional law `Q[|A]` from `Q` is `-log Q(A)` for every
   order `α` with `0 < α`, `α ≠ 1`.
 * `ofReal_one_sub_mul_renyiDiv_eq_ofReal_mul_renyiDiv_one_sub`: the skew symmetry
@@ -176,6 +178,18 @@ theorem toReal_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hα :
   obtain ⟨h0, htop⟩ := not_or.mp h
   rw [renyiDiv_eq_of_hellingerIntegral_ne_zero_ne_top h0 htop,
     ENNReal.toReal_ofReal (log_toReal_hellingerIntegral_div_nonneg hα)]
+
+/-- For probability measures and `α ≥ 0`, `(1 - α) D_α(P ‖ Q)`, with the divergence read as a real
+number, is `-log H` with `H` the Hellinger integral of order `α`. When the divergence is `∞` both
+sides are `0`. -/
+theorem one_sub_mul_toReal_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    (hα : 0 ≤ α) :
+    (1 - α) * (renyiDiv α P Q).toReal = -Real.log (hellingerIntegral α P Q).toReal := by
+  rcases eq_or_ne α 1 with rfl | hα₁
+  · simp
+  rw [toReal_renyiDiv hα]
+  field_simp [sub_ne_zero.mpr hα₁]
+  ring
 
 /-- For probability measures and `α ≥ 0`, a finite Rényi divergence determines the Hellinger
 integral: `H = exp ((α - 1) D_α(P ‖ Q))`. -/

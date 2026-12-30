@@ -7,6 +7,7 @@ module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
+import TauCeti.InformationTheory.Hellinger.Continuity
 import TauCeti.InformationTheory.Hellinger.Order
 import TauCeti.InformationTheory.RenyiDivergence.Limit
 import TauCeti.InformationTheory.RenyiDivergence.LogLikelihoodRatio
@@ -17,12 +18,15 @@ import TauCeti.InformationTheory.RenyiDivergence.Monotone
 
 For probability measures `P` and `Q`, the Rényi divergence `D_α(P ‖ Q)`, completed at the order `1`
 by the Kullback–Leibler divergence, is a continuous function of the order `α ∈ (0, 1]`, with values
-in `[0, ∞]`. It is continuous on `(0, b]` if `D_b(P ‖ Q)` is finite.
+in `[0, ∞]`. For `b > 1`, it is continuous on `(0, b]` if `D_b(P ‖ Q)` is finite.
 
 The function `α ↦ (1 - α) D_α(P ‖ Q)` is concave on the set of positive orders at which the
-divergence is finite, and differentiable in the interior of this set. It is `-log (H α)`, where
-`H α` is the Hellinger integral, and its supremum over `(0, 1)` is the Chernoff information of `P`
-and `Q`.
+divergence is finite, and differentiable in the interior of this set. Here `D_α(P ‖ Q)` is converted
+to a real number, with `∞` sent to `0`. The function is `-log (H α)`, where `H α` is the Hellinger
+integral (`TauCeti.one_sub_mul_toReal_renyiDiv`). If `P` and `Q` are not mutually singular, its
+supremum over `(0, 1)` is the Chernoff information of `P` and `Q`. If they are mutually singular the
+divergence is infinite on `(0, 1)`, so the real-valued function is `0` there while the Chernoff
+information is `∞`.
 
 ## Main results
 
@@ -77,13 +81,12 @@ theorem continuousOn_renyiDiv_Ioo [IsFiniteMeasure P] [IsFiniteMeasure Q] :
   · exact continuousOn_renyiDiv.mono fun α hα ↦
       ⟨hα.1, hα.2.ne, (renyiDiv_eq_top_iff_mutuallySingular hα.1 hα.2).not.mpr hPQ⟩
 
-/-- **Continuity of the Rényi divergence in the order.** For probability measures `P` and `Q`, if
-`D_b(P ‖ Q)` is finite then `α ↦ D_α(P ‖ Q)` is continuous on `(0, b]`, where the value at the order
-`1` is the Kullback–Leibler divergence. The value has to be set because `renyiDiv 1 P Q` is `0`; for
-this reason too the hypothesis is satisfied by `b = 1`, and the function is continuous on `(0, 1]`
-for all probability measures (`TauCeti.continuousOn_update_renyiDiv_Ioc_one`). -/
+/-- **Continuity of the Rényi divergence in the order.** For probability measures `P` and `Q`, the
+function `α ↦ D_α(P ‖ Q)` is continuous on `(0, b]` if `b ≤ 1` or `D_b(P ‖ Q)` is finite, where the
+value at the order `1` is the Kullback–Leibler divergence. The value has to be set because
+`renyiDiv 1 P Q` is `0`. The case `b = 1` is `TauCeti.continuousOn_update_renyiDiv_Ioc_one`. -/
 theorem continuousOn_update_renyiDiv_Ioc [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {b : ℝ}
-    (hb : renyiDiv b P Q ≠ ∞) :
+    (hb : 1 < b → renyiDiv b P Q ≠ ∞) :
     ContinuousOn (Function.update (fun α : ℝ ↦ renyiDiv α P Q) 1 (klDiv P Q)) (Ioc 0 b) := by
   intro α hα
   rcases lt_trichotomy α 1 with hα₁ | rfl | hα₁
@@ -91,20 +94,17 @@ theorem continuousOn_update_renyiDiv_Ioc [IsProbabilityMeasure P] [IsProbability
       (continuousOn_renyiDiv_Ioo.continuousAt (Ioo_mem_nhds hα.1 hα₁)).continuousWithinAt)
   · rw [continuousWithinAt_update_same]
     -- The left limit at one always exists; the right limit is used only if `1 < b`.
-    have hsub : Ioc 0 b \ {1} ⊆ Iio 1 ∪ Ioc 1 b := fun β hβ ↦
-      (lt_or_gt_of_ne hβ.2).imp id fun h ↦ ⟨h, hβ.1.2⟩
-    refine Tendsto.mono_left ?_ (nhdsWithin_mono _ hsub)
-    rw [nhdsWithin_union]
-    refine tendsto_renyiDiv_nhdsLT_one.sup ?_
+    rw [← nhdsWithinLT_sup_nhdsWithinGT, Ioc_inter_Ioi, sup_of_le_right zero_le_one]
+    refine (tendsto_renyiDiv_nhdsLT_one.mono_left (nhdsWithin_mono _ inter_subset_right)).sup ?_
     rcases hα.2.eq_or_lt with rfl | hb₁
     · simp
-    · exact (tendsto_renyiDiv_nhdsGT_one P Q (.inr ⟨b, hb₁, hb⟩)).mono_left
+    · exact (tendsto_renyiDiv_nhdsGT_one P Q (.inr ⟨b, hb₁, hb hb₁⟩)).mono_left
         (nhdsWithin_mono _ Ioc_subset_Ioi_self)
   · have hb₁ : 1 < b := hα₁.trans_le hα.2
     refine (continuousWithinAt_update_of_ne hα₁.ne').mpr ?_
     have hcont : ContinuousOn (fun α : ℝ ↦ renyiDiv α P Q) (Ioc 1 b) :=
       continuousOn_renyiDiv.mono fun β (hβ : β ∈ Ioc 1 b) ↦
-        ⟨zero_lt_one.trans hβ.1, hβ.1.ne', ne_top_of_le_ne_top hb
+        ⟨zero_lt_one.trans hβ.1, hβ.1.ne', ne_top_of_le_ne_top (hb hb₁)
           (renyiDiv_le_renyiDiv_of_le (zero_lt_one.trans hβ.1).le hb₁.ne' hβ.2)⟩
     refine (hcont α ⟨hα₁, hα.2⟩).mono_of_mem_nhdsWithin ?_
     filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Ioi_mem_nhds hα₁)] with β hβ hβ₁
@@ -115,17 +115,6 @@ the Kullback–Leibler divergence at `α = 1` is continuous on `(0, 1]`, with va
 theorem continuousOn_update_renyiDiv_Ioc_one [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
     ContinuousOn (Function.update (fun α : ℝ ↦ renyiDiv α P Q) 1 (klDiv P Q)) (Ioc 0 1) :=
   continuousOn_update_renyiDiv_Ioc (by simp)
-
-/-- For probability measures and a nonnegative order, `(1 - α) D_α(P ‖ Q)` is `-log (H α)`, where
-`H α` is the Hellinger integral. -/
-theorem one_sub_mul_toReal_renyiDiv [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {α : ℝ}
-    (hα : 0 ≤ α) :
-    (1 - α) * (renyiDiv α P Q).toReal = -Real.log (hellingerIntegral α P Q).toReal := by
-  rcases eq_or_ne α 1 with rfl | hα₁
-  · simp
-  rw [toReal_renyiDiv hα]
-  field_simp [sub_ne_zero.mpr hα₁]
-  ring
 
 /-- For probability measures `P` and `Q`, the function `α ↦ (1 - α) D_α(P ‖ Q)` is concave on the
 set of positive orders at which the divergence is finite. -/
