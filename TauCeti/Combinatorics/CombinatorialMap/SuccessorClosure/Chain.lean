@@ -265,7 +265,8 @@ theorem dist_closureMap_true_false {d₀ : D} (hd₀ : ∀ d, ℓ d₀ ≤ ℓ d
       ((T.closureMap ℓ univ h).vertexOf (⟨d₀, mem_univ d₀⟩, false)) : ℤ) = ℓ d - ℓ d₀ + 1 := by
   have hdrop := isUnitDrop_univ_of_abs_sub_le_one hT.apply_σ hT.abs_apply_α_sub_le_one
   have hd := hdrop.rootDist_closureMap_true_false h (fun x _ _ ↦ hT.apply_σ x)
-    (d := ⟨d, mem_univ d⟩) (d₀ := ⟨d₀, mem_univ d₀⟩) (hT.isTree.faceOf_eq _ _) fun x _ _ ↦ hd₀ x
+    (d := ⟨d, mem_univ d⟩) (d₀ := ⟨d₀, mem_univ d₀⟩)
+    (faceOf_eq_of_faceCount_eq_one hT.isTree.faceCount_eq_one _ _) fun x _ _ ↦ hd₀ x
   dsimp only at hd
   rw [SimpleGraph.dist, ← rootDist_def, hd, ENat.toNat_natCast]
   have := hd₀ d
@@ -310,7 +311,8 @@ theorem dist_closureMap_true_false {d₀ d : {d | c d = true}} (hd₀ : ∀ x, c
     ((T.closureMap ℓ _ h).graph.dist ((T.closureMap ℓ _ h).vertexOf (d, true))
       ((T.closureMap ℓ _ h).vertexOf (d₀, false)) : ℤ) = ℓ d - ℓ d₀ + 1 := by
   have hd := hT.isUnitDrop.rootDist_closureMap_true_false h (fun x hx _ ↦ hT.apply_σ x hx)
-    (d := d) (d₀ := d₀) (hT.isTree.faceOf_eq _ _) fun x hx _ ↦ hd₀ x hx
+    (d := d) (d₀ := d₀) (faceOf_eq_of_faceCount_eq_one hT.isTree.faceCount_eq_one _ _)
+    fun x hx _ ↦ hd₀ x hx
   rw [SimpleGraph.dist, ← rootDist_def, hd, ENat.toNat_natCast]
   have := hd₀ d d.property
   omega

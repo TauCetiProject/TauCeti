@@ -71,12 +71,6 @@ theorem IsTree.isPlanar (h : M.IsTree) : M.IsPlanar := h.1
 /-- A tree has one face. -/
 theorem IsTree.faceCount_eq_one (h : M.IsTree) : M.faceCount = 1 := h.2
 
-/-- All darts of a tree lie in its one face. -/
-theorem IsTree.faceOf_eq (h : M.IsTree) (d d' : D) : M.faceOf d = M.faceOf d' :=
-  have : Subsingleton M.Face :=
-    Finite.card_le_one_iff_subsingleton.1 (by rw [natCard_face, h.faceCount_eq_one])
-  Subsingleton.elim _ _
-
 /-- A tree has one vertex more than edges. -/
 theorem IsTree.vertexCount_eq (h : M.IsTree) : M.vertexCount = M.edgeCount + 1 :=
   (isTree_iff_vertexCount_eq.1 h).2
