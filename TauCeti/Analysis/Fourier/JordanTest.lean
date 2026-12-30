@@ -30,8 +30,9 @@ The truncations are integrals of `f` against the sinc kernel. Away from `x` the 
 lemma removes the kernel's tail. Near `x` the kernel folds onto `[0, δ]` as the Dirichlet integral
 `∫_0^δ (sin (T v) / v) g(v) dv` of `g(v) = f(x + v) + f(x - v)`, which tends to `(π / 2) g(0⁺)`.
 That limit is Jordan's theorem: integration by parts against the variation of `g` bounds the
-Dirichlet integral over a short window by a multiple of the variation there, uniformly in `T`,
-since the sine integral is bounded.
+difference between the Dirichlet integral over a short window `(0, η]` and `Si(T η) g(0⁺)` by a
+multiple of the variation of `g` there, uniformly in `T`, since the sine integral is bounded. As
+`T → ∞`, `Si(T η) → π / 2`.
 
 ## Main results
 
@@ -101,11 +102,11 @@ theorem norm_integral_sin_mul_div_smul_sub_le [CompleteSpace E] {η : ℝ} (hη 
   have := sineIntegral_pi_nonneg
   nlinarith [ENNReal.toReal_nonneg (a := eVariationOn f (Ioc 0 η))]
 
-/-- **Jordan's theorem for the Dirichlet integral.** If `f` has bounded variation on `[0, δ]` and
+/-- **Jordan's theorem for the Dirichlet integral.** If `f` has bounded variation on `(0, δ]` and
 tends to `l` at `0` from the right, then `∫_0^δ (sin (T v) / v) f(v) dv → (π / 2) l` as
 `T → ∞`. The value `f 0` does not matter. -/
 theorem tendsto_integral_sin_mul_div_smul [CompleteSpace E] {δ : ℝ} (hδ : 0 < δ)
-    (hf : BoundedVariationOn f (Icc 0 δ)) {l : E} (hl : Tendsto f (𝓝[>] 0) (𝓝 l)) :
+    (hf : BoundedVariationOn f (Ioc 0 δ)) {l : E} (hl : Tendsto f (𝓝[>] 0) (𝓝 l)) :
     Tendsto (fun T ↦ ∫ v in 0..δ, (sin (T * v) / v) • f v) atTop (𝓝 ((π / 2) • l)) := by
   have hS : sineIntegral π ≠ 0 := by linarith [pi_div_two_lt_sineIntegral_pi, pi_pos]
   have hC : 0 < 4 * sineIntegral π := by linarith [pi_div_two_lt_sineIntegral_pi, pi_pos]
@@ -114,8 +115,7 @@ theorem tendsto_integral_sin_mul_div_smul [CompleteSpace E] {δ : ℝ} (hδ : 0 
   obtain ⟨η, ⟨hη0, hηδ⟩, hvar⟩ := hf.exists_eVariationOn_Ioc_lt hδ
     (ENNReal.ofReal_pos.2 (show 0 < ε / (2 * (4 * sineIntegral π)) by positivity))
   replace hvar := ENNReal.toReal_lt_of_lt_ofReal hvar
-  have hfη : BoundedVariationOn f (Ioc 0 η) :=
-    hf.mono (Ioc_subset_Icc_self.trans (Icc_subset_Icc_right hηδ))
+  have hfη : BoundedVariationOn f (Ioc 0 η) := hf.mono (Ioc_subset_Ioc_right hηδ)
   have hwin (T : ℝ) : ‖(∫ v in 0..η, (sin (T * v) / v) • f v) - sineIntegral (T * η) • l‖ <
       ε / 2 := by
     refine (norm_integral_sin_mul_div_smul_sub_le hη0 hfη hl T).trans_lt ?_
@@ -126,7 +126,14 @@ theorem tendsto_integral_sin_mul_div_smul [CompleteSpace E] {δ : ℝ} (hδ : 0 
     simpa [sign_of_pos hη0] using tendsto_sineIntegral_mul_atTop η
   -- Away from `0`, the Riemann–Lebesgue lemma applies to `f(v) / v`.
   have hfi : IntervalIntegrable f volume η δ := BoundedVariationOn.intervalIntegrable hf (by
-    rw [uIcc_of_le hηδ]; exact Icc_subset_Icc hη0.le le_rfl)
+    rw [uIcc_of_le hηδ]; exact Icc_subset_Ioc hη0 le_rfl)
+  -- Near `0`, `f` agrees a.e. with `Function.update f 0 l`, of bounded variation on `[0, η]`.
+  have hfi₀ : IntervalIntegrable f volume 0 η := by
+    have hu : BoundedVariationOn (Function.update f 0 l) (Icc 0 η) := by
+      rwa [BoundedVariationOn, eVariationOn.update_Icc_eq_Ioc hη0 hl]
+    refine (BoundedVariationOn.intervalIntegrable hu (by rw [uIcc_of_le hη0.le])).congr_ae ?_
+    filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with v hv
+    exact Function.update_of_ne hv _ _
   have hq : IntervalIntegrable (fun v ↦ v⁻¹ • f v) volume η δ :=
     hfi.continuousOn_smul (continuousOn_inv₀.mono fun v hv ↦ by
       rw [uIcc_of_le hηδ] at hv; exact (hη0.trans_le hv.1).ne')
@@ -143,9 +150,7 @@ theorem tendsto_integral_sin_mul_div_smul [CompleteSpace E] {δ : ℝ} (hδ : 0 
       ∫ v in η..δ, sin (T * v) • (v⁻¹ • f v) :=
     intervalIntegral.integral_congr fun v _ ↦ by simp only [div_eq_mul_inv, mul_smul]
   rw [dist_eq_norm, ← intervalIntegral.integral_add_adjacent_intervals
-    ((BoundedVariationOn.intervalIntegrable hf
-      (by rw [uIcc_of_le hη0.le]; exact Icc_subset_Icc_right hηδ)).sin_mul_div_smul T)
-    (hfi.sin_mul_div_smul T), hright,
+    (hfi₀.sin_mul_div_smul T) (hfi.sin_mul_div_smul T), hright,
     show ∀ a b : E, a + b - (π / 2) • l =
       (a - sineIntegral (T * η) • l) + (sineIntegral (T * η) - π / 2) • l + b by
         intro a b; rw [sub_smul]; abel]
@@ -192,10 +197,10 @@ theorem MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier_of_
   have h2π : Tendsto (fun T : ℝ ↦ 2 * π * T) atTop atTop :=
     tendsto_id.const_mul_atTop (by positivity)
   -- The window `[-δ, δ]` gives the mean of the one-sided limits, the rest tends to `0`.
-  have hwin := (((hadd.tendsto_integral_sin_mul_div_smul hδ
+  have hwin := ((((hadd.mono Ioc_subset_Icc_self).tendsto_integral_sin_mul_div_smul hδ
     (hbv.tendsto_comp_add_rightLim hδ)).comp h2π).add
-    ((hsub.tendsto_integral_sin_mul_div_smul hδ (hbv.tendsto_comp_sub_leftLim hδ)).comp
-      h2π)).const_smul π⁻¹
+    (((hsub.mono Ioc_subset_Icc_self).tendsto_integral_sin_mul_div_smul hδ
+      (hbv.tendsto_comp_sub_leftLim hδ)).comp h2π)).const_smul π⁻¹
   have hlim : (2 : ℝ)⁻¹ • (Function.leftLim f x + Function.rightLim f x) =
       π⁻¹ • ((π / 2) • Function.rightLim f x + (π / 2) • Function.leftLim f x) + 0 := by
     rw [add_zero, ← smul_add, smul_smul, add_comm (Function.leftLim f x)]
@@ -213,7 +218,7 @@ theorem MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier_of_
   rw [← integral_add_compl (s := Ioc (-δ) δ) measurableSet_Ioc
       (hf.sinc_kernel_smul_comp_sub_left x T),
     ← intervalIntegral.integral_of_le (by linarith),
-    hf.intervalIntegral_sinc_kernel_smul_comp_sub_left,
+    hf.intervalIntegrable.intervalIntegral_sinc_kernel_smul_comp_sub_left,
     Function.comp_apply, Function.comp_apply, ← intervalIntegral.integral_add
       ((hf.comp_add_left x).intervalIntegrable.sin_mul_div_smul _)
       ((hf.comp_sub_left x).intervalIntegrable.sin_mul_div_smul _)]

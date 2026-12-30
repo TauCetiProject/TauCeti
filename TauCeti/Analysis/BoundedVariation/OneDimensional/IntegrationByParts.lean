@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import Mathlib.MeasureTheory.VectorMeasure.IntegrationByParts
 import TauCeti.MeasureTheory.VectorMeasure.Primitive
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
-import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Basic
 import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 import TauCeti.Topology.Order.ProjIcc
 

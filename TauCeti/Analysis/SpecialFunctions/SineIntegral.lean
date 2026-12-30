@@ -47,8 +47,6 @@ bounded by its value `Si π` at `π`, which gives the global maximum.
 * `Real.pi_div_two_lt_sineIntegral_pi`: `π / 2 < Si π`.
 * `Real.abs_sineIntegral_sub_le`: `|Si R - Si x| ≤ 2 / x` for `0 < x ≤ R`.
 * `Real.abs_pi_div_two_sub_sineIntegral_le`: `|π / 2 - Si x| ≤ 2 / x` for `x > 0`.
-* `IntervalIntegrable.sin_mul_div_smul`: the Dirichlet kernel times an interval integrable function
-  is interval integrable.
 * `Real.abs_integral_sin_mul_div_le`: `|∫_a^b sin (T v) / v dv| ≤ 2 Si π`.
 
 ## References
@@ -340,17 +338,6 @@ theorem abs_sineIntegral_sub_le_of_nonneg {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-! ### The truncated Dirichlet integral -/
-
-/-- The product of the Dirichlet kernel `sin (T v) / v` with an interval integrable function is
-interval integrable. -/
-theorem _root_.IntervalIntegrable.sin_mul_div_smul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {g : ℝ → E} {a b : ℝ} (hg : IntervalIntegrable g MeasureTheory.volume a b)
-    (T : ℝ) : IntervalIntegrable (fun v ↦ (sin (T * v) / v) • g v) MeasureTheory.volume a b := by
-  refine (hg.continuousOn_smul (f := fun v ↦ T * sinc (T * v))
-    (by fun_prop : Continuous fun v ↦ T * sinc (T * v)).continuousOn).congr_ae ?_
-  filter_upwards [MeasureTheory.ae_restrict_of_ae
-    (MeasureTheory.compl_mem_ae_iff.mpr (MeasureTheory.measure_singleton (0 : ℝ)))] with v hv
-  rw [mul_comm T v, ← mul_sinc_mul_of_ne_zero hv T]
 
 /-- The truncated Dirichlet integral at frequency `T` is a difference of sine integrals. -/
 theorem integral_sin_mul_div_eq_sub (T a b : ℝ) :

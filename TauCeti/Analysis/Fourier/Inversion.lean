@@ -11,7 +11,6 @@ import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
-import TauCeti.Analysis.SpecialFunctions.SineIntegral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
@@ -46,7 +45,7 @@ height, by a constant times the L1 norm of its derivative.
 * `MeasureTheory.Integrable.sinc_kernel_smul_comp_sub_left`,
   `MeasureTheory.Integrable.integrableOn_inv_smul_comp_sub_left`: integrability of the kernel, and
   of `u⁻¹` off a window around `0`, against `f (x - u)`.
-* `MeasureTheory.Integrable.intervalIntegral_sinc_kernel_smul_comp_sub_left`: the kernel's
+* `IntervalIntegrable.intervalIntegral_sinc_kernel_smul_comp_sub_left`: the kernel's
   integral over `[-δ, δ]` as a Dirichlet integral over `[0, δ]`.
 * `MeasureTheory.Integrable.tendsto_setIntegral_compl_sinc_kernel_smul_comp_sub_left`: the
   kernel's integral off a window around `0` tends to `0`.
@@ -245,23 +244,31 @@ theorem MeasureTheory.Integrable.integrableOn_inv_smul_comp_sub_left (hf : Integ
   exact ⟨(abs_lt.1 h).1, (abs_lt.1 h).2.le⟩
 
 /-- On a symmetric window the sinc kernel folds onto `[0, δ]`, where it is `sin (2πTu) / (πu)`
-against `f (x + u) + f (x - u)`. The formula holds for every real `δ`, with the usual orientation
-of interval integrals. -/
-theorem MeasureTheory.Integrable.intervalIntegral_sinc_kernel_smul_comp_sub_left
-    (hf : Integrable f) (x T δ : ℝ) :
+against `f (x + u) + f (x - u)`. Only the values of `f` on `[x - δ, x + δ]` enter. The formula
+holds for every real `δ`, with the usual orientation of interval integrals. -/
+theorem IntervalIntegrable.intervalIntegral_sinc_kernel_smul_comp_sub_left {x δ : ℝ}
+    (hf : IntervalIntegrable f volume (x - δ) (x + δ)) (T : ℝ) :
     ∫ u in -δ..δ, (2 * T * Real.sinc (2 * π * T * u)) • f (x - u) =
       π⁻¹ • ∫ u in 0..δ, (Real.sin (2 * π * T * u) / u) • (f (x + u) + f (x - u)) := by
-  have hi (a b : ℝ) {g : ℝ → F} (hg : Integrable g) :
+  have hi {a b : ℝ} {g : ℝ → F} (hg : IntervalIntegrable g volume a b) :
       IntervalIntegrable (fun u ↦ (2 * T * Real.sinc (2 * π * T * u)) • g u) volume a b :=
-    (hg.intervalIntegrable).continuousOn_smul (by fun_prop : Continuous fun u : ℝ ↦
+    hg.continuousOn_smul (by fun_prop : Continuous fun u : ℝ ↦
       2 * T * Real.sinc (2 * π * T * u)).continuousOn
+  -- `u ↦ f (x - u)` and `u ↦ f (x + u)` are interval integrable on `[-δ, δ]`, which contains `0`.
+  have h0 : (0 : ℝ) ∈ Set.uIcc (-δ) δ := by
+    rcases le_total 0 δ with h | h <;> simp [h]
+  have hsub : IntervalIntegrable (fun u ↦ f (x - u)) volume (-δ) δ := by
+    simpa using (hf.comp_sub_left x).symm
+  have hadd : IntervalIntegrable (fun u ↦ f (x + u)) volume (-δ) δ := by
+    simpa using hf.comp_add_left x
+  have hsub₀ := hsub.mono_set (Set.uIcc_subset_uIcc_right h0)
   have hneg := intervalIntegral.integral_comp_neg (a := 0) (b := δ)
     (fun u ↦ (2 * T * Real.sinc (2 * π * T * u)) • f (x - u))
   simp only [neg_zero, mul_neg, Real.sinc_neg, sub_neg_eq_add] at hneg
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hi (-δ) 0 (hf.comp_sub_left x))
-    (hi 0 δ (hf.comp_sub_left x)), ← hneg, ← intervalIntegral.integral_add
-      (hi 0 δ (hf.comp_add_left x)) (hi 0 δ (hf.comp_sub_left x)),
-    ← intervalIntegral.integral_smul]
+  rw [← intervalIntegral.integral_add_adjacent_intervals
+      (hi (hsub.mono_set (Set.uIcc_subset_uIcc_left h0))) (hi hsub₀), ← hneg,
+    ← intervalIntegral.integral_add (hi (hadd.mono_set (Set.uIcc_subset_uIcc_right h0)))
+      (hi hsub₀), ← intervalIntegral.integral_smul]
   refine intervalIntegral.integral_congr_ae ?_
   filter_upwards [compl_mem_ae_iff.mpr (measure_singleton (0 : ℝ))] with u hu _
   rw [Real.two_mul_mul_sinc_two_pi_mul hu, ← smul_add, smul_smul]
