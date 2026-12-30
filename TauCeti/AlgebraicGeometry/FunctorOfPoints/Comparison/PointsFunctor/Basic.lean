@@ -31,8 +31,7 @@ though some native results do, such as the restriction of étale charts in
   points functor, and natural transformations of points functors come from morphisms.
 * `TauCeti.CommAlgCat.pointsFunctor_preservesLimits`: the points functor preserves limits.
 * `TauCeti.CommAlgCat.algebraPointsFunctor`: the points functor with values in functors on
-  `CommAlgCat R` instead of its double opposite. It is fully faithful
-  (`TauCeti.CommAlgCat.fullyFaithfulAlgebraPointsFunctor`).
+  `CommAlgCat R` instead of its double opposite. It is full and faithful, by instance search.
 * `CategoryTheory.Iso.isoOfPointsIso`: the isomorphism of two schemes that represent the same
   functor on commutative `R`-algebras.
 * `TauCeti.CommAlgCat.isoPointsFunctorOfEquiv`: a functor on `CommAlgCat R` whose values are
@@ -142,12 +141,6 @@ noncomputable abbrev algebraPointsFunctor :
     Over (Spec (CommRingCat.of R)) ⥤ CommAlgCat.{u} R ⥤ Type u :=
   pointsFunctor R ⋙ (Functor.whiskeringLeft _ _ _).obj (opOp _)
 
-/-- **Schemes are determined by their points on commutative algebras.** The functor
-`algebraPointsFunctor` is fully faithful, since `CommAlgCat R` is equivalent to its double
-opposite. -/
-noncomputable def fullyFaithfulAlgebraPointsFunctor : (algebraPointsFunctor R).FullyFaithful :=
-  (fullyFaithfulPointsFunctor R).comp (.ofFullyFaithful _)
-
 section OfEquiv
 
 variable {R} (X : Over (Spec (CommRingCat.of R))) {F : CommAlgCat.{u} R ⥤ Type u}
@@ -255,14 +248,14 @@ variable {R : Type u} [CommRing R] {X Y Z : Over (Spec (CommRingCat.of R))}
 `e'`, then this is the isomorphism that is compatible with `e` and `e'`. -/
 noncomputable def isoOfPointsIso (e : F ≅ (algebraPointsFunctor R).obj X)
     (e' : F ≅ (algebraPointsFunctor R).obj Y) : X ≅ Y :=
-  (fullyFaithfulAlgebraPointsFunctor R).preimageIso (e.symm ≪≫ e')
+  (algebraPointsFunctor R).preimageIso (e.symm ≪≫ e')
 
 /-- On functors of points, `isoOfPointsIso e e'` is the composite of the inverse of `e` with
 `e'`. This is not a `simp` lemma, since `simp` unfolds `algebraPointsFunctor`. -/
 theorem algebraPointsFunctor_map_isoOfPointsIso_hom (e : F ≅ (algebraPointsFunctor R).obj X)
     (e' : F ≅ (algebraPointsFunctor R).obj Y) :
     (algebraPointsFunctor R).map (isoOfPointsIso e e').hom = e.inv ≫ e'.hom :=
-  (fullyFaithfulAlgebraPointsFunctor R).map_preimage _
+  (algebraPointsFunctor R).map_preimage _
 
 /-- The isomorphism `isoOfPointsIso e e'` sends the point of `X` given by an element of `F` to the
 point of `Y` given by the same element. -/
@@ -281,14 +274,14 @@ by its effect on the points of `X` given by the elements of `F`. In particular,
 theorem hom_ext_of_pointsIso (e : F ≅ (algebraPointsFunctor R).obj X) {f g : X ⟶ Y}
     (h : ∀ (A : CommAlgCat.{u} R) (x : F.obj A),
       dsimp% e.hom.app A x ≫ f = dsimp% e.hom.app A x ≫ g) : f = g :=
-  (fullyFaithfulAlgebraPointsFunctor R).map_injective <| (cancel_epi e.hom).1 <|
+  (algebraPointsFunctor R).map_injective <| (cancel_epi e.hom).1 <|
     -- The functor of points acts on morphisms by composition.
     NatTrans.ext <| funext fun A ↦ ConcreteCategory.hom_ext _ _ (h A)
 
 @[simp]
 theorem isoOfPointsIso_refl (e : F ≅ (algebraPointsFunctor R).obj X) :
     isoOfPointsIso e e = Iso.refl X :=
-  Iso.ext <| (fullyFaithfulAlgebraPointsFunctor R).map_injective <| by
+  Iso.ext <| (algebraPointsFunctor R).map_injective <| by
     rw [algebraPointsFunctor_map_isoOfPointsIso_hom, Iso.inv_hom_id, Iso.refl_hom,
       (algebraPointsFunctor R).map_id]
 
@@ -296,7 +289,7 @@ theorem isoOfPointsIso_refl (e : F ≅ (algebraPointsFunctor R).obj X) :
 theorem isoOfPointsIso_trans (e : F ≅ (algebraPointsFunctor R).obj X)
     (e' : F ≅ (algebraPointsFunctor R).obj Y) (e'' : F ≅ (algebraPointsFunctor R).obj Z) :
     isoOfPointsIso e e' ≪≫ isoOfPointsIso e' e'' = isoOfPointsIso e e'' :=
-  Iso.ext <| (fullyFaithfulAlgebraPointsFunctor R).map_injective <| by
+  Iso.ext <| (algebraPointsFunctor R).map_injective <| by
     simp only [Iso.trans_hom, (algebraPointsFunctor R).map_comp,
       algebraPointsFunctor_map_isoOfPointsIso_hom, Category.assoc, Iso.hom_inv_id_assoc]
 
