@@ -16,8 +16,10 @@ For a gerb representation and a Galois-stable set of weights, `weightProj` is th
 endomorphism retaining exactly those components. The formula `weightProj_hom_hom`
 identifies its linear map with `TauCeti.DirectSum.supportedProj`. This projection
 commutes with the extension action because the action permutes the weight spaces
-and preserves membership in the set. The lemmas `weightProj_apply_of_mem` and
-`weightProj_apply_of_notMem` describe its effect on homogeneous vectors.
+and preserves membership in the set. For either projection, rewrite the linear map with
+`weightProj_hom_hom` or `orbitProj_hom_hom`. On homogeneous vectors,
+`TauCeti.DirectSum.supportedProj_of_mem` and `TauCeti.DirectSum.supportedProj_of_notMem`
+give the value inside and outside the set.
 The equality `weightProj_idem` gives idempotence in the category of gerb representations.
 The formula `weightProj_comp_weightProj` identifies composition with intersection.
 The projection `orbitProj` is the case of one orbit, as stated by `orbitProj_eq_weightProj`.
@@ -59,24 +61,6 @@ noncomputable def weightProj (hs : ∀ (σ : K ≃ₐ[F] K) x, ρ σ x ∈ s ↔
 theorem weightProj_hom_hom :
     letI := MulSemiringAction.compHom K S.rightHom
     (V.weightProj s hs).hom.hom = supportedProj V.grading.piece s := (rfl)
-
-/-- The projection for a Galois-stable set fixes homogeneous vectors of weights in the set. -/
--- Simplification first rewrites the underlying linear map with `weightProj_hom_hom`.
-theorem weightProj_apply_of_mem {i : X} {v : V.toEquivariant} (hv : v ∈ V.grading.piece i)
-    (hi : i ∈ s) :
-    letI := MulSemiringAction.compHom K S.rightHom
-    (V.weightProj s hs).hom.hom v = v := by
-  let := MulSemiringAction.compHom K S.rightHom
-  rw [weightProj_hom_hom, supportedProj_of_mem hv hi]
-
-/-- The projection for a Galois-stable set kills homogeneous vectors of weights outside it. -/
--- Simplification first rewrites the underlying linear map with `weightProj_hom_hom`.
-theorem weightProj_apply_of_notMem {i : X} {v : V.toEquivariant} (hv : v ∈ V.grading.piece i)
-    (hi : i ∉ s) :
-    letI := MulSemiringAction.compHom K S.rightHom
-    (V.weightProj s hs).hom.hom v = 0 := by
-  let := MulSemiringAction.compHom K S.rightHom
-  rw [weightProj_hom_hom, supportedProj_of_notMem hv hi]
 
 /-- Composing the projections for two Galois-stable sets retains their intersection. -/
 @[reassoc (attr := simp)]
@@ -130,28 +114,6 @@ theorem orbitProj_hom_hom (x : X) :
     letI := MulSemiringAction.compHom K S.rightHom
     (V.orbitProj x).hom.hom = supportedProj V.grading.piece (orbit (K ≃ₐ[F] K) x) := by
   rw [V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x), weightProj_hom_hom]
-
-/-- The orbit projection fixes homogeneous vectors with weight in the orbit. -/
--- Simplification first rewrites the underlying linear map with `orbitProj_hom_hom`.
-theorem orbitProj_apply_of_mem (x : X) {i : X} {v : V.toEquivariant}
-    (hv : v ∈ V.grading.piece i) :
-    letI := MulAction.compHom X ρ
-    letI := MulSemiringAction.compHom K S.rightHom
-    i ∈ orbit (K ≃ₐ[F] K) x → (V.orbitProj x).hom.hom v = v := by
-  intro hi
-  rw [V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x),
-    weightProj_apply_of_mem _ _ _ hv hi]
-
-/-- The orbit projection kills homogeneous vectors with weight outside the orbit. -/
--- Simplification first rewrites the underlying linear map with `orbitProj_hom_hom`.
-theorem orbitProj_apply_of_notMem (x : X) {i : X} {v : V.toEquivariant}
-    (hv : v ∈ V.grading.piece i) :
-    letI := MulAction.compHom X ρ
-    letI := MulSemiringAction.compHom K S.rightHom
-    i ∉ orbit (K ≃ₐ[F] K) x → (V.orbitProj x).hom.hom v = 0 := by
-  intro hi
-  rw [V.orbitProj_eq_weightProj x (ρ.apply_mem_orbit_iff x),
-    weightProj_apply_of_notMem _ _ _ hv hi]
 
 /-- Projection onto the Galois orbit of a weight is idempotent. -/
 @[reassoc (attr := simp)]
