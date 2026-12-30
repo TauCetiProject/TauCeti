@@ -100,10 +100,7 @@ theorem goodIdempotent_mem_center (T : ∀ w, MulChar (K w) ℂ) (n : Type*) [Fi
   Subalgebra.sum_mem _ fun c _ ↦ tupleIdempotent_mem_center T n c
 
 /-- When every `K w` is algebraically closed, scaling any coefficient of the good idempotent by
-the order of `∏_w GL n (k w)` yields an algebraic integer, with no idempotence hypothesis:
-`goodIdempotent` is a finite sum of tensor products of `labelIdempotent`s, whose scaled
-coefficients are products of label virtual-character values
-(`MulChar.isIntegral_card_mul_labelIdempotent_coeff`). -/
+the order of `∏_w GL n (k w)` yields an algebraic integer, with no idempotence hypothesis. -/
 theorem isIntegral_card_mul_goodIdempotent_coeff [∀ w, IsAlgClosed (K w)] (T : ∀ w, MulChar (K w) ℂ)
     (n : Type*) [Fintype n] [DecidableEq n] (π : ι → J) (M : ℕ) (g : ∀ w, GL n (k w)) :
     IsIntegral ℤ

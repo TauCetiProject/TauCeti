@@ -375,9 +375,7 @@ theorem ClassFunction.comap_mem_virtualCharacters {H : Type w} [Group H] (φ : H
     funext (ClassFunction.comap_apply φ f)
   exact h ▸ comp_mem_virtualCharacters φ hf
 
-/-- **Virtual-character values are algebraic integers.** For a finite group, a virtual character is
-a difference of two genuine characters, whose values are algebraic integers
-(`FDRep.isIntegral_character`). -/
+/-- **Virtual-character values are algebraic integers**, for a finite group. -/
 theorem isIntegral_of_mem_virtualCharacters [Finite G] {f : G → k}
     (hf : f ∈ virtualCharacters k G) (g : G) : IsIntegral ℤ (f g) := by
   obtain ⟨A, B, rfl⟩ := mem_virtualCharacters_iff_exists_eq_character_sub_character.mp hf

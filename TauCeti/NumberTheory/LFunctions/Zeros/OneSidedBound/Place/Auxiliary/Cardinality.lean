@@ -156,7 +156,7 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
 
 /-- The product of the cardinalities of the completed residue fields at the chosen auxiliary
 places is `(p₀ * p₁) ^ f`, where `f` is the number of infinite places of the host field. -/
-theorem prod_natCard_auxiliaryResidueField_eq :
+theorem prod_natCard_residueField_auxiliaryPrimePlaces :
     (∏ w : D.auxiliaryPrimePlaces,
       Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))) =
       (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) := by

@@ -271,7 +271,7 @@ theorem doubleCosetClassSum_norm_sq_lift_goodProjTranslate_le
   have hc : D.goodIdempotent T ι ∈ Subring.center _ :=
     Subring.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp (D.goodIdempotent_mem_center T ι))
   have h := D.doubleCosetClassSum_norm_sq_lift_card_nsmul_asAlgebraHom_apply_le R hclass.2
-    D.prod_natCard_auxiliaryResidueField_eq.le equiv
+    D.prod_natCard_residueField_auxiliaryPrimePlaces.le equiv
     (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)) lift (γ := γ)
     (D.isIdempotentElem_goodIdempotent hT) hc c g z hlift hB
   simpa only [coe_goodProjTranslate_apply, Nat.card_eq_fintype_card,

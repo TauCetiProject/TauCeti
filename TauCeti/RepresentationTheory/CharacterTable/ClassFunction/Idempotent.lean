@@ -170,10 +170,7 @@ theorem _root_.Representation.classFunctionIdempotentCenter_ofCharacter {V : Typ
   exact ρ.classFunctionIdempotent_ofCharacter
 
 /-- Scaling a coefficient of the element attached to a virtual character `f` by `|G|` yields an
-algebraic integer: when `|G| = 0` in `k` the scaled coefficient is `0`, and otherwise it equals
-`f 1 * f g⁻¹`, a product of virtual-character values
-(`TauCeti.isIntegral_of_mem_virtualCharacters`). No idempotence of `classFunctionIdempotent f` is
-needed. -/
+algebraic integer, with no idempotence of `classFunctionIdempotent f` needed. -/
 theorem isIntegral_card_mul_classFunctionIdempotent_coeff {f : ClassFunction k G}
     (hf : (f : G → k) ∈ virtualCharacters k G) (g : G) :
     IsIntegral ℤ ((Nat.card G : k) * (classFunctionIdempotent f).coeff g) := by

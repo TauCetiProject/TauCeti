@@ -113,9 +113,8 @@ theorem coe_goodProjTranslate_apply_eq_principalRep (T : ∀ i, MulChar (K i) �
   rw [mul_one, LinearMap.comp_apply] at h
   exact (Subrepresentation.toRepresentation_apply_coe.mp h.symm).symm
 
-/-- `goodProjTranslate` at any `g` is surjective onto the good forms: a good form `y` lies in the
-range of `e₀`, say `y = e₀ x`, and `|G|⁻¹ • principalRep g⁻¹ x` maps to
-`|G| • e₀ (g · (|G|⁻¹ • g⁻¹ · x)) = e₀ x = y`. -/
+/-- `goodProjTranslate` at any `g` is surjective onto the good forms, with no idempotence or
+character-injectivity hypothesis. -/
 theorem goodProjTranslate_surjective {T : ∀ i, MulChar (K i) ℂ} {π : σ → J} {M : ℕ}
     (g : ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) :
     Function.Surjective (V.goodProjTranslate μ e hsurj T π M g) := by
@@ -177,31 +176,36 @@ theorem lift_goodProjTranslate_mem_integralFormsOfLevel [DecidableEq (InfinitePl
     (hz : lift z ∈ Φ.integralFormsOfLevel μ' e' p j L χ)
     (g : ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) :
     lift (V.goodProjTranslate μ e hsurj T π M g z).val ∈ Φ.integralFormsOfLevel μ' e' p j L χ := by
-  let : Fintype (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) :=
-    Fintype.ofFinite _
-  let ev : (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel
-      (Φ.schurWeightRep n μ' e') L χ →ₗ[ℂ]
-      finiteAdelicUnitaryGroup E (Fin n) → WeylCoord (fun _ : InfinitePlace E ↦ n) μ' :=
-    (Submodule.subtype _).comp (Submodule.subtype _)
-  rw [CMType.mem_integralFormsOfLevel] at hz ⊢
-  intro x
-  have hval : (lift (V.goodProjTranslate μ e hsurj T π M g z).val).val.val x =
+  let : Fintype (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) := Fintype.ofFinite _
+  -- A form of a level is integral iff its coinduced function is integral at the base point `1`.
+  have mem_iff : ∀ ψ : (FramedHermitianSpace.standard E (Fin n)).algebraicModularFormsOfLevel
+      (Φ.schurWeightRep n μ' e') L χ,
+      ψ ∈ Φ.integralFormsOfLevel μ' e' p j L χ ↔ ψ.val ∈ Φ.integralFormsAt μ' e' p j 1 :=
+    fun ψ => by
+      rw [CMType.mem_integralFormsOfLevel, CMType.mem_integralFormsAt]; simp only [mul_one]
+  rw [mem_iff] at hz ⊢
+  -- The translate's value is a finite integral-scalar combination of right translates of `lift z`.
+  have hval : (lift (V.goodProjTranslate μ e hsurj T π M g z).val).val =
       ∑ t, ((Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) *
-        (SecondMoment.goodIdempotent T ι π M).coeff t) • (lift z).val.val (x * γ (t * g)) :=
-    V.lift_goodProjTranslate_apply μ e hsurj T π M (ev.comp lift) g z hlift x
-  rw [hval, ← WeylCoord.toCoords_apply, map_sum]
-  obtain ⟨t, -, ht⟩ := (show IsNonarchimedean (weylGauge (N := fun _ ↦ n) j μ' e'
-    (padicComponents p (fun τ ↦ j.comp (ComplexEmbedding.conjugate (Φ.embedding τ)))) x) from
-      fun a b ↦ isNonarchimedean_weylGauge x a b).finset_image_add_of_nonempty _
-    (Finset.univ_nonempty (α := ∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))))
-  refine ht.trans ?_
-  rw [WeylCoord.toCoords_apply, WeylCoord.coords_smul, weylGauge_smul,
-    ← weylGauge_padicComponents_mul p _ x (hγ (t * g))]
-  have hint : ‖j ((Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) *
-      (SecondMoment.goodIdempotent T ι π M).coeff t)‖ ≤ 1 :=
-    RingHom.mem_integralScalarSubring.mp
-      (j.mem_integralScalarSubring_of_isIntegral (fun a _ _ ↦ norm_pow a _)
-        (SecondMoment.isIntegral_card_mul_goodIdempotent_coeff T ι π M t))
-  exact (mul_le_of_le_one_left (apply_nonneg _ _) hint).trans (hz (x * γ (t * g)))
+          (SecondMoment.goodIdempotent T ι π M).coeff t) •
+        coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
+          ((FramedHermitianSpace.standard E (Fin n)).coefficientRep (Φ.schurWeightRep n μ' e'))
+          (γ (t * g)) (lift z).val := by
+    refine Subtype.ext (funext fun x => ?_)
+    rw [show (lift (V.goodProjTranslate μ e hsurj T π M g z).val).val.val x =
+          ∑ t, ((Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) *
+            (SecondMoment.goodIdempotent T ι π M).coeff t) • (lift z).val.val (x * γ (t * g)) from
+        V.lift_goodProjTranslate_apply μ e hsurj T π M
+          (((Submodule.subtype _).comp (Submodule.subtype _)).comp lift) g z hlift x]
+    simp only [Submodule.coe_sum, Finset.sum_apply, Submodule.coe_smul, Pi.smul_apply,
+      coe_coind_apply]
+  -- Each summand is an integral scalar times an integral translate of `lift z`.
+  rw [hval]
+  exact Submodule.sum_mem _ fun t _ => Submodule.smul_mem _
+    ⟨(Nat.card (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))) : ℂ) *
+        (SecondMoment.goodIdempotent T ι π M).coeff t,
+      j.mem_integralScalarSubring_of_isIntegral (fun a _ _ ↦ norm_pow a _)
+        (SecondMoment.isIntegral_card_mul_goodIdempotent_coeff T ι π M t)⟩
+    (Φ.coind_apply_mem_integralFormsAt_one μ' e' p j (hγ (t * g)) hz)
 
 end TauCeti.FramedHermitianSpace
