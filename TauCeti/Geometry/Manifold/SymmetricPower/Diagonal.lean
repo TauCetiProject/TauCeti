@@ -60,6 +60,8 @@ holomorphic sheets merely cross, `v` meets the diagonal but the normalized proje
 * `TauCeti.nodup_iff_prod_discr_monicOfCoeff_symOpenPartialHomeomorph_ne_zero`: in an explicit
   elementary-symmetric chart, a tuple has no repeated point exactly when the product over the
   blocks of the discriminants of the block polynomials is nonzero.
+* `TauCeti.separable_monicOfCoeff_symOpenPartialHomeomorph`: at a tuple without repeated points,
+  each block polynomial is separable.
 * `TauCeti.eq_ofFn_of_monicOfCoeff_symOpenPartialHomeomorph_eq_prod`: a tuple in the source of an
   elementary-symmetric chart is read off from linear factorizations of its block polynomials.
 * `TauCeti.exists_mvPolynomial_nodup_iff_symChartAt`: in every chart of
@@ -126,6 +128,21 @@ theorem nodup_iff_prod_discr_monicOfCoeff_symOpenPartialHomeomorph_ne_zero {ι :
   refine (Multiset.nodup_map_iff_of_inj_on fun x _ y _ hxy => ?_).symm
   exact Subtype.ext ((φ i).injOn (hVsub i x.property) (hVsub i y.property) hxy)
 
+/-- At a tuple without repeated points in the source of an elementary-symmetric chart, the monic
+polynomial of each block of coordinates is separable. -/
+theorem separable_monicOfCoeff_symOpenPartialHomeomorph {ι : Type*} [Fintype ι]
+    (φ : ι → OpenPartialHomeomorph α K) (V : ι → Set α) (m : ι → ℕ) (hm : ∑ i, m i = n)
+    (hVo : ∀ i, IsOpen (V i)) (hVsub : ∀ i, V i ⊆ (φ i).source)
+    (hVdisj : Pairwise (Function.onFun Disjoint V)) (e : (Σ i, Fin (m i)) ≃ Fin n)
+    (hp : Nonempty (∀ i, Sym ↥(V i) (m i))) {s : Sym α n}
+    (hs : s ∈ (symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp).source)
+    (hnodup : (s : Multiset α).Nodup) (i : ι) :
+    (Polynomial.monicOfCoeff fun k : Fin (m i) =>
+      symOpenPartialHomeomorph φ V m hm hVo hVsub hVdisj e hp s (e ⟨i, k⟩)).Separable :=
+  (Polynomial.monic_monicOfCoeff _).discr_ne_zero_iff.1 <| Finset.prod_ne_zero_iff.1
+    ((nodup_iff_prod_discr_monicOfCoeff_symOpenPartialHomeomorph_ne_zero φ V m hm hVo hVsub
+      hVdisj e hp hs).1 hnodup) i (Finset.mem_univ i)
+
 /-- **A tuple is read off from factorizations of its block polynomials.** Let `s` lie in the
 source of the elementary-symmetric chart built from the disjoint coordinate patches `V i` of the
 charts `φ i`. If, for each `i`, the monic polynomial whose lower coefficients are the `i`-th block
@@ -183,7 +200,7 @@ coordinates. -/
 theorem exists_mvPolynomial_nodup_iff_symChartAt [T2Space α] [ChartedSpace K α] (t : Sym α n) :
     ∃ P : MvPolynomial (Fin n) K, ∀ s ∈ (symChartAt (K := K) t).source,
       ((s : Multiset α).Nodup ↔ MvPolynomial.eval (symChartAt (K := K) t s) P ≠ 0) := by
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hp, h⟩ := symChartAt_spec (K := K) t
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hp, -, -, h⟩ := symChartAt_spec (K := K) t
   -- the product over the blocks of the generic discriminants, each in its own block of variables
   refine ⟨∏ i, MvPolynomial.rename (fun k => e ⟨i, k⟩)
     (Polynomial.freeMonic K (m i)).discr,
