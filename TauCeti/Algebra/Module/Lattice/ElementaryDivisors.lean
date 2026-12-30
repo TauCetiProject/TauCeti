@@ -287,9 +287,8 @@ theorem latticeElementaryDivisors_eq_of_eq_zpowLattice {ι : Type*} [Fintype ι]
   rw [hM, Basis.zpowLattice_def]
   congr 2
   ext i
-  rw [Basis.unitsSMul_apply, Basis.unitsSMul_apply, Units.smul_def, Units.smul_def, smul_smul,
-    Pi.sub_apply, ← hπ, ← Units.val_zpow_eq_zpow_val, ← Units.val_mul, ← _root_.zpow_add,
-    sub_add_cancel]
+  have hπef : π ^ (f i - e i) * π ^ e i = π ^ f i := by rw [← _root_.zpow_add, sub_add_cancel]
+  simp [Basis.unitsSMul_apply, Units.smul_def, smul_smul, ← hπ, ← hπef]
 
 /-- Rescaling the second lattice by `π ^ j` adds `j` to every elementary divisor. -/
 theorem latticeElementaryDivisors_zpow_smul (j : ℤ) :
