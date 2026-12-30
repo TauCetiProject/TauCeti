@@ -80,6 +80,13 @@ theorem coeFn_finiteBiorthogonalProjection (F : Lp E p μ) :
   rw [finiteBiorthogonalProjection_apply]
   exact Lp.coeFn_sum_toSpanSingleton_compLp Finset.univ a _
 
+/-- Over an empty index type the finite coordinate operator is zero. -/
+@[simp]
+theorem finiteBiorthogonalProjection_of_isEmpty [IsEmpty ι] :
+    finiteBiorthogonalProjection a b (E := E) = 0 := by
+  ext1 F
+  simp [finiteBiorthogonalProjection_apply]
+
 /-- Hölder's inequality bounds the finite coordinate operator by the sum of the products of
 the coordinate and test norms. This bound does not require biorthogonality. -/
 theorem norm_finiteBiorthogonalProjection_le :

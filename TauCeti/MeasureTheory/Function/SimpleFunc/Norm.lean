@@ -6,17 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
+public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 
 /-!
-# Common-partition Lᵖ norm formulas
+# Lᵖ norm formulas for simple functions
 
 The `p`-th power of the Lᵖ norm of a linear combination of finitely many simple functions
 is the weighted sum of the `p`-th powers of its values on their common finite partition.
 The weights are the masses of the cells. This realizes the norm of their span as a finite
 weighted ℓᵖ norm, including for measures that are not σ-finite and for vector-valued functions.
+
+At exponent two, `MeasureTheory.SimpleFunc.eLpNorm_two_comp_eq` writes the seminorm of a continuous
+linear map applied to one simple function as an ℓ² norm over its values.
 -/
 
 public section
@@ -25,6 +30,22 @@ noncomputable section
 
 open MeasureTheory
 open scoped ENNReal
+
+namespace MeasureTheory.SimpleFunc
+
+/-- The `L²` seminorm of a square-integrable simple function after a continuous linear map `L` is
+the `ℓ²` norm of the images under `L` of its values, weighted by square roots of fibre masses. The
+weighted values do not depend on `L`. -/
+theorem eLpNorm_two_comp_eq {Ω E F : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (H : SimpleFunc Ω E) (hH : MemLp H 2 μ) (L : E →L[ℝ] F) :
+    eLpNorm (fun ω ↦ L (H ω)) 2 μ =
+      ENNReal.ofReal ‖WithLp.toLp 2 (fun c : H.range ↦ L (√(μ.real (H ⁻¹' {c.val})) • c.val))‖ := by
+  have he := (L.comp_memLp' hH).eLpNorm_two_eq_ofReal_sqrt_integral
+  simp only [Function.comp_def] at he
+  rw [he, H.integral_norm_sq_comp_eq_sum hH L, PiLp.norm_eq_of_L2]
+
+end MeasureTheory.SimpleFunc
 
 namespace MeasureTheory.Lp.simpleFunc
 
