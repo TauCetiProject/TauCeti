@@ -229,7 +229,7 @@ theorem exists_norm_le_of_star_dotProduct_gram_mulVec_eq
       ‖algebraMap E (InfiniteAdeleRing E) (y i) w‖ ≤ B := by
   let x : Matrix ι ι (InfiniteAdeleRing E) := V.frame.1
   let a := algebraMap E (InfiniteAdeleRing E) α
-  let R := Real.sqrt (∑ w : InfinitePlace E, ‖TauCeti.infiniteAdeleToComplex E w a‖)
+  let R := Real.sqrt (∑ w : InfinitePlace E, ‖a w‖)
   refine ⟨(∑ i, ∑ j, ∑ w, ‖x i j w‖) * R, fun y hy i w ↦ ?_⟩
   let y' : ι → InfiniteAdeleRing E := algebraMap E (InfiniteAdeleRing E) ∘ y
   let u : ι → InfiniteAdeleRing E := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ y'
@@ -238,25 +238,10 @@ theorem exists_norm_le_of_star_dotProduct_gram_mulVec_eq
     have h := congrArg (algebraMap E (InfiniteAdeleRing E)) hy
     rw [V.algebraMap_star_dotProduct_gram_mulVec] at h
     simpa [u, y', a, Matrix.diagonal_one] using h
-  let φ := TauCeti.infiniteAdeleToComplex E w
-  have hsum : ∑ j, ‖φ (u j)‖ ^ 2 = (φ a).re := by
-    have h := congrArg φ hu
-    simp only [dotProduct, Pi.star_apply, map_sum, map_mul, φ,
-      TauCeti.infiniteAdeleToComplex_star, RCLike.star_def, Complex.conj_mul'] at h
-    simpa only [φ, ← Complex.ofReal_pow, ← Complex.ofReal_sum, Complex.ofReal_re] using
-      congrArg Complex.re h
-  have huR (j : ι) : ‖u j w‖ ≤ R := by
-    rw [← (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
-      (map_zero _) (u j w), ← TauCeti.infiniteAdeleToComplex_apply]
-    apply Real.le_sqrt_of_sq_le
-    calc
-      ‖φ (u j)‖ ^ 2 ≤ ∑ l, ‖φ (u l)‖ ^ 2 :=
-        Finset.single_le_sum (fun l _ ↦ sq_nonneg ‖φ (u l)‖) (Finset.mem_univ j)
-      _ = (φ a).re := hsum
-      _ ≤ ‖φ a‖ := Complex.re_le_norm _
-      _ ≤ ∑ v : InfinitePlace E, ‖TauCeti.infiniteAdeleToComplex E v a‖ :=
-        Finset.single_le_sum (fun v _ ↦ norm_nonneg (TauCeti.infiniteAdeleToComplex E v a))
-          (Finset.mem_univ w)
+  have huR (j : ι) : ‖u j w‖ ≤ R :=
+    Real.le_sqrt_of_sq_le <|
+      (InfiniteAdeleRing.norm_apply_sq_le_of_star_dotProduct_self_eq hu j w).trans <|
+        Finset.single_le_sum (fun v _ ↦ norm_nonneg (a v)) (Finset.mem_univ w)
   let ev : InfiniteAdeleRing E →+* w.Completion := Pi.evalRingHom _ w
   have hev (b : InfiniteAdeleRing E) : ev b = b w := Pi.evalRingHom_apply _ _ _
   calc ‖y' i w‖ = ‖ev ((x *ᵥ u) i)‖ := by rw [hev, ← hyu]

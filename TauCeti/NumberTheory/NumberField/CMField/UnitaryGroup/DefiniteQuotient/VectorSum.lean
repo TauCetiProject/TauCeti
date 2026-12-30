@@ -156,6 +156,23 @@ theorem normVectorSum_def (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α : E)
         fun i ↦ algebraMap E 𝔸ᶠ[E] (x i)) else 0 :=
   (rfl)
 
+/-- The summand of `normVectorSum` at `x` is the summand of `gramMatrixSum` at the matrix with the
+single column `x`, for the Gram matrix with the single entry `α`. -/
+private theorem normVectorSum_term_eq_gramMatrixSum_term {A : Type*} [Zero A]
+    (Φ₀ : (n' → 𝔸ᶠ[E]) → A) (α : E) (g : GL n' 𝔸ᶠ[E]) (x : n' → E)
+    {_ : Decidable (star x ⬝ᵥ x = α)}
+    {_ : Decidable ((replicateCol Unit x)ᴴ * replicateCol Unit x = α • (1 : Matrix Unit Unit E))} :
+    (if star x ⬝ᵥ x = α then
+      Φ₀ ((↑g⁻¹ : Matrix n' n' 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (x i)) else 0) =
+    if (replicateCol Unit x)ᴴ * replicateCol Unit x = α • (1 : Matrix Unit Unit E) then
+      Φ₀ (fun i ↦ ((↑g⁻¹ : Matrix n' n' 𝔸ᶠ[E]) *
+        (replicateCol Unit x).map (algebraMap E 𝔸ᶠ[E])) i ()) else 0 := by
+  refine if_congr ?_ (congrArg Φ₀ (funext fun i ↦ ?_)) rfl
+  · simp only [conjTranspose_replicateCol_mul_replicateCol, smul_left_inj one_ne_zero]
+  · have h := congrFun (col_mul_eq_mulVec_col (M := (↑g⁻¹ : Matrix n' n' 𝔸ᶠ[E]))
+      (N := (replicateCol Unit x).map (algebraMap E 𝔸ᶠ[E])) (i := ())) i
+    simpa only [col_apply, col_map, col_replicateCol, Function.comp_def] using h.symm
+
 /-- The sum over the rational vectors of norm `α` is the sum over the rational `n′ × 1` matrices
 whose Gram matrix is the scalar `α`. -/
 theorem normVectorSum_eq_gramMatrixSum (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α : E)
@@ -169,14 +186,8 @@ theorem normVectorSum_eq_gramMatrixSum (Φ₀ : (n' → 𝔸ᶠ[E]) → ℂ) (α
     (Equiv.symm_apply_eq _).2 (by simp [col_replicateCol])
   rw [normVectorSum_def, gramMatrixSum_def, ← e.tsum_eq]
   refine tsum_congr fun x ↦ ?_
-  simp only [he, conjTranspose_replicateCol_mul_replicateCol, smul_left_inj one_ne_zero]
-  split_ifs
-  · refine congrArg Φ₀ (funext fun i ↦ ?_)
-    have h := congrFun (col_mul_eq_mulVec_col
-      (M := (((g : GL n' 𝔸ᶠ[E])⁻¹ : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]))
-      (N := (replicateCol Unit x).map (algebraMap E 𝔸ᶠ[E])) (i := ())) i
-    simpa only [col_apply, col_map, col_replicateCol, Function.comp_def] using h.symm
-  · rfl
+  rw [he]
+  exact normVectorSum_term_eq_gramMatrixSum_term Φ₀ α (g : GL n' 𝔸ᶠ[E]) x
 
 /-- The sum over the rational vectors of norm `α` is left invariant under the rational points of
 the standard space. -/
@@ -291,13 +302,7 @@ theorem hasFiniteSupport_normVectorSum_term {A : Type*} [Zero A] {Φ₀ : (n' �
     (Matrix.replicateCol_injective (ι := Unit))
   convert hfin using 1
   funext x
-  simp only [conjTranspose_replicateCol_mul_replicateCol, smul_left_inj one_ne_zero]
-  split_ifs
-  · refine congrArg Φ₀ (funext fun i ↦ ?_)
-    have h := congrFun (col_mul_eq_mulVec_col (M := (↑g⁻¹ : Matrix n' n' 𝔸ᶠ[E]))
-      (N := (replicateCol Unit x).map (algebraMap E 𝔸ᶠ[E])) (i := ())) i
-    simpa only [col_apply, col_map, col_replicateCol, Function.comp_def] using h.symm
-  · rfl
+  exact normVectorSum_term_eq_gramMatrixSum_term Φ₀ α g x
 
 open Classical in
 /-- The sum over rational vectors of fixed Hermitian norm against a compactly supported function
