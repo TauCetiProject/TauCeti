@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.ClassicalGroups.Rational
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Comp
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basis
 
@@ -90,6 +89,13 @@ noncomputable def equivStdRepComp : ρ.Equiv ((stdRep k N).comp (ρ.matrixHom b)
 theorem equivStdRepComp_apply (v : V) : ρ.equivStdRepComp b v = b.equivFun v :=
   ρ.matrixHomEquiv_apply b v
 
+/-- The inverse of `Representation.equivStdRepComp` sends a column of coordinates to the vector with
+these coordinates in the basis `b`. -/
+@[simp]
+theorem equivStdRepComp_symm_apply (x : Fin N → k) :
+    (ρ.equivStdRepComp b).symm x = b.equivFun.symm x :=
+  ρ.matrixHomEquiv_symm_apply b x
+
 variable (d : ℕ)
 
 /-- **A tensor power of a representation is a composite** of the tensor power of the standard
@@ -105,6 +111,11 @@ theorem tensorPowerEquivComp_apply (x : ⨂[k]^d V) :
     ρ.tensorPowerEquivComp b d x = (ρ.equivStdRepComp b).tensorPower d x :=
   (rfl)
 
+@[simp]
+theorem tensorPowerEquivComp_symm_apply (x : ⨂[k]^d (Fin N → k)) :
+    (ρ.tensorPowerEquivComp b d).symm x = ((ρ.equivStdRepComp b).tensorPower d).symm x :=
+  (rfl)
+
 /-- **A symmetric power of a representation is a composite** of the symmetric power of the standard
 representation of `GL N k` with the matrix form. -/
 noncomputable def symmetricPowerEquivComp :
@@ -116,6 +127,11 @@ noncomputable def symmetricPowerEquivComp :
 @[simp]
 theorem symmetricPowerEquivComp_apply (x : Sym[k]^d V) :
     ρ.symmetricPowerEquivComp b d x = (ρ.equivStdRepComp b).symmetricPower d x :=
+  (rfl)
+
+@[simp]
+theorem symmetricPowerEquivComp_symm_apply (x : Sym[k]^d(Fin N → k)) :
+    (ρ.symmetricPowerEquivComp b d).symm x = ((ρ.equivStdRepComp b).symmetricPower d).symm x :=
   (rfl)
 
 end CommSemiring
@@ -138,6 +154,11 @@ theorem exteriorPowerEquivComp_apply (x : ⋀[k]^d V) :
     ρ.exteriorPowerEquivComp b d x = (ρ.equivStdRepComp b).exteriorPower d x :=
   (rfl)
 
+@[simp]
+theorem exteriorPowerEquivComp_symm_apply (x : ⋀[k]^d (Fin N → k)) :
+    (ρ.exteriorPowerEquivComp b d).symm x = ((ρ.equivStdRepComp b).exteriorPower d).symm x :=
+  (rfl)
+
 end CommRing
 
 end Representation
@@ -152,20 +173,16 @@ variable {n N : ℕ} {W U : Type*} [AddCommMonoid W] [Module ℂ W] [AddCommMono
 /-- **A composite of polynomial representations is polynomial.** -/
 theorem IsPolynomialRep.comp_matrixHom (hρ : IsPolynomialRep ρ) (hψ : IsPolynomialRep ψ)
     (b : Module.Basis (Fin N) ℂ W) : IsPolynomialRep (ψ.comp (ρ.matrixHom b)) := by
-  obtain ⟨c, -⟩ := (isPolynomialRep_iff ψ).mp hψ
-  rw [isPolynomialRep_iff_forall_mem_polynomialFunctions c] at hψ ⊢
-  rw [isPolynomialRep_iff_forall_mem_polynomialFunctions b] at hρ
-  refine fun i j ↦ Matrix.GeneralLinearGroup.comp_mem_polynomialFunctions (hψ i j) ?_
-  simpa only [Representation.coe_matrixHom] using hρ
+  refine hψ.comp_of_forall_mem_polynomialFunctions ?_
+  simpa only [Representation.coe_matrixHom] using
+    (isPolynomialRep_iff_forall_mem_polynomialFunctions b).mp hρ
 
 /-- **A composite of rational representations is rational.** -/
 theorem IsRationalRep.comp_matrixHom (hρ : IsRationalRep ρ) (hψ : IsRationalRep ψ)
     (b : Module.Basis (Fin N) ℂ W) : IsRationalRep (ψ.comp (ρ.matrixHom b)) := by
-  obtain ⟨c, -⟩ := (isRationalRep_iff ψ).mp hψ
-  rw [isRationalRep_iff_forall_mem_rationalFunctions c] at hψ ⊢
-  rw [isRationalRep_iff_forall_mem_rationalFunctions b] at hρ
-  refine fun i j ↦ Matrix.GeneralLinearGroup.comp_mem_rationalFunctions (hψ i j) ?_
-  simpa only [Representation.coe_matrixHom] using hρ
+  refine hψ.comp_of_forall_mem_rationalFunctions ?_
+  simpa only [Representation.coe_matrixHom] using
+    (isRationalRep_iff_forall_mem_rationalFunctions b).mp hρ
 
 end TauCeti
 

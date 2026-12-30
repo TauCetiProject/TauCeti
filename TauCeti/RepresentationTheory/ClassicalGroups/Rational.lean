@@ -18,6 +18,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.TensorPower.Basic
 import Mathlib.LinearAlgebra.DirectSum.Finite
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Comp
 
 /-!
 # Rational and polynomial representations of the general linear group
@@ -83,6 +84,9 @@ reducibility of rational representations, which requires the theory of reductive
   `det ^ m` is rational, and polynomial when `0 ≤ m`.
 * `TauCeti.IsPolynomialRep.tprod` and `TauCeti.IsRationalRep.tprod`: both properties pass to tensor
   products.
+* `TauCeti.IsPolynomialRep.comp_of_forall_mem_polynomialFunctions` and
+  `TauCeti.IsRationalRep.comp_of_forall_mem_rationalFunctions`: both properties pass to restrictions
+  along homomorphisms of general linear groups with polynomial, respectively rational, entries.
 * `TauCeti.IsPolynomialRep.of_surjective` and `TauCeti.IsRationalRep.of_surjective`: both
   properties pass to quotients.
 * `TauCeti.IsPolynomialRep.tensorPower`, `TauCeti.IsPolynomialRep.symmetricPower` and
@@ -255,6 +259,30 @@ theorem IsRationalRep.of_surjective {V : Type y} [AddCommMonoid V] [Module ℂ V
     Representation.toMatrix_mem_of_toMatrix_mem_of_surjective (rationalFunctions ℂ n) b
       (Module.finBasis ℂ V) f hf
       (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨P p l, m, fun g => hP g p l⟩) i j
+
+/-- **Restriction along a homomorphism with polynomial entries preserves polynomiality**: if `ψ` is
+a polynomial representation of `GL m ℂ` and the matrix entries of `φ : GL n ℂ →* GL m ℂ` are
+polynomial functions, then `ψ.comp φ` is polynomial. -/
+theorem IsPolynomialRep.comp_of_forall_mem_polynomialFunctions {m : ℕ}
+    {ψ : Representation ℂ (GL (Fin m) ℂ) W} (hψ : IsPolynomialRep ψ)
+    {φ : GL (Fin n) ℂ →* GL (Fin m) ℂ}
+    (hφ : ∀ i j, (fun g ↦ (φ g : Matrix (Fin m) (Fin m) ℂ) i j) ∈ polynomialFunctions ℂ n) :
+    IsPolynomialRep (ψ.comp φ) := by
+  obtain ⟨b, -⟩ := (isPolynomialRep_iff ψ).mp hψ
+  rw [isPolynomialRep_iff_forall_mem_polynomialFunctions b] at hψ ⊢
+  exact fun i j ↦ comp_mem_polynomialFunctions (hψ i j) hφ
+
+/-- **Restriction along a homomorphism with rational entries preserves rationality**: if `ψ` is a
+rational representation of `GL m ℂ` and the matrix entries of `φ : GL n ℂ →* GL m ℂ` are rational
+functions, then `ψ.comp φ` is rational. -/
+theorem IsRationalRep.comp_of_forall_mem_rationalFunctions {m : ℕ}
+    {ψ : Representation ℂ (GL (Fin m) ℂ) W} (hψ : IsRationalRep ψ)
+    {φ : GL (Fin n) ℂ →* GL (Fin m) ℂ}
+    (hφ : ∀ i j, (fun g ↦ (φ g : Matrix (Fin m) (Fin m) ℂ) i j) ∈ rationalFunctions ℂ n) :
+    IsRationalRep (ψ.comp φ) := by
+  obtain ⟨b, -⟩ := (isRationalRep_iff ψ).mp hψ
+  rw [isRationalRep_iff_forall_mem_rationalFunctions b] at hψ ⊢
+  exact fun i j ↦ comp_mem_rationalFunctions (hψ i j) hφ
 
 end BasisIndependence
 

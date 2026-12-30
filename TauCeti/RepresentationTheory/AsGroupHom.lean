@@ -124,6 +124,13 @@ noncomputable def matrixHomEquiv : ρ.Equiv (ofGL (ρ.matrixHom b)) :=
 theorem matrixHomEquiv_apply (v : V) : ρ.matrixHomEquiv b v = b.equivFun v :=
   (rfl)
 
+/-- The inverse of `Representation.matrixHomEquiv` sends a column of coordinates to the vector with
+these coordinates in the basis `b`. -/
+@[simp]
+theorem matrixHomEquiv_symm_apply (x : ι → k) :
+    (ρ.matrixHomEquiv b).symm x = b.equivFun.symm x :=
+  (rfl)
+
 end MatrixHom
 
 namespace Equiv
@@ -162,6 +169,18 @@ theorem compMatrixHom_apply (e : ρ.Equiv σ) (b : Module.Basis ι k V) (c : Mod
     (ψ : Representation R (GL ι k) U) (u : U) :
     e.compMatrixHom b c ψ u = ψ (e.toLinearEquiv.toMatrixGL b c) u :=
   ψ.compConjEquiv_apply _ _ u
+
+/-- The inverse of the equivalence of composites induced by `e` is the one induced by `e.symm`. -/
+@[simp]
+theorem compMatrixHom_symm (e : ρ.Equiv σ) (b : Module.Basis ι k V) (c : Module.Basis ι k W)
+    {R U : Type*} [CommSemiring R] [AddCommMonoid U] [Module R U]
+    (ψ : Representation R (GL ι k) U) :
+    (e.compMatrixHom b c ψ).symm = e.symm.compMatrixHom c b ψ := by
+  have h : e.symm.toLinearEquiv.toMatrixGL c b = (e.toLinearEquiv.toMatrixGL b c)⁻¹ :=
+    (LinearEquiv.inv_toMatrixGL b c e.toLinearEquiv).symm
+  refine ext (funext fun u ↦ (e.compMatrixHom b c ψ).toLinearEquiv.symm_apply_eq.mpr ?_)
+  rw [toLinearEquiv_apply, coe_toIntertwiningMap, compMatrixHom_apply, compMatrixHom_apply, h,
+    self_inv_apply]
 
 end Equiv
 
