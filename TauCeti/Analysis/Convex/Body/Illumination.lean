@@ -215,9 +215,10 @@ theorem IsCoveredBySmallerHomothets.exists_subset_iUnion_vadd_interior
 
 variable [ContinuousSMul ℝ E]
 
+omit [IsTopologicalAddGroup E] in
 /-- Any nonzero functional bounded above on `K` by its value at an illuminated point
 is strictly negative on the illuminating direction. -/
-theorem apply_neg_of_mem_illuminatedRegion (hx : x ∈ K.illuminatedRegion u)
+theorem apply_neg_of_mem_illuminatedRegion [ContinuousAdd E] (hx : x ∈ K.illuminatedRegion u)
     {f : StrongDual ℝ E} (hf : f ≠ 0) (h : ∀ y ∈ K, f y ≤ f x) : f u < 0 := by
   obtain ⟨s, hs, hxs⟩ := mem_illuminatedRegion_iff.mp hx
   have hsub : K ⊆ {y | -f x ≤ (-f) y} := fun y hy ↦ neg_le_neg (h y hy)
@@ -256,9 +257,10 @@ theorem _root_.Convex.mem_illuminatedRegion_iff_forall_support (hc : Convex ℝ 
   rw [map_add, map_smul, smul_eq_mul] at hle
   exact ((div_lt_iff_of_neg hneg).mp hlt).not_ge (sub_le_iff_le_add'.mpr hle)
 
+omit [IsTopologicalAddGroup E] in
 /-- Every nonzero continuous linear functional is negative on some member of any family
 illuminating a nonempty compact set. -/
-theorem IsIlluminatedBy.exists_mem_apply_neg (h : K.IsIlluminatedBy U)
+theorem IsIlluminatedBy.exists_mem_apply_neg [ContinuousAdd E] (h : K.IsIlluminatedBy U)
     (hK : IsCompact K) (hne : K.Nonempty) {f : StrongDual ℝ E} (hf : f ≠ 0) :
     ∃ u ∈ U, f u < 0 := by
   obtain ⟨x, hx, hmax⟩ := hK.exists_isMaxOn hne f.continuous.continuousOn

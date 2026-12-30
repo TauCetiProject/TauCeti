@@ -25,7 +25,7 @@ variable {E : Type*}
 /-- If translates of the interior of `K` cover a compact set, then the same translations
 of a common contraction of `K` still cover it. No convexity is required. -/
 theorem IsCompact.exists_subset_iUnion_vadd_smul_of_subset_iUnion_vadd_interior
-    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [SeparatelyContinuousAdd E]
     [ContinuousSMul ℝ E] {S K : Set E} (hS : IsCompact S) {ι : Type*} {w : ι → E}
     (h : S ⊆ ⋃ i, w i +ᵥ interior K) :
     ∃ t ∈ Ioo (0 : ℝ) 1, S ⊆ ⋃ i, w i +ᵥ t • K := by
@@ -34,7 +34,9 @@ theorem IsCompact.exists_subset_iUnion_vadd_smul_of_subset_iUnion_vadd_interior
     intro x hx
     obtain ⟨i, hi⟩ := mem_iUnion.mp (h hx)
     obtain ⟨y, hy, rfl⟩ := mem_vadd_set.mp hi
-    have hc : Continuous (fun z : ℝ × E ↦ z.1 • (z.2 - w i)) := by fun_prop
+    have hc : Continuous (fun z : ℝ × E ↦ z.1 • (z.2 - w i)) := by
+      simp only [sub_eq_add_neg]
+      exact continuous_fst.smul (continuous_snd.add_const _)
     have hmem := ((isOpen_interior (s := K)).preimage hc).mem_nhds
       (x := ((1 : ℝ), w i +ᵥ y)) (by simpa [vadd_eq_add] using hy)
     filter_upwards [hmem] with z hz using ⟨i, hz⟩
