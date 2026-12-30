@@ -55,7 +55,8 @@ period of a `2π`-periodic curve backwards as a loop on `[0, 1]` negates its are
 (`TauCeti.SymplecticForm.loopArea_comp_sub_mul`); in particular a circle traversed clockwise has
 minus the loop area of the counterclockwise circle
 (`TauCeti.SymplecticForm.loopArea_comp_circleMap_sub_mul`). Traversing a loop of period one
-backwards negates its area (`TauCeti.SymplecticForm.loopArea_comp_neg`). Along a periodic variation
+backwards negates its area (`TauCeti.SymplecticForm.loopArea_comp_neg`), and moving its starting
+point preserves it (`TauCeti.SymplecticForm.loopArea_comp_add_right`). Along a periodic variation
 `ξ` of a `C¹` loop `γ`, the loop area has first variation
 `d/dε a(γ + ε ξ) |_{ε = 0} = ∫₀¹ ω(ξ, γ') dt`
 (`TauCeti.SymplecticForm.hasDerivAt_loopArea_add_smul`).
@@ -252,6 +253,17 @@ theorem loopArea_comp_neg (ω : SymplecticForm V) {x : ℝ → V} (hx : Function
   simp only [loopArea_def, deriv_comp_neg, map_neg, intervalIntegral.integral_neg,
     intervalIntegral.integral_comp_neg (fun t ↦ ω (x t) (deriv x t)), neg_zero, h]
   ring
+
+/-- **The loop area does not depend on the starting point.** If `x` is `1`-periodic, the rotated
+loop `t ↦ x(t + a)` has the same loop area. -/
+theorem loopArea_comp_add_right (ω : SymplecticForm V) {x : ℝ → V} (hx : Function.Periodic x 1)
+    (a : ℝ) : ω.loopArea (fun t ↦ x (t + a)) = ω.loopArea x := by
+  have hper : Function.Periodic (fun t ↦ ω (x t) (deriv x t)) 1 := fun t ↦ by
+    simp only [hx t, hx.deriv t]
+  have h := hper.intervalIntegral_add_eq a 0
+  rw [zero_add, add_comm a] at h
+  simp only [loopArea_def, deriv_comp_add_const,
+    intervalIntegral.integral_comp_add_right (fun t ↦ ω (x t) (deriv x t)), zero_add, h]
 
 variable [FiniteDimensional ℝ V] {u : ℝ × ℝ → V} {a b : ℝ}
 

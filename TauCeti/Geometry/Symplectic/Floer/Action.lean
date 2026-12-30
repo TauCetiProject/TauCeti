@@ -115,6 +115,8 @@ convergence of the derivatives.
   adds `∫₀¹ c` to the action of every loop.
 * `SymplecticForm.hamiltonianAction_comp_neg`: traversing a loop backwards negates its action for
   the time-reversed Hamiltonian `-H(-t)`.
+* `SymplecticForm.hamiltonianAction_comp_add_right`: rotating a loop and the Hamiltonian by the same
+  time preserves the action.
 * `integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral_hamiltonianCurvature`:
   the energy of a map over `[a, b] × [0, 1]`, for a perturbation which is `H_a dt` and `H_b dt` on
   the two boundary circles, is the change of action minus the integrated curvature.
@@ -247,6 +249,18 @@ theorem hamiltonianAction_comp_neg (ω : SymplecticForm V) {H : ℝ → V → �
   simp only [hamiltonianAction_def, ω.loopArea_comp_neg hx, intervalIntegral.integral_neg,
     intervalIntegral.integral_comp_neg (fun t ↦ H t (x t)), neg_zero, h]
   ring
+
+/-- **Moving the time origin preserves the action.** If the loop `x` and the Hamiltonian `H` are
+`1`-periodic, the rotated loop `t ↦ x(t + a)` has, for the rotated Hamiltonian
+`(t, y) ↦ H(t + a, y)`, the same action. -/
+theorem hamiltonianAction_comp_add_right (ω : SymplecticForm V) {H : ℝ → V → ℝ} {x : ℝ → V}
+    (hH : Periodic H 1) (hx : Periodic x 1) (a : ℝ) :
+    ω.hamiltonianAction (fun t ↦ H (t + a)) (fun t ↦ x (t + a)) = ω.hamiltonianAction H x := by
+  have hper : Periodic (fun t ↦ H t (x t)) 1 := fun t ↦ by simp only [hH t, hx t]
+  have h := hper.intervalIntegral_add_eq a 0
+  rw [zero_add, add_comm a] at h
+  simp only [hamiltonianAction_def, ω.loopArea_comp_add_right hx,
+    intervalIntegral.integral_comp_add_right (fun t ↦ H t (x t)), zero_add, h]
 
 end Action
 

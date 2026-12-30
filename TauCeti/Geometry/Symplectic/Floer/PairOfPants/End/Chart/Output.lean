@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -31,6 +32,8 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   sends `(s, t)` to the norm `2 exp (-2πs)`, so the part `s ≥ -ρ` lies in the disc
   `‖w‖ ≤ 2 exp (2πρ)` (`TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_inf_le`); its signed
   longitudinal coordinate is `-s` (`TauCeti.Floer.endSign_mul_re_endCoord_endChart_inf`).
+* `TauCeti.Floer.positiveEndChart_inf_add_half`: half a period along `φ'_∞` is the half turn
+  `w ↦ -w` of the plane.
 * `TauCeti.Floer.mem_image_positiveEndChart_inf_of_two_lt_norm`: off the disc `‖w‖ ≤ 2` the plane
   lies in the image of the band `(0, ∞) × [0, 1)` under `φ'_∞`.
 * `TauCeti.Floer.exists_positiveEndChart_inf_eq_add`: a point beyond the height `T + 1` of `φ'_∞`
@@ -64,6 +67,12 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   followed by the translation `w ↦ c + 1 w` is `ζ ↦ φ_∞(-ζ) + (c, 0)`; so a map read through it is
   `ζ ↦ u(φ_∞(-ζ) + (c, 0))`
   (`TauCeti.Floer.comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf`).
+* `TauCeti.Floer.endOffset`, `TauCeti.Floer.exchangeEndChart`: the translation of each end when the
+  output end is recentred at `c`, and the positive end charts moved by it.
+  The exchange `w ↦ 1 - w` of the inputs swaps the two input ends
+  (`TauCeti.Floer.const_sub_exchangeEndChart_zero`, `TauCeti.Floer.const_sub_exchangeEndChart_one`)
+  and carries the output end recentred at `c` to the output end recentred at `1 - c`, rotated by
+  half a period (`TauCeti.Floer.const_sub_exchangeEndChart_inf`).
 -/
 
 public section
@@ -230,6 +239,18 @@ disc `|c| < 2`. -/
 theorem equivRealProdCLM_symm_positiveEndChart_inf_ne_of_norm_lt_two {c : ℂ} (hc : ‖c‖ < 2)
     {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) : Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠ c :=
   ne_of_apply_ne norm (hc.trans_le (two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ)).ne'
+
+/-- Half a period along the output end is the half turn `w ↦ -w` of the plane. -/
+theorem positiveEndChart_inf_add_half (s t : ℝ) :
+    positiveEndChart inf (s, t + 1 / 2) = -positiveEndChart inf (s, t) := by
+  have h := cylindricalEndLift_inf_add_I_div_two
+    (Complex.equivRealProdCLM.symm (-s, -(t + 1 / 2)))
+  have hz : Complex.equivRealProdCLM.symm (-s, -(t + 1 / 2)) + Complex.I / 2 =
+      Complex.equivRealProdCLM.symm (-s, -t) := by
+    apply Complex.ext <;> simp
+  rw [hz] at h
+  rw [positiveEndChart_inf, positiveEndChart_inf, endChart_apply, endChart_apply, h, map_neg,
+    neg_neg]
 
 /-- A point beyond the height `0` of the output end, translated by `c` with `|c| ≤ 1`, lies on
 the pair of pants `S`: the point `w = φ'_∞(ζ)` has `|w| > 2`, so `w + c` is neither `0` nor `1`. -/
@@ -403,5 +424,78 @@ theorem comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf {α : Type*}
     (u ∘ TauCeti.Complex.realChart fun w ↦ c + 1 * w) ∘ positiveEndChart inf =
       fun ζ ↦ u (endChart inf (-ζ) + (c, 0)) :=
   funext fun ζ ↦ congrArg u (realChart_ofReal_add_one_mul_positiveEndChart_inf c ζ)
+
+/-! ### The output end recentred at `c` -/
+
+/-- **The offset of an end** when the output end is recentred at `c`: the translation `(c, 0)` on
+the output end, and `0` on the two input ends. -/
+noncomputable def endOffset (c : ℝ) (r : Puncture) : ℝ × ℝ :=
+  (Pi.single inf (c, 0) : Puncture → ℝ × ℝ) r
+
+/-- The offset of the output end is `(c, 0)`. -/
+@[simp]
+theorem endOffset_inf (c : ℝ) : endOffset c inf = (c, 0) :=
+  Pi.single_eq_same _ _
+
+/-- The input ends are not moved. -/
+theorem endOffset_of_ne {c : ℝ} {r : Puncture} (hr : r ≠ inf) : endOffset c r = 0 :=
+  Pi.single_eq_of_ne hr _
+
+/-- Recentring at `0` moves no end. -/
+@[simp]
+theorem endOffset_zero (r : Puncture) : endOffset 0 r = 0 := by
+  rw [endOffset, Prod.mk_zero_zero, Pi.single_zero, Pi.zero_apply]
+
+/-- **The positive end charts with output end recentred at `c`.** On the input ends this is the
+positive end chart `φ'_r` (`TauCeti.Floer.positiveEndChart`), and on the output end it is
+`ζ ↦ φ'_∞(ζ) + c`. For `0 ≤ c ≤ 1` these are the ends on which the member `c` of the
+input-exchange family `TauCeti.Floer.exchangePerturbation` is cylindrical. -/
+noncomputable def exchangeEndChart (c : ℝ) (r : Puncture) (ζ : ℝ × ℝ) : ℝ × ℝ :=
+  positiveEndChart r ζ + endOffset c r
+
+/-- On the output end, the recentred chart is `ζ ↦ φ'_∞(ζ) + c`. -/
+theorem exchangeEndChart_inf (c : ℝ) (ζ : ℝ × ℝ) :
+    exchangeEndChart c inf ζ = positiveEndChart inf ζ + (c, 0) := by
+  rw [exchangeEndChart, endOffset_inf]
+
+/-- On an input end, the recentred chart is the positive end chart. -/
+theorem exchangeEndChart_of_ne_inf (c : ℝ) {r : Puncture} (hr : r ≠ inf) (ζ : ℝ × ℝ) :
+    exchangeEndChart c r ζ = positiveEndChart r ζ := by
+  rw [exchangeEndChart, endOffset_of_ne hr, add_zero]
+
+/-- Recentring at `0` changes nothing. -/
+@[simp]
+theorem exchangeEndChart_zero (r : Puncture) : exchangeEndChart 0 r = positiveEndChart r := by
+  funext ζ
+  rw [exchangeEndChart, endOffset_zero, add_zero]
+
+/-- The recentred charts have period one in the angular coordinate. -/
+theorem exchangeEndChart_add_one (c : ℝ) (r : Puncture) (s t : ℝ) :
+    exchangeEndChart c r (s, t + 1) = exchangeEndChart c r (s, t) := by
+  rw [exchangeEndChart, exchangeEndChart, positiveEndChart_add_one]
+
+/-- The exchange `w ↦ 1 - w` carries the end at `0` to the end at `1`. -/
+theorem const_sub_exchangeEndChart_zero (c c' : ℝ) (ζ : ℝ × ℝ) :
+    (1, 0) - exchangeEndChart c zero ζ = exchangeEndChart c' one ζ := by
+  rw [exchangeEndChart_of_ne_inf c (by decide), exchangeEndChart_of_ne_inf c' (by decide),
+    positiveEndChart_of_endSign_eq_one endSign_zero, positiveEndChart_of_endSign_eq_one endSign_one,
+    endChart_apply, endChart_apply, ← one_sub_cylindricalEndLift_zero]
+  apply Complex.equivRealProdCLM.symm.injective
+  simp
+
+/-- The exchange `w ↦ 1 - w` carries the end at `1` to the end at `0`. -/
+theorem const_sub_exchangeEndChart_one (c c' : ℝ) (ζ : ℝ × ℝ) :
+    (1, 0) - exchangeEndChart c one ζ = exchangeEndChart c' zero ζ := by
+  rw [← const_sub_exchangeEndChart_zero c', sub_sub_cancel]
+
+/-- The exchange `w ↦ 1 - w` carries the output end recentred at `c` to the output end recentred at
+`1 - c`, rotated by half a period. -/
+theorem const_sub_exchangeEndChart_inf (c s t : ℝ) :
+    (1, 0) - exchangeEndChart c inf (s, t) = exchangeEndChart (1 - c) inf (s, t + 1 / 2) := by
+  rw [exchangeEndChart_inf, exchangeEndChart_inf, positiveEndChart_inf_add_half]
+  ext
+  · simp only [Prod.fst_sub, Prod.fst_add, Prod.fst_neg]
+    ring
+  · simp only [Prod.snd_sub, Prod.snd_add, add_zero, zero_sub, Prod.snd_neg]
 
 end TauCeti.Floer
