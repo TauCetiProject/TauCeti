@@ -137,9 +137,10 @@ private theorem IsHallFor.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprim
       exact ⟨d * c, mul_mem hd hc, by rwa [map_mul, mul_smul]⟩
 
 /-- **An `A`-invariant `π`-subgroup lies in a conjugate of any `A`-invariant Hall `π`-subgroup by an
-element of `C_G(A)`**, for an action of `A` on a solvable group `G` of coprime order. This contains
-both the statement that `A`-invariant `π`-subgroups lie in `A`-invariant Hall `π`-subgroups and the
-conjugacy of the latter under `C_G(A)`. -/
+element of `C_G(A)`**, for an action of `A` on a solvable group `G` of coprime order.
+If an `A`-invariant Hall `π`-subgroup exists, as it does for finite `G`, then every `A`-invariant
+`π`-subgroup lies in one. The theorem also gives conjugacy of `A`-invariant Hall `π`-subgroups
+under `C_G(A)`. -/
 theorem IsHallFor.exists_mem_fixedPoints_subgroup_le_conj_smul_of_coprime [Group.IsSolvable G]
     (hcop : Nat.Coprime (Nat.card A) (Nat.card G)) {H U : Subgroup G} (hH : IsHallFor π H)
     (hU : IsPiGroup π U) (hHA : ∀ a : A, a • H = H) (hUA : ∀ a : A, a • U = U) :

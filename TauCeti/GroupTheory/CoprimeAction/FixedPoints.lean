@@ -45,11 +45,11 @@ needs only `|H|` coprime to `|S|` and `S` or `H` solvable. Passing to the larges
 subgroup of `H`, so does every coset `g H` of any subgroup `H` with `s • g ∈ g H` for all `s`.
 These counts are what compare the `S`-invariant characters of `Γ` with the characters of `C`.
 
-The same holds for subgroups instead of elements: an `S`-invariant conjugacy class of subgroups of
-`Γ` contains an `S`-invariant subgroup, and two `S`-invariant subgroups conjugate by an element of
-an `S`-invariant subgroup `N` with `|N|` coprime to `|S|` are conjugate by an element of `N ⊓ C`.
-If such an `N` is normal, applying the statement on cosets to `N` shows that `C` maps onto the
-fixed points of `Γ ⧸ N`.
+For a coprime action of `S` on `Γ` with `S` or `Γ` solvable, an `S`-invariant conjugacy class of
+subgroups of `Γ` contains an `S`-invariant subgroup. Suppose `N` is an `S`-invariant subgroup of
+order coprime to `|S|`, with `S` or `N` solvable. Two `S`-invariant subgroups conjugate by an
+element of `N` are then conjugate by an element of `N ⊓ C`. If `N` is also normal, `C` maps onto
+the fixed points of `Γ ⧸ N`.
 
 ## Main results
 
@@ -68,14 +68,15 @@ fixed points of `Γ ⧸ N`.
   `TauCeti.natCard_conjClasses_fixedPoints_subgroup_eq_natCard_invariant_conjClasses_of_coprime`:
   the conjugacy classes of `C_Γ(S)` correspond to the `S`-invariant conjugacy classes of `Γ`.
 * `TauCeti.exists_forall_smul_conj_smul_eq_of_coprime`: an `S`-invariant conjugacy class of
-  subgroups of `Γ` contains an `S`-invariant subgroup.
+  subgroups of `Γ` contains an `S`-invariant subgroup when the action is coprime and `S` or `Γ`
+  is solvable.
 * `TauCeti.exists_mem_inf_fixedPoints_subgroup_conj_smul_eq_of_coprime`: `S`-invariant subgroups
-  conjugate by an element of an `S`-invariant subgroup `N` of order coprime to `|S|` are conjugate
-  by an element of `N ⊓ C_Γ(S)`.
+  conjugate in an `S`-invariant `N` of order coprime to `|S|` are conjugate by an element of
+  `N ⊓ C_Γ(S)` if `S` or `N` is solvable.
 * `TauCeti.map_fixedPoints_subgroup_of_coprime`,
   `QuotientGroup.map_mk'_fixedPoints_subgroup_of_coprime`:
-  the fixed points of a quotient by a normal subgroup of order coprime to `|S|` are the images of
-  the fixed points of `Γ`.
+  an equivariant surjection maps the fixed points of its domain onto those of its codomain if
+  its kernel has order coprime to `|S|` and `S` or the kernel is solvable.
 
 ## References
 
