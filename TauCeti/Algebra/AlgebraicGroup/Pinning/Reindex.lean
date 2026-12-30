@@ -220,9 +220,9 @@ theorem reindex_rescale (c : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ) :
       rw [reindex_rootVector, rescale_rootVector, rescale_rootVector, reindex_rootVector,
         Function.comp_apply]
 
-/-- **Reindexing commutes with base change** along an injective map `R → S` to a ring with
+/-- **Reindexing commutes with base change** along any map `R → S` to a ring with
 connected spectrum. -/
-theorem baseChange_reindex (S : Type u) [CommRing S] [Algebra R S] [FaithfulSMul R S]
+theorem baseChange_reindex (S : Type u) [CommRing S] [Algebra R S]
     [ConnectedSpace (PrimeSpectrum S)] :
     (P.reindex φ).baseChange S = (P.baseChange S).reindex φ :=
   ext_rootVector
