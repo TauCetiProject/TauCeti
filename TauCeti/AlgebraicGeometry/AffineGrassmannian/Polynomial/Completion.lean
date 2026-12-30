@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Polynomial.FunctorOfLattices
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.GeneralLinear
+public import TauCeti.RingTheory.Patching.Polynomial
 import TauCeti.RingTheory.Patching.Lattice
-import TauCeti.RingTheory.Patching.Polynomial
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.ScalarTower
@@ -31,7 +31,7 @@ quotient of `GL_n` on all test algebras.
 
 public section
 
-open CategoryTheory Opposite Polynomial
+open CategoryTheory Matrix Opposite Polynomial
 open scoped PowerSeries LaurentSeries
 
 namespace TauCeti.AffineGrassmannian
@@ -42,36 +42,33 @@ variable {R : Type u} [CommRing R]
 
 local instance : Fact (Monic (X : R[X])) := ⟨monic_X⟩
 
-local instance (A : CommAlgCat.{u} R) :
+local instance (A : Type*) [CommRing A] [Algebra R A] :
     IsLocalization.Away (X : A[X]) (AwayRing (X : R[X]) A) := by
   rw [← Polynomial.map_X (algebraMap R A)]
   infer_instance
 
 section Completion
 
-variable (R) (A : CommAlgCat.{u} R)
+variable (R) (A : Type*) [CommRing A] [Algebra R A]
+
+/-- Laurent series are an algebra over the coordinate ring of the punctured affine line
+via completion. -/
+noncomputable local instance : Algebra (AwayRing (X : R[X]) A) A⸨X⸩ :=
+  localizationAlgebra (Submonoid.powers (X : A[X])) A⟦X⟧
+
+local instance : IsScalarTower A[X] (AwayRing (X : R[X]) A) A⸨X⸩ :=
+  isScalarTower_localizationAlgebra (Submonoid.powers (X : A[X])) A⟦X⟧
 
 /-- The map from the coordinate ring of the punctured affine line to Laurent series induced by
 completion at the zero section. -/
 noncomputable def awayRingXToLaurentSeries : AwayRing (X : R[X]) A →+* A⸨X⸩ :=
-  IsLocalization.Away.lift (X : A[X]) (g := algebraMap A[X] A⸨X⸩) (by
-    rw [IsScalarTower.algebraMap_apply A[X] A⟦X⟧ A⸨X⸩,
-      PowerSeries.algebraMap_polynomial_powerSeries, Polynomial.coe_X]
-    exact IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : A⟦X⟧))
+  algebraMap (AwayRing (X : R[X]) A) A⸨X⸩
 
 /-- On polynomials, the completion map is the usual inclusion into Laurent series. -/
 @[simp]
 theorem awayRingXToLaurentSeries_algebraMap (p : A[X]) :
     awayRingXToLaurentSeries R A (algebraMap A[X] _ p) = algebraMap A[X] A⸨X⸩ p :=
-  IsLocalization.Away.lift_eq _ _ _
-
-/-- Laurent series are an algebra over the coordinate ring of the punctured affine line
-via the completion map. -/
-noncomputable local instance : Algebra (AwayRing (X : R[X]) A) A⸨X⸩ :=
-  (awayRingXToLaurentSeries R A).toAlgebra
-
-local instance : IsScalarTower A[X] (AwayRing (X : R[X]) A) A⸨X⸩ :=
-  .of_algebraMap_eq fun p ↦ (awayRingXToLaurentSeries_algebraMap R A p).symm
+  (IsScalarTower.algebraMap_apply A[X] (AwayRing (X : R[X]) A) A⸨X⸩ p).symm
 
 /-- Completion at zero identifies polynomial lattices with poles allowed at zero and formal
 Laurent-series lattices. -/
@@ -99,14 +96,40 @@ theorem mem_polynomialLatticeCompletionEquiv_symm_apply {n : ℕ}
       awayRingXToLaurentSeries R A ∘ v ∈ L :=
   (glueingPair_powerSeries_X A).mem_latticeEquiv_symm_apply
 
+/-- Completion sends the standard polynomial lattice to the standard formal lattice. -/
+@[simp]
+theorem polynomialLatticeCompletionEquiv_standard (n : ℕ) :
+    polynomialLatticeCompletionEquiv R A n
+        (.standard A[X] (AwayRing (X : R[X]) A) (Fin n)) =
+      .standard A⟦X⟧ A⸨X⸩ (Fin n) :=
+  (glueingPair_powerSeries_X A).latticeEquiv_standard _ _ (Fin n)
+
+/-- Inverse completion sends the standard formal lattice to the standard polynomial lattice. -/
+@[simp]
+theorem polynomialLatticeCompletionEquiv_symm_standard (n : ℕ) :
+    (polynomialLatticeCompletionEquiv R A n).symm (.standard A⟦X⟧ A⸨X⸩ (Fin n)) =
+      .standard A[X] (AwayRing (X : R[X]) A) (Fin n) :=
+  (glueingPair_powerSeries_X A).latticeEquiv_symm_standard _ _ (Fin n)
+
+/-- Completion commutes with the action of a polynomial loop matrix via its image in the
+Laurent-series general linear group. -/
+theorem polynomialLatticeCompletionEquiv_GL_smul {n : ℕ}
+    (g : GL (Fin n) (AwayRing (X : R[X]) A)) (L : PolynomialLattice (X : R[X]) n A) :
+    polynomialLatticeCompletionEquiv R A n (g • L) =
+      GeneralLinearGroup.map (awayRingXToLaurentSeries R A) g •
+        polynomialLatticeCompletionEquiv R A n L :=
+  (glueingPair_powerSeries_X A).latticeEquiv_GL_smul g L
+
 end Completion
 
-variable {A B : CommAlgCat.{u} R}
+section CoefficientMap
+
+variable {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 
 /-- Completion at zero commutes with change of coefficients on the punctured affine line. -/
-theorem awayRingXToLaurentSeries_comp_awayPolynomialMap (f : A ⟶ B) :
-    (awayRingXToLaurentSeries R B).comp (awayPolynomialMap (X : R[X]) f.hom) =
-      (HahnSeries.mapRingHom f.hom.toRingHom).comp (awayRingXToLaurentSeries R A) := by
+theorem awayRingXToLaurentSeries_comp_awayPolynomialMap (f : A →ₐ[R] B) :
+    (awayRingXToLaurentSeries R B).comp (awayPolynomialMap (X : R[X]) f) =
+      (HahnSeries.mapRingHom f.toRingHom).comp (awayRingXToLaurentSeries R A) := by
   apply IsLocalization.ringHom_ext (Submonoid.powers (X : A[X]))
   apply RingHom.ext
   intro p
@@ -115,7 +138,11 @@ theorem awayRingXToLaurentSeries_comp_awayPolynomialMap (f : A ⟶ B) :
   rw [IsScalarTower.algebraMap_apply A[X] A⟦X⟧ A⸨X⸩,
     IsScalarTower.algebraMap_apply B[X] B⟦X⟧ B⸨X⸩]
   simp only [PowerSeries.algebraMap_polynomial_powerSeries, Polynomial.polynomial_map_coe]
-  exact (DFunLike.congr_fun (LaurentSeries.mapRingHom_comp_algebraMap f.hom.toRingHom) _).symm
+  exact (DFunLike.congr_fun (LaurentSeries.mapRingHom_comp_algebraMap f.toRingHom) _).symm
+
+end CoefficientMap
+
+variable {A B : CommAlgCat.{u} R}
 
 /-- Completing a polynomial lattice commutes with arbitrary base change of coefficients. -/
 @[simp]
@@ -149,7 +176,7 @@ theorem polynomialLatticeCompletionEquiv_polynomialLatticeMap (f : A ⟶ B) {n :
   funext v i
   rw [hcomplete, hcoefficients]
   simpa only [Function.comp_apply, RingHom.coe_comp, mapSeries] using
-    DFunLike.congr_fun (awayRingXToLaurentSeries_comp_awayPolynomialMap f) (v i)
+    DFunLike.congr_fun (awayRingXToLaurentSeries_comp_awayPolynomialMap f.hom) (v i)
 
 /-- Completion gives a natural isomorphism from the polynomial lattice functor with poles at
 zero to the formal Laurent-series lattice functor. -/
@@ -189,12 +216,23 @@ noncomputable def loopGrassmannianIsoPolynomialLatticeFunctor
 
 /-- The quotient comparison recovers the affine-line lattice by applying inverse completion to
 the formal lattice attached to the quotient point. -/
+@[simp]
 theorem loopGrassmannianIsoPolynomialLatticeFunctor_hom_app_down {n : ℕ}
     (z : (HopfAlgebra.loopGrassmannian R (GeneralLinear.coordinateHopfAlgebra R n)).obj.obj
       (op (op A))) :
-    ((loopGrassmannianIsoPolynomialLatticeFunctor R n).hom.app (op (op A)) z).down =
+    dsimp% ((loopGrassmannianIsoPolynomialLatticeFunctor R n).hom.app (op (op A)) z).down =
       (polynomialLatticeCompletionEquiv R A n).symm
         ((loopGrassmannianIsoLatticeFunctor R n).hom.app (op (op A)) z).down :=
+  (rfl)
+
+/-- The inverse quotient comparison applies the formal quotient inverse to the completed
+polynomial lattice. -/
+@[simp]
+theorem loopGrassmannianIsoPolynomialLatticeFunctor_inv_app_up {n : ℕ}
+    (L : PolynomialLattice (X : R[X]) n A) :
+    dsimp% (loopGrassmannianIsoPolynomialLatticeFunctor R n).inv.app (op (op A)) (ULift.up L) =
+      (loopGrassmannianIsoLatticeFunctor R n).inv.app (op (op A))
+        (ULift.up (polynomialLatticeCompletionEquiv R A n L)) :=
   (rfl)
 
 end TauCeti.AffineGrassmannian
