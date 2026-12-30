@@ -28,8 +28,18 @@ The conjugate of `(m + k, k)` is `(2ᵏ, 1ᵐ)`.
 * `TauCeti.Nat.Partition.twoRow_zero`, `TauCeti.Nat.Partition.twoRow_one`: the shapes `(m)` and
   `(m + 1, 1)`.
 * `TauCeti.Nat.Partition.conjugate_parts_twoRow`: the conjugate is `(2ᵏ, 1ᵐ)`.
+* `TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`,
+  `Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff`: the case `k = 1`, that the
+  conjugate of `(n + 1, 1)` is `(2, 1ⁿ)`, and that no other partition has this conjugate.
 * `YoungDiagram.rowLen_ofPartition_twoRow_zero`, `YoungDiagram.rowLen_ofPartition_twoRow_one`: the
   row lengths of the Young diagram.
+
+## Implementation notes
+
+The proof of `TauCeti.Nat.Partition.conjugate_parts_twoRow` is modelled on the original direct proof
+in this library of its case `TauCeti.Nat.Partition.conjugate_parts_singletonSecondRow`, which is now
+a corollary, and `TauCeti.Nat.Partition.conjugate_twoRow_zero_two` on
+`TauCeti.Nat.Partition.conjugate_singletonSecondRow_one`.
 -/
 
 public section
@@ -90,10 +100,6 @@ theorem conjugate_parts_twoRow (m k : ℕ) :
   rcases eq_or_ne j 0 with rfl | hj
   · rw [(twoRow m k).conjugate.count_parts_zero]
     simp [Multiset.count_replicate]
-  -- Count the multiplicity of `j` as the sum of its indicator, the form of a column count.
-  have hcount (s : Multiset ℕ) : s.count j = (s.map fun x ↦ if x = j then 1 else 0).sum := by
-    rw [Multiset.sum_map_eq_nsmul_single j fun _ h _ ↦ by simp [h]]
-    simp
   have hleft : ∀ i ∈ Finset.range k, ((twoRow m k).parts.filter (i < ·)).card = 2 := by
     intro i hi
     have hi := Finset.mem_range.mp hi
@@ -102,20 +108,50 @@ theorem conjugate_parts_twoRow (m k : ℕ) :
   have hright : ∀ i ∈ Finset.range m, ((twoRow m k).parts.filter (k + i < ·)).card = 1 := by
     intro i hi
     have hi := Finset.mem_range.mp hi
-    rw [twoRow_parts, Multiset.filter_filter, Multiset.insert_eq_cons,
-      Multiset.filter_cons_of_pos _ (by omega), Multiset.filter_singleton,
-      ite_eq_right (by omega), Multiset.empty_eq_zero, Multiset.card_cons, Multiset.card_zero]
-  rw [hcount, hcount, (twoRow m k).sum_map_conjugate_parts _ (by simp [hj.symm])
-    (m := k + m) (by simp [twoRow_parts]; omega), Finset.sum_range_add,
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp [Nat.ne_zero_of_lt hi, hi, Multiset.filter_singleton]
+    · have h : k + i < m + k := by omega
+      simp [twoRow_parts_of_ne_zero m hk, h, Multiset.filter_singleton]
+  rw [(twoRow m k).count_conjugate_parts_eq_card_filter hj (m := k + m)
+    (by simp [twoRow_parts]; omega), Finset.card_filter, Finset.sum_range_add,
     Finset.sum_congr rfl fun i hi ↦ congrArg (if · = j then 1 else 0) (hleft i hi),
     Finset.sum_congr rfl fun i hi ↦ congrArg (if · = j then 1 else 0) (hright i hi)]
-  simp
+  simp [Multiset.count_replicate]
 
 /-- The square `(2, 2)` is its own conjugate. -/
+@[simp]
 theorem conjugate_twoRow_zero_two : (twoRow 0 2).conjugate = twoRow 0 2 := by
   ext1
-  rw [conjugate_parts_twoRow, twoRow_parts_of_ne_zero 0 two_ne_zero]
-  rfl
+  simp [conjugate_parts_twoRow, Multiset.replicate_succ, Multiset.insert_eq_cons,
+    -_root_.Nat.Partition.conjugate_parts]
+
+/-- **The conjugate of the shape `(n + 1, 1)` is `(2, 1ⁿ)`**: the first column of `(n + 1, 1)` has
+two cells and each of the next `n` columns has one. -/
+theorem conjugate_parts_singletonSecondRow (n : ℕ) :
+    (singletonSecondRow n).conjugate.parts = 2 ::ₘ Multiset.replicate n 1 := by
+  rw [← twoRow_one, conjugate_parts_twoRow, Multiset.replicate_one, Multiset.singleton_add]
+
+/-- The shape `(2, 1)` of `3` is its own conjugate. -/
+@[simp]
+theorem conjugate_singletonSecondRow_one :
+    (singletonSecondRow 1).conjugate = singletonSecondRow 1 := by
+  ext1
+  rw [conjugate_parts_singletonSecondRow, singletonSecondRow_parts, Multiset.replicate_one,
+    Multiset.insert_eq_cons]
+
+/-- A partition of `n` has conjugate `(2, 1ⁿ⁻²)` if and only if its parts are `{n - 1, 1}`. Both
+sides are false for `n < 2`. -/
+theorem _root_.Nat.Partition.conjugate_parts_eq_cons_two_replicate_one_iff {n : ℕ}
+    (μ : n.Partition) :
+    μ.conjugate.parts = 2 ::ₘ Multiset.replicate (n - 2) 1 ↔ μ.parts = {n - 1, 1} := by
+  match n with
+  | 0 => simp [_root_.Nat.Partition.partition_zero_parts]
+  | 1 => simp [_root_.Nat.Partition.partition_one_parts]
+  | m + 2 =>
+    have h : μ.conjugate = (singletonSecondRow m).conjugate ↔ μ = singletonSecondRow m :=
+      (Function.Involutive.injective _root_.Nat.Partition.conjugate_conjugate).eq_iff
+    simpa only [Nat.add_sub_cancel, Nat.succ_sub_one, _root_.Nat.Partition.ext_iff,
+      conjugate_parts_singletonSecondRow, singletonSecondRow_parts] using h
 
 end Nat.Partition
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Adams.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
@@ -80,10 +79,15 @@ theorem hsymmSeries_mul_rescale_neg_one_hsymmSeries :
       rw [map_pow]
       ring
     rw [hprod, mul_mul_mul_comm, h₁, h₂, one_mul]
-  have hn := congrArg (PowerSeries.coeff n) key
-  rw [← hH, ← hψ, ← PowerSeries.map_expand, ← map_one φ, ← map_neg, PowerSeries.rescale_map,
-    ← map_mul, PowerSeries.coeff_map, PowerSeries.coeff_map] at hn
-  exact hn
+  -- The rescaling `t ↦ -t` commutes with specialization.
+  have hrescale : PowerSeries.map φ (PowerSeries.rescale (-1) (hsymmSeries R)) =
+      PowerSeries.rescale (-1) (H MvPolynomial.X) := by
+    simpa [hH] using (PowerSeries.rescale_map φ (-1) (hsymmSeries R)).symm
+  have hmap : PowerSeries.map φ (hsymmSeries R * PowerSeries.rescale (-1) (hsymmSeries R)) =
+      PowerSeries.map φ (PowerSeries.expand 2 two_ne_zero
+        (PowerSeries.map (adams R 2 : _ →+* _) (hsymmSeries R))) := by
+    rw [map_mul, hrescale, PowerSeries.map_expand, hH, hψ, key]
+  simpa only [PowerSeries.coeff_map, φ, RingHom.coe_coe] using congrArg (PowerSeries.coeff n) hmap
 
 /-- **`ψ₂(hₙ) = ∑_{i + j = 2 n} (-1)ʲ hᵢ hⱼ`**, the coefficient of `t²ⁿ` in
 `TauCeti.SymmetricFunction.hsymmSeries_mul_rescale_neg_one_hsymmSeries`. -/

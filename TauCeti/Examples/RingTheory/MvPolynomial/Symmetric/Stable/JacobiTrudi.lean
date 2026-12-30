@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
+public import TauCeti.Combinatorics.Enumerative.Partition.TwoRow
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
 
 /-!

@@ -20,8 +20,9 @@ The Schur expansions of the four plethysms of `h₂` and `e₂` with each other 
 * `ω(h₂[h₂]) = h₂[e₂]`, for the inner function `h₂` of even degree, while `ω(h₂[h₁]) = e₂[e₁]`,
   for the inner function `h₁` of odd degree.
 
-Schur positivity of `f[g]` needs both `f` and `g` to be Schur positive: `p₂[p₁] = s_(2) - s_(1,1)`
-and `h₂[p₂] = s_(4) - s_(3,1) + s_(2,2)`.
+Schur positivity of only one of `f` and `g` does not guarantee that of `f[g]`:
+`p₂[p₁] = s_(2) - s_(1,1)`, where `g = p₁` is Schur positive, and
+`h₂[p₂] = s_(4) - s_(3,1) + s_(2,2)`, where `f = h₂` is.
 
 The outer function `h₂` is not linear in its argument: `h₂[2 p₁] = 2 h₂ + h₁²`, and
 `h₂[q p₁] = q² h₂` for a line element `q` of a special λ-ring of coefficients.
@@ -130,9 +131,13 @@ example :
       (Λ := symmetricFunction (binomial ℤ)) g
   have hp := hsq (of _ 1 (stablePsum ℤ one_ne_zero))
   rw [plethysm_stablePsum_one isLine_binomial_one, AlgHom.id_apply, AlgHom.id_apply] at hp
-  rw [psum_two_eq_stableSchur_sub, stableSchur_indiscrete, stableSchur_ones, hsq, add_assoc, hsq,
-    show 4 = 2 * 2 by rfl, pow_mul, ← hp]
-  ring
+  -- The four plethysms are the two squares `h₂² = h₂[h₂] + e₂[h₂]` and `e₂² = h₂[e₂] + e₂[e₂]`.
+  have hh := hsq (of _ 2 (stableHsymm ℤ 2))
+  have he := hsq (of _ 2 (stableEsymm ℤ 2))
+  rw [psum_two_eq_stableSchur_sub, stableSchur_indiscrete, stableSchur_ones]
+  linear_combination 2 * hh + 2 * he +
+    (of _ 2 (stableHsymm ℤ 2) + of _ 2 (stableEsymm ℤ 2) +
+      of _ 1 (stablePsum ℤ one_ne_zero) ^ 2) * hp
 
 /-- `h₂[p₂] = s_(4) - s_(3,1) + s_(2,2)`: the plethysm of a Schur positive outer function with an
 inner function that is not Schur positive need not be Schur positive. -/
