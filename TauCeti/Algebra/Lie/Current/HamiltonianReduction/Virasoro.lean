@@ -92,7 +92,7 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 section OperEnergyMomentum
 
-variable {ν K 𝔤 S : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [Fintype ν] [CommRing S]
+variable {ν K 𝔤 S : Type*} [CommRing K] [AddCommGroup 𝔤] [Module K 𝔤] [Fintype ν] [CommRing S]
   [Algebra K S] (κ : LinearMap.BilinForm K 𝔤) (f : 𝔤) (p : ν → 𝔤)
 
 /-- **The functions of the energy–momentum series in the slice.** For the coordinates `q` of the
@@ -131,6 +131,23 @@ theorem operEnergyMomentumHom_coord (j : ℤ) :
   rw [operEnergyMomentumHom, proj_pullback, eval_coord]
   simp [MvPolynomial.smul_eq_C_mul]
 
+/-- The value of `u(∑ l, κ(f, p l) q l)` at the first-order deformation `q + ε q'` is the value of
+`u` at the first-order deformation `∑ l, κ(f, p l) (q l + ε q' l)`. -/
+@[simp]
+theorem evalFirstOrder_operEnergyMomentumHom (q q' : ν → K⸨X⸩) (hq : ∃ N, IsPoleBound q N)
+    (hq' : ∃ N, IsPoleBound q' N) (u : LaurentCoordinateAlgebra Unit K) :
+    LaurentCoordinateAlgebra.evalFirstOrder q q' hq hq' (operEnergyMomentumHom κ f p u) =
+      LaurentCoordinateAlgebra.evalFirstOrder (fun _ ↦ ∑ l, κ f (p l) • q l)
+        (fun _ ↦ ∑ l, κ f (p l) • q' l) (exists_isPoleBound _) (exists_isPoleBound _) u := by
+  let _ : TopologicalSpace (DualNumber K) := ⊥
+  have : DiscreteTopology (DualNumber K) := ⟨rfl⟩
+  exact AlgHom.congr_fun (algHom_ext_of_continuous
+    (φ := (LaurentCoordinateAlgebra.evalFirstOrder q q' hq hq').comp (operEnergyMomentumHom κ f p))
+    ((LaurentCoordinateAlgebra.continuous_evalFirstOrder hq hq').comp
+      (continuous_operEnergyMomentumHom κ f p))
+    (LaurentCoordinateAlgebra.continuous_evalFirstOrder _ _)
+    fun ⟨⟩ j ↦ by ext <;> simp [fst_sum, snd_sum]) u
+
 end OperEnergyMomentum
 
 /-! ### The energy–momentum series on the Drinfeld–Sokolov level set -/
@@ -142,8 +159,7 @@ variable {ι ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebr
   [LieModule.IsTriangularizable K H 𝔤] {b : (rootSystem H).Base} (c : Basis ι K 𝔤)
   {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) (hκs : κ.IsSymm)
   (hκb : Function.Bijective κ) {e f : 𝔤}
-  (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
-  [Fintype ν] (p : Basis ν K (ad K 𝔤 e).ker)
+  (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f) [Fintype ν]
 
 include t in
 /-- **The functions of the energy–momentum series are gauge invariant**: for `ρ = ρ^∨`, the function
@@ -174,17 +190,23 @@ theorem energyMomentumHom_mem_normalizer (u : LaurentCoordinateAlgebra Unit K) :
     (by rwa [sub_zero])
   simpa using mem_levelSet_iff.1 hmem x hx
 
-include hκ t in
-/-- **The energy–momentum series on the slice**: for `ρ = ρ^∨`, its value at the connection
-`d + (f + ∑ l, q l ⊗ p l) dt` is `∑ l, κ(f, p l) q l`. -/
+section Family
+
+variable (hf : ⁅((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤), f⁆ = -(2 • f)) {p : ν → 𝔤}
+  (hp : ∀ l, p l ∈ positiveNilradical H b)
+
+include hκ hf hp in
+/-- **The energy–momentum series on the slice**: for `ρ = ρ^∨`, an element `f` with `[ρ, f] = -f`
+and a family `p` in `𝔫`, its value at the connection `d + (f + ∑ l, q l ⊗ p l) dt` is
+`∑ l, κ(f, p l) q l`. For the Drinfeld–Sokolov slice the elements `p l` lie in `ker (ad e)`, which
+is contained in `𝔫` (`IsSl2Triple.ker_ad_e_le_positiveNilradical`). -/
+@[simp]
 theorem energyMomentum_sliceConnection {S : Type*} [CommRing S] [Algebra K S] (q : ν → S⸨X⸩) :
     energyMomentum κ ((2 : K)⁻¹ • ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤))
-        (sliceConnection f (fun l ↦ (p l : 𝔤)) q) =
+        (sliceConnection f p q) =
       ∑ l, κ f (p l) • q l := by
   set ρ : 𝔤 := (2 : K)⁻¹ • ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)
   -- The elements `p l` lie in `𝔫`, which is orthogonal to `𝔟`.
-  have hp (l : ν) : (p l : 𝔤) ∈ positiveNilradical H b :=
-    t.ker_ad_e_le_positiveNilradical (p l).property
   have hpp (l m : ν) : κ (p l) (p m) = 0 :=
     hκ.apply_eq_zero_of_mem_positiveNilradical_of_mem_borelSubalgebra b (hp l)
       (positiveNilradical_le_borelSubalgebra H b (hp m))
@@ -192,10 +214,10 @@ theorem energyMomentum_sliceConnection {S : Type*} [CommRing S] [Algebra K S] (q
     hκ.apply_eq_zero_of_mem_positiveNilradical_of_mem_borelSubalgebra b (hp l)
       (le_borelSubalgebra H b ((2 : K)⁻¹ • twoWeylVector (rootSystem H).flip b.flip : H).property)
   have hff : κ f f = 0 := by
-    simpa using hκ.apply_lie_of_lie_eq_smul ((t.lie_lie_smul_f K).trans (neg_smul _ _).symm) f
-  have hpf (l : ν) : κ (p l) f = κ f (p l) :=
-    (LieAlgebra.isSymm_of_lieInvariant hκ).eq _ _
-  set A : S⸨X⸩ ⊗[K] 𝔤 := sliceConnection f (fun l ↦ (p l : 𝔤)) q
+    simpa using hκ.apply_lie_of_lie_eq_smul (c := (-2 : K)) (v := f)
+      (hf.trans (by module)) f
+  have hpf (l : ν) : κ (p l) f = κ f (p l) := hκ.isSymm_of_isKilling.eq _ _
+  set A : S⸨X⸩ ⊗[K] 𝔤 := sliceConnection f p q
   have hA : κ.baseChange S⸨X⸩ A A = (2 : K) • ∑ l, κ f (p l) • q l := by
     simp [A, sliceConnection_def, LinearMap.BilinForm.baseChange_tmul, hpp, hff, hpf,
       LinearMap.sum_apply, two_smul]
@@ -203,19 +225,24 @@ theorem energyMomentum_sliceConnection {S : Type*} [CommRing S] [Algebra K S] (q
     simp only [A, sliceConnection_def, map_add, LinearMap.add_apply, map_sum, LinearMap.sum_apply,
       LinearMap.BilinForm.baseChange_tmul, hpρ, zero_smul, Finset.sum_const_zero, add_zero,
       one_mul]
-  rw [energyMomentum_def, hA, hAρ, Derivation.map_smul, Derivation.map_one_eq_zero, smul_zero,
-    add_zero, smul_smul, invOf_mul_self, one_smul]
+  simp only [energyMomentum_def, hA, hAρ, Derivation.map_smul, Derivation.map_one_eq_zero,
+    smul_zero, add_zero, smul_smul, invOf_mul_self, one_smul]
 
-include hκ t in
-/-- The restriction of `u ∘ T` to the slice. -/
+include hκ hf hp in
+/-- The restriction of `u ∘ T` to the slice `d + (f + ∑ l, q l ⊗ p l) dt`, for an element `f` with
+`[ρ^∨, f] = -f` and a family `p` in `𝔫`. -/
 @[simp]
 theorem restrictSlice_energyMomentumHom (u : LaurentCoordinateAlgebra Unit K) :
-    restrictSlice c κ f (fun l ↦ (p l : 𝔤)) (energyMomentumHom c hκb
+    restrictSlice c κ f p (energyMomentumHom c hκb
         ((2 : K)⁻¹ • ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)) u) =
-      operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) u :=
+      operEnergyMomentumHom κ f p u :=
   ext_of_forall_eval_eq fun q hq ↦ by
     simp only [eval_restrictSlice, evalConnection_energyMomentumHom, eval_operEnergyMomentumHom,
-      energyMomentum_sliceConnection hκ t p]
+      energyMomentum_sliceConnection hκ hf hp]
+
+end Family
+
+variable (p : Basis ν K (ad K 𝔤 e).ker)
 
 /-- **The energy–momentum series generates the changes of coordinate of opers.** Let `u` be a
 function of one Laurent series, let `a` be its gradient at `T = ∑ l, κ(f, p l) q l`, and let `q'` be
@@ -238,12 +265,15 @@ theorem evalFirstOrder_operLieDeriv
   have hA : A ∈ levelSet κ (positiveNilradical H b) (1 ⊗ₜ f) :=
     (mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).2
       (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q)
-  rw [← restrictSlice_energyMomentumHom c hκ hκb t p,
-    ← restrictSlice_extendSlice (c := c) hκb t p g, evalFirstOrder_restrictSlice,
+  -- Both sides are values at the connection `A` of functions on the space of all connections.
+  have hp (l : ν) : (p l : 𝔤) ∈ positiveNilradical H b :=
+    t.ker_ad_e_le_positiveNilradical (p l).property
+  rw [← restrictSlice_energyMomentumHom c hκ hκb t.lie_h_f_nsmul hp,
+    ← restrictSlice_extendSlice (c := c) hκb t p g,
     drinfeldSokolovOperPoisson_restrictSlice c hκ hκs hκb t p
-      (energyMomentumHom_mem_normalizer c hκ hκs hκb t u) hG, eval_restrictSlice,
-    eval_restrictSlice, hq']
-  simp only [← energyMomentum_sliceConnection hκ t p]
+      (energyMomentumHom_mem_normalizer c hκ hκs hκb t u) hG]
+  simp only [evalFirstOrder_restrictSlice, eval_restrictSlice, hq',
+    ← energyMomentum_sliceConnection hκ t.lie_h_f_nsmul hp]
   set ρ : 𝔤 := (2 : K)⁻¹ • ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)
   set a := gradient (fun _ ↦ energyMomentum κ ρ A) (exists_isPoleBound _) u ()
   -- The covariant derivative of `x` brings the variation of `A` back to the slice.
@@ -265,11 +295,15 @@ theorem evalFirstOrder_operLieDeriv
     (D := affinePoisson c hκ hκs (energyMomentumHom c hκb ρ u + hamiltonian c x))
     ((continuous_affinePoisson c hκ hκs).comp (.prodMk_right _)) (A := A)
     (B := t.operLieDeriv D a (∑ l, q l ⊗ₜ[K] (p l : 𝔤))) (fun y ↦ by
-      rw [hv, map_add (affinePoisson c hκ hκs), _root_.add_apply, map_add,
-        evalConnection_affinePoisson_energyMomentumHom_hamiltonian,
-        evalConnection_affinePoisson_hamiltonian_hamiltonian, map_add _ (_ - _),
-        LinearMap.add_apply]) G
-  rw [h, map_add, _root_.add_apply, map_add, h0, add_zero]
+      have h₁ := evalConnection_affinePoisson_energyMomentumHom_hamiltonian c hκ hκs hκb ρ A y u
+      have h₂ := evalConnection_affinePoisson_hamiltonian_hamiltonian c hκ hκs A x y
+      rw [hv, map_add _ (_ - _), LinearMap.add_apply, ← h₁, ← h₂]
+      simp only [map_add, _root_.add_apply]) G
+  have hG' : evalConnection c κ A (affinePoisson c hκ hκs
+      (energyMomentumHom c hκb ρ u + hamiltonian c x) G) =
+        evalConnection c κ A (affinePoisson c hκ hκs (energyMomentumHom c hκb ρ u) G) := by
+    simp only [map_add, _root_.add_apply, h0, add_zero]
+  rw [h, hG']
 
 /-- **The Virasoro Poisson algebra in the functions on opers.** Let `T = ∑ l, κ(f, p l) q l`,
 and let `a` be the gradient of `u` at `T`. For the Drinfeld–Sokolov bracket, the Hamiltonian vector
@@ -313,7 +347,6 @@ theorem isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv {m : Kˣ} (hm : κ f 
   refine ext_of_forall_eval_eq fun q hq ↦ ?_
   set V := operEnergyMomentumHom κ f fun l ↦ (p l : 𝔤)
   set T := ∑ l, κ f (p l) • q l
-  set a : K⸨X⸩ := HahnSeries.single (-1 - i) 1
   have hψ (x : LaurentCoordinateAlgebra Unit K) :
       eval q hq (V.comp (scaleEquiv m⁻¹).toAlgEquiv.toAlgHom x) =
         eval (fun _ ↦ (m⁻¹ : K) • T) (exists_isPoleBound _) x := by simp [V, T]
@@ -321,7 +354,7 @@ theorem isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv {m : Kˣ} (hm : κ f 
       (m⁻¹ : K) • V (coord () n) := by simp [V, -operEnergyMomentumHom_coord]
   have h := eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord c hκ hκs hκb t p
     (coord () i) q j
-  have hD : ProjectiveGeneralLinear.operLieDeriv a ((m⁻¹ : K) • T) = (m⁻¹ : K) •
+  have hD (a : K⸨X⸩) : ProjectiveGeneralLinear.operLieDeriv a ((m⁻¹ : K) • T) = (m⁻¹ : K) •
       (a * relativeLaurentSeriesDerivation K K T + 2 * (relativeLaurentSeriesDerivation K K a * T) -
         (m : K) • (⅟2 * relativeLaurentSeriesDerivation K K (relativeLaurentSeriesDerivation K K
           (relativeLaurentSeriesDerivation K K a)))) := by
@@ -329,10 +362,10 @@ theorem isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv {m : Kˣ} (hm : κ f 
       relativeLaurentSeriesDerivation_apply, map_smul, mul_smul_comm, smul_sub, smul_add, smul_smul,
       inv_mul_cancel₀ m.ne_zero, one_smul]
   simp only [gradient_coord, Pi.single_eq_same, hm] at h
-  rw [hψ, hc, hc, PoissonBracket.smul_apply, _root_.smul_apply, map_smul,
+  simp only [hψ, hc, PoissonBracket.smul_apply, _root_.smul_apply, map_smul, Derivation.map_smul,
     ProjectiveGeneralLinear.eval_completedOperPoisson_coord, gradient_coord, Pi.single_eq_same, hD,
-    map_smul (drinfeldSokolovOperPoisson c hκ hκs hκb t p), _root_.smul_apply, Derivation.map_smul,
-    map_smul, map_smul, h, HahnSeries.coeff_smul]
+    HahnSeries.coeff_smul]
+  rw [h]
 
 /-- **The Drinfeld–Sokolov bracket in rank one.** If `ker (ad e)` is spanned by `e`, so that a
 Drinfeld–Sokolov normal form is `d + (f + q(t) e) dt`, then the Drinfeld–Sokolov bracket for the

@@ -72,8 +72,8 @@ transformations: `(exp x · a)^σ = exp (v^ρ σ(x)) · a^σ` (`TauCeti.connecti
   derivations `a δ`.
 * `TauCeti.gradedLieDeriv_mem_baseChange`: graded Lie derivatives preserve the extensions of scalars
   of submodules that are stable under `ad ρ`.
-* `TauCeti.baseChange_one_tmul_gradedLieDeriv`: the pairing of a homogeneous element with a graded
-  Lie derivative, for an invariant form.
+* `LinearMap.BilinForm.lieInvariant.baseChange_one_tmul_gradedLieDeriv`: the pairing of a
+  homogeneous element with a graded Lie derivative, for an invariant form.
 
 ## References
 
@@ -392,9 +392,9 @@ theorem gradedLieDeriv_tmul_of_mem {j : ℤ} {x : 𝔤} (hx : x ∈ (ad K 𝔤 �
 /-- **Pairings with homogeneous elements.** If `κ` is an invariant form and `[ρ, x] = j x`, then
 `κ(x, ·)` maps the graded Lie derivative along `a δ` to the Lie derivative
 `c ↦ a δ(c) + (1 - j) δ(a) c` of forms of degree `1 - j`. -/
-theorem baseChange_one_tmul_gradedLieDeriv {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤)
-    {j : ℤ} {x : 𝔤} (hx : x ∈ (ad K 𝔤 ρ).eigenspace (j : K)) (δ : Derivation K B B) (a : B)
-    (z : B ⊗[K] 𝔤) :
+theorem _root_.LinearMap.BilinForm.lieInvariant.baseChange_one_tmul_gradedLieDeriv
+    {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) {j : ℤ} {x : 𝔤}
+    (hx : x ∈ (ad K 𝔤 ρ).eigenspace (j : K)) (δ : Derivation K B B) (a : B) (z : B ⊗[K] 𝔤) :
     κ.baseChange B (1 ⊗ₜ x) (gradedLieDeriv ρ δ a z) =
       a * δ (κ.baseChange B (1 ⊗ₜ x) z) +
         ((1 - j : ℤ) : B) * (δ a * κ.baseChange B (1 ⊗ₜ x) z) := by
@@ -405,10 +405,10 @@ theorem baseChange_one_tmul_gradedLieDeriv {κ : LinearMap.BilinForm K 𝔤} (h�
     have h := hκ.baseChange B (1 ⊗ₜ ρ) (1 ⊗ₜ x) z
     rw [hx', map_smul, LinearMap.smul_apply, smul_eq_mul] at h
     rw [h, neg_neg]
-  rw [gradedLieDeriv_apply, map_add, map_smul, map_smul, map_add, hlie,
-    κ.derivation_baseChange_apply, Lie.Derivation.ofDerivation_apply]
-  simp only [LinearMap.rTensor_tmul, Derivation.coeFn_coe, Derivation.map_one_eq_zero,
-    TensorProduct.zero_tmul, map_zero, LinearMap.zero_apply, zero_add, smul_eq_mul]
+  have hδ : κ.baseChange B (1 ⊗ₜ x) (Lie.Derivation.ofDerivation 𝔤 δ z) =
+      δ (κ.baseChange B (1 ⊗ₜ x) z) := by
+    simp [κ.derivation_baseChange_apply, Lie.Derivation.ofDerivation_apply]
+  simp only [gradedLieDeriv_apply, map_add, map_smul, hlie, hδ, smul_eq_mul]
   push_cast
   ring
 

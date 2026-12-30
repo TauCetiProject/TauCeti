@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Regular
 public import TauCeti.RingTheory.Poisson.LaurentCoordinateAlgebra
 public import TauCeti.RingTheory.Poisson.LiePoisson
 public import TauCeti.RingTheory.Poisson.Reduction
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Current.ContinuousCohomology
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.Dual.Basis
@@ -76,11 +77,12 @@ topology on `S`.
 * `TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie`: the Hamiltonian vector
   field of `H_x`.
 * `TauCeti.CurrentAlgebra.evalConnection_map`: evaluation is natural in the coefficient algebra, and
-  `TauCeti.CurrentAlgebra.evalConnection_map_add_smul_map` compares the first-order deformations
-  with the connections over algebras with a square-zero element.
+  `TauCeti.CurrentAlgebra.evalConnection_rTensor_add_smul_rTensor` compares the first-order
+  deformations with the connections over algebras with a square-zero element.
 * `TauCeti.CurrentAlgebra.connectionCoordinates_bijective`: connections are tuples of Laurent
   series, if `κ` identifies `L` with its dual.
-* `TauCeti.CurrentAlgebra.map_genericConnection`: connections are images of the generic one.
+* `TauCeti.CurrentAlgebra.rTensor_genericConnection` and
+  `TauCeti.CurrentAlgebra.map_genericConnection`: connections are images of the generic one.
 * `TauCeti.CurrentAlgebra.evalConnection_bijective`: if `κ` identifies `L` with its dual, the
   connections over a commutative `k`-algebra `S` are the characters with values in `S` which are
   continuous for the discrete topology on `S`.
@@ -562,6 +564,53 @@ theorem ext_of_forall_evalConnection_eq [IsDomain k] [Infinite k] (hκb : Functi
     obtain ⟨A, hA⟩ := (connectionCoordinates_bijective (S := k) b hκb).2 q
     rw [← evalConnection_eq_eval b κ hA hq, h A]
 
+section RTensor
+
+variable {T : Type*} [CommRing T] [Algebra k T]
+
+/-- The coordinates of a connection are natural in the coefficient algebra. -/
+@[simp]
+theorem connectionCoordinates_rTensor (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) (i : ι) :
+    connectionCoordinates b κ ((HahnSeries.mapAlgHom g).toLinearMap.rTensor L A) i =
+      (connectionCoordinates b κ A i).map g := by
+  simp [connectionCoordinates_apply, HahnSeries.mapAlgHom_apply]
+
+variable {b κ} in
+/-- A connection over `S` is the image of the generic connection over the stage `N` under a
+homomorphism `F` if its coordinates are the images of the generic tuple. For a connection whose
+coordinates have poles bounded by `N`, this holds for the evaluation homomorphism
+(`TauCeti.LaurentCoordinateAlgebra.map_stageEval_genericTuple`). -/
+theorem rTensor_genericConnection (hκb : Function.Bijective κ) {N : ℕ} (F : Stage ι k N →ₐ[k] S)
+    {A : S⸨X⸩ ⊗[k] L}
+    (h : ∀ i, (genericTuple ι k N i).map F = connectionCoordinates b κ A i) :
+    (HahnSeries.mapAlgHom F).toLinearMap.rTensor L (genericConnection b hκb N) = A := by
+  refine (connectionCoordinates_bijective b hκb).injective (_root_.funext fun i ↦ ?_)
+  rw [connectionCoordinates_rTensor, connectionCoordinates_genericConnection, h]
+
+/-- **First-order deformations as connections.** Let `F` be a homomorphism from the dual numbers to
+a commutative `k`-algebra `T`, for instance the identity. The value at the connection
+`d + (A + F(ε) B) dt` over `T` is the image under `F` of the value at the first-order deformation
+`d + (A + ε B) dt`. -/
+theorem evalConnection_rTensor_add_smul_rTensor (F : DualNumber k →ₐ[k] T)
+    (A B : currentAlgebra k L) :
+    let φ : currentAlgebra k L →ₗ[k] T⸨X⸩ ⊗[k] L :=
+      (HahnSeries.mapAlgHom (Algebra.ofId k T)).toLinearMap.rTensor L
+    evalConnection b κ (φ A + (HahnSeries.single 0 (F DualNumber.eps) : T⸨X⸩) • φ B) =
+      F.comp (evalFirstOrder b κ A B) := by
+  intro φ
+  have hF (x : k) : F (inl x) = algebraMap k T x := F.commutes x
+  -- Both sides are continuous characters, so it suffices to compare them on the coordinates.
+  let _ : TopologicalSpace T := ⊥
+  let _ : TopologicalSpace (DualNumber k) := ⊥
+  have : DiscreteTopology T := ⟨rfl⟩
+  have : DiscreteTopology (DualNumber k) := ⟨rfl⟩
+  refine algHom_ext_of_continuous (continuous_evalConnection b κ _)
+    ((continuous_of_discreteTopology (f := F)).comp (continuous_evalFirstOrder b κ A B))
+    fun i j ↦ ?_
+  simp [φ, hF, Algebra.smul_def (A := T), mul_comm]
+
+end RTensor
+
 end Evaluation
 
 /-! ### The bracket at connections -/
@@ -579,23 +628,17 @@ variable {S T : Type*} [CommRing S] [Algebra k S] [CommRing T] [Algebra k T] (g 
 theorem connectionCoordinates_map (A : S⸨X⸩ ⊗[k] L) (i : ι) :
     connectionCoordinates b κ (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A)
       i = (connectionCoordinates b κ A i).map g := by
-  rw [← HahnSeries.mapAlgHom_apply]
-  induction A using TensorProduct.inductionOn with
-  | add A B hA hB => simp only [map_add, Pi.add_apply, hA, hB]
-  | tmul f x => simp
+  rw [LieAlgebra.ExtendScalars.map_id_apply, connectionCoordinates_rTensor]
 
 variable {b κ} in
-/-- A connection over `S` is the image of the generic connection over the stage `N` under a
-homomorphism `F` if its coordinates are the images of the generic tuple. For a connection whose
-coordinates have poles bounded by `N`, this holds for the evaluation homomorphism
-(`TauCeti.LaurentCoordinateAlgebra.map_stageEval_genericTuple`). -/
+/-- The statement of `TauCeti.CurrentAlgebra.rTensor_genericConnection` for the map
+`LieAlgebra.ExtendScalars.map` of Lie algebras. -/
 theorem map_genericConnection (hκb : Function.Bijective κ) {N : ℕ} (F : Stage ι k N →ₐ[k] S)
     {A : S⸨X⸩ ⊗[k] L}
     (h : ∀ i, (genericTuple ι k N i).map F = connectionCoordinates b κ A i) :
     LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (genericConnection b hκb N) =
       A := by
-  refine (connectionCoordinates_bijective b hκb).injective (_root_.funext fun i ↦ ?_)
-  rw [connectionCoordinates_map, connectionCoordinates_genericConnection, h]
+  rw [LieAlgebra.ExtendScalars.map_id_apply, rTensor_genericConnection hκb F h]
 
 /-- **Evaluation at a connection is natural in the coefficient algebra**: the value at the image of
 a connection is the image of the value. -/
@@ -605,26 +648,15 @@ theorem evalConnection_map (A : S⸨X⸩ ⊗[k] L) :
   (evalConnection_eq_eval b κ (_root_.funext (connectionCoordinates_map b κ g A)) _).trans
     (eval_map _ g)
 
-/-- **First-order deformations as connections.** Let `F` be a homomorphism from the dual numbers to
-a commutative `k`-algebra `T`, for instance the identity. The value at the connection
-`d + (A + F(ε) B) dt` over `T` is the image under `F` of the value at the first-order deformation
-`d + (A + ε B) dt`. -/
+/-- The statement of `TauCeti.CurrentAlgebra.evalConnection_rTensor_add_smul_rTensor` for the map
+`LieAlgebra.ExtendScalars.map` of Lie algebras. -/
 theorem evalConnection_map_add_smul_map (F : DualNumber k →ₐ[k] T) (A B : currentAlgebra k L) :
     let φ : currentAlgebra k L →ₗ⁅k⁆ T⸨X⸩ ⊗[k] L :=
       LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId k T)) LieHom.id
     evalConnection b κ (φ A + (HahnSeries.single 0 (F DualNumber.eps) : T⸨X⸩) • φ B) =
       F.comp (evalFirstOrder b κ A B) := by
-  intro φ
-  have hF (x : k) : F (inl x) = algebraMap k T x := F.commutes x
-  -- Both sides are continuous characters, so it suffices to compare them on the coordinates.
-  let _ : TopologicalSpace T := ⊥
-  let _ : TopologicalSpace (DualNumber k) := ⊥
-  have : DiscreteTopology T := ⟨rfl⟩
-  have : DiscreteTopology (DualNumber k) := ⟨rfl⟩
-  refine algHom_ext_of_continuous (continuous_evalConnection b κ _)
-    ((continuous_of_discreteTopology (f := F)).comp (continuous_evalFirstOrder b κ A B))
-    fun i j ↦ ?_
-  simp [φ, hF, Algebra.smul_def (A := T), mul_comm]
+  simpa only [LieAlgebra.ExtendScalars.map_id_apply] using
+    evalConnection_rTensor_add_smul_rTensor b κ F A B
 
 end Map
 

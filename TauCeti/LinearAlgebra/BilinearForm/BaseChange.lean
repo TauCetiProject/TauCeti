@@ -58,6 +58,8 @@ compared with its real extension.
 * `IsBaseChange.bilinForm_tmul`: extension commutes with tensor products of bilinear forms.
 * `LinearMap.BilinForm.baseChange_rTensor_rTensor`: the canonical base change is natural along
   algebra maps of the scalars.
+* `LinearMap.BilinForm.baseChange_rTensor_one_tmul`: the pairing with a constant tensor is natural
+  along algebra maps of the scalars.
 * `LinearMap.BilinForm.derivation_baseChange_apply`: the canonical base change satisfies the product
   rule along derivations of the scalars.
 * `LinearMap.BilinForm.baseChange_baseChange_apply`: base change is transitive in a tower.
@@ -152,6 +154,14 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     induction y using TensorProduct.inductionOn with
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
     | tmul a' m' => simp [map_mul]
+
+/-- The pairing with a constant tensor `1 ⊗ₜ m`, for the scalar extension of a bilinear form, is
+natural in the scalars. -/
+@[simp]
+theorem baseChange_rTensor_one_tmul {A' : Type*} [CommSemiring A'] [Algebra R A'] (f : A →ₐ[R] A')
+    (B : LinearMap.BilinForm R M) (x : A ⊗[R] M) (m : M) :
+    B.baseChange A' (f.toLinearMap.rTensor M x) (1 ⊗ₜ m) = f (B.baseChange A x (1 ⊗ₜ m)) := by
+  simpa using B.baseChange_rTensor_rTensor f x (1 ⊗ₜ m)
 
 /-- **The product rule for the scalar extension of a bilinear form.** Along a derivation `d` of the
 scalars, `d(B(x, y)) = B(d x, y) + B(x, d y)` for the base change of `B` to `A`, where `d` acts on

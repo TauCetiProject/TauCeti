@@ -31,8 +31,8 @@ algebra over an algebraically closed field of characteristic zero.
 
 * `TauCeti.LieAlgebra.exists_eq_smul_killingForm`: **every invariant bilinear form on `L` is a
   scalar multiple of the Killing form.**
-* `TauCeti.LieAlgebra.isSymm_of_lieInvariant`: every invariant bilinear form on a Lie algebra over
-  a field with nondegenerate Killing form is symmetric.
+* `LinearMap.BilinForm.lieInvariant.isSymm_of_isKilling`: every invariant bilinear form on a Lie
+  algebra over a field with nondegenerate Killing form is symmetric.
 * `TauCeti.LieAlgebra.invariantForms_eq_span_killingForm` and
   `TauCeti.LieAlgebra.finrank_invariantForms_eq_one`: the invariant symmetric forms on `L` are the
   line spanned by the Killing form.
@@ -55,8 +55,9 @@ open _root_.LieAlgebra TauCeti.LieModule
 
 /-- Every invariant bilinear form on a Lie algebra over a field whose Killing form is nondegenerate
 is symmetric, because the Lie algebra is perfect. -/
-theorem isSymm_of_lieInvariant {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [IsKilling K L]
-    {Φ : LinearMap.BilinForm K L} (hΦ : Φ.lieInvariant L) : Φ.IsSymm :=
+theorem _root_.LinearMap.BilinForm.lieInvariant.isSymm_of_isKilling {K L : Type*} [Field K]
+    [LieRing L] [LieAlgebra K L] [IsKilling K L] {Φ : LinearMap.BilinForm K L}
+    (hΦ : Φ.lieInvariant L) : Φ.IsSymm :=
   hΦ.isSymm_of_derivedSeries_one_eq_top (derivedSeries_one_eq_top_of_isKilling K L)
 
 variable {K L : Type*} [Field K] [IsAlgClosed K] [LieRing L] [LieAlgebra K L]

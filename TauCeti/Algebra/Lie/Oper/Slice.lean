@@ -351,10 +351,15 @@ theorem operLieDeriv_eq_gradedLieDeriv_sub_add (a : B) {w : B ⊗[K] 𝔤}
       TensorProduct.tmul_inv_ofNat_smul, smul_smul, neg_mul, mul_invOf_self, neg_one_smul]
   have hs : -(⅟2 * δ (δ a)) * -2 = δ (δ a) := by
     linear_combination δ (δ a) * invOf_mul_self (2 : B)
-  rw [operLieDeriv_def, t.gradedLieDeriv_one_tmul_f_add, Lie.Derivation.ofDerivation_leibniz, h0,
-    lie_smul, add_lie, hwe, hfe, add_zero, smul_smul, hs, Derivation.map_neg, Derivation.leibniz,
-    h2]
-  simp only [smul_zero, zero_add, add_zero, mul_zero, smul_eq_mul, neg_smul]
+  -- The two parts of the covariant derivative of `x = -(1/2) δ²(a) e`.
+  have hδx : Lie.Derivation.ofDerivation 𝔤 δ (-(⅟(2 : B) * δ (δ a)) • (1 : B) ⊗ₜ[K] e) =
+      -((⅟(2 : B) * δ (δ (δ a))) • (1 : B) ⊗ₜ[K] e) := by
+    simp only [neg_smul, map_neg, Lie.Derivation.ofDerivation_leibniz, h0, Derivation.leibniz, h2,
+      smul_zero, mul_zero, zero_add, add_zero, smul_eq_mul]
+  have hlie : ⁅1 ⊗ₜ f + w, -(⅟(2 : B) * δ (δ a)) • (1 : B) ⊗ₜ[K] e⁆ =
+      δ (δ a) • (1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h) := by
+    simp only [lie_smul, add_lie, hwe, hfe, add_zero, smul_smul, hs]
+  rw [operLieDeriv_def, t.gradedLieDeriv_one_tmul_f_add, hδx, hlie]
   abel
 
 /-- **The infinitesimal pullback in the coordinate `κ(f, ·)`**: for an invariant form `κ` and
@@ -367,8 +372,8 @@ theorem baseChange_one_tmul_f_operLieDeriv {κ : LinearMap.BilinForm K 𝔤} (h�
   obtain hB | hB := subsingleton_or_nontrivial B
   · exact Subsingleton.elim _ _
   have : NeZero (2 : K) := ⟨fun h2 ↦ Invertible.ne_zero (2 : B) (two_eq_zero_of_algebra h2)⟩
-  rw [operLieDeriv_def, map_sub, baseChange_one_tmul_gradedLieDeriv hκ
-    t.f_mem_eigenspace_ad_inv_two_smul, map_smul, LinearMap.BilinForm.baseChange_tmul]
+  rw [operLieDeriv_def, map_sub, map_smul, LinearMap.BilinForm.baseChange_tmul,
+    hκ.baseChange_one_tmul_gradedLieDeriv t.f_mem_eigenspace_ad_inv_two_smul]
   norm_num [Algebra.smul_def, mul_comm]
 
 /-- The infinitesimal pullback preserves the canonical representatives. -/
