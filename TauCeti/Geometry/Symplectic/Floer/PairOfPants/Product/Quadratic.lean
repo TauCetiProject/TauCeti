@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Sobolev.Conformal.JetComparison
