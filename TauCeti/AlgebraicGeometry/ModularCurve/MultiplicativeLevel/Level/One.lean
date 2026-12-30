@@ -9,7 +9,9 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.CInvariantExpans
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.CInvariantForm
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.CanonicalTateExpansion
 public import TauCeti.Data.Nat.Cast.Basic
+import Mathlib.Algebra.BigOperators.Finsupp.Fin
 import TauCeti.AlgebraicGeometry.EllipticCurve.JacobianCurve
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.Data.PNat.Basic
 import TauCeti.RingTheory.HahnSeries.Map
@@ -429,7 +431,7 @@ theorem coe_arithmeticFormsOneEquiv (h6 : (6 : K) ≠ 0)
 private noncomputable def weightEquiv (k : ℤ) :
     {d : Fin 2 →₀ ℕ | Finsupp.weight (![4, 6] : Fin 2 → ℤ) d = k} ≃
       {x : ℕ × ℕ // 4 * (x.1 : ℤ) + 6 * x.2 = k} :=
-  (Finsupp.equivFunOnFinite.trans (finTwoArrowEquiv ℕ)).subtypeEquiv fun d ↦ by
+  (finTwoArrowEquiv' ℕ).subtypeEquiv fun d ↦ by
     simp [Finsupp.weight_apply, Finsupp.sum_fintype, mul_comm]
 
 /-- **The monomial basis of the arithmetic modular forms of level one.** The forms `c₄ᵃ c₆ᵇ` with
@@ -460,11 +462,12 @@ theorem coe_arithmeticFormsOneBasis (h6 : (6 : K) ≠ 0)
   simp [weightEquiv]
 
 /-- There are finitely many pairs of natural numbers `(a, b)` with `4a + 6b = k`. -/
-private theorem finite_weightPairs (k : ℤ) : Finite {x : ℕ × ℕ // 4 * (x.1 : ℤ) + 6 * x.2 = k} :=
-  have := Finsupp.finite_natCast_weight_eq ![4, 6] (by simp [Fin.forall_fin_two]) k
-  .of_equiv {d : Fin 2 →₀ ℕ // ((Finsupp.weight ![4, 6] d : ℕ) : ℤ) = k} <|
-    (Finsupp.equivFunOnFinite.trans (finTwoArrowEquiv ℕ)).subtypeEquiv fun d ↦ by
-      simp [Finsupp.weight_apply, Finsupp.sum_fintype, mul_comm]
+private theorem finite_weightPairs (k : ℤ) : Finite {x : ℕ × ℕ // 4 * (x.1 : ℤ) + 6 * x.2 = k} := by
+  have h := Finsupp.finite_natCast_weight_eq ![4, 6] (by simp [Fin.forall_fin_two]) k
+  simp_rw [← Nat.coe_castAddMonoidHom, ← Finsupp.weight_comp, Matrix.comp_vec2,
+    Nat.coe_castAddMonoidHom, Nat.cast_ofNat] at h
+  rw [← Set.coe_ofPred] at h
+  exact .of_equiv _ (weightEquiv k)
 
 /-- The space of arithmetic modular forms of level one of a given weight is finite dimensional,
 over a field in which `6` is invertible. -/
