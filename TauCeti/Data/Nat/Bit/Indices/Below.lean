@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.BitIndices
 public import TauCeti.Data.Nat.Bit.Field
+import TauCeti.Data.Nat.Bitwise
 
 /-!
 # The set bits of a bit mask, found by halving
@@ -15,9 +16,10 @@ public import TauCeti.Data.Nat.Bit.Field
 is set. It is the list `(List.range n).filter x.testBit`
 (`Nat.bitIndicesBelow_eq_filter_range`), in a form that the kernel evaluates in fewer steps when
 `x` has few set bits: the filter tests `n` bits whatever `x` is, while `Nat.bitIndicesBelow` cuts
-the mask into halves and goes on only with the halves that are not zero. The number of its steps is
-at most about `Nat.log2 n` for each set bit, and a mask without set bits below `n` costs one
-comparison.
+the mask into halves and goes on only with the halves that are not zero. The recursion has
+`Nat.log2 n + 1` levels, so it makes at most that many calls for each set bit below `n`. If `x` has
+no set bit below `n`, then after the computation of `x % 2 ^ n` one comparison with zero is enough,
+and there is no recursive call.
 
 Mathlib's `Nat.bitIndices` is the list of all the set bits of a number
 (`Nat.bitIndicesBelow_eq_bitIndices_mod`). Its recursion halves the number itself, one bit at a
@@ -51,20 +53,7 @@ def bitIndicesBelow (n x : ℕ) : List ℕ :=
   force (Nat.mod x (Nat.pow 2 n)) fun x ↦
     bif Nat.beq x 0 then [] else bitIndicesLoop (Nat.succ (Nat.log2 n)) 0 x []
 
-/-- The set bits below `a + b` are the set bits below `a`, followed by the set bits of the number
-shifted right by `a`. -/
-private theorem filter_testBit_range_add (x a b : ℕ) :
-    (List.range (a + b)).filter x.testBit =
-      (List.range a).filter (x % 2 ^ a).testBit ++
-        ((List.range b).filter (x >>> a).testBit).map (a + ·) := by
-  rw [List.range_add, List.filter_append, List.filter_map]
-  congr 1
-  · refine List.filter_congr fun i hi ↦ ?_
-    simp [testBit_mod_two_pow, List.mem_range.mp hi]
-  · congr 2
-    funext i
-    simp
-
+/-- One step of the loop, with the recursion on `j` as a recursive call. -/
 private theorem bitIndicesLoop_succ (j lo x : ℕ) (acc : List ℕ) :
     bitIndicesLoop (j + 1) lo x acc =
       force (Nat.shiftRight x (Nat.pow 2 j)) fun hi ↦
@@ -74,7 +63,9 @@ private theorem bitIndicesLoop_succ (j lo x : ℕ) (acc : List ℕ) :
           else bitIndicesLoop j lo low (bitIndicesLoop j (Nat.add lo (Nat.pow 2 j)) hi acc) :=
   (rfl)
 
-private theorem bitIndicesLoop_eq {j x : ℕ} (h0 : x ≠ 0) (hx : x < 2 ^ 2 ^ j) (lo : ℕ)
+/-- **The value of the loop** on a nonzero mask of `2 ^ j` bits: its set bits, each increased by
+`lo`, in front of the list `acc`. -/
+theorem bitIndicesLoop_eq {j x : ℕ} (h0 : x ≠ 0) (hx : x < 2 ^ 2 ^ j) (lo : ℕ)
     (acc : List ℕ) :
     bitIndicesLoop j lo x acc =
       ((List.range (2 ^ j)).filter x.testBit).map (lo + ·) ++ acc := by
@@ -111,6 +102,14 @@ private theorem bitIndicesLoop_eq {j x : ℕ} (h0 : x ≠ 0) (hx : x < 2 ^ 2 ^ j
         simp [hl, ih hl hlow]
       · simp [hl, hh, ih hl hlow, ih hh hhi, Function.comp_def, Nat.add_assoc]
 
+/-- `Nat.bitIndicesBelow` in the notation of ordinary arithmetic. -/
+private theorem bitIndicesBelow_def (n x : ℕ) :
+    bitIndicesBelow n x =
+      bif Nat.beq (x % 2 ^ n) 0 then [] else bitIndicesLoop (log2 n + 1) 0 (x % 2 ^ n) [] := by
+  rw [bitIndicesBelow, force_eq]
+  -- `Nat.mod`, `Nat.pow` and `Nat.succ` are the functions that the notation stands for
+  rfl
+
 /-- `Nat.bitIndicesBelow n x` is the list of the numbers below `n` filtered by the bits of `x`. -/
 theorem bitIndicesBelow_eq_filter_range (n x : ℕ) :
     bitIndicesBelow n x = (List.range n).filter x.testBit := by
@@ -120,8 +119,7 @@ theorem bitIndicesBelow_eq_filter_range (n x : ℕ) :
   rw [shiftRight_eq_div_pow, Nat.div_eq_of_lt hx, mod_mod] at h
   have key : (List.range n).filter x.testBit = (List.range n).filter (x % 2 ^ n).testBit :=
     List.filter_congr fun i hi ↦ by simp [testBit_mod_two_pow, List.mem_range.mp hi]
-  rw [bitIndicesBelow, force_eq, key]
-  change (bif Nat.beq (x % 2 ^ n) 0 then [] else bitIndicesLoop (log2 n + 1) 0 (x % 2 ^ n) []) = _
+  rw [bitIndicesBelow_def, key]
   by_cases h0 : x % 2 ^ n = 0
   · simp [h0]
   · rw [bitIndicesLoop_eq h0 (hx.trans_le (Nat.pow_le_pow_right Nat.two_pos (by omega)))]
