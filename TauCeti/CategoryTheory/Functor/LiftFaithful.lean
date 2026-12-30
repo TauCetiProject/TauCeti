@@ -19,8 +19,12 @@ functor `CategoryTheory.Functor.liftOfFaithful : J ⥤ C`, whose composite with 
 (for the first two, if `W` is too), and `CategoryTheory.Functor.full_liftOfFaithful_iff` says when
 it is full.
 
-If `W` is also injective on objects, then a functor `F : J ⥤ C` is determined by the composite
-`F ⋙ W` (`CategoryTheory.Functor.eq_of_comp_eq_comp_of_faithful`).
+If `W` is fully faithful and `W.obj (obj X)` is equal to `G.obj X`, the composite of the lift with
+`W` is equal to `G` (`CategoryTheory.Functor.strictLift`, `CategoryTheory.Functor.strictLift_comp`).
+
+A functor `F : J ⥤ C` is determined by its values on objects and the composite `F ⋙ W`
+(`CategoryTheory.Functor.eq_of_obj_eq_of_comp_eq_comp_of_faithful`), and by the composite alone if
+`W` is also injective on objects (`CategoryTheory.Functor.eq_of_comp_eq_comp_of_faithful`).
 
 Mathlib's `Functor.Faithful.div` is the case in which `W.obj (obj X)` is equal to `G.obj X`, and
 `Functor.essImage.liftFunctor` the one in which `W` is also full. For monoidal structures on a lift,
@@ -31,13 +35,20 @@ public section
 
 namespace CategoryTheory.Functor
 
+/-- Two functors to `C` are equal when they agree on objects and their composites with a faithful
+functor `W : C ⥤ D` are equal. -/
+theorem eq_of_obj_eq_of_comp_eq_comp_of_faithful {J C D : Type*} [Category* J] [Category* C]
+    [Category* D] {W : C ⥤ D} [W.Faithful] {F F' : J ⥤ C} (hobj : ∀ X, F.obj X = F'.obj X)
+    (h : F ⋙ W = F' ⋙ W) : F = F' :=
+  Functor.ext hobj fun _ _ f ↦ W.map_injective <| by
+    simpa [eqToHom_map] using Functor.congr_hom h f
+
 /-- Two functors to `C` are equal when their composites with a faithful functor `W : C ⥤ D` that is
 injective on objects are equal. -/
 theorem eq_of_comp_eq_comp_of_faithful {J C D : Type*} [Category* J] [Category* C] [Category* D]
     {W : C ⥤ D} [W.Faithful] (hW : Function.Injective W.obj) {F F' : J ⥤ C}
     (h : F ⋙ W = F' ⋙ W) : F = F' :=
-  Functor.ext (fun X ↦ hW (Functor.congr_obj h X)) fun _ _ f ↦ W.map_injective <| by
-    simpa [eqToHom_map] using Functor.congr_hom h f
+  eq_of_obj_eq_of_comp_eq_comp_of_faithful (fun X ↦ hW (Functor.congr_obj h X)) h
 
 variable {J C D : Type*} [Category* J] [Category* C] [Category* D] (G : J ⥤ D) (W : C ⥤ D)
   [W.Faithful] (obj : J → C) (i : ∀ X, W.obj (obj X) ≅ G.obj X)
@@ -98,6 +109,36 @@ theorem full_liftOfFaithful_iff :
     exact ⟨f, by simp [hg]⟩
   · obtain ⟨f, hf⟩ := H g
     exact ⟨f, liftOfFaithful_map_eq G W obj i h (by simp [hf])⟩
+
+section StrictLift
+
+variable [W.Full] (hobj : ∀ X, W.obj (obj X) = G.obj X)
+
+/-- **The strict lift of a functor `G` along a fully faithful functor `W`**, with given values on
+objects whose images under `W` are equal to those of `G`. The definition is exposed because the
+types of the statements about its values on morphisms use that its value at `X` is `obj X`. -/
+@[expose]
+noncomputable def strictLift : J ⥤ C :=
+  liftOfFaithful G W obj (fun X ↦ eqToIso (hobj X)) fun _ _ _ ↦ W.map_surjective _
+
+@[simp]
+theorem strictLift_obj (X : J) : (strictLift G W obj hobj).obj X = obj X := (rfl)
+
+/-- The image under `W` of a value of the strict lift. This determines the value, as `W` is
+faithful. It is also a simp rule before subterms, since `strictLift_obj` changes the type of its
+left side. -/
+@[simp, simp↓]
+theorem map_strictLift_map {X Y : J} (f : X ⟶ Y) :
+    W.map ((strictLift G W obj hobj).map f) =
+      eqToHom (hobj X) ≫ G.map f ≫ eqToHom (hobj Y).symm :=
+  map_liftOfFaithful_map G W obj _ _ f
+
+/-- The strict lift of `G` along `W`, followed by `W`, is equal to `G`. -/
+@[simp]
+theorem strictLift_comp : strictLift G W obj hobj ⋙ W = G :=
+  Functor.ext hobj fun _ _ f ↦ map_strictLift_map G W obj hobj f
+
+end StrictLift
 
 section Preadditive
 

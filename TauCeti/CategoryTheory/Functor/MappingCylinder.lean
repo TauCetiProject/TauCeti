@@ -71,7 +71,7 @@ namespace MappingCylinder
     (projection F).map f = f.hom := rfl
 
 /-- A functor is the inclusion in its mapping cylinder followed by the projection. -/
-theorem inclusion_comp_projection : inclusion F ⋙ projection F = F := rfl
+@[simp] theorem inclusion_comp_projection : inclusion F ⋙ projection F = F := rfl
 
 /-- The inclusion in the mapping cylinder is injective on objects. -/
 theorem inclusion_obj_injective : Function.Injective (inclusion F).obj :=

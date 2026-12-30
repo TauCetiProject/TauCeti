@@ -259,17 +259,6 @@ theorem map_heq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) {X Y X' 
   subst hX hY
   rw [eq_of_heq h]
 
-/-- A faithful functor reflects heterogeneous equality of morphisms when their endpoints are
-known to be equal. -/
-theorem heq_of_map_heq_of_faithful {C : Type u₁} {D : Type u₂}
-    [Category.{v₁} C] [Category.{v₂} D] (p : C ⥤ D) [p.Faithful]
-    {a b a' b' : C} {f : a ⟶ b} {g : a' ⟶ b'} (ha : a = a') (hb : b = b')
-    (h : p.map f ≍ p.map g) : f ≍ g := by
-  subst a'
-  subst b'
-  rw [heq_eq_eq] at h ⊢
-  exact p.map_injective h
-
 /-- A faithful functor reflects monomorphisms up to heterogeneous equality of morphisms. -/
 theorem mono_of_map_heq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.Faithful]
     {X Y : C} {A B : D} {f : X ⟶ Y} {g : A ⟶ B} (hX : F.obj X = A) (hY : F.obj Y = B)

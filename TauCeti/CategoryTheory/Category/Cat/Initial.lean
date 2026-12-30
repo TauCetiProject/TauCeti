@@ -23,11 +23,8 @@ namespace CategoryTheory.Cat
 
 /-- Every initial object of `Cat` has an empty underlying type. -/
 theorem isEmpty_of_isInitial {C : Cat.{v, u}} (h : IsInitial C) : IsEmpty C := by
-  let _ : IsEmpty (Cat.of (ShrinkHoms.{u} (Discrete (ULift.{u} PEmpty)))) := by
-    -- `ShrinkHoms` changes only the hom types, not this discrete object type.
-    change IsEmpty (Discrete (ULift.{u} PEmpty))
-    infer_instance
   let F := IsInitial.to h (Cat.of (ShrinkHoms.{u} (Discrete (ULift.{u} PEmpty))))
-  exact Function.isEmpty F.toFunctor.obj
+  exact Function.isEmpty (β := Discrete (ULift.{u} PEmpty)) fun c ↦
+    ShrinkHoms.fromShrinkHoms (F.toFunctor.obj c)
 
 end CategoryTheory.Cat

@@ -115,10 +115,16 @@ noncomputable def chooseIsoLift (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration]
   (exists_iso_lift_dom p rfl e).choose_spec.choose
 
 /-- The selected isofibration lift lies over the given base isomorphism. -/
-theorem chooseIsoLift_hom (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration]
+instance chooseIsoLift_hom (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration]
     {a : 𝒳} {S : 𝒮} (e : p.obj a ≅ S) :
     p.IsHomLift e.hom (chooseIsoLift p e).hom :=
   (exists_iso_lift_dom p rfl e).choose_spec.choose_spec
+
+/-- The object selected for an isofibration lift lies strictly over the target of the given base
+isomorphism. -/
+@[simp] theorem obj_chooseIsoLiftObj (p : 𝒳 ⥤ 𝒮) [p.IsIsofibration]
+    {a : 𝒳} {S : 𝒮} (e : p.obj a ≅ S) : p.obj (chooseIsoLiftObj p e) = S :=
+  IsHomLift.codomain_eq p e.hom (chooseIsoLift p e).hom
 
 /-- Every functor to a discrete category is an isofibration. -/
 instance of_isDiscrete {C D : Type*} [Category* C] [Category* D]
