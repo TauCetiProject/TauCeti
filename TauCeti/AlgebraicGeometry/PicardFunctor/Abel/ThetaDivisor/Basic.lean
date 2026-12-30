@@ -10,10 +10,8 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.BasePointTranslation
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus.Translate
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
-import TauCeti.AlgebraicGeometry.Hilbert.Degree.Zero
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.EffectiveLocus.Dimension
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
@@ -77,8 +75,6 @@ open _root_.AlgebraicGeometry
 universe u
 
 noncomputable section
-
-attribute [local instance] isRepresentableHilbertFunctorCurve
 
 section EffectiveCartier
 
@@ -146,6 +142,15 @@ def thetaDivisor : (jacobian (X ↘ Spec (.of k))).toScheme.IdealSheafData :=
     (picardComponentBasePoint (X ↘ Spec (.of k)) hx₀ (X.genus k - 1))
     (jacobianRepresentableBy (X ↘ Spec (.of k)))
 
+/-- The theta divisor of a pointed curve, in terms of `effectivePicardLocusTranslate`. If `g > 0`,
+the natural subtraction `g - 1` can be avoided by using
+`thetaDivisor_eq_effectivePicardLocusTranslate` instead. -/
+theorem thetaDivisor_def :
+    thetaDivisor k X hx₀ = effectivePicardLocusTranslate
+      (picardComponentBasePoint (X ↘ Spec (.of k)) hx₀ (X.genus k - 1))
+      (jacobianRepresentableBy (X ↘ Spec (.of k))) :=
+  (rfl)
+
 variable {d : ℕ}
 
 /-- **The theta divisor is the translate of `W_{g-1}`** to the Jacobian by `-(g-1)x₀`. The degree
@@ -165,12 +170,9 @@ theorem thetaDivisor_eq_ker_abelJacobiMorphismOfDegree (hd : d + 1 = X.genus k)
       D) :
     thetaDivisor k X hx₀ = (abelJacobiMorphismOfDegree (X ↘ Spec (.of k)) hx₀
       (jacobianRepresentableBy (X ↘ Spec (.of k))) rD).left.ker := by
-  rw [thetaDivisor_eq_effectivePicardLocusTranslate k X hx₀ hd, effectivePicardLocusTranslate_def,
-    ← uniqueUpToIso_hom_comp_abelJacobiMorphismOfDegree _ hx₀ _ rD
-      (relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert _ d),
-    ← abelMorphismOfDegree_comp_picardComponentIsoOfSection_hom, ← hilbertAbelMorphism_def]
-  simp only [Over.comp_left, Scheme.Hom.ker_comp_of_isIso]
-  rw [Scheme.Hom.ker_comp, Scheme.Hom.ker_comp, ker_effectivePicardLocusι]
+  rw [thetaDivisor_eq_effectivePicardLocusTranslate k X hx₀ hd,
+    effectivePicardLocusTranslate_eq_ker_abelMorphismOfDegree_comp _ _ rD,
+    abelMorphismOfDegree_comp_picardComponentIsoOfSection_hom]
 
 /-- **The points of the theta divisor.** A morphism `a` to the Jacobian factors through the closed
 subscheme of the theta divisor exactly when its translate `a + (g-1)x₀` factors through
@@ -251,20 +253,12 @@ theorem geometricallyIntegral_thetaDivisor :
 /-- **In genus one the theta divisor is the origin** of the Jacobian. -/
 theorem thetaDivisor_of_genus_eq_one (hg : X.genus k = 1) :
     thetaDivisor k X hx₀ = η[(jacobian (X ↘ Spec (.of k))).toOver].left.ker := by
-  let r := relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert (X ↘ Spec (.of k)) 0
-  -- The scheme of divisors of degree zero is `Spec k`, and its point is sent to the origin.
-  have : IsIso (toUnit (hilbertFunctor (X ↘ Spec (.of k)) 0).reprX).left := by
-    rw [Over.toUnit_left]
-    exact (hilbertFunctor (X ↘ Spec (.of k)) 0).representableBy.isIso_hom_of_hilbertFunctor_zero
-  have h : abelJacobiMorphismOfDegree (X ↘ Spec (.of k)) hx₀
-      (jacobianRepresentableBy (X ↘ Spec (.of k))) r =
-        toUnit _ ≫ η[(jacobian (X ↘ Spec (.of k))).toOver] := by
-    apply (jacobianRepresentableBy (X ↘ Spec (.of k))).homEquiv.injective
-    rw [homEquiv_abelJacobiMorphismOfDegree_zero, ← Hom.one_def]
-    exact ((jacobianRepresentableBy (X ↘ Spec (.of k))).homEquiv_one_of_map_mul
-      (jacobianRepresentableBy_homEquiv_mul (X ↘ Spec (.of k)))).symm
-  rw [thetaDivisor_eq_ker_abelJacobiMorphismOfDegree k X hx₀ hg.symm r, h, Over.comp_left,
-    Scheme.Hom.ker_comp_of_isIso]
+  rw [thetaDivisor_eq_effectivePicardLocusTranslate k X hx₀ (d := 0) hg.symm]
+  refine effectivePicardLocusTranslate_of_degree_zero_of_val_eq_zero _
+    (jacobianRepresentableBy_homEquiv_mul _) ?_
+  rw [← picardComponentZSMul_abelMapToPicOneFppf_basePoint,
+    picardComponentRepresentableBy_homEquiv_picardComponentZSMul_val]
+  exact zero_smul ℤ _
 
 /-- **In genus two the theta divisor is the image of the curve** under the Abel–Jacobi morphism
 `x ↦ 𝒪(x - x₀)`. -/
