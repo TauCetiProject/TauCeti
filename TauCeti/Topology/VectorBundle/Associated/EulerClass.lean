@@ -56,8 +56,9 @@ associated with the diagonal representation `ℂ_{χ₀} × ⋯ × ℂ_{χ_r}` o
 `e(P ×_G (ℂ_{χ₀} × ⋯ × ℂ_{χ_r})) = c₁(P ×_{χ₀} ℂ) ⌣ ⋯ ⌣ c₁(P ×_{χ_r} ℂ)`,
 
 the iterated cup product `TopCat.degreeTwoCupMultilinear` of the first Chern classes of its lines
-(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line`). It vanishes when `G` acts
-trivially on one of the lines, whatever the other factors are
+(`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line`). The Euler class of the
+bundle of a finite product vanishes when `G` acts trivially on one of the factors and that factor is
+nonzero, whatever the other factors are
 (`TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero`), because a nonzero
 fixed vector gives a nowhere vanishing section
 (`TauCeti.complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints`). When `G` is a torus
@@ -84,7 +85,7 @@ of its weights; see `TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.EulerCla
 * `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line`: the Euler class
   of a sum of weight lines is the iterated cup product of the first Chern classes of the lines.
 * `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero`: a
-  product of representations with a trivial line as a factor has Euler class zero.
+  product of representations with a nonzero trivial factor has Euler class zero.
 
 ## References
 
@@ -224,8 +225,8 @@ theorem lineFirstChernClass_eq_characterFirstChernClass {F : Type} [NormedAddCom
   refine (complexEulerClass_associatedBundle_congr P
     (ContinuousLinearEquiv.ofFinrankEq (hF.trans (finrank_self ℂ).symm))
       (fun g v ↦ ?_) hF (finrank_self ℂ)).trans (complexEulerClass_characterLineBundle P χ _)
-  rw [hsmul, Circle.smul_def, map_smul]
-  exact (χ.distribMulActionComplex_smul g _).symm
+  rw [χ.distribMulActionComplex_smul_eq_circle_smul, hsmul, Circle.smul_def, Circle.smul_def,
+    map_smul]
 
 variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   [NormedSpace ℝ V] [IsScalarTower ℝ ℂ V]
@@ -286,18 +287,17 @@ theorem complexEulerClass_associatedBundle_pi_line :
     exact congrArg _ (complexEulerClass_associatedBundle_pi_line (fun j ↦ χ j.succ)
       (fun j ↦ hL j.succ) (fun j ↦ hsmul j.succ) hr)
 
-/-- **A trivial line kills the Euler class.** If `G` acts trivially on a complex line `L j`, then
-the bundle associated with a finite product of representations that has `L j` as a factor has Euler
-class zero. -/
+/-- **A trivial factor kills the Euler class.** If `G` acts trivially on a nonzero factor `L j`, for
+instance on a line, then the bundle associated with a finite product of representations that has
+`L j` as a factor has Euler class zero. -/
 theorem complexEulerClass_associatedBundle_pi_line_eq_zero {κ : Type} [Fintype κ] {L : κ → Type}
     [∀ j, NormedAddCommGroup (L j)] [∀ j, NormedSpace ℂ (L j)] [∀ j, FiniteDimensional ℂ (L j)]
     [∀ j, NormedSpace ℝ (L j)] [∀ j, IsScalarTower ℝ ℂ (L j)] [∀ j, DistribMulAction G (L j)]
     [∀ j, SMulCommClass G ℂ (L j)] [∀ j, ContinuousSMul G (L j)] {j : κ}
-    (hL : finrank ℂ (L j) = 1) (hj : ∀ (g : G) (v : L j), g • v = v)
+    [Nontrivial (L j)] (hj : ∀ (g : G) (v : L j), g • v = v)
     (h : finrank ℂ ((j : κ) → L j) = r + 1) :
     complexEulerClass ((j : κ) → L j) (AssociatedBundle G P ((j : κ) → L j)) h = 0 := by
   classical
-  have := Module.nontrivial_of_finrank_eq_succ hL
   obtain ⟨w, hw⟩ := exists_ne (0 : L j)
   refine complexEulerClass_associatedBundle_eq_zero_of_mem_fixedPoints P
     (v := Pi.single j w) (fun g ↦ ?_) (by simpa using hw) h

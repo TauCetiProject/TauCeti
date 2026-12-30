@@ -89,14 +89,17 @@ theorem complexEulerClass_associatedBundle_eq_degreeTwoCupMultilinear_of_basis
     @instContinuousSMulForall _ _ _ (fun _ ↦ ℂ) _ (fun j ↦ (act j).toSMul)
       fun j ↦ (χ j).continuousSMul_distribMulActionComplex
   let L : V ≃L[ℂ] (Fin (r + 1) → ℂ) := b.equivFun.toContinuousLinearEquiv
+  -- `L` reads coordinates by `b.repr`, and the action on the product is `act j` on the `j`-th
+  -- factor.
   have hL (g : G) (v : V) : L (g • v) = g • L v := by
     funext j
-    exact b.repr_apply_eq_mul_of_apply_eq_smul b
-      (g := DistribSMul.toLinearMap ℂ V g) (w := fun j ↦ (χ j g : ℂ)) (hb g) v j
+    refine (b.repr_apply_eq_mul_of_apply_eq_smul b
+      (g := DistribSMul.toLinearMap ℂ V g) (w := fun j ↦ (χ j g : ℂ)) (hb g) v j).trans ?_
+    exact ((χ j).distribMulActionComplex_smul g (L v j)).symm
   have hpi : finrank ℂ (Fin (r + 1) → ℂ) = r + 1 := by simp
   exact (complexEulerClass_associatedBundle_congr P L hL hV hpi).trans
     (complexEulerClass_associatedBundle_pi_line P (L := fun _ ↦ ℂ) (act := act) χ
-      (fun _ ↦ finrank_self ℂ) (fun j ↦ (χ j).distribMulActionComplex_smul) hpi)
+      (fun _ ↦ finrank_self ℂ) (fun j ↦ (χ j).distribMulActionComplex_smul_eq_circle_smul) hpi)
 
 end Basis
 

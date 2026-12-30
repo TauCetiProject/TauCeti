@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.SurfaceIntegral
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 import TauCeti.Analysis.Complex.Inner
 
 /-!
@@ -71,8 +72,8 @@ evaluates its integrals over closed surfaces by the Euler class of `V`:
   for `G` acting on `ℂ` through `χ` (`TauCeti.CharacterLineBundle`), with `J₀ = i` and `L` the real
   weight `ξ ↦ Im (ι_* (dχ ξ))` of `χ` (`ContinuousMonoidHom.groupLieAlgebraWeight`). So the
   Chern–Weil formula and its flat case hold for the line `P ×_G ℂ_χ` of every character
-  (`integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine` and
-  `evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_characterLine`, in the
+  (`integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLineBundle` and
+  `evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_characterLineBundle`, in the
   namespace `TauCeti.AssociatedBundle`), for instance the determinant line of a principal
   `U(n)`-bundle.
 
@@ -361,7 +362,7 @@ on `P` and a smooth map `g : N → B` from a closed surface oriented by `oN`, th
 form `c_χ(A)` of the real weight `ξ ↦ Im (ι_* (dχ ξ))` of `χ` satisfies
 
 `∫_N g^* c_χ(A) = -2π ⟨e(V), g_*[N]⟩`. -/
-theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine
+theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLineBundle
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : PrincipalBundle.IsConnectionForm A)
     (hX : finrank ℝ X = 2) (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2))
     (o : VectorBundleOrientation ℂ (CharacterLineBundle P χ) (Fin 2))
@@ -382,7 +383,7 @@ theorem integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_
     Complex.real_inner_I_mul_left (fun a ↦ by simp [← mul_assoc])
     hβ hA
     (fun ξ w ↦ χ.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul
-      χ.distribMulActionComplex_smul ξ w) hX oN o (fun x ↦ ?_) g
+      χ.distribMulActionComplex_smul_eq_circle_smul ξ w) hX oN o (fun x ↦ ?_) g
   -- The model `J₀ = i` descends to multiplication by `i` on each fibre.
   obtain ⟨b, hb, hb'⟩ := hJo x
   exact ⟨b, hb, by rw [hb', continuousLinearMap_lsmul]⟩
@@ -393,7 +394,7 @@ by `o`. If `P` carries a flat connection form `A`, then `⟨e(V), g_*[N]⟩ = 0`
 `g` from a closed oriented surface `N`. In particular, over a closed oriented surface `B`, with `g`
 the identity, a principal `G`-bundle for which the line of some character has nonzero degree
 carries no flat connection. -/
-theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_characterLine
+theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_characterLineBundle
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : PrincipalBundle.IsConnectionForm A)
     (hflat : gaugeCurvature β A = 0) (hX : finrank ℝ X = 2)
     (oN : Manifold.Orientation 𝓘(ℝ, X) N (Fin 2))
@@ -404,7 +405,8 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_charac
     (oN.toHomologicalOrientation hX).evalFundamentalClass hX (ModuleCat.of ℤ (ULift.{0} ℤ))
       (ContinuousMap.ofClass g) (o.eulerClass Complex.finrank_real_complex) = 0 := by
   -- A flat connection has zero central curvature form, so the Chern–Weil integral vanishes.
-  have h := integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine
+  have h :=
+    integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLineBundle
     hβ hA hX oN o hJo g
   rw [PrincipalBundle.IsConnectionForm.curvaturePairing_eq_zero_of_gaugeCurvature_eq_zero hA hflat,
     ZeroMemClass.coe_zero, map_zero, integralTopForm_zero, eq_comm, neg_eq_zero, mul_eq_zero] at h

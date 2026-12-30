@@ -25,8 +25,9 @@ equivariant Euler class of `V` at the `n`-th stage. This file computes it for su
 Write `pᵢ : (CPⁿ)^ι → CPⁿ` for the projections, `c = c₁(S²ⁿ⁺¹ ×_{U(1)} ℂ) ∈ H²(CPⁿ; ℤ)` for the
 first Chern class of the Hopf line (`TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass`), and
 `uᵢ = pᵢ^* c`. The line `ℂ_a` of the character `t ↦ ∏ᵢ tᵢ ^ aᵢ` of weight `a ∈ ℤ^ι` has Euler class
-`∑ᵢ aᵢ uᵢ` (`TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_characterLine_prod_zpow`),
-and adding it to a representation `V` multiplies the Euler class by that weight:
+`∑ᵢ aᵢ uᵢ`
+(`TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_characterLineBundle_prod_zpow`), and
+adding it to a representation `V` multiplies the Euler class by that weight:
 
 `e(ETₙ ×_T (ℂ_a × V)) = (∑ᵢ aᵢ uᵢ) ⌣ e(ETₙ ×_T V)`
 
@@ -68,8 +69,8 @@ the pullback of the Euler class on the next one
 
 ## Main results
 
-* `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_characterLine_prod_zpow`: the weight
-  line of weight `a` has Euler class `∑ᵢ aᵢ uᵢ`.
+* `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_characterLineBundle_prod_zpow`:
+  the weight line of weight `a` has Euler class `∑ᵢ aᵢ uᵢ`.
 * `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_line_prod`:
   adding the weight line of weight `a` multiplies the Euler class by `∑ᵢ aᵢ uᵢ`.
 * `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_line_prod_line`:
@@ -78,7 +79,7 @@ the pullback of the Euler class on the next one
 * `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_pi_line`: the diagonal
   representation with weights `a⁰, …, aʳ` has Euler class `∏ⱼ (∑ᵢ aʲᵢ uᵢ)`.
 * `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_pi_line_eq_zero`: a
-  product of representations with a line of weight zero as a factor has Euler class zero.
+  product of representations with a nonzero factor of weight zero has Euler class zero.
 * `TauCeti.ComplexProjectiveSpace.complexEulerClass_torusModel_eq_degreeTwoCupMultilinear_of_basis`:
   a representation with a weight basis of weights `a⁰, …, aʳ` has Euler class `∏ⱼ (∑ᵢ aʲᵢ uᵢ)`.
 * `TauCeti.ComplexProjectiveSpace.exists_complexEulerClass_torusModel_eq_degreeTwoCupMultilinear`:
@@ -109,7 +110,7 @@ variable {ι : Type} {n : ℕ}
 
 /-- **The Euler class of a weight line.** On the finite torus model `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι`, the line
 of the character `t ↦ ∏ᵢ tᵢ ^ aᵢ` of weight `a ∈ ℤ^ι` has Euler class `∑ᵢ aᵢ pᵢ^* c`. -/
-theorem complexEulerClass_torusModel_characterLine_prod_zpow [Fintype ι] (a : ι → ℤ)
+theorem complexEulerClass_torusModel_characterLineBundle_prod_zpow [Fintype ι] (a : ι → ℤ)
     (h : finrank ℂ ℂ = 0 + 1) :
     complexEulerClass ℂ
         (CharacterLineBundle (MapFiber (torusModelProj ι n)) (∏ i, torusCoordinate i ^ a i)) h =
@@ -273,20 +274,20 @@ theorem complexEulerClass_torusModel_pi_line [Fintype ι] {r : ℕ} {L : Fin (r 
   simp only [characterFirstChernClass_torusModel_prod_zpow]
 
 /-- **A zero weight kills the equivariant Euler class.** On the finite torus model, let `L j` be a
-complex line of weight zero, that is, on which the torus acts trivially. A finite product of
-representations that has `L j` as a factor has Euler class zero. -/
+nonzero representation of weight zero, that is, on which the torus acts trivially, for instance a
+line. A finite product of representations that has `L j` as a factor has Euler class zero. -/
 theorem complexEulerClass_torusModel_pi_line_eq_zero [Finite ι] {κ : Type} [Fintype κ]
     {L : κ → Type} {r : ℕ}
     [∀ j, NormedAddCommGroup (L j)] [∀ j, NormedSpace ℂ (L j)] [∀ j, FiniteDimensional ℂ (L j)]
     [∀ j, NormedSpace ℝ (L j)] [∀ j, IsScalarTower ℝ ℂ (L j)]
     [∀ j, DistribMulAction (ι → sphere (0 : ℂ) 1) (L j)]
     [∀ j, SMulCommClass (ι → sphere (0 : ℂ) 1) ℂ (L j)]
-    [∀ j, ContinuousSMul (ι → sphere (0 : ℂ) 1) (L j)] {j : κ} (hL : finrank ℂ (L j) = 1)
+    [∀ j, ContinuousSMul (ι → sphere (0 : ℂ) 1) (L j)] {j : κ} [Nontrivial (L j)]
     (hj : ∀ (t : ι → sphere (0 : ℂ) 1) (v : L j), t • v = v)
     (h : finrank ℂ ((j : κ) → L j) = r + 1) :
     complexEulerClass ((j : κ) → L j)
         (AssociatedBundle (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n))
           ((j : κ) → L j)) h = 0 :=
-  PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero _ hL hj h
+  PrincipalBundle.complexEulerClass_associatedBundle_pi_line_eq_zero _ hj h
 
 end TauCeti.ComplexProjectiveSpace

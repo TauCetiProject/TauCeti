@@ -17,10 +17,10 @@ has the constant curvature `ξ` with respect to `φ` when `F_A = π^* φ ⊗ ξ`
 it assumes such a connection and deduces the weights of `ξ`, without constructing one.
 
 * For every continuous character `χ : G → U(1)`, with real weight `χ_* ξ = Im (ι_* (dχ ξ))`, and
-  every smooth map `g` from a closed oriented surface `N`, rank-one Chern–Weil gives
-  `χ_* ξ · ∫_N g^* φ = -2π ⟨e(P ×_G ℂ_χ), g_*[N]⟩`
-  (`groupLieAlgebraWeight_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_characterLine`, in the
-  namespace `TauCeti.AssociatedBundle`).
+  every smooth map `g` from a closed oriented surface `N`, rank-one Chern–Weil gives `χ_* ξ · ∫_N
+  g^* φ = -2π ⟨e(P ×_G ℂ_χ), g_*[N]⟩`
+  (`groupLieAlgebraWeight_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_characterLineBundle`, in
+  the namespace `TauCeti.AssociatedBundle`).
 * For `G = U(n)` and the determinant character, let the curvature be the imaginary scalar
   `ξ = i t · 1`. Then `n t ∫_N g^* φ = -2π d`, where `d = ⟨e(det P), g_*[N]⟩` is the degree of the
   determinant line
@@ -77,7 +77,7 @@ surface `N`, the weight `χ_* ξ` of `ξ` satisfies
 `χ_* ξ · ∫_N g^* φ = -2π ⟨e(P ×_G ℂ_χ), g_*[N]⟩`,
 
 where the line of `χ` is oriented as a complex line. -/
-theorem groupLieAlgebraWeight_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_characterLine
+theorem groupLieAlgebraWeight_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_characterLineBundle
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : PrincipalBundle.IsConnectionForm A)
     {φ : SmoothForm IB B ℝ 2} {ξ : EG}
     (hF : ∀ (x : ManifoldTotalSpace G P) (v : Fin 2 → TangentSpace (IB.prod IG) x),
@@ -93,7 +93,7 @@ theorem groupLieAlgebraWeight_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_c
       -(2 * π * ((oN.toHomologicalOrientation hX).evalFundamentalClass hX
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass g)
         (o.eulerClass Complex.finrank_real_complex)).down) := by
-  rw [← integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine
+  rw [← integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLineBundle
     hβ hA hX oN o hJo g, hA.curvaturePairing_eq_mapCoeff_toSpanSingleton hF]
   -- The central curvature form is `χ_* ξ · φ`, and pullback and integration are linear.
   have hφ : SmoothForm.mapCoeff (ContinuousLinearMap.toSpanSingleton ℝ
@@ -161,7 +161,8 @@ theorem card_mul_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_unitary :
       Matrix.trace_smul, Matrix.trace_one]
     simp [mul_comm]
   rw [← h]
-  exact groupLieAlgebraWeight_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_characterLine hβ hA
+  exact
+    groupLieAlgebraWeight_mul_integralTopForm_eq_neg_two_pi_mul_eulerClass_characterLineBundle hβ hA
     hF hX oN o hJo g
 
 /-- **The only possible constant central curvature level.** If the connection form `A` on a

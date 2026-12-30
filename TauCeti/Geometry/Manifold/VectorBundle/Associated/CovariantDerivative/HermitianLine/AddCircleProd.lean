@@ -89,13 +89,13 @@ theorem uliftIntegralCohomologyEquiv_characterFirstChernClass_mem_range_snd_of_i
   have hf := lineCurvatureForm_covariantDerivative hJ₀ Complex.finrank_real_complex
     Complex.real_inner_I_mul_left hsq hβ hA
     fun ξ w ↦ χ.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul
-      χ.distribMulActionComplex_smul ξ w
+      χ.distribMulActionComplex_smul_eq_circle_smul ξ w
   rw [PrincipalBundle.characterFirstChernClass_def, lineFirstChernClass_def, complexEulerClass_def]
   open CovariantDerivative.IsHermitianLine in
   refine
     uliftIntegralCohomologyEquiv_eulerClass_mem_range_singularCohomologyMap_snd_of_interior_eq_zero
       hL _ (fun x ↦ ?_) (hf ▸ hι)
-  obtain ⟨b, hb, hb'⟩ := exists_orthonormalBasis_orientation_eq_complex_characterLine (P := P)
+  obtain ⟨b, hb, hb'⟩ := exists_orthonormalBasis_orientation_eq_complex_characterLineBundle (P := P)
     (χ := χ) (by rw [finrank_self]) x
   exact ⟨b, hb, by rw [hb', continuousLinearMap_lsmul]⟩
 

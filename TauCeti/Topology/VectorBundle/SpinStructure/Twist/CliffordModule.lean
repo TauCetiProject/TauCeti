@@ -162,7 +162,7 @@ private theorem twistModelEquiv_smul (g : realCliffordSpinGroupZero n) (ε : C�
         (twistModelEquiv ψ) := by
   rw [twistModelEquiv_apply, twistModelEquiv_apply, TensorProduct.map_tmul,
     DistribSMul.toLinearMap_apply, DistribSMul.toLinearMap_apply]
-  refine Eq.trans ?_ (congrArg _ ((σ).distribMulActionComplex_smul ε 1).symm)
+  rw [(σ).distribMulActionComplex_smul ε 1]
   rw [← smul_eq_mul, ← TensorProduct.smul_tmul]
   -- `(g, ε)` acts as `μ (g, ε) = g ε`.
   change (μ (g, ε) • ψ) ⊗ₜ[ℂ] _ = _
@@ -265,7 +265,7 @@ theorem norm_spinorBundleTwistEquiv_symm_tmul (s : SpinStructure F E n) {x : X}
     ‖(s.spinorBundleTwistEquiv L hQ b ρ hρ x).symm (φ ⊗ₜ[ℂ] e)‖ = ‖φ‖ * ‖e‖ := by
   obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
   let _ := (σ).distribMulActionComplex
-  obtain ⟨l, w, rfl⟩ := AssociatedBundle.exists_mk e
+  obtain ⟨l, w, rfl⟩ := CharacterLineBundle.exists_mk e
   rw [spinorBundleTwistEquiv_symm_tmul]
   -- The spinor bundles and the line of the sign character are associated bundles, whose frames
   -- are isometries.

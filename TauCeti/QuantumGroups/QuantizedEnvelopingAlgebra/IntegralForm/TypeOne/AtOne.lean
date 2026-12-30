@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOne
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOne.Basic
 
 /-!
 # Type-1 modules at `q = 1`

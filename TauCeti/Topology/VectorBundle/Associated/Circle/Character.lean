@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Circle.Action
 public import TauCeti.Topology.VectorBundle.Associated.Circle.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Associated.Extension
 public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.Basic
 import TauCeti.Topology.VectorBundle.Associated.Pullback
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
-import TauCeti.Analysis.Complex.Inner
 
 /-!
 # The first Chern classes of the lines of characters
@@ -37,7 +37,7 @@ which `G` acts by isometries (`ContinuousMonoidHom.isIsometricSMul_distribMulAct
 multiplication by `i` is skew-adjoint: the data of a Hermitian line.
 A principal frame identifies each fibre of `P ×_χ ℂ` with `ℂ`, so the fibre has an orthonormal
 basis `(e, i e)` positive for the orientation underlying the complex structure
-(`TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLine`).
+(`TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLineBundle`).
 
 This file shows that the first Chern class of the line of a character is additive in the
 character:
@@ -97,15 +97,15 @@ changes sign, `f^* c₁(Q ×_ψ ℂ) = -c₁(P ×_χ ℂ)`
 
 * `TauCeti.CharacterLineBundle.coordChange_trivializationAt`: the coordinate changes of `P ×_χ ℂ`
   are multiplication by `χ` of those of `P`.
-* `TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLine`: the
+* `TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLineBundle`: the
   orientation of `P ×_χ ℂ` underlying its complex structure has orthonormal frames `(e, i e)`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_eq_extend`: the line of `χ` is the line of the
   extension of `P` along `χ`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_mul`: `c₁` is additive in the character.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_zpow`: the line of `χ ^ k` has first Chern
   class `k c₁(P ×_χ ℂ)`.
-* `TauCeti.PrincipalBundle.characterFirstChernClass_prod`: the product of finitely many characters
-  has the line of the sum of their classes.
+* `TauCeti.PrincipalBundle.characterFirstChernClass_prod`: the first Chern class of the line of a
+  product of finitely many characters is the sum of the classes of their lines.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_id_zpow`: the line of weight `k` of a principal
   `U(1)`-bundle has `k` times the first Chern class of its line.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_pullback`: the class of the line of a character
@@ -139,49 +139,6 @@ public section
 noncomputable section
 
 open Bundle Module MulOpposite
-
-namespace ContinuousMonoidHom
-
-variable {G : Type*} [Group G] [TopologicalSpace G] (χ : G →ₜ* Circle)
-
-/-- The action of `G` on `ℂ` through a continuous character `χ : G →ₜ* U(1)`, in which `g` acts as
-multiplication by `χ g` (`ContinuousMonoidHom.distribMulActionComplex_smul`). It is explicit data,
-not an instance: `ℂ` has one such action for every character, and the circle already acts on it by
-multiplication. At `G = Circle` instance search still finds that action of Mathlib, even under
-`letI := χ.distribMulActionComplex`, so statements must use
-`ContinuousMonoidHom.distribMulActionComplex_smul` or `TauCeti.CharacterLineBundle`, never `•`
-under a `letI`. See library note [reducible non-instances]. -/
-abbrev distribMulActionComplex : DistribMulAction G ℂ :=
-  DistribMulAction.compHom ℂ (Circle.coeHom.comp (χ : G →* Circle))
-
-/-- In the action of `G` on `ℂ` through `χ`, the element `g` acts as multiplication by `χ g`. The
-action is named in the statement, which therefore says the same for every group `G`. -/
-theorem distribMulActionComplex_smul (g : G) (w : ℂ) :
-    χ.distribMulActionComplex.toSMul.smul g w = χ g * w :=
-  (rfl)
-
--- The next instances are propositions about the action `χ.distribMulActionComplex`, which their
--- types name; they provide no action.
-instance smulCommClass_distribMulActionComplex :
-    letI := χ.distribMulActionComplex; SMulCommClass G ℂ ℂ :=
-  SMul.comp.smulCommClass (Circle.coeHom.comp (χ : G →* Circle))
-
-instance smulCommClass_real_distribMulActionComplex :
-    letI := χ.distribMulActionComplex; SMulCommClass G ℝ ℂ :=
-  SMul.comp.smulCommClass (Circle.coeHom.comp (χ : G →* Circle))
-
-instance continuousSMul_distribMulActionComplex :
-    letI := χ.distribMulActionComplex; ContinuousSMul G ℂ :=
-  MulAction.continuousSMul_compHom (f := Circle.coeHom.comp (χ : G →* Circle))
-    (continuous_subtypeVal.comp (map_continuous χ))
-
-/-- `G` acts on `ℂ` through `χ` by isometries. -/
-instance isIsometricSMul_distribMulActionComplex :
-    letI := χ.distribMulActionComplex; IsIsometricSMul G ℂ :=
-  letI := χ.distribMulActionComplex
-  ⟨fun g ↦ isometry_smul ℂ (χ g)⟩
-
-end ContinuousMonoidHom
 
 namespace TauCeti
 
@@ -261,6 +218,16 @@ theorem mk_op_smul {b : B} (p : P b) (g : G) (w : ℂ) :
   letI := χ.distribMulActionComplex
   AssociatedBundle.mk_smul p g w
 
+/-- Each point `p` of the fibre of `P` identifies `ℂ` with the fibre of `P ×_χ ℂ`. -/
+theorem mk_bijective {b : B} (p : P b) : Function.Bijective (mk χ p) :=
+  letI := χ.distribMulActionComplex
+  AssociatedBundle.mk_bijective p
+
+/-- Every point of `P ×_χ ℂ` is a class `[p, w]`. -/
+theorem exists_mk {b : B} (v : CharacterLineBundle P χ b) : ∃ (p : P b) (w : ℂ), mk χ p w = v :=
+  letI := χ.distribMulActionComplex
+  AssociatedBundle.exists_mk v
+
 variable {χ}
 
 /-- The coordinate changes of `P ×_χ ℂ` are multiplication by `χ` of those of `P`. -/
@@ -299,7 +266,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type*} [TopologicalSpac
 /-- **The complex orientation of the line of a character has the frames `(e, i e)`.** Every fibre of
 `P ×_χ ℂ` has an orthonormal basis `(e, i e)` which is positive for the orientation underlying the
 complex structure. -/
-theorem exists_orthonormalBasis_orientation_eq_complex_characterLine
+theorem exists_orthonormalBasis_orientation_eq_complex_characterLineBundle
     (h : 2 * finrank ℂ ℂ = 2) (x : B) :
     ∃ b : OrthonormalBasis (Fin 2) ℝ (CharacterLineBundle P χ x),
       b.toBasis.orientation = VectorBundleOrientation.reindex (finCongr h)
@@ -362,7 +329,7 @@ theorem characterFirstChernClass_eq_extend (χ : G →ₜ* Circle) :
   let _ := χ.distribMulActionComplex
   exact complexEulerClass_eq_of_fiberwise (finrank_self ℂ) (finrank_self ℂ)
     (Extend.continuous_associatedEquivOfEquivariant (P := P) (χ : G →* Circle) (map_continuous χ)
-      (ContinuousLinearEquiv.refl ℂ ℂ) χ.distribMulActionComplex_smul)
+      (ContinuousLinearEquiv.refl ℂ ℂ) χ.distribMulActionComplex_smul_eq_circle_smul)
 
 /-- **The first Chern class of the line of a character is additive in the character**:
 `c₁(P ×_{χ ψ} ℂ) = c₁(P ×_χ ℂ) + c₁(P ×_ψ ℂ)`. -/
@@ -519,9 +486,10 @@ theorem lineFirstChernClass_pullback (Q : B → Type) [TopologicalSpace (TotalSp
 /-- **The line of a character along a map of principal bundles.** Let `P → B` be a principal
 `G`-bundle, `Q → B'` a principal `H`-bundle, and `φ : P → Q` a continuous map covering
 `f : B → B'` with `φ (p · g) = φ p · θ g`. If characters `χ` of `G` and `ψ` of `H` satisfy
-`ψ (θ g) = χ g`, then `f^* c₁(Q ×_ψ ℂ) = c₁(P ×_χ ℂ)`. The map `θ : G → H` need be neither
-continuous nor a homomorphism: `φ` induces an equivariant map from `P` to the pullback of
-`Q ×_ψ U(1)`. -/
+`ψ (θ g) = χ g`, then `f^* c₁(Q ×_ψ ℂ) = c₁(P ×_χ ℂ)`. Neither continuity of `θ : G → H` nor
+`θ (g g') = θ g · θ g'` is a hypothesis, and the proof uses neither: `φ` induces an equivariant map
+from `P` to the pullback of `Q ×_ψ U(1)`. When `B` is nonempty, the second follows from the
+equivariance of `φ`, because `H` acts freely on the fibres of `Q`. -/
 theorem singularCohomologyMap_characterFirstChernClass_of_equivariant {H : Type} [Group H]
     [TopologicalSpace H] {B' : Type} [TopologicalSpace B'] (Q : B' → Type)
     [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]

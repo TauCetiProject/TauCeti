@@ -19,11 +19,11 @@ every smooth map `g : N → B` from a closed oriented surface,
 
 (`TauCeti.AssociatedBundle.integralTopForm_mpullback_curvaturePairing_eq_characterFirstChernClass`).
 This is `TauCeti.AssociatedBundle.`
-`integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine`, which
+`integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLineBundle`, which
 computes the integral by the Euler class of the line `P ×_χ ℂ` for an orientation by frames
 `(e, i e)`, together with the fact that the orientation underlying the complex structure, whose
 Euler class is `c₁` (`TauCeti.PrincipalBundle.characterFirstChernClass`), is of this kind
-(`TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLine`).
+(`TauCeti.AssociatedBundle.exists_orthonormalBasis_orientation_eq_complex_characterLineBundle`).
 
 ## References
 
@@ -71,7 +71,7 @@ theorem integralTopForm_mpullback_curvaturePairing_eq_characterFirstChernClass
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.ofClass g)
         (PrincipalBundle.characterFirstChernClass P χ)).down) := by
   rw [PrincipalBundle.characterFirstChernClass_def, lineFirstChernClass_def, complexEulerClass_def]
-  exact integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine
-    hβ hA hX oN _ (exists_orthonormalBasis_orientation_eq_complex_characterLine _) g
+  exact integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLineBundle
+    hβ hA hX oN _ (exists_orthonormalBasis_orientation_eq_complex_characterLineBundle _) g
 
 end TauCeti.AssociatedBundle

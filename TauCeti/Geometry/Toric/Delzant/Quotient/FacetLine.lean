@@ -285,7 +285,9 @@ omit [FiniteDimensional ℝ V] hΔ hi in
 private theorem facetCoordinate_op_smul (j : ι)
     (q : MulAction.orbitRel.Quotient (kernelTorus i u) (delzantLevel i u c))
     (p : orbitRelFiber (kernelTorus i u) (delzantLevel i u c) q) (θ : kernelTorus i u) :
-    facetCoordinate c j ⟨q, op θ • p⟩ = facetCharacter i u j θ⁻¹ * facetCoordinate c j ⟨q, p⟩ := by
+    letI := (facetCharacter i u j).distribMulActionComplex
+    facetCoordinate c j ⟨q, op θ • p⟩ = θ⁻¹ • facetCoordinate c j ⟨q, p⟩ := by
+  rw [(facetCharacter i u j).distribMulActionComplex_smul]
   simp only [facetCoordinate, ContinuousMap.coe_mk]
   rw [MapFiber.coe_smul, LeftToRightAction.equiv_symm_op_smul,
     complexEuclideanEquivRealProd_symm_kernelTorus_smul_apply]

@@ -43,8 +43,9 @@ special cases.
 
 ## References
 
-See N. Jacobson, *Basic Algebra II*, 2nd ed., Chapter 15, and P. Gille and T. Szamuely,
-*Central Simple Algebras and Galois Cohomology*, Section 2.2.
+See N. Jacobson, *Basic Algebra II*, 2nd ed., Section 8.8 (the proof of Theorem 8.21 produces the
+separable element outside the centre), and P. Gille and T. Szamuely, *Central Simple Algebras and
+Galois Cohomology*, Section 2.2.
 -/
 
 public section

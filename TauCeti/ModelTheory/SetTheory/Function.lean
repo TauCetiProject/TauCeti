@@ -44,7 +44,9 @@ wherever the relation relates an element to something.
 * `ZFSet.IsFunc.exists_fun`: a function between sets has an underlying function of types.
 * `ZFSet.IsFunc.exists_pair_toZFSet_mem`: the values of a function to a von Neumann ordinal are
   smaller ordinals.
-* `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.exists_isInjFunc_iff_card_le`:
+* `ZFSet.IsInjFunc.card_le`, `ZFSet.IsSurjFunc.card_le`, `ZFSet.isFunc_range_pair`,
+  `ZFSet.isInjFunc_range_pair`, `ZFSet.isSurjFunc_range_pair`,
+  `ZFSet.exists_isInjFunc_iff_card_le`, `ZFSet.exists_isInjFunc_and_isSurjFunc_iff_card_eq`:
   comparison with cardinalities.
 * `ZFSet.finite_coe_iff_exists_isInjFunc`: hence a set is finite exactly when it injects into a
   natural number.
@@ -182,26 +184,50 @@ theorem IsSurjFunc.card_le (hf : IsSurjFunc x y f) : card y ≤ card x := by
   obtain ⟨a, hax, hab⟩ := hf.exists_mem b.prop
   exact ⟨⟨a, hax⟩, Subtype.ext <| hf.isFunc.eq_of_pair_mem (hg ⟨a, hax⟩) hab⟩
 
+/-- The graph of a type-level function `g : x → y` is the graph of a function from `x` to `y`. -/
+theorem isFunc_range_pair (g : x → y) :
+    IsFunc x y (range fun a : x ↦ pair a.val (g a).val) := by
+  refine ⟨fun c hc ↦ ?_, fun a ha ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := mem_range.1 hc
+    exact pair_mem_prod.2 ⟨a.prop, (g a).prop⟩
+  · refine ⟨(g ⟨a, ha⟩).val, mem_range.2 ⟨⟨a, ha⟩, rfl⟩, fun b hb ↦ ?_⟩
+    obtain ⟨a', h⟩ := mem_range.1 hb
+    obtain ⟨rfl, rfl⟩ := pair_injective h
+    rfl
+
+/-- The graph of an injective type-level function `g : x → y` is the graph of an injective
+function from `x` to `y`. -/
+theorem isInjFunc_range_pair {g : x → y} (hg : Function.Injective g) :
+    IsInjFunc x y (range fun a : x ↦ pair a.val (g a).val) := by
+  refine ⟨isFunc_range_pair g, fun a a' b ha ha' ↦ ?_⟩
+  obtain ⟨c, hc⟩ := mem_range.1 ha
+  obtain ⟨c', hc'⟩ := mem_range.1 ha'
+  obtain ⟨rfl, hcb⟩ := pair_injective hc
+  obtain ⟨rfl, hcb'⟩ := pair_injective hc'
+  exact congrArg Subtype.val (hg (Subtype.ext (hcb.trans hcb'.symm)))
+
+/-- The graph of a surjective type-level function `g : x → y` is the graph of a surjective
+function from `x` onto `y`. -/
+theorem isSurjFunc_range_pair {g : x → y} (hg : Function.Surjective g) :
+    IsSurjFunc x y (range fun a : x ↦ pair a.val (g a).val) := by
+  refine ⟨isFunc_range_pair g, fun b hb ↦ ?_⟩
+  obtain ⟨a, ha⟩ := hg ⟨b, hb⟩
+  exact ⟨a.val, mem_range.2 ⟨a, by rw [congrArg Subtype.val ha]⟩⟩
+
 /-- An injection from `x` to `y` exists exactly when `x` has cardinality at most that of `y`. -/
 theorem exists_isInjFunc_iff_card_le : (∃ f, IsInjFunc x y f) ↔ card x ≤ card y := by
   refine ⟨fun ⟨f, hf⟩ ↦ hf.card_le, fun h ↦ ?_⟩
   rw [card_le_card_iff_mk_le, le_def] at h
   obtain ⟨g⟩ := h
-  have hmem {c : ZFSet.{u}} : c ∈ range (fun a : x ↦ pair a (g a)) ↔ ∃ a : x, pair a (g a) = c :=
-    mem_range
-  refine ⟨range fun a : x ↦ pair a (g a), ⟨⟨fun c hc ↦ ?_, fun a ha ↦ ?_⟩, ?_⟩⟩
-  · obtain ⟨a, rfl⟩ := hmem.1 hc
-    exact pair_mem_prod.2 ⟨a.prop, (g a).prop⟩
-  · refine ⟨g ⟨a, ha⟩, hmem.2 ⟨⟨a, ha⟩, rfl⟩, fun b hb ↦ ?_⟩
-    obtain ⟨a', h⟩ := hmem.1 hb
-    obtain ⟨rfl, rfl⟩ := pair_injective h
-    rfl
-  · intro a a' b ha ha'
-    obtain ⟨c, hc⟩ := hmem.1 ha
-    obtain ⟨c', hc'⟩ := hmem.1 ha'
-    obtain ⟨rfl, hcb⟩ := pair_injective hc
-    obtain ⟨rfl, hcb'⟩ := pair_injective hc'
-    exact congrArg Subtype.val (g.injective (Subtype.ext (hcb.trans hcb'.symm)))
+  exact ⟨_, isInjFunc_range_pair g.injective⟩
+
+/-- A bijection from `x` onto `y` exists exactly when `x` and `y` have the same cardinality. -/
+theorem exists_isInjFunc_and_isSurjFunc_iff_card_eq :
+    (∃ f, IsInjFunc x y f ∧ IsSurjFunc x y f) ↔ card x = card y := by
+  refine ⟨fun ⟨_, hfi, hfs⟩ ↦ le_antisymm hfi.card_le hfs.card_le, fun h ↦ ?_⟩
+  have hmk : #x = #y := by rw [cardinalMk_coe_sort, cardinalMk_coe_sort, h]
+  obtain ⟨e⟩ := Cardinal.eq.1 hmk
+  exact ⟨_, isInjFunc_range_pair e.injective, isSurjFunc_range_pair e.surjective⟩
 
 /-- A set is finite exactly when it injects into a natural number, written as a von Neumann
 ordinal. -/

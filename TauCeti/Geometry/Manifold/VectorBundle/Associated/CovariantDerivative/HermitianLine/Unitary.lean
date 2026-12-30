@@ -22,11 +22,11 @@ on the fundamental class.
 This file proves that a principal `U(n)`-bundle carrying a flat connection has determinant line of
 degree zero on every closed oriented surface mapped into the base
 (`evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_unitary`, in the namespace
-`TauCeti.AssociatedBundle`). So over a closed oriented surface, a principal `U(n)`-bundle of
-nonzero degree carries no flat connection. This is the flat case of the rank-one Chern–Weil
-formula for the line of a character
-(`integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLine`, in the
-same namespace). For the determinant, the real weight `ξ ↦ Im (ι_* (d det ξ))` whose central
+`TauCeti.AssociatedBundle`). So over a closed oriented surface, a principal `U(n)`-bundle of nonzero
+degree carries no flat connection. This is the flat case of the rank-one Chern–Weil formula for the
+line of a character
+(`integralTopForm_mpullback_curvaturePairing_eq_neg_two_pi_mul_eulerClass_characterLineBundle`, in
+the same namespace). For the determinant, the real weight `ξ ↦ Im (ι_* (d det ξ))` whose central
 curvature form enters that formula is the trace read as a real number: on the skew-Hermitian
 matrices it is `X ↦ Im (trace X)`
 (`Matrix.UnitaryGroup.groupLieAlgebraWeight_ofClass_detCircleSmoothHom`).
@@ -102,7 +102,8 @@ theorem evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_unitar
   haveI : FiniteDimensional ℝ
       (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (Matrix.unitaryGroup n ℂ)) :=
     Unitary.finiteDimensional_model
-  evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_characterLine hβ hA hflat hX
+  evalFundamentalClass_eulerClass_eq_zero_of_gaugeCurvature_eq_zero_characterLineBundle
+    hβ hA hflat hX
     oN o hJo g
 
 end TauCeti.AssociatedBundle

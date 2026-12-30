@@ -36,6 +36,7 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.eq_zero_or_eq_one`: every element of `ZMod 2` is `0` or `1`.
 * `ZMod.ne_zero_iff_eq_one`: a residue in `ZMod 2` is nonzero if and only if it equals `1`.
 * `ZMod.add_one_eq_iff_ne`: two residues in `ZMod 2` differ if and only if `a + 1 = b`.
+* `ZMod.eq_iff_eq_zero_iff`: two residues in `ZMod 2` are equal if both or neither are `0`.
 * `ZMod.val_eq_ite_mod_two`: `a.val = if a ≠ 0 then 1 else 0` for `a : ZMod 2`.
 * `ZMod.sum_univ_two`: a sum over `ZMod 2` is the sum of the values at `0` and at `1`.
 * `ZMod.isUnit_two_iff`: `2` is a unit modulo `n` exactly when `n` is odd.
@@ -86,6 +87,12 @@ theorem ne_zero_iff_eq_one {a : ZMod 2} : a ≠ 0 ↔ a = 1 := by
 
 /-- Two residues modulo two differ if and only if the second is the first plus `1`. -/
 theorem add_one_eq_iff_ne {a b : ZMod 2} : a + 1 = b ↔ a ≠ b := by
+  revert a b
+  decide
+
+/-- Two residues modulo two are equal if and only if both or neither are `0`. This is
+`Fin.eq_iff_eq_zero_iff` for `ZMod 2`, which is `Fin 2` only after unfolding. -/
+theorem eq_iff_eq_zero_iff {a b : ZMod 2} : a = b ↔ (a = 0 ↔ b = 0) := by
   revert a b
   decide
 

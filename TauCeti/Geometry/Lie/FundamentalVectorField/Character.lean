@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Circle.Action
 public import TauCeti.Geometry.Lie.AutomaticSmoothness
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
-public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
 
 /-!
 # The infinitesimal action on the line of a character
@@ -196,6 +196,6 @@ theorem groupLieAlgebraWeight_adjointContinuousLinearMap [FiniteDimensional ℝ 
     (V := ℂ) (J₀ := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
     (fun g w ↦ (smul_comm g Complex.I w).symm) (fun w ↦ by simp [← mul_assoc])
     (fun ξ w ↦ χ.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul
-      χ.distribMulActionComplex_smul ξ w) g ξ
+      χ.distribMulActionComplex_smul_eq_circle_smul ξ w) g ξ
 
 end ContinuousMonoidHom
