@@ -26,7 +26,8 @@ For a convex function, apply this to `ConvexOn.quasiconvexOn`.
 
 On the nonnegative half of a symmetric domain in a linearly ordered field, an even quasiconvex
 function is nondecreasing (`QuasiconvexOn.monotoneOn_of_even`) and an even quasiconcave function is
-nonincreasing (`QuasiconcaveOn.antitoneOn_of_even`).
+nonincreasing (`QuasiconcaveOn.antitoneOn_of_even`). For the domain `(-w, w)` the latter is stated
+on `[0, w)` (`QuasiconcaveOn.antitoneOn_Ico_of_even`).
 
 For a codirected target, quasiconcavity forces the domain to be convex, so it fails on every
 finite set with at least two points (`Set.Nontrivial.not_quasiconcaveOn_of_finite`). The feasible
@@ -65,6 +66,15 @@ theorem QuasiconcaveOn.antitoneOn_of_even {𝕜 β : Type*} [Field 𝕜] [Linear
     [IsStrictOrderedRing 𝕜] [Preorder β] {s : Set 𝕜} {f : 𝕜 → β} (hf : QuasiconcaveOn 𝕜 s f)
     (hs : ∀ x ∈ s, -x ∈ s) (heven : ∀ x ∈ s, f (-x) = f x) : AntitoneOn f (s ∩ Set.Ici 0) :=
   QuasiconvexOn.monotoneOn_of_even (β := βᵒᵈ) hf hs heven
+
+/-- An even function quasiconcave on an interval `(-w, w)` of a linearly ordered field is
+nonincreasing on `[0, w)`. -/
+theorem QuasiconcaveOn.antitoneOn_Ico_of_even {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [Preorder β] {w : 𝕜} {f : 𝕜 → β}
+    (hf : QuasiconcaveOn 𝕜 (Set.Ioo (-w) w) f) (heven : ∀ x ∈ Set.Ioo (-w) w, f (-x) = f x) :
+    AntitoneOn f (Set.Ico 0 w) :=
+  (hf.antitoneOn_of_even (fun _ hx ↦ ⟨neg_lt_neg hx.2, neg_lt.1 hx.1⟩) heven).mono fun _ hx ↦
+    ⟨⟨(neg_lt_zero.2 (hx.1.trans_lt hx.2)).trans_le hx.1, hx.2⟩, hx.1⟩
 
 /-- **The maximum principle for quasiconvex functions.** On the closure of a bounded subset of a
 nontrivial real normed space, a quasiconvex function is at most any bound of its values on the

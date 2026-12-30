@@ -384,7 +384,7 @@ theorem variance_id_map_cast_binomial (n : ℕ) (p : unitInterval) :
   have hber : HasLaw (Nat.cast : ℕ → ℝ) Ber((1 : ℝ), 0, p) Ber((1 : ℕ), 0, p) :=
     ⟨Measurable.of_discrete.aemeasurable, by simp [map_bernoulliMeasure]⟩
   have hmem : MemLp (Nat.cast : ℕ → ℝ) 2 Ber((1 : ℕ), 0, p) :=
-    (memLp_two_iff_integrable_sq (by fun_prop)).2 (integrable_bernoulliMeasure _ _ _ _)
+    hber.memLp_comp_bernoulliMeasure id 2
   rw [← hsumCast.variance_eq, variance_sum_pi (fun _ ↦ hmem)]
   simp [variance_of_hasLaw_bernoulliMeasure hber, mul_comm]
 

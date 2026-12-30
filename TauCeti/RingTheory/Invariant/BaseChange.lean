@@ -7,10 +7,16 @@ module
 
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.Ideal.Pointwise
 public import Mathlib.RingTheory.Invariant.Defs
+public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.TensorProduct.BaseChange
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RepresentationTheory.BaseChange
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.RingTheory.Invariant.Trace
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -20,18 +26,34 @@ import TauCeti.SetTheory.Cardinal.Finite
 Let a finitely generated group act by algebra automorphisms on `B/R`. If every fixed element
 comes from `R`, then after flat base change to `S` every fixed element of `S ⊗[R] B` comes
 from `S`. This gives the fixed-ring condition for base change of Galois groups.
+The same holds for every model `C` of the base change of `B` with an action of the group by
+`S`-algebra automorphisms which extends that on `B` (`TauCeti.Algebra.IsInvariant.of_isPushout`).
 
 For a group whose order is invertible in `S`, no flatness is needed: a fixed element of `S ⊗[R] B`
 is a trace, and traces come from `S`. If moreover `R` is a subring of `B`, then `S` is a subring
 of `S ⊗[R] B`.
 
+The order of the group can be replaced by any trace, if `B` is commutative and faithfully flat over
+`R`: it suffices that some trace `r = ∑ g, g • b` in `R` becomes a nonzerodivisor `t` in `S`.
+Indeed, if `x` is fixed, then `t x` is the trace of `(1 ⊗ b) x`, so it is an element `c` of `S`.
+Since `S ⊗[R] B` is faithfully flat over `S`, the element `c` is a multiple of `t` already in `S`,
+and `t` can be cancelled. Such traces exist away from the fixed points: by the independence of
+characters, a prime ideal of `B` with trivial inertia group does not contain all traces
+(`Ideal.exists_sum_smul_notMem_of_inertia_eq_bot`).
+
 ## Main results
 
 * `TauCeti.Algebra.IsInvariant.baseChange`: invariants commute with flat base change.
+* `TauCeti.Algebra.IsInvariant.of_isPushout`: the same for any model of the base change.
 * `TauCeti.Algebra.IsInvariant.baseChange_of_isUnit_card`: invariants commute with base change to a
   ring in which the order of the group is invertible.
 * `TauCeti.Algebra.IsInvariant.faithfulSMul_baseChange_of_isUnit_card`: in the latter case the base
   change of the inclusion of the ring of invariants is injective.
+* `TauCeti.Algebra.IsInvariant.baseChange_of_sum_smul_eq`: invariants commute with base change to a
+  ring in which some trace is a nonzerodivisor, if `B` is faithfully flat over `R`.
+* `TauCeti.Algebra.IsInvariant.baseChange_of_forall_mem_inertia_smul_eq`: if `B` is flat over `R`,
+  invariants commute with base change to a ring in which `r : R` is a nonzerodivisor, provided that
+  the inertia groups of the primes of `B` not containing `r` act trivially on `B`.
 
 ## Implementation notes
 
@@ -75,6 +97,29 @@ theorem TauCeti.Algebra.IsInvariant.baseChange [SMulCommClass G R B] [Module.Fla
   rw [← Subalgebra.baseChange_bot (R := R), ← Subalgebra.mem_toSubmodule,
     Subalgebra.toSubmodule_baseChange]
   simpa only [Submodule.baseChange, LinearMap.mem_range, LinearMap.baseChange_eq_lTensor] using h
+
+/-- **Invariants of a flat base change.** Let `C` be the base change of the `R`-algebra `B` along a
+flat map `R → S`, with an action of a finitely generated group `G` by `S`-algebra automorphisms
+which extends that on `B`. If every fixed element of `B` comes from `R`, then every fixed element of
+`C` comes from `S`. -/
+theorem TauCeti.Algebra.IsInvariant.of_isPushout (R B : Type*) {G S C : Type*} [Group G]
+    [Monoid.FG G] [CommRing R] [CommRing B] [CommRing S] [CommRing C] [Algebra R B] [Algebra R S]
+    [Algebra S C] [Algebra B C] [Algebra R C] [IsScalarTower R S C] [IsScalarTower R B C]
+    [Algebra.IsPushout R S B C] [Module.Flat R S] [MulSemiringAction G B] [SMulCommClass G R B]
+    [MulSemiringAction G C] [SMulCommClass G S C] [Algebra.IsInvariant R B G]
+    (h : ∀ (g : G) (b : B), algebraMap B C (g • b) = g • algebraMap B C b) :
+    Algebra.IsInvariant S C G := by
+  let e := Algebra.IsPushout.equiv R S B C
+  have he (g : G) (z : S ⊗[R] B) : e (g • z) = g • e z := by
+    induction z with
+    | add x y hx hy => simp [hx, hy]
+    | tmul s b =>
+      simp [e, Algebra.IsPushout.equiv_tmul, smul_mul', h, smul_algebraMap]
+  have := TauCeti.Algebra.IsInvariant.baseChange G R B S
+  refine ⟨fun c hc ↦ ?_⟩
+  obtain ⟨s, hs⟩ := Algebra.IsInvariant.isInvariant (A := S) (G := G) (e.symm c) fun g ↦
+    e.injective (by rw [he, e.apply_symm_apply, hc])
+  exact ⟨s, by rw [← e.commutes, hs, e.apply_symm_apply]⟩
 
 end Flat
 
@@ -127,3 +172,86 @@ theorem TauCeti.Algebra.IsInvariant.faithfulSMul_baseChange_of_isUnit_card [Ring
   exact fun a b hab ↦ hG.mul_left_cancel (by rw [← h, ← h, hab])
 
 end Card
+
+section Trace
+
+variable {G R B : Type*} [Group G] [CommRing R] [CommRing B] [Algebra R B] [MulSemiringAction G B]
+
+namespace TauCeti.Algebra.IsInvariant
+
+variable [SMulCommClass G R B] [Algebra.IsInvariant R B G]
+
+variable (S : Type*) [CommRing S] [Algebra R S]
+
+/-- **Invariants and base change, through a trace.** Let a finite group `G` act on `B` with ring of
+invariants `R`, and let `B` be faithfully flat over `R`. If the image in `S` of some trace
+`r = ∑ g, g • b` is a nonzerodivisor, then every fixed element of `S ⊗[R] B` comes from `S`. -/
+theorem baseChange_of_sum_smul_eq [Fintype G] [Module.FaithfullyFlat R B] {r : R} {b : B}
+    (hb : ∑ g : G, g • b = algebraMap R B r) (hr : algebraMap R S r ∈ nonZeroDivisors S) :
+    Algebra.IsInvariant S (S ⊗[R] B) G := by
+  let t := MulSemiringAction.traceCoord (R := R) G b
+  -- the trace of `(1 ⊗ b) * z` comes from `S`
+  have ht (z : S ⊗[R] B) : algebraMap S (S ⊗[R] B) (TensorProduct.rid R S (t.lTensor S z)) =
+      ∑ g : G, g • ((1 ⊗ₜ b) * z) := by
+    induction z with
+    | add x y hx hy => simp only [map_add, hx, hy, mul_add, smul_add, Finset.sum_add_distrib]
+    | tmul s c =>
+      simp only [LinearMap.lTensor_tmul, TensorProduct.rid_tmul,
+        Algebra.TensorProduct.tmul_mul_tmul, one_mul,
+        Algebra.TensorProduct.rightMulSemiringAction_smul_tmul, ← tmul_sum, t,
+        ← MulSemiringAction.algebraMap_traceCoord (R := R),
+        Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
+        Algebra.algebraMap_eq_smul_one (R := R) (A := B), smul_tmul]
+  refine ⟨fun x hx ↦ ?_⟩
+  have hx' : algebraMap S (S ⊗[R] B) (TensorProduct.rid R S (t.lTensor S x)) =
+      algebraMap S (S ⊗[R] B) (algebraMap R S r) * x := by
+    rw [ht, ← IsScalarTower.algebraMap_apply, Algebra.TensorProduct.algebraMap_apply', ← hb,
+      tmul_sum, Finset.sum_mul]
+    simp [smul_mul', hx]
+  obtain ⟨c, hc⟩ : algebraMap R S r ∣ TensorProduct.rid R S (t.lTensor S x) := by
+    rw [← Ideal.mem_span_singleton,
+      ← Ideal.comap_map_eq_self_of_faithfullyFlat (B := S ⊗[R] B) (Ideal.span _), Ideal.mem_comap,
+      Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton]
+    exact ⟨x, hx'⟩
+  rw [hc, map_mul] at hx'
+  exact ⟨c, (mul_cancel_left_mem_nonZeroDivisors
+    (Module.Flat.algebraMap_mem_nonZeroDivisors hr)).mp hx'⟩
+
+/-- **Invariants and base change, away from the points with inertia.** Let a finite group `G` act on
+`B` with ring of invariants `R ⊆ B`, and let `B` be flat over `R`. Let `r : R` be such that the
+inertia group of every prime ideal of `B` not containing `r` acts trivially on `B`. If the image of
+`r` in `S` is a nonzerodivisor, then every fixed element of `S ⊗[R] B` comes from `S`. The action
+need not be faithful, and nothing is assumed about the order of `G`. -/
+theorem baseChange_of_forall_mem_inertia_smul_eq [Finite G] [Module.Flat R B] [FaithfulSMul R B]
+    {r : R} (h : ∀ (Q : Ideal B) [Q.IsPrime], algebraMap R B r ∉ Q →
+      ∀ g ∈ Q.inertia G, ∀ b : B, g • b = b)
+    (hr : algebraMap R S r ∈ nonZeroDivisors S) : Algebra.IsInvariant S (S ⊗[R] B) G := by
+  have := Algebra.IsInvariant.isIntegral R B G
+  have := Module.FaithfullyFlat.of_comap_surjective (Algebra.IsIntegral.comap_surjective R B)
+  -- replace `G` by its image `G'` in the automorphism group of `B`, which acts faithfully
+  let π := (MulSemiringAction.toRingAut G B).rangeRestrict
+  let G' := (MulSemiringAction.toRingAut G B).range
+  have hπ : Function.Surjective π := MonoidHom.rangeRestrict_surjective _
+  -- the action of `G'` is evaluation, so this holds by definition of `toRingAut`
+  have hsmul (g : G) (b : B) : π g • b = g • b := rfl
+  have : Finite G' := .of_surjective _ hπ
+  let := Fintype.ofFinite G'
+  have : SMulCommClass G' R B := ⟨hπ.forall.mpr fun g s b ↦ by simp only [hsmul, smul_comm]⟩
+  have : Algebra.IsInvariant R B G' :=
+    ⟨fun b hb ↦ Algebra.IsInvariant.isInvariant (G := G) b fun g ↦
+      (hsmul g b).symm.trans (hb (π g))⟩
+  obtain ⟨n, b, hb⟩ := exists_sum_smul_eq_algebraMap_pow (G := G') (r := r) fun Q _ hQ ↦
+    (Subgroup.eq_bot_iff_forall _).mpr <| hπ.forall.mpr fun g hg ↦
+      Subtype.ext <| RingEquiv.ext fun b ↦ (hsmul g b).trans <|
+        h Q hQ g (by simpa only [Ideal.mem_inertia, hsmul] using hg) b
+  have := baseChange_of_sum_smul_eq (G := G') S hb (by rw [map_pow]; exact pow_mem hr n)
+  have hsmul' (g : G) (x : S ⊗[R] B) : π g • x = g • x := by
+    induction x with
+    | add x y hx hy => simp only [smul_add, hx, hy]
+    | tmul s b => simp only [Algebra.TensorProduct.rightMulSemiringAction_smul_tmul, hsmul]
+  exact ⟨fun x hx ↦ Algebra.IsInvariant.isInvariant (G := G') x <|
+    hπ.forall.mpr fun g ↦ (hsmul' g x).trans (hx g)⟩
+
+end TauCeti.Algebra.IsInvariant
+
+end Trace

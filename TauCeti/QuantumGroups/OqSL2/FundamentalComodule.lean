@@ -79,6 +79,71 @@ theorem pairedAction_fundamentalComodule {q : ℂ}
   simpa only [Matrix.col_apply, Pi.basisFun_repr] using
     (Pi.basisFun ℂ (Fin 2)).sum_repr ((fundamentalRep q hq β x).col j)
 
+section BasisVectors
+
+variable {q : ℂ} (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) [Fact (q ≠ 0)]
+attribute [local instance] OqSL2.fundamentalComodule
+
+/-- The paired fundamental action satisfies `E e₀ = 0`. -/
+@[simp, simp↓]
+theorem pairedAction_e_single_zero :
+    pairedAction hq β (e q) (Pi.single 0 1 : Fin 2 → ℂ) = 0 := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_e_mulVec_single_zero]
+
+/-- The paired fundamental action satisfies `E e₁ = β e₀`. -/
+@[simp, simp↓]
+theorem pairedAction_e_single_one :
+    pairedAction hq β (e q) (Pi.single 1 1 : Fin 2 → ℂ) =
+      (β : ℂ) • (Pi.single 0 1 : Fin 2 → ℂ) := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_e_mulVec_single_one]
+
+/-- The paired fundamental action satisfies `F e₀ = β⁻¹ e₁`. -/
+@[simp, simp↓]
+theorem pairedAction_f_single_zero :
+    pairedAction hq β (f q) (Pi.single 0 1 : Fin 2 → ℂ) =
+      ((β⁻¹ : ℂˣ) : ℂ) • (Pi.single 1 1 : Fin 2 → ℂ) := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_f_mulVec_single_zero]
+
+/-- The paired fundamental action satisfies `F e₁ = 0`. -/
+@[simp, simp↓]
+theorem pairedAction_f_single_one :
+    pairedAction hq β (f q) (Pi.single 1 1 : Fin 2 → ℂ) = 0 := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_f_mulVec_single_one]
+
+/-- The paired fundamental action satisfies `K e₀ = q e₀`. -/
+@[simp, simp↓]
+theorem pairedAction_k_single_zero :
+    pairedAction hq β (k q) (Pi.single 0 1 : Fin 2 → ℂ) = q • (Pi.single 0 1 : Fin 2 → ℂ) := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_k_mulVec_single_zero]
+
+/-- The paired fundamental action satisfies `K e₁ = q⁻¹ e₁`. -/
+@[simp, simp↓]
+theorem pairedAction_k_single_one :
+    pairedAction hq β (k q) (Pi.single 1 1 : Fin 2 → ℂ) = q⁻¹ • (Pi.single 1 1 : Fin 2 → ℂ) := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_k_mulVec_single_one]
+
+/-- The paired fundamental action satisfies `K⁻¹ e₀ = q⁻¹ e₀`. -/
+@[simp, simp↓]
+theorem pairedAction_kInv_single_zero :
+    pairedAction hq β (kInv q) (Pi.single 0 1 : Fin 2 → ℂ) = q⁻¹ • (Pi.single 0 1 : Fin 2 → ℂ) := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_kInv_mulVec_single_zero]
+
+/-- The paired fundamental action satisfies `K⁻¹ e₁ = q e₁`. -/
+@[simp, simp↓]
+theorem pairedAction_kInv_single_one :
+    pairedAction hq β (kInv q) (Pi.single 1 1 : Fin 2 → ℂ) = q • (Pi.single 1 1 : Fin 2 → ℂ) := by
+  rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
+    fundamentalRep_kInv_mulVec_single_one]
+
+end BasisVectors
+
 /-- For positive real `q`, normalized coordinates intertwine the positive fundamental ladder
 action with the paired action on the fundamental comodule. -/
 theorem pairedAction_fundamentalComodule_normalizedBasis_equivFun {q : ℝ} (hq : 0 < q)

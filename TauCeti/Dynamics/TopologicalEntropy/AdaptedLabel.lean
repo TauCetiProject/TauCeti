@@ -20,18 +20,20 @@ finitely many points `x i` and a measurable label `ℓ` with values in their ind
 fiber `ℓ ⁻¹' {i}` contains the Bowen ball `B_n(x i, r)` and lies in the Bowen ball `B_n(x i, 2 r)`
 (`TauCeti.exists_measurable_label_ball_dynEntourage`). The points form a maximal
 `(n, r)`-separated set: their Bowen balls of radius `r` are pairwise disjoint, and maximality makes
-the Bowen balls of radius `2 r` cover the space.
+the Bowen balls of radius `2 r` cover the space. Two points with the same label stay `4 r`-close for
+`n` steps (`TauCeti.dist_iterate_lt_of_label_eq`).
+
+Suppose that orbit segments staying `δ`-close are very close away from their ends, as they are for
+an expansive homeomorphism with constant `δ`. Then unions of fibers of a label whose fibers stay
+`δ`-close approximate sets in the middle of the orbit segment: for `K` compact and `U ⊇ K` open some
+union of fibers lies between `T^[m] ⁻¹' K` and `T^[m] ⁻¹' U`
+(`TauCeti.exists_forall_exists_finset_preimage_subset`).
 
 Such a partition is the adapted partition of Climenhaga and Thompson. Its atoms are squeezed
 between two Bowen balls, so masses of atoms are controlled by the Gibbs property while the atoms
 are small in the dynamical distance `d_n`. This is the partition used to show that the
 equilibrium states of an expansive homeomorphism are absolutely continuous with respect to a Gibbs
 measure.
-
-Points with the same label stay `4 r`-close for `n` steps (`TauCeti.dist_iterate_lt_of_label_eq`).
-So, if points that stay close along an orbit segment are very close in the middle of it, the atoms
-that meet `T^[m] ⁻¹' K`, for `K` compact, lie in `T^[m] ⁻¹' U` for a given open `U ⊇ K`
-(`TauCeti.exists_iterate_mem_of_label_eq`).
 
 ## References
 
@@ -108,21 +110,25 @@ theorem dist_iterate_lt_of_label_eq {ι : Type*} {r : ℝ} {n : ℕ} {x : ι →
   rw [hyz] at hy
   linarith [dist_triangle_left (T^[k] y) (T^[k] z) (T^[k] (x (ℓ z)))]
 
-/-- **Unions of fibers inside an open set.** Let `T` be a map for which points that stay `δ`-close
-along an orbit segment are close in the middle of the segment (`hw`). For a compact set `K` inside
-an open set `U` and `4 r ≤ δ`, there is `m` such that for every label `ℓ` whose fibers lie in Bowen
-balls `B_(2m+1)(x i, 2 r)`, a point sharing its label with a point of `T^[m] ⁻¹' K` lies in
-`T^[m] ⁻¹' U`. -/
-theorem exists_iterate_mem_of_label_eq {δ : ℝ}
-    (hw : ∀ ε > 0, ∃ m : ℕ, ∀ x y, (∀ i < 2 * m + 1, dist (T^[i] x) (T^[i] y) ≤ δ) →
-      dist (T^[m] x) (T^[m] y) < ε)
-    {K U : Set X} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) {r : ℝ} (hrδ : 4 * r ≤ δ) :
-    ∃ m : ℕ, ∀ {ι : Type*} {x : ι → X} {ℓ : X → ι},
-      (∀ y, y ∈ (dynEntourage T {p | dist p.1 p.2 < 2 * r} (2 * m + 1)).ball (x (ℓ y))) →
-        ∀ y z, ℓ y = ℓ z → T^[m] z ∈ K → T^[m] y ∈ U := by
+/-- **Unions of fibers between a compact and an open set.** Suppose that orbit segments that stay
+`δ`-close are very close away from their ends. Let `K` be a compact set inside an open set `U`. For
+all large `m` and all `n > 2 m`, every label with finitely many values whose fibers stay `δ`-close
+for `n` steps has a union of fibers between `T^[m] ⁻¹' K` and `T^[m] ⁻¹' U`. -/
+theorem exists_forall_exists_finset_preimage_subset {δ : ℝ}
+    (hwin : ∀ η > 0, ∃ m : ℕ, ∀ (N : ℕ) (x y : X), (∀ i < N, dist (T^[i] x) (T^[i] y) ≤ δ) →
+      ∀ i, m ≤ i → i + m < N → dist (T^[i] x) (T^[i] y) < η)
+    {K U : Set X} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
+    ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ n > 2 * m, ∀ {ι : Type*} [Finite ι] (ℓ : X → ι),
+      (∀ y z, ℓ y = ℓ z → ∀ i < n, dist (T^[i] y) (T^[i] z) ≤ δ) →
+        ∃ J : Finset ι, T^[m] ⁻¹' K ⊆ ℓ ⁻¹' J ∧ ℓ ⁻¹' J ⊆ T^[m] ⁻¹' U := by
   obtain ⟨ρ, hρ, hρU⟩ := hK.exists_thickening_subset_open hU hKU
-  obtain ⟨m, hm⟩ := hw ρ hρ
-  exact ⟨m, fun hmem y z hyz hz ↦ hρU (Metric.mem_thickening_iff.2
-    ⟨_, hz, hm _ _ fun _ hi ↦ (dist_iterate_lt_of_label_eq hmem hyz hi).le.trans hrδ⟩)⟩
+  obtain ⟨m₀, hm₀⟩ := hwin ρ hρ
+  refine ⟨m₀, fun m hm n hn ι _ ℓ hℓ ↦ ?_⟩
+  -- Take the fibers that meet `T^[m] ⁻¹' K`.
+  refine ⟨(toFinite (ℓ '' (T^[m] ⁻¹' K))).toFinset, ?_⟩
+  rw [Finite.coe_toFinset]
+  refine ⟨subset_preimage_image _ _, fun y hy ↦ ?_⟩
+  obtain ⟨z, hz, hzy⟩ := hy
+  exact hρU (Metric.mem_thickening_iff.2 ⟨_, hz, hm₀ n y z (hℓ y z hzy.symm) m hm (by omega)⟩)
 
 end TauCeti

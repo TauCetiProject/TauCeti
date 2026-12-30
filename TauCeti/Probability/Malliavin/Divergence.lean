@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.L2Space.ToL2
-public import TauCeti.Probability.Malliavin.Derivative
+public import TauCeti.Probability.Malliavin.Derivative.Basic
 import Mathlib.Analysis.InnerProductSpace.LinearPMap
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Integral.Basic

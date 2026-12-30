@@ -51,8 +51,8 @@ state (`TauCeti.IsGibbsMeasure.isEquilibriumState_iff_eq`,
 The statements for positively expansive maps, such as one-sided subshifts, are in the namespace
 `TauCeti.IsPositivelyExpansive`, for example
 `TauCeti.IsPositivelyExpansive.isEquilibriumState_iff_eq`. The two cases share the proof: it uses
-expansiveness only through finiteness of the topological entropy, the closeness of points in the
-middle of an orbit segment along which they stay `δ`-close, and the entropy bound for labels that
+expansiveness only through finiteness of the topological entropy, the closeness of points
+away from the ends of an orbit segment along which they stay `δ`-close, and the entropy bound for labels that
 are small for `n` steps.
 
 ## References
@@ -132,13 +132,13 @@ private theorem natCast_mul_measureEntropy_add_integral_le {T : X → X} (φ : C
   linarith [hHr, hS, hcount]
 
 /-- **Bowen's inequality for singular measures**, from the consequences of expansiveness that the
-proof uses: finite topological entropy (`hfin`), closeness in the middle of orbit segments (`hw`)
+proof uses: finite topological entropy (`hfin`), closeness away from the ends of orbit segments (`hw`)
 and the entropy bound for labels that are small for `n` steps (`hent`). -/
 private theorem measureEntropy_add_integral_lt_of_mutuallySingular_aux {T : X → X} {φ : C(X, ℝ)}
     {μ ν : Measure X} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : IsGibbsMeasure T φ μ)
     {δ : ℝ} (hδ : 0 < δ) (hT : Continuous T) (hfin : coverEntropy T univ < ⊤)
-    (hw : ∀ ε > 0, ∃ m : ℕ, ∀ x y, (∀ i < 2 * m + 1, dist (T^[i] x) (T^[i] y) ≤ δ) →
-      dist (T^[m] x) (T^[m] y) < ε)
+    (hw : ∀ ε > 0, ∃ m : ℕ, ∀ (n : ℕ) (x y : X), (∀ i < n, dist (T^[i] x) (T^[i] y) ≤ δ) →
+      ∀ i, m ≤ i → i + m < n → dist (T^[i] x) (T^[i] y) < ε)
     (hent : ∀ (n N : ℕ) (ℓ : X → Fin N), Measurable ℓ →
       (∀ y z, ℓ y = ℓ z → ∀ k < n, dist (T^[k] y) (T^[k] z) ≤ δ) →
       n * measureEntropy ν T ≤ countablePartitionEntropy ν ℓ)
@@ -160,20 +160,17 @@ private theorem measureEntropy_add_integral_lt_of_mutuallySingular_aux {T : X �
   -- A compact `K` with `ν(K) > 1/2` inside an open `U` with `μ(U) < exp (-2 (L + 1))`.
   obtain ⟨K, U, hKc, hUo, hKU, hνK, hμU⟩ := hνμ.exists_isCompact_subset_isOpen
     (ε₁ := 2⁻¹) (by norm_num) (ENNReal.ofReal_pos.2 (exp_pos (-(2 * (L + 1))))).ne'
-  obtain ⟨m, hm⟩ := exists_iterate_mem_of_label_eq hw hKc hUo hKU hrδ
+  obtain ⟨m, hm⟩ := exists_forall_exists_finset_preimage_subset hw hKc hUo hKU
   have hνKm : 2⁻¹ ≤ ν.real (T^[m] ⁻¹' K) := by
     rw [measure_univ, ← ENNReal.inv_two_add_inv_two, ENNReal.add_lt_add_iff_right (by simp)]
       at hνK
     rw [(hνT.iterate m).measureReal_preimage hKc.measurableSet.nullMeasurableSet]
     simpa [measureReal_def] using ENNReal.toReal_mono (measure_ne_top ν K) hνK.le
-  -- The union `C` of the fibers meeting `T^[m] ⁻¹' K` of an adapted label of length `2 m + 1`.
+  -- A union `C` of fibers of an adapted label of length `2 m + 1`, between `T^[m] ⁻¹' K` and
+  -- `T^[m] ⁻¹' U`.
   obtain ⟨N, x, ℓ, hℓ, hsub, hmem⟩ := exists_measurable_label_ball_dynEntourage hT hr (2 * m + 1)
-  classical
-  set J : Finset (Fin N) := Finset.univ.filter fun i ↦ ∃ z, T^[m] z ∈ K ∧ ℓ z = i
-  have hKC : T^[m] ⁻¹' K ⊆ ℓ ⁻¹' J := fun z hz ↦ by simpa [J] using ⟨z, hz, rfl⟩
-  have hCU : ℓ ⁻¹' J ⊆ T^[m] ⁻¹' U := fun y hy ↦ by
-    obtain ⟨z, hz, hzy⟩ := (Finset.mem_filter.1 (Finset.mem_coe.1 (mem_preimage.1 hy))).2
-    exact hm hmem y z hzy.symm hz
+  obtain ⟨J, hKC, hCU⟩ := hm m le_rfl (2 * m + 1) (by omega) ℓ fun y z hyz i hi ↦
+    (dist_iterate_lt_of_label_eq hmem hyz hi).le.trans hrδ
   have hνC : 2⁻¹ ≤ ν.real (ℓ ⁻¹' J) := hνKm.trans (measureReal_mono hKC)
   have hμC : μ.real (ℓ ⁻¹' J) ≤ exp (-(2 * (L + 1))) := by
     refine (measureReal_mono hCU).trans ?_
@@ -212,15 +209,14 @@ theorem IsGibbsMeasure.measureEntropy_add_integral_lt_topologicalPressure_of_mut
   have he : e.toEquiv = T := rfl
   have hcoe : ⇑e = ⇑T := by rw [← MeasurableEquiv.coe_toEquiv, he]
   refine measureEntropy_add_integral_lt_of_mutuallySingular_aux hμ hδ hT
-    (h.coverEntropy_lt_top hT hT' hδ) (fun ε hε ↦ ?_) (fun n N ℓ hℓ hsmall ↦ ?_) hμT hνT hνμ
-  · obtain ⟨m, hm⟩ := h.exists_forall_dist_iterate_lt hT hT' hε
-    exact ⟨m, fun x y hxy ↦ hm _ x y hxy m le_rfl (by omega)⟩
-  · have h' : IsExpansive e.toEquiv δ := by rwa [he]
-    have hνe : MeasurePreserving e ν ν := by rwa [hcoe]
-    rw [← hcoe]
-    refine h'.natCast_mul_measureEntropy_le_countablePartitionEntropy hνe hℓ fun y z hyz k hk ↦ ?_
-    rw [hcoe]
-    exact hsmall y z hyz k hk
+    (h.coverEntropy_lt_top hT hT' hδ) (fun _ hε ↦ h.exists_forall_dist_iterate_lt hT hT' hε)
+    (fun n N ℓ hℓ hsmall ↦ ?_) hμT hνT hνμ
+  have h' : IsExpansive e.toEquiv δ := by rwa [he]
+  have hνe : MeasurePreserving e ν ν := by rwa [hcoe]
+  rw [← hcoe]
+  refine h'.natCast_mul_measureEntropy_le_countablePartitionEntropy hνe hℓ fun y z hyz k hk ↦ ?_
+  rw [hcoe]
+  exact hsmall y z hyz k hk
 
 /-- **Bowen's inequality for singular measures.** Let `T` be a positively expansive
 continuous map of a compact metric space, and `μ` an invariant Gibbs probability for a continuous
@@ -237,7 +233,7 @@ theorem IsPositivelyExpansive.measureEntropy_add_integral_lt_topologicalPressure
     (h.coverEntropy_lt_top hT hδ) (fun ε hε ↦ ?_) (fun n N ℓ hℓ hsmall ↦
       h.natCast_mul_measureEntropy_le_countablePartitionEntropy hνT hℓ hsmall) hμT hνT hνμ
   obtain ⟨m, hm⟩ := h.exists_forall_dist_iterate_lt hT hε
-  exact ⟨m, fun x y hxy ↦ hm _ x y hxy m (by omega)⟩
+  exact ⟨m, fun n x y hxy i _ hi ↦ hm n x y hxy i hi⟩
 
 /-- **Equilibrium states are absolutely continuous with respect to a Gibbs measure.** Let `T` be an
 expansive homeomorphism of a compact metric space, given as a continuous permutation, and `μ` an

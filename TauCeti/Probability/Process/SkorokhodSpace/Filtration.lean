@@ -14,7 +14,7 @@ public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.Process.OscillationExit
 import TauCeti.Probability.Process.Progressive
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The canonical filtration of the Skorokhod space

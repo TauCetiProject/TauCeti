@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Fiber.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Real
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
-public import TauCeti.AlgebraicGeometry.Noetherian
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Intersection
 import Mathlib.Analysis.Real.Sqrt
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Comparison
 
@@ -82,8 +81,6 @@ end Surface
 `((√2 a + b)²) = 2 √2` and `((a + b)²) = 2`. -/
 example {X C C' : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
     [C.Over (Spec (.of k))] [C'.Over (Spec (.of k))] {f : X ⟶ C} {g : X ⟶ C'}
-    [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial C').obj 0)]
-    [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial C').obj 1)]
     (h : IsPullback f g (C ↘ Spec (.of k)) (C' ↘ Spec (.of k))) [g.IsOver (Spec (.of k))]
     (hX : topologicalKrullDim X ≤ 2) (hC : topologicalKrullDim C ≤ 1)
     (hC' : topologicalKrullDim C' ≤ 1)
@@ -121,9 +118,5 @@ example {X : Scheme.{u}} [X.Over (Spec (.of k))] {r : ℕ} (t : ℝ) (ω : LineB
 /-- The real class `-𝒪(1)` on `ℙ¹` has degree `-1`. -/
 example : formalEulerIntersectionForm k
     (fun _ : Fin 1 ↦ .single (projectiveLine.twistingSheafClass k 1) (-1)) = -1 := by
-  have := isNoetherian_of_finiteType (projectiveLine k ↘ Spec (.of k))
-  have : (projectiveLine k).IsSeparated := .of_isSeparated (projectiveLine k ↘ Spec (.of k))
-  rw [formalEulerIntersectionForm_single, eulerIntersectionNumber_eq_eulerDegree k
-    (projectiveLine.isCurveOver k).topologicalKrullDim_eq_one.le,
-    projectiveLine.eulerDegree_twistingSheafClass]
+  rw [formalEulerIntersectionForm_single, projectiveLine.eulerIntersectionNumber_twistingSheafClass]
   simp

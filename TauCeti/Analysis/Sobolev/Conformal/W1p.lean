@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Sobolev.Conformal
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 public import TauCeti.Topology.ContinuousMap.ExtendZero
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.UniformConvergence
@@ -19,6 +20,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -101,7 +103,9 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   (`TauCeti.ConformalSobolev.HasBoundedGeometry.tendstoUniformlyOn_add_continuousValue`). If the
   value of an element agrees almost everywhere with a map continuous on `U`, for instance when the
   element is the class of the orthonormal jet of that map, the representative is that map at every
-  point of `U` (`TauCeti.ConformalSobolev.eqOn_continuousValue_of_ae_eq`). The construction
+  point of `U` (`TauCeti.ConformalSobolev.eqOn_continuousValue_of_ae_eq`), and if it is the class
+  of the orthonormal jet of `u - w`, adding the representative to `w` gives `u` on `U`
+  (`TauCeti.ConformalSobolev.eqOn_add_continuousValue`). The construction
   follows that of the cylinder, `TauCeti.CylinderSobolev.continuousValue` and
   `TauCeti.CylinderSobolev.fst_ae_eq_continuousValue`, and the passage to the continuous
   representative is `TauCeti.ae_comp_eq_of_denseRange`. The norm of the embedding is bounded by
@@ -161,6 +165,36 @@ theorem ae_areaMeasure_mem (hU : MeasurableSet U) : ∀ᵐ z ∂areaMeasure U ρ
 Lebesgue measure on `U`. -/
 theorem areaMeasure_absolutelyContinuous : areaMeasure U ρ ≪ volume.restrict U :=
   withDensity_absolutelyContinuous _ _
+
+/-- A set on which `|w - b|² ≤ Q` and `ρ ≤ M` has area at most `π A` in the metric `ρ |dw|²`, for
+every `A ≥ M Q`. -/
+theorem areaMeasure_le_of_forall_norm_sub_sq_le {S : Set (ℝ × ℝ)} {b : ℂ} {Q M A : ℝ}
+    (hA : M * Q ≤ A)
+    (hS : ∀ z ∈ S, ‖Complex.equivRealProdCLM.symm z - b‖ ^ 2 ≤ Q ∧ ρ z ≤ M) :
+    areaMeasure U ρ S ≤ ENNReal.ofReal A * NNReal.pi := by
+  rcases S.eq_empty_or_nonempty with rfl | ⟨z₀, hz₀⟩
+  · simp
+  have hQ : 0 ≤ Q := (sq_nonneg _).trans (hS z₀ hz₀).1
+  have hsub : S ⊆ Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall b √Q := fun z hz ↦ by
+    rw [mem_preimage, mem_closedBall_iff_norm]
+    exact Real.le_sqrt_of_sq_le (hS z hz).1
+  rw [areaMeasure_def, withDensity_apply']
+  have hρM : ∫⁻ z in S, ENNReal.ofReal (ρ z) ∂volume.restrict U ≤
+      ∫⁻ _ in S, ENNReal.ofReal M ∂volume.restrict U :=
+    setLIntegral_mono measurable_const fun z hz ↦ ENNReal.ofReal_le_ofReal (hS z hz).2
+  -- If `M < 0` the density vanishes on `S`.
+  rcases lt_or_ge M 0 with hM | hM
+  · exact hρM.trans (by simp [ENNReal.ofReal_of_nonpos hM.le])
+  calc _ ≤ ∫⁻ _ in S, ENNReal.ofReal M ∂volume.restrict U := hρM
+    _ ≤ ENNReal.ofReal M * volume (Metric.closedBall b √Q) := by
+      rw [setLIntegral_const, ← Complex.measurePreserving_equivRealProdCLM_symm.measure_preimage
+        measurableSet_closedBall.nullMeasurableSet]
+      gcongr
+      exact Measure.restrict_le_self
+    _ = ENNReal.ofReal (M * Q) * NNReal.pi := by
+      rw [Complex.volume_closedBall, ← mul_assoc, ← ENNReal.ofReal_pow (Real.sqrt_nonneg _),
+        ← ENNReal.ofReal_mul hM, Real.sq_sqrt hQ]
+    _ ≤ _ := by gcongr
 
 /-- A conformal weight is almost everywhere measurable for its area measure. -/
 theorem IsWeight.aemeasurable (hρ : IsWeight U ρ) : AEMeasurable ρ (areaMeasure U ρ) :=
@@ -1056,6 +1090,17 @@ theorem eqOn_continuousValue_of_ae_eq (hρ : HasBoundedGeometry U ρ) (hp : 2 < 
     (continuousValue p hρ x).continuous.continuousOn hξ
   filter_upwards [fst_ae_eq_continuousValue hρ hp hpt x, hx] with z h₁ h₂
   rw [← h₁, h₂]
+
+/-- **The continuous representative of a difference of maps.** For a weight of bounded geometry and
+`2 < p < ∞`, if `x ∈ W^{1,p}_0(U, V)` is the class of the orthonormal jet of `u - w`, a map
+continuous on `U`, then `w + ξ = u` on `U`, for the continuous representative `ξ` of the value of
+`x`. -/
+theorem eqOn_add_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
+    {u w : ℝ × ℝ → V} (huw : ContinuousOn (u - w) U) {x : W1p V U ρ p}
+    (hx : (x : Lp (V × V × V) p (areaMeasure U ρ)) =ᵐ[areaMeasure U ρ] orthonormalJet ρ (u - w)) :
+    EqOn (w + ⇑(continuousValue p hρ x)) u U := fun z hz ↦ by
+  rw [Pi.add_apply, eqOn_continuousValue_of_ae_eq hρ hp hpt huw
+    (hx.mono fun z hz ↦ by rw [hz, orthonormalJet_apply]) hz, Pi.sub_apply, add_sub_cancel]
 
 /-- **Convergence of maps and of corrections in `W^{1,p}` gives uniform convergence of the corrected
 maps.** Let `ρ` be a weight of bounded geometry on `U` and `2 < p < ∞`. If the differences `w_k - v`

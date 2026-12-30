@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import TauCeti.Analysis.NeuralNetwork.Shallow.Basic
 import Mathlib.Analysis.InnerProductSpace.Continuous
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 /-!
@@ -22,7 +26,8 @@ activation converge, as `l → ∞`, to the step `1[s ≥ 0]`: the argument `l *
 when `0 ≤ s` (the shift `√l` takes care of `s = 0`) and to `-∞` when `s < 0`. The convergence
 holds at every point and, composed with a measurable real function `g` on a finite measure
 space, in `L^p` for every `p ≠ ∞`. For `g x = ⟪w, x⟫ + b` these are the hidden units of a
-one-hidden-layer network converging to the indicator of a half-space.
+one-hidden-layer network converging to the indicator of a half-space, so networks with a sigmoidal
+activation approximate those with the Heaviside activation in `L^p`.
 
 ## Main definitions
 
@@ -34,11 +39,15 @@ one-hidden-layer network converging to the indicator of a half-space.
 
 * `TauCeti.isSigmoidal_sigmoid`, `TauCeti.isSigmoidal_indicator_Ici`: the logistic function and
   the Heaviside step are sigmoidal.
+* `TauCeti.ShallowNet.memLp_eval`: a one-hidden-layer network with a bounded measurable activation,
+  for instance a sigmoidal one, is in `L^p` of a finite measure.
 * `TauCeti.IsSigmoidal.tendsto_comp_mul_add_sqrt`: pointwise convergence to the step.
 * `TauCeti.IsSigmoidal.tendsto_lintegral_enorm_rpow_sub_indicator`,
   `TauCeti.IsSigmoidal.tendsto_eLpNorm_sub_indicator`: convergence in `L^p` of a finite measure.
 * `TauCeti.IsSigmoidal.tendsto_eLpNorm_unit_sub_step`: the hidden units
   `x ↦ σ (l * (⟪w, x⟫ + b) + √l)` converge in `L^p` to the step `x ↦ 1[⟪w, x⟫ + b ≥ 0]`.
+* `TauCeti.IsSigmoidal.exists_eLpNorm_eval_sub_eval_step_lt`: networks with the Heaviside activation
+  are approximated in `L^p` by networks of the same width with a sigmoidal activation.
 
 ## References
 
@@ -85,6 +94,20 @@ theorem isSigmoidal_indicator_Ici : IsSigmoidal ((Ici (0 : ℝ)).indicator 1) :=
     exact (indicator_of_notMem (notMem_Ici.2 ht) (1 : ℝ → ℝ)).symm
   · filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
     exact (indicator_of_mem (mem_Ici.2 ht) (1 : ℝ → ℝ)).symm
+
+/-- A network with a bounded measurable activation realizes a function in `L^p(μ)`, for every finite
+measure `μ` and every `p`. -/
+theorem ShallowNet.memLp_eval {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ] {m : ℕ}
+    {p : ℝ≥0∞} (N : ShallowNet E m) (hσ : Measurable σ) (hb : ∃ M, ∀ t, |σ t| ≤ M) :
+    MemLp (N.eval σ) p μ := by
+  obtain ⟨M, hM⟩ := hb
+  have h : N.eval σ = fun x ↦ (∑ i, N.coeff i * σ (⟪N.weight i, x⟫ + N.bias i)) + N.outBias :=
+    funext (N.eval_apply σ)
+  rw [h]
+  exact (memLp_finsetSum _ fun i _ ↦ (MemLp.of_bound
+    (hσ.comp_aemeasurable (by fun_prop)).aestronglyMeasurable M
+    (.of_forall fun _ ↦ hM _)).const_mul _).add (memLp_const _)
 
 namespace IsSigmoidal
 
@@ -186,6 +209,57 @@ theorem tendsto_eLpNorm_unit_sub_step {E : Type*} [SeminormedAddCommGroup E]
       atTop (𝓝 0) :=
   hσ.tendsto_eLpNorm_sub_indicator μ
     ((continuous_const.inner continuous_id).add continuous_const).aemeasurable hp
+
+section Network
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasure μ] {m : ℕ} {p : ℝ≥0∞}
+
+/-- For a sigmoidal activation `σ`, a finite measure `μ` and an exponent `p ≠ ∞`, every network
+with the Heaviside activation is approximated in the `L^p(μ)` seminorm by networks of the same width
+with activation `σ`. -/
+theorem exists_eLpNorm_eval_sub_eval_step_lt (hσ : IsSigmoidal σ)
+    (N : ShallowNet E m) (hp : p ≠ ∞) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ M : ShallowNet E m,
+      eLpNorm (fun x ↦ M.eval σ x - N.eval ((Ici (0 : ℝ)).indicator 1) x) p μ < ε := by
+  -- Sharpen and shift every hidden unit of `N`.
+  let M (l : ℝ) : ShallowNet E m :=
+    { N with weight := fun i ↦ l • N.weight i, bias := fun i ↦ l * N.bias i + √l }
+  let D (l : ℝ) (i : Fin m) (x : E) : ℝ :=
+    σ (l * (⟪N.weight i, x⟫ + N.bias i) + √l) -
+      (Ici (0 : ℝ)).indicator 1 (⟪N.weight i, x⟫ + N.bias i)
+  have hM (l : ℝ) : (fun x ↦ (M l).eval σ x - N.eval ((Ici (0 : ℝ)).indicator 1) x) =
+      ∑ i, N.coeff i • D l i := by
+    funext x
+    simp only [ShallowNet.eval_apply, M, D, add_sub_add_right_eq_sub, ← Finset.sum_sub_distrib,
+      Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sub, real_inner_smul_left, mul_add,
+      add_assoc]
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · exact ⟨N, by simpa using hε.bot_lt⟩
+  -- The triangle inequality needs an exponent `q ≥ 1`; on a finite measure space the seminorm for
+  -- `p ≤ q` is at most a constant times the one for `q`.
+  set q := max p 1
+  set C := μ univ ^ (1 / p.toReal - 1 / q.toReal)
+  have hC : C ≠ ∞ :=
+    ENNReal.rpow_ne_top_of_ne_zero (Measure.measure_univ_ne_zero.2 hμ) (measure_ne_top μ univ)
+  have hlim : Tendsto (fun l ↦ (∑ i, ‖N.coeff i‖ₑ * eLpNorm (D l i) q μ) * C) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.mul_const (tendsto_finsetSum Finset.univ fun i _ ↦
+      ENNReal.Tendsto.const_mul (hσ.tendsto_eLpNorm_unit_sub_step μ (N.weight i) (N.bias i)
+        (max_ne_top hp ENNReal.one_ne_top)) (.inr eNorm_ne_top)) (.inr hC)
+  obtain ⟨l, hl⟩ := (hlim.eventually (gt_mem_nhds hε.bot_lt)).exists
+  refine ⟨M l, lt_of_le_of_lt ?_ hl⟩
+  have hmeas : AEStronglyMeasurable
+      (fun x ↦ (M l).eval σ x - N.eval ((Ici (0 : ℝ)).indicator 1) x) μ :=
+    ((M l).memLp_eval (p := p) hσ.measurable hσ.exists_abs_le).aestronglyMeasurable.sub
+      (N.memLp_eval (p := p) isSigmoidal_indicator_Ici.measurable
+        isSigmoidal_indicator_Ici.exists_abs_le).aestronglyMeasurable
+  refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ (le_max_left p 1) hmeas).trans ?_
+  rw [hM]
+  gcongr
+  exact (eLpNorm_sum_le (le_max_right p 1)).trans
+    (Finset.sum_le_sum fun i _ ↦ (eLpNorm_const_smul _ _ _ _).le)
+
+end Network
 
 end IsSigmoidal
 

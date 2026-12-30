@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Algebra.Polynomial.SpecificDegree
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
@@ -28,6 +31,11 @@ matrices over `S` are affine in the parameters, so the discriminant is a polynom
 coefficients in `S`. Every `R`-linear functional `S → R` of it, such as the real part when `S` is
 `ℂ` and `R` is `ℝ`, is therefore a polynomial over `R` (`Matrix.exists_eval_eq_linearMap_discr`).
 Its zero locus contains the matrices with a repeated characteristic root.
+
+Over a field in which `2 ≠ 0`, the characteristic polynomial of a `2 × 2` matrix is irreducible
+exactly when the discriminant is not a square (`Matrix.irreducible_charpoly_fin_two_iff`). Over a
+real closed field, these are the matrices which Mathlib calls elliptic, those of negative
+discriminant (`Matrix.isElliptic_iff_irreducible_charpoly`).
 
 A real `2 × 2` matrix has no real eigenvalue exactly when its discriminant is negative
 (`Matrix.forall_eval_charpoly_ne_zero_iff_discr_neg`); for `[[a, b], [c, d]]` this discriminant is
@@ -97,6 +105,32 @@ theorem exists_eval_eq_linearMap_discr {κ : Type*} [Finite κ] (M : Matrix ι �
     simp only [Algebra.smul_def, mul_comm]
   rw [← hN, discr_map]
   exact hq x
+
+section Irreducible
+
+open Polynomial
+
+variable {F : Type*} [Field F] {M : Matrix (Fin 2) (Fin 2) F}
+
+/-- In characteristic different from two, the characteristic polynomial of a `2 × 2` matrix is
+irreducible exactly when its discriminant is not a square. -/
+theorem irreducible_charpoly_fin_two_iff [NeZero (2 : F)] :
+    Irreducible M.charpoly ↔ ¬IsSquare M.discr := by
+  have hdeg : M.charpoly.degree = 2 := by simp [charpoly_degree_eq_dim]
+  have hnat : M.charpoly.natDegree = 2 := natDegree_eq_of_degree_eq_some hdeg
+  rw [discr, isSquare_discr_iff_exists_isRoot_of_degree_eq_two hdeg,
+    M.charpoly_monic.irreducible_iff_roots_eq_zero_of_degree_le_three hnat.ge (by lia),
+    Multiset.eq_zero_iff_forall_notMem, not_exists]
+  simp only [mem_roots M.charpoly_monic.ne_zero]
+
+/-- Over a real closed field, a `2 × 2` matrix is elliptic exactly when its characteristic
+polynomial is irreducible. -/
+theorem isElliptic_iff_irreducible_charpoly {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [IsRealClosed R] {M : Matrix (Fin 2) (Fin 2) R} :
+    M.IsElliptic ↔ Irreducible M.charpoly := by
+  rw [irreducible_charpoly_fin_two_iff, ← IsRealClosed.nonneg_iff_isSquare, not_le, IsElliptic]
+
+end Irreducible
 
 section Real
 
