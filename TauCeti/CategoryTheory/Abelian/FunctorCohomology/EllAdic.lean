@@ -200,7 +200,8 @@ theorem isDerivedComplete_extWithAction_ellAdicCoeff_ulift
 
 /-- If the degree-`n` cohomology of a functor `N` from test rings to abelian groups in universe
 `max u w` with lifted `LC_{𝔽_ℓ}` coefficients is finite, then the cohomology with the lifted `ℤ_ℓ`
-coefficient in degree `n` is a finitely generated `ℤ_ℓ`-module. -/
+coefficient in degree `n` is a finitely generated `ℤ_ℓ`-module.
+The source of the lifted reduction is identified by `Functor.uliftCoeff_obj_moduleCoeff`. -/
 theorem finite_extWithAction_ellAdicCoeff_ulift
     [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max u w})]
     {N : TestRingCat.{u} ⥤ AddCommGrpCat.{max u w}} {n : ℕ}

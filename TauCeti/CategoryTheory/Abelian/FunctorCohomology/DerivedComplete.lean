@@ -92,39 +92,45 @@ theorem modShortExact_iff {G : C ⥤ AddCommGrpCat.{w}} (a : S) (q : Functor.mod
       (ShortComplex.mk (Functor.moduleScalarAction Φ a).asHom q zero_comp).ShortExact :=
   Iff.rfl
 
+/-- Lifting the underlying additive coefficients agrees with taking the additive coefficients of
+the lifted module functor, by unfolding the two universe lifts. -/
+theorem _root_.CategoryTheory.Functor.uliftCoeff_obj_moduleCoeff (Φ : C ⥤ ModuleCat.{w} S) :
+    (Functor.uliftCoeff.{w'} C).obj (Functor.moduleCoeff Φ) =
+      Functor.moduleCoeff (Φ ⋙ ModuleCat.uliftFunctor.{w'} S) :=
+  (rfl)
+
 /-- Raising the universe of the additive coefficients carries the scalar map of `Φ` to the
-scalar map of its universe lift as a module-valued functor. -/
+scalar map of its universe lift as a module-valued functor. The common source and target are
+identified by `Functor.uliftCoeff_obj_moduleCoeff`. -/
 theorem _root_.CategoryTheory.Functor.uliftCoeff_map_moduleScalarAction
     (Φ : C ⥤ ModuleCat.{w} S) (a : S) :
     (Functor.uliftCoeff.{w'} C).map (Functor.moduleScalarAction Φ a).asHom =
       (Functor.moduleScalarAction (Φ ⋙ ModuleCat.uliftFunctor.{w'} S) a).asHom := by
   refine NatTrans.ext (funext fun A ↦ ?_)
   ext x : 2
-  -- The left component applies the original additive map to `x.down` and lifts its value.
-  change ULift.up (((Functor.moduleScalarAction Φ a).asHom.app A) x.down) = _
-  have hleft := Functor.moduleScalarAction_app_apply Φ a A x.down
-  have hright := Functor.moduleScalarAction_app_apply (Φ ⋙ ModuleCat.uliftFunctor.{w'} S) a A x
-  exact (congrArg ULift.up hleft).trans hright.symm
+  rw [Functor.whiskeringRight_obj_map, Functor.whiskerRight_app, AddCommGrpCat.uliftFunctor_map]
+  -- The hom projection needs the object of the lifted functor to reduce to the bundled ULift.
+  erw [AddCommGrpCat.hom_ofHom, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
+    AddEquiv.coe_toAddMonoidHom, AddEquiv.coe_toAddMonoidHom,
+    Functor.moduleScalarAction_app_apply Φ a A,
+    Functor.moduleScalarAction_app_apply (Φ ⋙ ModuleCat.uliftFunctor.{w'} S) a A]
+  let e := ULift.moduleEquiv (R := S) (M := Φ.obj A)
+  exact e.symm.map_smul a (e x)
 
 /-- A short exact reduction sequence modulo `a` stays short exact after lifting the coefficient
-universes, with multiplication by `a` on the lifted module functor. -/
+universes, with multiplication by `a` on the lifted module functor.
+The source of the lifted reduction is identified by `Functor.uliftCoeff_obj_moduleCoeff`. -/
 theorem ModShortExact.uliftCoeff {G : C ⥤ AddCommGrpCat.{w}} {a : S}
     {q : Functor.moduleCoeff Φ ⟶ G} (h : ModShortExact a q) :
     ModShortExact (Φ := Φ ⋙ ModuleCat.uliftFunctor.{w'} S) a
       ((Functor.uliftCoeff.{w'} C).map q) := by
   obtain ⟨hzero, hexact⟩ := (modShortExact_iff a q).mp h
-  let Q := (Functor.uliftCoeff.{w'} C).map q
-  let IsShortExact (f : (Functor.uliftCoeff.{w'} C).obj (Functor.moduleCoeff Φ) ⟶
-      (Functor.uliftCoeff.{w'} C).obj (Functor.moduleCoeff Φ)) : Prop :=
-    ∃ hf : f ≫ Q = 0, (ShortComplex.mk f Q hf).ShortExact
   let T := (ShortComplex.mk (Functor.moduleScalarAction Φ a).asHom q hzero).map
     (Functor.uliftCoeff.{w'} C)
-  -- The mapped short complex has the displayed maps by definition of `ShortComplex.map`.
-  have hmap :
-      IsShortExact ((Functor.uliftCoeff.{w'} C).map (Functor.moduleScalarAction Φ a).asHom) :=
-    ⟨T.zero, hexact.map_of_exact (Functor.uliftCoeff.{w'} C)⟩
-  exact (modShortExact_iff _ _).mpr
-    ((congrArg IsShortExact (Functor.uliftCoeff_map_moduleScalarAction Φ a)).mp hmap)
+  apply (modShortExact_iff _ _).mpr
+  -- The rewrite uses the common source of the lifted reductions (uliftCoeff_obj_moduleCoeff).
+  erw [← Functor.uliftCoeff_map_moduleScalarAction Φ a]
+  exact ⟨T.zero, hexact.map_of_exact (Functor.uliftCoeff.{w'} C)⟩
 
 /-- If every `Φ A` is `b`-torsion-free and `q` is a reduction modulo `b` at every `A`, then
 `0 → Φ → Φ → G → 0` is short exact, the first map being multiplication by `b`.
