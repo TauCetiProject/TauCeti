@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Module.Complemented
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Convex.Star
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Convexity
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
@@ -250,8 +251,8 @@ theorem extendFinsetCoord_apply_fst [DecidableEq ι]
     (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) (k : ι) :
     (extendFinsetCoord s z).1 k = if h : k ∈ s then z.1 ⟨k, h⟩ else 0 := by
   split_ifs with h
-  · exact Subtype.val_injective.extend_apply z.1 0 ⟨k, h⟩
-  · exact Function.extend_apply' z.1 (0 : ι → ℝ) k fun ⟨a, ha⟩ ↦ h (ha ▸ a.property)
+  · exact LinearIsometry.piLpExtendByZero_apply_apply (.subtype (· ∈ s)) z.1 ⟨k, h⟩
+  · exact LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa using h) z.1
 
 /-- The `p`-coordinates of `TauCeti.extendFinsetCoord s z` are those of `z` on `s` and vanish
 outside `s`. -/
@@ -260,8 +261,8 @@ theorem extendFinsetCoord_apply_snd [DecidableEq ι]
     (z : EuclideanSpace ℝ s × EuclideanSpace ℝ s) (k : ι) :
     (extendFinsetCoord s z).2 k = if h : k ∈ s then z.2 ⟨k, h⟩ else 0 := by
   split_ifs with h
-  · exact Subtype.val_injective.extend_apply z.2 0 ⟨k, h⟩
-  · exact Function.extend_apply' z.2 (0 : ι → ℝ) k fun ⟨a, ha⟩ ↦ h (ha ▸ a.property)
+  · exact LinearIsometry.piLpExtendByZero_apply_apply (.subtype (· ∈ s)) z.2 ⟨k, h⟩
+  · exact LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa using h) z.2
 
 /-- Reading the extension by zero in the coordinates indexed by `s` recovers the vector. -/
 @[simp]
@@ -280,15 +281,8 @@ theorem extendFinsetCoord_apply_of_notMem (z : EuclideanSpace ℝ s × Euclidean
 to that of `ℂ^s`. -/
 theorem stdSymplecticForm_extendFinsetCoord (z w : EuclideanSpace ℝ s × EuclideanSpace ℝ s) :
     stdSymplecticForm (extendFinsetCoord s z) (extendFinsetCoord s w) = stdSymplecticForm z w := by
-  classical
-  have key (f g : EuclideanSpace ℝ s) :
-      ∑ k : ι, (if h : k ∈ s then f ⟨k, h⟩ else 0) * (if h : k ∈ s then g ⟨k, h⟩ else 0) =
-        ∑ k : s, f k * g k := by
-    rw [← Finset.sum_subset (Finset.subset_univ s) fun k _ hk ↦ by simp [hk],
-      ← Finset.sum_coe_sort s]
-    simp
-  simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
-    extendFinsetCoord_apply_fst, extendFinsetCoord_apply_snd, key]
+  simp only [stdSymplecticForm_apply, extendFinsetCoord, LinearMap.prodMap_apply,
+    LinearIsometry.coe_toLinearMap, LinearIsometry.inner_map_map]
 
 /-- **The extension by zero is equivariant**: rotating the coordinates `zₖ`, `k ∈ s`, by the angles
 `θₖ` and extending by zero is extending by zero and rotating by the angles `θ`. -/
