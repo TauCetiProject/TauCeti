@@ -110,11 +110,10 @@ theorem sum_apply_single_smul_proj [DecidableEq ι] (L : (ι → 𝕜) →L[𝕜
 
 omit [Fintype ι] in
 /-- **A function of one coordinate.** The derivative of `z ↦ χ (z i)` at `y` is `χ' (y i) • dzᵢ`. -/
-theorem _root_.HasDerivAt.hasFDerivAt_comp_eval [Finite ι] {χ : 𝕜 → 𝕜} {χ' : 𝕜} {i : ι}
+theorem _root_.HasDerivAt.hasFDerivAt_comp_eval {χ : 𝕜 → 𝕜} {χ' : 𝕜} {i : ι}
     (hχ : HasDerivAt χ χ' (y i)) :
     HasFDerivAt (fun z : ι → 𝕜 ↦ χ (z i)) (χ' • (proj i : (ι → 𝕜) →L[𝕜] 𝕜)) y :=
-  have := Fintype.ofFinite ι
-  hχ.comp_hasFDerivAt y (hasFDerivAt_apply i y)
+  (hχ.hasFDerivAt.comp y (hasFDerivAt_apply i y)).congr_fderiv (by ext v; simp [mul_comm])
 
 /-- The derivative of the separated sum `z ↦ ∑ i, φ i (z i)` at `y` is `∑ i, φ i' (y i) • dzᵢ`. -/
 theorem hasFDerivAt_sum_comp_eval {φ' : ι → 𝕜} (hφ : ∀ i, HasDerivAt (φ i) (φ' i) (y i)) :
