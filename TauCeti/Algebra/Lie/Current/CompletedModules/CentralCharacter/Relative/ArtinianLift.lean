@@ -36,7 +36,7 @@ Data over `Art_k` restrict to jets, and have a value at the residue field `k`, w
 lift of the character fibers of `Û` itself (`TauCeti.CurrentAlgebra.PointLift`). No lift is
 constructed, and none is asserted to exist. The hypotheses require the loops to fix the center,
 which holds for `SLₙ` over a field of characteristic zero
-(`baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center`).
+(`baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero`).
 
 ## Main definitions
 
