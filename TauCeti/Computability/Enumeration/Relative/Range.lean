@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Enumeration.Relative.Code
 public import TauCeti.Computability.Enumeration.Unpaused
 public import TauCeti.Computability.Hierarchy.One
+import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Data.PFun.Basic
 
@@ -25,7 +26,9 @@ the final entry. Both index transformations are primitive recursive and work
 uniformly for every total oracle.
 
 This gives the total-range and injective total-range characterizations of relative
-Σ⁰₁ sets, under nonemptiness and infinitude respectively.
+Σ⁰₁ sets, under nonemptiness and infinitude respectively, as well as Turing
+reducibility of the range of any strictly increasing oracle-computable sequence
+(`TauCeti.ArithmeticalHierarchy.turingReducible_range_of_strictMono_computableIn`).
 
 ## References
 
@@ -318,5 +321,18 @@ theorem exists_injective_computableIn_range_iff :
       S.Infinite ∧ IsSigma Z 1 (· ∈ S) :=
   ⟨fun ⟨_, hf, hi, h⟩ => h ▸ ⟨Set.infinite_range_of_injective hi, hf.isSigma_one_mem_range⟩,
     fun ⟨hinf, hS⟩ => hS.exists_injective_computableIn_range hinf⟩
+
+/-- The range of a strictly increasing `Z`-computable sequence of naturals is Turing reducible
+to `Z`. -/
+theorem turingReducible_range_of_strictMono_computableIn {Z : Set ℕ} {seq : ℕ → ℕ}
+    (hmono : StrictMono seq) (hseq : ComputableIn {Z.oracle} seq) :
+    TuringReducible (Set.range seq).oracle Z.oracle := by
+  have heq : IsSigma Z 0 fun p : ℕ × ℕ => seq p.2 = p.1 :=
+    isSigma_zero_iff.2 ⟨_, Primrec.eq.decide.computableIn.comp
+      ((hseq.comp ComputableIn.snd).pair ComputableIn.fst), fun _ => decide_eq_true_iff⟩
+  have hmem : IsSigma Z 0 (· ∈ Set.range seq) :=
+    (heq.exists_le ComputableIn.id).of_eq fun x =>
+      ⟨fun ⟨s, _, hs⟩ => ⟨s, hs⟩, fun ⟨s, hs⟩ => ⟨s, hs ▸ hmono.id_le s, hs⟩⟩
+  exact isSigma_zero_mem_iff_turingReducible.1 hmem
 
 end TauCeti.ArithmeticalHierarchy

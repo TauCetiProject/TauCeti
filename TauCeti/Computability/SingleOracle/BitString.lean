@@ -101,8 +101,10 @@ This file develops the three components of that finite-extension machinery:
   `TauCeti.bitChainOracle_eq_oracle_bitLimit`, `TauCeti.forall_extendsBits_iff_eq_bitLimit`,
   `TauCeti.recursiveIn_bitChainOracle`, `TauCeti.turingReducible_bitLimit_of_computableIn`:
   totality, uniqueness, and Turing reducibility of the limit of a coherent covering bit chain.
-* `TauCeti.turingReducible_bitLimit_bitCodingStage`, `TauCeti.turingReducible_of_bitCodingStage`:
-  forward computability and recovery of the coded set `D` from `bitLimit (bitCodingStage step D)`.
+* `TauCeti.computableIn_bitCodingStage`, `TauCeti.turingReducible_bitLimit_bitCodingStage`,
+  `TauCeti.turingReducible_of_bitCodingStage`: relative to an oracle computing the
+  prefix-extending step, the stage sequence is computable from `D`, and the limit
+  `bitLimit (bitCodingStage step D)` and `D` compute each other.
 
 ## References
 
@@ -912,8 +914,8 @@ theorem exists_lt_length_bitCodingStage {step : ℕ → List Bool → List Bool}
   ⟨x + 1, (Nat.lt_succ_self x).trans_le
     ((strictMono_nat_of_lt_succ (lt_length_bitCodingStage_succ hstep D)).id_le (x + 1))⟩
 
-/-- The bit appended at stage `s` of `bitCodingStage` records membership `s ∈ D` in the limit set
-`bitLimit (bitCodingStage step D)`. -/
+/-- The bit appended at stage `s + 1` of `bitCodingStage` records membership `s ∈ D` in the limit
+set `bitLimit (bitCodingStage step D)`. -/
 theorem mem_bitLimit_bitCodingStage_length_iff {step : ℕ → List Bool → List Bool}
     (hstep : ∀ s σ, σ <+: step s σ) (D : Set ℕ) (s : ℕ) :
     (step s (bitCodingStage step D s)).length ∈ bitLimit (bitCodingStage step D) ↔ s ∈ D := by
@@ -922,21 +924,16 @@ theorem mem_bitLimit_bitCodingStage_length_iff {step : ℕ → List Bool → Lis
   rw [bitCodingStage_succ] at h
   rw [(Set.extendsBits_concat.1 h).2, decide_eq_true_iff]
 
-/-- If an oracle `g` computes both the extension step `step` and the coded set `D`, then `g`
-computes the limit set `bitLimit (bitCodingStage step D)`. -/
-theorem turingReducible_bitLimit_bitCodingStage {g : ℕ →. ℕ} {step : ℕ → List Bool → List Bool}
-    {D : Set ℕ} (hstep : ∀ s σ, σ <+: step s σ) (hstepC : ComputableIn₂ {g} step)
-    (hD : TuringReducible D.oracle g) :
-    TuringReducible (bitLimit (bitCodingStage step D)).oracle g := by
+private theorem computableIn_bitCodingStage_of_bit {g : ℕ →. ℕ}
+    {step : ℕ → List Bool → List Bool} {D : Set ℕ} {bit : ℕ → List Bool → Bool}
+    (hstepC : ComputableIn₂ {g} step) (hbitC : ComputableIn₂ {g} bit)
+    (hbit : ∀ s, bit s (bitCodingStage step D s) = true ↔ s ∈ D) :
+    ComputableIn {g} (bitCodingStage step D) := by
   classical
-  refine turingReducible_bitLimit_of_computableIn (bitCodingStage_prefix_succ hstep D)
-    (exists_lt_length_bitCodingStage hstep D) ?_
-  have hDdec : ComputableIn {g} fun s => decide (s ∈ D) :=
-    (D.turingReducible_iff_computableIn_decide_mem g).1 hD
   have hrecStep : ComputableIn₂ {g} fun (_ : ℕ) (q : ℕ × List Bool) =>
-      step q.1 q.2 ++ [decide (q.1 ∈ D)] :=
+      step q.1 q.2 ++ [bit q.1 q.2] :=
     Primrec.list_concat.computableIn.comp <|
-      (hstepC.comp ComputableIn.snd).pair (hDdec.comp (ComputableIn.fst.comp ComputableIn.snd))
+      (hstepC.comp ComputableIn.snd).pair (hbitC.comp ComputableIn.snd)
   refine (ComputableIn.nat_rec ComputableIn.id (ComputableIn.const ([] : List Bool))
     hrecStep).of_eq fun s => congrArg Part.some ?_
   induction s with
@@ -944,6 +941,28 @@ theorem turingReducible_bitLimit_bitCodingStage {g : ℕ →. ℕ} {step : ℕ �
   | succ s ih =>
     simp only [id_eq] at ih ⊢
     rw [ih, bitCodingStage_succ]
+    congr 2
+    exact Bool.eq_iff_iff.2 (by simp [hbit s])
+
+/-- If an oracle `g` computes both the extension step `step` and the coded set `D`, then `g`
+computes the stage sequence `bitCodingStage step D`. -/
+theorem computableIn_bitCodingStage {g : ℕ →. ℕ} {step : ℕ → List Bool → List Bool}
+    {D : Set ℕ} (hstepC : ComputableIn₂ {g} step) (hD : TuringReducible D.oracle g) :
+    ComputableIn {g} (bitCodingStage step D) := by
+  classical
+  have hDdec : ComputableIn {g} fun s => decide (s ∈ D) :=
+    (D.turingReducible_iff_computableIn_decide_mem g).1 hD
+  exact computableIn_bitCodingStage_of_bit (bit := fun s _ => decide (s ∈ D))
+    hstepC (hDdec.comp ComputableIn.fst) fun s => by simp
+
+/-- If an oracle `g` computes both the extension step `step` and the coded set `D`, then `g`
+computes the limit set `bitLimit (bitCodingStage step D)`. -/
+theorem turingReducible_bitLimit_bitCodingStage {g : ℕ →. ℕ} {step : ℕ → List Bool → List Bool}
+    {D : Set ℕ} (hstep : ∀ s σ, σ <+: step s σ) (hstepC : ComputableIn₂ {g} step)
+    (hD : TuringReducible D.oracle g) :
+    TuringReducible (bitLimit (bitCodingStage step D)).oracle g :=
+  turingReducible_bitLimit_of_computableIn (bitCodingStage_prefix_succ hstep D)
+    (exists_lt_length_bitCodingStage hstep D) (computableIn_bitCodingStage hstepC hD)
 
 /-- **Recovering the coded set.** If an oracle `g` computes both the extension step `step` and the
 limit set `bitLimit (bitCodingStage step D)`, then `g` replays the construction reading each
@@ -958,21 +977,9 @@ theorem turingReducible_of_bitCodingStage {g : ℕ →. ℕ} {step : ℕ → Lis
     mem_bitLimit_bitCodingStage_length_iff hstep D
   have hGdec : ComputableIn {g} fun z => decide (z ∈ G) :=
     (G.turingReducible_iff_computableIn_decide_mem g).1 hlim
-  have hstage : ComputableIn {g} (bitCodingStage step D) := by
-    have hst : ComputableIn {g} fun q : ℕ × (ℕ × List Bool) => step q.2.1 q.2.2 :=
-      hstepC.comp ComputableIn.snd
-    have hrecStep : ComputableIn₂ {g} fun (_ : ℕ) (q : ℕ × List Bool) =>
-        step q.1 q.2 ++ [decide ((step q.1 q.2).length ∈ G)] :=
-      Primrec.list_concat.computableIn.comp <|
-        hst.pair (hGdec.comp (Primrec.list_length.computableIn.comp hst))
-    refine (ComputableIn.nat_rec ComputableIn.id (ComputableIn.const ([] : List Bool))
-      hrecStep).of_eq fun s => congrArg Part.some ?_
-    induction s with
-    | zero => rfl
-    | succ s ih =>
-      simp only [id_eq] at ih ⊢
-      rw [ih, bitCodingStage_succ]
-      simp [hcode]
+  have hstage : ComputableIn {g} (bitCodingStage step D) :=
+    computableIn_bitCodingStage_of_bit (bit := fun s σ => decide ((step s σ).length ∈ G)) hstepC
+      (hGdec.comp (Primrec.list_length.computableIn.comp hstepC)) fun s => by simp [hcode s]
   exact (D.turingReducible_iff_computableIn_indicator g).2 <|
     (((G.turingReducible_iff_computableIn_indicator g).1 hlim).comp
       (Primrec.list_length.computableIn.comp (hstepC.comp (ComputableIn.id.pair hstage)))).of_eq

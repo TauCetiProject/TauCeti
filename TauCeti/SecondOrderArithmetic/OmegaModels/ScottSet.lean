@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.Jump.Low
-public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
+public import TauCeti.Computability.Problem.KonigLemma
 public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
-import TauCeti.Computability.Problem.KonigLemma
 import TauCeti.SecondOrderArithmetic.OmegaModels.ConeAvoidance
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 import TauCeti.SecondOrderArithmetic.OmegaModels.LowBasis
@@ -46,6 +44,9 @@ Theorem).
   `IsScottSet.has_path`.
 * `TauCeti.SecondOrderArithmetic.IsScottSet.exists_mem_not_turingReducible`: a Scott set has no
   greatest Turing degree.
+* `TauCeti.SecondOrderArithmetic.IsTuringIdeal.modelsProblem_wkl_iff`,
+  `TauCeti.SecondOrderArithmetic.IsScottSet.modelsProblem_wkl`: a Turing ideal models `WKL` iff it
+  is a Scott set.
 * `TauCeti.SecondOrderArithmetic.isScottSet_univ`: `Set.univ` is a Scott set.
 * `TauCeti.SecondOrderArithmetic.isScottSet_sUnion_of_directedOn`,
   `TauCeti.SecondOrderArithmetic.isScottSet_iUnion_of_directed`: directed unions of Scott sets
@@ -123,6 +124,27 @@ theorem exists_mem_not_turingReducible (hS : IsScottSet S) {X : Set ℕ} (hX : X
 
 end IsScottSet
 
+/-- A Turing ideal models weak König's lemma if and only if it is a Scott set. -/
+theorem IsTuringIdeal.modelsProblem_wkl_iff {S : Set (Set ℕ)} (hS : IsTuringIdeal S) :
+    ReverseMathematics.ModelsProblem S ReverseMathematics.Problem.wkl ↔ IsScottSet S := by
+  constructor
+  · intro h
+    refine ⟨hS, fun {T} hT hTS => ?_⟩
+    obtain ⟨Y, hY, hYS⟩ := ReverseMathematics.modelsProblem_iff.1 h (encodeTree T)
+      (ReverseMathematics.Problem.encodeTree_mem_instances_wkl.2 hT) hTS
+    obtain ⟨T', -, hT'eq, f, hf, rfl⟩ := ReverseMathematics.Problem.mem_solutions_wkl.1 hY
+    exact ⟨f, encodeTree_injective hT'eq ▸ hf, hYS⟩
+  · intro h
+    refine ReverseMathematics.modelsProblem_iff.2 fun X hX hXS => ?_
+    obtain ⟨T, hT, rfl⟩ := ReverseMathematics.Problem.mem_instances_wkl.1 hX
+    obtain ⟨f, hf, hfS⟩ := h.has_path hT hXS
+    exact ⟨pathSet f, ReverseMathematics.Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hf⟩, hfS⟩
+
+/-- Every Scott set models weak König's lemma. -/
+theorem IsScottSet.modelsProblem_wkl {S : Set (Set ℕ)} (hS : IsScottSet S) :
+    ReverseMathematics.ModelsProblem S ReverseMathematics.Problem.wkl :=
+  hS.toIsTuringIdeal.modelsProblem_wkl_iff.2 hS
+
 /-! ### Examples and constructions -/
 
 /-- The full powerset of `ℕ` is a Scott set. -/
@@ -188,11 +210,7 @@ theorem exists_isScottSet_mem_subset {C : Set (Set ℕ)} {A₀ : Set ℕ} (hA₀
         obtain ⟨T, hT, rfl⟩ := ReverseMathematics.Problem.mem_instances_wkl.1 hX
         obtain ⟨f, hf, hC⟩ := hstep hA hT hXA
         exact ⟨pathSet f, ReverseMathematics.Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hf⟩, hC⟩)
-  refine ⟨S, ⟨hTI, fun {T} hT hTS => ?_⟩, hcnt, hA₀S, hSC⟩
-  obtain ⟨Y, hY, hYS⟩ := ReverseMathematics.modelsProblem_iff.1 hclosed (encodeTree T)
-    (ReverseMathematics.Problem.encodeTree_mem_instances_wkl.2 hT) hTS
-  obtain ⟨T', _, hT'eq, f, hf, rfl⟩ := ReverseMathematics.Problem.mem_solutions_wkl.1 hY
-  exact ⟨f, encodeTree_injective hT'eq ▸ hf, hYS⟩
+  exact ⟨S, hTI.modelsProblem_wkl_iff.1 hclosed, hcnt, hA₀S, hSC⟩
 
 /-- Every set `A` with `A' ≤ᵀ g` belongs to a countable Scott set whose members all satisfy
 `Y' ≤ᵀ g`, obtained by iterating the relativized Low Basis Theorem

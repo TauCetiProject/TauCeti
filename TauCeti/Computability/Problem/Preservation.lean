@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Problem.Reducibility
-public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
 
 /-!
 # Preservation of downward-closed classes and `ω`-model separations
@@ -17,9 +16,9 @@ the sets not of PA degree over `∅`). An instance–solution problem `P` **admi
 `C`** (`Problem.AdmitsPreservation P C`) when every `A ∈ C` and every `A`-computable instance `X`
 of `P` admit a solution `Y` to `X` such that the join `Y ⊕ A` still lies in `C`.
 
-Preservation transfers downward along computable reducibility when `C` is downward closed, and it
-unifies cone avoidance and low solutions as families of preservation properties. Combined with the
-dovetailing construction of countable Turing ideals
+Preservation transfers downward along `ω`-model reducibility (and hence computable reducibility)
+when `C` is downward closed, and it unifies cone avoidance and low solutions as families of
+preservation properties. Combined with the dovetailing construction of countable Turing ideals
 (`TauCeti.SecondOrderArithmetic.exists_isTuringIdeal_mem_subset`), it yields the general `ω`-model
 separation theorem: if `C` is downward closed, `Q` admits preservation of `C`, and `P` does not,
 then there is a countable Turing ideal `S ⊆ C` modelling `Q` and not `P`, so `P ≰_ω Q` (and hence
@@ -32,8 +31,6 @@ then there is a countable Turing ideal `S ⊆ C` modelling `Q` and not `P`, so `
 
 ## Main results
 
-* `TauCeti.ReverseMathematics.Problem.AdmitsPreservation.of_computableReducible`: preservation of
-  a Turing-downward-closed class transfers downward along `≤_c`.
 * `TauCeti.ReverseMathematics.Problem.admitsConeAvoidance_iff_forall_admitsPreservation`,
   `TauCeti.ReverseMathematics.Problem.admitsLowSolutions_iff_forall_admitsPreservation`:
   characterizations of cone avoidance and low solutions via preservation.
@@ -42,6 +39,9 @@ then there is a countable Turing ideal `S ⊆ C` modelling `Q` and not `P`, so `
 * `TauCeti.ReverseMathematics.not_omegaModelReducible_of_admitsPreservation`,
   `TauCeti.ReverseMathematics.not_computableReducible_of_admitsPreservation`: `P ≰_ω Q` and
   `P ≰_c Q` from preservation of a downward-closed class.
+* `TauCeti.ReverseMathematics.Problem.AdmitsPreservation.of_omegaModelReducible`,
+  `TauCeti.ReverseMathematics.Problem.AdmitsPreservation.of_computableReducible`: preservation of
+  a Turing-downward-closed class transfers downward along `≤_ω` and `≤_c`.
 
 ## References
 
@@ -71,18 +71,6 @@ theorem admitsPreservation_iff {P : Problem} {C : Set (Set ℕ)} :
         ∃ Y ∈ P.solutions X, Y.join A ∈ C :=
   Iff.rfl
 
-/-- Preservation of a Turing-downward-closed class transfers downward along computable
-reducibility. -/
-theorem AdmitsPreservation.of_computableReducible {P Q : Problem} {C : Set (Set ℕ)}
-    (hPQ : P ≤_c Q)
-    (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → X.oracle ≤ᵀ Y.oracle → X ∈ C)
-    (hQ : Q.AdmitsPreservation C) : P.AdmitsPreservation C := by
-  intro A hA X hX hXA
-  obtain ⟨X', hX', hX'A, hback⟩ := hPQ.exists_instance_of_turingReducible hX hXA
-  obtain ⟨Y', hY', hY'C⟩ := hQ A hA X' hX' hX'A
-  obtain ⟨Y, hY, hYA⟩ := hback Y' hY'
-  exact ⟨Y, hY, hdown hY'C hYA⟩
-
 /-- A problem admits cone avoidance exactly when it preserves the complement of every upper cone
 `{X | ¬ C ≤ᵀ X}`. -/
 theorem admitsConeAvoidance_iff_forall_admitsPreservation {P : Problem} :
@@ -92,17 +80,17 @@ theorem admitsConeAvoidance_iff_forall_admitsPreservation {P : Problem} :
     fun h A C X hCA hX hXA => h C A hCA X hX hXA⟩
 
 /-- A problem admits low solutions exactly when it preserves every jump-bounded class
-`{X | X' ≤ᵀ A'}`. -/
+`{X | X' ≤ᵀ g}`. -/
 theorem admitsLowSolutions_iff_forall_admitsPreservation {P : Problem} :
     P.AdmitsLowSolutions ↔
-      ∀ A : Set ℕ, P.AdmitsPreservation {X | X.jump.oracle ≤ᵀ A.jump.oracle} := by
+      ∀ g : ℕ →. ℕ, P.AdmitsPreservation {X | X.jump.oracle ≤ᵀ g} := by
   simp only [admitsLowSolutions_iff, admitsPreservation_iff, Set.mem_ofPred_eq]
   constructor
-  · intro h A B hBA X hX hXB
+  · intro h g B hBg X hX hXB
     obtain ⟨Y, hY, hYB⟩ := h B X hX hXB
-    exact ⟨Y, hY, hYB.trans hBA⟩
+    exact ⟨Y, hY, hYB.trans hBg⟩
   · intro h A X hX hXA
-    exact h A A (TuringReducible.refl _) X hX hXA
+    exact h A.jump.oracle A (TuringReducible.refl _) X hX hXA
 
 end Problem
 
@@ -140,5 +128,25 @@ theorem not_computableReducible_of_admitsPreservation {P Q : Problem} {C : Set (
     (hQ : Q.AdmitsPreservation C) (hP : ¬ P.AdmitsPreservation C) :
     ¬ P ≤_c Q :=
   fun hred => not_omegaModelReducible_of_admitsPreservation hdown hQ hP hred.omegaModelReducible
+
+namespace Problem
+
+/-- Preservation of a Turing-downward-closed class transfers downward along `ω`-model
+reducibility. -/
+theorem AdmitsPreservation.of_omegaModelReducible {P Q : Problem} {C : Set (Set ℕ)}
+    (hPQ : P ≤_ω Q)
+    (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → X.oracle ≤ᵀ Y.oracle → X ∈ C)
+    (hQ : Q.AdmitsPreservation C) : P.AdmitsPreservation C :=
+  by_contra fun hP => not_omegaModelReducible_of_admitsPreservation hdown hQ hP hPQ
+
+/-- Preservation of a Turing-downward-closed class transfers downward along computable
+reducibility. -/
+theorem AdmitsPreservation.of_computableReducible {P Q : Problem} {C : Set (Set ℕ)}
+    (hPQ : P ≤_c Q)
+    (hdown : ∀ ⦃X Y : Set ℕ⦄, Y ∈ C → X.oracle ≤ᵀ Y.oracle → X ∈ C)
+    (hQ : Q.AdmitsPreservation C) : P.AdmitsPreservation C :=
+  AdmitsPreservation.of_omegaModelReducible hPQ.omegaModelReducible hdown hQ
+
+end Problem
 
 end TauCeti.ReverseMathematics
