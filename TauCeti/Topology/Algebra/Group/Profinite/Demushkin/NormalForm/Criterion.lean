@@ -37,7 +37,7 @@ words have the same class in `gr_1(F)`), for odd `n` and to
 
 ## References
 
-* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §3,
+* J. P. Labute, *Classification of Demushkin groups*, Canad. J. Math. 19 (1967), 106–132, §2,
   Propositions 3 and 4.
 * J.-P. Serre, *Galois Cohomology*, Chapter I, §4.5.
 * J. Neukirch, A. Schmidt and K. Wingberg, *Cohomology of Number Fields*, 2nd ed., Chapter III, §9.
