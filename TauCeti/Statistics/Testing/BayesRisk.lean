@@ -52,6 +52,8 @@ respect to `ν` is needed.
   `MeasureTheory.Measure.bayesBinaryRisk_withDensity`,
   `MeasureTheory.Measure.AbsolutelyContinuous.bayesBinaryRisk_eq_lintegral_min` and
   `MeasureTheory.Measure.bayesBinaryRisk_eq_lintegral_min_rnDeriv`.
+* `MeasureTheory.Measure.bayesBinaryRisk_boolMeasure`: the Bayes risk of the test between two
+  measures on `Bool`.
 * `MeasureTheory.Measure.isArgminEstimator_binaryArgminEstimator`,
   `MeasureTheory.Measure.avgRisk_binaryArgminEstimator`: for finite `μ`, `ν` and `π`, the test
   `binaryArgminEstimator μ ν π` attains the Bayes risk.
@@ -260,6 +262,16 @@ theorem bayesBinaryRisk_withDensity (ζ : Measure X) {p q : X → ℝ≥0∞} (h
     bayesBinaryRisk (ζ.withDensity p) (ζ.withDensity q) π =
       ∫⁻ x, min (π {false} * p x) (π {true} * q x) ∂ζ := by
   simpa using (MutuallySingular.zero_left (μ := ζ)).bayesBinaryRisk_add_withDensity hp hq π
+
+/-- The Bayes risk of the test between two measures on `Bool`, with arbitrary masses: at each point,
+the best test pays the least weighted mass. -/
+theorem bayesBinaryRisk_boolMeasure (c d c' d' : ℝ≥0∞) (π : Measure Bool) :
+    bayesBinaryRisk (boolMeasure c d) (boolMeasure c' d') π =
+      min (π {false} * c) (π {true} * c') + min (π {false} * d) (π {true} * d') := by
+  have h (a b : ℝ≥0∞) :
+      boolMeasure a b = (boolMeasure 1 1).withDensity fun x ↦ if x then b else a := by simp
+  rw [h c, h c', bayesBinaryRisk_withDensity _ .of_discrete .of_discrete]
+  simp
 
 /-- When the two measures are equal, the best test ignores the observation. -/
 @[simp]
