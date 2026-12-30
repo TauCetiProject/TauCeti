@@ -15,7 +15,7 @@ import TauCeti.Combinatorics.SimpleGraph.Ramanujan.Existence
 For every `d ≥ 3` there is an expander family of degree `d`: the bipartite Ramanujan graphs of
 Marcus, Spielman and Srivastava on `2 d 2 ^ m` vertices
 (`SimpleGraph.exists_connected_isBipartite_isRamanujan`) form one, since connected `d`-regular
-Ramanujan graphs of unbounded order are expanders for `d ≠ 2`
+Ramanujan graphs whose orders tend to infinity are expanders for `d ≠ 2`
 (`SimpleGraph.isExpanderFamily_of_isRamanujan`).
 
 The bound `3 ≤ d` is sharp. The connected `2`-regular finite graphs are the cycles, whose
