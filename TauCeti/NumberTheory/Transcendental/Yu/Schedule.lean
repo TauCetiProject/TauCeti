@@ -16,12 +16,17 @@ import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 # Yu's Proposition 2.1 on the geometric schedule
 
 `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin` proves `p ^ (-U) < ‖Ψ‖`, where
-`Ψ = ∏ j, σ(β_j) ^ b_j - 1`, from two real inequalities required separately at every stage
-`J < J₀` of Yu's induction, for arbitrary grids `N'_J` and orders `T_J`. In Yu's main inductive
-argument the grid of stage `J` is `1 ≤ s ≤ q ^ J S` and the order is `q ^ (-J) T` (Yu 1990, §2.4,
-the main inductive argument and Lemma 2.3). This file takes exactly this
-schedule, `N'_J = q ^ J S + 1` and `T_J = ⌊T / q ^ J⌋`, and replaces the stage inequalities by
-inequalities that no longer depend on `J`:
+`Ψ = ∏ j, σ(β_j) ^ b_j - 1`, from the height, Kummer-degree, root-of-unity and norm hypotheses,
+the parameter inequalities `L_n < q ^ J₀`, the cross-term bound `A`, `1 ≤ Ξ`,
+`p ^ (-θ) ≤ Ξ ‖b_n‖`, `c₀ > 1` and the bounds `lcm(1, …, L₋₁ + 1) ≤ Θ`, `e ≤ Θ`, together with
+stage-dependent hypotheses: cross-term bounds `A_J` of the stages, decreasing orders, a counting
+inequality at the last stage, an equation deficit at stage `0`, and two real inequalities required
+separately at every stage `J < J₀` of Yu's induction, for arbitrary grids `N'_J` and orders `T_J`.
+In Yu's main inductive argument the grid of stage `J` is `1 ≤ s ≤ q ^ J S` and the order is
+`q ^ (-J) T` (Yu 1990, §2.4, the main inductive argument and Lemma 2.3). This file takes exactly
+this schedule, `N'_J = q ^ J S + 1` and `T_J = ⌊T / q ^ J⌋`, keeps the stage-independent hypotheses,
+takes `A_J = A / q ^ J`, proves that the orders decrease, and replaces the remaining
+stage-dependent hypotheses by inequalities that no longer depend on `J`:
 
 * **Derivative and grid counts.** The order drop satisfies
   `(1 - 1 / q) T / q ^ J ≤ T_J + 1 - T_{J+1} ≤ T / q ^ J + 1`, and the number `g_J` of
@@ -46,10 +51,14 @@ count `S - ⌊S / q⌋`.
 ## Main results
 
 * `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_geometric_schedule`: the conclusion
-  `ord_p Ψ < U` of Yu's Proposition 2.1 on the geometric schedule, conditionally on the counting
-  inequality, the initial equation deficit and two stage-independent inequalities between real
-  parameters. Deriving these four inequalities from Yu's parameter choice (2.26)–(2.31) under the
-  conditions (2.27)–(2.29) is not done here.
+  `ord_p Ψ < U` of Yu's Proposition 2.1 on the geometric schedule. Its hypotheses are those of
+  `TauCeti.Yu.rpow_neg_lt_norm_prod_zpow_sub_one_of_finrank_adjoin` that do not depend on the
+  stage (the height, Kummer-degree, root-of-unity and norm hypotheses, `L_n < q ^ J₀`, the
+  cross-term bound `A`, `1 ≤ Ξ`, `p ^ (-θ) ≤ Ξ ‖b_n‖`, `c₀ > 1` and the bounds on `Θ`), and, in
+  place of the stage-dependent ones, four inequalities: the counting inequality, the initial
+  equation deficit and two stage-independent inequalities between real parameters. Deriving these
+  four inequalities from Yu's parameter choice (2.26)–(2.31) under the conditions (2.27)–(2.29) is
+  not done here.
 
 ## References
 
@@ -502,15 +511,23 @@ variable [Fact p.Prime] {ι D : Type*} [Fintype ι] [Fintype D] {K : Type*} [Nor
 `N'_J = q ^ J S + 1` and the orders `T_J = ⌊T / q ^ J⌋` at the stages `J < J₀`, and write
 `θ = theta p e`, `n - 1` for the number of indices `j : ι`. Suppose the counting inequality
 `(L₋₁ + 1)(L₀ + 1) < (1 - 1 / q) S (T - ∑ j : ι, L_j)` and the equation deficit
-`c₀ G₀ (S - ⌊S / q⌋) binom(T + n, n) ≤ (L₋₁ + 1)(L₀ + 1) ∏ j, (L_j + 1 - G₀)`. Let `P` be Yu's
-coefficient bound and
+`c₀ G₀ (S - ⌊S / q⌋) binom(T + n, n) ≤ (L₋₁ + 1)(L₀ + 1) ∏ j, (L_j + 1 - G₀)` for the constant
+`c₀ > 1` of the hypothesis `hc₀`. Let `P = X₀ ^ (1 / (c₀ - 1))` be Yu's coefficient bound, where
+
+`X₀ = [E : ℚ](L₋₁ + 1)(L₀ + 1) ∏ j, (L_j + 1) Θ ^ T (e (2 + S / (L₋₁ + 1))) ^ ((L₋₁ + 1)(L₀ + 1))`
+`  (1 + (n - 1) A / T) ^ T exp(∑ j, (p ^ κ S L_j + M) V_j)`
+
+is the bound of `TauCeti.Yu.exists_auxiliaryCoefficients` for the grid and order of stage `0`,
+and let
 
 `Z = [F : ℚ] log max(1, (L₋₁ + 1)! ^ (L₀ + 1) (q ^ J₀) ^ ((L₋₁ + 1)(L₀ + 1))`
 `  [E : ℚ](L₋₁ + 1)(L₀ + 1) ∏ j, (L_j + 1) P (e (2 + (S + 1) / (L₋₁ + 1))) ^ ((L₋₁ + 1)(L₀ + 1))`
 `  e ^ T' (1 + (n - 1) A / T') ^ T')`
 `  + (S + 1 / q) p ^ κ ∑ j, L_j h(β_j) + (max_d e₀(d)) h(δ) + M ∑ j, h(β_j)`
 
-with `T' = ⌊T / q⌋`, which bounds the arithmetic exponent of every stage. If
+with `T' = ⌊T / q⌋`, which bounds the arithmetic exponent of every stage. Here `h` is
+`Height.logHeight₁` in `F`, the logarithmic height relative to `F`, which is `[F : ℚ]` times the
+absolute logarithmic height bounded by `V` in `hV`. If
 
 `log C + ((L₀ + 1)(L₋₁ + 1) - (1 - 1 / q)² S T)(θ + 1 / (p - 1)) log p`
 `  + (q - 1)((T + 1)(log (S + 1) + (1 + 1 / (p - 1)) log p) + (T / q + J₀) log q) < -ρ Z`
