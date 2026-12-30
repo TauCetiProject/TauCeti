@@ -8,10 +8,14 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.Manifold.Topology.Compact
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Localization
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
+import TauCeti.Geometry.Manifold.VectorBundle.Section.ScalarTopology
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.SmoothFamily
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
@@ -43,7 +47,10 @@ operator norm between Sobolev spaces of all orders, for all choices of chart and
 Conversely, by the closed graph theorem a linear map `L` from a Fréchet space to the operators of
 order `m` is continuous when, for one order `q`, `a ↦ (L a) u` is continuous into `H^q(M; F)` for
 every smooth section `u`, in particular when one of the extensions of `L a` depends continuously on
-`a` in the operator norm. It follows that composition is jointly continuous.
+`a` in the operator norm. It follows that composition is jointly continuous. Likewise `P u` depends
+jointly continuously on the operator `P` and on the smooth section `u`, in the `C^∞` topology
+`ContMDiffSection.frameTopology`: its class in one Sobolev space depends continuously on `P` and on
+`u` separately, and separately continuous bilinear maps of Fréchet spaces are continuous.
 
 The hypothesis `n ≠ 0` cannot be dropped, already for operators on functions: see
 `TauCeti.Analysis.Pseudodifferential.Manifold.Topology.Compact`.
@@ -62,6 +69,7 @@ All declarations are in the namespace `TauCeti.sectionClassicalPseudodifferentia
 * `continuous_of_forall_continuous_toSectionChartSobolevSpace` and
   `continuous_of_continuous_sectionChartSobolevExtension`: automatic continuity of linear maps from
   Fréchet spaces, tested on smooth sections in one Sobolev space, or in one Sobolev operator norm.
+* `continuous_eval`: joint continuity of `(P, u) ↦ P u`.
 * `continuous_comp`: composition is jointly continuous.
 * `instContinuousMul` and `continuous_pow_of_continuous`: multiplication of operators of order `0`
   is jointly continuous, and the powers `P ^ k`, of order `k m`, of a continuous family are
@@ -281,6 +289,51 @@ theorem continuous_of_continuous_sectionChartSobolevExtension
       sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (L a).property hψ hρψ hq u
 
 end Sobolev
+
+/-! ### Action on smooth sections -/
+
+open ContMDiffSection TopologicalSpace in
+/-- **Joint continuity of the action on smooth sections.** Over a compact manifold modelled on `ℝⁿ`,
+`n ≠ 0`, the section `P u` depends jointly continuously on the classical pseudodifferential operator
+`P : Γ(E) → Γ(F)` of order `m`, in the topology of the local symbols, and on the smooth section `u`,
+in the `C^∞` topology. The topologies on sections are the `ContMDiffSection.frameTopology` of any
+covering families of smooth frames. -/
+theorem continuous_eval {κ : Type*} (f : κ → Trivialization W (π W F))
+    [∀ j, MemTrivializationAtlas (f j)] (U : κ → Opens M)
+    (hU : ∀ j, (U j : Set M) ⊆ (f j).baseSet) (hcover : ∀ x, ∃ j, x ∈ U j)
+    {ι : Type*} (e : ι → Trivialization V (π V E))
+    [∀ i, MemTrivializationAtlas (e i)] (O : ι → Opens M)
+    (hO : ∀ i, (O i : Set M) ⊆ (e i).baseSet) (hcoverO : ∀ x, ∃ i, x ∈ O i) :
+    letI := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e O hO
+    letI := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
+    Continuous fun z : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+        (W := W) (F := F) m × Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ↦ z.1.val z.2 := by
+  let := frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e O hO
+  have := isUniformAddGroup_frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e O hO
+  have := completeSpace_frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e O hO hcoverO
+  have := metrizableSpace_frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e O hO hcoverO
+  have := continuousSMul_frameTopology_ofNormedAlgebra (𝕜' := ℂ) (I := 𝓘(ℝ, CoordinateSpace n))
+    (n := ∞) e O hO
+  let := frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
+  have := isUniformAddGroup_frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
+  have := completeSpace_frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU hcover
+  have := metrizableSpace_frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU hcover
+  have := polynormableSpace_frameTopology_ofNormedAlgebra (𝕜' := ℂ)
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
+  obtain ⟨_, _, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
+  obtain ⟨_, _, φ, χ, hφ, hχ, hχφ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
+  -- Test `P u` in `H^0(M; F)`.
+  refine (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+    m).subtype.continuous_uncurry_of_injective
+      (continuous_toSectionChartSobolevSpace _ φ _ χ hχ (finBasis ℂ W) f U hU hcover 0)
+      (toSectionChartSobolevSpace_injective _ φ _ χ hχ _ hφ hχφ 0)
+      (continuous_toSectionChartSobolevSpace_apply _ φ _ χ hχ _ 0) fun P ↦ ?_
+  exact ((sectionChartSobolevExtension _ ψ _ ρ hρ (finBasis ℂ V) _ φ _ χ hχ (finBasis ℂ W) P.val m
+    0).continuous.comp (continuous_toSectionChartSobolevSpace _ ψ _ ρ hρ _ e O hO hcoverO m)).congr
+      fun u ↦ sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem P.property hψ hρψ
+        (sub_self m).ge u
 
 /-! ### Composition -/
 

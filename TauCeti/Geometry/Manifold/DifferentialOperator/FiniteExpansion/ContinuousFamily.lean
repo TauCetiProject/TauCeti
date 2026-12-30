@@ -15,8 +15,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.ScalarTopology
 /-!
 # Continuous families of differential operators act continuously on families of sections
 
-Let `M` be a compact manifold without boundary and `E`, `F` smooth complex vector bundles over `M`
-of finite rank, whose spaces of smooth sections carry the `C^∞` topology
+Let `M` be a compact manifold without boundary and `E`, `F` smooth complex vector bundles over `M`,
+`E` of finite rank, whose spaces of smooth sections carry the `C^∞` topology
 (`ContMDiffSection.frameTopology`). Let `A y : Γ(E) → Γ(F)` be differential operators of order at
 most `m`, indexed by a topological space `Y`, such that `y ↦ A y u` is continuous into `Γ(F)` for
 every fixed section `u`; in local coordinates and frames this says that the coefficients of `A y`
@@ -30,7 +30,8 @@ statement would follow from the Banach–Steinhaus theorem, for all families of 
 maps. Here it follows from the finite expansion `A y u = ∑ⱼ Dⱼ(u) A y wⱼ`, in which the scalar
 differential operators `Dⱼ` and the sections `wⱼ` do not depend on `y`
 (`TauCeti.exists_forall_mem_differentialOperators_section_apply_eq_sum`), and the joint continuity
-of the bilinear maps `(u, σ) ↦ Dⱼ(u) σ` of Fréchet spaces.
+of the bilinear maps `(u, σ) ↦ Dⱼ(u) σ`, which are separately continuous on the product of the
+Fréchet space `Γ(E)` and the metrizable space `Γ(F)`.
 
 ## References
 
@@ -55,7 +56,7 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimens
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
   [∀ x, TopologicalSpace (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E I]
-  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
   {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
   [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
   [∀ x, TopologicalSpace (F x)] [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
@@ -77,17 +78,14 @@ private theorem continuous_apply_smul_of_mem_differentialOperators
     letI := frameTopology (I := I) (n := ∞) e' U' hU'
     Continuous fun z : Cₛ^∞⟮I; V, E⟯ × Cₛ^∞⟮I; W, F⟯ ↦ D z.1 • z.2 := by
   have : FiniteDimensional ℝ V := FiniteDimensional.complexToReal V
-  have : FiniteDimensional ℝ W := FiniteDimensional.complexToReal W
   let := frameUniformSpace (I := I) (n := ∞) e U hU
   have := isUniformAddGroup_frameUniformSpace (I := I) (n := ∞) e U hU
-  have := completeSpace_frameTopology (I := I) (n := ∞) e U hU hcover
+  have := baireSpace_frameTopology (I := I) (n := ∞) e U hU hcover
   have := metrizableSpace_frameTopology (I := I) (n := ∞) e U hU hcover
   have := continuousSMul_frameTopology (I := I) (n := ∞) e U hU
   let := frameUniformSpace (I := I) (n := ∞) e' U' hU'
   have := isUniformAddGroup_frameUniformSpace (I := I) (n := ∞) e' U' hU'
-  have := completeSpace_frameTopology (I := I) (n := ∞) e' U' hU' hcover'
   have := metrizableSpace_frameTopology (I := I) (n := ∞) e' U' hU' hcover'
-  have := continuousSMul_frameTopology (I := I) (n := ∞) e' U' hU'
   have := polynormableSpace_frameTopology_ofNormedAlgebra (𝕜' := ℝ) (I := I) (n := ∞) e' U' hU'
   let B : Cₛ^∞⟮I; V, E⟯ →ₗ[ℝ] Cₛ^∞⟮I; W, F⟯ →ₗ[ℝ] Cₛ^∞⟮I; W, F⟯ :=
     LinearMap.mk₂ ℝ (fun u σ ↦ D u • σ) (fun u v σ ↦ by simp [add_smul])
@@ -95,8 +93,7 @@ private theorem continuous_apply_smul_of_mem_differentialOperators
         ext x
         simp)
       (fun u σ τ ↦ smul_add _ _ _) (fun c u σ ↦ smul_comm _ _ _)
-  refine B.continuous_uncurry_of_injective continuous_id Function.injective_id (fun σ ↦ ?_)
-    fun u ↦ ?_
+  refine B.continuous_uncurry_of_barrelledSpace (fun σ ↦ ?_) fun u ↦ ?_
   · exact continuous_of_mem_differentialOperators_section
       (restrictScalars_mem_differentialOperators_iff.2
         (LinearMap.restrictScalars_comp_mem_differentialOperators
@@ -106,10 +103,11 @@ private theorem continuous_apply_smul_of_mem_differentialOperators
 include hcover hcover' in
 /-- **Continuous families of differential operators act continuously on families of sections.** On a
 compact manifold without boundary, let `A y : Γ(E) → Γ(F)` be differential operators of order at
-most `m` between the smooth sections of complex vector bundles, indexed by a topological space, such
-that for every section `u` the sections `A y u` depend continuously on `y` in the `C^∞` topology
-`ContMDiffSection.frameTopology`. If the sections `u y` depend continuously on `y`, then so do the
-sections `A y (u y)`. The topologies are those of any covering families of smooth frames. -/
+most `m` between the smooth sections of complex vector bundles, `E` of finite rank, indexed by a
+topological space, such that for every section `u` the sections `A y u` depend continuously on `y`
+in the `C^∞` topology `ContMDiffSection.frameTopology`. If the sections `u y` depend continuously on
+`y`, then so do the sections `A y (u y)`. The topologies are those of any covering families of
+smooth frames. -/
 theorem continuous_apply_apply_of_mem_differentialOperators_section {Y : Type*} [TopologicalSpace Y]
     {A : Y → Cₛ^∞⟮I; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; W, F⟯}
     (hA : ∀ y, A y ∈ differentialOperators ℂ C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ Cₛ^∞⟮I; V, E⟯

@@ -116,7 +116,7 @@ theorem continuous_sectionChartSobolevExtension_id_add_complexSmoothRoughLaplaci
         r (r - 2) := by
   -- For a smooth section `u`, both `u` and `∇*∇ u` are jointly smooth in the metric and the point.
   refine continuous_sectionChartSobolevExtension_of_mem_differentialOperators (m := 2)
-    (fun p ↦ ?_) (fun u ↦ ?_) hψ hρψ (by norm_num)
+    (J := 𝓘(ℝ, Q)) (fun p ↦ ?_) (fun u ↦ ?_) hψ hρψ (by norm_num)
   · let : RiemannianBundle (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _) :=
       ⟨(g p).toRiemannianMetric⟩
     let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) 1 (CoordinateSpace n)

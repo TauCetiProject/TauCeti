@@ -28,7 +28,7 @@ smooth section `u` the sections `A y u` depend continuously on `y` in the `C^∞
 No local coordinates enter the hypothesis; in local coordinates and frames it says that the
 coefficients of `A y` depend continuously on `y` in the `C^∞` topology.
 
-This applies to families `A p` that are smooth in a parameter `p` of a real normed space, in the
+This applies to families `A p` that are smooth in a parameter `p` of a smooth manifold, in the
 sense that for every smooth section `u` the sections `A p u` are jointly smooth in `p` and the point
 of `M` (`TauCeti.continuous_sectionChartSobolevExtension_of_mem_differentialOperators`). The case
 `m = 0` is that of operators linear over the smooth functions, such as smooth bundle maps.
@@ -82,7 +82,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {t' : ν → Trivialization W (π W F)} [∀ j, MemTrivializationAtlas (t' j)]
   {χ : ν → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} {hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet}
   {b' : Module.Basis μ ℂ W}
-  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
 /-- For a fixed scalar-valued differential operator `D` of order at most `m` on the sections of `E`,
 the extension `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of the operator `u ↦ D(u) σ` depends
@@ -158,17 +157,20 @@ theorem continuous_sectionChartSobolevExtension_of_mem_differentialOperators_of_
 /-- **Smooth families of differential operators are continuous on the Sobolev scale.** Let
 `A p : Γ(E) → Γ(F)` be differential operators of order at most `m` between the smooth sections of
 complex vector bundles, in Grothendieck's sense for commutators with multiplication by
-complex-valued smooth functions. Suppose that they depend smoothly on a parameter `p` of a real
-normed space: for every smooth section `u` of `E` the sections `A p u` are jointly smooth in `p` and
+complex-valued smooth functions. Suppose that they depend smoothly on a parameter `p` of a smooth
+manifold: for every smooth section `u` of `E` the sections `A p u` are jointly smooth in `p` and
 the point of `M`. For source chart and frame data for `E` whose chart cutoffs `ψᵢ ∘ eᵢ` add up to
 `1` and whose frame cutoffs `ρᵢ` equal `1` on `eᵢ⁻¹(supp ψᵢ)`, and for any target chart and frame
 data for `F`, the extensions `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of the `A p` depend continuously
 on `p` in the operator norm. -/
-theorem continuous_sectionChartSobolevExtension_of_mem_differentialOperators {m : ℕ}
+theorem continuous_sectionChartSobolevExtension_of_mem_differentialOperators
+    {E' H' P : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold J ∞ P]
+    {m : ℕ}
     {A : P → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hA : ∀ p, A p ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ m)
-    (hAs : ∀ u, ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n))
+    (hAs : ∀ u, ContMDiff (J.prod 𝓘(ℝ, CoordinateSpace n))
       (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W)) ∞ fun q : P × M ↦ TotalSpace.mk' W q.2 (A q.1 u q.2))
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {s q : ℝ} (hq : q ≤ s - m) :

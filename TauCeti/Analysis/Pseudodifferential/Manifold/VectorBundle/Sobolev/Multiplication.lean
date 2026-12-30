@@ -20,7 +20,7 @@ of a smooth bundle map `E → F`, is a differential operator of order `0`. It ex
 operator `H^s(M; E) → H^q(M; F)` for `q ≤ s` (`TauCeti.sectionChartSobolevExtension`), from the
 Sobolev spaces of such source data to those of any target data. This file shows that the extension
 depends continuously on `G` in the operator norm, along families `G p` that are smooth in a
-parameter `p` of a real normed space: for every smooth section `u`, the sections `G p u` are
+parameter `p` of a smooth manifold: for every smooth section `u`, the sections `G p u` are
 jointly smooth in `p` and the point of `M`
 (`TauCeti.continuous_sectionChartSobolevExtension_of_map_smul`). Multiplication by a family `g p`
 of complex-valued functions jointly smooth in `p` and the point of `M` is the special case
@@ -96,17 +96,18 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimension
 /-- **Smooth families of bundle maps are continuous on the Sobolev scale.** Let `G p : Γ(E) → Γ(F)`
 be operators between the smooth sections of complex vector bundles that are linear over the
 complex-valued smooth functions, as the actions on sections of smooth bundle maps `E → F` are.
-Suppose that they depend on a parameter `p` of a real normed space smoothly, in the sense that for
+Suppose that they depend on a parameter `p` of a smooth manifold smoothly, in the sense that for
 every smooth section `u` of `E` the sections `G p u` are jointly smooth in `p` and the point of
 `M`. For source chart and frame data for `E` whose chart cutoffs `ψᵢ ∘ eᵢ` add up to `1` and whose
 frame cutoffs `ρᵢ` equal `1` on `eᵢ⁻¹(supp ψᵢ)`, and for any target chart and frame data for `F`,
 the extensions `H^s(M; E) → H^q(M; F)`, `q ≤ s`, of the `G p` depend continuously on `p` in the
 operator norm. -/
-theorem continuous_sectionChartSobolevExtension_of_map_smul {P : Type*} [NormedAddCommGroup P]
-    [NormedSpace ℝ P]
+theorem continuous_sectionChartSobolevExtension_of_map_smul
+    {E' H' P : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold J ∞ P]
     {G : P → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hG : ∀ p (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) u, G p (f • u) = f • G p u)
-    (hGs : ∀ u, ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n))
+    (hGs : ∀ u, ContMDiff (J.prod 𝓘(ℝ, CoordinateSpace n))
       (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W)) ∞ fun q : P × M ↦ TotalSpace.mk' W q.2 (G q.1 u q.2))
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {s q : ℝ} (hq : q ≤ s) :
@@ -127,14 +128,16 @@ variable {t' : ν → Trivialization V (π V E)} [∀ j, MemTrivializationAtlas 
 
 /-- **Multiplication by a smooth family of functions is continuous on the Sobolev scale of a
 bundle.** Let `g p` be complex-valued smooth functions on `M`, depending on a parameter `p` of a
-real normed space, jointly smooth in `p` and the point of `M`. For source chart and frame data for
+smooth manifold, jointly smooth in `p` and the point of `M`. For source chart and frame data for
 `E` whose chart cutoffs `ψᵢ ∘ eᵢ` add up to `1` and whose frame cutoffs `ρᵢ` equal `1` on
 `eᵢ⁻¹(supp ψᵢ)`, and for any target chart and frame data, the extensions
 `H^s(M; E) → H^q(M; E)`, `q ≤ s`, of the multiplications of sections by `g p` depend continuously
 on `p` in the operator norm. -/
-theorem continuous_sectionChartSobolevExtension_smul_id {P : Type*} [NormedAddCommGroup P]
-    [NormedSpace ℝ P] {g : P → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hg : ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+theorem continuous_sectionChartSobolevExtension_smul_id
+    {E' H' P : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold J ∞ P]
+    {g : P → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hg : ContMDiff (J.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
       fun q : P × M ↦ g q.1 q.2)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {s q : ℝ} (hq : q ≤ s) :
@@ -190,17 +193,18 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimension
 
 /-- **Smooth multiples of a fixed operator are continuous on the Sobolev scale.** Let
 `Q : Γ(E) → Γ(F)` be a classical pseudodifferential operator of order `m` on a compact manifold and
-`g p` complex-valued smooth functions jointly smooth in a parameter `p` of a real normed space and
+`g p` complex-valued smooth functions jointly smooth in a parameter `p` of a smooth manifold and
 the point of `M`. For source chart and frame data for `E` whose chart cutoffs `ψᵢ ∘ eᵢ` add up to
 `1` and whose frame cutoffs `ρᵢ` equal `1` on `eᵢ⁻¹(supp ψᵢ)`, and for any target chart and frame
 data for `F`, the extensions `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of the operators
 `u ↦ g p • Q u` depend continuously on `p` in the operator norm. -/
-theorem continuous_sectionChartSobolevExtension_smul {P : Type*} [NormedAddCommGroup P]
-    [NormedSpace ℝ P]
+theorem continuous_sectionChartSobolevExtension_smul
+    {E' H' P : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold J ∞ P]
     {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m : ℝ}
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
     {g : P → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hg : ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
+    (hg : ContMDiff (J.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
       fun q : P × M ↦ g q.1 q.2)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {s q : ℝ} (hq : q ≤ s - m) :

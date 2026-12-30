@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
-import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology.Compact
 import TauCeti.Geometry.Manifold.DifferentialOperator.FiniteExpansion
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
@@ -21,42 +20,38 @@ Let `E`, `F` be smooth complex vector bundles, with finite-dimensional model fib
 manifold `M` modelled on `ℝⁿ`, `n ≠ 0`. The classical pseudodifferential operators `Γ(E) → Γ(F)` of
 order `m` carry the topology of the coefficient and remainder seminorms of their local symbols
 (`TauCeti.sectionClassicalPseudodifferentialOperators.instTopologicalSpace`), and the smooth
-sections carry the `C^∞` topology `ContMDiffSection.frameTopology`. This file shows that `P u`
-depends jointly continuously on the operator `P` and the section `u`, and that on the differential
-operators of order at most `m` the topology of the local symbols is the topology of pointwise
-convergence on smooth sections: a family `y ↦ P y` of such operators is continuous if and only if
-`y ↦ P y u` is continuous into `Γ(F)` for every smooth section `u`.
+sections carry the `C^∞` topology `ContMDiffSection.frameTopology`. This file shows that on the
+differential operators of order at most `m` the topology of the local symbols is the topology of
+pointwise convergence on smooth sections: a family `y ↦ P y` of such operators is continuous if and
+only if `y ↦ P y u` is continuous into `Γ(F)` for every smooth section `u`.
 
 So a family of differential operators whose coefficients are continuous in a parameter, for the
 `C^∞` topology, is a continuous family in the pseudodifferential calculus. The statements proved for
 such families, for instance the continuity of the extensions to all function spaces and of the
 inverses of invertible elliptic operators, then apply to it.
 
-## Main results
+## Main result
 
-All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
+In the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`:
 
-* `continuous_eval`: joint continuity of `(P, u) ↦ P u`.
 * `continuous_iff_forall_continuous_apply_of_mem_differentialOperators`: for families of
   differential operators, continuity in the topology of the local symbols is continuity of
   `y ↦ P y u` for every smooth section `u`.
 
 ## The argument
 
-The first statement holds because the class of `P u` in one Sobolev space depends continuously on
-`P` and on `u` separately, and separately continuous bilinear maps of Fréchet spaces are
-continuous. For the second, `P y u = ∑ⱼ Dⱼ(u) P y wⱼ` for differential operators `Dⱼ` and sections
-`wⱼ` that do not depend on `y`
-(`TauCeti.exists_forall_mem_differentialOperators_section_apply_eq_sum`), and the linear map
-sending a section `σ` to the operator `u ↦ Dⱼ(u) σ`
+Every `P u` depends continuously on `P`, since `(P, u) ↦ P u` is jointly continuous
+(`TauCeti.sectionClassicalPseudodifferentialOperators.continuous_eval`). For the converse,
+`P y u = ∑ⱼ Dⱼ(u) P y wⱼ` for differential operators `Dⱼ` and sections `wⱼ` that do not depend
+on `y` (`TauCeti.exists_forall_mem_differentialOperators_section_apply_eq_sum`), and the
+linear map sending a section `σ` to the operator `u ↦ Dⱼ(u) σ`
 (`TauCeti.sectionClassicalPseudodifferentialOperators.smulRight`) is continuous by the closed graph
 theorem.
 
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1.
-* W. Rudin, *Functional Analysis*, 2nd ed., Theorems 2.15 and 2.17 (the closed graph theorem and
-  separately continuous bilinear maps).
+* W. Rudin, *Functional Analysis*, 2nd ed., Theorem 2.15 (the closed graph theorem).
 -/
 
 public section
@@ -80,46 +75,6 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (Co
   [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {κ : Type*} (f : κ → Trivialization W (π W F)) [∀ j, MemTrivializationAtlas (f j)]
   (U : κ → Opens M) (hU : ∀ j, (U j : Set M) ⊆ (f j).baseSet) (hcover : ∀ x, ∃ j, x ∈ U j)
-
-include hcover in
-/-- **Joint continuity of the action on smooth sections.** Over a compact manifold modelled on `ℝⁿ`,
-`n ≠ 0`, the section `P u` depends jointly continuously on the classical pseudodifferential operator
-`P : Γ(E) → Γ(F)` of order `m`, in the topology of the local symbols, and on the smooth section `u`,
-in the `C^∞` topology. The topologies on sections are the `ContMDiffSection.frameTopology` of any
-covering families of smooth frames. -/
-theorem continuous_eval {m : ℝ} {ι : Type*} (e : ι → Trivialization V (π V E))
-    [∀ i, MemTrivializationAtlas (e i)] (O : ι → Opens M)
-    (hO : ∀ i, (O i : Set M) ⊆ (e i).baseSet) (hcoverO : ∀ x, ∃ i, x ∈ O i) :
-    letI := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e O hO
-    letI := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
-    Continuous fun z : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
-        (W := W) (F := F) m × Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ↦ z.1.val z.2 := by
-  let := frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e O hO
-  have := isUniformAddGroup_frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e O hO
-  have := completeSpace_frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e O hO hcoverO
-  have := metrizableSpace_frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e O hO hcoverO
-  have := continuousSMul_frameTopology_ofNormedAlgebra (𝕜' := ℂ) (I := 𝓘(ℝ, CoordinateSpace n))
-    (n := ∞) e O hO
-  let := frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
-  have := isUniformAddGroup_frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
-  have := completeSpace_frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU hcover
-  have := metrizableSpace_frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU hcover
-  have := polynormableSpace_frameTopology_ofNormedAlgebra (𝕜' := ℂ)
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
-  obtain ⟨_, _, ψ, ρ, hψ, hρ, hρψ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
-  obtain ⟨_, _, φ, χ, hφ, hχ, hχφ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
-  -- Test `P u` in `H^0(M; F)`.
-  refine (sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-    m).subtype.continuous_uncurry_of_injective
-      (continuous_toSectionChartSobolevSpace _ φ _ χ hχ (finBasis ℂ W) f U hU hcover 0)
-      (toSectionChartSobolevSpace_injective _ φ _ χ hχ _ hφ hχφ 0)
-      (continuous_toSectionChartSobolevSpace_apply _ φ _ χ hχ _ 0) fun P ↦ ?_
-  exact ((sectionChartSobolevExtension _ ψ _ ρ hρ (finBasis ℂ V) _ φ _ χ hχ (finBasis ℂ W) P.val m
-    0).continuous.comp (continuous_toSectionChartSobolevSpace _ ψ _ ρ hρ _ e O hO hcoverO m)).congr
-      fun u ↦ sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem P.property hψ hρψ
-        (sub_self m).ge u
 
 include hcover in
 /-- For a fixed scalar-valued differential operator `D` of order at most `m` on the sections of `E`,
