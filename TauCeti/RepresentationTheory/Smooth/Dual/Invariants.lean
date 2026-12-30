@@ -54,6 +54,30 @@ theorem exists_openSubgroup_forall_apply_eq {A G V : Type*} [CommSemiring A] [Gr
     exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ.dual hU₀ hA l.property
   ⟨K, hK, hKA, fun k hk ↦ mem_stabilizer_dual_iff.1 (mem_stabilizer.2 (hl k hk))⟩
 
+omit [IsSmooth ρ] in
+/-- A linear form is a smooth vector of the dual exactly when, for some open subgroup `K`, it
+vanishes on the span `V(K)` of the vectors `k w - w` with `k ∈ K`. -/
+theorem mem_smoothVectors_dual_iff_exists_openSubgroup_coinvariantsKer_le {l : Dual A V} :
+    l ∈ ρ.dual.smoothVectors ↔ ∃ K : OpenSubgroup G,
+      Coinvariants.ker (ρ.comp K.toSubgroup.subtype) ≤ LinearMap.ker l := by
+  simp_rw [mem_smoothVectors_iff_exists_openSubgroup_mem_invariants, ← dual_comp,
+    ← dualAnnihilator_coinvariantsKer, Submodule.mem_dualAnnihilator, IsMemLE.le_iff_mem_imp_mem,
+    LinearMap.mem_ker]
+
+/-- If some compact open subgroup `U₀` has invertible pro-order, then every smooth functional `l`
+factors through an average: `l ∘ e_K = l` for some compact open subgroup `K` of invertible
+pro-order. -/
+theorem exists_openSubgroup_comp_smoothAverage_eq {U₀ : OpenSubgroup G}
+    (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) {l : Dual A V}
+    (hl : l ∈ ρ.dual.smoothVectors) :
+    ∃ (K : OpenSubgroup G) (_ : CompactSpace K) (hK : TauCeti.HasUnitProOrder A K),
+      l ∘ₗ smoothAverage (ρ.comp K.toSubgroup.subtype) hK = l :=
+  have ⟨K, hKc, hK, h⟩ := ρ.exists_openSubgroup_forall_apply_eq hU₀ hA ⟨l, hl⟩
+  have := isCompact_iff_compactSpace.1 hKc
+  ⟨K, this, hK, LinearMap.ext fun v ↦
+    map_smoothAverage_of_forall_apply_eq (ρ.comp K.toSubgroup.subtype) hK l fun k ↦
+      h k k.property v⟩
+
 section Invariants
 
 variable (U : OpenSubgroup G) [CompactSpace U] (hU : TauCeti.HasUnitProOrder A U)

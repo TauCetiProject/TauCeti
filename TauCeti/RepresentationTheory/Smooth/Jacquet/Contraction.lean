@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 
 /-!
 # Invariants of a compact subgroup and the Jacquet module
@@ -48,8 +49,6 @@ they apply to every model of the Jacquet module.
 
 ## Main results
 
-* `Representation.eventually_apply_mem_coinvariantsKer`: elements that contract `N` into `K` carry
-  each vector of `V(N)` into `V(K)`.
 * `Representation.IntertwiningMap.map_uOperator_apply`: `pr (U v) = a (pr v)` on `V^K`.
 * `Representation.IntertwiningMap.apply_eq_zero_iff_exists_invariantsUOperator_pow_apply_eq_zero`:
   the kernel of `pr` on `V^K`.
@@ -81,31 +80,6 @@ namespace Representation
 
 variable {A G M V W : Type*} [CommRing A] [Group G] [Group M] [AddCommGroup V] [Module A V]
   [AddCommGroup W] [Module A W] {ρ : Representation A G V} {φ : M →* G} {J : Representation A M W}
-
-/-- **Contraction kills coinvariants.** Let `N` and `K` be subgroups of `G`, and let `g x` be a
-family of elements of `G` such that, along a filter, conjugation by `g x` eventually carries each
-element of `N` into `K`. If `v` lies in the span of the vectors `n w - w` with `n ∈ N`, then
-`ρ(g x) v` eventually lies in the span of the vectors `k w - w` with `k ∈ K`. -/
-theorem eventually_apply_mem_coinvariantsKer {α : Type*} {l : Filter α} {g : α → G}
-    {N K : Subgroup G} (hg : ∀ n ∈ N, ∀ᶠ x in l, g x * n * (g x)⁻¹ ∈ K) {v : V}
-    (hv : v ∈ Coinvariants.ker (ρ.comp N.subtype)) :
-    ∀ᶠ x in l, ρ (g x) v ∈ Coinvariants.ker (ρ.comp K.subtype) := by
-  rw [Coinvariants.ker] at hv
-  induction hv using Submodule.span_induction with
-  | mem _ h =>
-    obtain ⟨⟨n, w⟩, rfl⟩ := h
-    filter_upwards [hg n n.property] with x hx
-    have h := Coinvariants.sub_mem_ker (ρ := ρ.comp K.subtype) ⟨_, hx⟩ (ρ (g x) w)
-    simpa [← mul_apply_eq_comp, ← map_mul] using h
-  | zero => simp
-  | add v w _ _ hv hw =>
-    filter_upwards [hv, hw] with x h₁ h₂
-    rw [map_add]
-    exact add_mem h₁ h₂
-  | smul r v _ hv =>
-    filter_upwards [hv] with x h
-    rw [map_smul]
-    exact Submodule.smul_mem _ r h
 
 variable [TopologicalSpace G] [SeparatelyContinuousMul G] [IsSmooth ρ]
   {N K : Subgroup G} [CompactSpace K] {L : Set G} {a : M}

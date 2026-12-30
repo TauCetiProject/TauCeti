@@ -26,7 +26,8 @@ bijective exactly for admissible representations
 (`Representation.smoothDualEval_bijective_iff_isAdmissible`). In the category of smooth
 representations, this says that the unit of the smooth duality adjunction is an isomorphism exactly
 at the admissible representations (`TauCeti.SmoothRep.isIso_smoothDualAdjunction_unit_app_iff`).
-The equivalence of representations is `Representation.smoothBidualEquiv`.
+The equivalence of representations is `Representation.smoothBidualEquiv`. For the surjectivity one
+compact open subgroup of invertible pro-order suffices (`Representation.smoothDualEval_surjective`).
 
 Over a noetherian ring, and again when such subgroups form a neighbourhood basis of `1`, the smooth
 dual of an admissible representation is admissible (`Representation.IsAdmissible.smoothDual`), and a
@@ -218,6 +219,21 @@ section Bidual
 
 variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V] (ρ : Representation k G V)
   [IsAdmissible ρ]
+
+/-- For an admissible representation over a field, evaluation into the smooth bidual is surjective
+as soon as some compact open subgroup has invertible pro-order. -/
+theorem smoothDualEval_surjective {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
+    (hA : TauCeti.HasUnitProOrder k U₀) :
+    Function.Surjective ρ.smoothDualEval := fun b ↦ by
+  -- `b` is fixed by a compact open subgroup `K` of invertible pro-order, and `V^K` is
+  -- finite-dimensional.
+  obtain ⟨K, hKc, hK, hb⟩ := exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors
+    ρ.smoothDual.dual hU₀ hA b.property
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+  have := IsAdmissible.finite_invariants (ρ := ρ) K hKc
+  obtain ⟨v, hv⟩ := (ρ.smoothDualEval_invariantsMap_surjective_iff K hK).2 this
+    ⟨b, fun k ↦ Subtype.ext (hb k k.property)⟩
+  exact ⟨v, by simpa using congrArg Subtype.val hv⟩
 
 /-- **An admissible representation over a field is equivalent to its smooth bidual** by evaluation,
 if the compact open subgroups of invertible pro-order form a neighbourhood basis of `1`. -/

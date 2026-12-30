@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
 # Weight-parabolic subgroup schemes of the general linear group
@@ -45,6 +46,8 @@ block-triangular invertible matrix is block triangular.
   of `GL_N` over an `R`-algebra lies in the subgroup cut out by the ideal exactly when its matrix
   is block triangular for the order dual of `w`, that is, its `(i,j)` entry vanishes whenever
   `w i < w j`.
+* `TauCeti.GeneralLinear.weightParabolicDefiningHopfIdeal_eq_bot_iff`: over a nontrivial ring, the
+  weight parabolic is the whole group exactly when the weights are all equal.
 
 ## References
 
@@ -330,6 +333,27 @@ theorem mem_weightParabolicDefiningPointsSubgroup_iff_blockTriangular (w : Fin N
     rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       ← pointToGeneralLinear_apply, ← pointsMulEquiv_apply]
     exact h hij
+
+/-- Over a nontrivial ring, the weight parabolic of `w` is the whole group `GL_N` exactly when the
+weights are all equal. -/
+theorem weightParabolicDefiningHopfIdeal_eq_bot_iff [Nontrivial R] {w : Fin N → α} :
+    weightParabolicDefiningHopfIdeal R w = ⊥ ↔ ∀ i j, w i = w j := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- For `w i < w j`, an elementary matrix with a nonzero entry `(i, j)` is not in the subgroup.
+    suffices hle : ∀ i j, w j ≤ w i from fun i j ↦ (hle j i).antisymm (hle i j)
+    refine fun i j ↦ not_lt.1 fun hij ↦ ?_
+    have hne : i ≠ j := ne_of_apply_ne w hij.ne
+    have hmem := (mem_weightParabolicDefiningPointsSubgroup_iff_blockTriangular R w
+      ((pointsMulEquiv (R := R) (A := R) N).symm (transvectionUnit hne 1))).1 <| by
+        rw [h, CommHopfAlgCat.quotientPointsSubgroup_bot]
+        exact Subgroup.mem_top _
+    simpa [hne] using hmem (OrderDual.toDual_lt_toDual.2 hij)
+  · have hempty : weightParabolicRelationSet R w = ∅ :=
+      Set.eq_empty_of_forall_notMem fun _ ⟨i, j, hij, _⟩ ↦ hij.ne (h i j)
+    refine le_bot_iff.1 ?_
+    rw [← HopfIdeal.toIdeal_le_toIdeal, weightParabolicDefiningHopfIdeal_toIdeal, hempty,
+      Ideal.span_empty]
+    exact bot_le
 
 variable (w : Fin N → α)
 

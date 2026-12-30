@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.LocallyConstant.Compact
@@ -20,10 +21,10 @@ import TauCeti.Topology.LocallyConstant.Compact
 The open-map lifting lemmas give `QuotientGroup.exists_isCompact_subset_image_mk` for compact
 subsets of coset spaces, and `QuotientGroup.exists_isCompact_image_mk_eq` gives exact compact lifts
 when the coset space is Hausdorff. Conversely, if `C` is compact, every subset of `C * H` has
-relatively compact image in `G ⧸ H` (`QuotientGroup.isCompact_closure_image_mk_of_subset_mul`).
+relatively compact image in `G ⧸ H` (`IsCompact.closure_image_mk_of_subset_mul`).
 These results have additive versions. If `K` is a compact open subgroup, a set has relatively
 compact image in `G ⧸ H` exactly when it meets only finitely many double cosets `K g H`
-(`QuotientGroup.isCompact_closure_image_mk_iff_finite`).
+(`OpenSubgroup.isCompact_closure_image_mk_iff_finite`).
 
 For subgroups `M ≤ H` with `H ⧸ M` compact, the projection `G ⧸ M → G ⧸ H` is proper
 (`Subgroup.isProperMap_quotientMapOfLE`). So if `H` is compact modulo `H ⊓ N`, the preimage in `G`
@@ -81,7 +82,7 @@ theorem exists_isCompact_image_mk_eq {G : Type*} [Group G] [TopologicalSpace G]
 `G ⧸ H`. -/
 @[to_additive /-- A subset of `C + H`, where `C` is compact and `H` is an additive subgroup, has
 relatively compact image in `G ⧸ H`. -/]
-theorem isCompact_closure_image_mk_of_subset_mul {G : Type*} [Group G] [TopologicalSpace G]
+theorem _root_.IsCompact.closure_image_mk_of_subset_mul {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] {H : Subgroup G} {S C : Set G} (hC : IsCompact C)
     (hS : S ⊆ C * (H : Set G)) : IsCompact (closure ((mk : G → G ⧸ H) '' S)) := by
   refine (hC.image continuous_mk).closure_of_subset ?_
@@ -92,8 +93,8 @@ theorem isCompact_closure_image_mk_of_subset_mul {G : Type*} [Group G] [Topologi
 /-- **Relative compactness in a coset space by counting double cosets.** Let `K` be a compact open
 subgroup and `H` a subgroup of `G`. The image of a set `S` in `G ⧸ H` is relatively compact if and
 only if `S` meets only finitely many double cosets `K g H`. -/
-theorem isCompact_closure_image_mk_iff_finite {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] {H : Subgroup G} (K : OpenSubgroup G) (hK : IsCompact (K : Set G))
+theorem _root_.OpenSubgroup.isCompact_closure_image_mk_iff_finite {G : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] {H : Subgroup G} (K : OpenSubgroup G) (hK : IsCompact (K : Set G))
     {S : Set G} :
     IsCompact (closure ((mk : G → G ⧸ H) '' S)) ↔
       (DoubleCoset.mk (K : Subgroup G) H '' S).Finite := by
@@ -101,17 +102,13 @@ theorem isCompact_closure_image_mk_iff_finite {G : Type*} [Group G] [Topological
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨C, hC, hSC⟩ := exists_isCompact_subset_image_mk h
     have hloc : IsLocallyConstant (DoubleCoset.mk (K : Subgroup G) H) :=
-      (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ by
-        filter_upwards [(continuous_const.mul continuous_inv).continuousAt.preimage_mem_nhds
-          (by simpa using K.mem_nhds_one : (K : Set G) ∈ nhds (x * x⁻¹))] with y hy
-        exact DoubleCoset.eq.2 ⟨x * y⁻¹, hy, 1, H.one_mem, by simp⟩
+      K.isLocallyConstant_of_forall_mul_eq fun u hu g ↦ DoubleCoset.mk_mem_mul ⟨u, hu⟩ g
     refine (hloc.finite_image_of_isCompact hC).subset ?_
     rintro _ ⟨g, hg, rfl⟩
     obtain ⟨c, hc, hcg⟩ := hSC (subset_closure (mem_image_of_mem _ hg))
     exact ⟨c, hc, DoubleCoset.eq.2 ⟨1, one_mem _, c⁻¹ * g, QuotientGroup.eq.1 hcg, by simp⟩⟩
   · -- `S` lies in `K R H`, where `R` is a finite set of representatives of the double cosets.
-    refine isCompact_closure_image_mk_of_subset_mul
-      (hK.mul (h.image Quotient.out).isCompact) fun g hg ↦ ?_
+    refine (hK.mul (h.image Quotient.out).isCompact).closure_image_mk_of_subset_mul fun g hg ↦ ?_
     obtain ⟨k, hk, n, hn, hkn⟩ := DoubleCoset.eq.1
       (DoubleCoset.out_eq' (DoubleCoset.mk (K : Subgroup G) H g))
     exact hkn ▸ mul_mem_mul (mul_mem_mul hk (mem_image_of_mem _ (mem_image_of_mem _ hg))) hn

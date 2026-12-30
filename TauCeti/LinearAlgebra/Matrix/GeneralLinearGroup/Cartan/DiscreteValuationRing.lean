@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.InvariantFactor
@@ -40,6 +41,7 @@ which reads the exponents off the valuations of minors.
 
 * `TauCeti.exists_monotone_mem_doubleCoset_diagGL_zpow`: every `g ∈ GLₙ(K)` lies in the double
   coset of `diag(π^{a₀}, …, π^{aₙ₋₁})` for some monotone `a`.
+* `TauCeti.exists_antitone_mem_doubleCoset_diagGL_zpow`: the same with `a` antitone.
 * `TauCeti.eq_of_monotone_of_mem_doubleCoset_diagGL_zpow`: the monotone exponent vector is unique.
 * `TauCeti.existsUnique_monotone_mem_doubleCoset_diagGL_zpow`: the two together.
 * `TauCeti.exists_conj_diagGL_mem_conjAct`: for `g ∈ GLₙ(K)`, a single `k ∈ GLₙ(R)` conjugates
@@ -123,6 +125,19 @@ theorem exists_monotone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
     simp [← mul_assoc]
   rw [hg, hmat, diagGL_zpow_add_const]
   simp only [mul_assoc, GeneralLinearGroup.scalar_commute]
+
+/-- **Existence in the Cartan decomposition of `GLₙ(K)`, with antitone exponents.** Every
+`g ∈ GLₙ(K)` lies in the `GLₙ(R)` double coset of `diag(π^{a₀}, …, π^{aₙ₋₁})` for some antitone `a`,
+by inverting the decomposition of `g⁻¹` with monotone exponents. -/
+theorem exists_antitone_mem_doubleCoset_diagGL_zpow (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :
+    ∃ a : Fin n → ℤ, Antitone a ∧ g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
+      (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range
+      (GeneralLinearGroup.map (n := Fin n) (algebraMap R K)).range := by
+  obtain ⟨a, ha, h⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ hπ g⁻¹
+  refine ⟨-a, ha.neg, ?_⟩
+  rw [← inv_mem_doubleCoset_inv_iff, ← map_inv]
+  simpa only [Pi.inv_def, Pi.neg_apply, _root_.zpow_neg, inv_inv] using h
 
 /-- Two diagonal elements `diag(π^a)` and `diag(π^b)` of `GLₙ(K)` with monotone exponents lie in the
 same `GLₙ(R)` double coset only if `a = b`. -/

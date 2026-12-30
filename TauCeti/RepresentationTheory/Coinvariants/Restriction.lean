@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Filter.Defs
 public import Mathlib.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Intertwining.Conj
@@ -48,6 +49,8 @@ restriction of `ρ` by a theorem.
   `N` is the same for `ρ` and for the restriction of `ρ` to `P`.
 * `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
   kernel of a subgroup `N` onto that of `g N g⁻¹`.
+* `Representation.eventually_apply_mem_coinvariantsKer`: elements that contract `N` into `K` carry
+  each vector of the coinvariant kernel of `N` into that of `K`.
 -/
 
 public section
@@ -210,5 +213,31 @@ theorem map_coinvariantsKer_comp_subtype {k G V : Type*} [CommRing k] [Group G] 
     Subgroup.pointwise_smul_def]
   -- `MulDistribMulAction.toMonoidEnd` sends an automorphism to its underlying homomorphism.
   rfl
+
+/-- **Contraction eventually carries `V(N)` into `V(K)`.** Let `N` and `K` be subgroups of `G`, and
+let `g x` be a family of elements of `G` such that, along a filter, conjugation by `g x` eventually
+carries each element of `N` into `K`. If `v` lies in the span of the vectors `n w - w` with `n ∈ N`,
+then `ρ (g x) v` eventually lies in the span of the vectors `k w - w` with `k ∈ K`. -/
+theorem eventually_apply_mem_coinvariantsKer {k G V α : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} {l : Filter α} {g : α → G}
+    {N K : Subgroup G} (hg : ∀ n ∈ N, ∀ᶠ x in l, g x * n * (g x)⁻¹ ∈ K) {v : V}
+    (hv : v ∈ Coinvariants.ker (ρ.comp N.subtype)) :
+    ∀ᶠ x in l, ρ (g x) v ∈ Coinvariants.ker (ρ.comp K.subtype) := by
+  rw [Coinvariants.ker] at hv
+  induction hv using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨⟨n, w⟩, rfl⟩ := h
+    filter_upwards [hg n n.property] with x hx
+    have h := Coinvariants.sub_mem_ker (ρ := ρ.comp K.subtype) ⟨_, hx⟩ (ρ (g x) w)
+    simpa [← mul_apply_eq_comp, ← map_mul] using h
+  | zero => simp
+  | add v w _ _ hv hw =>
+    filter_upwards [hv, hw] with x h₁ h₂
+    rw [map_add]
+    exact add_mem h₁ h₂
+  | smul r v _ hv =>
+    filter_upwards [hv] with x h
+    rw [map_smul]
+    exact Submodule.smul_mem _ r h
 
 end Representation
