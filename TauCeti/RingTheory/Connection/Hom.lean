@@ -70,7 +70,9 @@ Hom connection of integrable connections is integrable
 * `TauCeti.ModuleConnection.contract_hom_apply`, `TauCeti.ModuleConnection.contract_dual_apply`:
   contraction formulas for `c.hom c'` and `c.dual`.
 * `TauCeti.ModuleConnection.evalDerivation_hom_apply`,
+  `TauCeti.ModuleConnection.evalDerivation_hom_eq_zero_iff`,
   `TauCeti.ModuleConnection.evalDerivation_dual_apply`,
+  `TauCeti.ModuleConnection.evalDerivation_dual_eq_zero_iff`,
   `TauCeti.ModuleConnection.add_evalDerivation_dual_apply`: covariant derivatives and Katz's dual
   covariant derivative law ([Kat72, (6.0.0.2)]).
 * `TauCeti.ModuleConnection.evalDerivation_pow_apply_hom`,
@@ -436,6 +438,24 @@ theorem iterate_apply_dual [Module.Projective A M] [Module.Finite A M]
           ((c.dual.evalDerivation D ^ j) f ((c.evalDerivation D ^ (k - j)) m)) := by
   rw [dual_def, ← evalDerivation_pow_apply_hom, evalDerivation_moduleConnection,
     pow_apply_eq_iterate, Derivation.coeFn_coe]
+
+/-- The covariant derivative of `f : M →ₗ[A] N` for `c.hom c'` along `D` vanishes iff `f`
+intertwines `c.evalDerivation D` and `c'.evalDerivation D`. -/
+theorem evalDerivation_hom_eq_zero_iff [Module.Projective A M] [Module.Finite A M]
+    (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (c' : ModuleConnection (KaehlerDifferential.D R A) N) (D : Derivation R A A)
+    (f : M →ₗ[A] N) :
+    (c.hom c').evalDerivation D f = 0 ↔
+      ∀ m : M, c'.evalDerivation D (f m) = f (c.evalDerivation D m) := by
+  simp only [LinearMap.ext_iff, evalDerivation_hom_apply, LinearMap.zero_apply, sub_eq_zero]
+
+/-- The covariant derivative of `f : Module.Dual A M` for `c.dual` along `D` vanishes iff
+`D (f m) = f (c.evalDerivation D m)` for all `m`. -/
+theorem evalDerivation_dual_eq_zero_iff [Module.Projective A M] [Module.Finite A M]
+    (c : ModuleConnection (KaehlerDifferential.D R A) M) (D : Derivation R A A)
+    (f : Module.Dual A M) :
+    c.dual.evalDerivation D f = 0 ↔ ∀ m : M, D (f m) = f (c.evalDerivation D m) := by
+  simp only [LinearMap.ext_iff, evalDerivation_dual_apply, LinearMap.zero_apply, sub_eq_zero]
 
 end Eval
 
