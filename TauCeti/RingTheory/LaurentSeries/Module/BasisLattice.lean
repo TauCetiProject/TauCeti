@@ -62,8 +62,7 @@ theorem mem_laurentLattice {b : Basis ι k⸨X⸩ V} {a : ι → ℤ} {v : V} :
   rw [mem_lattice_iff_exists]
   simp only [Set.mem_range, LaurentSeries.coe_algebraMap]
   refine exists_congr fun p ↦ ?_
-  rw [eq_inv_mul_iff_mul_eq₀ (zpow_ne_zero _ unitX.ne_zero), ← Units.val_zpow_eq_zpow_val,
-    val_unitX_zpow]
+  rw [Units.eq_inv_mul_iff_mul_eq, val_unitX_zpow]
 
 /-- For a finite basis `b`, the submodule `⨁ᵢ Xᵃⁱ k⟦X⟧ bᵢ` is a lattice. -/
 instance isFullLattice_laurentLattice [Finite ι] (b : Basis ι k⸨X⸩ V) (a : ι → ℤ) :
@@ -87,7 +86,7 @@ theorem IsFullLattice.exists_laurentLattice_zero_eq (L : Submodule k⟦X⟧ V)
   have := IsLattice.free k⸨X⸩ L
   have : Module.Finite k⸨X⸩ V := Module.Finite.of_isFullLattice L
   obtain ⟨c, hc⟩ := L.exists_basis_eq_span (K := k⸨X⸩) (finBasis k⸨X⸩ V)
-  exact ⟨c, (Basis.zpowLattice_zero _ c unitX).trans hc.symm⟩
+  exact ⟨c, by rw [Basis.laurentLattice, Basis.zpowLattice_zero, hc]⟩
 
 variable [Module k V] [IsScalarTower k k⟦X⟧ V]
 

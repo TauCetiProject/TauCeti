@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
-public import TauCeti.Algebra.Module.Lattice.ZPowLattice
 
 /-!
 # Elementary divisors of intersections and sums of lattices
@@ -50,49 +49,12 @@ variable {L M : Submodule R V} [L.IsFullLattice K] [M.IsFullLattice K] {t : R} (
   {π : Kˣ} (hπ : (π : K) = algebraMap R K t)
 include ht hπ
 
-/-- **Simultaneous diagonal form of two lattices.** There is a basis `B` of `V` in which `L` is
-spanned by the vectors `Bᵢ` and `M` by the rescaled vectors `π ^ aᵢ • Bᵢ`, where the `aᵢ` are the
-elementary divisors of `(L, M)`. -/
-theorem exists_eq_zpowLattice :
-    ∃ (a : Fin (finrank K V) → ℤ) (B : Basis (Fin (finrank K V)) K V),
-      L.latticeElementaryDivisors K M = Finset.univ.val.map a ∧
-        L = B.zpowLattice R π 0 ∧ M = B.zpowLattice R π a := by
-  obtain ⟨a, b, c, -, hD, hbc⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
-  refine ⟨a, b.extendOfIsFullLattice K, hD, ?_, ?_⟩
-  · rw [Basis.zpowLattice_zero, b.span_range_extendOfIsFullLattice (K := K)]
-  · rw [Basis.zpowLattice_eq_span hπ, ← c.span_range_extendOfIsFullLattice (K := K)]
-    congr 2
-    ext i
-    simp [hbc]
-
-/-- If `L` is spanned by the rescaled vectors `π ^ eᵢ • Bᵢ` and `N` by `π ^ fᵢ • Bᵢ`, the
-elementary divisors of `(L, N)` are the `fᵢ - eᵢ`. The lattices are given by equations so that
-their `Submodule.IsFullLattice` instances can be arbitrary. -/
-theorem latticeElementaryDivisors_eq_of_eq_zpowLattice {ι : Type*} [Fintype ι]
-    {B : Basis ι K V} {e : ι → ℤ} (hL : L = B.zpowLattice R π e) {N : Submodule R V}
-    [N.IsFullLattice K] {f : ι → ℤ} (hN : N = B.zpowLattice R π f) :
-    L.latticeElementaryDivisors K N = Finset.univ.val.map (f - e) := by
-  refine latticeElementaryDivisors_eq_of_linearIndependent
-    (B.unitsSMul fun i ↦ π ^ e i).linearIndependent (by rw [hL, Basis.zpowLattice]) ht (f - e) ?_
-  rw [hN, Basis.zpowLattice]
-  congr 2
-  ext i
-  rw [Basis.unitsSMul_apply, Basis.unitsSMul_apply, Units.smul_def, Units.smul_def, smul_smul,
-    Pi.sub_apply, ← hπ, ← Units.val_zpow_eq_zpow_val, ← Units.val_mul, ← zpow_add, sub_add_cancel]
-
-/-- Rescaling the second lattice by `π ^ j` adds `j` to every elementary divisor. -/
-theorem latticeElementaryDivisors_zpow_smul (j : ℤ) :
-    L.latticeElementaryDivisors K (π ^ j • M) = (L.latticeElementaryDivisors K M).map (· + j) := by
-  obtain ⟨a, B, hD, hL, hM⟩ := exists_eq_zpowLattice ht hπ (L := L) (M := M)
-  rw [latticeElementaryDivisors_eq_of_eq_zpowLattice ht hπ hL
-    (by rw [hM, Basis.zpow_smul_zpowLattice]), hD, Multiset.map_map]
-  exact Multiset.map_congr rfl fun i _ ↦ by simp
-
 /-- The elementary divisors of `(L, π ^ n L ⊓ M)` are those of `(L, M)` raised to at least `n`. -/
 theorem latticeElementaryDivisors_zpow_smul_inf (n : ℤ) :
     L.latticeElementaryDivisors K (π ^ n • L ⊓ M) =
       (L.latticeElementaryDivisors K M).map (max n) := by
-  obtain ⟨a, B, hD, hL, hM⟩ := exists_eq_zpowLattice ht hπ (L := L) (M := M)
+  obtain ⟨a, -, -, -, hD, -⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+  obtain ⟨B, hL, hM⟩ := exists_eq_zpowLattice ht hπ hD
   have hN : π ^ n • L ⊓ M = B.zpowLattice R π ((fun _ ↦ n) ⊔ a) := by
     conv_lhs => rw [hL, hM]
     rw [Basis.zpow_smul_zpowLattice, Basis.zpowLattice_inf hπ]
@@ -104,7 +66,8 @@ theorem latticeElementaryDivisors_zpow_smul_inf (n : ℤ) :
 theorem latticeElementaryDivisors_zpow_smul_sup (n : ℤ) :
     L.latticeElementaryDivisors K (π ^ n • L ⊔ M) =
       (L.latticeElementaryDivisors K M).map (min n) := by
-  obtain ⟨a, B, hD, hL, hM⟩ := exists_eq_zpowLattice ht hπ (L := L) (M := M)
+  obtain ⟨a, -, -, -, hD, -⟩ := L.exists_basis_latticeElementaryDivisors M ht (K := K)
+  obtain ⟨B, hL, hM⟩ := exists_eq_zpowLattice ht hπ hD
   have hN : π ^ n • L ⊔ M = B.zpowLattice R π ((fun _ ↦ n) ⊓ a) := by
     conv_lhs => rw [hL, hM]
     rw [Basis.zpow_smul_zpowLattice, Basis.zpowLattice_sup hπ]

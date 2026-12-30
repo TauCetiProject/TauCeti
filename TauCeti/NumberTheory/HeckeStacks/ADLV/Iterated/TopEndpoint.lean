@@ -150,9 +150,8 @@ theorem dimension_wittBoundedSphericalLocus_le_dimension_wittIteratedSphericalLo
   obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
   obtain ⟨Γ, hΓ, h₀⟩ := exists_mem_wittIteratedSphericalLocus_field Λ.property
   refine ⟨pointSet.mk hK ⟨Γ, hΓ⟩, ?_⟩
-  rw [pointSet.map_mk, pointSet.map_mk, NatTrans.comp_app, types_comp_apply,
-    FunctorToTypes.pi.π_app_apply, Subfunctor.ι_app, TypeCat.ofHom_apply, Subfunctor.ι_app,
-    TypeCat.ofHom_apply]
+  simp only [pointSet.map_mk, NatTrans.comp_app, types_comp_apply, FunctorToTypes.pi.π_app_apply,
+    Subfunctor.ι_app, TypeCat.ofHom_apply]
   exact congrArg (pointSet.mk hK) h₀
 
 end TauCeti.ADLV

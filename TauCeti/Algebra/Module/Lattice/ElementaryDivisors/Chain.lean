@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 public import TauCeti.Algebra.Order.BigOperators.Majorization
-import TauCeti.Algebra.Module.Lattice.ElementaryDivisors.InfSup
 import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fintype.Fiber.Basic
@@ -188,20 +187,14 @@ theorem exists_chain_latticeElementaryDivisors_eq {m : ℕ} (x : Fin m → ι �
   obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible R
   have ht₀ : algebraMap R K t ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero
-  obtain ⟨b, c, hbc⟩ := exists_basis_of_latticeElementaryDivisors_eq ht h
-  -- In the basis `B` of `V` extending `b`, `Λ j` is spanned by `t ^ sᵢ • Bᵢ` for the partial sum
-  -- `s = x 0 + ⋯ + x (j - 1)`.
-  let π := Units.mk0 _ ht₀
-  have hπ : (π : K) = algebraMap R K t := rfl
-  let B := b.extendOfIsFullLattice K
-  let Λ (j : Fin (m + 1)) : Submodule R V := B.zpowLattice R π (Fin.partialSum x j)
-  refine ⟨Λ, fun j ↦ inferInstance, ?_, ?_, fun j ↦ ?_⟩
-  · change B.zpowLattice R π (Fin.partialSum x 0) = L
-    rw [Fin.partialSum_zero, Basis.zpowLattice_zero, b.span_range_extendOfIsFullLattice (K := K)]
-  · change B.zpowLattice R π (Fin.partialSum x (Fin.last m)) = M
-    rw [Basis.zpowLattice_eq_span hπ, ← c.span_range_extendOfIsFullLattice (K := K)]
-    refine congrArg (fun w ↦ span R (Set.range w)) (funext fun i ↦ ?_)
-    simp [B, hbc, Fin.partialSum_last]
+  have hπ : (Units.mk0 _ ht₀ : K) = algebraMap R K t := Units.val_mk0 ht₀
+  -- In a basis `B` of `V` that puts `L` and `M` in diagonal form, the lattice `Λ j` is spanned by
+  -- `t ^ sᵢ • Bᵢ` for the partial sum `s = x 0 + ⋯ + x (j - 1)`.
+  obtain ⟨B, hL, hM⟩ := exists_eq_zpowLattice ht hπ h
+  refine ⟨fun j ↦ B.zpowLattice R (Units.mk0 _ ht₀) (Fin.partialSum x j), fun j ↦ inferInstance,
+    ?_, ?_, fun j ↦ ?_⟩
+  · simp only [Fin.partialSum_zero, hL]
+  · simp only [Fin.partialSum_last, hM]
   · rw [latticeElementaryDivisors_eq_of_eq_zpowLattice ht hπ rfl rfl, Fin.partialSum_succ,
       add_sub_cancel_left]
 
