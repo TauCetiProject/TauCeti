@@ -247,18 +247,11 @@ theorem baseChangeAction_comp {Γ : Type*} [Monoid Γ] (ρ : Θ →* Aut H) (η 
   (MonoidHom.comp_assoc _ _ _).symm
 
 variable (K) in
-/-- The base change of an automorphism of `H` depends only on the automorphism: the base change of
-an action is the action followed by the base change of the tautological action of `Aut H`. -/
-theorem baseChangeAction_id_apply (ρ : Θ →* Aut H) (θ : Θ) :
-    baseChangeAction K (.id (Aut H)) (ρ θ) = baseChangeAction K ρ θ := by
-  rw [← MonoidHom.comp_apply, ← baseChangeAction_comp, MonoidHom.id_comp]
-
-variable (K) in
 /-- An element that acts on `H` by an automorphism of finite order acts on the base change by an
 automorphism of finite order. -/
 theorem isOfFinOrder_baseChangeAction {ρ : Θ →* Aut H} {θ : Θ} (h : IsOfFinOrder (ρ θ)) :
     IsOfFinOrder (baseChangeAction K ρ θ) :=
-  baseChangeAction_id_apply K ρ θ ▸ (baseChangeAction K (.id (Aut H))).isOfFinOrder h
+  ((baseChangeFunctor (K := K)).mapAut H).isOfFinOrder h
 
 /-- The base change of an equivariant morphism is equivariant. -/
 theorem baseChangeAction_comp_baseChangeMap {L : _root_.CommHopfAlgCat.{v} k} {Θ' : Type*}

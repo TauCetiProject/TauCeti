@@ -143,6 +143,7 @@ noncomputable def locallyConstantCocyclesBaseChangeIso :
 
 /-- On underlying crossed cocycles, the comparison of the locally constant crossed cocycles is that
 of all crossed cocycles. -/
+@[simp↓]
 theorem coe_locallyConstantCocyclesBaseChangeIso_hom_app_apply {A : CommAlgCat.{w'} K}
     (c : (locallyConstantCocycles (baseChangeAction K ρ)).toFunctor.obj A) :
     ((locallyConstantCocyclesBaseChangeIso K ρ).hom.app A c).val =
@@ -151,6 +152,7 @@ theorem coe_locallyConstantCocyclesBaseChangeIso_hom_app_apply {A : CommAlgCat.{
 
 /-- On underlying crossed cocycles, the inverse of the comparison of the locally constant crossed
 cocycles is that of all crossed cocycles. -/
+@[simp↓]
 theorem coe_locallyConstantCocyclesBaseChangeIso_inv_app_apply {A : CommAlgCat.{w'} K}
     (c : (_root_.CommAlgCat.restrictScalars (algebraMap k K) ⋙
       (locallyConstantCocycles ρ).toFunctor).obj A) :

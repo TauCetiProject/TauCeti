@@ -329,8 +329,7 @@ change, by `TauCeti.CommHopfAlgCat.isOpen_ker_baseChangeAction` and
 noncomputable def weilFunctorBaseChangeIso :
     functor (baseChangeAction R ρ) η ≅
       (locallyConstantCocycles.{u, max u v, w, w'} (baseChangeAction R ρ')).toFunctor :=
-  weilFunctorIso
-    (fun x ↦ by rw [← baseChangeAction_id_apply, hρ, baseChangeAction_id_apply])
+  weilFunctorIso (fun x ↦ congrArg ((baseChangeFunctor (K := R)).mapAut H) (hρ x))
     hf hp hη hφ hηφ hτ hΔ
 
 /-- The crossed cocycle of an L-parameter of `W_K` with values in the base change is its restriction

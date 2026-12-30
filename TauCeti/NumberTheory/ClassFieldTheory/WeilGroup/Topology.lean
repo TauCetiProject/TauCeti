@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
 import TauCeti.Algebra.Group.Hom.Powers
-import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 public import TauCeti.NumberTheory.LocalField.WildInertia.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
@@ -66,12 +65,10 @@ topologies; the description used here needs no choice.
 * `TauCeti.ClassFieldTheory.isCompact_ker_weilDegree`: the kernel of the degree is compact.
 * `TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`: a homomorphism from `W_K` with open kernel
   has finite inertia image.
-* `TauCeti.ClassFieldTheory.isOfFinOrder_apply_iff_of_weilDegree_eq`: for such a homomorphism,
-  whether the image of an element has finite order depends only on the degree. In particular, every
-  element of the inertia group is sent to an element of finite order
-  (`TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_eq_one`), and if one element of
-  nonzero degree is sent to an element of finite order, then so is every element
-  (`TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder`).
+* `TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_eq_one`: such a homomorphism sends
+  every element of the inertia group to an element of finite order. If it sends one arithmetic
+  Frobenius lift to an element of finite order, then it does so for every element
+  (`TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder`).
 * `TauCeti.ClassFieldTheory.exists_pow_mem_of_weilDegree_eq_one`: an open subgroup of `W_K`
   contains a nontrivial power of each element of the inertia group.
 * `W_K` is a locally compact, totally disconnected Hausdorff group
@@ -263,38 +260,13 @@ theorem finite_image_ker_weilDegree {M : Type*} [MulOneClass M] (φ : WeilGroup 
   (φ.isLocallyConstant_of_isOpen_ker hφ).finite_image_of_isCompact (isCompact_ker_weilDegree K)
 
 variable {K} in
-/-- For a homomorphism with open kernel from the Weil group, whether the image of an element has
-finite order depends only on the degree of the element. -/
-theorem isOfFinOrder_apply_iff_of_weilDegree_eq {M : Type*} [Monoid M] {φ : WeilGroup K →* M}
-    (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {v w : WeilGroup K}
-    (h : weilDegree K v = weilDegree K w) : IsOfFinOrder (φ v) ↔ IsOfFinOrder (φ w) := by
-  obtain ⟨n, hn, h⟩ := φ.exists_pow_eq_pow_of_finite_image_ker (weilDegree K)
-    (finite_image_ker_weilDegree φ hφ) h
-  exact ⟨fun hv ↦ .of_pow (h ▸ hv.pow) hn, fun hw ↦ .of_pow (h ▸ hw.pow) hn⟩
-
-variable {K} in
 /-- A homomorphism with open kernel from the Weil group sends every element of degree `0`, that is
 every element of the inertia group, to an element of finite order. -/
 theorem isOfFinOrder_apply_of_weilDegree_eq_one {M : Type*} [Monoid M] {φ : WeilGroup K →* M}
     (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {w : WeilGroup K} (hw : weilDegree K w = 1) :
     IsOfFinOrder (φ w) :=
-  (isOfFinOrder_apply_iff_of_weilDegree_eq hφ (hw.trans (map_one _).symm)).2 <|
-    map_one φ ▸ .one
-
-variable {K} in
-/-- If a homomorphism with open kernel from the Weil group sends one element of nonzero degree to an
-element of finite order, then it sends every element to an element of finite order. -/
-theorem isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder {M : Type*} [Monoid M]
-    {φ : WeilGroup K →* M} (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {v : WeilGroup K}
-    (hv : weilDegree K v ≠ 1) (hφv : IsOfFinOrder (φ v)) (w : WeilGroup K) :
-    IsOfFinOrder (φ w) := by
-  -- The powers `w ^ deg v` and `v ^ deg w` have the same degree.
-  have h : weilDegree K (w ^ (weilDegree K v).toAdd) = weilDegree K (v ^ (weilDegree K w).toAdd) :=
-    Multiplicative.toAdd.injective <| by simp [mul_comm]
-  -- The values of `φ` are units of `M`, so they have integer powers.
-  have key := isOfFinOrder_apply_iff_of_weilDegree_eq hφ h
-  simp only [← φ.coe_toHomUnits, Units.isOfFinOrder_val, map_zpow] at key hφv ⊢
-  exact (isOfFinOrder_zpow_iff.1 (key.2 hφv.zpow)).resolve_right (toAdd_eq_zero.not.2 hv)
+  (φ.isOfFinOrder_apply_iff_of_finite_image_ker (weilDegree K) (finite_image_ker_weilDegree φ hφ)
+    (hw.trans (map_one _).symm)).2 <| map_one φ ▸ .one
 
 variable {K} in
 /-- If a homomorphism with open kernel from the Weil group sends one arithmetic Frobenius lift to an
@@ -303,7 +275,7 @@ theorem isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder {M : Type*} [
     {φ : WeilGroup K →* M} (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {v : WeilGroup K}
     (hv : IsArithFrobeniusLift K (weilToAbsolute K v)) (hφv : IsOfFinOrder (φ v))
     (w : WeilGroup K) : IsOfFinOrder (φ w) :=
-  isOfFinOrder_apply_of_weilDegree_ne_one_of_isOfFinOrder hφ
+  φ.isOfFinOrder_apply_of_finite_image_ker (weilDegree K) (finite_image_ker_weilDegree φ hφ)
     (by simp [weilDegree_eq_ofAdd_one_iff.2 hv]) hφv w
 
 variable {K} in
