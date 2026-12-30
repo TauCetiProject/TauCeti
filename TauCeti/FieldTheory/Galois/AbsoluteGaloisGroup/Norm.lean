@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Norm.Transitivity
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 public import TauCeti.FieldTheory.Normal.Embeddings
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.FieldTheory.Galois.Restriction
 
 /-!
 # The norm of a finite subextension as a product over the absolute Galois group
@@ -86,20 +87,14 @@ theorem algebraMap_norm_eq_prod_transversal
       AbsoluteGaloisGroup K ⧸ σ.fieldRange.fixingSubgroup) = u) (b : L) :
     algebraMap K (SeparableClosure K) (Algebra.norm K b) = ∏ u, t u (σ b) := by
   have := Algebra.IsSeparable.of_algHom K (SeparableClosure K) σ
-  have hsplits : ∀ x : L, ((minpoly K x).map
-      (algebraMap K (SeparableClosure K))).Splits := fun x =>
-    IsSepClosed.splits_codomain _ (Algebra.IsSeparable.isSeparable K x)
-  refine (algebraMap (SeparableClosure K) (AlgebraicClosure K)).injective ?_
-  rw [map_prod, ← IsScalarTower.algebraMap_apply K (SeparableClosure K) (AlgebraicClosure K),
-    Algebra.norm_eq_prod_embeddings (K := K) (L := L) (E := AlgebraicClosure K) b]
-  refine (Fintype.prod_equiv ((FieldTheory.fixingSubgroupQuotientEquivAlgHom σ).trans
-    (Algebra.IsAlgebraic.algHomEquivAlgHomOfSplits (AlgebraicClosure K) (SeparableClosure K)
-      hsplits)) _ _ fun u => ?_).symm
-  have hu : FieldTheory.fixingSubgroupQuotientEquivAlgHom σ u = (t u).toAlgHom.comp σ := by
-    conv_lhs => rw [← ht u]
-    rw [FieldTheory.fixingSubgroupQuotientEquivAlgHom_mk]
-  rw [Equiv.trans_apply, hu, Algebra.IsAlgebraic.algHomEquivAlgHomOfSplits_apply_apply,
-    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  let _ : Algebra L (SeparableClosure K) := σ.toRingHom.toAlgebra
+  have : IsScalarTower K L (SeparableClosure K) := .of_algebraMap_eq fun x ↦ (σ.commutes x).symm
+  -- For this algebra structure `σ` is the algebra map, by definition.
+  have hH : (AlgEquiv.restrictScalarsHom K : Gal(SeparableClosure K/L) →*
+      Gal(SeparableClosure K/K)).range = σ.fieldRange.fixingSubgroup :=
+    (range_restrictScalarsHom_eq_embeddingSubgroup K L _).trans (embeddingSubgroup_def K L _)
+  exact AlgEquiv.algebraMap_norm_eq_prod_of_bijective
+    (AlgEquiv.bijective_mul_restrictScalarsHom hH ht) b
 
 omit σ in
 /-- **The norm of a finite separable extension is the product of its conjugates in `Kˢ`**: the

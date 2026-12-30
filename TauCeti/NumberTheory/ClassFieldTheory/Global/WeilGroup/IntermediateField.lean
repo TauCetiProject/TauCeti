@@ -7,13 +7,10 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Transition
 import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.GroupExtension.EquivCocycles
 import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Restriction
-import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisFaithful
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
-import TauCeti.RingTheory.Norm.Embeddings
 
 /-!
 # The relative Weil group of an intermediate field
@@ -47,6 +44,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `isOpenEmbedding_relativeGlobalWeilInclusion`, `range_relativeGlobalWeilInclusion`,
   `index_range_relativeGlobalWeilInclusion`: it is an open embedding onto the inverse image of
   `Gal(L/E)`, which has index `[E:K]`.
+* `existsUnique_relativeGlobalWeilInclusion_comp_eq`: a homomorphism to `W_{L/K}` with values over
+  `Gal(L/E)` factors uniquely through it.
 * `exists_eq_conj_relativeGlobalWeilInclusion`: it is unique up to conjugation by `C_L`.
 * `exists_relativeGlobalWeilInclusion_self_eq_conj`,
   `exists_relativeGlobalWeilInclusion_comp_eq_conj`: for `E = K` it is a conjugation by `C_L`, and
@@ -155,14 +154,14 @@ theorem rightHom_relativeGlobalWeilInclusion (w : RelativeGlobalWeilGroup E L) :
   DFunLike.congr_fun (exists_relativeGlobalWeilInclusion K E L).choose_spec.2 w
 
 /-- `relativeGlobalWeilInclusion_inl` as an equality of homomorphisms. -/
-private theorem relativeGlobalWeilInclusion_comp_inl :
+theorem relativeGlobalWeilInclusion_comp_inl :
     (relativeGlobalWeilInclusion K E L :
         RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L).comp
       (relativeGlobalWeilExtension E L).inl = (relativeGlobalWeilExtension K L).inl :=
   MonoidHom.ext (relativeGlobalWeilInclusion_inl K E L)
 
 /-- `rightHom_relativeGlobalWeilInclusion` as an equality of homomorphisms. -/
-private theorem rightHom_comp_relativeGlobalWeilInclusion :
+theorem rightHom_comp_relativeGlobalWeilInclusion :
     (relativeGlobalWeilExtension K L).rightHom.comp (relativeGlobalWeilInclusion K E L :
         RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L) =
       (AlgEquiv.restrictScalarsHom K).comp (relativeGlobalWeilExtension E L).rightHom :=
@@ -222,19 +221,25 @@ theorem isOpenEmbedding_relativeGlobalWeilInclusion :
   rw [← hE, ← hK, Filter.map_map]
   exact (Filter.map_congr (.of_forall fun c ↦ (relativeGlobalWeilInclusion_inl K E L c).symm)).le
 
-/-- A homomorphism to `W_{L/K}` factors through `W_{L/E}` if its values lie over `Gal(L/E)`. -/
-private theorem exists_relativeGlobalWeilInclusion_comp_eq {X : Type*} [Group X]
+/-- **The universal property of the inclusion**: a homomorphism to `W_{L/K}` whose values lie over
+`Gal(L/E)` factors uniquely through `W_{L/E}`. -/
+theorem existsUnique_relativeGlobalWeilInclusion_comp_eq {X : Type*} [MulOneClass X]
     (f : X →* RelativeGlobalWeilGroup K L)
     (hf : ∀ x, (relativeGlobalWeilExtension K L).rightHom (f x) ∈
       (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).range) :
-    ∃ g : X →* RelativeGlobalWeilGroup E L, ∀ x, relativeGlobalWeilInclusion K E L (g x) = f x := by
+    ∃! g : X →* RelativeGlobalWeilGroup E L,
+      (relativeGlobalWeilInclusion K E L :
+        RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L).comp g = f := by
   let ι : RelativeGlobalWeilGroup E L →* RelativeGlobalWeilGroup K L :=
     relativeGlobalWeilInclusion K E L
   have hι : Function.Injective ι := relativeGlobalWeilInclusion_injective K E L
-  refine ⟨(MonoidHom.ofInjective hι).symm.toMonoidHom.comp (f.codRestrict ι.range fun x ↦ ?_),
-    fun x ↦ MonoidHom.apply_ofInjective_symm hι _⟩
-  rw [range_relativeGlobalWeilInclusion]
-  exact hf x
+  have hfι (x : X) : f x ∈ ι.range := by
+    rw [range_relativeGlobalWeilInclusion]
+    exact hf x
+  obtain ⟨g, hg⟩ : ∃ g, ι.comp g = f :=
+    ⟨(MonoidHom.ofInjective hι).symm.toMonoidHom.comp (f.codRestrict ι.range hfι),
+      MonoidHom.ext fun x ↦ MonoidHom.apply_ofInjective_symm hι _⟩
+  exact ⟨g, hg, fun g' hg' ↦ (MonoidHom.cancel_left hι).1 (hg'.trans hg.symm)⟩
 
 variable {K E L}
 
@@ -263,8 +268,9 @@ theorem exists_eq_conj_relativeGlobalWeilInclusion
     ∃ c : IdeleClassGroup (𝓞 L) L, ∀ w, φ w =
       (relativeGlobalWeilExtension K L).inl c * relativeGlobalWeilInclusion K E L w *
         ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
-  obtain ⟨α, hα⟩ := exists_relativeGlobalWeilInclusion_comp_eq K E L φ fun w ↦
+  obtain ⟨α, hα, -⟩ := existsUnique_relativeGlobalWeilInclusion_comp_eq K E L φ fun w ↦
     ⟨_, (rightHom_apply_of_comp_inl_eq hinl w).symm⟩
+  replace hα (w) : relativeGlobalWeilInclusion K E L (α w) = φ w := DFunLike.congr_fun hα w
   have hαinl : α.comp (relativeGlobalWeilExtension E L).inl =
       (relativeGlobalWeilExtension E L).inl := MonoidHom.ext fun c ↦
     relativeGlobalWeilInclusion_injective K E L <| (hα _).trans <|
@@ -337,13 +343,8 @@ theorem exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj 
         (relativeGlobalWeilExtension K L).inl c *
           relativeGlobalWeilInclusion K E L (relativeGlobalWeilTransition E L M w) *
             ((relativeGlobalWeilExtension K L).inl c)⁻¹ := by
-  have hcomp : (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).comp
-        (AlgEquiv.restrictNormalHom L : Gal(M/E) →* Gal(L/E)) =
-      (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) := by
-    refine MonoidHom.ext fun σ ↦ AlgEquiv.ext fun x ↦ (algebraMap L M).injective ?_
-    exact (σ.restrictNormal_commutes L x).trans
-      ((σ.restrictScalars K).restrictNormal_commutes L x).symm
-  obtain ⟨φ, hφ⟩ := exists_relativeGlobalWeilInclusion_comp_eq K E L
+  have hcomp := (AlgEquiv.restrictNormalHom_comp_restrictScalarsHom K L M E).symm
+  obtain ⟨φ, hφ, -⟩ := existsUnique_relativeGlobalWeilInclusion_comp_eq K E L
     ((relativeGlobalWeilTransition K L M :
         RelativeGlobalWeilGroup K M →* RelativeGlobalWeilGroup K L).comp
       (relativeGlobalWeilInclusion K E M :
@@ -355,7 +356,7 @@ theorem exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj 
       (AlgEquiv.restrictScalarsHom K : Gal(M/E) →* Gal(M/K)).range := by
     rw [← AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom]
     rintro _ ⟨σ, rfl⟩
-    exact ⟨σ.restrictScalars E, AlgEquiv.ext fun _ ↦ rfl⟩
+    exact ⟨σ.restrictScalars E, AlgEquiv.ext fun _ ↦ by simp⟩
   have h := (isTransferHom_relativeGlobalWeilTransition K L M).of_injective
     (AlgEquiv.restrictScalarsHom_injective K) (AlgEquiv.restrictScalarsHom_injective K) hker hcomp
     (S₁ := relativeGlobalWeilExtension E M) (T₁ := relativeGlobalWeilExtension E L)
@@ -367,45 +368,13 @@ theorem exists_relativeGlobalWeilTransition_relativeGlobalWeilInclusion_eq_conj 
     (relativeGlobalWeilInclusion_comp_inl K E M)
     (rightHom_comp_relativeGlobalWeilInclusion K E M)
     (relativeGlobalWeilInclusion_comp_inl K E L)
-    (rightHom_comp_relativeGlobalWeilInclusion K E L) (MonoidHom.ext hφ)
+    (rightHom_comp_relativeGlobalWeilInclusion K E L) hφ
   obtain ⟨c, hc⟩ := exists_eq_conj_relativeGlobalWeilTransition h
   refine ⟨c, fun w ↦ ?_⟩
-  refine (hφ w).symm.trans ?_
-  rw [hc, map_mul, map_mul, map_inv, relativeGlobalWeilInclusion_inl]
-
-omit [NumberField E] [IsGalois E L] in
-/-- Representatives of the cosets of `Gal(L/E)` in `Gal(L/K)`: they represent each element once
-together with an element of `Gal(L/E)`, and the norm of `E/K` is the product over them. -/
-private theorem exists_bijective_mul_restrictScalarsHom :
-    ∃ (ι : Type) (_ : Fintype ι) (f : ι → Gal(L/K)),
-      (Function.Bijective fun x : ι × Gal(L/E) ↦ f x.1 * AlgEquiv.restrictScalarsHom K x.2) ∧
-      ∀ y : E, algebraMap K L (Algebra.norm K y) = ∏ i, f i (algebraMap E L y) := by
-  have : FiniteDimensional K E := .left K E L
-  let φ : E →ₐ[K] L := IsScalarTower.toAlgHom K E L
-  let H : Subgroup Gal(L/K) := φ.fieldRange.fixingSubgroup
-  have hH : (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).range = H :=
-    (range_restrictScalarsHom_eq_embeddingSubgroup K E L).trans (embeddingSubgroup_def K E L)
-  have := Fintype.ofFinite (Gal(L/K) ⧸ H)
-  have := Fintype.ofFinite (E →ₐ[K] L)
-  let e : Gal(L/K) ⧸ H ≃ (E →ₐ[K] L) := FieldTheory.fixingSubgroupQuotientEquivAlgHom φ
-  have hcard : Fintype.card (E →ₐ[K] L) = Module.finrank K E := by
-    rw [← Fintype.card_congr e, ← Nat.card_eq_fintype_card, ← Subgroup.index_eq_card, ← hH,
-      AlgEquiv.index_range_restrictScalarsHom K E L]
-  refine ⟨Gal(L/K) ⧸ H, ‹_›, Quotient.out, ⟨fun ⟨u, σ⟩ ⟨v, τ⟩ h ↦ ?_, fun g ↦ ?_⟩, fun y ↦ ?_⟩
-  · have hmk (u : Gal(L/K) ⧸ H) (σ : Gal(L/E)) :
-        ((u.out * AlgEquiv.restrictScalarsHom K σ : Gal(L/K)) : Gal(L/K) ⧸ H) = u := by
-      rw [QuotientGroup.mk_mul_of_mem _ (hH ▸ ⟨σ, rfl⟩), QuotientGroup.out_eq']
-    obtain rfl : u = v := by rw [← hmk u σ, ← hmk v τ]; exact congrArg _ h
-    exact Prod.ext rfl (AlgEquiv.restrictScalarsHom_injective K (mul_left_cancel h))
-  · obtain ⟨σ, hσ⟩ : (g : Gal(L/K) ⧸ H).out⁻¹ * g ∈
-        (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).range := by
-      rw [hH, ← QuotientGroup.eq, QuotientGroup.out_eq']
-    exact ⟨(g, σ), by simp only [hσ, mul_inv_cancel_left]⟩
-  · rw [Algebra.algebraMap_norm_eq_prod_algHom_of_card_eq hcard]
-    refine (Fintype.prod_equiv e _ _ fun u ↦ ?_).symm
-    conv_rhs => rw [← QuotientGroup.out_eq' u, FieldTheory.fixingSubgroupQuotientEquivAlgHom_mk]
-    -- Both sides are the value of the representative of `u` at `y ∈ L`.
-    rfl
+  have hw : relativeGlobalWeilInclusion K E L (φ w) =
+      relativeGlobalWeilTransition K L M (relativeGlobalWeilInclusion K E M w) :=
+    DFunLike.congr_fun hφ w
+  rw [← hw, hc, map_mul, map_mul, map_inv, relativeGlobalWeilInclusion_inl]
 
 /-- **The transfer on the Weil group of an intermediate field is the norm.** If the transfer of
 `w ∈ W_{L/E}` to `C_L` is the idele class `c` of `E`, then the transfer of its image in `W_{L/K}` is
@@ -417,15 +386,18 @@ theorem transfer_relativeGlobalWeilInclusion (w : RelativeGlobalWeilGroup E L)
     (relativeGlobalWeilExtension K L).transfer (M := IdeleClassGroup (𝓞 L) L)
         (relativeGlobalWeilInclusion K E L w) =
       ideleClassExtension K L (ideleClassNormMap K E c) := by
-  obtain ⟨ι, _, f, hbij, hnorm⟩ :=
-    exists_bijective_mul_restrictScalarsHom (K := K) (E := E) (L := L)
+  have := Fintype.ofFinite (Gal(L/K) ⧸ embeddingSubgroup K E L)
+  have hbij := AlgEquiv.bijective_mul_restrictScalarsHom
+    (range_restrictScalarsHom_eq_embeddingSubgroup K E L) QuotientGroup.out_eq'
   refine (InducesAction.transfer_apply_eq_prod_smul (M := IdeleClassGroup (𝓞 L) L)
     (inducesAction_relativeGlobalWeilExtension K L) (relativeGlobalWeilInclusion_comp_inl K E L)
     (rightHom_comp_relativeGlobalWeilInclusion K E L) hbij w).trans ?_
   rw [hc]
   induction c using QuotientGroup.induction_on with | H a => ?_
   rw [ideleClassNormMap_mk, ideleClassExtension_mk, ideleClassExtension_mk,
-    ideleExtension_ideleNormMap_of_algebraMap_norm_eq_prod K E L (fun i ↦ (f i).toRingEquiv) hnorm,
+    ideleExtension_ideleNormMap_of_algebraMap_norm_eq_prod K E L
+      (fun i : Gal(L/K) ⧸ embeddingSubgroup K E L ↦ i.out.toRingEquiv)
+      (AlgEquiv.algebraMap_norm_eq_prod_of_bijective hbij),
     QuotientGroup.mk_prod]
   exact Fintype.prod_congr _ _ fun i ↦ by
     rw [ideleClass_smul_mk, idele_smul_eq_unitsMap_adeleEquiv]

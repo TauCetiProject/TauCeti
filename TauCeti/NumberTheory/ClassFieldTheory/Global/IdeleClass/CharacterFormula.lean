@@ -11,8 +11,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.Reciprocity
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.CharacterCarry
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Cyclotomic.Input
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Compositum
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
@@ -26,8 +24,8 @@ product of `c` with the connecting class of `χ`. This file proves that its inva
 
 Every class of `H²(Gal(L/K), C_L)` is of this form after inflation to a cyclotomic extension
 `L(μ_m)` of `L`. This holds because for each `n` some `Gal(L(μ_m)/K)` has a character with the value
-`1/n`. So a statement about invariants can be checked on carry classes, and there it becomes a
-statement about Artin symbols.
+`1/n` (`exists_character_cyclotomicField_apply_eq_one_div`). So a statement about invariants can be
+checked on carry classes, and there it becomes a statement about Artin symbols.
 
 ## Main results
 
@@ -35,8 +33,6 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 
 * `ideleClassInv_H2π_characterCarryCocycles₂`: the character formula
   `inv (c ∪ δχ) = χ (Art_{L/K} c)`.
-* `exists_character_cyclotomicField_apply_eq_one_div`: for each `n`, some `Gal(L(μ_m)/K)` has a
-  character with values in `ℚ/ℤ` that takes the value `1/n`.
 * `exists_ideleClassInfl_eq_H2π_characterCarryCocycles₂`: every class of `H²(Gal(L/K), C_L)` becomes
   a carry class after inflation to some `L(μ_m)`.
 
@@ -51,7 +47,7 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain NumberField TauCeti.GlobalNumberFields
+open NumberField TauCeti.GlobalNumberFields
 open _root_.groupCohomology TauCeti.groupCohomology
 open scoped AdeleGaloisAction
 
@@ -97,7 +93,7 @@ private theorem inv_symm_H2π_characterCarryCocycles₂
   · have hχ' : χ'.comp Group.Abelianization.of.toAdditive =
         (χ.comp Group.Abelianization.of.toAdditive).comp
           (e.trans φ.autCongr.symm).toMonoidHom.toAdditive :=
-      AddMonoidHom.ext fun u ↦ rfl
+      AddMonoidHom.ext fun _ ↦ by simp [χ']
     rw [hχ']
     exact (ContCohomology.characterCarry_comp _ (e.trans φ.autCongr.symm).toMonoidHom g h).symm
   · refine Subtype.ext ?_
@@ -146,38 +142,6 @@ theorem ideleClassInv_H2π_characterCarryCocycles₂ [IsGalois K L]
 
 variable (K L)
 
-omit [NumberField K] in
-/-- **Characters with a prescribed value.** For each `n` there is a cyclotomic extension `L(μ_m)` of
-`L` such that some character of `Gal(L(μ_m)/K)` takes the value `1/n`. For `n ≠ 0`, `m = q ^ n - 1`
-for the norm `q` of a prime of `L`, and the value is taken at an arithmetic Frobenius of this
-prime. -/
-theorem exists_character_cyclotomicField_apply_eq_one_div (n : ℕ) :
-    ∃ (m : ℕ) (_ : NeZero m) (χ : Additive Gal(CyclotomicField m L/K) →+ AddCircle (1 : ℚ))
-      (σ : Gal(CyclotomicField m L/K)), χ (.ofMul σ) = ((1 / n : ℚ) : AddCircle (1 : ℚ)) := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · exact ⟨1, inferInstance, 0, 1, by simp⟩
-  let v : HeightOneSpectrum (𝓞 L) := Classical.arbitrary _
-  obtain ⟨q, hqv⟩ : ∃ q, q = Ideal.absNorm v.asIdeal := ⟨_, rfl⟩
-  have hq : 1 < q := hqv ▸ Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top
-  have : NeZero (q ^ n - 1) := ⟨(Nat.sub_pos_of_lt (Nat.one_lt_pow hn hq)).ne'⟩
-  let M := CyclotomicField (q ^ n - 1) L
-  have : IsGalois L M := IsCyclotomicExtension.isGalois {q ^ n - 1} L M
-  have hζ := IsCyclotomicExtension.zeta_spec (q ^ n - 1) L M
-  obtain ⟨χ, hχ⟩ := hζ.exists_character_autToPow_apply (K := K) hq
-  obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (𝓞 L) (𝓞 M) v
-  have : w.asIdeal.LiesOver v.asIdeal := hw ▸ inferInstance
-  have : Finite (𝓞 M ⧸ w.asIdeal) := Ideal.finiteQuotientOfFreeOfNeBot _ w.ne_bot
-  -- An arithmetic Frobenius at `w` raises the root of unity to its `q`-th power.
-  obtain ⟨σ, hσ⟩ := IsArithFrobAt.exists_of_isInvariant (𝓞 L) Gal(M/L) w.asIdeal
-  refine ⟨q ^ n - 1, ‹_›, χ, σ.restrictScalars K, hχ _ ?_⟩
-  refine ((hσ.apply_eq_pow_absNorm_of_pow_eq_one hζ.pow_eq_one v (fun h ↦ v.isPrime.ne_top ?_)
-    w.asIdeal).trans (congrArg _ hqv.symm)).symm
-  -- `q` lies in `v`, so `q ^ n - 1` does not.
-  have hqv' : (q : 𝓞 L) ∈ v.asIdeal := hqv ▸ Ideal.absNorm_mem _
-  rw [Ideal.eq_top_iff_one]
-  rw [Nat.cast_pred (Nat.pow_pos (by lia)), Nat.cast_pow] at h
-  simpa using sub_mem (Ideal.pow_mem_of_mem _ hqv' n (by lia)) h
-
 /-- **Every class becomes a carry class.** For each class of `H²(Gal(L/K), C_L)` there are a
 cyclotomic extension `M = L(μ_m)`, a character `χ` of `Gal(M/K)ᵃᵇ` and an idele class `c` of `K`
 such that the inflation of the class to `M` is the class of the carry cocycle of `χ` and `c`. -/
@@ -205,7 +169,6 @@ theorem exists_ideleClassInfl_eq_H2π_characterCarryCocycles₂ [IsGalois K L]
   refine ⟨m, ‹_›, k • χ', c.toMul, y, rfl, ideleClassInv_injective K M ?_⟩
   rw [ideleClassInv_ideleClassInfl, ideleClassInv_H2π_characterCarryCocycles₂ ι _ _ _ rfl, ← hk,
     map_zsmul, ideleClassInv_ideleClassFundamentalClass, ← hχ, ofMul_toMul, hc]
-  -- By definition, `χ'` is `χ` on the class of `σ` in the abelianization.
-  rfl
+  simp [χ']
 
 end TauCeti.ClassFieldTheory

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Inflation
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.CharacterFormula
 import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Transfer
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Compositum
@@ -83,7 +84,8 @@ theorem ideleClassRes_self (n : ℕ) : ideleClassRes K K L n = AddMonoidHom.id _
   ext x
   rw [ideleClassRes_apply]
   exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-    (groupCohomology.map_mapOfMulDistribMulAction_eq_id _ (MonoidHom.ext fun _ ↦ rfl) rfl n)) x
+    (groupCohomology.map_mapOfMulDistribMulAction_eq_id _
+      (MonoidHom.ext fun _ ↦ AlgEquiv.ext fun _ ↦ by simp) rfl n)) x
 
 /-- **Restriction composes in a tower** `K ⊆ E ⊆ F ⊆ L`. -/
 @[simp]
@@ -93,7 +95,8 @@ theorem ideleClassRes_comp_apply (F : Type) [Field F] [Algebra K F] [Algebra E F
     ideleClassRes E F L n (ideleClassRes K E L n x) = ideleClassRes K F L n x := by
   rw [ideleClassRes_apply, ideleClassRes_apply, ideleClassRes_apply, ← ModuleCat.comp_apply]
   exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
-    (groupCohomology.map_mapOfMulDistribMulAction_comp _ _ _ (MonoidHom.ext fun _ ↦ rfl) rfl n)) x
+    (groupCohomology.map_mapOfMulDistribMulAction_comp _ _ _
+      (MonoidHom.ext fun _ ↦ AlgEquiv.ext fun _ ↦ by simp) rfl n)) x
 
 /-- **Restriction commutes with inflation**: for `K ⊆ E ⊆ L ⊆ M` with `L/K` Galois, inflation from
 `L` to `M` followed by restriction to `E` is restriction to `E` followed by inflation. -/
@@ -103,12 +106,6 @@ theorem ideleClassRes_ideleClassInfl (M : Type) [Field M] [NumberField M] [Algeb
     (x : groupCohomology (ideleClassRep K L) n) :
     ideleClassRes K E M n (ideleClassInfl K L M n x) =
       ideleClassInfl E L M n (ideleClassRes K E L n x) := by
-  have hcomp : (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) =
-      (AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)).comp
-        (AlgEquiv.restrictNormalHom L : Gal(M/E) →* Gal(L/E)) := by
-    refine MonoidHom.ext fun σ ↦ AlgEquiv.ext fun x ↦ (algebraMap L M).injective ?_
-    exact ((σ.restrictScalars K).restrictNormal_commutes L x).trans
-      (σ.restrictNormal_commutes L x).symm
   rw [ideleClassRes_apply, ideleClassInfl_apply, ideleClassRes_apply, ideleClassInfl_apply,
     ideleClassInflHom_def, ideleClassInflHom_def, ← ModuleCat.comp_apply, ← ModuleCat.comp_apply]
   -- Both sides are the change-of-group map of `C_L → C_M` along `Gal(M/E) → Gal(L/K)`.
@@ -125,7 +122,8 @@ theorem ideleClassRes_ideleClassInfl (M : Type) [Field M] [NumberField M] [Algeb
     ((groupCohomology.map_mapOfMulDistribMulAction_comp _ (ideleClass_restrictScalars_smul K) hφ rfl
       (MonoidHom.id_comp _) n).trans
     (groupCohomology.map_mapOfMulDistribMulAction_comp (ideleClass_restrictScalars_smul K) hinfl hφ
-      hcomp.symm (MonoidHom.comp_id _) n).symm)) x
+      (AlgEquiv.restrictNormalHom_comp_restrictScalarsHom K L M E).symm
+      (MonoidHom.comp_id _) n).symm)) x
 
 /-- The restriction of the carry class of a character `χ` of `Gal(L/K)` is the carry class of the
 restriction of `χ` to `Gal(L/E)`. -/
@@ -166,8 +164,8 @@ theorem ideleClassInv_ideleClassRes (x : groupCohomology (ideleClassRep K L) 2) 
     ⟨.ofMul (ideleClassExtension E M (ideleClassExtension K E c)), fun σ ↦
       congrArg Additive.ofMul (smul_ideleClassExtension σ _)⟩
   have hyy' : (y' : ideleClassRep E M) = (y : ideleClassRep K M) := by
-    rw [hy, ← ideleClassExtension_comp K E M]
-    -- Both sides are the image of `c` under `C_K → C_E → C_M`.
+    rw [hy, ← ideleClassExtension_comp K E M, MonoidHom.comp_apply]
+    -- This is the definition of `y'`.
     rfl
   rw [← ideleClassInv_ideleClassInfl (M := M), ← ideleClassRes_ideleClassInfl, hx,
     ← ideleClassInv_ideleClassInfl (K := K) (M := M), hx,
@@ -175,7 +173,7 @@ theorem ideleClassInv_ideleClassRes (x : groupCohomology (ideleClassRep K L) 2) 
     ideleClassRes_H2π_characterCarryCocycles₂ K E M _ y y' hyy']
   have hχ : (χ.comp Group.Abelianization.of.toAdditive).comp r.toAdditive =
       (χ.comp (Group.Abelianization.map r).toAdditive).comp Group.Abelianization.of.toAdditive :=
-    AddMonoidHom.ext fun _ ↦ rfl
+    AddMonoidHom.ext fun _ ↦ by simp
   rw [hχ, ideleClassInv_H2π_characterCarryCocycles₂ ι' _ _ y' rfl,
     globalArtinMap_ideleClassExtension ι ι' c]
   -- Transfer followed by the map of the inclusion is the `[E:K]`-th power.

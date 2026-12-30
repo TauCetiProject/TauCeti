@@ -62,6 +62,8 @@ from that of the `S`-ideles and the `S`-units.
   on `Lˣ`.
 * `TauCeti.GlobalNumberFields.smul_mem_principalSubgroup_iff`: `σ • x` is a principal idele if
   and only if `x` is.
+* `TauCeti.GlobalNumberFields.faithfulSMul_ideleClassGroup`: `Aut(L/K)` acts faithfully on the
+  idele class group of `L`.
 * `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_smul`: the finite coordinates of `σ • x`.
 * `IsDedekindDomain.HeightOneSpectrum.smul_ofAdicCompletion`: `σ` sends an idele concentrated at
   one finite place to an idele concentrated at the image of this place.
@@ -219,6 +221,36 @@ scoped[AdeleGaloisAction] attribute [instance]
 theorem ideleClass_smul_mk (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
     σ • (x : IdeleClassGroup (𝓞 L) L) = ((σ • x : IdeleGroup (𝓞 L) L) : IdeleClassGroup (𝓞 L) L) :=
   (rfl)
+
+/-- **The Galois action on idele classes is faithful**: the identity is the only automorphism of
+`L/K` that fixes all idele classes of `L`. For `a ∈ Lˣ`, consider the idele with finite part `a` and
+infinite part `1`. If `σ` fixes its class, then `σ a / a` in the finite part and `1` in the infinite
+part is a principal idele, so `σ a = a`. -/
+instance faithfulSMul_ideleClassGroup : FaithfulSMul (L ≃ₐ[K] L) (IdeleClassGroup (𝓞 L) L) := by
+  refine ⟨fun {σ τ} h ↦ AlgEquiv.ext fun a ↦ ?_⟩
+  rcases eq_or_ne a 0 with rfl | ha
+  · rw [map_zero, map_zero]
+  -- the idele with finite part `a` and infinite part `1`
+  let x (b : Lˣ) :=
+    IdeleGroup.ofFiniteIdele (𝓞 L) L (FiniteAdeleRing.unitEmbedding (𝓞 L) L b)
+  have hx (ρ : L ≃ₐ[K] L) (b : Lˣ) : ρ • x b = x (ρ • b) := by
+    rw [← ofFiniteIdele_map_finiteAdeleGaloisAction]
+    refine congrArg _ (Units.ext ?_)
+    simp [AlgEquiv.smul_units_def]
+  have hστ := h (x (.mk0 a ha) : IdeleClassGroup (𝓞 L) L)
+  rw [ideleClass_smul_mk, ideleClass_smul_mk, hx, hx, QuotientGroup.eq] at hστ
+  obtain ⟨b, hb⟩ := hστ
+  rw [← map_inv, ← map_mul, ← map_inv, ← map_mul] at hb
+  have hb' := congrArg Units.val hb
+  rw [IdeleGroup.coe_ofFiniteIdele] at hb'
+  -- the infinite part shows that `b = 1`, and then the finite part shows that `σ a = τ a`
+  -- (the final `rfl` computes the finite part of the idele `1`)
+  have hb₁ : b = 1 := Units.ext <| (algebraMap L (InfiniteAdeleRing L)).injective <|
+    (congrArg Prod.fst hb').trans (map_one _).symm
+  have h₂ : (σ • Units.mk0 a ha)⁻¹ * τ • Units.mk0 a ha = 1 :=
+    Units.ext <| FiniteAdeleRing.algebraMap_injective L (RingOfIntegers.not_isField L) <|
+      (congrArg Prod.snd hb').symm.trans <| by rw [hb₁]; rfl
+  exact congrArg Units.val (inv_mul_eq_one.1 h₂)
 
 /-- The Galois action of `σ ^ i` on bundled finite ideles equals the `i`-th iterate of the action
 of `σ`. -/
