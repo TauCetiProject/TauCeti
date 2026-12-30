@@ -288,6 +288,15 @@ theorem rpow_neg_div_le_norm_factorial (n : ℕ) :
   exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
     (neg_le_neg (TauCeti.multiplicity_factorial_le_div p n))
 
+/-- The inverse of the norm of `n!` in `ℚ_[p]` is at most `p ^ (n / (p - 1))`: this is
+`Padic.rpow_neg_div_le_norm_factorial` inverted. -/
+theorem inv_norm_factorial_le_rpow_div (n : ℕ) :
+    ‖(n ! : ℚ_[p])‖⁻¹ ≤ (p : ℝ) ^ ((n : ℝ) / ((p : ℝ) - 1)) := by
+  have hp : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
+  calc ‖(n ! : ℚ_[p])‖⁻¹ ≤ ((p : ℝ) ^ (-((n : ℝ) / ((p : ℝ) - 1))))⁻¹ :=
+        inv_anti₀ (Real.rpow_pos_of_pos hp _) (rpow_neg_div_le_norm_factorial n)
+    _ = _ := by rw [Real.rpow_neg hp.le, inv_inv]
+
 /-- The norm of `n!` in `ℚ_[p]` is bounded above by `p ^ (Nat.log p n + 1 - n / (p - 1))`,
 by Legendre's bound with the number of base-`p` digits. This includes `n = 0`, since
 `Nat.log p 0 = 0`. -/
