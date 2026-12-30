@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.Configuration.GaugeOrbit
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Compactness
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Separable
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential.Separable
 import TauCeti.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Maps.Proper.Family
 import TauCeti.Topology.Maps.Proper.Sequential
@@ -147,7 +147,7 @@ private theorem isProperMap_fst_solutionOrbits_of_secondCountable [SecondCountab
       p.2 ∈ solutionOrbits P₁ P₂ r hs hLC (η p.1)} ↦ p.val.1 := by
   refine .of_forall_exists_subseq_tendsto (continuous_fst.comp continuous_subtypeVal)
     fun p l₀ hp ↦ ?_
-  choose c hcp using fun j ↦ surjective_gaugeOrbit P₁ P₂ r (p j).val.2
+  choose c hcp using fun j ↦ gaugeOrbit_surjective P₁ P₂ r (p j).val.2
   have hc (j) : (c j).IsSolution hs hLC (η (p j).val.1) :=
     (gaugeOrbit_mem_solutionOrbits P₁ P₂ r).1 (hcp j ▸ (p j).property)
   obtain ⟨c₀, φ, u, θ, hφ, hc₀, hθ, hθ₀, hψ⟩ := exists_smul_subseq_tendsto_of_isSolution hom
@@ -181,7 +181,7 @@ theorem isProperMap_fst_solutionOrbits
   have hf {α₁ α₂ : SmoothForm I₀ X ℝ 2} (h : f α₁ = f α₂) :
       solutionOrbits P₁ P₂ r hs hLC α₁ = solutionOrbits P₁ P₂ r hs hLC α₂ := by
     ext β
-    obtain ⟨c, rfl⟩ := surjective_gaugeOrbit P₁ P₂ r β
+    obtain ⟨c, rfl⟩ := gaugeOrbit_surjective P₁ P₂ r β
     rw [gaugeOrbit_mem_solutionOrbits, gaugeOrbit_mem_solutionOrbits,
       MonopoleConfiguration.isSolution_def, MonopoleConfiguration.isSolution_def,
       P₃.ofContMDiffSection_injective t h]

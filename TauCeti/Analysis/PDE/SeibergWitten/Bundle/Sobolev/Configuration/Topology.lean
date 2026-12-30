@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Separable
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential.Separable
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
 
 /-!

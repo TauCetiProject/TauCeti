@@ -123,7 +123,7 @@ abbrev GaugeOrbitSpace : Type _ :=
 def gaugeOrbit (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) : GaugeOrbitSpace P₁ P₂ r :=
   Quotient.mk _ (withSobolevTopologyEquiv P₁ P₂ r c)
 
-theorem surjective_gaugeOrbit : Function.Surjective (gaugeOrbit P₁ P₂ r) := by
+theorem gaugeOrbit_surjective : Function.Surjective (gaugeOrbit P₁ P₂ r) := by
   rintro ⟨c⟩
   exact ⟨(withSobolevTopologyEquiv P₁ P₂ r).symm c, congrArg _ (Equiv.apply_symm_apply _ c)⟩
 
@@ -286,7 +286,7 @@ theorem disjoint_solutionOrbits_reducibleOrbits
     (h : η ∉ s.reducibleWall om) :
     Disjoint (solutionOrbits P₁ P₂ r hs hcov η) (reducibleOrbits P₁ P₂ r) := by
   refine Set.disjoint_left.2 fun β hβ hβ' ↦ ?_
-  obtain ⟨c, rfl⟩ := surjective_gaugeOrbit P₁ P₂ r β
+  obtain ⟨c, rfl⟩ := gaugeOrbit_surjective P₁ P₂ r β
   exact ((gaugeOrbit_mem_solutionOrbits P₁ P₂ r).1 hβ).spinor_ne_zero hom h
     ((gaugeOrbit_mem_reducibleOrbits P₁ P₂ r).1 hβ')
 
