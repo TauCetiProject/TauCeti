@@ -43,8 +43,9 @@ and subdividing a triangulation around non-degenerate box points lowers the inde
   coordinate that is not an integer has no integer coordinate on the box support.
 * `Submodule.exists_forall_ne_intCast_boxSupport_of_prime`: if the index is prime, the box support
   has a non-degenerate box point.
-* `Submodule.exists_forall_mem_Ioo_sum_eq_natCast`: the weights of a non-degenerate box point can be
-  chosen strictly between `0` and `1`.
+* `Submodule.exists_forall_mem_Ioo_sum_eq_natCast`: reducing the weights of a non-degenerate box
+  point modulo `1` gives a point of `L`, in general a different one, with weights strictly between
+  `0` and `1` whose sum is a natural number.
 
 ## References
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Order.Extension.Fintype
 import TauCeti.Order.Fin.Basic
 
