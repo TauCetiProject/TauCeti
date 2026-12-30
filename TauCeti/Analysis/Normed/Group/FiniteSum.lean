@@ -123,7 +123,8 @@ theorem norm_sum_mul_left_sub_sum_le {M V : Type*} [Mul M] [IsLeftCancelMul M]
 end Finset
 
 open Finset in
-/-- At the norm of the first omitted index, completing the tie adds at most `B` terms. -/
+/-- If `N` is nondecreasing and `N i < N (i + B)` and `‖f i‖ ≤ C` for every `i`, then the sum of
+`f` over indices with `N i ≤ N n` differs from the sum over `range n` by at most `B * C` in norm. -/
 theorem Monotone.norm_finsum_sub_sum_range_le {N : ℕ → ℕ} {B : ℕ}
     {E : Type*} [SeminormedAddCommGroup E]
     (hmono : Monotone N) (hB : ∀ i, N i < N (i + B))
