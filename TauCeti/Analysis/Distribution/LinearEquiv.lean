@@ -298,6 +298,17 @@ theorem dsupport_transportCLM_subset (e : E' ≃L[ℝ] E) (h : MapsTo e Ω' V) (
   exact (tsupport_comp_subset_preimage φ e.symm.continuous).trans fun y hy ↦ by
     simpa using hφ hy
 
+/-- When the inverse maps the target open set back into the source, the support of the
+transport is the full preimage of the support. -/
+theorem dsupport_transportCLM (e : E' ≃L[ℝ] E) (h : MapsTo e Ω' V)
+    (h' : MapsTo e.symm V Ω') (T : 𝓓'^{n}(V, F)) :
+    dsupport (transportCLM e h T) = e ⁻¹' dsupport T := by
+  refine subset_antisymm (dsupport_transportCLM_subset e h T) ?_
+  have hs := dsupport_transportCLM_subset e.symm h' (transportCLM e h T)
+  rw [transportCLM_symm_transportCLM] at hs
+  intro p hp
+  simpa using mem_preimage.mp (hs (a := e p) hp)
+
 /-- The complex-linear extension of the transport of a complex distribution `T` along `e` pairs a
 complex test function `φ` with `T` through `T (φ ∘ e⁻¹)`. -/
 theorem complexPairing_transportCLM (e : E' ≃L[ℝ] E) (h : MapsTo e Ω' V) (T : 𝓓'(V, ℂ))
