@@ -16,7 +16,8 @@ and the two subsystems built from them:
 * `basicAxioms`, the eight basic axioms of arithmetic [S, I.2.4(i)];
 * `setInd`, the second-order induction axiom [S, I.2.4(ii)];
 * `sigma0kInd k` and `pi0kInd k`, the `Σ⁰ₖ` and `Π⁰ₖ` induction schemes [S, II.1.3];
-* `sigma0kBound k`, the `Σ⁰ₖ` bounding (collection) scheme `BΣ⁰ₖ` [DM, Def. 6.1.1];
+* `boundScheme Γ`, the general bounding (collection) scheme `BΓ`, with specializations
+  `sigma0kBound k` and `pi0kBound k` (`BΣ⁰ₖ` and `BΠ⁰ₖ`) [DM, Def. 6.1.1];
 * `delta0kCA k` and `delta01CA`, `Δ⁰ₖ` comprehension [S, II.1.4];
 * `sigma01Sep`, `Σ⁰₁` separation [S, IV.4.4];
 * `sigma0kCA k` and `arithCA`, `Σ⁰ₖ` and arithmetical comprehension [S, I.3.2, III.1.2];
@@ -30,7 +31,8 @@ For each kind of instance the file proves a semantic characterization in terms o
 (`SecondOrder.Model.satisfies_indInstance`, `satisfies_boundInstance`, `satisfies_caInstance`,
 `satisfies_deltaCAInstance`, `satisfies_sepInstance`, together with `satisfies_setInd` and one
 lemma per basic axiom), so that arguments inside models never unpack de Bruijn formulas by hand.
-It also derives the open-formula bounding elimination principle `bounding_of_models_sigma0kBound`.
+It also derives the semantic bounding helper `exists_bound_of_models_boundScheme` and the
+open-formula bounding elimination principle `bounding_of_models_sigma0kBound`.
 Finally it proves the elementary relations between the systems: every model of `RCA₀` satisfies
 `Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd` (and in particular contains the universal coded
 set `codedUniv`), coded sets are closed under intersection (`exists_inter_codedSet`) and bounded
@@ -147,9 +149,18 @@ def boundInstance {n s : ℕ} (φ : BareFormula L2 (n + 2) s) : Sentence L2 :=
     ∀ⁿ (L2.allLtN (&(Fin.last n)) (∃ⁿ φAnt) ⟹
       ∃ⁿ (L2.allLtN (&(Fin.last n).castSucc) (L2.exLtN (&(Fin.last (n + 1)).castSucc) φCons)))
 
+/-- The bounding (collection) scheme `BΓ` for a class `Γ` of bare `L₂`-formulas
+[DM, Def. 6.1.1]. -/
+def boundScheme (Γ : ∀ {n s : ℕ}, BareFormula L2 n s → Prop) : Theory L2 :=
+  {σ | ∃ (n s : ℕ) (φ : BareFormula L2 (n + 2) s), Γ φ ∧ σ = boundInstance φ}
+
 /-- The `Σ⁰ₖ` bounding (collection) scheme `BΣ⁰ₖ` [DM, Def. 6.1.1]. -/
 def sigma0kBound (k : ℕ) : Theory L2 :=
-  {σ | ∃ (n s : ℕ) (φ : BareFormula L2 (n + 2) s), φ.IsSigma0 k ∧ σ = boundInstance φ}
+  boundScheme (fun φ => φ.IsSigma0 k)
+
+/-- The `Π⁰ₖ` bounding (collection) scheme `BΠ⁰ₖ` [DM, Def. 6.1.1]. -/
+def pi0kBound (k : ℕ) : Theory L2 :=
+  boundScheme (fun φ => φ.IsPi0 k)
 
 /-- The comprehension instance `∃ X, ∀ x, x ∈ X ↔ φ(x)` for a formula `φ` whose comprehension
 variable is the last bound number variable, universally closed over the remaining number and
@@ -211,6 +222,15 @@ theorem RCA0_def : RCA0 = basicAxioms ∪ sigma0kInd 1 ∪ delta01CA :=
 theorem ACA0_def : ACA0 = basicAxioms ∪ {setInd} ∪ arithCA :=
   (rfl)
 
+/-- `sigma0kBound k` is the `Σ⁰ₖ` instance of `boundScheme`. -/
+theorem sigma0kBound_eq_boundScheme (k : ℕ) :
+    sigma0kBound k = boundScheme (fun φ => φ.IsSigma0 k) :=
+  (rfl)
+
+/-- Unfolding equation for `pi0kBound k` as the `Π⁰ₖ` instance of `boundScheme`. -/
+theorem pi0kBound_def (k : ℕ) : pi0kBound k = boundScheme (fun φ => φ.IsPi0 k) :=
+  (rfl)
+
 theorem mem_sigma0kInd {k : ℕ} {σ : Sentence L2} :
     σ ∈ sigma0kInd k ↔
       ∃ (n s : ℕ) (φ : BareFormula L2 (n + 1) s), φ.IsSigma0 k ∧ σ = indInstance φ :=
@@ -219,6 +239,11 @@ theorem mem_sigma0kInd {k : ℕ} {σ : Sentence L2} :
 theorem mem_pi0kInd {k : ℕ} {σ : Sentence L2} :
     σ ∈ pi0kInd k ↔
       ∃ (n s : ℕ) (φ : BareFormula L2 (n + 1) s), φ.IsPi0 k ∧ σ = indInstance φ :=
+  Iff.rfl
+
+theorem mem_boundScheme {Γ : ∀ {n s : ℕ}, BareFormula L2 n s → Prop} {σ : Sentence L2} :
+    σ ∈ boundScheme Γ ↔
+      ∃ (n s : ℕ) (φ : BareFormula L2 (n + 2) s), Γ φ ∧ σ = boundInstance φ :=
   Iff.rfl
 
 theorem mem_sigma0kBound {k : ℕ} {σ : Sentence L2} :
@@ -254,6 +279,11 @@ theorem indInstance_mem_sigma0kInd {k n s : ℕ} {φ : BareFormula L2 (n + 1) s}
 
 theorem indInstance_mem_pi0kInd {k n s : ℕ} {φ : BareFormula L2 (n + 1) s}
     (hφ : φ.IsPi0 k) : indInstance φ ∈ pi0kInd k :=
+  ⟨n, s, φ, hφ, rfl⟩
+
+theorem boundInstance_mem_boundScheme {Γ : ∀ {n s : ℕ}, BareFormula L2 n s → Prop}
+    {n s : ℕ} {φ : BareFormula L2 (n + 2) s} (hφ : Γ φ) :
+    boundInstance φ ∈ boundScheme Γ :=
   ⟨n, s, φ, hφ, rfl⟩
 
 theorem boundInstance_mem_sigma0kBound {k n s : ℕ} {φ : BareFormula L2 (n + 2) s}
@@ -296,12 +326,25 @@ theorem models_pi0kInd_iff {k : ℕ} :
   rw [Theory.model_iff]
   exact ⟨fun h n s φ hφ => h _ ⟨n, s, φ, hφ, rfl⟩, fun h _ ⟨n, s, φ, hφ, hσ⟩ => hσ ▸ h n s φ hφ⟩
 
+/-- A model satisfies `boundScheme Γ` iff it satisfies every instance for `φ` in `Γ`. -/
+theorem models_boundScheme_iff {Γ : ∀ {n s : ℕ}, BareFormula L2 n s → Prop} :
+    M ⊨ boundScheme Γ ↔
+      ∀ (n s : ℕ) (φ : BareFormula L2 (n + 2) s), Γ φ → M ⊨ boundInstance φ := by
+  rw [Theory.model_iff]
+  exact ⟨fun h n s φ hφ => h _ ⟨n, s, φ, hφ, rfl⟩,
+    fun h _ ⟨n, s, φ, hφ, hσ⟩ => hσ ▸ h n s φ hφ⟩
+
 /-- A model satisfies the `Σ⁰ₖ` bounding scheme iff it satisfies every instance. -/
 theorem models_sigma0kBound_iff {k : ℕ} :
     M ⊨ sigma0kBound k ↔
-      ∀ (n s : ℕ) (φ : BareFormula L2 (n + 2) s), φ.IsSigma0 k → M ⊨ boundInstance φ := by
-  rw [Theory.model_iff]
-  exact ⟨fun h n s φ hφ => h _ ⟨n, s, φ, hφ, rfl⟩, fun h _ ⟨n, s, φ, hφ, hσ⟩ => hσ ▸ h n s φ hφ⟩
+      ∀ (n s : ℕ) (φ : BareFormula L2 (n + 2) s), φ.IsSigma0 k → M ⊨ boundInstance φ :=
+  models_boundScheme_iff
+
+/-- A model satisfies the `Π⁰ₖ` bounding scheme iff it satisfies every instance. -/
+theorem models_pi0kBound_iff {k : ℕ} :
+    M ⊨ pi0kBound k ↔
+      ∀ (n s : ℕ) (φ : BareFormula L2 (n + 2) s), φ.IsPi0 k → M ⊨ boundInstance φ :=
+  models_boundScheme_iff
 
 /-- A model satisfies the `Δ⁰ₖ` comprehension scheme iff it satisfies every instance. -/
 theorem models_delta0kCA_iff {k : ℕ} :
@@ -494,9 +537,32 @@ theorem pi0kInd_mono {k k' : ℕ} (hk : k ≤ k') : pi0kInd k ⊆ pi0kInd k' :=
   ext τ
   simp [mem_pi0kInd, mem_sigma0kInd, BoundedFormula.IsPi0, BoundedFormula.IsSigma0]
 
+/-- Monotonicity of `boundScheme` in the formula class (on formulas of arity `n + 2`). -/
+theorem boundScheme_mono {Γ Γ' : ∀ {n s : ℕ}, BareFormula L2 n s → Prop}
+    (h : ∀ {n s : ℕ} {φ : BareFormula L2 (n + 2) s}, Γ φ → Γ' φ) :
+    boundScheme Γ ⊆ boundScheme Γ' :=
+  fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, h hφ, hσ⟩
+
 /-- The `Σ⁰ₖ` bounding schemes increase with `k`. -/
 theorem sigma0kBound_mono {k k' : ℕ} (hk : k ≤ k') : sigma0kBound k ⊆ sigma0kBound k' :=
-  fun _ ⟨n, s, φ, hφ, hσ⟩ => ⟨n, s, φ, hφ.of_le hk, hσ⟩
+  boundScheme_mono fun h => h.of_le hk
+
+/-- The `Π⁰ₖ` bounding schemes increase with `k`. -/
+theorem pi0kBound_mono {k k' : ℕ} (hk : k ≤ k') : pi0kBound k ⊆ pi0kBound k' :=
+  boundScheme_mono fun h => h.of_le hk
+
+/-- At level `0`, `BΠ⁰₀` and `BΣ⁰₀` coincide because both classes are `Σ⁰₀`. -/
+@[simp] theorem pi0kBound_zero_eq_sigma0kBound_zero : pi0kBound 0 = sigma0kBound 0 := by
+  ext σ
+  simp [pi0kBound, sigma0kBound, mem_boundScheme]
+
+/-- Every `Π⁰ₖ` bounding instance is a `Σ⁰ₖ₊₁` bounding instance. -/
+theorem pi0kBound_subset_sigma0kBound_succ (k : ℕ) : pi0kBound k ⊆ sigma0kBound (k + 1) :=
+  boundScheme_mono fun h => .lift (by simpa using h)
+
+/-- Every `Σ⁰ₖ` bounding instance is a `Π⁰ₖ₊₁` bounding instance. -/
+theorem sigma0kBound_subset_pi0kBound_succ (k : ℕ) : sigma0kBound k ⊆ pi0kBound (k + 1) :=
+  boundScheme_mono fun h => .lift (by simpa using h)
 
 /-- The `Δ⁰ₖ` comprehension schemes increase with `k`. -/
 theorem delta0kCA_mono {k k' : ℕ} (hk : k ≤ k') : delta0kCA k ⊆ delta0kCA k' :=
@@ -588,6 +654,23 @@ theorem induction_of_models_pi0kInd {k : ℕ} (hI : M ⊨ pi0kInd k) {n s : ℕ}
   have h := (M.satisfies_indInstance φ).mp (models_pi0kInd_iff.mp hI n s φ hφ) ρ σ
   simp only [hP] at h
   exact h h0 hs
+
+/-- Every model of `BΣ⁰ₖ₊₁` satisfies `BΠ⁰ₖ` (since `Π⁰ₖ ⊆ Σ⁰ₖ₊₁`). -/
+theorem models_pi0kBound_of_models_sigma0kBound_succ {k : ℕ} (h : M ⊨ sigma0kBound (k + 1)) :
+    M ⊨ pi0kBound k :=
+  h.mono (pi0kBound_subset_sigma0kBound_succ k)
+
+/-- Semantic bounding for a binary predicate `P` defined by a `Γ`-formula with number parameters
+`ρ` and set parameters `σ` in a model of `boundScheme Γ`. -/
+theorem exists_bound_of_models_boundScheme {Γ : ∀ {n s : ℕ}, BareFormula L2 n s → Prop}
+    (hBnd : M ⊨ boundScheme Γ) {n s : ℕ} (φ : BareFormula L2 (n + 2) s) (hφ : Γ φ)
+    (ρ : Fin n → N) (σ : Fin s → CodedSet M) {P : N → N → Prop}
+    (hP : ∀ x y, φ.Realize M (Fin.snoc (Fin.snoc ρ x) y) σ ↔ P x y)
+    (z : N) (hz : ∀ x, L2.lt x z → ∃ y, P x y) :
+    ∃ w, ∀ x, L2.lt x z → ∃ y, L2.lt y w ∧ P x y := by
+  have h := (M.satisfies_boundInstance φ).mp (models_boundScheme_iff.mp hBnd n s φ hφ) ρ σ z
+  simp only [hP] at h
+  exact h hz
 
 /-- Bounding principle for arbitrary open `Σ⁰ₖ` formulas, derived from `sigma0kBound k` by
 abstracting the finitely many occurring free number and set variables into leading parameters. -/

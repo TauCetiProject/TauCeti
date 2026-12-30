@@ -17,19 +17,21 @@ This file proves the induction equivalences, least-number principles, bounding (
 schemes, and bounded-quantifier closure properties for arithmetical formulas in models of
 `basicAxioms` and `Σ⁰ₖ` induction, together with their `RCA₀` specializations:
 
-* `TauCeti.SecondOrder.BoundedFormula.contractPair` and `contractExN`: contraction of leading
-  existential number-quantifier blocks into a single existential quantifier via the quadratic
-  pairing map `L2.pair`, with an explicit `Σ⁰₀` pair-decoding guard so non-pairs cannot satisfy
-  the entire contracted formula despite the universal clause holding vacuously. Semantic
-  equivalence under `∃ⁿ` holds unconditionally for all formulas; `contractPair k ψ` is `Π⁰ₖ`
-  when `ψ` is `Π⁰ₖ`, and `contractExN k φ` is `Π⁰ₖ` when `φ` is `Σ⁰_{k+1}`.
+* `TauCeti.SecondOrder.BoundedFormula.contractPair`, `contractExN`, and `contractAllN`:
+  contraction of leading existential (and, dually, universal) number-quantifier blocks into a
+  single quantifier via the quadratic pairing map `L2.pair`, with an explicit `Σ⁰₀` pair-decoding
+  guard so non-pairs cannot satisfy the entire contracted formula despite the universal clause
+  holding vacuously. Semantic equivalence under `∃ⁿ` (resp. `∀ⁿ`) holds unconditionally for all
+  formulas; `contractPair k ψ` is `Π⁰ₖ` when `ψ` is `Π⁰ₖ`, `contractExN k φ` is `Π⁰ₖ` when `φ` is
+  `Σ⁰_{k+1}`, and `contractAllN k φ` is `Σ⁰ₖ` when `φ` is `Π⁰_{k+1}`.
 * `TauCeti.SecondOrder.BoundedFormula.boundAllLtN` and `boundExLtN`: syntactic closure of `Σ⁰ₖ`
   under bounded universal quantification (and dually `Π⁰ₖ` under bounded existential
-  quantification) for arbitrary bounded formulas. At level `0`, semantic equivalence holds
-  unconditionally; at positive levels `k + 1`, semantic equivalence with `L2.allLtN` holds for
-  `Σ⁰_{k+1}` inputs to `boundAllLtN` and with `L2.exLtN` for `Π⁰_{k+1}` inputs to `boundExLtN`
-  (allowing arbitrary free number and set variables) in any model of `basicAxioms`, `Σ⁰₀`
-  induction, and `BΣ⁰_{k+1}`.
+  quantification) for arbitrary bounded formulas, with level-uniform realization theorems
+  `realize_boundAllLtN` and `realize_boundExLtN` [DM, Thm. 6.1.2]. At level `0`, semantic
+  equivalence holds unconditionally; at positive levels `k + 1`, semantic equivalence with
+  `L2.allLtN` holds for `Σ⁰_{k+1}` inputs to `boundAllLtN` and with `L2.exLtN` for `Π⁰_{k+1}`
+  inputs to `boundExLtN` (allowing arbitrary free number and set variables) in any model of
+  `basicAxioms`, `Σ⁰₀` induction, and `BΣ⁰_{k+1}`.
 * `TauCeti.SecondOrderArithmetic.models_pi0kInd_iff_models_sigma0kInd` and `models_pi01Ind`:
   equivalence of `Π⁰ₖ` and `Σ⁰ₖ` induction over `basicAxioms`, and in particular `M ⊨ pi0kInd 1`
   for every `M ⊨ RCA0`.
@@ -211,6 +213,35 @@ theorem realize_exN_contractExN {N : Type w} [L2.Structure N] {M : SecondOrder.M
     rw [contractExN_of_ne_exN k hex]
     simp
 
+/-- Dual to `contractExN`: contract a leading block of `∀ⁿ` quantifiers in a `Π⁰ₖ₊₁` formula
+`φ` into a single matrix so that `∀ⁿ (contractAllN k φ)` is equivalent to `φ` in every model of
+`basicAxioms` and `sigma0kInd 0` (`realize_allN_contractAllN`). When `φ` is `Π⁰ₖ₊₁`, the output
+`contractAllN k φ` is `Σ⁰ₖ` (`IsArithLevel.contractAllN`). -/
+def contractAllN (k : ℕ) {n s : ℕ} (φ : BoundedFormula L2 α β n s) :
+    BoundedFormula L2 α β (n + 1) s :=
+  (contractExN k φ.pushNot).pushNot
+
+/-- Unfolding equation for `contractAllN k φ`. -/
+theorem contractAllN_def (k : ℕ) {n s : ℕ} (φ : BoundedFormula L2 α β n s) :
+    contractAllN k φ = (contractExN k φ.pushNot).pushNot :=
+  (rfl)
+
+/-- `contractAllN k φ` is `Σ⁰ₖ` whenever `φ` is `Π⁰ₖ₊₁`. -/
+theorem IsArithLevel.contractAllN {k n s : ℕ} {φ : BoundedFormula L2 α β n s}
+    (hφ : φ.IsPi0 (k + 1)) : (BoundedFormula.contractAllN k φ).IsSigma0 k := by
+  have h := IsArithLevel.contractExN (by simpa using hφ.pushNot)
+  simpa [contractAllN_def] using h.pushNot
+
+/-- In any model of `basicAxioms` and `sigma0kInd 0`, `∀ⁿ (contractAllN k φ)` is semantically
+equivalent to `φ` (for arbitrary open formulas, with no bounding assumption). -/
+theorem realize_allN_contractAllN {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0) (k : ℕ)
+    {n s : ℕ} {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
+    (φ : BoundedFormula L2 α β n s) :
+    (∀ⁿ (contractAllN k φ)).Realize M v xs V Xs ↔ φ.Realize M v xs V Xs := by
+  have h := realize_exN_contractExN hB hI k (v := v) (xs := xs) (V := V) (Xs := Xs) φ.pushNot
+  simpa [contractAllN_def, realize_allN, realize_exN] using not_congr h
+
 /-- Syntactic closure of `Σ⁰ₖ` under bounded universal quantification `(∀ x < t) φ`. At `k = 0`,
 it equals `L2.allLtN t φ` and is unconditionally equivalent; at positive levels `k + 1`, semantic
 equivalence with `L2.allLtN t φ` holds for `Σ⁰_{k+1}` inputs (allowing arbitrary free number and
@@ -244,6 +275,13 @@ theorem boundExLtN_def (k : ℕ) {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
     (φ : BoundedFormula L2 α β (n + 1) s) :
     boundExLtN k t φ = (boundAllLtN k t φ.pushNot).pushNot :=
   (rfl)
+
+/-- On a `Σ⁰₀` body, `boundExLtN 0` reduces to `L2.exLtN t φ`. -/
+@[simp] theorem boundExLtN_zero_of_isSigma00 {n s : ℕ} (t : L2.Term (α ⊕ Fin n))
+    {φ : BoundedFormula L2 α β (n + 1) s} (hφ : φ.IsSigma00) :
+    boundExLtN 0 t φ = L2.exLtN t φ := by
+  rw [boundExLtN_def, boundAllLtN_zero, pushNot_of_isSigma00 hφ,
+    pushNot_of_isSigma00 (.allLtN t hφ.not), L2.exLtN_def]
 
 /-- `boundAllLtN k t` preserves membership in `IsSigma0 k`. -/
 theorem IsArithLevel.boundAllLtN {k n s : ℕ} (t : L2.Term (α ⊕ Fin n))
@@ -350,6 +388,36 @@ theorem realize_boundExLtN_succ {N : Type w} [L2.Structure N] {M : SecondOrder.M
         φ.Realize M v (Fin.snoc xs x) V Xs := by
   simp only [boundExLtN_def, realize_pushNot,
     realize_boundAllLtN_succ hB hI hBk t hφ.pushNot, not_forall, not_not, exists_prop]
+
+/-- Level-uniform **Parsons's theorem** for bounded universal quantifiers: for every `k : ℕ`,
+in any model of `basicAxioms`, `sigma0kInd 0`, and (when `k ≠ 0`) `sigma0kBound k`, the `Σ⁰ₖ`
+formula `boundAllLtN k t φ` is equivalent to `(∀ x < t) φ` for every (possibly open) `Σ⁰ₖ`
+formula `φ` [DM, Thm. 6.1.2]. -/
+theorem realize_boundAllLtN {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {k n s : ℕ} (hBnd : k ≠ 0 → M ⊨ sigma0kBound k) (t : L2.Term (α ⊕ Fin n))
+    {φ : BoundedFormula L2 α β (n + 1) s} (hφ : φ.IsSigma0 k)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
+    (boundAllLtN k t φ).Realize M v xs V Xs ↔
+      ∀ x : N, L2.lt x (t.realize (Sum.elim v xs)) → φ.Realize M v (Fin.snoc xs x) V Xs := by
+  cases k with
+  | zero => simp
+  | succ k => exact realize_boundAllLtN_succ hB hI (hBnd (Nat.succ_ne_zero k)) t hφ
+
+/-- Level-uniform **Parsons's theorem** for bounded existential quantifiers: for every `k : ℕ`,
+in any model of `basicAxioms`, `sigma0kInd 0`, and (when `k ≠ 0`) `sigma0kBound k`, the `Π⁰ₖ`
+formula `boundExLtN k t φ` is equivalent to `(∃ x < t) φ` for every (possibly open) `Π⁰ₖ`
+formula `φ` [DM, Thm. 6.1.2]. -/
+theorem realize_boundExLtN {N : Type w} [L2.Structure N] {M : SecondOrder.Model N}
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {k n s : ℕ} (hBnd : k ≠ 0 → M ⊨ sigma0kBound k) (t : L2.Term (α ⊕ Fin n))
+    {φ : BoundedFormula L2 α β (n + 1) s} (hφ : φ.IsPi0 k)
+    {v : α → N} {xs : Fin n → N} {V : β → CodedSet M} {Xs : Fin s → CodedSet M} :
+    (boundExLtN k t φ).Realize M v xs V Xs ↔
+      ∃ x : N, L2.lt x (t.realize (Sum.elim v xs)) ∧ φ.Realize M v (Fin.snoc xs x) V Xs := by
+  cases k with
+  | zero => simp
+  | succ k => exact realize_boundExLtN_succ hB hI (hBnd (Nat.succ_ne_zero k)) t hφ
 
 end QuantifierCombinators
 
@@ -517,18 +585,6 @@ theorem models_sigma0kBound_succ_of_pi0kBound (hB : M ⊨ basicAxioms) (hI : M �
   exact (BoundedFormula.realize_exN_contractExN hB hI k φ).mp
     (by simp only [BoundedFormula.realize_exN]; exact ⟨u, hψ⟩)
 
-/-- Helper: level-uniform realization of `boundExLtN k` for `satisfies_boundInstance_of_isPi0`. -/
-private theorem realize_boundExLtN_of_bound (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {k n s : ℕ} (hBk : k ≠ 0 → M ⊨ sigma0kBound k) (t : L2.Term (Empty ⊕ Fin n))
-    {φ : BareFormula L2 (n + 1) s} (hφ : φ.IsPi0 k) {xs : Fin n → N} {Xs : Fin s → CodedSet M} :
-    BareFormula.Realize (BoundedFormula.boundExLtN k t φ) M xs Xs ↔
-      ∃ x : N, L2.lt x (t.realize (Sum.elim Empty.elim xs)) ∧
-        BareFormula.Realize φ M (Fin.snoc xs x) Xs := by
-  cases k with
-  | zero => exact BoundedFormula.realize_boundExLtN_zero t φ
-  | succ k' =>
-    exact BoundedFormula.realize_boundExLtN_succ hB hI (hBk (Nat.succ_ne_zero k')) t hφ
-
 /-- Helper: `boundInstance φ` holds for `Π⁰ₖ` formulas in any model of `basicAxioms`, `Σ⁰_{k+1}`
 induction, and (when `k ≠ 0`) `BΣ⁰ₖ`. -/
 private theorem satisfies_boundInstance_of_isPi0 (hB : M ⊨ basicAxioms) {k : ℕ}
@@ -558,8 +614,8 @@ private theorem satisfies_boundInstance_of_isPi0 (hB : M ⊨ basicAxioms) {k : �
       L2.realize_ltFormula, BoundedFormula.realize_exN, BoundedFormula.realize_allLtNPi0,
       Function.comp_apply, Term.realize_var, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
     refine or_congr_right (exists_congr fun w => forall₂_congr fun x _ => ?_)
-    refine (realize_boundExLtN_of_bound hB hI0 hBk _ hφ.insertN.insertN.insertN).trans ?_
-    simp only [BareFormula.Realize, BoundedFormula.realize_insertN,
+    refine (BoundedFormula.realize_boundExLtN hB hI0 hBk _ hφ.insertN.insertN.insertN).trans ?_
+    simp only [BoundedFormula.realize_insertN,
       Fin.removeNth_castSucc_snoc, Fin.removeNth_last, Fin.init_snoc,
       Term.realize_var, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc]
   have hall : ∀ u : N, L2.lt z u ∨ ∃ w : N, ∀ x : N, L2.lt x u →
