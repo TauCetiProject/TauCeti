@@ -246,6 +246,18 @@ crossing `g i`. -/
 theorem mkAlgHom_ι_gInv (i : Fin (n - 1)) :
     mkAlgHom S n (FreeAlgebra.ι S (.gInv i)) = ↑(unitG (S := S) i)⁻¹ := (rfl)
 
+/-- A crossing followed by its inverse cancels: `g i * g i⁻¹ = 1`. -/
+@[simp]
+theorem g_mul_inv_unitG (i : Fin (n - 1)) :
+    (g i : BMWAlgebra S n) * ↑(unitG (S := S) i)⁻¹ = 1 :=
+  Units.mul_inv (unitG i)
+
+/-- The inverse of a crossing followed by the crossing cancels: `g i⁻¹ * g i = 1`. -/
+@[simp]
+theorem inv_unitG_mul_g (i : Fin (n - 1)) :
+    (↑(unitG (S := S) i)⁻¹ : BMWAlgebra S n) * g i = 1 :=
+  Units.inv_mul (unitG i)
+
 /-- Each crossing is a unit. -/
 theorem isUnit_g (i : Fin (n - 1)) : IsUnit (g i : BMWAlgebra S n) := (unitG (S := S) i).isUnit
 
@@ -358,7 +370,7 @@ theorem inv_unitG_mul_e (i : Fin (n - 1)) :
     (↑(unitG (S := S) i)⁻¹ : BMWAlgebra S n) * e i =
       algebraMap GenericRing S ↑GenericRing.lam⁻¹ • (e i : BMWAlgebra S n) := by
   have h : (↑(unitG (S := S) i)⁻¹ : BMWAlgebra S n) * (g i * e i) = e i := by
-    rw [← mul_assoc, ← val_unitG, Units.inv_mul, one_mul]
+    rw [← mul_assoc, inv_unitG_mul_g, one_mul]
   rw [g_mul_e_self, mul_smul_comm] at h
   nth_rw 2 [← h]
   rw [smul_smul, ← map_mul, Units.inv_mul, map_one, one_smul]
@@ -369,7 +381,7 @@ theorem e_mul_inv_unitG (i : Fin (n - 1)) :
     (e i : BMWAlgebra S n) * ↑(unitG (S := S) i)⁻¹ =
       algebraMap GenericRing S ↑GenericRing.lam⁻¹ • (e i : BMWAlgebra S n) := by
   have h : e i * g i * (↑(unitG (S := S) i)⁻¹ : BMWAlgebra S n) = e i := by
-    rw [mul_assoc, ← val_unitG, Units.mul_inv, mul_one]
+    rw [mul_assoc, g_mul_inv_unitG, mul_one]
   rw [e_mul_g_self, smul_mul_assoc] at h
   nth_rw 2 [← h]
   rw [smul_smul, ← map_mul, Units.inv_mul, map_one, one_smul]
