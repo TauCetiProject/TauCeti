@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.Bialgebra.Equiv
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
-public import TauCeti.Algebra.Bialgebra.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Tensor.Product
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.TensorProduct
 

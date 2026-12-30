@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Simple
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
 public import TauCeti.Algebra.Coalgebra.Subcomodule.BigCell
 import TauCeti.Algebra.Coalgebra.Subcomodule.Core

@@ -50,6 +50,9 @@ absolute value on `ℚ`.
 An infinite place `w` is induced by exactly `w.mult` complex embeddings, its embedding and the
 conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 
+Real ring homomorphisms `K →+* ℝ` correspond bijectively to the real complex embeddings of `K`,
+and hence count the real infinite places of a number field.
+
 ## Main results
 
 * `NumberField.IsTotallyReal.of_isUnramifiedAtInfinitePlaces`: an everywhere-unramified
@@ -59,6 +62,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   complex extension of a totally real field is ramified.
 * `NumberField.InfinitePlace.realEmbedding`: the real embedding at a place of a totally real
   field.
+* `NumberField.InfinitePlace.apply_eq_embedding_of_isReal_of_nonneg`: at a real place, the absolute
+  value of an element with nonnegative real embedding is that embedding.
 * `NumberField.InfinitePlace.exists_embedding_of_isReal_eq`: every ring homomorphism to `ℝ` is the
   real embedding of a real place.
 * `NumberField.InfinitePlace.isRamified_maximalRealSubfield_iff`: a place ramifies over the
@@ -149,6 +154,9 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
 * `NumberField.InfinitePlace.IsReal.isFormallyReal`: a field with a real place is formally real.
 * `NumberField.IsTotallyReal.isFormallyReal`: a totally real field with an infinite place, such as
   a totally real number field, is formally real.
+* `NumberField.ComplexEmbedding.realRingHomEquiv`: bijection between `K →+* ℝ` and the real
+  complex embeddings of `K`.
+* `NumberField.InfinitePlace.natCard_ringHom_real`: `Nat.card (K →+* ℝ) = nrRealPlaces K`.
 -/
 
 public section
@@ -164,6 +172,12 @@ variable {K : Type*} [Field K]
 noncomputable abbrev InfinitePlace.realEmbedding [IsTotallyReal K] (w : InfinitePlace K) :
     K →+* ℝ :=
   embedding_of_isReal (IsTotallyReal.isReal w)
+
+/-- At a real place `w`, an element whose real embedding is nonnegative has that embedding as its
+absolute value. -/
+theorem InfinitePlace.apply_eq_embedding_of_isReal_of_nonneg {w : InfinitePlace K} (hw : w.IsReal)
+    {x : K} (hx : 0 ≤ embedding_of_isReal hw x) : w x = embedding_of_isReal hw x := by
+  rw [← norm_embedding_of_isReal hw, Real.norm_of_nonneg hx]
 
 /-- Every ring homomorphism `σ : K →+* ℝ` is the real embedding of a real infinite place: the
 place of `σ` followed by `ℝ → ℂ`. -/
@@ -749,6 +763,30 @@ theorem InfinitePlace.apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E]
 
 end NumberField
 
+namespace NumberField.ComplexEmbedding
+
+/-- Real ring homomorphisms `K →+* ℝ` correspond bijectively to the real complex embeddings of `K`,
+by composing with the inclusion `ℝ →+* ℂ` and taking the real part as inverse. -/
+def realRingHomEquiv (K : Type*) [Field K] :
+    (K →+* ℝ) ≃ {φ : K →+* ℂ // IsReal φ} where
+  toFun σ := ⟨Complex.ofRealHom.comp σ, isReal_iff.mpr (RingHom.ext fun x ↦ by simp)⟩
+  invFun φ := φ.property.embedding
+  left_inv σ := RingHom.ext fun x ↦ by simp [IsReal.embedding]
+  right_inv φ := Subtype.ext (RingHom.ext fun x ↦ φ.property.coe_embedding_apply x)
+
+@[simp]
+theorem coe_realRingHomEquiv {K : Type*} [Field K] (σ : K →+* ℝ) :
+    (realRingHomEquiv K σ : K →+* ℂ) = Complex.ofRealHom.comp σ :=
+  (rfl)
+
+@[simp]
+theorem realRingHomEquiv_symm_apply {K : Type*} [Field K]
+    (φ : {φ : K →+* ℂ // IsReal φ}) :
+    (realRingHomEquiv K).symm φ = φ.property.embedding :=
+  (rfl)
+
+end NumberField.ComplexEmbedding
+
 namespace NumberField.InfinitePlace
 
 /-- Every complex embedding is the chosen embedding of an infinite place or its conjugate. -/
@@ -756,5 +794,13 @@ theorem exists_eq_embedding_or_conjugate {E : Type*} [Field E] (τ : E →+* ℂ
     ∃ w : InfinitePlace E, τ = w.embedding ∨ τ = ComplexEmbedding.conjugate w.embedding :=
   ⟨mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
     rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
+
+/-- The number of ring homomorphisms from a number field `K` to `ℝ` equals the number of real
+infinite places of `K`. -/
+theorem natCard_ringHom_real (K : Type*) [Field K] [NumberField K] :
+    Nat.card (K →+* ℝ) = nrRealPlaces K := by
+  classical
+  rw [← card_real_embeddings, ← Nat.card_eq_fintype_card]
+  exact Nat.card_congr (ComplexEmbedding.realRingHomEquiv K)
 
 end NumberField.InfinitePlace

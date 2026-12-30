@@ -1070,24 +1070,25 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Normalizing the lower-order terms and the equation.** Dividing `A`, `b`, `c` and `f` by
 `λ > 0` keeps `u` a solution of `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, and turns the bounds
-`‖b‖ ≤ β λ` and `|c| ≤ κ λ` into `‖b‖ ≤ β` and `|c| ≤ κ`. -/
+`‖b‖ ≤ β λ` and `|c| ≤ κ λ` into `‖b‖ ≤ β` and `|c| ≤ κ`. The bounds and the equation are along
+a filter `l` finer than the almost-everywhere filter of `Ω`, for instance that of a subset. -/
 theorem inv_smul_coefficients_of_le_mul {Omega : Opens E} {lam : ℝ} (hlam : 0 < lam)
-    {A : E → E →L[ℝ] E} {b : E → E} {β : ℝ}
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam)
-    {c₀ : E → ℝ} {κ : ℝ} (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ * lam)
+    {l : Filter E} (hl : l ≤ ae (volume.restrict (Omega : Set E))) {A : E → E →L[ℝ] E}
+    {b : E → E} {β : ℝ} (hbβ : ∀ᶠ x in l, ‖b x‖ ≤ β * lam)
+    {c₀ : E → ℝ} {κ : ℝ} (hcκ : ∀ᶠ x in l, |c₀ x| ≤ κ * lam)
     {u : Wkp volume Omega p 2} {f : Lp ℝ p (volume.restrict (Omega : Set E))}
-    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set E),
+    (heq : ∀ᶠ x in l,
       traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
         ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) :
-    (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖(lam⁻¹ • b) x‖ ≤ β) ∧
-      (∀ᵐ x ∂volume.restrict (Omega : Set E), |lam⁻¹ * c₀ x| ≤ κ) ∧
-      ∀ᵐ x ∂volume.restrict (Omega : Set E),
+    (∀ᶠ x in l, ‖(lam⁻¹ • b) x‖ ≤ β) ∧
+      (∀ᶠ x in l, |lam⁻¹ * c₀ x| ≤ κ) ∧
+      ∀ᶠ x in l,
         traceCLM ℝ E ((lam⁻¹ • A) x ∘L iteratedGradient 1 u x) +
           ⟪(lam⁻¹ • b) x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ +
             lam⁻¹ * c₀ x * value 2 u x = (lam⁻¹ • f) x := by
   have hlam' : 0 < lam⁻¹ := inv_pos.2 hlam
   refine ⟨hbβ.mono fun x hx => ?_, hcκ.mono fun x hx => ?_,
-    (heq.and (Lp.coeFn_smul lam⁻¹ f)).mono fun x ⟨hx, hfx⟩ => ?_⟩
+    (heq.and (hl (Lp.coeFn_smul lam⁻¹ f))).mono fun x ⟨hx, hfx⟩ => ?_⟩
   · rw [Pi.smul_apply, norm_inv_smul_le_iff hlam, mul_comm]
     exact hx
   · rw [abs_mul, abs_of_pos hlam', inv_mul_le_iff₀ hlam, mul_comm]
@@ -1141,7 +1142,7 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_inter_eq_of_le_mul
   obtain ⟨C, hC⟩ := hunif hν hH hΩU hK hKU hr₀ β γ
   refine ⟨C, fun {lam} hlam {A} hli hell hη {b c} hb hbβ hc hcγ u f hu0 heq => ?_⟩
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
-  obtain ⟨hbβ', hcγ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcγ heq
+  obtain ⟨hbβ', hcγ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam le_rfl hbβ hcγ heq
   -- Dividing by `λ` maps `ellipticCLMSet λ (ratio * λ)` into `ellipticCLMSet 1 ratio`.
   have hell' : ∀ᵐ x ∂volume.restrict ((Omega : Set E) ∩ U),
       (lam⁻¹ • A) x ∈ ellipticCLMSet 1 ratio := hell.mono fun x hx => by
@@ -1192,7 +1193,7 @@ theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_ball_subset_of_le_
   refine ⟨C, fun {lam} hlam {A} hli hAΛ hell hη {b c₀} hb hbβ hc hcκ u f heq => ?_⟩
   have hA := (hAΛ.and hell).mono fun y hy => inv_smul_principal_const_of_le_mul hlam hy.1 hy.2
   have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
-  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam le_rfl hbβ hcκ heq
   have key := hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hli.smul lam⁻¹)
     (hA.mono fun _ h => h.1) (hA.mono fun _ h => h.2) hη' (hb.const_smul _) hbβ' (hc.const_mul _)
     hcκ' u _ heq'
