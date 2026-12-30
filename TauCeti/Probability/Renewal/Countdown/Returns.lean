@@ -12,6 +12,8 @@ public import Mathlib.Probability.Process.HittingTime
 /-!
 # First returns of the renewal countdown chain
 
+Almost every path of the countdown chain counts down from its state at any time `m`, so that
+`X (m + k) = X m - k` for `k ≤ X m`.
 For the countdown chain with reset law `μ`, the first entrance to zero at or after time `m`
 is almost surely `m + X m`. In particular the positive return time to zero is `1 + X 1`.
 Started at zero, `X 1` has law `μ`, so the return time has the law of the reset plus one.
@@ -54,23 +56,28 @@ private theorem ae_countdown_step (ν : Measure ℕ) [SFinite ν] :
   intro j
   cases j <;> simp
 
+/-- Almost every path of the countdown chain counts down deterministically from its state at any
+time `m`: `X (m + k) = X m - k` for every `k ≤ X m`. This allows any s-finite initial law. -/
+theorem ae_forall_apply_add_countdownKernel (ν : Measure ℕ) [SFinite ν] :
+    ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel, ∀ m k, k ≤ ω m → ω (m + k) = ω m - k := by
+  filter_upwards [ae_countdown_step μ ν] with ω hω m k
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    intro hk
+    have hi := ih (by omega)
+    have hpos : ω (m + k) ≠ 0 := by omega
+    rw [← Nat.add_assoc, hω (m + k) hpos, hi]
+    omega
+
 /-- The first zero at or after any deterministic time is reached by counting down from the
 state at that time. This includes entrance at time zero and allows any s-finite initial
 law. -/
 theorem ae_hittingAfter_countdownKernel (ν : Measure ℕ) [SFinite ν] (m : ℕ) :
     ∀ᵐ ω ∂markovChainLaw ν μ.countdownKernel,
       Function.hittingAfter ω {0} m = ((m + ω m : ℕ) : WithTop ℕ) := by
-  filter_upwards [ae_countdown_step μ ν] with ω hω
-  have hdown : ∀ k, k ≤ ω m → ω (m + k) = ω m - k := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      intro hk
-      have hi := ih (by omega)
-      have hpos : ω (m + k) ≠ 0 := by omega
-      rw [← Nat.add_assoc, hω (m + k) hpos, hi]
-      omega
+  filter_upwards [μ.ae_forall_apply_add_countdownKernel ν] with ω hω
+  have hdown := hω m
   apply le_antisymm
   · exact Function.hittingAfter_le_of_mem (Nat.le_add_right _ _) (by simp [hdown _ le_rfl])
   · apply le_of_not_gt
@@ -87,11 +94,9 @@ theorem hasLaw_hittingAfter_countdownKernel :
     HasLaw (fun ω : ℕ → ℕ => Function.hittingAfter ω {0} 1)
       (μ.map (fun j => ((j + 1 : ℕ) : WithTop ℕ)))
       (markovChainLaw (dirac 0) μ.countdownKernel) := by
-  have heval : HasLaw (fun ω : ℕ → ℕ => ω 1) μ
-      (markovChainLaw (dirac 0) μ.countdownKernel) := by
-    refine ⟨(measurable_pi_apply 1).aemeasurable, ?_⟩
-    rw [Measure.markovChainLaw_map_eval, pow_one,
-      Measure.dirac_bind μ.countdownKernel.measurable, countdownKernel_zero]
+  have heval : HasLaw (fun ω : ℕ → ℕ => ω 1) μ (markovChainLaw (dirac 0) μ.countdownKernel) :=
+    ⟨(measurable_pi_apply 1).aemeasurable,
+      (markovChainLaw_dirac_map_eval_one _ 0).trans μ.countdownKernel_zero⟩
   have hshift := (hasLaw_map
     (measurable_of_countable (fun j : ℕ => ((j + 1 : ℕ) : WithTop ℕ))).aemeasurable).fun_comp heval
   apply hshift.congr

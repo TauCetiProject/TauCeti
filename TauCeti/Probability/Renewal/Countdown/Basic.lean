@@ -173,6 +173,16 @@ theorem countdownKernel_communicatingClass_zero (μ : Measure ℕ) [NeZero μ] :
       0 μ.zero_mem_countdownStates j ((Kernel.communicates_def _ _).1 hj).1
   · exact μ.countdownKernel_communicates μ.zero_mem_countdownStates
 
+/-- For a nonzero reset law, the countdown chain on all of `ℕ` is irreducible exactly when the reset
+law has unbounded support. -/
+theorem isIrreducible_countdownKernel_iff (μ : Measure ℕ) [NeZero μ] :
+    Kernel.IsIrreducible Measure.count μ.countdownKernel ↔ ∀ j, 0 < μ (Ici j) := by
+  simp only [← mem_countdownStates]
+  rw [Kernel.isIrreducible_count_iff_forall_communicates]
+  refine ⟨fun h j => ?_, fun h i j => μ.countdownKernel_communicates (h i) (h j)⟩
+  rw [← countdownKernel_communicatingClass_zero, Kernel.mem_communicatingClass_iff]
+  exact h 0 j
+
 /-- Subtracting one and then adding one preserves a natural-valued measure with no zero atom. -/
 theorem map_succ_map_pred {μ : Measure ℕ} (hμ : μ {0} = 0) :
     (μ.map Nat.pred).map Nat.succ = μ := by
