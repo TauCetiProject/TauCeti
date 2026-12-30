@@ -21,7 +21,8 @@ proper of relative dimension `e`, and twisting sheaf `𝒪(1)`. For `α ∈ CH_k
 
 (`Chow.properPushforward_c1Pow_twistingSheaf_flatPullback_eq_zero`). This is the vanishing half of
 Fulton, *Intersection Theory*, Proposition 3.1 (a): the Segre classes
-`s_j(E) ∩ α = p_* (c₁(𝒪(1))^{e+j} ∩ p^* α)` vanish for `j < 0`. It is the case of the projective
+`s_j(E) ∩ α = p_* (c₁(𝒪(1))^{e+j} ∩ p^* α)` vanish for `-e ≤ j < 0` (for `j < -e` the exponent
+`e + j` is negative, and `s_j(E) = 0` holds by convention). It is the case of the projective
 bundle of `Chow.properPushforward_c1Pow_flatPullback_eq_zero`, which holds for every flat proper
 morphism of pure relative dimension `e` and every line bundle.
 
