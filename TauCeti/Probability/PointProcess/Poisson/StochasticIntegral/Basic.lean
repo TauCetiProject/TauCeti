@@ -29,8 +29,9 @@ integral `∫ g dN` need not converge: the points of `N` may accumulate, and onl
 the limit exist. Neither completeness nor right-continuity of the filtration is assumed.
 
 The construction is the one of the Itô integral against Brownian motion
-(`TauCeti.Probability.IsItoIntegral`) and of the Walsh integral against white noise
-(`TauCeti.IsWalshIntegral`), with càdlàg instead of continuous paths.
+(`TauCeti.Probability.IsItoIntegral`), with càdlàg instead of continuous paths. The elementary
+fields are those of the Walsh integral against white noise (`TauCeti.IsWalshIntegral`), which is a
+random variable at a fixed time and not a process.
 
 ## Main definitions
 
