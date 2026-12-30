@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.GroupTheory.Abelianization.Defs
-import Mathlib.FieldTheory.IsSepClosed
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.Galois.SimpleComposita
 import TauCeti.GroupTheory.Abelianization.Basic
@@ -63,24 +63,13 @@ theorem commute_of_tower [Normal K L] {M : Type*} [Field M] [Algebra K M] [Algeb
   have : IsMulCommutative Gal(separableClosure K L/K) :=
     (AlgEquiv.restrictNormalHom_surjective L).isMulCommutative
   have : IsAbelianGalois K (separableClosure K L) := {}
-  let g : separableClosure K M →ₐ[K] L :=
-    (IsScalarTower.toAlgHom K M L).comp (separableClosure K M).val
-  have hle : g.fieldRange ≤ separableClosure K L := by
-    rintro _ ⟨x, rfl⟩
-    exact (map_mem_separableClosure_iff (IsScalarTower.toAlgHom K M L)).mpr x.property
+  let f := IsScalarTower.toAlgHom K M L
   have : IsAbelianGalois K (separableClosure K M) :=
-    .of_algHom ((IntermediateField.inclusion hle).comp g.equivFieldRange.toAlgHom)
+    .of_algHom ((IntermediateField.inclusion (separableClosure.map_le_of_algHom f)).comp
+      (IntermediateField.equivMap (separableClosure K M) f).toAlgHom)
   have : Algebra.IsAlgebraic K M := .tower_bot K M L
-  have hinj : Function.Injective
-      (AlgEquiv.restrictNormalHom (F := K) (K₁ := M) (separableClosure K M)) := fun a b h ↦ by
-    have hring : a.toRingHom.comp (algebraMap (separableClosure K M) M) =
-        b.toRingHom.comp (algebraMap (separableClosure K M) M) := RingHom.ext fun x ↦ by
-      simpa [AlgEquiv.restrictNormalHom_apply, AlgEquiv.restrictNormal_commutes] using
-        congrArg (fun ρ : Gal(separableClosure K M/K) ↦ (ρ x : M)) h
-    exact AlgEquiv.ext (RingHom.congr_fun
-      (IsPurelyInseparable.injective_comp_algebraMap (separableClosure K M) M M hring))
-  have : IsMulCommutative Gal(M/K) :=
-    .of_comm fun a b ↦ hinj (by rw [map_mul, map_mul, mul_comm'])
+  have : IsMulCommutative Gal(M/K) := .of_comm fun a b ↦
+    AlgEquiv.restrictNormalHom_separableClosure_injective K M (by rw [map_mul, map_mul, mul_comm'])
   exact Commute.all σ τ
 
 open scoped IsMulCommutative in
