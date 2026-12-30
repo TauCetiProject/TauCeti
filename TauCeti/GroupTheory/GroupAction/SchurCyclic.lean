@@ -10,8 +10,8 @@ import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.GroupTheory.GroupAction.Jordan
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Algebra.Group.Subgroup.Closure
-import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Frobenius
+import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.ZMod.Cyclic
 import TauCeti.Data.ZMod.GCD
 import TauCeti.GroupTheory.GroupAction.ZModTranslation
@@ -90,11 +90,9 @@ theorem natCast_card_filter_nsmul_eq_smul (hc : ∀ x : ZMod n, c • x = x + 1)
         (∑ t ∈ T, single t (1 : ZMod p)).coeff z := by
     have hz : h • z ∈ T ↔ z ∈ T :=
       ⟨fun hz ↦ by simpa only [inv_smul_smul] using hT h⁻¹ (inv_mem hh) _ hz, hT h hh z⟩
-    have hcoeff := coeff_sum_single_one (R := ZMod p) T id
-    simp only [id_eq] at hcoeff
-    simp only [hcoeff, filter_eq', hz, apply_ite card, card_singleton]
-  rw [← coeff_sum_single_one, ← coeff_sum_single_one, ← hpow]
-  exact coeff_pow_smul hc hinv p h hh z
+    simp only [coeff_sum, coeff_single, Finsupp.finsetSum_single_one_apply, hz]
+  simpa only [hpow, coeff_sum, coeff_single, Finsupp.sum_single_one_apply] using
+    coeff_pow_smul hc hinv p h hh z
 
 /-- The combinatorial core of Schur's theorem. Let `K` be the kernel of multiplication by a prime
 `p` on `ℤ/n`, let `X` be a set such that `X \ K` is a nonempty union of cosets of `K`, and let `m ∈

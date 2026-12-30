@@ -504,15 +504,6 @@ end TauCeti
 
 namespace MonoidAlgebra
 
-/-- The coefficient at `z` in a sum of basis elements counts the indices mapping to `z`. -/
-@[to_additive (dont_translate := R) coeff_sum_single_one
-/-- The coefficient at `z` in a sum of basis elements counts the indices mapping to `z`. -/]
-theorem coeff_sum_single_one {R ι M : Type*} [Semiring R] [DecidableEq M]
-    (T : Finset ι) (f : ι → M) (z : M) :
-    (∑ t ∈ T, single (f t) (1 : R)).coeff z = (T.filter fun t ↦ f t = z).card := by
-  simp only [coeff_sum, sum_apply, coeff_single, Finsupp.single_apply,
-    eq_comm (a := z), Finset.sum_boole]
-
 /-- The coefficient at the identity is symmetric under swapping the factors in the monoid algebra
 over a commutative semiring of a Dedekind-finite monoid, one where `a * b = 1` implies
 `b * a = 1` (for instance a group, or a cancellative or commutative monoid). -/
