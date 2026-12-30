@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
-public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
+public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 
 /-!
