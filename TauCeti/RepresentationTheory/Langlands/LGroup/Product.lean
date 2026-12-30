@@ -89,6 +89,19 @@ theorem piProj_right (i : ι) (x : LGroup (piAction.{u, u} σ) K) :
     (piProj σ K i x).right = x.right :=
   map_right ..
 
+@[simp]
+theorem piProj_inl (i : ι) (g : WithConv (iteratedTensorProduct.{u, u} k H →ₐ[k] K)) :
+    piProj σ K i (inl g) = inl (BialgHom.mapDomain (includeFactor.{u, u} k H i).hom g) :=
+  map_inl ..
+
+@[simp]
+theorem piProj_inr (i : ι) (w : W) : piProj σ K i (inr w) = inr w :=
+  map_inr ..
+
+@[simp]
+theorem rightHom_comp_piProj (i : ι) : rightHom.comp (piProj σ K i) = rightHom :=
+  MonoidHom.ext (piProj_right σ K i)
+
 /-- **The inclusion of the L-group of a factor in the L-group of the product.** -/
 def piIncl (i : ι) : LGroup (σ i) K →* LGroup (piAction.{u, u} σ) K :=
   map (projectFactor.{u, u} k H i) (.id W) (fun w ↦ piAction_projectFactor.{u, u} σ w i) K
@@ -105,6 +118,19 @@ theorem piIncl_left (i : ι) (x : LGroup (σ i) K) :
 @[simp]
 theorem piIncl_right (i : ι) (x : LGroup (σ i) K) : (piIncl σ K i x).right = x.right :=
   map_right ..
+
+@[simp]
+theorem piIncl_inl (i : ι) (g : WithConv (H i →ₐ[k] K)) :
+    piIncl σ K i (inl g) = inl (BialgHom.mapDomain (projectFactor.{u, u} k H i).hom g) :=
+  map_inl ..
+
+@[simp]
+theorem piIncl_inr (i : ι) (w : W) : piIncl σ K i (inr w) = inr w :=
+  map_inr ..
+
+@[simp]
+theorem rightHom_comp_piIncl (i : ι) : rightHom.comp (piIncl σ K i) = rightHom :=
+  MonoidHom.ext (piIncl_right σ K i)
 
 /-- The inclusion of the L-group of a factor followed by the projection to it is the identity. -/
 @[simp]
@@ -211,10 +237,18 @@ theorem piProj_piLift (i : ι) (γ : Γ) : piProj σ K i (piLift p f hf γ) = f 
 theorem piLift_right (γ : Γ) : (piLift p f hf γ).right = p γ := by
   rw [← piPointsEquiv_right, piPointsEquiv_piLift, piLift_apply_right]
 
+@[simp]
+theorem piProj_comp_piLift (i : ι) : (piProj σ K i).comp (piLift p f hf) = f i :=
+  MonoidHom.ext (piProj_piLift p f hf i)
+
+@[simp]
+theorem rightHom_comp_piLift : rightHom.comp (piLift p f hf) = p :=
+  MonoidHom.ext (piLift_right p f hf)
+
 /-- Every homomorphism to the L-group of a product is given by its projections. -/
 theorem piLift_piProj_comp (g : Γ →* LGroup (piAction.{u, u} σ) K) :
     piLift (rightHom.comp g) (fun i ↦ (piProj σ K i).comp g)
-      (fun i ↦ MonoidHom.ext fun γ ↦ piProj_right σ K i (g γ)) = g :=
+      (fun i ↦ by rw [← MonoidHom.comp_assoc, rightHom_comp_piProj]) = g :=
   MonoidHom.ext fun γ ↦ pi_ext (fun i ↦ by simp) (by simp)
 
 end Lift

@@ -50,6 +50,18 @@ theorem piProj_right (i : ι) (x : (∀ i, N i) ⋊[MonoidHom.piMulAut φ] G) :
     (piProj φ i x).right = x.right :=
   map_right ..
 
+@[simp]
+theorem piProj_inl (i : ι) (n : ∀ i, N i) : piProj φ i (inl n) = inl (n i) :=
+  map_inl ..
+
+@[simp]
+theorem piProj_inr (i : ι) (g : G) : piProj φ i (inr g) = inr g :=
+  map_inr ..
+
+@[simp]
+theorem rightHom_comp_piProj (i : ι) : rightHom.comp (piProj φ i) = rightHom :=
+  MonoidHom.ext (piProj_right φ i)
+
 /-- **The fibre product** over `G` of the semidirect products `N i ⋊ G`: the families of elements
 with a common image in `G`, together with this image. -/
 def piFiberProduct : Subgroup ((∀ i, N i ⋊[φ i] G) × G) where
@@ -86,6 +98,12 @@ theorem piEquiv_symm_apply_left (y : piFiberProduct φ) (i : ι) :
 @[simp]
 theorem piEquiv_symm_apply_right (y : piFiberProduct φ) : ((piEquiv φ).symm y).right = y.val.2 :=
   (rfl)
+
+@[simp]
+theorem piProj_piEquiv_symm (y : piFiberProduct φ) (i : ι) :
+    piProj φ i ((piEquiv φ).symm y) = y.val.1 i := by
+  have h := congr(($((piEquiv φ).apply_symm_apply y)).val.1 i)
+  rwa [coe_piEquiv_apply] at h
 
 variable {φ}
 
@@ -129,5 +147,11 @@ theorem rightHom_comp_piLift : rightHom.comp (piLift p f hf) = p :=
   MonoidHom.ext fun γ ↦ by simp
 
 end
+
+/-- Every homomorphism to `(∀ i, N i) ⋊ G` is given by its projections. -/
+theorem piLift_piProj_comp (g : Γ →* (∀ i, N i) ⋊[MonoidHom.piMulAut φ] G) :
+    piLift (rightHom.comp g) (fun i ↦ (piProj φ i).comp g)
+      (fun i ↦ by rw [← MonoidHom.comp_assoc, rightHom_comp_piProj]) = g :=
+  MonoidHom.ext fun γ ↦ pi_ext (fun i ↦ by simp) (by simp)
 
 end SemidirectProduct
