@@ -16,14 +16,15 @@ import TauCeti.LinearAlgebra.Matrix.EntryFiltration
 
 Let `T` be a Frobenius cycle with `N` letters, `P = T.P`, `q = P ^ N` and `w = T.w`, `w ^ 2 = p`.
 Take one generic `k × k` matrix for each copy `j : ZMod N`, with entries `X (j, b, c)`. For a
-change of frame `h ∈ GL_k(W)`, the factor `T.conjFrobGenericMatrix h s d` is the copy `s - d`
-conjugated by `h⁻¹` at the letter `s - d`, raised entrywise to the power `P ^ d` and conjugated
-back by `h` at the letter `s`. These factors enter the substitution operator
+change of frame `h ∈ GL_k(W)`, the factor `T.conjFrobGenericMatrix h s d` (defined with the
+conjugated Frobenius factors) is the copy `s - d` conjugated by `h⁻¹` at the letter `s - d`,
+raised entrywise to the power `P ^ d` and conjugated back by `h` at the letter `s`. These factors
+enter the substitution operator
 `T.substitutionOperator a' ℓ n`, whose rows `β` are the monomials of degree `n` in each letter.
 
 Fix indices `a < a'` and the charges `ρ = e_{a'} - e_a`. The weight at the copy `i` of a variable
-`X (j, b, c)` (`T.copyWeight a a' i ℓ`) is `ρ b / P ^ ℓ` for `j = i` and
-`P ^ ((j - i) mod N) / q * (ρ b - ρ c) / P ^ ℓ` otherwise. The main result,
+`X (j, b, c)` (`T.copyWeight a a' i ℓ`, defined with the copy weights) is `ρ b / P ^ ℓ` for
+`j = i` and `P ^ ((j - i) mod N) / q * (ρ b - ρ c) / P ^ ℓ` otherwise. The main result,
 `TauCeti.FrobeniusCycle.abs_defect_sub_weight_copyWeight_le`, says that a monomial whose
 coefficient in an entry of row `β` of the operator is not divisible by `w ^ c` has weight within
 `2 c` of the defect of `β` at the letter `i + ℓ`, provided `ℓ < N` and `N n k (ℓ + 2) ≤ P ^ ℓ`.
@@ -35,17 +36,12 @@ by entry, in a shifted filtration whose row and column shifts are potentials: mu
 that telescope along the product (`TauCeti.FrobeniusCycle.pow_mul_copyEntryWeight_eq`), and the
 frame changes only cost what the Gauss level of the factor absorbs
 (`TauCeti.FrobeniusCycle.conjFrobFactor_mem_gaussFiltration`). Levels add along the ordered product
-and pass to its cofactors (`Matrix.mul_mem_entryFiltration`, `Matrix.adjugate_mem_entryFiltration`);
-the final potential is `(q - 1) / q` times the defect weight
-(`TauCeti.FrobeniusCycle.ite_mul_ite_eq_div_mul_defectWeight`), and symmetric powers add the row
-levels (`TauCeti.FrobeniusCycle.blockLetterRep_mem`). Bounds for the weights and their negatives
-then confine the weight of a coefficient not divisible by `w ^ c`
+and pass to its cofactors (`Matrix.list_prod_ofFn_mem_entryFiltration`,
+`Matrix.adjugate_mem_entryFiltration`); the final potential is `(q - 1) / q` times the defect
+weight (`TauCeti.FrobeniusCycle.ite_mul_ite_eq_div_mul_defectWeight`), and symmetric powers add the
+row levels (`TauCeti.FrobeniusCycle.blockLetterRep_mem`). Bounds for the weights and their
+negatives then confine the weight of a coefficient not divisible by `w ^ c`
 (`TauCeti.abs_weight_sub_le_of_not_dvd_coeff`).
-
-## Main definitions
-
-* `TauCeti.FrobeniusCycle.conjFrobGenericMatrix`: the generic factors after a change of frame.
-* `TauCeti.FrobeniusCycle.copyWeight`: the weight at a copy of an entry of the generic matrices.
 
 ## Main results
 
@@ -77,20 +73,6 @@ variable {W R : Type*} [CommRing W] [IsLocalRing W] [CommRing R] {N k : ℕ}
 
 /-! ### The factors and the weights -/
 
-/-- The factor at `(s, d)` of the Frobenius substitution after a change of frame by `h`: the
-generic matrix of the copy `s - d` is conjugated by `h⁻¹` at the letter `s - d`, its entries are
-raised to the power `P ^ d`, and the result is conjugated by `h` at the letter `s`. -/
-def conjFrobGenericMatrix (h : GL (Fin k) W) (s : ZMod N) (d : ℕ) :
-    Matrix (Fin k) (Fin k) (MvPolynomial (ZMod N × Fin k × Fin k) R) :=
-  T.conjFrobFactor s d h (Matrix.of fun b c ↦ X (s - (d : ZMod N), b, c))
-
-/-- The generic factor after a change of frame is the conjugated Frobenius factor of the copy
-`s - d`. -/
-theorem conjFrobGenericMatrix_def (h : GL (Fin k) W) (s : ZMod N) (d : ℕ) :
-    T.conjFrobGenericMatrix h s d =
-      T.conjFrobFactor s d h (Matrix.of fun b c ↦ X (s - (d : ZMod N), b, c)) :=
-  (rfl)
-
 /-- Without a change of frame the factors are the entrywise Frobenius powers of the copies. -/
 @[simp]
 theorem conjFrobGenericMatrix_one :
@@ -98,18 +80,6 @@ theorem conjFrobGenericMatrix_one :
   funext s d
   ext b c
   simp [conjFrobGenericMatrix_def, conjFrobFactor_def]
-
-/-- The weight at the copy `i` of the entry `X (j, b, c)` of the generic matrices, for the root
-`(a, a')` and the normalisation `P ^ ℓ`: `T.copyEntryWeight` with the charges `ρ = e_{a'} - e_a`.
-It is `ρ b / P ^ ℓ` if `j = i` and `P ^ ((j - i) mod N) / q * (ρ b - ρ c) / P ^ ℓ` otherwise. -/
-def copyWeight (a a' : Fin k) (i : ZMod N) (ℓ : ℕ) (v : ZMod N × Fin k × Fin k) : ℝ :=
-  T.copyEntryWeight (Pi.single a' 1 - Pi.single a 1) i ℓ v.1 v.2.1 v.2.2
-
-/-- Unfolding `copyWeight` at a variable. -/
-theorem copyWeight_apply (a a' : Fin k) (i : ZMod N) (ℓ : ℕ) (j : ZMod N) (b c : Fin k) :
-    T.copyWeight a a' i ℓ (j, b, c) =
-      T.copyEntryWeight (Pi.single a' 1 - Pi.single a 1) i ℓ j b c :=
-  (rfl)
 
 /-! ### Potentials -/
 
@@ -121,32 +91,19 @@ private def potential (a a' : Fin k) (i s : ZMod N) (ℓ m : ℕ) (x : Fin k) : 
     else (T.P : ℝ) ^ (s - i).val / (T.P : ℝ) ^ ℓ / T.q) *
     (Pi.single a' 1 - Pi.single a 1 : Fin k → ℝ) x
 
-/-- The coefficient `H / q` of the potential before the copy `i` is reached is small. -/
-private theorem div_q_mem_Icc (i s : ZMod N) (ℓ : ℕ) :
-    (T.P : ℝ) ^ (s - i).val / (T.P : ℝ) ^ ℓ / T.q ∈ Set.Icc 0 (1 / (5 * (T.P : ℝ) ^ ℓ)) := by
-  have := T.neZero
-  have hP : (0 : ℝ) < T.P := T.cast_P_pos
-  have hq : (0 : ℝ) < T.q := T.cast_q_pos
-  refine ⟨by positivity, ?_⟩
-  have hb : (5 : ℝ) * (T.P : ℝ) ^ (s - i).val ≤ T.q := by
-    exact_mod_cast T.five_mul_P_pow_le_q (s - i)
-  rw [div_div, div_le_div_iff₀ (mul_pos (pow_pos hP _) hq) (by positivity)]
-  nlinarith [pow_pos hP ℓ]
-
 /-- The coefficient `H / q` times a charge, scaled by `|ε| ≤ 1 / 2`, is at most
 `1 / (10 P ^ ℓ)` in absolute value. -/
 private theorem abs_mul_div_q_mul_le (a a' : Fin k) (i s : ZMod N) (ℓ : ℕ) {ε : ℝ}
     (hε : |ε| ≤ 2⁻¹) (x : Fin k) :
     |ε * ((T.P : ℝ) ^ (s - i).val / (T.P : ℝ) ^ ℓ / T.q *
       (Pi.single a' 1 - Pi.single a 1 : Fin k → ℝ) x)| ≤ 1 / (10 * (T.P : ℝ) ^ ℓ) := by
-  obtain ⟨hL₀, hL⟩ := T.div_q_mem_Icc i s ℓ
+  obtain ⟨hL₀, hL⟩ := T.pow_div_pow_div_q_mem_Icc i s ℓ
   rw [abs_mul, abs_mul, abs_of_nonneg hL₀]
   calc |ε| * ((T.P : ℝ) ^ (s - i).val / (T.P : ℝ) ^ ℓ / T.q *
         |(Pi.single a' 1 - Pi.single a 1 : Fin k → ℝ) x|)
       ≤ 2⁻¹ * (1 / (5 * (T.P : ℝ) ^ ℓ) * 1) := by
         gcongr
-        simp only [Pi.sub_apply, Pi.single_apply]
-        split_ifs <;> norm_num
+        exact abs_single_sub_single_apply_le_one a a' x
     _ = 1 / (10 * (T.P : ℝ) ^ ℓ) := by ring
 
 /-- The potentials before the first factor are at most `1 / (10 P ^ ℓ)` after scaling by
@@ -160,17 +117,6 @@ private theorem abs_mul_potential_zero_le (a a' : Fin k) (i s : ZMod N) (ℓ : �
 private theorem sum_potential (a a' : Fin k) (i s : ZMod N) (ℓ m : ℕ) :
     ∑ x, T.potential a a' i s ℓ m x = 0 := by
   simp [potential, ← Finset.mul_sum, Finset.sum_sub_distrib]
-
-/-- One factor moves the potentials: `P ^ d` times the weight of the entry `(b, c)` of the copy
-`s - d` is the potential of `b` after `d + 1` factors less that of `c` after `d` factors, plus
-the correction `H / q * ρ c` when `d = (s - i).val`. -/
-private theorem pow_mul_copyWeight_eq (a a' : Fin k) (i s : ZMod N) (ℓ : ℕ) {d : ℕ} (hd : d < N)
-    (b c : Fin k) :
-    (T.P : ℝ) ^ d * T.copyWeight a a' i ℓ (s - (d : ZMod N), b, c) =
-      T.potential a a' i s ℓ (d + 1) b - T.potential a a' i s ℓ d c +
-        if d = (s - i).val then (T.P : ℝ) ^ (s - i).val / (T.P : ℝ) ^ ℓ / T.q *
-          (Pi.single a' 1 - Pi.single a 1 : Fin k → ℝ) c else 0 :=
-  T.pow_mul_copyEntryWeight_eq _ i s ℓ hd b c
 
 /-! ### Levels of the factors, of their products and of the letter matrices -/
 
@@ -194,9 +140,7 @@ private theorem conjFrobGenericMatrix_mem_entryFiltration (hℓ : ℓ < N) (h : 
       |(ε • T.copyWeight a a' i ℓ) v| ≤ 1 / (T.P : ℝ) ^ ℓ := by
     rw [Pi.smul_apply, smul_eq_mul, abs_mul]
     calc |ε| * |T.copyWeight a a' i ℓ v| ≤ 2⁻¹ * (2 / (T.P : ℝ) ^ ℓ) :=
-          mul_le_mul hε (T.abs_copyEntryWeight_le _ (fun j ↦ by
-            simp only [Pi.sub_apply, Pi.single_apply]
-            split_ifs <;> norm_num) _ _ _ _ _) (abs_nonneg _) (by norm_num)
+          mul_le_mul hε (T.abs_copyWeight_le a a' i ℓ v) (abs_nonneg _) (by norm_num)
       _ = 1 / (T.P : ℝ) ^ ℓ := by ring
   rw [mem_entryFiltration_iff]
   intro b c
@@ -210,18 +154,20 @@ private theorem conjFrobGenericMatrix_mem_entryFiltration (hℓ : ℓ < N) (h : 
             gcongr
             linarith
         _ = 2 := by field_simp)
+  rw [conjFrobGenericMatrix_def]
   refine antitone_gaussFiltration (antitone_adicFiltration _) ?_ hfac
   -- One step of the product moves the potentials, up to one correction of size `H / q`.
   have h_level : ((T.P ^ d : ℕ) : ℝ) * (ε * T.copyWeight a a' i ℓ (s - (d : ZMod N), b, c)) =
       ε * ((T.P : ℝ) ^ d * T.copyWeight a a' i ℓ (s - (d : ZMod N), b, c)) := by
     push_cast
     ring
+  have hstep := T.pow_mul_copyEntryWeight_eq (Pi.single a' 1 - Pi.single a 1) i s ℓ
+    (hd.trans_lt hℓ) b c
+  dsimp only at hstep
   have hδ : (0 : ℝ) ≤ 1 / (10 * (T.P : ℝ) ^ ℓ) := by positivity
-  simp only [Pi.smul_apply, smul_eq_mul]
-  rw [h_level, T.pow_mul_copyWeight_eq a a' i s ℓ (hd.trans_lt hℓ) b c]
-  split_ifs
-  · linarith [(abs_le.1 (T.abs_mul_div_q_mul_le a a' i s ℓ hε c)).1]
-  · linarith
+  simp only [Pi.smul_apply, smul_eq_mul, potential]
+  rw [h_level, copyWeight_apply, hstep]
+  split_ifs <;> linarith [(abs_le.1 (T.abs_mul_div_q_mul_le a a' i s ℓ hε c)).1]
 
 /-- The product `ψ (m - 1) ⋯ ψ 0` of the first `m ≤ ℓ + 1` generic factors at the letter `s` has
 row shifts the potentials after `m` factors, column shifts the initial potentials, and base level
@@ -232,21 +178,19 @@ private theorem prod_conjFrobGenericMatrix_mem_entryFiltration (hℓ : ℓ < N) 
       entryFiltration (gaussFiltration (adicFiltration T.w) (ε • T.copyWeight a a' i ℓ))
         (ε • T.potential a a' i s ℓ m) (ε • T.potential a a' i s ℓ 0)
         (-(m * (1 / (10 * (T.P : ℝ) ^ ℓ)))) := by
-  induction m with
-  | zero =>
-    simpa using one_mem_entryFiltration
-      (F := gaussFiltration (adicFiltration T.w) (ε • T.copyWeight a a' i ℓ))
-      (ε • T.potential a a' i s ℓ 0)
-  | succ m ih =>
-    rw [List.range_succ, List.map_append, List.reverse_append, List.prod_append]
-    have h_mul := mul_mem_entryFiltration
-      (T.conjFrobGenericMatrix_mem_entryFiltration hℓ h hε s (Nat.lt_succ_iff.1 hm))
-      (ih (by omega))
-    simp only [List.map_cons, List.map_nil, List.reverse_cons, List.reverse_nil, List.nil_append,
-      List.prod_cons, List.prod_nil, mul_one]
-    convert h_mul using 2
-    push_cast
-    ring
+  -- Read the reversed product from its last factor, as `List.ofFn` over `Fin.rev`.
+  have h_list : ((List.range m).map (T.conjFrobGenericMatrix h s)).reverse =
+      List.ofFn fun j : Fin m ↦ T.conjFrobGenericMatrix h s j.rev.val := by
+    apply List.ext_getElem <;> simp [Fin.val_rev, Nat.sub_sub, Nat.add_comm]
+  rw [h_list]
+  have h_prod := list_prod_ofFn_mem_entryFiltration
+    (fun j : Fin (m + 1) ↦ ε • T.potential a a' i s ℓ j.rev.val)
+    (fun _ ↦ -(1 / (10 * (T.P : ℝ) ^ ℓ))) (fun j : Fin m ↦ T.conjFrobGenericMatrix h s j.rev.val)
+    fun j ↦ by
+      simpa only [Fin.rev_castSucc, Fin.rev_succ, Fin.val_succ, Fin.val_castSucc] using
+        T.conjFrobGenericMatrix_mem_entryFiltration hℓ h hε s
+          (Nat.lt_succ_iff.1 (j.rev.isLt.trans_le hm))
+  simpa [Fin.rev_last, mul_comm] using h_prod
 
 /-- Every entry in row `b` of the letter matrix at `s` of the substitution with the generic
 factors after a change of frame lies at level `ε (1 - 1 / q)` times the defect weight of
@@ -315,25 +259,20 @@ theorem substitutionOperator_conjFrobGenericMatrix_mem_gaussFiltration (haa' : a
         (ε * (((T.q : ℝ) - 1) / T.q * T.defect a a' (i + (ℓ : ZMod N)) β.val) -
           N * n * k * (ℓ + 2) / (10 * (T.P : ℝ) ^ ℓ)) := by
   have := T.neZero
+  set K := k * (ℓ + 2) * (1 / (10 * (T.P : ℝ) ^ ℓ))
   have hrow := blockLetterRep_mem
     (gaussFiltration (adicFiltration T.w) (ε • T.copyWeight a a' i ℓ))
-    (x := fun y ↦ ε * (((T.q : ℝ) - 1) / T.q * T.defectWeight a a' (i + (ℓ : ZMod N)) y) -
-      k * (ℓ + 2) * (1 / (10 * (T.P : ℝ) ^ ℓ)))
-    (fun s b c ↦ T.substitutionLetterMatrix_mem haa' hℓ h hε s b c) β γ
+    (x := fun y ↦ ((ε * (((T.q : ℝ) - 1) / T.q)) • T.defectWeight a a' (i + (ℓ : ZMod N))) y + -K)
+    (fun s b c ↦ by
+      convert T.substitutionLetterMatrix_mem haa' hℓ h hε s b c using 2
+      rw [Pi.smul_apply, smul_eq_mul]
+      ring) β γ
   -- The rows have degree `n` in each of the `N` letters.
-  have hdeg : ∑ y, (β.val y : ℝ) = N * n := by
-    rw [Fintype.sum_prod_type_right]
-    simp [← Nat.cast_sum, β.property, ZMod.card]
-  have hsplit : Finsupp.weight (fun y ↦ ε * (((T.q : ℝ) - 1) / T.q *
-      T.defectWeight a a' (i + (ℓ : ZMod N)) y) - k * (ℓ + 2) * (1 / (10 * (T.P : ℝ) ^ ℓ))) β.val =
-      ε * (((T.q : ℝ) - 1) / T.q * T.defect a a' (i + (ℓ : ZMod N)) β.val) -
-        (N * n) * (k * (ℓ + 2) * (1 / (10 * (T.P : ℝ) ^ ℓ))) := by
-    rw [Finsupp.weight_eq_sum, coe_defect, Finsupp.weight_eq_sum, ← hdeg]
-    simp only [nsmul_eq_mul, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun y _ ↦ by ring
+  rw [Finsupp.weight_add_const, Finsupp.weight_smul_left, ← coe_defect, β.degree_val] at hrow
   rw [substitutionOperator_def]
   convert hrow using 2
-  rw [hsplit]
+  rw [smul_eq_mul, nsmul_eq_mul]
+  push_cast
   ring
 
 /-- **Weight against defect.** Let `T` be a Frobenius cycle with `N` letters (`P = T.P`,

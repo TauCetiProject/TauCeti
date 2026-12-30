@@ -19,7 +19,8 @@ transport back at the current letter. Modulo the residue prime the two frame cha
 The error involves only the variables of the input matrix and has coefficients divisible by the
 square of the cycle's `w`. For a matrix whose entries are homogeneous of the same degree,
 the error is homogeneous. The Gauss estimate is a per-factor input for controlling products of
-such factors, even with negative variable weights.
+such factors, even with negative variable weights. The factor of the generic matrix of one copy,
+`TauCeti.FrobeniusCycle.conjFrobGenericMatrix`, is the one entering the Frobenius substitution.
 
 The factor and its weight estimate are the local step of the weighted Frobenius substitution in
 `New/UpperBound/ElementaryDivisors/FrobeniusFactors.lean` of [lsernau/grh-lean][short-proof].
@@ -55,6 +56,21 @@ theorem conjFrobFactor_def (T : FrobeniusCycle W R N) (s : ZMod N) (d : ℕ) (h 
       h.val.map (C.comp (T.ι s)) *
         ((h⁻¹).val.map (C.comp (T.ι (s - d))) * A * h.val.map (C.comp (T.ι (s - d)))).map
           (· ^ T.P ^ d) * (h⁻¹).val.map (C.comp (T.ι s)) := (rfl)
+
+/-- The factor at `(s, d)` of the Frobenius substitution after a change of frame by `h`: the
+generic matrix of the copy `s - d`, with entries `X (s - d, b, c)`, is conjugated by `h⁻¹` at the
+letter `s - d`, its entries are raised to the power `P ^ d`, and the result is conjugated by `h`
+at the letter `s`. -/
+def conjFrobGenericMatrix (T : FrobeniusCycle W R N) (h : GL ι W) (s : ZMod N) (d : ℕ) :
+    Matrix ι ι (MvPolynomial (ZMod N × ι × ι) R) :=
+  T.conjFrobFactor s d h (Matrix.of fun b c ↦ X (s - (d : ZMod N), b, c))
+
+/-- The generic factor after a change of frame is the conjugated Frobenius factor of the copy
+`s - d`. -/
+theorem conjFrobGenericMatrix_def (T : FrobeniusCycle W R N) (h : GL ι W) (s : ZMod N) (d : ℕ) :
+    T.conjFrobGenericMatrix h s d =
+      T.conjFrobFactor s d h (Matrix.of fun b c ↦ X (s - (d : ZMod N), b, c)) :=
+  (rfl)
 
 /-- Over a coefficient ring of characteristic `p`, iterated Frobenius advances a constant
 frame matrix from letter `s - d` to letter `s`. -/

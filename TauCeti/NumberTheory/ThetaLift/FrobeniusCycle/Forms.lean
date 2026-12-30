@@ -108,6 +108,10 @@ forms are two instances.
   `New.FrobeniusCycle.polyAction_commute_expand` and its helpers in
   `New/UpperBound/ElementaryDivisors/DefectCount.lean` at the same revision (commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `TauCeti.FrobeniusCycle.blockLetterRep_mem` adapts `New.symPowMatrix_mem` in
+  `New/UpperBound/ElementaryDivisors/FrobeniusFactors.lean` at the same revision (commit
+  `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC); the general
+  `TauCeti.coeff_polynomialAction_monomial_mem` it specializes is credited in its own module.
 -/
 
 public section
@@ -252,6 +256,11 @@ noncomputable instance : Fintype (Exponent N k n) := Fintype.ofFinite _
 @[ext]
 theorem Exponent.ext {β γ : Exponent N k n} (h : ∀ x, β.val x = γ.val x) : β = γ :=
   Subtype.ext (Finsupp.ext h)
+
+/-- An exponent of degree `n` in each of the `N` letters has total degree `N * n`. -/
+theorem Exponent.degree_val [NeZero N] (β : Exponent N k n) : β.val.degree = N * n := by
+  rw [Finsupp.degree_eq_sum, Fintype.sum_prod_type_right]
+  simp [β.property, ZMod.card]
 
 /-- The exponents of block degree `n` are independently counted by stars and bars in
 each letter. -/
@@ -491,36 +500,28 @@ theorem totalDegree_blockLetterRep_le [NeZero N] {σ : Type*} {D : ℕ} (n : ℕ
         · exact hM xs yb xb
         · simp
       exact totalDegree_coeff_mul_le (totalDegree_coeff_pow_le hX e) ih δ
-  have hsum : β.val.sum (fun _ e ↦ e) = N * n := by
-    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), Fintype.sum_prod_type_right]
-    simp [β.property, ZMod.card]
+  have hsum : β.val.sum (fun _ e ↦ e) = N * n := β.degree_val
   simpa only [blockLetterRep_apply, hsum] using haux β.val α.val
 
 end BlockLetterRep
 
 /-- Let `G` be a multiplicative filtration of `S` indexed by `ℝ`, and let every entry in row `b` of
 each letter matrix `M s` lie in `G (x (b, s))`. Then every entry in row `α` of `blockLetterRep n M`
-lies in `G (weight x α)`: the image of `x (c, s)` is `∑ b, M s b c • x (b, s)`, so each variable
-`x (b, s)` of a monomial in the image carries the level `x (b, s)`. -/
+lies in `G (weight x α)`: the case of block-diagonal matrices of
+`TauCeti.coeff_polynomialAction_monomial_mem`. -/
 theorem blockLetterRep_mem {S : Type*} [CommRing S] [NeZero N] (G : ℝ → AddSubgroup S)
     [SetLike.GradedMonoid G] {n : ℕ} {M : ZMod N → Matrix (Fin k) (Fin k) S}
     {x : Fin k × ZMod N → ℝ} (hM : ∀ s b c, M s b c ∈ G (x (b, s))) (α β : Exponent N k n) :
     blockLetterRep n M α β ∈ G (Finsupp.weight x α.val) := by
-  -- With the weights `-x` of the variables, the image of each variable, hence of each monomial,
-  -- lies at level `0` of the Gauss filtration over `G`.
-  have hX (y : Fin k × ZMod N) :
-      polynomialAction (blockDiagonal M) (X y) ∈ gaussFiltration G (-x) 0 := by
-    obtain ⟨c, s⟩ := y
-    rw [polynomialAction_blockDiagonal_X]
-    refine sum_mem fun b _ ↦ ?_
-    rw [C_mul_X_eq_monomial]
-    exact monomial_mem_gaussFiltration (by simpa [Finsupp.weight_single] using hM s b c)
-  have hmono : monomial β.val (1 : S) ∈ gaussFiltration G 0 0 :=
-    monomial_mem_gaussFiltration (by simpa [Finsupp.weight_apply] using SetLike.one_mem_graded G)
-  have h := (polynomialAction (blockDiagonal M)).mem_of_mem_gaussFiltration
-    (gaussFiltration G (-x)) hmono (fun y ↦ by simpa using hX y)
-    fun hs ↦ by rw [MvPolynomial.algebraMap_eq]; exact C_mem_gaussFiltration hs
-  simpa using (mem_gaussFiltration_iff.mp h) α.val
+  refine blockLetterRep_apply n M α β ▸ coeff_polynomialAction_monomial_mem G
+    (fun y z ↦ ?_) α.val β.val
+  obtain ⟨b, s⟩ := y
+  obtain ⟨c, t⟩ := z
+  rw [blockDiagonal_apply]
+  split_ifs with h
+  · dsimp only at h ⊢
+    exact h ▸ hM s b c
+  · exact zero_mem _
 
 /-! ### The twisted action on forms -/
 
