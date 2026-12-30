@@ -18,6 +18,7 @@ A lift of the dual based action to the pinned dual group recovers the original
 action on the weight lattice. More precisely, `PinnedAction.pointsAction_cocharacterPoints`
 computes this action on the points of every cocharacter of the dual torus.
 For a trivial based action, `trivialLift` supplies the identity lift.
+A lift restricts along homomorphisms of the acting monoid (`PinnedAction.comp`).
 An isomorphism of based root data transports a lift, without changing the action
 on the group (`PinnedAction.map`).
 
@@ -100,6 +101,26 @@ theorem PinnedAction.pointsAction_torusPoints {a : Q →* b.basedAut}
   refine h.trans (congrArg M.torusPoints (MonoidHom.ext fun x ↦ ?_))
   rw [MonoidHom.comp_apply, MonoidHom.dualAction_apply, MonoidHom.dualAction_apply, ← hz,
     MonoidHom.comp_apply]
+
+variable {M} in
+/-- **Restriction of a pinned action** along a homomorphism `f`, for example from the Weil group to
+the Galois group. It lifts the restricted based action. -/
+def PinnedAction.comp {a : Q →* b.basedAut} (L : M.PinnedAction a) {Q' : Type*} [Monoid Q']
+    (f : Q' →* Q) : M.PinnedAction (a.comp f) where
+  coordinate := L.coordinate.comp f
+  pointsAction_torusPoints_universal q := by
+    dsimp only
+    rw [CommHopfAlgCat.pointsAction_comp, MonoidHom.comp_apply, MonoidHom.comp_apply,
+      L.pointsAction_torusPoints]
+  coordinate_mem_borel_iff q := L.coordinate_mem_borel_iff (f q)
+  dualCotangentMap_simpleRootVector q := L.dualCotangentMap_simpleRootVector (f q)
+
+variable {M} in
+/-- The restricted action acts on the coordinate algebra through `f`. -/
+@[simp]
+theorem PinnedAction.comp_coordinate {a : Q →* b.basedAut} (L : M.PinnedAction a) {Q' : Type*}
+    [Monoid Q'] (f : Q' →* Q) : (L.comp f).coordinate = L.coordinate.comp f :=
+  (rfl)
 
 /-- Lift a trivial based action by the identity in every component.
 If the original based action is trivial, as for a split original group,
