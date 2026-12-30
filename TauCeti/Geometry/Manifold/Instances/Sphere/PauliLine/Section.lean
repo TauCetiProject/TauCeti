@@ -13,7 +13,6 @@ import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Normalize
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Module.Normalize
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # The north and south sections of the Pauli eigenlines
@@ -247,8 +246,9 @@ theorem coe_pauliSection_one_eq_smul {ε : ℤˣ} {x : S²}
       pow_pos (norm_pos_iff.2 h₀) 2
     linarith
   rw [coe_pauliSection, coe_pauliSection, pauliTransition_apply]
-  simpa only [NormedSpace.normalize] using
-    NormedSpace.inv_norm_smul_eq_normalize_smul hc (smul_pauliProjection_single_one ε x)
+  have h := congrArg NormedSpace.normalize (smul_pauliProjection_single_one ε x)
+  rw [NormedSpace.normalize_smul_of_pos hc, NormedSpace.normalize_smul_of_tower] at h
+  exact h
 
 /-- The transition phase has modulus one where both sections are unit vectors. -/
 theorem norm_pauliTransition {ε : ℤˣ} {x : S²}

@@ -35,10 +35,10 @@ variable {𝕜 𝕜' : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormed
   {HB : Type*} [TopologicalSpace HB] {I : ModelWithCorners 𝕜 EB HB}
   {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace 𝕜' F]
-  [IsScalarTower 𝕜 𝕜' F] [CompleteSpace F] [CompleteSpace 𝕜]
+  [IsScalarTower 𝕜 𝕜' F] [CompleteSpace F]
   {n : ℕ∞ω} {p : B → F →L[𝕜'] F}
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [NormedSpace 𝕜' F']
-  [IsScalarTower 𝕜 𝕜' F'] [FiniteDimensional 𝕜 F']
+  [IsScalarTower 𝕜 𝕜' F']
 
 /-- The **connection `p ∘ d` on the range bundle** of a smooth family `p` of projections. -/
 def rangeConnection
@@ -93,7 +93,7 @@ theorem coe_rangeConnection_apply
     (CovariantDerivative.trivial_apply (I := I) F (fun y ↦ (s y : F)) x)
 
 /-- A `C^(n+1)` projection family induces a `C^n` connection. -/
-theorem contMDiffCovariantDerivative_rangeConnection [IsManifold I 1 B] [FiniteDimensional 𝕜 F]
+theorem contMDiffCovariantDerivative_rangeConnection [IsManifold I 1 B]
     (hp : ContMDiff I 𝓘(𝕜, F →L[𝕜'] F) (n + 1) p) (hidem : ∀ x, IsIdempotentElem (p x))
     (hF' : ∀ x, Nonempty (F' ≃L[𝕜'] (p x).range)) :
     let _ := rangeFiberBundle hp.continuous hidem hF'

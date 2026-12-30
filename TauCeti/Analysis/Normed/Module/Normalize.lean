@@ -89,17 +89,14 @@ theorem _root_.NormedSpace.normalize_eq_div_norm {𝕜 : Type*} [NormedField �
     (x : 𝕜) : normalize x = x / algebraMap ℝ 𝕜 ‖x‖ := by
   rw [normalize, Algebra.smul_def, map_inv₀, div_eq_inv_mul]
 
-/-- If `c q = w p` with `c > 0`, the unit vectors of `q` and `p` differ by the phase of `w`. -/
-theorem _root_.NormedSpace.inv_norm_smul_eq_normalize_smul {𝕜 : Type*}
+/-- Normalizing a scalar multiple over a normed field extension of ℝ separates its scalar phase
+from its vector direction, including at zero. -/
+theorem _root_.NormedSpace.normalize_smul_of_tower {𝕜 : Type*}
     [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 E]
-    [IsScalarTower ℝ 𝕜 E] {p q : E} {c : ℝ} {w : 𝕜} (hc : 0 < c)
-    (h : c • q = w • p) : ‖q‖⁻¹ • q = NormedSpace.normalize w • ‖p‖⁻¹ • p := by
-  have h' := congrArg NormedSpace.normalize h
-  rw [NormedSpace.normalize_smul_of_pos hc] at h'
-  calc ‖q‖⁻¹ • q = NormedSpace.normalize (w • p) := h'
-    _ = NormedSpace.normalize w • ‖p‖⁻¹ • p := by
-      simp only [NormedSpace.normalize, norm_smul, mul_inv]
-      rw [mul_smul, smul_comm ‖p‖⁻¹ w, smul_assoc]
+    [IsScalarTower ℝ 𝕜 E] (w : 𝕜) (p : E) :
+    normalize (w • p) = normalize w • normalize p := by
+  simp only [NormedSpace.normalize, norm_smul, mul_inv]
+  rw [mul_smul, smul_comm ‖p‖⁻¹ w, smul_assoc]
 
 open Classical in
 /-- Normalization has norm zero at zero and norm one at every nonzero vector. -/
