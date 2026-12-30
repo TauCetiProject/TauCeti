@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
+public import Mathlib.Algebra.Squarefree.Basic
 
 /-!
 # Gcds as products of normalized factors
@@ -19,13 +19,19 @@ duplicates, then the gcd of `P` with `f` is their product. In particular, this h
 
 * `UniqueFactorizationMonoid.gcd_eq_prod_filter_normalizedFactors`: for `f ≠ 0`, `gcd P f` is the
   product of the normalized factors of `f` that divide `P`, when these have no duplicates.
+* `Squarefree.gcd_eq_prod_filter_normalizedFactors`: for `f` squarefree, `gcd P f` is the product
+  of the normalized factors of `f` that divide `P`.
+* `Squarefree.nodup_filter_normalizedFactors`: for `f` squarefree, the normalized factors of `f`
+  that satisfy a predicate have no duplicates.
 
 ## References
 
 * B. J. Braams, `lean-POLY` (<https://github.com/bjbraams/lean-POLY>), commit `be3d095`,
   `POLY/FactorizationAlgorithms/Basic.lean`, a prior formalization. Its theorem
   `gcd_eq_prod_filter_normalizedFactors` is the statement for a squarefree polynomial over a
-  field, and the theorem of this file generalizes it.
+  field. `Squarefree.gcd_eq_prod_filter_normalizedFactors` is that statement in a unique
+  factorization monoid, and `UniqueFactorizationMonoid.gcd_eq_prod_filter_normalizedFactors`
+  weakens its hypothesis.
 -/
 
 public section
@@ -55,3 +61,28 @@ theorem gcd_eq_prod_filter_normalizedFactors {f : α} (hf : f ≠ 0) (P : α)
   rw [← hfac, prod_normalizedFactors_eq hg, normalize_gcd]
 
 end UniqueFactorizationMonoid
+
+namespace Squarefree
+
+open UniqueFactorizationMonoid
+
+variable {α : Type*} [CommMonoidWithZero α] [UniqueFactorizationMonoid α]
+
+/-- If `f` is squarefree, then the normalized factors of `f` that satisfy `p` have no
+duplicates. -/
+theorem nodup_filter_normalizedFactors [NormalizationMonoid α] {f : α} (hsq : Squarefree f)
+    (p : α → Prop) [DecidablePred p] : ((normalizedFactors f).filter p).Nodup := by
+  obtain _ | _ := subsingleton_or_nontrivial α
+  · simp [Subsingleton.elim f 0]
+  · exact ((squarefree_iff_nodup_normalizedFactors hsq.ne_zero).mp hsq).filter p
+
+/-- If `f` is squarefree, then `gcd P f` is the product of the normalized factors of `f` that
+divide `P`. -/
+theorem gcd_eq_prod_filter_normalizedFactors [StrongNormalizedGCDMonoid α] {f : α}
+    (hsq : Squarefree f) (P : α) [DecidablePred (· ∣ P)] :
+    gcd P f = ((normalizedFactors f).filter (· ∣ P)).prod := by
+  nontriviality α
+  exact UniqueFactorizationMonoid.gcd_eq_prod_filter_normalizedFactors hsq.ne_zero P
+    (hsq.nodup_filter_normalizedFactors _)
+
+end Squarefree

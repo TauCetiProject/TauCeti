@@ -95,12 +95,6 @@ namespace Polynomial
 
 variable {K : Type*} [Field K] [DecidableEq K]
 
-/-- The gcd formula of a unique factorization monoid, for polynomials over a field. -/
-example {f : K[X]} (hsq : Squarefree f) (P : K[X]) [DecidablePred (· ∣ P)] :
-    gcd P f = ((normalizedFactors f).filter (· ∣ P)).prod :=
-  gcd_eq_prod_filter_normalizedFactors hsq.ne_zero P
-    (((squarefree_iff_nodup_normalizedFactors hsq.ne_zero).mp hsq).filter _)
-
 /-- The remainders `f₀ = f`, `f_{i+1} = fᵢ / gcd (X ^ (q ^ (i+1)) - X) fᵢ` of distinct-degree
 factorization. The definition is meant for a finite `K` with `q = Nat.card K`; over an infinite
 field `Nat.card K = 0`, and it has `1 - X` in place of `X ^ (q ^ (i+1)) - X`. -/
@@ -233,8 +227,7 @@ private theorem gcd_X_pow_card_pow_succ_sub_X_C_mul_prod_filter {f : K[X]} (hsq 
       ((normalizedFactors f).filter (·.natDegree = j + 1)).prod := by
   have hu : IsUnit (C f.leadingCoeff) :=
     isUnit_C.mpr (leadingCoeff_ne_zero.mpr hsq.ne_zero).isUnit
-  have hnodup := ((squarefree_iff_nodup_normalizedFactors hsq.ne_zero).mp hsq).filter
-    (j < ·.natDegree)
+  have hnodup := hsq.nodup_filter_normalizedFactors (j < ·.natDegree)
   obtain ⟨hm, -, hfac⟩ :=
     monic_squarefree_prod_of_subset_normalizedFactors (Multiset.filter_subset _ _) hnodup
   rw [(associated_unit_mul_left _ _ hu).gcd_eq_right,
@@ -286,7 +279,7 @@ theorem normalizedFactors_distinctDegreeRemainder {f : K[X]} (hsq : Squarefree f
   rw [distinctDegreeRemainder_eq_C_leadingCoeff_mul_prod hsq,
     (associated_unit_mul_left _ _ hu).normalizedFactors_eq]
   exact (monic_squarefree_prod_of_subset_normalizedFactors (Multiset.filter_subset _ _)
-    (((squarefree_iff_nodup_normalizedFactors hsq.ne_zero).mp hsq).filter _)).2.2
+    (hsq.nodup_filter_normalizedFactors _)).2.2
 
 /-- Over a finite field, for `f` squarefree and `i ≥ 1`, the normalized factors of the factor `gᵢ`
 are those of `f` of degree `i`. -/
@@ -296,7 +289,7 @@ theorem normalizedFactors_distinctDegreeFactor {f : K[X]} (hsq : Squarefree f) {
       (normalizedFactors f).filter (·.natDegree = i) := by
   rw [distinctDegreeFactor_eq_prod hsq hi]
   exact (monic_squarefree_prod_of_subset_normalizedFactors (Multiset.filter_subset _ _)
-    (((squarefree_iff_nodup_normalizedFactors hsq.ne_zero).mp hsq).filter _)).2.2
+    (hsq.nodup_filter_normalizedFactors _)).2.2
 
 /-- Over a finite field, for `f` squarefree, the remainder `fᵢ` is the leading coefficient of `f`
 once every monic irreducible factor of `f` has degree at most `i`. -/
