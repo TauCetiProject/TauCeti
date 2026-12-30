@@ -10,12 +10,9 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Analytic
 import TauCeti.NumberTheory.Chebotarev.Density.SplitsCompletely
-import TauCeti.NumberTheory.LFunctions.DedekindZeta.Completed
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.ContinuationAtOne
-import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Radial
 
 /-!
 # Prime density of a Hecke character
@@ -31,13 +28,12 @@ the sum being over the places of degree one
 characters this is the orthogonality relation at the primes: `χ₁ χ₂⁻¹` has density `1` if
 `χ₁ = χ₂` and `0` otherwise.
 
-The statement says that `L(s, χ)` is holomorphic and nonzero at `s = 1`. There are three cases.
+The statement says that `L(s, χ)` is holomorphic and nonzero at `s = 1`. It continues to `s = 1` by
+`exists_analyticAt_one_primeEulerProduct`, so `χ` has density `-m`, where `m` is the order of
+vanishing there. There are two cases for `m = 0`.
 
-* The function `L(s, χ)` continues to `s = 1`: if `χ` is nontrivial on the norm-one idele classes
-  this is `exists_analyticAt_one_primeEulerProduct`, and otherwise `χ = ‖·‖ ^ (it)` with `t ≠ 0`,
-  so that the Euler product is `ζ_K(s + it)`. Hence `χ` has density `-m`, where `m` is the order of
-  vanishing at `s = 1`.
-* If `χ² ≠ 1`, the same continuation for `χ²` and the `3-4-1` inequality give `m = 0`.
+* If `χ² ≠ 1`, the `3-4-1` inequality for `χ` and `χ²` gives `m = 0`
+  (`exists_analyticAt_one_primeEulerProduct_ne_zero`).
 * If `χ² = 1`, then `χ` is a character of a finite abelian extension `L / K`. The places where
   `χ = 1` have density `(1 - m) / 2`, and they include the places that split completely in `L`,
   which have positive density. Hence `m = 0`.
@@ -51,78 +47,9 @@ The statement says that `L(s, χ)` is holomorphic and nonzero at `s = 1`. There 
 public section
 
 open Filter IsDedekindDomain NumberField NumberField.Chebotarev Topology
-open TauCeti.ClassFieldTheory TauCeti.LFunctions
+open TauCeti.ClassFieldTheory
 
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
-
-section Unitary
-
-variable {K : Type*} [Field K] [NumberField K]
-
-/-- **The Euler product of a norm character** `‖·‖ ^ w` is a translate of the Dedekind zeta
-function: `∏_v (1 - N(v) ^ (-w) N(v) ^ (-s))⁻¹ = ζ_K(s + w)` for `Re (s + w) > 1`. -/
-theorem primeEulerProduct_finiteComponent_normPow
-    {ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
-    (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion K) = WithZero.exp (-1)) {w s : ℂ}
-    (hs : 1 < (s + w).re) :
-    primeEulerProduct (fun v ↦ ((normPow K w).finiteComponent v (ϖ v) : ℂ)) s =
-      dedekindZeta K (s + w) := by
-  rw [primeEulerProduct_def, ← (dedekindZeta_eulerProduct_hasProd hs).tprod_eq]
-  refine tprod_congr fun v ↦ ?_
-  rw [coe_finiteComponent_normPow_of_valued_eq_exp_neg_one w v (hϖ v),
-    ← Complex.cpow_sub _ _ v.natCast_absNorm_ne_zero]
-  ring_nf
-
-/-- **Continuation to `s = 1` of the `L`-function of a nontrivial unitary Hecke character**, on the
-real axis. -/
-theorem exists_analyticAt_one_eventuallyEq_primeEulerProduct {χ : HeckeCharacter K}
-    (hχ₀ : χ.shift = 0) (hχ : χ ≠ 1)
-    {ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
-    (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion K) = WithZero.exp (-1)) :
-    ∃ F : ℝ → ℂ, AnalyticAt ℝ F 1 ∧
-      (fun s : ℝ ↦ primeEulerProduct (fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) s) =ᶠ[𝓝[>] 1]
-        F := by
-  by_cases h : ∀ c : IdeleClassGroup.normOne K, χ c = 1
-  · obtain ⟨w, rfl⟩ := χ.forall_apply_normOne_eq_one_iff.mp h
-    rw [shift_normPow] at hχ₀
-    have hw : (1 : ℂ) + w ≠ 1 := fun h0 ↦ hχ (by rw [add_eq_left.mp h0, normPow_zero])
-    refine ⟨fun s ↦ dedekindZetaC K (s + w), ?_, ?_⟩
-    · have hana : AnalyticAt ℂ (fun s : ℂ ↦ dedekindZetaC K (s + w)) ((1 : ℝ) : ℂ) :=
-        (analyticAt_dedekindZetaC K (by simpa using hw)).comp (by fun_prop)
-      exact hana.comp_ofReal
-    · filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
-      have hs' : 1 < ((s : ℂ) + w).re := by simpa [hχ₀] using hs
-      rw [primeEulerProduct_finiteComponent_normPow hϖ hs', dedekindZetaC_eq_dedekindZeta K hs']
-  · obtain ⟨F, hF, -, hF_real⟩ := exists_analyticAt_one_primeEulerProduct hχ₀
-      (not_forall.mp h) hϖ Set.finite_empty
-    have hF' : AnalyticAt ℂ F ((1 : ℝ) : ℂ) := by simpa using hF
-    refine ⟨fun s ↦ F s, hF'.comp_ofReal, ?_⟩
-    filter_upwards [self_mem_nhdsWithin] with s (hs : 1 < s)
-    simpa using (hF_real s hs).symm
-
-/-- **The square criterion.** If `χ` is a unitary Hecke character with `χ ^ 2 ≠ 1`, its values at
-uniformizers have prime density `0`. -/
-private theorem hasPrimeDensity_finiteComponent_of_sq_ne_one {χ : HeckeCharacter K}
-    (hχ₀ : χ.shift = 0) (hχ : χ ^ 2 ≠ 1)
-    {ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ}
-    (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion K) = WithZero.exp (-1)) :
-    HasPrimeDensity (fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) 0 := by
-  obtain ⟨F, hF, hEqF⟩ := exists_analyticAt_one_eventuallyEq_primeEulerProduct hχ₀
-    (fun h ↦ hχ (h.symm ▸ one_pow (M := HeckeCharacter K) 2)) hϖ
-  obtain ⟨G, hG, hEqG⟩ := exists_analyticAt_one_eventuallyEq_primeEulerProduct (χ := χ ^ 2)
-    (by rw [sq, shift_mul, hχ₀, add_zero]) hχ hϖ
-  have ha (v : HeightOneSpectrum (𝓞 K)) : ‖(χ.finiteComponent v (ϖ v) : ℂ)‖ ≤ 1 :=
-    (norm_finiteComponent_eq_one_of_shift_eq_zero hχ₀ v (ϖ v)).le
-  have hsq : (fun v ↦ (χ.finiteComponent v (ϖ v) : ℂ)) ^ 2 =
-      fun v ↦ ((χ ^ 2).finiteComponent v (ϖ v) : ℂ) := by
-    funext v
-    simp [finiteComponent_pow]
-  have hF1 : F 1 ≠ 0 := primeEulerProduct_boundary_ne_zero ha hF hG hEqF (by rwa [hsq])
-  have h := hasPrimeDensity_of_analyticAt_primeEulerProduct ha hF hEqF
-  rwa [analyticOrderNatAt, hF.analyticOrderAt_eq_zero.mpr hF1, ENat.toNat_zero, Nat.cast_zero,
-    neg_zero] at h
-
-end Unitary
 
 variable {K : Type} [Field K] [NumberField K]
 
@@ -184,12 +111,19 @@ private theorem hasPrimeDensity_primeIdeleClass_of_shift_eq_zero {χ : HeckeChar
     funext v
     rw [finiteComponent_apply, hclass]
   by_cases h2 : χ ^ 2 = 1
-  · obtain ⟨F, hF, hEqF⟩ := exists_analyticAt_one_eventuallyEq_primeEulerProduct hχ₀ hχ hval
+  · obtain ⟨m, hm⟩ := exists_hasPrimeDensity_neg_natCast hχ₀ hχ hval Set.finite_empty
+    rw [Set.compl_empty, Set.indicator_univ, hcomp] at hm
+    simpa [eq_zero_of_hasPrimeDensity_neg_of_sq_eq_one h2 hm] using hm
+  · -- the continuation does not vanish at `s = 1`, so the density `-m` of the coefficients is `0`
+    obtain ⟨F, hF, hF1, -, hF_real, -⟩ :=
+      exists_analyticAt_one_primeEulerProduct_ne_zero hχ₀ h2 hval Set.finite_empty
+    simp only [Set.compl_empty, Set.indicator_univ, hcomp] at hF_real
+    have hF' : AnalyticAt ℝ (fun s : ℝ ↦ F s) 1 := (Complex.ofReal_one ▸ hF).comp_ofReal
     have h := hasPrimeDensity_of_analyticAt_primeEulerProduct
-      (fun v ↦ (norm_finiteComponent_eq_one_of_shift_eq_zero hχ₀ v (ϖ v)).le) hF hEqF
-    rw [hcomp] at h
-    simpa [eq_zero_of_hasPrimeDensity_neg_of_sq_eq_one h2 h] using h
-  · exact hcomp ▸ hasPrimeDensity_finiteComponent_of_sq_ne_one hχ₀ h2 hval
+      (fun v ↦ (χ.shift_eq_zero_iff.mp hχ₀ (primeIdeleClass K v)).le) hF'
+      (eventually_mem_nhdsWithin.mono fun s (hs : 1 < s) ↦ (hF_real s hs).symm)
+    rwa [analyticOrderNatAt, hF'.analyticOrderAt_eq_zero.mpr (by simpa using hF1),
+      ENat.toNat_zero, Nat.cast_zero, neg_zero] at h
 
 /-- **Prime density of a Hecke character.** If `χ ≠ 1` is a Hecke character of shift `σ ≥ 0`, for
 example a unitary one (`σ = 0`), its values at the prime idele classes have prime density `0`. For

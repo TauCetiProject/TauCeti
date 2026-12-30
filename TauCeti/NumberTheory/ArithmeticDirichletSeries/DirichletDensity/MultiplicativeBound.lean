@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.PrimeDensity
-import Mathlib.NumberTheory.EulerProduct.Basic
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
+import TauCeti.NumberTheory.EulerProduct.Summable
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
@@ -41,33 +41,17 @@ variable {g : ℕ → ℝ} {a : HeightOneSpectrum (𝓞 ℚ) → ℂ}
 Euler factors is at most the Dirichlet series. -/
 private theorem prod_one_add_div_rpow_le_tsum (hg₁ : g 1 = 1)
     (hmul : ∀ {m n : ℕ}, m.Coprime n → g (m * n) = g m * g n) (hg₀ : ∀ n, 0 ≤ g n) {s : ℝ}
-    (hs : 1 < s) (hsum : Summable fun n : ℕ ↦ g n / (n : ℝ) ^ s)
+    (hsum : Summable fun n : ℕ ↦ g n / (n : ℝ) ^ s)
     (T : Finset (HeightOneSpectrum (𝓞 ℚ))) :
     ∏ v ∈ T, (1 + g (Ideal.absNorm v.asIdeal) / (Ideal.absNorm v.asIdeal : ℝ) ^ s) ≤
       ∑' n : ℕ, g n / (n : ℝ) ^ s := by
-  set f : ℕ → ℝ := fun n ↦ g n / (n : ℝ) ^ s
-  have hf₀ (n : ℕ) : 0 ≤ f n := div_nonneg (hg₀ n) (by positivity)
-  have hf₁ : f 1 = 1 := by simp [f, hg₁]
-  have hprod := EulerProduct.eulerProduct_hasProd (f := f) hf₁
+  have h := prod_one_add_le_tsum (g := fun n : ℕ ↦ g n / (n : ℝ) ^ s)
+    (fun n ↦ div_nonneg (hg₀ n) (by positivity)) (by simp [hg₁])
     (fun {m n} hmn ↦ by
-      simp only [f, hmul hmn, Nat.cast_mul]
-      rw [Real.mul_rpow m.cast_nonneg n.cast_nonneg, mul_div_mul_comm])
-    (by simpa [Real.norm_of_nonneg (hf₀ _)] using hsum)
-    (by simp [f, Real.zero_rpow (by linarith : s ≠ 0)])
-  have hfac (p : Nat.Primes) : 1 + f p ≤ ∑' e : ℕ, f (p ^ e) := by
-    have h := (hsum.comp_injective (Nat.pow_right_injective p.prop.two_le)).sum_le_tsum
-      (Finset.range 2) fun e _ ↦ hf₀ _
-    simpa [Finset.sum_range_succ, hf₁] using h
-  -- the places of `ℚ` are the rational primes
-  let P : HeightOneSpectrum (𝓞 ℚ) ↪ Nat.Primes :=
-    ⟨fun v ↦ ⟨Ideal.absNorm v.asIdeal, Rat.HeightOneSpectrum.prime_absNorm_asIdeal v⟩,
-      fun _ _ h ↦ Rat.HeightOneSpectrum.absNorm_asIdeal_injective (congrArg Subtype.val h)⟩
-  calc ∏ v ∈ T, (1 + f (P v)) = ∏ p ∈ T.map P, (1 + f p) :=
-        (Finset.prod_map T P fun p : Nat.Primes ↦ 1 + f p).symm
-    _ ≤ ∏ p ∈ T.map P, ∑' e : ℕ, f (p ^ e) :=
-        Finset.prod_le_prod₀ (fun p _ ↦ by linarith [hf₀ p]) fun p _ ↦ hfac p
-    _ ≤ ∑' n, f n := prod_le_hasProd_of_nonneg (fun p _ ↦ by linarith [hf₀ p, hfac p])
-        (fun p _ ↦ by linarith [hf₀ p, hfac p]) hprod
+      rw [hmul hmn, Nat.cast_mul, Real.mul_rpow m.cast_nonneg n.cast_nonneg, mul_div_mul_comm])
+    hsum (T.map (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).toEmbedding)
+  simpa only [Finset.prod_map, Equiv.coe_toEmbedding, Rat.HeightOneSpectrum.coe_primesEquiv,
+    ← Rat.HeightOneSpectrum.absNorm_asIdeal] using h
 
 /-- The bound for finitely many primes: if `Re a ≤ min(B, g)` with `B ≥ 0`, the partial sums of
 the series of `a` are at most `log D(s) + O(1)`. -/
@@ -118,7 +102,7 @@ private theorem sum_re_div_le_log_tsum_add (hg₁ : g 1 = 1)
   gcongr
   · rw [← Real.log_prod fun v _ ↦ (hpos v).ne']
     exact Real.log_le_log (Finset.prod_pos fun v _ ↦ hpos v)
-      (prod_one_add_div_rpow_le_tsum hg₁ hmul hg₀ hs hsum T)
+      (prod_one_add_div_rpow_le_tsum hg₁ hmul hg₀ hsum T)
   · exact (summable_absNorm_rpow_primes_of_one_lt one_lt_two).sum_le_tsum T
       fun v _ ↦ by positivity
 
@@ -153,7 +137,7 @@ theorem HasPrimeDensity.re_le_of_le_multiplicative {l : ℂ} (ha : HasPrimeDensi
     with s hD hbs (hs : 1 < s)
   have hs₀ : 0 < s - 1 := sub_pos.mpr hs
   have hD₁ : 1 ≤ ∑' n : ℕ, g n / (n : ℝ) ^ s := by
-    simpa using prod_one_add_div_rpow_le_tsum hg₁ hmul hg₀ hs (hsum s hs) ∅
+    simpa using prod_one_add_div_rpow_le_tsum hg₁ hmul hg₀ (hsum s hs) ∅
   have hlog : Real.log (∑' n : ℕ, g n / (n : ℝ) ^ s) ≤
       Real.log C + c * Real.log (1 / (s - 1)) := by
     have hle := Real.log_le_log (by linarith) ((Real.le_norm_self _).trans hD)

@@ -17,11 +17,12 @@ import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 /-!
 # A newform does not have the Satake parameters of a sum of Hecke characters
 
-Let `f` be a newform of weight `k`, and divide its Satake parameters at `p` by `p ^ ((k - 1) / 2)`,
-so that their product has absolute value `1`. For no formal sum `s` of blocks `(μ, n)` of Hecke
-characters of `ℚ` do these numbers agree at almost all primes with the Satake parameters
-`heckeSatake v s` (`TauCeti.Langlands.not_eventually_map_div_satakeParameters_eq_heckeSatake`). The
-characters are arbitrary: they need not be unitary or of finite order.
+Let `f` be a newform of weight `k` and level `N`, and divide its Satake parameters at `p` by
+`p ^ ((k - 1) / 2)`, so that for `p ∤ N` their product has absolute value `1`. For
+no formal sum `s` of blocks `(μ, n)` of Hecke characters of `ℚ` do these numbers agree at almost all
+primes with the Satake parameters `heckeSatake v s`
+(`TauCeti.Langlands.not_eventually_map_div_satakeParameters_eq_heckeSatake`). The characters are
+arbitrary: they need not be unitary or of finite order.
 
 In terms of automorphic representations, the cuspidal representation `π_f` of `GL₂` is not nearly
 equivalent to
