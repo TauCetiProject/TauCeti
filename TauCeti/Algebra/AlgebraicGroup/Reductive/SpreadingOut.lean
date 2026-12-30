@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.TraceDatum
 import Mathlib.RingTheory.Smooth.Flat
-import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.RingTheory.FiniteType.GenericPointLifting

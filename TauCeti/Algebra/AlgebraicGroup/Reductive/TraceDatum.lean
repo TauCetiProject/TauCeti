@@ -176,10 +176,10 @@ private theorem comul_eq_sum_of_rTensor_eq {Y : Fin D.n → Fin D.n → A' ⊗[A
     (hY : ∀ i k, A'.val.toLinearMap.rTensor H (Y i k) = D.matrix i k) (i k : Fin D.n) :
     Coalgebra.comul (R := A') (Y i k) = ∑ l, Y i l ⊗ₜ[A'] Y l k := by
   let e := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv A A' H L
-  have he (y : A' ⊗[A] H) : e (1 ⊗ₜ y) = A'.val.toLinearMap.rTensor H y := by
-    induction y with
-    | tmul a h => simp [e, Algebra.smul_def]
-    | add x y hx hy => rw [TensorProduct.tmul_add, map_add, map_add, hx, hy]
+  -- The algebra map `A' → L` is the inclusion `A'.val` by definition.
+  have he (y : A' ⊗[A] H) : e (1 ⊗ₜ y) = A'.val.toLinearMap.rTensor H y :=
+    (TensorProduct.baseChangeTowerBialgEquiv_one_tmul A A' H L y).trans
+      (A'.val.rTensor_toLinearMap_apply H y).symm
   -- Over `L` the formula is the one of `D`, read through `L ⊗[A'] (A' ⊗[A] H) ≃ L ⊗[A] H`.
   have h : Coalgebra.comul (R := L) ((1 : L) ⊗ₜ[A'] Y i k) =
       ∑ l, ((1 : L) ⊗ₜ[A'] Y i l) ⊗ₜ[L] ((1 : L) ⊗ₜ[A'] Y l k) := by

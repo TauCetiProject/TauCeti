@@ -19,6 +19,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
+import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.LinearAlgebra.Matrix.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -460,16 +461,9 @@ theorem _root_.LinearMap.exists_ne_zero_forall_lTensor_injective {A : Type*} [Co
       (IsLocalizedModule.map_surjective S _ _ q (Submodule.mkQ_surjective _)) gS
       (IsLocalizedModule.map_injective S _ _ g hf)
       (IsLocalizedModule.map_exact S _ _ _ g q (LinearMap.exact_map_mkQ_range f)) R
-  -- Localizing does not change the tensor product with `R`, where `a` is already invertible.
+  -- Localizing is injective on the tensor product with `R`, where `a` is already invertible.
   have hM : Function.Injective ((LocalizedModule.mkLinearMap S M).lTensor R) := by
-    have : IsLocalizedModule S (LinearMap.id : R →ₗ[A] R) := by
-      let : Algebra (Localization.Away a) R := (IsLocalization.Away.lift a hu).toAlgebra
-      have : IsScalarTower A (Localization.Away a) R :=
-        .of_algebraMap_eq fun x ↦ (IsLocalization.Away.lift_eq a hu x).symm
-      exact isLocalizedModule_id S R (Localization.Away a)
-    -- By definition `lTensor R` is `TensorProduct.map id`, for which there is an instance.
-    have : IsLocalizedModule S ((LocalizedModule.mkLinearMap S M).lTensor R) :=
-      inferInstanceAs (IsLocalizedModule S (TensorProduct.map _ _))
+    have := IsLocalizedModule.lTensor S R (LocalizedModule.mkLinearMap S M)
     exact IsLocalizedModule.injective_of_isSMulRegular_powers (r := a) _
       ((isSMulRegular_algebraMap_iff R).mp (hu.isSMulRegular _))
   have hcomm : gS ∘ₗ LocalizedModule.mkLinearMap S M = LocalizedModule.mkLinearMap S N ∘ₗ g :=

@@ -22,6 +22,7 @@ import TauCeti.RingTheory.FiniteType.GenericPointLifting
 import TauCeti.RingTheory.FiniteType.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.BertiniNoether
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
+import TauCeti.RingTheory.TensorProduct.Injective
 
 /-!
 # Geometrically integral fibres of a smooth algebra
@@ -137,9 +138,10 @@ private theorem exists_ne_zero_forall_isDomain_tensorProduct_of_isAlgClosed {A B
   obtain ⟨⟨hk₁, hk₂⟩, hk₃⟩ := hk
   -- The fibre embeds in its localization at `1 ⊗ f`, which has no zero divisors.
   have hreg : (1 : k) ⊗ₜ[A] f ∈ nonZeroDivisors (k ⊗[A] B) := by
+    have hl : (LinearMap.mulLeft B f).restrictScalars A = LinearMap.mulLeft A f := by ext; simp
     rw [← nonZeroDivisorsLeft_eq_nonZeroDivisors]
     exact ((Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective k f).mpr
-      (h₂ k hk₂.isUnit)).isLeftRegular.mem_nonZeroDivisorsLeft
+      (hl ▸ h₂ k hk₂.isUnit)).isLeftRegular.mem_nonZeroDivisorsLeft
   have := h₁ k hk₁
   have := (IsLocalization.Away.tensorProductEquivTMulRight A k f
     (Localization.Away f)).symm.toMulEquiv.noZeroDivisors _
@@ -169,8 +171,7 @@ theorem exists_ne_zero_forall_isDomain_tensorProduct {A B : Type*} (L : Type*) [
     rw [IsScalarTower.algebraMap_apply A k K]
     exact (_root_.map_ne_zero _).mpr hk)
   exact Function.Injective.isDomain
-    (Algebra.TensorProduct.map (IsScalarTower.toAlgHom A k K) (AlgHom.id A B)).toRingHom
-    (Module.Flat.rTensor_preserves_injective_linearMap (M := B)
-      (IsScalarTower.toAlgHom A k K).toLinearMap (algebraMap k K).injective)
+    (Algebra.TensorProduct.map (IsScalarTower.toAlgHom A k K) (AlgHom.id A B))
+    (Algebra.TensorProduct.map_id_injective _ (algebraMap k K).injective)
 
 end TauCeti
