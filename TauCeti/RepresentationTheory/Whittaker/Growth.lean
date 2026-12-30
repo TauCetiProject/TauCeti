@@ -13,8 +13,9 @@ public import TauCeti.RepresentationTheory.Whittaker.Model
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.SubringCongruence
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Data.Int.Sign
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubringCongruence.Valuation
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.NumberTheory.LocalField.CongruenceSubgroup
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Admissible.Compression
 import TauCeti.RepresentationTheory.Whittaker.LocalField

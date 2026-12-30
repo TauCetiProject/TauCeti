@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.LocalField.Basic
+public import Mathlib.RingTheory.Valuation.Integers
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubringCongruence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.SubringCongruence
+import Mathlib.RingTheory.Valuation.ValuationSubring
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
-import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Principal congruence subgroups of `GL_m` over a valued field
@@ -21,9 +22,7 @@ integers `𝒪`. For `a ≠ 0` in `𝒪`, the matrices `g ∈ GL_m(F)` such that
 congruent to `1` modulo `a 𝒪` form the subgroup `TauCeti.subringCongruenceSubgroup m 𝒪 a⁻¹`. For
 `a` in the maximal ideal this subgroup `C` has an *Iwahori factorization* `C = (C ∩ N) (C ∩ B⁻)`,
 with `N` the upper unitriangular and `B⁻` the lower triangular matrices. The second factor is
-contracted by `l ↦ t⁻¹ l t` for `t = diag(t₁, …, t_m)` with `|t₁| ≤ ⋯ ≤ |t_m|`. If `F` has
-the topology of a valuative relation, every neighbourhood of `1` contains these subgroups for small
-`a`.
+contracted by `l ↦ t⁻¹ l t` for `t = diag(t₁, …, t_m)` with `|t₁| ≤ ⋯ ≤ |t_m|`.
 
 `TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Topology` treats the points
 of a smooth affine group scheme and one cocharacter. The results here are about matrices.
@@ -35,7 +34,6 @@ of a smooth affine group scheme and one cocharacter. The results here are about 
 * `TauCeti.exists_eq_mul_of_mem_subringCongruenceSubgroup`: the Iwahori factorization.
 * `TauCeti.inv_diagGL_mul_mul_diagGL_mem_subringCongruenceSubgroup`: the contraction of the
   lower triangular factor.
-* `TauCeti.eventually_subringCongruenceSubgroup_subset`: the subgroups are arbitrarily small.
 
 ## References
 
@@ -45,11 +43,9 @@ of a smooth affine group scheme and one cocharacter. The results here are about 
 
 public section
 
-open Matrix ValuativeRel Topology
+open Matrix
 
 namespace TauCeti
-
-section Valuation
 
 variable {m F : Type*} [Fintype m] [Field F] {Γ₀ : Type*}
   [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation F Γ₀}
@@ -102,9 +98,10 @@ theorem exists_eq_mul_of_mem_subringCongruenceSubgroup [LinearOrder m] {a : F} (
     simp only [hent, ← hb]
     rw [← GeneralLinearGroup.mem_ker_map_quotientMk_iff,
       ← GeneralLinearGroup.mem_ker_map_quotientMk_iff, inv_mem_iff, and_self]
-  obtain ⟨g', rfl⟩ : g ∈ HeckeRing.GLn.integralGL v.integer F m :=
+  obtain ⟨g', rfl⟩ : g ∈ (GeneralLinearGroup.map (n := m) (algebraMap v.integer F)).range := by
     have h := mem_subringCongruenceSubgroup.1 hg
-    HeckeRing.GLn.mem_integralGL_integer_iff.2
+    rw [Algebra.algebraMap_ofSubring]
+    exact (GeneralLinearGroup.mem_range_map_subtype_iff _).2
       ⟨Subring.mem_matrix.1 h.1, Subring.mem_matrix.1 h.2.1⟩
   obtain ⟨u, hu, huI, hl⟩ :=
     exists_mem_ker_map_quotientMk_isLowerTriangular_inv_mul hI ((hmem g').1 hg)
@@ -128,17 +125,12 @@ theorem inv_diagGL_mul_mul_diagGL_mem_subringCongruenceSubgroup [LinearOrder m] 
   have key {M : Matrix m m F} (hM : M.IsLowerTriangular) (h : M ∈ v.integer.matrix) :
       ((GeneralLinearGroup.diagonal t)⁻¹ : GL m F) * M * GeneralLinearGroup.diagonal t ∈
         v.integer.matrix := fun i j ↦ by
-    rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply, GeneralLinearGroup.coe_diagonal_apply,
-      mul_diagonal, diagonal_mul]
+    rw [coe_diagGL_inv_mul_mul_apply]
     rcases lt_or_ge i j with hij | hji
     · rw [hM hij, mul_zero, zero_mul]
       exact zero_mem v.integer
-    · refine (Valuation.mem_integer_iff ..).2 ?_
-      rw [mul_right_comm, map_mul]
-      refine mul_le_one ?_ ((Valuation.mem_integer_iff ..).1 (h i j))
-      rw [Pi.inv_apply, Units.val_inv_eq_inv_val, map_mul, map_inv₀]
-      exact inv_mul_le_one₀ (pos_iff_ne_zero.2 (v.ne_zero_iff.2 (t i).ne_zero)) |>.2
-        (ht hji)
+    · rw [mul_right_comm, mul_comm _ (t j : F), mul_right_comm, Units.val_inv_eq_inv_val]
+      exact (v.map_mul_mul_inv_le (ht hji)).trans ((Valuation.mem_integer_iff ..).1 (h i j))
   rw [mem_subringCongruenceSubgroup] at hl ⊢
   refine ⟨by simpa only [Units.val_mul] using key hlow hl.1, ?_, ?_⟩
   · have hinv : ((GeneralLinearGroup.diagonal t)⁻¹ * l * GeneralLinearGroup.diagonal t)⁻¹ =
@@ -153,25 +145,5 @@ theorem inv_diagGL_mul_mul_diagGL_mem_subringCongruenceSubgroup [LinearOrder m] 
     rw [hsub]
     refine key (fun i j hij ↦ ?_) hl.2.2
     rw [Matrix.smul_apply, (hlow.sub blockTriangular_one) hij, smul_zero]
-
-end Valuation
-
-/-- Every neighbourhood of `1` in `GL_m(F)`, for a field `F` with a valuative topology, for instance
-a nonarchimedean local field, contains the congruence subgroups of level `a⁻¹` for all sufficiently
-small `a ≠ 0`. -/
-theorem eventually_subringCongruenceSubgroup_subset {m F : Type*} [Fintype m] [DecidableEq m]
-    [Field F] [ValuativeRel F] [TopologicalSpace F] [IsValuativeTopology F]
-    {U : Set (GL m F)} (hU : U ∈ 𝓝 1) :
-    ∀ᶠ a in 𝓝[≠] (0 : F), (subringCongruenceSubgroup m 𝒪[F] a⁻¹ : Set (GL m F)) ⊆ U := by
-  let _ : UniformSpace F := IsTopologicalAddGroup.rightUniformSpace F
-  have : IsUniformAddGroup F := isUniformAddGroup_of_addCommGroup
-  obtain ⟨γ, hγ⟩ := exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one hU
-  have h : ∀ᶠ a : F in 𝓝[≠] 0, valuation F a < min (γ : ValueGroupWithZero F) 1 :=
-    mem_nhdsWithin_of_mem_nhds <| (IsValuativeTopology.mem_nhds_zero_iff _).2
-      ⟨Units.mk0 _ (lt_min γ.zero_lt one_pos).ne', fun _ h ↦ h⟩
-  filter_upwards [h, self_mem_nhdsWithin] with a ha ha0 g hg
-  obtain ⟨haγ, ha1⟩ := lt_min_iff.1 ha
-  obtain ⟨h₁, h₂⟩ := (mem_subringCongruenceSubgroup_inv_iff ha0 ha1.le).1 hg
-  exact hγ g (fun i j ↦ (h₁ i j).trans_lt haγ) fun i j ↦ (h₂ i j).trans_lt haγ
 
 end TauCeti
