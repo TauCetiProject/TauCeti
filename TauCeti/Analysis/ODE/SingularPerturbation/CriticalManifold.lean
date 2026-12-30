@@ -37,6 +37,8 @@ root is continuous, which is what uniform decay estimates on compact sets of slo
 
 * `HasFDerivAt.fastJacobian_eq`, `HasFDerivAt.fastJacobian_eq_comp`: the fast Jacobian computed
   from a known derivative of `y ↦ g (x, y, 0)` or of `g`.
+* `DifferentiableAt.hasFDerivAt_fastJacobian`: for differentiable `g` the fast Jacobian is the
+  derivative of `y ↦ g (x, y, 0)` at `h x`.
 * `TauCeti.continuousOn_fastJacobian`: the fast Jacobian of `C¹` data along a continuous root is
   continuous.
 * `TauCeti.hasStrictFDerivAt_of_isInvertible_fastJacobian`: a root continuous at `x₀`, with
@@ -106,6 +108,15 @@ theorem fastJacobian_eq_fderiv_comp {g : E × F × ℝ → F} {h : E → F} {x :
       fderiv ℝ g (x, h x, 0) ∘L ContinuousLinearMap.inr ℝ E (F × ℝ) ∘L
         ContinuousLinearMap.inl ℝ F ℝ :=
   hg.hasFDerivAt.fastJacobian_eq_comp
+
+/-- If `g` is differentiable at `(x, h x, 0)`, then `y ↦ g (x, y, 0)` has the fast Jacobian as its
+derivative at `h x`. -/
+theorem _root_.DifferentiableAt.hasFDerivAt_fastJacobian {g : E × F × ℝ → F} {h : E → F} {x : E}
+    (hg : DifferentiableAt ℝ g (x, h x, 0)) :
+    HasFDerivAt (fun y ↦ g (x, y, 0)) (fastJacobian g h x) (h x) := by
+  rw [fastJacobian_def]
+  have h1 : DifferentiableAt ℝ (fun y : F ↦ (x, y, (0 : ℝ))) (h x) := by fun_prop
+  exact (hg.comp (h x) h1).hasFDerivAt
 
 /-- The fast Jacobian of `C¹` data along a continuous `h` is continuous. -/
 theorem continuousOn_fastJacobian {g : E × F × ℝ → F} {h : E → F} {s : Set E}
