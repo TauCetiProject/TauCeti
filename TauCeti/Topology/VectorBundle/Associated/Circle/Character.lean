@@ -89,6 +89,8 @@ changes sign, `f^* c₁(Q ×_ψ ℂ) = -c₁(P ×_χ ℂ)`
 * `ContinuousMonoidHom.distribMulActionComplex χ`: the action of `G` on `ℂ` through the character
   `χ`. It is not an instance.
 * `TauCeti.CharacterLineBundle P χ`: the line bundle `P ×_χ ℂ`.
+* `TauCeti.CharacterLineBundle.mkContinuousLinearEquiv χ p`: the identification `w ↦ [p, w]` of `ℂ`
+  with the fibre of `p`.
 * `TauCeti.PrincipalBundle.characterFirstChernClass P χ`: the first Chern class of `P ×_χ ℂ`.
 * `TauCeti.PrincipalBundle.characterFirstChernClassHom P`: the homomorphism
   `χ ↦ c₁(P ×_χ ℂ)` from the additive character group.
@@ -260,6 +262,28 @@ theorem inner_mk {b : B} (p : P b) (v w : ℂ) : inner ℝ (mk χ p v) (mk χ p 
 theorem mk_bijective {b : B} (p : P b) : Function.Bijective (mk χ p) :=
   letI := χ.distribMulActionComplex
   AssociatedBundle.mk_bijective p
+
+/-- The continuous linear equivalence `w ↦ [p, w]` from `ℂ` to the fibre of `P ×_χ ℂ` at a point
+`p` of `P`, for the action `χ.distribMulActionComplex` of `G` on `ℂ`. -/
+def mkContinuousLinearEquiv {b : B} (p : P b) : ℂ ≃L[ℂ] CharacterLineBundle P χ b :=
+  letI := χ.distribMulActionComplex
+  AssociatedBundle.mkContinuousLinearEquiv ℂ G p
+
+/-- The identification of `ℂ` with the fibre at `p` sends `w` to the class `[p, w]`. -/
+@[simp]
+theorem mkContinuousLinearEquiv_apply {b : B} (p : P b) (w : ℂ) :
+    mkContinuousLinearEquiv χ p w = mk χ p w :=
+  letI := χ.distribMulActionComplex
+  AssociatedBundle.mkContinuousLinearEquiv_apply p w
+
+/-- The coordinate of the class `[q, w]` with respect to the point `p` is `χ(g) w`, where `g` is
+the element of `G` dividing `p` and `q`. -/
+@[simp]
+theorem mkContinuousLinearEquiv_symm_apply_mk {b : B} (p q : P b) (w : ℂ) :
+    (mkContinuousLinearEquiv χ p).symm (mk χ q w) = χ (PrincipalBundle.division G p q) * w :=
+  letI := χ.distribMulActionComplex
+  (AssociatedBundle.mkContinuousLinearEquiv_symm_apply_mk p q w).trans
+    (χ.distribMulActionComplex_smul _ w)
 
 variable {χ}
 
