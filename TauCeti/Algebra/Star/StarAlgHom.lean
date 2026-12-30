@@ -237,14 +237,9 @@ theorem exists_mem_unitary_mul_map_mul_star_eq_of_intertwining {R A B : Type*} [
   have hφ : IsIdempotentElem (φ 1) := IsIdempotentElem.one.map φ
   have hψ : IsIdempotentElem (ψ 1) := IsIdempotentElem.one.map ψ
   -- Replace `V` and `w` by the partial isometries `ψ 1 * V` and `(1 - ψ 1) * w`.
-  have hVi := IsStarPartialIsometry.mul_star_self_mul_self (hVV' ▸ hψ)
-  have hwi := IsStarPartialIsometry.mul_star_self_mul_self (hwψ ▸ hψ.one_sub)
-  have hVφ := (hVV ▸ hφ : IsIdempotentElem (star V * V)).star_mul_star_self_mul_self.trans hVV
-  have hVψ := (hVV' ▸ hψ : IsIdempotentElem (V * star V)).mul_star_self_mul_self_star.trans hVV'
-  replace hwφ := (hwφ ▸ hφ.one_sub :
-    IsIdempotentElem (star w * w)).star_mul_star_self_mul_self.trans hwφ
-  replace hwψ := (hwψ ▸ hψ.one_sub :
-    IsIdempotentElem (w * star w)).mul_star_self_mul_self_star.trans hwψ
+  obtain ⟨hVi, hVφ, hVψ⟩ := IsStarPartialIsometry.mul_star_self_mul_self_of_eq hφ hψ hVV hVV'
+  obtain ⟨hwi, hwφ, hwψ⟩ :=
+    IsStarPartialIsometry.mul_star_self_mul_self_of_eq hφ.one_sub hψ.one_sub hwφ hwψ
   replace hVx (x : A) : V * star V * V * φ x = ψ x * (V * star V * V) :=
     calc V * star V * V * φ x = ψ 1 * ψ x * V := by rw [hVV', mul_assoc, hVx, mul_assoc]
       _ = ψ x * (V * star V * V) := by simp only [hVV', ← mul_assoc, ← map_mul, one_mul, mul_one]

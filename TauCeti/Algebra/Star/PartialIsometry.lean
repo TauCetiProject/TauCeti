@@ -50,6 +50,7 @@ The Hilbert-space characterizations are in
 * `IsStarPartialIsometry.mul_star_self_mul_self`: if `star v * v` and `v * star v` are idempotent,
   then `v * star v * v` is a partial isometry; its initial and final projections are those of `v`
   (`IsIdempotentElem.star_mul_star_self_mul_self`, `IsIdempotentElem.mul_star_self_mul_self_star`).
+  `IsStarPartialIsometry.mul_star_self_mul_self_of_eq` states the three facts together.
 
 ## References
 
@@ -108,6 +109,15 @@ is idempotent too, it has the same initial and final projections as `v`. -/
 theorem mul_star_self_mul_self {v : R} (h : IsIdempotentElem (v * star v)) :
     IsStarPartialIsometry (v * star v * v) := by
   rw [isStarPartialIsometry_iff, h.mul_star_self_mul_self_star, ← mul_assoc, h.eq]
+
+/-- If `star v * v = p` and `v * star v = q` for idempotents `p` and `q`, then `v * star v * v` is
+a partial isometry with initial projection `p` and final projection `q`. -/
+theorem mul_star_self_mul_self_of_eq {v p q : R} (hp : IsIdempotentElem p)
+    (hq : IsIdempotentElem q) (hvp : star v * v = p) (hvq : v * star v = q) :
+    IsStarPartialIsometry (v * star v * v) ∧ star (v * star v * v) * (v * star v * v) = p ∧
+      v * star v * v * star (v * star v * v) = q := by
+  subst hvp hvq
+  exact ⟨mul_star_self_mul_self hq, hp.star_mul_star_self_mul_self, hq.mul_star_self_mul_self_star⟩
 
 end Semigroup
 

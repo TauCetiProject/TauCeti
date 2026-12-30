@@ -135,8 +135,9 @@ theorem exists_ofProjectionKZero_eq {B : Type*} [NonUnitalSemiring B] [StarRing 
   let β := (AddMonoidHom.ofInjective hinj).symm.toAddMonoidHom.comp
     ((α.comp (ofProjectionKZero R A)).codRestrict _ fun x ↦ hle ⟨x, rfl⟩)
   have hβ (x : ProjectionKZero A) :
-      ofProjectionKZero R B (β x) = α (ofProjectionKZero R A x) :=
-    AddMonoidHom.apply_ofInjective_symm hinj _
+      ofProjectionKZero R B (β x) = α (ofProjectionKZero R A x) := by
+    simp only [β, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+      AddMonoidHom.apply_ofInjective_symm, AddMonoidHom.codRestrict_apply]
   refine ⟨β, fun x hx ↦ ?_, hβ⟩
   obtain ⟨y, hy, hyx⟩ := mem_scale_iff.1 (hα (ofProjectionKZero_mem_scale hx))
   rwa [← hinj (hyx.trans (hβ x).symm)]

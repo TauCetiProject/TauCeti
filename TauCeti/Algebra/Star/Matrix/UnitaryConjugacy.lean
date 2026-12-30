@@ -137,9 +137,7 @@ theorem exists_isStarPartialIsometry_mul_map_eq {n : Type*} [Fintype n] [Decidab
   have h (φ : Matrix n n R →⋆ₙₐ[R] B) : IsIdempotentElem (φ (Matrix.single i i 1)) :=
     (Matrix.isIdempotentElem_single_one i).map φ
   -- Replace `v` by a partial isometry.
-  have hv := IsStarPartialIsometry.mul_star_self_mul_self (hvψ ▸ h ψ)
-  have hφ := (hvφ ▸ h φ : IsIdempotentElem (star v * v)).star_mul_star_self_mul_self.trans hvφ
-  have hψ := (hvψ ▸ h ψ : IsIdempotentElem (v * star v)).mul_star_self_mul_self_star.trans hvψ
+  obtain ⟨hv, hφ, hψ⟩ := IsStarPartialIsometry.mul_star_self_mul_self_of_eq (h φ) (h ψ) hvφ hvψ
   generalize v * star v * v = u at hv hφ hψ
   have hV := star_sum_mul_sum hv hφ hψ
   -- `star V` is the element built from `ψ`, `φ` and the partial isometry `star u`.

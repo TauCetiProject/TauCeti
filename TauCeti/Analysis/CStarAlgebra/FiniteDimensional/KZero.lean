@@ -222,9 +222,9 @@ theorem orderUnit_eq_sum_of_mk_single [Fintype ι] :
       rw [CStarMatrix.piSingle_ofMatrix_single_mul_of_ne i p hpq, Matrix.single_zero]
     · rw [Pi.single_mul_single_of_ne hij, Matrix.single_zero]
   have hsum : ∑ a, P a = 1 := by
-    refine (map_sum (Matrix.singleAddMonoidHom (α := ∀ i, CStarMatrix (n i) (n i) ℂ)
-      (0 : Fin 1) (0 : Fin 1)) _ _).symm.trans ?_
-    rw [Fintype.sum_sigma,
+    simp only [P, ← Matrix.singleAddMonoidHom_apply (α := ∀ i, CStarMatrix (n i) (n i) ℂ)
+      (0 : Fin 1) (0 : Fin 1)]
+    rw [← map_sum, Fintype.sum_sigma,
       Finset.sum_congr rfl fun i _ ↦ (CStarMatrix.piSingle_one_eq_sum_ofMatrix_single i).symm,
       eq_single_of_subsingleton 1 0 0, Matrix.one_apply_eq, Matrix.singleAddMonoidHom_apply]
     exact congrArg (Matrix.single 0 0) (Finset.univ_sum_single 1)
