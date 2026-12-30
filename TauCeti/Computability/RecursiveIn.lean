@@ -39,8 +39,10 @@ composition, pairing, primitive recursion, forming finite initial segments of a 
 least-witness search over `List.range` (`ComputableIn₂.list_range_findSome?`), and
 total unbounded search (`ComputableIn.find`), derived from partial Boolean search
 (`RecursiveIn.rfind`); unbounded option search over a binary oracle-computable sequence
-(`RecursiveIn.rfindOpt`) is recursive in the same oracle, and partial oracle-recursive functions are
-closed under precomposition with total oracle-computable functions (`RecursiveIn.comp`). Empty and
+(`RecursiveIn.rfindOpt`) is recursive in the same oracle, yielding partial witness search over any
+primitive-codable type (`ComputableIn₂.exists_recursiveIn_choice`), and partial oracle-recursive
+functions are closed under precomposition with total oracle-computable functions
+(`RecursiveIn.comp`). Empty and
 constant oracle sets reduce `RecursiveIn` and `ComputableIn` to `Partrec` and `Computable`.
 These closure proofs adapt Mathlib's `Computable.comp`, `Computable.pair`, `Computable.nat_rec`,
 `Partrec.comp`, `Partrec.rfind`, and `Partrec.rfindOpt` in `Mathlib.Computability.Partrec`, and
@@ -485,3 +487,43 @@ theorem rfindOpt {f : α → ℕ → Option σ} (hf : ComputableIn₂ O f) :
       exact ⟨Nat.pair n k, ⟨k, hk, rfl⟩, by simp [hdec, hb]⟩
 
 end RecursiveIn
+
+namespace ComputableIn₂
+
+open Encodable
+
+/-- **Oracle-relative witness search.** If `b : α → β → Bool` is binary computable in `O`, then
+there is a partial function `f : α →. β` recursive in `O` that returns some `y` with
+`b x y = true` whenever one exists, and diverges otherwise. -/
+theorem exists_recursiveIn_choice {α β : Type*} [Primcodable α] [Primcodable β]
+    {O : Set (ℕ →. ℕ)} {b : α → β → Bool} (hb : ComputableIn₂ O b) :
+    ∃ f : α →. β, RecursiveIn O f ∧
+      (∀ x, (f x).Dom ↔ ∃ y, b x y = true) ∧ ∀ x, ∀ y ∈ f x, b x y = true := by
+  let F (x : α) (k : ℕ) : Option β :=
+    (decode (α := β) k).bind fun y => cond (b x y) (some y) none
+  have hdec : ComputableIn O fun p : α × ℕ => decode (α := β) p.2 :=
+    (Primrec.decode.comp Primrec.snd).computableIn
+  have hstep : ComputableIn₂ O fun (p : α × ℕ) (y : β) => cond (b p.1 y) (some y) none :=
+    (Primrec.cond Primrec.fst (Primrec.option_some.comp Primrec.snd)
+      (Primrec.const none)).computableIn.comp
+      ((hb.comp ((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd)).pair
+        ComputableIn.snd)
+  have hF : ComputableIn₂ O F := hdec.option_bind hstep
+  have hmem : ∀ x k y, y ∈ F x k ↔ decode (α := β) k = some y ∧ b x y = true := fun x k y => by
+    simp only [F, Option.mem_def, Option.bind_eq_some_iff]
+    constructor
+    · rintro ⟨y', hy', hcond⟩
+      cases h : b x y' with
+      | false => simp [h] at hcond
+      | true =>
+        rw [h, Bool.cond_true, Option.some.injEq] at hcond
+        exact hcond ▸ ⟨hy', h⟩
+    · rintro ⟨hy, hb⟩
+      exact ⟨y, hy, by simp [hb]⟩
+  refine ⟨fun x => Nat.rfindOpt (F x), RecursiveIn.rfindOpt hF, fun x => ?_, fun x y hy => ?_⟩
+  · simp only [Nat.rfindOpt_dom, hmem]
+    exact ⟨fun ⟨_, y, _, hy⟩ => ⟨y, hy⟩, fun ⟨y, hy⟩ => ⟨encode y, y, encodek y, hy⟩⟩
+  · obtain ⟨k, hk⟩ := Nat.rfindOpt_spec hy
+    exact ((hmem x k y).1 hk).2
+
+end ComputableIn₂

@@ -68,36 +68,20 @@ theorem IsSigma.exists_recursiveIn_choice {β : Type*} [Primcodable β] {r : α 
     ∃ f : α →. β, RecursiveIn {Z.oracle} f ∧
       (∀ x, (f x).Dom ↔ ∃ y, r (x, y)) ∧ ∀ x, ∀ y ∈ f x, r (x, y) := by
   obtain ⟨b, hb, heq⟩ := isSigma_one_iff.1 hr
-  let F (x : α) (k : ℕ) : Option β :=
-    (decode (α := β) k.unpair.1).bind fun y => cond (b ((x, y), k.unpair.2)) (some y) none
-  have hdec : ComputableIn {Z.oracle} fun p : α × ℕ => decode (α := β) p.2.unpair.1 :=
-    (Primrec.decode.comp (Primrec.fst.comp (Primrec.unpair.comp Primrec.snd))).computableIn
-  have hb' : ComputableIn {Z.oracle} fun q : (α × ℕ) × β => b ((q.1.1, q.2), q.1.2.unpair.2) :=
-    hb.comp (((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd).pair
-      (Primrec.snd.comp (Primrec.unpair.comp (Primrec.snd.comp Primrec.fst))).computableIn)
-  have hstep : ComputableIn₂ {Z.oracle} fun (p : α × ℕ) (y : β) =>
-      cond (b ((p.1, y), p.2.unpair.2)) (some y) none :=
-    (Primrec.cond Primrec.fst (Primrec.option_some.comp Primrec.snd)
-      (Primrec.const none)).computableIn.comp (hb'.pair ComputableIn.snd)
-  have hF : ComputableIn₂ {Z.oracle} F := hdec.option_bind hstep
-  have hmem : ∀ x k y, y ∈ F x k ↔
-      decode (α := β) k.unpair.1 = some y ∧ b ((x, y), k.unpair.2) = true := fun x k y => by
-    simp only [F, Option.mem_def, Option.bind_eq_some_iff]
-    constructor
-    · rintro ⟨y', hy', hcond⟩
-      cases h : b ((x, y'), k.unpair.2) with
-      | false => simp [h] at hcond
-      | true =>
-        rw [h, Bool.cond_true, Option.some.injEq] at hcond
-        exact hcond ▸ ⟨hy', h⟩
-    · rintro ⟨hy, hb⟩
-      exact ⟨y, hy, by simp [hb]⟩
-  refine ⟨fun x => Nat.rfindOpt (F x), RecursiveIn.rfindOpt hF, fun x => ?_, fun x y hy => ?_⟩
-  · simp only [Nat.rfindOpt_dom, hmem, heq]
-    exact ⟨fun ⟨k, y, _, hk⟩ => ⟨y, k.unpair.2, hk⟩,
-      fun ⟨y, s, hs⟩ => ⟨Nat.pair (encode y) s, y, by simp [encodek], by simpa using hs⟩⟩
-  · obtain ⟨k, hk⟩ := Nat.rfindOpt_spec hy
-    exact (heq (x, y)).2 ⟨_, ((hmem x k y).1 hk).2⟩
+  have hb' : ComputableIn₂ {Z.oracle} fun (x : α) (p : β × ℕ) => b ((x, p.1), p.2) :=
+    hb.comp ((ComputableIn.fst.pair (ComputableIn.fst.comp ComputableIn.snd)).pair
+      (ComputableIn.snd.comp ComputableIn.snd))
+  obtain ⟨g, hg, hdom, hmem⟩ := hb'.exists_recursiveIn_choice
+  refine ⟨fun x => (g x).map Prod.fst, ?_, fun x => ?_, fun x y hy => ?_⟩
+  · exact (Nat.RecursiveIn.map_primrec hg Nat.Primrec.left).of_eq fun n => by
+      cases decode (α := α) n with
+      | none => simp
+      | some a =>
+        simp only [Part.coe_some, Part.bind_some, Part.map_map, Function.comp_def]
+        exact congrArg (fun k => Part.map k (g a)) (funext fun ⟨y, s⟩ => by simp [encode_prod_val])
+  · simp [hdom, heq]
+  · obtain ⟨⟨y', s⟩, hys, rfl⟩ := (Part.mem_map_iff Prod.fst).1 hy
+    exact (heq (x, y')).2 ⟨s, hmem x (y', s) hys⟩
 
 /-- The domain of an oracle program is Σ⁰₁: a number belongs exactly when a finite successful
 run is found at some fuel bound. -/

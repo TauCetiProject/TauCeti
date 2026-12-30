@@ -10,6 +10,7 @@ public import TauCeti.Data.Nat.Pairing
 import TauCeti.Computability.Enumeration.Domain
 import TauCeti.Computability.Primrec.FiniteSet
 import TauCeti.Computability.Primrec.Pairing
+import TauCeti.Computability.RecursiveIn
 
 /-!
 # Closure properties of computable and c.e. predicates
@@ -153,29 +154,17 @@ theorem exists_partrec_choice {β : Type*} [Primcodable β] {r : α × β → Pr
       simpa [encodek, Part.dom_iff_mem] using hc (encode (x, y))
     simp only [h, Nat.Partrec.Code.eval_eq_rfindOpt, Nat.rfindOpt_dom, Option.mem_def,
       ← Option.isSome_iff_exists]
-  -- search for a pair consisting of a code of `y` and a number of steps
-  let F (x : α) (k : ℕ) : Option β := (decode (α := β) k.unpair.1).bind fun y =>
-    (c.evaln k.unpair.2 (encode (x, y))).map fun _ => y
-  have heval : Computable₂ fun (q : α × ℕ) (y : β) => c.evaln q.2.unpair.2 (encode (q.1, y)) :=
-    Nat.Partrec.Code.primrec_evaln.to_comp.comp <|
-      ((Computable.snd.comp (Computable.unpair.comp (Computable.snd.comp Computable.fst))).pair
-        (Computable.const c)).pair
-        (Computable.encode.comp ((Computable.fst.comp Computable.fst).pair Computable.snd))
-  have hF : Computable₂ F :=
-    Computable.option_bind
-      (Computable.decode.comp (Computable.fst.comp (Computable.unpair.comp Computable.snd)))
-      (Computable.option_map heval (Computable.snd.comp Computable.fst).to₂).to₂
-  have hmem : ∀ x k y, y ∈ F x k ↔
-      decode k.unpair.1 = some y ∧ (c.evaln k.unpair.2 (encode (x, y))).isSome := fun x k y => by
-    simp only [F, Option.mem_def, Option.bind_eq_some_iff, Option.map_eq_some_iff,
-      Option.isSome_iff_exists]
-    exact ⟨fun ⟨_, hy, z, hz, h⟩ => h ▸ ⟨hy, z, hz⟩, fun ⟨hy, z, hz⟩ => ⟨y, hy, z, hz, rfl⟩⟩
-  refine ⟨fun x => Nat.rfindOpt (F x), Partrec.rfindOpt hF, fun x => ?_, fun x y hy => ?_⟩
-  · simp only [Nat.rfindOpt_dom, hmem, hdec]
-    exact ⟨fun ⟨k, y, _, hk⟩ => ⟨y, k.unpair.2, hk⟩,
-      fun ⟨y, s, hs⟩ => ⟨Nat.pair (encode y) s, y, by simp [encodek], by simpa using hs⟩⟩
-  · obtain ⟨k, hk⟩ := Nat.rfindOpt_spec hy
-    exact (hdec x y).2 ⟨_, ((hmem x k y).1 hk).2⟩
+  have hb : ComputableIn₂ ({} : Set (ℕ →. ℕ)) fun (x : α) (p : β × ℕ) =>
+      (c.evaln p.2 (encode (x, p.1))).isSome :=
+    (Primrec.option_isSome.comp <| Nat.Partrec.Code.primrec_evaln.comp <|
+      ((Primrec.snd.comp Primrec.snd).pair (Primrec.const c)).pair
+        (Primrec.encode.comp (Primrec.fst.pair (Primrec.fst.comp Primrec.snd)))).computableIn
+  obtain ⟨g, hg, hdom, hmem⟩ := hb.exists_recursiveIn_choice
+  refine ⟨fun x => (g x).map Prod.fst,
+    (recursiveIn_empty_iff.1 hg).map (Computable.fst.comp Computable.snd).to₂,
+    fun x => by simp [hdom, hdec], fun x y hy => ?_⟩
+  obtain ⟨⟨y', s⟩, hys, rfl⟩ := (Part.mem_map_iff Prod.fst).1 hy
+  exact (hdec x y').2 ⟨s, hmem x (y', s) hys⟩
 
 /-- C.e. predicates are closed under existential quantification over any primitive-codable type. -/
 protected theorem «exists» {β : Type*} [Primcodable β] {r : α × β → Prop} (hr : REPred r) :
