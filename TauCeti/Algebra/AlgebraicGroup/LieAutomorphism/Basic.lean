@@ -157,12 +157,8 @@ theorem pointsEquiv_mapPoints {S T : CommAlgCat.{w} R} (φ : S ⟶ T)
     pointsEquiv b T (HopfAlgebra.mapPoints φ q)
         (LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) x) =
       LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) (pointsEquiv b S q x) := by
-  have hmap (z : S ⊗[R] L) : LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) z =
-      φ.hom.toLinearMap.rTensor L z := by
-    -- `rTensor` is by definition the tensor product with the identity map.
-    rw [LieAlgebra.ExtendScalars.map_apply]
-    rfl
-  rw [hmap, hmap, pointsEquiv_apply, pointsEquiv_apply,
+  rw [LieAlgebra.ExtendScalars.map_id_right_apply, LieAlgebra.ExtendScalars.map_id_right_apply,
+    pointsEquiv_apply, pointsEquiv_apply,
     GeneralLinear.hopfIdealPointsSubgroupMulEquiv_mapPoints,
     GeneralLinear.coe_mapHopfIdealPointsSubgroup, b.rTensor_matrixLinearEquiv_baseChange]
 

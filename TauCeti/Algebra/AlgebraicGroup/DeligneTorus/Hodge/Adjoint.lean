@@ -103,11 +103,8 @@ theorem lie_mem_adjointHodgeComponent {h : H ⟶ CommHopfAlgCat.of ℝ S} {p q r
   rw [mem_adjointHodgeComponent_iff] at hv hw ⊢
   let φ := IsScalarTower.toAlgHom ℝ ℂ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
   -- Extension of scalars along `ℂ → ℂ[ℤ²]` is Mathlib's homomorphism of Lie algebras.
-  have hid : (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤).toLinearMap = LinearMap.id := LinearMap.ext LieHom.id_apply
-  have hφ (x : ℂ ⊗[ℝ] 𝔤) : LinearMap.rTensor 𝔤 φ.toLinearMap x =
-      LieAlgebra.ExtendScalars.map φ (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤) x := by
-    rw [LieAlgebra.ExtendScalars.map_apply, hid, LinearMap.rTensor_def]
-  rw [hφ, LieHom.map_lie, ← hφ, ← hφ]
+  have hφ (x : ℂ ⊗[ℝ] 𝔤) := LieAlgebra.ExtendScalars.map_id_right_apply φ x
+  rw [← hφ, LieHom.map_lie, hφ, hφ]
   -- `rw [smul_lie, lie_smul]` does not find the scalar action on an extension of `𝔤`.
   have hsmul (a b : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
       (x y : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) ⊗[ℝ] 𝔤) :
