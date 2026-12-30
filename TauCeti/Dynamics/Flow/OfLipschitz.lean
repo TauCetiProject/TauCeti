@@ -33,6 +33,8 @@ the initial condition, and the joint continuity required by `Flow` is
 * `TauCeti.hasDerivAt_flowOfLipschitz` and `TauCeti.isIntegralCurve_flowOfLipschitz`: its
   orbits solve the differential equation.
 * `TauCeti.eq_flowOfLipschitz`: every global solution is an orbit of the flow.
+* `TauCeti.eq_flowOfLipschitz_of_forall_isIntegralCurve`: every flow whose orbits are integral
+  curves of the field is this one.
 * `TauCeti.contDiff_flowOfLipschitz_param`: the flows of a jointly Lipschitz, jointly `C^n` family
   of vector fields are jointly `C^n` in the parameter, the time and the initial condition.
 * `TauCeti.eq_flowOfLipschitz_of_isIntegralCurveOn`: the corresponding uniqueness statement for a
@@ -144,6 +146,13 @@ theorem isIntegralCurve_flowOfLipschitz (hv : LipschitzWith K v) (x : E) :
 theorem eq_flowOfLipschitz (hv : LipschitzWith K v) {γ : ℝ → E}
     (hγ : ∀ t, HasDerivAt γ (v (γ t)) t) (t : ℝ) : γ t = flowOfLipschitz v hv t (γ 0) :=
   congrFun (ODE.eq_globalSolution v hv hγ) t
+
+/-- A flow whose orbits are integral curves of a Lipschitz field is the flow of that field. -/
+theorem eq_flowOfLipschitz_of_forall_isIntegralCurve (hv : LipschitzWith K v)
+    {φ : _root_.Flow ℝ E} (hφ : ∀ x, IsIntegralCurve (fun t ↦ φ t x) fun _ ↦ v) :
+    φ = flowOfLipschitz v hv :=
+  _root_.Flow.ext fun t x ↦ by
+    simpa only [φ.map_zero_apply] using eq_flowOfLipschitz hv (γ := fun t ↦ φ t x) (hφ x) t
 
 /-- **The flows of a family of fields are jointly `C^n`.** Let `v (p, ·)` be vector fields on `E`,
 jointly Lipschitz and jointly `C^n` in the parameter `p` and the point. Then their flows are jointly
