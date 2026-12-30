@@ -45,14 +45,15 @@ equalities at `ν`.
   `TauCeti.gibbsMeasure_div_two_mul_norm_sq_eq_multivariateGaussian`: on Euclidean space it is
   `N(0, κ⁻¹ I)`.
 * `TauCeti.klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq` and
-  `TauCeti.relativeFisherInformation_gibbsMeasure_div_two_mul_norm_sq`: the relative entropy and
-  the relative Fisher information of a translate.
-* `TauCeti.wassersteinEDist_sq_map_add_right_gibbsMeasure_div_two_mul_norm_sq`: equality in
-  Talagrand's inequality, and
+  `TauCeti.relativeFisherInformation_exp_inner_sub_gibbsMeasure_div_two_mul_norm_sq`: the
+  relative entropy and the relative Fisher information of a translate.
+* `TauCeti.wassersteinEDist_sq_eq_mul_klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq`:
+  equality in Talagrand's inequality, and
   `TauCeti.forall_wassersteinEDist_sq_le_klDiv_gibbsMeasure_div_two_mul_norm_sq_iff`: on
   a nontrivial space, the constants `K` with `W₂² ≤ K KL` for every law are those with
   `2 / κ ≤ K`.
-* `TauCeti.klDiv_eq_hwi_gibbsMeasure_div_two_mul_norm_sq`: equality in the HWI inequality.
+* `TauCeti.toReal_klDiv_eq_wassersteinEDist_mul_sqrt_sub_gibbsMeasure_div_two_mul_norm_sq`:
+  equality in the HWI inequality.
 * `TauCeti.logSobolevInequality_gibbsMeasure_div_two_mul_norm_sq_iff` and
   `TauCeti.poincareInequality_gibbsMeasure_div_two_mul_norm_sq_iff`: on a nontrivial space, the
   admissible logarithmic Sobolev and Poincaré constants are those at least `κ⁻¹`.
@@ -103,7 +104,7 @@ private theorem isProbabilityMeasure_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 <
 omit [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] in
 /-- The translate by `a` of the Gibbs law `π` of `(κ / 2) ‖x‖²` has density
 `exp (κ ⟪a, x⟫ - (κ / 2) ‖a‖²)` against `π`. -/
-theorem withDensity_gibbsMeasure_div_two_mul_norm_sq [MeasurableAdd E]
+theorem withDensity_exp_inner_sub_gibbsMeasure_div_two_mul_norm_sq [MeasurableAdd E]
     [(volume : Measure E).IsAddRightInvariant] (κ : ℝ) (a : E) :
     ((gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2).withDensity fun x ↦
         ENNReal.ofReal (Real.exp (κ * ⟪a, x⟫ - κ / 2 * ‖a‖ ^ 2))) =
@@ -149,7 +150,8 @@ theorem klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 < κ) (a :
 /-- **Relative Fisher information of a translate.** For `κ > 0`, the density
 `exp (κ ⟪a, x⟫ - (κ / 2) ‖a‖²)` of the translate by `a` of the Gibbs law of `(κ / 2) ‖x‖²` has
 relative Fisher information `κ² ‖a‖²`. -/
-theorem relativeFisherInformation_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 < κ) (a : E) :
+theorem relativeFisherInformation_exp_inner_sub_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 < κ)
+    (a : E) :
     (gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2).relativeFisherInformation
         (fun x ↦ Real.exp (κ * ⟪a, x⟫ - κ / 2 * ‖a‖ ^ 2)) =
       ENNReal.ofReal (κ ^ 2 * ‖a‖ ^ 2) := by
@@ -167,7 +169,8 @@ theorem relativeFisherInformation_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 < κ
   -- The logarithmic gradient of the density is the constant `κ a`.
   rw [Measure.relativeFisherInformation_eq_lintegral_gradient_log _ hdiff]
   simp_rw [Real.log_exp, hgrad]
-  rw [lintegral_const, withDensity_gibbsMeasure_div_two_mul_norm_sq, hmass, hnorm, mul_one]
+  rw [lintegral_const, withDensity_exp_inner_sub_gibbsMeasure_div_two_mul_norm_sq, hmass, hnorm,
+    mul_one]
 
 /-! ### Transport inequalities -/
 
@@ -182,7 +185,8 @@ private theorem wassersteinEDist_map_add_right_gibbsMeasure (hκ : 0 < κ) (a : 
 
 /-- **Equality in Talagrand's inequality.** For `κ > 0`, every translate `ν` of the Gibbs law `π`
 of `(κ / 2) ‖x‖²` satisfies `W₂(ν, π)² = (2 / κ) KL(ν ‖ π)`. -/
-theorem wassersteinEDist_sq_map_add_right_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 < κ) (a : E) :
+theorem wassersteinEDist_sq_eq_mul_klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq
+    (hκ : 0 < κ) (a : E) :
     wassersteinEDist 2 ((gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2).map (· + a))
         (gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2) ^ 2 =
       ENNReal.ofReal (2 / κ) * klDiv ((gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2).map (· + a))
@@ -207,7 +211,7 @@ theorem forall_wassersteinEDist_sq_le_klDiv_gibbsMeasure_div_two_mul_norm_sq_iff
   obtain ⟨a, ha⟩ := exists_norm_eq E zero_le_one
   have h1 := h ((gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2).map (· + a))
     ((Measure.isProbabilityMeasure_map_iff (measurable_add_const a).aemeasurable).2 inferInstance)
-  rw [wassersteinEDist_sq_map_add_right_gibbsMeasure_div_two_mul_norm_sq hκ,
+  rw [wassersteinEDist_sq_eq_mul_klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq hκ,
     klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq hκ, ha, one_pow, mul_one,
     ENNReal.mul_le_mul_iff_left (ENNReal.ofReal_pos.2 (by positivity)).ne' ENNReal.ofReal_ne_top]
     at h1
@@ -218,7 +222,8 @@ theorem forall_wassersteinEDist_sq_le_klDiv_gibbsMeasure_div_two_mul_norm_sq_iff
 `ν` its translate by `a`, with density `exp (κ ⟪a, x⟫ - (κ / 2) ‖a‖²)`. Then
 `KL(ν ‖ π) = W₂(ν, π) √I(ν ‖ π) - (κ / 2) W₂(ν, π)²`, where `I` is the relative Fisher
 information. -/
-theorem klDiv_eq_hwi_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 < κ) (a : E) :
+theorem toReal_klDiv_eq_wassersteinEDist_mul_sqrt_sub_gibbsMeasure_div_two_mul_norm_sq
+    (hκ : 0 < κ) (a : E) :
     let π := gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2
     let h := fun x : E ↦ Real.exp (κ * ⟪a, x⟫ - κ / 2 * ‖a‖ ^ 2)
     let ν := π.withDensity fun x ↦ ENNReal.ofReal (h x)
@@ -226,14 +231,14 @@ theorem klDiv_eq_hwi_gibbsMeasure_div_two_mul_norm_sq (hκ : 0 < κ) (a : E) :
       (wassersteinEDist 2 ν π).toReal * √(π.relativeFisherInformation h).toReal -
         κ / 2 * (wassersteinEDist 2 ν π).toReal ^ 2 := by
   intro π h ν
-  have hν : ν = π.map (· + a) := withDensity_gibbsMeasure_div_two_mul_norm_sq κ a
+  have hν : ν = π.map (· + a) := withDensity_exp_inner_sub_gibbsMeasure_div_two_mul_norm_sq κ a
   have hKL : (klDiv ν π).toReal = κ / 2 * ‖a‖ ^ 2 := by
     rw [hν, klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq hκ,
       ENNReal.toReal_ofReal (by positivity)]
   have hW : (wassersteinEDist 2 ν π).toReal = ‖a‖ := by
     rw [hν, wassersteinEDist_map_add_right_gibbsMeasure hκ, toReal_eNorm]
   have hI : √(π.relativeFisherInformation h).toReal = κ * ‖a‖ := by
-    rw [relativeFisherInformation_gibbsMeasure_div_two_mul_norm_sq hκ,
+    rw [relativeFisherInformation_exp_inner_sub_gibbsMeasure_div_two_mul_norm_sq hκ,
       ENNReal.toReal_ofReal (by positivity), ← mul_pow, Real.sqrt_sq (by positivity)]
   rw [hKL, hW, hI]
   ring
@@ -250,8 +255,8 @@ theorem klDiv_eq_mul_relativeFisherInformation_gibbsMeasure_div_two_mul_norm_sq 
     klDiv (π.withDensity fun x ↦ ENNReal.ofReal (h x)) π =
       ENNReal.ofReal (κ⁻¹ / 2) * π.relativeFisherInformation h := by
   dsimp only
-  rw [withDensity_gibbsMeasure_div_two_mul_norm_sq,
-    relativeFisherInformation_gibbsMeasure_div_two_mul_norm_sq hκ,
+  rw [withDensity_exp_inner_sub_gibbsMeasure_div_two_mul_norm_sq,
+    relativeFisherInformation_exp_inner_sub_gibbsMeasure_div_two_mul_norm_sq hκ,
     klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq hκ, ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   field_simp

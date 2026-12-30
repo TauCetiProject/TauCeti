@@ -57,7 +57,7 @@ theorem klDiv_gaussianTranslate (hκ : 0 < κ) (a : E) (t : ℝ) :
         (Real.exp (κ * ⟪Real.exp (-κ * t) • a, x⟫ - κ / 2 * ‖Real.exp (-κ * t) • a‖ ^ 2)))
         (gibbsMeasure fun x : E ↦ κ / 2 * ‖x‖ ^ 2) =
       ENNReal.ofReal (κ / 2 * ‖Real.exp (-κ * t) • a‖ ^ 2) := by
-  rw [withDensity_gibbsMeasure_div_two_mul_norm_sq,
+  rw [withDensity_exp_inner_sub_gibbsMeasure_div_two_mul_norm_sq,
     klDiv_map_add_right_gibbsMeasure_div_two_mul_norm_sq hκ]
 
 /-- **Exact exponential decay along the Gaussian translate flow.** For `κ > 0`, the relative

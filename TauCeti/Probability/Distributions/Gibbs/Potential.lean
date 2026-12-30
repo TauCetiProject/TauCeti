@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.MeasureTheory.Integral.Exp.StrongConvex
+import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
 # The Gibbs law of a potential
@@ -81,12 +82,7 @@ theorem isProbabilityMeasure_gibbsMeasure [NeZero (volume : Measure E)]
 `volume`-integrable. -/
 theorem gibbsMeasure_ne_zero_iff :
     gibbsMeasure V ≠ 0 ↔ (volume : Measure E) ≠ 0 ∧ Integrable fun x ↦ Real.exp (-V x) := by
-  refine ⟨fun h ↦ ⟨fun h0 ↦ h ?_, by_contra fun hV ↦ h (gibbsMeasure_of_not_integrable hV)⟩, ?_⟩
-  · rw [gibbsMeasure_def, h0, tilted_zero_measure]
-  · rintro ⟨h0, hV⟩
-    have : NeZero (volume : Measure E) := ⟨h0⟩
-    have := isProbabilityMeasure_gibbsMeasure hV
-    exact IsProbabilityMeasure.ne_zero _
+  rw [gibbsMeasure_def, Measure.tilted_ne_zero_iff]
 
 /-- A Gibbs law is either the zero measure or a probability measure. -/
 instance : IsZeroOrProbabilityMeasure (gibbsMeasure V) := by
