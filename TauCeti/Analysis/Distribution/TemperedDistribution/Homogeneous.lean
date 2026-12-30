@@ -25,6 +25,8 @@ The proofs follow B. Braams, `lean-SFIT`, files `SFIT/Fourier/Basic/Distribution
 
 ## Main results
 
+* `TemperedDistribution.isHomogeneous_iff_forall_apply`: homogeneity on test functions,
+  `u (f (a⁻¹ ·)) = a^{n+γ} u f` for every `a > 0`.
 * `TemperedDistribution.isHomogeneous_fourier_iff`: `𝓕 u` is homogeneous of degree `-n - γ` if
   and only if `u` is homogeneous of degree `γ`.
 * `TemperedDistribution.isHomogeneous_delta_zero`: `δ₀` is homogeneous of degree `-n`.
@@ -63,6 +65,21 @@ theorem isHomogeneous_iff {u : 𝓢'(E, F)} {γ : ℂ} :
     IsHomogeneous u γ ↔ ∀ (a : ℝ) (ha : 0 < a), dilate F ha.ne' u = ((a : ℂ) ^ γ) • u :=
   Iff.rfl
 
+/-- Homogeneity of degree `γ` on test functions, with the Jacobian absorbed into the exponent. -/
+theorem isHomogeneous_iff_forall_apply [FiniteDimensional ℝ E] {u : 𝓢'(E, F)} {γ : ℂ} :
+    IsHomogeneous u γ ↔ ∀ (a : ℝ) (ha : 0 < a) (f : 𝓢(E, ℂ)),
+      u (f.dilate (inv_ne_zero ha.ne')) = (a : ℂ) ^ ((finrank ℝ E : ℂ) + γ) • u f := by
+  rw [isHomogeneous_iff]
+  refine forall_congr' fun a ↦ forall_congr' fun ha ↦ ?_
+  have hc : (a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ha.ne'
+  have he (f : 𝓢(E, ℂ)) :
+      dilate F ha.ne' u f = (((a : ℂ) ^ γ) • u) f ↔
+        u (f.dilate (inv_ne_zero ha.ne')) = (a : ℂ) ^ ((finrank ℝ E : ℂ) + γ) • u f := by
+    rw [dilate_apply_apply, smul_apply, abs_of_pos ha, Complex.ofReal_inv, Complex.ofReal_pow,
+      inv_smul_eq_iff₀ (pow_ne_zero _ hc), Complex.cpow_add _ _ hc, Complex.cpow_natCast,
+      smul_smul]
+  exact ⟨fun h f ↦ (he f).mp (by rw [h]), fun h ↦ by ext f; exact (he f).mpr (h f)⟩
+
 /-- The dilate of a distribution homogeneous of degree `γ` by `a > 0` is `a^γ u`. -/
 theorem IsHomogeneous.dilate_eq {u : 𝓢'(E, F)} {γ : ℂ} (h : IsHomogeneous u γ) {a : ℝ}
     (ha : 0 < a) : dilate F ha.ne' u = ((a : ℂ) ^ γ) • u :=
@@ -98,7 +115,8 @@ end Dilation
 section Fourier
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+  [MeasurableSpace E] [BorelSpace E] [AddCommGroup F] [Module ℂ F] [TopologicalSpace F]
+  [IsTopologicalAddGroup F] [ContinuousConstSMul ℂ F]
 
 /-- **Homogeneity under the Fourier transform**: `𝓕 u` is homogeneous of degree `-n - γ` if and
 only if `u` is homogeneous of degree `γ`, `n = dim E`. -/

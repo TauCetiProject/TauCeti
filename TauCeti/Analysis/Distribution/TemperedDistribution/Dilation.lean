@@ -63,6 +63,13 @@ The proofs follow B. Braams, `lean-SFIT`, files `SFIT/Fourier/Basic/Distribution
 
 ## Main results
 
+* `TemperedDistribution.reflect_eq`: reflection is pullback along the linear isometry `x ↦ -x`.
+* `TemperedDistribution.reflect_apply_apply`: `(R u) f = u (f (-·))`.
+* `TemperedDistribution.reflect_reflect`: reflection is an involution.
+* `TemperedDistribution.reflect_delta`: `R δ_x = δ_{-x}`.
+* `TemperedDistribution.reflect_toTemperedDistribution`: reflection composes with negation.
+* `TemperedDistribution.fourier_reflect`: `𝓕 (R u) = R (𝓕 u)`.
+
 * `TemperedDistribution.dilate_eq`: the dilation is the pullback along the linear equivalence
   `a • id`.
 * `TemperedDistribution.dilate_apply_apply`: `u (a ·) f = |a|^{-n} u (f (a⁻¹ ·))`.
@@ -210,6 +217,16 @@ theorem dilate_neg_one : dilate F (neg_ne_zero.mpr one_ne_zero) = reflect (E := 
       Equiv.neg E := Equiv.ext fun x ↦ by simp
   simp only [dilate_def, reflect_def, h]
 
+/-- The reflection `R u` of `u` is the pullback along the linear isometry `x ↦ -x`, so its Fourier
+transform is computed by `TemperedDistribution.fourier_compCLMOfContinuousLinearEquiv`. -/
+theorem reflect_eq :
+    reflect F = compCLMOfContinuousLinearEquiv F
+      (LinearIsometryEquiv.neg ℝ (E := E)).toContinuousLinearEquiv := by
+  rw [← dilate_neg_one, dilate_eq]
+  congr 1
+  ext x
+  simp [Units.smul_def]
+
 variable [FiniteDimensional ℝ E]
 
 /-- Dilation by one fixes every distribution. -/
@@ -243,6 +260,19 @@ theorem dilate_apply_apply {a : ℝ} (ha : a ≠ 0) (u : 𝓢'(E, F)) (f : 𝓢(
   ext x
   simp [Units.smul_def]
 
+/-- The reflection `R u` acts on a test function `f` by `(R u) f = u (f (-·))`. -/
+@[simp]
+theorem reflect_apply_apply (u : 𝓢'(E, F)) (f : 𝓢(E, ℂ)) :
+    reflect F u f = u (f.dilate (neg_ne_zero.mpr one_ne_zero)) := by
+  rw [← dilate_neg_one, dilate_apply_apply]
+  simp
+
+/-- Reflecting twice gives back the distribution. -/
+@[simp]
+theorem reflect_reflect (u : 𝓢'(E, F)) : reflect F (reflect F u) = u := by
+  rw [← dilate_neg_one, dilate_dilate]
+  simp
+
 end TVS
 
 variable [FiniteDimensional ℝ E]
@@ -251,13 +281,14 @@ variable [FiniteDimensional ℝ E]
 @[simp]
 theorem dilate_delta {a : ℝ} (ha : a ≠ 0) (x : E) :
     dilate ℂ ha (delta x) = (((|a| ^ finrank ℝ E)⁻¹ : ℝ) : ℂ) • delta (a⁻¹ • x) := by
-  have hx : x = (ContinuousLinearEquiv.smulLeft (Units.mk0 a ha) : E ≃L[ℝ] E) (a⁻¹ • x) := by
-    rw [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0,
-      smul_inv_smul₀ ha]
-  rw [dilate_eq]
-  conv_lhs => rw [hx]
-  rw [compCLMOfContinuousLinearEquiv_delta, ContinuousLinearEquiv.det_coe_smulLeft, Units.val_mk0,
-    abs_pow]
+  ext f
+  simp
+
+/-- The reflection of the point mass at `x` is the point mass at `-x`. -/
+@[simp]
+theorem reflect_delta (x : E) : reflect ℂ (delta x) = delta (-x) := by
+  rw [← dilate_neg_one, dilate_delta]
+  simp
 
 variable [NormedAddCommGroup F] [NormedSpace ℂ F] [MeasurableSpace E] [BorelSpace E]
   (μ : MeasureTheory.Measure E) [μ.IsAddHaarMeasure]
@@ -271,12 +302,21 @@ theorem dilate_toTemperedDistribution {a : ℝ} (ha : a ≠ 0) {g : E → F}
   rw [dilate_def]
   exact compCLM_toTemperedDistribution (φ := (LinearEquiv.smulOfNeZero ℝ E a ha).toEquiv) μ _ _ hg
 
+/-- Reflection of a function of temperate growth is composition with negation. -/
+@[simp]
+theorem reflect_toTemperedDistribution {g : E → F} (hg : g.HasTemperateGrowth) :
+    reflect F (hg.toTemperedDistribution μ) =
+      (hg.comp Function.hasTemperateGrowth_neg).toTemperedDistribution μ := by
+  rw [reflect_def]
+  exact compCLM_toTemperedDistribution (φ := Equiv.neg E) μ _ _ hg
+
 end Dilation
 
 section Fourier
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+  [MeasurableSpace E] [BorelSpace E] [AddCommGroup F] [Module ℂ F] [TopologicalSpace F]
+  [IsTopologicalAddGroup F] [ContinuousConstSMul ℂ F]
 
 /-- **The dilation rule**: for `a ≠ 0`, `𝓕 (u (a ·)) = |a|^{-n} (𝓕 u) (a⁻¹ ·)`, `n = dim E`. -/
 theorem fourier_dilate {a : ℝ} (ha : a ≠ 0) (u : 𝓢'(E, F)) :
@@ -289,6 +329,11 @@ theorem fourier_dilate {a : ℝ} (ha : a ≠ 0) (u : 𝓢'(E, F)) :
       (fun x ↦ by simp [Units.smul_def]) ξ).trans (by simp [Units.smul_def])
   rw [dilate_eq, fourier_compCLMOfContinuousLinearEquiv_eq_smul, hadj, ← dilate_eq,
     ContinuousLinearEquiv.det_coe_smulLeft, Units.val_mk0, abs_pow]
+
+/-- **The reflection rule**: `𝓕 (R u) = R (𝓕 u)`. -/
+theorem fourier_reflect (u : 𝓢'(E, F)) : 𝓕 (reflect F u) = reflect F (𝓕 u) := by
+  rw [reflect_eq]
+  exact fourier_compCLMOfContinuousLinearEquiv _ u
 
 end Fourier
 

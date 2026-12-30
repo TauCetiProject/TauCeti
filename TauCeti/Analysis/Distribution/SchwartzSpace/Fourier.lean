@@ -509,7 +509,8 @@ theorem fourier_smulLeftCLM_fourierChar_inner (c : E) (u : 𝓢(E, F)) :
   ext ξ
   rw [compSubConstCLM_apply, fourier_coe, fourier_coe,
     smulLeftCLM_apply (Real.hasTemperateGrowth_fourierChar_inner c)]
-  exact TauCeti.fourier_fourierChar_smul (u : E → F) c ξ
+  simp_rw [← Circle.smul_def]
+  rw [TauCeti.fourier_fourierChar_smul]
 
 /-- Translating a Schwartz function does not change the support of its Fourier transform. -/
 theorem support_fourier_compSubConstCLM (u : 𝓢(E, F)) (a : E) :
