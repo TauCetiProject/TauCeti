@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Algebra.QuadraticDiscriminant
+import Mathlib.Analysis.InnerProductSpace.Semisimple
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 
 /-!
@@ -57,10 +58,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 orthogonal. -/
 private theorem orthonormal_pair_iff {x y : E} :
     Orthonormal ℝ ![x, y] ↔ ‖x‖ = 1 ∧ ‖y‖ = 1 ∧ ⟪x, y⟫ = 0 := by
-  refine ⟨fun h ↦ ⟨h.1 0, h.1 1, h.2 (show (0 : Fin 2) ≠ 1 by decide)⟩,
-    fun ⟨hx, hy, hxy⟩ ↦ ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩⟩
-  · fin_cases i <;> assumption
-  · fin_cases i <;> fin_cases j <;> simp_all [real_inner_comm]
+  rw [orthonormal_vecCons_iff, orthonormal_vecCons_iff]
+  simp
+  tauto
 
 /-- **The partial trace over a plane does not depend on the orthonormal basis.** If `x, y` and
 `x', y'` are orthonormal pairs and `x', y'` lie in the span of `x, y`, then
@@ -185,9 +185,7 @@ theorem IsSymmetric.exists_orthonormalBasis_sigma_of_invariant {T : E →ₗ[ℝ
     ∃ (φ : OrthonormalBasis (Σ c : Bool, Fin (finrank ℝ ↥(cond c P Pᗮ))) ℝ E)
       (μ : (Σ c : Bool, Fin (finrank ℝ ↥(cond c P Pᗮ))) → ℝ),
       (∀ a, T (φ a) = μ a • φ a) ∧ ∀ a, φ a ∈ cond a.1 P Pᗮ := by
-  have hP' : ∀ v ∈ Pᗮ, T v ∈ Pᗮ := fun v hv ↦ (Submodule.mem_orthogonal _ _).mpr fun u hu ↦ by
-    rw [← hT u v]
-    exact (Submodule.mem_orthogonal _ _).mp hv _ (hP u hu)
+  have hP' : ∀ v ∈ Pᗮ, T v ∈ Pᗮ := hT.orthogonalComplement_mem_invtSubmodule hP
   have hinv (c : Bool) : ∀ v ∈ cond c P Pᗮ, T v ∈ cond c P Pᗮ := by cases c <;> assumption
   have hV := Submodule.orthogonalFamily_self (𝕜 := ℝ) (K := P)
   have hint : DirectSum.IsInternal fun c : Bool ↦ cond c P Pᗮ :=

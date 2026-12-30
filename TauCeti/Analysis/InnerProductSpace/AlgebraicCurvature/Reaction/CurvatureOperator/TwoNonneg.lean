@@ -19,9 +19,9 @@ of the curvature evolution `R' = Q(R)` under Ricci flow. A curvature operator `R
 if its two smallest eigenvalues have nonnegative sum. Hamilton showed that this condition is
 preserved by the reaction ODE, in every dimension.
 
-Unlike the cone of nonnegative curvature operators, the 2-nonnegative cone is not mapped into
-itself by `Q`. The reaction is only tangent to it: at a boundary point `R` the inequality
-`⟪Q(R) ω₁, ω₁⟫ + ⟪Q(R) ω₂, ω₂⟫ ≥ 0` holds for the orthonormal pairs with
+For the cone of nonnegative curvature operators one shows that `Q` maps the cone into itself.
+Here the proof only shows that the reaction is tangent to the cone: at a boundary point `R` the
+inequality `⟪Q(R) ω₁, ω₁⟫ + ⟪Q(R) ω₂, ω₂⟫ ≥ 0` holds for the orthonormal pairs with
 `⟪R ω₁, ω₁⟫ + ⟪R ω₂, ω₂⟫ = 0`. Such a pair spans a supporting two-plane of `R`, which is invariant
 under `R`, and `R` has an orthonormal eigenbasis two of whose vectors `φᵢ, φⱼ` span this plane,
 with `μᵢ + μⱼ = 0` and all other eigenvalues nonnegative
