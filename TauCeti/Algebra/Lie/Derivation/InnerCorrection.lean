@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Group
 public import TauCeti.Algebra.Algebra.DividedDifference
+public import TauCeti.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.Derivation.Continuous
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
@@ -34,7 +35,8 @@ homomorphism to a commutative group, so the corrections agree on the commutator 
 the pairs are also closed under convergent series (`IsInnerCorrection.of_hasSum`), and a continuous
 derivation has a correction as soon as another one with the same outer class has
 (`IsInnerCorrection.exists_of_mkQ_eq`). They can be transported along isomorphisms of rings
-(`IsInnerCorrection.of_ringEquiv`).
+(`IsInnerCorrection.of_ringEquiv`) and along changes of the coefficient ring
+(`IsInnerCorrection.map_baseChange`).
 
 Such pairs come from deformations (`isInnerCorrection_of_mul_eq`). Let `π : B → A` be a surjective
 ring homomorphism, equivariant for actions of `H`, and let `t : B` be central, left-regular and
@@ -208,6 +210,36 @@ theorem IsInnerCorrection.of_ringEquiv {S B : Type*} [CommRing S] [Ring B] [Alge
   refine .of_apply_mul (fun h x ↦ e.injective ?_) fun g h ↦ e.injective ?_
   · simp [ha, hδ, hb.conj_apply, Ring.lie_def]
   · simp [ha, hb.apply_mul]
+
+open scoped TensorProduct in
+/-- **Change of coefficients for inner corrections.** Let `g : S → T` be a homomorphism of
+commutative `R`-algebras, and let `H` act on `S ⊗[R] A` and on `T ⊗[R] A`, the latter by
+automorphisms which fix the coefficients `T`, such that `g ⊗ id` intertwines the actions. If `b` is
+a correction of the extension of `D` to `S ⊗[R] A`, then `(g ⊗ id) ∘ b` is a correction of its
+extension to `T ⊗[R] A`. -/
+theorem IsInnerCorrection.map_baseChange {S T : Type*} [CommRing S] [Algebra R S] [CommRing T]
+    [Algebra R T] (g : S →ₐ[R] T) {aS : H →* RingAut (S ⊗[R] A)} {aT : H →* RingAut (T ⊗[R] A)}
+    (hT : ∀ h t, aT h (algebraMap T (T ⊗[R] A) t) = algebraMap T (T ⊗[R] A) t)
+    (hg : ∀ h x, Algebra.TensorProduct.map g (AlgHom.id R A) (aS h x) =
+      aT h (Algebra.TensorProduct.map g (AlgHom.id R A) x))
+    {D : derivationLieAlgebra R A} {b : H → S ⊗[R] A}
+    (hb : IsInnerCorrection aS (baseChange S D) b) :
+    IsInnerCorrection aT (baseChange T D)
+      fun h ↦ Algebra.TensorProduct.map g (AlgHom.id R A) (b h) := by
+  have hsmul (h : H) := map_smul_of_commutes (aT h) (map_mul (aT h)) (hT h)
+  refine .of_apply_mul (fun h x ↦ ?_) fun g' h ↦ ?_
+  · induction x using TensorProduct.inductionOn with
+    | add x y hx hy =>
+      simp only [map_add, lie_add, hx, hy]
+      abel
+    | tmul t l =>
+      have hl := congrArg (Algebra.TensorProduct.map g (AlgHom.id R A)) (hb.conj_apply h (1 ⊗ₜ l))
+      simp only [hg, map_baseChange_apply, map_add, map_sub, map_mul, Ring.lie_def,
+        Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply] at hl
+      have ht : t ⊗ₜ[R] l = t • ((1 : T) ⊗ₜ[R] l) := by simp [TensorProduct.smul_tmul']
+      simp only [ht, map_smul, hsmul, hl, Ring.lie_def, mul_smul_comm, smul_mul_assoc, smul_add,
+        smul_sub]
+  · rw [hb.apply_mul, map_add, hg]
 
 /-- **Corrections of a convergent series.** Let `H` act on `A` by continuous automorphisms. If the
 derivations `δ i` have the corrections `b i`, and the series `δ x = ∑ δ i x` and `b h = ∑ b i h`
