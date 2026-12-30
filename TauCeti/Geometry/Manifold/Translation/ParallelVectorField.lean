@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.Translation.Groupoid
 import TauCeti.Geometry.Manifold.Flow.AxisChart
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
-import TauCeti.Geometry.Manifold.Flow.Reverse
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
@@ -380,7 +379,8 @@ theorem mem_flowDomain_parallelVectorField_neg_iff :
 flow. -/
 theorem flowOf_parallelVectorField_neg (w : E) (t : ℝ) (x : M) :
     flowOf (parallelVectorField (-w)) t x = flowOf (parallelVectorField w) (-t) x := by
-  rw [parallelVectorField_neg, flowOf_neg (contMDiff_parallelVectorField M w 1)]
+  rw [parallelVectorField_neg, ← neg_one_smul ℝ,
+    (contMDiff_parallelVectorField M w 1).flowOf_smul, mul_neg_one]
 
 end Flow
 

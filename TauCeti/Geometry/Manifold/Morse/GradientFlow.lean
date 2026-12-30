@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.CriticalPoints
-import TauCeti.Geometry.Manifold.Flow.Reverse
+import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -141,7 +141,8 @@ theorem maximalIntegralCurve_neg_mgradient_neg (hf : ContMDiff I 𝓘(ℝ) 2 f) 
   have : -mgradient I (-f) = -(-mgradient I f) := by
     funext y
     simp [mgradient_neg]
-  rw [this, maximalIntegralCurve_neg (contMDiff_neg_mgradient_one hf)]
+  simpa only [this, neg_one_smul, mul_neg_one, flowOf_apply] using
+    congrFun ((contMDiff_neg_mgradient_one hf).flowOf_smul (-1) t) x
 
 /-! ### Energy dissipation -/
 
