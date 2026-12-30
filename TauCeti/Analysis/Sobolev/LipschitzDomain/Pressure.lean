@@ -151,9 +151,10 @@ theorem Set.IsLipschitzDomain.exists_norm_le_of_forall_integral_mul_gradient_le
       gcongr
     _ ≤ _ := by nlinarith [mul_nonneg hD (norm_nonneg q)]
 
-/-- **A single-coordinate test for a nonzero pressure.** The test can be scaled to
-any prescribed positive gradient norm `r`. The lower bound uses one constant for
-all mean-zero pressures and all choices of `r`. -/
+/-- **A single-coordinate test for a nonzero pressure.** On a bounded preconnected Lipschitz
+domain `Ω` there is a constant `β > 0` such that for every nonzero mean-zero `q ∈ L²(Ω)` and
+every `r > 0`, some coordinate `i` and smooth compactly supported scalar test `φ` on `Ω`
+satisfy `‖∇φ‖₂ = r` and `β ‖q‖₂ r < ∫_Ω q ∂ᵢφ`. -/
 theorem Set.IsLipschitzDomain.exists_lt_integral_mul_gradient
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (hΩ : (Ω : Set X).IsLipschitzDomain E) (hb : Bornology.IsBounded (Ω : Set X))

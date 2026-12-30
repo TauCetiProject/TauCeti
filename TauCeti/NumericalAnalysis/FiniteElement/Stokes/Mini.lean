@@ -35,54 +35,15 @@ inf-sup constant on a shape-regular family of meshes.
 public section
 
 open MeasureTheory TopologicalSpace
-open scoped Distributions ENNReal Gradient
+open scoped Distributions Gradient
 
 namespace TauCeti.SimplicialMesh
 
-variable {d : ℕ} [NeZero d] (M : SimplicialMesh d)
-  {Ω : Opens (EuclideanSpace ℝ (Fin d))} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+variable {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
 
 local notation "X" => EuclideanSpace ℝ (Fin d)
 local notation "H" => W1p volume Ω 2
 local notation "V" => W1p0 volume Ω 2
-
-variable (Ω p) in
-/-- The scalar MINI velocity space in `W^{1,p}_0(Ω)`, with the same convention on
-representatives as `lagrangeSubmoduleW1p0`. -/
-def miniSubmoduleW1p0 : Submodule ℝ (W1p0 volume Ω p) where
-  carrier := {u | ∃ f ∈ M.lagrangeSpace 1 ⊔ M.bubbleSpace,
-    W1p.value (u : W1p volume Ω p) =ᵐ[volume.restrict (Ω : Set X)] f}
-  zero_mem' := ⟨0, zero_mem _, W1p.value_zero_ae⟩
-  add_mem' := by
-    rintro u v ⟨f, hf, hu⟩ ⟨g, hg, hv⟩
-    exact ⟨f + g, add_mem hf hg, W1p.value_add_ae_of_ae_eq hu hv⟩
-  smul_mem' := by
-    rintro c u ⟨f, hf, hu⟩
-    exact ⟨c • f, Submodule.smul_mem _ c hf, W1p.value_smul_ae_of_ae_eq c hu⟩
-
-/-- Membership amounts to having a piecewise affine plus bubble representative. -/
-theorem mem_miniSubmoduleW1p0_iff {u : W1p0 volume Ω p} :
-    u ∈ M.miniSubmoduleW1p0 Ω p ↔ ∃ f ∈ M.lagrangeSpace 1 ⊔ M.bubbleSpace,
-      W1p.value (u : W1p volume Ω p) =ᵐ[volume.restrict (Ω : Set X)] f :=
-  Iff.rfl
-
-/-- The Dirichlet affine space supplies the first-order velocity approximants for MINI. -/
-theorem lagrangeSubmoduleW1p0_le_miniSubmoduleW1p0 :
-    M.lagrangeSubmoduleW1p0 1 Ω p ≤ M.miniSubmoduleW1p0 Ω p := by
-  intro u hu
-  obtain ⟨f, hf, he⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp (M.mem_lagrangeSubmoduleW1p0_iff.mp hu)
-  exact M.mem_miniSubmoduleW1p0_iff.mpr ⟨f, Submodule.mem_sup_left hf, he⟩
-
-/-- A MINI velocity component is a Dirichlet Lagrange function of degree at most `d + 1`. -/
-theorem miniSubmoduleW1p0_le_lagrangeSubmoduleW1p0 :
-    M.miniSubmoduleW1p0 Ω p ≤ M.lagrangeSubmoduleW1p0 (d + 1) Ω p := by
-  intro u hu
-  obtain ⟨f, hf, he⟩ := M.mem_miniSubmoduleW1p0_iff.mp hu
-  refine M.mem_lagrangeSubmoduleW1p0_iff.mpr (M.mem_lagrangeSubmoduleW1p_iff.mpr ⟨f, ?_, he⟩)
-  exact sup_le (M.lagrangeSpace_mono (by omega)) M.bubbleSpace_le_lagrangeSpace hf
-
-instance finiteDimensional_miniSubmoduleW1p0 : FiniteDimensional ℝ (M.miniSubmoduleW1p0 Ω p) :=
-  Submodule.finiteDimensional_of_le M.miniSubmoduleW1p0_le_lagrangeSubmoduleW1p0
 
 -- Use the componentwise Fortin bound before taking the norm of the gradient matrix.
 omit [NeZero d] in

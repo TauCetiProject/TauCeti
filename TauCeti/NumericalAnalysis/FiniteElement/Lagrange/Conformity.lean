@@ -64,6 +64,38 @@ noncomputable section
 open Set MeasureTheory TopologicalSpace
 open scoped ENNReal Gradient InnerProductSpace Topology
 
+namespace TopologicalSpace.Opens
+
+open TauCeti
+
+variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {S T : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ)}
+
+variable (Ω p S) in
+/-- The subspace of `W^{1,p}(Ω)` whose elements agree almost everywhere on `Ω` with
+a function in `S`. This realizes a space of finite element representatives in Sobolev space. -/
+def submoduleW1pOf : Submodule ℝ (W1p volume Ω p) where
+  carrier := {u | ∃ v ∈ S, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v}
+  zero_mem' := ⟨0, zero_mem _, W1p.value_zero_ae⟩
+  add_mem' := by
+    rintro u w ⟨v, hv, huv⟩ ⟨v', hv', hwv⟩
+    exact ⟨v + v', add_mem hv hv', W1p.value_add_ae_of_ae_eq huv hwv⟩
+  smul_mem' := by
+    rintro c u ⟨v, hv, huv⟩
+    exact ⟨c • v, Submodule.smul_mem _ c hv, W1p.value_smul_ae_of_ae_eq c huv⟩
+
+/-- Membership in the Sobolev space represented by `S` amounts to having a representative in
+`S` almost everywhere on `Ω`. -/
+theorem mem_submoduleW1pOf_iff {u : W1p volume Ω p} :
+    u ∈ Ω.submoduleW1pOf p S ↔ ∃ v ∈ S, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v :=
+  Iff.rfl
+
+/-- Enlarging the space of representatives enlarges the corresponding Sobolev subspace. -/
+theorem submoduleW1pOf_mono (h : S ≤ T) : Ω.submoduleW1pOf p S ≤ Ω.submoduleW1pOf p T :=
+  fun _ ⟨v, hv, huv⟩ ↦ ⟨v, h hv, huv⟩
+
+end TopologicalSpace.Opens
+
 namespace TauCeti
 
 namespace SimplicialMesh
@@ -112,20 +144,20 @@ variable (k Ω p)
 
 /-- The Lagrange finite element functions in `W^{1,p}(Ω)`: the Sobolev functions on `Ω` whose
 value is almost everywhere on `Ω` a function of the Lagrange space of degree `k` of the mesh. -/
-def lagrangeSubmoduleW1p : Submodule ℝ (W1p volume Ω p) where
-  carrier := {u | ∃ v ∈ M.lagrangeSpace k, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v}
-  zero_mem' := ⟨0, zero_mem _, W1p.value_zero_ae⟩
-  add_mem' := by
-    rintro u w ⟨v, hv, huv⟩ ⟨v', hv', hwv⟩
-    exact ⟨v + v', add_mem hv hv', W1p.value_add_ae_of_ae_eq huv hwv⟩
-  smul_mem' := by
-    rintro c u ⟨v, hv, huv⟩
-    exact ⟨c • v, Submodule.smul_mem _ c hv, W1p.value_smul_ae_of_ae_eq c huv⟩
+def lagrangeSubmoduleW1p : Submodule ℝ (W1p volume Ω p) :=
+  Ω.submoduleW1pOf p (M.lagrangeSpace k)
 
 /-- The Lagrange finite element functions in `W^{1,p}_0(Ω)`: the elements of `W^{1,p}_0(Ω)`
 lying in `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p`. -/
 def lagrangeSubmoduleW1p0 : Submodule ℝ (W1p0 volume Ω p) :=
   (M.lagrangeSubmoduleW1p k Ω p).comap (W1p0 volume Ω p).subtype
+
+/-- The zero-boundary Lagrange space is the preimage of the Sobolev subspace represented
+by the Lagrange space under the inclusion of `W^{1,p}_0(Ω)` into `W^{1,p}(Ω)`. -/
+theorem lagrangeSubmoduleW1p0_def :
+    M.lagrangeSubmoduleW1p0 k Ω p =
+      (Ω.submoduleW1pOf p (M.lagrangeSpace k)).comap (W1p0 volume Ω p).subtype :=
+  (rfl)
 
 variable {k Ω p}
 
@@ -160,7 +192,7 @@ the spaces of Sobolev functions that they represent. -/
 theorem lagrangeSubmoduleW1p_le_of_lagrangeSpace_le {M' : SimplicialMesh d} {l : ℕ}
     (h : M.lagrangeSpace k ≤ M'.lagrangeSpace l) :
     M.lagrangeSubmoduleW1p k Ω p ≤ M'.lagrangeSubmoduleW1p l Ω p :=
-  fun _ ⟨v, hv, huv⟩ ↦ ⟨v, h hv, huv⟩
+  Opens.submoduleW1pOf_mono h
 
 /-- An inclusion of Lagrange spaces, possibly of different meshes and degrees, gives an inclusion of
 the zero-boundary finite element spaces. -/
