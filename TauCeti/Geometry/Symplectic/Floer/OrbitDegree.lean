@@ -16,9 +16,11 @@ Let `H` be a jointly `C²` time-dependent Hamiltonian on a finite-dimensional sy
 `TauCeti.SymplecticForm.orbitConleyZehnderIndex` is a real number, defined for every orbit. This
 file defines the integer degree `TauCeti.SymplecticForm.floerDegree` as its floor, and proves that
 the degree of a nondegenerate orbit is equal to its index
-(`TauCeti.SymplecticForm.intCast_floerDegree`). So two nondegenerate orbits, possibly of different
-Hamiltonians, have the same degree exactly when they have the same index
-(`TauCeti.SymplecticForm.floerDegree_eq_floerDegree_iff`).
+(`TauCeti.SymplecticForm.intCast_floerDegree`). The index of the reversed orbit `t ↦ x(-t)` of
+`-H(-t)` is minus this degree
+(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg_eq_neg_floerDegree`). Two nondegenerate
+orbits, possibly of different Hamiltonians, have the same degree exactly when they have the same
+index (`TauCeti.SymplecticForm.floerDegree_eq_floerDegree_iff`).
 
 ## References
 
@@ -59,6 +61,18 @@ theorem intCast_floerDegree (hH : ContDiff ℝ 2 (uncurry H)) {L : ℝ≥0}
   obtain ⟨k, hk, -⟩ :=
     ω.exists_int_orbitConleyZehnderIndex_eq hH hL (periodicOrbitsIn.hasDerivAt x) hnd
   rw [floerDegree, hk, Int.floor_intCast]
+
+/-- **The index of a reversed orbit.** For a nondegenerate one-periodic orbit `x` of a one-periodic
+Hamiltonian `H`, the Conley–Zehnder index of the reversed orbit `t ↦ x(-t)` of `-H(-t)` is minus the
+degree of `x`. -/
+theorem orbitConleyZehnderIndex_comp_neg_eq_neg_floerDegree (hH : ContDiff ℝ 2 (uncurry H))
+    (hHp : Periodic H 1) {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (x : ω.periodicOrbitsIn H K)
+    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x.val 0)) :
+    ω.orbitConleyZehnderIndex (H := fun t y ↦ -H (-t) y) hH.uncurry_neg_comp_neg
+      ((periodicOrbitsIn.continuous x).comp continuous_neg) = -(floerDegree hH x : ℝ) := by
+  rw [ω.orbitConleyZehnderIndex_comp_neg hH hHp (periodicOrbitsIn.continuous x)
+    (periodicOrbitsIn.periodic x), intCast_floerDegree hH hL x hnd]
 
 /-- **Nondegenerate orbits have the same degree exactly when they have the same index.** For
 nondegenerate orbits `x` of `H` in `K` and `y` of `H'` in `K'`, possibly of different Hamiltonians,

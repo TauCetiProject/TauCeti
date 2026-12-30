@@ -29,8 +29,10 @@ so `A` may also be the quadratic variation `[M]`.
 
 * `MeasureTheory.Martingale.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral`: the mass of a
   predictable rectangle.
-* `MeasureTheory.Martingale.doleansMeasureOfMono_Iic_prod_univ_ne_top`: the Doléans measure is
-  finite up to every time at which the martingale is square integrable.
+* `MeasureTheory.Martingale.doleansMeasureOfMono_Ioc_prod_univ_ne_top`: the Doléans measure is
+  finite on bounded time intervals, also when `M` is not bounded in `L²`.
+* `MeasureTheory.Martingale.setLIntegral_doleansMeasureOfMono`: the integral over a measurable
+  rectangle is an iterated integral.
 * `TauCeti.IsSquareIntegrable.isFiniteMeasure_doleansMeasureOfMono`: the Doléans measure is finite.
 
 ## References
@@ -77,19 +79,38 @@ theorem MeasureTheory.Martingale.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral
   congr 1 with ω
   ring
 
-/-- Let `M` be a Hilbert-valued martingale which is square integrable at time `t`, and let `A` have
-nondecreasing right-continuous paths and be such that `‖M‖² - A` is a martingale. Then the Doléans
-measure of `A` is finite on `[⊥, t] × Ω`. -/
-theorem MeasureTheory.Martingale.doleansMeasureOfMono_Iic_prod_univ_ne_top
+/-- Let `M` be a Hilbert-valued martingale which is square integrable at time `v`, and let `A` have
+nondecreasing right-continuous paths and be such that `‖M‖² - A` is a martingale. The Doléans
+measure of `A` gives a finite mass to `(u, v] × Ω`. -/
+theorem MeasureTheory.Martingale.doleansMeasureOfMono_Ioc_prod_univ_ne_top
     (hM : Martingale M 𝓕 P) (hMA : Martingale (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) 𝓕 P)
-    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) {t : ι}
-    (ht : MemLp (M t) 2 P) : P.doleansMeasureOfMono A (Iic t ×ˢ univ) ≠ ∞ := by
-  have h := ht.sub (hM.memLp_of_le bot_le one_le_two ht)
-  rw [← Icc_bot, ← insert_left_Ioc bot_le, insert_eq, union_prod]
-  refine measure_union_ne_top (by simp) ?_
-  rw [hM.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono hA_rc bot_le ht .univ,
-    setLIntegral_univ]
-  exact (h.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 h).ne
+    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) {u v : ι}
+    (hv : MemLp (M v) 2 P) : P.doleansMeasureOfMono A (Ioc u v ×ˢ univ) ≠ ∞ := by
+  rcases le_or_gt u v with huv | hvu
+  · rw [hM.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono hA_rc huv hv .univ,
+      setLIntegral_univ]
+    have h := hv.sub (hM.memLp_of_le huv one_le_two hv)
+    exact (h.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 h).ne
+  · simp [Ioc_eq_empty hvu.not_gt]
+
+omit [CompleteSpace F] in
+/-- Let `M` be a martingale with values in a real inner product space, not necessarily complete, and
+let `A` have nondecreasing right-continuous paths and be such that `‖M‖² - A` is a martingale. The
+integral of a nonnegative function over a measurable rectangle `s × S` for the Doléans measure of
+`A` is an iterated integral. This is `MeasureTheory.Measure.setLIntegral_doleansMeasureOfMono`, with
+the measurability of `A` deduced from the martingales. -/
+theorem MeasureTheory.Martingale.setLIntegral_doleansMeasureOfMono
+    (hM : Martingale M 𝓕 P) (hMA : Martingale (fun t ω ↦ ‖M t ω‖ ^ 2 - A t ω) 𝓕 P)
+    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) {s : Set ι}
+    {S : Set Ω} (hs : MeasurableSet s) (hS : MeasurableSet S) {f : ι × Ω → ℝ≥0∞}
+    (hf : AEMeasurable f ((P.doleansMeasureOfMono A).restrict (s ×ˢ S))) :
+    ∫⁻ p in s ×ˢ S, f p ∂P.doleansMeasureOfMono A
+      = ∫⁻ ω in S, ∫⁻ t in s, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
+  have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
+  have hA (t : ι) : Measurable (A t) := (hMA.stronglyMeasurable_of_sub
+    (fun t ↦ ((hM.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
+  exact Measure.setLIntegral_doleansMeasureOfMono
+    (measurable_stieltjesMeasureOfMono hA hA_mono hA_rc) hs hS hf
 
 /-- Let `M` be a Hilbert-valued square-integrable martingale, and let `A` have nondecreasing
 right-continuous paths and be such that `‖M‖² - A` is a martingale. Then the Doléans measure of `A`

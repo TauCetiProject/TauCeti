@@ -60,8 +60,10 @@ than of holomorphic disks, and `∂ ∘ ∂ = 0` is not proved here.
 ## References
 
 * C. Manolescu and P. Ozsváth, *Heegaard Floer homology and integer surgeries on links*,
-  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §4 (the complexes `A⁻(H, s)`, and for a knot
-  their description as the subcomplexes `A⁻_s = C{max(i, j - s) ≤ 0}` of `CFK^∞`).
+  [arXiv:1011.1317](https://arxiv.org/abs/1011.1317), §3.2 (the generalized Floer complexes
+  `A⁻(H, s)`), §3.6 (their description by free modules for a link-minimal diagram) and Remark 3.7
+  (for a knot, their description as the completions of the subcomplexes
+  `A⁻_s = C{max(i, j - s) ≤ 0}` of `CFK^∞`).
 * P. Ozsváth and Z. Szabó, *Knot Floer homology and integer surgeries*, Algebr. Geom. Topol. **8**
   (2008), [arXiv:math/0410300](https://arxiv.org/abs/math/0410300) (the complexes `A_s` and the
   maps `v_s` and `h_s`).
