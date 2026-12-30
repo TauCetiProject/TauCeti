@@ -261,13 +261,8 @@ theorem IsQuasiHomogeneousAbove.mixedDeriv_eval_smul {a : WeakParameterSymbol n 
     | nil => simpa using ha y ξ (hρ.le.trans hξ) r hr t ht htr
     | append_singleton β l ih =>
       obtain ⟨ρ₁, h₁, h₂⟩ := exists_between hρ
-      have hs (s : ℂ) (η : CoordinateSpace n) :
-          mixedDeriv [] (β ++ [l]) (a.eval s).coefficient y η =
-            mixedDeriv [] β ((WeakParameterSymbol.frequencyDeriv l a).eval s).coefficient y η := by
-        rw [eval_frequencyDeriv, ← mixedDeriv_coordinateDeriv_snd]
-        exact congrArg (mixedDeriv [] β · y η)
-          (funext fun p ↦ (Symbol.coefficient_frequencyDeriv l (a.eval s) p.1 p.2).symm)
-      rw [hs, hs, ih (ha.frequencyDeriv h₁ l) h₂]
+      simp only [← Symbol.mixedDeriv_frequencyDeriv, ← eval_frequencyDeriv]
+      rw [ih (ha.frequencyDeriv h₁ l) h₂]
       congr 2
       simp
       ring
