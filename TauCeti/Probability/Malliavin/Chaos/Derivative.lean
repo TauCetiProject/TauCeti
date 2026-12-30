@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Malliavin.Chaos.Basic
-public import TauCeti.Probability.Malliavin.Derivative
+public import TauCeti.Probability.Malliavin.Derivative.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Probability.Moments.Variance
 import TauCeti.Analysis.Distribution.TemperateGrowth
@@ -179,6 +179,10 @@ private theorem isClosed_chaosGraph (n : ℕ) :
   exact (isClosed_malliavinGraph.inter ((isClosed_wienerChaos W P n).preimage continuous_fst)).inter
     (isClosed_iInter fun F ↦ (chaosFunctional W P n F).isClosed_ker)
 
+section Complete
+
+variable [CompleteSpace H]
+
 /-- On the pairs of `chaosGraph`, `‖Y‖² = n ‖X‖²`. -/
 private theorem norm_snd_sq_of_mem_chaosGraph (hW : IsIsonormal W P) {n : ℕ}
     {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ chaosGraph W P n) : ‖x.2‖ ^ 2 = n * ‖x.1‖ ^ 2 := by
@@ -186,10 +190,6 @@ private theorem norm_snd_sq_of_mem_chaosGraph (hW : IsIsonormal W P) {n : ℕ}
   obtain ⟨h₁, h₂⟩ := hW.mem_malliavinGraph_iff.1 hg
   have h := hF x.1 h₁
   rwa [h₂, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h
-
-section Complete
-
-variable [CompleteSpace H]
 
 /-- The chaos of order `n` consists of first components of `chaosGraph`: the projection of
 `chaosGraph` to its first component is bounded below, so its range is closed, and it contains

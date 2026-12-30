@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Malliavin.Derivative
+public import TauCeti.Probability.Malliavin.Derivative.Basic
 import TauCeti.MeasureTheory.Function.ContinuousApproximation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence.Smul
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -15,8 +15,8 @@ import TauCeti.Probability.Malliavin.ChainRule
 /-!
 # The Bouleau–Hirsch criterion
 
-For an isonormal process `W` on a real inner product space `H` and `F ∈ 𝔻^{1,2}`, the law of `F`
-restricted to the event `{DF ≠ 0}` is absolutely continuous with respect to Lebesgue measure:
+For an isonormal process `W` on a complete real inner product space `H` and `F ∈ 𝔻^{1,2}`, the law
+of `F` restricted to the event `{DF ≠ 0}` is absolutely continuous with respect to Lebesgue measure:
 `P(F ∈ B, DF ≠ 0) = 0` for every Lebesgue-null set `B`. In particular, if `DF ≠ 0` almost surely
 then the law of `F` has a density.
 
@@ -99,18 +99,20 @@ private theorem zero_mk_mem_malliavinGraph_of_tendsto [IsFiniteMeasure P]
     (fun _ ↦ Lp.aestronglyMeasurable _) (Lp.memLp x.2) (by simp)).congr'
     (.of_forall fun n ↦ eLpNorm_congr_ae ((hD n).coeFn_toLp.sub hD₀).symm)
 
-/-- The closed-graph step: under the hypotheses of `zero_mk_mem_malliavinGraph_of_tendsto`,
-closability gives `G = 0` almost surely on `{F ∈ B}`. -/
+variable [CompleteSpace H]
+
+/-- The closed-graph step for a measurable set: under the hypotheses of
+`zero_mk_mem_malliavinGraph_of_tendsto`, closability gives `G = 0` almost surely on `{F ∈ B}`. -/
 private theorem IsIsonormal.ae_snd_eq_zero_of_tendsto (hW : IsIsonormal W P)
-    {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ malliavinGraph W P) {B : Set ℝ} {g : ℕ → C(ℝ, ℝ)}
-    (hg1 : ∀ n x, ‖g n x‖ ≤ 1)
+    {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ malliavinGraph W P) {B : Set ℝ} (hB : MeasurableSet B)
+    {g : ℕ → C(ℝ, ℝ)} (hg1 : ∀ n x, ‖g n x‖ ≤ 1)
     (hμ : ∀ᵐ ω ∂P, Tendsto (fun n ↦ g n (x.1 ω)) atTop (𝓝 (B.indicator 1 (x.1 ω))))
     (hvol : ∀ᵐ t ∂volume, Tendsto (fun n ↦ g n t) atTop (𝓝 0)) :
     ∀ᵐ ω ∂P, x.1 ω ∈ B → x.2 ω = 0 := by
   have := hW.isProbabilityMeasure
   have hI : AEStronglyMeasurable (fun ω ↦ B.indicator (1 : ℝ → ℝ) (x.1 ω)) P :=
-    aestronglyMeasurable_of_tendsto_ae atTop
-      (fun n ↦ (g n).continuous.comp_aestronglyMeasurable (Lp.aestronglyMeasurable x.1)) hμ
+    ((measurable_one.indicator hB).comp_aemeasurable
+      (Lp.aestronglyMeasurable x.1).aemeasurable).aestronglyMeasurable
   have hD0 : MemLp (fun ω ↦ B.indicator (1 : ℝ → ℝ) (x.1 ω) • x.2 ω) 2 P :=
     (memLp_smul_and_lpNorm_smul_le_of_ae_le (Lp.memLp x.2) hI (c := 1)
       (.of_forall fun ω ↦ by by_cases h : x.1 ω ∈ B <;> simp [h])).1
@@ -120,9 +122,9 @@ private theorem IsIsonormal.ae_snd_eq_zero_of_tendsto (hW : IsIsonormal W P)
   rw [h0, h2] at h1
   simpa [hω] using h1.symm
 
-/-- **The Bouleau–Hirsch argument on the graph.** For an isonormal process, if `(F, G)` lies in the
-graph of the Malliavin derivative and `B ⊆ ℝ` is Lebesgue-null, then `G = 0` almost surely on the
-event `{F ∈ B}`. -/
+/-- **The Bouleau–Hirsch argument on the graph.** For an isonormal process on a complete `H`, if
+`(F, G)` lies in the graph of the Malliavin derivative and `B ⊆ ℝ` is Lebesgue-null, then `G = 0`
+almost surely on the event `{F ∈ B}`. -/
 theorem IsIsonormal.ae_snd_eq_zero_of_mem_malliavinGraph (hW : IsIsonormal W P)
     {x : Lp ℝ 2 P × Lp H 2 P} (hx : x ∈ malliavinGraph W P) {B : Set ℝ} (hB : volume B = 0) :
     ∀ᵐ ω ∂P, x.1 ω ∈ B → x.2 ω = 0 := by
@@ -141,13 +143,13 @@ theorem IsIsonormal.ae_snd_eq_zero_of_mem_malliavinGraph (hW : IsIsonormal W P)
     filter_upwards [(gaussianReal_absolutelyContinuous' 0 one_ne_zero).ae_le hgauss,
       measure_eq_zero_iff_ae_notMem.1 hB'] with t ht htB
     simpa [htB] using ht
-  filter_upwards [hW.ae_snd_eq_zero_of_tendsto hx hg1 (ae_of_ae_map hF hlaw)
-    hvol] with ω hω hB
+  filter_upwards [hW.ae_snd_eq_zero_of_tendsto hx hB'm hg1
+    (ae_of_ae_map hF hlaw) hvol] with ω hω hB
   exact hω (hBB' hB)
 
-/-- **Bouleau–Hirsch.** For an isonormal process, `F ∈ L²` and a Lebesgue-null set `B ⊆ ℝ`, almost
-surely `DF = 0` on the event `{F ∈ B}`, that is, `P(F ∈ B, DF ≠ 0) = 0`. For `F ∉ 𝔻^{1,2}` this
-holds because `DF = 0` by convention. -/
+/-- **Bouleau–Hirsch.** For an isonormal process on a complete `H`, `F ∈ L²` and a Lebesgue-null
+set `B ⊆ ℝ`, almost surely `DF = 0` on the event `{F ∈ B}`, that is, `P(F ∈ B, DF ≠ 0) = 0`. For
+`F ∉ 𝔻^{1,2}` this holds because `DF = 0` by convention. -/
 theorem IsIsonormal.ae_malliavinDeriv_eq_zero_of_volume_eq_zero (hW : IsIsonormal W P)
     (F : Lp ℝ 2 P) {B : Set ℝ} (hB : volume B = 0) :
     ∀ᵐ ω ∂P, F ω ∈ B → malliavinDeriv W P F ω = 0 := by
@@ -156,9 +158,10 @@ theorem IsIsonormal.ae_malliavinDeriv_eq_zero_of_volume_eq_zero (hW : IsIsonorma
   · filter_upwards [Lp.coeFn_zero H 2 P] with ω hω _
     rw [malliavinDeriv_of_notMem hF, hω, Pi.zero_apply]
 
-/-- **Bouleau–Hirsch criterion.** For an isonormal process and `F ∈ L²`, the law of `F` restricted
-to the event `{DF ≠ 0}` is absolutely continuous with respect to Lebesgue measure. This is the
-content for `F ∈ 𝔻^{1,2}`; otherwise `DF = 0` and the restricted law is `0`. -/
+/-- **Bouleau–Hirsch criterion.** For an isonormal process on a complete `H` and `F ∈ L²`, the law
+of `F` restricted to the event `{DF ≠ 0}` is absolutely continuous with respect to Lebesgue
+measure. This is the content for `F ∈ 𝔻^{1,2}`; otherwise `DF = 0` and the restricted law is
+`0`. -/
 theorem IsIsonormal.absolutelyContinuous_map_restrict (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
     (P.restrict {ω | malliavinDeriv W P F ω ≠ 0}).map F ≪ volume := by
   refine Measure.AbsolutelyContinuous.mk fun s hs h0 ↦ ?_
@@ -168,9 +171,9 @@ theorem IsIsonormal.absolutelyContinuous_map_restrict (hW : IsIsonormal W P) (F 
   filter_upwards [hW.ae_malliavinDeriv_eq_zero_of_volume_eq_zero F h0] with ω hω h
   exact h.2 (hω h.1)
 
-/-- **Bouleau–Hirsch criterion, density form.** For an isonormal process, if `F ∈ L²` has `DF ≠ 0`
-almost surely (which forces `F ∈ 𝔻^{1,2}`), then the law of `F` is absolutely continuous with
-respect to Lebesgue measure. -/
+/-- **Bouleau–Hirsch criterion, density form.** For an isonormal process on a complete `H`, if
+`F ∈ L²` has `DF ≠ 0` almost surely (which forces `F ∈ 𝔻^{1,2}`), then the law of `F` is
+absolutely continuous with respect to Lebesgue measure. -/
 theorem IsIsonormal.absolutelyContinuous_map (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
     (hD : ∀ᵐ ω ∂P, malliavinDeriv W P F ω ≠ 0) : P.map F ≪ volume := by
   have h := hW.absolutelyContinuous_map_restrict F

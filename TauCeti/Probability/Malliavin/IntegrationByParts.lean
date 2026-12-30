@@ -21,7 +21,7 @@ import TauCeti.Probability.Stein.ConditionalPositivity
 /-!
 # Malliavin integration by parts and the random variance
 
-Let `W` be an isonormal Gaussian process on a real inner product space `H`, with
+Let `W` be an isonormal Gaussian process on a complete real inner product space `H`, with
 Malliavin derivative `D` and the pseudo-inverse `L⁻¹` of the Ornstein–Uhlenbeck generator. This
 file proves the integration-by-parts formula that turns the Malliavin calculus into Stein bounds:
 for `F₁, …, Fₘ ∈ 𝔻^{1,2}`, a square-integrable `G` and `φ : ℝᵐ → ℝ` of class `C¹` with bounded
@@ -46,8 +46,6 @@ and the conditional nonnegativity `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` of the ra
   `TauCeti.IsIsonormal.integral_mul_comp`, its case `m = 1`.
 * `TauCeti.IsIsonormal.condExp_inner_nonneg`: `E[⟪DF, −DL⁻¹F⟫ | F] ≥ 0` almost surely.
 
-Everything except the identity for a divergence assumes that `H` is complete.
-
 No centring is needed anywhere, since `D` and `L⁻¹` do not see constants, and `G` need not be a
 functional of `W`: only its projection onto the functionals of `W` enters both sides. For
 `F ∉ 𝔻^{1,2}` the conditional nonnegativity is trivial, as `DF = 0` by convention.
@@ -66,11 +64,9 @@ open scoped RealInnerProductSpace
 namespace TauCeti
 
 variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {W : H → Ω → ℝ}
 
 namespace IsIsonormal
-
-variable [CompleteSpace H]
 
 /-- The domain of the Ornstein–Uhlenbeck generator lies in `𝔻^{1,2}` since the chaos
 weights satisfy `n ≤ n²`. -/

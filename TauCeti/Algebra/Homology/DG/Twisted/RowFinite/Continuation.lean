@@ -18,7 +18,9 @@ import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 A continuation cocycle between row-finite twisting cocycles specifies a finite row for each
 source generator. Its equation says that the differential of this row is the image of the
 source differential row. The DG Leibniz rule extends this generator equation to a chain map
-on the entire free left module. No finiteness assumption on either generator set is needed.
+on the entire free left module. No finiteness assumption on either generator set is needed. In
+the same way the rows pull solutions of the cocycle equation in a DG left module back along the
+cocycle (`TauCeti.RowFiniteContinuationCocycle.linearCombination_linearCombination_ν`).
 
 Composition substitutes finite rows into finite rows, so it again has finite rows. A map of
 generators preserving the indices and the rows gives the continuation cocycle sending each
@@ -157,6 +159,31 @@ theorem linearCombination_differential (hA : IsDGAlgebra 𝒜 d) (f : P →₀ A
   (linearCombination_rowFiniteTwistedDifferential
     (mQ.isDGLeftModule_rowFiniteTwistedDifferential hA) mP.m
     (fun x ↦ (ν.continuation x).symm) f).symm
+
+section LeftModule
+
+variable {M : Type uM} [AddCommGroup M] [Module R M] [Module A M]
+  {ℳ : ℤ → Submodule R M} [SetLike.GradedSMul 𝒜 ℳ]
+
+/-- Combining elements `g y` of a graded left module, of degrees `-indQ y`, with the row of a
+generator `x` gives an element of degree `-indP x`. -/
+theorem linearCombination_ν_mem {g : Q → M} (hg : ∀ y, g y ∈ ℳ (-indQ y)) (x : P) :
+    Finsupp.linearCombination A g (ν.ν x) ∈ ℳ (-indP x) :=
+  linearCombination_mem_of_mem_rowFiniteTotalGrading hg (ν.ν_mem_rowFiniteTotalGrading x)
+
+/-- **Continuation cocycles pull solutions of the cocycle equation back**: let `ν` be a continuation
+cocycle from `mP` to `mQ`, and `g` a family of elements of a DG left module solving the cocycle
+equation `∑_z mQ_{y,z} · g_z = d g_y` of `mQ`. The combinations `x ↦ ∑_y ν_{x,y} · g_y` solve the
+cocycle equation of `mP`. -/
+theorem linearCombination_linearCombination_ν [IsScalarTower R A M] [DirectSum.Decomposition ℳ]
+    {hA : IsDGAlgebra 𝒜 d} {dM : M →ₗ[R] M} (hM : IsDGLeftModule hA ℳ dM) {g : Q → M}
+    (hg : ∀ y, Finsupp.linearCombination A g (mQ.m y) = dM (g y)) (x : P) :
+    Finsupp.linearCombination A (fun y ↦ Finsupp.linearCombination A g (ν.ν y)) (mP.m x) =
+      dM (Finsupp.linearCombination A g (ν.ν x)) := by
+  rw [← linearCombination_rowFiniteTwistedDifferential hM mQ.m hg, ν.continuation,
+    Finsupp.linearCombination_linearCombination]
+
+end LeftModule
 
 /-- The identity continuation cocycle has one unit entry in each row. -/
 def refl (m : RowFiniteTwistingCocycle 𝒜 d P indP) (hA : IsDGAlgebra 𝒜 d) :

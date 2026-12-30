@@ -795,11 +795,7 @@ theorem coshIntegral_neg_eq_add_pi_mul_I {z : ℂ} (hz : z.im < 0 ∨ z.im = 0 �
 the closed right half-plane without `0`. -/
 theorem coshIntegral_eq_cosIntegral_I_mul {z : ℂ} (hz : z ≠ 0) (harg : arg z ≤ π / 2) :
     coshIntegral z = cosIntegral (I * z) - π / 2 * I := by
-  have hlog : log (I * z) = log z + π / 2 * I := by
-    rw [Complex.log_mul I_ne_zero hz ⟨by rw [arg_I]; linarith [neg_pi_lt_arg z],
-      by rw [arg_I]; linarith⟩, log_I]
-    ring
-  rw [coshIntegral_eq_cosIntegralCin, cosIntegral_def, hlog]
+  rw [coshIntegral_eq_cosIntegralCin, cosIntegral_def, log_I_mul hz harg]
   ring
 
 /-! ### The exponential integral forms on the right half-plane and `slitPlane`; `Ci(x) → 0` -/
@@ -811,7 +807,7 @@ private theorem expIntegralE_one_I_mul {z : ℂ} (hz : 0 < z.re) :
   have hz0 : z ≠ 0 := fun h ↦ hz.ne' (by rw [h, zero_re])
   have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hz))
   rw [expIntegralE_one (mem_slitPlane_iff.2 (Or.inr (by simp [hz.ne']))),
-    Complex.log_mul I_ne_zero hz0 ⟨by linarith [arg_I, Real.pi_pos], by linarith [arg_I]⟩, log_I]
+    log_I_mul hz0 harg.2.le]
   ring
 
 /-- DLMF 6.2.4 at `−iz` for `Re z > 0`: `E₁(−iz) = Ein(−iz) − ln z + πi/2 − γ`. -/
@@ -821,8 +817,7 @@ private theorem expIntegralE_one_neg_I_mul {z : ℂ} (hz : 0 < z.re) :
   have hz0 : z ≠ 0 := fun h ↦ hz.ne' (by rw [h, zero_re])
   have harg := abs_lt.1 (abs_arg_lt_pi_div_two_iff.2 (Or.inl hz))
   rw [expIntegralE_one (mem_slitPlane_iff.2 (Or.inr (by simp [hz.ne']))),
-    Complex.log_mul (neg_ne_zero.2 I_ne_zero) hz0 ⟨by linarith [arg_neg_I],
-      by linarith [arg_neg_I, Real.pi_pos]⟩, log_neg_I]
+    log_neg_I_mul hz0 harg.1]
   ring
 
 /-- **DLMF 6.5.5**: `Si(z) = (i/2)(E₁(−iz) − E₁(iz)) + π/2` for `Re z > 0`. -/
@@ -873,24 +868,15 @@ theorem norm_sinIntegralTail_le {z : ℂ} (hz : 0 < z.re) :
   exact (norm_sub_le _ _).trans (add_le_add (norm_expIntegralE_one_I_mul_le (.inr rfl) hz)
     (norm_expIntegralE_one_I_mul_le (.inl rfl) hz))
 
-/-- `E₁(±i(z + t)) → 0` as `t → +∞`. -/
-private theorem tendsto_expIntegralE_one_I_mul_add_atTop {c : ℂ} (hc : c = I ∨ c = -I) (z : ℂ) :
-    Tendsto (fun t : ℝ ↦ expIntegralE 1 (c * (z + t))) atTop (𝓝 0) := by
-  have hden : Tendsto (fun t : ℝ ↦ z.re + t) atTop atTop :=
-    tendsto_atTop_add_const_left _ _ tendsto_id
-  refine squeeze_zero_norm' ?_ ((tendsto_const_nhds (x := Real.exp |z.im|)).div_atTop hden)
-  filter_upwards [eventually_lt_re_add_ofReal z 0] with t hw
-  simpa using norm_expIntegralE_one_I_mul_le hc hw
-
 /-- `Ci(z + t) → 0` as `t → +∞`, along every horizontal ray. -/
 theorem tendsto_cosIntegral_add_ofReal_atTop (z : ℂ) :
     Tendsto (fun t : ℝ ↦ cosIntegral (z + t)) atTop (𝓝 0) := by
-  have h := ((tendsto_expIntegralE_one_I_mul_add_atTop (Or.inl rfl) z).add
-    (tendsto_expIntegralE_one_I_mul_add_atTop (Or.inr rfl) z)).neg.div_const 2
+  have h := ((tendsto_expIntegralE_one_mul_add I_ne_zero (by simp) z).add
+    (tendsto_expIntegralE_one_mul_add (neg_ne_zero.2 I_ne_zero) (by simp) z)).neg.div_const 2
   rw [add_zero, neg_zero, zero_div] at h
   refine h.congr' ?_
   filter_upwards [eventually_lt_re_add_ofReal z 0] with t hw
-  rw [cosIntegral_eq_expIntegralE hw]
+  rw [cosIntegral_eq_expIntegralE hw, add_comm z]
 
 /-- **DLMF 6.2.14**: `Ci(x) → 0` as `x → +∞` along the real axis. With
 `Cin(x) − ln x − γ = −Ci(x)`, this fixes the sign of `Cin` in DLMF 6.2.13. -/

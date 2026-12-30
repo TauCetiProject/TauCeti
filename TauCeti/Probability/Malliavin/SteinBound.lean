@@ -14,7 +14,7 @@ import TauCeti.Probability.Distributions.Gaussian.Stein.Kernel
 /-!
 # The Malliavin–Stein bounds
 
-Let `W` be an isonormal Gaussian process on a real inner product space `H`, with
+Let `W` be an isonormal Gaussian process on a complete real inner product space `H`, with
 Malliavin derivative `D`, and let `F ∈ 𝔻^{1,2}` be a divergence of `u ∈ L²(P; H)`. Then
 `E[F f(F)] = E[f′(F) ⟪DF, u⟫]` for every `C¹` function `f` with bounded derivative, so Stein's
 method bounds the distance from the law of `F` to a normal law by the mean distance from the random
@@ -24,7 +24,7 @@ variable `⟪DF, u⟫` to the variance:
 * `|P(F ≤ z) - N(0, v)(-∞, z]| ≤ (1 / v) E|v - ⟪DF, u⟫|` for every `v > 0` and every real `z`;
 * `W₁ (F, N(0, 1)) ≤ √(2/π) E|1 - ⟪DF, u⟫|`.
 
-For complete `H`, a centred `F ∈ 𝔻^{1,2}` is a divergence of `u = −DL⁻¹F`, with `L⁻¹` the
+A centred `F ∈ 𝔻^{1,2}` is a divergence of `u = −DL⁻¹F`, with `L⁻¹` the
 pseudo-inverse of the Ornstein–Uhlenbeck generator, which gives the same bounds with the random
 variance `⟪DF, −DL⁻¹F⟫`. Neither statement relates `v` to the variance of `F` or assumes that `F`
 has a density.
@@ -50,7 +50,7 @@ open scoped NNReal RealInnerProductSpace
 namespace TauCeti.IsIsonormal
 
 variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {W : H → Ω → ℝ}
 
 /-- **The Malliavin–Stein bounds for a divergence.** Let `F ∈ 𝔻^{1,2}` be a divergence of
 `u ∈ L²(P; H)`, for an isonormal process. For every `v > 0` the total variation distance from the
@@ -79,7 +79,6 @@ theorem tvDist_map_le_of_isDivergence (hW : IsIsonormal W P) {F : Lp ℝ 2 P}
   · obtain ⟨hfd, -, hf', hlip⟩ := mem_steinClass.1 hf
     exact hu.integral_mul_comp hW hF (contDiff_one_iff_deriv.2 ⟨hfd, hlip.continuous⟩) ⟨_, hf'⟩
 
-variable [CompleteSpace H] in
 /-- **The Malliavin–Stein bounds for a centred functional.** Let `F ∈ 𝔻^{1,2}` be centred, for an
 isonormal process on a complete `H`, with random variance `T = ⟪DF, −DL⁻¹F⟫`. For every `v > 0` the
 total variation distance from the law of `F` to `N(0, v)` is at most `(4 / v) E|v - T|`, and the

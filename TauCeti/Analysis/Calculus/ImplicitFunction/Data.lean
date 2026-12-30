@@ -30,6 +30,8 @@ through `pt` shows that `rightFun` is a chart of that level set at `pt`
 * `HasStrictFDerivAt.exists_mem_nhds_injOn_implicitFunctionOfComplemented` and
   `HasStrictFDerivAt.exists_mem_nhds_injOn_implicitFunction` specialize this to the
   kernel of the derivative.
+* `HasStrictFDerivAt.implicitFunctionDataOfProj`: the implicit-function data of a map with
+  surjective derivative and a given continuous projection onto the kernel of the derivative.
 -/
 
 public section
@@ -145,6 +147,56 @@ theorem exists_mem_nhds_injOn_implicitFunctionOfComplemented :
     (hd.implicitFunctionDataOfComplemented f D hr hker).exists_mem_nhds_injOn_implicitFunction
 
 end Complemented
+
+section Proj
+
+variable [CompleteSpace F]
+
+/-- The implicit-function data for a map `f` with surjective derivative `D` at `a` and a given
+continuous projection `P` onto `ker D`: the map `x ↦ (f x, P x)` is a local homeomorphism near `a`.
+Unlike `HasStrictFDerivAt.implicitFunctionDataOfComplemented`, the projection is chosen by the
+caller. -/
+noncomputable def implicitFunctionDataOfProj (hd : HasStrictFDerivAt f D a) (hr : D.range = ⊤)
+    (P : E →L[𝕜] D.ker) (hP : ∀ y : D.ker, P y = y) : ImplicitFunctionData 𝕜 E F D.ker where
+  leftFun := f
+  leftDeriv := D
+  rightFun := P
+  rightDeriv := P
+  pt := a
+  hasStrictFDerivAt_leftFun := hd
+  hasStrictFDerivAt_rightFun := P.hasStrictFDerivAt
+  range_leftDeriv := hr
+  range_rightDeriv := LinearMap.range_eq_of_proj hP
+  isCompl_ker := LinearMap.isCompl_of_proj hP
+
+variable (hd : HasStrictFDerivAt f D a) (hr : D.range = ⊤) (P : E →L[𝕜] D.ker)
+  (hP : ∀ y : D.ker, P y = y)
+
+/-- The base point of `HasStrictFDerivAt.implicitFunctionDataOfProj` is the point `a`. -/
+@[simp]
+theorem implicitFunctionDataOfProj_pt : (hd.implicitFunctionDataOfProj hr P hP).pt = a := (rfl)
+
+/-- The left function of `HasStrictFDerivAt.implicitFunctionDataOfProj` is `f`. -/
+@[simp]
+theorem implicitFunctionDataOfProj_leftFun :
+    (hd.implicitFunctionDataOfProj hr P hP).leftFun = f := (rfl)
+
+/-- The left derivative of `HasStrictFDerivAt.implicitFunctionDataOfProj` is `D`. -/
+@[simp]
+theorem implicitFunctionDataOfProj_leftDeriv :
+    (hd.implicitFunctionDataOfProj hr P hP).leftDeriv = D := (rfl)
+
+/-- The right function of `HasStrictFDerivAt.implicitFunctionDataOfProj` is the projection. -/
+@[simp]
+theorem implicitFunctionDataOfProj_rightFun :
+    (hd.implicitFunctionDataOfProj hr P hP).rightFun = P := (rfl)
+
+/-- The right derivative of `HasStrictFDerivAt.implicitFunctionDataOfProj` is the projection. -/
+@[simp]
+theorem implicitFunctionDataOfProj_rightDeriv :
+    (hd.implicitFunctionDataOfProj hr P hP).rightDeriv = P := (rfl)
+
+end Proj
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
 
