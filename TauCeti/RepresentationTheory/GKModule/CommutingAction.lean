@@ -225,6 +225,13 @@ theorem quotient_ρ_apply_mk (U : GKSubmodule M) (hU : A.IsStable U) (g : G) (v 
     (A.quotient U hU).ρ g (LieSubmodule.Quotient.mk v) = LieSubmodule.Quotient.mk (A.ρ g v) :=
   (rfl)
 
+/-- Restriction along a homomorphism commutes with passing to the quotient by a stable submodule. -/
+theorem quotient_comp (U : GKSubmodule M) (hU : A.IsStable U) {H : Type*} [Monoid H]
+    (φ : H →* G) : (A.comp φ).quotient U (hU.comp φ) = (A.quotient U hU).comp φ := by
+  refine ext (MonoidHom.ext fun h ↦ LinearMap.ext fun v ↦ ?_)
+  obtain ⟨v, rfl⟩ := LieSubmodule.Quotient.surjective_mk' _ v
+  simp
+
 /-- The projection onto the quotient by a stable submodule intertwines the extra action. -/
 theorem isIntertwiningMap_mkQ (U : GKSubmodule M) (hU : A.IsStable U) :
     A.ρ.IsIntertwiningMap (A.quotient U hU).ρ U.mkQ.toLieModuleHom.toLinearMap := by

@@ -201,6 +201,14 @@ theorem IntertwiningMap.component_comp_lof_same (i : ι) :
   simp
 
 variable (ρ : ∀ i, Representation k G (V i)) in
+/-- The projection to a summand vanishes on the other summands. -/
+@[simp]
+theorem IntertwiningMap.component_comp_lof_of_ne {i j : ι} (h : i ≠ j) :
+    (IntertwiningMap.component ρ i).comp (IntertwiningMap.lof ρ j) = 0 := by
+  ext v
+  simp [← DirectSum.apply_eq_component, DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ h]
+
+variable (ρ : ∀ i, Representation k G (V i)) in
 /-- The inclusion of a summand into a direct sum of representations is injective. -/
 theorem IntertwiningMap.lof_injective (i : ι) : Function.Injective (IntertwiningMap.lof ρ i) :=
   of_injective i

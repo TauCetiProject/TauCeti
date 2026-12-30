@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction
+import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
 # Irreducible constituents and filtrations
@@ -280,14 +281,12 @@ private theorem exists_finset_inf_biInf_ker_le {ι : Type*} {S : ι → M.Hom M}
     ∃ s : Finset ι, X ⊓ ⨅ i ∈ s, (S i).ker ≤ ⨅ j, (S j).ker := by
   classical
   let L (i : ι) : Module.End k E := (S i).toLieModuleHom.toLinearMap.restrict (hSE i)
-  obtain ⟨t, ht, hspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1
-    (IsNoetherian.noetherian (Submodule.span k (Set.range L)))
-  obtain ⟨s, rfl⟩ := Finset.subset_range_iff.1 ht
+  obtain ⟨s, hspan⟩ := exists_finset_span_image_eq k L
   refine ⟨s, le_iInf fun j x hx ↦ ?_⟩
   obtain ⟨hxX, hx⟩ := GKSubmodule.mem_inf.1 hx
   simp only [GKSubmodule.mem_iInf, Hom.mem_ker] at hx
   have hj : L j ∈ Submodule.span k (L '' s) := by
-    rw [← Finset.coe_image, ← hspan]
+    rw [hspan]
     exact Submodule.subset_span ⟨j, rfl⟩
   obtain ⟨c, hc⟩ := (Submodule.mem_span_image_finset_iff_exists_fun k).1 hj
   -- The relation `S j = ∑ c i • S i` holds on `E`, hence on the stable submodule `R.ker ⊇ X`.
