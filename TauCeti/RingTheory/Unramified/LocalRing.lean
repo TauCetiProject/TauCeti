@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Unramified.LocalRing
 public import TauCeti.RingTheory.LocalRing.Localization
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Unramified.LocalStructure
+import TauCeti.RingTheory.EssentialFiniteness
 
 /-!
 # Unramifiedness of a local algebra at its maximal ideal
@@ -227,12 +228,7 @@ theorem exists_standardEtale_localization_surjective {R S : Type*} [CommRing R] 
       (θ : Localization.AtPrime Q →ₐ[R] S), Function.Surjective θ := by
   let A := EssFiniteType.subalgebra R S
   let q' : Ideal A := (IsLocalRing.maximalIdeal S).under A
-  have hM : EssFiniteType.submonoid R S = q'.primeCompl := by
-    ext a
-    exact IsLocalRing.notMem_maximalIdeal.symm
-  have : IsLocalization.AtPrime S q' := by
-    rw [IsLocalization.AtPrime, ← hM]
-    exact EssFiniteType.isLocalization R S
+  have : IsLocalization.AtPrime S q' := EssFiniteType.isLocalization_atPrime_subalgebra R S
   have : IsUnramifiedAt R q' :=
     FormallyUnramified.of_equiv ((IsLocalization.algEquiv q'.primeCompl S _).restrictScalars R)
   obtain ⟨f, hfq', P, φ, hφ⟩ := IsUnramifiedAt.exists_hasStandardEtaleSurjectionOn (R := R) q'

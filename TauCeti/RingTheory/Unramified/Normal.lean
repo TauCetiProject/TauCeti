@@ -10,13 +10,13 @@ public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
-import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.RingTheory.Etale.Normal
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.IntegralClosure.GoingDown
 import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.QuasiFinite.Height
+import TauCeti.RingTheory.Unramified.LocalRing
 
 /-!
 # Unramified algebras over a normal base
@@ -38,14 +38,15 @@ each is a generization of a height-one prime, so the hypothesis of purity of the
 
 ## Proof
 
-By the local structure of unramified algebras
-(`Algebra.IsUnramifiedAt.exists_hasStandardEtaleSurjectionOn`), there are `f ∉ q` and a standard
-étale `R`-algebra `A` with a surjection `A → S_f`. Let `Q` be the prime of `A` under `q`. The
-induced map `A_Q → S_q` is surjective. As `A` is étale over `R` and `R_p` is a normal domain,
-`A_Q` is a (normal) domain (Stacks, Lemma 10.163.9 (033C)), and `ht Q ≤ ht p ≤ ht q` because `A`
-is quasi-finite over `R`. A surjection from a domain of finite dimension onto a ring of at least
-the same dimension is injective (`RingHom.injective_iff_ringKrullDim_le_of_surjective`), so
-`S_q ≅ A_Q` is formally étale over `R`.
+By the local structure of unramified local algebras
+(`Algebra.FormallyUnramified.exists_standardEtale_localization_surjective`), there is a standard
+étale `R`-algebra `A` and a prime `Q` of `A` with a surjection `A_Q → S_q`. Since `θ` is a
+surjective local homomorphism, `Q` lies over `p`. As `A` is étale over `R` and `R_p` is a normal
+domain, `A_Q` is a (normal) domain (Stacks, Lemma 10.163.9 (033C)), and `ht Q ≤ ht p ≤ ht q`
+because `A` is quasi-finite over `R`. A surjection from a domain of finite dimension onto a ring
+of at least the same dimension is injective
+(`RingHom.injective_iff_ringKrullDim_le_of_surjective`), so `S_q ≅ A_Q` is formally étale over
+`R`.
 
 ## Main results
 
@@ -82,38 +83,21 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_height_le [IsNoetherianRing R] [FiniteTyp
     (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime] [q.LiesOver p] [IsUnramifiedAt R q]
     [IsDomain (Localization.AtPrime p)] [IsIntegrallyClosed (Localization.AtPrime p)]
     (h : p.height ≤ q.height) : IsEtaleAt R q := by
-  obtain ⟨f, hfq, P, φ, hφ⟩ := IsUnramifiedAt.exists_hasStandardEtaleSurjectionOn (R := R) q
   let T := Localization.AtPrime q
-  -- The composite `ψ : P.Ring → S_f → S_q`, which hits every element of `S`.
-  have hf (y : Submonoid.powers f) : IsUnit (IsScalarTower.toAlgHom R S T y) := by
-    obtain ⟨_, n, rfl⟩ := y
-    exact IsLocalization.map_units T (⟨f ^ n, q.primeCompl.pow_mem hfq n⟩ : q.primeCompl)
-  let ψ : P.Ring →ₐ[R] T := (IsLocalization.liftAlgHom hf).comp φ
-  have hψ (s : S) : ∃ a, ψ a = algebraMap S T s := by
-    obtain ⟨a, ha⟩ := hφ (algebraMap S _ s)
-    exact ⟨a, by simp [ψ, ha, IsLocalization.lift_eq]⟩
-  -- The prime `Q` of `P.Ring` under the maximal ideal of `S_q` lies over `p`.
-  let Q := (maximalIdeal T).comap (ψ : P.Ring →+* T)
-  have : (maximalIdeal T).LiesOver p := .trans _ q p
-  have : Q.LiesOver p := inferInstance
-  obtain rfl := Q.over_def p
+  obtain ⟨P, Q, _, θ, hsurj⟩ :=
+    FormallyUnramified.exists_standardEtale_localization_surjective (R := R) (S := T)
   let D := Localization.AtPrime Q
-  have hunit (y : Q.primeCompl) : IsUnit (ψ y) :=
-    notMem_maximalIdeal.mp (Ideal.mem_comap.not.mp (Ideal.mem_primeCompl_iff.mp y.property))
-  let θ : D →ₐ[R] T := IsLocalization.liftAlgHom hunit
-  have hsurj : Function.Surjective θ := by
-    intro z
-    obtain ⟨⟨s, t⟩, rfl⟩ := IsLocalization.mk'_surjective q.primeCompl z
-    obtain ⟨a, ha⟩ := hψ s
-    obtain ⟨b, hb⟩ := hψ t
-    have hbQ : b ∈ Q.primeCompl := by
-      rw [Ideal.mem_primeCompl_iff, Ideal.mem_comap, RingHom.coe_coe, hb]
-      exact notMem_maximalIdeal.mpr (IsLocalization.map_units T t)
-    refine ⟨IsLocalization.mk' D a ⟨b, hbQ⟩, ?_⟩
-    simp only [θ, IsLocalization.coe_liftAlgHom]
-    rw [IsLocalization.lift_mk'_spec]
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ha, hb]
-    exact (IsLocalization.mk'_spec' T s t).symm
+  -- The surjective map `θ : P_Q → S_q` is local, so `Q` lies over `p`.
+  have : IsLocalHom θ.toRingHom := .of_surjective _ hsurj
+  have hQp : Q.under R = p := by
+    have hD : (maximalIdeal D).under R = (maximalIdeal T).under R := by
+      rw [← IsLocalRing.maximalIdeal_comap θ.toRingHom]
+      simp [Ideal.under_def, Ideal.comap_comap]
+    rw [← Localization.AtPrime.under_maximalIdeal (I := Q), Ideal.under_under, hD,
+      ← Ideal.under_under (B := S), Localization.AtPrime.under_maximalIdeal (I := q),
+      ← q.over_def p]
+  have : Q.LiesOver p := ⟨hQp.symm⟩
+  obtain rfl := Q.over_def p
   -- `A_Q` is a Noetherian local domain of dimension at most that of `S_q`, so `θ` is injective.
   have := TauCeti.Algebra.Etale.isDomain_localization_atPrime_of_localization_under R Q
   have := FiniteType.isNoetherianRing R P.Ring
