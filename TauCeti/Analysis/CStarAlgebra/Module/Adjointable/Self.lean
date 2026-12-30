@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Ideal
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
+public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Nondegenerate
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
 public import TauCeti.Analysis.CStarAlgebra.Multiplier.Basic
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization
@@ -54,6 +55,9 @@ module-compact.
   `norm_multiplierMulOppositeStarAlgEquiv`.
 * `TauCeti.AdjointableMap.multiplierMulOppositeStarAlgEquiv_mulLeft`: it sends `L_a` to
   `(a : 𝓜(ℂ, A))`.
+* `StarAlgHom.leftAction f`: for a unital `⋆`-homomorphism `f : B → C`, the left action
+  `b ↦ L_{f b}` of `B` on the right self-module of `C`. It is nondegenerate
+  (`StarAlgHom.isNondegenerateAction_leftAction`).
 
 ## References
 
@@ -383,3 +387,22 @@ end Multiplier
 end AdjointableMap
 
 end TauCeti
+
+/-! ### The left action through a unital `⋆`-homomorphism -/
+
+namespace StarAlgHom
+
+variable {B C : Type*} [Semiring B] [Algebra ℂ B] [Star B]
+  [CStarAlgebra C] [PartialOrder C] [StarOrderedRing C] (f : B →⋆ₐ[ℂ] C)
+
+/-- The left action of `B` on the right Hilbert `C`-module `C` through a unital `⋆`-homomorphism
+`f : B → C`: the element `b` acts by left multiplication by `f b`. -/
+noncomputable abbrev leftAction : B →⋆ₙₐ[ℂ] TauCeti.AdjointableMap Cᵐᵒᵖ C C :=
+  (TauCeti.AdjointableMap.mulLeftStarHom C).comp f.toNonUnitalStarAlgHom
+
+/-- The left action through a unital `⋆`-homomorphism is nondegenerate. -/
+theorem isNondegenerateAction_leftAction : f.leftAction.IsNondegenerateAction := by
+  rw [NonUnitalStarAlgHom.isNondegenerateAction_iff_dense]
+  exact dense_univ.mono fun c _ ↦ Submodule.subset_span ⟨(1, c), by simp⟩
+
+end StarAlgHom
