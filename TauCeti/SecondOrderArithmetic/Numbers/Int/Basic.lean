@@ -23,11 +23,12 @@ when it is a `<`-minimal representative of its equivalence class. In any model o
 (`L2.isCodedInt_iff_exists_zero_or_zero`), and every pair `(m, n)` has a unique canonical code
 (`L2.existsUnique_isCodedInt`).
 
-The predicate `L2.IsCodedInt`, the order formulas `L2.intEqFormula`, `L2.intLtFormula`,
-`L2.intLeFormula`, and the graphs of `+`, `-`, `·`, and `<` on canonical codes are all
-`Σ⁰₀`-definable (`L2.isCodedIntFormula`, `L2.intAddRelFormula`, `L2.intNegRelFormula`,
-`L2.intMulRelFormula`, `L2.intLtRelFormula`), built via `L2.exPairFormula` from
-`TauCeti.SecondOrderArithmetic.Coding.Pairing`, and therefore exist as coded sets in any model of
+The four-coordinate comparison predicates `L2.IntEq`, `L2.IntLt`, and `L2.IntLe` are directly
+defined by the `Σ⁰₀` formulas `L2.intEqFormula`, `L2.intLtFormula`, and `L2.intLeFormula`.
+Built on top of these via `L2.exPairFormula` from `TauCeti.SecondOrderArithmetic.Coding.Pairing`,
+the canonical carrier `L2.IsCodedInt` and the graphs of `+`, `-`, `·`, and `<` on canonical codes
+are `Σ⁰₀`-definable (`L2.isCodedIntFormula`, `L2.intAddRelFormula`, `L2.intNegRelFormula`,
+`L2.intMulRelFormula`, `L2.intLtRelFormula`) and therefore exist as coded sets in any model of
 `basicAxioms`, `Σ⁰₀` induction, and `Σ⁰₀` comprehension.
 
 ## References
@@ -196,19 +197,12 @@ theorem intLt_congr {m₁ n₁ m₁' n₁' m₂ n₂ m₂' n₂' : N}
   let := linearOrder hB hI
   have := isStrictOrderedRing hB hI
   let : CompatibleArith N := compatibleArithOfStructure (N := N)
-  rw [intEq_def] at h₁ h₂
-  simp only [intLt_def, lt_iff, add_eq] at h₁ h₂ ⊢
-  have hL : m₁ + n₂ + (n₁' + n₂') = m₁' + n₂' + (n₁ + n₂) := by
-    calc
-      m₁ + n₂ + (n₁' + n₂') = (m₁ + n₁') + (n₂ + n₂') := by ring
-      _ = (m₁' + n₁) + (n₂ + n₂') := by rw [h₁]
-      _ = m₁' + n₂' + (n₁ + n₂) := by ring
-  have hR : m₂ + n₁ + (n₁' + n₂') = m₂' + n₁' + (n₁ + n₂) := by
-    calc
-      m₂ + n₁ + (n₁' + n₂') = (m₂ + n₂') + (n₁ + n₁') := by ring
-      _ = (m₂' + n₂) + (n₁ + n₁') := by rw [h₂]
-      _ = m₂' + n₁' + (n₁ + n₂) := by ring
-  rw [← _root_.add_lt_add_iff_right (n₁' + n₂'), hL, hR, _root_.add_lt_add_iff_right]
+  have hsum := intEq_add hB hI h₁ (intEq_swap hB hI h₂)
+  rw [intEq_def] at hsum
+  simp only [intLt_def, lt_iff, add_eq] at hsum ⊢
+  rw [_root_.add_comm n₁' m₂', _root_.add_comm n₁ m₂] at hsum
+  rw [← _root_.add_lt_add_iff_right (m₂' + n₁'), hsum, _root_.add_comm (m₂ + n₁),
+    _root_.add_lt_add_iff_right]
 
 /-- `IntLt` satisfies trichotomy modulo `IntEq`. -/
 theorem intLt_trichotomy (m₁ n₁ m₂ n₂ : N) :
@@ -230,17 +224,13 @@ theorem isCodedInt_of_zero_or_zero {m n : N} (h : m = zero ∨ n = zero) :
   have hle : m ≤ m' ∧ n ≤ n' := by
     rcases h with rfl | rfl
     · rw [zero_eq, _root_.zero_add] at heq
-      exact ⟨(le_iff (0 : N) m').mp (by rw [← zero_eq]; exact zero_le hB hI m'),
-        heq ▸ _root_.le_add_self⟩
+      exact ⟨by rw [zero_eq]; exact _root_.zero_le, heq ▸ _root_.le_add_self⟩
     · rw [zero_eq, _root_.add_zero] at heq
-      exact ⟨heq.symm ▸ _root_.le_self_add,
-        (le_iff (0 : N) n').mp (by rw [← zero_eq]; exact zero_le hB hI n')⟩
+      exact ⟨heq.symm ▸ _root_.le_self_add, by rw [zero_eq]; exact _root_.zero_le⟩
   have hpair : pair m n ≤ pair m' n' := by
     rw [pair_eq, pair_eq]
     exact _root_.add_le_add
-      (mul_self_le_mul_self
-        ((le_iff (0 : N) _).mp (by rw [← zero_eq]; exact zero_le hB hI _))
-        (_root_.add_le_add hle.1 hle.2))
+      (mul_self_le_mul_self _root_.zero_le (_root_.add_le_add hle.1 hle.2))
       hle.1
   exact not_lt_of_ge hpair ((lt_iff _ _).mp hlt)
 

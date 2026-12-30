@@ -35,12 +35,12 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
 * `TauCeti.SecondOrderArithmetic.L2.pair_lt_pair_of_add_lt_add`:
   `i + j < i' + j' → (i, j) < (i', j')`.
 * `TauCeti.SecondOrderArithmetic.L2.pair_inj`: `(i, j) = (i', j') ↔ i = i' ∧ j = j'`.
-* `TauCeti.SecondOrderArithmetic.L2.exPairFormula`: bounded `Σ⁰₀` existential decoding of a pair
-  code `t = (a, b)`.
+* `TauCeti.SecondOrderArithmetic.L2.exPairFormula`: bounded existential decoding of a pair
+  code `t = (a, b)`, preserving `Σ⁰₀` (`L2.isSigma00_exPairFormula_iff`).
 * `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_rel` and
-  `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_pair_rel`: coded-set existence for binary
-  and ternary relations encoded via `L2.pair` in models of `basicAxioms`, `Σ⁰₀` induction, and
-  `Σ⁰₀` comprehension.
+  `TauCeti.SecondOrderArithmetic.L2.exists_codedSet_pair_pair_rel`: coded-set existence for
+  `Σ⁰₀`-definable binary and ternary relations encoded via `L2.pair` in models of `basicAxioms`,
+  `Σ⁰₀` induction, and `Σ⁰₀` comprehension.
 
 ## References
 
@@ -300,13 +300,12 @@ theorem exists_codedSet_pair_pair_rel {n s : ℕ} (φ : BareFormula L2 (n + 3) s
     refine exists_congr fun z₁ => exists_congr fun z₂ => and_congr_right fun _ => ?_
     have hreal : φ'.Realize M (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ρ w) z₃) z₁) z₂) σ ↔
         φ.Realize M (Fin.snoc (Fin.snoc (Fin.snoc ρ z₁) z₂) z₃) σ := by
-      rw [BareFormula.Realize, BareFormula.Realize,
-        SecondOrder.BoundedFormula.realize_substBoundN]
-      refine iff_of_eq (congrArg (fun xs =>
-        SecondOrder.BoundedFormula.Realize φ M Empty.elim xs Empty.elim σ) ?_)
-      funext i
-      refine Fin.lastCases ?_ (fun i => Fin.lastCases ?_ (fun i => Fin.lastCases ?_
-        (fun i => ?_) i) i) i <;> simp [Fin.snoc_castSucc, Fin.snoc_last]
+      refine (SecondOrder.BoundedFormula.realize_substBoundN_snoc_snoc _ _ _ φ).trans ?_
+      change SecondOrder.BoundedFormula.Realize φ M Empty.elim
+          (Fin.snoc (Fin.snoc (FirstOrder.Language.Term.realize _ ∘ Fin.snoc _ _) _) _)
+          Empty.elim σ ↔ _
+      rw [Fin.comp_snoc]
+      simp [BareFormula.Realize, Function.comp_def, Fin.snoc_castSucc, Fin.snoc_last]
     exact hreal.trans (hR z₁ z₂ z₃)
   obtain ⟨G, hG⟩ := exists_codedSet_pair_rel hB hI hCA ψ hψ ρ σ hRψ
   refine ⟨G, fun p => (hG p).trans ?_⟩

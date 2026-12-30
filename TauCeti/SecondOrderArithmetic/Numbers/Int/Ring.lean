@@ -136,13 +136,13 @@ theorem exists_eq_mkPair (x : CodedInt N) : ∃ m n : N, x = mkPair hB hI m n :=
   exact ⟨m, n, (mkPair_eq_of_eq_pair hB hI hx).symm⟩
 
 @[simp] theorem mkPair_zero_zero : mkPair hB hI L2.zero L2.zero = zero hB :=
-  mkPair_eq_of_eq_pair hB hI rfl
+  mkPair_eq_of_eq_pair hB hI (zero_val hB)
 
 @[simp] theorem mkPair_one_zero : mkPair hB hI L2.one L2.zero = one hB hI :=
-  mkPair_eq_of_eq_pair hB hI rfl
+  mkPair_eq_of_eq_pair hB hI (one_val hB hI)
 
 theorem ofNat_eq_mkPair (n : N) : ofNat hB hI n = mkPair hB hI n L2.zero :=
-  (mkPair_eq_of_eq_pair hB hI rfl).symm
+  (mkPair_eq_of_eq_pair hB hI (ofNat_val hB hI n)).symm
 
 private theorem mkPair_rep (x : CodedInt N) : mkPair hB hI (rep x).1 (rep x).2 = x :=
   mkPair_eq_of_eq_pair hB hI (rep_spec x)
@@ -312,7 +312,7 @@ theorem le_iff (x y : CodedInt N) :
   rw [le_iff hB hI, lt_mkPair_iff hB hI, mkPair_eq_iff hB hI, intLe_iff_intLt_or_intEq]
 
 /-- A formal difference `mkPair m n` is nonnegative iff `n ≤ m` in the model. -/
-theorem zero_le_mkPair_iff {m n : N} :
+@[simp] theorem zero_le_mkPair_iff {m n : N} :
     letI := commRing hB hI
     letI := linearOrder hB hI
     0 ≤ mkPair hB hI m n ↔ L2.le n m := by
@@ -369,15 +369,12 @@ theorem isStrictOrderedRing :
     { add_le_add_left := fun a b hab c => by
         rw [_root_.add_comm a c, _root_.add_comm b c]
         exact add_le_add_left_aux hB hI a b c hab }
-  have h01 : (0 : CodedInt N) ≤ 1 := by
+  have h01 : (0 : CodedInt N) < 1 := by
     rw [zero_eq hB hI, one_eq hB hI, ← mkPair_zero_zero hB hI, ← mkPair_one_zero hB hI,
-      le_iff hB hI, lt_mkPair_iff hB hI]
-    left; rw [intLt_def, add_zero hB, add_zero hB]; exact zero_lt_one hB hI
-  have : ZeroLEOneClass (CodedInt N) := ⟨h01⟩
-  have : Nontrivial (CodedInt N) :=
-    ⟨⟨one hB hI, zero hB, fun h => by
-      have hv : pair L2.one L2.zero = pair L2.zero L2.zero := congrArg CodedInt.val h
-      exact L2.one_ne_zero hB ((pair_inj hB hI).mp hv).1⟩⟩
+      lt_iff hB hI, lt_mkPair_iff hB hI, intLt_def, add_zero hB, add_zero hB]
+    exact zero_lt_one hB hI
+  have : ZeroLEOneClass (CodedInt N) := ⟨h01.le⟩
+  have : Nontrivial (CodedInt N) := nontrivial_of_lt _ _ h01
   exact IsStrictOrderedRing.of_mul_pos (mul_pos_aux hB hI)
 
 /-- `CodedInt N` is an integral domain. -/
@@ -391,6 +388,15 @@ theorem isDomain :
 
 /-! ### Graph correspondences -/
 
+/-- Eliminate an existential pair witness for a canonical coded integer in favor of `rep`. -/
+private theorem exists_val_eq_pair_iff (x : CodedInt N) (P : N → N → Prop) :
+    (∃ m n : N, x.val = pair m n ∧ P m n) ↔ P (rep x).1 (rep x).2 := by
+  constructor
+  · rintro ⟨m, n, hx, hP⟩
+    obtain ⟨rfl, rfl⟩ := (pair_inj hB hI).mp (hx.symm.trans (rep_spec x))
+    exact hP
+  · exact fun hP => ⟨(rep x).1, (rep x).2, rep_spec x, hP⟩
+
 /-- The semantic addition graph `L2.IntAddRel` on canonical codes corresponds to addition on
 `CodedInt N`. -/
 theorem intAddRel_iff {x y z : CodedInt N} :
@@ -398,17 +404,9 @@ theorem intAddRel_iff {x y z : CodedInt N} :
     IntAddRel x.val y.val z.val ↔ x + y = z := by
   let := commRing hB hI
   rw [intAddRel_def, add_eq hB hI]
-  constructor
-  · rintro ⟨-, -, -, a₁, b₁, a₂, b₂, a₃, b₃, h₁, h₂, h₃, heq⟩
-    rw [← mkPair_eq_of_eq_pair hB hI h₁, ← mkPair_eq_of_eq_pair hB hI h₂,
-      ← mkPair_eq_of_eq_pair hB hI h₃, add_mkPair, mkPair_eq_iff hB hI]
-    exact heq
-  · rintro rfl
-    refine ⟨x.isCodedInt, y.isCodedInt, (add hB hI x y).isCodedInt,
-      (rep x).1, (rep x).2, (rep y).1, (rep y).2,
-      (rep (add hB hI x y)).1, (rep (add hB hI x y)).2,
-      rep_spec x, rep_spec y, rep_spec _, ?_⟩
-    rw [← mkPair_eq_iff hB hI, ← add_mkPair, mkPair_rep, mkPair_rep, mkPair_rep]
+  simp only [x.isCodedInt, y.isCodedInt, z.isCodedInt, true_and, exists_and_left]
+  rw [exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI,
+    ← mkPair_eq_iff hB hI, ← add_mkPair, mkPair_rep, mkPair_rep, mkPair_rep]
 
 /-- The semantic negation graph `L2.IntNegRel` on canonical codes corresponds to negation on
 `CodedInt N`. -/
@@ -417,16 +415,9 @@ theorem intNegRel_iff {x y : CodedInt N} :
     IntNegRel x.val y.val ↔ -x = y := by
   let := commRing hB hI
   rw [intNegRel_def, neg_eq hB hI]
-  constructor
-  · rintro ⟨-, -, a₁, b₁, a₂, b₂, h₁, h₂, heq⟩
-    rw [← mkPair_eq_of_eq_pair hB hI h₁, ← mkPair_eq_of_eq_pair hB hI h₂,
-      neg_mkPair, mkPair_eq_iff hB hI]
-    exact heq
-  · rintro rfl
-    refine ⟨x.isCodedInt, (neg hB hI x).isCodedInt,
-      (rep x).1, (rep x).2, (rep (neg hB hI x)).1, (rep (neg hB hI x)).2,
-      rep_spec x, rep_spec _, ?_⟩
-    rw [← mkPair_eq_iff hB hI, ← neg_mkPair, mkPair_rep, mkPair_rep]
+  simp only [x.isCodedInt, y.isCodedInt, true_and, exists_and_left]
+  rw [exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI,
+    ← mkPair_eq_iff hB hI, ← neg_mkPair, mkPair_rep, mkPair_rep]
 
 /-- The semantic multiplication graph `L2.IntMulRel` on canonical codes corresponds to
 multiplication on `CodedInt N`. -/
@@ -435,24 +426,16 @@ theorem intMulRel_iff {x y z : CodedInt N} :
     IntMulRel x.val y.val z.val ↔ x * y = z := by
   let := commRing hB hI
   rw [intMulRel_def, mul_eq hB hI]
-  constructor
-  · rintro ⟨-, -, -, a₁, b₁, a₂, b₂, a₃, b₃, h₁, h₂, h₃, heq⟩
-    rw [← mkPair_eq_of_eq_pair hB hI h₁, ← mkPair_eq_of_eq_pair hB hI h₂,
-      ← mkPair_eq_of_eq_pair hB hI h₃, mul_mkPair, mkPair_eq_iff hB hI]
-    exact heq
-  · rintro rfl
-    refine ⟨x.isCodedInt, y.isCodedInt, (mul hB hI x y).isCodedInt,
-      (rep x).1, (rep x).2, (rep y).1, (rep y).2,
-      (rep (mul hB hI x y)).1, (rep (mul hB hI x y)).2,
-      rep_spec x, rep_spec y, rep_spec _, ?_⟩
-    rw [← mkPair_eq_iff hB hI, ← mul_mkPair, mkPair_rep, mkPair_rep, mkPair_rep]
+  simp only [x.isCodedInt, y.isCodedInt, z.isCodedInt, true_and, exists_and_left]
+  rw [exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI, exists_val_eq_pair_iff hB hI,
+    ← mkPair_eq_iff hB hI, ← mul_mkPair, mkPair_rep, mkPair_rep, mkPair_rep]
 
 /-- The semantic strict order relation `L2.IntLtRel` on canonical codes corresponds to `<` on
 `CodedInt N`. -/
 theorem intLtRel_iff {x y : CodedInt N} :
     letI := linearOrder hB hI
     IntLtRel x.val y.val ↔ x < y :=
-  Iff.rfl
+  ((lt_iff hB hI x y).trans (lt_def x y)).symm
 
 /-! ### Embedding `N ↪ CodedInt N`, discreteness, and Euclidean division -/
 
@@ -524,10 +507,13 @@ theorem ofNat_strictMono :
     letI := L2.linearOrder hB hI
     letI := linearOrder hB hI
     StrictMono (ofNat hB hI) := by
+  let := L2.commSemiring hB hI
+  let := L2.linearOrder hB hI
+  let : CompatibleArith N := compatibleArithOfStructure (N := N)
   intro x y hxy
   rw [ofNat_eq_mkPair hB hI, ofNat_eq_mkPair hB hI, lt_iff hB hI, lt_mkPair_iff hB hI, intLt_def,
     add_zero hB, add_zero hB]
-  exact hxy
+  exact (L2.lt_iff x y).mpr hxy
 
 /-- The canonical embedding `ofNat : N → CodedInt N` is injective. -/
 theorem ofNat_injective : Function.Injective (ofNat hB hI) := by
@@ -536,7 +522,7 @@ theorem ofNat_injective : Function.Injective (ofNat hB hI) := by
   exact (ofNat_strictMono hB hI).injective
 
 /-- Every element in the image of `ofNat` is nonnegative in `CodedInt N`. -/
-theorem ofNat_nonneg (n : N) :
+@[simp] theorem ofNat_nonneg (n : N) :
     letI := commRing hB hI
     letI := linearOrder hB hI
     0 ≤ ofNat hB hI n := by
@@ -627,29 +613,25 @@ private theorem exists_eq_ofNat_mul_add (a : CodedInt N) {d : N} (hd : d ≠ L2.
     obtain ⟨q₀, r₀, -, hr₀, hu⟩ := L2.exists_eq_mul_add hB hI hd u
     refine ⟨q₀, r₀, hr₀, ?_⟩
     rw [hu, L2.add_eq, L2.mul_eq, ofNat_add hB hI, ofNat_mul hB hI]
+  have hpos : ∀ {x : N}, x ≠ L2.zero → 0 < ofNat hB hI x := fun hx => by
+    rw [← ofNat_zero hB hI, ← L2.zero_eq]
+    exact ofNat_strictMono hB hI ((L2.lt_iff _ _).mp (zero_lt_of_ne_zero hB hI hx))
   by_cases ha : 0 ≤ a
   · obtain ⟨u, rfl⟩ := exists_ofNat_of_nonneg hB hI ha
     obtain ⟨q₀, r₀, hr₀, hu⟩ := hdiv u
-    exact ⟨(ofNat hB hI q₀, ofNat hB hI r₀), hu, ofNat_nonneg hB hI r₀, ofNat_strictMono hB hI hr₀⟩
+    exact ⟨(ofNat hB hI q₀, ofNat hB hI r₀), hu, ofNat_nonneg hB hI r₀,
+      ofNat_strictMono hB hI ((L2.lt_iff r₀ d).mp hr₀)⟩
   · obtain ⟨u, -, rfl⟩ := exists_neg_ofNat_of_lt_zero hB hI (lt_of_not_ge ha)
     obtain ⟨q₀, r₀, hr₀, hu'⟩ := hdiv u
     by_cases hr0 : r₀ = L2.zero
-    · refine ⟨(-ofNat hB hI q₀, 0), ?_, _root_.le_refl _,
-        ofNat_strictMono hB hI (zero_lt_of_ne_zero hB hI hd)⟩
+    · refine ⟨(-ofNat hB hI q₀, 0), ?_, _root_.le_refl _, hpos hd⟩
       subst hr0
       rw [L2.zero_eq, ofNat_zero hB hI, _root_.add_zero] at hu'
       rw [hu']; ring
-    · obtain ⟨k, -, hd_k⟩ := exists_eq_add_of_lt hB hI hr₀
-      have he_eq : d = L2.add r₀ (L2.add k L2.one) := by rw [hd_k, add_add_one hB]
-      have he_lt : L2.lt (L2.add k L2.one) d := by
-        have h := add_lt_add_right hB hI (zero_lt_of_ne_zero hB hI hr0) (L2.add k L2.one)
-        rw [L2.add_zero hB, L2.add_comm hB hI (L2.add k L2.one) r₀] at h
-        rwa [he_eq]
-      have hsum_d : ofNat hB hI d = ofNat hB hI r₀ + ofNat hB hI (L2.add k L2.one) := by
-        rw [he_eq, L2.add_eq, ofNat_add hB hI]
-      refine ⟨(-(ofNat hB hI q₀ + 1), ofNat hB hI (L2.add k L2.one)), ?_, ofNat_nonneg hB hI _,
-        ofNat_strictMono hB hI he_lt⟩
-      rw [hu', hsum_d]; ring
+    · refine ⟨(-(ofNat hB hI q₀ + 1), ofNat hB hI d - ofNat hB hI r₀), ?_,
+        sub_nonneg.mpr (_root_.le_of_lt (ofNat_strictMono hB hI ((L2.lt_iff _ _).mp hr₀))),
+        sub_lt_self _ (hpos hr0)⟩
+      rw [hu']; ring
 
 /-- Euclidean division in `CodedInt N` with nonnegative remainder strictly smaller than `|b|`
 [S, II.4.1]. -/
@@ -679,13 +661,10 @@ theorem existsUnique_eq_mul_add (a : CodedInt N) {b : CodedInt N} (hb : b ≠ ze
   obtain ⟨qr, hqr_eq, hqr_nn, hqr_lt⟩ := hex
   refine ⟨qr, ⟨hqr_eq, hqr_nn, hqr_lt⟩, fun qr' ⟨hqr'_eq, hqr'_nn, hqr'_lt⟩ => ?_⟩
   have hdiff : b * (qr'.1 - qr.1) = qr.2 - qr'.2 := by
-    calc
-      b * (qr'.1 - qr.1) = (b * qr'.1 + qr'.2 - (b * qr.1 + qr.2)) + (qr.2 - qr'.2) := by ring
-      _ = (a - a) + (qr.2 - qr'.2) := by rw [← hqr'_eq, ← hqr_eq]
-      _ = qr.2 - qr'.2 := by ring
+    rw [mul_sub, sub_eq_sub_iff_add_eq_add, _root_.add_comm qr.2, ← hqr'_eq, ← hqr_eq]
   have habs_diff : |b| * |qr'.1 - qr.1| < |b| * 1 := by
-    rw [_root_.mul_one, ← abs_mul, hdiff, abs_lt]
-    exact ⟨by linarith, by linarith⟩
+    rw [_root_.mul_one, ← abs_mul, hdiff]
+    exact abs_sub_lt_of_nonneg_of_lt hqr_nn hqr_lt hqr'_nn hqr'_lt
   have hq_lt : |qr'.1 - qr.1| < 1 := lt_of_mul_lt_mul_left habs_diff (_root_.le_of_lt habs_pos)
   have hq_zero : qr'.1 - qr.1 = 0 := by
     by_contra hne
