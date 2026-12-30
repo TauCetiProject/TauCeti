@@ -19,11 +19,12 @@ continuous real function against an integrable weight, provided the series conve
 unconditionally at every point of the interval.
 
 For a real power series `g(s) = ∑ₙ dₙ sⁿ` that converges absolutely at `b`,
-`TauCeti.intervalIntegrable_of_hasSum_mul_pow` and `TauCeti.hasSum_mul_integral_pow` show that `g`
-is integrable on `[0, b]` and may be integrated termwise there. The series only has to represent
-`g` on `Ι 0 b`, so `g` may be singular-looking or junk-valued at `0`: this is how a power series
-`∑ₙ dₙ sⁿ` with `d₀ ≠ 0` represents `s⁻¹ ∑ₙ dₙ sⁿ⁺¹` away from `0`, whose junk value `0` at
-`s = 0` differs from `d₀`.
+`Summable.intervalIntegrable_of_hasSum_mul_pow` and `Summable.hasSum_mul_integral_pow` show that
+`g` is integrable between `0` and `b` and may be integrated termwise there. The series only has to
+represent `g` on `Ι 0 b`. For `0 ≤ b` this excludes `0`, so `g` may be singular-looking or
+junk-valued there: this is how a power series `∑ₙ dₙ sⁿ` with `d₀ ≠ 0` represents
+`s⁻¹ ∑ₙ dₙ sⁿ⁺¹` away from `0`, whose junk value `0` at `s = 0` differs from `d₀`. For `b < 0` the
+excluded endpoint is `b`, and the series has to represent `g` at `0`.
 
 The first result is adapted from `hasSum_integral_sinPow` in
 `DLMF/Struve/AngerWeber/IntegralAndSeries.lean` of B. Braams' lean-DLMF (Apache-2.0).
@@ -63,15 +64,10 @@ theorem IntervalIntegrable.hasSum_integral_pow_mul {g : ℝ → ℂ} {a b : ℝ}
 
 open scoped Interval
 
-namespace TauCeti
-
-/-- A point of `[[0, b]]` has absolute value at most `|b|`. -/
-private theorem abs_le_abs_of_mem_uIcc_zero {s b : ℝ} (hs : s ∈ uIcc 0 b) : |s| ≤ |b| := by
-  simpa using abs_sub_left_of_mem_uIcc hs
-
 /-- A real power series `g(s) = ∑ₙ dₙ sⁿ` on `Ι 0 b` that converges absolutely at `b` defines an
-interval integrable function on `[0, b]`. The value of `g` at `0` is irrelevant. -/
-theorem intervalIntegrable_of_hasSum_mul_pow {d : ℕ → ℝ} {b : ℝ}
+interval integrable function between `0` and `b`. The value of `g` at the endpoint missing from
+`Ι 0 b` is irrelevant: this is `0` for `0 ≤ b`, and `b` for `b < 0`. -/
+theorem Summable.intervalIntegrable_of_hasSum_mul_pow {d : ℕ → ℝ} {b : ℝ}
     (hd : Summable fun n ↦ |d n| * |b| ^ n) {g : ℝ → ℝ}
     (hg : ∀ s ∈ Ι 0 b, HasSum (fun n ↦ d n * s ^ n) (g s)) :
     IntervalIntegrable g volume 0 b := by
@@ -80,14 +76,15 @@ theorem intervalIntegrable_of_hasSum_mul_pow {d : ℕ → ℝ} {b : ℝ}
       fun n s hs ↦ by
         rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs]
         gcongr |d n| * ?_ ^ n
-        exact abs_le_abs_of_mem_uIcc_zero hs
+        simpa using abs_sub_left_of_mem_uIcc hs
   exact hc.intervalIntegrable.congr fun s hs ↦ (hg s hs).tsum_eq
 
 /-- **Termwise integration of a real power series.** If `g(s) = ∑ₙ dₙ sⁿ` on `Ι 0 b` and the
-series converges absolutely at `b`, then `∫₀ᵇ g = ∑ₙ dₙ ∫₀ᵇ sⁿ`. The value of `g` at `0` is
-irrelevant. -/
-theorem hasSum_mul_integral_pow {d : ℕ → ℝ} {b : ℝ} (hd : Summable fun n ↦ |d n| * |b| ^ n)
-    {g : ℝ → ℝ} (hg : ∀ s ∈ Ι 0 b, HasSum (fun n ↦ d n * s ^ n) (g s)) :
+series converges absolutely at `b`, then `∫₀ᵇ g = ∑ₙ dₙ ∫₀ᵇ sⁿ`. The value of `g` at the
+endpoint missing from `Ι 0 b` is irrelevant: this is `0` for `0 ≤ b`, and `b` for `b < 0`. -/
+theorem Summable.hasSum_mul_integral_pow {d : ℕ → ℝ} {b : ℝ}
+    (hd : Summable fun n ↦ |d n| * |b| ^ n) {g : ℝ → ℝ}
+    (hg : ∀ s ∈ Ι 0 b, HasSum (fun n ↦ d n * s ^ n) (g s)) :
     HasSum (fun n ↦ d n * ∫ s in 0..b, s ^ n) (∫ s in 0..b, g s) := by
   simp_rw [← intervalIntegral.integral_const_mul]
   refine intervalIntegral.hasSum_integral_of_dominated_convergence (fun n _ ↦ |d n| * |b| ^ n)
@@ -96,6 +93,4 @@ theorem hasSum_mul_integral_pow {d : ℕ → ℝ} {b : ℝ} (hd : Summable fun n
     (.of_forall hg)
   rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_eq_abs]
   gcongr |d n| * ?_ ^ n
-  exact abs_le_abs_of_mem_uIcc_zero (uIoc_subset_uIcc hs)
-
-end TauCeti
+  simpa using abs_sub_left_of_mem_uIcc (uIoc_subset_uIcc hs)

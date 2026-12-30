@@ -34,9 +34,9 @@ of the iterated integral:
 cₙ([]) = [n = 0],   cₙ(0 u) = cₙ(u) / n,   cₙ(1 u) = (c₀(u) + ⋯ + cₙ₋₁(u)) / n.
 ```
 For the word of a positive index `k` the partial sums `c₀ + ⋯ + c_N` are the truncated multiple
-zeta sums `ζ_N(k)`, so `I_{0,b}(encode k)` is the one-variable multiple polylogarithm
-`∑_{n₁ > ⋯ > n_r > 0} b^{n₁} / (n₁^{k₁} ⋯ n_r^{k_r})`, and in depth one the classical
-polylogarithm `Li_n(b)`. Then:
+zeta sums `ζ_N(k)`. So for nonempty `k`, `I_{0,b}(encode k)` is the one-variable multiple
+polylogarithm `∑_{n₁ > ⋯ > n_r > 0} b^{n₁} / (n₁^{k₁} ⋯ n_r^{k_r})`, and in depth one the classical
+polylogarithm `Li_n(b)`; for the empty index it is the constant `1`. Then:
 
 * `a → 0⁺`: `I_{a,b}(w) → I_{0,b}(w)` for index words, by dominated convergence, the iterated
   integrals being antitone in `a`;
@@ -83,9 +83,9 @@ namespace MultipleZeta
 /-- The Taylor coefficients `cₙ(w)` of the iterated integral `b ↦ I_{0,b}(w)` of an index word `w`
 at `0`, defined by the recursion `cₙ([]) = [n = 0]`, `cₙ(0 u) = cₙ(u) / n` and
 `cₙ(1 u) = (c₀(u) + ⋯ + cₙ₋₁(u)) / n` mirroring `I_{0,b}(c u) = ∫₀ᵇ κ_c(t) I_{0,t}(u) dt`. For
-the word of a positive index `k`, `∑ₙ cₙ bⁿ` is the multiple polylogarithm
+the word of a nonempty positive index `k`, `∑ₙ cₙ bⁿ` is the multiple polylogarithm
 `∑_{n₁ > ⋯ > n_r > 0} b^{n₁} ∏ᵢ nᵢ^(-kᵢ)`, so that `cₙ` is the sum of the terms of `ζ(k)` with
-largest summation variable `n`. -/
+largest summation variable `n`. For the empty index `∑ₙ cₙ bⁿ` is the constant `1`. -/
 def polylogCoeff : List Bool → ℕ → ℝ
   | [], n => if n = 0 then 1 else 0
   | false :: u, n => polylogCoeff u n / n
@@ -167,8 +167,8 @@ theorem polylogCoeff_encode_succ {k : List ℕ} (hk : PositiveIndex k) (n : ℕ)
     sum_range_succ (n := n + 1)]
   ring
 
-/-- The `(n + 1)`-st coefficient of the word of `a :: l` collects the terms of `ζ(a :: l)` with
-largest summation variable `n + 1`: it is `(n + 1)^(-a) ζ_n(l)`. -/
+/-- For a positive index `a :: l`, the `(n + 1)`-st coefficient of its word collects the terms of
+`ζ(a :: l)` with largest summation variable `n + 1`: it is `(n + 1)^(-a) ζ_n(l)`. -/
 theorem polylogCoeff_encode_cons_succ {a : ℕ} {l : List ℕ} (hk : PositiveIndex (a :: l))
     (n : ℕ) :
     polylogCoeff (encode (a :: l)) (n + 1) = (((n + 1 : ℕ) : ℝ) ^ a)⁻¹ * truncatedSum n l := by
@@ -181,7 +181,7 @@ theorem hasSum_polylogCoeff_encode {k : List ℕ} (hk : Admissible k) :
   rw [hasSum_iff_tendsto_nat_of_nonneg (polylogCoeff_nonneg _), ← tendsto_add_atTop_iff_nat 1]
   simpa only [sum_range_succ_polylogCoeff_encode hk.positiveIndex] using tendsto_truncatedSum hk
 
-/-- The derivative coefficients `(n + 1) c_{n+1}(c u)` are bounded by `n + 1`, so their power
+/-- The derivative coefficients `(n + 1) c_{n+1}(w)` are bounded by `n + 1`, so their power
 series converges absolutely on the open unit disc. -/
 private theorem summable_abs_succ_mul_polylogCoeff_mul_pow (w : List Bool) {b : ℝ}
     (hb : |b| < 1) :
@@ -228,7 +228,7 @@ private theorem hasSum_kernel_mul {c : Bool} {u : List Bool} (hcu : c = true ∨
 
 /-- **The iterated integral from `0` as a power series.** For an index word `w` (empty or ending
 in `1`) and `0 ≤ b < 1`, the iterated integral `I_{0,b}(w)` is `∑ₙ cₙ(w) bⁿ`. For the word of a
-positive index this is the one-variable multiple polylogarithm. -/
+nonempty positive index this is the one-variable multiple polylogarithm. -/
 theorem hasSum_polylogCoeff_mul_pow {w : List Bool} (hw : IsIndexWord w) {b : ℝ} (hb₀ : 0 ≤ b)
     (hb₁ : b < 1) :
     HasSum (fun n ↦ polylogCoeff w n * b ^ n) (iteratedIntegral kernel 0 b w) := by
@@ -239,8 +239,8 @@ theorem hasSum_polylogCoeff_mul_pow {w : List Bool} (hw : IsIndexWord w) {b : �
     split_ifs with h <;> simp [h]
   | cons c u ih =>
     obtain ⟨hu, hcu⟩ := hw.of_cons
-    have h := hasSum_mul_integral_pow
-      (summable_abs_succ_mul_polylogCoeff_mul_pow (c :: u) (by rwa [abs_of_nonneg hb₀]))
+    have h := (summable_abs_succ_mul_polylogCoeff_mul_pow (c :: u)
+      (by rwa [abs_of_nonneg hb₀])).hasSum_mul_integral_pow
       (g := fun s ↦ kernel c s * iteratedIntegral kernel 0 s u) fun s hs ↦ by
         rw [uIoc_of_le hb₀] at hs
         exact hasSum_kernel_mul hcu hs.1 (hs.2.trans_lt hb₁) (ih hu hs.1.le (hs.2.trans_lt hb₁))
@@ -263,14 +263,15 @@ theorem intervalIntegrable_kernel_mul_iteratedIntegral (c : Bool) (u : List Bool
       (ordConnected_Ioo.uIcc_subset ha hb))
 
 /-- For an index word `c :: u` and `0 ≤ b < 1`, the integrand `κ_c(s) I_{0,s}(u)` of
-`I_{0,b}(c :: u)` is integrable on `[0, b]`: it is the derivative series of `I_{0,s}(c :: u)`. -/
+`I_{0,b}(c :: u)` is integrable on `[0, b]`: on `(0, b]` it agrees with the derivative series of
+`I_{0,s}(c :: u)`, which suffices for integrability. -/
 theorem intervalIntegrable_kernel_mul_iteratedIntegral_zero {c : Bool} {u : List Bool}
     (hw : IsIndexWord (c :: u)) {b : ℝ} (hb₀ : 0 ≤ b) (hb₁ : b < 1) :
     IntervalIntegrable (fun s ↦ kernel c s * iteratedIntegral kernel 0 s u) MeasureTheory.volume
       0 b := by
   obtain ⟨hu, hcu⟩ := hw.of_cons
-  refine intervalIntegrable_of_hasSum_mul_pow
-    (summable_abs_succ_mul_polylogCoeff_mul_pow (c :: u) (by rwa [abs_of_nonneg hb₀])) ?_
+  refine (summable_abs_succ_mul_polylogCoeff_mul_pow (c :: u)
+    (by rwa [abs_of_nonneg hb₀])).intervalIntegrable_of_hasSum_mul_pow ?_
   intro s hs
   rw [uIoc_of_le hb₀] at hs
   exact hasSum_kernel_mul hcu hs.1 (hs.2.trans_lt hb₁)
