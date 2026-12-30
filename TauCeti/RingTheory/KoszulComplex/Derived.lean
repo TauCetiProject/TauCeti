@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.Embedding.Extend
 import TauCeti.Algebra.Homology.Embedding.Cofiber
 import TauCeti.Algebra.Homology.ModuleCat.Extend
+import TauCeti.Algebra.Homology.Single.Basic
 import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.LinearAlgebra.Pi
 import Mathlib.LinearAlgebra.ExteriorPower.Basis
@@ -89,20 +90,11 @@ theorem isPerfect (f : Fin r → A) : DerivedDeRham.IsPerfect A (koszulDerived f
 def isoSingle (f : Fin 0 → A) :
     koszulDerived f ≅ (singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A) := by
   letI : CochainComplex.IsStrictlyGE P(f) 0 := by simpa using isStrictlyGE f
-  -- `P(f)` is concentrated in degree `0`; this is the explicit isomorphism behind
-  -- `CochainComplex.exists_iso_single`, kept as data so that it can be unfolded.
   let a : P(f) ≅ (single _ (.up ℤ) 0).obj (P(f).X 0) :=
-    { hom := mkHomToSingle (𝟙 _) fun i (hi : i + 1 = 0) ↦
-        (CochainComplex.isZero_of_isStrictlyGE P(f) 0 i (by lia)).eq_of_src _ _
-      inv := mkHomFromSingle (𝟙 _) fun i (hi : 0 + 1 = i) ↦
-        (CochainComplex.isZero_of_isStrictlyLE P(f) 0 i (by lia)).eq_of_tgt _ _
-      hom_inv_id := by
-        ext i : 1
-        obtain hi | rfl | hi := lt_trichotomy i 0
-        · exact (CochainComplex.isZero_of_isStrictlyGE P(f) 0 i (by lia)).eq_of_src _ _
-        · simp
-        · exact (CochainComplex.isZero_of_isStrictlyLE P(f) 0 i (by lia)).eq_of_tgt _ _
-      inv_hom_id := by ext; simp }
+    HomologicalComplex.isoSingle _ 0 (fun i hi ↦ by
+      rcases lt_or_gt_of_ne hi with hi | hi
+      · exact CochainComplex.isZero_of_isStrictlyGE P(f) 0 i hi
+      · exact CochainComplex.isZero_of_isStrictlyLE P(f) 0 i hi) (P(f).shape _ _ (by simp))
   let K := koszulComplex (Fintype.linearCombination A f)
   let b : P(f).X 0 ≅ ModuleCat.of A A :=
     K.extendXIso e (i := 0) rfl ≪≫

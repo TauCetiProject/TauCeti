@@ -417,10 +417,8 @@ private theorem isIso_fixedPointMap_zero (a : ι)
     fun h ↦ hx ⟨h, rfl⟩
   have hf : Function.Bijective f :=
     ⟨fun g h hgh ↦ congrArg Subtype.val hgh, fun g ↦ ⟨g, rfl⟩⟩
-  have hi : IsIso (mapTriv k f b) := (MulEquiv.ofBijective f hf).isIso_groupHomology_map k b
-  have : Epi (fixedPointMap k _ x hx b) := (epi_fixedPointMap_iff _ _ hx b).2 hi.epi_of_iso
-  have : Mono (fixedPointMap k _ x hx b) := (mono_fixedPointMap_iff _ _ hx b).2 hi.mono_of_iso
-  exact isIso_of_mono_of_epi _
+  exact (isIso_fixedPointMap_iff _ _ hx b).2
+    ((MulEquiv.ofBijective f hf).isIso_groupHomology_map k b)
 
 /-- **The augmentation.** For a transitive action on the frames with one column, the differential
 `H_b(G^(P,Q), k[F_1]) → H_b(G^(P,Q), k[F_0])` is identified with the map induced by the inclusion

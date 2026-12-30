@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.Normed.Operator.Bilinear.Flip
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -363,8 +364,8 @@ theorem eLpNorm_le_eLpNorm_sum_add_eLpNorm_sub_flip_of_tendsto {α : Type*} {l :
       ((Finset.sum_le_sum fun k _ ↦ T.le_opNorm₂ (b k) (b k)).trans_eq ?_)
     simp [b.norm_eq_one]
   have hLc_le (T : E →L[ℝ] E →L[ℝ] V) : ‖Lc T‖ ≤ 2 * ‖T‖ := by
-    rw [hLc, two_mul]
-    exact (norm_sub_le (E := E →L[ℝ] E →L[ℝ] V) _ _).trans_eq (by rw [opNorm_flip])
+    rw [hLc]
+    exact T.norm_sub_flip_le
   have key (n : α) : eLpNorm U p μ ≤ C * (A + B) + K * eLpNorm (W n - U) p μ := by
     set D := eLpNorm (W n - U) p μ
     have hA : eLpNorm (fun x ↦ ∑ k, W n x (b k) (b k)) p μ ≤ A + Fintype.card ι * D := by

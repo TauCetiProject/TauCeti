@@ -477,6 +477,28 @@ theorem iSup_vmoModulus (f : X → F) (μ : Measure X) : ⨆ r, vmoModulus f μ 
   le_antisymm (iSup_le (vmoModulus_le_bmoSeminorm f μ)) <| bmoSeminorm_le fun c r =>
     le_iSup_of_le r (setLAverage_enorm_sub_setAverage_le_vmoModulus f μ c le_rfl)
 
+/-- An a.e. strongly measurable function whose VMO modulus is finite at one radius `r > 0` is
+locally integrable. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.locallyIntegrable_of_vmoModulus_ne_top
+    [IsLocallyFiniteMeasure μ] (hf : AEStronglyMeasurable f μ) (hr : 0 < r)
+    (h : vmoModulus f μ r ≠ ∞) : LocallyIntegrable f μ := by
+  intro x
+  obtain ⟨U, hU, hμU⟩ := μ.finiteAt_nhds x
+  obtain ⟨s, hs, hsU⟩ := Metric.mem_nhds_iff.1 hU
+  have hball : ball x (min s r) ⊆ U := (ball_subset_ball (min_le_left _ _)).trans hsU
+  have : IsFiniteMeasure (μ.restrict (ball x (min s r))) :=
+    isFiniteMeasure_restrict.2 ((measure_mono hball).trans_lt hμU).ne
+  have hosc := (setLAverage_enorm_sub_setAverage_le_vmoModulus f μ x (min_le_right s r)).trans_lt
+    h.lt_top
+  have hint : Integrable (fun y => f y - ⨍ z in ball x (min s r), f z ∂μ)
+      (μ.restrict (ball x (min s r))) := by
+    refine ⟨hf.restrict.sub aestronglyMeasurable_const, ?_⟩
+    rw [hasFiniteIntegral_iff_eNorm, ← measure_mul_laverage]
+    exact ENNReal.mul_lt_top (measure_lt_top _ _) hosc
+  exact ⟨ball x (min s r), ball_mem_nhds x (lt_min hs hr),
+    (hint.add (integrable_const (⨍ z in ball x (min s r), f z ∂μ))).congr
+      (ae_of_all _ fun y => sub_add_cancel _ _)⟩
+
 theorem vmoModulus_congr_ae (h : f =ᵐ[μ] g) (r : ℝ) : vmoModulus f μ r = vmoModulus g μ r := by
   simp only [vmoModulus, setLAverage_enorm_sub_setAverage_congr_ae h]
 

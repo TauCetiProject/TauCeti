@@ -229,12 +229,10 @@ theorem mem_squareZeroTorusImages_or_of_embeddedCurveWeight_ne_zero {m : ℕ} (h
     S ∈ squareZeroTorusImages J BJ ∨ m = 1 ∧
       2 * ({i | y i ∈ S}.ncard : ℤ) = BJ (embeddedCurveClass J S) (embeddedCurveClass J S) -
         BJ (J.canonicalClass G' hE) (embeddedCurveClass J S) := by
-  refine or_iff_not_imp_left.2 fun hS ↦ ?_
-  obtain rfl : m = 1 := by
-    by_contra hm1
-    exact h (embeddedCurveWeight_of_notMem_of_two_le hS (by omega))
-  refine ⟨rfl, two_mul_ncard_eq_of_pointIncidenceSign_ne_zero G' fun h0 ↦ h ?_⟩
-  rw [embeddedCurveWeight_one_of_notMem hS, h0, SignType.coe_zero]
+  refine (mem_squareZeroTorusImages_or_eq_one_and_ne_zero_of_embeddedCurveWeight_ne_zero
+    hm h).imp_right fun ⟨hm1, hS⟩ ↦
+      ⟨hm1, two_mul_ncard_eq_of_pointIncidenceSign_ne_zero G' fun h0 ↦ hS ?_⟩
+  rw [h0, SignType.coe_zero]
 
 /-- **An exceptional sphere through one of the points has sign `0`.** -/
 theorem pointIncidenceSign_eq_zero_of_mem_exceptionalImages (hS : S ∈ exceptionalImages J BJ)

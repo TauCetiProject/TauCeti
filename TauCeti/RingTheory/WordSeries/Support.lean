@@ -34,6 +34,8 @@ Mathlib's `Language ι`; they are identified by `FreeMonoid.toList` and `FreeMon
   of its characteristic series.
 * `TauCeti.WordSeries.ofLanguage_support_eq_self_iff`: a series is the characteristic series of its
   support if and only if its coefficients are `0` or `1`.
+* `TauCeti.WordSeries.ofLanguage_mul`: the characteristic series of a concatenation of languages is
+  the product of the characteristic series, if the factorizations of its words are unique.
 
 ## References
 
@@ -43,7 +45,8 @@ Mathlib's `Language ι`; they are identified by `FreeMonoid.toList` and `FreeMon
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, by Colin Defant (Apache-2.0):
   `NCPowerSeries.support` and `NCPowerSeries.ofLanguage` in
-  `EnumerativeCombinatorics/Definitions.lean`, and `NCPowerSeries.coeff_ofLanguage` in
+  `EnumerativeCombinatorics/Definitions.lean`, and `NCPowerSeries.coeff_ofLanguage` and
+  `NCPowerSeries.ofLanguage_mul_ofLanguage` in
   `EnumerativeCombinatorics/NoncommutativeSeries/FreeGroupIdentitySeries.lean`.
 -/
 
@@ -235,6 +238,27 @@ end OfLanguage
 @[simp] theorem ofLanguage_one [Semiring R] : ofLanguage R (1 : Language ι) = 1 := by
   rw [← Language.singleton_nil, ofLanguage_singleton, FreeMonoid.ofList_nil, monomial_one_eq_C,
     map_one]
+
+/-- If each word of `L * M` is the concatenation of a word of `L` and a word of `M` in only one way,
+the characteristic series of `L * M` is the product of those of `L` and `M`. -/
+theorem ofLanguage_mul [Semiring R] {L M : Language ι}
+    (h : ∀ u ∈ L, ∀ u' ∈ L, ∀ v ∈ M, ∀ v' ∈ M, u ++ v = u' ++ v' → u = u') :
+    ofLanguage R (L * M) = ofLanguage R L * ofLanguage R M := by
+  classical
+  ext w
+  simp only [coeff_mul, coeff_ofLanguage, ite_zero_mul_ite_zero, one_mul]
+  split_ifs with hw
+  · obtain ⟨u, hu, v, hv, huv⟩ := Language.mem_mul.mp hw
+    rw [Finset.sum_eq_single_of_mem (.ofList u, .ofList v)
+      (Finset.mem_mulAntidiagonal.mpr (FreeMonoid.ext huv)), ite_eq_left ⟨hu, hv⟩]
+    refine fun p hp hne => ite_eq_right fun ⟨hu', hv'⟩ => hne ?_
+    have hp : p.1.toList ++ p.2.toList = u ++ v := by
+      rw [huv, ← Finset.mem_mulAntidiagonal.mp hp, FreeMonoid.toList_mul]
+    obtain rfl := h _ hu' _ hu _ hv' _ hv hp
+    exact Prod.ext rfl (FreeMonoid.ext (List.append_cancel_left hp))
+  · refine (Finset.sum_eq_zero fun p hp => ite_eq_right fun ⟨hu, hv⟩ => hw ?_).symm
+    rw [← Finset.mem_mulAntidiagonal.mp hp, FreeMonoid.toList_mul]
+    exact Language.append_mem_mul hu hv
 
 /-- A ring homomorphism between the coefficients sends the characteristic series of a language to
 its characteristic series. -/

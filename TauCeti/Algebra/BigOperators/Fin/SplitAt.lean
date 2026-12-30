@@ -6,15 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Order.Interval.Finset.Fin
 
 /-!
-# Splitting a product over `Fin k` at an index
+# Splitting products over `Fin`
 
 For `i ≤ k`, a product over `Fin k` is the product over its first `i` indices times the product
 over its last `k - i` indices (`Fin.prod_univ_eq_prod_mul_prod_of_le`). Mathlib's
 `Fin.prod_univ_add` states this for a product over `Fin (a + b)`; the version here keeps the
 index type `Fin k` and indexes the two pieces by `⟨a, _⟩` and `⟨i + b, _⟩`, the form in which
 the pieces arise when a tuple on `Fin k` is cut after its first `i` entries.
+
+`Fin.prod_Ioi_castSucc` splits off the last index of a strict upper interval in `Fin (n + 1)`.
+The additive counterpart is `Fin.sum_Ioi_castSucc`.
 -/
 
 public section
@@ -31,5 +35,12 @@ theorem prod_univ_eq_prod_mul_prod_of_le {M : Type*} [CommMonoid M] {k i : ℕ} 
   rw [← prod_congr' f (Nat.add_sub_cancel' hi), prod_univ_add]
   exact congrArg₂ (· * ·) (Finset.prod_congr rfl fun a _ => congrArg f (Fin.ext (by simp)))
     (Finset.prod_congr rfl fun b _ => congrArg f (Fin.ext (by simp)))
+
+/-- A product over the indices of `Fin (n + 1)` above `j.castSucc` splits off its last index. -/
+@[to_additive /-- A sum over the indices of `Fin (n + 1)` above `j.castSucc` splits off the last
+index. -/]
+theorem prod_Ioi_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) (j : Fin n) :
+    ∏ l ∈ Finset.Ioi j.castSucc, f l = f (last n) * ∏ l ∈ Finset.Ioi j, f l.castSucc := by
+  simp [← Finset.filter_lt_eq_Ioi, Finset.prod_filter, prod_univ_castSucc, mul_comm]
 
 end Fin

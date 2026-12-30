@@ -205,6 +205,14 @@ theorem simplex_empty : simplex (∅ : Finset ι) = ⊥ := by
     exact hσ.1.ne_empty (Finset.subset_empty.mp hσ.2)
   · exact False.elim
 
+/-- A simplex is void exactly when its spanning set is empty. -/
+@[simp]
+theorem simplex_eq_bot_iff : simplex V = ⊥ ↔ V = ∅ := by
+  refine ⟨fun h => Finset.not_nonempty_iff_eq_empty.mp fun hV => ?_, ?_⟩
+  · exact notMem_bot (h.le (self_mem_simplex.mpr hV))
+  · rintro rfl
+    exact simplex_empty
+
 /-- The boundary of the empty simplex has no faces. -/
 @[simp]
 theorem simplexBoundary_empty : simplexBoundary (∅ : Finset ι) = ⊥ := by
@@ -222,6 +230,19 @@ theorem simplexBoundary_singleton (v : ι) : simplexBoundary {v} = ⊥ := by
   · intro hσ
     exact hσ.1.ne_empty (Finset.ssubset_singleton_iff.mp hσ.2)
   · exact False.elim
+
+/-- The boundary of a simplex is void exactly when the simplex has at most one vertex. -/
+@[simp]
+theorem simplexBoundary_eq_bot_iff : simplexBoundary V = ⊥ ↔ V.card ≤ 1 := by
+  refine ⟨fun h => ?_, fun h => eq_bot_iff.mpr fun σ hσ => ?_⟩
+  · by_contra! hlt
+    obtain ⟨v, hv, w, hw, hvw⟩ := Finset.one_lt_card.mp hlt
+    refine notMem_bot (h.le (singleton_mem_simplexBoundary.mpr ⟨hv, fun hV => hvw ?_⟩))
+    exact (Finset.mem_singleton.mp (hV ▸ hw)).symm
+  · obtain ⟨hne, hsub⟩ := mem_simplexBoundary.mp hσ
+    have hpos := hne.card_pos
+    have hlt := Finset.card_lt_card hsub
+    omega
 
 /-- The simplex on all vertices is the top pre-abstract simplicial complex. -/
 @[simp]

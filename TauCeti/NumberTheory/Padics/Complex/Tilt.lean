@@ -40,6 +40,9 @@ two closed unit balls; the proof transports it along this equivariant isomorphis
 ## Main results
 
 * `PadicComplex.mu_sq_dvd_smul_mu_sub`: `μ²` divides `g(μ) - χ(g) μ` in `A_inf`.
+* `fontaineTheta_cyclotomicCharacter_mul_integralCoefficientMap_cyclotomicCharacter_inv_eq_one`
+  (in the namespace `TauCeti.PadicComplexInt`): `χ(g)` and `χ(g⁻¹)` are inverse to each other in
+  `𝓞_ℂ_[p]`.
 
 ## Provenance
 
@@ -112,3 +115,19 @@ theorem mu_sq_dvd_smul_mu_sub (ε : PreTilt 𝓞_ℂ_[p] p)
 end NormValuation
 
 end PadicComplex
+
+namespace TauCeti.PadicComplexInt
+
+/-- The images of `χ(g)` and `χ(g⁻¹)` in `𝓞_ℂ_[p]`, the first through `θ`, are inverse to each
+other, for `χ` the cyclotomic character. -/
+theorem fontaineTheta_cyclotomicCharacter_mul_integralCoefficientMap_cyclotomicCharacter_inv_eq_one
+    {p : ℕ} [Fact p.Prime] (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
+    WittVector.fontaineTheta 𝓞_ℂ_[p] p (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p)
+        (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv)) *
+      PadicComplex.integralCoefficientMap p
+        (cyclotomicCharacter (PadicAlgCl p) p (g⁻¹).toRingEquiv) = 1 := by
+  have h : g.toRingEquiv * (g⁻¹).toRingEquiv = 1 := RingEquiv.ext g.apply_symm_apply
+  rw [_root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap, ← map_mul,
+    ← Units.val_mul, ← map_mul, h, map_one, Units.val_one, map_one]
+
+end TauCeti.PadicComplexInt

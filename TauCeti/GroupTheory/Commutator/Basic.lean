@@ -74,7 +74,9 @@ comparison to generators on both sides.
 * `QuotientGroup.commute_mk_iff`: two classes in `G ⧸ N` commute exactly when the commutator of
   representatives lies in `N`.
 * `MonoidHom.commutatorElement_mem_ker_iff`: the images of two elements under a homomorphism
-  into a monoid commute exactly when their commutator lies in the kernel.
+  into a monoid commute exactly when their commutator lies in the kernel; in particular a
+  homomorphism into a commutative monoid is trivial at commutators
+  (`MonoidHom.map_commutatorElement_eq_one`).
 * `MonoidHom.commutator_top_ker_comp_le_ker`: if `p` has central kernel, then `φ` kills the
   commutators of arbitrary elements with the kernel of `p ∘ φ`.
 * `MonoidHom.commutatorElement_eq_of_ker_le_center`,
@@ -92,6 +94,8 @@ comparison to generators on both sides.
   factors, which do not change the commutator.
 * `TauCeti.commutatorElement_mul_left_of_commute`: `⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆` when `a`
   commutes with `⁅b, c⁆`.
+* `Commute.commutatorElement_commutatorElement_eq`: `⁅⁅f, a⁆, g⁆ = ⁅f, g⁆` when `a * f⁻¹ * a⁻¹`
+  commutes with `g`.
 * `TauCeti.commutatorElement_mul_left_eq_mul_of_mem_zpowers`: `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`
   when `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`.
 * `TauCeti.isConj_commutatorElement_inv_inv`: `⁅a⁻¹, b⁻¹⁆` is conjugate to `⁅a, b⁆`, by `a * b`.
@@ -153,6 +157,13 @@ theorem commutatorElement_mul_mul_eq_mul_of_commute {a b c d : G}
 theorem commutatorElement_mul_left_of_commute {a b c : G} (h : Commute a ⁅b, c⁆) :
     ⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆ := by
   rw [commutatorElement_mul_left_eq_conj_mul, h.eq, mul_inv_cancel_right]
+
+/-- If the conjugate `a * f⁻¹ * a⁻¹` commutes with `g`, then `⁅⁅f, a⁆, g⁆ = ⁅f, g⁆`. -/
+theorem _root_.Commute.commutatorElement_commutatorElement_eq {f g a : G}
+    (h : Commute (a * f⁻¹ * a⁻¹) g) : ⁅⁅f, a⁆, g⁆ = ⁅f, g⁆ := by
+  rw [show ⁅f, a⁆ = f * (a * f⁻¹ * a⁻¹) by rw [commutatorElement_def]; group,
+    commutatorElement_def, commutatorElement_def, mul_assoc f, h.eq]
+  group
 
 /-- If `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`, then
 `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`. So `a ↦ ⁅a, h⁆` is multiplicative on the elements that commute
@@ -490,6 +501,14 @@ theorem _root_.MonoidHom.commutatorElement_mem_ker_iff {M : Type*} [Monoid M] (f
     commutatorElement_eq_one_iff_commute, ← Commute.units_val_iff, MonoidHom.coe_toHomUnits,
     MonoidHom.coe_toHomUnits]
 
+-- `high`, as for a target group Mathlib's simp lemma `map_commutatorElement` applies as well, and
+-- leaves `⁅f a, f b⁆`, which `simp` does not reduce to `1`
+/-- A homomorphism into a commutative monoid is trivial at commutators. -/
+@[simp high]
+theorem _root_.MonoidHom.map_commutatorElement_eq_one {M : Type*} [CommMonoid M] (f : G →* M)
+    (a b : G) : f ⁅a, b⁆ = 1 :=
+  MonoidHom.mem_ker.mp (f.commutatorElement_mem_ker_iff.mpr (Commute.all _ _))
+
 /-- **A subdirect product with a commutative factor contains the commutators.** If a subgroup
 `I` of `G × A`, with `A` commutative, projects onto `G`, then `(c, 1) ∈ I` for every `c` in the
 commutator subgroup of `G`: lifting `g₁` and `g₂` to `I`, the commutator of the lifts is
@@ -644,7 +663,7 @@ theorem isMulCommutative_of_forall_exists_monoidHom_apply_ne_one {A : Type*} [Co
   refine IsMulCommutative.of_comm fun a b ↦ commutatorElement_eq_one_iff_mul_comm.mp ?_
   by_contra hne
   obtain ⟨φ, hφ⟩ := h _ hne
-  exact hφ (φ.commutatorElement_mem_ker_iff.mpr (Commute.all _ _))
+  exact hφ (φ.map_commutatorElement_eq_one a b)
 
 /-- A product of `n` commutators lies in the commutator subgroup. -/
 theorem commutatorSet_pow_subset_commutator (n : ℕ) : commutatorSet G ^ n ⊆ commutator G :=

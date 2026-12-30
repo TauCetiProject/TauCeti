@@ -43,6 +43,9 @@ against it (`MeasureTheory.integrable_singularPart_of_withDensity_eNorm`) with i
 This is the form of the support condition of importance sampling: a proposal `ν` may miss part of
 the target `μ`, as long as the integrand vanishes there.
 
+The file also records that the singular part of an s-finite measure is s-finite
+(`MeasureTheory.Measure.singularPart.instSFinite`).
+
 ## Provenance
 
 `MeasureTheory.Measure.singularPart_eq_restrict_setOf_rnDeriv_eq_zero` is adapted from Statlib
@@ -63,6 +66,10 @@ namespace MeasureTheory
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {g : α → ℝ≥0∞}
 
 namespace Measure
+
+/-- The singular part of an s-finite measure is s-finite. -/
+instance singularPart.instSFinite [SFinite μ] : SFinite (μ.singularPart ν) :=
+  sfinite_of_absolutelyContinuous (singularPart_le μ ν).absolutelyContinuous
 
 /-- If `μ` and `ν` are dominated by `ξ`, the singular part of `μ` with respect to `ν` is the
 restriction of `μ` to the set where the density of `ν` with respect to `ξ` vanishes. -/

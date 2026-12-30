@@ -75,7 +75,7 @@ the polynomials gives the same identity for the determinants `det (1 - X φ)`
 (`ChainComplex.prod_reverse_charpoly_f_mul_prod_reverse_charpoly_homologyMap`): the alternating
 product of the `det (1 - X φᵢ)` over the chain groups, the form in which a chain map enters the
 torsion of a mapping torus, agrees with the product over the homology. Together with the
-trace–determinant formula on the homology (`LinearMap.subst_exp_mul_prod_even_eq_prod_odd`),
+trace–determinant formula on the homology (`Finset.subst_exp_mul_prod_even_eq_prod_odd`),
 this computes the homological zeta function `exp (∑ⱼ L j Xʲ / j)` of the action of `φ` on homology
 from the chain map alone (`ChainComplex.subst_exp_mul_prod_even_eq_prod_odd`).
 
@@ -359,7 +359,8 @@ theorem subst_exp_mul_prod_even_eq_prod_odd [Algebra ℚ k] {n : ℕ} (hn : K.d 
   -- the trace–determinant formula on the homology
   have hH : E * ∏ i ∈ Finset.range (n + 1) with Even i,
       ((homologyMap φ i).hom.charpoly.reverse : k⟦X⟧) = B' :=
-    LinearMap.subst_exp_mul_prod_even_eq_prod_odd _ fun i ↦ (homologyMap φ i).hom
+    (Finset.range (n + 1)).subst_exp_mul_prod_even_eq_prod_odd _root_.id fun i ↦
+      (homologyMap φ i).hom
   -- the determinant form of the Hopf trace formula, read in `k⟦X⟧`
   have hC := congrArg (Polynomial.coeToPowerSeries.ringHom (R := k))
     (prod_reverse_charpoly_f_mul_prod_reverse_charpoly_homologyMap φ hn)

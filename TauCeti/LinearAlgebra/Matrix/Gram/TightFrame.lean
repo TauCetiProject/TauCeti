@@ -18,7 +18,9 @@ quadratic form of `Bᵀ * B`. Over a linearly ordered commutative ring each of t
 squared length at most `c²` in that form; the proof uses that `B * (D * Bᵀ)` satisfies
 `Pᵀ * P = c • P` (for real matrices and `c ≠ 0`, `c⁻¹ • P` is the orthogonal projection onto the
 column space of `B`). Over `ℤ` this gives an integral tight frame for the complex Hermitian form
-of `Bᵀ * B`, indexed by the rows of `B` even when they are redundant.
+of `Bᵀ * B`, indexed by the rows of `B` even when they are redundant. Finally, any `c`-tight
+frame for a matrix `G` transports along a matrix `C` with right inverse `D` whenever
+`⟨C (k T), ξ⟩_G = ⟨k T, D ξ⟩_G` (`Matrix.sum_star_dotProduct_mulVec_smul_mulVec_of_pairing`).
 
 ## References
 
@@ -82,6 +84,25 @@ theorem col_dotProduct_mulVec_col_le_sq [CommRing R] [LinearOrder R] [IsStrictOr
     hdiag ▸ Finset.single_le_sum (fun j _ ↦ mul_self_nonneg (P j i)) (Finset.mem_univ i)
   rw [hlen, hdiag]
   nlinarith [sq_nonneg (c - P i i)]
+
+/-- **Transport of a Gram tight frame by a matrix.** Let `k` be a `c`-tight frame for the Hermitian
+form of `G`, and let `C`, `D` be matrices with `C * D = 1` whose Gram pairing satisfies
+`⟨C (k T), ξ⟩_G = ⟨k T, D ξ⟩_G`. Then `fun T ↦ C *ᵥ k T` is again a `c`-tight frame for `G`. -/
+theorem sum_star_dotProduct_mulVec_smul_mulVec_of_pairing [CommSemiring R] [Star R]
+    {G C D : Matrix n n R} {k : m → n → R} {c : R} (hCD : C * D = 1)
+    (hpair : ∀ (T : m) (ξ : n → R),
+      star (C *ᵥ k T) ⬝ᵥ (G *ᵥ ξ) = star (k T) ⬝ᵥ (G *ᵥ (D *ᵥ ξ)))
+    (hframe : ∀ ξ : n → R, ∑ T, (star (k T) ⬝ᵥ (G *ᵥ ξ)) • k T = c • ξ) (ξ : n → R) :
+    ∑ T, (star (C *ᵥ k T) ⬝ᵥ (G *ᵥ ξ)) • (C *ᵥ k T) = c • ξ := by
+  calc
+    ∑ T, (star (C *ᵥ k T) ⬝ᵥ (G *ᵥ ξ)) • (C *ᵥ k T)
+      = C *ᵥ ∑ T, (star (k T) ⬝ᵥ (G *ᵥ (D *ᵥ ξ))) • k T := by
+        rw [Matrix.mulVec_sum]
+        refine Finset.sum_congr rfl fun T _ ↦ ?_
+        rw [hpair T, Matrix.mulVec_smul]
+    _ = C *ᵥ (c • (D *ᵥ ξ)) := by rw [hframe]
+    _ = c • ((C * D) *ᵥ ξ) := by rw [Matrix.mulVec_smul, Matrix.mulVec_mulVec]
+    _ = c • ξ := by rw [hCD, Matrix.one_mulVec]
 
 variable {B : Matrix m n ℤ} {D : Matrix n n ℤ} {c : ℤ}
 
