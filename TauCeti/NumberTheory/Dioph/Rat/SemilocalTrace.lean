@@ -9,6 +9,12 @@ public import TauCeti.NumberTheory.Dioph.Rat.QuaternionTrace
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+import Mathlib.NumberTheory.Padics.ProperSpace
+import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Group.Even
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Discriminant
+import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Representation
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
@@ -17,6 +23,9 @@ import TauCeti.NumberTheory.Padics.SerreSigns
 import TauCeti.NumberTheory.Padics.Squares
 import TauCeti.NumberTheory.QuadraticForm.Global.Isotropy
 import TauCeti.NumberTheory.QuadraticForm.Global.Localization
+import TauCeti.NumberTheory.Quaternion.Definite
+import TauCeti.RingTheory.Henselian.Basic
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # The local trace and semilocal integrality theorem over `ℚ`
@@ -136,12 +145,8 @@ theorem mem_quaternionTraceSet_localField_iff {K : Type*} [Field K] [ValuativeRe
     nondegenerate_weightedSumSquares_iff.mpr fun i ↦ (w i).isUnit.isRegular
   have hQaniso : Q.Anisotropic := hQw ▸ anisotropic_pureNorm_of_hilbertSymbol_eq_neg_one hab
   have hdiscr : RegularFormClass.discr (formClass Q hQnd) = squareClass (-1 : Kˣ) := by
-    let p : RegularFormPresentation K := ⟨3, w⟩
-    have hfp : Q = presentedForm p := (presentedForm_eq_weightedSumSquares_coe w).symm
-    have hfc : formClass Q hQnd = Quotient.mk (regularFormSetoid K) p := by
-      rw [← formClass_presentedForm (p := p)]; congr 1
-    rw [hfc, RegularFormClass.discr_mk, Fin.prod_univ_three]
-    simp only [p, w, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    rw [discr_formClass_weightedSumSquares w hQnd, Fin.prod_univ_three]
+    simp only [w, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     have hunit : a * b * -(a * b) = (a * b) ^ 2 * (-1) := Units.ext (by push_cast; ring)
     rw [hunit, squareClass_sq_mul]
   have hiff : c ∉ Q.unitValueSet ↔ IsSquare (c : K) := by
@@ -152,53 +157,12 @@ theorem mem_quaternionTraceSet_localField_iff {K : Type*} [Field K] [ValuativeRe
     rw [hneg, squareClass_eq_zero_iff, Units.isSquare_coe_iff]
   have hsq_eq : IsSquare (t ^ 2 - 4) ↔ IsSquare (c : K) := by
     have : t ^ 2 - 4 = (2 : K) ^ 2 * c := by simp only [c, Units.val_mk0]; field_simp; ring
-    rw [this]
-    exact ⟨fun ⟨r, hr⟩ ↦ ⟨r / 2, by field_simp; linear_combination hr⟩,
-      fun ⟨r, hr⟩ ↦ ⟨2 * r, by rw [hr]; ring⟩⟩
+    rw [this, (IsUnit.mk0 _ h2).isSquare_sq_mul_iff]
   rw [← hQw, show (t / 2) ^ 2 - 1 = (c : K) from rfl, ← mem_unitValueSet,
     or_iff_right hz, hsq_eq]
   exact (not_iff_comm.mp hiff).symm
 
 /-! ### `p`-adic integrality, openness, and local sum decomposition -/
-
-private theorem norm_eight_padic_of_ne_two {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) :
-    ‖(8 : ℚ_[p])‖ = 1 := by
-  rw [show (8 : ℚ_[p]) = ((8 : ℕ) : ℚ_[p]) by norm_num]
-  refine Padic.norm_natCast_eq_one_iff.mpr ((Nat.Prime.coprime_iff_not_dvd Fact.out).mpr fun h ↦ ?_)
-  exact hp ((Nat.prime_dvd_prime_iff_eq Fact.out Nat.prime_two).mp
-    (Nat.Prime.dvd_of_dvd_pow Fact.out (show p ∣ 2 ^ 3 from h)))
-
-private theorem norm_four_padicTwo : ‖(4 : ℚ_[2])‖ = 1 / 4 := by
-  rw [show (4 : ℚ_[2]) = ((2 : ℕ) : ℚ_[2]) ^ (2 : ℕ) by norm_num, norm_pow, Padic.norm_p]
-  norm_num
-
-private theorem norm_eight_padicTwo : ‖(8 : ℚ_[2])‖ = 1 / 8 := by
-  rw [show (8 : ℚ_[2]) = ((2 : ℕ) : ℚ_[2]) ^ (3 : ℕ) by norm_num, norm_pow, Padic.norm_p]
-  norm_num
-
-private theorem isSquare_one_add_of_norm_lt_norm_eight {p : ℕ} [Fact p.Prime] {z : ℚ_[p]}
-    (hz : ‖z‖ < ‖(8 : ℚ_[p])‖) : IsSquare (1 + z) := by
-  rcases eq_or_ne p 2 with rfl | hp
-  · rw [norm_eight_padicTwo] at hz
-    have hz1 : ‖z‖ ≤ 1 := hz.le.trans (by norm_num)
-    let y : ℤ_[2] := ⟨z, hz1⟩
-    have hy : ‖y‖ < ((2 : ℕ) : ℝ) ^ (-3 : ℤ) := by
-      change ‖z‖ < ((2 : ℕ) : ℝ) ^ (-3 : ℤ)
-      exact hz.trans_eq (by norm_num)
-    have hpow : (2 : ℤ_[2]) ^ 3 ∣ y := by
-      rw [← Ideal.mem_span_singleton,
-        show (2 : ℤ_[2]) ^ 3 = ((2 : ℕ) : ℤ_[2]) ^ 3 by norm_num,
-        ← PadicInt.norm_le_pow_iff_mem_span_pow]
-      exact ((PadicInt.norm_lt_pow_iff_norm_le_pow_sub_one y (-3)).mp hy).trans (by norm_num)
-    have h1y : ‖(1 + z : ℚ_[2])‖ = 1 := by
-      have hlt : ‖z‖ < ‖(1 : ℚ_[2])‖ := by rw [norm_one]; exact hz.trans (by norm_num)
-      rw [IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne', max_eq_left hlt.le, norm_one]
-    have hu : IsUnit (1 + y) := PadicInt.isUnit_iff.mpr h1y
-    have hmem : hu.unit ∈ unitsPrincipal 2 3 := by
-      rw [mem_unitsPrincipal_iff, IsUnit.unit_spec, add_sub_cancel_left]; exact hpow
-    have hsq := (isSquare_coe_iff_mem_unitsPrincipal_three hu.unit).mpr hmem
-    rwa [IsUnit.unit_spec] at hsq
-  · exact Padic.isSquare_one_add_of_norm_lt_one hp ((norm_eight_padic_of_ne_two hp) ▸ hz)
 
 private theorem norm_le_one_of_sq_sub_four_eq_zero_or_not_isSquare {p : ℕ} [Fact p.Prime]
     {t : ℚ_[p]}
@@ -212,82 +176,44 @@ private theorem norm_le_one_of_sq_sub_four_eq_zero_or_not_isSquare {p : ℕ} [Fa
   have hne : t ^ 2 - 4 ≠ 0 := fun h ↦ by
     have : ‖t ^ 2‖ = ‖(4 : ℚ_[p])‖ := by rw [sub_eq_zero.mp h]
     linarith
-  have hsmall : ‖-(4 / t ^ 2)‖ < ‖(8 : ℚ_[p])‖ := by
-    rw [norm_neg, norm_div, norm_pow]
-    rcases eq_or_ne p 2 with rfl | hp
-    · have ht_ge : (2 : ℝ) ≤ ‖t‖ := by
-        rw [Padic.norm_eq_zpow_neg_valuation ht0] at hgt ⊢
-        have hv : t.valuation ≤ -1 := by
-          by_contra hv'
-          have := zpow_le_one_of_nonpos₀ (a := ((2 : ℕ) : ℝ)) (by norm_num)
-            (by omega : -t.valuation ≤ 0)
-          linarith
-        calc (2 : ℝ) = ((2 : ℕ) : ℝ) ^ (1 : ℤ) := by norm_num
-          _ ≤ ((2 : ℕ) : ℝ) ^ (-t.valuation) := zpow_le_zpow_right₀ (by norm_num) (by omega)
-      rw [norm_four_padicTwo, norm_eight_padicTwo, div_lt_iff₀ (by positivity)]
-      nlinarith
-    · rw [norm_eight_padic_of_ne_two hp, div_lt_one (by positivity)]
-      exact h4_le.trans_lt (by simpa [norm_pow] using ht2_gt)
-  obtain ⟨r, hr⟩ := isSquare_one_add_of_norm_lt_norm_eight hsmall
-  have hsq : IsSquare (t ^ 2 - 4) := ⟨t * r, by
-    have : t ^ 2 - 4 = t ^ 2 * (1 + -(4 / t ^ 2)) := by field_simp; ring
-    rw [this, hr]; ring⟩
-  exact ht.elim hne (fun hns ↦ hns hsq)
+  have hc_norm : ‖-(t⁻¹) ^ 2‖ < 1 := by
+    rw [norm_neg, norm_pow, norm_inv]
+    have hinv : ‖t‖⁻¹ < 1 := inv_lt_one_of_one_lt₀ hgt
+    nlinarith [inv_nonneg.mpr (norm_nonneg t)]
+  let c : ℤ_[p] := ⟨-(t⁻¹) ^ 2, hc_norm.le⟩
+  have hc : c ∈ IsLocalRing.maximalIdeal ℤ_[p] := by
+    rw [IsLocalRing.mem_maximalIdeal, PadicInt.mem_nonunits, PadicInt.norm_def]
+    exact hc_norm
+  have h1 : IsSquare (1 + 4 * -(t⁻¹) ^ 2) := by
+    have h := (HenselianRing.isSquare_one_add_four_mul_of_mem hc).map
+      (PadicInt.Coe.ringHom (p := p))
+    rwa [show PadicInt.Coe.ringHom (1 + 4 * c) = 1 + 4 * -(t⁻¹) ^ 2 by
+      rw [map_add, map_one, map_mul, map_ofNat]; rfl] at h
+  have hsq : IsSquare (t ^ 2 - 4) := by
+    have heq : t ^ 2 - 4 = t ^ 2 * (1 + 4 * -(t⁻¹) ^ 2) := by field_simp; ring
+    rw [heq, (IsUnit.mk0 t ht0).isSquare_sq_mul_iff]
+    exact h1
+  exact ht.elim hne fun hns ↦ hns hsq
 
 private theorem isOpen_setOf_ne_zero_and_not_isSquare_padic (p : ℕ) [Fact p.Prime] :
     IsOpen {z : ℚ_[p] | z ≠ 0 ∧ ¬IsSquare z} := by
-  rw [Metric.isOpen_iff]
-  rintro z₀ ⟨hz₀, hns₀⟩
-  have h8pos : 0 < ‖(8 : ℚ_[p])‖ := norm_pos_iff.mpr (by exact_mod_cast (by norm_num : (8 : ℤ) ≠ 0))
-  have h8le : ‖(8 : ℚ_[p])‖ ≤ 1 := by
-    rw [show (8 : ℚ_[p]) = ((8 : ℤ) : ℚ_[p]) by norm_num]; exact Padic.norm_int_le_one 8
-  refine ⟨‖(8 : ℚ_[p])‖ * ‖z₀‖, mul_pos h8pos (norm_pos_iff.mpr hz₀), fun z hz ↦ ?_⟩
-  rw [Metric.mem_ball, dist_eq_norm] at hz
-  have hquot : ‖(z - z₀) / z₀‖ < ‖(8 : ℚ_[p])‖ := by
-    rw [norm_div, div_lt_iff₀ (norm_pos_iff.mpr hz₀)]; exact hz
-  have hz_ne : z ≠ 0 := by
-    rintro rfl
-    have hnorm1 : ‖(0 - z₀) / z₀‖ = 1 := by
-      rw [zero_sub, norm_div, norm_neg, div_self (norm_pos_iff.mpr hz₀).ne']
-    linarith
-  obtain ⟨r, hr⟩ := isSquare_one_add_of_norm_lt_norm_eight hquot
-  have hzr : z = z₀ * (r * r) := by rw [← hr]; field_simp; ring
-  have hr0 : r ≠ 0 := by rintro rfl; simp [hz_ne] at hzr
-  exact ⟨hz_ne, fun ⟨s, hs⟩ ↦ hns₀ ⟨s / r, by field_simp; linear_combination hzr.symm.trans hs⟩⟩
-
-private theorem isSquare_coe_padicInt_iff {p : ℕ} [Fact p.Prime] {w : ℤ_[p]} (hw : IsUnit w) :
-    IsSquare (w : ℚ_[p]) ↔ IsSquare w := by
-  constructor
-  · rintro ⟨r, hr⟩
-    have hr1 : ‖r‖ = 1 := by
-      have h : ‖r‖ * ‖r‖ = 1 := by
-        rw [← norm_mul, ← hr, ← PadicInt.norm_def,
-          show ‖w‖ = 1 from by simpa [IsUnit.unit_spec] using PadicInt.norm_units hw.unit]
-      nlinarith [norm_nonneg r]
-    exact ⟨⟨r, hr1.le⟩, PadicInt.ext (by exact_mod_cast hr)⟩
-  · rintro ⟨r, rfl⟩
-    exact ⟨r, by push_cast; rfl⟩
-
-private theorem isUnit_of_toZMod_ne_zero {p : ℕ} [Fact p.Prime] {w : ℤ_[p]}
-    (hw : PadicInt.toZMod w ≠ 0) : IsUnit w := by
-  rw [PadicInt.isUnit_iff]
-  refine le_antisymm (PadicInt.norm_le_one w) ?_
-  by_contra hlt
-  push Not at hlt
-  exact hw ((PadicInt.toZMod_eq_zero_iff_dvd w).mpr ((PadicInt.norm_lt_one_iff_dvd w).mp hlt))
+  have hrange : Set.range (fun x : ℚ_[p] ↦ x ^ 2) = {z : ℚ_[p] | IsSquare z} := by
+    ext z
+    simp only [Set.mem_range, Set.mem_ofPred_eq, isSquare_iff_exists_sq, eq_comm]
+  have hnotSq : IsOpen {z : ℚ_[p] | ¬IsSquare z} := by
+    simpa [hrange, Set.compl_def] using (isClosedMap_pow ℚ_[p] 2).isClosed_range.isOpen_compl
+  exact isOpen_ne.inter hnotSq
 
 private theorem sq_sub_four_not_isSquare_padicTwo_of_toZMod_eq_one {u : ℤ_[2]}
     (hu : PadicInt.toZMod u = 1) :
     (u : ℚ_[2]) ^ 2 - 4 ≠ 0 ∧ ¬IsSquare ((u : ℚ_[2]) ^ 2 - 4) := by
+  have hu_unit : IsUnit u := (isUnit_map_iff PadicInt.toZMod u).mp (hu ▸ isUnit_one)
   have hm : PadicInt.toZModPow 3 (u ^ 2 - 4) = 5 := by
-    have hmap : ZMod.castHom (by norm_num : 2 ∣ 2 ^ 3) (ZMod 2) (PadicInt.toZModPow 3 u) = 1 := by
-      rw [← hu]; exact PadicInt.cast_toZModPow_eq_toZMod (by norm_num : 3 ≠ 0) u
-    rw [map_sub, map_pow, map_ofNat]
-    have key : ∀ r : ZMod (2 ^ 3), ZMod.castHom (by norm_num : 2 ∣ 2 ^ 3) (ZMod 2) r = 1 →
-        r ^ 2 - 4 = 5 := by decide
-    exact key _ hmap
-  have hunit : IsUnit (u ^ 2 - 4) := isUnit_of_toZMod_ne_zero (by
-    rw [map_sub, map_pow, hu, map_ofNat]; decide)
+    rw [map_sub, map_pow, _root_.sq, PadicInt.isUnit_iff_toZModPow_three_mul_self.mp hu_unit,
+      map_ofNat]
+    decide
+  have hunit : IsUnit (u ^ 2 - 4) := (isUnit_map_iff PadicInt.toZMod _).mp
+    (isUnit_iff_ne_zero.mpr (by rw [map_sub, map_pow, hu, map_ofNat]; decide))
   have hcoe : ((u ^ 2 - 4 : ℤ_[2]) : ℚ_[2]) = (u : ℚ_[2]) ^ 2 - 4 := by push_cast; rfl
   refine ⟨by rw [← hcoe]; exact PadicInt.coe_ne_zero.mpr hunit.ne_zero, fun hsq ↦ ?_⟩
   have hmem := (isSquare_coe_iff_mem_unitsPrincipal_three hunit.unit).mp
@@ -299,14 +225,10 @@ private theorem exists_sq_sub_four_not_isSquare_and_sub_two {x : ℚ_[2]} (hx : 
     ∃ s : ℚ_[2], (s ^ 2 - 4 ≠ 0 ∧ ¬IsSquare (s ^ 2 - 4)) ∧
       ((x - s) ^ 2 - 4 ≠ 0 ∧ ¬IsSquare ((x - s) ^ 2 - 4)) := by
   let x₀ : ℤ_[2] := ⟨x, hx⟩
-  have hneg4 : (-4 : ℚ_[2]) ≠ 0 ∧ ¬IsSquare (-4 : ℚ_[2]) := by
-    refine ⟨by norm_num, fun ⟨r, hr⟩ ↦ ?_⟩
-    have hneg1 : IsSquare (-1 : ℚ_[2]) := ⟨r / 2, by field_simp; linear_combination hr⟩
-    have hu : IsUnit (-1 : ℤ_[2]) := isUnit_one.neg
-    have hmem := (isSquare_coe_iff_mem_unitsPrincipal_three hu.unit).mp
-      (by simpa [IsUnit.unit_spec] using hneg1)
-    rw [mem_unitsPrincipal_iff_toZModPow, IsUnit.unit_spec, map_neg, map_one] at hmem
-    revert hmem; decide
+  have hneg4 : (-4 : ℚ_[2]) ≠ 0 ∧ ¬IsSquare (-4 : ℚ_[2]) :=
+    ⟨by norm_num, fun ⟨r, hr⟩ ↦
+      Padic.not_isSquare_neg_one_of_mod_four_ne_one 2 (by decide)
+        ⟨r / 2, by field_simp; linear_combination hr⟩⟩
   rcases (by decide : ∀ r : ZMod 2, r = 0 ∨ r = 1) (PadicInt.toZMod x₀) with h0 | h1
   · refine ⟨1, ?_, ?_⟩
     · simpa using sq_sub_four_not_isSquare_padicTwo_of_toZMod_eq_one (u := 1) (by simp)
@@ -316,16 +238,21 @@ private theorem exists_sq_sub_four_not_isSquare_and_sub_two {x : ℚ_[2]} (hx : 
   · refine ⟨0, by simpa using hneg4, ?_⟩
     simpa [x₀] using sq_sub_four_not_isSquare_padicTwo_of_toZMod_eq_one h1
 
-private theorem sq_sub_four_not_isSquare_of_not_isSquare_toZMod {p : ℕ} [Fact p.Prime] (hp : p ≠ 2)
+private theorem sq_sub_four_not_isSquare_of_not_isSquare_toZMod {p : ℕ} [Fact p.Prime]
     {u : ℤ_[p]} (hns : ¬IsSquare ((PadicInt.toZMod u) ^ 2 - 4)) :
     (u : ℚ_[p]) ^ 2 - 4 ≠ 0 ∧ ¬IsSquare ((u : ℚ_[p]) ^ 2 - 4) := by
-  have hu : IsUnit (u ^ 2 - 4) := isUnit_of_toZMod_ne_zero fun h0 ↦ by
-    rw [map_sub, map_pow, map_ofNat] at h0
-    exact hns (h0 ▸ ⟨0, by ring⟩)
+  have hu : IsUnit (u ^ 2 - 4) := (isUnit_map_iff PadicInt.toZMod _).mp
+    (isUnit_iff_ne_zero.mpr fun h0 ↦ by
+      rw [map_sub, map_pow, map_ofNat] at h0
+      exact hns (h0 ▸ ⟨0, by ring⟩))
   have hcoe : ((u ^ 2 - 4 : ℤ_[p]) : ℚ_[p]) = (u : ℚ_[p]) ^ 2 - 4 := by push_cast; rfl
   refine ⟨by rw [← hcoe]; exact PadicInt.coe_ne_zero.mpr hu.ne_zero, fun hsq ↦ hns ?_⟩
-  have hsq' : IsSquare (u ^ 2 - 4) := (isSquare_coe_padicInt_iff hu).mp (hcoe.symm ▸ hsq)
-  rwa [PadicInt.isSquare_iff_isSquare_toZMod hp hu, map_sub, map_pow, map_ofNat] at hsq'
+  have : IsIntegrallyClosedIn ℤ_[p] ℚ_[p] :=
+    (isIntegrallyClosed_iff_isIntegrallyClosedIn ℚ_[p]).mp inferInstance
+  have hsq' : IsSquare (u ^ 2 - 4) :=
+    (IsIntegrallyClosedIn.isSquare_algebraMap_iff (R := ℤ_[p]) (A := ℚ_[p])).mp
+      (by rwa [show algebraMap ℤ_[p] ℚ_[p] (u ^ 2 - 4) = (u : ℚ_[p]) ^ 2 - 4 from hcoe])
+  simpa [map_sub, map_pow, map_ofNat] using hsq'.map PadicInt.toZMod
 
 private theorem two_ne_zero_zmod {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) : (2 : ZMod p) ≠ 0 := by
   intro h0
@@ -349,7 +276,8 @@ private theorem sq_sub_four_not_isSquare_of_eq_two_mul_add_p_mul {p : ℕ} [Fact
       rw [map_pow, h0, zero_pow (by norm_num), map_one] at this
       exact zero_ne_one this
     exact mul_ne_zero hc (mul_ne_zero h4 hε0)
-  have hunit : IsUnit (c * (4 * ε + (p : ℤ_[p]) * c)) := isUnit_of_toZMod_ne_zero hz_unit
+  have hunit : IsUnit (c * (4 * ε + (p : ℤ_[p]) * c)) :=
+    (isUnit_map_iff PadicInt.toZMod _).mp (isUnit_iff_ne_zero.mpr hz_unit)
   have hcoe : (u : ℚ_[p]) ^ 2 - 4 =
       (p : ℚ_[p]) * ((c * (4 * ε + (p : ℤ_[p]) * c) : ℤ_[p]) : ℚ_[p]) := by
     have := congrArg ((↑) : ℤ_[p] → ℚ_[p]) hfac
@@ -364,82 +292,45 @@ private theorem sq_sub_four_not_isSquare_of_eq_two_mul_add_p_mul {p : ℕ} [Fact
       (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)),
     Padic.not_isSquare_of_odd_valuation_of_norm_eq (by rw [Padic.valuation_p]; exact odd_one) hnorm⟩
 
-private theorem two_le_card_fibres_bad_residues {p : ℕ} [Fact p.Prime] (hp : p ≠ 2)
-    {t : ZMod p} (ht2 : t ≠ 2) (htm2 : t ≠ -2) (hsq : IsSquare (t ^ 2 - 4)) :
-    2 ≤ ((Finset.univ.filter fun u : (ZMod p)ˣ ↦ (u : ZMod p) ≠ 2 ∧ (u : ZMod p) ≠ -2).filter
-      fun u : (ZMod p)ˣ ↦ ((u : ZMod p) + 4 * ((u : ZMod p)⁻¹)) / 2 = t).card := by
-  have h2ne : (2 : ZMod p) ≠ 0 := two_ne_zero_zmod hp
-  have h4ne : (4 : ZMod p) ≠ 0 := by
-    rw [show (4 : ZMod p) = 2 * 2 by ring]; exact mul_ne_zero h2ne h2ne
-  obtain ⟨y, hy⟩ := hsq
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    exact (mul_eq_zero.mp (by linear_combination hy : (t - 2) * (t + 2) = 0)).elim
-      (fun h ↦ ht2 (sub_eq_zero.mp h)) (fun h ↦ htm2 (eq_neg_of_add_eq_zero_left h))
-  have hprod : (t + y) * (t - y) = 4 := by linear_combination hy
-  let u₁ : (ZMod p)ˣ := Units.mkOfMulEqOne (t + y) ((t - y) / 4) (by
-    field_simp [h4ne]; linear_combination hprod)
-  let u₂ : (ZMod p)ˣ := Units.mkOfMulEqOne (t - y) ((t + y) / 4) (by
-    field_simp [h4ne]; linear_combination hprod)
-  have hne_u : u₁ ≠ u₂ := fun heq ↦ by
-    have hv : t + y = t - y := congrArg Units.val heq
-    exact (mul_eq_zero.mp (by linear_combination hv : 2 * y = 0)).elim h2ne hy0
-  have hu_mem : ∀ u : (ZMod p)ˣ, (u : ZMod p) * (2 * t - u) = 4 →
-      ((u : ZMod p) ≠ 2 ∧ (u : ZMod p) ≠ -2) ∧ ((u : ZMod p) + 4 * (u : ZMod p)⁻¹) / 2 = t := by
-    intro u hu
-    have h4u : 4 * (u : ZMod p)⁻¹ = 2 * t - u := mul_left_cancel₀ u.ne_zero (by
-      calc (u : ZMod p) * (4 * (u : ZMod p)⁻¹)
-          = 4 * ((u : ZMod p) * (u : ZMod p)⁻¹) := by ring
-        _ = 4 := by rw [mul_inv_cancel₀ u.ne_zero, mul_one]
-        _ = (u : ZMod p) * (2 * t - u) := hu.symm)
-    refine ⟨⟨fun h2 ↦ ht2 ?_, fun hm2 ↦ htm2 ?_⟩, by rw [h4u]; field_simp [h2ne]; ring⟩
-    · rw [h2] at hu; apply mul_left_cancel₀ h4ne; linear_combination hu
-    · rw [hm2] at hu; apply mul_left_cancel₀ h4ne; linear_combination -hu
-  have h1 := hu_mem u₁ (by simp only [u₁, Units.val_mkOfMulEqOne]; linear_combination hprod)
-  have h2 := hu_mem u₂ (by simp only [u₂, Units.val_mkOfMulEqOne]; linear_combination hprod)
-  calc 2 = ({u₁, u₂} : Finset (ZMod p)ˣ).card := (Finset.card_pair hne_u).symm
-    _ ≤ _ := Finset.card_le_card fun u hu ↦ by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-      rcases hu with rfl | rfl
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1.1⟩, h1.2⟩
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, h2.1⟩, h2.2⟩
-
 private theorem two_mul_card_goodResidues_gt {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) :
     p < 2 * (Finset.univ.filter fun t : ZMod p ↦ t = 2 ∨ t = -2 ∨ ¬IsSquare (t ^ 2 - 4)).card := by
   classical
   let B : Finset (ZMod p) := Finset.univ.filter fun t ↦ t = 2 ∨ t = -2 ∨ ¬IsSquare (t ^ 2 - 4)
-  let S : Finset (ZMod p)ˣ := Finset.univ.filter fun u ↦ (u : ZMod p) ≠ 2 ∧ (u : ZMod p) ≠ -2
-  let f : (ZMod p)ˣ → ZMod p := fun u ↦ ((u : ZMod p) + 4 * (u : ZMod p)⁻¹) / 2
+  have hchar : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
   have h2ne : (2 : ZMod p) ≠ 0 := two_ne_zero_zmod hp
-  have hcard_compl : 2 * Bᶜ.card ≤ S.card := by
-    calc 2 * Bᶜ.card = ∑ _t ∈ Bᶜ, 2 := by simp [mul_comm]
-      _ ≤ ∑ t ∈ Bᶜ, (S.filter fun u ↦ f u = t).card := Finset.sum_le_sum fun t ht ↦ by
-        simp only [B, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and,
-          not_or, not_not] at ht
-        exact two_le_card_fibres_bad_residues hp ht.1 ht.2.1 ht.2.2
-      _ = (S.filter fun u ↦ f u ∈ Bᶜ).card := by
-        rw [← Finset.card_biUnion]
-        · congr 1; ext u; simp only [Finset.mem_biUnion, Finset.mem_filter]
-          exact ⟨fun ⟨_, ht, hu, hf⟩ ↦ ⟨hu, hf ▸ ht⟩, fun ⟨hu, ht⟩ ↦ ⟨f u, ht, hu, rfl⟩⟩
-        · intro t₁ _ t₂ _ hne
-          exact Finset.disjoint_left.mpr fun u hu₁ hu₂ ↦
-            hne ((Finset.mem_filter.mp hu₁).2.symm.trans (Finset.mem_filter.mp hu₂).2)
-      _ ≤ S.card := Finset.card_filter_le _ _
-  have hS_card : S.card = p - 3 := by
-    have htwo_ne : (2 : ZMod p) ≠ -2 := fun h ↦ mul_ne_zero h2ne h2ne (by linear_combination h)
-    let u₁ : (ZMod p)ˣ := Units.mk0 2 h2ne
-    have hS_eq : S = Finset.univ \ {u₁, -u₁} := by
-      ext u
-      simp only [S, u₁, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_sdiff,
-        Finset.mem_insert, Finset.mem_singleton, not_or, Units.ext_iff, Units.val_mk0,
-        Units.val_neg]
-    rw [hS_eq, Finset.card_sdiff, Finset.inter_univ, Finset.card_univ,
-      Finset.card_pair (fun h ↦ htwo_ne (congrArg Units.val h)), ZMod.card_units p]
-    have hp3 : 3 ≤ p := by have := (Fact.out : p.Prime).two_le; omega
-    omega
-  have hsum : B.card + Bᶜ.card = p := by simp [ZMod.card p]
-  have hp3 : 3 ≤ p := by have := (Fact.out : p.Prime).two_le; omega
-  have hlt : p < 2 * B.card := by omega
+  have htwo_ne : (2 : ZMod p) ≠ -2 := fun h ↦ mul_ne_zero h2ne h2ne (by linear_combination h)
+  have hchi_sum : ∑ t : ZMod p, quadraticChar (ZMod p) (t ^ 2 - 4) = -1 := by
+    have h := sum_quadraticChar_add_mul_add hchar (2 : ZMod p) (-2)
+    rw [ite_eq_right htwo_ne] at h
+    convert h using 2 with t
+    rw [← map_mul]; congr 1; ring
+  have hsub : Bᶜ ⊆ Finset.univ.filter fun t : ZMod p ↦ quadraticChar (ZMod p) (t ^ 2 - 4) = 1 := by
+    intro t ht
+    simp only [B, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and,
+      not_or, not_not] at ht
+    have hne : t ^ 2 - 4 ≠ 0 := fun h0 ↦
+      (mul_eq_zero.mp (by linear_combination h0 : (t - 2) * (t + 2) = 0)).elim
+        (fun h ↦ ht.1 (sub_eq_zero.mp h)) (fun h ↦ ht.2.1 (eq_neg_of_add_eq_zero_left h))
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (quadraticChar_one_iff_isSquare hne).mpr ht.2.2⟩
+  have hcompl_le : 2 * (Bᶜ.card : ℤ) ≤ (p : ℤ) - 1 := calc
+    2 * (Bᶜ.card : ℤ)
+      ≤ 2 * ((Finset.univ.filter fun t : ZMod p ↦
+          quadraticChar (ZMod p) (t ^ 2 - 4) = 1).card : ℤ) := by
+        exact_mod_cast Nat.mul_le_mul_left 2 (Finset.card_le_card hsub)
+    _ = ∑ t : ZMod p, 2 * (if quadraticChar (ZMod p) (t ^ 2 - 4) = 1 then (1 : ℤ) else 0) := by
+        rw [← Finset.mul_sum, Finset.sum_boole]
+    _ = ∑ t : ZMod p, (1 + quadraticChar (ZMod p) (t ^ 2 - 4) -
+          if t ^ 2 - 4 = 0 then (1 : ℤ) else 0) := by
+        congr 1; funext t; exact two_mul_ite_quadraticChar_eq_one (t ^ 2 - 4)
+    _ ≤ ∑ t : ZMod p, (1 + quadraticChar (ZMod p) (t ^ 2 - 4)) := by
+        refine Finset.sum_le_sum fun t _ ↦ ?_
+        split_ifs <;> omega
+    _ = (p : ℤ) - 1 := by
+        rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, ZMod.card p, hchi_sum]
+        norm_num; ring
+  have hsum : (B.card : ℤ) + (Bᶜ.card : ℤ) = p := by
+    exact_mod_cast (by simp [ZMod.card p] : B.card + Bᶜ.card = p)
+  have hlt : p < 2 * B.card := by exact_mod_cast (by omega : (p : ℤ) < 2 * B.card)
   convert hlt
 
 private theorem exists_add_eq_mem_goodResidues {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) (a : ZMod p) :
@@ -449,15 +340,11 @@ private theorem exists_add_eq_mem_goodResidues {p : ℕ} [Fact p.Prime] (hp : p 
   classical
   let B : Finset (ZMod p) := Finset.univ.filter fun t ↦ t = 2 ∨ t = -2 ∨ ¬IsSquare (t ^ 2 - 4)
   have hB_big : p < 2 * B.card := two_mul_card_goodResidues_gt hp
-  have hinter : (B ∩ B.image (fun t ↦ a - t)).Nonempty := by
-    by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty] at h
-    have hcard_im : (B.image fun t ↦ a - t).card = B.card :=
-      Finset.card_image_of_injective _ (fun _ _ hxy ↦ by linear_combination -hxy)
-    have hle : (B ∪ B.image (fun t ↦ a - t)).card ≤ Fintype.card (ZMod p) := Finset.card_le_univ _
-    rw [ZMod.card p, Finset.card_union_of_disjoint (Finset.disjoint_iff_inter_eq_empty.mpr h),
-      hcard_im] at hle
-    omega
+  have hcard_im : (B.image fun t ↦ a - t).card = B.card :=
+    Finset.card_image_of_injective _ (fun _ _ hxy ↦ by linear_combination -hxy)
+  have hinter : (B ∩ B.image (fun t ↦ a - t)).Nonempty :=
+    Finset.inter_nonempty_of_card_lt_card_add_card (Finset.subset_univ _) (Finset.subset_univ _)
+      (by rw [Finset.card_univ, ZMod.card p, hcard_im]; omega)
   obtain ⟨t₁, ht₁⟩ := hinter
   rw [Finset.mem_inter, Finset.mem_image] at ht₁
   obtain ⟨ht₁B, t₂, ht₂B, hsub⟩ := ht₁
@@ -510,7 +397,7 @@ private theorem exists_sq_sub_four_not_isSquare_and_sub_odd {p : ℕ} [Fact p.Pr
         dsimp only [s₀]; rw [map_sub, map_add, hε₁t, map_mul, hpz, zero_mul, add_zero, ← hsum]
         ring
       refine ⟨s₀, sq_sub_four_not_isSquare_of_eq_two_mul_add_p_mul hp hε₁ (by simp) rfl, ?_⟩
-      rw [← hcoe_sub s₀]; exact sq_sub_four_not_isSquare_of_not_isSquare_toZMod hp (hto ▸ hns₂)
+      rw [← hcoe_sub s₀]; exact sq_sub_four_not_isSquare_of_not_isSquare_toZMod (hto ▸ hns₂)
   · have hns₁ : ¬IsSquare (t₁ ^ 2 - 4) := (ht₁.resolve_left (by tauto)).resolve_left (by tauto)
     by_cases h₂ : t₂ = 2 ∨ t₂ = -2
     · obtain ⟨ε₂, hε₂, hε₂t⟩ := lift_eps h₂
@@ -519,15 +406,15 @@ private theorem exists_sq_sub_four_not_isSquare_and_sub_odd {p : ℕ} [Fact p.Pr
       have hto : PadicInt.toZMod s₀ = t₁ := by
         dsimp only [s₀, r₀]; rw [map_sub, map_add, hε₂t, map_mul, hpz, zero_mul, add_zero, ← hsum]
         ring
-      refine ⟨s₀, sq_sub_four_not_isSquare_of_not_isSquare_toZMod hp (hto ▸ hns₁), ?_⟩
+      refine ⟨s₀, sq_sub_four_not_isSquare_of_not_isSquare_toZMod (hto ▸ hns₁), ?_⟩
       rw [← hcoe_sub s₀, show x₀ - s₀ = r₀ from sub_sub_cancel x₀ r₀]
       exact sq_sub_four_not_isSquare_of_eq_two_mul_add_p_mul hp hε₂ (by simp) rfl
     · have hns₂ : ¬IsSquare (t₂ ^ 2 - 4) := (ht₂.resolve_left (by tauto)).resolve_left (by tauto)
       let s₀ : ℤ_[p] := (t₁.val : ℤ_[p])
       have hto₁ : PadicInt.toZMod s₀ = t₁ := by simp [s₀]
       have hto₂ : PadicInt.toZMod (x₀ - s₀) = t₂ := by rw [map_sub, hto₁, ← hsum]; ring
-      refine ⟨s₀, sq_sub_four_not_isSquare_of_not_isSquare_toZMod hp (hto₁ ▸ hns₁), ?_⟩
-      rw [← hcoe_sub s₀]; exact sq_sub_four_not_isSquare_of_not_isSquare_toZMod hp (hto₂ ▸ hns₂)
+      refine ⟨s₀, sq_sub_four_not_isSquare_of_not_isSquare_toZMod (hto₁ ▸ hns₁), ?_⟩
+      rw [← hcoe_sub s₀]; exact sq_sub_four_not_isSquare_of_not_isSquare_toZMod (hto₂ ▸ hns₂)
 
 /-- Every `p`-adic integer `x` can be written as `x = s + (x - s)` with both `s² - 4` and
 `(x - s)² - 4` nonzero nonsquares in `ℚ_[p]`. -/
@@ -604,12 +491,11 @@ private theorem represents_weightedSumSquares_iff_of_ringEquiv {K L : Type*} [Fi
   simp only [represents_iff]
   constructor
   · rintro ⟨v, hv⟩
-    exact ⟨fun i ↦ e (v i), by
-      simpa only [weightedSumSquares_apply, smul_eq_mul, map_sum, map_mul] using congrArg e hv⟩
+    exact ⟨fun i ↦ e (v i), by rw [← map_weightedSumSquares e w v, hv]⟩
   · rintro ⟨v, hv⟩
-    exact ⟨fun i ↦ e.symm (v i), by
-      simpa only [weightedSumSquares_apply, smul_eq_mul, map_sum, map_mul,
-        RingEquiv.symm_apply_apply] using congrArg e.symm hv⟩
+    refine ⟨fun i ↦ e.symm (v i), ?_⟩
+    simpa [RingEquiv.symm_apply_apply] using
+      (map_weightedSumSquares e.symm (fun i ↦ e (w i)) v).symm.trans (congrArg e.symm hv)
 
 private theorem locallyRepresentsScalar_weightedSumSquares_iff_of_ringEquiv {K : Type*} [Field K]
     [NumberField K] {ι : Type*} [Fintype ι] (L : HeightOneSpectrum (𝓞 K) → Type*)
@@ -822,7 +708,7 @@ theorem mem_semilocalTraceSet_rat_iff (a b : ℚˣ) (x : ℚ) :
     by_cases hbd : (a : ℚ) < 0 ∧ (b : ℚ) < 0 ∧ (x = 4 ∨ x = -4)
     · rcases hbd with ⟨_, _, rfl | rfl⟩
       · exact four_mem_semilocalTraceSet _ _
-      · exact neg_four_mem_semilocalTraceSet _ _
+      · simp
     · exact mem_semilocalTraceSet_of_local_interior a b x hpadic fun hneg ↦
         lt_of_le_of_ne (hreal hneg) fun heq ↦
           hbd ⟨hneg.1, hneg.2, eq_or_eq_neg_of_abs_eq heq⟩
@@ -849,20 +735,10 @@ theorem mem_semilocalTraceSet_iff_of_neg (a b : ℚˣ) (ha : (a : ℚ) < 0) (hb 
 theorem semilocalTraceSet_eq_univ_of_ramifiedFinitePlaces_eq_empty (a b : ℚˣ)
     (h : QuaternionAlgebra.ramifiedFinitePlaces a b = ∅) :
     semilocalTraceSet (a : ℚ) b = Set.univ := by
-  have heven := QuaternionAlgebra.even_card_ramifiedFinitePlaces_add_card_ramifiedRealPlaces a b
-  rw [h, Finset.card_empty, zero_add] at heven
   have hnot_neg : ¬((a : ℚ) < 0 ∧ (b : ℚ) < 0) := by
-    rintro ⟨ha, hb⟩
-    have hmem : (⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩ :
-        {w : InfinitePlace ℚ // w.IsReal}) ∈ QuaternionAlgebra.ramifiedRealPlaces a b := by
-      rw [QuaternionAlgebra.mem_ramifiedRealPlaces, QuaternionAlgebra.isRamifiedAtReal_iff]
-      exact ⟨by simpa [eq_ratCast] using ha, by simpa [eq_ratCast] using hb⟩
-    have hcard : (QuaternionAlgebra.ramifiedRealPlaces a b).card = 1 := by
-      rw [Finset.card_eq_one]
-      refine ⟨⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩, Finset.ext fun w ↦ ?_⟩
-      simp [Subsingleton.elim w ⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩, hmem]
-    rw [hcard] at heven
-    exact Nat.not_even_one heven
+    rw [← QuaternionAlgebra.isTotallyDefinite_rat_iff,
+      QuaternionAlgebra.isTotallyDefinite_rat_iff_odd_card_ramifiedFinitePlaces, h]
+    simp
   ext x
   simp only [Set.mem_univ, iff_true, mem_semilocalTraceSet_rat_iff, hnot_neg, IsEmpty.forall_iff,
     and_true]

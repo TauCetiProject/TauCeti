@@ -115,10 +115,6 @@ theorem neg_mem_quaternionTraceSet_iff {a b t : R} :
     -t ∈ quaternionTraceSet a b ↔ t ∈ quaternionTraceSet a b :=
   ⟨fun h ↦ neg_neg t ▸ neg_mem_quaternionTraceSet h, neg_mem_quaternionTraceSet⟩
 
-/-- `-2` belongs to every quaternion trace set. -/
-theorem neg_two_mem_quaternionTraceSet (a b : R) : (-2 : R) ∈ quaternionTraceSet a b :=
-  neg_mem_quaternionTraceSet (two_mem_quaternionTraceSet a b)
-
 /-- `quaternionTraceSet` is symmetric in its two parameters. -/
 theorem quaternionTraceSet_comm (a b : R) :
     quaternionTraceSet a b = quaternionTraceSet b a := by
@@ -167,18 +163,13 @@ theorem semilocalTraceSet_eq_of_algEquiv (h2 : IsRegular (2 : R)) {a b c d : R}
 @[simp]
 theorem zero_mem_semilocalTraceSet (a b : R) : (0 : R) ∈ semilocalTraceSet a b :=
   mem_semilocalTraceSet_iff.mpr
-    ⟨2, two_mem_quaternionTraceSet a b, -2, neg_two_mem_quaternionTraceSet a b, by ring⟩
+    ⟨2, two_mem_quaternionTraceSet a b, -2, by simp, by ring⟩
 
 /-- `4` belongs to every semilocal trace set (`2 + 2 = 4`). -/
 @[simp]
 theorem four_mem_semilocalTraceSet (a b : R) : (4 : R) ∈ semilocalTraceSet a b :=
   mem_semilocalTraceSet_iff.mpr
     ⟨2, two_mem_quaternionTraceSet a b, 2, two_mem_quaternionTraceSet a b, by norm_num⟩
-
-/-- `-4` belongs to every semilocal trace set (`(-2) + (-2) = -4`). -/
-theorem neg_four_mem_semilocalTraceSet (a b : R) : (-4 : R) ∈ semilocalTraceSet a b :=
-  mem_semilocalTraceSet_iff.mpr
-    ⟨-2, neg_two_mem_quaternionTraceSet a b, -2, neg_two_mem_quaternionTraceSet a b, by norm_num⟩
 
 /-- `semilocalTraceSet` is closed under negation. -/
 theorem neg_mem_semilocalTraceSet {a b x : R} (hx : x ∈ semilocalTraceSet a b) :
@@ -277,11 +268,7 @@ theorem quaternionTraceSet_eq_univ_of_hilbertSymbol_eq_one [Invertible (2 : K)] 
 theorem semilocalTraceSet_eq_univ_of_hilbertSymbol_eq_one [Invertible (2 : K)] {a b : Kˣ}
     (h : hilbertSymbol a b = 1) :
     semilocalTraceSet (a : K) b = Set.univ := by
-  ext x
-  simp only [Set.mem_univ, iff_true, mem_semilocalTraceSet_iff]
-  refine ⟨x, ?_, 0, ?_, add_zero x⟩ <;>
-    rw [quaternionTraceSet_eq_univ_of_hilbertSymbol_eq_one h] <;>
-    exact Set.mem_univ _
+  simp [semilocalTraceSet, quaternionTraceSet_eq_univ_of_hilbertSymbol_eq_one h]
 
 end Field
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import TauCeti.NumberTheory.Dioph.Rat.SemilocalTrace
+import Mathlib.Algebra.MvPolynomial.Rename
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Ring.PythagorasNumber.Rat
 import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
@@ -95,21 +96,11 @@ theorem twoUniversalIntegerPolynomial_eq_zero_iff_of_pos {a b : ℚ} (ha : 0 < a
   have hga : a + ∑ i : Fin 4, u i ^ 2 ≠ 0 := (add_pos_of_pos_of_nonneg ha hA).ne'
   have hgb : b + ∑ i : Fin 4, u i ^ 2 ≠ 0 := (add_pos_of_pos_of_nonneg hb hA).ne'
   rw [twoUniversalIntegerPolynomial]
-  simp only [mul_eq_zero, hga, hgb, or_self, false_or]
-  constructor
-  · intro h
-    have _hs1 := sq_nonneg (u 0 ^ 2 - (a * u 1 ^ 2 + b * u 2 ^ 2 - a * b * u 3 ^ 2) - 1)
-    have _hs2 := sq_nonneg
-      ((t - 2 * u 0) ^ 2 - 4 * (a * v 0 ^ 2 + b * v 1 ^ 2 - a * b * v 2 ^ 2) - 4)
-    have h₁ : u 0 ^ 2 - (a * u 1 ^ 2 + b * u 2 ^ 2 - a * b * u 3 ^ 2) - 1 = 0 := by nlinarith
-    have h₂ : (t - 2 * u 0) ^ 2 - 4 * (a * v 0 ^ 2 + b * v 1 ^ 2 - a * b * v 2 ^ 2) - 4 = 0 := by
-      nlinarith
-    exact ⟨by linarith, by linarith⟩
-  · rintro ⟨h₁, h₂⟩
-    have h₁' : u 0 ^ 2 - (a * u 1 ^ 2 + b * u 2 ^ 2 - a * b * u 3 ^ 2) - 1 = 0 := by linarith
-    have h₂' : (t - 2 * u 0) ^ 2 - 4 * (a * v 0 ^ 2 + b * v 1 ^ 2 - a * b * v 2 ^ 2) - 4 = 0 := by
-      linarith
-    rw [h₁', h₂']; ring
+  simp only [mul_eq_zero, hga, hgb, or_self, false_or, sq_add_sq_eq_zero]
+  have hsq : (t - 2 * u 0) ^ 2 = 4 * (t / 2 - u 0) ^ 2 := by ring
+  rw [hsq]
+  exact and_congr ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
+    ⟨fun h ↦ by linarith, fun h ↦ by linarith⟩
 
 /-- For positive `a` and `b`, `F(a, b, t, u, v) = 0` has a rational solution `(u, v)` if and only
 if `t ∈ T_{a,b}`. -/
@@ -248,16 +239,16 @@ theorem eval_twoUniversalIntegerExistentialMvPolynomial (a b t : ℚ)
     (u : Fin 4 → ℚ) (v : Fin 3 → ℚ) :
     MvPolynomial.eval (Sum.elim u v) (twoUniversalIntegerExistentialMvPolynomial a b t) =
       twoUniversalIntegerPolynomial a b t u v := by
-  have hmap :
-      (MvPolynomial.eval (Sum.elim u v)).comp (MvPolynomial.eval₂Hom
-        (MvPolynomial.C.comp (Int.castRingHom ℚ))
-        (Sum.elim (fun i ↦ MvPolynomial.C (![a, b, t] i)) MvPolynomial.X)) =
-      MvPolynomial.eval₂Hom (Int.castRingHom ℚ) (Sum.elim ![a, b, t] (Sum.elim u v)) := by
-    apply MvPolynomial.ringHom_ext
-    · intro n; simp
-    · rintro (i | j) <;> simp
-  exact (DFunLike.congr_fun hmap twoUniversalIntegerMvPolynomial).trans
-    (eval₂_twoUniversalIntegerMvPolynomial a b t u v)
+  rw [twoUniversalIntegerExistentialMvPolynomial, MvPolynomial.eval, MvPolynomial.map_eval₂Hom,
+    MvPolynomial.coe_eval₂Hom]
+  have hf : (MvPolynomial.eval₂Hom (RingHom.id ℚ) (Sum.elim u v)).comp
+      (MvPolynomial.C.comp (Int.castRingHom ℚ)) = Int.castRingHom ℚ := by ext; simp
+  have hg : (fun x ↦ MvPolynomial.eval₂Hom (RingHom.id ℚ) (Sum.elim u v)
+      (Sum.elim (fun i ↦ MvPolynomial.C (![a, b, t] i)) MvPolynomial.X x)) =
+      Sum.elim ![a, b, t] (Sum.elim u v) := by
+    funext x; rcases x with i | j <;> simp
+  rw [hf, hg]
+  exact eval₂_twoUniversalIntegerMvPolynomial a b t u v
 
 /-- In the seven existential variables, `twoUniversalIntegerPolynomial` has total degree at most
 `8`. -/
@@ -275,18 +266,19 @@ theorem totalDegree_twoUniversalIntegerExistentialMvPolynomial_le (a b t : ℚ) 
   have hsub {p q : MvPolynomial (Fin 4 ⊕ Fin 3) ℚ} (hp : p.totalDegree ≤ 2)
       (hq : q.totalDegree ≤ 2) : (p - q).totalDegree ≤ 2 :=
     (MvPolynomial.totalDegree_sub p q).trans (max_le hp hq)
-  have hsq (x : Fin 4 ⊕ Fin 3) : (MvPolynomial.X (R := ℚ) x ^ 2).totalDegree ≤ 2 :=
-    (MvPolynomial.totalDegree_pow _ 2).trans (by rw [MvPolynomial.totalDegree_X])
   have hmulC (r : ℚ) (x : Fin 4 ⊕ Fin 3) : (C' r * MvPolynomial.X x ^ 2).totalDegree ≤ 2 :=
     (MvPolynomial.totalDegree_mul _ _).trans (by simp [C', MvPolynomial.totalDegree_C])
-  have hA : A.totalDegree ≤ 2 := MvPolynomial.totalDegree_finsetSum_le fun i _ ↦ hsq (.inl i)
+  have hA : A.totalDegree ≤ 2 :=
+    MvPolynomial.totalDegree_finsetSum_le fun i _ ↦
+      (MvPolynomial.totalDegree_X_pow (R := ℚ) (Sum.inl i) 2).le
   have hB : B.totalDegree ≤ 2 := hsub (hadd (hmulC a _) (hmulC b _)) (hmulC (a * b) _)
   have hC : C.totalDegree ≤ 2 := hsub (hadd (hmulC a _) (hmulC b _)) (hmulC (a * b) _)
   have ht2u : (C' t - C' 2 * u 0).totalDegree ≤ 1 := (MvPolynomial.totalDegree_sub _ _).trans
     (max_le (by simp [C']) ((MvPolynomial.totalDegree_mul _ _).trans (by simp [C', u])))
   have hres1 : ((u 0 ^ 2 - B - 1) ^ 2).totalDegree ≤ 4 :=
     (MvPolynomial.totalDegree_pow _ 2).trans (by
-      have hu0 : (u 0 ^ 2).totalDegree ≤ 2 := hsq (.inl 0)
+      have hu0 : (u 0 ^ 2).totalDegree ≤ 2 :=
+        (MvPolynomial.totalDegree_X_pow (R := ℚ) (Sum.inl 0) 2).le
       have := hsub (hsub hu0 hB) (by simp : (1 : MvPolynomial _ ℚ).totalDegree ≤ 2)
       omega)
   have hres2 : (((C' t - C' 2 * u 0) ^ 2 - C' 4 * C - C' 4) ^ 2).totalDegree ≤ 4 :=
@@ -315,94 +307,36 @@ private def topIncl : Fin 3 → TopVar := ![.inl 0, .inl 1, .inr (.inl 3)]
 private theorem topIncl_injective : Function.Injective topIncl := by
   intro i j h; fin_cases i <;> fin_cases j <;> simp [topIncl] at h ⊢
 
-private def topProj : TopVar → Option (Fin 3)
-  | .inl 0 => some 0
-  | .inl 1 => some 1
-  | .inr (.inl 3) => some 2
-  | _ => none
-
-private theorem topIncl_get {x : TopVar} (h : (topProj x).isSome) :
-    topIncl ((topProj x).get h) = x := by
-  cases x with
-  | inl i => fin_cases i <;> simp [topProj, topIncl] at h ⊢
-  | inr y =>
-    cases y with
-    | inl i => fin_cases i <;> simp [topProj, topIncl] at h ⊢
-    | inr i => fin_cases i <;> simp [topProj] at h ⊢
-
-private noncomputable def topSpec : MvPolynomial TopVar ℤ →+* MvPolynomial (Fin 3) ℤ :=
-  MvPolynomial.eval₂Hom MvPolynomial.C
-    (fun x ↦ match topProj x with | some j => MvPolynomial.X j | none => 0)
-
-private theorem topSpec_monomial (m : TopVar →₀ ℕ) (c : ℤ) :
-    topSpec (MvPolynomial.monomial m c) =
-      if ∀ x ∈ m.support, (topProj x).isSome then
-        MvPolynomial.monomial (m.comapDomain topIncl topIncl_injective.injOn) c
-      else 0 := by
-  simp only [topSpec, MvPolynomial.eval₂Hom_monomial, Finsupp.prod]
-  by_cases hall : ∀ x ∈ m.support, (topProj x).isSome
-  · rw [ite_eq_left hall]
-    have hprod : ∏ x ∈ m.support,
-        (match topProj x with | some j => MvPolynomial.X (R := ℤ) j | none => 0) ^ m x =
-        MvPolynomial.monomial (m.comapDomain topIncl topIncl_injective.injOn) 1 := by
-      rw [MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod]
-      refine Finset.prod_bij (fun x hx ↦ (topProj x).get (hall x hx)) ?_ ?_ ?_ ?_
-      · intro x hx
-        simp [Finsupp.mem_support_iff, topIncl_get (hall x hx), Finsupp.mem_support_iff.mp hx]
-      · intro x₁ hx₁ x₂ hx₂ heq
-        rw [← topIncl_get (hall x₁ hx₁), ← topIncl_get (hall x₂ hx₂), heq]
-      · intro j hj
-        refine ⟨topIncl j, by simpa [Finsupp.mem_support_iff, Finsupp.comapDomain_apply] using hj,
-          by fin_cases j <;> simp [topProj, topIncl]⟩
-      · intro x hx
-        rw [Finsupp.comapDomain_apply, topIncl_get (hall x hx)]
-        have hopt : ∀ (o : Option (Fin 3)) (ho : o.isSome),
-            (match o with | some j => MvPolynomial.X (R := ℤ) j | none => 0) =
-              MvPolynomial.X (o.get ho) := by rintro (_ | _) ho <;> simp at ho ⊢
-        rw [hopt (topProj x) (hall x hx)]
-    rw [hprod, MvPolynomial.C_mul_monomial, mul_one]
-  · rw [ite_eq_right hall]; push Not at hall
-    obtain ⟨x, hx, hnx⟩ := hall
-    have h0 :
-        (match topProj x with | some j => MvPolynomial.X (R := ℤ) j | none => 0) ^ m x = 0 := by
-      cases hpx : topProj x with
-      | none => exact zero_pow (Finsupp.mem_support_iff.mp hx)
-      | some j => simp [hpx] at hnx
-    rw [Finset.prod_eq_zero hx h0, mul_zero]
-
-private theorem coeff_topSpec (p : MvPolynomial TopVar ℤ) (d : Fin 3 →₀ ℕ) :
-    p.coeff (d.mapDomain topIncl) = (topSpec p).coeff d := by
-  induction p using MvPolynomial.induction_on' with
-  | add p q hp hq => simp [map_add, hp, hq]
-  | monomial m c =>
-    rw [topSpec_monomial]
-    by_cases hall : ∀ x ∈ m.support, (topProj x).isSome
-    · rw [ite_eq_left hall, MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
-      have hiff : m = d.mapDomain topIncl ↔
-          m.comapDomain topIncl topIncl_injective.injOn = d := by
-        constructor
-        · rintro rfl; exact Finsupp.comapDomain_mapDomain topIncl topIncl_injective d
-        · rintro rfl
-          ext x
-          by_cases hx : x ∈ m.support
-          · rw [← topIncl_get (hall x hx), Finsupp.mapDomain_apply_of_injective topIncl_injective,
-              Finsupp.comapDomain_apply]
-          · rw [Finsupp.notMem_support_iff.mp hx]
-            symm
-            by_cases hrange : x ∈ Set.range topIncl
-            · obtain ⟨j, rfl⟩ := hrange
-              rw [Finsupp.mapDomain_apply_of_injective topIncl_injective,
-                Finsupp.comapDomain_apply, Finsupp.notMem_support_iff.mp hx]
-            · exact Finsupp.mapDomain_of_notMem_range _ _ hrange
-      exact if_congr (eq_comm.trans (hiff.trans eq_comm)) rfl rfl
-    · rw [ite_eq_right hall, MvPolynomial.coeff_monomial, ite_eq_right]
-      · simp
-      · rintro rfl
-        refine hall fun x hx ↦ ?_
-        rw [Finsupp.mem_support_iff] at hx
-        by_contra hnx
-        refine hx (Finsupp.mapDomain_of_notMem_range _ _ fun ⟨j, hj⟩ ↦ hnx ?_)
-        rw [← hj]; fin_cases j <;> simp [topProj, topIncl]
+private theorem killCompl_twoUniversalIntegerMvPolynomial :
+    MvPolynomial.killCompl topIncl_injective twoUniversalIntegerMvPolynomial =
+      (MvPolynomial.X 0 + MvPolynomial.X 2 ^ 2) * (MvPolynomial.X 1 + MvPolynomial.X 2 ^ 2) *
+        ((MvPolynomial.X 0 * MvPolynomial.X 1 * MvPolynomial.X 2 ^ 2 - 1) ^ 2 + 16) := by
+  have hkill_in (j : Fin 3) :
+      MvPolynomial.killCompl topIncl_injective (MvPolynomial.X (R := ℤ) (topIncl j)) =
+        MvPolynomial.X j := by
+    rw [← MvPolynomial.rename_X topIncl j, MvPolynomial.killCompl_rename_app]
+  have hkill_out (x : TopVar) (hx : ∀ j : Fin 3, topIncl j ≠ x) :
+      MvPolynomial.killCompl topIncl_injective (MvPolynomial.X (R := ℤ) x) = 0 := by
+    simp [MvPolynomial.killCompl, Set.mem_range, hx]
+  have h0 : MvPolynomial.killCompl topIncl_injective (MvPolynomial.X (R := ℤ) (.inl 0)) =
+      MvPolynomial.X 0 := hkill_in 0
+  have h1 : MvPolynomial.killCompl topIncl_injective (MvPolynomial.X (R := ℤ) (.inl 1)) =
+      MvPolynomial.X 1 := hkill_in 1
+  have h3 : MvPolynomial.killCompl topIncl_injective (MvPolynomial.X (R := ℤ) (.inr (.inl 3))) =
+      MvPolynomial.X 2 := hkill_in 2
+  have hzero (x : TopVar) (hx : ∀ j : Fin 3, topIncl j ≠ x) :
+      MvPolynomial.killCompl topIncl_injective (MvPolynomial.X (R := ℤ) x) = 0 :=
+    hkill_out x hx
+  simp only [twoUniversalIntegerMvPolynomial, Fin.sum_univ_four, map_mul, map_add, map_sub,
+    map_pow, map_one, map_ofNat, h0, h1, h3,
+    hzero (.inl 2) (fun j ↦ by fin_cases j <;> simp [topIncl]),
+    hzero (.inr (.inl 0)) (fun j ↦ by fin_cases j <;> simp [topIncl]),
+    hzero (.inr (.inl 1)) (fun j ↦ by fin_cases j <;> simp [topIncl]),
+    hzero (.inr (.inl 2)) (fun j ↦ by fin_cases j <;> simp [topIncl]),
+    hzero (.inr (.inr 0)) (fun j ↦ by fin_cases j <;> simp [topIncl]),
+    hzero (.inr (.inr 1)) (fun j ↦ by fin_cases j <;> simp [topIncl]),
+    hzero (.inr (.inr 2)) (fun j ↦ by fin_cases j <;> simp [topIncl])]
+  ring
 
 private theorem coeff_topTerm (i j k : ℕ) (r : ℤ) :
     (MvPolynomial.C r * MvPolynomial.X (0 : Fin 3) ^ i * MvPolynomial.X 1 ^ j *
@@ -433,14 +367,8 @@ theorem coeff_twoUniversalIntegerMvPolynomial_top :
   have hd : d.mapDomain topIncl =
       Finsupp.single (.inl 0) 2 + Finsupp.single (.inl 1) 2 + Finsupp.single (.inr (.inl 3)) 8 := by
     simp [d, topIncl, Finsupp.mapDomain_add, Finsupp.mapDomain_single]
-  rw [← hd, coeff_topSpec]
-  have hφ : topSpec twoUniversalIntegerMvPolynomial =
-      (MvPolynomial.X 0 + MvPolynomial.X 2 ^ 2) * (MvPolynomial.X 1 + MvPolynomial.X 2 ^ 2) *
-        ((MvPolynomial.X 0 * MvPolynomial.X 1 * MvPolynomial.X 2 ^ 2 - 1) ^ 2 + 16) := by
-    simp only [topSpec, twoUniversalIntegerMvPolynomial, Fin.sum_univ_four,
-      map_mul, map_add, map_sub, map_pow, map_one, map_ofNat, MvPolynomial.eval₂Hom_X', topProj]
-    ring
-  rw [hφ]
+  rw [← hd, ← MvPolynomial.coeff_killCompl topIncl_injective,
+    killCompl_twoUniversalIntegerMvPolynomial]
   have hexp :
       (MvPolynomial.X (R := ℤ) (0 : Fin 3) + MvPolynomial.X 2 ^ 2) *
         (MvPolynomial.X 1 + MvPolynomial.X 2 ^ 2) *
@@ -459,11 +387,8 @@ theorem coeff_twoUniversalIntegerMvPolynomial_top :
       MvPolynomial.C 17 * MvPolynomial.X 0 ^ 0 * MvPolynomial.X 1 ^ 0 * MvPolynomial.X 2 ^ 4 := by
     simp only [map_one, map_ofNat]; ring
   rw [hexp]
-  have hcadd (p q : MvPolynomial (Fin 3) ℤ) : (p + q).coeff d = p.coeff d + q.coeff d :=
-    congrArg (fun f : (Fin 3 →₀ ℕ) →₀ ℤ ↦ f d) (AddMonoidAlgebra.coeff_add p q)
-  have hcsub (p q : MvPolynomial (Fin 3) ℤ) : (p - q).coeff d = p.coeff d - q.coeff d :=
-    congrArg (fun f : (Fin 3 →₀ ℕ) →₀ ℤ ↦ f d) (AddMonoidAlgebra.coeff_sub p q)
-  simp only [hcadd, hcsub, d, coeff_topTerm]
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_sub,
+    sub_apply, d, coeff_topTerm]
   norm_num
 
 private theorem totalDegree_ternary_le (a b x y z : TopVar) :
@@ -472,17 +397,16 @@ private theorem totalDegree_ternary_le (a b x y z : TopVar) :
       MvPolynomial.X a * MvPolynomial.X b * MvPolynomial.X z ^ 2).totalDegree ≤ 4 := by
   have hX (w : TopVar) : (MvPolynomial.X (R := ℤ) w).totalDegree = 1 :=
     MvPolynomial.totalDegree_X w
-  have hX2 (w : TopVar) : (MvPolynomial.X (R := ℤ) w ^ 2).totalDegree ≤ 2 :=
-    (MvPolynomial.totalDegree_pow _ 2).trans (by rw [hX])
   have hterm1 (u v : TopVar) :
       (MvPolynomial.X (R := ℤ) u * MvPolynomial.X v ^ 2).totalDegree ≤ 3 :=
-    (MvPolynomial.totalDegree_mul _ _).trans (by have := hX u; have := hX2 v; omega)
+    (MvPolynomial.totalDegree_mul _ _).trans (by
+      have := hX u; have := (MvPolynomial.totalDegree_X_pow (R := ℤ) v 2).le; omega)
   have hterm2 :
       (MvPolynomial.X (R := ℤ) a * MvPolynomial.X b * MvPolynomial.X z ^ 2).totalDegree ≤ 4 :=
     (MvPolynomial.totalDegree_mul _ _).trans (by
       have := (MvPolynomial.totalDegree_mul (MvPolynomial.X (R := ℤ) a) (MvPolynomial.X b)).trans
         (by rw [hX, hX])
-      have := hX2 z; omega)
+      have := (MvPolynomial.totalDegree_X_pow (R := ℤ) z 2).le; omega)
   exact (MvPolynomial.totalDegree_sub _ _).trans (max_le
     ((MvPolynomial.totalDegree_add _ _).trans (max_le
       ((hterm1 _ _).trans (by norm_num)) ((hterm1 _ _).trans (by norm_num)))) hterm2)
@@ -495,17 +419,17 @@ private theorem totalDegree_twoUniversalIntegerMvPolynomial_le :
   let u : Fin 4 → MvPolynomial TopVar ℤ := fun i ↦ MvPolynomial.X (.inr (.inl i))
   let v : Fin 3 → MvPolynomial TopVar ℤ := fun i ↦ MvPolynomial.X (.inr (.inr i))
   have hX (x : TopVar) : (MvPolynomial.X (R := ℤ) x).totalDegree = 1 := MvPolynomial.totalDegree_X x
-  have hX2 (x : TopVar) : (MvPolynomial.X (R := ℤ) x ^ 2).totalDegree ≤ 2 :=
-    (MvPolynomial.totalDegree_pow _ 2).trans (by rw [hX])
   let A := ∑ i, u i ^ 2
   let B := a * u 1 ^ 2 + b * u 2 ^ 2 - a * b * u 3 ^ 2
   let C := a * v 0 ^ 2 + b * v 1 ^ 2 - a * b * v 2 ^ 2
-  have hA : A.totalDegree ≤ 2 := MvPolynomial.totalDegree_finsetSum_le fun i _ ↦ hX2 (.inr (.inl i))
+  have hA : A.totalDegree ≤ 2 :=
+    MvPolynomial.totalDegree_finsetSum_le fun i _ ↦ (MvPolynomial.totalDegree_X_pow _ 2).le
   have hB : B.totalDegree ≤ 4 := totalDegree_ternary_le _ _ _ _ _
   have hC : C.totalDegree ≤ 4 := totalDegree_ternary_le _ _ _ _ _
   have hres1 : ((u 0 ^ 2 - B - 1) ^ 2).totalDegree ≤ 8 :=
     (MvPolynomial.totalDegree_pow _ 2).trans (by
-      have hu0 : (u 0 ^ 2).totalDegree ≤ 2 := hX2 _
+      have hu0 : (u 0 ^ 2).totalDegree ≤ 2 :=
+        (MvPolynomial.totalDegree_X_pow (R := ℤ) (Sum.inr (Sum.inl 0)) 2).le
       have h1 : (u 0 ^ 2 - B - 1).totalDegree ≤ 4 := (MvPolynomial.totalDegree_sub _ _).trans
         (max_le ((MvPolynomial.totalDegree_sub _ _).trans (max_le (by omega) hB)) (by simp))
       omega)
@@ -543,8 +467,7 @@ theorem totalDegree_twoUniversalIntegerMvPolynomial :
     Finsupp.single (.inl 0) 2 + Finsupp.single (.inl 1) 2 + Finsupp.single (.inr (.inl 3)) 8
   have hne : twoUniversalIntegerMvPolynomial.coeff d ≠ 0 := by
     rw [coeff_twoUniversalIntegerMvPolynomial_top]; norm_num
-  have hle := Finset.le_sup (f := fun s : TopVar →₀ ℕ ↦ s.sum fun _ e ↦ e)
-    (MvPolynomial.mem_support_iff.mpr hne)
+  have hle := MvPolynomial.le_totalDegree (MvPolynomial.mem_support_iff.mpr hne)
   have hsum : d.sum (fun _ e ↦ e) = 12 := by
     simp [d, Finsupp.sum_add_index', Finsupp.sum_single_index]
   exact hsum ▸ hle
