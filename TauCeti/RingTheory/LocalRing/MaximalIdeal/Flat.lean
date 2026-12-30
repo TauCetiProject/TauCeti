@@ -88,8 +88,6 @@ theorem spanFinrank_maximalIdeal_eq_of_flat_of_map_maximalIdeal_eq [Module.Flat 
   · have : Module.FaithfullyFlat R S := .of_flat_of_isLocalHom
     have hfgS : ¬ (maximalIdeal S).FG := fun hS ↦
       hfg (Ideal.FG.of_FG_map_of_faithfullyFlat (S := S) (h.symm ▸ hS))
-    rw [Submodule.spanFinrank, Submodule.spanFinrank,
-      Cardinal.toNat_eq_zero.2 (.inr (not_lt.1 (Submodule.spanRank_finite_iff_fg.not.2 hfgS))),
-      Cardinal.toNat_eq_zero.2 (.inr (not_lt.1 (Submodule.spanRank_finite_iff_fg.not.2 hfg)))]
+    rw [Submodule.spanFinrank_of_not_fg hfg, Submodule.spanFinrank_of_not_fg hfgS]
 
 end TauCeti.IsLocalRing
