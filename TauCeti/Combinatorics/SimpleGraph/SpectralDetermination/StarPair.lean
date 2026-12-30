@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Circulant
 public import TauCeti.Combinatorics.SimpleGraph.SpectralDetermination
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph.AdjSpectrum
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.CompleteMultipartite
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Sum
 
 /-!
-# The smallest cospectral pair: `K_{1,4}` and `K₁ ⊔ C₄`
+# A cospectral pair on five vertices: `K_{1,4}` and `K₁ ⊔ C₄`
 
 The star `K_{1,4}` and the disjoint union `K₁ ⊔ C₄` of an isolated vertex and a cycle of length
 four both have the adjacency spectrum `2, 0, 0, 0, -2`. They are not isomorphic, because only the
@@ -43,8 +42,8 @@ open SimpleGraph
 
 namespace TauCeti
 
-/-- **The smallest cospectral pair.** The star `K_{1,4}` and the disjoint union `K₁ ⊔ C₄` both have
-the adjacency spectrum `2, 0, 0, 0, -2`, and they are not isomorphic. -/
+/-- **A cospectral pair on five vertices.** The star `K_{1,4}` and the disjoint union `K₁ ⊔ C₄`
+both have the adjacency spectrum `2, 0, 0, 0, -2`, and they are not isomorphic. -/
 theorem adjSpectrum_star_eq_adjSpectrum_sum_cycle :
     (completeBipartiteGraph (Fin 1) (Fin 4)).adjSpectrum =
         ((⊥ : SimpleGraph (Fin 1)) ⊕g cycleGraph 4).adjSpectrum ∧
