@@ -22,7 +22,7 @@ through `τ'`. Its coordinate along any embedding that reads another place of `L
 conjugate `τ ∘ s` reads `w` only for `s` in the double coset `φ_τ(G_{K_v}) · 1 · G_L`. So the Mackey
 formula for the corestriction from `U ⊇ G_L` to `G_K` has at most one nonzero term, and the sum of
 the local invariants of the class is the invariant of its localization along `τ`
-(`ideleSumLocalInv_eq_subgroupInvMap`).
+(`ideleSumLocalInv_eq_subgroupInvMap_of_ofAdicCompletion`).
 
 ## Main results
 
@@ -32,8 +32,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   vanish along the embeddings that do not read `w`.
 * `doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one`: embeddings through one place of `L` lie
   in one double coset.
-* `ideleSumLocalInv_eq_subgroupInvMap`: the sum of the local invariants of a class concentrated at
-  one place.
+* `ideleSumLocalInv_eq_subgroupInvMap_of_ofAdicCompletion`: the sum of the local invariants of a
+  class concentrated at one place.
 
 ## References
 
@@ -96,17 +96,15 @@ theorem ideleCoeffComponent_ofAdicCompletion_eq_zero {v : HeightOneSpectrum (�
 
 /-- At the infinite places, the coordinates of an idele of `L` concentrated at a finite place
 vanish. -/
+@[simp]
 theorem ideleCoeffInfiniteComponent_ofAdicCompletion {u : InfinitePlace K}
     (τ : SeparableClosure K →ₐ[K] SeparableClosure u.Completion) :
     ideleCoeffInfiniteComponent τ (ideleCoeffOfAlgHom ι
       (.ofMul (IdeleGroup.ofAdicCompletion (𝓞 L) L w b))) = 0 := by
   have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
-  -- The infinite part of `IdeleGroup.ofAdicCompletion` is `1` by definition.
-  have h1 : ((IdeleGroup.ofAdicCompletion (𝓞 L) L w b : IdeleGroup (𝓞 L) L) :
-      AdeleRing (𝓞 L) L).1 = 1 := rfl
   have h2 := (adeleEquiv_fst L ι.fieldRange ι.equivFieldRange.toRingEquiv
     (IdeleGroup.ofAdicCompletion (𝓞 L) L w b : AdeleRing (𝓞 L) L)).trans
-      ((congrArg _ h1).trans (map_one _))
+      ((congrArg _ (IdeleGroup.ofAdicCompletion_fst w b)).trans (map_one _))
   rw [ideleCoeffOfAlgHom_eq ι ι.equivFieldRange fun _ ↦ rfl]
   refine Additive.toMul.injective (Units.ext
     ((toMul_ideleCoeffInfiniteComponent_ideleCoeffOfIntermediateField τ ι.fieldRange _).trans
@@ -119,8 +117,7 @@ end Concentrated
 
 /-- **Embeddings through one place of `L` lie in one double coset.** If `τ ∘ ι` and `τ ∘ s ∘ ι` both
 extend to embeddings of the same completion `L_w`, then `s` lies in the double coset
-`φ_τ(G_{K_v}) · 1 · G_L`: the two embeddings of `L_w` differ by some `g ∈ G_{K_v}`, and `s` agrees
-with `φ_τ(g)` on `ι(L)`. -/
+`φ_τ(G_{K_v}) · 1 · U` for every subgroup `U` of `G_K` that contains the subgroup fixing `ι(L)`. -/
 theorem doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one (ι : L →ₐ[K] SeparableClosure K)
     (w : HeightOneSpectrum (𝓞 L))
     {v : HeightOneSpectrum (𝓞 K)} [w.asIdeal.LiesOver v.asIdeal]
@@ -133,7 +130,8 @@ theorem doubleCoset_mk_range_absoluteGaloisGroupMap_eq_mk_one (ι : L →ₐ[K] 
     DoubleCoset.mk (absoluteGaloisGroupMap τ :
         AbsoluteGaloisGroup (v.adicCompletion K) →* AbsoluteGaloisGroup K).range U s =
       DoubleCoset.mk _ _ 1 := by
-  -- An automorphism `g₀` of `K_vˢ` with `g₀ ∘ τ' = τ'₁`.
+  -- The two embeddings of `L_w` differ by an automorphism `g₀` of `K_vˢ`: `g₀ ∘ τ' = τ'₁`. Then `s`
+  -- agrees with `φ_τ(g₀)` on `ι(L)`.
   let g₀ : AbsoluteGaloisGroup (v.adicCompletion K) :=
     (τ'.equivFieldRange.symm.trans τ'₁.equivFieldRange).liftNormal _
   have hg₀ (y : w.adicCompletion L) : g₀ (τ' y) = τ'₁ y :=
@@ -160,7 +158,8 @@ extend, on `L`, an embedding of the completion `L_w`. Let `y` be a class of a la
 `G_L ≤ U`, whose inflation to `U` is represented by a cocycle `z` whose values are ideles of `L`
 that are `1` outside `w`. Then the sum of the local invariants of `y` is the invariant of the
 localization of `z` along `τ`. -/
-theorem ideleSumLocalInv_eq_subgroupInvMap (M : NormalLayer (AbsoluteGaloisGroup K))
+theorem ideleSumLocalInv_eq_subgroupInvMap_of_ofAdicCompletion
+    (M : NormalLayer (AbsoluteGaloisGroup K))
     (ι : L →ₐ[K] SeparableClosure K) (hι : ι.fieldRange.fixingSubgroup ≤ M.ground.toSubgroup)
     {v : HeightOneSpectrum (𝓞 K)} (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
     (τ' : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K))

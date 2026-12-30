@@ -33,6 +33,8 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
 
 ## Main results
 
+* `GroupExtension.pullback_hom_ext`: homomorphisms to the fibre product are determined by their two
+  components, which gives the uniqueness of `GroupExtension.pullbackLift`.
 * `GroupExtension.equivPullback`: a map of extensions inducing an isomorphism on kernels
   identifies its source with the pullback over its base.
 * `GroupExtension.pullbackSplittingEquiv`: splittings of the pullback are the homomorphisms
@@ -119,6 +121,13 @@ theorem pullbackSnd_comp_inl : (S.pullbackSnd q).comp (S.pullback q).inl = S.inl
   ext n
   rfl
 
+/-- Two homomorphisms to the fibre product agree if both of their components agree. -/
+@[ext]
+theorem pullback_hom_ext {H : Type*} [Group H] {ψ ψ' : H →* S.pullbackSubgroup q}
+    (h : (S.pullback q).rightHom.comp ψ = (S.pullback q).rightHom.comp ψ')
+    (h' : (S.pullbackSnd q).comp ψ = (S.pullbackSnd q).comp ψ') : ψ = ψ' :=
+  MonoidHom.ext fun x ↦ Subtype.ext (Prod.ext (DFunLike.congr_fun h x) (DFunLike.congr_fun h' x))
+
 section Lift
 
 variable {H : Type*} [Group H] (a : H →* G) (φ : H →* E) (h : S.rightHom.comp φ = q.comp a)
@@ -134,12 +143,14 @@ theorem coe_pullbackLift_apply (x : H) : (S.pullbackLift q a φ h x : G × E) = 
   (rfl)
 
 /-- The first component of `GroupExtension.pullbackLift`. -/
+@[simp]
 theorem pullback_rightHom_comp_pullbackLift :
     (S.pullback q).rightHom.comp (S.pullbackLift q a φ h) = a := by
   ext x
   simp
 
 /-- The second component of `GroupExtension.pullbackLift`. -/
+@[simp]
 theorem pullbackSnd_comp_pullbackLift :
     (S.pullbackSnd q).comp (S.pullbackLift q a φ h) = φ := by
   ext x

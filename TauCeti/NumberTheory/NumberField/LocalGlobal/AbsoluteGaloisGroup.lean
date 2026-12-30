@@ -53,6 +53,8 @@ Galois cohomology.
 * `IntermediateField.absoluteGaloisGroupMap_mem_fixingSubgroup_of_notMem_ramifiedSupport`:
   away from a finite subextension's ramified support, local inertia fixes that subextension
   along every embedding of separable closures.
+* `AlgHom.apply_restrictNormalHom_eq_absoluteGaloisGroupMap`: for `L/K` Galois and `τ` extending an
+  embedding of `L_w`, the image of `g ∈ G_{K_v}` in `G_K` acts on `L` as `g` acts on `L_w`.
 * `AlgHom.mem_fixingSubgroup_fieldRange_of_forall_apply_algebraMap`: an automorphism over `K_v`
   fixing the image of a number field `L` under `τ' : L_w →ₐ[K_v] Ω` fixes all of `τ'.fieldRange`.
 
@@ -151,6 +153,24 @@ theorem exists_stabilizer_le_range_restrictNormalHom_comp_absoluteGaloisGroupMap
   obtain ⟨τ, hτ⟩ := exists_absoluteGaloisGroupMap_apply_eq_of_mem_stabilizer (F := K) ι (u := v) w
     (hu := ⟨(Ideal.comap_id v.asIdeal).symm⟩)
   exact ⟨τ, fun σ hσ ↦ (hτ σ hσ).imp fun g hg ↦ ι.restrictNormalHom_eq_iff.2 hg⟩
+
+/-- Let `ι : L → Kˢ` and let `τ : Kˢ → K_vˢ` extend, along `ι`, an embedding `τ'` of the completion
+`L_w`. Then the image of `g ∈ G_{K_v}` in `G_K` acts on `ι(L)` as the restriction to `L` of the
+automorphism of `L_w` that `g` induces along `τ'`. -/
+theorem apply_restrictNormalHom_eq_absoluteGaloisGroupMap {K L : Type*} [Field K] [NumberField K]
+    [Field L] [NumberField L] [Algebra K L] [IsGalois K L] (ι : L →ₐ[K] SeparableClosure K)
+    {v : HeightOneSpectrum (𝓞 K)} {w : HeightOneSpectrum (𝓞 L)} [w.asIdeal.LiesOver v.asIdeal]
+    {τ' : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K)}
+    {τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)}
+    (hτ : ∀ x : L, τ (ι x) = τ' (algebraMap L (w.adicCompletion L) x))
+    (g : AbsoluteGaloisGroup (v.adicCompletion K)) (x : L) :
+    ι ((AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)
+      (τ'.restrictNormalHom g) x) = absoluteGaloisGroupMap τ g (ι x) := by
+  refine τ.injective ?_
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, absoluteGaloisGroupMap_commutes, hτ, hτ,
+    ← AlgHom.restrictNormalHom_commutes]
+  exact congrArg τ' (AlgEquiv.restrictNormal_commutes
+    ((τ'.restrictNormalHom g).restrictScalars K) L x)
 
 /-- If `g : Ω ≃ₐ[K_v] Ω` fixes the image of the number field `L` under `τ' : L_w →ₐ[K_v] Ω`,
 then `g` lies in the fixing subgroup of `τ'.fieldRange`. -/

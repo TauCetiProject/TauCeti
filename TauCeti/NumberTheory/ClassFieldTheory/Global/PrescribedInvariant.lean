@@ -72,8 +72,8 @@ subgroup fixing `τ'(F_w)`, so by local class field theory for the open subgroup
 `b`, an idele of `Kˢ` fixed by `U`. The class `a ∪ δχ` of the layer is inflated to the carry class
 of `χ` and `a` over `U` (`NormalLayer.explicitInfl2_artinCharacterCup`), and its local invariants
 are computed by the Mackey formula for the corestriction from `U` to `G_K`
-(`ideleSumLocalInv_eq_subgroupInvMap`): every place other than `v` sees only coordinates of
-`a` equal to `1`, and at `v` the conjugates `τ ∘ s` of `τ` outside the double coset
+(`ideleSumLocalInv_eq_subgroupInvMap_of_ofAdicCompletion`): every place other than `v` sees only
+coordinates of `a` equal to `1`, and at `v` the conjugates `τ ∘ s` of `τ` outside the double coset
 `τ_*(G_{K_v}) · 1 · U` read places of `F` other than `w`. The only surviving term is the
 localization along `τ`, the local carry class `τ' b ∪ δχ`, so the sum of the local invariants of
 `a ∪ δχ` is `χ(τ_* g)` (`exists_ideleSumLocalInv_eq_apply_absoluteGaloisGroupMap`). If the Galois
@@ -540,11 +540,12 @@ end Concentrated
 
 /-! ### Invariants prescribed on a decomposition group -/
 
-/-- **A layer class with the invariant of a local carry class.** With `F`, `w`, `τ'` and `τ` as
-above, let `χ'` be a character of the abelianized Galois group of the layer, read on `U` as `χ`,
-and `c` an invariant of `H = φ_τ⁻¹(U)` which is the image under `τ'` of a unit `b` of `F_w`. Then
-the class `a ∪ δχ'` of the layer, for the idele `a` of `F` concentrated at `w` with component `b`,
-has sum of local invariants `inv_H (c ∪ δχ)`. -/
+/-- **A layer class with the invariant of a local carry class.** Let `F` be the fixed field of the
+ground `U` of a layer, let `w` be a place of `F` above `v`, and let `τ : Kˢ → K_vˢ` extend, on `F`,
+an embedding `τ'` of the completion `F_w`. Let `χ'` be a character of the abelianized Galois group
+of the layer, read on `U` as `χ`, and `c` an invariant of `H = φ_τ⁻¹(U)` which is the image under
+`τ'` of a unit `b` of `F_w`. Then the class `a ∪ δχ'` of the layer, for the idele `a` of `F`
+concentrated at `w` with component `b`, has sum of local invariants `inv_H (c ∪ δχ)`. -/
 private theorem exists_ideleSumLocalInv_eq_subgroupInvMap
     (L : NormalLayer (AbsoluteGaloisGroup K))
     (χ' : Additive (Group.Abelianization L.Gal) →+ AddCircle (1 : ℚ))
@@ -613,7 +614,7 @@ private theorem exists_ideleSumLocalInv_eq_subgroupInvMap
     ⟨b ^ characterCarry χ p.1 p.2, by
       rw [ideleCoeffOfAlgHom_val, map_zpow, ofMul_zpow, map_zsmul]
       exact characterCarryCocycle_apply χ hχ a p.1 p.2⟩
-  exact ⟨_, (ideleSumLocalInv_eq_subgroupInvMap L F.val
+  exact ⟨_, (ideleSumLocalInv_eq_subgroupInvMap_of_ofAdicCompletion L F.val
     (by rw [hF, IntermediateField.fieldRange_val]) w τ' τ hτ _ hz _ hy).trans
     ((congrArg _ (explicitMap2_characterCarryCocycle _ _ _ _ _ _ _)).trans
       (congrArg _ (congrArg _ (congrArg _ hc))))⟩

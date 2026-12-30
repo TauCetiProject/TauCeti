@@ -95,6 +95,8 @@ is exact by `principalIdele_injective`, `ideleClassMk_eq_zero_iff` and
   subgroup of `G_K` fixing `E`.
 * `TauCeti.ClassFieldTheory.ideleCoeffOfAlgHom_eq`: `ideleCoeffOfAlgHom ι` is computed on any
   finite subextension of `Kˢ` identified with `L` by `ι`.
+* `TauCeti.ClassFieldTheory.ideleCoeffOfAlgHom_injective`: the ideles of `L` embed in the ideles of
+  `Kˢ`.
 * `TauCeti.ClassFieldTheory.smul_ideleCoeffOfAlgHom`: the action of `G_K` on the ideles of `L`,
   through the automorphisms of `L` it restricts to.
 * `TauCeti.ClassFieldTheory.principalIdele_injective`: the principal ideles embed `(Kˢ)ˣ`.
@@ -690,6 +692,14 @@ theorem ideleCoeffOfAlgHom_val (E : IntermediateField K (SeparableClosure K)) [N
     a.toMul).trans (congrArg (ideleCoeffOfIntermediateField K E) ?_)
   exact Additive.toMul.injective (Units.ext
     (DFunLike.congr_fun (adeleEquiv_refl (K := E)) (a.toMul : AdeleRing (𝓞 E) E)))
+
+/-- **The ideles of `L` embed in the ideles of `Kˢ`** along every `K`-embedding `L → Kˢ`. -/
+theorem ideleCoeffOfAlgHom_injective (ι : L →ₐ[K] SeparableClosure K) :
+    Function.Injective (ideleCoeffOfAlgHom ι) := by
+  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
+  exact ideleCoeffOfIntermediateField_injective.comp fun a b h ↦ Additive.toMul.injective
+    (Units.map_injective (adeleEquiv L ι.fieldRange ι.equivFieldRange.toRingEquiv).injective
+      (congrArg Additive.toMul h))
 
 /-- **The Galois action on the ideles of `L`**: if `g ∈ G_K` restricts to `σ` along `ι`, then `g`
 acts on the ideles of `L`, read in the ideles of `Kˢ`, as `σ` does. -/

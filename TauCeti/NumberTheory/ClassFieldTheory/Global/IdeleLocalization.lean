@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.InfiniteAde
 import Mathlib.RingTheory.DedekindDomain.Different
 import TauCeti.Data.DFinsupp.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Unramified
+import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -674,6 +675,7 @@ theorem toMul_ideleCoeffComponent_ideleCoeffOfAlgHom {L : Type*} [Field L] [Numb
       Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply, IsScalarTower.coe_toAlgHom',
       AlgEquiv.coe_toAlgHom, HeightOneSpectrum.adicCompletionSemilocalEquiv_tmul,
       Pi.evalAlgHom_apply, map_mul, AlgHom.commutes, ← hτ]
+    -- The value of `ι.equivFieldRange x` in `Kˢ` is `ι x` by definition.
     rfl
   have h' := DFunLike.congr_fun h (finiteAdeleSemilocalHom L v (a : AdeleRing (𝓞 L) L).2)
   simp only [AlgHom.comp_apply, ← finiteAdeleSemilocalHom_finiteAdeleEquiv] at h'
@@ -720,13 +722,13 @@ private theorem absoluteGaloisGroupMap_inv_mul_mem_fixingSubgroup {E : Ω}
     (hgg' : τ'.restrictNormalHom g = τ'.restrictNormalHom g') :
     (absoluteGaloisGroupMap τ g)⁻¹ * absoluteGaloisGroupMap τ g' ∈
       (E : IntermediateField K (SeparableClosure K)).fixingSubgroup := by
-  have hE (g : AbsoluteGaloisGroup (v.adicCompletion K)) (x : E) :
-      τ (absoluteGaloisGroupMap τ g x) =
-        τ' (τ'.restrictNormalHom g (algebraMap E (w.adicCompletion E) x)) := by
-    rw [absoluteGaloisGroupMap_commutes, hτ, AlgHom.restrictNormalHom_commutes]
+  have hE := (E : IntermediateField K (SeparableClosure K)).val
+    |>.apply_restrictNormalHom_eq_absoluteGaloisGroupMap hτ
   refine (IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦ ?_
   rw [AlgEquiv.mul_apply, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq]
-  exact τ.injective ((hE g' ⟨x, hx⟩).trans ((congrArg _ (by rw [hgg'])).trans (hE g ⟨x, hx⟩).symm))
+  have h := hE g' ⟨x, hx⟩
+  rw [← hgg'] at h
+  exact h.symm.trans (hE g ⟨x, hx⟩)
 
 /-- The cocycle pulled back from `z` along the pair of `τ` is read off `Gal(E_w/K_v)` through `τ'`,
 if the values of `z` are the ideles `a` of `E`, `τ` extends `τ'` on `E`, and `u` reads the

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.FundamentalClass
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.ConcentratedIdele
+import TauCeti.NumberTheory.NumberField.LocalGlobal.AbsoluteGaloisGroup
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
@@ -27,19 +28,22 @@ H²(Gal(L_w/K_v), L_wˣ) → H²(Gal(L_w/K_v), C_L) ← H²(Gal(L/K), C_L)
 The left one is induced by the map sending a unit of `L_w` to the class of the idele with that
 component at `w` and `1` elsewhere, and the right one is restriction. This file proves that the
 fundamental classes of `L_w/K_v` and of `L/K` have the same image. It also proves that
-`H¹(Gal(L_w/K_v), C_L) = 0`.
+`H¹(Γ, C_L) = 0` for every group `Γ` that acts on `C_L` through an injective homomorphism to
+`Gal(L/K)`, such as `Gal(L_w/K_v)`.
 
 For the proof, let `M` be the layer of the global class formation whose top field is `L` and whose
 Galois group is the decomposition group of `w`. The restriction of the fundamental class of `L/K` is
 the fundamental class of `M`. The image of the fundamental class of `L_w/K_v` comes from a class of
 ideles concentrated at `w`. The sum of the local invariants of that class is its local invariant
-`1/[L_w:K_v]` (`ideleSumLocalInv_eq_subgroupInvMap`), so it is the fundamental class of `M` as well.
+`1/[L_w:K_v]` (`ideleSumLocalInv_eq_subgroupInvMap_of_ofAdicCompletion`), so it is the fundamental
+class of `M` as well.
 
 ## Main results
 
 All in the namespace `TauCeti.ClassFieldTheory`:
 
-* `subsingleton_groupCohomology_one_ideleClassGroup`: `H¹(Gal(L_w/K_v), C_L) = 0`.
+* `subsingleton_groupCohomology_one_ideleClassGroup_of_injective`: `H¹(Γ, C_L) = 0` for a group `Γ`
+  acting through an injective homomorphism to `Gal(L/K)`.
 * `map_unitsFundamentalClass_eq_map_ideleClassFundamentalClass`: the local and the global
   fundamental class agree in `H²(Gal(L_w/K_v), C_L)`.
 
@@ -180,21 +184,6 @@ private theorem coe_unitsLevelHom_hom (b : (w.adicCompletion L)ˣ) :
         (ideleCoeffOfAlgHom ι (.ofMul (IdeleGroup.ofAdicCompletion (𝓞 L) L w b))) :=
   rfl
 
-/-- Along compatible embeddings `ι`, `τ'` and `τ`, the image of `g ∈ G_{K_v}` in `G_K` acts on `L`
-as the restriction of `g` to `L_w` does. -/
-private theorem apply_restrictNormalHom_eq
-    {τ' : w.adicCompletion L →ₐ[v.adicCompletion K] SeparableClosure (v.adicCompletion K)}
-    {τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)}
-    (hτ : ∀ x : L, τ (ι x) = τ' (algebraMap L (w.adicCompletion L) x))
-    (g : AbsoluteGaloisGroup (v.adicCompletion K)) (x : L) :
-    ι ((AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)
-      (τ'.restrictNormalHom g) x) = absoluteGaloisGroupMap τ g (ι x) := by
-  refine τ.injective ?_
-  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, absoluteGaloisGroupMap_commutes, hτ, hτ,
-    ← AlgHom.restrictNormalHom_commutes]
-  exact congrArg τ' (AlgEquiv.restrictNormal_commutes
-    ((τ'.restrictNormalHom g).restrictScalars K) L x)
-
 include hp in
 /-- `p` carries the class of the image of `g ∈ G_{K_v}` in `G_K` to the restriction of `g` to
 `L_w`. -/
@@ -207,7 +196,7 @@ private theorem apply_mk_absoluteGaloisGroupMap
     p (u : M.Gal) = τ'.restrictNormalHom g :=
   HeightOneSpectrum.restrictNormalHom_comp_restrictScalarsHom_injective v w (AlgEquiv.ext fun x ↦
     ι.injective ((hp u x).trans ((congrArg (fun σ : AbsoluteGaloisGroup K ↦ σ (ι x)) hu).trans
-      (apply_restrictNormalHom_eq w ι hτ g x).symm)))
+      (ι.apply_restrictNormalHom_eq_absoluteGaloisGroupMap hτ g x).symm)))
 
 /-- The values of the inflation to the ground of `M` of a cocycle of `Gal(L_w/K_v)` in `L_wˣ`, read
 in the ideles, are ideles of `L` concentrated at `w`. -/
@@ -221,9 +210,9 @@ private theorem inflCocycle2_mapCocycles₂_unitsLevelHom
       ideleCoeffOfAlgHom ι (.ofMul (IdeleGroup.ofAdicCompletion (𝓞 L) L w
         (Additive.toMul (c (p (g : M.Gal), p (h : M.Gal)))))) :=
   (M.inflCocycle2_apply _ _ _ g h).trans ((AddEquiv.symm_apply_eq _).2
-    (congrArg (fun y : (ideleFormation K).level M.top ↦ (y : (ideleFormation K).toRep.V))
+    ((congrArg (fun y : (ideleFormation K).level M.top ↦ (y : (ideleFormation K).toRep.V))
       (TauCeti.groupCohomology.mapCocycles₂_apply p (unitsLevelHom w M ι hM p hp) c
-        ((g : M.Gal), (h : M.Gal)))))
+        ((g : M.Gal), (h : M.Gal)))).trans (coe_unitsLevelHom_hom w M ι hM p hp _)))
 
 /-- **The local invariants of a class concentrated at `w`**: the image in the ideles of a class of
 `H²(Gal(L_w/K_v), L_wˣ)` has the invariant of that class as the sum of its local invariants. -/
@@ -245,7 +234,7 @@ private theorem ideleSumLocalInv_map_unitsLevelHom
   -- The image of `G_{K_v}` in `G_K` lies in the ground of the layer.
   have hmem (g : AbsoluteGaloisGroup (v.adicCompletion K)) :
       absoluteGaloisGroupMap τ g ∈ M.ground :=
-    hground _ ⟨τ'.restrictNormalHom g, apply_restrictNormalHom_eq w ι hτ g⟩
+    hground _ ⟨τ'.restrictNormalHom g, ι.apply_restrictNormalHom_eq_absoluteGaloisGroupMap hτ g⟩
   have hpg (g : M.ground.toSubgroup.comap (absoluteGaloisGroupMap τ :
       AbsoluteGaloisGroup (v.adicCompletion K) →* AbsoluteGaloisGroup K)) :
       p (((absoluteGaloisGroupMap τ).subgroupComap M.ground.toSubgroup g : M.ground) : M.Gal) =
@@ -261,8 +250,8 @@ private theorem ideleSumLocalInv_map_unitsLevelHom
   | h c =>
   rw [groupCohomology.H2π_comp_map_apply]
   have hz := inflCocycle2_mapCocycles₂_unitsLevelHom w M ι hM p hp c
-  refine (ideleSumLocalInv_eq_subgroupInvMap M ι hι w τ' τ hτ _ (fun q ↦ ⟨_, hz q.1 q.2⟩) _
-    (M.explicitInfl2_H2π _ _ _)).trans ?_
+  refine (ideleSumLocalInv_eq_subgroupInvMap_of_ofAdicCompletion M ι hι w τ' τ hτ _
+    (fun q ↦ ⟨_, hz q.1 q.2⟩) _ (M.explicitInfl2_H2π _ _ _)).trans ?_
   -- The localization along `τ` is the restriction of the class of `c` in `Br K_v`.
   refine (congrArg _ (?_ : _ = explicitRes2 _ _ _ (relBrCocycle (v.adicCompletion K)
     (w.adicCompletion L) τ' c : H2 _ _))).trans ?_
@@ -306,12 +295,15 @@ private theorem map_ideleClassLevelHom_map_toRepHom
   refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
     (groupCohomology.map_congr (by rw [MonoidHom.id_comp, MonoidHom.comp_id]) ?_ 2)) _
   refine LinearMap.ext fun b ↦ Subtype.ext ?_
+  -- Both sides are values at `b` of composites of morphisms of representations.
+  refine (congrArg Subtype.val (ideleClassLevelHom_hom_apply M ι hM _ hq p hp _)).trans ?_
   refine (congrArg (fun c ↦ ((ideleClassLevel M ι hM c :
     (globalFormation K).level M.top) : (globalFormation K).toRep.V))
       (hl' b)).trans ?_
-  refine (coe_ideleClassLevel_mk M ι hM _).trans ?_
-  exact (ideleClassHom_hom_apply K _).symm.trans (M.repMap_hom_apply_coe (ideleClassHom K)
-    ((unitsLevelHom w M ι hM p hp).hom (.ofMul b.toMul))).symm
+  refine (coe_ideleClassLevel_mk M ι hM _).trans ((ideleClassHom_hom_apply K _).symm.trans ?_)
+  exact (congrArg (ideleClassHom K).hom (coe_unitsLevelHom_hom w M ι hM p hp b.toMul)).symm.trans
+    (M.repMap_hom_apply_coe (ideleClassHom K)
+      ((unitsLevelHom w M ι hM p hp).hom (.ofMul b.toMul))).symm
 
 end Local
 
@@ -330,6 +322,12 @@ private def layerLevelHom (ι : L →ₐ[K] SeparableClosure K) :
       (fun _ _ ↦ rfl) (layerGalEquiv ι).toMonoidHom fun u x ↦
         (congrArg (fun σ : L ≃ₐ[K] L ↦ ι (σ x)) (layerGalEquiv_mk ι u)).trans
           (AlgHom.restrictNormalHom_commutes _ _ _)
+
+private theorem layerLevelHom_hom_apply (ι : L →ₐ[K] SeparableClosure K)
+    (c : Additive (IdeleClassGroup (𝓞 L) L)) :
+    (layerLevelHom ι).hom c = ideleClassLevel _ ι
+      (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup ι) c :=
+  ideleClassLevelHom_hom_apply _ _ _ _ _ _ _ _
 
 /-- The identification of `Hⁿ(Gal(L/K), C_L)` with the cohomology of the layer of `L/K`, as a map
 induced on cohomology. -/
@@ -354,41 +352,33 @@ private theorem map_layerLevelHom (ι : L →ₐ[K] SeparableClosure K) (n : ℕ
     refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr ?_ ?_ n)) x
     · refine MonoidHom.ext fun γ ↦ ?_
       exact (MulEquiv.symm_apply_apply ι.equivFieldRange.autCongr (layerGalEquiv ι γ)).symm
-    · ext c
+    · -- Both sides transport `c` along `ι.equivFieldRange` and read it in the top level by
+      -- `ideleClassLevelEquiv`: this is the definition of `ideleClassLevel` on the left, and of
+      -- the comparison maps composed on the right.
+      ext c
       rfl
   rw [AddEquiv.eq_symm_apply, globalLayerCohomologyEquiv_apply, h, AddEquiv.apply_symm_apply,
     ← AddEquiv.trans_apply, ← AlgEquiv.ideleClassCohomologyCongr_trans, AlgEquiv.self_trans_symm,
     ← AlgEquiv.aut_one, AlgEquiv.ideleClassCohomologyCongr_self, AddEquiv.refl_apply]
 
-variable (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
-
-/-- **The layer of the decomposition group**: a restriction of the layer of `L/K` whose Galois group
-is that of `L_w/K_v`. -/
-private theorem exists_layerRestriction (ι : L →ₐ[K] SeparableClosure K) :
+/-- **The layer of a subgroup of `Gal(L/K)`**, given by an injective homomorphism
+`q : Γ → Gal(L/K)`: a restriction of the layer of `L/K` whose Galois group is `Γ`. -/
+private theorem exists_layerRestriction {Γ : Type*} [Group Γ] {q : Γ →* (L ≃ₐ[K] L)}
+    (hq : Function.Injective q) (ι : L →ₐ[K] SeparableClosure K) :
     ∃ (M : NormalLayer (AbsoluteGaloisGroup K))
       (T : LayerRestriction M (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)))
-      (p : M.Gal →* Gal(w.adicCompletion L/v.adicCompletion K)), Function.Bijective p ∧
-      (∀ γ, (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) (p γ) =
-        layerGalEquiv ι (T.galHom γ)) ∧
+      (p : M.Gal →* Γ), Function.Bijective p ∧
+      (∀ γ, q (p γ) = layerGalEquiv ι (T.galHom γ)) ∧
       fixedField M.top.toSubgroup = ι.fieldRange ∧
-      (∀ (u : M.ground) (x : L),
-        ι ((AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) (p (u : M.Gal)) x) =
-          (u : AbsoluteGaloisGroup K) (ι x)) ∧
-      ∀ g : AbsoluteGaloisGroup K,
-        (∃ σ : Gal(w.adicCompletion L/v.adicCompletion K), ∀ x : L,
-          ι ((AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) σ x) =
-            g (ι x)) → g ∈ M.ground := by
-  let q : Gal(w.adicCompletion L/v.adicCompletion K) →* (L ≃ₐ[K] L) :=
-    (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)
-  have hq : Function.Injective q :=
-    HeightOneSpectrum.restrictNormalHom_comp_restrictScalarsHom_injective v w
+      (∀ (u : M.ground) (x : L), ι (q (p (u : M.Gal)) x) = (u : AbsoluteGaloisGroup K) (ι x)) ∧
+      ∀ g : AbsoluteGaloisGroup K, (∃ σ : Γ, ∀ x : L, ι (q σ x) = g (ι x)) → g ∈ M.ground := by
   let H := q.range.comap (layerGalEquiv ι).toMonoidHom
   let N := NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)
   have hH (γ : (N.subgroupLayer H).Gal) :
       layerGalEquiv ι ((N.subgroupRestriction H).galHom γ) ∈ q.range := by
     rw [← N.subgroupGalEquiv_apply_coe H γ]
     exact (N.subgroupGalEquiv H γ).property
-  let p : (N.subgroupLayer H).Gal →* Gal(w.adicCompletion L/v.adicCompletion K) :=
+  let p : (N.subgroupLayer H).Gal →* Γ :=
     (MonoidHom.ofInjective hq).symm.toMonoidHom.comp
       (((layerGalEquiv ι).toMonoidHom.comp (N.subgroupRestriction H).galHom).codRestrict _ hH)
   have hp (γ) : q (p γ) = layerGalEquiv ι ((N.subgroupRestriction H).galHom γ) :=
@@ -414,21 +404,23 @@ private theorem exists_layerRestriction (ι : L →ₐ[K] SeparableClosure K) :
     refine (AlgHom.restrictNormalHom_commutes ι g x).symm.trans ?_
     exact (congrArg (fun σ : L ≃ₐ[K] L ↦ ι (σ x)) (layerGalEquiv_mk ι ⟨g, hg⟩)).symm
 
-variable [MulDistribMulAction Gal(w.adicCompletion L/v.adicCompletion K) (IdeleClassGroup (𝓞 L) L)]
-  (hq : ∀ (σ : Gal(w.adicCompletion L/v.adicCompletion K)) (c : IdeleClassGroup (𝓞 L) L),
-    σ • c = (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) σ • c)
-
-include hq in
-/-- **Hilbert 90 for the idele classes over a decomposition group**: `H¹(Gal(L_w/K_v), C_L) = 0`,
-where `Gal(L_w/K_v)` acts on `C_L` through its restriction to `L`. -/
-theorem subsingleton_groupCohomology_one_ideleClassGroup :
-    Subsingleton (groupCohomology (Rep.ofMulDistribMulAction
-      Gal(w.adicCompletion L/v.adicCompletion K) (IdeleClassGroup (𝓞 L) L)) 1) := by
+/-- **Hilbert 90 for the idele classes over a subgroup of the Galois group**: `H¹(Γ, C_L) = 0` for a
+group `Γ` that acts on `C_L` through an injective homomorphism `q : Γ → Gal(L/K)`. -/
+theorem subsingleton_groupCohomology_one_ideleClassGroup_of_injective {Γ : Type} [Group Γ]
+    [MulDistribMulAction Γ (IdeleClassGroup (𝓞 L) L)] {q : Γ →* (L ≃ₐ[K] L)}
+    (hq : Function.Injective q) (hact : ∀ (γ : Γ) (c : IdeleClassGroup (𝓞 L) L), γ • c = q γ • c) :
+    Subsingleton
+      (groupCohomology (Rep.ofMulDistribMulAction Γ (IdeleClassGroup (𝓞 L) L)) 1) := by
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  obtain ⟨M, -, p, hpb, -, hM, hp, -⟩ := exists_layerRestriction v w ι
+  obtain ⟨M, -, p, hpb, -, hM, hp, -⟩ := exists_layerRestriction hq ι
   have := (globalClassFormation K).subsingleton_h1 M
   exact (groupCohomology.map_bijective hpb
-    (ideleClassLevelHom_bijective M ι hM _ hq p hp) 1).injective.subsingleton
+    (ideleClassLevelHom_bijective M ι hM q hact p hp) 1).injective.subsingleton
+
+variable (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
+  [MulDistribMulAction Gal(w.adicCompletion L/v.adicCompletion K) (IdeleClassGroup (𝓞 L) L)]
+  (hq : ∀ (σ : Gal(w.adicCompletion L/v.adicCompletion K)) (c : IdeleClassGroup (𝓞 L) L),
+    σ • c = (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) σ • c)
 
 /-- **The local and the global fundamental class agree.** Let `L/K` be a finite Galois extension of
 number fields and `w` a place of `L` above the finite place `v` of `K`. The image of the fundamental
@@ -445,7 +437,8 @@ theorem map_unitsFundamentalClass_eq_map_ideleClassFundamentalClass
       groupCohomology.map _ (Rep.resOfMulDistribMulActionHom _ hq) 2
         (ideleClassFundamentalClass K L) := by
   let ι : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  obtain ⟨M, T, p, hpb, hpq, hM, hp, hground⟩ := exists_layerRestriction v w ι
+  obtain ⟨M, T, p, hpb, hpq, hM, hp, hground⟩ := exists_layerRestriction
+    (HeightOneSpectrum.restrictNormalHom_comp_restrictScalarsHom_injective v w) ι
   refine (groupCohomology.map_bijective hpb
     (ideleClassLevelHom_bijective M ι hM _ hq p hp) 2).injective ?_
   -- Both sides are the fundamental class of the layer `M` in the global class formation.
@@ -469,11 +462,13 @@ theorem map_unitsFundamentalClass_eq_map_ideleClassFundamentalClass
     refine LinearMap.ext fun c ↦ Subtype.ext ?_
     obtain ⟨a, ha⟩ := QuotientGroup.mk_surjective (Additive.toMul c)
     obtain rfl : c = .ofMul (a : IdeleClassGroup (𝓞 L) L) := congrArg Additive.ofMul ha.symm
-    refine ((T.repIso_inv_apply_coe _ _).trans (coe_ideleClassLevel_mk _ ι _ a)).trans ?_
+    -- Both sides are values at `c` of composites of morphisms of representations.
+    refine ((T.repIso_inv_apply_coe _ _).trans ((congrArg Subtype.val
+      (layerLevelHom_hom_apply ι _)).trans (coe_ideleClassLevel_mk _ ι _ a))).trans ?_
     exact (coe_ideleClassLevel_mk M ι hM a).symm.trans
-      (congrArg (fun c ↦ ((ideleClassLevel M ι hM c :
-        (globalFormation K).level M.top) : (globalFormation K).toRep.V))
-          (hres _).symm)
+      ((congrArg (fun c ↦ ((ideleClassLevel M ι hM c :
+        (globalFormation K).level M.top) : (globalFormation K).toRep.V)) (hres _).symm).trans
+          (congrArg Subtype.val (ideleClassLevelHom_hom_apply M ι hM _ hq p hp _)).symm)
 
 end Fundamental
 

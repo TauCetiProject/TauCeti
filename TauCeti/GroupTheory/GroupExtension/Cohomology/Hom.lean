@@ -107,8 +107,9 @@ theorem _root_.GroupExtension.InducesAction.exists_conj_of_comp_inl_eq
   -- The two lifts to the pullback of `T` along `q` differ by a cocycle `u`, which is a coboundary.
   obtain ⟨⟨u, hu⟩, h, -⟩ := (hT.pullback_of_smul_eq q hq).exists_unique_cocycle_of_comp_inl_eq
     (S := S) (T.pullbackLift q _ φ hr) (T.pullbackLift q _ φ' hr')
-    (MonoidHom.ext fun m ↦ Subtype.ext
-      (Prod.ext (by simp) (by simpa using DFunLike.congr_fun hφ m)))
+    (T.pullback_hom_ext q
+      (by simp only [← MonoidHom.comp_assoc, pullback_rightHom_comp_pullbackLift])
+      (by simp only [← MonoidHom.comp_assoc, pullbackSnd_comp_pullbackLift, hφ]))
     (T.pullback_rightHom_comp_pullbackLift q _ φ hr)
     (T.pullback_rightHom_comp_pullbackLift q _ φ' hr')
   obtain ⟨n, hn⟩ : IsMulCoboundary₁ u :=

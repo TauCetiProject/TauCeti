@@ -320,10 +320,10 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.eq_one_of_forall_smul_ofAdicCo
         (Units.map (algebraMap L (w.adicCompletion L)).toMonoidHom x)) := by
     have h1 := smul_ofAdicCompletion σ h
       (Units.map (algebraMap L (w.adicCompletion L)).toMonoidHom x)
-    -- The infinite parts of ideles concentrated at a finite place are `1` by definition.
     have h2 : IdeleGroup.ofAdicCompletion (𝓞 L) L (σ • w) _ =
         IdeleGroup.ofAdicCompletion (𝓞 L) L w _ :=
-      IdeleGroup.eq_of_mk_eq_of_fst_eq ((congrArg _ h1.symm).trans (hσ _)) rfl
+      IdeleGroup.eq_of_mk_eq_of_fst_eq ((congrArg _ h1.symm).trans (hσ _))
+        (by simp only [IdeleGroup.ofAdicCompletion_fst])
     rw [← h2, ideleFiniteCoord_ofAdicCompletion_self]
     exact (adicCompletionCongr_algebraMap (σ := σ.toRingEquiv) h (x : L)).symm
   by_cases hw : σ • w = w
@@ -332,7 +332,7 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.eq_one_of_forall_smul_ofAdicCo
     · simp
     refine (algebraMap L ((σ • w).adicCompletion L)).injective ((hx (Units.mk0 x hx0)).trans ?_)
     rw [hw, ideleFiniteCoord_ofAdicCompletion_self]
-    rfl
+    simp
   · -- Otherwise the coordinate at `σ w` is `1`, which is absurd for `x = 2`.
     have h2 := hx (Units.mk0 2 two_ne_zero)
     rw [ideleFiniteCoord_ofAdicCompletion_of_ne _ hw, Units.val_one, Units.val_mk0, map_ofNat,

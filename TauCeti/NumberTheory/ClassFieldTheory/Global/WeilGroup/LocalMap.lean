@@ -132,9 +132,9 @@ theorem rightHom_relativeLocalWeilMap
   DFunLike.congr_fun (exists_relativeLocalWeilMap K L v w).choose_spec.2 x
 
 variable {K L v w} in
-/-- A homomorphism `W_{L_w/K_v} → W_{L/K}` that restricts to `L_wˣ → C_L` lies over the inclusion of
-the decomposition group: conjugation by `φ x` acts on the classes concentrated at `w` as `x` does,
-and an element of `Gal(L/K)` is determined by its action on them. -/
+/-- A homomorphism `φ : W_{L_w/K_v} → W_{L/K}` that restricts to `L_wˣ → C_L` lies over the
+inclusion of the decomposition group: the image of `φ x` in `Gal(L/K)` is the restriction to `L` of
+the image of `x` in `Gal(L_w/K_v)`. -/
 theorem rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq
     {φ : RelativeLocalWeilGroup (v.adicCompletion K) (w.adicCompletion L) →*
       RelativeGlobalWeilGroup K L}
@@ -144,6 +144,8 @@ theorem rightHom_relativeGlobalWeilExtension_apply_of_forall_apply_inl_eq
     (relativeGlobalWeilExtension K L).rightHom (φ x) =
       (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)
         ((relativeLocalWeilExtension (v.adicCompletion K) (w.adicCompletion L)).rightHom x) := by
+  -- Conjugation by `φ x` acts on the classes concentrated at `w` as `x` does, and an element of
+  -- `Gal(L/K)` is determined by its action on them.
   refine (inv_mul_eq_one.1 (w.eq_one_of_forall_smul_ofAdicCompletion_eq _ fun b ↦ ?_)).symm
   rw [mul_smul, inv_smul_eq_iff]
   refine Eq.trans ?_ (congrArg (QuotientGroup.mk' _)
@@ -170,7 +172,8 @@ theorem exists_conj_relativeLocalWeilMap_eq
   let q : Gal(w.adicCompletion L/v.adicCompletion K) →* (L ≃ₐ[K] L) :=
     (AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K)
   let := MulDistribMulAction.compHom (IdeleClassGroup (𝓞 L) L) q
-  have := subsingleton_groupCohomology_one_ideleClassGroup v w fun _ _ ↦ rfl
+  have := subsingleton_groupCohomology_one_ideleClassGroup_of_injective (q := q)
+    (HeightOneSpectrum.restrictNormalHom_comp_restrictScalarsHom_injective v w) fun _ _ ↦ rfl
   exact GroupExtension.InducesAction.exists_conj_of_comp_inl_eq (N := IdeleClassGroup (𝓞 L) L)
     (T := relativeGlobalWeilExtension K L) (inducesAction_relativeGlobalWeilExtension K L) q
     (fun _ _ ↦ rfl) (relativeLocalWeilMap K L v w) φ
