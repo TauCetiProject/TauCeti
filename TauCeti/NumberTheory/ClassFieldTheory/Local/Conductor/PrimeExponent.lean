@@ -49,27 +49,38 @@ private theorem normResidue_pow_eq_one_of_upperRamificationGroup
     (hG : ∀ σ ∈ upperRamificationGroup K L ⟨i, Nat.cast_mem_ramificationIndexDomain i⟩,
       σ ^ p = 1) (x : Kˣ) (hx : x ∈ unitFiltration K i) :
     normResidue K L (x : Kˣ ⧸ normGroup K L) ^ p = 1 := by
-  have h := Subgroup.mem_map_of_mem
-    ((normResidue K L).toMonoidHom.comp (QuotientGroup.mk' (normGroup K L))) hx
-  rw [normResidue_map_unitFiltration] at h
-  obtain ⟨σ, hσ, heq⟩ := h
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, QuotientGroup.mk'_apply] at heq
+  obtain ⟨σ, hσ, heq⟩ :=
+    (normResidue_mk_mem_map_upperRamificationGroup_iff K L i x).2 (Subgroup.mem_sup_left hx)
   rw [← heq, ← map_pow, hG σ hσ, map_one]
 
-/-- Beyond the critical depth, if the upper group at `i` is killed by `p`, the conductor
-exponent is at most `i + v_K(p)`. -/
-theorem conductorExponent_le_add_natCastValuation_of_pow_eq_one
-    (hp : p.Prime) (hpK : (p : K) ≠ 0) (hi : natCastValuation K p hpK < (p - 1) * i)
+/-- If the upper group at `i` is killed by `n` and `i` is beyond the critical depth for
+each prime divisor of `n`, the conductor exponent is at most `i + v_K(n)`. -/
+theorem conductorExponent_le_add_natCastValuation_of_pow_eq_one {n : ℕ} (hn : (n : K) ≠ 0)
+    (hi : ∀ p : ℕ, p.Prime → ∀ hpK : (p : K) ≠ 0, p ∣ n →
+      natCastValuation K p hpK < (p - 1) * i)
     (hG : ∀ σ ∈ upperRamificationGroup K L ⟨i, Nat.cast_mem_ramificationIndexDomain i⟩,
-      σ ^ p = 1) :
-    conductorExponent K L ≤ i + natCastValuation K p hpK := by
-  rw [conductorExponent_le_iff, ← map_powMonoidHom_unitFiltration_of_prime hp hpK hi]
+      σ ^ n = 1) :
+    conductorExponent K L ≤ i + natCastValuation K n hn := by
+  rw [conductorExponent_le_iff, ← map_powMonoidHom_unitFiltration hn hi]
   rintro _ ⟨x, hx, rfl⟩
   rw [powMonoidHom_apply, ← normResidue_mk_eq_one_iff, QuotientGroup.mk_pow, map_pow]
   exact normResidue_pow_eq_one_of_upperRamificationGroup hG x hx
 
-/-- At the critical depth, if the upper group at `i` is killed by `p`, the upper group at
-`pi` has order dividing `p`, independently of the residue degree. -/
+/-- For a prime `p` killing the upper group at `i` beyond the critical depth, the conductor
+exponent is at most `i + v_K(p)`. -/
+theorem conductorExponent_le_add_natCastValuation_of_pow_eq_one_of_prime
+    (hp : p.Prime) (hpK : (p : K) ≠ 0) (hi : natCastValuation K p hpK < (p - 1) * i)
+    (hG : ∀ σ ∈ upperRamificationGroup K L ⟨i, Nat.cast_mem_ramificationIndexDomain i⟩,
+      σ ^ p = 1) :
+    conductorExponent K L ≤ i + natCastValuation K p hpK := by
+  refine conductorExponent_le_add_natCastValuation_of_pow_eq_one hpK ?_ hG
+  intro q hq hqK hqp
+  obtain rfl := (Nat.prime_dvd_prime_iff_eq hq hp).mp hqp
+  exact hi
+
+/-- For an abelian extension `L/K` at the critical depth `v_K(p) = (p - 1)i`, if the upper
+group at `i` is killed by `p`, the upper group at `pi` has order dividing `p`, independently
+of the residue degree. -/
 theorem natCard_upperRamificationGroup_mul_dvd_of_pow_eq_one [IsMulCommutative Gal(L/K)]
     (hp : p.Prime) (hpK : (p : K) ≠ 0) (hi : natCastValuation K p hpK = (p - 1) * i)
     (hG : ∀ σ ∈ upperRamificationGroup K L ⟨i, Nat.cast_mem_ramificationIndexDomain i⟩,

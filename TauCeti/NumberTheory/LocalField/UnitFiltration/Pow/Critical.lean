@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Uniformizer
+import TauCeti.NumberTheory.LocalField.IntegerRing.Quotient
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Graded
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.Valuation.PowSubPow
@@ -44,21 +45,21 @@ namespace TauCeti
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] {p i : ℕ}
 
-/-- At or below the critical depth, a `p`th power belongs to `U_{pi}` precisely when
-its base belongs to `Uᵢ`. This includes arbitrary elements of `Kˣ`. -/
-theorem comap_powMonoidHom_unitFiltration_mul_of_prime (hp : p.Prime) (hpK : (p : K) ≠ 0)
-    (hi : (p - 1) * i ≤ natCastValuation K p hpK) :
+/-- If `p ∈ 𝓂[K] ^ ((p - 1) * i)`, a `p`th power belongs to `U_{pi}` precisely when
+its base belongs to `Uᵢ`. In characteristic `p` this holds at every depth. -/
+theorem comap_powMonoidHom_unitFiltration_mul_of_prime_of_mem (hp : p.Prime)
+    (hi : (p : 𝒪[K]) ∈ 𝓂[K] ^ ((p - 1) * i)) :
     (unitFiltration K (p * i)).comap (powMonoidHom p) = unitFiltration K i := by
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
   set γ := valuation K (π : K) ^ i
   have hγ : valuation K (p : K) ≤ γ ^ (p - 1) := by
-    rw [valuation_natCast_eq_pow hπ p hpK, ← pow_mul, mul_comm i]
-    exact pow_le_pow_right_of_le_one (Valuation.integer.v_irreducible_lt_one hπ).le hi
+    rw [← pow_mul, mul_comm i]
+    simpa using (mem_maximalIdeal_pow_iff_valuation_le hπ _).mp hi
   ext z
-  rw [Subgroup.mem_comap, powMonoidHom_apply, mem_unitFiltration_iff_valuation_le hπ,
-    mem_unitFiltration_iff_valuation_le hπ, Units.val_pow_eq_pow_val, map_pow,
-    pow_eq_one_iff_left hp.ne_zero, mul_comm p i, pow_mul]
-  refine and_congr_right fun hz ↦ ?_
+  suffices valuation K (z : K) = 1 →
+      (valuation K ((z : K) ^ p - 1) ≤ γ ^ p ↔ valuation K ((z : K) - 1) ≤ γ) by
+    simpa [mem_unitFiltration_iff_valuation_le hπ, hp.ne_zero, mul_comm p i, pow_mul, γ]
+  intro hz
   have hle := (valuation K).map_sub_le hz.le (map_one _).le
   have h := (valuation K).map_pow_sub_one_sub_pow_le hp hle
   constructor
@@ -78,6 +79,17 @@ theorem comap_powMonoidHom_unitFiltration_mul_of_prime (hp : p.Prime) (hpK : (p 
       rw [map_pow]
       exact pow_le_pow_left₀ zero_le hz' p
     simpa only [sub_add_cancel] using (valuation K).map_add_le herr hpow
+
+/-- At or below the critical depth, a `p`th power belongs to `U_{pi}` precisely when
+its base belongs to `Uᵢ`. This includes arbitrary elements of `Kˣ`. -/
+theorem comap_powMonoidHom_unitFiltration_mul_of_prime (hp : p.Prime) (hpK : (p : K) ≠ 0)
+    (hi : (p - 1) * i ≤ natCastValuation K p hpK) :
+    (unitFiltration K (p * i)).comap (powMonoidHom p) = unitFiltration K i := by
+  apply comap_powMonoidHom_unitFiltration_mul_of_prime_of_mem hp
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[K]
+  rw [mem_maximalIdeal_pow_iff_valuation_le hπ, Subring.coe_natCast,
+    valuation_natCast_eq_pow hπ p hpK]
+  exact pow_le_pow_right_of_le_one (Valuation.integer.v_irreducible_lt_one hπ).le hi
 
 /-- One step after the critical depth, the image fills the next target step. -/
 theorem map_powMonoidHom_unitFiltration_succ_of_natCastValuation_eq
@@ -132,9 +144,9 @@ theorem relIndex_map_powMonoidHom_unitFiltration_of_natCastValuation_eq
   exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero fun hz ↦
     hpos (heq.symm.trans (by rw [hz, zero_mul]))) (heq.trans hsource.symm)
 
-/-- If the image of `Uᵢ` has exponent dividing `p`, its last possible nontrivial image,
-that of `U_{pi}`, has order dividing `p`. This applies in particular to unit reciprocity
-in an elementary abelian extension. -/
+/-- At the critical depth `v_K(p) = (p - 1)i`, if the image of `Uᵢ` has exponent dividing
+`p`, the image of `U_{pi}` has order dividing `p`. This applies in particular to unit
+reciprocity in an elementary abelian extension. -/
 theorem natCard_map_unitFiltration_dvd_of_pow_eq_one {G : Type*} [Group G]
     (hp : p.Prime) (hpK : (p : K) ≠ 0) (hi : natCastValuation K p hpK = (p - 1) * i)
     {φ : Kˣ →* G} (hφ : ∀ x ∈ unitFiltration K i, φ x ^ p = 1) :
@@ -173,9 +185,7 @@ theorem unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_cube
       (b ^ 3 + θ * b + θ * b ^ 2 * π) * π ^ 3 := by
     rw [hw', sub_eq_iff_eq_add.mp hb]
     linear_combination (b * π + b ^ 2 * π ^ 2) * hθ
-  have hzero : residue 𝒪[K] π = 0 := by
-    rw [residue_eq_zero_iff, hπ.maximalIdeal_eq]
-    exact Ideal.subset_span (Set.mem_singleton π)
+  have hzero : residue 𝒪[K] π = 0 := (hπ.residue_eq_zero_iff_dvd π).2 dvd_rfl
   dsimp only
   rw [unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue
     2 π hπ w _ hcube,
