@@ -58,7 +58,9 @@ form transported to the range of `j` (`TauCeti.SemiboundedForm.ofModel`) is clos
   `TauCeti.SemiboundedForm.mem_domain_operator_iff`,
   `TauCeti.SemiboundedForm.form_eq_inner_operator`,
   `TauCeti.SemiboundedForm.isSelfAdjoint_operator`,
-  `TauCeti.SemiboundedForm.mul_norm_sq_le_re_inner_operator` and
+  `TauCeti.SemiboundedForm.mul_norm_sq_le_re_inner_operator`,
+  `TauCeti.SemiboundedForm.form_eq_neg_inner_of_eq_neg_operator`,
+  `TauCeti.SemiboundedForm.isFormalAdjoint_of_eq_neg_operator` and
   `TauCeti.SemiboundedForm.neg_ofReal_mem_continuousResolventSet_operator`.
 * `TauCeti.SemiboundedForm.ofModel`: the closed form of a model `(V, q, j)`.
 
@@ -479,6 +481,36 @@ theorem mul_norm_sq_le_re_inner_operator (hd : Dense (q.domain : Set H)) {γ : �
     (hγ : q.IsLowerBound γ) (x : (q.operator hd).domain) :
     γ * ‖(x : H)‖ ^ 2 ≤ re ⟪q.operator hd x, (x : H)⟫_𝕜 := by
   exact (hγ _).trans_eq (congrArg re (q.form_eq_inner_operator hd x _))
+
+/-! ### The negative of the represented operator
+
+The semigroup of `q` has the negative of the represented operator as its generator. -/
+
+section NegOperator
+
+variable {q} {hd : Dense (q.domain : Set H)} {A : H →ₗ.[𝕜] H}
+
+/-- The domain of an operator represented by `-q` lies in the domain of `q`. -/
+theorem domain_le_of_eq_neg_operator (hA : A = -q.operator hd) : A.domain ≤ q.domain :=
+  hA ▸ q.domain_operator_le hd
+
+/-- On the domain of an operator `A` represented by `-q`, the form is `q (u, v) = -⟪A u, v⟫`. -/
+theorem form_eq_neg_inner_of_eq_neg_operator (hA : A = -q.operator hd) (u : A.domain)
+    (v : q.domain) :
+    q.form ⟨u, domain_le_of_eq_neg_operator hA u.property⟩ v = -⟪A u, (v : H)⟫_𝕜 := by
+  subst hA
+  rw [LinearPMap.neg_apply, inner_neg_left, neg_neg]
+  exact q.form_eq_inner_operator hd u v
+
+/-- An operator represented by `-q` is symmetric. -/
+theorem isFormalAdjoint_of_eq_neg_operator (hA : A = -q.operator hd) : A.IsFormalAdjoint A := by
+  intro u v
+  have h := q.form_apply_eq_star ⟨u, domain_le_of_eq_neg_operator hA u.property⟩
+    ⟨v, domain_le_of_eq_neg_operator hA v.property⟩
+  rwa [form_eq_neg_inner_of_eq_neg_operator hA, form_eq_neg_inner_of_eq_neg_operator hA, star_neg,
+    neg_inj, ← starRingEnd_apply, inner_conj_symm] at h
+
+end NegOperator
 
 /-- **First representation theorem for closed semibounded forms.** The operator represented by a
 closed semibounded form on a dense subspace of a Hilbert space is self-adjoint. -/

@@ -532,8 +532,8 @@ theorem exists_subseq_tendstoLocallyUniformly_fderiv_floerPlanes
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hHs := contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := positive) (T₀ := T₀)
     (by simpa using hKH) hH (hKs.of_le (hle (n := 1))) (hKt.of_le (hle (n := 1)))
-  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
-    simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
+  have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) :=
+    ω.tames_endStructure_of_eq (fun z ↦ hJt z x hx) hJeq t
   have huE (n : ℕ) := lintegral_floerEnergyDensity_le_of_mem_floerPlanes (hu n)
   obtain ⟨φ, v, hφ, hv, hvB, hvfl, hvE, hconv, hdconv⟩ :=
     ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEnergyDensity_le
