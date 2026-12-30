@@ -22,9 +22,9 @@ compute the group `Y` of Frobenius-fixed cocharacters and the unramified charact
 * If Frobenius acts on `X` by inversion, as for the norm-one torus of the unramified quadratic
   extension, then `Y` is trivial, `T(E)` consists of compact elements, and the only unramified
   character is the trivial one.
-* If `X` is `ℤ²` and Frobenius exchanges the two coordinates, as for the Weil restriction of `𝔾ₘ`
-  from the unramified quadratic extension, then `Y` is the diagonal of `ℤ²`, and the group of
-  unramified characters with values in `Aˣ` is `Aˣ`.
+* If Frobenius exchanges the two members of a basis of `X`, as for the Weil restriction of `𝔾ₘ`
+  from the unramified quadratic extension, then `Y` is infinite cyclic, and the group of unramified
+  characters with values in `Aˣ` is `Aˣ`.
 -/
 
 public section
@@ -82,14 +82,22 @@ end Inversion
 
 /-! ### Frobenius exchanging two characters -/
 
+-- Instance search does not find this instance over `Breve E` through `Additive.addCommGroup`.
+noncomputable local instance : Module ℤ (Additive (CharacterGroup E (Breve E) H)) :=
+  AddCommGroup.toIntModule (Additive (CharacterGroup E (Breve E) H))
+
 -- An unramified character is given by one unit.
 noncomputable example (hsplit : SplitsOver E (Breve E) H)
-    (c : CharacterGroup E (Breve E) H ≃* Multiplicative ℤ × Multiplicative ℤ)
-    (hc : ∀ χ, c (frobenius E • χ) = (c χ).swap) :
+    (b : Module.Basis (Fin 2) ℤ (Additive (CharacterGroup E (Breve E) H)))
+    (h₀ : frobenius E • (b 0).toMul = (b 1).toMul) (h₁ : frobenius E • (b 1).toMul = (b 0).toMul) :
     unramifiedCharacters (WithConv (H →ₐ[E] E)) Aˣ ≃* Aˣ :=
+  have hswap : (Equiv.swap (0 : Fin 2) 1).IsCycleOn Set.univ := by
+    rw [show (Set.univ : Set (Fin 2)) = {0, 1} by ext i; fin_cases i <;> simp]
+    exact Equiv.Perm.isCycleOn_swap
   (torusUnramifiedCharactersEquiv (R := A) hsplit).symm.trans <|
     DiagonalizableGroup.pointsMulEquiv.trans <|
-      (c.fixedCocharactersMulEquivOfSwap hc).monoidHomCongrLeft.trans (zpowersMulHom Aˣ).symm
+      (b.fixedCocharactersMulEquivOfIsCycleOn hswap (by simp [Fin.forall_fin_two, h₀, h₁])
+        0).monoidHomCongrLeft.trans (zpowersMulHom Aˣ).symm
 
 /-! ### Unramified tori -/
 

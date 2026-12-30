@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
 import TauCeti.Algebra.Group.Hom.Lift
 
@@ -43,9 +44,12 @@ of `y ↦ y / σ(y)`.
 * `TauCeti.MultiplicativeType.fixedCocharacters_eq_top_of_smul_eq_self`,
   `TauCeti.MultiplicativeType.fixedCocharacters_eq_bot_of_smul_eq_inv`: all cocharacters are fixed
   if `σ` acts trivially on `X`, and only the trivial one is if `σ` acts by inversion.
-* `MulEquiv.mem_fixedCocharacters_iff_of_swap`, `MulEquiv.fixedCocharactersMulEquivOfSwap`: if `X`
-  is `ℤ²` and `σ` exchanges the coordinates, the fixed cocharacters are the diagonal of `ℤ²`, which
-  is infinite cyclic.
+* `TauCeti.MultiplicativeType.mem_fixedCocharacters_iff_of_closure_eq_top`: it is enough to test
+  whether a cocharacter is fixed on generators of `X`.
+* `Module.Basis.mem_fixedCocharacters_iff_of_isCycleOn`,
+  `Module.Basis.fixedCocharactersMulEquivOfIsCycleOn`: if `σ` permutes a basis of `X` in one cycle,
+  the fixed cocharacters are those which are constant on the basis, and they form an infinite cyclic
+  group.
 
 ## References
 
@@ -101,69 +105,73 @@ theorem fixedCocharacters_eq_bot_of_smul_eq_inv (h : ∀ χ : CharacterGroup k L
   rw [mem_fixedCocharacters_iff, cocharacterAut_eq_neg_of_smul_eq_inv h, AddEquiv.neg_apply] at hl
   exact self_eq_neg.mp (DFunLike.congr_fun hl χ).symm
 
-section Swap
+/-- A cocharacter is fixed by `σ` exactly when it has the same pairing with `σ χ` as with `χ`, for
+every `χ` in a set of generators of the character group. -/
+theorem mem_fixedCocharacters_iff_of_closure_eq_top {S : Set (CharacterGroup k L H)}
+    (hS : Subgroup.closure S = ⊤) {l : Multiplicative (CocharacterGroup k L H)} :
+    l ∈ fixedCocharacters H σ ↔ ∀ χ ∈ S, l.toAdd (.ofMul (σ • χ)) = l.toAdd (.ofMul χ) := by
+  refine ⟨fun h χ _ ↦ mem_fixedCocharacters_iff_forall.mp h χ, fun h ↦ ?_⟩
+  rw [mem_fixedCocharacters_iff, eq_comm, ← AddEquiv.symm_apply_eq]
+  refine Multiplicative.ofAdd.injective <| intDual_eq_of_eqOn_dense hS fun χ hχ ↦ ?_
+  simp [h χ hχ]
 
-variable (c : CharacterGroup k L H ≃* Multiplicative ℤ × Multiplicative ℤ)
-  (hc : ∀ χ, c (σ • χ) = (c χ).swap)
+section Basis
 
-include hc
+variable {ι : Type*} (b : Module.Basis ι ℤ (Additive (CharacterGroup k L H))) {e : Equiv.Perm ι}
+  (he : e.IsCycleOn Set.univ) (hb : ∀ i, σ • (b i).toMul = (b (e i)).toMul)
 
-/-- If `σ` exchanges the two coordinates of the character group `ℤ²`, the fixed cocharacters are
-those which take the same value on the two coordinate characters. -/
-theorem _root_.MulEquiv.mem_fixedCocharacters_iff_of_swap
+include he hb
+
+/-- If `σ` permutes a basis of the character group in one cycle, the fixed cocharacters are those
+which take the same value on all members of the basis. -/
+theorem _root_.Module.Basis.mem_fixedCocharacters_iff_of_isCycleOn
     {l : Multiplicative (CocharacterGroup k L H)} :
-    l ∈ fixedCocharacters H σ ↔
-      l.toAdd (.ofMul (c.symm (.ofAdd 1, 1))) = l.toAdd (.ofMul (c.symm (1, .ofAdd 1))) := by
-  rw [mem_fixedCocharacters_iff_forall]
-  refine ⟨fun h ↦ ?_, fun h χ ↦ ?_⟩
-  · have hσ : σ • c.symm (1, .ofAdd 1) = c.symm (.ofAdd 1, 1) := c.injective (by simp [hc])
-    rw [← hσ, h]
-  · rw [c.intDual_apply_ofMul_eq_add l.toAdd (σ • χ), c.intDual_apply_ofMul_eq_add l.toAdd χ, hc,
-      h, Prod.fst_swap, Prod.snd_swap, add_comm]
+    l ∈ fixedCocharacters H σ ↔ ∀ i j, l.toAdd (b i) = l.toAdd (b j) := by
+  have hS : Subgroup.closure (Additive.ofMul ⁻¹' Set.range b) = ⊤ := by
+    rw [← AddSubgroup.toSubgroup'_closure, ← Submodule.span_int_eq_addSubgroupClosure, b.span_eq,
+      Submodule.top_toAddSubgroup, map_top]
+  have hl : l ∈ fixedCocharacters H σ ↔ ∀ i, l.toAdd (b (e i)) = l.toAdd (b i) := by
+    rw [mem_fixedCocharacters_iff_of_closure_eq_top hS]
+    refine ⟨fun h i ↦ by simpa [hb] using h (b i).toMul (by simp), ?_⟩
+    rintro h χ ⟨i, hi⟩
+    obtain rfl : (b i).toMul = χ := by rw [hi, toMul_ofMul]
+    simpa [hb] using h i
+  refine hl.trans ⟨fun h i j ↦ ?_, fun h i ↦ h _ _⟩
+  obtain ⟨n, rfl⟩ := he.2 (Set.mem_univ j) (Set.mem_univ i)
+  induction n with
+  | zero => simp
+  | succ n ih => rw [add_comm, zpow_one_add, Equiv.Perm.mul_apply, h, ih]
+  | pred n ih => rw [← ih, ← h, ← Equiv.Perm.mul_apply, ← zpow_one_add, add_sub_cancel]
 
-/-- If `σ` exchanges the two coordinates, evaluation at the first coordinate character is a
-bijection from the fixed cocharacters to `ℤ`. -/
-private theorem _root_.MulEquiv.bijective_eval_coordinate :
-    Function.Bijective (((MonoidHom.eval (c.symm (.ofAdd 1, 1))).comp
-      MonoidHom.intDualMulEquiv.symm.toMonoidHom).comp (fixedCocharacters H σ).subtype) := by
-  refine ⟨(injective_iff_map_eq_one _).mpr fun l hl ↦ ?_, fun n ↦ ?_⟩
-  · have h₀ : l.val.toAdd (.ofMul (c.symm (.ofAdd 1, 1))) = 0 := by simpa using hl
-    refine Subtype.ext (Multiplicative.toAdd.injective (LinearMap.ext fun χ ↦ ?_))
-    rw [← ofMul_toMul χ, c.intDual_apply_ofMul_eq_add,
-      ← (c.mem_fixedCocharacters_iff_of_swap hc).mp l.property, h₀]
-    simp
-  · -- The diagonal cocharacter with both coordinates `n`.
-    exact ⟨⟨MonoidHom.intDualMulEquiv
-        (((zpowersHom _ n).comp (MonoidHom.fst _ _ * MonoidHom.snd _ _)).comp c.toMonoidHom),
-      (c.mem_fixedCocharacters_iff_of_swap hc).mpr (by simp)⟩, by simp⟩
-
-/-- If `σ` exchanges the two coordinates of the character group `ℤ²`, the group of fixed
-cocharacters is infinite cyclic: a fixed cocharacter is given by its value on the first coordinate
-character. -/
-noncomputable def _root_.MulEquiv.fixedCocharactersMulEquivOfSwap :
-    fixedCocharacters H σ ≃* Multiplicative ℤ :=
-  .ofBijective _ (c.bijective_eval_coordinate hc)
+/-- If `σ` permutes a basis of the character group in one cycle, the group of fixed cocharacters is
+infinite cyclic: a fixed cocharacter is given by its value on any one member of the basis. -/
+noncomputable def _root_.Module.Basis.fixedCocharactersMulEquivOfIsCycleOn (i : ι) :
+    fixedCocharacters H σ ≃* Multiplicative ℤ where
+  toFun l := .ofAdd ((l : Multiplicative (CocharacterGroup k L H)).toAdd (b i))
+  invFun n := ⟨.ofAdd (b.constr ℤ fun _ ↦ n.toAdd),
+    (b.mem_fixedCocharacters_iff_of_isCycleOn he hb).mpr fun _ _ ↦ by simp⟩
+  left_inv l := Subtype.ext <| Multiplicative.toAdd.injective <| b.ext fun j ↦ by
+    simpa using (b.mem_fixedCocharacters_iff_of_isCycleOn he hb).mp l.property i j
+  right_inv n := by simp
+  map_mul' l l' := by simp
 
 @[simp]
-theorem _root_.MulEquiv.fixedCocharactersMulEquivOfSwap_apply (l : fixedCocharacters H σ) :
-    c.fixedCocharactersMulEquivOfSwap hc l =
-      .ofAdd ((l : Multiplicative (CocharacterGroup k L H)).toAdd
-        (.ofMul (c.symm (.ofAdd 1, 1)))) := by
-  simp [MulEquiv.fixedCocharactersMulEquivOfSwap]
+theorem _root_.Module.Basis.fixedCocharactersMulEquivOfIsCycleOn_apply (i : ι)
+    (l : fixedCocharacters H σ) :
+    b.fixedCocharactersMulEquivOfIsCycleOn he hb i l =
+      .ofAdd ((l : Multiplicative (CocharacterGroup k L H)).toAdd (b i)) :=
+  (rfl)
 
-/-- The fixed cocharacter which corresponds to `n` is `n` times the sum of the two coordinates. -/
+/-- The fixed cocharacter which corresponds to `n` takes the value `n` on every member of the
+basis. -/
 @[simp]
-theorem _root_.MulEquiv.toAdd_fixedCocharactersMulEquivOfSwap_symm_apply_ofMul
-    (n : Multiplicative ℤ) (χ : CharacterGroup k L H) :
-    ((c.fixedCocharactersMulEquivOfSwap hc).symm n :
-        Multiplicative (CocharacterGroup k L H)).toAdd (.ofMul χ) =
-      ((c χ).1.toAdd + (c χ).2.toAdd) * n.toAdd := by
-  obtain ⟨l, rfl⟩ := (c.fixedCocharactersMulEquivOfSwap hc).surjective n
-  rw [MulEquiv.symm_apply_apply, c.intDual_apply_ofMul_eq_add,
-    ← (c.mem_fixedCocharacters_iff_of_swap hc).mp l.property, ← add_mul,
-    MulEquiv.fixedCocharactersMulEquivOfSwap_apply, toAdd_ofAdd]
+theorem _root_.Module.Basis.toAdd_fixedCocharactersMulEquivOfIsCycleOn_symm_apply (i : ι)
+    (n : Multiplicative ℤ) :
+    ((b.fixedCocharactersMulEquivOfIsCycleOn he hb i).symm n :
+        Multiplicative (CocharacterGroup k L H)).toAdd = b.constr ℤ fun _ ↦ n.toAdd :=
+  (rfl)
 
-end Swap
+end Basis
 
 section Map
 

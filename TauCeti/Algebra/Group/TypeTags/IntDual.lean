@@ -39,8 +39,6 @@ two maps above are compatible with these actions.
 
 * `TauCeti.intDual_eq_of_eqOn_dense`: an element of `Hom(X, ℤ)` is determined by its values on
   generators of `X`.
-* `MulEquiv.intDual_apply_ofMul_eq_add`: the formula for an element of `Hom(X, ℤ)` in terms of its
-  values on two generators, if `X` is isomorphic to `ℤ²`.
 * `MonoidHom.toIntDual_ofIntDual`: `toIntDual o` is a left inverse of `ofIntDual u` if `o u = 1`.
 * `MonoidHom.toIntDual_surjective`: `toIntDual o` is surjective if `o` is.
 * `MonoidHom.toAdd_toIntDual_comp`, `MonoidHom.ofIntDual_comp`: naturality in `X`.
@@ -150,17 +148,6 @@ end TauCeti
 namespace MulEquiv
 
 variable {X : Type*} [CommGroup X] (s : X ≃* X)
-
-/-- If `X` is isomorphic to `ℤ²` by `c`, an element of the dual `Hom(X, ℤ)` is given by its values
-on the two elements of `X` which correspond to the standard generators of `ℤ²`. -/
-theorem intDual_apply_ofMul_eq_add (c : X ≃* Multiplicative ℤ × Multiplicative ℤ)
-    (l : Module.Dual ℤ (Additive X)) (x : X) :
-    l (.ofMul x) = (c x).1.toAdd * l (.ofMul (c.symm (.ofAdd 1, 1))) +
-      (c x).2.toAdd * l (.ofMul (c.symm (1, .ofAdd 1))) := by
-  have hx : x = c.symm (.ofAdd 1, 1) ^ (c x).1.toAdd * c.symm (1, .ofAdd 1) ^ (c x).2.toAdd :=
-    c.injective (by ext <;> simp [← ofAdd_zsmul])
-  conv_lhs => rw [hx]
-  simp only [ofMul_mul, ofMul_zpow, map_add, map_zsmul, smul_eq_mul]
 
 /-- The automorphism `λ ↦ λ ∘ s⁻¹` of the dual `Hom(X, ℤ)` of a commutative group `X`, for an
 automorphism `s` of `X`. -/
