@@ -12,15 +12,17 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
 /-!
 # Points over the base ring as sections
 
-Let `A` be a monoid scheme over `Spec k`. Its `k`-points (`TauCeti.SchemePointTopology.Points`)
-are its sections over `Spec k`, that is the morphisms from the monoidal unit of the category of
-schemes over `Spec k`, and this identification is an isomorphism of monoids
-(`TauCeti.SchemePointTopology.unitHomMulEquiv`, obtained from
-`AlgebraicGeometry.specSectionsMulEquiv`). Left multiplication by a section `Q` moves a point `p`
-to the product `Q * p` (`TauCeti.SchemePointTopology.val_comp_mulLeft_left`).
+Let `X` be a scheme over `Spec k`. Its `k`-points (`TauCeti.SchemePointTopology.Points`) are its
+sections over `Spec k`, that is the morphisms from the monoidal unit of the category of schemes over
+`Spec k` (`TauCeti.SchemePointTopology.unitHomEquiv`). For a monoid scheme `A` this identification
+is an isomorphism of monoids (`TauCeti.SchemePointTopology.unitHomMulEquiv`). Left multiplication by
+a section `Q` moves a point `p` to the product `Q * p`
+(`TauCeti.SchemePointTopology.val_comp_mulLeft_left`).
 
 ## Main definitions
 
+* `TauCeti.SchemePointTopology.unitHomEquiv`: the `k`-points of a scheme over `Spec k` are its
+  sections.
 * `TauCeti.SchemePointTopology.unitHomMulEquiv`: the `k`-points of a monoid scheme over `Spec k`
   are its sections, as an isomorphism of monoids.
 
@@ -40,7 +42,34 @@ universe u
 
 namespace TauCeti.SchemePointTopology
 
-variable {k : Type u} [CommRing k] (A : Over (Spec (.of k))) [MonObj A]
+variable {k : Type u} [CommRing k]
+
+/-- The `k`-points of a scheme `X` over `Spec k` are its sections over `Spec k`. -/
+noncomputable def unitHomEquiv (X : Over (Spec (.of k))) :
+    (𝟙_ (Over (Spec (.of k))) ⟶ X) ≃ Points (R := k) X.hom :=
+  ((eqToIso (Scheme.Spec_asOver_self_eq_tensorUnit k)).symm.homCongr (.refl X)).trans
+    (overHomEquiv k X)
+
+/-- The point of a section `P`, as the point of the morphism `P` from `Spec k` over itself. -/
+theorem unitHomEquiv_apply {X : Over (Spec (.of k))} (P : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
+    unitHomEquiv X P = overHomEquiv k X (CartesianMonoidalCategory.toUnit _ ≫ P) :=
+  (congrArg (overHomEquiv k X) ((Iso.homCongr_apply _ _ P).trans
+    (congrArg (_ ≫ ·) (Category.comp_id P)))).trans
+      (congrArg (fun t ↦ overHomEquiv k X (t ≫ P)) (CartesianMonoidalCategory.toUnit_unique _ _))
+
+/-- The point of a section is its underlying morphism. -/
+@[simp]
+theorem unitHomEquiv_apply_val {X : Over (Spec (.of k))} (P : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
+    (unitHomEquiv X P).val = P.left := by
+  simp [unitHomEquiv_apply, overHomEquiv_apply_val]
+
+/-- The section of a point has the point as underlying morphism. -/
+@[simp]
+theorem unitHomEquiv_symm_apply_left {X : Over (Spec (.of k))} (p : Points (R := k) X.hom) :
+    ((unitHomEquiv X).symm p).left = p.val := by
+  rw [← unitHomEquiv_apply_val, Equiv.apply_symm_apply]
+
+variable (A : Over (Spec (.of k))) [MonObj A]
 
 /-- The `k`-points of a monoid scheme `A` over `Spec k` are its sections over `Spec k`, as an
 isomorphism of monoids. -/

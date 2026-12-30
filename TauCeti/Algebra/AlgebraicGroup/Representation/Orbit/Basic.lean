@@ -27,16 +27,16 @@ trivial coordinate. So the projective orbit machinery applies with the stabilize
   coordinate: `t` pulls back to the constant function `1` on `G`.
 * The matrix coefficients of `(v, 1)` detect the left cosets of `Stab_G(v)` over every value
   algebra, including nonreduced ones.
-* Hence, for a reduced group of finite type over an algebraically closed field, the orbit scheme
-  represents the fppf homogeneous quotient `G / Stab_G(v)`.
-* In the same setting the orbit satisfies `dim (G • v) + dim Stab_G(v) = dim G`. In
-  characteristic zero every group of finite type is reduced and the stabilizer is smooth with Lie
-  algebra the annihilator of `v`, so `dim (G • v) = dim 𝔤 • v`, the dimension of the image of the
-  differentiated action on `v`.
-* An orbit of dimension `dim M` is open and dense in `P(M × k)`, and any two vectors whose orbits
-  have dimension `dim M` are carried to each other by a rational point of `G`. In characteristic
-  zero this applies to every vector `v` with `𝔤 • v = M`: the orbit of such a vector is open, and
-  any two such vectors are conjugate.
+* Hence, for a geometrically reduced group of finite type, the orbit scheme represents the fppf
+  homogeneous quotient `G / Stab_G(v)`.
+* For a reduced group of finite type over an algebraically closed field, the orbit satisfies
+  `dim (G • v) + dim Stab_G(v) = dim G`. In characteristic zero every group of finite type is
+  reduced and the stabilizer is smooth with Lie algebra the annihilator of `v`, so
+  `dim (G • v) = dim 𝔤 • v`, the dimension of the image of the differentiated action on `v`.
+* An orbit of dimension `dim M` is open and dense in `P(M × k)`. Over an algebraically closed field,
+  any two vectors whose orbits have dimension `dim M` are carried to each other by a rational point
+  of `G`. In characteristic zero this applies to every vector `v` with `𝔤 • v = M`: the orbit of
+  such a vector is open, and any two such vectors are conjugate.
 
 The rational orbits form the quotient `TauCeti.Comodule.VectorOrbit k H M` of `M` by conjugacy
 under the rational points of `G`, and each orbit has a geometric image in `P(M × k)`, the image
@@ -286,14 +286,14 @@ end Coset
 
 section Quotient
 
-variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] [_root_.IsReduced H]
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.IsGeometricallyReduced k H]
   {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
 
-/-- **The orbit of a vector is the homogeneous space of its stabilizer.** For a reduced affine
-group `G` of finite type over an algebraically closed field, the fppf homogeneous quotient
-`G / Stab_G(v)` is isomorphic to the sheaf of points of the orbit scheme of `v`, the projective
-orbit scheme of the line through `(v, 1)` in `P(M × k)`. -/
+/-- **The orbit of a vector is the homogeneous space of its stabilizer.** For a geometrically
+reduced affine group `G` of finite type over a field, the fppf homogeneous quotient `G / Stab_G(v)`
+is isomorphic to the sheaf of points of the orbit scheme of `v`, the projective orbit scheme of the
+line through `(v, 1)` in `P(M × k)`. -/
 noncomputable def fppfHomogeneousQuotientIsoVectorOrbitPoints (v : M) :
     CommHopfAlgCat.fppfHomogeneousQuotient H (stabilizerHopfIdeal k H v) ≅
       projectiveOrbitPointsSheaf (H := H) ((v, 1) : M × k) (Module.isUnimodular_mk_one v) :=

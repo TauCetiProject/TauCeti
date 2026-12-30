@@ -52,7 +52,7 @@ All three assume that the `K`-points of every `ℙⁿ_K` are compact.
 * `TauCeti.SchemePointTopology.compactSpace_of_isProjectiveOver`: the `K`-points of a
   projective `K`-scheme are compact; in particular the complex points of a projective
   `ℂ`-scheme and the `K`-points of a projective scheme over a nonarchimedean local field
-  `K : Type`.
+  `K`.
 
 ## References
 

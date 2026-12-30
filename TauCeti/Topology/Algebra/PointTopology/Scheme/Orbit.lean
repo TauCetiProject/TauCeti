@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Group.Section
 
 /-!
 # Orbits of rational points in the point topology
@@ -26,8 +27,8 @@ This applies to a homogeneous space `G/N` with smooth `N`: there `G(K)` need not
 
 * `TauCeti.SchemePointTopology.range_map_orbitMap`: the image of the orbit map on `K`-points is the
   orbit under `G(K)`.
-* `TauCeti.SchemePointTopology.isClosed_range_map_orbitMap`: if all orbits of `G(K)` on `X(K)` are
-  open, then they are closed.
+* `TauCeti.SchemePointTopology.isClosed_range_map_orbitMap_of_forall_isOpen`: if all orbits of
+  `G(K)` on `X(K)` are open, then they are closed.
 
 ## References
 
@@ -54,32 +55,28 @@ theorem range_map_orbitMap (x : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
   ext y
   constructor
   · rintro ⟨g, rfl⟩
-    refine ⟨Over.homMk g.val (g.property.trans (by simp)), ?_⟩
-    rw [← SchemeAction.left_comp_orbitMap_left, map_val]
-    exact congrArg (· ≫ (orbitMap G x).left) (Over.homMk_left _ _)
+    refine ⟨(unitHomEquiv G).symm g, ?_⟩
+    rw [← SchemeAction.left_comp_orbitMap_left, map_val, unitHomEquiv_symm_apply_left]
   · rintro ⟨g, hg⟩
-    refine ⟨⟨g.left, (Over.w g).trans (by simp)⟩, Subtype.ext ?_⟩
-    rw [map_val, ← hg, ← SchemeAction.left_comp_orbitMap_left]
+    refine ⟨unitHomEquiv G g, Subtype.ext ?_⟩
+    rw [map_val, ← hg, ← SchemeAction.left_comp_orbitMap_left, unitHomEquiv_apply_val]
 
 /-- If the orbits of `G(K)` on the `K`-points of `X` are all open, then they are all closed. -/
-theorem isClosed_range_map_orbitMap [TopologicalSpace K]
+theorem isClosed_range_map_orbitMap_of_forall_isOpen [TopologicalSpace K]
     (h : ∀ y : 𝟙_ (Over (Spec (.of K))) ⟶ X,
       IsOpen (Set.range (map (R := K) (orbitMap G y).left (Over.w (orbitMap G y)))))
     (x : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
     IsClosed (Set.range (map (R := K) (orbitMap G x).left (Over.w (orbitMap G x)))) := by
-  let f : (𝟙_ (Over (Spec (.of K))) ⟶ X) ≃ Points (R := K) X.hom :=
-    { toFun y := ⟨y.left, (Over.w y).trans (by simp)⟩
-      invFun y := Over.homMk y.val (y.property.trans (by simp))
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  let : TopologicalSpace (𝟙_ (Over (Spec (.of K))) ⟶ X) := .induced f inferInstance
-  let e := f.toHomeomorphOfIsInducing ⟨rfl⟩
+  let : TopologicalSpace (𝟙_ (Over (Spec (.of K))) ⟶ X) := .induced (unitHomEquiv X) inferInstance
+  let e := (unitHomEquiv X).toHomeomorphOfIsInducing ⟨rfl⟩
   have key (y : 𝟙_ (Over (Spec (.of K))) ⟶ X) :
       e ⁻¹' Set.range (map (R := K) (orbitMap G y).left (Over.w (orbitMap G y))) =
         MulAction.orbit (𝟙_ (Over (Spec (.of K))) ⟶ G) y := by
     rw [range_map_orbitMap]
     ext z
-    exact exists_congr fun g ↦ ⟨fun hg ↦ Over.OverMorphism.ext hg, fun hg ↦ congrArg _ hg⟩
+    refine exists_congr fun g ↦ ?_
+    rw [Equiv.toHomeomorphOfIsInducing_apply, unitHomEquiv_apply_val]
+    exact ⟨fun hg ↦ Over.OverMorphism.ext hg, fun hg ↦ congrArg _ hg⟩
   rw [← e.isClosed_preimage, key]
   exact isClosed_orbit_of_forall_isOpen_orbit
     (fun y ↦ key y ▸ (h y).preimage e.continuous) x

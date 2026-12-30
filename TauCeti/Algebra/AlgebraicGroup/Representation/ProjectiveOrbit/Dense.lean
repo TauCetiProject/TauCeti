@@ -15,20 +15,20 @@ import TauCeti.Topology.KrullDimension.Irreducible
 /-!
 # Projective orbits of maximal dimension
 
-Let `G = Spec H` be an affine group of finite type over an algebraically closed field `k`, acting
-on a finite-dimensional representation `M`, and let `P(M)` be the projective space of lines in
-`M`. The space `P(M)` is irreducible of dimension at most `dim M - 1`, so the orbit `O` of a line
-`[m]` has `dim O ≤ dim M - 1`.
+Let `G = Spec H` be an affine group of finite type over a field `k`, acting on a finite-dimensional
+representation `M`, and let `P(M)` be the projective space of lines in `M`. The space `P(M)` is
+irreducible of dimension at most `dim M - 1`, so the orbit `O` of a line `[m]` has
+`dim O ≤ dim M - 1`.
 
 An orbit attaining this bound is **dense**: otherwise its closure would be a proper closed subset of
 the irreducible space `P(M)`, of the same dimension as the orbit and hence of dimension strictly
 less than `dim M - 1`. Being locally closed, a dense orbit is **open**.
 
-Any two orbits attaining the bound **coincide**. If `[n]` lies outside the open dense orbit of
-`[m]`, it lies in its boundary, and boundary orbits have strictly smaller dimension
-(`TauCeti.Comodule.topologicalKrullDim_range_projectiveOrbitMap_lt`). So `[n]` lies in the orbit
-of `[m]`; as a closed point of that orbit it is the image of a rational point `g` of `G`, which
-carries the line `k ∙ m` to `k ∙ n`.
+If `k` is algebraically closed, any two orbits attaining the bound **coincide**. If `[n]` lies
+outside the open dense orbit of `[m]`, it lies in its boundary, and boundary orbits have strictly
+smaller dimension (`TauCeti.Comodule.topologicalKrullDim_range_projectiveOrbitMap_lt`). So `[n]`
+lies in the orbit of `[m]`; as a closed point of that orbit it is the image of a rational point `g`
+of `G`, which carries the line `k ∙ m` to `k ∙ n`.
 
 These are statements about the full topological orbit images, including their nonclosed
 points. No connectedness, smoothness or reducedness of `G` is needed. In the classification of
@@ -42,9 +42,9 @@ nilpositive element has full dimension because its tangent space is the whole gr
   dense.
 * `TauCeti.Comodule.isOpen_range_projectiveOrbitMap`: an orbit of dimension `dim M - 1` is open.
 * `TauCeti.Comodule.exists_span_basePointsRepresentation_eq` and
-  `TauCeti.Comodule.range_projectiveOrbitMap_eq`: two lines whose orbits have dimension
-  `dim M - 1` are carried to each other by a rational point of `G`, and their topological
-  projective orbit images, including nonclosed points, coincide.
+  `TauCeti.Comodule.range_projectiveOrbitMap_eq`: over an algebraically closed field, two lines
+  whose orbits have dimension `dim M - 1` are carried to each other by a rational point of `G`, and
+  their topological projective orbit images, including nonclosed points, coincide.
 
 ## References
 
@@ -98,9 +98,9 @@ theorem isOpen_range_projectiveOrbitMap (m : M) (hm : Module.IsUnimodular k m)
   rwa [closure_range_projectiveOrbitMap_eq_univ m hm hdim, ← Set.compl_eq_univ_sdiff,
     isClosed_compl_iff] at h
 
-/-- **Two orbits of maximal dimension are conjugate.** If the orbits of the lines through `m` and
-`n` both have dimension `dim M - 1`, a rational point of `G` carries the line through `m` to the
-line through `n`. -/
+/-- **Two orbits of maximal dimension are conjugate.** Over an algebraically closed field, if the
+orbits of the lines through `m` and `n` both have dimension `dim M - 1`, a rational point of `G`
+carries the line through `m` to the line through `n`. -/
 theorem exists_span_basePointsRepresentation_eq (m : M) (hm : Module.IsUnimodular k m)
     (n : M) (hn : Module.IsUnimodular k n)
     (hmdim : (Module.finrank k M : WithBot ℕ∞) ≤
@@ -125,9 +125,9 @@ theorem exists_span_basePointsRepresentation_eq (m : M) (hm : Module.IsUnimodula
     omega
   exact exists_span_basePointsRepresentation_eq_of_mem_range m hm n hn hy
 
-/-- **Two orbits of maximal dimension coincide.** If the orbits of the lines through `m` and `n`
-both have dimension `dim M - 1`, their topological orbit images in `P(M)`, including nonclosed
-points, are equal. -/
+/-- **Two orbits of maximal dimension coincide.** Over an algebraically closed field, if the orbits
+of the lines through `m` and `n` both have dimension `dim M - 1`, their topological orbit images in
+`P(M)`, including nonclosed points, are equal. -/
 theorem range_projectiveOrbitMap_eq (m : M) (hm : Module.IsUnimodular k m)
     (n : M) (hn : Module.IsUnimodular k n)
     (hmdim : (Module.finrank k M : WithBot ℕ∞) ≤

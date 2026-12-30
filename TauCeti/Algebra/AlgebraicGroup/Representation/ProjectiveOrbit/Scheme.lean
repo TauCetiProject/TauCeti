@@ -37,8 +37,8 @@ The orbit scheme commutes with every extension `K / k` of the base field, includ
 structure: the orbit scheme of the line of `1 ⊗ m` is the base change of the one of `m`, compatibly
 with the inclusions and with the maps from the group
 (`Comodule.projectiveOrbitBaseChangeProjection`,
-`Comodule.isPullback_toProjectiveOrbit_baseChange`). Surjectivity and schematic dominance of the map
-from the group survive this flat base change, and they characterize the locally closed image.
+`Comodule.isPullback_toProjectiveOrbit_baseChange`), because locally closed scheme images commute
+with flat base change (`Scheme.Hom.exists_isPullback_locallyClosedImage`).
 
 The construction combines `Comodule.isLocallyClosed_range_projectiveOrbitMap` with
 `Scheme.Hom.locallyClosedImage` and its factorization API.
@@ -51,7 +51,7 @@ The construction combines `Comodule.isLocallyClosed_range_projectiveOrbitMap` wi
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry
 open scoped TensorProduct
 
 namespace TauCeti.Comodule
@@ -265,36 +265,16 @@ private theorem exists_projectiveOrbitBaseChangeProjection (m : M) (hm : Module.
           (Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom)) π
           (toProjectiveOrbit (H := H) m hm) := by
   let := Comodule.baseChange (R := k) (H := H) (M := M) K
-  let ι := projectiveOrbitι (H := H) m hm
-  let p := Proj.symmetricAlgebraDualBaseChangeProjection k K M
-  have : Flat p := MorphismProperty.of_isPullback
-    (Proj.isPullback_symmetricAlgebraDualBaseChangeProjection k K M)
-    (inferInstanceAs (Flat (Spec.algebraMap k K)))
-  have hmap := isPullback_projectiveOrbitMap_baseChange (S := K) (H := H) m hm
-  -- The base change of the orbit scheme, with the base change `t` of the map from the group.
-  let t : Spec (.of (K ⊗[k] H)) ⟶ pullback ι p :=
-    pullback.lift (Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom) ≫
-      toProjectiveOrbit (H := H) m hm) (projectiveOrbitMap (H := K ⊗[k] H) (1 ⊗ₜ[k] m) hm.one_tmul)
-      (by rw [Category.assoc, toProjectiveOrbit_projectiveOrbitι, hmap.w])
-  have ht : IsPullback t
-      (Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom))
-      (pullback.fst ι p) (toProjectiveOrbit (H := H) m hm) := by
-    refine IsPullback.of_right ?_ (pullback.lift_fst _ _ _) (IsPullback.of_hasPullback ι p).flip
-    simpa only [t, ι, pullback.lift_snd, toProjectiveOrbit_projectiveOrbitι] using hmap
-  have : Surjective t := MorphismProperty.of_isPullback ht.flip inferInstance
-  have : IsSchemeTheoreticallyDominant t := IsSchemeTheoreticallyDominant.of_isPullback ht.flip
-  -- Both factorizations of the scalar-extended orbit map present its locally closed image.
-  let e := Scheme.Hom.locallyClosedImageIsoOfFactorization
-    (projectiveOrbitMap (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul)
-    (isLocallyClosed_range_projectiveOrbitMap _ _) t (pullback.snd ι p) (pullback.lift_snd _ _ _)
-  refine ⟨e.hom ≫ pullback.fst ι p, ?_, ?_⟩
-  · refine (IsPullback.of_hasPullback ι p).of_iso e.symm (Iso.refl _) (Iso.refl _) (Iso.refl _)
-      (by simp) ?_ (by simp [ι]) (by simp [p])
-    rw [projectiveOrbitι_def]
-    simp [e]
-  · refine ht.of_iso (Iso.refl _) e.symm (Iso.refl _) (Iso.refl _) ?_ (by simp) (by simp) (by simp)
-    rw [toProjectiveOrbit_def, Iso.symm_hom, Iso.comp_inv_eq, Iso.refl_hom, Category.id_comp]
-    exact (Scheme.Hom.toLocallyClosedImage_isoOfFactorization_hom _ _ _ _ _).symm
+  have : Flat (Proj.symmetricAlgebraDualBaseChangeProjection k K M) :=
+    MorphismProperty.of_isPullback
+      (Proj.isPullback_symmetricAlgebraDualBaseChangeProjection k K M)
+      (inferInstanceAs (Flat (Spec.algebraMap k K)))
+  simp only [projectiveOrbitι_def, toProjectiveOrbit_def]
+  obtain ⟨π, hι, ht⟩ := Scheme.Hom.exists_isPullback_locallyClosedImage _
+    (isLocallyClosed_range_projectiveOrbitMap m hm)
+    (isPullback_projectiveOrbitMap_baseChange (S := K) (H := H) m hm)
+    (isLocallyClosed_range_projectiveOrbitMap _ _)
+  exact ⟨π, hι.flip, ht⟩
 
 /-- The projection of the orbit scheme of `1 ⊗ m`, after extending the base field from `k` to `K`,
 onto the orbit scheme of `m`. -/
@@ -337,6 +317,37 @@ theorem isPullback_projectiveOrbitToSpec_baseChange (m : M) (hm : Module.IsUnimo
   simpa only [projectiveOrbitToSpec_def] using
     (isPullback_projectiveOrbitι_baseChange K m hm).paste_vert
       (Proj.isPullback_symmetricAlgebraDualBaseChangeProjection k K M).flip
+
+/-- The projection of orbit schemes lies over the projection of projective spaces. -/
+@[reassoc (attr := simp)]
+theorem projectiveOrbitBaseChangeProjection_projectiveOrbitι
+    (m : M) (hm : Module.IsUnimodular k m) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    projectiveOrbitBaseChangeProjection (H := H) K m hm ≫ projectiveOrbitι (H := H) m hm =
+      projectiveOrbitι (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul ≫
+        Proj.symmetricAlgebraDualBaseChangeProjection k K M :=
+  (isPullback_projectiveOrbitι_baseChange K m hm).w
+
+/-- The projection of orbit schemes is compatible with the maps from the groups. -/
+@[reassoc (attr := simp)]
+theorem toProjectiveOrbit_projectiveOrbitBaseChangeProjection
+    (m : M) (hm : Module.IsUnimodular k m) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    toProjectiveOrbit (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul ≫
+        projectiveOrbitBaseChangeProjection (H := H) K m hm =
+      Spec.map (CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom) ≫
+        toProjectiveOrbit (H := H) m hm :=
+  (isPullback_toProjectiveOrbit_baseChange K m hm).w
+
+/-- The projection of orbit schemes lies over `Spec K ⟶ Spec k`. -/
+@[reassoc (attr := simp)]
+theorem projectiveOrbitBaseChangeProjection_projectiveOrbitToSpec
+    (m : M) (hm : Module.IsUnimodular k m) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    projectiveOrbitBaseChangeProjection (H := H) K m hm ≫ projectiveOrbitToSpec (H := H) m hm =
+      projectiveOrbitToSpec (H := K ⊗[k] H) ((1 : K) ⊗ₜ[k] m) hm.one_tmul ≫
+        Spec.map (CommRingCat.ofHom (algebraMap k K)) :=
+  (isPullback_projectiveOrbitToSpec_baseChange K m hm).w
 
 end BaseChange
 

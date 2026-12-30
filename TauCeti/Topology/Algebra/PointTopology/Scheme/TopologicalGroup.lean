@@ -161,6 +161,14 @@ theorem affineContinuousMulEquiv_apply (x : WithConv (H →ₐ[k] R)) :
     affineContinuousMulEquiv H x = Spec.homEquivAlgHom.symm x.ofConv :=
   affineHomeomorph_apply H x.ofConv
 
+/-- The isomorphism `affineContinuousMulEquiv` is Mathlib's isomorphism of monoids
+`Spec.mapMulEquiv`, in the model `Points` of the points of `Spec H`. -/
+theorem overHomEquiv_mapMulEquiv (x : WithConv (H →ₐ[k] R)) :
+    overHomEquiv R ((Spec (.of H)).asOver (Spec (.of k))) (Spec.mapMulEquiv x) =
+      affineContinuousMulEquiv H x :=
+  (congrFun (coe_overHomMulEquiv _) _).symm.trans <|
+    (mapMulEquiv_trans_overHomMulEquiv_apply H x).trans (affineContinuousMulEquiv_apply x).symm
+
 /-- The inverse of `affineContinuousMulEquiv` is Mathlib's bijection `Spec.homEquivAlgHom`. -/
 @[simp]
 theorem affineContinuousMulEquiv_symm_apply

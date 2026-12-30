@@ -28,10 +28,11 @@ compact space. As `P` is smooth, `G(K)/P(K)` is a closed subspace of `(G/P)(K)`:
 orbits of `G(K)`, all of which are open. So no surjectivity of `G(K) → (G/P)(K)` is used, a
 statement that for reductive `G` rests on the conjugacy of the minimal parabolic subgroups over `K`.
 
-Compactness of `G(K)/P(K)` is what makes parabolic induction exact and lets it preserve
-admissibility. It is equivalent to the existence of a compact subset `C ⊆ G(K)` with
-`G(K) = C P(K)` (`QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ`), a qualitative form
-of the Iwasawa decomposition.
+Compactness of `G(K)/P(K)` makes parabolic induction agree with compact induction, hence exact over
+every coefficient ring, and lets it preserve admissibility. It is equivalent to the existence of a
+compact subset `C ⊆ G(K)` with `G(K) = C P(K)`
+(`QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ`), a qualitative form of the Iwasawa
+decomposition.
 
 ## Main declarations
 
@@ -76,15 +77,21 @@ theorem compactSpace_quotient {K : Type u} [Field K] [TopologicalSpace K]
     HopfIdeal.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints (H := G.obj) P
   let X : Scheme.{u} := Comodule.projectiveOrbitScheme (H := G.obj) m hm
   let : X.Over (Spec (.of K)) := ⟨Comodule.projectiveOrbitToSpec (H := G.obj) m hm⟩
+  -- For this structure morphism, `X.asOver (Spec K)` unfolds to
+  -- `Over.mk (projectiveOrbitToSpec m hm)`, whose sheaf of points is in
+  -- `projectiveOrbitPointsSheaf_eq`.
   let e' : _root_.CommHopfAlgCat.fppfHomogeneousQuotient G.obj P ≅
-    CommAlgCat.pointsSheaf (X.asOver (Spec (.of K))) := e
+    CommAlgCat.pointsSheaf (X.asOver (Spec (.of K))) :=
+    e ≪≫ eqToIso (Comodule.projectiveOrbitPointsSheaf_eq (H := G.obj) m hm)
   have : X.IsProjectiveOver K := (isProjectiveOver_iff_isParabolic P e' hP.smooth).2 hP
-  have : CompactSpace (Points (R := K) (X.asOver (Spec (.of K))).hom) :=
-    inferInstanceAs (CompactSpace (Points (R := K) (X ↘ Spec (.of K))))
+  have : CompactSpace (Points (R := K) (X.asOver (Spec (.of K))).hom) := by
+    rw [show (X.asOver (Spec (.of K))).hom = X ↘ Spec (.of K) from OverClass.asOver_hom ..]
+    exact compactSpace_of_isProjectiveOver (X := X)
   have : Smooth (CommHopfAlgCat.quotientSpec G.obj P).X.hom :=
     (smoothAffineGroupSchemeProperty_iff _ _).1
       ((algebraSmooth_iff_smooth_hopfSpec K (CommHopfAlgCat.quotient G.obj P)).1 hP.smooth)
-  exact (_root_.CommHopfAlgCat.isClosedEmbedding_quotientPointsMap G.obj P e' hK).compactSpace
+  exact (_root_.CommHopfAlgCat.isClosedEmbedding_representedQuotientPointsMap
+    G.obj P e' hK).compactSpace
 
 /-- **`G(E)/P(E)` is compact for a parabolic subgroup `P` over a nonarchimedean local field `E`.**
 Here `G` is any smooth affine group scheme of finite type over `E`. -/

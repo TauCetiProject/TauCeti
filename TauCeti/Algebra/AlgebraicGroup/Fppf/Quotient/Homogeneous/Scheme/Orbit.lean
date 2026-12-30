@@ -254,6 +254,7 @@ theorem stabilizerHopfIdeal_representedQuotientProjection
 
 /-- The orbit map of the identity coset of a represented quotient `G/P` is the projection from
 `G`. -/
+@[simp]
 theorem orbitMap_representedQuotientProjection_one :
     orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
         (η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
@@ -278,6 +279,7 @@ theorem smooth_orbitMap_left [Smooth (quotientSpec H I).X.hom]
   have : IsAffineHom q.left :=
     inferInstanceAs (IsAffineHom (representedQuotientProjection H I eI).left)
   -- The fibre `Z` of the projection over `x` covers the base, and `x` lifts to `G` over `Z`.
+  -- The source of `x.left` is `Spec R` by unfolding the tensor unit of `Over (Spec R)`.
   let s : Spec (CommRingCat.of R) ⟶ X.left := x.left
   have hs : s ≫ X.hom = 𝟙 _ := (Over.w x).trans (by simp)
   let Z : Over (Spec (CommRingCat.of R)) := Over.mk (pullback.snd q.left s)
