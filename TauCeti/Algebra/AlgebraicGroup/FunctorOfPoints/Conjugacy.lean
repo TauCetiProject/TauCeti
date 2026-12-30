@@ -43,9 +43,9 @@ open AlgHom
 
 namespace WithConv
 
-/-- Let `H` be a bialgebra of finite type. A point of `Spec H` over a nonzero algebra is defined
-over a subalgebra that has a homomorphism to any algebraically closed extension of the base field.
-No antipode is needed. -/
+/-- Let `H` be a bialgebra of finite type over a field `k`, and let `K` be an algebraically closed
+extension of `k`. A point of `Spec H` over a nonzero `k`-algebra is defined over a subalgebra that
+has a homomorphism to `K`. No antipode is needed. -/
 theorem exists_subalgebra_mapValue_val_eq {k H R : Type*} (K : Type*) [Field k] [Field K]
     [Algebra k K] [IsAlgClosed K] [Semiring H] [Bialgebra k H] [Algebra.FiniteType k H]
     [CommSemiring R] [Algebra k R] [Nontrivial R] (g : WithConv (H →ₐ[k] R)) :
