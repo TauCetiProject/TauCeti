@@ -35,7 +35,9 @@ Raising the pole order from `N` to `N + 1` is a closed immersion
 `TauCeti.AffineGrassmannian.grassmannianStableWindowTransition` of the rank-`r` summands into the
 rank-`(r + n)` summands. On points it views a lattice of pole order at most `N` as one of pole
 order at most `N + 1`
-(`TauCeti.AffineGrassmannian.latticeChartEquiv_comp_latticeChartTransition`).
+(`TauCeti.AffineGrassmannian.latticeChartEquiv_comp_latticeChartTransition`), and
+`TauCeti.AffineGrassmannian.stableCoproductKernel_comp_latticeChartTransition` describes its effect
+on stable kernels.
 
 The windows are the native Hahn-module lattice quotients; the comparison with Laurent-series
 lattices uses Mathlib's localization algebra structure of `A⸨X⸩` over `A⟦X⟧`, as in
@@ -280,6 +282,26 @@ theorem latticeChartEquiv_comp_latticeChartTransition {A : Type u} [CommRing A] 
     ProjectiveLattice.ker_baseChangeMkQ_boundedTensorEquiv_succ]
   -- the window bounds `N + 1` of the two sides agree up to the cast `↑(N + 1) = ↑N + 1`
   rfl
+
+/-- **The chart transition on stable kernels.** The stable kernel of the image of a point `f` under
+the transition is obtained from the stable kernel of `f` by taking the inverse image under the upper
+projection `[-N,N+1) → [-N,N)` of windows and then the image under the lower inclusion
+`[-N,N+1) → [-N-1,N+1)`. -/
+theorem stableCoproductKernel_comp_latticeChartTransition {A : Type u} [CommRing A] [Algebra R A]
+    (f : Spec (.of A) ⟶ latticeChart R n N)
+    (hf : f ≫ latticeChartToSpec R n N = Spec.map (CommRingCat.ofHom (algebraMap R A))) :
+    stableCoproductKernel _ _ (f ≫ latticeChartTransition R n N)
+        (by rw [Category.assoc, latticeChartTransition_toSpec, hf]) =
+      ((stableCoproductKernel _ _ f hf).comap
+        ((latticeQuotientProjection R (Fin n → R) (-(N : ℤ))
+          (by omega : (N : ℤ) ≤ ((N + 1 : ℕ) : ℤ))).baseChange A)).map
+        ((latticeQuotientInclusion R (Fin n → R)
+          (by omega : -((N + 1 : ℕ) : ℤ) ≤ -N) ((N + 1 : ℕ) : ℤ)).baseChange A) := by
+  obtain ⟨Λ, hΛ⟩ := (latticeChartEquiv R n N A).surjective ⟨f, hf⟩
+  obtain rfl : (latticeChartEquiv R n N A Λ).val = f := congrArg Subtype.val hΛ
+  rw [stableCoproductKernel_latticeChartEquiv, ← ProjectiveLattice.boundedTensorEquiv_succ,
+    ← stableCoproductKernel_latticeChartEquiv, stableCoproductKernel_inj]
+  exact latticeChartEquiv_comp_latticeChartTransition Λ
 
 end Transition
 

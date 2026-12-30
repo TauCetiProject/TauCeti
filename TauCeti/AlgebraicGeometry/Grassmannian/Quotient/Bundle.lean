@@ -176,6 +176,12 @@ free (`Module.Grassmannian.isFiniteLocallyFree_classifiedQuotient`), of rank `k`
 def classifiedQuotient : Y.Modules :=
   (classifiedKernelData f hf).quotient
 
+/-- The classified quotient is the quotient by the submodules `N_U` of
+`Module.Grassmannian.classifiedKernelData f hf`. -/
+theorem classifiedQuotient_eq_quotient :
+    classifiedQuotient f hf = (classifiedKernelData f hf).quotient :=
+  (rfl)
+
 /-- The projection `π^* M~ ⟶ Q` onto the quotient classified by `f`. -/
 def classifiedQuotientπ : (Scheme.Modules.pullback π).obj (tilde M) ⟶ classifiedQuotient f hf :=
   (classifiedKernelData f hf).π
@@ -197,6 +203,14 @@ theorem classifiedQuotientπ_app_classifiedKernelι_app (U : Y.Opens)
   rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app,
     classifiedKernelι_classifiedQuotientπ, Scheme.Modules.Hom.zero_app]
   simp
+
+/-- Over an affine open `U`, the projection onto the classified quotient kills exactly the sections
+in `N_U`. -/
+theorem classifiedQuotientπ_app_eq_zero_iff (U : Y.affineOpens)
+    (s : Γ((Scheme.Modules.pullback π).obj (tilde M), U)) :
+    (classifiedQuotientπ f hf).app U s = 0 ↔ s ∈ classifiedSectionsKernel f hf U := by
+  rw [← classifiedKernelData_submodule, ← (classifiedKernelData f hf).sections_eq]
+  exact (classifiedKernelData f hf).π_app_eq_zero_iff U s
 
 /-- **The classified quotient is the cokernel of the classified kernel.** -/
 def isColimitClassifiedQuotient :
