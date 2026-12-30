@@ -20,10 +20,11 @@ at most `ε` whose distance to `ψ_t` in the Sobolev norm `H^{2N}` is `O((1 + t�
 (`TauCeti.SquareChartPartition.exists_mem_pointSpectralSubspace_norm_ofContMDiffSection_sub_le`).
 When `c > 0`, the forms `ψ_t` are therefore exponentially close to low-lying ones as `t → ∞`.
 
-The forms `α_t` are the spectral projections of `ψ_t`. By the spectral theorem the iterated Witten
-Laplacians of `ψ_t - α_t` are no larger in `L²` than those of `ψ_t`, which are bounded by
-`e^{-c t}` up to polynomial factors, and the Sobolev norm is controlled by them with a constant
-polynomial in `t`.
+The forms `α_t` are the spectral projections of `ψ_t`. By the spectral theorem, in `L²`,
+`‖ψ_t - α_t‖ ≤ ε⁻¹ ‖Δ_t ψ_t‖`, and `‖Δ_tⁱ (ψ_t - α_t)‖ ≤ ‖Δ_tⁱ ψ_t‖` for `i ≥ 1`. Since `Δ_t ψ_t`
+vanishes where `g < c`, both right sides are bounded by `e^{-c t}` up to polynomial factors in `t`,
+and the Sobolev norm is controlled by these iterated Witten Laplacians with a constant polynomial
+in `t`.
 
 ## Main results
 

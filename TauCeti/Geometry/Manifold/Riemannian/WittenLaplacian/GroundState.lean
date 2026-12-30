@@ -11,7 +11,8 @@ public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
 import TauCeti.Analysis.Calculus.Morse.QuadraticDescent
-import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.ModelSpace
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Extension
 import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.HarmonicOscillator
 import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian.Isometry
 
@@ -35,9 +36,9 @@ Laplacian `Δ_t` annihilates `e^{-t g} β` for every `t ≥ 0`
 points. The form `β` does not vanish on descending directions: if `u` is a map from a
 `k`-dimensional space to `M`, differentiable at `0`, with `u 0 = φ p`, along which `f` decreases at
 least quadratically near `0`, then the pullback of `β` along `u` is nonzero at `0`. For instance `u`
-may be the parametrization of the unstable manifold of the critical point `φ p`, for any
-pseudo-gradient of `f`, so the integrals of cut-offs of `e^{-t g} β` over the unstable manifold can
-be bounded from below.
+may be the parametrization of the unstable manifold of the critical point `φ p` for an adapted
+pseudo-gradient of `f` (`TauCeti.IsAdaptedPseudoGradient.eventually_apply_unstableParam_le`), so
+the integrals of cut-offs of `e^{-t g} β` over the unstable manifold can be bounded from below.
 
 ## Main results
 
@@ -126,21 +127,6 @@ end OrthonormalBasis
 
 namespace TauCeti
 
-omit [FiniteDimensional ℝ V] in
-/-- The pullback of a constant form on a vector space along a map of vector spaces is the constant
-form evaluated on the derivative of the map. -/
-private theorem mpullback_const_apply {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    (G : W → V) (η : V [⋀^Fin k]→L[ℝ] ℝ) (x : W) (w : Fin k → W) :
-    mpullback 𝓘(ℝ, W) 𝓘(ℝ, V) G (SmoothForm.const η).val x w = η fun j ↦ fderiv ℝ G x (w j) := by
-  have hd (j : Fin k) : NormedSpace.fromTangentSpace (G x)
-      (mfderiv 𝓘(ℝ, W) 𝓘(ℝ, V) G x (w j)) = fderiv ℝ G x (w j) := by
-    rw [NormedSpace.fromTangentSpace_apply, mfderiv_eq_fderiv]
-    -- `mfderiv_eq_fderiv` identifies the tangent spaces of `W` and `V` with `W` and `V`.
-    rfl
-  refine (mpullback_apply G (SmoothForm.const η).val x w).trans ?_
-  rw [SmoothForm.const_apply]
-  simp only [hd]
-
 namespace IsLocalRiemannianIsometry
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
@@ -148,23 +134,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-
-omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- A local isometry from an open subset of a vector space has, near each point, an inverse which
-extends to a smooth function on the whole manifold. -/
-private theorem exists_contMDiffMap_comp_eq_val [T2Space M] {U : Opens V} {φ : U → M}
-    (hφ : IsLocalRiemannianIsometry 𝓘(ℝ, V) I φ) (p : U) :
-    ∃ (G : C^∞⟮I, M; 𝓘(ℝ, V), V⟯) (O : Set U), IsOpen O ∧ p ∈ O ∧ ∀ y ∈ O, G (φ y) = y := by
-  have hloc := hφ.isLocalDiffeomorph (n := ∞) (by simp) le_rfl p
-  obtain ⟨G, hG⟩ := ContMDiffOn.exists_contMDiffMap_eventuallyEq
-    (contMDiff_subtypeVal.comp_contMDiffOn hloc.contMDiffOn_localInverse)
-    (hloc.localInverse_open_source.mem_nhds hloc.localInverse_mem_source)
-  have hev : ∀ᶠ y in 𝓝 p, G (φ y) = y := by
-    filter_upwards [hφ.contMDiff.continuous.continuousAt.eventually hG,
-      hloc.localInverse_eventuallyEq_left] with y hy hy'
-    exact hy.trans (congrArg Subtype.val hy')
-  obtain ⟨O, hO, hOo, hpO⟩ := eventually_nhds_iff.1 hev
-  exact ⟨G, O, hOo, hpO, hO⟩
 
 /-- Let `f ∘ φ = F` on `U`, let `G` be an inverse of the isometric chart `φ` on an open set `O`, and
 suppose that the Witten Laplacian of `F` on `V` annihilates `e^{-t q} κ`. Then that of `f` on `M`
@@ -241,7 +210,10 @@ theorem exists_mem_nhds_wittenLaplacian_expSMulEquiv_neg_apply_eq_zero [T2Space 
         (∀ᶠ y in 𝓝 0, f (u y) ≤ f (φ ⟨p, hpU⟩) - c * ‖y‖ ^ 2) →
         mpullback 𝓘(ℝ, W) I u β.val 0 w ≠ 0 := by
   set e := b.toBasis.equivFunL
-  obtain ⟨G, O, hO, hpO, hGO⟩ := hφ.exists_contMDiffMap_comp_eq_val ⟨p, hpU⟩
+  obtain ⟨G, hG⟩ := (hφ.isLocalDiffeomorph (n := ∞) (by simp) le_rfl ⟨p, hpU⟩)
+    |>.exists_contMDiffMap_comp_eventuallyEq contMDiff_subtypeVal.contMDiffOn Filter.univ_mem
+  obtain ⟨O, hGO, hO, hpO⟩ := eventually_nhds_iff.1 hG
+  simp only [Function.comp_apply] at hGO
   obtain ⟨η, hη⟩ := b.exists_alternatingFormCoeffs_eq_single hk
   -- The model functions on `V`.
   let F : C^∞⟮𝓘(ℝ, V), V; ℝ⟯ := ⟨fun y ↦ f₀ + diagonalQuadratic a (e (y - p)),
@@ -285,7 +257,7 @@ theorem exists_mem_nhds_wittenLaplacian_expSMulEquiv_neg_apply_eq_zero [T2Space 
       have h00 : diagonalQuadratic a (0 : ι → ℝ) = 0 := by simp [diagonalQuadratic_apply]
       simp only [sub_self, map_zero, h00] at hy
       linarith
-    · rwa [mpullback_const_apply] at h0
+    · rwa [SmoothForm.mpullback_const_apply] at h0
 
 end IsLocalRiemannianIsometry
 

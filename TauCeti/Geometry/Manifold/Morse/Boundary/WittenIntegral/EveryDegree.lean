@@ -139,7 +139,7 @@ theorem IsMorseSmale.wittenIntegral_surjective (h : hX.IsMorseSmale) (t : ℝ) :
     Fintype.ofFinite _
   -- For each `p` a form whose integral vanishes at the other critical points of index `k`.
   choose θ hθ0 hθ1 using fun p ↦ exists_unstableIntegral_ne_zero (𝔬.coord_mfderiv_chart p.val) hf
-    (𝔬.orientation p.val) p.property (h.compl_iUnion_unstableSet_mem_nhds (k := k) hf p)
+    (𝔬.orientation p.val) p.property (h.compl_biUnion_unstableSet_mem_nhds (k := k) hf p)
   set η := fun p ↦ expSMulEquiv k f (-t) (θ p)
   have hη (p) : expSMulEquiv k f t (η p) = θ p := by
     simp only [η, ← expSMulEquiv_symm, LinearEquiv.apply_symm_apply]

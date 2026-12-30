@@ -275,7 +275,7 @@ theorem IsMorseSmale.exists_quasimode (h : hX.IsMorseSmale) (𝔬 : MorseOrienta
     exact mul_self_pos.2 hF0
   -- Cut off near `p`, away from the other unstable manifolds of index `k`.
   obtain ⟨ρ, c, hc, hρ0, hρ1, hρ, hΔρ⟩ := exists_cutoff_wittenLaplacian_apply_eq_zero o hkl hN
-    (inter_mem hO (h.compl_iUnion_unstableSet_mem_nhds hf p)) hgN hΔ
+    (inter_mem hO (h.compl_biUnion_unstableSet_mem_nhds hf p)) hgN hΔ
   refine ⟨g, SmoothForm.funSMulₗ ρ β, c, hc, hΔρ, fun q hq y hy ↦ ?_, fun η hη ↦ ?_⟩
   · have : ρ y = 0 := by_contra fun hy' ↦ (hρ y hy').2 (mem_biUnion (x := q) hq hy)
     simp [SmoothForm.coe_funSMulₗ, this]

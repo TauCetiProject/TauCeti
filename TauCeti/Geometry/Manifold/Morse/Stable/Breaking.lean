@@ -83,7 +83,7 @@ ambient space.
   unstable manifold of another critical point of index at most that of `r`
   (`IsMorseSmale.exists_mem_nhds_forall_manifoldMorseIndex_lt`), and a critical point of index `k`
   one meeting no other unstable manifold of a critical point of index `k`
-  (`IsMorseSmale.compl_iUnion_unstableSet_mem_nhds`).
+  (`IsMorseSmale.compl_biUnion_unstableSet_mem_nhds`).
 * `IsMorseSmale.nonempty_unstableSet_inter_stableSet_of_mem_closure_unstableSet_inter_unstableSet`
   and its time reversal
   `IsMorseSmale.nonempty_unstableSet_inter_stableSet_of_mem_closure_stableSet_inter_stableSet`, in
@@ -420,7 +420,7 @@ omit hX in
 /-- **Unstable manifolds of the same dimension are locally separated.** Under the Morse–Smale
 condition, a critical point `p` of index `k` has a neighbourhood which meets no unstable manifold of
 another critical point of index `k`. -/
-theorem IsMorseSmale.compl_iUnion_unstableSet_mem_nhds {k : ℕ} {hX : IsAdaptedPseudoGradient f X}
+theorem IsMorseSmale.compl_biUnion_unstableSet_mem_nhds {k : ℕ} {hX : IsAdaptedPseudoGradient f X}
     (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
     (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k}) :
     (⋃ p' ∈ {p' : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k} | p' ≠ p},

@@ -51,17 +51,6 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
       DensityBundle 𝓘(ℝ, E) M x))
   {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [MeasurableSpace W] {μ : Measure W}
 
-/-- Evaluation of the continuous representative of `w ∈ H^s` at a point, on fixed vectors, is
-continuous in `w`. -/
-private theorem continuous_continuousSection_apply_apply {s : ℝ} (hs : finrank ℝ E < 2 * s) (x : M)
-    (v : Fin k → E) : Continuous fun w : P.sobolevSpace s ↦
-      (P.continuousSection hs w x : E [⋀^Fin k]→L[ℝ] ℝ) v := by
-  have h : Continuous fun w : P.sobolevSpace s ↦ P.continuousSection hs w x :=
-    (FiberBundle.totalSpaceMk_isInducing (E [⋀^Fin k]→L[ℝ] ℝ)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x) x).continuous_iff.2
-      ((P.continuous_totalSpace_continuousSection hs).comp (Continuous.prodMk_left x))
-  exact (ContinuousAlternatingMap.apply ℝ E ℝ v).continuous.comp h
-
 /-- **Integrals of pullbacks are bounded in Sobolev norm.** Let `u : W → M` be a map to a compact
 manifold and `b` vectors of `W`. If `(u^* θ)(b)` is integrable for every continuous `k`-form `θ` on
 `M` and `dim M < 2 s`, then `∫ |(u^* θ)(b)| ≤ C ‖θ‖_{H^s}` for a constant `C` and every smooth
@@ -83,7 +72,8 @@ theorem exists_integral_norm_mpullback_apply_le {s : ℝ} (hs : finrank ℝ E < 
         fun i ↦ mfderiv 𝓘(ℝ, W) 𝓘(ℝ, E) u c (b i)
       map_add' w w' := by rw [map_add]; rfl
       map_smul' a w := by rw [map_smul]; rfl
-      cont := P.continuous_continuousSection_apply_apply hs (u c) _ }
+      cont := (ContinuousAlternatingMap.apply ℝ E ℝ _).continuous.comp
+        (P.continuous_continuousSection_apply hs (u c)) }
   have hA (w : P.sobolevSpace s) (c : W) :
       A c w = mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u (P.continuousSection hs w) c b :=
     (mpullback_apply _ _ c b).symm
