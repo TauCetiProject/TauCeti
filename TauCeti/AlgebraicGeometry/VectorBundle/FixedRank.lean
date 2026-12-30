@@ -794,6 +794,20 @@ instance (X : Scheme.{u}) (n : ℕ) :
       (FiniteLocallyFreeSheaf.isConstantRank X n).prop_of_iso (ObjectProperty.isoMk _ e :
         (⟨M, h⟩ : FiniteLocallyFreeSheaf X) ≅ ⟨M', h'⟩) hn⟩
 
+variable (X n) in
+/-- A vector bundle of rank `n` is finite locally free. -/
+theorem _root_.AlgebraicGeometry.Scheme.isVectorBundleOfRank_le_isFiniteLocallyFree :
+    Scheme.Modules.isVectorBundleOfRank X n ≤ Scheme.Modules.isFiniteLocallyFree X :=
+  fun _ h ↦ (Scheme.Modules.isVectorBundleOfRank_iff.1 h).choose
+
+/-- The module underlying a finite locally free sheaf is a vector bundle of rank `n` exactly when
+the rank of the sheaf is `n` at every point. -/
+@[simp]
+theorem FiniteLocallyFreeSheaf.isVectorBundleOfRank_obj_iff (E : FiniteLocallyFreeSheaf X) :
+    Scheme.Modules.isVectorBundleOfRank X n E.obj ↔ ∀ x, E.rank x = n := by
+  rw [Scheme.Modules.isVectorBundleOfRank_iff, ← FiniteLocallyFreeSheaf.isConstantRank_iff]
+  exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨E.property, h⟩⟩
+
 /-- The pullback of a vector bundle of rank `n` is a vector bundle of rank `n`. -/
 lemma _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_pullback {Y : Scheme.{u}}
     (f : X ⟶ Y) {M : Y.Modules} (hM : Scheme.Modules.isVectorBundleOfRank Y n M) :
