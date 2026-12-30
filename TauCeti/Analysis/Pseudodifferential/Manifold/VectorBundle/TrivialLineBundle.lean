@@ -51,8 +51,9 @@ def trivialLineBundleCLE :
         (W := ℂ) (F := Bundle.Trivial M ℂ) m :=
   have : MemTrivializationAtlas (Bundle.Trivial.trivialization M ℂ) := ⟨mem_singleton _⟩
   have h : tsupport (1 : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) ⊆
-      (Bundle.Trivial.trivialization M ℂ).baseSet :=
-    Bundle.Trivial.tsupport_subset_baseSet_trivialization ℂ _
+      (Bundle.Trivial.trivialization M ℂ).baseSet := by
+    rw [Bundle.Trivial.trivialization_baseSet]
+    exact subset_univ _
   { toFun P := ⟨_,
       toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
         P.property (Bundle.Trivial.trivialization M ℂ) 1 h (.id ℂ ℂ)

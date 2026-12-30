@@ -11,8 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 /-!
 # Cut-off frames of a trivial bundle
 
-The trivialization of a trivial bundle `M × F` is global, so every function is a cutoff for it
-(`Bundle.Trivial.tsupport_subset_baseSet_trivialization`) and its frames need no cutoff. For the
+The trivialization of a trivial bundle `M × F` is global, so its frames need no cutoff. For the
 constant cutoff `1`, the cut-off frame sections (`Bundle.Trivialization.cutoffFrameSection`) are the
 constant sections (`Bundle.Trivialization.cutoffFrameSection_one`), and for the trivial line bundle
 `M × ℂ` the cut-off frame coefficient (`Bundle.Trivialization.cutoffFrameCoeff`) of a section is the
@@ -25,13 +24,6 @@ public section
 
 open Bundle
 open scoped ContDiff Manifold
-
-/-- Every function on `M` is supported in the base set of the global trivialization of a trivial
-bundle over `M`. -/
-theorem Bundle.Trivial.tsupport_subset_baseSet_trivialization {M : Type*} [TopologicalSpace M]
-    (F : Type*) [TopologicalSpace F] {α : Type*} [Zero α] (f : M → α) :
-    tsupport f ⊆ (Bundle.Trivial.trivialization M F).baseSet :=
-  Set.subset_univ _
 
 namespace Bundle.Trivialization
 
