@@ -18,8 +18,9 @@ is a character only if `n` is even (`TauCeti.GeneralLinear.exists_two_smul_eq_tw
 
 A quasi-split unitary group in `n + 1` variables has the same root datum, but here some elements act
 by the opposition automorphism `RootPairing.oppositionAut`, which is
-`(a_1, …, a_{n+1}) ↦ (-a_{n+1}, …, -a_1)` by `TauCeti.GeneralLinear.oppositionAut_smul_apply`. The
-only possible twisting element is then half the sum of the positive roots
+`(a_1, …, a_{n+1}) ↦ (-a_{n+1}, …, -a_1)` by `RootPairing.oppositionAut_smul` and
+`TauCeti.GeneralLinear.longestElement_smul_apply`. The only possible twisting element is then
+half the sum of the positive roots
 (`RootPairing.Base.isTwistingElement_iff_two_smul_eq_of_eq_oppositionAut`), so there is one exactly
 when `n` is even. The existence of a twisting element thus depends on the action, and not only on
 the root datum.
@@ -69,7 +70,8 @@ theorem isTwistingElement_one_iff :
 /-- **A quasi-split unitary group in `n + 1` variables has a twisting element exactly when `n` is
 even**, stated for its action on the root datum of `GL_{n+1}`: the action preserves the standard
 base, and some element acts by the opposition automorphism, which is
-`(a_1, …, a_{n+1}) ↦ (-a_{n+1}, …, -a_1)` by `TauCeti.GeneralLinear.oppositionAut_smul_apply`. -/
+`(a_1, …, a_{n+1}) ↦ (-a_{n+1}, …, -a_1)` by `RootPairing.oppositionAut_smul` and
+`TauCeti.GeneralLinear.longestElement_smul_apply`. -/
 theorem exists_isTwistingElement_iff_of_eq_oppositionAut
     {μ : Γ →* (diagonalRootDatum.{u} (n + 1)).Aut} (hμ : ∀ σ, μ σ ∈ (diagonalRootBase n).basedAut)
     {σ : Γ} (hσ : μ σ = oppositionAut _ (diagonalRootBase n)) :

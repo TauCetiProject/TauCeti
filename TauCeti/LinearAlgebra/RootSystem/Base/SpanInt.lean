@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
-import TauCeti.LinearAlgebra.Span.AddMonoidHom
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # The span of the roots and the simple roots of a base
@@ -69,11 +69,10 @@ theorem Base.isCrystallographic {ι R M N : Type*} [CommRing R] [AddCommGroup M]
     rw [root_reflectionPerm, reflection_apply_root, sub_sub_cancel, Set.image_eq_range] at hmem
     exact LinearIndependent.exists_algebraMap_eq_of_smul_mem_span b.linearIndepOn_root
       (i := ⟨i, hi⟩) hmem
-  -- Every coroot is an integer combination of the simple ones.
   refine ⟨fun j i ↦ ?_⟩
-  obtain ⟨z, hz⟩ := Submodule.exists_intCast_eq_of_mem_span_int (f := P.toLinearMap (P.root j))
-    (Set.forall_mem_image.mpr fun k hk ↦ hsimple k hk j) (b.coroot_mem_span_int i)
-  exact ⟨z, by simpa using hz.symm⟩
+  obtain ⟨z, hz⟩ := P.exists_intCast_eq_coroot'_of_forall_mem_support b (x := P.root j)
+    (fun k hk ↦ by simpa only [root_coroot'_eq_pairing] using hsimple k hk j) i
+  exact ⟨z, by rw [algebraMap_int_eq, Int.coe_castRingHom, ← hz, root_coroot'_eq_pairing]⟩
 
 /-- **The roots of a crystallographic pairing with the reflection permutations of `P` lie in the
 `ℤ`-span of its simple roots for a base of `P`.** This extends Mathlib's
