@@ -428,13 +428,8 @@ theorem one_tmul_mem_baseChange_iff_of_smul_top_le
   have hIJ : I • ⊤ ≤ J := smul_le.2 fun r hr y _ ↦ by
     rw [mem_comap, map_smul]
     exact hW (smul_mem_smul hr mem_top)
-  have : Subsingleton ((R ⧸ J) ⊗[R] A) := by
-    refine (TensorProduct.comm R A (R ⧸ J)).symm.toEquiv.subsingleton_congr.2 ?_
-    refine subsingleton_of_forall_eq 0 fun y ↦ ?_
-    obtain ⟨y, rfl⟩ := J.mkQ.baseChange_surjective A J.mkQ_surjective y
-    rw [← LinearMap.mem_ker, LinearMap.ker_baseChange_of_surjective A _ J.mkQ_surjective, ker_mkQ,
-      hJ]
-    exact mem_top
+  have := (baseChange_eq_top_iff_subsingleton A J).1 hJ
+  have : Subsingleton ((R ⧸ J) ⊗[R] A) := (TensorProduct.comm R (R ⧸ J) A).toEquiv.subsingleton
   have := Ideal.subsingleton_of_isTorsionBySet_of_tensorProduct (M := A) I
     ((Module.isTorsionBySet_quotient_iff _ _).2 fun x r hr ↦ hIJ (smul_mem_smul hr mem_top))
   have h1 : (1 : R) ∈ J := (Quotient.mk_eq_zero J).1 (Subsingleton.elim _ _)

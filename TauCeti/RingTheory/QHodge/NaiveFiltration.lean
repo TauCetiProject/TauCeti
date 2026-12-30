@@ -400,13 +400,6 @@ theorem hasCoeffwiseBoundedDenominators_iff {r : D} {c : Q → K⟦X⟧} :
       ∀ k, ∃ N : ℕ, ∀ x, algebraMap D K r ^ N * coeff k (c x) ∈ (algebraMap D K).range :=
   (Iff.rfl)
 
-/-- If a multiplicative map `c` to a power series ring sends `r` to a constant `a`, the
-coefficients of `c (r ^ m * x)` are `a ^ m` times those of `c x`. -/
-theorem coeff_apply_pow_mul {M G : Type*} [Monoid M] [FunLike G M K⟦X⟧]
-    [MonoidHomClass G M K⟦X⟧] {c : G} {r : M} {a : K} (hr : c r = C a) (m k : ℕ) (x : M) :
-    coeff k (c (r ^ m * x)) = a ^ m * coeff k (c x) := by
-  rw [map_mul, map_pow, hr, ← map_pow, coeff_C_mul]
-
 /-- The coefficients of `X ^ k` for `k < n` have a common bound, and every larger exponent is again
 a bound. -/
 theorem HasCoeffwiseBoundedDenominators.exists_forall_lt {r : D} {c : Q → K⟦X⟧}
@@ -451,8 +444,8 @@ theorem IsRationalComparison.exists_forall_coeff_eq_pow_mul (H : IsRationalCompa
     | zero => simp [H.constantCoeff_apply, hx]
     | succ k =>
       have hk : k < n := by lia
-      rw [coeff_succ_X_mul, hy k hk, coeff_mk, mul_sub, map_sub, map_mul _ _ (d k), hd k hk]
-      simp only [map_mul, map_pow]
+      rw [coeff_succ_X_mul, hy k hk]
+      simp only [coeff_mk, mul_sub, map_sub, map_mul, map_pow, hd k hk]
       ring
 
 /-- For every `n` there is an `e` such that every element of `Fⁿ`, multiplied by `r ^ e`, lifts to
@@ -495,7 +488,7 @@ theorem IsRationalComparison.exists_forall_mem_naiveFiltration_sup
     (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
   rw [← Ideal.unit_mul_mem_iff_mem _ (hK.pow N)]
   convert Ideal.mem_map_of_mem (algebraMap D K) (hb k hk) using 1
-  rw [map_sub, map_sub, coeff_apply_pow_mul hr, hy k hk, coeff_mk, map_sub, hdx k hk]
+  simp only [map_sub, coeff_apply_pow_mul hr, hy k hk, coeff_mk, hdx k hk]
   simp only [map_mul, map_pow]
   ring
 
@@ -525,8 +518,8 @@ theorem adicClosure_naiveFiltration (hr : c r = C (algebraMap D K (π r)))
   refine add_mem (Ideal.mem_sup_left ((AlgFiltration.algebraMap_mem_map_ideal_iff hF).1 ?_))
     (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
   convert Ideal.mul_mem_left _ (algebraMap D K (π r) ^ N) (mem_naiveFiltration_ideal.1 hy k) using 1
-  rw [map_sub, map_mul, hd, ht, map_add, map_add, coeff_apply_pow_mul hr]
-  simp only [map_pow]
+  simp only [map_sub, hd, map_add, coeff_apply_pow_mul hr]
+  simp only [map_mul, map_pow, ht]
   ring
 
 end CoeffwiseBoundedDenominators

@@ -18,6 +18,7 @@ import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.RingTheory.Ideal.TensorProduct
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Flat base change for the naive `q`-Hodge filtration
@@ -285,7 +286,7 @@ theorem isAdicComplete_span_singleton :
   exact Ideal.mem_map_of_mem (ι : A' ⊗[A] Q →+* Q') (Ideal.subset_span (Set.mem_insert _ _))
 
 /-- The naive filtration of `Q` maps to that of `Q'`. -/
-theorem apply_mem_naiveFiltration (F : AlgFiltration D) {n : ℕ} {x : Q}
+theorem apply_one_tmul_mem_naiveFiltration_ideal (F : AlgFiltration D) {n : ℕ} {x : Q}
     (hx : x ∈ (naiveFiltration F (c : Q →+* K⟦X⟧)).ideal n) :
     ι (1 ⊗ₜ x) ∈ (naiveFiltration (F.completedBaseChange ϖ δ) (c' : Q' →+* K'⟦X⟧)).ideal n := by
   refine naiveFiltration_ideal_le_comap (fQ := (ι : A' ⊗[A] Q →+* Q').comp includeRightRingHom)
@@ -295,7 +296,7 @@ theorem apply_mem_naiveFiltration (F : AlgFiltration D) {n : ℕ} {x : Q}
   · ext1 x
     simpa using (B.comparison_apply x).symm
   · intro n d hd
-    simpa using AlgFiltration.apply_one_tmul_mem_completedBaseChange hd
+    simpa using AlgFiltration.apply_one_tmul_mem_completedBaseChange_ideal hd
 
 /-- The naive filtration of `Q'` contains the extension of the naive filtration of `Q`. -/
 theorem map_naiveFiltration_ideal_le (F : AlgFiltration D) (n : ℕ) :
@@ -303,7 +304,7 @@ theorem map_naiveFiltration_ideal_le (F : AlgFiltration D) (n : ℕ) :
         (includeRightRingHom : Q →+* A' ⊗[A] Q)).map (ι : A' ⊗[A] Q →+* Q') ≤
       (naiveFiltration (F.completedBaseChange ϖ δ) (c' : Q' →+* K'⟦X⟧)).ideal n := by
   rw [Ideal.map_le_iff_le_comap, Ideal.map_le_iff_le_comap]
-  exact fun x hx ↦ B.apply_mem_naiveFiltration F hx
+  exact fun x hx ↦ B.apply_one_tmul_mem_naiveFiltration_ideal F hx
 
 variable [IsScalarTower A D K] [IsScalarTower A' D' K']
 
@@ -431,7 +432,8 @@ private theorem mem_baseChange_coeffSubmodule {F : AlgFiltration D} (hK : IsUnit
     have hϖ : c' (algebraMap A' Q' (algebraMap A A' ϖ)) =
         C (algebraMap D' K' (algebraMap A' D' (algebraMap A A' ϖ))) := by
       simpa using apply_algebraMap_eq_C π' c' (algebraMap A A' ϖ)
-    rw [map_add, map_mul, hu', ht, map_add c', map_add, coeff_apply_pow_mul hϖ, map_pow]
+    simp only [map_add, coeff_apply_pow_mul hϖ]
+    simp only [map_mul, map_pow, hu', ht]
     ring
 
 /-- Modulo `(ϖ ^ m)` the naive filtration of `Q'` is extended from that of `Q`. -/
@@ -466,8 +468,7 @@ theorem naiveFiltration_ideal_le_sup {F : AlgFiltration D} (hK : IsUnit (algebra
       (n - k) (z := z₁) ?_
     convert mem_naiveFiltration_ideal.1 hx k using 1
     have hh : c' (ι (1 ⊗ₜ h)) = X := H'.map_self
-    rw [RingHom.coe_coe, ← add_assoc, map_add c' (_ + _), map_mul c' (_ ^ n), map_pow c', hh,
-      map_add (coeff k), coeff_X_pow_mul', ite_eq_right (not_le.2 hk), add_zero]
+    simp [hh, coeff_X_pow_mul', hk.not_ge]
   have hn : h ^ n ∈ (naiveFiltration F (c : Q →+* K⟦X⟧)).ideal n :=
     (naiveFiltration F _).ideal_one_pow_le n
       (Ideal.pow_mem_pow H.self_mem_naiveFiltration_ideal_one n)
@@ -568,7 +569,7 @@ private theorem exists_eq_add_mul_of_completedBaseChange
     Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)
   have h1 : δ (1 ⊗ₜ f) ∈ ((W ⊔ Ideal.span {algebraMap A D ϖ ^ 1}).map
       (includeRightRingHom : D →+* A' ⊗[A] D)).map (δ : A' ⊗[A] D →+* D') := by
-    have := AlgFiltration.apply_one_tmul_mem_completedBaseChange (ϖ := ϖ) (δ := δ) hf
+    have := AlgFiltration.apply_one_tmul_mem_completedBaseChange_ideal (ϖ := ϖ) (δ := δ) hf
     rw [← h, AlgFiltration.map_ideal] at this
     have := Ideal.map_mono (f := (π' : Q' →+* D'))
       (B.naiveFiltration_ideal_le_sup H H' hflat hK hF hc hc' n 1) this

@@ -133,7 +133,7 @@ theorem mem_completedBaseChange_ideal {x : D'} : x ∈ (F.completedBaseChange ϖ
   rw [completedBaseChange, mem_adicClosure_map_span_singleton_ideal, Ideal.map_map]
 
 /-- The base change map carries `Fⁿ` into the `n`-th ideal of the completed base change. -/
-theorem apply_one_tmul_mem_completedBaseChange {x : D} (hx : x ∈ F.ideal n) :
+theorem apply_one_tmul_mem_completedBaseChange_ideal {x : D} (hx : x ∈ F.ideal n) :
     δ (1 ⊗ₜ x) ∈ (F.completedBaseChange ϖ δ).ideal n :=
   mem_completedBaseChange_ideal.2 fun _ ↦ Ideal.mem_sup_left <| by
     simpa using Ideal.mem_map_of_mem (δ : A' ⊗[A] D →+* D')
