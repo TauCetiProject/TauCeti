@@ -10,6 +10,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Bernstein
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Almost diagonal operators on Besov spaces
@@ -244,12 +245,8 @@ theorem exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le
         abs_sub_comm, Int.cast_sub, Int.cast_natCast, Int.cast_natCast]
     rw [norm_smul, Complex.norm_of_nonneg (by positivity), hr]
     simpa using two_rpow_mul_two_rpow_mul_le hK (norm_nonneg _) (hvn j k) s
-  have hsum : Summable fun d : ℤ ↦ r ^ d.natAbs :=
-    summable_int_iff_summable_nat_and_neg.2
-      ⟨by simpa using summable_geometric_of_lt_one hr0 hr1,
-        by simpa using summable_geometric_of_lt_one hr0 hr1⟩
   obtain ⟨W, hWj, hWn⟩ := lp.exists_hasSum_and_norm_le_of_summable w
-    (fun d ↦ by positivity) hsum hK (fun j k ↦ c j • v j k) hentry
+    (fun d ↦ by positivity) (summable_pow_natAbs hr0 hr1) hK (fun j k ↦ c j • v j k) hentry
   have hW (j : ℕ) : (W j : 𝓢'(E, F)) = c j • littlewoodPaleyBlock F φ j U := by
     refine ((hWj j).map (Lp.toTemperedDistributionCLM F volume p)
       (Lp.toTemperedDistributionCLM F volume p).continuous).unique

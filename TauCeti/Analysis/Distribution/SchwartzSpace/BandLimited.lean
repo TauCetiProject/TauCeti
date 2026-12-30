@@ -478,21 +478,22 @@ end FourierTruncation
 function supported in the closed ball of radius `R`, and let `M` be a natural number. For
 `0 < t ≤ 1 / 2` there is a decomposition `σ = g + h` in which `h` is supported in the ball of radius
 `R / (1 + t)` and the kernel `𝓕⁻ g` has `L¹` norm at most `C t ^ M`, with `C` independent of `t`. -/
-theorem exists_eq_add_integral_norm_fourierInv_le_of_support_subset (σ : 𝓢(V, ℂ))
-    {R : ℝ} (hσ : support σ ⊆ closedBall 0 R) (M : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 < t → t ≤ 1 / 2 → ∃ g h : 𝓢(V, ℂ), σ = g + h ∧
-      ∫ x, ‖𝓕⁻ (g : V → ℂ) x‖ ≤ C * t ^ M ∧ support h ⊆ closedBall 0 (R / (1 + t)) := by
+theorem exists_eq_add_integral_norm_fourierInv_le_of_support_subset
+    [NormedAddCommGroup H] [NormedSpace ℂ H] (σ : 𝓢(V, H)) {R : ℝ}
+    (hσ : support σ ⊆ closedBall 0 R) (M : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ, 0 < t → t ≤ 1 / 2 → ∃ g h : 𝓢(V, H), σ = g + h ∧
+      ∫ x, ‖𝓕⁻ (g : V → H) x‖ ≤ C * t ^ M ∧ support h ⊆ closedBall 0 (R / (1 + t)) := by
   -- The `L¹` norm of the kernel is a continuous seminorm on Schwartz space.
-  let T : 𝓢(V, ℂ) →L[ℝ] Lp ℂ 1 (volume : Measure V) :=
-    (toLpCLM ℝ ℂ 1 volume).comp (fourierInvCLM ℝ 𝓢(V, ℂ))
-  let q : Seminorm ℝ 𝓢(V, ℂ) := (normSeminorm ℝ (Lp ℂ 1 (volume : Measure V))).comp T.toLinearMap
-  have hqT (g : 𝓢(V, ℂ)) : q g = ‖T g‖ := by
+  let T : 𝓢(V, H) →L[ℝ] Lp H 1 (volume : Measure V) :=
+    (toLpCLM ℝ H 1 volume).comp (fourierInvCLM ℝ 𝓢(V, H))
+  let q : Seminorm ℝ 𝓢(V, H) := (normSeminorm ℝ (Lp H 1 (volume : Measure V))).comp T.toLinearMap
+  have hqT (g : 𝓢(V, H)) : q g = ‖T g‖ := by
     simp only [q, Seminorm.comp_apply, coe_normSeminorm, ContinuousLinearMap.coe_coe]
   have hq : Continuous q := by simpa only [← hqT] using T.continuous.norm
-  have hqv (g : 𝓢(V, ℂ)) : q g = ∫ x, ‖𝓕⁻ (g : V → ℂ) x‖ := by
+  have hqv (g : 𝓢(V, H)) : q g = ∫ x, ‖𝓕⁻ (g : V → H) x‖ := by
     rw [hqT, ContinuousLinearMap.comp_apply, fourierInvCLM_apply, toLpCLM_apply, norm_toLp_one,
       fourierInv_coe]
-  obtain ⟨s, K, -, hK⟩ := Seminorm.bound_of_continuous (schwartz_withSeminorms ℝ V ℂ) q hq
+  obtain ⟨s, K, -, hK⟩ := Seminorm.bound_of_continuous (schwartz_withSeminorms ℝ V H) q hq
   obtain ⟨C, hC, h⟩ := σ.exists_eq_add_seminorm_le_of_support_subset hσ M
   refine ⟨K * ∑ i ∈ s, C i.1 i.2, mul_nonneg K.coe_nonneg (Finset.sum_nonneg fun i _ ↦ hC _ _),
     fun t ht ht' ↦ ?_⟩
