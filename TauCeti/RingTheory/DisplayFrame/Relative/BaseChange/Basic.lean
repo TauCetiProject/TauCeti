@@ -264,12 +264,7 @@ theorem span_image_oneTmul_divFrobenius :
   refine eq_top_iff.mpr ((ModuleCat.ExtendScalars.span_range_oneTmul (f : S →+* S')
     (ModuleCat.of S P)).ge.trans (span_le.mpr ?_))
   rintro _ ⟨x, rfl⟩
-  have hx : x ∈ span S (Set.range W.divFrobenius) := W.span_range_divFrobenius ▸ mem_top
-  induction hx using Submodule.span_induction with
-  | mem _ h => exact subset_span ⟨_, h, rfl⟩
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | smul s x _ hx => rw [LinearMap.map_smulₛₗ]; exact Submodule.smul_mem _ _ hx
+  exact image_span_subset_span _ _ ⟨x, W.span_range_divFrobenius ▸ mem_top, rfl⟩
 
 private theorem span_range_bcDivFrobenius (D : W.submodule.NormalDecomposition I) :
     span S' (Set.range (W.bcDivFrobenius f D)) = ⊤ := by

@@ -57,20 +57,15 @@ theorem map_baseChange_dualAnnihilator [Module.Finite R M] [Module.Projective R 
         (baseChangeEvaluationEquiv (R := R) (M := M) (A := A)).toLinearMap =
       (L.baseChange A).dualAnnihilator := by
   rw [baseChangeEvaluationEquiv_toLinearMap]
-  refine le_antisymm (map_baseChange_dualAnnihilator_le L) fun χ hχ ↦ ?_
   set e := baseChangeEvaluation (R := R) (M := M) (A := A) with he
   have htop : (L.dualAnnihilator.baseChange A).map e ⊔ (T.dualAnnihilator.baseChange A).map e =
       ⊤ := by
     rw [← Submodule.map_sup, ((isCompl_dualAnnihilator _ _ h).baseChange A).sup_eq_top,
       Submodule.map_top, he, ← baseChangeEvaluationEquiv_toLinearMap, LinearEquiv.range]
-  have hbot : (T.dualAnnihilator.baseChange A).map e ⊓ (L.baseChange A).dualAnnihilator = ⊥ :=
-    eq_bot_iff.mpr ((inf_le_inf_right _ (map_baseChange_dualAnnihilator_le T)).trans
-      (inf_comm (T.baseChange A).dualAnnihilator _ ▸
-        (isCompl_dualAnnihilator _ _ (h.baseChange A)).inf_eq_bot.le))
   -- the modular law
-  have hχ' : χ ∈ ((L.dualAnnihilator.baseChange A).map e ⊔
-      (T.dualAnnihilator.baseChange A).map e) ⊓ (L.baseChange A).dualAnnihilator :=
-    ⟨htop ▸ mem_top, hχ⟩
-  rwa [sup_inf_assoc_of_le _ (map_baseChange_dualAnnihilator_le L), hbot, sup_bot_eq] at hχ'
+  exact eq_of_le_of_inf_le_of_le_sup (map_baseChange_dualAnnihilator_le L)
+    ((inf_le_inf_left _ (map_baseChange_dualAnnihilator_le T)).trans
+      ((isCompl_dualAnnihilator _ _ (h.baseChange A)).inf_eq_bot.le.trans bot_le))
+    (htop ▸ le_top)
 
 end TauCeti.Module.Dual

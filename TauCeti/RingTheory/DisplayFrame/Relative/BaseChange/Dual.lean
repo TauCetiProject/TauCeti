@@ -113,6 +113,24 @@ private theorem dualBaseChangeEquiv_oneTmul_oneTmul (φ : Dual S P) (x : P) :
     (ModuleCat.ExtendScalars.oneTmul_apply _ _ x)).trans
     ((W.dualBaseChangeEquiv_tmul_tmul f 1 1 φ x).trans (by rw [one_mul, one_mul]))
 
+/-- For complementary submodules `L` and `T` of `P`, the isomorphism `S' ⊗ P^* ≅ (S' ⊗ P)^*`
+carries the span of `1 ⊗ L^⊥` onto the dual annihilator of the span of `1 ⊗ L`. -/
+private theorem map_dualBaseChangeEquiv_span_dualAnnihilator {L T : Submodule S P}
+    (h : IsCompl L T) :
+    (span S' (ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S (Dual S P)) ''
+      L.dualAnnihilator)).map (W.dualBaseChangeEquiv f).toLinearMap =
+      (span S' (ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S P) ''
+        L)).dualAnnihilator := by
+  let := (f : S →+* S').toAlgebra
+  have := W.finite
+  have := W.projective
+  rw [ModuleCat.ExtendScalars.span_image_oneTmul_eq_baseChange,
+    ModuleCat.ExtendScalars.span_image_oneTmul_eq_baseChange]
+  -- `dualBaseChangeEquiv` is by definition `baseChangeEvaluationEquiv` for `f.toAlgebra`, and
+  -- `(extendScalars f).obj (of S M)` is by definition `S' ⊗[S] M`, so the module-level equality
+  -- applies as is.
+  exact TauCeti.Module.Dual.map_baseChange_dualAnnihilator h
+
 /-- The isomorphism `S' ⊗ P^* ≅ (S' ⊗ P)^*` intertwines the Frobenius of the base change of the
 dual with the Frobenius of the dual of the base change. -/
 private theorem dualFrobenius_dualBaseChangeEquiv
@@ -195,17 +213,6 @@ private theorem dualDivFrobenius_dualBaseChangeEquiv (z : (W.dual.baseChange f).
     rw [(W.baseChange f).dual.divFrobenius_smul, (W.dual.baseChange f).divFrobenius_smul,
       map_smul, dual_frobenius, dualFrobenius_dualBaseChangeEquiv]
 
-/-- With `S'` an `S`-algebra through `f`, the span of `1 ⊗ A` in `S' ⊗_{S,f} M` is the base change
-of `A`. -/
-private theorem span_image_oneTmul_eq_baseChange {M : Type*} [AddCommGroup M] [Module S M]
-    (A : Submodule S M) :
-    letI := (f : S →+* S').toAlgebra
-    span S' (ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S M) '' A) =
-      A.baseChange S' := by
-  let := (f : S →+* S').toAlgebra
-  rw [baseChange_eq_span, map_coe]
-  exact congrArg _ (Set.image_congr fun m _ ↦ ModuleCat.ExtendScalars.oneTmul_apply _ _ m)
-
 /-- The inverse isomorphism `(S' ⊗ P)^* ≅ S' ⊗ P^*` carries the dual filtration of the base
 change into the filtration of the base change of the dual. For a normal decomposition
 `P = L ⊕ T`, the isomorphism carries `S' L^⊥` into `(S' L)^⊥` and `S' T^⊥` into `(S' T)^⊥`; both
@@ -221,14 +228,6 @@ private theorem dualBaseChangeEquiv_symm_mem
   set e := W.dualBaseChangeEquiv f
   set X := span S' (ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S (Dual S P)) ''
     D.L.dualAnnihilator)
-  -- `e (S' L^⊥) = (S' L)^⊥`
-  have hA : X.map e.toLinearMap =
-      (span S' (ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S P) ''
-        D.L)).dualAnnihilator := by
-    let := (f : S →+* S').toAlgebra
-    exact (congrArg (map e.toLinearMap) (span_image_oneTmul_eq_baseChange f _)).trans
-      ((TauCeti.Module.Dual.map_baseChange_dualAnnihilator D.isCompl).trans
-        (congrArg dualAnnihilator (span_image_oneTmul_eq_baseChange f D.L).symm))
   have hX : X ≤ (W.dual.baseChange f).submodule := by
     rw [baseChange_submodule, span_le]
     rintro _ ⟨φ, hφ, rfl⟩
@@ -240,7 +239,8 @@ private theorem dualBaseChangeEquiv_symm_mem
   refine ((D.extendScalars (f : S →+* S') I' f.le_comap).dual.le_comap_iff_L_le hN
     e.symm.toLinearMap).mpr (fun χ hχ ↦ ?_) hψ
   rw [NormalDecomposition.dual_L, NormalDecomposition.extendScalars_L] at hχ
-  exact hX ((Submodule.mem_map_equiv X).mp (hA ▸ hχ))
+  exact hX ((Submodule.mem_map_equiv X).mp
+    (W.map_dualBaseChangeEquiv_span_dualAnnihilator f D.isCompl ▸ hχ))
 
 /-! ### The comparison isomorphism -/
 
