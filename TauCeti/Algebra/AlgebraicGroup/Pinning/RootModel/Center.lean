@@ -152,10 +152,8 @@ theorem mapDomain_centerCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
       (χ.comp (P.rootSpan ℤ).mkQ.toAddMonoidHom.toMultiplicative) x.toAdd
     rw [ofAdd_toAdd] at hx
     rw [hx, BialgHom.mapDomain_apply, ← DiagonalizableGroup.pointsMap_apply,
-      DiagonalizableGroup.pointsMulEquiv_pointsMap, MulEquiv.apply_symm_apply,
-      MonoidHom.comp_apply, ← ofAdd_toAdd x, centerCharacter_ofAdd, MonoidHom.comp_apply,
-      AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, toAdd_ofAdd,
-      LinearMap.toAddMonoidHom_coe, Submodule.mkQ_apply]
+      DiagonalizableGroup.pointsMulEquiv_pointsMap, ← ofAdd_toAdd x]
+    simp [-ofAdd_toAdd]
   rw [h]
   ext f
   rw [M.torusPoints_apply, BialgHom.mapDomain_apply_apply]
@@ -191,8 +189,7 @@ theorem isCentralPoint_torusPoints_comp_mkQ [ConnectedSpace (PrimeSpectrum H)] {
   (M.isCentralPoint_torusPoints_iff _).mpr fun i ↦ by
     have h0 : (P.rootSpan ℤ).mkQ (P.root i) = 0 :=
       (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.subset_span (Set.mem_range_self i))
-    rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-      LinearMap.toAddMonoidHom_coe, h0, ofAdd_zero, map_one]
+    simp [h0]
 
 variable [ConnectedSpace (PrimeSpectrum H)]
   (hZ : T.definingIdeal ≤ CommHopfAlgCat.centerDefiningIdeal H)
