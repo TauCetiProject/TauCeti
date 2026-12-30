@@ -139,6 +139,8 @@ variable {H} in
 theorem overHomEquiv_mapMulEquiv (x : WithConv (H →ₐ[k] R)) :
     overHomEquiv R ((Spec (.of H)).asOver (Spec (.of k))) (Spec.mapMulEquiv x) =
       Spec.homEquivAlgHom.symm x.ofConv :=
+  -- The source `(Spec R).asOver (Spec k)` of `Spec.mapMulEquiv x` is by definition the source
+  -- `Over.mk (Spec.algebraMap k R)` of the morphisms in `overHomEquiv`.
   Subtype.ext <| (overHomEquiv_apply_val (Spec.mapMulEquiv x)).trans <|
     (CommHopfAlgCat.mapMulEquiv_left x).trans (Spec.homEquivAlgHom_symm_apply_val x.ofConv).symm
 
@@ -152,6 +154,8 @@ noncomputable def affineContinuousMulEquiv :
   map_mul' x y := by
     have h (z : WithConv (H →ₐ[k] R)) :=
       (overHomEquiv_mapMulEquiv z).trans (affineHomeomorph_apply H z.ofConv).symm
+    -- The lemmas are chained as terms, since the two forms of `Spec R` over `Spec k`, in
+    -- `Spec.mapMulEquiv` and in `overHomEquiv`, agree only by unfolding.
     exact (h _).symm.trans <| (congrArg _ (map_mul Spec.mapMulEquiv x y)).trans <|
       (overHomEquiv_mul _ _).trans (congrArg₂ (· * ·) (h x) (h y))
 

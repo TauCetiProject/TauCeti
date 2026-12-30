@@ -18,7 +18,7 @@ import TauCeti.Topology.Algebra.PointTopology.Scheme.Orbit
 Let `G = Spec H` be an affine group scheme over a commutative ring `k`, let `N` be the closed
 subgroup cut out by a Hopf ideal, and let the scheme `X` represent the fppf quotient `G/N`. For
 every `k`-algebra `K`, the projection `G ⟶ X` induces an injection `G(K)/N(K) → X(K)`, equivariant
-for `G(K)`. It is usually not surjective: a point of `X` lifts to `G` only after an fppf extension,
+for `G(K)`. It need not be surjective: a point of `X` lifts to `G` only after an fppf extension,
 and the obstruction lies in the cohomology of `N`. The injection is continuous when `K` is a local
 topological ring with open units and continuous inversion on them, for instance a topological field.
 
