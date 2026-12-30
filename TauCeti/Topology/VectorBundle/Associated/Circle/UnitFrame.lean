@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Topology.Compactness.Paracompact
 public import TauCeti.Topology.VectorBundle.Associated.Basic
 public import TauCeti.Topology.VectorBundle.Associated.Circle
-public import TauCeti.Topology.VectorBundle.Trivialization
-import TauCeti.Topology.VectorBundle.Riemannian.ComplexNorm
-import TauCeti.Topology.VectorBundle.Section.Basic
-import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.VectorBundle.Associated.Extension
+import TauCeti.Topology.VectorBundle.OrthonormalFrame.Associated
+import TauCeti.Topology.VectorBundle.Riemannian.ComplexInnerProductSpace
 
 /-!
 # Complex line bundles are associated with principal circle bundles
@@ -22,11 +22,11 @@ Hausdorff space. This file shows that `L` is the line `P ×_{U(1)} ℂ` of a pri
 lines of principal circle bundles, such as their classification by the first Chern class over a
 compact manifold, apply to all complex line bundles.
 
-A complex line bundle over such a base has Hermitian fibre norms that are continuous on the total
-space (`TauCeti.exists_seminorm_continuous_totalSpace_and_pos`). Local frames of unit length differ
-by functions with values in `U(1)`. These form a cocycle, `P` is the principal bundle glued from it,
-and `[p, z] ↦ z p u` identifies `P ×_{U(1)} ℂ` with `L`, for a unit frame `u` in whose chart the
-point of `P` is `p ∈ U(1)`.
+A complex line bundle over such a base has a continuous Hermitian metric
+(`TauCeti.exists_continuousRiemannianMetric_inner_smul_I`). The bundle `P` is its bundle of unitary
+frames `φ : ℂ ≃ L b` (`TauCeti.OrthonormalFrameBundle.Fiber`), whose structure group is the unitary
+group of `ℂ`, read as a circle bundle by extension along `g ↦ g 1`. The isomorphism sends
+`[φ, z]` to `φ z` (`TauCeti.OrthonormalFrameBundle.associatedLinearIsometryEquiv`).
 
 ## Main results
 
@@ -43,7 +43,7 @@ public section
 
 noncomputable section
 
-open Bundle Module MulOpposite Set Topology
+open Bundle Module
 
 namespace TauCeti
 
@@ -52,98 +52,64 @@ variable {B : Type*} [TopologicalSpace B] [NormalSpace B] [ParacompactSpace B]
   {L : B → Type*} [TopologicalSpace (TotalSpace F L)] [∀ b, AddCommGroup (L b)]
   [∀ b, Module ℂ (L b)] [∀ b, TopologicalSpace (L b)] [FiberBundle F L] [VectorBundle ℂ F L]
 
-omit [NormalSpace B] [ParacompactSpace B] in
-/-- Local unit frames of a line with a Hermitian fibre norm, with the circle-valued transition
-functions between them. -/
-private theorem exists_unitFrame (hF : finrank ℂ F = 1) {ν : ∀ b, Seminorm ℂ (L b)}
-    (hν : Continuous fun v : TotalSpace F L ↦ ν v.proj v.snd)
-    (hν₀ : ∀ b (v : L b), v ≠ 0 → 0 < ν b v) :
-    ∃ (u : B → ∀ b, L b) (c : B → B → B → Circle),
-      (∀ x, ∀ b ∈ (trivializationAt F L x).baseSet,
-        ContinuousAt (fun b ↦ TotalSpace.mk' F b (u x b)) b ∧ u x b ≠ 0) ∧
-      (∀ x y, ContinuousOn (c x y)
-        ((trivializationAt F L x).baseSet ∩ (trivializationAt F L y).baseSet)) ∧
-      ∀ x y, ∀ b ∈ (trivializationAt F L x).baseSet ∩ (trivializationAt F L y).baseSet,
-        u x b = (c x y b : ℂ) • u y b := by
-  have := Module.nontrivial_of_finrank_pos (R := ℂ) (hF ▸ one_pos)
+section Hermitian
+
+/- The frames are modelled on a complex line `V` with an isometry `e : V ≃ ℂ`. The case `V = ℂ` is
+all that is used, but there instance search compares two scalar actions of `ℂ →L[ℂ] ℂ` on `ℂ`,
+and times out. -/
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  (e : V ≃ₗᵢ[ℂ] ℂ)
+
+/-- A unitary transformation `g` of a complex line is multiplication by its value at `1`. -/
+private theorem apply_unitary_apply (g : unitary (V →L[ℂ] V)) (v : V) :
+    e ((g : V →L[ℂ] V) v) = e ((g : V →L[ℂ] V) (e.symm 1)) * e v := by
+  conv_lhs => rw [← e.symm_apply_apply v, ← mul_one (e v), ← smul_eq_mul, map_smul, map_smul,
+    map_smul, smul_eq_mul, mul_comm]
+
+/-- The unitary group of a complex line as the circle, `g ↦ g 1`. -/
+private def unitaryToCircle : unitary (V →L[ℂ] V) →* Circle where
+  toFun g := ⟨e ((g : V →L[ℂ] V) (e.symm 1)), mem_sphere_zero_iff_norm.2 <| by
+    rw [e.norm_map, Unitary.norm_map, e.symm.norm_map, norm_one]⟩
+  map_one' := Circle.ext (e.apply_symm_apply 1)
+  map_mul' g h := Circle.ext (apply_unitary_apply e g ((h : V →L[ℂ] V) (e.symm 1)))
+
+private theorem continuous_unitaryToCircle : Continuous (unitaryToCircle e) :=
+  (e.continuous.comp ((ContinuousLinearMap.apply ℂ V (e.symm 1)).continuous.comp
+    continuous_subtypeVal)).subtype_mk _
+
+private theorem apply_unitary_smul (g : unitary (V →L[ℂ] V)) (v : V) :
+    e.toContinuousLinearEquiv (g • v) = unitaryToCircle e g • e.toContinuousLinearEquiv v :=
+  apply_unitary_apply e g v
+
+variable (F) in
+include e in
+/-- **The circle bundle of a Hermitian line bundle**: the bundle of its unitary frames
+`φ : V ≃ E b`, with structure group read as the circle. The isomorphism sends `[φ, e v]` to
+`φ v`. -/
+private theorem exists_principalBundle_circle_of_continuousFiberNorm {B : Type*}
+    [TopologicalSpace B] (E : B → Type*) [TopologicalSpace (TotalSpace F E)]
+    [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProductSpace ℂ (E b)] [FiberBundle F E]
+    [VectorBundle ℂ F E] [ContinuousFiberNorm F E] (hF : finrank ℂ F = 1) :
+    ∃ (P : B → Type) (_ : TopologicalSpace (TotalSpace Circle P)) (_ : ∀ b, TopologicalSpace (P b))
+      (_ : FiberBundle Circle P) (_ : ∀ b, MulAction Circleᵐᵒᵖ (P b)) (_ : PrincipalBundle Circle P)
+      (Φ : ∀ b, AssociatedBundle Circle P ℂ b ≃L[ℂ] E b),
+      Continuous fun v : TotalSpace ℂ (AssociatedBundle Circle P ℂ) ↦
+        TotalSpace.mk' F v.proj (Φ v.proj v.snd) := by
   have : FiniteDimensional ℂ F := .of_finrank_pos (hF ▸ one_pos)
-  choose σ hσ using fun x ↦
-    (trivializationAt F L x).exists_forall_mem_baseSet_continuousAt_and_ne_zero ℂ
-  let u (x b : B) : L b := ((ν b (σ x b))⁻¹ : ℂ) • σ x b
-  have hu (x b : B) (hb : b ∈ (trivializationAt F L x).baseSet) :
-      ContinuousAt (fun b ↦ TotalSpace.mk' F b (u x b)) b ∧ u x b ≠ 0 ∧ ν b (u x b) = 1 := by
-    have hpos := hν₀ b _ (hσ x b hb).2
-    have hne : (ν b (σ x b) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hpos.ne'
-    refine ⟨?_, smul_ne_zero (inv_ne_zero hne) (hσ x b hb).2, ?_⟩
-    · have h : ContinuousAt (fun b ↦ ν b (σ x b)) b :=
-        ContinuousAt.comp (f := fun b ↦ TotalSpace.mk' F b (σ x b)) hν.continuousAt (hσ x b hb).1
-      exact ((Complex.continuous_ofReal.continuousAt.comp h).inv₀ hne).smul_section (hσ x b hb).1
-    · rw [map_smul_eq_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg hpos.le,
-        inv_mul_cancel₀ hpos.ne']
-  have hc (x y b : B)
-      (hb : b ∈ (trivializationAt F L x).baseSet ∩ (trivializationAt F L y).baseSet) :
-      ∃ c : Circle, u x b = (c : ℂ) • u y b := by
-    have hz := VectorBundle.lineCoord_smul_self (F := F) hF (hu y b hb.2).2.1 (u x b)
-    set z := VectorBundle.lineCoord (F := F) hF (hu y b hb.2).2.1 (u x b)
-    have hz₁ : ‖z‖ = 1 := by
-      have := map_smul_eq_mul (ν b) z (u y b)
-      rwa [hz, (hu x b hb.1).2.2, (hu y b hb.2).2.2, mul_one, eq_comm] at this
-    exact ⟨⟨z, mem_sphere_zero_iff_norm.2 hz₁⟩, hz.symm⟩
-  choose! c hc using hc
-  refine ⟨u, c, fun x b hb ↦ ⟨(hu x b hb).1, (hu x b hb).2.1⟩, fun x y ↦ ?_, hc⟩
-  have hO := (trivializationAt F L x).open_baseSet.inter (trivializationAt F L y).open_baseSet
-  refine fun b hb ↦
-    ContinuousAt.continuousWithinAt (Topology.IsInducing.subtypeVal.continuousAt_iff.2 ?_)
-  refine VectorBundle.continuousAt_of_eventually_eq_smul (φ := fun b ↦ TotalSpace.mk' F b (u y b))
-    (hu y b hb.2).1 (hu x b hb.1).1 ?_ (hu y b hb.2).2.1
-  filter_upwards [hO.mem_nhds hb] with b' hb'
-  exact congrArg (TotalSpace.mk' F b') (hc x y b' hb')
+  have : FiniteDimensional ℂ V := e.symm.toLinearEquiv.finiteDimensional
+  have : Fact (finrank ℂ V = finrank ℂ F) :=
+    ⟨(e.toLinearEquiv.finrank_eq.trans (finrank_self ℂ)).trans hF.symm⟩
+  have hρ := continuous_unitaryToCircle e
+  have he := apply_unitary_smul e
+  refine ⟨PrincipalBundle.Extend (OrthonormalFrameBundle.Fiber ℂ F E V) (unitaryToCircle e) hρ,
+    inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    fun b ↦ (PrincipalBundle.Extend.associatedEquivOfEquivariant _ hρ _ he b).symm.trans
+      (OrthonormalFrameBundle.associatedLinearIsometryEquiv ℂ F E V b).toContinuousLinearEquiv, ?_⟩
+  exact ((OrthonormalFrameBundle.associatedBundleHomeomorph ℂ F E V).continuous.comp
+    (PrincipalBundle.Extend.continuous_associatedEquivOfEquivariant_symm _ hρ _ he)).congr fun _ ↦
+      OrthonormalFrameBundle.associatedBundleHomeomorph_apply _
 
-omit [TopologicalSpace B] [NormalSpace B] [ParacompactSpace B] [∀ b, TopologicalSpace (L b)] in
-/-- The transition functions between unit frames form a cocycle. -/
-private theorem unitFrame_cocycle {U : B → Set B} {u : B → ∀ b, L b} {c : B → B → B → Circle}
-    (hu : ∀ x, ∀ b ∈ U x, u x b ≠ 0)
-    (hc : ∀ x y, ∀ b ∈ U x ∩ U y, u x b = (c x y b : ℂ) • u y b) (x y z b : B)
-    (hb : b ∈ U x ∩ U y ∩ U z) : c y z b * c x y b = c x z b := by
-  refine Circle.ext (smul_left_injective ℂ (hu z b hb.2) ?_)
-  dsimp only
-  rw [← hc x z b ⟨hb.1.1, hb.2⟩, hc x y b hb.1, hc y z b ⟨hb.1.2, hb.2⟩, smul_smul, Circle.coe_mul,
-    mul_comm]
-
-omit [NormalSpace B] [ParacompactSpace B] in
-/-- The map `p ↦ p • u` from the circle bundle glued from unit frames `u` to the line is
-continuous. -/
-private theorem continuous_smul_unitFrame {U : B → Set B} (hU : ∀ x, IsOpen (U x))
-    (hUx : ∀ x, x ∈ U x) {u : B → ∀ b, L b} {c : B → B → B → Circle}
-    (hu : ∀ x, ∀ b ∈ U x, ContinuousAt (fun b ↦ TotalSpace.mk' F b (u x b)) b)
-    (hcc : ∀ x y, ContinuousOn (c x y) (U x ∩ U y))
-    (hc : ∀ x y, ∀ b ∈ U x ∩ U y, u x b = (c x y b : ℂ) • u y b)
-    (hmul : ∀ x y z, ∀ b ∈ U x ∩ U y ∩ U z, c y z b * c x y b = c x z b) :
-    let Z := fiberBundleCoreOfGroupCocycle U c hmul Circle hU id hUx hcc
-    let α (b : B) (p : Circle) : L b := (p : ℂ) • u b b
-    Continuous fun p : TotalSpace Circle Z.Fiber ↦ TotalSpace.mk' F p.proj (α p.proj p.snd) := by
-  intro Z α
-  have hZ (x : B) : (Z.localTriv x).baseSet = U x :=
-    fiberBundleCoreOfGroupCocycle_localTriv_baseSet ..
-  refine continuous_iff_continuousAt.2 fun p₀ ↦ ?_
-  have hp₀ : p₀ ∈ (Z.localTriv p₀.proj).source :=
-    (Trivialization.mem_source _).2 (hZ _ ▸ hUx _)
-  have h₁ : ContinuousAt (fun p : TotalSpace Circle Z.Fiber ↦
-      (((Z.localTriv p₀.proj p).2 : Circle) : ℂ)) p₀ :=
-    continuous_subtypeVal.continuousAt.comp ((Z.localTriv p₀.proj).continuousAt hp₀).snd
-  have h₂ : ContinuousAt (fun p : TotalSpace Circle Z.Fiber ↦
-      TotalSpace.mk' F p.proj (u p₀.proj p.proj)) p₀ :=
-    ContinuousAt.comp (f := TotalSpace.proj) (g := fun b ↦ TotalSpace.mk' F b (u p₀.proj b))
-      (hu p₀.proj p₀.proj (hUx _)) (FiberBundle.continuous_proj Circle Z.Fiber).continuousAt
-  refine ((VectorBundle.continuous_smul ℂ F L).continuousAt.comp (h₁.prodMk h₂)).congr ?_
-  filter_upwards [(Z.localTriv p₀.proj).open_source.mem_nhds hp₀] with p hp
-  have hp' : p.proj ∈ U p₀.proj := hZ _ ▸ (Trivialization.mem_source _).1 hp
-  let w : Circle := p.snd
-  have hloc : (Z.localTriv p₀.proj p).2 = c p.proj p₀.proj p.proj * w :=
-    congrArg Prod.snd (fiberBundleCoreOfGroupCocycle_localTriv_apply ..)
-  refine congrArg (TotalSpace.mk' F p.proj) ?_
-  dsimp only
-  rw [hloc, Circle.coe_mul, mul_comm, mul_smul, ← hc p.proj p₀.proj p.proj ⟨hUx _, hp'⟩]
+end Hermitian
 
 variable (F L) in
 /-- **Every complex line bundle is the line of a principal circle bundle.** For a complex line
@@ -157,33 +123,13 @@ theorem exists_principalBundle_circle_associatedBundle_equiv (hF : finrank ℂ F
       Continuous fun v : TotalSpace ℂ (AssociatedBundle Circle P ℂ) ↦
         TotalSpace.mk' F v.proj (Φ v.proj v.snd) := by
   have : FiniteDimensional ℂ F := .of_finrank_pos (hF ▸ one_pos)
-  obtain ⟨ν, hν, hν₀⟩ := exists_seminorm_continuous_totalSpace_and_pos F L
-  obtain ⟨u, c, hu, hcc, hcu⟩ := exists_unitFrame hF hν hν₀
-  have hmem (b : B) := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := L) b
-  have hmul := unitFrame_cocycle (U := fun x ↦ (trivializationAt F L x).baseSet)
-    (fun x b hb ↦ (hu x b hb).2) hcu
-  let Z := fiberBundleCoreOfGroupCocycle _ c hmul Circle
-    (fun x ↦ (trivializationAt F L x).open_baseSet) id hmem hcc
-  -- The point `p` of `P` over `b` is the unit vector `p • u b b` of `L`.
-  have hα := continuous_smul_unitFrame (fun x ↦ (trivializationAt F L x).open_baseSet) hmem
-    (fun x b hb ↦ (hu x b hb).1) hcc hcu hmul
-  let p₁ (b : B) : Z.Fiber b := (1 : Circle)
-  refine ⟨Z.Fiber, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
-    fun b ↦ (AssociatedBundle.mkContinuousLinearEquiv ℂ Circle (p₁ b)).symm.trans
-      (VectorBundle.lineCoord (F := F) hF (hu b b (hmem b)).2).symm, ?_⟩
-  refine (AssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk Circle Z.Fiber ℂ).isQuotientMap
-    |>.continuous_iff.2 ?_
-  refine (continuous_snd.smul_totalSpace (hα.comp continuous_fst)).congr fun ⟨⟨b, p⟩, z⟩ ↦ ?_
-  -- `[p, z] = [1, p z]`.
-  let w : Circle := p
-  have hp : AssociatedBundle.mk Circle (P := Z.Fiber) p z =
-      AssociatedBundle.mkContinuousLinearEquiv ℂ Circle (p₁ b) (w • z) := by
-    rw [AssociatedBundle.mkContinuousLinearEquiv_apply, ← AssociatedBundle.mk_smul]
-    refine congrArg (fun q ↦ AssociatedBundle.mk Circle (P := Z.Fiber) q z) ?_
-    exact ((Z.fiber_op_smul (op w) (p₁ b)).trans (one_mul w)).symm
-  refine congrArg (TotalSpace.mk' F b) ?_
-  dsimp only [Function.comp_apply]
-  rw [ContinuousLinearEquiv.trans_apply, hp, ContinuousLinearEquiv.symm_apply_apply,
-    VectorBundle.lineCoord_symm_apply, Circle.smul_def, smul_eq_mul, mul_comm, mul_smul]
+  have (b : B) : IsTopologicalAddGroup (L b) := VectorBundle.isTopologicalAddGroup ℂ F L b
+  have (b : B) : ContinuousSMul ℂ (L b) := VectorBundle.continuousSMul ℂ F L b
+  let : VectorBundle ℝ F L := VectorBundle.restrictScalars ℝ ℂ F L
+  -- The fibres of `L` are Hermitian lines for `g`, and their norms are continuous.
+  obtain ⟨g, hg⟩ := exists_continuousRiemannianMetric_inner_smul_I F L
+  let : RiemannianBundle L := ⟨g.toRiemannianMetric⟩
+  let := g.toRiemannianMetric.complexInnerProductSpace hg
+  exact exists_principalBundle_circle_of_continuousFiberNorm F (.refl ℂ ℂ) L hF
 
 end TauCeti
