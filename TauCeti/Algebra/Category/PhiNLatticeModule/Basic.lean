@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.Algebra.Module.Lattice
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -67,6 +68,8 @@ lattices `tᵐ B_dR⁺` for different `m`.
 * `TauCeti.PhiNLatticeModule.lattice_eq_bot_iff`: the lattice is zero exactly when `M` is.
 * `TauCeti.PhiNLatticeModule.lattice_trivialLine_eq_iff`: the lattices `A (u ⊗ 1)` and
   `A (u' ⊗ 1)` agree exactly when `u' = a u` for a unit `a` of `A`.
+* `TauCeti.PhiNLatticeModule.lattice_trivialLine_zpow_inj`: for a nonzero nonunit `ϖ` of `A` with
+  image `t`, the lattices `A (tᵐ ⊗ 1)`, `m ∈ ℤ`, are pairwise distinct.
 
 ## References
 
@@ -366,6 +369,22 @@ theorem lattice_trivialLine_eq_iff (u u' : Bˣ) :
   rw [lattice_trivialLine, lattice_trivialLine,
     ← (Submodule.map_injective_of_injective e.injective).eq_iff, he, he,
     Submodule.span_singleton_eq_span_singleton]
+
+/-- On the unit isocrystal, the lattices `A (tᵐ ⊗ 1)`, `m ∈ ℤ`, spanned by the powers of the image
+`t` of a nonzero nonunit `ϖ` of `A`, are pairwise distinct. For `A = B_dR⁺` and a uniformizer `t`
+these are the lattices `tᵐ B_dR⁺` on the trivial rank-one module. -/
+theorem lattice_trivialLine_zpow_inj {ϖ : A} (hϖ : ϖ ≠ 0) (hu : ¬IsUnit ϖ) {m n : ℤ} :
+    (trivialLine σ c A (Units.mk0 (algebraMap A B ϖ)
+        ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A B)).mpr hϖ) ^ m)).lattice =
+      (trivialLine σ c A (Units.mk0 (algebraMap A B ϖ)
+        ((map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective A B)).mpr hϖ) ^ n)).lattice ↔
+      m = n := by
+  have : IsDomain A := IsDomain.of_faithfulSMul A B
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  obtain ⟨a, ha⟩ := (lattice_trivialLine_eq_iff _ _).mp h
+  simp only [Units.val_zpow_eq_zpow_val, Units.val_mk0] at ha
+  exact (Submodule.strictAnti_span_singleton_zpow hϖ hu).injective
+    (Submodule.span_singleton_eq_span_singleton.mpr ⟨a, ha⟩)
 
 end Unit
 

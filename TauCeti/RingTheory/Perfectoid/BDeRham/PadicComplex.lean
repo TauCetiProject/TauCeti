@@ -16,6 +16,11 @@ For a primitive system `ε` of `p`-power roots of unity, the period `log [ε]` g
 maximal ideal of `B_dR⁺` (`TauCeti.PadicComplexInt.irreducible_bDeRhamLogarithm`), which is the
 kernel of `θ` (`TauCeti.PadicComplexInt.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm`),
 and becomes a unit in `B_dR` (`TauCeti.PadicComplexInt.isUnit_algebraMap_bDeRhamLogarithm`).
+
+The de Rham ring `B_dR` of `ℂ_p` is the fraction field of `B_dR⁺`
+(`TauCeti.PadicComplexInt.isFractionRing_bDeRham`), and carries the corresponding field structure
+(`TauCeti.PadicComplexInt.instFieldBDeRham`), so that `B_dR`-vector spaces and their
+`B_dR⁺`-lattices are available over `ℂ_p`.
 -/
 
 public section
@@ -25,6 +30,15 @@ open Ideal
 namespace TauCeti.PadicComplexInt
 
 variable {p : ℕ} [Fact p.Prime]
+
+/-- The de Rham ring `B_dR` of `ℂ_p` is the fraction field of `B_dR⁺`. -/
+instance isFractionRing_bDeRham : IsFractionRing (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) :=
+  bDeRham_isFractionRing p ℂ_[p] 𝓞_ℂ_[p]
+
+/-- The de Rham ring `B_dR` of `ℂ_p` is a field. Its ring structure is the one of
+`BDeRham 𝓞_ℂ_[p] p` as a localization of `B_dR⁺`. -/
+noncomputable instance instFieldBDeRham : Field (BDeRham 𝓞_ℂ_[p] p) :=
+  (bDeRham_isField p ℂ_[p] 𝓞_ℂ_[p]).toField
 
 /-- For a primitive system of `p`-power roots of unity in `ℂ_p`, the logarithmic period is a
 uniformizer of `B_dR⁺`. -/

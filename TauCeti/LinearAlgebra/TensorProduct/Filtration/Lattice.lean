@@ -48,6 +48,8 @@ evaluation pairing.
 
 ## Main results
 
+* `TauCeti.filtrationLattice_eq_of_associated`: the lattice depends on `ϖ` only up to a unit of
+  `A`.
 * `TauCeti.mem_filtrationLattice_iff_of_basis`: for `ϖ ≠ 0`, in a basis adapted to `F` with jumps
   `h`, a vector lies in the lattice exactly when its `k`-th coordinate times `t^(h k)` lies in `A`.
 * `TauCeti.isFullLattice_filtrationLattice`, `TauCeti.free_filtrationLattice`: the lattice of an
@@ -113,6 +115,22 @@ theorem filtrationLattice_le_iff {P : Submodule A (B ⊗[K] D)} :
 theorem filtrationLattice_mono {F' : ℤ → Submodule K D} (h : F ≤ F') :
     filtrationLattice B ϖ F ≤ filtrationLattice B ϖ F' :=
   filtrationLattice_le_iff.mpr fun _ _ hx ↦ zpow_neg_tmul_mem_filtrationLattice (h _ hx)
+
+/-- `Fil⁰ (B ⊗ D)` depends on `ϖ` only up to a unit of `A`: for a discrete valuation ring `A` it is
+the same for every uniformizer, such as every choice of Fontaine's period `t` in `B_dR⁺`. -/
+theorem filtrationLattice_eq_of_associated {ϖ' : A} (h : Associated ϖ ϖ') :
+    filtrationLattice B ϖ' F = filtrationLattice B ϖ F := by
+  suffices key : ∀ {a b : A}, Associated a b →
+      filtrationLattice B b F ≤ filtrationLattice B a F from le_antisymm (key h) (key h.symm)
+  rintro a _ ⟨u, rfl⟩
+  refine filtrationLattice_le_iff.mpr fun i x hx ↦ ?_
+  -- `(a u)⁻ⁱ = u⁻ⁱ a⁻ⁱ`, where `u⁻ⁱ` is the image of a unit of `A`.
+  have hu : algebraMap A B ↑u ^ (-i) = algebraMap A B ↑(u ^ (-i)) := by
+    have := Units.val_zpow_eq_zpow_val (Units.map (algebraMap A B : A →* B) u) (-i)
+    rw [← map_zpow] at this
+    exact this.symm
+  rw [map_mul, mul_zpow, mul_comm, hu, ← Algebra.smul_def, ← smul_tmul']
+  exact smul_mem _ _ (zpow_neg_tmul_mem_filtrationLattice hx)
 
 /-- The scalar extension of a filtered linear map carries `Fil⁰ (B ⊗ D)` into
 `Fil⁰ (B ⊗ D')`. -/
