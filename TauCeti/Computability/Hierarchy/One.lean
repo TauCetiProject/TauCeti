@@ -24,11 +24,12 @@ oracle is essential to computing bounded simulation.
 This gives the ordinary characterization by `REPred` at the empty oracle, the index and
 partial-range presentations (`TauCeti.ArithmeticalHierarchy.isSigma_one_iff_exists_code`,
 `TauCeti.ArithmeticalHierarchy.isSigma_one_iff_exists_recursiveIn_ran`), the arithmetic-trace
-presentation (`TauCeti.ArithmeticalHierarchy.isSigma_one_iff_exists_validTrace`), closure of
-relative `Σ⁰₁` sets under partial preimages (`RecursiveIn.isSigma_one_mem_preimage`), ranges
-(`RecursiveIn.isSigma_one_mem_ran`, `ComputableIn.isSigma_one_mem_range`), and partial and total
-images (`RecursiveIn.isSigma_one_mem_image`, `ComputableIn.isSigma_one_mem_image`), and one-one
-and many-one completeness of the relative jump `Z'` and its complement `(Z')ᶜ` for `Σ⁰₁` and
+presentation (`TauCeti.ArithmeticalHierarchy.isSigma_one_iff_exists_validTrace`), uniformization
+of relative `Σ⁰₁` relations (`TauCeti.ArithmeticalHierarchy.IsSigma.exists_recursiveIn_choice`),
+closure of relative `Σ⁰₁` sets under partial preimages (`RecursiveIn.isSigma_one_mem_preimage`),
+ranges (`RecursiveIn.isSigma_one_mem_ran`, `ComputableIn.isSigma_one_mem_range`), and partial and
+total images (`RecursiveIn.isSigma_one_mem_image`, `ComputableIn.isSigma_one_mem_image`), and
+one-one and many-one completeness of the relative jump `Z'` and its complement `(Z')ᶜ` for `Σ⁰₁` and
 `Π⁰₁` predicates. No program index is extracted computably from a semantic pointclass-membership
 proof.
 
@@ -58,6 +59,45 @@ theorem IsSigma.exists_recursiveIn_domain (h : IsSigma Z 1 p) :
   · intro hdom
     obtain ⟨y, hy, -⟩ := Nat.rfind_dom.1 hdom
     exact ⟨y, (Part.mem_some_iff.1 hy).symm⟩
+
+/-- **Uniformization of `Σ⁰₁` relations.** For a `Σ⁰₁(Z)` relation `r` there is a partial function
+`f` recursive in `Z` that finds, for each `x`, some `y` with `r (x, y)`, and diverges when there is
+none. -/
+theorem IsSigma.exists_recursiveIn_choice {β : Type*} [Primcodable β] {r : α × β → Prop}
+    (hr : IsSigma Z 1 r) :
+    ∃ f : α →. β, RecursiveIn {Z.oracle} f ∧
+      (∀ x, (f x).Dom ↔ ∃ y, r (x, y)) ∧ ∀ x, ∀ y ∈ f x, r (x, y) := by
+  obtain ⟨b, hb, heq⟩ := isSigma_one_iff.1 hr
+  let F (x : α) (k : ℕ) : Option β :=
+    (decode (α := β) k.unpair.1).bind fun y => cond (b ((x, y), k.unpair.2)) (some y) none
+  have hdec : ComputableIn {Z.oracle} fun p : α × ℕ => decode (α := β) p.2.unpair.1 :=
+    (Primrec.decode.comp (Primrec.fst.comp (Primrec.unpair.comp Primrec.snd))).computableIn
+  have hb' : ComputableIn {Z.oracle} fun q : (α × ℕ) × β => b ((q.1.1, q.2), q.1.2.unpair.2) :=
+    hb.comp (((ComputableIn.fst.comp ComputableIn.fst).pair ComputableIn.snd).pair
+      (Primrec.snd.comp (Primrec.unpair.comp (Primrec.snd.comp Primrec.fst))).computableIn)
+  have hstep : ComputableIn₂ {Z.oracle} fun (p : α × ℕ) (y : β) =>
+      cond (b ((p.1, y), p.2.unpair.2)) (some y) none :=
+    (Primrec.cond Primrec.fst (Primrec.option_some.comp Primrec.snd)
+      (Primrec.const none)).computableIn.comp (hb'.pair ComputableIn.snd)
+  have hF : ComputableIn₂ {Z.oracle} F := hdec.option_bind hstep
+  have hmem : ∀ x k y, y ∈ F x k ↔
+      decode (α := β) k.unpair.1 = some y ∧ b ((x, y), k.unpair.2) = true := fun x k y => by
+    simp only [F, Option.mem_def, Option.bind_eq_some_iff]
+    constructor
+    · rintro ⟨y', hy', hcond⟩
+      cases h : b ((x, y'), k.unpair.2) with
+      | false => simp [h] at hcond
+      | true =>
+        rw [h, Bool.cond_true, Option.some.injEq] at hcond
+        exact hcond ▸ ⟨hy', h⟩
+    · rintro ⟨hy, hb⟩
+      exact ⟨y, hy, by simp [hb]⟩
+  refine ⟨fun x => Nat.rfindOpt (F x), RecursiveIn.rfindOpt hF, fun x => ?_, fun x y hy => ?_⟩
+  · simp only [Nat.rfindOpt_dom, hmem, heq]
+    exact ⟨fun ⟨k, y, _, hk⟩ => ⟨y, k.unpair.2, hk⟩,
+      fun ⟨y, s, hs⟩ => ⟨Nat.pair (encode y) s, y, by simp [encodek], by simpa using hs⟩⟩
+  · obtain ⟨k, hk⟩ := Nat.rfindOpt_spec hy
+    exact (heq (x, y)).2 ⟨_, ((hmem x k y).1 hk).2⟩
 
 /-- The domain of an oracle program is Σ⁰₁: a number belongs exactly when a finite successful
 run is found at some fuel bound. -/

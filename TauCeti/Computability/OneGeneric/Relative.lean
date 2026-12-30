@@ -8,11 +8,11 @@ module
 public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
 public import TauCeti.Computability.OneGeneric.Basic
-import TauCeti.Computability.Enumeration.Relative.Code
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Jump.Decide
 import TauCeti.Computability.Primrec.List
+import TauCeti.Computability.SingleOracle.Universal
 
 /-!
 # Relative `1`-generic sets
@@ -28,9 +28,10 @@ This file generalizes the finite-extension construction of
 `Set.exists_isOneGeneric_turingReducible_jump_empty`, and
 `Set.exists_isOneGeneric_turingJoin_jump_empty_turingEquivalent` now specialize this module at
 `Z = ∅`) from c.e. sets of strings to `Σ⁰₁(Z)` sets of strings. At stage `s`, the current string is
-extended to a string in the domain of the `s`-th `Z`-oracle program (found via
-`TauCeti.Oracle.Single.Code.domStage`) if one exists, and is kept otherwise. The jump `Z′` decides
-which case holds, so any oracle computing `Z′` computes the construction.
+extended to a string in the domain of the `s`-th `Z`-oracle program (found via uniformization,
+`TauCeti.ArithmeticalHierarchy.IsSigma.exists_recursiveIn_choice`) if one exists, and is kept
+otherwise. The jump `Z′` decides which case holds, so any oracle computing `Z′` computes the
+construction.
 
 A set `G` that is `1`-generic relative to `Z` is not computable from `Z`
 (`Set.IsOneGenericRelative.not_turingReducible`), and every `Σ⁰₁(Z)` set computable from `G ⊕ Z` is
@@ -109,77 +110,6 @@ theorem IsOneGenericRelative.isOneGeneric {G Z : Set ℕ} (hG : G.IsOneGenericRe
 
 /-! ### Finite-extension construction -/
 
-/-- Candidate test for extending `σ` into the domain of `c` relative to `Z`, decoding a pair of
-candidate string and stage bound from `n`. -/
-private noncomputable def domExtTest (Z : Set ℕ) (q : Code × List Bool) (n : ℕ) :
-    Option (List Bool) :=
-  (decode (α := List Bool) n.unpair.1).filter fun τ =>
-    decide (q.2 <+: τ) && decide (encode τ ∈ q.1.domStage (Code.setAnswers Z) n.unpair.2)
-
-private theorem domExtTest_eq_some_iff {Z : Set ℕ} {q : Code × List Bool} {n : ℕ}
-    {τ : List Bool} :
-    domExtTest Z q n = some τ ↔
-      decode (α := List Bool) n.unpair.1 = some τ ∧
-        q.2 <+: τ ∧ encode τ ∈ q.1.domStage (Code.setAnswers Z) n.unpair.2 := by
-  simp [domExtTest, Option.filter_eq_some_iff]
-
-private theorem computableIn₂_domExtTest (Z : Set ℕ) :
-    ComputableIn₂ {Z.oracle} (domExtTest Z) := by
-  have hmemStage : ComputableIn {Z.oracle} fun q : (Code × ℕ) × ℕ =>
-      decide (q.2 ∈ q.1.1.domStage (Code.setAnswers Z) q.1.2) :=
-    TauCeti.computableIn_mem_of_computableIn_equivBitIndices
-      (ι := Code × ℕ) (A := fun p => p.1.domStage (Code.setAnswers Z) p.2)
-      (Code.computableIn_domStage_setAnswers Z)
-  have hdec : ComputableIn {Z.oracle} fun p : (Code × List Bool) × ℕ =>
-      decode (α := List Bool) p.2.unpair.1 :=
-    (Primrec.decode.comp (Primrec.fst.comp (Primrec.unpair.comp Primrec.snd))).computableIn
-  have hmemArgs : Primrec fun r : ((Code × List Bool) × ℕ) × List Bool =>
-      ((r.1.1.1, r.1.2.unpair.2), encode r.2) :=
-    ((Primrec.fst.comp (Primrec.fst.comp Primrec.fst)).pair
-      (Primrec.snd.comp (Primrec.unpair.comp (Primrec.snd.comp Primrec.fst)))).pair
-      (Primrec.encode.comp Primrec.snd)
-  have hmem : ComputableIn {Z.oracle} fun r : ((Code × List Bool) × ℕ) × List Bool =>
-      decide (encode r.2 ∈ r.1.1.1.domStage (Code.setAnswers Z) r.1.2.unpair.2) :=
-    RecursiveIn.of_eq (hmemStage.comp hmemArgs.computableIn)
-      fun _ => congrArg Part.some (Bool.eq_iff_iff.2 Iff.rfl)
-  have hpre : ComputableIn {Z.oracle} fun r : ((Code × List Bool) × ℕ) × List Bool =>
-      decide (r.1.1.2 <+: r.2) :=
-    (List.primrecRel_isPrefix.decide.comp
-      (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd).computableIn
-  have hcond : ComputableIn₂ {Z.oracle} fun (p : (Code × List Bool) × ℕ) (τ : List Bool) =>
-      if decide (p.1.2 <+: τ) && decide (encode τ ∈ p.1.1.domStage (Code.setAnswers Z) p.2.unpair.2)
-      then some τ else none :=
-    RecursiveIn.of_eq
-      ((Primrec.cond
-          (Primrec.and.comp (Primrec.fst.comp Primrec.fst) (Primrec.snd.comp Primrec.fst))
-        (Primrec.option_some.comp Primrec.snd) (Primrec.const none)).computableIn.comp
-        ((hpre.pair hmem).pair ComputableIn.snd))
-      fun r => congrArg Part.some <| by
-        dsimp only
-        rw [Bool.cond_eq_ite]
-  exact RecursiveIn.of_eq (hdec.option_bind hcond) fun p => congrArg Part.some <| by
-    cases h : decode (α := List Bool) p.2.unpair.1 <;> simp [domExtTest, Option.filter, h]
-
-private theorem findDomExt_spec {Z : Set ℕ} {q : Code × List Bool} {τ : List Bool}
-    (hτ : τ ∈ Nat.rfindOpt (domExtTest Z q)) :
-    q.2 <+: τ ∧ (Code.eval Z.oracle q.1 (encode τ)).Dom := by
-  obtain ⟨n, hn⟩ := Nat.rfindOpt_spec hτ
-  obtain ⟨-, hpre, hmem⟩ := domExtTest_eq_some_iff.1 hn
-  exact ⟨hpre, Code.exists_mem_domStage_setAnswers_iff.1 ⟨n.unpair.2, hmem⟩⟩
-
-private theorem findDomExt_dom_iff {Z : Set ℕ} {q : Code × List Bool} :
-    (Nat.rfindOpt (domExtTest Z q)).Dom ↔
-      ∃ τ, q.2 <+: τ ∧ (Code.eval Z.oracle q.1 (encode τ)).Dom := by
-  constructor
-  · intro h
-    obtain ⟨τ, hτ⟩ := Part.dom_iff_mem.1 h
-    exact ⟨τ, findDomExt_spec hτ⟩
-  · rintro ⟨τ, hpre, hdom⟩
-    rw [Nat.rfindOpt_dom]
-    obtain ⟨s, hs⟩ := Code.exists_mem_domStage_setAnswers_iff.2 hdom
-    refine ⟨Nat.pair (encode τ) s, τ, domExtTest_eq_some_iff.2 ?_⟩
-    simp [encodek, hpre, hs]
-
 /-- **One step of the relativized construction.** There are extension steps `meet s` for `s : ℕ`,
 computable from `Z′`, that together deal with all `Σ⁰₁(Z)` sets `W` of strings: for some `s`, the
 step `meet s` sends each string to an element of `W`, unless the string has no extension in `W`. -/
@@ -188,8 +118,19 @@ private theorem exists_computableIn_jump_meet (Z : Set ℕ) :
       (∀ s σ, σ <+: meet s σ) ∧ ∀ W : Set (List Bool), IsSigma Z 1 (· ∈ W) →
         ∃ s, ∀ σ, meet s σ ∈ W ∨ ∀ τ ∈ W, ¬σ <+: τ := by
   classical
-  let f (q : Code × List Bool) : Part (List Bool) := Nat.rfindOpt (domExtTest Z q)
-  have hf : RecursiveIn {Z.oracle} f := RecursiveIn.rfindOpt (computableIn₂_domExtTest Z)
+  have hpre : IsSigma Z 1 fun p : (Code × List Bool) × List Bool => p.1.2 <+: p.2 :=
+    ((isSigma_zero_empty_iff_computablePred.2
+      (List.primrecRel_isPrefix.comp (Primrec.snd.comp Primrec.fst)
+        Primrec.snd).computablePred).of_empty).one_of_zero
+  have heval : RecursiveIn {Z.oracle} fun p : (Code × List Bool) × List Bool =>
+      Code.eval Z.oracle p.1.1 (encode p.2) := by
+    rw [Z.oracle_eq_indicator]
+    exact (Code.recursiveIn₂_eval (Z.indicator 1)).comp
+      ((Primrec.fst.comp Primrec.fst).pair (Primrec.encode.comp Primrec.snd)).computableIn
+  have hr : IsSigma Z 1 fun p : (Code × List Bool) × List Bool =>
+      p.1.2 <+: p.2 ∧ (Code.eval Z.oracle p.1.1 (encode p.2)).Dom :=
+    hpre.and heval.isSigma_one_mem_dom
+  obtain ⟨f, hf, hdom, hmem⟩ := hr.exists_recursiveIn_choice
   refine ⟨fun s σ => (f (ofNat Code s, σ)).toOption.getD σ, ?_, fun s σ => ?_, fun W hW => ?_⟩
   · exact Primrec.option_getD.computableIn.comp <|
       (hf.computableIn_jump_toOption.comp
@@ -197,15 +138,14 @@ private theorem exists_computableIn_jump_meet (Z : Set ℕ) :
           ComputableIn.snd
   · by_cases h : (f (ofNat Code s, σ)).Dom
     · obtain ⟨τ, hτ⟩ := Part.dom_iff_mem.1 h
-      simpa [Part.toOption_eq_some_iff.2 hτ] using (findDomExt_spec hτ).1
+      simpa [Part.toOption_eq_some_iff.2 hτ] using (hmem _ τ hτ).1
     · simp [Part.toOption_eq_none_iff.2 h]
   · obtain ⟨c, hc⟩ := isSigma_one_iff_exists_code.1 hW
     refine ⟨encode c, fun σ => ?_⟩
     by_cases h : (f (c, σ)).Dom
     · obtain ⟨τ, hτ⟩ := Part.dom_iff_mem.1 h
-      exact Or.inl (by
-        simpa [Part.toOption_eq_some_iff.2 hτ] using (hc τ).2 (findDomExt_spec hτ).2)
-    · exact Or.inr fun τ hτ hpre => h (findDomExt_dom_iff.2 ⟨τ, hpre, (hc τ).1 hτ⟩)
+      exact Or.inl (by simpa [Part.toOption_eq_some_iff.2 hτ] using (hc τ).2 (hmem _ τ hτ).2)
+    · exact Or.inr fun τ hτ hpre => h ((hdom _).2 ⟨τ, hpre, (hc τ).1 hτ⟩)
 
 /-- Appending to a string the answer to a membership question is computable from any oracle that
 computes the set. -/
