@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.RepresentationTheory.Continuous.GFinite.Algebraic
 import TauCeti.Geometry.Lie.Representation
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
 # The derived action of a Lie group on a locally finite representation
@@ -57,6 +58,8 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace Representation.IsContinuousGFinite
+
+open TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -111,30 +114,15 @@ private theorem exists_dual_apply_eq_mvfderiv (hρ : ρ.IsContinuousGFinite)
   obtain ⟨n, π, hπ, T, hT, x, rfl⟩ := hρ.exists_model v
   exact ⟨_, fun f ↦ dual_map_mvfderiv hπ hT f x X⟩
 
-/-- The derivative at `1` of the orbit of `v`, bundled below as `derivedAction`. -/
-private def derivedVector (hρ : ρ.IsContinuousGFinite) (X : GroupLieAlgebra I G) (v : V) : V :=
-  (hρ.exists_dual_apply_eq_mvfderiv X v).choose
-
-private theorem derivedVector_eq_iff (hρ : ρ.IsContinuousGFinite) {X : GroupLieAlgebra I G}
-    {v u : V} : hρ.derivedVector X v = u ↔
-      ∀ f : Module.Dual 𝕜 V, f u = mvfderiv I (fun g ↦ f (ρ g v)) 1 X := by
-  have h := (hρ.exists_dual_apply_eq_mvfderiv X v).choose_spec
-  refine ⟨?_, fun hu ↦ Module.eval_apply_injective 𝕜 <| LinearMap.ext fun f ↦ ?_⟩
-  · rintro rfl
-    exact h
-  · rw [Module.Dual.eval_apply, Module.Dual.eval_apply, hu, ← h f, derivedVector]
-
-private theorem derivedVector_map (hρ : ρ.IsContinuousGFinite) {F : Type*} [NormedAddCommGroup F]
+/-- The derivative at `1` of the orbit of `T x`, for `T` an intertwiner from a finite-dimensional
+representation `π`, is the image under `T` of the derivative of `π`. -/
+private theorem vectorOfPairings_map (hρ : ρ.IsContinuousGFinite) {F : Type*} [NormedAddCommGroup F]
     [NormedSpace 𝕜 F] [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F] [FiniteDimensional 𝕜 F]
     {π : ContRepresentation 𝕜 G F} (hπ : Continuous π) {T : F →ₗ[𝕜] V}
     (hT : ∀ g x, T (π g x) = ρ g (T x)) (X : GroupLieAlgebra I G) (x : F) :
-    hρ.derivedVector X (T x) = T (mvfderiv I π 1 X x) :=
-  hρ.derivedVector_eq_iff.2 fun f ↦ dual_map_mvfderiv hπ hT f x X
-
-private theorem dual_derivedVector (hρ : ρ.IsContinuousGFinite) (X : GroupLieAlgebra I G) (v : V)
-    (f : Module.Dual 𝕜 V) :
-    f (hρ.derivedVector X v) = mvfderiv I (fun g ↦ f (ρ g v)) 1 X :=
-  hρ.derivedVector_eq_iff.1 rfl f
+    Module.Dual.vectorOfPairings (hρ.exists_dual_apply_eq_mvfderiv X (T x)) =
+      T (mvfderiv I π 1 X x) :=
+  (Module.Dual.vectorOfPairings_eq_iff _).2 fun f ↦ dual_map_mvfderiv hπ hT f x X
 
 private theorem mdifferentiableAt_dual_apply (hρ : ρ.IsContinuousGFinite) (f : Module.Dual 𝕜 V)
     (v : V) : MDifferentiableAt I 𝓘(ℝ, 𝕜) (fun g ↦ f (ρ g v)) 1 :=
@@ -145,20 +133,21 @@ only be said once `V` is a real vector space; `derivedAction` below does not nee
 private def realDerivedAction [Module ℝ V] [IsScalarTower ℝ 𝕜 V] (hρ : ρ.IsContinuousGFinite) :
     GroupLieAlgebra I G →ₗ⁅ℝ⁆ Module.End 𝕜 V where
   toFun X :=
-    { toFun := hρ.derivedVector X
-      map_add' v w := hρ.derivedVector_eq_iff.2 fun f ↦ by
-        simp only [map_add, dual_derivedVector]
+    { toFun v := Module.Dual.vectorOfPairings (hρ.exists_dual_apply_eq_mvfderiv X v)
+      map_add' v w := (Module.Dual.vectorOfPairings_eq_iff _).2 fun f ↦ by
+        simp only [map_add, Module.Dual.apply_vectorOfPairings]
         exact (DFunLike.congr_fun (mvfderiv_add (hρ.mdifferentiableAt_dual_apply f v)
           (hρ.mdifferentiableAt_dual_apply f w)) X).symm
-      map_smul' c v := hρ.derivedVector_eq_iff.2 fun f ↦ by
-        simpa using hρ.dual_derivedVector X v (c • f) }
-  map_add' X Y := LinearMap.ext fun v ↦ hρ.derivedVector_eq_iff.2 fun f ↦ by
-    simp [dual_derivedVector]
-  map_smul' c X := LinearMap.ext fun v ↦ hρ.derivedVector_eq_iff.2 fun f ↦ by
-    simp [dual_derivedVector]
+      map_smul' c v := (Module.Dual.vectorOfPairings_eq_iff _).2 fun f ↦ by
+        simpa using Module.Dual.apply_vectorOfPairings
+          (hρ.exists_dual_apply_eq_mvfderiv X v) (c • f) }
+  map_add' X Y := LinearMap.ext fun v ↦ (Module.Dual.vectorOfPairings_eq_iff _).2 fun f ↦ by
+    simp
+  map_smul' c X := LinearMap.ext fun v ↦ (Module.Dual.vectorOfPairings_eq_iff _).2 fun f ↦ by
+    simp
   map_lie' {X Y} := LinearMap.ext fun v ↦ by
     obtain ⟨n, π, hπ, T, hT, x, rfl⟩ := hρ.exists_model v
-    simp [derivedVector_map hρ hπ hT, π.mvfderiv_lie, LieRing.of_associative_ring_bracket]
+    simp [vectorOfPairings_map hρ hπ hT, π.mvfderiv_lie, LieRing.of_associative_ring_bracket]
 
 variable (I) in
 /-- **The derived action** of the Lie algebra of `G`, with scalars extended to `𝕜`, on a continuous
@@ -173,10 +162,12 @@ def derivedAction (hρ : ρ.IsContinuousGFinite) :
 
 private theorem derivedAction_tmul_eq (hρ : ρ.IsContinuousGFinite) (c : 𝕜)
     (X : GroupLieAlgebra I G) (v : V) :
-    hρ.derivedAction I (c ⊗ₜ X) v = c • hρ.derivedVector X v := by
+    hρ.derivedAction I (c ⊗ₜ X) v =
+      c • Module.Dual.vectorOfPairings (hρ.exists_dual_apply_eq_mvfderiv X v) := by
   let _ : Module ℝ V := Module.compHom V (algebraMap ℝ 𝕜)
   have : IsScalarTower ℝ 𝕜 V := .of_algebraMap_smul fun _ _ ↦ rfl
-  exact congr($(LieHom.liftBaseChange_tmul 𝕜 hρ.realDerivedAction c X) v)
+  rw [derivedAction, LieHom.liftBaseChange_tmul, LinearMap.smul_apply]
+  simp [realDerivedAction]
 
 /-- The derived action is `𝕜`-linear in the first tensor factor. -/
 theorem derivedAction_tmul_apply (hρ : ρ.IsContinuousGFinite) (c : 𝕜) (X : GroupLieAlgebra I G)
@@ -188,7 +179,7 @@ functionals. -/
 theorem dual_derivedAction_tmul_apply (hρ : ρ.IsContinuousGFinite) (c : 𝕜)
     (X : GroupLieAlgebra I G) (v : V) (f : Module.Dual 𝕜 V) :
     f (hρ.derivedAction I (c ⊗ₜ X) v) = c * mvfderiv I (fun g ↦ f (ρ g v)) 1 X := by
-  rw [derivedAction_tmul_eq, map_smul, dual_derivedVector, smul_eq_mul]
+  rw [derivedAction_tmul_eq, map_smul, Module.Dual.apply_vectorOfPairings, smul_eq_mul]
 
 /-- **The derived action is characterized by its pairings** with linear functionals: `(1 ⊗ X) · v`
 is the only vector `u` such that `f u` is the derivative of `g ↦ f (ρ g v)` at `1` in the direction
@@ -196,7 +187,7 @@ is the only vector `u` such that `f u` is the derivative of `g ↦ f (ρ g v)` a
 theorem derivedAction_one_tmul_apply_eq_iff (hρ : ρ.IsContinuousGFinite) {X : GroupLieAlgebra I G}
     {v u : V} : hρ.derivedAction I (1 ⊗ₜ X) v = u ↔
       ∀ f : Module.Dual 𝕜 V, f u = mvfderiv I (fun g ↦ f (ρ g v)) 1 X := by
-  rw [derivedAction_tmul_eq, one_smul, derivedVector_eq_iff]
+  rw [derivedAction_tmul_eq, one_smul, Module.Dual.vectorOfPairings_eq_iff]
 
 /-- **The derived action on a finite-dimensional model** `π` is the derivative of `π`: for `T`
 intertwining `π` with `ρ`, `(1 ⊗ X) · T x = T (dπ X x)`. -/
@@ -231,7 +222,8 @@ theorem apply_derivedAction_tmul (hρ : ρ.IsContinuousGFinite) (g : G) (c : �
     hρ.derivedAction_one_tmul_apply_of_intertwines hπ hT,
     hρ.derivedAction_one_tmul_apply_of_intertwines hπ hT, ← hT,
     π.mvfderiv_adjointContinuousLinearMap]
-  have hx : π g⁻¹ (π g x) = x := π.toRepresentation.inv_self_apply g x
+  have hx : π g⁻¹ (π g x) = x := by
+    simp [← mul_apply_eq_comp, ← map_mul]
   simp [hx]
 
 end Representation.IsContinuousGFinite

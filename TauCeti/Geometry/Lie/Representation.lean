@@ -104,6 +104,7 @@ theorem mvfderiv_lie (π : ContRepresentation 𝕜 G V) (X Y : GroupLieAlgebra I
   let _ : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
   let _ : NormedAlgebra ℝ (V →L[𝕜] V) :=
     { ContinuousLinearMap.toNormedSpace, ContinuousLinearMap.algebra with }
+  rw [← LieRing.of_associative_ring_bracket]
   exact π.toMonoidHom.mvfderiv_lie ((π.contMDiff hπ).of_le (by simp)) X Y
 
 open Manifold in

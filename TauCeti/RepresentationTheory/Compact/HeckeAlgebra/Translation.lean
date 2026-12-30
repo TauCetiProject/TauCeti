@@ -92,6 +92,7 @@ theorem isContinuousGFinite_leftTranslation : (leftTranslation 𝕜 G).IsContinu
 variable [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
 
 /-- Left translation commutes with right multiplication in the Hecke algebra. -/
+@[simp]
 theorem leftTranslation_mul (g : G) (a b : CompactHeckeAlgebra 𝕜 G) :
     leftTranslation 𝕜 G g (a * b) = leftTranslation 𝕜 G g a * b := by
   ext x

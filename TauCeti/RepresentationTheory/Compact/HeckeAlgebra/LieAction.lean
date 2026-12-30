@@ -107,11 +107,13 @@ theorem enveloping_smul_def (u : UniversalEnvelopingAlgebra 𝕜 (𝕜 ⊗[ℝ] 
 variable [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
 
 /-- Right multiplication commutes with the action of `𝕜 ⊗ Lie K`. -/
+@[simp]
 theorem lie_mul (y : 𝕜 ⊗[ℝ] GroupLieAlgebra I K) (a b : CompactHeckeAlgebra 𝕜 K) :
     ⁅y, a * b⁆ = ⁅y, a⁆ * b := by
   let T := (LinearMap.mulRight 𝕜 b).intertwiningMap_of_isIntertwiningMap
     (leftTranslation 𝕜 K) (leftTranslation 𝕜 K) fun g a ↦ (leftTranslation_mul g a b).symm
-  have hT (c : CompactHeckeAlgebra 𝕜 K) : T c = c * b := LinearMap.mulRight_apply 𝕜 b c
+  have hT (c : CompactHeckeAlgebra 𝕜 K) : T c = c * b :=
+    (LinearMap.toIntertwiningMap ..).trans (LinearMap.mulRight_apply 𝕜 b c)
   simpa only [lie_def, hT] using (isContinuousGFinite_leftTranslation.map_derivedAction
     isContinuousGFinite_leftTranslation T y a).symm
 
@@ -128,6 +130,8 @@ def mulRightEnveloping (b : CompactHeckeAlgebra 𝕜 K) :
 theorem mulRightEnveloping_apply (a b : CompactHeckeAlgebra 𝕜 K) :
     mulRightEnveloping I b a = a * b := by
   rw [mulRightEnveloping, UniversalEnvelopingAlgebra.coe_lieModuleHomEquiv]
+  -- The linear map underlying the morphism of Lie modules is `LinearMap.mulRight 𝕜 b`, by
+  -- definition.
   exact LinearMap.mulRight_apply 𝕜 b a
 
 end CompactHeckeAlgebra
@@ -143,6 +147,7 @@ variable [CompactSpace K] [MeasurableSpace K] [BorelSpace K]
 
 /-- **The Hecke algebra action is equivariant for the Lie algebra**: `(X · a) · v = X · (a · v)`,
 where `X` acts on the representation by the derived action. -/
+@[simp]
 theorem heckeAction_lie (hρ : ρ.IsContinuousGFinite) (y : 𝕜 ⊗[ℝ] GroupLieAlgebra I K)
     (a : CompactHeckeAlgebra 𝕜 K) (v : V) :
     hρ.heckeAction ⁅y, a⁆ v = hρ.derivedAction I y (hρ.heckeAction a v) := by

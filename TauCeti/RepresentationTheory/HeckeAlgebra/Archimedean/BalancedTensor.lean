@@ -196,12 +196,8 @@ theorem oneTmulEquiv_symm_tmul {ι : GroupLieAlgebra I K →ₗ⁅ℝ⁆ 𝔤}
     (a : CompactHeckeAlgebra 𝕜 K) :
     (oneTmulEquiv hι).symm (tmul _ u a) =
       (UniversalEnvelopingAlgebra.mapEquiv 𝕜 (LieEquiv.ofBijective _ hι)).symm u • a := by
-  let e := UniversalEnvelopingAlgebra.mapEquiv 𝕜 (LieEquiv.ofBijective _ hι)
-  have he (w) : UniversalEnvelopingAlgebra.map 𝕜 (ι.liftBaseChange 𝕜) w = e w := by
-    rw [← AlgEquiv.coe_toAlgHom, UniversalEnvelopingAlgebra.mapEquiv_toAlgHom]
-    -- The homomorphism underlying `LieEquiv.ofBijective f h` is `f`, by definition.
-    rfl
-  rw [LinearEquiv.symm_apply_eq, oneTmulEquiv_smul, he, AlgEquiv.apply_symm_apply,
+  rw [LinearEquiv.symm_apply_eq, oneTmulEquiv_smul,
+    ← UniversalEnvelopingAlgebra.coe_mapEquiv_ofBijective 𝕜 _ hι, AlgEquiv.apply_symm_apply,
     oneTmulEquiv_apply, BalancedExtension.smul_tmul, mul_one]
 
 @[simp]

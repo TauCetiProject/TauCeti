@@ -135,7 +135,8 @@ theorem isCompatible_iff_derivedAction : M.IsCompatible ι ↔
     mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 /-- On a compatible `(𝔤, K)`-module the derived action of `𝕜 ⊗ Lie K` is the action through the
-linear extension of `ι`. -/
+linear extension of `ι`. This is not a `simp` lemma: `ι` occurs in the left side only inside a
+proof, so `simp` cannot find it. -/
 theorem IsCompatible.derivedAction_apply [IsScalarTower ℝ 𝕜 𝔤] (hM : M.IsCompatible ι)
     (y : 𝕜 ⊗[ℝ] GroupLieAlgebra I K) (v : V) :
     hM.isContinuousGFinite.derivedAction I y v = ⁅ι.liftBaseChange 𝕜 y, v⁆ := by

@@ -225,12 +225,20 @@ theorem mapEquiv_toAlgHom (e : LieEquiv R L M) :
     (mapEquiv R e).toAlgHom = map R e.toLieHom :=
   by rw [mapEquiv, AlgEquiv.toAlgHom_ofAlgHom]
 
+/-- The algebra equivalence induced by a bijective Lie homomorphism is the map it induces. -/
+@[simp]
+theorem coe_mapEquiv_ofBijective (f : LieHom R L M) (hf : Function.Bijective f) :
+    ⇑(mapEquiv R (LieEquiv.ofBijective f hf)) = map R f := by
+  rw [← AlgEquiv.coe_toAlgHom, mapEquiv_toAlgHom]
+  -- The homomorphism underlying `LieEquiv.ofBijective f hf` is `f`, by definition.
+  rfl
+
 /-- A bijective Lie homomorphism induces a bijective homomorphism of universal enveloping
 algebras. -/
 theorem map_bijective_of_bijective (f : LieHom R L M) (hf : Function.Bijective f) :
     Function.Bijective (map R f) := by
-  have h := (mapEquiv R (LieEquiv.ofBijective f hf)).bijective
-  rwa [← AlgEquiv.coe_toAlgHom, mapEquiv_toAlgHom] at h
+  rw [← coe_mapEquiv_ofBijective R f hf]
+  exact (mapEquiv R (LieEquiv.ofBijective f hf)).bijective
 
 /-- The algebra equivalence induced by a Lie equivalence acts on canonical generators by that Lie
 equivalence. -/
