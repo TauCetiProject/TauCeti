@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import TauCeti.Algebra.Quaternion.ModuleEquivalence
 
 /-!
 # Finite Hamilton modules and quaternionic spaces
 
-For any real square parameter, `TauCeti.ConjLinearSpace.isFG` selects the objects with
-finite-dimensional underlying complex space. For square minus one,
-`ModuleCat.finite_restrictHamilton_iff` identifies this condition with finite generation
+`Quaternion.finite_ofComplex` gives finite generation of the Hamilton quaternions over
+the complex subfield. For a left Hamilton module, `ModuleCat.finite_restrictHamilton_iff`
+identifies finite dimension after complex restriction with finite generation
 over the Hamilton quaternions. Thus `TauCeti.QuaternionicSpace.fgModuleEquivalence`
 restricts the correspondence on both objects and morphisms to finite dimensions.
+Its defining equality `fgModuleEquivalence_def` identifies the inherited unit and counit.
 
 ## References
 
@@ -30,63 +30,44 @@ open CategoryTheory Quaternion TauCeti
 
 universe u
 
-namespace TauCeti.ConjLinearSpace
-
-/-- Objects whose underlying complex vector space is finite-dimensional. -/
-def isFG (c : ℝ) : ObjectProperty (ConjLinearSpace.{u} c) :=
-  fun X ↦ Module.Finite ℂ X.space
-
-variable {c : ℝ}
-
-/-- The finite generation condition concerns only the underlying vector space. -/
-@[simp] theorem isFG_iff (X : ConjLinearSpace c) :
-    isFG c X ↔ Module.Finite ℂ X.space := Iff.rfl
-
-/-- Isomorphisms preserve finite dimension for every fixed square parameter. -/
-instance (c : ℝ) : (isFG.{u} c).IsClosedUnderIsomorphisms where
-  of_iso {X Y} e h := by
-    have := (isFG_iff X).mp h
-    apply (isFG_iff Y).mpr
-    apply Module.Finite.of_surjective (hom e.hom).hom
-    intro y
-    refine ⟨hom e.inv y, ?_⟩
-    exact ConcreteCategory.congr_hom (by rw [← hom_comp, e.inv_hom_id, hom_id] :
-      hom e.inv ≫ hom e.hom = 𝟙 Y.space) y
-
-end TauCeti.ConjLinearSpace
+/-- The Hamilton quaternions are finite as a left module over the complex subfield. -/
+theorem Quaternion.finite_ofComplex :
+    letI := ofComplex.toRingHom.toModule
+    Module.Finite ℂ ℍ := by
+  let := ofComplex.toRingHom.toModule
+  let := ofComplex.isScalarTower_compHom (M := ℍ)
+  exact Module.Finite.of_restrictScalars_finite ℝ ℂ ℍ
 
 /-- Scalar restriction from the Hamilton quaternions to the complex numbers
 preserves and reflects finite generation. -/
 @[simp] theorem ModuleCat.finite_restrictHamilton_iff (M : ModuleCat ℍ) :
     Module.Finite ℂ M.restrictHamiltonObj.space ↔ Module.Finite ℍ M := by
   rw [M.restrictHamiltonObj_space]
-  let := Module.compHom M ofComplex.toRingHom
-  let := Module.restrictScalars ℝ ℍ M
-  let := IsScalarTower.restrictScalars ℝ ℍ M
-  let := ofComplex.isScalarTower_compHom (M := M)
-  -- Restriction uses compHom on the same carrier. No equality of bundled spaces
-  -- rewrites the module instance in the finiteness predicate.
-  change Module.Finite ℂ M ↔ Module.Finite ℍ M
-  constructor
-  · intro h
-    have : Module.Finite ℝ M := Module.Finite.trans ℂ M
-    exact Module.Finite.of_restrictScalars_finite ℝ ℍ M
-  · intro h
-    have : Module.Finite ℝ M := Module.Finite.trans ℍ M
-    exact Module.Finite.of_restrictScalars_finite ℝ ℂ M
+  exact ofComplex.toRingHom.finite_restrictScalars_iff_of_finite finite_ofComplex M
 
 namespace TauCeti.QuaternionicSpace
+
+/-- The finite quaternionic spaces pull back to the finite Hamilton modules. -/
+-- Keep this for explicit restriction. Simp already rewrites moduleEquivalence.functor.
+theorem isFG_inverseImage_moduleEquivalence :
+    (ConjLinearSpace.isFG.{u} (-1)).inverseImage moduleEquivalence.functor =
+      ModuleCat.isFG ℍ := by
+  funext M
+  apply propext
+  rw [ObjectProperty.prop_inverseImage_iff, moduleEquivalence_functor,
+    ModuleCat.restrictHamilton_obj, ConjLinearSpace.isFG_iff, ModuleCat.isFG_iff]
+  exact M.finite_restrictHamilton_iff
 
 /-- Finite left Hamilton modules correspond to finite-dimensional complex spaces
 with a conjugate-linear square root of minus the identity. -/
 def fgModuleEquivalence :
     FGModuleCat.{u} ℍ ≌ (ConjLinearSpace.isFG.{u} (-1)).FullSubcategory :=
-  moduleEquivalence.congrFullSubcategory (by
-    funext M
-    apply propext
-    rw [ObjectProperty.prop_inverseImage_iff, moduleEquivalence_functor,
-      ModuleCat.restrictHamilton_obj, ConjLinearSpace.isFG_iff, ModuleCat.isFG_iff]
-    exact M.finite_restrictHamilton_iff)
+  moduleEquivalence.congrFullSubcategory isFG_inverseImage_moduleEquivalence
+
+/-- The equivalence, including its unit and counit, is the full subcategory restriction. -/
+theorem fgModuleEquivalence_def :
+    fgModuleEquivalence.{u} =
+      moduleEquivalence.congrFullSubcategory isFG_inverseImage_moduleEquivalence := (rfl)
 
 /-- Forgetting finiteness after the forward functor gives restriction of scalars,
 on objects and on maps. -/
