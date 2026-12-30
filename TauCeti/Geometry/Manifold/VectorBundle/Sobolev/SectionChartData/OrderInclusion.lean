@@ -31,13 +31,16 @@ transports along equalities of natural numbers when the orders are not of this f
 * `TauCeti.SectionChartData.orderInclusionL_succ`, `TauCeti.SectionChartData.orderInclusionL_add`:
   the comparison with `TauCeti.SectionChartData.lowerOrderL` and
   `TauCeti.SectionChartData.lowerOrdersL`.
+* `TauCeti.SectionChartData.orderInclusionL_apply`,
+  `TauCeti.SectionChartData.norm_orderInclusionL_le`: the inclusions truncate every scalar component
+  and do not increase the norm.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory
+open MeasureTheory Module
 open scoped ENNReal
 
 universe u
@@ -110,6 +113,26 @@ theorem orderInclusionL_lowerOrderL (h : k ≤ m) (w : C.sobolevSections μ p (m
     C.orderInclusionL μ p h (C.lowerOrderL μ p m w) =
       C.orderInclusionL μ p (h.trans m.le_succ) w := by
   rw [← orderInclusionL_succ, orderInclusionL_orderInclusionL]
+
+/-- The inclusion into the Sobolev sections of lower order truncates every scalar component. -/
+@[simp]
+theorem orderInclusionL_apply (h : k ≤ m) (w : C.sobolevSections μ p m) (i : Fin C.n)
+    (j : Fin (finrank ℝ F)) :
+    (C.orderInclusionL μ p h w : C.SobolevData μ p k) i j =
+      Wkp.toOrderL h ((w : C.SobolevData μ p m) i j) := by
+  induction m, h using Nat.le_induction with
+  | base => rw [orderInclusionL_self, Wkp.toOrderL_self, ContinuousLinearMap.id_apply]
+  | succ m h ih =>
+    rw [← orderInclusionL_lowerOrderL C μ p h, ih, lowerOrderL_apply, Wkp.toOrderL_lowerOrder]
+
+/-- The inclusion into the Sobolev sections of lower order does not increase the norm. -/
+theorem norm_orderInclusionL_le (h : k ≤ m) (w : C.sobolevSections μ p m) :
+    ‖C.orderInclusionL μ p h w‖ ≤ ‖w‖ := by
+  rw [← Submodule.norm_coe]
+  refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦
+    (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun j ↦ ?_
+  rw [orderInclusionL_apply]
+  exact (Wkp.norm_toOrderL_le h _).trans (norm_component_le w i j)
 
 /-- The inclusions are injective. -/
 theorem orderInclusionL_injective (h : k ≤ m) :
