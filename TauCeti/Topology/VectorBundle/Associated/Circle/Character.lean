@@ -143,7 +143,16 @@ variable {G : Type} [Group G] [TopologicalSpace G]
 
 /-- The **line of a character**: the complex line `ℂ`, on which a topological group `G` acts
 through a continuous character `χ : G →ₜ* U(1)`, by `g • w = χ(g) w`
-(`TauCeti.CharacterLine.toComplex_smul`). -/
+(`TauCeti.CharacterLine.toComplex_smul`).
+
+**Warning.** When `G` is a concrete group that acts on complex modules in Mathlib, such as `Circle`
+or `ℂˣ`, instance search finds Mathlib's action (`Circle.instSMul`, `Units.instSMul`), which is
+`g • w = (g : ℂ) • w` and ignores `χ`. This affects `g • w` and
+`AssociatedBundle G P (CharacterLine χ)` written at such a group. There, write the action through
+`χ` as `χ g • w`, and pass `(CharacterLine.instDistribMulAction χ).toMulAction` and
+`CharacterLine.instContinuousSMul χ` to `AssociatedBundle` explicitly. Definitions and lemmas
+stated for a general `G`, such as `TauCeti.PrincipalBundle.characterFirstChernClass`, use the
+action through `χ` at every group. -/
 def CharacterLine (_χ : G →ₜ* Circle) : Type := ℂ
 
 namespace CharacterLine
