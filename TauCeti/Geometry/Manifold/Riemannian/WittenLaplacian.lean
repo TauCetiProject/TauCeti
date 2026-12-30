@@ -378,6 +378,19 @@ theorem tsupport_wittenLaplacian_subset (o : Manifold.Orientation I M (Fin m))
   SmoothForm.tsupport_laplacian_subset (tsupport_wittenExtDerivₗ_subset f t)
     (tsupport_wittenCodifferential_subset o f t) hkl α
 
+/-- **The Witten Laplacian is a local operator**: at a point it only depends on the values of the
+form near the point. -/
+theorem wittenLaplacian_apply_eq_of_eventually_eq (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + l = m) {α β : SmoothForm I M ℝ k} {x : M}
+    (h : ∀ᶠ y in nhds x, α.val y = β.val y) :
+    (wittenLaplacian o f t hkl α).val x = (wittenLaplacian o f t hkl β).val x := by
+  have hx : x ∉ _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) (α - β).val :=
+    notMem_tsupport_iff_eventuallyEq.2 (h.mono fun y hy ↦ sub_eq_zero.2 hy)
+  have h0 := image_eq_zero_of_notMem_tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) fun hx' ↦
+    hx (tsupport_wittenLaplacian_subset o f t hkl _ hx')
+  rw [map_sub] at h0
+  exact sub_eq_zero.1 h0
+
 /-- The Witten Laplacian of a compactly supported form is compactly supported. -/
 theorem wittenLaplacian_mem_compactlySupportedForms (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + l = m) {α : SmoothForm I M ℝ k}

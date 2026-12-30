@@ -54,6 +54,9 @@ degree. In particular the integral of a `d_t`-closed form is a Morse cocycle.
 
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_single`: its value at a critical
   point of index `k`.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.compl_iUnion_unstableSet_mem_nhds`: a critical
+  point of index `k` has a neighbourhood which meets no other unstable manifold of a critical point
+  of index `k`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_surjective`: it is onto the Morse
   cochains of degree `k`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.wittenIntegral_wittenExtDerivₗ`: the cochain
@@ -129,7 +132,7 @@ theorem IsMorseSmale.wittenIntegral_single (h : hX.IsMorseSmale) (t : ℝ)
 /-- **Unstable manifolds of the same dimension are locally separated.** Under the Morse–Smale
 condition, a critical point `p` of index `k` has a neighbourhood which meets no unstable manifold of
 another critical point of index `k`. -/
-private theorem IsMorseSmale.compl_iUnion_unstableSet_mem_nhds (h : hX.IsMorseSmale)
+theorem IsMorseSmale.compl_iUnion_unstableSet_mem_nhds (h : hX.IsMorseSmale)
     (hf : IsMorse 𝓘(ℝ, E) f)
     (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k}) :
     (⋃ p' ∈ {p' : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = k} | p' ≠ p},
