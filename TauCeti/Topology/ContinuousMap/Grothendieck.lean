@@ -396,12 +396,12 @@ private theorem norm_sum_apply_apply_le_of_isProbabilityMeasure
           (fun i ↦ integral_nonneg fun _ ↦ by positivity)) hM
     _ ≤ M * (1 * 1) := by
         gcongr
-        · exact Real.sqrt_le_one.2 <| sum_integral_le_of_ae_sum_le
+        · exact Real.sqrt_le_one.2 <| (sum_integral_le_mul_measureReal_univ_of_ae_sum_le
             (fun i _ ↦ (by fun_prop : Continuous fun x ↦ ‖f i x‖ ^ 2).integrable_of_compactSpace)
-            (ae_of_all _ hf)
-        · exact Real.sqrt_le_one.2 <| sum_integral_le_of_ae_sum_le
+            (ae_of_all _ hf)).trans_eq (by simp)
+        · exact Real.sqrt_le_one.2 <| (sum_integral_le_mul_measureReal_univ_of_ae_sum_le
             (fun i _ ↦ (by fun_prop : Continuous fun y ↦ ‖g i y‖ ^ 2).integrable_of_compactSpace)
-            (ae_of_all _ hg)
+            (ae_of_all _ hg)).trans_eq (by simp)
     _ = M := by ring
 
 /-- **Grothendieck's inequality, measure form**, with an abstract constant. Let `K` and `L` be

@@ -10,7 +10,6 @@ import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
-import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
@@ -385,10 +384,14 @@ private lemma ae_summable_and_tendsto_robbinsSiegmund_zero_stopped [IsFiniteMeas
         rw [Real.norm_of_nonneg (hβ0' n ω)]
         exact (single_le_sum (fun m _ ↦ hβ0' m ω) (self_mem_range_succ n)).trans
           (hsum ω (n + 1)))
-  have hβs' : Summable fun n ↦ ∫ ω, (T (n + 1)).indicator (β n) ω ∂P :=
-    summable_of_sum_range_le (fun n ↦ integral_nonneg (hβ0' n)) fun N ↦
-      sum_integral_le_mul_measureReal_univ_of_ae_sum_le (fun n _ ↦ hβi' n)
-        (ae_of_all _ fun ω ↦ hsum ω N)
+  have hβs' : Summable fun n ↦ ∫ ω, (T (n + 1)).indicator (β n) ω ∂P := by
+    refine summable_of_sum_range_le (c := K * P.real Set.univ)
+      (fun n ↦ integral_nonneg (hβ0' n)) fun N ↦ ?_
+    rw [← integral_finsetSum _ fun n _ ↦ hβi' n]
+    calc _ ≤ ∫ _, (K : ℝ) ∂P :=
+          integral_mono (integrable_finsetSum _ fun n _ ↦ hβi' n) (integrable_const _)
+            fun ω ↦ hsum ω N
+      _ = _ := by rw [integral_const, smul_eq_mul, mul_comm]
   have hV0' : ∀ n ω, 0 ≤ (T n).indicator (V n) ω := fun n ↦
     Set.indicator_nonneg fun ω _ ↦ hV0 n ω
   have hζ0' : ∀ n ω, 0 ≤ (T (n + 1)).indicator (ζ n) ω := fun n ↦

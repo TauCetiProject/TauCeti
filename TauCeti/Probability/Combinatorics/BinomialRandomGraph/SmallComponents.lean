@@ -212,8 +212,9 @@ theorem variance_card_le_componentSize_le_mul (k : ℕ) :
   have hp := nonneg p
   refine (variance_card_le_componentSize_le_mul_sum_integral p k).trans ?_
   gcongr
-  exact sum_integral_le_of_ae_sum_le (fun _ _ ↦ .of_finite)
-    (ae_of_all _ fun G ↦ sum_ite_componentSize_lt_le G k)
+  rw [← integral_finsetSum _ fun _ _ ↦ .of_finite]
+  exact (integral_mono .of_finite (integrable_const _)
+    fun G ↦ sum_ite_componentSize_lt_le G k).trans (by simp)
 
 /-- **Concentration of the number of vertices in large components.** On `n` vertices, the number of
 vertices of `G(V, p)` in components with at least `k` vertices differs from its mean by at least

@@ -9,7 +9,6 @@ public import TauCeti.Probability.CentralLimitTheorem.McLeish
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Integral.Lebesgue.Supremum
 import TauCeti.Probability.Martingale.Difference.SumSq
 import TauCeti.Probability.Martingale.Dvoretzky
@@ -165,12 +164,16 @@ private lemma integral_sum_sq_stopCondVar_le [IsProbabilityMeasure μ]
         (measurableSet_stopCondVar c n j)]
   rw [integral_finsetSum _ fun j hj ↦ by
       rw [hsq]; exact (hL2 n j (mem_range.1 hj)).integrable_sq.indicator (hB j),
-    sum_congr rfl fun j hj ↦ hint j (mem_range.1 hj)]
+    sum_congr rfl fun j hj ↦ hint j (mem_range.1 hj),
+    ← integral_finsetSum _ fun j _ ↦ integrable_condExp.indicator (hB j)]
   -- The conditional variances of the kept entries add up to at most `c`.
-  refine sum_integral_le_of_ae_sum_le (fun j _ ↦ integrable_condExp.indicator (hB j)) ?_
-  filter_upwards [ae_condExp_sq_nonneg (μ := μ) (ℱ := ℱ) (X := X) n] with ω h0
-  convert sum_range_ite_sum_le_le h0 hc (k n) using 2 with j
-  simp [B, Set.indicator_apply]
+  calc _ ≤ ∫ _ω, c ∂μ := by
+        refine integral_mono_ae (integrable_finsetSum _ fun j _ ↦
+          integrable_condExp.indicator (hB j)) (integrable_const c) ?_
+        filter_upwards [ae_condExp_sq_nonneg (μ := μ) (ℱ := ℱ) (X := X) n] with ω h0
+        convert sum_range_ite_sum_le_le h0 hc (k n) using 2 with j
+        simp [B, Set.indicator_apply]
+    _ = c := by simp
 
 /-- The squared row maxima of the array stopped at a level `c` have integrals at most `c`. -/
 private lemma lintegral_sup_sq_stopCondVar_le [IsProbabilityMeasure μ]
