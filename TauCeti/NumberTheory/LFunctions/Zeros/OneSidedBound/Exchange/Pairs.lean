@@ -47,8 +47,6 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
 
 local notation "s" => 22 * D.e
-local notation "E" => P.hostField s
-local notation "U" => normOneIdeles (maximalRealSubfield E) E
 
 /-- The points `z₊ = m` (for `true`) and `z₋ = m / 2` (for `false`). -/
 def signPoint (plus : Bool) : ℕ := if plus then 2 ^ D.e else 2 ^ D.e / 2
@@ -201,7 +199,7 @@ def signExchangePair (plus : Bool) (j : ℕ) :
   rw [signExchangePair, CriticalPair.ofWeightZero_character]
 
 /-- The pair `p_±` has weight `-z_±` at every place. -/
-theorem negWeight_signExchangePair (plus : Bool) (j : ℕ) :
+@[simp] theorem negWeight_signExchangePair (plus : Bool) (j : ℕ) :
     (D.signExchangePair W plus j).negWeight = fun _ ↦ D.signPoint plus := by
   simp only [signExchangePair, CriticalPair.ofWeightZero_negWeight]
 
