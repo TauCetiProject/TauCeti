@@ -180,13 +180,11 @@ theorem measure_eq_measure_fundamentalDomain_mul_volume_image [Fintype ι] [Meas
   have : ν.IsAddHaarMeasure := φ.symm.toContinuousLinearEquiv.isAddHaarMeasure_map volume
   have hν (t : Set E) : ν t = volume (φ '' t) := by
     rw [hφ.map_apply, φ.image_eq_preimage_symm]
-  have hy (y : ι → ℝ) (i : ι) : b.repr (φ.symm y) i = y i := by
-    rw [← b.equivFun_apply, LinearEquiv.apply_symm_apply]
+  have hb : b.map φ = Pi.basisFun ℝ ι :=
+    Basis.eq_of_apply_eq fun i ↦ funext fun j ↦ by
+      classical simp [φ, Pi.basisFun_apply, Pi.single_apply, eq_comm]
   have hF : φ '' ZSpan.fundamentalDomain b = Set.pi Set.univ fun _ ↦ Set.Ico (0 : ℝ) 1 := by
-    ext y
-    simp only [LinearEquiv.image_eq_preimage_symm, Set.mem_preimage, ZSpan.mem_fundamentalDomain,
-      hy]
-    simp
+    rw [ZSpan.map_fundamentalDomain, hb, ZSpan.fundamentalDomain_pi_basisFun]
   rw [Measure.isAddLeftInvariant_eq_smul μ ν]
   simp [hν, hF, Real.volume_pi_Ico]
 
@@ -258,18 +256,15 @@ theorem summable_pi_int_iff_summable_span {d : Type*} [Finite d] {S : Type*} [Ri
     {α : Type*} [AddCommMonoid α] [TopologicalSpace α] {f : (d → S) → α} :
     (Summable fun n : d → ℤ ↦ f fun i ↦ (n i : S)) ↔
       Summable fun ℓ : Submodule.span ℤ (Set.range (Pi.basisFun S d)) ↦ f ℓ := by
-  have hmem (n : d → ℤ) : (fun i ↦ (n i : S)) ∈ Submodule.span ℤ (Set.range (Pi.basisFun S d)) :=
-    (Set.ext_iff.mp (Pi.coe_span_int_basisFun S d) _).2 ⟨n, rfl⟩
-  let g : (d → ℤ) → Submodule.span ℤ (Set.range (Pi.basisFun S d)) :=
-    fun n ↦ ⟨fun i ↦ (n i : S), hmem n⟩
-  have hg : Function.Bijective g :=
-    ⟨fun _ _ h ↦ funext fun i ↦ Int.cast_injective (congrFun (congrArg Subtype.val h) i),
-     fun ⟨x, hx⟩ ↦ by
-       obtain ⟨n, rfl⟩ := (Set.ext_iff.mp (Pi.coe_span_int_basisFun S d) x).1 hx
-       exact ⟨n, rfl⟩⟩
-  simpa [Function.comp_def, g] using
-    (Equiv.ofBijective g hg).summable_iff
-      (f := fun ℓ : Submodule.span ℤ (Set.range (Pi.basisFun S d)) ↦ f ℓ)
+  have hinj : Function.Injective ((Int.castAddHom S).compLeft d) :=
+    Int.cast_injective.comp_left
+  let e : (d → ℤ) ≃ Submodule.span ℤ (Set.range (Pi.basisFun S d)) :=
+    (Equiv.ofInjective ((Int.castAddHom S).compLeft d) hinj).trans
+      (Set.equivOfEq (Pi.coe_span_int_basisFun S d).symm)
+  have hcomp (n : d → ℤ) : (Int.castAddHom S).compLeft d n = fun i ↦ (n i : S) :=
+    funext fun i ↦ by simp
+  rw [← e.summable_iff (f := fun ℓ : Submodule.span ℤ (Set.range (Pi.basisFun S d)) ↦ f ℓ)]
+  simp [Function.comp_def, e, Set.equivOfEq, Equiv.subtypeEquivProp, hcomp]
 
 end TauCeti
 
@@ -487,7 +482,7 @@ theorem exists_basis_span_eq (L : Submodule ℤ E) [DiscreteTopology L] [IsZLatt
     ∃ b : Basis (Fin (finrank K E)) K E, Submodule.span ℤ (Set.range b) = L := by
   have := module_finite K L
   have := module_free K L
-  let b := (Module.finBasis ℤ L).reindex (finCongr (ZLattice.rank K L))
+  let b := Module.finBasisOfFinrankEq ℤ L (ZLattice.rank K L)
   exact ⟨b.ofZLatticeBasis K L, b.ofZLatticeBasis_span K L⟩
 
 /-- An injective `ℤ`-linear map into a finite-dimensional proper normed space over `K` whose range
@@ -528,13 +523,16 @@ end ZLattice
 namespace AddMonoidHom
 
 /-- Every additive homomorphism `F : L →+ W` from a full lattice `L` of a finite-dimensional real
-normed space `E` into a real topological vector space `W` extends uniquely to a continuous
-`ℝ`-linear map `E →L[ℝ] W`. -/
+normed space `E` into a real vector space `W` with continuous addition and scalar multiplication
+extends uniquely to a continuous `ℝ`-linear map `E →L[ℝ] W`. -/
 theorem existsUnique_continuousLinearMap_eq_on_lattice {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {L : Submodule ℤ E} [DiscreteTopology L]
     [IsZLattice ℝ L] {W : Type*} [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
-    [IsTopologicalAddGroup W] [ContinuousSMul ℝ W] (F : L →+ W) :
+    [ContinuousAdd W] [ContinuousSMul ℝ W] (F : L →+ W) :
     ∃! B : E →L[ℝ] W, ∀ l : L, B l = F l := by
+  have : ContinuousNeg W :=
+    ⟨by simpa only [neg_one_smul] using continuous_const_smul (T := W) (-1 : ℝ)⟩
+  have : IsTopologicalAddGroup W := {}
   let h := ZLattice.isBaseChange_subtype ℝ L
   refine ⟨LinearMap.toContinuousLinearMap (h.lift F.toIntLinearMap),
     fun l ↦ h.lift_eq F.toIntLinearMap l, fun B hB ↦ ContinuousLinearMap.coe_injective ?_⟩

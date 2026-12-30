@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
-public import TauCeti.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 import TauCeti.Algebra.Module.ZLattice.Coordinates
 import TauCeti.LinearAlgebra.Basis.RangeSpan
