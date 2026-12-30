@@ -7,17 +7,17 @@ module
 
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation
-import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # An irreducibility criterion through a semisimple restriction
 
-Let `π` be a representation of `G` whose restriction along `φ : H →* G` is semisimple, and `σ` an
-irreducible representation of `H`, with `H`-maps `u : σ → π` and `e : π → σ`. Suppose that the image
-of `u` generates `π`, that `e` vanishes on no nonzero subrepresentation, and that every `H`-map
-`σ → π` factors through `u`. Then `π` is irreducible: for a subrepresentation `Y ≠ 0`, the map `e`
-is onto `σ` on `Y`, so it has a section `σ → Y`, which must be `u`.
+Let `π` be a nonzero representation of `G` whose restriction along `φ : H →* G` is semisimple, and
+`σ` an irreducible representation of `H`, with `H`-maps `u : σ → π` and `e : π → σ`. Suppose that
+the image of `u` generates `π`, that `e` vanishes on no nonzero subrepresentation, and that every
+`H`-map `σ → π` is `u` up to an endomorphism of `σ`. Then `π` is irreducible: for a
+subrepresentation `Y ≠ 0`, the map `e` is onto `σ` on `Y`, so it has a section `σ → Y`, which must
+be `u`.
 
 The example is `π = c-Ind_H^G σ`, with `u` the functions supported on `H` and `e` evaluation at `1`.
 

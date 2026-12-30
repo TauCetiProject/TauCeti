@@ -14,7 +14,9 @@ Let `H` be a subgroup of a group `G` and `σ` a representation of `H` on `V`. An
 *intertwines* `σ` if there is a nonzero linear map `f : V → V` with `f (σ(h) v) = σ(g h g⁻¹) (f v)`
 for all `h` in `H ∩ g⁻¹ H g`: a nonzero equivariant map, on that subgroup, from `σ` to its conjugate
 by `g`. The set of these elements is `Representation.intertwiningSet σ`. It is a union of double
-cosets of `H`, which is empty for `V = 0` and otherwise contains `H` and its centralizer.
+cosets of `H`, which is empty for `V = 0` and otherwise contains `H` and its centralizer. For a
+finite-dimensional representation over a field, `TauCeti.MackeyDisjoint` at `s` says that `s⁻¹` is
+not in this set (`TauCeti.mackeyDisjoint_iff_inv_notMem_intertwiningSet`).
 
 The values at `g` of an `H`-map from `σ` to the functions on `G` with `F (h x) = σ(h) (F x)` form
 such a map `f`. So these values vanish unless `g` intertwines `σ`.

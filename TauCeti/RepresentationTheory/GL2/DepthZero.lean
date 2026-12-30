@@ -11,8 +11,10 @@ public import TauCeti.RepresentationTheory.Intertwining.IntertwiningSet
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Irreducible
 import TauCeti.RepresentationTheory.Smooth.ResidueInflation
 import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
@@ -176,12 +178,10 @@ theorem IsIrreducible.compactInduction_of_residue {σ : Representation k H V} [�
   have hZ : Subgroup.center (GL (Fin 2) F) ≤ H := hH ▸ le_sup_left
   have hO : (GeneralLinearGroup.map (valuation F).valuationSubring.subtype).range ≤ H :=
     hH ▸ le_sup_right
-  have hopen : IsOpen ((GeneralLinearGroup.map (n := Fin 2)
-      (valuation F).valuationSubring.subtype).range : Set (GL (Fin 2) F)) :=
-    HeckeRing.GLn.isOpen_integralGL_integer F (Fin 2)
-  have hcomp : CompactSpace (GeneralLinearGroup.map (n := Fin 2)
-      (valuation F).valuationSubring.subtype).range :=
-    HeckeRing.GLn.compactSpace_integralGL_integer F (Fin 2)
+  have hopen := HeckeRing.GLn.isOpen_integralGL_integer F (Fin 2)
+  have hcomp := HeckeRing.GLn.compactSpace_integralGL_integer F (Fin 2)
+  rw [(valuation F).integralGL_integer_eq, HeckeRing.GLn.integralGL,
+    ValuationSubring.map_algebraMap_eq_map_subtype] at hopen hcomp
   have : CompactSpace (H ⧸ (Subgroup.center (GL (Fin 2) F)).subgroupOf H) := by
     subst hH
     exact Subgroup.compactSpace_quotient_subgroupOf_sup Subgroup.le_normalizer_of_normal

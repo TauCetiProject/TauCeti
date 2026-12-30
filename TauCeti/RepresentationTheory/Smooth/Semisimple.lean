@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke
@@ -61,7 +60,7 @@ private theorem exists_isOpen_forall_apply_eq [IsSmooth ρ] [Z.Normal] {v : V}
     (hv : Submodule.span k (Set.range fun g ↦ ρ g v) = ⊤) (p : V →ₗ[k] V)
     (hp : ∀ z ∈ Z, ∀ w, p (ρ z w) = ρ z (p w)) :
     ∃ H : Subgroup K, IsOpen (H : Set K) ∧ Z ≤ H ∧ ∀ h ∈ H, ∀ w, p (ρ h w) = ρ h (p w) := by
-  obtain ⟨T, hT, hTv⟩ := exists_finite_forall_exists_apply_eq (ρ := ρ) Z v
+  obtain ⟨T, hT, hTv⟩ := ρ.exists_finite_forall_exists_apply_eq Z v
   -- `S` fixes representatives of the orbit of `v` modulo `Z`, and their images under `p`.
   let S : Subgroup K := ⨅ w ∈ T, ρ.stabilizer w ⊓ ρ.stabilizer (p w)
   have hSo : IsOpen (S : Set K) := by

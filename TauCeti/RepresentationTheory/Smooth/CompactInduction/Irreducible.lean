@@ -58,7 +58,7 @@ irreducible representation.
 * `Representation.IsIrreducible.compactInduction_of_eq_top`: compact induction from `H = G`
   preserves irreducibility, and
   `Representation.IsIrreducible.compactInduction_iff_eq_top_of_isTrivial`: for a trivial irreducible
-  representation this is the only case in which it does.
+  representation of an open subgroup this is the only case in which it does.
 
 Compactness of `c-Ind_H^G σ` modulo the centre is proved in
 `TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.CompactInduction`.
@@ -96,9 +96,10 @@ theorem IntertwiningMap.eq_compactInductionUnit_of_intertwiningSet_subset
         IntertwiningMap.apply_val_eq_zero_of_notMem_intertwiningSet
           ((σ.compactInduction.subtype.res H.subtype).comp F) (mt (@h g) hg) v
 
-/-- **An element that intertwines `σ` gives an endomorphism of `c-Ind_H^G σ`.** Let `g` intertwine
-`σ`, and suppose that `H ⧸ H ∩ g⁻¹ H g` is compact. Then some endomorphism of `c-Ind_H^G σ` sends a
-function supported on `H` to a function that does not vanish at `g`. -/
+/-- **An element that intertwines `σ` gives an endomorphism of `c-Ind_H^G σ`.** Let `H` be
+open and `σ` smooth, let `g` intertwine `σ`, and suppose that `H ⧸ H ∩ g⁻¹ H g` is compact. Then
+some endomorphism of `c-Ind_H^G σ` sends a function supported on `H` to a function that does not
+vanish at `g`. -/
 theorem exists_intertwiningMap_compactInduction_of_mem_intertwiningSet (hH : IsOpen (H : Set G))
     {g : G} [CompactSpace (H ⧸ (mackeySubgroup g⁻¹ H H).subgroupOf H)]
     (hg : g ∈ σ.intertwiningSet) :
@@ -162,7 +163,8 @@ section Top
 variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module k V] {H : Subgroup G} {σ : Representation k H V}
 
-/-- Compact induction from `H = G` preserves irreducibility: `c-Ind_G^G σ` is `σ`. -/
+/-- Compact induction from `H = G` preserves irreducibility of smooth representations: for smooth
+`σ`, `c-Ind_G^G σ` is `σ`. -/
 theorem IsIrreducible.compactInduction_of_eq_top [σ.IsIrreducible] [IsSmooth σ] (hH : H = ⊤) :
     IsIrreducible (V := σ.compactInduction.toSubmodule) σ.compactInduction.toRepresentation := by
   have ho : IsOpen (H : Set G) := by simp [hH]
@@ -170,8 +172,9 @@ theorem IsIrreducible.compactInduction_of_eq_top [σ.IsIrreducible] [IsSmooth σ
     ((compactInductionUnit ho).ofBijective (compactInductionUnit_bijective_of_eq_top ho hH)) ‹_›
   exact .of_comp (V := σ.compactInduction.toSubmodule) H.subtype
 
-/-- **The compact induction of a trivial irreducible representation is irreducible only for
-`H = G`.** For `H ≠ G`, a trivial representation of `G` is a proper quotient of it. -/
+/-- **The compact induction of a trivial irreducible representation from an open subgroup `H` is
+irreducible only for `H = G`.** For `H ≠ G`, a trivial representation of `G` is a proper quotient of
+it. -/
 theorem IsIrreducible.compactInduction_iff_eq_top_of_isTrivial [σ.IsIrreducible] [σ.IsTrivial]
     (hH : IsOpen (H : Set G)) :
     IsIrreducible (V := σ.compactInduction.toSubmodule) σ.compactInduction.toRepresentation ↔

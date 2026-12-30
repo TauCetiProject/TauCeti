@@ -137,6 +137,7 @@ theorem finite_asModule_comp_subtype_of_isCompact [ContinuousConstSMul G G] [IsS
   obtain ⟨p, hp, c, hc, h⟩ := Set.mem_mul.1 (hPC ▸ Set.mem_univ g)
   exact ⟨⟨p, hp⟩, c, hc, h⟩
 
+variable (ρ) in
 /-- **Orbits are finite modulo a cocompact subgroup.** Let `P` be a subgroup of `G` with `G ⧸ P`
 compact. The orbit of a vector of a smooth representation of `G` is contained in the union of the
 `P`-orbits of finitely many vectors. -/
@@ -160,7 +161,7 @@ theorem finite_asModule_comp_subtype_of_compactSpace_quotient [SeparatelyContinu
     [IsSmooth ρ] (P : Subgroup G) [CompactSpace (G ⧸ P)] [Module.Finite A[G] ρ.asModule] :
     Module.Finite A[P] (asModule (ρ.comp P.subtype)) :=
   ρ.finite_asModule_comp_of_forall_exists_finite P.subtype
-    (exists_finite_forall_exists_apply_eq P)
+    (ρ.exists_finite_forall_exists_apply_eq P)
 
 /-- **Compact induction of a finitely generated module is finitely generated.** For an open
 subgroup `H` and a smooth representation `τ` of `H` on a finitely generated `A`-module, the compact
