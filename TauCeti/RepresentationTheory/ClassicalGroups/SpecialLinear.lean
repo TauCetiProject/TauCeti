@@ -14,6 +14,8 @@ public import TauCeti.RepresentationTheory.WeightSpace
 -- `Representation.isInternal_charEigenspace_pow`, the decomposition by the powers of a faithful
 -- character, applied to the group of determinant-one scalar matrices.
 import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
+-- `Subgroup.eq_rootsOfUnity_natCard`, used to find a root of unity of order the size of that group.
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Restriction from `GL` to `SL`, and extension back
@@ -501,12 +503,10 @@ theorem iSup_toSubmodule_centralWeightSubrepresentation
   have : NeZero (Fintype.card ι) := ⟨(Fintype.card_pos_iff.mpr ⟨i⟩).ne'⟩
   let H := rootsOfUnity (Fintype.card ι) K
   have hcard : IsUnit (Nat.card H : K) := by
-    obtain ⟨u, hu⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := H)
     have : NeZero (Nat.card H) := ⟨Nat.card_pos.ne'⟩
-    have hu' : IsPrimitiveRoot ((u : Kˣ) : K) (Nat.card H) :=
-      IsPrimitiveRoot.coe_units_iff.mpr (IsPrimitiveRoot.coe_submonoidClass_iff.mpr
-        (hu ▸ IsPrimitiveRoot.orderOf u))
-    exact isUnit_iff_ne_zero.mpr hu'.neZero'.ne
+    obtain ⟨u, hu⟩ := (card_rootsOfUnity_eq_iff_exists_isPrimitiveRoot (R := K)
+      (n := Nat.card H)).mp (by rw [← H.eq_rootsOfUnity_natCard])
+    exact isUnit_iff_ne_zero.mpr hu.neZero'.ne
   have hint := isInternal_charEigenspace_pow (ρ.comp (scalarRootsOfUnity ι K)) (χ := H.subtype)
     H.subtype_injective hcard
   rw [← top_le_iff, ← hint.submodule_iSup_eq_top]
@@ -527,12 +527,10 @@ theorem IsIrreducible.exists_forall_apply_eq_zpow_smul
         ∀ v, ρ s v = ((z ^ a : Kˣ) : K) • v := by
   have := hρ.nontrivial
   -- Some part of central weight `a` is nonzero, hence everything.
-  obtain ⟨a, ha⟩ : ∃ a, ρ.centralWeightSubrepresentation a ≠ ⊥ := by
-    by_contra! h
-    have htop := ρ.iSup_toSubmodule_centralWeightSubrepresentation
-    simp only [h, Subrepresentation.toSubmodule_bot, iSup_bot] at htop
-    exact bot_ne_top htop
-  have htop := (eq_bot_or_eq_top (ρ.centralWeightSubrepresentation a)).resolve_left ha
+  obtain ⟨a, ha⟩ := bot_lt_iSup.mp
+    (ρ.iSup_toSubmodule_centralWeightSubrepresentation.symm ▸ bot_lt_top)
+  have htop := (eq_bot_or_eq_top (ρ.centralWeightSubrepresentation a)).resolve_left
+    fun h => ha.ne' (h ▸ Subrepresentation.toSubmodule_bot)
   exact ⟨a, fun s z hs v => mem_centralWeightSubrepresentation.mp
     (htop ▸ Subrepresentation.mem_top) s z hs⟩
 

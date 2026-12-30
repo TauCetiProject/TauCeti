@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Pi
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
 
 /-!
@@ -46,13 +47,14 @@ functions obtained by evaluating a polynomial in the matrix entries. -/
 noncomputable def polynomialFunctions :
     Subalgebra k (_root_.Matrix.SpecialLinearGroup (Fin n) k → k) :=
   (GeneralLinearGroup.polynomialFunctions k n).map
-    (AlgHom.pi fun s => Pi.evalAlgHom k _ (_root_.Matrix.SpecialLinearGroup.toGL s))
+    (TauCeti.AlgHom.funLeft k (fun _ : GL (Fin n) k => k) _root_.Matrix.SpecialLinearGroup.toGL)
 
 /-- **The polynomial functions on `SL n k` are the image of those on `GL n k`** under restriction
 along `SL n k → GL n k`. -/
 theorem polynomialFunctions_def :
     polynomialFunctions k n = (GeneralLinearGroup.polynomialFunctions k n).map
-      (AlgHom.pi fun s => Pi.evalAlgHom k _ (_root_.Matrix.SpecialLinearGroup.toGL s)) :=
+      (TauCeti.AlgHom.funLeft k (fun _ : GL (Fin n) k => k)
+        _root_.Matrix.SpecialLinearGroup.toGL) :=
   (rfl)
 
 /-- **Membership in the polynomial functions on `SL n k`**: `f` is polynomial exactly when some
@@ -65,16 +67,16 @@ theorem mem_polynomialFunctions {f : _root_.Matrix.SpecialLinearGroup (Fin n) k 
   constructor
   · rintro ⟨F, hF, rfl⟩
     obtain ⟨P, hP⟩ := GeneralLinearGroup.mem_polynomialFunctions.mp hF
-    exact ⟨P, fun s => hP (_root_.Matrix.SpecialLinearGroup.toGL s)⟩
+    exact ⟨P, fun s => (AlgHom.funLeft_apply _ F s).trans (hP _)⟩
   · rintro ⟨P, hP⟩
     exact ⟨_, GeneralLinearGroup.mem_polynomialFunctions.mpr ⟨P, fun _ => rfl⟩,
-      funext fun s => (hP s).symm⟩
+      funext fun s => (AlgHom.funLeft_apply _ _ s).trans (hP s).symm⟩
 
 /-- A polynomial function on `GL n k` restricts to a polynomial function on `SL n k`. -/
 theorem comp_toGL_mem_polynomialFunctions {f : GL (Fin n) k → k}
     (hf : f ∈ GeneralLinearGroup.polynomialFunctions k n) :
     (fun s => f (_root_.Matrix.SpecialLinearGroup.toGL s)) ∈ polynomialFunctions k n :=
-  Subalgebra.mem_map.mpr ⟨f, hf, rfl⟩
+  Subalgebra.mem_map.mpr ⟨f, hf, funext (AlgHom.funLeft_apply _ f)⟩
 
 /-- The matrix entries themselves are polynomial functions. -/
 @[simp]

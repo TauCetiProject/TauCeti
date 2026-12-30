@@ -189,12 +189,14 @@ variable {k W : Type*} [Field k] [Infinite kˣ] [AddCommGroup W] [Module k W] {n
 
 /-- **An irreducible representation spanned by its weight spaces is homogeneous** of exactly one
 degree, over an infinite field. -/
-theorem existsUnique_homogeneousComponent_eq_top_of_iSup_eq_top [ρ.IsIrreducible]
+theorem existsUnique_homogeneousComponent_eq_top_of_iSup_eq_top [hρ : ρ.IsIrreducible]
     (h : ⨆ l, weightSpace ρ l = ⊤) : ∃! d : ℤ, ρ.homogeneousComponent d = ⊤ := by
   have : Infinite k := Infinite.of_injective _ (Units.val_injective (α := k))
+  have := hρ.nontrivial
+  obtain ⟨l, hl⟩ := bot_lt_iSup.mp (show ⊥ < ⨆ l, weightSpace ρ l from h.symm ▸ bot_lt_top)
   -- The component of degree `d` is everything exactly when the scalar matrices act by `z ↦ z ^ d`.
   refine (existsUnique_congr fun d => ?_).mpr
-    (existsUnique_forall_apply_scalar_eq_zpow_smul_of_iSup_eq_top h)
+    (existsUnique_forall_apply_scalar_eq_zpow_smul_of_weightSpace_ne_bot hl.ne')
   simp only [Submodule.eq_top_iff', mem_homogeneousComponent_iff h]
   exact forall_comm
 
@@ -209,8 +211,7 @@ namespace TauCeti
 @[simp]
 theorem homogeneousComponent_tensorPowerRep (k : Type*) [CommRing k] (n d : ℕ) :
     (tensorPowerRep k n d).homogeneousComponent d = ⊤ := by
-  rw [← top_le_iff, ← (tensorPowerBasis k n d).span_eq, Submodule.span_le, Set.range_subset_iff]
-  intro f
+  refine (Submodule.eq_top_iff_forall_basis_mem (tensorPowerBasis k n d)).mpr fun f => ?_
   -- The basis tensor of `f` has as weight the multiplicity vector of `f`, of coordinate sum `d`.
   have hsum := ((exists_sym_weightOfMultiset_eq_iff _).mp ⟨Sym.ofFn f, rfl⟩).2
   exact hsum ▸ Representation.weightSpace_le_homogeneousComponent _ _
