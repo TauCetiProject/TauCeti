@@ -220,6 +220,12 @@ variable [Module.Finite ℤ M₂] (f : P.Hom Q)
 @[simp] theorem toHom_ofHom : (ofHom f hf hf').toHom (fun _ ↦ ofHom_exponent f hf hf' _) = f := by
   ext <;> simp
 
+/-- An isogeny with all exponents `1` is the one given by its underlying morphism. -/
+@[simp] theorem ofHom_toHom (f : RootPairingIsogeny P Q) (h : ∀ i, f.exponent i = 1) :
+    ofHom (f.toHom h) (by simpa using f.weightMap_injective)
+      (by simpa using f.coweightMap_injective) = f := by
+  ext <;> simp [h]
+
 end OfHom
 
 /-- The exponents of an isogeny intertwine the Cartan matrices of its source and target. -/

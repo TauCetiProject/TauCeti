@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.CorootKer
 public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Pi
 public import TauCeti.LinearAlgebra.RootSystem.ProdTorus
+public import TauCeti.LinearAlgebra.RootSystem.Sublattice
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
@@ -53,6 +54,8 @@ roots, and its semisimple part is written in terms of the pinned data of the Dyn
 * `RootPairing.Base.simplyConnectedProdTorus`: the simply connected cover times a torus.
 * `RootPairing.Base.simplyConnectedProdTorusHom`: the morphism from the root datum to it.
 * `RootPairing.Base.simplyConnectedProdTorusIsogeny`: this morphism as an isogeny.
+* `RootPairing.Base.simplyConnectedProdTorusEquivComapWeight`: the root datum as the one that the
+  simply connected cover times a torus induces on a sublattice of its weights.
 
 ## Main results
 
@@ -63,6 +66,8 @@ roots, and its semisimple part is written in terms of the pinned data of the Dyn
 * `RootPairing.Base.simplyConnectedProdTorusHom_weightMap_injective` and
   `RootPairing.Base.simplyConnectedProdTorusHom_coweightMap_injective`: the morphism to the cover
   times a torus is injective on weights and on coweights.
+* `RootPairing.Base.finiteIndex_range_simplyConnectedProdTorusHom_weightMap`: its image on weights
+  has finite index.
 
 ## References
 
@@ -78,44 +83,9 @@ namespace RootPairing.Base
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
   [Finite ι] [P.IsReduced] [Module.Finite ℤ Y] (b : P.Base)
+  [Fintype P.Component] [DecidableEq P.Component]
 
 /-! ### The simply connected cover -/
-
-/-- The roots of a based root datum are the roots of the pinned simply connected root data of its
-irreducible components, by `RootPairing.Base.componentIndexEquiv`. -/
-noncomputable def sigmaComponentIndexEquiv :
-    ι ≃ Σ C : P.Component, Fin (b.componentDynkinType C).numRoots :=
-  P.nonorthogonalGraph.verticesEquivSigmaConnectedComponent.trans <|
-    Equiv.sigmaCongrRight fun C ↦ b.componentIndexEquiv C
-
-/-- The bijection sends a root of a component `C` to its index in the root datum of `C`. -/
-@[simp]
-theorem sigmaComponentIndexEquiv_coe (C : P.Component) (i : C.supp) :
-    b.sigmaComponentIndexEquiv i = ⟨C, b.componentIndexEquiv C i⟩ := by
-  obtain ⟨i, rfl⟩ := i
-  rfl
-
-/-- The inverse of the bijection is on each factor the inverse of
-`RootPairing.Base.componentIndexEquiv`. -/
-@[simp]
-theorem sigmaComponentIndexEquiv_symm_apply (C : P.Component)
-    (k : Fin (b.componentDynkinType C).numRoots) :
-    b.sigmaComponentIndexEquiv.symm ⟨C, k⟩ = ((b.componentIndexEquiv C).symm k : ι) := by
-  simp [Equiv.symm_apply_eq]
-
-theorem sigmaComponentIndexEquiv_apply (i : ι) :
-    b.sigmaComponentIndexEquiv i =
-      ⟨P.componentOf i, b.componentIndexEquiv (P.componentOf i)
-        ⟨i, SimpleGraph.ConnectedComponent.connectedComponentMk_mem⟩⟩ :=
-  b.sigmaComponentIndexEquiv_coe _ ⟨i, _⟩
-
-/-- The bijection sends a root to a root of the factor of its component. -/
-@[simp]
-theorem sigmaComponentIndexEquiv_fst (i : ι) :
-    (b.sigmaComponentIndexEquiv i).1 = P.componentOf i :=
-  (rfl)
-
-variable [Fintype P.Component] [DecidableEq P.Component]
 
 /-- **The simply connected cover of a based root datum**: the orthogonal sum, over the irreducible
 components, of the pinned simply connected root data of their Dynkin types. -/
@@ -401,9 +371,9 @@ root. -/
 noncomputable def simplyConnectedProdTorusHom : P.Hom b.simplyConnectedProdTorus :=
   b.simplyConnectedCoverHom.prodTorus (.id : Dual ℤ P.flip.corootKer →ₗ[ℤ] _)
     (P.flip.corootKer.dualRestrict ∘ₗ P.toLinearMap)
-    P.flip.corootKer.subtype (fun _ _ ↦ rfl) fun i ↦ by
+    P.flip.corootKer.subtype (fun _ _ ↦ by simp) fun i ↦ by
       ext z
-      exact mem_corootKer.mp z.property i
+      simpa using mem_corootKer.mp z.property i
 
 @[simp]
 theorem simplyConnectedProdTorusHom_weightMap : b.simplyConnectedProdTorusHom.weightMap =
@@ -468,5 +438,47 @@ theorem simplyConnectedProdTorusIsogeny_indexEquiv :
 theorem simplyConnectedProdTorusIsogeny_exponent (i : ι) :
     b.simplyConnectedProdTorusIsogeny.exponent i = 1 := by
   simp [simplyConnectedProdTorusIsogeny]
+
+/-- The weights of a based root datum form a sublattice of finite index in those of its simply
+connected cover times a torus. -/
+theorem finiteIndex_range_simplyConnectedProdTorusHom_weightMap :
+    (LinearMap.range b.simplyConnectedProdTorusHom.weightMap).toAddSubgroup.FiniteIndex :=
+  b.simplyConnectedProdTorusIsogeny_weightMap ▸
+    b.simplyConnectedProdTorusIsogeny.weightMap_finiteIndex
+
+section ComapWeight
+
+variable [IsReflexive ℤ X] [HasUniqueDiv X]
+
+/-- **A based root datum is the root datum that its simply connected cover times a torus induces on
+a sublattice of its weights.** The sublattice has finite index, by
+`RootPairing.Base.finiteIndex_range_simplyConnectedProdTorusHom_weightMap`.
+
+The two instances on `X` are needed to state this and hold for every `P`, by
+`Module.IsReflexive.of_isPerfPair P.toLinearMap` and `HasUniqueDiv.of_isTorsionFree ℤ X`. -/
+noncomputable def simplyConnectedProdTorusEquivComapWeight :
+    P.Equiv (b.simplyConnectedProdTorus.comapWeight b.simplyConnectedProdTorusHom.weightMap
+      b.simplyConnectedProdTorusHom_weightMap_injective
+      (P.root ∘ b.simplyConnectedProdTorusHom.indexEquiv.symm)
+      (by simp [Hom.root_weightMap_apply, -simplyConnectedProdTorusHom_weightMap])) :=
+  b.simplyConnectedProdTorusHom.equivComapWeight b.simplyConnectedProdTorusHom_weightMap_injective
+
+@[simp]
+theorem simplyConnectedProdTorusEquivComapWeight_weightMap :
+    b.simplyConnectedProdTorusEquivComapWeight.weightMap = .id :=
+  Hom.equivComapWeight_weightMap ..
+
+@[simp]
+theorem simplyConnectedProdTorusEquivComapWeight_coweightMap :
+    b.simplyConnectedProdTorusEquivComapWeight.coweightMap =
+      P.flip.toPerfPair.symm.toLinearMap :=
+  Hom.equivComapWeight_coweightMap ..
+
+@[simp]
+theorem simplyConnectedProdTorusEquivComapWeight_indexEquiv :
+    b.simplyConnectedProdTorusEquivComapWeight.indexEquiv = b.sigmaComponentIndexEquiv :=
+  (Hom.equivComapWeight_indexEquiv ..).trans b.simplyConnectedProdTorusHom_indexEquiv
+
+end ComapWeight
 
 end RootPairing.Base

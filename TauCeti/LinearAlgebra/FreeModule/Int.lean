@@ -114,8 +114,10 @@ theorem finiteIndex_range_of_injective [Module.Finite ℤ N] {f : M →ₗ[ℤ] 
   have hq := (range f).finrank_quotient_add_finrank
   rw [(finrank_range_of_inj hf).trans hrank] at hq
   have hq0 : Module.finrank ℤ (N ⧸ range f) = 0 := by lia
-  have : Finite (N ⧸ (range f).toAddSubgroup) :=
-    Module.finite_of_fg_torsion (N ⧸ range f) (Module.finrank_eq_zero_iff_isTorsion.mp hq0)
+  have : Finite (N ⧸ range f) :=
+    Module.finite_of_fg_torsion _ (Module.finrank_eq_zero_iff_isTorsion.mp hq0)
+  -- The quotient module is by definition the quotient by the underlying additive subgroup.
+  have : Finite (N ⧸ (range f).toAddSubgroup) := ‹Finite (N ⧸ range f)›
   exact AddSubgroup.finiteIndex_of_finite_quotient
 
 /-- An injective `ℤ`-linear map into a finitely generated abelian group of the same rank
