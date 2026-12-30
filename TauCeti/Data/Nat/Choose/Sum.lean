@@ -524,13 +524,11 @@ theorem sum_Icc_choose_nsmul_add_reflect {M : Type*} [AddCommMonoid M] (n : ℕ)
       ∑ k ∈ Icc 1 n, (n + 1).choose k • f k := by
   have hflip : ∑ k ∈ Icc 1 n, n.choose k • f (n + 1 - k) =
       ∑ k ∈ Icc 1 n, n.choose (k - 1) • f k := by
-    refine sum_nbij' (n + 1 - ·) (n + 1 - ·) ?_ ?_ ?_ ?_ ?_ <;> intro k hk <;>
-      rw [mem_Icc] at hk
-    · exact mem_Icc.2 (by omega)
-    · exact mem_Icc.2 (by omega)
-    · omega
-    · omega
-    · rw [show n + 1 - k - 1 = n - k by omega, Nat.choose_symm hk.2]
+    have h := sum_Ico_reflect (fun k ↦ n.choose (k - 1) • f k) 1 (n + 1).le_succ
+    rw [Nat.add_sub_cancel_left, Nat.add_sub_cancel, Ico_add_one_right_eq_Icc] at h
+    rw [← h]
+    refine sum_congr rfl fun k hk ↦ ?_
+    rw [Nat.sub_right_comm, Nat.add_sub_cancel, Nat.choose_symm (mem_Icc.1 hk).2]
   simp only [smul_add, sum_add_distrib, hflip]
   rw [← sum_add_distrib]
   refine sum_congr rfl fun k hk ↦ ?_

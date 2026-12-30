@@ -102,7 +102,7 @@ theorem hypercubeNeighborLaw_singleton_zero (n : ℕ) :
 theorem hypercubeNeighborLaw_singleton_single {n : ℕ} (j : Fin n) :
     hypercubeNeighborLaw n {Pi.single j 1} = (n + 1 : ℝ≥0∞)⁻¹ := by
   have h (i : Fin n) : (Pi.single i 1 : Fin n → ZMod 2) = Pi.single j 1 ↔ i = j :=
-    ⟨fun h ↦ by simpa [Pi.single_apply] using congrFun h i, fun h ↦ h ▸ rfl⟩
+    Pi.single_left_inj one_ne_zero
   simp [hypercubeNeighborLaw_def, Pi.single_apply, h]
 
 /-- The increments of positive probability of the nearest-neighbour walk are `0` and the `n` unit
