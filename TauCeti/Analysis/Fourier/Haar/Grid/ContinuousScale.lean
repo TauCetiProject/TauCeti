@@ -11,22 +11,20 @@ import TauCeti.Analysis.Convolution.ShortScale
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.ImproperGeometric
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Analysis.SpecialFunctions.NonIntegrable
-import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
 /-!
 # Continuous scale limits of Haar correlations
 
-For a single-depth Haar generator with real coefficients of modulus at most one,
-logarithmic integration of its dilated correlation convolutions converges in Bochner
-`Lᵖ` and almost everywhere, with independent positive cutoffs. The limit has norm at
+For `1 < p < ∞` and a single-depth Haar generator with real coefficients of modulus at
+most one, logarithmic integration of its dilated correlation convolutions converges in
+Bochner `Lᵖ` and almost everywhere, with independent positive cutoffs. The limit has norm at
 most `(log 2) A B` times the input norm, where `A` and `B` are the lower and upper
 real-sign martingale bounds. In particular this applies to both the even Haar
 autocorrelation and the odd kernel in Petermichl's Hilbert transform representation.
 
-The logarithmic normalization argument comes from the original proof of
-`ae_exists_tendsto_integral_hilbertKernel`. Joint dilation-grid convergence supplies
-the dyadic endpoints. Cancellation of the correlation controls the missing interval
+The measure `dr/r` on `(1, 2]` has mass `log 2`. Normalizing it to a probability
+measure lets us apply joint dilation-grid convergence at dyadic endpoints.
+Cancellation of the correlation controls the missing interval
 at zero, and decay of broad convolutions controls the one at infinity.
 
 ## References
@@ -49,46 +47,47 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X
   (hB : UMD.RandomBound X true p B) (hp : 1 < p) (ht : p ≠ ∞)
   (hf : MemLp f p volume)
 
+omit [CompleteSpace X] in
+private theorem exists_isProbabilityMeasure_integral_inv_smul_eq_log_two_smul :
+    ∃ ν : Measure (Ioi (0 : ℝ)), IsProbabilityMeasure ν ∧
+      ∀ F : ℝ → X, (∫ r in (1 : ℝ)..2, r⁻¹ • F r) = Real.log 2 • ∫ r, F r ∂ν := by
+  let w := fun r : ℝ ↦ (Real.log 2)⁻¹ * r⁻¹
+  let μ := (volume.restrict (Ioc (1 : ℝ) 2)).withDensity fun r ↦ ENNReal.ofReal (w r)
+  have hlog : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hpos : ∀ᵐ r ∂volume.restrict (Ioc (1 : ℝ) 2), r ∈ Ioi 0 :=
+    (ae_restrict_mem measurableSet_Ioc).mono fun _ hr ↦ zero_lt_one.trans hr.1
+  have hnn : 0 ≤ᵐ[volume.restrict (Ioc (1 : ℝ) 2)] w :=
+    hpos.mono fun _ hr ↦ mul_nonneg (inv_nonneg.mpr hlog.le) (inv_nonneg.mpr (mem_Ioi.mp hr).le)
+  have hw : ∫ r in Ioc (1 : ℝ) 2, w r = 1 := by
+    dsimp only [w]
+    rw [integral_const_mul, ← intervalIntegral.integral_of_le (by norm_num),
+      integral_inv_of_pos zero_lt_one (by norm_num), div_one, inv_mul_cancel₀ hlog.ne']
+  have : IsProbabilityMeasure μ := MeasureTheory.isProbabilityMeasure_withDensity_ofReal hnn hw
+  have hμ : ∀ᵐ r ∂μ, r ∈ Ioi 0 := (withDensity_absolutelyContinuous _ _).ae_le hpos
+  refine ⟨μ.comap Subtype.val, ?_, fun F ↦ ?_⟩
+  · apply (MeasurableEmbedding.subtypeVal measurableSet_Ioi).isProbabilityMeasure_comap
+    simpa only [Subtype.range_val] using hμ
+  · rw [integral_subtype_comap measurableSet_Ioi F, Measure.restrict_eq_self_of_ae_mem hμ,
+      intervalIntegral.integral_of_le (by norm_num)]
+    have hm : Measurable w := measurable_const.mul measurable_inv
+    rw [MeasureTheory.integral_withDensity_ofReal hm.aemeasurable hnn]
+    simp only [w, mul_smul, integral_smul, smul_inv_smul₀ hlog.ne']
+
 include hk hc hA hB hp ht hf
 
 -- Use a single exceptional set for all integer windows before taking the limit.
 omit hp in
-private theorem exists_ae_eq_integral_shiftCorrelation_dyadic (hp₁ : 1 ≤ p) :
+private theorem exists_ae_eq_integral_inv_smul_convolution_shiftCorrelation_dyadic
+    (hp₁ : 1 ≤ p) :
     ∃ ρ : Measure (Ioi (0 : ℝ) × (ℤ → Fin 2)), IsProbabilityMeasure ρ ∧
       ∀ᵐ x, ∀ m n : ℤ, m ≤ n →
         (∫ t in (2 : ℝ) ^ m..(2 : ℝ) ^ n, t⁻¹ •
           ((fun y ↦ t⁻¹ * shiftCorrelation k (t⁻¹ * y)) ⋆ f) x) =
         Real.log 2 • ∫ z, ∑ j ∈ Finset.Ico m n,
           randomHaarShiftGeneration k f z.1 j z.2 x ∂ρ := by
-  have hi : IntegrableOn (fun r : ℝ ↦ r⁻¹) (Ioc 1 2) :=
-    (intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num)).mp
-      (intervalIntegrable_inv_iff.mpr (by norm_num [uIcc]))
-  let μ := (volume.restrict (Ioc (1 : ℝ) 2)).withDensity (fun r ↦ ENNReal.ofReal r⁻¹)
-  have : IsFiniteMeasure μ := isFiniteMeasure_withDensity_ofReal hi.2
-  let ν : FiniteMeasure (Ioi (0 : ℝ)) := ⟨μ.comap Subtype.val, inferInstance⟩
-  let ρ := ν.normalize.toMeasure.prod randomDyadicGridLaw
-  have hs : Ioc (1 : ℝ) 2 ⊆ Ioi 0 := fun _ hr ↦ zero_lt_one.trans hr.1
-  have hpos : 0 ≤ᵐ[volume.restrict (Ioc (1 : ℝ) 2)] fun r ↦ r⁻¹ :=
-    (ae_restrict_mem measurableSet_Ioc).mono fun _ hr ↦ inv_nonneg.mpr (hs hr).le
-  have hmass : (ν.mass : ℝ) = Real.log 2 := by
-    rw [← ENNReal.coe_toReal, FiniteMeasure.ennreal_mass]
-    dsimp only [ν, FiniteMeasure.toMeasure_mk]
-    rw [comap_subtypeVal_apply measurableSet_Ioi, image_univ, Subtype.range_val,
-      ← measureReal_def]
-    have hr : (volume.restrict (Ioc (1 : ℝ) 2)).restrict (Ioi 0) =
-        volume.restrict (Ioc 1 2) := by
-      rw [Measure.restrict_restrict measurableSet_Ioi, inter_eq_right.mpr hs]
-    dsimp only [μ]
-    have hnn : 0 ≤ᵐ[(volume.restrict (Ioc (1 : ℝ) 2)).restrict (Ioi 0)] fun r ↦ r⁻¹ := by
-      rwa [hr]
-    rw [MeasureTheory.measureReal_withDensity_ofReal hnn measurableSet_Ioi.nullMeasurableSet
-      measurable_inv.aemeasurable, hr]
-    rw [← intervalIntegral.integral_of_le (by norm_num : (1 : ℝ) ≤ 2),
-      integral_inv_of_pos zero_lt_one (by norm_num), div_one]
-  have hν : μ.comap (Subtype.val : Ioi (0 : ℝ) → ℝ) = ν.mass • ν.normalize.toMeasure := by
-    simpa only [ν, FiniteMeasure.toMeasure_mk, FiniteMeasure.toMeasure_smul,
-      ProbabilityMeasure.toMeasure_comp_toFiniteMeasure_eq_toMeasure] using
-      congrArg FiniteMeasure.toMeasure ν.self_eq_mass_smul_normalize
+  obtain ⟨ν, hν, havg⟩ :=
+    exists_isProbabilityMeasure_integral_inv_smul_eq_log_two_smul (X := X)
+  let ρ := ν.prod randomDyadicGridLaw
   have : Fact (1 ≤ p) := ⟨hp₁⟩
   refine ⟨ρ, inferInstance, ae_all_iff.2 fun m ↦ ae_all_iff.2 fun n ↦ ?_⟩
   filter_upwards [ae_integrable_sum_randomHaarShiftGeneration_dilation (ρ := ρ)
@@ -96,15 +95,9 @@ private theorem exists_ae_eq_integral_shiftCorrelation_dyadic (hp₁ : 1 ≤ p) 
   rw [← integral_inv_smul_integral_sum_randomHaarShiftGeneration
     (measurable_of_eq_sum_haarStep hk) (norm_le_of_eq_sum_haarStep hk)
     (support_subset_Ico_of_eq_sum_haarStep hk) (hf.locallyIntegrable hp₁) hmn,
-    integral_prod _ hx, ← hmass, ← NNReal.smul_def, ← integral_smul_nnreal_measure, ← hν,
-    integral_subtype_comap measurableSet_Ioi (fun r ↦ ∫ ω, ∑ j ∈ Finset.Ico m n,
-      randomHaarShiftGeneration k f r j ω x ∂randomDyadicGridLaw)]
-  dsimp only [μ]
-  rw [restrict_withDensity measurableSet_Ioi, Measure.restrict_restrict measurableSet_Ioi,
-    inter_eq_right.mpr hs, intervalIntegral.integral_of_le (by norm_num)]
-  exact (MeasureTheory.integral_withDensity_ofReal measurable_inv.aemeasurable hpos _).symm
+    havg, integral_prod _ hx]
 
-private theorem exists_tendsto_integral_shiftCorrelation_dyadic :
+private theorem exists_tendsto_integral_inv_smul_convolution_shiftCorrelation_dyadic :
     let S := fun q : ℤ × ℤ ↦ fun x ↦ ∫ t in (2 : ℝ) ^ q.1..(2 : ℝ) ^ q.2, t⁻¹ •
       ((fun y ↦ t⁻¹ * shiftCorrelation k (t⁻¹ * y)) ⋆ f) x
     ∃ g : ℝ → X, MemLp g p volume ∧
@@ -113,7 +106,8 @@ private theorem exists_tendsto_integral_shiftCorrelation_dyadic :
       ∀ᵐ x, Tendsto (fun q ↦ S q x) (atBot ×ˢ atTop) (𝓝 (g x)) := by
   intro S
   obtain ⟨ρ, hρ, heq⟩ :=
-    exists_ae_eq_integral_shiftCorrelation_dyadic hk hc hA hB ht hf hp.le
+    exists_ae_eq_integral_inv_smul_convolution_shiftCorrelation_dyadic
+      hk hc hA hB ht hf hp.le
   obtain ⟨g, -, -, -, hg⟩ :=
     exists_tendsto_eLpNorm_ae_tendsto_sum_randomHaarShiftGeneration_dilation
       (ρ := ρ) hk hc hA hB hp ht hf
@@ -136,11 +130,13 @@ private theorem exists_tendsto_integral_shiftCorrelation_dyadic :
   · filter_upwards [heq, ha] with x hx hax
     exact (hax.const_smul (Real.log 2)).congr' (hord.mono fun q hq ↦ (hx _ _ hq).symm)
 
-/-- **Continuous scale averages of Haar correlations.** For a bounded real Haar block
-generator, the logarithmic average of its dilated correlation convolutions converges
-in `Lᵖ` and almost everywhere as the lower cutoff tends to zero and the upper cutoff
-tends to infinity independently. The operator bound is `(log 2) A B`. -/
-theorem exists_tendsto_eLpNorm_ae_tendsto_integral_shiftCorrelation :
+/-- **Continuous scale averages of Haar correlations.** Let the generator be a single-depth
+real Haar combination with coefficients of modulus at most one. For an `Lᵖ` input with
+`1 < p < ∞`, the logarithmic average of its dilated correlation convolutions converges in
+`Lᵖ` and almost everywhere as the lower cutoff tends to zero and the upper cutoff tends to
+infinity independently. The limit has norm at most `(log 2) A B` times the input norm,
+where `A` and `B` are lower and upper real-sign randomized martingale bounds. -/
+theorem exists_tendsto_eLpNorm_ae_tendsto_integral_inv_smul_convolution_shiftCorrelation :
     let S := fun u : ℝ × ℝ ↦ fun x ↦ ∫ t in u.1..u.2, t⁻¹ •
       ((fun y ↦ t⁻¹ * shiftCorrelation k (t⁻¹ * y)) ⋆ f) x
     ∃ g : ℝ → X, MemLp g p volume ∧
@@ -149,7 +145,7 @@ theorem exists_tendsto_eLpNorm_ae_tendsto_integral_shiftCorrelation :
       ∀ᵐ x, Tendsto (fun u ↦ S u x) (𝓝[>] 0 ×ˢ atTop) (𝓝 (g x)) := by
   intro S
   obtain ⟨g, hg, hb, hLp, hae⟩ :=
-    exists_tendsto_integral_shiftCorrelation_dyadic hk hc hA hB hp ht hf
+    exists_tendsto_integral_inv_smul_convolution_shiftCorrelation_dyadic hk hc hA hB hp ht hf
   have hm := measurable_of_eq_sum_haarStep hk
   have hs := support_subset_Ico_of_eq_sum_haarStep hk
   have hM := norm_le_of_eq_sum_haarStep hk

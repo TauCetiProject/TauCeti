@@ -53,8 +53,9 @@ theorem ae_exists_tendsto_integral_hilbertKernel :
     ∀ᵐ x, ∃ y : X, Tendsto (fun u : ℝ × ℝ ↦
       ∫ t in {t : ℝ | u.1 ≤ |t| ∧ |t| ≤ u.2}, (Real.pi * t)⁻¹ • f (x - t))
       (𝓝[>] 0 ×ˢ atTop) (𝓝 y) := by
-  obtain ⟨g, -, -, -, hg⟩ := exists_tendsto_eLpNorm_ae_tendsto_integral_shiftCorrelation
-    petermichlGenerator_eq_sum (fun i _ ↦ by simp) hA hB hp hp_top hf
+  obtain ⟨g, -, -, -, hg⟩ :=
+    exists_tendsto_eLpNorm_ae_tendsto_integral_inv_smul_convolution_shiftCorrelation
+      petermichlGenerator_eq_sum (fun i _ ↦ by simp) hA hB hp hp_top hf
   filter_upwards [hg, ae_tendsto_convolution_integral_dilate_petermichlCorrelation_add
     hp.le hp_top hf] with x hx herr
   refine ⟨(Real.pi / 8)⁻¹ • (0 - g x), ?_⟩

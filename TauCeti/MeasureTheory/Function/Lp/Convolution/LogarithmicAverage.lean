@@ -28,8 +28,9 @@ Short logarithmic averages also vanish uniformly over bounded radius ratios: at 
 any integrable kernel of integral zero and `1 ≤ p < ∞`, and at infinity for any integrable
 kernel and `1 < p < ∞` on a nonzero finite-dimensional space. The limit at zero also holds
 on the zero space. These limits control the incomplete end intervals left when a scale
-average is split into complete dyadic cells. Thus geometric cutoffs suffice to test
-strong convergence for kernels of integral zero.
+average is split into complete dyadic cells. For `1 < p < ∞` on a nonzero finite-dimensional
+space, geometric cutoffs therefore suffice to test convergence in `Lᵖ` norm for integrable
+kernels of integral zero.
 
 ## References
 
@@ -164,9 +165,10 @@ theorem tendstoUniformlyOn_integral_inv_smul_addConvolutionL_atTop [Nontrivial E
     (hk.tendsto_addConvolutionL_inv_pow_finrank_smul_comp_inv_smul_atTop hp hp_top f) C
 
 omit [Fact (1 ≤ p)] in
-/-- For an integrable kernel of integral zero, strong convergence of the logarithmic
-convolution averages can be tested on geometric cutoffs of any fixed ratio greater than
-one. The two endpoints vary independently, and both tests use the same limit. -/
+/-- For `1 < p < ∞` on a nonzero finite-dimensional space, let the kernel be integrable
+with integral zero. Convergence of the logarithmic convolution averages in `Lᵖ` norm can
+be tested on geometric cutoffs of any fixed ratio greater than one. The two endpoints
+vary independently, and both tests use the same limit. -/
 theorem tendsto_eLpNorm_integral_inv_smul_convolution_iff_geometric_cutoffs
     [Nontrivial E] [IsScalarTower ℝ 𝕜 V] {k : E → 𝕜} (hk : Integrable k μ)
     (hk0 : ∫ y, k y ∂μ = 0) (hp : 1 < p) (ht : p ≠ ∞)
