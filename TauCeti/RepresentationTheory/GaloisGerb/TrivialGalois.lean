@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupExtension.Basic
 public import TauCeti.LinearAlgebra.End.DiagonalAction
 public import TauCeti.RepresentationTheory.GaloisGerb.Category
+public import TauCeti.RepresentationTheory.GaloisGerb.Grading
 
 /-!
 # Gerb representations with trivial Galois group
@@ -88,22 +89,6 @@ theorem ofGrading_smul [Module.Finite K M] (a : E) (m : (ofGrading S G rho).toEq
     a • m = gradingSMul S G a m := (rfl)
 
 variable {S rho}
-
-omit [Subsingleton (K ≃ₐ[F] K)] in
-/-- A graded linear map commutes with the band, even for different extensions and
-without any restriction on the Galois group. -/
-theorem map_inl_smul_of_mapsTo {E' : Type*} [Group E']
-    {T : GroupExtension (Multiplicative X →* Kˣ) E' (K ≃ₐ[F] K)}
-    {rho' : Representation ℤ (K ≃ₐ[F] K) X} (V : GerbRep S rho) (W : GerbRep T rho')
-    (g : V.toEquivariant →ₗ[K] W.toEquivariant)
-    (hg : ∀ x, Set.MapsTo g (V.grading.piece x) (W.grading.piece x))
-    (d : Multiplicative X →* Kˣ) (m : V.toEquivariant) :
-    g (S.inl d • m) = T.inl d • g m := by
-  induction m using DirectSum.Decomposition.inductionOn V.grading.piece with
-  | zero => rw [smul_zero, map_zero, smul_zero]
-  | add u v hu hv => simp only [smul_add, map_add, hu, hv]
-  | @homogeneous x u =>
-    rw [V.inl_smul x d u u.prop, map_smul, W.inl_smul x d _ (hg x u.prop)]
 
 variable (V W : GerbRep.{f, k, x, e, v} S rho)
 

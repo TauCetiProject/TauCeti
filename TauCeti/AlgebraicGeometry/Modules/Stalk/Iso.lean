@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
+import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 
 /-!
 # Isomorphisms of sheaves of modules on stalks
 
 A morphism of `𝒪_X`-modules on a scheme is an isomorphism exactly when all its linear stalk maps
-`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ` are bijective.
+`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ` are bijective. Isomorphic modules have stalks of the
+same length over the local rings of the scheme.
 -/
 
 public section
@@ -29,5 +32,11 @@ theorem Hom.isIso_iff_forall_bijective_stalkₗ {X : Scheme.{u}} {M N : X.Module
   simp only [Hom.coe_stalkₗ]
   -- `φ.mapPresheaf` is by definition the morphism of presheaves of abelian groups under `φ.val`.
   exact SheafOfModules.isIso_iff_forall_bijective_stalkMap φ
+
+/-- Isomorphic `𝒪_X`-modules have stalks of the same length over the local ring at every point. -/
+theorem length_stalk_congr {X : Scheme.{u}} {M N : X.Modules} (e : M ≅ N) (x : X) :
+    Module.length (X.presheaf.stalk x) (M.presheaf.stalk x) =
+      Module.length (X.presheaf.stalk x) (N.presheaf.stalk x) :=
+  (PresheafOfModules.stalkLinearEquivCommRing x ((toPresheafOfModules X).mapIso e)).length_eq
 
 end AlgebraicGeometry.Scheme.Modules

@@ -16,7 +16,8 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 On a nonempty compact manifold of positive dimension, scale each metric by
 `(V₀ / V(t)) ^ (2 / n)` to fix its volume. The mean scalar curvature determines
-the logarithmic derivative of this factor along a Ricci flow. The normalized
+the logarithmic derivative of this factor along a Ricci flow. The derivative of the inverse
+scale is minus twice the normalized mean scalar curvature divided by dimension. The normalized
 clock `volumeNormalizedTime` integrates the scale from a reference time in the
 original open time interval. With this choice, `volumeNormalizedTimeInv` is a smooth
 two-sided inverse on the image. Composing the rescaled metrics with this inverse gives
@@ -71,6 +72,18 @@ theorem IsRicciFlowOn.hasDerivAt_volumeNormalizationScale {g : ℝ → Metric} {
   have h := ((hmean.const_sub (Real.log (Vol g₀))).const_mul (2 / dim)).exp
   convert h using 1 <;> simp only [volumeNormalizationScale_def]
   ring
+
+/-- In original time the inverse scale differentiates to minus twice the normalized
+mean scalar curvature divided by dimension. -/
+theorem IsRicciFlowOn.hasDerivAt_inv_volumeNormalizationScale
+    {g : ℝ → Metric} {s : Set ℝ}
+    (hg : IsRicciFlowOn g s) (g₀ : Metric) {t : ℝ} (ht : t ∈ interior s) :
+    HasDerivAt (fun q ↦ (g₀.volumeNormalizationScale (g q))⁻¹)
+      (-(2 / dim) * (g₀.volumeNormalizedMetric (g t)).averageScalarCurvature) t := by
+  have hpos := g₀.volumeNormalizationScale_pos (g t)
+  rw [averageScalarCurvature_volumeNormalizedMetric]
+  convert (hg.hasDerivAt_volumeNormalizationScale g₀ ht).inv hpos.ne' using 1
+  field_simp
 
 /-- A smooth volume-normalized Ricci flow satisfies the Ricci equation with the mean scalar
 curvature correction. -/

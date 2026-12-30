@@ -96,7 +96,9 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.mul_ascPochhammer_eval_half_add_one` simplifies the very-well-poised factor
   `a (a/2 + 1)ₖ (a/2 + k)ₙ₋ₖ` to `(a/2)ₙ (a + 2k)` for `k ≤ n`.
 * `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`, with its form
-  `TauCeti.ascPochhammer_eval_eq_mul_of_le`: `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ` for `k ≤ n`,
+  `TauCeti.ascPochhammer_eval_eq_mul_of_le`: `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ` for `k ≤ n`, and
+  `TauCeti.ascPochhammer_eval_add_eq_mul_of_le`: `(x + j)ₙ₋ⱼ = (x + j)ₖ₋ⱼ (x + k)ₙ₋ₖ` for
+  `j ≤ k ≤ n`,
   `TauCeti.ascPochhammer_eval_ne_zero_of_le`: `(x)ₙ ≠ 0` implies `(x)ₖ ≠ 0` for `k ≤ n`,
   `TauCeti.ascPochhammer_eval_add_ne_zero_of_add_le`: it implies `(x + i)ₖ ≠ 0` for `i + k ≤ n`, and
   `TauCeti.ascPochhammer_succ_eval_left`: `(x)ₙ₊₁ = x (x + 1)ₙ`.
@@ -669,6 +671,15 @@ theorem ascPochhammer_eval_eq_mul_of_le [Semiring R] (x : R) {k n : ℕ} (hkn : 
     (ascPochhammer R n).eval x =
       (ascPochhammer R k).eval x * (ascPochhammer R (n - k)).eval (x + k) := by
   rw [← ascPochhammer_add_eval, Nat.add_sub_cancel' hkn]
+
+/-- `(x + j)ₙ₋ⱼ = (x + j)ₖ₋ⱼ (x + k)ₙ₋ₖ` for `j ≤ k ≤ n`: the factors `x + j, …, x + n − 1` split
+at `x + k`. -/
+theorem ascPochhammer_eval_add_eq_mul_of_le [Semiring R] (x : R) {j k n : ℕ} (hjk : j ≤ k)
+    (hkn : k ≤ n) :
+    (ascPochhammer R (n - j)).eval (x + j) =
+      (ascPochhammer R (k - j)).eval (x + j) * (ascPochhammer R (n - k)).eval (x + k) := by
+  rw [ascPochhammer_eval_eq_mul_of_le (x + j) (Nat.sub_le_sub_right hkn j),
+    Nat.sub_sub_sub_cancel_right hjk, add_assoc, ← Nat.cast_add, Nat.add_sub_cancel' hjk]
 
 /-- If `(x)ₙ ≠ 0`, then `(x)ₖ ≠ 0` for every `k ≤ n`, since `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ`. -/
 theorem ascPochhammer_eval_ne_zero_of_le [Semiring R] {x : R} {k n : ℕ} (hkn : k ≤ n)

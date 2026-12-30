@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Basic.ENNReal.Operations
 import Mathlib.Basic.ENNReal.Inv
+import Mathlib.Basic.ENNReal.Real
+import Mathlib.Tactic.Linarith
 
 /-!
 # Exponents above the dimension in `ℝ≥0∞`
 
 Estimates for elliptic equations with a datum in `L^q` in dimension `d` often assume `q > d`. This
-file records two consequences of this inequality in `ℝ≥0∞`.
+file records three consequences of this inequality in `ℝ≥0∞`.
 
 ## Main declarations
 
@@ -20,11 +22,14 @@ file records two consequences of this inequality in `ℝ≥0∞`.
   is the condition under which `L^r` acts on `W^{1,2}_0` of a set of finite measure.
 * `ENNReal.eq_zero_of_natCast_add_one_lt_of_lt_two`: if `n + 1 < q < 2`, then `n = 0`. So an
   exponent above the dimension is less than `2` only on the line.
+* `ENNReal.exists_two_lt_and_natCast_lt_and_div_two_le`: if `1 ≤ d < q`, there is a finite
+  exponent `r > max 2 d` with `r / 2 ≤ q`. Stampacchia's supremum bound for a datum in `L^{r/2}`
+  applies at such an exponent.
 -/
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace ENNReal
 
@@ -41,5 +46,22 @@ theorem eq_zero_of_natCast_add_one_lt_of_lt_two {n : ℕ} {q : ℝ≥0∞} (hnq 
   have h : ((n + 1 : ℕ) : ℝ≥0∞) < (2 : ℕ) := by exact_mod_cast hnq.trans hq
   have := Nat.cast_lt.1 h
   omega
+
+/-- For `d ≥ 1` and `q > d` there is an exponent `r > max 2 d` with `r / 2 ≤ q`: `r = 2q` if
+`q < ∞`, and `r = d + 2` if `q = ∞`. Stampacchia's bound for a datum in `L^q` applies at this
+exponent. -/
+theorem exists_two_lt_and_natCast_lt_and_div_two_le {d : ℕ} (hd : 1 ≤ d) {q : ℝ≥0∞}
+    (hdq : (d : ℝ≥0∞) < q) :
+    ∃ r : ℝ≥0, 2 < (r : ℝ) ∧ (d : ℝ) < r ∧ ((r / 2 : ℝ≥0) : ℝ≥0∞) ≤ q := by
+  have hd' : (1 : ℝ) ≤ d := by exact_mod_cast hd
+  rcases eq_or_ne q ⊤ with rfl | hq
+  · exact ⟨d + 2, by push_cast; linarith, by push_cast; linarith, le_top⟩
+  have hdq' : (d : ℝ) < q.toReal := by simpa using ENNReal.toReal_strict_mono hq hdq
+  refine ⟨2 * q.toNNReal, ?_, ?_, ?_⟩
+  · push_cast
+    linarith
+  · push_cast
+    linarith
+  · rw [mul_div_cancel_left₀ _ two_ne_zero, ENNReal.coe_toNNReal hq]
 
 end ENNReal
