@@ -285,19 +285,11 @@ theorem mem_body_prod {S : tree A} {T : tree B} {z : ℕ → A × B} :
 @[simp]
 theorem isWellFounded_prod_iff {S : tree A} {T : tree B} :
     IsWellFounded (prod S T) ↔ IsWellFounded S ∨ IsWellFounded T := by
-  constructor
-  · intro h
-    by_contra hnot
-    push Not at hnot
-    simp only [isWellFounded_iff_body_eq_empty] at h hnot
-    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.1 hnot.1
-    obtain ⟨y, hy⟩ := Set.ne_empty_iff_nonempty.1 hnot.2
-    have hxy : (fun n => (x n, y n)) ∈ body (prod S T) := mem_body_prod.2 ⟨hx, hy⟩
-    rw [h] at hxy
-    exact hxy
-  · rintro (hS | hT)
-    · exact (hS.comap Prod.fst).mono inf_le_left
-    · exact (hT.comap Prod.snd).mono inf_le_right
+  let e := Equiv.arrowProdEquivProdArrow ℕ (fun _ => A) (fun _ => B)
+  have hbody : body (prod S T) = e ⁻¹' (body S ×ˢ body T) := Set.ext fun _ => mem_body_prod
+  rw [isWellFounded_iff_body_eq_empty, isWellFounded_iff_body_eq_empty,
+    isWellFounded_iff_body_eq_empty, hbody, ← Set.preimage_empty (f := e),
+    Set.preimage_eq_preimage e.surjective, Set.prod_eq_empty_iff]
 
 end Prod
 
