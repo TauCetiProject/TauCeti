@@ -222,12 +222,13 @@ section Monomial
 variable {P : MarkedIdeal R} {M N : Ideal R}
 
 /-- Away from the zero locus of `N`, the ideal `M N` of `(M N, b)` and the factor `M` have the same
-localization, since `N` becomes the unit ideal there. No hypothesis on the ring is needed. -/
+localization, since `N` becomes the unit ideal there. This is `Ideal.map_mul_of_not_le` for the
+ideal of a marked ideal. No hypothesis on the ring is needed. -/
 theorem map_ideal_eq_map_of_not_le (hI : P.ideal = M * N) {p : PrimeSpectrum R}
     (hp : ¬ N ≤ p.asIdeal) :
     P.ideal.map (algebraMap R (Localization.AtPrime p.asIdeal)) =
-      M.map (algebraMap R (Localization.AtPrime p.asIdeal)) := by
-  rw [hI, Ideal.map_mul, IsLocalization.AtPrime.map_eq_top_of_not_le _ hp, Ideal.mul_top]
+      M.map (algebraMap R (Localization.AtPrime p.asIdeal)) :=
+  hI ▸ Ideal.map_mul_of_not_le M _ hp
 
 /-- Away from the zero locus of `N`, the marked ideals `(M N, b)` and `(M, b)` have the same
 cosupport. No hypothesis on the ring is needed. -/
