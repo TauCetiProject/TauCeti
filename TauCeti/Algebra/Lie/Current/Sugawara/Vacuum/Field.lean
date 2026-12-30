@@ -8,7 +8,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.Sugawara.Field
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Basic
-public import TauCeti.Algebra.Lie.Current.Vacuum.Mode
+public import TauCeti.Algebra.Lie.Current.Vacuum.Mode.Basic
 public import TauCeti.Algebra.Lie.Killing.Basic
 
 /-!

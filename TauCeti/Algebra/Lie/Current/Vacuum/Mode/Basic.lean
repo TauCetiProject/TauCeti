@@ -31,7 +31,9 @@ In particular, if `v` is killed by all `xⱼ` with `j ≥ 0`, then every mode of
 currents and is therefore central in `Û`. Conversely, a central element `z ∈ Û` gives the state
 `z|0⟩`, which is killed by these `xⱼ`, and `v = v₍₋₁₎|0⟩`. So the center of the affine vertex
 algebra consists of the states whose modes are all central, and it is the image of the center of
-`Û` under `z ↦ z|0⟩`. This holds for every Lie algebra, every form and every central value; it does
+`Û` under `z ↦ z|0⟩`. This holds for every Lie algebra, every invariant symmetric form and every
+central value, provided the vacuum module is additively torsion-free (`HasUniqueDiv`), which the
+vertex algebra structure requires; the statements about `vacuumMode` alone do not need this. It does
 not say how large the center is.
 
 ## Main definitions
@@ -106,34 +108,6 @@ private theorem isScalarTower_orderQuotient (N : ℕ) :
 
 attribute [local instance] isScalarTower_orderQuotient
 
-/-- The projections `Û → U / I_N` are linear over the base ring. -/
-private theorem limπ_smul (r : R) (x : CompletedEnveloping Φ hΦ hΦs a) (N : ℕ) :
-    (Q).limπ N (r • x) = r • (Q).limπ N x := by
-  rw [← algebraMap_smul UK r x, map_smul, algebraMap_smul]
-
-section Module
-
-variable {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
-  [Module (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M]
-  [IsScalarTower R (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M]
-  [Module (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M']
-  [IsScalarTower R (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M']
-  (hM : smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n) (ModuleCat.of
-    (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M))
-  (hM' : smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n) (ModuleCat.of
-    (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M'))
-
-/-- Linear maps over the level enveloping algebra intertwine the modes of the fields of vacuum
-states. -/
-theorem map_ncoeff_vacuumStateField_apply
-    (f : M →ₗ[CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a] M')
-    (v : VacuumModule Φ hΦ hΦs a) (n : ℤ) (m : M) :
-    f (((Y[hM] v)[[n]]) m) = ((Y[hM'] v)[[n]]) (f m) :=
-  LinearMap.congr_fun (comp_ncoeff_vacuumStateField hΦ hΦs _ _ _ _ (f := f.restrictScalars R)
-    (fun x k ↦ LinearMap.ext fun m ↦ by simp) v n) m
-
-end Module
-
 /-! ### The modes -/
 
 /-- **The modes of a vacuum state in the completed enveloping algebra.** The mode `v₍ₙ₎ ∈ Û` of
@@ -147,7 +121,7 @@ def vacuumMode (n : ℤ) : VacuumModule Φ hΦ hΦs a →ₗ[R] CompletedEnvelop
   map_add' v w := (Q).lim_ext fun N ↦ by
     simp only [map_add, ModuleTower.limπ_apply, Pi.add_apply, LinearMap.add_apply]
   map_smul' r v := (Q).lim_ext fun N ↦ by
-    rw [RingHom.id_apply, limπ_smul]
+    rw [RingHom.id_apply, LinearMap.map_smul_of_tower]
     simp only [map_smul, ModuleTower.limπ_apply, Pi.smul_apply, LinearMap.smul_apply]
 
 /-- The coordinates of a mode, by definition. -/

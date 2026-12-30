@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.Vacuum.ModeLift
+public import TauCeti.Algebra.Lie.Current.Vacuum.Mode.Lift
 public import TauCeti.Algebra.Lie.Current.Vacuum.VertexAlgebra
 import TauCeti.Algebra.Lie.Current.ResidueProduct
 import TauCeti.Algebra.Vertex.Borcherds.Field
@@ -31,8 +31,9 @@ iterated product of current fields, for example `Y_M(x₋₁|0⟩, z) = J^x(z)` 
 (`TauCeti.CurrentAlgebra.nthProduct_currentField_mul_sub_mul`).
 
 For `M = V` these are the vertex operators of the affine vertex algebra
-(`TauCeti.CurrentAlgebra.vacuumStateField_envelopingAction`). The base ring is arbitrary: no
-division by integers is used.
+(`TauCeti.CurrentAlgebra.vacuumStateField_envelopingAction`). This comparison assumes that `V` is
+additively torsion-free (`HasUniqueDiv`), as the vertex algebra structure on `V` does. The
+construction of the fields does not: it works over every commutative ring.
 
 ## Main definitions
 
@@ -46,7 +47,8 @@ division by integers is used.
 * `TauCeti.CurrentAlgebra.exists_isLocalOfOrder_vacuumStateField`: the fields are mutually local.
 * `TauCeti.CurrentAlgebra.lie_ncoeff_currentField_vacuumStateField`: the commutator formula with the
   modes of the currents.
-* `TauCeti.CurrentAlgebra.comp_ncoeff_vacuumStateField`: naturality in the module.
+* `TauCeti.CurrentAlgebra.comp_ncoeff_vacuumStateField`,
+  `TauCeti.CurrentAlgebra.map_ncoeff_vacuumStateField_apply`: naturality in the module.
 * `TauCeti.CurrentAlgebra.vacuumStateField_vacuumTranslation`: translation covariance.
 
 ## References
@@ -158,8 +160,8 @@ theorem eq_vacuumStateField {F : VacuumModule Φ hΦ hΦs a →ₗ[R] VertexOper
       F (((J x)[[n]]) v) = nthProduct n (currentField σ hσ x) (F v)) : F = Y :=
   eq_vacuumModeLift _ hΦ hΦs _ h₀ hF
 
-/-- If every current field is local with `B`, then so is the field of every state `v` whose field
-is local with every current field. -/
+/-- If every current field is local with `B`, then for every state `v` the field `Y_M(v)` is local
+with every current field and with `B`. -/
 private theorem exists_isLocalOfOrder_vacuumStateField_aux {B : VertexOperator R M}
     (hB : ∀ x : L, ∃ N, (currentField σ hσ x).IsLocalOfOrder B N) (v : VacuumModule Φ hΦ hΦs a) :
     (∀ x : L, ∃ N, (currentField σ hσ x).IsLocalOfOrder (Y v) N) ∧
@@ -227,6 +229,33 @@ theorem comp_ncoeff_vacuumStateField {f : M →ₗ[R] M'}
     simp only [map_add, Pi.add_apply, LinearMap.comp_add, LinearMap.add_comp, hv, hw]
   | smul r v hv =>
     simp only [map_smul, Pi.smul_apply, LinearMap.comp_smul, LinearMap.smul_comp, hv]
+
+section Module
+
+variable {hΦ hΦs}
+  [Module (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M]
+  [IsScalarTower R (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M]
+  [Module (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M']
+  [IsScalarTower R (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M']
+  (hM : smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n) (ModuleCat.of
+    (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M))
+  (hM' : smoothModules (fun n : ℕ ↦ orderLeftIdeal Φ hΦ hΦs a n) (ModuleCat.of
+    (CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a) M'))
+
+local notation "Y[" hM "]" => vacuumStateField hΦ hΦs
+  (isSmooth_envelopingAction_of_smoothModules_natCast Φ hΦ hΦs a hM)
+  (envelopingAction_mul_sub_mul Φ hΦ hΦs a)
+
+/-- Linear maps over the level enveloping algebra intertwine the modes of the fields of vacuum
+states. -/
+theorem map_ncoeff_vacuumStateField_apply
+    (f : M →ₗ[CentralQuotient R (centralElement (twoCocycleOfBilinear R L Φ hΦ hΦs)) a] M')
+    (v : VacuumModule Φ hΦ hΦs a) (n : ℤ) (m : M) :
+    f (((Y[hM] v)[[n]]) m) = ((Y[hM'] v)[[n]]) (f m) :=
+  LinearMap.congr_fun (comp_ncoeff_vacuumStateField hΦ hΦs _ _ _ _ (f := f.restrictScalars R)
+    (fun x k ↦ LinearMap.ext fun m ↦ by simp) v n) m
+
+end Module
 
 /-- **Translation covariance.** The field of `T v` is the derivative of the field of `v`. -/
 theorem vacuumStateField_vacuumTranslation (v : VacuumModule Φ hΦ hΦs a) :

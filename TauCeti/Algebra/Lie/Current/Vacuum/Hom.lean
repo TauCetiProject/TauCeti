@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.Vacuum.VertexAlgebra
-public import TauCeti.Algebra.Lie.Current.Vacuum.ModeLift
+public import TauCeti.Algebra.Lie.Current.Vacuum.Mode.Lift
 public import TauCeti.Algebra.Vertex.Borcherds.Basic
 public import TauCeti.Algebra.Vertex.SkewSymmetry
 

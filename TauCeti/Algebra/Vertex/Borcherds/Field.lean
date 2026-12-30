@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Vertex.NthProduct
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Data.Finset.JointCutoff
 import TauCeti.Data.Int.PascalRecurrence
 import TauCeti.RingTheory.Binomial.Convolution
 import TauCeti.RingTheory.Binomial.PascalSum
@@ -281,21 +282,21 @@ private theorem exists_forall_ncoeff_add_sub_apply_ncoeff_eq_zero (A B : VertexO
     (v : V) (r : ℤ) :
     ∃ K : ℕ, ∀ i j : ℕ, K ≤ j → (A[[r - i + j]]) ((B[[(i : ℤ)]]) v) = 0 := by
   obtain ⟨I, hI⟩ := B.exists_forall_ncoeff_apply_eq_zero v
-  choose J hJ using fun i : ℕ ↦ A.exists_forall_ncoeff_add_apply_eq_zero ((B[[(i : ℤ)]]) v) (r - i)
-  refine ⟨(range I).sup J, fun i j hj ↦ ?_⟩
-  by_cases hi : i < I
-  · exact hJ i j ((le_sup (mem_range.2 hi)).trans hj)
-  · rw [hI i (by omega), map_zero]
+  obtain ⟨K, hK⟩ := TauCeti.exists_joint_nat_cutoff_of_eventually_zero
+    (fun i j : ℕ ↦ (A[[r - i + j]]) ((B[[(i : ℤ)]]) v)) (K := I)
+    (fun i hi j ↦ by rw [hI i (by omega), map_zero])
+    fun i ↦ A.exists_forall_ncoeff_add_apply_eq_zero _ (r - i)
+  exact ⟨K, fun i j hj ↦ hK i j (.inr hj)⟩
 
 /-- The vectors `A₍ⱼ₎ B₍ᵢ₎ v` with `i, j ≥ 0` vanish once `i + j` is large. -/
 private theorem exists_forall_ncoeff_apply_ncoeff_eq_zero (A B : VertexOperator R V) (v : V) :
     ∃ K : ℕ, ∀ i j : ℕ, K ≤ i + j → (A[[(j : ℤ)]]) ((B[[(i : ℤ)]]) v) = 0 := by
   obtain ⟨I, hI⟩ := B.exists_forall_ncoeff_apply_eq_zero v
-  choose J hJ using fun i : ℕ ↦ A.exists_forall_ncoeff_apply_eq_zero ((B[[(i : ℤ)]]) v)
-  refine ⟨I + (range I).sup J, fun i j hj ↦ ?_⟩
-  by_cases hi : i < I
-  · exact hJ i j (by have := le_sup (f := J) (mem_range.2 hi); omega)
-  · rw [hI i (by omega), map_zero]
+  obtain ⟨K, hK⟩ := TauCeti.exists_joint_nat_cutoff_of_eventually_zero
+    (fun i j : ℕ ↦ (A[[(j : ℤ)]]) ((B[[(i : ℤ)]]) v)) (K := I)
+    (fun i hi j ↦ by rw [hI i (by omega), map_zero])
+    fun i ↦ (A.exists_forall_ncoeff_apply_eq_zero _).imp fun _ h j hj ↦ h j (by omega)
+  exact ⟨K + K, fun i j hij ↦ hK i j (by omega)⟩
 
 /-- The modes of `A₍ₘ₎ (B₍ₙ₎ C)` on a vector, as a double sum over any large enough square. -/
 private theorem exists_ncoeff_nthProduct_nthProduct_apply_eq_sum (A B C : VertexOperator R V)
