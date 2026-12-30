@@ -8,10 +8,12 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Trivial
+public import TauCeti.AlgebraicGeometry.RationalPoint.Count
 public import TauCeti.AlgebraicGeometry.RationalPoint.Galois
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
+import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+import TauCeti.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Points
 
 /-!
@@ -45,10 +47,13 @@ extensions of `K` whose image is the set of elements fixed by a family `S` of en
 ## Main results
 
 * `AbelianVariety.Points.map_mapHom`: extension of scalars commutes with homomorphisms.
-* `AbelianVariety.Points.map_injective`: `A(L) → A(M)` is injective for `L` a field and `M`
-  nonzero.
+* `AbelianVariety.Points.map_injective`: `A(L) → A(M)` is injective for an injective homomorphism
+  `L → M`, so that the order of `A(L)` divides the order of `A(M)`
+  (`AbelianVariety.Points.natCard_dvd_natCard`).
 * `AbelianVariety.Points.mem_range_map_iff`: Galois descent for points.
 * `AbelianVariety.Points.ker_mapHom_mulBy`: the kernel of `[n]` on `A(L)` is the `n`-torsion.
+* `AbelianVariety.natCard_points_eq_numberOfRationalPoints`: the order of `A(L)` is the number of
+  `L`-valued points of the scheme `A`.
 
 ## References
 
@@ -144,13 +149,23 @@ theorem toMul_map_algEquiv (σ : L ≃ₐ[K] L) (P : A.Points L) :
     rw [toMul_map_left, Over.pointGaloisAction_smul_left, AlgHom.toRingHom_eq_coe,
       AlgEquiv.toAlgHom_toRingHom]
 
-/-- The points of an abelian variety over a field inject into its points over any nonzero
-extension ring. -/
-theorem map_injective {F : Type u} [Field F] [Algebra K F] [Nontrivial M] (f : F →ₐ[K] M) :
-    Function.Injective (map f : A.Points F →+ A.Points M) := fun P Q h ↦ by
-  ext1
-  rw [← cancel_epi (Spec.map (CommRingCat.ofHom f.toRingHom)), ← toMul_map_left,
-    ← toMul_map_left, h]
+/-- The points of an abelian variety over a `K`-algebra `L` inject into its points over any larger
+`K`-algebra. -/
+theorem map_injective (f : L →ₐ[K] M) (hf : Function.Injective f) :
+    Function.Injective (map f : A.Points L →+ A.Points M) := fun P Q h ↦ by
+  let := f.toRingHom.toAlgebra
+  have : IsScalarTower K L M := .of_algebraMap_eq fun x ↦ (f.commutes x).symm
+  have hf' : IsScalarTower.toAlgHom K L M = f := AlgHom.ext fun x ↦
+    congr($(RingHom.algebraMap_toAlgebra f.toRingHom) x)
+  refine Additive.toMul.injective (A.toOver.specOverMap_comp_injective (O := L) (M := M) hf ?_)
+  simpa only [toMul_map, hf'] using congrArg Additive.toMul h
+
+/-- The number of points of an abelian variety over a `K`-algebra `L` divides the number of its
+points over any larger `K`-algebra. With the convention of `Nat.card`, an infinite group of points
+has order `0`. -/
+theorem natCard_dvd_natCard (f : L →ₐ[K] M) (hf : Function.Injective f) :
+    Nat.card (A.Points L) ∣ Nat.card (A.Points M) :=
+  AddSubgroup.card_dvd_of_injective (map f) (map_injective f hf)
 
 /-- **Galois descent for points.** Let `j : F → E` be a homomorphism of field extensions of `K`
 whose image is the set of elements of `E` fixed by a family `S` of endomorphisms. A point of `A`
@@ -215,6 +230,34 @@ theorem mapHom_mul (φ ψ : A ⟶ B) : mapHom L (φ * ψ) = mapHom L φ + mapHom
 theorem mapHom_one : mapHom L (1 : A ⟶ B) = 0 :=
   AddMonoidHom.ext fun P ↦ Additive.toMul.injective <| by
     rw [toMul_mapHom, Hom.toOverHom_one, MonObj.comp_one, zero_apply, toMul_zero]
+
+/-- The quotient of two homomorphisms in the pointwise group law induces the difference of their
+maps on points. -/
+@[simp]
+theorem mapHom_div (φ ψ : A ⟶ B) : mapHom L (φ / ψ) = mapHom L φ - mapHom L ψ := by
+  rw [eq_sub_iff_add_eq, ← mapHom_mul, div_mul_cancel]
+
+/-- The inverse of a homomorphism in the pointwise group law induces the negative of its map on
+points. -/
+@[simp]
+theorem mapHom_inv (φ : A ⟶ B) : mapHom L φ⁻¹ = -mapHom L φ := by
+  rw [eq_neg_iff_add_eq_zero, ← mapHom_mul, inv_mul_cancel, mapHom_one]
+
+/-- The `n`-th power of a homomorphism in the pointwise group law induces `n` times its map on
+points. -/
+@[simp]
+theorem mapHom_pow (φ : A ⟶ B) (n : ℕ) : mapHom L (φ ^ n) = n • mapHom L φ := by
+  induction n with
+  | zero => rw [pow_zero, mapHom_one, zero_nsmul]
+  | succ n ih => rw [pow_succ, mapHom_mul, ih, succ_nsmul]
+
+/-- The `n`-th power of a homomorphism in the pointwise group law, for an integer `n`, induces `n`
+times its map on points. -/
+@[simp]
+theorem mapHom_zpow (φ : A ⟶ B) (n : ℤ) : mapHom L (φ ^ n) = n • mapHom L φ := by
+  cases n with
+  | ofNat n => rw [Int.ofNat_eq_natCast, zpow_natCast, mapHom_pow, natCast_zsmul]
+  | negSucc n => rw [zpow_negSucc, mapHom_inv, mapHom_pow, negSucc_zsmul]
 
 /-- The endomorphism `[n]` multiplies points by `n`. -/
 @[simp]
@@ -289,5 +332,12 @@ theorem baseChangeEquiv_mapHom (φ : A ⟶ B) (P : (A.baseChange L).Points M) :
 end BaseChange
 
 end Points
+
+/-- For a field `L`, the order of the group `A(L)` is the number of `L`-valued points of the scheme
+`A` over `K`. Both are `0` when `A(L)` is infinite. -/
+theorem natCard_points_eq_numberOfRationalPoints (A : AbelianVariety K) (L : Type u) [Field L]
+    [Algebra K L] : Nat.card (A.Points L) = A.toOver.hom.numberOfRationalPoints L := by
+  rw [Scheme.Hom.numberOfRationalPoints_def]
+  exact Nat.card_congr (Additive.toMul.trans (SchemePointTopology.overHomEquiv L A.toOver))
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
