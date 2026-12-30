@@ -38,9 +38,9 @@ The terms are required to be quasi-homogeneous above one radius common to all of
   enough to expand `a` into symbols which themselves have expansions into quasi-homogeneous symbols.
 * `TauCeti.WeakParameterSymbol.IsPolyhomogeneous.of_forall_exists_coefficient_sub_eq`: the property
   only depends on the symbol modulo symbols of order `-∞`.
-* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coefficient_leadingTerm_eq`: for `μ > m - 1`, the
-  leading term is determined by the symbol at large frequencies and at the parameters whose dilation
-  orbit stays in `R`.
+* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coefficient_term_eq`: for `μ > m - 1`, the terms are
+  determined by the symbol at large frequencies and at the parameters whose dilation orbit stays in
+  `R`.
 * `TauCeti.WeakParameterSymbol.isPolyhomogeneous_ofSymbol`: classical symbols of order `m`, as
   symbols independent of the parameter, are weakly polyhomogeneous of degree `m`.
 
@@ -156,33 +156,48 @@ theorem IsPolyhomogeneous.of_forall_exists_coefficient_sub_eq
     (Filter.tendsto_atBot_add_const_left _ m
       (Filter.tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop))).2 (by simpa using h)⟩
 
-/-- **Uniqueness of the leading term.** The leading terms of two expansions of the same symbol, if
-quasi-homogeneous of the same degree `μ > m - 1`, agree at the nonzero frequencies above the radius
-and at the parameters whose dilation orbit stays in the set `R` of reciprocal parameters. For a
-sector `R`, and `μ = m` as for classical symbols and normalized resolvents, this makes the leading
-term a function determined by the symbol. -/
-theorem IsAsymptoticSum.coefficient_leadingTerm_eq {a : WeakParameterSymbol n R V W d m}
+/-- **Uniqueness of the terms.** If the terms of two expansions of the same symbol up to the `k`-th
+are quasi-homogeneous of the same degrees `μ - j`, with `μ > m - 1`, then their `k`-th terms agree
+at the nonzero frequencies above the radius and at the parameters whose dilation orbit stays in the
+set `R` of reciprocal parameters. For a sector `R` these are all `r ∈ R`. The terms are not
+determined below the radius. -/
+theorem IsAsymptoticSum.coefficient_term_eq {a : WeakParameterSymbol n R V W d m}
     {t t' : ∀ k : ℕ, WeakParameterSymbol n R V W d (m - k)}
     (h : IsAsymptoticSum (m := fun k : ℕ ↦ m - k) (WeakParameterSymbol.inclusion (by simp) le_rfl a)
       t)
     (h' : IsAsymptoticSum (m := fun k : ℕ ↦ m - k)
-      (WeakParameterSymbol.inclusion (by simp) le_rfl a) t')
-    (ht : (t 0).IsQuasiHomogeneousAbove μ ρ) (ht' : (t' 0).IsQuasiHomogeneousAbove μ ρ)
+      (WeakParameterSymbol.inclusion (by simp) le_rfl a) t') (k : ℕ)
+    (ht : ∀ j ≤ k, (t j).IsQuasiHomogeneousAbove (μ - j) ρ)
+    (ht' : ∀ j ≤ k, (t' j).IsQuasiHomogeneousAbove (μ - j) ρ)
     (hm : m - 1 < μ) (x : CoordinateSpace n) {ξ : CoordinateSpace n} (hξ : ρ ≤ ‖ξ‖) (hξ0 : ξ ≠ 0)
     {r : ℂ} (hr : ∀ s : ℝ, 1 ≤ s → ((s ^ d)⁻¹ : ℝ) • r ∈ R) :
-    (t 0).coefficient (x, ξ) r = (t' 0).coefficient (x, ξ) r := by
-  obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 h 1
-  obtain ⟨c', hc'⟩ := isAsymptoticSum_iff.1 h' 1
-  -- The difference of the leading terms has order `m - 1`, as a difference of remainders.
-  have hcoef : (c' - c).coefficient = (t 0 - t' 0).coefficient := by
-    rw [coefficient_sub, coefficient_sub, ← hc, ← hc']
-    simp
-  have hqh : (c' - c).IsQuasiHomogeneousAbove μ ρ := by
-    rw [isQuasiHomogeneousAbove_iff, hcoef]
-    exact isQuasiHomogeneousAbove_iff.1 (ht.sub ht')
-  have h0 := hqh.coefficient_eq_zero_of_lt (by simpa using hm) x hξ hξ0 hr
-  rw [hcoef] at h0
-  exact sub_eq_zero.1 (by simpa using h0)
+    (t k).coefficient (x, ξ) r = (t' k).coefficient (x, ξ) r := by
+  induction k using Nat.strong_induction_on generalizing ξ r with
+  | _ k ih =>
+  obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 h (k + 1)
+  obtain ⟨c', hc'⟩ := isAsymptoticSum_iff.1 h' (k + 1)
+  -- Along the orbit of `(ξ, r)` the terms before the `k`-th agree, so there the difference of the
+  -- `k`-th terms is a difference of remainders, of order `m - (k + 1)`.
+  refine sub_eq_zero.1 ((c' - c).eq_zero_of_eventually_coefficient_smul_eq (μ := μ - k)
+    (by push_cast; linarith) (x := x) hξ0 (r := r) ?_)
+  filter_upwards [Filter.eventually_ge_atTop 1] with s hs
+  have hs0 : 0 < s := zero_lt_one.trans_le hs
+  have hlow : ∑ j ∈ Finset.range k, (t j).coefficient (x, s • ξ) (((s ^ d)⁻¹ : ℝ) • r) =
+      ∑ j ∈ Finset.range k, (t' j).coefficient (x, s • ξ) (((s ^ d)⁻¹ : ℝ) • r) := by
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hjk := Finset.mem_range.1 hj
+    refine ih j hjk (fun i hi ↦ ht i (hi.trans hjk.le)) (fun i hi ↦ ht' i (hi.trans hjk.le)) ?_
+      (smul_ne_zero hs0.ne' hξ0) fun u hu ↦ ?_
+    · rw [norm_smul, Real.norm_of_nonneg hs0.le]
+      exact hξ.trans (le_mul_of_one_le_left (norm_nonneg ξ) hs)
+    · rw [smul_smul, ← mul_inv, ← Real.mul_rpow (zero_le_one.trans hu) hs0.le]
+      exact hr _ (one_le_mul_of_one_le_of_one_le hu hs)
+  have hr1 : r ∈ R := by simpa using hr 1 le_rfl
+  rw [smul_sub, ← isQuasiHomogeneousAbove_iff.1 (ht k le_rfl) x ξ hξ r hr1 s hs (hr s hs),
+    ← isQuasiHomogeneousAbove_iff.1 (ht' k le_rfl) x ξ hξ r hr1 s hs (hr s hs), coefficient_sub,
+    ← hc, ← hc']
+  simp only [Finset.sum_range_succ, Pi.sub_apply, Pi.add_apply, Finset.sum_apply, hlow]
+  abel
 
 /-- The diagonal sums `∑_{j + k = l} e j k` of symbols quasi-homogeneous of degrees `μ - j - k`
 above a common radius are quasi-homogeneous of degrees `μ - l` above it. -/

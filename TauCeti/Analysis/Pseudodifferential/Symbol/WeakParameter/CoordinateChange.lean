@@ -44,6 +44,8 @@ The leading term is `φ(x) ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ, r)`, a cutoff of the
   `TauCeti.WeakParameterSymbol.coefficient_coordinateChangeTerm_zero`.
 * `TauCeti.WeakParameterSymbol.isAsymptoticSum_coordinateChange`: the complete expansion.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coordinateChange`: asymptotic sums are preserved.
+* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coordinateChange_diagonalTerms`: the expansion of the
+  changed symbol in terms of an expansion of the symbol.
 * `TauCeti.WeakParameterSymbol.coordinateChange_coordinateChange`: changes of coordinates compose.
 
 ## References
@@ -235,6 +237,19 @@ theorem isAsymptoticSum_coordinateChange (a : WeakParameterSymbol n R V W d m) :
     ⟨symbolMap (s := fun μ ↦ μ - N) (fun _ ↦ Symbol.coordinateChangeRemainderCLM hκ hκ' φ ψ N)
       (fun _ _ h b ↦ funext fun p ↦ by simp) (fun j ↦ by linarith) a,
       funext fun p ↦ funext fun r ↦ by simp⟩
+
+/-- **The change of coordinates of an expansion.** If `a ∼ ∑ⱼ aⱼ` with `aⱼ` of order `m - j`, the
+change of coordinates of `a` is an asymptotic sum of the symbols `∑_{j + k = l} φ Tₖ(aⱼ)` of orders
+`m - l`. -/
+theorem IsAsymptoticSum.coordinateChange_diagonalTerms {a : WeakParameterSymbol n R V W d m}
+    {t : ∀ j : ℕ, WeakParameterSymbol n R V W d (m - j)}
+    (h : IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (inclusion (by simp) le_rfl a) t) :
+    IsAsymptoticSum (m := fun l : ℕ ↦ m - l)
+      (inclusion (by simp) le_rfl (WeakParameterSymbol.coordinateChange hκ hκ' φ ψ a))
+      (WeakParameterSymbol.diagonalTerms fun j k ↦ coordinateChangeTerm hκ hκ' φ ψ k (t j)) :=
+  IsAsymptoticSum.diagonalTerms
+    (by simpa only [coordinateChange_inclusion] using h.coordinateChange hκ hκ' φ ψ)
+    fun j ↦ isAsymptoticSum_coordinateChange hκ hκ' φ ψ (t j)
 
 end WeakParameterSymbol
 

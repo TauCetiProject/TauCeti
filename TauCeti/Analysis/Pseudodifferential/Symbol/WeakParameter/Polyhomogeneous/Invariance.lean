@@ -11,7 +11,6 @@ import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.InnerProductSpace.Adjoint.LeftInverse
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Dilation
-import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Parametrix
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -33,9 +32,10 @@ the frame change by `Φ` and `Ψ` they are
 
 `∑_{j + k = l} ((-i)^k / k!) ∑_{|w| = k} Φ ∘ ∂_ξ^w aⱼ ∘ ∂_x^w Ψ`,
 
-with leading term `Φ a₀ Ψ`. So having a weakly homogeneous expansion of degree `μ` does not depend
-on the chart and the trivializations in which an operator between sections of vector bundles is
-read, and the leading term transforms like a `Hom`-valued function on the cotangent bundle.
+with leading term `Φ a₀ Ψ`. So weak polyhomogeneity of degree `μ` is preserved by the changes of
+coordinates localized by the cutoffs `φ` and `ψ`, and by the changes of frame with `Ψ` compactly
+supported. This is the local ingredient for operators between sections of vector bundles; that
+their weakly homogeneous expansions do not depend on charts and trivializations is not proved here.
 
 The point is that `Tₖ` and the terms of the frame change lower the degree of quasi-homogeneity by
 exactly `k`: the parameter `r` is not affected by these operations, the cotangent map is linear in
@@ -47,11 +47,11 @@ homogeneous changes by a factor bounded by the norm of `Dκ` on the support of `
 * `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.coordinateChangeTerm`,
   `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.frameChangeTerm`: the terms of a change of
   coordinates or frame lower the degree by their index.
-* `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coordinateChange_diagonalTerms`,
-  `TauCeti.WeakParameterSymbol.IsAsymptoticSum.frameChange_diagonalTerms`: the expansion of the
-  changed symbol in terms of an expansion of the symbol.
 * `TauCeti.WeakParameterSymbol.IsPolyhomogeneous.coordinateChange`,
   `TauCeti.WeakParameterSymbol.IsPolyhomogeneous.frameChange`: weak polyhomogeneity is invariant.
+  The terms of the changed symbols are given by
+  `TauCeti.WeakParameterSymbol.IsAsymptoticSum.coordinateChange_diagonalTerms` and
+  `TauCeti.WeakParameterSymbol.IsAsymptoticSum.frameChange_diagonalTerms`.
 
 ## References
 
@@ -116,19 +116,6 @@ theorem IsQuasiHomogeneousAbove.coordinateChangeTerm {a : WeakParameterSymbol n 
   rw [Real.rpow_sub_natCast ht0.ne', div_eq_inv_mul, mul_smul, smul_comm (t ^ μ) (φ x), ← key,
     smul_comm (φ x), inv_smul_smul₀ (pow_ne_zero k ht0.ne')]
 
-/-- **The change of coordinates of an expansion.** If `a ∼ ∑ⱼ aⱼ` with `aⱼ` of order `m - j`, the
-change of coordinates of `a` is an asymptotic sum of the symbols `∑_{j + k = l} φ Tₖ(aⱼ)` of orders
-`m - l`. -/
-theorem IsAsymptoticSum.coordinateChange_diagonalTerms {a : WeakParameterSymbol n R V W d m}
-    {t : ∀ j : ℕ, WeakParameterSymbol n R V W d (m - j)}
-    (h : IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (inclusion (by simp) le_rfl a) t) :
-    IsAsymptoticSum (m := fun l : ℕ ↦ m - l)
-      (inclusion (by simp) le_rfl (WeakParameterSymbol.coordinateChange hκ hκ' φ ψ a))
-      (WeakParameterSymbol.diagonalTerms fun j k ↦ coordinateChangeTerm hκ hκ' φ ψ k (t j)) :=
-  IsAsymptoticSum.diagonalTerms
-    (by simpa only [coordinateChange_inclusion] using h.coordinateChange hκ hκ' φ ψ)
-    fun j ↦ isAsymptoticSum_coordinateChange hκ hκ' φ ψ (t j)
-
 /-- **Weakly homogeneous expansions are invariant under changes of coordinates.** The change of
 coordinates of a weakly polyhomogeneous symbol of degree `μ` is weakly polyhomogeneous of degree
 `μ`. -/
@@ -153,7 +140,7 @@ end CoordinateChange
 section FrameChange
 
 variable {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W']
-  [NormedSpace ℂ W'] [CompleteSpace V] [CompleteSpace W]
+  [NormedSpace ℂ W'] [CompleteSpace W]
   {Φ : CoordinateSpace n → W →L[ℂ] W'} {Ψ : CoordinateSpace n → V' →L[ℂ] V}
   (hΦ : ContDiff ℝ ∞ Φ) (hΨ : ContDiff ℝ ∞ Ψ)
 
@@ -164,30 +151,13 @@ larger radius `ρ'`. -/
 theorem IsQuasiHomogeneousAbove.frameChangeTerm {a : WeakParameterSymbol n R V W d m}
     (ha : a.IsQuasiHomogeneousAbove μ ρ) (hρ : ρ < ρ') (k : ℕ) :
     (frameChangeTerm hΦ hΨ k a).IsQuasiHomogeneousAbove (μ - k) ρ' := by
-  have hΨ0 : (Symbol.ofSpatial Ψ hΨ).IsHomogeneousAbove 0 ρ :=
-    Symbol.isHomogeneousAbove_iff.2 fun x ξ _ t _ ↦ by simp
-  have h := (ha.sharpTerm (isQuasiHomogeneousAbove_ofSymbol hΨ0) hρ k).congr_degree
-    (μ' := μ - k) (by ring)
   refine isQuasiHomogeneousAbove_iff.2 fun x ξ hξ r hr t ht htr ↦ ?_
-  have h' := isQuasiHomogeneousAbove_iff.1 h x ξ hξ r hr t ht htr
-  rw [coefficient_sharpTerm_ofSymbol _ _ _ hr, coefficient_sharpTerm_ofSymbol _ _ _ htr] at h'
-  rw [coefficient_frameChangeTerm, coefficient_frameChangeTerm, eval_eq_toSymbol _ hr,
-    eval_eq_toSymbol _ htr, h', ContinuousLinearMap.comp_smul]
+  simp only [coefficient_frameChangeTerm_eq_sum,
+    ha.mixedDeriv_nil_eval_smul hρ _ x hξ hr ht htr, List.length_ofFn,
+    ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, ← Finset.smul_sum]
+  rw [smul_comm]
 
-variable (hΨc : HasCompactSupport Ψ)
-
-/-- **The change of frame of an expansion.** If `a ∼ ∑ⱼ aⱼ` with `aⱼ` of order `m - j`, the change
-of frame of `a` is an asymptotic sum of the diagonal sums of the terms of the changes of frame of
-the `aⱼ`, of orders `m - l`. -/
-theorem IsAsymptoticSum.frameChange_diagonalTerms {a : WeakParameterSymbol n R V W d m}
-    {t : ∀ j : ℕ, WeakParameterSymbol n R V W d (m - j)}
-    (h : IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (inclusion (by simp) le_rfl a) t) :
-    IsAsymptoticSum (m := fun l : ℕ ↦ m - l)
-      (inclusion (by simp) le_rfl (WeakParameterSymbol.frameChange hΦ hΨ hΨc a))
-      (WeakParameterSymbol.diagonalTerms fun j k ↦ frameChangeTerm hΦ hΨ k (t j)) :=
-  IsAsymptoticSum.diagonalTerms
-    (by simpa only [frameChange_inclusion] using h.frameChange hΦ hΨ hΨc)
-    fun j ↦ isAsymptoticSum_frameChange hΦ hΨ hΨc (t j)
+variable [CompleteSpace V] (hΨc : HasCompactSupport Ψ)
 
 /-- **Weakly homogeneous expansions are invariant under changes of frame.** The change of frame of
 a weakly polyhomogeneous symbol of degree `μ` is weakly polyhomogeneous of degree `μ`. -/
