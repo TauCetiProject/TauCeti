@@ -93,8 +93,8 @@ private theorem exists_units_of_mul_torusPoints_mem_range (hf : Function.Injecti
   choose r hr using hmem
   exact ⟨r, funext hr⟩
 
-/-- **`T(A) ∩ 𝒢(O) = T(O)`** for an injective ring homomorphism `f : O →+* A`: a torus point over `A`
-that comes from a point over `O` comes from a torus point over `O`. -/
+/-- **`T(A) ∩ 𝒢(O) = T(O)`** for an injective ring homomorphism `f : O →+* A`: a torus point over
+`A` that comes from a point over `O` comes from a torus point over `O`. -/
 theorem range_torusPoints_inf_range_map (hf : Function.Injective f) :
     (D.torusPoints A).range ⊓ ((D.pointsPresentation O).map (D.pointsPresentation A) f).range =
       (D.torusPoints O).range.map ((D.pointsPresentation O).map (D.pointsPresentation A) f) := by

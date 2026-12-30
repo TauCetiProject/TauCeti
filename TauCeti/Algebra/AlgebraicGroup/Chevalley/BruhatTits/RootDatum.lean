@@ -117,8 +117,8 @@ theorem weylElement_mem_op_smul {A : Type v} [CommRing A] (γ : Fin t.numRoots) 
 
 /-! ### The commutator formula -/
 
-/-- Chevalley's commutator formula in terms of the roots over a domain `R` of characteristic zero:
-if the roots `i` and `j` are not opposite, the commutator of `x_i(u)` and `x_j(v)` lies in every
+/-- Chevalley's commutator formula in terms of the roots over a domain `R` that is a `ℚ`-algebra: if
+the roots `i` and `j` are not opposite, the commutator of `x_i(u)` and `x_j(v)` lies in every
 subgroup containing the root elements `x_δ(w)` with `δ = p i + q j` for `p, q ≥ 1` and `w` an
 integral multiple of `uᵖ v^q`. -/
 theorem commutatorElement_rootSubgroupPoints_mem_of_root_ne_neg {R : Type*} [CommRing R]
