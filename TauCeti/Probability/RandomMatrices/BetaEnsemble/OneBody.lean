@@ -47,6 +47,7 @@ proves the results that do not depend on the choice of the weight.
 
 * `TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble`: the ensemble is a probability
   measure when `w` is nonnegative and the partition function is positive.
+* `TauCeti.Probability.oneBodyBetaEnsemble_zero_size`: the ensemble without particles.
 * `TauCeti.Probability.measurePreserving_comp_perm_oneBodyBetaEnsemble`: permutation invariance.
 * `TauCeti.Probability.oneBodyBetaEnsemble_setOf_strictAnti`: the strictly decreasing chamber has
   mass `1 / n!` when the ensemble is a probability measure, and then
@@ -134,6 +135,22 @@ theorem oneBodyBetaEnsemble_def (β : ℝ) (w : ℝ → ℝ) (n : ℕ) :
     oneBodyBetaEnsemble β w n = volume.withDensity fun x ↦
       ENNReal.ofReal ((oneBodyBetaPartition β w n)⁻¹ * oneBodyBetaWeight β w n x) := (rfl)
 
+/-- The density of the beta ensemble is almost everywhere measurable for every one-particle weight:
+if the weight is not integrable, then the partition function and the density are zero. -/
+private theorem aemeasurable_density (β : ℝ) (w : ℝ → ℝ) (n : ℕ) :
+    AEMeasurable fun x : Fin n → ℝ ↦
+      ENNReal.ofReal ((oneBodyBetaPartition β w n)⁻¹ * oneBodyBetaWeight β w n x) := by
+  by_cases hW : Integrable (oneBodyBetaWeight β w n)
+  · exact (hW.aemeasurable.const_mul _).ennreal_ofReal
+  · simp [oneBodyBetaPartition_def, integral_undef hW]
+
+/-- Without particles, the beta ensemble is the point mass at the empty configuration. -/
+@[simp]
+theorem oneBodyBetaEnsemble_zero_size (β : ℝ) (w : ℝ → ℝ) :
+    oneBodyBetaEnsemble β w 0 = Measure.dirac 0 := by
+  have h (y : Fin 0 → ℝ) : oneBodyBetaWeight β w 0 y = 1 := by simp [oneBodyBetaWeight_def]
+  simp [oneBodyBetaEnsemble_def, oneBodyBetaPartition_def, h, Measure.volume_pi_eq_dirac 0]
+
 /-- For a nonnegative one-particle weight, the beta ensemble is a probability measure when its
 partition function is positive. -/
 theorem isProbabilityMeasure_oneBodyBetaEnsemble (hw : ∀ t, 0 ≤ w t)
@@ -147,13 +164,7 @@ theorem isProbabilityMeasure_oneBodyBetaEnsemble (hw : ∀ t, 0 ≤ w t)
 `s`. -/
 theorem ae_forall_mem_oneBodyBetaEnsemble {s : Set ℝ} (hs : ∀ t ∉ s, w t = 0) :
     ∀ᵐ x ∂oneBodyBetaEnsemble β w n, ∀ i, x i ∈ s := by
-  -- If the weight is not integrable, then the partition function and the density are zero.
-  have h : AEMeasurable (fun x : Fin n → ℝ ↦
-      ENNReal.ofReal ((oneBodyBetaPartition β w n)⁻¹ * oneBodyBetaWeight β w n x)) := by
-    by_cases hW : Integrable (oneBodyBetaWeight β w n)
-    · exact (hW.aemeasurable.const_mul _).ennreal_ofReal
-    · simp [oneBodyBetaPartition_def, integral_undef hW]
-  rw [oneBodyBetaEnsemble_def, ae_withDensity_iff' h]
+  rw [oneBodyBetaEnsemble_def, ae_withDensity_iff' (aemeasurable_density β w n)]
   refine .of_forall fun x hx i ↦ by_contra fun hi ↦ hx ?_
   rw [oneBodyBetaWeight_def, Finset.prod_eq_zero (Finset.mem_univ i) (hs _ hi), zero_mul, mul_zero,
     ENNReal.ofReal_zero]
@@ -248,20 +259,18 @@ theorem smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble_indicator_eq_withDens
 
 /-- Integrals against `n!` times the restriction of the beta ensemble to the strictly decreasing
 chamber, for a nonnegative one-particle weight, as integrals against the unnormalized weight. -/
-theorem lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble (β : ℝ) (hw : Measurable w)
-    (hw₀ : ∀ t, 0 ≤ w t) (n : ℕ) {f : (Fin n → ℝ) → ℝ≥0∞} (hf : Measurable f) :
+theorem lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble (β : ℝ) (hw : ∀ t, 0 ≤ w t)
+    (n : ℕ) (f : (Fin n → ℝ) → ℝ≥0∞) :
     ∫⁻ x, f x ∂((n.factorial : ℝ≥0∞) • (oneBodyBetaEnsemble β w n).restrict {x | StrictAnti x}) =
       n.factorial * ENNReal.ofReal (oneBodyBetaPartition β w n)⁻¹ *
         ∫⁻ x in {x | StrictAnti x}, ENNReal.ofReal (oneBodyBetaWeight β w n x) * f x := by
-  have hd : Measurable fun x ↦ ENNReal.ofReal
-      ((oneBodyBetaPartition β w n)⁻¹ * oneBodyBetaWeight β w n x) := by fun_prop
   rw [lintegral_smul_measure, smul_eq_mul, oneBodyBetaEnsemble_def,
-    restrict_withDensity isOpen_setOf_strictAnti.measurableSet,
-    lintegral_withDensity_eq_lintegral_mul _ hd hf, mul_assoc,
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  congr 1
-  refine lintegral_congr fun x ↦ ?_
-  rw [Pi.mul_apply, ENNReal.ofReal_mul' (oneBodyBetaWeight_nonneg hw₀ x), mul_assoc]
+    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀ _
+      (aemeasurable_density β w n).restrict f isOpen_setOf_strictAnti.measurableSet
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
+    mul_assoc, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine congrArg _ (lintegral_congr fun x ↦ ?_)
+  rw [Pi.mul_apply, ENNReal.ofReal_mul' (oneBodyBetaWeight_nonneg hw x), mul_assoc]
 
 /-- The one-point beta weight is the one-particle weight. -/
 @[simp]

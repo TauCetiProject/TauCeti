@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
-import Mathlib.LinearAlgebra.Lagrange
-import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.Matrix.Eigenvalues.Nodal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.PrincipalMinor
 
 /-!
@@ -47,42 +46,6 @@ theorem eval_charpoly_submatrix_ne_eq_mul_sum_eigenspaceProjection (hA : A.IsHer
   rw [eval_charpoly_submatrix_ne_of_mul_eq_one h x]
   simp [Matrix.sum_apply, div_eq_inv_mul]
 
-/-- The derivative of the characteristic polynomial of a Hermitian matrix at the eigenvalue `λᵢ` is
-`∏_{k ≠ i} (λᵢ - λₖ)`. -/
-private theorem eval_derivative_charpoly_eigenvalues (hA : A.IsHermitian) (i : ι) :
-    (derivative A.charpoly).eval (hA.eigenvalues i : 𝕜) =
-      ∏ k ∈ Finset.univ.erase i, ((hA.eigenvalues i - hA.eigenvalues k : ℝ) : 𝕜) := by
-  have h := Lagrange.eval_nodal_derivative_eval_node_eq
-    (v := fun k ↦ (hA.eigenvalues k : 𝕜)) (Finset.mem_univ i)
-  rw [Lagrange.nodal_eq, ← hA.charpoly_eq, Lagrange.eval_nodal] at h
-  simpa only [RCLike.ofReal_sub] using h
-
-/-- The adjugate of `λᵢ - A` acts on the eigenbasis of a Hermitian matrix `A` through the
-eigenvector `uᵢ` only: it multiplies `uᵢ` by the derivative of the characteristic polynomial at `λᵢ`
-and maps the other eigenvectors to zero, also those with the eigenvalue `λᵢ`. -/
-private theorem adjugate_scalar_sub_mulVec_eigenvectorBasis (hA : A.IsHermitian) (i k : ι) :
-    (scalar ι (hA.eigenvalues i : 𝕜) - A).adjugate *ᵥ hA.eigenvectorBasis k =
-      if k = i then (derivative A.charpoly).eval (hA.eigenvalues i : 𝕜) • ⇑(hA.eigenvectorBasis k)
-      else 0 := by
-  set μ : 𝕜 := (hA.eigenvalues i : 𝕜)
-  have hcol : A *ᵥ hA.eigenvectorBasis k = (hA.eigenvalues k : 𝕜) • ⇑(hA.eigenvectorBasis k) := by
-    simpa using hA.mulVec_eigenvectorBasis k
-  split_ifs with hk
-  · rw [eval_derivative_charpoly_eigenvalues]
-    exact hA.adjugate_scalar_sub_mulVec_eq_prod_smul (by rw [hcol, hk])
-  by_cases hki : hA.eigenvalues k = hA.eigenvalues i
-  · rw [hA.adjugate_scalar_sub_mulVec_eq_prod_smul (k₀ := i) (by rw [hcol, hki]),
-      Finset.prod_eq_zero (Finset.mem_erase.2 ⟨hk, Finset.mem_univ k⟩) (by simp [hki]), zero_smul]
-  · have hdet : (scalar ι μ - A).det = 0 :=
-      hA.det_scalar_eigenvalues₀_sub_eq_zero ((Fintype.equivOfCardEq (Fintype.card_fin _)).symm i)
-    have h := congrArg ((scalar ι μ - A).adjugate *ᵥ ·) (show (scalar ι μ - A) *ᵥ
-      hA.eigenvectorBasis k = (μ - (hA.eigenvalues k : 𝕜)) • ⇑(hA.eigenvectorBasis k) by
-        rw [sub_mulVec, hcol, sub_smul, scalar_apply, ← smul_one_eq_diagonal, smul_mulVec,
-          one_mulVec])
-    simp only [mulVec_mulVec, adjugate_mul, hdet, zero_smul, zero_mulVec, mulVec_smul] at h
-    exact (smul_eq_zero.1 h.symm).resolve_left
-      (sub_ne_zero.2 fun h' ↦ hki (RCLike.ofReal_injective h'.symm))
-
 /-- **The eigenvector–eigenvalue identity.** For the eigenvector `uᵢ` of a Hermitian matrix `A` in
 Mathlib's eigenbasis, with eigenvalue `λᵢ`, the squared modulus of the coordinate `uᵢ(x)` times the
 derivative of the characteristic polynomial of `A` at `λᵢ`, that is times `∏_{k ≠ i} (λᵢ - λₖ)`, is
@@ -96,8 +59,7 @@ theorem norm_sq_eigenvectorBasis_mul_eval_derivative_charpoly (hA : A.IsHermitia
   set E := (scalar ι (hA.eigenvalues i : 𝕜) - A).adjugate with hE
   set U : Matrix ι ι 𝕜 := (hA.eigenvectorUnitary : Matrix ι ι 𝕜)
   have hU : U * star U = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.property
-  have hcol (k : ι) : U.col k = hA.eigenvectorBasis k :=
-    funext fun y ↦ (Matrix.col_apply U k y).trans (hA.eigenvectorUnitary_apply y k)
+  have hcol (k : ι) : U.col k = hA.eigenvectorBasis k := hA.eigenvectorUnitary_col_eq k
   -- Expand the diagonal entry of the adjugate in the eigenbasis.
   have hEU : E x x = ∑ k, (E *ᵥ U.col k) x * star (U x k) := by
     conv_lhs => rw [← Matrix.mul_one E, ← hU, ← Matrix.mul_assoc, Matrix.mul_apply]

@@ -43,6 +43,8 @@ For fixed poles it determines the points up to their order.
 * `Lagrange.sum_sq_eq_secularCoeff`: `∑ⱼ yⱼ² = a² + 2 ∑ᵢ cᵢ + ∑ᵢ xᵢ²`.
 * `Lagrange.secularCoeff_succ_pos`: the `cᵢ` are positive if the poles strictly interlace the
   points.
+* `Lagrange.prod_abs_secularCoeff_succ`: the product of the `|cᵢ|` is
+  `∏ᵢ ∏ⱼ |xᵢ - yⱼ| / ∏_{i<j} |xᵢ - xⱼ| ^ 2`.
 -/
 
 public section
@@ -171,5 +173,15 @@ theorem secularCoeff_succ_pos [LinearOrder K] [IsStrictOrderedRing K] {y : Fin (
     rw [secularCoeff_succ, eval_nodal, eval_nodal, Fin.prod_univ_succ (n := n + 1),
       Fin.prod_univ_castSucc, Fin.succ_last]
     ring
+
+/-- The product of the absolute values of the secular coefficients at the poles, in terms of the
+Vandermonde determinant of the poles. If two poles agree, both sides are zero. -/
+theorem prod_abs_secularCoeff_succ [LinearOrder K] [IsStrictOrderedRing K] (x : Fin n → K)
+    (y : Fin (n + 1) → K) :
+    ∏ i : Fin n, |secularCoeff x y i.succ| =
+      (∏ i, ∏ j, |x i - y j|) / |(Matrix.vandermonde x).det| ^ 2 := by
+  simp only [secularCoeff_succ, abs_neg, abs_mul, prod_mul_distrib, prod_abs_nodalWeight,
+    eval_nodal, abs_prod]
+  rw [inv_mul_eq_div]
 
 end Lagrange

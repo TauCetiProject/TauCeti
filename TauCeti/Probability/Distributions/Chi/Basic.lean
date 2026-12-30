@@ -77,6 +77,17 @@ theorem isProbabilityMeasure_chiMeasure (hk : 0 ≤ k) (hs : 0 < s) :
   let _ := isProbabilityMeasure_chiSquaredMeasure hk
   infer_instance
 
+/-- The chi law is a finite measure for every degree and scale. -/
+instance isFiniteMeasure_chiMeasure (k s : ℝ) : IsFiniteMeasure (chiMeasure k s) := by
+  rcases lt_or_ge k 0 with hk | hk
+  · rw [chiMeasure_of_neg hk]
+    infer_instance
+  rcases le_or_gt s 0 with hs | hs
+  · rw [chiMeasure_of_scale_nonpos hs]
+    infer_instance
+  · have := isProbabilityMeasure_chiMeasure hk hs
+    infer_instance
+
 /-- The real chi density, written in standardized coordinates. It vanishes outside the positive
 half-line, at degree zero, and at invalid parameters. -/
 def chiPDFReal (k s x : ℝ) : ℝ :=

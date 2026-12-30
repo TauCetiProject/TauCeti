@@ -17,11 +17,12 @@ The theorem of Dumitriu and Edelman
 (`TauCeti.Probability.map_orderedEigenvalues_tridiagonalWeight`) describes the joint law of the
 eigenvalues and the spectral weights of a random symmetric tridiagonal matrix with independent
 Gaussian diagonal and chi superdiagonal entries. This file specializes it to the normalization
-`r = β n / 2`, at which the eigenvalues form the Hermite beta ensemble
-`TauCeti.Probability.hermiteBetaEnsemble β n`. So for every `β > 0` that ensemble is the law of the
-eigenvalues of a random matrix, whose entries are `N(0, 2 / (β n))` on the diagonal and
-`χ_{β (n - 1)}, …, χ_β`, divided by `√(β n)`, next to it. For `β = 1` and `β = 2` the matrix has the
-same eigenvalue law as the GOE and the GUE.
+`r = β n / 2`, at which the decreasing eigenvalues have the law of the decreasing rearrangement of
+the Hermite beta ensemble `TauCeti.Probability.hermiteBetaEnsemble β n`. So for every `β > 0` and
+`n > 0` that ensemble, with its particles in decreasing order, is the law of the eigenvalues of a
+random matrix, whose entries are `N(0, 2 / (β n))` on the diagonal and `χ_{β (n - 1)}, …, χ_β`,
+divided by `√(β n)`, next to it. For `β = 1` and `β = 2` the matrix has the same eigenvalue law as
+the GOE and the GUE.
 
 ## Main results
 
@@ -49,8 +50,6 @@ open scoped ENNReal
 
 namespace TauCeti.Probability
 
-variable {β : ℝ}
-
 /-- **The tridiagonal model of the Hermite beta ensemble**, with its spectral weights: at the
 normalization `r = β (n + 1) / 2`, the eigenvalues have the law of the decreasing rearrangement of
 the Hermite beta ensemble, and the weights are independent of them, with the Dirichlet law with all
@@ -69,19 +68,28 @@ theorem map_orderedEigenvalues_tridiagonalWeight_hermite (β : ℝ) (n : ℕ) :
 
 /-- **Tridiagonal model of the Hermite beta ensemble.** For every `β > 0`, the Hermite beta
 ensemble, with its particles in decreasing order, is the law of the eigenvalues of a random
-symmetric tridiagonal matrix with independent diagonal and superdiagonal entries. For `β = 0` and
+symmetric tridiagonal matrix with independent diagonal and superdiagonal entries. For `β ≤ 0` and
 `n > 0` both sides are zero. -/
-theorem map_orderedEigenvalues_tridiagonalModel_hermite (hβ : 0 ≤ β) (n : ℕ) :
+theorem map_orderedEigenvalues_tridiagonalModel_hermite (β : ℝ) (n : ℕ) :
     (tridiagonalEntryLaw β (β * n / 2) n).map (fun p ↦ orderedEigenvalues (tridiagonalModel p)) =
       (n.factorial : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x} := by
-  rw [map_orderedEigenvalues_tridiagonalModel hβ, hermiteBetaEnsemble_eq_oneBodyBetaEnsemble]
+  rw [hermiteBetaEnsemble_eq_oneBodyBetaEnsemble]
+  rcases le_or_gt 0 β with hβ | hβ
+  · exact map_orderedEigenvalues_tridiagonalModel hβ _ n
+  cases n with
+  | zero => simpa using map_orderedEigenvalues_tridiagonalModel le_rfl 0 0
+  | succ n =>
+    have hr : β * (n + 1 : ℕ) / 2 ≤ 0 := div_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonpos_of_nonneg hβ.le (Nat.cast_nonneg _)) zero_le_two
+    rw [tridiagonalEntryLaw_of_nonpos β hr, oneBodyBetaEnsemble_gaussian_of_nonpos β hr]
+    simp
 
 /-- The decreasing eigenvalues of the GOE have the law of those of the tridiagonal model at
 `β = 1`. -/
 theorem map_orderedEigenvalues_goeMeasure_eq_tridiagonalModel (n : ℕ) :
     (goeMeasure n).map orderedEigenvalues =
       (tridiagonalEntryLaw 1 (n / 2) n).map (fun p ↦ orderedEigenvalues (tridiagonalModel p)) := by
-  have h := map_orderedEigenvalues_tridiagonalModel_hermite zero_le_one n
+  have h := map_orderedEigenvalues_tridiagonalModel_hermite 1 n
   rw [one_mul] at h
   rw [map_orderedEigenvalues_goeMeasure, h]
 
@@ -90,7 +98,7 @@ theorem map_orderedEigenvalues_goeMeasure_eq_tridiagonalModel (n : ℕ) :
 theorem map_orderedEigenvalues_gueMeasure_eq_tridiagonalModel (n : ℕ) :
     (gueMeasure n).map orderedEigenvalues =
       (tridiagonalEntryLaw 2 n n).map (fun p ↦ orderedEigenvalues (tridiagonalModel p)) := by
-  have h := map_orderedEigenvalues_tridiagonalModel_hermite zero_le_two n
+  have h := map_orderedEigenvalues_tridiagonalModel_hermite 2 n
   rw [mul_div_cancel_left₀ (n : ℝ) two_ne_zero] at h
   rw [map_orderedEigenvalues_gueMeasure, h]
 

@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
+import TauCeti.MeasureTheory.Group.TranslationInvariantIntegrable
 import TauCeti.MeasureTheory.Integral.Selberg.Exponential
 import TauCeti.Probability.Distributions.Gaussian.Pi
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Hermite beta Selberg normalization constant
@@ -23,7 +24,8 @@ Lean definition of that product accepts arbitrary real inputs `β` and `c`. This
 formula, from the Mehta integral `TauCeti.integral_mehta`, and identifies the partition function of
 the Hermite beta ensemble with the constant at `c = β * n / 2`, for every `β ≥ 0` and every number
 `n` of particles. More generally, it gives the partition function of the beta ensemble with the
-one-particle weight `exp (-(r / 2) t²)` for `β ≥ 0` and `r > 0`. For `r ≤ 0` this ensemble is zero.
+one-particle weight `exp (-(r / 2) t²)` for `β ≥ 0` and `r > 0`. For `r ≤ 0` this ensemble is zero
+as soon as there is a particle.
 
 ## Main results
 
@@ -37,10 +39,10 @@ one-particle weight `exp (-(r / 2) t²)` for `β ≥ 0` and `r > 0`. For `r ≤ 
 * `TauCeti.Probability.oneBodyBetaPartition_gaussian`,
   `TauCeti.Probability.isProbabilityMeasure_oneBodyBetaEnsemble_gaussian`,
   `TauCeti.Probability.oneBodyBetaEnsemble_gaussian_of_nonpos`: the partition function of the
-  ensemble with a Gaussian one-particle weight, its normalization for `r > 0` and its vanishing for
-  `r ≤ 0`.
-* `TauCeti.Probability.oneBodyBetaEnsemble_zero_gaussian`: for `β = 0` its particles are independent
-  Gaussian variables.
+  ensemble with the one-particle weight `exp (-(r / 2) t²)` and its normalization for `β ≥ 0` and
+  `r > 0`, and its vanishing for `r ≤ 0`, every real `β` and a positive number of particles.
+* `TauCeti.Probability.oneBodyBetaEnsemble_zero_gaussian`: for `β = 0` and `r > 0` its particles are
+  independent Gaussian variables of variance `1 / r`.
 
 ## References
 
@@ -170,36 +172,24 @@ theorem isProbabilityMeasure_oneBodyBetaEnsemble_gaussian {β r : ℝ} (hβ : 0 
   isProbabilityMeasure_oneBodyBetaEnsemble (fun _ ↦ (Real.exp_pos _).le)
     ((hermiteBetaSelbergConst_pos hβ hr n).trans_eq (oneBodyBetaPartition_gaussian hβ hr n).symm)
 
-/-- For `β ≥ 0` and `r ≤ 0`, the beta ensemble of `n + 1` particles with the one-particle weight
-`exp (-(r / 2) t²)` is zero: its weight is not integrable, since the integrals with `c > 0` in place
-of `r` are unbounded as `c → 0`. -/
-theorem oneBodyBetaEnsemble_gaussian_of_nonpos {β r : ℝ} (hβ : 0 ≤ β) (hr : r ≤ 0) (n : ℕ) :
+/-- For `r ≤ 0`, the beta ensemble of `n + 1` particles with the one-particle weight
+`exp (-(r / 2) t²)` is zero for every `β`: its weight is at least `∏_{i<j} |xᵢ - xⱼ| ^ β`, which is
+invariant under translations and so not integrable. -/
+theorem oneBodyBetaEnsemble_gaussian_of_nonpos (β : ℝ) {r : ℝ} (hr : r ≤ 0) (n : ℕ) :
     oneBodyBetaEnsemble β (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (n + 1) = 0 := by
   have hint : ¬Integrable (oneBodyBetaWeight β (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (n + 1)) := by
     intro h
-    -- The Selberg constants are bounded by the integral of the weight.
-    have hle (c : ℝ) (hc : 0 < c) : hermiteBetaSelbergConst β c (n + 1) ≤
-        ∫ x, oneBodyBetaWeight β (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (n + 1) x := by
-      rw [← oneBodyBetaPartition_gaussian hβ hc, oneBodyBetaPartition_def]
-      refine integral_mono_of_nonneg
-        (.of_forall (oneBodyBetaWeight_nonneg fun _ ↦ (Real.exp_pos _).le)) h
-          (.of_forall fun x ↦ ?_)
-      simp only [oneBodyBetaWeight_gaussian]
-      refine mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_) (Real.rpow_nonneg (abs_nonneg _) _)
-      exact mul_le_mul_of_nonneg_right (by linarith) (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)
-    have hexp : -(((n + 1 : ℕ) : ℝ) / 2 + β * (n + 1 : ℕ) * (((n + 1 : ℕ) : ℝ) - 1) / 4) < 0 := by
-      push_cast
-      rw [add_sub_cancel_right]
-      have : 0 ≤ β * (n + 1) * n / 4 := by positivity
-      have : (0 : ℝ) < (n + 1) / 2 := by positivity
-      linarith
-    have htop := (tendsto_rpow_neg_nhdsGT_zero hexp).atTop_mul_const
-      (hermiteBetaSelbergConst_pos hβ one_pos (n + 1))
-    obtain ⟨c, hc, hc₀⟩ := ((htop.eventually_gt_atTop
-      (∫ x, oneBodyBetaWeight β (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (n + 1) x)).and
-        self_mem_nhdsWithin).exists
-    refine absurd (hle c hc₀) (not_le.2 (hc.trans_eq ?_))
-    simp only [hermiteBetaSelbergConst_def, Real.one_rpow, one_mul, mul_assoc]
+    have hV : Integrable fun x : Fin (n + 1) → ℝ ↦ |(Matrix.vandermonde x).det| ^ β := by
+      refine h.mono' (by fun_prop : Measurable _).aestronglyMeasurable (.of_forall fun x ↦ ?_)
+      rw [oneBodyBetaWeight_gaussian, Real.norm_of_nonneg (by positivity)]
+      exact le_mul_of_one_le_left (by positivity) (Real.one_le_exp
+        (mul_nonneg (by linarith) (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)))
+    have h₀ := hV.ae_eq_zero_of_add_right_ae_eq (v := fun _ ↦ 1)
+      (fun h ↦ one_ne_zero (congrFun h 0)) (.of_forall fun x ↦ by
+        rw [show x + (fun _ ↦ 1) = fun i ↦ x i + 1 from rfl, Matrix.det_vandermonde_add])
+    -- But the interaction is positive off the collisions.
+    obtain ⟨x, hx, hx₀⟩ := ((ae_injective_pi fun _ : Fin (n + 1) ↦ volume).and h₀).exists
+    exact (Real.rpow_pos_of_pos (abs_pos.2 (Matrix.det_vandermonde_ne_zero_iff.2 hx)) β).ne' hx₀
   rw [oneBodyBetaEnsemble_def, oneBodyBetaPartition_def, integral_undef hint]
   simp
 
@@ -210,8 +200,8 @@ theorem oneBodyBetaEnsemble_zero_gaussian {r : ℝ} (hr : 0 < r) (n : ℕ) :
     oneBodyBetaEnsemble 0 (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) n =
       Measure.pi fun _ ↦ gaussianReal 0 r⁻¹.toNNReal := by
   have hv : r⁻¹.toNNReal ≠ 0 := by simpa using hr
-  have hZ : ∫ t : ℝ, Real.exp (-(r / 2) * t ^ 2) = √(2 * Real.pi * r⁻¹) := by
-    rw [integral_gaussian]
+  have hZ : ∫ t : ℝ, Real.exp (-(r / 2) * t ^ 2) = ((√(2 * Real.pi))⁻¹ * √r)⁻¹ := by
+    rw [integral_gaussian, mul_inv, inv_inv, ← Real.sqrt_inv, ← Real.sqrt_mul (by positivity)]
     congr 1
     field_simp
   rw [pi_gaussianReal_eq_withDensity_prod_gaussianPDF fun _ ↦ hv, ← volume_pi,
@@ -221,12 +211,9 @@ theorem oneBodyBetaEnsemble_zero_gaussian {r : ℝ} (hr : 0 < r) (n : ℕ) :
   refine congrArg _ (funext fun x ↦ ?_)
   simp only [gaussianPDF]
   rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ gaussianPDFReal_nonneg _ _ _]
-  simp only [gaussianPDFReal, Real.coe_toNNReal _ (inv_pos.2 hr).le, Finset.prod_mul_distrib,
-    Finset.prod_const, Finset.card_univ, inv_pow]
-  congr 2
-  refine Finset.prod_congr rfl fun i _ ↦ congrArg _ ?_
-  field_simp
-  ring
+  simp only [gaussianPDFReal_toNNReal_inv, Finset.prod_mul_distrib (f := fun _ ↦ _ * _),
+    Finset.prod_const, Finset.card_univ, inv_pow, inv_inv, sub_zero]
+  ring_nf
 
 /-- For every real `β`, the one-particle partition function equals the explicit Gamma-product
 expression at `c = β / 2`. For `β > 0`, this is the classical one-particle normalization. -/

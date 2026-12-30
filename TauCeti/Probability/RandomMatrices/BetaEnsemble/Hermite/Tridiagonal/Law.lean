@@ -12,7 +12,6 @@ public import TauCeti.Probability.Distributions.Dirichlet.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.OneBody
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Vandermonde
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.MeasureTheory.Integral.Selberg.Secular
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Order.Fin.Interlacing
@@ -20,6 +19,7 @@ import TauCeti.Probability.Distributions.Dirichlet.Chi
 import TauCeti.Probability.Distributions.Dirichlet.DixonAnderson
 import TauCeti.Probability.Distributions.Gamma.Gaussian
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Normalization
+import TauCeti.Topology.Constructions.Pi
 import TauCeti.Topology.Order.FiniteFamily
 
 /-!
@@ -67,7 +67,14 @@ of the whole matrix.
 * `TauCeti.Probability.map_orderedEigenvalues_tridiagonalModel`,
   `TauCeti.Probability.map_tridiagonalWeight`: the two marginals. The law of the eigenvalues is also
   found for `β = 0`, where the matrix is diagonal.
-* `TauCeti.Probability.aemeasurable_tridiagonalWeight`: measurability of the weights.
+* `TauCeti.Probability.measurePreserving_finCons_tridiagonalEntryLaw`: the first pair of entries is
+  independent of the others, which have the entry law of the next smaller size.
+* `TauCeti.Probability.tridiagonalEntryLaw_zero_left`: for `β = 0` the off-diagonal entries vanish,
+  and the diagonal ones form the beta ensemble without interaction.
+* `TauCeti.Probability.ae_injective_orderedEigenvalues_tridiagonalModel`: the eigenvalues are almost
+  surely simple.
+* `TauCeti.Probability.aemeasurable_tridiagonalWeight`: the weights are almost everywhere measurable
+  with respect to `TauCeti.Probability.tridiagonalEntryLaw β r (n + 1)`, for all real `β` and `r`.
 * `TauCeti.Probability.map_comp_orderedEigenvalues_tridiagonalModel`: symmetric statistics of the
   eigenvalues have the law of the same statistics of the beta ensemble.
 
@@ -93,9 +100,13 @@ namespace TauCeti.Probability
 variable {n : ℕ} {β r : ℝ}
 
 /-- The law of the parameters `((a₀, b₀), …, (aₙ₋₁, bₙ₋₁))` of the Dumitriu–Edelman matrix of size
-`n`: all coordinates are independent, `aₖ` is Gaussian with mean `0` and variance `1 / r`, and `bₖ`
-is a chi variable with `β (n - 1 - k)` degrees of freedom divided by `√(2r)`. The last coordinate
-`bₙ₋₁`, which `TauCeti.tridiagonalModel` does not use, is zero. -/
+`n`, for `β ≥ 0` and `r > 0`: all coordinates are independent, `aₖ` is Gaussian with mean `0` and
+variance `1 / r`, and `bₖ` is a chi variable with `β (n - 1 - k)` degrees of freedom divided by
+`√(2r)`. The last coordinate `bₙ₋₁`, which `TauCeti.tridiagonalModel` does not use, is zero.
+
+The definition accepts all real `β` and `r`. It gives the zero measure for `r ≤ 0` in positive size
+(`TauCeti.Probability.tridiagonalEntryLaw_of_nonpos`), and for `β < 0` in size at least two
+(`TauCeti.Probability.tridiagonalEntryLaw_of_neg`), where a chi law has negative degree. -/
 def tridiagonalEntryLaw (β r : ℝ) (n : ℕ) : Measure (Fin n → ℝ × ℝ) :=
   Measure.pi fun k ↦ (gaussianReal 0 r⁻¹.toNNReal).prod
     (chiMeasure (β * ((n : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹)
@@ -123,13 +134,37 @@ theorem isProbabilityMeasure_tridiagonalEntryLaw (hβ : 0 ≤ β) (hr : 0 < r) (
   rw [tridiagonalEntryLaw]
   infer_instance
 
-/-- For `r ≤ 0` the scale of the chi laws is zero, and so is the law of the entries. -/
+/-- The law of the entries is a finite measure for all parameters. -/
+instance isFiniteMeasure_tridiagonalEntryLaw (β r : ℝ) (n : ℕ) :
+    IsFiniteMeasure (tridiagonalEntryLaw β r n) := by
+  rw [tridiagonalEntryLaw]
+  infer_instance
+
+/-- In size zero, the law of the entries is the point mass at the empty sequence. -/
+@[simp]
+theorem tridiagonalEntryLaw_zero_size (β r : ℝ) : tridiagonalEntryLaw β r 0 = Measure.dirac 0 :=
+  Measure.pi_of_empty _ 0
+
+/-- For `r ≤ 0` the scale of the chi laws is zero, and so is the law of the entries in positive
+size. -/
 @[simp]
 theorem tridiagonalEntryLaw_of_nonpos (β : ℝ) (hr : r ≤ 0) (n : ℕ) :
     tridiagonalEntryLaw β r (n + 1) = 0 := by
   have h (k : ℝ) : chiMeasure k (√(2 * r))⁻¹ = 0 :=
     chiMeasure_of_scale_nonpos (by rw [Real.sqrt_eq_zero_of_nonpos (by linarith), _root_.inv_zero])
   exact Measure.pi_eq_zero_of_eq_zero (k := 0) (by rw [h, Measure.prod_zero])
+
+/-- For `β < 0` and size at least two, the first chi law has a negative degree and is zero, and so
+is the law of the entries. -/
+@[simp]
+theorem tridiagonalEntryLaw_of_neg (hβ : β < 0) (r : ℝ) (n : ℕ) :
+    tridiagonalEntryLaw β r (n + 2) = 0 := by
+  have hk : (0 : ℝ) < ((n + 2 : ℕ) : ℝ) - 1 - ((0 : Fin (n + 2)) : ℕ) := by
+    rw [Fin.val_zero]
+    push_cast
+    linarith [n.cast_nonneg (α := ℝ)]
+  exact Measure.pi_eq_zero_of_eq_zero (k := 0)
+    (by rw [chiMeasure_of_neg (mul_neg_of_neg_of_pos hβ hk), Measure.prod_zero])
 
 /-- The off-diagonal entries are almost surely positive. -/
 theorem ae_snd_castSucc_pos_tridiagonalEntryLaw (hβ : 0 < β) (r : ℝ) (n : ℕ) :
@@ -151,18 +186,74 @@ theorem ae_snd_castSucc_pos_tridiagonalEntryLaw (hβ : 0 < β) (r : ℝ) (n : �
     (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹))
       i.castSucc).quasiMeasurePreserving.ae h
 
-/-- The first pair of entries and the others are independent, and the others have the law of the
-entries of the next smaller size. -/
-private theorem lintegral_tridiagonalEntryLaw_succ (hβ : 0 ≤ β) (hr : 0 < r)
-    (f : (Fin (n + 1) → ℝ × ℝ) → ℝ≥0∞) :
-    ∫⁻ p, f p ∂tridiagonalEntryLaw β r (n + 1) =
-      ∫⁻ z, f (Fin.cons z.1 z.2) ∂((gaussianReal 0 r⁻¹.toNNReal).prod
-        (chiMeasure (β * n) (√(2 * r))⁻¹)).prod (tridiagonalEntryLaw β r n) := by
-  have (k : Fin (n + 1)) := isProbabilityMeasure_entry (n := n + 1) hβ hr k
-  rw [tridiagonalEntryLaw, ← (Measure.measurePreserving_finCons_succ _).lintegral_comp_emb
-    MeasureTheory.measurableEmbedding_finCons, tridiagonalEntryLaw]
-  simp only [Fin.val_succ, Fin.val_zero, Nat.cast_add, Nat.cast_one, Nat.cast_zero, sub_zero,
-    add_sub_cancel_right, sub_add_eq_sub_sub_swap]
+/-- **The first pair of entries and the others are independent**, and the others have the law of the
+entries of the next smaller size: prepending a Gaussian variable of variance `1 / r` and a chi
+variable with `β n` degrees of freedom divided by `√(2r)` to independent entries of size `n` gives
+the entries of size `n + 1`. -/
+theorem measurePreserving_finCons_tridiagonalEntryLaw (β r : ℝ) (n : ℕ) :
+    MeasurePreserving
+      (fun z : (ℝ × ℝ) × (Fin n → ℝ × ℝ) ↦ (Fin.cons z.1 z.2 : Fin (n + 1) → ℝ × ℝ))
+      (((gaussianReal 0 r⁻¹.toNNReal).prod (chiMeasure (β * n) (√(2 * r))⁻¹)).prod
+        (tridiagonalEntryLaw β r n)) (tridiagonalEntryLaw β r (n + 1)) := by
+  have h := Measure.measurePreserving_finCons_succ fun k : Fin (n + 1) ↦
+    (gaussianReal 0 r⁻¹.toNNReal).prod
+      (chiMeasure (β * (((n + 1 : ℕ) : ℝ) - 1 - (k : ℕ))) (√(2 * r))⁻¹)
+  simpa only [tridiagonalEntryLaw, Fin.val_succ, Fin.val_zero, Nat.cast_add, Nat.cast_one,
+    Nat.cast_zero, sub_zero, add_sub_cancel_right, sub_add_eq_sub_sub_swap] using h
+
+/-- For `β = 0` the off-diagonal entries vanish and the diagonal ones form the beta ensemble without
+interaction. For `r > 0` they are independent Gaussian variables
+(`TauCeti.Probability.oneBodyBetaEnsemble_zero_gaussian`); for `r ≤ 0` and `n > 0` both sides are
+zero. -/
+theorem tridiagonalEntryLaw_zero_left (r : ℝ) (n : ℕ) :
+    tridiagonalEntryLaw 0 r n = (oneBodyBetaEnsemble 0 (fun t ↦ Real.exp (-(r / 2) * t ^ 2))
+      n).map fun a i ↦ (a i, 0) := by
+  have hm : Measurable fun (a : Fin n → ℝ) i ↦ (a i, (0 : ℝ)) := by fun_prop
+  rcases le_or_gt r 0 with hr | hr
+  · cases n with
+    | zero =>
+      rw [tridiagonalEntryLaw_zero_size, oneBodyBetaEnsemble_zero_size, Measure.map_dirac' hm]
+      exact congrArg _ (Subsingleton.elim _ _)
+    | succ n =>
+      rw [tridiagonalEntryLaw_of_nonpos 0 hr, oneBodyBetaEnsemble_gaussian_of_nonpos 0 hr,
+        Measure.map_zero]
+  rw [oneBodyBetaEnsemble_zero_gaussian hr,
+    Measure.pi_map_pi (f := fun _ a ↦ (a, (0 : ℝ))) fun _ ↦ by fun_prop, tridiagonalEntryLaw]
+  simp only [zero_mul, chiMeasure_zero (inv_pos.2 (Real.sqrt_pos.2 (mul_pos two_pos hr))),
+    Measure.prod_dirac]
+
+/-- **The eigenvalues are almost surely simple**, for all real `β` and `r`. For `β > 0` the
+off-diagonal entries do not vanish. For `β = 0` the matrix is diagonal, with almost surely distinct
+entries. For `β < 0` the matrix has size at most one, or the law of the entries is zero. -/
+theorem ae_injective_orderedEigenvalues_tridiagonalModel (β r : ℝ) (n : ℕ) :
+    ∀ᵐ p ∂tridiagonalEntryLaw β r n,
+      Function.Injective (orderedEigenvalues (tridiagonalModel p)) := by
+  rcases n with _ | n
+  · exact .of_forall fun p ↦ Function.injective_of_subsingleton _
+  rcases lt_trichotomy β 0 with hβ | rfl | hβ
+  · cases n with
+    | zero => exact .of_forall fun p i j _ ↦ Subsingleton.elim (α := Fin 1) i j
+    | succ n => simp [tridiagonalEntryLaw_of_neg hβ]
+  · have hS : MeasurableSet {p : Fin (n + 1) → ℝ × ℝ |
+        Function.Injective (orderedEigenvalues (tridiagonalModel p))} :=
+      measurable_orderedEigenvalues_tridiagonalModel isOpen_setOf_injective.measurableSet
+    have hd : Measurable fun (a : Fin (n + 1) → ℝ) i ↦ (a i, (0 : ℝ)) := by fun_prop
+    rw [tridiagonalEntryLaw_zero_left, ae_map_iff hd.aemeasurable hS]
+    filter_upwards [ae_injective_oneBodyBetaEnsemble 0 _ (n + 1)] with a ha
+    rw [tridiagonalModel_prodMk_zero,
+      ← orderedEigenvalues_selfAdjointDiagonal_comp_perm a (Tuple.sortDesc a),
+      orderedEigenvalues_selfAdjointDiagonal (Tuple.antitone_sortDesc a)]
+    exact ha.comp (Tuple.sortDesc a).injective
+  · filter_upwards [ae_snd_castSucc_pos_tridiagonalEntryLaw hβ r n] with p hp
+    exact (strictAnti_orderedEigenvalues_tridiagonalModel fun i ↦ (hp i).ne').injective
+
+/-- The spectral weights are almost everywhere measurable functions of the random entries, for all
+real `β` and `r`. -/
+theorem aemeasurable_tridiagonalWeight (β r : ℝ) (n : ℕ) :
+    AEMeasurable (fun p ↦ WithLp.toLp 2 (tridiagonalWeight p))
+      (tridiagonalEntryLaw β r (n + 1)) :=
+  (WithLp.measurable_toLp 2 _).comp_aemeasurable (aemeasurable_tridiagonalWeight_of_ae_injective
+    (ae_injective_orderedEigenvalues_tridiagonalModel β r (n + 1)))
 
 /-- The square of the first off-diagonal entry times an independent Dirichlet vector is a vector of
 independent Gamma variables. -/
@@ -190,62 +281,30 @@ private theorem lintegral_corner (hβ : 0 < β) (hr : 0 < r) {g : (Fin (n + 2) �
         ∂(gaussianReal 0 r⁻¹.toNNReal).prod (chiMeasure (β * (n + 1 : ℕ)) (√(2 * r))⁻¹) =
       ∫⁻ z, (gaussianPDF 0 r⁻¹.toNNReal (z 0) *
         ∏ i : Fin (n + 1), gammaPDF (β / 2) r (z i.succ)) * g z := by
-  have hβ' : 0 < β / 2 := half_pos hβ
-  have := isProbabilityMeasure_gammaMeasure hβ' hr
-  have := isProbabilityMeasure_chiMeasure (by positivity : 0 ≤ β * (n + 1 : ℕ))
-    (inv_pos.2 (Real.sqrt_pos.2 (mul_pos two_pos hr)))
-  have := isProbabilityMeasure_dirichletMeasure fun _ : Fin (n + 1) ↦ hβ'
-  have hcons : Measurable fun z : ℝ × (Fin (n + 1) → ℝ) ↦ (Fin.cons z.1 z.2 : Fin (n + 2) → ℝ) :=
-    (MeasureTheory.measurableEmbedding_finCons (α := fun _ ↦ ℝ)).measurable
-  have hv : r⁻¹.toNNReal ≠ 0 := by simpa using hr
-  have hpdf : Measurable fun c : Fin (n + 1) → ℝ ↦ ∏ i, gammaPDF (β / 2) r (c i) :=
-    measurable_fun_prod _ fun i _ ↦ (measurable_gammaPDF _ _).comp (measurable_pi_apply i)
-  have hdens : Measurable fun z : ℝ × (Fin (n + 1) → ℝ) ↦
-      gaussianPDF 0 r⁻¹.toNNReal z.1 * ∏ i, gammaPDF (β / 2) r (z.2 i) :=
-    ((measurable_gaussianPDF _ _).comp measurable_fst).mul (hpdf.comp measurable_snd)
   have hinner (a : ℝ) : ∫⁻ b, ∫⁻ w, g (Fin.cons a fun i ↦ b ^ 2 * w i)
       ∂(dirichletMeasure fun _ : Fin (n + 1) ↦ β / 2) ∂chiMeasure (β * (n + 1 : ℕ)) (√(2 * r))⁻¹ =
         ∫⁻ c, g (Fin.cons a c) ∂Measure.pi fun _ : Fin (n + 1) ↦ gammaMeasure (β / 2) r := by
     have hga : Measurable fun c : Fin (n + 1) → ℝ ↦ g (Fin.cons a c) :=
-      hg.comp (hcons.comp measurable_prodMk_left)
+      hg.comp_finCons.comp measurable_prodMk_left
     rw [← map_sq_mul_prod_corner hβ hr n, lintegral_map hga (by fun_prop),
       lintegral_prod (fun z : ℝ × EuclideanSpace ℝ (Fin (n + 1)) ↦
         g (Fin.cons a fun i ↦ z.1 ^ 2 * z.2 i)) (hga.comp (by fun_prop)).aemeasurable]
   have hgw : Measurable fun z : (ℝ × ℝ) × EuclideanSpace ℝ (Fin (n + 1)) ↦
       g (Fin.cons z.1.1 fun i ↦ z.1.2 ^ 2 * z.2 i) :=
-    hg.comp (hcons.comp (g := fun z : ℝ × (Fin (n + 1) → ℝ) ↦ (Fin.cons z.1 z.2 : Fin (n + 2) → ℝ))
-      (f := fun z : (ℝ × ℝ) × EuclideanSpace ℝ (Fin (n + 1)) ↦
-        (z.1.1, fun i ↦ z.1.2 ^ 2 * z.2 i)) (by fun_prop))
+    hg.comp_finCons.comp (f := fun z : (ℝ × ℝ) × EuclideanSpace ℝ (Fin (n + 1)) ↦
+      (z.1.1, fun i ↦ z.1.2 ^ 2 * z.2 i)) (by fun_prop)
   rw [lintegral_prod _ hgw.lintegral_prod_right'.aemeasurable]
   simp only [hinner]
-  rw [← lintegral_prod (fun z : ℝ × (Fin (n + 1) → ℝ) ↦ g (Fin.cons z.1 z.2))
-      (hg.comp hcons).aemeasurable, gaussianReal_of_var_ne_zero _ hv,
-    pi_gammaMeasure_eq_withDensity, prod_withDensity (measurable_gaussianPDF _ _) hpdf,
-    ← Measure.volume_eq_prod,
-    lintegral_withDensity_eq_lintegral_mul (g := fun z ↦ g (Fin.cons z.1 z.2)) _ hdens
-      (hg.comp hcons),
-    ← (volume_preserving_finCons ℝ (n + 1)).lintegral_comp_emb
-      (MeasureTheory.measurableEmbedding_finCons (α := fun _ ↦ ℝ))]
-  simp only [Fin.cons_zero, Fin.cons_succ, Pi.mul_apply]
+  exact lintegral_finCons_gaussianReal_pi_gammaMeasure 0 (by simpa using hr) _ _ hg
 
 /-- The density of the corner coefficient and the squared border entries, at positive border
 entries, up to a constant. -/
-private theorem exists_gaussianPDF_mul_prod_gammaPDF (hr : 0 < r) (β : ℝ) :
+private theorem exists_gaussianPDF_mul_prod_gammaPDF (β r : ℝ) :
     ∃ K : ℝ≥0∞, ∀ z : Fin (n + 1) → ℝ, (∀ i : Fin n, 0 < z i.succ) →
       gaussianPDF 0 r⁻¹.toNNReal (z 0) * ∏ i : Fin n, gammaPDF (β / 2) r (z i.succ) =
         K * ENNReal.ofReal (Real.exp (-(r / 2) * z 0 ^ 2) *
           ∏ i : Fin n, (z i.succ ^ (β / 2 - 1) * Real.exp (-(r * z i.succ)))) :=
-  ⟨_, fun z hz ↦ gaussianPDF_mul_prod_gammaPDF hr (fun _ ↦ β / 2) (z 0) fun i ↦ (hz i).le⟩
-
-/-- The Lagrange weights of `x` at the nodes `y`, as a vector of the Euclidean space. -/
-private def interlacingWeight (x : Fin n → ℝ) (y : Fin (n + 1) → ℝ) :
-    EuclideanSpace ℝ (Fin (n + 1)) :=
-  WithLp.toLp 2 fun j ↦ nodalWeight univ y j * (nodal univ x).eval (y j)
-
-private theorem measurable_interlacingWeight :
-    Measurable fun z : (Fin n → ℝ) × (Fin (n + 1) → ℝ) ↦ interlacingWeight z.1 z.2 := by
-  simp only [interlacingWeight, nodalWeight, eval_nodal]
-  fun_prop
+  ⟨_, fun z hz ↦ gaussianPDF_mul_prod_gammaPDF r (fun _ ↦ β / 2) (z 0) fun i ↦ (hz i).le⟩
 
 /-- The unnormalized density `exp (-(r / 2) ∑ᵢ xᵢ²) ∏_{i<j} |xᵢ - xⱼ| ^ β` of the eigenvalues, see
 `TauCeti.Probability.oneBodyBetaWeight_gaussian`. -/
@@ -296,7 +355,7 @@ private theorem lintegral_pairWeight_of_strictAnti (hβ : 0 < β) (r : ℝ) {y :
       ENNReal.ofReal (Real.exp (-(r / 2) * ∑ j, y j ^ 2) * |(vandermonde y).det|) *
         ENNReal.ofReal (|(vandermonde x).det| * ∏ i, ∏ j, |x i - y j| ^ (β / 2 - 1)) := by
     rw [pairWeight, ENNReal.ofReal_mul (by positivity)]
-  simp only [hsplit, mul_assoc, interlacingWeight]
+  simp only [hsplit, mul_assoc]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     lintegral_dixonAnderson_mul_of_strictAnti hy (fun _ ↦ hβ') f, ← dirichletConst, ← mul_assoc,
     hconst, mul_assoc]
@@ -333,24 +392,15 @@ private theorem lintegral_pairWeight (hβ : 0 < β) (r : ℝ)
       lintegral_zero
     exact strictAnti_right_of_strictInterlacing (mem_strictInterlacingPairs_iff.1 h)
 
-private theorem toLp_tridiagonalWeight_ae_eq (hβ : 0 < β) (r : ℝ) (n : ℕ) :
+/-- Almost surely, the spectral weights are the Lagrange weights of the eigenvalues of the matrix
+without its first row and column at the eigenvalues of the matrix. -/
+private theorem toLp_tridiagonalWeight_ae_eq (β r : ℝ) (n : ℕ) :
     (fun p ↦ WithLp.toLp 2 (tridiagonalWeight p)) =ᵐ[tridiagonalEntryLaw β r (n + 1)]
       fun p ↦ interlacingWeight (orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ))
         (orderedEigenvalues (tridiagonalModel p)) := by
-  filter_upwards [ae_snd_castSucc_pos_tridiagonalEntryLaw hβ r n] with p hp
-  have hy := strictAnti_orderedEigenvalues_tridiagonalModel fun i ↦ (hp i).ne'
-  exact congrArg _ (funext fun j ↦ tridiagonalWeight_eq fun k hk ↦ hy.injective.ne hk)
-
-/-- The spectral weights are almost everywhere measurable functions of the random entries. -/
-theorem aemeasurable_tridiagonalWeight (hβ : 0 < β) (r : ℝ) (n : ℕ) :
-    AEMeasurable (fun p ↦ WithLp.toLp 2 (tridiagonalWeight p))
-      (tridiagonalEntryLaw β r (n + 1)) := by
-  refine ⟨_, ?_, toLp_tridiagonalWeight_ae_eq hβ r n⟩
-  have h : Measurable fun p : Fin (n + 1) → ℝ × ℝ ↦
-      orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ) :=
-    measurable_orderedEigenvalues_tridiagonalModel.comp (by fun_prop)
-  exact measurable_interlacingWeight.comp
-    (h.prodMk measurable_orderedEigenvalues_tridiagonalModel)
+  filter_upwards [ae_injective_orderedEigenvalues_tridiagonalModel β r (n + 1)] with p hp
+  rw [interlacingWeight_def]
+  exact congrArg _ (funext fun j ↦ tridiagonalWeight_eq fun k hk ↦ hp.ne hk)
 
 /-- For fixed eigenvalues `x` of the smaller matrix, the change of variables from the secular
 coefficients to the eigenvalues `y` of the larger matrix. -/
@@ -412,10 +462,6 @@ private theorem lintegral_eigenvalues_corner (hβ : 0 < β) (hr : 0 < r) {C : �
       C * ∫⁻ x in {x | StrictAnti x}, ENNReal.ofReal (eigenvalueWeight β r x) *
         ∫⁻ z, (gaussianPDF 0 r⁻¹.toNNReal (z 0) *
           ∏ i : Fin (n + 1), gammaPDF (β / 2) r (z i.succ)) * g (x, z) := by
-  have := isProbabilityMeasure_dirichletMeasure fun _ : Fin (n + 1) ↦ half_pos hβ
-  have := isProbabilityMeasure_tridiagonalEntryLaw hβ.le hr (n + 1)
-  have := isProbabilityMeasure_chiMeasure (by positivity : 0 ≤ β * (n + 1 : ℕ))
-    (inv_pos.2 (Real.sqrt_pos.2 (mul_pos two_pos hr)))
   set ν := (gaussianReal 0 r⁻¹.toNNReal).prod (chiMeasure (β * (n + 1 : ℕ)) (√(2 * r))⁻¹)
   have hF : Measurable fun z : ((ℝ × ℝ) × (Fin (n + 1) → ℝ)) × EuclideanSpace ℝ (Fin (n + 1)) ↦
       g (z.1.2, Fin.cons z.1.1.1 fun i ↦ z.1.1.2 ^ 2 * z.2 i) :=
@@ -433,7 +479,7 @@ private theorem lintegral_eigenvalues_corner (hβ : 0 < β) (hr : 0 < r) {C : �
       ((z.1, orderedEigenvalues (tridiagonalModel z.2)), WithLp.toLp 2 (tridiagonalWeight z.2)))
         (ν.prod (tridiagonalEntryLaw β r (n + 1))) :=
     (measurable_fst.prodMk (measurable_orderedEigenvalues_tridiagonalModel.comp
-      measurable_snd)).aemeasurable.prodMk ((aemeasurable_tridiagonalWeight hβ r
+      measurable_snd)).aemeasurable.prodMk ((aemeasurable_tridiagonalWeight β r
         n).comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)
   have hF' (a : ℝ × ℝ) : Measurable fun z : (Fin (n + 1) → ℝ) × EuclideanSpace ℝ (Fin (n + 1)) ↦
       g (z.1, Fin.cons a.1 fun i ↦ a.2 ^ 2 * z.2 i) :=
@@ -442,7 +488,8 @@ private theorem lintegral_eigenvalues_corner (hβ : 0 < β) (hr : 0 < r) {C : �
   calc _ = ∫⁻ a, ∫⁻ q, g (orderedEigenvalues (tridiagonalModel q),
           Fin.cons a.1 fun i ↦ a.2 ^ 2 * tridiagonalWeight q i)
             ∂tridiagonalEntryLaw β r (n + 1) ∂ν := by
-        rw [lintegral_tridiagonalEntryLaw_succ hβ.le hr]
+        rw [← (measurePreserving_finCons_tridiagonalEntryLaw β r (n + 1)).lintegral_comp_emb
+          (MeasureTheory.measurableEmbedding_finCons (α := fun _ ↦ ℝ × ℝ))]
         simp only [Fin.cons_zero, Fin.cons_succ]
         exact lintegral_prod _ (hF.comp_aemeasurable hae)
     _ = _ := by
@@ -469,7 +516,7 @@ private theorem exists_lintegral_pair (hβ : 0 < β) (hr : 0 < r) (n : ℕ) {C :
           orderedEigenvalues (tridiagonalModel p)) ∂tridiagonalEntryLaw β r (n + 2) =
         K * ∫⁻ x, ∫⁻ y, (strictInterlacingPairs (n + 1)).indicator
           (fun z ↦ ENNReal.ofReal (pairWeight β r z) * H z) (x, y) := by
-  obtain ⟨K, hK⟩ := exists_gaussianPDF_mul_prod_gammaPDF (n := n + 1) hr β
+  obtain ⟨K, hK⟩ := exists_gaussianPDF_mul_prod_gammaPDF (n := n + 1) β r
   refine ⟨C * K, fun H hH ↦ ?_⟩
   -- On the interlacing pairs, `H` factors through the secular coordinates.
   obtain ⟨G, hGm, hG, hG₀⟩ := exists_measurable_secularCoeff_eq hH
@@ -496,7 +543,7 @@ private theorem exists_lintegral_eigenvalues_weights_one (hβ : 0 < β) (hr : 0 
           ∂tridiagonalEntryLaw β r 1 =
         C * ∫⁻ x in {x | StrictAnti x}, ENNReal.ofReal (eigenvalueWeight β r x) *
           ∫⁻ w, F (x, w) ∂dirichletMeasure fun _ ↦ β / 2 := by
-  obtain ⟨K, hK⟩ := exists_gaussianPDF_mul_prod_gammaPDF (n := 0) hr β
+  obtain ⟨K, hK⟩ := exists_gaussianPDF_mul_prod_gammaPDF (n := 0) β r
   refine ⟨K, fun F hF ↦ ?_⟩
   have (k : Fin 1) := isProbabilityMeasure_entry (n := 1) hβ.le hr k
   have hv : r⁻¹.toNNReal ≠ 0 := by simpa using hr
@@ -554,16 +601,17 @@ private theorem exists_lintegral_eigenvalues_weights (hβ : 0 < β) (hr : 0 < r)
     rw [mul_assoc, ← lintegral_pairWeight hβ r hF, ← hK (fun z ↦ F (z.2, interlacingWeight z.1 z.2))
       (hF.comp (measurable_snd.prodMk measurable_interlacingWeight))]
     refine lintegral_congr_ae ?_
-    filter_upwards [toLp_tridiagonalWeight_ae_eq hβ r (n + 1)] with p hp
+    filter_upwards [toLp_tridiagonalWeight_ae_eq β r (n + 1)] with p hp
     rw [hp]
 
-/-- **The Dumitriu–Edelman theorem.** Let `T` be the random symmetric tridiagonal matrix of size
-`n + 1` whose diagonal and superdiagonal entries are independent, with the law `N(0, 1/r)` on the
-diagonal and the laws of `χ_{β n}, χ_{β (n - 1)}, …, χ_β`, divided by `√(2r)`, next to it. Then its
-decreasing eigenvalues and its spectral weights, the squares of the first coordinates of its unit
-eigenvectors, are independent. The eigenvalues have the law of the decreasing rearrangement of the
-beta ensemble with density proportional to `exp (-(r / 2) ∑ᵢ xᵢ²) ∏_{i<j} |xᵢ - xⱼ| ^ β`, and the
-weights have the Dirichlet law with all parameters `β / 2`.
+/-- **The Dumitriu–Edelman theorem.** For `β > 0` and `r > 0`, let `T` be the random symmetric
+tridiagonal matrix of size `n + 1` whose diagonal and superdiagonal entries are independent, with
+the law `N(0, 1/r)` on the diagonal and the laws of `χ_{β n}, χ_{β (n - 1)}, …, χ_β`, divided by
+`√(2r)`, next to it. Then its decreasing eigenvalues and its spectral weights, the squares of the
+first coordinates of its unit eigenvectors, are independent. The eigenvalues have the law of the
+decreasing rearrangement of the beta ensemble with density proportional to
+`exp (-(r / 2) ∑ᵢ xᵢ²) ∏_{i<j} |xᵢ - xⱼ| ^ β`, and the weights have the Dirichlet law with all
+parameters `β / 2`.
 
 For `β = 0` the weights are those of a diagonal matrix, and `dirichletMeasure` is zero. For `r ≤ 0`
 both sides are zero. -/
@@ -573,89 +621,59 @@ theorem map_orderedEigenvalues_tridiagonalWeight (hβ : 0 < β) (r : ℝ) (n : �
       (((n + 1).factorial : ℝ≥0∞) • (oneBodyBetaEnsemble β (fun t ↦ Real.exp (-(r / 2) * t ^ 2))
         (n + 1)).restrict {x | StrictAnti x}).prod (dirichletMeasure fun _ ↦ β / 2) := by
   rcases le_or_gt r 0 with hr | hr
-  · rw [tridiagonalEntryLaw_of_nonpos β hr, oneBodyBetaEnsemble_gaussian_of_nonpos hβ.le hr]
+  · rw [tridiagonalEntryLaw_of_nonpos β hr, oneBodyBetaEnsemble_gaussian_of_nonpos β hr]
     simp
   have := isProbabilityMeasure_tridiagonalEntryLaw hβ.le hr (n + 1)
   have := isProbabilityMeasure_oneBodyBetaEnsemble_gaussian hβ.le hr (n + 1)
   have := isProbabilityMeasure_dirichletMeasure fun _ : Fin (n + 1) ↦ half_pos hβ
   have := isProbabilityMeasure_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble β
     (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (n + 1)
-  have hw : Measurable fun t ↦ Real.exp (-(r / 2) * t ^ 2) := by fun_prop
-  have hw₀ (t : ℝ) : 0 ≤ Real.exp (-(r / 2) * t ^ 2) := (Real.exp_pos _).le
+  have hw (t : ℝ) : 0 ≤ Real.exp (-(r / 2) * t ^ 2) := (Real.exp_pos _).le
   obtain ⟨C, hC⟩ := exists_lintegral_eigenvalues_weights hβ hr n
   -- Both measures have total mass one, which identifies the constants.
   have hCc : C = (n + 1).factorial * ENNReal.ofReal
       (oneBodyBetaPartition β (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (n + 1))⁻¹ := by
     have h₁ := hC (fun _ ↦ 1) measurable_const
-    have h₂ := lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble β hw hw₀ (n + 1)
-      (f := fun _ ↦ 1) measurable_const
+    have h₂ := lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble β hw (n + 1) fun _ ↦ 1
     simp only [lintegral_const, measure_univ, mul_one] at h₁ h₂
     exact (ENNReal.eq_inv_of_mul_eq_one_left h₁.symm).trans
       (ENNReal.eq_inv_of_mul_eq_one_left h₂.symm).symm
   refine Measure.ext_of_lintegral _ fun F hF ↦ ?_
   rw [lintegral_map' hF.aemeasurable (measurable_orderedEigenvalues_tridiagonalModel.aemeasurable
-    |>.prodMk (aemeasurable_tridiagonalWeight hβ r n)), hC F hF, hCc,
+    |>.prodMk (aemeasurable_tridiagonalWeight β r n)), hC F hF, hCc,
     lintegral_prod _ hF.aemeasurable,
-    lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble β hw hw₀ (n + 1)
-      hF.lintegral_prod_right']
+    lintegral_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble β hw]
 
-/-- For `β = 0` the off-diagonal entries vanish and the diagonal ones are independent Gaussian
-variables, which form the beta ensemble without interaction. -/
-private theorem tridiagonalEntryLaw_zero (hr : 0 < r) (n : ℕ) :
-    tridiagonalEntryLaw 0 r n = (oneBodyBetaEnsemble 0 (fun t ↦ Real.exp (-(r / 2) * t ^ 2))
-      n).map fun a i ↦ (a i, 0) := by
-  rw [oneBodyBetaEnsemble_zero_gaussian hr,
-    Measure.pi_map_pi (f := fun _ a ↦ (a, (0 : ℝ))) fun _ ↦ by fun_prop, tridiagonalEntryLaw]
-  simp only [zero_mul, chiMeasure_zero (inv_pos.2 (Real.sqrt_pos.2 (mul_pos two_pos hr))),
-    Measure.prod_dirac]
-
-/-- The ordered eigenvalues of a diagonal matrix do not depend on the order of its entries. -/
-private theorem orderedEigenvalues_tridiagonalModel_diagonal_comp_perm (a : Fin n → ℝ)
-    (σ : Equiv.Perm (Fin n)) :
-    orderedEigenvalues (tridiagonalModel fun i ↦ ((a ∘ σ) i, 0)) =
-      orderedEigenvalues (tridiagonalModel fun i ↦ (a i, 0)) := by
-  refine congrArg (· ∘ Fin.cast (Fintype.card_fin n).symm)
-    ((IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff (isHermitian_coe _) (isHermitian_coe _)).2 ?_)
-  rw [tridiagonalModel_prodMk_zero, tridiagonalModel_prodMk_zero, coe_selfAdjointDiagonal,
-    coe_selfAdjointDiagonal]
-  exact charpoly_diagonal_eq_iff_exists_perm.2 ⟨σ, rfl⟩
-
-/-- **The eigenvalues of the tridiagonal model.** For `β ≥ 0`, the decreasing eigenvalues of the
-random tridiagonal matrix with entry law `TauCeti.Probability.tridiagonalEntryLaw β r n` have the
-law of the decreasing rearrangement of the beta ensemble with one-particle weight
-`exp (-(r / 2) t²)`. For `β = 0` the matrix is diagonal. -/
+/-- **The eigenvalues of the tridiagonal model.** For `β ≥ 0` and `r > 0`, the decreasing
+eigenvalues of the random tridiagonal matrix with entry law
+`TauCeti.Probability.tridiagonalEntryLaw β r n` have the law of the decreasing rearrangement of the
+beta ensemble with one-particle weight `exp (-(r / 2) t²)`. For `β = 0` the matrix is diagonal. For
+`r ≤ 0` and `n > 0` there is no random matrix, and both sides are the zero measure. -/
 theorem map_orderedEigenvalues_tridiagonalModel (hβ : 0 ≤ β) (r : ℝ) (n : ℕ) :
     (tridiagonalEntryLaw β r n).map (fun p ↦ orderedEigenvalues (tridiagonalModel p)) =
       (n.factorial : ℝ≥0∞) • (oneBodyBetaEnsemble β (fun t ↦ Real.exp (-(r / 2) * t ^ 2))
         n).restrict {x | StrictAnti x} := by
   have hm := measurable_orderedEigenvalues_tridiagonalModel (n := n)
   rcases n with _ | n
-  · -- Both sides are probability measures on a one-point space.
-    ext s hs
-    rcases s.eq_empty_or_nonempty with rfl | hne
-    · simp
-    · obtain rfl : s = Set.univ := Subsingleton.eq_univ_of_nonempty hne
-      have hSA : {x : Fin 0 → ℝ | StrictAnti x} = Set.univ :=
-        Set.eq_univ_of_forall fun x ↦ Subsingleton.strictAnti x
-      rw [Measure.map_apply hm hs, hSA, tridiagonalEntryLaw, Set.preimage_univ,
-        Measure.pi_empty_univ]
-      simp [oneBodyBetaEnsemble_def, oneBodyBetaPartition_def, oneBodyBetaWeight_def, Measure.real,
-        volume_pi]
-  rcases le_or_gt r 0 with hr | hr
-  · rw [tridiagonalEntryLaw_of_nonpos β hr, oneBodyBetaEnsemble_gaussian_of_nonpos hβ hr]
-    simp
+  · -- Both sides are the point mass at the empty tuple.
+    have hSA : {x : Fin 0 → ℝ | StrictAnti x} = Set.univ :=
+      Set.eq_univ_of_forall fun x ↦ Subsingleton.strictAnti x
+    rw [tridiagonalEntryLaw_zero_size, Measure.map_dirac' hm, oneBodyBetaEnsemble_zero_size, hSA,
+      Measure.restrict_univ, Nat.factorial_zero, Nat.cast_one, one_smul]
+    exact congrArg _ (Subsingleton.elim _ _)
   rcases hβ.eq_or_lt with rfl | hβ
   · have hd : Measurable fun (a : Fin (n + 1) → ℝ) i ↦ (a i, (0 : ℝ)) := by fun_prop
-    rw [tridiagonalEntryLaw_zero hr, Measure.map_map hm hd,
+    rw [tridiagonalEntryLaw_zero_left, Measure.map_map hm hd,
       ← map_smul_restrict_setOf_strictAnti_oneBodyBetaEnsemble 0 _ (hm.comp hd)
-        fun σ x ↦ orderedEigenvalues_tridiagonalModel_diagonal_comp_perm x σ]
+        fun σ x ↦ by simpa only [Function.comp_apply, tridiagonalModel_prodMk_zero] using
+          orderedEigenvalues_selfAdjointDiagonal_comp_perm x σ]
     refine (Measure.map_congr ?_).trans Measure.map_id
     refine Measure.ae_smul_measure
       ((ae_restrict_mem isOpen_setOf_strictAnti.measurableSet).mono fun x hx ↦ ?_) _
     rw [Function.comp_apply, tridiagonalModel_prodMk_zero,
       orderedEigenvalues_selfAdjointDiagonal hx.antitone, id]
   · have := isProbabilityMeasure_dirichletMeasure fun _ : Fin (n + 1) ↦ half_pos hβ
-    rw [← Measure.fst_map_prodMk₀ hm.aemeasurable (aemeasurable_tridiagonalWeight hβ r n),
+    rw [← Measure.fst_map_prodMk₀ hm.aemeasurable (aemeasurable_tridiagonalWeight β r n),
       map_orderedEigenvalues_tridiagonalWeight hβ, Measure.fst_prod]
 
 /-- **The spectral weights of the tridiagonal model.** The squares of the first coordinates of the
@@ -669,7 +687,7 @@ theorem map_tridiagonalWeight (hβ : 0 < β) (hr : 0 < r) (n : ℕ) :
     (fun t ↦ Real.exp (-(r / 2) * t ^ 2)) (n + 1)
   have := isProbabilityMeasure_dirichletMeasure fun _ : Fin (n + 1) ↦ half_pos hβ
   rw [← Measure.snd_map_prodMk₀ measurable_orderedEigenvalues_tridiagonalModel.aemeasurable
-      (aemeasurable_tridiagonalWeight hβ r n),
+      (aemeasurable_tridiagonalWeight β r n),
     map_orderedEigenvalues_tridiagonalWeight hβ, Measure.snd_prod]
 
 /-- **Symmetric statistics of the eigenvalues of the tridiagonal model.** A statistic of the

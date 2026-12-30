@@ -13,9 +13,11 @@ public import TauCeti.Probability.Distributions.Dirichlet.Factorization
 
 Let `w` be a Dirichlet vector with parameters `aᵢ` and let `b` be an independent chi variable with
 `2 ∑ᵢ aᵢ` degrees of freedom. Then `b²` has a Gamma law whose shape is the sum of the parameters, so
-the coordinates of `b² w` are independent Gamma variables with shapes `aᵢ`. In random matrix theory
-`b` is the length of a Gaussian vector and `w` the vector of the squares of the coordinates of its
-direction, or their sums over blocks.
+the coordinates of `b² w` are independent Gamma variables with shapes `aᵢ`.
+
+If every `2 aᵢ` is a positive integer, then this describes a standard Gaussian vector split into
+blocks of `2 aᵢ` coordinates: `b` has the law of its length, and `wᵢ` that of the sum of the squares
+of the coordinates in the `i`-th block of its direction. In general there is no such vector.
 
 ## Main results
 

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.AbsoluteValue.Basic
 public import Mathlib.LinearAlgebra.Lagrange
-public import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.RingTheory.Polynomial.Vieta
 import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonIdentities

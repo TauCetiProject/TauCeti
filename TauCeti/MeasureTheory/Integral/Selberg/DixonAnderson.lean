@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.LinearAlgebra.Lagrange
-public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.FieldTheory.IsRealClosed.Real
 import Mathlib.MeasureTheory.Function.Jacobian
@@ -108,6 +107,13 @@ private theorem residue_pos (hx : x ∈ interlacingBox a) (j : Fin (n + 1)) : 0 
 private theorem sum_residue (hx : x ∈ interlacingBox a) : ∑ j, residue a x j = 1 :=
   ((bijOn_residue (strictMono_nodes_of_mem_interlacingBox hx)).mapsTo hx).2
 
+/-- The residue at `a₀` is what the others are missing to `1`. -/
+private theorem cons_one_sub_sum_residue_succ (hx : x ∈ interlacingBox a) :
+    (Fin.cons (1 - ∑ i : Fin n, residue a x i.succ) fun i ↦ residue a x i.succ :
+      Fin (n + 1) → ℝ) = residue a x := by
+  rw [← sum_residue hx, Fin.sum_univ_succ, add_sub_cancel_right]
+  exact Fin.cons_self_tail (residue a x)
+
 /-- The residues at the nodes `a₁, …, aₙ` map the interlacing configurations bijectively onto the
 open simplex: the residue at `a₀` is what is missing to `1`. -/
 private theorem bijOn_residue_succ (ha : StrictMono a) :
@@ -197,6 +203,23 @@ private theorem abs_det_residueJacobian_mul (hx : x ∈ interlacingBox a) (s : F
     ← hpair, Finset.prod_comm, mul_inv]
   ring
 
+/-- `TauCeti.abs_det_residueJacobian_mul` for the extended nonnegative integrands of the change of
+variables, with Dirichlet's integrand in the residues at `a₁, …, aₙ`. -/
+private theorem ofReal_abs_det_residueJacobian_mul (hx : x ∈ interlacingBox a)
+    (s : Fin (n + 1) → ℝ) :
+    ENNReal.ofReal |((residueJacobian a x).mulVecLin.toContinuousLinearMap).det| *
+        ENNReal.ofReal ((1 - ∑ i : Fin n, residue a x i.succ) ^ (s 0 - 1) *
+          ∏ i : Fin n, residue a x i.succ ^ (s i.succ - 1)) =
+      ENNReal.ofReal (∏ i, ∏ j ∈ Finset.Ioi i, |a i - a j| ^ (s i + s j - 1))⁻¹ *
+        ENNReal.ofReal (|(vandermonde x).det| * ∏ i, ∏ j, |x i - a j| ^ (s j - 1)) := by
+  have h₀ : 1 - ∑ i : Fin n, residue a x i.succ = residue a x 0 :=
+    congrFun (cons_one_sub_sum_residue_succ hx) 0
+  have hdet : ((residueJacobian a x).mulVecLin.toContinuousLinearMap).det =
+      (residueJacobian a x).det := by
+    rw [ContinuousLinearMap.det, LinearMap.coe_toContinuousLinearMap, det_mulVecLin]
+  rw [h₀, hdet, ← ENNReal.ofReal_mul (abs_nonneg _), ← ENNReal.ofReal_mul (by positivity),
+    ← abs_det_residueJacobian_mul hx s, Fin.prod_univ_succ]
+
 /-- **The Dixon–Anderson change of variables.** For nodes `a₀ < a₁ < ⋯ < aₙ`, the substitution of
 the Lagrange weights `wⱼ = ∏ᵢ (aⱼ - xᵢ) / ∏_{k ≠ j} (aⱼ - aₖ)` turns the integral of the
 Dixon–Anderson integrand times a function of the weights over the interlacing configurations
@@ -217,30 +240,30 @@ theorem lintegral_dixonAnderson_mul (ha : StrictMono a) (s : Fin (n + 1) → ℝ
     (abs_pos.2 (sub_ne_zero.2 (ha.injective.ne (Finset.mem_Ioi.1 hj).ne))) _
   have hbox : MeasurableSet (interlacingBox a) :=
     MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo
-  have hcongr : ∀ x ∈ interlacingBox a,
-      ENNReal.ofReal |((residueJacobian a x).mulVecLin.toContinuousLinearMap).det| *
-        (ENNReal.ofReal ((1 - ∑ i : Fin n, residue a x i.succ) ^ (s 0 - 1) *
-          ∏ i : Fin n, residue a x i.succ ^ (s i.succ - 1)) *
-            f (Fin.cons (1 - ∑ i : Fin n, residue a x i.succ) fun i ↦ residue a x i.succ)) =
-      ENNReal.ofReal K⁻¹ * (ENNReal.ofReal (|(vandermonde x).det| *
-        ∏ i, ∏ j, |x i - a j| ^ (s j - 1)) *
-          f (fun j ↦ Lagrange.nodalWeight univ a j * (Lagrange.nodal univ x).eval (a j))) := by
-    intro x hx
-    have h0 : 1 - ∑ i : Fin n, residue a x i.succ = residue a x 0 := by
-      rw [← sum_residue hx, Fin.sum_univ_succ, add_sub_cancel_right]
-    have hcons : (Fin.cons (residue a x 0) fun i ↦ residue a x i.succ : Fin (n + 1) → ℝ) =
-        fun j ↦ Lagrange.nodalWeight univ a j * (Lagrange.nodal univ x).eval (a j) :=
-      funext <| Fin.cases (by rw [Fin.cons_zero, residue]) fun i ↦ by rw [Fin.cons_succ, residue]
-    rw [h0, hcons, ← mul_assoc, ← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _),
-      ← ENNReal.ofReal_mul (inv_nonneg.2 hK.le), ← abs_det_residueJacobian_mul hx s,
-      Fin.prod_univ_succ, ContinuousLinearMap.det, LinearMap.coe_toContinuousLinearMap,
-      det_mulVecLin]
-  rw [← (bijOn_residue_succ ha).image_eq,
-    lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hbox
-      (fun x hx ↦ (hasFDerivAt_residue hx).hasFDerivWithinAt) (bijOn_residue_succ ha).injOn,
-    setLIntegral_congr_fun hbox hcongr, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    ← mul_assoc, ← ENNReal.ofReal_mul hK.le, mul_inv_cancel₀ hK.ne', ENNReal.ofReal_one, one_mul,
-    interlacingBox]
+  have hres (x : Fin n → ℝ) : (fun j ↦ Lagrange.nodalWeight univ a j *
+      (Lagrange.nodal univ x).eval (a j)) = residue a x := funext fun j ↦ by rw [residue]
+  simp only [hres]
+  rw [← interlacingBox]
+  calc ∫⁻ x in interlacingBox a, ENNReal.ofReal (|(vandermonde x).det| *
+        ∏ i, ∏ j, |x i - a j| ^ (s j - 1)) * f (residue a x)
+      = ENNReal.ofReal K * ∫⁻ x in interlacingBox a, ENNReal.ofReal K⁻¹ *
+          (ENNReal.ofReal (|(vandermonde x).det| * ∏ i, ∏ j, |x i - a j| ^ (s j - 1)) *
+            f (residue a x)) := by
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ENNReal.ofReal_inv_of_pos hK,
+          ENNReal.mul_inv_cancel_left (ENNReal.ofReal_pos.2 hK).ne' ENNReal.ofReal_ne_top]
+    _ = ENNReal.ofReal K * ∫⁻ x in interlacingBox a,
+          ENNReal.ofReal |((residueJacobian a x).mulVecLin.toContinuousLinearMap).det| *
+            (ENNReal.ofReal ((1 - ∑ i : Fin n, residue a x i.succ) ^ (s 0 - 1) *
+              ∏ i : Fin n, residue a x i.succ ^ (s i.succ - 1)) *
+                f (Fin.cons (1 - ∑ i : Fin n, residue a x i.succ)
+                  fun i ↦ residue a x i.succ)) := by
+        refine congrArg _ (setLIntegral_congr_fun hbox fun x hx ↦ ?_)
+        simp only [← mul_assoc, ofReal_abs_det_residueJacobian_mul hx s,
+          cons_one_sub_sum_residue_succ hx, K]
+    _ = _ := by
+        rw [← (bijOn_residue_succ ha).image_eq,
+          lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hbox
+            (fun x hx ↦ (hasFDerivAt_residue hx).hasFDerivWithinAt) (bijOn_residue_succ ha).injOn]
 
 /-- **The Dixon–Anderson integral**, in the form of an extended nonnegative integral. For nodes
 `a₀ < a₁ < ⋯ < aₙ` and exponents `sⱼ > 0`, the integral of

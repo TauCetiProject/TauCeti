@@ -916,7 +916,7 @@ theorem lintegral_dirichletMeasure_fin_succ {n : ℕ} {s : Fin (n + 1) → ℝ} 
   set σ := finSuccAboveEquiv (0 : Fin (n + 1))
   have hσ (w : Fin n → ℝ) (i : Fin n) :
       MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) σ w (σ i) = w i :=
-    Equiv.piCongrLeft_apply_apply (fun _ ↦ ℝ) σ w i
+    MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ ↦ ℝ) σ w i
   have hσ' (i : Fin n) : ((σ i : {j : Fin (n + 1) // j ≠ 0}) : Fin (n + 1)) = i.succ := by
     simp [σ, finSuccAboveEquiv_apply]
   have hsum (w : Fin n → ℝ) :

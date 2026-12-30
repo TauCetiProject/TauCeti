@@ -54,8 +54,10 @@ the eigenvalues and the weights of the Dumitriu–Edelman matrices.
   `TauCeti.snd_zero_sq_mul_tridiagonalWeight`: the three identities above.
 * `TauCeti.secularCoeff_orderedEigenvalues_tridiagonalModel`: the first and the third of them in
   terms of `Lagrange.secularCoeff`.
-* `TauCeti.measurable_orderedEigenvalues_tridiagonalModel`: the ordered eigenvalues are measurable
-  functions of the entries.
+* `TauCeti.measurable_orderedEigenvalues_tridiagonalModel`,
+  `TauCeti.aemeasurable_tridiagonalWeight_of_ae_injective`: the ordered eigenvalues are measurable
+  functions of the entries, and the weights are almost everywhere measurable for every measure under
+  which the spectrum is almost everywhere simple.
 
 ## References
 
@@ -69,7 +71,7 @@ public section
 
 noncomputable section
 
-open Finset Matrix Polynomial selfAdjoint
+open Finset Matrix MeasureTheory Polynomial selfAdjoint
 
 namespace TauCeti
 
@@ -109,6 +111,7 @@ theorem tridiagonalModel_apply (p : Fin n → ℝ × ℝ) (i j : Fin n) :
   · rfl
 
 /-- With zero off-diagonal entries, the tridiagonal matrix is the diagonal matrix. -/
+@[simp]
 theorem tridiagonalModel_prodMk_zero (a : Fin n → ℝ) :
     tridiagonalModel (fun i ↦ (a i, 0)) = selfAdjointDiagonal (𝕜 := ℝ) a := by
   refine Subtype.ext (Matrix.ext fun i j ↦ ?_)
@@ -327,5 +330,20 @@ theorem continuous_tridiagonalModel : Continuous (tridiagonalModel (n := n)) := 
 theorem measurable_orderedEigenvalues_tridiagonalModel :
     Measurable fun p : Fin n → ℝ × ℝ ↦ orderedEigenvalues (tridiagonalModel p) :=
   (continuous_orderedEigenvalues.comp continuous_tridiagonalModel).measurable
+
+/-- The spectral weights are almost everywhere measurable functions of the entries, for every
+measure on the entries under which the eigenvalues are almost everywhere simple. -/
+theorem aemeasurable_tridiagonalWeight_of_ae_injective {μ : Measure (Fin (n + 1) → ℝ × ℝ)}
+    (h : ∀ᵐ p ∂μ, Function.Injective (orderedEigenvalues (tridiagonalModel p))) :
+    AEMeasurable tridiagonalWeight μ := by
+  have hw : Measurable fun (z : (Fin (n + 1) → ℝ) × (Fin n → ℝ)) (j : Fin (n + 1)) ↦
+      Lagrange.nodalWeight univ z.1 j * (Lagrange.nodal univ z.2).eval (z.1 j) := by
+    simp only [Lagrange.nodalWeight, Lagrange.eval_nodal]
+    fun_prop
+  have hx : Measurable fun p : Fin (n + 1) → ℝ × ℝ ↦
+      orderedEigenvalues (tridiagonalModel fun i ↦ p i.succ) :=
+    measurable_orderedEigenvalues_tridiagonalModel.comp (by fun_prop)
+  exact ⟨_, hw.comp (measurable_orderedEigenvalues_tridiagonalModel.prodMk hx),
+    h.mono fun p hp ↦ funext fun j ↦ tridiagonalWeight_eq fun k hk ↦ hp.ne hk⟩
 
 end TauCeti

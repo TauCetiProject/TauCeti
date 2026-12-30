@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.LinearAlgebra.Lagrange.Secular
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.MeasureTheory.Function.Jacobian
-import TauCeti.LinearAlgebra.Lagrange.Nodal
 import TauCeti.LinearAlgebra.Matrix.Determinant.Cauchy
 import TauCeti.Order.Fin.Interlacing
 
@@ -37,6 +35,8 @@ the border entries to the eigenvalues.
   coefficients of the points that the poles strictly interlace form a measurable set, and measurable
   functions of the poles and these points are measurable functions of the poles and the
   coefficients.
+* `TauCeti.contDiff_secularCoeff`, `TauCeti.abs_det_fderiv_secularCoeff`: the secular coefficients
+  are smooth functions of the points, and the absolute value of their Jacobian determinant.
 * `TauCeti.lintegral_image_secularCoeff`: the change of variables.
 * `TauCeti.exp_mul_prod_rpow_secularCoeff`: it turns the product of the weight
   `exp (-(r / 2) ∑ᵢ xᵢ²) ∏_{i<j} |xᵢ - xⱼ| ^ (2 s)` of the poles, a Gaussian weight in `a` and Gamma
@@ -128,13 +128,6 @@ theorem exists_measurable_secularCoeff_eq {M : Type*} [MeasurableSpace M] [Zero 
 
 /-! ### The change of variables -/
 
-private theorem prod_abs_secularCoeff_succ (x : Fin n → ℝ) (y : Fin (n + 1) → ℝ) :
-    ∏ i : Fin n, |secularCoeff x y i.succ| =
-      (∏ i, ∏ j, |x i - y j|) / |(vandermonde x).det| ^ 2 := by
-  simp only [secularCoeff_succ, abs_neg, abs_mul, prod_mul_distrib, prod_abs_nodalWeight,
-    eval_nodal, abs_prod]
-  rw [inv_mul_eq_div]
-
 /-- The Jacobian matrix of the secular coefficients as functions of the points. -/
 private def secularJacobian (x : Fin n → ℝ) (y : Fin (n + 1) → ℝ) :
     Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ :=
@@ -178,6 +171,36 @@ private theorem abs_det_secularJacobian (h : ∀ i j, y j ≠ x i) :
   rw [hW]
   field_simp
 
+/-- For fixed poles, the secular coefficients are smooth functions of the points. -/
+theorem contDiff_secularCoeff (x : Fin n → ℝ) {k : WithTop ℕ∞} :
+    ContDiff ℝ k (secularCoeff x) := by
+  refine contDiff_pi.2 (Fin.cases ?_ fun i ↦ ?_)
+  · simp only [secularCoeff_zero]
+    fun_prop
+  · simp only [secularCoeff_succ, eval_nodal]
+    fun_prop
+
+/-- **The Jacobian determinant of the secular coefficients.** For fixed poles `x`, the derivative of
+`y ↦ Lagrange.secularCoeff x y` has a determinant of absolute value
+`∏_{i<j} |yᵢ - yⱼ| / ∏_{i<j} |xᵢ - xⱼ|`, also if a point agrees with a pole or with another point.
+If two poles agree, both sides are zero. -/
+theorem abs_det_fderiv_secularCoeff (x : Fin n → ℝ) (y : Fin (n + 1) → ℝ) :
+    |(fderiv ℝ (secularCoeff x) y).det| = |(vandermonde y).det| / |(vandermonde x).det| := by
+  -- Both sides are continuous in `y`, and the points that avoid the poles are dense.
+  have hdense : Dense {y : Fin (n + 1) → ℝ | ∀ i j, y j ≠ x i} := Measure.dense_of_ae (μ := volume)
+    (ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦
+      Measure.ae_eval_ne (fun _ ↦ (volume : Measure ℝ)) j (x i))
+  have hcont : Continuous fun y ↦ |(fderiv ℝ (secularCoeff x) y).det| :=
+    (ContinuousLinearMap.continuous_det.comp
+      ((contDiff_secularCoeff x (k := 1)).continuous_fderiv one_ne_zero)).abs
+  have hcont' : Continuous fun y : Fin (n + 1) → ℝ ↦
+      |(vandermonde y).det| / |(vandermonde x).det| := by
+    simp only [det_vandermonde]
+    fun_prop
+  refine congrFun (hcont.ext_on hdense hcont' fun y hy ↦ ?_) y
+  simp only [(hasFDerivAt_secularCoeff hy).fderiv, ContinuousLinearMap.det,
+    LinearMap.coe_toContinuousLinearMap, det_mulVecLin, abs_det_secularJacobian hy]
+
 /-- **The change of variables to the secular coefficients.** For fixed poles `x`, it maps the points
 that the poles strictly interlace injectively, with a Jacobian determinant of absolute value
 `∏_{i<j} |yᵢ - yⱼ| / ∏_{i<j} |xᵢ - xⱼ|`. -/
@@ -188,11 +211,10 @@ theorem lintegral_image_secularCoeff (x : Fin n → ℝ) (f : (Fin (n + 1) → �
   have hD : MeasurableSet {y : Fin (n + 1) → ℝ | ∀ i, y i.succ < x i ∧ x i < y i.castSucc} :=
     measurable_prodMk_left (measurableSet_strictInterlacingPairs n)
   rw [lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hD
-    (fun y hy ↦ (hasFDerivAt_secularCoeff (ne_of_strictInterlacing hy)).hasFDerivWithinAt)
+    (fun y _ ↦ ((contDiff_secularCoeff x (k := 1)).differentiable
+      one_ne_zero y).hasFDerivAt.hasFDerivWithinAt)
     (injOn_secularCoeff_of_strictInterlacing x)]
-  refine setLIntegral_congr_fun hD fun y hy ↦ ?_
-  rw [ContinuousLinearMap.det, LinearMap.coe_toContinuousLinearMap, det_mulVecLin,
-    abs_det_secularJacobian (ne_of_strictInterlacing hy)]
+  simp only [abs_det_fderiv_secularCoeff]
 
 /-- The Gaussian weight of the corner coefficient and Gamma weights of common shape `s` of the other
 secular coefficients, times the Jacobian determinant and the weight
