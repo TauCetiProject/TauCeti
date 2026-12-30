@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Decomposition
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.TensorPower
 import TauCeti.Algebra.Polynomial.Laurent.Detection
+import TauCeti.RepresentationTheory.ClassicalGroups.Weight.CentralCharacter
 
 /-!
 # Homogeneous components of a representation of the general linear group
@@ -41,7 +42,7 @@ summands are stable under the whole group.
 
 * `Representation.apply_scalar_of_mem_homogeneousComponent`: the scalar matrix `z` acts on the
   component of degree `d` by `z ^ d`.
-* `Representation.homogeneousComponent_tensorPowerRep`: the `d`-fold tensor power of the standard
+* `TauCeti.homogeneousComponent_tensorPowerRep`: the `d`-fold tensor power of the standard
   representation is homogeneous of degree `d`.
 * `Representation.mem_homogeneousComponent_iff`: for a torsion-free representation spanned by its
   weight spaces, over a domain with infinitely many units, this characterizes the component of
@@ -123,17 +124,6 @@ theorem apply_scalar_of_mem_homogeneousComponent {w : W} (hw : w ∈ ρ.homogene
   Module.End.mem_eigenspace_iff.mp
     ((Submodule.mem_iInf _).mp (ρ.homogeneousComponent_le_iInf_eigenspace d hw) z)
 
-/-- **The `d`-fold tensor power of the standard representation of `GL n k` is homogeneous of degree
-`d`.** -/
-@[simp]
-theorem homogeneousComponent_tensorPowerRep (k : Type*) [CommRing k] (n d : ℕ) :
-    (tensorPowerRep k n d).homogeneousComponent d = ⊤ := by
-  rw [← top_le_iff, ← (tensorPowerBasis k n d).span_eq, Submodule.span_le, Set.range_subset_iff]
-  intro f
-  -- The basis tensor of `f` has as weight the multiplicity vector of `f`, of coordinate sum `d`.
-  have hsum := ((exists_sym_weightOfMultiset_eq_iff _).mp ⟨Sym.ofFn f, rfl⟩).2
-  exact hsum ▸ weightSpace_le_homogeneousComponent _ _ (basis_mem_weightSpace_tensorPowerRep f)
-
 end CommRing
 
 section IsDomain
@@ -201,26 +191,32 @@ variable {k W : Type*} [Field k] [Infinite kˣ] [AddCommGroup W] [Module k W] {n
 degree, over an infinite field. -/
 theorem existsUnique_homogeneousComponent_eq_top_of_iSup_eq_top [ρ.IsIrreducible]
     (h : ⨆ l, weightSpace ρ l = ⊤) : ∃! d : ℤ, ρ.homogeneousComponent d = ⊤ := by
-  have hne : (⊥ : Submodule k W) ≠ ⊤ := fun hbot =>
-    bot_ne_top (α := Subrepresentation ρ) (Subrepresentation.toSubmodule_injective hbot)
-  -- Some homogeneous component is nonzero, hence everything.
-  obtain ⟨d, hd⟩ : ∃ d, ρ.homogeneousComponent d ≠ ⊥ := by
-    by_contra! hbot
-    exact hne (by simpa [hbot] using ρ.iSup_homogeneousComponent.trans h)
-  have htop : ρ.homogeneousSubrepresentation h d = ⊤ := (eq_bot_or_eq_top _).resolve_left
-    fun hbot => hd (by simpa using congrArg Subrepresentation.toSubmodule hbot)
-  have hd' : ρ.homogeneousComponent d = ⊤ := by
-    simpa using congrArg Subrepresentation.toSubmodule htop
-  refine ⟨d, hd', fun e he => by_contra fun hed => hne ?_⟩
-  have hdisj := ρ.iSupIndep_homogeneousComponent.pairwiseDisjoint hed
-  rw [Function.onFun, he, hd', disjoint_self] at hdisj
-  exact hdisj.symm
+  have : Infinite k := Infinite.of_injective _ (Units.val_injective (α := k))
+  -- The component of degree `d` is everything exactly when the scalar matrices act by `z ↦ z ^ d`.
+  refine (existsUnique_congr fun d => ?_).mpr
+    (existsUnique_forall_apply_scalar_eq_zpow_smul_of_iSup_eq_top h)
+  simp only [Submodule.eq_top_iff', mem_homogeneousComponent_iff h]
+  exact forall_comm
 
 end Field
 
 end Representation
 
-namespace TauCeti.IsRationalRep
+namespace TauCeti
+
+/-- **The `d`-fold tensor power of the standard representation of `GL n k` is homogeneous of degree
+`d`.** -/
+@[simp]
+theorem homogeneousComponent_tensorPowerRep (k : Type*) [CommRing k] (n d : ℕ) :
+    (tensorPowerRep k n d).homogeneousComponent d = ⊤ := by
+  rw [← top_le_iff, ← (tensorPowerBasis k n d).span_eq, Submodule.span_le, Set.range_subset_iff]
+  intro f
+  -- The basis tensor of `f` has as weight the multiplicity vector of `f`, of coordinate sum `d`.
+  have hsum := ((exists_sym_weightOfMultiset_eq_iff _).mp ⟨Sym.ofFn f, rfl⟩).2
+  exact hsum ▸ Representation.weightSpace_le_homogeneousComponent _ _
+    (basis_mem_weightSpace_tensorPowerRep f)
+
+namespace IsRationalRep
 
 variable {n : ℕ} {W : Type*} [AddCommGroup W] [Module ℂ W]
   {ρ : Representation ℂ (GL (Fin n) ℂ) W}
@@ -236,4 +232,6 @@ theorem existsUnique_homogeneousComponent_eq_top [ρ.IsIrreducible] (h : IsRatio
     ∃! d : ℤ, ρ.homogeneousComponent d = ⊤ :=
   Representation.existsUnique_homogeneousComponent_eq_top_of_iSup_eq_top h.iSup_weightSpace_eq_top
 
-end TauCeti.IsRationalRep
+end IsRationalRep
+
+end TauCeti

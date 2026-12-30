@@ -47,8 +47,9 @@ polynomials in the entries of `g`, a rational function.
 ## Main results
 
 * `TauCeti.isRationalSLRep_iff_exists_toMatrix_eq_eval` and
-  `TauCeti.isRationalSLRep_iff_forall_mem_polynomialFunctions`: rationality can be checked against
-  any finite basis, on polynomials or as membership in the algebra of polynomial functions.
+  `Module.Basis.isRationalSLRep_iff_forall_mem_polynomialFunctions`: rationality can be
+  checked against any finite basis, on polynomials or as membership in the algebra of polynomial
+  functions.
 * `TauCeti.IsRationalRep.comp_toGL`: a rational representation of `GL n ℂ` restricts to a rational
   representation of `SL n ℂ`.
 * `TauCeti.IsRationalSLRep.of_surjective`, `TauCeti.IsRationalSLRep.of_injective` and
@@ -103,7 +104,7 @@ theorem IsRationalSLRep.finite {ρ : Representation ℂ (SpecialLinearGroup (Fin
 /-- **Rationality on `SL n ℂ` through the algebra of polynomial functions.** A representation of
 `SL n ℂ` is rational exactly when, against *any* chosen finite basis, each matrix entry is a
 polynomial function on `SL n ℂ`. -/
-theorem isRationalSLRep_iff_forall_mem_polynomialFunctions
+theorem _root_.Module.Basis.isRationalSLRep_iff_forall_mem_polynomialFunctions
     {ρ : Representation ℂ (SpecialLinearGroup (Fin n) ℂ) W} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι ℂ W) :
     IsRationalSLRep ρ ↔
@@ -132,7 +133,7 @@ theorem isRationalSLRep_iff_exists_toMatrix_eq_eval
       ∀ (s : SpecialLinearGroup (Fin n) ℂ) (i j : ι),
         LinearMap.toMatrix b b (ρ s) i j
           = MvPolynomial.eval (fun p => (s : Matrix (Fin n) (Fin n) ℂ) p.1 p.2) (P i j) := by
-  simp only [isRationalSLRep_iff_forall_mem_polynomialFunctions b,
+  simp only [b.isRationalSLRep_iff_forall_mem_polynomialFunctions,
     Matrix.SpecialLinearGroup.mem_polynomialFunctions]
   constructor
   · intro h
@@ -161,8 +162,8 @@ theorem IsRationalSLRep.of_surjective {V : Type*} [AddCommMonoid V] [Module ℂ 
   have := h.finite
   have : Module.Finite ℂ V := Module.Finite.of_surjective f.toLinearMap hf
   obtain ⟨b, -⟩ := id h
-  rw [isRationalSLRep_iff_forall_mem_polynomialFunctions b] at h
-  exact (isRationalSLRep_iff_forall_mem_polynomialFunctions (Module.finBasis ℂ V)).mpr
+  rw [b.isRationalSLRep_iff_forall_mem_polynomialFunctions] at h
+  exact (Module.finBasis ℂ V).isRationalSLRep_iff_forall_mem_polynomialFunctions.mpr
     (ρ.toMatrix_mem_of_toMatrix_mem_of_surjective
       (Matrix.SpecialLinearGroup.polynomialFunctions ℂ n).toSubmodule b _ f hf h)
 
@@ -180,8 +181,8 @@ theorem IsRationalSLRep.of_injective {V : Type*} [AddCommMonoid V] [Module ℂ V
   have : Module.Finite ℂ V := Module.Finite.of_injective f.toLinearMap hf
   obtain ⟨q, hq⟩ := f.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hf)
   obtain ⟨b, -⟩ := id h
-  rw [isRationalSLRep_iff_forall_mem_polynomialFunctions b] at h
-  exact (isRationalSLRep_iff_forall_mem_polynomialFunctions (Module.finBasis ℂ V)).mpr
+  rw [b.isRationalSLRep_iff_forall_mem_polynomialFunctions] at h
+  exact (Module.finBasis ℂ V).isRationalSLRep_iff_forall_mem_polynomialFunctions.mpr
     (ρ.toMatrix_mem_of_toMatrix_mem_of_leftInverse
       (Matrix.SpecialLinearGroup.polynomialFunctions ℂ n).toSubmodule b _ f
       (fun v => LinearMap.congr_fun hq v) h)

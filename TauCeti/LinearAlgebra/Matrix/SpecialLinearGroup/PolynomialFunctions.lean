@@ -23,6 +23,8 @@ rational functions on `GL n k` gives nothing more.
 
 ## Main results
 
+* `TauCeti.Matrix.SpecialLinearGroup.polynomialFunctions_def`: it is the image of the polynomial
+  functions on `GL n k` under restriction.
 * `TauCeti.Matrix.SpecialLinearGroup.mem_polynomialFunctions`: its elements are the functions given
   by evaluating a polynomial at the matrix entries.
 * `TauCeti.Matrix.SpecialLinearGroup.comp_toGL_mem_polynomialFunctions`: a polynomial function on
@@ -46,13 +48,20 @@ noncomputable def polynomialFunctions :
   (GeneralLinearGroup.polynomialFunctions k n).map
     (AlgHom.pi fun s => Pi.evalAlgHom k _ (_root_.Matrix.SpecialLinearGroup.toGL s))
 
+/-- **The polynomial functions on `SL n k` are the image of those on `GL n k`** under restriction
+along `SL n k → GL n k`. -/
+theorem polynomialFunctions_def :
+    polynomialFunctions k n = (GeneralLinearGroup.polynomialFunctions k n).map
+      (AlgHom.pi fun s => Pi.evalAlgHom k _ (_root_.Matrix.SpecialLinearGroup.toGL s)) :=
+  (rfl)
+
 /-- **Membership in the polynomial functions on `SL n k`**: `f` is polynomial exactly when some
 polynomial in the matrix entries evaluates to `f s` at every `s`. -/
 theorem mem_polynomialFunctions {f : _root_.Matrix.SpecialLinearGroup (Fin n) k → k} :
     f ∈ polynomialFunctions k n ↔ ∃ P : MvPolynomial (Fin n × Fin n) k,
       ∀ s : _root_.Matrix.SpecialLinearGroup (Fin n) k,
         f s = MvPolynomial.eval (fun p => (s : Matrix (Fin n) (Fin n) k) p.1 p.2) P := by
-  rw [polynomialFunctions, Subalgebra.mem_map]
+  rw [polynomialFunctions_def, Subalgebra.mem_map]
   constructor
   · rintro ⟨F, hF, rfl⟩
     obtain ⟨P, hP⟩ := GeneralLinearGroup.mem_polynomialFunctions.mp hF

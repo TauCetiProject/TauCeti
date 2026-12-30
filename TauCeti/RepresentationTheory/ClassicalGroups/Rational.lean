@@ -266,15 +266,15 @@ variable {n : ℕ} {W : Type v} [AddCommGroup W] [Module ℂ W]
 variable {ρ : Representation ℂ (GL (Fin n) ℂ) W}
 
 /-- **The matrix coefficients of a rational representation are rational functions.** For a linear
-functional `f` and a vector `w`, the function `g ↦ f (ρ g w)` is a polynomial in the entries of
+functional `f` and a vector `v`, the function `g ↦ f (σ g v)` is a polynomial in the entries of
 `g` divided by a power of `det g`. -/
-theorem IsRationalRep.dual_apply_mem_rationalFunctions (h : IsRationalRep ρ)
-    (f : Module.Dual ℂ W) (w : W) : (fun g => f (ρ g w)) ∈ rationalFunctions ℂ n := by
-  have := h.finite
-  let b := Module.finBasis ℂ W
+theorem IsRationalRep.dual_apply_mem_rationalFunctions {V : Type y} [AddCommMonoid V] [Module ℂ V]
+    {σ : Representation ℂ (GL (Fin n) ℂ) V} (h : IsRationalRep σ)
+    (f : Module.Dual ℂ V) (v : V) : (fun g => f (σ g v)) ∈ rationalFunctions ℂ n := by
+  obtain ⟨b, -⟩ := id h
   have hb := (isRationalRep_iff_forall_mem_rationalFunctions b).mp h
-  rw [← Subalgebra.mem_toSubmodule, ← funext (ρ.matrixCoefficient_apply f w)]
-  exact ρ.matrixCoefficient_mem_of_toMatrix_mem _ b hb f w
+  rw [← Subalgebra.mem_toSubmodule, ← funext (σ.matrixCoefficient_apply f v)]
+  exact σ.matrixCoefficient_mem_of_toMatrix_mem _ b hb f v
 
 /-- **Rationality from matrix coefficients.** A finite-dimensional representation is rational
 exactly when all its matrix coefficients `g ↦ f (ρ g w)` are rational functions. -/

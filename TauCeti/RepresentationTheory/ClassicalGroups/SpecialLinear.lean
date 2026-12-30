@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Scalar
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Irreducible
+public import TauCeti.RepresentationTheory.WeightSpace
 -- `Representation.isInternal_charEigenspace_pow`, the decomposition by the powers of a faithful
 -- character, applied to the group of determinant-one scalar matrices.
 import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
@@ -45,11 +47,12 @@ irreducible, or completely reducible, exactly when the other is.
 
 Over any field, algebraically closed or not, an arbitrary representation of `SL` is the sum of its
 parts of central weight `a` (`Representation.centralWeightSubrepresentation`), the
-subrepresentations on which the determinant-one scalar matrices act by `z ↦ z ^ a`. Indeed these
-matrices form a finite group isomorphic to the `|ι|`-th roots of unity in the field. Its order is
-invertible in the field, so the representation decomposes under the powers of the faithful character
-`z ↦ z` (`Representation.isInternal_charEigenspace_pow`), and the summands lie in these parts. An
-irreducible `ρ` equals one of them
+subrepresentations on which the determinant-one scalar matrices act by `z ↦ z ^ a`. Indeed, for
+nonempty `ι` these matrices form a finite group isomorphic to the `|ι|`-th roots of unity in the
+field. Its order is invertible in the field, so the representation decomposes under the powers of
+the faithful character `z ↦ z` (`Representation.isInternal_charEigenspace_pow`), and the summands
+lie in these parts. For empty `ι` the group `SL` is trivial, and the whole representation has
+central weight `0`. An irreducible `ρ` equals one of them
 (`Representation.IsIrreducible.exists_forall_apply_eq_zpow_smul`). Over an algebraically closed
 field, each part extends to `GL` by the previous paragraph.
 
@@ -362,7 +365,10 @@ section ExtensionSubrepresentation
 open Matrix
 
 variable {ι K V : Type*} [Fintype ι] [DecidableEq ι] [Field K] [IsAlgClosed K]
-  [AddCommGroup V] [Module K V]
+
+section AddCommMonoid
+
+variable [AddCommMonoid V] [Module K V]
 
 /-- **A representation of `SL ι K` and its extension to `GL ι K` have the same invariant
 subspaces**, since every scalar matrix acts on the extension by a scalar. Both directions keep the
@@ -407,6 +413,10 @@ theorem subrepresentationExtendToGLOrderIso_symm_apply_toSubmodule
     ((subrepresentationExtendToGLOrderIso ρ a ha).symm S).toSubmodule = S.toSubmodule :=
   (rfl)
 
+end AddCommMonoid
+
+variable [AddCommGroup V] [Module K V]
+
 /-- The extension is irreducible exactly when the original representation of `SL ι K` is: both
 have the same invariant subspaces, since every scalar matrix acts on the extension by a scalar. -/
 @[simp]
@@ -432,7 +442,7 @@ end ExtensionSubrepresentation
 
 section CentralWeight
 
-open Matrix
+open Matrix TauCeti.Matrix.SpecialLinearGroup
 
 variable {ι K V : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -441,17 +451,21 @@ the vectors on which every scalar matrix `z` of determinant one acts by `z ^ a`.
 satisfy `z ^ |ι| = 1`, so it depends only on `a` modulo `|ι|`. -/
 def centralWeightSubrepresentation [CommRing K] [AddCommMonoid V] [Module K V]
     (ρ : Representation K (SpecialLinearGroup ι K) V) (a : ℤ) : Subrepresentation ρ where
-  toSubmodule :=
-    { carrier := {v | ∀ (s : SpecialLinearGroup ι K) (z : Kˣ),
-        SpecialLinearGroup.toGL s = GeneralLinearGroup.scalar ι z →
-          ρ s v = ((z ^ a : Kˣ) : K) • v}
-      add_mem' := fun hv hw s z hs => by rw [map_add, hv s z hs, hw s z hs, smul_add]
-      zero_mem' := fun s z _ => by rw [map_zero, smul_zero]
-      smul_mem' := fun c v hv s z hs => by rw [map_smul, hv s z hs, smul_comm] }
-  apply_mem_toSubmodule g v hv s z hs := by
-    have hcomm : s * g = g * s := SpecialLinearGroup.toGL_injective <| by
-      rw [map_mul, map_mul, hs, GeneralLinearGroup.scalar_commute]
-    rw [← mul_apply_eq_comp, ← map_mul, hcomm, map_mul, mul_apply_eq_comp, hv s z hs, map_smul]
+  toSubmodule := weightSpace (ρ.comp (scalarRootsOfUnity ι K))
+    ((Units.coeHom K).comp ((rootsOfUnity (Fintype.card ι) K).subtype ^ a))
+  apply_mem_toSubmodule g v hv := map_mem_weightSpace_of_commute hv fun z => by
+    have hcomm : Commute (scalarRootsOfUnity ι K z) g := SpecialLinearGroup.toGL_injective <| by
+      rw [map_mul, map_mul, toGL_scalarRootsOfUnity, GeneralLinearGroup.scalar_commute]
+    exact hcomm.map ρ
+
+/-- The part of central weight `a` is the weight space, for the character `z ↦ z ^ a`, of the group
+of `|ι|`-th roots of unity acting by scalar matrices. -/
+theorem toSubmodule_centralWeightSubrepresentation [CommRing K] [AddCommMonoid V] [Module K V]
+    (ρ : Representation K (SpecialLinearGroup ι K) V) (a : ℤ) :
+    (ρ.centralWeightSubrepresentation a).toSubmodule =
+      weightSpace (ρ.comp (scalarRootsOfUnity ι K))
+        ((Units.coeHom K).comp ((rootsOfUnity (Fintype.card ι) K).subtype ^ a)) :=
+  (rfl)
 
 /-- A vector has central weight `a` when every scalar matrix `z` of determinant one acts on it by
 `z ^ a`. -/
@@ -460,16 +474,22 @@ theorem mem_centralWeightSubrepresentation [CommRing K] [AddCommMonoid V] [Modul
     {ρ : Representation K (SpecialLinearGroup ι K) V} {a : ℤ} {v : V} :
     v ∈ ρ.centralWeightSubrepresentation a ↔ ∀ (s : SpecialLinearGroup ι K) (z : Kˣ),
       SpecialLinearGroup.toGL s = GeneralLinearGroup.scalar ι z →
-        ρ s v = ((z ^ a : Kˣ) : K) • v :=
-  (Iff.rfl)
+        ρ s v = ((z ^ a : Kˣ) : K) • v := by
+  rw [← Subrepresentation.mem_toSubmodule, toSubmodule_centralWeightSubrepresentation,
+    mem_weightSpace]
+  refine ⟨fun h s z hs => ?_, fun h z => ?_⟩
+  · obtain ⟨hz, rfl⟩ := toGL_eq_scalar_iff.mp hs
+    simpa using h ⟨z, hz⟩
+  · simpa using h _ _ (toGL_scalarRootsOfUnity z)
 
 variable [Field K] [AddCommGroup V] [Module K V]
 
 /-- **A representation of `SL ι K` over a field is the sum of its parts of central weight `a`**,
-`a ∈ ℤ`. The scalar matrices of determinant one form a group isomorphic to the `|ι|`-th roots of
-unity of `K`, whose order is invertible in `K`, so the representation decomposes under the powers of
-the inclusion character; no hypothesis on the field, on the dimension or on the representation is
-needed. -/
+`a ∈ ℤ`. For nonempty `ι` the scalar matrices of determinant one form a group isomorphic to the
+`|ι|`-th roots of unity of `K`, whose order is invertible in `K`, so the representation decomposes
+under the powers of the inclusion character. For empty `ι` the group is trivial, and the whole
+representation has central weight `0`. No hypothesis on the field, on the dimension or on the
+representation is needed. -/
 theorem iSup_toSubmodule_centralWeightSubrepresentation
     (ρ : Representation K (SpecialLinearGroup ι K) V) :
     ⨆ a : ℤ, (ρ.centralWeightSubrepresentation a).toSubmodule = ⊤ := by
@@ -480,9 +500,6 @@ theorem iSup_toSubmodule_centralWeightSubrepresentation
     rw [Subsingleton.elim s 1, map_one, one_apply_eq_self, zpow_zero, Units.val_one, one_smul]
   have : NeZero (Fintype.card ι) := ⟨(Fintype.card_pos_iff.mpr ⟨i⟩).ne'⟩
   let H := rootsOfUnity (Fintype.card ι) K
-  let f : H →* SpecialLinearGroup ι K :=
-    (Subgroup.center _).subtype.comp
-      (SpecialLinearGroup.center_equiv_rootsOfUnity' i).symm.toMonoidHom
   have hcard : IsUnit (Nat.card H : K) := by
     obtain ⟨u, hu⟩ := IsCyclic.exists_ofOrder_eq_natCard (α := H)
     have : NeZero (Nat.card H) := ⟨Nat.card_pos.ne'⟩
@@ -490,23 +507,19 @@ theorem iSup_toSubmodule_centralWeightSubrepresentation
       IsPrimitiveRoot.coe_units_iff.mpr (IsPrimitiveRoot.coe_submonoidClass_iff.mpr
         (hu ▸ IsPrimitiveRoot.orderOf u))
     exact isUnit_iff_ne_zero.mpr hu'.neZero'.ne
-  have hint := isInternal_charEigenspace_pow (ρ.comp f) (χ := H.subtype) H.subtype_injective hcard
+  have hint := isInternal_charEigenspace_pow (ρ.comp (scalarRootsOfUnity ι K)) (χ := H.subtype)
+    H.subtype_injective hcard
   rw [← top_le_iff, ← hint.submodule_iSup_eq_top]
   refine iSup_le fun j v hv => Submodule.mem_iSup_of_mem ((j : ℕ) : ℤ) ?_
-  rw [Subrepresentation.mem_toSubmodule, mem_centralWeightSubrepresentation]
-  intro s z hs
-  have hz : z ∈ H := by
-    have h := congrArg GeneralLinearGroup.det hs
-    rwa [SpecialLinearGroup.coeToGL_det, GeneralLinearGroup.det_scalar, eq_comm] at h
-  have hsf : s = f ⟨z, hz⟩ := SpecialLinearGroup.toGL_injective <| hs.trans <| Units.ext <| by
-    change Matrix.scalar ι (z : K) = (⟨z, hz⟩ : rootsOfUnity (Fintype.card ι) K) • 1
-    simp [Units.smul_def, Matrix.smul_one_eq_diagonal]
-  simpa [hsf] using (mem_charEigenspace_iff _ _).mp hv ⟨z, hz⟩
+  rw [toSubmodule_centralWeightSubrepresentation, mem_weightSpace]
+  simpa using (mem_charEigenspace_iff _ _).mp hv
 
 /-- **The determinant-one scalar matrices act on an irreducible representation of `SL` by a power
-character.** Let `ρ` be an irreducible representation of `SL ι K` over a field. The scalar matrices
-of determinant one are the `|ι|`-th roots of unity `z`, and they act by `z ↦ z ^ a` for some `a`.
-When `K` is algebraically closed, `Representation.extendToGL` therefore extends `ρ` to `GL ι K`. -/
+character.** Let `ρ` be an irreducible representation of `SL ι K` over a field. Then there is an
+integer `a` such that every scalar matrix `z` of determinant one acts by `z ^ a`. For nonempty `ι`
+these scalars `z` are the `|ι|`-th roots of unity; for empty `ι` the group is trivial and `a = 0`
+works. When `K` is algebraically closed, `Representation.extendToGL` therefore extends `ρ` to
+`GL ι K`. -/
 theorem IsIrreducible.exists_forall_apply_eq_zpow_smul
     (ρ : Representation K (SpecialLinearGroup ι K) V) [hρ : ρ.IsIrreducible] :
     ∃ a : ℤ, ∀ (s : SpecialLinearGroup ι K) (z : Kˣ),
