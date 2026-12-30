@@ -45,6 +45,7 @@ semimartingales extend.
 
 * `TauCeti.SimpleProcess E 𝓕`: simple processes with values in `E`.
 * `TauCeti.SimpleProcess.toFun`: the process of a simple process (a coercion).
+* `TauCeti.SimpleProcess.ofLE h V`: the simple process `V`, seen in a larger filtration.
 * `TauCeti.SimpleProcess.piecewise`: the pasting of two simple processes along an event known
   before their intervals start.
 * `TauCeti.SimpleProcess.integral B V X`: the elementary integral `V ●[B] X`.
@@ -119,7 +120,8 @@ integral is written with `min` rather than with a process stopped at a constant 
 heights of `ofNat` are a finite sum of single intervals. The statements and proofs about them
 were written for this file from the mathematics. The definition `ofFamily` and the lemmas about it
 are adapted from the file `BrownianMotion/BichtelerDellacherie/Grid.lean` of the same commit, by
-Rémy Degenne.
+Rémy Degenne. The definition `ofLE` and the lemmas about it are adapted from the file
+`BrownianMotion/BichtelerDellacherie/Corollaries.lean` of the same commit, by Rémy Degenne.
 
 The same repository has prior formalizations, by Rémy Degenne, of properties of the elementary
 integral: `BrownianMotion/StochasticIntegral/ElementaryIntegralJump.lean` proves the existence of
@@ -388,6 +390,37 @@ theorem exists_forall_lt_apply_eq_zero {ι : Type*} [LinearOrder ι] [OrderBot �
   ⟨V.value.support.sup Prod.snd, fun _ ω ht ↦ congrFun (V.apply_eq_zero_of_forall_snd_lt
     (bot_le.trans_lt ht).ne' fun _ hp ↦ (Finset.le_sup (f := Prod.snd) hp).trans_lt ht) ω⟩
 
+/-! ### Larger filtrations -/
+
+section OfLE
+
+variable {𝓖 : Filtration ι mΩ}
+
+/-- A simple process for a filtration `𝓖`, seen as a simple process for a larger filtration `𝓕`,
+with the same intervals and heights. -/
+def ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) : SimpleProcess E 𝓕 where
+  valueBot := V.valueBot
+  value := V.value
+  le_of_mem_support_value := V.le_of_mem_support_value
+  stronglyMeasurable_valueBot := V.stronglyMeasurable_valueBot.mono (h ⊥)
+  stronglyMeasurable_value' p hp := (V.stronglyMeasurable_value' p hp).mono (h p.1)
+  bounded_valueBot := V.bounded_valueBot
+  bounded_value := V.bounded_value
+
+@[simp] theorem valueBot_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) :
+    (V.ofLE h).valueBot = V.valueBot := (rfl)
+
+@[simp] theorem value_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) :
+    (V.ofLE h).value = V.value := (rfl)
+
+/-- Enlarging the filtration does not change the process of a simple process. -/
+@[simp]
+theorem coe_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) : ⇑(V.ofLE h) = ⇑V := by
+  ext t ω
+  simp only [coe_apply, valueBot_ofLE, value_ofLE]
+
+end OfLE
+
 /-! ### The simple process of a finite family of intervals -/
 
 section OfFamily
@@ -566,6 +599,13 @@ theorem integralEval_apply (V : SimpleProcess (E →L[ℝ] F) 𝓕) (X : ι → 
 theorem integral_bot (V : SimpleProcess E 𝓕) (X : ι → Ω → F) : (V ●[B] X) ⊥ = 0 := by
   ext ω
   simp [integral_apply]
+
+/-- Enlarging the filtration does not change the elementary integral. -/
+@[simp]
+theorem integral_ofLE {𝓖 : Filtration ι mΩ} (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖)
+    (X : ι → Ω → F) : (V.ofLE h ●[B] X) = (V ●[B] X) := by
+  ext t ω
+  simp only [integral_apply, value_ofLE]
 
 /-! #### Linearity in the simple process -/
 
