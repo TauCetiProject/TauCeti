@@ -151,20 +151,21 @@ theorem ae_norm_outerNormal_eq_one (hΩ : Ω.IsLipschitzDomain E) (U : Opens F) 
   rw [Measure.restrict_congr_set (hΩ.frontier_inter_ae_eq_reducedBoundary (μ := μ) U)]
   exact ae_restrict_of_forall_mem measurableSet_reducedBoundary fun _ ↦ norm_outerNormal
 
-/-- The normal component of a field continuous on the closure of a bounded Lipschitz domain lies in
-every `Lᵖ` space of the frontier. -/
+/-- On a Lipschitz domain with bounded frontier, the normal component of a field continuous on
+the frontier lies in every `Lᵖ` space of the frontier. -/
 theorem memLp_inner_outerNormal (hΩ : Ω.IsLipschitzDomain E)
-    (hb : Bornology.IsBounded Ω) {w : F → F} (hw : ContinuousOn w (closure Ω)) (p : ℝ≥0∞) :
-    MemLp (fun x ↦ ⟪w x, outerNormal volume ⊤ Ω x⟫) p
+    (hb : Bornology.IsBounded (frontier Ω)) {w : F → F}
+    (hw : ContinuousOn w (frontier Ω)) (p : ℝ≥0∞) :
+    MemLp (fun x ↦ ⟪w x, outerNormal μ ⊤ Ω x⟫) p
       ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω)) := by
   have : IsFiniteMeasure ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω)) :=
-    isFiniteMeasure_restrict.2 (hΩ.euclideanHausdorffMeasure_frontier_lt_top
-      (hb.closure.subset frontier_subset_closure)).ne
+    isFiniteMeasure_restrict.2 (hΩ.euclideanHausdorffMeasure_frontier_lt_top hb).ne
   have hw_top := hw.memLp_top_restrict_of_subset_isCompact (μ := μHE[finrank ℝ F - 1])
-    hb.isCompact_closure isClosed_frontier.measurableSet frontier_subset_closure
+    (isCompact_iff_isClosed_bounded.mpr ⟨isClosed_frontier, hb⟩)
+    isClosed_frontier.measurableSet Subset.rfl
   have hν : ∀ᵐ x ∂(μHE[finrank ℝ F - 1] : Measure F).restrict (frontier Ω),
-      ‖outerNormal volume ⊤ Ω x‖ = 1 := by
-    simpa using hΩ.ae_norm_outerNormal_eq_one (μ := volume) ⊤
+      ‖outerNormal μ ⊤ Ω x‖ = 1 := by
+    simpa using hΩ.ae_norm_outerNormal_eq_one (μ := μ) ⊤
   have hν_top := memLp_top_of_bound measurable_outerNormal.aestronglyMeasurable 1
     (hν.mono fun _ ↦ Eq.le)
   exact ((innerSL ℝ).memLp_of_bilin ∞ hw_top hν_top).mono_exponent le_top

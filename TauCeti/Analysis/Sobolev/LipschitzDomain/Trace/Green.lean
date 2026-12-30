@@ -49,11 +49,16 @@ test functions on the whole space are dense in `W^{1,p}(int K)`, so the formula 
 Green's formula on the cells of a mesh, with the facet terms of neighbouring cells compared, is the
 integration by parts behind residual a posteriori error estimates for finite element methods.
 
-The density argument for the Lipschitz-domain formula
-`TauCeti.W1p.setIntegral_trace_fderiv_mul_eq_setIntegral_frontierTrace_sub` adapts the proof of
-`Affine.Simplex.setIntegral_trace_fderiv_mul_eq_sum_facetTrace_sub` above, replacing the facet
-sum by a single frontier integral. Taking the vector field to be a gradient gives Green's first
-identity (`TauCeti.W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_mul_eq`).
+On a bounded Lipschitz domain `Ω` in dimension at least two, let `ν` be the outer normal and `σ`
+the surface measure. For a vector field `w` that is `C¹` at every point of the closure and
+`v ∈ W^{1,p}(Ω)` with `1 ≤ p < ∞`, integration by parts gives a single frontier integral
+
+`∫_Ω (div w) v = ∫_{∂Ω} ⟪w, ν⟫ Tr v dσ - ∫_Ω ⟪w, ∇v⟫`
+
+(`TauCeti.W1p.setIntegral_trace_fderiv_mul_eq_setIntegral_frontierTrace_sub`). Taking `w = ∇U`
+for `U` of class `C²` at every point of the closure gives Green's first identity
+(`TauCeti.W1p.setIntegral_inner_gradient_add_setIntegral_laplacian_mul_eq`). The simplex and
+Lipschitz-domain formulas share the density argument from the original simplex proof.
 
 For two first-order Sobolev functions with finite conjugate exponents, directional integration
 by parts pairs their traces on the frontier of a bounded Lipschitz domain in dimension at least
@@ -243,7 +248,8 @@ theorem W1p.setIntegral_trace_fderiv_mul_eq_setIntegral_frontierTrace_sub
         W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb v x ∂μHE[finrank ℝ F - 1] := by
     simp_rw [mul_comm ⟪w _, _⟫]
     exact (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb).continuous_integral_apply_mul
-      (hΩ.memLp_inner_outerNormal hb hwc _)
+      (hΩ.memLp_inner_outerNormal (hb.closure.subset frontier_subset_closure)
+        (hwc.mono frontier_subset_closure) _)
   refine greenFormula_of_divergence hp hΩ hb hw _ hcB v ?_
   intro φ a hval
   have hφ : ContDiff ℝ 1 (φ : F → ℝ) := φ.contDiff.of_le (by simp)
@@ -339,7 +345,8 @@ theorem W1p.setIntegral_directionalProductIntegrand_eq_setIntegral_frontierTrace
         (W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u x *
           W1p.frontierTraceOfIsLipschitzDomain hq hΩ hb v x) ∂μHE[finrank ℝ E - 1] := by
   let σ := (μHE[finrank ℝ E - 1] : Measure E).restrict (frontier (Ω : Set E))
-  have ha := hΩ.memLp_inner_outerNormal hb (w := fun _ ↦ e) continuousOn_const ∞
+  have ha := hΩ.memLp_inner_outerNormal (μ := volume) (hb.closure.subset frontier_subset_closure)
+    (w := fun _ ↦ e) continuousOn_const ∞
   let a := ha.toLp _
   let R := fun z : W1p volume Ω p × W1p volume Ω q ↦
     (ContinuousLinearMap.mul ℝ ℝ).lpPairing σ p q
