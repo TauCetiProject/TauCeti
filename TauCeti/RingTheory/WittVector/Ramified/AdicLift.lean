@@ -103,8 +103,9 @@ vanish in `B` and `π'` in `A`, and let every element of `B` be a `q`-th power, 
 be perfect. Two ring maps `W_π(B) → W_π'(A)` that extend `O → O'` and have the same zeroth Witt
 coordinate are equal. -/
 theorem ringHom_ext_coeff_zero {O' : Type*} [CommRing O'] [IsLocalRing O']
-    [Finite (ResidueField O')] {π' : O'} [Fact (maximalIdeal O' = Ideal.span {π'})] [Fact (π' ∈ nonZeroDivisors O')]
-    [Algebra O O'] {B A : Type*} [CommRing B] [Algebra O B] [CommRing A] [Algebra O' A]
+    [Finite (ResidueField O')] {π' : O'} [Fact (maximalIdeal O' = Ideal.span {π'})]
+    [Fact (π' ∈ nonZeroDivisors O')] [Algebra O O']
+    {B A : Type*} [CommRing B] [Algebra O B] [CommRing A] [Algebra O' A]
     (hπ : algebraMap O B π = 0) (hB : Function.Surjective fun b : B ↦ b ^ q)
     (hπ' : algebraMap O' A π' = 0) {g h : W B →+* RamifiedWittVector π' A}
     (hg : ∀ a, g (algebraMap O (W B) a) = algebraMap O' _ (algebraMap O O' a))

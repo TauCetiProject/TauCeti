@@ -275,7 +275,8 @@ theorem coefficientMapAway_mapAway (g : R →ₐ[O'] S) (x : L) :
       (mapAway π p f Q P (g.restrictScalars O)).toRingHom =
       (mapAway π' p f' Q' P' g).toRingHom.comp (coefficientMapAway π π' R p f f' Q Q') :=
     IsLocalization.ringHom_ext (.powers (algebraMap O W π)) <| RingHom.ext fun y ↦ by
-      simpa using congrArg _ (coefficientMap_map_mapOfResidueField y g)
+      simpa using congrArg (algebraMap _ (Localization.Away _))
+        (coefficientMap_map_mapOfResidueField y g)
   exact congr($key x)
 
 /-- **Naturality in `R`.** `bDeRhamPlusCoefficientMap` commutes with the maps induced by an

@@ -24,7 +24,7 @@ nonzerodivisor `π`, such as the ring of integers of a finite extension of `ℚ_
 `W(PreTilt R p)[1/p] → R[1/p]` is surjective, for instance an integral perfectoid one. The completed
 local period ring of the untilt `R` over `O`, which is built from the ramified Witt vectors
 `W_π(R^(♭,Q))`, is Mathlib's `BDeRhamPlus R p`, which is built from the `p`-typical Witt vectors
-`W(PreTilt R p)` (`TauCeti.RamifiedWittVector.bDeRhamPlusEquivOfPadicInt`). The isomorphism is
+`W(PreTilt R p)` (`TauCeti.RamifiedWittVector.bDeRhamPlusEquivPTypicalOfFinite`). The isomorphism is
 compatible with Fontaine's maps.
 
 It combines the independence of `B_dR⁺` of the coefficient ring for `ℤ_[p] → O`
@@ -33,16 +33,16 @@ It combines the independence of `B_dR⁺` of the coefficient ring for `ℤ_[p] �
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.bDeRhamPlusEquivOfPadicInt`: the isomorphism
+* `TauCeti.RamifiedWittVector.bDeRhamPlusEquivPTypicalOfFinite`: the isomorphism
   `BDeRhamPlus π R p f Q ≃+* BDeRhamPlus R p`.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.bDeRhamPlusEquivOfPadicInt_bDeRhamPlusCoefficientMap`: it is
+* `TauCeti.RamifiedWittVector.bDeRhamPlusEquivPTypicalOfFinite_bDeRhamPlusCoefficientMap`: it is
   characterized by its composite with the extension of coefficients from `ℤ_[p]` to `O`, which is
   the comparison over `ℤ_[p]`.
-* `TauCeti.RamifiedWittVector.fontaineThetaBDeRhamPlus_bDeRhamPlusEquivOfPadicInt`: it is compatible
-  with Fontaine's maps to `R[1/p]`.
+* `TauCeti.RamifiedWittVector.fontaineThetaBDeRhamPlus_bDeRhamPlusEquivPTypicalOfFinite`: it is
+  compatible with Fontaine's maps to `R[1/p]`.
 
 ## References
 
@@ -113,8 +113,8 @@ instance for `R` integral perfectoid
 (`TauCeti.Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta`). The hypotheses that `p`
 is not a unit in `R` and that `R` is `p`-adically complete are part of the definition of
 `BDeRhamPlus R p`.
-The isomorphism is characterized by `bDeRhamPlusEquivOfPadicInt_bDeRhamPlusCoefficientMap`. -/
-noncomputable def bDeRhamPlusEquivOfPadicInt
+The isomorphism is characterized by `bDeRhamPlusEquivPTypicalOfFinite_bDeRhamPlusCoefficientMap`. -/
+noncomputable def bDeRhamPlusEquivPTypicalOfFinite
     (hθ : Function.Surjective (fontaineThetaInvertP R p)) :
     BDeRhamPlus π R p f Q ≃+* _root_.BDeRhamPlus R p :=
   letI : Algebra ℤ_[p] R := .compHom R (algebraMap ℤ_[p] O)
@@ -126,40 +126,40 @@ noncomputable def bDeRhamPlusEquivOfPadicInt
 
 variable (hθ : Function.Surjective (fontaineThetaInvertP R p))
 
-/-- **Computation of `bDeRhamPlusEquivOfPadicInt`**: composed with the extension of coefficients
-from `ℤ_[p]` to `O`, it is the comparison `bDeRhamPlusEquivPTypical` over `ℤ_[p]`. Since the
-extension of coefficients is bijective, this characterizes the isomorphism. -/
+/-- **Computation of `bDeRhamPlusEquivPTypicalOfFinite`**: composed with the extension of
+coefficients from `ℤ_[p]` to `O`, it is the comparison `bDeRhamPlusEquivPTypical` over `ℤ_[p]`.
+Since the extension of coefficients is bijective, this characterizes the isomorphism. -/
 @[simp]
-theorem bDeRhamPlusEquivOfPadicInt_bDeRhamPlusCoefficientMap [Algebra ℤ_[p] R]
+theorem bDeRhamPlusEquivPTypicalOfFinite_bDeRhamPlusCoefficientMap [Algebra ℤ_[p] R]
     [IsScalarTower ℤ_[p] O R]
     (x : BDeRhamPlus (p : ℤ_[p]) R p 1 (X ^ Nat.card (ResidueField ℤ_[p]))) :
-    bDeRhamPlusEquivOfPadicInt π R p f Q hθ (bDeRhamPlusCoefficientMap (p : ℤ_[p]) π R p 1 f
+    bDeRhamPlusEquivPTypicalOfFinite π R p f Q hθ (bDeRhamPlusCoefficientMap (p : ℤ_[p]) π R p 1 f
         (X ^ Nat.card (ResidueField ℤ_[p])) Q x) =
       bDeRhamPlusEquivPTypical (PadicInt.card_residueField p) x := by
   obtain rfl : ‹Algebra ℤ_[p] R› = .compHom R (algebraMap ℤ_[p] O) :=
     Algebra.algebra_ext _ _ (IsScalarTower.algebraMap_apply ℤ_[p] O R)
-  rw [bDeRhamPlusEquivOfPadicInt, RingEquiv.trans_apply,
+  rw [bDeRhamPlusEquivPTypicalOfFinite, RingEquiv.trans_apply,
     bDeRhamPlusCoefficientEquiv_symm_bDeRhamPlusCoefficientMap]
 
-/-- The inverse of `bDeRhamPlusEquivOfPadicInt` sends the image of `x` under the comparison over
-`ℤ_[p]` to the image of `x` under the extension of coefficients from `ℤ_[p]` to `O`. -/
+/-- The inverse of `bDeRhamPlusEquivPTypicalOfFinite` sends the image of `x` under the comparison
+over `ℤ_[p]` to the image of `x` under the extension of coefficients from `ℤ_[p]` to `O`. -/
 @[simp]
-theorem bDeRhamPlusEquivOfPadicInt_symm_bDeRhamPlusEquivPTypical [Algebra ℤ_[p] R]
+theorem bDeRhamPlusEquivPTypicalOfFinite_symm_bDeRhamPlusEquivPTypical [Algebra ℤ_[p] R]
     [IsScalarTower ℤ_[p] O R]
     (x : BDeRhamPlus (p : ℤ_[p]) R p 1 (X ^ Nat.card (ResidueField ℤ_[p]))) :
-    (bDeRhamPlusEquivOfPadicInt π R p f Q hθ).symm
+    (bDeRhamPlusEquivPTypicalOfFinite π R p f Q hθ).symm
         (bDeRhamPlusEquivPTypical (PadicInt.card_residueField p) x) =
       bDeRhamPlusCoefficientMap (p : ℤ_[p]) π R p 1 f (X ^ Nat.card (ResidueField ℤ_[p])) Q x := by
-  rw [RingEquiv.symm_apply_eq, bDeRhamPlusEquivOfPadicInt_bDeRhamPlusCoefficientMap]
+  rw [RingEquiv.symm_apply_eq, bDeRhamPlusEquivPTypicalOfFinite_bDeRhamPlusCoefficientMap]
 
-/-- `bDeRhamPlusEquivOfPadicInt` intertwines Fontaine's maps to `R[1/p]`. -/
+/-- `bDeRhamPlusEquivPTypicalOfFinite` intertwines Fontaine's maps to `R[1/p]`. -/
 @[simp]
-theorem fontaineThetaBDeRhamPlus_bDeRhamPlusEquivOfPadicInt (x : BDeRhamPlus π R p f Q) :
-    TauCeti.fontaineThetaBDeRhamPlus R p (bDeRhamPlusEquivOfPadicInt π R p f Q hθ x) =
+theorem fontaineThetaBDeRhamPlus_bDeRhamPlusEquivPTypicalOfFinite (x : BDeRhamPlus π R p f Q) :
+    TauCeti.fontaineThetaBDeRhamPlus R p (bDeRhamPlusEquivPTypicalOfFinite π R p f Q hθ x) =
       fontaineThetaBDeRhamPlus π R p f Q (Localization.Away (p : R)) x := by
   let : Algebra ℤ_[p] R := .compHom R (algebraMap ℤ_[p] O)
   have : IsScalarTower ℤ_[p] O R := .of_algebraMap_eq fun _ ↦ rfl
-  rw [bDeRhamPlusEquivOfPadicInt, RingEquiv.trans_apply,
+  rw [bDeRhamPlusEquivPTypicalOfFinite, RingEquiv.trans_apply,
     fontaineThetaBDeRhamPlus_bDeRhamPlusEquivPTypical]
   exact fontaineThetaBDeRhamPlus_bDeRhamPlusCoefficientEquiv_symm _ _ _ _ _ _ _ _ _ _ x
 

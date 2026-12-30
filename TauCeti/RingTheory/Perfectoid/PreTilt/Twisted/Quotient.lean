@@ -128,10 +128,11 @@ theorem mk_coeff_zero_changeIdeal_symm (h : I ≤ J) (x : TwistedPreTilt J p f' 
       Ideal.Quotient.mk J (x.coeff 0) := by
   rw [← mk_coeff_zero_changeIdeal (P := P) (f' := f') h, RingEquiv.apply_symm_apply]
 
-/-- The change of ideal from `I` to itself, for the same polynomial, is the identity. -/
+/-- For the ideal `I` itself, the change of ideal is the change of polynomial. In particular it is
+the identity for the same polynomial, by `changePolynomial_refl`. -/
 @[simp]
-theorem changeIdeal_self (x : TwistedPreTilt I p f Q) :
-    changeIdeal (P := Q) (f' := f) le_rfl x = x :=
+theorem changeIdeal_le_rfl {P' : R[X]} [Fact (P'.map (Ideal.Quotient.mk I) = X ^ (p ^ f))]
+    (x : TwistedPreTilt I p f Q) : changeIdeal (P := P') (f' := f) le_rfl x = changePolynomial x :=
   equivPerfection.injective <| Perfection.ext fun n ↦ by simp
 
 /-- The change of ideal is transitive. -/
