@@ -16,6 +16,13 @@ This inequality gives disjointness of finite sums whose terms are crosswise disj
 absolute values of suprema and infima are bounded by the sum of the absolute values, giving
 lattice operations on principal order ideals. The positive and negative parts are bounded by the
 absolute value.
+
+In any lattice-ordered additive group (not necessarily commutative), clipping to a symmetric
+interval `[-M, M]` via `(-M) ⊔ (M ⊓ x)` is bounded in absolute value by `|M|`
+(`TauCeti.abs_sup_inf_le`), fixes elements with `|x| ≤ M` (`TauCeti.sup_neg_inf_eq_self_of_abs_le`),
+and for `0 ≤ M` does not increase absolute value (`TauCeti.abs_sup_inf_le_abs`); similarly,
+truncating from below at any nonpositive height does not increase absolute value
+(`TauCeti.abs_sup_le_abs_of_nonpos`).
 -/
 
 public section
@@ -102,3 +109,39 @@ theorem TauCeti.abs_apply_le_apply_abs {E A F : Type*}
     [FunLike F E A] [AddMonoidHomClass F E A] (f : F) (hf : Monotone f) (x : E) :
     |f x| ≤ f |x| :=
   sup_le (hf (le_abs_self x)) (by simpa only [map_neg] using hf (neg_le_abs x))
+
+namespace TauCeti
+
+section AddGroup
+
+variable {α : Type*} [AddGroup α] [Lattice α] [AddLeftMono α] [AddRightMono α]
+
+/-- The sup-inf clipping formula is bounded by the absolute value of its height,
+including when the height is negative. -/
+theorem abs_sup_inf_le (M x : α) : |(-M) ⊔ (M ⊓ x)| ≤ |M| :=
+  abs_le'.2 ⟨sup_le (neg_le_abs M) (inf_le_left.trans (le_abs_self M)),
+    ((neg_le_neg_iff.2 le_sup_left).trans_eq (neg_neg M)).trans (le_abs_self M)⟩
+
+/-- Truncating from below at a nonpositive height does not increase absolute value. -/
+theorem abs_sup_le_abs_of_nonpos {a : α} (ha : a ≤ 0) (x : α) : |x ⊔ a| ≤ |x| :=
+  abs_le'.2 ⟨sup_le (le_abs_self x) (ha.trans (abs_nonneg x)),
+    (neg_le_neg_iff.2 le_sup_left).trans (neg_le_abs x)⟩
+
+/-- Clipping to a symmetric interval does not increase absolute value. -/
+theorem abs_sup_inf_le_abs {M : α} (hM : 0 ≤ M) (x : α) :
+    |(-M) ⊔ (M ⊓ x)| ≤ |x| :=
+  abs_le'.2 ⟨sup_le ((neg_nonpos.2 hM).trans (abs_nonneg x)) (inf_le_right.trans (le_abs_self x)),
+    (neg_le_neg_iff.2 le_sup_right).trans <| by
+      rw [neg_inf]
+      exact sup_le ((neg_nonpos.2 hM).trans (abs_nonneg x)) (neg_le_abs x)⟩
+
+/-- Clipping to a symmetric interval fixes every element whose absolute value is at most
+its height. -/
+@[simp]
+theorem sup_neg_inf_eq_self_of_abs_le {M x : α} (h : |x| ≤ M) :
+    (-M) ⊔ (M ⊓ x) = x := by
+  rw [inf_eq_right.2 (abs_le'.1 h).1, sup_eq_right.2 (neg_le.1 (abs_le'.1 h).2)]
+
+end AddGroup
+
+end TauCeti

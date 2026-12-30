@@ -9,7 +9,14 @@ public import Mathlib.Algebra.Order.Sub.Basic
 public import Mathlib.Order.CompleteLattice.Basic
 
 /-!
-# Truncated subtraction and infima
+# Truncated subtraction, infima, and clamping
+
+In a semilattice with ordered subtraction, the positive part `x ↦ (x - t) ⊔ 0` is monotone
+(`TauCeti.monotone_sup_sub_zero`). In a linearly ordered commutative additive monoid with ordered
+subtraction and `ExistsAddOfLE` (including ordered abelian groups as well as `ℕ`, `ℝ≥0`, and
+`ℝ≥0∞`), adding the positive part of `b - a` to `a` gives `max a b`
+(`TauCeti.add_max_sub_zero_eq_max`), and clamping `t` to `[0, a + b]` for `0 ≤ a` and `0 ≤ b` is
+the sum of clamping `t` to `[0, a]` and clamping `t - a` to `[0, b]` (`TauCeti.max_zero_min_add`).
 
 In a canonically ordered additive commutative monoid, subtracting an element disjoint
 from the minuend leaves the minuend unchanged.
@@ -24,6 +31,47 @@ over `[0, b - a]` after translation by `a` (`TauCeti.iInf_Icc_eq_iInf_Iic_add`).
 public section
 
 namespace TauCeti
+
+/-- The positive part `x ↦ (x - t) ⊔ 0` of `x - t` is monotone in `x`. -/
+theorem monotone_sup_sub_zero {α : Type*} [Add α] [Zero α] [Sub α] [SemilatticeSup α]
+    [OrderedSub α] (t : α) : Monotone fun x : α ↦ (x - t) ⊔ 0 :=
+  fun _ _ hxy ↦ sup_le_sup (tsub_le_iff_right.2 (hxy.trans le_tsub_add)) le_rfl
+
+section ExistsAddOfLE
+
+variable {α : Type*} [AddCommMonoid α] [LinearOrder α] [Sub α] [OrderedSub α] [ExistsAddOfLE α]
+
+/-- An element plus the positive part of the excess of another over it is their maximum. -/
+theorem add_max_sub_zero_eq_max (a b : α) : a + max (b - a) 0 = max a b := by
+  have : AddLeftMono α := ⟨fun _ _ _ h ↦ tsub_le_iff_left.1 (add_tsub_le_left.trans h)⟩
+  rcases le_total a b with h | h
+  · rw [max_eq_right h]
+    rcases le_total 0 (b - a) with h0 | h0
+    · rw [max_eq_left h0, add_tsub_cancel_of_le h]
+    · rw [max_eq_right h0, add_zero, le_antisymm h (tsub_nonpos.1 h0)]
+  · rw [max_eq_left h, max_eq_right (tsub_nonpos.2 h), add_zero]
+
+/-- Clamping `t` to `[0, a + b]` is the sum of clamping `t` to `[0, a]` and clamping the remaining
+time `t - a` to `[0, b]`. -/
+theorem max_zero_min_add {a b : α} (ha : 0 ≤ a) (hb : 0 ≤ b) (t : α) :
+    max 0 (min t (a + b)) = max 0 (min t a) + max 0 (min (t - a) b) := by
+  have : AddLeftMono α := ⟨fun _ _ _ h ↦ tsub_le_iff_left.1 (add_tsub_le_left.trans h)⟩
+  rcases le_total t a with hta | hat
+  · have htab : t ≤ a + b := hta.trans (le_add_of_nonneg_right hb)
+    rw [min_eq_left htab, min_eq_left hta,
+      max_eq_left ((min_le_left _ _).trans (tsub_nonpos.2 hta)), add_zero]
+  · rw [min_eq_right hat, max_eq_right ha]
+    rcases le_total t (a + b) with htab | hab
+    · have htb : t - a ≤ b := tsub_le_iff_left.2 htab
+      rw [min_eq_left htab, max_eq_right (ha.trans hat), min_eq_left htb, max_comm,
+        add_max_sub_zero_eq_max, max_eq_right hat]
+    · rw [min_eq_right hab, max_eq_right (add_nonneg ha hb)]
+      rcases le_total b (t - a) with hbt | htb
+      · rw [min_eq_right hbt, max_eq_right hb]
+      · rw [min_eq_left htb, max_comm, add_max_sub_zero_eq_max, max_eq_right hat]
+        exact le_antisymm hab (tsub_le_iff_left.1 htb)
+
+end ExistsAddOfLE
 
 /-- If the infimum of two elements is zero, subtracting the second leaves the first unchanged. -/
 theorem tsub_eq_left_of_inf_eq_zero {M : Type*} [AddCommMonoid M] [SemilatticeInf M]

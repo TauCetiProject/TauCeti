@@ -11,7 +11,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Basic
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Sub.Basic
 
 /-!
 # Parametrized piecewise-linear paths and reparametrization

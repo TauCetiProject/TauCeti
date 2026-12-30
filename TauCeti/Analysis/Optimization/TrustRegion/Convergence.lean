@@ -10,7 +10,7 @@ public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Optimization.TrustRegion.CauchyPoint
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Monoid.Unbundled.MinMax
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!

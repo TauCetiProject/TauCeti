@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.CDF
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Sub.Basic
 import TauCeti.Analysis.Convex.Deriv
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Function.L1Space.Integrable

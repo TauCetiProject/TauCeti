@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Dirac
@@ -94,7 +94,7 @@ private theorem integral_sq_eq_integral_mul_integral_of_sizeBias {X Xs : Ω → 
   have hsbn (n : ℕ) : ∫ ω, X ω * max (-(n : ℝ)) (min (n : ℝ) (X ω)) ∂P =
       P[X] * ∫ ω, max (-(n : ℝ)) (min (n : ℝ) (Xs ω)) ∂P :=
     hsb (.ofNormedAddCommGroup _ (hc n) n fun x =>
-      (Real.norm_eq_abs _).trans_le ((abs_max_min_le _ _).trans_eq (Nat.abs_cast n)))
+      (Real.norm_eq_abs _).trans_le ((abs_sup_inf_le _ _).trans_eq (Nat.abs_cast n)))
   have hl : Tendsto (fun n : ℕ => ∫ ω, X ω * max (-(n : ℝ)) (min (n : ℝ) (X ω)) ∂P) atTop
       (𝓝 (∫ ω, X ω ^ 2 ∂P)) := by
     simp_rw [sq]
@@ -104,12 +104,12 @@ private theorem integral_sq_eq_integral_mul_integral_of_sizeBias {X Xs : Ω → 
       hX.integrable_sq (fun n => .of_forall fun ω => ?_)
       (.of_forall fun ω => (ht (X ω)).const_mul (X ω))
     rw [Real.norm_eq_abs, abs_mul, sq, ← abs_mul_abs_self]
-    exact mul_le_mul_of_nonneg_left (abs_max_min_le_abs n.cast_nonneg _) (abs_nonneg _)
+    exact mul_le_mul_of_nonneg_left (abs_sup_inf_le_abs n.cast_nonneg _) (abs_nonneg _)
   have hr : Tendsto (fun n : ℕ => ∫ ω, max (-(n : ℝ)) (min (n : ℝ) (Xs ω)) ∂P) atTop
       (𝓝 (∫ ω, Xs ω ∂P)) :=
     tendsto_integral_of_dominated_convergence (fun ω => |Xs ω|)
       (fun n => (hc n).comp_aestronglyMeasurable hXs.aestronglyMeasurable) hXs.abs
-      (fun n => .of_forall fun ω => abs_max_min_le_abs n.cast_nonneg _)
+      (fun n => .of_forall fun ω => abs_sup_inf_le_abs n.cast_nonneg _)
       (.of_forall fun ω => ht _)
   exact tendsto_nhds_unique hl ((hr.const_mul P[X]).congr fun n => (hsbn n).symm)
 

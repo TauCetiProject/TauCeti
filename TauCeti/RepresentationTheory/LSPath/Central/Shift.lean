@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.LSPath.Reparametrization
 public import TauCeti.RepresentationTheory.LSPath.LinearMap
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Sub.Basic
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NormNum
 

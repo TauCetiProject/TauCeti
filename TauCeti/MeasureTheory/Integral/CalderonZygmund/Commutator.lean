@@ -749,7 +749,7 @@ private theorem eLpNorm_smul_sub_le_of_forall_max_min {F : Type*} [NormedAddComm
     (by fun_prop : Continuous fun t : ℝ => max (-(k : ℝ)) (min k t)).comp_aestronglyMeasurable hb
   have hbs_lim (y : ι → ℝ) : Tendsto (fun k => bs k y) atTop (𝓝 (b y)) :=
     tendsto_const_nhds.congr' ((eventually_ge_atTop ⌈|b y|⌉₊).mono fun k hk =>
-      (max_neg_min_eq_self_of_abs_le (Nat.ceil_le.1 hk)).symm)
+      (sup_neg_inf_eq_self_of_abs_le (Nat.ceil_le.1 hk)).symm)
   -- Truncate `f` to `Sₖ ∩ {‖f‖ ≤ k}`, where the `Sₖ` are spanning sets of finite measure.
   have hfm := Lp.stronglyMeasurable f
   set fs : ℕ → (ι → ℝ) → E := fun k => (spanningSets volume k ∩ {y | ‖f y‖ ≤ k}).indicator f
@@ -767,7 +767,7 @@ private theorem eLpNorm_smul_sub_le_of_forall_max_min {F : Type*} [NormedAddComm
       (c := k * k) ((hbsm k).smul (hfsm k)) (.of_forall fun y => ?_)
       (measure_spanningSets_lt_top volume k).ne (fun y hy => ?_) r
     · rw [norm_smul, Real.norm_eq_abs]
-      exact mul_le_mul ((abs_max_min_le _ _).trans_eq (Nat.abs_cast k)) (hfs_bd k y)
+      exact mul_le_mul ((abs_sup_inf_le _ _).trans_eq (Nat.abs_cast k)) (hfs_bd k y)
         (norm_nonneg _) (Nat.cast_nonneg _)
     · simp [hfs_supp k y hy]
   refine eLpNorm_smul_sub_le_of_tendsto T hbsm hb hbs_lim
@@ -779,7 +779,7 @@ private theorem eLpNorm_smul_sub_le_of_forall_max_min {F : Type*} [NormedAddComm
       (.of_forall fun y => (hbs_lim y).smul (tendsto_indicator_spanningSets_inter_norm_le f y)))
     fun k => ?_
   · simp only [norm_smul, Real.norm_eq_abs]
-    exact mul_le_mul (abs_max_min_le_abs (Nat.cast_nonneg k) (b y))
+    exact mul_le_mul (abs_sup_inf_le_abs (Nat.cast_nonneg k) (b y))
       (norm_indicator_le_norm_self _ _) (norm_nonneg _) (abs_nonneg _)
   calc _ ≤ B * eLpNorm ((hfs k 2).toLp (fs k)) p volume :=
         hB k _ _ ((hfs k _).ae_eq (hfs k 2).coeFn_toLp.symm)

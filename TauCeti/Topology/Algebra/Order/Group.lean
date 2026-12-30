@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Order.Group
 public import Mathlib.Topology.Order.MonotoneConvergence
-import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Algebra.Order.Group.Lattice
 
 /-!
 # Telescoping comparison, right shifts, moduli and one-sided nets in ordered additive groups
@@ -100,7 +100,7 @@ theorem tendsto_max_neg_min_atTop {β : Type*} [AddCommGroup β] [LinearOrder β
     [IsOrderedAddMonoid β] [TopologicalSpace β] (x : β) :
     Tendsto (fun M ↦ max (-M) (min M x)) atTop (𝓝 x) :=
   tendsto_const_nhds.congr' <| (eventually_ge_atTop |x|).mono fun _ hM ↦
-    (max_neg_min_eq_self_of_abs_le hM).symm
+    (sup_neg_inf_eq_self_of_abs_le hM).symm
 
 end TauCeti
 
