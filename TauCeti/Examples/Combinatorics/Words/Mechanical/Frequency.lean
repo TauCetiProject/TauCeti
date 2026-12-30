@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Real.GoldenRatio
 public import TauCeti.Combinatorics.Words.Mechanical.Frequency
 public import TauCeti.Examples.Combinatorics.Words.Mechanical
 import TauCeti.Analysis.Real.Sqrt.DecimalBounds
