@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.RegularBaseChange
-public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Curve
+public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.GeometricallyIntegral
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.InseparableGenusDrop
 import Mathlib.RingTheory.Smooth.Field
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.AffineBase
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
 
 /-!
 # A regular curve that is geometrically reduced but not geometrically regular
@@ -63,12 +61,7 @@ theorem geometricallyIntegral_twoChartModel (h2 : p ≠ 2) :
     GeometricallyIntegral
       (twoChartModel (isFunctionField_curveField p) (genX'_ne_zero p) ↘
         Spec (.of (constants p))) := by
-  set X := twoChartModel (isFunctionField_curveField p) (genX'_ne_zero p)
   have hxt := transcendental_genX' p
-  have := twoChartModel.isCurveOver (hF := isFunctionField_curveField p)
-    (hx := genX'_ne_zero p) hxt
-  have : LocallyOfFinitePresentation (X ↘ Spec (.of (constants p))) :=
-    LocallyOfFinitePresentation.iff_locallyOfFiniteType.mpr inferInstance
   -- `F` is separable over `k(x)` away from characteristic two, so it is formally smooth over `k`.
   have hsep : Algebra.IsSeparable (RatFunc (constants p)) (curveField p) :=
     (finiteDimensional_and_isSeparable_of_sq_eq
@@ -86,13 +79,8 @@ theorem geometricallyIntegral_twoChartModel (h2 : p ≠ 2) :
     algebraicIndependent_unique_type_iff.mpr hxt
   have : Algebra.FormallySmooth (constants p) (curveField p) :=
     .of_algebraicIndependent_of_isSeparable hai
-  have : Algebra.FormallySmooth (constants p) X.functionField :=
-    .of_equiv (twoChartModel.functionFieldEquiv hxt).symm
-  have : GeometricallyReduced (X ↘ Spec (.of (constants p))) :=
-    Scheme.Hom.geometricallyReduced_of_genericPoint_mem_smoothLocus _
-      Scheme.genericPoint_mem_smoothLocus_of_formallySmooth_functionField
-  exact X.geometricallyIntegral_of_isIntegrallyClosedIn_functionField
-    (twoChartModel.isIntegrallyClosedIn_functionField hxt (isIntegrallyClosedIn_curveField p h2))
+  exact twoChartModel.geometricallyIntegral_of_formallySmooth hxt
+    (isIntegrallyClosedIn_curveField p h2)
 
 /-- **The regular model of `y ^ 2 = x ^ p - t` over `𝔽_p(t)` is not geometrically regular**, for
 an odd prime `p`: its base change to `𝔽_p(t ^ (1 / p))`, here `𝔽_p(s) ⊇ 𝔽_p(s ^ p)`, is not a

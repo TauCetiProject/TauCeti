@@ -52,6 +52,8 @@ that such a curve is not smooth
 
 * `TauCeti.AlgebraicGeometry.genus_functionField_eq_of_isPullback_of_isRegular`: a regular base
   change keeps the genus of the function field.
+* `TauCeti.AlgebraicGeometry.genus_eq_genus_of_isPullback_of_isRegular`: the same equality
+  for any field isomorphic to the function field of the original curve.
 * `TauCeti.AlgebraicGeometry.not_isRegular_of_isPullback_of_genus_lt`: if the genus of `F` drops
   under an algebraic constant field extension `K / k`, the base change to `K` of a geometrically
   integral proper curve with function field `F` is not regular.
@@ -97,24 +99,41 @@ theorem genus_functionField_eq_of_isPullback_of_isRegular [X.IsCurveOver k]
   -- are discrete valuation rings.
   have : Y.IsCurveOver K := ⟨(topologicalKrullDim_eq_of_isPullback_Spec_map_of_field H).trans
     (Scheme.IsCurveOver.topologicalKrullDim_eq_one k)⟩
-  have (y : CodimensionOnePoint Y) : IsDiscreteValuationRing (Y.presheaf.stalk (y : Y)) :=
-    IsNormalScheme.isDiscreteValuationRing_stalk (y : Y) y.property
   -- Regularity descends to `X` along the faithfully flat projection `g`, so the codimension-one
   -- local rings of `X` are discrete valuation rings as well.
   have : Flat g := MorphismProperty.of_isPullback (P := @Flat) H.flip inferInstance
   have : Surjective g := MorphismProperty.of_isPullback (P := @Surjective) H.flip inferInstance
   have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
   have : IsRegular X := .of_flat_of_surjective g
-  have (x : CodimensionOnePoint X) : IsDiscreteValuationRing (X.presheaf.stalk (x : X)) :=
-    IsNormalScheme.isDiscreteValuationRing_stalk (x : X) x.property
-  have := finiteDimensional_cohomology_one_trivial_of_isProper k (X := X)
-    (Scheme.IsCurveOver.topologicalKrullDim_eq_one k)
   rw [← Scheme.normalizationGenus_eq_genus_functionField
       isIntegrallyClosedIn_functionField_of_geometricallyIntegral,
     ← Scheme.normalizationGenus_eq_genus_functionField
       isIntegrallyClosedIn_functionField_of_geometricallyIntegral,
     Scheme.normalizationGenus_eq_genus, Scheme.normalizationGenus_eq_genus]
   exact genus_eq_of_isPullback_of_isProper H
+
+include H in
+/-- **A regular base change preserves the genus of any isomorphic function field.** Let `X` be
+a geometrically integral proper curve over `k` with function field `k`-isomorphic to `F`, and let
+`F' = F · K` for an algebraic extension `K / k`. If the base change `Y = X ×_k Spec K` is regular,
+then `g(F' / K) = g(F / k)`. -/
+theorem genus_eq_genus_of_isPullback_of_isRegular [X.IsCurveOver k] [IsRegular Y]
+    [GeometricallyIntegral (X ↘ Spec (.of k))] [Algebra.IsAlgebraic k K] {F : Type*} [Field F]
+    [Algebra k F] (e : F ≃ₐ[k] X.functionField) {F' : Type*} [Field F'] [Algebra K F']
+    [Algebra F F'] [Algebra k F'] [IsScalarTower k K F'] [IsScalarTower k F F']
+    (h : constantCompositum F K F' = ⊤) : genus K F' = genus k F := by
+  -- Make `F'` an extension of `k(X)` through `e⁻¹`; then `k(X) · K` and `F · K` are the same
+  -- subfield of `F'`.
+  let f := (IsScalarTower.toAlgHom k F F').comp e.symm.toAlgHom
+  let := f.toAlgebra
+  have := IsScalarTower.of_algHom f
+  have hX : constantCompositum X.functionField K F' = ⊤ :=
+    constantCompositum_eq_top_of_surjective F K F' e.symm.toRingHom e.symm.surjective rfl h
+  have := GeometricallyIntegral.geometrically_isIntegral _ _ _ H
+  obtain ⟨e'⟩ := nonempty_functionField_algEquiv_of_isPullback H hX
+  rw [genus_eq_of_ringEquiv (RingEquiv.refl K) e'.toRingEquiv e'.commutes,
+    genus_functionField_eq_of_isPullback_of_isRegular H]
+  exact genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
 
 include H in
 /-- **A genus drop forbids a regular base change.** Let `X` be a geometrically integral proper
@@ -127,19 +146,7 @@ theorem not_isRegular_of_isPullback_of_genus_lt [X.IsCurveOver k]
     [Algebra F F'] [Algebra k F'] [IsScalarTower k K F'] [IsScalarTower k F F']
     (h : constantCompositum F K F' = ⊤) (hlt : genus K F' < genus k F) : ¬ IsRegular Y := by
   intro
-  -- Make `F'` an extension of `k(X)` through `e⁻¹`; then `k(X) · K` and `F · K` are the same
-  -- subfield of `F'`.
-  let f := (IsScalarTower.toAlgHom k F F').comp e.symm.toAlgHom
-  let := f.toAlgebra
-  have := IsScalarTower.of_algHom f
-  have hX : constantCompositum X.functionField K F' = ⊤ :=
-    constantCompositum_eq_top_of_surjective F K F' e.symm.toRingHom e.symm.surjective rfl h
-  have := GeometricallyIntegral.geometrically_isIntegral _ _ _ H
-  obtain ⟨e'⟩ := nonempty_functionField_algEquiv_of_isPullback H hX
-  refine hlt.ne ?_
-  rw [genus_eq_of_ringEquiv (RingEquiv.refl K) e'.toRingEquiv e'.commutes,
-    genus_functionField_eq_of_isPullback_of_isRegular H]
-  exact genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
+  exact hlt.ne (genus_eq_genus_of_isPullback_of_isRegular H e h)
 
 end AlgebraicGeometry
 
