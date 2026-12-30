@@ -224,7 +224,7 @@ theorem tangentAd_mulInvariantExp_apply (X Y : GroupLieAlgebra I G) :
     (mulInvariantExp (I := I) (G := G) (t • X)) Y)
   let g : ℝ → E := fun t => NormedSpace.exp (t • A) (show E from Y)
   have hf (t : ℝ) : HasDerivAt f (A (f t)) t := by
-    -- `A` is the conjugated form of `ad X` in that lemma, by `adModelSpace_apply`.
+    rw [show A = _ from adModelSpace_apply (show E from X)]
     exact hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) X Y t
   have hg (t : ℝ) : HasDerivAt g (A (g t)) t :=
     (ContinuousLinearMap.hasDerivAt_exp_smul_apply A t (show E from Y)).congr_deriv
@@ -254,30 +254,21 @@ theorem tangentAd_mulInvariantExp_smul_apply_eq_self_of_lie_eq_zero {X Y : Group
     tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • X)) Y = Y := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   dsimp only
-  let A := (Module.End.toContinuousLinearMap E)
-    ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
-      (LieAlgebra.ad ℝ (GroupLieAlgebra I G) X))
-  -- `GroupLieAlgebra I G` is definitionally the model space `E`, and `A` is `ad X` read on `E`
-  -- through the identity conjugation, so applying `A` to `Y` is the bracket `⁅X, Y⁆` by
-  -- definitional unfolding of `Module.End.toContinuousLinearMap` and `LinearEquiv.conj`.
-  have hAY_eq_bracket : A (show E from Y) =
-      (show E from LieAlgebra.ad ℝ (GroupLieAlgebra I G) X Y) := by
-    rfl
-  -- The zeros of `GroupLieAlgebra I G` and of `E` coincide definitionally.
+  let A := adModelSpace I G X
+  -- `A` is the bracket with `X`; the zeros of `GroupLieAlgebra I G` and of `E` coincide
+  -- definitionally.
   have hAY : A (show E from Y) = 0 := by
-    rw [hAY_eq_bracket, LieAlgebra.ad_apply, h]
+    rw [show A (show E from Y) = ⁅X, Y⁆ from adModelSpace_apply_apply X Y, h]
     rfl
   -- Restate the goal on `E`, which `GroupLieAlgebra I G` is definitionally, so that it matches
   -- the operator-exponential form `tangentAd_mulInvariantExp_apply`.
   change (show E from tangentAd (I := I)
     (mulInvariantExp (I := I) (G := G) (t • X)) Y) = (show E from Y)
-  -- `ad` is linear; `A` is `adModelSpace I G X` by definition.
+  -- `adModelSpace I G` is linear; the ascription states this with `t • X` taken in `E`, since a
+  -- bare `map_smul` sees the scalar action of `GroupLieAlgebra I G` and does not apply.
   rw [tangentAd_mulInvariantExp_apply,
     show adModelSpace I G (t • X) = t • A from (adModelSpace I G).map_smul t X]
-  -- Re-expose the definitionally equal model representatives so that the eigenvector identity
-  -- for the operator exponential matches this tangent-Lie-algebra goal; `Y` is an eigenvector of
-  -- `A` with eigenvalue `0`.
-  change NormedSpace.exp (t • A) (show E from Y) = (show E from Y)
+  -- `Y` is an eigenvector of `A` with eigenvalue `0`.
   have hAY' : (t • A) (show E from Y) = (0 : ℝ) • (show E from Y) := by
     rw [smul_apply, hAY, smul_zero, zero_smul]
   rw [ContinuousLinearMap.exp_apply_of_apply_eq_smul _ hAY', NormedSpace.exp_zero, one_smul]
