@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.CentralIdempotent
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Separation by irreducible representations
@@ -27,7 +28,7 @@ a finite group separate every nonidentity element from the identity. -/
 theorem exists_isIrreducible_apply_ne_one (k : Type*) [Field k]
     [NeZero (Nat.card G : k)] {g : G} (hg : g ≠ 1) :
     ∃ (n : ℕ) (ρ : Representation k G (Fin n → k)), ρ.IsIrreducible ∧ ρ g ≠ 1 := by
-  have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ NeZero.ne (Nat.card G : k) (by simp [h])
+  have : Finite G := finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card G : k))
   by_contra! h
   apply hg
   apply MonoidAlgebra.of_injective (R := k)

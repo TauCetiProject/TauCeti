@@ -12,6 +12,7 @@ import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.RepresentationTheory.Induction.Restriction
 import TauCeti.RepresentationTheory.Irreducible.Separation
 import TauCeti.RepresentationTheory.Quotient
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Galois extensions detected by irreducible representations
@@ -46,8 +47,8 @@ theorem exists_le_faithful_isIrreducible_of_notMem_fixingSubgroup
     ∃ K : IntermediateField F Ω, K ≤ E ∧ FiniteDimensional F K ∧ IsGalois F K ∧
       σ ∉ K.fixingSubgroup ∧ ∃ (n : ℕ) (ρ : Representation k Gal(K/F) (Fin n → k)),
         Function.Injective ρ ∧ ρ.IsIrreducible := by
-  have : Finite Gal(E/F) := Nat.finite_of_card_ne_zero fun h ↦
-    NeZero.ne (Nat.card Gal(E/F) : k) (by simp [h])
+  have : Finite Gal(E/F) :=
+    TauCeti.finite_of_natCast_card_ne_zero (NeZero.ne (Nat.card Gal(E/F) : k))
   have : FiniteDimensional F E := IsGalois.finiteDimensional_of_finite F E
   rw [← E.restrictNormalHom_ker, MonoidHom.mem_ker] at hσ
   obtain ⟨n, π, hπ, hne⟩ := TauCeti.exists_isIrreducible_apply_ne_one k hσ
