@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 public import Mathlib.Algebra.Homology.HomotopyCategory.Plus
@@ -45,11 +46,12 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C]
 /-- The cylinder sequence `K ⟶ L ⊞ Cone(𝟙 K) ⟶ Cone(φ)`. The minus sign on the
 second component of the injection makes the quotient restrict to the canonical
 inclusion of `L` in the cone. -/
-@[expose, implicit_reducible, simps]
+@[expose, implicit_reducible, simps!]
 def mappingCylinderSequence : ShortComplex (CochainComplex C ℤ) :=
-  ShortComplex.mk (biprod.lift φ (-mappingCone.inr (𝟙 K)))
-    (biprod.desc (mappingCone.inr φ) (mappingCone.map (𝟙 K) φ (𝟙 K) φ (by simp)))
-    (by simp [biprod.lift_desc, mappingCone.map])
+  let sq : CommSq φ (mappingCone.inr (𝟙 K)) (mappingCone.inr φ)
+      (mappingCone.map (𝟙 K) φ (𝟙 K) φ (by simp)) :=
+    ⟨(mappingCone.triangleMap (𝟙 K) φ (𝟙 K) φ (by simp)).comm₂.symm⟩
+  sq.shortComplex
 
 namespace mappingCylinderSequence
 
@@ -111,11 +113,13 @@ def map (ψ : K' ⟶ L') (a : K ⟶ K') (b : L ⟶ L') (w : φ ≫ b = a ≫ ψ)
   τ₃ := mappingCone.map φ ψ a b w
   comm₁₂ := by
     dsimp [mappingCylinderSequence]
-    apply biprod.hom_ext <;> simp [mappingCone.map, w]
+    apply biprod.hom_ext
+    · simp [w]
+    · simpa using (mappingCone.triangleMap (𝟙 K) (𝟙 K') a a (by simp)).comm₂.symm
   comm₂₃ := by
     dsimp [mappingCylinderSequence]
     apply biprod.hom_ext'
-    · simp [mappingCone.map]
+    · simpa using (mappingCone.triangleMap φ ψ a b w).comm₂.symm
     · simp only [biprod.inr_map_assoc, biprod.inr_desc,
         biprod.inr_desc_assoc, ← mappingCone.map_comp]
       congr 1 <;> simp [w]
@@ -156,6 +160,7 @@ def functor (C : Type*) [Category* C] [Preadditive C] [HasBinaryBiproducts C] :
     · exact mappingCone.map_comp _ _ _ _ _ f.w.symm _ _ g.w.symm
 
 /-- The cylinder splitting has the sign of the standard cone triangle. -/
+@[simp]
 lemma cocycleOfDegreewiseSplit_eq :
     cocycleOfDegreewiseSplit _ (splitting φ) = -mappingCone.fst φ := by
   ext n m h
@@ -174,7 +179,7 @@ def trianglehIso :
   · simp [e, HomotopyCategory.isoOfHomotopyEquiv, ← Functor.map_comp]
   · rw [Iso.refl_hom, comp_id, ← cancel_epi e.hom, Iso.symm_hom, e.hom_inv_id_assoc]
     simp [e, HomotopyCategory.isoOfHomotopyEquiv, ← Functor.map_comp]
-  · simp [homOfDegreewiseSplit, cocycleOfDegreewiseSplit_eq, mappingCone.triangle]
+  · simp [homOfDegreewiseSplit, mappingCone.triangle]
 
 @[simp]
 lemma trianglehIso_hom_hom₁ : (trianglehIso φ).hom.hom₁ = 𝟙 _ := (rfl)
@@ -273,6 +278,15 @@ def variationToCylinder :
       (by rw [NatTrans.naturality, hK, id_comp]) ≫
     (F.mapHomologicalComplex (.up ℤ)).map biprod.inl
 
+/-- Cylinder variation is cone variation followed by the first summand inclusion. -/
+lemma variationToCylinder_def :
+    variationToCylinder φ α hK =
+      (mapHomologicalComplexIso φ F).hom ≫
+        variation (σ := (NatTrans.mapHomologicalComplex α (.up ℤ)).app L)
+          (by rw [NatTrans.naturality, hK, id_comp]) ≫
+        (F.mapHomologicalComplex (.up ℤ)).map biprod.inl :=
+  (rfl)
+
 /-- Projection from the cylinder recovers cone variation under the canonical
 comparison of cones. -/
 @[reassoc (attr := simp)]
@@ -282,7 +296,15 @@ lemma variationToCylinder_map_fst :
     (mapHomologicalComplexIso φ F).hom ≫
       variation (σ := (NatTrans.mapHomologicalComplex α (.up ℤ)).app L)
         (by rw [NatTrans.naturality, hK, id_comp]) := by
-  simp [variationToCylinder, ← Functor.map_comp]
+  simp [variationToCylinder_def, ← Functor.map_comp]
+
+/-- Cylinder variation has zero component in the contractible summand. -/
+@[reassoc (attr := simp)]
+lemma variationToCylinder_map_snd :
+    variationToCylinder φ α hK ≫
+      (F.mapHomologicalComplex (.up ℤ)).map
+        (biprod.snd : L ⊞ mappingCone (𝟙 K) ⟶ mappingCone (𝟙 K)) = 0 := by
+  simp [variationToCylinder_def, ← Functor.map_comp]
 
 /-- The quotient followed by variation is the difference from the identity
 on the restricted cylinder. -/
@@ -291,7 +313,7 @@ lemma map_g_variationToCylinder :
     (F.mapHomologicalComplex (.up ℤ)).map (mappingCylinderSequence φ).g ≫
       variationToCylinder φ α hK =
     (NatTrans.mapHomologicalComplex α (.up ℤ)).app (mappingCylinderSequence φ).X₂ - 𝟙 _ := by
-  rw [variationToCylinder, map_g_variation_assoc,
+  rw [variationToCylinder_def, map_g_variation_assoc,
     ← cancel_epi ((F.mapHomologicalComplex (.up ℤ)).mapBiprod L (mappingCone (𝟙 K))).inv,
     Functor.mapBiprod_inv]
   apply biprod.hom_ext'
@@ -311,6 +333,7 @@ lemma variationToCylinder_map_g :
     (NatTrans.mapHomologicalComplex α (.up ℤ)).app (mappingCone φ) - 𝟙 _ := by
   rw [← cancel_epi ((F.mapHomologicalComplex (.up ℤ)).map (mappingCylinderSequence φ).g),
     map_g_variationToCylinder_assoc]
+  dsimp [mappingCylinderSequence, CommSq.shortComplex]
   simp [sub_comp, comp_sub, NatTrans.naturality]
 
 /-- The difference on the cylinder determines its factor uniquely at the level
