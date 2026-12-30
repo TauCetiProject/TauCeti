@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakBilin
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Topology.Algebra.Module.LinearTopology.Tate.Lattice
+import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+import TauCeti.Topology.Algebra.Module.LinearTopology.EquicontinuousSum
 
 /-!
 # The dual of a discrete module
@@ -36,6 +39,9 @@ topology of its own and `R` is not assumed to carry one. Its topology is that of
   evaluation.
 * `TauCeti.DiscreteDual.dualAnnihilator P`: the functionals vanishing on a submodule `P` of `Q`.
 * `TauCeti.DiscreteDual.dualMap f`: the continuous linear map `Q'* → Q*` dual to `f : Q → Q'`.
+* `TauCeti.DiscreteDual.coord R j`: the `j`-th coordinate functional on a free module.
+* `TauCeti.DiscreteDual.ofNullFamily c`: the continuous linear map `f ↦ ∑ f(eⱼ) cⱼ` on the dual of a
+  free module with basis `eⱼ`, for a family `c` which tends to zero.
 
 ## Main results
 
@@ -44,6 +50,11 @@ topology of its own and `R` is not assumed to carry one. Its topology is that of
   a basis of neighbourhoods of zero.
 * `TauCeti.DiscreteDual.isTateLattice_dualAnnihilator_supported`: in the dual of a free module, the
   functionals vanishing on finitely many basis vectors form a lattice.
+* `TauCeti.DiscreteDual.isTateLattice_top`: the dual of a free module is a lattice in itself.
+* `TauCeti.DiscreteDual.hasSum_apply_single_smul_coord`,
+  `TauCeti.DiscreteDual.continuousLinearMap_ext_coord`: functionals on a free module are convergent
+  sums of multiples of the coordinate functionals, so a continuous linear map on the dual is
+  determined by its values on these.
 
 ## References
 
@@ -279,6 +290,12 @@ theorem isTateLattice_dualAnnihilator_supported {J : Type*} {s : Set J}
     refine ⟨dualMap ρ g, mem_dualAnnihilator_supported.mpr fun k hk ↦ ?_, rfl⟩
     simp [hρ (k := k) (by simp [hk])]
 
+/-- The dual of a free module is a lattice in itself. -/
+theorem isTateLattice_top {J : Type*} :
+    (⊤ : Submodule R (DiscreteDual R (J →₀ R))).IsTateLattice := by
+  convert isTateLattice_dualAnnihilator_supported (R := R) (J := J) Set.finite_empty
+  simp [Submodule.ext_iff]
+
 end Map
 
 instance : IsTopologicalAddGroup (DiscreteDual R Q) :=
@@ -329,6 +346,95 @@ theorem prodEquiv_apply_snd {Q' : Type*} [AddCommGroup Q'] [Module R Q']
 theorem prodEquiv_symm_apply {Q' : Type*} [AddCommGroup Q'] [Module R Q']
     (f : DiscreteDual R Q × DiscreteDual R Q') (q : Q × Q') :
     (prodEquiv Q').symm f q = f.1 q.1 + f.2 q.2 := (rfl)
+
+section NullFamily
+
+variable {J N : Type*}
+
+variable (R) in
+/-- The `j`-th coordinate functional on the free module `J →₀ R`. -/
+noncomputable def coord (j : J) : DiscreteDual R (J →₀ R) :=
+  (linearEquiv R (J →₀ R)).symm (FunLike.evalLinearMap R (J →₀ R) j)
+
+@[simp]
+theorem coord_apply (j : J) (x : J →₀ R) : coord R j x = x j := (rfl)
+
+/-- The coordinate functionals on a free module tend to zero along the cofinite filter. -/
+theorem tendsto_coord_cofinite : Tendsto (coord R : J → _) cofinite (𝓝 0) := by
+  refine hasBasis_nhds_zero_finsupp.tendsto_right_iff.mpr fun s hs ↦ ?_
+  filter_upwards [hs.compl_mem_cofinite] with j hj
+  refine mem_dualAnnihilator_supported.mpr fun k hk ↦ ?_
+  simpa using Finsupp.single_eq_of_ne fun h : j = k ↦ hj (h ▸ hk)
+
+variable [AddCommGroup N] [Module R N] [UniformSpace N] [IsUniformAddGroup N]
+  [IsLinearTopology R N] [CompleteSpace N] [T2Space N]
+
+private theorem exists_hasSum_apply_single_smul {c : J → N} (hc : Tendsto c cofinite (𝓝 0)) :
+    ∃ φ : DiscreteDual R (J →₀ R) →L[R] N, ∀ f, HasSum (fun j ↦ f (.single j 1) • c j) (φ f) := by
+  refine ContinuousLinearMap.exists_hasSum_of_tendsto_cofinite (fun j ↦
+    { toLinearMap := ((linearEquiv R (J →₀ R)).toLinearMap.flip (.single j 1)).smulRight (c j)
+      cont := ((isLocallyConstant_apply (R := R) (Finsupp.single j 1)).comp
+        (· • c j)).continuous })
+    (fun f ↦ IsLinearTopology.tendsto_smul_zero R _ _ hc) fun U hU ↦ ?_
+  obtain ⟨V, hV, hVU⟩ := (IsLinearTopology.hasBasis_open_submodule R).mem_iff.mp hU
+  -- If `f` vanishes on the finitely many basis vectors `j` with `c j ∉ V`, all terms lie in `V`.
+  filter_upwards [hasBasis_nhds_zero_finsupp.mem_of_mem
+    (hc.eventually_mem (hV.mem_nhds V.zero_mem))] with f hf j
+  suffices f (.single j 1) • c j ∈ V from hVU this
+  by_cases hj : c j ∈ V
+  · exact V.smul_mem _ hj
+  · simp [mem_dualAnnihilator_supported.mp hf j hj]
+
+/-- The continuous linear map `f ↦ ∑ f(eⱼ) cⱼ` on the dual of a free module with basis `eⱼ`, for a
+family `c` which tends to zero in a complete Hausdorff linearly topologized module. -/
+noncomputable def ofNullFamily (c : J → N) (hc : Tendsto c cofinite (𝓝 0)) :
+    DiscreteDual R (J →₀ R) →L[R] N :=
+  (exists_hasSum_apply_single_smul hc).choose
+
+/-- The value of `TauCeti.DiscreteDual.ofNullFamily c` at `f` is the sum of the `f(eⱼ) cⱼ`. -/
+theorem hasSum_ofNullFamily_apply {c : J → N} (hc : Tendsto c cofinite (𝓝 0))
+    (f : DiscreteDual R (J →₀ R)) :
+    HasSum (fun j ↦ f (.single j 1) • c j) (ofNullFamily c hc f) :=
+  (exists_hasSum_apply_single_smul hc).choose_spec f
+
+/-- The map `TauCeti.DiscreteDual.ofNullFamily c` sends the `j`-th coordinate functional to
+`c j`. -/
+@[simp]
+theorem ofNullFamily_coord {c : J → N} (hc : Tendsto c cofinite (𝓝 0)) (j : J) :
+    ofNullFamily c hc (coord R j) = c j := by
+  classical
+  refine (hasSum_ofNullFamily_apply hc _).unique ?_
+  convert hasSum_single j fun k hk ↦ ?_ using 1 <;> simp [*]
+
+omit [AddCommGroup N] [Module R N] [UniformSpace N] [IsUniformAddGroup N]
+  [IsLinearTopology R N] [CompleteSpace N] [T2Space N] in
+/-- A functional on a free module is the sum of its values on the basis vectors times the coordinate
+functionals. -/
+theorem hasSum_apply_single_smul_coord (f : DiscreteDual R (J →₀ R)) :
+    HasSum (fun j ↦ f (.single j 1) • coord R j) f := by
+  have h := hasSum_ofNullFamily_apply (tendsto_coord_cofinite (R := R)) f
+  let _ : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  suffices ofNullFamily (coord R) tendsto_coord_cofinite f = f by rwa [this] at h
+  -- Evaluation at `eₖ` is continuous and sends the `j`-th term to `f(eₖ)` for `j = k`, else to `0`.
+  ext k a
+  rw [← mul_one a, ← smul_eq_mul, ← Finsupp.smul_single, map_smul, map_smul]
+  congr 1
+  have hk := h.map ((linearEquiv R (J →₀ R)).toLinearMap.flip (.single k 1))
+    (isLocallyConstant_apply (Finsupp.single k 1)).continuous
+  refine hk.unique ?_
+  convert hasSum_single k fun j hj ↦ ?_ using 1 <;> simp [*]
+
+/-- A continuous linear map on the dual of a free module is determined by its values on the
+coordinate functionals. -/
+theorem continuousLinearMap_ext_coord {N : Type*} [AddCommMonoid N] [Module R N]
+    [TopologicalSpace N] [T2Space N] {φ ψ : DiscreteDual R (J →₀ R) →L[R] N}
+    (h : ∀ j, φ (coord R j) = ψ (coord R j)) : φ = ψ := by
+  ext f
+  have hf := hasSum_apply_single_smul_coord f
+  exact (hf.mapL φ).unique (by simpa [h] using hf.mapL ψ)
+
+end NullFamily
 
 end DiscreteDual
 

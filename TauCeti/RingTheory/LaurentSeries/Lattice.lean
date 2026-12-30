@@ -839,6 +839,10 @@ theorem lattice_mem_nhds_zero (a : ℤ) :
     (lattice R V a : Set (HahnModule ℤ R V)) ∈ 𝓝 0 :=
   (hasBasis_nhds_zero_lattice R V).mem_of_mem trivial
 
+/-- The lattice topology is first countable at zero. -/
+instance : (𝓝 (0 : HahnModule ℤ R V)).IsCountablyGenerated :=
+  HasCountableBasis.isCountablyGenerated ⟨hasBasis_nhds_zero_lattice R V, Set.to_countable _⟩
+
 /-- A Cauchy filter eventually agrees with a fixed series below each exponent bound. -/
 private theorem cauchy_exists_approx {ℱ : Filter (HahnModule ℤ R V)} (hℱ : Cauchy ℱ) :
     ∃ x : ℤ → HahnModule ℤ R V, ∀ a, ∀ᶠ y in ℱ,

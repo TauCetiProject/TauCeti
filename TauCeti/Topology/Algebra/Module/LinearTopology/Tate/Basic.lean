@@ -55,6 +55,8 @@ also shows that `TauCeti.IsTate` does not depend on the universe in which `P` an
   linear.
 * `TauCeti.IsTate.hasBasis_isTateLattice`: the lattices form a basis of neighbourhoods of
   zero.
+* `TauCeti.IsTate.exists_add_eq_id`: the identity is the sum of an endomorphism with values in a
+  lattice and an endomorphism with open kernel.
 * `TauCeti.isTate_iff_projective`: a discrete module is a Tate module exactly when it is
   projective.
 
@@ -379,6 +381,29 @@ theorem IsTate.hasBasis_isTateLattice [IsTate R M] :
     (DiscreteDual.isTateLattice_dualAnnihilator_supported hs)).map r hr, ?_⟩
   rintro _ ⟨⟨p, g⟩, ⟨rfl, hg⟩, rfl⟩
   exact hsV g hg
+
+/-- The identity of a Tate module is the sum of a continuous endomorphism with values in a lattice
+and a continuous endomorphism with open kernel. For an elementary Tate module `P × Q*` these are the
+projections onto `Q*` and onto `P`, if `Q` is free. -/
+theorem IsTate.exists_add_eq_id [IsTate R M] :
+    ∃ a b : M →L[R] M, (∀ m, a m + b m = m) ∧
+      (∃ L : Submodule R M, L.IsTateLattice ∧ ∀ m, a m ∈ L) ∧ IsOpen (b.ker : Set M) := by
+  obtain ⟨I, J, _, _, i, r, h⟩ := IsTate.exists_free_retract R M
+  have := IsTate.isTopologicalAddGroup R M
+  let r₁ := r ∘L .inl R (I →₀ R) (DiscreteDual R (J →₀ R))
+  let r₂ := r ∘L .inr R (I →₀ R) (DiscreteDual R (J →₀ R))
+  let p : M →L[R] (I →₀ R) := .fst R _ _ ∘L i
+  refine ⟨r₂ ∘L .snd R _ _ ∘L i, r₁ ∘L p, fun m ↦ ?_, ?_, ?_⟩
+  · simpa [r₁, r₂, p, ← map_add] using ContinuousLinearMap.leftInverse_of_comp h m
+  · -- The dual of a free module is a lattice in itself, so its image is finitely generated modulo
+    -- every open submodule.
+    obtain ⟨L, hL, -⟩ := (IsTate.hasBasis_isTateLattice R M).mem_iff.mp univ_mem
+    have hfg := DiscreteDual.isTateLattice_top.fg_map_map_mkQ r₂ hL.isOpen
+    refine ⟨L ⊔ Submodule.map r₂.toLinearMap ⊤, hL.of_le le_sup_left ?_, fun m ↦
+      Submodule.mem_sup_right (Submodule.mem_map_of_mem Submodule.mem_top)⟩
+    rwa [Submodule.map_sup, Submodule.mkQ_map_self, bot_sup_eq]
+  · exact Submodule.isOpen_mono (U := p.ker) (LinearMap.ker_le_ker_comp _ _)
+      ((isOpen_discrete {0}).preimage p.continuous)
 
 end Lattice
 

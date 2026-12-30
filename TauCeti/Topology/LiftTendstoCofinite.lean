@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.Filter.Cofinite.Lift
-public import Mathlib.Topology.Basic
+public import Mathlib.Topology.Separation.Basic
 
 /-!
 # Lifting a convergent family along a map
@@ -32,6 +32,8 @@ so that convergence is forced by the choice rather than hoped for.
 ## Main results
 
 * `exists_lift_tendsto_cofinite_nhds`: the lifting statement.
+* `exists_lift_tendsto_cofinite_nhds_of_map_eq`: the lifting statement for an arbitrary index type,
+  if the map carries the neighbourhood filter of `m₀` onto that of `n₀` and the target is T₁.
 
 ## Implementation notes
 
@@ -56,11 +58,13 @@ Pointwise lifting is the range hypothesis alone; the statement is that a *single
 can be made to converge. Note that `IsOpenMap φ` supplies the filter hypothesis only together with
 `φ m₀ = n₀`; openness by itself places the images around `φ m₀`, not around `n₀`.
 
-**Two countability hypotheses are essential**, and both are instance arguments rather than
+**Two countability hypotheses are used**, and both are instance arguments rather than
 explicit ones. `[(𝓝 m₀).IsCountablyGenerated]` is what produces the antitone basis the lifts are
 drawn from, and `[Countable ι]` — from the variable block — is what supplies the injection
 `ι ↪ ℕ` that caps the construction. Neither is bookkeeping: without the first there is no
-sequence of neighbourhoods to index, and without the second the cap has nothing to grow along. -/
+sequence of neighbourhoods to index, and without the second the cap has nothing to grow along. The
+second one can be dropped for a map onto a T₁ space, see
+`TauCeti.exists_lift_tendsto_cofinite_nhds_of_map_eq`. -/
 theorem exists_lift_tendsto_cofinite_nhds {m₀ : M} {n₀ : N} [(𝓝 m₀).IsCountablyGenerated]
     (φ : M → N) (hmap : 𝓝 n₀ ≤ Filter.map φ (𝓝 m₀)) (g : ι → N) (hrange : ∀ α, g α ∈ range φ)
     (hg : Tendsto g (Filter.cofinite : Filter ι) (𝓝 n₀)) :
@@ -71,6 +75,33 @@ theorem exists_lift_tendsto_cofinite_nhds {m₀ : M} {n₀ : N} [(𝓝 m₀).IsC
     (fun i _ ↦ V i) (fun _ ↦ hV.antitone) g hrange
     (fun i ↦ hg.eventually_mem (hVmem i))
   exact ⟨f, hf, hV.toHasBasis.tendsto_right_iff.mpr fun i _ ↦ hbound i⟩
+
+omit [Countable ι] in
+/-- **Lifting without countability of the index type.** If `φ` maps the neighbourhood filter of `m₀`
+onto that of `n₀` and `N` is a T₁ space, then the index type in
+`TauCeti.exists_lift_tendsto_cofinite_nhds` may be arbitrary. Indeed all but countably many members
+of the family are then equal to `n₀`, and these can be lifted to `m₀`. -/
+theorem exists_lift_tendsto_cofinite_nhds_of_map_eq {m₀ : M} {n₀ : N} [T1Space N]
+    [(𝓝 m₀).IsCountablyGenerated] (φ : M → N) (hmap : Filter.map φ (𝓝 m₀) = 𝓝 n₀) (g : ι → N)
+    (hrange : ∀ α, g α ∈ range φ) (hg : Tendsto g (Filter.cofinite : Filter ι) (𝓝 n₀)) :
+    ∃ f : ι → M, (∀ α, φ (f α) = g α) ∧ Tendsto f (Filter.cofinite : Filter ι) (𝓝 m₀) := by
+  classical
+  have : (𝓝 n₀).IsCountablyGenerated := hmap ▸ inferInstance
+  have hφ : φ m₀ = n₀ :=
+    pure_le_nhds_iff.mp (hmap ▸ Filter.map_mono (pure_le_nhds m₀) : pure (φ m₀) ≤ 𝓝 n₀)
+  have : Countable {α | g α ≠ n₀} := by
+    simpa [ker_nhds, Set.compl_def] using hg.countable_compl_preimage_ker.to_subtype
+  obtain ⟨f, hf, hf₀⟩ := exists_lift_tendsto_cofinite_nhds φ hmap.ge
+    (fun α : {α | g α ≠ n₀} ↦ g α) (fun α ↦ hrange α)
+    (hg.comp Subtype.val_injective.tendsto_cofinite)
+  refine ⟨fun α ↦ if h : g α ≠ n₀ then f ⟨α, h⟩ else m₀, fun α ↦ ?_, fun U hU ↦ ?_⟩
+  · by_cases h : g α = n₀ <;> simp [h, hf, hφ]
+  · -- The exceptional indices all lie in the countable set, where `f` tends to `m₀`.
+    refine Filter.mem_map.mpr
+      (((hf₀.eventually_mem hU).image Subtype.val).subset fun α hα ↦ ?_)
+    by_cases h : g α = n₀
+    · simp [h, mem_of_mem_nhds hU] at hα
+    · exact ⟨⟨α, h⟩, fun hU' ↦ hα (by simpa [h] using hU'), rfl⟩
 
 end
 
