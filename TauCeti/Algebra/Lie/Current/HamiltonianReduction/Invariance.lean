@@ -267,7 +267,7 @@ theorem expGauge_single_smul_map_of_sq_eq_zero (A x : currentAlgebra K L) {r : S
   have hr' : (HahnSeries.single 0 r : S⸨X⸩) ^ 2 = 0 := by
     rw [HahnSeries.single_pow, hr, HahnSeries.single_eq_zero]
   rw [Derivation.expGauge_smul_of_sq_eq_zero (by simp) hr', Lie.Derivation.ofDerivation_map _
-      (relativeLaurentSeriesDerivation_mapAlgHom (Algebra.ofId K S)),
+      (relativeLaurentSeriesDerivation_mapAlgHom (Algebra.ofId K S)) _,
     ← vectorFieldDerivation_one, ← LieHom.map_lie, ← map_sub]
 
 /-- The first-order variation of the curve is an infinitesimal gauge transformation. -/

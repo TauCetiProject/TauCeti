@@ -58,6 +58,8 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
 * `TauCeti.BlockCongruenceSubgroup.exists_blockUDL`: the Iwahori decomposition of `P_lev(⊤, K)`
   for `K` in the Jacobson radical, as block upper unitriangular, block diagonal, and block lower
   unitriangular factors, the last one congruent to the identity modulo `K`.
+* `TauCeti.BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular`: the same
+  decomposition in `GL_m(R)`, with factors in the block unitriangular and Levi subgroups.
 * `TauCeti.BlockCongruenceSubgroup.diagBlocks`: the diagonal blocks modulo `J`, with kernel
   `P_lev(J, K)` (`TauCeti.BlockCongruenceSubgroup.ker_diagBlocks`), surjective for `J` in the
   Jacobson radical (`TauCeti.BlockCongruenceSubgroup.diagBlocks_surjective`).
@@ -338,6 +340,27 @@ theorem exists_blockUDL (hK : K ≤ Ring.jacobson R) {q : GL m R}
   have hNij := congrFun (congrFun hfN i) j
   rw [((blockTriangular_inv_of_blockTriangular hX).mul hqK) hij] at hNij
   simpa [f, Ideal.Quotient.eq_zero_iff_mem] using hNij
+
+/-- **Iwahori decomposition of `P_lev(⊤, K)` in `GL_m(R)`.** If `K` lies in the Jacobson radical,
+every element of `P_lev(⊤, K)` is a product `u * d * n` with `u` block upper unitriangular, `d` in
+the block diagonal Levi subgroup and `n ∈ P_lev(⊤, K)` block lower unitriangular. This is
+`TauCeti.BlockCongruenceSubgroup.exists_blockUDL` with the factors in subgroups of `GL_m(R)`. -/
+theorem exists_eq_unitriangular_mul_levi_mul_unitriangular (hK : K ≤ Ring.jacobson R)
+    {q : GL m R} (hq : q ∈ blockCongruenceSubgroup lev ⊤ K) :
+    ∃ u ∈ unitriangularSubgroup lev R, ∃ d ∈ leviSubgroup lev R,
+      ∃ n ∈ unitriangularSubgroup (OrderDual.toDual ∘ lev) R ⊓ blockCongruenceSubgroup lev ⊤ K,
+        q = u * d * n := by
+  obtain ⟨U, D, N, hU, hD, hD', hN, hNK, hDdet, hUDN⟩ := exists_blockUDL hK hq
+  refine ⟨GeneralLinearGroup.mk'' U hU.isUnit_det, by
+    rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''],
+    GeneralLinearGroup.mk'' D hDdet, (mem_leviSubgroup lev).mpr fun i j hij ↦ ?_,
+    GeneralLinearGroup.mk'' N hN.isUnit_det, Subgroup.mem_inf.mpr ⟨by
+      rwa [mem_unitriangularSubgroup, GeneralLinearGroup.val_mk''],
+      (mem_blockCongruenceSubgroup_iff_of_le le_top).mpr
+        ⟨fun _ _ h ↦ hNK h, fun _ _ _ ↦ Submodule.mem_top⟩⟩, Units.ext ?_⟩
+  · rw [GeneralLinearGroup.val_mk'']
+    exact hij.lt_or_gt.elim (fun h ↦ hD' (OrderDual.toDual_lt_toDual.mpr h)) fun h ↦ hD h
+  · simpa only [Units.val_mul, GeneralLinearGroup.val_mk''] using hUDN
 
 end BlockCongruenceSubgroup
 

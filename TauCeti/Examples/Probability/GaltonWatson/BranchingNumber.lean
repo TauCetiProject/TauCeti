@@ -9,14 +9,15 @@ public import TauCeti.Examples.Probability.GaltonWatson.GenerationSize
 public import TauCeti.Probability.GaltonWatson.BranchingNumber
 
 /-!
-# The critical probability of some Bienaymé–Galton–Watson trees
+# The critical probability and growth of some Bienaymé–Galton–Watson trees
 
 Examples for `TauCeti.Probability.GaltonWatson.BranchingNumber`.
 
 * For the offspring law `¼ δ₀ + ¼ δ₁ + ½ δ₂`, of mean `5 / 4`, almost surely on survival
-  `p_c = 4 / 5` and `br = 5 / 4`. The restriction to infinite trees is needed: this tree is finite
-  with probability `1 / 2` (`TauCeti.Examples.Probability.GaltonWatson.GenerationSize`), and a
-  finite tree has `p_c = 1` and `br = 0`.
+  `p_c = 4 / 5`, `br = 5 / 4` and `|T_n| ^ (1 / n) → 5 / 4`. The restriction to infinite trees is
+  needed: this tree is finite with probability `1 / 2`
+  (`TauCeti.Examples.Probability.GaltonWatson.GenerationSize`), and a finite tree has `p_c = 1`,
+  `br = 0`, and `|T_n| ^ (1 / n) = 0` for all large `n`.
 * For an offspring law of infinite mean, almost surely on survival `p_c = 0` and `br = ∞`.
 * For the offspring law `δ_b` with `b ≥ 1` the tree is the complete `b`-ary tree, and the theorem
   gives its branching number `b`. This includes the ray, for `b = 1`.
@@ -24,8 +25,8 @@ Examples for `TauCeti.Probability.GaltonWatson.BranchingNumber`.
 
 public section
 
-open MeasureTheory Measure TauCeti TauCeti.Examples.GaltonWatsonGenerationSize unitInterval
-open scoped ENNReal
+open Filter MeasureTheory Measure TauCeti TauCeti.Examples.GaltonWatsonGenerationSize unitInterval
+open scoped ENNReal Topology
 
 namespace TauCeti.Examples.GaltonWatson
 
@@ -51,6 +52,22 @@ example {p : I} (hp : (p : ℝ) = 9 / 10) :
     rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat]
   rw [offspringMean_offspringLaw, hp, h, ← ENNReal.ofReal_mul (by norm_num), ENNReal.one_lt_ofReal]
   norm_num
+
+/-- Almost surely on survival, `|T_n| ^ (1 / n) → 5 / 4`. -/
+example : ∀ᵐ T ∂bgwLaw offspringLaw, ¬T.IsFinite →
+    Tendsto (fun n : ℕ ↦ (T.generationSize n : ℝ≥0∞) ^ (n : ℝ)⁻¹) atTop (𝓝 (5 / 4)) := by
+  filter_upwards [ae_tendsto_generationSize offspringLaw] with T hT hinf
+  rw [← offspringMean_offspringLaw]
+  exact hT hinf
+
+/-- The restriction to infinite trees is needed: on a finite tree `|T_n| ^ (1 / n) = 0` for all
+large `n`, and with probability `1 / 2` the tree is finite. -/
+example (T : LocallyFiniteTree) (hT : T.IsFinite) :
+    ∀ᶠ n : ℕ in atTop, (T.generationSize n : ℝ≥0∞) ^ (n : ℝ)⁻¹ = 0 := by
+  obtain ⟨k, hk⟩ := LocallyFiniteTree.isFinite_iff_exists_generationSize_eq_zero.1 hT
+  filter_upwards [eventually_ge_atTop (max k 1)] with n hn
+  rw [LocallyFiniteTree.generationSize_eq_zero_of_le (le_of_max_le_left hn) hk, Nat.cast_zero,
+    ENNReal.zero_rpow_of_pos (inv_pos.2 (Nat.cast_pos.2 (le_of_max_le_right hn)))]
 
 end Supercritical
 

@@ -51,7 +51,8 @@ occur in a tensor power of `V`, so the McKay graph is strongly connected and the
 * `FDRep.mcKayMatrix_ρ_eq_finrank_hom`: in `FDRep`, `Mᵢⱼ = dim Hom(Zⱼ, V ⊗ Zᵢ)`.
 * `Representation.mcKayMatrix_mulVec_characterDegree`: `M δ = (dim V) δ`, and
   `Representation.mcKayMatrix_map_natCast_mulVec_characterDegree` for the entries cast to a
-  semiring.
+  semiring; in characteristic zero also `δ M = (dim V) δ`
+  (`Representation.characterDegree_vecMul_mcKayMatrix`).
 * `Representation.natCast_mcKayMatrix_apply`: `Mᵢⱼ = |G|⁻¹ ∑_g χ_V(g) χᵢ(g) χⱼ(g⁻¹)` in `k`.
 * `Representation.mcKayMatrix_eq_of_character_eq`, `Representation.transpose_mcKayMatrix`,
   `Representation.isSymm_mcKayMatrix`: in characteristic zero `M` depends only on the character,
@@ -175,6 +176,14 @@ theorem isSymm_mcKayMatrix (h : ∀ g, ρ.character g⁻¹ = ρ.character g) :
     ρ.mcKayMatrix.IsSymm := by
   rw [IsSymm, transpose_mcKayMatrix]
   exact mcKayMatrix_eq_of_character_eq (funext fun g ↦ by rw [char_dual, h])
+
+/-- **The degree vector is a left eigenvector of the McKay matrix**: in characteristic zero,
+`δ M = (dim ρ) δ`, that is `∑ᵢ δᵢ Mᵢⱼ = (dim ρ) δⱼ`. The transpose of `M` is the McKay matrix of
+the dual of `ρ`, which has the same dimension. -/
+theorem characterDegree_vecMul_mcKayMatrix :
+    characterDegree k ᵥ* ρ.mcKayMatrix = finrank k V • characterDegree (G := G) k := by
+  rw [← mulVec_transpose, transpose_mcKayMatrix, mcKayMatrix_mulVec_characterDegree,
+    Subspace.dual_finrank_eq]
 
 /-- **Tensoring with `ρ` multiplies multiplicity vectors by the McKay matrix**: in characteristic
 zero, the multiplicity of `Zⱼ` in `ρ ⊗ σ` is `∑ₗ m_σ(l) Mₗⱼ`. -/

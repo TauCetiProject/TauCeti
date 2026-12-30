@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
+import TauCeti.AlgebraicGeometry.EllipticCurve.Aut
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
@@ -16,7 +18,9 @@ import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 # The geometric fibres of the j-invariant
 
 Over a separably closed field the j-invariant classifies elliptic curves up to pointed
-isomorphism. Every value is realized already over the field of definition.
+isomorphism. Every value is realized already over the field of definition. If the j-invariant is
+different from `0` and `1728`, then the only automorphisms of the elliptic curve over the field are
+the identity and the negation, `TauCeti.AlgebraicGeometry.EllipticCurveGeom.hom_eq_id_or_eq_neg`.
 
 ## References
 
@@ -24,6 +28,8 @@ isomorphism. Every value is realized already over the field of definition.
   (Silverman, *The Arithmetic of Elliptic Curves*, III.1.4(c)).
 * Mathlib's `AlgebraicGeometry.EllipticCurve.IsomOfJ` supplies
   `WeierstrassCurve.exists_variableChange_of_j_eq`.
+* [J. H. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], Theorem III.10.1, for the
+  automorphism group.
 -/
 
 public section
@@ -92,5 +98,32 @@ theorem j_eq_iff_exists_iso [IsSepClosed K] (E F : EllipticCurveGeom (Spec (.of 
   · simp [m, hf, ← he]
   · have hz' : E.zero ≫ e.inv = (C • U).toEllipticCurveGeom.zero := by rw [← hz]; simp
     simp [reassoc_of% hz', m, hw]
+
+/-- **Automorphisms of a general elliptic curve.** The only automorphisms over a field of an
+elliptic curve with j-invariant different from `0` and `1728` are the identity and the negation. -/
+theorem hom_eq_id_or_eq_neg {E : EllipticCurveGeom (Spec (.of K))} (h0 : E.j ≠ 0) (h1 : E.j ≠ 1728)
+    (e : E.carrier ≅ E.carrier) (he : e.hom ≫ E.structureMap = E.structureMap)
+    (hz : E.zero ≫ e.hom = E.zero) : e.hom = 𝟙 _ ∨ e.hom = E.neg := by
+  obtain ⟨W, _, d, hd, hdz⟩ := E.exists_iso_toEllipticCurveGeom
+  have hj : (Scheme.ΓSpecIso (.of K)).inv W.j = E.j :=
+    W.j_toEllipticCurveGeom.symm.trans (j_eq_of_iso d hd hdz)
+  have hdz' : E.zero ≫ d.inv = W.toEllipticCurveGeom.zero := by rw [← hdz]; simp
+  -- transported to the Weierstrass equation `W`, `e` is a change of variables fixing `W`
+  obtain ⟨C, hC, h⟩ := WeierstrassCurve.exists_eq_toEllipticCurveGeomVariableChangeIso_hom
+    (d ≪≫ e ≪≫ d.symm) (by simp [he, ← hd]) (by simp [reassoc_of% hdz, reassoc_of% hz, hdz'])
+  obtain rfl | rfl := W.eq_one_or_eq_negVariableChange_of_smul_eq
+    (fun h ↦ h0 (by rw [← hj, h, map_zero])) (fun h ↦ h1 (by rw [← hj, h, map_ofNat])) hC
+  · left
+    have h' : d.hom ≫ e.hom ≫ d.inv = 𝟙 _ := by
+      rw [← cancel_mono W.toEllipticCurveGeomIso.hom]
+      simpa using congr($h ≫ W.toEllipticCurveGeomIso.hom)
+    rw [← cancel_epi d.hom, ← cancel_mono d.inv]
+    simpa using h'
+  · right
+    have hneg : W.toEllipticCurveGeom.neg ≫ d.hom = d.hom ≫ E.neg :=
+      neg_comp_of_isPullback (f := 𝟙 _) (.of_horiz_isIso ⟨by simp [hd]⟩) (by simp [hdz])
+    rw [← cancel_epi d.hom, ← hneg,
+      ← WeierstrassCurve.toEllipticCurveGeomVariableChangeIso_negVariableChange_hom, ← h]
+    simp
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

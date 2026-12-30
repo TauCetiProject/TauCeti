@@ -71,6 +71,8 @@ for even complexes to have a cobordism relation of their own.
 * `TauCeti.ModuleWithInvolution.relativeWuClass_eq_zero_iff_wuClass_homologyδ_eq_zero`: if
   `Hⁿ⁺¹(C') → Hⁿ⁺¹(C)` is injective, then the relative Wu class of a relative structure vanishes if
   and only if the Wu class of its boundary does.
+* `TauCeti.ModuleWithInvolution.quasiIso_relativeSymmetricPairingComplexMap`: homotopy invariance of
+  the relative complex.
 * `TauCeti.ModuleWithInvolution.homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ`,
   `TauCeti.ModuleWithInvolution.relativeWuClass_homologyMap_relativeSymmetricPairingComplexMap`:
   naturality of the boundary and of the relative Wu class in the pair.
@@ -565,6 +567,26 @@ theorem homologyMap_relativeSymmetricPairingComplexMap_comp_homologyδ {l m : �
   homotopyCofiber.homologyMap_mapArrowHom_comp_homologyδ _ _ _ _ _ _ _
 
 end
+
+/-- **Homotopy invariance of the relative complex.** A map of pairs whose components are homotopy
+equivalences induces a quasi-isomorphism of relative complexes of symmetric structures. -/
+theorem quasiIso_relativeSymmetricPairingComplexMap (α : Arrow.mk f ⟶ Arrow.mk f₁)
+    (hl : homotopyEquivalences _ _ α.left) (hr : homotopyEquivalences _ _ α.right) :
+    QuasiIso (J.relativeSymmetricPairingComplexMap α) := by
+  have h {K L : ChainComplex (ModuleCat.{v} R) ℤ} {φ : K ⟶ L} (hφ : homotopyEquivalences _ _ φ) :
+      QuasiIso (J.symmetricPairingComplexMap (J.formDualComplexMap φ)) := by
+    obtain ⟨e, rfl⟩ := hφ
+    exact J.quasiIso_symmetricPairingComplexMap_formDualComplexMap e
+  -- The map of relative complexes is defined as the map of mapping cones given by the square `β`.
+  let β : Arrow.mk (J.symmetricPairingComplexMap (J.formDualComplexMap f)) ⟶
+      Arrow.mk (J.symmetricPairingComplexMap (J.formDualComplexMap f₁)) :=
+    Arrow.homMk (J.symmetricPairingComplexMap (J.formDualComplexMap α.left))
+      (J.symmetricPairingComplexMap (J.formDualComplexMap α.right)) (by
+        simp only [Arrow.mk_hom, ← symmetricPairingComplexMap_comp, ← formDualComplexMap_comp,
+          Arrow.w_mk])
+  have : QuasiIso β.left := h hl
+  have : QuasiIso β.right := h hr
+  exact homotopyCofiber.quasiIso_mapArrowHom _ _ _ β
 
 variable (f) in
 /-- The identity of a pair induces the identity of its relative complex. -/

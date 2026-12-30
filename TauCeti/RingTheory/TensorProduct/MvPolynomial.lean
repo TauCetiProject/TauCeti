@@ -32,6 +32,9 @@ functionals `MvPolynomial.lcoeff R e` on the polynomial leg.
 Mathlib's `MvPolynomial.tensorEquivSum : S[X_σ] ⊗[R] R[X_ι] ≃ₐ[S] S[X_(σ ⊕ ι)]` sends `p ⊗ 1` to
 `rename Sum.inl p` and `1 ⊗ q` to `rename Sum.inr q` (with coefficients pushed to `S`).
 
+If `T` is the base change along `A → k` of an `A`-algebra `E` that is an algebra over `A[X_σ]`,
+then `T` is also the base change of `E` along `A[X_σ] → k[X_σ]`.
+
 Evaluating `S[X_ι]` at `1 ⊗ₜ yᵢ` inside `S ⊗[R] A` factors as `(algebraTensorAlgEquiv R S).symm`
 followed by `lTensor S (aeval y)`
 (`MvPolynomial.aeval_one_tmul_eq_lTensor_comp_algebraTensorAlgEquiv_symm`,
@@ -42,6 +45,8 @@ and integrality of `MvPolynomial.aeval y` are preserved under arbitrary base cha
 ## Main declarations
 
 * `MvPolynomial.isBaseChange_mapAlgHom` identifies extension of coefficients with base change.
+* `MvPolynomial.isPushout_of_isPushout`: base change along the coefficients is base change along
+  the polynomial rings; `MvPolynomial.isScalarTower_of_algebraMap_X` provides the scalar tower.
 * `MvPolynomial.apply_algebraTensorAlgEquiv_eq` compares linear coordinate equations and their
   scalar extensions on arbitrary tensors.
 * `MvPolynomial.coeff_algebraTensorAlgEquiv`: the coefficients of the image of a tensor in
@@ -79,6 +84,44 @@ theorem isBaseChange_mapAlgHom (σ R A : Type*) [CommSemiring R] [CommSemiring A
   rw [hmap]
   exact Algebra.IsPushout.out (R := R) (S := A) (R' := MvPolynomial σ R) (S' := MvPolynomial σ A)
 
+section Pushout
+
+attribute [local instance] MvPolynomial.algebraMvPolynomial
+
+/-- If `T` is the base change of an `A[X_σ]`-algebra `E` along `A → k`, then it is also its base
+change along `A[X_σ] → k[X_σ]`. -/
+theorem isPushout_of_isPushout (A k : Type*) {σ E T : Type*} [CommSemiring A]
+    [CommSemiring E] [CommSemiring k] [CommSemiring T] [Algebra A E] [Algebra A k] [Algebra A T]
+    [Algebra k T] [Algebra E T]
+    [IsScalarTower A k T] [IsScalarTower A E T] [Algebra.IsPushout A k E T]
+    [Algebra (MvPolynomial σ A) E] [IsScalarTower A (MvPolynomial σ A) E]
+    [Algebra (MvPolynomial σ k) T] [IsScalarTower k (MvPolynomial σ k) T]
+    [Algebra (MvPolynomial σ A) T] [IsScalarTower (MvPolynomial σ A) E T]
+    [IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) T] :
+    Algebra.IsPushout (MvPolynomial σ A) (MvPolynomial σ k) E T := by
+  have hp : Algebra.IsPushout A E k T := .symm inferInstance
+  have : IsScalarTower A (MvPolynomial σ k) T := .of_algebraMap_eq fun a ↦ by
+    rw [IsScalarTower.algebraMap_apply A k T, IsScalarTower.algebraMap_apply k (MvPolynomial σ k) T,
+      ← IsScalarTower.algebraMap_apply A k (MvPolynomial σ k)]
+  have h := (Algebra.IsPushout.comp_iff A (MvPolynomial σ A) k (MvPolynomial σ k) (T := E)
+    (T' := T)).mp hp
+  exact h.symm
+
+/-- Compatible coefficient structures and agreement on the variables give a scalar tower
+`A[X_σ] → k[X_σ] → T`. -/
+theorem isScalarTower_of_algebraMap_X {A k σ T : Type*} [CommSemiring A] [CommSemiring k]
+    [CommSemiring T] [Algebra A k] [Algebra A T] [Algebra k T] [IsScalarTower A k T]
+    [Algebra (MvPolynomial σ A) T] [IsScalarTower A (MvPolynomial σ A) T]
+    [Algebra (MvPolynomial σ k) T] [IsScalarTower k (MvPolynomial σ k) T]
+    (h : ∀ i, algebraMap (MvPolynomial σ k) T (.X i) = algebraMap (MvPolynomial σ A) T (.X i)) :
+    IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) T := .of_algebraMap_eq' <| by
+  refine MvPolynomial.ringHom_ext (fun a ↦ ?_) fun i ↦ ?_
+  · rw [RingHom.comp_apply, algebraMap_def, map_C, ← MvPolynomial.algebraMap_eq,
+      ← MvPolynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply A _ T,
+      ← IsScalarTower.algebraMap_apply k _ T, ← IsScalarTower.algebraMap_apply A k T]
+  · rw [RingHom.comp_apply, algebraMap_def, map_X, h]
+
+end Pushout
 
 section LinearMap
 

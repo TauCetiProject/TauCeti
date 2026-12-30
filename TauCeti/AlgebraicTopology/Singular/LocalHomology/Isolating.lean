@@ -38,7 +38,10 @@ develops the properties of this count under the hypothesis that `U` is *isolatin
   `U` have the same count (`TauCeti.HomologicalOrientation.localDegree_restrict_eq_of_norm_sub_lt`).
   Since the frontier is compact, an isolating `U` has a positive boundary margin `b ≤ ‖f x - y‖`,
   and every perturbation smaller than `b` on the frontier has the same count
-  (`TauCeti.HomologicalOrientation.exists_pos_forall_localDegree_restrict_eq`).
+  (`TauCeti.HomologicalOrientation.exists_pos_forall_localDegree_restrict_eq`). In particular, an
+  isolated solution of `f x = y` has positive local index as soon as arbitrarily close maps have
+  solutions near it, all of positive index
+  (`TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`).
 * **Existence.** A nonzero count forces a solution in `U`
   (`TauCeti.HomologicalOrientation.exists_mem_apply_eq_of_localDegree_restrict_ne_zero`).
 * **Excision and localization.** The count does not change when `U` is shrunk to an open subset
@@ -90,6 +93,10 @@ perturbation with sup-norm below `b` on the frontier preserve the oriented count
   family of charts that see every point of a finite set exactly once.
 * `TauCeti.HomologicalOrientation.exists_le_sum_localDegree_restrict_eq_sum`: overlapping charts
   shrink to charts that see every point exactly once.
+* `TauCeti.HomologicalOrientation.localIndex_pos_of_forall_exists`: if `x₀` is the only
+  solution of `f x = y` in the closure of an isolating open set, and `f` is approximated on the
+  frontier by maps which have solutions in the set, all of positive index, then `f` has positive
+  local index at `x₀`.
 
 ## References
 
@@ -412,6 +419,58 @@ theorem exists_pos_forall_localDegree_restrict_eq {U : Opens M}
     fun x hx ↦ norm_pos_iff.2 (sub_ne_zero.2 (hf x hx))
   exact ⟨b, hb, hbf, fun g hg ↦ (o.localDegree_restrict_eq_of_norm_sub_lt o' hE hF hU
     fun x hx ↦ lt_add_of_lt_of_nonneg ((hg x hx).trans_le (hbf x hx)) (norm_nonneg _)).symm⟩
+
+include hF in
+/-- **Positivity of a local index from approximating maps.** Let `U` have compact closure, and let
+`x₀ ∈ U` be the only possible solution of `f x = y` in this closure. Suppose that there are maps
+`g` arbitrarily close to `f` on the frontier of `U` for which `g x = y` has a solution in `U`, and
+all of whose solutions in `U` have positive local index. Then `f` has positive local index at `x₀`.
+(In particular `f x₀ = y`.) The solutions of `g x = y` may move away from `x₀`, and there may be
+several. -/
+theorem localIndex_pos_of_forall_exists {U : Opens M} (hU : IsCompact (closure (U : Set M)))
+    {f : C(M, F)} {x₀ : M} (hx₀ : x₀ ∈ U) {y : F}
+    (hf : ∀ x ∈ closure (U : Set M), f x = y → x = x₀)
+    (h : ∀ β > 0, ∃ g : C(M, F), (∀ x ∈ frontier (U : Set M), ‖g x - f x‖ < β) ∧
+      (∃ x ∈ U, g x = y) ∧ ∀ x ∈ U, g x = y → 0 < o.localIndex o' g x) :
+    0 < o.localIndex o' f x₀ := by
+  -- A positive local index forces the dimension of `M` to be `n`.
+  have hE : finrank ℝ E = n := by
+    by_contra hE
+    obtain ⟨g, -, ⟨x, hx, hgx⟩, hg⟩ := h 1 one_pos
+    exact (hg x hx hgx).ne' (o.localIndex_eq_zero_of_finrank_ne o' hE hF g x)
+  have hfr : frontier (U : Set M) = closure U \ U := U.isOpen.frontier_eq
+  obtain ⟨β, hβ, hβf, hdeg⟩ := o.exists_pos_forall_localDegree_restrict_eq o' hE hF hU (f := f)
+    (y := y) fun x hx hxy ↦ (hfr ▸ hx).2 (hf x (hfr ▸ hx).1 hxy ▸ hx₀)
+  obtain ⟨g, hgf, ⟨x₁, hx₁, hgx₁⟩, hg⟩ := h β hβ
+  -- The solutions of `g x = y` in the closure of `U` lie in `U`, and are isolated since their
+  -- local indices do not vanish, so there are finitely many.
+  have hint {x} (hx : x ∈ closure (U : Set M)) (hgx : g x = y) : x ∈ U := by
+    by_contra hxU
+    have hx' : x ∈ frontier (U : Set M) := hfr ▸ ⟨hx, hxU⟩
+    exact (hβf x hx').not_gt (by simpa [hgx, norm_sub_rev] using hgf x hx')
+  have hfin : (g ⁻¹' {y} ∩ U).Finite := by
+    refine Finite.subset ((hU.inter_left
+      (isClosed_singleton.preimage g.continuous)).finite_of_finite_nhdsWithin fun x hx ↦ ?_)
+      (inter_subset_inter_right _ subset_closure)
+    refine ⟨{x}, ?_, finite_singleton x⟩
+    have hgx : g x = y := hx.1
+    have hiso : ∀ᶠ p in 𝓝[≠] x, g p ≠ y := by
+      by_contra hfreq
+      refine (hg x (hint hx.2 hgx) hgx).ne' (o.localIndex_of_frequently_eq o' g ?_)
+      simpa [hgx] using hfreq
+    filter_upwards [mem_nhdsWithin_of_mem_nhds (eventually_nhdsWithin_iff.1 hiso),
+      self_mem_nhdsWithin] with p hp hpg using by_contra fun hpx ↦ hp hpx hpg.1
+  -- The local degree on `U` is the sum of the positive local indices of the solutions for `g`.
+  have hpos : 0 < (o.comap U.isOpenEmbedding').localDegree o' hE (f.restrict U) y := by
+    rw [← hdeg g hgf, o.localDegree_restrict_eq_sum_localIndex o' hE hF hfin]
+    exact Finset.sum_pos (fun x hx ↦ hg x (hfin.mem_toFinset.1 hx).2 (hfin.mem_toFinset.1 hx).1)
+      ⟨x₁, hfin.mem_toFinset.2 ⟨hgx₁, hx₁⟩⟩
+  -- So `f x = y` has a solution in `U`, which is `x₀`, and the degree is its local index.
+  obtain ⟨x, hx, hfx⟩ := o.exists_mem_apply_eq_of_localDegree_restrict_ne_zero o' hE hF hpos.ne'
+  obtain rfl := hf x (subset_closure hx) hfx
+  subst hfx
+  exact hpos.trans_eq (o.localIndex_eq_localDegree_comp o' hE hF U.isOpenEmbedding' f
+    (u := ⟨x, hx₀⟩) fun z hz ↦ Subtype.ext (hf z (subset_closure z.property) hz)).symm
 
 end Normed
 

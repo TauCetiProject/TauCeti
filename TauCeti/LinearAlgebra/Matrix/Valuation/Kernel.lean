@@ -27,6 +27,10 @@ ring endomorphism `g : R →+* R` for which `M` is a left multiple of `M.map g`
 (`Matrix.exists_mulVec_eq_zero_and_forall_eq_mul_map_comp_eq`). This is Artin's minimal-support
 argument carried out over a pre-valuation domain rather than a field.
 
+For matrices over fields, the vector `a` has its coordinates in every subfield over which the kernel
+can be defined. Hence a nonzero kernel which is defined over two subfields contains a nonzero vector
+with coordinates in their intersection (`Matrix.exists_ne_zero_mulVec_eq_zero_of_map`).
+
 ## Main results
 
 * `Matrix.exists_mulVec_eq_zero_and_forall_eq_smul_of_support_subset`: for a matrix
@@ -43,6 +47,9 @@ argument carried out over a pre-valuation domain rather than a field.
   endomorphisms `g : R →+* R` for which `M` is a left multiple of `M.map g`.
 * `Matrix.exists_mulVec_eq_zero_and_forall_eq_mul_map_comp_eq_of_det_eq_zero`: square-matrix
   specialisation with `M.det = 0`.
+* `Matrix.exists_ne_zero_mulVec_eq_zero_of_map`: if matrices over two fields `K` and `L` have the
+  same nonzero kernel over a common extension field, then a nonzero vector with coordinates in the
+  intersection of `K` and `L` lies in the kernel.
 
 ## Proof idea
 
@@ -147,5 +154,52 @@ theorem exists_mulVec_eq_zero_and_forall_eq_mul_map_comp_eq_of_det_eq_zero {d R 
     ∃ (a : d → R) (ν : d), a ν = 1 ∧ M *ᵥ a = 0 ∧
       ∀ g : R →+* R, (∃ ρ : Matrix d d R, M = ρ * M.map g) → g ∘ a = a :=
   exists_mulVec_eq_zero_and_forall_eq_mul_map_comp_eq (exists_mulVec_eq_zero_iff.mpr h_det)
+
+/-! ### Solutions over a subfield -/
+
+section Field
+
+variable {m m' n K L M : Type*} [Fintype n] [Field K] [Field L] [Field M]
+
+/-- Let `φ : K → M` be a map of fields, `A` a matrix over `K` and `c` a vector over `M` which is
+killed by `A`. If every map `g : M → M` fixing `0` and `1` such that `A` kills `g ∘ c` fixes the
+coordinates of `c`, then these coordinates come from `K`. -/
+theorem exists_comp_eq_and_mulVec_eq_zero (φ : K →+* M) {A : Matrix m n K} {c : n → M}
+    (hc : A.map φ *ᵥ c = 0)
+    (h : ∀ g : M → M, g 0 = 0 → g 1 = 1 → A.map φ *ᵥ (g ∘ c) = 0 → g ∘ c = c) :
+    ∃ a : n → K, φ ∘ a = c ∧ A *ᵥ a = 0 := by
+  algebraize [φ]
+  -- Apply the hypothesis to a `K`-linear retraction of `φ`.
+  obtain ⟨r, hr⟩ := (Algebra.linearMap K M).exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.2 φ.injective)
+  have hr₁ : r 1 = 1 := by simpa using LinearMap.congr_fun hr 1
+  have hA : A *ᵥ (r ∘ c) = 0 := funext fun i ↦ by
+    simpa [mulVec, dotProduct, ← RingHom.algebraMap_toAlgebra φ, ← Algebra.smul_def] using
+      congrArg r (congrFun hc i)
+  refine ⟨r ∘ c, h (φ ∘ r) (by simp) (by simp [hr₁]) (funext fun i ↦ ?_), hA⟩
+  rw [Function.comp_assoc, ← RingHom.map_mulVec, hA, Pi.zero_apply, map_zero, Pi.zero_apply]
+
+/-- **Solutions over an intersection of fields.** Let `φ : K → M` and `ψ : L → M` be maps of fields
+whose images have the intersection `K₀`. Suppose that a matrix `A` over `K` and a matrix `B` over
+`L` have the same kernel over `M`. If this kernel is nonzero, then it contains a nonzero vector with
+coordinates in `K₀`. -/
+theorem exists_ne_zero_mulVec_eq_zero_of_map {K₀ : Type*} {α : K₀ → K} {β : K₀ → L}
+    {φ : K →+* M} {ψ : L →+* M}
+    (h : ∀ a b, φ a = ψ b → ∃ c, α c = a ∧ β c = b)
+    {A : Matrix m n K} {B : Matrix m' n L}
+    (hAB : ∀ c : n → M, A.map φ *ᵥ c = 0 ↔ B.map ψ *ᵥ c = 0)
+    (hA : ∃ c : n → M, c ≠ 0 ∧ A.map φ *ᵥ c = 0) :
+    ∃ c₀ : n → K₀, α ∘ c₀ ≠ 0 ∧ A *ᵥ (α ∘ c₀) = 0 ∧ B *ᵥ (β ∘ c₀) = 0 := by
+  obtain ⟨c, i, hi, hc, hfix⟩ := exists_mulVec_eq_zero_and_forall_comp_eq hA
+  obtain ⟨a, ha, hAa⟩ := exists_comp_eq_and_mulVec_eq_zero φ hc hfix
+  obtain ⟨b, hb, hBb⟩ := exists_comp_eq_and_mulVec_eq_zero ψ ((hAB c).1 hc)
+    fun g h₀ h₁ hg ↦ hfix g h₀ h₁ ((hAB _).2 hg)
+  choose c₀ hαc hβc using fun j ↦ h (a j) (b j) (congrFun (ha.trans hb.symm) j)
+  obtain rfl : α ∘ c₀ = a := funext hαc
+  obtain rfl : β ∘ c₀ = b := funext hβc
+  refine ⟨c₀, fun h₀ ↦ ?_, hAa, hBb⟩
+  simp [← ha, h₀] at hi
+
+end Field
 
 end Matrix
