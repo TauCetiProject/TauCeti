@@ -399,7 +399,7 @@ theorem inverseWishartMeasure_of_posDef (hS : S.PosDef) (hn : (p : ℝ) - 1 < n)
       Measure.map_map measurable_hermInv measurable_hermInv]
     refine (Measure.map_congr ?_).trans (Measure.map_id)
     filter_upwards [ae_restrict_mem hC] with A hA
-    exact hermInv_hermInv (SelfAdjointMatrix.mem_posCone.1 hA).det_pos.ne'
+    exact hermInv_hermInv (SelfAdjointMatrix.mem_posCone.1 hA).det_pos.ne'.isUnit
   have hfactor : ∀ᵐ A ∂((symmetricLebesgue p).restrict C),
       w A * inverseWishartPDF n S (hermInv A) = nonsingularWishartPDF n S⁻¹ A := by
     filter_upwards [ae_restrict_mem hC] with A hA

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Analysis.Matrix.Hermitian.Gram
+public import TauCeti.Analysis.Matrix.SelfAdjoint.Inversion
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
 public import TauCeti.Probability.Distributions.Gaussian.Affine
 
@@ -201,6 +202,23 @@ theorem continuous_wishartGram : Continuous (wishartGram (p := p) (ι := ι)) :=
 @[fun_prop]
 theorem measurable_wishartGram : Measurable (wishartGram (p := p) (ι := ι)) :=
   continuous_wishartGram.measurable
+
+/-- The Gram sum of the columns of a matrix is measurable in the matrix. -/
+theorem measurable_wishartGram_columns :
+    Measurable fun X : Matrix (Fin p) ι ℝ ↦ wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j :=
+  measurable_wishartGram.comp (by fun_prop)
+
+/-- The inverse of the Gram sum of the columns of a matrix is measurable in the matrix. -/
+theorem measurable_hermInv_wishartGram_columns :
+    Measurable fun X : Matrix (Fin p) ι ℝ ↦
+      SelfAdjointMatrix.hermInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) :=
+  SelfAdjointMatrix.measurable_hermInv.comp measurable_wishartGram_columns
+
+/-- The trace of the inverse of the Gram sum of the columns of `X` is the trace of `(X Xᵀ)⁻¹`. -/
+theorem _root_.Matrix.symmetricTrace_hermInv_wishartGram_columns (X : Matrix (Fin p) ι ℝ) :
+    symmetricTrace p (SelfAdjointMatrix.hermInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j)) =
+      (X * Xᵀ)⁻¹.trace := by
+  rw [symmetricTrace_apply, SelfAdjointMatrix.coe_hermInv, Matrix.coe_wishartGram_columns]
 
 /-! ### The Gaussian-Gram Wishart law -/
 

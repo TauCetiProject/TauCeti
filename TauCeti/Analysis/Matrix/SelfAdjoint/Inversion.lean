@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.Matrix.SelfAdjoint.Cone
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 
@@ -25,36 +26,54 @@ open scoped ComplexOrder TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.SelfAdjointMatrix
 
-variable {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n] [DecidableEq n]
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+section
+variable {F E : Type*} [Semiring F] [StarMul F] [TrivialStar F] [CommRing E] [StarRing E]
+  [Module F E] [StarModule F E]
 
 /-- Matrix inversion as a self-map of the self-adjoint matrices. It inherits from Mathlib's matrix
 inverse the value `0` at singular matrices. -/
-def hermInv (X : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
-    selfAdjoint.submodule ℝ (Matrix n n 𝕜) :=
-  ⟨(X : Matrix n n 𝕜)⁻¹,
+def hermInv (X : selfAdjoint.submodule F (Matrix n n E)) :
+    selfAdjoint.submodule F (Matrix n n E) :=
+  ⟨(X : Matrix n n E)⁻¹,
     isHermitian_iff_isSelfAdjoint.1 (selfAdjoint.isHermitian_coe X).inv⟩
 
 /-- The underlying matrix of `hermInv X` is the inverse of that of `X`. -/
 @[simp]
-theorem coe_hermInv (X : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
-    (hermInv X : Matrix n n 𝕜) = (X : Matrix n n 𝕜)⁻¹ :=
+theorem coe_hermInv (X : selfAdjoint.submodule F (Matrix n n E)) :
+    (hermInv X : Matrix n n E) = (X : Matrix n n E)⁻¹ :=
   (rfl)
 
+/-- Inversion is an involution at an invertible matrix. -/
+@[simp]
+theorem hermInv_hermInv {X : selfAdjoint.submodule F (Matrix n n E)}
+    (hX : IsUnit (X : Matrix n n E).det) : hermInv (hermInv X) = X :=
+  Subtype.ext <| by
+    rw [coe_hermInv, coe_hermInv, nonsing_inv_nonsing_inv _ hX]
+
+/-- Measurable matrix inversion restricts to the self-adjoint submodule. -/
+@[fun_prop]
+theorem measurable_hermInv [MeasurableSpace E] [MeasurableInv (Matrix n n E)] :
+    Measurable (hermInv (F := F) (E := E) (n := n)) := by
+  apply measurable_comap_iff.mpr
+  simp only [Function.comp_def, coe_hermInv]
+  exact measurable_inv.comp measurable_subtypeVal
+
+end
+
+variable {F E : Type*} [Field F] [StarMul F] [TrivialStar F] [CommRing E] [StarRing E]
+  [Algebra F E] [StarModule F E] in
 /-- Inversion takes a congruence by `C` to a congruence by the adjoint of its inverse. -/
 @[simp]
-theorem _root_.Matrix.hermInv_selfAdjointConjugate (C : Matrix n n 𝕜)
-    (X : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
-    hermInv (selfAdjointConjugate ℝ C X) = selfAdjointConjugate ℝ (C⁻¹)ᴴ (hermInv X) := by
+theorem _root_.Matrix.hermInv_selfAdjointConjugate (C : Matrix n n E)
+    (X : selfAdjoint.submodule F (Matrix n n E)) :
+    hermInv (selfAdjointConjugate F C X) = selfAdjointConjugate F (C⁻¹)ᴴ (hermInv X) := by
   apply Subtype.ext
   simp only [coe_hermInv, coe_selfAdjointConjugate_apply, Matrix.mul_inv_rev,
     conjTranspose_conjTranspose, conjTranspose_nonsing_inv, Matrix.mul_assoc]
 
-/-- Inversion is an involution at an invertible matrix. -/
-@[simp]
-theorem hermInv_hermInv {X : selfAdjoint.submodule ℝ (Matrix n n 𝕜)}
-    (hX : (X : Matrix n n 𝕜).det ≠ 0) : hermInv (hermInv X) = X :=
-  Subtype.ext <| by
-    rw [coe_hermInv, coe_hermInv, nonsing_inv_nonsing_inv _ hX.isUnit]
+variable {𝕜 : Type*} [RCLike 𝕜]
 
 /-- Inversion inverts the determinant. -/
 @[simp]
@@ -69,7 +88,7 @@ theorem bijOn_hermInv : Set.BijOn hermInv (posCone 𝕜 n) (posCone 𝕜 n) := b
   have hmaps : Set.MapsTo hermInv (posCone 𝕜 n) (posCone 𝕜 n) := fun X hX ↦ by
     simpa using hX
   have hinv : Set.LeftInvOn hermInv hermInv (posCone 𝕜 n) := fun X hX ↦
-    hermInv_hermInv (mem_posCone.1 hX).det_pos.ne'
+    hermInv_hermInv (mem_posCone.1 hX).det_pos.ne'.isUnit
   exact Set.InvOn.bijOn ⟨hinv, hinv⟩ hmaps hmaps
 
 open scoped Matrix.Norms.Frobenius in

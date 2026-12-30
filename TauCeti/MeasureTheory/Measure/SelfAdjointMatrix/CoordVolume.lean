@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Lebesgue
 public import TauCeti.Analysis.Matrix.SelfAdjoint.Cone
 public import TauCeti.Analysis.Matrix.SelfAdjoint.Dimension
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
-public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.MeasureTheory.Function.Jacobian
 

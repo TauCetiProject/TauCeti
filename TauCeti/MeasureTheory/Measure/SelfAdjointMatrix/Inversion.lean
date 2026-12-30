@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.CoordVolume
-public import Mathlib.MeasureTheory.Function.Jacobian
 public import TauCeti.Analysis.Matrix.SelfAdjoint.Inversion
-import TauCeti.Analysis.Matrix.MeasurableSpace
 
 /-!
 # Inversion of self-adjoint matrices
@@ -50,15 +48,6 @@ namespace TauCeti.SelfAdjointMatrix
 
 variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
 
-/-- Inversion is measurable on all self-adjoint matrices, `X⁻¹` being `(det X)⁻¹ • adjugate X`. -/
-@[fun_prop]
-theorem measurable_hermInv {n : Type*} [Fintype n] [DecidableEq n]
-    [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
-    Measurable (hermInv (𝕜 := 𝕜) (n := n)) := by
-  apply measurable_comap_iff.mpr
-  simp only [Function.comp_def, coe_hermInv]
-  exact measurable_matrix_inv.comp measurable_subtypeVal
-
 /-- The absolute Jacobian of inversion at an invertible self-adjoint `X` is `|det X| ^ (-(2 h))`. -/
 theorem abs_det_fderiv_hermInv {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)}
     (hX : (X : Matrix (Fin m) (Fin m) 𝕜).det ≠ 0) :
@@ -92,7 +81,7 @@ theorem _root_.MeasureTheory.Measure.lintegral_posCone_comp_hermInv
     (fun X hX ↦ (hasFDerivAt_hermInv (hdet hX)).differentiableAt.hasFDerivAt.hasFDerivWithinAt)
     bijOn_hermInv.injOn]
   refine setLIntegral_congr_fun Matrix.measurableSet_setOf_posDef_selfAdjoint fun X hX ↦ ?_
-  simp only [abs_det_fderiv_hermInv (hdet hX), hermInv_hermInv (hdet hX), norm_det_coe,
+  simp only [abs_det_fderiv_hermInv (hdet hX), hermInv_hermInv (hdet hX).isUnit, norm_det_coe,
     abs_of_pos (hdet_pos hX)]
 
 /-- Inversion pushes the restriction of any additive Haar measure to the positive definite

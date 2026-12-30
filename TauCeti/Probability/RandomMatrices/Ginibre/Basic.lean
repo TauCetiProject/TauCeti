@@ -172,11 +172,6 @@ theorem map_columns_ginibreReal (m n : ℕ) :
     ext i
     simp)
 
-/-- The Gram sum of the columns of a matrix is measurable in the matrix. -/
-theorem measurable_wishartGram_columns {m n : ℕ} :
-    Measurable fun X : Matrix (Fin m) (Fin n) ℝ ↦ wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j :=
-  measurable_wishartGram.comp (by fun_prop)
-
 /-- The Gram sum of the columns of a real Ginibre matrix has the Wishart law of identity scale. -/
 theorem map_wishartGram_columns_ginibreReal (m n : ℕ) :
     (ginibreReal m n).map (fun X ↦ wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) =
@@ -184,12 +179,6 @@ theorem map_wishartGram_columns_ginibreReal (m n : ℕ) :
   rw [wishartGramMeasure_eq_map_pi, ← map_columns_ginibreReal,
     Measure.map_map measurable_wishartGram (by fun_prop)]
   rfl
-
-/-- The inverse of the Gram sum of the columns of a matrix is measurable in the matrix. -/
-theorem measurable_hermInv_wishartGram_columns {m n : ℕ} :
-    Measurable fun X : Matrix (Fin m) (Fin n) ℝ ↦
-      SelfAdjointMatrix.hermInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) :=
-  SelfAdjointMatrix.measurable_hermInv.comp measurable_wishartGram_columns
 
 /-- For `m ≤ n`, the inverse of the Gram sum of the columns of a real Ginibre `m × n` matrix has
 the inverse-Wishart law of identity scale. -/
@@ -445,12 +434,6 @@ theorem integral_trace_gaussianGramReal (m n : ℕ) :
     (integral_trace_mul_wishartGramMeasure Matrix.PosSemidef.one
       (⟨1, Matrix.isSymm_one⟩ :
         selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) n)
-
-/-- The trace of the inverse of the Gram sum of the columns of `X` is the trace of `(X Xᵀ)⁻¹`. -/
-theorem _root_.Matrix.symmetricTrace_hermInv_wishartGram_columns (X : Matrix (Fin m) (Fin n) ℝ) :
-    symmetricTrace m (SelfAdjointMatrix.hermInv (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j)) =
-      (X * Xᵀ)⁻¹.trace := by
-  rw [symmetricTrace_apply, SelfAdjointMatrix.coe_hermInv, coe_wishartGram_columns]
 
 /-- For `m + 2 ≤ n`, the trace of the inverse of `X Xᵀ` is integrable against the real Ginibre
 law. -/

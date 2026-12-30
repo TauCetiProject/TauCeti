@@ -134,15 +134,19 @@ open scoped Matrix.Norms.Frobenius in
 @[simp] theorem coe_inner (A B : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) 𝕜)) :
     ⟪A, B⟫ = ⟪(A : Matrix (Fin p) (Fin p) 𝕜), (B : Matrix (Fin p) (Fin p) 𝕜)⟫ := (rfl)
 
-variable {n : Type*}
+section
+variable {F E n : Type*} [Semiring F] [StarMul F] [TrivialStar F] [AddCommMonoid E]
+  [StarAddMonoid E] [Module F E] [StarModule F E]
 
-/-- Every element of `selfAdjoint.submodule ℝ (Matrix n n 𝕜)` is a Hermitian matrix. -/
-theorem isHermitian_coe (A : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
-    (A : Matrix n n 𝕜).IsHermitian := A.property
+/-- Every element of `selfAdjoint.submodule F (Matrix n n E)` is a Hermitian matrix. -/
+theorem isHermitian_coe (A : selfAdjoint.submodule F (Matrix n n E)) :
+    (A : Matrix n n E).IsHermitian := A.property
 
 /-- Every element of the self-adjoint matrix subspace equals its conjugate transpose. -/
-@[simp] theorem conjTranspose_coe (A : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
-    (A : Matrix n n 𝕜)ᴴ = (A : Matrix n n 𝕜) := (isHermitian_coe A).eq
+@[simp] theorem conjTranspose_coe (A : selfAdjoint.submodule F (Matrix n n E)) :
+    (A : Matrix n n E)ᴴ = (A : Matrix n n E) := (isHermitian_coe A).eq
+
+end
 
 /-- Swapping indices conjugates the entry of an element of the self-adjoint matrix subspace. -/
 theorem conj_coe_apply (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) 𝕜)) (i j : Fin p) :
