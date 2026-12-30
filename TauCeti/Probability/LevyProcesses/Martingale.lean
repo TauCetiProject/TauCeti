@@ -162,7 +162,7 @@ theorem martingale_cexp_div_charFun (hX : IsLevyProcessInLaw X P) (hℱ : Strong
   have hmean (t : ℝ≥0) : ∫ ω, cexp (u * X t ω * I) ∂P = charFun (P.map (X t)) u := by
     rw [charFun_apply_real,
       integral_map (f := fun x : ℝ ↦ cexp (u * x * I)) (hX.aemeasurable t) (by fun_prop)]
-  have hmart := hℱ.martingale_comp_div_integral_of_indep_sub hindep
+  have hmart := hℱ.adapted.martingale_comp_div_integral_of_indep_sub hindep
     (f := fun x : ℝ ↦ cexp (u * x * I)) (by fun_prop) (by
       intro x y
       rw [← Complex.exp_add]
@@ -200,7 +200,7 @@ theorem martingale_exp_neg_mul_sub_mul_tripletLogLaplace (hX : IsLevyProcessInLa
   have hmean (t : ℝ≥0) :
       ∫ ω, Real.exp (-s * X t ω) ∂P = Real.exp (t * tripletLogLaplace T s) :=
     hX.mgf_neg hT hν t hs
-  have hmart := hℱ.martingale_comp_div_integral_of_indep_sub hindep
+  have hmart := hℱ.adapted.martingale_comp_div_integral_of_indep_sub hindep
     (f := fun x : ℝ => Real.exp (-s * x)) (by fun_prop) (by
       intro x y
       rw [← Real.exp_add]

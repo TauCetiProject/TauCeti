@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Brownian
 public import TauCeti.Probability.LevyProcesses.SpectrallyPositive.FirstPassage
+import TauCeti.Probability.BrownianMotion.LogLaplace
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 
 /-!
@@ -15,8 +16,8 @@ import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
 Instances of `TauCeti.IsSpectrallyPositive.lintegral_exp_firstPassageBelow`, the Laplace transform
 `E[e^{-q T_a}; T_a < ∞] = e^{-a Φ(q)}` of the first-passage time `T_a` below `-a`.
 
-* For the drift `-c t` with `c > 0` and `a, q ≥ 0`, `T_a = a / c`. The transform is `e^{-q a / c}`
-  and `Φ(q) = q / c`.
+* For the drift `-c t` with `c > 0`, `T_a = ENNReal.ofReal (a / c)` for every real `a`. For
+  `a, q ≥ 0` the transform is `e^{-q a / c}` and `Φ(q) = q / c`.
 * For `√2 B`, with `B` a Brownian motion, the transform is `e^{-a √q}` for `a, q ≥ 0`.
 * For `a > 0`, the level `-a` is passed with probability less than `1` if and only if the Laplace
   exponent takes a negative value on `(0, ∞)`. This is the case for `N t - c t`, with `N` a Poisson
@@ -31,13 +32,13 @@ open scoped ENNReal NNReal
 namespace TauCeti.Examples.SpectrallyPositive
 
 /-- **A negative drift.** Let `x` be the path `t ↦ -c t` with `c > 0`. Its first-passage time below
-`-a`, `a ≥ 0`, is `a / c`. The Laplace transform of this deterministic time then gives the right
-inverse `Φ(q) = q / c` of the Laplace exponent, for `q ≥ 0`. -/
+`-a` is `ENNReal.ofReal (a / c)` for every real `a`, hence zero for `a ≤ 0`. The Laplace transform
+of this deterministic time gives the right inverse `Φ(q) = q / c` for `q ≥ 0`. -/
 example {c : ℝ} (hc : 0 < c) {x : Cadlag ℝ} (hx : ∀ t, x t = -c * t) :
-    (∀ a, 0 ≤ a → firstPassageBelow a x = ENNReal.ofReal (a / c)) ∧
+    (∀ a, firstPassageBelow a x = ENNReal.ofReal (a / c)) ∧
       ∀ q, 0 ≤ q → logLaplaceRightInv ((Measure.dirac x).map fun y ↦ y 1) q = q / c := by
   have hT (a : ℝ) := firstPassageBelow_eq_of_forall_eq_neg_mul (a := a) hc hx
-  refine ⟨fun a _ ↦ hT a, fun q hq ↦ ?_⟩
+  refine ⟨hT, fun q hq ↦ ?_⟩
   let P : Measure Unit := Measure.dirac ()
   have hTtrip : HasLevyTriplet (P.map fun _ : Unit ↦ x 1) (.gaussian (-c) 0) := by
     simp [P, hx]
@@ -96,8 +97,10 @@ example {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
     congr 1
     funext ω
     exact hY ω 1
-  simpa only [hmap, hB.logLaplaceRightInv_map_sqrt_two_mul q] using
-    hQ.lintegral_exp_firstPassageBelow ha hq
+  have hΦ : logLaplaceRightInv (P.map fun ω ↦ √2 * B 1 ω) q = √q := by
+    simpa [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] using
+      hB.toIsPreBrownianReal.logLaplaceRightInv_map_const_mul √2 q
+  simpa only [hmap, hΦ] using hQ.lintegral_exp_firstPassageBelow ha hq
 
 /-- **Passage with probability less than `1`.** For `a > 0`, a spectrally positive Lévy process
 passes below `-a` with probability less than `1` if and only if its Laplace exponent takes a

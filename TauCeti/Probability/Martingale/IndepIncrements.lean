@@ -17,7 +17,7 @@ Let `X` be a process adapted to a filtration `ℱ` such that every increment `X 
 independent of `ℱ s`, and let `f` be a measurable scalar function with `f (x + y) = f x * f y`, for
 instance a real exponential `x ↦ exp (u x)` or a character `x ↦ exp (i u x)`. If no mean
 `E[f (X t)]` vanishes, then `f (X t) / E[f (X t)]` is an `ℱ`-martingale
-(`MeasureTheory.StronglyAdapted.martingale_comp_div_integral_of_indep_sub`). It is the
+(`MeasureTheory.Adapted.martingale_comp_div_integral_of_indep_sub`). It is the
 multiplicative counterpart of
 `MeasureTheory.StronglyAdapted.martingale_sub_integral_of_indep_sub`, by which `X t - E[X t]` is a
 martingale when `X` is integrable. The exponential martingales of Lévy processes are instances.
@@ -30,10 +30,10 @@ open MeasureTheory
 namespace MeasureTheory
 
 /-- The conditional expectation identity of the multiplicative martingale at one pair of times. -/
-private theorem StronglyAdapted.condExp_comp_div_eq_of_indep_sub {Ω ι E 𝕜 : Type*}
+private theorem Adapted.condExp_comp_div_eq_of_indep_sub {Ω ι E 𝕜 : Type*}
     {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Preorder ι] [RCLike 𝕜]
-    [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
-    {ℱ : Filtration ι mΩ} {X : ι → Ω → E} (hX : StronglyAdapted ℱ X)
+    [AddGroup E] [MeasurableSpace E]
+    {ℱ : Filtration ι mΩ} {X : ι → Ω → E} (hX : Adapted ℱ X)
     (hindep : ∀ ⦃s t⦄, s ≤ t →
       ProbabilityTheory.Indep (.comap (X t - X s) inferInstance) (ℱ s) μ)
     {f : E → 𝕜} (hf : Measurable f) (hadd : ∀ x y, f (x + y) = f x * f y)
@@ -41,7 +41,7 @@ private theorem StronglyAdapted.condExp_comp_div_eq_of_indep_sub {Ω ι E 𝕜 :
     μ[fun ω ↦ f (X t ω) / ∫ ω', f (X t ω') ∂μ | ℱ s] =ᵐ[μ]
       fun ω ↦ f (X s ω) / ∫ ω', f (X s ω') ∂μ := by
   have hfs : StronglyMeasurable[ℱ s] (fun ω ↦ f (X s ω)) :=
-    hf.stronglyMeasurable.comp_measurable (hX s).measurable
+    hf.stronglyMeasurable.comp_measurable (hX s)
   let ct : 𝕜 := ∫ ω, f (X t ω) ∂μ
   let cs : 𝕜 := ∫ ω, f (X s ω) ∂μ
   let A : 𝕜 := ∫ ω, f (X t ω - X s ω) ∂μ
@@ -49,10 +49,18 @@ private theorem StronglyAdapted.condExp_comp_div_eq_of_indep_sub {Ω ι E 𝕜 :
     rw [← hadd, sub_add_cancel]
   have hXY : ProbabilityTheory.IndepFun (X t - X s) (X s) μ := by
     rw [ProbabilityTheory.IndepFun_iff_Indep]
-    exact ProbabilityTheory.indep_of_indep_of_le (hindep hst) le_rfl (hX s).measurable.comap_le
-  have hinc : AEStronglyMeasurable (fun ω ↦ f (X t ω - X s ω)) μ :=
-    (hf.comp (((hX t).sub ((hX s).mono (ℱ.mono hst))).measurable.mono (ℱ.le t) le_rfl)
-      ).aestronglyMeasurable
+    exact ProbabilityTheory.indep_of_indep_of_le (hindep hst) le_rfl (hX s).comap_le
+  have hf_ne (y : E) : f y ≠ 0 := by
+    intro hy
+    have hz (x : E) : f x = 0 := by rw [← sub_add_cancel x y, hadd, hy, mul_zero]
+    exact hne s (by simp [hz])
+  have hdiv (ω : Ω) : f (X t ω) / f (X s ω) = f (X t ω - X s ω) :=
+    (div_eq_iff (hf_ne _)).2 (hmul ω)
+  have hinc_meas : Measurable (fun ω ↦ f (X t ω - X s ω)) := by
+    rw [← funext hdiv]
+    exact (hf.comp ((hX t).mono (ℱ.le t) le_rfl)).div
+      (hf.comp ((hX s).mono (ℱ.le s) le_rfl))
+  have hinc := hinc_meas.aestronglyMeasurable (μ := μ)
   have hct : ct = A * cs := calc
     _ = ∫ ω, f (X t ω - X s ω) * f (X s ω) ∂μ := integral_congr_ae (.of_forall hmul)
     _ = _ := (hXY.comp hf hf).integral_fun_mul_eq_mul_integral hinc
@@ -89,17 +97,17 @@ that every increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`, and let 
 function with `f (x + y) = f x * f y`. If `E[f (X t)] ≠ 0` for every `t`, then
 `f (X t) / E[f (X t)]` is a martingale. The condition on the means contains the integrability of
 `f (X t)`, since the integral of a function that is not integrable is `0` by convention. -/
-theorem StronglyAdapted.martingale_comp_div_integral_of_indep_sub {Ω ι E 𝕜 : Type*}
+theorem Adapted.martingale_comp_div_integral_of_indep_sub {Ω ι E 𝕜 : Type*}
     {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Preorder ι] [RCLike 𝕜]
-    [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
-    {ℱ : Filtration ι mΩ} {X : ι → Ω → E} (hX : StronglyAdapted ℱ X)
+    [AddGroup E] [MeasurableSpace E]
+    {ℱ : Filtration ι mΩ} {X : ι → Ω → E} (hX : Adapted ℱ X)
     (hindep : ∀ ⦃s t⦄, s ≤ t →
       ProbabilityTheory.Indep (.comap (X t - X s) inferInstance) (ℱ s) μ)
     {f : E → 𝕜} (hf : Measurable f) (hadd : ∀ x y, f (x + y) = f x * f y)
     (hne : ∀ t, ∫ ω, f (X t ω) ∂μ ≠ 0) :
     Martingale (fun t ω ↦ f (X t ω) / ∫ ω', f (X t ω') ∂μ) ℱ μ := by
   have hmeas_fX (t : ι) : StronglyMeasurable[ℱ t] (fun ω ↦ f (X t ω)) :=
-    hf.stronglyMeasurable.comp_measurable (hX t).measurable
+    hf.stronglyMeasurable.comp_measurable (hX t)
   refine ⟨fun t ↦ (hmeas_fX t).div stronglyMeasurable_const,
     fun {s t} hst ↦ condExp_comp_div_eq_of_indep_sub hX hindep hf hadd hne hst⟩
 

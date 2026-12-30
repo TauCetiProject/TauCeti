@@ -11,8 +11,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
 import TauCeti.Probability.LevyProcesses.Martingale
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.LogLaplace
 import TauCeti.Probability.LevyProcesses.SpectrallyPositive.Triplet
-import TauCeti.Probability.Martingale.ContinuousStopping.Dominated
-import TauCeti.Probability.Process.StoppedValue.Basic
+import TauCeti.Probability.Martingale.ContinuousStopping
 
 /-!
 # First passage of a spectrally positive Lévy process below a level
@@ -257,14 +256,8 @@ theorem IsSpectrallyPositive.lintegral_exp_firstPassageBelow {Q : Measure (Cadla
       ENNReal.ofReal (Real.exp (-(a * logLaplaceRightInv (Q.map fun x ↦ x 1) q))) := by
   by_cases hq0 : q = 0
   · subst q
-    let ε (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
-    have hεpos (n : ℕ) : 0 < ε n := by dsimp only [ε]; positivity
-    have hε : Antitone ε := by
-      intro n m hnm
-      exact one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right hnm 1)
-    have hε₀ : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
-    have hε_right : Tendsto ε atTop (𝓝[>] (0 : ℝ)) :=
-      tendsto_nhdsWithin_iff.2 ⟨hε₀, .of_forall hεpos⟩
+    obtain ⟨ε, hε, hεpos, hε_right⟩ := exists_seq_strictAnti_tendsto_nhdsWithin (0 : ℝ)
+    have hε₀ : Tendsto ε atTop (𝓝 0) := (tendsto_nhdsWithin_iff.1 hε_right).1
     let μ1 : Measure ℝ := Q.map fun x : Cadlag ℝ => x 1
     have hΦ0 : ContinuousWithinAt (logLaplaceRightInv μ1) (Ioi 0) 0 :=
       (((hQ.logLaplaceRightInv_spec).2.2.1).continuousWithinAt (by simp)).mono
@@ -272,7 +265,7 @@ theorem IsSpectrallyPositive.lintegral_exp_firstPassageBelow {Q : Measure (Cadla
     have harg : Tendsto (fun n ↦ -(a * logLaplaceRightInv μ1 (ε n))) atTop
         (𝓝 (-(a * logLaplaceRightInv μ1 0))) :=
       ((hΦ0.tendsto.comp hε_right).const_mul a).neg
-    have hlim := tendsto_lintegral_exp_firstPassageBelow_zero (Q := Q) (a := a) hε hε₀
+    have hlim := tendsto_lintegral_exp_firstPassageBelow_zero (Q := Q) (a := a) hε.antitone hε₀
     have hval := tendsto_nhds_unique hlim
       ((ENNReal.tendsto_ofReal harg.rexp).congr fun n ↦
         (hQ.lintegral_exp_firstPassageBelow_of_pos ha (hεpos n)).symm)
