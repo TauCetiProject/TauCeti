@@ -173,22 +173,19 @@ private theorem indepFun_birthdayMatches [Finite β] [Nonempty β] [MeasurableSp
     uniformOn_univ_pi]
   -- the indicators outside the neighbourhood read only the birthdays off `s`
   have hT : DependsOn (fun (f : α → β) (t : {t // t ∉ birthdayNbhd s}) ↦ birthdayMatches f t)
-      ((sᶜ : Finset α) : Set α) := by
+      ((s : Set α)ᶜ) := by
     intro f g h
     funext t
     have ht : Disjoint s t.val := by
       exact not_not.1 (not_or.1 (mem_birthdayNbhd.not.1 t.property)).2
     exact dependsOn_birthdayMatches t.val fun i hi ↦
-      h i (mem_coe.2 (subset_compl_iff_disjoint_left.2 ht hi))
+      h i fun hs ↦ disjoint_left.1 ht (mem_coe.1 hs) hi
   obtain ⟨g₁, hg₁⟩ := dependsOn_iff_exists_comp.1 (dependsOn_birthdayMatches (β := β) s)
   obtain ⟨g₂, hg₂⟩ := dependsOn_iff_exists_comp.1 hT
   have h := (iIndepFun_pi (μ := fun _ : α ↦ uniformOn (Set.univ : Set β))
-    (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).indepFun_finset s sᶜ disjoint_compl_right
-    fun _ ↦ measurable_of_finite _
-  rw [Function.comp_def, Function.comp_def, hg₁, hg₂]
-  -- the restriction `Set.domRestrict` to the coercion of a finset `u` is the map
-  -- `fun x (i : u) ↦ x i` of `ProbabilityTheory.iIndepFun.indepFun_finset`, up to the
-  -- definitional identification of `↥(u : Set α)` with `↥u`
+    (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).indepFun_set (s : Set α) (s : Set α)ᶜ
+    disjoint_compl_right fun _ ↦ measurable_of_finite _
+  rw [Function.comp_def, Function.comp_def, hg₁, hg₂, Set.domRestrict_def, Set.domRestrict_def]
   exact h.comp (measurable_of_finite g₁) (measurable_of_finite g₂)
 
 /-! ### Counting pairs -/
