@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import TauCeti.MeasureTheory.MeasurableSpace.Option
 -- Non-public: measurability of the sections `ν.map (Prod.mk a)`, Weierstrass approximation,
 -- integrability of continuous maps on compact spaces and integration against a kernel are used
 -- inside proofs only.
@@ -36,10 +37,14 @@ of measures.
   without finite total mass.
 * `Measurable.measure_biUnion_of_countable` — the measure of the union of a random subfamily of a
   countable family of measurable sets is measurable, for measures which need not be s-finite.
+* `MeasureTheory.Measure.measurable_restrict_preimage_Iio` — restriction to a strict sublevel
+  set of a measurable function is jointly measurable in the level and the measure.
 * `TauCeti.MeasureTheory.measurable_sum_smul_dirac` — a countable mixture of Dirac measures at
   fixed atoms is measurable when each weight is measurable.
 * `TauCeti.MeasureTheory.measurable_sum_dirac` — the counting measure of a countable tuple is
   measurable in the tuple, with repeated entries counted separately.
+* `TauCeti.MeasureTheory.measurable_sum_elim_dirac` — the counting measure of the present entries
+  of a countable optional tuple is measurable in the tuple.
 * `TauCeti.MeasureTheory.measurable_probabilityMeasure_map` — pushing forward along a fixed
   measurable map is measurable on `ProbabilityMeasure`.
 * `TauCeti.MeasureTheory.measurable_map_of_measurable_uncurry` — pushing a fixed s-finite measure
@@ -121,6 +126,14 @@ theorem measurable_sum_smul_dirac {β ι α : Type*} [MeasurableSpace β] [Measu
   refine Measure.measurable_measure.2 fun s hs => ?_
   simp only [Measure.sum_apply _ hs, _root_.smul_apply, smul_eq_mul, Measure.dirac_apply' _ hs]
   exact Measurable.tsum fun i => (hf i).mul_const _
+
+/-- The counting measure of the present entries of a countable optional tuple is measurable in the
+tuple; an absent entry `none` contributes the zero measure. -/
+@[fun_prop]
+theorem measurable_sum_elim_dirac {ι α : Type*} [Countable ι] [MeasurableSpace α] :
+    Measurable fun x : ι → Option α => Measure.sum fun i => (x i).elim 0 Measure.dirac :=
+  Measure.measurable_sum.comp <| Measurable.of_eval fun i =>
+    (Option.measurable_elim _ Measure.measurable_dirac).comp (measurable_pi_apply i)
 
 /-- The counting measure of a countable tuple is measurable in the tuple. Repeated entries
 contribute separate Dirac occurrences. -/
@@ -265,6 +278,35 @@ theorem Measurable.measure_biUnion_of_countable {α β ι : Type*} [MeasurableSp
   · simp only [subset_def, Finset.mem_coe, ofPred_forall]
     exact .iInter fun i ↦ .iInter fun _ ↦ hs i
   · exact (Measure.measurable_coe (F.measurableSet_biUnion fun i _ ↦ hB i)).comp hμ
+
+namespace MeasureTheory.Measure
+
+open TopologicalSpace
+
+/-- For a measurable map `g : X → T`, the restriction of a measure `μ` to the strict sublevel
+set `g ⁻¹' Iio t` is jointly measurable in `(t, μ)`, for the evaluation σ-algebra on measures.
+The measures need not be s-finite. -/
+theorem measurable_restrict_preimage_Iio {X : Type*} [MeasurableSpace X]
+    {T : Type*} [TopologicalSpace T] [LinearOrder T] [OrderClosedTopology T] [DenselyOrdered T]
+    [SeparableSpace T] [MeasurableSpace T] [OpensMeasurableSpace T] {g : X → T}
+    (hg : Measurable g) :
+    Measurable fun p : T × Measure X ↦ p.2.restrict (g ⁻¹' Iio p.1) := by
+  obtain ⟨D, hDc, hD⟩ := exists_countable_dense T
+  have : Countable D := hDc.to_subtype
+  refine measurable_of_measurable_coe _ fun S hS ↦ ?_
+  -- The strict sublevel set at `t` is the union of those at the levels `q ∈ D` below `t`.
+  have hU (t : T) : S ∩ g ⁻¹' Iio t = ⋃ q ∈ {q : D | (q : T) < t}, S ∩ g ⁻¹' Iio (q : T) := by
+    rw [hD.Iio_eq_biUnion t, ← Subtype.image_preimage_val D (Iio t), Set.biUnion_image,
+      Set.preimage_iUnion₂, Set.inter_iUnion₂]
+    rfl
+  have heq : (fun p : T × Measure X ↦ p.2.restrict (g ⁻¹' Iio p.1) S) =
+      fun p ↦ p.2 (⋃ q ∈ {q : D | (q : T) < p.1}, S ∩ g ⁻¹' Iio (q : T)) :=
+    funext fun p ↦ by rw [restrict_apply hS, hU]
+  rw [heq]
+  exact measurable_snd.measure_biUnion_of_countable (fun _ ↦ hS.inter (hg measurableSet_Iio))
+    fun _ ↦ measurable_fst measurableSet_Ioi
+
+end MeasureTheory.Measure
 
 /-- Measurability on a generating π-system suffices for a family of measures finite on each set
 of a fixed countable cover by sets of that π-system. The measures need not have finite total

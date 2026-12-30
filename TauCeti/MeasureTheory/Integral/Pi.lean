@@ -54,6 +54,8 @@ summing these bounds controls the difference of the product integrals.
   rotating the word of the coordinates preserves lower integrals.
 * `MeasureTheory.Measure.setLIntegral_univ_pi_comp_eval`: the integral over a box of a function of
   one coordinate.
+* `MeasureTheory.Measure.lintegral_pi_fin_one_indicator_mul`: over families of one point, the
+  integral of the indicator of a set times a function is the integral of the function over the set.
 * `TauCeti.sum_mul_lintegral_pi_iSup_le`: for a product of copies of a measure, replacing the
   weights of a maximum over the coordinates by their mean does not increase the lower integral.
 * `TauCeti.lintegral_eval_removeNth`: singling out one coordinate of a `Fin (n + 1)`-indexed
@@ -433,6 +435,23 @@ theorem _root_.MeasureTheory.Measure.setLIntegral_univ_pi_comp_eval (μ : ∀ i,
     _ = ∫⁻ y, h y ∂(Measure.pi fun j ↦ (μ j).restrict (s j)).map (Function.eval i) :=
       (lintegral_map hh (measurable_pi_apply i)).symm
     _ ≤ _ := lintegral_mono hhf
+
+/-- The integral over the families `y` of one point of the indicator of a set `B` at this point
+times `f y` is the integral over `B` of the values of `f` at the constant families. The measure and
+the function are arbitrary. -/
+theorem _root_.MeasureTheory.Measure.lintegral_pi_fin_one_indicator_mul {E : Type*}
+    [MeasurableSpace E] (μ : Measure E) {B : Set E} (hB : MeasurableSet B)
+    (f : (Fin 1 → E) → ℝ≥0∞) :
+    ∫⁻ y, B.indicator 1 (y 0) * f y ∂(Measure.pi fun _ : Fin 1 ↦ μ) =
+      ∫⁻ y in B, f (fun _ ↦ y) ∂μ := by
+  rw [← lintegral_indicator hB]
+  refine ((measurePreserving_funUnique μ (Fin 1)).symm.lintegral_comp_emb
+    (MeasurableEquiv.measurableEmbedding _) _).symm.trans (lintegral_congr fun y ↦ ?_)
+  have hy : (MeasurableEquiv.funUnique (Fin 1) E).symm y = fun _ ↦ y := by
+    ext
+    simp
+  rw [hy]
+  by_cases hyB : y ∈ B <;> simp [hyB]
 
 /-- **Averaging the weights of a maximum.** For independent coordinates `x i` with a common law `μ`,
 the integral of `⨆ i, f (x i) * b i` does not change when the weights `b` are permuted. Averaging

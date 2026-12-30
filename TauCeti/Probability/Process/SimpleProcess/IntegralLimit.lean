@@ -8,9 +8,11 @@ module
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Algebra.Group.Pi.Lemmas
+import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.UniformConvergence
 import TauCeti.Probability.Process.SimpleProcess.Approximation
+import TauCeti.Probability.Process.SimpleProcess.Map
 
 /-!
 # Limits of elementary integrals under a maximal inequality
@@ -54,6 +56,8 @@ of the supremum of the squares.
   of `W n ●[B] X` when the increments of `W` are summable in `Lᵖ(ν)`.
 * `TauCeti.SimpleProcess.eLpNorm_iSup_integral_sub_le`: the approximation inequality for the limit.
 * `TauCeti.SimpleProcess.eLpNorm_iSup_le_of_tendsto_integral`: the maximal inequality for the limit.
+* `TauCeti.SimpleProcess.eLpNorm_iSup_integral_sub_integral_le_of_assoc`: the approximation
+  inequality for the integral of a simple process against the limit `Y`, by associativity.
 * `TauCeti.SimpleProcess.ae_eq_of_tendsto_integral`: the limit does not depend on the approximating
   sequence.
 * `TauCeti.SimpleProcess.ae_continuousWithinAt_Ioi_of_tendstoUniformlyOn_integral`: if `X` is
@@ -174,6 +178,41 @@ theorem eLpNorm_iSup_le_of_tendsto_integral (hp : 1 ≤ p)
   have h := eLpNorm_iSup_integral_sub_le hp hB hW hY 0
   simpa only [integral_zero_left, Pi.zero_apply, zero_sub, eNorm_neg, coe_zero,
     uncurry_zero, eLpNorm_neg] using h
+
+/-- **Associativity for the limits, as an approximation inequality.** Let the bilinear maps satisfy
+`B₁ (x, B(y, z)) = B₄ (B₃ (x, y), z)`, and let the elementary integrals for `B₄` against `X` satisfy
+the maximal inequality on `S` for the measure `ν`, where almost surely `S ω` contains with a time
+all earlier ones. If simple processes `W n` tend to `V` in `Lᵖ(ν)` and `W n ●[B] X` tends to `Y`
+pointwise on `S`, almost surely, then for all simple processes `U` and `Z` the maximal function on
+`S` of `Z ●[B₄] X - U ●[B₁] Y` is bounded in `Lᵖ` by the distance of `Z` to `B₃(U, V)` in
+`Lᵖ(ν)`. -/
+theorem eLpNorm_iSup_integral_sub_integral_le_of_assoc {E' H J : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup H] [NormedSpace ℝ H]
+    [NormedAddCommGroup J] [NormedSpace ℝ J] [TopologicalSpace ι] [ClosedIicTopology ι]
+    [OpensMeasurableSpace ι] {B₁ : E' →L[ℝ] G →L[ℝ] H} {B₃ : E' →L[ℝ] E →L[ℝ] J}
+    {B₄ : J →L[ℝ] F →L[ℝ] H} (h_assoc : ∀ x y z, B₁ x (B y z) = B₄ (B₃ x y) z) (hp : 1 ≤ p)
+    (hB : ∀ U : SimpleProcess J 𝓕, eLpNorm (fun ω ↦ ⨆ t ∈ S ω, ‖(U ●[B₄] X) t ω‖ₑ) p P ≤
+      eLpNorm (uncurry ⇑U) p ν)
+    (hS : ∀ᵐ ω ∂P, IsLowerSet (S ω))
+    (hW : Tendsto (fun n ↦ eLpNorm (uncurry ⇑(W n) - uncurry V) p ν) atTop (𝓝 0))
+    (hY : ∀ᵐ ω ∂P, ∀ t ∈ S ω, Tendsto (fun n ↦ (W n ●[B] X) t ω) atTop (𝓝 (Y t ω)))
+    (U : SimpleProcess E' 𝓕) (Z : SimpleProcess J 𝓕) :
+    eLpNorm (fun ω ↦ ⨆ t ∈ S ω, ‖(Z ●[B₄] X) t ω - (U ●[B₁] Y) t ω‖ₑ) p P ≤
+      eLpNorm (uncurry ⇑Z - uncurry fun t ω ↦ B₃ (U t ω) (V t ω)) p ν := by
+  refine eLpNorm_iSup_integral_sub_le (W := fun n ↦ map₂ B₃ U (W n)) hp hB ?_ ?_ Z
+  · -- `U` is bounded, so `B₃(U, W n - V)` tends to `0` in `Lᵖ(ν)`
+    obtain ⟨C, hC⟩ := U.exists_norm_coe_le
+    have hU : MemLp (uncurry ⇑U) ∞ ν := memLp_top_of_bound
+      U.stronglyMeasurable_uncurry.aestronglyMeasurable C (ae_of_all _ fun q ↦ hC q.1 q.2)
+    have h := B₃.tendsto_eLpNorm_bilin_sub (r := p) (l := atTop) (f := fun _ : ℕ ↦ uncurry ⇑U)
+      (g := fun n ↦ uncurry ⇑(W n) - uncurry V) hU (MemLp.zero (p := p)) (by simp)
+      (by simpa using hW)
+    refine h.congr fun n ↦ congrArg (eLpNorm · p ν) ?_
+    ext q
+    simp [uncurry_def]
+  · filter_upwards [hS, hY] with ω hSω hω t ht
+    simp only [← integral_assoc h_assoc]
+    exact U.tendsto_integral_apply fun s hs ↦ hω s (hSω hs ht)
 
 /-- **Independence of the approximating sequence.** Under the maximal inequality on `S` for the
 measure `ν`, if `W n - W' n` tends to `0` in `Lᵖ(ν)` and the elementary integrals `W n ●[B] X` and

@@ -15,7 +15,7 @@ This file establishes full `ω`-model and computable incomparability between `Pr
 `Problem.coh`:
 
 * `COH ≰_ω WKL` (and hence `COH ≰_c WKL`): by `exists_low_scottSet` there is a Scott set `S`
-  consisting entirely of low sets. It models `WKL` (`IsScottSet.modelsProblem_wkl`), yet cannot
+  consisting entirely of low sets. It models `WKL` (`modelsProblem_wkl_iff_isScottSet`), yet cannot
   model `COH`, because by the Jockusch–Stephan characterization any `ω`-model of `COH` contains a
   set `X` with `X'` of PA degree over `∅'`, contradicting `X' ≤ᵀ ∅'`.
 * `WKL ≰_ω COH` (and hence `WKL ≰_c COH`): starting from any set `A` that is not of PA degree
@@ -59,7 +59,8 @@ but fails `COH` by the Jockusch–Stephan characterization. -/
 theorem coh_not_omegaModelReducible_wkl : ¬ Problem.coh ≤_ω Problem.wkl := by
   intro hred
   obtain ⟨S, hS, hlow⟩ := exists_low_scottSet
-  have hcoh := omegaModelReducible_iff.1 hred S hS.toIsTuringIdeal hS.modelsProblem_wkl
+  have hcoh := omegaModelReducible_iff.1 hred S hS.toIsTuringIdeal
+    ((modelsProblem_wkl_iff_isScottSet hS.toIsTuringIdeal).2 hS)
   obtain ⟨X, hXS, hPA⟩ := (modelsProblem_coh_iff hS.toIsTuringIdeal).1 hcoh ∅ hS.empty_mem
   exact hPA.not_turingReducible (Set.low_iff_jump_turingReducible.1 (hlow X hXS))
 
