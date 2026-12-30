@@ -83,9 +83,10 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
   a spectral map from a quasi-sober, quasi-separated prespectral space to a T₀ prespectral
   space carries pro-constructible subsets to pro-constructible subsets. In particular,
   its range is pro-constructible.
-* `IsSpectralMap.isProConstructible_range_inter_prod` — under the range theorem's hypotheses
-  for a spectral pair, the part of its range in a rectangle of quasi-compact opens is
-  pro-constructible.
+* `TauCeti.isProConstructible_range_prodMk_of_isCompact_inter_preimage` — for two continuous
+  maps between the same spaces as in the range theorem, assume that each pulls compact opens
+  back to retrocompact sets. Their joint range is pro-constructible if the preimage of every
+  compact open square is compact.
 * `TauCeti.IsProConstructible.closure_image_eq_setOfPred_specializes` — for a spectral map
   from a quasi-sober, quasi-separated prespectral space to a prespectral space, the closure
   of the image of a pro-constructible set consists of specializations of its image points.
@@ -453,6 +454,32 @@ theorem _root_.IsSpectralMap.isProConstructible_range [PrespectralSpace Y] [T0Sp
   rw [← image_univ]
   exact isProConstructible_univ.image hf
 
+/-- Let two continuous maps from a quasi-sober, quasi-separated prespectral space to a T₀
+prespectral space pull compact opens back to retrocompact sets. If the common preimage of
+each compact open under the two maps is compact, the range of the pair is pro-constructible. -/
+theorem isProConstructible_range_prodMk_of_isCompact_inter_preimage
+    [PrespectralSpace Y] [T0Space Y] {p q : X → Y} (hp : Continuous p) (hq : Continuous q)
+    (hp' : ∀ ⦃U⦄, IsOpen U → IsCompact U → IsRetrocompact (p ⁻¹' U))
+    (hq' : ∀ ⦃V⦄, IsOpen V → IsCompact V → IsRetrocompact (q ⁻¹' V))
+    (h : ∀ ⦃W⦄, IsOpen W → IsCompact W → IsCompact (p ⁻¹' W ∩ q ⁻¹' W)) :
+    IsProConstructible (range fun x ↦ (p x, q x)) := by
+  have hB := PrespectralSpace.isTopologicalBasis (X := Y)
+  have : PrespectralSpace (Y × Y) := by
+    refine .of_isTopologicalBasis (hB.prod hB) ?_
+    rintro _ ⟨U, ⟨-, hUc⟩, V, ⟨-, hVc⟩, rfl⟩
+    exact hUc.prod hVc
+  apply IsSpectralMap.isProConstructible_range
+  refine isSpectralMap_of_isTopologicalBasis (hB.prod hB) (hp.prodMk hq) ?_
+  rintro _ ⟨U, ⟨hUo, hUc⟩, V, ⟨hVo, hVc⟩, rfl⟩
+  rw [mk_preimage_prod]
+  -- Bound the rectangle by the square on the union of its sides.
+  have ho := hUo.union hVo
+  have hr := (hp' hUo hUc).inter_isOpen (hq' hVo hVc) (hVo.preimage hq)
+  have hc := hr (h ho (hUc.union hVc)) ((ho.preimage hp).inter (ho.preimage hq))
+  have hs : p ⁻¹' U ∩ q ⁻¹' V ⊆ p ⁻¹' (U ∪ V) ∩ q ⁻¹' (U ∪ V) :=
+    inter_subset_inter (preimage_mono subset_union_left) (preimage_mono subset_union_right)
+  rwa [inter_eq_self_of_subset_left hs] at hc
+
 /-- For a spectral map from a quasi-sober, quasi-separated prespectral space to a
 prespectral space, the closure of the image of a pro-constructible set consists of
 the specializations of its image points. -/
@@ -577,19 +604,6 @@ namespace IsSpectralMap
 open Set Topology
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-
-/-- Let a pair of maps from a quasi-sober, quasi-separated prespectral space to a T₀
-prespectral product be spectral. Its range restricted to a rectangle of quasi-compact opens
-is pro-constructible. For the descent relation in Scholze, *Étale cohomology of diamonds*,
-Proposition 9.6, both opens are the same quasi-compact open. -/
-theorem isProConstructible_range_inter_prod {Z : Type*} [TopologicalSpace Z]
-    [QuasiSober X] [PrespectralSpace X] [QuasiSeparatedSpace X]
-    [T0Space (Y × Z)] [PrespectralSpace (Y × Z)] {p : X → Y} {q : X → Z}
-    (hf : IsSpectralMap fun x ↦ (p x, q x))
-    {U : Set Y} {V : Set Z} (hU : IsCompact U) (hV : IsCompact V)
-    (hoU : IsOpen U) (hoV : IsOpen V) :
-    TauCeti.IsProConstructible (Set.range (fun x ↦ (p x, q x)) ∩ U ×ˢ V) :=
-  hf.isProConstructible_range.inter ((hU.prod hV).isProConstructible (hoU.prod hoV))
 
 /-- The equalizer of two spectral maps into a T₀ prespectral space is pro-constructible.
 The source need not be spectral or compact. -/
