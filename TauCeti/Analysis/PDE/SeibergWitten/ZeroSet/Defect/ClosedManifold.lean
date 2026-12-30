@@ -193,7 +193,8 @@ theorem IsCoarselyBounded.isCurvatureDensity (h : IsCoarselyBounded hJo F α β 
   nonneg y := by positivity
   le_inner_add y := by
     have := div_mul_abs_one_sub_sub_le_add_of_abs_sub_le (by linarith) hK (sq_nonneg _)
-      (h.norm_sq_add_norm_sq_le y) (h.abs_inner_div_two_sub_le y)
+      ((le_add_of_nonneg_right (sq_nonneg _)).trans (h.norm_sq_add_norm_sq_le y))
+      (h.abs_inner_div_two_sub_le y)
     nlinarith
   hermitianForm_apply_self_le y v := by
     have hdim := (o.fact_finrank_tangentSpace y).out
