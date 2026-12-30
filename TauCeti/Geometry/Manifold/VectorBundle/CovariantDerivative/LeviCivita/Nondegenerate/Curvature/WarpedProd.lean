@@ -581,7 +581,7 @@ theorem scalarCurvature_warpedProdTangentSpace
       (f p.1 * LinearMap.trace ℝ (TangentSpace I p.1) S +
         (Module.finrank ℝ F - 1) * g₁ p.1 (g₁.gradient f p.1) (g₁.gradient f p.1)) •
           (g₂ p.2).toBilinForm)
-    (pow_ne_zero 2 (hf₀ p.1)) _ (g₁.nondegenerate p.1) (g₂.nondegenerate p.2)
+    _ (g₁.nondegenerate p.1) (g₂.nondegenerate p.2)
     (fun v w ↦ warpedProdTangentSpace_apply g₁ hf hf₀ g₂ p v w) fun v w ↦ ?_]
   · have hS : (g₁ p.1).toBilinForm.traceOf (g₁.nondegenerate p.1)
         ((g₁ p.1).toBilinForm.compLeft S) = LinearMap.trace ℝ (TangentSpace I p.1) S :=
