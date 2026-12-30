@@ -77,8 +77,9 @@ rotation action has finite stabilizers. Only continuity is used; no equation is 
 
 ## Main results
 
-The target `X` is a Hausdorff space in the results on limits and constant ends, and a T₁ space in
-those that describe all periods or use the multiplicity `m`.
+The target `X` is a Hausdorff space in the results on the periods of maps with limits or constant
+ends, and a T₁ space in the other results that describe all periods or use the multiplicity `m`. The
+remaining results, among them those on converging translates, hold for any topological space `X`.
 
 * `TauCeti.translationFlow_comm`: translation flows along two vectors commute.
 * `TauCeti.mem_periods_translationFlow`: the periods of the translation flow at `u` are the

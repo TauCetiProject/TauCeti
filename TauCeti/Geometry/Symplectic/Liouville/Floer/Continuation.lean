@@ -60,9 +60,10 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {R : ℝ} {G : ℝ × ℝ → M → ℝ} {H₀ H₁ : ℝ → M → ℝ} {J : ℝ × ℝ → SmoothAlmostComplexStructure I M}
   {J₀ J₁ : ℝ → SmoothAlmostComplexStructure I M} {c d : ℝ × ℝ → ℝ} {a b : ℝ} {e : M → F}
 
-/-- **Continuation cylinders on a Liouville completion converge to broken trajectories.** Let `r` be
-the radial coordinate of a completion of the Liouville domain `W`, and let `R ≥ 1`. Let `G(s, t)` be
-a smooth homotopy of time-dependent Hamiltonians, equal to `H₀` for `s ≤ a` and to `H₁` for `s ≥ b`,
+/-- **Continuation cylinders on a Liouville completion converge to broken trajectories.** Let `M` be
+a completion of the Liouville domain `W` for the form `ω` with primitive `α`, let `Z` be its
+Liouville vector field, `ι_Z ω = α`, with radial coordinate `r`, and let `R ≥ 1`. Let `G(s, t)` be a
+smooth homotopy of time-dependent Hamiltonians, equal to `H₀` for `s ≤ a` and to `H₁` for `s ≥ b`,
 with `G_z = c(z) r + d(z)` on `{r > R}` for a differentiable slope `c` nondecreasing in `s`. Let the
 one-periodic orbits of `H₀` and of `H₁` in `{r ≤ R}` be nondegenerate. Let `J(s, t)` be a smooth
 family of almost complex structures tamed by `ω` and of contact type on `{r > R}`,
@@ -70,17 +71,18 @@ family of almost complex structures tamed by `ω` and of contact type on `{r > R
 map into a uniform space.
 
 Let `u_k : ℝ × ℝ → M` be `C¹` solutions of the Floer equation
-`∂ₛu + J(s, t, u) (∂ₜu - X_{G(s, t)}(u)) = 0`, of period one in `t`, whose loops converge to `x₀` as
-`s → -∞` and to `x₁` as `s → ∞`, for two fixed loops in `{r ≤ R}`. Then there are a subsequence `φ`,
-a number `ℓ`, a distinguished level `j₀ ≤ ℓ`, shifts `τ 0, …, τ ℓ`, maps `g 0, …, g ℓ` and loops
-`x₀ = y 0, y 1, …, y (ℓ + 1) = x₁` in `{r ≤ R}`, such that:
+`∂ₛu + J(s, t, u) (∂ₜu - X_{G(s, t)}(u)) = 0`, of period one in `t`, whose loops converge, locally
+uniformly in `t`, to two fixed loops `x₀` and `x₁` in `{r ≤ R}`: for every `t`, `u_k (s, t')` tends
+to `x₀ t` as `s → -∞` and `t' → t` jointly, and to `x₁ t` as `s → ∞` and `t' → t` jointly. Then
+there are a subsequence `φ`, a number `ℓ`, a distinguished level `j₀ ≤ ℓ`, shifts `τ 0, …, τ ℓ`,
+maps `g 0, …, g ℓ` and loops `x₀ = y 0, y 1, …, y (ℓ + 1) = x₁` in `{r ≤ R}`, such that:
 
 * `y 0, …, y j₀` are one-periodic orbits of `H₀`, and `y (j₀ + 1), …, y (ℓ + 1)` of `H₁`;
 * the translates `(s, t) ↦ u_{φ n} (s + τ j n, t)` converge to `g j`, locally uniformly after `e`,
   pointwise in `M` and in `C¹` in the charts at points of `{r ≤ R}`; the shift `τ j₀` is `0`, and
   `τ (j + 1) n - τ j n → ∞`;
-* each `g j` is smooth, of period one in `t` and with values in `{r ≤ R}`, and its loops converge to
-  `y j` as `s → -∞` and to `y (j + 1)` as `s → ∞`;
+* each `g j` is smooth, of period one in `t` and with values in `{r ≤ R}`, and its loops converge,
+  in the same joint sense, to `y j` as `s → -∞` and to `y (j + 1)` as `s → ∞`;
 * for `j < j₀` the map `g j` is a Floer cylinder of `(H₀, J₀)`, along which the action
   `A_{H₀}(x) = -∫_x α - ∫₀¹ H₀(t, x(t)) dt` drops strictly, by the energy of `g j`; similarly for
   `j > j₀` and `(H₁, J₁)`;
