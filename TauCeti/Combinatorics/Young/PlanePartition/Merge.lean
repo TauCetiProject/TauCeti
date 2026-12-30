@@ -438,14 +438,6 @@ theorem merge_mergeEquivOfTrace_symm {r c k : ℕ}
       ((mergeEquivOfTrace r c k).symm π).2.2.val = π.val := by
   rw [← val_mergeEquivOfTrace_apply, Equiv.apply_symm_apply]
 
-/-- The size of the plane partition of trace `k` obtained from two bounded tableaux is `k` plus the
-sizes of the tableaux. -/
-theorem size_mergeEquivOfTrace {r c k : ℕ}
-    (x : Σ μ : k.Partition, BoundedReverseSSYT c (YoungDiagram.ofPartition μ) ×
-      BoundedReverseSSYT r (YoungDiagram.ofPartition μ)) :
-    (mergeEquivOfTrace r c k x).val.size = x.2.1.val.size + x.2.2.val.size + k := by
-  rw [val_mergeEquivOfTrace_apply, ReverseSSYT.size_merge, YoungDiagram.card_ofPartition]
-
 end BoundedReverseSSYT
 
 end TauCeti

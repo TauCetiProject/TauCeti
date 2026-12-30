@@ -191,8 +191,9 @@ private theorem mk_natCard_trace_eq_sum_aeval_schurPoly (k : ℕ) :
         (Equiv.subtypeSubtypeEquivSubtypeInter _ fun π : PlanePartition => π.size = n).symm.trans
           ((BoundedReverseSSYT.mergeEquivOfTrace r c k).subtypeEquiv fun _ => eq_comm).symm
     _ = _ := by
-      simp only [BoundedReverseSSYT.size_mergeEquivOfTrace, Fintype.sum_sigma,
-        Fintype.sum_prod_type, hr, hc, mul_sum, sum_mul]
+      simp only [BoundedReverseSSYT.val_mergeEquivOfTrace_apply, ReverseSSYT.size_merge,
+        YoungDiagram.card_ofPartition, Fintype.sum_sigma, Fintype.sum_prod_type, hr, hc, mul_sum,
+        sum_mul]
       exact sum_congr rfl fun μ _ => sum_congr rfl fun P _ => sum_congr rfl fun Q _ => by ring
 
 end CommSemiring

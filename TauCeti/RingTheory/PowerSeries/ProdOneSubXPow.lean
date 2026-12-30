@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Trunc
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.PowerSeries.Expand
-import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
@@ -109,23 +109,15 @@ theorem trunc_prod_one_sub_X_pow {ι : Type*} {s : Finset ι} {d : ι → ℕ}
     (hd : ∀ i ∈ s, d i ≠ 0) (N : ℕ) :
     trunc (N + 1) (∏ i ∈ s, (1 - X ^ d i : R⟦X⟧)) =
       trunc (N + 1) (∏ k ∈ range N, (1 - X ^ (k + 1)) ^ #{i ∈ s | d i = k + 1}) := by
+  classical
   calc
-    _ = trunc (N + 1) (∏ i ∈ s, if d i ≤ N then (1 - X ^ d i : R⟦X⟧) else 1) := by
-      refine trunc_prod_eq_of_trunc_eq _ fun i _ ↦ ?_
-      split_ifs with h
-      · rfl
-      · refine trunc_eq_trunc_iff.2 fun n hn ↦ ?_
-        have hn : n ≠ d i := by omega
-        simp [coeff_X_pow, hn]
-    _ = trunc (N + 1) (∏ i ∈ s with d i ≤ N, (1 - X ^ (d i - 1 + 1) : R⟦X⟧)) := by
-      rw [← prod_filter]
-      refine congrArg _ (prod_congr rfl fun i hi ↦ ?_)
-      rw [Nat.sub_one_add_one (hd i (mem_filter.1 hi).1)]
+    _ = trunc (N + 1) (∏ i ∈ s with d i ∈ Icc 1 N, (1 - X ^ d i : R⟦X⟧)) := by
+      refine trunc_eq_trunc_iff.2 fun n hn ↦ ?_
+      have h : ∀ i ∈ s \ {i ∈ s | d i ∈ Icc 1 N}, n < d i := by grind
+      simpa using coeff_prod_one_sub_C_mul_X_pow_eq (1 : R) d (filter_subset _ s) h
     _ = _ := by
-      rw [← TauCeti.prod_pow_card_filter_eq_prod_comp (t := range N) (g := fun i ↦ d i - 1)
-        (by grind) fun k ↦ (1 - X ^ (k + 1) : R⟦X⟧)]
-      refine congrArg _ (prod_congr rfl fun k hk ↦ congrArg _ (congrArg _ ?_))
-      grind
+      rw [← prod_fiberwise_eq_prod_filter' s (Icc 1 N) d fun k ↦ (1 - X ^ k : R⟦X⟧)]
+      simp only [prod_const, prod_Icc_one_eq_prod_range]
 
 /-- If every exponent in the multiset `s` is at least `n > 0`, the coefficient of `X ^ n` in
 `∏ d ∈ s, (1 - X ^ d)` is minus the number of exponents equal to `n`. -/
