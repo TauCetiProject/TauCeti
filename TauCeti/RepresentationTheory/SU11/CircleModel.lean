@@ -67,8 +67,8 @@ multiplier cocycle for the associated left action `g • θ = circleAct g⁻¹ �
 
 The Poisson density comes from the mean-value property and the Poisson integral formula,
 applied to the powers of the fractional linear map, which is holomorphic on the closed disc;
-the nonnegative Fourier moments of the two measures agree, the negative ones by conjugation,
-and a probability measure on the circle is determined by its Fourier moments.
+the nonnegative Fourier moments of the two measures agree, and a finite measure on the circle is
+determined by these (`MeasureTheory.Measure.ext_of_forall_integral_fourier_eq`).
 
 ## References
 

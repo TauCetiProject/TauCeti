@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Equicontinuous
 
@@ -43,53 +44,17 @@ theorem FiniteMeasure.tendsto_iff_forall_integral_fourier_tendsto {ι : Type*} {
     Tendsto μs L (𝓝 μ) ↔ ∀ n : ℤ,
       Tendsto (fun i ↦ ∫ x, AddCircle.fourier n x ∂(μs i : Measure (AddCircle T))) L
         (𝓝 (∫ x, AddCircle.fourier n x ∂(μ : Measure (AddCircle T)))) := by
-  refine ⟨fun h n ↦ ?_, fun h ↦ ?_⟩
-  · simpa only [BoundedContinuousFunction.mkOfCompact_apply] using
-      (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 h
-        (BoundedContinuousFunction.mkOfCompact (AddCircle.fourier n))
-  · -- The `n = 0` Fourier moment is the total mass, giving eventual boundedness of mass.
-    have hmass : Tendsto (fun i ↦ ((μs i).mass : ℝ)) L (𝓝 (μ.mass : ℝ)) := by
-      simpa only [Function.comp_def, AddCircle.fourier_zero, integral_const, Complex.real_smul,
-        mul_one, FiniteMeasure.measureReal_eq_coe_coeFn, FiniteMeasure.mass,
-        Complex.ofReal_re] using (Complex.continuous_re.tendsto _).comp (h 0)
-    -- Integrals converge on the complex linear span of `AddCircle.fourier`.
-    have hspan : ∀ g ∈ Submodule.span ℂ (range (AddCircle.fourier (T := T))),
-        Tendsto (fun i ↦ ∫ x, g x ∂(μs i : Measure (AddCircle T))) L
-          (𝓝 (∫ x, g x ∂(μ : Measure (AddCircle T)))) := fun g hg ↦ by
-      induction hg using Submodule.span_induction with
-      | mem _ hn => rcases hn with ⟨n, rfl⟩; exact h n
-      | zero => simpa using (tendsto_const_nhds : Tendsto (fun _ : ι ↦ (0 : ℂ)) L (𝓝 0))
-      | add f₁ f₂ _ _ hf₁ hf₂ =>
-        have hint (f : C(AddCircle T, ℂ)) (ν : FiniteMeasure (AddCircle T)) :
-            Integrable (fun x ↦ f x) (ν : Measure (AddCircle T)) :=
-          f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-        simpa only [add_apply, integral_add (hint f₁ _) (hint f₂ _)] using hf₁.add hf₂
-      | smul c f _ hf => simpa only [smul_apply, integral_smul] using hf.const_smul c
-    -- Approximate any `f : AddCircle T →ᵇ ℂ` uniformly by a trigonometric polynomial.
-    refine (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).2 fun f ↦
-      Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-    set M : ℝ := (μ.mass : ℝ) + 1
-    have hM : 0 < M := by positivity
-    obtain ⟨g, hg, hfg⟩ := Metric.mem_closure_iff.1
-      ((Submodule.dense_iff_topologicalClosure_eq_top.2 AddCircle.span_fourier_closure_eq_top)
-        f.toContinuousMap) (ε / (3 * M)) (by positivity)
-    have hfg' : dist f (BoundedContinuousFunction.mkOfCompact g) < ε / (3 * M) := by
-      have hf_eq : BoundedContinuousFunction.mkOfCompact f.toContinuousMap = f := by ext; simp
-      rwa [← BoundedContinuousFunction.dist_mkOfCompact, hf_eq] at hfg
-    have hlip (ν : FiniteMeasure (AddCircle T)) (hν : (ν.mass : ℝ) < M) :
-        dist (∫ x, f x ∂(ν : Measure (AddCircle T)))
-          (∫ x, g x ∂(ν : Measure (AddCircle T))) < ε / 3 := by
-      have h1 := ν.lipschitzWith_integral.dist_le_mul f (.mkOfCompact g)
-      simp only [BoundedContinuousFunction.mkOfCompact_apply] at h1
-      exact h1.trans_lt <| (mul_lt_mul_of_lt_of_le_of_nonneg_of_pos hν hfg'.le
-        ν.mass.coe_nonneg (by positivity)).trans_eq (by field_simp)
-    filter_upwards [hmass.eventually (eventually_lt_nhds (lt_add_one (μ.mass : ℝ))),
-      Metric.tendsto_nhds.1 (hspan g hg) (ε / 3) (by positivity)] with i hmi hgi
-    refine (dist_triangle4 _ (∫ x, g x ∂(μs i : Measure (AddCircle T)))
-      (∫ x, g x ∂(μ : Measure (AddCircle T))) _).trans_lt ?_
-    have hμg := hlip μ (lt_add_one _)
-    rw [dist_comm] at hμg
-    linarith [hlip (μs i) hmi]
+  rw [FiniteMeasure.tendsto_iff_forall_integral_continuousMap_tendsto_of_dense
+    (Submodule.dense_iff_topologicalClosure_eq_top.2 AddCircle.span_fourier_closure_eq_top)]
+  refine ⟨fun h n ↦ h _ (Submodule.subset_span ⟨n, rfl⟩), fun h g hg ↦ ?_⟩
+  induction hg using Submodule.span_induction with
+  | mem _ hn =>
+    rcases hn with ⟨n, rfl⟩
+    exact h n
+  | zero => simpa using (tendsto_const_nhds : Tendsto (fun _ : ι ↦ (0 : ℂ)) L (𝓝 0))
+  | add f₁ f₂ _ _ hf₁ hf₂ =>
+    simpa only [add_apply, integral_add (f₁.integrable _) (f₂.integrable _)] using hf₁.add hf₂
+  | smul c f _ hf => simpa only [smul_apply, integral_smul] using hf.const_smul c
 
 /-- Weak convergence of circle probability measures is equivalent to convergence of all
 integer Fourier moments. -/

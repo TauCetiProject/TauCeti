@@ -29,8 +29,8 @@ The proof compares Fourier coefficients. Write a nonzero frequency as `n = 2 ^ k
 odd. Flipping the digit `k` preserves the fair law and moves binary expansion by `± 2^(-(k+1))`,
 which multiplies the character `fourier n` by `exp (± π i m) = -1`. So the integral of
 `fourier n` against the pushforward equals its own negative and vanishes, as for Haar
-probability; a probability on the circle is determined by its Fourier coefficients
-(`MeasureTheory.Measure.ext_of_forall_integral_fourier_eq`).
+probability; a finite measure on the circle is determined by its nonnegative-frequency Fourier
+coefficients (`MeasureTheory.Measure.ext_of_forall_integral_fourier_eq`).
 -/
 
 public section

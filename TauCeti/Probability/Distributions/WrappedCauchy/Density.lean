@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.Poisson.Moments
 import TauCeti.Analysis.Complex.Poisson.Series
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.MeasureTheory.Integral.Circle.Haar
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Fourier
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
@@ -37,7 +38,9 @@ measure identity and random-variable density interfaces are stated at positive s
 
 The proof converts Haar integrals on the additive circle to circle averages. The Poisson integral
 formula computes every integer Fourier moment of the weighted Haar measure, and uniqueness of
-Fourier moments for circle probability measures identifies it with the wrapped Cauchy law.
+nonnegative-frequency Fourier moments for finite measures on the circle
+(`MeasureTheory.Measure.ext_of_forall_integral_fourier_eq`) identifies it with the wrapped Cauchy
+law.
 
 ## References
 
@@ -266,13 +269,11 @@ theorem wrappedCauchyMeasure_eq_withDensity (m : AddCircle (2 * π)) {γ : ℝ�
   have hcont := continuous_wrappedCauchyPDFReal m γ
   have hnonneg : ∀ θ, 0 ≤ wrappedCauchyPDFReal m γ θ :=
     wrappedCauchyPDFReal_nonneg m γ
-  have hint : Integrable (wrappedCauchyPDFReal m γ) AddCircle.haarAddCircle := by
-    simpa only [integrableOn_univ] using hcont.continuousOn.integrableOn_compact'
-      (μ := AddCircle.haarAddCircle) isCompact_univ MeasurableSet.univ
-  have : IsFiniteMeasure (AddCircle.haarAddCircle.withDensity (wrappedCauchyPDF m γ)) :=
-    isFiniteMeasure_withDensity <| by
-      rw [hpdf, ← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ hnonneg)]
-      exact ENNReal.ofReal_ne_top
+  have hint : Integrable (wrappedCauchyPDFReal m γ) AddCircle.haarAddCircle :=
+    hcont.integrable_of_compactSpace
+  have : IsFiniteMeasure (AddCircle.haarAddCircle.withDensity (wrappedCauchyPDF m γ)) := by
+    rw [hpdf]
+    exact isFiniteMeasure_withDensity_ofReal hint.hasFiniteIntegral
   refine Measure.ext_of_forall_integral_fourier_eq fun n ↦ ?_
   rw [integral_fourier_wrappedCauchyMeasure, hpdf,
     MeasureTheory.integral_withDensity_ofReal
