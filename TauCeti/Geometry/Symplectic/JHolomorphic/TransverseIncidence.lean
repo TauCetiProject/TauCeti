@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 import TauCeti.Analysis.Calculus.ImplicitFunction.ContinuousParameter
 import TauCeti.Geometry.Manifold.ExtChartAt.ContinuousFamily
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.PreferredComp
 import TauCeti.Geometry.Symplectic.JHolomorphic.UniformConvergence
 
 /-!

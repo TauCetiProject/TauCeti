@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.SimpleSphere
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.Moduli
 import TauCeti.Geometry.Manifold.Instances.OnePoint.IncidenceSlice
 import TauCeti.Geometry.Manifold.Instances.OnePoint.UnparametrizedMap
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.PreferredComp
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.JHolomorphic.TransverseIncidence
 import Mathlib.Analysis.Complex.Polynomial.Basic
 

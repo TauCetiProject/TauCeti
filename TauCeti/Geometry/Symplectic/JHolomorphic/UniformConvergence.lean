@@ -66,21 +66,6 @@ section VectorSpace
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {A : E → E →L[ℝ] E} {u : ℕ → ℂ → E} {v : ℂ → E} {U : Set ℂ}
 
-/-- A `C¹` field of complex structures on a neighbourhood of `x₀` agrees near `x₀` with one that is
-defined on the whole vector space: compose it with a map into the neighbourhood that is the identity
-near `x₀`. -/
-private theorem exists_contDiff_comp_self_eventuallyEq {W : Set E} (hW : IsOpen W)
-    (hA : ContDiffOn ℝ 1 A W) (hA2 : ∀ x ∈ W, A x ∘L A x = -.id ℝ E) {x₀ : E} (hx₀ : x₀ ∈ W) :
-    ∃ B : E → E →L[ℝ] E, ContDiff ℝ 1 B ∧ (∀ x, B x ∘L B x = -.id ℝ E) ∧ B =ᶠ[𝓝 x₀] A := by
-  obtain ⟨R, hR, hRW⟩ := isOpen_iff.1 hW x₀ hx₀
-  obtain ⟨ρ, hρ, hid, hρR, -⟩ := exists_contDiff_eventuallyEq_id_forall_mem_ball (E := E) hR
-  have hρW (x : E) : x₀ + ρ (x - x₀) ∈ W := hRW (by simpa using hρR (x - x₀))
-  refine ⟨fun x ↦ A (x₀ + ρ (x - x₀)), hA.comp_contDiff (contDiff_const.add
-    ((hρ.of_le (by simp)).comp (contDiff_id.sub contDiff_const))) hρW, fun x ↦ hA2 _ (hρW x), ?_⟩
-  have hsub : Tendsto (fun x ↦ x - x₀) (𝓝 x₀) (𝓝 0) := tendsto_sub_nhds_zero_iff.2 tendsto_id
-  filter_upwards [hsub.eventually hid] with x hx
-  simp [hx]
-
 omit [FiniteDimensional ℝ E] in
 /-- The Cauchy–Riemann equation for `w : ℂ → E`, written in linear coordinates `T` of the target and
 in the coordinates `ℝ × ℝ` of the domain, is the Floer equation without perturbation, for any
@@ -181,14 +166,16 @@ theorem tendstoLocallyUniformlyOn_fderiv_of_cauchyRiemann {W : Set E} (hW : IsOp
   have hloc (z₀ : ℂ) (hz₀ : z₀ ∈ U) : ∃ O, IsOpen O ∧ z₀ ∈ O ∧ O ⊆ U ∧ ContDiffOn ℝ 1 v O ∧
       TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (u n)) (fderiv ℝ v) atTop O ∧
       ∀ z ∈ O, fderiv ℝ v z Complex.I = A (v z) (fderiv ℝ v z 1) := by
-    obtain ⟨B, hB, hB2, hBA⟩ := exists_contDiff_comp_self_eventuallyEq hW hA hA2 (hv hz₀)
-    have hBW : {x | B x = A x ∧ x ∈ W} ∈ 𝓝 (v z₀) := hBA.and (hW.mem_nhds (hv hz₀))
+    obtain ⟨r, hr, hrW, hrid⟩ := exists_contDiff_forall_mem_eventuallyEq_id (hW.mem_nhds (hv hz₀))
+    have hBW : {x | (A ∘ r) x = A x ∧ x ∈ W} ∈ 𝓝 (v z₀) :=
+      (hrid.fun_comp A).and (hW.mem_nhds (hv hz₀))
     obtain ⟨O, hO, hzO, hOB⟩ := Filter.Tendsto.exists_isOpen_eventually_mapsTo
       ((hU.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn hvc).1 hlim z₀ hz₀) hBW
     obtain ⟨O', hO'O, hO', hzO'⟩ := _root_.mem_nhds_iff.1 (inter_mem (inter_mem (hO.mem_nhds hzO)
       (hU.mem_nhds hz₀)) ((hvc.continuousAt (hU.mem_nhds hz₀)).preimage_mem_nhds hBW))
     have hO'U : O' ⊆ U := fun z hz ↦ (hO'O hz).1.2
-    obtain ⟨h₁, h₂, h₃⟩ := tendstoLocallyUniformlyOn_fderiv_of_forall_comp_self hB hB2 hO'
+    obtain ⟨h₁, h₂, h₃⟩ := tendstoLocallyUniformlyOn_fderiv_of_forall_comp_self
+      (hA.comp_contDiff (hr.of_le (by simp)) hrW) (fun x ↦ hA2 _ (hrW x)) hO'
       (hu.mono fun n hn ↦ hn.mono hO'U) (by
         filter_upwards [hCR, hOB] with n hn hnB z hz
         rw [(hnB (hO'O hz).1.1).1]
