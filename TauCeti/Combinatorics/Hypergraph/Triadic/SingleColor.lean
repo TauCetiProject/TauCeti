@@ -36,11 +36,13 @@ the prediction of the induced counting lemma.
   `ofFinpartition P` counts its `t³` polyads.
 * For the pattern consisting of a single triple of a color `c`, the prediction of the induced
   counting lemma over `ofFinpartition P` is exact, for every coloring and every partition
-  (`Colored3Graph.expectedInducedCount_ofFinpartition_const_three`). Each polyad contributes the
-  injective triples in its three cells, times three pair densities equal to one, times the
-  relative density of `c`; summed over the polyads, this is the number of injective triples of
-  color `c`. With one cell of `n ≥ 3` vertices this reads `(n)_3 · 6 N_c / (n)_3 = 6 N_c`, where
-  `N_c` is the number of triples of color `c`.
+  (`Colored3Graph.expectedInducedCount_ofFinpartition_const_three`). Each polyad with nonempty
+  support contributes the injective triples in its three cells, times three pair densities equal
+  to one, times the relative density of `c`, and a polyad with empty support contributes zero;
+  summed over the polyads, this is the number of injective triples of color `c`, which is
+  `6 N_c` for `N_c` the number of triples of color `c`
+  (`Colored3Graph.inducedCopyCount_const_three_eq_six_mul`). With one cell of `n ≥ 3` vertices
+  this reads `(n)_3 · 6 N_c / (n)_3 = 6 N_c`.
 
 ## Main definitions
 

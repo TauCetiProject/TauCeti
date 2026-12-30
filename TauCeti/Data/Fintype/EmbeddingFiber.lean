@@ -18,7 +18,9 @@ This separates the choices on a prescribed subset from the unconstrained remaini
 as needed when bounding the number of copies affected by a hyperedge edit.
 
 When the source is `Fin r` itself, `Set.powersetCard.card_filter_ofFinEmb_eq` counts the `r!`
-injective `r`-tuples in a finite type with a prescribed unordered image `t`, and
+injective `r`-tuples in a finite type with a prescribed unordered image `t`,
+`Set.powersetCard.card_filter_ofFinEmb_eq_factorial_mul` counts `r!` injective `r`-tuples for
+each `r`-subset satisfying an unordered predicate, and
 `Finset.card_filter_ofFinEmb_eq_sum_factorial` decomposes any unordered predicate count on a finite
 set of injective `r`-tuples by fiber multiplicity in `{1, …, r!}`.
 -/
@@ -68,6 +70,22 @@ theorem card_filter_ofFinEmb_eq {β : Type*} [Fintype β] [DecidableEq β] {r : 
   rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, ← natCard_ofFinEmb_eq t]
   exact Nat.card_congr ((Equiv.subtypeInjectiveEquivEmbedding (Fin r) β).subtypeEquiv fun _ ↦
     Iff.rfl)
+
+/-- Among injective `r`-tuples in a finite type, those whose unordered image satisfies a predicate
+`P` number `r!` times the `r`-element subsets satisfying `P`. -/
+theorem card_filter_ofFinEmb_eq_factorial_mul {β : Type*} [Fintype β] [DecidableEq β] {r : ℕ}
+    (P : Set.powersetCard β r → Prop) [DecidablePred P] :
+    Finset.card (Finset.univ.filter fun x : {x : Fin r → β // Function.Injective x} ↦
+      P (ofFinEmb r β ⟨x.val, x.property⟩)) = r.factorial * (Finset.univ.filter P).card := by
+  rw [Finset.card_eq_sum_card_fiberwise (f := fun x : {x : Fin r → β // Function.Injective x} ↦
+      ofFinEmb r β ⟨x.val, x.property⟩) (t := Finset.univ.filter P)
+      (fun x hx ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hx).2⟩),
+    mul_comm]
+  refine Finset.sum_const_nat fun t ht ↦ ?_
+  rw [Finset.filter_filter, ← card_filter_ofFinEmb_eq t]
+  -- In the fiber over `t`, the predicate holds because it holds at `t`.
+  refine congrArg Finset.card (Finset.filter_congr fun x _ ↦ ⟨And.right, fun hx ↦ ⟨?_, hx⟩⟩)
+  exact (congrArg P hx).mpr (Finset.mem_filter.1 ht).2
 
 end Set.powersetCard
 
