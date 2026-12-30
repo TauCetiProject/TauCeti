@@ -13,6 +13,7 @@ import TauCeti.Algebra.Group.Subgroup.ModularLaw
 import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.LDU
+import TauCeti.LinearAlgebra.Matrix.MonoidAlgebra
 
 /-!
 # The torus of a Chevalley group is its own centralizer
@@ -27,9 +28,10 @@ its leading block minors are units, and a point of `G_D` with this property lies
 Its factorization `v t u` is a block LDU factorization of a block-diagonal matrix, so `v = u = 1`.
 No translate of the big cell is used, and the group need not be known to be smooth or connected.
 
-The points over a field `K` detect the centralizer only if `K` is infinite, because then a torus
-point separates two given weights. Over the field with two elements the torus has only one point.
-Over a general ring one therefore commutes with the torus points over all algebras.
+Over a domain `K` with infinitely many units, for instance an infinite field, a torus point
+separates any two distinct weights, so the points over `K` detect the centralizer. Some hypothesis
+on `K` is needed: over the field with two elements the torus has only one point. Over a general ring
+one therefore commutes with the torus points over all algebras.
 
 ## Main results
 
@@ -37,10 +39,10 @@ Over a general ring one therefore commutes with the torus points over all algebr
   torus consists of the points that preserve the weight spaces.
 * `TauCeti.DynkinType.ChevalleyDatum.mem_range_torusPoints_iff_forall_commute`: over every
   commutative ring, the torus is its own centralizer as a group functor.
-* `TauCeti.DynkinType.ChevalleyDatum.centralizer_range_torusPoints`: over an infinite field, the
-  torus is its own centralizer.
-* `TauCeti.DynkinType.ChevalleyDatum.borelSubgroup_inf_normalizer_range_torusPoints`: over an
-  infinite field, the torus is its own normalizer in the Borel-type subgroup.
+* `TauCeti.DynkinType.ChevalleyDatum.centralizer_range_torusPoints`: over a domain with infinitely
+  many units, the torus is its own centralizer.
+* `TauCeti.DynkinType.ChevalleyDatum.borelSubgroup_inf_normalizer_range_torusPoints`: over a
+  domain with infinitely many units, the torus is its own normalizer in the Borel-type subgroup.
 
 ## References
 
@@ -53,6 +55,7 @@ Over a general ring one therefore commutes with the torus points over all algebr
 public section
 
 open TauCeti.UniversalEnvelopingAlgebra WithConv
+open scoped TensorProduct
 
 namespace TauCeti.DynkinType.ChevalleyDatum
 
@@ -70,6 +73,12 @@ theorem positivePoints_inf_normalizer_range_torusPoints_le_centralizer
     inf_normalizer_le_centralizer_of_inf_eq_bot
       (D.range_torusPoints_le_normalizer_positivePoints A)
       (D.positivePoints_inf_range_torusPoints_eq_bot A)
+
+/-- Different weights have different coordinates in the chosen basis of the weight lattice. -/
+private theorem coordinateWeight_ne {i j : Fin D.dim} (h : D.weight i ≠ D.weight j) :
+    D.coordinateWeight i ≠ D.coordinateWeight j := fun heq ↦
+  h (by simpa only [D.weightLatticeEmbedding_coordinateWeight] using
+    congrArg D.weightLatticeEmbedding heq)
 
 /-- **The torus is the group of points that preserve the weight spaces.** Over every commutative
 ring, a point of `G_D` lies in the torus exactly when its matrix has no entry between basis vectors
@@ -97,14 +106,9 @@ theorem mem_range_torusPoints_iff {A : Type v} [CommRing A] {g : D.points A} :
         (OrderDual.toDual ∘ b) := fun i j hij ↦ hg i j (hb (OrderDual.toDual_lt_toDual.mp hij).ne)
     have hdet := (Matrix.isUnit_iff_isUnit_det _).mp
       (g : Matrix.GeneralLinearGroup (Fin D.dim) A).isUnit
-    have hminor := (Matrix.exists_blockLDU_iff (b := b) _).mpr ⟨1, _, 1,
-      Matrix.blockUnitriangular_one, hup, hlow, Matrix.blockUnitriangular_one, hdet,
-      by rw [Matrix.one_mul, Matrix.mul_one]⟩
-    have hcell : g ∈ Set.range (D.bigCellMul A) := by
-      refine D.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp.mpr fun a ↦ ?_
-      obtain ⟨⟨_, j, rfl⟩, rfl⟩ :=
-        (orderedWeightBlockEquiv (t.weightDegree ht) D.weight).surjective a
-      simpa only [b, orderedWeightBlockEquiv_apply] using hminor j
+    have hcell : g ∈ Set.range (D.bigCellMul A) :=
+      D.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp.mpr fun _ ↦
+        hup.isUnit_det_toSquareBlockProp hdet fun _ _ hji hi ↦ hji.trans hi
     -- Compare the big-cell factorization `v * t * u` with the trivial one `1 * g * 1`.
     obtain ⟨v, hv, s, u, hu, rfl⟩ := D.mem_range_bigCellMul_iff.mp hcell
     refine ⟨s, Subtype.ext (Units.ext ?_)⟩
@@ -130,33 +134,27 @@ theorem mem_range_torusPoints_iff_forall_commute {A : Type v} [CommRing A] {g : 
   · intro h
     refine D.mem_range_torusPoints_iff.mpr fun i j hij ↦ ?_
     -- Commute with the universal point of the torus, whose characters are distinct monomials.
-    let q : WithConv (MonoidAlgebra A (Multiplicative (Fin t.rank →₀ ℤ)) →ₐ[A]
-      MonoidAlgebra A (Multiplicative (Fin t.rank →₀ ℤ))) := toConv (AlgHom.id A _)
+    let S := MonoidAlgebra ℤ (Multiplicative (Fin t.rank →₀ ℤ))
+    let q : WithConv (S →ₐ[ℤ] A ⊗[ℤ] S) := toConv Algebra.TensorProduct.includeRight
     have hq (μ : Fin t.rank → ℤ) : ((torusCharacter (SplitTorus.pointsMulEquiv q) μ :
-        (MonoidAlgebra A (Multiplicative (Fin t.rank →₀ ℤ)))ˣ) :
-          MonoidAlgebra A (Multiplicative (Fin t.rank →₀ ℤ))) =
-        MonoidAlgebra.single (SplitTorus.weightCharacter μ) 1 := by
+        (A ⊗[ℤ] S)ˣ) : A ⊗[ℤ] S) =
+          (1 : A) ⊗ₜ MonoidAlgebra.single (SplitTorus.weightCharacter μ) 1 := by
       rw [← SplitTorus.charOfPoint_weightCharacter, DiagonalizableGroup.charOfPoint_apply_coe]
-      simp [q]
-    have hc := congrArg Subtype.val (h _ (algebraMap A _) (SplitTorus.pointsMulEquiv q)).eq
+      exact Algebra.TensorProduct.includeRight_apply _
+    have hc := congrArg Subtype.val (h _ (Algebra.TensorProduct.includeLeft :
+      A →ₐ[ℤ] A ⊗[ℤ] S).toRingHom (SplitTorus.pointsMulEquiv q)).eq
     rw [Subgroup.coe_mul, Subgroup.coe_mul, GeneralLinear.IntegralPointsPresentation.coe_map,
       coe_torusPoints, kostantTorusMatrix_apply] at hc
-    replace hc := congrArg (fun x : Matrix.GeneralLinearGroup _ _ ↦ x.val i j) hc
-    simp only [Units.val_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply, Matrix.mul_diagonal,
-      Matrix.diagonal_mul, Matrix.GeneralLinearGroup.map_apply, hq, MonoidAlgebra.coe_algebraMap,
-      Function.comp_apply, Algebra.algebraMap_self, RingHom.id_apply,
-      MonoidAlgebra.single_mul_single, one_mul, mul_one] at hc
-    have hne : D.coordinateWeight i ≠ D.coordinateWeight j := fun h ↦ hij (by
-      simpa only [D.weightLatticeEmbedding_coordinateWeight] using
-        congrArg D.weightLatticeEmbedding h)
-    by_contra h0
-    exact hne (SplitTorus.weightCharacter_injective
-      ((MonoidAlgebra.single_inj.mp hc).resolve_right fun h' ↦ h0 h'.1).1).symm
+    replace hc := congrArg Units.val hc
+    simp only [Units.val_mul, Matrix.GeneralLinearGroup.coe_diagonal_apply, hq] at hc
+    exact Matrix.apply_eq_zero_of_commute_diagonal_monomial _ _ hc
+      (SplitTorus.weightCharacter_injective.ne (D.coordinateWeight_ne hij).symm)
 
-variable (K : Type v) [Field K] [Infinite K]
+variable (K : Type v) [CommRing K] [IsDomain K] [Infinite Kˣ]
 
-/-- Over an infinite field, centralizing the actual torus means preserving every weight space.
-This allows arbitrary weight multiplicities and arbitrary character lattices. -/
+/-- Over a domain with infinitely many units, for instance an infinite field, centralizing the
+actual torus means preserving every weight space. This allows arbitrary weight multiplicities and
+arbitrary character lattices. -/
 theorem mem_centralizer_range_torusPoints_iff (g : D.points K) :
     g ∈ Subgroup.centralizer (Set.range (D.torusPoints K)) ↔
       ∀ i j, D.weight i ≠ D.weight j →
@@ -166,13 +164,7 @@ theorem mem_centralizer_range_torusPoints_iff (g : D.points K) :
       (fun s => (D.coe_torusPoints K s).trans
         (kostantTorusMatrix_apply D.lattice D.basis D.coordinateWeight s))]
   constructor
-  · intro hg i j hij
-    have hcoord : D.coordinateWeight i ≠ D.coordinateWeight j := by
-      intro heq
-      apply hij
-      simpa only [D.weightLatticeEmbedding_coordinateWeight] using
-        congrArg D.weightLatticeEmbedding heq
-    exact hg i j (exists_torusCharacter_ne hcoord)
+  · exact fun hg i j hij ↦ hg i j (exists_torusCharacter_ne (D.coordinateWeight_ne hij))
   · rintro hg i j ⟨s, hs⟩
     apply hg i j
     intro heq
@@ -181,15 +173,16 @@ theorem mem_centralizer_range_torusPoints_iff (g : D.points K) :
         [D.weightLatticeEmbedding_coordinateWeight] using heq)
     exact hs (congrArg (torusCharacter s) hcoord)
 
-/-- **The torus of a Chevalley group is its own centralizer** in the group of points over an
-infinite field. -/
+/-- **The torus of a Chevalley group is its own centralizer** in the group of points over a
+domain with infinitely many units, for instance an infinite field. -/
 @[simp]
 theorem centralizer_range_torusPoints :
     Subgroup.centralizer (Set.range (D.torusPoints K)) = (D.torusPoints K).range := by
   ext g
   rw [mem_centralizer_range_torusPoints_iff, mem_range_torusPoints_iff]
 
-/-- Over an infinite field, no nonidentity positive point normalizes the actual torus. -/
+/-- Over a domain with infinitely many units, for instance an infinite field, no nonidentity
+positive point normalizes the actual torus. -/
 @[simp]
 theorem positivePoints_inf_normalizer_range_torusPoints :
     D.positivePoints K ⊓ Subgroup.normalizer (Set.range (D.torusPoints K)) = ⊥ := by
@@ -198,8 +191,8 @@ theorem positivePoints_inf_normalizer_range_torusPoints :
   exact le_inf inf_le_left
     (D.positivePoints_inf_normalizer_range_torusPoints_le_centralizer K)
 
-/-- Over an infinite field, the actual torus is self-normalizing inside the Borel-type
-subgroup. -/
+/-- Over a domain with infinitely many units, for instance an infinite field, the actual torus is
+self-normalizing inside the Borel-type subgroup. -/
 @[simp]
 theorem borelSubgroup_inf_normalizer_range_torusPoints :
     D.borelSubgroup K ⊓ Subgroup.normalizer (Set.range (D.torusPoints K)) =

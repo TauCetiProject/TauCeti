@@ -59,10 +59,10 @@ private theorem hasConjugationWeight_splitMaximalTorus (γ : Fin t.numRoots) :
   have hπ : D.splitMaximalTorus.coordinateMap.hom =
       (MonoidAlgebra.mapDomainBialgHom ℤ e.toMonoidHom).comp D.torusCoordinateMap.hom := by
     rw [splitMaximalTorus_coordinateMap, CommHopfAlgCat.hom_comp]
-    refine congrArg (BialgHom.comp · _) (BialgHom.ext fun x ↦ ?_)
-    rw [SplitTorus.uliftCoordinateRingIso_hom_apply]
-    -- Both sides reindex the group algebra along `e`.
-    rfl
+    refine congrArg (BialgHom.comp · _)
+      (MonoidAlgebra.bialgHom_ext (fun m ↦ ?_) (Subsingleton.elim _ _))
+    rw [SplitTorus.uliftCoordinateRingIso_hom_apply, MonoidAlgebra.domCongr_single,
+      MonoidAlgebra.mapDomainBialgHom_single, MulEquiv.coe_toMonoidHom]
   have hα : e (SplitTorus.weightCharacter (D.coordinateRoot γ)) =
       .ofAdd (D.coordinateRootDatum.root γ) := by
     rw [SplitTorus.toMultiplicative_domCongr_weightCharacter]

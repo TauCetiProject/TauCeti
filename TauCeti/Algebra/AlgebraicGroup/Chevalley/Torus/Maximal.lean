@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Datum
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.Centralizer
 
 /-!
@@ -26,6 +27,8 @@ with respect to the root datum of `D`, are the coroots of `D`.
 
 ## Main results
 
+* `TauCeti.DynkinType.ChevalleyDatum.mulEquiv_mapDomain_splitMaximalTorus_coordinateMap`: on points,
+  it is the torus of `D`.
 * `TauCeti.DynkinType.ChevalleyDatum.mulEquiv_corootPoints_splitMaximalTorus`: its coroots.
 
 ## References
@@ -45,7 +48,7 @@ universe v
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
 
 /-- On points, the torus with lifted coordinates is the torus of `D` at the lifted indices. -/
-theorem mulEquiv_mapDomain_torusCoordinateMap_comp_uliftCoordinateRingIso (A : Type v)
+private theorem mulEquiv_mapDomain_torusCoordinateMap_comp_uliftCoordinateRingIso (A : Type v)
     [CommRing A] [Algebra ℤ A]
     (q : WithConv (MonoidAlgebra ℤ (Multiplicative (ULift.{0} (Fin t.rank) →₀ ℤ)) →ₐ[ℤ] A)) :
     (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A) (BialgHom.mapDomain (A := A)
@@ -61,10 +64,7 @@ theorem mulEquiv_mapDomain_torusCoordinateMap_comp_uliftCoordinateRingIso (A : T
 the coordinates given by the chosen basis of the weight lattice of `D`. -/
 noncomputable def splitMaximalTorus : SplitMaximalTorus ℤ D.coordinateHopfAlgebra t.rank :=
   .ofCentralizer (D.torusCoordinateMap ≫ (SplitTorus.uliftCoordinateRingIso ℤ t.rank).hom)
-    (by
-      rw [CommHopfAlgCat.hom_comp]
-      exact (ConcreteCategory.bijective_of_isIso
-        (SplitTorus.uliftCoordinateRingIso ℤ t.rank).hom).2.comp D.torusCoordinateMap_surjective)
+    (CommHopfAlgCat.comp_iso_hom_surjective D.torusCoordinateMap_surjective _)
     (by
       intro k _ _ _ p hp
       have : Infinite k := IsAlgClosed.instInfinite
@@ -90,6 +90,17 @@ theorem splitMaximalTorus_coordinateMap :
       D.torusCoordinateMap ≫ (SplitTorus.uliftCoordinateRingIso ℤ t.rank).hom := by
   rw [splitMaximalTorus, SplitMaximalTorus.ofCentralizer_coordinateMap]
 
+/-- On points, the split maximal torus of `D` is the torus of `D` at the lifted indices. -/
+-- Apply before `BialgHom.mapDomain_apply` expands point precomposition.
+@[simp↓]
+theorem mulEquiv_mapDomain_splitMaximalTorus_coordinateMap (A : Type v) [CommRing A] [Algebra ℤ A]
+    (q : WithConv (MonoidAlgebra ℤ (Multiplicative (ULift.{0} (Fin t.rank) →₀ ℤ)) →ₐ[ℤ] A)) :
+    (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
+      (D.splitMaximalTorus.coordinateMap.hom.mapDomain q) =
+    D.torusPoints A fun i ↦ SplitTorus.pointsMulEquiv q (ULift.up i) := by
+  rw [splitMaximalTorus_coordinateMap,
+    mulEquiv_mapDomain_torusCoordinateMap_comp_uliftCoordinateRingIso]
+
 /-- The coroots of the split maximal torus of `D` are the coroots of `D`. -/
 @[simp]
 theorem mulEquiv_corootPoints_splitMaximalTorus (γ : Fin t.numRoots) (A : Type v) [CommRing A]
@@ -97,8 +108,8 @@ theorem mulEquiv_corootPoints_splitMaximalTorus (γ : Fin t.numRoots) (A : Type 
     (D.pointsPresentation A).mulEquiv (A := CommAlgCat.of ℤ A)
       (D.splitMaximalTorus.corootPoints D.coordinateRootDatum γ c) = D.corootPoints γ A c := by
   rw [SplitMaximalTorus.corootPoints_def, SplitMaximalTorus.cocharacter_def,
-    BialgHom.pointsHom_cocharacter, splitMaximalTorus_coordinateMap,
-    mulEquiv_mapDomain_torusCoordinateMap_comp_uliftCoordinateRingIso, corootPoints_eq_torusPoints]
+    BialgHom.pointsHom_cocharacter, mulEquiv_mapDomain_splitMaximalTorus_coordinateMap,
+    corootPoints_eq_torusPoints]
   congr 1
   ext i
   rw [SplitTorus.pointsMulEquiv_apply_coe, ← DiagonalizableGroup.charOfPoint_apply_coe,

@@ -53,6 +53,9 @@ Nothing is asserted here about the group scheme of `D`.
 * `TauCeti.DynkinType.ChevalleyDatum.corootKer_rootDatum`: it is semisimple, in the sense that only
   the character `0` pairs to zero with all coroots.
 * `TauCeti.DynkinType.ChevalleyDatum.hasCartanType_rootDatum`: it is of type `t`.
+* `TauCeti.DynkinType.ChevalleyDatum.corootKer_coordinateRootDatum` and
+  `TauCeti.DynkinType.ChevalleyDatum.hasCartanType_coordinateRootDatum`: the root datum in
+  coordinates is also semisimple and of type `t`.
 * `TauCeti.DynkinType.ChevalleyDatum.coordinateRootDatum_root_apply` and
   `TauCeti.DynkinType.ChevalleyDatum.coordinateRootDatum_coroot_single`: the roots and coroots in
   coordinates.
@@ -200,6 +203,11 @@ theorem rootDatumEquivCoordinate_weightEquiv : D.rootDatumEquivCoordinate.weight
   RootPairing.equivMapDual_weightEquiv ..
 
 @[simp]
+theorem rootDatumEquivCoordinate_weightMap : D.rootDatumEquivCoordinate.weightMap =
+    (D.weightLatticeBasis.reindex Equiv.ulift.symm).repr.toLinearMap :=
+  RootPairing.equivMapDual_weightMap ..
+
+@[simp]
 theorem rootDatumEquivCoordinate_indexEquiv :
     D.rootDatumEquivCoordinate.indexEquiv = .refl _ :=
   RootPairing.equivMapDual_indexEquiv ..
@@ -216,6 +224,14 @@ theorem coordinateRootDatum_root_apply (γ : Fin t.numRoots) (i : ULift.{0} (Fin
 theorem coordinateRootDatum_toLinearMap :
     D.coordinateRootDatum.toLinearMap = Module.Dual.eval ℤ _ :=
   RootPairing.mapDual_toLinearMap ..
+
+/-- On coweights, the chosen basis of `Λ(D)` acts by restriction along its coordinate map. -/
+@[simp]
+theorem rootDatumEquivCoordinate_coweightMap : D.rootDatumEquivCoordinate.coweightMap =
+    (D.weightLatticeBasis.reindex Equiv.ulift.symm).repr.toLinearMap.dualMap := by
+  ext φ x
+  simpa using (LinearMap.congr_fun (RootPairing.Hom.weight_coweight_transpose_apply _ _ φ
+    D.rootDatumEquivCoordinate.toHom) x).symm
 
 /-- The coordinates of a coroot are its values at the chosen basis of `Λ(D)`. -/
 @[simp]
@@ -241,6 +257,12 @@ theorem coordinateRootDatum_pairing (α β : Fin t.numRoots) :
 /-- The root datum in coordinates is reduced. -/
 instance isReduced_coordinateRootDatum : D.coordinateRootDatum.IsReduced :=
   D.rootDatumEquivCoordinate.symm.toHom.isReduced_source
+
+/-- The root datum in coordinates is semisimple: only the character `0` pairs to zero with all
+coroots. -/
+@[simp]
+theorem corootKer_coordinateRootDatum : D.coordinateRootDatum.corootKer = ⊥ := by
+  rw [← D.rootDatumEquivCoordinate.map_corootKer, corootKer_rootDatum, Submodule.map_bot]
 
 /-- The simple roots of `t`, as a base of the root datum in coordinates. -/
 noncomputable def coordinateRootDatumBase : D.coordinateRootDatum.Base :=
