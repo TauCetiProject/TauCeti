@@ -69,6 +69,17 @@ policy gradient.
 * `TauCeti.MDP.softmaxPolicy_npgStep`: **natural policy gradient is multiplicative weights**: for
   `γ < 1`, `μ ≥ 0` and a state `s` with `d^{π_θ}_μ s > 0`, the softmax policy of
   `npgStep γ μ η θ` at `s` is `mwStep γ η π_θ` at `s`.
+* `TauCeti.MDP.softmaxPolicy_npgIterate_eq_iterate_mwStep`: for `γ < 1`, `ρ ≥ 0` and a state `s`
+  charged by the visitation vector `d^σ_ρ` of some weight table `σ`, the softmax policy of
+  `npgIterate γ ρ η t` at `s` is the `t`-th multiplicative-weights iterate of the uniform policy
+  at `s`; `TauCeti.MDP.objective_softmaxPolicy_npgIterate`: the two have the same `V(ρ)`.
+* `TauCeti.MDP.objective_sub_objective_softmaxPolicy_npgIterate_le`: **the convergence rate of
+  natural policy gradient**: for `γ < 1`, `0 < η`, rewards in `[lo, hi]`, a policy `π'`, `ρ ≥ 0`
+  and `T ≠ 0`, the softmax policy `π_T` of `npgIterate γ ρ η T` satisfies
+  `V^{π'}(ρ) - V^{π_T}(ρ) ≤ (∑ s, ρ s) (log |A| / (η T) + (hi - lo) / ((1 - γ) ^ 2 T))`.
+* `TauCeti.MDP.objective_sub_objective_softmaxPolicy_npgIterate_le_of_sum_eq_one`: for rewards in
+  `[0, 1]` and `∑ s, ρ s = 1`, the rate reads
+  `V^{π'}(ρ) - V^{π_T}(ρ) ≤ log |A| / (η T) + 1 / ((1 - γ) ^ 2 T)`.
 
 ## Implementation notes
 

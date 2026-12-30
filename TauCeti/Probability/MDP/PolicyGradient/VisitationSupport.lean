@@ -30,8 +30,6 @@ for every set.
 
 ## Main results
 
-* `MDP.visitation_eq_smul_add_smul_vecMul`: the **visitation equation**
-  `d^π_μ = (1 - γ) μ + γ d^π_μ P^π`.
 * `MDP.support_visitation_subset`: for every weight table `π` and every discount, if `μ` vanishes
   off `R` and `γ P^π` has no entry from `R` to its complement, then `d^π_μ` vanishes off `R`.
 * `MDP.support_visitation_subset_support_visitation`: for `μ ≥ 0` and a policy `π` with positive
@@ -54,21 +52,20 @@ namespace TauCeti.MDP
 variable {S A : Type*} [Fintype A] [Fintype S] [DecidableEq S] {M : MDP S A} {γ : ℝ≥0}
   {π σ : S → A → ℝ}
 
-/-- The **visitation equation**: wherever `1 - γ P^π` is invertible, in particular at a policy for
-`γ < 1`, the visitation vector satisfies `d^π_μ = (1 - γ) μ + γ d^π_μ P^π`. -/
-theorem visitation_eq_smul_add_smul_vecMul (hu : IsUnit (1 - (γ : ℝ) • M.transMatrix π))
-    (μ : S → ℝ) :
-    M.visitation γ μ π =
-      (1 - (γ : ℝ)) • μ + (γ : ℝ) • (M.visitation γ μ π ᵥ* M.transMatrix π) := by
-  -- The resolvent satisfies `N = 1 + N (γ P)`.
-  have hN : Ring.inverse (1 - (γ : ℝ) • M.transMatrix π) =
-      1 + Ring.inverse (1 - (γ : ℝ) • M.transMatrix π) * ((γ : ℝ) • M.transMatrix π) := by
-    have h := Ring.inverse_mul_cancel _ hu
-    rw [mul_sub, mul_one] at h
-    exact sub_eq_iff_eq_add.1 h
-  rw [visitation_def]
-  conv_lhs => rw [hN]
-  rw [vecMul_add, vecMul_one, ← vecMul_vecMul, vecMul_smul, smul_add, smul_vecMul, smul_comm]
+omit [DecidableEq S] in
+/-- If the row vector `v ᵥ* B` vanishes off a set `R` of states and `B` has no entry from `R` to
+its complement, then the restriction of `v` to the complement of `R` is annihilated by the block
+of `B` on the complement. -/
+private theorem vecMul_toBlock_compl_eq_zero {α : Type*} [NonUnitalNonAssocSemiring α]
+    {R : Set S} [DecidablePred (· ∈ R)] {B : Matrix S S α} {v : S → α}
+    (hB : ∀ s ∈ R, ∀ s' ∉ R, B s s' = 0) (hv : ∀ s' ∉ R, (v ᵥ* B) s' = 0) :
+    (fun i : {s // s ∉ R} ↦ v i) ᵥ* B.toBlock (· ∉ R) (· ∉ R) = 0 := funext fun j ↦ by
+  have h := hv j j.property
+  simp only [vecMul, dotProduct] at h
+  -- The terms with an index in `R` vanish, leaving the sum over the complement.
+  rw [← Fintype.sum_subtype_add_sum_subtype (· ∈ R),
+    Fintype.sum_eq_zero _ fun i ↦ by simp [hB i i.property j j.property], zero_add] at h
+  simpa [vecMul, dotProduct, toBlock_apply] using h
 
 /-- If a weight vector `μ` vanishes off a set `R` of states, and the discounted transition matrix
 `γ P^π` of a weight table has no entry from `R` to its complement, then the visitation vector
@@ -95,13 +92,8 @@ theorem support_visitation_subset {μ : S → ℝ} {R : Set S} (hμ : Function.s
   -- The visitation vector solves `d B = (1 - γ) μ`; off `R` this reads `d_c B_cc = 0`.
   have heq : M.visitation γ μ π ᵥ* B = (1 - (γ : ℝ)) • μ := by
     rw [visitation_def, smul_vecMul, vecMul_vecMul, Ring.inverse_mul_cancel _ hu, vecMul_one]
-  have hzero := eq_zero_of_vecMul_eq_zero hdet
-    (v := fun i : {s // s ∉ R} ↦ M.visitation γ μ π i) <| funext fun j ↦ by
-      have h := congrFun heq j
-      rw [Pi.smul_apply, Function.notMem_support.1 fun h ↦ j.property (hμ h), smul_zero, vecMul,
-        dotProduct, ← Fintype.sum_subtype_add_sum_subtype (· ∈ R),
-        Fintype.sum_eq_zero _ fun i ↦ by rw [hB i i.property j j.property, mul_zero], zero_add] at h
-      simpa [vecMul, dotProduct, toBlock_apply] using h
+  have hzero := eq_zero_of_vecMul_eq_zero hdet <| vecMul_toBlock_compl_eq_zero hB fun s' hs' ↦ by
+    rw [heq, Pi.smul_apply, Function.notMem_support.1 fun h ↦ hs' (hμ h), smul_zero]
   intro s hs
   by_contra hsR
   exact hs (congrFun hzero ⟨s, hsR⟩)

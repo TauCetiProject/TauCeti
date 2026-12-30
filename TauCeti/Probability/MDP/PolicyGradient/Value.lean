@@ -47,6 +47,8 @@ This gives the identities used to study policy gradients.
 * `MDP.visitation_nonneg`, `MDP.sum_visitation`, `MDP.smul_le_visitation`: for `μ ≥ 0` the
   visitation vector is nonnegative, has total mass `∑ s, μ s` (for every `μ`), and dominates
   `(1 - γ) μ`.
+* `MDP.visitation_eq_smul_add_smul_vecMul`: the **visitation equation**
+  `d^π_μ = (1 - γ) μ + γ d^π_μ P^π`, wherever `1 - γ P^π` is invertible.
 * `MDP.objective_sub_objective`: the **performance difference identity**
   `V^{π'}(ρ) - V^π(ρ) = (1 - γ)⁻¹ ∑ s, d^{π'}_ρ s ∑ a, π' s a * A^π s a` for a policy `π'`, an
   arbitrary weight table `π` and an arbitrary weight vector `ρ`.
@@ -321,6 +323,23 @@ theorem smul_le_visitation (hγ : γ < 1) (hπ : IsChannel π) {μ : S → ℝ} 
   rw [hN, vecMul_add, vecMul_one, vecMul_smul]
   simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul]
   nlinarith [mul_nonneg (sub_nonneg.2 hγ'.le) (mul_nonneg hγ₀ hsum)]
+
+/-- The **visitation equation**: wherever `1 - γ P^π` is invertible, in particular at a policy for
+`γ < 1`, the visitation vector satisfies `d^π_μ = (1 - γ) μ + γ d^π_μ P^π`. -/
+theorem visitation_eq_smul_add_smul_vecMul (hu : IsUnit (1 - (γ : ℝ) • M.transMatrix π))
+    (μ : S → ℝ) :
+    M.visitation γ μ π =
+      (1 - (γ : ℝ)) • μ + (γ : ℝ) • (M.visitation γ μ π ᵥ* M.transMatrix π) := by
+  -- The resolvent satisfies `N = 1 + N (γ P)`.
+  have hN : Ring.inverse (1 - (γ : ℝ) • M.transMatrix π) =
+      1 + Ring.inverse (1 - (γ : ℝ) • M.transMatrix π) * ((γ : ℝ) • M.transMatrix π) := by
+    have h := Ring.inverse_mul_cancel _ hu
+    rw [mul_sub, mul_one] at h
+    exact sub_eq_iff_eq_add.1 h
+  rw [visitation_def]
+  conv_lhs => rw [hN]
+  simp only [vecMul_add, vecMul_one, ← vecMul_vecMul, vecMul_smul, smul_vecMul, smul_add]
+  module
 
 /-- At a policy `π'` and for `γ < 1`, the difference of the values of `π'` and of an arbitrary
 weight table `π` is the resolvent of `π'` applied to the `π'`-mean of the advantage of `π`. -/
