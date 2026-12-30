@@ -178,8 +178,9 @@ theorem support_coordinateRealizationHomeomorph_subset
   exact support_subset_support_linearExtension (fun v => e (vertex _ v)) (hxy hv)
     (Finsupp.support_smul hvi)
 
-/-- **Closed simplices of a refinement over a family of faces.** Let `S` contain every face of `K`
-whose closed simplex contains a point with a property `P`, and let `x` be a point of a closed
+/-- **Closed simplices of a refinement over a subcomplex.** Let `S` be a simplicial complex on the
+vertices of `K` (a family of finite sets closed under nonempty subsets) which contains every face
+of `K` whose closed simplex contains a point with a property `P`, and let `x` be a point of a closed
 simplex `ρ` of a finite geometric refinement `J` of `K`, with refinement homeomorphism `e`, such
 that `e x` has property `P`. Then the support of `e y` lies in `S` for every point `y` of the
 closed simplex `ρ`. -/
