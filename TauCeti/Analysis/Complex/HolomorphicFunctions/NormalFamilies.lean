@@ -49,6 +49,8 @@ Local boundedness and its general compact-open API are defined in
 
 * `TauCeti.norm_deriv_le_of_forall_mem_closedBall_norm_le`: Cauchy's estimate at the centre of a
   closed ball from a sup bound on it.
+* `TauCeti.norm_deriv_le_of_forall_mem_ball_norm_le`: Cauchy's estimate at the points of a smaller
+  concentric ball.
 * `TauCeti.norm_inv_smul_sub_inv_smul_le`: such a sup bound makes `z ↦ (w - z)⁻¹ • f z` Lipschitz
   near `y`, uniformly in poles `w` at a fixed positive distance.
 * `TauCeti.IsLocallyBoundedOn.equicontinuousOn`: a locally bounded family of holomorphic
@@ -91,6 +93,16 @@ theorem norm_deriv_le_of_forall_mem_closedBall_norm_le (hf : DifferentiableOn �
   have hd := hf.diffContOnCl_ball hsub
   exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hr hd fun w hw =>
     hM w (sphere_subset_closedBall hw)
+
+/-- **Cauchy's estimate on a smaller concentric ball.** If `f` is holomorphic on `ball c r` and
+`‖f‖ ≤ M` there, then `‖deriv f z‖ ≤ M / (r - s)` for every `z ∈ ball c s`, `s < r`. -/
+theorem norm_deriv_le_of_forall_mem_ball_norm_le {c : ℂ} {r s M : ℝ}
+    (hf : DifferentiableOn ℂ f (ball c r)) (hsr : s < r) (hM : ∀ w ∈ ball c r, ‖f w‖ ≤ M)
+    {z : ℂ} (hz : z ∈ ball c s) : ‖deriv f z‖ ≤ M / (r - s) := by
+  have hsub : closedBall z (r - s) ⊆ ball c r :=
+    closedBall_subset_ball' (by linarith [mem_ball.1 hz])
+  exact norm_deriv_le_of_forall_mem_closedBall_norm_le hf (sub_pos.2 hsr) hsub
+    fun w hw ↦ hM w (hsub hw)
 
 /-- **A Lipschitz bound for the Cauchy kernel against a holomorphic function.** If `f` is
 holomorphic on a set `U ⊇ closedBall y (2 * r)` and `‖f‖ ≤ M` there, and `w` is at distance at

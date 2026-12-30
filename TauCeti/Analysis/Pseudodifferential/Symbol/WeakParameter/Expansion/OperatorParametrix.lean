@@ -80,8 +80,9 @@ The remainder of the composition expansion `X # (ψ₁ Bₙ(r))` after `K` terms
 `X = p + a₀ + ⋯ + e`, enters multiplied by `r`. It is linear in its right factor, and
 `r ψ₁ Bₙ(r)` is a weakly parameter-dependent symbol of frequency order `-d`, since `Bₙ` decays.
 So `r R_K(X, ψ₁ Bₙ(r)) = R_K(X, r ψ₁ Bₙ(r))` is a symbol of order `-K` whose seminorms are bounded
-uniformly in `r ∈ R`
-(`TauCeti.WeakParameterSymbol.bddAbove_seminorm_sharpRemainder_toSymbol_right`).
+uniformly in `r ∈ R`: it is the value at `r` of the weakly parameter-dependent remainder
+`TauCeti.WeakParameterSymbol.sharpRemainder` (`TauCeti.WeakParameterSymbol.toSymbol_sharpRemainder`,
+`TauCeti.WeakParameterSymbol.bddAbove_seminorm_toSymbol`).
 The remainder is `τ(r) = ρ(r) - R_K(X, r ψ₁ Bₙ(r))`. The Balakrishnan integral of the full right
 parametrix of the expansion is a classical symbol of order `-d σ`
 (`exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_expansionRight`, in the

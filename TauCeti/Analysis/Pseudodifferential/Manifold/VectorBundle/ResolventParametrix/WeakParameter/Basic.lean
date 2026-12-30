@@ -471,8 +471,8 @@ theorem exists_isParameterElliptic_chartCutoffSection_sub_smul_eq_add
     (fun x ↦ ψ₁ x • ContinuousLinearMap.id ℂ V) (ψ₁.contDiff.smul contDiff_const))).comp
       (WeakParameterSymbol.rightNormalizedResolventParametrix p hp' N)).toSymbol r.property
   have hBc : B.HasCompactSpatialSupport :=
-    WeakParameterSymbol.hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
-      ψ₁.contDiff ψ₁.hasCompactSupport _ r.property
+    (WeakParameterSymbol.hasCompactSpatialSupport_ofSymbol_ofSpatial_comp
+      ψ₁.contDiff ψ₁.hasCompactSupport _).toSymbol r.property
   set w := (hBc.hasCompactSupport_quantizeSchwartzValue uφ).toSchwartzMap
     (Symbol.contDiff_quantizeSchwartzValue B uφ)
   have hw : ⇑w = quantizeSchwartzValue B.coefficient uφ :=
@@ -1076,8 +1076,8 @@ def sectionPatchedRightNormalizedResolventParametrix {ι : Type*} [Fintype ι]
     (fun i ↦ ((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
       (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ V) ((ψ₁ i).contDiff.smul contDiff_const))).comp
         (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)).toSymbol (hr i))
-    fun i ↦ WeakParameterSymbol.hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
-      (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _ (hr i)
+    fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_ofSymbol_ofSpatial_comp
+      (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _).toSymbol (hr i)
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [∀ x, IsScalarTower ℝ ℂ (E x)] in
 /-- The patched parametrix `G(r) u` is the sum over the charts of the sections

@@ -514,10 +514,8 @@ theorem sectionChartSobolevInclusion_comp_sectionChartSobolevExpansionParametrix
               ((ψ₁ i).contDiff.smul contDiff_const))).comp
                 (WeakParameterSymbol.expansionRightNormalizedResolventParametrix (p i) (hp i) (b i)
                   N)).eval z⁻¹))
-        (fun i ↦ (WeakParameterSymbol.hasCompactSpatialSupport_eval _
-          (ψ₁ i).hasCompactSupport.isCompact (fun _ hx ξ r ↦
-            WeakParameterSymbol.coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
-              (ψ₁ i).contDiff _ hx ξ r) _).inclusion (by linarith)) 0 := by
+        (fun i ↦ ((WeakParameterSymbol.hasCompactSpatialSupport_ofSymbol_ofSpatial_comp
+          (ψ₁ i).contDiff (ψ₁ i).hasCompactSupport _).eval _).inclusion (by linarith)) 0 := by
   refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
   -- On a smooth section both sides are sums over the charts of the same chart cut-off sections.
   obtain ⟨w, hw, hG⟩ := exists_sectionPatchedExpansionRightNormalizedResolventParametrix_eq_sum he

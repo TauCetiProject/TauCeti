@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Balakrishnan
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Composition
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
@@ -74,8 +75,12 @@ uniformly in `r`, since `ψ₁ Bₙ` is weakly parameter-dependent
 the sum of its first `N` composition terms plus `-r R_N(p, ψ₁ Bₙ(r))`.
 Near the support of `ψ` the cutoff `ψ₁` is `1`, so it disappears from the composition terms, which
 add up to `1 + r σ(r)`. Hence `τ(r) = σ(r) - R_N(p, ψ₁ Bₙ(r))`. It is a family of ordinary symbols
-of order `d - N` with uniformly bounded seminorms; the remainder of the composition expansion is not
-known to be holomorphic in `r`, so `τ` is not stated to be weakly parameter-dependent.
+of order `d - N` with uniformly bounded seminorms. Its weakly parametric form is not stated here,
+although its ingredients are available: `ψ₁ Bₙ` vanishes outside one compact set of positions for
+all parameters (`TauCeti.WeakParameterSymbol.hasCompactSpatialSupport_ofSymbol_ofSpatial_comp`), so
+`R_N(p, ψ₁ Bₙ(r))` is the value at `r` of the weakly parameter-dependent remainder
+`TauCeti.WeakParameterSymbol.sharpRemainder` of frequency order `d - N`
+(`TauCeti.WeakParameterSymbol.toSymbol_sharpRemainder`).
 
 ## The left parametrix
 
@@ -101,7 +106,7 @@ the truncated parametrix is `O(‖r‖) = O(‖λ‖⁻¹)` as an operator `H^s 
 Two expansions enter. The composition `Op(Bₙ(r)) Op(p) = Op(Bₙ(r) # p)` is expanded to `N` terms
 with the remainder `R_N(Bₙ(r), p)` of order `d - N`. Its seminorms are bounded by products of
 seminorms of `Bₙ(r)` and of `p` (`TauCeti.Symbol.exists_seminorm_sharpRemainder_le`), hence
-uniformly in `r` (`TauCeti.WeakParameterSymbol.bddAbove_seminorm_sharpRemainder_toSymbol`). The
+uniformly in `r` (`TauCeti.Symbol.bddAbove_seminorm_sharpRemainder`). The
 first `N` terms of the expansion of `Bₙ(r)` with the symbol `1 - r p` add up to `1 + r σ(r)` for a
 weakly parameter-dependent `σ` of frequency order `d - N`, and only the term without derivatives
 sees the constant `1`. The remainder symbol is `T(r) = σ(r) - R_N(Bₙ(r), p)`.
@@ -129,9 +134,6 @@ sees the constant `1`. The remainder symbol is `T(r) = σ(r) - R_N(Bₙ(r), p)`.
   formal left parametrix.
 * `TauCeti.Symbol.exists_coefficient_eq_one_sub_smul`: the symbol `1 - r p`, whose quantization
   is `u ↦ u - r Op(p) u`.
-* `hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp`, in the namespace
-  `TauCeti.WeakParameterSymbol`: a weakly parameter-dependent symbol cut off on the output by a
-  compactly supported `ψ` has compact spatial support at every parameter.
 * `HasParameterDecay.exists_quantizeSchwartzValue_eq_smul`, in the namespace
   `TauCeti.WeakParameterSymbol`: a decaying symbol `a` has a decay witness `b` of frequency order
   lowered by `d` with `Op(b(r)) = r Op(a(r))`.
@@ -174,16 +176,6 @@ theorem coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
       (hψ.smul contDiff_const))).comp B).toSymbol hr).coefficient (x, ξ) = 0 :=
   (coefficient_toSymbol _ hr _).trans
     (coefficient_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ B hx ξ r)
-
-/-- A weakly parameter-dependent symbol `ψ(x) B(r, x, ξ)` cut off by a compactly supported `ψ` has
-compact spatial support at every parameter. -/
-theorem hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
-    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
-    (B : WeakParameterSymbol n R V W d m) {r : ℂ} (hr : r ∈ R) :
-    (((ofSymbol (Symbol.ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
-      (hψ.smul contDiff_const))).comp B).toSymbol hr).HasCompactSpatialSupport :=
-  Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport ψ, hψc, fun _ hx ξ ↦
-    coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ B hr hx ξ⟩
 
 end OutputSupport
 
@@ -262,18 +254,11 @@ private def cutoffParametrix (B : WeakParameterSymbol n R V V d 0) :
     (hψ₁.smul contDiff_const))).comp B
 
 omit [CompleteSpace V] in
-/-- A symbol cut off by `ψ₁` vanishes at the positions outside the support of `ψ₁`. -/
-private theorem coefficient_cutoffParametrix_eq_zero (B : WeakParameterSymbol n R V V d 0)
-    {r : ℂ} (hr : r ∈ R) {x : CoordinateSpace n} (hx : x ∉ tsupport ψ₁) (ξ : CoordinateSpace n) :
-    ((cutoffParametrix hψ₁ B).toSymbol hr).coefficient (x, ξ) = 0 :=
-  coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ₁ B hr hx ξ
-
-omit [CompleteSpace V] in
 /-- A symbol cut off by a compactly supported `ψ₁` has compact spatial support. -/
 private theorem hasCompactSpatialSupport_cutoffParametrix (B : WeakParameterSymbol n R V V d 0)
     (hψ₁c : HasCompactSupport ψ₁) {r : ℂ} (hr : r ∈ R) :
     ((cutoffParametrix hψ₁ B).toSymbol hr).HasCompactSpatialSupport :=
-  hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp hψ₁ hψ₁c B hr
+  (hasCompactSpatialSupport_ofSymbol_ofSpatial_comp hψ₁ hψ₁c B).toSymbol hr
 
 /-- The remainders `R_K(p, ψ₁ B(r))` of the composition expansion have seminorms bounded uniformly
 in `r ∈ R`, since those of `ψ₁ B(r)` are. -/
@@ -283,10 +268,12 @@ private theorem exists_seminorm_sharpRemainder_cutoffParametrix_le
     ∃ C, ∀ r : R, Symbol.seminorm L α β (p.sharpRemainder
       ((cutoffParametrix hψ₁ B).toSymbol r.property)
       (hasCompactSpatialSupport_cutoffParametrix hψ₁ B hψ₁c r.property) K) ≤ C :=
-  (bddAbove_def.1 (bddAbove_seminorm_sharpRemainder_toSymbol_right p (cutoffParametrix hψ₁ B)
-    (L := ⟨tsupport ψ₁, hψ₁c⟩) (fun x hx ξ r hr ↦ by
-      simpa using coefficient_cutoffParametrix_eq_zero hψ₁ B hr hx ξ) _ K L α β)).imp
-    fun _ hC r ↦ hC _ ⟨r, rfl⟩
+  (bddAbove_def.1 (((ofSymbol p).sharpRemainder _
+    (hasCompactSpatialSupport_ofSymbol_ofSpatial_comp hψ₁ hψ₁c B) K).bddAbove_seminorm_toSymbol
+      L α β)).imp fun _ hC r ↦ by
+    have h := hC _ ⟨r, rfl⟩
+    beta_reduce at h
+    rwa [toSymbol_sharpRemainder, toSymbol_ofSymbol] at h
 
 omit [CompleteSpace V] in
 /-- Near the support of `ψ` the cutoff `ψ₁` is `1`, so after multiplication by `ψ` it disappears
@@ -487,9 +474,9 @@ theorem exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq_unscaled
   -- The cut-off parametrix `ψ₁ B` and its decay witness `Qd = r ψ₁ B` of order `-d`.
   obtain ⟨Qd, hQd, hQd0⟩ := exists_decay_cutoffParametrix hψ₁ hB
   have hQ (r : R) := hasCompactSpatialSupport_cutoffParametrix hψ₁ B hψ₁c r.property
-  have hQdc (r : R) : (Qd.toSymbol r.property).HasCompactSpatialSupport :=
-    Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport ψ₁, hψ₁c, fun x hx ξ ↦ by
-      rw [coefficient_toSymbol]; exact hQd0 x hx ξ r r.property⟩
+  have hQdc' : Qd.HasCompactSpatialSupport :=
+    hasCompactSpatialSupport_iff_forall_mem.2 ⟨_, hψ₁c, hQd0⟩
+  have hQdc (r : R) := hQdc'.toSymbol r.property
   -- The decay witness `ρ = r σ` of order `M - d`.
   obtain ⟨ρ, hρ⟩ := hasParameterDecay_iff.1 hσd
   have hord : d + (0 + 0 - d) - (K : ℝ) ≤ M - d := by linarith
@@ -498,10 +485,10 @@ theorem exists_smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq_unscaled
     fun L α β ↦ ?_, ?_⟩
   · -- `ρ(r)` and `R_K(p, Qd(r))` have seminorms bounded uniformly in `r`.
     obtain ⟨C₁, hC₁⟩ := bddAbove_def.1 (ρ.bddAbove_seminorm_toSymbol L α β)
-    obtain ⟨C₂, hC₂⟩ := bddAbove_def.1 (bddAbove_seminorm_sharpRemainder_toSymbol_right p Qd
-      (L := ⟨tsupport ψ₁, hψ₁c⟩) hQd0 hQdc K L α β)
+    obtain ⟨C₂, hC₂⟩ := bddAbove_def.1
+      (((ofSymbol p).sharpRemainder Qd hQdc' K).bddAbove_seminorm_toSymbol L α β)
     exact ⟨C₁ + C₂, fun r ↦ (map_sub_le_add _ _ _).trans (add_le_add (hC₁ _ ⟨r, rfl⟩)
-      ((Symbol.seminorm_inclusion_le _ L α β _).trans (hC₂ _ ⟨r, rfl⟩)))⟩
+      ((Symbol.seminorm_inclusion_le _ L α β _).trans (by simpa using hC₂ _ ⟨r, rfl⟩)))⟩
   · intro r μ a ha u w hw x
     -- The symbol identity `ψ (a # (ψ₁ B(r))) = ψ (1 + τ(r))` at `x`.
     have hsharp (ξ : CoordinateSpace n) := smul_coefficient_sharp_toSymbol_eq_add_sub hQd
@@ -770,7 +757,8 @@ theorem exists_quantizeSchwartzValue_leftNormalizedResolventParametrix_eq_add
   refine ⟨fun r ↦ σ'.toSymbol r.property -
     Symbol.inclusion hrem ((B.toSymbol r.property).sharpRemainder p hpc N),
     fun K α β ↦ Symbol.bddAbove_seminorm_sub_inclusion hrem (σ'.bddAbove_seminorm_toSymbol K α β)
-      (B.bddAbove_seminorm_sharpRemainder_toSymbol hpc N K α β), fun ⟨r, hr⟩ u x ↦ ?_⟩
+      (Symbol.bddAbove_seminorm_sharpRemainder B.bddAbove_seminorm_toSymbol hpc N K α β),
+    fun ⟨r, hr⟩ u x ↦ ?_⟩
   obtain ⟨a, ha, -⟩ := p.exists_coefficient_eq_one_sub_smul r
   rw [quantizeSchwartzValue_sub_smul_eq_add B hpc N hr (r • σ'.toSymbol hr) fun q ↦ by
       rw [← sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul B hr ha hN q, hσ hr ha q]
@@ -806,7 +794,8 @@ theorem exists_quantizeSchwartzValue_eq_add_of_isAsymptoticSum_leftNormalizedRes
     σ.toSymbol r.property -
       Symbol.inclusion hrem ((b.toSymbol r.property).sharpRemainder p hpc K),
     fun L α β ↦ Symbol.bddAbove_seminorm_sub_inclusion hrem (σ.bddAbove_seminorm_toSymbol L α β)
-      (b.bddAbove_seminorm_sharpRemainder_toSymbol hpc K L α β), fun ⟨r, hr⟩ u x ↦ ?_⟩
+      (Symbol.bddAbove_seminorm_sharpRemainder b.bddAbove_seminorm_toSymbol hpc K L α β),
+    fun ⟨r, hr⟩ u x ↦ ?_⟩
   obtain ⟨a, ha, -⟩ := p.exists_coefficient_eq_one_sub_smul r
   -- `ρ(r) + r σ(r)`, at a common order.
   set E := Symbol.inclusion (le_max_left (-(K : ℝ)) (d - K)) (ρ.toSymbol hr) +
