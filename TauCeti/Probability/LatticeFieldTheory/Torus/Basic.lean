@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.LatticeGreen
-public import TauCeti.Analysis.Fourier.ZMod.Pi
+public import TauCeti.Analysis.Fourier.ZMod.Laplacian
 public import TauCeti.LinearAlgebra.Monomial
 public import TauCeti.Probability.LatticeFieldTheory.Correlation
 
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
-import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 /-!
 # Lattice fields on the discrete torus
@@ -27,9 +25,10 @@ invariant under the spin flip `φ ↦ -φ`, by the instance `isNegInvariant_gibb
 coupling.
 
 A point `k` of the torus also stands for the dual point `p = (π / L) k`. The symbol of the lattice
-Laplacian there is `E(p) = 2 ∑ⱼ (1 - cos pⱼ)`. The discrete Fourier transform `ZMod.piDFT`
-diagonalizes the Hamiltonian:
-`∑ₓ ∑ⱼ (φ_x - φ_{x + e_j})² = |T_L|⁻¹ ∑ₖ E(p) |φ̂(k)|²`.
+Laplacian there is `E(p) = 2 ∑ⱼ (1 - cos pⱼ)`, which is `TauCeti.torusSymbol k` for the modulus
+`2 L` (`TauCeti.torusSymbol_two_mul_modulus`). The discrete Fourier transform `ZMod.piDFT`
+diagonalizes the Hamiltonian, because it diagonalizes the squared differences
+(`TauCeti.sum_sum_sq_sub_eq_sum_torusSymbol_mul`).
 
 ## Main declarations
 
@@ -44,11 +43,8 @@ diagonalizes the Hamiltonian:
   translations and under signed permutations of the coordinates.
 * `TauCeti.LatticeFieldTheory.integral_mul_torusGibbs`: the two-point function depends only on the
   difference of the two sites.
-* `TauCeti.LatticeFieldTheory.torusSymbol L k`: the symbol of the lattice Laplacian at the dual
-  point `(π / L) k`. It vanishes only at `k = 0` (`torusSymbol_eq_zero_iff`).
-* `TauCeti.LatticeFieldTheory.sum_sum_sq_sub_eq_sum_torusSymbol_mul` and
-  `TauCeti.LatticeFieldTheory.hamiltonian_torusCoupling_eq_sum_piDFT`: the discrete Fourier
-  transform diagonalizes the squared differences and the Hamiltonian.
+* `TauCeti.LatticeFieldTheory.hamiltonian_torusCoupling_eq_sum_piDFT`: the discrete Fourier
+  transform diagonalizes the Hamiltonian.
 
 ## References
 
@@ -158,6 +154,7 @@ private theorem card_filter_add_single_eq (x : Fin d → ZMod (2 * L)) (j : Fin 
     card_singleton]
 
 /-- For `L ≥ 2`, the periodic coupling of strength `J` is `J` on each pair of neighbours. -/
+@[simp high]
 theorem torusCoupling_add_single_of_two_le (hL : 2 ≤ L) (J : ℝ) (x : Fin d → ZMod (2 * L))
     (j : Fin d) : torusCoupling d L J s(x, x + Pi.single j 1) = J := by
   have : Fact (1 < 2 * L) := ⟨by omega⟩
@@ -319,112 +316,25 @@ theorem memLp_eval_torusGibbs {J : ℝ} {ρ : Measure ℝ} {p : ENNReal}
 
 end NeZero
 
-/-! ### The symbol of the lattice Laplacian on the dual torus -/
-
-/-- The **symbol of the lattice Laplacian on the dual torus**: the value
-`E(p) = 2 ∑ⱼ (1 - cos pⱼ)` at the dual point `p = (π / L) k`. -/
-def torusSymbol (L : ℕ) (k : Fin d → ZMod (2 * L)) : ℝ :=
-  latticeLaplacianSymbol fun j ↦ Real.pi * (k j).val / L
-
-theorem torusSymbol_eq_latticeLaplacianSymbol (k : Fin d → ZMod (2 * L)) :
-    torusSymbol L k = latticeLaplacianSymbol fun j ↦ Real.pi * (k j).val / L := by
-  rw [torusSymbol]
-
-theorem torusSymbol_def (k : Fin d → ZMod (2 * L)) :
-    torusSymbol L k = 2 * ∑ j, (1 - Real.cos (Real.pi * (k j).val / L)) := by
-  rw [torusSymbol, latticeLaplacianSymbol_def]
-
-theorem torusSymbol_nonneg (k : Fin d → ZMod (2 * L)) : 0 ≤ torusSymbol L k := by
-  rw [torusSymbol]
-  exact latticeLaplacianSymbol_nonneg _
-
-@[simp]
-theorem torusSymbol_zero : torusSymbol L (0 : Fin d → ZMod (2 * L)) = 0 := by
-  simp only [torusSymbol_def, Pi.zero_apply, ZMod.val_zero, Nat.cast_zero, mul_zero, zero_div,
-    Real.cos_zero, sub_self, sum_const_zero]
-
-variable [NeZero L]
-
-/-- The symbol as a sum of squared chords of the unit circle, `E(p) = ∑ⱼ |e^{i pⱼ} - 1|²`. -/
-theorem torusSymbol_eq_sum_norm_sq (k : Fin d → ZMod (2 * L)) :
-    torusSymbol L k = ∑ j, ‖ZMod.stdAddChar (k j) - 1‖ ^ 2 := by
-  rw [torusSymbol_def, mul_sum]
-  refine sum_congr rfl fun j _ ↦ ?_
-  have h (v : ℝ) : 2 * Real.pi * v / ((2 * L : ℕ) : ℝ) = Real.pi * v / L := by
-    rw [Nat.cast_mul, Nat.cast_ofNat, mul_assoc, mul_div_mul_left _ _ two_ne_zero]
-  rw [ZMod.norm_stdAddChar_sub_one_sq, h]
-
-omit [NeZero L] in
-@[simp]
-theorem torusSymbol_neg (k : Fin d → ZMod (2 * L)) : torusSymbol L (-k) = torusSymbol L k := by
-  rcases eq_or_ne L 0 with rfl | hL
-  · simp only [torusSymbol_def, Nat.cast_zero, div_zero]
-  have : NeZero L := ⟨hL⟩
-  have h (z : ℂ) : ‖starRingEnd ℂ z - 1‖ = ‖z - 1‖ := by
-    rw [← Complex.norm_conj (z - 1), map_sub, map_one]
-  simp only [torusSymbol_eq_sum_norm_sq, Pi.neg_apply, AddChar.map_neg_eq_conj, h]
-
-/-- On the dual torus the symbol of the lattice Laplacian vanishes only at `0`. -/
-@[simp]
-theorem torusSymbol_eq_zero_iff {k : Fin d → ZMod (2 * L)} : torusSymbol L k = 0 ↔ k = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, torusSymbol_zero]⟩
-  rw [torusSymbol_eq_sum_norm_sq, sum_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _] at h
-  funext j
-  have hj : ZMod.stdAddChar (k j) = 1 :=
-    sub_eq_zero.mp (norm_eq_zero.mp (pow_eq_zero_iff two_ne_zero |>.mp (h j (mem_univ j))))
-  rw [← AddChar.map_zero_eq_one (ZMod.stdAddChar (N := 2 * L)),
-    ZMod.injective_stdAddChar.eq_iff] at hj
-  exact hj
-
-theorem torusSymbol_pos {k : Fin d → ZMod (2 * L)} (hk : k ≠ 0) : 0 < torusSymbol L k :=
-  (torusSymbol_nonneg k).lt_of_ne' (torusSymbol_eq_zero_iff.not.mpr hk)
-
 /-! ### Diagonalization by the discrete Fourier transform -/
 
-private theorem card_torus_eq :
-    (Fintype.card (Fin d → ZMod (2 * L)) : ℝ) = ((2 * L : ℕ) : ℝ) ^ Fintype.card (Fin d) := by
-  rw [Fintype.card_fun, ZMod.card, Nat.cast_pow]
-
-/-- **The discrete Fourier transform diagonalizes the squared differences.** For a configuration `φ`
-on the torus, `∑ₓ ∑ⱼ (φ_x - φ_{x + e_j})² = |T_L|⁻¹ ∑ₖ E(k) |φ̂(k)|²`. -/
-theorem sum_sum_sq_sub_eq_sum_torusSymbol_mul (φ : (Fin d → ZMod (2 * L)) → ℝ) :
-    ∑ x, ∑ j, (φ x - φ (x + Pi.single j 1)) ^ 2 =
-      (Fintype.card (Fin d → ZMod (2 * L)) : ℝ)⁻¹ *
-        ∑ k, torusSymbol L k * ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 := by
-  have hcard : (Fintype.card (Fin d → ZMod (2 * L)) : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  have hj (j : Fin d) : ((2 * L : ℕ) : ℝ) ^ Fintype.card (Fin d) *
-      ∑ x, (φ x - φ (x + Pi.single j 1)) ^ 2 =
-        ∑ k, ‖ZMod.stdAddChar (k j) - 1‖ ^ 2 * ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 := by
-    have h := ZMod.sum_norm_sub_comp_add_right_sq (fun x ↦ (φ x : ℂ)) (Pi.single j 1)
-    simpa only [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, sq_abs,
-      single_one_dotProduct] using h
-  rw [eq_inv_mul_iff_mul_eq₀ hcard, card_torus_eq]
-  calc ((2 * L : ℕ) : ℝ) ^ Fintype.card (Fin d) * ∑ x, ∑ j, (φ x - φ (x + Pi.single j 1)) ^ 2
-      = ∑ j, ((2 * L : ℕ) : ℝ) ^ Fintype.card (Fin d) *
-          ∑ x, (φ x - φ (x + Pi.single j 1)) ^ 2 := by
-        rw [sum_comm, mul_sum]
-    _ = ∑ j, ∑ k, ‖ZMod.stdAddChar (k j) - 1‖ ^ 2 *
-          ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 := sum_congr rfl fun j _ ↦ hj j
-    _ = ∑ k, ∑ j, ‖ZMod.stdAddChar (k j) - 1‖ ^ 2 *
-          ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 := sum_comm
-    _ = ∑ k, torusSymbol L k * ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 :=
-        sum_congr rfl fun k _ ↦ by rw [torusSymbol_eq_sum_norm_sq, sum_mul]
+variable [NeZero L]
 
 /-- **The discrete Fourier transform diagonalizes the periodic Hamiltonian**:
 `H(φ) = (J / (2 |T_L|)) ∑ₖ (E(k) - 2d) |φ̂(k)|²`. -/
 theorem hamiltonian_torusCoupling_eq_sum_piDFT (J : ℝ) (φ : (Fin d → ZMod (2 * L)) → ℝ) :
     hamiltonian (torusCoupling d L J) φ =
       J / (2 * Fintype.card (Fin d → ZMod (2 * L))) *
-        ∑ k, (torusSymbol L k - 2 * d) * ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 := by
+        ∑ k, (torusSymbol k - 2 * d) * ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 := by
   have hcard : (Fintype.card (Fin d → ZMod (2 * L)) : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.mpr Fintype.card_ne_zero
   have hparseval : ∑ x, φ x ^ 2 = (Fintype.card (Fin d → ZMod (2 * L)) : ℝ)⁻¹ *
       ∑ k, ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 := by
-    rw [eq_inv_mul_iff_mul_eq₀ hcard, card_torus_eq, ZMod.sum_norm_sq_piDFT]
+    rw [eq_inv_mul_iff_mul_eq₀ hcard, ZMod.sum_norm_sq_piDFT, Fintype.card_fun, ZMod.card,
+      Nat.cast_pow]
     simp only [Complex.norm_real, Real.norm_eq_abs, sq_abs]
-  have hsum : ∑ k, (torusSymbol L k - 2 * d) * ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 =
-      ∑ k, torusSymbol L k * ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 -
+  have hsum : ∑ k, (torusSymbol k - 2 * d) * ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 =
+      ∑ k, torusSymbol k * ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 -
         2 * d * ∑ k, ‖ZMod.piDFT (fun x ↦ (φ x : ℂ)) k‖ ^ 2 := by
     rw [mul_sum, ← sum_sub_distrib]
     exact sum_congr rfl fun k _ ↦ sub_mul _ _ _

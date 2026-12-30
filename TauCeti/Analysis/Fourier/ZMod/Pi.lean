@@ -30,13 +30,14 @@ transform diagonalizes the finite differences: by Parseval's identity `N^{|ι|}`
 
 ## Main definitions
 
-* `ZMod.piDFT`: the discrete Fourier transform on `ι → ZMod N`, as a linear map.
+* `ZMod.piDFT`: the discrete Fourier transform on `ι → ZMod N`, as a linear equivalence. The inverse
+  is given by `ZMod.piDFT_symm_apply`.
 
 ## Main results
 
 * `ZMod.piDFT_prod`: the transform of a product of functions of the single coordinates.
 * `ZMod.piDFT_comp_add_right`: the transform of a translate.
-* `ZMod.piDFT_piDFT`: Fourier inversion.
+* `ZMod.piDFT_piDFT`, `ZMod.piDFT_symm_apply` and `ZMod.piDFT_symm_apply'`: Fourier inversion.
 * `ZMod.sum_inner_piDFT_piDFT` and `ZMod.sum_norm_sq_piDFT`: Parseval's identity.
 * `ZMod.norm_sq_piDFT` and `ZMod.norm_sq_piDFT_ofReal`: the squared norm of the transform as a
   double sum.
@@ -74,16 +75,85 @@ section DFT
 
 variable {E : Type*} [AddCommGroup E] [Module ℂ E]
 
-/-- The discrete Fourier transform on the discrete torus `ι → ZMod N`, without normalizing factor:
-`(piDFT Φ) k = ∑ₓ e(-(x · k) / N) Φ x`. -/
-noncomputable def piDFT : ((ι → ZMod N) → E) →ₗ[ℂ] ((ι → ZMod N) → E) :=
+/-- The transform as a linear map, from which the linear equivalence `piDFT` is built. -/
+private noncomputable def piDFTAux : ((ι → ZMod N) → E) →ₗ[ℂ] ((ι → ZMod N) → E) :=
   LinearMap.pi fun k ↦ ∑ x, stdAddChar (-(x ⬝ᵥ k)) • LinearMap.proj x
+
+private theorem piDFTAux_apply (Φ : (ι → ZMod N) → E) (k : ι → ZMod N) :
+    piDFTAux Φ k = ∑ x, stdAddChar (-(x ⬝ᵥ k)) • Φ x := by
+  simp only [piDFTAux, LinearMap.pi_apply, LinearMap.sum_apply, LinearMap.smul_apply,
+    LinearMap.proj_apply]
+
+private theorem piDFTAux_comp_neg (Φ : (ι → ZMod N) → E) (k : ι → ZMod N) :
+    piDFTAux (fun x ↦ Φ (-x)) k = piDFTAux Φ (-k) := by
+  rw [piDFTAux_apply, piDFTAux_apply]
+  refine Fintype.sum_equiv (Equiv.neg _) _ _ fun x ↦ ?_
+  rw [Equiv.neg_apply, neg_dotProduct_neg]
+
+private theorem piDFTAux_piDFTAux (Φ : (ι → ZMod N) → E) :
+    piDFTAux (piDFTAux Φ) = fun x ↦ (N : ℂ) ^ Fintype.card ι • Φ (-x) := by
+  let K : Matrix (ι → ZMod N) (ι → ZMod N) ℂ := Matrix.of fun k x ↦ stdAddChar (-(x ⬝ᵥ k))
+  have hKapply (k x : ι → ZMod N) : K k x = stdAddChar (-(x ⬝ᵥ k)) := Matrix.of_apply _ _ _
+  funext x
+  have hK (y : ι → ZMod N) :
+      (K * K) x y = if y = -x then (N : ℂ) ^ Fintype.card ι else 0 := by
+    have hchar (k : ι → ZMod N) : K x k * K k y = stdAddChar (-(x + y) ⬝ᵥ k) := by
+      rw [hKapply, hKapply, ← AddChar.map_add_eq_mul, neg_dotProduct, add_dotProduct,
+        dotProduct_comm k x, neg_add]
+    have hiff : -(x + y) = 0 ↔ y = -x := by rw [neg_eq_zero, add_eq_zero_iff_eq_neg']
+    rw [Matrix.mul_apply, sum_congr rfl fun k _ ↦ hchar k,
+      AddChar.sum_apply_dotProduct (isPrimitive_stdAddChar N), ZMod.card]
+    exact if_congr hiff rfl rfl
+  calc piDFTAux (piDFTAux Φ) x
+      = ∑ k, K x k • ∑ y, K k y • Φ y := by simp only [piDFTAux_apply, hKapply]
+    _ = ∑ y, (K * K) x y • Φ y := (Matrix.sum_mul_apply_smul K K Φ x).symm
+    _ = (N : ℂ) ^ Fintype.card ι • Φ (-x) := by
+        simp only [hK, ite_smul, zero_smul, sum_ite_eq', mem_univ, ite_true]
+
+/-- The discrete Fourier transform on the discrete torus `ι → ZMod N`, without normalizing factor,
+as a linear equivalence: `(piDFT Φ) k = ∑ₓ e(-(x · k) / N) Φ x`. -/
+noncomputable def piDFT : ((ι → ZMod N) → E) ≃ₗ[ℂ] ((ι → ZMod N) → E) where
+  __ := piDFTAux
+  invFun Ψ x := ((N : ℂ) ^ Fintype.card ι)⁻¹ • piDFTAux Ψ (-x)
+  left_inv Φ := by
+    funext x
+    have h := congrFun (piDFTAux_piDFTAux Φ) (-x)
+    rw [neg_neg] at h
+    exact (congrArg _ h).trans (inv_smul_smul₀ (pow_ne_zero _ (NeZero.ne _)) _)
+  right_inv Ψ := by
+    funext k
+    have h := congrFun (piDFTAux_piDFTAux Ψ) (-k)
+    rw [neg_neg, ← piDFTAux_comp_neg] at h
+    refine (congrFun (piDFTAux.map_smul ((N : ℂ) ^ Fintype.card ι)⁻¹
+      fun x ↦ piDFTAux Ψ (-x)) k).trans ?_
+    exact (congrArg _ h).trans (inv_smul_smul₀ (pow_ne_zero _ (NeZero.ne _)) _)
 
 /-- The defining formula `(piDFT Φ) k = ∑ₓ e(-(x · k) / N) Φ x`. -/
 theorem piDFT_apply (Φ : (ι → ZMod N) → E) (k : ι → ZMod N) :
-    piDFT Φ k = ∑ x, stdAddChar (-(x ⬝ᵥ k)) • Φ x := by
-  simp only [piDFT, LinearMap.pi_apply, LinearMap.sum_apply, LinearMap.smul_apply,
-    LinearMap.proj_apply]
+    piDFT Φ k = ∑ x, stdAddChar (-(x ⬝ᵥ k)) • Φ x :=
+  piDFTAux_apply Φ k
+
+/-- **Fourier inversion.** The inverse transform is the transform at the opposite point, divided by
+`N^{|ι|}`. -/
+theorem piDFT_symm_apply' (Ψ : (ι → ZMod N) → E) (x : ι → ZMod N) :
+    piDFT.symm Ψ x = ((N : ℂ) ^ Fintype.card ι)⁻¹ • piDFT Ψ (-x) :=
+  (rfl)
+
+/-- **Fourier inversion.** The inverse transform is
+`(piDFT.symm Ψ) x = N^{-|ι|} ∑ₖ e((k · x) / N) Ψ k`. -/
+theorem piDFT_symm_apply (Ψ : (ι → ZMod N) → E) (x : ι → ZMod N) :
+    piDFT.symm Ψ x = ((N : ℂ) ^ Fintype.card ι)⁻¹ • ∑ k, stdAddChar (k ⬝ᵥ x) • Ψ k := by
+  simp only [piDFT_symm_apply', piDFT_apply, dotProduct_neg, neg_neg]
+
+/-- **Fourier inversion.** Transforming twice gives `N^{|ι|} Φ (-x)`. -/
+theorem piDFT_piDFT (Φ : (ι → ZMod N) → E) :
+    piDFT (piDFT Φ) = fun x ↦ (N : ℂ) ^ Fintype.card ι • Φ (-x) :=
+  piDFTAux_piDFTAux Φ
+
+/-- The transform of `x ↦ Φ (-x)` is the transform of `Φ` at the opposite frequency. -/
+theorem piDFT_comp_neg (Φ : (ι → ZMod N) → E) (k : ι → ZMod N) :
+    piDFT (fun x ↦ Φ (-x)) k = piDFT Φ (-k) :=
+  piDFTAux_comp_neg Φ k
 
 /-- At the zero frequency the transform is the sum of all values. -/
 @[simp]
@@ -111,27 +181,6 @@ theorem piDFT_comp_add_right (Φ : (ι → ZMod N) → E) (a k : ι → ZMod N) 
     rw [add_dotProduct]
     ring
   rw [Equiv.coe_addRight, smul_smul, ← AddChar.map_add_eq_mul, h]
-
-/-- **Fourier inversion.** Transforming twice gives `N^{|ι|} Φ (-x)`. -/
-theorem piDFT_piDFT (Φ : (ι → ZMod N) → E) :
-    piDFT (piDFT Φ) = fun x ↦ (N : ℂ) ^ Fintype.card ι • Φ (-x) := by
-  let K : Matrix (ι → ZMod N) (ι → ZMod N) ℂ := Matrix.of fun k x ↦ stdAddChar (-(x ⬝ᵥ k))
-  have hKapply (k x : ι → ZMod N) : K k x = stdAddChar (-(x ⬝ᵥ k)) := Matrix.of_apply _ _ _
-  funext x
-  have hK (y : ι → ZMod N) :
-      (K * K) x y = if y = -x then (N : ℂ) ^ Fintype.card ι else 0 := by
-    have hchar (k : ι → ZMod N) : K x k * K k y = stdAddChar (-(x + y) ⬝ᵥ k) := by
-      rw [hKapply, hKapply, ← AddChar.map_add_eq_mul, neg_dotProduct, add_dotProduct,
-        dotProduct_comm k x, neg_add]
-    have hiff : -(x + y) = 0 ↔ y = -x := by rw [neg_eq_zero, add_eq_zero_iff_eq_neg']
-    rw [Matrix.mul_apply, sum_congr rfl fun k _ ↦ hchar k,
-      AddChar.sum_apply_dotProduct (isPrimitive_stdAddChar N), ZMod.card]
-    exact if_congr hiff rfl rfl
-  calc piDFT (piDFT Φ) x
-      = ∑ k, K x k • ∑ y, K k y • Φ y := by simp only [piDFT_apply, hKapply]
-    _ = ∑ y, (K * K) x y • Φ y := (Matrix.sum_mul_apply_smul K K Φ x).symm
-    _ = (N : ℂ) ^ Fintype.card ι • Φ (-x) := by
-        simp only [hK, ite_smul, zero_smul, sum_ite_eq', mem_univ, ite_true]
 
 end DFT
 

@@ -31,6 +31,8 @@ value `0` by convention, so the sum is negative at every `p ≠ 0`.
 * `TauCeti.LatticeFieldTheory.structureFactor d L J ρ k`: the structure factor at `(π / L) k`.
 * `TauCeti.LatticeFieldTheory.ofReal_structureFactor`: it is the sum with the complex characters.
 * `TauCeti.LatticeFieldTheory.structureFactor_neg`: it is even in `k`.
+* `TauCeti.LatticeFieldTheory.ofReal_structureFactor_eq_piDFT`: it is the transform `ZMod.piDFT` of
+  the two-point function, so `ZMod.piDFT_symm_apply` recovers the two-point function from it.
 * `TauCeti.LatticeFieldTheory.structureFactor_eq_integral_norm_sq`: it is the normalized second
   moment of the Fourier transform of the field.
 * `TauCeti.LatticeFieldTheory.structureFactor_nonneg` and
@@ -105,6 +107,14 @@ theorem ofReal_structureFactor (J : ℝ) (ρ : Measure ℝ) (k : Fin d → ZMod 
 theorem structureFactor_neg (J : ℝ) (ρ : Measure ℝ) (k : Fin d → ZMod (2 * L)) :
     structureFactor d L J ρ (-k) = structureFactor d L J ρ k := by
   simp only [structureFactor_eq_sum_re, dotProduct_neg, AddChar.map_neg_eq_conj, Complex.conj_re]
+
+/-- **The structure factor is the discrete Fourier transform of the two-point function.** The sign
+of the frequency does not matter, because the structure factor is even. -/
+theorem ofReal_structureFactor_eq_piDFT (J : ℝ) (ρ : Measure ℝ) (k : Fin d → ZMod (2 * L)) :
+    (structureFactor d L J ρ k : ℂ) =
+      ZMod.piDFT (fun x ↦ ((∫ φ, φ 0 * φ x ∂torusGibbs d L J ρ : ℝ) : ℂ)) k := by
+  simp only [← structureFactor_neg J ρ k, ofReal_structureFactor, ZMod.piDFT_apply, dotProduct_neg,
+    smul_eq_mul]
 
 /-- **The structure factor as a second moment.** If the spins are square integrable, the structure
 factor is `|T_L|⁻¹ ⟨|∑ₓ φ_x e^{-i p·x}|²⟩`. For an admissible `ρ` the hypothesis is

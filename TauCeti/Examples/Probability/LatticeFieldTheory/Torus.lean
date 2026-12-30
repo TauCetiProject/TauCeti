@@ -10,17 +10,15 @@ public import TauCeti.Probability.LatticeFieldTheory.Torus.StructureFactor
 
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Ring.Int
-import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
 
 /-!
 # Ising spins on the smallest one-dimensional tori
 
-These examples fix the normalizations of the periodic coupling, of the symbol of the lattice
-Laplacian and of the structure factor.
+These examples fix the normalizations of the periodic coupling and of the structure factor. The
+symbol of the lattice Laplacian at the dual point `(π, …, π)` is `TauCeti.torusSymbol_natCast`.
 
-* At the dual point `(π, …, π)` the symbol is `4 d`.
 * The torus with `d = 1` and `L = 1` has two sites, joined by two bonds of strength `J`. So
   `⟨σ₀ σ₁⟩ = tanh (2 J)`, and the structure factor is `1 + tanh (2 J)` at `p = 0` and
   `1 - tanh (2 J)` at `p = π`.
@@ -35,16 +33,6 @@ noncomputable section
 open Finset MeasureTheory TauCeti.LatticeFieldTheory TauCeti.Probability
 
 namespace TauCeti.Examples.Torus
-
-/-- At the dual point `(π, …, π)` the symbol of the lattice Laplacian is `4 d`. -/
-theorem torusSymbol_natCast (d L : ℕ) [NeZero L] :
-    torusSymbol L (fun _ : Fin d ↦ ((L : ℕ) : ZMod (2 * L))) = 4 * d := by
-  have h : ‖(-1 : ℂ) - 1‖ = 2 := by
-    have h2 : (-1 : ℂ) - 1 = -2 := by norm_num
-    rw [h2, norm_neg, Complex.norm_ofNat]
-  simp only [torusSymbol_eq_sum_norm_sq, ZMod.stdAddChar_natCast_self, h, sum_const, card_univ,
-    Fintype.card_fin, nsmul_eq_mul]
-  ring
 
 variable {m n : ℕ} [NeZero m]
 
