@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Ideal.IdempotentFG
 import Mathlib.Tactic.Ring
 
 /-!
-# Idempotents along maps of prime spectra
+# Idempotents and clopen subsets of prime spectra
 
 Idempotents of a commutative ring correspond to clopen subsets of its prime spectrum
 (`PrimeSpectrum.isIdempotentElemEquivClopens`), and a ring homomorphism `f : R →+* S` sends the
@@ -36,10 +36,9 @@ The zero locus of a finitely generated idempotent ideal is open and closed
 The second statement in the list is the mechanism by which universal homeomorphisms preserve
 idempotent lifting, and hence henselian pairs.
 
-## Main results
-
-* `PrimeSpectrum.openCoversSplit_of_idempotent_comparability`: every open cover of the prime
-  spectrum splits when any two ring elements become comparable after splitting by an idempotent.
+If any two elements of the ring become comparable for divisibility after partitioning by an
+idempotent, every open cover of the prime spectrum splits into clopen pieces
+(`PrimeSpectrum.openCoversSplit_of_idempotent_comparability`).
 
 ## References
 

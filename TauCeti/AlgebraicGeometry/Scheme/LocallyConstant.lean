@@ -29,10 +29,9 @@ isomorphic to the original affine scheme. Labels with empty fibres give empty su
 This construction applies
 before choosing modules or quotients on the components.
 
-## Main results
-
-* `AlgebraicGeometry.Scheme.Hom.exists_section_of_openCoversSplit`: a morphism with local
-  sections over a scheme with split open covers has a global section.
+When the target has split open covers, these fibre decompositions glue local sections of a
+scheme morphism into a global section
+(`AlgebraicGeometry.Scheme.Hom.exists_section_of_openCoversSplit`).
 
 ## References
 
@@ -240,10 +239,9 @@ theorem AlgebraicGeometry.Scheme.Hom.exists_section_of_openCoversSplit
   obtain ⟨g, hg, hgc⟩ := hX.exists_isLocallyConstant_index (fun i ↦ (U i).isOpen) hcov
   let φ : LocallyConstant X X := ⟨g, hgc⟩
   have hle (i : X) : (φ.fiberClopens i).toOpens ≤ U i := fun x hx ↦ by
-    rw [← SetLike.mem_coe, TopologicalSpace.Clopens.coe_toOpens, φ.coe_fiberClopens,
-      Set.mem_preimage, Set.mem_singleton_iff] at hx
-    have hgx : g x = i := by simpa only [φ, LocallyConstant.coe_mk] using hx
-    exact hgx ▸ hg x
+    have hgi : g x = i := LocallyConstant.mem_fiberClopens.mp
+      (TopologicalSpace.Clopens.mem_toOpens_iff.mp hx)
+    exact hgi ▸ hg x
   let piece (i : X) := X.homOfLE (hle i) ≫ s i
   refine ⟨inv (Sigma.desc fun i : X ↦ Scheme.Opens.ι (φ.fiberClopens i).toOpens) ≫
     Sigma.desc piece, ?_⟩
