@@ -89,7 +89,7 @@ theorem reynolds_mem_of_coact_mem {I : Ideal A}
     (hI : ∀ a ∈ I, Comodule.coact (R := k) (C := H) a ∈
       I.map (Algebra.TensorProduct.includeLeft : A →ₐ[k] A ⊗[k] H)) {a : A} (ha : a ∈ I) :
     hH.reynolds A a ∈ I :=
-  hH.reynolds_mem (ComoduleAlgebra.idealSubcomodule I hI) ha
+  hH.reynolds_mem (I.toSubcomodule hI) ha
 
 end Coalgebra.IsLinearlyReductive
 
