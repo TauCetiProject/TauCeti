@@ -13,6 +13,7 @@ import TauCeti.Analysis.Convex.EReal
 -- Proof-only: separation of a point from a closed convex upper set by positive weights.
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Data.EReal.BigOperators
+import TauCeti.Data.EReal.Operations
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -233,26 +234,22 @@ private theorem exists_pos_weights_forall_le_sum {ι : Type*} [Fintype ι] [None
   refine ⟨fun i ↦ (w i / S).toNNReal, fun i ↦ Real.toNNReal_pos.2 (hwS i), ?_, fun x hx ↦ ?_⟩
   · rw [← Real.toNNReal_sum_of_nonneg fun i _ ↦ (hwS i).le, ← Finset.sum_div, div_self hS.ne',
       Real.toNNReal_one]
-  by_cases htop : ∃ i, g i x = ∞
-  · obtain ⟨i, hi⟩ := htop
-    refine le_top.trans_eq (ENNReal.sum_eq_top.2 ⟨i, Finset.mem_univ i, ?_⟩).symm
-    rw [hi, ENNReal.mul_top (by simpa using hwS i)]
-  push Not at htop
-  have hx' := hcU _ (subset_closure ⟨fun i ↦ ENNReal.toReal_nonneg, x, hx, fun i ↦
-    (ENNReal.ofReal_toReal (htop i)).ge⟩)
-  have hle : (r : ℝ) ≤ ∑ i, w i / S * (g i x).toReal := by
-    rw [← Finset.sum_mul] at hcr
-    simp_rw [div_mul_eq_mul_div, ← Finset.sum_div]
-    rw [le_div_iff₀ hS, mul_comm]
-    exact hcr.le.trans hx'
-  calc (r : ℝ≥0∞) ≤ ENNReal.ofReal (∑ i, w i / S * (g i x).toReal) := by
-        simpa using ENNReal.ofReal_le_ofReal hle
-    _ = _ := by
-        rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦
-          mul_nonneg (hwS i).le ENNReal.toReal_nonneg]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [ENNReal.ofReal_mul (hwS i).le, ENNReal.ofReal_toReal (htop i),
-          ENNReal.ofNNReal_toNNReal]
+  -- The bound `c` for real vectors above `g · x` passes to the normalized sum in `EReal`.
+  have hsum := EReal.coe_div_le_sum hw (c := c) (a := fun i ↦ (g i x : EReal))
+    (fun i ↦ EReal.coe_ennreal_ne_bot _) fun v hv ↦ by
+      have hv' (i : ι) := EReal.coe_ennreal_eq_coe_iff.1 (hv i)
+      exact hcU v (subset_closure ⟨fun i ↦ (hv' i).1, x, hx, fun i ↦ (hv' i).2.le⟩)
+  have hrS : (r : ℝ) ≤ c / S := by
+    rw [le_div_iff₀ hS, mul_comm, Finset.sum_mul]
+    exact hcr.le
+  let coeHom : ℝ≥0∞ →+ EReal := ⟨⟨(↑), EReal.coe_ennreal_zero⟩, EReal.coe_ennreal_add⟩
+  have hcoe : ((∑ i, ((w i / S).toNNReal : ℝ≥0∞) * g i x : ℝ≥0∞) : EReal) =
+      ∑ i, ((w i / S : ℝ) : EReal) * g i x := by
+    refine (map_sum coeHom _ _).trans (Finset.sum_congr rfl fun i _ ↦ ?_)
+    simp only [coeHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk, EReal.coe_ennreal_mul,
+      ENNReal.ofNNReal_toNNReal, EReal.coe_ennreal_ofReal, max_eq_left (hwS i).le]
+  rw [← EReal.coe_ennreal_le_coe_ennreal_iff, hcoe]
+  exact (EReal.coe_le_coe_iff.2 hrS).trans hsum
 
 /-- **Minimax theorem for finitely many convex functions.** For a finite nonempty family of convex
 functions `g i` with values in `[0, ∞]` on a convex set `s`, the infimum of their maximum is the

@@ -236,8 +236,8 @@ theorem klBin_eq_klBin_iff_of_lt {p q r : ℝ} (hp : 0 < p) (hpq : p < q) (hq : 
       r = log ((1 - p) / (1 - q)) / (log (q / p) + log ((1 - p) / (1 - q))) := by
   have hq₀ := hp.trans hpq
   have hp₁ := hpq.trans hq
-  have h₁ : 0 < log (q / p) := log_pos ((one_lt_div hp).2 hpq)
-  have h₂ : 0 < log ((1 - p) / (1 - q)) := log_pos ((one_lt_div (by linarith)).2 (by linarith))
+  have h₁ : 0 < log (q / p) := log_div_pos hp hpq
+  have h₂ : 0 < log ((1 - p) / (1 - q)) := log_div_pos (sub_pos.2 hq) (sub_lt_sub_left hpq 1)
   rw [eq_div_iff (by positivity), klBin_eq_neg_binEntropy_sub hp.ne' hp₁.ne,
     klBin_eq_neg_binEntropy_sub hq₀.ne' hq.ne, log_div hq₀.ne' hp.ne',
     log_div (by linarith) (by linarith)]
@@ -249,8 +249,8 @@ theorem log_div_log_add_log_mem_Ioo {p q : ℝ} (hp : 0 < p) (hpq : p < q) (hq :
     log ((1 - p) / (1 - q)) / (log (q / p) + log ((1 - p) / (1 - q))) ∈ Ioo p q := by
   have hq₀ := hp.trans hpq
   have hp₁ := hpq.trans hq
-  have h₁ : 0 < log (q / p) := log_pos ((one_lt_div hp).2 hpq)
-  have h₂ : 0 < log ((1 - p) / (1 - q)) := log_pos ((one_lt_div (by linarith)).2 (by linarith))
+  have h₁ : 0 < log (q / p) := log_div_pos hp hpq
+  have h₂ : 0 < log ((1 - p) / (1 - q)) := log_div_pos (sub_pos.2 hq) (sub_lt_sub_left hpq 1)
   -- The two inequalities are `0 < klBin p q` and `0 < klBin q p`.
   have hpos {a b : ℝ} (ha : a ∈ Ioo 0 1) (hb : b ∈ Ioo 0 1) (hab : a ≠ b) : 0 < klBin a b :=
     (klBin_nonneg (Ioo_subset_Icc_self ha) hb).lt_of_ne' fun h ↦

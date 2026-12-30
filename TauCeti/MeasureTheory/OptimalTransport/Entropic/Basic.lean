@@ -226,14 +226,9 @@ theorem IsCoupling.eq_of_klDiv_eq_schroedingerValue [IsFiniteMeasure μ] [IsFini
     (hfin : schroedingerValue R μ ν ≠ ∞) : π = σ := by
   let := hπ.isFiniteMeasure
   let := hσ.isFiniteMeasure
-  by_contra hne
-  have hmix := hπ.smul_add_smul hσ (a := (2⁻¹ : ℝ≥0)) (b := 2⁻¹) (by norm_num)
-  have hlt := klDiv_smul_add_smul_lt
-    (a := (2⁻¹ : ℝ≥0)) (b := (2⁻¹ : ℝ≥0)) (by norm_num) (by norm_num) (by norm_num)
-    (hπval ▸ hfin) (hσval ▸ hfin) hne
-  rw [hπval, hσval, ← add_mul, ← ENNReal.coe_add, (by norm_num : (2⁻¹ : ℝ≥0) + 2⁻¹ = 1),
-    ENNReal.coe_one, one_mul] at hlt
-  exact (not_lt_of_ge (schroedingerValue_le_klDiv hmix R)) hlt
+  have hhalf : (2⁻¹ : ℝ≥0) + 2⁻¹ = 1 := by norm_num
+  exact eq_of_klDiv_le_of_le_klDiv_smul_add_smul (by norm_num) (by norm_num) hhalf hfin hπval.le
+    hσval.le (schroedingerValue_le_klDiv (hπ.smul_add_smul hσ hhalf) R)
 
 /-- **Near-minimizers are close in total variation.** Two couplings whose relative entropies
 exceed a finite Schrödinger value by at most `t ^ 2` have densities with respect to the
