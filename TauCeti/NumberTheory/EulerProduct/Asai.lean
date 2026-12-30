@@ -74,7 +74,7 @@ theorem inertDenom_comp_equiv [LinearOrder κ] (e : ι ≃ κ) (a : κ → R) (X
     inertDenom (a ∘ e) X = inertDenom a X := by
   unfold inertDenom
   refine congrArg₂ (· * ·) (Fintype.prod_equiv e _ _ fun _ => rfl) ?_
-  refine Fintype.prod_equiv (increasingPairEquiv e) _ _ ?_
+  refine Fintype.prod_equiv e.increasingPairCongr _ _ ?_
   rintro ⟨⟨i, j⟩, _⟩
   rcases le_total (e i) (e j) with h | h <;> simp [h, mul_comm]
 
@@ -88,18 +88,15 @@ theorem inertDenom_twist (a : ι → R) (X c : R) :
 interchanges the two Asai signs. -/
 @[simp] theorem inertDenom_neg (a : ι → R) (X : R) :
     inertDenom (-a) X = inertDenom a (-X) := by
-  change inertDenom (fun i => -a i) X = _
+  rw [Pi.neg_def]
   simpa using inertDenom_twist a X (-1)
 
 /-- Multiplying the two inert denominators gives the tensor product denominator
 over the quadratic extension. Repeated eigenvalues retain their multiplicities. -/
 theorem inertDenom_mul_neg (a : ι → R) (X : R) :
     inertDenom a X * inertDenom a (-X) = splitDenom a a (X ^ 2) := by
-  have pairs := congrArg Additive.toMul (TauCeti.sum_symmetric_pairs
-    (fun i j => Additive.ofMul (1 - a i * a j * X ^ 2))
-    (fun i j => by rw [mul_comm (a i) (a j)]))
-  simp only [toMul_sum, toMul_add, toMul_nsmul, toMul_ofMul] at pairs
-  rw [splitDenom_def, pairs, inertDenom_def, inertDenom_def, mul_mul_mul_comm]
+  rw [splitDenom_def, TauCeti.prod_symmetric_pairs _ (fun i j => by rw [mul_comm (a i) (a j)]),
+    inertDenom_def, inertDenom_def, mul_mul_mul_comm]
   simp only [neg_sq]
   rw [pow_two (∏ p : {p : ι × ι // p.1 < p.2}, (1 - a p.val.1 * a p.val.2 * X ^ 2))]
   congr 1

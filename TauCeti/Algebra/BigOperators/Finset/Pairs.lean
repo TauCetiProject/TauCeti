@@ -483,40 +483,46 @@ theorem prod_prod_Ioi_scale {A M : Type*} [CommMonoid A] [CommMonoid M] (F : A �
         hmul_right, mul_pow, hchoose, pow_add, Nat.add_sub_cancel, pow_succ]
       ac_rfl
 
-/-- In a linear order, sum over the off-diagonal pairs of a finite set by adding each increasing
-pair to its transpose. -/
-theorem sum_offDiag_eq_sum_lt_add_swap {ι M : Type*} [LinearOrder ι] [AddCommMonoid M]
+/-- Multiply over the off-diagonal pairs by grouping each increasing pair with its transpose. -/
+@[to_additive
+  /-- In a linear order, sum over the off-diagonal pairs of a finite set by adding each increasing
+pair to its transpose. -/]
+theorem prod_offDiag_eq_prod_lt_mul_swap {ι M : Type*} [LinearOrder ι] [CommMonoid M]
     (s : Finset ι) (f : ι × ι → M) :
-    (∑ p ∈ s.offDiag, f p) = ∑ p ∈ s ×ˢ s with p.1 < p.2, (f p + f p.swap) := by
+    (∏ p ∈ s.offDiag, f p) = ∏ p ∈ s ×ˢ s with p.1 < p.2, (f p * f p.swap) := by
   have hsplit : s.offDiag = {p ∈ s ×ˢ s | p.1 < p.2} ∪ {p ∈ s ×ˢ s | p.2 < p.1} := by
     ext p
     simp only [mem_offDiag, mem_union, mem_filter, mem_product, ← and_or_left, ne_iff_lt_or_gt]
     tauto
   have hdisj : Disjoint {p ∈ s ×ˢ s | p.1 < p.2} {p ∈ s ×ˢ s | p.2 < p.1} :=
     disjoint_filter.mpr fun _ _ h h' ↦ h.not_gt h'
-  rw [hsplit, sum_union hdisj, sum_add_distrib]
+  rw [hsplit, prod_union hdisj, prod_mul_distrib]
   congr 1
-  exact sum_nbij' Prod.swap Prod.swap (by simp +contextual) (by simp +contextual) (by simp)
+  exact prod_nbij' Prod.swap Prod.swap (by simp +contextual) (by simp +contextual) (by simp)
     (by simp) (by simp)
 
-/-- **A sum over the ordered pairs of a finite set, split into the diagonal and the increasing
+/-- Split the product over a finite square into the diagonal and paired transposes. -/
+@[to_additive
+  /-- **A sum over the ordered pairs of a finite set, split into the diagonal and the increasing
 pairs.** A function sums over `s ×ˢ s` to its sum over the diagonal, plus the sum over the
-increasing pairs of its value together with its value at the transposed pair. -/
-theorem sum_product_self_eq_sum_diag_add_sum_lt_add_swap {l M : Type*} [LinearOrder l]
-    [AddCommMonoid M] (s : Finset l) (F : l × l → M) :
-    ∑ ij ∈ s ×ˢ s, F ij =
-      ∑ a ∈ s, F (a, a) + ∑ ij ∈ s ×ˢ s with ij.1 < ij.2, (F ij + F ij.swap) := by
-  conv_lhs => rw [← diag_union_offDiag, sum_union (disjoint_diag_offDiag _), sum_diag,
-    sum_offDiag_eq_sum_lt_add_swap]
+increasing pairs of its value together with its value at the transposed pair. -/]
+theorem prod_product_self_eq_prod_diag_mul_prod_lt_mul_swap {l M : Type*} [LinearOrder l]
+    [CommMonoid M] (s : Finset l) (F : l × l → M) :
+    ∏ ij ∈ s ×ˢ s, F ij =
+      (∏ a ∈ s, F (a, a)) * ∏ ij ∈ s ×ˢ s with ij.1 < ij.2, (F ij * F ij.swap) := by
+  conv_lhs => rw [← diag_union_offDiag, prod_union (disjoint_diag_offDiag _), prod_diag,
+    prod_offDiag_eq_prod_lt_mul_swap]
 
-/-- **A sum over all ordered pairs, split into the diagonal and the increasing pairs.** A function
+/-- Split the product over all ordered pairs into the diagonal and paired transposes. -/
+@[to_additive sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap
+  /-- **A sum over all ordered pairs, split into the diagonal and the increasing pairs.** A function
 sums over `l × l` to its sum over the diagonal, plus the sum over the increasing pairs of its value
-together with its value at the transposed pair. -/
-theorem sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap {l : Type*} [Fintype l] [LinearOrder l]
-    {M : Type*} [AddCommMonoid M] (F : l × l → M) :
-    ∑ ij : l × l, F ij =
-      ∑ a, F (a, a) + ∑ ij ∈ {ij : l × l | ij.1 < ij.2}, (F ij + F ij.swap) := by
-  rw [← univ_product_univ, sum_product_self_eq_sum_diag_add_sum_lt_add_swap]
+together with its value at the transposed pair. -/]
+theorem prod_univ_prod_eq_prod_diag_mul_prod_lt_mul_swap {l : Type*} [Fintype l] [LinearOrder l]
+    {M : Type*} [CommMonoid M] (F : l × l → M) :
+    ∏ ij : l × l, F ij =
+      (∏ a, F (a, a)) * ∏ ij ∈ {ij : l × l | ij.1 < ij.2}, (F ij * F ij.swap) := by
+  rw [← univ_product_univ, prod_product_self_eq_prod_diag_mul_prod_lt_mul_swap]
 
 /-- A sum over the words `w : Fin 2 → l` of length two is its sum over the constant words, plus the
 sum over the increasing pairs of letters of the term and its transpose. -/
@@ -539,14 +545,17 @@ theorem sum_univ_prod_eq_sum_lt_add_swap {l : Type*} [Fintype l] [LinearOrder l]
   rw [sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap, Finset.sum_eq_zero fun a _ ↦ hdiag a,
     zero_add]
 
-/-- A symmetric double sum is its diagonal plus twice the sum over increasing pairs. -/
-theorem sum_symmetric_pairs {α G : Type*} [Fintype α] [LinearOrder α] [AddCommMonoid G]
+/-- A symmetric double product is its diagonal times the square of the product over
+increasing pairs. -/
+@[to_additive
+  /-- A symmetric double sum is its diagonal plus twice the sum over increasing pairs. -/]
+theorem prod_symmetric_pairs {α G : Type*} [Fintype α] [LinearOrder α] [CommMonoid G]
     (g : α → α → G) (hs : ∀ i j, g i j = g j i) :
-    (∑ i, ∑ j, g i j) =
-      (∑ i, g i i) + 2 • ∑ p : {p : α × α // p.1 < p.2}, g p.val.1 p.val.2 := by
-  rw [← Fintype.sum_prod_type', sum_univ_prod_eq_sum_diag_add_sum_lt_add_swap, ← sum_nsmul,
-    ← sum_subtype {p : α × α | p.1 < p.2} (by simp) fun p ↦ 2 • g p.1 p.2]
-  simp only [Prod.fst_swap, Prod.snd_swap, hs _ (Prod.fst _), two_nsmul]
+    (∏ i, ∏ j, g i j) =
+      (∏ i, g i i) * (∏ p : {p : α × α // p.1 < p.2}, g p.val.1 p.val.2) ^ 2 := by
+  rw [← Fintype.prod_prod_type', prod_univ_prod_eq_prod_diag_mul_prod_lt_mul_swap, ← prod_pow,
+    ← prod_subtype {p : α × α | p.1 < p.2} (by simp) fun p ↦ g p.1 p.2 ^ 2]
+  simp only [Prod.fst_swap, Prod.snd_swap, hs _ (Prod.fst _), pow_two]
 
 /-- **A product over the increasing pairs of a symmetric function is permutation invariant:**
 for symmetric `f`, `∏_{i<j} f (σ i) (σ j) = ∏_{i<j} f i j` for every permutation `σ`. -/
