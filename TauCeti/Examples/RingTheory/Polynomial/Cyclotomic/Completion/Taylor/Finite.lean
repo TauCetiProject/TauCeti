@@ -25,17 +25,17 @@ namespace TauCeti.Examples
 
 /-- From strict precision four to three, the transitions keep the class of `q`: the finite Taylor
 map at precision three sends it to the reduction of its image at precision four. -/
-example : Ideal.Quotient.factorₐ ℤ (weightIdeal_antitone (show 3 ≤ 4 by norm_num))
+example : Ideal.Quotient.factorₐ ℤ (PowerSeries.weightIdeal_antitone (show 3 ≤ 4 by norm_num))
     (finiteIota ℤ 4 (AdjoinRoot.mk _ X)) = finiteIota ℤ 3 (AdjoinRoot.mk _ X) := by
   rw [factorₐ_finiteIota (by norm_num), AdjoinRoot.algHomOfDvd_mk]
 
 /-- From strict precision four to three, the transitions keep the class of `q ^ 2`. -/
-example : Ideal.Quotient.factorₐ ℤ (weightIdeal_antitone (show 3 ≤ 4 by norm_num))
+example : Ideal.Quotient.factorₐ ℤ (PowerSeries.weightIdeal_antitone (show 3 ≤ 4 by norm_num))
     (finiteIota ℤ 4 (AdjoinRoot.mk _ (X ^ 2))) = finiteIota ℤ 3 (AdjoinRoot.mk _ (X ^ 2)) := by
   rw [factorₐ_finiteIota (by norm_num), AdjoinRoot.algHomOfDvd_mk]
 
 /-- From strict precision four to three, the transitions keep the class of `1 - q`. -/
-example : Ideal.Quotient.factorₐ ℤ (weightIdeal_antitone (show 3 ≤ 4 by norm_num))
+example : Ideal.Quotient.factorₐ ℤ (PowerSeries.weightIdeal_antitone (show 3 ≤ 4 by norm_num))
     (finiteIota ℤ 4 (AdjoinRoot.mk _ (1 - X))) = finiteIota ℤ 3 (AdjoinRoot.mk _ (1 - X)) := by
   rw [factorₐ_finiteIota (by norm_num), AdjoinRoot.algHomOfDvd_mk]
 

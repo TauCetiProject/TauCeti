@@ -72,6 +72,10 @@ namespace EtaleLambdaPair
 
 attribute [instance] commRing algebra etale
 
+/-- The base of a pair is torsion-free. -/
+instance isTorsionFree_int_base (P : EtaleLambdaPair.{u, v}) : Module.IsTorsionFree ℤ P.base :=
+  Module.isTorsionFree_int_iff_hasUniqueDiv.mpr P.isPerfectlyCovered.hasUniqueDiv
+
 /-- The pair of a perfectly covered `Λ`-structure on `A` and an étale `A`-algebra `R`. -/
 abbrev of {A : Type u} [CommRing A] {Λ : ArithmeticLambdaStructure A} (hΛ : Λ.IsPerfectlyCovered)
     (R : Type v) [CommRing R] [Algebra A R] [Algebra.Etale A R] : EtaleLambdaPair.{u, v} where
