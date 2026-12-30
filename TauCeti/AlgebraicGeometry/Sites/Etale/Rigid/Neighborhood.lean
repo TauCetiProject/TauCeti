@@ -570,13 +570,12 @@ instance isEquivalence_extend : (extend φ).IsEquivalence where
 
 /-- The equivalence between the rigid neighbourhoods of a geometric point and those of its
 extension to a larger separably closed field. -/
-@[expose]
 noncomputable def extendEquivalence : RigidNeighborhood s ≌ RigidNeighborhood s' :=
   (extend φ).asEquivalence
 
 @[simp]
 theorem extendEquivalence_functor : (extendEquivalence φ).functor = extend φ :=
-  rfl
+  (rfl)
 
 end Extend
 

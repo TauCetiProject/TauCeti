@@ -413,7 +413,6 @@ end Pullback
 /-- **Rigid covers do not depend on the fields of the geometric points.** Replacing each geometric
 point by its extension to a larger separably closed field gives an equivalent category of rigid
 covers. -/
-@[expose]
 noncomputable def extendEquivalence (x : X.ι → Scheme.GeometricPoint X.scheme)
     (φ : ∀ i, x i ⟶ X.point i) :
     RigidCover X ≌ RigidCover { scheme := X.scheme, ι := X.ι, point := x } :=
@@ -422,8 +421,9 @@ noncomputable def extendEquivalence (x : X.ι → Scheme.GeometricPoint X.scheme
 @[simp]
 theorem extendEquivalence_functor (x : X.ι → Scheme.GeometricPoint X.scheme)
     (φ : ∀ i, x i ⟶ X.point i) :
-    (extendEquivalence x φ).functor = Functor.pi fun i ↦ RigidNeighborhood.extend (φ i) :=
-  rfl
+    (extendEquivalence x φ).functor = Functor.pi fun i ↦ RigidNeighborhood.extend (φ i) := by
+  simp only [extendEquivalence, Equivalence.pi_functor,
+    RigidNeighborhood.extendEquivalence_functor]
 
 end RigidCover
 
