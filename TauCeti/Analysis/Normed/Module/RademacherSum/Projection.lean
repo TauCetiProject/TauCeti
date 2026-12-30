@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Kahane
 public import TauCeti.Probability.Distributions.Rademacher.Moment
+public import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Duality.Norming
@@ -20,6 +21,9 @@ of the exponent in `(1, ∞)`. This is the exponent independence in the definiti
 K-convexity. Kahane's inequality compares the moments of the output, which is a Rademacher
 sum. Transposition under the integral pairing transfers a bound to the real continuous dual
 at the conjugate exponent, without identifying the full dual of a Bochner space.
+
+The seminorm of a projection on the cube is the random norm of its singleton Walsh coefficients
+with independent real signs, at every exponent (`TauCeti.eLpNorm_rademacherProjection_eq_lawNorm`).
 
 All statements use the real scalar structure, so they also apply to complex spaces by
 restriction of scalars. Neither completeness nor reflexivity of the fibre is required.
@@ -40,6 +44,30 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+omit [DecidableEq ι] in
+/-- The uniform cube seminorm of a sum of coordinate signs times vectors is the random norm of the
+vectors with independent real Rademacher coefficients, at every exponent. -/
+theorem eLpNorm_sum_walsh_singleton_smul_eq_lawNorm
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (p : ℝ≥0∞) (v : ι → E) :
+    eLpNorm (fun x ↦ ∑ i, walsh {i} x • v i) p (uniformOn Set.univ) =
+      Probability.rademacherMeasure.lawNorm p v := by
+  have h := eLpNorm_comp_measurePreserving
+    (.of_discrete : AEStronglyMeasurable (fun x ↦ ∑ i, walsh {i} x • v i) (uniformOn Set.univ))
+    ((signCubeEquiv ι).measurePreserving_uniformOn_univ .of_discrete) (p := p)
+  rw [← h, ← eLpNorm_sum_units_smul_eq_lawNorm_rademacherMeasure]
+  congr 1
+  funext ε
+  exact sum_walsh_singleton_signCubeEquiv_smul ε v
+
+/-- The uniform cube seminorm of the first-order projection is the random norm of its singleton
+Walsh coefficients with independent real Rademacher coefficients, at every exponent. -/
+theorem eLpNorm_rademacherProjection_eq_lawNorm
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (p : ℝ≥0∞)
+    (f : (ι → ZMod 2) → E) :
+    eLpNorm (rademacherProjection f) p (uniformOn Set.univ) =
+      Probability.rademacherMeasure.lawNorm p (fun i ↦ walshCoeff f {i}) := by
+  rw [← eLpNorm_sum_walsh_singleton_smul_eq_lawNorm, funext (rademacherProjection_apply f)]
 
 /-- The uniform cube seminorm of the first-order projection is the Rademacher moment of
 its singleton Walsh coefficients. -/

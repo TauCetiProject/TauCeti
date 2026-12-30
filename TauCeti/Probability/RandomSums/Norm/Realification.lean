@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.RandomSums.CoefficientLaw.Unit
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 import TauCeti.Probability.RandomSums.UnitRandomization
 import TauCeti.Probability.Distributions.Rademacher.ComplexContraction
@@ -19,7 +20,10 @@ import TauCeti.Probability.Distributions.Rademacher.Realization
 On a complex normed space, the random norms with real signs and with uniform phases
 bound each other up to a factor of `π / 2` at every moment from one to infinity.
 The comparison uses complex contraction for signs
-(`ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_smul_le_pi_div_two_mul`).
+(`ProbabilityTheory.iIndepFun.eLpNorm_sum_mul_smul_le_pi_div_two_mul`). Since a unit probability
+law over an `RCLike` field is the law of signs or of phases, the same two bounds hold for each of
+them (`MeasureTheory.Measure.IsUnitLaw.lawNorm_le_pi_div_two_mul_rademacherMeasure` and
+`MeasureTheory.Measure.IsUnitLaw.lawNorm_rademacherMeasure_le_pi_div_two_mul`).
 
 At any moment, upper and lower bounds for the sign norm of every coordinatewise
 rotation pass to every real or complex unit probability law
@@ -147,5 +151,45 @@ theorem lawNorm_rademacherMeasure_le_pi_div_two_mul_phaseLaw (hs : 1 ≤ s) (x :
   simpa only [inv_smul_smul₀ (hne _)] using
     lawNorm_rademacherMeasure_smul_le_pi_div_two_mul hs (fun i ↦ z i • x i)
       (z := fun i ↦ (z i)⁻¹) (fun i ↦ by simp [norm_inv, hz])
+
+section UnitLaw
+
+universe w
+
+variable {𝕜 F : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F]
+  {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+
+/-- Both comparisons of a unit probability law with real signs. No compatibility of the two scalar
+actions is needed, since the real-sign norm does not depend on the real structure. -/
+private theorem IsUnitLaw.lawNorm_le_and_rademacherMeasure_le (hν : IsUnitLaw ν) (hs : 1 ≤ s)
+    {κ : Type w} [Fintype κ] (x : κ → F) :
+    lawNorm ν s x ≤ ENNReal.ofReal (π / 2) * lawNorm rademacherMeasure s x ∧
+      lawNorm rademacherMeasure s x ≤ ENNReal.ofReal (π / 2) * lawNorm ν s x := by
+  have hreal (i : NormedSpace ℝ F) : @lawNorm ℝ _ _ κ _ F _ i rademacherMeasure s x =
+      eLpNorm (fun ε : κ → ℤˣ ↦ ∑ j, ε j • x j) s (uniformOn Set.univ) :=
+    (@eLpNorm_sum_units_smul_eq_lawNorm_rademacherMeasure κ F _ _ i s x).symm
+  rw [hreal]
+  rcases IsUnitLaw.exists_lawNorm_eq_rademacherMeasure_or_phaseLaw.{w} hν F with ⟨_, h⟩ | ⟨_, h⟩
+  · have hπ : 1 ≤ ENNReal.ofReal (π / 2) :=
+      ENNReal.one_le_ofReal.2 Real.one_le_pi_div_two
+    rw [h, hreal]
+    exact ⟨le_mul_of_one_le_left' hπ, le_mul_of_one_le_left' hπ⟩
+  · rw [h, ← hreal NormedSpace.complexToReal]
+    exact ⟨lawNorm_phaseLaw_le_pi_div_two_mul_rademacherMeasure hs x,
+      lawNorm_rademacherMeasure_le_pi_div_two_mul_phaseLaw hs x⟩
+
+/-- The random norm with a unit probability law over an `RCLike` field is at most `π / 2` times the
+real-sign norm, for moments at least one. -/
+theorem IsUnitLaw.lawNorm_le_pi_div_two_mul_rademacherMeasure (hν : IsUnitLaw ν) (hs : 1 ≤ s)
+    (x : ι → F) : lawNorm ν s x ≤ ENNReal.ofReal (π / 2) * lawNorm rademacherMeasure s x :=
+  (hν.lawNorm_le_and_rademacherMeasure_le hs x).1
+
+/-- The real-sign norm is at most `π / 2` times the random norm with a unit probability law over an
+`RCLike` field, for moments at least one. -/
+theorem IsUnitLaw.lawNorm_rademacherMeasure_le_pi_div_two_mul (hν : IsUnitLaw ν) (hs : 1 ≤ s)
+    (x : ι → F) : lawNorm rademacherMeasure s x ≤ ENNReal.ofReal (π / 2) * lawNorm ν s x :=
+  (hν.lawNorm_le_and_rademacherMeasure_le hs x).2
+
+end UnitLaw
 
 end MeasureTheory.Measure

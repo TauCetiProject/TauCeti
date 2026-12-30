@@ -61,7 +61,8 @@ conditional oscillation `B_p ≥ A_p` by `K(p, q) A_q`, where `K(p, q)` is
   for `0 < p` and `1 ≤ q`;
 * `MeasureTheory.Measure.IsUnitLaw.lawNorm_le_mul_div_mul`: `H_p(x) ≤ 4e (p / q) H_q(x)` for
   `1 ≤ q ≤ p`, a constant growing linearly in `p / q`; as a moment multiplier it is
-  `MeasureTheory.Measure.IsUnitLaw.momentBound_mul_div`.
+  `MeasureTheory.Measure.IsUnitLaw.momentBound_mul_div`. Some finite multiplier exists for all
+  `p < ∞` and `1 ≤ q ≤ ∞` (`MeasureTheory.Measure.IsUnitLaw.exists_forall_momentBound`).
 
 To apply the estimates to a given family, realize it as a random sum indexed by `ℤ` over
 independent scalars with their natural filtration, whose partial sums are strongly adapted
@@ -87,7 +88,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Finset
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 universe u
 
@@ -285,6 +286,22 @@ theorem momentBound_mul_div (hν : ν.IsUnitLaw) {p q : ℝ} (hq : 1 ≤ q) (hqp
     MomentBound ν E (.ofReal p) (.ofReal q) (4 * Real.exp 1 * (p / q)).toNNReal :=
   momentBound_iff.2 fun _ x ↦ by
     simpa only [lawNorm_def, ENNReal.ofReal] using hν.lawNorm_le_mul_div_mul hq hqp x
+
+/-- **Comparison of moments, qualitative form.** For a unit probability law on `ℝ` or `ℂ` and
+exponents `p < ∞` and `1 ≤ q ≤ ∞` there is a finite multiplier that bounds the random norm of order
+`p` by that of order `q`, uniformly over the number of summands and the seminormed space. No order
+between `p` and `q` is assumed. -/
+theorem exists_forall_momentBound (hν : ν.IsUnitLaw) {p q : ℝ≥0∞} (hp : p ≠ ∞) (hq : 1 ≤ q) :
+    ∃ K : ℝ≥0, ∀ (F : Type*) [SeminormedAddCommGroup F] [NormedSpace 𝕜 F],
+      MomentBound ν F p q K := by
+  rcases le_total p q with hpq | hqp
+  · refine ⟨1, fun F _ _ ↦ momentBound_iff.2 fun _ x ↦ ?_⟩
+    simpa only [ENNReal.coe_one, one_mul] using eLpNorm_le_eLpNorm_of_exponent_le hpq
+  · have hq' : q ≠ ∞ := ne_top_of_le_ne_top hp hqp
+    refine ⟨(4 * Real.exp 1 * (p.toReal / q.toReal)).toNNReal, fun F _ _ ↦ ?_⟩
+    simpa only [ENNReal.ofReal_toReal hp, ENNReal.ofReal_toReal hq'] using
+      hν.momentBound_mul_div (E := F) (p := p.toReal) (q := q.toReal)
+        (by simpa using ENNReal.toReal_mono hq' hq) (ENNReal.toReal_mono hp hqp)
 
 end MeasureTheory.Measure.IsUnitLaw
 

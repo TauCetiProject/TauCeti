@@ -96,10 +96,8 @@ private theorem familyBound_le_lintegral_eNorm_of_forall_lawNorm_le {A : Ω → 
     familyBound ν p p T ≤ ∫⁻ t, ‖A t‖ₑ ∂μ := by
   refine familyBound_le_of_forall_of_ne_top fun k F hF x hx ↦ (hT k F hF x).trans ?_
   calc ∫⁻ t, lawNorm ν p (fun i ↦ A t (x i)) ∂μ ≤ ∫⁻ t, ‖A t‖ₑ * lawNorm ν p x ∂μ := by
-        refine lintegral_mono fun t ↦ ?_
-        have h := (A t).toLinearMap.lawNorm_comp_le (ν := ν) (s := p) (A t).le_opNorm x
-        rw [ofReal_norm] at h
-        exact h
+        gcongr with t
+        exact (A t).lawNorm_comp_le x
     _ = (∫⁻ t, ‖A t‖ₑ ∂μ) * lawNorm ν p x := lintegral_mul_const' _ _ hx
 
 /-- If, for a probability law of the coefficients, every finite test of `T` at moment `1` is at most
@@ -116,10 +114,7 @@ private theorem familyBound_one_le_eNorm_of_forall_lawNorm_le (hq : 1 ≤ q) (D 
           eLpNorm_one_eq_lintegral_eNorm (measurable_lawNorm_apply
             (fun i ↦ Lp.stronglyMeasurable (D (x i)))).aestronglyMeasurable]
         simp only [eNorm_eq_self]
-    _ ≤ ‖D‖ₑ * lawNorm ν 1 x := by
-        have h := D.toLinearMap.lawNorm_comp_le (ν := ν) (s := 1) D.le_opNorm x
-        rw [ofReal_norm] at h
-        exact h
+    _ ≤ ‖D‖ₑ * lawNorm ν 1 x := D.lawNorm_comp_le x
 
 variable [NormedSpace ℝ Y]
 
@@ -231,22 +226,13 @@ theorem familyBound_one_le_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 i
   rcases eq_or_ne C ∞ with rfl | hCtop
   · exact le_top
   -- The bound on the orbit integrals makes the orbit map into `L¹` bounded.
-  have hint (x : X) : MemLp (fun t ↦ A t x) 1 μ :=
-    memLp_one_iff_integrable.2
-      ⟨hA x, (hC x).trans_lt (ENNReal.mul_lt_top hCtop.lt_top eNorm_lt_top)⟩
-  have hJ (v : X) : ‖orbitLp A hint v‖ ≤ C.toReal * ‖v‖ := by
-    rw [orbitLp_apply, Lp.norm_toLp, eLpNorm_one_eq_lintegral_eNorm (hA v)]
-    simpa only [ENNReal.toReal_mul, toReal_eNorm] using
-      ENNReal.toReal_mono (ENNReal.mul_ne_top hCtop eNorm_ne_top) (hC v)
-  let D : X →L[𝕜] Lp Y 1 μ := (orbitLp A hint).mkContinuous C.toReal hJ
-  refine (familyBound_one_le_eNorm_of_forall_eq_integral_smul hν hq D fun F hF ↦ ?_).trans ?_
-  · obtain ⟨φ, hφ, hFφ⟩ := hT F hF
-    refine ⟨φ, hφ, fun x ↦ (hFφ x).trans (integral_congr_ae ?_)⟩
-    filter_upwards [coeFn_orbitLp A hint x] with t ht
-    exact congrArg (φ t • ·) ht.symm
-  · rw [← ofReal_norm]
-    exact ENNReal.ofReal_le_of_le_toReal
-      ((orbitLp A hint).mkContinuous_norm_le ENNReal.toReal_nonneg hJ)
+  obtain ⟨D, hD, hDC⟩ := exists_clm_coeFn_ae_eq_of_forall_eLpNorm_le (p := 1) (μ := μ) (A := A)
+    hCtop fun x ↦ (eLpNorm_one_eq_lintegral_eNorm (hA x)).trans_le (hC x)
+  refine (familyBound_one_le_eNorm_of_forall_eq_integral_smul hν hq D fun F hF ↦ ?_).trans hDC
+  obtain ⟨φ, hφ, hFφ⟩ := hT F hF
+  refine ⟨φ, hφ, fun x ↦ (hFφ x).trans (integral_congr_ae ?_)⟩
+  filter_upwards [hD x] with t ht
+  exact congrArg (φ t • ·) ht.symm
 
 /-- **Integral means against bounded weights at higher moments.** Under the hypotheses of
 `TauCeti.RBounded.familyBound_one_le_of_forall_eq_integral_smul`, a moment comparison
