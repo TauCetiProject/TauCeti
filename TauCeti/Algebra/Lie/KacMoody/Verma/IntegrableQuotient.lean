@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.KacMoody.CategoryO
-import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
 # The largest integrable quotient of a Kac–Moody Verma module
@@ -44,6 +43,14 @@ noncomputable def integrabilitySubmodule (n : I → ℕ) :
     (toEnd K (PresentedLieAlgebra R) (VermaModule R lam) (negativeGenerator R i) ^ (n i + 1))
       (vermaGenerator R lam))
 
+/-- The integrability submodule is the Lie span of the defining lowering powers. -/
+theorem integrabilitySubmodule_def (n : I → ℕ) :
+    integrabilitySubmodule R lam n =
+      LieSubmodule.lieSpan K (PresentedLieAlgebra R) (Set.range fun i =>
+        (toEnd K (PresentedLieAlgebra R) (VermaModule R lam) (negativeGenerator R i) ^
+          (n i + 1)) (vermaGenerator R lam)) :=
+  (rfl)
+
 /-- Containment of the integrability submodule is equivalent to containing every defining
 lowering power of the highest vector. -/
 theorem integrabilitySubmodule_le_iff {n : I → ℕ}
@@ -51,45 +58,27 @@ theorem integrabilitySubmodule_le_iff {n : I → ℕ}
     integrabilitySubmodule R lam n ≤ N ↔
       ∀ i, (toEnd K (PresentedLieAlgebra R) (VermaModule R lam) (negativeGenerator R i) ^
         (n i + 1)) (vermaGenerator R lam) ∈ N := by
-  rw [integrabilitySubmodule, LieSubmodule.lieSpan_le, Set.range_subset_iff]
-  rfl
-
-section String
-
-variable {M : Type*} [AddCommGroup M] [Module K M]
-  [LieRingModule (PresentedLieAlgebra R) M] [LieModule K (PresentedLieAlgebra R) M]
-
-/-- If a highest vector has simple coroot weight `n` and some lowering power kills it,
-then its `(n + 1)`-st lowering power vanishes. -/
-theorem pow_negativeGenerator_eq_zero_of_exists_pow [CharZero K] {i : I} {n : ℕ} {v : M}
-    (hdiag : A i i = 2) (hh : ⁅cartanElement R (R.coroot i), v⁆ = (n : K) • v)
-    (he : ⁅positiveGenerator R i, v⁆ = 0)
-    (hf : ∃ k : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ k) v = 0) :
-    (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v = 0 := by
-  let F := toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i)
-  let w := (F ^ (n + 1)) v
-  by_contra hw
-  -- A nonzero vector past the end of the string would itself be highest with negative weight.
-  have hbracket : ⁅cartanElement R (R.coroot i), negativeGenerator R i⁆ =
-      (-2 : K) • negativeGenerator R i := by
-    simp [lie_cartanElement_negativeGenerator, hdiag]
-  have hscalar : (n : K) + ((n + 1 : ℕ) : K) * (-2) = -(n : K) - 2 := by push_cast; ring
-  have hh' : ⁅cartanElement R (R.coroot i), w⁆ = (-(n : K) - 2) • w :=
-    hscalar ▸ lie_pow_toEnd_eq_smul hh hbracket (n + 1)
-  have he' : ⁅positiveGenerator R i, w⁆ = 0 :=
-    lie_positiveGenerator_pow_negativeGenerator hdiag hh i he
-  obtain ⟨k, hk⟩ := hf
-  have hk' : (F ^ k) w = 0 := by
-    dsimp only [w]
-    rw [← mul_apply_eq_comp, ← pow_add]
-    exact Module.End.pow_map_zero_of_le (Nat.le_add_right k (n + 1)) hk
-  obtain ⟨m, hm⟩ := exists_nat_of_pow_negativeGenerator_eq_zero hdiag hw hh' he' hk'
-  have hcast : ((n + m + 2 : ℕ) : K) = 0 := by push_cast; linear_combination -hm
-  exact (Nat.cast_ne_zero.mpr (by omega)) hcast
-
-end String
+  simp only [integrabilitySubmodule_def, LieSubmodule.lieSpan_le, Set.range_subset_iff,
+    SetLike.mem_coe]
 
 variable {n : I → ℕ}
+
+/-- A vector lies in the integrability submodule exactly when every Lie submodule containing
+the defining lowering powers also contains that vector. -/
+theorem mem_integrabilitySubmodule_iff {v : VermaModule R lam} :
+    v ∈ integrabilitySubmodule R lam n ↔
+      ∀ N : LieSubmodule K (PresentedLieAlgebra R) (VermaModule R lam),
+        (∀ i, (toEnd K (PresentedLieAlgebra R) (VermaModule R lam) (negativeGenerator R i) ^
+          (n i + 1)) (vermaGenerator R lam) ∈ N) → v ∈ N := by
+  simp only [integrabilitySubmodule_def, LieSubmodule.mem_lieSpan, Set.range_subset_iff,
+    SetLike.mem_coe]
+
+/-- Each defining lowering power of the highest vector lies in the integrability submodule. -/
+@[simp]
+theorem pow_negativeGenerator_vermaGenerator_mem_integrabilitySubmodule (i : I) :
+    (toEnd K (PresentedLieAlgebra R) (VermaModule R lam) (negativeGenerator R i) ^
+      (n i + 1)) (vermaGenerator R lam) ∈ integrabilitySubmodule R lam n :=
+  integrabilitySubmodule_le_iff.mp le_rfl i
 
 /-- A quotient of `M(λ)` in which the defining lowering powers vanish is integrable.
 Here the powers can be chosen arbitrarily. -/
@@ -128,14 +117,26 @@ theorem isIntegrable_quotient_iff_integrabilitySubmodule_le [CharZero K]
   exact pow_negativeGenerator_eq_zero_of_exists_pow (hdiag i)
     (hn i ▸ mem_weightSpace_iff.mp hv (R.coroot i)) he ((isIntegrable_iff.mp h).2.2 i _)
 
-/-- For dominant integral `λ`, all the defining lowering powers lie in the maximal proper
-submodule of `M(λ)`. In particular, the largest integrable quotient maps onto `L(λ)`. -/
+/-- For dominant integral `λ`, all the defining lowering powers lie in the maximal submodule
+of `M(λ)`. In particular, the largest integrable quotient maps onto `L(λ)`. -/
 theorem integrabilitySubmodule_le_maximalSubmodule [CharZero K]
-    (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i ≠ j → A i j ≤ 0)
-    (hzero : ∀ i j, A i j = 0 → A j i = 0) (hn : ∀ i, lam (R.coroot i) = (n i : K)) :
-    integrabilitySubmodule R lam n ≤ maximalSubmodule R lam :=
-  (isIntegrable_quotient_iff_integrabilitySubmodule_le hdiag hn _).mp
-    ((isIntegrable_irreducibleModule_iff lam hdiag hneg hzero).mpr fun i => ⟨n i, hn i⟩)
+    (hdiag : ∀ i, A i i = 2) (hn : ∀ i, lam (R.coroot i) = (n i : K)) :
+    integrabilitySubmodule R lam n ≤ maximalSubmodule R lam := by
+  by_cases htop : maximalSubmodule R lam = ⊤
+  · rw [htop]
+    exact le_top
+  have hcoatom : IsCoatom (maximalSubmodule R lam) := by
+    refine ⟨htop, fun N hlt => ?_⟩
+    by_contra hN
+    exact hlt.not_ge (le_maximalSubmodule hN)
+  let : LieModule.IsIrreducible K (PresentedLieAlgebra R) (IrreducibleModule R lam) :=
+    isIrreducible_quotient_iff_isCoatom.mpr hcoatom
+  refine integrabilitySubmodule_le_iff.mpr fun i =>
+    (LieSubmodule.Quotient.mk_eq_zero (N := maximalSubmodule R lam)).mp ?_
+  rw [← toEnd_pow_apply_map, LieSubmodule.Quotient.mk'_apply, mk_vermaGenerator]
+  exact pow_negativeGenerator_eq_zero_of_isIrreducible (hdiag i)
+    (irreducibleGenerator_mem_weightSpace R lam)
+    (lie_positiveGenerator_irreducibleGenerator R lam) (hn i)
 
 /-- The highest vector survives in the integrable quotient for a dominant integral weight. -/
 theorem mk_vermaGenerator_integrabilitySubmodule_ne_zero [CharZero K]
@@ -143,7 +144,7 @@ theorem mk_vermaGenerator_integrabilitySubmodule_ne_zero [CharZero K]
     (hzero : ∀ i j, A i j = 0 → A j i = 0) (hn : ∀ i, lam (R.coroot i) = (n i : K)) :
     LieSubmodule.Quotient.mk' (integrabilitySubmodule R lam n) (vermaGenerator R lam) ≠ 0 :=
   fun h => vermaGenerator_notMem_maximalSubmodule lam hdiag hneg hzero
-    (integrabilitySubmodule_le_maximalSubmodule hdiag hneg hzero hn
+    (integrabilitySubmodule_le_maximalSubmodule hdiag hn
       ((LieSubmodule.Quotient.mk_eq_zero (N := integrabilitySubmodule R lam n)).mp h))
 
 /-- Imposing the simple lowering powers gives an object of integrable category O. -/

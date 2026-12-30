@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.KacMoody.Irreducible
 public import TauCeti.Algebra.Lie.Submodule.LocallyFinite
-import TauCeti.Algebra.Lie.Sl2.WeightString
+import TauCeti.Algebra.Lie.Sl2.LowestWeightString
 
 /-!
 # Integrability of simple highest-weight Kac–Moody modules
@@ -156,6 +156,24 @@ theorem exists_nat_of_pow_negativeGenerator_eq_zero {μ : K}
     exact P.exists_nat_of_pow_toEnd_f_eq_zero hk
 
 end HighestWeight
+
+/-- If a highest vector has simple coroot weight `n` and some lowering power kills it,
+then its `(n + 1)`-st lowering power vanishes.
+
+This is the Chevalley-generator form of `IsSl2Triple.pow_toEnd_e_apply_eq_zero` for the dual
+triple. The Noetherian string endpoint in Mathlib is
+`IsSl2Triple.HasPrimitiveVectorWith.pow_toEnd_f_eq_zero_of_eq_nat`. -/
+theorem pow_negativeGenerator_eq_zero_of_exists_pow [CharZero K] {i : I} {n : ℕ}
+    (hdiag : A i i = 2) (hh : ⁅cartanElement R (R.coroot i), v⁆ = (n : K) • v)
+    (he : ⁅positiveGenerator R i, v⁆ = 0)
+    (hf : ∃ k : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ k) v = 0) :
+    (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v = 0 := by
+  let := HasUniqueDiv.of_isTorsionFree K (PresentedLieAlgebra R)
+  rcases isSl2TripleOrZero_iff.mp (isSl2TripleOrZero_generators (R := R) hdiag) with
+    ⟨_, _, hF⟩ | t
+  · simp [hF]
+  · let := HasUniqueDiv.of_isTorsionFree K M
+    exact t.symm.pow_toEnd_e_apply_eq_zero K hf (by rw [neg_lie, hh, Nat.cast_smul_eq_nsmul]) he
 
 section LocalNilpotence
 
