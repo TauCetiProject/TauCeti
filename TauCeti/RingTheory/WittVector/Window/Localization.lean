@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Huber.Adic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Plus
 public import TauCeti.RingTheory.WittVector.Window.Subring
-import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.Topology.Algebra.UniformRing
 
 /-!
@@ -226,9 +225,9 @@ theorem adjoin_top_windowNumerators :
 powers of `[ϖ]` and `p`. -/
 theorem isOpen_span_windowNumerators [TopologicalSpace (𝕎 O)]
     (hI : IsAdic (Ideal.span {(p : 𝕎 O), teichmuller p ϖ})) :
-    IsOpen (Ideal.span (windowNumerators p ϖ q q' : Set (𝕎 O)) : Set (𝕎 O)) := by
-  convert hI.isOpen_span_pow_pair (q.num + q'.num) (q.den + q'.den) using 2
-  exact congrArg _ (Set.ext fun x ↦ by simp [or_comm])
+    IsOpen (Ideal.span (windowNumerators p ϖ q q' : Set (𝕎 O)) : Set (𝕎 O)) :=
+  hI.isOpen_of_pow_mem_of_pow_mem (Ideal.subset_span (mem_windowNumerators_iff.mpr (.inr rfl)))
+    (Ideal.subset_span (mem_windowNumerators_iff.mpr (.inl rfl)))
 
 omit [IsLocalization.Away ((p : _root_.WittVector p O) * teichmuller p ϖ) B] in
 /-- **The window presentation satisfies the standing hypothesis** of the localisation topology,

@@ -51,10 +51,9 @@ a nonzero nilpotent element is not uniform.
   `p`-adic Hodge theory*, Lemma 3.21).
 * `TauCeti.Huber.IsUniform.isAdicComplete_span_singleton`: in a complete Hausdorff uniform Huber
   ring, `A°` is `a`-adically complete for every pseudouniformiser `a ∈ A°`.
-* `TauCeti.Huber.isInducing_of_isBounded_preimage`: a continuous ring homomorphism out of a ring
-  with a pseudouniformiser is inducing if some neighbourhood of `0` has bounded preimage;
-  `TauCeti.Huber.isInducing_of_isBounded_preimage_powerBoundedSubring` is the case of the
-  power-bounded subring of a Huber ring.
+* `TauCeti.Huber.isInducing_of_isBounded_preimage_powerBoundedSubring`: a continuous ring
+  homomorphism `ψ : A → D` out of a ring with a pseudouniformiser is inducing if `ψ⁻¹(D°)` is
+  bounded.
 
 Discrete rings are uniform (`TauCeti.Huber.IsUniform.of_discreteTopology`), and so are normed
 division rings, by `TauCeti.Huber.IsUniform.of_normedDivisionRing` in
@@ -139,23 +138,6 @@ theorem IsUniform.isBounded_powerBoundedSubring [IsUniform A] :
   isUniform_iff_isBounded_powerBoundedSubring.mp ‹_›
 
 end Nonarchimedean
-
-/-- **A continuous ring homomorphism with bounded preimage of some neighbourhood of `0` is
-inducing**, if its source has a pseudouniformiser. -/
-theorem isInducing_of_isBounded_preimage {A D : Type*} [Ring A] [TopologicalSpace A]
-    [IsTopologicalAddGroup A] [Ring D] [TopologicalSpace D] [IsTopologicalAddGroup D]
-    [SeparatelyContinuousMul D] {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {ψ : A →+* D}
-    (hψ : Continuous ψ) {V : Set D} (hV : V ∈ 𝓝 0) (hb : IsBounded (ψ ⁻¹' V)) : IsInducing ψ := by
-  refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr
-    (le_antisymm (by simpa using hψ.tendsto 0 |>.le_comap) fun U hU ↦ ?_)
-  -- As `ψ⁻¹(V)` is bounded, `U` contains `ϖ ^ n ψ⁻¹(V)` for some `n`. This contains the preimage of
-  -- `ψ(ϖ ^ n) V`, which is a neighbourhood of `0`.
-  obtain ⟨n, hn⟩ := hb.exists_pow_mul_subset hϖ.isTopologicallyNilpotent hU
-  obtain ⟨w, hw⟩ := (hϖ.isUnit.pow n).exists_right_inv
-  refine Filter.mem_comap.mpr ⟨(ψ w * ·) ⁻¹' V,
-    (continuous_const_mul _).tendsto' 0 0 (mul_zero _) hV, fun s hs ↦ ?_⟩
-  have h := hn (Set.mul_mem_mul rfl (show w * s ∈ ψ ⁻¹' V by rwa [Set.mem_preimage, map_mul]))
-  rwa [← mul_assoc, hw, one_mul] at h
 
 /-- **A continuous homomorphism with bounded preimage of the power-bounded elements is inducing**,
 if its source has a pseudouniformiser and its target is a Huber ring. -/

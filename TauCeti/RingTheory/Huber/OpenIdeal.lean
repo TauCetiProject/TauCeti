@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Huber.Basic
 public import TauCeti.Topology.Algebra.Group.DenseRange
 
 import Mathlib.RingTheory.Nakayama
-import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
@@ -35,8 +34,6 @@ needs, in addition, an `I`-adically complete ring of definition.
   of zero.
 * `TauCeti.Huber.PairOfDefinition.isOpen_iff_exists_pow_le`: an ideal of `A` is open exactly when
   it contains a power of `I · A`.
-* `IsAdic.isOpen_span_pow_pair`: in a ring with the `(x, y)`-adic topology, the ideal
-  `(x ^ m, y ^ n)` is open.
 * `TauCeti.Huber.PairOfDefinition.isOpen_iff_le_radical`: an ideal of `A` is open exactly when its
   radical contains `I · A`.
 * `TauCeti.Huber.PairOfDefinition.exists_finset_subset_isOpen_span_of_isOpen_span`: a set
@@ -142,15 +139,6 @@ formalised there and nothing could be ported.
 -/
 
 public section
-
-/-- In a ring whose topology is `(x, y)`-adic, all powers of `x` and `y` generate an open ideal:
-`(x, y) ^ (m + n) ≤ (x ^ m, y ^ n)`. -/
-theorem IsAdic.isOpen_span_pow_pair {R : Type*} [CommRing R] [TopologicalSpace R] {x y : R}
-    (h : IsAdic (Ideal.span {x, y})) (m n : ℕ) :
-    IsOpen (Ideal.span {x ^ m, y ^ n} : Set R) :=
-  have : IsTopologicalRing R := h ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
-  Ideal.isOpen_of_isOpen_subideal (Ideal.span_pair_pow_add_le_span_pow_pair x y m n)
-    (h.isOpen_pow (m + n))
 
 namespace TauCeti.Huber
 

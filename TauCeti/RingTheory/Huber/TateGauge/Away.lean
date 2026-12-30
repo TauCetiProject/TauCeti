@@ -299,6 +299,16 @@ theorem map_pow_mul (h : IsAwayGauge f θ ϖ) (n : ℕ) (x : A) :
     f (algebraMap R A ϖ ^ n * x) = θ ^ n * f x :=
   apply_pow_mul_eq_pow_mul h.map_mul n x
 
+/-- The gauge of `ϖ ^ n` is at most `θ ^ n`. -/
+theorem map_pow_le (h : IsAwayGauge f θ ϖ) (hθ : 0 ≤ θ) (n : ℕ) :
+    f (algebraMap R A ϖ ^ n) ≤ θ ^ n := by
+  rw [← mul_one (algebraMap R A ϖ ^ n), h.map_pow_mul]
+  exact mul_le_of_le_one_right (pow_nonneg hθ n) (by simpa using h.map_algebraMap_le_one 1)
+
+/-- The gauge of `ϖ` is less than `1`. -/
+theorem map_lt_one (h : IsAwayGauge f θ ϖ) (hθ : θ ∈ Set.Ico 0 1) : f (algebraMap R A ϖ) < 1 := by
+  simpa using (h.map_pow_le hθ.1 1).trans_lt (by simpa using hθ.2)
+
 /-- **Small elements are almost divisible**: if `R` is reduced and `f a ≤ θ ^ n` for `a ∈ R`, then
 `ϖ ^ n` divides `ϖ ^ 2 a` in `R`. One factor `ϖ` moves `ϖ ^ (-n) a` into the open unit ball, and
 the other kills the `ϖ`-power torsion of `R`. -/

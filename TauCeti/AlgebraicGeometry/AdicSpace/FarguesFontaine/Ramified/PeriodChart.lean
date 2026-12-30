@@ -91,9 +91,9 @@ omit [IsTopologicalRing (W A)] in
 include hI in
 /-- The numerators of a period chart span an open ideal for the `(π, [ϖ])`-adic topology. -/
 theorem isOpen_span_periodNumerators :
-    IsOpen (Ideal.span (periodNumerators π ϖ n : Set (W A)) : Set (W A)) := by
-  convert hI.isOpen_span_pow_pair n 1 using 2
-  exact congrArg _ (Set.ext fun x ↦ by simp)
+    IsOpen (Ideal.span (periodNumerators π ϖ n : Set (W A)) : Set (W A)) :=
+  hI.isOpen_of_pow_mem_of_pow_mem (Ideal.subset_span (mem_periodNumerators.mpr (.inl rfl)))
+    (n := 1) (Ideal.subset_span (mem_periodNumerators.mpr (.inr (pow_one _))))
 
 include hI in
 /-- The numerators and the denominator of a period chart satisfy the standing hypothesis of the

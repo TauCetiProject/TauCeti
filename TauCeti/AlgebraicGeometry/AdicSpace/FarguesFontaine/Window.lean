@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Y
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Fractional.Bound
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.FractionalBound
 import TauCeti.RingTheory.Huber.Adic
 
 /-!
@@ -262,40 +263,6 @@ theorem iUnion_windowU_union_windowV
 
 section Rational
 
-/-- An ideal whose radical contains `p` and `[ϖ]` is open for the `(p, [ϖ])`-adic topology. -/
-private theorem isOpen_of_span_le_radical
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
-    {J : Ideal (WittVector p R)}
-    (hJ : Ideal.span {(p : WittVector p R), teichmuller p ϖ} ≤ J.radical) :
-    IsOpen (J : Set (WittVector p R)) := by
-  have : IsTopologicalRing (WittVector p R) :=
-    hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
-  have hfg : (Ideal.span {(p : WittVector p R), teichmuller p ϖ}).FG := Submodule.fg_span (by simp)
-  rwa [(Huber.PairOfDefinition.adic _ hI hfg).isOpen_iff_le_radical,
-    Huber.PairOfDefinition.adic_extendedIdealOfDefinition]
-
-/-- The set `{v ∈ 𝒴 : q ≤ κ(v) ≤ q'}`, for `q ≠ 0`, is the intersection of the rational subsets
-`R({[ϖ] ^ b, p ^ a} / p ^ a)` and `R({p ^ a', [ϖ] ^ b'} / [ϖ] ^ b')`, where `q = a / b` and
-`q' = a' / b'` in lowest terms. -/
-private theorem setOf_isRadiusLowerBound_isRadiusUpperBound_eq [DecidableEq (WittVector p R)]
-    {q q' : ℚ≥0} (hq : q ≠ 0) :
-    {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧ IsRadiusUpperBound p ϖ q' v} =
-      rationalSubset ⊤ {teichmuller p ϖ ^ q.den, (p : WittVector p R) ^ q.num}
-          ((p : WittVector p R) ^ q.num) ∩
-        rationalSubset ⊤ {(p : WittVector p R) ^ q'.num, teichmuller p ϖ ^ q'.den}
-          (teichmuller p ϖ ^ q'.den) := by
-  have hsupp {v : Spv (WittVector p R)} {x : WittVector p R} {k : ℕ} (hk : k ≠ 0) :
-      ¬ v.toValuativeRel.vle (x ^ k) 0 ↔ x ∉ v.supp := by
-    rw [vle_pow_zero_iff v x hk, mem_supp_iff]
-  ext v
-  have h₁ := v.toValuativeRel.vle_refl ((p : WittVector p R) ^ q.num)
-  have h₂ := v.toValuativeRel.vle_refl (teichmuller p ϖ ^ q'.den)
-  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, mem_rationalSubset_iff, mem_spaY_iff,
-    Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq,
-    hsupp (NNRat.num_ne_zero.mpr hq), hsupp q'.den_ne_zero, IsRadiusLowerBound,
-    IsRadiusUpperBound, mem_fracPowLE, mem_fracPowGE]
-  tauto
-
 /-- The set `{v ∈ 𝒴 : q ≤ κ(v) ≤ q'}`, for `q ≠ 0`, is a rational subset of
 `Spa(𝕎 R, 𝕎 R)`. -/
 private theorem val_preimage_setOf_mem_spaRationalFamily
@@ -305,23 +272,15 @@ private theorem val_preimage_setOf_mem_spaRationalFamily
         {v | v ∈ spaY p ϖ ∧ IsRadiusLowerBound p ϖ q v ∧ IsRadiusUpperBound p ϖ q' v} :
         Set (spa (⊤ : Subring (WittVector p R)))) ∈ spaRationalFamily ⊤ := by
   classical
-  have : IsTopologicalRing (WittVector p R) :=
-    hI ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
-  -- a numerator set containing a power of `p` and a power of `[ϖ]` spans an open ideal
-  have hopen {k l : ℕ} {T : Finset (WittVector p R)} (hk : (p : WittVector p R) ^ k ∈ T)
-      (hl : teichmuller p ϖ ^ l ∈ T) :
-      IsOpen (Ideal.span (T : Set (WittVector p R)) : Set (WittVector p R)) := by
-    refine isOpen_of_span_le_radical hI (Ideal.span_le.mpr ?_)
-    rw [Set.insert_subset_iff, Set.singleton_subset_iff]
-    exact ⟨Ideal.mem_radical_of_pow_mem (Ideal.le_radical (Ideal.subset_span hk)),
-      Ideal.mem_radical_of_pow_mem (Ideal.le_radical (Ideal.subset_span hl))⟩
-  have hfg : (Ideal.span {(p : WittVector p R), teichmuller p ϖ}).FG := Submodule.fg_span (by simp)
-  rw [setOf_isRadiusLowerBound_isRadiusUpperBound_eq hq, Set.preimage_inter]
-  exact inter_mem_spaRationalFamily_of_pairOfDefinition (Huber.PairOfDefinition.adic _ hI hfg)
-    (mem_spaRationalFamily_iff.mpr
-      ⟨_, _, hopen (k := q.num) (l := q.den) (by simp) (by simp), rfl⟩)
-    (mem_spaRationalFamily_iff.mpr
-      ⟨_, _, hopen (k := q'.num) (l := q'.den) (by simp) (by simp), rfl⟩)
+  refine mem_spaRationalFamily_iff.mpr ⟨_, _, hI.isOpen_of_pow_mem_of_pow_mem
+    (m := q.num + q'.num) (n := q.den + q'.den) (Ideal.subset_span ?_) (Ideal.subset_span ?_),
+    congrArg _ (Eq.trans ?_
+      (rationalSubset_pow_add_pow_add ⊤ (teichmuller p ϖ) (p : WittVector p R) hq q').symm)⟩
+  · exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
+  · exact Finset.mem_insert_self _ _
+  · ext v
+    simp only [Set.mem_ofPred_eq, mem_spaY_iff, isRadiusLowerBound_iff_mem_fracPowLE,
+      isRadiusUpperBound_iff_mem_fracPowGE, and_assoc]
 
 variable (ϖ) in
 /-- **`U_n` is a rational subset** of `Spa(𝕎 R, 𝕎 R)`, for the `(p, [ϖ])`-adic topology. -/

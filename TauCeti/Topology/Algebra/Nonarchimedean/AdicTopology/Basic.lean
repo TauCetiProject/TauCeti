@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Finiteness.Ideal
 public import TauCeti.RingTheory.Ideal.Maps
 
 import TauCeti.RingTheory.Ideal.Quotient.Defs
+import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.Topology.Discrete
 
 /-!
@@ -36,6 +37,8 @@ series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
 * `IsAdic.comap` : an adic topology transports along an inducing ring equivalence, without
   separate assumptions that either ring has continuous operations.
 * `IsAdic.isOpen_pow` : in a ring whose topology is `I`-adic, every power of `I` is open.
+* `IsAdic.isOpen_of_pow_mem_of_pow_mem` : in a ring whose topology is `(x, y)`-adic, an ideal which
+  contains a power of `x` and a power of `y` is open.
 * `IsAdic.isOpen_iff_le_of_isRadical` : in a ring whose topology is `I`-adic, a radical ideal is
   open if and only if it contains `I`.
 * `IsAdic.isClosed_pow` : in a ring whose topology is `I`-adic, every power of `I` is closed —
@@ -106,6 +109,14 @@ variable {R : Type*} [CommRing R] [TopologicalSpace R] {I : Ideal R}
 theorem isOpen_pow (hI : IsAdic I) (n : ℕ) : IsOpen ((I ^ n : Ideal R) : Set R) :=
   letI := I.adicTopology
   hI ▸ (I.openAddSubgroup n).isOpen
+
+/-- In a ring whose topology is `(x, y)`-adic, an ideal which contains a power of `x` and a power of
+`y` is open: `(x, y) ^ (m + n) ≤ (x ^ m, y ^ n)`. -/
+theorem isOpen_of_pow_mem_of_pow_mem {x y : R} (h : IsAdic (Ideal.span {x, y})) {J : Ideal R}
+    {m n : ℕ} (hx : x ^ m ∈ J) (hy : y ^ n ∈ J) : IsOpen (J : Set R) :=
+  have : IsTopologicalRing R := h ▸ (Ideal.span _).nonarchimedean.toIsTopologicalRing
+  Ideal.isOpen_of_isOpen_subideal ((Ideal.span_pair_pow_add_le_span_pow_pair x y m n).trans
+    (Ideal.span_le.2 (Set.pair_subset hx hy))) (h.isOpen_pow (m + n))
 
 /-- The quotient by an ideal of definition has the discrete quotient topology. -/
 theorem discreteTopology_quotient (hI : IsAdic I) : DiscreteTopology (R ⧸ I) := by

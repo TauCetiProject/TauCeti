@@ -62,7 +62,9 @@ identification is not proved here.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_toIntervalRing`,
   `TauCeti.RamifiedWittVector.intervalRingFrobenius_toIntervalRing`,
   `TauCeti.RamifiedWittVector.intervalRingMap_toIntervalRing`: the three kinds of maps on the image
-  of integral Witt vectors.
+  of integral Witt vectors. The lemmas `intervalRingRestrict_periodToIntervalRing`,
+  `intervalRingFrobenius_periodToIntervalRing` and `intervalRingMap_periodToIntervalRing` are their
+  analogues for the image of `W_π(R)`, for an algebra `R` mapping to the unit ball of `A`.
 * `TauCeti.RamifiedWittVector.map_intervalRingUniformizer_zpow`,
   `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingUniformizer_zpow`: these maps
   preserve the integer powers of `π`.
@@ -320,6 +322,14 @@ theorem intervalRingRestrict_toIntervalRing {A' : Subalgebra O A} {hA' : ∀ a �
       toIntervalRing hpow hπ hc _ _ hA' x := by
   rw [toIntervalRing_apply, AlgHom.commutes, toIntervalRing_apply]
 
+/-- Restriction to a subinterval is compatible with the maps from `W_π(R)`. -/
+@[simp]
+theorem intervalRingRestrict_periodToIntervalRing {R : Type*} [CommRing R] [Algebra O R]
+    [Algebra R A] [IsScalarTower O R A] (hf : ∀ a, f (algebraMap R A a) ≤ 1) (x : W R) :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (periodToIntervalRing hpow hπ hc hr hs hf x) =
+      periodToIntervalRing hpow hπ hc _ _ hf x := by
+  simp [periodToIntervalRing_apply]
+
 @[fun_prop]
 theorem continuous_intervalRingRestrict :
     Continuous (intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂) := by
@@ -455,6 +465,14 @@ theorem intervalRingFrobenius_toIntervalRing {A' : Subalgebra O A} {hA' : ∀ a 
   rw [toIntervalRing_apply, intervalRingFrobenius_algebraMap, toIntervalRing_apply]
   exact congrArg _ (Subtype.ext (by simp [map_frobenius]))
 
+/-- On the image of `W_π(R)`, the Frobenius is the Frobenius of ramified Witt vectors. -/
+@[simp]
+theorem intervalRingFrobenius_periodToIntervalRing {R : Type*} [CommRing R] [Algebra O R]
+    [Algebra R A] [IsScalarTower O R A] (hf : ∀ a, f (algebraMap R A a) ≤ 1) (x : W R) :
+    intervalRingFrobenius hpow hπ hc hr hs (periodToIntervalRing hpow hπ hc _ _ hf x) =
+      periodToIntervalRing hpow hπ hc hr hs hf (frobenius x) := by
+  simp [periodToIntervalRing_apply, map_frobenius]
+
 @[fun_prop]
 theorem continuous_intervalRingFrobenius :
     Continuous (intervalRingFrobenius hpow hπ hc hr hs) :=
@@ -571,6 +589,21 @@ theorem intervalRingMap_toIntervalRing {S : Subalgebra O A} {S' : Subalgebra O A
     intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (toIntervalRing hpow hπ hc hr hs hS x) =
       toIntervalRing hpow' hπ' hc hr hs hS' (map g₀ x) := by
   rw [toIntervalRing_apply, intervalRingMap_algebraMap, toIntervalRing_apply]
+  refine congrArg _ (Subtype.ext ?_)
+  ext n
+  simp [h]
+
+/-- **Functoriality of the map `W_π(R) → B_[r,s]`**, for a map `g₀ : R → R'` compatible with the map
+`g : A → A'`. -/
+theorem intervalRingMap_periodToIntervalRing {R R' : Type*} [CommRing R] [Algebra O R]
+    [Algebra R A] [IsScalarTower O R A] [CommRing R'] [Algebra O R'] [Algebra R' A']
+    [IsScalarTower O R' A'] (hf : ∀ a, f (algebraMap R A a) ≤ 1)
+    (hf' : ∀ a, f' (algebraMap R' A' a) ≤ 1) (g₀ : R →ₐ[O] R')
+    (h : ∀ a, algebraMap R' A' (g₀ a) = g (algebraMap R A a)) (x : W R) :
+    intervalRingMap hpow hπ hc hr hs hpow' hπ' g hg (periodToIntervalRing hpow hπ hc hr hs hf x) =
+      periodToIntervalRing hpow' hπ' hc hr hs hf' (map g₀ x) := by
+  rw [periodToIntervalRing_apply, toIntervalRing_apply, intervalRingMap_algebraMap,
+    periodToIntervalRing_apply, toIntervalRing_apply]
   refine congrArg _ (Subtype.ext ?_)
   ext n
   simp [h]

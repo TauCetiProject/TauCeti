@@ -35,7 +35,9 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.norm_teichmullerMonomial`: `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`.
+* `TauCeti.RamifiedWittVector.norm_teichmullerMonomial`: `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`;
+  `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_natCast_sub_le_one_iff` says when a monomial
+  `πⁱ⁻ᵐ [a]` lies in the unit ball.
 * `TauCeti.RamifiedWittVector.continuous_periodToIntervalRing`: the map `W_π(R) → B_[r,s]`, for an
   algebra `R` whose image in `A` lies in `{f ≤ 1}`, is continuous for the `(π, [ϖ])`-adic topology if
   `f(ϖ) < 1`.
@@ -178,6 +180,13 @@ theorem norm_teichmullerMonomial (i : ℤ) (a : A) :
 theorem norm_teichmullerMonomial_le_iff (i : ℤ) (a : A) (K : ℝ) :
     ‖teichmullerMonomial hpow hπ hc hr hr i a‖ ≤ K ↔ f a ^ r ≤ c ^ (-i) * K := by
   rw [norm_teichmullerMonomial, max_self, zpow_neg, le_inv_mul_iff₀ (zpow_pos hc.1 i)]
+
+/-- A monomial `πⁱ⁻ᵐ [a]` has norm at most `1` exactly when `cⁱ f(a) ^ r ≤ cᵐ` and
+`cⁱ f(a) ^ s ≤ cᵐ`. -/
+theorem norm_teichmullerMonomial_natCast_sub_le_one_iff (i m : ℕ) (a : A) :
+    ‖t (i - m) a‖ ≤ 1 ↔ c ^ i * f a ^ r ≤ c ^ m ∧ c ^ i * f a ^ s ≤ c ^ m := by
+  rw [norm_teichmullerMonomial, zpow_sub₀ hc.1.ne', zpow_natCast, zpow_natCast, div_mul_eq_mul_div,
+    div_le_one (pow_pos hc.1 m), mul_max_of_nonneg _ _ (pow_pos hc.1 i).le, max_le_iff]
 
 /-- Restriction to a subinterval preserves monomials. -/
 @[simp]

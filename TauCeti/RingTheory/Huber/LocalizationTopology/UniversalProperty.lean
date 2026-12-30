@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Basic
 
 import TauCeti.LinearAlgebra.Span.AddMonoidHom
-import TauCeti.RingTheory.Huber.Uniform
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!

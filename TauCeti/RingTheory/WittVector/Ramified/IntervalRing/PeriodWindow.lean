@@ -14,7 +14,6 @@ import Mathlib.Tactic.Convert
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.SpecialFunctions.Pow.NNRat
 import TauCeti.Data.Nat.RoundUp
-import TauCeti.RingTheory.Huber.OpenIdeal
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.RationalLocalization
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -183,9 +182,9 @@ include hI in
 /-- **The numerators of a window span an open ideal** for the `(π, [ϖ])`-adic topology: they are
 powers of `[ϖ]` and `π`. -/
 theorem isOpen_span_windowNumerators :
-    IsOpen (Ideal.span (windowNumerators π ϖ r s : Set (W R)) : Set (W R)) := by
-  convert hI.isOpen_span_pow_pair (r.num + s.num) (r.den + s.den) using 2
-  exact congrArg _ (Set.ext fun x ↦ by simp [or_comm])
+    IsOpen (Ideal.span (windowNumerators π ϖ r s : Set (W R)) : Set (W R)) :=
+  hI.isOpen_of_pow_mem_of_pow_mem (Ideal.subset_span (mem_windowNumerators_iff.mpr (.inr rfl)))
+    (Ideal.subset_span (mem_windowNumerators_iff.mpr (.inl rfl)))
 
 include hI in
 /-- **The presentation of a window satisfies the standing hypothesis of the localisation topology**,
@@ -368,8 +367,7 @@ private theorem pow_mul_mem_of_norm_le_one [IsReduced R] [IsLocalization.Away ϖ
     algebraMap (W R) S (algebraMap O (W R) π ^ (r.num + s.num) * teichmuller ϖ ^ 2) * y ∈ D := by
   have hr : r ≠ 0 := by rintro rfl; simp at hρ
   have hs : s ≠ 0 := by rintro rfl; simp at hσ
-  rw [norm_teichmullerMonomial, zpow_sub₀ hθ.1.ne', zpow_natCast, zpow_natCast, div_mul_eq_mul_div,
-    div_le_one (pow_pos hθ.1 m), mul_max_of_nonneg _ _ (pow_pos hθ.1 i).le, max_le_iff] at h1
+  rw [norm_teichmullerMonomial_natCast_sub_le_one_iff] at h1
   obtain ⟨j, n, hn, hjn⟩ := Nat.exists_le_add_and_eq_add_mul_add_or
     (Nat.pos_of_ne_zero (NNRat.num_ne_zero.2 hr)) (Nat.pos_of_ne_zero (NNRat.num_ne_zero.2 hs)) m i
   have hD : algebraMap (W R) S (algebraMap O (W R) π) ^ n *
@@ -417,24 +415,18 @@ private theorem norm_apply_divBy_le_one [IsLocalization.Away ϖ A] (h : IsAwayGa
     simpa using Real.pow_den_mul_rpow_nnratCast hθ0.le r 1
   rcases mem_windowNumerators_iff.1 hx with rfl | rfl
   · rw [apply_eq_teichmullerMonomial hf hψ hϖ (i := 0) (m := r.num) (k := 0) (b := ϖ ^ r.den)
-      (α := algebraMap R A ϖ ^ r.den) (by simp)
-      (by simp),
-      norm_teichmullerMonomial, Nat.cast_zero, zero_sub, zpow_neg, zpow_natCast,
-      inv_mul_le_one₀ (pow_pos hθ0 _)]
-    have hle : f (algebraMap R A ϖ ^ r.den) ≤ θ ^ r.den := by
-      rw [← mul_one (algebraMap R A ϖ ^ r.den), h.map_pow_mul]
-      exact mul_le_of_le_one_right (by positivity) h1
-    refine max_le ?_ ?_
+      (α := algebraMap R A ϖ ^ r.den) (by simp) (by simp),
+      norm_teichmullerMonomial_natCast_sub_le_one_iff, pow_zero, one_mul, one_mul]
+    have hle := h.map_pow_le hθ0.le r.den
+    refine ⟨?_, ?_⟩
     · exact (Real.rpow_le_rpow (apply_nonneg f _) hle hρ.le).trans_eq (hden r)
     · refine (Real.rpow_le_rpow (apply_nonneg f _) hle hσ.le).trans ?_
       rw [← hden r]
       exact Real.rpow_le_rpow_of_exponent_ge (by positivity) (pow_le_one₀ hθ0.le hθ.2.le) hrs'
   · obtain ⟨β, hβ⟩ := (hϖ.pow s.den).exists_right_inv
     rw [apply_eq_teichmullerMonomial hf hψ hϖ (i := s.num) (m := 0) (k := s.den) (b := 1)
-      (α := β) (by simpa using hβ)
-      (by simp),
-      norm_teichmullerMonomial, Nat.cast_zero, sub_zero, zpow_natCast,
-      mul_max_of_nonneg _ _ (by positivity)]
+      (α := β) (by simpa using hβ) (by simp), norm_teichmullerMonomial_natCast_sub_le_one_iff,
+      pow_zero]
     have hle : θ ^ s.den * f β ≤ 1 := by rwa [← h.map_pow_mul, hβ]
     have hfβ := apply_nonneg f β
     have key {τ : ℝ} (hτ : 0 < τ) (hτs : τ ≤ s) : θ ^ s.num * f β ^ τ ≤ 1 := by
@@ -444,7 +436,7 @@ private theorem norm_apply_divBy_le_one [IsLocalization.Away ϖ A] (h : IsAwayGa
               (pow_le_one₀ hθ0.le hθ.2.le) hτs) (by positivity)
         _ = (θ ^ s.den * f β) ^ τ := (Real.mul_rpow (by positivity) hfβ).symm
         _ ≤ 1 := Real.rpow_le_one (by positivity) hle hτ.le
-    exact max_le (key hρ hrs') (key hσ le_rfl)
+    exact ⟨key hρ hrs', key hσ le_rfl⟩
 
 /-- **The key estimate**: if `y` has norm at most `1` in `B_[r,s]`, then `π ^ (a + a') [ϖ] ^ 2 y`
 lies in every subring which contains `W_π(R)` and the two fractions of the presentation. -/
@@ -584,9 +576,6 @@ theorem isInducing_lift_periodToIntervalRing :
   have hr : r ≠ 0 := by rintro rfl; simp at hρ
   have : PerfectRing R q := ⟨hR⟩
   have : IsReduced R := isReduced_of_perfectRing_of_ne_one (n := q) Finite.one_lt_card.ne'
-  have hfϖ : f (algebraMap R A ϖ) < 1 := by
-    rw [← mul_one (algebraMap R A ϖ), h.map_mul]
-    exact (mul_le_of_le_one_right hθ.1.le (by simpa using hpow.map_one_le_one)).trans_lt hθ.2
   have hx := isUnit_algebraMap_teichmuller_of_away_windowDenominator (π := π) (ϖ := ϖ) r s S
   have hu : IsUnit (algebraMap (W R) S
       (algebraMap O (W R) π ^ (r.num + s.num) * teichmuller ϖ ^ 2)) := by
@@ -603,7 +592,8 @@ theorem isInducing_lift_periodToIntervalRing :
   obtain ⟨c, hc⟩ := (hu.map ψ).exists_left_inv
   refine P₀.isInducing_locTopology_of_preimage_subset (windowNumerators π ϖ r s) s₀ S _
     (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) hx ψ
-    ((continuous_periodToIntervalRing h.map_algebraMap_le_one hI hfϖ).congr
+    ((continuous_periodToIntervalRing h.map_algebraMap_le_one hI
+      (h.map_lt_one (Set.Ioo_subset_Ico_self hθ))).congr
       fun x ↦ (hψ x).symm)
     (fun x hx ↦ (isPowerBounded_iff_norm_le_one_intervalRing ..).2
       (norm_apply_divBy_le_one _ h hrs hψ hx))
