@@ -107,8 +107,8 @@ private theorem exists_isCompact_subset_of_sup_span {H : _root_.CommHopfAlgCat.{
   -- The point `c y` is rational.
   let γ' := BialgHom.mapDomain φ ((gaPointsMulEquiv (R := K)).symm (.ofAdd y))
   have hγ' : AdelicPoints.diagonal (𝓞 K) K H γ' = c (algebraMap K 𝔸[K] y) := by
-    rw [AdelicPoints.diagonal_eq_mapValue]
-    exact BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm φ (Algebra.ofId K 𝔸[K]) y
+    rw [AdelicPoints.diagonal_eq_mapValue, BialgHom.mapValue_mapDomain_gaPointsMulEquiv_symm,
+      Algebra.ofId_apply]
   have hg' : g = AdelicPoints.diagonal (𝓞 K) K H (γ' * γ) * (b * c z) := by
     rw [map_mul, hγ', mul_assoc, ← mul_assoc _ b, hγb]
     group

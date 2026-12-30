@@ -85,19 +85,13 @@ theorem exists_bialgHom_forall_inv_mul_mul_inv_mem {H : _root_.CommHopfAlgCat.{v
           (BialgHom.mapDomain φ ((gaPointsMulEquiv (R := k)).symm (.ofAdd s)))⁻¹ * g *
               (BialgHom.mapDomain φ ((gaPointsMulEquiv (R := k)).symm (.ofAdd t)))⁻¹ ∈
             quotientPointsSubgroup H J (CommAlgCat.of k A) := by
-  let π := (CommHopfAlgCat.mkQuotient H I).hom
-  have hπ {a : H} (ha : a ∈ I) : π a = 0 := (CommHopfAlgCat.mkQuotient_eq_zero_iff H I a).mpr ha
-  -- A point `q` of `V(I)` with `x(q) = 0` lies in `V(J)`.
-  have hmem (A : Type w) [CommRing A] [Algebra k A]
-      (q : WithConv (CommHopfAlgCat.quotient H I →ₐ[k] A)) (hq : q.ofConv (π x) = 0) :
-      BialgHom.mapDomain π q ∈ quotientPointsSubgroup H J (CommAlgCat.of k A) := by
-    rw [mem_quotientPointsSubgroup_iff_toIdeal_le_ker]
-    refine hJ.trans (sup_le_iff.mpr ?_)
-    rw [Ideal.span_singleton_le_iff_mem]
-    have h (a : H) : (BialgHom.mapDomain π q).ofConv a = q.ofConv (π a) :=
-      BialgHom.mapDomain_apply_apply ..
-    exact ⟨fun a ha ↦ RingHom.mem_ker.mpr <| (h a).trans <| by
-      rw [hπ (HopfIdeal.mem_toIdeal.mp ha), map_zero], RingHom.mem_ker.mpr ((h x).trans hq)⟩
+  -- A point of `V(I)` at which `x` vanishes lies in `V(J)`.
+  have hmem {A : Type w} [CommRing A] [Algebra k A] {g : WithConv (H →ₐ[k] A)}
+      (hg : g ∈ quotientPointsSubgroup H I (CommAlgCat.of k A)) (hgx : g.ofConv x = 0) :
+      g ∈ quotientPointsSubgroup H J (CommAlgCat.of k A) := by
+    rw [mem_quotientPointsSubgroup_iff_toIdeal_le_ker] at hg ⊢
+    exact hJ.trans <| sup_le hg <|
+      (Ideal.span_singleton_le_iff_mem _).mpr (RingHom.mem_ker.mpr hgx)
   by_cases hxI : x ∈ I
   · -- The homomorphism `x` is trivial, and the trivial homomorphism `φ` will do.
     refine ⟨(Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H),
@@ -108,27 +102,34 @@ theorem exists_bialgHom_forall_inv_mul_mul_inv_mem {H : _root_.CommHopfAlgCat.{v
             (Bialgebra.counitBialgHom k H)) p = 1 := by
         ext a
         simp
-      obtain ⟨q, rfl⟩ := hg
       rw [h1, h1, inv_one, one_mul, mul_one]
-      exact hmem A q (by rw [hπ hxI, map_zero])
+      exact hmem hg ((mem_quotientPointsSubgroup_iff H I _ g).mp hg x hxI)
   · obtain ⟨φ, hφ⟩ := hI.exists_bialgHom_apply_eq_ι_one hx
       (mt Ideal.Quotient.eq_zero_iff_mem.mp (mt HopfIdeal.mem_toIdeal.mp hxI))
-    refine ⟨φ.comp π, fun a ha ↦ by rw [BialgHom.comp_apply, hπ ha, map_zero], ?_⟩
-    rintro A _ _ _ ⟨q, rfl⟩ s t hst
+    let π := (CommHopfAlgCat.mkQuotient H I).hom
+    have hπx : π x = Ideal.Quotient.mk I.toIdeal x := by
+      rw [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk]
+    refine ⟨φ.comp π, fun a ha ↦ by
+      rw [BialgHom.comp_apply, (CommHopfAlgCat.mkQuotient_eq_zero_iff H I a).mpr ha, map_zero],
+      fun A _ _ g hg s t hst ↦ ?_⟩
+    -- The points of `V(I)` are the images under `π` of the points `q` of its coordinate ring.
+    have hmemI (g : WithConv (H →ₐ[k] A)) : g ∈ quotientPointsSubgroup H I (CommAlgCat.of k A) ↔
+        g ∈ Set.range (BialgHom.mapDomain π) := by
+      rw [CommHopfAlgCat.range_mapDomain_mkQuotient, SetLike.mem_coe]
+    obtain ⟨q, rfl⟩ := (hmemI g).mp hg
+    rw [BialgHom.mapDomain_apply_apply, hπx] at hst
+    rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, MonoidHom.comp_apply,
+      ← map_inv (BialgHom.mapDomain (A := A) π), ← map_inv (BialgHom.mapDomain (A := A) π),
+      ← map_mul, ← map_mul]
+    refine hmem ((hmemI _).mpr (Set.mem_range_self _)) ?_
     -- On points of `V(I)` the function `x` is a homomorphism, and `x (φ a) = a`.
-    let c (a : A) : WithConv (CommHopfAlgCat.quotient H I →ₐ[k] A) :=
-      BialgHom.mapDomain φ ((gaPointsMulEquiv (R := k)).symm (.ofAdd a))
-    have hc (a : A) : (c a).ofConv (Ideal.Quotient.mk I.toIdeal x) = a := by
+    have hc (a : A) : (BialgHom.mapDomain φ ((gaPointsMulEquiv (R := k)).symm (.ofAdd a))).ofConv
+        (Ideal.Quotient.mk I.toIdeal x) = a := by
       rw [BialgHom.mapDomain_apply_apply, hφ, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd]
-    have hx0 : ((c s)⁻¹ * q * (c t)⁻¹).ofConv (Ideal.Quotient.mk I.toIdeal x) = 0 := by
-      apply Multiplicative.ofAdd.injective
-      rw [← gaPointsMulEquiv_mapDomain_ofPrimitiveElem hx]
-      simp only [map_mul, map_inv, gaPointsMulEquiv_mapDomain_ofPrimitiveElem, hc]
-      have hq : q.ofConv (Ideal.Quotient.mk I.toIdeal x) = s + t :=
-        (quotientPointsHom_apply_apply H I (CommAlgCat.of k A) q x).symm.trans hst.symm
-      rw [hq, ofAdd_add, ofAdd_zero, inv_mul_cancel_left, mul_inv_cancel]
-    have h := hmem A _ hx0
-    rw [map_mul, map_mul, map_inv, map_inv] at h
-    rwa [BialgHom.mapDomain_comp]
+    rw [BialgHom.mapDomain_apply_apply, hπx]
+    apply Multiplicative.ofAdd.injective
+    rw [← gaPointsMulEquiv_mapDomain_ofPrimitiveElem hx]
+    simp only [map_mul, map_inv, gaPointsMulEquiv_mapDomain_ofPrimitiveElem, hc]
+    rw [← hst, ofAdd_add, ofAdd_zero, inv_mul_cancel_left, mul_inv_cancel]
 
 end TauCeti.unipotentCommHopfAlgProperty
