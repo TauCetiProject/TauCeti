@@ -47,6 +47,8 @@ topology on `X` for which some orbit map is a quotient map.
 * `TauCeti.isOpenQuotientMap_smul_of_sigmaCompact`: the orbit map of such an action is an open
   quotient map.
 * `TauCeti.orbitTopology`: the finest topology for which the orbit maps are continuous.
+* `IsOpenMap.isOpen_orbit`: if some orbit map is open and surjective, the orbits of an open subgroup
+  are open.
 * `TauCeti.isOpenQuotientMap_smul_orbitTopology`: for a transitive action the orbit maps are open
   quotient maps onto `X` with the orbit topology.
 * `Topology.IsQuotientMap.eq_orbitTopology`: a topology for which some orbit map is a quotient map
@@ -221,6 +223,18 @@ theorem isOpenMap_smul_orbitTopology [SeparatelyContinuousMul G] (x : X) :
       exact ⟨g * k, hk, mul_smul g k x⟩
   rw [h]
   exact isOpen_iUnion fun k ↦ hU.preimage (continuous_mul_const (k : G))
+
+/-- If the orbit map `g ↦ g • x` is open and surjective, every orbit of an open subgroup of `G` is
+open. -/
+theorem _root_.IsOpenMap.isOpen_orbit [SeparatelyContinuousMul G] [TopologicalSpace X] {x : X}
+    (hx : IsOpenMap fun g : G ↦ g • x) (hs : Function.Surjective fun g : G ↦ g • x)
+    {H : Subgroup G} (hH : IsOpen (H : Set G)) (y : X) : IsOpen (orbit H y) := by
+  -- By definition the orbit is the range of `h ↦ h • y` on `H`. It is open for the orbit topology,
+  -- and `X` has at least as many open sets.
+  have himage : (fun g : G ↦ g • y) '' H = orbit H y :=
+    Set.image_eq_range (fun g : G ↦ g • y) (H : Set G)
+  have h := isOpen_orbitTopology_iff.1 (himage ▸ isOpenMap_smul_orbitTopology y _ hH) x
+  exact Set.image_preimage_eq (orbit H y) hs ▸ hx _ h
 
 /-- For a transitive action the orbit maps are open quotient maps for the orbit topology. -/
 theorem isOpenQuotientMap_smul_orbitTopology [SeparatelyContinuousMul G] [IsPretransitive G X]

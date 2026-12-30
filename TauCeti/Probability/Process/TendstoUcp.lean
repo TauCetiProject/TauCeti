@@ -11,13 +11,15 @@ public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.MetricSpace.UniformConvergence
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.AEStronglyAdapted
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Cauchy
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.UniformCauchy
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Process.Indistinguishable
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Order.Cadlag.UniformLimit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
@@ -60,10 +62,18 @@ order whose intervals `Ici T` are closed.
 * `TauCeti.TendstoUcp.exists_subseq_ae_tendstoUniformlyOn`: if the time index is directed and its
   `atTop` filter is countably generated, a sequence converging in ucp has a subsequence which
   converges almost surely, uniformly on every interval `Iic T`.
+* `TauCeti.TendstoUcp.ae_forall_apply_eq`: under the same assumptions on the time index, let `Z` be
+  a limit in ucp under `P` and `Z'` a limit in ucp under `P'`, for processes with values in a normed
+  group. If `Q ≪ P` and `Q ≪ P'`, then along `Q`-almost every path, `Z` and `Z'` agree at the times
+  at which all the terms of the two sequences agree.
 * `TauCeti.TendstoUcp.indist`: under the same assumptions on the time index, limits in ucp of
   processes with values in a normed group are unique up to indistinguishability.
 * `TauCeti.TendstoUcp.stronglyAdapted`: for a complete filtration and values in a second-countable
   seminormed group, a limit in ucp of strongly adapted processes is strongly adapted.
+* `TauCeti.TendstoUcp.aestronglyAdapted`: for a directed time index with countably generated `atTop`
+  and values in a complete space, a limit in ucp of processes which are indistinguishable from
+  strongly adapted processes is indistinguishable from a strongly adapted process. The filtration
+  need not be complete.
 * `TauCeti.exists_subseq_ae_uniformCauchySeqOn`: for a directed time index with countably generated
   `atTop`, a sequence which is Cauchy in ucp has a subsequence which is almost surely uniformly
   Cauchy on every interval `Iic T`.
@@ -363,16 +373,43 @@ theorem TendstoUcp.exists_subseq_ae_tendstoUniformlyOn [SeminormedAddCommGroup G
   rw [edist_comm, eDist_eq_eNorm_sub]
   exact (le_iSup₂ (f := fun s (_ : s ≤ T) ↦ ‖Y (φ k) s ω - Z s ω‖ₑ) t ht).trans_lt (hk.trans hkε)
 
+/-- **Comparison of two limits along the paths**: for processes with values in a normed group, let
+`Y n` converge to `Z` under `P` and `Y' n` converge to `Z'` under `P'`, uniformly on compacts in
+probability, and let `Q` be absolutely continuous with respect to `P` and `P'`. If the time index is
+directed and its `atTop` filter is countably generated, then for `Q`-almost every `ω`, `Z` and `Z'`
+agree along `ω` at every time at which `Y n` and `Y' n` agree along `ω` for all `n`. The null set
+does not depend on the time. -/
+theorem TendstoUcp.ae_forall_apply_eq [NormedAddCommGroup G] {P' Q : Measure Ω}
+    {Y Y' : ℕ → ι → Ω → G} {Z Z' : ι → Ω → G} (h : TendstoUcp P Y Z) (h' : TendstoUcp P' Y' Z')
+    (hP : Q ≪ P) (hP' : Q ≪ P') :
+    ∀ᵐ ω ∂Q, ∀ t, (∀ n, Y n t ω = Y' n t ω) → Z t ω = Z' t ω := by
+  -- along a common subsequence, both sequences converge almost surely
+  obtain ⟨φ, hφ, hφ_lim⟩ := h.exists_subseq_ae_tendstoUniformlyOn
+  obtain ⟨ψ, hψ, hψ_lim⟩ := (h'.comp hφ.tendsto_atTop).exists_subseq_ae_tendstoUniformlyOn
+  filter_upwards [hP.ae_le hφ_lim, hP'.ae_le hψ_lim] with ω h₁ h₂ t h_eq
+  refine tendsto_nhds_unique (((h₁ t).tendsto_at self_mem_Iic).comp hψ.tendsto_atTop) ?_
+  simpa only [Function.comp_def, h_eq] using (h₂ t).tendsto_at self_mem_Iic
+
 /-- If the time index is directed and its `atTop` filter is countably generated, limits uniformly on
 compacts in probability of processes with values in a normed group are unique up to
 indistinguishability. -/
 protected theorem TendstoUcp.indist [NormedAddCommGroup G] {Y : ℕ → ι → Ω → G}
-    {Z Z' : ι → Ω → G} (h : TendstoUcp P Y Z) (h' : TendstoUcp P Y Z') : Z ≡ᵐ[P] Z' := by
-  obtain ⟨φ, hφ, hφ_lim⟩ := h.exists_subseq_ae_tendstoUniformlyOn
-  obtain ⟨ψ, hψ, hψ_lim⟩ := (h'.comp hφ.tendsto_atTop).exists_subseq_ae_tendstoUniformlyOn
-  filter_upwards [hφ_lim, hψ_lim] with ω h₁ h₂ t
-  exact tendsto_nhds_unique (((h₁ t).tendsto_at self_mem_Iic).comp hψ.tendsto_atTop)
-    ((h₂ t).tendsto_at self_mem_Iic)
+    {Z Z' : ι → Ω → G} (h : TendstoUcp P Y Z) (h' : TendstoUcp P Y Z') : Z ≡ᵐ[P] Z' :=
+  (h.ae_forall_apply_eq h' .rfl .rfl).mono fun _ hω t ↦ hω t fun _ ↦ rfl
+
+/-- If the time index is directed and its `atTop` filter is countably generated, a limit uniformly
+on compacts in probability of a.e. strongly adapted processes with values in a complete space is
+a.e. strongly adapted. The filtration need not be complete, nor the space separable. -/
+theorem TendstoUcp.aestronglyAdapted [NormedAddCommGroup G] [CompleteSpace G]
+    {𝓕 : Filtration ι mΩ} {Y : ℕ → ι → Ω → G} {Z : ι → Ω → G} (h : TendstoUcp P Y Z)
+    (hY : ∀ n, AEStronglyAdapted (Y n) 𝓕 P) : AEStronglyAdapted Z 𝓕 P := by
+  obtain ⟨φ, -, hφ⟩ := h.exists_subseq_ae_tendstoUniformlyOn
+  refine aestronglyAdapted_def.2 ⟨fun t ω ↦ limUnder atTop fun k ↦ (hY (φ k)).mk _ t ω,
+    fun t ↦ @StronglyMeasurable.limUnder _ _ _ (𝓕 t) _ _ _ _ _ _ _ fun k ↦
+      (hY (φ k)).stronglyAdapted_mk t, ?_⟩
+  filter_upwards [hφ, ae_all_iff.2 fun n ↦ (hY n).indist_mk] with ω hω hYω t
+  simp only [← hYω _ t]
+  exact ((hω t).tendsto_at self_mem_Iic).limUnder_eq.symm
 
 end Subsequence
 

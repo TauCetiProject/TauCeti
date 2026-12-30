@@ -48,6 +48,7 @@ the character `t ↦ ∏ i, θ i (t i) * |t i|^((N - 1)/2)`.
   single-coordinate torus element `Pi.mulSingle i x`.
 * `TauCeti.borelModulusChar_one`, `TauCeti.borelModulusChar_mul`, `TauCeti.borelModulusChar_inv`,
   `TauCeti.borelModulusChar_pow`: multiplicativity of `borelModulusChar` in the base character `ν`.
+* `TauCeti.map_borelModulusChar`: compatibility with homomorphisms of the target.
 * `TauCeti.shiftedTorusChar_eq_borelModulusChar_mul`: the normalized principal-series
   factorization `shiftedTorusChar (ν_half ^ 2) θ t = borelModulusChar ν_half t * ∏ i, θ i (t i) *`
   `ν_half (t i) ^ (|m| - 1)`.
@@ -90,6 +91,11 @@ theorem borelModulusChar_apply (ν : G →* H) (t : m → G) :
       ∏ p ∈ (Finset.univ : Finset (m × m)).filter (fun p ↦ p.fst < p.snd),
         ν (t p.fst) * (ν (t p.snd))⁻¹ := by
   rfl
+
+/-- A homomorphism `f` carries the Borel modulus character of `ν` to that of `f ∘ ν`. -/
+theorem map_borelModulusChar {H' : Type*} [CommGroup H'] (f : H →* H') (ν : G →* H) (t : m → G) :
+    f (borelModulusChar ν t) = borelModulusChar (f.comp ν) t := by
+  simp [borelModulusChar_apply]
 
 /-- The inverse of the Borel modulus character is `∏_{i < j} ν (t j) * (ν (t i))⁻¹`. -/
 theorem inv_borelModulusChar_apply (ν : G →* H) (t : m → G) :

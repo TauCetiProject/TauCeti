@@ -23,6 +23,8 @@ of its underlying simplicial pointed set.
 
 ## Main definitions
 
+* `CategoryTheory.SimplicialObject.reducedChains k`: the complex of reduced chains, as a functor on
+  simplicial pointed sets.
 * `CategoryTheory.SimplicialObject.reducedHomology k n`: the reduced homology in degree `n`, as a
   functor on simplicial pointed sets.
 
@@ -47,19 +49,22 @@ namespace CategoryTheory.SimplicialObject
 
 variable (k : Type u) [Ring k] (n : ℕ)
 
+/-- The complex of reduced chains, with coefficients in `k`, of a simplicial pointed set: its
+reduced free `k`-modules with the alternating sum of the faces as differential. -/
+abbrev reducedChains : SimplicialObject Pointed.{u} ⥤ ChainComplex (ModuleCat.{u} k) ℕ :=
+  (SimplicialObject.whiskering _ _).obj (ModuleCat.reducedFree k) ⋙
+    AlgebraicTopology.alternatingFaceMapComplex _
+
 /-- The reduced homology in degree `n`, with coefficients in `k`, of a simplicial pointed set: the
-homology of the chain complex of its reduced free `k`-modules with the alternating sum of the faces
-as differential. -/
+homology of the complex of its reduced chains. -/
 abbrev reducedHomology : SimplicialObject Pointed.{u} ⥤ ModuleCat.{u} k :=
-  ((SimplicialObject.whiskering _ _).obj (ModuleCat.reducedFree k) ⋙
-    AlgebraicTopology.alternatingFaceMapComplex _) ⋙ HomologicalComplex.homologyFunctor _ _ n
+  reducedChains k ⋙ HomologicalComplex.homologyFunctor _ _ n
 
 /-- Reduced homology preserves the colimits of every shape whose colimits of modules are exact. -/
 instance {J : Type*} [Category* J] [HasColimitsOfShape J Pointed.{u}]
     [HasColimitsOfShape J (ModuleCat.{u} k)] [HasExactColimitsOfShape J (ModuleCat.{u} k)] :
     PreservesColimitsOfShape J (reducedHomology k n) :=
-  have : PreservesColimitsOfShape J ((SimplicialObject.whiskering _ _).obj
-      (ModuleCat.reducedFree k) ⋙ AlgebraicTopology.alternatingFaceMapComplex _) :=
+  have : PreservesColimitsOfShape J (reducedChains k) :=
     HomologicalComplex.preservesColimitsOfShape_of_eval _ fun m ↦
       -- By definition, the term of degree `m` is the reduced free module on the `m`-simplices.
       inferInstanceAs (PreservesColimitsOfShape _
