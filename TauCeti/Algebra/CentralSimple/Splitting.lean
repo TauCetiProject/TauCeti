@@ -218,9 +218,7 @@ theorem IsSplittingField.of_isScalarTower (h : IsSplittingField K A L)
     IsSplittingField K A M := by
   obtain ⟨n, ⟨e⟩⟩ := (isSplittingField_iff K A L).1 h
   refine (isSplittingField_iff K A M).2 ⟨n, ⟨?_⟩⟩
-  exact (Algebra.TensorProduct.baseChangeTowerAlgEquiv K L A M).symm.trans <|
-    (Algebra.TensorProduct.congr (AlgEquiv.refl (R := M) (A₁ := M)) e).trans <|
-      matrixBaseChangeAlgEquiv L M (Fin n)
+  exact (e.exists_apply_map_eq_map_apply (IsScalarTower.toAlgHom K L M)).choose
 
 /-- **`A` is split by its own base field exactly when it is a matrix algebra over it.** This is the
 sanity check on the definition: over `L = K` the scalar extension does nothing, so "split" is
