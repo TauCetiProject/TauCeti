@@ -23,8 +23,8 @@ with finite and nonzero integral against an additive Haar measure `μ`. **Fradel
 (`TauCeti.LogConcave.apply_le_exp_finrank_mul_apply_average`) says that the value of `f` at the
 barycenter `b = ⨍ y, y ∂μ.withDensity f` of the measure `f μ` controls its supremum:
 `f x ≤ e ^ n * f b` for every `x`. Equivalently, for `f = e ^ (-ψ)` with `ψ` convex,
-`ψ b ≤ inf ψ + n`. The constant is sharp: for `f (t) = e ^ (-(t + 1))` on `[-1, ∞)`, the
-barycenter is `0` and `sup f = e * f 0`.
+`ψ b ≤ inf ψ + n`. The constant is sharp in dimension `1`: for `f (t) = e ^ (-(t + 1))` on
+`[-1, ∞)`, the barycenter is `0` and `sup f = e * f 0`.
 
 The proof has two steps.
 
@@ -392,8 +392,8 @@ theorem average_withDensity_indicator_Ici_exp_neg_add_one :
   rw [integral_indicator measurableSet_Ici, integral_Ici_eq_integral_Ioi,
     integral_Ioi_exp_neg_add_one_mul_eq_zero, smul_zero]
 
-/-- **Fradelizi's inequality is sharp.** The function `f (t) = e ^ (-(t + 1))` on `[-1, ∞)`, `0`
-elsewhere, is log-concave, and `f (-1) = e * f b` at its barycenter
+/-- **Fradelizi's inequality is sharp in dimension `1`.** The function `f (t) = e ^ (-(t + 1))` on
+`[-1, ∞)`, `0` elsewhere, is log-concave, and `f (-1) = e * f b` at its barycenter
 `b = ⨍ t, t ∂volume.withDensity f`: equality holds at `x = -1` in
 `TauCeti.LogConcave.apply_le_exp_finrank_mul_apply_average`, whose constant on `ℝ` is `e`. The
 barycenter is `b = 0` (`TauCeti.average_withDensity_indicator_Ici_exp_neg_add_one`) and `f` has

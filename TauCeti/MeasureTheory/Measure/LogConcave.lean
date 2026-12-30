@@ -372,9 +372,9 @@ theorem exists_le_mul_exp_neg_mul_norm (hf : LogConcave f) (h0 : ∫⁻ x, f x �
     · nlinarith
 
 /-- A log-concave function on a finite-dimensional real normed space is almost everywhere
-measurable for every additive Haar measure: its strict superlevel sets are convex, hence
-null-measurable. -/
+measurable for every additive Haar measure. -/
 theorem aemeasurable (hf : LogConcave f) : AEMeasurable f μ :=
+  -- The strict superlevel sets are convex, hence null-measurable.
   (nullMeasurable_of_Ioi fun r ↦ (hf.convex_gt r).nullMeasurableSet μ).aemeasurable
 
 /-- **Integrable log-concave functions are bounded.** A log-concave function on a
@@ -474,14 +474,15 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E] [BorelSpace E] [FiniteDimens
   [NormedAddCommGroup F] [NormedSpace ℝ F] [BorelSpace F]
   {μ ν ρ : Measure E} [ρ.IsAddHaarMeasure]
 
-/-- A log-concave weight gives a measure with a log-concave density relative to an additive Haar
-measure, even when the weight is not measurable: it agrees almost everywhere with its restriction
-to the interior `D` of its support, which is log-concave and, being continuous on the open set `D`,
-measurable. Continuity holds because either `f = ∞` on all of `D`, or `f` is finite on `D` and
-`log f` is concave there. -/
+/-- A log-concave weight, measurable or not, gives a measure with a log-concave density relative to
+an additive Haar measure. Unlike `HasLogConcaveDensity.of_withDensity`, this needs no measurability
+hypothesis; the density obtained need not be `f` itself. -/
 theorem HasLogConcaveDensity.of_withDensity_addHaar {f : E → ℝ≥0∞} (hfc : LogConcave f) :
     (ρ.withDensity f).HasLogConcaveDensity ρ := by
   classical
+  -- The density is the restriction of `f` to the interior `D` of its support. It is measurable
+  -- because `f` is continuous on the open set `D`: either `f = ∞` on all of `D`, or `f` is finite
+  -- there.
   set D := interior (Function.support f)
   have hD : Convex ℝ D := hfc.convex_support.interior
   have hcont : ContinuousOn f D := by
