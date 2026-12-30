@@ -282,8 +282,9 @@ private theorem exists_forall_algebraMap_eq_mul_minorProd (g : D.points K) :
     fun p : Fin D.dim × Fin D.dim ↦ g.val.val p.1 p.2
   choose M hM using hb
   let N : Matrix (Fin D.dim) (Fin D.dim) O := .of fun i j ↦ M (i, j)
-  have hN : N.map (algebraMap O K) = algebraMap O K b • g.val.val :=
-    Matrix.ext fun i j ↦ (hM (i, j)).trans (Algebra.smul_def _ _)
+  have hN : N.map (algebraMap O K) = algebraMap O K b • g.val.val := by
+    ext i j
+    simp only [N, Matrix.map_apply, Matrix.of_apply, hM, Matrix.smul_apply, algebraMap_smul]
   let q (j i : Fin D.dim) : Prop := orderedWeightBlock (t.weightDegree ht) D.weight i ≤
     orderedWeightBlock (t.weightDegree ht) D.weight j
   refine ⟨∏ j, (b : O) ^ Fintype.card {i // q j i},
@@ -511,11 +512,12 @@ noncomputable def dominantCocharactersEquivDoubleCosetQuotient {p : O} (hp : Irr
   .ofBijective
     (fun l ↦ DoubleCoset.mk _ _ (D.torusPoints K fun i ↦ π ^ (l : Fin t.rank → ℤ) i)) <| by
     refine Function.bijective_iff_existsUnique _ |>.mpr fun q ↦ ?_
-    obtain ⟨g, rfl⟩ := Quotient.exists_rep q
+    obtain ⟨g, rfl⟩ : ∃ g, DoubleCoset.mk (φ).range (φ).range g = q :=
+      ⟨q.out, DoubleCoset.out_eq' q⟩
     refine (existsUnique_congr fun l ↦ ?_).mp
       (D.existsUnique_dominantCocharacters_mem_doubleCoset hp hπ g)
-    rw [DoubleCoset.mem_doubleCoset]
-    exact (DoubleCoset.eq (H := (φ).range) (K := (φ).range)).symm
+    rw [DoubleCoset.eq]
+    simp only [DoubleCoset.mem_doubleCoset, SetLike.mem_coe]
 
 -- Not a `simp` lemma: the left-hand side is not in simp normal form, since `MonoidHom.coe_range`
 -- rewrites the subgroups in its type.

@@ -295,8 +295,8 @@ theorem exists_mem_negativePoints_mul_torusPoints_mul_map_eq (A : Type*) [CommRi
   let m := D.weylSubgroupMap A (algebraMap A L) n
   have hm : D.weylProjection L m =
       longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht) := by
-    rw [show m = _ from D.weylSubgroupMap_list_prod_simpleWeylLift A (algebraMap A L) l,
-      D.map_list_prod_simpleWeylLift _ _ (D.weylProjection_simpleWeylLift _), hl]
+    simp only [m, n, weylSubgroupMap_list_prod_simpleWeylLift]
+    rw [D.map_list_prod_simpleWeylLift _ _ (D.weylProjection_simpleWeylLift _), hl]
   have hconj := D.map_positivePoints_conj_eq_negativePoints L m (by
     rw [hm, inversions_longestElement])
   obtain ⟨b, hb, k, hk, h⟩ := D.exists_mem_borelSubgroup_mul_map_eq A ((m : D.points L)⁻¹ * g)

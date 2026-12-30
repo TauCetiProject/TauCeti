@@ -58,8 +58,9 @@ the root datum of `D`. -/
 theorem mem_dominantCocharacters_iff_mem_dominantWeights {l : Fin t.rank → ℤ} :
     l ∈ D.dominantCocharacters ↔
       dotProductEquiv ℤ _ l ∘ₗ D.weightLatticeBasis.equivFun.toLinearMap ∈
-        D.rootDatum.flip.dominantWeights D.rootDatumBase.flip :=
-  AddSubmonoid.mem_comap
+        D.rootDatum.flip.dominantWeights D.rootDatumBase.flip := by
+  rw [dominantCocharacters, AddSubmonoid.mem_comap, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.dualMap_apply']
 
 /-- A cocharacter is dominant exactly when its pairing with every simple root is nonnegative. -/
 @[simp]
