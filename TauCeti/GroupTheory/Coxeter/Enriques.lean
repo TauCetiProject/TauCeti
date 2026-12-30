@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.BilinearForm.Enriques.PositiveIsometryGroup
 public import TauCeti.LinearAlgebra.BilinearForm.Enriques.T237
 import TauCeti.Algebra.Order.BigOperators.NoetherInequality
 import TauCeti.LinearAlgebra.BilinearForm.ReflectionReduction
-import Mathlib.GroupTheory.Perm.Sign
 
 /-!
 # The positive orthogonal group of the Enriques lattice
