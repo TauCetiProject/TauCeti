@@ -7,16 +7,21 @@ module
 
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Group.CompactOpen
 public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.ContinuousMap.LocallyConstant
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 import TauCeti.Topology.ContinuousMap.LocallyConstant
 import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 
 /-!
-# Finite-order characters of compact abelian groups
+# Finite-order characters of compact groups
+
+Every continuous character of a profinite group with values in the units of a commutative normed
+ring such as `ℂ`, whose norm is homogeneous for integers, has finite order.
 
 Over a T₁ field of characteristic zero containing all roots of unity, finite-order continuous
 characters of a compact abelian group span exactly the locally constant functions.
@@ -28,6 +33,15 @@ The finite Fourier inversion formula used here is `CommGroup.sum_inv_smul_sum_sm
 public section
 
 namespace ContinuousMonoidHom
+
+/-- **Continuous characters of a profinite group have finite order** if they take values in the
+units of a commutative normed ring whose norm is homogeneous under integer scalar multiplication,
+as in `ℂ`. For `ℚ_[p]`, whose norm is not, this is false. -/
+theorem isOfFinOrder_of_compactSpace_of_totallyDisconnectedSpace {G A : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
+    [NormedCommRing A] [NormSMulClass ℤ A] (χ : G →ₜ* Aˣ) : IsOfFinOrder χ :=
+  χ.isOfFinOrder_coe.1 <| MonoidHom.isOfFinOrder_of_isOpen_ker _
+    χ.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
 
 variable {K : Type*}
   [Field K] [TopologicalSpace K] [IsTopologicalRing K]

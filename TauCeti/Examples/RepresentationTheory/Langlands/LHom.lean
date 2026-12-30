@@ -10,10 +10,11 @@ import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Coproducts
 import TauCeti.Algebra.AlgebraicGroup.Torus.DualAction
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
+import TauCeti.NumberTheory.Padics.UnitsCharacter
 import TauCeti.RepresentationTheory.Langlands.LHom.BaseChange
 import TauCeti.RepresentationTheory.Langlands.LHom.Diagonalizable
 import TauCeti.RepresentationTheory.Langlands.LHom.MultiplicativeGroup
-import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
+import TauCeti.Topology.Algebra.Group.Compact.FiniteOrderCharacter
 
 /-!
 # Checks for L-homomorphisms
@@ -55,21 +56,15 @@ section Characters
 example {E : Type u} [Field E] [CharZero E] [TopologicalSpace E] [IsTopologicalSemiring E]
     {A : _root_.CommHopfAlgCat.{u} E} {σ : W →* Aut A} (hA : Limits.IsTerminal A)
     (χ : W →ₜ* Eˣ) : ((characterEquiv (σ := σ) hA).symm χ).IsAdmissible :=
-  isAdmissible_of_multiplicativeGroup _
+  isAdmissible_of_diagonalizable _
 
 /-- For a profinite group `W`, for example an absolute Galois group, and complex coefficients, the
 characters have finite order. -/
 example [IsTopologicalGroup W] [CompactSpace W] [TotallyDisconnectedSpace W]
     {A : _root_.CommHopfAlgCat ℂ} {σ : W →* Aut A} (hA : Limits.IsTerminal A)
     (φ : LHom σ (1 : W →* Aut (of ℂ (MonoidAlgebra ℂ (Multiplicative ℤ))))) :
-    IsOfFinOrder (characterEquiv hA φ) := by
-  set χ := characterEquiv hA φ with hχ
-  clear_value χ
-  have := χ.ker.quotient_finite_of_isOpen χ.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
-  have : χ.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  refine isOfFinOrder_iff_pow_eq_one.2 ⟨χ.ker.index, Nat.pos_of_ne_zero
-    Subgroup.FiniteIndex.index_ne_zero, ContinuousMonoidHom.ext fun w ↦ ?_⟩
-  simpa using MonoidHom.mem_ker.1 (χ.ker.pow_index_mem w)
+    IsOfFinOrder (characterEquiv hA φ) :=
+  (characterEquiv hA φ).isOfFinOrder_of_compactSpace_of_totallyDisconnectedSpace
 
 /-- For `p`-adic coefficients the characters of a profinite group need not have finite order: the
 `p`-adic cyclotomic character of `ℚ` does not. -/
@@ -78,15 +73,13 @@ example (p : ℕ) [Fact p.Prime] :
         (1 : Field.absoluteGaloisGroup ℚ →*
           Aut (of ℚ_[p] (MonoidAlgebra ℚ_[p] (Multiplicative ℤ)))),
       ¬ IsOfFinOrder (characterEquiv _root_.CommHopfAlgCat.isTerminalSelf φ) := by
-  let ι : ℤ_[p]ˣ →ₜ* ℚ_[p]ˣ := ⟨Units.map (algebraMap ℤ_[p] ℚ_[p] : ℤ_[p] →* ℚ_[p]),
-    Continuous.units_map _ continuous_subtypeVal⟩
-  have hι : Function.Injective ι := Units.map_injective Subtype.val_injective
   refine ⟨(characterEquiv _root_.CommHopfAlgCat.isTerminalSelf).symm
-    (ι.comp (continuousLocalCyclotomicCharacter p ℚ)), ?_⟩
+    ((padicIntUnitsInclusion p).comp (continuousLocalCyclotomicCharacter p ℚ)), ?_⟩
   rw [Equiv.apply_symm_apply, isOfFinOrder_iff_pow_eq_one]
   rintro ⟨n, hn, h⟩
   obtain ⟨σ, hσ⟩ := exists_forall_localCyclotomicCharacter_zpow_ne_one p ℚ
-  refine hσ n (by lia) (hι ?_)
+  refine hσ n (by lia) <| Function.LeftInverse.injective (g := padicUnitPart p)
+    padicUnitPart_padicIntUnitsInclusion ?_
   simpa using DFunLike.congr_fun h σ
 
 end Characters
@@ -158,8 +151,10 @@ example : ∃ ρ : LGroup (1 : W →* Aut (of ℂ (MonoidAlgebra ℂ (Multiplica
       LGroup (1 : W →* Aut (of ℂ (MonoidAlgebra ℂ (Multiplicative ℤ)))) ℂ :=
     ⟨SemidirectProduct.map f (.id W) fun w ↦ by ext; simp, SemidirectProduct.continuous_map
       (e.symm.continuous.comp (hc.comp e.continuous)) continuous_id⟩
-  have hρ x : e (ρ x).left = star (e x.left) := (e.apply_symm_apply _).trans (Units.ext rfl)
-  refine ⟨ρ, fun x ↦ rfl, hρ, fun φ hφ ↦ ?_⟩
+  have hρ x : e (ρ x).left = star (e x.left) := by
+    ext
+    simp [ρ, f, c, e]
+  refine ⟨ρ, fun x ↦ by simp [ρ], hρ, fun φ hφ ↦ ?_⟩
   -- If `φ` is `(n, χ)`, then `z ^ n = conj z` for all units `z`.
   have h (z : ℂˣ) : (z : ℂ) ^ (multiplicativeGroupEquiv φ).fst = star (z : ℂ) := by
     have := hρ (inl (e.symm z))

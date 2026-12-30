@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Topology
-public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
-public import TauCeti.RepresentationTheory.Langlands.LHom.Commutative
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Semisimple
+public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
+import TauCeti.RepresentationTheory.Langlands.LHom.Diagonalizable
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # L-homomorphisms into `GL₁`
@@ -24,6 +23,9 @@ We classify the L-homomorphisms to the L-group `Eˣ × W` of `GL₁` from two L-
 * From the L-group of `GL₁`, over a domain, they are the pairs `(n, χ)` of an integer and a
   continuous character. The point homomorphism of `(n, χ)` is `(z, w) ↦ (z ^ n * χ w, w)`.
 
+Over a field of characteristic zero all these L-homomorphisms are admissible, by
+`TauCeti.Langlands.LHom.isAdmissible_of_diagonalizable`.
+
 ## Main definitions
 
 * `TauCeti.Langlands.LHom.characterEquiv`: the L-homomorphisms from the L-group of the trivial
@@ -35,10 +37,10 @@ We classify the L-homomorphisms to the L-group `Eˣ × W` of `GL₁` from two L-
 
 * `TauCeti.Langlands.LHom.exists_ofEquivariant_eq_characterEquiv_symm_iff`: only the trivial
   character comes from an equivariant homomorphism.
-* `TauCeti.Langlands.LHom.isAdmissible_of_multiplicativeGroup`: over a field of characteristic zero
-  every L-homomorphism to the L-group of `GL₁` is admissible.
 * `TauCeti.Langlands.LHom.unitsContinuousMulEquiv_pointHom_left`: the formula for the point
   homomorphism of `(n, χ)`.
+* `TauCeti.Langlands.LHom.multiplicativeGroupEquiv_comp`: the composite of `(n, χ)` and `(n', χ')`
+  is `(n' * n, χ ^ n' * χ')`.
 
 ## References
 
@@ -81,8 +83,8 @@ theorem characterCocycleEquiv_apply
     (a : {a : CrossedCocycle (pointsAction (1 : W →* Aut 𝒪(𝔾ₘ,E)) E) // Continuous a}) (w : W) :
     characterCocycleEquiv E W a w = unitsContinuousMulEquiv E E (a.val w) := by
   rw [characterCocycleEquiv, Equiv.trans_apply, CrossedCocycle.equivContinuousMonoidHom_apply,
-    Equiv.subtypeEquiv_apply]
-  exact CrossedCocycle.mapEquiv_apply ..
+    Equiv.subtypeEquiv_apply, CrossedCocycle.mapEquiv_apply, ContinuousMulEquiv.toMulEquiv_eq_coe,
+    ContinuousMulEquiv.coe_toMulEquiv]
 
 /-- The cocycle of a character takes the points of its values. -/
 @[simp]
@@ -103,6 +105,19 @@ theorem characterEquiv_apply (hA : Limits.IsTerminal A) (φ : LHom σ (1 : W →
     (w : W) : characterEquiv hA φ w = unitsContinuousMulEquiv E E (φ.cocycle w) := by
   rw [characterEquiv, Equiv.trans_apply, characterCocycleEquiv_apply, coe_equivCocycle_apply]
 
+/-- The homomorphism of groups in the L-homomorphism of a character is trivial. -/
+@[simp]
+theorem characterEquiv_symm_hom (hA : Limits.IsTerminal A) (χ : W →ₜ* Eˣ) :
+    ((characterEquiv (σ := σ) hA).symm χ).hom = _root_.CommHopfAlgCat.ofHom
+      ((Bialgebra.unitBialgHom E A).comp (Bialgebra.counitBialgHom E _)) := by
+  rw [characterEquiv, Equiv.symm_trans_apply, equivCocycle_symm_apply, ofCocycle_hom]
+
+/-- The cocycle in the L-homomorphism of a character takes the points of its values. -/
+@[simp]
+theorem characterEquiv_symm_cocycle_apply (hA : Limits.IsTerminal A) (χ : W →ₜ* Eˣ) (w : W) :
+    ((characterEquiv (σ := σ) hA).symm χ).cocycle w = (unitsContinuousMulEquiv E E).symm (χ w) := by
+  rw [ContinuousMulEquiv.eq_symm_apply, ← characterEquiv_apply hA, Equiv.apply_symm_apply]
+
 /-- The point homomorphism of a character `χ` takes `(1, w)` to `(χ w, w)`. -/
 @[simp]
 theorem pointHom_characterEquiv_symm_apply (hA : Limits.IsTerminal A) (χ : W →ₜ* Eˣ)
@@ -122,14 +137,6 @@ theorem exists_ofEquivariant_eq_characterEquiv_symm_iff (hA : Limits.IsTerminal 
     let ⟨hf, hφ⟩ := exists_ofEquivariant_eq hφ
     ⟨_, hf, hφ⟩⟩
 
-/-- **Every character is admissible.** Over a field of characteristic zero, every L-homomorphism to
-the L-group of `GL₁` is admissible, because all points of `GL₁` are semisimple. -/
-theorem isAdmissible_of_multiplicativeGroup {E : Type u} [Field E] [CharZero E] [TopologicalSpace E]
-    [IsTopologicalSemiring E] {A : _root_.CommHopfAlgCat.{u} E} {σ : W →* Aut A}
-    {τ : W →* Aut 𝒪(𝔾ₘ,E)} [Finite τ.range] (φ : LHom σ τ) : φ.IsAdmissible :=
-  isAdmissible_of_forall_isSemisimplePoint
-    (B := 𝒪(𝔾ₘ,E)) DiagonalizableGroup.isSemisimplePoint φ
-
 section PowerMap
 
 variable [IsDomain E]
@@ -139,11 +146,9 @@ pairs `(n, χ)` of an integer and a continuous character `W → Eˣ`. The homomo
 `z ↦ z ^ n` and the cocycle is `χ`. -/
 def multiplicativeGroupEquiv :
     LHom (1 : W →* Aut 𝒪(𝔾ₘ,E)) (1 : W →* Aut 𝒪(𝔾ₘ,E)) ≃ ℤ × (W →ₜ* Eˣ) :=
-  equivOfIsCocomm.trans <| .prodCongr
-    ((Equiv.subtypeUnivEquiv fun f _ ↦ by simp).trans <|
-      ((ConcreteCategory.homEquiv (X := 𝒪(𝔾ₘ,E)) (Y := 𝒪(𝔾ₘ,E))).trans
-        MonoidAlgebra.mapDomainBialgHomEquiv.symm).trans <|
-          (zpowersHom (Multiplicative ℤ)).symm.trans Multiplicative.toAdd)
+  equivMapDomain.trans <| .prodCongr
+    ((Equiv.subtypeUnivEquiv fun _ _ ↦ by simp).trans <|
+      (zpowersHom (Multiplicative ℤ)).symm.trans Multiplicative.toAdd)
     (characterCocycleEquiv E W)
 
 /-- The exponent `n` of an L-homomorphism is the image of the generator `1` under the homomorphism
@@ -151,17 +156,25 @@ of character groups. -/
 theorem ofAdd_multiplicativeGroupEquiv_fst
     (φ : LHom (1 : W →* Aut 𝒪(𝔾ₘ,E)) (1 : W →* Aut 𝒪(𝔾ₘ,E))) :
     Multiplicative.ofAdd (multiplicativeGroupEquiv φ).fst =
-      MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom (.ofAdd 1) :=
-  congrArg (fun f : 𝒪(𝔾ₘ,E) ⟶ 𝒪(𝔾ₘ,E) ↦ MonoidAlgebra.mapDomainOfBialgHom f.hom (.ofAdd 1))
-    (coe_equivOfIsCocomm_fst φ)
+      MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom (.ofAdd 1) := by
+  rw [multiplicativeGroupEquiv, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_fst,
+    Equiv.trans_apply, Equiv.trans_apply, ofAdd_toAdd, zpowersHom_symm_apply,
+    Equiv.subtypeUnivEquiv_apply, coe_equivMapDomain_fst]
+
+/-- The homomorphism of character groups of an L-homomorphism is multiplication by its exponent. -/
+theorem mapDomainOfBialgHom_eq_zpowersHom_multiplicativeGroupEquiv_fst
+    (φ : LHom (1 : W →* Aut 𝒪(𝔾ₘ,E)) (1 : W →* Aut 𝒪(𝔾ₘ,E))) :
+    MonoidAlgebra.mapDomainOfBialgHom φ.hom.hom =
+      zpowersHom (Multiplicative ℤ) (.ofAdd (multiplicativeGroupEquiv φ).fst) :=
+  MonoidHom.ext_mint (by simp [ofAdd_multiplicativeGroupEquiv_fst])
 
 /-- The character of an L-homomorphism takes the units of the values of the cocycle. -/
 @[simp]
 theorem multiplicativeGroupEquiv_snd_apply
     (φ : LHom (1 : W →* Aut 𝒪(𝔾ₘ,E)) (1 : W →* Aut 𝒪(𝔾ₘ,E))) (w : W) :
     (multiplicativeGroupEquiv φ).snd w = unitsContinuousMulEquiv E E (φ.cocycle w) := by
-  rw [← coe_equivOfIsCocomm_snd φ]
-  exact characterCocycleEquiv_apply (equivOfIsCocomm φ).snd w
+  rw [multiplicativeGroupEquiv, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_snd,
+    characterCocycleEquiv_apply, coe_equivMapDomain_snd]
 
 /-- The homomorphism of groups in the L-homomorphism of `(n, χ)` is multiplication by `n` on the
 character group. -/
@@ -169,12 +182,10 @@ character group. -/
 theorem multiplicativeGroupEquiv_symm_hom (p : ℤ × (W →ₜ* Eˣ)) :
     (multiplicativeGroupEquiv.symm p).hom = _root_.CommHopfAlgCat.ofHom
       (MonoidAlgebra.mapDomainBialgHom E (zpowersHom (Multiplicative ℤ) (.ofAdd p.fst))) := by
-  have h := ofAdd_multiplicativeGroupEquiv_fst (multiplicativeGroupEquiv.symm p)
+  have h := mapDomainOfBialgHom_eq_zpowersHom_multiplicativeGroupEquiv_fst
+    (multiplicativeGroupEquiv.symm p)
   rw [Equiv.apply_symm_apply] at h
-  have h' : zpowersHom (Multiplicative ℤ) (.ofAdd p.fst) =
-      MonoidAlgebra.mapDomainOfBialgHom (multiplicativeGroupEquiv.symm p).hom.hom :=
-    MonoidHom.ext_mint (by simp [h])
-  rw [h', MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom, _root_.CommHopfAlgCat.ofHom_hom]
+  rw [← h, MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom, _root_.CommHopfAlgCat.ofHom_hom]
 
 /-- The cocycle in the L-homomorphism of `(n, χ)` takes the points of the values of `χ`. -/
 @[simp]
@@ -191,12 +202,33 @@ theorem unitsContinuousMulEquiv_pointHom_left
     unitsContinuousMulEquiv E E (φ.pointHom x).left =
       unitsContinuousMulEquiv E E x.left ^ (multiplicativeGroupEquiv φ).fst *
         (multiplicativeGroupEquiv φ).snd x.right := by
-  rw [pointHom_left, map_mul, multiplicativeGroupEquiv_snd_apply]
-  congr 1
-  rw [unitsContinuousMulEquiv_apply, unitsContinuousMulEquiv_apply, ← map_zpow,
-    ← ofAdd_zsmul, smul_eq_mul, mul_one, ofAdd_multiplicativeGroupEquiv_fst,
-    ← MonoidHom.comp_apply, ← pointsMulEquiv_pointsMap, pointsMap,
-    MonoidAlgebra.mapDomainBialgHom_mapDomainOfBialgHom]
+  rw [multiplicativeGroupEquiv_snd_apply, unitsContinuousMulEquiv_apply,
+    pointsMulEquiv_pointHom_left, _root_.mul_apply, MonoidHom.comp_apply,
+    ← ofAdd_multiplicativeGroupEquiv_fst, unitsContinuousMulEquiv_apply,
+    unitsContinuousMulEquiv_apply, ← map_zpow, ← ofAdd_zsmul, zsmul_one, Int.cast_id]
+
+/-- The identity is the pair `(1, 1)`. -/
+@[simp]
+theorem multiplicativeGroupEquiv_id :
+    multiplicativeGroupEquiv (LHom.id (1 : W →* Aut 𝒪(𝔾ₘ,E))) = (1, 1) :=
+  Prod.ext (Multiplicative.ofAdd.injective (by simp [ofAdd_multiplicativeGroupEquiv_fst]))
+    (ContinuousMonoidHom.ext fun _ ↦ by simp)
+
+/-- **The composite `(n', χ') ∘ (n, χ)`** is `(n' * n, χ ^ n' * χ')`. -/
+@[simp]
+theorem multiplicativeGroupEquiv_comp
+    (ψ φ : LHom (1 : W →* Aut 𝒪(𝔾ₘ,E)) (1 : W →* Aut 𝒪(𝔾ₘ,E))) :
+    multiplicativeGroupEquiv (ψ.comp φ) =
+      ((multiplicativeGroupEquiv ψ).fst * (multiplicativeGroupEquiv φ).fst,
+        (multiplicativeGroupEquiv φ).snd ^ (multiplicativeGroupEquiv ψ).fst *
+          (multiplicativeGroupEquiv ψ).snd) := by
+  refine Prod.ext (Multiplicative.ofAdd.injective ?_) (ContinuousMonoidHom.ext fun w ↦ ?_)
+  · rw [ofAdd_multiplicativeGroupEquiv_fst]
+    simp [mapDomainOfBialgHom_eq_zpowersHom_multiplicativeGroupEquiv_fst, ← ofAdd_zsmul]
+  · -- The value of the cocycle is the first component of the point homomorphism of `ψ`.
+    rw [multiplicativeGroupEquiv_snd_apply, comp_cocycle_apply,
+      ← pointHom_left ψ ⟨φ.cocycle w, w⟩, unitsContinuousMulEquiv_pointHom_left,
+      ← multiplicativeGroupEquiv_snd_apply, _root_.mul_apply, ContinuousMonoidHom.zpow_apply]
 
 end PowerMap
 
