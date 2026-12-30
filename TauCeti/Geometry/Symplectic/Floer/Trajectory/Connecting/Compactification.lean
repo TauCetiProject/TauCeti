@@ -240,11 +240,11 @@ section Hausdorff
 
 variable (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
   (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-  (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
+  (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
   (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
   (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t)
 
-include hH hHper hJ hJper hK hJt hx₀ hx₁
+include hH hHper hJ hK hJt hx₀ hx₁
 
 /-- **Different broken trajectories are separated.** Trajectories close to a once-broken trajectory
 are not close to a different one, even after translation. -/
@@ -270,8 +270,8 @@ theorem disjoint_breakingFilter {b b' : ω.BrokenModuliSpace H J K x₀ x₁} (h
   have hshift (d : _ × _ → ℝ) : ∀ᶠ p in l, translationFlow ((1, 0) : ℝ × ℝ) (d p) p.2.1.val =
       translationFlow ((1, 0) : ℝ × ℝ) (d p + c p) p.1.1.val :=
     hc.mono fun p hp ↦ by rw [Flow.map_add, hp]
-  obtain ⟨rfl, ⟨e, he⟩, e', he'⟩ := exists_translationFlow_eq_and_of_tendsto hH hHper hJ hJper hK
-    hJt hx₀ hx hx₁ h₀ h₁ hy h₀' h₁' (isConnectingTrajectory_val u) (isConnectingTrajectory_val v)
+  obtain ⟨rfl, ⟨e, he⟩, e', he'⟩ := exists_translationFlow_eq_and_of_tendsto hH hHper hJ hK hJt
+    hx₀ hx hx₁ h₀ h₁ hy h₀' h₁' (isConnectingTrajectory_val u) (isConnectingTrajectory_val v)
     (isConnectingTrajectory_val u') (isConnectingTrajectory_val v') (hu.comp h₁l) (hv.comp h₁l)
     ((hu'.comp h₂l).congr' (hshift _)) ((hv'.comp h₂l).congr' (hshift _))
   have h₂ := ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.2 ⟨e, he⟩
@@ -305,8 +305,8 @@ theorem disjoint_breakingFilter_nhds (hne : x₀ ≠ x₁) (b : ω.BrokenModuliS
       ω.IsConnectingTrajectory H J K z₀ z₁ (translationFlow ((1, 0) : ℝ × ℝ) e g.val) :=
     mem_connectingTrajectorySpace.1
       (isInvariant_translationFlow_connectingTrajectorySpace e g.property)
-  rcases exists_translationFlow_eq_or_of_tendsto hH hHper hJ hJper hK hJt hx₀ hx hx₁ hx₀ hx₁ hu' hv'
-    hf' (hf'.exists_apply_ne_apply_zero hne) (hu.comp h₁l) (hv.comp h₁l) hf with ⟨e, he⟩ | ⟨e, he⟩
+  rcases exists_translationFlow_eq_or_of_tendsto hH hHper hJ hK hJt hx₀ hx hx₁ hx₀ hx₁ hu' hv' hf'
+    (hf'.exists_apply_ne_apply_zero hne) (hu.comp h₁l) (hv.comp h₁l) hf with ⟨e, he⟩ | ⟨e, he⟩
   · exact h₁ (hf'.ends_unique (he ▸ hends u e)).2.symm
   · exact h₀ (hf'.ends_unique (he ▸ hends v e)).1
 
@@ -330,8 +330,8 @@ theorem t2Space_compactifiedModuliSpace
   have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
   have := t2Space_connectingModuliSpace hH hHper hJ hJper hK hJt hL hnd hx₀ hx₁ hne
   exact AdjoinPoints.t2Space (fun _ _ ↦ interior_mem_breakingFilter)
-    (fun _ _ ↦ disjoint_breakingFilter hH2 hHper hJ hJper hK hJt hx₀ hx₁)
-    (disjoint_breakingFilter_nhds hH2 hHper hJ hJper hK hJt hx₀ hx₁ hne)
+    (fun _ _ ↦ disjoint_breakingFilter hH2 hHper hJ hK hJt hx₀ hx₁)
+    (disjoint_breakingFilter_nhds hH2 hHper hJ hK hJt hx₀ hx₁ hne)
 
 /-- **The compactified moduli space is compact.** Let `H` and `J` be smooth of period one in `t`,
 with a globally Lipschitz suspended Hamiltonian vector field, and let `K` be a compact set on which

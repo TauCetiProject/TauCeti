@@ -60,6 +60,8 @@ its lattice of flats.
   `Matroid.Flat.coe_sup`, `Matroid.Flat.coe_bot`, `Matroid.Flat.coe_top`,
   `Matroid.Flat.coe_sInf`, `Matroid.Flat.coe_sSup`, `Matroid.Flat.coe_iInf` and
   `Matroid.Flat.coe_iSup` describing its operations.
+* `Matroid.Flat.mem_Ioo_bot_top_iff`: the flats strictly between the least and the greatest one are
+  those other than `M.loops` and `M.E`.
 * `Matroid.Flat.covBy_iff`: `F ⋖ G` if and only if `G` is the closure of `insert e F` for some
   `e ∈ M.E \ F`.
 * `Matroid.Flat.instIsUpperModularLattice`: the lattice of flats is upper semimodular.
@@ -529,6 +531,13 @@ instance instRankFinite [Finite M.Flat] : M.RankFinite := by
 /-- The lattice of flats of a finite matroid is locally finite. -/
 noncomputable instance instLocallyFiniteOrder [M.Finite] : LocallyFiniteOrder M.Flat :=
   .ofFiniteIcc fun _ _ ↦ Set.toFinite _
+
+/-- A flat lies strictly between the least and the greatest flat exactly when its underlying set is
+neither the set of loops nor the ground set. -/
+lemma mem_Ioo_bot_top_iff [LocallyFiniteOrder M.Flat] {F : M.Flat} :
+    F ∈ Finset.Ioo (⊥ : M.Flat) ⊤ ↔ (F : Set α) ≠ M.loops ∧ (F : Set α) ≠ M.E := by
+  simp only [Finset.mem_Ioo, bot_lt_iff_ne_bot, lt_top_iff_ne_top, ← coe_bot, ← coe_top, ne_eq,
+    SetLike.coe_set_eq]
 
 end Flat
 

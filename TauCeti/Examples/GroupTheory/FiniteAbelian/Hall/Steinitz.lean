@@ -40,7 +40,7 @@ public section
 namespace TauCeti.Examples.HallSteinitz
 
 open FinAbPGroupClass HallSmallTypes MvPolynomial
-open Finsupp (single)
+open _root_.Finsupp (single)
 
 variable {p : ℕ}
 

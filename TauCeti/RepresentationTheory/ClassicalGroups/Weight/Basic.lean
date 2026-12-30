@@ -69,6 +69,8 @@ The definitions themselves need only a commutative ring, and are stated there.
 * `TauCeti.weightSpace_detPowerRep`: all of `det ^ m` has the constant weight `m`, that is, its
   weight space at the constant sequence `m` is `⊤`. Over a general commutative ring this says
   nothing about the other weight spaces — over `𝔽₂` all of them are `⊤` as well.
+* `Representation.mapsTo_diagonal_weightSpace` and `Representation.restrict_diagonal_weightSpace`:
+  the torus preserves each weight space, and acts on it through the weight character.
 * `TauCeti.map_weightSpace_le_of_commute`: **an operator commuting with the torus action preserves
   every weight space**, so when the ambient representation is the internal direct sum of its weight
   spaces, a subrepresentation the operator cuts out inherits that decomposition.
@@ -183,6 +185,35 @@ theorem iSup_weightSpace_ne_le_comap {ρ : Representation k (GL (Fin n) k) W} (l
 end CommRing
 
 end TauCeti
+
+namespace Representation
+
+open TauCeti
+
+variable {k : Type u} [CommRing k] {n : ℕ}
+variable {W : Type v} [AddCommGroup W] [Module k W]
+
+/-- The diagonal torus preserves every weight space. -/
+theorem mapsTo_diagonal_weightSpace (ρ : Representation k (GL (Fin n) k) W) (l : Fin n → ℤ)
+    (t : Fin n → kˣ) :
+    Set.MapsTo (ρ (GeneralLinearGroup.diagonal t)) (weightSpace ρ l) (weightSpace ρ l) := by
+  intro w hw
+  rw [apply_of_mem_weightSpace hw]
+  exact Submodule.smul_mem _ _ hw
+
+/-- A point of the diagonal torus acts on a weight space as a scalar, the value of the weight
+character. -/
+theorem restrict_diagonal_weightSpace (ρ : Representation k (GL (Fin n) k) W) (l : Fin n → ℤ)
+    (t : Fin n → kˣ) :
+    (ρ (GeneralLinearGroup.diagonal t)).restrict
+        (fun _ hw => ρ.mapsTo_diagonal_weightSpace l t hw) =
+      ((weightChar k l t : kˣ) : k) • 1 := by
+  ext w
+  rw [LinearMap.coe_restrict_apply]
+  simpa only [LinearMap.smul_apply, one_apply_eq_self, Submodule.coe_smul] using
+    apply_of_mem_weightSpace w.property t
+
+end Representation
 
 /-! ## The weight spaces of a subrepresentation -/
 

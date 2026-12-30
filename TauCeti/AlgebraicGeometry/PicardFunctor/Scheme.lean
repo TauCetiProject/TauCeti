@@ -46,6 +46,8 @@ base change (`picardSchemeBaseChangeIso`).
 * `TauCeti.AlgebraicGeometry.picardScheme`: its representing object;
 * `TauCeti.AlgebraicGeometry.picardSchemeIso`: the representing isomorphism of functors of points;
 * `TauCeti.AlgebraicGeometry.picardSchemeIsoOfRepresentableBy`: uniqueness of the Picard scheme;
+* `TauCeti.AlgebraicGeometry.relativePicardGrpPresheafRepresentableBy`: if the relative Picard
+  presheaf is an fppf sheaf, the Picard scheme represents the presheaf itself;
 * `TauCeti.AlgebraicGeometry.instGrpObjPicardScheme`,
   `TauCeti.AlgebraicGeometry.instIsCommMonObjPicardScheme`: the commutative group law;
 * `TauCeti.AlgebraicGeometry.instHasPicardSchemeFstPullback`,
@@ -93,6 +95,25 @@ def picardScheme [HasPicardScheme f] : Over S :=
 def picardSchemeRepresentableBy [HasPicardScheme f] :
     ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy (picardScheme f) :=
   Functor.representableBy _
+
+/-- If the relative Picard presheaf `T ↦ Pic(X_T) / Pic(T)` is an fppf sheaf, for instance because
+`f` has a section, then the Picard scheme represents it, and not only its fppf sheafification. -/
+def relativePicardGrpPresheafRepresentableBy [IsIso (relativePicardToFppfSheaf f)]
+    [HasPicardScheme f] :
+    (relativePicardGrpPresheaf f ⋙ forget GrpCat).RepresentableBy (picardScheme f) :=
+  (picardSchemeRepresentableBy f).ofIso (relativePicardGrpPresheafForgetIso f).symm
+
+/-- A morphism to the Picard scheme corresponds to a relative Picard class whose image in the fppf
+sheafification is the section that the morphism corresponds to under
+`picardSchemeRepresentableBy`. -/
+theorem relativePicardToFppfSheaf_app_relativePicardGrpPresheafRepresentableBy_homEquiv
+    [IsIso (relativePicardToFppfSheaf f)] [HasPicardScheme f] {T : Over S}
+    (φ : T ⟶ picardScheme f) :
+    (relativePicardToFppfSheaf f).app (op T) ((relativePicardAddPresheafForgetIso f).inv.app (op T)
+      ((relativePicardGrpPresheafRepresentableBy f).homEquiv φ)) =
+      (picardSchemeRepresentableBy f).homEquiv φ := by
+  simp only [relativePicardGrpPresheafRepresentableBy, Functor.RepresentableBy.ofIso]
+  exact relativePicardToFppfSheaf_app_relativePicardGrpPresheafForgetIso_inv_app f (op T) _
 
 /-- The **representing isomorphism** between the lifted functor of points of `picardScheme f`
 and the relative Picard fppf sheaf. -/

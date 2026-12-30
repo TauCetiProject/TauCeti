@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Quotient
 public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # The torsion Lie submodule
@@ -61,18 +62,9 @@ theorem mem_torsion_iff (m : M) : m ∈ torsion R L M ↔ ∃ a : nonZeroDivisor
   Submodule.mem_torsion_iff m
 
 /-- The torsion Lie submodule is trivial exactly when the module is torsion-free. This holds over
-any commutative ring: the non-zero-divisors defining the torsion are exactly the regular elements
-defining torsion-freeness, so unlike `Submodule.isTorsionFree_iff_torsion_eq_bot` no domain
-hypothesis is needed. -/
+any commutative ring, by `Submodule.torsion_eq_bot_iff_isTorsionFree`. -/
 theorem torsion_eq_bot_iff : torsion R L M = ⊥ ↔ Module.IsTorsionFree R M := by
-  rw [eq_bot_iff]
-  refine ⟨fun h ↦ ⟨fun r hr ↦ ?_⟩, fun h m hm ↦ ?_⟩
-  · refine (isSMulRegular_iff_torsionBy_eq_bot M r).2 <| (Submodule.eq_bot_iff _).2 fun m hm ↦ ?_
-    exact (mem_bot (R := R) (L := L) m).1 <| h m <| (mem_torsion_iff m).2
-      ⟨⟨r, isRegular_iff_mem_nonZeroDivisors.1 hr⟩, (Submodule.mem_torsionBy_iff r m).1 hm⟩
-  · obtain ⟨a, ha⟩ := (mem_torsion_iff (L := L) m).1 hm
-    exact (mem_bot (R := R) (L := L) m).2 <|
-      ((isRegular_iff_mem_nonZeroDivisors.2 a.property).smul_eq_zero_iff_right).1 ha
+  rw [← toSubmodule_eq_bot, toSubmodule_torsion, Submodule.torsion_eq_bot_iff_isTorsionFree]
 
 /-- The torsion Lie submodule is everything exactly when the module is torsion. -/
 theorem torsion_eq_top_iff :
