@@ -67,13 +67,7 @@ theorem IsFormalGauge.X_pow_mul_derivative_det (hT : IsFormalGauge r A B T) :
     X ^ (r + 1) * d⁄dX T.det = (A.trace - B.trace) * T.det := by
   -- Jacobi's formula for the derivation `D = X^(r+1) d⁄dX`, for which `D T = T (-B) - (-A) T`.
   let D : Derivation R R⟦X⟧ R⟦X⟧ := (X ^ (r + 1) : R⟦X⟧) • d⁄dX
-  have hD : T.map D = T * -B - -A * T := by
-    have hmap : T.map D = (X ^ (r + 1) : R⟦X⟧) • T.map d⁄dX := by
-      ext i j
-      rw [map_apply, smul_apply, Matrix.smul_apply, map_apply]
-    rw [hmap, isFormalGauge_iff.1 hT, Matrix.mul_neg, Matrix.neg_mul, sub_neg_eq_add,
-      neg_add_eq_sub]
-  have h := D.leibniz_det_of_map_eq_mul_sub_mul hD
+  have h := D.leibniz_det_of_map_eq_mul_sub_mul (isFormalGauge_iff_map_smul_derivative.mp hT)
   rw [smul_apply, smul_eq_mul, trace_neg, trace_neg, neg_sub_neg, mul_comm T.det] at h
   exact h
 
