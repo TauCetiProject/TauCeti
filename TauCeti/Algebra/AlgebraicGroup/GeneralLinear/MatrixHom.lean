@@ -27,6 +27,7 @@ matrix with entries `t j` to `p * diag (∏ j, t j ^ d i j) * p⁻¹`, for units
 
 * `TauCeti.GeneralLinear.matrixHom`: the homomorphism `GLₙ(A) → GLₘ(A)` of
   `φ : O(GLₘ) → O(GLₙ)`.
+* `TauCeti.GeneralLinear.matrixHom_apply_apply`: the entries of its values.
 * `TauCeti.GeneralLinear.map_matrixHom`: it is natural in `A`.
 * `TauCeti.GeneralLinear.matrixHom_id`, `TauCeti.GeneralLinear.matrixHom_comp`: it is functorial in
   `φ`.
@@ -72,6 +73,14 @@ theorem matrixHom_pointsMulEquiv (x : WithConv (coordinateHopfAlgebra R n →ₐ
     matrixHom φ A (pointsMulEquiv n x) = pointsMulEquiv m (BialgHom.mapDomain φ x) := by
   rw [matrixHom_apply, MulEquiv.symm_apply_apply]
 
+/-- The entries of `matrixHom φ A g` are the values at `g` of the images under `φ` of the coordinate
+functions of `GLₘ`. -/
+@[simp]
+theorem matrixHom_apply_apply (g : GL (Fin n) A) (i j : Fin m) :
+    matrixHom φ A g i j = (generalLinearToPoint (R := R) n g).ofConv
+      (φ (coordinateHopfAlgebraAlgEquiv R m (coordinateRingMap R m (MvPolynomial.X (i, j))))) := by
+  simp [matrixHom_apply]
+
 /-- The homomorphism of the identity is the identity. -/
 @[simp]
 theorem matrixHom_id : matrixHom (BialgHom.id R (coordinateHopfAlgebra R n)) A = .id _ := by
@@ -97,6 +106,7 @@ theorem map_matrixHom {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
 
 open PointTopology in
 /-- Over a topological ring `matrixHom φ A` is continuous. -/
+@[continuity, fun_prop]
 theorem continuous_matrixHom [TopologicalSpace A] [IsTopologicalRing A] :
     Continuous (matrixHom φ A) :=
   ((pointsContinuousMulEquiv m).continuous.comp <|

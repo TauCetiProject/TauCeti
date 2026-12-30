@@ -10,7 +10,9 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Normed.Algebra.SquareRoot
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
 import TauCeti.Topology.Instances.Matrix
@@ -54,21 +56,6 @@ namespace TauCeti
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-/-- An invertible complex matrix fixed by complex conjugation is real. -/
-private theorem exists_map_ofReal_eq {g : GL ι ℂ}
-    (hg : GeneralLinearGroup.map (starRingEnd ℂ) g = g) :
-    ∃ r : GL ι ℝ, GeneralLinearGroup.map Complex.ofRealHom r = g :=
-  exists_map_eq_of_forall_map_eq (T := Unit) (ρ := fun _ ↦ starRingEnd ℂ) Complex.ofReal_injective
-    (fun _ hx ↦ (Complex.conj_eq_iff_real.1 (hx ())).imp fun _ h ↦ h.symm) fun _ ↦ hg
-
-/-- If `k` is so close to `1` that `k + 1` is invertible, then a vector fixed by `k * k` is fixed
-by `k`. -/
-private theorem mulVec_eq_of_mul_self_mulVec_eq {k : Matrix κ κ ℂ} (hk : IsUnit (k + 1))
-    {y : κ → ℂ} (h : (k * k) *ᵥ y = y) : k *ᵥ y = y := by
-  refine sub_eq_zero.1 (mulVec_injective_of_isUnit hk ?_)
-  rw [mulVec_zero, mulVec_sub, add_mulVec, add_mulVec, mulVec_mulVec, h, one_mulVec, one_mulVec,
-    add_comm, sub_self]
-
 variable {ρ : GL ι ℝ →* GL κ ℝ} {ρ' : GL ι ℂ →* GL κ ℂ}
 
 /-- Near the identity, an element of `GL ι ℂ` which carries a real vector `y` to a real vector
@@ -99,16 +86,22 @@ private theorem eventually_exists_real_mulVec_eq (hρ' : Continuous ρ')
   obtain ⟨k, hkV, hkk, hk⟩ := hg (by rw [map_mul, map_inv, hcc, _root_.mul_inv_rev, inv_inv])
   -- The conjugate of `g` carries `y` to `z` as well, so `k * k` fixes `y`.
   have hgy' : (ρ' (GeneralLinearGroup.map (starRingEnd ℂ) g) : Matrix κ κ ℂ) *ᵥ y = z := by
-    rw [hconj, GeneralLinearGroup.val_map_apply, ← hz, ← hgy]
-    conv_lhs => rw [← hy]
-    exact (funext fun i ↦ RingHom.map_mulVec (starRingEnd ℂ) _ _ i).symm
+    have h := comp_smul_eq_map_smul (starRingEnd ℂ) (ρ' g) y
+    simp only [Units.smul_def, smul_eq_mulVec, hy, hgy, hz] at h
+    rw [hconj, ← h]
   have hky : (ρ' k : Matrix κ κ ℂ) *ᵥ y = y := by
-    refine mulVec_eq_of_mul_self_mulVec_eq hkV ?_
-    rw [← Units.val_mul, ← map_mul, hkk, map_mul, Units.val_mul, ← mulVec_mulVec, hgy', ← hgy,
-      mulVec_mulVec, ← Units.val_mul, ← map_mul, inv_mul_cancel, map_one, Units.val_one, one_mulVec]
-  obtain ⟨r, hr⟩ := exists_map_ofReal_eq (g := g * k) <| by
-    rw [map_mul, hk, ← mul_inv_cancel_left g (GeneralLinearGroup.map (starRingEnd ℂ) g), ← hkk,
-      mul_assoc, mul_inv_cancel_right]
+    have hkky : (ρ' k : Matrix κ κ ℂ) *ᵥ (ρ' k : Matrix κ κ ℂ) *ᵥ y = y := by
+      rw [mulVec_mulVec, ← Units.val_mul, ← map_mul, hkk, map_mul, Units.val_mul, ← mulVec_mulVec,
+        hgy', ← hgy, map_inv, inv_mulVec_mulVec]
+    -- As `ρ(k) + 1` is invertible, it suffices that `(ρ(k) + 1) ρ(k) y = (ρ(k) + 1) y`.
+    refine mulVec_injective_of_isUnit hkV ?_
+    rw [add_mulVec, add_mulVec, hkky, one_mulVec, one_mulVec, add_comm]
+  have hgk : GeneralLinearGroup.map (starRingEnd ℂ) (g * k) = g * k := by
+    rw [map_mul, hk, mul_inv_eq_iff_eq_mul, mul_assoc, hkk, mul_inv_cancel_left]
+  -- An invertible matrix fixed by complex conjugation is real.
+  obtain ⟨r, hr⟩ := exists_map_eq_of_forall_map_eq (T := Unit) (ρ := fun _ ↦ starRingEnd ℂ)
+    (f := Complex.ofRealHom) Complex.ofReal_injective
+    (fun _ hx ↦ (Complex.conj_eq_iff_real.1 (hx ())).imp fun _ h ↦ h.symm) fun _ ↦ hgk
   exact ⟨r, by rw [hr, map_mul, Units.val_mul, ← mulVec_mulVec, hky, hgy]⟩
 
 /-- **Closed complex orbits have closed real orbits.** Let `ρ'` be a continuous representation of
@@ -124,10 +117,13 @@ theorem isClosed_range_mulVec_of_isClosed_range_complex (hρ' : Continuous ρ')
     IsClosed (range fun g ↦ (ρ g : Matrix κ κ ℝ) *ᵥ w) := by
   let _ : MulAction (GL ι ℂ) (κ → ℂ) := MulAction.compHom _ ρ'
   have : ContinuousSMul (GL ι ℂ) (κ → ℂ) := continuousSMul_compHom hρ'
-  have hreal (g : GL ι ℝ) (v : κ → ℝ) : (ρ' (GeneralLinearGroup.map Complex.ofRealHom g) :
-      Matrix κ κ ℂ) *ᵥ (Complex.ofReal ∘ v) = Complex.ofReal ∘ ((ρ g : Matrix κ κ ℝ) *ᵥ v) := by
-    rw [hρ, GeneralLinearGroup.val_map_apply]
-    exact (funext fun i ↦ RingHom.map_mulVec Complex.ofRealHom _ _ i).symm
+  have hsmul (g : GL ι ℂ) (v : κ → ℂ) : (ρ' g : Matrix κ κ ℂ) *ᵥ v = g • v := by
+    rw [compHom_smul_def ρ', Units.smul_def, smul_eq_mulVec]
+  have hreal (g : GL ι ℝ) (v : κ → ℝ) : GeneralLinearGroup.map Complex.ofRealHom g •
+      (Complex.ofReal ∘ v : κ → ℂ) = Complex.ofReal ∘ ((ρ g : Matrix κ κ ℝ) *ᵥ v) := by
+    rw [← hsmul, hρ, coe_map_ofRealHom]
+    exact map_ofReal_mulVec _ v
+  simp only [hsmul] at h
   have hcont : Continuous fun v : κ → ℝ ↦ (Complex.ofReal ∘ v : κ → ℂ) := by fun_prop
   refine isClosed_of_closure_subset fun y hy ↦ ?_
   -- The limit `y` lies on the complex orbit.
@@ -148,14 +144,14 @@ theorem isClosed_range_mulVec_of_isClosed_range_complex (hρ' : Continuous ρ')
     rw [orbit_eq_iff.2 hyX]; exact ⟨_, hreal g w⟩⟩ hzU
   have hconj_real (v : κ → ℝ) : conj ∘ (Complex.ofReal ∘ v) = (Complex.ofReal ∘ v : κ → ℂ) :=
     funext fun i ↦ Complex.conj_ofReal (v i)
-  obtain ⟨r, hr⟩ := hg' _ _ (hconj_real y) (hconj_real _) (congrArg Subtype.val hgg')
-  rw [hreal] at hr
+  obtain ⟨r, hr⟩ := hg' _ _ (hconj_real y) (hconj_real _)
+    ((hsmul _ _).trans (congrArg Subtype.val hgg'))
+  rw [hsmul, hreal] at hr
   have hr' : (ρ r : Matrix κ κ ℝ) *ᵥ y = (ρ g : Matrix κ κ ℝ) *ᵥ w :=
     Complex.ofReal_injective.comp_left hr
   refine ⟨r⁻¹ * g, ?_⟩
   dsimp only
-  rw [map_mul, Units.val_mul, ← mulVec_mulVec, ← hr', mulVec_mulVec, ← Units.val_mul, ← map_mul,
-    inv_mul_cancel, map_one, Units.val_one, one_mulVec]
+  rw [map_mul, Units.val_mul, ← mulVec_mulVec, ← hr', map_inv, inv_mulVec_mulVec]
 
 /-- **Closed complex orbits of algebraic representations have closed real orbits.** Let `φ` be a
 representation of `GLₙ` on `Rᵐ` for a commutative ring `R` with a homomorphism to `ℝ`. If the orbit
@@ -166,9 +162,14 @@ theorem GeneralLinear.isClosed_range_matrixHom_mulVec {R : Type*} [CommRing R] [
     (φ : coordinateHopfAlgebra R m →ₐc[R] coordinateHopfAlgebra R n) {w : Fin m → ℝ}
     (h : IsClosed (range fun g ↦
       (matrixHom φ ℂ g : Matrix (Fin m) (Fin m) ℂ) *ᵥ (Complex.ofReal ∘ w))) :
-    IsClosed (range fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w) :=
-  isClosed_range_mulVec_of_isClosed_range_complex (continuous_matrixHom φ)
-    (fun g ↦ (map_matrixHom φ (Complex.conjAe.toAlgHom.restrictScalars R) g).symm)
-    (fun g ↦ (map_matrixHom φ (IsScalarTower.toAlgHom R ℝ ℂ) g).symm) h
+    IsClosed (range fun g ↦ (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ w) := by
+  have hconj : ((Complex.conjAe.toAlgHom.restrictScalars R : ℂ →ₐ[R] ℂ) : ℂ →+* ℂ) =
+      starRingEnd ℂ := RingHom.ext fun x ↦ by simp
+  have hreal : (IsScalarTower.toAlgHom R ℝ ℂ : ℝ →+* ℂ) = Complex.ofRealHom :=
+    RingHom.ext fun x ↦ by simp
+  refine isClosed_range_mulVec_of_isClosed_range_complex (continuous_matrixHom φ)
+    (fun g ↦ ?_) (fun g ↦ ?_) h
+  · rw [← hconj, map_matrixHom]
+  · rw [← hreal, map_matrixHom]
 
 end TauCeti

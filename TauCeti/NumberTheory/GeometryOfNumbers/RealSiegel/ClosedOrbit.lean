@@ -8,10 +8,14 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom
 public import TauCeti.NumberTheory.GeometryOfNumbers.RealSiegel.Domain
 import TauCeti.Algebra.Order.Ring.MulGrowth
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.RealOrbit
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.ContinuousLinearEquiv
 import TauCeti.Data.Rat.BoundedDen
+import TauCeti.Data.Rat.NumDenDvd
+import TauCeti.Data.Rat.ZMultiples
 import Mathlib.Analysis.CStarAlgebra.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompactPowers
@@ -97,10 +101,10 @@ private theorem exists_isCompact_iwasawa_factors (n : ℕ) (u : ℝ) (ht : 0 < t
   let s : Fin n → ℝˣ := fun i ↦ Units.mk0 (a i) (ha i).ne'
   let v' : GL (Fin n) ℝ := GeneralLinearGroup.mk'' v hv.isUnit_det
   let k' : GL (Fin n) ℝ := Unitary.toUnits ⟨k, hk⟩
-  have hk' : (k' : Matrix (Fin n) (Fin n) ℝ) = k := rfl
+  have hk' : (k' : Matrix (Fin n) (Fin n) ℝ) = k := Unitary.val_toUnits_apply _
   refine ⟨v', k', s, Units.ext ?_, ⟨fun i j ↦ ?_, ?_⟩, ?_, fun e he ↦ ?_⟩
   · rw [Units.val_mul, Units.val_mul, coe_diagonal_apply, hk', hg]
-    rfl
+    simp [s, v']
   · exact (entry_norm_bound_of_unitary hk i j).trans (le_max_left _ _)
   · exact (CStarRing.norm_of_mem_unitary (det_of_mem_unitary hk)).ge
   · exact (mem_unitarySubgroup_GL_iff_inverseTranspose_eq_self k').1
@@ -143,8 +147,8 @@ private theorem abs_inv_sq_mul_le {N c z R : ℝ} (hN : 0 < N) (hz : z = 0 ∨ 1
 private theorem map_mulVec_ratCast (p : GL (Fin m) ℚ) (q : Fin m → ℚ) :
     (GeneralLinearGroup.map (algebraMap ℚ ℝ) p : Matrix (Fin m) (Fin m) ℝ) *ᵥ
       (fun i ↦ (q i : ℝ)) = fun i ↦ (((p : Matrix (Fin m) (Fin m) ℚ) *ᵥ q) i : ℝ) := by
-  rw [GeneralLinearGroup.val_map_apply]
-  exact (funext fun i ↦ RingHom.map_mulVec (algebraMap ℚ ℝ) _ q i).symm
+  simpa only [Units.smul_def, smul_eq_mulVec, Function.comp_def, eq_ratCast] using
+    (comp_smul_eq_map_smul (algebraMap ℚ ℝ) p q).symm
 
 /-- The coordinates of a finitely generated group of rational vectors with respect to a rational
 basis are zero or bounded below. -/
@@ -159,17 +163,19 @@ private theorem exists_one_le_mul_abs_mulVec (p : GL (Fin m) ℚ) {Γ : Submodul
   refine ⟨N, by positivity, fun q hq i ↦ ?_⟩
   rw [map_mulVec_ratCast]
   dsimp only
-  have hle := Nat.le_of_dvd (Nat.pos_of_ne_zero hN) (hden _ (Submodule.mem_map_of_mem hq) i)
-  simp only [LinearMap.restrictScalars_apply, mulVecLin_apply] at hle
-  generalize ((p : Matrix (Fin m) (Fin m) ℚ) *ᵥ q) i = r at hle
+  have hdvd := hden _ (Submodule.mem_map_of_mem hq) i
+  simp only [LinearMap.restrictScalars_apply, mulVecLin_apply] at hdvd
+  generalize ((p : Matrix (Fin m) (Fin m) ℚ) *ᵥ q) i = r at hdvd
+  -- The product `r * N` is an integer.
+  obtain ⟨z, hz⟩ := (r.den_dvd_iff_exists_mul_intCast_eq N).1 (Int.natCast_dvd_natCast.2 hdvd)
+  rw [Int.cast_natCast] at hz
   refine or_iff_not_imp_left.2 fun hr ↦ ?_
-  have hr : r.num ≠ 0 := Rat.num_ne_zero.2 (by exact_mod_cast hr)
-  have hnum := congrArg abs (Rat.mul_den_eq_num r)
-  rw [abs_mul, Nat.abs_cast, mul_comm] at hnum
-  have h : (1 : ℚ) ≤ N * |r| := calc
-    (1 : ℚ) ≤ |(r.num : ℚ)| := by exact_mod_cast Int.one_le_abs hr
-    _ = r.den * |r| := hnum.symm
-    _ ≤ N * |r| := by gcongr
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    exact mul_ne_zero (Rat.cast_ne_zero.1 hr) (Nat.cast_ne_zero.2 hN) (hz.trans Int.cast_zero)
+  have h : (1 : ℚ) ≤ N * |r| := by
+    rw [mul_comm, ← Nat.abs_cast N, ← abs_mul, hz]
+    exact_mod_cast Int.one_le_abs hz0
   exact_mod_cast h
 
 variable
@@ -191,19 +197,9 @@ private theorem exists_mulVec_matrixHom_diagonal_pow_inv
     rw [← Finset.prod_pow, ← Finset.prod_inv_distrib]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
     rw [Pi.inv_apply, Pi.pow_apply, _root_.inv_zpow, ← zpow_natCast, ← zpow_natCast, zpow_comm]
-  rw [← map_pow, ← map_inv, hp, mulVec_mulVec, ← Units.val_mul, map_inv, ← mul_assoc,
-    inv_mul_cancel_left, Units.val_mul, ← mulVec_mulVec, coe_diagonal_apply, mulVec_diagonal, hs,
-    Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val]
-
-/-- The vectors with bounded coordinates with respect to a basis form a compact set. -/
-private theorem isCompact_preimage_mulVec_closedBall (p : GL (Fin m) ℝ) (r : ℝ) :
-    IsCompact (((p : Matrix (Fin m) (Fin m) ℝ) *ᵥ ·) ⁻¹' Metric.closedBall 0 r) := by
-  have hcont (x : GL (Fin m) ℝ) : Continuous ((x : Matrix (Fin m) (Fin m) ℝ) *ᵥ ·) :=
-    continuous_const.matrix_mulVec continuous_id
-  refine ((isCompact_closedBall 0 r).image (hcont p⁻¹)).of_isClosed_subset
-    (Metric.isClosed_closedBall.preimage (hcont p)) fun v hv ↦ ⟨_, hv, ?_⟩
-  dsimp only
-  rw [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
+  rw [← map_pow, ← map_inv, hp, map_inv, mul_assoc, Units.val_mul, ← mulVec_mulVec,
+    inv_mulVec_mulVec, Units.val_mul, ← mulVec_mulVec, coe_diagonal_apply, mulVec_diagonal, hs]
+  simp only [Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val]
 
 /-- **The torus part of the weight bound.** For the lattice points `q = v a k • w` with `v a k` in a
 Siegel domain, the vectors `a⁻¹ k • w` stay in a compact set. No condition on `w` is needed. -/
@@ -220,30 +216,30 @@ private theorem exists_isCompact_diagonal_inv_mul_mulVec_mem (u : ℝ) (ht : 0 <
   let _ : MulAction (GL (Fin n) ℝ) (Fin m → ℝ) := MulAction.compHom _ (matrixHom φ ℝ)
   have : ContinuousSMul (GL (Fin n) ℝ) (Fin m → ℝ) :=
     continuousSMul_compHom (GeneralLinear.continuous_matrixHom φ)
-  -- This is the definition of the action.
   have hsmul (g : GL (Fin n) ℝ) (v : Fin m → ℝ) :
-      (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ v = g • v := rfl
+      (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ v = g • v := by
+    rw [compHom_smul_def (matrixHom φ ℝ), Units.smul_def, smul_eq_mulVec]
   simp only [hsmul]
   -- Coordinates in a rational basis which diagonalises the diagonal torus.
   obtain ⟨p, d, hp⟩ := exists_mulVec_matrixHom_diagonal_pow_inv φ
-  let c (v : Fin m → ℝ) : Fin m → ℝ :=
-    (GeneralLinearGroup.map (algebraMap ℚ ℝ) p : Matrix (Fin m) (Fin m) ℝ) *ᵥ v
-  have hdiag (s : Fin n → ℝˣ) (e : ℕ) (v : Fin m → ℝ) (i : Fin m) :
-      c ((GeneralLinearGroup.diagonal s ^ e)⁻¹ • v) i =
-        (((∏ j, s j ^ d i j : ℝˣ) : ℝ) ^ e)⁻¹ * c v i := hp s e v i
-  have hc : Continuous c := continuous_const.matrix_mulVec continuous_id
   obtain ⟨N, hN, hΓN⟩ := exists_one_le_mul_abs_mulVec p hΓ
+  let c := toContinuousLinearEquiv (GeneralLinearGroup.map (algebraMap ℚ ℝ) p)
+  have hc (v : Fin m → ℝ) :
+      (GeneralLinearGroup.map (algebraMap ℚ ℝ) p : Matrix (Fin m) (Fin m) ℝ) *ᵥ v = c v :=
+    (toContinuousLinearEquiv_apply _ v).symm
+  simp only [hsmul, hc] at hp hΓN
   obtain ⟨S, hS, hSD⟩ := exists_isCompact_iwasawa_factors n u ht
   -- The coordinates are bounded by `R` on `(S * S) • w`, which contains `a⁻¹ • q`.
   have horb : Continuous fun g : GL (Fin n) ℝ ↦ g • w := continuous_id.smul continuous_const
-  obtain ⟨R, hR⟩ := (((hS.mul hS).image horb).image hc).isBounded.exists_norm_le
+  obtain ⟨R, hR⟩ := (((hS.mul hS).image horb).image c.continuous).isBounded.exists_norm_le
   refine ⟨S, S⁻¹ • (c ⁻¹' Metric.closedBall 0 (N * R ^ 2)), hS,
-    hS.inv.smul_set (isCompact_preimage_mulVec_closedBall _ _), fun g hg q hq hgq ↦ ?_⟩
+    hS.inv.smul_set (c.toHomeomorph.isCompact_preimage.2 (isCompact_closedBall _ _)),
+    fun g hg q hq hgq ↦ ?_⟩
   obtain ⟨v, k, s, rfl, hk, hkθ, hv⟩ := hSD g hg
   refine ⟨v, by simpa using hv 0 (Nat.zero_le _), k, s, rfl, hkθ, ?_⟩
   set a := GeneralLinearGroup.diagonal s with ha
   have hx i : |((∏ j, s j ^ d i j : ℝˣ) : ℝ)⁻¹ * c (fun i ↦ (q i : ℝ)) i| ≤ R := by
-    have h := hdiag s 1 (fun i ↦ (q i : ℝ)) i
+    have h := hp s 1 (fun i ↦ (q i : ℝ)) i
     rw [pow_one, pow_one] at h
     rw [← h]
     refine (norm_le_pi_norm (c _) i).trans (hR _ (mem_image_of_mem c
@@ -254,7 +250,7 @@ private theorem exists_isCompact_diagonal_inv_mul_mulVec_mem (u : ℝ) (ht : 0 <
   refine ⟨_, Set.inv_mem_inv.2 (hv 2 le_rfl), (a ^ 2)⁻¹ • (fun i ↦ (q i : ℝ)), ?_, ?_⟩
   · rw [mem_preimage, mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg (by positivity)]
     intro i
-    rw [hdiag]
+    rw [hp]
     exact abs_inv_sq_mul_le hN (hΓN q hq i) (hx i)
   · simp only [← hgq, smul_smul]
     congr 1
@@ -277,9 +273,9 @@ theorem exists_isCompact_image_standardDomain_inter_subset (u : ℝ) (ht : 0 < t
   let _ : MulAction (GL (Fin n) ℝ) (Fin m → ℝ) := MulAction.compHom _ (matrixHom φ ℝ)
   have : ContinuousSMul (GL (Fin n) ℝ) (Fin m → ℝ) :=
     continuousSMul_compHom (GeneralLinear.continuous_matrixHom φ)
-  -- This is the definition of the action.
   have hsmul (g : GL (Fin n) ℝ) (v : Fin m → ℝ) :
-      (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ v = g • v := rfl
+      (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ v = g • v := by
+    rw [compHom_smul_def (matrixHom φ ℝ), Units.smul_def, smul_eq_mulVec]
   obtain ⟨S, K, hS, hK, hSK⟩ := exists_isCompact_diagonal_inv_mul_mulVec_mem u ht φ w hΓ
   simp only [hsmul] at hw hstab hSK ⊢
   -- The part of `K` in the orbit lifts to a compact subset `D` of the group.
@@ -295,8 +291,9 @@ theorem exists_isCompact_image_standardDomain_inter_subset (u : ℝ) (ht : 0 < t
     rw [inv_smul_eq_iff, mul_smul, eq_inv_smul_iff]
     exact hh
   have hθ := hstab _ hfix
-  have hs : inverseTranspose (GeneralLinearGroup.diagonal s) = (GeneralLinearGroup.diagonal s)⁻¹ :=
-    (inverseTranspose_diagGL s).trans (map_inv GeneralLinearGroup.diagonal s)
+  have hs : inverseTranspose (GeneralLinearGroup.diagonal s) =
+      (GeneralLinearGroup.diagonal s)⁻¹ := by
+    rw [inverseTranspose_diagGL, ← map_inv, Pi.inv_def]
   rw [unop_transposeMulEquiv_eq_inverseTranspose_inv, inv_inv, map_mul, map_mul, map_inv, map_inv,
     hs, inv_inv, hk, mul_smul, inv_smul_eq_iff] at hθ
   simp only [mul_assoc v, mul_smul v, hθ]
@@ -346,8 +343,8 @@ theorem finite_image_smul_standardDomain_inter (c : GL (Fin n) ℚ) (u : ℝ) (h
   refine ⟨_, ⟨⟨g, hg, rfl⟩, _, Submodule.mem_map_of_mem hq, ?_⟩, ?_⟩
   · refine (map_mulVec_ratCast (matrixHom φ ℚ c⁻¹) q).symm.trans ?_
     dsimp only at hgq ⊢
-    rw [← hcast, hgq, smul_eq_mul, mulVec_mulVec, ← Units.val_mul, ← map_mul, map_inv,
-      inv_mul_cancel_left]
+    rw [← hcast, hgq, smul_eq_mul, map_mul, Units.val_mul, ← mulVec_mulVec, map_inv, map_inv,
+      inv_mulVec_mulVec]
   · dsimp only
     rw [mulVec_mulVec, ← Units.val_mul, ← map_mul, smul_eq_mul]
 
