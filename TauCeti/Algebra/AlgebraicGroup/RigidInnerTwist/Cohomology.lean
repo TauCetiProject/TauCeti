@@ -28,6 +28,7 @@ bijection.
 
 ## Main results
 
+* `TauCeti.RigidInnerTwist.coe_cohomologyClass_map`: pullback induces the usual map on classes.
 * `TauCeti.RigidInnerTwist.nonempty_iso_iff`: isomorphism is equality of cohomology classes.
 * `TauCeti.RigidInnerTwist.isoClassToH1_injective`: isomorphism classes embed in
   `H¹(N → W, Z → G)`.
@@ -64,6 +65,20 @@ noncomputable def cohomologyClass (P : RigidInnerTwist H π Z) :
 theorem coe_cohomologyClass (P : RigidInnerTwist H π Z) :
     (P.cohomologyClass : NonabelianH1 W (GaloisPoints k H L)) = .mk P.cocycle :=
   (rfl)
+
+/-- Pulling a rigid inner twist back along a compatible homomorphism over the Galois group
+and enlarging the subgroup induces the usual map on the underlying cohomology class. -/
+-- Rewrite explicitly here. Since ofPure is transparent, coe_cohomologyClass_ofPure
+-- gives the simp normal form in terms of the pure class.
+theorem coe_cohomologyClass_map {W' : Type*} [Group W'] [TopologicalSpace W']
+    [MulDistribMulAction W' (GaloisPoints k H L)] {π' : W' →* (L ≃ₐ[k] L)}
+    {Z' : Subgroup (GaloisPoints k H L)} (φ : W' →ₜ* W) (hφ : ∀ w, π' w = π (φ w))
+    (hact : ∀ (w : W') (g : GaloisPoints k H L), w • g = φ w • g)
+    (hZ : Z ≤ Z') (P : RigidInnerTwist H π Z) :
+    ((map φ hφ hact hZ P).cohomologyClass : NonabelianH1 W' (GaloisPoints k H L)) =
+      NonabelianH1.map φ (.id _) (fun w g ↦ by simpa using (hact w g).symm)
+        (P.cohomologyClass : NonabelianH1 W (GaloisPoints k H L)) := by
+  rw [coe_cohomologyClass, map_cocycle, coe_cohomologyClass P, NonabelianH1.map_mk]
 
 /-- Isomorphic rigid inner twists have the same cohomology class. -/
 theorem Hom.cohomologyClass_eq (a : Hom P Q) : P.cohomologyClass = Q.cohomologyClass :=

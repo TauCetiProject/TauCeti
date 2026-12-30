@@ -144,12 +144,8 @@ noncomputable def isoClassEquivH1 : Quotient (isIsomorphicSetoid (PureInnerTwist
     NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L) :=
   .ofBijective (isoClassToH1 H L) ⟨isoClassToH1_injective H L, fun c ↦ by
     obtain ⟨z, rfl⟩ := NonabelianH1.mk_surjective c
-    have hz : ∀ n ∈ (MonoidHom.id (L ≃ₐ[k] L)).ker, z n ∈ (⊥ : Subgroup (GaloisPoints k H L)) := by
-      simpa only [ofIsCocomm_cocycle] using (ofIsCocomm z).cocycle_mem
-    obtain ⟨x, hx⟩ := (RigidInnerTwist.isoClassToH1_bijective (H := H)
-      (π := MonoidHom.id (L ≃ₐ[k] L)) (Z := ⊥) Function.surjective_id (fun _ _ ↦ rfl)).2
-      ⟨.mk z, NonabelianH1.mem_centralRestriction_iff.2 ⟨z, hz, rfl⟩⟩
-    exact ⟨x, congrArg Subtype.val hx⟩⟩
+    exact ⟨Quotient.mk _ (ofIsCocomm z), by
+      rw [isoClassToH1_mk, cohomologyClass_ofIsCocomm]⟩⟩
 
 /-- The bijection with `H¹` is the cohomology class. -/
 @[simp]
@@ -182,7 +178,6 @@ theorem coe_cohomologyClass_ofPure (π : W →ₜ* (L ≃ₐ[k] L)) (Z : Subgrou
     ((ofPure π Z hact P).cohomologyClass : NonabelianH1 W (GaloisPoints k H L)) =
       NonabelianH1.map π (.id _) (fun w g ↦ by simpa using (hact w g).symm)
         (PureInnerTwist.cohomologyClass P) := by
-  rw [coe_cohomologyClass, ofPure_cocycle, PureInnerTwist.cohomologyClass_def,
-    NonabelianH1.map_mk]
+  rw [ofPure, coe_cohomologyClass_map, coe_cohomologyClass, PureInnerTwist.cohomologyClass_def]
 
 end TauCeti.RigidInnerTwist

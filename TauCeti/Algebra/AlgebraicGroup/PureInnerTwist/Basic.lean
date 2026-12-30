@@ -93,7 +93,7 @@ noncomputable abbrev mk (form : _root_.CommHopfAlgCat.{u} k)
   cocycle := cocycle
   scalarConj_iso := scalarConj_iso
   cocycle_mem n hn := by
-    have hn' : n = 1 := hn
+    have hn' : n = 1 := by simpa only [MonoidHom.ker_id, Subgroup.mem_bot] using hn
     simp [hn']
 
 /-- The Galois conjugate of the splitting isomorphism, with the identity projection evaluated. -/
@@ -138,9 +138,8 @@ twist `(G, id, z)`, whose underlying group is `G` itself. -/
 @[expose, simps!]
 noncomputable def ofIsCocomm [Coalgebra.IsCocomm k H]
     (z : NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k H L)) : PureInnerTwist H L :=
-  RigidInnerTwist.ofIsCocomm (MonoidHom.id _) ⊥ z fun n hn ↦ by
-    have hn' : n = 1 := hn
-    simp [hn']
+  mk H (Iso.refl _) z fun _ ↦
+    scalarConj_refl_hom_of_conjIso_eq_refl (conjIso_of_isCocomm _)
 
 end PureInnerTwist
 
@@ -151,24 +150,12 @@ variable {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [Field L] [Algebra k L]
 
 /-- If `π` is continuous and `W` acts through `π`, inflate the cocycle of a pure inner twist
 `(G', ψ, z)` to give the rigid inner twist `(G', ψ, z ∘ π)` for each `Z`. -/
--- Exposed because the types of the other components depend on the component `form`.
-@[expose, simps]
-noncomputable def ofPure (π : W →ₜ* (L ≃ₐ[k] L)) (Z : Subgroup (GaloisPoints k H L))
+-- Keep the form transparent so simp can identify the source of the projected isomorphism.
+@[simps!]
+noncomputable abbrev ofPure (π : W →ₜ* (L ≃ₐ[k] L)) (Z : Subgroup (GaloisPoints k H L))
     (hact : ∀ (w : W) (g : GaloisPoints k H L), w • g = π w • g) (P : PureInnerTwist H L) :
-    RigidInnerTwist H (π : W →* (L ≃ₐ[k] L)) Z where
-  form := P.form
-  iso := P.iso
-  cocycle := P.cocycle.map π (.id _) fun w g ↦ by simpa using (hact w g).symm
-  scalarConj_iso w := by
-    have h : P.cocycle.map π (.id _) (fun w g ↦ by simpa using (hact w g).symm) w =
-        P.cocycle (π w) := by simp
-    exact (P.scalarConj_iso (π w)).trans (by rw [h])
-  cocycle_mem n hn := by
-    have h : P.cocycle.map π (.id _) (fun w g ↦ by simpa using (hact w g).symm) n = 1 := by
-      have hn' : π n = 1 := hn
-      simp [hn']
-    rw [h]
-    exact one_mem Z
+    RigidInnerTwist H (π : W →* (L ≃ₐ[k] L)) Z :=
+  map (π' := π.toMonoidHom) π (fun _ ↦ rfl) hact bot_le P
 
 end RigidInnerTwist
 

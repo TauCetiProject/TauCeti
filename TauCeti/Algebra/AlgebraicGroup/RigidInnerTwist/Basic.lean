@@ -37,6 +37,8 @@ and `f` are given by coordinate maps in the opposite direction.
 
 * `TauCeti.RigidInnerTwist H π Z`: the rigid inner twists, realized by `Z`, of the affine group with
   coordinate Hopf algebra `H`. They form a groupoid.
+* `TauCeti.RigidInnerTwist.map`: pullback along a compatible homomorphism over the Galois group
+  and enlargement of the subgroup.
 * `TauCeti.RigidInnerTwist.homOfPoint`: the isomorphism of a point `g` with
   `z₂(w) = g z₁(w) w(g)⁻¹`.
 * `TauCeti.RigidInnerTwist.ofIsCocomm`: the rigid inner twist `(G, id, z)` of a commutative group.
@@ -87,6 +89,59 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [
   [Algebra k L] {W : Type*} [Group W] [TopologicalSpace W]
   [MulDistribMulAction W (GaloisPoints k H L)] {π : W →* (L ≃ₐ[k] L)}
   {Z : Subgroup (GaloisPoints k H L)}
+
+section Map
+
+variable {W' : Type*} [Group W'] [TopologicalSpace W']
+  [MulDistribMulAction W' (GaloisPoints k H L)] {π' : W' →* (L ≃ₐ[k] L)}
+  {Z' : Subgroup (GaloisPoints k H L)}
+
+/-- Pull a rigid inner twist back along a continuous homomorphism over the Galois group
+that respects the actions on `G(L)`, and enlarge the subgroup from `Z` to `Z'`. -/
+-- Keep the form transparent so simp can identify the source of the projected isomorphism.
+@[simps]
+noncomputable abbrev map (φ : W' →ₜ* W) (hφ : ∀ w, π' w = π (φ w))
+    (hact : ∀ (w : W') (g : GaloisPoints k H L), w • g = φ w • g)
+    (hZ : Z ≤ Z') (P : RigidInnerTwist H π Z) : RigidInnerTwist H π' Z' where
+  form := P.form
+  iso := P.iso
+  cocycle := P.cocycle.map φ (.id _) fun w g ↦ by simpa using (hact w g).symm
+  scalarConj_iso w := by
+    rw [hφ, P.scalarConj_iso]
+    simp
+  cocycle_mem n hn := by
+    have hn' : φ n ∈ π.ker := by
+      rw [MonoidHom.mem_ker, ← hφ]
+      exact MonoidHom.mem_ker.mp hn
+    simpa using hZ (P.cocycle_mem (φ n) hn')
+
+/-- Pullback along the identity with unchanged subgroup fixes every rigid inner twist. -/
+@[simp]
+theorem map_id (P : RigidInnerTwist H π Z) :
+    map (π' := π) (.id W) (fun _ ↦ rfl) (fun _ _ ↦ rfl) (le_refl Z) P = P := by
+  cases P
+  unfold map
+  congr 1
+  exact NonabelianH1.Cocycle.map_id _
+
+/-- Successive pullbacks agree with pullback along the composite homomorphism. -/
+@[simp]
+theorem map_map {W'' : Type*} [Group W''] [TopologicalSpace W'']
+    [MulDistribMulAction W'' (GaloisPoints k H L)] {π'' : W'' →* (L ≃ₐ[k] L)}
+    {Z'' : Subgroup (GaloisPoints k H L)} (φ : W' →ₜ* W) (hφ : ∀ w, π' w = π (φ w))
+    (hact : ∀ (w : W') (g : GaloisPoints k H L), w • g = φ w • g) (hZ : Z ≤ Z')
+    (ψ : W'' →ₜ* W') (hψ : ∀ w, π'' w = π' (ψ w))
+    (hact' : ∀ (w : W'') (g : GaloisPoints k H L), w • g = ψ w • g) (hZ' : Z' ≤ Z'')
+    (P : RigidInnerTwist H π Z) :
+    map ψ hψ hact' hZ' (map φ hφ hact hZ P) =
+      map (φ.comp ψ) (fun w ↦ (hψ w).trans (hφ (ψ w)))
+        (fun w g ↦ (hact' w g).trans (hact (ψ w) g)) (hZ.trans hZ') P := by
+  unfold map
+  congr 1
+  exact NonabelianH1.Cocycle.map_map P.cocycle φ (.id _) (fun w g ↦ by
+    simpa using (hact w g).symm) ψ (.id _) (fun w g ↦ by simpa using (hact' w g).symm)
+
+end Map
 
 /-- An isomorphism `(G'₁, ψ₁, z₁) ≅ (G'₂, ψ₂, z₂)` of rigid inner twists: a pair `(f, g)` of an
 isomorphism `f : G'₁ ≅ G'₂` over `k` and a point `g ∈ G(L)` with `f ∘ ψ₁ = ψ₂ ∘ Ad(g)` and
