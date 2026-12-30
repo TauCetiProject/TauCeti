@@ -70,9 +70,9 @@ theorem radical_span_image_cyclotomic_eq_of_subset_vertex {S T : Finset ℕ}
 
 /-- Inclusion of the vertices into the poset of nonempty families of divisors. -/
 def vertexInclusion (m : ℕ) :
-    ↥(vertices m) ⥤ {S : Finset ℕ // S.Nonempty ∧ S ⊆ m.divisors} where
-  obj T := ⟨T.val, nonempty_of_mem_vertices T.property, subset_divisors_of_mem_vertices T.property⟩
-  map f := homOfLE (leOfHom f : _ ≤ _)
+    ↥(vertices m) ⥤ {S : Finset ℕ // S.Nonempty ∧ S ⊆ m.divisors} :=
+  (Subtype.orderEmbedding fun _ hT ↦
+    ⟨nonempty_of_mem_vertices hT, subset_divisors_of_mem_vertices hT⟩).monotone.functor
 
 /-- The inclusion keeps the underlying family of divisors. -/
 @[simp]
@@ -80,11 +80,9 @@ theorem vertexInclusion_obj_val (T : ↥(vertices m)) :
     ((vertexInclusion m).obj T).val = T.val :=
   (rfl)
 
-instance : (vertexInclusion m).Full where
-  map_surjective f := ⟨homOfLE (leOfHom f), Subsingleton.elim _ _⟩
-
-instance : (vertexInclusion m).Faithful where
-  map_injective _ := Subsingleton.elim _ _
+instance : (vertexInclusion m).Full := by
+  unfold vertexInclusion
+  infer_instance
 
 /-- Whenever a nonempty family lies in a vertex, the least such vertex exists and cuts out
 the same closed set over every coefficient ring. -/
