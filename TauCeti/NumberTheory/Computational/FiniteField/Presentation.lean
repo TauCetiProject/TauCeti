@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.IsAdjoinRoot
 public import TauCeti.FieldTheory.Finite.Irreducible.Rabin
+import TauCeti.Algebra.Algebra.Hom
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.FieldTheory.PrimitiveElement
@@ -130,27 +131,23 @@ theorem toAlgHom_root : P.toAlgHom (AdjoinRoot.root P.poly) = P.root :=
   AdjoinRoot.liftAlgHom_root _ _ _ _
 
 /-- Under the full-degree condition, the map `F[X]/(f) → K` sending the class of `X` to `α` is
-bijective. -/
-theorem bijective_toAlgHom : Function.Bijective P.toAlgHom := by
+bijective: `F[X]/(f)` is a field and both sides have dimension `deg f`. -/
+theorem toAlgHom_bijective : Function.Bijective P.toAlgHom :=
   have := Fact.mk P.irreducible
-  have := P.nontrivial
-  have := P.finite
   have := P.monic.finite_adjoinRoot
-  -- `F[X]/(f)` is a field, so the map is injective; both sides have dimension `deg f`.
-  have hinj : Function.Injective P.toAlgHom := P.toAlgHom.toRingHom.injective
-  refine ⟨hinj, ?_⟩
-  have hdim : Module.finrank F (AdjoinRoot P.poly) = Module.finrank F K := by
-    rw [(AdjoinRoot.powerBasis' P.monic).finrank, AdjoinRoot.powerBasis'_dim, P.finrank_eq]
-  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim
-    (f := P.toAlgHom.toLinearMap)).1 hinj
+  P.toAlgHom.bijective_of_finrank_eq (finrank_quotient_span_eq_natDegree.trans P.finrank_eq.symm)
 
 /-- The `F`-algebra isomorphism `F[X]/(f) ≃ₐ[F] K` sending the class of `X` to the root `α`. -/
 noncomputable def equiv : AdjoinRoot P.poly ≃ₐ[F] K :=
-  AlgEquiv.ofBijective P.toAlgHom P.bijective_toAlgHom
+  have := Fact.mk P.irreducible
+  have := P.monic.finite_adjoinRoot
+  P.toAlgHom.algEquivOfFinrankEq (finrank_quotient_span_eq_natDegree.trans P.finrank_eq.symm)
 
 @[simp]
 theorem equiv_apply (x : AdjoinRoot P.poly) : P.equiv x = P.toAlgHom x :=
-  (rfl)
+  have := Fact.mk P.irreducible
+  have := P.monic.finite_adjoinRoot
+  AlgHom.algEquivOfFinrankEq_apply _ _ x
 
 /-- The isomorphism sends the class of a polynomial `g` to `g(α)`. -/
 theorem equiv_mk (g : F[X]) : P.equiv (AdjoinRoot.mk P.poly g) = aeval P.root g := by
@@ -198,8 +195,7 @@ noncomputable def adjoinRoot {f : F[X]} (hf : RabinCriterion f) :
   rabinCriterion := hf
   root := AdjoinRoot.root f
   aeval_root := by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
-  finrank_eq := by
-    rw [(AdjoinRoot.powerBasis' hf.monic).finrank, AdjoinRoot.powerBasis'_dim]
+  finrank_eq := finrank_quotient_span_eq_natDegree
 
 /-- The isomorphism of the presentation of `F[X]/(f)` by the class of `X` is the identity. -/
 @[simp]
