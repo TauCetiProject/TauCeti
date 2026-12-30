@@ -8,37 +8,19 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Excision
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Excisive.Family
 public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Relative
+public import TauCeti.AlgebraicTopology.Singular.Fibration.TwistedExcisiveFamily
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coproduct
 import Mathlib.Algebra.Homology.DerivedCategory.KProjective
-import TauCeti.Algebra.Category.ModuleCat.AB
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excisive
-import TauCeti.Topology.CWComplex.Classical.CompactSupport
 
 /-!
 # The preimages of subcomplexes under a Serre fibration form an excisive family
 
-Let `B` be a Hausdorff space,
-`p : E ⟶ B` a Serre fibration and `A₁, …, Aₘ` finitely many subcomplexes of a relative CW
-complex `C ⊆ B`. For `m = 2`, the chains `C(p⁻¹(A₁)) + C(p⁻¹(A₂))` of the
-singular simplices lying
-in one of the two preimages include into the singular chains of `p⁻¹(A₁ ∪ A₂)` by a
-quasi-isomorphism
-(`TauCeti.TopCat.quasiIso_chainComplexMap_smallSingularSubcomplex_ι_preimage_sup`). This file
-iterates the statement over the family: the inclusion
-
-`C(p⁻¹(A₁)) + ⋯ + C(p⁻¹(Aₘ)) ⟶ C(p⁻¹(A₁) ∪ ⋯ ∪ p⁻¹(Aₘ))`
-
-is a quasi-isomorphism, with coefficients in any module, and a chain homotopy equivalence with
-projective coefficients. No subset has to be open. The iteration is possible because the
-subcomplexes of `C` form a distributive lattice and taking preimages preserves intersections: the
-simplices lying over `A₁` and over one of `A₂, …, Aₘ` are those lying over one of the subcomplexes
-`A₁ ∩ A₂, …, A₁ ∩ Aₘ` (`TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_finsetSup'`).
-
-The statements hold for an arbitrary family of subcomplexes, because the image in `B` of a singular
-simplex is compact. If it lies in the union of the family, it lies in the union of finitely many
-members
-(`TauCeti.exists_finset_subset_biUnion_subcomplex_of_isCompact`). The finite case suffices for the
-products of a Serre spectral sequence, where the filtration of a product of two CW complexes by
-skeleta is a finite union `⋃_{s + t = m} Xₛ × Yₜ` in each degree.
+For a Serre fibration over a Hausdorff space, preimages of an arbitrary family of subcomplexes
+of a relative CW complex form an excisive family. The constant local system comparison sends
+each summand indexed by a small simplex to the corresponding twisted summand. Thus the twisted
+excision theorem applies to ordinary chains with any module of coefficients. For projective
+coefficients the resulting quasi-isomorphism is a chain homotopy equivalence.
 
 ## Main results
 
@@ -59,106 +41,66 @@ skeleta is a finite union `⋃_{s + t = m} Xₛ × Yₜ` in each degree.
 
 public section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe v u
+
+namespace TauCeti.LocalCoefficientSystem
+
+open Simplicial
+
+/-- For constant coefficients, the small twisted chains include by a quasi-isomorphism exactly
+when the ordinary small chains do. The comparison preserves the summand of each simplex. -/
+lemma quasiIso_smallTwistedChainComplexι_constant_iff {k : Type v} [Ring k]
+    {X : TopCat.{u}} (M : ModuleCat.{u} k) {ι : Type*} (U : ι → Set X) :
+    QuasiIso (smallTwistedChainComplexι ((constantFunctor X).obj M) U) ↔
+      QuasiIso (SSet.chainComplexMap (X.smallSingularSubcomplex U).ι M) := by
+  let L := (constantFunctor X).obj M
+  let g := SSet.chainComplexMap (X.smallSingularSubcomplex U).ι M ≫
+    (twistedChainComplexConstantIso X M).inv
+  have summand (n : ℕ) (σ : (X.smallSingularSubcomplex U : SSet) _⦋n⦌) :
+      SSet.ιChainComplex (X.smallSingularSubcomplex U) (R := M) σ ≫ g.f n =
+        ιTwistedChainComplex L n σ.val := by
+    -- The ordinary singular complex unfolds to the chains on the singular simplicial set.
+    unfold g
+    erw [HomologicalComplex.comp_f, SSet.ι_chainComplexMap_f_assoc]
+    exact ι_twistedChainComplexConstantIso_inv_f X M n σ.val
+  have hg (n : ℕ) : LinearMap.range (g.f n).hom ≤ smallTwistedChains L U n := by
+    let quotient := ModuleCat.ofHom (smallTwistedChains L U n).mkQ
+    have zero : g.f n ≫ quotient = 0 := by
+      refine SSet.chainComplex_hom_ext fun σ ↦ ?_
+      rw [← Category.assoc, summand, comp_zero]
+      ext x
+      exact (Submodule.Quotient.mk_eq_zero _).2
+        (ιTwistedChainComplex_mem_smallTwistedChains L U σ.property x)
+    rintro _ ⟨x, rfl⟩
+    exact (Submodule.Quotient.mk_eq_zero _).1 (ConcreteCategory.congr_hom zero x)
+  have iso : IsIso (smallTwistedChainComplexLift g hg) := by
+    refine isIso_smallTwistedChainComplexLift g hg (fun n ↦ ?_) fun n ↦ ?_
+    · unfold g
+      erw [HomologicalComplex.comp_f]
+      refine @mono_comp _ _ _ _ _ _ inferInstance _ ?_
+      exact inferInstanceAs (Mono ((HomologicalComplex.eval _ _ n).map
+        (twistedChainComplexConstantIso X M).inv))
+    · simpa only [Submodule.comap_id] using smallTwistedChains_le_comap L U LinearMap.id
+        (LinearMap.range (g.f n).hom) fun σ hσ x ↦ by
+          rw [← summand n ⟨σ, hσ⟩]
+          exact ⟨_, rfl⟩
+  rw [← quasiIso_iff_comp_left (smallTwistedChainComplexLift g hg),
+    smallTwistedChainComplexLift_ι]
+  exact quasiIso_iff_comp_right _ (twistedChainComplexConstantIso X M).inv
+
+end TauCeti.LocalCoefficientSystem
 
 namespace TauCeti.TopCat
 
 open Topology Topology.RelCWComplex
 
+open LocalCoefficientSystem
+
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} {C D : Set B} [RelCWComplex C D]
 
-variable (p C) in
-/-- The singular simplices of `E` lying over a subcomplex of `C`, as a map of lattices preserving
-intersections. -/
-private noncomputable def simplicesOver :
-    InfHom (Subcomplex C) (_root_.TopCat.toSSet.obj E).Subcomplex where
-  toFun A := SSet.Subcomplex.range
-    (_root_.TopCat.toSSet.map (_root_.TopCat.ofHom (ContinuousMap.subtypeVal (p ⁻¹' A))))
-  map_inf' A₁ A₂ := by
-    rw [Subcomplex.coe_inf, Set.preimage_inter]
-    exact (_root_.TopCat.bicartSq_range_toSSet_subtypeVal (p ⁻¹' A₁) (p ⁻¹' A₂)).inf_eq.symm
-
-private lemma simplicesOver_apply (A : Subcomplex C) :
-    simplicesOver p C A = SSet.Subcomplex.range
-      (_root_.TopCat.toSSet.map (_root_.TopCat.ofHom (ContinuousMap.subtypeVal (p ⁻¹' A)))) :=
-  rfl
-
 variable [T2Space B]
-
-/-- The singular simplices lying over `A₁` or over `A₂` include into those lying over `A₁ ⊔ A₂` by a
-quasi-isomorphism on chains: the preimages of `A₁` and `A₂` form an excisive couple. -/
-private lemma exists_quasiIso_chainComplexMap_simplicesOver_sup (hp : serreFibrations p)
-    {k : Type v} [Ring k] (R : ModuleCat.{u} k) (A₁ A₂ : Subcomplex C) :
-    ∃ h : simplicesOver p C A₁ ⊔ simplicesOver p C A₂ ≤ simplicesOver p C (A₁ ⊔ A₂),
-      QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE h) R) := by
-  have hle : simplicesOver p C A₁ ⊔ simplicesOver p C A₂ ≤ simplicesOver p C (A₁ ⊔ A₂) :=
-    sup_le (OrderHomClass.mono _ le_sup_left) (OrderHomClass.mono _ le_sup_right)
-  rw [simplicesOver_apply, simplicesOver_apply, simplicesOver_apply,
-    (_root_.TopCat.bicartSq_range_toSSet_subtypeVal (p ⁻¹' A₁) (p ⁻¹' A₂)).sup_eq] at hle ⊢
-  refine ⟨hle, ?_⟩
-  have hfam : (fun i ↦ (Subtype.val ⁻¹' ![p ⁻¹' (A₁ : Set B), p ⁻¹' A₂] i :
-      Set ↥(p ⁻¹' (A₁ ⊔ A₂ : Subcomplex C)))) =
-        ![Subtype.val ⁻¹' (p ⁻¹' A₁), Subtype.val ⁻¹' (p ⁻¹' A₂)] :=
-    funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩)
-  rw [← _root_.TopCat.quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE, hfam]
-  exact quasiIso_chainComplexMap_smallSingularSubcomplex_ι_preimage_sup hp A₁ A₂ R
-
-/-- The case of a finite family of
-`TauCeti.TopCat.quasiIso_chainComplexMap_homOfLE_preimage_iUnion`. -/
-private lemma quasiIso_chainComplexMap_homOfLE_preimage_iUnion_of_finite (hp : serreFibrations p)
-    {ι : Type*} [Finite ι] (A : ι → Subcomplex C) {k : Type v} [Ring k] (R : ModuleCat.{u} k) :
-    QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE
-      (E.smallSingularSubcomplex_le_range (fun i ↦ p ⁻¹' (A i : Set B))
-        (Set.subset_iUnion _))) R) := by
-  cases isEmpty_or_nonempty ι
-  · rw [← _root_.TopCat.quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE]
-    refine TauCeti.quasiIso_chainComplexMap_smallSingularSubcomplex_ι R _ isEmptyElim
-      (Set.eq_univ_of_forall ?_)
-    exact fun x ↦ (Set.mem_iUnion.1 x.property).elim fun i ↦ isEmptyElim i
-  · have := Fintype.ofFinite ι
-    have h := TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_finsetSup' R (simplicesOver p C)
-      (fun a b ↦ (exists_quasiIso_chainComplexMap_simplicesOver_sup hp R a b).choose_spec)
-      Finset.univ_nonempty A
-    have hA : ((Finset.univ.sup' Finset.univ_nonempty A : Subcomplex C) : Set B) = ⋃ i, A i :=
-      (Finset.apply_sup'_eq_sup'_comp _ SetLike.coe Subcomplex.coe_sup).trans
-        (Finset.sup'_univ_eq_ciSup _)
-    refine (TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_congr R ?_ ?_).1 h
-    · rw [Finset.sup'_univ_eq_ciSup, _root_.TopCat.smallSingularSubcomplex_eq_iSup]
-      exact iSup_congr fun i ↦ simplicesOver_apply (A i)
-    · rw [simplicesOver_apply, hA, Set.preimage_iUnion]
-
-/-- **Singular simplices over a family of subcomplexes, in the total space.**
-Let `B` be a Hausdorff space,
-`p : E ⟶ B` a Serre fibration and `A` a family of subcomplexes of a relative CW
-complex `C ⊆ B`. Among the
-singular simplices of `E`, those lying in some `p⁻¹(Aᵢ)` include into those lying in `⋃ᵢ p⁻¹(Aᵢ)`
-by a quasi-isomorphism on chains, with coefficients in any module `R`. -/
-theorem quasiIso_chainComplexMap_homOfLE_preimage_iUnion (hp : serreFibrations p) {ι : Type*}
-    (A : ι → Subcomplex C) {k : Type v} [Ring k] (R : ModuleCat.{u} k) :
-    QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE
-      (E.smallSingularSubcomplex_le_range (fun i ↦ p ⁻¹' (A i : Set B))
-        (Set.subset_iUnion _))) R) := by
-  -- The family is replaced by its set of members, to stay in the universe of `B`.
-  have h := E.quasiIso_chainComplexMap_homOfLE_iUnion_of_finset R
-    (fun a : Set.range A ↦ p ⁻¹' (a.val : Set B)) (fun K hK hKA ↦ ?_) fun s ↦
-      quasiIso_chainComplexMap_homOfLE_preimage_iUnion_of_finite hp (fun a : s ↦ a.val.val) R
-  · have h₁ : (E.smallSingularSubcomplex fun a : Set.range A ↦ p ⁻¹' (a.val : Set B)) =
-        E.smallSingularSubcomplex fun i ↦ p ⁻¹' (A i : Set B) := by
-      simp only [_root_.TopCat.smallSingularSubcomplex_eq_iSup, ← simplicesOver_apply]
-      exact iSup_range' _ A
-    have h₂ : ⋃ a : Set.range A, p ⁻¹' (a.val : Set B) = ⋃ i, p ⁻¹' (A i : Set B) :=
-      iSup_range' (fun a : Subcomplex C ↦ p ⁻¹' (a : Set B)) A
-    exact (TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_congr R h₁ (by rw [h₂])).1 h
-  · obtain ⟨s, hs⟩ := exists_finset_subset_biUnion_subcomplex_of_isCompact
-      (Subtype.val : Set.range A → _)
-      (hK.image p.hom.continuous) (by
-        rw [Set.image_subset_iff, Set.preimage_iUnion]
-        exact hKA)
-    refine ⟨s, ?_⟩
-    rw [Set.image_subset_iff, Set.preimage_iUnion₂] at hs
-    exact hs
 
 /-- **The preimages of subcomplexes form an excisive family.**
 Let `B` be a Hausdorff space,
@@ -174,8 +116,22 @@ theorem quasiIso_chainComplexMap_smallSingularSubcomplex_ι_preimage_iUnion
     QuasiIso (SSet.chainComplexMap
       ((_root_.TopCat.of ↥(⋃ i, p ⁻¹' (A i : Set B))).smallSingularSubcomplex
         fun i ↦ Subtype.val ⁻¹' (p ⁻¹' A i)).ι R) :=
-  (_root_.TopCat.quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE R _ _ _).2
-    (quasiIso_chainComplexMap_homOfLE_preimage_iUnion hp A R)
+  (quasiIso_smallTwistedChainComplexι_constant_iff R _).1
+    (quasiIso_smallTwistedChainComplexι_preimage_iUnion hp A _)
+
+/-- **Singular simplices over a family of subcomplexes, in the total space.**
+Let `B` be a Hausdorff space,
+`p : E ⟶ B` a Serre fibration and `A` a family of subcomplexes of a relative CW
+complex `C ⊆ B`. Among the
+singular simplices of `E`, those lying in some `p⁻¹(Aᵢ)` include into those lying in `⋃ᵢ p⁻¹(Aᵢ)`
+by a quasi-isomorphism on chains, with coefficients in any module `R`. -/
+theorem quasiIso_chainComplexMap_homOfLE_preimage_iUnion (hp : serreFibrations p) {ι : Type*}
+    (A : ι → Subcomplex C) {k : Type v} [Ring k] (R : ModuleCat.{u} k) :
+    QuasiIso (SSet.chainComplexMap (SSet.Subcomplex.homOfLE
+      (E.smallSingularSubcomplex_le_range (fun i ↦ p ⁻¹' (A i : Set B))
+        (Set.subset_iUnion _))) R) :=
+  (_root_.TopCat.quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE R _ _ _).1
+    (quasiIso_chainComplexMap_smallSingularSubcomplex_ι_preimage_iUnion hp A R)
 
 /-- **The excisive family of preimages of subcomplexes, with projective coefficients.** Under the
 hypotheses of

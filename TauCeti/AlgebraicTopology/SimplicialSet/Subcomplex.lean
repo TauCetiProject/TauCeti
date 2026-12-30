@@ -265,7 +265,8 @@ lemma exists_ι_comp_eq_of_iSup_eq_top {A : ℕ →o X.Subcomplex} (hA : ⨆ n, 
                exact (hf' a b (leOfHom φ)).trans (Category.comp_id _).symm } }
   exact ⟨(isColimitιCocone hA).desc s, (isColimitιCocone hA).fac s⟩
 
-/-- Restricting to the preimage of a subcomplex in the range has precisely that range. -/
+/-- If a subcomplex `D` of `B` is contained in the range of `f : A ⟶ B`, then the restriction of
+`f` to the preimage of `D` has range `D`. -/
 lemma range_preimage_ι_comp_of_le_range {A B : SSet.{u}} (f : A ⟶ B)
     {D : B.Subcomplex} (hD : D ≤ range f) : range ((D.preimage f).ι ≫ f) = D := by
   refine (Subfunctor.range_comp _ _).trans ?_
