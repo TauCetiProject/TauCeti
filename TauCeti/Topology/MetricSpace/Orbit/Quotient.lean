@@ -240,14 +240,6 @@ theorem dist_mk_mk_eq_zero_iff {x y : X} (hy : IsClosed (MulAction.orbit G y)) :
   rw [dist_mk_mk_eq_infDist, ← hy.mem_iff_infDist_zero (MulAction.nonempty_orbit y), Quotient.eq,
     orbitRel_apply]
 
-/-- If the second orbit is compact, some translate realizes the orbit distance. -/
-@[to_additive /-- If the second orbit is compact, some translate realizes the orbit distance. -/]
-theorem exists_dist_mk_mk_eq_of_isCompact_orbit (x : X) {y : X}
-    (hy : IsCompact (MulAction.orbit G y)) :
-    ∃ g : G, dist (⟦x⟧ : orbitRel.Quotient G X) ⟦y⟧ = dist x (g • y) := by
-  obtain ⟨_, ⟨g, rfl⟩, hg⟩ := hy.exists_infDist_eq_dist (MulAction.nonempty_orbit y) x
-  exact ⟨g, hg⟩
-
 section Compact
 
 variable [TopologicalSpace G] [CompactSpace G] [ContinuousSMul G X]
@@ -258,8 +250,9 @@ variable [TopologicalSpace G] [CompactSpace G] [ContinuousSMul G X]
 orbits is attained: `dist ⟦x⟧ ⟦y⟧ = dist x (g +ᵥ y)` for some `g`. -/]
 theorem exists_dist_mk_mk_eq (x y : X) :
     ∃ g : G, dist (⟦x⟧ : orbitRel.Quotient G X) ⟦y⟧ = dist x (g • y) := by
-  exact exists_dist_mk_mk_eq_of_isCompact_orbit x
-    (isCompact_range (by fun_prop : Continuous fun g : G ↦ g • y))
+  obtain ⟨_, ⟨g, rfl⟩, hg⟩ := IsCompact.exists_infDist_eq_dist
+    (isCompact_range (by fun_prop : Continuous fun g : G ↦ g • y)) (MulAction.nonempty_orbit y) x
+  exact ⟨g, hg⟩
 
 end Compact
 
