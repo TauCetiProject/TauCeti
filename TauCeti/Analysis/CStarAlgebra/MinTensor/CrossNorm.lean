@@ -189,8 +189,10 @@ private theorem one_le_norm_apply_tmul_of_injective [PartialOrder A] [StarOrdere
   by_contra hlt
   push Not at hlt
   obtain ⟨t, s, ht0, hts, hs1, hc⟩ := exists_cutoff_params (norm_nonneg _) hlt
-  have ha_mem : (1 : ℝ) ∈ quasispectrum ℝ a := ha1 ▸ CStarAlgebra.norm_mem_quasispectrum_of_nonneg ha
-  have hb_mem : (1 : ℝ) ∈ quasispectrum ℝ b := hb1 ▸ CStarAlgebra.norm_mem_quasispectrum_of_nonneg hb
+  have ha_mem : (1 : ℝ) ∈ quasispectrum ℝ a :=
+    ha1 ▸ CStarAlgebra.norm_mem_quasispectrum_of_nonneg ha
+  have hb_mem : (1 : ℝ) ∈ quasispectrum ℝ b :=
+    hb1 ▸ CStarAlgebra.norm_mem_quasispectrum_of_nonneg hb
   have hsa := IsSelfAdjoint.of_nonneg ha
   have hsb := IsSelfAdjoint.of_nonneg hb
   -- `w₂ = Ψ (g(a) ⊗ g(b))` has norm `< 1`.
