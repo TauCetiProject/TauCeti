@@ -683,45 +683,18 @@ theorem kl_strongWeihrauchEquivalent_wkl_compProd_tj :
   ⟨kl_strongWeihrauchReducible_wkl_compProd_tj, wkl_compProd_tj_strongWeihrauchReducible_kl⟩
 
 /-- Weak König's lemma strongly Weihrauch-reduces to König's lemma (via the left-factor
-embedding into `WKL * TJ`). -/
-theorem wkl_strongWeihrauchReducible_kl : Problem.wkl ≤_sW Problem.kl := by
-  refine StrongWeihrauchReducible.trans ?_ wkl_compProd_tj_strongWeihrauchReducible_kl
-  obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
-  obtain ⟨cR, hcR⟩ := exists_code_computesCharFun_join_right
-  let e : Code := cL.subst cL
-  obtain ⟨cenc, hcenc⟩ := exists_code_computesCharFun_encodeCompProdInst .oracle .oracle e
-  refine strongWeihrauchReducible_iff.2 ⟨cenc, cR, fun X hX => ?_⟩
-  obtain ⟨T, hT, rfl⟩ := Problem.mem_instances_wkl.1 hX
-  have he : ComputesCharFun (((encodeTree T).join (encodeTree T)).join (encodeTree T).jump).oracle
-      e (encodeTree T) :=
-    (hcL _ _).subst (hcL _ _)
-  refine ⟨encodeCompProdInst (encodeTree T) (encodeTree T) e,
-    (Problem.encodeCompProdInst_mem_instances_wkl_compProd_tj he).2 hT,
-    hcenc (computesCharFun_oracle _) (computesCharFun_oracle _),
-    fun S hS => ?_⟩
-  obtain ⟨-, g, hg, rfl⟩ := (Problem.mem_solutions_wkl_compProd_tj he).1 hS
-  exact ⟨pathSet g, Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hg⟩, hcR _ _⟩
+embedding into `WKL * TJ` using `id_strongWeihrauchReducible_tj`). -/
+theorem wkl_strongWeihrauchReducible_kl : Problem.wkl ≤_sW Problem.kl :=
+  (strongWeihrauchReducible_compProd_left id_strongWeihrauchReducible_tj.weihrauchReducible).trans
+    wkl_compProd_tj_strongWeihrauchReducible_kl
 
 /-- The Turing jump is strongly Weihrauch-reducible to König's lemma (via the right-factor
 embedding into `WKL * TJ` using `id_strongWeihrauchReducible_wkl`)
 [DM, Prop. 3.6.10; cf. S, III.7.2(3)]. -/
-theorem tj_strongWeihrauchReducible_kl : Problem.tj ≤_sW Problem.kl := by
-  refine StrongWeihrauchReducible.trans ?_ wkl_compProd_tj_strongWeihrauchReducible_kl
-  obtain ⟨Φ_id, _, hΦ_id⟩ := strongWeihrauchReducible_iff.1 id_strongWeihrauchReducible_wkl
-  obtain ⟨cL, hcL⟩ := exists_code_computesCharFun_join_left
-  let e : Code := Φ_id.subst (cL.subst cL)
-  obtain ⟨cenc, hcenc⟩ := exists_code_computesCharFun_encodeCompProdInst .oracle .oracle e
-  refine strongWeihrauchReducible_iff.2 ⟨cenc, cL, fun X _ => ?_⟩
-  obtain ⟨W, hW, hWX, -⟩ := hΦ_id X (by simp)
-  obtain ⟨T, hT, rfl⟩ := Problem.mem_instances_wkl.1 hW
-  have he : ComputesCharFun ((X.join X).join X.jump).oracle e (encodeTree T) :=
-    ((hcL (X.join X) X.jump).subst (hcL X X)).subst hWX
-  refine ⟨encodeCompProdInst X X e,
-    (Problem.encodeCompProdInst_mem_instances_wkl_compProd_tj he).2 hT,
-    hcenc (computesCharFun_oracle X) (computesCharFun_oracle X),
-    fun S hS => ?_⟩
-  obtain ⟨-, g, -, rfl⟩ := (Problem.mem_solutions_wkl_compProd_tj he).1 hS
-  exact ⟨X.jump, Problem.mem_solutions_tj.2 rfl, hcL X.jump (pathSet g)⟩
+theorem tj_strongWeihrauchReducible_kl : Problem.tj ≤_sW Problem.kl :=
+  (strongWeihrauchReducible_compProd_right
+    id_strongWeihrauchReducible_wkl.weihrauchReducible).trans
+    wkl_compProd_tj_strongWeihrauchReducible_kl
 
 /-- **König's lemma codes the jump** (Dzhafarov–Mummert, Proposition 3.6.10): relative to every
 set `A`, there is an `A`-computable instance of `KL` each of whose solutions `Y` satisfies that
