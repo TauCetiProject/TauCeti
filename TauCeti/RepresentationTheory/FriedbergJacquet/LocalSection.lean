@@ -140,6 +140,13 @@ theorem analyticAt_continuousLeftContraction
   exact h.neg.congr
     (.of_forall fun Y ↦ (continuousLeftContraction_eq_neg_compAdjointBilin H₁ H₂ hσ Y).symm)
 
+/-- The contraction `r₁` is continuous. -/
+theorem continuous_continuousLeftContraction
+    (hσ : ∀ c : F, σ (algebraMap F K c) = algebraMap F K c) :
+    Continuous (continuousLeftContraction H₁ H₂) :=
+  continuous_iff_continuousAt.2 fun X ↦
+    (analyticAt_continuousLeftContraction H₁ H₂ hσ X).continuousAt
+
 /-- The derivative of the contraction: `d r₁(X) (Y) = -(Y X^τ + X Y^τ)`. -/
 theorem fderiv_continuousLeftContraction_apply
     (hσ : ∀ c : F, σ (algebraMap F K c) = algebraMap F K c) (X Y : V₂ →L[K] V₁) :
