@@ -41,7 +41,7 @@ agrees with it almost surely at every time in `(0, T]` and every point of `D` gi
 ## Main definitions
 
 * `TauCeti.duhamelField K r x Z`: the integrand `(s, y) ↦ 1_{s < r} K_(r-s)(x, y) Z(s, y)`.
-* `TauCeti.HasSecondMomentLE P T D w Z`: the second moments `E Z(r, x)²` are at most a constant
+* `TauCeti.HasSecondMomentBigO P T D w Z`: the second moments `E Z(r, x)²` are at most a constant
   times `w(r, x)` for `r ∈ (0, T]` and `x ∈ D`.
 * `TauCeti.IsWalshMildSolution K D β ℱ t₀ W P T Z₀ Z`: the field `Z` is a mild solution.
 
@@ -50,7 +50,7 @@ agrees with it almost surely at every time in `(0, T]` and every point of `D` gi
 * `TauCeti.lintegral_fieldEnergy_duhamelField_le`: the mean energy of the integrand is at most
   the integral of a bound on the second moments of `Z`, which may depend on the point, against the
   squared kernel.
-* `TauCeti.HasSecondMomentLE.lintegral_fieldEnergy_duhamelField_ne_top`: the integrand has finite
+* `TauCeti.HasSecondMomentBigO.lintegral_fieldEnergy_duhamelField_ne_top`: the integrand has finite
   mean energy for a field in such a class, if the weighted energy of the kernel is finite.
 * `TauCeti.IsWalshMildSolution.ae_fieldEnergy_lt_top`: if `ν` is s-finite, the integrand has almost
   surely finite energy.
@@ -188,23 +188,24 @@ theorem lintegral_fieldEnergy_duhamelField_le [SFinite P] [SFinite ν]
 /-! ### Classes of fields with bounds on the second moments -/
 
 /-- The **second moments** of the random field `Z` are **at most a constant times the weight** `w`
-on `(0, T] × D`: for some constant `C`, `E Z(r, x)² ≤ C w(r, x)` for all `r ∈ (0, T]` and `x ∈ D`.
+on `(0, T] × D`: for some constant `C`, `E Z(r, x)² ≤ C w(r, x)` for all `r ∈ (0, T]` and `x ∈ D`,
+that is, `E Z(r, x)² = O(w(r, x))` uniformly on `(0, T] × D`.
 For the weight `1` this is the class of the fields with bounded second moments,
 `sup E Z(r, x)² < ∞`. -/
-def HasSecondMomentLE (P : Measure Ω) (T : ℝ≥0) (D : Set E) (w : ℝ≥0 → E → ℝ≥0∞)
+def HasSecondMomentBigO (P : Measure Ω) (T : ℝ≥0) (D : Set E) (w : ℝ≥0 → E → ℝ≥0∞)
     (Z : ℝ≥0 → E → Ω → ℝ) : Prop :=
   ∃ C : ℝ≥0, ∀ r ∈ Ioc 0 T, ∀ x ∈ D, ∫⁻ ω, ‖Z r x ω‖ₑ ^ 2 ∂P ≤ C * w r x
 
 omit [MeasurableSpace E] in
 /-- The defining bound. -/
-theorem hasSecondMomentLE_iff : HasSecondMomentLE P T D w Z ↔
+theorem hasSecondMomentBigO_iff : HasSecondMomentBigO P T D w Z ↔
     ∃ C : ℝ≥0, ∀ r ∈ Ioc 0 T, ∀ x ∈ D, ∫⁻ ω, ‖Z r x ω‖ₑ ^ 2 ∂P ≤ C * w r x :=
   Iff.rfl
 
 omit [MeasurableSpace E] in
 /-- A bounded field has bounded second moments. -/
-theorem hasSecondMomentLE_one_of_forall_abs_le [IsFiniteMeasure P] {M : ℝ}
-    (h : ∀ r ∈ Ioc 0 T, ∀ x ∈ D, ∀ᵐ ω ∂P, |Z r x ω| ≤ M) : HasSecondMomentLE P T D 1 Z := by
+theorem hasSecondMomentBigO_one_of_forall_abs_le [IsFiniteMeasure P] {M : ℝ}
+    (h : ∀ r ∈ Ioc 0 T, ∀ x ∈ D, ∀ᵐ ω ∂P, |Z r x ω| ≤ M) : HasSecondMomentBigO P T D 1 Z := by
   refine ⟨M.toNNReal ^ 2 * (P univ).toNNReal, fun r hr x hx ↦ ?_⟩
   calc ∫⁻ ω, ‖Z r x ω‖ₑ ^ 2 ∂P ≤ ∫⁻ _, (M.toNNReal : ℝ≥0∞) ^ 2 ∂P := by
         refine lintegral_mono_ae ((h r hr x hx).mono fun ω hω ↦ ?_)
@@ -213,19 +214,19 @@ theorem hasSecondMomentLE_one_of_forall_abs_le [IsFiniteMeasure P] {M : ℝ}
         exact ENNReal.ofReal_le_ofReal hω
     _ = _ := by simp
 
-namespace HasSecondMomentLE
+namespace HasSecondMomentBigO
 
 omit [MeasurableSpace E] in
 /-- The bound holds up to every earlier time and on every smaller set of points. -/
-theorem mono (h : HasSecondMomentLE P T D w Z) {S : ℝ≥0} (hS : S ≤ T) {D' : Set E} (hD : D' ⊆ D) :
-    HasSecondMomentLE P S D' w Z :=
+theorem mono (h : HasSecondMomentBigO P T D w Z) {S : ℝ≥0} (hS : S ≤ T) {D' : Set E} (hD : D' ⊆ D) :
+    HasSecondMomentBigO P S D' w Z :=
   h.imp fun _ hC r hr x hx ↦ hC r (Ioc_subset_Ioc_right hS hr) x (hD hx)
 
 omit [MeasurableSpace E] in
 /-- A bound with the weight `w` gives one with every weight `w'` such that `w ≤ c w'` on
 `(0, T] × D` for some constant `c`. -/
-theorem mono_weight (h : HasSecondMomentLE P T D w Z) {w' : ℝ≥0 → E → ℝ≥0∞} {c : ℝ≥0}
-    (hw : ∀ r ∈ Ioc 0 T, ∀ x ∈ D, w r x ≤ c * w' r x) : HasSecondMomentLE P T D w' Z := by
+theorem mono_weight (h : HasSecondMomentBigO P T D w Z) {w' : ℝ≥0 → E → ℝ≥0∞} {c : ℝ≥0}
+    (hw : ∀ r ∈ Ioc 0 T, ∀ x ∈ D, w r x ≤ c * w' r x) : HasSecondMomentBigO P T D w' Z := by
   obtain ⟨C, hC⟩ := h
   refine ⟨C * c, fun r hr x hx ↦ (hC r hr x hx).trans ?_⟩
   rw [ENNReal.coe_mul, mul_assoc]
@@ -234,15 +235,15 @@ theorem mono_weight (h : HasSecondMomentLE P T D w Z) {w' : ℝ≥0 → E → �
 
 omit [MeasurableSpace E] in
 /-- The class only depends on the values of the field at each time and point up to null events. -/
-theorem congr (h : HasSecondMomentLE P T D w Z)
-    (hZ : ∀ r ∈ Ioc 0 T, ∀ x ∈ D, Z r x =ᵐ[P] Z' r x) : HasSecondMomentLE P T D w Z' :=
+theorem congr (h : HasSecondMomentBigO P T D w Z)
+    (hZ : ∀ r ∈ Ioc 0 T, ∀ x ∈ D, Z r x =ᵐ[P] Z' r x) : HasSecondMomentBigO P T D w Z' :=
   h.imp fun _ hC r hr x hx ↦ (lintegral_congr_ae
     ((hZ r hr x hx).mono fun ω hω ↦ by simp only [hω])).symm.trans_le (hC r hr x hx)
 
 omit [MeasurableSpace E] in
 /-- Multiples of a field in the class are in the class. -/
-theorem const_smul (h : HasSecondMomentLE P T D w Z) (c : ℝ) :
-    HasSecondMomentLE P T D w (c • Z) := by
+theorem const_smul (h : HasSecondMomentBigO P T D w Z) (c : ℝ) :
+    HasSecondMomentBigO P T D w (c • Z) := by
   obtain ⟨C, hC⟩ := h
   refine ⟨‖c‖₊ ^ 2 * C, fun r hr x hx ↦ ?_⟩
   simp only [Pi.smul_apply, smul_eq_mul, eNorm_mul, mul_pow]
@@ -251,9 +252,9 @@ theorem const_smul (h : HasSecondMomentLE P T D w Z) (c : ℝ) :
 
 omit [MeasurableSpace E] in
 /-- Sums of two fields in the class are in the class. -/
-theorem add (h : HasSecondMomentLE P T D w Z) (h' : HasSecondMomentLE P T D w Z')
+theorem add (h : HasSecondMomentBigO P T D w Z) (h' : HasSecondMomentBigO P T D w Z')
     (hZ : ∀ r ∈ Ioc 0 T, ∀ x ∈ D, AEMeasurable (Z r x) P) :
-    HasSecondMomentLE P T D w (Z + Z') := by
+    HasSecondMomentBigO P T D w (Z + Z') := by
   obtain ⟨C, hC⟩ := h
   obtain ⟨C', hC'⟩ := h'
   refine ⟨2 * (C + C'), fun r hr x hx ↦ ?_⟩
@@ -270,7 +271,7 @@ theorem add (h : HasSecondMomentLE P T D w Z) (h' : HasSecondMomentLE P T D w Z'
 the weight `w`, the integrand of the stochastic convolution at `(r, x)` has finite mean energy if
 `∫_(0,r] ∫ w(s, y) K_(r-s)(x, y)² ν(dy) ds < ∞`. The weight need not be measurable. -/
 theorem lintegral_fieldEnergy_duhamelField_ne_top [SFinite P] [SFinite ν]
-    (h : HasSecondMomentLE P T D w Z) (hD : ∀ᵐ y ∂ν, y ∈ D)
+    (h : HasSecondMomentBigO P T D w Z) (hD : ∀ᵐ y ∂ν, y ∈ D)
     (hZ : AEMeasurable (fun p : (ℝ≥0 × Ω) × E ↦ Z p.1.1 p.2 p.1.2)
       (((Probability.timeMeasure r).prod P).prod ν))
     (hK : AEMeasurable (fun z : ℝ≥0 × E ↦ K (r - z.1) x z.2) ((Probability.timeMeasure r).prod ν))
@@ -287,7 +288,7 @@ theorem lintegral_fieldEnergy_duhamelField_ne_top [SFinite P] [SFinite ν]
       Measure.quasiMeasurePreserving_snd.ae hD] with z hz hzD
     exact hC _ (Ioc_subset_Ioc_right hr hz) _ hzD
 
-end HasSecondMomentLE
+end HasSecondMomentBigO
 
 /-! ### Mild solutions -/
 

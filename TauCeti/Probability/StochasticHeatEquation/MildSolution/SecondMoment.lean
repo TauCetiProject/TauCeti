@@ -12,7 +12,7 @@ public import TauCeti.Probability.StochasticHeatEquation.MildSolution.Line
 
 Let `κ > 0`. A mild solution of the stochastic heat equation `∂_t Z = (κ/2) ∂²_x Z + β Z ξ` on the
 line, up to a time `T > 0`, that starts from a point mass `δ_{x₀}` cannot have bounded second
-moments (`TauCeti.IsLineWalshMildSolution.not_hasSecondMomentLE_one_of_dirac`). The class of
+moments (`TauCeti.IsLineWalshMildSolution.not_hasSecondMomentBigO_one_of_dirac`). The class of
 fields that takes the place of the fields with bounded second moments consists of the fields with
 
 `E Z(r, y)² ≤ C p_r(y, x₀)²` for all `r ∈ (0, T]` and `y ∈ ℝ`
@@ -58,22 +58,22 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtrat
 /-- The second moments of the random field `Z` are **bounded by the squared heat kernel** from the
 point `x₀` up to the time `T`: for some constant `C`, `E Z(r, y)² ≤ C p_r(y, x₀)²` for all
 `r ∈ (0, T]` and `y ∈ ℝ`, where `p` is the kernel of `∂_t = (κ/2) ∂²_x`. This is
-`TauCeti.HasSecondMomentLE` for the squared heat kernel as the weight. -/
+`TauCeti.HasSecondMomentBigO` for the squared heat kernel as the weight. -/
 def HasHeatKernelSecondMoment (κ : ℝ) (P : Measure Ω) (T : ℝ≥0) (x₀ : ℝ) (Z : ℝ≥0 → ℝ → Ω → ℝ) :
     Prop :=
-  HasSecondMomentLE P T univ (fun r y ↦ ‖heatKernel (κ * r / 2) (y - x₀)‖ₑ ^ 2) Z
+  HasSecondMomentBigO P T univ (fun r y ↦ ‖heatKernel (κ * r / 2) (y - x₀)‖ₑ ^ 2) Z
 
-/-- The class is `TauCeti.HasSecondMomentLE` on the whole line, with the squared heat kernel as the
-weight. -/
-theorem hasHeatKernelSecondMoment_iff_hasSecondMomentLE : HasHeatKernelSecondMoment κ P T x₀ Z ↔
-    HasSecondMomentLE P T univ (fun r y ↦ ‖heatKernel (κ * r / 2) (y - x₀)‖ₑ ^ 2) Z :=
+/-- The class is `TauCeti.HasSecondMomentBigO` on the whole line, with the squared heat kernel as
+the weight. -/
+theorem hasHeatKernelSecondMoment_iff_hasSecondMomentBigO : HasHeatKernelSecondMoment κ P T x₀ Z ↔
+    HasSecondMomentBigO P T univ (fun r y ↦ ‖heatKernel (κ * r / 2) (y - x₀)‖ₑ ^ 2) Z :=
   (Iff.rfl)
 
 /-- The defining bound. -/
 theorem hasHeatKernelSecondMoment_iff : HasHeatKernelSecondMoment κ P T x₀ Z ↔
     ∃ C : ℝ≥0, ∀ r ∈ Ioc 0 T, ∀ y,
       ∫⁻ ω, ‖Z r y ω‖ₑ ^ 2 ∂P ≤ C * ‖heatKernel (κ * r / 2) (y - x₀)‖ₑ ^ 2 := by
-  simp only [hasHeatKernelSecondMoment_iff_hasSecondMomentLE, hasSecondMomentLE_iff, mem_univ,
+  simp only [hasHeatKernelSecondMoment_iff_hasSecondMomentBigO, hasSecondMomentBigO_iff, mem_univ,
     true_imp_iff]
 
 /-- The heat kernel itself, as a deterministic field, is in the class. -/
@@ -86,28 +86,28 @@ namespace HasHeatKernelSecondMoment
 /-- The bound up to the time `T` holds up to every earlier time. -/
 theorem mono (h : HasHeatKernelSecondMoment κ P T x₀ Z) {S : ℝ≥0} (hS : S ≤ T) :
     HasHeatKernelSecondMoment κ P S x₀ Z :=
-  hasHeatKernelSecondMoment_iff_hasSecondMomentLE.2 <|
-    (hasHeatKernelSecondMoment_iff_hasSecondMomentLE.1 h).mono hS Subset.rfl
+  hasHeatKernelSecondMoment_iff_hasSecondMomentBigO.2 <|
+    (hasHeatKernelSecondMoment_iff_hasSecondMomentBigO.1 h).mono hS Subset.rfl
 
 /-- The class only depends on the values of the field at each time and point up to null events. -/
 theorem congr (h : HasHeatKernelSecondMoment κ P T x₀ Z)
     (hZ : ∀ r ∈ Ioc 0 T, ∀ y, Z r y =ᵐ[P] Z' r y) : HasHeatKernelSecondMoment κ P T x₀ Z' :=
-  hasHeatKernelSecondMoment_iff_hasSecondMomentLE.2 <|
-    (hasHeatKernelSecondMoment_iff_hasSecondMomentLE.1 h).congr fun r hr y _ ↦ hZ r hr y
+  hasHeatKernelSecondMoment_iff_hasSecondMomentBigO.2 <|
+    (hasHeatKernelSecondMoment_iff_hasSecondMomentBigO.1 h).congr fun r hr y _ ↦ hZ r hr y
 
 /-- Multiples of a field in the class are in the class. -/
 theorem const_smul (h : HasHeatKernelSecondMoment κ P T x₀ Z) (c : ℝ) :
     HasHeatKernelSecondMoment κ P T x₀ (c • Z) :=
-  hasHeatKernelSecondMoment_iff_hasSecondMomentLE.2 <|
-    (hasHeatKernelSecondMoment_iff_hasSecondMomentLE.1 h).const_smul c
+  hasHeatKernelSecondMoment_iff_hasSecondMomentBigO.2 <|
+    (hasHeatKernelSecondMoment_iff_hasSecondMomentBigO.1 h).const_smul c
 
 /-- Sums of two fields in the class are in the class. -/
 theorem add (h : HasHeatKernelSecondMoment κ P T x₀ Z) (h' : HasHeatKernelSecondMoment κ P T x₀ Z')
     (hZ : ∀ r ∈ Ioc 0 T, ∀ y, AEMeasurable (Z r y) P) :
     HasHeatKernelSecondMoment κ P T x₀ (Z + Z') :=
-  hasHeatKernelSecondMoment_iff_hasSecondMomentLE.2 <|
-    (hasHeatKernelSecondMoment_iff_hasSecondMomentLE.1 h).add
-      (hasHeatKernelSecondMoment_iff_hasSecondMomentLE.1 h') fun r hr y _ ↦ hZ r hr y
+  hasHeatKernelSecondMoment_iff_hasSecondMomentBigO.2 <|
+    (hasHeatKernelSecondMoment_iff_hasSecondMomentBigO.1 h).add
+      (hasHeatKernelSecondMoment_iff_hasSecondMomentBigO.1 h') fun r hr y _ ↦ hZ r hr y
 
 /-- **The mean energy of the integrand.** For a field in the class, the integrand of the stochastic
 integral in the heat equation on the line has finite mean energy. -/
@@ -119,7 +119,7 @@ theorem lintegral_fieldEnergy_duhamelField_ne_top [SFinite P]
       (duhamelField (fun t x y ↦ heatKernel (κ * t / 2) (x - y)) r x Z) r ω ∂P ≠ ∞ := by
   have hK : Measurable fun z : ℝ≥0 × ℝ ↦ heatKernel (κ * (r - z.1) / 2) (x - z.2) :=
     .heatKernel_sub (by fun_prop) (by fun_prop) (by fun_prop)
-  have h := hasHeatKernelSecondMoment_iff_hasSecondMomentLE.1 h
+  have h := hasHeatKernelSecondMoment_iff_hasSecondMomentBigO.1 h
   refine h.lintegral_fieldEnergy_duhamelField_ne_top (.of_forall mem_univ) hZ hK.aemeasurable hr ?_
   simp only [← mul_pow, ← eNorm_mul, mul_comm (heatKernel (κ * _ / 2) (_ - x₀))]
   rw [lintegral_enorm_heatKernel_mul_heatKernel_sq_timeMeasure]

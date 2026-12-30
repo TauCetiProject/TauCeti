@@ -40,7 +40,7 @@ are not treated here.
 
 * `TauCeti.IsRobinWalshMildSolution L μ ν κ β ℱ t₀ W P T Z₀ Z`: the field `Z` is a mild solution on
   the interval. The class of fields with bounded second moments is
-  `TauCeti.HasSecondMomentLE P T (Icc 0 L) 1`.
+  `TauCeti.HasSecondMomentBigO P T (Icc 0 L) 1`.
 
 ## Main results
 
@@ -257,8 +257,8 @@ theorem exists_lintegral_enorm_intervalRobinHeatKernel_mul_sq_timeMeasure_le (L 
 
 /-- If the second moments of a jointly measurable field are bounded on `(0, T] × [0, L]`, then the
 integrand of the stochastic integral in the heat equation on the interval has finite mean energy. -/
-theorem HasSecondMomentLE.lintegral_fieldEnergy_duhamelField_intervalRobinHeatKernel_ne_top
-    [SFinite P] (h : HasSecondMomentLE P T (Icc 0 L) 1 Z)
+theorem HasSecondMomentBigO.lintegral_fieldEnergy_duhamelField_intervalRobinHeatKernel_ne_top
+    [SFinite P] (h : HasSecondMomentBigO P T (Icc 0 L) 1 Z)
     (hZ : AEMeasurable (fun p : (ℝ≥0 × Ω) × ℝ ↦ Z p.1.1 p.2 p.1.2)
       (((Probability.timeMeasure r).prod P).prod (volume.restrict (Icc 0 L)))) (hr : r ≤ T)
     (μ ν κ x : ℝ) :
@@ -274,7 +274,7 @@ namespace IsRobinWalshMildSolution
 /-- **The mean of a solution.** If the second moments of a solution are bounded, then `E Z(r, x)` is
 the mean of the Robin heat flow `∫ p_(κr)(x, y) Z₀(dy)` of the initial datum. -/
 theorem integral_eq (hZ : IsRobinWalshMildSolution L μ ν κ β ℱ t₀ W P T Z₀ Z)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (h : HasSecondMomentLE P T (Icc 0 L) 1 Z)
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (h : HasSecondMomentBigO P T (Icc 0 L) 1 Z)
     (hr : r ∈ Ioc 0 T) (hx : x ∈ Icc 0 L) :
     ∫ ω, Z r x ω ∂P = ∫ ω, ∫ y, intervalRobinHeatKernel L μ ν (κ * r) x y ∂Z₀ ω ∂P :=
   have := hW.isProbabilityMeasure
@@ -286,7 +286,7 @@ theorem integral_eq (hZ : IsRobinWalshMildSolution L μ ν κ β ℱ t₀ W P T 
 initial datum `μ₀` are bounded, then `E Z(r, x)²` is the square of the Robin heat flow of `μ₀` plus
 `β²` times the mean energy `E ∫_(0,r) ∫₀ᴸ p_(κ(r-s))(x, y)² Z(s, y)² dy ds`. -/
 theorem lintegral_enorm_sq_eq (hZ : IsRobinWalshMildSolution L μ ν κ β ℱ t₀ W P T (fun _ ↦ μ₀) Z)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (h : HasSecondMomentLE P T (Icc 0 L) 1 Z)
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (h : HasSecondMomentBigO P T (Icc 0 L) 1 Z)
     (hr : r ∈ Ioc 0 T) (hx : x ∈ Icc 0 L) :
     ∫⁻ ω, ‖Z r x ω‖ₑ ^ 2 ∂P = ‖∫ y, intervalRobinHeatKernel L μ ν (κ * r) x y ∂μ₀‖ₑ ^ 2 +
       ‖β‖ₑ ^ 2 * ∫⁻ ω, (volume.restrict (Icc 0 L)).fieldEnergy
@@ -389,10 +389,10 @@ theorem isRobinWalshMildSolution_const (hL : 0 < L) (hκ : 0 < κ)
     simp [NNReal.smul_def]
 
 /-- The exponential solution has bounded second moments. -/
-theorem hasSecondMomentLE_exp_mul_exp [IsFiniteMeasure P] (L κ c : ℝ) (T : ℝ≥0) :
-    HasSecondMomentLE P T (Icc 0 L) 1
+theorem hasSecondMomentBigO_exp_mul_exp [IsFiniteMeasure P] (L κ c : ℝ) (T : ℝ≥0) :
+    HasSecondMomentBigO P T (Icc 0 L) 1
       fun r x _ ↦ exp (c ^ 2 * (κ * r) / 2) * exp (c * x) := by
-  refine hasSecondMomentLE_one_of_forall_abs_le (M := exp (c ^ 2 * (|κ| * T) / 2) * exp (|c| * L))
+  refine hasSecondMomentBigO_one_of_forall_abs_le (M := exp (c ^ 2 * (|κ| * T) / 2) * exp (|c| * L))
     fun r hr x hx ↦ .of_forall fun _ ↦ ?_
   have hrT : (r : ℝ) ≤ T := by exact_mod_cast hr.2
   rw [abs_of_pos (by positivity)]
@@ -405,7 +405,7 @@ arbitrary. A solution with bounded second moments and the initial datum `exp (c 
 theorem IsRobinWalshMildSolution.integral_eq_exp (hL : 0 < L) (hκ : 0 < κ) {c : ℝ}
     (hZ : IsRobinWalshMildSolution L c c κ β ℱ t₀ W P T
       (fun _ ↦ (volume.restrict (Icc 0 L)).withDensity fun y ↦ ENNReal.ofReal (exp (c * y))) Z)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (h : HasSecondMomentLE P T (Icc 0 L) 1 Z)
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (h : HasSecondMomentBigO P T (Icc 0 L) 1 Z)
     (hr : r ∈ Ioc 0 T) (hx : x ∈ Icc 0 L) :
     ∫ ω, Z r x ω ∂P = exp (c ^ 2 * (κ * r) / 2) * exp (c * x) := by
   have := hW.isProbabilityMeasure
