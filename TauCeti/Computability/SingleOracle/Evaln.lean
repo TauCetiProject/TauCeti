@@ -435,6 +435,11 @@ noncomputable def setAnswers (A : Set ℕ) : ℕ → Option ℕ :=
 theorem setAnswers_apply (A : Set ℕ) (z : ℕ) : setAnswers A z = some (A.indicator 1 z) := by
   simp [setAnswers]
 
+/-- `setAnswers A` supplies the exact values of the set oracle `A.oracle`. -/
+theorem setAnswers_eq_some_iff_mem_oracle {A : Set ℕ} {z y : ℕ} :
+    setAnswers A z = some y ↔ y ∈ A.oracle z := by
+  simp [eq_comm]
+
 /-- The answers of two sets agree on `S` exactly when the sets have the same members in `S`. -/
 theorem eqOn_setAnswers_iff {A B S : Set ℕ} :
     Set.EqOn (setAnswers A) (setAnswers B) S ↔ ∀ z ∈ S, (z ∈ A ↔ z ∈ B) := by
@@ -810,11 +815,10 @@ theorem mem_eval_oracle_iff_exists_evaln_finset {A : Set ℕ} {c : Code} {n y : 
         evaln (setAnswers F) k c n = some d ∧
           d.output = y ∧ ∀ z < d.use, z ∈ F ↔ z ∈ A := by
   classical
-  have hanswers : ∀ z y, setAnswers A z = some y ↔ y ∈ A.oracle z := by
-    simp [eq_comm]
   constructor
   · intro hy
-    obtain ⟨k, d, hd, rfl⟩ := (mem_eval_iff_exists_evaln hanswers).1 hy
+    obtain ⟨k, d, hd, rfl⟩ :=
+      (mem_eval_iff_exists_evaln fun _ _ => setAnswers_eq_some_iff_mem_oracle).1 hy
     let F : Finset ℕ := (Finset.range d.use).filter (· ∈ A)
     have hdF : evaln (setAnswers F) k c n = some d :=
       evaln_eq_some_of_eqOn hd <| eqOn_setAnswers_iff.2 fun z hz => by
@@ -823,7 +827,7 @@ theorem mem_eval_oracle_iff_exists_evaln_finset {A : Set ℕ} {c : Code} {n y : 
   · rintro ⟨k, F, d, hd, rfl, hagree⟩
     have hdA : evaln (setAnswers A) k c n = some d :=
       evaln_eq_some_of_eqOn hd <| eqOn_setAnswers_iff.2 fun z hz => hagree z (Set.mem_Iio.1 hz)
-    exact evaln_sound hdA fun z _ y hy => (hanswers z y).1 hy
+    exact evaln_sound hdA fun _ _ _ => setAnswers_eq_some_iff_mem_oracle.1
 
 /-- **Halting through finite oracle sets.** A program halts relative to a set oracle `A` if and
 only if it succeeds at some fuel against a finite set `F` agreeing with `A` below the run's stage

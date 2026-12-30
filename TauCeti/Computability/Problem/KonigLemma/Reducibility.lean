@@ -266,11 +266,8 @@ private theorem approxJoinOracle_eq_setAnswers {Z U : Set ℕ} {e : Code} {f : �
   rcases Nat.mod_two_eq_zero_or_one z with hpar | hpar
   · simp only [hpar, ↓reduceIte, Code.setAnswers_apply, Option.some.injEq]
     have hz' : z = 2 * (z / 2) := by omega
-    by_cases h : z / 2 ∈ Z.join U
-    · rw [Set.indicator_of_mem (by rw [hz', two_mul_mem_encodeCompProdInst]; exact h),
-          Set.indicator_of_mem (by rw [hz', Set.two_mul_mem_join]; exact h)]
-    · rw [Set.indicator_of_notMem (by rw [hz', two_mul_mem_encodeCompProdInst]; exact h),
-          Set.indicator_of_notMem (by rw [hz', Set.two_mul_mem_join]; exact h)]
+    exact Set.indicator_eq_indicator
+      (by rw [hz', two_mul_mem_encodeCompProdInst, Set.two_mul_mem_join]) rfl
   · simp only [hpar, one_ne_zero, ↓reduceIte, Code.setAnswers_apply, Option.some.injEq]
     have hz' : z = 2 * (z / 2) + 1 := by omega
     have hlt : z / 2 < L := by omega
@@ -351,9 +348,6 @@ private theorem isPath_compProdNatTree_of_isPath {Z U : Set ℕ} {e : Code} {T :
     Nat.pair (witnessCode (fun p => U.jumpApproximationBool p.2 p.1) i) (g i).toNat
   have hf1 : ∀ i, (f i).unpair.1 = witnessCode (fun p => U.jumpApproximationBool p.2 p.1) i :=
     fun i => by simp [f]
-  have hset : ∀ z y, Code.setAnswers ((Z.join U).join U.jump) z = some y ↔
-      y ∈ ((Z.join U).join U.jump).oracle z := fun z y => by
-    rw [Code.setAnswers_apply, Set.oracle_apply, Option.some.injEq, Part.mem_some_iff, eq_comm]
   refine isPath_iff.2 fun L => ⟨?_, ?_, ?_⟩
   · rw [Descriptive.Tree.map_initialSegment]
     simpa only [Function.comp_def, Nat.unpair_pair] using isPath_iff.1 isPath_witnessCode L
@@ -373,7 +367,7 @@ private theorem isPath_compProdNatTree_of_isPath {Z U : Set ℕ} {e : Code} {T :
         (Encodable.encode (Descriptive.Tree.initialSegment g k)) = some d :=
       Code.evaln_eq_some_of_eqOn hd fun z hz =>
         approxJoinOracle_eq_setAnswers hf1 ((Set.mem_Iio.1 hz).trans_le (Code.evaln_use_le hd))
-    have hmem := Code.evaln_sound hd' fun z _ y hzy => (hset z y).1 hzy
+    have hmem := Code.evaln_sound hd' fun _ _ _ => Code.setAnswers_eq_some_iff_mem_oracle.1
     rw [computesCharFun_iff.1 he, Set.oracle_apply, Part.mem_some_iff] at hmem
     rw [hmem, Set.indicator_of_mem (by rw [encodeTree_def]; exact ⟨_, isPath_iff.1 hg k, rfl⟩)]
     rfl
@@ -396,15 +390,13 @@ private theorem exists_isPath_of_isNatPath_compProdNatTree {Z U : Set ℕ} {e : 
     have := (isPath_iff.1 hf (i + 1)).2.1 i (by simp)
     rwa [List.getD_eq_getElem _ _ (by simp), Descriptive.Tree.getElem_initialSegment] at this
   let g : ℕ → Bool := fun i => decide ((f i).unpair.2 = 1)
-  have hset : ∀ z y, Code.setAnswers ((Z.join U).join U.jump) z = some y ↔
-      y ∈ ((Z.join U).join U.jump).oracle z := fun z y => by
-    rw [Code.setAnswers_apply, Set.oracle_apply, Option.some.injEq, Part.mem_some_iff, eq_comm]
   refine ⟨hf1, hf2, isPath_iff.2 fun k => ?_⟩
   have hmem : (encodeTree T).indicator 1 (Encodable.encode (Descriptive.Tree.initialSegment g k)) ∈
       Code.eval ((Z.join U).join U.jump).oracle e
         (Encodable.encode (Descriptive.Tree.initialSegment g k)) := by
     rw [computesCharFun_iff.1 he, Set.oracle_apply]; exact Part.mem_some _
-  obtain ⟨fuel, d, hd, hdout⟩ := (Code.mem_eval_iff_exists_evaln hset).1 hmem
+  obtain ⟨fuel, d, hd, hdout⟩ :=
+    (Code.mem_eval_iff_exists_evaln fun _ _ => Code.setAnswers_eq_some_iff_mem_oracle).1 hmem
   let L := max k fuel
   have hd' : Code.evaln (approxJoinOracle (Code.setAnswers (encodeCompProdInst Z U e))
       (Descriptive.Tree.initialSegment f L)) L e
@@ -558,12 +550,8 @@ private theorem compProdTreeNode_iff {Z U : Set ℕ} {e : Code} {σ : List ℕ} 
     (k := k / 4) (by simpa using hM)
   have hbit : (σ.all fun x => decide (x.unpair.2 < 2)) = true ↔
       ∀ i < σ.length, (σ.getD i 0).unpair.2 < 2 := by
-    simp only [List.all_eq_true, decide_eq_true_eq]
-    exact ⟨fun h i hi => by
-        simpa [List.getD_eq_getElem?_getD, hi] using h σ[i] (List.getElem_mem hi),
-      fun h x hx => by
-        obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hx
-        simpa [List.getD_eq_getElem?_getD, hi] using h i hi⟩
+    simp only [List.all_eq_true, decide_eq_true_eq, List.forall_mem_iff_getElem]
+    exact forall₂_congr fun i hi => by rw [List.getD_eq_getElem _ _ hi]
   have hev : compProdEvalCheck ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) σ
         e.encodeCode = true ↔
       ∀ j ≤ σ.length, ∀ d,
@@ -704,18 +692,16 @@ theorem wkl_strongWeihrauchReducible_kl : Problem.wkl ≤_sW Problem.kl := by
   let e : Code := cL.subst cL
   obtain ⟨cenc, hcenc⟩ := exists_code_computesCharFun_encodeCompProdInst .oracle .oracle e
   refine strongWeihrauchReducible_iff.2 ⟨cenc, cR, fun X hX => ?_⟩
-  have he : ∀ Y : Set ℕ, ComputesCharFun ((X.join X).join Y).oracle e X :=
-    fun Y => (hcL (X.join X) Y).subst (hcL X X)
-  refine ⟨encodeCompProdInst X X e,
-    Problem.encodeCompProdInst_mem_instances_compProd.2
-      ⟨by simp, fun Y _ => ⟨X, hX, he Y⟩⟩,
-    hcenc (computesCharFun_oracle X) (computesCharFun_oracle X),
+  obtain ⟨T, hT, rfl⟩ := Problem.mem_instances_wkl.1 hX
+  have he : ComputesCharFun (((encodeTree T).join (encodeTree T)).join (encodeTree T).jump).oracle
+      e (encodeTree T) :=
+    (hcL _ _).subst (hcL _ _)
+  refine ⟨encodeCompProdInst (encodeTree T) (encodeTree T) e,
+    (Problem.encodeCompProdInst_mem_instances_wkl_compProd_tj he).2 hT,
+    hcenc (computesCharFun_oracle _) (computesCharFun_oracle _),
     fun S hS => ?_⟩
-  obtain ⟨Z', U', e', heq, -, Y, -, W, -, he', V, hV, rfl⟩ := Problem.mem_solutions_compProd.1 hS
-  obtain ⟨rfl, hU', rfl⟩ := encodeCompProdInst_inj.1 heq
-  rw [hU'] at he'
-  obtain rfl : W = Z' := he'.unique (he Y)
-  exact ⟨V, hV, hcR Y V⟩
+  obtain ⟨-, g, hg, rfl⟩ := (Problem.mem_solutions_wkl_compProd_tj he).1 hS
+  exact ⟨pathSet g, Problem.pathSet_mem_solutions_wkl.2 ⟨hT, hg⟩, hcR _ _⟩
 
 /-- The Turing jump is strongly Weihrauch-reducible to König's lemma (via the right-factor
 embedding into `WKL * TJ` using `id_strongWeihrauchReducible_wkl`)
@@ -728,16 +714,15 @@ theorem tj_strongWeihrauchReducible_kl : Problem.tj ≤_sW Problem.kl := by
   obtain ⟨cenc, hcenc⟩ := exists_code_computesCharFun_encodeCompProdInst .oracle .oracle e
   refine strongWeihrauchReducible_iff.2 ⟨cenc, cL, fun X _ => ?_⟩
   obtain ⟨W, hW, hWX, -⟩ := hΦ_id X (by simp)
-  have he : ∀ Y : Set ℕ, ComputesCharFun ((X.join X).join Y).oracle e W :=
-    fun Y => ((hcL (X.join X) Y).subst (hcL X X)).subst hWX
+  obtain ⟨T, hT, rfl⟩ := Problem.mem_instances_wkl.1 hW
+  have he : ComputesCharFun ((X.join X).join X.jump).oracle e (encodeTree T) :=
+    ((hcL (X.join X) X.jump).subst (hcL X X)).subst hWX
   refine ⟨encodeCompProdInst X X e,
-    Problem.encodeCompProdInst_mem_instances_compProd.2
-      ⟨by simp, fun Y _ => ⟨W, hW, he Y⟩⟩,
+    (Problem.encodeCompProdInst_mem_instances_wkl_compProd_tj he).2 hT,
     hcenc (computesCharFun_oracle X) (computesCharFun_oracle X),
     fun S hS => ?_⟩
-  obtain ⟨Z', U', e', heq, -, Y, hY, _, -, -, V, -, rfl⟩ := Problem.mem_solutions_compProd.1 hS
-  obtain ⟨rfl, rfl, rfl⟩ := encodeCompProdInst_inj.1 heq
-  exact ⟨Y, hY, hcL Y V⟩
+  obtain ⟨-, g, -, rfl⟩ := (Problem.mem_solutions_wkl_compProd_tj he).1 hS
+  exact ⟨X.jump, Problem.mem_solutions_tj.2 rfl, hcL X.jump (pathSet g)⟩
 
 /-- **König's lemma codes the jump** (Dzhafarov–Mummert, Proposition 3.6.10): relative to every
 set `A`, there is an `A`-computable instance of `KL` each of whose solutions `Y` satisfies that

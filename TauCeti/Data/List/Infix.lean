@@ -150,14 +150,6 @@ theorem replicate_append_eq_replicate_append_iff {x : α} {m n : ℕ} {v₁ v₂
   · rintro ⟨rfl, rfl⟩
     rfl
 
-/-- Along a sequence of lists where each term is a prefix of the next, every earlier term is a
-prefix of every later term. -/
-theorem prefix_of_forall_prefix_succ {σs : ℕ → List α} (hpref : ∀ s, σs s <+: σs (s + 1))
-    {m n : ℕ} (h : m ≤ n) : σs m <+: σs n := by
-  induction h with
-  | refl => exact prefix_rfl
-  | step _ ih => exact ih.trans (hpref _)
-
 /-- Along a prefix-monotone sequence of lists `σs`, any two terms defining index `x` assign the
 same entry there. -/
 theorem eq_of_forall_prefix_succ_of_getElem?_eq_some {σs : ℕ → List α}
@@ -166,10 +158,12 @@ theorem eq_of_forall_prefix_succ_of_getElem?_eq_some {σs : ℕ → List α}
   rcases Nat.le_total s₁ s₂ with h | h
   · obtain ⟨hlt₁, rfl⟩ := getElem?_eq_some_iff.1 h₁
     exact Option.some.inj
-      ((prefix_iff_getElem?.1 (prefix_of_forall_prefix_succ hpref h) x hlt₁).symm.trans h₂)
+      ((prefix_iff_getElem?.1 (Nat.rel_of_forall_rel_succ_of_le (· <+: ·) hpref h)
+        x hlt₁).symm.trans h₂)
   · obtain ⟨hlt₂, rfl⟩ := getElem?_eq_some_iff.1 h₂
     exact Option.some.inj
-      (h₁.symm.trans (prefix_iff_getElem?.1 (prefix_of_forall_prefix_succ hpref h) x hlt₂))
+      (h₁.symm.trans
+        (prefix_iff_getElem?.1 (Nat.rel_of_forall_rel_succ_of_le (· <+: ·) hpref h) x hlt₂))
 
 /-- A prefix-monotone sequence of lists whose lengths are uniformly bounded eventually
 stabilizes. -/
@@ -181,7 +175,7 @@ theorem exists_eq_of_forall_prefix_succ_of_length_le {σs : ℕ → List α} {N 
       ⟨(σs 0).length, 0, rfl⟩
   obtain ⟨_, ⟨m₀, rfl⟩, hle⟩ := hmax
   exact ⟨m₀, fun m hm =>
-    ((prefix_of_forall_prefix_succ hpref hm).eq_of_length_le (hle ⟨m, rfl⟩)).symm⟩
+    ((Nat.rel_of_forall_rel_succ_of_le (· <+: ·) hpref hm).eq_of_length_le (hle ⟨m, rfl⟩)).symm⟩
 
 /-- A list extends to one with a prescribed entry at any position at or beyond its length. -/
 theorem exists_prefix_getElem?_eq_some (l : List α) {n : ℕ} (hn : l.length ≤ n) (a : α) :

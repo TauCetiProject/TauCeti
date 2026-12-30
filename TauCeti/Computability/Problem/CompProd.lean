@@ -158,7 +158,6 @@ recovers the length-`k / 4` indicator prefix of `U`. -/
 theorem compProdInstInnerPrefix_range_map_indicator {Z U : Set ℕ} {e : Code} {k : ℕ} :
     compProdInstInnerPrefix ((List.range k).map ((encodeCompProdInst Z U e).indicator 1)) =
       (List.range (k / 4)).map (U.indicator 1) := by
-  classical
   simp only [compProdInstInnerPrefix, List.length_map, List.length_range]
   refine List.map_congr_left fun z hz => ?_
   have hz' : 4 * z + 2 < k := by rw [List.mem_range] at hz; omega
@@ -166,7 +165,7 @@ theorem compProdInstInnerPrefix_range_map_indicator {Z U : Set ℕ} {e : Code} {
   have hmem : 4 * z + 2 ∈ encodeCompProdInst Z U e ↔ z ∈ U := by
     rw [show 4 * z + 2 = 2 * (2 * z + 1) by omega, two_mul_mem_encodeCompProdInst,
       Set.two_mul_add_one_mem_join]
-  by_cases h : z ∈ U <;> simp [hmem, h]
+  exact Set.indicator_eq_indicator hmem rfl
 
 /-- Search a finite indicator prefix `l` of `encodeCompProdInst Z U e` for the unique encoded
 second-stage program `e.encodeCode`. -/
@@ -276,12 +275,11 @@ theorem modelsProblem_compProd {S : Set (Set ℕ)} {Q P : Problem} (hS : IsTurin
   intro X hX hXS
   obtain ⟨Z, U, e, rfl, hU, hall⟩ := Problem.mem_instances_compProd.1 hX
   rw [encodeCompProdInst_def] at hXS
-  have hZU : Z.join U ∈ S := hS.mem_of_turingReducible hXS Set.turingReducible_join_left
-  have hUS : U ∈ S := hS.mem_of_turingReducible hZU Set.turingReducible_join_right
+  have hZU : Z.join U ∈ S := (hS.join_mem_iff.1 hXS).1
+  have hUS : U ∈ S := (hS.join_mem_iff.1 hZU).2
   obtain ⟨Y, hY, hYS⟩ := hP U hU hUS
   obtain ⟨W, hW, he⟩ := hall Y hY
-  have hZUY : (Z.join U).join Y ∈ S := hS.join_mem hZU hYS
-  have hWS : W ∈ S := hS.mem_of_turingReducible hZUY he.turingReducible
+  have hWS : W ∈ S := hS.mem_of_turingReducible_join hZU hYS he.turingReducible
   obtain ⟨V, hV, hVS⟩ := hQ W hW hWS
   exact ⟨Y.join V, Problem.join_mem_solutions_compProd.2 ⟨hall, hY, W, hW, he, hV⟩,
     hS.join_mem hYS hVS⟩
