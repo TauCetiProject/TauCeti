@@ -117,6 +117,17 @@ structure IsGroupExtension (i : A' →ₜ* A) (p : A →ₜ* A'') : Prop where
 
 namespace IsGroupExtension
 
+/-- A normal subgroup with the restricted action and its quotient form an extension of
+`G`-groups for the subspace and quotient topologies. -/
+theorem quotient {N : Subgroup A} [N.Normal] [MulDistribMulAction G N]
+    [MulAction.QuotientAction G N] (hN : ∀ (g : G) (x : N), ↑(g • x) = g • (x : A)) :
+    IsGroupExtension G (ContinuousMonoidHom.subgroupSubtype N) (QuotientTopGroup.mk N) where
+  map_smul_left := hN
+  map_smul_right g x := (MulAction.Quotient.smul_mk N g x).symm
+  isEmbedding := IsEmbedding.subtypeVal
+  surjective := QuotientGroup.mk_surjective
+  mulExact x := by simp [Set.mem_range, QuotientGroup.eq_one_iff]
+
 variable {i : A' →ₜ* A} {p : A →ₜ* A''} (hE : IsGroupExtension G i p)
 
 include hE

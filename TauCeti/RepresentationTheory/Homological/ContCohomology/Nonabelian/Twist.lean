@@ -245,6 +245,7 @@ variable (c) (ψ : G' →ₜ* G) (φ : A →ₜ* A')
   (h : ∀ (g : G') (a : A), φ (ψ g • a) = g • φ a)
 
 /-- Surjectivity of the map between twists depends only on the coefficient map. -/
+@[simp]
 theorem map_surjective_iff :
     Function.Surjective (map c ψ φ h) ↔ Function.Surjective φ := by
   rw [← EquivLike.comp_surjective _ (continuousMulEquiv (c.map ψ φ h)),
@@ -252,6 +253,7 @@ theorem map_surjective_iff :
   simp [Function.comp_def]
 
 /-- The map between twists is a quotient map precisely when the coefficient map is. -/
+@[simp]
 theorem isQuotientMap_map_iff :
     Topology.IsQuotientMap (map c ψ φ h) ↔ Topology.IsQuotientMap φ := by
   let e := (continuousMulEquiv c).toHomeomorph

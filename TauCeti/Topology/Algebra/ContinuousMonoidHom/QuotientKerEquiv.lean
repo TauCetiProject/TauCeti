@@ -145,21 +145,34 @@ end ContinuousMulEquiv
 
 namespace ContinuousMonoidHom
 
+section LiftEquiv
+
+variable {G H : Type*} [Group G] [TopologicalSpace G] [Group H] [TopologicalSpace H]
+  (f : G →ₜ* H) (hf : Function.Surjective f) {N : Subgroup G} [N.Normal]
+  (hN : N = f.toMonoidHom.ker)
+
+/-- A continuous surjection with kernel `N` induces a continuous isomorphism `G ⧸ N ≃* H`. -/
+@[to_additive /-- A continuous additive surjection with kernel `N` induces a continuous
+isomorphism `G ⧸ N ≃+ H`. -/]
+theorem continuous_liftEquiv : Continuous (QuotientGroup.liftEquiv N hf hN) :=
+  (QuotientGroup.isQuotientMap_mk N).continuous_iff.mpr f.continuous
+
 open Topology in
 /-- For a continuous surjection with kernel `N`, the inverse of the induced isomorphism
 `G ⧸ N ≃* H` is continuous exactly when `H` has the quotient topology from `G`. -/
-theorem continuous_liftEquiv_symm_iff {G H : Type*} [Group G] [TopologicalSpace G]
-    [Group H] [TopologicalSpace H] (f : G →ₜ* H) (hf : Function.Surjective f)
-    {N : Subgroup G} [N.Normal] (hN : N = f.toMonoidHom.ker) :
+@[to_additive /-- For a continuous additive surjection with kernel `N`, the inverse of the induced
+isomorphism `G ⧸ N ≃+ H` is continuous exactly when `H` has the quotient topology from `G`. -/]
+theorem continuous_liftEquiv_symm_iff :
     Continuous (QuotientGroup.liftEquiv N hf hN).symm ↔ IsQuotientMap f := by
   let e : G ⧸ N ≃ H := QuotientGroup.liftEquiv N hf hN
   have he : ⇑f = e ∘ QuotientGroup.mk :=
     funext fun x ↦ (QuotientGroup.liftEquiv_coe N hf hN x).symm
-  have hc : Continuous e := (QuotientGroup.isQuotientMap_mk N).continuous_iff.mpr
-    (he ▸ f.continuous)
+  have hc : Continuous e := f.continuous_liftEquiv hf hN
   rw [← MulEquiv.coe_toEquiv_symm, he, (QuotientGroup.isQuotientMap_mk N).of_comp_iff]
   simpa only [isHomeomorph_iff_isQuotientMap_injective, e.injective, and_true, hc, true_and]
     using e.isHomeomorph_iff.symm
+
+end LiftEquiv
 
 variable {G H : Type*} [Group G] [TopologicalSpace G] [CompactSpace G]
   [Group H] [TopologicalSpace H] [T2Space H]

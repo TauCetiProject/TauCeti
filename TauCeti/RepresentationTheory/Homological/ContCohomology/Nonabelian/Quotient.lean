@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Twist
+public import TauCeti.Topology.Algebra.Module.OpenQuotient
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
-import TauCeti.Topology.Algebra.Module.OpenQuotient
 
 /-!
 # Quotients of inner twists in continuous nonabelian cohomology
@@ -57,30 +57,12 @@ variable (c : Cocycle G A) (p : A →ₜ* B)
 instance : MulAction.QuotientAction G (ker c p h) :=
   MulAction.quotientAction_of_smul_mem smul_mem_ker
 
-/-- The action on the quotient preserves its multiplication. -/
-instance : MulDistribMulAction G (Twist c ⧸ ker c p h) :=
-  (QuotientGroup.mk'_surjective _).mulDistribMulAction (QuotientGroup.mk' _)
-    fun g x ↦ (MulAction.Quotient.smul_mk _ g x).symm
-
-/-- Joint continuity descends along the open projection, with no separation condition on
-the quotient. -/
-instance [SeparatelyContinuousMul (Twist c)] [ContinuousSMul G (Twist c)] :
-    ContinuousSMul G (Twist c ⧸ ker c p h) :=
-  let f : Twist c →[G] (Twist c ⧸ ker c p h) :=
-    ⟨QuotientGroup.mk, fun g x ↦ (MulAction.Quotient.smul_mk _ g x).symm⟩
-  IsOpenQuotientMap.continuousSMul (f := f) QuotientGroup.isOpenQuotientMap_mk
-
 /-- The twisted kernel and its quotient form an extension of `G`-groups for every `p`.
 In particular, `IsGroupExtension.map_eq_one_iff_mem_range_map` gives exactness on `H¹`. -/
 theorem isGroupExtension_quotient :
     IsGroupExtension G (ContinuousMonoidHom.subgroupSubtype (ker c p h))
-      (QuotientTopGroup.mk (ker c p h)) where
-  map_smul_left := coe_smul_ker
-  map_smul_right g x := (MulAction.Quotient.smul_mk _ g x).symm
-  isEmbedding := IsEmbedding.subtypeVal
-  surjective := QuotientGroup.mk_surjective
-  mulExact x := by
-    simp [Set.mem_range, QuotientGroup.eq_one_iff]
+      (QuotientTopGroup.mk (ker c p h)) :=
+  IsGroupExtension.quotient coe_smul_ker
 
 section Surjective
 
@@ -105,6 +87,7 @@ theorem quotientEquiv_symm_apply_map (x : Twist c) :
   (quotientEquiv c p h hp).symm_apply_eq.mpr (quotientEquiv_apply_mk c p h hp x).symm
 
 /-- The quotient isomorphism intertwines the two inner actions. -/
+@[simp]
 theorem quotientEquiv_smul (g : G) (q : Twist c ⧸ ker c p h) :
     quotientEquiv c p h hp (g • q) = g • quotientEquiv c p h hp q := by
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
@@ -112,17 +95,17 @@ theorem quotientEquiv_smul (g : G) (q : Twist c ⧸ ker c p h) :
   exact map_smul (ContinuousMonoidHom.id G) p h g x
 
 /-- The inverse is equivariant even when it need not be continuous. -/
+@[simp]
 theorem quotientEquiv_symm_smul (g : G) (y : Twist (c.map (ContinuousMonoidHom.id G) p h)) :
     (quotientEquiv c p h hp).symm (g • y) = g • (quotientEquiv c p h hp).symm y := by
   apply (quotientEquiv c p h hp).injective
-  simp [quotientEquiv_smul]
+  simp
 
 /-- The forward isomorphism is always continuous for the quotient topology. -/
 @[continuity, fun_prop]
-theorem continuous_quotientEquiv : Continuous (quotientEquiv c p h hp) := by
-  rw [(QuotientGroup.isQuotientMap_mk _).continuous_iff]
-  simpa only [Function.comp_def, quotientEquiv_apply_mk] using
-    map_continuous (map c (ContinuousMonoidHom.id G) p h)
+theorem continuous_quotientEquiv : Continuous (quotientEquiv c p h hp) :=
+  (map c (ContinuousMonoidHom.id G) p h).continuous_liftEquiv
+    ((map_surjective_iff c (ContinuousMonoidHom.id G) p h).mpr hp) (ker_def c p h)
 
 /-- The inverse of the first isomorphism is continuous exactly when the topology on `B`
 is the quotient topology from `A`. -/
@@ -165,7 +148,7 @@ theorem coe_quotientContinuousMulEquiv_symm :
 `NonabelianH1.mapEquiv`. -/
 theorem quotientContinuousMulEquiv_smul (g : G) (q : Twist c ⧸ ker c p h) :
     quotientContinuousMulEquiv c p h hp (g • q) = g • quotientContinuousMulEquiv c p h hp q := by
-  rw [coe_quotientContinuousMulEquiv, quotientEquiv_smul]
+  simp
 
 end QuotientMap
 
@@ -235,6 +218,6 @@ theorem map_quotient_eq_one_iff [IsTopologicalGroup A] (hp : Function.Surjective
   refine (e.toEquiv.trans (Twist.continuousMulEquiv _).toEquiv).exists_congr fun a ↦ ?_
   refine forall_congr' fun g ↦ ?_
   rw [← e.injective.eq_iff, Twist.ext_iff]
-  simp [e, Twist.quotientEquiv_smul, ← mul_assoc, eq_mul_inv_iff_mul_eq]
+  simp [e, ← mul_assoc, eq_mul_inv_iff_mul_eq]
 
 end TauCeti.NonabelianH1
