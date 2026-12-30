@@ -132,7 +132,7 @@ theorem hasRIP_def (A : Matrix m ι ℝ) (s : ℕ) (δ : ℝ) :
 
 /-- Every vector is `Fintype.card ι`-sparse, so the restricted isometry property of order `s` is
 the property of order `min s (Fintype.card ι)`. -/
-theorem hasRIP_min_card_iff {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ} :
+@[simp] theorem hasRIP_min_card_iff {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ} :
     A.HasRIP (min s (Fintype.card ι)) δ ↔ A.HasRIP s δ := by
   simp only [hasRIP_def, le_min_iff, hammingNorm_le_card_fintype, and_true]
 

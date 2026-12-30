@@ -219,32 +219,6 @@ theorem rip_of_subgaussian (K : ℝ≥0) :
         rw [sub_eq_add_neg L, exp_add]; ring
     _ = _ := by rw [hpow]
 
-/-- For `s ≤ p` the logarithm in the sample size condition is nonnegative. -/
-private lemma log_exp_one_mul_div_nonneg {p s : ℕ} (hsp : s ≤ p) :
-    0 ≤ log (exp 1 * p / s) := by
-  rcases Nat.eq_zero_or_pos s with rfl | hs
-  · simp
-  have hsp' : (s : ℝ) ≤ p := by exact_mod_cast hsp
-  exact zero_le_one.trans (one_le_log_exp_one_mul_div (by exact_mod_cast hs) hsp')
-
-/-- For `s ≤ p` and `r = min (a s) p`, `r log (e p / r) ≤ a s log (e p / s)`: the sample size
-condition at order `r` follows from the one at order `s`. -/
-private lemma min_mul_log_le {a p s : ℕ} (hsp : s ≤ p) :
-    (min (a * s) p : ℕ) * log (exp 1 * p / (min (a * s) p : ℕ)) ≤
-      a * (s * log (exp 1 * p / s)) := by
-  rcases Nat.eq_zero_or_pos (a * s) with h0 | h0
-  · rcases Nat.mul_eq_zero.1 h0 with rfl | rfl <;> simp
-  obtain ⟨ha, hs⟩ := CanonicallyOrderedAdd.mul_pos.1 h0
-  set r := min (a * s) p
-  have hsr : s ≤ r := le_min (Nat.le_mul_of_pos_left s ha) hsp
-  have : (0 : ℝ) < s := by exact_mod_cast hs
-  have hr : (0 : ℝ) < r := by exact_mod_cast hs.trans_le hsr
-  have hp : (0 : ℝ) < p := by exact_mod_cast hs.trans_le hsp
-  have hlog := log_exp_one_mul_div_nonneg (min_le_right (a * s) p)
-  rw [← mul_assoc]
-  gcongr
-  exact_mod_cast min_le_left (a * s) p
-
 /-- **Restricted isometry of sub-Gaussian designs at a multiple of the sparsity.** For `δ > 0` and
 a factor `a` there are constants `C, c > 0`, depending only on `K`, `a` and `δ`, such that, if the
 design `X` has independent entries, each sub-Gaussian with variance proxy `K²` and of second moment
@@ -276,7 +250,7 @@ theorem rip_mul_of_subgaussian (K : ℝ≥0) (a : ℕ) {δ : ℝ} (hδ : 0 < δ)
         = C / δ' ^ 2 * ((min (a * s) p : ℕ) * log (exp 1 * p / (min (a * s) p : ℕ))) :=
           mul_assoc _ _ _
       _ ≤ C / δ' ^ 2 * (a * (s * log (exp 1 * p / s))) :=
-          mul_le_mul_of_nonneg_left (min_mul_log_le hsp) (by positivity)
+          mul_le_mul_of_nonneg_left (min_mul_log_exp_one_mul_div_le hsp) (by positivity)
       _ ≤ C / δ' ^ 2 * ((a + 1) * (s * log (exp 1 * p / s))) := by gcongr; linarith
       _ = C / δ' ^ 2 * (a + 1) * s * log (exp 1 * p / s) := by ring
   rw [← neg_mul]
