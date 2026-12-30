@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Calculus.Deriv.Const
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.AbelIdentity
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
@@ -106,9 +107,8 @@ private theorem deriv_eq_zero_of_forall_add_ofReal {f : ℂ → ℂ} {z : ℂ}
   by_cases hf : DifferentiableAt ℂ f z
   · have h₁ : HasDerivAt (fun t : ℝ => f (z + t)) (deriv f z) 0 :=
       (HasDerivAt.comp_const_add z ((0 : ℝ) : ℂ) (by simpa using hf.hasDerivAt)).comp_ofReal
-    have h₂ : HasDerivWithinAt (fun t : ℝ => f (z + t)) 0 (Ici 0) 0 :=
-      (hasDerivWithinAt_const (0 : ℝ) _ (0 : ℂ)).congr (fun t ht => h t ht) (h 0 le_rfl)
-    exact (uniqueDiffOn_Ici (0 : ℝ) 0 self_mem_Ici).eq_deriv _ h₁.hasDerivWithinAt h₂
+    exact h₁.deriv.symm.trans
+      (TauCeti.deriv_eq_zero_of_forall_le_eq (μ := fun t : ℝ => f (z + t)) h le_rfl)
   · exact deriv_zero_of_not_differentiableAt hf
 
 /-- Where `1 - z` is off the slit plane, a function that vanishes at all such points satisfies the
@@ -124,16 +124,6 @@ private theorem hypergeometricEquation_of_one_sub_notMem_slitPlane {a b c z : �
   rw [Function.iterate_succ_apply, Function.iterate_one,
     deriv_eq_zero_of_forall_add_ofReal fun t ht => hd (hray hz t ht), hd hz, hf z hz]
   ring
-
-/-- A product with `F` is `Γ` of the third parameter times the product with `𝐅`. -/
-private theorem mul_gaussHypergeometric_eq (p q : ℂ → ℂ) (a b c : ℂ) :
-    (fun w => p w * gaussHypergeometric a b c (q w)) =
-      fun w => Gamma c * (p w * regularizedGaussHypergeometric a b c (q w)) :=
-  funext fun w => by rw [gaussHypergeometric_def, mul_left_comm]
-
-private theorem mem_slitPlane_of_mem_ball_one {z : ℂ} (hz : z ∈ Metric.ball (1 : ℂ) 1) :
-    z ∈ slitPlane := by
-  simpa using one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_iff_norm'.1 hz)
 
 /-- The factor between the Wronskians of the regularized pairs and those of the pairs of `F`. -/
 private theorem Gamma_mul_Gamma_mul_sin_pi_mul_div_pi {s : ℂ} (hs : ∀ k : ℕ, s + 1 ≠ -k)
@@ -196,7 +186,7 @@ theorem cpow_mul_regularizedGaussHypergeometric_hypergeometricEquation (a b c : 
       (hG.iterated_deriv 2 w hw)).add ((analyticAt_const.sub (analyticAt_const.mul
         analyticAt_id)).mul (hG.deriv w hw))).sub (analyticAt_const.mul (hG w hw))
   · have hev := cpow_mul_regularizedGaussHypergeometric_eventuallyEq a b c hw.1
-    have h := cpow_mul_regularizedGaussHGFun_ode a b c (mem_slitPlane_of_mem_ball_one hw.2)
+    have h := cpow_mul_regularizedGaussHGFun_ode a b c (ball_one_subset_slitPlane hw.2)
       (mem_ball_zero_iff.1 hw.1)
     simp only [Function.iterate_succ_apply, Function.iterate_zero_apply] at h ⊢
     rwa [hev.deriv.deriv_eq, hev.deriv_eq,
@@ -231,7 +221,7 @@ theorem wronskian_regularizedGaussHypergeometric_zero (a b c : ℂ) {z : ℂ}
     (regularizedGaussHypergeometric_eventuallyEq_regularizedGaussHGFun a b c hw.1).deriv_eq,
     regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw₁,
     regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw₁]
-  exact wronskian_regularizedGaussHGFun_cpow_mul a b c (mem_slitPlane_of_mem_ball_one hw.2) hw₁
+  exact wronskian_regularizedGaussHGFun_cpow_mul a b c (ball_one_subset_slitPlane hw.2) hw₁
 
 /-- For nonzero `p` and `q`, `(sin πc / π) p q ≠ 0` exactly when `c ∉ ℤ`. -/
 private theorem sin_pi_mul_div_pi_mul_ne_zero_iff {c p q : ℂ} (hp : p ≠ 0) (hq : q ≠ 0) :
