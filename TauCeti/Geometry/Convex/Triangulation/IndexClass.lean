@@ -14,10 +14,10 @@ import TauCeti.Data.Set.Image
 # A-equivalence classes of simplices of maximal index
 
 Let `K` be a geometric simplicial complex whose simplices have at most `n + 1` vertices, and let `w`
-be an ordered list of points that includes the vertices of `K`. The order of the list makes each
-simplex with `n + 1` vertices an ordered simplex, and `L.indexClasses K w n V` is the set of the
-A-equivalence classes of those of index `V` with respect to a lattice `L`. It is empty exactly when
-no simplex with `n + 1` vertices has index `V`, and it is finite if the list is finite.
+be a linearly ordered list of points that includes the vertices of `K`. The order of the list makes
+each simplex with `n + 1` vertices an ordered simplex, and `L.indexClasses K w n V` is the set of
+the A-equivalence classes of those of index `V` with respect to a lattice `L`. It is empty exactly
+when no simplex with `n + 1` vertices has index `V`, and it is finite if the list is finite.
 
 Let `T` be a set of finite sets, such as faces of `K` with a non-degenerate box point, and let `K'`
 be a refinement of the dilate `c • K` with two properties. In the dilate of a simplex with `n + 1`
@@ -33,8 +33,9 @@ for `c > 0` if these cells are faces of `K'`. This file compares the indices of 
   for `K'` are smaller than `V`.
 * If only the simplices in one A-equivalence class of index `V` are known to contain a member of
   `T`, this class disappears and no class of index `V` is added, provided that the vertices of `K'`
-  are listed along the canonical cells. If `w` is a finite list, there are finitely many classes at
-  the start, so finitely many such steps remove all simplices of index `V` with `n + 1` vertices.
+  are listed along the canonical cells of the simplices of index `V` that contain no member of `T`.
+  If `w` is a finite list, there are finitely many classes at the start, so finitely many such steps
+  remove all simplices of index `V` with `n + 1` vertices.
 
 If `V` is prime, the vertices of `K` lie in `L`, `L` is a lattice in the sense of
 `Submodule.IsLattice`, and `V` bounds the indices of all faces of `K`, not only of those with
@@ -115,7 +116,7 @@ theorem finite_indexClasses [Finite ι] : (L.indexClasses K w n V).Finite :=
 end Preorder
 
 /-- There are no classes of index `V` exactly when no simplex with `n + 1` vertices has index `V`,
-if the points `w i` include the vertices of `K`. -/
+if the indices are linearly ordered and the points `w i` include the vertices of `K`. -/
 theorem indexClasses_eq_empty_iff [LinearOrder ι] (hw : K.vertices ⊆ Set.range w) :
     L.indexClasses K w n V = ∅ ↔ ∀ s ∈ K.faces, #s = n + 1 → L.latticeIndex s ≠ V := by
   refine ⟨fun h s hs hcard hsV ↦ ?_, fun h ↦ Set.eq_empty_of_forall_notMem fun q hq ↦ ?_⟩
@@ -166,6 +167,29 @@ theorem exists_latticeIndex_lt_or_eq_image_kuhnCellVertices {t : Finset E} (ht :
   · push Not at hT
     exact .inr ⟨hT, hcell v hv hT t ht hcard htv⟩
 
+/-- In the situation of `Submodule.exists_latticeIndex_lt_or_eq_image_kuhnCellVertices`, let `V`
+bound the indices of the simplices of `K` with `n + 1` vertices, and let the differences of the
+vertices of these simplices lie in `L`. Then a simplex of `K'` with `n + 1` vertices has index
+smaller than `V`, or it has index `V` and is a canonical cell of a dilated ordered simplex of `K` of
+index `V` that contains no member of `T`. -/
+private theorem latticeIndex_lt_or_eq_and_eq_image_kuhnCellVertices
+    (hK : ∀ s ∈ K.faces, #s = n + 1 → vectorSpan ℤ (s : Set E) ≤ L)
+    (hV : ∀ s ∈ K.faces, #s = n + 1 → L.latticeIndex s ≤ V) {t : Finset E} (ht : t ∈ K'.faces)
+    (hcard : #t = n + 1) : L.latticeIndex t < V ∨ L.latticeIndex t = V ∧
+      ∃ v ∈ K.orderedSimplices w n, L.latticeIndex (univ.image v) = V ∧
+        (∀ F ∈ T, ¬F ⊆ univ.image v) ∧
+        ∃ a ∈ kuhnCells n c, t = (kuhnCellVertices a).image fun x ↦ ∑ i, x i • v i := by
+  obtain ⟨v, hv, -, h⟩ := exists_latticeIndex_lt_or_eq_image_kuhnCellVertices hw hdim hsub hlt hcell
+    ht hcard
+  have hvK := SimplicialComplex.image_mem_faces_of_mem_orderedSimplices hv
+  have hvc := SimplicialComplex.card_image_of_mem_orderedSimplices hv
+  obtain h | ⟨hvT, a, ha, hta⟩ := h
+  · exact .inl (h.trans_le (hV _ hvK hvc))
+  · have htv : L.latticeIndex t = L.latticeIndex (univ.image v) := by
+      rw [hta, latticeIndex_image_kuhnCellVertices (by simpa using hK _ hvK hvc)]
+    exact (hV _ hvK hvc).lt_or_eq.imp htv.trans_lt
+      fun h ↦ ⟨htv.trans h, v, hv, h, hvT, a, ha, hta⟩
+
 /-- **Refinements do not raise the maximal index.** In the situation of
 `Submodule.exists_latticeIndex_lt_or_eq_image_kuhnCellVertices`, a bound for the indices of the
 simplices of `K` with `n + 1` vertices is one for those of `K'`, if the differences of the vertices
@@ -173,15 +197,9 @@ of these simplices of `K` lie in `L`. -/
 theorem latticeIndex_le_of_refinement
     (hK : ∀ s ∈ K.faces, #s = n + 1 → vectorSpan ℤ (s : Set E) ≤ L)
     (hV : ∀ s ∈ K.faces, #s = n + 1 → L.latticeIndex s ≤ V) {t : Finset E} (ht : t ∈ K'.faces)
-    (hcard : #t = n + 1) : L.latticeIndex t ≤ V := by
-  obtain ⟨v, hv, -, h⟩ := exists_latticeIndex_lt_or_eq_image_kuhnCellVertices hw hdim hsub hlt hcell
-    ht hcard
-  have hvK := SimplicialComplex.image_mem_faces_of_mem_orderedSimplices hv
-  have hvc := SimplicialComplex.card_image_of_mem_orderedSimplices hv
-  obtain h | ⟨-, a, -, rfl⟩ := h
-  · exact h.le.trans (hV _ hvK hvc)
-  · rw [latticeIndex_image_kuhnCellVertices (by simpa using hK _ hvK hvc)]
-    exact hV _ hvK hvc
+    (hcard : #t = n + 1) : L.latticeIndex t ≤ V :=
+  (latticeIndex_lt_or_eq_and_eq_image_kuhnCellVertices hw hdim hsub hlt hcell hK hV ht hcard).elim
+    le_of_lt (·.1.le)
 
 /-- **All indices drop below the bound.** In the situation of
 `Submodule.exists_latticeIndex_lt_or_eq_image_kuhnCellVertices`, let `V` bound the indices of the
@@ -195,24 +213,20 @@ theorem latticeIndex_lt_of_refinement
     (hV : ∀ s ∈ K.faces, #s = n + 1 → L.latticeIndex s ≤ V)
     (hT : ∀ s ∈ K.faces, #s = n + 1 → L.latticeIndex s = V → ∃ F ∈ T, F ⊆ s) {t : Finset E}
     (ht : t ∈ K'.faces) (hcard : #t = n + 1) : L.latticeIndex t < V := by
-  obtain ⟨v, hv, -, h⟩ := exists_latticeIndex_lt_or_eq_image_kuhnCellVertices hw hdim hsub hlt hcell
-    ht hcard
-  have hvK := SimplicialComplex.image_mem_faces_of_mem_orderedSimplices hv
-  have hvc := SimplicialComplex.card_image_of_mem_orderedSimplices hv
-  obtain h | ⟨hvT, a, -, rfl⟩ := h
-  · exact h.trans_le (hV _ hvK hvc)
-  · rw [latticeIndex_image_kuhnCellVertices (by simpa using hK _ hvK hvc)]
-    refine (hV _ hvK hvc).lt_of_ne fun h ↦ ?_
-    obtain ⟨F, hF, hFv⟩ := hT _ hvK hvc h
-    exact hvT F hF hFv
+  refine (latticeIndex_lt_or_eq_and_eq_image_kuhnCellVertices hw hdim hsub hlt hcell hK hV ht
+    hcard).resolve_right ?_
+  rintro ⟨-, v, hv, hvV, hvT, -⟩
+  obtain ⟨F, hF, hFv⟩ := hT _ (SimplicialComplex.image_mem_faces_of_mem_orderedSimplices hv)
+    (SimplicialComplex.card_image_of_mem_orderedSimplices hv) hvV
+  exact hvT F hF hFv
 
 /-- **A class of simplices of maximal index disappears.** In the situation of
 `Submodule.exists_latticeIndex_lt_or_eq_image_kuhnCellVertices`, let `V` bound the indices of the
 simplices of `K` with `n + 1` vertices, let the differences of the vertices of these simplices lie
 in `L`, and let every ordered simplex of `K` that is A-equivalent to `r` contain a member of `T`.
 Let `w'` be a list of points, such as the vertices of `K'`, in which the vertices of the canonical
-cells of the ordered simplices of `K` that contain no member of `T` appear in the reverse order of
-the staircase. Then the A-equivalence classes of the simplices of `K'` with `n + 1`
+cells of the ordered simplices of `K` of index `V` that contain no member of `T` appear in the
+reverse order of the staircase. Then the A-equivalence classes of the simplices of `K'` with `n + 1`
 vertices and index `V` are classes of such simplices of `K`, and the class of `r` is not among them.
 If `r` is affinely independent of index different from `1` and the vertices of `K` lie in `L`, such
 a set `T` is given by `Submodule.exists_subset_faces_of_latticeIndex_ne_one`. -/
@@ -220,21 +234,17 @@ theorem indexClasses_subset_sdiff_singleton_of_refinement [Preorder κ]
     (hK : ∀ s ∈ K.faces, #s = n + 1 → vectorSpan ℤ (s : Set E) ≤ L)
     (hV : ∀ s ∈ K.faces, #s = n + 1 → L.latticeIndex s ≤ V) {r : Fin (n + 1) → E}
     (hT : ∀ v ∈ K.orderedSimplices w n, AEquivalent r v → ∃ F ∈ T, F ⊆ univ.image v)
-    (hanti : ∀ v ∈ K.orderedSimplices w n, (∀ F ∈ T, ¬F ⊆ univ.image v) → ∀ a ∈ kuhnCells n c,
-      ∀ i j, i < j → ∀ p q, w' p = ∑ l, kuhnVertex a.1 a.2 i l • v l →
-        w' q = ∑ l, kuhnVertex a.1 a.2 j l • v l → q < p) :
+    (hanti : ∀ v ∈ K.orderedSimplices w n, L.latticeIndex (univ.image v) = V →
+      (∀ F ∈ T, ¬F ⊆ univ.image v) → ∀ a ∈ kuhnCells n c, ∀ i j, i < j → ∀ p q,
+        w' p = ∑ l, kuhnVertex a.1 a.2 i l • v l →
+          w' q = ∑ l, kuhnVertex a.1 a.2 j l • v l → q < p) :
     L.indexClasses K' w' n V ⊆ L.indexClasses K w n V \ {_root_.Quotient.mk _ r} := by
   intro q hq
   obtain ⟨u, hu, huV, rfl⟩ := mem_indexClasses.1 hq
-  obtain ⟨v, hv, -, h⟩ := exists_latticeIndex_lt_or_eq_image_kuhnCellVertices hw hdim hsub hlt hcell
-    (SimplicialComplex.image_mem_faces_of_mem_orderedSimplices hu)
-    (SimplicialComplex.card_image_of_mem_orderedSimplices hu)
-  have hvK := SimplicialComplex.image_mem_faces_of_mem_orderedSimplices hv
-  have hvc := SimplicialComplex.card_image_of_mem_orderedSimplices hv
-  obtain h | ⟨hvT, a, ha, hua⟩ := h
-  · exact absurd (h.trans_le (hV _ hvK hvc)) huV.not_lt
-  have hvV : L.latticeIndex (univ.image v) = V := by
-    rw [← latticeIndex_image_kuhnCellVertices (by simpa using hK _ hvK hvc) a, ← hua, huV]
+  obtain ⟨-, v, hv, hvV, hvT, a, ha, hua⟩ :=
+    (latticeIndex_lt_or_eq_and_eq_image_kuhnCellVertices hw hdim hsub hlt hcell hK hV
+      (SimplicialComplex.image_mem_faces_of_mem_orderedSimplices hu)
+      (SimplicialComplex.card_image_of_mem_orderedSimplices hu)).resolve_left huV.not_lt
   -- The reversed staircase lists the points of `u` in the order of `w'`, so it is `u`.
   have hvu : AEquivalent v u := by
     rw [image_kuhnCellVertices_eq_image_rev] at hua
@@ -243,7 +253,7 @@ theorem indexClasses_subset_sdiff_singleton_of_refinement [Preorder κ]
       (g := fun t : Fin (n + 1) ↦ ∑ i, kuhnVertex a.1 a.2 t.rev i • v i)
       (by rw [← Fintype.coe_image_univ, ← hua, Fintype.coe_image_univ])
     have hfm : StrictMono f := fun i j hij ↦ he.lt_iff_lt.1 <|
-      hanti v hv hvT a ha _ _ (Fin.rev_lt_rev.2 hij) _ _ (congrFun hf j) (congrFun hf i)
+      hanti v hv hvV hvT a ha _ _ (Fin.rev_lt_rev.2 hij) _ _ (congrFun hf j) (congrFun hf i)
     rw [← Function.comp_id (w' ∘ e), ← hfm.eq_id, hf]
     exact aEquivalent_kuhnVertex v a.1 a.2
   refine ⟨mem_indexClasses.2 ⟨v, hv, hvV, AEquivalent.quotientMk_eq_iff.2 hvu⟩, fun hur ↦ ?_⟩
@@ -259,9 +269,10 @@ theorem indexClasses_ssubset_of_refinement [Preorder κ]
     (hV : ∀ s ∈ K.faces, #s = n + 1 → L.latticeIndex s ≤ V) {r : Fin (n + 1) → E}
     (hr : r ∈ K.orderedSimplices w n) (hrV : L.latticeIndex (univ.image r) = V)
     (hT : ∀ v ∈ K.orderedSimplices w n, AEquivalent r v → ∃ F ∈ T, F ⊆ univ.image v)
-    (hanti : ∀ v ∈ K.orderedSimplices w n, (∀ F ∈ T, ¬F ⊆ univ.image v) → ∀ a ∈ kuhnCells n c,
-      ∀ i j, i < j → ∀ p q, w' p = ∑ l, kuhnVertex a.1 a.2 i l • v l →
-        w' q = ∑ l, kuhnVertex a.1 a.2 j l • v l → q < p) :
+    (hanti : ∀ v ∈ K.orderedSimplices w n, L.latticeIndex (univ.image v) = V →
+      (∀ F ∈ T, ¬F ⊆ univ.image v) → ∀ a ∈ kuhnCells n c, ∀ i j, i < j → ∀ p q,
+        w' p = ∑ l, kuhnVertex a.1 a.2 i l • v l →
+          w' q = ∑ l, kuhnVertex a.1 a.2 j l • v l → q < p) :
     L.indexClasses K' w' n V ⊂ L.indexClasses K w n V :=
   (indexClasses_subset_sdiff_singleton_of_refinement hw hdim hsub hlt hcell hK hV hT hanti)
     |>.trans_ssubset (Set.sdiff_singleton_ssubset.2 (mem_indexClasses.2 ⟨r, hr, hrV, rfl⟩))

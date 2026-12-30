@@ -11,10 +11,11 @@ import Mathlib.Data.Finset.Sort
 /-!
 # Ordered simplices of a geometric simplicial complex
 
-A family `w` of points indexed by an ordered type orders the simplices of a geometric simplicial
-complex `K` whose vertices it lists: `K.orderedSimplices w n` is the set of the simplices with
-`n + 1` vertices among the points `w i`, each as an injective family listed in the order of the
-indices.
+Let `w` be a family of points indexed by a preordered type, and let `K` be a geometric simplicial
+complex. Then `K.orderedSimplices w n` is the set of the simplices of `K` with `n + 1` vertices that
+can be listed as points `w i` with strictly increasing indices, each as such a family. If the
+indices are linearly ordered, every simplex with `n + 1` vertices among the points `w i` has such a
+listing. For a preorder this can fail, because the indices of the vertices may be incomparable.
 
 ## Main definitions
 
@@ -23,8 +24,9 @@ indices.
 
 ## Main statements
 
-* `Geometry.SimplicialComplex.exists_mem_orderedSimplices_image_eq`: if `w` lists the vertices of a
-  simplex with `n + 1` vertices, the simplex is the set of points of an ordered simplex.
+* `Geometry.SimplicialComplex.exists_mem_orderedSimplices_image_eq`: if the indices are linearly
+  ordered and `w` lists the vertices of a simplex with `n + 1` vertices, the simplex is the set of
+  points of an ordered simplex.
 * `Geometry.SimplicialComplex.injOn_image_orderedSimplices`: if the points `w i` are distinct, an
   ordered simplex is determined by its set of points.
 -/
@@ -42,8 +44,10 @@ section Preorder
 
 variable [Preorder ι]
 
-/-- The simplices of `K` with `n + 1` vertices among the points `w i`, as families of distinct
-points listed in the order of the indices. -/
+/-- The simplices of `K` with `n + 1` vertices, as families of distinct points `w i` listed with
+strictly increasing indices. If the indices are linearly ordered, every simplex with `n + 1`
+vertices among the points `w i` has such a listing
+(`Geometry.SimplicialComplex.exists_mem_orderedSimplices_image_eq`). -/
 def orderedSimplices (K : SimplicialComplex 𝕜 E) (w : ι → E) (n : ℕ) : Set (Fin (n + 1) → E) :=
   {v | v.Injective ∧ univ.image v ∈ K.faces ∧ ∃ e : Fin (n + 1) → ι, StrictMono e ∧ w ∘ e = v}
 
@@ -87,8 +91,8 @@ theorem injOn_image_orderedSimplices [Preorder ι] (hw : w.Injective) :
   rw [Set.range_comp, Set.range_comp, hw.image_injective.eq_iff] at h
   rw [(he.range_inj_of_wellFoundedLT he').1 h]
 
-/-- A face with `n + 1` vertices is the set of points of an ordered simplex, if the points `w i`
-include its vertices. -/
+/-- A face with `n + 1` vertices is the set of points of an ordered simplex, if the indices are
+linearly ordered and the points `w i` include its vertices. -/
 theorem exists_mem_orderedSimplices_image_eq [LinearOrder ι] {s : Finset E} (hs : s ∈ K.faces)
     (hw : (s : Set E) ⊆ Set.range w) (hcard : #s = n + 1) :
     ∃ v ∈ K.orderedSimplices w n, univ.image v = s := by

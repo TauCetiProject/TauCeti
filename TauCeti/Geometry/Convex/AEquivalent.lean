@@ -47,7 +47,8 @@ each cell, so it lists the vertices of all cells in this order at the same time.
   maps, and among families of scalars it preserves strict monotonicity.
 * `TauCeti.aEquivalent_kuhnVertex`: the cells of the canonical triangulations of the dilates of an
   ordered simplex are A-equivalent to the simplex.
-* `Submodule.latticeIndex_image_kuhnCellVertices`: these cells have the index of the simplex.
+* `Submodule.latticeIndex_image_kuhnCellVertices`: these cells have the index of the simplex with
+  respect to `L`, if the differences of the vertices of the simplex lie in `L`.
 
 ## References
 
