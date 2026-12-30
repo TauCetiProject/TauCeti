@@ -320,6 +320,15 @@ theorem _root_.Differentiable.regularizedGaussHypergeometric
   · simp only [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz]
     fun_prop
 
+/-- The regularized Gauss function is continuous at `x` along parameters and an argument that are
+continuous at `x`, provided the argument lies in the cut plane at `x`. -/
+theorem _root_.ContinuousAt.regularizedGaussHypergeometric {X : Type*} [TopologicalSpace X]
+    {f g h w : X → ℂ} {x : X} (hf : ContinuousAt f x) (hg : ContinuousAt g x)
+    (hh : ContinuousAt h x) (hw : ContinuousAt w x) (hx : 1 - w x ∈ slitPlane) :
+    ContinuousAt (fun y => regularizedGaussHypergeometric (f y) (g y) (h y) (w y)) x :=
+  (analyticAt_regularizedGaussHypergeometric (x := (f x, g x, h x, w x)) hx).continuousAt.comp
+    (f := fun y => (f y, g y, h y, w y)) (hf.prodMk (hg.prodMk (hh.prodMk hw)))
+
 /-- **Joint holomorphy** on `ℂ³` times the cut plane. -/
 theorem differentiableOn_regularizedGaussHypergeometric :
     DifferentiableOn ℂ (fun p : ℂ × ℂ × ℂ × ℂ =>

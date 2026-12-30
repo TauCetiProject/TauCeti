@@ -68,7 +68,8 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
 * `TauCeti.norm_expIntegralE_one_le`: `‖E₁(z)‖ ≤ 1/‖z‖` for `Re z ≥ 0`.
 * `TauCeti.norm_expIntegralE_one_le_exp_div_abs_im`: `‖E₁(z)‖ ≤ e^{−Re z}/|Im z|` off the real
   axis.
-* `TauCeti.tendsto_expIntegralE_one_atTop`: `E₁(x) → 0` as `x → +∞`.
+* `TauCeti.tendsto_expIntegralE_one_mul_add`: `E₁(a (t + b)) → 0` as `t → +∞` for `Re a ≥ 0` and
+  `a ≠ 0`, with the case `E₁(x) → 0` as `x → +∞`, `TauCeti.tendsto_expIntegralE_one_atTop`.
 
 The integral representations of `E₁` hold for every `z`, as identities between Bochner integrals;
 for `z` on the closed negative real axis these are junk values.
@@ -521,16 +522,36 @@ theorem expIntegralE_one_conj (z : ℂ) : expIntegralE 1 (conj z) = conj (expInt
   simp only [expIntegralE_one_eq_integral, ← integral_conj, map_div₀, ← Complex.exp_conj, map_neg,
     map_add, Complex.conj_ofReal]
 
+/-- `E₁(a (t + b)) → 0` as `t → ∞`, for `Re a ≥ 0` and `a ≠ 0`. -/
+theorem tendsto_expIntegralE_one_mul_add {a : ℂ} (ha0 : a ≠ 0) (ha : 0 ≤ a.re) (b : ℂ) :
+    Tendsto (fun t : ℝ ↦ expIntegralE 1 (a * (t + b))) atTop (𝓝 0) := by
+  have hre (t : ℝ) : (a * (t + b)).re = a.re * t + (a * b).re := by simp [mul_add]
+  have him (t : ℝ) : (a * (t + b)).im = a.im * t + (a * b).im := by simp [mul_add]
+  rcases ha.eq_or_lt with h0 | hpos
+  · -- `Re (a (t + b))` is constant and `|Im (a (t + b))| → ∞`
+    have him0 : a.im ≠ 0 := fun h ↦ ha0 (Complex.ext h0.symm h)
+    have hlim : Tendsto (fun t : ℝ ↦ |(a * (t + b)).im|) atTop atTop := by
+      simp only [him]
+      rcases him0.lt_or_gt with h | h
+      · exact tendsto_abs_atBot_atTop.comp
+          (tendsto_atBot_add_const_right _ _ (tendsto_id.const_mul_atTop_of_neg h))
+      · exact tendsto_abs_atTop_atTop.comp
+          (tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop h))
+    refine squeeze_zero_norm' ?_ (hlim.const_div_atTop (Real.exp (-(a * b).re)))
+    filter_upwards [hlim.eventually_gt_atTop 0] with t ht
+    simpa [hre, ← h0] using norm_expIntegralE_one_le_exp_div_abs_im (abs_pos.1 ht)
+  · -- `Re (a (t + b)) → ∞`
+    have hlim : Tendsto (fun t : ℝ ↦ (a * (t + b)).re) atTop atTop := by
+      simp only [hre]
+      exact tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop hpos)
+    refine squeeze_zero_norm' ?_ hlim.inv_tendsto_atTop
+    filter_upwards [hlim.eventually_gt_atTop 0] with t ht
+    exact (norm_expIntegralE_one_le ht.le).trans
+      (inv_anti₀ ht (Complex.re_le_norm _))
+
 /-- `E₁(x) → 0` as `x → +∞` along the real axis. -/
 theorem tendsto_expIntegralE_one_atTop :
     Tendsto (fun x : ℝ ↦ expIntegralE 1 x) atTop (𝓝 0) := by
-  refine squeeze_zero_norm' ?_ Real.tendsto_exp_neg_atTop_nhds_zero
-  filter_upwards [eventually_ge_atTop 1] with x hx
-  rw [expIntegralE_one_ofReal, Complex.norm_real, ← integral_exp_neg_Ioi x]
-  refine norm_integral_le_of_norm_le (integrableOn_exp_neg_Ioi x) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-  have ht1 : 1 ≤ t := hx.trans (le_of_lt ht)
-  rw [norm_div, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_of_nonneg (by linarith)]
-  exact div_le_self (Real.exp_pos _).le ht1
+  simpa using tendsto_expIntegralE_one_mul_add one_ne_zero (by simp) 0
 
 end TauCeti

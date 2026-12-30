@@ -12,6 +12,7 @@ public import TauCeti.Dynamics.Ergodic.Action.UniversalComponents
 public import Mathlib.Topology.MetricSpace.Polish
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 import Mathlib.MeasureTheory.Measure.RegularityCompacts
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.StandardBorel
 
@@ -27,6 +28,10 @@ For nonzero left-invariant `m`, `exists_conull_forall_map_actionComponentKernel_
 one conull set.
 If `x` and `k • x` belong to this set, their component laws are related by
 translation by `k`. This holds for every `k`.
+
+For a single nonsingular translation that normalizes a subgroup, the component law
+at almost every translated point is the translate of the original component law
+(`MeasureTheory.QuasiMeasurePreserving.ae_actionComponentKernel_smul_eq_map`).
 
 ## Implementation notes
 
@@ -133,3 +138,32 @@ theorem exists_conull_forall_map_actionComponentKernel_eq (μ : Measure X)
   simpa [Function.comp_def, mul_smul] using hmap
 
 end TauCeti.NormalizesAction
+
+namespace MeasureTheory.QuasiMeasurePreserving
+
+/-- A nonsingular translation by an element of the normalizer of `P` transports
+the `P`-component measure at almost every point to that at its translate. -/
+theorem ae_actionComponentKernel_smul_eq_map {G X : Type*} [Group G] [TopologicalSpace G]
+    [MeasurableSpace X] [TopologicalSpace X] [BorelSpace X] [PolishSpace X]
+    [MulAction G X] [ContinuousSMul G X] {μ : Measure X} [IsFiniteMeasure μ]
+    {P : Subgroup G} [SMulInvariantMeasure P X μ]
+    [FirstCountableTopology P] [TopologicalSpace.SeparableSpace P]
+    {g : G} (hg : QuasiMeasurePreserving (g • ·) μ μ)
+    (hn : g ∈ Subgroup.normalizer (P : Set G)) :
+    ∀ᵐ x ∂μ, actionComponentKernel P μ (g • x) = (actionComponentKernel P μ x).map (g • ·) := by
+  let K := Subgroup.normalizer (P : Set G)
+  let k : K := ⟨g, hn⟩
+  let : MeasurableSpace K := borel K
+  have : BorelSpace K := ⟨rfl⟩
+  have h : NormalizesAction P K X := .of_le_normalizer le_rfl
+  -- The selector only needs to agree at the identity and at this normalizer element.
+  obtain ⟨F, hF⟩ := h.exists_ae_ae_eq_map_actionComponentKernel μ
+    (Measure.dirac 1 + Measure.dirac k)
+  simp only [ae_add_measure_iff] at hF
+  filter_upwards [hF, hg.ae hF] with x hx hx'
+  have hk := eventually_pure.mp (hx.2.filter_mono (Measure.pure_le_ae_dirac k))
+  have h1 := eventually_pure.mp (hx'.1.filter_mono (Measure.pure_le_ae_dirac 1))
+  simp only [one_smul, Measure.map_id'] at h1
+  exact h1.symm.trans hk
+
+end MeasureTheory.QuasiMeasurePreserving
