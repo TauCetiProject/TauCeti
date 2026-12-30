@@ -46,7 +46,7 @@ elements of a countable exhaustion of `G⁺` builds a `SimplicialPresentation G`
   Amer. J. Math. **102** (1980), 385–407, Lemma 2.1 and Theorem 2.2.
 * K. R. Goodearl, F. Wehrung, *Representations of distributive semilattices in ideal lattices of
   various algebraic structures*, Algebra Universalis **45** (2001), 71–102 (arXiv:math/0011083),
-  Lemma 3.2 and Theorem 3.3.
+  Theorem 3.3 and the Triangle Lemma stated in the paragraph after it.
 * M. Rørdam, *Classification of Nuclear C*-Algebras*, Encyclopaedia Math. Sci. **126**,
   Springer, 2002, Theorem 1.4.4.
 -/
@@ -337,10 +337,11 @@ private theorem shenReduceAll (hu : IsUnperforated G) (hr : HasRieszInterpolatio
     exact ⟨s, α₂.comp α₁, w₂, hα₂.comp hα₁, hw₂,
       fun y => (hsum₂ (α₁ y)).trans (hsum₁ y), hzero⟩
 
-/-- **Shen's triangle lemma** (Effros–Handelman–Shen, Lemma 2.1; Goodearl–Wehrung, Lemma 3.2):
+/-- **Shen's triangle lemma for one element of the kernel** (Effros–Handelman–Shen, Lemma 2.1):
 if `G` is unperforated with Riesz interpolation, `f : (Fin r → ℤ) →+ G` is monotone, and
 `f x = 0`, then `f` factors as `β.comp α` through some `Fin s → ℤ` with `α` and `β` monotone
-and `α x = 0`. -/
+and `α x = 0`. The Triangle Lemma of Goodearl–Wehrung, in the paragraph after their Theorem 3.3,
+asks for a factorization with `ker α = ker f`. -/
 theorem exists_monotone_factorization_of_map_eq_zero
     (hu : IsUnperforated G) (hr : HasRieszInterpolation G)
     {r : ℕ} (f : (Fin r → ℤ) →+ G) (hf : Monotone f)
