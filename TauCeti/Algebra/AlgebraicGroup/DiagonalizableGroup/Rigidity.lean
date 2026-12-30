@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.Transporter
+import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Rigidity
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CrossedCocycle.Rigidity
 import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 

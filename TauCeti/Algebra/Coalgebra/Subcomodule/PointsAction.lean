@@ -146,8 +146,9 @@ theorem exists_finite_subcomodule_hasEigenvalue_endOfPoint [Module.Flat R A] (g 
   obtain ⟨N, hN, hvN⟩ := Subcomodule.exists_finite_subcomodule_subset_range (C := C) {v}
     (Set.finite_singleton v)
   obtain ⟨w, rfl⟩ := hvN rfl
-  have hinj : Function.Injective (N.subtype.toLinearMap.baseChange A) :=
-    Module.Flat.lTensor_preserves_injective_linearMap (M := A) _ N.subtype_injective
+  have hinj : Function.Injective (N.subtype.toLinearMap.baseChange A) := by
+    rw [LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap (M := A) _ N.subtype_injective
   refine ⟨N, hN, Module.End.hasEigenvalue_of_hasEigenvector (x := w)
     ⟨Module.End.mem_eigenspace_iff.mpr (hinj ?_), fun h ↦ hv.2 (by rw [h, map_zero])⟩⟩
   rw [map_smul, ← hv.apply_eq_smul]

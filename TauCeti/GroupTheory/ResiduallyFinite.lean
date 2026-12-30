@@ -101,10 +101,10 @@ theorem CommGroup.exists_notMem_range_powMonoidHom {G : Type*} [CommGroup G] [Is
   obtain ⟨⟨r, hr⟩, hra⟩ := (Ideal.mem_iInf_smul_pow_eq_bot_iff (R := ℤ) (M := Additive G)
     (Ideal.span {(q : ℤ)}) (Additive.ofMul a)).1 <| (Submodule.mem_iInf _).2 fun i ↦ by
       obtain ⟨b, hb⟩ := hall i
-      rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
-      exact ⟨Additive.ofMul b, trivial, by
-        rw [← hb, DistribSMul.toLinearMap_apply, ← Nat.cast_pow, natCast_zsmul,
-          powMonoidHom_apply, ofMul_pow]⟩
+      rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
+        Submodule.mem_smul_pointwise_iff_exists]
+      exact ⟨Additive.ofMul b, Submodule.mem_top, by
+        rw [← hb, ← Nat.cast_pow, natCast_zsmul, powMonoidHom_apply, ofMul_pow]⟩
   obtain ⟨m, rfl⟩ := Ideal.mem_span_singleton.1 hr
   have h1 : a ^ ((q : ℤ) * m - 1) = 1 := by
     rw [zpow_sub_one, mul_inv_eq_one]

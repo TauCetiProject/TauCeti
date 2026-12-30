@@ -134,14 +134,15 @@ theorem MonoidAlgebra.lift_eq_zero_of_forall_orderOf_ne_zero {k K G : Type*} [Fi
         rw [← map_natCast (algebraMap k K), h0', map_zero]
     have hT : (orderOf (φ.comp z.rangeRestrict) : k) ≠ 0 := ne_zero_of_dvd_ne_zero hφ
       (Nat.cast_dvd_cast (orderOf_map_dvd (MonoidHom.compHom' z.rangeRestrict) φ))
-    exact hφx (DFunLike.congr_fun (MonoidHom.mem_ker.1 hx) ⟨φ.comp z.rangeRestrict, hT⟩)
+    exact hφx (by simpa [P] using
+      DFunLike.congr_fun (MonoidHom.mem_ker.1 hx) ⟨φ.comp z.rangeRestrict, hT⟩)
   -- The characters in `T` separate the elements of `G ⧸ P.ker`, so the image of `a` there is zero.
   have ha : MonoidAlgebra.mapDomain (QuotientGroup.mk' P.ker) a = 0 := by
     refine MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (A := K) (X := T)
       (P := (MonoidHom.compHom ((algebraMap k K : k →* K).comp (Units.coeHom k))).comp
         (QuotientGroup.kerLift P)) (r := 1) (by simp) (Function.Injective.injOn fun y y' hy ↦
           QuotientGroup.kerLift_injective P (MonoidHom.ext fun χ ↦ Units.ext
-            ((algebraMap k K).injective (DFunLike.congr_fun hy χ)))) fun χ ↦ ?_
+            ((algebraMap k K).injective (by simpa using DFunLike.congr_fun hy χ)))) fun χ ↦ ?_
     rw [map_zero, MonoidAlgebra.lift_mapDomain, ← h χ.val χ.property]
     congr 2
     ext x

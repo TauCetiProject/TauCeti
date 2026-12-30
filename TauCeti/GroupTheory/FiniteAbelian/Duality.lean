@@ -107,14 +107,15 @@ theorem CommGroup.exists_apply_ne_one_and_orderOf_ne_zero {G : Type*} [CommGroup
   have : N.FiniteIndex := Subgroup.finiteIndex_range_powMonoidHom_of_fg G (pow_ne_zero n hq.ne_zero)
   have hexp (b : G ⧸ N) : b ^ q ^ n = 1 := by
     obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective b
-    exact (QuotientGroup.eq_one_iff (b ^ q ^ n)).2 ⟨b, rfl⟩
+    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]
+    exact ⟨b, powMonoidHom_apply _ b⟩
   have hne {m : ℕ} (hm : m ∣ q ^ n) : (m : M) ≠ 0 :=
     ne_zero_of_dvd_ne_zero (by simpa using pow_ne_zero n hqM) (Nat.cast_dvd_cast hm)
   have : NeZero (Monoid.exponent (G ⧸ N) : M) :=
     ⟨hne (Monoid.exponent_dvd_of_forall_pow_eq_one hexp)⟩
   obtain ⟨φ, hφ⟩ := exists_apply_ne_one_of_hasEnoughRootsOfUnity (G ⧸ N) M
     (mt (QuotientGroup.eq_one_iff a).1 hn)
-  refine ⟨φ.comp (QuotientGroup.mk' N), hne (orderOf_dvd_of_pow_eq_one ?_), hφ⟩
+  refine ⟨φ.comp (QuotientGroup.mk' N), hne (orderOf_dvd_of_pow_eq_one ?_), by simpa using hφ⟩
   ext b
   simp [← map_pow, hexp]
 
