@@ -24,8 +24,9 @@ Write `π_γ(α)` for the renormalisation probability `m.renormProb γ ν α` an
 moment `ν.radiusTail d α`. The proof has three parts, stated for a real normed space of finite
 dimension `d` with an additive Haar measure `m`.
 
-* A single ball of radius `ρ ≥ 8 r` centred within `ρ / 2` of the origin crosses the annulus. So
-  crossings can only become unlikely if `ε(α) → 0`, whatever the radius law.
+* In positive dimension, for `r > 0`, a single ball of radius `ρ ≥ 4 r` centred at distance less
+  than `ρ / 2` from the origin crosses the annulus. So at a positive intensity crossings can only
+  become unlikely if `ε(α) → 0`, for every σ-finite radius law.
 * If `ε(α) → 0`, then for large `M` the bound `2 * 3381 ^ d * π_γ(α) ≤ 1` on the single decade
   `[M, 10 M]` implies `π_γ(α) → 0`: the renormalisation inequality carries the bound to all larger
   scales, and then contracts. The size of `M` depends only on an upper bound for `γ`.
@@ -38,15 +39,15 @@ dimension `d` with an additive Haar measure `m`.
   bound for the crossing probability through one ball.
 * `MeasureTheory.Measure.eventually_tendsto_renormProb_of_forall_mem_Icc`: the criterion on one
   decade of scales.
-* `MeasureTheory.Measure.exists_lt_tendsto_renormProb`: decay of the renormalisation probability
+* `MeasureTheory.Measure.exists_gt_tendsto_renormProb`: decay of the renormalisation probability
   persists at some larger intensity.
 * `TauCeti.isOpen_annulusSubcriticalSet`: the set `Λ̂(ν)` is open.
 * `TauCeti.booleanLaw_setOf_percolates_eq_zero_of_mem_annulusSubcriticalSet`: no percolation at an
   annulus-subcritical intensity;
   `TauCeti.coe_lt_booleanCriticalIntensity_of_mem_annulusSubcriticalSet`: such an intensity is
   smaller than the critical one.
-* `TauCeti.lintegral_ofReal_pow_lt_top_of_mem_annulusSubcriticalSet`: if `Λ̂(ν)` is nonempty, then
-  `ν` has a finite moment of order `d`.
+* `TauCeti.lintegral_ofReal_pow_lt_top_of_mem_annulusSubcriticalSet`: if `ν` is finite and
+  `Λ̂(ν)` is nonempty, then `ν` has a finite moment of order `d`.
 
 ## References
 
@@ -99,29 +100,28 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **One ball crosses an annulus.** In a Poisson Boolean model on a space of positive dimension
 `d`, a point of norm `r > 0` and a point of norm `2 * r` lie in one component of the union of the
-balls with probability at least `1 - exp (-γ m(B(0, 1 / 2)) ε(8 r))`. -/
+balls with probability at least `1 - exp (-γ m(B(0, 1 / 2)) ε(4 r))`. -/
 theorem IsPoissonRandomMeasure.one_sub_expNeg_le_measure_crossesAnnulus [Nontrivial E]
     (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) {r : ℝ} (hr : 0 < r) :
-    1 - (ENNReal.expNeg (γ * (m (ball 0 2⁻¹) * ν.radiusTail (finrank ℝ E) (8 * r))) : ℝ≥0∞) ≤
+    1 - (ENNReal.expNeg (γ * (m (ball 0 2⁻¹) * ν.radiusTail (finrank ℝ E) (4 * r))) : ℝ≥0∞) ≤
       P {ω | (N ω).CrossesAnnulus r} := by
   have := h.isProbabilityMeasure
-  let A : Set (E × ℝ) := {p | 8 * r ≤ p.2 ∧ ‖p.1‖ < p.2 * 2⁻¹}
+  let A : Set (E × ℝ) := {p | 4 * r ≤ p.2 ∧ ‖p.1‖ < p.2 * 2⁻¹}
   have hA : MeasurableSet A := (measurableSet_le measurable_const measurable_snd).inter
     (measurableSet_lt measurable_fst.norm (measurable_snd.mul_const _))
   have hm : MeasurableSet {ω | N ω A = 0} :=
     (measurable_coe hA).comp h.measurable (measurableSet_singleton 0)
   calc 1 - (ENNReal.expNeg (γ * (m (ball 0 2⁻¹) *
-          ν.radiusTail (finrank ℝ E) (8 * r))) : ℝ≥0∞)
+          ν.radiusTail (finrank ℝ E) (4 * r))) : ℝ≥0∞)
       ≤ 1 - (ENNReal.expNeg ((γ • m.prod ν) A) : ℝ≥0∞) := by
         refine ENNReal.monotone_one_sub_expNeg ?_
         rw [smul_apply, ENNReal.smul_def, smul_eq_mul]
         gcongr
         exact mul_radiusTail_le_prod m ν (by positivity)
     _ = P {ω | N ω A ≠ 0} := by
-        rw [← h.measure_apply_eq_zero_eq_expNeg hA, ← prob_compl_eq_one_sub hm]
-        rfl
+        rw [← h.measure_apply_eq_zero_eq_expNeg hA, ← prob_compl_eq_one_sub hm, compl_ofPred]
     _ ≤ P {ω | (N ω).CrossesAnnulus r} := by
-        refine measure_mono fun ω hω ↦ crossesAnnulus_of_measure_ne_zero hr fun h0 ↦ hω ?_
+        refine measure_mono fun ω hω ↦ crossesAnnulus_of_measure_ne_zero hr.le fun h0 ↦ hω ?_
         refine measure_mono_null (fun p hp ↦ ?_) h0
         rw [mem_ofPred_eq]
         linarith [hp.1, hp.2]
@@ -265,7 +265,7 @@ theorem eventually_tendsto_renormProb_of_forall_mem_Icc [SigmaFinite ν]
 /-- **Decay of the renormalisation probability is an open condition.** Let `ν` be a finite measure
 whose tail moment of order `d` tends to `0`. If the renormalisation probability tends to `0` at
 large scales at the intensity `γ`, then it does so at some larger intensity. -/
-theorem exists_lt_tendsto_renormProb [IsFiniteMeasure ν]
+theorem exists_gt_tendsto_renormProb [IsFiniteMeasure ν]
     (hε : Tendsto (ν.radiusTail (finrank ℝ E)) atTop (𝓝 0))
     (hπ : Tendsto (m.renormProb γ ν) atTop (𝓝 0)) :
     ∃ γ' > γ, Tendsto (m.renormProb γ' ν) atTop (𝓝 0) := by
@@ -300,19 +300,6 @@ end MeasureTheory.Measure
 namespace TauCeti
 
 variable {d : ℕ} {γ : ℝ≥0} {ν : Measure ℝ}
-
-/-- In dimension `0` there is no point of positive norm, so no annulus is ever crossed, and every
-positive intensity is annulus-subcritical. -/
-@[simp]
-theorem annulusSubcriticalSet_zero (ν : Measure ℝ) [SigmaFinite ν] :
-    annulusSubcriticalSet 0 ν = Ioi 0 := by
-  ext γ
-  refine mem_annulusSubcriticalSet_iff.trans (and_iff_left ?_)
-  refine tendsto_const_nhds.congr' ((eventually_gt_atTop 0).mono fun r hr ↦ ?_)
-  refine (measure_mono_null (t := ∅) (fun μ hμ ↦ ?_) measure_empty).symm
-  obtain ⟨x, -, hx, -⟩ := crossesAnnulus_iff.1 hμ
-  rw [Subsingleton.elim x 0, norm_zero] at hx
-  exact hr.ne hx
 
 /-- At an annulus-subcritical intensity in positive dimension `d`, the tail moment of order `d` of
 the radius law tends to `0`. -/
@@ -356,14 +343,14 @@ theorem booleanLaw_setOf_percolates_eq_zero_of_mem_annulusSubcriticalSet [SigmaF
 
 /-- For a finite radius law, some intensity above a given annulus-subcritical intensity is again
 annulus-subcritical. -/
-theorem exists_lt_mem_annulusSubcriticalSet [IsFiniteMeasure ν]
+theorem exists_gt_mem_annulusSubcriticalSet [IsFiniteMeasure ν]
     (hγ : γ ∈ annulusSubcriticalSet d ν) : ∃ γ' ∈ annulusSubcriticalSet d ν, γ < γ' := by
   have hγ0 := (mem_annulusSubcriticalSet_iff.1 hγ).1
   rcases eq_or_ne d 0 with rfl | hd
   · exact ⟨γ + 1, by simp, lt_add_one γ⟩
   have := NeZero.mk hd
   have hε := tendsto_radiusTail_of_mem_annulusSubcriticalSet hγ
-  obtain ⟨γ', hlt, hπ⟩ := exists_lt_tendsto_renormProb (by simpa using hε)
+  obtain ⟨γ', hlt, hπ⟩ := exists_gt_tendsto_renormProb (by simpa using hε)
     (tendsto_renormProb_of_mem_annulusSubcriticalSet hγ)
   exact ⟨γ', (mem_annulusSubcriticalSet_iff_tendsto_renormProb hε).2 ⟨hγ0.trans hlt, hπ⟩, hlt⟩
 
@@ -374,7 +361,7 @@ intensities at which the probability of crossing the annulus between the spheres
 theorem isOpen_annulusSubcriticalSet [IsFiniteMeasure ν] :
     IsOpen (annulusSubcriticalSet d ν) := by
   refine isOpen_iff_mem_nhds.2 fun γ hγ ↦ ?_
-  obtain ⟨γ', hγ', hlt⟩ := exists_lt_mem_annulusSubcriticalSet hγ
+  obtain ⟨γ', hγ', hlt⟩ := exists_gt_mem_annulusSubcriticalSet hγ
   filter_upwards [Ioo_mem_nhds (mem_annulusSubcriticalSet_iff.1 hγ).1 hlt] with x hx
   exact mem_annulusSubcriticalSet_of_le hγ' hx.1 hx.2.le
 
@@ -382,7 +369,7 @@ theorem isOpen_annulusSubcriticalSet [IsFiniteMeasure ν] :
 intensity. -/
 theorem coe_lt_booleanCriticalIntensity_of_mem_annulusSubcriticalSet [IsFiniteMeasure ν]
     (hγ : γ ∈ annulusSubcriticalSet d ν) : (γ : ℝ≥0∞) < booleanCriticalIntensity d ν := by
-  obtain ⟨γ', hγ', hlt⟩ := exists_lt_mem_annulusSubcriticalSet hγ
+  obtain ⟨γ', hγ', hlt⟩ := exists_gt_mem_annulusSubcriticalSet hγ
   exact (ENNReal.coe_lt_coe.2 hlt).trans_le (le_booleanCriticalIntensity
     (booleanLaw_setOf_percolates_eq_zero_of_mem_annulusSubcriticalSet hγ'))
 

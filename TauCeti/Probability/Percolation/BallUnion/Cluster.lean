@@ -358,16 +358,20 @@ theorem CrossesAnnulus.mono {r : ℝ} (hμ : μ.CrossesAnnulus r) (h : μ ≤ ν
   let ⟨x, y, hx, hy, hxy⟩ := hμ
   ⟨x, y, hx, hy, connectedComponentIn_ballUnion_mono h x hxy⟩
 
-/-- The union of the balls crosses the annulus between the spheres of radii `r > 0` and `2 * r` when
-the balls containing `ball 0 (4 * r)` with a margin have positive mass. -/
+/-- The union of the balls crosses the annulus between the spheres of radii `r ≥ 0` and `2 * r` when
+the balls `ball c ρ` with `‖c‖ + 2 * r < ρ`, which contain `closedBall 0 (2 * r)`, have positive
+mass. -/
 theorem crossesAnnulus_of_measure_ne_zero [NormedSpace ℝ E] [NontrivialTopology E] {r : ℝ}
-    (hr : 0 < r) (h : μ {p | ‖p.1‖ + 4 * r < p.2} ≠ 0) : μ.CrossesAnnulus r := by
-  have hsub : ball (0 : E) (4 * r) ⊆ μ.ballUnion := ball_subset_ballUnion (by simpa using h)
-  obtain ⟨x, hx⟩ := exists_norm_eq E hr.le
+    (hr : 0 ≤ r) (h : μ {p | ‖p.1‖ + 2 * r < p.2} ≠ 0) : μ.CrossesAnnulus r := by
+  have hsub : closedBall (0 : E) (2 * r) ⊆ μ.ballUnion := fun y hy ↦ by
+    refine mem_ballUnion_iff.2 fun h0 ↦ h (measure_mono_null (fun p hp ↦ ?_) h0)
+    rw [mem_ofPred_eq] at hp ⊢
+    linarith [dist_le_norm_add_norm y p.1, mem_closedBall_zero_iff.1 hy]
+  obtain ⟨x, hx⟩ := exists_norm_eq E hr
   obtain ⟨y, hy⟩ := exists_norm_eq E (by positivity : 0 ≤ 2 * r)
   refine crossesAnnulus_iff.2 ⟨x, y, hx, hy, ?_⟩
-  exact (convex_ball (0 : E) _).isPreconnected.subset_connectedComponentIn
-    (mem_ball_zero_iff.2 (by linarith)) hsub (mem_ball_zero_iff.2 (by linarith))
+  exact (convex_closedBall (0 : E) _).isPreconnected.subset_connectedComponentIn
+    (mem_closedBall_zero_iff.2 (by linarith)) hsub (mem_closedBall_zero_iff.2 hy.le)
 
 /-- Percolation is an upper set of configurations: it persists when balls are added. -/
 theorem isUpperSet_setOf_percolates : IsUpperSet {μ : Measure (E × ℝ) | μ.Percolates} :=
