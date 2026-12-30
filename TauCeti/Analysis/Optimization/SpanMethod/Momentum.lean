@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Optimization.ChainQuadratic
 public import TauCeti.Analysis.Optimization.HeavyBall
+public import TauCeti.Analysis.Optimization.SpanMethod.Basic
 
 /-!
 # Gradient descent and momentum methods are span methods
@@ -14,14 +14,13 @@ public import TauCeti.Analysis.Optimization.HeavyBall
 A first-order method is a *span method* (`TauCeti.IsSpanFirstOrder`) if each iterate `x k` lies in
 `x 0` plus the span of the gradients at `x 0, …, x (k - 1)`. Lower complexity bounds are proved for
 all span methods at once. This file shows that the usual gradient methods belong to the class: it
-is enough that every step combines gradients and iterates already seen, so gradient descent with
-any step sizes and the heavy-ball method, with step sizes and momenta that may change from step to
-step, are span methods. No assumption on the function is needed.
+is enough that every step combines gradients and iterates already seen
+(`TauCeti.IsSpanFirstOrder.of_forall_succ_sub_mem`), so gradient descent with any step sizes and
+the heavy-ball method, with step sizes and momenta that may change from step to step, are span
+methods. No assumption on the function is needed.
 
 ## Main results
 
-* `TauCeti.IsSpanFirstOrder.of_forall_succ_sub_mem`: a step may use the earlier displacements
-  `x i - x 0` as well as the gradients.
 * `TauCeti.isSpanFirstOrder_of_succ_eq_gradientStep_add_smul`: gradient steps with momentum, with
   variable step sizes and momenta.
 * `TauCeti.isSpanFirstOrder_gradientDescent`, `TauCeti.isSpanFirstOrder_heavyBall`: gradient
@@ -42,25 +41,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {f : E → ℝ} {x : ℕ → E}
-
-/-- A method is a span method if each displacement `x (k + 1) - x 0` is a linear combination of
-the gradients at `x 0, …, x k` and of the displacements `x i - x 0`, `i ≤ k`. -/
-theorem IsSpanFirstOrder.of_forall_succ_sub_mem
-    (h : ∀ k, x (k + 1) - x 0 ∈
-      span ℝ ((fun i ↦ ∇ f (x i)) '' Iic k ∪ (fun i ↦ x i - x 0) '' Iic k)) :
-    IsSpanFirstOrder f x := by
-  rw [isSpanFirstOrder_iff]
-  intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    cases k with
-    | zero => simp
-    | succ k =>
-      refine span_le.2 (union_subset ?_ ?_) (h k)
-      · exact (image_mono fun i hi ↦ Nat.lt_succ_of_le hi).trans subset_span
-      · rintro _ ⟨i, hi, rfl⟩
-        exact span_mono (image_mono (Iio_subset_Iio (Nat.le_succ_of_le hi)))
-          (ih i (Nat.lt_succ_of_le hi))
 
 /-- **Gradient steps with momentum form a span method.** The step sizes `α k` and the momenta `β k`
 may change from step to step. The momentum term of the first step is `x 0 - x 0 = 0`. -/

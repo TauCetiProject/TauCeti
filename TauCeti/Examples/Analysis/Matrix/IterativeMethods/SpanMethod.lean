@@ -9,7 +9,8 @@ public import TauCeti.Analysis.Matrix.IterativeMethods.SpanMethod
 public import TauCeti.Analysis.Optimization.HeavyBall
 import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Gradient
-import TauCeti.Analysis.Optimization.SpanMethod
+import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Optimization.SpanMethod.Momentum
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -45,9 +46,10 @@ theorem quadratic_apply (y : EuclideanSpace ℝ (Fin 2)) : quadratic y =
 
 /-- The gradient of the quadratic function is `A y - b`. -/
 theorem gradient_quadratic (y : EuclideanSpace ℝ (Fin 2)) :
-    ∇ quadratic y = toEuclideanCLM (𝕜 := ℝ) (diagonal ![1, 9]) y - toLp 2 ![1, 1] :=
-  LinearMap.IsSymmetric.gradient_inner_apply_self_div_two_sub_inner
-    (isSymmetric_toEuclideanLin_iff.2 (isHermitian_diagonal _)) _ y
+    ∇ quadratic y = toEuclideanCLM (𝕜 := ℝ) (diagonal ![1, 9]) y - toLp 2 ![1, 1] := by
+  rw [funext quadratic_apply,
+    LinearMap.IsSymmetric.gradient_inner_apply_self_div_two_sub_inner
+      (isSymmetric_toEuclideanCLM_diagonal _)]
 
 /-- `diag(1, 9)` is positive definite. -/
 theorem posDef_diagonal : (diagonal ![(1 : ℝ), 9]).PosDef :=

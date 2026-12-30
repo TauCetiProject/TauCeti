@@ -347,8 +347,7 @@ theorem krylov_eq_span_residual (hA : A.PosDef) {x : ℕ → ι → 𝕜}
     rw [hr] at hp
     rw [krylov_succ_eq_sup_span_direction_hsIterate hA, ← Order.succ_eq_add_one,
       Order.Iio_succ_eq_insert, Set.image_insert_eq, span_insert, ← ih, sup_comm]
-    refine le_antisymm (sup_le ?_ le_sup_right) (sup_le ?_ le_sup_right) <;>
-      rw [span_singleton_le_iff_mem]
+    refine sup_congr_right ?_ ?_ <;> rw [span_singleton_le_iff_mem]
     · rw [← sub_add_cancel (hsIterate A b x₀ k).2.2 (b - A *ᵥ x k)]
       exact add_mem (mem_sup_right hp) (mem_sup_left (mem_span_singleton_self _))
     · rw [← sub_sub_cancel (hsIterate A b x₀ k).2.2 (b - A *ᵥ x k)]

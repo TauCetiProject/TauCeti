@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.IterativeMethods.ConjugateGradient
-public import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient
-public import TauCeti.Analysis.Optimization.ChainQuadratic
+public import TauCeti.Analysis.Matrix.SpectralMeasure.Krylov
+public import TauCeti.Analysis.Optimization.SpanMethod.Basic
 import TauCeti.Analysis.Matrix.IterativeMethods.HestenesStiefel
 
 /-!
@@ -38,7 +38,7 @@ symmetric matrix this is
 * `TauCeti.isSpanFirstOrder_of_isCGIterate`: conjugate gradients is a span method.
 * `Matrix.IsCGIterate.isLeast_energyNorm_sub_isSpanFirstOrder`: the energy error of the `k`-th
   conjugate gradient iterate is the least one among all span methods from the same starting point.
-* `TauCeti.IsSpanFirstOrder.ncard_support_le_of_eq_inv_mulVec`: a lower bound for the number of
+* `TauCeti.IsSpanFirstOrder.ncard_support_le_of_mulVec_eq`: a lower bound for the number of
   steps a span method needs to reach the solution.
 
 ## References
@@ -73,8 +73,8 @@ theorem isSpanFirstOrder_iff_sub_mem_span_residual
       WithLp.linearEquiv 2 ℝ (ι → ℝ) '' (-((fun i ↦ ∇ f (x i)) '' Iio k)) := by
     rw [← image_neg_eq_neg, image_image, image_image]
     exact image_congr fun i _ ↦ by simp [hf]
-  rw [hset, ← LinearEquiv.coe_toLinearMap, span_image, span_neg, ← ofLp_sub 2]
-  exact (mem_map_equiv (e := WithLp.linearEquiv 2 ℝ (ι → ℝ)) _).symm
+  rw [hset, ← LinearEquiv.coe_toLinearMap, span_image, span_neg, mem_map_equiv,
+    coe_symm_linearEquiv, toLp_sub, toLp_ofLp, toLp_ofLp]
 
 /-- **Span methods on quadratic functions are Krylov methods.** On a function with gradient
 `y ↦ A y - b`, the `k`-th iterate of a span method, such as gradient descent with any step sizes or
@@ -113,15 +113,14 @@ theorem Matrix.IsCGIterate.isLeast_energyNorm_sub_isSpanFirstOrder (hA : A.PosDe
   · rintro _ ⟨z, hz, rfl, rfl⟩
     exact hx.energyNorm_le (hz.sub_mem_krylov hf k)
 
-/-- **A span method needs as many steps as conjugate gradients.** Let `A` be positive definite. If
-a span method on a function with gradient `y ↦ A y - b` reaches the solution `A⁻¹ b` at step `k`,
-then `k` is at least the number of atoms of the scalar spectral measure of `A` at the initial
-residual. -/
-theorem TauCeti.IsSpanFirstOrder.ncard_support_le_of_eq_inv_mulVec
-    {x : ℕ → EuclideanSpace ℝ ι} (hx : IsSpanFirstOrder f x) (hA : A.PosDef)
+/-- **A lower bound for the number of steps of a span method.** Let `A` be symmetric, possibly
+singular or indefinite. If a span method on a function with gradient `y ↦ A y - b` reaches a
+solution of `A x = b`, that is a stationary point, at step `k`, then `k` is at least the number of
+atoms of the scalar spectral measure of `A` at the initial residual. For positive definite `A`,
+conjugate gradients needs exactly this number of steps (`Matrix.IsCGIterate.eq_inv_mulVec_iff`). -/
+theorem TauCeti.IsSpanFirstOrder.ncard_support_le_of_mulVec_eq
+    {x : ℕ → EuclideanSpace ℝ ι} (hx : IsSpanFirstOrder f x) (hA : A.IsHermitian)
     (hf : ∀ y, ∇ f y = toEuclideanCLM (𝕜 := ℝ) A y - toLp 2 b) {k : ℕ}
-    (hk : ofLp (x k) = A⁻¹ *ᵥ b) :
-    (hA.isHermitian.vectorSpectralMeasure (b - A *ᵥ ofLp (x 0))).support.ncard ≤ k := by
-  have hy : IsCGIterate A b (ofLp (x 0)) k (A⁻¹ *ᵥ b) :=
-    isCGIterate_def.2 ⟨hk ▸ hx.sub_mem_krylov hf k, fun y _ ↦ by simp [energyNorm_nonneg]⟩
-  exact (hy.eq_inv_mulVec_iff hA).1 rfl
+    (hk : A *ᵥ ofLp (x k) = b) :
+    (hA.vectorSpectralMeasure (b - A *ᵥ ofLp (x 0))).support.ncard ≤ k :=
+  hA.ncard_support_vectorSpectralMeasure_le_of_sub_mem_krylov (hx.sub_mem_krylov hf k) hk
