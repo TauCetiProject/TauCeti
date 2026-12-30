@@ -86,16 +86,10 @@ theorem of_forall_exists [IsSmoothLocal P] {X : Scheme.{u}}
 
 /-- A scheme smooth over a scheme with a smooth-local property `P` has `P`. -/
 theorem of_smooth [IsSmoothLocal P] {U X : Scheme.{u}} (f : U ⟶ X) [Smooth f] (hX : P X) :
-    P U := by
-  -- Cover `X` by `f : U ⟶ X` and the identity.
-  let V : Bool → Scheme.{u} := fun b ↦ bif b then U else X
-  let g : ∀ b, V b ⟶ X := fun
-    | true => f
-    | false => 𝟙 X
-  have : ∀ b, Smooth (g b) := by
-    rintro (_ | _)
-    exacts [inferInstanceAs (Smooth (𝟙 X)), inferInstanceAs (Smooth f)]
-  exact (iff_forall g fun x ↦ ⟨false, (𝟙 X : X ⟶ X).surjective x⟩).1 hX true
+    P U :=
+  -- Cover `X` by the identity and `f`; the latter is the component `none`.
+  (P.iff_of_zeroHypercover
+    ((Scheme.Hom.cover.{u, 0} (P := @Smooth) (𝟙 X) inferInstance).add f)).1 hX none
 
 /-- A property of schemes is smooth-local if it passes to schemes smooth over a scheme with the
 property, and a scheme has it as soon as each of its points is in the image of a smooth morphism
@@ -142,12 +136,9 @@ instance isLocallyNoetherian : IsSmoothLocal.{u} IsLocallyNoetherian :=
 @[stacks 036D]
 instance isRegular : IsSmoothLocal.{u} IsRegular :=
   of_smooth_of_forall_exists (fun _ _ f _ _ ↦ .of_smooth f) fun X h ↦ by
-    have : IsLocallyNoetherian X := of_forall_exists fun x ↦ by
-      obtain ⟨U, f, hf, hx, hU⟩ := h x
-      exact ⟨U, f, hf, hx, hU.toIsLocallyNoetherian⟩
-    refine ⟨fun x ↦ ?_⟩
-    obtain ⟨U, f, _, ⟨y, rfl⟩, _⟩ := h x
-    exact f.isRegularLocalRing_stalk_of_flat y
+    refine isRegular_of_forall_exists_flat fun x ↦ ?_
+    obtain ⟨U, f, _, hx, hU⟩ := h x
+    exact ⟨U, f, inferInstance, f.isOpenMap, hx, hU⟩
 
 end IsSmoothLocal
 
