@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Boost
 import Mathlib.Analysis.SpecialFunctions.Arsinh
-import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
 import TauCeti.Topology.Algebra.Matrix.CornerBlock
@@ -237,11 +236,10 @@ theorem exists_smul_orbitMap_boost_hyperbolicDist_eq (n : ℕ) {x : Fin (n + 1 +
   -- a rotation of the spatial coordinates `(sinh t, 0, …, 0)` onto those of `x`
   obtain ⟨A, hA, hAx⟩ := exists_mem_specialOrthogonalGroup_mulVec_eq (ι := Fin (n + 1 + 1))
     (x := Fin.cons (Real.sinh (Real.arcosh (x 0))) 0) (y := Fin.tail x) (by simp) (by
-      -- Expose the cons vectors for the dot-product formula.
-      change vecCons _ (0 : Fin (n + 1) → ℝ) ⬝ᵥ vecCons _ 0 = _
+      simp only [← vecCons.eq_def]
       rw [cons_dotProduct_cons, dotProduct_zero, add_zero, ← sq, Real.sinh_sq,
         Real.cosh_arcosh h1, sq, ← hxx, sub_sub_cancel]
-      rfl)
+      simp only [dotProduct, Fin.tail])
   refine ⟨rotationEquiv _ ⟨A, hA⟩, (rotationEquiv _ ⟨A, hA⟩).property, ?_⟩
   rw [hyperbolicDist_basePoint_left, orbitMap_boost, rotationEquiv_smul_cons, hAx,
     Real.cosh_arcosh h1, Fin.cons_self_tail]

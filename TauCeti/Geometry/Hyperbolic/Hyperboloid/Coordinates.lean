@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
-import Mathlib.LinearAlgebra.Matrix.Notation
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
@@ -219,10 +218,8 @@ theorem lorentz_eq_dotProduct_lorentzMatrix_mulVec {n : ℕ} (x y : Fin (n + 1) 
     lorentz x y = x ⬝ᵥ lorentzMatrix n *ᵥ y := by
   rw [← Fin.cons_self_tail x, ← Fin.cons_self_tail y, lorentzMatrix_mulVec_cons]
   simp only [lorentz_def, Fin.cons_zero, Fin.cons_succ]
-  -- Expose the two cons vectors for the dot-product formula.
-  change _ = vecCons (x 0) (Fin.tail x) ⬝ᵥ vecCons (y 0) (-Fin.tail y)
-  rw [cons_dotProduct_cons, dotProduct_neg, sub_eq_add_neg]
-  rfl
+  simp only [← vecCons.eq_def, cons_dotProduct_cons, dotProduct_neg, sub_eq_add_neg]
+  simp only [dotProduct, Fin.tail]
 
 /-- A matrix `M` preserves the Lorentz form exactly when `Mᵀ J M = J`. -/
 theorem forall_lorentz_mulVec_eq_iff {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} :
