@@ -45,6 +45,8 @@ compact group; the determinant computes its order, for instance `r + 1` in type 
 
 * `RootPairing.Base.fundamentalCoweightBasis_repr`: the coordinates of a coweight are its pairings
   with the simple roots.
+* `RootPairing.Base.root'_fundamentalCoweightSum_univ`: every root takes its height as value at the
+  sum of all fundamental coweights.
 * `RootPairing.Base.mem_coweightLattice_iff`: integrality on the simple roots suffices for
   membership in the coweight lattice.
 * `RootPairing.Base.coroot_eq_sum_cartanMatrix_smul_fundamentalCoweightBasis`: the simple coroots in
@@ -162,6 +164,15 @@ theorem fundamentalCoweightSum_mem_dominantChamber [Preorder R] [ZeroLEOneClass 
   exacts [zero_le_one, le_rfl]
 
 variable [CharZero R]
+
+/-- At the sum of all fundamental coweights every root takes its height as value. -/
+-- Not `@[simp]`: `Finset.univ_eq_attach` rewrites the index set first.
+theorem root'_fundamentalCoweightSum_univ (i : ι) :
+    P.root' i (b.fundamentalCoweightSum Finset.univ) = b.height i := by
+  classical
+  have h := b.apply_root_eq_height_zsmul (P.toLinearMap.flip (b.fundamentalCoweightSum Finset.univ))
+    (c := 1) (fun j hj ↦ by simpa using b.root'_fundamentalCoweightSum Finset.univ ⟨j, hj⟩) i
+  rwa [zsmul_one] at h
 
 /-- **The fundamental coweights form a `ℤ`-basis of the coweight lattice.** -/
 noncomputable def coweightLatticeBasis : Basis b.support ℤ P.coweightLattice :=

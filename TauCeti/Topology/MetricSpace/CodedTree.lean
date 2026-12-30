@@ -99,8 +99,9 @@ constant `c` to `g` does not change `d_g`, so `2 ‖g + c - h‖` is also a boun
 * `TauCeti.CodedTree.instIsGeodesicSpace`: `T_g` is a geodesic space.
 * `TauCeti.CodedTree.isOpenPosMeasure_mass`: the mass measure charges every nonempty open set, so
   its support is all of `T_g` (`MeasureTheory.Measure.support_eq_univ`).
-* `TauCeti.ghDist_codedTree_le`: `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`. So the diameter of `T_g` is a
-  `4`-Lipschitz function of `g` (`TauCeti.lipschitzWith_iSup_codingDist`).
+* `TauCeti.ghDist_codedTree_le`: `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`, for the distance without roots. So
+  the diameter of `T_g` is a `4`-Lipschitz function of `g`
+  (`TauCeti.lipschitzWith_iSup_codingDist`).
 * `ContinuousMap.ghDist_codedTree_le_two_mul_norm_add_const_sub`: `d_GH(T_g, T_h) ≤ 2 ‖g + c - h‖`
   for every constant `c`.
 
@@ -771,8 +772,11 @@ theorem _root_.ContinuousMap.ghDist_codedTree_le_two_mul_norm_add_const_sub (g h
       simpa using abs_codingDist_sub_codingDist_le (g + .const I c) h s t
   linarith
 
-/-- **The Gromov-Hausdorff bound** for coded trees (Le Gall, Lemma 2.4, p. 276):
-`d_GH(T_g, T_h) ≤ 2 ‖g - h‖`. -/
+/-- **The Gromov-Hausdorff bound** for coded trees: `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`, where `d_GH` is
+the distance between metric spaces without roots. Le Gall, Lemma 2.4, p. 276, has the same bound for
+the distance between rooted trees, defined by the correspondences that contain the pair of roots
+(his formula (18)). That distance is at least `d_GH`, so his conclusion is stronger, but he assumes
+`g, h ≥ 0` and `g 0 = h 0 = 0`, which is not needed here. -/
 theorem ghDist_codedTree_le (g h : C(I, ℝ)) :
     GromovHausdorff.ghDist (CodedTree g) (CodedTree h) ≤ 2 * ‖g - h‖ := by
   simpa using g.ghDist_codedTree_le_two_mul_norm_add_const_sub h 0

@@ -9,12 +9,10 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.PrimeGai
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.MainAmount.Admissible
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
-import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Size
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ModOne
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.AdmissiblePrimeSum
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Sizes
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
@@ -89,23 +87,6 @@ theorem sum_liftRowCost_le :
   · intro j hj τ i _
     simpa only [mem_aPlaces, cutoffWeight_def] using (hrow j hj τ i).1
 
-/-- On admissible data the host root discriminant is at most `b`; this bounds the
-archimedean part of the jet scale. -/
-theorem rootDiscr_hostField_le_b :
-    rootDiscr (P.hostField (22 * D.e)) ≤ (D.b : ℝ) := by
-  have hd : (P.d : ℝ) ≤ log (D.b : ℝ) :=
-    (le_max_left _ _).trans ((le_max_right _ _).trans D.max_le_log_b)
-  have hlogx : log (D.b : ℝ) ≤ x := by
-    calc
-      _ = log (D.b : ℝ) ^ 1 := (pow_one _).symm
-      _ ≤ log (D.b : ℝ) ^ 100 := pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) (by decide)
-      _ ≤ x := D.log_b_pow_le
-  -- The second cutoff dominates the quadratic discriminant.
-  have hd' : (P.d : ℝ) ≤ D.x₁ := hd.trans (hlogx.trans (Nat.cast_le.mpr D.x_le_x₁_and_x₁_le_b.1))
-  have hq := (P.rootDiscr_mem_Icc (22 * D.e) (P.hostField (22 * D.e)) P.discr_baseField).2
-  refine hq.trans ((mul_le_mul_of_nonneg_left hd' (Nat.cast_nonneg _)).trans ?_)
-  exact_mod_cast Nat.le_of_dvd D.b_pos D.order_mul_dvd_b
-
 -- The expected prime sum uses the same quadratic logarithmic derivative as `jetScale`.
 private theorem log_auxiliaryLevel_div_jetScale_eq :
     let M : ℝ := (D.p₀ : ℝ) * D.p₁
@@ -125,20 +106,6 @@ private theorem log_auxiliaryLevel_div_jetScale_eq :
   simp only [log_div hM.ne' (P.jetScale_pos _).ne', P.log_jetScale, M, rd,
     log_div (mul_ne_zero hM.ne' hrd.ne') hπ.ne', log_mul hM.ne' hrd.ne', hconst]
   ring
-
--- The upper auxiliary-prime window and the discriminant bound supply the level cost bound.
-private theorem log_auxiliaryLevel_mul_rootDiscr_div_le :
-    log ((D.p₀ : ℝ) * D.p₁ * rootDiscr (P.hostField (22 * D.e)) / (2 * π)) ≤
-      23 * log (D.b : ℝ) := by
-  have hrd := zero_lt_one.trans_le (TauCeti.NumberField.one_le_rootDiscr (P.hostField (22 * D.e)))
-  calc
-    _ ≤ log ((D.b : ℝ) ^ 22 * D.b) := by
-      have hM := mul_pos (Nat.cast_pos.mpr D.prime_p₀.pos : 0 < (D.p₀ : ℝ))
-        (Nat.cast_pos.mpr D.prime_p₁.pos : 0 < (D.p₁ : ℝ))
-      apply log_le_log (div_pos (mul_pos hM hrd) (by positivity))
-      exact (div_le_self (mul_pos hM hrd).le (by linarith [pi_gt_three])).trans
-        (mul_le_mul D.auxiliaryLevel_mem_Icc.2 D.rootDiscr_hostField_le_b hrd.le (by positivity))
-    _ = _ := by rw [← pow_succ, log_pow]; norm_num
 
 -- The long order is at most the square of the large cutoff.
 private theorem log_longOrder_le : log ((x * D.b : ℕ) : ℝ) ≤ 2 * log (D.b : ℝ) := by
@@ -185,7 +152,8 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
     (c := (logDerivMean P.d 1 1).re)
     (D.chainLength_le_cutoff.trans (Nat.le_mul_of_pos_right _ D.b_pos))
     ((by norm_num : (2 : ℝ) ≤ 64).trans D.sixty_four_le_log_b) D.log_longOrder_le
-    D.log_auxiliaryLevel_mul_rootDiscr_div_le D.logLevelMin_le_log_N hG
+    ((le_abs_self _).trans D.abs_log_auxiliaryLevel_mul_rootDiscr_div_le)
+    D.logLevelMin_le_log_N hG
   dsimp only at hcost
   rw [← D.log_auxiliaryLevel_div_jetScale_eq, ← D.mainPrimeSum_def, ← hrem] at hcost
   have hcard : (D.aPlaces.card : ℝ) ≤ f := by

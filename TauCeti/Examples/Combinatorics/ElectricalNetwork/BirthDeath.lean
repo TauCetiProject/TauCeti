@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.BirthDeath
-public import TauCeti.Combinatorics.ElectricalNetwork.MeanExitTime
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TwoWell
 import Mathlib.Tactic.FinCases
+import TauCeti.Examples.Combinatorics.ElectricalNetwork.SaddleLimit
 
 /-!
 # The two-well network as a birth–death chain
@@ -27,7 +27,8 @@ chains give:
 The capacities `cap({1}, {4}) = cap({3}, {0}) = 1/41` and `cap({1}, {0}) = cap({3}, {4}) = 1` have
 the ratio `δ = 1/41`, so the vertex `1` belongs to the valley of `0` and `3` to that of `4`. The
 two-sided bounds on mean exit times then give
-`482/41 ≤ cap({0}, {4}) · E_0 τ_4 ≤ 2496/205`, around the exact value `121/10`.
+`482/41 ≤ cap({0}, {4}) · E_0 τ_4 ≤ 2496/205`, around the exact value `121/10`. These are
+the bounds of `TauCeti.Examples.Combinatorics.ElectricalNetwork.SaddleLimit` at `e = 1/20`.
 -/
 
 public section
@@ -118,10 +119,8 @@ theorem capacity_mul_meanHittingTime_twoWell :
 theorem le_capacity_mul_meanHittingTime_twoWell :
     ENNReal.ofReal (482 / 41) ≤ ENNReal.ofReal (twoWell.capacity {0} {4}) *
       twoWell.walk.meanHittingTime (Measure.dirac 0) {4} := by
-  have h := le_ofReal_capacity_mul_meanHittingTime (N := twoWell) (B := {4}) (U := {0, 1}) (x := 0)
-    (δ := 1 / 41) (fun v => ⟨4, by simp, preconnected_twoWell v 4⟩) (by decide) (by norm_num)
-    (by simp [capacity_twoWell_one])
-  rw [Finset.coe_singleton, Finset.sum_pair (by decide), weight_twoWell] at h
+  have h := le_capacity_mul_meanHittingTime_saddle (e := 1 / 20) (by norm_num)
+  rw [saddle_one_div_twenty] at h
   convert h using 2
   norm_num
 
@@ -130,12 +129,8 @@ theorem le_capacity_mul_meanHittingTime_twoWell :
 theorem capacity_mul_meanHittingTime_twoWell_le :
     ENNReal.ofReal (twoWell.capacity {0} {4}) *
       twoWell.walk.meanHittingTime (Measure.dirac 0) {4} ≤ ENNReal.ofReal (2496 / 205) := by
-  have h := ofReal_capacity_mul_meanHittingTime_le (N := twoWell) (B := {4}) (W := {3}) (x := 0)
-    (δ := 1 / 41) (fun v => ⟨4, by simp, preconnected_twoWell v 4⟩)
-    (by simp [capacity_twoWell_three])
-  rw [Finset.coe_singleton, show (({4} ∪ {3} : Finset (Fin 5))ᶜ) = {0, 1, 2} by decide,
-    Finset.sum_insert (by decide), Finset.sum_pair (by decide), Finset.sum_singleton,
-    weight_twoWell] at h
+  have h := capacity_mul_meanHittingTime_saddle_le (e := 1 / 20) (by norm_num)
+  rw [saddle_one_div_twenty] at h
   convert h using 2
   norm_num
 

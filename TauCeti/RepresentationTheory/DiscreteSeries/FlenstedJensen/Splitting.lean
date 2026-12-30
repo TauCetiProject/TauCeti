@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Accretive
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.HeisenbergModel.Fock.BlockDiagonal
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CompactPart
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor.ParametricIntegral
@@ -39,7 +40,7 @@ so the formulas also hold near `G` in the space of all matrices.
 
 ## Main results
 
-In the first four statements the entries of `l` are distinct and of one parity.
+In the first five statements the entries of `l` are distinct and of one parity.
 
 * `TauCeti.DiscreteSeries.flenstedJensen_eq_flenstedJensenIntegral`: `c_λ(g) = Ξ_l(a, a⁻¹ g)` for
   every block diagonal `a` with `a⁻¹ g` strictly accretive, if `a_g⁻¹ g` is strictly accretive.
@@ -50,6 +51,9 @@ In the first four statements the entries of `l` are distinct and of one parity.
 * `TauCeti.DiscreteSeries.flenstedJensenIntegral_one_mul_mul`:
   `Ξ_l(1, b' y b) = b'^Λ · b^Λ · Ξ_l(1, y)` for block diagonal `b'` and `b`, triangular for `l` and
   for `-l`, if `y` and `b' y b` are strictly accretive.
+* `TauCeti.DiscreteSeries.flenstedJensen_mul_right_of_blockTriangular`: right multiplication by a
+  block diagonal matrix triangular for `-l` acts by the diagonal character of the lowest `K`-type
+  when the normalized matrices before and after multiplication are strictly accretive.
 * `TauCeti.DiscreteSeries.analyticAt_flenstedJensen`: for every `l`, `c_λ` is complex analytic at
   every `g` with `a_g⁻¹ g` strictly accretive, in particular at every point of `G`
   (`TauCeti.DiscreteSeries.analyticAt_flenstedJensen_coe`).
@@ -391,6 +395,25 @@ theorem isStrictlyAccretive_inv_compactPart_mul_coe (g : unitaryGroup ε) :
   isStrictlyAccretive_inv_compactPart_mul ε (by
     simpa [signMatrix_eq_diagonal, star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 g.property)
 
+/-- The diagonal character of a right factor pulls out of an arbitrary splitting integral. -/
+private theorem splittingIntegral_conjTranspose_mul (hl : l.Injective)
+    (hpar : ∀ a b, Even (l a - l b)) {b : Matrix ι ι ℂ}
+    (hbε : b ∈ blockDiagonalSubalgebra ε) (hbl : b.BlockTriangular (-l)) (hb : b.det ≠ 0)
+    (p q z : Matrix ι ι ℂ) :
+    splittingIntegral ε l p (bᴴ * q) z =
+      diagChar (lowestKType ε l) b * splittingIntegral ε l p q z := by
+  have ho : (-l).Injective := neg_injective.comp hl
+  have hd := apply_self_ne_zero_of_mem_blockTriangularGroup ℂ
+    (g := GeneralLinearGroup.mkOfDetNeZero b hb) (mem_blockTriangularGroup_iff.2 hbl) ho
+  simp only [splittingIntegral, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun k ↦ ?_)
+  dsimp only
+  rw [Matrix.mul_assoc, ← Complex.star_def, ← principalMinorProd_conjTranspose, conjTranspose_mul,
+    conjTranspose_conjTranspose, (isKDominant_lowestKType ε hl hpar).principalMinorProd_mul_right
+      ho (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hbε) hbl hd,
+    principalMinorProd_conjTranspose, Complex.star_def]
+  ring
+
 /-- **Triangular factors.** Let `l = 2λ` be injective with entries of one parity, let `b'` be block
 diagonal for `ε` and triangular for `l`, and `b` block diagonal and triangular for `-l`. If `y` and
 `b' y b` are strictly accretive, then `Ξ_l(1, b' y b) = b'^Λ · b^Λ · Ξ_l(1, y)`. The matrices `b'`
@@ -406,10 +429,6 @@ theorem flenstedJensenIntegral_one_mul_mul (hl : l.Injective) (hpar : ∀ a b, E
   simp only [det_mul, mul_ne_zero_iff] at hdet
   have ho : (-l).Injective := neg_injective.comp hl
   have hdom := isKDominant_lowestKType ε hl hpar
-  have hbε' : bᴴ ∈ blockDiagonalSubalgebra ε := by
-    simp only [mem_blockDiagonalSubalgebra_iff_apply_eq_zero] at hbε ⊢
-    exact fun i j hij ↦ by simp [hbε j i (Ne.symm hij)]
-  -- `b'` and `b*` are triangular for the reverse of `-l`.
   have hleft {c : Matrix ι ι ℂ} (hcε : c ∈ blockDiagonalSubalgebra ε)
       (hcl : c.BlockTriangular (OrderDual.toDual ∘ (-l))) (hc : c.det ≠ 0) (k : Matrix ι ι ℂ) :
       (c * k).principalMinorProd (lowestKType ε l) =
@@ -417,18 +436,39 @@ theorem flenstedJensenIntegral_one_mul_mul (hl : l.Injective) (hpar : ∀ a b, E
     hdom.principalMinorProd_mul_left ho (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hcε) hcl
       (apply_self_ne_zero_of_mem_blockTriangularGroup ℂ (g := GeneralLinearGroup.mkOfDetNeZero c hc)
         (mem_blockTriangularGroup_iff.2 hcl) (OrderDual.toDual.injective.comp ho)) k
-  have hconj : conj (diagChar (lowestKType ε l) bᴴ) = diagChar (lowestKType ε l) b := by
-    simp [diagChar_def]
-  have h := flenstedJensenIntegral_inv_mul_eq_integral hl hpar (one_mem _) hb'ε hbε' hy
-    (by simpa using hbyb)
-  rw [inv_one, Matrix.one_mul, conjTranspose_conjTranspose] at h
-  rw [h, flenstedJensenIntegral_def, ← mul_div_assoc, ← integral_const_mul]
+  have h := flenstedJensenIntegral_inv_mul_eq_integral hl hpar (one_mem _) hb'ε
+    (conjTranspose_mem_blockDiagonalSubalgebra hbε) hy (by simpa using hbyb)
+  have hsplit := splittingIntegral_conjTranspose_mul hl hpar hbε hbl hdet.2 b' 1 y
+  simp only [Matrix.mul_one] at hsplit
+  rw [inv_one, Matrix.one_mul, conjTranspose_conjTranspose, ← splittingIntegral] at h
+  rw [h, hsplit, flenstedJensenIntegral_eq_splittingIntegral, ← mul_div_assoc]
   congr 1
+  simp only [splittingIntegral, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun k ↦ ?_)
-  simp only [hleft hb'ε (fun i j hij ↦ hb'l (by simpa using hij)) hdet.1.1,
-    hleft hbε' (fun i j hij ↦ by simp [hbl (show (-l) i < (-l) j by simpa using hij)])
-      (by simpa using hdet.2), map_mul, hconj, Matrix.one_mul]
+  simp only [hleft hb'ε (fun i j hij ↦ hb'l (by simpa using hij)) hdet.1.1, Matrix.one_mul]
   ring
+
+/-- For injective same-parity `l` and strictly accretive normalizations before and after
+multiplication, a block diagonal `b` triangular for `-l` acts on `c_λ` by `diagChar Λ b`. -/
+theorem flenstedJensen_mul_right_of_blockTriangular (hl : l.Injective)
+    (hpar : ∀ i j, Even (l i - l j)) {g b : Matrix ι ι ℂ}
+    (hbε : b ∈ blockDiagonalSubalgebra ε) (hbl : b.BlockTriangular (-l))
+    (hg : ((compactPart ε g)⁻¹ * g).IsStrictlyAccretive)
+    (hgb : ((compactPart ε (g * b))⁻¹ * (g * b)).IsStrictlyAccretive) :
+    flenstedJensen ε l (g * b) = diagChar (lowestKType ε l) b * flenstedJensen ε l g := by
+  set a := compactPart ε g
+  set z := a⁻¹ * g
+  have haz : a * z = g := mul_nonsing_inv_cancel_left a g hg.det_ne_zero_of_inv_mul.isUnit
+  have hdet := (isStrictlyAccretive_inv_mul_comm.mp hgb).det_ne_zero_of_inv_mul
+  rw [det_mul] at hdet
+  have hbdet := (mul_ne_zero_iff.mp hdet).2
+  have hmul := flenstedJensen_mul_mul_conjTranspose hl hpar (p := a) (q := bᴴ) (z := z)
+    (compactPart_mem_blockDiagonalSubalgebra ε g) (conjTranspose_mem_blockDiagonalSubalgebra hbε) hg
+    (by simpa only [conjTranspose_conjTranspose, haz] using hgb)
+  have hsplit := splittingIntegral_conjTranspose_mul hl hpar hbε hbl hbdet a 1 z
+  simp only [Matrix.mul_one] at hsplit
+  rw [conjTranspose_conjTranspose, haz, ← splittingIntegral, hsplit, mul_div_assoc] at hmul
+  rw [hmul, flenstedJensen_def, flenstedJensenIntegral_eq_splittingIntegral]
 
 /-- **Analyticity of Flensted-Jensen's function.** For every `l`, `c_λ` is a complex analytic
 function of a matrix at every `g` with `a_g⁻¹ g` strictly accretive, in particular at every

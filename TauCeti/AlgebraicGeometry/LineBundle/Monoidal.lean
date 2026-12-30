@@ -157,6 +157,11 @@ lemma isInvertible_le_isQuasicoherent (X : Scheme.{u}) :
 abbrev toQuasicoherent (X : Scheme.{u}) : InvertibleSheaf X ⥤ QuasicoherentSheaf X :=
   ObjectProperty.ιOfLE (isInvertible_le_isQuasicoherent X)
 
+/-- The inclusion into quasicoherent sheaves does not change underlying morphisms of sheaves. -/
+theorem toQuasicoherent_map_hom {L M : InvertibleSheaf X} (φ : L ⟶ M) :
+    ((toQuasicoherent X).map φ).hom = φ.hom :=
+  rfl
+
 -- Quasi-coherence is a monoidal property for the category structure of `X.Modules`, which
 -- instance search does not find through `QuasicoherentSheaf X`, so it is passed explicitly.
 /-- The inclusion of line bundles into quasicoherent sheaves is braided monoidal. -/
