@@ -27,6 +27,8 @@ their images and the spanning statement are separate results, not proved here.
 
 * `TauCeti.OneSidedBound.AdmissibleData.integralRamifiedSourceForms`: the `ℤ`-submodule of the
   ramified source forms that are integral at every pair.
+* `TauCeti.OneSidedBound.AdmissibleData.integralRamifiedSubset`: the integral ramified source
+  forms viewed as a subset of `D.ramifiedSourceForms`.
 
 ## Main results
 
@@ -100,5 +102,9 @@ theorem mem_integralRamifiedSourceForms_of_forall {φ : D.sourceForms}
 theorem integralRamifiedSourceForms_le_ramifiedSourceForms :
     D.integralRamifiedSourceForms ≤ D.ramifiedSourceForms.restrictScalars ℤ :=
   inf_le_left
+
+/-- The integral ramified source forms of `D` viewed as a subset of `D.ramifiedSourceForms`. -/
+noncomputable abbrev integralRamifiedSubset : Set D.ramifiedSourceForms :=
+  Subtype.val ⁻¹' (D.integralRamifiedSourceForms : Set D.sourceForms)
 
 end TauCeti.OneSidedBound.AdmissibleData

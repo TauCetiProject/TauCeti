@@ -74,9 +74,9 @@ logarithmic budget once per selected map. The local colength witness may depend 
 embedding, but it must work for all the allowed lifts at that embedding. Outside the normalizing
 product the coordinates must already be integral on the witness submodule. -/
 theorem indexLe_of_mem_image_inverseGainFactor (L : TwistedLattice S C V)
-    (coord : ∀ t, S t →ₗ[ℂ] (J t → ℂ))
+    (coord : PrimePadicIso → ∀ t, S t →ₗ[ℂ] (J t → ℂ))
     (hint : ∀ t (ι : PrimePadicIso) (ht : L.allowed t ι.primeIndex) (z : S t),
-      (∀ j, coord t z j ∈ ι.integers) → z ∈ L.integral t ι ht)
+      (∀ j, coord ι t z j ∈ ι.integers) → z ∈ L.integral t ι ht)
     (s : Finset κ) (f : κ → U →ₗ[ℂ] V) (X : Set U) (P : Finset Nat.Primes)
     (gain loss : Nat.Primes → ℝ) (e : ℕ → ℝ≥0) {B : ℝ} {y : I → V}
     (hbudget : ∀ A : Finset ℕ, (∀ p ∈ A, p.Prime) → ∑ p ∈ A, (e p : ℝ) * Real.log p ≤ B)
@@ -84,7 +84,7 @@ theorem indexLe_of_mem_image_inverseGainFactor (L : TwistedLattice S C V)
       X ⊆ M ∧ ∃ n : ℕ, (n : ℝ) ≤ e ι.prime ∧
         M.ColengthDvd N ((ι.prime : ι.integers) ^ n) ∧
         ∀ x ∈ N, ∀ t, L.allowed t ι.primeIndex → ∀ j,
-          ‖ι.iso (coord t (L.lift t (f k x)) j)‖ ≤
+          ‖ι.iso (coord ι t (L.lift t (f k x)) j)‖ ≤
             if ι.primeIndex ∈ P then (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1)
     (hy : ∀ i, y i ∈ ⋃ k ∈ s, (((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k) '' X) :
     PrimePadicIso.IndexLe L.integralVectors y ((s.card : ℝ) * B) := by
@@ -98,7 +98,7 @@ theorem indexLe_of_mem_image_inverseGainFactor (L : TwistedLattice S C V)
   refine ⟨M, hX, n, hn, hcol.mono le_rfl ?_⟩
   intro x hx
   rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.smul_apply]
-  exact L.inverseGainFactor_smul_mem_integralVectors ι coord (fun t ↦ hint t ι) P gain loss
+  exact L.inverseGainFactor_smul_mem_integralVectors ι (coord ι) (fun t ↦ hint t ι) P gain loss
     (htest x hx)
 
 /-- With the allowed losses of a theta-lift chain, the index of a family of normalized images
@@ -126,8 +126,8 @@ theorem indexLe_of_mem_image_inverseGainFactor_of_le_allowedLoss (L : TwistedLat
       (((P.inverseGainFactor gain (fun p ↦ loss p.val) : ℚ) : ℂ) • f k) '' X) :
     PrimePadicIso.IndexLe L.integralVectors y
       ((s.card : ℝ) * ((R : ℝ) * ((F : ℝ) * (x * b : ℕ) * Real.log b ^ 3))) := by
-  refine L.indexLe_of_mem_image_inverseGainFactor coord hint s f X P gain (fun p ↦ loss p.val)
-    (fun p ↦ loss p * R) ?_ ?_ hy
+  refine L.indexLe_of_mem_image_inverseGainFactor (fun _ ↦ coord) hint s f X P gain
+    (fun p ↦ loss p.val) (fun p ↦ loss p * R) ?_ ?_ hy
   · intro A hA
     have h := OneSidedBound.sum_allowedLoss_mul_log_le d A (f := F) hb hscale hm hN
     calc
