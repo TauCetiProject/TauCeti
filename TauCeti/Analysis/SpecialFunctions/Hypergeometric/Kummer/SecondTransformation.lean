@@ -44,8 +44,10 @@ in the remaining case.
 ## References
 
 * A. B. Olde Daalhuis, Chapter 13 of the NIST Digital Library of Mathematical Functions,
-  Release 1.2.8 of 2026-09-15, 13.2.4 and 13.6.9, <https://dlmf.nist.gov/13.6.E9>, and Chapter 10,
-  10.39.9, <https://dlmf.nist.gov/10.39.E9>, for the `₀F₁` form of the modified Bessel function.
+  Release 1.2.8 of 2026-09-15, 13.2.4 and 13.6.9, <https://dlmf.nist.gov/13.6.E9>.
+* F. W. J. Olver and L. C. Maximon, Chapter 10 of the NIST Digital Library of Mathematical
+  Functions, 10.39.9, <https://dlmf.nist.gov/10.39.E9>, for the `₀F₁` form of the modified Bessel
+  function.
 * G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Cambridge University Press, 1999,
   (4.1.12).
 
