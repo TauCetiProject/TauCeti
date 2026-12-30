@@ -45,8 +45,9 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
 * `TauCeti.OneSidedBound.AdmissibleData.disjoint_union_complexConj_auxiliaryPrimePlaces`: the
   auxiliary places together with the places of `ξ` contain no conjugate pair and no place fixed
   by conjugation; `conjPlace_ne_of_mem_union` is the same for two given places.
-* `TauCeti.OneSidedBound.AdmissibleData.twistModulus_le_asIdeal_iff`: for `c ≠ 0`, the primes
-  dividing `D.twistModulus ξ c` are precisely `D.auxiliaryPrimePlaces ∪ ξ.modulus`.
+* `TauCeti.OneSidedBound.AdmissibleData.twistModulus_le_asIdeal_iff` and
+  `support_ofIdeal_twistModulus`: for `c ≠ 0`, the primes dividing `D.twistModulus ξ c` are
+  precisely `D.auxiliaryPrimePlaces ∪ ξ.modulus`.
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus_ne_bot`,
   `TauCeti.OneSidedBound.AdmissibleData.isConjFree_ofIdeal_twistModulus`: the twist modulus is
   nonzero, and the modulus with this finite part is conjugation-free.
@@ -233,6 +234,13 @@ theorem mem_support_ofIdeal_twistModulus_iff [DecidableEq (HeightOneSpectrum (�
       w ∈ D.auxiliaryPrimePlaces ∪ ξ.modulus := by
   rw [Modulus.mem_support_iff, Modulus.ofIdeal_finitePart, Ideal.dvd_iff_le]
   exact D.twistModulus_le_asIdeal_iff ξ hc w
+
+/-- For `c ≠ 0`, the support consists of the auxiliary places and the twist places. -/
+theorem support_ofIdeal_twistModulus [DecidableEq (HeightOneSpectrum (𝓞 E))] {m : ℕ}
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) {c : ℕ} (hc : c ≠ 0) :
+    (Modulus.ofIdeal (D.twistModulus ξ c) (D.twistModulus_ne_bot ξ c)).support =
+      D.auxiliaryPrimePlaces ∪ ξ.modulus :=
+  Finset.ext (D.mem_support_ofIdeal_twistModulus_iff ξ hc)
 
 /-- The modulus with finite part `D.twistModulus ξ c` is conjugation-free: its places lie among the
 auxiliary places of `D` and the places of `ξ`, which contain no conjugate pair
