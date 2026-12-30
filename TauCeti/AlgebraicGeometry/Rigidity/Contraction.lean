@@ -206,15 +206,16 @@ theorem subsingleton_range_comp_of_forall_fiber_comp [IsProper f] [LocallyOfFini
   have : IsClosedImmersion ι :=
     have : IsClosedImmersion (ι ≫ (f ≫ p).fiberι (p y)) := by rw [hι]; infer_instance
     .of_comp ι ((f ≫ p).fiberι (p y))
-  let : C.Over (Spec (.of (S.residueField (p y)))) :=
-    ⟨ι ≫ (f ≫ p).fiberToSpecResidueField (p y)⟩
   -- The curve is proper over `κ(p y)`, since it is proper over `κ(y)`, which is finite over it.
   have : IsFinite (Spec.map (p.residueFieldMap y)) :=
     (IsFinite.SpecMap_iff _).mpr (p.finite_residueFieldMap_of_isClosed hy)
-  have : IsProper (C ↘ Spec (.of (S.residueField (p y)))) := by
-    change IsProper ((i ≫ hsq.fiberBaseChangeMap y) ≫ (f ≫ p).fiberToSpecResidueField (p y))
+  have : IsProper (ι ≫ (f ≫ p).fiberToSpecResidueField (p y)) := by
     rw [Category.assoc, hsq.fiberBaseChangeMap_comp_fiberToSpecResidueField]
     infer_instance
+  let : C.Over (Spec (.of (S.residueField (p y)))) :=
+    ⟨ι ≫ (f ≫ p).fiberToSpecResidueField (p y)⟩
+  have : IsProper (C ↘ Spec (.of (S.residueField (p y)))) :=
+    inferInstanceAs (IsProper (ι ≫ (f ≫ p).fiberToSpecResidueField (p y)))
   -- The curve is mapped by `f` to the point `y`.
   have hf : (Set.range (ι ≫ (f ≫ p).fiberι (p y) ≫ f)).Subsingleton := by
     rw [reassoc_of% hι]
