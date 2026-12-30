@@ -46,6 +46,7 @@ along the composite, and coarsening commutes with pullback along morphisms of sc
   functor;
 * `TauCeti.AlgebraicGeometry.ModificationChain.coarsenId`,
   `TauCeti.AlgebraicGeometry.ModificationChain.coarsenComp`,
+  `TauCeti.AlgebraicGeometry.ModificationChain.coarsenCompOfEq`,
   `TauCeti.AlgebraicGeometry.ModificationChain.coarsenPullback`: compatibility with the identity,
   with composites and with pullback.
 
@@ -343,6 +344,32 @@ def coarsenComp :
 
 @[simp] lemma coarsenComp_inv_app_app (C : ModificationChain n U) (j : Fin (k'' + 1)) :
     ((coarsenComp s hV s' hV').inv.app C).app j = 𝟙 (C.bundle (s (s' j))).obj := (rfl)
+
+/-- Coarsening twice, along `s` and `s'`, is coarsening once along any `t` equal to the composite of
+`s` and `s'`. The components identify the bundles with the equal indices `s (s' j)` and `t j`. -/
+def coarsenCompOfEq {t : Fin (k'' + 1) →o Fin (k + 1)} (h : s.comp s' = t)
+    (ht : ∀ (j : Fin k'') (l : Fin k), t j.castSucc ≤ l.castSucc →
+      l.castSucc < t j.succ → V' j ≤ U l) :
+    coarsen (n := n) s hV ⋙ coarsen s' hV' ≅ coarsen t ht :=
+  coarsenComp s hV s' hV' ≪≫ eqToIso (by subst h; rfl)
+
+@[simp] lemma coarsenCompOfEq_hom_app_app {t : Fin (k'' + 1) →o Fin (k + 1)} (h : s.comp s' = t)
+    (ht : ∀ (j : Fin k'') (l : Fin k), t j.castSucc ≤ l.castSucc →
+      l.castSucc < t j.succ → V' j ≤ U l) (C : ModificationChain n U) (j : Fin (k'' + 1)) :
+    ((coarsenCompOfEq s hV s' hV' h ht).hom.app C).app j =
+      eqToHom congr((C.bundle ($h j)).obj) := by
+  subst h
+  -- Both factors of the isomorphism have identity components.
+  exact Category.comp_id _
+
+@[simp] lemma coarsenCompOfEq_inv_app_app {t : Fin (k'' + 1) →o Fin (k + 1)} (h : s.comp s' = t)
+    (ht : ∀ (j : Fin k'') (l : Fin k), t j.castSucc ≤ l.castSucc →
+      l.castSucc < t j.succ → V' j ≤ U l) (C : ModificationChain n U) (j : Fin (k'' + 1)) :
+    ((coarsenCompOfEq s hV s' hV' h ht).inv.app C).app j =
+      eqToHom congr((C.bundle ($h.symm j)).obj) := by
+  subst h
+  -- Both factors of the isomorphism have identity components.
+  exact Category.comp_id _
 
 /-- **Coarsening commutes with pullback** along `g : Y ⟶ X`: the bundles of both chains are the
 pullbacks of the `E_{s j}`, and the composites of the pulled-back modifications are the pullbacks

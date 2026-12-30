@@ -122,6 +122,17 @@ lemma _root_.CategoryTheory.CommSq.restrictOpenHom (h : V ≤ U) {E' F' : Finite
   ⟨by simpa only [restrictOpenHom_comp, restrictOpenHom_map] using
     congrArg (FiniteLocallyFreeSheaf.restrictOpenHom h) sq.w⟩
 
+/-- Restriction to an equal open preserves and reflects the commutative squares whose vertical sides
+are restrictions of morphisms on `X`. -/
+theorem restrictOpenHom_comp_map_eq_iff (h : V = U) {E' F' : FiniteLocallyFreeSheaf X}
+    (m : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F)
+    (m' : (pullback (ι U)).obj E' ⟶ (pullback (ι U)).obj F') (u : E ⟶ E') (v : F ⟶ F') :
+    restrictOpenHom h.le m ≫ (pullback (ι V)).map v =
+        (pullback (ι V)).map u ≫ restrictOpenHom h.le m' ↔
+      m ≫ (pullback (ι U)).map v = (pullback (ι U)).map u ≫ m' := by
+  subst h
+  simp
+
 /-- Restriction is injective when pullback along the inclusion is faithful. -/
 theorem restrictOpenHom_injective (h : V ≤ U) [(pullback (X.homOfLE h)).Faithful] :
     Function.Injective (restrictOpenHom (E := E) (F := F) h) := by
