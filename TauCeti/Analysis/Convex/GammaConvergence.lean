@@ -7,7 +7,11 @@ module
 
 public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Topology.Semicontinuity.GammaConvergence
+import Mathlib.Analysis.Normed.Affine.Convex
+import TauCeti.Analysis.Convex.Hull
+import TauCeti.Analysis.Convex.LocalUpperBound
 import TauCeti.Analysis.Convex.Quasiconvex
 
 /-!
@@ -25,6 +29,11 @@ of `x`.
 
 * `TauCeti.TendstoGamma.tendsto_of_limsup_le`: almost minimizers of quasiconvex functions converge
   to a strict minimizer of the Γ-limit.
+* `Convex.gammaLimsup_le_of_dense_limsup_le`: a convex function locally bounded above at one
+  point and bounding the pointwise limsup on a dense set bounds the upper epi-limit.
+* `TauCeti.exists_mem_nhds_eventually_forall_le_of_mem_interior_gammaLimsup_lt_top`:
+  eventually quasiconvex functions are eventually uniformly bounded above near every interior
+  point of the effective domain of their upper epi-limit.
 -/
 
 public section
@@ -66,5 +75,65 @@ theorem TendstoGamma.tendsto_of_limsup_le {E : Type*} [SeminormedAddCommGroup E]
   refine hcq.not_ge (((h.comp hφψ).le_liminf hψq).trans ?_)
   exact (liminf_le_liminf ((hφψ.eventually hlow).mono fun k hk ↦
     (hqle (ψ k)).trans hk.le)).trans_eq (liminf_const c)
+
+/-- A convex function locally bounded above at some point that bounds the pointwise limsup on
+a dense set also bounds the upper epi-limit. The functions `f n` can be arbitrary. -/
+theorem _root_.Convex.gammaLimsup_le_of_dense_limsup_le {V : Type*} [AddCommGroup V]
+    [Module ℝ V] [TopologicalSpace V] [SeparatelyContinuousAdd V] [ContinuousSMul ℝ V]
+    {f : ℕ → V → EReal} {g : V → EReal} (hg : Convex ℝ {p : V × ℝ | g p.1 ≤ p.2})
+    {x₀ : V} {M : ℝ} (hM : ∀ᶠ y in 𝓝 x₀, g y ≤ M) {D : Set V} (hD : Dense D)
+    (hfD : ∀ x ∈ D, limsup (fun n ↦ f n x) atTop ≤ g x) : gammaLimsup f ≤ g := by
+  intro x
+  rw [gammaLimsup_def]
+  refine iSup₂_le fun U hU ↦ EReal.le_of_forall_lt_iff_le.1 fun c hc ↦ ?_
+  obtain ⟨d, hd, hdD⟩ := hD.inter_open_nonempty _ isOpen_interior
+    (hg.interior_inter_sublevel_nonempty_of_eventually_le hM hc hU)
+  obtain ⟨hdU, hdc⟩ := interior_subset hd
+  rw [mem_ofPred_eq] at hdc
+  calc limsup (fun n ↦ ⨅ y ∈ U, f n y) atTop ≤ limsup (fun n ↦ f n d) atTop :=
+        limsup_le_limsup (Eventually.of_forall fun n ↦ iInf₂_le d hdU)
+    _ ≤ g d := hfD d hdD
+    _ ≤ c := hdc.le
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : ℕ → E → EReal} {x : E}
+
+/-- **Equi-boundedness from above.** Eventually quasiconvex functions `f n : E → EReal` on a
+finite-dimensional real normed space are eventually bounded above by one real number on a
+neighbourhood of every interior point of the set where their upper epi-limit is below `⊤`. -/
+theorem exists_mem_nhds_eventually_forall_le_of_mem_interior_gammaLimsup_lt_top
+    (hf : ∀ᶠ n in atTop, QuasiconvexOn ℝ univ (f n))
+    (hx : x ∈ interior {y | gammaLimsup f y < ⊤}) :
+    ∃ U ∈ 𝓝 x, ∃ M : ℝ, ∀ᶠ n in atTop, ∀ y ∈ U, f n y ≤ M := by
+  obtain ⟨b, hxb, hbS⟩ :=
+    exists_mem_interior_convexHull_affineBasis (mem_interior_iff_mem_nhds.1 hx)
+  obtain ⟨ε, hε, hεb⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 hxb)
+  have hball : closedBall x (ε / 3 + ε / 3) ⊆ convexHull ℝ (range b) :=
+    (closedBall_subset_ball (by linarith)).trans hεb
+  -- Near each vertex, `f n` eventually takes a value below some real number.
+  have hv (i) : ∃ M : ℝ, ∀ᶠ n in atTop, ∃ y ∈ ball (b i) (ε / 3), f n y < M := by
+    obtain ⟨M, hM, -⟩ :=
+      EReal.exists_between_coe_real (hbS (subset_convexHull ℝ _ (mem_range_self i)))
+    refine ⟨M, ?_⟩
+    obtain ⟨u, hu, hle⟩ := exists_tendsto_limsup_le_gammaLimsup f (b i)
+    filter_upwards [hu.eventually_mem (ball_mem_nhds _ (show 0 < ε / 3 by positivity)),
+      eventually_lt_of_limsup_lt (hle.trans_lt hM)] with n h₁ h₂ using ⟨u n, h₁, h₂⟩
+  choose M hM using hv
+  refine ⟨closedBall x (ε / 3), closedBall_mem_nhds _ (by positivity),
+    Finset.univ.sup' Finset.univ_nonempty M, ?_⟩
+  filter_upwards [eventually_all.2 hM, hf] with n hn hfn
+  choose y hyb hyM using hn
+  -- The convex hull of these points contains a ball, on which `f n` is below the largest bound.
+  have hsub := closedBall_subset_closure_convexHull_of_forall_exists_dist_le (t := range y)
+    (by positivity) hball (by
+      rintro _ ⟨i, rfl⟩
+      exact ⟨y i, mem_range_self i, (mem_ball.1 (hyb i)).le⟩)
+  rw [((finite_range y).isCompact_convexHull (𝕜 := ℝ)).isClosed.closure_eq] at hsub
+  have hconv : Convex ℝ {z | f n z ≤ (Finset.univ.sup' Finset.univ_nonempty M : ℝ)} := by
+    simpa only [mem_univ, true_and] using
+      hfn (Finset.univ.sup' Finset.univ_nonempty M : ℝ)
+  refine fun z hz ↦ convexHull_min ?_ hconv (hsub hz)
+  rintro _ ⟨i, rfl⟩
+  exact (hyM i).le.trans (EReal.coe_le_coe_iff.2 (Finset.le_sup' M (Finset.mem_univ i)))
 
 end TauCeti
