@@ -29,9 +29,9 @@ witness for any formula satisfied in `M`. This follows from the general directed
 When `ι` is well-founded and its cofinality strictly exceeds both `max ℵ₀ L.card` and the
 cardinality of every `W i`, and the `W i` cover `M`, the elementary indices also form a cofinal
 subset and hence a club set (`FirstOrder.Language.Substructure.isClub_setOf_isElementary`). Given
-any starting index, one repeatedly passes to a larger index that contains witnesses for all
-formulas with parameters in the current substructure; the supremum of the resulting `ω`-sequence
-is elementary by the Tarski–Vaught test.
+any starting index, one repeatedly passes to an index whose substructure contains witnesses for
+all formulas with parameters in the current substructure; the supremum of the range of the resulting
+`ω`-sequence is elementary by the Tarski–Vaught test.
 
 ## Main declarations
 

@@ -121,6 +121,9 @@ above `ω` and satisfies ZFC. -/
 example {β : Ordinal.{u}} (f : (V_ β) ↪ₑ[Language.set] ZFSet.{u}) :
     Order.IsSuccLimit β ∧ ω < β ∧ (V_ β) ⊨ Theory.zfc := by
   have h : (V_ β) ⊨ Theory.zfc := f.elementarilyEquivalent.symm.theory_model
-  exact ⟨isSuccLimit_of_vonNeumann_model_zf, omega0_lt_of_vonNeumann_model_zf, h⟩
+  have hω : ω < β := omega0_lt_of_vonNeumann_realize_infinity
+    (Theory.realize_sentence_of_mem Theory.zf (by simp))
+  exact ⟨isSuccLimit_of_vonNeumann_realize_pairing (Ordinal.omega0_pos.trans hω).ne'
+    (Theory.realize_sentence_of_mem Theory.zf (by simp)), hω, h⟩
 
 end TauCeti.Examples.Reflection
