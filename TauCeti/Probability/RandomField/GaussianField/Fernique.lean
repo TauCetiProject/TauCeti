@@ -240,12 +240,14 @@ theorem entropyIntegral_le_mul_iSup_ofReal_integral_sup' (hf : IsGaussianProcess
     simp only [r, q, pow_succ]
     ring
   have hD : canonicalDiam f P ≤ ENNReal.ofReal R := canonicalDiam_le_iff.mpr fun x y ↦
-    ENNReal.ofReal_le_ofReal <| (canonicalDist_le_of_integral_sup'_le hf h0 hES x y).trans
+    ENNReal.ofReal_le_ofReal <| (canonicalDist_le_of_integral_sup'_le hf h0 (by
+      simpa only [sup'_insert (H := singleton_nonempty y), sup'_singleton] using
+        hES {x, y} (insert_nonempty _ _))).trans
       (le_add_of_nonneg_right zero_le_one)
   -- `m n`: the largest number of points of a ball of radius `r n` pairwise farther apart than
   -- `r (n + 1)`, finite by Sudakov's minoration. It controls the covering numbers.
   choose m hm1 hmax hmle using fun n ↦ exists_card_eq_max_separated (f := f) (P := P) (hr n).le
-    fun t C _ hsep ↦ card_le_of_integral_sup'_le hf h0 (hr (n + 1)) hES hsep
+    fun t C _ hsep ↦ card_le_of_integral_sup'_le hf h0 (hr (n + 1)) (hES C) hsep
   have hJ := entropyIntegral_le_two_mul_tsum (f := f) (P := P) (by norm_num) hD
     fun n ↦ canonicalCoveringNumber_le_mul (hr _).le (hr _).le (hmle n)
   -- The growth step along the largest separated sets telescopes to `∑ x n ≤ 2 S`.
@@ -319,23 +321,18 @@ theorem fernique_stationary_tfae [TopologicalSpace G] [CompactSpace G]
   tfae_have 1 → 2 := fun ⟨f', hm, hae, hc⟩ ↦ ⟨f', hm, hae, fun ω ↦
     have ⟨M, hM⟩ := isCompact_univ.exists_bound_of_continuousOn (hc ω).continuousOn
     ⟨M, fun t ↦ by simpa using hM t (Set.mem_univ t)⟩⟩
-  -- Bounded paths of the centred field `f - E f 0` give bounded expected maxima, hence a finite
-  -- entropy integral.
+  -- Bounded paths and the constant variance `Var (f t) = C(0)` give bounded expected maxima,
+  -- hence a finite entropy integral.
   tfae_have 2 → 3 := fun ⟨f', _, hae, hb⟩ ↦ by
-    have := hf.isProbabilityMeasure
-    set c := P[f 0]
-    have hc0 (t : G) : ∫ ω, f t ω - c ∂P = 0 := by
-      rw [integral_sub (hf.hasGaussianLaw_eval t).integrable (integrable_const c), integral_const,
-        probReal_univ, one_smul, hstat.integral_eq t 0, sub_self]
-    have hS := (hf.sub_const fun _ ↦ c).iSup_ofReal_integral_sup'_lt_top hc0
-      (f' := fun t ω ↦ f' t ω - c) (fun t ↦ (hae t).mono fun ω h ↦ congrArg (· - c) h)
-      (.of_forall fun ω ↦
-        have ⟨M, hM⟩ := hb ω
-        ⟨M - c, by rintro _ ⟨t, rfl⟩; exact sub_le_sub_right ((le_abs_self _).trans (hM t)) c⟩)
-    refine (entropyIntegral_mono le_top).trans_lt ?_
-    rw [← entropyIntegral_sub_const (f := f) (P := P) (fun _ ↦ c)]
-    exact ((hf.sub_const fun _ ↦ c).entropyIntegral_le_mul_iSup_ofReal_integral_sup' hc0
-      (hstat.sub_const c)).trans_lt (ENNReal.mul_lt_top (by norm_num) hS)
+    have hV : BddAbove (Set.range fun t ↦ Var[f t; P]) := ⟨stationaryCov f P 0, by
+      rintro _ ⟨t, rfl⟩
+      dsimp only
+      rw [← covariance_self (hf.aemeasurable t), hstat.covariance_eq, sub_self]⟩
+    have hS := hf.iSup_ofReal_integral_sup'_lt_top hV hae (.of_forall fun ω ↦
+      have ⟨M, hM⟩ := hb ω
+      ⟨M, by rintro _ ⟨t, rfl⟩; exact (le_abs_self _).trans (hM t)⟩)
+    exact (entropyIntegral_mono le_top).trans_lt
+      (hf.entropyIntegral_lt_top_of_iSup_ofReal_integral_sup'_ne_top hstat hS.ne)
   -- A finite entropy integral gives paths uniformly continuous for the canonical distance,
   -- which mean-square continuity makes continuous on `G`.
   tfae_have 3 → 1 := fun hH ↦ by

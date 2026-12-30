@@ -265,13 +265,17 @@ theorem sub_const [NormedSpace ℝ E] {X : T → Ω → E} (hX : IsGaussianProce
   have h := hX.hasGaussianLaw I
   have := h.isGaussian_map
   -- The restriction to `I` is the translate by `-c` of the restriction of `X`.
-  have hmap : P.map (fun ω ↦ I.restrict (fun t ↦ X t ω - c t)) =
-      (P.map fun ω ↦ I.restrict (X · ω)).map (fun x ↦ x - I.restrict c) := by
-    rw [AEMeasurable.map_map_of_aemeasurable (continuous_sub_right _).aemeasurable h.aemeasurable]
-    rfl
-  have : IsGaussian (P.map fun ω ↦ I.restrict (fun t ↦ X t ω - c t)) := hmap ▸ inferInstance
-  exact IsGaussian.hasGaussianLaw
-    ((continuous_sub_right (I.restrict c)).measurable.comp_aemeasurable h.aemeasurable)
+  have hfun : (fun ω ↦ I.restrict (fun t ↦ X t ω - c t)) =
+      (fun x ↦ x - I.restrict c) ∘ fun ω ↦ I.restrict (X · ω) := by
+    ext ω t
+    simp [Finset.restrict_def]
+  have hmeas := (continuous_sub_right (I.restrict c)).measurable.comp_aemeasurable h.aemeasurable
+  rw [hfun]
+  have : IsGaussian (P.map ((fun x ↦ x - I.restrict c) ∘ fun ω ↦ I.restrict (X · ω))) := by
+    rw [← AEMeasurable.map_map_of_aemeasurable (continuous_sub_right _).aemeasurable
+      h.aemeasurable]
+    infer_instance
+  exact IsGaussian.hasGaussianLaw hmeas
 
 /-- Finite pointwise linear combinations of jointly Gaussian scalar processes are Gaussian. -/
 theorem sum_smul {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]

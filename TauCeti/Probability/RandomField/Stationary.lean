@@ -40,7 +40,8 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
 * `TauCeti.IsStrictlyStationary.isSecondOrderStationary`: a strictly stationary second-order
   field is second-order stationary.
 * `TauCeti.IsStrictlyStationary.integral_comp_add`: under a strictly stationary field, the
-  integral of a measurable function of a finite-dimensional marginal is translation invariant;
+  integral of a strongly measurable function of a finite-dimensional marginal, with values in a
+  real normed space, is translation invariant;
   in particular so is the expected maximum over a finite set
   (`TauCeti.IsStrictlyStationary.integral_sup'_add`).
 * `TauCeti.isStrictlyStationary_iff_of_isGaussianProcess`: for a Gaussian field the two notions
@@ -258,12 +259,12 @@ theorem isStrictlyStationary_iff_map_add [IsFiniteMeasure P]
   simpa only [Finset.restrict_def] using
     (map_eq_iff_forall_finset_map_restrict_eq (hs.comp_aemeasurable' hZ) hZ).symm
 
-/-- Under a strictly stationary field, the integral of a measurable function of a
-finite-dimensional marginal is invariant under translation:
+/-- Under a strictly stationary field, the integral of a strongly measurable function, with values
+in a real normed space, of a finite-dimensional marginal is invariant under translation:
 `E g((Z (t + h))_{t ∈ I}) = E g((Z t)_{t ∈ I})`. -/
-theorem IsStrictlyStationary.integral_comp_add (hZ : IsStrictlyStationary Z P)
-    (hm : ∀ t, AEMeasurable (Z t) P) (I : Finset G) (h : G) {g : (I → ℝ) → ℝ}
-    (hg : Measurable g) :
+theorem IsStrictlyStationary.integral_comp_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (hZ : IsStrictlyStationary Z P) (hm : ∀ t, AEMeasurable (Z t) P)
+    (I : Finset G) (h : G) {g : (I → ℝ) → E} (hg : StronglyMeasurable g) :
     ∫ ω, g (fun t : I ↦ Z ((t : G) + h) ω) ∂P = ∫ ω, g (fun t : I ↦ Z (t : G) ω) ∂P := by
   rw [← integral_map (AEMeasurable.of_eval fun _ ↦ hm _) hg.aestronglyMeasurable, hZ I h,
     integral_map (AEMeasurable.of_eval fun _ ↦ hm _) hg.aestronglyMeasurable]
@@ -277,13 +278,14 @@ theorem IsStrictlyStationary.isSecondOrderStationary (hZ : IsStrictlyStationary 
   -- Means and covariances are integrals of measurable functions of the one- and two-dimensional
   -- marginals; in each application, the integrands agree after evaluating the coordinates `i`, `j`.
   have hmean (t h : G) : P[Z (t + h)] = P[Z t] :=
-    hZ.integral_comp_add hm {t} h (measurable_pi_apply ⟨t, Finset.mem_singleton_self t⟩)
+    hZ.integral_comp_add hm {t} h
+      (measurable_pi_apply ⟨t, Finset.mem_singleton_self t⟩).stronglyMeasurable
   refine ⟨h2, fun s t ↦ by simpa using hmean t (s - t), fun s t h ↦ ?_⟩
   let i : ({s, t} : Finset G) := ⟨s, Finset.mem_insert_self s {t}⟩
   let j : ({s, t} : Finset G) := ⟨t, Finset.mem_insert_of_mem (Finset.mem_singleton_self t)⟩
   rw [covariance, covariance, hmean s h, hmean t h]
   exact hZ.integral_comp_add hm {s, t} h (g := fun x ↦ (x i - P[Z s]) * (x j - P[Z t]))
-    (by fun_prop)
+    (by fun_prop : Measurable _).stronglyMeasurable
 
 /-- The expected maximum of a strictly stationary field over a finite set is invariant under
 translation of the set: `E max_{t ∈ F} Z (t + h) = E max_{t ∈ F} Z t`. -/
@@ -297,7 +299,7 @@ theorem IsStrictlyStationary.integral_sup'_add (hZ : IsStrictlyStationary Z P)
         Finset.univ.sup' hne fun i (x : F → ℝ) ↦ x i :=
       funext fun x ↦ (Finset.sup'_apply hne (fun i (x : F → ℝ) ↦ x i) x).symm
     exact hg' ▸ Finset.measurable_sup' hne fun i _ ↦ measurable_pi_apply i
-  simpa only [← Finset.sup'_coe_sort hF] using hZ.integral_comp_add hm F h hg
+  simpa only [← Finset.sup'_coe_sort hF] using hZ.integral_comp_add hm F h hg.stronglyMeasurable
 
 
 /-! ### Second-order stationarity -/

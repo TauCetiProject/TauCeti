@@ -80,8 +80,8 @@ two suprema of a continuous path directly. For a centred field,
 `ProbabilityTheory.IsGaussianProcess.borell_tis_of_continuous` combines the three conclusions
 of the mean form on a separable space.
 
-For a centred Gaussian field on an arbitrary index set with a modification whose paths are
-almost surely bounded above, the expected maxima over finite sets are bounded,
+For a Gaussian field with bounded variances on an arbitrary index set with a modification whose
+paths are almost surely bounded above, the expected maxima over finite sets are bounded,
 `sup_F (E max_F f)⁺ < ∞` (`ProbabilityTheory.IsGaussianProcess.iSup_ofReal_integral_sup'_lt_top`):
 each finite set lies in a countable one, where the supremum is integrable.
 
@@ -488,11 +488,12 @@ theorem borell_tis_of_continuous [TopologicalSpace T] [TopologicalSpace.Separabl
     hf.measure_lt_iSup_sub_integral_le_of_continuous hcont hbdd hu
 
 
-/-- **Bounded paths give bounded expected finite maxima.** If a centred Gaussian field on an
-arbitrary index set has a modification whose paths are almost surely bounded above, then
-`sup_F (E max_F f)⁺ < ∞`, the supremum over the finite nonempty `F ⊆ T`. No topology or
-countability of `T` is assumed. -/
-theorem iSup_ofReal_integral_sup'_lt_top (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
+/-- **Bounded paths give bounded expected finite maxima.** If a Gaussian field with bounded
+variances on an arbitrary index set has a modification whose paths are almost surely bounded
+above, then `sup_F (E max_F f)⁺ < ∞`, the supremum over the finite nonempty `F ⊆ T`. No topology
+or countability of `T` is assumed. -/
+theorem iSup_ofReal_integral_sup'_lt_top (hf : IsGaussianProcess f P)
+    (hV : BddAbove (Set.range fun t ↦ Var[f t; P]))
     {f' : T → Ω → ℝ} (hf' : ∀ t, f' t =ᵐ[P] f t)
     (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ f' t ω)) :
     ⨆ (F : Finset T) (hF : F.Nonempty), ENNReal.ofReal (∫ ω, F.sup' hF (fun t ↦ f t ω) ∂P) < ⊤ := by
@@ -510,10 +511,11 @@ theorem iSup_ofReal_integral_sup'_lt_top (hf : IsGaussianProcess f P) (h0 : ∀ 
   have : Countable D := (Set.countable_iUnion fun k ↦ (F k).countable_toSet).to_subtype
   set g : D → Ω → ℝ := fun t ↦ f' t
   have hg : IsGaussianProcess g P := (hf.congr fun t ↦ (hf' t).symm).comp_right Subtype.val
-  have hg0 (t : D) : P[g t] = 0 := (integral_congr_ae (hf' t)).trans (h0 t)
+  have hgV : BddAbove (Set.range fun t ↦ Var[g t; P]) :=
+    hV.mono (by rintro _ ⟨t, rfl⟩; exact ⟨t, (variance_congr (hf' t)).symm⟩)
   have hgbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ g t ω) :=
     hbdd.mono fun ω h ↦ h.mono (by rintro _ ⟨t, rfl⟩; exact ⟨t, rfl⟩)
-  have hgint := hg.integrable_iSup hgbdd (hg.bddAbove_range_variance hg0 hgbdd)
+  have hgint := hg.integrable_iSup hgbdd hgV
   -- `E max_{F k} f = E max_{F k} f' ≤ E sup_D f'`, which is finite.
   have hle (k : ℕ) : ∫ ω, (F k).sup' (hF k) (fun t ↦ f t ω) ∂P ≤ ∫ ω, ⨆ t, g t ω ∂P := by
     have hae : ∀ᵐ ω ∂P, ∀ t ∈ F k, f' t ω = f t ω :=
