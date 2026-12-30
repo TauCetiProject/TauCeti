@@ -88,9 +88,8 @@ theorem coldingMinicozziEntropy_le_div_of_measure_ball_le {Λ : ℝ≥0∞}
     μ.coldingMinicozziEntropy k ≤ Λ / unitBallVolume k :=
   (coldingMinicozziEntropy_le_iff _ _).2 fun y _ ↦ gaussianArea_le_div_of_measure_ball_le (h y)
 
-/-- **The entropy bounds the masses of closed balls**: `μ (closedBall y R)` is at most
-`(4π)^(k/2) exp (1/4) Rᵏ λ(μ)` for every `R > 0`, by the Gaussian area about `y` at the time
-`R²`. -/
+/-- **The entropy bounds the masses of closed balls**: when open sets are measurable,
+`μ (closedBall y R)` is at most `(4π)^(k/2) exp (1/4) Rᵏ λ(μ)` for every `R > 0`. -/
 theorem measure_closedBall_le_mul_coldingMinicozziEntropy [OpensMeasurableSpace X] (μ : Measure X)
     (k : ℕ) (y : X) {R : ℝ} (hR : 0 < R) :
     μ (closedBall y R) ≤ ENNReal.ofReal ((4 * π) ^ ((k : ℝ) / 2) * exp (1 / 4)) *
@@ -98,28 +97,19 @@ theorem measure_closedBall_le_mul_coldingMinicozziEntropy [OpensMeasurableSpace 
   have hR₂ : 0 < R ^ 2 := by positivity
   have h := (ofReal_mul_measure_closedBall_le_gaussianArea μ k y R hR₂.le).trans
     (gaussianArea_le_coldingMinicozziEntropy μ k y hR₂)
-  have hsq : (R ^ 2) ^ ((k : ℝ) / 2) = R ^ k := by
-    rw [← pow_sqrt_eq_rpow hR₂.le, sqrt_sq hR.le]
   have hpow : (4 * π * R ^ 2) ^ (-(k : ℝ) / 2) = ((4 * π) ^ ((k : ℝ) / 2) * R ^ k)⁻¹ := by
-    rw [neg_div, rpow_neg (by positivity), mul_rpow (by positivity) (by positivity), hsq]
+    rw [neg_div, rpow_neg (by positivity), mul_rpow (by positivity) (by positivity),
+      sq_rpow_div_two hR.le, rpow_natCast]
   have hexp : exp (-(R ^ 2) / (4 * R ^ 2)) = (exp (1 / 4))⁻¹ := by
     rw [← exp_neg]
     congr 1
     field_simp
-  have hone : (4 * π) ^ ((k : ℝ) / 2) * exp (1 / 4) * R ^ k *
-      ((4 * π * R ^ 2) ^ (-(k : ℝ) / 2) * exp (-(R ^ 2) / (4 * R ^ 2))) = 1 := by
-    rw [hpow, hexp]
-    field_simp
-  rw [← ENNReal.ofReal_pow hR.le, ← ENNReal.ofReal_mul (by positivity)]
-  calc μ (closedBall y R)
-      = ENNReal.ofReal ((4 * π) ^ ((k : ℝ) / 2) * exp (1 / 4) * R ^ k) *
-          (ENNReal.ofReal ((4 * π * R ^ 2) ^ (-(k : ℝ) / 2) * exp (-(R ^ 2) / (4 * R ^ 2))) *
-            μ (closedBall y R)) := by
-        rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hone, ENNReal.ofReal_one, one_mul]
-    _ ≤ _ := by gcongr
+  rwa [hpow, hexp, ← mul_inv, ENNReal.ofReal_inv_of_pos (by positivity),
+    ENNReal.inv_mul_le_iff (ENNReal.ofReal_pos.2 (by positivity)).ne' ENNReal.ofReal_ne_top,
+    mul_right_comm, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow hR.le] at h
 
-/-- **The entropy bounds the area ratios**: `μ (B_R(y)) ≤ (4π)^(k/2) exp (1/4) Rᵏ λ(μ)` for every
-centre `y` and every radius `R`. -/
+/-- **The entropy bounds the area ratios**: when open sets are measurable,
+`μ (B_R(y)) ≤ (4π)^(k/2) exp (1/4) Rᵏ λ(μ)` for every centre `y` and every radius `R`. -/
 theorem measure_ball_le_mul_coldingMinicozziEntropy [OpensMeasurableSpace X] (μ : Measure X)
     (k : ℕ) (y : X) (R : ℝ) :
     μ (ball y R) ≤ ENNReal.ofReal ((4 * π) ^ ((k : ℝ) / 2) * exp (1 / 4)) *
@@ -143,9 +133,9 @@ theorem iSup_coldingMinicozziEntropy_le_div_of_measure_ball_le {Λ : ℝ≥0∞}
     ⨆ i, (μ i).coldingMinicozziEntropy k ≤ Λ / unitBallVolume k :=
   iSup_le fun i ↦ coldingMinicozziEntropy_le_div_of_measure_ball_le (h i)
 
-/-- **The entropy of a family bounds the area ratios of its members**: `μ_i (B_R(y))` is at most
-`(4π)^(k/2) exp (1/4) Rᵏ` times the supremum of the entropies, for every index `i`, every centre `y`
-and every radius `R`. -/
+/-- **The entropy of a family bounds the area ratios of its members**: when open sets are
+measurable, `μ_i (B_R(y))` is at most `(4π)^(k/2) exp (1/4) Rᵏ` times the supremum of the entropies,
+for every index `i`, every centre `y` and every radius `R`. -/
 theorem measure_ball_le_mul_iSup_coldingMinicozziEntropy [OpensMeasurableSpace X]
     (μ : ι → Measure X) (k : ℕ) (i : ι) (y : X) (R : ℝ) :
     μ i (ball y R) ≤ ENNReal.ofReal ((4 * π) ^ ((k : ℝ) / 2) * exp (1 / 4)) *
@@ -154,8 +144,9 @@ theorem measure_ball_le_mul_iSup_coldingMinicozziEntropy [OpensMeasurableSpace X
   gcongr
   exact le_iSup (fun j ↦ (μ j).coldingMinicozziEntropy k) i
 
-/-- **Bounded area ratios and finite entropy.** A family of measures has bounded area ratios in
-dimension `k` exactly when its entropy, the supremum of the entropies of its members, is finite. -/
+/-- **Bounded area ratios and finite entropy.** When open sets are measurable, a family of measures
+has bounded area ratios in dimension `k` exactly when its entropy, the supremum of the entropies of
+its members, is finite. -/
 theorem hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top [OpensMeasurableSpace X] :
     HasBoundedAreaRatios μ k ↔ ⨆ i, (μ i).coldingMinicozziEntropy k < ∞ := by
   rw [hasBoundedAreaRatios_iff]
@@ -170,8 +161,9 @@ theorem hasBoundedAreaRatios_iff_iSup_coldingMinicozziEntropy_lt_top [OpensMeasu
     rw [← hΛ, mul_right_comm]
     exact measure_ball_le_mul_iSup_coldingMinicozziEntropy μ k i y R
 
-/-- **Finite entropy is bounded area ratios.** A measure has finite entropy in dimension `k` exactly
-when there is `Λ < ∞` with `μ (B_R(y)) ≤ Λ Rᵏ` for every centre `y` and every radius `R`. -/
+/-- **Finite entropy is bounded area ratios.** When open sets are measurable, a measure has finite
+entropy in dimension `k` exactly when there is `Λ < ∞` with `μ (B_R(y)) ≤ Λ Rᵏ` for every centre `y`
+and every radius `R`. -/
 theorem coldingMinicozziEntropy_lt_top_iff [OpensMeasurableSpace X] {μ : Measure X} :
     μ.coldingMinicozziEntropy k < ∞ ↔
       ∃ Λ : ℝ≥0, ∀ y R, μ (ball y R) ≤ Λ * ENNReal.ofReal R ^ k := by

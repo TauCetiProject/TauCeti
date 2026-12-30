@@ -548,6 +548,7 @@ theorem volume_preimage_coe_vadd (s : AffineSubspace ℝ P) [FiniteDimensional �
     preimage_comp, (IsometryEquiv.vaddConst q).isometry.euclideanHausdorffMeasure_preimage,
     (IsometryEquiv.vaddConst q).range_eq_univ, inter_univ, euclideanHausdorffMeasure_preimage_coe]
 
+omit [MeasurableSpace V] [BorelSpace V] in
 /-- **Isodiametric inequality in an affine subspace.** The part of a set `t` lying in an affine
 subspace `s` of dimension `k` has `μHE[k] (t ∩ s) ≤ (ediam t / 2) ^ k ω_k`, where `ω_k` is the
 volume of the unit ball of `EuclideanSpace ℝ (Fin k)`. -/
@@ -558,6 +559,7 @@ theorem euclideanHausdorffMeasure_inter_le_ediam_div_two_pow_mul (s : AffineSubs
   rcases isEmpty_or_nonempty s with hs | hs
   · have : t ∩ (s : Set P) = ∅ := eq_empty_of_forall_notMem fun x hx => hs.false ⟨x, hx.2⟩
     simp [this]
+  borelize V
   obtain ⟨q⟩ := id hs
   rw [← s.volume_preimage_coe_vadd q t]
   refine (Measure.addHaar_le_ediam_div_two_pow_mul_addHaar_ball volume _).trans ?_
@@ -661,7 +663,6 @@ theorem euclideanHausdorffMeasure_restrict_apply_ball_le (s : AffineSubspace ℝ
     μHE[finrank ℝ s.direction].restrict (s : Set P) (Metric.ball x R) ≤
       TauCeti.unitBallVolume (finrank ℝ s.direction) *
         ENNReal.ofReal R ^ finrank ℝ s.direction := by
-  borelize V
   rw [Measure.restrict_apply measurableSet_ball, mul_comm, TauCeti.unitBallVolume_def]
   refine (s.euclideanHausdorffMeasure_inter_le_ediam_div_two_pow_mul _).trans ?_
   gcongr

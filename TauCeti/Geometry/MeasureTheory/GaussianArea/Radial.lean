@@ -22,7 +22,7 @@ the balls about `y`:
 
 The formula needs no finiteness of `μ`, and the inequality `≤` holds for every σ-algebra. It turns
 bounds on the masses of balls into bounds on Gaussian areas, also between measures on different
-spaces.
+spaces; there open sets must be measurable for the measure `ν` that bounds the other one.
 
 ## Main results
 
@@ -30,7 +30,8 @@ spaces.
 * `MeasureTheory.Measure.gaussianArea_le_lintegral_measure_ball`: its upper bound, for every
   σ-algebra.
 * `MeasureTheory.Measure.gaussianArea_le_mul_of_measure_ball_le`: if `μ (B_R(x)) ≤ c ν (B_R(y))`
-  for every radius `R > 0`, then `F_{x,t}(μ) ≤ c F_{y,t}(ν)` for every `t > 0`.
+  for every radius `R > 0`, and open sets are measurable on the space of `ν`, then
+  `F_{x,t}(μ) ≤ c F_{y,t}(ν)` for every `t > 0`. The σ-algebra of `μ` is arbitrary.
 
 ## References
 
@@ -74,9 +75,9 @@ private lemma setLIntegral_exp_neg_mul_measure_dist_sq_div_lt (μ : Measure X) (
   simp only [hball]
   rw [← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _), hweight, mul_comm]
 
-/-- **The radial form of the Gaussian area.** For `t > 0` the Gaussian area of `μ` about `y` is the
-integral of the masses of the balls about `y` against the density
-`(4πt)^(-k/2) (ρ / (2t)) exp (-ρ² / (4t))`. The measure `μ` may be infinite. -/
+/-- **The radial form of the Gaussian area.** When open sets are measurable and `t > 0`, the
+Gaussian area of `μ` about `y` is the integral of the masses of the balls about `y` against the
+density `(4πt)^(-k/2) (ρ / (2t)) exp (-ρ² / (4t))`. The measure `μ` may be infinite. -/
 theorem gaussianArea_eq_lintegral_measure_ball [OpensMeasurableSpace X] (μ : Measure X) (k : ℕ)
     (y : X) {t : ℝ} (ht : 0 < t) :
     μ.gaussianArea k y t = ENNReal.ofReal ((4 * π * t) ^ (-(k : ℝ) / 2)) *
@@ -95,33 +96,13 @@ theorem gaussianArea_le_lintegral_measure_ball (μ : Measure X) (k : ℕ) (y : X
       ∫⁻ ρ in Ioi 0, μ (ball y ρ) * ENNReal.ofReal (ρ / (2 * t) * exp (-(ρ ^ 2) / (4 * t))) := by
   rw [gaussianArea_def, ← setLIntegral_exp_neg_mul_measure_dist_sq_div_lt μ y ht]
   gcongr
-  -- Replace the weight by a measurable minorant `g` with the same integral; where `g ≠ 0` it is
-  -- `exp (-h)` with `h = -log g ≥ d(x, y)² / (4t)`, and the layer-cake formula applies to `h`.
-  obtain ⟨g, hg, hgf, hint⟩ := exists_measurable_le_lintegral_eq μ
-    fun x ↦ ENNReal.ofReal (exp (-(dist x y ^ 2) / (4 * t)))
-  have hS : MeasurableSet (Function.support g) := measurableSet_support hg
-  have htop (x : X) : g x ≠ ∞ := ((hgf x).trans_lt ENNReal.ofReal_lt_top).ne
-  have hpos (x : X) (hx : x ∈ Function.support g) : 0 < (g x).toReal :=
-    ENNReal.toReal_pos hx (htop x)
-  have hle (x : X) (hx : x ∈ Function.support g) :
-      dist x y ^ 2 / (4 * t) ≤ -log (g x).toReal := by
-    rw [le_neg, log_le_iff_le_exp (hpos x hx), ← neg_div]
-    exact ENNReal.toReal_le_of_le_ofReal (exp_pos _).le (hgf x)
-  have hgexp : EqOn g (fun x ↦ ENNReal.ofReal (exp (-(1 * -log (g x).toReal))))
-      (Function.support g) := fun x hx ↦ by
-    simp only [one_mul, neg_neg, exp_log (hpos x hx), ENNReal.ofReal_toReal (htop x)]
-  have hmeas : Measurable fun x ↦ -log (g x).toReal := by fun_prop
-  rw [hint, ← setLIntegral_eq_of_support_subset subset_rfl, setLIntegral_congr_fun hS hgexp,
-    (μ.restrict _).lintegral_exp_neg_mul_eq_setLIntegral_measure_lt
-      (ae_restrict_of_forall_mem hS fun x hx ↦ le_trans (by positivity) (hle x hx))
-      hmeas.aemeasurable one_pos]
-  refine lintegral_mono fun s ↦ mul_le_mul_right ?_ _
-  rw [restrict_apply (measurableSet_lt hmeas measurable_const)]
-  exact measure_mono fun x hx ↦ (hle x hx.2).trans_lt hx.1
+  simpa only [one_mul, neg_div] using μ.lintegral_exp_neg_mul_le_setLIntegral_measure_lt
+    (f := fun x ↦ dist x y ^ 2 / (4 * t)) (.of_forall fun x ↦ by positivity) one_pos
 
-/-- **Comparison of Gaussian areas.** If the ball of each radius `R > 0` about `x` has at most `c`
-times the `ν`-mass of the ball of radius `R` about `y`, then the Gaussian areas about `x` are at
-most `c` times those of `ν` about `y`. The two measures may live on different spaces. -/
+/-- **Comparison of Gaussian areas.** If `μ (B_R(x)) ≤ c ν (B_R(y))` for every radius `R > 0`, then
+the Gaussian areas of `μ` about `x` are at most `c` times those of `ν` about `y`, at every time
+`t > 0`. The two measures may live on different spaces: open sets must be measurable on the space
+of `ν`, while the σ-algebra on the space of `μ` is arbitrary. -/
 theorem gaussianArea_le_mul_of_measure_ball_le [OpensMeasurableSpace Y] {μ : Measure X}
     {ν : Measure Y} (k : ℕ) {x : X} {y : Y} {c : ℝ≥0∞}
     (h : ∀ R, 0 < R → μ (ball x R) ≤ c * ν (ball y R)) {t : ℝ} (ht : 0 < t) :
