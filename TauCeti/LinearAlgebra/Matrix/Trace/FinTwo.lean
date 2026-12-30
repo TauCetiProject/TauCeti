@@ -27,6 +27,9 @@ ordered commutative ring this controls the powers of a hyperbolic matrix of dete
 every `n ≠ 0`; hence if `2 < |trace A|` then `2 < |trace (A ^ n)|` for every `n ≠ 0`. In particular
 no nonzero power of such a matrix is `± 1`. For determinant one, `2 < |trace A|` is equivalent to
 Mathlib's `Matrix.IsHyperbolic A`, whose discriminant is `trace A ^ 2 - 4`.
+The criteria `Matrix.trace_pow_lt_neg_two_iff` and `Matrix.two_lt_trace_pow_iff` distinguish
+the two hyperbolic cases. Only odd powers of a negative hyperbolic matrix have trace below
+`-2`, and its nonzero even powers have trace above `2`.
 
 Every power of `A` is a combination `a • A - b • 1`, whose discriminant is `a ^ 2` times that of
 `A`; so if `|trace A| ≤ 2` and `det A = 1` then `|trace (A ^ n)| ≤ 2` for every `n`. Since
@@ -618,6 +621,53 @@ theorem abs_trace_pow_le_two {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1)
   have hle : (A ^ n).trace ^ 2 ≤ 2 ^ 2 := by nlinarith [sq_nonneg a]
   simpa using sq_le_sq.1 hle
 
+/-- A power has negative hyperbolic trace exactly when the original matrix has negative
+hyperbolic trace and the exponent is odd. -/
+theorem trace_pow_lt_neg_two_iff {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) (n : ℕ) :
+    (A ^ n).trace < -2 ↔ A.trace < -2 ∧ Odd n := by
+  constructor
+  · intro h
+    have hn : n ≠ 0 := by rintro rfl; simp at h; linarith
+    have htr : A.trace < -2 := by
+      by_contra! hle
+      rcases lt_or_ge 2 A.trace with ht | ht
+      · linarith [two_lt_trace_pow hdet ht hn]
+      · exact (not_lt_of_ge (abs_le.mp (abs_trace_pow_le_two hdet (abs_le.mpr ⟨hle, ht⟩) n)).1) h
+    refine ⟨htr, ?_⟩
+    rcases n.even_or_odd with he | ho
+    · have ht := two_lt_trace_pow (A := -A) (by simp [det_neg, hdet])
+        (by rw [trace_neg]; linarith) hn
+      rw [he.neg_pow] at ht
+      linarith
+    · exact ho
+  · rintro ⟨htr, ho⟩
+    have ht := two_lt_trace_pow (A := -A) (by simp [det_neg, hdet])
+      (by rw [trace_neg]; linarith) (n := n) (by rintro rfl; simp at ho)
+    rw [ho.neg_pow, trace_neg] at ht
+    linarith
+
+/-- A positive iterate is positive hyperbolic precisely for a positive hyperbolic return
+matrix or an even iterate of a negative hyperbolic one. -/
+theorem two_lt_trace_pow_iff {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) {n : ℕ}
+    (hn : n ≠ 0) :
+    2 < (A ^ n).trace ↔ 2 < A.trace ∨ A.trace < -2 ∧ Even n := by
+  constructor
+  · intro h
+    have ht : 2 < |A.trace| := by
+      by_contra! hle
+      exact (not_lt_of_ge (abs_le.mp (abs_trace_pow_le_two hdet hle n)).2) h
+    rcases lt_abs.mp ht with hp | hm
+    · exact Or.inl hp
+    · have hm : A.trace < -2 := by linarith
+      refine Or.inr ⟨hm, ?_⟩
+      rcases n.even_or_odd with he | ho
+      · exact he
+      · linarith [(trace_pow_lt_neg_two_iff hdet n).2 ⟨hm, ho⟩]
+  · rintro (hp | ⟨hm, he⟩)
+    · exact two_lt_trace_pow hdet hp hn
+    · rw [← he.neg_pow]
+      exact two_lt_trace_pow (by simp [det_neg, hdet]) (by rw [trace_neg]; linarith) hn
+
 /-- If a `2 × 2` matrix `A` of determinant one has trace greater than `2`, then
 `det (1 - A ^ n) < 0` for every `n ≠ 0`. -/
 theorem det_one_sub_pow_neg_of_two_lt_trace {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1)
@@ -630,20 +680,15 @@ theorem det_one_sub_pow_neg_of_two_lt_trace {A : Matrix (Fin 2) (Fin 2) R} (hdet
 theorem det_one_sub_pow_neg_of_trace_lt_neg_two {A : Matrix (Fin 2) (Fin 2) R}
     (hdet : A.det = 1) (htr : A.trace < -2) {n : ℕ} (hn : Even n) (hn₀ : n ≠ 0) :
     (1 - A ^ n).det < 0 := by
-  rw [← hn.neg_pow]
-  exact det_one_sub_pow_neg_of_two_lt_trace (by simp [det_neg, hdet])
-    (by rw [trace_neg]; linarith) hn₀
+  rw [det_one_sub_eq_two_sub_trace_of_det_eq_one (A := A ^ n) (by rw [det_pow, hdet, one_pow])]
+  exact sub_neg.mpr ((two_lt_trace_pow_iff hdet hn₀).2 (.inr ⟨htr, hn⟩))
 
 /-- If a `2 × 2` matrix `A` of determinant one has trace less than `-2`, then
 `0 < det (1 - A ^ n)` for every odd `n`. -/
 theorem det_one_sub_pow_pos_of_trace_lt_neg_two {A : Matrix (Fin 2) (Fin 2) R}
     (hdet : A.det = 1) (htr : A.trace < -2) {n : ℕ} (hn : Odd n) : 0 < (1 - A ^ n).det := by
-  -- `A ^ n = -(-A) ^ n`, and the trace of `(-A) ^ n` is greater than `2`.
-  have h := two_lt_trace_pow (A := -A) (by simp [det_neg, hdet]) (by rw [trace_neg]; linarith)
-    (n := n) (by rintro rfl; simp at hn)
-  rw [hn.neg_pow, trace_neg] at h
   rw [det_one_sub_fin_two, det_pow, hdet, one_pow]
-  linarith
+  linarith [(trace_pow_lt_neg_two_iff hdet n).2 ⟨htr, hn⟩]
 
 /-- If a `2 × 2` matrix `A` of determinant one has trace of absolute value at most `2`, then
 `0 ≤ det (1 - A ^ n)` for every `n`. -/
