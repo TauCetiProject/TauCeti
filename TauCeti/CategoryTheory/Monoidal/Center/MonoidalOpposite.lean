@@ -52,7 +52,9 @@ braiding, the braiding condition of `toMop` holds at `Z, Z'` exactly when the do
   the two functors of the equivalence;
 * `CategoryTheory.Center.toMop_μ_comp_map_braiding`,
   `CategoryTheory.Center.fromMop_μ_comp_map_braiding`, `CategoryTheory.Center.toMopBraided`,
-  `CategoryTheory.Center.fromMopBraided` and
+  `CategoryTheory.Center.fromMopBraided` (whose monoidal structures are the instances above, by
+  `CategoryTheory.Center.toMopBraided_toMonoidal` and
+  `CategoryTheory.Center.fromMopBraided_toMonoidal`) and
   `CategoryTheory.Center.toMop_μ_comp_map_braiding_eq_iff`: compatibility with the reverse
   braiding, and the obstruction for the ordinary braiding.
 -/
@@ -675,6 +677,20 @@ This is not an instance, since `Center C` carries its ordinary braiding. -/
 def fromMopBraided :=
   @Functor.Braided.mk (Center Cᴹᵒᵖ) _ _ _ (Center C) _ _ (reverseBraiding (Center C))
     (fromMop C) _ fromMop_μ_comp_map_braiding
+
+/-- The monoidal structure bundled in `toMopBraided` is the `Monoidal` instance of `toMop`, so the
+computation rules `toMop_μ_f`, `toMop_δ_f`, `toMop_ε_f` and `toMop_η_f` apply to it. -/
+@[simp]
+theorem toMopBraided_toMonoidal :
+    (toMopBraided (C := C)).toMonoidal = (inferInstance : (toMop C).Monoidal) :=
+  (rfl)
+
+/-- The monoidal structure bundled in `fromMopBraided` is the `Monoidal` instance of `fromMop`, so
+the computation rules `fromMop_μ_f`, `fromMop_δ_f`, `fromMop_ε_f` and `fromMop_η_f` apply to it. -/
+@[simp]
+theorem fromMopBraided_toMonoidal :
+    (fromMopBraided (C := C)).toMonoidal = (inferInstance : (fromMop C).Monoidal) :=
+  (rfl)
 
 /-- For the ordinary braiding of the centre of `Cᴹᵒᵖ`, the braiding condition of `toMop` at `Z, Z'`
 holds exactly when the double braiding of `Z'` and `Z` in the centre is trivial. -/
