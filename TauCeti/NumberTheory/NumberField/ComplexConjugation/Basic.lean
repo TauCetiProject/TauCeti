@@ -53,13 +53,13 @@ there is no residue field, and no congruence `σ x ≡ x ^ q`.
   `TauCeti.NumberField.complexConjugationAt_restrictNormal_eq_one_of_isReal`: restriction to an
   intermediate field, in both branches. The restriction is the conjugation at the induced place
   when that place stays complex, and is trivial when the induced place is real.
-* `TauCeti.NumberField.isTotallyComplex_fixedField_of_complexConjugationAt_notMem`: the fixed field
-  of a subgroup of the Galois group of a totally complex field, containing no complex
-  conjugation, is totally complex.
 * `NumberField.ComplexEmbedding.IsConj.zpowers_eq_stabilizer_mk`: the complex conjugation of an
   embedding generates the stabilizer of its place.
 * `NumberField.ComplexEmbedding.isConj_restrictScalars_iff`: being a complex conjugation does not
   depend on the base field.
+* `TauCeti.NumberField.isTotallyComplex_fixedField_of_complexConjugationAt_notMem`: the fixed field
+  of a subgroup of the Galois group of a totally complex field, containing no complex
+  conjugation, is totally complex.
 * `NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom`: conversely, in a tower
   `F ⊆ K ⊆ Ω` with `K` totally complex, no complex conjugation in `Gal(Ω/F)` comes from
   `Gal(Ω/K)`.

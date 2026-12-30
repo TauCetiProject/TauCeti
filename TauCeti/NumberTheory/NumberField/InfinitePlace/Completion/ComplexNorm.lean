@@ -111,11 +111,13 @@ variable {v}
 
 /-- At a complex place the norm `ℂˣ → K_vˣ` along `σ` inverts
 `extensionEmbeddingOf v σ`. -/
+@[simp]
 theorem extensionEmbeddingOf_complexNorm_of_isComplex (hv : v.IsComplex) (z : ℂˣ) :
     extensionEmbeddingOf v σ (complexNorm v σ z : v.Completion) = z := by
   rw [coe_complexNorm, extensionEmbeddingOf_norm_of_isComplex σ hv]
 
 /-- At a real place the norm `ℂˣ → K_vˣ` is `z ↦ |z|²`. -/
+@[simp]
 theorem extensionEmbeddingOf_complexNorm_of_isReal (hv : v.IsReal) (z : ℂˣ) :
     extensionEmbeddingOf v σ (complexNorm v σ z : v.Completion) = Complex.normSq z := by
   rw [coe_complexNorm, extensionEmbeddingOf_norm_of_isReal σ hv]

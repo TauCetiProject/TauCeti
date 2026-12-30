@@ -95,7 +95,7 @@ private theorem exists_mul_smul_mul_eq_or [Algebra.IsQuadraticExtension K L] {τ
     ∃ y, y * c • y * a = 1 ∨ y * c • y * a = complexIdeleClassMap τ (-1) := by
   classical
   let N := (ideleClassNormMap K L : IdeleClassGroup (𝓞 L) L →* IdeleClassGroup (𝓞 K) K)
-  have hτ : ¬ComplexEmbedding.IsReal τ := fun h ↦ hc1 (IsConj.ext hc (isConj_one_iff.2 h))
+  have hτ : ¬ComplexEmbedding.IsReal τ := (isConj_ne_one_iff hc).1 hc1
   have hw : (mk τ).IsRamified K := fun h ↦ hc1 (hc.isUnramified_mk_iff.1 h)
   have huniv (g : Gal(L/K)) : g = 1 ∨ g = c := by
     simpa [Algebra.IsQuadraticExtension.univ_eq_pair K L hc1] using Finset.mem_univ g
@@ -212,6 +212,7 @@ theorem relativeComplexWeilMap_injective {τ : L →+* ℂ} (hτ : ¬ComplexEmbe
 /-- **Compatibility with the abelianization.** The transfer `W_{L/K} → C_L`, which induces
 the isomorphism of the abelianization with the Galois-invariant idele classes, takes the local Weil
 map of `τ` to the homomorphism `ℂˣ → C_K` of the restriction of `τ` to `K`. -/
+@[simp]
 theorem transfer_relativeComplexWeilMap (τ : L →+* ℂ) (z : WeilGroupComplex) :
     (relativeGlobalWeilExtension K L).transfer (relativeComplexWeilMap K τ z) =
       ideleClassExtension K L (complexIdeleClassMap (τ.comp (algebraMap K L)) z) := by
@@ -270,11 +271,8 @@ private theorem exists_relativeRealWeilMap
       simp
     · refine (congrArg (IsConj τ) ?_).mpr (isConj_one_iff.2 hτ')
       exact (relativeGlobalWeilExtension K L).rightHom_inl _
-  · obtain ⟨c, hc⟩ := _root_.NumberField.ComplexEmbedding.exists_comp_symm_eq_of_comp_eq
-      (k := K) τ (conjugate τ) (RingHom.ext fun x ↦ by simpa using (RingHom.congr_fun hτ x).symm)
-    replace hc : IsConj τ c.symm := hc.symm
-    obtain ⟨x, hx, hsq⟩ := exists_rightHom_eq_and_sq_eq hc fun h ↦
-      hτ' (isConj_one_iff.1 (h ▸ hc))
+  · obtain ⟨c, hc⟩ := exists_isConj_of_isRamified (isRamified_mk_iff_isMixed.2 ⟨hτ, hτ'⟩)
+    obtain ⟨x, hx, hsq⟩ := exists_rightHom_eq_and_sq_eq hc ((isConj_ne_one_iff hc).2 hτ')
     have hconj (z : WeilGroupComplex) : x * relativeComplexWeilMap K τ z =
         relativeComplexWeilMap K τ (star z) * x := by
       rw [relativeComplexWeilMap_star_of_isConj hc, ← hx, ← mul_relativeComplexWeilMap_mul_inv,
@@ -370,7 +368,7 @@ private theorem relativeRealWeilMap_j_pow :
   by_cases hτ' : ComplexEmbedding.IsReal τ
   · rw [IsConj.ext hc (isConj_one_iff.2 hτ'), orderOf_one, pow_one,
       relativeRealWeilMap_of_isReal hτ hτ', norm_j]
-  · rw [orderOf_isConj_two_of_ne_one hc fun h ↦ hτ' (isConj_one_iff.1 (h ▸ hc)), ← map_pow, j_sq,
+  · rw [orderOf_isConj_two_of_ne_one hc ((isConj_ne_one_iff hc).2 hτ'), ← map_pow, j_sq,
       relativeRealWeilMap_includeComplex, relativeComplexWeilMap_apply,
       ← complexIdeleClassMap_ofReal hτ']
     exact congrArg _ (congrArg _ (Units.ext (by simp)))
@@ -391,7 +389,7 @@ theorem exists_eq_conj_relativeRealWeilMap (hτ' : ¬ComplexEmbedding.IsReal τ)
   have hS := inducesAction_relativeGlobalWeilExtension K L
   have hc := isConj_rightHom_relativeRealWeilMap_j hτ
   set c := S.rightHom (relativeRealWeilMap hτ j)
-  have hc2 := orderOf_isConj_two_of_ne_one hc fun h ↦ hτ' (isConj_one_iff.1 (h ▸ hc))
+  have hc2 := orderOf_isConj_two_of_ne_one hc ((isConj_ne_one_iff hc).2 hτ')
   -- The image of `φ j` in `Gal(L/K)` is the complex conjugation of `τ`, by its action on `C_L`.
   have hj : S.rightHom (φ j) = c := by
     refine IsConj.ext (φ := τ) (isConj_symm.1 (complexIdeleClassMap_inj.1
@@ -449,6 +447,7 @@ theorem exists_relativeRealWeilMap_eq_conj {τ' : L →+* ℂ}
 the isomorphism of the abelianization with the Galois-invariant idele classes, takes the local Weil
 map at a real place `v` to the norm `W_ℝ → ℝˣ`, which induces the isomorphism of the abelianization
 of `W_ℝ` with `ℝˣ`, followed by the inclusion of `ℝˣ` in `C_K` at `v`. -/
+@[simp]
 theorem transfer_relativeRealWeilMap (x : WeilGroupReal) :
     (relativeGlobalWeilExtension K L).transfer (relativeRealWeilMap hτ x) =
       ideleClassExtension K L
