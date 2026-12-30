@@ -62,9 +62,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 `1 ≤ p < ∞`. -/
 theorem dense_domain_weakLaplacianLp (hp : p ≠ ∞) :
     Dense ((weakLaplacianLp E F p).domain : Set (Lp F p (volume : Measure E))) := by
-  rw [← generator_heatSemigroup_eq_weakLaplacianLp hp,
-    StronglyContinuousSemigroup.generator_domain]
-  exact (heatSemigroup hp).toStronglyContinuousSemigroup.dense_domain
+  rw [← generator_heatSemigroup_eq_weakLaplacianLp hp]
+  exact (heatSemigroup hp).toStronglyContinuousSemigroup.dense_generator_domain
 
 /-- **The Laplacian is m-dissipative on `Lᵖ`**, `1 ≤ p < ∞`: `λ ‖u‖ ≤ ‖λ u - Δu‖` for every
 `λ > 0` and every `u ∈ Lᵖ` with `Δu ∈ Lᵖ`, and `λ - Δ` maps this domain onto `Lᵖ`. -/

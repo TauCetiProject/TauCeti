@@ -55,6 +55,8 @@ series `∑' y, κ x {y} * h y`, the familiar form of the equations
   spaces;
   `ProbabilityTheory.Kernel.meanHittingTime_uniformOn_univ`: from the uniform law on a finite state
   space it is `(#S)⁻¹ * ∑ x, E_x τ_A`.
+* `ProbabilityTheory.Kernel.meanHittingTime_preimage_of_map_apply`: along a map `f` of Markov
+  chains, the mean hitting times of `f ⁻¹' B` are those of `B`.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_of_mem`: `E_x τ_A = 0` for `x ∈ A`;
   `ProbabilityTheory.Kernel.meanHittingTime_empty`: `E_ν τ_∅ = ⊤` for `ν ≠ 0`.
 * `TauCeti.Probability.lintegral_markovChainLaw_dirac_hittingAfter_one` and
@@ -212,6 +214,17 @@ theorem meanHittingTime_uniformOn_univ [Fintype S] [MeasurableSingletonClass S] 
   rw [meanHittingTime_eq_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun x _ => ?_
   rw [uniformOn_univ, Measure.count_singleton, one_div]
+
+/-- **Mean hitting times along a map of Markov chains.** If `f` carries every transition law `κ x`
+to `κ' (f x)`, the chain of `κ` enters `f ⁻¹' B` when its image, a chain of `κ'`, enters `B`. So the
+mean hitting time of `f ⁻¹' B` for `κ` from `ν` is that of `B` for `κ'` from `ν.map f`. -/
+theorem meanHittingTime_preimage_of_map_apply {T : Type*} [MeasurableSpace T] {κ' : Kernel T T}
+    [IsMarkovKernel κ'] {f : S → T} (hf : Measurable f) (h : ∀ x, (κ x).map f = κ' (f x))
+    {B : Set T} (hB : MeasurableSet B) (ν : Measure S) :
+    κ.meanHittingTime ν (f ⁻¹' B) = κ'.meanHittingTime (ν.map f) B := by
+  rw [meanHittingTime_def, meanHittingTime_def, ← ν.markovChainLaw_map_comp κ κ' hf h,
+    MeasureTheory.lintegral_map (measurable_toENNReal_hittingAfter hB) (by fun_prop)]
+  exact lintegral_congr fun ω => congrArg _ (congrFun (hittingAfter_comp (fun n ω => ω n) f B 0) ω)
 
 /-- A hitting time that is infinite with positive probability has infinite mean. -/
 theorem meanHittingTime_eq_top_of_measure_ne_zero {ν : Measure S} (hA : MeasurableSet A)

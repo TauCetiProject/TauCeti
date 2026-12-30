@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 public import TauCeti.LinearAlgebra.Exact
 import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # The long exact cohomology sequence of a short exact sequence of sheaves of modules
@@ -51,6 +52,10 @@ varies the coefficients.
 * `Scheme.Modules.sections_surjective`: global sections are exact on the right as soon as
   `H¹(X, M₁)` vanishes. This is the form in which the sequence is normally used. Sections over
   every open are left exact, by `AlgebraicGeometry.Scheme.Modules.exact_app_of_mono`;
+* `CategoryTheory.ShortComplex.ShortExact.cohomologyMap_f_injective`: if `Hⁿ⁰(X, M₂) → Hⁿ⁰(X, M₃)`
+  is surjective, then `Hⁿ¹(X, M₁) → Hⁿ¹(X, M₂)` is injective;
+* `CategoryTheory.ShortComplex.Exact.cohomologyMap_f_one_injective`: if every global section of `M₃`
+  lifts to `M₂`, then `H¹(X, M₁) → H¹(X, M₂)` is injective, even if `M₂ ⟶ M₃` is not an epimorphism;
 * `Scheme.Modules.cohomologyδ_naturality`, the naturality of the connecting map in the short
   exact sequence, and the linearity it gives: `Scheme.Modules.cohomologyδLinear` over the ring
   of global functions and `Scheme.Modules.cohomologyδBaseLinear` over the base ring of a scheme
@@ -192,14 +197,19 @@ theorem cohomologyMap_surjective (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
     Function.Surjective (cohomologyMap S.g n₀) :=
   CategoryTheory.Sheaf.H.map_g_surjective (shortExact_map_toSheaf hS) n₀ n₁ h h₁
 
+/-- If `Hⁿ⁰(X, M₂) →+ Hⁿ⁰(X, M₃)` is surjective, then `Hⁿ¹(X, M₁) →+ Hⁿ¹(X, M₂)` is injective,
+where `n₀ + 1 = n₁`. -/
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.cohomologyMap_f_injective (n₀ n₁ : ℕ)
+    (h : n₀ + 1 = n₁) (hg : Function.Surjective (cohomologyMap S.g n₀)) :
+    Function.Injective (cohomologyMap S.f n₁) :=
+  (shortExact_map_toSheaf hS).sheafHMap_f_injective n₀ n₁ h hg
+
 /-- If `Hⁿ⁰(X, M₃)` and `Hⁿ¹(X, M₃)` vanish, then `Hⁿ¹(X, M₁) →+ Hⁿ¹(X, M₂)` is bijective. -/
 theorem cohomologyMap_f_bijective (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
-    (h₀ : Subsingleton (Cohomology S.X₃ n₀)) (h₁ : Subsingleton (Cohomology S.X₃ n₁)) :
-    Function.Bijective (cohomologyMap S.f n₁) := by
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_,
+    (_ : Subsingleton (Cohomology S.X₃ n₀)) (h₁ : Subsingleton (Cohomology S.X₃ n₁)) :
+    Function.Bijective (cohomologyMap S.f n₁) :=
+  ⟨hS.cohomologyMap_f_injective n₀ n₁ h (Function.surjective_to_subsingleton _),
     fun y ↦ (exact_cohomologyMap_cohomologyMap hS n₁ y).mp (h₁.elim _ _)⟩
-  obtain ⟨z, rfl⟩ := (exact_cohomologyδ_cohomologyMap hS n₀ n₁ h x).mp hx
-  exact (congrArg _ (h₀.elim z 0)).trans (map_zero _)
 
 /-- If `Hⁿ(X, M₁)` and `Hⁿ(X, M₃)` vanish, then so does `Hⁿ(X, M₂)`. -/
 theorem subsingleton_cohomology_X₂ (n : ℕ) (h₁ : Subsingleton (Cohomology S.X₁ n))
@@ -242,6 +252,19 @@ theorem sections_surjective (h₁ : Subsingleton (Cohomology S.X₁ 1)) :
   rw [← cohomologyZeroEquiv_cohomologyMap, hx, AddEquiv.apply_symm_apply]
 
 end ShortExact
+
+/-- If `M₁ ⟶ M₂ ⟶ M₃` is exact, its first map is a monomorphism and every global section of `M₃`
+lifts to a global section of `M₂`, then `H¹(X, M₁) →+ H¹(X, M₂)` is injective. -/
+theorem _root_.CategoryTheory.ShortComplex.Exact.cohomologyMap_f_one_injective
+    {S : ShortComplex X.Modules} (hS : S.Exact) [Mono S.f]
+    (h : Function.Surjective ⇑(S.g.app ⊤)) : Function.Injective (cohomologyMap S.f 1) := by
+  -- Global sections of the image of `M₂ ⟶ M₃` are global sections of `M₃`, so they lift too.
+  have himage : Function.Surjective ⇑((factorThruImage S.g).app ⊤) := by
+    rw [← image.fac S.g, Scheme.Modules.Hom.comp_app, ConcreteCategory.coe_comp] at h
+    exact h.of_comp_left (Scheme.Modules.Hom.app_injective_of_mono (image.ι S.g) ⊤)
+  refine hS.shortExact_factorThruImage.cohomologyMap_f_injective 0 1 rfl fun z ↦ ?_
+  obtain ⟨a, ha⟩ := himage (cohomologyZeroEquiv _ z)
+  exact ⟨(cohomologyZeroEquiv _).symm a, (cohomologyZeroEquiv _).injective (by simp [ha])⟩
 
 /-- The connecting map is natural in the short exact sequence: a morphism `φ : S₁ ⟶ S₂` of short
 exact sequences of sheaves of modules makes the square formed by the two connecting maps and the

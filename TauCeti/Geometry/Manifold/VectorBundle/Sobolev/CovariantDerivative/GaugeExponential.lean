@@ -40,6 +40,7 @@ in `H^s` to `exp(ξ) · a` and pointwise to the fibrewise sum, and the two limit
 
 * `CovariantDerivative.sobolevGaugeExp`: the time-one flow of `a ↦ ∇_a ξ` on one-forms of class
   `H^s`.
+* `CovariantDerivative.sobolevGaugeExpHomeomorph`: the action of `ξ` as a homeomorphism.
 
 ## Main results
 
@@ -187,6 +188,31 @@ theorem contDiff_sobolevGaugeExp {n : ℕ∞ω} :
     ContDiff ℝ n fun p : A.sobolevSpace (s + 1) × B.sobolevSpace s ↦
       cov.sobolevGaugeExp A B Q hs p.1 p.2 :=
   ContinuousLinearMap.contDiff_affineExp_comp _ _
+
+/-- The exponential of an infinitesimal gauge transformation `ξ` of class `H^(s + 1)` as a
+homeomorphism of the one-forms of class `H^s`, with inverse the exponential of `-ξ`. -/
+def sobolevGaugeExpHomeomorph (ξ : A.sobolevSpace (s + 1)) :
+    B.sobolevSpace s ≃ₜ B.sobolevSpace s where
+  toFun := cov.sobolevGaugeExp A B Q hs ξ
+  invFun := cov.sobolevGaugeExp A B Q hs (-ξ)
+  left_inv := cov.sobolevGaugeExp_neg_sobolevGaugeExp A B Q hs ξ
+  right_inv := cov.sobolevGaugeExp_sobolevGaugeExp_neg A B Q hs ξ
+  continuous_toFun := (cov.contDiff_sobolevGaugeExp A B Q hs (n := 0)).continuous.comp
+    (Continuous.prodMk_right ξ)
+  continuous_invFun := (cov.contDiff_sobolevGaugeExp A B Q hs (n := 0)).continuous.comp
+    (Continuous.prodMk_right (-ξ))
+
+/-- The homeomorphism of `ξ` is the exponential action of `ξ`. -/
+@[simp]
+theorem sobolevGaugeExpHomeomorph_apply (ξ : A.sobolevSpace (s + 1)) (a : B.sobolevSpace s) :
+    cov.sobolevGaugeExpHomeomorph A B Q hs ξ a = cov.sobolevGaugeExp A B Q hs ξ a :=
+  (rfl)
+
+/-- The inverse of the homeomorphism of `ξ` is the homeomorphism of `-ξ`. -/
+@[simp]
+theorem sobolevGaugeExpHomeomorph_symm (ξ : A.sobolevSpace (s + 1)) :
+    (cov.sobolevGaugeExpHomeomorph A B Q hs ξ).symm = cov.sobolevGaugeExpHomeomorph A B Q hs (-ξ) :=
+  Homeomorph.ext fun _ ↦ (rfl)
 
 /-- **The infinitesimal action.** The derivative of `(ξ, a) ↦ exp(ξ) · a` at `(0, a₀)` is
 `(ξ, b) ↦ ∇_{a₀} ξ + b`. -/

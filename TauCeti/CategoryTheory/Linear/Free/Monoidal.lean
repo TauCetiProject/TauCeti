@@ -430,7 +430,8 @@ variable {D : Type u} [Category.{v} D] [Preadditive D] [Linear R D] [MonoidalCat
 omit [MonoidalCategory C] [MonoidalCategory D] [MonoidalPreadditive D] [MonoidalLinear R D] in
 private theorem lift_map_homOf {X Y : Free R C} (f : obj X ⟶ obj Y) :
     (lift R F).map (homOf f) = F.map f :=
-  (lift_map_single R F f 1).trans (one_smul R _)
+  -- Expose homOf with endpoints in Free R C so rw need not unfold the object synonym.
+  lift_map_embedding_map R F f
 
 section LaxMonoidal
 

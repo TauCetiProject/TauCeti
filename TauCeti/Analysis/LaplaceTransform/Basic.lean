@@ -632,6 +632,22 @@ theorem differentiableOn_setIntegral_cexp_neg_mul_smul {E : Type*}
   exact differentiableOn_of_hasLaplace_re_gt (f := q) fun z hz =>
     HasLaplace.intro (integrableOn_cexp_neg_mul_smul hq hz.le) rfl
 
+/-- **A value of the Laplace transform from its limit.** Suppose `f` has a Laplace transform at some
+`s₀` with `Re s₀ < Re s`, and `F w` is its transform for `w ≠ s` near `s`. If `F w → z` as `w → s`,
+then the transform of `f` at `s` is `z`. This evaluates a transform at a point where a closed form
+for it degenerates. -/
+theorem HasLaplace.of_tendsto {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℝ → E} {F : ℂ → E} {s₀ s : ℂ} {z₀ z : E} (hf : HasLaplace f s₀ z₀) (hs : s₀.re < s.re)
+    (hF : ∀ᶠ w in 𝓝[≠] s, HasLaplace f w (F w)) (hz : Tendsto F (𝓝[≠] s) (𝓝 z)) :
+    HasLaplace f s z := by
+  refine HasLaplace.intro (hf.integrableOn_of_re_le hs.le) ?_
+  have hcont : ContinuousAt (fun w : ℂ ↦ ∫ t in Ioi (0 : ℝ), Complex.exp (-w * t) • f t) s :=
+    ((differentiableOn_of_hasLaplace_re_gt fun w hw ↦
+      (hf.integrableOn_of_re_le (le_of_lt hw)).hasLaplace).differentiableAt
+        ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds hs)).continuousAt
+  exact tendsto_nhds_unique (hcont.tendsto.mono_left nhdsWithin_le_nhds)
+    (hz.congr' (hF.mono fun w hw ↦ hw.integral_eq.symm))
+
 /-- **Derivatives of a Laplace transform.** If `F` is the one-sided Laplace transform of `f` near
 `s`, then the `n`-th derivative of `F` at `s` is the Laplace transform of `u ↦ (-u) ^ n • f u`. -/
 theorem hasLaplace_neg_pow_smul_iteratedDeriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]

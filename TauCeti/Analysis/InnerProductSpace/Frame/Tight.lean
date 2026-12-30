@@ -111,4 +111,18 @@ theorem frameOperator_eq_smul_id_of_card_mul_eq (hx : ∀ i, ‖x i‖ = 1) {α 
       linear_combination -(Fintype.card ι : ℝ) * hn
   simpa [hx] using h
 
+/-- **Equality in the relative bound implies spanning.** A nonempty finite family of `n` unit
+vectors with `‖⟪x i, x j⟫‖ ≤ α` for `i ≠ j` satisfying `n (1 - d α²) = d (1 - α²)` (where
+`d = finrank 𝕜 E`) spans the ambient space `E`. -/
+theorem span_range_eq_top_of_card_mul_eq [Nonempty ι] (hx : ∀ i, ‖x i‖ = 1) {α : ℝ}
+    (hxα : ∀ i j, i ≠ j → ‖⟪x i, x j⟫_𝕜‖ ≤ α)
+    (hn : (Fintype.card ι : ℝ) * (1 - finrank 𝕜 E * α ^ 2) = finrank 𝕜 E * (1 - α ^ 2)) :
+    Submodule.span 𝕜 (Set.range x) = ⊤ := by
+  have hd : finrank 𝕜 E ≠ 0 := by
+    rintro hd
+    simp [hd] at hn
+  exact span_range_eq_top_of_frameOperator_eq_smul_id
+    (div_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero) (Nat.cast_ne_zero.2 hd))
+    (frameOperator_eq_smul_id_of_card_mul_eq hx hxα hn)
+
 end TauCeti

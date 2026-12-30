@@ -23,6 +23,11 @@ prime of `𝒪` not containing `Δ` is unramified over `ℤ` by the discriminant
 `NumberField.not_dvd_discr_iff_forall_mem`. Only the radical of `discr K` matters, and `Δ = 0` is
 allowed (then `R` is the zero ring).
 
+The hypothesis on `Δ` is also necessary. If a rational prime `p` divides `discr K` but not `Δ`,
+then some prime of `𝒪` over `p` is ramified, and it survives in `R` because `p` and `Δ` are
+coprime. So `R` is formally unramified, or étale, over `ℤ` exactly when every prime factor of
+`discr K` divides `Δ`. For instance `ℤ[i]` itself is not étale over `ℤ`, while `ℤ[i][1/2]` is.
+
 These rings `𝒪[1/Δ]` are the coefficient rings of the Habiro ring of a number field.
 
 ## Main results
@@ -33,9 +38,13 @@ These rings `𝒪[1/Δ]` are the coefficient rings of the Habiro ring of a numbe
   from `Δ` is formally unramified over `ℤ` under the same hypothesis.
 * `NumberField.etale_localization_away_of_prime_dvd`: under the same hypothesis it is étale.
 * `NumberField.etale_localization_away_of_discr_dvd`: it is étale when `discr K ∣ Δ`.
+* `NumberField.formallyUnramified_localization_away_iff`,
+  `NumberField.etale_localization_away_iff`: conversely, it is formally unramified, or étale, over
+  `ℤ` only if every prime factor of `discr K` divides `Δ`.
 * `NumberField.etale_localizationLocalization_of_prime_dvd`,
   `NumberField.etale_localizationLocalization_of_discr_dvd`: under the same hypotheses it is étale
   over any localization `A` of `ℤ` away from `Δ`.
+* `NumberField.etale_localizationLocalization_iff`: the same criterion over `A`.
 * `NumberField.finite_localizationLocalization`: it is a finite module over `A`.
 * `NumberField.finrank_localizationLocalization`: for `Δ ≠ 0` its rank over `A` is `[K : ℚ]`.
 
@@ -92,6 +101,29 @@ theorem formallyUnramified_localization_away_of_prime_dvd {Δ : ℤ}
     (Localization.Away (algebraMap ℤ 𝒪 Δ)) R).restrictScalars ℤ)
 
 variable (K 𝒪) in
+/-- **The unramified criterion away from `Δ`.** A localization of `𝒪` away from `Δ` is formally
+unramified over `ℤ` if and only if every rational prime dividing `discr K` divides `Δ`. -/
+theorem formallyUnramified_localization_away_iff {Δ : ℤ}
+    [IsLocalization.Away (algebraMap ℤ 𝒪 Δ) R] :
+    Algebra.FormallyUnramified ℤ R ↔ ∀ p : ℤ, Prime p → p ∣ discr K → p ∣ Δ := by
+  refine ⟨fun _ p hp hpd ↦ ?_, fun hΔ ↦ formallyUnramified_localization_away_of_prime_dvd K 𝒪 hΔ⟩
+  -- There is only one `ℤ`-algebra structure on `R`; use the canonical one.
+  obtain rfl : ‹Algebra ℤ R› = Ring.toIntAlgebra R := Subsingleton.elim _ _
+  have : Algebra.FormallyUnramified ℤ (Localization.Away (algebraMap ℤ 𝒪 Δ)) :=
+    .of_equiv ((IsLocalization.algEquiv (.powers (algebraMap ℤ 𝒪 Δ)) R
+      (Localization.Away (algebraMap ℤ 𝒪 Δ))).restrictScalars ℤ)
+  have hU := Algebra.basicOpen_subset_unramifiedLocus_iff.mpr this
+  by_contra hpΔ
+  -- Every prime of `𝒪` containing `p` avoids `Δ`, as `p` and `Δ` are coprime; so it is
+  -- unramified, and then `p ∤ discr K`.
+  refine (not_dvd_discr_iff_forall_mem K 𝒪 hp).mpr (fun P hP hpP ↦ ?_) hpd
+  refine hU (a := ⟨P, hP⟩) ((PrimeSpectrum.mem_basicOpen _ _).mpr fun hΔP ↦ ?_)
+  obtain ⟨u, v, huv⟩ := hp.coprime_iff_not_dvd.mpr hpΔ
+  apply hP.ne_top
+  rw [Ideal.eq_top_iff_one, ← map_one (algebraMap ℤ 𝒪), ← huv, map_add, map_mul, map_mul]
+  exact add_mem (P.mul_mem_left _ (by simpa using hpP)) (P.mul_mem_left _ hΔP)
+
+variable (K 𝒪) in
 /-- **A ring of integers is étale over `ℤ` away from its discriminant.** If every rational prime
 dividing `discr K` divides `Δ`, then every localization of `𝒪` away from `Δ` is étale over `ℤ`.
 Only the prime factors of `discr K` matter, not their multiplicities. -/
@@ -109,6 +141,14 @@ theorem etale_localization_away_of_prime_dvd {Δ : ℤ}
     IsLocalization.Away.finitePresentation (algebraMap ℤ 𝒪 Δ)
   have : Algebra.FinitePresentation ℤ R := .trans ℤ 𝒪 R
   exact .of_formallyUnramified_of_flat
+
+variable (K 𝒪) in
+/-- **The étale criterion away from `Δ`.** A localization of `𝒪` away from `Δ` is étale over `ℤ`
+if and only if every rational prime dividing `discr K` divides `Δ`. -/
+theorem etale_localization_away_iff {Δ : ℤ} [IsLocalization.Away (algebraMap ℤ 𝒪 Δ) R] :
+    Algebra.Etale ℤ R ↔ ∀ p : ℤ, Prime p → p ∣ discr K → p ∣ Δ :=
+  ⟨fun _ ↦ (formallyUnramified_localization_away_iff K 𝒪 (R := R)).mp inferInstance,
+    fun hΔ ↦ etale_localization_away_of_prime_dvd K 𝒪 hΔ⟩
 
 variable (K 𝒪) in
 /-- **A ring of integers with its discriminant inverted is étale over `ℤ`.** If `discr K ∣ Δ`,
@@ -137,6 +177,20 @@ theorem etale_localizationLocalization_of_prime_dvd {Δ : ℤ}
   have := etale_localization_away_of_prime_dvd K 𝒪 hΔ (R := R)
   have := Algebra.Etale.of_isLocalizationAway (A := A) Δ
   exact .of_restrictScalars ℤ A R
+
+variable (K 𝒪) in
+/-- **The étale criterion over `ℤ[1/Δ]`.** A localization of `𝒪` away from `Δ` is étale over a
+localization `A` of `ℤ` away from `Δ` if and only if every rational prime dividing `discr K`
+divides `Δ`. -/
+theorem etale_localizationLocalization_iff {Δ : ℤ} [IsLocalization.Away Δ A]
+    [IsLocalization.Away (algebraMap ℤ 𝒪 Δ) R] :
+    Algebra.Etale A R ↔ ∀ p : ℤ, Prime p → p ∣ discr K → p ∣ Δ := by
+  refine ⟨fun _ ↦ ?_, fun hΔ ↦ etale_localizationLocalization_of_prime_dvd K 𝒪 hΔ⟩
+  -- There is only one `ℤ`-algebra structure on `A`; use the canonical one.
+  obtain rfl : ‹Algebra ℤ A› = Ring.toIntAlgebra A := Subsingleton.elim _ _
+  have := Algebra.Etale.of_isLocalizationAway (A := A) Δ
+  have : Algebra.Etale ℤ R := .comp ℤ A R
+  exact (etale_localization_away_iff K 𝒪).mp this
 
 variable (K 𝒪) in
 /-- **A ring of integers with its discriminant inverted is étale over `ℤ[1/Δ]`.** If

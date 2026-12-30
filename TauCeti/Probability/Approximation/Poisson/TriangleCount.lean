@@ -8,6 +8,8 @@ module
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.TriangleCount
+import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Data.Nat.Choose.Bounds
 import TauCeti.Probability.Approximation.Poisson.IncreasingCoupling
@@ -30,7 +32,8 @@ of the Poisson law with mean `λ` in total variation.
 At the threshold `p = c / n` this gives a Poisson limit with a rate. The bound is at most `6 n p²`,
 and `λ` differs from `(n p)³ / 6` by at most `n² p³ / 2`. So the law of `T` is within
 `c² (c + 6) / n` of the Poisson law with mean `c³ / 6`, and it converges to this law whenever
-`n → ∞` and `n p → c`.
+`n → ∞` and `n p → c`. In that case `n` times the first bound tends to `6 c² (1 - e^(-c³ / 6))`, so
+that bound is of order `1 / n`.
 
 The count is the number of occurrences in the family of the indicators that a three-element set
 `α` of vertices is a triangle. Given that `α` is a triangle, the graph has the law of `G(V, p)`
@@ -48,6 +51,8 @@ Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measur
 * `TauCeti.Probability.tvDist_triangleCount_le`: the Poisson approximation;
 * `TauCeti.Probability.abs_binomialRandom_real_setOf_cliqueFree_three_sub_exp_le`: the
   probability that `G(V, p)` has no triangle is within half the bound of `e^(-λ)`;
+* `TauCeti.Probability.tendsto_natCast_mul_two_mul_one_sub_exp_mul_pow_three_add`: the order of the
+  bound when `n p → c`, for real sequences `p` and natural sequences `n`;
 * `TauCeti.Probability.tvDist_triangleCount_le_div` and
   `TauCeti.Probability.abs_binomialRandom_real_setOf_cliqueFree_three_sub_exp_le_div`: the explicit
   bounds at `p = c / n`, with the limiting mean `c³ / 6`;
@@ -197,6 +202,28 @@ theorem tvDist_triangleCount_le_six_mul {lam : ℝ≥0}
         mul_le_mul_of_nonneg_left hle (mul_nonneg zero_le_two he₀)
     _ ≤ 2 * 1 * (3 * Fintype.card V * (p : ℝ) ^ 2) := by gcongr
     _ = 6 * Fintype.card V * (p : ℝ) ^ 2 := by ring
+
+/-- **The Poisson approximation bound at the threshold is of order `1 / n`.** For the number `T` of
+triangles of `G(n, p)`, with mean `λ = C(n, 3) p³`, the quantity
+`2 (1 - e^(-λ)) (p³ + 3 (n - 3) p² (1 - p))` is the bound of
+`TauCeti.Probability.tvDist_triangleCount_le` for the distance to the Poisson law of mean `λ`. If
+`n → ∞` and `n p → c`, its product with `n` tends to `6 c² (1 - e^(-c³ / 6))`. This is a statement
+about numbers only, for `n i : ℕ` and `p i : ℝ`. -/
+theorem tendsto_natCast_mul_two_mul_one_sub_exp_mul_pow_three_add {ι : Type*} {l : Filter ι}
+    {n : ι → ℕ} {p : ι → ℝ} {c : ℝ} (hn : Tendsto n l atTop)
+    (h : Tendsto (fun i ↦ (n i : ℝ) * p i) l (𝓝 c)) :
+    Tendsto (fun i ↦ (n i : ℝ) * (2 * (1 - Real.exp (-((n i).choose 3 * p i ^ 3))) *
+        (p i ^ 3 + 3 * ((n i : ℝ) - 3) * p i ^ 2 * (1 - p i)))) l
+      (𝓝 (6 * c ^ 2 * (1 - Real.exp (-(c ^ 3 / 6))))) := by
+  have hp : Tendsto p l (𝓝 0) := tendsto_zero_of_isBoundedUnder_smul_of_tendsto_cobounded
+    (f := fun i ↦ (n i : ℝ)) h.norm.isBoundedUnder_le (tendsto_natCast_atTop_cobounded.comp hn)
+  have hμ := tendsto_choose_mul_pow_of_tendsto_mul hn h 3
+  -- `n (p³ + 3 (n - 3) p² (1 - p)) = n p · p² + 3 n p (n p - 3 p) (1 - p)`
+  have hlim := (((hμ.neg.rexp).const_sub 1).const_mul 2).mul ((h.mul (hp.pow 2)).add
+    (((h.const_mul 3).mul (h.sub (hp.const_mul 3))).mul (hp.const_sub 1)))
+  refine (hlim.congr fun i ↦ by ring).trans_eq ?_
+  norm_num [Nat.factorial]
+  ring
 
 /-- **Poisson approximation of the triangle count at `p = c / n`.** On `n` vertices, if `n p = c`,
 the law of the triangle count of `G(V, p)` is within `c² (c + 6) / n` of the Poisson law with mean

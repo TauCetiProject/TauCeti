@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.Covering.Quotient
 public import Mathlib.Topology.Homeomorph.Quotient
 import Mathlib.GroupTheory.OrderOfElement
@@ -47,7 +48,8 @@ there for an abstract presentation of `E / H` rather than for a fixed model.
   Along a path of labels whose steps are carried to central translates by `l`, the classes of the
   endpoints differ by a power of `l` (`TauCeti.BalancedProduct.mk_inv_prod_ofFn_smul`).
 * `TauCeti.BalancedProduct.projContinuousMap`: the projection `⟦e, a⟧ ↦ q e` as a continuous map.
-* `TauCeti.BalancedProduct.orbitProj`: the projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of `A`.
+* `TauCeti.BalancedProduct.orbitProj`: the projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of `A`,
+  also as a continuous map `TauCeti.BalancedProduct.orbitProjContinuousMap`.
 * `TauCeti.isQuotientCoveringMap_quotientMk_of_smul_disjoint`: an action with locally pairwise
   disjoint translates presents its orbit space as a quotient covering map.
 * `TauCeti.BalancedProduct.isQuotientCoveringMap_mk`: the class map `E × A → E ×_G A` is one such.
@@ -137,6 +139,18 @@ other under the diagonal action. -/
 theorem mk_eq_mk_iff {e e' : E} {a a' : A} :
     mk G e a = mk G e' a' ↔ ∃ g : G, g • e' = e ∧ g • a' = a := by
   simp [Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Prod.ext_iff]
+
+/-- **Equality of classes for coset labels.** Let `G` act on a group `H` such that the action
+descends to `H ⧸ K`. The classes of `(e, a K)` and `(f, b K)` agree exactly when `f = g • e` and
+`b = (g • a) k` for some `g ∈ G` and `k ∈ K`. -/
+theorem mk_coe_eq_mk_coe_iff {H : Type*} [Group H] [MulAction G H] {K : Subgroup H}
+    [MulAction.QuotientAction G K] {e f : E} {a b : H} :
+    mk G e (a : H ⧸ K) = mk G f (b : H ⧸ K) ↔ ∃ g : G, ∃ k ∈ K, f = g • e ∧ b = g • a * k := by
+  rw [eq_comm, mk_eq_mk_iff]
+  refine exists_congr fun g ↦ ?_
+  rw [MulAction.Quotient.smul_mk, QuotientGroup.eq]
+  exact ⟨fun ⟨he, hk⟩ ↦ ⟨_, hk, he.symm, (mul_inv_cancel_left _ _).symm⟩,
+    by rintro ⟨k, hk, rfl, rfl⟩; exact ⟨rfl, by rwa [inv_mul_cancel_left]⟩⟩
 
 /-- Two points of a set `U` whose `G`-translates are pairwise disjoint have the same class in the
 balanced product only when they, and their labels, agree. -/
@@ -420,6 +434,25 @@ theorem continuous_mk [TopologicalSpace E] [TopologicalSpace A] :
 theorem continuous_orbitProj [TopologicalSpace E] [TopologicalSpace A] :
     Continuous (orbitProj : BalancedProduct G E A → MulAction.orbitRel.Quotient G A) :=
   continuous_snd.quotient_map' _
+
+/-- The projection `⟦e, a⟧ ↦ ⟦a⟧` onto the orbit space of the labels as a continuous map. When `E`
+is a free `G`-space, it is the comparison map from the corresponding model of the Borel construction
+of `A` to the orbit space of `A`. -/
+def orbitProjContinuousMap (G E A : Type*) [Group G] [MulAction G E] [MulAction G A]
+    [TopologicalSpace E] [TopologicalSpace A] :
+    C(BalancedProduct G E A, MulAction.orbitRel.Quotient G A) :=
+  ⟨orbitProj, continuous_orbitProj⟩
+
+/-- As a function, `orbitProjContinuousMap` is `TauCeti.BalancedProduct.orbitProj`. -/
+theorem coe_orbitProjContinuousMap [TopologicalSpace E] [TopologicalSpace A] :
+    ⇑(orbitProjContinuousMap G E A) = orbitProj :=
+  (rfl)
+
+/-- The continuous projection onto the orbit space of the labels sends `⟦e, a⟧` to `⟦a⟧`. -/
+@[simp]
+theorem orbitProjContinuousMap_mk [TopologicalSpace E] [TopologicalSpace A] (e : E) (a : A) :
+    orbitProjContinuousMap G E A (mk G e a) = Quotient.mk (MulAction.orbitRel G A) a :=
+  orbitProj_mk e a
 
 section Covering
 

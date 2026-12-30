@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.AddChar
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Mahler
-import Mathlib.Data.Nat.Choose.Dvd
+import TauCeti.NumberTheory.Padics.PowSubOne
 
 /-!
 # Analyticity of the additive characters of `ℤ_p`
@@ -204,52 +204,8 @@ section OneAddPow
 
 section Bound
 
-variable {R : Type*} [NormedRing R] [Module ℚ_[p] R]
-
-/-- The middle binomial terms: `(1 + t) ^ p - 1 - t ^ p = ∑_{0 < i < p} (p choose i) tⁱ`. -/
-theorem one_add_pow_prime_sub_one_sub_pow (t : R) :
-    (1 + t) ^ p - 1 - t ^ p = ∑ i ∈ Finset.Ico 1 p, ((p.choose i : ℕ) : ℚ_[p]) • t ^ i := by
-  rw [add_comm, (Commute.one_right t).add_pow, Finset.sum_range_succ,
-    Finset.sum_range_eq_add_Ico _ hp.out.pos]
-  simp only [one_pow, mul_one, pow_zero, Nat.choose_zero_right, Nat.choose_self, Nat.cast_one,
-    Nat.cast_smul_eq_nsmul, nsmul_eq_mul, Nat.cast_comm]
-  abel
-
-variable [IsBoundedSMul ℚ_[p] R]
-
-/-- Each middle binomial term has norm at most `p⁻¹ ‖t‖ⁱ`, since `p` divides `p choose i`. -/
-theorem norm_choose_smul_pow_le {i : ℕ} (hi : i ∈ Finset.Ico 1 p) (t : R) :
-    ‖((p.choose i : ℕ) : ℚ_[p]) • t ^ i‖ ≤ (p : ℝ)⁻¹ * ‖t‖ ^ i := by
-  rw [Finset.mem_Ico] at hi
-  obtain ⟨m, hm⟩ := hp.out.dvd_choose_self (by omega) hi.2
-  have hnorm : ‖((p.choose i : ℕ) : ℚ_[p])‖ ≤ (p : ℝ)⁻¹ := by
-    rw [hm, Nat.cast_mul, norm_mul, Padic.norm_p]
-    exact mul_le_of_le_one_right (by positivity) (by simpa using Padic.norm_int_le_one m)
-  exact (norm_smul_le _ _).trans
-    (mul_le_mul hnorm (norm_pow_le' t hi.1) (norm_nonneg _) (by positivity))
-
-variable [IsUltrametricDist R]
-
-/-- Inside the radius `r_0`, raising `1 + t` to the power `p` stays inside it:
-`‖(1 + t) ^ p - 1‖ < r_0` when `‖t‖ ≤ r_0`. -/
-private theorem norm_one_add_pow_prime_sub_one_lt_of_le {t : R} (ht : ‖t‖ ≤ amiceRadius p 0) :
-    ‖(1 + t) ^ p - 1‖ < amiceRadius p 0 := by
-  have hr := amiceRadius_pos (p := p) 0
-  have hr1 := (amiceRadius_lt_one (p := p) 0).le
-  have hp1 : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.out.one_lt)
-  -- `‖tᵖ‖ ≤ r_0 ^ p = p⁻¹ r_0` and every middle term has norm at most `p⁻¹ ‖t‖ ≤ p⁻¹ r_0`.
-  have hpow : ‖t ^ p‖ ≤ (p : ℝ)⁻¹ * amiceRadius p 0 := by
-    rw [← amiceRadius_zero_pow_sub_one, pow_sub_one_mul hp.out.ne_zero]
-    exact (norm_pow_le' t hp.out.pos).trans (pow_le_pow_left₀ (norm_nonneg t) ht p)
-  have hmid : ‖(1 + t) ^ p - 1 - t ^ p‖ ≤ (p : ℝ)⁻¹ * amiceRadius p 0 := by
-    rw [one_add_pow_prime_sub_one_sub_pow]
-    refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i hi ↦ ?_
-    refine (norm_choose_smul_pow_le hi t).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-    exact (pow_le_of_le_one (norm_nonneg t) (ht.trans hr1)
-      (by have := (Finset.mem_Ico.mp hi).1; omega)).trans ht
-  rw [← add_sub_cancel (t ^ p) ((1 + t) ^ p - 1)]
-  refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt ?_
-  exact (max_le hpow hmid).trans_lt (mul_lt_of_lt_one_left hr hp1)
+variable {R : Type*} [NormedRing R] [Module ℚ_[p] R] [IsBoundedSMul ℚ_[p] R]
+  [IsUltrametricDist R]
 
 /-- Beyond the radius `r_0`, the term `tᵖ` dominates the middle binomial terms:
 `‖(1 + t) ^ p - 1 - tᵖ‖ < ‖t‖ ^ p`. -/
@@ -271,22 +227,22 @@ private theorem norm_one_add_pow_prime_sub_one_sub_pow_lt {t : R}
   rw [← pow_sub_mul_pow ‖t‖ hip.le]
   exact mul_lt_mul_of_pos_right hlt (pow_pos (hr.trans ht) i)
 
-/-- Beyond the radius `r_0`, `‖(1 + t) ^ p - 1‖ ≤ ‖t‖ ^ p`. -/
-private theorem norm_one_add_pow_prime_sub_one_le {t : R} (ht : amiceRadius p 0 < ‖t‖) :
-    ‖(1 + t) ^ p - 1‖ ≤ ‖t‖ ^ p := by
-  rw [← add_sub_cancel (t ^ p) ((1 + t) ^ p - 1)]
-  exact (IsUltrametricDist.norm_add_le_max _ _).trans
-    (max_le (norm_pow_le' t hp.out.pos) (norm_one_add_pow_prime_sub_one_sub_pow_lt ht).le)
-
 /-- One step of the radius comparison: `‖t‖ < r_{h+1}` implies `‖(1 + t) ^ p - 1‖ < r_h`. -/
 private theorem norm_one_add_pow_prime_sub_one_lt {h : ℕ} {t : R}
     (ht : ‖t‖ < amiceRadius p (h + 1)) : ‖(1 + t) ^ p - 1‖ < amiceRadius p h := by
-  rcases le_or_gt ‖t‖ (amiceRadius p 0) with h0 | h0
-  · exact (norm_one_add_pow_prime_sub_one_lt_of_le h0).trans_le
-      (strictMono_amiceRadius.monotone (Nat.zero_le h))
+  have hstep := norm_pow_prime_sub_one_le (p := p) (1 + t)
+  rw [add_sub_cancel_left] at hstep
+  refine hstep.trans_lt (max_lt ?_ ?_)
   · rw [← amiceRadius_succ_pow]
-    exact (norm_one_add_pow_prime_sub_one_le h0).trans_lt
-      (pow_lt_pow_left₀ ht (norm_nonneg t) hp.out.ne_zero)
+    exact pow_lt_pow_left₀ ht (norm_nonneg t) hp.out.ne_zero
+  · -- `p⁻¹ ‖t‖ < p⁻¹ = r_0 ^ (p - 1) ≤ r_0 ≤ r_h`, as `‖t‖ < r_{h+1} < 1`.
+    have hinv : (p : ℝ)⁻¹ ≤ amiceRadius p 0 := by
+      rw [← amiceRadius_zero_pow_sub_one]
+      exact pow_le_of_le_one (amiceRadius_pos 0).le (amiceRadius_lt_one 0).le
+        (by have := hp.out.two_le; omega)
+    calc (p : ℝ)⁻¹ * ‖t‖ < (p : ℝ)⁻¹ :=
+          mul_lt_of_lt_one_right (inv_pos.2 natCast_p_pos) (ht.trans (amiceRadius_lt_one _))
+      _ ≤ amiceRadius p h := hinv.trans (strictMono_amiceRadius.monotone (Nat.zero_le h))
 
 /-- **The radius `r_h` through `(1 + t) ^ (p ^ h)`, sufficient direction.** In an ultrametric
 normed ring with bounded `ℚ_p`-action, `‖t‖ < r_h` implies `‖(1 + t) ^ (p ^ h) - 1‖ < r_0`, where

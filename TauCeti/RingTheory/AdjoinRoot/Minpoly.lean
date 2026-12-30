@@ -23,6 +23,8 @@ under `g` of the roots of `f` when `f` is irreducible: it divides `p` exactly wh
 
 ## Main results
 
+* `IntermediateField.exists_algEquiv_quotient_minpoly`: if `x` generates `E / F` and has minimal
+  polynomial `π`, then `F[X] ⧸ (π) ≃ₐ[F] E`, with the class of `X` going to `x`.
 * `AdjoinRoot.minpoly_mk_dvd_iff`: `minpoly K (mk f g) ∣ p ↔ f ∣ p.comp g`.
 * `AdjoinRoot.natDegree_minpoly_le`: for `f ≠ 0`, the minimal polynomial of any element of
   `AdjoinRoot f` has degree at most `f.natDegree`.
@@ -60,6 +62,16 @@ sends the class of a polynomial to its value at the generator. -/
       aeval (AdjoinSimple.gen F x) f := by
   rw [← AdjoinRoot.aeval_eq, ← adjoinRootEquivAdjoin_apply_root F hx]
   exact (aeval_algHom_apply (adjoinRootEquivAdjoin F hx).toAlgHom _ f).symm
+
+/-- If `x` generates `E / F` and has minimal polynomial `π`, then there is an isomorphism
+`F[X] ⧸ (π) ≃ E` over `F` sending the class of `X` to `x`. This is Mathlib's
+`IsAdjoinRoot.mkOfPrimitiveElement`, for the quotient itself rather than for `AdjoinRoot π`. -/
+theorem exists_algEquiv_quotient_minpoly {F E : Type*} [Field F] [Field E] [Algebra F E] {x : E}
+    (hx : IsIntegral F x) (h : F⟮x⟯ = ⊤) :
+    ∃ e : (F[X] ⧸ Ideal.span {minpoly F x}) ≃ₐ[F] E, e (Ideal.Quotient.mk _ X) = x :=
+  -- `AdjoinRoot.root f` is by definition the class of `X`.
+  ⟨(IsAdjoinRoot.mkOfPrimitiveElement hx h).adjoinRootAlgEquiv,
+    (IsAdjoinRoot.adjoinRootAlgEquiv_apply_root _).trans (IsAdjoinRoot.mkOfAdjoinEqTop_root _ _)⟩
 
 end IntermediateField
 

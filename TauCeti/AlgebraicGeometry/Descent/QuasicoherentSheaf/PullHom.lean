@@ -18,9 +18,9 @@ The restriction maps of Mathlib's presheaves of morphisms `Pseudofunctor.preshea
 pullback pseudofunctor of modules `TauCeti.AlgebraicGeometry.Descent.modulesPseudofunctor` are
 `Pseudofunctor.LocallyDiscreteOpToCat.pullHom`: a morphism `φ : f^* M ⟶ f'^* N` restricts along
 `g` to `g^* φ`, read through the composition isomorphisms of pullback. This file records how
-`pullHom` interacts with multiplication by global functions (`Scheme.Modules.globalSectionsSmul`),
-with pullbacks of morphisms of the modules themselves and with tensor products, and how composites
-of restrictions act on sections.
+`pullHom` interacts with identities and composition, with multiplication by global functions
+(`Scheme.Modules.globalSectionsSmul`), with pullbacks of morphisms of the modules themselves and
+with tensor products, and how composites of restrictions act on sections.
 
 ## Main declarations
 
@@ -30,10 +30,24 @@ of restrictions act on sections.
   when the restriction also changes the pulled-back module.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_globalSectionsSmul_comp`: the same, composed with a
   morphism `φ`.
+* `AlgebraicGeometry.Scheme.Modules.modulesPullHom_id`,
+  `AlgebraicGeometry.Scheme.Modules.modulesPullHom_comp`: restriction respects identities and
+  composition of the restricted morphisms.
+* `AlgebraicGeometry.Scheme.Modules.modulesPullHom_map`: restricting `f^* u` along `g` gives
+  `(g ≫ f)^* u`.
+* `AlgebraicGeometry.Scheme.Modules.modulesPullHom_id_map`: restricting along the identity changes
+  nothing.
+* `AlgebraicGeometry.Scheme.Modules.modulesPullHom_modulesPullHom`: restricting along `g` and then
+  along `g'` is restricting along `g' ≫ g`.
 * `AlgebraicGeometry.Scheme.Modules.pullHom_comp_pullback_map`: restricting `φ ≫ f'^* ψ` gives the
   restriction of `φ` followed by the pullback of `ψ`.
 * `AlgebraicGeometry.Scheme.Modules.modulesPullHom_eq_iff`: the restriction of `φ` along `g` is the
   morphism `ψ` when `g^* φ` and `ψ` form a commutative square with the comparisons of pullback.
+* `AlgebraicGeometry.Scheme.Modules.modulesPullHom_map_comp_map`: restricting
+  `f₁^* u ≫ φ ≫ f₂^* v` gives the restriction of `φ` between the pullbacks of `u` and `v`.
+* `AlgebraicGeometry.Scheme.Modules.modulesPullHom_comp_modulesPullHom_eq_iff`,
+  `AlgebraicGeometry.Scheme.Modules.modulesPullHom_eq_id_iff`: a cocycle or unit condition on
+  restrictions, read as an equation of morphisms of sheaves of modules.
 * `AlgebraicGeometry.Scheme.Modules.modulesPullHom_app_modulesPullHom_app_of_comp_eq`,
   `AlgebraicGeometry.Scheme.Modules.modulesPullHom_app_of_eq_id`: a cocycle or unit condition on
   restrictions, read on sections.
@@ -115,6 +129,64 @@ lemma pullHom_globalSectionsSmul_comp {X X' Y Y' : Scheme.{u}} {M : X.Modules} {
   (Pseudofunctor.pullHom_comp _ _ g gf gf gf' hgf hgf hgf').trans
     (congrArg (· ≫ _) (pullHom_globalSectionsSmul f r g gf hgf))
 
+/-- The restriction of a composite `φ ≫ ψ` along `g` is the composite of the restrictions of `φ`
+and `ψ`, as morphisms of sheaves of modules. -/
+@[reassoc]
+lemma modulesPullHom_comp {X₁ X₂ X₃ Y Y' : Scheme.{u}} {M₁ : X₁.Modules} {M₂ : X₂.Modules}
+    {M₃ : X₃.Modules} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂} {f₃ : Y ⟶ X₃}
+    (φ : (pullback f₁).obj M₁ ⟶ (pullback f₂).obj M₂)
+    (ψ : (pullback f₂).obj M₂ ⟶ (pullback f₃).obj M₃) (g : Y' ⟶ Y)
+    (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (gf₃ : Y' ⟶ X₃)
+    (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) (hgf₃ : g ≫ f₃ = gf₃) :
+    modulesPullHom (φ ≫ ψ) g gf₁ gf₃ hgf₁ hgf₃ =
+      modulesPullHom φ g gf₁ gf₂ hgf₁ hgf₂ ≫ modulesPullHom ψ g gf₂ gf₃ hgf₂ hgf₃ := by
+  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom]
+  -- Composition in the categories of `modulesPseudofunctor` is, by definition, composition of
+  -- morphisms of sheaves of modules.
+  exact Pseudofunctor.pullHom_comp (F := modulesPseudofunctor) (M₁ := M₁) (M₂ := M₂) (M₃ := M₃)
+    φ ψ g gf₁ gf₂ gf₃ hgf₁ hgf₂ hgf₃
+
+/-- The restriction of `f^* u` along `g` is `(g ≫ f)^* u`, as a morphism of sheaves of modules. -/
+@[simp]
+lemma modulesPullHom_map {X Y Y' : Scheme.{u}} {M N : X.Modules} (u : M ⟶ N) (f : Y ⟶ X)
+    (g : Y' ⟶ Y) (gf : Y' ⟶ X) (hgf : g ≫ f = gf) :
+    modulesPullHom ((pullback f).map u) g gf gf hgf hgf = (pullback gf).map u := by
+  rw [modulesPullHom_eq_pullHom]
+  -- The functors of `modulesPseudofunctor` are, by definition, the pullback functors of modules.
+  exact Pseudofunctor.pullHom_map (F := modulesPseudofunctor) u f g gf hgf
+
+/-- The restriction of the identity of `f^* M` along `g` is the identity of `(g ≫ f)^* M`. -/
+@[simp]
+lemma modulesPullHom_id {X Y Y' : Scheme.{u}} {M : X.Modules} (f : Y ⟶ X) (g : Y' ⟶ Y)
+    (gf : Y' ⟶ X) (hgf : g ≫ f = gf) :
+    modulesPullHom (𝟙 ((pullback f).obj M)) g gf gf hgf hgf = 𝟙 _ := by
+  rw [← CategoryTheory.Functor.map_id, modulesPullHom_map, CategoryTheory.Functor.map_id]
+
+/-- The restriction of `φ : f₁^* M₁ ⟶ f₂^* M₂` along the identity is `φ`. -/
+@[simp]
+lemma modulesPullHom_id_map {X₁ X₂ Y : Scheme.{u}} {M₁ : X₁.Modules} {M₂ : X₂.Modules}
+    {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂} (φ : (pullback f₁).obj M₁ ⟶ (pullback f₂).obj M₂) :
+    modulesPullHom φ (𝟙 Y) f₁ f₂ (Category.id_comp f₁) (Category.id_comp f₂) = φ := by
+  rw [modulesPullHom_eq_pullHom]
+  -- The categories of `modulesPseudofunctor` are, by definition, those of sheaves of modules.
+  exact pullHom_id (F := modulesPseudofunctor) φ
+
+/-- Restricting `φ : f₁^* M₁ ⟶ f₂^* M₂` along `g` and then along `g'` is restricting it along
+`g' ≫ g`. -/
+@[simp]
+lemma modulesPullHom_modulesPullHom {X₁ X₂ Y Y' Y'' : Scheme.{u}} {M₁ : X₁.Modules}
+    {M₂ : X₂.Modules} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
+    (φ : (pullback f₁).obj M₁ ⟶ (pullback f₂).obj M₂) (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁)
+    (gf₂ : Y' ⟶ X₂) (g' : Y'' ⟶ Y') (g'f₁ : Y'' ⟶ X₁) (g'f₂ : Y'' ⟶ X₂)
+    (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) (hg'f₁ : g' ≫ gf₁ = g'f₁)
+    (hg'f₂ : g' ≫ gf₂ = g'f₂) :
+    modulesPullHom (modulesPullHom φ g gf₁ gf₂ hgf₁ hgf₂) g' g'f₁ g'f₂ hg'f₁ hg'f₂ =
+      modulesPullHom φ (g' ≫ g) g'f₁ g'f₂ (by rw [Category.assoc, hgf₁, hg'f₁])
+        (by rw [Category.assoc, hgf₂, hg'f₂]) := by
+  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom]
+  -- The categories of `modulesPseudofunctor` are, by definition, those of sheaves of modules.
+  exact pullHom_pullHom (F := modulesPseudofunctor) φ g gf₁ gf₂ g' g'f₁ g'f₂ hgf₁ hgf₂ hg'f₁ hg'f₂
+
 /-- Restricting a morphism `φ` followed by the pullback of a morphism `ψ` gives the restriction of
 `φ` followed by the pullback of `ψ`. -/
 lemma pullHom_comp_pullback_map {X X' Y Y' : Scheme.{u}} {M : X.Modules} {N N' : X'.Modules}
@@ -140,6 +212,51 @@ lemma modulesPullHom_eq_iff {X₁ X₂ Y Y' : Scheme.{u}} {M₁ : X₁.Modules} 
   rw [modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom, ← Iso.app_inv, ← Iso.app_inv,
     Iso.inv_comp_eq, Iso.inv_comp_eq, Iso.app_hom, Iso.app_hom]
 
+/-- Restricting `φ`, preceded by the pullback of a morphism `u` and followed by the pullback of a
+morphism `v`, gives the restriction of `φ`, preceded and followed by the pullbacks of `u` and
+`v`. -/
+lemma modulesPullHom_map_comp_map {X₁ X₂ Y Y' : Scheme.{u}} {M M' : X₁.Modules}
+    {N N' : X₂.Modules} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂} (u : M' ⟶ M)
+    (φ : (pullback f₁).obj M ⟶ (pullback f₂).obj N) (v : N ⟶ N') (g : Y' ⟶ Y)
+    (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
+    modulesPullHom ((pullback f₁).map u ≫ φ ≫ (pullback f₂).map v) g gf₁ gf₂ hgf₁ hgf₂ =
+      (pullback gf₁).map u ≫ modulesPullHom φ g gf₁ gf₂ hgf₁ hgf₂ ≫ (pullback gf₂).map v := by
+  rw [modulesPullHom_comp _ _ g gf₁ gf₁ gf₂ hgf₁ hgf₁ hgf₂,
+    modulesPullHom_comp _ _ g gf₁ gf₂ gf₂ hgf₁ hgf₂ hgf₂, modulesPullHom_map, modulesPullHom_map]
+
+/-- The restrictions of `φ : f₁^* M₁ ⟶ f₂^* M₂` along `g` and of `ψ : f₂'^* M₂ ⟶ f₃^* M₃` along
+`g'` compose to the restriction of `χ : f₁'^* M₁ ⟶ f₃'^* M₃` along `g''` as morphisms of sheaves of
+modules exactly when they do so as morphisms in the categories of `modulesPseudofunctor`. -/
+lemma modulesPullHom_comp_modulesPullHom_eq_iff {X₁ X₂ X₃ Y Y' Y'' T : Scheme.{u}}
+    {M₁ : X₁.Modules} {M₂ : X₂.Modules} {M₃ : X₃.Modules} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
+    {f₂' : Y' ⟶ X₂} {f₃ : Y' ⟶ X₃} {f₁' : Y'' ⟶ X₁} {f₃' : Y'' ⟶ X₃}
+    (φ : (pullback f₁).obj M₁ ⟶ (pullback f₂).obj M₂)
+    (ψ : (pullback f₂').obj M₂ ⟶ (pullback f₃).obj M₃)
+    (χ : (pullback f₁').obj M₁ ⟶ (pullback f₃').obj M₃)
+    {g : T ⟶ Y} {g' : T ⟶ Y'} {g'' : T ⟶ Y''} {gf₁ : T ⟶ X₁} {gf₂ : T ⟶ X₂} {gf₃ : T ⟶ X₃}
+    {h₁ : g ≫ f₁ = gf₁} {h₂ : g ≫ f₂ = gf₂} {h₃ : g' ≫ f₂' = gf₂} {h₄ : g' ≫ f₃ = gf₃}
+    {h₅ : g'' ≫ f₁' = gf₁} {h₆ : g'' ≫ f₃' = gf₃} :
+    modulesPullHom φ g gf₁ gf₂ h₁ h₂ ≫ modulesPullHom ψ g' gf₂ gf₃ h₃ h₄ =
+        modulesPullHom χ g'' gf₁ gf₃ h₅ h₆ ↔
+      pullHom (F := modulesPseudofunctor) (X₁ := X₁) (X₂ := X₂) φ g gf₁ gf₂ h₁ h₂ ≫
+          pullHom (F := modulesPseudofunctor) (X₁ := X₂) (X₂ := X₃) ψ g' gf₂ gf₃ h₃ h₄ =
+        pullHom (F := modulesPseudofunctor) (X₁ := X₁) (X₂ := X₃) χ g'' gf₁ gf₃ h₅ h₆ := by
+  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom]
+  -- Composition in the categories of `modulesPseudofunctor` is, by definition, composition of
+  -- morphisms of sheaves of modules.
+  rfl
+
+/-- The restriction of `φ : f₁^* M ⟶ f₂^* M` along `g` is the identity of a sheaf of modules
+exactly when it is the identity in the categories of `modulesPseudofunctor`. -/
+lemma modulesPullHom_eq_id_iff {Y Z T : Scheme.{u}} {f₁ f₂ : Y ⟶ Z} {M : Z.Modules}
+    (φ : (pullback f₁).obj M ⟶ (pullback f₂).obj M) {g : T ⟶ Y} {gf : T ⟶ Z}
+    {h₁ : g ≫ f₁ = gf} {h₂ : g ≫ f₂ = gf} :
+    modulesPullHom φ g gf gf h₁ h₂ = 𝟙 _ ↔
+      pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g gf gf h₁ h₂ = 𝟙 _ := by
+  rw [modulesPullHom_eq_pullHom]
+  -- The identity of `modulesPseudofunctor.obj T` is, by definition, that of sheaves of modules.
+  rfl
+
 /-- If the restrictions of `φ : f₁^* M ⟶ f₂^* M` along `g` and then along `g'` compose to its
 restriction along `g''`, as in a cocycle condition, then on sections applying the first two
 restrictions in turn is applying the third. -/
@@ -153,11 +270,8 @@ lemma modulesPullHom_app_modulesPullHom_app_of_comp_eq {Y Z T : Scheme.{u}} {f�
     (U : T.Opens) (x : Γ((pullback gf₁).obj M, U)) :
     (modulesPullHom φ g' gf gf₂ h₃ h₄).app U ((modulesPullHom φ g gf₁ gf h₁ h₂).app U x) =
       (modulesPullHom φ g'' gf₁ gf₂ h₅ h₆).app U x := by
-  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom]
-  rw [← hc]
-  -- Composition in the categories of `modulesPseudofunctor` is, by definition, composition of
-  -- morphisms of sheaves of modules.
-  rfl
+  rw [← (modulesPullHom_comp_modulesPullHom_eq_iff φ φ φ).mpr hc, Hom.comp_app,
+    ConcreteCategory.comp_apply]
 
 /-- If the restriction of `φ : f₁^* M ⟶ f₂^* M` along `g` is the identity, as in a unit
 condition, then it acts as the identity on sections. -/
@@ -167,10 +281,7 @@ lemma modulesPullHom_app_of_eq_id {Y Z T : Scheme.{u}} {f₁ f₂ : Y ⟶ Z} {M 
     (hc : pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g gf gf h₁ h₂ = 𝟙 _)
     (U : T.Opens) (x : Γ((pullback gf).obj M, U)) :
     (modulesPullHom φ g gf gf h₁ h₂).app U x = x := by
-  rw [modulesPullHom_eq_pullHom]
-  rw [hc]
-  -- The identity of `modulesPseudofunctor.obj T` is, by definition, that of sheaves of modules.
-  rfl
+  rw [(modulesPullHom_eq_id_iff φ).mpr hc, Hom.id_app, ConcreteCategory.id_apply]
 
 open MonoidalCategory in
 /-- Restricting the identification `f₁^* 𝒪 ≅ 𝒪 ≅ f₂^* 𝒪` of two pullbacks of the structure sheaf

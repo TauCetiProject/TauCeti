@@ -37,7 +37,8 @@ proves that the linearized operator `D = ∂_s + B : W_u → L_u`, between the w
 
 where `n⁻` counts negative eigenvalues with multiplicity. The zero eigenvalue of `B₀` is not
 counted. This is the difference of the Morse index of the nondegenerate critical point and of the
-lower Morse index of the degenerate one.
+lower Morse index of the degenerate one. A trajectory with a fold end at `-∞` is treated in
+`TauCeti.Analysis.ODE.CenterEquation.NegativeEnd`.
 
 ## The kernel and the range
 
@@ -351,29 +352,22 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {q : ℝ≥0∞} [Fact (1 ≤ q)] {v : ℝ → E} {c a : ℝ} {e : E} {B : ℝ → E →L[ℝ] E}
   {B₀ B₁ : E →L[ℝ] E}
 
+omit [FiniteDimensional ℝ E] in
 /-- **The two ends of the trajectory.** Along a trajectory with a nondegenerate end at `-∞` and a
-fold end at `+∞`, both limits of `B` are symmetric, the kernel of the limit `B₀` at the fold end
-is a line, and the velocity is a solution square integrable on `(0, ∞)` that does not decay
-exponentially. -/
-private theorem ends_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0)
-    (hB : ContDiff ℝ ∞ B) (hBsymm : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric)
+fold end at `+∞`, both limits of `B` are symmetric, and the kernel of the limit `B₀` at the fold end
+is a line. -/
+private theorem ends_ofVelocity (hBsymm : ∀ s, (B s : E →ₗ[ℝ] E).IsSymmetric)
     (hBv : ∀ s, B s (v s) = -deriv v s)
     (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
     (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
     (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e))
     (htop : Tendsto B atTop (𝓝 B₀)) (hker : B₀.ker ≤ ℝ ∙ e) (hbot : Tendsto B atBot (𝓝 B₁)) :
     (B₀ : E →ₗ[ℝ] E).IsSymmetric ∧ (B₁ : E →ₗ[ℝ] E).IsSymmetric ∧
-      Module.finrank ℝ (LinearMap.ker (B₀ : E →ₗ[ℝ] E)) = 1 ∧
-      v 0 ∈ squareIntegrableSolutionsOn B (Ioi 0) ∧
-      ∀ δ > 0, ¬(fun s ↦ dysonSeriesLeft (-B) s (v 0)) =O[atTop] fun s ↦ Real.exp (-δ * s) := by
-  obtain ⟨-, hv0, hexp⟩ := mem_squareIntegrableSolutionsOn_Ioi_and_not_isBigO_exp_of_isTheta
-    hB.continuous (hv.differentiable (by simp)) hBv hfold
-  exact ⟨ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm),
+      Module.finrank ℝ (LinearMap.ker (B₀ : E →ₗ[ℝ] E)) = 1 :=
+  ⟨ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm),
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm),
-    finrank_ker_eq_one_of_tendsto_inv_norm_smul (.of_forall hne)
-      (.of_forall fun s ↦ by rw [hBv, neg_neg])
-      ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) htop he hker,
-    hv0, hexp⟩
+    finrank_ker_eq_one_of_fold (.of_forall fun s ↦ by rw [hBv, neg_neg]) hfold.2 hfold' htop he
+      hker⟩
 
 /-- **The solutions met by `W_u` at its two ends.** Along a trajectory with a nondegenerate end at
 `-∞` and a fold end at `+∞`, the linearized operator is `∂_s + B` in weak form, a section of `W_u`
@@ -405,8 +399,7 @@ private theorem sections_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s 
       f =ᶠ[atTop] (fun s ↦ dysonSeriesLeft (-B) s y') →
       ∃ x : w.weightedSobolev q, ∀ s, w.evalCLM q s x = f s := by
   intro w
-  obtain ⟨hB₀, hB₁, hk, hv0, hexp⟩ :=
-    ends_ofVelocity hv hne hB hBsymm hBv hfold hfold' he htop hker hbot
+  obtain ⟨hB₀, hB₁, hk⟩ := ends_ofVelocity hBsymm hBv hfold hfold' he htop hker hbot
   have hvd : Differentiable ℝ v := hv.differentiable (by simp)
   obtain ⟨K, hBK⟩ := hB.continuous.exists_forall_norm_le_of_tendsto hbot htop
   have hlyap := ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hB₁ hinj
@@ -416,8 +409,8 @@ private theorem sections_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s 
     hBv hfold.2 hfold', fun x y h ↦ ?_, fun x y h ↦ ?_, fun f hf y hy y' hy' h h' ↦ ?_⟩
   · exact (mem_squareIntegrableSolutionsOn_Iio_iff_isBigO_one hB.continuous hlyap hbot).2
       ((isBigO_evalCLM_one_atBot_ofVelocity hv hne hc x).congr' h .rfl)
-  · exact (mem_squareIntegrableSolutionsOn_Ioi_iff_isBigO_one_of_not_isBigO_exp hB.continuous hB₀
-      htop hk.le hv0 hexp).2 ((isBigO_evalCLM_one_atTop_ofVelocity hv hne hc hv1 x).congr' h .rfl)
+  · exact (mem_squareIntegrableSolutionsOn_Ioi_iff_isBigO_one_of_isTheta hB.continuous hB₀ hvd hBv
+      hfold htop hk.le).2 ((isBigO_evalCLM_one_atTop_ofVelocity hv hne hc hv1 x).congr' h .rfl)
   · obtain ⟨δ, hδ, hexp'⟩ := exists_pos_forall_isBigO_exp_of_mem_squareIntegrableSolutionsOn_Iio
       hB.continuous hlyap hbot
     have hinv : (fun s : ℝ ↦ Real.exp (δ * s)) =O[atBot] fun s : ℝ ↦ s⁻¹ := by
@@ -545,18 +538,16 @@ theorem index_linearizedCLM_ofVelocity (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v
         Module.finrank ℝ (Module.End.pointSpectralSubspace (B₀ : E →ₗ[ℝ] E) (Iio 0)) := by
   obtain ⟨hD, hU, hS, hUS⟩ := sections_ofVelocity (a := a) hv hne hc hB hBsymm hBv hfold hfold' he
     htop hker hbot hinj hq hq'
-  obtain ⟨hB₀, hB₁, hk, hv0, hexp⟩ :=
-    ends_ofVelocity hv hne hB hBsymm hBv hfold hfold' he htop hker hbot
+  obtain ⟨hB₀, hB₁, hk⟩ := ends_ofVelocity hBsymm hBv hfold hfold' he htop hker hbot
   -- the dimension of the unstable space at the nondegenerate end
   obtain ⟨M, -, hM⟩ := LinearMap.exists_antilipschitzWith _ (LinearMap.ker_eq_bot.2 hinj)
   obtain ⟨α, hα, hα'⟩ := antilipschitzWith_iff_exists_mul_le_norm.1 ⟨M, hM⟩
   have hdimU := finrank_squareIntegrableSolutionsOn_Iio hB.continuous hB₁ hα hα' hbot
   -- the dimension of the stable space at the fold end, and the count of eigenvalues there
-  have hdimS := finrank_squareIntegrableSolutionsOn_Ioi_of_not_isBigO_exp hB.continuous hB₀ htop
-    hk.le hv0 hexp
-  have hcount := hB₀.finrank_pointSpectralSubspace_add_finrank_pointSpectralSubspace_compl (Iio 0)
-  rw [compl_Iio, ← insert_Ioi, Module.End.finrank_pointSpectralSubspace_insert_zero (lt_irrefl 0),
-    hk] at hcount
+  have hdimS := finrank_squareIntegrableSolutionsOn_Ioi_of_isTheta hB.continuous hB₀
+    (hv.differentiable (by simp)) hBv hfold htop hk.le
+  have hcount :=
+    hB₀.finrank_pointSpectralSubspace_Iio_add_finrank_ker_add_finrank_pointSpectralSubspace_Ioi
   rw [index_eq_finrank_add_finrank_sub_finrank hB hD hU hS hUS
     (finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity q hv hne hc hB
       hBsymm hBv hfold hfold' he htop hker hbot hinj hq hq').2]

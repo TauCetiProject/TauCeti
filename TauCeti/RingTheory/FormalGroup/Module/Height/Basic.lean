@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.FormalGroup.Hom.Isogeny
 public import TauCeti.RingTheory.FormalGroup.Module.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.FormalGroup.Height.Basic
@@ -21,7 +22,8 @@ the logarithm of the order of that action with base `Nat.card (ResidueField O)`.
 
 For finite residue cardinality `q`, the reduced uniformizer action has order `q ^ h` exactly
 when the formal module has height `h`, and then the reduced action of `π ^ m` has order
-`q ^ (h m)`; in particular it is nonzero. Any uniformizer gives the same height, and local base
+`q ^ (h m)`; in particular it is nonzero, and every nonzero scalar acts by an isogeny
+(`TauCeti.FormalModule.isIsogeny_act`). Any uniformizer gives the same height, and local base
 change and changes of formal coordinate preserve it. Finite height forces the residue field
 of `O` to be finite. The order characterization also lets one compare heights under
 restriction of scalars by comparing the two uniformizer actions.
@@ -171,6 +173,14 @@ theorem map_residue_act_pow_ne_zero {π : O} (hπ : Irreducible π) (hρ : ρ.he
   obtain ⟨h, hh⟩ := ENat.ne_top_iff_exists.mp hρ
   rw [ne_eq, ← PowerSeries.order_eq_top, ρ.order_map_residue_act_pow hπ hh.symm m]
   exact ENat.natCast_ne_top _
+
+/-- If a formal module over a local algebra of a discrete valuation ring has finite height, then
+every nonzero scalar acts by an isogeny. -/
+theorem isIsogeny_act (hρ : ρ.height ≠ ⊤) {a : O} (ha : a ≠ 0) : (ρ.act a).IsIsogeny := by
+  obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible O
+  obtain ⟨n, hn⟩ := IsDiscreteValuationRing.associated_pow_irreducible ha hπ
+  refine (FormalGroupHom.isIsogeny_iff _).mpr fun h ↦ ρ.map_residue_act_pow_ne_zero hπ hρ n ?_
+  exact zero_dvd_iff.mp (h ▸ map_dvd _ (ρ.act_dvd_act_of_dvd hn.dvd))
 
 /-- Base change along a local algebra map preserves formal-module height. -/
 @[simp]
