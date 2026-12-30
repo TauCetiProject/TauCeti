@@ -19,16 +19,17 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 /-!
 # Isogenies that split over a maximal torus
 
-An isogeny `G' → G` of connected reductive groups induces an isomorphism of Lie algebras in
-characteristic zero, so the Lie algebra does not see its kernel. A maximal torus does: the kernel
-is central, hence contained in every maximal torus of `G'`. This file proves that an isogeny onto a
-reductive group `G` is an isomorphism as soon as the inclusion of a split maximal torus `T → G`
-lifts to a homomorphism `T → G'`.
+Over a field of characteristic zero, let `G' → G` be an isogeny from a connected group to a
+reductive group. It induces an isomorphism of Lie algebras, so the Lie algebra does not see its
+kernel. A maximal torus does: the kernel is central, hence contained in every maximal torus of `G'`.
+This file proves that the isogeny is an isomorphism as soon as the inclusion of a split maximal
+torus `T → G` lifts to a homomorphism `T → G'`.
 
 ## Main declarations
 
-* `TauCeti.CommHopfAlgCat.IsIsogeny.isIso_of_comp_eq_coordinateMap`: an isogeny onto a reductive
-  group is an isomorphism if a split maximal torus lifts along it.
+* `TauCeti.CommHopfAlgCat.IsIsogeny.isIso_of_comp_eq_coordinateMap`: in characteristic zero, an
+  isogeny from a connected group to a reductive group is an isomorphism if a split maximal torus
+  lifts along it.
 
 ## References
 

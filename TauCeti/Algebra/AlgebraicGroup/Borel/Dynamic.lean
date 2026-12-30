@@ -121,8 +121,11 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_definingIdeal :
     leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) = T.definingIdeal := by
   have := hH.smooth
   have := hH.geometricallyConnected.connectedSpace
-  have hT := (smoothCommHopfAlgProperty_iff _).mp (T.splitTorus_quotient.torus k _).smooth
-  rw [T.definingIdeal_eq_kerOfSurjective] at hT ⊢
+  -- The torus is smooth, as the lemma on regular cocharacters requires.
+  have : Algebra.Smooth k (H ⧸ (HopfIdeal.kerOfSurjective _ T.surjective).toIdeal) := by
+    rw [← T.definingIdeal_eq_kerOfSurjective]
+    exact (smoothCommHopfAlgProperty_iff _).mp (T.splitTorus_quotient.torus k _).smooth
+  rw [T.definingIdeal_eq_kerOfSurjective]
   refine BialgHom.leviDefiningHopfIdeal_cocharacter_eq_kerOfSurjective T.surjective
     (fun x hx ↦ ?_) hψ
   rw [← T.definingIdeal_eq_kerOfSurjective]

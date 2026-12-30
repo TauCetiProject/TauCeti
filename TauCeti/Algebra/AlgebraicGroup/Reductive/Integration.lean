@@ -186,9 +186,11 @@ theorem existsUnique_derivationCompLieHom_eq [Algebra.FiniteType k H]
   have hE (x) : E (γ x) = (x, θ x) := by
     rw [LieHom.comp_apply, LieEquiv.coe_toLieHom, E.apply_symm_apply, LieHom.prod_apply,
       LieHom.id_apply]
-  have hγ := hE
-  simp only [E, Derivation.tensorProductLieEquiv_apply, Prod.ext_iff,
-    ← derivationCompLieHom_apply] at hγ
+  have hγ (x) :
+      derivationCompLieHom (B := k) (_root_.CommHopfAlgCat.includeLeft K H).hom (γ x) = x ∧
+        derivationCompLieHom (B := k) (_root_.CommHopfAlgCat.includeRight K H).hom (γ x) = θ x := by
+    simpa only [E, Derivation.tensorProductLieEquiv_apply, Prod.mk.injEq,
+      ← derivationCompLieHom_apply, _root_.CommHopfAlgCat.hom_ofHom] using hE x
   let τ := _root_.CommHopfAlgCat.tensorProductDesc T.coordinateMap φ
   have : Algebra.FiniteType k (_root_.CommHopfAlgCat.of k (K ⊗[k] H)) :=
     FiniteTypeCommHopfAlgCat.tensorProduct_finiteType (FiniteTypeCommHopfAlgCat.of k K)
