@@ -138,12 +138,20 @@ the identity on the coefficient ring. -/
 def inducingFunctorData : Monoidal.InducingFunctorData (forget.{u} A Γ) where
   μIso X Y := (equiv A X Y A).symm.toModuleIso
   εIso := Iso.refl _
-  whiskerLeft_eq X _ _ g := ModuleCat.hom_ext <|
-    (whiskerLeft_hom X g).trans (SemilinearTensor.map_def A _ _)
-  whiskerRight_eq f Y := ModuleCat.hom_ext <|
-    (whiskerRight_hom f Y).trans (SemilinearTensor.map_def A _ _)
-  tensorHom_eq f g := ModuleCat.hom_ext <|
-    (tensorHom_hom f g).trans (SemilinearTensor.map_def A _ _)
+  -- The projections of `toModuleIso` are the two linear maps of `equiv`.
+  -- Whiskering gives `lTensor` or `rTensor`, defined by tensoring with the identity.
+  whiskerLeft_eq X _ _ g := by
+    apply ModuleCat.hom_ext
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_whiskerLeft, LinearMap.comp_assoc]
+    exact (whiskerLeft_hom X g).trans (SemilinearTensor.map_def A _ _)
+  whiskerRight_eq f Y := by
+    apply ModuleCat.hom_ext
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_whiskerRight, LinearMap.comp_assoc]
+    exact (whiskerRight_hom f Y).trans (SemilinearTensor.map_def A _ _)
+  tensorHom_eq f g := by
+    apply ModuleCat.hom_ext
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_tensorHom, LinearMap.comp_assoc]
+    exact (tensorHom_hom f g).trans (SemilinearTensor.map_def A _ _)
   -- The bundled targets prevent rewriting the inner module isomorphisms by
   -- `Iso.trans_hom`. The transport equations compare the underlying linear maps directly.
   associator_eq X Y Z := ModuleCat.hom_ext <|

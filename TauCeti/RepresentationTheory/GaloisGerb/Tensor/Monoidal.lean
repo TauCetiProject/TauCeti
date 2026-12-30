@@ -144,17 +144,26 @@ variable (S ρ)
 def inducingFunctorData :
     Monoidal.InducingFunctorData (forgetToEquivariant.{f, k, x, e, k} S ρ) := by
   letI := MulSemiringAction.compHom K S.rightHom
+  -- Forgetting the grading identifies the two tensor objects definitionally.
+  -- Cancel the comparisons on the equivariant objects before comparing linear maps.
+  have cancel {M N : EquivariantModuleCat.{k} K E} (h : M ⟶ N) :
+      h = (Iso.refl M).inv ≫ h ≫ (Iso.refl N).hom := by
+    simp only [Iso.refl_inv, Iso.refl_hom, Category.id_comp, Category.comp_id]
   refine {
     μIso := fun _ _ ↦ Iso.refl _
     εIso := Iso.refl _
-    whiskerLeft_eq := fun V {_ _} g ↦ EquivariantModuleCat.hom_ext
-      ((tensorMap_hom_hom (𝟙 V) g).trans
-        (EquivariantModuleCat.whiskerLeft_hom V.toEquivariant g.hom).symm)
-    whiskerRight_eq := fun f W ↦ EquivariantModuleCat.hom_ext
-      ((tensorMap_hom_hom f (𝟙 W)).trans
-        (EquivariantModuleCat.whiskerRight_hom f.hom W.toEquivariant).symm)
-    tensorHom_eq := fun f g ↦ EquivariantModuleCat.hom_ext
-      ((tensorMap_hom_hom f g).trans (EquivariantModuleCat.tensorHom_hom f.hom g.hom).symm)
+    whiskerLeft_eq := fun V {_ _} g ↦ by
+      refine Eq.trans ?_ (cancel (V.toEquivariant ◁ g.hom))
+      exact EquivariantModuleCat.hom_ext <| (tensorMap_hom_hom (𝟙 V) g).trans
+        (EquivariantModuleCat.whiskerLeft_hom V.toEquivariant g.hom).symm
+    whiskerRight_eq := fun f W ↦ by
+      refine Eq.trans ?_ (cancel (f.hom ▷ W.toEquivariant))
+      exact EquivariantModuleCat.hom_ext <| (tensorMap_hom_hom f (𝟙 W)).trans
+        (EquivariantModuleCat.whiskerRight_hom f.hom W.toEquivariant).symm
+    tensorHom_eq := fun f g ↦ by
+      refine Eq.trans ?_ (cancel (f.hom ⊗ₘ g.hom))
+      exact EquivariantModuleCat.hom_ext <| (tensorMap_hom_hom f g).trans
+        (EquivariantModuleCat.tensorHom_hom f.hom g.hom).symm
     associator_eq := ?_, leftUnitor_eq := ?_, rightUnitor_eq := ?_ }
   · intro U V W
     -- Cancel the two tensors of identities on the equivariant objects. On the graded
@@ -205,6 +214,9 @@ instance instForgetToEquivariantMonoidal :
 
 -- Apply the four composite formulas before the general composition rules for
 -- monoidal functors expand the identity comparison on the bundled graded objects.
+-- The image of the graded unit or tensor is definitionally the corresponding
+-- equivariant object. State the cancellations there and use the forgetful functor's
+-- identity law before passing to the underlying linear maps.
 @[simp↓]
 theorem forgetToEquivariant_comp_forget_ε :
     letI := MulSemiringAction.compHom K S.rightHom
@@ -212,7 +224,10 @@ theorem forgetToEquivariant_comp_forget_ε :
       𝟙 (ModuleCat.of K K) := by
   let := MulSemiringAction.compHom K S.rightHom
   simp only [comp_ε, forgetToEquivariant_ε]
-  exact EquivariantModuleCat.forget_ε K E
+  let G := EquivariantModuleCat.forget.{k} K E
+  have h : ε G ≫ G.map (𝟙 (𝟙_ _)) = ε G := by
+    rw [G.map_id, Category.comp_id]
+  exact h.trans (EquivariantModuleCat.forget_ε K E)
 
 @[simp↓]
 theorem forgetToEquivariant_comp_forget_η :
@@ -221,7 +236,10 @@ theorem forgetToEquivariant_comp_forget_η :
       𝟙 (ModuleCat.of K K) := by
   let := MulSemiringAction.compHom K S.rightHom
   simp only [comp_η, forgetToEquivariant_η]
-  exact EquivariantModuleCat.forget_η K E
+  let G := EquivariantModuleCat.forget.{k} K E
+  have h : G.map (𝟙 (𝟙_ _)) ≫ η G = η G := by
+    rw [G.map_id, Category.id_comp]
+  exact h.trans (EquivariantModuleCat.forget_η K E)
 
 variable {S ρ}
 
@@ -239,7 +257,12 @@ theorem forgetToEquivariant_comp_forget_μ_tmul (v : V.toEquivariant)
       tmul K v w := by
   let := MulSemiringAction.compHom K S.rightHom
   simp only [comp_μ, forgetToEquivariant_μ]
-  exact EquivariantModuleCat.forget_μ_tmul V.toEquivariant W.toEquivariant v w
+  let G := EquivariantModuleCat.forget.{k} K E
+  have h : μ G V.toEquivariant W.toEquivariant ≫ G.map (𝟙 (V.toEquivariant ⊗ W.toEquivariant)) =
+      μ G V.toEquivariant W.toEquivariant := by
+    rw [G.map_id, Category.comp_id]
+  exact (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h) _).trans
+    (EquivariantModuleCat.forget_μ_tmul V.toEquivariant W.toEquivariant v w)
 
 @[simp↓]
 theorem forgetToEquivariant_comp_forget_δ_tmul (v : V.toEquivariant)
@@ -249,6 +272,11 @@ theorem forgetToEquivariant_comp_forget_δ_tmul (v : V.toEquivariant)
       v ⊗ₜ[K] w := by
   let := MulSemiringAction.compHom K S.rightHom
   simp only [comp_δ, forgetToEquivariant_δ]
-  exact EquivariantModuleCat.forget_δ_tmul V.toEquivariant W.toEquivariant v w
+  let G := EquivariantModuleCat.forget.{k} K E
+  have h : G.map (𝟙 (V.toEquivariant ⊗ W.toEquivariant)) ≫ δ G V.toEquivariant W.toEquivariant =
+      δ G V.toEquivariant W.toEquivariant := by
+    rw [G.map_id, Category.id_comp]
+  exact (LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h) _).trans
+    (EquivariantModuleCat.forget_δ_tmul V.toEquivariant W.toEquivariant v w)
 
 end GroupExtension.GerbRep
