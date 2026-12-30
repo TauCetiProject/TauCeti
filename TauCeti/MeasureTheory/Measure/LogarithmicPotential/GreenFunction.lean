@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Equilibrium
 public import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Exterior
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 
 /-!
 # The logarithmic Green function with pole at infinity
@@ -17,9 +18,9 @@ set `K ⊆ ℂ` of positive logarithmic capacity, this is the Green function of 
 with pole at infinity: it is harmonic off `K`, and `g(z) = log ‖z‖ - log (cap K) + o(1)` as
 `z → ∞`.
 
-Harmonicity off a compact carrier holds for every probability measure, and the behaviour at
-infinity for every probability measure of finite energy with bounded carrier, with the energy as
-the constant. The nonnegativity of `g` and its boundary values on `K` are not treated here.
+For every probability measure, `z ↦ (g z).toReal` is harmonic off a compact carrier.
+For a measure of finite energy with bounded carrier, the constant in the asymptotic formula
+is the energy. The nonnegativity of `g` and its boundary values on `K` are not treated here.
 
 ## Main definitions
 
@@ -32,8 +33,8 @@ In the namespace `MeasureTheory.ProbabilityMeasure`:
 * `logGreenFunction_eq_add_measure_logarithmicPotential_of_notMem`: off a compact carrier, `g` is
   the energy plus the real-valued potential `∫ log ‖z - w‖ dμ(w)`.
 * `harmonicOnNhd_toReal_logGreenFunction`: the real value of `g` is harmonic off a compact carrier.
-* `tendsto_toReal_logGreenFunction_sub_log_norm`: `g(z) - log ‖z‖ → I(μ)` at infinity, for finite
-  energy.
+* `tendsto_toReal_logGreenFunction_sub_log_norm`: `g(z) - log ‖z‖ → I(μ)` at infinity for
+  finite energy and a bounded carrier.
 * `IsEquilibriumMeasure.logGreenFunction_eq`: for an equilibrium measure of a compact set `K`,
   `g = -log (cap K) - U^μ`.
 * `IsEquilibriumMeasure.tendsto_toReal_logGreenFunction_sub_log_norm`: for an equilibrium measure
@@ -123,8 +124,9 @@ theorem tendsto_toReal_logGreenFunction_sub_log_norm (hK : IsBounded K)
   refine h.congr' ?_
   filter_upwards [isBounded_def.mp hK.closure] with z hz
   rw [logGreenFunction_eq_add_measure_logarithmicPotential_of_notMem hK.isCompact_closure hμcl hz,
-    EReal.toReal_add hI (logarithmicEnergy_ne_bot hK (mem_ae_iff.mpr hμ)) (EReal.coe_ne_top _)
-      (EReal.coe_ne_bot _), EReal.toReal_coe, probReal_univ, one_mul, add_sub_assoc]
+    EReal.toReal_add hI (logarithmicEnergy_ne_bot hK.ediam_ne_top (mem_ae_iff.mpr hμ))
+      (EReal.coe_ne_top _) (EReal.coe_ne_bot _), EReal.toReal_coe, probReal_univ, one_mul,
+    add_sub_assoc]
 
 /-- For an equilibrium measure of a compact set `K` of positive logarithmic capacity, the
 logarithmic Green function is `log ‖z‖ - log (logarithmicCapacity K) + o(1)` at infinity. -/
@@ -135,8 +137,6 @@ theorem IsEquilibriumMeasure.tendsto_toReal_logGreenFunction_sub_log_norm (hK : 
   have hI := hμ.logarithmicEnergy_eq_neg_log_logarithmicCapacity hK
   have h := ProbabilityMeasure.tendsto_toReal_logGreenFunction_sub_log_norm hK.isBounded
     (isEquilibriumMeasure_iff.mp hμ).1 (by simpa [hI] using hcap)
-  have htop : TauCeti.logarithmicCapacity K ≠ ⊤ :=
-    ne_top_of_le_ne_top hK.isBounded.ediam_ne_top (TauCeti.logarithmicCapacity_le_ediam K)
-  rwa [hI, ENNReal.log_pos_real hcap htop, ← EReal.coe_neg, EReal.toReal_coe] at h
+  rwa [hI, EReal.toReal_neg_eq, ENNReal.toReal_log] at h
 
 end MeasureTheory.ProbabilityMeasure

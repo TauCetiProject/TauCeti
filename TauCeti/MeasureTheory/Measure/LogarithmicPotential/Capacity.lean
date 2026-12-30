@@ -52,8 +52,8 @@ On the real line a nondegenerate interval has positive capacity, and the capacit
 
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_eq_lintegral_sub_add`: the energy as a
   shifted lower integral when the kernel is almost surely bounded below.
-* `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_ne_bot`: a measure carried by a bounded set
-  does not have energy `-∞`.
+* `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_ne_bot`: a measure carried by a set of
+  finite extended diameter does not have energy `-∞`.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_eq_integral`: the energy as the integral of
   the kernel when it is integrable.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_eq_top_of_atom` and
@@ -185,6 +185,20 @@ theorem logarithmicEnergy_map_of_edist_eq (μ : ProbabilityMeasure α) {f : α �
     (g := fun b : ℝ ↦ ((∫⁻ z, (-ENNReal.log (edist z.1 z.2) - b).toENNReal
       ∂(μ.prod μ).toMeasure : ℝ≥0∞) : EReal) + b)
 
+/-- The negative logarithm of the extended diameter of a carrier bounds the energy below. -/
+theorem neg_log_ediam_le_logarithmicEnergy (μ : ProbabilityMeasure α) {K : Set α}
+    (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ K) : -ENNReal.log (Metric.ediam K) ≤ μ.logarithmicEnergy := by
+  apply μ.le_logarithmicEnergy_of_ae_le
+  rw [ProbabilityMeasure.toMeasure_prod]
+  exact (Measure.ae_prod_fst_and_snd hμ hμ).mono fun _ hz ↦
+    EReal.neg_le_neg_iff.mpr <| ENNReal.log_monotone <| Metric.edist_le_ediam_of_mem hz.1 hz.2
+
+/-- A probability measure carried by a set of finite extended diameter has energy above `-∞`. -/
+theorem logarithmicEnergy_ne_bot {μ : ProbabilityMeasure α} {K : Set α}
+    (hK : Metric.ediam K ≠ ⊤) (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ K) : μ.logarithmicEnergy ≠ ⊥ :=
+  ne_bot_of_le_ne_bot (by simpa only [Ne, EReal.neg_eq_bot_iff, ENNReal.log_eq_top_iff] using hK)
+    (μ.neg_log_ediam_le_logarithmicEnergy hμ)
+
 section PseudoMetric
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
@@ -197,12 +211,6 @@ theorem ae_prod_neg_diam_le_neg_log_edist {μ : ProbabilityMeasure X} {K : Set X
       ((-Metric.diam K : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) := by
   rw [ProbabilityMeasure.toMeasure_prod]
   exact (Measure.ae_prod_fst_and_snd hμ hμ).mono fun _ h ↦ hK.neg_diam_le_neg_log_edist h.1 h.2
-
-/-- A probability measure carried by a bounded set does not have logarithmic energy `-∞`. -/
-theorem logarithmicEnergy_ne_bot {μ : ProbabilityMeasure X} {K : Set X}
-    (hK : Bornology.IsBounded K) (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ K) : μ.logarithmicEnergy ≠ ⊥ :=
-  ne_bot_of_le_ne_bot (EReal.coe_ne_bot _)
-    (μ.le_logarithmicEnergy_of_ae_le (ae_prod_neg_diam_le_neg_log_edist hK hμ))
 
 /-- When `log d` is integrable for `μ ⊗ μ` and almost no pair is at distance zero, the logarithmic
 energy is the integral `∫∫ -log d(x, y) dμ(x) dμ(y)`. -/
@@ -345,16 +353,8 @@ theorem logarithmicCapacity_empty : logarithmicCapacity (∅ : Set α) = 0 := by
 theorem logarithmicCapacity_le_ediam (E : Set α) :
     logarithmicCapacity E ≤ Metric.ediam E := by
   refine logarithmicCapacity_le_iff.mpr fun μ K hKE _ hμ ↦ ?_
-  have hK : ∀ᵐ x ∂μ.toMeasure, x ∈ K := measure_eq_zero_iff_ae_notMem.mp hμ |>.mono
-    fun _ hx ↦ not_not.mp hx
-  have hpair : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ∈ K ∧ z.2 ∈ K := by
-    rw [ProbabilityMeasure.toMeasure_prod]
-    exact (Measure.quasiMeasurePreserving_fst.ae hK).and
-      (Measure.quasiMeasurePreserving_snd.ae hK)
-  have hle : -ENNReal.log (Metric.ediam E) ≤ μ.logarithmicEnergy :=
-    μ.le_logarithmicEnergy_of_ae_le <| hpair.mono fun z hz ↦
-      EReal.neg_le_neg_iff.mpr <| ENNReal.log_monotone <|
-        Metric.edist_le_ediam_of_mem (hKE hz.1) (hKE hz.2)
+  have hK : ∀ᵐ x ∂μ.toMeasure, x ∈ K := mem_ae_iff.mpr hμ
+  have hle := μ.neg_log_ediam_le_logarithmicEnergy (hK.mono fun _ hx ↦ hKE hx)
   calc
     EReal.exp (-μ.logarithmicEnergy) ≤ EReal.exp (ENNReal.log (Metric.ediam E)) :=
       EReal.exp_monotone (EReal.neg_le.mp hle)
