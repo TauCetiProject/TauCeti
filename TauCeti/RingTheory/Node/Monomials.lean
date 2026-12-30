@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Node.PointedSection
 public import Mathlib.Algebra.Polynomial.Basis
 public import Mathlib.RingTheory.AlgebraTower
+import TauCeti.Algebra.QuadraticAlgebra.AdjoinRoot
 
 /-!
 # Polynomial coordinates of a pointed node
@@ -41,18 +42,10 @@ local notation "φ" => AdjoinRoot.of (pointedNodePolynomial γ δ s t)
 
 private theorem exists_rootBasis :
     ∃ B : Basis (Fin 2) A[X] R, ∀ i, B i = u ^ i.val := by
-  cases subsingleton_or_nontrivial A with
-  | inl h =>
-    let := Module.subsingleton A A[X]
-    let := Module.subsingleton A R
-    exact ⟨.ofRepr (Module.subsingletonEquiv A[X] R (Fin 2)), fun _ => Subsingleton.elim _ _⟩
-  | inr h =>
-    let b := AdjoinRoot.powerBasis' (monic_pointedNodePolynomial γ δ s t)
-    have hd : b.dim = 2 := by
-      rw [AdjoinRoot.powerBasis'_dim, natDegree_pointedNodePolynomial]
-    refine ⟨b.basis.reindex (finCongr hd), fun i => ?_⟩
-    rw [Basis.reindex_apply, b.basis_eq_pow]
-    simp [b]
+  unfold PointedNodeRing
+  rw [← root_eq_coordX, pointedNodePolynomial_def]
+  refine ⟨QuadraticAlgebra.adjoinRootBasis _ _, Fin.forall_fin_two.2 ?_⟩
+  simp
 
 /-- The basis over the inner polynomial ring, ordered as one followed by the root. -/
 def rootBasis : Basis (Fin 2) A[X] R :=
@@ -100,6 +93,7 @@ theorem polynomialCoords_symm_apply (z : A[X] × A[X]) :
   simp [Algebra.smul_def, AdjoinRoot.algebraMap_eq, mul_comm]
 
 /-- Reconstruction in the native quotient. -/
+@[simp]
 theorem of_add_coordX_mul_of_polynomialCoords (r : R) :
     φ (E r).1 + u * φ (E r).2 = r := by
   rw [← polynomialCoords_symm_apply, LinearEquiv.symm_apply_apply]
@@ -122,11 +116,31 @@ theorem polynomialCoords_of (p : A[X]) : E (φ p) = (p, 0) := by
 theorem polynomialCoords_coordX : E u = (0, 1) := by
   simpa using polynomialCoords_of_add_coordX_mul_of γ δ s t 0 1
 
+@[simp]
+theorem polynomialCoords_coordY : E v = (X, 0) := by
+  rw [← of_X_eq_coordY, polynomialCoords_of]
+
+@[simp]
+theorem polynomialCoords_algebraMap (a : A) : E (ι a) = (C a, 0) := by
+  rw [← of_C, polynomialCoords_of]
+
+@[simp]
+theorem polynomialCoords_one : E 1 = (1, 0) := by
+  simpa only [map_one] using polynomialCoords_of γ δ s t 1
+
+/-- The first section generator has constant coefficient `-C s` and linear coefficient one. -/
+@[simp]
+theorem polynomialCoords_coordX_sub : E (u - ι s) = (-C s, 1) := by
+  rw [map_sub, polynomialCoords_coordX, polynomialCoords_algebraMap]
+  simp [Prod.mk_sub_mk]
+
 theorem polynomialCoords_of_mul (p : A[X]) (r : R) :
     E (φ p * r) = (p * (E r).1, p * (E r).2) := by
   rw [← AdjoinRoot.algebraMap_eq, ← Algebra.smul_def, map_smul]
   exact Prod.ext rfl rfl
 
+/-- Multiplication by `v - t` multiplies both coordinates by `X - C t`, so both
+vanish upon evaluation at `t`. -/
 theorem polynomialCoords_coordY_sub_mul (r : R) :
     E ((v - ι t) * r) = ((X - C t) * (E r).1, (X - C t) * (E r).2) := by
   rw [← of_X_eq_coordY, ← of_C, ← map_sub, polynomialCoords_of_mul]
@@ -152,6 +166,7 @@ theorem polynomialCoords_coordX_sub_mul_snd (r : R) :
   ring
 
 /-- Coordinates of the numerator of Knudsen's dual generator. -/
+@[simp]
 theorem polynomialCoords_dualNumerator :
     E (u + ι s + ι γ * ι t) = (C (s + γ * t), 1) := by
   apply (E).symm.injective
