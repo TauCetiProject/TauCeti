@@ -104,8 +104,8 @@ theorem polarTopology_setOf_finite :
     (UniformOnFun.isEmbedding_toFun_finite F 𝕜).eq_induced, induced_compose, Function.comp_def]
   simp only [UniformOnFun.toFun_ofFun]
 
-/-- Multiplication by each fixed scalar is continuous for every polar topology, even
-when the members of the family are unbounded. -/
+/-- If multiplication by each fixed scalar is uniformly continuous on `𝕜`, it is continuous
+for the polar topology, even when the members of the family are unbounded. -/
 theorem continuousConstSMul_polarTopology [UniformContinuousConstSMul 𝕜 𝕜] :
     @ContinuousConstSMul 𝕜 E (polarTopology B 𝔖) _ := by
   let _ := polarTopology B 𝔖
@@ -363,6 +363,14 @@ theorem hasBasis_nhds_zero_polarTopology :
     calc ‖c‖ * ‖B x y‖ ≤ ‖c‖ * (‖c‖ + 1)⁻¹ := by gcongr; exact mem_iInter₂.1 hx S hS y hy
       _ ≤ 1 := by rw [← div_eq_mul_inv, div_le_one (by positivity)]; linarith
 
+variable {B 𝔖} in
+/-- The polar of any scalar multiple of a family member is a neighbourhood of zero
+for the polar topology, even for unbounded families. -/
+theorem flip_polar_smul_mem_nhds_zero_polarTopology {S : Set F} (hS : S ∈ 𝔖) (c : 𝕜) :
+    B.flip.polar (c • S) ∈ @nhds E (B.polarTopology 𝔖) 0 := by
+  simpa only [sUnion_singleton] using (B.hasBasis_nhds_zero_polarTopology 𝔖).mem_of_mem
+    (i := ({S}, c)) ⟨finite_singleton _, singleton_subset_iff.mpr hS⟩
+
 end AddCommMonoid
 
 variable [AddCommGroup E] [Module 𝕜 E] [AddCommMonoid F] [Module 𝕜 F]
@@ -375,7 +383,8 @@ theorem le_polarTopology_iff [t : TopologicalSpace E] [IsTopologicalAddGroup E]
     t ≤ polarTopology B 𝔖 ↔ ∀ S ∈ 𝔖, B.flip.polar S ∈ 𝓝 (0 : E) := by
   constructor
   · intro h S hS
-    exact nhds_mono h (setOf_forall_norm_le_mem_nhds_zero_polarTopology (B := B) hS one_pos)
+    simpa only [one_smul] using
+      nhds_mono h (flip_polar_smul_mem_nhds_zero_polarTopology (B := B) hS 1)
   intro h
   have hzero : 𝓝 (0 : E) ≤ @nhds E (polarTopology B 𝔖) 0 := by
     refine (B.hasBasis_nhds_zero_polarTopology 𝔖).ge_iff.2 ?_
@@ -387,9 +396,9 @@ theorem le_polarTopology_iff [t : TopologicalSpace E] [IsTopologicalAddGroup E]
       hU] with x hx
     exact B.flip.smul_mem_polar_iff.mp hx
   have := B.isTopologicalAddGroup_polarTopology 𝔖
-  refine le_of_nhds_le_nhds fun x ↦ ?_
-  rw [← map_add_left_nhds_zero x, ← @map_add_left_nhds_zero E (polarTopology B 𝔖) _ _ x]
-  exact Filter.map_mono hzero
+  exact continuous_id_iff_le.mp
+    (@continuous_of_tendsto_nhds_zero E t _ _ E (E →+ E) _ (B.polarTopology 𝔖) _ _ _
+      (AddMonoidHom.id E) (tendsto_id'.2 hzero))
 
 end NontriviallyNormedField
 

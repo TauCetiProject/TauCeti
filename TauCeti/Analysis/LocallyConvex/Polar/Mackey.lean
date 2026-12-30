@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.LocallyConvex.Polar.Saturation
+public import TauCeti.Analysis.LocallyConvex.Polar.Recovery
 public import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 public import TauCeti.Analysis.LocallyConvex.WeakSpace.Bounded
 public import TauCeti.Topology.Algebra.Module.IsCompatibleDual
@@ -238,9 +238,10 @@ theorem mackeyTopology_le [t : TopologicalSpace E] [PolynormableSpace 𝕜 E] [B
   have := B.isTopologicalAddGroup_mackeyTopology
   have := B.continuousSMul_mackeyTopology
   refine (B.le_polarTopology_iff (t := mackeyTopology B) _).mpr fun S hS ↦ ?_
-  exact (B.hasBasis_nhds_zero_mackeyTopology).mem_iff.mpr
+  refine (B.hasBasis_nhds_zero_mackeyTopology).mem_iff.mpr
     ⟨B.polar (B.flip.polar S), ⟨absConvex_polar _, isCompact_polar_of_mem_nhds B hS⟩,
-      B.flip.polar_antitone (B.flip.subset_bipolar S)⟩
+      ?_⟩
+  simpa only [flip_flip] using B.flip.polar_antitone (B.flip.subset_bipolar S)
 
 variable {B} in
 /-- A topology between `τ(E, F)` and `σ(E, F)` is compatible with the pairing. This half of the

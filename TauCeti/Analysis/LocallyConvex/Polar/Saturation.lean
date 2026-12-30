@@ -7,22 +7,20 @@ module
 
 public import TauCeti.Analysis.LocallyConvex.Bipolar
 public import TauCeti.Analysis.LocallyConvex.Polar.Topology
-import TauCeti.Analysis.LocallyConvex.Polynormable
 
 /-!
-# Saturation and recovery of polar topologies
+# Saturation of polar topologies
 
-For a pairing `B`, the saturation of a family of subsets of `F` consists of the subsets of
-weakly closed absolutely convex hulls of finite unions of scalar multiples of its members.
-Passing to this family preserves the topology of uniform convergence
-(`LinearMap.polarTopology_polarSaturation`). If some member is nonempty, saturation gives
-exactly the sets whose polars are neighbourhoods of zero. The empty case matters because the
-closed absolutely convex hull of the empty set is empty, whereas its bipolar contains zero.
+For a pairing `B` over a partially ordered seminormed commutative ring, saturation closes a
+family under subsets, finite unions, scalar multiples and weakly closed absolutely convex
+hulls. The least such family is described by `LinearMap.polarSaturation_min`. Saturation is
+idempotent over the same ring.
 
-Conversely, starting from a locally convex topology compatible with the pairing, the family
-of sets whose polars are neighbourhoods of zero recovers that topology. For the canonical
-pairing these are the equicontinuous subsets of the dual
-(`LinearMap.polarTopology_topDualPairing_flip_setOf_equicontinuous`).
+Over the real or complex numbers, saturation preserves the topology of uniform convergence
+(`LinearMap.polarTopology_polarSaturation`). By `LinearMap.hasBasis_nhds_zero_polarTopology`
+and `LinearMap.IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero`, if some member
+is nonempty, saturation gives exactly the sets whose polars are neighbourhoods of zero.
+The closed absolutely convex hull of the empty set is empty, whereas its bipolar contains zero.
 
 ## References
 
@@ -48,7 +46,7 @@ variable [SeminormedCommRing 𝕜] [PartialOrder 𝕜] [AddCommMonoid E] [Module
 its own scalar. Closure is taken in the weak topology on `F`. -/
 def polarSaturation (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (𝔖 : Set (Set F)) : Set (Set F) :=
   let _ := weakTopology B.flip
-  {S | ∃ T : Set (Set F), T.Finite ∧ (∀ U ∈ T, ∃ A ∈ 𝔖, ∃ c : 𝕜, U = c • A) ∧
+  {S | ∃ T : Set (Set F), T.Finite ∧ T ⊆ (univ : Set 𝕜) • 𝔖 ∧
     S ⊆ closedAbsConvexHull 𝕜 (⋃₀ T)}
 
 variable {B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜} {𝔖 : Set (Set F)} {S : Set F}
@@ -57,151 +55,200 @@ variable {B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜} {𝔖 : Set (Set F)} {S : Set 
 theorem mem_polarSaturation_iff :
     S ∈ B.polarSaturation 𝔖 ↔
       let _ := weakTopology B.flip
-      ∃ T : Set (Set F), T.Finite ∧ (∀ U ∈ T, ∃ A ∈ 𝔖, ∃ c : 𝕜, U = c • A) ∧
+      ∃ T : Set (Set F), T.Finite ∧ T ⊆ (univ : Set 𝕜) • 𝔖 ∧
         S ⊆ closedAbsConvexHull 𝕜 (⋃₀ T) :=
   Iff.rfl
 
+/-- Membership in the saturation when `F` already carries the weak topology. -/
+theorem mem_polarSaturation_iff_of_isWeak [TopologicalSpace F] [hB : B.flip.IsWeak] :
+    S ∈ B.polarSaturation 𝔖 ↔ ∃ T : Set (Set F), T.Finite ∧ T ⊆ (univ : Set 𝕜) • 𝔖 ∧
+      S ⊆ closedAbsConvexHull 𝕜 (⋃₀ T) := by
+  rw [mem_polarSaturation_iff, ← (isWeak_iff_eq_weakTopology B.flip).mp hB]
+
 variable (B) in
 /-- A larger family has a larger saturation. -/
-theorem polarSaturation_mono : Monotone B.polarSaturation := by
+theorem polarSaturation_monotone : Monotone B.polarSaturation := by
   intro 𝔖 𝔗 h S hS
   obtain ⟨T, ht, hT, hsub⟩ := mem_polarSaturation_iff.mp hS
-  refine mem_polarSaturation_iff.mpr ⟨T, ht, fun U hU ↦ ?_, hsub⟩
-  obtain ⟨A, hA, hc⟩ := hT U hU
-  exact ⟨A, h hA, hc⟩
+  exact mem_polarSaturation_iff.mpr ⟨T, ht, hT.trans (smul_subset_smul_left h), hsub⟩
 
 variable (B 𝔖) in
 /-- Every member of the family belongs to its saturation. -/
 theorem subset_polarSaturation : 𝔖 ⊆ B.polarSaturation 𝔖 := by
   let _ := weakTopology B.flip
   intro S hS
-  refine mem_polarSaturation_iff.mpr ⟨{S}, finite_singleton _, ?_, ?_⟩
-  · simp only [mem_singleton_iff, forall_eq]
-    exact ⟨S, hS, 1, (one_smul _ _).symm⟩
+  refine mem_polarSaturation_iff.mpr ⟨{S}, finite_singleton _, singleton_subset_iff.mpr ?_, ?_⟩
+  · simpa only [one_smul] using smul_mem_smul (mem_univ (1 : 𝕜)) hS
   · rw [sUnion_singleton]
     exact subset_closedAbsConvexHull
 
+/-- The empty union belongs to every saturation. -/
+@[simp]
+theorem empty_mem_polarSaturation : ∅ ∈ B.polarSaturation 𝔖 :=
+  mem_polarSaturation_iff.mpr ⟨∅, finite_empty, empty_subset _, empty_subset _⟩
+
+/-- A saturation is closed under taking subsets. -/
+theorem mem_polarSaturation_of_subset {U : Set F} (h : S ⊆ U) (hU : U ∈ B.polarSaturation 𝔖) :
+    S ∈ B.polarSaturation 𝔖 := by
+  obtain ⟨T, ht, hT, hsub⟩ := mem_polarSaturation_iff.mp hU
+  exact mem_polarSaturation_iff.mpr ⟨T, ht, hT, h.trans hsub⟩
+
+/-- A saturation is closed under binary unions. -/
+theorem union_mem_polarSaturation {U : Set F} (hS : S ∈ B.polarSaturation 𝔖)
+    (hU : U ∈ B.polarSaturation 𝔖) : S ∪ U ∈ B.polarSaturation 𝔖 := by
+  let _ := weakTopology B.flip
+  obtain ⟨T, ht, hT, hs⟩ := mem_polarSaturation_iff.mp hS
+  obtain ⟨V, hv, hV, hu⟩ := mem_polarSaturation_iff.mp hU
+  refine mem_polarSaturation_iff.mpr ⟨T ∪ V, ht.union hv, union_subset hT hV, ?_⟩
+  rw [sUnion_union]
+  exact union_subset (hs.trans ((closedAbsConvexHull 𝕜).monotone subset_union_left))
+    (hu.trans ((closedAbsConvexHull 𝕜).monotone subset_union_right))
+
+/-- A saturation is closed under finite unions, including the empty union. -/
+theorem sUnion_mem_polarSaturation {T : Set (Set F)} (ht : T.Finite)
+    (hT : T ⊆ B.polarSaturation 𝔖) : ⋃₀ T ∈ B.polarSaturation 𝔖 := by
+  induction T, ht using Set.Finite.induction_on with
+  | empty => simp
+  | @insert U T _ _ ih =>
+    rw [sUnion_insert]
+    exact union_mem_polarSaturation (hT (mem_insert _ _)) (ih (subset_insert _ _ |>.trans hT))
+
+/-- A saturation is closed under weakly closed absolutely convex hulls. -/
+theorem closedAbsConvexHull_mem_polarSaturation (hS : S ∈ B.polarSaturation 𝔖) :
+    let _ := weakTopology B.flip
+    closedAbsConvexHull 𝕜 S ∈ B.polarSaturation 𝔖 := by
+  let _ := weakTopology B.flip
+  obtain ⟨T, ht, hT, hs⟩ := mem_polarSaturation_iff.mp hS
+  exact mem_polarSaturation_iff.mpr ⟨T, ht, hT,
+    closedAbsConvexHull_min hs absConvex_convexClosedHull isClosed_closedAbsConvexHull⟩
+
+/-- A saturation is closed under multiplication by any scalar. -/
+theorem smul_mem_polarSaturation (c : 𝕜) (hS : S ∈ B.polarSaturation 𝔖) :
+    c • S ∈ B.polarSaturation 𝔖 := by
+  let _ := weakTopology B.flip
+  have := isWeak_weakTopology B.flip
+  have := IsWeak.continuousSMul B.flip
+  obtain ⟨T, ht, hT, hs⟩ := mem_polarSaturation_iff.mp hS
+  refine mem_polarSaturation_iff.mpr ⟨(fun U ↦ c • U) '' T, ht.image _, ?_, ?_⟩
+  · rintro _ ⟨U, hU, rfl⟩
+    obtain ⟨a, -, V, hV, rfl⟩ := Set.mem_smul.mp (hT hU)
+    simpa only [smul_smul] using smul_mem_smul (mem_univ (c * a)) hV
+  rw [sUnion_image, ← smul_set_sUnion]
+  -- Pull the hull back along scalar multiplication, which need not be invertible.
+  let K := closedAbsConvexHull 𝕜 (c • ⋃₀ T)
+  have hK : AbsConvex 𝕜 K := absConvex_convexClosedHull
+  have hpre : closedAbsConvexHull 𝕜 (⋃₀ T) ⊆ (fun x ↦ c • x) ⁻¹' K := by
+    refine closedAbsConvexHull_min (fun x hx ↦ subset_closedAbsConvexHull
+      (smul_mem_smul_set hx)) ⟨?_, hK.2.smul_preimage c⟩
+      (isClosed_closedAbsConvexHull.preimage (continuous_const_smul c))
+    refine balanced_iff_smul_mem.mpr fun a ha x hx ↦ ?_
+    rw [mem_preimage, smul_comm]
+    exact hK.1.smul_mem ha hx
+  exact smul_set_subset_iff.mpr fun _ hx ↦ hpre (hs hx)
+
+/-- The saturation is the least family containing `𝔖` closed under subsets, finite unions,
+scalar multiples and weakly closed absolutely convex hulls. -/
+theorem polarSaturation_min {𝔗 : Set (Set F)} (h : 𝔖 ⊆ 𝔗)
+    (hsub : ∀ ⦃S U⦄, S ⊆ U → U ∈ 𝔗 → S ∈ 𝔗)
+    (hunion : ∀ ⦃T : Set (Set F)⦄, T.Finite → T ⊆ 𝔗 → ⋃₀ T ∈ 𝔗)
+    (hsmul : ∀ (c : 𝕜) ⦃U⦄, U ∈ 𝔗 → c • U ∈ 𝔗)
+    (hhull : let _ := weakTopology B.flip
+             ∀ ⦃U⦄, U ∈ 𝔗 → closedAbsConvexHull 𝕜 U ∈ 𝔗) :
+    B.polarSaturation 𝔖 ⊆ 𝔗 := by
+  intro S hS
+  obtain ⟨T, ht, hT, hs⟩ := mem_polarSaturation_iff.mp hS
+  refine hsub hs (hhull (hunion ht ?_))
+  intro U hU
+  obtain ⟨c, -, V, hV, rfl⟩ := Set.mem_smul.mp (hT hU)
+  exact hsmul c (h hV)
+
+variable (B 𝔖) in
+/-- Saturation is idempotent over any partially ordered seminormed commutative ring. -/
+@[simp]
+theorem polarSaturation_polarSaturation :
+    B.polarSaturation (B.polarSaturation 𝔖) = B.polarSaturation 𝔖 :=
+  subset_antisymm (polarSaturation_min subset_rfl
+    (fun _ _ ↦ mem_polarSaturation_of_subset) (fun _ ↦ sUnion_mem_polarSaturation)
+    (fun c _ ↦ smul_mem_polarSaturation c) (fun _ ↦ closedAbsConvexHull_mem_polarSaturation))
+    (B.subset_polarSaturation _)
+
+/-- A family with empty union has only the empty set in its saturation. -/
+@[simp]
+theorem polarSaturation_eq_singleton_empty_of_sUnion_eq_empty (h : ⋃₀ 𝔖 = ∅) :
+    B.polarSaturation 𝔖 = {∅} := by
+  let _ := weakTopology B.flip
+  refine subset_antisymm ?_ (singleton_subset_iff.mpr empty_mem_polarSaturation)
+  intro S hS
+  obtain ⟨T, -, hT, hs⟩ := mem_polarSaturation_iff.mp hS
+  have hzero : ⋃₀ T = ∅ := by
+    refine sUnion_eq_empty.mpr fun U hU ↦ ?_
+    obtain ⟨c, -, V, hV, rfl⟩ := Set.mem_smul.mp (hT hU)
+    rw [sUnion_eq_empty.mp h V hV, smul_set_empty]
+  rw [hzero] at hs
+  exact mem_singleton_iff.mpr (subset_empty_iff.mp
+    (hs.trans (closedAbsConvexHull_min subset_rfl AbsConvex.empty isClosed_empty)))
+
 end SeminormedCommRing
 
-variable [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F] [Module 𝕜 F]
+variable [RCLike 𝕜] [AddCommMonoid E] [Module 𝕜 E] [AddCommMonoid F] [Module 𝕜 F]
   {B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜} {𝔖 : Set (Set F)} {S : Set F}
 
-/-- Saturation consists of the sets with neighbourhood polars, with the proviso that
-a nonempty set requires at least one nonempty member of the original family. -/
-theorem mem_polarSaturation_iff_polar_mem_nhds_zero :
+/-- Over the real or complex numbers, saturation consists of the sets with neighbourhood
+polars, with the proviso that a nonempty set requires a nonempty original member. -/
+theorem mem_polarSaturation_iff_polar_mem_nhds_zero_and_nonempty_imp :
     S ∈ B.polarSaturation 𝔖 ↔
       B.flip.polar S ∈ @nhds E (B.polarTopology 𝔖) 0 ∧ (S.Nonempty → (⋃₀ 𝔖).Nonempty) := by
+  let _ : AddCommGroup E := Module.addCommMonoidToAddCommGroup 𝕜
+  let _ : AddCommGroup F := Module.addCommMonoidToAddCommGroup 𝕜
   let _ := weakTopology B.flip
   have := isWeak_weakTopology B.flip
   let _ := B.polarTopology 𝔖
-  rw [mem_polarSaturation_iff]
   constructor
-  · rintro ⟨T, ht, hT, hS⟩
+  · intro hS
     constructor
-    · have hU : B.flip.polar (⋃₀ T) ∈ 𝓝 (0 : E) := by
+    · obtain ⟨T, ht, hT, hs⟩ := mem_polarSaturation_iff.mp hS
+      have hU : B.flip.polar (⋃₀ T) ∈ 𝓝 (0 : E) := by
         simp only [sUnion_eq_biUnion, polar_iUnion, biInter_mem ht]
         intro U hU
-        obtain ⟨A, hA, c, rfl⟩ := hT U hU
-        have h := (B.hasBasis_nhds_zero_polarTopology 𝔖).mem_of_mem
-          (i := ({A}, c)) ⟨finite_singleton _, singleton_subset_iff.mpr hA⟩
-        simpa only [sUnion_singleton] using h
+        obtain ⟨c, -, A, hA, rfl⟩ := Set.mem_smul.mp (hT hU)
+        exact flip_polar_smul_mem_nhds_zero_polarTopology hA c
       rw [← B.flip.tripolar_eq_polar (⋃₀ T)] at hU
       refine mem_of_superset hU (B.flip.polar_antitone ?_)
       rw [IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero]
-      exact hS.trans ((closedAbsConvexHull 𝕜).monotone (subset_insert _ _))
+      exact hs.trans ((closedAbsConvexHull 𝕜).monotone (subset_insert _ _))
     · intro hne
-      have hne' : (⋃₀ T).Nonempty := by
-        by_contra! hempty
-        rw [hempty] at hS
-        exact hne.ne_empty (subset_empty_iff.mp
-          (hS.trans (closedAbsConvexHull_min subset_rfl AbsConvex.empty isClosed_empty)))
-      obtain ⟨_, U, hU, hy⟩ := hne'
-      obtain ⟨A, hA, c, rfl⟩ := hT U hU
-      obtain ⟨y, hy, -⟩ := hy
-      exact ⟨y, mem_sUnion_of_mem hy hA⟩
+      by_contra! hempty
+      rw [polarSaturation_eq_singleton_empty_of_sUnion_eq_empty hempty] at hS
+      exact hne.ne_empty (mem_singleton_iff.mp hS)
   rintro ⟨hS, hne⟩
   rcases S.eq_empty_or_nonempty with rfl | h
-  · exact ⟨∅, finite_empty, by simp, empty_subset _⟩
-  obtain ⟨y, A, hA, hy⟩ := hne h
+  · exact empty_mem_polarSaturation
+  obtain ⟨A, hA, ha⟩ := nonempty_sUnion.mp (hne h)
   obtain ⟨⟨T, c⟩, ⟨ht, hT⟩, hsub⟩ := (B.hasBasis_nhds_zero_polarTopology 𝔖).mem_iff.mp hS
-  -- Adjoin a zero multiple so the union contains the zero inserted by the bipolar theorem.
-  refine ⟨insert ((0 : 𝕜) • A) ((fun U ↦ c • U) '' T), (ht.image _).insert _, ?_, ?_⟩
-  · rintro U (rfl | ⟨V, hV, rfl⟩)
-    · exact ⟨A, hA, 0, rfl⟩
-    · exact ⟨V, hT hV, c, rfl⟩
-  · have hb : S ⊆ B.flip.flip.polar (B.flip.polar (c • ⋃₀ T)) :=
-      (B.flip.polar_gc S _).mp hsub
-    rw [IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero] at hb
-    refine hb.trans ((closedAbsConvexHull 𝕜).monotone ?_)
-    rw [sUnion_insert, sUnion_image, smul_set_sUnion]
-    exact insert_subset (Or.inl ⟨y, hy, zero_smul _ _⟩) subset_union_right
+  have hb : S ⊆ B.flip.flip.polar (B.flip.polar (c • ⋃₀ T)) :=
+    (B.flip.polar_gc S _).mp hsub
+  rw [IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero] at hb
+  refine mem_polarSaturation_of_subset hb (closedAbsConvexHull_mem_polarSaturation ?_)
+  have hz := smul_mem_polarSaturation (0 : 𝕜) (B.subset_polarSaturation 𝔖 hA)
+  rw [zero_smul_set ha, ← Set.singleton_zero] at hz
+  rw [← singleton_union]
+  exact union_mem_polarSaturation hz
+    (smul_mem_polarSaturation c <| sUnion_mem_polarSaturation ht <|
+      hT.trans (B.subset_polarSaturation 𝔖))
 
 variable (B 𝔖)
 
-/-- Saturating the family does not change the polar topology. Neither weak boundedness
-nor separation of the pairing is required. -/
+/-- Over the real or complex numbers, saturating the family preserves the polar topology.
+Neither weak boundedness nor separation of the pairing is required. -/
 @[simp]
 theorem polarTopology_polarSaturation :
     B.polarTopology (B.polarSaturation 𝔖) = B.polarTopology 𝔖 := by
+  let _ : AddCommGroup E := Module.addCommMonoidToAddCommGroup 𝕜
   refine (B.polarTopology_antitone (B.subset_polarSaturation 𝔖)).antisymm ?_
   let _ := B.polarTopology 𝔖
   have := B.isTopologicalAddGroup_polarTopology 𝔖
   have := B.continuousConstSMul_polarTopology 𝔖
   exact (B.le_polarTopology_iff _).mpr fun _ h ↦
-    (mem_polarSaturation_iff_polar_mem_nhds_zero.mp h).1
-
-/-- Saturating a family twice gives the same family as saturating it once. -/
-@[simp]
-theorem polarSaturation_polarSaturation :
-    B.polarSaturation (B.polarSaturation 𝔖) = B.polarSaturation 𝔖 := by
-  refine subset_antisymm ?_ (B.subset_polarSaturation _)
-  intro S hS
-  rw [mem_polarSaturation_iff_polar_mem_nhds_zero, polarTopology_polarSaturation] at hS
-  refine mem_polarSaturation_iff_polar_mem_nhds_zero.mpr ⟨hS.1, fun h ↦ ?_⟩
-  obtain ⟨y, A, hA, hy⟩ := hS.2 h
-  exact (mem_polarSaturation_iff_polar_mem_nhds_zero.mp hA).2 ⟨y, hy⟩
-
-variable [t : TopologicalSpace E] [PolynormableSpace 𝕜 E]
-
-/-- A locally convex topology compatible with a pairing is recovered by uniform convergence
-on the sets whose polars are neighbourhoods of zero. -/
-theorem polarTopology_setOf_polar_mem_nhds_zero [B.IsCompatibleDual] :
-    B.polarTopology {S | B.flip.polar S ∈ 𝓝 (0 : E)} = t := by
-  have := PolynormableSpace.isTopologicalAddGroup 𝕜 E
-  have := (PolynormableSpace.withSeminorms 𝕜 E).continuousSMul
-  have := PolynormableSpace.toLocallyConvexSpace 𝕜 E
-  let 𝔈 := {S | B.flip.polar S ∈ 𝓝 (0 : E)}
-  refine le_antisymm ?_ ((B.le_polarTopology_iff 𝔈).mpr fun S hS ↦ hS)
-  have hzero : @nhds E (B.polarTopology 𝔈) 0 ≤ 𝓝 0 := by
-    refine (nhds_hasBasis_absConvex_closed 𝕜 E).ge_iff.mpr fun U ⟨hU, hc, ha⟩ ↦ ?_
-    have hmem : B.polar U ∈ 𝔈 := mem_of_superset hU (B.subset_bipolar U)
-    have hpol : B.flip.polar (B.polar U) ∈ @nhds E (B.polarTopology 𝔈) 0 :=
-      setOf_forall_norm_le_mem_nhds_zero_polarTopology (B := B) hmem one_pos
-    rw [flip_polar_polar_eq_closedAbsConvexHull_insert_zero_of_polynormableSpace] at hpol
-    exact mem_of_superset hpol
-      (closedAbsConvexHull_min (insert_subset (mem_of_mem_nhds hU) subset_rfl) ha hc)
-  have := B.isTopologicalAddGroup_polarTopology 𝔈
-  refine le_of_nhds_le_nhds fun x ↦ ?_
-  rw [← @map_add_left_nhds_zero E (B.polarTopology 𝔈) _ _ x, ← map_add_left_nhds_zero x]
-  exact Filter.map_mono hzero
-
-/-- A locally convex space carries the topology of uniform convergence on the equicontinuous
-subsets of its continuous dual. No separation assumption is needed. -/
-theorem polarTopology_topDualPairing_flip_setOf_equicontinuous :
-    (topDualPairing 𝕜 E).flip.polarTopology
-      {S : Set (StrongDual 𝕜 E) | Equicontinuous (fun f : S ↦ (f.val : E → 𝕜))} = t := by
-  have := PolynormableSpace.isTopologicalAddGroup 𝕜 E
-  have := (PolynormableSpace.withSeminorms 𝕜 E).continuousSMul
-  refine Eq.trans ?_ (polarTopology_setOf_polar_mem_nhds_zero (topDualPairing 𝕜 E).flip)
-  congr 1
-  ext S
-  simp only [mem_ofPred_eq, flip_flip]
-  have h := StrongDual.equicontinuous_iff_exists_range_subset_polar (f := fun f : S ↦ f.val)
-  simp only [Function.comp_def, Subtype.range_coe] at h
-  rw [h]
-  constructor
-  · rintro ⟨U, hU, hS⟩
-    exact mem_of_superset hU (((topDualPairing 𝕜 E).polar_gc S _).mpr hS)
-  · exact fun h ↦ ⟨_, h, (topDualPairing 𝕜 E).subset_bipolar S⟩
+    (mem_polarSaturation_iff_polar_mem_nhds_zero_and_nonempty_imp.mp h).1
 
 end LinearMap
