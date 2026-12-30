@@ -335,13 +335,13 @@ theorem hasMellin_airyAi_sq {α : ℂ} (hα : 0 < α.re) :
   have hc0 : (0 : ℝ) < 2 ^ (2 / 3 : ℝ) := by positivity
   have hα' : 0 < (α + 1 / 2).re := by
     simpa using add_pos hα (by norm_num : (0 : ℝ) < 2⁻¹)
-  -- The Mellin convolution of the kernel with `Ai(c x)`, weighted by `x ^ (1 / 2)`.
   -- Euler's Beta integral for the kernel `(u - 1) ^ (-1 / 2)` on `(1, ∞)`
   have hK : HasMellin ((Ioi 1).indicator fun u : ℝ ↦ ((u - 1 : ℝ) : ℂ) ^ (1 / 2 - 1 : ℂ))
       (1 - (α + 1 / 2)) (√π * Complex.Gamma α / Complex.Gamma (α + 1 / 2)) := by
     have h := Complex.hasMellin_indicator_sub_one_cpow (s := 1 / 2) (a := α + 1 / 2)
       (by norm_num) (by simpa using hα)
     rwa [add_sub_cancel_right, Complex.Gamma_one_half_eq_sqrt] at h
+  -- The Mellin convolution of the kernel with `Ai(c x)`, weighted by `x ^ (1 / 2)`.
   have h := hasMellin_integral_mul_comp_mul (z := α + 1 / 2) hK.1
     ((hasMellin_airyAi hα').comp_mul_right hc0).1
   rw [hK.2, ((hasMellin_airyAi hα').comp_mul_right hc0).2] at h

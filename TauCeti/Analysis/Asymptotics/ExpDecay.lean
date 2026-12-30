@@ -10,7 +10,17 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 /-!
 # Continuous functions with exponential decay
 
-* `TauCeti.HasExpDecay`: continuity and an exponential big-O bound at `+∞`.
+`TauCeti.HasExpDecay r h` means that `h` is continuous on `ℝ` and `h u = O(exp (-r * u))`
+as `u → +∞`. It imposes no bound at `-∞`. The rate `r` can be any real number, but the
+bound forces decay only when `r > 0`. Unlike `TauCeti.IsSmoothExpDecay`, this predicate
+requires no derivative bounds.
+
+For `r > 0` and `c > 0`, the bound gives an integrable Gaussian majorant in `t` for the
+parabolic average `∫ t in Ioi 0, h (c * (x + t ^ 2))`. The same bound on the derivative
+of `h` allows differentiation under the integral sign.
+
+## Main results
+
 * `TauCeti.HasExpDecay.add`, `TauCeti.HasExpDecay.const_smul`, `TauCeti.HasExpDecay.neg`,
   `TauCeti.HasExpDecay.sub`: these functions form a linear space.
 * `TauCeti.HasExpDecay.mono`: a decay bound persists at any smaller rate.
