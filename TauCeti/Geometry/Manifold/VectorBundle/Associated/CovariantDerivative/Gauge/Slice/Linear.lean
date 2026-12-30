@@ -10,20 +10,22 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.FormalAdjoint
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Harmonic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Bracket
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge.Slice.Injectivity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.FormalAdjoint.Parallel
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Hodge
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.TwoConnections
 
 /-!
 # The linearized Coulomb slice at a nearby connection
 
 Let `P → M` be a principal `G`-bundle over a closed Riemannian manifold, with an `Ad`-invariant
-inner product on the Lie algebra, and let `Θ` be a connection form on `P`. In Coulomb gauge
-relative to `Θ`, the connections with the curvature of `Θ` are the `Θ + η` with `d_Θ^* η = 0` and
-`F_{Θ + η} = F_Θ`. The linearization of these equations at a solution `η` has as solutions the
-one-forms `a` with
+inner product on the Lie algebra, and let `Θ` be a connection form on `P` with central curvature,
+for instance a flat one. In Coulomb gauge relative to `Θ`, the connections with the curvature of `Θ`
+are the `Θ + η` with `d_Θ^* η = 0` and `F_{Θ + η} = F_Θ`. The linearization of these equations at a
+solution `η` has as solutions the one-forms `a` with
 
 `d_Θ^* a = 0`,  `d_{Θ + η} a = 0`,
 
@@ -33,7 +35,9 @@ infinitesimal gauge transformations. At `η = 0` this is Hodge theory: `W_0` is 
 one-forms, and it is isomorphic to `H¹_Θ`. At `η ≠ 0` the operators `d_Θ^*` and `d_{Θ + η}` belong
 to different connections, and `W_η → H¹_{Θ + η}` is not injective in general.
 
-Suppose that `η` is uniformly small.
+Suppose that `η` is uniformly small. The description of the kernel holds for every connection form
+`Θ`. Surjectivity and the statement on fixed vectors use that `Θ + η` has central curvature, which
+follows from that of `Θ` when `F_{Θ + η} = F_Θ`.
 
 * **Kernel.** If `d_Θ ρ = 0`, then `d_Θ^* (d_{Θ + η} ρ) = 0`, since `d_{Θ + η} ρ = [η, ρ]` and the
   bracket with a parallel section commutes with `d_Θ^*`. Conversely, by the Poincaré inequality,
@@ -41,7 +45,8 @@ Suppose that `η` is uniformly small.
   of the `d_{Θ + η} ρ` with `d_Θ ρ = 0`, the tangent space at `η` of the orbit of the stabilizer of
   `Θ`.
 * **Surjectivity.** By the Fredholm alternative for `d_Θ^* d_{Θ + η}`, every one-form `a` can be
-  moved by some `d_{Θ + η} ξ` into the kernel of `d_Θ^*`.
+  moved by some `d_{Θ + η} ξ` into the kernel of `d_Θ^*`. If `d_{Θ + η} a = 0`, this preserves
+  the equation, since `d_{Θ + η} d_{Θ + η} ξ = 0` for central curvature.
 * **Symmetries.** The section `ξ` is unique if it is taken in the range of `d_Θ^* d_Θ`, a complement
   of the parallel sections. So it is fixed by the gauge transformations which fix `Θ`, `Θ + η` and
   `a`. For compact `G` the stabilizer of `Θ + η` is contained in that of `Θ`, and it follows that
@@ -60,8 +65,10 @@ In the namespace `TauCeti.AssociatedBundle`:
   `d_Θ^* (d_{Θ + η} ξ) = 0`.
 * `exists_forall_exists_smoothFormalAdjoint_add_eq_zero_and_gaugePullback_eq`: the linearized
   Coulomb gauge exists and can be chosen equivariantly.
-* `exists_forall_linearizedSliceToCohomology`: the kernel and the image of `W_η → H¹_{Θ + η}`, and
-  the fixed vectors of the stabilizer.
+* `exists_forall_linearizedSliceToCohomology_eq_zero_iff`: the kernel of `W_η → H¹_{Θ + η}`.
+* `exists_forall_surjective_linearizedSliceToCohomology`: this map is surjective.
+* `exists_forall_linearizedSliceToCohomology_eq_zero_iff_and_surjective`: for compact `G`, the
+  kernel and the image of this map, and the fixed vectors of the stabilizer.
 
 ## References
 
@@ -107,30 +114,6 @@ variable {M : Type*}
   [covT.ContMDiffCovariantDerivative ∞]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {Θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hΘ : IsConnectionForm Θ)
-
-section Bracket
-
--- Instance search does not find the operator norm on bilinear maps inside the space of trilinear
--- maps in which `oneFormAction` takes values.
-attribute [local instance] instNormedAddCommGroupCLMCLM instNormedSpaceCLMCLM
-
-omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace IB x)]
-  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : M ↦ TangentSpace IB x)]
-  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB] in
-/-- The formula `d_{Θ + η} ξ = d_Θ ξ + [η, ξ]` at a tangent vector `w`, with the bracket of the
-fibres of `ad(P)`. -/
-private theorem adTensorialOneFormsEquivSection_adCovariantDeriv_add_apply
-    (η : adTensorialForms G P IB IG 1) (ξ : adTensorialForms G P IB IG 0) (x : M)
-    (w : TangentSpace IB x) :
-    adTensorialOneFormsEquivSection (adCovariantDeriv hβ
-        (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) ξ) x w =
-      adTensorialOneFormsEquivSection (adCovariantDeriv hβ hΘ ξ) x w +
-        ⁅adTensorialOneFormsEquivSection η x w, adTensorialZeroFormsEquivSection ξ x⁆ := by
-  rw [adTensorialOneFormsEquivSection_adCovariantDeriv_add hβ hΘ, ContMDiffSection.coe_add,
-    Pi.add_apply, add_apply, ContMDiffSection.clmApply_apply, ContMDiffSection.clmApply_apply,
-    oneFormAction_apply, infinitesimalAction_adjointModule_apply]
-
-end Bracket
 
 /-- **The Coulomb condition along the stabilizer.** Let `η` be a one-form with `d_Θ^* η = 0` and `ρ`
 a section of `ad(P)` with `d_Θ ρ = 0`. Then `d_Θ^* (d_{Θ + η} ρ) = 0`: the infinitesimal action of
@@ -276,6 +259,27 @@ theorem linearizedSliceToCohomology_apply (a : linearizedSlice hβ hΘ covT η) 
         ⟨a, LinearMap.mem_ker.2 ((mem_linearizedSlice_iff hβ hΘ covT).1 a.property).2⟩ :=
   (rfl)
 
+/-- Let `Θ + η` have central curvature. If `d_{Θ + η} b = 0` and `d_Θ^* (b + d_{Θ + η} ξ) = 0`, then
+`b + d_{Θ + η} ξ` is an element of the linearized slice at `η` with the class of `b`. -/
+private theorem exists_linearizedSliceToCohomology_add_adCovariantDeriv_eq_mk
+    (hF : ∀ p v z, β ((gaugeCurvature β (Θ + η.val)).val p v) z = 0)
+    (b : LinearMap.ker (adCovariantExtDeriv hβ
+      (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property))))
+    {ξ : adTensorialForms G P IB IG 0} :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint covT
+      (adTensorialOneFormsEquivSection (b + adCovariantDeriv hβ
+        (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) ξ)) = 0 →
+    ∃ h : b + adCovariantDeriv hβ
+        (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) ξ ∈
+          linearizedSlice hβ hΘ covT η,
+      linearizedSliceToCohomology hβ hΘ covT η ⟨_, h⟩ = adCohomologyOne.mk hβ _ b := by
+  intro hξ
+  refine ⟨(mem_linearizedSlice_iff hβ hΘ _).2 ⟨hξ, add_mem b.property
+    (adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ _ hF ξ)⟩, ?_⟩
+  rw [linearizedSliceToCohomology_apply, adCohomologyOne.mk_eq_mk_iff]
+  exact ⟨ξ, (add_sub_cancel_left _ _).symm⟩
+
 end LinearizedSlice
 
 /-! ### Nearby connections over a closed manifold -/
@@ -304,24 +308,6 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-omit [T2Space M] [CompactSpace M] [IG.Boundaryless] in
-/-- The norm of a bracket in a fibre of the adjoint bundle. -/
-private theorem norm_lie_adjointBundle_le {x : M} (a b : AdjointBundle IG G P x) :
-    ‖⁅a, b⁆‖ ≤ ‖GroupLieAlgebra.bracketCLM IG G‖ * ‖a‖ * ‖b‖ := by
-  obtain ⟨p, X, rfl⟩ := AssociatedBundle.exists_mk a
-  obtain ⟨Y, rfl⟩ := (AssociatedBundle.mk_bijective (G := G) (F := AdjointModule IG G) p).2 b
-  obtain ⟨X, rfl⟩ := (AdjointModule.of (I := IG) (G := G)).surjective X
-  obtain ⟨Y, rfl⟩ := (AdjointModule.of (I := IG) (G := G)).surjective Y
-  have hn (Z : EG) : ‖mk G p (AdjointModule.of (I := IG) (G := G) Z)‖ = ‖Z‖ := by
-    rw [norm_mk, AdjointModule.norm_of]
-  rw [AdjointBundle.lie_mk, ← AdjointModule.of_lie, ← GroupLieAlgebra.bracketCLM_apply]
-  exact (hn _).trans_le (((GroupLieAlgebra.bracketCLM IG G).le_opNorm₂ X Y).trans_eq
-    (congrArg₂ (‖GroupLieAlgebra.bracketCLM IG G‖ * · * ·) (hn X).symm (hn Y).symm))
-
-private theorem mul_div_add_one_le {K ε : ℝ} (hε : 0 ≤ ε) (hK : 0 ≤ K) : K * (ε / (K + 1)) ≤ ε := by
-  rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-  nlinarith
-
 include hΘ in
 omit [T2Space M] [CompactSpace M]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
@@ -346,7 +332,7 @@ private theorem norm_covariantDerivative_add_sub_le {ε : ℝ} (hε : 0 ≤ ε)
   have hK : 0 ≤ ‖GroupLieAlgebra.bracketCLM IG G‖ := ContinuousLinearMap.opNorm_nonneg _
   set K := ‖GroupLieAlgebra.bracketCLM IG G‖
   calc _ ≤ K * ‖adTensorialOneFormsEquivSection η x w‖ * ‖adTensorialZeroFormsEquivSection ξ x‖ :=
-        norm_lie_adjointBundle_le _ _
+        AdjointBundle.norm_lie_le _ _
     _ ≤ K * (ε / (K + 1) * ‖w‖) * ‖adTensorialZeroFormsEquivSection ξ x‖ := by
         gcongr
         exact hη x w
@@ -382,10 +368,6 @@ theorem exists_forall_smoothFormalAdjoint_adCovariantDeriv_add_eq_zero_iff :
               (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) ξ)) = 0 ↔
           adCovariantDeriv hβ hΘ ξ = 0 := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞)
-    (F := AdjointModule IG G) (V := fun x : M ↦ AdjointBundle IG G P x)
-  let _ : MeasurableSpace M := borel M
-  have : BorelSpace M := ⟨rfl⟩
   obtain ⟨ε, hε, h⟩ := (isMetricCompatible_covariantDerivative (F := AdjointModule IG G) (P := P)
     hΘ).exists_forall_apply_eq_zero_of_smoothFormalAdjoint_eq_zero
   refine ⟨ε / (‖GroupLieAlgebra.bracketCLM IG G‖ + 1), by positivity, fun η hη hcη ξ ↦
@@ -415,10 +397,6 @@ theorem exists_forall_exists_smoothFormalAdjoint_add_adCovariantDeriv_add_eq_zer
           (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection (a + adCovariantDeriv hβ
             (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) ξ)) = 0 := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞)
-    (F := AdjointModule IG G) (V := fun x : M ↦ AdjointBundle IG G P x)
-  let _ : MeasurableSpace M := borel M
-  have : BorelSpace M := ⟨rfl⟩
   obtain ⟨ε, hε, h⟩ := (isMetricCompatible_covariantDerivative (F := AdjointModule IG G) (P := P)
     hΘ).exists_forall_exists_smoothFormalAdjoint_add_eq_zero
   refine ⟨ε / (‖GroupLieAlgebra.bracketCLM IG G‖ + 1), by positivity, fun η hη a ↦ ?_⟩
@@ -450,10 +428,6 @@ theorem exists_forall_exists_smoothFormalAdjoint_add_eq_zero_and_gaugePullback_e
         ∀ u ∈ gaugeStabilizer Θ, u ∈ gaugeStabilizer (Θ + η.val) →
           gaugePullback u a = a → gaugePullback u ξ = ξ := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞)
-    (F := AdjointModule IG G) (V := fun x : M ↦ AdjointBundle IG G P x)
-  let _ : MeasurableSpace M := borel M
-  have : BorelSpace M := ⟨rfl⟩
   obtain ⟨δ₁, hδ₁, h₁⟩ := exists_forall_smoothFormalAdjoint_adCovariantDeriv_add_eq_zero_iff
     (P := P) hβ hΘ
   obtain ⟨δ₂, hδ₂, h₂⟩ :=
@@ -495,29 +469,53 @@ theorem exists_forall_exists_smoothFormalAdjoint_add_eq_zero_and_gaugePullback_e
     exact K.sub_mem
       ((smoothFormalAdjoint_gaugePullback_eq_zero_iff_of_mem_gaugeStabilizer _ hΘ hu _).2 hξ) hξ
 
-/-- If a class in `H¹_Θ` is fixed by the stabilizer of `Θ`, then so is its harmonic
-representative. -/
-theorem gaugePullback_adHarmonicOneFormsEquiv_symm_of_mem_invariants
-    (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) {c : adCohomologyOne hβ hΘ}
-    (hc : c ∈ (adCohomologyOne.stabilizerRep hβ hΘ).invariants) {u : gaugeGroup G P I₀ IG}
-    (hu : u ∈ gaugeStabilizer Θ) :
-    gaugePullback u ((adHarmonicOneFormsEquiv hβ hΘ hF).symm c : adTensorialForms G P I₀ IG 1) =
-      (adHarmonicOneFormsEquiv hβ hΘ hF).symm c := by
-  set h := (adHarmonicOneFormsEquiv hβ hΘ hF).symm c
-  have hmk : adCohomologyOne.mk hβ hΘ ⟨h, LinearMap.mem_ker.2
-      ((mem_adHarmonicOneForms_iff hΘ _ hβ).1 h.property).2⟩ = c :=
-    mk_adHarmonicOneFormsEquiv_symm hβ hΘ hF c
-  rw [← hmk, adCohomologyOne.mk_mem_invariants_stabilizerRep_iff] at hc
-  refine congrArg Subtype.val ((adHarmonicOneFormsEquiv hβ hΘ hF).injective
-    (a₁ := ⟨gaugePullback u h, (gaugePullback_mem_adHarmonicOneForms_iff_of_mem_gaugeStabilizer
-      hΘ _ hu).2 h.property⟩) (a₂ := h) ?_)
-  rw [adHarmonicOneFormsEquiv_apply, adHarmonicOneFormsEquiv_apply]
-  exact hc u hu
+/-- **The kernel of the map from the linearized slice to the first cohomology.** Let `Θ` be a
+connection form on a principal bundle over a closed Riemannian manifold, with an `Ad`-invariant
+inner product on the Lie algebra. For every sufficiently small one-form `η` with `d_Θ^* η = 0`, an
+element of the linearized slice at `η` has zero class in `H¹_{Θ + η}` if and only if it is
+`d_{Θ + η} ρ` for some `ρ` with `d_Θ ρ = 0`, that is, if it is tangent at `η` to the orbit of the
+stabilizer of `Θ`. -/
+theorem exists_forall_linearizedSliceToCohomology_eq_zero_iff :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    ∃ δ : ℝ, 0 < δ ∧ ∀ η : adTensorialForms G P I₀ IG 1,
+      (∀ x w, ‖adTensorialOneFormsEquivSection η x w‖ ≤ δ * ‖w‖) →
+      (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
+        (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 →
+      ∀ a, linearizedSliceToCohomology hβ hΘ (leviCivitaConnection I₀ M) η a = 0 ↔
+        ∃ ρ, adCovariantDeriv hβ hΘ ρ = 0 ∧ adCovariantDeriv hβ
+          (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) ρ = a := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  obtain ⟨δ, hδ, h⟩ := exists_forall_smoothFormalAdjoint_adCovariantDeriv_add_eq_zero_iff
+    (P := P) hβ hΘ
+  refine ⟨δ, hδ, fun η hη hcη a ↦ ?_⟩
+  rw [linearizedSliceToCohomology_apply, adCohomologyOne.mk_eq_zero_iff]
+  refine exists_congr fun ρ ↦ ⟨fun hρ ↦ ⟨(h η hη hcη ρ).1 ?_, hρ⟩, And.right⟩
+  exact (congrArg _ (congrArg _ hρ)).trans ((mem_linearizedSlice_iff hβ hΘ _).1 a.property).1
+
+/-- **The linearized slice maps onto the first cohomology.** Let `Θ` be a connection form on a
+principal bundle over a closed Riemannian manifold, with an `Ad`-invariant inner product on the Lie
+algebra. For every sufficiently small one-form `η` such that `Θ + η` has central curvature, every
+class in `H¹_{Θ + η}` is the class of an element of the linearized slice at `η`. -/
+theorem exists_forall_surjective_linearizedSliceToCohomology :
+    ∃ δ : ℝ, 0 < δ ∧ ∀ η : adTensorialForms G P I₀ IG 1,
+      (∀ x w, ‖adTensorialOneFormsEquivSection η x w‖ ≤ δ * ‖w‖) →
+      (∀ p v z, β ((gaugeCurvature β (Θ + η.val)).val p v) z = 0) →
+      Surjective (linearizedSliceToCohomology hβ hΘ (leviCivitaConnection I₀ M) η) := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  obtain ⟨δ, hδ, h⟩ :=
+    exists_forall_exists_smoothFormalAdjoint_add_adCovariantDeriv_add_eq_zero (P := P) hβ hΘ
+  refine ⟨δ, hδ, fun η hη hF c ↦ ?_⟩
+  have hA := hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
+  obtain ⟨b, rfl⟩ := adCohomologyOne.mk_surjective hβ hA c
+  obtain ⟨ξ, hξ⟩ := h η hη b
+  obtain ⟨hmem, hmk⟩ :=
+    exists_linearizedSliceToCohomology_add_adCovariantDeriv_eq_mk hβ hΘ _ hF b hξ
+  exact ⟨⟨_, hmem⟩, hmk⟩
 
 /-- **Closed one-forms can be moved into the linearized slice.** For every sufficiently small
 one-form `η` with `d_Θ^* η = 0` such that `Θ + η` has central curvature, every one-form `b` with
-`d_{Θ + η} b = 0` has the class in `H¹_{Θ + η}` of an element `a` of the linearized slice at `η`,
-and if `b` is fixed by the stabilizer of `Θ + η`, then so is `a`. -/
+`d_{Θ + η} b = 0` has the class in `H¹_{Θ + η}` of an element `a` of the linearized slice at `η`
+which is fixed by the stabilizer of `Θ + η` if `b` is. -/
 private theorem exists_forall_exists_linearizedSliceToCohomology_eq_mk [CompactSpace G] :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
     ∃ δ : ℝ, 0 < δ ∧ ∀ η : adTensorialForms G P I₀ IG 1,
@@ -541,15 +539,14 @@ private theorem exists_forall_exists_linearizedSliceToCohomology_eq_mk [CompactS
   have hη₂ := norm_apply_le_of_le (min_le_right _ _) hη
   have hA := hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
   obtain ⟨ξ, hξ, hinv⟩ := h₁ η hη₁ hcη b
-  refine ⟨⟨b + adCovariantDeriv hβ hA ξ, (mem_linearizedSlice_iff hβ hΘ _).2 ⟨hξ, add_mem
-    b.property (adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hA hF ξ)⟩⟩, fun hb u hu ↦ ?_, ?_⟩
-  · have huΘ : u ∈ gaugeStabilizer Θ := h₂ η η hη₂ hη₂ hcη hcη u <| by
-      rw [gaugeGroup_smul_def]
-      exact mem_gaugeStabilizer_iff.1 (inv_mem hu)
-    rw [LinearMap.map_add, gaugePullback_adCovariantDeriv_of_mem_gaugeStabilizer hβ hA hu, hb u hu,
-      hinv u huΘ hu (hb u hu)]
-  · rw [linearizedSliceToCohomology_apply, adCohomologyOne.mk_eq_mk_iff]
-    exact ⟨ξ, (add_sub_cancel_left _ _).symm⟩
+  obtain ⟨hmem, hmk⟩ :=
+    exists_linearizedSliceToCohomology_add_adCovariantDeriv_eq_mk hβ hΘ _ hF b hξ
+  refine ⟨⟨_, hmem⟩, fun hb u hu ↦ ?_, hmk⟩
+  have huΘ : u ∈ gaugeStabilizer Θ := h₂ η η hη₂ hη₂ hcη hcη u <| by
+    rw [gaugeGroup_smul_def]
+    exact mem_gaugeStabilizer_iff.1 (inv_mem hu)
+  rw [LinearMap.map_add, gaugePullback_adCovariantDeriv_of_mem_gaugeStabilizer hβ hA hu, hb u hu,
+    hinv u huΘ hu (hb u hu)]
 
 /-- **The linearized slice and the first cohomology of a nearby connection.** Let `Θ` be a
 connection form on a principal bundle with compact structure group over a closed Riemannian
@@ -563,7 +560,7 @@ one-form `η` with `d_Θ^* η = 0` such that `Θ + η` has central curvature, co
 * It is surjective.
 * A class in `H¹_{Θ + η}` is fixed by the stabilizer of `Θ + η` if and only if it is the class of an
   element of the linearized slice which is fixed by this stabilizer. -/
-theorem exists_forall_linearizedSliceToCohomology [CompactSpace G] :
+theorem exists_forall_linearizedSliceToCohomology_eq_zero_iff_and_surjective [CompactSpace G] :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
     ∃ δ : ℝ, 0 < δ ∧ ∀ η : adTensorialForms G P I₀ IG 1,
       (∀ x w, ‖adTensorialOneFormsEquivSection η x w‖ ≤ δ * ‖w‖) →
@@ -580,22 +577,17 @@ theorem exists_forall_linearizedSliceToCohomology [CompactSpace G] :
           (∀ u ∈ gaugeStabilizer (Θ + η.val), gaugePullback u a.val = a) ∧
             linearizedSliceToCohomology hβ hΘ (leviCivitaConnection I₀ M) η a = c := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨δ₁, hδ₁, h₁⟩ := exists_forall_smoothFormalAdjoint_adCovariantDeriv_add_eq_zero_iff
-    (P := P) hβ hΘ
-  obtain ⟨δ₂, hδ₂, h₂⟩ := exists_forall_exists_linearizedSliceToCohomology_eq_mk (P := P) hβ hΘ
-  refine ⟨min δ₁ δ₂, by positivity, fun η hη hcη hF ↦ ?_⟩
-  have hη₁ := norm_apply_le_of_le (min_le_left _ _) hη
-  have hη₂ := norm_apply_le_of_le (min_le_right _ _) hη
+  obtain ⟨δ₁, hδ₁, h₁⟩ := exists_forall_linearizedSliceToCohomology_eq_zero_iff (P := P) hβ hΘ
+  obtain ⟨δ₂, hδ₂, h₂⟩ := exists_forall_surjective_linearizedSliceToCohomology (P := P) hβ hΘ
+  obtain ⟨δ₃, hδ₃, h₃⟩ := exists_forall_exists_linearizedSliceToCohomology_eq_mk (P := P) hβ hΘ
+  refine ⟨min δ₁ (min δ₂ δ₃), by positivity, fun η hη hcη hF ↦ ?_⟩
+  have hη' := norm_apply_le_of_le (min_le_right _ _) hη
   have hA := hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)
-  have key := h₂ η hη₂ hcη hF
-  refine ⟨fun a ↦ ?_, fun c ↦ ?_, fun c ↦ ⟨fun hc ↦ ?_, ?_⟩⟩
-  · rw [linearizedSliceToCohomology_apply, adCohomologyOne.mk_eq_zero_iff]
-    refine exists_congr fun ρ ↦ ⟨fun hρ ↦ ⟨(h₁ η hη₁ hcη ρ).1 ?_, hρ⟩, And.right⟩
-    exact (congrArg _ (congrArg _ hρ)).trans ((mem_linearizedSlice_iff hβ hΘ _).1 a.property).1
-  · obtain ⟨b, rfl⟩ := adCohomologyOne.mk_surjective hβ hA c
-    exact (key b).imp fun _ h ↦ h.2
-  · obtain ⟨a, ha, hac⟩ := key ⟨(adHarmonicOneFormsEquiv hβ hA hF).symm c, LinearMap.mem_ker.2
-      ((mem_adHarmonicOneForms_iff hA _ hβ).1 (Subtype.property _)).2⟩
+  refine ⟨h₁ η (norm_apply_le_of_le (min_le_left _ _) hη) hcη,
+    h₂ η (norm_apply_le_of_le (min_le_left _ _) hη') hF, fun c ↦ ⟨fun hc ↦ ?_, ?_⟩⟩
+  · obtain ⟨a, ha, hac⟩ := h₃ η (norm_apply_le_of_le (min_le_right _ _) hη') hcη hF
+      ⟨(adHarmonicOneFormsEquiv hβ hA hF).symm c, LinearMap.mem_ker.2
+        ((mem_adHarmonicOneForms_iff hA _ hβ).1 (Subtype.property _)).2⟩
     exact ⟨a, ha fun u hu ↦ gaugePullback_adHarmonicOneFormsEquiv_symm_of_mem_invariants
       hβ hA hF hc hu, hac.trans (mk_adHarmonicOneFormsEquiv_symm hβ hA hF c)⟩
   · rintro ⟨a, ha, rfl⟩

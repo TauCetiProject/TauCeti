@@ -51,7 +51,7 @@ In the namespace `TauCeti.AssociatedBundle`:
 * `mem_linearizedSlice_iff_deriv_stabilizerMoment`: `W_η` is the space of solutions of the
   linearized equations of the zero level.
 * `atiyahBottForm_linearizedSliceToCohomology`: `W_η → H¹_A` preserves the forms.
-* `exists_mem_nhds_linearizedSliceToCohomology_of_stabilizerMoment_eq_zero`: the comparison.
+* `exists_mem_nhds_atiyahBottForm_linearizedSliceToCohomology_eq_and_surjective`: the comparison.
 
 ## References
 
@@ -215,7 +215,7 @@ from `W` to `H¹_{Θ + η}`.
 
 So `Ω` induces a symplectic form on `W` modulo the orbit directions, and this space is isomorphic to
 `H¹_{Θ + η}` with its symplectic form, compatibly with the directions fixed by the stabilizer. -/
-theorem exists_mem_nhds_linearizedSliceToCohomology_of_stabilizerMoment_eq_zero
+theorem exists_mem_nhds_atiyahBottForm_linearizedSliceToCohomology_eq_and_surjective
     [CompactSpace G] (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0)
     (B : SquareChartPartition ν I₀ ((CoordinateSpace n →L[ℝ] AdjointModule IG G) →L[ℝ] ℝ)
@@ -242,7 +242,8 @@ theorem exists_mem_nhds_linearizedSliceToCohomology_of_stabilizerMoment_eq_zero
       ∀ c, c ∈ (adCohomologyOne.stabilizerRep hβ hA).invariants ↔
         ∃ a : W, (∀ u ∈ gaugeStabilizer (Θ + η.val), gaugePullback u a.val = a) ∧ q a = c := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  obtain ⟨δ, hδ, h⟩ := exists_forall_linearizedSliceToCohomology (P := P) hβ hΘ
+  obtain ⟨δ, hδ, h⟩ := exists_forall_linearizedSliceToCohomology_eq_zero_iff_and_surjective
+    (P := P) hβ hΘ
   refine ⟨_, B.eventually_forall_ofContMDiffSection_eq_norm_apply_le hs hδ,
     fun η hηU hη hm ↦ ?_⟩
   intro hA W q

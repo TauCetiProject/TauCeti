@@ -43,8 +43,9 @@ corresponding statement is
   `TauCeti.AssociatedBundle.norm_adTensorialOneFormsEquivSection_apply_mfderiv`: for an
   `Ad`-invariant norm on the Lie algebra, the norms of sections and one-forms of `ad(P)` are those
   of their equivariant forms.
-* `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_adCovariantDeriv_add`: the formula
-  `d_{A + η} ξ = d_A ξ + [η, ξ]`.
+* `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_adCovariantDeriv_add`,
+  `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_adCovariantDeriv_add_apply`: the formula
+  `d_{A + η} ξ = d_A ξ + [η, ξ]`, for sections and at a tangent vector.
 
 ## References
 
@@ -217,6 +218,22 @@ theorem adTensorialOneFormsEquivSection_adCovariantDeriv_add [FiniteDimensional 
     ((adTensorialZeroFormsEquivSection ξ).contMDiff.mdifferentiable (by simp) x) X
   rw [add_sub_cancel_left] at h
   simpa [ContMDiffSection.clmApply_apply] using h
+
+/-- The formula `d_{A + η} ξ = d_A ξ + [η, ξ]` at a tangent vector `w`, with the bracket of the
+fibres of `ad(P)`. -/
+theorem adTensorialOneFormsEquivSection_adCovariantDeriv_add_apply [FiniteDimensional ℝ EB]
+    [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
+    (η : adTensorialForms G P IB IG 1) (ξ : adTensorialForms G P IB IG 0) (x : B)
+    (w : TangentSpace IB x) :
+    adTensorialOneFormsEquivSection (adCovariantDeriv hβ
+        (hA.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)) ξ) x w =
+      adTensorialOneFormsEquivSection (adCovariantDeriv hβ hA ξ) x w +
+        ⁅adTensorialOneFormsEquivSection η x w, adTensorialZeroFormsEquivSection ξ x⁆ := by
+  rw [adTensorialOneFormsEquivSection_adCovariantDeriv_add hβ hA, ContMDiffSection.coe_add,
+    Pi.add_apply, add_apply, ContMDiffSection.clmApply_apply, ContMDiffSection.clmApply_apply,
+    oneFormAction_apply, infinitesimalAction_adjointModule_apply]
 
 /-! ### Norms -/
 

@@ -51,8 +51,6 @@ In the namespace `CovariantDerivative.IsMetricCompatible`:
   moved by some `∇'u` into the kernel of `∇*`.
 * `exists_forall_apply_eq_zero_of_smoothFormalAdjoint_eq_zero`: the kernel of `∇*∇'` for `∇'` near
   `∇`.
-* `isCompl_range_smoothRoughLaplacian_ker_smoothCovariantDerivative`: the smooth sections are the
-  direct sum of the range of `∇*∇` and the parallel sections.
 
 ## References
 
@@ -140,31 +138,13 @@ theorem IsMetricCompatible.isFormalAdjoint_smoothFormalAdjoint_comp (hcov : cov.
       cov'.smoothCovariantDerivative).IsFormalAdjoint
       (cov'.smoothFormalAdjoint (leviCivitaConnection I M) ∘ₗ cov.smoothCovariantDerivative)
       (riemannianVolume I M) := by
-  refine LinearMap.isFormalAdjoint_iff.2 fun σ τ h ↦ ?_
-  have hσ := cov'.tsupport_smoothCovariantDerivative_apply_subset σ
-  have hτ := cov.tsupport_smoothCovariantDerivative_apply_subset τ
-  simp only [ContMDiffSection.tsupport_def] at h hσ hτ
-  simp only [LinearMap.comp_apply, smoothFormalAdjoint_apply]
-  have h₁ : ∫ x, ⟪cov.formalAdjoint (leviCivitaConnection I M)
-        (cov'.smoothCovariantDerivative σ) x, τ x⟫ ∂riemannianVolume I M =
-      ∫ x, (cov'.smoothCovariantDerivative σ x).hilbertSchmidtInner (cov τ x)
-        ∂riemannianVolume I M := by
-    rcases h with h | h
-    · exact hcov.integral_inner_formalAdjoint_of_isCompact_left (ContMDiffSection.contMDiff _)
-        τ.contMDiff (h.of_isClosed_subset isClosed_closure hσ)
-    · exact hcov.integral_inner_formalAdjoint (ContMDiffSection.contMDiff _) τ.contMDiff h
-  have h₂ : ∫ x, ⟪cov'.formalAdjoint (leviCivitaConnection I M)
-        (cov.smoothCovariantDerivative τ) x, σ x⟫ ∂riemannianVolume I M =
-      ∫ x, (cov.smoothCovariantDerivative τ x).hilbertSchmidtInner (cov' σ x)
-        ∂riemannianVolume I M := by
-    rcases h with h | h
-    · exact hcov'.integral_inner_formalAdjoint (ContMDiffSection.contMDiff _) σ.contMDiff h
-    · exact hcov'.integral_inner_formalAdjoint_of_isCompact_left (ContMDiffSection.contMDiff _)
-        σ.contMDiff (h.of_isClosed_subset isClosed_closure hτ)
-  simp_rw [real_inner_comm _ (σ _)]
-  rw [h₁, h₂]
-  simp only [smoothCovariantDerivative_apply]
-  exact integral_congr_ae (.of_forall fun x ↦ ContinuousLinearMap.hilbertSchmidtInner_comm _ _)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have h := hcov.isFormalAdjoint_smoothCovariantDerivative.symm.comp
+    hcov'.isFormalAdjoint_smoothCovariantDerivative
+    (fun σ ↦ by simpa using cov'.tsupport_smoothCovariantDerivative_apply_subset σ)
+    (fun σ ↦ by simpa using cov.tsupport_smoothCovariantDerivative_apply_subset σ)
+  convert h using 1 <;> ext <;> simp
 
 end FormalAdjoint
 
@@ -179,8 +159,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V] [IsContinuousRiemannianBundle F V]
-  [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V] [CompactSpace M]
   {cov : CovariantDerivative 𝓘(ℝ, CoordinateSpace n) F V} [ContMDiffCovariantDerivative cov ∞]
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
@@ -188,43 +167,35 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-omit [IsContinuousRiemannianBundle F V] in
-/-- **The smooth sections are the range of the rough Laplacian plus the parallel sections.** For a
-smooth metric connection `∇` on a Riemannian vector bundle `V` over a closed Riemannian manifold,
-`Γ(V) = ∇*∇ Γ(V) ⊕ ker ∇`. -/
-theorem IsMetricCompatible.isCompl_range_smoothRoughLaplacian_ker_smoothCovariantDerivative
-    (hcov : cov.IsMetricCompatible) :
-    IsCompl (LinearMap.range (cov.smoothRoughLaplacian (leviCivitaConnection I₀ M)))
-      (LinearMap.ker cov.smoothCovariantDerivative) := by
-  have h := (cov.isSectionLaplaceType_smoothRoughLaplacian
-    (leviCivitaConnection I₀ M)).isSectionElliptic.isCompl_range_ker_of_isFormalAdjoint
-      hasSmoothPositiveDensity_riemannianVolume _ hcov.isFormalAdjoint_smoothRoughLaplacian
-  convert h using 1
-  ext σ
-  simp only [LinearMap.mem_ker, ContMDiffSection.ext_iff, smoothRoughLaplacian_apply,
-    smoothCovariantDerivative_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
-  exact funext_iff.symm.trans
-    ((hcov.roughLaplacian_eq_zero_iff_apply_eq_zero σ.contMDiff).symm.trans funext_iff)
-
-/-- The choice of the size of `∇' - ∇` below. -/
-private theorem mul_one_div_mul_add_three_lt_two (n : ℕ) {C : ℝ} (hC : 0 ≤ C) :
-    n * (1 / ((n + 1) * (C + 3))) * (C + 3) < 2 := by
-  rw [show n * (1 / ((n + 1) * (C + 3))) * (C + 3) = (n / (n + 1) : ℝ) by field_simp,
-    div_lt_iff₀ (by positivity)]
-  linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+omit [T2Space M] [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ F V] [CompactSpace M] in
+/-- If `ρ` is `∇`-parallel and `|∇'τ - ∇τ| ≤ ε |τ|` for all sections `τ`, then `∇'(σ - ρ)` is close
+to `∇σ`. -/
+private theorem norm_smoothCovariantDerivative_sub_sub_le
+    {cov' : CovariantDerivative I₀ F V} [ContMDiffCovariantDerivative cov' ∞] {ε : ℝ} (hε : 0 ≤ ε)
+    (h : ∀ (τ : Cₛ^∞⟮I₀; F, V⟯) x, ‖cov' τ x - cov τ x‖ ≤ ε * ‖τ x‖) (σ : Cₛ^∞⟮I₀; F, V⟯)
+    {ρ : Cₛ^∞⟮I₀; F, V⟯} (hρ : cov ρ = 0) (x : M) :
+    ‖cov'.smoothCovariantDerivative (σ - ρ) x - cov σ x‖ ≤ ε * (‖(σ - ρ) x‖ + ‖cov σ x‖) := by
+  rw [smoothCovariantDerivative_apply, ← cov.apply_sub_of_apply_eq_zero σ hρ x]
+  exact (h (σ - ρ) x).trans (mul_le_mul_of_nonneg_left
+    (le_add_of_nonneg_right (ContinuousLinearMap.opNorm_nonneg _)) hε)
 
 /-- **Solvability of `∇*∇'u = f` near `∇`.** Let `∇` be a smooth metric connection on a Riemannian
 vector bundle over a closed Riemannian manifold. There is `δ > 0` such that, for every smooth metric
 connection `∇'` with `|∇'σ - ∇σ| ≤ δ |σ|` for all sections `σ`, the equation `∇*∇'u = f` has a
 smooth solution `u` if and only if `f` is `L²`-orthogonal to the `∇`-parallel sections. -/
 theorem IsMetricCompatible.exists_forall_exists_smoothFormalAdjoint_comp_eq_iff
-    (hcov : cov.IsMetricCompatible) :
+    [MeasurableSpace M] [BorelSpace M] (hcov : cov.IsMetricCompatible) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ (cov' : CovariantDerivative I₀ F V) [ContMDiffCovariantDerivative cov' ∞],
       cov'.IsMetricCompatible → (∀ (σ : Cₛ^∞⟮I₀; F, V⟯) x, ‖cov' σ x - cov σ x‖ ≤ δ * ‖σ x‖) →
       ∀ f : Cₛ^∞⟮I₀; F, V⟯,
         (∃ u, cov.smoothFormalAdjoint (leviCivitaConnection I₀ M)
           (cov'.smoothCovariantDerivative u) = f) ↔
         ∀ ρ : Cₛ^∞⟮I₀; F, V⟯, cov ρ = 0 → ∫ x, ⟪f x, ρ x⟫ ∂riemannianVolume I₀ M = 0 := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := F)
+    (V := V)
   obtain ⟨Q, C, hC, hQp, -, hQ⟩ := hcov.exists_linearMap_parallel_integral_norm_sub_sq_le
   refine ⟨1 / ((n + 1) * (C + 3)), by positivity, fun cov' _ hcov' h f ↦ ?_⟩
   refine ((isSectionLaplaceType_smoothFormalAdjoint_comp_smoothCovariantDerivative cov cov'
@@ -233,8 +204,6 @@ theorem IsMetricCompatible.exists_forall_exists_smoothFormalAdjoint_comp_eq_iff
       (hcov.isFormalAdjoint_smoothFormalAdjoint_comp hcov') f).trans
     (forall_congr' fun ζ ↦ imp_congr ⟨fun hζ ↦ ?_, fun hζ ↦ ?_⟩ Iff.rfl)
   · -- `∇ζ` is killed by `∇'*`, so it is orthogonal to `∇'(ζ - Qζ)`.
-    have hsub : cov (ζ - Q ζ : Cₛ^∞⟮I₀; F, V⟯) = cov ζ :=
-      funext (cov.apply_sub_of_apply_eq_zero ζ (hQp ζ))
     have horth := hcov'.integral_inner_formalAdjoint
       (cov.smoothCovariantDerivative ζ).contMDiff (ζ - Q ζ).contMDiff isClosed_closure.isCompact
     have h₀ x : cov'.formalAdjoint (leviCivitaConnection I₀ M)
@@ -244,13 +213,11 @@ theorem IsMetricCompatible.exists_forall_exists_smoothFormalAdjoint_comp_eq_iff
     simp only [h₀, inner_zero_left, integral_zero, smoothCovariantDerivative_apply] at horth
     refine cov.apply_eq_zero_of_integral_hilbertSchmidtInner_eq_zero (τ := ζ - Q ζ)
       (ε := 1 / ((n + 1) * (C + 3)))
-      (α := cov'.smoothCovariantDerivative (ζ - Q ζ)) (hQ ζ) ?_ (by positivity) ?_ fun x ↦ ?_
-    · simp only [smoothCovariantDerivative_apply, ContinuousLinearMap.hilbertSchmidtInner_comm _
-        (cov ζ _), ← horth]
-    · exact mul_one_div_mul_add_three_lt_two n hC
-    · rw [smoothCovariantDerivative_apply, ← hsub]
-      refine (h (ζ - Q ζ) x).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-      exact le_add_of_nonneg_right (ContinuousLinearMap.opNorm_nonneg _)
+      (α := cov'.smoothCovariantDerivative (ζ - Q ζ)) (hQ ζ) ?_ (by positivity)
+      (mul_one_div_mul_add_three_lt_two n hC)
+      (norm_smoothCovariantDerivative_sub_sub_le (by positivity) h ζ (hQp ζ))
+    simp only [smoothCovariantDerivative_apply, ContinuousLinearMap.hilbertSchmidtInner_comm _
+      (cov ζ _), ← horth]
   · have h₀ : cov.smoothCovariantDerivative ζ = 0 := ContMDiffSection.ext fun x ↦ by
       rw [smoothCovariantDerivative_apply, hζ, ContMDiffSection.coe_zero]
     rw [LinearMap.mem_ker, LinearMap.comp_apply, h₀, map_zero]
@@ -266,6 +233,10 @@ theorem IsMetricCompatible.exists_forall_exists_smoothFormalAdjoint_add_eq_zero
       ∀ α : Cₛ^∞⟮I₀; CoordinateSpace n →L[ℝ] F, fun x : M ↦ TangentSpace I₀ x →L[ℝ] V x⟯,
         ∃ u, cov.smoothFormalAdjoint (leviCivitaConnection I₀ M)
           (α + cov'.smoothCovariantDerivative u) = 0 := by
+  let : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := F)
+    (V := V)
   obtain ⟨δ, hδ, h⟩ := hcov.exists_forall_exists_smoothFormalAdjoint_comp_eq_iff
   refine ⟨δ, hδ, fun cov' _ hcov' hd α ↦ ?_⟩
   obtain ⟨u, hu⟩ := (h cov' hcov' hd
@@ -289,18 +260,18 @@ theorem IsMetricCompatible.exists_forall_apply_eq_zero_of_smoothFormalAdjoint_eq
         (cov'.smoothCovariantDerivative ρ) = 0) →
       ∀ σ : Cₛ^∞⟮I₀; F, V⟯, cov.smoothFormalAdjoint (leviCivitaConnection I₀ M)
         (cov'.smoothCovariantDerivative σ) = 0 → cov σ = 0 := by
+  let : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞) (F := F)
+    (V := V)
   obtain ⟨Q, C, hC, hQp, -, hQ⟩ := hcov.exists_linearMap_parallel_integral_norm_sub_sq_le
   refine ⟨1 / ((n + 1) * (C + 3)), by positivity, fun cov' _ h hpar σ hσ ↦ ?_⟩
-  have hsub : cov (σ - Q σ : Cₛ^∞⟮I₀; F, V⟯) = cov σ :=
-    funext (cov.apply_sub_of_apply_eq_zero σ (hQp σ))
   refine hcov.apply_eq_zero_of_forall_norm_sub_le (ρ := Q σ)
     (ε := 1 / ((n + 1) * (C + 3)))
-    (α := cov'.smoothCovariantDerivative (σ - Q σ)) (hQ σ) ?_ (by positivity) ?_ fun x ↦ ?_
-  · rw [map_sub, map_sub, hσ, hpar _ (hQp σ), sub_zero]
-  · exact mul_one_div_mul_add_three_lt_two n hC
-  · rw [smoothCovariantDerivative_apply, ← hsub]
-    refine (h (σ - Q σ) x).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-    exact le_add_of_nonneg_right (ContinuousLinearMap.opNorm_nonneg _)
+    (α := cov'.smoothCovariantDerivative (σ - Q σ)) (hQ σ) ?_ (by positivity)
+    (mul_one_div_mul_add_three_lt_two n hC)
+    (norm_smoothCovariantDerivative_sub_sub_le (by positivity) h σ (hQp σ))
+  rw [map_sub, map_sub, hσ, hpar _ (hQp σ), sub_zero]
 
 end Closed
 
