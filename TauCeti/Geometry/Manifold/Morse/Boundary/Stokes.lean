@@ -369,7 +369,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.stokesDefect_mpullback_sub_po
   have hout (z : E) (hz : m.R < ‖z‖) : ∀ᶠ w in 𝓝 z, ζ.val w = 0 :=
     ((continuous_norm.tendsto z).eventually (lt_mem_nhds hz)).mono hζ
   have hdζ (z : E) (hz : m.R < ‖z‖) : (mextDerivₗ 𝓘(ℝ, E) k ζ).val z = 0 :=
-    mextDerivₗ_eq_zero_of_eventually (hout z hz)
+    mextDerivₗ_apply_eq_zero_of_eventually_eq_zero (hout z hz)
   -- For large `n` the localization commutes with the exterior derivative.
   have hd : ∀ᶠ n in atTop, mextDerivₗ 𝓘(ℝ, E) k (SmoothForm.localPullback m.cutoff m.coordMap k
       (SmoothForm.mpullback (ψ n)
@@ -415,18 +415,18 @@ end Collapse
 section Level
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The cylinder basis of a basis `b` is positively oriented for the orientation of `ℝ × V` against
-which trajectories are counted, when `V` is oriented by `b`. -/
+/-- The basis `b.singletonProd` of `ℝ × V` is positively oriented for the orientation of `ℝ × V`
+against which trajectories are counted, when `V` is oriented by `b`. -/
 private theorem trajectoryTargetOrientation_reindex {p r : M} {φ : MorseChart E f r} {k : ℕ}
     (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = k) (hp : manifoldMorseIndex 𝓘(ℝ, E) f p = k + 1)
     (hpr : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
     (b : Basis (Fin k) ℝ ({i // φ.weight i < 0} → ℝ)) :
     (φ.trajectoryTargetOrientation (b.reindex (finCongr hr.symm)).orientation hpr).reindex ℝ _
-        (finCongr hp) = b.cylinder.orientation := by
+        (finCongr hp) = b.singletonProd.orientation := by
   subst hr
   rw [φ.trajectoryTargetOrientation_def, Orientation.prod_basis_orientation,
-    ← Orientation.reindex_trans, ← Basis.orientation_reindex, Basis.cylinder_def, finCongr_refl,
-    Basis.reindex_refl, Basis.reindex_reindex, finOneSumEquivFinSucc_eq]
+    ← Orientation.reindex_trans, ← Basis.orientation_reindex, Basis.singletonProd_def,
+    finCongr_refl, Basis.reindex_refl, Basis.reindex_reindex, finOneSumEquivFinSucc_eq]
   -- the two index equivalences are `finSumFinEquiv` followed by casts
   exact congrArg (fun e ↦ (((Basis.singleton (Fin 1) ℝ).prod b).reindex e).orientation)
     (Equiv.ext fun j ↦ Fin.ext (by simp))
@@ -691,7 +691,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.unstableIntegral_mextDerivₗ
         (mextDerivₗ 𝓘(ℝ, E) k (SmoothForm.mpullback _ φ.contDiff_heightCoord.contMDiff η)).val
         ?_ _ b)
       rw [m.coordMap_eq _ hys (by linarith)]
-      exact mextDerivₗ_eq_zero_of_eventually (hζ _ (not_lt.1 fun h ↦ hc ⟨hys, h⟩) hyR)
+      exact mextDerivₗ_apply_eq_zero_of_eventually_eq_zero (hζ _ (not_lt.1 fun h ↦ hc ⟨hys, h⟩) hyR)
 
 end Localized
 
@@ -721,13 +721,13 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_setIntegral_eq (h : hX
     ∃ N ∈ 𝓝 ((s₀, 0) : ℝ × ({i // φ.weight i < 0} → ℝ)),
       ∀ η : (ℝ × ({i // φ.weight i < 0} → ℝ)) →
           (ℝ × ({i // φ.weight i < 0} → ℝ)) [⋀^Fin (k + 1)]→L[ℝ] ℝ,
-        Integrable (fun w ↦ η w b.cylinder) b.cylinder.addHaar → support η ⊆ N →
+        Integrable (fun w ↦ η w b.singletonProd) b.singletonProd.addHaar → support η ⊆ N →
         ∫ c in {c | hX.unstableParam φp c ∈ φ.toChart.source ∧
             ‖φ.toChart (hX.unstableParam φp c)‖ < 2 * m.R},
           (η ((φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) c)).compContinuousLinearMap
             (fderiv ℝ (φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) c) bp ∂bp.addHaar =
         (hX.signedTrajectoryCount φp φ op (b.reindex (finCongr hr.symm)).orientation hpr : ℝ) *
-          ∫ w, η w b.cylinder ∂b.cylinder.addHaar := by
+          ∫ w, η w b.singletonProd ∂b.singletonProd.addHaar := by
   have hR := m.R_pos
   have hu := hX.isSmoothEmbedding_unstableParam hφp hf
   have hA := (φ.isOpen_chartBall (2 * m.R)).preimage hu.contMDiff.continuous
@@ -742,7 +742,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_setIntegral_eq (h : hX
   have hG : ContDiff ℝ ∞ (φ.heightCoord ∘ m.coordMap ∘ hX.unstableParam φp) :=
     φ.contDiff_heightCoord.comp (m.coordMap.contMDiff.comp hu.contMDiff).contDiff
   obtain ⟨N, hN, hdeg⟩ := exists_mem_nhds_setIntegral_compContinuousLinearMap_fderiv_eq bp
-    b.cylinder hA.measurableSet (z := (s₀, 0)) (s := s)
+    b.singletonProd hA.measurableSet (z := (s₀, 0)) (s := s)
     (fun c hc ↦ hA.mem_nhds (hball _ ((hs c).1 hc).1 ((hs c).1 hc).2))
     (fun c hc ↦ by
       obtain ⟨hcs, hfc⟩ := (hs c).1 hc
@@ -821,13 +821,13 @@ private theorem IsAdaptedPseudoGradient.LocalModel.exists_unstableIntegral_mextD
     SmoothForm.mextDerivₗ_cylinderCutoff_apply_eq_zero (φ.finrank_negativeWeight_fun.trans hr)
       hρ₁ hρ₂ hθ hw
   have hint : Integrable (fun w ↦ (mextDerivₗ 𝓘(ℝ, ℝ × ({i // φ.weight i < 0} → ℝ)) k
-      (SmoothForm.cylinderCutoff hρ θ)).val w b.cylinder) b.cylinder.addHaar := by
+      (SmoothForm.cylinderCutoff hρ θ)).val w b.singletonProd) b.singletonProd.addHaar := by
     have hc := (isSmoothForm_modelSpace_iff.1 (mextDerivₗ 𝓘(ℝ, ℝ × ({i // φ.weight i < 0} → ℝ)) k
       (SmoothForm.cylinderCutoff hρ θ)).isSmoothForm).continuous
     refine Continuous.integrable_of_hasCompactSupport
-      ((ContinuousAlternatingMap.apply ℝ _ ℝ b.cylinder).continuous.comp hc)
+      ((ContinuousAlternatingMap.apply ℝ _ ℝ b.singletonProd).continuous.comp hc)
       (.intro (isCompact_closedBall (s₀, (0 : {i // φ.weight i < 0} → ℝ)) ε) fun w hw ↦ ?_)
-    exact congrArg (· b.cylinder) (hsupp w hw)
+    exact congrArg (· b.singletonProd) (hsupp w hw)
   rw [m.unstableIntegral_mextDerivₗ_mpullback_heightCoord hφp hf op _ hη bp, ← hbp,
     Orientation.signBasis_orientation]
   refine (congrArg (_ * ·) (hdeg _ hint fun w hw ↦ hεN ?_)).trans ?_
@@ -951,7 +951,7 @@ private theorem defectVanishesAt_of_lt_manifoldMorseIndex {r : M} (hO : O ∈ �
     have hq := q.property
     have := hOr q q.val.property (by intro hqr; rw [hqr] at hq; omega) y hyO hy
     omega
-  · refine mextDerivₗ_eq_zero_of_eventually (hθ0 y fun hyO ↦ ?_)
+  · refine mextDerivₗ_apply_eq_zero_of_eventually_eq_zero (hθ0 y fun hyO ↦ ?_)
     have := hOr p p.property hrp.symm y hyO hy
     omega
 
@@ -970,7 +970,7 @@ private theorem IsAdaptedPseudoGradient.LocalModel.stokesDefect_eq_zero_self
   rw [stokesDefect_apply, Finset.sum_eq_zero fun q _ ↦ ?_, add_zero,
     SmoothForm.mextDerivₗ_localPullback (m.eventually_or ζ fun z hz _ ↦ hout z (by linarith)),
     m.unstableIntegral_self hf (𝔬.coord_mfderiv_chart p) (𝔬.orientation p) _
-      (fun c hc ↦ mextDerivₗ_eq_zero_of_eventually (hout _ (by linarith))) b,
+      (fun c hc ↦ mextDerivₗ_apply_eq_zero_of_eventually_eq_zero (hout _ (by linarith))) b,
     ← SmoothForm.mextDerivₗ_mpullback]
   · refine mul_eq_zero_of_right _ ?_
     set θ := SmoothForm.mpullback _ (𝔬.chart p).contMDiff_negativeExtend ζ with hθ

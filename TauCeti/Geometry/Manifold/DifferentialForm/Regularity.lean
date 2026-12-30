@@ -53,7 +53,8 @@ differentiation commutes with this extension.
   is itself a `C^r` primitive.
 * `TauCeti.mextDerivₗ`: the exterior derivative as a linear map on smooth fixed-coefficient forms,
   which vanishes in degrees at least the dimension (`TauCeti.mem_ker_mextDerivₗ_of_finrank_le`),
-  and at the points near which the form vanishes (`TauCeti.mextDerivₗ_eq_zero_of_eventually`).
+  and at the points near which the form vanishes
+  (`TauCeti.mextDerivₗ_apply_eq_zero_of_eventually_eq_zero`).
 * `TauCeti.SmoothForm.exists_forall_norm_le`: a smooth form on a finite-dimensional space which
   vanishes outside a ball is bounded.
 * `TauCeti.contMDiffAt_ofFunction_iff`, `TauCeti.isSmoothForm_ofFunction_iff`: the `0`-form of a
@@ -609,8 +610,9 @@ theorem mextDerivₗ_apply [IsManifold I 2 M] (k : ℕ) (φ : SmoothForm I M F k
   (rfl)
 
 /-- The exterior derivative of a smooth form vanishes at the points near which the form vanishes. -/
-theorem mextDerivₗ_eq_zero_of_eventually [IsManifold I 2 M] {k : ℕ} {φ : SmoothForm I M F k}
-    {x : M} (h : ∀ᶠ y in 𝓝 x, φ.val y = 0) : (mextDerivₗ I k φ).val x = 0 := by
+theorem mextDerivₗ_apply_eq_zero_of_eventually_eq_zero [IsManifold I 2 M] {k : ℕ}
+    {φ : SmoothForm I M F k} {x : M} (h : ∀ᶠ y in 𝓝 x, φ.val y = 0) :
+    (mextDerivₗ I k φ).val x = 0 := by
   rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq (η := 0) h]
   simp
 
