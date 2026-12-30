@@ -39,7 +39,7 @@ theorem evalIsobaricTwists_circle_injective (hr : r ≠ 0) (hu : ‖r‖ ≠ 1) 
 
 /-- At a nonzero scale `r` with `‖r‖ ≠ 1`, two spectra of twists of unit circle values
 agree exactly when the local values and block lengths agree with multiplicity. -/
-@[simp] theorem evalIsobaricTwists_eq_iff {α β : Type*} (hr : r ≠ 0) (hu : ‖r‖ ≠ 1)
+@[simp] theorem evalIsobaricTwists_circle_eq_iff {α β : Type*} (hr : r ≠ 0) (hu : ‖r‖ ≠ 1)
     (e : α → Circle) (f : β → Circle) (s : Multiset (α × ℕ)) (t : Multiset (β × ℕ)) :
     evalIsobaricTwists (fun a => (e a : ℂ)) r s =
       evalIsobaricTwists (fun b => (f b : ℂ)) r t ↔
@@ -51,7 +51,8 @@ agree exactly when the local values and block lengths agree with multiplicity. -
 /-- For unitary degree-one constituents, determination of blocks from spectra at almost
 all places is equivalent to strong multiplicity one for untwisted sums. The scales must
 be nonzero and have norm different from one at almost all places. -/
-theorem eventually_evalIsobaricTwists_injective_iff {α ι : Type*} {l : Filter ι}
+theorem eq_of_eventually_evalIsobaricTwists_eq_iff_eq_of_eventually_map_eq
+    {α ι : Type*} {l : Filter ι}
     (e : ι → α → Circle) {r : ι → ℂ}
     (hr : ∀ᶠ v in l, r v ≠ 0 ∧ ‖r v‖ ≠ 1) :
     (∀ s t : Multiset (α × ℕ), (∀ᶠ v in l,
@@ -65,7 +66,7 @@ theorem eventually_evalIsobaricTwists_injective_iff {α ι : Type*} {l : Filter 
       (show Function.LeftInverse Prod.fst tag from fun _ => rfl))
     apply h
     filter_upwards [hr, hab] with v hv he
-    apply (evalIsobaricTwists_eq_iff hv.1 hv.2 (e v) (e v) _ _).mpr
+    apply (evalIsobaricTwists_circle_eq_iff hv.1 hv.2 (e v) (e v) _ _).mpr
     simpa only [tag, Multiset.map_map, Function.comp_def, Prod.map_apply, id_eq] using
       congrArg (Multiset.map fun x => (x, (0 : ℕ))) he
   intro hsep s t h
@@ -76,7 +77,7 @@ theorem eventually_evalIsobaricTwists_injective_iff {α ι : Type*} {l : Filter 
   congr 1
   apply hsep
   filter_upwards [hr, h] with v hv he
-  have hm := (evalIsobaricTwists_eq_iff hv.1 hv.2 (e v) (e v) s t).mp he
+  have hm := (evalIsobaricTwists_circle_eq_iff hv.1 hv.2 (e v) (e v) s t).mp he
   have hn := congrArg (fun m : Multiset (Circle × ℕ) =>
     (m.filter (·.2 = n)).map Prod.fst) hm
   simpa only [filter_map, Multiset.map_map, Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq]
