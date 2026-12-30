@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Probability.Martingale.Basic
-import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.LinearMap
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -40,6 +40,9 @@ controls a stochastic integral.
 * `MeasureTheory.Martingale.condExp_bilin_sub_sub`,
   `MeasureTheory.Martingale.integral_smul_bilin_sub_sub`: the product of two increments, given the
   past and integrated against a bounded weight known at time `i`.
+* `MeasureTheory.Martingale.integral_trilin_sub_eq_sub_sub`: in the integral of the product of a
+  bounded weight known at time `i`, of `X j - X i` and of a later value `Y k`, this value can be
+  replaced by the increment `Y j - Y i`.
 * `MeasureTheory.Martingale.condExp_inner`: `E[⟪X i, X j⟫ | ℱ i] = ‖X i‖²`.
 * `MeasureTheory.Martingale.condExp_norm_sub_sq`,
   `MeasureTheory.Martingale.integral_mul_norm_sub_sq`,
@@ -150,6 +153,58 @@ theorem integral_smul_bilin_sub_sub (hX : Martingale X ℱ μ) (hY : Martingale 
     hX.condExp_bilin_sub_sub hY B hij hXj hYj, condExp_sub hjj hii (ℱ i)] with ω h₁ h₂ h₃ h₄
   rw [hii'] at h₄
   exact h₁.trans ((congrArg (g ω • ·) (h₃.trans h₄.symm)).trans h₂.symm)
+
+omit [CompleteSpace G] in
+/-- **Only the increment of `Y` over the same interval contributes.** Let `X` and `Y` be martingales
+and `i ≤ j ≤ k`, such that `X j - X i` is in `L^p` and `Y k` is in `L^q` for Hölder conjugate
+exponents `p` and `q`. Let `v` be a bounded weight known at time `i`. For a continuous trilinear map
+`T`, `∫ T v (X j - X i) (Y k) = ∫ T v (X j - X i) (Y j - Y i)`. -/
+theorem integral_trilin_sub_eq_sub_sub {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] {k : ι}
+    (hX : Martingale X ℱ μ) (hY : Martingale Y ℱ μ) (T : H →L[ℝ] E →L[ℝ] F →L[ℝ] G) (hij : i ≤ j)
+    (hjk : j ≤ k) (hXij : MemLp (X j - X i) p μ) (hYk : MemLp (Y k) q μ) {v : Ω → H}
+    (hv : AEStronglyMeasurable[ℱ i] v μ) {C : ℝ} (hC : ∀ᵐ ω ∂μ, ‖v ω‖ ≤ C) :
+    ∫ ω, T (v ω) (X j ω - X i ω) (Y k ω) ∂μ =
+      ∫ ω, T (v ω) (X j ω - X i ω) (Y j ω - Y i ω) ∂μ := by
+  by_cases hσj : SigmaFinite (μ.trim (ℱ.le j))
+  swap
+  · -- Then `X j` and `X i` vanish almost everywhere.
+    have hσi : ¬ SigmaFinite (μ.trim (ℱ.le i)) := fun _ ↦
+      hσj (sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono hij))
+    refine integral_congr_ae ?_
+    filter_upwards [hX.ae_eq_zero_of_not_sigmaFinite hσj, hX.ae_eq_zero_of_not_sigmaFinite hσi]
+      with ω h₁ h₂
+    simp [h₁, h₂]
+  have hq := ENNReal.HolderConjugate.one_le q p
+  have hYj := hY.memLp_of_le hjk hq hYk
+  have hYi := hY.memLp_of_le hij hq hYj
+  have hΔ : MemLp (fun ω ↦ T (v ω) (X j ω - X i ω)) p μ :=
+    T.memLp_of_bilin p (memLp_top_of_bound (hv.mono (ℱ.le i)) C hC) hXij
+  -- `∫ T v (X j - X i) (Y k - Y j) = 0`: the first factors are known at time `j`.
+  have h₁ : ∫ ω, T (v ω) (X j ω - X i ω) (Y k ω - Y j ω) ∂μ = 0 :=
+    hY.integral_bilin_sub_eq_zero (.id ℝ (F →L[ℝ] G)) hjk
+      (T.continuous₂.comp_aestronglyMeasurable ((hv.mono (ℱ.mono hij)).prodMk
+        ((hX.stronglyMeasurable j).sub
+          ((hX.stronglyMeasurable i).mono (ℱ.mono hij))).aestronglyMeasurable))
+  -- `∫ T v (X j - X i) (Y i) = 0`: the weight and `Y i` are known at time `i`.
+  have h₂ : ∫ ω, T (v ω) (X j ω - X i ω) (Y i ω) ∂μ = 0 := by
+    by_cases hσi : SigmaFinite (μ.trim (ℱ.le i))
+    · let T' : H →L[ℝ] F →L[ℝ] E →L[ℝ] G :=
+        (ContinuousLinearMap.flipₗᵢ ℝ E F G).toContinuousLinearEquiv.toContinuousLinearMap ∘L T
+      have hT' (e : H) (x : E) (y : F) : T' e y x = T e x y := by
+        simp only [T', ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+          LinearIsometryEquiv.coe_toContinuousLinearEquiv, ContinuousLinearMap.coe_flipₗᵢ,
+          ContinuousLinearMap.flip_apply]
+      have h := hX.integral_bilin_sub_eq_zero (.id ℝ (E →L[ℝ] G)) hij
+        (T'.continuous₂.comp_aestronglyMeasurable
+          (hv.prodMk (hY.stronglyMeasurable i).aestronglyMeasurable))
+      simpa only [Function.uncurry_apply_pair, ContinuousLinearMap.id_apply, hT'] using h
+    · refine integral_eq_zero_of_ae ?_
+      filter_upwards [hY.ae_eq_zero_of_not_sigmaFinite hσi] with ω h
+      simp [h]
+  have h₃ := integral_sub (hΔ.integrable_apply hYk) (hΔ.integrable_apply hYj)
+  have h₄ := integral_sub (hΔ.integrable_apply hYj) (hΔ.integrable_apply hYi)
+  simp only [← map_sub] at h₃ h₄
+  rw [h₄, h₂, sub_zero, ← sub_eq_zero, ← h₃, h₁]
 
 end Bilinear
 

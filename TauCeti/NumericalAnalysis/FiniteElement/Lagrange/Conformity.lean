@@ -521,6 +521,31 @@ theorem finrank_ker_integralL_lagrangeSubmoduleW1p_one_of_numCells_eq_one (hM : 
   rw [hdim] at hker
   exact Nat.add_right_cancel hker
 
+/-- Assemble continuous nodal functionals on an input space into a Lagrange projection.
+If each functional evaluates discrete inputs presented by `f` at its node, the projection
+recovers every such input as a discrete Sobolev function. -/
+theorem exists_lagrangeProjection_of_nodalFunctionals {E : Type*} [AddCommMonoid E]
+    [Module ℝ E] [TopologicalSpace E] (hk : 0 < k) (f : W1p volume M.domainOpens p → E)
+    (L : M.globalNodes k → StrongDual ℝ E)
+    (hL : ∀ a (v : M.lagrangeSpace k), L a (f (M.lagrangeEquivW1p k p v).val) = v.val a) :
+    ∃ I : E →L[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p,
+      (∀ u (a : M.globalNodes k), ((M.lagrangeEquivW1p k p).symm (I u)).val a = L a u) ∧
+      ∀ v : M.lagrangeSubmoduleW1p k M.domainOpens p, I (f v) = v := by
+  classical
+  let _ := Fintype.ofFinite (M.globalNodes k)
+  let R := (M.lagrangeNodesEquiv k hk).symm.trans (M.lagrangeEquivW1p k p)
+  let I := (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := M.globalNodes k → ℝ)
+    (F' := M.lagrangeSubmoduleW1p k M.domainOpens p) R.toLinearMap).comp
+    (ContinuousLinearMap.pi L)
+  have hI (u : E) (a : M.globalNodes k) :
+      ((M.lagrangeEquivW1p k p).symm (I u)).val a = L a u := by simp [I, R]
+  refine ⟨I, hI, fun v ↦ ?_⟩
+  apply (M.lagrangeEquivW1p k p).symm.injective
+  apply (M.lagrangeNodesEquiv k hk).injective
+  ext a
+  rw [lagrangeNodesEquiv_apply, hI, lagrangeNodesEquiv_apply]
+  simpa only [LinearEquiv.apply_symm_apply] using hL a ((M.lagrangeEquivW1p k p).symm v)
+
 end SimplicialMesh
 
 end TauCeti

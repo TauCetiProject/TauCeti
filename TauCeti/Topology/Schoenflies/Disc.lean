@@ -123,8 +123,8 @@ private theorem exists_homeomorph_closure_of_pos :
     rfl
   -- The fibre of `g` over `p` is cellular, so that preimage is a disc.
   have hA : IsCellularSet (EuclideanSpace ℝ (Fin (finrank ℝ E))) (g ⁻¹' {p}) :=
-    isCellularSet_preimage_singleton_of_injOn (by simp; omega) (by simp [hEF]) g.continuous hgs
-      (p := -p) (ne_neg_of_mem_unit_sphere ℝ p).symm (by rwa [pair_comm])
+    isCellularSet_preimage_singleton_of_injOn (by simp [hEF]) g.continuous hgs
+      (p := -p) (by rwa [pair_comm])
   obtain ⟨h₁, hh₁, hh₁'⟩ := hA.exists_homeomorph_preimage_hemisphere g.continuous hgs
     fun x x' hx hxx' ↦ by
       by_cases hxp : g x = p

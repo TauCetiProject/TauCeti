@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Geometry.Symplectic.Invariants
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 
+import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
+
 /-!
 # Invariant tangent vectors of groups of symplectomorphisms
 
@@ -90,12 +92,9 @@ theorem IsNondegenerate.symplecticFormAt_tangentRepresentation (hσ : σ.IsNonde
     (g : stabilizer G x) (u v : TangentSpace I x) :
     hσ.symplecticFormAt x (tangentRepresentation hd g u) (tangentRepresentation hd g v) =
       hσ.symplecticFormAt x u v := by
-  have h := SmoothForm.eval₂_mpullback (fun y : M ↦ (g : G) • y)
-    (contMDiff_const_smul (g : G)) σ x u v
-  rw [hσG g g.property] at h
-  have hgx : (g : G) • x = x := g.property
-  rw [IsNondegenerate.symplecticFormAt_apply, IsNondegenerate.symplecticFormAt_apply, h,
-    tangentRepresentation_apply, hgx]
+  rw [IsNondegenerate.symplecticFormAt_apply, IsNondegenerate.symplecticFormAt_apply,
+    tangentRepresentation_apply]
+  exact SmoothForm.eval₂_mfderiv_smul_of_mem_stabilizer (hσG g g.property) g.property u v
 
 /-- If `x` is fixed by `G` and `G` acts by maps preserving a nondegenerate two-form `σ`, the tangent
 representation of `G` at `x` acts by linear symplectic maps of `σ_x`. -/

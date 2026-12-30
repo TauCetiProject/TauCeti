@@ -13,6 +13,7 @@ import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Invariance
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence.BandChart
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization.Bounds
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
 
 /-!
@@ -247,19 +248,12 @@ theorem exists_forall_norm_fderiv_comp_realChart_le_of_mem_floerPlanes
   obtain ⟨y, -, hy, -, -, κ, hκ, C, hvy⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_floerPlanes hKH hH hB hJet hJeq
       hL hnd hKs hKt hJ hv
-  -- The velocity of the asymptotic orbit is bounded.
-  have hyc : Continuous y := continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt
-  have hXc : Continuous fun t ↦
-      (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (y t)) :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (ℝ × ℝ) V (snd ℝ ℝ ℝ)).continuous.comp
-      ((ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hHs)).continuous.comp
-        (continuous_id.prodMk hyc))
-  obtain ⟨CX, hCX⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    hXc.continuousOn
-  obtain ⟨b, hb⟩ := eventually_atTop.1 (hvy.and
-    ((Real.tendsto_const_mul_exp_neg_mul_atTop C hκ).eventually (gt_mem_nhds zero_lt_one)))
-  refine ⟨b, 1 + CX, fun ζ hζ hζt ↦ (norm_le_norm_sub_add _ _).trans (add_le_add ?_ (hCX ζ.2 hζt))⟩
-  exact ((le_add_of_nonneg_left (norm_nonneg _)).trans ((hb _ hζ).1 ζ.2)).trans (hb _ hζ).2.le
+  obtain ⟨C, hC⟩ := ω.exists_eventually_forall_norm_fderiv_le_of_orbit (by simpa using hHs) hy
+    (periodic_comp_realChart_cylindricalEndLift positive v)
+    (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ)
+    (hvy.mono fun s hs t _ ↦ (le_add_of_nonneg_left (norm_nonneg _)).trans (hs t))
+  obtain ⟨b, hb⟩ := eventually_atTop.1 hC
+  exact ⟨b, C, fun ζ hζ _ ↦ hb ζ.1 hζ ζ.2⟩
 
 /-- **A Floer plane has bounded derivative in the cylindrical metric.** Under the hypotheses of
 `TauCeti.SymplecticForm.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes`

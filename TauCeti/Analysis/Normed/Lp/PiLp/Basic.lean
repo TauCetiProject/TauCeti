@@ -77,9 +77,12 @@ the scaled comparison
 `PiLp.norm_le_mul_of_forall_norm_le_mul`, the `ℓᵖ` norm `n ^ (1 / p)` of `n` vectors spanning
 `ℓʳₙ` isometrically (`PiLp.ofReal_norm_toLp_eq_of_norm_sum_smul_eq`), the coordinatewise mask
 `PiLp.coordIndicator`, the coordinate isometry `PiLp.singleLI` (and the continuous coordinate
-inclusion `PiLp.singleCLM`), the power identity `PiLp.norm_rpow_eq_sum`, coordinatewise
+inclusion `PiLp.singleCLM`), the power identity `PiLp.norm_rpow_eq_sum` and its extended-real
+form `PiLp.ofReal_norm_eq_sum`, the `Lᵖ` bound `#T ^ (1 / p) * c` for a vector supported on
+`T` with coordinate norms at most `c` (`PiLp.ofReal_norm_le_card_rpow_mul`), coordinatewise
 decomposition `ContinuousLinearMap.sum_comp_piLpSingleCLM`, and coordinatewise submodule restriction
-`LinearIsometryEquiv.submodulePiLp`.
+`LinearIsometryEquiv.submodulePiLp`. A continuous linear map scales its value on a unit coordinate
+vector (`ContinuousLinearMap.apply_piLpSingle`).
 
 For a family of operators `T i : E i →L[𝕜] F i`, the block-diagonal operator
 `PiLp.piMap p T : PiLp p E →L[𝕜] PiLp p F` acts coordinatewise; it is
@@ -268,6 +271,32 @@ theorem norm_rpow_eq_sum [∀ i, SeminormedAddGroup (E i)] (hp : 0 < p.toReal) (
     ‖x‖ ^ p.toReal = ∑ i, ‖x i‖ ^ p.toReal := by
   rw [norm_eq_sum hp, ← Real.rpow_mul (Finset.sum_nonneg fun _ _ ↦ by positivity),
     one_div_mul_cancel hp.ne', Real.rpow_one]
+
+/-- For `0 < p < ∞`, the finite `PiLp` norm, as an extended real, is
+`(∑ i, ‖x i‖ₑ ^ p) ^ (1 / p)`. -/
+theorem ofReal_norm_eq_sum [∀ i, SeminormedAddGroup (E i)] (hp : 0 < p.toReal) (x : PiLp p E) :
+    ENNReal.ofReal ‖x‖ = (∑ i, ‖x i‖ₑ ^ p.toReal) ^ (1 / p.toReal) := by
+  rw [norm_eq_sum hp,
+    ← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity) (by positivity),
+    ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+  simp only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le]
+
+/-- For `0 < p < ∞`, a vector of `Lᵖ` whose coordinates vanish outside a finite set `T` and have
+norms at most `c` on `T` has norm at most `#T ^ (1 / p) * c`. -/
+theorem ofReal_norm_le_card_rpow_mul [∀ i, SeminormedAddGroup (E i)] (hp : 0 < p.toReal)
+    {x : PiLp p E} {T : Finset ι} (hx : ∀ i ∉ T, x i = 0) {c : ℝ≥0∞}
+    (hc : ∀ i ∈ T, ‖x i‖ₑ ≤ c) :
+    ENNReal.ofReal ‖x‖ ≤ (T.card : ℝ≥0∞) ^ (1 / p.toReal) * c := by
+  rw [ofReal_norm_eq_sum hp]
+  calc
+    _ ≤ ((T.card : ℝ≥0∞) * c ^ p.toReal) ^ (1 / p.toReal) := by
+      gcongr
+      rw [← Finset.sum_subset (Finset.subset_univ T) fun i _ hi ↦ by
+        simp [hx i hi, ENNReal.zero_rpow_of_pos hp]]
+      simpa using Finset.sum_le_card_nsmul T _ _ fun i hi ↦ ENNReal.rpow_le_rpow (hc i hi) hp.le
+    _ = _ := by
+      rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+        mul_one_div_cancel hp.ne', ENNReal.rpow_one]
 
 /-- For `0 < p < ∞`, bounds `‖x i‖ ^ p * F ≤ G i` on the coordinate shares of `‖x‖ ^ p * F` add
 up to `‖x‖ ^ p * F ≤ ∑ i, G i`. -/
@@ -772,6 +801,15 @@ theorem sum_comp_piLpSingleCLM {ι : Type*} [Fintype ι] [DecidableEq ι] {p : �
     ∑ i, L.comp (PiLp.singleCLM p 𝕜 β i) (v i) = L v := by
   simp only [ContinuousLinearMap.comp_apply, PiLp.singleCLM_apply]
   rw [← map_sum, PiLp.univ_sum_single]
+
+/-- A continuous linear map on `PiLp p` with scalar coordinates scales its value on a unit
+coordinate vector: `T (c • eᵢ) = c • T eᵢ`. The `PiLp` form of
+`ContinuousLinearMap.apply_lp_single`. -/
+theorem apply_piLpSingle {ι : Type*} [DecidableEq ι] {p : ℝ≥0∞} {𝕜 M : Type*} [Ring 𝕜]
+    [TopologicalSpace 𝕜] [TopologicalSpace M] [AddCommMonoid M] [Module 𝕜 M]
+    (T : PiLp p (fun _ : ι ↦ 𝕜) →L[𝕜] M) (i : ι) (c : 𝕜) :
+    T (PiLp.single p i c) = c • T (PiLp.single p i 1) := by
+  rw [← map_smul, ← PiLp.single_smul, smul_eq_mul, mul_one]
 
 end ContinuousLinearMap
 
