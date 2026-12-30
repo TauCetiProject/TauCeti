@@ -29,6 +29,11 @@ public section
 
 namespace IsCyclic
 
+/-- Every quotient of a cyclic group is cyclic. -/
+instance quotient {G : Type*} [Group G] [IsCyclic G] (H : Subgroup G) [H.Normal] :
+    IsCyclic (G ⧸ H) :=
+  isCyclic_of_surjective (QuotientGroup.mk' H) (QuotientGroup.mk'_surjective H)
+
 variable {G : Type*} [CommGroup G] [IsCyclic G]
 
 /-- **The quotient of a cyclic group by its `n`-th powers.** For a cyclic group `G` and
@@ -38,8 +43,6 @@ The isomorphism is the one of Mathlib's `mulEquivOfCyclicCardEq`, so it depends 
 generators. -/
 noncomputable def modRangePowMonoidHomMulEquiv {n m : ℕ} (h : n.gcd (Nat.card G) = m) :
     G ⧸ (powMonoidHom n : G →* G).range ≃* Multiplicative (ZMod m) :=
-  have : IsCyclic (G ⧸ (powMonoidHom n : G →* G).range) :=
-    isCyclic_of_surjective _ (QuotientGroup.mk'_surjective _)
   mulEquivOfCyclicCardEq <| by
     simp [← Subgroup.index_eq_card, index_powMonoidHom_range_eq_gcd, h,
       Nat.card_congr (Multiplicative.toAdd : Multiplicative (ZMod m) ≃ ZMod m)]
