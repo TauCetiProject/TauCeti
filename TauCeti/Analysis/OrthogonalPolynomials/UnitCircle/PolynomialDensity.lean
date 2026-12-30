@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.Recursion
-import Mathlib.LinearAlgebra.Lagrange
+public import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.Support
+public import TauCeti.Analysis.Complex.Circle.Basic
+public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
-import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
-import TauCeti.Analysis.Complex.Polynomial.Circle
 import TauCeti.Analysis.Normed.Operator.RangeClosure
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Summable
+import TauCeti.MeasureTheory.Function.Lp.ContinuousFunctions
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
 # Density of polynomials on the unit circle
@@ -32,8 +33,9 @@ functions by the Stone–Weierstrass theorem, and continuous functions are dense
 
 For a nontrivial measure `‖Φₙ‖² = μ(circle) ∏_{j<n} (1 - |αⱼ|²)`, and the products tend to `0`
 exactly when `∑ |αⱼ|²` diverges. A nonzero measure carried by a finite set satisfies both sides:
-`Φₙ` has norm `0` for large `n`, and the coefficients do not tend to `0`, because they are
-values of a continuous function at the powers of an element of a compact group.
+`Φₙ` has norm `0` for large `n`, and the coefficients do not tend to `0`, since eventually
+`αₙ = conj(F(gⁿ⁺¹))` for a continuous function on a compact group with `F(1) = 1`, and the
+powers of `g` accumulate at `1`.
 
 ## Main statements
 
@@ -62,7 +64,7 @@ variable {μ : Measure Circle}
 /-! ## Approximation of `z⁻¹` by polynomials -/
 
 /-- Multiplication by `z` preserves the squared error integral on the unit circle. -/
-private theorem integral_norm_inv_sub_eval_sq (μ : Measure Circle) (P : ℂ[X]) :
+theorem _root_.MeasureTheory.Measure.integral_norm_inv_sub_eval_sq (μ : Measure Circle) (P : ℂ[X]) :
     ∫ z : Circle, ‖(z : ℂ)⁻¹ - P.eval (z : ℂ)‖ ^ 2 ∂μ =
       (polyInner μ (1 - X * P) (1 - X * P)).re := by
   rw [polyInner_self_eq_integral_norm_sq, Complex.ofReal_re]
@@ -72,13 +74,15 @@ private theorem integral_norm_inv_sub_eval_sq (μ : Measure Circle) (P : ℂ[X])
     simp
   rw [h, norm_mul, Circle.norm_coe, one_mul]
 
-/-- For finite `μ`, this integral equivalence says that `z⁻¹` is a limit of polynomials in
-`L²(μ)` exactly when the norms of the monic orthogonal polynomials have infimum `0`. -/
-private theorem forall_exists_integral_norm_inv_sub_lt_iff (μ : Measure Circle) :
-    (∀ ε > (0 : ℝ), ∃ P : ℂ[X], ∫ z : Circle, ‖(z : ℂ)⁻¹ - P.eval (z : ℂ)‖ ^ 2 ∂μ < ε) ↔
-      ∀ ε > (0 : ℝ), ∃ n, (polyInner μ (monicOP μ n) (monicOP μ n)).re < ε := by
-  simp only [integral_norm_inv_sub_eval_sq]
-  refine forall₂_congr fun ε _ ↦ ⟨?_, ?_⟩
+/-- For finite `μ`, a polynomial approximates the inverse coordinate with squared error below
+`ε` exactly when some monic orthogonal polynomial has squared norm below `ε`. The integral
+equivalence holds for arbitrary measures. -/
+theorem _root_.MeasureTheory.Measure.exists_integral_norm_inv_sub_lt_iff (μ : Measure Circle)
+    (ε : ℝ) :
+    (∃ P : ℂ[X], ∫ z : Circle, ‖(z : ℂ)⁻¹ - P.eval (z : ℂ)‖ ^ 2 ∂μ < ε) ↔
+      ∃ n, (polyInner μ (monicOP μ n) (monicOP μ n)).re < ε := by
+  simp only [μ.integral_norm_inv_sub_eval_sq]
+  constructor
   · rintro ⟨P, hP⟩
     -- The reversal of `1 - X P` is monic.
     have hdeg : (1 - X * P).natDegree ≤ P.natDegree + 1 := by
@@ -108,18 +112,13 @@ section Dense
 
 variable [IsFiniteMeasure μ]
 
-/-- Multiplication by `z⁻¹` preserves the norm of `L²(μ)`. -/
-private theorem norm_toLp_star_coordinate_pow_mul (k : ℕ) (g : C(Circle, ℂ)) :
-    ‖ContinuousMap.toLp 2 μ ℂ (star coordinate ^ k * g)‖ = ‖ContinuousMap.toLp 2 μ ℂ g‖ := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
-    Lp.norm_sq_eq_integral_of_ae_eq (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μ _),
-    Lp.norm_sq_eq_integral_of_ae_eq (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μ g)]
-  simp
-
 variable (μ) in
 /-- Evaluate a polynomial on the circle as an element of `L²(μ)`. -/
 private noncomputable def polyToLp : ℂ[X] →ₗ[ℂ] Lp ℂ 2 μ :=
   (ContinuousMap.toLp 2 μ ℂ).toLinearMap ∘ₗ (aeval (R := ℂ) coordinate).toLinearMap
+
+private theorem polyToLp_apply (P : ℂ[X]) :
+    polyToLp μ P = ContinuousMap.toLp 2 μ ℂ (aeval coordinate P) := rfl
 
 /-- A square integrable function lies in the closure of the polynomials exactly when its mean
 square distance to them is `0`. -/
@@ -128,7 +127,8 @@ private theorem toLp_mem_polyClosure_iff {f : Circle → ℂ} (hf : MemLp f 2 μ
       ∀ ε > (0 : ℝ), ∃ P : ℂ[X], ∫ z, ‖f z - P.eval (z : ℂ)‖ ^ 2 ∂μ < ε := by
   have h (P : ℂ[X]) : ‖hf.toLp f - polyToLp μ P‖ ^ 2 =
       ∫ z, ‖f z - P.eval (z : ℂ)‖ ^ 2 ∂μ := by
-    simpa only [Pi.sub_apply, aeval_continuousMap_apply, Circle.coordinate_apply] using!
+    rw [polyToLp_apply]
+    simpa only [Pi.sub_apply, aeval_continuousMap_apply, Circle.coordinate_apply] using
       Lp.norm_sq_eq_integral_of_ae_eq (Lp.coeFn_sub_ae_eq_of_ae_eq hf.coeFn_toLp
         (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μ (aeval coordinate P)))
   rw [LinearMap.mem_rangeClosure_iff, Metric.mem_closure_range_iff]
@@ -148,53 +148,48 @@ private theorem toLp_star_coordinate_pow_mul_mem
       (polyToLp μ).rangeClosure := by
   induction k generalizing P with
   | zero =>
-    rw [pow_zero, one_mul]
+    rw [pow_zero, one_mul, ← polyToLp_apply]
     exact (polyToLp μ).apply_mem_rangeClosure P
   | succ k ih =>
     have hz : ContinuousMap.toLp 2 μ ℂ (star coordinate ^ k * star coordinate) ∈
         (polyToLp μ).rangeClosure := by
-      rw [← SetLike.mem_coe, ← (polyToLp μ).isClosed_rangeClosure.closure_eq,
-        Metric.mem_closure_iff]
-      intro ε hε
-      rw [LinearMap.mem_rangeClosure_iff, Metric.mem_closure_range_iff] at h
-      obtain ⟨Q, hQ⟩ := h ε hε
-      rw [dist_eq_norm] at hQ
-      refine ⟨_, ih Q, ?_⟩
-      rwa [dist_eq_norm, ← map_sub, ← mul_sub, norm_toLp_star_coordinate_pow_mul, map_sub]
+      let M : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ :=
+        Lp.multiplicationOperator (ContinuousMap.toLp ⊤ μ ℂ (star coordinate ^ k))
+      have hm := (polyToLp μ).mem_of_mem_rangeClosure_of_forall
+        ((polyToLp μ).isClosed_rangeClosure.preimage M.continuous) (fun Q ↦ by
+          rw [Set.mem_preimage, polyToLp_apply]
+          simpa only [SetLike.mem_coe, M, Lp.multiplicationOperator_apply,
+            ContinuousMap.toLp_smul_toLp, smul_eq_mul] using ih Q) h
+      simpa only [SetLike.mem_coe, Set.mem_preimage, M, Lp.multiplicationOperator_apply,
+        ContinuousMap.toLp_smul_toLp, smul_eq_mul] using hm
     have hP : star coordinate ^ (k + 1) * aeval coordinate P =
         star coordinate ^ k * aeval coordinate P.divX +
           P.coeff 0 • (star coordinate ^ k * star coordinate) := by
       conv_lhs => rw [← divX_mul_X_add P]
-      rw [map_add, map_mul, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one, pow_succ, mul_add,
-        mul_smul_comm, mul_one]
+      simp only [map_add, map_mul, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one, pow_succ,
+        mul_add, mul_smul_comm, mul_one]
       linear_combination star coordinate ^ k * aeval coordinate P.divX * Circle.star_coordinate_mul
     rw [hP, map_add, map_smul]
     exact add_mem (ih _) (Submodule.smul_mem _ _ hz)
 
-/-- If `z⁻¹` is a limit of polynomials in `L²(μ)`, then the polynomials are dense. -/
-private theorem polyClosure_eq_top
-    (h : ContinuousMap.toLp 2 μ ℂ (star coordinate) ∈ (polyToLp μ).rangeClosure) :
-    (polyToLp μ).rangeClosure = ⊤ := by
+/-- A closed complex subspace of `L²(μ)` containing all Laurent monomials is the whole space. -/
+theorem _root_.Submodule.eq_top_of_laurent_monomials_mem (S : Submodule ℂ (Lp ℂ 2 μ))
+    (hS : IsClosed (S : Set (Lp ℂ 2 μ)))
+    (h : ∀ k n : ℕ, ContinuousMap.toLp 2 μ ℂ (star coordinate ^ k * coordinate ^ n) ∈ S) :
+    S = ⊤ := by
   have htop := Circle.elemental_coordinate_eq_top
   rw [StarAlgebra.elemental] at htop
   have hle : (StarAlgebra.adjoin ℂ {coordinate}).toSubalgebra.toSubmodule ≤
-      (polyToLp μ).rangeClosure.comap (ContinuousMap.toLp 2 μ ℂ).toLinearMap := by
+      S.comap (ContinuousMap.toLp 2 μ ℂ).toLinearMap := by
     rw [StarAlgebra.adjoin_eq_span, Set.star_singleton, Set.singleton_union, Submodule.span_le]
     intro g hg
     obtain ⟨n, k, rfl⟩ := (Submonoid.mem_closure_pair _ _ _).1 hg
-    rw [mul_comm]
-    simpa only [map_pow, aeval_X] using! toLp_star_coordinate_pow_mul_mem h k (X ^ n)
-  have hC (g : C(Circle, ℂ)) : ContinuousMap.toLp 2 μ ℂ g ∈ (polyToLp μ).rangeClosure := by
-    have hg : g ∈ closure (StarAlgebra.adjoin ℂ {coordinate} : Set C(Circle, ℂ)) := by
-      rw [← StarSubalgebra.topologicalClosure_coe, htop]
-      trivial
-    exact closure_minimal
-      (t := ContinuousMap.toLp 2 μ ℂ ⁻¹' ((polyToLp μ).rangeClosure : Set (Lp ℂ 2 μ)))
-      (fun _ hg ↦ hle hg)
-      ((polyToLp μ).isClosed_rangeClosure.preimage (ContinuousMap.toLp 2 μ ℂ).continuous) hg
-  refine Submodule.eq_top_iff'.2 fun F ↦ ?_
-  exact (polyToLp μ).isClosed_rangeClosure.closure_subset_iff.2 (Set.range_subset_iff.2 hC)
-    (ContinuousMap.toLp_denseRange ℂ μ ℂ ENNReal.ofNat_ne_top F)
+    rw [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe, mul_comm]
+    exact h k n
+  rw [← Submodule.coe_eq_univ, ← hS.dense_iff]
+  exact (ContinuousMap.toLp_denseRange (p := 2) ℂ μ ℂ ENNReal.ofNat_ne_top).dense_of_mapsTo
+    (ContinuousMap.toLp 2 μ ℂ).continuous
+    (StarSubalgebra.dense_iff_topologicalClosure_eq_top.2 htop) fun _ hg ↦ hle hg
 
 end Dense
 
@@ -206,14 +201,18 @@ theorem _root_.MeasureTheory.Measure.polynomial_dense_iff_forall_exists_polyInne
     (∀ f : Circle → ℂ, MemLp f 2 μ → ∀ ε > (0 : ℝ),
         ∃ P : ℂ[X], ∫ z, ‖f z - P.eval (z : ℂ)‖ ^ 2 ∂μ < ε) ↔
       ∀ ε > (0 : ℝ), ∃ n, (polyInner μ (monicOP μ n) (monicOP μ n)).re < ε := by
-  rw [← forall_exists_integral_norm_inv_sub_lt_iff]
+  simp only [← μ.exists_integral_norm_inv_sub_lt_iff]
   have hmem : MemLp (fun z : Circle ↦ (z : ℂ)⁻¹) 2 μ := by
     have hc : Continuous fun z : Circle ↦ (z : ℂ)⁻¹ :=
       Continuous.inv₀ (by fun_prop) fun z ↦ z.coe_ne_zero
     exact .of_bound hc.aestronglyMeasurable 1 (.of_forall fun z ↦ by simp)
   refine ⟨fun h ↦ h _ hmem, fun h f hf ↦ ?_⟩
-  rw [← toLp_mem_polyClosure_iff hf, polyClosure_eq_top]
-  · trivial
+  rw [← toLp_mem_polyClosure_iff hf]
+  suffices hi : ContinuousMap.toLp 2 μ ℂ (star coordinate) ∈ (polyToLp μ).rangeClosure by
+    rw [Submodule.eq_top_of_laurent_monomials_mem _ (polyToLp μ).isClosed_rangeClosure
+      (fun k n ↦ by
+        simpa only [map_pow, aeval_X] using toLp_star_coordinate_pow_mul_mem hi k (X ^ n))]
+    trivial
   rw [← toLp_mem_polyClosure_iff hmem] at h
   convert h using 1
   refine Lp.ext ?_
@@ -221,106 +220,6 @@ theorem _root_.MeasureTheory.Measure.polynomial_dense_iff_forall_exists_polyInne
     with z h₁ h₂
   rw [h₁, h₂]
   simp [← Circle.coe_inv_eq_conj]
-
-/-! ## Measures carried by a finite set -/
-
-/-- For a measure carried by a finite set, a finite set of atoms carries it. -/
-private theorem exists_finset_atoms (h : ¬IsNontrivial μ) :
-    ∃ s : Finset Circle, μ (↑s)ᶜ = 0 ∧ ∀ ζ ∈ s, μ {ζ} ≠ 0 := by
-  classical
-  obtain ⟨t, ht⟩ : ∃ t : Finset Circle, μ (↑t)ᶜ = 0 := by
-    simpa only [isNontrivial_iff, not_forall, not_not] using h
-  refine ⟨t.filter fun ζ ↦ μ {ζ} ≠ 0, ?_, fun ζ hζ ↦ (Finset.mem_filter.1 hζ).2⟩
-  refine measure_mono_null (t := (↑t)ᶜ ∪ ⋃ ζ ∈ t.filter fun ζ ↦ μ {ζ} = 0, {ζ}) (fun z hz ↦ ?_)
-    (measure_union_null ht ((measure_biUnion_null_iff (Finset.countable_toSet _)).2
-      fun ζ hζ ↦ (Finset.mem_filter.1 hζ).2))
-  by_cases hzt : z ∈ t <;> simp_all
-
-/-- If the finite set `s` carries `μ`, then `Φₙ` has norm `0` for `n` at least the number of points
-of `s`, by comparison with a multiple of `∏ (X - ζ)`. -/
-private theorem polyInner_monicOP_self_eq_zero {s : Finset Circle} (hs : μ (↑s)ᶜ = 0) {n : ℕ}
-    (hn : s.card ≤ n) : polyInner μ (monicOP μ n) (monicOP μ n) = 0 := by
-  let p : ℂ[X] := X ^ (n - s.card) * Lagrange.nodal s (fun ζ : Circle ↦ (ζ : ℂ))
-  have hp : p.Monic := (monic_X_pow _).mul Lagrange.nodal_monic
-  have hdeg : p.natDegree = n := by
-    rw [(monic_X_pow _).natDegree_mul Lagrange.nodal_monic, natDegree_X_pow,
-      Lagrange.natDegree_nodal, Nat.sub_add_cancel hn]
-  have hp0 : polyInner μ p p = 0 := by
-    rw [polyInner_def]
-    refine integral_eq_zero_of_ae ?_
-    filter_upwards [compl_mem_ae_iff.2 hs] with z hz
-    have hz : p.eval (z : ℂ) = 0 := by
-      unfold p
-      rw [eval_mul, Lagrange.eval_nodal_at_node (v := fun ζ : Circle ↦ (ζ : ℂ))
-        (show z ∈ s by simpa using hz),
-        mul_zero]
-    simp [hz]
-  have h := polyInner_monicOP_le μ hp hdeg
-  rw [hp0, Complex.zero_re] at h
-  rw [polyInner_self_eq_integral_norm_sq] at h ⊢
-  rw [Complex.ofReal_re] at h
-  rw [h.antisymm (integral_nonneg fun _ ↦ by positivity), Complex.ofReal_zero]
-
-/-- A nonzero finite measure carried by a finite set is carried by the set `s` of its atoms, and
-`Xⁿ - Φₙ` with `n ≥ card s` interpolates `zⁿ` at the points of `s`. So the constant coefficient of
-`Φₙ` is a combination of the numbers `ζⁿ` with `ζ ∈ s`, whose weights, the values at `0` of the
-Lagrange basis polynomials, have sum `1`. -/
-private theorem exists_coeff_zero_monicOP_eq_neg_sum [IsFiniteMeasure μ] [NeZero μ]
-    (h : ¬IsNontrivial μ) :
-    ∃ (s : Finset Circle) (b : Circle → ℂ), ∑ ζ ∈ s, b ζ = 1 ∧
-      ∀ n, s.card ≤ n → (monicOP μ n).coeff 0 = -∑ ζ ∈ s, (ζ : ℂ) ^ n * b ζ := by
-  classical
-  obtain ⟨s, hs, hatom⟩ := exists_finset_atoms h
-  have hne : s.Nonempty := by
-    rw [← Finset.ne_empty_iff_nonempty]
-    rintro rfl
-    exact NeZero.ne μ (Measure.measure_univ_eq_zero.1 (by simpa using hs))
-  have hinj : Set.InjOn (fun z : Circle ↦ (z : ℂ)) s := fun _ _ _ _ h ↦ Circle.ext h
-  refine ⟨s, fun ζ ↦ (Lagrange.basis s (fun z : Circle ↦ (z : ℂ)) ζ).eval 0, ?_, fun n hn ↦ ?_⟩
-  · simpa [eval_finsetSum] using congrArg (eval 0) (Lagrange.sum_basis hinj hne)
-  have hdeg : (X ^ n - monicOP μ n).degree < (s.card : WithBot ℕ) := by
-    have h : X ^ n - monicOP μ n = ∑ k : Fin n,
-        C (polyInner μ (monicOP μ k) (X ^ n) / polyInner μ (monicOP μ k) (monicOP μ k)) *
-          monicOP μ k := by rw [monicOP_def, sub_sub_cancel]
-    rw [h]
-    refine (degree_sum_le _ _).trans_lt ((Finset.sup_lt_iff (WithBot.bot_lt_coe _)).2 fun k _ ↦ ?_)
-    rcases lt_or_ge (k : ℕ) s.card with hk | hk
-    · rw [← smul_eq_C_mul]
-      refine (degree_smul_le _ _).trans_lt ?_
-      rw [degree_monicOP]
-      exact_mod_cast hk
-    · rw [polyInner_monicOP_self_eq_zero hs hk, div_zero, C_0, zero_mul, degree_zero]
-      exact WithBot.bot_lt_coe _
-  have heval : ∀ ζ ∈ s, (X ^ n - monicOP μ n).eval (ζ : ℂ) = (ζ : ℂ) ^ n := fun ζ hζ ↦ by
-    have h := ae_eval_eq_zero_of_polyInner_self_eq_zero (polyInner_monicOP_self_eq_zero hs hn)
-    have h0 := h.self_of_ae_of_measure_singleton_ne_zero (hatom ζ hζ)
-    simp [h0]
-  have h := congrArg (eval 0) (Lagrange.eq_interpolate_of_eval_eq _ hinj hdeg heval)
-  rw [Lagrange.interpolate_apply, eval_finsetSum] at h
-  simp only [eval_sub, eval_pow, eval_X, zero_pow (hne.card_pos.trans_le hn).ne', zero_sub,
-    eval_mul, eval_C] at h
-  rw [coeff_zero_eq_eval_zero, ← h, neg_neg]
-
-/-- The Verblunsky coefficients of a nonzero finite measure carried by a finite set do not tend to
-`0`: from some index on they are, up to conjugation, values `F(gⁿ)` of a continuous function on a
-compact group, and `1` is a cluster point of the powers `gⁿ`. -/
-private theorem not_tendsto_norm_verblunsky [IsFiniteMeasure μ] [NeZero μ] (h : ¬IsNontrivial μ) :
-    ¬Tendsto (fun n ↦ ‖verblunsky μ n‖) atTop (𝓝 0) := by
-  intro hlim
-  obtain ⟨s, b, hb, hcoeff⟩ := exists_coeff_zero_monicOP_eq_neg_sum h
-  let F : (Circle → Circle) → ℂ := fun x ↦ ∑ ζ ∈ s, (x ζ : ℂ) * b ζ
-  have hF : Continuous F := by fun_prop
-  have hF1 : F 1 = 1 := by simpa [F] using hb
-  have hF0 : Tendsto (fun n ↦ F (id ^ n)) atTop (𝓝 0) := by
-    refine (tendsto_add_atTop_iff_nat 1).1 (tendsto_zero_iff_norm_tendsto_zero.2
-      (hlim.congr' ?_))
-    filter_upwards [eventually_ge_atTop s.card] with n hn
-    rw [verblunsky_def, norm_neg, RCLike.norm_conj, hcoeff _ (hn.trans n.le_succ),
-      norm_neg]
-    simp [F]
-  have hcl := (mapClusterPt_one_atTop_pow (id : Circle → Circle)).continuousAt_comp hF.continuousAt
-  have := ClusterPt.mono hcl hF0
-  exact one_ne_zero (hF1.symm.trans (eq_of_nhds_neBot this))
 
 /-! ## The Kolmogorov–Krein theorem -/
 
@@ -336,33 +235,26 @@ theorem _root_.MeasureTheory.Measure.polynomial_dense_iff (μ : Measure Circle) 
   rw [μ.polynomial_dense_iff_forall_exists_polyInner_monicOP_lt]
   by_cases hμ : IsNontrivial μ
   swap
-  · obtain ⟨s, hs, -⟩ := exists_finset_atoms hμ
+  · obtain ⟨s, hs⟩ : ∃ s : Finset Circle, μ (↑s)ᶜ = 0 := by
+      simpa only [isNontrivial_iff, not_forall, not_not] using hμ
     refine iff_of_true (fun ε hε ↦ ⟨s.card, ?_⟩) fun hsum ↦ not_tendsto_norm_verblunsky hμ ?_
     · rwa [polyInner_monicOP_self_eq_zero hs le_rfl, Complex.zero_re]
     · simpa using hsum.tendsto_atTop_zero.sqrt
   have hm : 0 < μ.real Set.univ := measureReal_univ_pos
-  have hprod := hasProd_one_sub_zero_iff (u := fun n ↦ ‖verblunsky μ n‖ ^ 2)
-    (fun _ ↦ sq_nonneg _) fun n ↦ pow_le_one₀ (norm_nonneg _) (norm_verblunsky_lt_one hμ n).le
-  have hne : ¬∃ n, ‖verblunsky μ n‖ ^ 2 = 1 := by
-    rintro ⟨n, hn⟩
-    exact (pow_lt_one₀ (norm_nonneg _) (norm_verblunsky_lt_one hμ n) two_ne_zero).ne hn
-  simp only [hne, false_or] at hprod
+  have hlt (n : ℕ) : ‖verblunsky μ n‖ ^ 2 < 1 :=
+    pow_lt_one₀ (norm_nonneg _) (norm_verblunsky_lt_one hμ n) two_ne_zero
   simp only [polyInner_monicOP_self hμ, Complex.ofReal_re]
   refine ⟨fun H hsum ↦ ?_, fun H ε hε ↦ ?_⟩
-  · -- The decreasing products have a nonzero limit, which bounds them from below.
-    have hmul : Multipliable fun n ↦ 1 - ‖verblunsky μ n‖ ^ 2 := by
-      simpa only [sub_eq_add_neg] using Real.multipliable_one_add_of_summable hsum.neg
-    have hlim : Tendsto (verblunskyProd μ) atTop (𝓝 (∏' n, (1 - ‖verblunsky μ n‖ ^ 2))) := by
-      simpa only [← verblunskyProd_def] using hmul.hasProd.tendsto_prod_nat
-    have hanti : Antitone (verblunskyProd μ) := antitone_nat_of_succ_le fun n ↦ by
-      rw [verblunskyProd_succ]
-      exact mul_le_of_le_one_right (verblunskyProd_pos hμ n).le (sub_le_self _ (sq_nonneg _))
-    have h0 : ∏' n, (1 - ‖verblunsky μ n‖ ^ 2) ≠ 0 := fun h ↦
-      hprod.1 (h ▸ hmul.hasProd) hsum
-    have hpos := (ge_of_tendsto' hlim fun n ↦ (verblunskyProd_pos hμ n).le).lt_of_ne' h0
-    obtain ⟨n, hn⟩ := H _ (mul_pos hm hpos)
-    exact (lt_of_mul_lt_mul_left hn hm.le).not_ge (hanti.le_of_tendsto hlim n)
-  · have h := (hprod.2 H).tendsto_prod_nat.const_mul (μ.real Set.univ)
+  · obtain ⟨δ, hδ, hbound⟩ := exists_pos_le_prod_of_summable_abs_sub_one
+      (f := fun n ↦ 1 - ‖verblunsky μ n‖ ^ 2) (fun n ↦ sub_pos.2 (hlt n))
+      (by simpa only [sub_right_comm, sub_self, zero_sub, abs_neg, abs_pow, abs_norm]
+            using hsum)
+    obtain ⟨n, hn⟩ := H _ (mul_pos hm hδ)
+    rw [verblunskyProd_def] at hn
+    exact (lt_of_mul_lt_mul_left hn hm.le).not_ge (hbound (Finset.range n))
+  · have hprod := hasProd_one_sub_zero_iff (u := fun n ↦ ‖verblunsky μ n‖ ^ 2)
+      (fun _ ↦ sq_nonneg _) fun n ↦ (hlt n).le
+    have h := (hprod.2 (Or.inr H)).tendsto_prod_nat.const_mul (μ.real Set.univ)
     rw [mul_zero] at h
     simpa only [verblunskyProd_def] using (h.eventually_lt_const hε).exists
 
