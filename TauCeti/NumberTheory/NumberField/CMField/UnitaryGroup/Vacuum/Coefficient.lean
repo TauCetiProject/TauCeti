@@ -137,9 +137,7 @@ theorem vacuumCoeff_mul_vacuumCoeff_inv (M : ℕ) (b : normOneAutomorphicCharact
     W.vacuumCoeff M b g * W.vacuumCoeff M b g⁻¹ =
       (finiteAdelicUnitaryGroup.relIndexLattice g : ℂ)⁻¹ ^ M := by
   rw [W.vacuumCoeff_inv, Complex.mul_conj', ← Complex.ofReal_pow, W.norm_vacuumCoeff,
-    finiteAdelicUnitaryGroup.vacuumCoeffNorm_def]
-  rw [← Real.rpow_natCast _ 2, ← Real.rpow_mul (Nat.cast_nonneg _), Nat.cast_ofNat,
-    div_mul_cancel₀ _ two_ne_zero]
+    finiteAdelicUnitaryGroup.vacuumCoeffNorm_sq]
   rw [Real.rpow_neg (Nat.cast_nonneg _), Real.rpow_natCast, Complex.ofReal_inv,
     Complex.ofReal_pow, Complex.ofReal_natCast, inv_pow]
 

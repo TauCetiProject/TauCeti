@@ -145,11 +145,6 @@ theorem hasSum_vacuumCoeff_cosetRep_of_conjPlace_ne [Unique ι] (hw : w.conjPlac
   have hΔ (k : ℕ) : W.finMultiplier ((g : GL ι 𝔸ᶠ[E]) ^ k) =
       W.finMultiplier (g : GL ι 𝔸ᶠ[E]) ^ k :=
     W.finMultiplier_pow_ofSplitPlace hw hint k
-  have hΔinv (k : ℕ) : W.finMultiplier ((↑(g⁻¹) : GL ι 𝔸ᶠ[E]) ^ k) =
-      W.finMultiplier (↑(g⁻¹) : GL ι 𝔸ᶠ[E]) ^ k := by
-    simp only [Subgroup.coe_inv]
-    rw [inv_pow, W.finMultiplier_inv_of_mem (pow_mem g.property k), hΔ,
-      map_pow, W.finMultiplier_coe_inv]
   have hidx : relIndexLattice g = w.asIdeal.absNorm := by
     simpa [g] using relIndexLattice_ofSplitPlace_scalar_zpow (ι := ι) hw hϖ 1
   have hq : (1 : ℝ) < w.asIdeal.absNorm := mod_cast Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
@@ -166,7 +161,8 @@ theorem hasSum_vacuumCoeff_cosetRep_of_conjPlace_ne [Unique ι] (hw : w.conjPlac
   · intro k
     simpa only [g, zpow_natCast, map_pow] using W.vacuumCoeff_pow M b g k (hΔ k)
   · intro k
-    simpa only [g, _root_.zpow_neg, ← Nat.cast_succ, zpow_natCast, map_pow, map_inv, inv_pow] using
-      W.vacuumCoeff_pow M b g⁻¹ (k + 1) (hΔinv _)
+    have hpow : W.vacuumCoeff M b (g ^ (k + 1))⁻¹ = W.vacuumCoeff M b g⁻¹ ^ (k + 1) := by
+      rw [W.vacuumCoeff_inv, W.vacuumCoeff_pow M b g _ (hΔ _), map_pow, W.vacuumCoeff_inv]
+    simpa only [g, _root_.zpow_neg, ← Nat.cast_succ, zpow_natCast, map_pow, map_inv] using hpow
 
 end TauCeti.WeilData
