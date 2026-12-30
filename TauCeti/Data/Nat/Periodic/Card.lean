@@ -11,11 +11,15 @@ public import Mathlib.Data.Nat.Periodic
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.Order.Interval.Finset.Nat
 
+import Mathlib.Order.Interval.Set.Nat
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# Counting a periodic predicate on an interval
+# Counting values and occurrences of periodic sequences
+
+If a sequence with positive period `a` takes `a` distinct values, its values distinguish
+residues modulo `a` (`Function.Periodic.eq_iff_modEq_of_ncard_range_eq`).
 
 A predicate `p` on `ℕ` of period `a` holds on `a.count p` of the naturals in every block of `a`
 consecutive naturals (`Nat.filter_Ico_card_eq_of_periodic`). Splitting an interval into whole
@@ -29,6 +33,8 @@ remainder of the sieve that counts the integers of an interval in those classes.
 
 ## Main results
 
+* `Function.Periodic.abs_count_sub_mul_le_mod`: on an initial segment of length `M`, the
+  error in the count predicted by one period is at most `M % a`.
 * `Function.Periodic.card_filter_Ico_add_mul_eq`: `q` whole periods contain `q · a.count p`
   naturals satisfying `p`.
 * `Function.Periodic.div_mul_count_le_card_filter_Ico`,
@@ -47,6 +53,21 @@ public section
 open Finset
 
 namespace Function.Periodic
+
+/-- A sequence of positive period `a` taking `a` distinct values agrees at two indices
+exactly when they are congruent modulo `a`. -/
+theorem eq_iff_modEq_of_ncard_range_eq {β : Type*} {f : ℕ → β} {a : ℕ}
+    (hf : Periodic f a) (ha : 0 < a) (hc : (Set.range f).ncard = a) (i j : ℕ) :
+    f i = f j ↔ i ≡ j [MOD a] := by
+  have hr : f '' Set.Iio a = Set.range f := by
+    refine Set.Subset.antisymm (Set.image_subset_range _ _) ?_
+    rintro _ ⟨k, rfl⟩
+    exact ⟨k % a, Nat.mod_lt k ha, hf.map_mod_nat k⟩
+  have hinj : Set.InjOn f (Set.Iio a) := by
+    refine Set.injOn_of_ncard_image_eq ?_ (Set.finite_Iio _)
+    rw [hr, hc, Set.ncard_Iio_nat]
+  rw [← hf.map_mod_nat i, ← hf.map_mod_nat j, Nat.ModEq]
+  exact hinj.eq_iff (Nat.mod_lt i ha) (Nat.mod_lt j ha)
 
 variable {p : ℕ → Prop} [DecidablePred p] {a : ℕ}
 
@@ -80,6 +101,30 @@ theorem card_filter_Ico_le_div_add_one_mul_count (pp : Function.Periodic p a)
   refine card_le_card (filter_subset_filter _ (Ico_subset_Ico_right (Nat.add_le_add_left ?_ n)))
   rw [add_one_mul]
   exact (Nat.lt_div_mul_add ha).le
+
+/-- The count below `m` differs from the prediction using one period by at most the
+length of the incomplete period. For period zero this reduces to `Nat.count_le`. -/
+theorem abs_count_sub_mul_le_mod {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (pp : Periodic p a) (m : ℕ) :
+    |(m.count p : K) - m * (a.count p / (a : K))| ≤ (m % a : ℕ) := by
+  obtain rfl | ha := Nat.eq_zero_or_pos a
+  · simpa using (Nat.cast_le (α := K)).mpr (Nat.count_le (n := m) p)
+  let d := (a.count p : K) / a
+  have ha' : (0 : K) < a := by exact_mod_cast ha
+  have hd : (a : K) * d = a.count p := mul_div_cancel₀ _ ha'.ne'
+  have hd₀ : 0 ≤ d := by unfold d; positivity
+  have hd₁ : d ≤ 1 := div_le_one_of_le₀ (by exact_mod_cast Nat.count_le p) ha'.le
+  -- Subtracting the predicted count makes the error periodic.
+  have herr : Periodic (fun n : ℕ ↦ (n.count p : K) - n * d) a := by
+    intro n
+    dsimp only
+    rw [Nat.count_add']
+    simp only [pp _, Nat.cast_add, add_mul, hd]
+    ring
+  rw [← herr.map_mod_nat m, abs_sub_le_iff]
+  have hle : ((m % a).count p : K) ≤ (m % a : ℕ) := by exact_mod_cast Nat.count_le p
+  exact ⟨(sub_le_self _ (mul_nonneg (Nat.cast_nonneg _) hd₀)).trans hle,
+    (sub_le_self _ (by positivity)).trans (mul_le_of_le_one_right (by positivity) hd₁)⟩
 
 section Floor
 
