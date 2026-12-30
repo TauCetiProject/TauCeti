@@ -451,7 +451,7 @@ theorem latticeMonodromyHom_torusSymplecticForm (x : ι → AddCircle p) :
     latticeMonodromyHom ((isLagrangianTorusFibration_torusSymplecticForm (ι := ι) p)
       |>.isCoveringMap_latticeProj_periodLattice (isSymplectic_torusSymplecticForm _).isClosed) x =
       1 :=
-  latticeMonodromyHom_eq_one _
+  IsCoveringMap.latticeMonodromyHom_eq_one _
     (fun j ↦ (SmoothForm.degreeOneEquiv (torusPeriodForm p j)).contMDiff.continuous)
     (fun j b ↦ (periodLattice_torusSymplecticForm p b).ge (AddSubgroup.subset_closure ⟨j, rfl⟩))
     (periodLattice_torusSymplecticForm p x)

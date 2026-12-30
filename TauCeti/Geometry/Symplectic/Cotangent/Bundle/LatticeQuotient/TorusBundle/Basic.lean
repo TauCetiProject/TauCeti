@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.FiberBundle.Basic
 /-!
 # The torus bundle of a lattice family in the cotangent bundle
 
-Let `B` be a manifold modelled on a finite-dimensional space and let `Λ x ≤ T*_x B` be a family of
+Let `B` be a smooth manifold with finite-dimensional model and let `Λ x ≤ T*_x B` be a family of
 subgroups of its cotangent spaces. A **lattice frame** of `Λ` on a set `U`
 (`TauCeti.CotangentBundle.IsLatticeFrameOn`) is a family of one-forms `α i` whose covectors form a
 basis of `T*_x B` and span `Λ x` over `ℤ` at every point `x` of `U`. The family `Λ` is a **smooth
@@ -38,12 +38,12 @@ of `Λ`. Local lattice frames give the following construction.
   back to `ω - π^* dβ`. For closed lattice frames the translations preserve `ω`, which therefore
   descends to the quotient.
 * **Fibration.** Each fibre is the image of a unit cube in local frame coordinates. This gives
-  compact connected fibres and covers the preimage of a compact set by finitely many compact
-  sets. The projection is a proper submersion. Its fibres are Lagrangian for the descended form
-  since the fibres of `T*B → B` are Lagrangian.
+  compact connected fibres. For Hausdorff `B` the projection is a proper submersion. For closed
+  frames the fibres are Lagrangian for the descended form since those of `T*B → B` are Lagrangian.
 
 For a global frame, the quotient is also the orbit space of the translation action of `ℤⁿ`.
-The identification with `TauCeti.CotangentBundle.LatticeQuotient` preserves the symplectic forms.
+For Hausdorff `B` and a closed global frame, the identification with
+`TauCeti.CotangentBundle.LatticeQuotient` preserves the symplectic forms.
 
 ## Main definitions
 
@@ -58,7 +58,7 @@ The identification with `TauCeti.CotangentBundle.LatticeQuotient` preserves the 
 * `TauCeti.CotangentBundle.TorusBundle.symplecticForm`: the descended symplectic form of a closed
   lattice family.
 * `TauCeti.CotangentBundle.LatticeQuotient.diffeomorphTorusBundle`: the diffeomorphism between the
-  orbit space of a global frame and the torus bundle of the lattices it spans.
+  orbit space of a global frame and the torus bundle of the lattices it spans for Hausdorff `B`.
 
 ## Main results
 
@@ -82,8 +82,11 @@ The identification with `TauCeti.CotangentBundle.LatticeQuotient` preserves the 
   `TauCeti.CotangentBundle.TorusBundle.isProperMap_proj`,
   `TauCeti.CotangentBundle.TorusBundle.isCompact_proj_preimage_singleton`,
   `TauCeti.CotangentBundle.TorusBundle.isConnected_proj_preimage_singleton`: the projection is a
-  proper submersion with compact connected fibres; over the domain of a lattice frame, each fibre is
-  the image of the unit cube (`TauCeti.CotangentBundle.TorusBundle.proj_preimage_singleton`).
+  submersion with compact connected fibres and is proper for Hausdorff `B`. Each fibre is the
+  image of the unit cube (`TauCeti.CotangentBundle.TorusBundle.proj_preimage_singleton`).
+
+For closed lattice families:
+
 * `TauCeti.CotangentBundle.TorusBundle.mpullback_mk_symplecticForm`,
   `TauCeti.CotangentBundle.TorusBundle.eq_symplecticForm_iff`,
   `TauCeti.CotangentBundle.TorusBundle.isSymplectic_symplecticForm`: the descended form is the
@@ -92,11 +95,11 @@ The identification with `TauCeti.CotangentBundle.LatticeQuotient` preserves the 
   symplectic form are independent of the index type used for local lattice frames.
 * `TauCeti.CotangentBundle.TorusBundle.isLagrangian_ker_mfderiv_proj`,
   `TauCeti.CotangentBundle.TorusBundle.isLagrangianTorusFibration_proj`: the fibres are Lagrangian,
-  and `T*B/Λ → B` is a regular Lagrangian torus fibration.
+  and for Hausdorff `B` the projection is a regular Lagrangian torus fibration.
 * `TauCeti.CotangentBundle.TorusBundle.isLagrangianMap_mk_comp_section_iff`: the section defined by
   a one-form is Lagrangian exactly when the form is closed.
 * `TauCeti.CotangentBundle.LatticeQuotient.mpullback_diffeomorphTorusBundle_symplecticForm`: the
-  comparison diffeomorphism with the orbit space of a closed global frame is symplectic.
+  for Hausdorff `B` the comparison with the orbit space of a closed global frame is symplectic.
 
 ## References
 
@@ -568,21 +571,19 @@ theorem contMDiff_proj : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I ∞ (pr
     (Bundle.contMDiff_proj (IB := I) (F := E →L[ℝ] ℝ) (fun x : B ↦ TangentSpace I x →L[ℝ] ℝ))
 
 omit [Finite ι] in
-/-- A function on the base that is not differentiable at `b` remains nondifferentiable after
-pullback by the torus bundle projection at every point over `b`. Differentiability would pull
-back to `T*B` and descend through the bundle projection. -/
-theorem not_mdifferentiableAt_comp_proj {g : B → ℝ} {b : B}
-    (hg : ¬ MDifferentiableAt I 𝓘(ℝ) g b) {y : TorusBundle Λ hΛ}
-    (hy : proj hΛ y = b) :
-    letI := hΛ.finite b
-    ¬ MDifferentiableAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) (g ∘ proj hΛ) y := by
-  have := hΛ.finite b
-  obtain ⟨z, rfl⟩ := mk_surjective _ y
-  rw [proj_mk] at hy
-  intro hd
-  have hp := hd.comp z ((contMDiff_mk hΛ).mdifferentiableAt (by simp))
-  rw [Function.comp_assoc, proj_comp_mk, mdifferentiableAt_comp_proj_iff, hy] at hp
-  exact hg hp
+/-- A map on the base is differentiable at the projection of `y` exactly when its pullback
+along the torus bundle projection is differentiable at `y`. -/
+@[simp]
+theorem mdifferentiableAt_comp_proj_iff {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace M'] [ChartedSpace H' M'] {g : B → M'} {y : TorusBundle Λ hΛ} :
+    letI := hΛ.finite (proj hΛ y)
+    MDifferentiableAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I' (g ∘ proj hΛ) y ↔
+      MDifferentiableAt I I' g (proj hΛ y) := by
+  have := hΛ.finite (proj hΛ y)
+  obtain ⟨z, rfl⟩ := mk_surjective hΛ y
+  rw [← (isLocalDiffeomorph_mk hΛ z).mdifferentiableAt_comp_iff (by simp),
+    Function.comp_assoc, proj_comp_mk, TauCeti.mdifferentiableAt_comp_proj_iff, proj_mk]
 
 /-- A map descended to `T*B/Λ` is `C^n` exactly when the map on `T*B` is, since the quotient map is
 a surjective local diffeomorphism. -/

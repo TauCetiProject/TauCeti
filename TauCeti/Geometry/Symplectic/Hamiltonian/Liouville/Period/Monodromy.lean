@@ -57,7 +57,7 @@ integer combination of `2π` times local action coordinates. The section and the
 differential agree at the chosen point, so they stay in the same sheet of the covering nearby.
 Trivial monodromy lifts the identity of `B` to continuous sections of periods through a basis of
 one period lattice, which span every period lattice
-(`TauCeti.exists_frame_of_latticeMonodromyHom_eq_one`). So they are closed one-forms
+(`IsCoveringMap.exists_frame_of_latticeMonodromyHom_eq_one`). So they are closed one-forms
 `α_1, …, α_n` forming a smooth frame of `T*B` with `Λ_b = ℤ α_1(b) + ⋯ + ℤ α_n(b)` for every `b`
 (`IsLagrangianTorusFibration.exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one`), the
 global frame which identifies a fibration with a Lagrangian section with its model `T*B/Λ`
@@ -125,7 +125,7 @@ theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv {ι : Ty
     (hgΛ : ∀ i b, mvfderiv J (g i) b ∈ h.periodLattice hσc b) {x : B}
     (hΛ : h.periodLattice hσc x = AddSubgroup.closure (range fun i ↦ mvfderiv J (g i) x)) :
     latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x = 1 :=
-  latticeMonodromyHom_eq_one (h.isCoveringMap_latticeProj_periodLattice hσc)
+  (h.isCoveringMap_latticeProj_periodLattice hσc).latticeMonodromyHom_eq_one
     (fun i ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i :
       ContMDiff J 𝓘(ℝ) (0 + 1) (g i)).contMDiff_totalSpaceMk_mvfderiv.continuous) hgΛ hΛ
 
@@ -163,11 +163,11 @@ theorem latticeMonodromyHom_fromPath_eq_one_of_periodLattice_eq_closure_mvfderiv
     (γ : Path x x) (hγ : ∀ t, γ t ∈ U) :
     latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x
       (FundamentalGroup.fromPath (.mk γ)) = 1 :=
-  latticeMonodromyHom_fromPath_eq_one_of_continuousOn
-    (h.isCoveringMap_latticeProj_periodLattice hσc)
-    (fun i b hb ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i b hb :
-      ContMDiffAt J 𝓘(ℝ) (0 + 1) (g i) b).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
-      |>.continuousWithinAt) hgΛ hΛ γ hγ
+  (h.isCoveringMap_latticeProj_periodLattice hσc)
+    |>.latticeMonodromyHom_fromPath_eq_one_of_continuousOn
+      (fun i b hb ↦ ((zero_add (1 : WithTop ℕ∞)).symm ▸ hg i b hb :
+        ContMDiffAt J 𝓘(ℝ) (0 + 1) (g i) b).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
+        |>.continuousWithinAt) hgΛ hΛ γ hγ
 
 /-- **Local exactness of periods at a continuity point.** If a covector field `s` is continuous
 at `b₀` and is period-valued on a neighbourhood `U` of `b₀`, it is the differential
@@ -240,8 +240,8 @@ theorem exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one
   have hcard : Nat.card (Fin n) ≤ finrank ℝ
       (Submodule.span ℝ ((h.periodLattice hσc x).toIntSubmodule : Set (F →L[ℝ] ℝ))) := by
     rw [IsZLattice.span_top, finrank_top, ContinuousLinearMap.dual_finrank_eq, Nat.card_fin]
-  obtain ⟨s, hs, hsL⟩ := TauCeti.exists_frame_of_latticeMonodromyHom_eq_one
-    (h.isCoveringMap_latticeProj_periodLattice hσc) hgen hcard hx
+  obtain ⟨s, hs, hsL⟩ := (h.isCoveringMap_latticeProj_periodLattice hσc)
+    |>.exists_frame_of_latticeMonodromyHom_eq_one hgen hcard hx
   have hsmem (i : Fin n) (b : B) : s i b ∈ h.periodLattice hσc b :=
     (hsL b).2 ▸ AddSubgroup.subset_closure ⟨i, rfl⟩
   have hloc (i : Fin n) (b₀ : B) := h.exists_contMDiffOn_eq_mvfderiv_of_continuousAt hσc
@@ -280,8 +280,9 @@ theorem latticeMonodromyHom_eq_one_iff_exists_periodLattice_eq_closure
         ∀ b, h.periodLattice hσc b =
           AddSubgroup.closure (range fun i ↦ (SmoothForm.degreeOneEquiv (α i) b : F →L[ℝ] ℝ)) :=
   ⟨fun hx ↦ h.exists_periodLattice_eq_closure_of_latticeMonodromyHom_eq_one hσc hx,
-    fun ⟨α, _, _, hΛ⟩ ↦ latticeMonodromyHom_eq_one (h.isCoveringMap_latticeProj_periodLattice hσc)
-      (fun i ↦ (SmoothForm.degreeOneEquiv (α i)).contMDiff.continuous)
-      (fun i b ↦ h.degreeOneEquiv_mem_periodLattice hσc (hΛ b) i) (hΛ x)⟩
+    fun ⟨α, _, _, hΛ⟩ ↦
+      (h.isCoveringMap_latticeProj_periodLattice hσc).latticeMonodromyHom_eq_one
+        (fun i ↦ (SmoothForm.degreeOneEquiv (α i)).contMDiff.continuous)
+        (fun i b ↦ h.degreeOneEquiv_mem_periodLattice hσc (hΛ b) i) (hΛ x)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

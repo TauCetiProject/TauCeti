@@ -10,13 +10,17 @@ public import TauCeti.Geometry.Manifold.Submersion.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive.Flow
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
+public import TauCeti.Geometry.Symplectic.Manifold.Opens
+import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.IntegralCurve.Submersion
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
@@ -82,14 +86,17 @@ for `M`.
 The fixed-point and comparison results follow from the corresponding results for submersions
 with coisotropic kernels in `TauCeti.Geometry.Symplectic.Hamiltonian.Involutive.Flow`.
 
-Both notions are invariant under symplectomorphisms: if a diffeomorphism `ψ : M → M₂` pulls `σ₂`
-back to `σ`, then `π₂ ∘ ψ` is a (regular torus) Lagrangian fibration of `(M, σ)` whenever `π₂` is
-one of `(M₂, σ₂)` (`IsLagrangianFibration.comp_diffeomorph`,
+For finite-dimensional `M` and `B` with boundaryless source model, both notions are invariant
+under symplectomorphisms. If a diffeomorphism `ψ : M → M₂` pulls `σ₂` back to `σ`, then `π₂ ∘ ψ`
+is a (regular torus) Lagrangian fibration of `(M, σ)` whenever `π₂` is one of `(M₂, σ₂)`
+(`IsLagrangianFibration.comp_diffeomorph`,
 `IsLagrangianTorusFibration.comp_diffeomorph`).
+A regular Lagrangian torus fibration restricts to one over any open subset of its base, even
+for manifolds with boundary (`IsLagrangianTorusFibration.restrictPreimage`).
 
-These vertical Hamiltonian flows generate the fibrewise action of `T*B` from which the period
-lattice `Λ ⊆ T*B` of the fibration is built; for a regular Lagrangian torus fibration the action of
-`T*_b B` on the fibre over `b` and its stabilizer, the period lattice `Λ_b`, are constructed in
+For a regular Lagrangian torus fibration with `σ` closed, `M` Hausdorff and source model
+finite-dimensional and boundaryless, these flows generate an action of `T*_b B` on each fibre.
+The action and its stabilizer, the period lattice `Λ_b`, are constructed in
 `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice`.
 
 ## References
@@ -387,6 +394,42 @@ theorem comp_diffeomorph [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [I.
 
 variable (h : hσ.IsLagrangianTorusFibration J π)
 include h
+
+open Set TopologicalSpace in
+/-- **Restriction to an open subset of the base.** Over an open set `V` of the base of a regular
+Lagrangian torus fibration `π`, the restriction `π⁻¹(V) → V` of `π` is a regular Lagrangian torus
+fibration for the restriction of `σ` to the open set `π⁻¹(V)`. -/
+theorem restrictPreimage [IsManifold J ∞ B] (V : Opens B) :
+    (hσ.mpullback_subtype_val (V.comap ⟨π, h.contMDiff.continuous⟩)).IsLagrangianTorusFibration J
+      (fun x : V.comap ⟨π, h.contMDiff.continuous⟩ ↦ (⟨π x, x.property⟩ : V)) := by
+  let p : C(M, B) := ⟨π, h.contMDiff.continuous⟩
+  set W := V.comap p
+  set πV : W → V := fun x ↦ ⟨π x, x.property⟩
+  have hdπ (x : W) (v : TangentSpace I x) : mfderiv I J πV x v = mfderiv I J π x v :=
+    Manifold.mfderiv_restrictPreimage_apply h.contMDiff.continuous V v
+  refine
+    { isSubmersion :=
+        (h.isSubmersion.isSubmersionOfComplement_complement.restrictPreimage V).isSubmersion
+      isLagrangian_ker_mfderiv := fun x ↦ ?_
+      isProperMap := h.isProperMap.restrictPreimage (V : Set B)
+      isConnected_preimage_singleton := fun b ↦ ?_ }
+  · have hω : (hσ.mpullback_subtype_val W).symplecticFormAt x = hσ.symplecticFormAt (x : M) :=
+      SymplecticForm.toBilinForm_injective <| by
+        rw [toBilinForm_symplecticFormAt, toBilinForm_symplecticFormAt,
+          SmoothTwoForm.bilinFormAt_mpullback_subtype_val]
+    have hker : (mfderiv I J πV x).ker = (mfderiv I J π x).ker := by
+      ext v
+      simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hdπ]
+      -- The tangent spaces at `πV x` in `V` and at `π x` in `B` are both the model space `F`, so
+      -- the two vanishing conditions are the same statement.
+      exact Iff.rfl
+    rw [hω, hker]
+    exact h.isLagrangian_ker_mfderiv x
+  · have himage : Subtype.val '' (πV ⁻¹' {b}) = π ⁻¹' {(b : B)} :=
+      (image_val_preimage_restrictPreimage (t := (V : Set B)) (f := π) (u := {b})).trans
+        (by rw [image_singleton])
+    exact Topology.IsInducing.subtypeVal.isConnected_image.1
+      (himage ▸ h.isConnected_preimage_singleton b)
 
 /-- The fibres of a regular Lagrangian torus fibration are compact. -/
 theorem isCompact_preimage_singleton (b : B) : IsCompact (π ⁻¹' {b}) :=

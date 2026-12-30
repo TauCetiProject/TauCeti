@@ -266,6 +266,25 @@ private theorem val_zero_opens {k : ℕ} (y : V) :
 
 include hσc
 
+/-- On the restricted fibration the graph of a one-form `a` moves the section `s` by `-a`
+in the ambient fibre. -/
+private theorem coe_sectionMapGraph_restrictPreimage (hs : ∀ b ∈ V, π (s b) = b)
+    (a : SmoothForm J V ℝ 1) (y : V) :
+    let p : C(M, B) := ⟨π, h.contMDiff.continuous⟩
+    ((h.restrictPreimage V).sectionMapGraph
+        (hσc.mpullback (Subtype.val : V.comap p → M) contMDiff_subtypeVal)
+        (Set.restrictPreimage_restrictSection p hs) a y : M) =
+      h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) ⟨s y, hs y y.property⟩ := by
+  intro p
+  have h' := h.restrictPreimage V
+  have hσc' := hσc.mpullback (Subtype.val : V.comap p → M) contMDiff_subtypeVal
+  have hsV := Set.restrictPreimage_restrictSection p hs
+  refine (congrArg Subtype.val ((h'.sectionMapGraph_apply hσc' hsV a y).trans
+    (h'.sectionMap_mk hσc' hsV y _))).trans ?_
+  refine (h.coe_fiberAction_restrictPreimage hσc V y _ _).trans ?_
+  exact congrArg (fun x ↦ (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) x : M))
+    (Subtype.ext (Set.val_restrictSection_apply p hs y))
+
 /-- **Two local sections differ by a local one-form.** If `s` and `s'` are smooth sections of `π`
 over an open set `V`, then near every point `b` of `V` the differences `s' y -ᵥ s y` are the
 classes of the values of a smooth one-form `γ` on `B`, whose differential there is
@@ -306,19 +325,10 @@ private theorem exists_eventually_mextDerivₗ_eq_and_fiberVSub_eq_mk {s' : B �
       ((SmoothForm.degreeOneEquiv_mpullback contMDiff_subtypeVal γ y).trans
         (SmoothForm.degreeOneEquiv γ y).comp_mfderiv_subtype_val).symm.trans
         (SmoothForm.degreeOneEquiv_apply_inj.2 hyγ')
-    -- Over `V`, `s' y` is `(-a_y) • s y`. The lemma `val_restrictSection_apply` reads both sections
-    -- as `s` and `s'`.
-    have hy1 : (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) ⟨s y, hs y y.property⟩ :
-        M) = s' y :=
-      (congrArg (fun x ↦ (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) x : M))
-        (Subtype.ext (Set.val_restrictSection_apply p hs y))).symm.trans <|
-      (h.coe_fiberAction_restrictPreimage hσc V y _ _).symm.trans <|
-        (congrArg Subtype.val ((h'.sectionMap_mk hσc' hsV y _).symm.trans
-          ((h'.sectionMapGraph_apply hσc' hsV a y).symm.trans
-            hy.1))).trans (Set.val_restrictSection_apply p hs' y)
     refine (h.fiberVSub_eq_mk_iff hσc).2 (Subtype.ext ?_)
     rw [hγa]
-    exact hy1
+    exact (h.coe_sectionMapGraph_restrictPreimage hσc hs a y).symm.trans <|
+      (congrArg Subtype.val hy.1).trans (Set.val_restrictSection_apply p hs' y)
 
 /-- **Two local sections differ by a local one-form.** If `s` and `s'` are smooth sections of `π`
 over an open set `V`, then near every point `b` of `V` the differences `s' y -ᵥ s y` are the
@@ -372,22 +382,14 @@ private theorem comp_sectionMapGraph_restrictPreimage_eq (hs : ∀ b ∈ V, π (
         (SmoothForm.mpullback (Subtype.val : V → B) contMDiff_subtypeVal γ) =
       g ∘ Subtype.val := by
   intro p
-  have h' := h.restrictPreimage V
-  have hσc' := hσc.mpullback (Subtype.val : V.comap p → M) contMDiff_subtypeVal
   set γV := SmoothForm.mpullback (Subtype.val : V → B) contMDiff_subtypeVal γ
   refine funext fun y ↦ ?_
   have hγV : SmoothForm.degreeOneEquiv γV y = SmoothForm.degreeOneEquiv γ (y : B) :=
     (SmoothForm.degreeOneEquiv_mpullback contMDiff_subtypeVal γ y).trans
       (SmoothForm.degreeOneEquiv γ y).comp_mfderiv_subtype_val
   rw [Function.comp_apply, Function.comp_apply, hg y y.property]
-  refine (congrArg Subtype.val ((h'.sectionMapGraph_apply hσc' _ γV y).trans
-    (h'.sectionMap_mk hσc' (Set.restrictPreimage_restrictSection p hs) y _))).trans ?_
-  rw [h.coe_fiberAction_restrictPreimage hσc, hγV]
-  simp only [Set.val_restrictSection_apply]
-  -- The covector `-γ_y` is negated in `F →L[ℝ] ℝ` on the left, as stated in
-  -- `coe_fiberAction_restrictPreimage`, and in `T*_y B` on the right; `T_y B` is `F` by
-  -- definition.
-  rfl
+  refine (h.coe_sectionMapGraph_restrictPreimage hσc hs γV y).trans ?_
+  exact congrArg (fun β : F →L[ℝ] ℝ ↦ (h.fiberAction hσc y (-β) ⟨s y, hs y y.property⟩ : M)) hγV
 
 /-- **Moving a smooth local section by a one-form gives a smooth local section.** Let `s` be a
 smooth section of `π` over an open set `V`, and let `g` be `s` moved by a one-form `γ` on `B`:

@@ -7,13 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Gluing
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
-public import TauCeti.Geometry.Symplectic.Manifold.Opens
-import Mathlib.Topology.LocalAtTarget
-import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
-import TauCeti.Geometry.Manifold.Submersion.Basic
-import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
-import TauCeti.Topology.Connected.Basic
 
 /-!
 # Restricting a regular Lagrangian torus fibration to an open subset of the base
@@ -22,8 +16,8 @@ Let `σ` be a nondegenerate two-form on `M` and `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`).
 Over an open subset `V` of the base, the restriction `π⁻¹(V) → V` of `π`, with the restriction of
 `σ` to the open set `π⁻¹(V)`, is again a regular Lagrangian torus fibration
-(`IsLagrangianTorusFibration.restrictPreimage`): it is a proper submersion, with the same
-Lagrangian fibres. This works also for manifolds with boundary.
+(`IsLagrangianTorusFibration.restrictPreimage` in `Symplectic.Lagrangian.Fibration`). This
+works also for manifolds with boundary.
 
 For the results on fibre actions, periods and local Lagrangian sections, assume in addition
 that `σ` is closed, the source model is finite-dimensional and boundaryless, and the total
@@ -83,41 +77,6 @@ variable {E H M F H' B : Type*}
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
   (h : hσ.IsLagrangianTorusFibration J π)
-
-/-- **Restriction to an open subset of the base.** Over an open set `V` of the base of a regular
-Lagrangian torus fibration `π`, the restriction `π⁻¹(V) → V` of `π` is a regular Lagrangian torus
-fibration for the restriction of `σ` to the open set `π⁻¹(V)`. -/
-theorem restrictPreimage (V : Opens B) :
-    (hσ.mpullback_subtype_val (V.comap ⟨π, h.contMDiff.continuous⟩)).IsLagrangianTorusFibration J
-      (fun x : V.comap ⟨π, h.contMDiff.continuous⟩ ↦ (⟨π x, x.property⟩ : V)) := by
-  let p : C(M, B) := ⟨π, h.contMDiff.continuous⟩
-  set W := V.comap p
-  set πV : W → V := fun x ↦ ⟨π x, x.property⟩
-  have hdπ (x : W) (v : TangentSpace I x) : mfderiv I J πV x v = mfderiv I J π x v :=
-    Manifold.mfderiv_restrictPreimage_apply h.contMDiff.continuous V v
-  refine
-    { isSubmersion :=
-        (h.isSubmersion.isSubmersionOfComplement_complement.restrictPreimage V).isSubmersion
-      isLagrangian_ker_mfderiv := fun x ↦ ?_
-      isProperMap := h.isProperMap.restrictPreimage (V : Set B)
-      isConnected_preimage_singleton := fun b ↦ ?_ }
-  · have hω : (hσ.mpullback_subtype_val W).symplecticFormAt x = hσ.symplecticFormAt (x : M) :=
-      SymplecticForm.toBilinForm_injective <| by
-        rw [toBilinForm_symplecticFormAt, toBilinForm_symplecticFormAt,
-          SmoothTwoForm.bilinFormAt_mpullback_subtype_val]
-    have hker : (mfderiv I J πV x).ker = (mfderiv I J π x).ker := by
-      ext v
-      simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hdπ]
-      -- The tangent spaces at `πV x` in `V` and at `π x` in `B` are both the model space `F`, so
-      -- the two vanishing conditions are the same statement.
-      exact Iff.rfl
-    rw [hω, hker]
-    exact h.isLagrangian_ker_mfderiv x
-  · have himage : Subtype.val '' (πV ⁻¹' {b}) = π ⁻¹' {(b : B)} :=
-      (image_val_preimage_restrictPreimage (t := (V : Set B)) (f := π) (u := {b})).trans
-        (by rw [image_singleton])
-    exact Topology.IsInducing.subtypeVal.isConnected_image.1
-      (himage ▸ h.isConnected_preimage_singleton b)
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] (hσc : σ.IsClosed) (V : Opens B)
 
