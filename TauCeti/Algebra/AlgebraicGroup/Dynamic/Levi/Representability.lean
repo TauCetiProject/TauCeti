@@ -93,6 +93,27 @@ theorem _root_.BialgHom.leviDefiningHopfIdeal_le_ker (l : H →ₐc[R] LaurentPo
   have h : genericPoint R l ∈ levi (LaurentPolynomial R) l := genericPoint_mem_levi l
   rwa [BialgHom.mem_levi_iff_toIdeal_le_ker, l.genericPoint_self, ofConv_toConv] at h
 
+/-- If one cocharacter factors through the Levi of another, the converse holds too. -/
+theorem leviDefiningHopfIdeal_le_ker_symm {l m : H →ₐc[R] LaurentPolynomial R}
+    (h : (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom) :
+    (leviDefiningHopfIdeal m).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
+  have hm : genericPoint (LaurentPolynomial R) m ∈
+      levi (LaurentPolynomial (LaurentPolynomial R)) l := by
+    rw [BialgHom.mem_levi_iff_toIdeal_le_ker]
+    intro x hx
+    have hx' : m x = 0 := RingHom.mem_ker.mp (h hx)
+    change (genericPoint (LaurentPolynomial R) m).ofConv x = 0
+    rw [genericPoint_ofConv, AlgHom.comp_apply]
+    simp [hx']
+  apply (m.mem_levi_iff_toIdeal_le_ker (toConv l.toAlgHom)).mp
+  rw [← l.genericPoint_self, mem_levi_iff, conjugate_apply, mul_inv_eq_iff_eq_mul]
+  have hc : constPoint (LaurentPolynomial R) (genericPoint R l) =
+      AlgHom.mapValue (IsScalarTower.toAlgHom R (LaurentPolynomial R)
+        (LaurentPolynomial (LaurentPolynomial R))) (genericPoint R l) := by
+    rw [constPoint_apply, AlgHom.mapValue_apply]
+  rw [hc, genericPoint_eq_pointsHom l, mapValue_pointsHom]
+  exact (l.commute_pointsHom_of_mem_levi hm _).eq
+
 /-- The universal point of the closed subgroup defined by the Levi ideal lies in the dynamic
 Levi. -/
 theorem toConv_mkQuotient_mem_levi (l : H →ₐc[R] LaurentPolynomial R) :

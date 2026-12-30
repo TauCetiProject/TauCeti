@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Stability
 
 /-!
@@ -39,89 +40,15 @@ universe u v w
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
   {A : Type w} [CommRing A] [Algebra R A] {l m : H →ₐc[R] LaurentPolynomial R}
 
-/-- The limit of a point in a closed subgroup stable under the cocharacter stays in it. -/
-theorem limit_mem_quotientPointsSubgroup {I : HopfIdeal R H} (hI : I.IsCocharacterStable l)
-    (g : parabolic A l) (hg : g.val ∈ CommHopfAlgCat.quotientPointsSubgroup
-      (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R A)) :
-    limit A l g ∈ CommHopfAlgCat.quotientPointsSubgroup
-      (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R A) := by
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hg ⊢
-  intro x hx
-  rw [limit_apply_eq_coeff_conjugate, coeff_conjugate]
-  exact hg _ (HopfIdeal.isCocharacterStable_iff_coeff_mem.mp hI x hx 0)
-
-/-- If one cocharacter factors through the Levi of another, the converse holds too. -/
-theorem leviDefiningHopfIdeal_le_ker_symm
+/-- For commuting cocharacters the first limit preserves the second parabolic. -/
+theorem limit_mem_parabolic_of_le_ker
     (h : (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom) :
-    (leviDefiningHopfIdeal m).toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom := by
-  have hm := HopfIdeal.genericPoint_mem_quotientPointsSubgroup_of_le_ker
-    (A := LaurentPolynomial R) h
-  rw [quotientPointsSubgroup_leviDefiningHopfIdeal] at hm
-  apply (m.mem_levi_iff_toIdeal_le_ker (toConv l.toAlgHom)).mp
-  rw [← l.genericPoint_self, mem_levi_iff, conjugate_apply, mul_inv_eq_iff_eq_mul,
-    genericPoint_eq_pointsHom l, constPoint_apply, ← AlgHom.mapValue_apply,
-    mapValue_pointsHom]
-  exact (l.commute_pointsHom_of_mem_levi hm _).eq
-
-variable {K : Subgroup (WithConv (H →ₐ[R] A))}
-
-/-- The unipotent coordinate when the Levi factor is written on the left. -/
-theorem limit_inv_mul_mem_unipotent {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l) :
-    (limit A l ⟨g, hg⟩)⁻¹ * g ∈ unipotent A l := by
-  have h := inv_mem (mul_limit_inv_mem_unipotent (inv_mem hg))
-  rw [mul_inv_rev, inv_inv, inv_inv] at h
-  rw [← map_inv]
-  exact h
-
-/-- Multiplication in Levi-first order restricts to a bijection on intersections with
-any subgroup preserved by the limit of the cocharacter. -/
-noncomputable def leviDecompositionInfEquiv
-    (hK : ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K) :
-    (↥(levi A l ⊓ K) × ↥(unipotent A l ⊓ K)) ≃ ↥(parabolic A l ⊓ K) where
-  toFun x := ⟨x.1.val * x.2.val,
-    mul_mem ⟨levi_le_parabolic x.1.property.1, x.1.property.2⟩
-      ⟨unipotent_le_parabolic x.2.property.1, x.2.property.2⟩⟩
-  invFun g :=
-    let p : parabolic A l := ⟨g.val, g.property.1⟩
-    have hz := hK p g.property.2
-    (⟨limit A l p, limit_mem_levi p, hz⟩,
-      ⟨(limit A l p)⁻¹ * g.val, limit_inv_mul_mem_unipotent p.property,
-        K.mul_mem (K.inv_mem hz) g.property.2⟩)
-  left_inv x := by
-    have hd : Disjoint (unipotent A l) (levi A l) :=
-      disjoint_iff.mpr unipotent_inf_levi
-    apply Subgroup.mul_injective_of_disjoint (hd.symm.mono inf_le_left inf_le_left)
-    exact mul_inv_cancel_left _ _
-  right_inv g := Subtype.ext (mul_inv_cancel_left _ _)
-
-/-- The restricted Levi decomposition in the forward direction is multiplication. -/
-@[simp]
-theorem coe_leviDecompositionInfEquiv_apply
-    (hK : ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K)
-    (x : ↥(levi A l ⊓ K) × ↥(unipotent A l ⊓ K)) :
-    (leviDecompositionInfEquiv hK x).val = x.1.val * x.2.val := (rfl)
-
-/-- The first coordinate of the restricted decomposition is the limit. -/
-@[simp]
-theorem coe_leviDecompositionInfEquiv_symm_apply_fst
-    (hK : ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K)
-    (g : ↥(parabolic A l ⊓ K)) :
-    ((leviDecompositionInfEquiv hK).symm g).1.val = limit A l ⟨g.val, g.property.1⟩ := (rfl)
-
-/-- Removing the limit on the left gives the second coordinate. -/
-@[simp]
-theorem coe_leviDecompositionInfEquiv_symm_apply_snd
-    (hK : ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K)
-    (g : ↥(parabolic A l ⊓ K)) :
-    ((leviDecompositionInfEquiv hK).symm g).2.val =
-      (limit A l ⟨g.val, g.property.1⟩)⁻¹ * g.val := (rfl)
-
-private theorem limit_mem_of_stable {I : HopfIdeal R H} (hI : I.IsCocharacterStable l)
-    (he : CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I
-      (CommAlgCat.of R A) = K) :
-    ∀ g : parabolic A l, g.val ∈ K → limit A l g ∈ K := by
-  subst K
-  exact limit_mem_quotientPointsSubgroup hI
+    ∀ g : parabolic A l, g.val ∈ parabolic A m → limit A l g ∈ parabolic A m := by
+  have hl := (HopfIdeal.toIdeal_le_toIdeal.mpr
+    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal m)).trans
+      (leviDefiningHopfIdeal_le_ker_symm h)
+  exact limit_mem_of_eq_quotientPointsSubgroup (HopfIdeal.isCocharacterStable_of_le_ker hl)
+    (quotientPointsSubgroup_parabolicDefiningHopfIdeal m)
 
 variable (A) in
 /-- **Four-factor decomposition of an intersection of dynamic parabolics.** If `m` factors
@@ -134,18 +61,13 @@ noncomputable def parabolicInfEquiv
       ↥(parabolic A l ⊓ parabolic A m) := by
   have hm := (HopfIdeal.toIdeal_le_toIdeal.mpr
     (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).trans h
-  have hl := (HopfIdeal.toIdeal_le_toIdeal.mpr
-    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal m)).trans
-      (leviDefiningHopfIdeal_le_ker_symm h)
-  let eL := leviDecompositionInfEquiv (limit_mem_of_stable
+  let eL := leviDecompositionInfEquiv (limit_mem_of_eq_quotientPointsSubgroup
     (HopfIdeal.isCocharacterStable_of_le_ker h)
     (quotientPointsSubgroup_leviDefiningHopfIdeal l (CommAlgCat.of R A)))
-  let eU := leviDecompositionInfEquiv (limit_mem_of_stable (A := A)
+  let eU := leviDecompositionInfEquiv (limit_mem_of_eq_quotientPointsSubgroup (A := A)
     (HopfIdeal.isCocharacterStable_unipotentDefiningHopfIdeal_of_le_ker hm)
     (BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal l))
-  let eQ := leviDecompositionInfEquiv (limit_mem_of_stable (A := A)
-    (HopfIdeal.isCocharacterStable_of_le_ker hl)
-    (quotientPointsSubgroup_parabolicDefiningHopfIdeal m))
+  let eQ := leviDecompositionInfEquiv (limit_mem_parabolic_of_le_ker (A := A) h)
   exact ((eL.trans (MulEquiv.subgroupCongr (inf_comm _ _)).toEquiv).prodCongr
     (eU.trans (MulEquiv.subgroupCongr (inf_comm _ _)).toEquiv)).trans eQ
 
@@ -156,7 +78,51 @@ theorem coe_parabolicInfEquiv_apply
     (h : (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom)
     (x : (↥(levi A m ⊓ levi A l) × ↥(unipotent A m ⊓ levi A l)) ×
       (↥(levi A m ⊓ unipotent A l) × ↥(unipotent A m ⊓ unipotent A l))) :
-    (parabolicInfEquiv A h x).val = x.1.1.val * x.1.2.val * (x.2.1.val * x.2.2.val) := (rfl)
+    (parabolicInfEquiv A h x).val = x.1.1.val * x.1.2.val * (x.2.1.val * x.2.2.val) := by
+  simp [parabolicInfEquiv]
+
+section
+
+variable (h : (leviDefiningHopfIdeal l).toIdeal ≤ RingHom.ker m.toAlgHom.toRingHom)
+  (g : ↥(parabolic A l ⊓ parabolic A m))
+
+/-- Taking the second limit gives the Levi component of the first limit. -/
+@[simp]
+theorem coe_parabolicInfEquiv_symm_apply_fst_fst :
+    ((parabolicInfEquiv A h).symm g).1.1.val =
+      let z := limit A l ⟨g.val, g.property.1⟩
+      limit A m ⟨z, limit_mem_parabolic_of_le_ker h _ g.property.2⟩ := by
+  simp [parabolicInfEquiv]
+
+/-- Removing the second limit gives the unipotent component of the first limit. -/
+@[simp]
+theorem coe_parabolicInfEquiv_symm_apply_fst_snd :
+    ((parabolicInfEquiv A h).symm g).1.2.val =
+      let z := limit A l ⟨g.val, g.property.1⟩
+      (limit A m ⟨z, limit_mem_parabolic_of_le_ker h _ g.property.2⟩)⁻¹ * z := by
+  simp [parabolicInfEquiv]
+
+/-- Taking the second limit gives the Levi component of the first left quotient. -/
+@[simp]
+theorem coe_parabolicInfEquiv_symm_apply_snd_fst :
+    ((parabolicInfEquiv A h).symm g).2.1.val =
+      let z := limit A l ⟨g.val, g.property.1⟩
+      have hz : z ∈ parabolic A m := limit_mem_parabolic_of_le_ker h _ g.property.2
+      let u := z⁻¹ * g.val
+      limit A m ⟨u, mul_mem (inv_mem hz) g.property.2⟩ := by
+  simp [parabolicInfEquiv]
+
+/-- Removing the second limit gives the unipotent component of the first left quotient. -/
+@[simp]
+theorem coe_parabolicInfEquiv_symm_apply_snd_snd :
+    ((parabolicInfEquiv A h).symm g).2.2.val =
+      let z := limit A l ⟨g.val, g.property.1⟩
+      have hz : z ∈ parabolic A m := limit_mem_parabolic_of_le_ker h _ g.property.2
+      let u := z⁻¹ * g.val
+      (limit A m ⟨u, mul_mem (inv_mem hz) g.property.2⟩)⁻¹ * u := by
+  simp [parabolicInfEquiv]
+
+end
 
 /-- Change of value algebra acts coordinatewise on the four factors. In particular, for
 an endomorphism and `y = x`, a product is fixed exactly when each coordinate is fixed. -/
