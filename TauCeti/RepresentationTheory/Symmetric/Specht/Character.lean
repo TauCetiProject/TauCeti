@@ -54,6 +54,8 @@ orthogonality relations and the specification `TauCeti.IsCharacterTableSpec` —
   the diagram-indexed Specht module of `YoungDiagram.ofPartition μ`.
 * `TauCeti.spechtChar_cast`: the integer character casts to the character of `S^μ` over any
   commutative ring.
+* `Nat.Partition.character_spechtModule_intCast`: over a field the bundled `FDRep.character`
+  simplifies to the same cast.
 * `TauCeti.spechtChar_eq_of_partition_eq`: it depends only on the cycle type.
 * `TauCeti.spechtChar_one`: the value at the identity is the degree `dim_ℚ S^μ`.
 * `TauCeti.spechtChar_one_eq_finrank`: this ordinary degree is the rank of `S^μ` over any
@@ -136,6 +138,16 @@ theorem spechtChar_cast (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
   refine congrArg (Int.cast : ℤ → R) (Int.cast_injective (α := ℚ) ?_)
   rw [spechtChar_def, FDRep.intCharacter_cast, ← FDRep.character_ρ,
     character_spechtModule_apply, intCast_character_spechtSubrepresentation]
+
+-- Match the applied character before `FDRep.character_of` rewrites the underlying function.
+/-- Over a field, the bundled character of the Specht module is the cast of its ordinary
+integer character. This gives `FDRep.character` the same normal form as `Representation.character`
+in `TauCeti.spechtChar_cast`. -/
+@[simp↓]
+theorem _root_.Nat.Partition.character_spechtModule_intCast {K : Type*} [Field K]
+    (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
+    (spechtModule (R := K) μ).character σ = (spechtChar μ σ : K) := by
+  rw [← FDRep.character_ρ, ← spechtChar_cast]
 
 /-- **The integer character is a class function.** -/
 @[simp]
