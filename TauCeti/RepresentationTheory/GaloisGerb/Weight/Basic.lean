@@ -12,12 +12,19 @@ import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Module.GradedModule.Finite.Rank
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Weights of a gerb representation
 
 The multiplicity of a weight is the dimension of its homogeneous piece.
 A lift of a field automorphism transports the pieces semilinearly.
+For weights in the orbit of `x`, `finrank_eq_ncard_orbit_mul_of_weights_subset` gives the
+dimension as the orbit size times the dimension at `x`.
+
+## References
+
+* P. Scholze, *p-adic geometry*, ICM 2018, Construction 9.3, for global isocrystals.
 -/
 
 public section
@@ -96,5 +103,19 @@ theorem card_weights : V.weights.card = finrank K V.toEquivariant := by
     _ = _ := by
       simp only [V.count_weights]
       exact TauCeti.finsum_finrank_eq_finrank_of_isInternal V.grading.isInternal
+
+/-- If every weight belongs to the orbit of `x`, the dimension is the size of that orbit
+times the dimension of the piece at `x`. -/
+theorem finrank_eq_ncard_orbit_mul_of_weights_subset (x : X) :
+    letI := MulAction.compHom X rho
+    (∀ y ∈ V.weights, y ∈ MulAction.orbit (K ≃ₐ[F] K) x) →
+      finrank K V.toEquivariant =
+        (MulAction.orbit (K ≃ₐ[F] K) x).ncard * finrank K (V.grading.piece x) := by
+  let := MulAction.compHom X rho
+  intro h
+  rw [← V.card_weights, ← V.count_weights]
+  apply Multiset.card_eq_ncard_orbit_mul_count V.weights x _ h
+  intro σ
+  simpa only [MulAction.compHom_smul_def, Module.End.smul_def] using V.map_weights σ
 
 end GroupExtension.GerbRep
