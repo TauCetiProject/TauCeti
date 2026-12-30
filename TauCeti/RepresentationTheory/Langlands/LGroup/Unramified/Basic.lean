@@ -244,7 +244,7 @@ theorem exists_comp_map_eq_iff_isUnramifiedOn (hη : Function.Surjective η)
 variable (τ₁ K) in
 /-- The identity induces the identity. -/
 @[simp]
-theorem descend_id (hη : Function.Surjective η) :
+theorem IsUnramifiedOn.descend_id (hη : Function.Surjective η) :
     (isUnramifiedOn_id (τ₁.comp η) K η.ker).descend hη = MonoidHom.id (LGroup τ₁ K) :=
   (IsUnramifiedOn.eq_descend _ hη rfl).symm
 

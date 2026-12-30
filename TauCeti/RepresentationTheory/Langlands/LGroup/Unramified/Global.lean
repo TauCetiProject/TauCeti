@@ -39,7 +39,7 @@ semisimplicity is assumed, so this applies to L-homomorphisms that are not admis
   of a finite extension, then it is unramified at the places that are unramified in this extension.
 * `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn_inertiaGroup`: over the absolute Galois group,
   `ρ` is unramified at almost all places.
-* `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn_of_le_unitsAboveIdeleClass`: over a group `W`
+* `TauCeti.Langlands.LGroup.eventually_isUnramifiedOn_of_le_unitIdeleClassesAbove`: over a group `W`
   that receives `C_L`, `ρ` is unramified on almost all members of a family of subgroups, if almost
   all of them lie in the images of the local units.
 
@@ -74,14 +74,8 @@ theorem IsUnramifiedOn.inertiaGroup {L : IntermediateField F (AlgebraicClosure F
     (h : IsUnramifiedOn ρ L.fixingSubgroup)
     {Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} [Q.IsPrime]
     {v : HeightOneSpectrum (𝓞 F)} (hQ : Q.under (𝓞 F) = v.asIdeal)
-    (hv : v ∉ Chebotarev.ramifiedPrimes F L) : IsUnramifiedOn ρ (inertiaGroup F Q) := by
-  -- `L` lies in the maximal extension that is unramified outside the places that ramify in `L`.
-  have hL : L ≤ RestrictedRamification.maxUnramifiedOutside F (AlgebraicClosure F)
-      (Chebotarev.ramifiedPrimes F L) :=
-    RestrictedRamification.le_maxUnramifiedOutside fun v hv ↦
-      (Chebotarev.notMem_ramifiedPrimes_iff_isUnramifiedIn v).mp hv
-  exact h.mono <| (RestrictedRamification.inertiaGroup_le_fixingSubgroup_maxUnramifiedOutside
-    (Finset.mem_coe.not.mpr hv) Q hQ).trans (IntermediateField.fixingSubgroup_le hL)
+    (hv : v ∉ Chebotarev.ramifiedPrimes F L) : IsUnramifiedOn ρ (inertiaGroup F Q) :=
+  h.mono <| RestrictedRamification.inertiaGroup_le_fixingSubgroup_of_notMem_ramifiedPrimes L hQ hv
 
 end Ramification
 
@@ -139,16 +133,16 @@ of the local units above `v`. Let `ρ` be a homomorphism of L-groups over `W` wh
 `W` is continuous at `1`, with `G₂` of finite type over the field `k` and with points in a normed
 `k`-algebra `K` such as `ℂ` (`NormSMulClass ℤ K`). Let a neighbourhood of `1` in `W` act trivially
 on `G₂`. Then `ρ` is unramified on `I v` for almost all `v`. -/
-theorem eventually_isUnramifiedOn_of_le_unitsAboveIdeleClass (hρ : rightHom.comp ρ = rightHom)
+theorem eventually_isUnramifiedOn_of_le_unitIdeleClassesAbove (hρ : rightHom.comp ρ = rightHom)
     (hc : ContinuousAt (fun w ↦ ρ (inr w)) 1) (hσ : (σ₂.ker : Set W) ∈ 𝓝 1)
     (j : IdeleClassGroup (𝓞 L) L →ₜ* W) {I : HeightOneSpectrum (𝓞 F) → Subgroup W}
-    (hI : ∀ᶠ v in cofinite, I v ≤ (unitsAboveIdeleClass L v).map j.toMonoidHom) :
+    (hI : ∀ᶠ v in cofinite, I v ≤ (unitIdeleClassesAbove L v).map j.toMonoidHom) :
     ∀ᶠ v in cofinite, IsUnramifiedOn ρ (I v) := by
   have hj := (tendsto_image_smallSets.mpr (j.continuous.tendsto' 1 1 (_root_.map_one j))).comp
-    (tendsto_unitsAboveIdeleClass F L)
+    (tendsto_unitIdeleClassesAbove F L)
   have h := eventually_isUnramifiedOn hρ hc hσ
     (PointTopology.hasNoSmallSubgroups_of_finiteType k H₂ K)
-    (I := fun v : HeightOneSpectrum (𝓞 F) ↦ (unitsAboveIdeleClass L v).map j.toMonoidHom)
+    (I := fun v : HeightOneSpectrum (𝓞 F) ↦ (unitIdeleClassesAbove L v).map j.toMonoidHom)
     (hj.congr fun v ↦ (Subgroup.coe_map j.toMonoidHom _).symm)
   filter_upwards [h, hI] with v hv hIv using hv.mono hIv
 

@@ -26,12 +26,12 @@ result says that the images of these inertia groups shrink to `1`.
 
 ## Main definitions
 
-* `TauCeti.GlobalNumberFields.unitsAboveIdeleClass`: the subgroup of `C_L` of the classes of the
+* `TauCeti.GlobalNumberFields.unitIdeleClassesAbove`: the subgroup of `C_L` of the classes of the
   local units at the places above `v`.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.tendsto_unitsAboveIdeleClass`: the subgroups shrink to `1`.
+* `TauCeti.GlobalNumberFields.tendsto_unitIdeleClassesAbove`: the subgroups shrink to `1`.
 
 ## References
 
@@ -50,16 +50,16 @@ variable {K : Type*} (L : Type*) [Field K] [Field L] [NumberField L] [Algebra K 
 
 /-- The image in the idele class group `C_L` of the product of the local unit groups `𝒪_{L_w}ˣ` over
 the places `w` of `L` above a finite place `v` of `K`. -/
-def unitsAboveIdeleClass (v : HeightOneSpectrum (𝓞 K)) : Subgroup (IdeleClassGroup (𝓞 L) L) :=
+def unitIdeleClassesAbove (v : HeightOneSpectrum (𝓞 K)) : Subgroup (IdeleClassGroup (𝓞 L) L) :=
   (((QuotientGroup.mk' _).comp (integralUnitIdele (𝓞 L) L)).comp
     (extendByOneIntegralUnits L (HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) {v}))).range
 
 variable {L}
 
-/-- An idele class lies in `unitsAboveIdeleClass L v` exactly when it is represented by a tuple of
+/-- An idele class lies in `unitIdeleClassesAbove L v` exactly when it is represented by a tuple of
 local units at the places above `v`, extended by `1`. -/
-theorem mem_unitsAboveIdeleClass_iff {v : HeightOneSpectrum (𝓞 K)} {x : IdeleClassGroup (𝓞 L) L} :
-    x ∈ unitsAboveIdeleClass L v ↔
+theorem mem_unitIdeleClassesAbove_iff {v : HeightOneSpectrum (𝓞 K)} {x : IdeleClassGroup (𝓞 L) L} :
+    x ∈ unitIdeleClassesAbove L v ↔
       ∃ u : ∀ w : HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) {v},
           (w.val.adicCompletionIntegers L)ˣ,
         QuotientGroup.mk (integralUnitIdele (𝓞 L) L (extendByOneIntegralUnits L _ u)) = x :=
@@ -69,9 +69,9 @@ variable (K L) in
 /-- **The classes of the local units above `v` shrink to `1`.** Every neighbourhood of `1` in the
 idele class group `C_L` contains the classes of all tuples of local units at the places above `v`,
 for all but finitely many finite places `v` of `K`. -/
-theorem tendsto_unitsAboveIdeleClass :
+theorem tendsto_unitIdeleClassesAbove :
     Tendsto (fun v : HeightOneSpectrum (𝓞 K) ↦
-      (unitsAboveIdeleClass L v : Set (IdeleClassGroup (𝓞 L) L))) cofinite (𝓝 1).smallSets := by
+      (unitIdeleClassesAbove L v : Set (IdeleClassGroup (𝓞 L) L))) cofinite (𝓝 1).smallSets := by
   -- A place `w` of `L` lies above at most one place of `K`.
   have h (w : HeightOneSpectrum (𝓞 L)) : ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite,
       w ∉ HeightOneSpectrum.primesAbove (𝓞 K) (𝓞 L) {v} := by
@@ -82,7 +82,7 @@ theorem tendsto_unitsAboveIdeleClass :
   have := (tendsto_image_smallSets.mpr (hf.tendsto' 1 1 (map_one _))).comp
     (tendsto_range_extendByOneIntegralUnits (K := L) h)
   refine this.congr fun v ↦ ?_
-  rw [Function.comp_apply, unitsAboveIdeleClass, MonoidHom.coe_range,
+  rw [Function.comp_apply, unitIdeleClassesAbove, MonoidHom.coe_range,
     MonoidHom.coe_comp _ (extendByOneIntegralUnits L _), Set.range_comp]
 
 end TauCeti.GlobalNumberFields
