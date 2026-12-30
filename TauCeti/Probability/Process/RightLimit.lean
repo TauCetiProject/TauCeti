@@ -58,8 +58,6 @@ measure is also necessary (`MeasureTheory.StronglyAdapted.exists_isCadlag_ae_eq_
   `X t` if `X` is right-continuous in measure at `t` along `T` and almost every path has a right
   limit at `t` along `T`. The neighbourhoods of `t` from the right along `T` must be countably
   generated, as they are for `T` countable.
-* `MeasureTheory.tendstoInMeasure_nhdsGT_of_modification`: for a finite measure, a process with a
-  modification whose paths are right-continuous at `t` is right-continuous in measure at `t`.
 * `MeasureTheory.tendstoInMeasure_rightLimWithin`: for a finite measure, the right limit at `t`
   along a countable set accumulating there is the limit of `X` in measure from the right at `t`, if
   along every countable set almost every path has a right limit at `t`.
@@ -191,21 +189,6 @@ theorem TendstoInMeasure.rightLimWithin_ae_eq [EMetricSpace E] {t : ι}
   · exact .of_forall fun ω ↦ rightLimWithin_eq_of_eq_bot _ ht
   filter_upwards [h.ae_tendsto_of_ae_exists_tendsto hlim] with ω hω
   exact tendsto_nhds_unique (tendsto_rightLimWithin_of_tendsto ⟨_, hω⟩) hω
-
-omit [OrderTopology ι] in
-/-- **A process with a right-continuous modification is right-continuous in measure.** Suppose that
-`μ` is finite and that the neighbourhoods of `t` from the right are countably generated. If `X` has
-a modification `Y`, almost every path of which is right-continuous at `t`, then `X s` tends to `X t`
-in measure as `s` decreases to `t`. -/
-theorem tendstoInMeasure_nhdsGT_of_modification [PseudoEMetricSpace E] [IsFiniteMeasure μ] {t : ι}
-    [(𝓝[>] t).IsCountablyGenerated] {Y : ι → Ω → E} (hX : ∀ s, AEStronglyMeasurable (X s) μ)
-    (hY : ∀ᵐ ω ∂μ, ContinuousWithinAt (Y · ω) (Ioi t) t) (hYX : ∀ s, Y s =ᵐ[μ] X s) :
-    TendstoInMeasure μ X (𝓝[>] t) (X t) := by
-  refine fun ε hε ↦ tendsto_of_seq_tendsto fun v hv ↦ ?_
-  refine tendstoInMeasure_of_tendsto_ae (fun n ↦ hX (v n)) ?_ ε hε
-  filter_upwards [hY, hYX t, ae_all_iff.2 fun n ↦ hYX (v n)] with ω hω ht hvω
-  rw [← ht]
-  exact (hω.tendsto.comp hv).congr hvω
 
 section AllCountableSets
 
@@ -354,9 +337,10 @@ theorem StronglyAdapted.exists_isCadlag_ae_eq_iff [IsFiniteMeasure μ] (hX : Str
         ∃ y, Tendsto (X · ω) (𝓝[S ∩ Iio t] t) (𝓝 y)) :
     (∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧ ∀ t, Y t =ᵐ[μ] X t) ↔
       ∀ t, TendstoInMeasure μ X (𝓝[>] t) (X t) :=
-  ⟨fun ⟨_, _, hcad, hYX⟩ t ↦ tendstoInMeasure_nhdsGT_of_modification
-    (fun s ↦ ((hX s).mono (ℱ.le s)).aestronglyMeasurable)
-    (.of_forall fun ω ↦ (hcad ω).isRightContinuous t) hYX, hX.exists_isCadlag_ae_eq h⟩
+  ⟨fun ⟨_, hY, hcad, hYX⟩ t ↦ (tendstoInMeasure_of_tendsto_ae_of_isCountablyGenerated
+    (.of_forall fun s ↦ ((hY s).mono (ℱ.le s)).aestronglyMeasurable)
+    (.of_forall fun ω ↦ (hcad ω).isRightContinuous t)).congr hYX (hYX t),
+    hX.exists_isCadlag_ae_eq h⟩
 
 end Regularization
 

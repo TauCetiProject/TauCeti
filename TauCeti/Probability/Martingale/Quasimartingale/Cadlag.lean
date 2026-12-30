@@ -49,10 +49,8 @@ the modification is then a quasimartingale (`TauCeti.IsQuasimartingale.exists_is
 * `TauCeti.IsQuasimartingale.countable_not_rightLimWithin_ae_eq`: the right limits along any
   countable set of times agree with the process outside a countable set of times.
 * `TauCeti.IsQuasimartingale.exists_isCadlag_tendstoInMeasure`: the càdlàg regularization.
-* `TauCeti.IsQuasimartingale.exists_isCadlag_ae_eq`: the càdlàg modification of a quasimartingale
-  which is right-continuous in probability.
-* `TauCeti.IsQuasimartingale.exists_isCadlag_ae_eq_iff`: right-continuity in probability is also
-  necessary for the existence of a càdlàg modification.
+* `TauCeti.IsQuasimartingale.exists_isCadlag_ae_eq_iff`: a quasimartingale has a càdlàg
+  modification if and only if it is right-continuous in probability at every time.
 
 ## References
 
@@ -174,14 +172,6 @@ theorem exists_isCadlag_tendstoInMeasure [𝓕.IsRightContinuous] [𝓕.IsComple
   obtain ⟨T, hT, hTd⟩ := TopologicalSpace.exists_countable_dense ι
   exact (hX.integrable_rightLimWithin hT t).congr <| tendstoInMeasure_ae_unique
     (hX.tendstoInMeasure_rightLimWithin hT fun _ ↦ hTd.nhdsWithin_inter_Ioi_neBot) (hlim t)
-
-/-- **Càdlàg modification of a real quasimartingale.** Under the usual conditions, a real
-quasimartingale which is right-continuous in probability at every time has a strongly adapted
-modification all of whose paths are càdlàg. -/
-theorem exists_isCadlag_ae_eq [𝓕.IsRightContinuous] [𝓕.IsComplete P]
-    (hX : IsQuasimartingale 𝓕 X P) (hright : ∀ t, TendstoInMeasure P X (𝓝[>] t) (X t)) :
-    ∃ Y : ι → Ω → ℝ, StronglyAdapted 𝓕 Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧ ∀ t, Y t =ᵐ[P] X t :=
-  hX.stronglyAdapted.exists_isCadlag_ae_eq (fun _ hS ↦ hX.ae_forall_exists_tendsto hS) hright
 
 /-- **Existence of a càdlàg modification of a real quasimartingale.** Under the usual conditions, a
 real quasimartingale has a modification all of whose paths are càdlàg if and only if it is
