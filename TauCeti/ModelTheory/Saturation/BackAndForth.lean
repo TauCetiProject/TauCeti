@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.BackAndForth.Family
 public import TauCeti.ModelTheory.Saturation.Basic
 import Mathlib.Data.Set.Finite.Range
+import TauCeti.ModelTheory.Types
 
 /-!
 # Saturation and back-and-forth families

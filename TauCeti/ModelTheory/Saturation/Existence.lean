@@ -12,6 +12,7 @@ import TauCeti.ModelTheory.ModelExistence.ElementaryEmbedding
 import TauCeti.ModelTheory.Satisfiability
 import TauCeti.ModelTheory.Saturation.FiniteTypes
 import TauCeti.ModelTheory.Semantics
+import TauCeti.ModelTheory.Types
 
 /-!
 # Saturated elementary extensions

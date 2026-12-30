@@ -10,7 +10,6 @@ public import Mathlib.ModelTheory.Types
 public import TauCeti.ModelTheory.LanguageMap
 import Mathlib.ModelTheory.Skolem
 import TauCeti.ModelTheory.Semantics
-import TauCeti.ModelTheory.Syntax
 
 /-!
 # Entailment and completeness of first-order theories along language maps

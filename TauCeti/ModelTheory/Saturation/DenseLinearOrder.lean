@@ -10,6 +10,7 @@ public import TauCeti.ModelTheory.Saturation.Basic
 import TauCeti.ModelTheory.BackAndForth.LinearOrder
 import TauCeti.ModelTheory.Saturation.BackAndForth
 import TauCeti.ModelTheory.Saturation.Existence
+import TauCeti.ModelTheory.Types
 
 /-!
 # Saturation of dense linear orders without endpoints

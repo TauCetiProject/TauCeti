@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.Saturation.Basic
 import TauCeti.ModelTheory.Satisfiability
 import TauCeti.ModelTheory.Semantics
+import TauCeti.ModelTheory.Types
 
 /-!
 # Finite types in saturated structures
