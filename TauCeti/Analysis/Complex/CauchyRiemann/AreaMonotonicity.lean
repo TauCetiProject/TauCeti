@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.Deriv.Const
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.SublevelGrowth
 
 /-!
@@ -46,11 +47,11 @@ immersed point the derivative is conformal, so `A(t) / t²` is at least nearly `
 ## Main results
 
 * `TauCeti.setIntegral_mul_re_inner_I_smul_fderiv_eq`: the cut-off Stokes identity.
-* `TauCeti.monotoneOn_exp_mul_setIntegral_mul_norm_fderiv_sq_div_sq`: monotonicity of the area
+* `TauCeti.monotoneOn_exp_mul_setIntegral_mul_norm_fderiv_one_sq_div_sq`: monotonicity of the area
   weighted by a cutoff.
-* `TauCeti.monotoneOn_exp_mul_setIntegral_norm_fderiv_sq_div_sq`: monotonicity of
+* `TauCeti.monotoneOn_exp_mul_setIntegral_norm_fderiv_one_sq_div_sq`: monotonicity of
   `e^{4 C t} A(t) / t²`.
-* `TauCeti.pi_mul_sq_le_exp_mul_setIntegral_norm_fderiv_sq`: the lower bound
+* `TauCeti.pi_mul_sq_le_exp_mul_setIntegral_norm_fderiv_one_sq`: the lower bound
   `π t² ≤ e^{4 C t} A(t)` at the image of an immersed point.
 
 ## References
@@ -137,13 +138,13 @@ private theorem setIntegral_mul_re_inner_I_smul_fderiv_eq_aux {U : Set ℂ} {u :
       simp [radialForm, hφρ _ (not_le.1 fun h' ↦ h ⟨hz.1, h'⟩)])) v
   have hA := integrableOn_comp_mul_of_isCompact_sep_le (μ := volume)
     (f := fun z ↦ ‖u z‖ ^ 2) (e := fun z ↦
-    re ⟪I • fderiv ℝ u z 1, fderiv ℝ u z I⟫_ℂ) hU (hcu.norm.pow 2) (by fun_prop) hφ.continuous
-    hφρ hK
+    re ⟪I • fderiv ℝ u z 1, fderiv ℝ u z I⟫_ℂ) hU.measurableSet (hcu.norm.pow 2) (by fun_prop)
+    hφ.continuous hφρ hK
   have hB := integrableOn_comp_mul_of_isCompact_sep_le (μ := volume)
     (f := fun z ↦ ‖u z‖ ^ 2) (e := fun z ↦
     re ⟪u z, fderiv ℝ u z 1⟫_ℂ * re ⟪I • u z, fderiv ℝ u z I⟫_ℂ -
-      re ⟪u z, fderiv ℝ u z I⟫_ℂ * re ⟪I • u z, fderiv ℝ u z 1⟫_ℂ) hU (hcu.norm.pow 2)
-    (by fun_prop) (hφ.continuous_deriv le_rfl)
+      re ⟪u z, fderiv ℝ u z I⟫_ℂ * re ⟪I • u z, fderiv ℝ u z 1⟫_ℂ) hU.measurableSet
+    (hcu.norm.pow 2) (by fun_prop) (hφ.continuous_deriv le_rfl)
     (fun s hs ↦ deriv_eq_zero_of_forall_le_eq (fun t ht ↦ hφρ t (hs.trans_le ht)) le_rfl) hK
   have key := integral_sub (hF I 1).1 (hF 1 I).1
   rw [(hF I 1).2, (hF 1 I).2, sub_zero, setIntegral_congr_fun hU.measurableSet
@@ -232,7 +233,7 @@ private theorem one_sub_mul_setIntegral_le {U : Set ℂ} {u : ℂ → E} {x₀ :
   have hI : ContinuousOn (fun z ↦ fderiv ℝ u z I) U := hdu.clm_apply continuousOn_const
   have hint {ψ : ℝ → ℝ} {g : ℂ → ℝ} (hψ : Continuous ψ) (hψρ : ∀ s, t ^ 2 < s → ψ s = 0)
       (hg : ContinuousOn g U) : IntegrableOn (fun z ↦ ψ (‖u z - x₀‖ ^ 2) * g z) U :=
-    integrableOn_comp_mul_of_isCompact_sep_le hU (hcu.norm.pow 2) hg hψ hψρ hK
+    integrableOn_comp_mul_of_isCompact_sep_le hU.measurableSet (hcu.norm.pow 2) hg hψ hψρ hK
   have hdφc : Continuous (deriv φ) := hφ.continuous_deriv le_rfl
   have hdφρ : ∀ s, t ^ 2 < s → deriv φ s = 0 := fun s hs ↦
     deriv_eq_zero_of_forall_le_eq (fun t ht ↦ hφρ t (hs.trans_le ht)) le_rfl
@@ -298,13 +299,14 @@ private theorem two_sub_mul_setIntegral_le {U : Set ℂ} {u : ℂ → E} {x₀ :
     (integral_nonneg fun z ↦ mul_nonneg (hφ0 _) (sq_nonneg _))
     (one_sub_mul_setIntegral_le hU hu hC hCR hφ hφa hφ0 hφρ ht hK')
 
-/-- **Monotonicity of the weighted area of an approximately holomorphic map.** Suppose that
-`‖∂ₛu + i ∂ₜu‖ ≤ C ‖u - x₀‖ ‖∂ₛu‖` on an open set `U ⊆ ℂ` and that the sublevel sets
+/-- **Monotonicity of the weighted area of an approximately holomorphic map.** Let `u` be a `C²`
+map from an open set `U ⊆ ℂ` to a complex inner product space, `x₀` a point and `C ≥ 0`, and
+suppose that `‖∂ₛu + i ∂ₜu‖ ≤ C ‖u - x₀‖ ‖∂ₛu‖` on `U` and that the sublevel sets
 `{z ∈ U | ‖u z - x₀‖ ≤ t}`, `t < r`, are compact. For a nonincreasing `C¹` cutoff `χ` vanishing on
 `(1, ∞)`, the quantity `e^{4 C t} (∫_U χ(‖u - x₀‖² / t²) ‖∂ₛu‖²) / t²` is nondecreasing in
 `t ∈ (0, r)`. -/
-theorem monotoneOn_exp_mul_setIntegral_mul_norm_fderiv_sq_div_sq {U : Set ℂ} {u : ℂ → E} {x₀ : E}
-    {C r : ℝ} {χ : ℝ → ℝ} (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hC : 0 ≤ C)
+theorem monotoneOn_exp_mul_setIntegral_mul_norm_fderiv_one_sq_div_sq {U : Set ℂ} {u : ℂ → E}
+    {x₀ : E} {C r : ℝ} {χ : ℝ → ℝ} (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hC : 0 ≤ C)
     (hCR : ∀ z ∈ U, ‖fderiv ℝ u z 1 + I • fderiv ℝ u z I‖ ≤ C * ‖u z - x₀‖ * ‖fderiv ℝ u z 1‖)
     (hχ : ContDiff ℝ 1 χ) (hχa : Antitone χ) (hχ1 : ∀ s, 1 < s → χ s = 0)
     (hK : ∀ t < r, IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
@@ -312,17 +314,17 @@ theorem monotoneOn_exp_mul_setIntegral_mul_norm_fderiv_sq_div_sq {U : Set ℂ} {
       (∫ z in U, χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖fderiv ℝ u z 1‖ ^ 2) / t ^ 2) (Ioo 0 r) := by
   have hdu : ContinuousOn (fderiv ℝ u) U := hu.continuousOn_fderiv_of_isOpen hU one_le_two
   have hcu : ContinuousOn u U := hu.continuousOn
-  refine monotoneOn_exp_mul_setIntegral_comp_sq_div_sq_mul_div_pow hU (by fun_prop)
-    ((hdu.clm_apply continuousOn_const).norm.pow 2) (fun _ _ ↦ norm_nonneg _) hχ hχ1 hK
-    fun t ht ↦ ?_
+  refine monotoneOn_exp_mul_setIntegral_comp_sq_div_sq_mul_div_pow hU.measurableSet (by fun_prop)
+    ((hdu.clm_apply continuousOn_const).norm.pow 2) hχ hχ1 hK fun t ht ↦ ?_
   simpa [mul_assoc] using two_sub_mul_setIntegral_le hU hu hC hCR hχ hχa hχ1 ht.1 (hK t ht.2)
 
-/-- **Monotonicity of the area of an approximately holomorphic map.** Suppose that
-`‖∂ₛu + i ∂ₜu‖ ≤ C ‖u - x₀‖ ‖∂ₛu‖` on an open set `U ⊆ ℂ` and that the sublevel sets
+/-- **Monotonicity of the area of an approximately holomorphic map.** Let `u` be a `C²` map from
+an open set `U ⊆ ℂ` to a complex inner product space, `x₀` a point and `C ≥ 0`, and suppose that
+`‖∂ₛu + i ∂ₜu‖ ≤ C ‖u - x₀‖ ‖∂ₛu‖` on `U` and that the sublevel sets
 `{z ∈ U | ‖u z - x₀‖ ≤ t}`, `t < r`, are compact. Let `A(t)` be the integral of `‖∂ₛu‖²` over the
 preimage of the open ball of radius `t` around `x₀`. Then `e^{4 C t} A(t) / t²` is nondecreasing in
 `t ∈ (0, r)`. -/
-theorem monotoneOn_exp_mul_setIntegral_norm_fderiv_sq_div_sq {U : Set ℂ} {u : ℂ → E} {x₀ : E}
+theorem monotoneOn_exp_mul_setIntegral_norm_fderiv_one_sq_div_sq {U : Set ℂ} {u : ℂ → E} {x₀ : E}
     {C r : ℝ} (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hC : 0 ≤ C)
     (hCR : ∀ z ∈ U, ‖fderiv ℝ u z 1 + I • fderiv ℝ u z I‖ ≤ C * ‖u z - x₀‖ * ‖fderiv ℝ u z 1‖)
     (hK : ∀ t < r, IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
@@ -330,7 +332,7 @@ theorem monotoneOn_exp_mul_setIntegral_norm_fderiv_sq_div_sq {U : Set ℂ} {u : 
       (∫ z in {z ∈ U | ‖u z - x₀‖ < t}, ‖fderiv ℝ u z 1‖ ^ 2) / t ^ 2) (Ioo 0 r) := by
   have hdu : ContinuousOn (fderiv ℝ u) U := hu.continuousOn_fderiv_of_isOpen hU one_le_two
   have hcu : ContinuousOn u U := hu.continuousOn
-  refine monotoneOn_exp_mul_setIntegral_sep_lt_div_pow hU (by fun_prop)
+  refine monotoneOn_exp_mul_setIntegral_sep_lt_div_pow hU.measurableSet (by fun_prop)
     ((hdu.clm_apply continuousOn_const).norm.pow 2) (fun _ _ ↦ norm_nonneg _)
     (fun _ _ ↦ sq_nonneg _) hK fun χ hχ hχa hχ1 t ht ↦ ?_
   simpa [mul_assoc] using two_sub_mul_setIntegral_le hU hu hC hCR hχ hχa hχ1 ht.1 (hK t ht.2)
@@ -339,8 +341,8 @@ theorem monotoneOn_exp_mul_setIntegral_norm_fderiv_sq_div_sq {U : Set ℂ} {u : 
 ball of radius `s` around `u z₀` is at least `π ((1 - ε) / (1 + ε))² s²`: the disc of radius
 `s / ((1 + ε) ‖∂ₛu(z₀)‖)` around `z₀` is mapped into the ball, and `‖∂ₛu‖ ≥ (1 - ε) ‖∂ₛu(z₀)‖` on
 it. -/
-private theorem eventually_le_setIntegral_norm_fderiv_sq {U : Set ℂ} {u : ℂ → E} {z₀ : ℂ} {r : ℝ}
-    (hU : IsOpen U) (hu : ContDiffOn ℝ 1 u U) (hz₀ : z₀ ∈ U) (hr : 0 < r)
+private theorem eventually_le_setIntegral_norm_fderiv_one_sq {U : Set ℂ} {u : ℂ → E} {z₀ : ℂ}
+    {r : ℝ} (hU : IsOpen U) (hu : ContDiffOn ℝ 1 u U) (hz₀ : z₀ ∈ U) (hr : 0 < r)
     (hCR₀ : fderiv ℝ u z₀ I = I • fderiv ℝ u z₀ 1) (hne : fderiv ℝ u z₀ 1 ≠ 0)
     (hK : ∀ t < r, IsCompact {z ∈ U | ‖u z - u z₀‖ ≤ t}) {ε : ℝ} (hε : ε ∈ Ioo 0 1) :
     ∀ᶠ s in 𝓝[>] (0 : ℝ), π * ((1 - ε) / (1 + ε)) ^ 2 * s ^ 2 ≤
@@ -390,12 +392,13 @@ private theorem eventually_le_setIntegral_norm_fderiv_sq {U : Set ℂ} {u : ℂ 
     _ ≤ _ := setIntegral_mono_set hint (Eventually.of_forall fun _ ↦ sq_nonneg _)
         (ae_of_all _ hsub)
 
-/-- **Lower area bound for an approximately holomorphic map.** Suppose that
-`‖∂ₛu + i ∂ₜu‖ ≤ C ‖u - u z₀‖ ‖∂ₛu‖` on an open set `U ⊆ ℂ` containing `z₀`, that `∂ₛu(z₀) ≠ 0`, and
-that the sublevel sets `{z ∈ U | ‖u z - u z₀‖ ≤ t}`, `t < r`, are compact. Then the integral `A(t)`
-of `‖∂ₛu‖²` over the preimage of the open ball of radius `t` around `u z₀` satisfies
+/-- **Lower area bound for an approximately holomorphic map.** Let `u` be a `C²` map from an open
+set `U ⊆ ℂ` to a complex inner product space, `z₀ ∈ U` and `C ≥ 0`, and suppose that
+`‖∂ₛu + i ∂ₜu‖ ≤ C ‖u - u z₀‖ ‖∂ₛu‖` on `U`, that `∂ₛu(z₀) ≠ 0`, and that the sublevel sets
+`{z ∈ U | ‖u z - u z₀‖ ≤ t}`, `t < r`, are compact. Then the integral `A(t)` of `‖∂ₛu‖²` over
+the preimage of the open ball of radius `t` around `u z₀` satisfies
 `π t² ≤ e^{4 C t} A(t)` for `0 < t < r`. -/
-theorem pi_mul_sq_le_exp_mul_setIntegral_norm_fderiv_sq {U : Set ℂ} {u : ℂ → E} {z₀ : ℂ}
+theorem pi_mul_sq_le_exp_mul_setIntegral_norm_fderiv_one_sq {U : Set ℂ} {u : ℂ → E} {z₀ : ℂ}
     {C r t : ℝ} (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hC : 0 ≤ C)
     (hCR : ∀ z ∈ U,
       ‖fderiv ℝ u z 1 + I • fderiv ℝ u z I‖ ≤ C * ‖u z - u z₀‖ * ‖fderiv ℝ u z 1‖)
@@ -414,10 +417,10 @@ theorem pi_mul_sq_le_exp_mul_setIntegral_norm_fderiv_sq {U : Set ℂ} {u : ℂ �
     simpa using this.tendsto.mono_left nhdsWithin_le_nhds
   refine le_of_tendsto hlim ?_
   filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with ε hε
-  obtain ⟨s, hs, hst⟩ := ((eventually_le_setIntegral_norm_fderiv_sq hU (hu.of_le one_le_two) hz₀
+  obtain ⟨s, hs, hst⟩ := ((eventually_le_setIntegral_norm_fderiv_one_sq hU (hu.of_le one_le_two) hz₀
     (ht.1.trans ht.2) hCR₀ hne hK hε).and (Ioo_mem_nhdsGT ht.1)).exists
   have hs0 : 0 < s := hst.1
-  refine le_trans ?_ (monotoneOn_exp_mul_setIntegral_norm_fderiv_sq_div_sq hU hu hC hCR hK
+  refine le_trans ?_ (monotoneOn_exp_mul_setIntegral_norm_fderiv_one_sq_div_sq hU hu hC hCR hK
     ⟨hst.1, hst.2.trans ht.2⟩ ht hst.2.le)
   rw [le_div_iff₀ (by positivity)]
   exact hs.trans (le_mul_of_one_le_left (integral_nonneg fun _ ↦ sq_nonneg _)

@@ -11,7 +11,8 @@ public import Mathlib.Topology.EMetricSpace.Lipschitz
 import TauCeti.Analysis.Complex.CauchyRiemann.AreaMonotonicity
 import TauCeti.Geometry.Symplectic.AlmostComplex.IntertwiningBounds
 import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
-import TauCeti.MeasureTheory.Integral.SublevelGrowth
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -37,16 +38,16 @@ it.
   uniform in `p` (`TauCeti.exists_pos_forall_exists_intertwining_norm_bounds`), so `C` does not
   depend on `p`.
 * **Immersed centres.** If `u z₁ = p` and `∂ₛu(z₁) ≠ 0`, the area bound for approximately
-  holomorphic maps, `TauCeti.pi_mul_sq_le_exp_mul_setIntegral_norm_fderiv_sq`, gives the estimate
-  around `p`.
+  holomorphic maps, `TauCeti.pi_mul_sq_le_exp_mul_setIntegral_norm_fderiv_one_sq`, gives the
+  estimate around `p`.
 * **General centres.** Points `z₁` with `∂ₛu(z₁) ≠ 0` accumulate at `z₀`, since `u` is not constant
   near `z₀` (`TauCeti.frequently_fderiv_one_ne_zero_of_cauchyRiemann`). The balls around
   `u z₁` contained in the given ball exhaust it as `z₁ → z₀`.
 
 ## Main results
 
-* `TauCeti.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_sq`: the monotonicity lemma,
-  uniformly over a compact set of centres.
+* `TauCeti.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_one_sq`: the monotonicity
+  lemma, uniformly over a compact set of centres.
 
 ## References
 
@@ -84,7 +85,7 @@ omit [FiniteDimensional ℝ E] in
 /-- The monotonicity estimate at an immersed point `z₀`, in terms of the bounds `m`, `B` of a map
 `T` intertwining `J (u z₀)` with `i` and a Lipschitz constant `L` of `J` at `u z₀` along `u`: the
 lower area bound for the approximately holomorphic map `T ∘ u`. -/
-private theorem pi_mul_sq_le_exp_mul_setIntegral_of_fderiv_ne_zero {F : Type*}
+private theorem pi_mul_sq_le_exp_mul_setIntegral_of_fderiv_one_ne_zero {F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] {J : E → E →L[ℝ] E} {T : E →L[ℝ] F} {U : Set ℂ}
     {u : ℂ → E} {z₀ : ℂ} {m B L r ρ : ℝ} (hm : 0 < m) (hB : 0 < B) (hL : 0 ≤ L)
     (hT : ∀ v, T (J (u z₀) v) = Complex.I • T v) (hTb : ∀ v, m * ‖v‖ ≤ ‖T v‖ ∧ ‖T v‖ ≤ B * ‖v‖)
@@ -103,7 +104,7 @@ private theorem pi_mul_sq_le_exp_mul_setIntegral_of_fderiv_ne_zero {F : Type*}
     rw [← map_sub]; exact (hTb _).1
   have hTu : ContinuousOn (fun z ↦ ‖T (u z) - T (u z₀)‖) U :=
     ((T.continuous.comp_continuousOn hu.continuousOn).sub continuousOn_const).norm
-  refine (pi_mul_sq_le_exp_mul_setIntegral_norm_fderiv_sq (u := fun z ↦ T (u z))
+  refine (pi_mul_sq_le_exp_mul_setIntegral_norm_fderiv_one_sq (u := fun z ↦ T (u z))
     (C := B * L / m ^ 2) (r := m * r) hU
     (T.contDiff.comp_contDiffOn hu) (by positivity) (fun z hz ↦ ?_) hz₀ ?_ (fun t ht ↦ ?_)
     ⟨by positivity, by gcongr; exact hρ.2⟩).trans_eq ?_
@@ -120,12 +121,13 @@ private theorem pi_mul_sq_le_exp_mul_setIntegral_of_fderiv_ne_zero {F : Type*}
       (sep_subset _ _) (hTu.mono (sep_subset _ _)) fun z hz hzt ↦
         ⟨hz, (le_div_iff₀' hm).2 ((hlow z).trans hzt)⟩
   · congr 1
-    exact setIntegral_congr_fun (hTu.measurableSet_sep_lt hU _) fun z hz ↦ by simp only [hd hz.1]
+    exact setIntegral_congr_fun (hTu.measurableSet_sep_lt hU.measurableSet _) fun z hz ↦ by
+      simp only [hd hz.1]
 
 omit [FiniteDimensional ℝ E] in
-/-- The estimate `TauCeti.pi_mul_sq_le_exp_mul_setIntegral_of_fderiv_ne_zero` read on `E`, with a
-constant that does not depend on the radius `ρ ≤ 1`. -/
-private theorem ofReal_le_setLIntegral_of_fderiv_ne_zero {F : Type*} [NormedAddCommGroup F]
+/-- The estimate `TauCeti.pi_mul_sq_le_exp_mul_setIntegral_of_fderiv_one_ne_zero` read on `E`, with
+a constant that does not depend on the radius `ρ ≤ 1`. -/
+private theorem ofReal_le_setLIntegral_of_fderiv_one_ne_zero {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℂ F] {J : E → E →L[ℝ] E} {T : E →L[ℝ] F} {U : Set ℂ} {u : ℂ → E} {z₀ : ℂ}
     {m B L r ρ : ℝ} (hm : 0 < m) (hB : 0 < B) (hL : 0 ≤ L)
     (hT : ∀ v, T (J (u z₀) v) = Complex.I • T v) (hTb : ∀ v, m * ‖v‖ ≤ ‖T v‖ ∧ ‖T v‖ ≤ B * ‖v‖)
@@ -161,8 +163,8 @@ private theorem ofReal_le_setLIntegral_of_fderiv_ne_zero {F : Type*} [NormedAddC
         refine ENNReal.ofReal_le_ofReal ?_
         rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
         calc π * m ^ 2 * ρ ^ 2 = π * (m * ρ) ^ 2 := by ring
-          _ ≤ _ := pi_mul_sq_le_exp_mul_setIntegral_of_fderiv_ne_zero hm hB hL hT hTb hJL hU hu hCR
-            hz₀ hne hK hρ
+          _ ≤ _ := pi_mul_sq_le_exp_mul_setIntegral_of_fderiv_one_ne_zero hm hB hL hT hTb hJL hU hu
+            hCR hz₀ hne hK hρ
           _ ≤ Real.exp (4 * (B * L / m)) *
               (B ^ 2 * ∫ z in {z ∈ U | ‖u z - u z₀‖ < ρ}, ‖fderiv ℝ u z 1‖ ^ 2) := by gcongr
           _ = _ := by ring
@@ -176,7 +178,7 @@ Lipschitz almost complex structure on an open set `W` and `K ⊆ W` compact. The
 with `u z₀ ∈ K` near which `u` is not constant, and `0 < r ≤ r₀`. If `∂ₜu = J(u) ∂ₛu` over the open
 ball of radius `r` around `u z₀`, and the sets `{z ∈ U | ‖u z - u z₀‖ ≤ t}`, `t < r`, are compact,
 then the integral of `‖∂ₛu‖²` over the preimage of the ball is at least `c r²`. -/
-theorem exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_sq {J : E → E →L[ℝ] E}
+theorem exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_one_sq {J : E → E →L[ℝ] E}
     {W K : Set E} (hW : IsOpen W) (hJ : LocallyLipschitzOn W J)
     (hJJ : ∀ x ∈ W, J x ∘L J x = -ContinuousLinearMap.id ℝ E) (hK : IsCompact K) (hKW : K ⊆ W) :
     ∃ c > 0, ∃ r₀ > 0, ∀ ⦃U : Set ℂ⦄ ⦃u : ℂ → E⦄ ⦃z₀ : ℂ⦄ ⦃r : ℝ⦄, IsOpen U →
@@ -230,7 +232,7 @@ theorem exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_sq {J : E �
     exact (hKc (t + s) hts).sep_le_of_forall_mem (fun z hz ↦ ⟨hz.1, hz.2.trans_lt hts⟩)
       (hcu₁.mono (sep_subset _ _)) fun z hz hzt ↦ ⟨hVU hz, (htri z).trans (by gcongr)⟩
   obtain ⟨T, hTJ, hTb⟩ := hT (J (u z₁)) (hJJ _ (hδW (hmem hz₁V.2))) (hR _ (hmem hz₁V.2))
-  refine (ofReal_le_setLIntegral_of_fderiv_ne_zero (U := V) hm hB L.coe_nonneg hTJ hTb
+  refine (ofReal_le_setLIntegral_of_fderiv_one_ne_zero (U := V) hm hB L.coe_nonneg hTJ hTb
     (fun z hz ↦ hL.norm_sub_le (hmem hz.2) (hmem hz₁V.2)) hV (hu.mono hVU)
     hCRV hz₁V hne₁ hKc₁ ⟨hρ.1, by linarith⟩
     (hρ.2.le.trans (hr.2.trans (min_le_left _ _)))).trans ?_

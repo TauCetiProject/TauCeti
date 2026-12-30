@@ -18,7 +18,7 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Monotonicity
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Geometry.Symplectic.Manifold.Taming
-import TauCeti.MeasureTheory.Integral.SublevelGrowth
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -38,13 +38,13 @@ sphere is of this form, in the affine coordinate, when it sends `∞` outside th
 measured in two ways:
 
 * by the Riemannian density `‖∂ₛu‖²`
-  (`TauCeti.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_sq`);
+  (`TauCeti.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_one_sq`);
 * by the pullback density `σ(∂ₛu, ∂ₜu)` of a two-form `σ` taming `J` near `K`, the symplectic area
   when `σ` is symplectic
   (`TauCeti.SmoothTwoForm.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_eval₂`).
 
 Near a point of `M`, the estimate is the monotonicity lemma in a vector space,
-`TauCeti.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_sq`, read in a chart: the
+`TauCeti.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_one_sq`, read in a chart: the
 inverse chart is Lipschitz for the Riemannian distance, and the differential of the chart is
 bounded. Finitely many charts cover `K`. A form taming `J` near `K` is uniformly positive on complex
 lines over a compact neighbourhood of `K`, which gives the second statement.
@@ -178,9 +178,10 @@ private theorem exists_eventually_hasAreaGrowthAt (J : SmoothAlmostComplexStruct
   have hW : IsOpen (extChartAt I x₀).target := isOpen_extChartAt_target x₀
   obtain ⟨δ, hδ, hδW⟩ := nhds_basis_closedBall.mem_iff.1
     (hW.mem_nhds (mem_extChartAt_target (I := I) x₀))
-  obtain ⟨c, hc, ρ, hρ, hmono⟩ := exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_sq
-    hW (((J.contDiffOn_inChart x₀).of_le (by simp)).locallyLipschitzOn_of_isOpen hW)
-    (fun x hx ↦ J.inChart_comp_inChart x₀ hx) (isCompact_closedBall _ _) hδW
+  obtain ⟨c, hc, ρ, hρ, hmono⟩ :=
+    exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_fderiv_one_sq hW
+      (((J.contDiffOn_inChart x₀).of_le (by simp)).locallyLipschitzOn_of_isOpen hW)
+      (fun x hx ↦ J.inChart_comp_inChart x₀ hx) (isCompact_closedBall _ _) hδW
   obtain ⟨Λ, hΛ, D, hD, η, hη, hball, hdist⟩ := exists_ball_extChartAt_bounds (I := I) x₀ hδ hδW
   refine ⟨min (c / (Λ ^ 2 * D ^ 2)) (min ρ (η / 2)), by positivity, ?_⟩
   filter_upwards [ball_mem_nhds x₀ (half_pos hη)] with x hx U u z₀ r hU hu hz₀ hux hr hhol hK hne
@@ -224,7 +225,7 @@ Let `u` be a `C¹` map from an open set `U ⊆ ℂ` to `M`, `z₀ ∈ U` a point
 around `u z₀`, and the sets `{z ∈ U | dist (u z) (u z₀) ≤ t}`, `t < r`, are compact, then the
 integral of `‖∂ₛu‖²` over the preimage of the ball is at least `c r²`. The metric need not be
 compatible with `J`. -/
-theorem exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_sq
+theorem exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_one_sq
     (J : SmoothAlmostComplexStructure I M) {K : Set M} (hK : IsCompact K) :
     ∃ c > 0, ∃ r₀ > 0, ∀ ⦃U : Set ℂ⦄ ⦃u : ℂ → M⦄ ⦃z₀ : ℂ⦄ ⦃r : ℝ⦄, IsOpen U →
       ContMDiffOn 𝓘(ℝ, ℂ) I 1 u U → z₀ ∈ U → u z₀ ∈ K → r ∈ Ioc 0 r₀ →
@@ -251,8 +252,8 @@ structure on `M`, let `K ⊆ M` be compact, and let the two-form `σ` tame `J` a
 neighbourhood `N` of `K`; for a form taming `J` everywhere, take `N = M`. There are `c > 0` and
 `r₀ > 0` such that the area `∫ σ(∂ₛu, ∂ₜu)` of a `J`-holomorphic curve `u` over the preimage of the
 ball of radius `r ≤ r₀` around a point `u z₀ ∈ K` is at least `c r²`, under the hypotheses on `u` of
-`TauCeti.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_sq`: `u` is proper over the
-ball and not constant near `z₀`. -/
+`TauCeti.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_one_sq`: `u` is proper over
+the ball and not constant near `z₀`. -/
 theorem SmoothTwoForm.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_eval₂
     {σ : SmoothTwoForm I M} {J : SmoothAlmostComplexStructure I M} {K N : Set M}
     (hK : IsCompact K) (hN : N ∈ 𝓝ˢ K)
@@ -267,7 +268,7 @@ theorem SmoothTwoForm.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_eval₂
           (σ.eval₂ (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ)) (mfderiv 𝓘(ℝ, ℂ) I u z Complex.I)) := by
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   obtain ⟨c, hc, r₀, hr₀, h⟩ :=
-    exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_sq J hK
+    exists_pos_forall_ofReal_mul_sq_le_setLIntegral_enorm_mfderiv_one_sq J hK
   -- `σ` tames `J` uniformly on a compact neighbourhood of `K`.
   obtain ⟨K', hK', hKK', hK'N⟩ :=
     exists_compact_between hK isOpen_interior (subset_interior_iff_mem_nhdsSet.2 hN)
@@ -279,7 +280,7 @@ theorem SmoothTwoForm.exists_pos_forall_ofReal_mul_sq_le_setLIntegral_eval₂
   intro U u z₀ r hU hu hz₀ hz₀K hr hhol hKc hne
   have hVm : MeasurableSet {z ∈ U | dist (u z) (u z₀) < r} :=
     (continuous_dist.comp_continuousOn
-      (hu.continuousOn.prodMk continuousOn_const)).measurableSet_sep_lt hU r
+      (hu.continuousOn.prodMk continuousOn_const)).measurableSet_sep_lt hU.measurableSet r
   calc ENNReal.ofReal (c₀ * c * r ^ 2) = ENNReal.ofReal c₀ * ENNReal.ofReal (c * r ^ 2) := by
         rw [← ENNReal.ofReal_mul hc₀.le, mul_assoc]
     _ ≤ ENNReal.ofReal c₀ * ∫⁻ z in {z ∈ U | dist (u z) (u z₀) < r},

@@ -10,8 +10,9 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Complex.CauchyRiemann.AreaMonotonicity
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.SublevelGrowth
 import TauCeti.Analysis.Analytic.Order
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
@@ -52,8 +53,8 @@ The proof has three steps.
 * **Monotonicity** (`TauCeti.monotoneOn_setIntegral_mul_norm_deriv_sq_div_sq`). The weighted area
   `I(t) = ∫_U χ(‖u - x₀‖² / t²) ‖u'‖²` satisfies `2 I(t) ≤ t I'(t)`, so `I(t) / t²` is
   nondecreasing.
-  This is `TauCeti.monotoneOn_exp_mul_setIntegral_mul_norm_fderiv_sq_div_sq`, a statement about maps
-  holomorphic up to a controlled error, when the error vanishes.
+  This is `TauCeti.monotoneOn_exp_mul_setIntegral_mul_norm_fderiv_one_sq_div_sq`, a statement about
+  maps holomorphic up to a controlled error, when the error vanishes.
 * **The blow-up limit.** Near `z₀`, `u - u z₀ = (z - z₀) ^ m • g` with `g z₀ ≠ 0`. Rescaling by
   `z = z₀ + s ζ` and `t = s ^ m`, the normalized weighted areas `I(s ^ m) / s ^ (2 m)` converge as
   `s → 0` to the weighted area of the model branched cover `ζ ↦ ζ ^ m • g z₀`, which is
@@ -146,7 +147,7 @@ private theorem integrableOn_cutoff {U : Set ℂ} {u : ℂ → E} {x₀ : E} {χ
     IntegrableOn (fun z ↦ χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2) U := by
   have hcu : ContinuousOn u U := hu.continuousOn
   have hcdu : ContinuousOn (deriv u) U := (hu.analyticOnNhd hU).deriv.continuousOn
-  exact integrableOn_comp_sq_div_sq_mul hU (by fun_prop) (by fun_prop) hχ hχ1 ht hK
+  exact integrableOn_comp_sq_div_sq_mul hU.measurableSet (by fun_prop) (by fun_prop) hχ hχ1 ht hK
 
 /-- **Monotonicity of the weighted area of a holomorphic curve.** Let `u` be holomorphic on an
 open set `U ⊆ ℂ` and `x₀` a point such that the sublevel sets `{z ∈ U | ‖u z - x₀‖ ≤ t}`,
@@ -160,7 +161,7 @@ theorem monotoneOn_setIntegral_mul_norm_deriv_sq_div_sq {U : Set ℂ} {u : ℂ �
     (hK : ∀ t < r, IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
     MonotoneOn (fun t ↦ (∫ z in U, χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2) / t ^ 2)
       (Ioo 0 r) := by
-  refine (monotoneOn_exp_mul_setIntegral_mul_norm_fderiv_sq_div_sq hU
+  refine (monotoneOn_exp_mul_setIntegral_mul_norm_fderiv_one_sq_div_sq hU
     ((hu.contDiffOn hU).restrict_scalars ℝ) le_rfl (norm_fderiv_add_I_smul_le hU hu) hχ hχa hχ1
     hK).congr fun t _ ↦ ?_
   simp only [mul_zero, zero_mul, Real.exp_zero, one_mul]
@@ -199,13 +200,13 @@ theorem monotoneOn_setIntegral_norm_deriv_sq_div_sq {U : Set ℂ} {u : ℂ → E
     (hK : ∀ t < r, IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
     MonotoneOn (fun t ↦ (∫ z in {z ∈ U | ‖u z - x₀‖ < t}, ‖deriv u z‖ ^ 2) / t ^ 2)
       (Ioo 0 r) := by
-  refine (monotoneOn_exp_mul_setIntegral_norm_fderiv_sq_div_sq hU
+  refine (monotoneOn_exp_mul_setIntegral_norm_fderiv_one_sq_div_sq hU
     ((hu.contDiffOn hU).restrict_scalars ℝ) le_rfl (norm_fderiv_add_I_smul_le hU hu)
     hK).congr fun t _ ↦ ?_
   simp only [mul_zero, zero_mul, Real.exp_zero, one_mul]
   congr 1
   exact setIntegral_congr_fun ((hu.continuousOn.sub
-    continuousOn_const).norm.measurableSet_sep_lt hU t) fun z hz ↦ by
+    continuousOn_const).norm.measurableSet_sep_lt hU.measurableSet t) fun z hz ↦ by
     simp only [(hu.differentiableAt (hU.mem_nhds hz.1)).fderiv_restrictScalars_eq_smul_deriv ℝ,
       one_smul]
 
@@ -530,7 +531,8 @@ private theorem ofReal_integral_cutoff_le_lintegral {U : Set ℂ} {u : ℂ → E
       ∫⁻ z in {z ∈ U | ‖u z - x₀‖ < r}, ‖deriv u z‖ₑ ^ 2 := by
   set S := {z ∈ U | ‖u z - x₀‖ < r}
   have hcu : ContinuousOn u U := hu.continuousOn
-  have hS : MeasurableSet S := (hcu.sub continuousOn_const).norm.measurableSet_sep_lt hU r
+  have hS : MeasurableSet S :=
+    (hcu.sub continuousOn_const).norm.measurableSet_sep_lt hU.measurableSet r
   rw [ofReal_integral_eq_lintegral_ofReal (integrableOn_cutoff hU hu hχ hχ1 ht.1 hK)
     (Eventually.of_forall fun z ↦ mul_nonneg (hχ0 _) (sq_nonneg _))]
   calc ∫⁻ z in U, ENNReal.ofReal (χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2)

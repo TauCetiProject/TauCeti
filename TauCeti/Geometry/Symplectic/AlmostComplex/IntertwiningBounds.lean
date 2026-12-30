@@ -30,13 +30,13 @@ namespace TauCeti
 
 /-- **Uniform complex frames.** Every linear complex structure `A` on `E` with `‖A‖ ≤ R` is
 intertwined with multiplication by `i` by an injective real-linear map into a fixed complex
-Euclidean space, with bounds depending only on `E` and `R`. The map is `v ↦ Λ v - i Λ (A v)`, for a
-linear isomorphism `Λ` from `E` to a real Euclidean space. -/
+Euclidean space, with bounds depending only on `E` and `R`. -/
 theorem exists_pos_forall_exists_intertwining_norm_bounds (E : Type*) [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] (R : ℝ) :
     ∃ m > 0, ∃ B > 0, ∀ A : E →L[ℝ] E, A ∘L A = -ContinuousLinearMap.id ℝ E → ‖A‖ ≤ R →
       ∃ T : E →L[ℝ] EuclideanSpace ℂ (Fin (Module.finrank ℝ E)),
         (∀ v, T (A v) = Complex.I • T v) ∧ ∀ v, m * ‖v‖ ≤ ‖T v‖ ∧ ‖T v‖ ≤ B * ‖v‖ := by
+  -- The map is `v ↦ Λ v - i Λ (A v)`, for a linear isomorphism `Λ` to a real Euclidean space.
   set Λ : E ≃L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := toEuclidean
   set Λ' : E →L[ℝ] EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) := Λ.toContinuousLinearMap
   set e := complexEuclideanEquivRealProd (Fin (Module.finrank ℝ E))
