@@ -414,7 +414,7 @@ private theorem apply_zero_mem_convexHull_orbit_of_eq_affineCoreflection_mul
   -- Replacing `αᵢ` by `-αᵢ` we may assume that the affine root `αᵢ - k` is positive on the alcove.
   wlog hik : (k : R) < P.root' i x generalizing i k
   · refine this (i := P.reflectionPerm i i) (k := -k) ?_ ?_
-    · rw [hf, Int.cast_neg, affineCoreflection_reflectionPerm_self_neg]
+    · rw [hf, affineCoreflection_reflectionPerm_self, Int.cast_neg, neg_neg]
     · have := (not_lt.mp hik).lt_of_ne (root'_ne_intCast_of_mem_fundamentalAlcove hx i k)
       simpa using this
   have hfg : (g : N ≃ᵃ[R] N) = P.affineCoreflection i k * f := by

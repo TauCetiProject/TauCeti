@@ -54,10 +54,10 @@ in `W_J x`, and satisfies `x σ(W_J) x⁻¹ = W_J`.
 * `RootPairing.Base.eq_genericNewtonVector_iff`: the characterization of the generic Newton point.
 * `RootPairing.Base.ExtendedAffineBruhatLE.genericNewtonVector_mono`: it is monotone in the Bruhat
   order.
-* `RootPairing.Base.genericNewtonVector_extendedAffineSimple_mul_mul_inv` and
-  `RootPairing.Base.genericNewtonVector_extendedAffineSimple_mul`: it is the same for `w` and
-  `s w σ(s)⁻¹` if these have the same length, and for `w` and `s w` if `s w σ(s)⁻¹` is shorter than
-  `w`.
+* `RootPairing.Base.genericNewtonVector_eq_of_twistedReduces`: a reduction that preserves the length
+  does not change it.
+* `RootPairing.Base.genericNewtonVector_extendedAffineSimple_mul`: it is the same for `w` and `s w`
+  if `s w σ(s)⁻¹` is shorter than `w`.
 * `RootPairing.Base.genericNewtonVector_eq_of_isTwistedTerminal` and
   `RootPairing.Base.genericNewtonVector_eq_of_isStraight`: an element whose length no sequence of
   steps lowers, and in particular a straight element, has its own dominant Newton point as generic
@@ -297,6 +297,21 @@ theorem genericNewtonVector_extendedAffineSimple_mul_mul_inv {k : Option b.suppo
     (b.extendedAffineSimple_mul_self k)] at h
   exact h hw.symm
 
+/-- **A reduction that preserves the length does not change the generic Newton point.** -/
+theorem genericNewtonVector_eq_of_twistedReduces
+    (h : (P.conjExtendedAffineWeylGroup δ).toMonoidHom.TwistedReduces b.extendedAffineLength
+      b.extendedAffineSimple w w')
+    (hl : b.extendedAffineLength w' = b.extendedAffineLength w) :
+    b.genericNewtonVector δ w' = b.genericNewtonVector δ w := by
+  rw [MonoidHom.twistedReduces_iff_reflTransGen] at h
+  induction h with
+  | refl => rfl
+  | tail hred hstep ih =>
+    obtain ⟨k, rfl, hle⟩ := MonoidHom.twistedReductionStep_iff.mp hstep
+    -- The lengths do not increase along the reduction, so they are all equal.
+    have hw := (MonoidHom.twistedReduces_iff_reflTransGen.mpr hred).length_le.antisymm (hl ▸ hle)
+    rw [genericNewtonVector_extendedAffineSimple_mul_mul_inv (hl.trans hw.symm), ih hw]
+
 /-- **The generic Newton point under a step that lowers the length**: if `s w σ(s)⁻¹` is shorter
 than `w`, for an affine simple reflection `s`, then `w` and `s w` have the same generic Newton
 point. -/
@@ -351,18 +366,9 @@ theorem genericNewtonVector_eq_of_isTwistedTerminal
       b.dominantNewtonVector (P.conjExtendedAffineWeylGroup δ).toMonoidHom w := by
   obtain ⟨J, x, hx, u, hu, hred, -⟩ :=
     b.exists_twistedReduces_isStraightFiniteParabolic δ.property w
-  rw [← dominantNewtonVector_eq_of_twistedReduces hred, hx.dominantNewtonVector_mul hu,
-    ← hx.genericNewtonVector_mul hu]
-  rw [MonoidHom.twistedReduces_iff_reflTransGen] at hred
-  clear hx hu
-  induction hred using Relation.ReflTransGen.head_induction_on with
-  | refl => rfl
-  | head hstep _ ih =>
-    -- Every step preserves the length, as `w` is terminal.
-    have hred := MonoidHom.twistedReduces_iff_reflTransGen.mpr (.single hstep)
-    rw [← ih (hw.of_twistedReduces hred)]
-    obtain ⟨k, rfl, -⟩ := MonoidHom.twistedReductionStep_iff.mp hstep
-    exact (genericNewtonVector_extendedAffineSimple_mul_mul_inv (hw.length_eq hred)).symm
+  rw [← genericNewtonVector_eq_of_twistedReduces hred (hw.length_eq hred),
+    ← dominantNewtonVector_eq_of_twistedReduces hred, hx.genericNewtonVector_mul hu,
+    hx.dominantNewtonVector_mul hu]
 
 end Generic
 
