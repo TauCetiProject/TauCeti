@@ -238,10 +238,7 @@ by the strictly increasing pairs. This is `Matrix.det_vandermonde` with a single
 theorem det_vandermonde_eq_prod_finStrictUpper {R : Type*} [CommRing R] {n : ℕ} (d : Fin n → R) :
     (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
   rw [det_vandermonde]
-  simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
-  rw [← Fintype.prod_sigma']
-  exact (Fintype.prod_equiv (Equiv.subtypeProdEquivSigmaSubtype fun i j : Fin n ↦ i < j) _ _
-    fun _ ↦ rfl).symm
+  exact (prod_increasingPairs_eq_prod_prod_Ioi (fun i j ↦ d j - d i)).symm
 
 /-- The absolute Vandermonde determinant to any natural power is the corresponding product
 of powered absolute gaps. -/
