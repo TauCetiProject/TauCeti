@@ -77,8 +77,8 @@ element of `F`.
   and `TauCeti.CHTGroup.adjoint_map`: functoriality in the coefficient ring.
 * `TauCeti.CHTGroup.mem_ker_map_iff`: the kernel of `𝒢_n(R) → 𝒢_n(S)` consists of the elements
   of the identity component whose components both map to `1`.
-* `TauCeti.CHTGroup.isPGroup_ker_map`: the kernel of `𝒢_n(R) → 𝒢_n(S)` is a `p`-group when the
-  kernel of `R → S` consists of nilpotent elements and contains `p`.
+* `TauCeti.CHTGroup.isPGroup_ker_map`: the kernel of `𝒢_n(R) → 𝒢_n(S)` is a `p`-group when `p` is
+  nilpotent in `R` and the kernel of `R → S` consists of nilpotent elements.
 * `TauCeti.CHTGroup.sq_eq_inl`: `γ² = (h_γ, ν(γ)²)`.
 * `TauCeti.CHTGroup.exists_squareGL_conj_eq`: for `γ` outside the identity component, conjugating
   `γ` conjugates `h_γ` by an element of `GL_n(R)`.
@@ -269,6 +269,9 @@ lies in the identity component (`TauCeti.CHTGroup.sq_eq_inl`). For `γ = (B, b) 
 `b B (B⁻¹)ᵀ`, not the square of `B`. -/
 noncomputable def squareGL (x : CHTGroup n R) : GL n R := (x ^ 2).left.1
 
+/-- `h_γ` is the component of `γ²` in `GL_n(R)`. -/
+theorem squareGL_def (x : CHTGroup n R) : squareGL x = (x ^ 2).left.1 := (rfl)
+
 /-- The square of an element of `𝒢_n(R)` is `(h_γ, ν(γ)²)`. -/
 theorem sq_eq_inl (x : CHTGroup n R) : x ^ 2 = inl (squareGL x, multiplier x ^ 2) := by
   have hr : (x ^ 2).right = 1 := by
@@ -288,6 +291,11 @@ theorem squareGL_inl (x : GL n R × Rˣ) : squareGL (inl x : CHTGroup n R) = x.1
 theorem squareGL_inl_mul_j (x : GL n R × Rˣ) :
     squareGL (inl x * j n R) = x.2 • (x.1 * inverseTranspose x.1) := by
   rw [squareGL, inl_mul_j_sq, left_inl]
+
+/-- `h_j = 1`, since `j² = 1`. -/
+@[simp]
+theorem squareGL_j : squareGL (j n R) = 1 := by
+  rw [squareGL_def, sq, j_mul_j, one_left, Prod.fst_one]
 
 /-- `h_1 = 1`. -/
 @[simp]
@@ -372,18 +380,19 @@ theorem mem_ker_map_iff (f : R →+* S) {x : CHTGroup n R} :
   rw [MonoidHom.mem_ker, SemidirectProduct.ext_iff, left_map, right_map, one_left, one_right,
     Prod.ext_iff, Prod.fst_one, Prod.snd_one, and_comm]
 
-/-- **Reduction of `𝒢_n` has `p`-group kernel.** If the kernel of `f : R →+* S` consists of
-nilpotent elements and contains `p`, for instance for `S` the residue field, of characteristic `p`,
-of an Artinian local ring `R`, then the kernel of `𝒢_n(R) → 𝒢_n(S)` is a `p`-group. -/
+/-- **Reduction of `𝒢_n` has `p`-group kernel.** If `p` is nilpotent in `R` and the kernel of
+`f : R →+* S` consists of nilpotent elements, for instance for `S` the residue field, of
+characteristic `p`, of an Artinian local ring `R`, then the kernel of `𝒢_n(R) → 𝒢_n(S)` is a
+`p`-group. -/
 theorem isPGroup_ker_map {p : ℕ} (f : R →+* S) (hf : RingHom.ker f ≤ nilradical R)
-    (hp : f p = 0) : IsPGroup p (map f : CHTGroup n R →* CHTGroup n S).ker := by
+    (hp : IsNilpotent (p : R)) : IsPGroup p (map f : CHTGroup n R →* CHTGroup n S).ker := by
   rintro ⟨x, hx⟩
   obtain ⟨hr, hg, hu⟩ := (mem_ker_map_iff f).1 hx
-  obtain ⟨a, ha⟩ := ((GeneralLinearGroup.isPGroup_ker_map f hf hp).prod
-    (IsPGroup.ker_unitsMap f (fun _ h ↦ mem_nilradical.1 (hf h)) hp))
-    (⟨x.left.1, hg⟩, ⟨x.left.2, hu⟩)
-  have hl : x.left ^ p ^ a = 1 := Prod.ext (congrArg (fun y ↦ (y.1 : GL n R)) ha)
-    (congrArg (fun y ↦ (y.2 : Rˣ)) ha)
+  have hker := (GeneralLinearGroup.isPGroup_ker_map (n := n) f hf hp).ker_prodMap
+    (f.isPGroup_ker_unitsMap (fun _ h ↦ mem_nilradical.1 (hf (RingHom.mem_ker.2 h))) hp)
+  obtain ⟨a, ha⟩ := hker ⟨x.left, MonoidHom.mem_ker.2 (Prod.ext hg hu)⟩
+  have hl : x.left ^ p ^ a = 1 := by
+    simpa only [Subgroup.coe_pow, Subgroup.coe_one] using congrArg Subtype.val ha
   have hxl : x = inl x.left := by ext <;> simp [hr]
   refine ⟨a, Subtype.ext ?_⟩
   calc x ^ p ^ a = inl x.left ^ p ^ a := by rw [← hxl]

@@ -23,7 +23,8 @@ the eigenvalues of `h_{γ₀} ⊗ h_{γ₁}` are `1, 6, 2, 4, 2, 8`, so `1` is s
 `-1 = 10` is not an eigenvalue of `h_{γ₀}`, and `-ξ = 9` is not one of `h_{γ₁}`.
 
 Since `ξ² ≠ 1` in a witness, there is none over `𝔽₂` or `𝔽₃`, in any ranks. Finally, the square of
-`(1, -1) j` has component `-1` in `GL_n`, and not `1`: the component `h_γ` is computed from the
+`(1, -1) j` has component `-1` in `GL_n`; in positive rank over a ring in which `-1 ≠ 1` this is not
+`1`, although the matrix component `1` of `(1, -1) j` squares to `1`. So `h_γ` is computed from the
 square in `𝒢_n` and not from the square of the matrix.
 -/
 
@@ -43,19 +44,38 @@ private instance fact_prime_eleven : Fact (Nat.Prime 11) := ⟨by norm_num⟩
 /-- The unit `2` of `𝔽₁₁`. -/
 def two : (ZMod 11)ˣ := ⟨2, 6, by decide, by decide⟩
 
+/-- The value of `two` is `2`. -/
+@[simp]
+theorem val_two : (two : ZMod 11) = 2 := (rfl)
+
 /-- The matrix `(0 1; 2 0)`. -/
 def B₀ : GL (Fin 2) (ZMod 11) :=
   ⟨!![0, 1; 2, 0], !![0, 6; 1, 0], by decide, by decide⟩
+
+/-- The entries of `B₀`. -/
+@[simp]
+theorem val_B₀ : (B₀ : Matrix (Fin 2) (Fin 2) (ZMod 11)) = !![0, 1; 2, 0] := (rfl)
 
 /-- The matrix `1 ⊕ (0 1; 2 0)`. -/
 def B₁ : GL (Fin 3) (ZMod 11) :=
   ⟨!![1, 0, 0; 0, 0, 1; 0, 2, 0], !![1, 0, 0; 0, 0, 6; 0, 1, 0], by decide, by decide⟩
 
+/-- The entries of `B₁`. -/
+@[simp]
+theorem val_B₁ :
+    (B₁ : Matrix (Fin 3) (Fin 3) (ZMod 11)) = !![1, 0, 0; 0, 0, 1; 0, 2, 0] := (rfl)
+
 /-- The element `(B₀, 2) j` of `𝒢₂(𝔽₁₁)`. -/
 noncomputable def γ₀ : CHTGroup (Fin 2) (ZMod 11) := inl (B₀, two) * j _ _
 
+/-- The defining formula `γ₀ = (B₀, 2) j`. -/
+theorem γ₀_def : γ₀ = inl (B₀, two) * j _ _ := (rfl)
+
 /-- The element `(B₁, 1) j` of `𝒢₃(𝔽₁₁)`. -/
 noncomputable def γ₁ : CHTGroup (Fin 3) (ZMod 11) := inl (B₁, 1) * j _ _
+
+/-- The defining formula `γ₁ = (B₁, 1) j`. -/
+theorem γ₁_def : γ₁ = inl (B₁, 1) * j _ _ := (rfl)
 
 /-- `h_{γ₀} = diag(1, 4)`. -/
 theorem squareGL_γ₀ : (squareGL γ₀ : Matrix (Fin 2) (Fin 2) (ZMod 11)) = diagonal ![1, 4] := by
@@ -78,8 +98,9 @@ private theorem coprime_orderOf {n : Type*} [Fintype n] [DecidableEq n]
   have hγ : γ ^ 20 = 1 := by
     have h1 : squareGL γ ^ 10 = 1 := Units.ext (by simpa using h)
     have h2 : (multiplier γ ^ 2) ^ 10 = 1 := ZMod.units_pow_card_sub_one_eq_one 11 _
-    rw [show 20 = 2 * 10 from rfl, pow_mul, sq_eq_inl, ← map_pow, Prod.pow_mk, h1, h2,
-      ← Prod.one_eq_mk, map_one]
+    calc γ ^ 20 = (γ ^ 2) ^ 10 := by rw [← pow_mul]
+      _ = inl ((squareGL γ, multiplier γ ^ 2) ^ 10) := by rw [sq_eq_inl, map_pow]
+      _ = 1 := by simp only [Prod.pow_mk, h1, h2, Prod.mk_one_one, map_one]
   exact .coprime_dvd_left (orderOf_dvd_of_pow_eq_one hγ) (by norm_num)
 
 /-- **A Rankin–Selberg witness in ranks `(2, 3)` over `𝔽₁₁`.** -/

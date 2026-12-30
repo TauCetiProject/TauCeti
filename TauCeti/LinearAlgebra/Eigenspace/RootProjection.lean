@@ -206,10 +206,8 @@ theorem finrank_eigenspace_eq_one_of_isRoot_charpoly (ha : f.charpoly.IsRoot a)
   have hgE := isProj_isolatedRootProjection (hqk ▸ hqa.map (algebraMap R k))
     (hg ▸ g.aeval_self_charpoly)
   have hinv : Ring.inverse (algebraMap R k (q.eval a)) =
-      algebraMap R k (Ring.inverse (q.eval a)) := by
-    obtain ⟨u, hu⟩ := hqa
-    rw [← hu, Ring.inverse_unit]
-    exact Ring.inverse_unit (Units.map (algebraMap R k : R →* k) u)
+      algebraMap R k (Ring.inverse (q.eval a)) :=
+    (hqa.map_ringInverse (algebraMap R k)).symm
   have hbc : (f.isolatedRootProjection a q).baseChange k =
       g.isolatedRootProjection (algebraMap R k a) (q.map (algebraMap R k)) := by
     rw [isolatedRootProjection_def, isolatedRootProjection_def, LinearMap.baseChange_smul,
@@ -224,9 +222,8 @@ derivative is a unit is isomorphic to the ring. -/
 theorem nonempty_eigenspace_linearEquiv_of_isRoot_charpoly (ha : f.charpoly.IsRoot a)
     (ha' : IsUnit (f.charpoly.derivative.eval a)) : Nonempty (f.eigenspace a ≃ₗ[R] R) := by
   have := free_eigenspace_of_isRoot_charpoly ha ha'
-  have h1 := finrank_eigenspace_eq_one_of_isRoot_charpoly ha ha'
-  have : Module.Finite R (f.eigenspace a) := Module.finite_of_finrank_pos (h1 ▸ Nat.one_pos)
-  exact ⟨LinearEquiv.ofFinrankEq _ _ (by rw [h1, finrank_self])⟩
+  exact (Module.nonempty_linearEquiv_of_finrank_eq_one
+    (finrank_eigenspace_eq_one_of_isRoot_charpoly ha ha')).map LinearEquiv.symm
 
 end LocalRing
 

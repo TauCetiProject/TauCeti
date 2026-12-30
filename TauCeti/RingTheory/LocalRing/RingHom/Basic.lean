@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Nilpotent.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 
 import Mathlib.Algebra.Group.Submonoid.Operations
-import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Tactic.LinearCombination
@@ -27,8 +27,9 @@ rings need not be commutative. Here unit reflection is Mathlib's `IsLocalHom`; n
 required to be local. If the target is local, so is the source
 (`RingHom.isLocalRing_of_surjective_of_isNilpotent_ker`, and
 `RingHom.isLocalRing_of_surjective_of_isNilpotent_ker'` for a nilpotent kernel ideal). Surjectivity
-is not needed when the target has finitely many units, for instance when it is a finite field
-(`RingHom.isLocalHom_of_finite_units_of_isNilpotent_ker`).
+is not needed when every unit of the target has finite order, for instance when the target is an
+algebraic extension of a finite field
+(`RingHom.isLocalHom_of_isMulTorsion_units_of_isNilpotent_ker`).
 
 Together with Mathlib's kernel containment for unit-reflecting maps, this allows unit reflection
 to propagate through inverse systems with locally nilpotent transition kernels. Elementwise
@@ -87,13 +88,15 @@ theorem isLocalHom_of_surjective_of_isNilpotent_ker' {R S : Type*} [Ring R] [Rin
   f.isLocalHom_of_surjective_of_isNilpotent_ker hf fun x hx =>
     ⟨n, by simpa [hn] using Ideal.pow_mem_pow (mem_ker.mpr hx) n⟩
 
-/-- A ring homomorphism with elementwise nilpotent kernel reflects units when its target has
-finitely many units: a power of a preimage of a unit differs from `1` by an element of the
+/-- A ring homomorphism with elementwise nilpotent kernel reflects units when every unit of its
+target has finite order: a power of a preimage of a unit differs from `1` by an element of the
 kernel. -/
-theorem isLocalHom_of_finite_units_of_isNilpotent_ker {R S : Type*} [Ring R] [Ring S]
-    [_root_.Finite Sˣ] (f : R →+* S) (hnil : ∀ x, f x = 0 → IsNilpotent x) : IsLocalHom f where
+theorem isLocalHom_of_isMulTorsion_units_of_isNilpotent_ker {R S : Type*} [Ring R] [Ring S]
+    (f : R →+* S) (ht : IsMulTorsion Sˣ) (hnil : ∀ x, f x = 0 → IsNilpotent x) :
+    IsLocalHom f where
   map_nonunit a ha := by
-    obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.1 (isOfFinOrder_iff_isUnit.2 ha)
+    obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.1
+      (ha.unit_spec ▸ Units.isOfFinOrder_val.2 (ht ha.unit))
     have h := (hnil (a ^ n - 1) (by rw [map_sub, map_pow, hpow, map_one, sub_self])).isUnit_add_one
     exact (isUnit_pow_iff hn.ne').1 (by simpa using h)
 
