@@ -81,8 +81,8 @@ preserves them.
   `localOrientationOfManifoldOrientation_eq`.
 * `TauCeti.Manifold.Orientation.toHomologicalOrientation`: the homological orientation of a smooth
   orientation, with `toHomologicalOrientation_apply`, `toHomologicalOrientation_neg`,
-  `toHomologicalOrientation_injective` and, for the constant orientation of a real inner product
-  space, `toHomologicalOrientation_model_zero`.
+  `toHomologicalOrientation_injective` and, for the constant orientation of a real normed space,
+  `toHomologicalOrientation_model_zero`.
 * `TauCeti.localHomologyMap_chartAt_transHomeomorph_toHomologicalOrientation`: the preferred chart
   followed by a continuous linear equivalence `Λ` carries the homological orientation of `o` at a
   point to the local orientation of the target selected by the orientation of the tangent space
@@ -1040,19 +1040,38 @@ theorem toHomologicalOrientation_injective :
           (singularHomologyComplSingletonIsoOfFinrankEq _ (chartAt E x) (mem_chart_source E x) hE)
           (localOrientationOfNormedChart _ _ _ hE).property)
 
-/-- On a real inner product space `V`, the constant manifold orientation of `ω` selects at the
-origin the local orientation of `V` selected by `ω`. -/
+/-- On a finite-dimensional real normed space `V`, the constant manifold orientation of `ω` selects
+at the origin the local orientation of `V` selected by `ω`. -/
 theorem toHomologicalOrientation_model_zero {V : Type w} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {k : ℕ}
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {k : ℕ}
     (ω : _root_.Orientation ℝ V (Fin (k + 1))) (hV : finrank ℝ V = k + 1) :
     (Manifold.Orientation.model (I := 𝓘(ℝ, V)) ω (by simp [hV])).toHomologicalOrientation hV 0 =
       ω.localOrientation hV := by
-  rw [toHomologicalOrientation_apply, localOrientationOfManifoldOrientation_eq,
-    orientationAt_model,
-    _root_.Orientation.localOrientation_eq_localOrientationOfOrientedChart_refl]
-  -- The preferred chart of the model space `V` at `0` is the identity chart; `simp` rewrites it
-  -- inside the dependent membership proof, where `rw` cannot.
-  simp only [chartAt_self_eq]
+  -- Compare both sides in the Euclidean model of `V`, through a linear equivalence `L`.
+  have hK : finrank ℝ (NormedModel.{w} k) = k + 1 := finrank_euclideanSpace_ulift_fin (k + 1)
+  let L : V ≃L[ℝ] NormedModel.{w} k := .ofFinrankEq (hV.trans hK.symm)
+  let ψ := (chartAt V (0 : V)).transHomeomorph ((𝓘(ℝ, V)).toHomeomorph.trans L.toHomeomorph)
+  have h0 : (0 : V) ∈ ψ.source := mem_chart_source V 0
+  let f : C(V, NormedModel.{w} k) := .ofClass (L : V →L[ℝ] _)
+  have hψ : ∀ y (_ : f 0 = y) (h : f ⁻¹' {y} ⊆ {0}),
+      localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) f h (k + 1)
+        (ψ.localOrientationOfOrientedChart h0 (ω.map _ L.toLinearEquiv) hK).val =
+      ((OpenPartialHomeomorph.refl _).localOrientationOfOrientedChart
+        (OpenPartialHomeomorph.mem_refl_source y) (ω.map _ L.toLinearEquiv) hK).val := by
+    rintro _ rfl h
+    exact OpenPartialHomeomorph.localHomologyMap_localOrientationOfOrientedChart _ hK f ψ _ h0 _
+      (.of_forall fun x ↦ by simp [ψ, f]) h
+  replace hψ := hψ 0 (map_zero L) fun x hx ↦ L.map_eq_zero_iff.1 hx
+  rw [← localOrientationOfManifoldOrientation_eq_localOrientationOfOrientedChart_transHomeomorph
+    _ hV 0 (Manifold.Orientation.orientationAt_model ω (by simp [hV]) 0) L hK] at hψ
+  refine Subtype.ext ((ConcreteCategory.bijective_of_isIso (TopPair.singularHomologyMap
+    L.complZeroPairIso.hom (ModuleCat.of ℤ (ULift.{w} ℤ)) (k + 1))).1 ?_)
+  rw [← LocalOrientation.coe_map (ω.localOrientation hV),
+    ← _root_.Orientation.localOrientation_map L ω hV hK,
+    _root_.Orientation.localOrientation_eq_localOrientationOfOrientedChart_refl,
+    ContinuousLinearEquiv.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap,
+    toHomologicalOrientation_apply]
+  exact hψ
 
 end Manifold.Orientation
 

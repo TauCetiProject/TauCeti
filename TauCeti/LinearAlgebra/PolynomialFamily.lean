@@ -26,6 +26,9 @@ that agree at every `c : R` have the same coefficients below that length
 (`TauCeti.eq_of_forall_sum_range_pow_smul_eq`). Neither hypothesis can be dropped. Over the
 finite field `𝔽₂` the functions `c ↦ c` and `c ↦ c ^ 2` agree. In the `ℤ`-module `ℤ/2`, which
 has torsion, `c ↦ c • 1` and `c ↦ c ^ 2 • 1` agree.
+Over an integral domain it is enough that the power sums agree on an infinite set
+(`TauCeti.eq_of_forall_mem_sum_range_pow_smul_eq`), or at as many distinct points as they have terms
+(`TauCeti.eq_of_injective_of_forall_sum_range_pow_smul_eq`).
 Over an arbitrary commutative ring the values still determine the coefficients up to the
 Vandermonde determinant of the evaluation points, by Cramer's rule
 (`TauCeti.det_vandermonde_smul_eq_sum_adjugate_smul`). For instance, if the points and the values
@@ -50,6 +53,9 @@ functions is expanded along a one-parameter subgroup and its terms then identifi
   linear combination of the values of the power sum at the points.
 * `Polynomial.span_eval_eq_contentIdeal_of_natDegree_lt`: the values of a polynomial at more points
   than its degree, with unit pairwise differences, generate its content ideal.
+* `TauCeti.eq_of_injective_of_forall_sum_range_pow_smul_eq`,
+  `TauCeti.eq_of_forall_mem_sum_range_pow_smul_eq`: two power sums of length `d` agreeing at `d`
+  distinct points, or on an infinite set, have the same coefficients below `d`.
 * `TauCeti.eq_zero_of_forall_sum_range_pow_smul_eq_zero`: the coefficients below `d` of an
   identically vanishing power sum `∑ m < d, c ^ m • u m` are zero.
 * `TauCeti.eq_of_forall_sum_range_pow_smul_eq`: two power sums of length `d` agreeing at every
@@ -87,21 +93,36 @@ theorem det_vandermonde_smul_eq_sum_adjugate_smul {R : Type u} [CommRing R] {M :
   rw [Finset.sum_comm]
   simp [V, Matrix.vandermonde_apply]
 
-variable {R : Type u} [CommRing R] [IsDomain R] [Infinite R] {M : Type v} [AddCommMonoid M]
-  [Module R M] [Module.IsTorsionFree R M]
+variable {R : Type u} [CommRing R] [IsDomain R] {M : Type v} [AddCommMonoid M] [Module R M]
+  [Module.IsTorsionFree R M]
 
-/-- **A power sum with vector coefficients that vanishes identically has zero coefficients.**
-Let `R` be an infinite integral domain and `M` a torsion-free `R`-module. If
-`∑ m < d, c ^ m • u m = 0` for every `c : R`, then `u m = 0` for every `m < d`. -/
-theorem eq_zero_of_forall_sum_range_pow_smul_eq_zero {d : ℕ} {u : ℕ → M}
-    (h : ∀ c : R, ∑ m ∈ Finset.range d, c ^ m • u m = 0) {m : ℕ} (hm : m < d) : u m = 0 := by
-  -- Evaluating at `d` distinct points and applying Cramer's rule gives `det V • u m = 0` for
-  -- their Vandermonde matrix `V`, and `det V ≠ 0` because the points are distinct.
-  set x : Fin d → R := fun i ↦ Infinite.natEmbedding R i
-  have hV : (Matrix.vandermonde x).det ≠ 0 := Matrix.det_vandermonde_ne_zero_iff.mpr
-    ((Infinite.natEmbedding R).injective.comp Fin.val_injective)
-  rw [← smul_eq_zero_iff_right hV]
-  simpa [x, h] using det_vandermonde_smul_eq_sum_adjugate_smul x u ⟨m, hm⟩
+/-- **Two power sums of length `d` that agree at `d` distinct points have the same coefficients.**
+Let `R` be an integral domain and `M` a torsion-free `R`-module. If
+`∑ k < d, x i ^ k • u k = ∑ k < d, x i ^ k • v k` at `d` distinct points `x i : R`, then
+`u m = v m` for every `m < d`. -/
+theorem eq_of_injective_of_forall_sum_range_pow_smul_eq {d : ℕ} {x : Fin d → R}
+    (hx : Function.Injective x) {u v : ℕ → M}
+    (h : ∀ i, ∑ k ∈ Finset.range d, x i ^ k • u k = ∑ k ∈ Finset.range d, x i ^ k • v k)
+    {m : ℕ} (hm : m < d) : u m = v m := by
+  -- Cramer's rule expresses `det V • u m` and `det V • v m` through the same values, where `V` is
+  -- the Vandermonde matrix of the points, and `det V ≠ 0` because the points are distinct.
+  have hV : (Matrix.vandermonde x).det ≠ 0 := Matrix.det_vandermonde_ne_zero_iff.mpr hx
+  rw [← smul_right_inj hV, det_vandermonde_smul_eq_sum_adjugate_smul x u ⟨m, hm⟩,
+    det_vandermonde_smul_eq_sum_adjugate_smul x v ⟨m, hm⟩]
+  simp only [h]
+
+/-- **Two power sums with vector coefficients that agree on an infinite set have the same
+coefficients.** Let `R` be an integral domain and `M` a torsion-free `R`-module. If
+`∑ m < d, c ^ m • u m = ∑ m < d, c ^ m • v m` for every `c` in an infinite subset of `R`, then
+`u m = v m` for every `m < d`. -/
+theorem eq_of_forall_mem_sum_range_pow_smul_eq {S : Set R} (hS : S.Infinite) {d : ℕ} {u v : ℕ → M}
+    (h : ∀ c ∈ S, ∑ m ∈ Finset.range d, c ^ m • u m = ∑ m ∈ Finset.range d, c ^ m • v m)
+    {m : ℕ} (hm : m < d) : u m = v m :=
+  eq_of_injective_of_forall_sum_range_pow_smul_eq (x := fun i : Fin d ↦ (hS.natEmbedding S i : R))
+    (Subtype.val_injective.comp ((hS.natEmbedding S).injective.comp Fin.val_injective))
+    (fun i ↦ h _ (hS.natEmbedding S i).property) hm
+
+variable [Infinite R]
 
 /-- **Two power sums with vector coefficients that agree at every point have the same
 coefficients.** Let `R` be an infinite integral domain and `M` a torsion-free `R`-module. If
@@ -109,15 +130,15 @@ coefficients.** Let `R` be an infinite integral domain and `M` a torsion-free `R
 `m < d`. -/
 theorem eq_of_forall_sum_range_pow_smul_eq {d : ℕ} {u v : ℕ → M}
     (h : ∀ c : R, ∑ m ∈ Finset.range d, c ^ m • u m = ∑ m ∈ Finset.range d, c ^ m • v m)
-    {m : ℕ} (hm : m < d) : u m = v m := by
-  -- Cramer's rule at `d` distinct points expresses `det V • u m` and `det V • v m` through the
-  -- same values, and `det V ≠ 0` because the points are distinct.
-  set x : Fin d → R := fun i ↦ Infinite.natEmbedding R i
-  have hV : (Matrix.vandermonde x).det ≠ 0 := Matrix.det_vandermonde_ne_zero_iff.mpr
-    ((Infinite.natEmbedding R).injective.comp Fin.val_injective)
-  rw [← smul_right_inj hV, det_vandermonde_smul_eq_sum_adjugate_smul x u ⟨m, hm⟩,
-    det_vandermonde_smul_eq_sum_adjugate_smul x v ⟨m, hm⟩]
-  simp only [h]
+    {m : ℕ} (hm : m < d) : u m = v m :=
+  eq_of_forall_mem_sum_range_pow_smul_eq Set.infinite_univ (fun c _ ↦ h c) hm
+
+/-- **A power sum with vector coefficients that vanishes identically has zero coefficients.**
+Let `R` be an infinite integral domain and `M` a torsion-free `R`-module. If
+`∑ m < d, c ^ m • u m = 0` for every `c : R`, then `u m = 0` for every `m < d`. -/
+theorem eq_zero_of_forall_sum_range_pow_smul_eq_zero {d : ℕ} {u : ℕ → M}
+    (h : ∀ c : R, ∑ m ∈ Finset.range d, c ^ m • u m = 0) {m : ℕ} (hm : m < d) : u m = 0 :=
+  eq_of_forall_sum_range_pow_smul_eq (R := R) (v := fun _ ↦ 0) (fun c ↦ by simp [h]) hm
 
 /-- **The coefficients of a power sum lie in every subspace containing enough of its values.**
 Over a field `K`, if the values `∑ k < d, x i ^ k • u k` of a power sum at `d` distinct points

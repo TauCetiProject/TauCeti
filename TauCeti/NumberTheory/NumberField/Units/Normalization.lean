@@ -100,9 +100,8 @@ theorem generates_mod_torsion_iff_no_unit_between_real (hr : rank K = 1)
   constructor
   · intro h ⟨v, hvlo, hvhi⟩
     have hvpos : 0 < embedding_of_isReal hw (v : K) := zero_lt_one.trans hvlo
-    have hvw : w v = embedding_of_isReal hw (v : K) := by
-      rw [← norm_embedding_of_isReal hw (v : K), Real.norm_eq_abs,
-        abs_of_pos hvpos]
+    have hvw : w v = embedding_of_isReal hw (v : K) :=
+      apply_eq_embedding_of_isReal_of_nonneg hw hvpos.le
     have hvlog : 0 < Real.log (w v) := by
       rw [hvw]
       exact Real.log_pos hvlo

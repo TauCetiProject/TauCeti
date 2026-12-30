@@ -29,6 +29,8 @@ together they determine the relation.
   `Setoid.preimage_comap_val_eq_preimage_comap_castSucc`, `Setoid.preimage_comap_val_injective`:
   an event determined by the restriction to an initial segment is determined by the restriction
   to any longer one, and determines the set of restrictions it allows.
+* `Setoid.preimage_comap_val_zero`: the restriction to the empty initial segment gives no
+  information.
 -/
 public section
 
@@ -83,6 +85,13 @@ theorem preimage_comap_val_eq_preimage_comap_castSucc {n : ℕ} (S : Set (Setoid
     comap Fin.val ⁻¹' S = comap (Fin.val : Fin (n + 1) → ℕ) ⁻¹' (comap Fin.castSucc ⁻¹' S) := by
   ext r
   simp only [Set.mem_preimage, comap_castSucc_comap_val]
+
+/-- Every partition of `ℕ` restricts to the only partition of the empty initial segment. -/
+@[simp]
+theorem preimage_comap_val_zero (p : Setoid (Fin 0)) :
+    comap (Fin.val : Fin 0 → ℕ) ⁻¹' {p} = Set.univ :=
+  Set.eq_univ_of_forall fun _ =>
+    Set.mem_preimage.2 (Set.mem_singleton_iff.2 (Setoid.ext fun i => i.elim0))
 
 /-- An event determined by the restriction to the first `n` labels determines the set of
 restrictions it allows, since every partition of `Fin n` extends to a partition of `ℕ`. -/

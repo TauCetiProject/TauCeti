@@ -39,7 +39,7 @@ The main results describe pseudocoherence one degree at a time. `M` is `(m + 1)`
 exactly when the kernel of a surjection onto `M` from a finite free module is `m`-pseudocoherent,
 and then the kernel of every surjection from a finitely generated projective module is
 `m`-pseudocoherent. The second statement rests on Schanuel's lemma
-(`TauCeti.exists_linearEquiv_comp_fst_eq_comp_snd_comp`). It allows a resolution to be extended one
+(`TauCeti.nonempty_ker_prod_linearEquiv_of_range_eq`). It allows a resolution to be extended one
 step at a time, which shows that pseudocoherence is pseudocoherence in every finite degree.
 
 ## Main definitions
@@ -286,21 +286,9 @@ private theorem ker_nat_of_cancel {n : ℕ} {P : Type w} [AddCommGroup P] [Modul
     IsPseudoCoherentOver R (ker f) n := by
   rw [Nat.cast_succ, succ_iff] at hM
   obtain ⟨a, g, hg, hK⟩ := hM
-  obtain ⟨e, he⟩ := exists_linearEquiv_comp_fst_eq_comp_snd_comp (a := f) (b := g)
+  obtain ⟨e⟩ := nonempty_ker_prod_linearEquiv_of_range_eq (a := f) (b := g)
     (by rw [range_eq_top.mpr hf, range_eq_top.mpr hg])
-  have hsnd : ker (g ∘ₗ snd R P (Fin a → R)) = (⊤ : Submodule R P).prod (ker g) := by
-    rw [ker_comp, Submodule.comap_snd]
-  have hfst : ker (f ∘ₗ fst R P (Fin a → R)) = (ker f).prod ⊤ := by
-    rw [ker_comp, Submodule.comap_fst]
-  have h₁ : IsPseudoCoherentOver R (ker (g ∘ₗ snd R P (Fin a → R))) n :=
-    (prod_nat (of_projective.mono le_top) hK).of_equiv ((LinearEquiv.ofEq _ _ hsnd).trans
-      ((Submodule.prodEquiv _ _).trans
-        (Submodule.topEquiv.prodCongr (LinearEquiv.refl R _)))).symm
-  have h₂ : IsPseudoCoherentOver R (ker (f ∘ₗ fst R P (Fin a → R))) n := by
-    rw [he, ← comp_assoc]
-    exact (ker_comp_equiv_iff _ e).mpr h₁
-  exact hcancel _ a (h₂.of_equiv ((LinearEquiv.ofEq _ _ hfst).trans
-    ((Submodule.prodEquiv _ _).trans ((LinearEquiv.refl R _).prodCongr Submodule.topEquiv))))
+  exact hcancel _ a ((prod_nat (of_projective.mono le_top) hK).of_equiv e.symm)
 
 /-- Cancellation of free summands in the universe of the ring, by induction on the degree: for a
 surjection `g : Rᵇ → K`, the kernel of `g × id : Rᵇ × Rᵃ → K × Rᵃ` is `ker g`, and it is

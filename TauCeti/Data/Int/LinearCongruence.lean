@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Int.ModEq
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.ZMod.Divisibility
 
@@ -23,6 +24,8 @@ solution in the canonical interval of representatives `[0, m)`. For odd `n`, the
   `a * r ≡ b (mod m)` whenever `Int.gcd a m ∣ b`.
 * `Int.exists_lt_add_mul_modEq`: with `a` coprime to `0 < n`, every residue class modulo `n`
   contains `c + i * a` for some natural number `i < n`.
+* `Int.exists_lt_mul_dvd_mul_add_mul`: with `c` coprime to `0 < n` and `N ∣ c * a`, some shift
+  `a + N * m` with `m < n` satisfies `n * N ∣ c * (a + N * m)`.
 * `Int.eq_of_add_mul_modEq`: with `a` coprime to `n`, the `c + i * a` with `i < n` lie in
   pairwise distinct residue classes modulo `n`.
 * `Int.two_mul_add_one_ediv_two_modEq`: for odd `n`, `2 * ((n + 1) / 2) ≡ 1 (mod n)`.
@@ -57,6 +60,16 @@ theorem exists_lt_add_mul_modEq (a : ℤ) {n : ℕ} (hn : 0 < n) (ha : Int.gcd a
   rw [Int.toNat_of_nonneg hr0]
   convert hdvd.neg_right using 1
   ring
+
+/-- **Lifting a divisibility to a multiple of the modulus.** If `N ∣ c * a` and `c` is coprime to
+`0 < n`, then `n * N ∣ c * (a + N * m)` for some natural number `m < n`: some representative of the
+class of `a` modulo `N` satisfies the divisibility modulo `n * N`. -/
+theorem exists_lt_mul_dvd_mul_add_mul {c N a : ℤ} {n : ℕ} (hn : 0 < n) (hc : Int.gcd c n = 1)
+    (ha : N ∣ c * a) : ∃ m : ℕ, m < n ∧ n * N ∣ c * (a + N * m) := by
+  obtain ⟨b, hb⟩ := ha
+  obtain ⟨m, hm, hmod⟩ := exists_lt_add_mul_modEq c hn hc b 0
+  obtain ⟨t, ht⟩ := Int.modEq_zero_iff_dvd.mp hmod
+  exact ⟨m, hm, t, by linear_combination N * ht + hb⟩
 
 /-- With `a` coprime to `n`, the steps `c, c + a, …, c + (n - 1) a` lie in pairwise distinct
 residue classes modulo `n`; with `Int.exists_lt_add_mul_modEq`, each class contains exactly one

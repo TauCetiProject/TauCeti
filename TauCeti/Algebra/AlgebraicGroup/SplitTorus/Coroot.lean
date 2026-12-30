@@ -30,6 +30,8 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`.
   give distinct cocharacters.
 * `TauCeti.SplitMaximalTorus.cocharacter_apply_eq_zero_of_mem_definingIdeal`: these cocharacters
   take values in `T`.
+* `TauCeti.SplitMaximalTorus.pointsHom_cocharacter_sub_zsmul_coroot`: the cocharacter of
+  `y - n α_i^∨` in terms of the cocharacter of `y` and the coroot.
 * `TauCeti.SplitMaximalTorus.corootPoints_reflectionPerm_self`: the coroot of `-α_i` is the inverse
   of the coroot of `α_i`.
 * `TauCeti.SplitMaximalTorus.mapValue_corootPoints`: the coroots are natural in the ring of values.
@@ -125,6 +127,14 @@ noncomputable def corootPoints (i : ι) : Aˣ →* WithConv (H →ₐ[R] A) :=
 theorem corootPoints_def (i : ι) :
     T.corootPoints P i = Cocharacter.pointsHom A (T.cocharacter P (P.coroot i)) :=
   (rfl)
+
+/-- Subtracting `n` times the coroot `α_i^∨` from a coweight divides its cocharacter, on points, by
+`α_i^∨(cⁿ)`. -/
+theorem pointsHom_cocharacter_sub_zsmul_coroot (y : Y) (n : ℤ) (i : ι) (c : Aˣ) :
+    Cocharacter.pointsHom A (T.cocharacter P (y - n • P.coroot i)) c =
+      Cocharacter.pointsHom A (T.cocharacter P y) c * (T.corootPoints P i (c ^ n))⁻¹ := by
+  rw [eq_mul_inv_iff_mul_eq, corootPoints_def, ← BialgHom.pointsHom_powCocharacter,
+    ← cocharacter_zsmul, ← pointsHom_cocharacter_add, sub_add_cancel]
 
 /-- The coroot of the opposite root on points is the inverse of the coroot. -/
 @[simp]

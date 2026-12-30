@@ -75,6 +75,9 @@ The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to 
   component of the blowup over a closed point of the curve is closed.
 * `AlgebraicGeometry.Scheme.geometricallyConnected_blowupComponent`: over a separably closed field,
   each component of the blowup is geometrically connected.
+* `AlgebraicGeometry.Scheme.ker_blowupComponent_ι_comp_blowupToBase`: over any field, the
+  scheme-theoretic image in `X` of a component of the blowup is its image with the reduced
+  structure.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint` and
   `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint_eq_iff`: the endpoints of an edge are
   the components carrying the two points over the node.
@@ -158,6 +161,18 @@ instance isIntegral_blowupComponent (v : irreducibleComponents (X.singularLocus 
   have : IrreducibleSpace (X.blowupComponent v) :=
     irreducibleSpace_irreducibleComponentAsOpen _ v
   exact isIntegral_of_irreducibleSpace_of_isReduced _
+
+/-- Let `X` be a prestable curve over a field, `ν : X^ν ⟶ X` the blowup of its singular
+subscheme, `v` a component of `X^ν`, and `Z` a closed subset of `X` with `ν(v) = Z`. The
+scheme-theoretic image of `v` in `X` is `Z` with its reduced structure. -/
+theorem ker_blowupComponent_ι_comp_blowupToBase
+    (v : irreducibleComponents (X.singularLocus K).blowup) {Z : TopologicalSpace.Closeds X}
+    (hZ : (X.singularLocus K).blowupToBase '' v = Z) :
+    ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase).ker =
+      IdealSheafData.vanishingIdeal Z := by
+  rw [Scheme.Hom.ker_eq_vanishingIdeal_closure_range]
+  refine congrArg _ (TopologicalSpace.Closeds.ext ?_)
+  simp [Set.range_comp, hZ, Z.isClosed.closure_eq]
 
 /-- The inclusion of a component of the blowup is a closed immersion: irreducible components are
 closed. -/

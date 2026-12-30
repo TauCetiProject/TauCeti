@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.Gradient.Convolution
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Data.ENNReal.ParallelSum
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.Haar.Average
 
@@ -249,13 +250,7 @@ private theorem inv_add_inv_le_inv_of_forall_le {A B R : ℝ≥0∞}
     field_simp
     ring
   rw [hval] at hθ
-  rw [← ENNReal.ofReal_inv_of_pos ha, ← ENNReal.ofReal_inv_of_pos hb,
-    ← ENNReal.ofReal_add (by positivity) (by positivity)]
-  refine le_of_eq_of_le ?_ (ENNReal.inv_le_inv.2 hθ)
-  rw [← ENNReal.ofReal_inv_of_pos (by positivity)]
-  congr 1
-  field_simp
-  ring
+  rwa [ENNReal.le_inv_iff_le_inv, ENNReal.inv_inv_ofReal_add_inv_ofReal ha.le hb.le]
 
 /-- **Stam's inequality.** Under the hypotheses of
 `TauCeti.locationFisherInformation_convolution_le`, the Fisher informations of `p`, `q` and of

@@ -8,8 +8,10 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice
 public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.RingTheory.Localization.Away.Basic
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.Span.ScalarTower
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Base change of lattices over `B[1/n]` along ring maps
@@ -50,6 +52,8 @@ the transition maps of the functor of lattices of the Witt vector affine Grassma
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChangeMap`: the semilinear map from `Λ` to its base
   change, which exhibits it as a base change of modules
   (`TauCeti.ProjectiveLattice.isBaseChange_of_eq_awayNatCastBaseChangeMap`).
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChangeTrans`: for `Λ'` the base change of `Λ` along
+  `f : B →+* B'`, the isomorphism `B'' ⊗[B] Λ ≃ B'' ⊗[B'] Λ'`.
 * `TauCeti.ProjectiveLattice.compLeft_mem_awayNatCastBaseChange_iff`: whether it contains the image
   of a vector is detected by the linear functionals on the lattice.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_mono`: inclusions are preserved.
@@ -162,13 +166,8 @@ theorem toSubmodule_awayNatCastBaseChange
   let := (Localization.awayNatCastMap n f).toAlgebra
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  -- Under these algebra structures, the coordinatewise `Algebra.linearMap` that
-  -- `awayNatCastBaseChange` is built from is the coordinatewise map of `awayNatCastMap n f`.
-  have h : ⇑((Algebra.linearMap (Localization.Away (n : B)) (Localization.Away (n : B'))).compLeft
-      ι) = (Localization.awayNatCastMap n f).compLeft ι := by
-    funext v i
-    simp [RingHom.algebraMap_toAlgebra]
-  rw [awayNatCastBaseChange_eq_baseChange, toSubmodule_baseChange, h]
+  rw [awayNatCastBaseChange_eq_baseChange, toSubmodule_baseChange]
+  exact congrArg _ (Set.image_congr fun _ _ ↦ funext fun _ ↦ by simp [RingHom.algebraMap_toAlgebra])
 
 /-- The coordinatewise image of a vector of a lattice lies in the base change of the lattice. -/
 theorem compLeft_mem_awayNatCastBaseChange
@@ -285,6 +284,77 @@ theorem isBaseChange_of_eq_awayNatCastBaseChangeMap [i : Algebra B B']
   -- `algebraMap B B'` is `f`, by definition of `f.toAlgebra`.
   exact (awayNatCastBaseChangeEquiv_tmul ..).trans <| (one_smul ..).trans <|
     (coe_awayNatCastBaseChangeMap f rfl v).symm.trans (congrArg Subtype.val (hl v).symm)
+
+/-- `isBaseChange_of_eq_awayNatCastBaseChangeMap` for the algebra structure defined by `f`. -/
+private theorem isBaseChange_awayNatCastBaseChangeMap
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {Λ' : ProjectiveLattice B' (Localization.Away (n : B')) (ι → Localization.Away (n : B'))}
+    (h : Λ.awayNatCastBaseChange f = Λ') :
+    letI := f.toAlgebra
+    IsBaseChange B' ((awayNatCastBaseChangeMap f h).toLinearMapOfCompHom fun a v ↦
+      (algebraMap_smul B' a v).symm) :=
+  letI := f.toAlgebra
+  isBaseChange_of_eq_awayNatCastBaseChangeMap h _
+    (congrFun (LinearMap.coe_toLinearMapOfCompHom _ _))
+
+/-- **Transitivity of base change.** If `Λ'` is the base change of `Λ` along `f : B →+* B'`, then
+for `g : B' →+* B''` this is the canonical isomorphism `B'' ⊗[B] Λ ≃ B'' ⊗[B'] Λ'`, the inverse of
+`IsBaseChange.cancelBaseChange`. It is compatible with the comparison maps to `B''[1/n]^ι`
+(`TauCeti.ProjectiveLattice.awayNatCastBaseChangeEquiv_awayNatCastBaseChangeTrans`). -/
+noncomputable def awayNatCastBaseChangeTrans (g : B' →+* B'') {k : B →+* B''} (hk : k = g.comp f)
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {Λ' : ProjectiveLattice B' (Localization.Away (n : B')) (ι → Localization.Away (n : B'))}
+    (h : Λ.awayNatCastBaseChange f = Λ') :
+    letI := k.toAlgebra
+    letI := g.toAlgebra
+    B'' ⊗[B] Λ.toSubmodule ≃ₗ[B''] B'' ⊗[B'] Λ'.toSubmodule :=
+  letI := k.toAlgebra
+  letI := g.toAlgebra
+  letI := f.toAlgebra
+  haveI : IsScalarTower B B' B'' := .of_algebraMap_eq' hk
+  ((isBaseChange_awayNatCastBaseChangeMap f h).cancelBaseChange B'' B'').symm
+
+/-- `awayNatCastBaseChangeTrans` sends `b ⊗ v` to `b ⊗ v'`, with `v'` the image of `v` in `Λ'`. -/
+@[simp]
+theorem awayNatCastBaseChangeTrans_tmul (g : B' →+* B'') {k : B →+* B''} (hk : k = g.comp f)
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {Λ' : ProjectiveLattice B' (Localization.Away (n : B')) (ι → Localization.Away (n : B'))}
+    (h : Λ.awayNatCastBaseChange f = Λ') (b : B'') (v : Λ.toSubmodule) :
+    letI := k.toAlgebra
+    letI := g.toAlgebra
+    awayNatCastBaseChangeTrans f g hk h (b ⊗ₜ v) = b ⊗ₜ awayNatCastBaseChangeMap f h v := by
+  let := k.toAlgebra
+  let := g.toAlgebra
+  let := f.toAlgebra
+  have : IsScalarTower B B' B'' := .of_algebraMap_eq' hk
+  rw [awayNatCastBaseChangeTrans]
+  exact ((isBaseChange_awayNatCastBaseChangeMap f h).cancelBaseChange_symm_tmul B'' b v).trans
+    (congrArg (b ⊗ₜ ·) (congrFun (LinearMap.coe_toLinearMapOfCompHom _ _) v))
+
+/-- `awayNatCastBaseChangeTrans` preserves the coordinates in `B''[1/n]`. -/
+@[simp]
+theorem awayNatCastBaseChangeEquiv_awayNatCastBaseChangeTrans
+    [FaithfulSMul B'' (Localization.Away (n : B''))] (g : B' →+* B'') {k : B →+* B''}
+    (hk : k = g.comp f)
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {Λ' : ProjectiveLattice B' (Localization.Away (n : B')) (ι → Localization.Away (n : B'))}
+    (h : Λ.awayNatCastBaseChange f = Λ') :
+    letI := k.toAlgebra
+    letI := g.toAlgebra
+    ∀ z : B'' ⊗[B] Λ.toSubmodule,
+      (Λ'.awayNatCastBaseChangeEquiv g (awayNatCastBaseChangeTrans f g hk h z) :
+          ι → Localization.Away (n : B'')) = Λ.awayNatCastBaseChangeEquiv k z := by
+  let := k.toAlgebra
+  let := g.toAlgebra
+  intro z
+  induction z with
+  | add z w hz hw => simp only [map_add, Submodule.coe_add, hz, hw]
+  | tmul b v =>
+    rw [awayNatCastBaseChangeTrans_tmul, awayNatCastBaseChangeEquiv_tmul,
+      awayNatCastBaseChangeEquiv_tmul, coe_awayNatCastBaseChangeMap]
+    refine congrArg (b • ·) (funext fun i ↦ ?_)
+    simp only [hk, Localization.awayNatCastMap_comp, RingHom.compLeft_apply,
+      Function.comp_apply, RingHom.comp_apply]
 
 /-- **Membership in a base change is detected by linear functionals.** Let `v` be a vector with
 `n ^ m • v ∈ Λ`. The coordinatewise image of `v` lies in the base change of `Λ` along `f` exactly

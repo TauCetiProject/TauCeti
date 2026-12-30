@@ -57,8 +57,8 @@ integral remainder is the starting point of the Sobolev representation formula f
   `Filter.EventuallyEq.taylorPolynomial_eq`: linearity, and dependence on the germ only.
 * `TauCeti.taylorPolynomial_comp_continuousLinearMap`: composition with a continuous linear map.
 * `TauCeti.norm_taylorPolynomial_le_of_le_norm`: the growth bound away from the centre.
-* `TauCeti.exists_norm_sub_smul_taylorPolynomial_le`: the bound for Taylor subtraction with a
-  cutoff.
+* `ContDiff.norm_sub_smul_taylorPolynomial_le`: the bound for Taylor subtraction with a cutoff,
+  uniform in the centre.
 * `TauCeti.sub_taylorPolynomial_eq_integral`: the integral form of the remainder.
 * `TauCeti.sub_taylorPolynomial_eq_integral_rev`: the reversed integral form of the remainder.
 * `TauCeti.eNorm_sub_taylorPolynomial_le_lintegral`: the pointwise norm bound for the remainder.
@@ -205,40 +205,36 @@ theorem norm_taylorPolynomial_le_of_le_norm {m : ℕ} {u : E → F} {y x : E} {M
         exact (mul_le_of_le_one_left (norm_nonneg _) hfac).trans hterm
     _ = _ := by simp [mul_assoc]
 
-/-- **Taylor subtraction with a cutoff.** Let `w` be bounded and equal to one near `a`. The
-remainder `u - w T^k_a u` of a function `u` of class `C^(k + 1)`, whose derivatives of order at most
-`k + 1` are bounded by `M`, is at most `C M ‖x - a‖ ^ (k + 1)` for all `x`, with `C` independent
-of `u`. -/
-theorem exists_norm_sub_smul_taylorPolynomial_le {w : E → ℝ} {a : E} {W : ℝ}
-    (hW : ∀ x, |w x| ≤ W) (hw : ∀ᶠ x in 𝓝 a, w x = 1) (k : ℕ) :
-    ∃ C, 0 ≤ C ∧ ∀ (u : E → F) (M : ℝ), ContDiff ℝ (k + 1) u →
-      (∀ j ≤ k + 1, ∀ x, ‖iteratedFDeriv ℝ j u x‖ ≤ M) →
-      ∀ x, ‖u x - w x • taylorPolynomial k u a x‖ ≤ C * M * ‖x - a‖ ^ (k + 1) := by
-  obtain ⟨r₀, hr₀, hball⟩ := Metric.eventually_nhds_iff_ball.1 hw
-  set r := min r₀ 1
-  have hr : 0 < r := lt_min hr₀ one_pos
-  have hW0 : 0 ≤ W := (abs_nonneg _).trans (hW a)
-  refine ⟨1 + (1 + W) * ((k + 1) * r⁻¹ ^ (k + 1)), by positivity, fun u M hu hM x ↦ ?_⟩
+/-- **Taylor subtraction with a cutoff.** Let `u` be of class `C^(k + 1)`, with derivatives of order
+at most `k + 1` bounded by `M`, and let `c` be a real number with `|c| ≤ W` which is one if `x` is
+at distance less than `r ≤ 1` from `a`. Then `u x - c T^k_a u x` is at most `C M ‖x - a‖ ^ (k + 1)`,
+with `C` depending only on `W`, `k` and `r`. In applications `c` is the value at `x` of a cutoff
+equal to one near `a`, and the centre `a` may depend on `x`. -/
+theorem _root_.ContDiff.norm_sub_smul_taylorPolynomial_le {u : E → F} {k : ℕ} {a x : E}
+    {c M W r : ℝ}
+    (hu : ContDiff ℝ (k + 1) u) (hM : ∀ j ≤ k + 1, ∀ y, ‖iteratedFDeriv ℝ j u y‖ ≤ M)
+    (hr : 0 < r) (hr1 : r ≤ 1) (hW : |c| ≤ W) (hc : ‖x - a‖ < r → c = 1) :
+    ‖u x - c • taylorPolynomial k u a x‖ ≤
+      (1 + (1 + W) * ((k + 1) * r⁻¹ ^ (k + 1))) * M * ‖x - a‖ ^ (k + 1) := by
+  have hW0 : 0 ≤ W := (abs_nonneg _).trans hW
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (Nat.zero_le _) a)
   have hrem : ‖u x - taylorPolynomial k u a x‖ ≤ M * ‖x - a‖ ^ (k + 1) := by
     have h := norm_map_add_sub_sum_iteratedFDeriv_le (n := k) (y := x - a)
       (fun t _ ↦ hu.contDiffAt) (fun t _ ↦ hM (k + 1) le_rfl (a + t • (x - a)))
     rw [add_sub_cancel, ← taylorPolynomial_apply] at h
     exact h.trans (div_le_self (by positivity) (mod_cast (k + 1).factorial_pos))
-  have hcut : ‖(1 - w x) • taylorPolynomial k u a x‖ ≤
+  have hcut : ‖(1 - c) • taylorPolynomial k u a x‖ ≤
       (1 + W) * ((k + 1) * r⁻¹ ^ (k + 1)) * M * ‖x - a‖ ^ (k + 1) := by
     rcases lt_or_ge ‖x - a‖ r with hx | hx
-    · rw [hball x (mem_ball_iff_norm.2 (hx.trans_le (min_le_left _ _))), sub_self,
-        zero_smul, norm_zero]
+    · rw [hc hx, sub_self, zero_smul, norm_zero]
       positivity
-    · have hwx : ‖1 - w x‖ ≤ 1 + W := (norm_sub_le _ _).trans (by simpa using hW x)
+    · have hc' : ‖1 - c‖ ≤ 1 + W := (norm_sub_le _ _).trans (by simpa using hW)
       calc _ ≤ (1 + W) * ((k + 1) * M * (r⁻¹ * ‖x - a‖) ^ (k + 1)) := by
             rw [norm_smul]
             gcongr
-            exact norm_taylorPolynomial_le_of_le_norm (fun j hj ↦ hM j (by lia) a) hr
-              (min_le_right _ _) hx
+            exact norm_taylorPolynomial_le_of_le_norm (fun j hj ↦ hM j (by lia) a) hr hr1 hx
         _ = _ := by rw [mul_pow]; ring
-  calc _ = ‖(u x - taylorPolynomial k u a x) + (1 - w x) • taylorPolynomial k u a x‖ := by
+  calc _ = ‖(u x - taylorPolynomial k u a x) + (1 - c) • taylorPolynomial k u a x‖ := by
         congr 1; module
     _ ≤ _ := (norm_add_le_of_le hrem hcut).trans_eq (by ring)
 
