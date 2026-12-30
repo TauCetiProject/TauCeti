@@ -44,6 +44,9 @@ facts hold for every kernel that holds with weight `a` and moves by `κ` with we
   exactly when `κ` is.
 * `ProbabilityTheory.Kernel.transitionMatrix_lazyKernel`: the real transition matrix of the lazy
   kernel is `2⁻¹ • (1 + P)`.
+* `ProbabilityTheory.Kernel.forall_pow_apply_eq_zero_iff_of_apply_eq_smul_dirac_add_smul`: a kernel
+  that holds with weight `a` and otherwise moves by `κ` with weight `b ≠ 0` reaches the same sets
+  from `x` as `κ`.
 * `ProbabilityTheory.Kernel.isIrreducible_iff_of_apply_eq_smul_dirac_add_smul`: a kernel that
   holds with weight `a` and otherwise moves by `κ` with weight `b ≠ 0` is `φ`-irreducible exactly
   when `κ` is.
@@ -252,6 +255,20 @@ theorem pow_apply_le_pow_smul_sum_pow_apply_of_apply_eq_smul_dirac_add_smul {κ 
             b * ((a + b) ^ n * ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s) := by gcongr
       _ = (a + b) ^ (n + 1) * ∑ k ∈ Finset.range (n + 1 + 1), (κ ^ k) x s := by ring
 
+/-- **A holding kernel reaches the same sets.** Let `η` hold with weight `a` and otherwise move by
+`κ` with weight `b ≠ 0`. From every `x`, a set `s` is null for all `n`-step laws of `η` exactly when
+it is null for all `n`-step laws of `κ`. For `a = b = 1 / 2`, `η` is the lazy version of `κ`. -/
+theorem forall_pow_apply_eq_zero_iff_of_apply_eq_smul_dirac_add_smul {κ η : Kernel α α}
+    {a b : ℝ≥0∞} (hb : b ≠ 0) (hη : ∀ x, η x = a • Measure.dirac x + b • κ x) (x : α)
+    (s : Set α) : (∀ n, (η ^ n) x s = 0) ↔ ∀ n, (κ ^ n) x s = 0 := by
+  refine ⟨fun h n => ?_, fun h n => ?_⟩
+  · have hle := pow_smul_pow_apply_le_pow_apply_of_apply_eq_smul_dirac_add_smul hη n x s
+    rw [h n, nonpos_iff_eq_zero, smul_apply, smul_eq_mul] at hle
+    exact (mul_eq_zero.1 hle).resolve_left (pow_ne_zero n hb)
+  · refine nonpos_iff_eq_zero.1 <|
+      (pow_apply_le_pow_smul_sum_pow_apply_of_apply_eq_smul_dirac_add_smul hη n x s).trans_eq ?_
+    simp [_root_.sum_apply, h]
+
 /-- A kernel `η` that holds with weight `a` and otherwise moves by `κ` with weight `b ≠ 0` is
 `φ`-irreducible exactly when `κ` is, for every measure `φ`: `η` reaches a set from `x` in some
 number of steps exactly when `κ` does. For `a = b = 1 / 2`, `η` is the lazy version of `κ`. -/
@@ -259,17 +276,9 @@ theorem isIrreducible_iff_of_apply_eq_smul_dirac_add_smul {φ : Measure α} {κ 
     {a b : ℝ≥0∞} (hb : b ≠ 0) (hη : ∀ x, η x = a • Measure.dirac x + b • κ x) :
     IsIrreducible φ η ↔ IsIrreducible φ κ := by
   simp only [isIrreducible_iff]
-  refine forall₃_congr fun A _ _ => forall_congr' fun x => ⟨fun ⟨n, hn⟩ => ?_, fun ⟨n, hn⟩ => ?_⟩
-  · have hsum :=
-      (pow_apply_le_pow_smul_sum_pow_apply_of_apply_eq_smul_dirac_add_smul hη n x A).trans_lt' hn
-    rw [smul_apply, smul_eq_mul, CanonicallyOrderedAdd.mul_pos, _root_.sum_apply,
-      Finset.sum_pos_iff] at hsum
-    obtain ⟨-, k, -, hk⟩ := hsum
-    exact ⟨k, hk⟩
-  · refine ⟨n, lt_of_lt_of_le ?_
-      (pow_smul_pow_apply_le_pow_apply_of_apply_eq_smul_dirac_add_smul hη n x A)⟩
-    rw [smul_apply, smul_eq_mul]
-    exact ENNReal.mul_pos (pow_ne_zero n hb) hn.ne'
+  refine forall₃_congr fun A _ _ => forall_congr' fun x => ?_
+  simpa [pos_iff_ne_zero] using
+    (forall_pow_apply_eq_zero_iff_of_apply_eq_smul_dirac_add_smul hb hη x A).not
 
 /-- The lazy version of `κ` is `φ`-irreducible exactly when `κ` is, for every measure `φ` and
 every kernel `κ`: the lazy chain reaches a set from `x` in some number of steps exactly when the

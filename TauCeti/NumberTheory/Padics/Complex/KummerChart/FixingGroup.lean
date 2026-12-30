@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 public import TauCeti.RingTheory.Perfectoid.Chart
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import TauCeti.Data.Nat.GCD
@@ -28,6 +29,7 @@ import TauCeti.RingTheory.Perfectoid.Chart.Existence
 import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 import TauCeti.RingTheory.Perfectoid.Padic
 import TauCeti.RingTheory.Perfectoid.Untilt
+import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.PadicInt
 
 /-!
@@ -58,6 +60,8 @@ Breuil–Kisin chart constructed from an Eisenstein polynomial of `π` via
 
 ## Main results
 
+* `TauCeti.PadicComplexInt.fixesConstAndThetaZ_iff_smul`: the predicate in terms of the actions of
+  `Gal(PadicAlgCl p / ℚ_[p])` on `𝓞_ℂ_[p]♭` and `𝓞_ℂ_[p]`.
 * `TauCeti.PadicComplexInt.fixes_roots_iff_map_map_subtype_eq`: `g ∈ G_p` fixes all
   `(p ^ f - 1)`-th roots of unity in `PadicAlgCl p` iff `g` fixes `W(𝔽_{p^f})` pointwise.
 * `TauCeti.PadicComplexInt.map_map_subtype_eq_of_mem_inertiaGroup`: for `f ≠ 0`, inertia fixes the
@@ -111,6 +115,19 @@ theorem fixesConstAndThetaZ_iff {f : ℕ} (c : TauCeti.Perfectoid.Chart p 𝓞_�
       galoisEquiv g (fontaineTheta 𝓞_ℂ_[p] p c.z) = fontaineTheta 𝓞_ℂ_[p] p c.z :=
   Iff.rfl
 
+/-- In terms of the actions of `Gal(PadicAlgCl p / ℚ_[p])` on the tilt of `𝓞_ℂ_[p]` and on
+`𝓞_ℂ_[p]`, the condition `FixesConstAndThetaZ c g` says that `g` fixes the constants
+`𝔽_{p^f} ⊆ 𝓞_ℂ_[p]♭` pointwise and fixes `θ(c.z)`. -/
+theorem fixesConstAndThetaZ_iff_smul {f : ℕ} (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] f)
+    (g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :
+    FixesConstAndThetaZ c g ↔
+      (∀ x : frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f, g • (x : PreTilt 𝓞_ℂ_[p] p) = x) ∧
+        g • fontaineTheta 𝓞_ℂ_[p] p c.z = fontaineTheta 𝓞_ℂ_[p] p c.z := by
+  simp only [fixesConstAndThetaZ_iff, PreTilt.smul_def, smul_eq_galoisEquiv,
+    toRingHom_eq_galoisEquiv]
+  refine and_congr_left fun _ ↦ ⟨fun h x ↦ ?_, WittVector.map_map_subtype_eq _ _⟩
+  simpa using congrArg (WittVector.coeff · 0) (h (WittVector.teichmuller p x))
+
 /-- An automorphism `g ∈ Gal(PadicAlgCl p / ℚ_[p])` fixes all `(p ^ f - 1)`-th roots of unity in
 `PadicAlgCl p` if and only if `g` fixes the Witt constant ring `W(𝔽_{p^f}) ⊆ W(𝓞_ℂ_[p]♭)`
 pointwise. -/
@@ -134,10 +151,8 @@ theorem fixes_roots_iff_map_map_subtype_eq {f : ℕ} (hf : f ≠ 0)
     rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p),
       ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
     exact (PadicComplex.integralCoefficientMap_coe p x).symm
-  have hp_nil : ¬IsNilpotent (p : PadicAlgCl p) := fun hnil ↦
-    hp.out.ne_zero (Nat.cast_eq_zero.mp (IsNilpotent.eq_zero hnil))
   exact TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq_of_lift
-    (algebraMap (PadicAlgCl p) ℂ_[p]) (𝓞_ℂ_[p]).subtype hlift hf hp_nil
+    (algebraMap (PadicAlgCl p) ℂ_[p]) (𝓞_ℂ_[p]).subtype hlift
     (TauCeti.IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring p hf)
     g.toRingHom (MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ℂ_[p] g)
     (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p])

@@ -42,6 +42,8 @@ take energies with values in `(-∞, ∞]`; here `φ` may take the value `⊥`, 
 * `TauCeti.moreauYosida_eq_top_of_forall_eq_top` and
   `TauCeti.self_mem_moreauYosidaResolvent_of_eq_top`: when `φ = ⊤` at finite distance from `x`,
   `φ_τ(x) = ⊤` and `x ∈ J_τ x`.
+* `TauCeti.moreauYosida_ne_top`: for `τ > 0`, `φ_τ(x) ≠ ⊤` when `φ ≠ ⊤` at some point at finite
+  distance from `x`.
 * `TauCeti.apply_add_le_of_mem_moreauYosidaResolvent`: the one-step energy estimate
   `φ y + d(x, y)² / (2τ) ≤ φ x` for `y ∈ J_τ x`.
 * `TauCeti.edist_ne_top_of_mem_moreauYosidaResolvent`: a resolvent step has finite length.
@@ -117,6 +119,13 @@ theorem le_moreauYosida_iff {c : EReal} :
 /-- The Moreau–Yosida approximation lies below the energy. -/
 theorem moreauYosida_le_self (φ : X → EReal) (τ : ℝ≥0) (x : X) : moreauYosida φ τ x ≤ φ x := by
   simpa using moreauYosida_le φ τ (x := x) (y := x) (by simp)
+
+/-- For `τ > 0`, the Moreau–Yosida approximation at `x` is not `⊤` as soon as the energy is not `⊤`
+at some point at finite distance from `x`. -/
+theorem moreauYosida_ne_top (hτ : 0 < τ) (h : edist x y ≠ ⊤) (hy : φ y ≠ ⊤) :
+    moreauYosida φ τ x ≠ ⊤ :=
+  ne_top_of_le_ne_top (EReal.add_ne_top hy <| EReal.coe_ennreal_eq_top_iff.not.2 <|
+    ENNReal.div_ne_top (by finiteness) (by simp [hτ.ne'])) (moreauYosida_le φ τ h)
 
 /-- The Moreau–Yosida approximation is monotone in the energy. -/
 theorem moreauYosida_mono (h : φ ≤ ψ) (τ : ℝ≥0) (x : X) :
@@ -225,15 +234,10 @@ private theorem edist_le_edist_and_apply_le_apply (hτ : 0 < τ) (hτσ : τ < �
   have hd₀ := edist_ne_top_of_mem_moreauYosidaResolvent hy₀
   have hd₁ := edist_ne_top_of_mem_moreauYosidaResolvent hy₁
   have hφy₁ := apply_ne_bot_of_mem_moreauYosidaResolvent hy₀ hφy₀ hd₁
-  have h₁ := hy₁.2 y hd₀
   obtain ⟨a₀, ha₀⟩ : ∃ a : ℝ, φ y = a := ⟨_, (EReal.coe_toReal hφy₀' hφy₀).symm⟩
-  rw [ha₀] at h₁ ⊢
-  -- `φ y₁ = ⊤` would make the left side of `h₁` infinite and its right side finite.
-  have hφy₁' : φ y₁ ≠ ⊤ := by
-    rintro h
-    rw [h, EReal.top_add_of_ne_bot (EReal.coe_ennreal_ne_bot _), top_le_iff] at h₁
-    exact (EReal.add_lt_top (EReal.coe_ne_top a₀)
-      (EReal.coe_ennreal_eq_top_iff.not.2 (by finiteness))).ne h₁
+  rw [ha₀]
+  have hφy₁' : φ y₁ ≠ ⊤ :=
+    apply_ne_top_of_mem_moreauYosidaResolvent hy₁ (moreauYosida_ne_top hσ hd₀ hφy₀')
   obtain ⟨a₁, ha₁⟩ : ∃ a : ℝ, φ y₁ = a := ⟨_, (EReal.coe_toReal hφy₁' hφy₁).symm⟩
   rw [ha₁]
   have hτ' := NNReal.coe_pos.2 hτ
@@ -324,11 +328,8 @@ theorem toENNReal_sub_le_of_mem_moreauYosidaResolvent (hτ : 0 < τ)
   by_cases htop : φ z = ⊤
   · simp [htop]
   -- If `φ y = ⊤`, minimality of `y` forces `φ z = ⊤`.
-  have hφy : φ y ≠ ⊤ := fun h ↦ htop <| by
-    by_contra hz
-    have h₁ := hy.2 z hxz'
-    rw [h, EReal.top_add_of_ne_bot (EReal.coe_ennreal_ne_bot _), top_le_iff] at h₁
-    exact (EReal.add_lt_top hz (EReal.coe_ennreal_eq_top_iff.not.2 (by finiteness))).ne h₁
+  have hφy : φ y ≠ ⊤ :=
+    apply_ne_top_of_mem_moreauYosidaResolvent hy (moreauYosida_ne_top hτ hxz' htop)
   obtain ⟨a, ha⟩ : ∃ a : ℝ, φ y = a := ⟨_, (EReal.coe_toReal hφy hbot).symm⟩
   obtain ⟨b, hb⟩ : ∃ b : ℝ, φ z = b :=
     ⟨_, (EReal.coe_toReal htop (apply_ne_bot_of_mem_moreauYosidaResolvent hy hbot hxz')).symm⟩

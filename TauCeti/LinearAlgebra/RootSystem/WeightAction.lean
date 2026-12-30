@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
+public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.Reflection
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
@@ -13,7 +14,8 @@ import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 # Which linear automorphisms of the weight space are automorphisms of a root pairing
 
 An automorphism of a root pairing `P` is determined by its action on the weight space
-(`RootPairing.Equiv.weightHom_injective`). This file describes the linear automorphisms `g` that
+(`RootPairing.Equiv.weightHom_injective`), so the group of automorphisms acts faithfully on it
+(`RootPairing.Equiv.faithfulSMul_aut`). This file describes the linear automorphisms `g` that
 arise, for finitely many roots.
 
 * `g` comes from an automorphism of `P` exactly when it carries each root to a root and the
@@ -27,9 +29,14 @@ arise, for finitely many roots.
   (`RootPairing.mem_range_weightHom_of_conj_mem`). For the root datum of a reductive group with
   respect to a maximal torus, the Weyl group is such a group. It acts on the characters of the
   torus, so the finite group is allowed to live in any group containing the linear automorphisms.
+* The same holds for a linear equivalence between the weight spaces of two root pairings, if a
+  finite group contains the reflections of the second and the transported reflections of the first
+  (`RootPairing.exists_weightEquiv_eq_of_conj_mem`). This compares the root data of two maximal
+  tori.
 
 A group acting on the weight space by such automorphisms acts on the root pairing
-(`RootPairing.autOfWeightAction`).
+(`RootPairing.autOfWeightAction`). Conversely, an action on the root pairing gives a
+representation on the weight space (`RootPairing.weightRepresentation`).
 
 ## References
 
@@ -48,6 +55,10 @@ namespace Equiv
 
 variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   (P : RootPairing ι R M N) (Q : RootPairing ι₂ R M₂ N₂)
+
+/-- An automorphism of a root pairing is determined by its action on the weight space. -/
+instance faithfulSMul_aut : FaithfulSMul P.Aut M :=
+  ⟨fun h ↦ weightHom_injective P (LinearEquiv.ext h)⟩
 
 /-- An equivalence of root pairings from its action on weights and on indices: a linear equivalence
 which carries roots to roots and coroot functionals to coroot functionals. In contrast to
@@ -124,33 +135,70 @@ theorem mem_range_weightHom_iff_forall_reflection [IsAddTorsionFree R]
     simpa [mul_comm] using (congrArg (P.coroot' j) h).symm
   exact sub_eq_zero.mp ((nsmul_eq_zero_iff_right two_ne_zero).mp h2)
 
+end Finite
+
+/-- **Preserving the roots is enough for isomorphisms matching finite groups that contain the
+reflections.** A linear equivalence `g` of weight spaces which carries the roots of `P` onto those
+of `Q` is the weight map of an equivalence of root pairings if the reflections of `Q` and the
+conjugates by `g` of the reflections of `P` lie in one finite group `W`: a finite group contains
+only one reflection in a given vector. The finite group `W` is a subgroup of any group `G` into
+which the linear automorphisms embed by `φ`, such as the automorphisms of a character group
+identified with `M₂`. -/
+theorem exists_weightEquiv_eq_of_conj_mem {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
+    [AddCommGroup N₂] [Module R N₂] [IsAddTorsionFree R] (P : RootPairing ι R M N)
+    (Q : RootPairing ι₂ R M₂ N₂) {G : Type*} [Group G] {φ : (M₂ ≃ₗ[R] M₂) →* G}
+    (hφ : Function.Injective φ) (W : Subgroup G) [Finite W] {g : M ≃ₗ[R] M₂}
+    (hP : ∀ i, φ ((g.symm.trans (P.reflection i)).trans g) ∈ W)
+    (hQ : ∀ j, φ (Q.reflection j) ∈ W) (hroot : g '' range P.root = range Q.root) :
+    ∃ e : P.Equiv Q, e.weightEquiv = g := by
+  have : Finite (W.comap φ) := ((W : Set G).toFinite.preimage hφ.injOn).to_subtype
+  have hg (i : ι) : ∃ j, Q.root j = g (P.root i) :=
+    hroot.subset (mem_image_of_mem _ (mem_range_self i))
+  choose e he using hg
+  have hbij : Function.Bijective e := by
+    refine ⟨fun i j hij ↦ P.root.injective (g.injective (by rw [← he, ← he, hij])), fun j ↦ ?_⟩
+    obtain ⟨_, ⟨i, rfl⟩, hi⟩ := hroot.superset (mem_range_self j)
+    exact ⟨i, Q.root.injective ((he i).trans hi)⟩
+  refine ⟨Equiv.ofWeightEquiv P Q g (_root_.Equiv.ofBijective e hbij) (fun i ↦ (he i).symm)
+    fun i x ↦ ?_, Equiv.weightEquiv_ofWeightEquiv _ _⟩
+  -- The coroot functional of `i`, transported by `g`, is that of a reflection in `Q.root (e i)`.
+  let f : Dual R M₂ := P.coroot' i ∘ₗ g.symm.toLinearMap
+  have hf : f (Q.root (e i)) = 2 := by
+    simp only [f, he, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, g.symm_apply_apply]
+    exact P.root_coroot'_eq_pairing i i ▸ P.pairing_same i
+  have hfW : Module.reflection hf = (g.symm.trans (P.reflection i)).trans g := by
+    ext y
+    simp [f, reflection_apply, Module.reflection_apply, he]
+  have hQW : Module.reflection (Q.coroot_root_two (e i)) = Q.reflection (e i) := by
+    ext y
+    simp [reflection_apply, Module.reflection_apply]
+  have h := Dual.eq_of_reflection_mem (W.comap φ) (Q.coroot_root_two (e i)) hf
+    (Subgroup.mem_comap.mpr (hQW ▸ hQ (e i))) (Subgroup.mem_comap.mpr (hfW ▸ hP i))
+  simpa [f] using LinearMap.congr_fun h (g x)
+
+section Finite
+
+variable [Finite ι]
+
 /-- **Preserving the roots is enough for automorphisms normalizing a finite group that contains the
-reflections.** Conjugating the reflection in a root gives the reflection of the finite group in the
-image root, and a finite group contains only one. The finite group `W` is a subgroup of any group
-`G` into which the linear automorphisms embed by `φ`, such as the automorphisms of a character group
-identified with `M`. -/
+reflections.** This is the case of an automorphism in
+`RootPairing.exists_weightEquiv_eq_of_conj_mem`. -/
 theorem mem_range_weightHom_of_conj_mem [IsAddTorsionFree R] {G : Type*} [Group G]
     {φ : (M ≃ₗ[R] M) →* G} (hφ : Function.Injective φ) (W : Subgroup G) [Finite W]
     (hW : ∀ i, φ (P.reflection i) ∈ W) {g : M ≃ₗ[R] M}
     (hg : ∀ w, φ w ∈ W → φ (g * w * g⁻¹) ∈ W) (hroot : ∀ i, g (P.root i) ∈ range P.root) :
     g ∈ (Equiv.weightHom P).range := by
-  have : Finite (W.comap φ) := ((W : Set G).toFinite.preimage hφ.injOn).to_subtype
-  refine mem_range_weightHom_iff.mpr fun i ↦ ?_
-  obtain ⟨j, hj⟩ := hroot i
-  refine ⟨j, hj.symm, fun x ↦ ?_⟩
-  -- The coroot functional of `i`, transported by `g`, is that of a reflection in `P.root j`.
-  let f : Dual R M := P.coroot' i ∘ₗ (g⁻¹ : M ≃ₗ[R] M).toLinearMap
-  have hginv (y : M) : (g⁻¹ : M ≃ₗ[R] M) (g y) = y := g.symm_apply_apply y
-  have hf : f (P.root j) = 2 := by
-    simp only [f, hj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hginv]
-    exact P.root_coroot'_eq_pairing i i ▸ P.pairing_same i
-  have hfW : Module.reflection hf = g * P.reflection i * g⁻¹ := by
-    ext y
-    obtain ⟨y, rfl⟩ := g.surjective y
-    simp [f, hginv, reflection_apply, Module.reflection_apply, hj]
-  have h := Dual.eq_of_reflection_mem (W.comap φ) (P.coroot_root_two j) hf (hW j)
-    (hfW ▸ hg _ (hW i))
-  simpa [f, hginv] using LinearMap.congr_fun h (g x)
+  have hsub : g '' range P.root ⊆ range P.root :=
+    image_subset_iff.mpr (range_subset_iff.mpr hroot)
+  -- An injective map from the finite set of roots to itself is onto.
+  have heq : g '' range P.root = range P.root :=
+    eq_of_subset_of_ncard_le hsub (ncard_image_of_injective _ g.injective).ge
+  have hconj (i : ι) : (g.symm.trans (P.reflection i)).trans g = g * P.reflection i * g⁻¹ := by
+    ext x
+    simp
+  obtain ⟨e, he⟩ := exists_weightEquiv_eq_of_conj_mem P P hφ W
+    (fun i ↦ hconj i ▸ hg _ (hW i)) hW heq
+  exact ⟨e, by rw [Equiv.weightHom_apply, he]⟩
 
 end Finite
 
@@ -185,5 +233,37 @@ theorem autOfWeightAction_smul (γ : Γ) (x : M) : autOfWeightAction ρ hρ γ �
   LinearEquiv.congr_fun (weightHom_autOfWeightAction ρ hρ γ) x
 
 end Action
+
+section Representation
+
+variable (P) {Γ Γ' : Type*} [Monoid Γ] [Monoid Γ'] (μ : Γ →* P.Aut)
+
+/-- The representation on weights attached to an action on a root pairing. -/
+noncomputable def weightRepresentation : Representation R Γ M :=
+  (Representation.ofDistribMulAction R P.Aut M).comp μ
+
+@[simp]
+theorem weightRepresentation_apply (σ : Γ) (x : M) :
+    P.weightRepresentation μ σ x = μ σ • x :=
+  (rfl)
+
+/-- The action on weights permutes the roots via the permutation on indices. -/
+theorem weightRepresentation_root (σ : Γ) (i : ι) :
+    P.weightRepresentation μ σ (P.root i) = P.root ((μ σ).indexEquiv i) := by
+  rw [weightRepresentation_apply, Equiv.root_indexEquiv_eq_smul]
+
+/-- The weight representation of an action restricted along `f` is the restricted
+representation. -/
+@[simp]
+theorem weightRepresentation_comp (f : Γ' →* Γ) :
+    P.weightRepresentation (μ.comp f) = (P.weightRepresentation μ).comp f :=
+  (rfl)
+
+/-- The weight representation of the trivial action is trivial. -/
+instance isTrivial_weightRepresentation_one :
+    (P.weightRepresentation (1 : Γ →* P.Aut)).IsTrivial where
+  out σ := LinearMap.ext fun x ↦ by simp
+
+end Representation
 
 end RootPairing

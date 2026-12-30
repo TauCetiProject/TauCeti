@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Refinement
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pushforward.Basic
 
 /-!
 # Descent of finite presentation along a covering family
@@ -17,6 +18,14 @@ assembles local presentations; the
 generators and relations of each assembled presentation have the same finite index types as the
 corresponding local presentation. This supplies a descent criterion used for finite locally free
 sheaves, whose defining condition includes finite presentation.
+
+Local presentations can also be carried along a continuous and cocontinuous functor `G` of sites
+which is a left adjoint: the pushforward along an isomorphism `S ⟶ G_* R` of sheaves of rings
+preserves finite presentation (`SheafOfModules.isFinitePresentation_pushforward_of_isLeftAdjoint`).
+This is the finite-presentation analogue of
+`SheafOfModules.isFiniteType_pushforward_of_isLeftAdjoint`, and its proof follows Mathlib's
+`SheafOfModules.isQuasicoherent_pushforward` and
+`SheafOfModules.isQuasicoherent_pushforward_of_isLeftAdjoint`.
 -/
 
 public section
@@ -89,3 +98,32 @@ end SheafOfModules
 end
 
 end TauCeti
+
+namespace SheafOfModules
+
+universe u v₁ v₂ u₁ u₂
+
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C} {R : Sheaf J RingCat.{u}}
+  {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D} {S : Sheaf K RingCat.{u}}
+  [∀ X : C, (J.over X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+  [∀ X : D, (K.over X).WEqualsLocallyBijective AddCommGrpCat.{u}]
+  [∀ X : C, HasSheafify (J.over X) AddCommGrpCat.{u}]
+  [∀ X : D, HasSheafify (K.over X) AddCommGrpCat.{u}]
+  (G : D ⥤ C) [G.IsContinuous K J] [G.IsCocontinuous K J]
+  (φ : S ⟶ (G.sheafPushforwardContinuous RingCat.{u} K J).obj R)
+  [G.IsLeftAdjoint] [hφ : IsIso φ]
+  [hG : ∀ X, Functor.IsContinuous (Over.post (X := X) G) (K.over _) (J.over _)]
+  [HasPullbacks C] [HasPullbacks D]
+
+/-- The pushforward of a module of finite presentation along a left adjoint continuous functor, with
+an isomorphism of structure sheaves, is of finite presentation. -/
+theorem isFinitePresentation_pushforward_of_isLeftAdjoint
+    (η : (pushforward φ).obj (unit R) ≅ unit S) {M : SheafOfModules.{u} R}
+    [hM : M.IsFinitePresentation] : ((pushforward φ).obj M).IsFinitePresentation := by
+  obtain ⟨P, _⟩ := IsFinitePresentation.exists_quasicoherentData M
+  let Q := P.pushforward G φ η (preservesColimitsOfSize_pushforward_overPost_comp_overMap G φ)
+  have : Q.IsFinitePresentation := ⟨fun i ↦ by
+    apply +allowSynthFailures Presentation.isFinite_map⟩
+  exact ⟨Q.shrink, inferInstance⟩
+
+end SheafOfModules

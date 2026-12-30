@@ -31,8 +31,9 @@ read off the value of a point (`Composition.mem_boundaries_append_iff_val`) and 
 for possibly empty `α` and `β` (`Composition.mem_boundaries_nearAppend`).
 
 On descent compositions, the complement replaces the descent set by its complement in the
-positions `{0, …, n - 2}` (`Composition.complement_ofDescentSet`), and reading a word backwards,
-with the order of the letters reversed, reverses its descent composition
+positions `{0, …, n - 2}` (`Composition.complement_ofDescentSet`), and the reversal replaces each
+descent `i` by `n - 2 - i` (`Composition.reverse_ofDescentSet`). So reading a word backwards, with
+the order of the letters reversed, reverses its descent composition
 (`Composition.ofDescentSet_descentSet_toDual_comp_rev`). Hence, for an injective word
 `w`, such as a permutation, reversing the order of the letters complements its descent composition
 (`Composition.ofDescentSet_descentSet_toDual_comp`), and reading `w` backwards conjugates it
@@ -354,6 +355,38 @@ theorem complement_ofDescentSet (n : ℕ) (D : Finset ℕ) :
       castSucc_mem_boundaries_ofDescentSet hik, Finset.mem_sdiff, Finset.mem_range,
       and_iff_right (by omega)]
 
+/-- **The reverse of a descent composition** is the descent composition of the mirrored set of
+positions: for `D ⊆ {0, …, n - 2}`, reversing the composition of `n` cut after the positions in `D`
+gives the one cut after the positions `n - 2 - i` with `i ∈ D`. -/
+theorem reverse_ofDescentSet {D : Finset ℕ} (hD : D ⊆ Finset.range (n - 1)) :
+    (ofDescentSet n D).reverse = ofDescentSet n (D.image (n - 2 - ·)) := by
+  refine eq_of_forall_castSucc_mem_boundaries_iff fun i k hik => ?_
+  -- The interior point `k = i + 1` is sent by `Fin.rev` to the interior point `n - 1 - i`.
+  have hrev : k.castSucc.rev = (⟨n - 1 - i, by omega⟩ : Fin n).castSucc :=
+    Fin.ext (by simp only [Fin.val_rev, Fin.val_castSucc]; omega)
+  rw [castSucc_mem_boundaries_ofDescentSet hik, mem_boundaries_reverse, hrev,
+    castSucc_mem_boundaries_ofDescentSet (i := ⟨n - 2 - i, by omega⟩) (by simp only; omega),
+    Finset.mem_image]
+  refine ⟨fun h => ⟨_, h, by simp only; omega⟩, fun ⟨j, hj, hji⟩ => ?_⟩
+  have := Finset.mem_range.mp (hD hj)
+  convert hj using 1
+  simp only
+  omega
+
+/-- Two sets of positions in `{0, …, n - 2}` have the same descent composition exactly when they are
+equal. -/
+theorem ofDescentSet_inj {D E : Finset ℕ} (hD : D ⊆ Finset.range (n - 1))
+    (hE : E ⊆ Finset.range (n - 1)) : ofDescentSet n D = ofDescentSet n E ↔ D = E := by
+  refine ⟨fun h => ?_, fun h => h ▸ rfl⟩
+  have key (i : ℕ) (hi : i < n - 1) : i ∈ D ↔ i ∈ E := by
+    have hin : i + 1 < n := by omega
+    have hmem (F : Finset ℕ) := castSucc_mem_boundaries_ofDescentSet (D := F)
+      (i := ⟨i, i.lt_succ_self.trans hin⟩) (k := ⟨i + 1, hin⟩) rfl
+    rw [← hmem D, h, hmem E]
+  ext i
+  exact ⟨fun hi => (key i (Finset.mem_range.mp (hD hi))).mp hi,
+    fun hi => (key i (Finset.mem_range.mp (hE hi))).mpr hi⟩
+
 variable {τ : Type*} [LinearOrder τ]
 
 /-- **Reading a word backwards, with the order of the letters reversed, reverses its descent
@@ -361,13 +394,8 @@ composition.** -/
 theorem ofDescentSet_descentSet_toDual_comp_rev (w : Fin n → τ) :
     ofDescentSet n (TauCeti.descentSet (OrderDual.toDual ∘ w ∘ Fin.rev)) =
       (ofDescentSet n (TauCeti.descentSet w)).reverse := by
-  refine eq_of_forall_castSucc_mem_boundaries_iff fun i k hik => ?_
-  -- The interior point `k = i + 1` is sent by `Fin.rev` to the interior point `n - 1 - i`.
-  have hrev : k.castSucc.rev = (⟨n - 1 - i, by omega⟩ : Fin n).castSucc :=
-    Fin.ext (by simp only [Fin.val_rev, Fin.val_castSucc]; omega)
-  rw [castSucc_mem_boundaries_ofDescentSet hik,
-    TauCeti.mem_descentSet_toDual_comp_rev w (j := n - 2 - i) (by omega), mem_boundaries_reverse,
-    hrev, castSucc_mem_boundaries_ofDescentSet (i := ⟨n - 2 - i, by omega⟩) (by simp only; omega)]
+  rw [reverse_ofDescentSet (TauCeti.descentSet_subset_range w),
+    TauCeti.descentSet_toDual_comp_rev]
 
 /-- **Reversing the order of the letters of an injective word complements its descent
 composition.** -/

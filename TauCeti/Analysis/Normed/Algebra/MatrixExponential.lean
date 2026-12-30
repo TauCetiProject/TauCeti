@@ -77,6 +77,8 @@ exponential of its eigenvalue.
 * `Matrix.exp_map`: applying a continuous ring homomorphism entrywise commutes with the
   exponential; `Matrix.exp_smul_map`: applying a continuous `𝕜`-algebra homomorphism entrywise
   commutes with `M ↦ exp (c • M)` for `c : 𝕜`.
+* `Matrix.map_exp_two_pi_I_smul_eq_one`: if a ring homomorphism maps the entries of `M` to those
+  of an idempotent matrix, then it maps those of `exp (2πi M)` to those of `1`.
 * `Matrix.IsUpperTriangular.exp_submatrix`: restriction to order-connected index sets.
 * `Matrix.exp_apply_eq_of_forall_pow_apply_eq`: comparison of exponential entries through powers.
 * `Matrix.exp_mul_eq_mul_exp_of_mul_eq_mul`: a rectangular intertwiner also intertwines the
@@ -323,6 +325,19 @@ theorem exp_smul_map {𝕜 R S F l : Type*} [NormedField 𝕜] [NormedAlgebra �
     exp (c • M.map f) = (exp (c • M)).map f := by
   let +nondep : NormedAlgebra ℚ R := .restrictScalars ℚ 𝕜 R
   rw [← Matrix.map_smul _ _ fun a ↦ map_smul f c a, exp_map f hf]
+
+/-- If a ring homomorphism `f`, continuous or not, maps the entries of a matrix `M` to those of an
+idempotent matrix, then it maps the entries of `exp (2πi M)` to those of the identity matrix. -/
+theorem map_exp_two_pi_I_smul_eq_one {R S F l : Type*} [NormedRing R] [NormedAlgebra ℂ R]
+    [CompleteSpace R] [Semiring S] [FunLike F R S] [RingHomClass F R S] [Fintype l]
+    [DecidableEq l] {f : F} {M : Matrix l l R} (hM : IsIdempotentElem (M.map f)) :
+    (exp ((2 * Real.pi * Complex.I) • M)).map f = 1 := by
+  open scoped Matrix.Norms.Operator in
+  have h := IsIdempotentElem.map_exp_two_pi_I_smul (f := (f : R →+* S).mapMatrix) (x := M)
+    (by simpa only [RingHom.mapMatrix_apply, RingHom.coe_coe] using hM)
+  rw [RingHom.mapMatrix_apply, RingHom.coe_coe] at h
+  -- The topology of the operator norm in `h` is by definition the product topology of the goal.
+  exact h
 
 section StrictBlockTriangular
 

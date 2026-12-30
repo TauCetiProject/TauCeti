@@ -43,6 +43,9 @@ tree of finite sequences of natural numbers, relabelled along a bijection with `
 
 * `TauCeti.RelationalConfiguration.codeRel_ofRel`, `TauCeti.RelationalConfiguration.ofRel_codeRel`:
   `ofRel` and `codeRel leSymb` are inverse bijections between relations and codes.
+* `TauCeti.RelationalConfiguration.restrict_ofRel`,
+  `TauCeti.RelationalConfiguration.measurable_ofRel`: coding a relation commutes with restriction
+  along a map of carriers and is measurable.
 * `TauCeti.RelationalConfiguration.mem_linearOrderClass`: a code lies in `linearOrderClass`
   exactly when its relation is a linear order.
 * `TauCeti.RelationalConfiguration.isClosed_linearOrderClass`,
@@ -167,6 +170,26 @@ theorem ofRel_injective : Function.Injective (ofRel (V := V)) := fun r s h => by
 @[simp]
 theorem ofRel_inj {r s : V → V → Prop} : ofRel r = ofRel s ↔ r = s :=
   ofRel_injective.eq_iff
+
+/-- Restricting the code of a relation gives the code of its pullback along the vertex map. -/
+@[simp]
+theorem restrict_ofRel {W : Type*} (f : W → V) (r : V → V → Prop) :
+    (ofRel r).restrict f = ofRel fun x y => r (f x) (f y) := by
+  rw [← ofRel_codeRel ((ofRel r).restrict f), ofRel_inj]
+  ext x y
+  rw [codeRel_restrict, codeRel_ofRel]
+
+/-- Coding a relation is measurable: each atom of the code reads the relation at one pair. -/
+@[fun_prop]
+theorem measurable_ofRel :
+    Measurable (ofRel : (V → V → Prop) → RelationalConfiguration Language.order V) := by
+  classical
+  refine measurable_iff.2 fun a => ?_
+  induction a using Atom.induction_atom with | @h k R v => ?_
+  obtain rfl : k = 2 := by cases R; rfl
+  simp only [order.relation_eq_leSymb R, eval_ofRel]
+  exact (Measurable.of_discrete (f := fun p : Prop => decide p)).comp
+    ((measurable_pi_apply (v 1)).comp (measurable_pi_apply (v 0)))
 
 /-- The code of an ordered type reads `leSymb` as its order. -/
 @[simp]

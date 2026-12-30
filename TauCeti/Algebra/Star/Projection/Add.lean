@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.BigOperators
 public import Mathlib.Algebra.Star.StarProjection
+import Mathlib.Algebra.Star.Orthogonal
 import Mathlib.Tactic.Abel
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
@@ -17,6 +19,9 @@ If `e`, `e + x` and `e + y` are star projections with `x y = 0`, then so is `e +
 (`IsStarProjection.add_add_of_mul_eq_zero`); since `x` and `y` are self-adjoint, also `y x = 0`.
 The idempotent part follows from the identities
 `e x + x e + x x = x` and `e y + y e + y y = y` (`IsIdempotentElem.mul_add_mul_add_mul_eq`).
+
+A finite sum of star projections with pairwise zero products is a star projection
+(`IsStarProjection.sum_of_mul_eq_zero`).
 -/
 
 public section
@@ -39,3 +44,10 @@ theorem IsStarProjection.add_add_of_mul_eq_zero (he : IsStarProjection e)
   simp only [mul_add, add_mul, hxy, hyx, he.isIdempotentElem.eq, add_zero]
   calc _ = e + (e * x + x * e + x * x) + (e * y + y * e + y * y) := by abel
     _ = e + x + y := by rw [hx, hy]
+
+/-- A finite sum of star projections with pairwise zero products is a star projection. -/
+theorem IsStarProjection.sum_of_mul_eq_zero {R ι : Type*} [NonUnitalSemiring R] [StarRing R]
+    {s : Finset ι} {p : ι → R} (hp : ∀ i ∈ s, IsStarProjection (p i))
+    (h : (s : Set ι).Pairwise fun i j ↦ p i * p j = 0) : IsStarProjection (∑ i ∈ s, p i) :=
+  .sum hp fun i hi j hj hij ↦ ((hp i hi).isSelfAdjoint.isStarOrtho_iff_mul_eq_zero
+    (hp j hj).isSelfAdjoint).mpr (h hi hj hij)

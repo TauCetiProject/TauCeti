@@ -33,6 +33,9 @@ The rest of the file gives three consequences of the maximum modulus principle f
 The cofactor bound removes a factor `P` that is no smaller on the boundary than at the centre,
 such as a product of linear factors over zeros near `z₀`.
 
+A holomorphic map on a preconnected open set whose norm is at most `C`, and less than `C` at one
+point, has norm less than `C` everywhere: it maps the set into `ball 0 C`.
+
 The file then gives the maximum modulus principle on a closed disc with the bound read as the
 supremum of `‖f‖` over the boundary circle, and the boundedness of `‖f‖` on a sphere that makes
 this supremum usable with `le_ciSup`.
@@ -54,12 +57,17 @@ maximum principle and the comparison of imaginary parts hold with upper limits a
 `Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im`); the latter applies to a map
 into a strip known only through the behaviour of its imaginary part at the frontier.
 
+Uniform convergence of holomorphic functions on the frontier of a bounded set propagates to its
+closure (`Complex.tendstoUniformlyOn_closure_of_frontier`).
+
 ## Main results
 
 * `Complex.norm_le_re_of_forall_mem_frontier_norm_le_re`
+* `Complex.norm_le_exp_re_of_forall_mem_frontier_norm_le_exp_re`
 * `DiffContOnCl.ne_zero_of_forall_mem_sphere_norm_le_mul`
 * `DiffContOnCl.one_le_of_forall_mem_sphere_norm_le_mul`
 * `Complex.norm_le_of_forall_mem_sphere_norm_mul_le`
+* `Complex.mapsTo_ball_of_forall_norm_le`
 * `ContinuousOn.bddAbove_range_norm_sphere`
 * `DiffContOnCl.norm_le_iSup_norm_sphere_of_mem_closedBall`
 * `Complex.re_nonpos_of_forall_mem_frontier_sdiff_re_nonpos`
@@ -67,6 +75,7 @@ into a strip known only through the behaviour of its imaginary part at the front
 * `Complex.norm_le_of_forall_mem_frontier_eventually_norm_le`
 * `Complex.re_nonpos_of_forall_mem_frontier_sdiff_eventually_re_le`
 * `Complex.exists_eqOn_add_ofReal_of_tendsto_im_sub_im`
+* `Complex.tendstoUniformlyOn_closure_of_frontier`
 -/
 
 public section
@@ -93,6 +102,22 @@ theorem Complex.norm_le_re_of_forall_mem_frontier_norm_le_re {E F : Type*}
       _ ≤ (g w).re := hfg w hw) hz
   rw [Complex.norm_exp, Real.exp_le_one_iff, Complex.sub_re, sub_nonpos, hℓz] at key
   simpa using key
+
+/-- A bound `‖f w‖ ≤ exp (re (g w))` on the frontier of a bounded set extends to its closure
+when `f` and `g` are complex differentiable on the set and continuous on its closure. -/
+theorem Complex.norm_le_exp_re_of_forall_mem_frontier_norm_le_exp_re {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] [Nontrivial E] [NormedAddCommGroup F]
+    [NormedSpace ℂ F] {f : E → F} {g : E → ℂ} {U : Set E} (hU : Bornology.IsBounded U)
+    (hf : DiffContOnCl ℂ f U) (hg : DiffContOnCl ℂ g U)
+    (hfg : ∀ w ∈ frontier U, ‖f w‖ ≤ Real.exp (g w).re) {z : E} (hz : z ∈ closure U) :
+    ‖f z‖ ≤ Real.exp (g z).re := by
+  have hd : DiffContOnCl ℂ (fun w ↦ Complex.exp (-g w) • f w) U :=
+    (Complex.differentiable_exp.comp_diffContOnCl hg.neg).smul hf
+  have hnorm (w : E) : ‖Complex.exp (-g w) • f w‖ ≤ 1 ↔ ‖f w‖ ≤ Real.exp (g w).re := by
+    rw [norm_smul, Complex.norm_exp, Complex.neg_re, Real.exp_neg,
+      inv_mul_le_one₀ (Real.exp_pos _)]
+  exact (hnorm z).1 (Complex.norm_le_of_forall_mem_frontier_norm_le hU hd
+    (fun w hw ↦ (hnorm w).2 (hfg w hw)) hz)
 
 variable {z₀ : ℂ} {R M : ℝ}
 
@@ -154,6 +179,23 @@ theorem DiffContOnCl.ne_zero_of_forall_mem_sphere_norm_le_mul {F : Type*} [Norme
     exact hfz (norm_eq_zero.mp (le_antisymm hbound (norm_nonneg _)))
   · have hzz : z = z₀ := dist_le_zero.mp ((mem_closedBall.mp hz).trans (le_of_not_gt hR))
     simpa only [hzz] using hfz
+
+/-- **Strict maximum modulus principle.** Let `f` be complex differentiable on a preconnected open
+set `U`, with `‖f z‖ ≤ C` on `U`. If `f` takes a value in the open ball `ball 0 C`, then it maps
+all of `U` into this ball: a value of norm `C` would be a maximum of `‖f‖`, and `‖f‖` would be
+constant. -/
+theorem Complex.mapsTo_ball_of_forall_norm_le {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [NormedAddCommGroup F] [NormedSpace ℂ F] {f : E → F} {U : Set E} {C : ℝ}
+    (hc : IsPreconnected U) (ho : IsOpen U) (hd : DifferentiableOn ℂ f U)
+    (hle : ∀ z ∈ U, ‖f z‖ ≤ C) {c : E} (hcU : c ∈ U) (hfc : f c ∈ ball (0 : F) C) :
+    MapsTo f U (ball (0 : F) C) := by
+  intro z hz
+  rw [mem_ball_zero_iff] at hfc ⊢
+  refine (hle z hz).lt_of_ne fun heq => ?_
+  have hmax : IsMaxOn (norm ∘ f) U z := fun w hw => by
+    simpa [Function.comp_def, heq] using hle w hw
+  have hconst := Complex.norm_eqOn_of_isPreconnected_of_isMaxOn hc ho hd hz hmax hcU
+  exact hfc.ne (hconst.trans heq)
 
 /-- The norm of a function that is continuous on a sphere of a proper space is bounded there:
 the family `w ↦ ‖f w‖` indexed by the sphere is bounded above. This is the hypothesis of
@@ -421,3 +463,22 @@ theorem Complex.exists_eqOn_add_ofReal_of_forall_mem_frontier_im_eq {u v : ℂ �
     (hvc.add continuousOn_const) (fun z hz => ⟨subset_closure hz.1, hz.2⟩) fun z hz => ?_⟩
   rw [inter_comm]
   exact hF.isClosed.isOpen_compl.inter_closure ⟨hz.2, hz.1⟩
+
+/-! ### Uniform limits -/
+
+/-- **Maximum modulus principle for uniform limits.** Let `g` and, eventually along a filter `l`,
+the functions `G i` be complex differentiable on a bounded set `U` and continuous on its closure.
+If `G i → g` uniformly on the frontier of `U` along `l`, then `G i → g` uniformly on the closure
+of `U`. -/
+theorem Complex.tendstoUniformlyOn_closure_of_frontier {ι E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [Nontrivial E] [NormedAddCommGroup F] [NormedSpace ℂ F] {G : ι → E → F}
+    {g : E → F} {l : Filter ι} {U : Set E} (hU : Bornology.IsBounded U)
+    (hG : ∀ᶠ i in l, DiffContOnCl ℂ (G i) U) (hg : DiffContOnCl ℂ g U)
+    (h : TendstoUniformlyOn G g l (frontier U)) :
+    TendstoUniformlyOn G g l (closure U) := by
+  rw [Metric.tendstoUniformlyOn_iff] at h ⊢
+  intro ε hε
+  filter_upwards [hG, h (ε / 2) (half_pos hε)] with i hi hi' z hz
+  simp only [dist_eq_norm] at hi' ⊢
+  exact (Complex.norm_le_of_forall_mem_frontier_norm_le hU (hg.sub hi)
+    (fun w hw => (hi' w hw).le) hz).trans_lt (half_lt_self hε)

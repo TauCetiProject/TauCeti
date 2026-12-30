@@ -79,7 +79,7 @@ theorem bruhatCell_subset_of_wordLength_lt {P : Subgroup G}
   have hsP := T.bruhatCell_subset_of_mem (T.subgroupB_le_of_bruhatCell_subset hw) ha haP
   refine ⟨hsP, ?_⟩
   intro x hx
-  obtain ⟨a, ha, b, hb, rfl⟩ := T.subset_bruhatCell_mul_of_mem_simple hs w hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := T.subset_bruhatCell_mul _ w hx
   exact P.mul_mem (hsP ha) (hw hb)
 
 /-- The Bruhat cell of every letter of a reduced word lies in a subgroup if the cell of that word

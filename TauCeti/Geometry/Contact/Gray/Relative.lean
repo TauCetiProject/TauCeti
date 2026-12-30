@@ -80,7 +80,7 @@ interval `T` around `u₀`. On `U` the Gray vector field is that of `α_t`, so G
 to `φ_{s,t}^* α_t = exp (∫ₛᵗ μ_u ∘ φ_{s,u} du) α_s` for `s, t ∈ T`
 (`TauCeti.SmoothForm.mpullback_timeDependentFlowOf_apply_eq_exp_integral_grayRate_smul`). Hence
 the flow maps `ker α_s` into `ker α_t` for nearby times. The flow on `U` is the flow on `M`
-(`TauCeti.timeDependentFlowOf_restrict_opens`), and the two-time composition law propagates the
+(`ContMDiffOn.timeDependentFlowOf_restrict_opens`), and the two-time composition law propagates the
 local statement along a whole trajectory, by connectedness of its interval of times
 (`TauCeti.map_mfderiv_timeDependentFlowOf_eq_of_eventually`).
 
@@ -169,7 +169,7 @@ private theorem eventually_mfderiv_timeDependentFlowOf_mem_of_eventuallyEq
       (Filter.eventually_of_mem (hT₀o.mem_nhds (hεT ht).1) hT₀)
   -- On `U'`, the restriction `Z` of `X` is the Gray vector field of `α'` on `T`.
   set Z : ℝ → (z : U') → TangentSpace I z := fun t z ↦ X t z
-  have hZ := contMDiff_timeDependentField_opens (U := U') hX
+  have hZ := hX.contMDiffOn.contMDiff_timeDependentField_opens (U := U')
   have hZα (t : ℝ) (ht : t ∈ T) : Z t = α'.grayVectorField t :=
     funext fun z ↦ (hsu (⟨(hεT ht).2, z.property.2⟩ : ((t, (z : M)) : ℝ × M) ∈ s ×ˢ u)).trans
       ((hTα t ht).grayVectorField_eq_distributionGrayVectorField z).symm
@@ -183,22 +183,23 @@ private theorem eventually_mfderiv_timeDependentFlowOf_mem_of_eventuallyEq
       (by fun_prop : Continuous fun u : ℝ ↦ ((u₀, u), y₀))).mem_nhds
       (mem_timeDependentFlowDomain_self (hZ.of_le (by simp)) u₀ y₀)
   filter_upwards [hdom, Metric.ball_mem_nhds u₀ hε] with u hu huT
-  have hφ := (timeDependentFlowOf_restrict_opens hX₁ hu).2
+  have hφ := hX₁.contMDiffOn.timeDependentFlowOf_restrict_opens (fun _ _ _ ↦ Filter.univ_mem) hu
   obtain ⟨hback, hback'⟩ := timeDependentFlowOf_symm_of_mem (hZ.of_le (by simp)) hu
   refine ⟨fun v hv ↦ ?_, fun v hv ↦ ?_⟩
   · -- Forward: `dφ_{u₀,u}` maps `ker α'_{u₀}` into `ker α'_u` on `U'`.
     have key := (hTα u huT).mem_kerDistribution_iff.1
       ((SmoothForm.mfderiv_timeDependentFlowOf_mem_kerDistribution_iff hT hTc hc
         (hZ.of_le (by simp)) hZα hu₀T' huT hu).2 ((hTα u₀ hu₀T').mem_kerDistribution_iff.2 hv))
-    rwa [hφ, ← mfderiv_timeDependentFlowOf_restrict_opens_apply hX₁ hu v] at key
+    rwa [hφ, ← hX₁.contMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply
+      (fun _ _ ↦ univ_mem) hu v] at key
   · -- Backward: `dφ_{u,u₀}` maps `ker α'_u` back into `ker α'_{u₀}` on `U'`.
     rw [← hφ] at hv
     have key := (hTα u₀ hu₀T').mem_kerDistribution_iff.1
       ((SmoothForm.mfderiv_timeDependentFlowOf_mem_kerDistribution_iff hT hTc hc
         (hZ.of_le (by simp)) hZα huT hu₀T' hback).2 ((hTα u huT).mem_kerDistribution_iff.2 hv))
     rw [hback'] at key
-    rw [← hφ, mfderiv_timeDependentFlowOf_restrict_opens_apply hX₁ hback v]
-    exact key
+    rwa [← hφ, hX₁.contMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply
+      (fun _ _ ↦ univ_mem) hback v]
 
 namespace IsContactDistributionFamily
 
@@ -352,8 +353,8 @@ theorem mfderiv_timeDependentFlowOf_eq_of_isLocalContactFormFamily {U : Opens M}
   have hZ : (fun u (z : U) ↦ distributionGrayVectorField ξ u z) = α.grayVectorField :=
     funext fun u ↦ funext fun z ↦ ((hα u).grayVectorField_eq_distributionGrayVectorField z).symm
   rw [← hZ] at hy ⊢
-  exact mfderiv_timeDependentFlowOf_restrict_opens_apply
-    (hξ.contMDiff_distributionGrayVectorField.of_le (by simp)) hy v
+  exact (hξ.contMDiff_distributionGrayVectorField.of_le (m := 1) (by simp)).contMDiffOn
+    |>.mfderiv_timeDependentFlowOf_restrict_opens_apply (fun _ _ ↦ univ_mem) hy v
 
 /-- **Gray's partial isotopy induces the identity on the contact line where a defining family does
 not move.** Let `α` be a local defining family of `ξ` near every time, on an open set `U ∋ x`, whose
@@ -547,6 +548,7 @@ private theorem eq_zero_of_eventuallyEq_distributionGrayVectorField {x : M}
   filter_upwards [self_mem_nhdsWithin] with v hv
   rw [hagree v hv, hagree u hu]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **Two fields which are the Gray vector field have the same trajectories.** Let `X` and `Y` be
 smooth time-dependent vector fields which are the Gray vector field of `ξ` near the times of
 `[0, 1]` and the points of `B`, respectively `B'`. If a trajectory of `X` from time `0` staying in

@@ -51,4 +51,16 @@ theorem nhdsWithin_setOfPred_lt_re_neBot {σ : ℝ} {s : ℂ} (hs : σ ≤ s.re)
     (𝓝[{z : ℂ | σ < z.re}] s).NeBot :=
   mem_closure_iff_nhdsWithin_neBot.1 (by simpa using hs)
 
+/-- Two functions agreeing on the open half-plane agree at any point of the closed half-plane
+where both are continuous within the closed half-plane. -/
+theorem eq_of_eqOn_lt_re {Y : Type*} [TopologicalSpace Y] [T2Space Y] {F G : ℂ → Y}
+    {σ : ℝ} {z : ℂ} (hz : σ ≤ z.re) (hF : ContinuousWithinAt F {w | σ ≤ w.re} z)
+    (hG : ContinuousWithinAt G {w | σ ≤ w.re} z) (h : Set.EqOn F G {w | σ < w.re}) :
+    F z = G z := by
+  have := nhdsWithin_setOfPred_lt_re_neBot hz
+  have hs : {w : ℂ | σ < w.re} ⊆ {w | σ ≤ w.re} :=
+    Set.ofPred_subset_ofPred.2 fun _ ↦ le_of_lt
+  exact tendsto_nhds_unique_of_eventuallyEq (hF.mono hs) (hG.mono hs)
+    (eventually_mem_nhdsWithin.mono fun _ hw ↦ h hw)
+
 end TauCeti

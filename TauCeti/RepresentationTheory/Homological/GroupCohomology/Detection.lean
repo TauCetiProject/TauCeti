@@ -108,6 +108,7 @@ theorem eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_isNilpotent {p : ℕ}
   have hpI : IsPGroup p (I.map ρ) := by
     refine IsPGroup.of_isNilpotent_sub_one (A := Matrix n n k) ?_ ?_
     · rw [← map_natCast (algebraMap k (Matrix n n k)), hp, map_zero]
+      exact .zero
     · rintro _ ⟨g, hg, rfl⟩
       exact hIu g hg
   refine eq_zero_of_resNatTrans_app_ker_inf_ker_eq_zero_of_coprime ρ χ I hρA hA

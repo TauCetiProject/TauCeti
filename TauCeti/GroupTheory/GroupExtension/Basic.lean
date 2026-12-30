@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupExtension.Defs
 public import Mathlib.GroupTheory.Index
 
+import Mathlib.GroupTheory.GroupExtension.Basic
 import Mathlib.Tactic.Group
 
 /-!
@@ -22,7 +23,19 @@ This file provides operations on an existing group extension.
 * `GroupExtension.rightHom_eq_one_iff`: an element of the total group projects to `1` exactly
   when it comes from the kernel term.
 * `GroupExtension.index_range_inl`: the image of the kernel term has index the cardinality of the
-  quotient term.
+  quotient term, and `GroupExtension.finiteIndex_range_inl`: it has finite index if the quotient
+  term is finite.
+* `GroupExtension.exists_eq_inl_mul_of_rightHom_eq`: elements with the same image in the quotient
+  term differ by an element of the kernel term.
+* `GroupExtension.mul_inv_eq_of_rightHom_eq`: the quotient of two homomorphisms agreeing on the
+  kernel is constant on each fibre of the projection.
+* `GroupExtension.apply_smul_eq_of_rightHom_eq`: a function invariant under the kernel takes
+  the same value after actions of elements with the same image in the quotient.
+* `GroupExtension.Section.mk_section_bijective`: the values of a section represent the cosets of
+  the image of the kernel term.
+* `GroupExtension.inl_surjective`: if the quotient term is trivial, the inclusion of the kernel
+  term is surjective.
+* `GroupExtension.inlEquivOfSubsingleton`: a trivial quotient makes the inclusion an isomorphism.
 * `GroupExtension.relabelKer`: relabels the kernel term of a group extension.
 * `GroupExtension.relabelQuotient`: relabels the quotient term of a group extension.
 * `GroupExtension.relabel`: relabels both the kernel and quotient terms of a group extension.
@@ -60,6 +73,15 @@ theorem rightHom_eq_one_iff (S : GroupExtension N E G) {e : E} :
     S.rightHom e = 1 ↔ ∃ n, S.inl n = e := by
   rw [← MonoidHom.mem_ker, ← S.range_inl_eq_ker_rightHom, MonoidHom.mem_range]
 
+/-- Elements of two extensions with the same image in the quotient belong to their respective
+kernel images simultaneously. -/
+theorem mem_range_inl_iff_of_rightHom_eq {M E' : Type*} [Group M] [Group E']
+    (S : GroupExtension N E G) (S' : GroupExtension M E' G) {x : E} {y : E'}
+    (h : S.rightHom x = S'.rightHom y) :
+    x ∈ S.inl.range ↔ y ∈ S'.inl.range := by
+  rw [S.range_inl_eq_ker_rightHom, S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker,
+    MonoidHom.mem_ker, h]
+
 /-- Evaluating the underlying section of a splitting agrees with evaluating the splitting. -/
 @[simp]
 theorem Splitting.toSection_apply {S : GroupExtension N E G} (s : S.Splitting) (g : G) :
@@ -92,6 +114,97 @@ term. -/
 theorem index_range_inl (S : GroupExtension N E G) : S.inl.range.index = Nat.card G := by
   rw [S.range_inl_eq_ker_rightHom, Subgroup.index_ker,
     MonoidHom.range_eq_top_of_surjective _ S.rightHom_surjective, Subgroup.card_top]
+
+/-- If the quotient term of a group extension is finite, the image of the kernel term has finite
+index. -/
+@[to_additive
+  /-- If the quotient term of an additive group extension is finite, the image of the kernel term
+  has finite index. -/]
+theorem finiteIndex_range_inl (S : GroupExtension N E G) [Finite G] : S.inl.range.FiniteIndex :=
+  ⟨by rw [S.index_range_inl]; exact Nat.card_pos.ne'⟩
+
+/-- Two elements of a group extension with the same image in the quotient term differ by an element
+of the kernel term on the left. -/
+@[to_additive
+  /-- Two elements of an additive group extension with the same image in the quotient term differ
+  by an element of the kernel term on the left. -/]
+theorem exists_eq_inl_mul_of_rightHom_eq (S : GroupExtension N E G) {e e' : E}
+    (h : S.rightHom e = S.rightHom e') : ∃ n, e = S.inl n * e' := by
+  obtain ⟨n, hn⟩ : e * e'⁻¹ ∈ S.inl.range := by
+    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
+  exact ⟨n, by rw [hn, inv_mul_cancel_right]⟩
+
+/-- If two homomorphisms agree on the kernel of an extension, their pointwise quotient
+is constant on each fibre of the projection. -/
+theorem mul_inv_eq_of_rightHom_eq {E' : Type*} [Group E'] (S : GroupExtension N E G)
+    {e e' : E →* E'} (he : ∀ m, e (S.inl m) = e' (S.inl m))
+    {x y : E} (h : S.rightHom x = S.rightHom y) :
+    e' x * (e x)⁻¹ = e' y * (e y)⁻¹ := by
+  obtain ⟨n, hn⟩ := S.exists_eq_inl_mul_of_rightHom_eq
+    (e := x⁻¹) (e' := y⁻¹) (by rw [map_inv, map_inv, h])
+  obtain rfl : x = y * S.inl n⁻¹ := by rw [← inv_inv x, hn, mul_inv_rev, inv_inv, map_inv]
+  rw [map_mul, map_mul, he]
+  group
+
+/-- If `f` is invariant under the kernel action, then `f (x • a)` depends only on the image of
+`x` in the quotient. -/
+theorem apply_smul_eq_of_rightHom_eq {A B : Type*} [MulAction E A]
+    (S : GroupExtension N E G) (f : A → B) (hf : ∀ (n : N) (a : A), f (S.inl n • a) = f a)
+    {x y : E} (h : S.rightHom x = S.rightHom y) (a : A) :
+    f (x • a) = f (y • a) := by
+  obtain ⟨n, rfl⟩ := S.exists_eq_inl_mul_of_rightHom_eq h
+  rw [mul_smul, hf]
+
+/-- The values of a section represent the cosets of the image of the kernel term. -/
+@[to_additive
+  /-- The values of a section represent the cosets of the image of the kernel term. -/]
+theorem Section.mk_section_bijective {S : GroupExtension N E G} (σ : S.Section) :
+    Function.Bijective fun g ↦ ((σ g : E) : E ⧸ S.inl.range) := by
+  refine (Function.Bijective.of_comp_iff' S.quotientRangeInlEquivRight.bijective _).1 ?_
+  convert Function.bijective_id
+  ext g
+  simp [quotientRangeInlEquivRight]
+
+/-- If the quotient term of a group extension is trivial, the inclusion of the kernel term is
+surjective. -/
+@[to_additive
+  /-- If the quotient term of an additive group extension is trivial, the inclusion of the kernel
+  term is surjective. -/]
+theorem inl_surjective (S : GroupExtension N E G) [Subsingleton G] : Function.Surjective S.inl :=
+  fun w ↦ by
+    rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
+    exact Subsingleton.elim _ _
+
+section SubsingletonQuotient
+
+variable (S : GroupExtension N E G) [Subsingleton G]
+
+/-- With trivial quotient the inclusion identifies the kernel with the total group. -/
+@[to_additive
+  /-- For a trivial quotient the inclusion identifies the kernel with the total additive group. -/]
+noncomputable def inlEquivOfSubsingleton : N ≃* E :=
+  MulEquiv.ofBijective S.inl ⟨S.inl_injective, S.inl_surjective⟩
+
+/-- The forward map is the original inclusion. -/
+@[to_additive (attr := simp)
+  /-- The forward map is the inclusion of the additive kernel. -/]
+lemma inlEquivOfSubsingleton_apply (n : N) : S.inlEquivOfSubsingleton n = S.inl n := (rfl)
+
+/-- The inclusion takes the inverse image of an element back to that element. -/
+@[to_additive (attr := simp)
+  /-- The additive inclusion takes the inverse image back to the original element. -/]
+lemma inl_inlEquivOfSubsingleton_symm (e : E) :
+    S.inl (S.inlEquivOfSubsingleton.symm e) = e := by
+  rw [← inlEquivOfSubsingleton_apply, MulEquiv.apply_symm_apply]
+
+/-- The inverse equivalence recovers an element of the kernel from its inclusion. -/
+@[to_additive (attr := simp)
+  /-- The inverse additive equivalence recovers a kernel element from its inclusion. -/]
+lemma inlEquivOfSubsingleton_symm_inl (n : N) :
+    S.inlEquivOfSubsingleton.symm (S.inl n) = n := by
+  rw [← inlEquivOfSubsingleton_apply, MulEquiv.symm_apply_apply]
+
+end SubsingletonQuotient
 
 /-- Relabel the kernel term of a group extension along a multiplicative equivalence. -/
 @[to_additive /-- Relabel the kernel term of an additive group extension along an additive
@@ -467,13 +580,17 @@ theorem InducesAction.range_inl_le_center_iff [MulDistribMulAction G M] (hact : 
   refine Subgroup.mem_center_iff.2 fun e => ?_
   rw [← mul_inv_eq_iff_eq_mul, ← GroupExtension.inl_conjAct_comm, hact e m, h]
 
+/-- If `S` induces the action, the action of the image of `e` on the kernel is conjugation by
+`e` after applying the inclusion. -/
+theorem InducesAction.inl_smul [MulDistribMulAction G M] (hact : InducesAction S)
+    (e : E) (m : M) : S.inl (S.rightHom e • m) = e * S.inl m * e⁻¹ := by
+  rw [← inducesAction_iff.1 hact, inl_conjAct_comm]
+
 /-- When `S` induces the ambient action, conjugating `S.inl m` by the value of a section `σ` at `g`
 gives `S.inl (g • m)`. -/
 theorem Section.inl_smul [MulDistribMulAction G M] (σ : S.Section) (hact : InducesAction S)
     (g : G) (m : M) : S.inl (g • m) = σ g * S.inl m * (σ g)⁻¹ := by
-  have h := hact (σ g) m
-  rw [GroupExtension.Section.rightHom_section] at h
-  rw [← h, GroupExtension.inl_conjAct_comm]
+  simpa only [Section.rightHom_section] using hact.inl_smul (σ g) m
 
 end InducesAction
 

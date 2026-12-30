@@ -37,6 +37,8 @@ finiteness where the value is computed.
 
 * `TauCeti.Algebra.unitsMap_norm_eq_normUnits`: `TauCeti.Algebra.normUnits` is `Units.map` of the
   norm, for passing between the two forms.
+* `TauCeti.Algebra.normUnits_eq_one_of_not_module_finite`: the norm is trivial if the algebra is not
+  module-finite.
 * `TauCeti.mem_normGroup_of_norm_eq` accepts a norm witness that need not be given as a unit.
 * `TauCeti.normGroup_eq_bot_of_not_exists_basis` gives the trivial group if `L` has no finite
   basis over `K`, in particular if `L/K` is not finite
@@ -44,7 +46,8 @@ finiteness where the value is computed.
 * `TauCeti.normGroup_eq_top_iff` characterizes the full norm group by surjectivity on units.
 * In a free algebra, powers by the rank are norms (`TauCeti.pow_finrank_mem_normGroup`), also after
   base change. For any algebra, base change sends norms to norms
-  (`TauCeti.map_normGroup_le_normGroup_baseChange`).
+  (`TauCeti.map_normGroup_le_normGroup_baseChange`). So an element with a root of this degree in the
+  new base ring becomes a norm (`TauCeti.map_mem_normGroup_baseChange_of_pow_eq`).
 * `TauCeti.normGroup_eq_top_of_isRootableBy`: the full group for a nonzero finite free algebra when
   the units of the base are divisible.
 * `TauCeti.map_normUnits_normGroup`: in a tower of free algebras `B/A/R`, the norm from `A` to `R`
@@ -73,6 +76,12 @@ theorem Algebra.unitsMap_norm_eq_normUnits :
 theorem Algebra.coe_normUnits (x : Sˣ) : (Algebra.normUnits R x : R) = Algebra.norm R (x : S) := by
   simp [Algebra.normUnits]
 
+variable {R} in
+/-- The norm on the units of an algebra that is not module-finite is trivial. -/
+theorem Algebra.normUnits_eq_one_of_not_module_finite (h : ¬Module.Finite R S) (x : Sˣ) :
+    Algebra.normUnits R x = 1 :=
+  Units.ext (by simp [Algebra.norm_eq_one_of_not_module_finite h])
+
 /-- **The norm of a scalar.** In a free `R`-algebra `S`, the norm of a unit `a` of `R`, viewed in
 `S`, is `a ^ finrank R S`. -/
 @[simp]
@@ -100,6 +109,12 @@ noncomputable def normGroup : Subgroup Kˣ :=
 theorem normGroup_def :
     normGroup K L = (Algebra.normUnits K : Lˣ →* Kˣ).range :=
   (rfl)
+
+/-- The `ℤ`-module structure of the additive group `Kˣ / N(Lˣ)`. Instance search does not find it by
+itself, because it does not unify the two forms of the group structure on `Kˣ`. -/
+noncomputable instance instModuleIntAdditiveUnitsQuotientNormGroup :
+    Module ℤ (Additive (Kˣ ⧸ normGroup K L)) :=
+  AddCommGroup.toIntModule (Additive (Kˣ ⧸ normGroup K L))
 
 variable {K L} in
 /-- The norm group is the whole unit group exactly when the norm on units is surjective. -/
@@ -249,6 +264,19 @@ theorem range_powMonoidHom_le_normGroup_baseChange [Module.Free R S] (F : Type*)
   nontriviality F
   have : Nontrivial R := (algebraMap R F).domain_nontrivial
   exact range_powMonoidHom_le_normGroup (by rw [Module.finrank_baseChange])
+
+/-- If `S` is a free `R`-algebra of rank `n`, then an element of `Rˣ` that has an `n`-th root in
+a commutative `R`-algebra `F` is a norm from the base change `F ⊗ S`. -/
+theorem map_mem_normGroup_baseChange_of_pow_eq [Module.Free R S] {F : Type*} [CommRing F]
+    [Algebra R F] {n : ℕ} (hn : Module.finrank R S = n) {a : Rˣ} {x : F}
+    (hx : x ^ n = algebraMap R F a) :
+    Units.map (algebraMap R F : R →* F) a ∈ normGroup F (F ⊗[R] S) := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · have h1 : Units.map (algebraMap R F : R →* F) a = 1 := Units.ext (by simpa using hx.symm)
+    exact h1 ▸ one_mem _
+  have hu : IsUnit x := (isUnit_pow_iff hn0).mp (hx ▸ a.isUnit.map (algebraMap R F))
+  refine range_powMonoidHom_le_normGroup_baseChange R S F ⟨hu.unit, Units.ext ?_⟩
+  simpa [hn] using hx
 
 end BaseChange
 

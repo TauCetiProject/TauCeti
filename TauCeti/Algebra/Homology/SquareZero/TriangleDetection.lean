@@ -58,16 +58,23 @@ Over `𝔽₂` the signs disappear, and `ψᵢ = fᵢ₊₂ ∘ hᵢ + hᵢ₊�
 
 ## Main results
 
-* `LinearMap.exists_mem_ker_sub_mem_range_of_triangle`: exactness at `M₁`, elementwise.
-* `LinearMap.exact_homologyMap_of_triangle`: the induced maps on homology are exact at `H(M₁)`.
+All of them assume chain maps with null-homotopic consecutive composites, as above.
+
+* `LinearMap.exists_mem_ker_sub_mem_range_of_triangle`: exactness at `H(M₁)`, expressed
+  elementwise in cycles and boundaries, when `ψ₀` is surjective and `ψ₁` is injective on homology.
+* `LinearMap.exact_homologyMap_of_triangle`: under the same hypotheses, the induced maps on homology
+  are exact at `H(M₁)`.
 * `LinearMap.homologyMap_coprod_bijective_of_triangle`: the chain map `(a, b) ↦ h₀ a + f₁ b` from
-  the cone of `f₀` to `M₂` induces an isomorphism on homology.
-* `LinearMap.exact_homologyMap_of_cyclic_triangle`: the exact triangle of homologies.
+  the cone of `f₀` to `M₂` induces an isomorphism on homology, when `ψ₀` and `ψ₁` do and `ψ₂` is
+  injective on homology.
+* `LinearMap.exact_homologyMap_of_cyclic_triangle`: the exact triangle of homologies, when `ψ₀`,
+  `ψ₁` and `ψ₂` induce isomorphisms on homology.
 
 ## References
 
 * P. Ozsváth and Z. Szabó, *On the Heegaard Floer homology of branched double-covers*, Adv. Math.
-  **194** (2005), 1--33, [arXiv:math/0309170](https://arxiv.org/abs/math/0309170), Lemma 4.2.
+  **194** (2005), 1--33, [arXiv:math/0309170](https://arxiv.org/abs/math/0309170), Lemma 4.4 of the
+  arXiv version.
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and three-manifold invariants: properties and
   applications*, Ann. of Math. **159** (2004), 1159--1245, Section 9 (the surgery exact triangle).
 -/

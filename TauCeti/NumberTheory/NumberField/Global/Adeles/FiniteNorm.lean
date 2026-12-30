@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
+public import Mathlib.RingTheory.FractionalIdeal.Norm
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
 # The norm on the finite adele ring is multiplicative
@@ -18,6 +22,9 @@ otherwise (`NumberField.FiniteAdeleRing.norm_def`). A product of finite adeles i
 when both factors are, and on units the product is a finite one, so the norm is multiplicative on
 all of `𝔸_f` and sends `1` to `1`. Since `‖u‖ ‖u⁻¹‖ = ‖1‖ = 1` for a unit `u`, a finite adele is
 a unit exactly when its norm is nonzero.
+
+The norms of the components of a finite idele `t` also describe its fractional ideal: its elements
+are the `a ∈ K` with `‖a‖_v ≤ ‖t_v‖` for every `v`, and its absolute norm is `(∏_v ‖t_v‖)⁻¹`.
 
 For a number field `K`, Mathlib computes the norm of the image of a nonzero `x ∈ K` as
 `|N_{K/ℚ} x|⁻¹` (`NumberField.FiniteAdeleRing.coe_norm_eq_inv_abs_norm`). Both sides vanish at
@@ -30,6 +37,14 @@ For a number field `K`, Mathlib computes the norm of the image of a nonzero `x �
 * `NumberField.FiniteAdeleRing.isUnit_iff_norm_ne_zero`,
   `NumberField.FiniteAdeleRing.norm_pos_iff`: a finite adele is a unit exactly when its norm is
   nonzero, equivalently positive.
+* `NumberField.FiniteAdeleRing.finprod_norm_units_pos`: `0 < ∏ᶠ v, ‖t_v‖` for a finite idele `t`.
+* `NumberField.FiniteAdeleRing.absNorm_toFractionalIdeal_eq_inv_finprod_norm`: the fractional ideal
+  of a finite idele `t` has absolute norm `(∏ᶠ v, ‖t_v‖)⁻¹`.
+* `NumberField.FiniteAdeleRing.mem_finiteAdelicIdeal_iff_forall_norm_le`: a finite adele `x` lies in
+  the adelic extension of the fractional ideal of `t` exactly when `‖x_v‖ ≤ ‖t_v‖` at every finite
+  place `v`.
+* `NumberField.FiniteAdeleRing.mem_toFractionalIdeal_iff_forall_norm_le`: `a` lies in the
+  fractional ideal of `t` exactly when `‖a‖_v ≤ ‖t_v‖` at every finite place `v`.
 * `NumberField.FiniteAdeleRing.norm_zero`, `NumberField.FiniteAdeleRing.norm_neg`,
   `NumberField.FiniteAdeleRing.norm_pow`, `NumberField.FiniteAdeleRing.norm_prod`: the norm of `0`,
   of `-x`, of `x ^ n` and of a finite product. Mathlib's root lemmas of these names need a
@@ -40,6 +55,11 @@ For a number field `K`, Mathlib computes the norm of the image of a nonzero `x �
   `NumberField.FiniteAdeleRing.norm_intCast`, `NumberField.FiniteAdeleRing.norm_natCast`,
   `NumberField.FiniteAdeleRing.norm_ofNat`: the norm of a rational number, an integer, a natural
   number or a numeral `q` is `|q|^{-[K : ℚ]}`.
+
+## Attribution
+
+The proof of `absNorm_toFractionalIdeal_eq_inv_finprod_norm` is adapted from
+https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213.
 -/
 
 public section
@@ -47,7 +67,7 @@ public section
 namespace NumberField.FiniteAdeleRing
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing
-open scoped AdeleRing
+open scoped AdeleRing nonZeroDivisors
 
 section Dedekind
 
@@ -94,6 +114,47 @@ theorem isUnit_iff_norm_ne_zero {x : 𝔸ᶠ[R, K]} : IsUnit x ↔ ‖x‖ ≠ 0
 /-- A finite adele is a unit exactly when its norm is positive. -/
 protected theorem norm_pos_iff {x : 𝔸ᶠ[R, K]} : 0 < ‖x‖ ↔ IsUnit x := by
   rw [isUnit_iff_norm_ne_zero, (FiniteAdeleRing.norm_nonneg x).lt_iff_ne']
+
+/-- The product of the norms of the components of a finite idele is positive. -/
+theorem finprod_norm_units_pos (t : 𝔸ᶠ[R, K]ˣ) : 0 < ∏ᶠ v, ‖(t : 𝔸ᶠ[R, K]) v‖ := by
+  rw [← norm_eq_finprod_of_unit]
+  exact FiniteAdeleRing.norm_pos_iff.2 t.isUnit
+
+/-- **The absolute norm of the fractional ideal of a finite idele** `t` is `(∏ᶠ v, ‖t_v‖)⁻¹`. -/
+theorem absNorm_toFractionalIdeal_eq_inv_finprod_norm (t : 𝔸ᶠ[R, K]ˣ) :
+    (FractionalIdeal.absNorm (toFractionalIdeal t : FractionalIdeal R⁰ K) : ℝ) =
+      (∏ᶠ v, ‖(t : 𝔸ᶠ[R, K]) v‖)⁻¹ := by
+  have hnorm (v : HeightOneSpectrum R) :
+      ‖(t : 𝔸ᶠ[R, K]) v‖ = ((Nat.card (R ⧸ v.asIdeal) : ℝ) ^ adicOrd t v)⁻¹ := by
+    rw [FinitePlace.norm_adicCompletion_eq_absNorm_zpow v (coe_units_apply_ne_zero t v),
+      adicOrd_def, zpow_neg, inv_inv, Ideal.absNorm_of_ne_bot v.ne_bot, Submodule.cardQuot_apply]
+  rw [← FractionalIdeal.finprod_zpow_count_units_eq_absNorm (toFractionalIdeal t),
+    ← Rat.coe_castHom,
+    map_finprod (Rat.castHom ℝ) (FractionalIdeal.hasFiniteMulSupport_zpow_count _ _),
+    finprod_congr hnorm, finprod_inv_distrib, inv_inv]
+  simp
+
+/-- **Membership in the adelic ideal of a finite idele, through norms.** A finite adele `x` lies in
+the finite adelic extension of the fractional ideal of the finite idele `t` exactly when
+`‖x_v‖ ≤ ‖t_v‖` at every finite place `v`. -/
+theorem mem_finiteAdelicIdeal_iff_forall_norm_le (t : 𝔸ᶠ[R, K]ˣ) {x : 𝔸ᶠ[R, K]} :
+    x ∈ finiteAdelicIdeal (toFractionalIdeal t) ↔
+      ∀ v : HeightOneSpectrum R, ‖x v‖ ≤ ‖(t : 𝔸ᶠ[R, K]) v‖ := by
+  rw [mem_finiteAdelicIdeal_iff t rfl, mem_integralAdeles]
+  refine forall_congr' fun v ↦ ?_
+  have ht : 0 < ‖(t : 𝔸ᶠ[R, K]) v‖ := norm_pos_iff.2 (coe_units_apply_ne_zero t v)
+  rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
+    IsDedekindDomain.FiniteAdeleRing.mul_apply, coe_units_inv_apply, norm_mul, norm_inv,
+    inv_mul_le_iff₀ ht, mul_one]
+
+/-- **Membership in the fractional ideal of a finite idele, through norms.** An element `a` of `K`
+lies in the fractional ideal of the finite idele `t` exactly when `‖a‖_v ≤ ‖t_v‖` in the
+completion at every finite place `v`. -/
+theorem mem_toFractionalIdeal_iff_forall_norm_le (t : 𝔸ᶠ[R, K]ˣ) {a : K} :
+    a ∈ (toFractionalIdeal t : FractionalIdeal R⁰ K) ↔
+      ∀ v : HeightOneSpectrum R, ‖(a : v.adicCompletion K)‖ ≤ ‖(t : 𝔸ᶠ[R, K]) v‖ := by
+  simp_rw [← algebraMap_mem_finiteAdelicIdeal_iff, mem_finiteAdelicIdeal_iff_forall_norm_le,
+    algebraMap_apply]
 
 /-- The norm of `0` in a nontrivial finite adele ring is `0`. -/
 @[simp]

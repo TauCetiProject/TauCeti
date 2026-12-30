@@ -56,6 +56,9 @@ which elaborating the quotient directly fails instance search, such as the cyclo
 * `Submodule.Subquotient.exact_map_id_map_id`: for `r ≤ q ≤ p`, the sequence
   `q / r → p / r → p / q` is exact; `Submodule.Subquotient.map_injective_iff` and
   `Submodule.Subquotient.map_surjective_iff` complete it to a short exact sequence.
+* `Antitone.subquotient_induction`: a property of modules that holds for zero modules and passes
+  to extensions holds for `F i / F j` if it holds for the graded pieces of the decreasing
+  filtration `F` in between.
 * `Submodule.annihilator_subquotient`: the annihilator of `p / q` is the colon ideal of `q` and `p`,
   for any ring of scalars acting compatibly.
 * `Submodule.infSubquotientEquivOfLeSup`: if `q ≤ p ≤ q ⊔ t`, then `(p ⊓ t) / (q ⊓ t) ≃ p / q`.
@@ -476,3 +479,29 @@ theorem exists_surjective_quotSpanSingleton_subquotient
     simp [g]
 
 end Submodule
+
+/-- **Extension-closed properties of subquotients.** Let `F` be a decreasing filtration of a module
+indexed by integers, and `P` a property of modules that holds for zero modules and is closed under
+extensions. If `P` holds for the graded pieces `F k / F (k + 1)` with `i ≤ k < j`, it holds for
+`F i / F j`. -/
+theorem Antitone.subquotient_induction {R : Type*} {M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] {F : ℤ → Submodule R M} (hF : Antitone F)
+    {P : (N : Type _) → [AddCommGroup N] → [Module R N] → Prop}
+    (zero : ∀ p q : Submodule R M, Subsingleton (p.Subquotient q) → P (p.Subquotient q))
+    (extension : ∀ (p q r p' q' r' : Submodule R M)
+      (f : p.Subquotient p' →ₗ[R] q.Subquotient q') (g : q.Subquotient q' →ₗ[R] r.Subquotient r'),
+      Function.Injective f → Function.Surjective g → Function.Exact f g →
+        P (p.Subquotient p') → P (r.Subquotient r') → P (q.Subquotient q'))
+    {i j : ℤ} (h : ∀ k, i ≤ k → k < j → P ((F k).Subquotient (F (k + 1)))) :
+    P ((F i).Subquotient (F j)) := by
+  open Submodule in
+  rcases le_total j i with hji | hij
+  · exact zero _ _ (Subquotient.subsingleton_iff.2 (hF hji))
+  induction j, hij using Int.leInduction with
+  | base => exact zero _ _ (Subquotient.subsingleton_iff.2 le_rfl)
+  | succ j hij ih =>
+    have hj : F (j + 1) ≤ F j := hF (by lia)
+    exact extension _ _ _ _ _ _ _ _ ((Subquotient.map_injective_iff _ _ _).2 (by simp))
+      ((Subquotient.map_surjective_iff _ _ _).2 (by simp))
+      (Subquotient.exact_map_id_map_id (hF hij) hj) (h j hij (by lia))
+      (ih fun k hik hkj ↦ h k hik (by lia))

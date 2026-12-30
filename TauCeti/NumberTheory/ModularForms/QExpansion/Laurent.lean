@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Meromorphic.NormalForm
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Laurent
+public import TauCeti.Analysis.Meromorphic.LaurentSeries
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.RingTheory.LaurentSeries.BoundedDenominators
 public import TauCeti.RingTheory.LaurentSeries.Multiplication
@@ -21,6 +22,7 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
+import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.LaurentSeries.Basic
 
@@ -65,6 +67,8 @@ expansion here of the function read in the scaling coordinate of the cusp.
   `TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt` at analytic points, where
   `TauCeti.UpperHalfPlane.qExpansion_eq_map_iff_laurentQExpansion_eq_mapRingHom` compares
   coefficient maps of the two expansions.
+* `TauCeti.UpperHalfPlane.laurentQExpansion_eq_laurentSeries_mk`: it is the Laurent expansion of
+  the meromorphic germ of the cusp function.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_add`, `TauCeti.UpperHalfPlane.laurentQExpansion_mul`,
   `TauCeti.UpperHalfPlane.laurentQExpansion_inv` and their companions: the field operations.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_aeval`: the expansion of a polynomial in `f`.
@@ -73,8 +77,16 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_iff_orderTop_laurentQExpansion_nonneg`: the
   cusp function is analytic at `0` exactly when the expansion has no negative powers of `q`.
 * `TauCeti.UpperHalfPlane.hasSum_laurentQExpansion`: convergence near `i∞`.
+* `TauCeti.UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion`:
+  locally uniform convergence on a disk after clearing a prescribed bound on the cusp pole.
+* `TauCeti.UpperHalfPlane.exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion_atImInfty`:
+  the corresponding locally uniform convergence on a sufficiently high half-plane for a periodic
+  function.
 * `TauCeti.UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero`: without negative powers, the
   function tends to the constant coefficient at `i∞`.
+* `TauCeti.UpperHalfPlane.isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg`,
+  `TauCeti.UpperHalfPlane.isZeroAtImInfty_iff_orderTop_laurentQExpansion_pos`: boundedness and
+  vanishing at `i∞` in terms of the expansion.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_eq_laurentQExpansion_iff`: the `q`-expansion
   principle, and `TauCeti.UpperHalfPlane.eq_of_laurentQExpansion_eq`: a holomorphic function
   meromorphic at `i∞` is determined by its expansion.
@@ -165,6 +177,16 @@ theorem exists_neg_le_meromorphicOrderAt_cuspFunction (h : ℝ) (f : ℍ → ℂ
     ∃ k : ℕ, ((-k : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction h f) 0 :=
   ⟨_, neg_cuspPoleOrder_le h f⟩
 
+/-- The orders at zero of a finite family of cusp functions have a common lower bound. -/
+theorem exists_forall_neg_le_meromorphicOrderAt_cuspFunction {ι : Type*} [Finite ι]
+    (w : ℝ) (f : ι → ℍ → ℂ) :
+    ∃ K : ℕ, ∀ i, ((-K : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction w (f i)) 0 := by
+  choose k hk using fun i ↦ exists_neg_le_meromorphicOrderAt_cuspFunction w (f i)
+  obtain ⟨K, hK⟩ := Finite.exists_le k
+  exact ⟨K, fun i ↦ le_trans (WithTop.coe_le_coe.mpr (by
+    have := hK i
+    omega)) (hk i)⟩
+
 /-- The **Laurent `q`-expansion** of a function `f` on the upper half-plane at `i∞`, in the
 `q`-parameter `q = exp (2 π i τ / h)`. When the cusp function of `f` is meromorphic at `q = 0`
 with a pole of order `k`, then `𝕢 ^ k * f` has an analytic cusp function, and the Laurent
@@ -217,6 +239,20 @@ theorem laurentQExpansion_eq_of_analyticAt_qParam_pow_mul (hh : 0 < h) {k : ℕ}
   refine laurentQExpansion_eq hh hf ((neg_le_meromorphicOrderAt_iff hf).mpr ?_)
   rw [← meromorphicOrderAt_congr htw]
   exact hk.meromorphicOrderAt_nonneg
+
+/-- The Laurent `q`-expansion of `f` is the Laurent expansion at `0` of the meromorphic germ of its
+cusp function. -/
+theorem laurentQExpansion_eq_laurentSeries_mk (hh : 0 < h)
+    (hf : MeromorphicAt (cuspFunction h f) 0) :
+    laurentQExpansion h f = meromorphicGerms.laurentSeries 0 (meromorphicGerms.mk _ hf) := by
+  obtain ⟨k, hk⟩ := exists_neg_le_meromorphicOrderAt_cuspFunction h f
+  have han := analyticAt_cuspFunction_qParam_pow_mul hf hk
+  rw [laurentQExpansion_eq hh hf hk, qExpansion_eq_taylorSeries han]
+  refine (meromorphicGerms.laurentSeries_eq han ?_).symm
+  rw [meromorphicGerms.coe_mk, Germ.coe_eq]
+  filter_upwards [cuspFunction_qParam_pow_mul_eventuallyEq hh k f, self_mem_nhdsWithin]
+    with q hq hq0
+  rw [hq, sub_zero, inv_mul_cancel_left₀ (pow_ne_zero k hq0)]
 
 /-- The pole order only depends on the cusp function off `q = 0`. -/
 private theorem cuspPoleOrder_congr (hfg : cuspFunction h f =ᶠ[𝓝[≠] 0] cuspFunction h g) :
@@ -322,6 +358,13 @@ theorem laurentQExpansion_coeff_eq_zero_of_lt_neg {k : ℕ}
   split_ifs
   · rfl
   · omega
+
+/-- The Laurent coefficients of a finite family vanish below a common lower bound. -/
+theorem exists_forall_laurentQExpansion_coeff_eq_zero_of_lt_neg {ι : Type*} [Finite ι]
+    (w : ℝ) (f : ι → ℍ → ℂ) :
+    ∃ K : ℕ, ∀ i n, n < -(K : ℤ) → (laurentQExpansion w (f i)).coeff n = 0 := by
+  obtain ⟨K, hK⟩ := exists_forall_neg_le_meromorphicOrderAt_cuspFunction w f
+  exact ⟨K, fun i _ hn ↦ laurentQExpansion_coeff_eq_zero_of_lt_neg (hK i) hn⟩
 
 /-! ### The order at `i∞` -/
 
@@ -647,6 +690,61 @@ theorem hasSum_laurentQExpansion_natCast_sub (hh : 0 < h)
   simp only [smul_eq_mul]
   ring
 
+/-- For positive width and a cusp function meromorphic at zero, multiplying by a power of
+the cusp parameter that bounds the pole order gives a shifted Laurent expansion. Its partial
+sums converge locally uniformly on a disk to the pole-cleared cusp function. -/
+theorem exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion
+    (w : ℝ) (f : ℍ → ℂ) (hw : 0 < w)
+    (hmer : MeromorphicAt (cuspFunction w f) 0) {k : ℕ}
+    (hk : ((-k : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction w f) 0) :
+    ∃ R : ENNReal, 0 < R ∧
+      TendstoLocallyUniformlyOn
+        (fun n ↦ (FormalMultilinearSeries.ofScalars ℂ fun m ↦
+          (laurentQExpansion w f).coeff ((m : ℤ) - k)).partialSum n)
+        (cuspFunction w fun z ↦ Function.Periodic.qParam w z ^ k *
+          f z) atTop (Metric.eball 0 R) := by
+  have han : AnalyticAt ℂ (cuspFunction w fun z ↦
+      Function.Periodic.qParam w z ^ k * f z) 0 :=
+    UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul hmer hk
+  have hp := UpperHalfPlane.hasFPowerSeriesAt_cuspFunction han
+  have hseries : (FormalMultilinearSeries.ofScalars ℂ fun m ↦
+      (qExpansion w fun z ↦ Function.Periodic.qParam w z ^ k * f z).coeff m) =
+      FormalMultilinearSeries.ofScalars ℂ (fun m ↦
+        (laurentQExpansion w f).coeff ((m : ℤ) - k)) := by
+    congr 1
+    funext m
+    exact (UpperHalfPlane.laurentQExpansion_coeff_natCast_sub hw hmer hk m).symm
+  rw [hseries] at hp
+  obtain ⟨R, hR⟩ := hp
+  refine ⟨R, hR.r_pos, ?_⟩
+  simpa using hR.tendstoLocallyUniformlyOn
+
+/-- **Locally uniform convergence after clearing a prescribed pole bound.** If `f` is periodic
+with positive period `w` and `k` bounds its pole order at the cusp, then on some sufficiently high
+half-plane the shifted Laurent partial sums, evaluated at the cusp parameter, converge locally
+uniformly to `𝕢 ^ k * f`. -/
+theorem exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion_atImInfty
+    (w : ℝ) (f : ℍ → ℂ) (hw : 0 < w) (hper : Periodic (f ∘ ofComplex) w)
+    (hmer : MeromorphicAt (cuspFunction w f) 0) {k : ℕ}
+    (hk : ((-k : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction w f) 0) :
+    ∃ Y : ℝ, TendstoLocallyUniformlyOn
+      (fun n (z : ℍ) ↦ (FormalMultilinearSeries.ofScalars ℂ fun m ↦
+        (laurentQExpansion w f).coeff ((m : ℤ) - k)).partialSum n
+          (Function.Periodic.qParam w z))
+      (fun z : ℍ ↦ Function.Periodic.qParam w z ^ k * f z) atTop {z | Y ≤ z.im} := by
+  obtain ⟨R, hR, hlocal⟩ :=
+    exists_tendstoLocallyUniformlyOn_poleCleared_laurentQExpansion w f hw hmer hk
+  have hq : ∀ᶠ z : ℍ in atImInfty,
+      Function.Periodic.qParam w z ∈ Metric.eball 0 R :=
+    (qParam_tendsto_atImInfty hw).eventually (Metric.eball_mem_nhds 0 hR)
+  obtain ⟨Y, hY⟩ := (atImInfty_mem _).mp hq
+  have hqcont : Continuous (fun z : ℍ ↦ Function.Periodic.qParam w z) :=
+    (Function.Periodic.continuous_qParam (h := w)).comp continuous_coe
+  refine ⟨Y, (hlocal.comp _ (fun z hz ↦ hY z hz) hqcont.continuousOn).congr_right ?_⟩
+  intro z _hz
+  simpa only [Function.comp_apply] using
+    (eq_cuspFunction z hw.ne' (periodic_qParam_pow_mul_comp_ofComplex hper k))
+
 /-- **Convergence of the Laurent `q`-expansion.** A periodic function whose cusp function is
 meromorphic at `0` is the sum of its Laurent `q`-expansion sufficiently high in the upper
 half-plane. -/
@@ -672,6 +770,30 @@ theorem tendsto_laurentQExpansion_coeff_zero (hh : 0 < h) (hfper : Periodic (f �
   rw [laurentQExpansion_coeff_zero_of_analyticAt han]
   exact (han.continuousAt.tendsto.comp (qParam_tendsto_atImInfty hh)).congr fun τ ↦
     eq_cuspFunction τ hh.ne' hfper
+
+/-- **Boundedness at `i∞`.** A periodic function whose cusp function is meromorphic at `0` is
+bounded at `i∞` exactly when its Laurent `q`-expansion has no negative powers. -/
+theorem isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg (hh : 0 < h)
+    (hfper : Periodic (f ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0) :
+    IsBoundedAtImInfty f ↔ 0 ≤ (laurentQExpansion h f).orderTop := by
+  refine ⟨fun hbdd ↦ ?_, fun h0 ↦
+    (tendsto_laurentQExpansion_coeff_zero hh hfper hf h0).isBigO_one ℝ⟩
+  rw [orderTop_laurentQExpansion hf]
+  exact (Periodic.boundedAtFilter_cuspFunction hh
+    (hbdd.comp_tendsto tendsto_comap_im_ofComplex)).meromorphicOrderAt_nonneg
+
+/-- **Vanishing at `i∞`.** A periodic function whose cusp function is meromorphic at `0` tends to
+`0` at `i∞` exactly when its Laurent `q`-expansion has only positive powers. -/
+theorem isZeroAtImInfty_iff_orderTop_laurentQExpansion_pos (hh : 0 < h)
+    (hfper : Periodic (f ∘ ofComplex) h) (hf : MeromorphicAt (cuspFunction h f) 0) :
+    IsZeroAtImInfty f ↔ 0 < (laurentQExpansion h f).orderTop := by
+  refine ⟨fun hzero ↦ ?_, fun h0 ↦ ?_⟩
+  · have h0 := (isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg hh hfper hf).mp
+      hzero.isBoundedAtImInfty
+    have hc := tendsto_nhds_unique (tendsto_laurentQExpansion_coeff_zero hh hfper hf h0) hzero
+    exact h0.lt_of_ne fun h ↦ HahnSeries.coeff_orderTop_ne h.symm hc
+  · have := tendsto_laurentQExpansion_coeff_zero hh hfper hf h0.le
+    rwa [HahnSeries.coeff_eq_zero_of_lt_orderTop h0] at this
 
 /-- Functions which agree sufficiently high in the upper half-plane have the same Laurent
 `q`-expansion. -/

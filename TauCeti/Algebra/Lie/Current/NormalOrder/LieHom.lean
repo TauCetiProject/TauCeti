@@ -200,6 +200,24 @@ theorem hasSum_lieHomNormalOrderedMode (n : ℤ) (x y : L) :
   rw [lieHomNormalOrderedMode_apply]
   exact (hF n x y).hasSum
 
+/-- **The modes of large degree are small.** Let `I` be a closed left ideal which contains the
+currents of order at least `N`. For `n ≥ 2 N - 1` it contains the mode `:x y:_n`. -/
+theorem lieHomNormalOrderedMode_mem {I : Submodule A A} (hIc : IsClosed (I : Set A)) {N : ℕ}
+    (hI : ∀ u ∈ orderSubmodule R L N, F (ofProd _ (u, 0)) ∈ I) {n : ℤ} (hn : 2 * (N : ℤ) - 1 ≤ n)
+    (x y : L) : lieHomNormalOrderedMode F hF n x y ∈ I := by
+  refine (hasSum_lieHomNormalOrderedMode F hF n x y).mem hIc fun m ↦ ?_
+  by_cases hm : m ∈ Finset.Ico (min (n + 1 - N) 0) (max (N : ℤ) 0)
+  · rw [Finset.mem_Ico] at hm
+    have hcur {k : ℤ} (hk : (N : ℤ) ≤ k) (z : L) : F[z, k] ∈ I :=
+      hI _ (single_tmul_mem_orderSubmodule R L hk 1 z)
+    -- both `y_{n-m}` and the commutator `[xₘ, y_{n-m}]`, a current of order `n`, have order at
+    -- least `N`; the central term of the commutator is absent since `n ≠ 0`
+    rw [lieHomNormalOrderedSummand_apply, ite_eq_right (by omega),
+      ← sub_sub_cancel (F[x, m] * F[y, n - m]) (F[y, n - m] * F[x, m]),
+      lieHom_single_tmul_mul_sub_mul, ite_eq_right (by omega), zero_smul, add_zero]
+    exact sub_mem (I.smul_mem _ (hcur (by omega) y)) (hcur (by omega) _)
+  · exact lieHomNormalOrderedSummand_mem F hI hm x y
+
 /-- **Moving the cut of the normal ordering.** The summands of `:x y:_n` ordered at the cut `p`
 converge to `:x y:_n` plus the commutators `[xₘ, y_{n-m}]` for `0 ≤ m < p`, minus those for
 `p ≤ m < 0`. -/

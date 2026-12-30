@@ -17,7 +17,8 @@ The definition is totalized to zero on empty spaces, whose unnormalized count re
 the formula recovering the unnormalized count by adding one requires nonemptiness.
 The normalization also breaks additivity: the unnormalized count of a disjoint union `X ⊕ Y` is
 the sum of the counts of `X` and `Y`, so for nonempty `X` and `Y` the normalized category of
-`X ⊕ Y` exceeds the sum of theirs by one (`TauCeti.normalizedLSCategory_sum`).
+`X ⊕ Y` is the sum of theirs plus one, computed in `ℕ∞` (`TauCeti.normalizedLSCategory_sum`). It is
+strictly larger than the sum exactly when both categories are finite.
 
 Compact locally contractible spaces have finite normalized category, by finiteness of the
 categorical-cover count established in `TauCeti.Topology.Homotopy.LusternikSchnirelmann.Basic`.
@@ -119,8 +120,9 @@ theorem normalizedLSCategory_of_discreteTopology [DiscreteTopology X] :
   rw [normalizedLSCategory_def, lsCategoryCount_eq_encard]
 
 /-- **Normalized category is not additive.** For nonempty `X` and `Y`, the normalized category of
-`X ⊕ Y` is one more than the sum of the normalized categories of `X` and `Y`, because each summand
-needs its own categorical open sets while the normalization subtracts one only once. -/
+`X ⊕ Y` is the sum of the normalized categories of `X` and `Y` plus one, computed in `ℕ∞`: both
+sides are infinite if one of the two categories is. The extra one appears because each summand needs
+its own categorical open sets while the normalization subtracts one only once. -/
 @[simp]
 theorem normalizedLSCategory_sum [Nonempty X] [Nonempty Y] :
     normalizedLSCategory (X ⊕ Y) = normalizedLSCategory X + normalizedLSCategory Y + 1 := by

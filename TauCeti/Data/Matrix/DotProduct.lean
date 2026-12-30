@@ -66,6 +66,10 @@ the same affine change of the bilinear form of `A`.
 
 * `Matrix.sum_sum_add_scalar_identity_mul_mul_eq`: over a semiring, adding `a • 1` to a matrix
   adds `a * ∑ i, w i ^ 2` to its quadratic expression.
+* `Matrix.dotProduct_eq_mul_of_forall_ne`: if one of `x`, `y` vanishes at every index other than
+  `j`, then `x ⬝ᵥ y = x j * y j`.
+* `Matrix.dotProduct_mul_dotProduct_eq_of_forall_ne`: if two rows and two columns overlap only at
+  `j`, then their four products have determinant zero.
 * `RingHom.map_dotProduct_mulVec`: a ring homomorphism commutes with the bilinear form
   `v ⬝ᵥ A *ᵥ w`.
 * `Matrix.comp_equiv_symm_dotProduct_reindex_mulVec`: relabelling the row and column indices
@@ -187,6 +191,25 @@ theorem of_const_mulVec {m n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R
   simp [mulVec, dotProduct, Finset.mul_sum]
 
 variable {m n : Type*} [Fintype m] [Fintype n]
+
+/-- If at every index other than `j` one of the vectors `x` and `y` vanishes, then only the term at
+`j` contributes to their dot product. -/
+theorem dotProduct_eq_mul_of_forall_ne {R : Type*} [NonUnitalNonAssocSemiring R] {x y : m → R}
+    (j : m) (h : ∀ i ≠ j, x i = 0 ∨ y i = 0) : x ⬝ᵥ y = x j * y j :=
+  Fintype.sum_eq_single j fun i hi ↦ mul_eq_zero_of_ne_zero_imp_eq_zero fun hx ↦
+    (h i hi).resolve_left hx
+
+/-- If at every index other than `j` both rows `r`, `r'` or both columns `w`, `w'` vanish, then the
+`2 × 2` matrix of the products of a row and a column has determinant zero. The statement is free of
+subtraction. -/
+theorem dotProduct_mul_dotProduct_eq_of_forall_ne {R : Type*} [NonUnitalCommSemiring R]
+    {r r' w w' : m → R} (j : m) (h : ∀ i ≠ j, r i = 0 ∧ r' i = 0 ∨ w i = 0 ∧ w' i = 0) :
+    (r ⬝ᵥ w) * (r' ⬝ᵥ w') = (r ⬝ᵥ w') * (r' ⬝ᵥ w) := by
+  rw [dotProduct_eq_mul_of_forall_ne j fun i hi ↦ (h i hi).imp And.left And.left,
+    dotProduct_eq_mul_of_forall_ne j fun i hi ↦ (h i hi).imp And.right And.right,
+    dotProduct_eq_mul_of_forall_ne j fun i hi ↦ (h i hi).imp And.left And.right,
+    dotProduct_eq_mul_of_forall_ne j fun i hi ↦ (h i hi).imp And.right And.left]
+  ac_rfl
 
 /-- The dot product of the casts of integer vectors is the cast of their integer dot product. -/
 theorem intCast_dotProduct {R : Type*} [NonAssocRing R] (v w : m → ℤ) :

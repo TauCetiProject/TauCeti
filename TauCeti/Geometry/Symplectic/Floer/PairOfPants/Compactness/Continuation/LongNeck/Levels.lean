@@ -283,11 +283,11 @@ and there are orbits `γ 0, …, γ m`, finite sets `Z i` of the strip `ℝ × [
 `γ j` is a `1`-periodic orbit of `G'_q`, and, writing `U i` for the complement of the translates
 `Z i + (0, n)` and `wᵢₙ(z) = u_(φ n)(φ'_q(z + (τ i n, 0)))` for the readings at the heights:
 
-* `v i` is `C¹` on `U i` and solves there the Floer equation of `G'_q(t) dt` and `J₁ q (±t)`;
+* `v i` is `C³` and solves the Floer equation of `G'_q(t) dt` and `J₁ q (±t)` on the whole plane;
 * the readings `wᵢₙ` converge to `v i` on `U i`, locally uniformly after applying `e`;
 * the energy density of `v i` is integrable over the strip;
 * every point `z ∈ Z i` carries a mass `μ i z ≥ κ`: for small `ε > 0` the energies of `wᵢₙ` over
-  `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the punctured disc, and
+  `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the disc, and
   `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`;
 * every point `z = (s, t) ∈ Z i` carries a bubble tree of mass `μ i z` along `wᵢₙ`, for the
   smooth structure `J₁ q (±t)` frozen at `z`, with a mass gap `η > 0`
@@ -363,13 +363,11 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
           (0 < m → ∀ j, γ j ∈ periodicSolutions
             (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian G q t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ A + ∑ q, (B q + Δ q) ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (τ i n, 0)))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
                 ((J₁ q (q.endSign * y.2)).almostComplexStructureAt (v i y))
                 (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian G q w.2)
                   (v i) y).toLinearMap) ∧
@@ -379,7 +377,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
             (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                 σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian G q w.2)
                   (fun w ↦ u (φ n) (positiveEndChart q (w + (τ i n, 0)))) y) atTop
-              (𝓝 (μ i z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity (fun _ _ ↦ 0)
+              (𝓝 (μ i z + ∫ y in ball z ε, σ.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian G q w.2) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w ↦ positiveEndHamiltonian G q w.2) (v i) y) + ∑ z ∈ Z i, μ i z ≤
@@ -418,6 +416,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
         (periodic_comp_endSign_mul (q := q) hJ₁p t))
       (fun t ↦ ⟨J₁ q (q.endSign * t), (J₁ q (q.endSign * t)).almostComplexStructureAt_apply⟩)
       he he_inj hde (fun t x ↦ hω.tames_iff.1 (hJ₁ q _) x) hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun L u x A hL hu hfl hx harea htop ↦ ?_⟩
   -- Each solution, read in the positive end chart, is a Floer band over `(2, Lₖ q)`.
   have hband (k : ℕ) := floerBand_pantsContinuation_inner h₀ q hJ₁p hG hH hGs hHs hGB hHB hΔ
@@ -465,11 +464,11 @@ and there are `1`-periodic orbits `γ 0, γ 1, …, γ m = x₁` of `H'_q`, fini
 writing `U i` for the complement of the translates `Z i + (0, n)` and
 `wᵢₙ(z) = u_(φ n)(φ'_q(z + (τ i n, 0) + (L_(φ n) q, 0)))` for the readings at the heights:
 
-* `v i` is `C¹` on `U i` and solves there the Floer equation of `H'_q(t) dt` and `J₂ q (±t)`;
+* `v i` is `C³` and solves the Floer equation of `H'_q(t) dt` and `J₂ q (±t)` on the whole plane;
 * the readings `wᵢₙ` converge to `v i` on `U i`, locally uniformly after applying `e`;
 * the energy density of `v i` is integrable over the strip;
 * every point `z ∈ Z i` carries a mass `μ i z ≥ κ`: for small `ε > 0` the energies of `wᵢₙ` over
-  `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the punctured disc, and
+  `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the disc, and
   `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`;
 * every point `z = (s, t) ∈ Z i` carries a bubble tree of mass `μ i z` along `wᵢₙ`, for the
   smooth structure `J₂ q (±t)` frozen at `z`, with a mass gap `η > 0`
@@ -547,14 +546,12 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ A + ∑ q, (B q + Δ q) ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦
                 u (φ n) (positiveEndChart q (z + (τ i n, 0) + (L (φ n) q, 0))))
               (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
                 ((J₂ q (q.endSign * y.2)).almostComplexStructureAt (v i y))
                 (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                   (v i) y).toLinearMap) ∧
@@ -565,7 +562,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
                 σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                   (fun w ↦ u (φ n) (positiveEndChart q (w + (τ i n, 0) + (L (φ n) q, 0)))) y)
                 atTop
-              (𝓝 (μ i z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity (fun _ _ ↦ 0)
+              (𝓝 (μ i z + ∫ y in ball z ε, σ.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian H q w.2) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w ↦ positiveEndHamiltonian H q w.2) (v i) y) + ∑ z ∈ Z i, μ i z ≤
@@ -597,6 +594,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_pantsContinu
         (periodic_comp_endSign_mul (q := q) hJ₂p t))
       (fun t ↦ ⟨J₂ q (q.endSign * t), (J₂ q (q.endSign * t)).almostComplexStructureAt_apply⟩)
       he he_inj hde (fun t x ↦ hω.tames_iff.1 (hJ₂ q _) x) hnd
+  replace hlev := hlev hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun L u x A hL hu hfl hx harea htop x₁ hx₁ hux₁ ↦ ?_⟩
   -- Each solution, read at the neck position, is a Floer half-cylinder beyond the height `1`.
   have hhalf (k : ℕ) := floerHalfCylinder_pantsContinuation_outer h₀ q hJ₁p hJ₂p hG hH hGs hHs
@@ -649,13 +647,11 @@ private def IsInnerChain (σ : SmoothTwoForm I M) (G : Puncture → ℝ → M �
       (0 < m → ∀ j, γ j ∈ periodicSolutions
         (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian G q t)) 1) ∧
       (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-        (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+        ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
         TendstoLocallyUniformlyOn
           (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (τ i n, 0)))) (e ∘ v i)
           atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-        (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-          IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
             ((J₁ q (q.endSign * y.2)).almostComplexStructureAt (v i y))
             (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian G q w.2)
               (v i) y).toLinearMap) ∧
@@ -665,7 +661,7 @@ private def IsInnerChain (σ : SmoothTwoForm I M) (G : Puncture → ℝ → M �
         (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
             σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian G q w.2)
               (fun w ↦ u (φ n) (positiveEndChart q (w + (τ i n, 0)))) y) atTop
-          (𝓝 (μ i z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity (fun _ _ ↦ 0)
+          (𝓝 (μ i z + ∫ y in ball z ε, σ.floerEnergyDensity (fun _ _ ↦ 0)
             (fun w ↦ positiveEndHamiltonian G q w.2) (v i) y))) ∧
         (∫ y in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
           (fun w ↦ positiveEndHamiltonian G q w.2) (v i) y) + ∑ z ∈ Z i, μ i z ≤ E₀ ∧
@@ -750,13 +746,11 @@ private def IsOuterChain (σ : SmoothTwoForm I M) (H : Puncture → ℝ → M �
       (∀ j, γ j ∈ periodicSolutions
         (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
       (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-        (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+        ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
         TendstoLocallyUniformlyOn
           (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (τ i n, 0) + (L (φ n) q, 0))))
           (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-        (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-          IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
             ((J₂ q (q.endSign * y.2)).almostComplexStructureAt (v i y))
             (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
               (v i) y).toLinearMap) ∧
@@ -766,7 +760,7 @@ private def IsOuterChain (σ : SmoothTwoForm I M) (H : Puncture → ℝ → M �
         (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
             σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
               (fun w ↦ u (φ n) (positiveEndChart q (w + (τ i n, 0) + (L (φ n) q, 0)))) y) atTop
-          (𝓝 (μ i z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity (fun _ _ ↦ 0)
+          (𝓝 (μ i z + ∫ y in ball z ε, σ.floerEnergyDensity (fun _ _ ↦ 0)
             (fun w ↦ positiveEndHamiltonian H q w.2) (v i) y))) ∧
         (∫ y in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
           (fun w ↦ positiveEndHamiltonian H q w.2) (v i) y) + ∑ z ∈ Z i, μ i z ≤ E₀ ∧
@@ -1036,13 +1030,11 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_pants
               (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian G q t)) 1) ∧
             (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
               (Z i).card * κ q ≤ A + ∑ q, (B q + Δ q) ∧
-              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+              ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
               TendstoLocallyUniformlyOn
                 (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (positiveEndChart q (z + (τ i n, 0))))
                 (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-                IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+              (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
                   ((J₁ q (q.endSign * y.2)).almostComplexStructureAt (v i y))
                   (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian G q w.2)
                     (v i) y).toLinearMap) ∧
@@ -1052,7 +1044,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_pants
               (∀ z ∈ Z i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
                   σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian G q w.2)
                     (fun w ↦ u (φ (ψ n)) (positiveEndChart q (w + (τ i n, 0)))) y) atTop
-                (𝓝 (μ i z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity (fun _ _ ↦ 0)
+                (𝓝 (μ i z + ∫ y in ball z ε, σ.floerEnergyDensity (fun _ _ ↦ 0)
                   (fun w ↦ positiveEndHamiltonian G q w.2) (v i) y))) ∧
               (∫ y in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian G q w.2) (v i) y) + ∑ z ∈ Z i, μ i z ≤
@@ -1101,14 +1093,12 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_pants
               (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
             (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
               (Z i).card * κ' q ≤ A + ∑ q, (B q + Δ q) ∧
-              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+              ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
               TendstoLocallyUniformlyOn
                 (fun n ↦ e ∘ fun z ↦
                   u (φ (ψ n)) (positiveEndChart q (z + (τ i n, 0) + (L (φ (ψ n)) q, 0))))
                 (e ∘ v i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-                IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+              (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
                   ((J₂ q (q.endSign * y.2)).almostComplexStructureAt (v i y))
                   (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                     (v i) y).toLinearMap) ∧
@@ -1119,7 +1109,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_pants
                   σ.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                     (fun w ↦ u (φ (ψ n))
                       (positiveEndChart q (w + (τ i n, 0) + (L (φ (ψ n)) q, 0)))) y) atTop
-                (𝓝 (μ i z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity (fun _ _ ↦ 0)
+                (𝓝 (μ i z + ∫ y in ball z ε, σ.floerEnergyDensity (fun _ _ ↦ 0)
                   (fun w ↦ positiveEndHamiltonian H q w.2) (v i) y))) ∧
               (∫ y in univ ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian H q w.2) (v i) y) + ∑ z ∈ Z i, μ i z ≤

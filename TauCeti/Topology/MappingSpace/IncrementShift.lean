@@ -21,6 +21,8 @@ it: `ω (t + s) = (s +ᵥ ω) t + ω s`.
 
 * `TauCeti.BasedMap.instAddActionIncrementShift`: the increment shift is an action.
 * `TauCeti.BasedMap.apply_add`: the cocycle identity for evaluation.
+* `TauCeti.BasedMap.apply_add_vadd`: the cocycle law for the motion of a point along a path, when
+  `E` acts on a space.
 * `TauCeti.BasedMap.instContinuousVAddIncrementShift`: for locally compact `T` the shift is jointly
   continuous in the time and the path, for the compact-open topology.
 
@@ -51,6 +53,13 @@ path at time `s`. -/
 theorem apply_add (ω : BasedMap T E 0 0) (t s : T) :
     ω.val (t + s) = (s +ᵥ ω).val t + ω.val s := by
   simp
+
+/-- **The cocycle law of translations along a path.** Moving a point along the path `ω` for the time
+`t + s` is the same as moving it along `ω` for the time `s`, and then along the shifted path
+`s +ᵥ ω` for the time `t`. -/
+theorem apply_add_vadd {X : Type*} [AddAction E X] (ω : BasedMap T E 0 0) (t s : T) (x : X) :
+    ω.val (t + s) +ᵥ x = (s +ᵥ ω).val t +ᵥ (ω.val s +ᵥ x) := by
+  rw [apply_add, add_vadd]
 
 /-- The increment shift is an action of the monoid of times. -/
 instance instAddActionIncrementShift : AddAction T (BasedMap T E 0 0) where

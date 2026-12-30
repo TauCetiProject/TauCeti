@@ -46,6 +46,7 @@ on `e_i` by `e^{2imθ}`, and the models `d ↦ unitaryModel d` form a skeleton o
 
 * `TauCeti.SU2.isUnitary_unitaryModel`: the unitary model is unitary.
 * `TauCeti.SU2.isIrreducible_unitaryModel`: it is irreducible.
+* `TauCeti.SU2.character_unitaryModel`: its character is that of `Symᵈ(ℂ²)`.
 * `TauCeti.SU2.unitaryModel_torusExp_single`: the torus acts on `e_i` by `e^{2imθ}`.
 * `TauCeti.SU2.unitaryModel_torusExp_pi`: the centre element `torusExp π = -1` acts by the
   scalar `(-1)^d`.
@@ -79,6 +80,17 @@ variable (d : ℕ)
 noncomputable def magneticWeight (i : ℕ) : ℝ := i - d / 2
 
 theorem magneticWeight_def (i : ℕ) : magneticWeight d i = i - d / 2 := (rfl)
+
+/-- For integral spin, the magnetic weight is the offset from the central index. -/
+theorem magneticWeight_two_mul (l i : ℕ) : magneticWeight (2 * l) i = (i : ℝ) - l := by
+  rw [magneticWeight_def]
+  push_cast
+  ring
+
+/-- The central magnetic weight of an integral spin representation is zero. -/
+@[simp] theorem magneticWeight_two_mul_self (l : ℕ) : magneticWeight (2 * l) l = 0 := by
+  rw [magneticWeight_two_mul, sub_self]
+
 
 /-- The magnetic quantum number of the reversed index: `d - j` has the opposite one of `j`. -/
 theorem magneticWeight_reflect {d j : ℕ} (hj : j ≤ d) :
@@ -260,6 +272,14 @@ theorem isUnitary_unitaryModel : (unitaryModel d).IsUnitary :=
         ← inner_monomialScale_monomialScale, ContinuousLinearEquiv.apply_symm_apply,
         ContinuousLinearEquiv.apply_symm_apply]
 
+/-- The character of the unitary model of spin `d / 2` is the character of `Symᵈ(ℂ²)`: the
+transport by `monomialScale d` does not change the trace. -/
+@[simp]
+theorem character_unitaryModel :
+    ContRepresentation.character (unitaryModel d) (continuous_unitaryModel d) =
+      symPowerCharacter d := by
+  simp only [unitaryModel, ContinuousLinearEquiv.character_congr, character_symPowerModel]
+
 /-- The unitary model is irreducible, being a transport of `Symᵈ(ℂ²)`. -/
 theorem isIrreducible_unitaryModel : (unitaryModel d).toRepresentation.IsIrreducible :=
   (monomialScale d).isIrreducible_congr (isIrreducible_symPowerModel d)
@@ -321,6 +341,13 @@ theorem irrepModel_dim : (irrepModel d).dim = d + 1 := (rfl)
 
 @[simp]
 theorem irrepModel_rep : (irrepModel d).rep = unitaryModel d := (rfl)
+
+-- Rewrite before unfolding the skeleton so the dependent representation projections match.
+/-- The character of the skeleton member `irrepModel d` is the character of `Symᵈ(ℂ²)`. -/
+theorem character_irrepModel :
+    ContRepresentation.character (irrepModel d).rep (irrepModel d).continuous_rep =
+      symPowerCharacter d :=
+  character_unitaryModel d
 
 /-- **The unitary dual of `SU(2)`.** The unitary models `irrepModel d`, `d : ℕ`, are pairwise
 inequivalent, and every continuous unitary irreducible representation of `SU(2)` on a standard

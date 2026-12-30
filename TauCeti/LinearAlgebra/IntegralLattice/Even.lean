@@ -66,8 +66,8 @@ namespace IntegralLattice
 /-- An integral lattice is even when the norm of every lattice vector is an even integer. -/
 def IsEven (L : IntegralLattice V) : Prop := ∀ x : L, Even (L.integralNorm x)
 
-/-- Pointwise equivalence between evenness of the integral norm and two-divisibility of the
-rational norm in `ℚ`. -/
+/-- Pointwise equivalence between evenness of the integral norm and the rational norm being twice an
+integer. -/
 theorem even_integralNorm_iff (L : IntegralLattice V) (x : L) :
     Even (L.integralNorm x) ↔ ∃ z : ℤ, L.norm x = 2 * z := by
   constructor
@@ -83,7 +83,7 @@ theorem even_integralNorm_iff (L : IntegralLattice V) (x : L) :
     rw [L.integralNorm_cast, hz]
     ring
 
-/-- Evenness is equivalently the existence of an integer halving every lattice-vector norm. -/
+/-- A lattice is even exactly when, for every lattice vector, some integer is half its norm. -/
 theorem isEven_iff_forall_norm (L : IntegralLattice V) :
     L.IsEven ↔ ∀ x : L, ∃ z : ℤ, L.norm x = 2 * z := by
   simp only [IsEven, even_integralNorm_iff]

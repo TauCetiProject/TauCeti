@@ -32,7 +32,7 @@ The proof is by induction on the weight, as in Mathlib's proof that `E₄` and `
 graded ring of level-one forms (`ModularForm.evalE₄E₆_surjective`), but run on coefficients
 in `R`. Tracking the coefficients through the induction follows the proof of
 `exists_finsupp_E₄_discriminant` in
-`TauCeti/NumberTheory/ModularForms/LevelOne/E4Discriminant.lean`, which does so over a field.
+`TauCeti/NumberTheory/ModularForms/LevelOne/E4/Discriminant.lean`, which does so over a field.
 In every nonnegative even weight `k ≠ 2` there is a form with integral `q`-expansion and constant
 coefficient `1`, the Tate expansion of an integral modular form
 (`TauCeti.exists_isIntegralModularForm_constantCoeff_specialize_tateCurve_eq_one`). Subtracting

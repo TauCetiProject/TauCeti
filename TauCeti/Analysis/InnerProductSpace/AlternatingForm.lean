@@ -11,8 +11,9 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
-import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
@@ -74,8 +75,10 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   `k`-forms is `∑ᵢ eⁱ ∧ f(eᵢ)` in an orthonormal frame.
 * `TauCeti.alternatingFormEquiv_ιMulti_twoVectorContraction`: on two-forms, the interior product
   by `u` is the covector of the contraction `u ⌟ x`.
-* `ContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv`: a two-form represented
-  through a linear map `e` by a two-vector `a` is the pullback along `e` of the form of `a`.
+* `ContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv`: a `k`-form represented
+  through a linear map `e` by a `k`-vector `a` is the pullback along `e` of the form of `a`, with
+  the version `LinearIsometryEquiv.eq_compContinuousLinearMap_alternatingFormEquiv` for isometries;
+  `TauCeti.forall_inner_ιMulti_two_comp_iff` tests this for two-forms on pairs `![u, w]`.
 * `LinearIsometry.alternatingFormEquiv_map`: musical identification commutes with isometries.
 * `ContinuousAlternatingMap.abs_alternatingFormInner_le_sqrt_mul_sqrt`: the Cauchy–Schwarz
   inequality `|⟨α, β⟩| ≤ √⟨α, α⟩ √⟨β, β⟩` for the inner product of forms.
@@ -84,6 +87,10 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   product, `⟨Alt f, β⟩ = ∑ᵢ ⟨f(eᵢ), ι_{eᵢ} β⟩`.
 * `ContinuousAlternatingMap.sum_apply_vecCons_eq_zero_of_symm`: the trace
   `∑ᵢ α(A eᵢ, eᵢ, w)` of a symmetric endomorphism `A` against an alternating form vanishes.
+* `ContinuousAlternatingMap.sum_apply_mul_eq_alternatingFormInner_wedge_curryLeft`: the pairing
+  `∑ᵢ F(t, eᵢ) ℓ(eᵢ)` of a two-form with a functional `ℓ(v) = ⟨t♭ ∧ v♭, G⟩` is `⟨t♭ ∧ ι_t F, G⟩`.
+* `TauCeti.alternatingFormInner_ofSubsingleton_innerSL_wedge_curryLeft_self`: for a unit vector
+  `t`, the part `t♭ ∧ ι_t F` of a two-form along `t` has `|t♭ ∧ ι_t F|² = |ι_t F|²`.
 * `Module.Basis.alternatingFormEquiv_symm_eq_sum`: the element of `⋀ᵏ V` representing a form, in
   an arbitrary basis.
 
@@ -269,22 +276,34 @@ theorem alternatingFormEquiv_symm_two_eq_sum {ι : Type*} [Fintype ι] {f d : ι
     inner_ιMulti_two, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, h, hswap]
   ring
 
-/-- **A two-form represented in a frame.** A two-form `α` on a real normed space `T`, represented
-through the continuous linear map `e : T → V` by the two-vector `a`, in the sense that
-`α (u, v) = ⟪a, e u ∧ e v⟫`, is the pullback along `e` of the form of `a`: a two-form is determined
-by its values on pairs, and `e` carries a pair `v` to the pair `e ∘ v`. -/
+/-- **A form represented in a frame.** A `k`-form `α` on a real normed space `T`, represented
+through the continuous linear map `e : T → V` by the `k`-vector `a`, in the sense that
+`α (v₁, …, vₖ) = ⟪a, e v₁ ∧ ⋯ ∧ e vₖ⟫`, is the pullback along `e` of the form of `a`. For two-forms,
+`TauCeti.forall_inner_ιMulti_two_comp_iff` gives the hypothesis from the values on pairs. -/
 theorem _root_.ContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv {T : Type*}
-    [NormedAddCommGroup T] [NormedSpace ℝ T] (e : T →L[ℝ] V) (a : ⋀[ℝ]^2 V)
-    (α : T [⋀^Fin 2]→L[ℝ] ℝ)
-    (ha : ∀ u v, ⟪a, ιMulti ℝ 2 ![e u, e v]⟫ = α ![u, v]) :
-    α = (alternatingFormEquiv V 2 a).compContinuousLinearMap e := by
+    [NormedAddCommGroup T] [NormedSpace ℝ T] {k : ℕ} (e : T →L[ℝ] V) (a : ⋀[ℝ]^k V)
+    (α : T [⋀^Fin k]→L[ℝ] ℝ) (ha : ∀ v, ⟪a, ιMulti ℝ k (e ∘ v)⟫ = α v) :
+    α = (alternatingFormEquiv V k a).compContinuousLinearMap e := by
   ext v
-  have hv : v = ![v 0, v 1] := by
-    ext i
-    fin_cases i <;> rfl
-  rw [hv, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
-    alternatingFormEquiv_apply]
-  exact (ha _ _).symm
+  rw [ContinuousAlternatingMap.compContinuousLinearMap_apply, alternatingFormEquiv_apply, ha]
+
+/-- **A form represented in an isometric frame.** A `k`-form `α` on `T`, represented through the
+linear isometric equivalence `e : T ≃ V` by the `k`-vector `a`, in the sense that
+`α (v₁, …, vₖ) = ⟪a, e v₁ ∧ ⋯ ∧ e vₖ⟫`, is the pullback along `e` of the form of `a`. -/
+theorem _root_.LinearIsometryEquiv.eq_compContinuousLinearMap_alternatingFormEquiv {T : Type*}
+    [NormedAddCommGroup T] [NormedSpace ℝ T] {k : ℕ} (e : T ≃ₗᵢ[ℝ] V)
+    {a : ⋀[ℝ]^k V} {α : T [⋀^Fin k]→L[ℝ] ℝ} (ha : ∀ v, ⟪a, ιMulti ℝ k (e ∘ v)⟫ = α v) :
+    haveI : FiniteDimensional ℝ T := e.symm.toLinearEquiv.finiteDimensional
+    α = (alternatingFormEquiv V k a).compContinuousLinearMap e.toContinuousLinearMap :=
+  haveI : FiniteDimensional ℝ T := e.symm.toLinearEquiv.finiteDimensional
+  e.toContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv a α (by simpa using ha)
+
+/-- A two-vector `a` represents a two-form `α` through a map `e`, `⟪a, e v₁ ∧ e v₂⟫ = α (v₁, v₂)`
+for all `v`, as soon as it does so on the explicit pairs `![u, w]`. -/
+theorem forall_inner_ιMulti_two_comp_iff {T : Type*} {e : T → V} {a : ⋀[ℝ]^2 V}
+    {α : (Fin 2 → T) → ℝ} :
+    (∀ v, ⟪a, ιMulti ℝ 2 (e ∘ v)⟫ = α v) ↔ ∀ u w, ⟪a, ιMulti ℝ 2 ![e u, e w]⟫ = α ![u, w] := by
+  simp only [← Matrix.comp_vec2, ← FinVec.forall_iff, FinVec.Forall]
 
 /-! ### Exterior multiplication and the interior product on forms -/
 
@@ -562,11 +581,18 @@ theorem alternatingFormInner_self_eq_zero {k : ℕ} {α : V [⋀^Fin k]→L[ℝ]
     alternatingFormInner V k α α = 0 ↔ α = 0 := by
   rw [alternatingFormInner_apply, inner_self_eq_zero, LinearEquiv.map_eq_zero_iff]
 
+/-- The square norm `⟨α, α⟩` of a form is the square norm of the element of `⋀ᵏ V` representing
+it. -/
+theorem _root_.ContinuousAlternatingMap.alternatingFormInner_self_eq_norm_sq {k : ℕ}
+    (α : V [⋀^Fin k]→L[ℝ] ℝ) :
+    alternatingFormInner V k α α = ‖(alternatingFormEquiv V k).symm α‖ ^ 2 := by
+  rw [alternatingFormInner_apply, real_inner_self_eq_norm_sq]
+
 /-- The Hilbert norm `√⟨α, α⟩` of a form is the norm of the element of `⋀ᵏ V` representing it. -/
 theorem _root_.ContinuousAlternatingMap.sqrt_alternatingFormInner_self {k : ℕ}
     (α : V [⋀^Fin k]→L[ℝ] ℝ) :
     √(alternatingFormInner V k α α) = ‖(alternatingFormEquiv V k).symm α‖ := by
-  rw [alternatingFormInner_apply, real_inner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
+  rw [α.alternatingFormInner_self_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)]
 
 /-- **Cauchy–Schwarz for forms**: `|⟨α, β⟩| ≤ √⟨α, α⟩ √⟨β, β⟩`. -/
 theorem _root_.ContinuousAlternatingMap.abs_alternatingFormInner_le_sqrt_mul_sqrt {k : ℕ}
@@ -643,6 +669,51 @@ theorem _root_.ContinuousAlternatingMap.sum_apply_vecCons_eq_zero_of_symm {k : �
   · rw [α.map_eq_zero_of_eq _ (i := 0) (j := 1) (by simp) Fin.zero_ne_one, mul_zero]
   · rw [hA, α.apply_vecCons_vecCons_swap]
     ring
+
+/-- **Contraction with `ι_t F` in an orthonormal basis.** Let `F` and `G` be two-forms, `t` a
+vector, and `ℓ` a functional with `ℓ(v) = ⟨t♭ ∧ v♭, G⟩` for `v ⊥ t`, where `v♭ = ⟪v, ·⟫`. Then
+`∑ᵢ F(t, eᵢ) ℓ(eᵢ) = ⟨t♭ ∧ ι_t F, G⟩` for every orthonormal basis `(eᵢ)`. -/
+theorem _root_.ContinuousAlternatingMap.sum_apply_mul_eq_alternatingFormInner_wedge_curryLeft
+    (F : V [⋀^Fin 2]→L[ℝ] ℝ) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V) {t : V}
+    {G : V [⋀^Fin 2]→L[ℝ] ℝ} {ℓ : V →ₗ[ℝ] ℝ}
+    (hℓ : ∀ v : V, ⟪v, t⟫ = 0 → ℓ v = alternatingFormInner V 2
+      ((ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ t)).wedge
+        (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ v))) G) :
+    ∑ i, F ![t, b i] * ℓ (b i) = alternatingFormInner V 2
+      ((ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ t)).wedge
+        (F.curryLeft t)) G := by
+  -- The vector `v = ∑ᵢ F(t, eᵢ) eᵢ` is the metric dual of `ι_t F`, which is orthogonal to `t`.
+  obtain ⟨L, hL⟩ := (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1)).surjective
+    (F.curryLeft t)
+  obtain ⟨v, hv'⟩ : ∃ v : V, ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1)
+      (innerSL ℝ v) = F.curryLeft t :=
+    ⟨(InnerProductSpace.toDual ℝ V).symm L, by rw [InnerProductSpace.innerSL_toDual_symm, hL]⟩
+  have hv (u : V) : ⟪v, u⟫ = F ![t, u] := by
+    simpa using congr($hv' ![u])
+  have hvt : ⟪v, t⟫ = 0 := by
+    rw [hv]
+    exact F.map_eq_zero_of_eq ![t, t] (i := 0) (j := 1) rfl (by decide)
+  rw [← hv', ← hℓ v hvt, ← b.sum_repr v, map_sum]
+  simp only [map_smul, smul_eq_mul, b.repr_apply_apply, real_inner_comm, hv]
+
+/-- **The norm of the part of a two-form along a unit vector.** For a unit vector `t` with covector
+`t♭ = ⟪t, ·⟫` and a two-form `F`, `|t♭ ∧ ι_t F|² = |ι_t F|²`: the one-form `ι_t F` vanishes on `t`,
+so wedging it with the unit covector `t♭` preserves its norm. -/
+theorem alternatingFormInner_ofSubsingleton_innerSL_wedge_curryLeft_self {t : V} (ht : ‖t‖ = 1)
+    (F : V [⋀^Fin 2]→L[ℝ] ℝ) :
+    alternatingFormInner V 2
+        ((ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ t)).wedge
+          (F.curryLeft t))
+        ((ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ t)).wedge
+          (F.curryLeft t)) =
+      alternatingFormInner V 1 (F.curryLeft t) (F.curryLeft t) := by
+  obtain ⟨y, rfl⟩ := (alternatingFormEquiv V 2).surjective F
+  -- The vector dual to `ι_t F` is orthogonal to `t`, so the Gram determinant is its square norm.
+  have h := inner_twoVectorContraction_apply_self y t
+  rw [← alternatingFormEquiv_ιMulti_twoVectorContraction, ← alternatingFormEquiv_ιMulti_pair,
+    alternatingFormInner_alternatingFormEquiv, alternatingFormInner_alternatingFormEquiv,
+    inner_ιMulti_ιMulti, inner_ιMulti_ιMulti]
+  simp [Matrix.det_fin_two, ht, h]
 
 end TauCeti
 

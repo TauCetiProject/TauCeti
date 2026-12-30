@@ -62,6 +62,9 @@ to show that a representation vanishes when its coefficients are orthogonal to t
 * `TauCeti.DiscreteSeries.IsDerivedAction.continuousLinearMap_comp`: if `ρ` is the derivative of
   `π` along `ι`, it is the derivative along `T ∘ ι` of a representation that a bounded linear map
   `T` intertwines with `π`.
+* `TauCeti.DiscreteSeries.IsDerivedAction.unique`: for a hermitian involution `J`, two derivatives
+  of `π` along `ι` and `ι'` agree at vectors with the same image, `ι (ρ Z v) = ι' (σ Z w)` when
+  `ι v = ι' w`.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.form_self_pos`,
   `TauCeti.DiscreteSeries.IsUnitaryRep.form_self_nonneg`: `0 < B x x` for `x ≠ 0` and
   `0 ≤ B x x`, in the order of `ℂ`.
@@ -296,6 +299,25 @@ theorem IsDerivedAction.continuousLinearMap_comp (hd : IsDerivedAction π ι ρ)
     simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, Function.comp_def,
       ContinuousLinearMap.coe_restrictScalars', hT] using
       (T.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0 (isDerivedAction_iff.1 hd Y v)
+
+/-- **Derived actions agree after mapping vectors into the representation space.** Let `J` be a
+hermitian involution, `ρ` the derivative of `π` along `ι : M → X` and `σ` the derivative of `π`
+along `ι' : N → X`. If `ι v = ι' w`, then `ι (ρ Z v) = ι' (σ Z w)` for every complex matrix `Z`.
+In particular two derivatives of `π` along the same `ι` agree after `ι`. -/
+theorem IsDerivedAction.unique (hJ : Jᴴ = J) (hJJ : J * J = 1) {N : Type*} [AddCommGroup N]
+    [Module ℂ N] {ι' : N →ₗ[ℂ] X} {σ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ N}
+    (hd : IsDerivedAction π ι ρ) (hd' : IsDerivedAction π ι' σ) {v : M} {w : N}
+    (h : ι v = ι' w) (Z : Matrix n n ℂ) : ι (ρ Z v) = ι' (σ Z w) := by
+  -- On `Y ∈ 𝔲(J)` both sides are the derivative of `t ↦ π (exp tY) (ι v)` at `0`.
+  have hY (Y : Matrix.unitaryLieAlgebraOf J) : ι (ρ Y v) = ι' (σ Y w) := by
+    have h' := isDerivedAction_iff.1 hd' Y w
+    rw [← h] at h'
+    exact (isDerivedAction_iff.1 hd Y v).unique h'
+  -- Write `Z = Y₁ + i • Y₂` with `Y₁, Y₂ ∈ 𝔲(J)` and use complex linearity.
+  obtain ⟨Y₁, Y₂, rfl⟩ : ∃ Y₁ Y₂ : Matrix.unitaryLieAlgebraOf J,
+      Z = (Y₁ : Matrix n n ℂ) + Complex.I • (Y₂ : Matrix n n ℂ) :=
+    ⟨_, _, eq_unitaryLiePart_add_I_smul hJ hJJ Z⟩
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hY]
 
 end Basic
 

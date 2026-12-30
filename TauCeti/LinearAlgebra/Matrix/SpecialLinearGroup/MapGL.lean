@@ -20,7 +20,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 # Base change of special linear matrices into the general linear group
 
 For an `R`-algebra `S`, the image in `GL(n, S)` of `g ∈ SL(n, R)` is also the image of its base
-change `map (algebraMap R S) g ∈ SL(n, S)` (`Matrix.SpecialLinearGroup.mapGL_map_algebraMap`).
+change `map (algebraMap R S) g ∈ SL(n, S)` (`Matrix.SpecialLinearGroup.mapGL_map_algebraMap`), and
+the base change of `g` read in `GL(n, R)` (`Matrix.SpecialLinearGroup.mapGL_eq_map_toGL`).
 
 Let `ρ : G →* GL(n, k)` be a homomorphism, `f : k →+* S` a change of coefficients and
 `Q ∈ GL(n, S)`. We compare the image of `ρ`, after `f` and conjugation by `Q`, with that of
@@ -56,6 +57,12 @@ theorem mapGL_eq_toGL (g : SpecialLinearGroup n R) :
 /-- The base change of `g ∈ SL(n, R)` to `SL(n, S)` has the image of `g` in `GL(n, S)`. -/
 theorem mapGL_map_algebraMap (g : SpecialLinearGroup n R) :
     mapGL S (map (algebraMap R S) g) = mapGL S g := by
+  ext i j
+  simp [mapGL_coe_matrix]
+
+/-- The image of `g ∈ SL(n, R)` in `GL(n, S)` is the base change of `g` read in `GL(n, R)`. -/
+theorem mapGL_eq_map_toGL (g : SpecialLinearGroup n R) :
+    mapGL S g = GeneralLinearGroup.map (algebraMap R S) g.toGL := by
   ext i j
   simp [mapGL_coe_matrix]
 

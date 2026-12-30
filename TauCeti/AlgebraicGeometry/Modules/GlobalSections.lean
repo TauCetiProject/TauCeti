@@ -20,7 +20,9 @@ on a scheme, shows that multiplication by a global unit is an isomorphism, and r
 action is carried along a morphism of schemes `f : X ⟶ Y`: pushing forward multiplication by
 `f^♯ r` is multiplication by `r`, and pulling back multiplication by `r` is multiplication by
 `f^♯ r` (`Scheme.Modules.pushforward_map_globalSectionsSmul` and
-`Scheme.Modules.pullback_map_globalSectionsSmul`). It also records the restriction of this
+`Scheme.Modules.pullback_map_globalSectionsSmul`). The elements of a ring acting through global
+functions which annihilate the sheaf form an ideal, the kernel of the action
+(`Scheme.Modules.mem_ker_globalSectionsAction_comp_iff`). It also records the restriction of this
 action to the base ring for a scheme over a commutative ring
 (`Scheme.Modules.baseRingToGlobalSections`, and as a `CommRingCat` morphism
 `Scheme.Modules.ofHom_baseRingToGlobalSections`), and the morphism
@@ -151,6 +153,14 @@ lemma globalSectionsAction_apply
     (M : X.Modules) (r : Γ(X, ⊤)) :
     globalSectionsAction M r = End.of (globalSectionsSmul M r) :=
   (rfl)
+
+/-- For a ring homomorphism `ψ : R →+* Γ(X, ⊤)`, an element `r` lies in the kernel of the action of
+`R` on `M` through `ψ` exactly when multiplication by `ψ r` is zero on `M`. -/
+theorem mem_ker_globalSectionsAction_comp_iff {R : Type*} [Semiring R]
+    (M : X.Modules) (ψ : R →+* Γ(X, ⊤)) (r : R) :
+    r ∈ RingHom.ker (M.globalSectionsAction.comp ψ) ↔ M.globalSectionsSmul (ψ r) = 0 := by
+  rw [RingHom.mem_ker, RingHom.comp_apply, globalSectionsAction_apply]
+  exact ⟨fun h ↦ congrArg End.asHom h, fun h ↦ End.ext h⟩
 
 /-- If multiplication by a global function is injective, so is multiplication by each of its
 powers. -/
@@ -490,6 +500,25 @@ theorem algebraMap_eq_baseRingToStructurePresheaf_app (U : X.Opens) :
 theorem presheaf_map_algebraMap {U V : X.Opens} (i : V ⟶ U) (c : k) :
     X.presheaf.map i.op (algebraMap k Γ(X, U) c) = algebraMap k Γ(X, V) c :=
   (ConcreteCategory.congr_hom ((X.baseRingToStructurePresheaf k).naturality i.op) c).symm
+
+/-- The section isomorphism of an open immersion over the base ring preserves scalars. -/
+@[simp]
+theorem Hom.appIso_hom_algebraMap {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
+    (U : X.Opens) (c : k) :
+    (f.appIso U).hom (algebraMap k Γ(Y, f ''ᵁ U) c) = algebraMap k Γ(X, U) c := by
+  rw [Hom.appIso_hom', algebraMap_eq_baseRingToStructurePresheaf_app,
+    algebraMap_eq_baseRingToStructurePresheaf_app]
+  exact baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply k f (f.preimage_image_eq U).ge c
+
+/-- The inverse of the section isomorphism of an open immersion over the base ring preserves
+scalars. -/
+@[simp]
+theorem Hom.appIso_inv_algebraMap {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
+    (U : X.Opens) (c : k) :
+    (f.appIso U).inv (algebraMap k Γ(X, U) c) = algebraMap k Γ(Y, f ''ᵁ U) c := by
+  rw [← Hom.appIso_hom_algebraMap f U c, Iso.hom_inv_id_apply]
 
 end SectionsAlgebra
 
