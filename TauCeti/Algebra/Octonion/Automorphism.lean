@@ -556,17 +556,12 @@ theorem lowerAut_injective : Function.Injective (lowerAut (R := R)) := by
     congrArg (fun g : automorphismGroup R (Octonion R) =>
       ((g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩).w) h
 
-private theorem cross_zero_identities {u v : Fin 3 → R} (h : u ⨯₃ v = 0) (x y : Fin 3 → R) :
-    u ⬝ᵥ v ⨯₃ x = 0 ∧ 0 = (u ⬝ᵥ y) • v - (v ⬝ᵥ y) • u := by
-  constructor
-  · rw [← triple_product_permutation, h, dotProduct_zero]
-  · rw [← cross_cross_eq_smul_sub_smul, h, map_zero, LinearMap.zero_apply]
-
 /-- The upper vector automorphisms compose additively when the cross product vanishes. -/
 theorem upperAut_add {u v : Fin 3 → R} (h : u ⨯₃ v = 0) :
     upperAut (u + v) = upperAut u * upperAut v := by
   refine Subtype.ext (LinearEquiv.ext fun x => ?_)
-  obtain ⟨hd, hs⟩ := cross_zero_identities h x.v x.w
+  have hd := dotProduct_cross_eq_zero_of_cross_eq_zero h x.v
+  have hs := (smul_sub_smul_eq_zero_of_cross_eq_zero h x.w).symm
   refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [hd, h]
   · ring
   · ring
@@ -577,7 +572,8 @@ theorem upperAut_add {u v : Fin 3 → R} (h : u ⨯₃ v = 0) :
 theorem lowerAut_add {u v : Fin 3 → R} (h : u ⨯₃ v = 0) :
     lowerAut (u + v) = lowerAut u * lowerAut v := by
   refine Subtype.ext (LinearEquiv.ext fun x => ?_)
-  obtain ⟨hd, hs⟩ := cross_zero_identities h x.w x.v
+  have hd := dotProduct_cross_eq_zero_of_cross_eq_zero h x.w
+  have hs := (smul_sub_smul_eq_zero_of_cross_eq_zero h x.v).symm
   refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [hd, h]
   · ring
   · ring

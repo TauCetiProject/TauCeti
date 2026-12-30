@@ -33,8 +33,9 @@ commutative ring, including rings with nilpotents.
 Over a local ring in which three is a unit, the six short root groups generate
 the full automorphism group (`eq_top_of_upperRootHom_of_lowerRootHom`). Thus to prove
 surjectivity of a comparison homomorphism on points over such rings it suffices to realize
-these six families. The proof uses elementary generation of SL₃ and the stabilizer
-of a diagonal idempotent from `TauCeti.Algebra.Octonion.Idempotent`.
+these six families. The proof uses elementary generation of SL₃ and the fact that SL₃
+and the upper vector family generate the full automorphism group
+(`TauCeti.Octonion.eq_top_of_specialLinearAut_of_forall_upperAut`).
 -/
 
 public section

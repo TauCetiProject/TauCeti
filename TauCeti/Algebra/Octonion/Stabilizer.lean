@@ -60,8 +60,8 @@ nontrivial. The restriction of `graphAut` to `R × R` is its conjugation `(a, b)
   subgroups generate both vector families.
 * `TauCeti.Octonion.lowerAut_mem_of_forall_upperAut`: together with SL₃, the upper family
   generates all lower vector automorphisms.
-* `TauCeti.Octonion.range_specialLinearAut_eq_stabilizer_diag`: it is also the stabilizer of
-  `⟨c, d, 0, 0⟩` whenever `c - d` is a unit.
+* `TauCeti.Octonion.range_specialLinearAut_eq_stabilizer_diag`: the long-root `SL₃` is the
+  stabilizer of `⟨c, d, 0, 0⟩` whenever `c - d` is a unit.
 * `TauCeti.Octonion.range_specialLinearAut_eq_fixingSubgroup`: the long-root `SL₃` is the
   pointwise stabilizer of `R × R`, over every commutative ring.
 * `TauCeti.Octonion.graphAut_mul_specialLinearAut_mul_graphAut`: conjugation by `graphAut`
