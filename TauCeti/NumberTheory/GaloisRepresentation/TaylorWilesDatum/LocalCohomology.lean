@@ -37,10 +37,13 @@ with fixed determinant, at that place.
   matrices commuting with `ρ(φ)` form that line
   (`TauCeti.commute_fin_two_iff_exists_eq_smul_of_trace_eq_zero`). So `h⁰ = 1`, and the unramified
   subgroup `H¹_ur(K, M)` has `#k` elements as well.
-* When `K` contains the `p`-th roots of unity, as it does when `q ≡ 1 mod p` for `q = #𝓀[K]`, the
-  trace form identifies `M` with its Kummer dual `Hom(M, μ_p)` (`TauCeti.adZeroKummerDual`), so
-  local duality gives `h² = h⁰(Hom(M, μ_p)) = 1`, and Tate's local Euler characteristic formula
-  gives `h¹ = h⁰ + h² = 2`.
+* When `k` is a finite field of odd characteristic `p` and `K` contains the `p`-th roots of unity,
+  as it does when `q ≡ 1 mod p` for `q = #𝓀[K]`, the trace form identifies `M` with its Kummer
+  dual `Hom(M, μ_p)` (`TauCeti.adZeroKummerDual`), so local duality gives
+  `h² = h⁰(Hom(M, μ_p)) = 1`. (In characteristic two the trace form is degenerate on `ad⁰`: the
+  identity matrix is trace-zero and pairs to zero with every trace-zero matrix.) If moreover `K` is
+  a finite extension of `ℚ_ℓ`, Tate's local Euler characteristic formula gives
+  `h¹ = h⁰ + h² = 2`.
 
 Hence `dim H¹(K, M) - h⁰(K, M) = 1` at a Taylor–Wiles place, where the local condition is all of
 `H¹(K, M)`; at a place where the residual representation is protected the local condition is the
@@ -57,8 +60,9 @@ direction: its quotient by the unramified line has `#k` elements.
   `TauCeti.natCard_unramifiedH1_eq_natCard_of_isUnit_discr`: `H⁰(K, M)` and `H¹_ur(K, M)` have `#k`
   elements.
 * `TauCeti.natCard_H2_eq_natCard_of_discr_ne_zero` and
-  `TauCeti.natCard_H1_eq_natCard_sq_of_discr_ne_zero`: when `μ_p ⊂ K`, `H²(K, M)` has `#k`
-  elements and `H¹(K, M)` has `(#k) ^ 2`.
+  `TauCeti.natCard_H1_eq_natCard_sq_of_discr_ne_zero`: when `k` is a finite field of odd
+  characteristic `p` and `μ_p ⊂ K`, `H²(K, M)` has `#k` elements, and when moreover `K` is a finite
+  extension of `ℚ_ℓ`, `H¹(K, M)` has `(#k) ^ 2`.
 
 ## References
 
