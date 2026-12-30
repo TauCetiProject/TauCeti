@@ -41,9 +41,9 @@ points (`Sym.isLocalDiffeomorphAt_ofFn_iff`).
   near `p` has its point `w j` in the patch of `p j`, and the coordinates of `Sym.ofFn w` in the
   patch `V i` are the elementary symmetric functions of the points `w j` with `p j ∈ V i`, read in
   the coordinate of `V i`. The coordinate of the patch around `p j` is the chart of `α` at `p j`,
-  so these are polynomials in the product coordinates of `w`, and `Sym.ofFn` is holomorphic (`Sym.contMDiff_ofFn`); no compatibility between the charts of
-  `α` is needed. For two
-  points of `ℂ` near a collision `z₁ = z₂ = 0` the two coordinates are `z₁ z₂` and `-(z₁ + z₂)`,
+  so these are polynomials in the product coordinates of `w`, and `Sym.ofFn` is holomorphic
+  (`Sym.contMDiff_ofFn`); no compatibility between the charts of `α` is needed. For two points of
+  `ℂ` near a collision `z₁ = z₂ = 0` the two coordinates are `z₁ z₂` and `-(z₁ + z₂)`,
   which are polynomial in `(z₁, z₂)` through the collision.
 * **Off the diagonal.** At a tuple `p` of distinct points, read in the product chart at `p` and in
   any chart of `Sym α n`, the quotient map is a complex analytic function of the product
