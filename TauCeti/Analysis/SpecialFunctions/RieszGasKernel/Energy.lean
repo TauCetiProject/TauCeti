@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Measure.Continuity
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.Probability.ConditionalProbability
 
@@ -174,8 +175,8 @@ private theorem gasEnergyKernel_le_interaction_add {s : ℝ} {V : E → EReal} {
 omit [OpensMeasurableSpace E] in
 private theorem lintegral_gasEnergyKernel_cond_le {s : ℝ} {V : E → EReal}
     (μ : ProbabilityMeasure E) (A : Set E) (M : ℝ)
-    (hA : A ⊆ {x | V x ≤ (M : EReal)}) (hAm : MeasurableSet A)
-    (hμA : (μ : Measure E) A ≠ 0) (a : ℝ) :
+    (hμA : (μ : Measure E) A ≠ 0)
+    (hA : ∀ᵐ x ∂(μ : Measure E).restrict A, V x ≤ (M : EReal)) (a : ℝ) :
     let ρ : ProbabilityMeasure E := ⟨ProbabilityTheory.cond (μ : Measure E) A,
       ProbabilityTheory.cond_isProbabilityMeasure hμA⟩
     let C : ℝ≥0∞ := ((μ : Measure E) A)⁻¹ * ((μ : Measure E) A)⁻¹
@@ -184,20 +185,20 @@ private theorem lintegral_gasEnergyKernel_cond_le {s : ℝ} {V : E → EReal}
         ENNReal.ofReal M := by
   intro ρ C
   have hρprod : (ρ.prod ρ).toMeasure = C •
-      (((μ : Measure E).prod μ).restrict (A ×ˢ A)) := by
+      ((μ : Measure E).restrict A).prod ((μ : Measure E).restrict A) := by
     rw [ProbabilityMeasure.toMeasure_prod ρ ρ]
     simp only [ρ, C, ProbabilityMeasure.coe_mk, ProbabilityTheory.cond_prod_cond,
-      Measure.prod_restrict, smul_smul]
-  have hmem : ∀ᵐ p ∂(ρ.prod ρ).toMeasure, p ∈ A ×ˢ A := by
+      smul_smul]
+  have hfield : ∀ᵐ p ∂(ρ.prod ρ).toMeasure, V p.1 ≤ (M : EReal) ∧ V p.2 ≤ (M : EReal) := by
     rw [hρprod]
-    exact Measure.ae_smul_measure (ae_restrict_mem (hAm.prod hAm)) _
+    exact Measure.ae_smul_measure (Measure.ae_prod_fst_and_snd hA hA) C
   calc
     _ ≤ ∫⁻ p, (gasEnergyKernel s 0 p - a).toENNReal + ENNReal.ofReal M
         ∂(ρ.prod ρ).toMeasure := by
       apply lintegral_mono_ae
-      filter_upwards [hmem] with p hp
+      filter_upwards [hfield] with p hp
       have hle := gasEnergyKernel_le_interaction_add (s := s) (V := V) (M := M)
-        (hA hp.1) (hA hp.2)
+        hp.1 hp.2
       have hsub := EReal.sub_le_sub hle (le_refl (a : EReal))
       rw [← EReal.sub_coe_add_eq_add_sub] at hsub
       exact (EReal.toENNReal_le_toENNReal hsub).trans (by
@@ -205,23 +206,24 @@ private theorem lintegral_gasEnergyKernel_cond_le {s : ℝ} {V : E → EReal}
           EReal.toENNReal_add_le (x := gasEnergyKernel s 0 p - a) (y := (M : EReal)))
     _ ≤ _ := by
       rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one,
-        hρprod, lintegral_smul_measure, smul_eq_mul, ProbabilityMeasure.toMeasure_prod μ μ]
+        hρprod, Measure.prod_restrict, lintegral_smul_measure, smul_eq_mul,
+        ProbabilityMeasure.toMeasure_prod μ μ]
       gcongr
       exact Measure.restrict_le_self
 
 omit [OpensMeasurableSpace E] in
-/-- Conditioning a probability measure of finite interaction on a positive-mass measurable set
-where the field is bounded above gives gas energy strictly below `⊤`. -/
+/-- Conditioning a probability measure of finite interaction on a positive-mass set where the
+field is bounded above almost everywhere for the restricted measure gives energy below `⊤`. -/
 theorem gasEnergy_cond_lt_top {s : ℝ} {V : E → EReal} {μ : ProbabilityMeasure E}
-    (hμ : gasEnergy s 0 μ < ⊤) {A : Set E} (hAm : MeasurableSet A)
-    (hμA : (μ : Measure E) A ≠ 0) {M : ℝ} (hA : A ⊆ {x | V x ≤ (M : EReal)}) :
+    (hμ : gasEnergy s 0 μ < ⊤) {A : Set E} (hμA : (μ : Measure E) A ≠ 0)
+    {M : ℝ} (hA : ∀ᵐ x ∂(μ : Measure E).restrict A, V x ≤ (M : EReal)) :
     let ρ : ProbabilityMeasure E := ⟨ProbabilityTheory.cond (μ : Measure E) A,
       ProbabilityTheory.cond_isProbabilityMeasure hμA⟩
     gasEnergy s V ρ < ⊤ := by
   intro ρ
   rw [gasEnergy] at hμ
   obtain ⟨a, ha⟩ := iInf_lt_iff.mp hμ
-  have hbound := lintegral_gasEnergyKernel_cond_le (s := s) μ A M hA hAm hμA a
+  have hbound := lintegral_gasEnergyKernel_cond_le (s := s) μ A M hμA hA a
   have hJ : (∫⁻ p, (gasEnergyKernel s 0 p - a).toENNReal ∂(μ.prod μ).toMeasure) ≠ ∞ := by
     simpa only [ne_eq, EReal.add_coe_eq_top_iff, EReal.coe_ennreal_eq_top_iff] using ha.ne
   have hI : (∫⁻ p, (gasEnergyKernel s V p - a).toENNReal ∂(ρ.prod ρ).toMeasure) ≠ ∞ :=
@@ -250,8 +252,9 @@ theorem HasPositiveGasCapacity.exists_gasEnergy_lt_top {s : ℝ} {V : E → ERea
   obtain ⟨b, hb, hμb⟩ := (μ : Measure E).exists_lt_lt_measure_setOf_lt
     (β := ERealᵒᵈ) (f := V) (t := (⊤ : EReal)) hpos
   obtain ⟨M, hbM, _⟩ := EReal.exists_between_coe_real hb
-  exact ⟨_, gasEnergy_cond_lt_top hμ (measurableSet_lt hV measurable_const) hμb.ne'
-    (M := M) (fun _ hx ↦ hx.le.trans hbM.le)⟩
+  exact ⟨_, gasEnergy_cond_lt_top hμ hμb.ne' (M := M)
+    (ae_restrict_of_forall_mem (measurableSet_lt hV measurable_const)
+      (fun _ hx ↦ hx.le.trans hbM.le))⟩
 
 omit [OpensMeasurableSpace E] in
 /-- An almost sure lower bound of the pair kernel bounds the gas energy from below. -/
