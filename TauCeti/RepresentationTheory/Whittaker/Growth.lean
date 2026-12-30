@@ -51,9 +51,6 @@ a product of at most `|t| + 1` factors from one compact set.
   of a finitely generated representation.
 * `Representation.exists_forall_mem_norm_whittakerMap_diagonal_mul_le`: the bound for `W_v(t k)`
   with `k` in a compact set.
-* `Representation.exists_forall_add_le_of_whittakerMap_diagonal_mul_ne_zero`: on the support of
-  `t ↦ W_v(t k)` the orders of the `tᵢ` decrease up to a constant, uniformly for `k` in a compact
-  set.
 
 ## References
 
@@ -184,25 +181,6 @@ private theorem exists_mem_nhds_zero_forall_apply_eq_one [IsSmooth ρ]
   obtain ⟨U, hU, hψU⟩ := exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero ρ ψ w
   exact ⟨U, hU, fun i y hy ↦ by simpa using hψU ℓ 1 (by simpa using hw) i y hy⟩
 
-/-- On the support of a Whittaker function `W_v` on the torus, the orders of the diagonal entries
-decrease up to a constant: `c + ord tᵢ₊₁ ≤ ord tᵢ`. -/
-theorem exists_forall_add_le_of_whittakerMap_diagonal_ne_zero
-    (ρ : Representation ℂ (GL (Fin (n + 1)) F) V) [IsSmooth ρ] (hψ : ψ ≠ 1) (v : V) :
-    ∃ c : ℤ, ∀ (ℓ : ρ.whittakerFunctionals ψ) (t : Fin (n + 1) → Fˣ),
-      (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t) ≠ 0 → ∀ i : Fin n,
-        c + (normalizedValuation F (t i.succ)).toAdd ≤
-          (normalizedValuation F (t i.castSucc)).toAdd := by
-  obtain ⟨γ, hγ⟩ := exists_valuation_div_le_of_whittakerMap_diagonal_ne_zero ρ hψ v
-  obtain ⟨c, hc⟩ : ∃ c : ℤ, γ ≤ uniformizer F ^ c := by
-    obtain ⟨y, rfl⟩ := valuation_surjective γ
-    rcases eq_or_ne y 0 with rfl | hy
-    · exact ⟨0, by simp⟩
-    · exact ⟨_, (valuation_eq_uniformizer_zpow (Units.mk0 y hy)).le⟩
-  refine ⟨c, fun ℓ t ht i ↦ ?_⟩
-  have := (hγ ℓ t ht i).trans hc
-  rw [← Units.val_div_eq_div_val, valuation_le_uniformizer_zpow_iff, map_div, toAdd_div] at this
-  lia
-
 /-- Let `ψ` be trivial on a neighbourhood of `0`, `v` a vector and `c` an integer. There are
 vectors `x i` and constants `A`, `B` such that `S(b) = ∑ᵢ ‖W_{x i}(b)‖` bounds `‖W_v(b)‖ / A`, and
 `S(b s) ≤ B * S(b)` for `b = diag(π ^ (c (n - i) + kᵢ))ᵢ`, `k` decreasing, and `s` dominant with
@@ -303,7 +281,7 @@ theorem exists_forall_norm_whittakerMap_diagonal_le_pow [IsAdmissible ρ] (hψ :
   · exact ⟨0, 1, le_rfl, le_rfl, fun t ↦ by simp⟩
   obtain ⟨U, hU, hψU⟩ := exists_mem_nhds_zero_forall_apply_eq_one hℓ
   obtain ⟨π, hπ⟩ := exists_isUniformizer F
-  obtain ⟨c, hc⟩ := exists_forall_add_le_of_whittakerMap_diagonal_ne_zero ρ hψ v
+  obtain ⟨c, hc⟩ := exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_ne_zero ρ hψ v
   obtain ⟨d, x, A, B, hA, hB, h⟩ := exists_forall_sum_norm_uniformizer_zpow_le_pow ρ hπ hU hψU v c
   refine ⟨A * (B ^ (∑ i : Fin (n + 1), (c * (n - (i : ℕ))).natAbs + 1) *
     ∑ i, ‖(ℓ : Dual ℂ V) (ρ (GeneralLinearGroup.diagonal
@@ -376,7 +354,7 @@ theorem exists_forall_exists_norm_whittakerMap_diagonal_le [IsAdmissible ρ]
     have hwS : w ∈ S := Finset.mem_biUnion.2 ⟨v₀, hv₀, (hfin _).mem_toFinset.2 ⟨⟨k, hk⟩, rfl⟩⟩
     refine ⟨.mk (A w * B₀ ^ ∑ i, (normalizedValuation F (s i)).toAdd.natAbs)
       (mul_nonneg (hA w) (by positivity)), fun t ↦ ?_⟩
-    rw [norm_whittakerMap_apply_diagonal ℓ _ hu]
+    rw [norm_whittakerMap_mul_diagonal_mul_apply_diagonal ℓ _ hu]
     have hBw : B w ≤ B₀ := (Finset.single_le_sum (fun w _ ↦ hB0 w) hwS).trans
       (le_add_of_nonneg_left zero_le_one)
     have hAw := hA w
@@ -421,23 +399,6 @@ theorem exists_forall_mem_norm_whittakerMap_diagonal_mul_le [IsSmooth ρ]
   rw [whittakerMap_apply_mul_right]
   exact (h _ t).trans <| mul_le_mul_of_nonneg_right
     (NNReal.coe_le_coe.2 (hM (Set.mem_image_of_mem _ hk))) (by positivity)
-
-/-- For `k` in a compact set, the orders of the diagonal entries of `t` decrease up to a common
-constant on the support of `t ↦ W_v(t k)`: `c + ord tᵢ₊₁ ≤ ord tᵢ`. -/
-theorem exists_forall_add_le_of_whittakerMap_diagonal_mul_ne_zero
-    (ρ : Representation ℂ (GL (Fin (n + 1)) F) V) [IsSmooth ρ] {ψ : AddChar F ℂˣ} (hψ : ψ ≠ 1)
-    {Ω : Set (GL (Fin (n + 1)) F)} (hΩ : IsCompact Ω) (v : V) :
-    ∃ c : ℤ, ∀ (ℓ : ρ.whittakerFunctionals ψ) (t : Fin (n + 1) → Fˣ), ∀ k ∈ Ω,
-      (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t * k) ≠ 0 → ∀ i : Fin n,
-        c + (normalizedValuation F (t i.succ)).toAdd ≤
-          (normalizedValuation F (t i.castSucc)).toAdd := by
-  choose c hc using exists_forall_add_le_of_whittakerMap_diagonal_ne_zero ρ hψ
-  have := isCompact_iff_compactSpace.1 hΩ
-  obtain ⟨c₀, hc₀⟩ := (((ρ.isLocallyConstant_orbit v).comp_continuous
-    (continuous_subtypeVal (p := (· ∈ Ω)))).comp c).range_finite.bddBelow
-  refine ⟨c₀, fun ℓ t k hk hW i ↦ ?_⟩
-  rw [whittakerMap_apply_mul_right] at hW
-  exact (add_le_add_left (hc₀ ⟨⟨k, hk⟩, rfl⟩) _).trans (hc _ ℓ t hW i)
 
 end Uniform
 

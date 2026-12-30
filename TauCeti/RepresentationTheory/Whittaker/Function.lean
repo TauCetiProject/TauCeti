@@ -35,8 +35,8 @@ smoothness or growth.
   Whittaker functions by powers of `|det|` are Whittaker functions.
 * `Representation.norm_whittakerMap_apply_mul_left`: for a unitary character, the absolute value of
   `g ↦ ℓ (ρ g v)` is invariant on the left under upper-unitriangular matrices.
-* `Representation.norm_whittakerMap_apply_diagonal`: its values on diagonal matrices for the vector
-  `ρ (u * diag(s) * k) v`, with `u` upper unitriangular.
+* `Representation.norm_whittakerMap_mul_diagonal_mul_apply_diagonal`: its values on diagonal
+  matrices for the vector `ρ (u * diag(s) * k) v`, with `u` upper unitriangular.
 
 ## References
 
@@ -85,7 +85,7 @@ theorem isWhittakerFunction_whittakerMap {V : Type*} [AddCommGroup V] [Module �
 
 /-- For a unitary character `ψ` and a Whittaker functional `ℓ` for `ψ⁻¹`, the function
 `g ↦ ℓ (ρ g v)` is a Whittaker function for the inverse of `ψ` as a character with values in `ℂ`. -/
-theorem isWhittakerFunction_whittakerMap_inv {V : Type*} [AddCommGroup V] [Module ℂ V]
+theorem isWhittakerFunction_inv_whittakerMap {V : Type*} [AddCommGroup V] [Module ℂ V]
     {ρ : Representation ℂ (GL (Fin (n + 1)) R) V} {ψ : AddChar R Circle}
     (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ⁻¹)) (v : V) :
     IsWhittakerFunction ((Units.coeHom ℂ).compAddChar (Circle.toUnits.compAddChar ψ))⁻¹
@@ -150,8 +150,9 @@ theorem norm_whittakerMap_apply_mul_left (ℓ : ρ.whittakerFunctionals (Circle.
 
 /-- For a unitary character `ψ` and `g = u * diag(s) * k` with `u` upper unitriangular, the absolute
 value of `W_{ρ(g) v}` at `diag(t)` is that of `W_{ρ(k) v}` at `diag(t s)`. -/
-theorem norm_whittakerMap_apply_diagonal (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
-    (v : V) {u : GL (Fin (n + 1)) R} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R)
+theorem norm_whittakerMap_mul_diagonal_mul_apply_diagonal
+    (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ)) (v : V)
+    {u : GL (Fin (n + 1)) R} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R)
     (t s : Fin (n + 1) → Rˣ) (k : GL (Fin (n + 1)) R) :
     ‖(whittakerMap ℓ (ρ (u * GeneralLinearGroup.diagonal s * k) v)).val
         (GeneralLinearGroup.diagonal t)‖ =

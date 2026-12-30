@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LocalField.Basic
+public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.RepresentationTheory.Whittaker.Model
 import TauCeti.NumberTheory.LocalField.AddChar.PontryaginDual
+import TauCeti.NumberTheory.LocalField.Uniformizer
 
 /-!
 # Whittaker functionals of `GLₙ` over a nonarchimedean local field
@@ -23,8 +25,9 @@ facts about the Whittaker functionals and Whittaker functions of `ρ`.
   ratios `tᵢ / tᵢ₊₁` is large. The reason is that `W` is invariant on the right under
   `1 + x Eᵢ,ᵢ₊₁` for small `x`, and moving this matrix to the left multiplies `W` by
   `ψ (x tᵢ / tᵢ₊₁)`. For topological rings this is
-  `Representation.exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero`. The bound is used for the
-  convergence of integrals of Whittaker functions over the diagonal torus.
+  `Representation.exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero`. In terms of the normalized
+  valuation, `c + ord tᵢ₊₁ ≤ ord tᵢ` on the support of `W`, for a constant `c`. The bound is used
+  for the convergence of integrals of Whittaker functions over the diagonal torus.
 
 ## Main results
 
@@ -33,6 +36,9 @@ facts about the Whittaker functionals and Whittaker functions of `ρ`.
   `Representation.isWhittakerGeneric_iff_of_continuous`: independence of the additive character.
 * `Representation.exists_valuation_div_le_of_whittakerMap_diagonal_ne_zero`: the bound for the
   ratios `tᵢ / tᵢ₊₁` over a field with a valuative topology.
+* `Representation.exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_mul_ne_zero`:
+  over a nonarchimedean local field, the orders of the `tᵢ` decrease up to a constant on the support
+  of `t ↦ W_v(t g)`, uniformly for `g` in a compact set.
 
 ## References
 
@@ -130,6 +136,46 @@ theorem exists_valuation_div_le_of_whittakerMap_diagonal_ne_zero {F : Type*} [Fi
     rw [map_div₀, div_lt_div_iff₀ (pos_iff_ne_zero.2 δ.ne_zero) (h₀ _)] at hlt
     rwa [Set.mem_ofPred_eq, map_div₀, map_mul, div_lt_iff₀ (h₀ _),
       mul_comm (δ : ValueGroupWithZero F)]
+
+variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
+  [IsNonarchimedeanLocalField F]
+
+/-- On the support of a Whittaker function `W_v` on the torus, the orders of the diagonal entries
+decrease up to a constant: `c + ord tᵢ₊₁ ≤ ord tᵢ`. -/
+theorem exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_ne_zero
+    (ρ : Representation k (GL (Fin (n + 1)) F) V) [IsSmooth ρ] {ψ : AddChar F kˣ} (hψ : ψ ≠ 1)
+    (v : V) :
+    ∃ c : ℤ, ∀ (ℓ : ρ.whittakerFunctionals ψ) (t : Fin (n + 1) → Fˣ),
+      (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t) ≠ 0 → ∀ i : Fin n,
+        c + (normalizedValuation F (t i.succ)).toAdd ≤
+          (normalizedValuation F (t i.castSucc)).toAdd := by
+  obtain ⟨γ, hγ⟩ := exists_valuation_div_le_of_whittakerMap_diagonal_ne_zero ρ hψ v
+  obtain ⟨c, hc⟩ : ∃ c : ℤ, γ ≤ uniformizer F ^ c := by
+    obtain ⟨y, rfl⟩ := valuation_surjective γ
+    rcases eq_or_ne y 0 with rfl | hy
+    · exact ⟨0, by simp⟩
+    · exact ⟨_, (valuation_eq_uniformizer_zpow (Units.mk0 y hy)).le⟩
+  refine ⟨c, fun ℓ t ht i ↦ ?_⟩
+  have := (hγ ℓ t ht i).trans hc
+  rw [← Units.val_div_eq_div_val, valuation_le_uniformizer_zpow_iff, map_div, toAdd_div] at this
+  lia
+
+/-- For `g` in a compact set, the orders of the diagonal entries of `t` decrease up to a common
+constant on the support of `t ↦ W_v(t g)`: `c + ord tᵢ₊₁ ≤ ord tᵢ`. -/
+theorem exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_mul_ne_zero
+    (ρ : Representation k (GL (Fin (n + 1)) F) V) [IsSmooth ρ] {ψ : AddChar F kˣ} (hψ : ψ ≠ 1)
+    {Ω : Set (GL (Fin (n + 1)) F)} (hΩ : IsCompact Ω) (v : V) :
+    ∃ c : ℤ, ∀ (ℓ : ρ.whittakerFunctionals ψ) (t : Fin (n + 1) → Fˣ), ∀ g ∈ Ω,
+      (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t * g) ≠ 0 → ∀ i : Fin n,
+        c + (normalizedValuation F (t i.succ)).toAdd ≤
+          (normalizedValuation F (t i.castSucc)).toAdd := by
+  choose c hc using exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_ne_zero ρ hψ
+  have := isCompact_iff_compactSpace.1 hΩ
+  obtain ⟨c₀, hc₀⟩ := (((ρ.isLocallyConstant_orbit v).comp_continuous
+    (continuous_subtypeVal (p := (· ∈ Ω)))).comp c).range_finite.bddBelow
+  refine ⟨c₀, fun ℓ t g hg hW i ↦ ?_⟩
+  rw [whittakerMap_apply_mul_right] at hW
+  exact (add_le_add_left (hc₀ ⟨⟨g, hg⟩, rfl⟩) _).trans (hc _ ℓ t hW i)
 
 end Support
 

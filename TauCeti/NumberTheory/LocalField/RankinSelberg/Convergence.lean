@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.EqualRank
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank
 public import TauCeti.RepresentationTheory.Smooth.Admissible
-import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Constructions.BorelSpace.OrbitQuotient
 import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 import TauCeti.NumberTheory.LocalField.Haar.AbsDet
@@ -19,6 +18,7 @@ import TauCeti.NumberTheory.LocalField.RankinSelberg.Support
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Order.Fin.Antitone
 import TauCeti.RepresentationTheory.Whittaker.Growth
+import TauCeti.RepresentationTheory.Whittaker.LocalField
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
@@ -70,29 +70,6 @@ variable {F V V' : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
 /-! ### The integrands on the quotient -/
 
 section Integrand
-
-/-- The integrand of the local integral for `m < n` takes the same value at `g` and at the
-representative of the coset `N g`. -/
-theorem unequalRankIntegrand_out_mk (h : m + 1 + j < n + 1) {ψ : AddChar F ℂ}
-    {W : GL (Fin (n + 1)) F → ℂ} {W' : GL (Fin (m + 1)) F → ℂ} (hW : IsWhittakerFunction ψ W)
-    (hW' : IsWhittakerFunction ψ⁻¹ W') (s : ℂ) (g : GL (Fin (m + 1)) F)
-    (x : Matrix (Fin j) (Fin (m + 1)) F) :
-    unequalRankIntegrand h W W' s
-        (Quotient.mk _ g : UpperUnitriangularQuotient (Fin (m + 1)) F).out x =
-      unequalRankIntegrand h W W' s g x :=
-  QuotientGroup.apply_out_mk_rightRel (f := fun g ↦ unequalRankIntegrand h W W' s g x)
-    (fun u hu g ↦ unequalRankIntegrand_coe_mul h hW hW' s ⟨u, hu⟩ g x) g
-
-/-- The integrand of the local integral for `m = n` takes the same value at `g` and at the
-representative of the coset `N g`. -/
-theorem equalRankIntegrand_out_mk {ψ : AddChar F ℂ} {W W' : GL (Fin (n + 1)) F → ℂ}
-    (hW : IsWhittakerFunction ψ W) (hW' : IsWhittakerFunction ψ⁻¹ W') (Φ : (Fin (n + 1) → F) → ℂ)
-    (s : ℂ) (g : GL (Fin (n + 1)) F) :
-    equalRankIntegrand W W' Φ s
-        (Quotient.mk _ g : UpperUnitriangularQuotient (Fin (n + 1)) F).out =
-      equalRankIntegrand W W' Φ s g :=
-  QuotientGroup.apply_out_mk_rightRel
-    (fun u hu ↦ equalRankIntegrand_coe_mul hW hW' Φ s ⟨u, hu⟩) g
 
 /-- The integrand of the local integral for `m < n` is a continuous function on
 `(N \ GLₘ(F)) × M_{j × m}(F)`, for continuous Whittaker functions with opposite characters. -/
@@ -164,7 +141,7 @@ theorem exists_forall_integrable_unequalRankIntegrand (hψ : ψ ≠ 1)
     UpperUnitriangularQuotient.exists_forall_lintegral_lt_top_of_lt hπ ν (B * B')
   refine ⟨α + (((n + 1 : ℕ) : ℝ) - (m + 1 : ℕ)) / 2, fun {j} h _ _ μ _ v v' s hs ↦ ?_⟩
   have hWv := isWhittakerFunction_whittakerMap ℓ v
-  have hWv' := isWhittakerFunction_whittakerMap_inv ℓ' v'
+  have hWv' := isWhittakerFunction_inv_whittakerMap ℓ' v'
   have : SecondCountableTopology (UpperUnitriangularQuotient (Fin (m + 1)) F) :=
     ContinuousConstSMul.secondCountableTopology
   have hmeas := (continuous_unequalRankIntegrand_out h hWv hWv'
@@ -247,7 +224,7 @@ theorem exists_forall_integrable_equalRankIntegrand (hψ : ψ ≠ 1)
     UpperUnitriangularQuotient.exists_forall_lintegral_lt_top_of_lt hπ ν (B * B')
   refine ⟨α, fun v v' Φ hΦ hΦc s hs ↦ ?_⟩
   have hWv := isWhittakerFunction_whittakerMap ℓ v
-  have hWv' := isWhittakerFunction_whittakerMap_inv ℓ' v'
+  have hWv' := isWhittakerFunction_inv_whittakerMap ℓ' v'
   have : SecondCountableTopology (UpperUnitriangularQuotient (Fin (n + 1)) F) :=
     ContinuousConstSMul.secondCountableTopology
   have hmeas := (continuous_equalRankIntegrand_out hWv hWv'
@@ -256,9 +233,9 @@ theorem exists_forall_integrable_equalRankIntegrand (hψ : ψ ≠ 1)
   have hK := isCompact_integralGL_integer F (Fin (n + 1))
   obtain ⟨A, hA⟩ := exists_forall_mem_norm_whittakerMap_diagonal_mul_le hℓ hK v
   obtain ⟨A', hA'⟩ := exists_forall_mem_norm_whittakerMap_diagonal_mul_le hℓ' hK v'
-  obtain ⟨c, hc⟩ := exists_forall_add_le_of_whittakerMap_diagonal_mul_ne_zero ρ
+  obtain ⟨c, hc⟩ := exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_mul_ne_zero ρ
     (mt AddChar.toUnits_compAddChar_eq_one_iff.1 hψ) hK v
-  obtain ⟨c', hc'⟩ := exists_forall_le_of_row_last_mem hΦc
+  obtain ⟨c', hc'⟩ := exists_forall_le_toAdd_normalizedValuation_of_row_last_mem hΦc
   obtain ⟨C, hC⟩ := hΦc.exists_bound_of_continuous hΦ
   lift C to ℝ≥0 using (norm_nonneg _).trans (hC 0)
   refine ⟨hmeas, hasFiniteIntegral_iff_eNorm.2 <| hα s.re hs _

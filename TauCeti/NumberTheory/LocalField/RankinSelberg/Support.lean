@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Order.Fin.Antitone
 import TauCeti.RepresentationTheory.Whittaker.Growth
+import TauCeti.RepresentationTheory.Whittaker.LocalField
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
@@ -37,8 +38,8 @@ removed: the rows that occur form a compact set, so they move `v` to finitely ma
   support in `x`, uniformly in `g`.
 * `TauCeti.RankinSelberg.exists_forall_norm_whittakerMap_blockEmbedding_le`: a bound for `W_v` on
   the block matrices, with the conditions on `x` and `t` for a nonzero value.
-* `TauCeti.RankinSelberg.exists_forall_le_of_row_last_mem`: the last row of `diag(t) k` lies in a
-  compact set only if the order of the last entry of `t` is bounded below.
+* `TauCeti.RankinSelberg.exists_forall_le_toAdd_normalizedValuation_of_row_last_mem`: the last row
+  of `diag(t) k` lies in a compact set only if the order of the last entry of `t` is bounded below.
 
 ## References
 
@@ -182,7 +183,8 @@ theorem exists_forall_norm_whittakerMap_blockEmbedding_le (h : m + j < n + 1) (h
   have hΩ :=
     ((isCompact_integralGL_integer F (Fin m)).prod hD).image (continuous_blockEmbedding h.le)
   obtain ⟨A, hA⟩ := exists_forall_mem_norm_whittakerMap_diagonal_mul_le hℓ hΩ v
-  obtain ⟨c, hc⟩ := exists_forall_add_le_of_whittakerMap_diagonal_mul_ne_zero ρ hψ hΩ v
+  obtain ⟨c, hc⟩ :=
+    exists_add_toAdd_normalizedValuation_le_of_whittakerMap_diagonal_mul_ne_zero ρ hψ hΩ v
   refine ⟨_, n * min c 0, A, hD, fun t k hk x hW ↦ ?_⟩
   have hx := hγ ℓ _ x hW
   -- Write the block matrix as `diag(t₁, …, t_m, 1, …, 1)` times an element of a compact set.
@@ -207,7 +209,8 @@ theorem exists_forall_norm_whittakerMap_blockEmbedding_le (h : m + j < n + 1) (h
 
 /-- For a compact set `E` of vectors, the order of the last entry of `t` is bounded below if the
 last row of `diag(t) k` lies in `E`, for `k ∈ GL_{n+1}(𝒪[F])`. -/
-theorem exists_forall_le_of_row_last_mem {E : Set (Fin (n + 1) → F)} (hE : IsCompact E) :
+theorem exists_forall_le_toAdd_normalizedValuation_of_row_last_mem
+    {E : Set (Fin (n + 1) → F)} (hE : IsCompact E) :
     ∃ c : ℤ, ∀ (t : Fin (n + 1) → Fˣ), ∀ k ∈ integralGL 𝒪[F] F (Fin (n + 1)),
       ((GeneralLinearGroup.diagonal t * k : GL (Fin (n + 1)) F) :
         Matrix (Fin (n + 1)) (Fin (n + 1)) F).row (Fin.last n) ∈ E →
