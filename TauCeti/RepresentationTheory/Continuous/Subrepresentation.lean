@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
+public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
+import TauCeti.Analysis.Normed.Operator.Restrict
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 
 /-!
@@ -44,6 +46,8 @@ by its range, the representations underlying `TopRep.ker` and `TopRep.coker`.
   continuous representation is the descended underlying representation.
 * `ContRepresentation.continuous_subrepresentation`: the restriction of a continuous
   representation to an invariant submodule is again continuous.
+* `ContRepresentation.isBounded_range_subrepresentation`: the restriction of a representation by a
+  bounded set of operators to an invariant submodule again acts by a bounded set of operators.
 -/
 
 public section
@@ -191,6 +195,23 @@ theorem continuous_subrepresentation (hπ : Continuous π) :
   exact (ContinuousLinearMap.continuous_precomp W.subtypeL).comp hπ
 
 end Continuity
+
+section Boundedness
+
+variable {𝕜 G V : Type*} [NontriviallyNormedField 𝕜] [Monoid G] [SeminormedAddCommGroup V]
+  [NormedSpace 𝕜 V] {π : ContRepresentation 𝕜 G V} {W : Submodule 𝕜 V}
+  {hW : ∀ g, ∀ v ∈ W, π g v ∈ W}
+
+/-- If the operators of a continuous representation form a bounded set, so do those of its
+restriction to an invariant submodule: restricting an operator does not increase its norm. -/
+theorem isBounded_range_subrepresentation (hπ : Bornology.IsBounded (Set.range π)) :
+    Bornology.IsBounded (Set.range (subrepresentation π W hW)) := by
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hπ
+  refine isBounded_iff_forall_norm_le.2 ⟨C, ?_⟩
+  rintro _ ⟨g, rfl⟩
+  exact ((π g).opNorm_restrict_le (hW g)).trans (hC _ (Set.mem_range_self g))
+
+end Boundedness
 
 end ContRepresentation
 

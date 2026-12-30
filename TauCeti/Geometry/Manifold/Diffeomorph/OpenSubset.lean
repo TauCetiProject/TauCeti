@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # Restricting diffeomorphisms to open subsets
 
 A diffeomorphism restricts to open subsets that it maps onto each other. The restriction and
-its inverse retain the ambient diffeomorphism's pointwise values.
+its inverse retain the ambient diffeomorphism's pointwise values. More generally, a map between open
+subsets that agrees with a diffeomorphism has open range (`Diffeomorph.isOpen_range_of_val_eq`) and
+bijective differentials (`Diffeomorph.bijective_mfderiv_of_val_eq`).
 -/
 
 public section
@@ -54,6 +57,27 @@ diffeomorphism. -/
 theorem subtype_symm_apply_coe (g : M ≃ₘ^n⟮I, J⟯ N) (h_iff : ∀ x, x ∈ U ↔ g x ∈ V) (y : V) :
     ((g.subtype h_iff).symm y : M) = g.symm y :=
   (rfl)
+
+/-- A map between open subsets that agrees with a diffeomorphism has open range. -/
+theorem isOpen_range_of_val_eq (g : M ≃ₘ^n⟮I, J⟯ N) {j : U → V} (hj : ∀ x, (j x : N) = g x) :
+    IsOpen (Set.range j) := by
+  have h : Set.range j = Subtype.val ⁻¹' (g '' (U : Set M)) := by
+    refine Set.ext fun z ↦ ⟨?_, ?_⟩
+    · rintro ⟨x, rfl⟩
+      exact ⟨x, x.property, (hj x).symm⟩
+    · rintro ⟨x, hx, hxz⟩
+      exact ⟨⟨x, hx⟩, Subtype.ext ((hj _).trans hxz)⟩
+  rw [h]
+  exact (g.toHomeomorph.isOpenMap _ U.isOpen).preimage continuous_subtypeVal
+
+/-- A map between open subsets that agrees with a diffeomorphism of nonzero smoothness has bijective
+differentials. -/
+theorem bijective_mfderiv_of_val_eq (g : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) {j : U → V}
+    (hj : ∀ x, (j x : N) = g x) (x : U) : Function.Bijective (mfderiv I J j x) := by
+  have h : ⇑(mfderiv I J j x) = mfderiv I J g (x : M) :=
+    funext fun v ↦ TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq (funext hj) v
+  rw [h, ← g.mfderivToContinuousLinearEquiv_coe hn]
+  exact (g.mfderivToContinuousLinearEquiv hn (x : M)).bijective
 
 end Subtype
 

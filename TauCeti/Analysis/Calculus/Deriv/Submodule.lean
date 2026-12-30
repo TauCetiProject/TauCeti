@@ -13,7 +13,9 @@ import Mathlib.Analysis.Calculus.FDeriv.Linear
 # Derivatives of curves in a closed submodule
 
 A curve valued in a closed submodule has its derivative in that submodule.
-The intrinsic derivative and the ambient derivative agree under inclusion.
+The intrinsic derivative and the ambient derivative agree under inclusion, and a curve in the
+submodule is differentiable as soon as its inclusion is
+(`Submodule.exists_hasDerivAt_of_hasDerivAt_coe`).
 -/
 
 public section
@@ -41,5 +43,13 @@ theorem coe_deriv (U : Submodule 𝕜 F) (hU : IsClosed (U : Set F))
       fun h ↦ hg (hU.differentiableAt_submodule_iff.mpr h)
     rw [deriv_zero_of_not_differentiableAt hg, deriv_zero_of_not_differentiableAt hg',
       Submodule.coe_zero]
+
+/-- A curve in a closed submodule whose composition with the inclusion has the derivative `v` at
+`x` has a derivative at `x` as a curve in the submodule, and its inclusion is `v`. -/
+theorem exists_hasDerivAt_of_hasDerivAt_coe (U : Submodule 𝕜 F) (hU : IsClosed (U : Set F))
+    {g : 𝕜 → U} {v : F} {x : 𝕜} (hg : HasDerivAt (fun y ↦ (g y : F)) v x) :
+    ∃ w : U, (w : F) = v ∧ HasDerivAt g w x := by
+  have hd := (hU.differentiableAt_submodule_iff.2 hg.differentiableAt).hasDerivAt
+  exact ⟨_, (U.subtypeL.hasFDerivAt.comp_hasDerivAt x hd).unique hg, hd⟩
 
 end Submodule

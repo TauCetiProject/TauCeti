@@ -37,9 +37,9 @@ has arbitrarily small open neighbourhoods invariant under `Z_Θ`.
   arbitrarily small open neighbourhoods in `H^s(T*M ⊗ ad P)` invariant under the stabilizer of `Θ`.
 * `TauCeti.AssociatedBundle.isBounded_range_sobolevStabilizerRepresentation`: the operators of the
   representation form a bounded set.
-* `TauCeti.AssociatedBundle.exists_hasDerivAt_sobolevStabilizerRepresentation`: a parallel section
-  `ξ` of `ad(P)` is the generator of a curve in the stabilizer whose velocity on `H^s` is the
-  infinitesimal action of `ξ`.
+* `TauCeti.AssociatedBundle.exists_hasDerivAt_sobolevStabilizerRepresentation`: for a parallel
+  section `ξ` of `ad(P)` there is a curve in the stabilizer through `1` whose action on each smooth
+  one-form has the velocity `sobolevInfinitesimalAction ξ`, that is, `a ↦ -[a, ξ]`, at `0`.
 
 ## Implementation notes
 
@@ -240,10 +240,8 @@ theorem exists_hasDerivAt_sobolevStabilizerRepresentation [IG.Boundaryless]
     refine Subtype.ext (add_left_cancel (a := Θ) ?_)
     rw [add_coe_expGaugeTransform_eq_inv_smul, coe_gaugeTransform, add_sub_cancel]
   refine ⟨c, ?_, fun η ↦ ?_⟩
-  · refine Subtype.ext (inv_eq_one.2 (Subtype.ext (funext fun y ↦ ?_)))
-    have h0 : ((0 : ℝ) • -ξ).val.val y 0 = 0 := by
-      rw [zero_smul, ZeroMemClass.coe_zero, SmoothBundleForm.val_zero_apply]
-    exact (congrArg (mulInvariantExp (I := IG) (G := G)) h0).trans mulInvariantExp_zero
+  · exact Subtype.ext (inv_eq_one.2 (mulInvariantExp_mem_gaugeGroup_eq_one
+      (mem_adTensorialForms.1 ((0 : ℝ) • -ξ).property) (by rw [zero_smul, ZeroMemClass.coe_zero])))
   · simp only [sobolevStabilizerRepresentation_apply, sobolevGaugeTransform_ofContMDiffSection, hc]
     rw [sobolevInfinitesimalAction_ofContMDiffSection_of_parallel hβ hΘ B hs hξ,
       ← LinearMap.map_neg]

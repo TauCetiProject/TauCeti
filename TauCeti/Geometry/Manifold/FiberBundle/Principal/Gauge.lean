@@ -385,6 +385,20 @@ theorem mulInvariantExp_mem_gaugeGroup
     rw [← Lie.tangentAd_apply, ← Lie.conj_mulInvariantExp, inv_inv]
   exact key _ _ h
 
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField in
+variable [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] [FiniteDimensional ℝ EG]
+  [IG.Boundaryless] [T2Space G] in
+/-- The exponential of the zero section of the adjoint bundle is the unit of the gauge group. -/
+theorem mulInvariantExp_mem_gaugeGroup_eq_one
+    {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0} (hξ : IsAdTensorialForm ξ)
+    (h0 : ξ = 0) : (⟨_, mulInvariantExp_mem_gaugeGroup hξ⟩ : gaugeGroup G P IB IG) = 1 := by
+  have := FiniteDimensional.completeSpace ℝ EG
+  subst h0
+  -- The zero form takes the value `0` by definition (`SmoothBundleForm.val_zero_apply`); the
+  -- values of `ξ` are read in the Lie algebra by the same unfolding as in
+  -- `TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`.
+  exact Subtype.ext (funext fun _ ↦ mulInvariantExp_zero)
+
 /-! ### The based gauge group -/
 
 variable (G P IB IG) in

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.FDeriv.Equiv.SubmodulePreimage
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.TwoForm.Closed
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
@@ -248,28 +249,6 @@ section CompDiffeomorph
 
 variable (θ : ℋ ≃ₘ⟮𝓘(ℝ, ℋ), 𝓘(ℝ, ℋ)⟯ ℋ) {U : Opens ℋ}
 
-/-- The restriction of a diffeomorphism of a normed space to a map between open subsets has
-bijective derivatives. -/
-private theorem bijective_mfderiv_of_val_eq {U V : Opens ℋ} {j : U → V}
-    (hj : ∀ y, (j y : ℋ) = θ y) (y : U) : Bijective (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y) := by
-  have h : ⇑(mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y) = mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) θ (y : ℋ) :=
-    funext fun v ↦ Manifold.mfderiv_apply_of_subtype_val_comp_eq (funext hj) v
-  rw [h, ← θ.mfderivToContinuousLinearEquiv_coe (by simp)]
-  exact (θ.mfderivToContinuousLinearEquiv (by simp) (y : ℋ)).bijective
-
-/-- The restriction of a diffeomorphism of a normed space to a map between open subsets has open
-range. -/
-private theorem isOpen_range_of_val_eq {U V : Opens ℋ} {j : U → V} (hj : ∀ y, (j y : ℋ) = θ y) :
-    IsOpen (range j) := by
-  have h : range j = Subtype.val ⁻¹' (θ '' (U : Set ℋ)) := by
-    refine Set.ext fun z ↦ ⟨?_, ?_⟩
-    · rintro ⟨y, rfl⟩
-      exact ⟨y, y.property, (hj y).symm⟩
-    · rintro ⟨y, hy, hyz⟩
-      exact ⟨⟨y, hy⟩, Subtype.ext ((hj _).trans hyz)⟩
-  rw [h]
-  exact (θ.toHomeomorph.isOpenMap _ U.isOpen).preimage continuous_subtypeVal
-
 /-- The image under the chart of an open neighbourhood of `0` is the subset `S` near `0`. -/
 private theorem exists_range_comp_eq {j : U → D.source} (hj : IsOpen (range j))
     (h0 : ⟨0, D.zero_mem_source⟩ ∈ range j) : ∃ N ∈ 𝓝 (0 : X), range (D ∘ j) = N ∩ S := by
@@ -287,7 +266,7 @@ def compDiffeomorph (h0 : 0 ∈ U) (hθ0 : θ 0 = 0) (hθ' : HasFDerivAt θ (.id
   let j : U → D.source := fun y ↦ ⟨θ y, hU y y.property⟩
   have hj : ContMDiff 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) ∞ j := ContMDiff.restrict_of_val_eq θ.contMDiff fun _ ↦ rfl
   have hb (y : U) : Bijective (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y) :=
-    bijective_mfderiv_of_val_eq θ (fun _ ↦ rfl) y
+    θ.bijective_mfderiv_of_val_eq (by simp) (fun _ ↦ rfl) y
   have hj0 : j ⟨0, h0⟩ = ⟨0, D.zero_mem_source⟩ := Subtype.ext hθ0
   have hd (y : U) (v : TangentSpace 𝓘(ℝ, ℋ) y) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) (D ∘ j) y v =
       mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) D (j y) (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y v) :=
@@ -302,7 +281,7 @@ def compDiffeomorph (h0 : 0 ∈ U) (hθ0 : θ 0 = 0) (hθ' : HasFDerivAt θ (.id
       .of_comp hj.continuous continuous_subtypeVal
         (θ.toHomeomorph.isEmbedding.comp Topology.IsEmbedding.subtypeVal)
     exists_range_eq :=
-      D.exists_range_comp_eq (isOpen_range_of_val_eq θ fun _ ↦ rfl) ⟨_, hj0⟩
+      D.exists_range_comp_eq (θ.isOpen_range_of_val_eq fun _ ↦ rfl) ⟨_, hj0⟩
     map_zero' := (congrArg D hj0).trans D.map_zero'
     mfderiv_zero_apply := fun v ↦ by
       have h : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j ⟨0, h0⟩ v = v := by

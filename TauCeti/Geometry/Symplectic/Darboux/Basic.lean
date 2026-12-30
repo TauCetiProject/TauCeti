@@ -277,19 +277,6 @@ private theorem exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq
       (fun g y hy ↦ hωρ g y (hU₀W hy)) hαρ
   exact ⟨ψ, U, hUo, hxU, hUU₀.trans hU₀W, hUρ, hfix x₀ hxU hα₀, hψρ, hψ⟩
 
-omit [FiniteDimensional ℝ V] in
-/-- The affine diffeomorphism `x ↦ x₀ + A (x - x₀)`, for a linear automorphism `A`. -/
-private theorem exists_diffeomorph_apply_eq_add_apply_sub (A : V ≃L[ℝ] V) (x₀ : V)
-    (r : WithTop ℕ∞) : ∃ θ : V ≃ₘ^r⟮𝓘(ℝ, V), 𝓘(ℝ, V)⟯ V, ∀ x, θ x = x₀ + A (x - x₀) := by
-  have h (B : V ≃L[ℝ] V) : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, V) r fun x ↦ x₀ + B (x - x₀) :=
-    ContDiff.contMDiff (by fun_prop)
-  exact ⟨{ toFun := fun x ↦ x₀ + A (x - x₀)
-           invFun := fun x ↦ x₀ + A.symm (x - x₀)
-           left_inv := fun x ↦ by simp
-           right_inv := fun x ↦ by simp
-           contMDiff_toFun := h A
-           contMDiff_invFun := h A.symm }, fun _ ↦ rfl⟩
-
 /-- A derivative `A` at `x₀` which preserves the nondegenerate form `ω`, of a map which commutes
 near `x₀` with the operators `ρ g`, is invertible, and its inverse preserves `ω` and commutes with
 every `ρ g`. -/
@@ -304,7 +291,8 @@ private theorem exists_continuousLinearEquiv_of_equivariant {ω : V [⋀^Fin 2]�
     rw [← hAω, ContinuousAlternatingMap.compContinuousLinearMap_apply]
     exact ω.map_coord_zero 0 hv
   let e : V ≃L[ℝ] V := (LinearEquiv.ofInjectiveEndo A.toLinearMap hinj).toContinuousLinearEquiv
-  have he : (e : V →L[ℝ] V) = A := ContinuousLinearMap.ext fun _ ↦ rfl
+  have he : (e : V →L[ℝ] V) = A :=
+    ContinuousLinearMap.ext fun v ↦ by simp [e, LinearEquiv.coe_ofInjectiveEndo]
   refine ⟨e, he, ?_, fun g v ↦ ?_⟩
   · ext m
     nth_rw 1 [← hAω]
@@ -344,11 +332,11 @@ theorem exists_equivariant_diffeomorph_compContinuousLinearMap_fderiv_eq
   obtain ⟨A, hA, hAω, hAρ⟩ := exists_continuousLinearEquiv_of_equivariant hnd hρx₀ (hψd x₀)
     (by simpa only [hψx₀] using hψ x₀ hxU) fun g ↦ eventually_of_mem (hUo.mem_nhds hxU) (hψρ g)
   -- Precompose `ψ` with the affine map `θ` which fixes `x₀` and has derivative `A⁻¹`.
-  obtain ⟨θ, hθ⟩ := exists_diffeomorph_apply_eq_add_apply_sub A.symm x₀ r
+  let θ := A.symm.affineDiffeomorph x₀ r
+  have hθ (x : V) : θ x = x₀ + A.symm (x - x₀) := A.symm.affineDiffeomorph_apply x₀ r x
   have hθx₀ : θ x₀ = x₀ := by simp [hθ]
-  have hθd (x : V) : HasFDerivAt θ (A.symm : V →L[ℝ] V) x := by
-    rw [funext hθ]
-    exact ((A.symm : V →L[ℝ] V).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const x₀)).const_add x₀
+  have hθd (x : V) : HasFDerivAt θ (A.symm : V →L[ℝ] V) x :=
+    A.symm.hasFDerivAt_affineDiffeomorph x₀ r x
   have hd (x : V) : HasFDerivAt (θ.trans ψ) ((fderiv ℝ ψ (θ x)).comp (A.symm : V →L[ℝ] V)) x :=
     (hψd (θ x)).comp x (hθd x)
   obtain ⟨U', ⟨hU'o, -, hxU', hU'ρ⟩, hU'⟩ :=

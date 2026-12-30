@@ -19,7 +19,9 @@ A continuous linear equivalence of normed spaces is a diffeomorphism of every sm
 (`ContinuousLinearEquiv.toContDiffDiffeomorph`). Mathlib's `ContinuousLinearEquiv.toDiffeomorph`
 provides only the `C^∞` one. Its manifold derivative is `L` at every point, and that of its
 inverse is `L.symm` (`ContinuousLinearEquiv.mfderiv_toContDiffDiffeomorph`,
-`ContinuousLinearEquiv.mfderiv_toContDiffDiffeomorph_symm`).
+`ContinuousLinearEquiv.mfderiv_toContDiffDiffeomorph_symm`). For a point `x₀`, the affine map
+`x ↦ x₀ + L (x - x₀)`, which fixes `x₀`, is likewise a diffeomorphism of every smoothness with the
+derivative `L` (`ContinuousLinearEquiv.affineDiffeomorph`).
 
 For a nonzero scalar `a`, the affine map `x ↦ a • x + b` is a diffeomorphism of `E`, of any
 smoothness, with inverse `y ↦ a⁻¹ • (y - b)` (`Diffeomorph.smulAdd`). On the real line these are
@@ -180,5 +182,35 @@ theorem mfderiv_toContDiffDiffeomorph_symm (L : E ≃L[𝕜] F) (n : ℕ∞ω) (
     mfderiv 𝓘(𝕜, F) 𝓘(𝕜, E) (L.toContDiffDiffeomorph n).symm y = (L.symm : F →L[𝕜] E) := by
   rw [coe_toContDiffDiffeomorph_symm]
   exact L.symm.mfderiv_eq
+
+/-- The affine map `x ↦ x₀ + L (x - x₀)` of a normed space, for a continuous linear automorphism
+`L`, as a `C^n` diffeomorphism. It fixes `x₀` and has the derivative `L` everywhere
+(`ContinuousLinearEquiv.hasFDerivAt_affineDiffeomorph`). -/
+def affineDiffeomorph (L : E ≃L[𝕜] E) (x₀ : E) (n : ℕ∞ω) : E ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, E)⟯ E where
+  toFun x := x₀ + L (x - x₀)
+  invFun x := x₀ + L.symm (x - x₀)
+  left_inv x := by simp
+  right_inv x := by simp
+  contMDiff_toFun :=
+    (contDiff_const.add (L.contDiff.comp (contDiff_id.sub contDiff_const))).contMDiff
+  contMDiff_invFun :=
+    (contDiff_const.add (L.symm.contDiff.comp (contDiff_id.sub contDiff_const))).contMDiff
+
+/-- `L.affineDiffeomorph x₀ n` sends `x` to `x₀ + L (x - x₀)`. -/
+@[simp]
+theorem affineDiffeomorph_apply (L : E ≃L[𝕜] E) (x₀ : E) (n : ℕ∞ω) (x : E) :
+    L.affineDiffeomorph x₀ n x = x₀ + L (x - x₀) :=
+  (rfl)
+
+/-- The inverse of `L.affineDiffeomorph x₀ n` sends `x` to `x₀ + L.symm (x - x₀)`. -/
+@[simp]
+theorem affineDiffeomorph_symm_apply (L : E ≃L[𝕜] E) (x₀ : E) (n : ℕ∞ω) (x : E) :
+    (L.affineDiffeomorph x₀ n).symm x = x₀ + L.symm (x - x₀) :=
+  (rfl)
+
+/-- The affine diffeomorphism `x ↦ x₀ + L (x - x₀)` has the derivative `L` at every point. -/
+theorem hasFDerivAt_affineDiffeomorph (L : E ≃L[𝕜] E) (x₀ : E) (n : ℕ∞ω) (x : E) :
+    HasFDerivAt (L.affineDiffeomorph x₀ n) (L : E →L[𝕜] E) x :=
+  ((L : E →L[𝕜] E).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const x₀)).const_add x₀
 
 end ContinuousLinearEquiv

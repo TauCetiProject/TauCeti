@@ -27,8 +27,9 @@ This file shows that Kuranishi's thickening at `Θ` is isomorphic near `0` to th
 symplectic manifold with an action of `Z_Θ` and a moment map: it has a chart by a convex
 `Z_Θ`-invariant neighbourhood of `0` in `ℋ¹_Θ` in which `Z_Θ` acts linearly, the symplectic form is
 the constant form `Ω`, and the moment map is the quadratic function above, without terms of higher
-order. So the connections with the curvature of `Θ`, near `Θ` and up to gauge equivalence, are the
-quotient by `Z_Θ` of the cone in `ℋ¹_Θ` defined by the quadratic equations `m = 0`.
+order. If moreover the structure group `G` is compact, the smooth connections with the curvature of
+`Θ`, near `Θ` and up to gauge equivalence, are the quotient by `Z_Θ` of the cone in `ℋ¹_Θ` defined
+by the quadratic equations `m = 0`.
 
 The chart is Kuranishi's chart in equivariant Darboux coordinates. The group `Z_Θ` carries no
 topology here: the operators by which it acts on one-forms are uniformly bounded, which is what the
@@ -49,9 +50,10 @@ equivariant Darboux theorem needs.
   moment map is exactly quadratic in such a chart.
 * `KuranishiSymplecticChart.IsLinearModel.gaugeCurvature_add_oneForm_eq_iff`, in the namespace
   `TauCeti.AssociatedBundle`: the connections with the curvature of `Θ` form a quadratic cone.
-* `TauCeti.AssociatedBundle.exists_mem_nhds_forall_isLinearModel_mem_orbit_iff`: in a small linear
-  model, gauge equivalence is the orbit relation of the linear action of the stabilizer on the
-  cone, and stabilizers agree.
+* `exists_mem_nhds_forall_isLinearModel_mem_gaugeStabilizer_add_oneForm_iff_and_mem_orbit_iff`, in
+  the namespace `TauCeti.AssociatedBundle`: for a compact structure group, in a small linear model,
+  stabilizers agree, and gauge equivalence is the orbit relation of the linear action of the
+  stabilizer on the cone.
 * `TauCeti.AssociatedBundle.KuranishiSymplecticChart.eventually_exists_add_oneForm_mem_orbit`: every
   connection near `Θ` with the curvature of `Θ` is gauge equivalent to one in the chart.
 
@@ -126,6 +128,10 @@ def sobolevHarmonicZeroLevel (hs : finrank ℝ (CoordinateSpace n) < 2 * s) :
   {a | ∀ ξ : LinearMap.ker (adCovariantDeriv (G := G) (P := P) (IB := I₀) hβ hΘ),
     sobolevStabilizerMoment hκ o B hs ξ a = 0}
 
+-- Not `@[simp]`: the `simpNF` linter cannot simplify the left-hand side, as instance search for
+-- `Nonempty` of the kernel of `adCovariantDeriv hβ hΘ`, which `simp` tries on the right-hand side,
+-- times out.
+/-- Membership in the zero level of the quadratic moment map. -/
 theorem mem_sobolevHarmonicZeroLevel {hs : finrank ℝ (CoordinateSpace n) < 2 * s}
     {a : sobolevHarmonicOneForms hΘ B s} : a ∈ sobolevHarmonicZeroLevel hΘ B hβ hκ o hs ↔
       ∀ ξ : LinearMap.ker (adCovariantDeriv (G := G) (P := P) (IB := I₀) hβ hΘ),
@@ -170,8 +176,8 @@ theorem subrepresentation_apply_mem_sobolevHarmonicZeroLevel
     (inv_mem u.property) η ξ'
   rw [← sobolevStabilizerMoment_ofContMDiffSection hκ o B hs hβ hΘ hκs ξ' η, hη, ha ξ'] at h
   rw [ContRepresentation.coe_subrepresentation_apply, sobolevStabilizerRepresentation_apply, ← hη,
-    sobolevGaugeTransform_ofContMDiffSection, gaugeTransform_eq_gaugePullback_inv_add,
-    (gaugeTransform_zero_eq_zero_iff hΘ).2 u.property, add_zero,
+    sobolevGaugeTransform_ofContMDiffSection,
+    gaugeTransform_eq_gaugePullback_inv_of_mem_gaugeStabilizer hΘ u.property,
     sobolevStabilizerMoment_ofContMDiffSection hκ o B hs hβ hΘ hκs, ← h]
   exact congrArg _ (Subtype.ext hξ.symm)
 
@@ -241,7 +247,8 @@ theorem exists_kuranishiSymplecticChart_isLinearModel [PreconnectedSpace M]
     (ρ := sobolevStabilizerRepresentation hΘ B s) φ hS
     (sobolevAtiyahBottForm_self hκ o B hs hκs) hnd h0 hφ0 hφ' hφ hφs
     (sobolevStabilizerRepresentation_mem_sobolevHarmonicOneForms hΘ B)
-    (isBounded_range_sobolevStabilizerRepresentation hΘ B s)
+    (ContRepresentation.isBounded_range_subrepresentation
+      (isBounded_range_sobolevStabilizerRepresentation hΘ B s))
     (sobolevAtiyahBottForm_sobolevStabilizerRepresentation hΘ B hκ o hs) hsource hφu hN
 
 namespace KuranishiSymplecticChart.IsLinearModel
@@ -365,8 +372,9 @@ the quadratic moment map of the stabilizer `Z_Θ` of `Θ`,
   action of `Z_Θ` on `ℋ¹_Θ`;
 * the connections at `y` and `y'` are gauge equivalent if and only if `y` and `y'` are in the same
   orbit of `Z_Θ`. -/
-theorem exists_mem_nhds_forall_isLinearModel_mem_orbit_iff [CompactSpace G]
-    [IsIsometricSMul G (AdjointModule IG G)] (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
+theorem exists_mem_nhds_forall_isLinearModel_mem_gaugeStabilizer_add_oneForm_iff_and_mem_orbit_iff
+    [CompactSpace G] [IsIsometricSMul G (AdjointModule IG G)]
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (hF : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) :
     ∃ U ∈ 𝓝 (0 : B.sobolevSpace s), ∀ D : KuranishiSymplecticChart (P := P) hΘ B hκ o hs,

@@ -97,6 +97,13 @@ theorem gaugeTransform_zero_eq_zero_iff (hΘ : IsConnectionForm Θ) {u : gaugeGr
   rw [← stabilizer_eq_gaugeStabilizer, MulAction.mem_stabilizer_iff, Subtype.ext_iff,
     coe_gaugeTransform, ZeroMemClass.coe_zero, add_zero, sub_eq_zero]
 
+/-- A gauge transformation in the stabilizer of `Θ` acts on the tensorial one-forms by its linear
+part `Φ_{u⁻¹}^*`. -/
+theorem gaugeTransform_eq_gaugePullback_inv_of_mem_gaugeStabilizer (hΘ : IsConnectionForm Θ)
+    {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer Θ) (η : adTensorialForms G P IB IG 1) :
+    gaugeTransform hΘ u η = gaugePullback u⁻¹ η := by
+  rw [gaugeTransform_eq_gaugePullback_inv_add, (gaugeTransform_zero_eq_zero_iff hΘ).2 hu, add_zero]
+
 /-- The unit of the gauge group acts trivially. -/
 @[simp]
 theorem gaugeTransform_one (hΘ : IsConnectionForm Θ) (η : adTensorialForms G P IB IG 1) :
