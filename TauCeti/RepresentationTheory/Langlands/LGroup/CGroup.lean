@@ -167,9 +167,7 @@ def d : CGroup hε σ hσ K →* Kˣ :=
       DiagonalizableGroup.pointsMulEquiv.toMonoidHom.comp <| BialgHom.mapDomain <|
         CentralPushout.toDiagonalizable hε (toMultiplicativeZMod_surjective 2)
           (toMultiplicativeZMod_comp_powMonoidHom 2)) 1 fun w ↦ MonoidHom.ext fun q ↦ by
-    refine (congrArg (fun f ↦ DiagonalizableGroup.pointsMulEquiv f (Multiplicative.ofAdd 1))
-      (CentralPushout.mapDomain_toDiagonalizable_pointsAction_mapAut ..)).trans ?_
-    simp
+    simp [-BialgHom.mapDomain_apply]
 
 @[simp]
 theorem d_inr (w : W) : d hε σ hσ K (inr w) = 1 := by
@@ -233,40 +231,41 @@ def ofLGroup : LGroup σ K →* CGroup hε σ hσ K :=
   LGroup.map (_root_.CommHopfAlgCat.ofHom (CentralPushout.inl hε _)) (.id W) (fun w ↦ by
     ext1
     rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp,
-      _root_.CommHopfAlgCat.hom_ofHom]
-    refine (congrArg (BialgHom.comp _) (CentralPushout.mapAut_apply_asIso_hom_hom ..)).trans ?_
-    exact CentralPushout.inl_comp_map ..) K
+      _root_.CommHopfAlgCat.hom_ofHom, CentralPushout.mapAut_apply_asIso_hom_hom,
+      CentralPushout.inl_comp_map, MonoidHom.id_apply]) K
 
 /-- On the first component, the homomorphism from the L-group is the homomorphism `G → E`. -/
 @[simp]
 theorem ofLGroup_left (x : LGroup σ K) :
     (ofLGroup hε σ hσ K x).left = BialgHom.mapDomain
-      (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2)) x.left :=
-  LGroup.map_left ..
+      (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2)) x.left := by
+  rw [ofLGroup, LGroup.map_left, _root_.CommHopfAlgCat.hom_ofHom]
 
 /-- The homomorphism from the L-group to the C-group is a homomorphism over `W`. -/
 @[simp]
-theorem ofLGroup_right (x : LGroup σ K) : (ofLGroup hε σ hσ K x).right = x.right :=
-  LGroup.map_right ..
+theorem ofLGroup_right (x : LGroup σ K) : (ofLGroup hε σ hσ K x).right = x.right := by
+  rw [ofLGroup, LGroup.map_right, MonoidHom.id_apply]
 
 @[simp]
 theorem ofLGroup_inl (g : WithConv (H →ₐ[k] K)) :
     ofLGroup hε σ hσ K (inl g) = mk hε σ hσ K (g, 1) := by
-  rw [ofLGroup, LGroup.map_inl, mk_apply, map_one]
-  exact congrArg inl (CentralPushout.mapDomain_inl ..)
+  rw [ofLGroup, LGroup.map_inl, _root_.CommHopfAlgCat.hom_ofHom, CentralPushout.mapDomain_inl,
+    mk_apply, map_one]
 
 @[simp]
-theorem ofLGroup_inr (w : W) : ofLGroup hε σ hσ K (inr w) = inr w :=
-  LGroup.map_inr ..
+theorem ofLGroup_inr (w : W) : ofLGroup hε σ hσ K (inr w) = inr w := by
+  rw [ofLGroup, LGroup.map_inr, MonoidHom.id_apply]
 
 /-- The homomorphism from the L-group to the C-group is injective. -/
 theorem ofLGroup_injective : Function.Injective (ofLGroup hε σ hσ K) :=
-  LGroup.map_injective _ _ _ _ (CentralPushout.inl_surjective _ _) Function.injective_id
+  LGroup.map_injective _ _ _ _
+    (by simpa only [_root_.CommHopfAlgCat.hom_ofHom] using CentralPushout.inl_surjective hε _)
+    (by simpa only [MonoidHom.coe_id] using Function.injective_id)
 
 /-- The homomorphism from the L-group to the C-group is continuous. -/
 theorem continuous_ofLGroup [TopologicalSpace K] [TopologicalSpace W] :
     Continuous (ofLGroup hε σ hσ K) :=
-  LGroup.continuous_map _ _ _ K continuous_id
+  LGroup.continuous_map _ _ _ K (by simpa only [MonoidHom.coe_id] using continuous_id)
 
 /-- The homomorphism `d` is trivial on the image of the L-group. -/
 @[simp]

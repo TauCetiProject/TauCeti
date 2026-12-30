@@ -138,14 +138,14 @@ theorem tmul_single_mem_weightSpace_antidiagonal {x : X} {h : H}
     rw [← includeLeft_apply]
     refine coalgHom_apply_mem_weightSpace (C := H ⊗[R] MonoidAlgebra R Y) (D := H)
       (π' := ε.toCoalgHom) (π := (antidiagonal ε p).toCoalgHom) includeLeft.toCoalgHom ?_ hh
-    exact congrArg BialgHom.toCoalgHom (antidiagonal_comp_includeLeft ε p)
+    rw [← BialgHom.comp_toCoalgHom, antidiagonal_comp_includeLeft]
   have hr : 1 ⊗ₜ[R] MonoidAlgebra.single y 1 ∈
       weightSpace (H ⊗[R] MonoidAlgebra R Y) (antidiagonal ε p).toCoalgHom (p y)⁻¹ := by
     rw [← includeRight_apply]
     refine coalgHom_apply_mem_weightSpace (C := H ⊗[R] MonoidAlgebra R Y) (D := MonoidAlgebra R Y)
       (π := (antidiagonal ε p).toCoalgHom) includeRight.toCoalgHom ?_
       (single_mem_weightSpace p⁻¹ y 1)
-    exact congrArg BialgHom.toCoalgHom (antidiagonal_comp_includeRight ε p)
+    rw [← BialgHom.comp_toCoalgHom, antidiagonal_comp_includeRight]
   simpa using mul_mem_weightSpace hl hr
 
 /-- If `D(X) → G` is central, then so is `D(X) → G × D(Y)`. -/
@@ -243,7 +243,7 @@ noncomputable def lift (f : B →ₐc[R] H ⊗[R] MonoidAlgebra R Y)
       (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B)) :
     B →ₐc[R] centralPushout hε hp :=
   f.codRestrictOfInjective (ι hε hp) (ι_injective hε hp) fun b ↦ (mem_range_ι_iff hε hp).mpr <|
-    coalgHom_apply_mem_weightSpace f.toCoalgHom (congrArg BialgHom.toCoalgHom hf) <| by
+    coalgHom_apply_mem_weightSpace f.toCoalgHom (by rw [← BialgHom.comp_toCoalgHom, hf]) <| by
       classical
       rw [weightSpace_unitBialgHom_comp_counitBialgHom, ite_eq_left rfl]
       exact Submodule.mem_top

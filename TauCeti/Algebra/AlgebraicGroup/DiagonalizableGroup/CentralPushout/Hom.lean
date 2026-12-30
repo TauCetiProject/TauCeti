@@ -226,7 +226,8 @@ theorem map_ofWeight (f : H →ₐc[R] H') (hf : ε'.comp f = ε) (y : Y)
     (h : weightSpace H ε.toCoalgHom (p y)) :
     map hε hε' hp f hf (ofWeight hε hp y h) =
       ofWeight hε' hp y ⟨f h,
-        coalgHom_apply_mem_weightSpace f.toCoalgHom (congrArg BialgHom.toCoalgHom hf) h.property⟩ :=
+        coalgHom_apply_mem_weightSpace f.toCoalgHom (by rw [← BialgHom.comp_toCoalgHom, hf])
+          h.property⟩ :=
   ι_injective hε' hp <| by simp [map]
 
 @[simp]
