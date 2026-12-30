@@ -268,10 +268,9 @@ separated. -/
 theorem isDerivedComplete_span_singleton
     (H' : IsRationalComparison (ι (1 ⊗ₜ h)) (π' : Q' →+* D') (c' : Q' →+* K'⟦X⟧)) :
     IsDerivedComplete (Ideal.span {algebraMap A A' ϖ}) D' := by
-  have hQ : IsDerivedComplete (Ideal.span {algebraMap A A' ϖ}) Q' := by
-    have := B.isAdicComplete_span_singleton
-    rw [← isDerivedComplete_map_iff (S := Q'), Ideal.map_span, Set.image_singleton]
-    exact .of_isAdicComplete
+  have := B.isAdicComplete_span_singleton
+  have hQ : IsDerivedComplete (Ideal.span {algebraMap A A' ϖ}) Q' :=
+    (isDerivedComplete_span_algebraMap_iff (S := Q')).1 .of_isAdicComplete
   -- `D'` is the cokernel of multiplication by `h` on `Q'`.
   have hker : LinearMap.range (LinearMap.mulLeft A' (ι (1 ⊗ₜ h))) = π'.toLinearMap.ker := by
     ext x
@@ -517,8 +516,8 @@ theorem map_naiveFiltration_completedBaseChange {F : AlgFiltration D}
     have := B.isAdicComplete_span_singleton
     have := AlgFiltration.isHausdorff_quotient_ideal
       congr($(B.adicClosure_naiveFiltration_completedBaseChange H H' hflat hK hF hc').ideal n)
-    rw [← isDerivedComplete_map_iff (S := Q'), Ideal.map_span, Set.image_singleton]
-    exact IsDerivedComplete.of_isAdicComplete.of_isHausdorff_quotient _
+    exact (isDerivedComplete_span_algebraMap_iff (S := Q')).1
+      (IsDerivedComplete.of_isAdicComplete.of_isHausdorff_quotient _)
   let u := π'.toLinearMap ∘ₗ ((naiveFiltration (F.completedBaseChange ϖ δ)
     (c' : Q' →+* K'⟦X⟧)).ideal n).subtype.restrictScalars A'
   have hu : ((F.completedBaseChange ϖ δ).ideal n : Set D') ⊆ LinearMap.range u := by

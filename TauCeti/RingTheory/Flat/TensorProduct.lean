@@ -358,8 +358,14 @@ submodules is `Submodule.baseChange_inf_of_flat`. -/
 theorem baseChange_inf_of_smul_top_le [Module.Flat (R ⧸ I) (A ⧸ I • (⊤ : Submodule R A))]
     (V : Submodule R P) {W : Submodule R P} (hW : I • ⊤ ≤ W) :
     (V ⊓ W).baseChange A = V.baseChange A ⊓ W.baseChange A := by
-  rw [← map_comap_subtype, baseChange_map, baseChange_comap_of_smul_top_le I _ hW,
-    map_comap_eq, ← map_top, ← baseChange_top, ← baseChange_map, map_subtype_top]
+  -- `V ⊓ W` is the image under the inclusion of `V` of the preimage of `W`.
+  have hV : (V.subtype.baseChange A).range = V.baseChange A := by
+    rw [LinearMap.range_baseChange, range_subtype]
+  calc (V ⊓ W).baseChange A
+    _ = ((W.comap V.subtype).map V.subtype).baseChange A := by rw [map_comap_subtype]
+    _ = ((W.baseChange A).comap (V.subtype.baseChange A)).map (V.subtype.baseChange A) := by
+      rw [baseChange_map, baseChange_comap_of_smul_top_le I _ hW]
+    _ = V.baseChange A ⊓ W.baseChange A := by rw [map_comap_eq, hV]
 
 /-- If `A ⧸ I A` is flat over `R ⧸ I`, extension of scalars from `R` to `A` commutes with finite
 intersections of submodules containing `I P`. -/
