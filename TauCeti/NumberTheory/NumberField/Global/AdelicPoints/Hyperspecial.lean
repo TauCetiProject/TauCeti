@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ReductiveModel
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.CompactLevel
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct.Independence
 
@@ -22,16 +23,17 @@ subgroup of `G(K_v)` is hyperspecial when it is the group of `𝒪_v`-points of 
 `𝒪_v` of the group `G` over `K_v`.
 
 If `𝓗` is a reductive integral model of `G` away from `S`, then `𝓗(𝒪_v)` is hyperspecial for every
-`v ∉ S`, because `𝒪_v ⊗ 𝓗` is a reductive model over `𝒪_v`. A connected reductive group over a
-field `K` of characteristic zero has a reductive model away from some finite set of places, and any
-two integral models away from finite sets of places have the same `𝒪_v`-points at almost all places.
-Hence the integral points of *every* integral model away from a finite set of places, and the
-components of *every* compact open subgroup of `G(𝔸_{K,f})`, are hyperspecial at almost all places.
-In particular a compact open subgroup of the form `∏_v K_v` has `K_v` hyperspecial at almost all
-`v`, and by `AdelicPoints.eventually_eq_of_productLevel` any two of them agree at almost all places.
-Such subgroups exist when every `𝒪_v` is compact, for instance over a number field. This is what
-makes the unramified components of an automorphic representation independent of the choice of a
-maximal compact subgroup, up to finitely many places.
+`v ∉ S`, because `𝒪_v ⊗ 𝓗` is a reductive model over `𝒪_v`. Any two integral models away from
+finite sets of places have the same `𝒪_v`-points at almost all places. Hence, if `G` has a reductive
+model away from some finite set of places, the integral points of *every* integral model away from a
+finite set of places, and the components of *every* compact open subgroup of `G(𝔸_{K,f})`, are
+hyperspecial at almost all places. This applies to `GLₙ` in every characteristic, and to every
+connected reductive group when `K` has characteristic zero, since such a group has a reductive model
+away from a finite set of places. In particular a compact open subgroup of the form `∏_v U_v` has
+`U_v` hyperspecial at almost all `v`, and by `AdelicPoints.eventually_eq_of_productLevel` any two of
+them agree at almost all places. Such subgroups exist when every `𝒪_v` is compact, for instance over
+a number field. This is what makes the unramified components of an automorphic representation
+independent of the choice of a maximal compact subgroup, up to finitely many places.
 
 ## Main declarations
 
@@ -45,13 +47,20 @@ maximal compact subgroup, up to finitely many places.
   `K_v` gives a hyperspecial subgroup, the preimage of `GLₙ(𝒪_v)`.
 * `TauCeti.IntegralModel.SIntegerModel.IsReductive.isHyperspecial_localPoints`: the integral points
   of a reductive model are hyperspecial.
+* `TauCeti.IntegralModel.SIntegerModel.IsReductive.eventually_isHyperspecial_level`: if a group has
+  a reductive model away from a finite set of places, then the integral points of any model away
+  from a finite set of places are hyperspecial at almost all places. The lemmas
+  `IsReductive.eventually_isHyperspecial_map_finiteLocalProjection`,
+  `IsReductive.eventually_isHyperspecial_of_productLevel` and
+  `IsReductive.exists_productLevel_isHyperspecial` are the corresponding statements on compact open
+  subgroups.
 * `TauCeti.IntegralModel.SIntegerModel.eventually_isHyperspecial_level`: the integral points of any
   model, away from a finite set of places, of a connected reductive group over `K` of characteristic
   zero are hyperspecial at almost all places.
 * `TauCeti.AdelicPoints.eventually_isHyperspecial_map_finiteLocalProjection`: so are the components
   of a compact open subgroup.
-* `TauCeti.AdelicPoints.exists_productLevel_isHyperspecial`: compact open subgroups `∏_v K_v` with
-  `K_v` hyperspecial at almost all places exist when every `𝒪_v` is compact.
+* `TauCeti.AdelicPoints.exists_productLevel_isHyperspecial`: compact open subgroups `∏_v U_v` with
+  `U_v` hyperspecial at almost all places exist when every `𝒪_v` is compact.
 
 ## References
 
@@ -99,11 +108,8 @@ theorem IsHyperspecial.map_conj {P : Subgroup (LocalPoints R K H v)} (hP : IsHyp
   let e := AlgHom.baseChangePointsMulEquiv (k := K) (K := v.adicCompletion K) (A := H)
     (R := v.adicCompletion K)
   rw [isHyperspecial_iff] at hP ⊢
-  convert hP.map_conj (e g) using 1
-  rw [Subgroup.map_map, Subgroup.map_map]
-  congr 1
-  ext1 x
-  simp [e]
+  rw [Subgroup.map_map_conj]
+  exact hP.map_conj (e g)
 
 omit [Algebra.FiniteType K H] in
 /-- A subgroup of `G(K_v)` is the preimage of its image under the homeomorphism with the points of
@@ -196,6 +202,56 @@ theorem IsReductive.isHyperspecial_level (hM : M.IsReductive) {v : HeightOneSpec
     (hv : v ∉ S) : IsHyperspecial (M.level v) :=
   M.level_of_notMem hv ▸ hM.isHyperspecial_localPoints hv
 
+/-- **The integral points of any model are hyperspecial at almost all places**, for a group `G` with
+a reductive model `N` away from a finite set of places. The integral model `M`, defined away from a
+finite set of places, need not be reductive. -/
+theorem IsReductive.eventually_isHyperspecial_level {T : Set (HeightOneSpectrum R)}
+    {N : SIntegerModel R K H T} (hN : N.IsReductive) (hT : T.Finite)
+    (M : SIntegerModel R K H S) (hS : S.Finite) :
+    ∀ᶠ v in cofinite, IsHyperspecial (M.level v) := by
+  filter_upwards [M.eventually_level_eq N hS hT, hT.eventually_cofinite_notMem] with v hv hvT
+  exact hv ▸ hN.isHyperspecial_level hvT
+
+/-- **Compact open subgroups are hyperspecial at almost all places**, for a group `G` with a
+reductive model away from a finite set of places: the component in `G(K_v)` of a compact open
+subgroup of `G(𝔸_{K,f})` is hyperspecial at almost all places `v`. -/
+theorem IsReductive.eventually_isHyperspecial_map_finiteLocalProjection (hM : M.IsReductive)
+    (hS : S.Finite) {U : Subgroup (FiniteAdelicPoints R K H)}
+    (hUo : IsOpen (U : Set (FiniteAdelicPoints R K H)))
+    (hUc : IsCompact (U : Set (FiniteAdelicPoints R K H))) :
+    ∀ᶠ v in cofinite, IsHyperspecial (U.map (finiteLocalProjection R K H v)) := by
+  filter_upwards [M.eventually_map_finiteLocalProjection_eq_level hS hUo hUc,
+    hM.eventually_isHyperspecial_level hS M hS] with v hU hv
+  exact hU ▸ hv
+
+/-- For a group with a reductive model away from a finite set of places, if the product level
+`∏_v U_v` is compact and open, then `U_v` is hyperspecial at almost all places. -/
+theorem IsReductive.eventually_isHyperspecial_of_productLevel (hM : M.IsReductive)
+    (hS : S.Finite) {U : ∀ v, Subgroup (LocalPoints R K H v)}
+    (hUo : IsOpen (productLevel U : Set (FiniteAdelicPoints R K H)))
+    (hUc : IsCompact (productLevel U : Set (FiniteAdelicPoints R K H))) :
+    ∀ᶠ v in cofinite, IsHyperspecial (U v) := by
+  simpa using hM.eventually_isHyperspecial_map_finiteLocalProjection hS hUo hUc
+
+/-- **Compact open subgroups `∏_v U_v` with `U_v` hyperspecial at almost all places exist**, for a
+group with a reductive model away from a finite set of places, when every `𝒪_v` is compact. Every
+factor `U_v` is compact and open. -/
+theorem IsReductive.exists_productLevel_isHyperspecial
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
+    (hM : M.IsReductive) (hS : S.Finite) :
+    ∃ U : ∀ v, Subgroup (LocalPoints R K H v),
+      (∀ v, IsOpen (U v : Set (LocalPoints R K H v))) ∧
+      (∀ v, IsCompact (U v : Set (LocalPoints R K H v))) ∧
+      (∀ᶠ v in cofinite, IsHyperspecial (U v)) ∧
+      IsOpen (productLevel U : Set (FiniteAdelicPoints R K H)) ∧
+      IsCompact (productLevel U : Set (FiniteAdelicPoints R K H)) := by
+  obtain ⟨N⟩ := SIntegerModel.nonempty (R := R) (K := K) (H := H) ∅
+  have hc v := N.isCompact_level v (Set.notMem_empty v)
+  exact ⟨N.level, N.isOpen_level, hc,
+    hM.eventually_isHyperspecial_level hS N Set.finite_empty,
+    N.isOpen_productLevel N.isOpen_level (.of_forall fun _ ↦ le_rfl),
+    N.isCompact_productLevel Set.finite_empty hc (.of_forall fun _ ↦ le_rfl)⟩
+
 /-- **The integral points of any model of a reductive group are hyperspecial at almost all places.**
 Here `G` is a connected reductive group over `K` of characteristic zero, for instance over a number
 field, and the integral model, defined away from a finite set of places, need not be reductive. -/
@@ -205,9 +261,7 @@ theorem eventually_isHyperspecial_level [CharZero K]
     ∀ᶠ v in cofinite, IsHyperspecial (M.level v) := by
   obtain ⟨T, hT⟩ := exists_finset_forall_exists_isReductive (R := R) hH
   obtain ⟨N, hN⟩ := hT T subset_rfl
-  filter_upwards [M.eventually_level_eq N hS T.finite_toSet,
-    T.finite_toSet.eventually_cofinite_notMem] with v hv hvT
-  exact hv ▸ hN.isHyperspecial_level hvT
+  exact hN.eventually_isHyperspecial_level T.finite_toSet M hS
 
 end IntegralModel.SIntegerModel
 
@@ -226,13 +280,12 @@ theorem eventually_isHyperspecial_map_finiteLocalProjection
     (hUo : IsOpen (U : Set (FiniteAdelicPoints R K H)))
     (hUc : IsCompact (U : Set (FiniteAdelicPoints R K H))) :
     ∀ᶠ v in cofinite, IsHyperspecial (U.map (finiteLocalProjection R K H v)) := by
-  obtain ⟨M⟩ := SIntegerModel.nonempty (R := R) (K := K) (H := H) ∅
-  filter_upwards [M.eventually_map_finiteLocalProjection_eq_level Set.finite_empty hUo hUc,
-    SIntegerModel.eventually_isHyperspecial_level hH M Set.finite_empty] with v hU hM
-  exact hU ▸ hM
+  obtain ⟨T, hT⟩ := SIntegerModel.exists_finset_forall_exists_isReductive (R := R) hH
+  obtain ⟨N, hN⟩ := hT T subset_rfl
+  exact hN.eventually_isHyperspecial_map_finiteLocalProjection T.finite_toSet hUo hUc
 
-/-- If the product level `∏_v U_v` of a connected reductive group is compact and open, then `U_v` is
-hyperspecial at almost all places. -/
+/-- If the product level `∏_v U_v` of a connected reductive group over `K` of characteristic zero is
+compact and open, then `U_v` is hyperspecial at almost all places. -/
 theorem eventually_isHyperspecial_of_productLevel
     (hH : reductiveCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.of K H))
     {U : ∀ v, Subgroup (LocalPoints R K H v)}
@@ -241,9 +294,9 @@ theorem eventually_isHyperspecial_of_productLevel
     ∀ᶠ v in cofinite, IsHyperspecial (U v) := by
   simpa using eventually_isHyperspecial_map_finiteLocalProjection hH hUo hUc
 
-/-- **Compact open subgroups `∏_v K_v` with `K_v` hyperspecial at almost all places exist**, for a
+/-- **Compact open subgroups `∏_v U_v` with `U_v` hyperspecial at almost all places exist**, for a
 connected reductive group over `K` of characteristic zero with compact completed local integers, for
-instance over a number field. Every factor `K_v` is compact and open. -/
+instance over a number field. Every factor `U_v` is compact and open. -/
 theorem exists_productLevel_isHyperspecial
     [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
     (hH : reductiveCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.of K H)) :
@@ -253,12 +306,9 @@ theorem exists_productLevel_isHyperspecial
       (∀ᶠ v in cofinite, IsHyperspecial (U v)) ∧
       IsOpen (productLevel U : Set (FiniteAdelicPoints R K H)) ∧
       IsCompact (productLevel U : Set (FiniteAdelicPoints R K H)) := by
-  obtain ⟨M⟩ := SIntegerModel.nonempty (R := R) (K := K) (H := H) ∅
-  have hc v := M.isCompact_level v (Set.notMem_empty v)
-  exact ⟨M.level, M.isOpen_level, hc,
-    SIntegerModel.eventually_isHyperspecial_level hH M Set.finite_empty,
-    M.isOpen_productLevel M.isOpen_level (.of_forall fun _ ↦ le_rfl),
-    M.isCompact_productLevel Set.finite_empty hc (.of_forall fun _ ↦ le_rfl)⟩
+  obtain ⟨T, hT⟩ := SIntegerModel.exists_finset_forall_exists_isReductive (R := R) hH
+  obtain ⟨N, hN⟩ := hT T subset_rfl
+  exact hN.exists_productLevel_isHyperspecial T.finite_toSet
 
 end AdelicPoints
 

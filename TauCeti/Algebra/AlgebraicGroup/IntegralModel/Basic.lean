@@ -153,8 +153,20 @@ noncomputable def ofIso {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') 
   smooth := 𝒢.smooth
   genericFiberIso := 𝒢.genericFiberIso ≪≫ e
 
+/-- Transport along the identity does not change a smooth model. -/
+@[simp]
+theorem ofIso_refl : 𝒢.ofIso (Iso.refl H) = 𝒢 := by
+  rw [ofIso, Iso.trans_refl]
+
+/-- Transport along `e` and then along `e'` is transport along the composite. -/
+@[simp]
+theorem ofIso_ofIso {H' H'' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') (e' : H' ≅ H'') :
+    (𝒢.ofIso e).ofIso e' = 𝒢.ofIso (e ≪≫ e') := by
+  rw [ofIso, ofIso, ofIso, Iso.trans_assoc]
+
 /-- The integral points of a model transported along `e : H ≅ H'` are the points whose pullback
 along `e` is an integral point of the original model. -/
+@[simp]
 theorem integralPoints_ofIso {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') :
     (𝒢.ofIso e).integralPoints = 𝒢.integralPoints.comap
       (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom e.hom) :
@@ -210,6 +222,7 @@ theorem integralPoints_eq_pointsIn_bot [FaithfulSMul O K] :
 
 /-- The points with values in `B` of a model transported along `e : H ≅ H'` are the points whose
 pullback along `e` is a point of the original model with values in `B`. -/
+@[simp]
 theorem pointsIn_ofIso {H' : FiniteTypeCommHopfAlgCat.{u, u} K} (e : H ≅ H') :
     (𝒢.ofIso e).pointsIn B = (𝒢.pointsIn B).comap
       (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom e.hom) :

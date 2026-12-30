@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Reductive
+import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # Base change of smooth integral models
@@ -23,14 +24,18 @@ smooth model over `B` of the base change `G_L`. For a model over the `S`-integer
 `K` and a finite place `v ∉ S`, the square with `B = 𝒪_v` and `L = K_v` gives a smooth model over
 `𝒪_v` of the group `G` over the completion `K_v`.
 
-The points of `G_L` with values in `L` are the points of `G` with values in `L`. When `B → L` is
-injective, the integral points of the base-changed model correspond to the points of `𝒢` with values
-in the image of `B`. If moreover `B` is local, `L` is a field and `𝒢` is a reductive group scheme
-over `O`, then the base-changed model is reductive, so these points form a hyperspecial subgroup.
+For a commutative `L`-algebra `L'`, the points of `G_L` with values in `L'` are the points of `G`
+with values in `L'`. For a `B`-subalgebra `C` of `L'`, the points of the base-changed model with
+values in `C` correspond to the points of `𝒢` with values in `C`. In particular, when `B → L` is
+injective, its integral points correspond to the points of `𝒢` with values in the image of `B`. If
+moreover `B` is local, `L` is a field and `𝒢` is a reductive group scheme over `O`, then the
+base-changed model is reductive, so these points form a hyperspecial subgroup.
 
 ## Main declarations
 
 * `TauCeti.IntegralModel.SmoothModel.baseChange`: the base change of a smooth model.
+* `TauCeti.IntegralModel.SmoothModel.map_pointsIn_restrictScalars_eq_pointsIn_baseChange`: its
+  points with values in a `B`-subalgebra of an `L`-algebra.
 * `TauCeti.IntegralModel.SmoothModel.map_pointsIn_range_eq_integralPoints_baseChange`: its integral
   points, when `B → L` is injective.
 * `TauCeti.IntegralModel.SmoothModel.isReductive_baseChange`: for `B` local and `L` a field, the
@@ -97,27 +102,44 @@ theorem baseChange_genericFiberIso_hom_tmul_tmul (s : L) (b : B) (a : 𝒢.coord
   -- `(𝒢.baseChange B L).coord`, which is `B ⊗[O] 𝒢.coord` only after unfolding `baseChange`.
   exact h
 
-/-- When `B → L` is injective, a point `g` of `G` with values in `L`, seen as a point of `G_L`, is
-integral for the base change of `𝒢` to `B` exactly when it takes values in the image of `B` on the
-coordinate algebra of `𝒢`. -/
-theorem baseChangePointsMulEquiv_mem_integralPoints_baseChange_iff [FaithfulSMul B L]
-    (g : WithConv (H →ₐ[K] L)) :
-    AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L) g ∈
-        (𝒢.baseChange B L).integralPoints ↔
-      g ∈ 𝒢.pointsIn (IsScalarTower.toAlgHom O B L).range := by
+section PointsIn
+
+variable {L' : Type*} [CommRing L'] [Algebra L L'] [Algebra K L'] [IsScalarTower K L L']
+  [Algebra B L'] [IsScalarTower B L L'] [Algebra O L'] [IsScalarTower O K L'] [IsScalarTower O B L']
+  (C : Subalgebra B L')
+
+/-- For an `L`-algebra `L'` and a `B`-subalgebra `C` of `L'`, a point `g` of `G` with values in
+`L'`, seen as a point of `G_L`, takes values in `C` on the coordinate algebra of the base change of
+`𝒢` to `B` exactly when it takes values in `C` on the coordinate algebra of `𝒢`. -/
+@[simp]
+theorem baseChangePointsMulEquiv_mem_pointsIn_baseChange_iff (g : WithConv (H →ₐ[K] L')) :
+    AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L') g ∈
+        (𝒢.baseChange B L).pointsIn C ↔
+      g ∈ 𝒢.pointsIn (C.restrictScalars O) := by
   have hs : Algebra.adjoin B (A := (𝒢.baseChange B L).coord)
       ((fun a : 𝒢.coord ↦ (1 : B) ⊗ₜ[O] a) '' Set.univ) = ⊤ :=
     Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _ (Algebra.adjoin_univ _ _)
-  have key (a : 𝒢.coord) : AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L) g
+  have key (a : 𝒢.coord) : AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L') g
       (FiniteTypeCommHopfAlgCat.toBialgHom (𝒢.baseChange B L).genericFiberIso.hom
         (1 ⊗ₜ[B] (1 ⊗ₜ[O] a : B ⊗[O] 𝒢.coord))) =
       g (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a)) := by
     rw [baseChange_genericFiberIso_hom_tmul_tmul, AlgHom.baseChangePointsMulEquiv_apply_tmul,
       one_smul, one_smul]
-  rw [integralPoints_eq_pointsIn_bot, mem_pointsIn_iff_of_adjoin_eq_top _ _ hs, mem_pointsIn_iff]
+  rw [mem_pointsIn_iff_of_adjoin_eq_top _ _ hs, mem_pointsIn_iff]
   refine Set.forall_mem_image.trans <| forall_congr' fun a ↦ ?_
-  simp only [Set.mem_univ, true_implies, key]
-  simp [Algebra.mem_bot]
+  simp only [Set.mem_univ, true_implies, key, Subalgebra.mem_restrictScalars]
+
+/-- **The points of a base-changed model.** For an `L`-algebra `L'` and a `B`-subalgebra `C` of
+`L'`, the points with values in `C` of the base change of `𝒢` to `B` are the points of `𝒢` with
+values in `C`, under the identification of the points of `G` and of `G_L` with values in `L'`. -/
+theorem map_pointsIn_restrictScalars_eq_pointsIn_baseChange :
+    (𝒢.pointsIn (C.restrictScalars O)).map
+        (AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L')).toMonoidHom =
+      (𝒢.baseChange B L).pointsIn C :=
+  Subgroup.map_equiv_eq_of_forall_mem_iff _ fun g ↦
+    𝒢.baseChangePointsMulEquiv_mem_pointsIn_baseChange_iff B L C g
+
+end PointsIn
 
 /-- **The integral points of a base-changed model.** When `B → L` is injective, the integral points
 of the base change of `𝒢` to `B` are the points of `𝒢` with values in the image of `B`, under the
@@ -126,10 +148,21 @@ theorem map_pointsIn_range_eq_integralPoints_baseChange [FaithfulSMul B L] :
     (𝒢.pointsIn (IsScalarTower.toAlgHom O B L).range).map
         (AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L)).toMonoidHom =
       (𝒢.baseChange B L).integralPoints := by
-  ext g
-  obtain ⟨g, rfl⟩ :=
-    (AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L)).surjective g
-  rw [baseChangePointsMulEquiv_mem_integralPoints_baseChange_iff]
+  have h : (⊥ : Subalgebra B L).restrictScalars O = (IsScalarTower.toAlgHom O B L).range := by
+    ext x
+    simp [Algebra.mem_bot]
+  rw [integralPoints_eq_pointsIn_bot, ← map_pointsIn_restrictScalars_eq_pointsIn_baseChange, h]
+
+/-- When `B → L` is injective, a point `g` of `G` with values in `L`, seen as a point of `G_L`, is
+integral for the base change of `𝒢` to `B` exactly when it takes values in the image of `B` on the
+coordinate algebra of `𝒢`. -/
+@[simp]
+theorem baseChangePointsMulEquiv_mem_integralPoints_baseChange_iff [FaithfulSMul B L]
+    (g : WithConv (H →ₐ[K] L)) :
+    AlgHom.baseChangePointsMulEquiv (k := K) (K := L) (A := H) (R := L) g ∈
+        (𝒢.baseChange B L).integralPoints ↔
+      g ∈ 𝒢.pointsIn (IsScalarTower.toAlgHom O B L).range := by
+  rw [← map_pointsIn_range_eq_integralPoints_baseChange]
   exact Subgroup.mem_map_equiv.trans (by rw [MulEquiv.symm_apply_apply])
 
 end CommRing
