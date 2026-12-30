@@ -40,4 +40,53 @@ def pi (D : ∀ i, Derivation R A (M i)) : Derivation R A (∀ i, M i) where
 theorem pi_apply (D : ∀ i, Derivation R A (M i)) (f : A) (i : ι) : pi D f i = D i f :=
   (rfl)
 
+/-- A derivation into a product equals `pi D` if and only if each coordinate equals `D i`. -/
+theorem eq_pi_iff (D : ∀ i, Derivation R A (M i)) (E : Derivation R A (∀ i, M i)) :
+    E = pi D ↔ ∀ i f, E f i = D i f := by
+  refine ⟨fun h i f ↦ by rw [h, pi_apply], fun h ↦ ?_⟩
+  ext f i
+  exact h i f
+
+/-- The product of zero derivations is zero. -/
+@[simp]
+theorem pi_zero : pi (0 : ∀ i, Derivation R A (M i)) = 0 := by
+  ext f i
+  simp
+
+/-- `Derivation.pi` preserves addition. -/
+@[simp]
+theorem pi_add (D E : ∀ i, Derivation R A (M i)) : pi (D + E) = pi D + pi E := by
+  ext f i
+  simp
+
+/-- `Derivation.pi` preserves `A`-scalar multiplication. -/
+@[simp]
+theorem pi_smul [∀ i, IsScalarTower R A (M i)] (a : A) (D : ∀ i, Derivation R A (M i)) :
+    pi (a • D) = a • pi D := by
+  ext f i
+  simp
+
+/-- The universal property of a product for derivations: derivations into `∀ i, M i` are
+`A`-linearly equivalent to families of derivations into each `M i`. -/
+def piEquiv [∀ i, IsScalarTower R A (M i)] :
+    (∀ i, Derivation R A (M i)) ≃ₗ[A] Derivation R A (∀ i, M i) where
+  toFun := pi
+  map_add' := pi_add
+  map_smul' := pi_smul
+  invFun E i := (LinearMap.proj i).compDer E
+  left_inv D := by ext i f; simp
+  right_inv E := by ext f i; simp
+
+/-- Applying `piEquiv` gives `Derivation.pi`. -/
+@[simp]
+theorem piEquiv_apply [∀ i, IsScalarTower R A (M i)] (D : ∀ i, Derivation R A (M i)) :
+    piEquiv D = pi D :=
+  (rfl)
+
+/-- The inverse of `piEquiv` projects onto the `i`-th coordinate derivation. -/
+@[simp]
+theorem piEquiv_symm_apply [∀ i, IsScalarTower R A (M i)] (E : Derivation R A (∀ i, M i))
+    (i : ι) : piEquiv.symm E i = (LinearMap.proj i).compDer E :=
+  (rfl)
+
 end Derivation
