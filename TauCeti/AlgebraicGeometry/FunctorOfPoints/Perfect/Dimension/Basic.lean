@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Points
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
 import TauCeti.Data.ENat.Lattice
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
@@ -41,6 +42,8 @@ points, such as universal homeomorphisms.
 
 * `TauCeti.FunctorOfPoints.Perfect.pointSet.exists_isAlgClosed_mk_eq_toENat_trdeg_eq`: every point
   is defined over an algebraically closed field with the transcendence degree of the point.
+* `TauCeti.FunctorOfPoints.Perfect.pointSet.trdeg_eq_zero_iff`: the points of transcendence degree
+  `0` are those defined over an algebraic extension.
 * `TauCeti.FunctorOfPoints.Perfect.IsFieldwiseEmbedding.dimension_le`: the dimension is monotone
   for fieldwise embeddings.
 * `TauCeti.FunctorOfPoints.Perfect.dimension_eq_iSup` and
@@ -141,6 +144,21 @@ theorem exists_isAlgClosed_mk_eq_toENat_trdeg_eq (x : pointSet F) :
     ObjectProperty.homMk (ofHom (IsScalarTower.toAlgHom k K Ω))
   exact ⟨Ω, inferInstance, inferInstance, inferInstance, E.property, F.map i y,
     pointSet.mk_map hK _ i y, by rw [← h, ← trdeg_eq_of_isAlgebraic_top (S := K)]⟩
+
+/-- A point has transcendence degree `0` exactly when it is defined over a perfect field which is
+algebraic over `k`. -/
+protected theorem trdeg_eq_zero_iff {x : pointSet F} : x.trdeg = 0 ↔
+    ∃ (K : PerfectFpAlgCat.{w} p k) (hK : IsField K.obj) (y : F.obj K),
+      mk hK y = x ∧ Algebra.IsAlgebraic k K.obj := by
+  have h {K : PerfectFpAlgCat.{w} p k} (hK : IsField K.obj) :
+      (Algebra.trdeg k K.obj).toENat = 0 ↔ Algebra.IsAlgebraic k K.obj := by
+    let := hK.toField
+    rw [Cardinal.toENat_eq_zero, trdeg_eq_zero_iff]
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · obtain ⟨K, hK, y, hy, hKy⟩ := x.exists_mk_eq_toENat_trdeg_eq
+    exact ⟨K, hK, y, hy, (h hK).1 (hKy.trans hx)⟩
+  · rintro ⟨K, hK, y, rfl, hKalg⟩
+    exact nonpos_iff_eq_zero.1 ((trdeg_mk_le hK y).trans_eq ((h hK).2 hKalg))
 
 /-- Natural maps do not increase the transcendence degree of points. -/
 theorem trdeg_map_le (f : G ⟶ F) (x : pointSet G) : (map f x).trdeg ≤ x.trdeg :=

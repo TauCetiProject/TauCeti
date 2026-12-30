@@ -108,6 +108,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   through compatible algebra towers.
 * `Localization.isScalarTower_awayMap`: the algebra structure on `B_z` over `A_z` given by
   `Localization.awayMap` is compatible with the maps from `A`.
+* `Localization.awayNatCastMap_injective`: the map `R[1/n] → S[1/n]` induced by an injective
+  homomorphism `R → S` is injective.
 * `Localization.bijective_pi_awayNatCastMap`, `Localization.bijective_compLeft_awayNatCastMap`: if
   `R` is a finite product of rings `S k`, then `R[1/n]` is the product of the `S k[1/n]`, and
   vectors over `R[1/n]` are families of vectors over the `S k[1/n]`.
@@ -924,6 +926,16 @@ theorem awayNatCastMap_comp {R S T : Type*} [CommSemiring R] [CommSemiring S] [C
     awayNatCastMap n (g.comp f) = (awayNatCastMap n g).comp (awayNatCastMap n f) := by
   apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
   ext x; simp
+
+/-- The map `R[1/n] → S[1/n]` induced by an injective homomorphism `f : R → S` is injective. -/
+theorem awayNatCastMap_injective {R S : Type*} [CommSemiring R] [CommSemiring S] (n : ℕ)
+    {f : R →+* S} (hf : Function.Injective f) : Function.Injective (awayNatCastMap n f) := by
+  have : IsLocalization ((Submonoid.powers (n : R)).map f) (Localization.Away (n : S)) := by
+    rw [Submonoid.map_powers, map_natCast]
+    infer_instance
+  convert IsLocalization.map_injective_of_injective (Submonoid.powers (n : R))
+    (Localization.Away (n : R)) (Localization.Away (n : S)) hf
+  exact IsLocalization.ringHom_ext (Submonoid.powers (n : R)) (by ext; simp)
 
 /-- `awayNatCastMap n f`, as a map semilinear over `f`. -/
 noncomputable def awayNatCastSemilinearMap {R S : Type*} [CommSemiring R]
