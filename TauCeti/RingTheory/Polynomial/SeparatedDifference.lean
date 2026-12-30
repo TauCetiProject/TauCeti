@@ -141,8 +141,10 @@ theorem separatedDifference_X_pow (n : ℕ) :
 
 /-- The separated difference commutes with scalar multiplication. -/
 @[simp]
-theorem separatedDifference_smul (a : R) (f : R[X]) :
+theorem separatedDifference_smul {T : Type*} [SMulZeroClass T R] [IsScalarTower T R R]
+    (a : T) (f : R[X]) :
     separatedDifference (a • f) = a • separatedDifference f := by
+  rw [← smul_one_smul R a f, ← smul_one_smul R a (separatedDifference f)]
   simp only [separatedDifference_eq_aeval_firstDividedDifference, map_smul]
 
 /-- The separated difference commutes with finite sums. -/
