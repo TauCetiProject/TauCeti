@@ -54,11 +54,12 @@ is injective as a module over itself is a dualizing complex for itself
 `0` is a dualizing complex for `k`.
 
 The homothety map is the image in `D(A)` of the chain-level homothety `A[0] ⟶ Hom(I, I)` into the
-Hom complex of the K-injective replacement `I` of `ω`
-(`TauCeti.isIso_derivedHomothety_iff_quasiIso_linearHomComplexUnit`). Under `RHom_A(A, ω) ≅ ω` it
-is the biduality map `A ⟶ RHom_A(RHom_A(A, ω), ω)` of `TauCeti.derivedBidual`, so the homothety
-condition is biduality at `A` (`TauCeti.isIso_derivedBidual_app_singleFunctor_iff`), and the
-biduality map of `A` is an isomorphism for a dualizing complex
+Hom complex of the K-injective replacement `I` of `ω` (`TauCeti.derivedHomothety_eq`), so it is an
+isomorphism exactly when the chain-level homothety is a quasi-isomorphism
+(`TauCeti.isIso_derivedHomothety_iff_quasiIso_linearHomComplexUnit`). The biduality map
+`A ⟶ RHom_A(RHom_A(A, ω), ω)` of `TauCeti.derivedBidual` is invertible exactly when the homothety
+map is (`TauCeti.isIso_derivedBidual_app_singleFunctor_iff`), so the biduality map of `A` is an
+isomorphism for a dualizing complex
 (`TauCeti.DualizingComplex.isIso_derivedBidual_app_singleFunctor`).
 
 ## References
@@ -305,15 +306,18 @@ private theorem homologyLinearEquiv_homologyFunctor_map_linearHomComplexUnit
       (C := ModuleCat.{u} A) 0 (ModuleCat.of A A))
   simp only [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply] at h
   rw [h, LinearEquiv.eq_symm_apply]
-  exact homologyLinearEquiv_homologyMap_linearHomComplexUnit I
+  exact homologyLinearEquiv_homologyMap_linearHomComplexUnit A I
 
-/-- The homothety map `A ⟶ RHom_A(ω, ω)` is an isomorphism exactly when the chain-level homothety
-`A[0] ⟶ Hom(I, I)` is a quasi-isomorphism, for `I` the K-injective replacement of `ω`: the
-homothety map is the image of the chain-level homothety in the derived category. -/
-theorem isIso_derivedHomothety_iff_quasiIso_linearHomComplexUnit
-    (ω : DerivedCategory (ModuleCat.{u} A)) :
-    IsIso (derivedHomothety A ω) ↔
-      QuasiIso (linearHomComplexUnit A ((kInjectiveReplacement (ModuleCat.{u} A)).obj ω).as) := by
+/-- **The homothety map on a cochain model.** Identifying `RHom_A(ω, ω)` with the Hom complex
+`Hom(I, I)` of the K-injective replacement `I` of `ω` (`TauCeti.derivedHom_obj_obj`), the homothety
+map `A ⟶ RHom_A(ω, ω)` is the image in the derived category of the chain-level homothety
+`A[0] ⟶ Hom(I, I)` sending `1` to the identity of `I`. -/
+theorem derivedHomothety_eq (ω : DerivedCategory (ModuleCat.{u} A)) :
+    derivedHomothety A ω ≫ eqToHom (derivedHom_obj_obj A ω ω) =
+      (singleFunctorIsoCompQ (ModuleCat.{u} A) 0).hom.app (ModuleCat.of A A) ≫
+        (quotientCompQhIso (ModuleCat.{u} A)).inv.app _ ≫
+        Qh.map ((HomotopyCategory.quotient _ _).map
+          (linearHomComplexUnit A ((kInjectiveReplacement (ModuleCat.{u} A)).obj ω).as)) := by
   let I := ((kInjectiveReplacement (ModuleCat.{u} A)).obj ω).as
   let f : (singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A) ⟶
       ((derivedHom A (ModuleCat.{u} A)).obj (op ω)).obj ω :=
@@ -341,20 +345,22 @@ theorem isIso_derivedHomothety_iff_quasiIso_linearHomComplexUnit
     -- The class of the underlying complex of the replacement is the replacement, by definition of
     -- the homotopy category, so `Qh` of its identity is the identity of the source of the counit.
     exact ((congrArg (· ≫ _) (CategoryTheory.Functor.map_id Qh _)).trans (Category.id_comp _)).symm
-  rw [key, isIso_comp_left_iff]
-  exact (isIso_comp_left_iff _ _).trans (isIso_Qh_map_quotient_map_iff_quasiIso _)
+  rw [key]
+  -- `derivedHom_obj_obj` holds by definition, so the transport along it is an identity.
+  exact Category.comp_id f
 
-omit [HasDerivedCategory (ModuleCat.{u} A)] in
-/-- The tensor unit of cochain complexes of `A`-modules is `A[0]`, by definition of Mathlib's
-`HomologicalComplex.tensorUnit`. -/
-private theorem tensorUnit_eq_singleFunctor_obj :
-    𝟙_ (CochainComplex (ModuleCat.{u} A) ℤ) =
-      (CochainComplex.singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A) :=
-  (rfl)
+/-- The homothety map `A ⟶ RHom_A(ω, ω)` is an isomorphism exactly when the chain-level homothety
+`A[0] ⟶ Hom(I, I)` is a quasi-isomorphism, for `I` the K-injective replacement of `ω`. -/
+theorem isIso_derivedHomothety_iff_quasiIso_linearHomComplexUnit
+    (ω : DerivedCategory (ModuleCat.{u} A)) :
+    IsIso (derivedHomothety A ω) ↔
+      QuasiIso (linearHomComplexUnit A ((kInjectiveReplacement (ModuleCat.{u} A)).obj ω).as) := by
+  rw [← isIso_comp_right_iff _ (eqToHom (derivedHom_obj_obj A ω ω)), derivedHomothety_eq,
+    isIso_comp_left_iff, isIso_comp_left_iff]
+  exact isIso_Qh_map_quotient_map_iff_quasiIso _
 
 /-- The biduality map `A ⟶ RHom(RHom(A, ω), ω)` of `A` placed in degree `0` is an isomorphism
-exactly when the homothety map `A ⟶ RHom_A(ω, ω)` is: under `RHom(A, ω) ≅ ω` the biduality map
-of `A` is the homothety map. -/
+exactly when the homothety map `A ⟶ RHom_A(ω, ω)` is. -/
 theorem isIso_derivedBidual_app_singleFunctor_iff (ω : DerivedCategory (ModuleCat.{u} A)) :
     IsIso ((derivedBidual A ω).app ((singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A))) ↔
       IsIso (derivedHomothety A ω) := by
@@ -362,7 +368,7 @@ theorem isIso_derivedBidual_app_singleFunctor_iff (ω : DerivedCategory (ModuleC
       Qh.obj ((HomotopyCategory.quotient _ _).obj (𝟙_ (CochainComplex (ModuleCat.{u} A) ℤ))) :=
     (singleFunctorIsoCompQ (ModuleCat.{u} A) 0).app (ModuleCat.of A A) ≪≫
       (quotientCompQhIso (ModuleCat.{u} A)).symm.app _ ≪≫
-        eqToIso (by rw [tensorUnit_eq_singleFunctor_obj, Functor.comp_obj])
+        eqToIso (by rw [HomologicalComplex.tensorUnit_eq_single, Functor.comp_obj]; rfl)
   rw [NatTrans.isIso_app_iff_of_iso _ e, isIso_derivedBidual_app_Qh_iff,
     ← quasiIso_iff_comp_right _ (linearHomComplexPrecomp A
       (linearHomComplexFromTensorUnitIso A ((kInjectiveReplacement _).obj ω).as).inv _),

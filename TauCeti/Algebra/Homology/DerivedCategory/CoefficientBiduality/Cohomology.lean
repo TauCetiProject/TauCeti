@@ -49,8 +49,8 @@ variable (R : Type u) [CommRing R] [Module.Injective R R]
 
 local notation "C" => ModuleCat R
 local notation "D" => DerivedCategory C
-local notation "G" =>
-  derivedDual R (Functor.obj (DerivedCategory.singleFunctor C 0) (ModuleCat.of R R))
+local notation "Ω" => Functor.obj (DerivedCategory.singleFunctor C 0) (ModuleCat.of R R)
+local notation "G" => derivedDual R Ω
 local notation "H" => DerivedCategory.homologyFunctor C
 local notation "q" => HomotopyCategory.quotient C (ComplexShape.up ℤ)
 local notation "coeff" => Functor.obj (CochainComplex.singleFunctor C 0) (ModuleCat.of R R)
@@ -209,10 +209,10 @@ theorem derivedCoefficientDualBounded_map {X Y : (DerivedCategory.Bounded C)ᵒ�
     eqToHom (rfl : _ = _) ≫ (G).map f.unop.hom.op ≫ eqToHom (rfl : _ = _)
   simp
 
-private local instance isIso_derivedCoefficientBidual_app_of_reflexive (X : D)
+private local instance isIso_derivedBidual_coefficient_app_of_reflexive (X : D)
     [∀ i : ℤ, Module.IsReflexive R ((H i).obj X)] :
-    IsIso ((derivedCoefficientBidual R).app X) :=
-  (isIso_derivedCoefficientBidual_app_iff R X).2 fun _ ↦ inferInstance
+    IsIso ((derivedBidual R Ω).app X) :=
+  (isIso_derivedBidual_coefficient_app_iff R X).2 fun _ ↦ inferInstance
 
 /-- For an object with reflexive cohomology, an upper bound on its coefficient dual is
 equivalent to the opposite lower bound on the original object. -/
@@ -225,7 +225,7 @@ theorem isLE_derivedCoefficientDual_iff (X : D) (n : ℤ)
       simpa only [Functor.comp_obj, Functor.rightOp_obj, neg_neg] using
         isGE_derivedCoefficientDual R ((G).obj (op X)) (-n)
     exact DerivedCategory.TStructure.t.isGE_of_iso
-      (asIso ((derivedCoefficientBidual R).app X)).symm n
+      (asIso ((derivedBidual R Ω).app X)).symm n
   · intro h
     exact isLE_derivedCoefficientDual R X n
 
@@ -240,7 +240,7 @@ theorem isGE_derivedCoefficientDual_iff (X : D) (n : ℤ)
       simpa only [Functor.comp_obj, Functor.rightOp_obj, neg_neg] using
         isLE_derivedCoefficientDual R ((G).obj (op X)) (-n)
     exact DerivedCategory.TStructure.t.isLE_of_iso
-      (asIso ((derivedCoefficientBidual R).app X)).symm n
+      (asIso ((derivedBidual R Ω).app X)).symm n
   · intro h
     exact isGE_derivedCoefficientDual R X n
 

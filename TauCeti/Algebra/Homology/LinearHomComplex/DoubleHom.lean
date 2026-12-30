@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.SingleHomology
 public import TauCeti.Algebra.Homology.LinearHomComplex.Bidual
 public import TauCeti.Algebra.Homology.LinearHomComplex.Composition
 public import TauCeti.Algebra.Homology.LinearHomComplex.Curry
-public import TauCeti.Algebra.Homology.LinearHomComplex.Cohomology
 public import TauCeti.Algebra.Homology.LinearHomComplex.DualTensor
 
 import TauCeti.Algebra.Homology.ComplexShape.Signs
@@ -27,21 +25,19 @@ the Koszul sign of moving `x` past `f`: the evaluation is the curried form of th
 tensor–Hom adjunction `TauCeti.tensorRightLinearHomComplexAdjunction`. Since both are morphisms of
 complexes, so is the signed evaluation; the unsigned evaluation is not.
 
-The signed evaluation is natural in `K` (`TauCeti.linearHomComplexEval_naturality`), and on the
-tensor unit `R[0]`, after identifying `Hom(R[0], M)` with `M`, it is the identity cochain of `M`
+The signed evaluation is natural in `K` (`TauCeti.linearHomComplexEval_naturality`) and dinatural
+in `M` (`TauCeti.linearHomComplexEval_comp_linearHomComplexPostcomp`). On the tensor unit `R[0]`,
+after identifying `Hom(R[0], M)` with `M`, it is the identity cochain of `M`
 (`TauCeti.linearHomComplexEval_tensorUnit_comp`): the homothety map `R[0] ⟶ Hom(M, M)`,
-`TauCeti.linearHomComplexUnit`. On cohomology in degree `0`, the homothety map sends `1` to the
-class of the identity of `M`
-(`TauCeti.homologyLinearEquiv_homologyMap_linearHomComplexUnit`).
+`TauCeti.linearHomComplexUnit`.
 
 For `M = R[0]` the signed evaluation is the chain-compatible bidual map `CochainComplex.bidualHom`
 of a complex into its double linear dual, with sign `(-1)^(p (-p)) = (-1)^p`
-(`TauCeti.linearHomComplexEval_eq_bidualHom`). For a K-injective complex `M` representing
-an object `ω` of the derived category it descends to the biduality map
-`L ⟶ RHom(RHom(L, ω), ω)` of the derived category, `TauCeti.derivedBidual`. For a dualizing
-complex `ω` over a Noetherian ring `A` this map is an isomorphism for every `L` in `D^b_Coh(A)`
-(Stacks, Lemma 47.15.3 (0A7D)); Tau Ceti proves it at `L = A[0]` only
-(`TauCeti.DualizingComplex.isIso_derivedBidual_app_singleFunctor`).
+(`TauCeti.linearHomComplexEval_eq_bidualHom`). For `M` the K-injective replacement of an object
+`ω` of the derived category it descends to the biduality map `L ⟶ RHom(RHom(L, ω), ω)` of the
+derived category, `TauCeti.derivedBidual`. For a dualizing complex `ω` over a Noetherian ring `A`
+this map is an isomorphism for every `L` in `D^b_Coh(A)` (Stacks, Lemma 47.15.3 (0A7D)). The case
+`L = A[0]` is `TauCeti.DualizingComplex.isIso_derivedBidual_app_singleFunctor`.
 
 ## References
 
@@ -118,6 +114,27 @@ theorem linearHomComplexEval_naturality {K' : CochainComplex (ModuleCat.{v} R) �
   rw [linearHomComplexPrecomp_f_apply, Cochain.zero_cochain_comp_v _ _ p b (by omega),
     Cochain.ofHom_v, ModuleCat.hom_comp, LinearMap.comp_apply]
 
+/-- **Dinaturality of the signed evaluation in the target.** For a morphism `g : M ⟶ M'`,
+evaluating into `M` and then postcomposing with `g` is evaluating into `M'` and then precomposing
+cochains with postcomposition by `g`. -/
+@[reassoc]
+theorem linearHomComplexEval_comp_linearHomComplexPostcomp
+    {M' : CochainComplex (ModuleCat.{v} R) ℤ} (g : M ⟶ M') :
+    linearHomComplexEval K M ≫ linearHomComplexPostcomp R (linearHomComplex R K M) g =
+      linearHomComplexEval K M' ≫
+        linearHomComplexPrecomp R (linearHomComplexPostcomp R K g) M' := by
+  refine linearHomComplex_hom_ext fun p a b hab x f => ?_
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+  rw [linearHomComplexPostcomp_f_apply, Cochain.comp_zero_cochain_v, Cochain.ofHom_v,
+    ModuleCat.hom_comp, LinearMap.comp_apply, linearHomComplexPrecomp_f_apply,
+    Cochain.zero_cochain_comp_v _ _ a b hab, Cochain.ofHom_v, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
+  -- As in `linearHomComplexEval_naturality`, the value lemma applies only after unfolding
+  -- `linearHomComplex_X`.
+  erw [linearHomComplexEval_f_apply_v_apply, linearHomComplexEval_f_apply_v_apply]
+  rw [linearHomComplexPostcomp_f_apply, Cochain.comp_zero_cochain_v, Cochain.ofHom_v,
+    ModuleCat.hom_comp, LinearMap.comp_apply, Units.smul_def, Units.smul_def, map_zsmul]
+
 /-- **The signed evaluation into `R[0]` is the bidual map.** For `M = R[0]`, the signed evaluation
 `K ⟶ Hom(Hom(K, R[0]), R[0])` is the chain-compatible bidual map `K ⟶ K∨∨` of
 `CochainComplex.bidualHom`, with sign `(-1)^(p (-p)) = (-1)^p` in degree `p`. -/
@@ -173,40 +190,5 @@ theorem linearHomComplexEval_tensorUnit_comp :
   -- As above, the inverse of the unit isomorphism is evaluated on an unfolded object.
   erw [linearHomComplexFromTensorUnitIso_inv_f_apply]
   exact h
-
-/-- **The homothety on cohomology.** The map `R[0] ⟶ Hom(M, M)` sending `1` to the identity cochain
-sends the generator `1` of the cohomology `R` of `R[0]` to the cohomology class of the identity of
-`M`. -/
-theorem homologyLinearEquiv_homologyMap_linearHomComplexUnit :
-    homologyLinearEquiv R M M 0
-        ((HomologicalComplex.homologyMap (linearHomComplexUnit R M) 0).hom
-          ((HomologicalComplex.singleObjHomologySelfIso (ComplexShape.up ℤ) 0
-            (ModuleCat.of R R)).inv.hom (1 : R))) =
-      CohomologyClass.mk (Cocycle.ofHom (𝟙 M)) := by
-  -- The tensor unit `𝟙_` of cochain complexes is by definition the single complex `R[0]`
-  -- (Mathlib's `HomologicalComplex.tensorUnit`), the source of the homothety; the statements of
-  -- `x`, `hx` and `hh` below are checked up to this unfolding.
-  let x : (𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ)).cycles 0 :=
-    (HomologicalComplex.singleObjCyclesSelfIso (ComplexShape.up ℤ) 0 (ModuleCat.of R R)).inv.hom 1
-  have hπ := congrArg (fun φ ↦ ModuleCat.Hom.hom φ x)
-    (HomologicalComplex.homologyπ_naturality (linearHomComplexUnit R M) 0)
-  have hi := congrArg (fun φ ↦ ModuleCat.Hom.hom φ x)
-    (HomologicalComplex.cyclesMap_i (linearHomComplexUnit R M) 0)
-  have hx : ((𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ)).iCycles 0).hom x =
-      (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 (ModuleCat.of R R)).inv.hom 1 :=
-    congrArg (fun φ ↦ ModuleCat.Hom.hom φ (1 : R))
-      (HomologicalComplex.singleObjCyclesSelfIso_inv_iCycles (ComplexShape.up ℤ) 0
-        (ModuleCat.of R R))
-  have hh : (HomologicalComplex.singleObjHomologySelfIso (ComplexShape.up ℤ) 0
-      (ModuleCat.of R R)).inv.hom (1 : R) =
-        ((𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ)).homologyπ 0).hom x :=
-    congrArg (fun φ ↦ ModuleCat.Hom.hom φ (1 : R))
-      (HomologicalComplex.singleObjCyclesSelfIso_inv_homologyπ (ComplexShape.up ℤ) 0
-        (ModuleCat.of R R)).symm
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hπ hi
-  rw [hh, hπ]
-  refine homologyLinearEquiv_homologyπ R _ _ (hi.trans ?_)
-  rw [hx]
-  exact (linearHomComplexUnit_f_zero_apply (R := R) (F := M) 1).trans (one_smul _ _)
 
 end TauCeti
