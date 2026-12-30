@@ -181,8 +181,17 @@ variable (S : Type*) [CommRing S] [Algebra GenericRing S] (n : ℕ)
 instance : Ring (BMWAlgebra S n) :=
   inferInstanceAs (Ring (RingQuot (Rel S n)))
 
-instance : Algebra S (BMWAlgebra S n) :=
-  inferInstanceAs (Algebra S (RingQuot (Rel S n)))
+/-- The Birman–Murakami–Wenzl algebra over `S` is an algebra over every ring that `S` is an
+algebra over. -/
+instance (priority := 900) instAlgebra' {R : Type*} [CommSemiring R] [Algebra R S] :
+    Algebra R (BMWAlgebra S n) :=
+  inferInstanceAs (Algebra R (RingQuot (Rel S n)))
+
+instance : Algebra S (BMWAlgebra S n) := inferInstance
+
+instance {R T : Type*} [CommSemiring R] [CommSemiring T] [SMul R T] [Algebra R S] [Algebra T S]
+    [IsScalarTower R T S] : IsScalarTower R T (BMWAlgebra S n) :=
+  inferInstanceAs (IsScalarTower R T (RingQuot (Rel S n)))
 
 /-- The quotient map from the free algebra onto the Birman–Murakami–Wenzl algebra. -/
 def mkAlgHom : FreeAlgebra S (Generator n) →ₐ[S] BMWAlgebra S n :=
@@ -638,6 +647,18 @@ theorem strandIncl_e (i : Fin (n - 1)) :
     strandIncl S n (e i) = e (Fin.castLE (by omega) i) := by
   rw [strandIncl, lift_e]
 
+/-- On a positive number of strands, the crossing index under the tower map is `castSucc`. -/
+theorem strandIncl_g_castSucc (i : Fin n) :
+    strandIncl S (n + 1) (g i) = g i.castSucc := by
+  rw [strandIncl_g]
+  exact congrArg g (Fin.ext rfl)
+
+/-- On a positive number of strands, the cap-cup index under the tower map is `castSucc`. -/
+theorem strandIncl_e_castSucc (i : Fin n) :
+    strandIncl S (n + 1) (e i) = e i.castSucc := by
+  rw [strandIncl_e]
+  exact congrArg e (Fin.ext rfl)
+
 /-- The tower map sends the inverse of each crossing to the inverse of the crossing with the same
 index. -/
 @[simp]
@@ -656,8 +677,7 @@ theorem braidHom_strandIncl (b : BraidGroup (n + 1)) :
         (braidHom S (n + 1)) :=
     BraidGroup.hom_ext fun i ↦ Units.ext <| by
       simp only [MonoidHom.comp_apply, BraidGroup.strandIncl_sigma, braidHom_sigma, val_unitG,
-        Units.coe_map, AlgHom.coe_toMonoidHom, strandIncl_g]
-      rfl
+        Units.coe_map, AlgHom.coe_toMonoidHom, strandIncl_g_castSucc]
   exact congrArg Units.val (DFunLike.congr_fun h b)
 
 variable (S n) in
@@ -676,6 +696,18 @@ theorem tailIncl_g (i : Fin (n - 1)) : tailIncl S n (g i) = g ⟨i + 1, by omega
 @[simp]
 theorem tailIncl_e (i : Fin (n - 1)) : tailIncl S n (e i) = e ⟨i + 1, by omega⟩ := by
   rw [tailIncl, lift_e]
+
+/-- On a positive number of strands, the first-strand tower map uses the `Fin.succ` crossing
+index. -/
+theorem tailIncl_g_succ (i : Fin n) : tailIncl S (n + 1) (g i) = g i.succ := by
+  rw [tailIncl_g]
+  congr 1
+
+/-- On a positive number of strands, the first-strand tower map uses the `Fin.succ` cap-cup
+index. -/
+theorem tailIncl_e_succ (i : Fin n) : tailIncl S (n + 1) (e i) = e i.succ := by
+  rw [tailIncl_e]
+  congr 1
 
 /-- The first-strand tower map sends the inverse of each crossing to the inverse of its
 successor. -/
@@ -696,7 +728,7 @@ relations is stable under reversing products. -/
 private theorem isLiftable_op :
     IsLiftable S (fun i ↦ Units.opEquiv.symm (op (unitG (S := S) (n := n) i)))
       (fun i ↦ op (e i)) where
-  sub_inv i := unop_injective <| by simpa [← map_inv, ← op_inv] using g_sub_inv i
+  sub_inv i := unop_injective <| by simpa [← map_inv, ← op_inv] using g_sub_inv (S := S) i
   e_mul_self i := unop_injective <| by simp
   braid h := unop_injective <| by simpa [mul_assoc] using g_braid (.inl h)
   g_mul_g h := unop_injective <| by simpa using (commute_g_g (.inl h)).eq.symm
@@ -707,7 +739,7 @@ private theorem isLiftable_op :
   e_mul_g_mul_g h := unop_injective <| by simpa [mul_assoc] using g_mul_g_mul_e h
   g_mul_e_self i := unop_injective <| by simp
   e_mul_g_self i := unop_injective <| by simp
-  e_mul_g_mul_e h := unop_injective <| by simpa [mul_assoc] using e_mul_g_mul_e h
+  e_mul_g_mul_e h := unop_injective <| by simpa [mul_assoc] using e_mul_g_mul_e (S := S) h
 
 /-- The anti-homomorphism fixing the crossings and the cap-cups, as an algebra map to the opposite
 algebra. -/
