@@ -176,6 +176,8 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 * `TauCeti.continuous_fderiv_apply_slice_right`: for a `C¹` map, `t ↦ df(a, t) v` is continuous.
 * `TauCeti.continuous_fderiv_slice_right`: the derivative of the second-variable slices of a `C¹`
   function of two variables is continuous in both variables.
+* `ContDiffOn.continuousOn_fderiv_slice_right`: the same on an open set, for a function which is
+  `C¹` there.
 * `TauCeti.tsupport_fderiv_slice_right_subset`: the derivatives of the second-variable slices
   are supported in the topological support of the function.
 * `TauCeti.tsupport_deriv_slice_fst_subset`: a common closed support for nearby slices
@@ -920,6 +922,14 @@ theorem continuous_fderiv_slice_right {f : E → F → G}
     Continuous fun p : E × F ↦ fderiv 𝕜 (f p.1) p.2 :=
   (ContDiff.fderiv (f := fun (q : E × F) y ↦ f q.1 y)
     (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) (contDiff_snd (n := 0)) (by simp)).continuous
+
+/-- The derivative `fderiv 𝕜 (f a) y` of the second-variable slices of a function of `(a, y)` which
+is `C¹` on an open set `U` is continuous in `(a, y)` on `U`. -/
+theorem _root_.ContDiffOn.continuousOn_fderiv_slice_right {f : E → F → G} {U : Set (E × F)}
+    (hf : ContDiffOn 𝕜 1 (fun p : E × F ↦ f p.1 p.2) U) (hU : IsOpen U) :
+    ContinuousOn (fun p : E × F ↦ fderiv 𝕜 (f p.1) p.2) U :=
+  ((hf.continuousOn_fderiv_of_isOpen hU le_rfl).clm_comp continuousOn_const).congr fun _ hp ↦
+    fderiv_slice_right ((hf.contDiffAt (hU.mem_nhds hp)).differentiableAt one_ne_zero)
 
 /-- The derivatives `fderiv 𝕜 (f a) y` of the second-variable slices of `f` vanish outside the
 topological support of `(a, y) ↦ f a y`. -/

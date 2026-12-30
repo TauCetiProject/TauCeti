@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Chart
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
+import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
 
 /-!
@@ -209,29 +210,27 @@ theorem
     (leviCivitaConnection I M).isTorsionFree_iff_torsion_eq_zero.mpr
       (torsion_leviCivitaConnection_eq_zero I)
   obtain ⟨hD, hDind⟩ := hfred (leviCivitaConnection I M) htor hp.le hpt
-  have hu0 := hu.congr (u' := fun z ↦ Φ z 0) fun z _ ↦ (hΦ.apply_zero z).symm
+  have hu0 := hu.congr (u' := fun z ↦ Φ z 0) fun z hz ↦ (hΦ.apply_zero z hz).symm
   have hslice (z : ℝ × ℝ) (y : M) : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) (⊤ : ℕ∞)
       (fun y : M ↦ (z, y)) y := contMDiffAt_const.prodMk contMDiffAt_id
-  have hKz (v : ℂ) (z) (hz : z ∈ thricePuncturedSphereReal) (y : M) :
-      MDiffAt (T% (σ.hamiltonianVectorField fun x ↦ K (equivRealProdCLM.symm z) x v)) y :=
-    ((hσ.isNondegenerate.contMDiffAt_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      ((hK z hz y v).of_le (by simp))).comp y ((hslice z y).of_le (by simp))).mdifferentiableAt
-        one_ne_zero
   have hσ' := hσ.isNondegenerate
   exact hσ'.exists_hamiltonianVariations_isNowhereDense_forall_exists_linearization_eq
     htor hasBoundedGeometry_cylindricalWeight hΦ.pos hΦ.isInvertible
     (fun z hz ↦ ((contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ _)
       (isOpen_thricePuncturedSphereReal.mem_nhds hz)).comp _ (hslice z _)).mdifferentiableAt
         (by simp))
-    (fun z hz ↦ hKz 1 z hz _) (fun z hz ↦ hKz Complex.I z hz _)
+    (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
+      ((hK z hz _ 1).of_le (by simp)))
+    (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
+      ((hK z hz _ Complex.I).of_le (by simp)))
     (fun z hz ↦ (σ.floerOperator_eq_zero_iff J _ _
       ((hu0.contMDiffOn_one.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
         hz)).mdifferentiableAt one_ne_zero)).2 (hu0.isComplexLinearMap z hz))
     hp hpt isConnected_thricePuncturedSphereReal.isPreconnected (m := 1)
     (hΦ.contMDiffOn.of_le (by simp)) (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_structure)
-    (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_zerothOrder) hΦ.apply_fiberChartFrame
+    (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_zerothOrder) hΦ.apply_I_smul
     (fun z hz y _ ↦ ((hK z hz _ 1).comp _ (hslice z _)).mdifferentiableAt (by simp)) hD
     ((Int.toNat_eq_zero.2 (hDind.trans_le hind)).trans_lt one_pos) hO hOne hOS
-    fun z hz ↦ by simpa only [hΦ.apply_zero] using hW z hz
+    fun z hz ↦ by simpa only [hΦ.apply_zero z (hOS hz)] using hW z hz
 
 end TauCeti.SmoothTwoForm

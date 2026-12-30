@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Parametric
 import TauCeti.Analysis.Calculus.MeanValue
@@ -234,15 +235,6 @@ theorem of_isCompact {X : Type*} [PseudoMetricSpace X] [FiniteDimensional ℝ V]
         (by simpa [Prod.dist_eq, hδ] using hyy')
     · simpa [h0' z hz y (hB hy), h0' z hz y' (hB hy')] using hε
 
-/-- The fibre derivative of a jointly `C¹` family multiplied by a weight in the base. -/
-private theorem hasFDerivAt_smul_of_contDiffOn {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    {U : Set X} {H : X → V → Y} (w : X → ℝ) (hU : IsOpen U) (hs : IsOpen s)
-    (hH : ContDiffOn ℝ 1 (uncurry H) (U ×ˢ s)) {z : X} (hz : z ∈ U) {y : V} (hy : y ∈ s) :
-    HasFDerivAt (fun y ↦ w z • H z y)
-      (w z • (fderiv ℝ (uncurry H) (z, y)).comp (ContinuousLinearMap.inr ℝ X V)) y :=
-  (((hH.contDiffAt ((hU.prod hs).mem_nhds ⟨hz, hy⟩)).differentiableAt one_ne_zero).hasFDerivAt.comp
-    y (hasFDerivAt_prodMk_right z y)).const_smul (w z)
-
 /-- The fibre derivative of a jointly `C¹` family multiplied by a continuous weight in the base is
 jointly continuous. -/
 private theorem continuousOn_fderiv_smul_of_contDiffOn {X : Type*} [NormedAddCommGroup X]
@@ -250,8 +242,9 @@ private theorem continuousOn_fderiv_smul_of_contDiffOn {X : Type*} [NormedAddCom
     (hw : ContinuousOn w U) (hH : ContDiffOn ℝ 1 (uncurry H) (U ×ˢ s)) :
     ContinuousOn (uncurry fun z ↦ fderiv ℝ fun y ↦ w z • H z y) (U ×ˢ s) :=
   ((hw.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1).smul
-    ((hH.continuousOn_fderiv_of_isOpen (hU.prod hs) le_rfl).clm_comp continuousOn_const)).congr
-      fun _ hq ↦ (hasFDerivAt_smul_of_contDiffOn w hU hs hH hq.1 hq.2).fderiv
+    (hH.continuousOn_fderiv_slice_right (hU.prod hs))).congr fun _ hq ↦
+      fderiv_fun_const_smul ((hH.contDiffAt ((hU.prod hs).mem_nhds hq)).differentiableAt
+        one_ne_zero).hasFDerivAt_slice_snd.differentiableAt _
 
 /-- **A weighted `C¹` family with compact support in the base is uniformly `C¹` on smaller balls.**
 If `H` is jointly `C¹` on `U × B(0, r)`, vanishes off a compact subset `K` of the open set `U`, and
@@ -265,7 +258,9 @@ theorem smul_of_contDiffOn {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X
     IsUniformlyC1On U (ball 0 r') fun z y ↦ w z • H z y :=
   of_isCompact hK hKU hr
     ((hw.comp continuousOn_fst fun _ hq ↦ (mem_prod.1 hq).1).smul hH.continuousOn)
-    (fun _ hz _ hy ↦ (hasFDerivAt_smul_of_contDiffOn w hU isOpen_ball hH hz hy).differentiableAt)
+    (fun z hz y hy ↦ ((hH.contDiffAt ((hU.prod isOpen_ball).mem_nhds
+      (x := (z, y)) ⟨hz, hy⟩)).differentiableAt
+        one_ne_zero).hasFDerivAt_slice_snd.differentiableAt.const_smul (w z))
     (continuousOn_fderiv_smul_of_contDiffOn hU isOpen_ball hw hH)
     fun z hz y hy ↦ by rw [h0 z hz y hy, smul_zero]
 

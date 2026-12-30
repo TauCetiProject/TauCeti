@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FiberChart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.Index
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
+import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame.Chart
 
 /-!
@@ -26,6 +27,7 @@ properties.
 
 * `TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart`: a chart along `u`, on a ball of fixed radius in
   the fibre, with a uniform domain, complex linear frame along `u`, and uniformly `C¹` coefficients.
+  Only the values of `u` on `S` matter (`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.congr`).
 * `TauCeti.SmoothTwoForm.IsFloerPairOfPants.exists_isFloerPairOfPantsChart`: every Floer pair of
   pants with nondegenerate contractible orbits has such a chart, in which the linearized Floer
   operator `W^{1,p}_0(S, F) → Lᵖ(S, F)` is Fredholm for `2 ≤ p < ∞`, with index the index of `u`
@@ -76,14 +78,14 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   frame of the cylindrical metric, are `C¹` on `B(0, r)` uniformly over `S`
   (`TauCeti.IsUniformlyC1On`).
 
-The condition `Φ z 0 = u z` is imposed also off `S`, where the values of `u` play no role. -/
+Only the values of `u` on `S` matter (`TauCeti.SmoothTwoForm.IsFloerPairOfPantsChart.congr`). -/
 structure IsFloerPairOfPantsChart (σ : SmoothTwoForm I M) (K : ℂ → M → ℂ →L[ℝ] ℝ)
     (J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)) (u : ℝ × ℝ → M)
     (Φ : ℝ × ℝ → F → M) (r : ℝ) : Prop where
   /-- The radius of the chart is positive. -/
   pos : 0 < r
   /-- The chart is centred at `u`. -/
-  apply_zero : ∀ z, Φ z 0 = u z
+  apply_zero : ∀ z ∈ thricePuncturedSphereReal, Φ z 0 = u z
   /-- The chart is jointly smooth over the pair of pants. -/
   contMDiffOn : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I (⊤ : ℕ∞) (uncurry Φ)
     (thricePuncturedSphereReal ×ˢ ball 0 r)
@@ -96,7 +98,7 @@ structure IsFloerPairOfPantsChart (σ : SmoothTwoForm I M) (K : ℂ → M → �
   exists_isOpen : ∃ D : Set (M × M), IsOpen D ∧ (∀ x, (x, x) ∈ D) ∧
     ∀ z ∈ thricePuncturedSphereReal, ∀ x, (u z, x) ∈ D → ∃ y ∈ ball 0 r, Φ z y = x
   /-- The frame of the chart along `u` carries `i` to `J`. -/
-  apply_fiberChartFrame : ∀ z ∈ thricePuncturedSphereReal, ∀ v,
+  apply_I_smul : ∀ z ∈ thricePuncturedSphereReal, ∀ v,
     J z (Φ z 0) (fiberChartFrame I Φ z 0 v) = fiberChartFrame I Φ z 0 (Complex.I • v)
   /-- The structure `J` in the chart is uniformly `C¹`. -/
   isUniformlyC1On_structure : IsUniformlyC1On thricePuncturedSphereReal (ball 0 r)
@@ -107,6 +109,17 @@ structure IsFloerPairOfPantsChart (σ : SmoothTwoForm I M) (K : ℂ → M → �
       (fun z x ↦ (J z x).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) Φ z y
+
+/-- A chart along `u` is a chart along every map which agrees with `u` on `S`. -/
+theorem IsFloerPairOfPantsChart.congr {σ : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ}
+    {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {u u' : ℝ × ℝ → M}
+    {Φ : ℝ × ℝ → F → M} {r : ℝ} (hΦ : IsFloerPairOfPantsChart σ K J u Φ r)
+    (h : EqOn u u' thricePuncturedSphereReal) : IsFloerPairOfPantsChart σ K J u' Φ r where
+  __ := hΦ
+  apply_zero z hz := (hΦ.apply_zero z hz).trans (h hz)
+  exists_isOpen := by
+    obtain ⟨D, hD, hdiag, hDΦ⟩ := hΦ.exists_isOpen
+    exact ⟨D, hD, hdiag, fun z hz x hx ↦ hDΦ z hz x (by rwa [h hz])⟩
 
 end Definition
 
@@ -189,8 +202,7 @@ private theorem isUniformlyC1On_fiberChartZerothOrder (hσ : σ.IsNondegenerate)
   have hw : IsWeight thricePuncturedSphereReal cylindricalWeight :=
     hasBoundedGeometry_cylindricalWeight.isWeight
   have hX (v : ℂ) {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : M) :=
-    hσ.contMDiffAt_hamiltonianVectorField_uncurry (n := 1) (by simp)
-      ((hK z hz x v).of_le (by simp))
+    hσ.contMDiffAt_hamiltonianVectorField_perturbation ((hK z hz x v).of_le (by simp))
   exact .smul_of_norm_iteratedFDeriv_le hS isOpen_ball (convex_ball (0 : F) r)
     (hw.continuousOn.sqrt.inv₀ fun z hz ↦ (Real.sqrt_pos.2 (hw.pos z hz)).ne')
     (fun q hq ↦ (σ.contDiffAt_uncurry_fiberChartZerothOrder (m := 1) (n := 2) _ _ _
@@ -272,7 +284,7 @@ private theorem exists_isFloerPairOfPantsChart_of_forall_norm_iteratedFDeriv_le
       (fiberChartFrame I Φ z y).IsInvertible := fun z hz y hy ↦ by
     rw [fiberChartFrame_def]
     exact ((h z hz).2.2 y hy).2.1
-  refine ⟨Φ, r, ⟨hr, fun z ↦ riemannianExpChart_zero z, hΦ, hi, fun z hz ↦ (h z hz).1,
+  refine ⟨Φ, r, ⟨hr, fun z _ ↦ riemannianExpChart_zero z, hΦ, hi, fun z hz ↦ (h z hz).1,
     ⟨D, hD, hdiag, fun z hz ↦ (h z hz).2.1⟩, fun z hz ↦ ?_,
     isUniformlyC1On_fiberChartStructure (C := C) hJ hΦ hi fun z hz y hy ↦ ?_,
     isUniformlyC1On_fiberChartZerothOrder (C := C) hσ hK hJ hΦ hi fun z hz y hy ↦ ?_⟩, h0⟩
