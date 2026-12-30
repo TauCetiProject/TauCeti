@@ -21,9 +21,10 @@ imply `F.relativelyRepresentable`.
   `P` does. The criterion is monotone in `P` and antitone in `T`.
 * `relativeOnTests_comp` allows two test classes. If `P` is stable under composition and
   `T.InheritedFromTarget P` holds, the single-class case gives an instance.
-* `relativeOnTests_hasOfPostcompProperty` gives right cancellation when `F` is fully
-  faithful and preserves pullbacks, `C` has pullbacks, and `P` is stable under base change
-  and admits right cancellation. This needs no inheritance condition on `T`.
+* `relativeOnTests_hasOfPostcompProperty` transfers right cancellation of `P` against
+  `Q` to the restricted tests. It assumes that `C` has pullbacks, `F` is fully faithful
+  and preserves pullbacks, and `P` is stable under base change. It requires no closure
+  condition on `T` or `Q`.
 * For fully faithful `F` and `P` respecting isomorphisms, `relativeOnTests.property` applies
   to any represented pullback over a test object. Then `relativeOnTests_top` identifies
   testing all objects with `P.relative F`.
@@ -161,12 +162,13 @@ lemma relativeOnTests_map_iff [F.Full] [F.Faithful] [P.IsStableUnderBaseChange]
   ⟨of_relativeOnTests_map hb, relativeOnTests_map⟩
 
 /-- Suppose `F` is fully faithful and preserves pullbacks, `C` has pullbacks, and `P`
-is stable under base change and admits right cancellation. If `g` and `f ≫ g` pass the
-tests, then so does `f`, without any closure hypothesis on `T`. -/
-instance relativeOnTests_hasOfPostcompProperty [F.Full] [F.Faithful] [HasPullbacks C]
-    [PreservesLimitsOfShape WalkingCospan F] [P.IsStableUnderBaseChange]
-    [P.HasOfPostcompProperty P] :
-    (P.relativeOnTests F T).HasOfPostcompProperty (P.relativeOnTests F T) where
+is stable under base change and admits right cancellation against `Q`. If `g` passes
+the `Q`-tests and `f ≫ g` passes the `P`-tests on `T`, then `f` passes the `P`-tests
+on `T`. This needs no inheritance condition on `T` or base change stability of `Q`. -/
+instance relativeOnTests_hasOfPostcompProperty {Q : MorphismProperty C}
+    [F.Full] [F.Faithful] [HasPullbacks C] [PreservesLimitsOfShape WalkingCospan F]
+    [P.IsStableUnderBaseChange] [P.HasOfPostcompProperty Q] :
+    (P.relativeOnTests F T).HasOfPostcompProperty (Q.relativeOnTests F T) where
   of_postcomp f g hg hfg := by
     refine relativeOnTests_iff.mpr fun _ ha k ↦ ?_
     obtain ⟨_, _, u, pb, hu⟩ := relativeOnTests_iff.mp hg ha (k ≫ g)
