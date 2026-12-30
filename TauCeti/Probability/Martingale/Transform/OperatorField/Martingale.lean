@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Path
 import TauCeti.Probability.Martingale.OnCover.OperatorField
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteLimit
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
 /-!
@@ -19,13 +20,14 @@ and the input on the same filtration for differential subordination.
 
 The difference part uses `TauCeti.MartingaleOnCover.sum_Ioc_clm_apply_sub`. The initial
 value can be treated separately even when its coefficient is unbounded. For integer
-time, the same interval sums give a martingale version of the transformed path
-on a σ-finite filtration.
+time, finite strong measurability passes from the stopped transforms to their limit
+at each level, giving a martingale version even without σ-finiteness.
 -/
 
 public section
 
-open MeasureTheory Finset
+open MeasureTheory Filter Finset
+open scoped Topology
 
 namespace TauCeti
 
@@ -90,32 +92,80 @@ theorem MartingaleOnCover.martingaleTransform_min
   rw [heq]
   exact hinit.add ((hw.min_const b).comp hτ)
 
-/-- A transformed path of a martingale on a cover has a martingale version on a
-σ-finite filtration. The initial field has tail-measurable orbits, and the difference
-fields have predictable orbits with a common essential bound on each vector. -/
-theorem IsTransformPath.exists_martingaleOnCover [SigmaFiniteFiltration μ ℱ]
+omit [NormedSpace ℝ E] [CompleteSpace E] [NormedSpace ℝ Y] [CompleteSpace Y] in
+private theorem IsTransformPath.sigmaIntegrable_of_truncations
+    {g : ℤ → Ω → Y} {t : Ω → Y} (h : IsTransformPath μ z v f g t)
+    {i : ℤ} (hg : StronglyMeasurable[ℱ i] (g i))
+    (hfin : ∀ a ≤ i, FinStronglyMeasurable (martingaleTransform z v a f i) (μ.trim (ℱ.le i))) :
+    SigmaIntegrable (ℱ i) (g i) μ := by
+  let u (n : ℕ) := martingaleTransform z v (i - n) f i
+  have hu (n : ℕ) : FinStronglyMeasurable (u n) (μ.trim (ℱ.le i)) :=
+    hfin _ (sub_le_self _ (Int.natCast_nonneg n))
+  have ha : Tendsto (fun n : ℕ ↦ i - (n : ℤ)) atTop atBot := by
+    simp only [sub_eq_add_neg]
+    exact tendsto_atBot_add_const_left _ _
+      (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
+  have hlim : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ u n ω) atTop (𝓝 (g i ω)) := by
+    filter_upwards [h.ae_tendsto] with ω ⟨c, hc, hsum, _⟩
+    have hz := ((z ω).continuous.tendsto c).comp hc
+    simpa only [u, martingaleTransform_apply, Function.comp_def, add_sub_cancel_left,
+      add_sub_cancel] using
+      (hz.add ((hsum i).sub_const (z ω c))).comp ha
+  apply sigmaIntegrable_of_aefinStronglyMeasurable_trim (ℱ.le i)
+  let := ℱ i
+  refine aefinStronglyMeasurable_of_tendsto_ae (fun n ↦ (hu n).aefinStronglyMeasurable) ?_
+  -- The convergence event is measurable at level i, so trimming preserves its measure.
+  rw [ae_iff, trim_measurableSet_eq]
+  · exact hlim
+  · simp_rw [tendsto_iff_dist_tendsto_zero (f := fun n ↦ u n _)]
+    exact (measurableSet_tendsto (l := atTop) (𝓝 0)
+      (fun n ↦ ((hu n).stronglyMeasurable.dist hg).measurable)).compl
+
+/-- A transformed path of a martingale on a cover has a martingale version.
+The initial field has tail-measurable orbits. The difference fields have predictable
+orbits with an essential bound that may vary with time and a null set that may
+depend on the vector. -/
+theorem IsTransformPath.exists_martingaleOnCover
     {g : ℤ → Ω → Y} {t : Ω → Y} (h : IsTransformPath μ z v f g t)
     (hf : MartingaleOnCover f ℱ μ) (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
     (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
-    {L : ℝ} (hL : ∀ j x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ L * ‖x‖) :
+    (hL : ∀ j, ∃ L : ℝ, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ L * ‖x‖) :
     ∃ g', MartingaleOnCover g' ℱ μ ∧ IsTransformPath μ z v f g' t := by
   choose g' hg' hgg' using h.aestronglyMeasurable_filtration
     (fun j ↦ (hf.stronglyAdapted j).aestronglyMeasurable) hz
     (fun j x ↦ (hv j x).mono (ℱ.mono (Order.sub_one_le j)))
   have ht := h.congr (fun _ ↦ .rfl) hgg' .rfl
   refine ⟨g', ?_, ht⟩
+  choose L hbound using hL
+  have hwin (a b : ℤ) : MartingaleOnCover (fun n ↦ martingaleTransform z v a f (min n b))
+      (ℱ.comp (τ := fun n ↦ max a n) (monotone_const.max monotone_id)) μ := by
+    obtain ⟨C, hC⟩ := ((Ioc a b).finite_toSet.image L).bddAbove
+    refine hf.martingaleTransform_min (fun x ↦ (hz x).mono (iInf_le _ a))
+      (fun j _ ↦ hv j) (L := C) fun j hj x ↦ ?_
+    filter_upwards [hbound j x] with ω hω
+    exact hω.trans (mul_le_mul_of_nonneg_right (hC (Set.mem_image_of_mem L hj)) (norm_nonneg x))
   have hpair (i j : ℤ) (hij : i ≤ j) :
       SigmaIntegrable (ℱ i) (g' j) μ ∧ IsRelativeCondExp (ℱ.le i) μ (g' j) (g' i) := by
-    have hi := (hg' i).aestronglyMeasurable.sigmaIntegrable (μ := μ) (ℱ.le i)
-    have hs := hf.sum_Ioc_clm_apply_sub i
-      (v := fun k ω ↦ (v k ω : E →+ Y).toRealLinearMap (v k ω).continuous)
-      (fun k _ ↦ hv k) (L := L) (fun k _ ↦ hL k)
-    have heq : (fun ω ↦ ∑ k ∈ Ioc i j, v k ω (f k ω - f (k - 1) ω)) =ᵐ[μ] g' j - g' i :=
-      ht.ae_sub_eq_sum_Ioc.mono fun _ hω ↦ (hω hij).symm
-    have hσ := (hs.sigmaIntegrable hij).congr heq
+    have hi := ht.sigmaIntegrable_of_truncations (hg' i) fun a hai ↦ by
+      have hw := hwin a i
+      have hs := hw.sigmaIntegrable (i := i) le_rfl
+      have hm := hw.stronglyAdapted i
+      rw [Filtration.comp_apply, max_eq_right hai, min_self] at hs hm
+      exact hs.finStronglyMeasurable_trim (ℱ.le i) hm
+    have hw := hwin i j
+    have heq : martingaleTransform z v i f j - martingaleTransform z v i f i =ᵐ[μ] g' j - g' i :=
+      ht.ae_sub_eq_sum_Ioc.mono fun ω hω ↦
+        (martingaleTransform_sub_eq_sum_Ioc z v le_rfl hij f ω).trans (hω hij).symm
+    have hσ : SigmaIntegrable (ℱ i) (g' j - g' i) μ := by
+      refine SigmaIntegrable.congr ?_ heq
+      simpa only [Filtration.comp_apply, max_self, min_self, min_eq_left hij] using
+        (hw.sigmaIntegrable hij).sub (hw.sigmaIntegrable le_rfl)
     have hzero : IsRelativeCondExp (ℱ.le i) μ (g' j - g' i) 0 := by
-      simpa only [Ioc_self, sum_empty, Pi.zero_def] using
-        (hs.isRelativeCondExp hij).congr_left heq
+      refine IsRelativeCondExp.congr_left ?_ heq
+      have hsub := hw.isRelativeCondExp_sub hij
+      simp only [min_self, min_eq_left hij] at hsub
+      convert hsub using 1
+      simp only [Filtration.comp_apply, max_self]
     simpa only [sub_add_cancel, zero_add] using
       And.intro (hσ.add hi) (hzero.add (hi.isRelativeCondExp_self
         (hg' i).aestronglyMeasurable) hσ hi)
