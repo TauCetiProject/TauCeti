@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Norm
 public import TauCeti.RepresentationTheory.Langlands.Arthur.Parameter.Class
 public import TauCeti.RepresentationTheory.Langlands.LGroup.BinaryForm
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
+import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.RepresentationTheory.Langlands.Tempered.GeneralLinear
 import TauCeti.Topology.Separation.Hausdorff
 
@@ -62,7 +63,7 @@ variable [IsTopologicalRing k] [Finite σ.range] (I : Subgroup W)
 
 /-- The principal Arthur parameter of `GL_{d+1}`. -/
 def principalArthurParameter : ArthurParameter σ I :=
-  haveI := LGroup.neZero_natCard_range_of_eq_one (R := k) hσ
+  haveI := MonoidHom.neZero_natCard_range_of_eq_one (R := k) hσ
   (AdmissibleParameter.standard σ I).coprodSL2 (LGroup.binaryFormsHom σ)
     LGroup.isAlgebraic_binaryFormsHom (commute_standard_binaryFormsHom hσ I)
 
@@ -70,7 +71,7 @@ def principalArthurParameter : ArthurParameter σ I :=
 value at `t` of the representation on binary forms. -/
 theorem principalArthurParameter_apply (x : (W × SL(2, k)) × SL(2, k)) :
     principalArthurParameter hσ I x = inr x.1.1 * LGroup.binaryFormsHom σ x.2 := by
-  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hσ
+  have := MonoidHom.neZero_natCard_range_of_eq_one (R := k) hσ
   rw [principalArthurParameter, AdmissibleParameter.coprodSL2_apply,
     AdmissibleParameter.standard_apply]
 
@@ -144,7 +145,7 @@ example [IsTopologicalGroup W] :
 
 /-- The principal Arthur parameter is bounded. -/
 example : (principalArthurParameter hσ I).IsBounded := by
-  have := LGroup.neZero_natCard_range_of_eq_one (R := ℂ) hσ
+  have := MonoidHom.neZero_natCard_range_of_eq_one (R := ℂ) hσ
   rw [principalArthurParameter, AdmissibleParameter.isBounded_coprodSL2_iff]
   exact AdmissibleParameter.isTempered_standard
 

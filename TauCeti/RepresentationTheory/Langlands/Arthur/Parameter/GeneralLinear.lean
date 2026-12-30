@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.RepresentationTheory.Langlands.Arthur.Parameter.Functoriality
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
+import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.GroupTheory.GroupAction.ConjAct.Subgroup
 
 /-!
@@ -208,7 +209,7 @@ variable [SeparatelyContinuousMul (LGroup τ k)]
 /-- **The dual of a class of Arthur parameters of `GLₙ`**, given by the inverse transpose of the
 `GLₙ(k)`-coordinate. -/
 def dual : ArthurParameterClass τ I → ArthurParameterClass τ I :=
-  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
+  have := MonoidHom.neZero_natCard_range_of_eq_one (R := k) hτ
   map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom) fun w ↦ by simp [hτ]
 
 /-- The dual is the map on classes induced by the inverse transpose. -/
@@ -228,25 +229,25 @@ theorem dual_mk [NeZero (Nat.card τ.range : k)] (ψ : ArthurParameter τ I) :
 /-- The dual of the dual of a class is the class itself. -/
 @[simp]
 theorem dual_dual (c : ArthurParameterClass τ I) : dual hτ (dual hτ c) = c := by
-  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
+  have := MonoidHom.neZero_natCard_range_of_eq_one (R := k) hτ
   simp [dual_def]
 
 /-- The dual of a class is bounded exactly when the class is. -/
 @[simp]
 theorem isBounded_dual_iff {c : ArthurParameterClass τ I} :
     (dual hτ c).IsBounded ↔ c.IsBounded := by
-  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
+  have := MonoidHom.neZero_natCard_range_of_eq_one (R := k) hτ
   rw [dual_def]
   -- The inverse transpose is a homeomorphism on points.
   refine isBounded_map_iff _ ?_
   rw [← CommHopfAlgCat.coe_ofIso, ← BialgEquiv.coe_mapDomainContinuousMulEquiv]
-  exact (BialgEquiv.mapDomainContinuousMulEquiv _).toHomeomorph.isClosedEmbedding
+  exact (BialgEquiv.mapDomainContinuousMulEquiv _).toHomeomorph.isProperMap
 
 /-- The dual of a class is trivial on the Arthur `SL₂` exactly when the class is. -/
 @[simp]
 theorem isTrivialOnArthurSL2_dual_iff {c : ArthurParameterClass τ I} :
     (dual hτ c).IsTrivialOnArthurSL2 ↔ c.IsTrivialOnArthurSL2 := by
-  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
+  have := MonoidHom.neZero_natCard_range_of_eq_one (R := k) hτ
   refine ⟨fun hc ↦ ?_, fun hc ↦ ?_⟩
   · rw [← dual_dual hτ c, dual_def]
     exact hc.map _
@@ -257,7 +258,7 @@ theorem isTrivialOnArthurSL2_dual_iff {c : ArthurParameterClass τ I} :
 @[simp]
 theorem isTrivialOnDeligneSL2_dual_iff {c : ArthurParameterClass τ I} :
     (dual hτ c).IsTrivialOnDeligneSL2 ↔ c.IsTrivialOnDeligneSL2 := by
-  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
+  have := MonoidHom.neZero_natCard_range_of_eq_one (R := k) hτ
   refine ⟨fun hc ↦ ?_, fun hc ↦ ?_⟩
   · rw [← dual_dual hτ c, dual_def]
     exact hc.map _
@@ -284,7 +285,7 @@ theorem isSelfDual_mk_iff {ψ : ArthurParameter τ I} :
       (Matrix.GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
         ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom)).conjugacyClass =
       ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom).conjugacyClass := by
-  have := LGroup.neZero_natCard_range_of_eq_one (R := k) hτ
+  have := MonoidHom.neZero_natCard_range_of_eq_one (R := k) hτ
   rw [isSelfDual_iff, dual_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ]
   exact Eq.congr_left <| congrArg MonoidHom.conjugacyClass <|
     MonoidHom.ext (ψ.toGeneralLinear_map_inverseTranspose hτ)

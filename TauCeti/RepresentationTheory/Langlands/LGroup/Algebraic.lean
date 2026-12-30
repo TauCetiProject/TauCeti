@@ -231,22 +231,23 @@ theorem isAlgebraic_map_comp_iff_of_surjective [Infinite k]
 
 /-- **Lifting homomorphisms along a closed immersion.** Let `G` be a closed subgroup of `G'`, stable
 under `W`, over an infinite field. A continuous homomorphism `ρ` to the L-group of `G'` whose
-`G'(k)`-coordinates lie in `G(k)` lifts to a continuous homomorphism `θ` to the L-group of `G`. On
-every `SL₂(k)` that `ρ` maps to `G'(k)`, the lift is algebraic exactly when `ρ` is. -/
+`G'(k)`-coordinates lie in `G(k)` lifts to a continuous homomorphism `θ` to the L-group of `G`. The
+composite of the lift with a homomorphism from `SL₂(k)` is algebraic exactly when that of `ρ` is. -/
 theorem exists_continuous_map_comp_eq_of_surjective [Infinite k] [TopologicalSpace k]
     [TopologicalSpace W] {M : Type*} [Monoid M] [TopologicalSpace M]
     {σ' : W →* Aut H'} (h : ∀ w, (σ' w).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
     (hφ : Function.Surjective φ.hom) {ρ : M →* LGroup σ' k} (hρ : Continuous ρ)
     (hmem : ∀ x, (ρ x).left ∈ (BialgHom.mapDomain (A := k) φ.hom).range) :
     ∃ θ : M →* LGroup σ k, (LGroup.map φ (.id W) h k).comp θ = ρ ∧ Continuous θ ∧
-      ∀ j : SL(2, k) →* M, (∀ s, (ρ (j s)).right = 1) →
-        (IsAlgebraic (θ.comp j) ↔ IsAlgebraic (ρ.comp j)) := by
+      ∀ j : SL(2, k) →* M, IsAlgebraic (θ.comp j) ↔ IsAlgebraic (ρ.comp j) := by
   obtain ⟨θ, rfl⟩ := (exists_map_comp_eq_iff φ (.id W) h k
-    (BialgHom.mapDomain_injective_of_surjective φ.hom hφ) Function.bijective_id).mpr hmem
+    (BialgHom.mapDomain_injective_of_surjective φ.hom hφ) Function.injective_id).mpr
+      fun x ↦ ⟨hmem x, _, rfl⟩
   refine ⟨θ, rfl, (isEmbedding_map φ (.id W) h k
-    (BialgHom.isEmbedding_mapDomain_of_surjective _ hφ) .id).continuous_iff.mpr hρ, fun j hj ↦ ?_⟩
+    (BialgHom.isEmbedding_mapDomain_of_surjective _ hφ) .id).continuous_iff.mpr hρ, fun j ↦
+      ⟨fun hθ ↦ hθ.map (f := .id W) h, fun hθ ↦ ?_⟩⟩
   exact (isAlgebraic_map_comp_iff_of_surjective (f := .id W) h hφ
-    fun s ↦ by simpa using hj s).symm
+    fun s ↦ by simpa using hθ.right_apply s).mp hθ
 
 end Field
 

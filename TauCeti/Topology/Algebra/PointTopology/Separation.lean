@@ -20,12 +20,13 @@ Let `A` be a `k`-algebra and `R` a topological `k`-algebra. The point topology o
 points:
 
 * if `R` is Hausdorff, so are the points;
+* if `R` is an R₁ space, so are the points;
 * if `R` is totally disconnected, so are the points;
 * if `R` is second countable and `A` is of finite type, so are the points;
 * if `R` is locally compact and T1 and `A` is of finite type, so are the points (this is
   `TauCeti.PointTopology.locallyCompactSpace_of_finiteType`, made an instance here).
 
-All four are instances, both on `A →ₐ[k] R` and on the convolution type `WithConv (A →ₐ[k] R)`
+All five are instances, both on `A →ₐ[k] R` and on the convolution type `WithConv (A →ₐ[k] R)`
 carrying the group of points of an affine group scheme. Over a nonarchimedean local field `E`, which
 is Hausdorff, totally disconnected, locally compact and second countable
 (`TauCeti/NumberTheory/LocalField/Topology.lean`), they make the group `G(E)` of points of an affine
@@ -38,6 +39,7 @@ since translations and inversion are continuous.
 ## Main declarations
 
 * `TauCeti.PointTopology.instT2Space`, `TauCeti.PointTopology.instT2SpaceWithConv`.
+* `TauCeti.PointTopology.instR1Space`, `TauCeti.PointTopology.instR1SpaceWithConv`.
 * `TauCeti.PointTopology.instTotallyDisconnectedSpace`,
   `TauCeti.PointTopology.instTotallyDisconnectedSpaceWithConv`.
 * `TauCeti.PointTopology.instSecondCountableTopology`,
@@ -75,6 +77,15 @@ instance instT2Space [T2Space R] : T2Space (A →ₐ[k] R) :=
 Hausdorff space. -/
 instance instT2SpaceWithConv [T2Space R] : T2Space (WithConv (A →ₐ[k] R)) :=
   isHomeomorph_ofConv.isEmbedding.t2Space
+
+/-- Points with values in a ring whose topology is R₁ form an R₁ space. -/
+instance instR1Space [R1Space R] : R1Space (A →ₐ[k] R) :=
+  isEmbedding_coeFn.isInducing.r1Space
+
+/-- The convolution type `WithConv (A →ₐ[k] R)` of points with values in a ring whose topology is R₁
+is an R₁ space. -/
+instance instR1SpaceWithConv [R1Space R] : R1Space (WithConv (A →ₐ[k] R)) :=
+  isHomeomorph_ofConv.isInducing.r1Space
 
 /-- Points with values in a totally disconnected ring form a totally disconnected space. -/
 instance instTotallyDisconnectedSpace [TotallyDisconnectedSpace R] :

@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Langlands.AdmissibleParameter.Tempere
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.Topology.Algebra.PointTopology.Separation
+import TauCeti.Topology.Maps.Proper.CompactClosure
 import TauCeti.Topology.Separation.Hausdorff
 
 /-!
@@ -46,7 +47,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat Topology
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
 open scoped MatrixGroups SemidirectProduct
 
 namespace TauCeti.Langlands
@@ -92,6 +93,19 @@ theorem toMonoidHom_map (ρ : AdmissibleParameter σ I) :
 theorem weil_map (ρ : AdmissibleParameter σ I) :
     (ρ.map h).weil = (LGroup.map φ (.id W) h k).comp ρ.weil :=
   MonoidHom.ext fun w ↦ by simp
+
+/-- Functoriality takes the parameter given by a section `f` of the L-group to the parameter given
+by the composite of `f` with the homomorphism of L-groups. -/
+@[simp]
+theorem map_ofWeil (f : W →* LGroup σ k) (hf : rightHom.comp f = MonoidHom.id W)
+    (hc : Continuous f) (hI : ((fun w ↦ (f w).left) '' (I : Set W)).Finite)
+    (hs : ∀ w, LGroup.IsSemisimple (f w)) :
+    (ofWeil f hf hc hI hs).map h = ofWeil ((LGroup.map φ (.id W) h k).comp f)
+      (by simpa using ((ofWeil f hf hc hI hs).map h).rightHom_comp_weil)
+      (by simpa using ((ofWeil f hf hc hI hs).map h).continuous_weil)
+      (by simpa [-BialgHom.mapDomain_apply] using ((ofWeil f hf hc hI hs).map h).finite_image_left)
+      (fun w ↦ by simpa using ((ofWeil f hf hc hI hs).map h).isSemisimple_weil w) :=
+  ext fun x ↦ by simp
 
 /-- Functoriality takes the standard parameter to the standard parameter. -/
 @[simp]
@@ -145,23 +159,23 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
     have hss' (w : W) : LGroup.IsSemisimple (θ (w, 1)) :=
       (LGroup.isSemisimple_map_iff_of_surjective (f := .id W) h hφ
         (σ'.range.natCast_orderOf_ne_zero ⟨_, rfl⟩ (NeZero.ne _))).mp (hss w)
-    have halg' := (halg (.inr W SL(2, k)) fun s ↦ by simp).mpr ρ'.isAlgebraic_comp_inr
+    have halg' := (halg (.inr W SL(2, k))).mpr ρ'.isAlgebraic_comp_inr
     exact ⟨⟨θ, MonoidHom.ext hr, hcont, hfin, hss', halg'⟩, ext hθ'⟩
 
 /-- **Functoriality preserves tempered parameters.** -/
-theorem IsTempered.map [T2Space k] {ρ : AdmissibleParameter σ I} (hρ : ρ.IsTempered) :
+theorem IsTempered.map [R1Space k] {ρ : AdmissibleParameter σ I} (hρ : ρ.IsTempered) :
     (ρ.map h).IsTempered := by
   rw [isTempered_iff] at hρ ⊢
   simpa [Function.comp_def, -BialgHom.mapDomain_apply] using
     IsCompact.closure_range_comp hρ (BialgHom.continuous_mapDomain φ.hom)
 
-/-- If `G(k) → G'(k)` is a closed embedding, then an admissible parameter of `G` is tempered exactly
-when its image is. This covers isomorphisms, and closed immersions `G → G'` over a T1 field by
+/-- If `G(k) → G'(k)` is proper, then an admissible parameter of `G` is tempered exactly when its
+image is. This covers isomorphisms, and closed immersions `G → G'` over a T1 field by
 `BialgHom.isClosedEmbedding_mapDomain_of_surjective`. -/
-theorem isTempered_map_iff (he : IsClosedEmbedding (BialgHom.mapDomain (A := k) φ.hom))
+theorem isTempered_map_iff (hp : IsProperMap (BialgHom.mapDomain (A := k) φ.hom))
     {ρ : AdmissibleParameter σ I} :
     (ρ.map h).IsTempered ↔ ρ.IsTempered := by
-  rw [isTempered_iff, isTempered_iff, he.isCompact_iff, ← he.closure_image_eq, ← Set.range_comp]
+  rw [isTempered_iff, isTempered_iff, ← hp.isCompact_closure_image_iff, ← Set.range_comp]
   simp [Function.comp_def, -BialgHom.mapDomain_apply]
 
 section Conj
@@ -210,18 +224,18 @@ theorem map_map {H'' : _root_.CommHopfAlgCat.{u} k} {σ'' : W →* Aut H''} [Fin
   | h ρ => simp
 
 /-- Functoriality preserves tempered conjugacy classes. -/
-theorem IsTempered.map [T2Space k] {c : AdmissibleParameterClass σ I} (hc : c.IsTempered) :
+theorem IsTempered.map [R1Space k] {c : AdmissibleParameterClass σ I} (hc : c.IsTempered) :
     (c.map h).IsTempered := by
   induction c using Quotient.inductionOn with
   | h ρ => simpa using ((isTempered_mk ρ).mp hc).map h
 
-/-- If `G(k) → G'(k)` is a closed embedding, then a class of admissible parameters of `G` is
-tempered exactly when its image is. -/
-theorem isTempered_map_iff (he : IsClosedEmbedding (BialgHom.mapDomain (A := k) φ.hom))
+/-- If `G(k) → G'(k)` is proper, then a class of admissible parameters of `G` is tempered exactly
+when its image is. -/
+theorem isTempered_map_iff (hp : IsProperMap (BialgHom.mapDomain (A := k) φ.hom))
     {c : AdmissibleParameterClass σ I} : (c.map h).IsTempered ↔ c.IsTempered := by
   induction c using Quotient.inductionOn with
   | h ρ =>
-    rw [map_mk, isTempered_mk, isTempered_mk, AdmissibleParameter.isTempered_map_iff h he]
+    rw [map_mk, isTempered_mk, isTempered_mk, AdmissibleParameter.isTempered_map_iff h hp]
 
 end AdmissibleParameterClass
 

@@ -45,7 +45,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat Topology
+open CategoryTheory SemidirectProduct TauCeti.CommHopfAlgCat
 open scoped MatrixGroups SemidirectProduct
 
 namespace TauCeti.Langlands
@@ -175,22 +175,21 @@ theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective 
         rw [← MonoidHom.comp_assoc, hρθ]
         exact ρ.isAlgebraic_comp_inr
       isAlgebraic_comp_inr :=
-        (halg (.inr (W × SL(2, k)) SL(2, k)) fun s ↦ by simp).mpr
-          ψ'.isAlgebraic_comp_inr }, ext hθ'⟩
+        (halg (.inr (W × SL(2, k)) SL(2, k))).mpr ψ'.isAlgebraic_comp_inr }, ext hθ'⟩
 
 /-- Functoriality preserves bounded Arthur parameters. -/
-theorem IsBounded.map [T2Space k] {ψ : ArthurParameter σ I} (hψ : ψ.IsBounded) :
+theorem IsBounded.map [R1Space k] {ψ : ArthurParameter σ I} (hψ : ψ.IsBounded) :
     (ψ.map h).IsBounded := by
   rw [← isTempered_restrict_iff, restrict_map]
   exact (isTempered_restrict_iff.mpr hψ).map h
 
-/-- If `G(k) → G'(k)` is a closed embedding, then an Arthur parameter of `G` is bounded exactly when
-its image is. This covers isomorphisms, and closed immersions `G → G'` over a T1 field by
+/-- If `G(k) → G'(k)` is proper, then an Arthur parameter of `G` is bounded exactly when its image
+is. This covers isomorphisms, and closed immersions `G → G'` over a T1 field by
 `BialgHom.isClosedEmbedding_mapDomain_of_surjective`. -/
-theorem isBounded_map_iff (he : IsClosedEmbedding (BialgHom.mapDomain (A := k) φ.hom))
+theorem isBounded_map_iff (hp : IsProperMap (BialgHom.mapDomain (A := k) φ.hom))
     {ψ : ArthurParameter σ I} :
     (ψ.map h).IsBounded ↔ ψ.IsBounded := by
-  rw [← isTempered_restrict_iff, restrict_map, AdmissibleParameter.isTempered_map_iff h he,
+  rw [← isTempered_restrict_iff, restrict_map, AdmissibleParameter.isTempered_map_iff h hp,
     isTempered_restrict_iff]
 
 /-- Functoriality commutes with conjugation. -/
@@ -244,18 +243,18 @@ theorem admissibleClass_map (χ : W →ₜ* kˣ) (hχ : (χ '' (I : Set W)).Fini
   | h ψ => simp
 
 /-- Functoriality preserves bounded conjugacy classes. -/
-theorem IsBounded.map [T2Space k] {c : ArthurParameterClass σ I} (hc : c.IsBounded) :
+theorem IsBounded.map [R1Space k] {c : ArthurParameterClass σ I} (hc : c.IsBounded) :
     (c.map h).IsBounded := by
   induction c using Quotient.inductionOn with
   | h ψ => simpa using ((isBounded_mk ψ).mp hc).map h
 
-/-- If `G(k) → G'(k)` is a closed embedding, then a class of Arthur parameters of `G` is bounded
-exactly when its image is. -/
-theorem isBounded_map_iff (he : IsClosedEmbedding (BialgHom.mapDomain (A := k) φ.hom))
+/-- If `G(k) → G'(k)` is proper, then a class of Arthur parameters of `G` is bounded exactly when its
+image is. -/
+theorem isBounded_map_iff (hp : IsProperMap (BialgHom.mapDomain (A := k) φ.hom))
     {c : ArthurParameterClass σ I} : (c.map h).IsBounded ↔ c.IsBounded := by
   induction c using Quotient.inductionOn with
   | h ψ =>
-    rw [map_mk, isBounded_mk, isBounded_mk, ArthurParameter.isBounded_map_iff h he]
+    rw [map_mk, isBounded_mk, isBounded_mk, ArthurParameter.isBounded_map_iff h hp]
 
 /-- Functoriality preserves triviality on the Arthur `SL₂`. -/
 theorem IsTrivialOnArthurSL2.map {c : ArthurParameterClass σ I} (hc : c.IsTrivialOnArthurSL2) :

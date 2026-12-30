@@ -56,7 +56,7 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   homomorphism of L-groups is injective, or a topological embedding, if `G(K) → G'(K)` and `W → W'`
   are.
 * `TauCeti.Langlands.LGroup.exists_map_comp_eq_iff`: the homomorphisms to the L-group of `G'` which
-  factor through the L-group of `G`, if `G(K) → G'(K)` is injective.
+  factor through the L-group of `G`, if `G(K) → G'(K)` and `W → W'` are injective.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
 * `TauCeti.Langlands.LGroup.finite_image_toFiniteForm_iff`: a set of elements has finite image in
@@ -182,29 +182,28 @@ theorem isEmbedding_map [TopologicalSpace K] [TopologicalSpace W] [TopologicalSp
     IsEmbedding (map φ f h K) :=
   SemidirectProduct.isEmbedding_map hφ hf
 
-/-- If `f` is surjective, then an element of the L-group of `G'` comes from the L-group of `G`
-exactly when its `G'(K)`-coordinate comes from `G(K)`. -/
-theorem mem_range_map_iff (hf : Function.Surjective f) {y : LGroup σ' K} :
-    y ∈ (map φ f h K).range ↔ y.left ∈ (BialgHom.mapDomain (A := K) φ.hom).range := by
+/-- An element of the L-group of `G'` comes from the L-group of `G` exactly when its
+`G'(K)`-coordinate comes from `G(K)` and its `W'`-coordinate comes from `W`. -/
+theorem mem_range_map_iff {y : LGroup σ' K} :
+    y ∈ (map φ f h K).range ↔
+      y.left ∈ (BialgHom.mapDomain (A := K) φ.hom).range ∧ y.right ∈ f.range := by
   constructor
   · rintro ⟨x, rfl⟩
-    exact ⟨x.left, (map_left φ f h K x).symm⟩
-  · rintro ⟨g, hg⟩
-    obtain ⟨w, hw⟩ := hf y.right
+    exact ⟨⟨x.left, (map_left φ f h K x).symm⟩, ⟨x.right, (map_right φ f h K x).symm⟩⟩
+  · rintro ⟨⟨g, hg⟩, ⟨w, hw⟩⟩
     exact ⟨⟨g, w⟩, SemidirectProduct.ext (by simp [← hg]) (by simp [hw])⟩
 
 /-- Let `G(K) → G'(K)` be injective, for example for a closed subgroup `G` of `G'`, and let `f` be
-bijective. A homomorphism to the L-group of `G'` factors through the L-group of `G` exactly when its
-`G'(K)`-coordinates lie in the image of `G(K)`. -/
+injective. A homomorphism to the L-group of `G'` factors through the L-group of `G` exactly when its
+`G'(K)`-coordinates lie in the image of `G(K)` and its `W'`-coordinates lie in the image of `W`. -/
 theorem exists_map_comp_eq_iff {M : Type*} [Monoid M]
-    (hφ : Function.Injective (BialgHom.mapDomain (A := K) φ.hom)) (hf : Function.Bijective f)
+    (hφ : Function.Injective (BialgHom.mapDomain (A := K) φ.hom)) (hf : Function.Injective f)
     {ρ : M →* LGroup σ' K} :
     (∃ θ : M →* LGroup σ K, (map φ f h K).comp θ = ρ) ↔
-      ∀ x, (ρ x).left ∈ (BialgHom.mapDomain (A := K) φ.hom).range := by
-  simp_rw [← mem_range_map_iff φ f h K hf.surjective]
+      ∀ x, (ρ x).left ∈ (BialgHom.mapDomain (A := K) φ.hom).range ∧ (ρ x).right ∈ f.range := by
+  simp_rw [← mem_range_map_iff φ f h K]
   exact ⟨by rintro ⟨θ, rfl⟩ x; exact ⟨θ x, rfl⟩, fun hρ ↦
-    ((ρ.existsUnique_comp_eq_iff_of_injective _ (map_injective φ f h K hφ hf.injective)).mpr
-      hρ).exists⟩
+    ((ρ.existsUnique_comp_eq_iff_of_injective _ (map_injective φ f h K hφ hf)).mpr hρ).exists⟩
 
 /-- The homomorphism of L-groups sends the kernel `G(K)` of the projection to `W` to the kernel
 `G'(K)` of the projection to `W'`. This is its restriction to these subgroups. -/
