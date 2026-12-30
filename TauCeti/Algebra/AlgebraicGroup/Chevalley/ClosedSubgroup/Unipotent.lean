@@ -242,6 +242,12 @@ private def unipotentSpecIso : (Spec (.of (MvPolynomial {γ // γ ∈ l} ℤ))).
     (CommHopfAlgCat.quotientSpec D.coordinateHopfAlgebra (D.unipotentIdeal degree)).X :=
   (TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv (D.unipotentCoordinateEquiv degree hl hmem)).symm
 
+/-- The coordinates on `U_degree` as an isomorphism of schemes are the spectrum of the coordinates
+as an isomorphism of algebras. -/
+private theorem unipotentSpecIso_hom_left : (D.unipotentSpecIso degree hl hmem).hom.left =
+    Spec.map (CommRingCat.ofHom (D.unipotentCoordinateEquiv degree hl hmem).toRingHom) := by
+  rw [unipotentSpecIso, Iso.symm_hom, TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv_inv_left]
+
 /-- **Ordered multiplication is an isomorphism of schemes onto the unipotent subgroup scheme**, for
 every enumeration `l` of the roots of positive degree. The target does not depend on `l`. -/
 def rootProductIso : t.rootProductParameters l ≅
@@ -260,12 +266,14 @@ theorem rootProductIso_hom_comp_quotientSpecι :
       ((D.unipotentCoordinateEquiv degree hl hmem).toRingEquiv.toRingHom).comp
         (Ideal.Quotient.mkₐ ℤ (D.unipotentIdeal degree).toIdeal).toRingHom :=
     RingHom.ext fun x ↦ (D.unipotentCoordinateEquiv_mk degree hl hmem x).symm
-  rw [← cancel_epi (t.rootProductParametersPoint l), rootProductIso, Iso.trans_hom, Iso.symm_hom,
-    asIso_inv, Category.assoc, IsIso.hom_inv_id_assoc]
+  have hp : t.rootProductParametersPoint l ≫ (D.rootProductIso degree hl hmem).hom =
+      (D.unipotentSpecIso degree hl hmem).hom := by
+    simp only [rootProductIso, Iso.trans_hom, Iso.symm_hom, asIso_inv, IsIso.hom_inv_id_assoc]
+  rw [← cancel_epi (t.rootProductParametersPoint l), reassoc_of% hp]
   apply Over.OverMorphism.ext
-  rw [← spec_map_rootProductPullback, h, CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc,
-    Over.comp_left, unipotentSpecIso, Iso.symm_hom,
-    TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv_inv_left, CommHopfAlgCat.quotientSpecι_hom_hom]
+  rw [← spec_map_rootProductPullback, h, CommRingCat.ofHom_comp, Spec.map_comp, Over.comp_left,
+    unipotentSpecIso_hom_left, CommHopfAlgCat.quotientSpecι_hom_hom, CommHopfAlgCat.hom_mkQuotient,
+    Bialgebra.Quotient.mkBialgHom_toAlgHom, Category.assoc]
   -- `D.groupScheme` is by definition the spectrum of its coordinate ring.
   exact congrArg (Spec.map _ ≫ ·) (Category.comp_id _).symm
 

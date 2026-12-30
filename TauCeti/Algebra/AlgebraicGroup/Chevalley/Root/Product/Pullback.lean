@@ -113,7 +113,8 @@ theorem spec_map_rootProductPullback (l : List (Fin t.numRoots)) :
         eqToHom (GeneralLinear.groupScheme_X_left ℤ D.dim).symm := by
     rw [groupSchemeι_def, UniversalEnvelopingAlgebra.kostantToralGroupSchemeι_def,
       Grp.comp_hom_hom, Over.comp_left, DiagonalizableGroup.eqToHom_hom_hom_left,
-      CommHopfAlgCat.quotientSpecι_hom_hom]
+      CommHopfAlgCat.quotientSpecι_hom_hom, CommHopfAlgCat.hom_mkQuotient,
+      Bialgebra.Quotient.mkBialgHom_toAlgHom]
     -- `D.groupScheme` is by definition the spectrum of its coordinate ring.
     exact Category.id_comp _
   have hc : CommRingCat.ofHom (D.rootProductCoordinateMap l).toRingHom =
