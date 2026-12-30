@@ -99,6 +99,8 @@ subsingleton or the local homology of `M` vanishes). If instead `‖g z - f z‖
 * `TauCeti.HomologicalOrientation.degree_addRight`: translations of a finite-dimensional real
   normed space have degree one, being properly homotopic to the identity, and so local index one
   (`TauCeti.HomologicalOrientation.localIndex_addRight`).
+* `TauCeti.HomologicalOrientation.localIndex_continuousLinearEquiv_eq`: a continuous linear
+  equivalence of finite-dimensional real normed spaces has the same local index at every point.
 * `TauCeti.HomologicalOrientation.exists_eventuallyEq_and_localIndex_comap_eq`: the local index
   of a map read in open coordinates `j : M → E`, `k : N → F` of finite-dimensional real normed
   spaces is that of a map `E → F` agreeing with the coordinate expression near the point.
@@ -820,6 +822,25 @@ theorem localIndex_addRight (hE : finrank ℝ E = n) (v x : E) :
   have hfib : ContinuousMap.addRight v ⁻¹' {x + v} = {x} := by ext; simp
   rw [← o.localDegree_eq_localIndex o hE hE _ hfib,
     o.localDegree_eq_degree o hE hE (Homeomorph.addRight v).isProperMap, o.degree_addRight hE]
+
+/-- **Linear equivalences have the same local index everywhere.** A continuous linear equivalence
+`L` between finite-dimensional real normed spaces commutes with translations, which have local
+index `1`, so its local index at `x` is its local index at `y`. -/
+theorem localIndex_continuousLinearEquiv_eq {G : Type} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [FiniteDimensional ℝ G] (oG : HomologicalOrientation G G n) (hE : finrank ℝ E = n)
+    (hG : finrank ℝ G = n) (L : E ≃L[ℝ] G) (x y : E) :
+    o.localIndex oG ⟨L, L.continuous⟩ x = o.localIndex oG ⟨L, L.continuous⟩ y := by
+  let Lc : C(E, G) := ⟨L, L.continuous⟩
+  suffices h : ∀ x, o.localIndex oG Lc x = o.localIndex oG Lc 0 from (h x).trans (h y).symm
+  intro x
+  -- `L` commutes with translations, which have local index `1`.
+  have h := congrArg (o.localIndex oG · 0) (show Lc.comp (.addRight x) =
+    (ContinuousMap.addRight (L x)).comp Lc from ContinuousMap.ext fun z ↦ map_add L z x)
+  rw [localIndex_comp _ o oG hG (eventually_nhdsWithin_of_forall
+      fun z hz h ↦ hz (L.injective h)), localIndex_comp _ oG oG hG
+      (eventually_nhdsWithin_of_forall fun z hz h ↦ hz (add_right_cancel h)),
+    localIndex_addRight o hE, localIndex_addRight oG hG, mul_one, one_mul] at h
+  simpa using h
 
 /-- **The translated identity chart preserves every orientation.** The identity chart of `E`,
 followed by the translation taking `z` to the origin, carries the local orientation `o z` to

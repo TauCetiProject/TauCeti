@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.RestrictScalars
 public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Maschke
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Coalgebra.Comodule.StableLattice
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
 # Covering finite comodules by scalar extensions
 
-Let `H` be a bialgebra over a commutative semiring `R`, and let `A` be a commutative `R`-algebra.
+Let `H` be a coalgebra over a commutative semiring `R`, and let `A` be a commutative `R`-algebra.
 This file compares the finite comodules over `A ⊗[R] H` with the scalar extensions `A ⊗[R] V` of
 finite comodules `V` over `H`. If `H` is projective over `R`, each finite comodule over `A ⊗[R] H`
 is a quotient of such a scalar extension. If `H` is also a Hopf algebra with a normalized
@@ -49,11 +51,12 @@ universe u v w x
 
 variable {R : Type u} [CommSemiring R] {A : Type x} [CommSemiring A] [Algebra R A] {H : Type v}
 
-/-- Let the bialgebra `H` be flat over `R`. Let `M` be a comodule over `A ⊗[R] H` that is finitely
+/-- Let the coalgebra `H` be flat over `R`. Let `M` be a comodule over `A ⊗[R] H` that is finitely
 generated over `A`, such that every element of `M` lies in an `H`-subcomodule that is finitely
 generated over `R`. Then `M` is a quotient of the scalar extension of an `H`-comodule that is
 finitely generated over `R`. -/
-theorem exists_surjective_baseChange_of_exists_mem [Semiring H] [Bialgebra R H] [Module.Flat R H]
+theorem exists_surjective_baseChange_of_exists_mem [AddCommMonoid H] [Module R H]
+    [Coalgebra R H] [Module.Flat R H]
     (M : FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] H))
     (hM : ∀ m : (ComoduleCat.restrictScalars R A H).obj M.obj,
       ∃ V : Subcomodule R H ((ComoduleCat.restrictScalars R A H).obj M.obj),
@@ -68,16 +71,17 @@ theorem exists_surjective_baseChange_of_exists_mem [Semiring H] [Bialgebra R H] 
   have hM' : ∀ m : M, ∃ V : Subcomodule R H M, Module.Finite R V.toSubmodule ∧ m ∈ V := hM
   obtain ⟨V, hV, p, hp, -⟩ :=
     Comodule.exists_finite_subcomodule_surjective_baseChange_of_exists_mem (A := A) hM'
-  have : Module.Finite R V := hV
+  have : Module.Finite R V := (Module.Finite.equiv_iff V.toSubmoduleEquiv).mpr hV
   let := Comodule.baseChange (R := R) (H := H) (M := V) A
   -- The object `(baseChange R H A).obj (of V)` is `A ⊗[R] V` by definition.
   let p' : of (A ⊗[R] V) ⟶ M := ofHom p
   exact ⟨of V, p', hp⟩
 
-/-- Let the bialgebra `H` be projective over `R`. A comodule over `A ⊗[R] H` that is finitely
+/-- Let the coalgebra `H` be projective over `R`. A comodule over `A ⊗[R] H` that is finitely
 generated over `A` is a quotient of the scalar extension of an `H`-comodule that is finitely
 generated over `R`. -/
-theorem exists_surjective_baseChange [Semiring H] [Bialgebra R H] [Module.Projective R H]
+theorem exists_surjective_baseChange [AddCommMonoid H] [Module R H] [Coalgebra R H]
+    [Module.Projective R H]
     (M : FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] H)) :
     ∃ (V : FGComoduleCat.{u, v, max x w} R H) (p : (baseChange R H A).obj V ⟶ M),
       Function.Surjective p :=

@@ -324,6 +324,20 @@ theorem shiftRatio_add [CharZero K] (F : ProperHypergeometricTerm K) (s t s' t' 
       RatFunc₂.shift s t (F.shiftRatio s' t') * F.shiftRatio s t :=
   F.shiftRatio_add_of_forall fun abc _ ↦ factorialShiftRatio_add abc s t s' t'
 
+/-- In characteristic zero, the shift in `k` of a shift ratio:
+`ρ(j, i)(n, k + 1) ρ(0, 1) = ρ(j, i + 1)`. -/
+@[simp]
+theorem shift_zero_one_shiftRatio_mul [CharZero K] (F : ProperHypergeometricTerm K) (j i : ℕ) :
+    RatFunc₂.shift 0 1 (F.shiftRatio j i) * F.shiftRatio 0 1 = F.shiftRatio j (i + 1) := by
+  simpa [add_comm] using (F.shiftRatio_add 0 1 j i).symm
+
+/-- In characteristic zero, the shift in `n` of a shift ratio:
+`ρ(j, i)(n + 1, k) ρ(1, 0) = ρ(j + 1, i)`. -/
+@[simp]
+theorem shift_one_zero_shiftRatio_mul [CharZero K] (F : ProperHypergeometricTerm K) (j i : ℕ) :
+    RatFunc₂.shift 1 0 (F.shiftRatio j i) * F.shiftRatio 1 0 = F.shiftRatio (j + 1) i := by
+  simpa [add_comm] using (F.shiftRatio_add 1 0 j i).symm
+
 /-- In characteristic zero, the shift ratio `ρ(s, t)` vanishes exactly when `P = 0`, or when
 `z = 0` and `t ≠ 0`. -/
 @[simp]

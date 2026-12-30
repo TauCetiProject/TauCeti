@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Action.Defs
-public import Mathlib.Algebra.Group.Opposite
+public import Mathlib.Algebra.Group.Action.Hom
+public import Mathlib.Algebra.Group.Action.Opposite
 
 /-!
 # Actions by opposite scalars
@@ -23,6 +23,12 @@ central (`IsCentralScalar.of_isScalarTower`).
 public section
 
 open MulOpposite
+
+/-- Left multiplication through a homomorphism commutes with right multiplication. -/
+theorem MonoidHom.compHom_smulCommClass_op {M N : Type*} [Monoid M] [Monoid N] (f : M →* N) :
+    letI := MulAction.compHom N f
+    SMulCommClass M Nᵐᵒᵖ N :=
+  SMul.comp.smulCommClass (⇑f)
 
 /-- Under the scalar tower law, an element and its opposite act identically. -/
 theorem TauCeti.IsScalarTower.op_smul_eq_smul {M X : Type*} [Monoid M] [SMul M X]

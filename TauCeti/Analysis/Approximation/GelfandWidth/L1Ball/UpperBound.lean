@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Approximation.GelfandWidth.L1Ball.Basic
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.Robust.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Statistics.HighDimensional.SparseRecovery.Concentration
@@ -112,8 +113,7 @@ private theorem exists_order {m N : ℕ} (hm : 0 < m) (hmN : m < N)
   have hN0 : (0 : ℝ) < N := hm'.trans hN
   have hsplit : Real.log (Real.exp 1 * N / m) = 1 + Real.log (N / m) := by
     rw [mul_div_assoc, Real.log_mul (Real.exp_pos 1).ne' (by positivity), Real.log_exp]
-  have hL1 : 1 ≤ Real.log (Real.exp 1 * N / m) := by
-    linarith [Real.log_nonneg ((one_le_div hm').2 hN.le)]
+  have hL1 : 1 ≤ Real.log (Real.exp 1 * N / m) := Real.one_le_log_exp_one_mul_div hm' hN.le
   set L := Real.log (Real.exp 1 * N / m)
   have hx1 : 1 ≤ m / (2048 * L) := (one_le_div (by positivity)).2 h
   set s := ⌊m / (2048 * L)⌋₊
@@ -176,10 +176,8 @@ theorem gelfandWidth_l1Ball_le {m N : ℕ} (hp : p ≤ 2) (hm : 0 < m) :
     rw [gelfandWidth_l1Ball_eq_zero p (Fin N) (by simpa using hNm)]
     exact zero_le
   have hm' : (0 : ℝ) < m := by exact_mod_cast hm
-  have hL : 0 < Real.log (Real.exp 1 * N / m) := by
-    refine Real.log_pos ((one_lt_div hm').2 ?_)
-    have hN : (m : ℝ) < N := by exact_mod_cast hmN
-    nlinarith [Real.add_one_le_exp (1 : ℝ)]
+  have hL : 0 < Real.log (Real.exp 1 * N / m) :=
+    one_pos.trans_le (Real.one_le_log_exp_one_mul_div hm' (by exact_mod_cast hmN.le))
   set β := min 1 (Real.log (Real.exp 1 * N / m) / m) with hβ
   rcases le_or_gt (2048 * Real.log (Real.exp 1 * N / m)) m with h | h
   · obtain ⟨s, hs, hsN, hsβ, hsize⟩ := exists_order hm hmN h

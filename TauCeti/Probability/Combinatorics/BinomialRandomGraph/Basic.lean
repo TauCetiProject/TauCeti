@@ -63,6 +63,9 @@ disjoint prescribed set are not.
 * `SimpleGraph.binomialRandom_setOf_comap_eq` — the probability of a prescribed induced graph;
 * `SimpleGraph.iIndepFun_comap_binomialRandom` and `SimpleGraph.indepFun_comap_binomialRandom` —
   pullbacks reading pairwise disjoint sets of pairs are independent;
+* `SimpleGraph.binomialRandom_inter_eq_mul_of_disjoint` — events determined by disjoint sets of
+  pairs are independent;
+* `SimpleGraph.binomialRandom_setOf_induce_mem` — the law of an induced subgraph;
 * `SimpleGraph.binomialRandom_setOf_induce_mem_and_forall_not_adj` — the law of an induced subgraph
   on the event that no edge joins it to a disjoint vertex set;
 * `SimpleGraph.binomialRandom_real_eq_sum_powerset` — on a finite vertex type, the probability of
@@ -327,6 +330,14 @@ theorem binomialRandom_map_comap [Countable W] (f : V ↪ W) :
     map_infinitePi_infinitePi_of_inj (Sym2.map.injective f.injective)]
   simp only [Sym2.isDiag_map f.injective]
 
+/-- **Induced subgraphs.** The subgraph of `G(V, p)` induced on a set `s` of vertices satisfies `T`
+with the probability of `T` under `G(s, p)`. -/
+theorem binomialRandom_setOf_induce_mem [Countable V] (s : Set V) {T : Set (SimpleGraph s)}
+    (hT : MeasurableSet T) : G(V, p) {G | G.induce s ∈ T} = G(s, p) T := by
+  rw [← binomialRandom_map_comap p (Function.Embedding.subtype (· ∈ s)),
+    map_apply (measurable_comap _) hT]
+  simp only [Set.preimage]
+
 /-- **Restriction of expectations.** Restricting `G(W, p)` along an injection `f : V ↪ W` from a
 finite type gives `G(V, p)`, so the expectation of a function of the restricted graph is its
 expectation under `G(V, p)`. -/
@@ -395,6 +406,21 @@ theorem indepFun_comap_binomialRandom [Countable W] {V' : Type*} {f : V → W} {
     (indep_blockSigma_of_disjoint (iIndepFun_mem_edgeSet_binomialRandom p)
       measurable_mem_edgeSet_apply hfg)
     (measurable_comap_blockSigma f).comap_le (measurable_comap_blockSigma g).comap_le
+
+/-- **Events read off disjoint sets of pairs.** On a finite vertex type, an event determined by
+which pairs of a set `S` are edges is independent in `G(V, p)` of an event determined by which pairs
+of a disjoint set `T` are edges. -/
+theorem binomialRandom_inter_eq_mul_of_disjoint [Finite V] {S T : Set (Sym2 V)} (hST : Disjoint S T)
+    {E F : Set (SimpleGraph V)}
+    (hE : ∀ G G' : SimpleGraph V, (∀ e ∈ S, (e ∈ G.edgeSet ↔ e ∈ G'.edgeSet)) → G ∈ E → G' ∈ E)
+    (hF : ∀ G G' : SimpleGraph V, (∀ e ∈ T, (e ∈ G.edgeSet ↔ e ∈ G'.edgeSet)) → G ∈ F → G' ∈ F) :
+    G(V, p) (E ∩ F) = G(V, p) E * G(V, p) F :=
+  (Indep_iff _ _ _).1 (indep_blockSigma_of_disjoint (iIndepFun_mem_edgeSet_binomialRandom p)
+      measurable_mem_edgeSet_apply hST) _ _
+    (measurableSet_blockSigma_of_determined S.toFinite fun G G' h ↦
+      hE G G' fun e he ↦ iff_of_eq (h e he))
+    (measurableSet_blockSigma_of_determined T.toFinite fun G G' h ↦
+      hF G G' fun e he ↦ iff_of_eq (h e he))
 
 /-- **Restriction and absent pairs.** Let `B` be a finite set of non-diagonal pairs, none of which
 has both entries in the range of an injection `f : V ↪ W`. The probability that the restriction of

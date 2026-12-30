@@ -47,18 +47,6 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {J : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : P → ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {p : P}
 
-/-- A number `X` that is at most a small multiple of `a + b m`, for `a, b ≤ X`, is not positive. -/
-private theorem le_zero_of_le_mul_one_div {C m a b X : ℝ} (hC : 0 ≤ C) (hm : 0 ≤ m) (ha : a ≤ X)
-    (hb : b ≤ X) (h : X ≤ C * (1 / (C * (1 + m) + 1) * (a + b * m))) : X ≤ 0 := by
-  have h₁ : a + b * m ≤ (1 + m) * X := by nlinarith
-  have h₂ : X ≤ C * (1 / (C * (1 + m) + 1) * ((1 + m) * X)) := h.trans (by gcongr)
-  have h₃ : C * (1 / (C * (1 + m) + 1) * ((1 + m) * X)) =
-      C * (1 + m) / (C * (1 + m) + 1) * X := by ring
-  have h₄ : C * (1 + m) / (C * (1 + m) + 1) < 1 := by
-    rw [div_lt_one (by positivity)]
-    exact lt_add_one _
-  nlinarith
-
 /-- **Solutions with bijective extended operator are isolated among pairs.** Let `ρ` be a conformal
 weight on the open set `U` such that every `C²` map on `U` with orthonormal jet in `L²(U, ρ ds dt)`
 lies in `W^{1,2}_0(U)`. Let `u` be `C²` on `U`, and let `(J_q, K_{s,q}, K_{t,q})` be a family of
@@ -94,36 +82,25 @@ theorem eventually_eq_and_eqOn_of_injective_floerConformalSobolevOperator_coprod
     ∀ᶠ k in l, q k = p ∧ EqOn (w k) u U := by
   have hU := hρ.isOpen.measurableSet
   have : CompleteSpace (H1 V U ρ) := inferInstance
-  obtain ⟨C, hC⟩ := ContinuousLinearMap.antilipschitz_of_injective_of_isClosed_range _ hinj hclosed
   have hLf' : volume.restrict U L ≠ ∞ := ne_top_of_le_ne_top hLf (Measure.restrict_apply_le _ _)
-  set m : ℝ := (volume.restrict U).real L ^ (1 / (2 : ℝ))
-  have hm : 0 ≤ m := by positivity
-  filter_upwards [hwj, hest (1 / (C * (1 + m) + 1)) (by positivity)] with k hj hk
+  obtain ⟨ε, hε, h⟩ := exists_pos_forall_eq_zero_of_ae_norm_le_indicator hinj hclosed hL hLf'
+  filter_upwards [hwj, hest ε hε] with k hj hk
   have hd : ContDiffOn ℝ 2 (w k - u) U := (hw k).sub hu
   have hj' := memLp_jet_of_memLp_orthonormalJet hρ hj
   set x : H1 V U ρ := ⟨hj'.toLp (jet ρ (w k - u)),
     toLp_jet_mem_H1_of_toLp_orthonormalJet_mem_W1p hρ hj (hmem _ hd hj)⟩
   have hxz : ((x : Lp (V × V × V) 2 (volume.restrict U)) : ℝ × ℝ → V × V × V)
       =ᵐ[volume.restrict U] jet ρ (w k - u) := hj'.coeFn_toLp
-  -- The pointwise bound is a bound of the `L²` norm of the image of `(ξ, q - p)`.
-  have hT := norm_le_mul_add_of_ae_norm_le_indicator hL hLf' (by positivity) (norm_nonneg (q k - p))
-    (f := ((ω.floerConformalSobolevOperator U ρ (J p) (Ks p) (Kt p) u).coprod
-      (ω.floerParameterOperator U J Ks Kt u p)) (x, q k - p))
-    (g := (x : Lp (V × V × V) 2 (volume.restrict U))) (ε := 1 / (C * (1 + m) + 1)) (by
-      rw [coprod_apply]
-      filter_upwards [Lp.coeFn_add (ω.floerConformalSobolevOperator U ρ (J p) (Ks p) (Kt p) u x)
-        (ω.floerParameterOperator U J Ks Kt u p (q k - p)),
-        ω.coeFn_floerConformalSobolevOperator hM x, ω.coeFn_floerParameterOperator hS (q k - p),
-        hxz, ae_restrict_mem hU] with z h₁ h₂ h₃ h₄ hz
-      rw [h₁, Pi.add_apply, h₂, h₃, h₄,
-        floerConformalJetCoeff_jet ω (J p) (Ks p) (Kt p) u _ (hρ.pos z hz)]
-      exact hk z hz)
-  -- So `(ξ, q - p)` vanishes, as the extended operator is bounded below.
-  have hx0 : (x, q k - p) = 0 := norm_le_zero_iff.1 <| by
-    exact le_zero_of_le_mul_one_div C.coe_nonneg hm (norm_fst_le (x, q k - p))
-      (norm_snd_le (x, q k - p)) ((hC.le_mul_norm (map_zero _) (x, q k - p)).trans
-        (mul_le_mul_of_nonneg_left hT C.coe_nonneg))
-  obtain ⟨hx, hq⟩ := Prod.mk_eq_zero.1 hx0
+  -- The extended operator is bounded below, so the pointwise bound makes `(ξ, q - p)` vanish.
+  obtain ⟨hx, hq⟩ := h x (q k - p) (by
+    rw [coprod_apply]
+    filter_upwards [Lp.coeFn_add (ω.floerConformalSobolevOperator U ρ (J p) (Ks p) (Kt p) u x)
+      (ω.floerParameterOperator U J Ks Kt u p (q k - p)),
+      ω.coeFn_floerConformalSobolevOperator hM x, ω.coeFn_floerParameterOperator hS (q k - p),
+      hxz, ae_restrict_mem hU] with z h₁ h₂ h₃ h₄ hz
+    rw [h₁, Pi.add_apply, h₂, h₃, h₄,
+      floerConformalJetCoeff_jet ω (J p) (Ks p) (Kt p) u _ (hρ.pos z hz)]
+    exact hk z hz)
   refine ⟨sub_eq_zero.1 hq, fun z hz ↦ sub_eq_zero.1 ?_⟩
   refine eqOn_zero_of_ae_orthonormalJet_eq_zero hρ hd.continuousOn
     (areaMeasure_absolutelyContinuous.ae_le ?_) hz

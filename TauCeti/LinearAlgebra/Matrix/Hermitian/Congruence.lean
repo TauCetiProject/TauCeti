@@ -24,7 +24,8 @@ acts on the hermitian matrices, and on the skew-hermitian matrices, by the congr
 `Y ↦ C * Y * Cᴴ`. These are `F`-vector spaces of dimension `n ^ 2`
 (`Matrix.finrank_selfAdjoint_submodule`, `Matrix.finrank_skewAdjoint_submodule`), and the
 congruence has `F`-determinant `N_{E/F}(det C) ^ n` on both
-(`Matrix.det_selfAdjointConjugate`, `Matrix.det_skewAdjointConjugate`).
+(`Matrix.det_selfAdjointConjugate`, `Matrix.det_skewAdjointConjugate`). For invertible `C` the
+congruence by `C⁻¹` undoes it (`Matrix.selfAdjointConjugate_inv_selfAdjointConjugate`).
 
 This is the determinant that computes the modulus character of the Siegel parabolic subgroup of a
 unitary group in `2 n` variables: the unipotent radical is a space of `n × n` hermitian (or
@@ -72,6 +73,14 @@ theorem coe_selfAdjointConjugate_apply (C : Matrix n n E)
     (Y : selfAdjoint.submodule F (Matrix n n E)) :
     (selfAdjointConjugate F C Y : Matrix n n E) = C * Y * Cᴴ := by
   simp [selfAdjointConjugate, Matrix.mul_assoc]
+
+/-- The congruence by `C⁻¹` undoes the congruence by an invertible matrix `C`. -/
+theorem selfAdjointConjugate_inv_selfAdjointConjugate [DecidableEq n] {C : Matrix n n E}
+    (hC : IsUnit C.det) (Y : selfAdjoint.submodule F (Matrix n n E)) :
+    selfAdjointConjugate F C⁻¹ (selfAdjointConjugate F C Y) = Y :=
+  Subtype.ext <| by
+    simp [Matrix.mul_assoc, ← conjTranspose_mul, nonsing_inv_mul _ hC,
+      nonsing_inv_mul_cancel_left _ _ hC]
 
 variable (F) in
 /-- The congruence action `Y ↦ C * Y * Cᴴ` of a matrix `C` over `E` on the skew-hermitian
