@@ -49,8 +49,9 @@ Infinity and Choice, and the upward absoluteness of Infinity, also apply to tran
   containing every member of a transitive class that satisfies Infinity satisfies Infinity.
 * `ZFClass.realize_separation_of_forall_subset_mem`,
   `ZFClass.realize_replacement_of_forall_exists_range_subset`,
-  `ZFClass.IsTransitive.realize_choice_of_union_of_forall_subset_mem`: the sufficient conditions for
-  Separation, Replacement and Choice.
+  `ZFClass.IsTransitive.realize_choice_of_union_of_forall_subset_mem`,
+  `ZFClass.IsTransitive.realize_powerSet_iff_forall_powerset_mem`: the sufficient conditions for
+  Separation, Replacement, Choice and Power Set.
 * `ZFClass.IsTransitive.sep_mem_of_realize_iff`: closure of a transitive class satisfying the
   Separation instance for a formula under separation by a predicate that the formula expresses in
   the class.
@@ -272,6 +273,17 @@ theorem IsTransitive.realize_choice_of_union_of_forall_subset_mem (hC : C.IsTran
     exact ⟨fun ⟨⟨hS, _⟩, hzx⟩ ↦ ⟨hS, hzx⟩,
       fun ⟨hS, hzx⟩ ↦ ⟨⟨hS, mem_sUnion_of_mem hzx hx⟩, hzx⟩⟩
   simpa only [hmem] using hS x hx
+
+/-- A transitive class `C` containing every subset of each of its members satisfies Power Set
+exactly when it is closed under power sets. -/
+theorem IsTransitive.realize_powerSet_iff_forall_powerset_mem (hC : C.IsTransitive)
+    (hsub : ∀ x ∈ C, ∀ y ⊆ x, y ∈ C) :
+    C ⊨ set.powerSet ↔ ∀ x ∈ C, ZFSet.powerset x ∈ C := by
+  rw [hC.realize_powerSet_iff]
+  refine forall₂_congr fun x hx ↦ ⟨fun ⟨z, hz, hxz⟩ ↦ ?_, fun hx' ↦ ?_⟩
+  · exact hsub z hz _ fun y hy ↦
+      hxz y (hsub x hx y (ZFSet.mem_powerset.1 hy)) (ZFSet.mem_powerset.1 hy)
+  · exact ⟨ZFSet.powerset x, hx', fun y _ hy ↦ ZFSet.mem_powerset.2 hy⟩
 
 /-! ### Closure of a transitive class satisfying Separation -/
 

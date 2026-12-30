@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.SetTheory.HereditarilyLT
-public import TauCeti.ModelTheory.SetTheory.VonNeumann
 import Mathlib.SetTheory.Cardinal.Continuum
 
 /-!

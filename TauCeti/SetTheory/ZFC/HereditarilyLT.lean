@@ -191,9 +191,6 @@ private theorem isTransitive_prod_envelope (x y : ZFSet.{u}) :
 /-- For an infinite cardinal `κ`, `H_ κ` is closed under Cartesian products `ZFSet.prod`. -/
 theorem prod_mem_hereditarilyLT (hκ : ℵ₀ ≤ κ) (hx : x ∈ H_ κ) (hy : y ∈ H_ κ) :
     prod x y ∈ H_ κ := by
-  have hprod_eq : prod x y = range fun p : x × y ↦ pair p.1.val p.2.val := by
-    ext z
-    simp only [mem_prod, mem_range, Prod.exists, Subtype.exists, exists_prop, eq_comm]
   have hcard_range_prod (g : x × y → ZFSet.{u}) : card (range g) < κ := by
     refine lt_of_le_of_lt ?_ (mul_lt_of_lt hκ (card_lt_of_mem_hereditarilyLT hx)
       (card_lt_of_mem_hereditarilyLT hy))
@@ -208,7 +205,7 @@ theorem prod_mem_hereditarilyLT (hκ : ℵ₀ ≤ κ) (hx : x ∈ H_ κ) (hy : y
   refine card_union_le.trans_lt (add_lt_of_lt hκ ?_ (mem_hereditarilyLT.1 hy))
   refine card_union_le.trans_lt (add_lt_of_lt hκ ?_ (mem_hereditarilyLT.1 hx))
   refine card_union_le.trans_lt (add_lt_of_lt hκ ?_ (hcard_range_prod _))
-  exact card_union_le.trans_lt (add_lt_of_lt hκ (hprod_eq ▸ hcard_range_prod _) hS_lt)
+  exact card_union_le.trans_lt (add_lt_of_lt hκ (prod_eq_range_pair x y ▸ hcard_range_prod _) hS_lt)
 
 /-- For a strong pre-limit cardinal `κ` (that is, `0` or a strong limit cardinal), `H_ κ` is
 closed under power sets. -/

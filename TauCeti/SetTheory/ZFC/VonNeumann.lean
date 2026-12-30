@@ -232,20 +232,10 @@ theorem range_mem_vonNeumann_iff_of_one_lt (ho : 1 < o) :
       ∃ κ : Cardinal.{u}, κ.IsRegular ∧ κ.IsStrongLimit ∧ o = κ.ord := by
   constructor
   · intro hP
-    have hpre : IsSuccPrelimit o :=
-      isSuccPrelimit_iff_forall_singleton_mem_vonNeumann.2 fun y hy ↦ by
-      have h1 : ({∅} : ZFSet.{u}) ∈ V_ o := by
-        have h1eq : (1 : Ordinal.{u}).toZFSet = {∅} := by
-          rw [← zero_add (1 : Ordinal.{u}), toZFSet_add_one, toZFSet_zero, insert_empty_eq]
-        rw [← h1eq]
-        exact toZFSet_mem_vonNeumann_iff.2 ho
-      have : Nonempty ({∅} : ZFSet.{u}) := ⟨⟨∅, mem_singleton.2 rfl⟩⟩
-      have hrange : range (fun _ : ({∅} : ZFSet.{u}) ↦ y) = {y} :=
-        SetLike.coe_injective (by rw [coe_range, Set.range_const, coe_singleton])
-      exact hrange ▸ hP _ h1 _ fun _ ↦ hy
-    have hlim : IsSuccLimit o := ⟨not_isMin_iff.2 ⟨0, zero_lt_one.trans ho⟩, hpre⟩
     have hcard : ∀ a < o, card (V_ a) < o.cof :=
       fun _ ha ↦ card_vonNeumann_lt_cof_of_range_mem hP ha
+    have hlim : IsSuccLimit o := Ordinal.one_lt_cof_iff.1
+      (by simpa only [card_vonNeumann, preBeth_one] using hcard 1 ho)
     refine ⟨o.cof, isRegular_cof hlim, ⟨(isRegular_cof hlim).pos.ne', fun μ hμ ↦ ?_⟩, ?_⟩
     · have hμo : μ.ord < o := (ord_lt_ord.2 hμ).trans_le (ord_cof_le o)
       calc 2 ^ μ = 2 ^ μ.ord.card := by rw [card_ord]

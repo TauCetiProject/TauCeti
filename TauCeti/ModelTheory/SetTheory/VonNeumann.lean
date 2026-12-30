@@ -120,21 +120,13 @@ theorem vonNeumann_realize_pairing_iff : V_ o ⊨ set.pairing ↔ IsSuccPrelimit
 @[simp high]
 theorem vonNeumann_realize_powerSet_iff : V_ o ⊨ set.powerSet ↔ IsSuccPrelimit o := by
   rw [← realize_sentence_coe_iff,
-    (ZFClass.isTransitive_coe.2 (isTransitive_vonNeumann o)).realize_powerSet_iff]
-  constructor
-  · intro h
-    refine isSuccPrelimit_iff_forall_singleton_mem_vonNeumann.2 fun x hx ↦ ?_
-    obtain ⟨z, hz, hsub⟩ := h x hx
-    have hps : powerset x ⊆ z := fun y hy ↦
-      hsub y (mem_vonNeumann_of_subset (mem_powerset.1 hy) hx) (mem_powerset.1 hy)
-    refine mem_vonNeumann.2 ?_
-    have hlt := rank_mono hps
-    rw [rank_powerset] at hlt
-    rw [rank_singleton]
-    exact hlt.trans_lt (mem_vonNeumann.1 hz)
-  · intro ho x hx
-    exact ⟨powerset x, (powerset_mem_vonNeumann_iff ho).2 hx,
-      fun y _ hy ↦ mem_powerset.2 hy⟩
+    (ZFClass.isTransitive_coe.2 (isTransitive_vonNeumann o))
+      |>.realize_powerSet_iff_forall_powerset_mem
+        fun _ hx _ hsub ↦ mem_vonNeumann_of_subset hsub hx]
+  exact ⟨fun h ↦ isSuccPrelimit_iff_forall_singleton_mem_vonNeumann.2 fun x hx ↦
+      mem_vonNeumann_of_subset (fun _ ht ↦ mem_powerset.2 (mem_singleton.1 ht ▸ subset_rfl))
+        (h x hx),
+    fun ho _ hx ↦ (powerset_mem_vonNeumann_iff ho).2 hx⟩
 
 /-- A level `V_ o` satisfies Infinity exactly when `ω < o`. -/
 @[simp high]
@@ -240,9 +232,7 @@ private theorem realize_omegaAddFormula_iff (n : ℕ) (y : V_ (ω + ω)) :
   · rintro ⟨hyo, hωy, f, -, hfi, hfs⟩
     obtain ⟨β, hβ⟩ := isOrdinal_iff_mem_range_toZFSet.1 hyo
     have hωβ : ω ≤ β := toZFSet_subset_toZFSet_iff.1 (by rwa [toZFSet_omega0, hβ])
-    have hβlt : β < ω + ω := by
-      have := mem_vonNeumann.1 y.property
-      rwa [← hβ, rank_toZFSet] at this
+    have hβlt : β < ω + ω := toZFSet_mem_vonNeumann_iff.1 (hβ.symm ▸ y.property)
     have hsub_lt : β - ω < ω := (Ordinal.sub_lt_of_le hωβ).2 hβlt
     obtain ⟨m, hm⟩ := lt_omega0.1 hsub_lt
     have hβeq : β = ω + (m : Ordinal.{u}) := by
@@ -280,18 +270,13 @@ theorem exists_not_vonNeumann_omega0_add_omega0_realize_replacement :
   obtain ⟨B, hB⟩ := hrep ![w] w fun x hx ↦ by
     obtain ⟨n, hn⟩ := mem_omega_iff.1 hx
     have hlt : ω + (n : Ordinal.{u}) < ω + ω := add_lt_add_right (natCast_lt_omega0 n) ω
-    refine ⟨⟨(ω + (n : Ordinal.{u})).toZFSet, toZFSet_mem_vonNeumann_iff.2 hlt⟩, ?_, fun y hy ↦ ?_⟩
-    · have : x = ⟨(n : Ordinal.{u}).toZFSet,
-          toZFSet_mem_vonNeumann_iff.2 ((natCast_lt_omega0 n).trans_le le_self_add)⟩ :=
-        Subtype.ext hn.symm
-      dsimp only
-      rw [this, realize_omegaAddFormula_iff]
-    · have : x = ⟨(n : Ordinal.{u}).toZFSet,
-          toZFSet_mem_vonNeumann_iff.2 ((natCast_lt_omega0 n).trans_le le_self_add)⟩ :=
-        Subtype.ext hn.symm
-      dsimp only at hy
-      rw [this, realize_omegaAddFormula_iff] at hy
-      exact Subtype.ext hy
+    have hx_eq : x = ⟨(n : Ordinal.{u}).toZFSet,
+        toZFSet_mem_vonNeumann_iff.2 ((natCast_lt_omega0 n).trans_le le_self_add)⟩ :=
+      Subtype.ext hn.symm
+    rw [hx_eq]
+    refine (existsUnique_congr fun y ↦ realize_omegaAddFormula_iff n y).2 ?_
+    exact Subtype.val_injective.existsUnique_iff_exists.2
+      ⟨⟨(ω + (n : Ordinal.{u})).toZFSet, toZFSet_mem_vonNeumann_iff.2 hlt⟩, rfl⟩
   have hr : rank (B : ZFSet.{u}) < ω + ω := mem_vonNeumann.1 B.property
   obtain ⟨d, hd, hm⟩ := (Ordinal.lt_add_iff_of_isSuccLimit isSuccLimit_omega0).1 hr
   obtain ⟨m, rfl⟩ := lt_omega0.1 hd

@@ -141,17 +141,12 @@ theorem hereditarilyLT_realize_replacement (hκ : κ.IsRegular) [Finite α]
 @[simp high]
 theorem hereditarilyLT_realize_powerSet_iff : H_ κ ⊨ set.powerSet ↔ κ.IsStrongPrelimit := by
   rw [← realize_sentence_coe_iff,
-    (ZFClass.isTransitive_coe.2 (isTransitive_hereditarilyLT κ)).realize_powerSet_iff]
-  constructor
-  · intro h μ hμ
-    have hμ_mem : μ.ord.toZFSet ∈ H_ κ := toZFSet_mem_hereditarilyLT_iff.2 (ord_lt_ord.2 hμ)
-    obtain ⟨z, hz, hsub⟩ := h _ hμ_mem
-    have hps : powerset μ.ord.toZFSet ⊆ z := fun y hy ↦
-      hsub y (mem_hereditarilyLT_of_subset_toZFSet_ord hμ (mem_powerset.1 hy)) (mem_powerset.1 hy)
-    exact powerset_toZFSet_ord_mem_hereditarilyLT_iff.1 (mem_hereditarilyLT_of_subset hps hz)
-  · intro hκ x hx
-    exact ⟨powerset x, (powerset_mem_hereditarilyLT_iff hκ).2 hx,
-      fun y _ hy ↦ mem_powerset.2 hy⟩
+    (ZFClass.isTransitive_coe.2 (isTransitive_hereditarilyLT κ))
+      |>.realize_powerSet_iff_forall_powerset_mem
+        fun _ hx _ hsub ↦ mem_hereditarilyLT_of_subset hsub hx]
+  refine ⟨fun h μ hμ ↦ ?_, fun hκ _ hx ↦ (powerset_mem_hereditarilyLT_iff hκ).2 hx⟩
+  exact powerset_toZFSet_ord_mem_hereditarilyLT_iff.1
+    (h _ (toZFSet_mem_hereditarilyLT_iff.2 (ord_lt_ord.2 hμ)))
 
 /-- For a nonzero cardinal `κ`, `H_ κ` satisfies Power Set exactly when `κ` is a strong limit. -/
 theorem hereditarilyLT_realize_powerSet_iff_isStrongLimit (hκ : κ ≠ 0) :

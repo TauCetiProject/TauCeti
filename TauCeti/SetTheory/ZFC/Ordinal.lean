@@ -69,6 +69,14 @@ theorem iioToZFSetOrderIso_apply_val (o : Ordinal.{u}) (a : Set.Iio o) :
 theorem iioToZFSetOrderIso_symm_apply_val (o : Ordinal.{u}) (x : o.toZFSet) :
     (o.iioToZFSetOrderIso.symm x).val = ZFSet.rank x.val := (rfl)
 
+/-- Every member of an ordinal difference `c.toZFSet \ a.toZFSet` has rank at least `a`. -/
+private theorem le_rank_of_mem_sdiff_toZFSet {a c : Ordinal.{u}} {z : ZFSet.{u}}
+    (hz : z ∈ c.toZFSet \ a.toZFSet) : a ≤ ZFSet.rank z := by
+  have hz' := ZFSet.mem_sdiff.1 hz
+  rw [← not_lt, ← rank_toZFSet a,
+    ((ZFSet.isOrdinal_toZFSet c).mem hz'.1).rank_lt_iff_mem (ZFSet.isOrdinal_toZFSet a)]
+  exact hz'.2
+
 /-- Translation by `a` gives a bijection between `b.toZFSet` and `(a + b).toZFSet \ a.toZFSet`. -/
 noncomputable def toZFSetEquivSdiffAdd (a b : Ordinal.{u}) :
     b.toZFSet ≃ ((a + b).toZFSet \ a.toZFSet : ZFSet.{u}) :=
@@ -78,32 +86,16 @@ noncomputable def toZFSetEquivSdiffAdd (a b : Ordinal.{u}) :
           fun h ↦ (not_lt_of_ge le_self_add) (toZFSet_mem_toZFSet_iff.1 h)⟩⟩
       invFun := fun z ↦
         let β := (iioToZFSetOrderIso (a + b)).symm ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩
-        have haβ : a ≤ β.val := by
-          by_contra! hlt
-          have hmem : β.val.toZFSet ∈ a.toZFSet := toZFSet_mem_toZFSet_iff.2 hlt
-          have hval : β.val.toZFSet = z.val :=
-            congrArg Subtype.val ((iioToZFSetOrderIso (a + b)).apply_symm_apply
-              ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩)
-          exact (ZFSet.mem_sdiff.1 z.prop).2 (hval ▸ hmem)
-        ⟨β.val - a, (Ordinal.sub_lt_of_le haβ).2 β.prop⟩
+        ⟨β.val - a, (Ordinal.sub_lt_of_le (le_rank_of_mem_sdiff_toZFSet z.prop)).2 β.prop⟩
       left_inv := fun c ↦ by
         apply Subtype.ext
         simp only [iioToZFSetOrderIso_symm_apply_val, rank_toZFSet, Ordinal.add_sub_cancel]
       right_inv := fun z ↦ by
         apply Subtype.ext
         dsimp only
-        have haβ : a ≤ ((iioToZFSetOrderIso (a + b)).symm
-            ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩).val := by
-          by_contra! hlt
-          have hmem : ((iioToZFSetOrderIso (a + b)).symm
-              ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩).val.toZFSet ∈ a.toZFSet :=
-            toZFSet_mem_toZFSet_iff.2 hlt
-          have hval : ((iioToZFSetOrderIso (a + b)).symm
-              ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩).val.toZFSet = z.val :=
-            congrArg Subtype.val ((iioToZFSetOrderIso (a + b)).apply_symm_apply
-              ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩)
-          exact (ZFSet.mem_sdiff.1 z.prop).2 (hval ▸ hmem)
-        rw [Ordinal.add_sub_cancel_of_le haβ]
+        rw [Ordinal.add_sub_cancel_of_le (by
+          rw [iioToZFSetOrderIso_symm_apply_val]
+          exact le_rank_of_mem_sdiff_toZFSet z.prop)]
         exact congrArg Subtype.val ((iioToZFSetOrderIso (a + b)).apply_symm_apply
           ⟨z.val, (ZFSet.mem_sdiff.1 z.prop).1⟩) }
 
