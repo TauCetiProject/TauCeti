@@ -155,9 +155,13 @@ private theorem exists_edge_missing (hp : p.IsPath)
     (he : (p.completeEdges (X \ {a})).Nonempty) :
     ∃ i < p.length, ∀ j, i ≤ j → j ≤ i + 1 → 0 < j → j < p.length →
       Misses G X a (p.getVert j) := by
-  obtain ⟨i, hil, hall⟩ := hp.exists_complete_positions he
+  obtain ⟨i, hil, hiX, hiX'⟩ := p.exists_complete_positions he
   refine ⟨i, hil, fun j hij hji hj hjl ↦ ?_⟩
-  obtain ⟨hmem, hadj⟩ := hall j hij hji hj hjl
+  have hmem := hp.getVert_mem_interior_iff.mpr ⟨hj, hjl⟩
+  have hadj : ∀ w ∈ X \ {a}, G.Adj (p.getVert j) w := by
+    rcases (by omega : j = i ∨ j = i + 1) with rfl | rfl
+    · exact hiX
+    · exact hiX'
   refine ⟨hdis _ (p.getVert_mem_support j), fun h ↦ hi _ hmem ?_,
     fun w hw hn ↦ hadj w ⟨hw, hn⟩⟩
   intro w hw
@@ -293,12 +297,12 @@ private theorem exception_of_deletions (hG : G.IsBerge) (hp : p.IsInducedPath)
 
 private theorem parity_finite (hG : G.IsBerge) {X : Set V} {u v : V} {p : G.Walk u v}
     (hf : X.Finite) (hc : (Gᶜ.induce X).Preconnected)
-    (hp : p.IsInducedPath) (hdis : ∀ w ∈ p.support, w ∉ X)
+    (hp : p.IsInducedPath)
     (hu : ∀ w ∈ X, G.Adj u w) (hv : ∀ w ∈ X, G.Adj v w) (hn : ¬Exception p X) :
     Even (p.completeEdges X).card ↔ Even p.length := by
   classical
   by_cases hX : G.IsIndepSet X
-  · exact (hG.rousselRubio_of_isIndepSet hX hp hdis hu hv).resolve_right fun h ↦ hn (.inl h)
+  · exact (hG.rousselRubio_of_isIndepSet hX hp hu hv).resolve_right fun h ↦ hn (.inl h)
   by_cases hi : ∀ w ∈ p.interior, ¬∀ z ∈ X, G.Adj w z
   · rcases (p.completeEdges X).eq_empty_or_nonempty with hem | he
     · suffices Even p.length by simp [hem, this]
@@ -317,10 +321,11 @@ private theorem parity_finite (hG : G.IsBerge) {X : Set V} {u v : V} {p : G.Walk
       apply hG.exception_of_deletions hp hf hc hX hu hv hi hl hem
       intro Y hY hconn
       have hpar := hG.parity_finite (hf.subset hY.1) hconn hp
-        (fun w hw h ↦ hdis w hw (hY.1 h)) (fun w hw ↦ hu w (hY.1 hw))
+        (fun w hw ↦ hu w (hY.1 hw))
         (fun w hw ↦ hv w (hY.1 hw)) (fun h ↦ hn (h.mono hY.1))
       exact Nat.not_even_iff_odd.mp (hpar.not.mpr (Nat.not_even_iff_odd.mpr ho))
-    · exact hp.isPath.parity_of_complete_edge hi he
+    · obtain ⟨hl, hc⟩ := hp.isPath.length_eq_one_and_card_completeEdges_eq_one hi he
+      rw [hl, hc]
   push Not at hi
   obtain ⟨w, hw, hwX⟩ := hi
   obtain ⟨hm, hwu, hwv⟩ := mem_interior.mp hw
@@ -329,10 +334,10 @@ private theorem parity_finite (hG : G.IsBerge) {X : Set V} {u v : V} {p : G.Walk
   have hrev := hpr.reverse
   rw [reverse_append] at hrev
   have h₁ := hG.parity_finite hf hc (hp.takeUntil hm)
-    (fun z hz ↦ hdis z (p.support_takeUntil_subset_support hm hz)) hu hwX
+    hu hwX
     (hG.not_exception_append_left hpr hwv.symm hv)
   have h₂ := hG.parity_finite hf hc (hp.dropUntil hm)
-    (fun z hz ↦ hdis z (p.support_dropUntil_subset_support hm hz)) hwX hv
+    hwX hv
     (fun h ↦ hG.not_exception_append_left hrev hwu.symm hu h.reverse)
   rw [← p.take_spec hm, card_completeEdges_append hpr.isPath.isTrail, length_append,
     Nat.even_add, Nat.even_add, h₁, h₂]
@@ -344,12 +349,12 @@ decreasing_by
   · exact Nat.add_lt_add_left (length_dropUntil_lt_length hm hwu) _
 
 /-- **Roussel–Rubio parity lemma** (Trotignon, Lemma 7.1). For an induced path
-with both ends complete to a disjoint anticonnected set, the number of complete
+with both ends complete to an anticonnected set, the number of complete
 edges has the parity of the path length, unless the path is odd and admits a
 leap in the set or it has length three with an odd antipath through the set
 between its two internal vertices. -/
 theorem rousselRubio_parity (hG : G.IsBerge) (hc : (Gᶜ.induce X).Preconnected)
-    (hp : p.IsInducedPath) (hdis : ∀ w ∈ p.support, w ∉ X)
+    (hp : p.IsInducedPath)
     (hu : ∀ w ∈ X, G.Adj u w) (hv : ∀ w ∈ X, G.Adj v w) :
     (Even (p.completeEdges X).card ↔ Even p.length) ∨
     (Odd p.length ∧ 3 ≤ p.length ∧ ∃ a ∈ X, ∃ b ∈ X, p.IsLeap a b) ∨
@@ -361,7 +366,7 @@ theorem rousselRubio_parity (hG : G.IsBerge) (hc : (Gᶜ.induce X).Preconnected)
   have heZ := Finset.Subset.antisymm ((p.completeEdges_anti hYZ).trans_eq he)
     (p.completeEdges_anti hZX)
   rw [← heZ]
-  exact hG.parity_finite hfZ hcZ hp (fun w hw h ↦ hdis w hw (hZX h))
+  exact hG.parity_finite hfZ hcZ hp
     (fun w hw ↦ hu w (hZX hw)) (fun w hw ↦ hv w (hZX hw)) (fun h ↦ hn (h.mono hZX))
 
 /-- **Roussel–Rubio lemma** (Chudnovsky, Robertson, Seymour and Thomas,
@@ -375,8 +380,7 @@ theorem rousselRubio (hG : G.IsBerge) (hc : (Gᶜ.induce X).Preconnected)
     (5 ≤ p.length ∧ ∃ a ∈ X, ∃ b ∈ X, p.IsLeap a b) ∨
     (p.length = 3 ∧ ∃ q : Gᶜ.Walk p.snd p.penultimate,
       q.IsInducedPath ∧ Odd q.length ∧ q.interior ⊆ X) := by
-  have hdis := disjoint_of_length_ne_two hp (by have := Nat.odd_iff.mp ho; omega) hu hv
-  rcases hG.rousselRubio_parity hc hp hdis hu hv with h | ⟨_, hl, a, ha, b, hb, h⟩ | h
+  rcases hG.rousselRubio_parity hc hp hu hv with h | ⟨_, hl, a, ha, b, hb, h⟩ | h
   · exact .inl (Finset.card_pos.mp
       (Nat.not_even_iff_odd.mp (h.not.mpr (Nat.not_even_iff_odd.mpr ho))).pos)
   · by_cases h₅ : 5 ≤ p.length
