@@ -57,6 +57,7 @@ theorem pullbackL_id :
   simp
 
 /-- Pullback is homogeneous of degree `k` in the linear map. -/
+@[simp]
 theorem pullbackL_smul (c : ℝ) (B : V →L[ℝ] W) :
     pullbackL k (c • B) = c ^ k • pullbackL k B := by
   ext α v
@@ -64,6 +65,7 @@ theorem pullbackL_smul (c : ℝ) (B : V →L[ℝ] W) :
     α.ofCovector.map_smul_univ (fun _ ↦ c) (B ∘ v)
 
 /-- Pullback is contravariant. -/
+@[simp]
 theorem pullbackL_comp (B : V →L[ℝ] W) (A : W →L[ℝ] X) :
     pullbackL k (A.comp B) = (pullbackL k B).comp (pullbackL k A) := by
   ext α v
