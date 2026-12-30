@@ -53,6 +53,8 @@ For the pair of degree `0` nothing is recorded; then `m = w = 0` and the Hodge v
   `mem_recordedHeights_iff_exists_height_succ`.
 * `TauCeti.Hypergeometric.Parameters.minHeight`, `maxHeight`, with `isLeast_minHeight`,
   `isGreatest_maxHeight` and `toFinset_recordedHeights` (the recorded heights fill the interval).
+* `TauCeti.Hypergeometric.Parameters.minHeight_le_zero` and `neg_one_le_maxHeight`: the
+  unconditional bounds on the extreme recorded heights.
 * `TauCeti.Hypergeometric.Parameters.range_height`: the walk ranges over
   `[minHeight, maxHeight + 1]`.
 * `TauCeti.Hypergeometric.Parameters.weight_eq_sSup_sub_sInf`: the sorted-height formula
@@ -63,12 +65,14 @@ For the pair of degree `0` nothing is recorded; then `m = w = 0` and the Hodge v
   `hodgeVector_vadd`: invariance under shifts.
 * `TauCeti.Hypergeometric.Parameters.recordedHeights_neg`, `weight_neg`, `hodgeNumber_neg` and
   `hodgeVector_neg`: the behaviour under negation.
+* `TauCeti.Hypergeometric.Parameters.weight_swap`: swapping the numerator and denominator
+  preserves the weight.
 * `TauCeti.Hypergeometric.Parameters.hodgeNumber_symm` and `reverse_hodgeVector`: the symmetry of
   the Hodge numbers of a pair stable under negation, and `minHeight_add_maxHeight_of_neg_eq`, the
   centre of that symmetry.
 * `TauCeti.Hypergeometric.CyclotomicData.weight`, `hodgeVector`: the weight and the Hodge vector
   of a cyclotomic datum, those of its parameter pair, with `reverse_hodgeVector`: that vector is a
-  palindrome.
+  palindrome, and `weight_swap`/`weight_default`: invariance under swap and the zero-datum value.
 
 ## References
 
@@ -354,6 +358,16 @@ theorem minHeight_le_height (i : ℕ) : P.minHeight ≤ P.height i := by
   have := P.minHeight_le (P.mem_recordedHeights_iff_exists_height_succ.2 ⟨k, hk, rfl, hup⟩)
   linarith [hle i]
 
+/-- The least recorded height is at most `0`; for the pair of degree `0` it is `0`. -/
+theorem minHeight_le_zero (P : Parameters) : P.minHeight ≤ 0 := by
+  simpa [P.height_zero] using P.minHeight_le_height 0
+
+/-- The greatest recorded height is at least `-1`; for the pair of degree `0` it is `0`. -/
+theorem neg_one_le_maxHeight (P : Parameters) : -1 ≤ P.maxHeight := by
+  have h := P.height_le_maxHeight_add_one 0
+  rw [P.height_zero] at h
+  omega
+
 /-- For positive degree the walk ranges exactly over `[m, m + w + 1]`, with `m = minHeight` and
 `m + w = maxHeight`. -/
 theorem range_height (hd : 0 < P.degree) :
@@ -448,6 +462,72 @@ theorem weight_eq_sSup_sub_sInf (hd : 0 < P.degree) :
         sInf (insert 0 ((P.α + P.β).map fun x ↦ P.countingFunction (rep x)).toFinset : Set ℤ) -
           1 := by
   rw [P.sSup_countingFunction hd, P.sInf_countingFunction, natCast_weight]
+  ring
+
+/-- Negating a finite set of integers exchanges its greatest and least elements. -/
+private theorem sSup_image_neg (S : Finset ℤ) :
+    sSup ((S.image fun z : ℤ ↦ -z : Finset ℤ) : Set ℤ) = -sInf (S : Set ℤ) := by
+  rcases S.eq_empty_or_nonempty with rfl | hS
+  · simp
+  · have hmem : sInf (S : Set ℤ) ∈ S := by
+      simpa using Int.csInf_mem (Finset.coe_nonempty.2 hS) (Finset.bddBelow S)
+    refine IsGreatest.csSup_eq ⟨?_, ?_⟩
+    · exact Finset.mem_image.2 ⟨sInf (S : Set ℤ), hmem, rfl⟩
+    · intro y hy
+      have hyF : y ∈ S.image (fun z : ℤ ↦ -z) := by simpa only [Finset.mem_coe] using hy
+      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hyF
+      have hx' : x ∈ (S : Set ℤ) := by simpa only [Finset.mem_coe] using hx
+      have hle : sInf (S : Set ℤ) ≤ x := csInf_le (Finset.bddBelow S) hx'
+      omega
+
+private theorem sInf_image_neg (S : Finset ℤ) :
+    sInf ((S.image fun z : ℤ ↦ -z : Finset ℤ) : Set ℤ) = -sSup (S : Set ℤ) := by
+  rcases S.eq_empty_or_nonempty with rfl | hS
+  · simp
+  · have hmem : sSup (S : Set ℤ) ∈ S := by
+      simpa using Int.csSup_mem (Finset.coe_nonempty.2 hS) (Finset.bddAbove S)
+    refine IsLeast.csInf_eq ⟨?_, ?_⟩
+    · exact Finset.mem_image.2 ⟨sSup (S : Set ℤ), hmem, rfl⟩
+    · intro y hy
+      have hyF : y ∈ S.image (fun z : ℤ ↦ -z) := by simpa only [Finset.mem_coe] using hy
+      obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hyF
+      have hx' : x ∈ (S : Set ℤ) := by simpa only [Finset.mem_coe] using hx
+      have hle : x ≤ sSup (S : Set ℤ) := le_csSup (Finset.bddAbove S) hx'
+      omega
+
+/-- Swapping the numerator and denominator preserves the weight: the two counting functions are
+negatives of each other, so the spread of the values `Z(rep x)` is unchanged. -/
+@[simp]
+theorem weight_swap : P.swap.weight = P.weight := by
+  rcases Nat.eq_zero_or_pos P.degree with hd | hd
+  · rw [P.weight_of_degree_eq_zero hd, P.swap.weight_of_degree_eq_zero (by rwa [degree_swap])]
+  have hd' : 0 < P.swap.degree := by rwa [degree_swap]
+  apply Nat.cast_injective (R := ℤ)
+  rw [P.swap.weight_eq_sSup_sub_sInf hd', P.weight_eq_sSup_sub_sInf hd]
+  let S : Finset ℤ :=
+    insert 0 ((P.α + P.β).map fun x ↦ P.countingFunction (rep x)).toFinset
+  have hS : ((insert 0 ((P.swap.α + P.swap.β).map fun x ↦
+      P.swap.countingFunction (rep x)).toFinset : Finset ℤ) : Set ℤ) =
+      (S.image (fun z : ℤ ↦ -z) : Finset ℤ) := by
+    ext z
+    simp only [Finset.mem_coe, S, Finset.mem_insert, Multiset.mem_toFinset,
+      Multiset.mem_map, Finset.mem_image]
+    constructor
+    · rintro (rfl | ⟨x, hx, rfl⟩)
+      · exact ⟨0, Or.inl rfl, by simp⟩
+      · refine ⟨P.countingFunction (rep x), Or.inr ⟨x, ?_, rfl⟩, ?_⟩
+        · rw [swap_α, swap_β, add_comm] at hx
+          exact hx
+        · rw [P.countingFunction_swap]
+    · rintro ⟨y, hy, rfl⟩
+      rcases hy with rfl | ⟨x, hx, rfl⟩
+      · exact Or.inl (by simp)
+      · refine Or.inr ⟨x, ?_, ?_⟩
+        · rw [swap_α, swap_β, add_comm]
+          exact hx
+        · rw [P.countingFunction_swap]
+  simp only [← Finset.coe_insert]
+  rw [hS, sSup_image_neg S, sInf_image_neg S]
   ring
 
 /-- The Hodge number `h_p`: the number of classes of `α` recorded at height `minHeight + p`. -/
@@ -685,6 +765,18 @@ variable (D : CyclotomicData)
 noncomputable def weight : ℕ := D.toParameters.weight
 
 theorem weight_def : D.weight = D.toParameters.weight := (rfl)
+
+@[simp]
+theorem weight_swap : D.swap.weight = D.weight := by
+  rw [weight_def, weight_def, toParameters_swap]
+  exact Parameters.weight_swap (P := D.toParameters)
+
+@[simp]
+theorem weight_default : (default : CyclotomicData).weight = 0 := by
+  have hdeg : (default : CyclotomicData).toParameters.degree = 0 := by
+    simp [degree_toParameters]
+  simpa [weight_def] using
+    (Parameters.weight_of_degree_eq_zero (P := (default : CyclotomicData).toParameters) hdeg)
 
 /-- The Hodge vector of a cyclotomic datum: the Hodge vector of its parameter pair. -/
 noncomputable def hodgeVector : List ℕ := D.toParameters.hodgeVector
