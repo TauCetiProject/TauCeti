@@ -246,9 +246,10 @@ of the Frobenius on a basis `e` of a module over the fundamental annulus with ex
 Then there is an invertible matrix `U` over the fundamental annulus such that the Frobenius has on
 the basis `v j = ∑ i, U i j • e i` a matrix `G' = ρ(U)⁻¹ G φ(U)` that extends to the punctured disc
 with exponents in `(0, r]`, where it is invertible and satisfies `G' Δ = 1 + π Y` for a matrix `Y`
-of integral functions, that is, of elements of the closure of the bounded vectors. Moreover, `ρ(U)`
-and `Δ⁻¹ φ(U) Δ` are at most as far from `1` as `G Δ`. Since the Frobenius is isometric, the last
-bound is one for the restriction of `Δ⁻¹ U Δ` to the outer circle, with exponent `q r`. -/
+of integral functions, that is, of elements of the closure of the bounded vectors. Moreover, `U`, in
+the norm of the fundamental annulus, and `Δ⁻¹ φ(U) Δ` are at most as far from `1` as `G Δ`. Since
+the Frobenius is isometric, the last bound is one for the restriction of `Δ⁻¹ U Δ` to the outer
+circle, with exponent `q r`. -/
 theorem exists_mul_boundaryFrobenius_eq_boundaryRestrict_mul
     (hA : Function.Surjective fun a : A ↦ a ^ q) {G : Matrix ι ι B₀} {d : ι → ℤ}
     (hG : ‖G * (Δ₀ d : GL ι B₀) - 1‖ < 1) :
@@ -257,11 +258,10 @@ theorem exists_mul_boundaryFrobenius_eq_boundaryRestrict_mul
       (G' * Δ d : Matrix ι ι D) = 1 + algebraMap O D π • Y ∧
       G * (U : Matrix ι ι B₁).map (boundaryFrobenius hpow hπ hc hr) =
         (U : Matrix ι ι B₁).map (boundaryRestrict hpow hπ hc hr) * (G' : Matrix ι ι D).map res ∧
-      ‖(U : Matrix ι ι B₁).map (boundaryRestrict hpow hπ hc hr) - 1‖ ≤
-        ‖G * (Δ₀ d : GL ι B₀) - 1‖ ∧
+      ‖(U : Matrix ι ι B₁) - 1‖ ≤ ‖G * (Δ₀ d : GL ι B₀) - 1‖ ∧
       ‖(((Δ₀ d)⁻¹ : GL ι B₀) * (U : Matrix ι ι B₁).map (boundaryFrobenius hpow hπ hc hr) *
         (Δ₀ d : GL ι B₀) : Matrix ι ι B₀) - 1‖ ≤ ‖G * (Δ₀ d : GL ι B₀) - 1‖ := by
-  obtain ⟨U, X, hXJ, hUX, -, hU, hφU, hX⟩ := GeneralLinearGroup.exists_mul_map_eq_map_mul_one_add
+  obtain ⟨U, X, hXJ, hUX, hU, -, hφU, hX⟩ := GeneralLinearGroup.exists_mul_map_eq_map_mul_one_add
     (f := (boundaryRestrict hpow hπ hc hr : B₁ →+* B₀).mapMatrix)
     (g := conjFrobenius hpow hπ hc hr d) (continuous_id.matrix_map continuous_boundaryRestrict)
     (continuous_conjFrobenius d) (J := (piIntegral hpow hπ hc hr).matrix)
