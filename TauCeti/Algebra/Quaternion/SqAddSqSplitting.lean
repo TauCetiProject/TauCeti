@@ -20,7 +20,7 @@ i ↦ !![x, -y; -y, -x],   j ↦ !![0, 1; -1, 0]
 ```
 
 extends to an `R`-algebra homomorphism `ℍ[R] →ₐ[R] M₂(R)`. It takes the norm to the determinant and
-quaternion conjugation to the adjugate. Such `x` and `y` exist in every domain of positive
+quaternion conjugation to the adjugate. Such `x` and `y` exist in every ring of prime
 characteristic, in particular in every finite field.
 
 ## Main definitions
@@ -35,7 +35,7 @@ characteristic, in particular in every finite field.
 * `Quaternion.sqAddSqToMatrix_apply`: its entries.
 * `Quaternion.det_sqAddSqToMatrix`: the determinant is the norm.
 * `Quaternion.sqAddSqToMatrix_star`: conjugation becomes the adjugate.
-* `CharP.exists_sq_add_sq_add_one_eq_zero`: a domain of positive characteristic has a solution of
+* `CharP.exists_sq_add_sq_add_one_eq_zero`: a ring of prime characteristic has a solution of
   `x² + y² + 1 = 0`.
 
 ## References
@@ -126,9 +126,11 @@ theorem sqAddSqToMatrix_star (h : x ^ 2 + y ^ 2 + 1 = 0) (a : ℍ[R]) :
 
 end Quaternion
 
-/-- A domain of positive characteristic, in particular every finite field, has a solution of
+/-- A ring of prime characteristic, in particular every finite field, has a solution of
 `x² + y² + 1 = 0`. -/
-theorem CharP.exists_sq_add_sq_add_one_eq_zero (R : Type*) [Ring R] [IsDomain R] (p : ℕ)
-    [NeZero p] [CharP R p] : ∃ x y : R, x ^ 2 + y ^ 2 + 1 = 0 := by
-  obtain ⟨a, b, h⟩ := CharP.sq_add_sq R p (-1)
-  exact ⟨a, b, by simp [h]⟩
+theorem CharP.exists_sq_add_sq_add_one_eq_zero (R : Type*) [Ring R] (p : ℕ)
+    [Fact p.Prime] [CharP R p] : ∃ x y : R, x ^ 2 + y ^ 2 + 1 = 0 := by
+  obtain ⟨a, b, h⟩ := ZMod.sq_add_sq p (-1)
+  let f := ZMod.castHom (m := p) dvd_rfl R
+  refine ⟨f a, f b, ?_⟩
+  simpa only [map_add, map_pow, map_one, map_zero] using congrArg f (eq_neg_iff_add_eq_zero.mp h)
