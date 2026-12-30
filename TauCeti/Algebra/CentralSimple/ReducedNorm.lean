@@ -13,12 +13,10 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.CentralSimple.ReducedCharpoly
 public import TauCeti.Algebra.CentralSimple.ReducedTrace
--- Used only in proofs: the coefficients of the characteristic polynomial, the determinant of a
--- base-changed map and of left multiplication on matrices, and Dedekind-finiteness of Artinian
--- rings.
+-- Used only in proofs: the coefficients of the characteristic polynomial, and the determinant of a
+-- base-changed map and of left multiplication on matrices.
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import Mathlib.RingTheory.Artinian.Module
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 -- Used only by the worked examples: the real numbers and the centrality of the real quaternions.
 import Mathlib.Basic.Real.Basic
@@ -207,10 +205,9 @@ theorem det_mulLeft_eq_reducedNorm_pow (a : A) :
   have hdet := Matrix.det_mulLeft_comp_mulRight (e (1 ⊗ₜ a)) 1
   rw [LinearMap.mulRight_one, LinearMap.comp_id, Matrix.det_one, one_pow, mul_one,
     Fintype.card_fin] at hdet
-  -- `LinearEquiv.conj` is the conjugation in `LinearMap.det_conj` by definition.
-  rw [map_pow, algebraMap_reducedNorm e, ← LinearMap.det_baseChange,
-    ← LinearMap.det_conj _ e.toLinearEquiv, ← hdet, ← splitting_conj_baseChange_mulLeft e]
-  rfl
+  rw [map_pow, algebraMap_reducedNorm e, ← LinearMap.det_baseChange, ← hdet,
+    ← splitting_conj_baseChange_mulLeft e, LinearEquiv.conj_apply, LinearMap.comp_assoc,
+    LinearMap.det_conj]
 
 /-- **The algebra norm is a power of the reduced norm**: `Algebra.norm K a = Nrd a ^ deg K A`. -/
 theorem norm_eq_reducedNorm_pow (a : A) :
@@ -222,15 +219,10 @@ theorem norm_eq_reducedNorm_pow (a : A) :
 /-- **An element is invertible exactly when its reduced norm is nonzero.** -/
 theorem isUnit_iff_reducedNorm_ne_zero {a : A} : IsUnit a ↔ reducedNorm K A a ≠ 0 := by
   refine ⟨fun h ↦ (h.map (reducedNorm K A)).ne_zero, fun h ↦ ?_⟩
-  -- Left multiplication by `a` has nonzero determinant, so it is onto and `a` has a right
-  -- inverse; a finite-dimensional algebra is Artinian, hence Dedekind-finite.
-  have hdet : IsUnit (LinearMap.det (LinearMap.mulLeft K a)) := by
-    rw [det_mulLeft_eq_reducedNorm_pow]
-    exact (pow_ne_zero _ h).isUnit
-  rw [← LinearMap.isUnit_iff_isUnit_det] at hdet
-  obtain ⟨b, hb⟩ := (Module.End.isUnit_iff _).1 hdet |>.2 1
-  have : IsArtinianRing A := .of_finite K A
-  exact ⟨⟨a, b, hb, mul_eq_one_symm hb⟩, rfl⟩
+  -- Left multiplication by `a` has nonzero determinant, hence is invertible.
+  refine (Algebra.lmul_isUnit_iff (R := K)).1 <| (LinearMap.isUnit_iff_isUnit_det _).2 ?_
+  rw [← Algebra.norm_apply, norm_eq_reducedNorm_pow]
+  exact (pow_ne_zero _ h).isUnit
 
 end Def
 
@@ -252,14 +244,13 @@ theorem algebraMap_reducedNorm_eq_reducedTrace_smul_sub_mul_self (h : deg K A = 
   have hdeg : (reducedCharpoly K A a).natDegree = 2 := (natDegree_reducedCharpoly a).trans h
   have h₁ : (reducedCharpoly K A a).coeff 1 = -reducedTrace K A a := by
     rw [← nextCoeff_reducedCharpoly, Polynomial.nextCoeff_of_natDegree_pos (by lia), hdeg]
-  have h₂ : (reducedCharpoly K A a).coeff 2 = 1 := hdeg ▸ monic_reducedCharpoly a
+  have h₂ : (reducedCharpoly K A a).coeff 2 = 1 := hdeg ▸ (monic_reducedCharpoly a).coeff_natDegree
   -- The reduced Cayley–Hamilton theorem reads `Nrd(a) - Trd(a) a + a² = 0`.
   have hCH := aeval_self_reducedCharpoly (K := K) a
-  rw [Polynomial.aeval_eq_sum_range, hdeg, Finset.sum_range_succ, Finset.sum_range_succ,
-    Finset.sum_range_one, coeff_zero_reducedCharpoly, h, h₁, h₂,
-    neg_one_sq, one_mul] at hCH
-  rw [Algebra.algebraMap_eq_smul_one, ← sub_eq_zero, ← hCH]
-  simp only [pow_zero, pow_one, one_smul, neg_smul, sq]
+  simp only [Polynomial.aeval_eq_sum_range, hdeg, Finset.sum_range_succ, Finset.sum_range_zero,
+    zero_add, coeff_zero_reducedCharpoly, h, h₁, h₂, neg_one_sq, one_mul, pow_zero, pow_one,
+    one_smul, neg_smul] at hCH
+  rw [Algebra.algebraMap_eq_smul_one, ← sub_eq_zero, ← hCH, sq]
   abel
 
 end DegreeTwo
@@ -300,9 +291,8 @@ four-dimensional real space `ℍ` has determinant `4 = Nrd (1 + i) ^ 2`. -/
 example : reducedNorm ℝ ℍ[ℝ] (1 + ⟨0, 1, 0, 0⟩) = 2 ∧
     LinearMap.det (LinearMap.mulLeft ℝ (1 + ⟨0, 1, 0, 0⟩ : ℍ[ℝ])) = 4 := by
   have h : reducedNorm ℝ ℍ[ℝ] (1 + ⟨0, 1, 0, 0⟩) = 2 := by
-    rw [reducedNorm_quaternionAlgebra, QuaternionAlgebra.normForm_apply_coordinates]
-    simp
-    norm_num
+    rw [reducedNorm_quaternionAlgebra]
+    norm_num [QuaternionAlgebra.normForm_apply_coordinates]
   refine ⟨h, ?_⟩
   rw [det_mulLeft_eq_reducedNorm_pow, h, deg_quaternionAlgebra]
   norm_num

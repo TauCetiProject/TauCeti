@@ -58,10 +58,10 @@ unfolding the definition.
 ## Main results
 
 * `TauCeti.Algebra.sepClosureSplitting`: a chosen splitting of `A` over the separable closure.
-* `TauCeti.Algebra.splitting_one_tmul_algebraMap`: a splitting sends `1 ⊗ c`, for a scalar `c`, to
-  the scalar matrix `c`.
-* `TauCeti.Algebra.splitting_conj_baseChange_mulLeft`: a splitting turns the base change of left
-  multiplication by `a` into left multiplication by the image of `1 ⊗ a`.
+* `TauCeti.Algebra.splitting_one_tmul_algebraMap`: an isomorphism `L ⊗[K] A ≃ₐ[L] B`, such as a
+  splitting, sends `1 ⊗ c`, for a scalar `c`, to the scalar `c`.
+* `TauCeti.Algebra.splitting_conj_baseChange_mulLeft`: such an isomorphism turns the base change of
+  left multiplication by `a` into left multiplication by the image of `1 ⊗ a`.
 * `TauCeti.Algebra.reducedCharpoly`: the reduced characteristic polynomial.
 * `TauCeti.Algebra.map_reducedCharpoly`: for every field extension `L / K` and every splitting
   `e : L ⊗[K] A ≃ₐ[L] Matrix m m L`, the reduced characteristic polynomial of `a` maps to the
@@ -97,49 +97,54 @@ open scoped TensorProduct
 
 namespace Algebra
 
-section Splitting
+section AlgEquiv
 
-variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
+variable {K A L B : Type*} [CommSemiring K] [Semiring A] [Algebra K A] [CommSemiring L]
+  [Algebra K L] [Semiring B] [Algebra L B]
 
-/-- A splitting of `A` over `L` sends `1 ⊗ c`, for a scalar `c : K`, to the scalar matrix `c`. -/
-theorem splitting_one_tmul_algebraMap {L : Type*} [Field L] [Algebra K L]
-    {m : Type*} [Fintype m] [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (c : K) :
-    e (1 ⊗ₜ algebraMap K A c) = algebraMap L (Matrix m m L) (algebraMap K L c) := by
+/-- An `L`-algebra isomorphism `e : L ⊗[K] A ≃ₐ[L] B`, such as a splitting of `A` over `L`, sends
+`1 ⊗ c`, for a scalar `c : K`, to the scalar `c` of `B`. -/
+theorem splitting_one_tmul_algebraMap (e : L ⊗[K] A ≃ₐ[L] B) (c : K) :
+    e (1 ⊗ₜ algebraMap K A c) = algebraMap L B (algebraMap K L c) := by
   rw [← Algebra.TensorProduct.tmul_one_eq_one_tmul]
   exact e.commutes _
 
-/-- A splitting of `A` over `L` conjugates the base change of left multiplication by `a : A` to left
-multiplication by the matrix `e (1 ⊗ a)`. -/
-theorem splitting_conj_baseChange_mulLeft {L : Type*} [Field L] [Algebra K L]
-    {m : Type*} [Fintype m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (a : A) :
+/-- An `L`-algebra isomorphism `e : L ⊗[K] A ≃ₐ[L] B`, such as a splitting of `A` over `L`,
+conjugates the base change of left multiplication by `a : A` to left multiplication by
+`e (1 ⊗ a)`. -/
+theorem splitting_conj_baseChange_mulLeft (e : L ⊗[K] A ≃ₐ[L] B) (a : A) :
     e.toLinearEquiv.conj ((LinearMap.mulLeft K a).baseChange L) =
       LinearMap.mulLeft L (e (1 ⊗ₜ a)) := by
-  classical
   -- `Algebra.baseChange_lmul` is stated with `Algebra.lmul R B f`, whose underlying map is
   -- `LinearMap.mulLeft R f` by definition.
   rw [show (LinearMap.mulLeft K a).baseChange L = LinearMap.mulLeft L (1 ⊗ₜ a) from
     Algebra.baseChange_lmul a]
   exact AlgEquiv.linearEquivConj_mulLeft e _
 
+end AlgEquiv
+
+section Splitting
+
+variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
+
 /-- Two splittings of `A` over the same field have the same characteristic polynomial: they differ
 by an automorphism of a matrix algebra, which is inner by Skolem-Noether. -/
-private theorem charpoly_splitting_eq [IsSimpleRing A] [FiniteDimensional K A]
-    {L : Type*} [Field L] [Algebra K L]
+private theorem charpoly_splitting_eq {L : Type*} [Field L] [Algebra K L]
     {m m' : Type*} [Fintype m] [DecidableEq m] [Fintype m'] [DecidableEq m']
     (e : L ⊗[K] A ≃ₐ[L] Matrix m m L) (e' : L ⊗[K] A ≃ₐ[L] Matrix m' m' L) (x : L ⊗[K] A) :
     (e x).charpoly = (e' x).charpoly := by
-  -- Both matrix sizes square to `finrank K A`, which is positive.
+  -- Both matrix sizes square to `finrank K A`.
   have hm := finrank_eq_sq_of_algEquiv_matrix K A L
     (e.trans (Matrix.reindexAlgEquiv L L (Fintype.equivFin m)))
   have hm' := finrank_eq_sq_of_algEquiv_matrix K A L
     (e'.trans (Matrix.reindexAlgEquiv L L (Fintype.equivFin m')))
   have hcard : Fintype.card m' = Fintype.card m :=
     Nat.pow_left_injective two_ne_zero (hm'.symm.trans hm)
-  have : Nonempty m := by
-    rw [← Fintype.card_pos_iff, Nat.pos_iff_ne_zero]
-    intro h0
-    exact Module.finrank_pos.ne' (by rw [hm, h0, zero_pow two_ne_zero])
   let r : m' ≃ m := Fintype.equivOfCardEq hcard
+  -- Empty matrices have characteristic polynomial `1`.
+  rcases isEmpty_or_nonempty m with _ | _
+  · have : IsEmpty m' := r.isEmpty
+    rw [Matrix.charpoly_isEmpty, Matrix.charpoly_isEmpty]
   obtain ⟨u, hu⟩ := exists_unit_conj_of_algEquiv L
     (e.symm.trans (e'.trans (Matrix.reindexAlgEquiv L L r)))
   have h := hu (e x)
@@ -163,8 +168,7 @@ private theorem exists_splitting_charpoly_eq_map {L : Type*} [Field L] [Algebra 
 /-- The characteristic polynomial of a splitting over a Galois extension, evaluated on `1 ⊗ a`, is
 fixed by the Galois group: twisting the splitting by `σ` is another splitting, whose
 characteristic polynomial is the `σ`-image. -/
-private theorem galois_charpoly_splitting [IsSimpleRing A] [FiniteDimensional K A]
-    {L : Type*} [Field L] [Algebra K L]
+private theorem galois_charpoly_splitting {L : Type*} [Field L] [Algebra K L]
     {m : Type*} [Fintype m] [DecidableEq m] (e : L ⊗[K] A ≃ₐ[L] Matrix m m L)
     (σ : L ≃ₐ[K] L) (a : A) :
     (e (1 ⊗ₜ a)).charpoly.map (σ : L →+* L) = (e (1 ⊗ₜ a)).charpoly := by
