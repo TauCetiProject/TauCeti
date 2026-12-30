@@ -92,4 +92,21 @@ theorem inverseGainFactor_mul_mem_integers_of_norm_le (ι : PrimePadicIso)
     exact hz.trans (Real.rpow_le_rpow_of_exponent_le hp hfloor)
   · exact hz.trans (Real.rpow_le_one_of_one_le_of_nonpos hp (sub_nonpos.mpr (hS h)))
 
+/-- A bound by the unrounded net gain at primes in `S`, and by `1` outside `S`, makes the
+normalized coefficient integral. -/
+theorem inverseGainFactor_mul_mem_integers_of_norm_le_ite (ι : PrimePadicIso)
+    (S : Finset Nat.Primes) (gain loss : Nat.Primes → ℝ) {z : ℂ}
+    (hz : ‖ι.iso z‖ ≤
+      if ι.primeIndex ∈ S then (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1) :
+    ((S.inverseGainFactor gain loss : ℚ) : ℂ) * z ∈ ι.integers := by
+  have hidx : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) = ι.primeIndex :=
+    Subtype.ext ι.coe_primeIndex.symm
+  by_cases hp : ι.primeIndex ∈ S
+  · refine ι.inverseGainFactor_mul_mem_integers_of_norm_le S gain loss ?_ ?_
+    · rw [hidx]
+      exact fun h ↦ (h hp).elim
+    · simpa only [hidx, ite_eq_left hp] using hz
+  · refine (ι.inverseGainFactor_mul_mem_integers_iff S gain loss).mpr ?_
+    simpa only [hidx, ite_eq_right hp] using hz
+
 end TauCeti.PrimePadicIso

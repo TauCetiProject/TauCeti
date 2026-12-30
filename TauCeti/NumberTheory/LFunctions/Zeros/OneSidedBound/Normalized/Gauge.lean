@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Normalized.Index
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeAdicGain
+public import TauCeti.NumberTheory.Height.ColengthIndex
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GainFactor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms.TwistedLattice
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeAdicGain
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms.GaugeCoord
 
 /-!
 # Prime-gain normalization for Weyl-gauge integral modular forms
@@ -15,10 +17,12 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 Multiplying an algebraic modular form whose Weyl gauge at every finite adelic point is bounded by
 `p ^ (loss p - gain p)` on a finite set `P` of primes (and by `1` outside `P`) by the rational
 factor `P.inverseGainFactor gain loss` produces an integral form in `CMType.integralFormsOfLevel`.
-Reading the Weyl gauge at a prime-adic isomorphism `ι` as the sup norm of the
-`ι.iso.symm`-pulled-back translated Weyl coordinates reduces this integrality and the corresponding
-twisted-lattice integrality and logarithmic index bounds directly to `PrimePadicIso` and
-`TwistedLattice` coordinate normalization (`TauCeti.OneSidedBound.Normalized.Index`).
+Reading the Weyl gauge at a prime-adic isomorphism `ι` as the supremum of `‖ι.iso z‖` over the
+`ι.iso.symm`-pulled-back translated Weyl coordinates `z` (`CMType.weylGaugeCoord`) reduces this
+integrality directly to `PrimePadicIso` scalar normalization (`PrimeAdicGain`), and the
+corresponding twisted-lattice integrality and logarithmic index bounds then follow from
+`CMType.mem_integralVectors_twistedLatticeOfIntegralForms_iff` and
+`PrimePadicIso.indexLe_of_mem_biUnion_image_of_colengthDvd_uniform`.
 
 ## Main results
 
@@ -53,59 +57,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infin
 local notation "X" => FramedHermitianSpace.standard E (Fin n)
 local notation "ρ" => Φ.schurWeightRep n μ e
 
-/-- Pull the Weyl-gauge translating matrix at `g` back to `ℂ` via `ι.iso.symm` and apply it to the
-Weyl coordinates of a form of level `(K, χ)`. -/
-private def weylGaugeCoord {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {χ : K →* ℂ}
-    (ι : PrimePadicIso) :
-    (X).algebraicModularFormsOfLevel ρ K χ →ₗ[ℂ]
-      (finiteAdelicUnitaryGroup E (Fin n) × (∀ τ, BoundedSSYT n (μ τ)) → ℂ) where
-  toFun φ p :=
-    Matrix.mulVecLin
-      ((prodSchurRep (N := fun _ ↦ n) μ e
-        (padicComponents ι.prime (fun τ ↦
-          ι.iso.toRingHom.comp (ComplexEmbedding.conjugate (Φ.embedding τ))) p.1⁻¹)).val.map
-        ι.iso.symm)
-      (φ.val.val p.1).coords p.2
-  map_add' φ ψ := by
-    ext ⟨g, A⟩
-    simp [WeylCoord.coords_add, map_add]
-  map_smul' c φ := by
-    ext ⟨g, A⟩
-    simp [WeylCoord.coords_smul, map_smul]
-
-private theorem map_weylGaugeCoord {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {χ : K →* ℂ}
-    (ι : PrimePadicIso) (φ : (X).algebraicModularFormsOfLevel ρ K χ)
-    (g : finiteAdelicUnitaryGroup E (Fin n)) (A : ∀ τ, BoundedSSYT n (μ τ)) :
-    ι.iso (Φ.weylGaugeCoord μ e ι φ (g, A)) =
-      ((prodSchurRep (N := fun _ ↦ n) μ e
-        (padicComponents ι.prime (fun τ ↦
-          ι.iso.toRingHom.comp (ComplexEmbedding.conjugate (Φ.embedding τ))) g⁻¹)).val *ᵥ
-        (ι.iso.toRingHom ∘ (φ.val.val g).coords)) A := by
-  simp only [weylGaugeCoord, LinearMap.coe_mk, AddHom.coe_mk, Matrix.mulVecLin_apply,
-    Matrix.mulVec, dotProduct, map_sum, map_mul, Matrix.map_apply, RingEquiv.apply_symm_apply,
-    Function.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
-
-private theorem weylGauge_le_iff_forall_norm_weylGaugeCoord_le
-    {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {χ : K →* ℂ}
-    (ι : PrimePadicIso) (φ : (X).algebraicModularFormsOfLevel ρ K χ)
-    (g : finiteAdelicUnitaryGroup E (Fin n)) {B : ℝ} (hB : 0 ≤ B) :
-    weylGauge (N := fun _ ↦ n) ι.iso.toRingHom μ e
-        (padicComponents ι.prime fun τ ↦
-          ι.iso.toRingHom.comp (ComplexEmbedding.conjugate (Φ.embedding τ)))
-        g (φ.val.val g).coords ≤ B ↔
-      ∀ A, ‖ι.iso (Φ.weylGaugeCoord μ e ι φ (g, A))‖ ≤ B := by
-  rw [weylGauge_apply, pi_norm_le_iff_of_nonneg hB]
-  exact forall_congr' fun A ↦ by rw [Φ.map_weylGaugeCoord μ e ι φ g A]
-
-private theorem mem_integralFormsOfLevel_of_forall_weylGaugeCoord_mem_integers
-    {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {χ : K →* ℂ}
-    (ι : PrimePadicIso) {φ : (X).algebraicModularFormsOfLevel ρ K χ}
-    (h : ∀ p, Φ.weylGaugeCoord μ e ι φ p ∈ ι.integers) :
-    φ ∈ Φ.integralFormsOfLevel μ e ι.prime ι.iso.toRingHom K χ :=
-  (Φ.mem_integralFormsOfLevel μ e ι.prime ι.iso.toRingHom).2 fun g ↦
-    (Φ.weylGauge_le_iff_forall_norm_weylGaugeCoord_le μ e ι φ g zero_le_one).2 fun A ↦
-      PrimePadicIso.mem_integers.1 (h (g, A))
-
 /-- Scaling a form whose Weyl gauge at every finite adelic point is at most
 `p ^ (loss p - gain p)` when `p ∈ P` and at most `1` otherwise by the rational inverse gain factor
 `P.inverseGainFactor gain loss` yields an integral form. -/
@@ -120,21 +71,13 @@ theorem inverseGainFactor_smul_mem_integralFormsOfLevel
       if ι.primeIndex ∈ P then (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1) :
     ((P.inverseGainFactor gain loss : ℚ) : ℂ) • φ ∈
       Φ.integralFormsOfLevel μ e ι.prime ι.iso.toRingHom K χ := by
-  refine Φ.mem_integralFormsOfLevel_of_forall_weylGaugeCoord_mem_integers μ e ι fun ⟨g, A⟩ ↦ ?_
+  refine (Φ.mem_integralFormsOfLevel_iff_forall_weylGaugeCoord_mem_integers μ e ι).2 fun ⟨g, A⟩ ↦ ?_
   have hB : 0 ≤ if ι.primeIndex ∈ P then
       (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1 := by
     split_ifs <;> positivity
   have hA := (Φ.weylGauge_le_iff_forall_norm_weylGaugeCoord_le μ e ι φ g hB).1 (hφ g) A
   simp only [map_smul, Pi.smul_apply, smul_eq_mul]
-  have hidx : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) = ι.primeIndex :=
-    Subtype.ext ι.coe_primeIndex.symm
-  by_cases hp : ι.primeIndex ∈ P
-  · refine ι.inverseGainFactor_mul_mem_integers_of_norm_le P gain loss ?_ ?_
-    · rw [hidx]
-      exact fun h ↦ (h hp).elim
-    · simpa only [hidx, ite_eq_left hp] using hA
-  · refine (ι.inverseGainFactor_mul_mem_integers_iff P gain loss).mpr ?_
-    simpa only [hidx, ite_eq_right hp] using hA
+  exact ι.inverseGainFactor_mul_mem_integers_of_norm_le_ite P gain loss hA
 
 /-- If at every level allowed at `ι`, the lift of `u` satisfies the net-gain Weyl gauge bound at
 every finite adelic point, then scaling `u` by `P.inverseGainFactor gain loss` yields an integral
@@ -164,18 +107,10 @@ theorem inverseGainFactor_smul_mem_integralVectors_twistedLatticeOfIntegralForms
     fun t ↦ (X).levelClassNormedAddCommGroup ρ (K t) (χ t)
   let _ : ∀ t, InnerProductSpace ℂ ((X).algebraicModularFormsOfLevel ρ (K t) (χ t)) :=
     fun t ↦ (X).levelClassInnerProductSpace ρ (K t) (χ t)
-  refine TwistedLattice.inverseGainFactor_smul_mem_integralVectors
-    (Φ.twistedLatticeOfIntegralForms μ e K χ lift allowed) ι (fun _ ↦ Φ.weylGaugeCoord μ e ι)
-    (fun t ht _ h ↦ (Φ.mem_integral_twistedLatticeOfIntegralForms_iff μ e K χ lift allowed t ι ht).2
-      (Φ.mem_integralFormsOfLevel_of_forall_weylGaugeCoord_mem_integers μ e ι h))
-    P gain loss fun t ht ⟨g, A⟩ ↦ ?_
-  rw [Φ.twistedLatticeOfIntegralForms_allowed] at ht
-  rw [Φ.twistedLatticeOfIntegralForms_lift]
-  have hB : 0 ≤ if ι.primeIndex ∈ P then
-      (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1 := by
-    split_ifs <;> positivity
-  exact (Φ.weylGauge_le_iff_forall_norm_weylGaugeCoord_le μ e ι (lift t u) g hB).1
-    (hgauge t ht g) A
+  rw [Φ.mem_integralVectors_twistedLatticeOfIntegralForms_iff]
+  intro t ht
+  rw [map_smul]
+  exact Φ.inverseGainFactor_smul_mem_integralFormsOfLevel μ e ι P gain loss (hgauge t ht)
 
 /-- Bound the index of a family of gain-normalized images in `CMType.twistedLatticeOfIntegralForms`
 by charging a uniform logarithmic budget `B` once per selected map `f k` (`k ∈ s`), when on each
@@ -215,20 +150,13 @@ theorem indexLe_of_mem_image_inverseGainFactor_twistedLatticeOfIntegralForms
     fun t ↦ (X).levelClassNormedAddCommGroup ρ (K t) (χ t)
   let _ : ∀ t, InnerProductSpace ℂ ((X).algebraicModularFormsOfLevel ρ (K t) (χ t)) :=
     fun t ↦ (X).levelClassInnerProductSpace ρ (K t) (χ t)
-  refine TwistedLattice.indexLe_of_mem_image_inverseGainFactor
-    (Φ.twistedLatticeOfIntegralForms μ e K χ lift allowed) (fun ι _ ↦ Φ.weylGaugeCoord μ e ι)
-    (fun t ι ht _ h ↦
-      (Φ.mem_integral_twistedLatticeOfIntegralForms_iff μ e K χ lift allowed t ι ht).2
-        (Φ.mem_integralFormsOfLevel_of_forall_weylGaugeCoord_mem_integers μ e ι h))
-    s f A P gain loss exp hbudget (fun k hk ι ↦ ?_) hy
+  refine PrimePadicIso.indexLe_of_mem_biUnion_image_of_colengthDvd_uniform s
+    (fun k ↦ ((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k) exp hbudget ?_ hy
+  intro k hk ι
   obtain ⟨M, N, j, hM, hj, hcol, hgauge⟩ := hlocal k hk ι
-  refine ⟨M, N, hM, j, hj, hcol, fun u hu t ht ⟨g, tab⟩ ↦ ?_⟩
-  rw [Φ.twistedLatticeOfIntegralForms_allowed] at ht
-  rw [Φ.twistedLatticeOfIntegralForms_lift]
-  have hB : 0 ≤ if ι.primeIndex ∈ P then
-      (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1 := by
-    split_ifs <;> positivity
-  exact (Φ.weylGauge_le_iff_forall_norm_weylGaugeCoord_le μ e ι (lift t (f k u)) g hB).1
-    (hgauge u hu t ht g) tab
+  refine ⟨M, N, hM, j, hj, hcol, fun u hu ↦ ?_⟩
+  rw [LinearMap.smul_apply]
+  exact Φ.inverseGainFactor_smul_mem_integralVectors_twistedLatticeOfIntegralForms μ e K χ lift
+    allowed ι P gain loss (hgauge u hu)
 
 end TauCeti.CMType

@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Submodule.ColengthDvd
-public import TauCeti.NumberTheory.Height.IndexOverPairs
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DivisibilityNormalization
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.IntegralRamifiedSourceForms
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Normalized.Gauge

@@ -57,17 +57,8 @@ theorem inverseGainFactor_smul_mem_integralVectors (L : TwistedLattice S C V) (�
   intro t ht
   apply hint t ht
   intro j
-  have hj := hnorm t ht j
   simp only [map_smul, Pi.smul_apply, smul_eq_mul]
-  have hidx : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) = ι.primeIndex :=
-    Subtype.ext ι.coe_primeIndex.symm
-  by_cases hp : ι.primeIndex ∈ P
-  · apply ι.inverseGainFactor_mul_mem_integers_of_norm_le P gain loss
-    · rw [hidx]
-      exact fun h ↦ (h hp).elim
-    · simpa only [hidx, ite_eq_left hp] using hj
-  · apply (ι.inverseGainFactor_mul_mem_integers_iff P gain loss).mpr
-    simpa only [hidx, ite_eq_right hp] using hj
+  exact ι.inverseGainFactor_mul_mem_integers_of_norm_le_ite P gain loss (hnorm t ht j)
 
 /-- Bound the index of a family drawn from gain-normalized images by charging the common
 logarithmic budget once per selected map. The local colength witness may depend on the map and
@@ -88,16 +79,12 @@ theorem indexLe_of_mem_image_inverseGainFactor (L : TwistedLattice S C V)
             if ι.primeIndex ∈ P then (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) else 1)
     (hy : ∀ i, y i ∈ ⋃ k ∈ s, (((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k) '' X) :
     PrimePadicIso.IndexLe L.integralVectors y ((s.card : ℝ) * B) := by
-  have hsum : ∑ _ ∈ s, B = (s.card : ℝ) * B := by rw [Finset.sum_const, nsmul_eq_mul]
-  rw [← hsum]
-  refine PrimePadicIso.indexLe_of_mem_biUnion_image_of_colengthDvd s
-    (fun k ↦ ((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k) (fun _ ↦ e)
-    (fun _ _ ↦ hbudget) ?_ hy
+  refine PrimePadicIso.indexLe_of_mem_biUnion_image_of_colengthDvd_uniform s
+    (fun k ↦ ((P.inverseGainFactor gain loss : ℚ) : ℂ) • f k) e hbudget ?_ hy
   intro k hk ι
   obtain ⟨M, N, hX, n, hn, hcol, htest⟩ := hlocal k hk ι
-  refine ⟨M, hX, n, hn, hcol.mono le_rfl ?_⟩
-  intro x hx
-  rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.smul_apply]
+  refine ⟨M, N, hX, n, hn, hcol, fun x hx ↦ ?_⟩
+  rw [LinearMap.smul_apply]
   exact L.inverseGainFactor_smul_mem_integralVectors ι (coord ι) (fun t ↦ hint t ι) P gain loss
     (htest x hx)
 

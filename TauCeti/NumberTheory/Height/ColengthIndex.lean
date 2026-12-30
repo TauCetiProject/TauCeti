@@ -88,4 +88,25 @@ theorem indexLe_of_mem_biUnion_image_of_colengthDvd
   rw [← SetLike.mem_coe, Submodule.map_coe]
   simpa only [F, LinearMap.coe_restrictScalars] using Set.image_mono hA (hz i)
 
+/-- For a common source set `X` and uniform logarithmic budget `B`, if at each `k ∈ s` and each
+prime-adic embedding `ι` there are submodules `M` containing `X` and `N` of colength dividing
+`ι.prime ^ n` in `M` with `n ≤ e ι.prime` and `f k x ∈ L ι` for all `x ∈ N`, then any finite
+family from `⋃ k ∈ s, f k '' X` has index at most `s.card * B`. -/
+theorem indexLe_of_mem_biUnion_image_of_colengthDvd_uniform
+    {U V I κ : Type*} [AddCommMonoid U] [Module ℂ U] [AddCommMonoid V] [Module ℂ V]
+    [Fintype I] [DecidableEq I] {L : (ι : PrimePadicIso) → Submodule ι.integers V}
+    {X : Set U} {y : I → V} (s : Finset κ) (f : κ → U →ₗ[ℂ] V)
+    (e : ℕ → ℝ≥0) {B : ℝ}
+    (hbudget : ∀ A : Finset ℕ, (∀ p ∈ A, p.Prime) → ∑ p ∈ A, (e p : ℝ) * Real.log p ≤ B)
+    (hlocal : ∀ k ∈ s, ∀ ι : PrimePadicIso, ∃ M N : Submodule ι.integers U,
+      X ⊆ M ∧ ∃ n : ℕ, (n : ℝ) ≤ e ι.prime ∧
+        M.ColengthDvd N ((ι.prime : ι.integers) ^ n) ∧ ∀ x ∈ N, f k x ∈ L ι)
+    (hy : ∀ i, y i ∈ ⋃ k ∈ s, f k '' X) : IndexLe L y ((s.card : ℝ) * B) := by
+  have hsum : ∑ _ ∈ s, B = (s.card : ℝ) * B := by rw [Finset.sum_const, nsmul_eq_mul]
+  rw [← hsum]
+  refine indexLe_of_mem_biUnion_image_of_colengthDvd s f (fun _ ↦ e) (fun _ _ ↦ hbudget) ?_ hy
+  intro k hk ι
+  obtain ⟨M, N, hX, n, hn, hcol, hmem⟩ := hlocal k hk ι
+  exact ⟨M, hX, n, hn, hcol.mono le_rfl fun x hx ↦ hmem x hx⟩
+
 end TauCeti.PrimePadicIso
