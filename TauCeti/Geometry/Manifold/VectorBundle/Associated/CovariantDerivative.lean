@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.CliffordCompatible
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
@@ -111,6 +112,7 @@ by any one-form with values in the Lie algebra.
   bilinear map.
 * `TauCeti.AssociatedBundle.covariantDerivative_continuousLinearMap`: the induced connections
   commute with an equivariant real-linear map.
+* `TauCeti.AssociatedBundle.hom_continuousLinearMap_eq_zero`: equivariant linear maps are parallel.
 * `TauCeti.AssociatedBundle.isCliffordCompatible_covariantDerivative`: the induced connections are
   Clifford compatible with an equivariant multiplication.
 * `TauCeti.AssociatedBundle.covariantDerivative_const_smul`: the induced connection is linear over
@@ -669,6 +671,22 @@ theorem covariantDerivative_continuousLinearMap
   congr 1
   exact (congrArg₂ (· + ·) (L.mvfderiv_comp_apply hu v)
     (L.map_fundamentalLinearMap hL _ _).symm).trans (map_add L _ _).symm
+
+/-- **Equivariant linear maps are parallel.** Let `L : F₁ → F₂` be an equivariant continuous linear
+map of representations of `G`. The induced homomorphism `P ×_G F₁ → P ×_G F₂` of associated bundles
+is parallel for the connections induced by a one-form `A` on the total space of `P`. -/
+@[simp]
+theorem hom_continuousLinearMap_eq_zero
+    [ContMDiffVectorBundle 1 F₁ (AssociatedBundle G P F₁) IB]
+    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (L : F₁ →L[ℝ] F₂) (hL : ∀ (g : G) v, L (g • v) = g • L v) (x : B) :
+    (covariantDerivative (F := F₁) A).hom (covariantDerivative (F := F₂) A)
+      (fun y ↦ continuousLinearMap (P := P) L hL y) x = 0 := by
+  ext v w
+  rw [CovariantDerivative.hom_apply_eq_extend _ _
+    ((contMDiff_continuousLinearMap (n := 1) L hL).mdifferentiableAt one_ne_zero)]
+  simpa [sub_eq_zero] using covariantDerivative_continuousLinearMap A L hL
+    (FiberBundle.mdifferentiableAt_extend IB F₁ w) v
 
 end LinearMap
 
