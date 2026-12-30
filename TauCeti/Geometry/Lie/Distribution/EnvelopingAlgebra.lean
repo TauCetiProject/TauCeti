@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Distribution.Basic
 public import TauCeti.Geometry.Lie.InvariantVectorField.Smooth
-import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
+import TauCeti.Algebra.Lie.UniversalEnveloping.Range
 import TauCeti.Geometry.Lie.InvariantVectorField.RightTranslationDeriv
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Differential
 
@@ -60,10 +60,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
 
-private theorem smoothRightDeriv_apply_one (X : GroupLieAlgebra I G)
-    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) : smoothRightDeriv X f 1 = mvfderiv I f 1 X := by
-  rw [coe_smoothRightDeriv, frameDeriv_apply, mulInvariantVectorField_one]
-
 /-- Differentiation at the identity in the direction `X`. -/
 private def derivOne (X : GroupLieAlgebra I G) : LieDistribution I G :=
   .toConv
@@ -95,8 +91,6 @@ private theorem convolutionOperator_derivOne (X : GroupLieAlgebra I G)
 
 section LieAlgebra
 
-variable [CompleteSpace E]
-
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -119,6 +113,7 @@ def ofLieAlgebra : GroupLieAlgebra I G →ₗ⁅ℝ⁆ LieDistribution I G where
     simp [derivOne_apply, smoothRightDeriv_lie]
 
 /-- `ofLieAlgebra X` is the derivative at the identity in the direction `X`. -/
+@[simp]
 theorem ofLieAlgebra_apply (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     ofLieAlgebra X f = mvfderiv I f 1 X :=
   smoothRightDeriv_apply_one X f
@@ -149,8 +144,7 @@ theorem ofLieAlgebra_mem_supportedOn (X : GroupLieAlgebra I G) :
     (ofLieAlgebra X : LieDistribution I G) ∈ supportedOn {1} := by
   refine mem_supportedOn_iff.2 fun f hf ↦ ?_
   have h : f =ᶠ[𝓝 1] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hf h rfl
-  rw [ofLieAlgebra_apply, mvfderiv, h.mfderiv_eq]
-  exact congrArg (· X) (mvfderiv_const (0 : ℂ))
+  rw [ofLieAlgebra_apply, h.mvfderiv_eq, mvfderiv_const, zero_apply]
 
 /-- The **enveloping algebra as distributions**: the homomorphism of complex algebras from
 `U(ℂ ⊗ 𝔤)` to the compactly supported distributions which extends the derivatives at the
@@ -172,14 +166,11 @@ theorem ofEnvelopingAlgebra_mem {A : Subalgebra ℂ (LieDistribution I G)}
     (hA : ∀ X : GroupLieAlgebra I G, ofLieAlgebra X ∈ A)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     ofEnvelopingAlgebra u ∈ A := by
-  induction u using TauCeti.UniversalEnvelopingAlgebra.induction_ι with
-  | ι x =>
-    induction x with
-    | tmul c X => rw [ofEnvelopingAlgebra_ι_tmul]; exact A.smul_mem (hA X) c
-    | add x y hx hy => rw [map_add, map_add]; exact add_mem hx hy
-  | algebraMap c => rw [AlgHom.commutes]; exact A.algebraMap_mem c
-  | mul u v hu hv => rw [map_mul]; exact mul_mem hu hv
-  | add u v hu hv => rw [map_add]; exact add_mem hu hv
+  refine TauCeti.UniversalEnvelopingAlgebra.range_lift_le_iff.2 (fun x ↦ ?_)
+    (AlgHom.mem_range_self _ u)
+  induction x with
+  | tmul c X => rw [LieHom.liftBaseChange_tmul]; exact A.smul_mem (hA X) c
+  | add x y hx hy => rw [map_add]; exact add_mem hx hy
 
 /-- The image of the enveloping algebra is supported at the identity. -/
 theorem ofEnvelopingAlgebra_mem_supportedOn

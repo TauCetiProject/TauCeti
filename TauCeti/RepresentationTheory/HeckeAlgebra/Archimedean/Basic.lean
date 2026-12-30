@@ -27,8 +27,6 @@ map `U(𝔤_ℂ) ⊗ 𝓡(K) → H(𝔤, K)`.
 
 ## Main definitions
 
-* `TauCeti.LieDistribution.leftTranslation`, `TauCeti.LieDistribution.rightTranslation`: the two
-  actions of `G` on its compactly supported distributions.
 * `TauCeti.archimedeanHeckeAlgebra`: the algebra `H(𝔤, K)`.
 * `TauCeti.archimedeanHeckeAlgebra.ofTensor`: the linear map `u ⊗ a ↦ u * (a · dk)`.
 
@@ -52,7 +50,7 @@ public section
 noncomputable section
 
 open Set
-open scoped ContDiff LieGroup Manifold Pointwise TensorProduct TauCeti.ManifoldWeakWhitney
+open scoped ContDiff LieGroup Manifold TensorProduct TauCeti.ManifoldWeakWhitney
 
 namespace TauCeti
 
@@ -61,50 +59,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   [SigmaCompactSpace G]
 
-namespace LieDistribution
-
-/-! ### Translations -/
-
-variable (I G) in
-/-- The left translation action of `G` on its compactly supported distributions,
-`T ↦ δ_g * T`. -/
-def leftTranslation : Representation ℂ G (LieDistribution I G) where
-  toFun g := LinearMap.mulLeft ℂ (delta g)
-  map_one' := by ext1 T; simp
-  map_mul' g h := by ext1 T; simp
-
-variable (I G) in
-/-- The right translation action of `G` on its compactly supported distributions,
-`T ↦ T * δ_{g⁻¹}`. -/
-def rightTranslation : Representation ℂ G (LieDistribution I G) where
-  toFun g := LinearMap.mulRight ℂ (delta g⁻¹)
-  map_one' := by ext1 T; simp
-  map_mul' g h := by ext1 T; simp [mul_assoc]
-
-/-- Left translation by `g` is convolution with the point mass at `g` on the left. -/
-@[simp]
-theorem leftTranslation_apply (g : G) (T : LieDistribution I G) :
-    leftTranslation I G g T = delta g * T :=
-  (rfl)
-
-/-- Right translation by `g` is convolution with the point mass at `g⁻¹` on the right. -/
-@[simp]
-theorem rightTranslation_apply (g : G) (T : LieDistribution I G) :
-    rightTranslation I G g T = T * delta g⁻¹ :=
-  (rfl)
-
-end LieDistribution
-
 open LieDistribution
 
 /-! ### The Hecke algebra -/
-
-/-- The distributions supported on a compact subgroup are closed under convolution. -/
-private theorem mul_mem_supportedOn_subgroup {K : Subgroup G} [CompactSpace K]
-    {S T : LieDistribution I G} (hS : S ∈ supportedOn (K : Set G))
-    (hT : T ∈ supportedOn (K : Set G)) : S * T ∈ supportedOn (K : Set G) := by
-  have hK : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
-  simpa using mul_mem_supportedOn hK hK hS hT
 
 /-- Multiplying on the right preserves finiteness under left translations. -/
 private theorem isGFinite_leftTranslation_mul {K : Subgroup G} {S : LieDistribution I G}
@@ -170,8 +127,6 @@ theorem mul_delta_mem_archimedeanHeckeAlgebra {k : G} (hk : k ∈ K) {T : LieDis
 /-! ### The enveloping algebra -/
 
 section EnvelopingAlgebra
-
-variable [CompleteSpace E]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -286,7 +241,7 @@ theorem haarDensity_mem_archimedeanHeckeAlgebra {a : C(K, ℂ)}
       Submodule.finiteDimensional_of_le (Submodule.span_mono (range_comp_subset_range (·⁻¹)
         fun k : K ↦ a.comp (ContinuousMap.mulLeft k)))
     exact .of_apply_eq (haarDensity I K) (u := fun k : K ↦ a.comp (ContinuousMap.mulLeft k⁻¹))
-      fun k ↦ delta_mul_haarDensity k a
+      fun k ↦ by simpa using delta_mul_haarDensity k a
   · refine .of_apply_eq (haarDensity I K) (u := fun k : K ↦ a.comp (ContinuousMap.mulRight k))
       fun k ↦ ?_
     simpa using haarDensity_mul_delta (I := I) a k⁻¹
@@ -310,14 +265,15 @@ theorem archimedeanHeckeAlgebra_ne_bot : archimedeanHeckeAlgebra I K ≠ ⊥ := 
 
 section Comparison
 
-variable [CompleteSpace E] [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K]
+variable [IsTopologicalGroup G] [MeasurableSpace K] [BorelSpace K]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable (I K) in
 /-- The linear map `U(𝔤_ℂ) ⊗ 𝓡(K) → H(𝔤, K)` which sends `u ⊗ a` to the convolution `u * (a · dk)`.
-It is not multiplicative for the tensor product multiplication: the product of two values is
-governed by the adjoint action of `K` on `U(𝔤_ℂ)`. -/
+It is only a linear map. To multiply two values `u * (a · dk)` and `v * (b · dk)` one first moves
+`a · dk` past `v` through the adjoint action of `K` on `U(𝔤_ℂ)`; the densities then multiply by
+convolution on `K`. -/
 def archimedeanHeckeAlgebra.ofTensor :
     UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) ⊗[ℂ] representativeSubmodule ℂ K →ₗ[ℂ]
       archimedeanHeckeAlgebra I K :=

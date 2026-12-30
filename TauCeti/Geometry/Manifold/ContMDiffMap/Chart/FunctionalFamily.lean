@@ -21,11 +21,11 @@ import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 /-!
 # Continuous linear functionals of a smooth family of functions
 
-Let `f p`, for `p` in a manifold `P`, be a family of smooth functions on a manifold `M` which is
-jointly smooth in `p` and the point of `M`. For a linear map `T` on `C^∞(M, F)` which is continuous
-for the weak Whitney topology, such as a compactly supported distribution, the function
-`p ↦ T (f p)` is smooth (`ContMDiff.contMDiff_continuousLinearMap_apply`). When `P` is a normed
-space, its derivatives are obtained by applying `T` to the derivatives of the family
+Let `F` be a real Banach space, and let `f p`, for `p` in a finite-dimensional manifold `P` without
+boundary, be a family of smooth functions `M → F` on a manifold `M` which is jointly smooth in `p`
+and the point of `M`. For a linear map `T` on `C^∞(M, F)` which is continuous for the weak Whitney
+topology, such as a compactly supported distribution, the function `p ↦ T (f p)` is smooth
+(`ContMDiff.contMDiff_continuousLinearMap_apply`). When `P` is a normed space, of any dimension, its derivatives are obtained by applying `T` to the derivatives of the family
 (`ContMDiff.hasLineDerivAt_continuousLinearMap_apply`).
 
 This is what makes the convolution `x ↦ T (y ↦ f (x * y))` of a smooth function on a Lie group with
@@ -93,10 +93,11 @@ private theorem hasDerivAt_family
 
 variable [CompleteSpace F]
 
-/-- **Differentiation of a continuous linear functional of a smooth family.** Let `f v`, for `v` in
-a normed space, be a jointly smooth family of functions on a manifold, and let `f' v` be its
-derivative at `v` in the direction `w`. For a continuous linear map `T` on the smooth functions,
-`T (f' v)` is the derivative of `v ↦ T (f v)` in the direction `w`. -/
+/-- **Differentiation of a continuous linear functional of a smooth family.** Let `f u`, for `u` in
+a normed space, be a jointly smooth family of functions on a manifold, and let the smooth function
+`f'` be the derivative of the family at the point `v` in the direction `w`. For a continuous linear
+map `T` on the smooth functions, `T f'` is the derivative of `u ↦ T (f u)` at `v` in the direction
+`w`. -/
 theorem hasLineDerivAt_continuousLinearMap_apply
     (T : C^∞⟮I, M; 𝓘(ℝ, F), F⟯ →L[ℝ] F')
     (hf : ContMDiff (𝓘(ℝ, V).prod I) 𝓘(ℝ, F) ∞ fun z : V × M ↦ f z.1 z.2) {v w : V}
@@ -129,8 +130,8 @@ theorem hasLineDerivAt_continuousLinearMap_apply
     rw [intervalIntegral.integral_smul, intervalIntegral.integral_of_le zero_le_one,
       ← integral_Icc_eq_integral_Ioc] at h₂
     simp only [one_mul, zero_mul, zero_smul, add_zero] at h₂
-    have hqt : (t • q t) x = f (v + t • w) x - f v x := h₂
-    rw [ContMDiffMap.coe_add, Pi.add_apply, hqt, add_sub_cancel]
+    rw [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_smul, Pi.smul_apply,
+      ContMDiffMap.coeFn_mk, h₂, add_sub_cancel]
   -- Hence `T (f (v + t • w)) = T (f v) + t • T (q t)`, and `T (q t)` is continuous in `t`.
   have hslope : HasDerivAt (fun t : ℝ ↦ T (f v) + t • T (q t)) (T f') 0 := by
     rw [hasDerivAt_iff_tendsto_slope, ← hq₀]
