@@ -7,15 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Integral
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic
-public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
-public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-public import Mathlib.Analysis.CStarAlgebra.Spectrum
-public import Mathlib.Analysis.Normed.Operator.Extend
-public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Integral.DominatedConvergence
-public import Mathlib.MeasureTheory.Integral.FinMeasAdditive
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -29,18 +21,18 @@ constructs the operator integral `P.integral f = ∫ f dP` of a bounded Borel sy
 `BoundedBorelFunction X →⋆ₐ[ℂ] (H →L[ℂ] H)`.
 
 On a simple symbol taking the value `c` on the measurable fibre `s ⁻¹' {c}`, the integral is
-the finite sum `∑ c • P(s ⁻¹' {c})`. Because the fibres are disjoint, the projections
-`P(s ⁻¹' {c})` are mutually orthogonal, and the diagonal matrix element of this sum against `ξ`
-is the integral of `s` against the diagonal measure `P.diag ξ`. This gives the contraction
-bound `‖∫ s dP‖ ≤ ‖s‖` for the supremum norm. Simple symbols are dense among bounded Borel
-symbols, so the integral extends uniquely by continuity; in particular it does not depend on
-the choice of partition or of uniformly approximating simple symbols. The algebraic laws pass
-to the limit.
+the finite sum `∑ c • P(s ⁻¹' {c})`. Rather than repeating the simple-function extension and
+contraction bound here, `P.integral` specializes the shared POVM integration map
+`P.toPosOpValMeasure.integral` from
+`TauCeti/Analysis/InnerProductSpace/PosOpValMeasure/Integral.lean`, where contractivity is
+proved via the C⋆-algebra Cauchy–Schwarz inequality and extension to all bounded Borel symbols
+goes through `SimpleFunc.setToSimpleFunc` and `LinearMap.extendOfNorm`. Using `P.proj_inter` on
+simple symbols and density of simple symbols upgrades the integration map to a unital star
+algebra homomorphism.
 
 The vector measure `B ↦ P(B) ξ` need not have finite variation, so this integral is not an
-instance of integration against a vector measure; the construction instead uses Mathlib's
-extension of additive set functions to simple functions, `SimpleFunc.setToSimpleFunc`, and the
-continuous extension `LinearMap.extendOfNorm`.
+instance of integration against a vector measure; the underlying POVM construction handles the
+continuous extension from simple functions.
 
 ## Main declarations
 
@@ -62,6 +54,8 @@ continuous extension `LinearMap.extendOfNorm`.
   commutes with every projection.
 * `ProjValMeasure.integral_mem_closure_span_proj`: every integral lies in the norm closure of the
   complex linear span of the measurable-set projections.
+* `ProjValMeasure.topologicalClosure_span_integral_eq_top`: if projections applied to a family of
+  vectors have dense span, so do bounded Borel integrals applied to that family.
 * `ProjValMeasure.integral_diag_eq_inner_integral` and `ProjValMeasure.inner_integral_star_left`:
   diagonal matrix elements of the integral and moving `P.integral (star g)` across the inner
   product.
@@ -183,24 +177,13 @@ theorem integral_ofSimpleFunc_map {β : Type*} (P : ProjValMeasure X H) (s : Sim
     (g : β → ℂ) :
     P.integral (BoundedBorelFunction.ofSimpleFunc (s.map g)) =
       ∑ c ∈ s.range, g c • P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
-  -- The symbol `g ∘ s` is the combination of the indicators of the fibres of `s`.
-  have h : BoundedBorelFunction.ofSimpleFunc (s.map g) = ∑ c ∈ s.range,
-      g c • BoundedBorelFunction.indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1 := by
-    ext x
-    rw [sum_apply, Finset.sum_eq_single_of_mem (s x) (s.mem_range_self x)]
-    · simp
-    · intro c _ hc
-      simp [Ne.symm hc]
-  simp [h, map_sum]
+  simpa using P.toPosOpValMeasure.integral_ofSimpleFunc_map s g
 
 /-- The projections `P(s ⁻¹' {c})` of the fibres of a simple function `s` sum to the identity:
 the fibres partition `X`. -/
 theorem sum_proj_preimage_singleton {β : Type*} (P : ProjValMeasure X H) (s : SimpleFunc X β) :
     ∑ c ∈ s.range, P.proj (s ⁻¹' {c}) (s.measurableSet_fiber c) = 1 := by
-  have h : BoundedBorelFunction.ofSimpleFunc (s.map fun _ ↦ (1 : ℂ)) = 1 := by
-    ext x
-    simp
-  simpa [h] using (P.integral_ofSimpleFunc_map s fun _ ↦ 1).symm
+  simpa using P.toPosOpValMeasure.sum_effect_preimage_singleton s
 
 /-- Multiplying an operator integral on the left by `P(B)` restricts the symbol to `B`. -/
 theorem proj_mul_integral (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
@@ -262,6 +245,21 @@ theorem integral_mem_closure_span_proj (P : ProjValMeasure X H) (f : BoundedBore
     rw [integral_ofSimpleFunc]
     exact Submodule.sum_mem _ fun c _ =>
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, _, rfl⟩)
+
+/-- If the spectral projections `P(B) (v i)` have dense span in `H`, then the bounded Borel
+integrals `P.integral g (v i)` also have dense span in `H`. -/
+theorem topologicalClosure_span_integral_eq_top {ι : Type*} (P : ProjValMeasure X H)
+    (v : ι → H)
+    (hmin : (Submodule.span ℂ {x : H |
+      ∃ (B : Set X) (hB : MeasurableSet B) (i : ι), x = P.proj B hB (v i)}).topologicalClosure =
+      ⊤) :
+    (Submodule.span ℂ {x : H |
+      ∃ (g : BoundedBorelFunction X) (i : ι), x = P.integral g (v i)}).topologicalClosure =
+      ⊤ := by
+  rw [eq_top_iff, ← hmin]
+  refine Submodule.topologicalClosure_mono (Submodule.span_mono ?_)
+  rintro _ ⟨B, hB, i, rfl⟩
+  exact ⟨BoundedBorelFunction.indicator B hB 1, i, by simp⟩
 
 /-- Diagonal matrix elements of the integral are integrals against the diagonal measures:
 `∫ f d(P.diag ξ) = ⟪ξ, (∫ f dP) ξ⟫`. -/

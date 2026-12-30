@@ -40,12 +40,14 @@ polarized complex measure `TauCeti.polarizedMeasure E.diag ψ ξ`.
 ## Main declarations
 
 * `TauCeti.PosOpValMeasure X H`: the POVM structure.
+* `TauCeti.PosOpValMeasure.ofEffect`, `ofEffect_effect`, `ofEffect_diag_apply`: constructor from
+  normalized positive effects with diagonal weak-operator countable additivity.
 * `TauCeti.PosOpValMeasure.effect_empty`, `effect_union`, `effect_compl`, `isSelfAdjoint_effect`,
   `isPositive_effect`, `effect_nonneg`, `effect_le_one`, `effect_mono`, `norm_effect_le_one`:
   the basic effect laws and contractivity.
 * `TauCeti.PosOpValMeasure.diag_real_univ`, `diag_univ`, `diag_zero`, `diag_smul`: properties of
   the diagonal outcome measures.
-* `TauCeti.PosOpValMeasure.polarizedComplexMeasure` and
+* `TauCeti.PosOpValMeasure.polarizedComplexMeasure`, `polarizedComplexMeasure_def`, and
   `TauCeti.PosOpValMeasure.hasSum_inner_effect_of_pairwise_disjoint`: weak-operator countable
   additivity.
 * `TauCeti.PosOpValMeasure.ext_of_diag`, `ext`, `ext_iff_diag`: extensionality.
@@ -119,6 +121,72 @@ instance instIsFiniteMeasureDiag (E : PosOpValMeasure X H) (ξ : H) :
     IsFiniteMeasure (E.diag ξ) :=
   E.diag_finite ξ
 
+/-- Construct a `PosOpValMeasure` from normalized positive effects satisfying diagonal
+weak-operator countable additivity. -/
+noncomputable def ofEffect (effect : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H))
+    (hpos : ∀ (B : Set X) (hB : MeasurableSet B), 0 ≤ effect B hB)
+    (huniv : effect Set.univ MeasurableSet.univ = ContinuousLinearMap.id ℂ H)
+    (hsum : ∀ (f : ℕ → Set X) (hf : ∀ n, MeasurableSet (f n)), Pairwise (Disjoint on f) →
+      ∀ ξ : H, HasSum (fun n => ⟪ξ, effect (f n) (hf n) ξ⟫_ℂ)
+        ⟪ξ, effect (⋃ n, f n) (MeasurableSet.iUnion hf) ξ⟫_ℂ) :
+    PosOpValMeasure X H :=
+  have hpos' (B : Set X) (hB : MeasurableSet B) : (effect B hB).IsPositive :=
+    ContinuousLinearMap.nonneg_iff_isPositive.mp (hpos B hB)
+  have hre_nonneg (B : Set X) (hB : MeasurableSet B) (ξ : H) :
+      0 ≤ (⟪ξ, effect B hB ξ⟫_ℂ).re :=
+    (hpos' B hB).re_inner_nonneg_right ξ
+  have him_zero (B : Set X) (hB : MeasurableSet B) (ξ : H) :
+      (⟪ξ, effect B hB ξ⟫_ℂ).im = 0 :=
+    (Complex.nonneg_iff.mp ((hpos' B hB).inner_nonneg_right ξ)).2.symm
+  { effect := effect
+    diag := fun ξ => Measure.ofMeasurable
+      (fun B hB => ENNReal.ofReal (⟪ξ, effect B hB ξ⟫_ℂ).re)
+      (by
+        have h0 := hsum (fun _ => ∅) (fun _ => MeasurableSet.empty)
+          (fun _ _ _ => Set.disjoint_empty _) ξ
+        have hzero : ⟪ξ, effect ∅ MeasurableSet.empty ξ⟫_ℂ = 0 :=
+          tendsto_nhds_unique tendsto_const_nhds h0.summable.tendsto_atTop_zero
+        simp [hzero])
+      (fun f hf hd => by
+        have hs : HasSum (fun n => (⟪ξ, effect (f n) (hf n) ξ⟫_ℂ).re)
+            (⟪ξ, effect (⋃ n, f n) (MeasurableSet.iUnion hf) ξ⟫_ℂ).re :=
+          Complex.reCLM.hasSum (hsum f hf hd ξ)
+        rw [← hs.tsum_eq,
+          ENNReal.ofReal_tsum_of_nonneg (fun n => hre_nonneg (f n) (hf n) ξ) hs.summable])
+    diag_finite := fun ξ => ⟨by
+      rw [Measure.ofMeasurable_apply Set.univ MeasurableSet.univ]
+      exact ENNReal.ofReal_lt_top⟩
+    inner_effect := fun B hB ξ => by
+      rw [Measure.ofMeasurable_apply B hB, ENNReal.toReal_ofReal (hre_nonneg B hB ξ)]
+      exact Complex.ext rfl (him_zero B hB ξ)
+    effect_univ := huniv }
+
+/-- Evaluating `ofEffect` recovers the supplied effect operator. -/
+@[simp]
+theorem ofEffect_effect (effect : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H))
+    (hpos : ∀ (B : Set X) (hB : MeasurableSet B), 0 ≤ effect B hB)
+    (huniv : effect Set.univ MeasurableSet.univ = ContinuousLinearMap.id ℂ H)
+    (hsum : ∀ (f : ℕ → Set X) (hf : ∀ n, MeasurableSet (f n)), Pairwise (Disjoint on f) →
+      ∀ ξ : H, HasSum (fun n => ⟪ξ, effect (f n) (hf n) ξ⟫_ℂ)
+        ⟪ξ, effect (⋃ n, f n) (MeasurableSet.iUnion hf) ξ⟫_ℂ)
+    (B : Set X) (hB : MeasurableSet B) :
+    (ofEffect effect hpos huniv hsum).effect B hB = effect B hB :=
+  (rfl)
+
+/-- On measurable sets, the diagonal measure of `ofEffect` is
+`ENNReal.ofReal (⟪ξ, E(B) ξ⟫_ℂ).re`. -/
+theorem ofEffect_diag_apply (effect : ∀ B : Set X, MeasurableSet B → (H →L[ℂ] H))
+    (hpos : ∀ (B : Set X) (hB : MeasurableSet B), 0 ≤ effect B hB)
+    (huniv : effect Set.univ MeasurableSet.univ = ContinuousLinearMap.id ℂ H)
+    (hsum : ∀ (f : ℕ → Set X) (hf : ∀ n, MeasurableSet (f n)), Pairwise (Disjoint on f) →
+      ∀ ξ : H, HasSum (fun n => ⟪ξ, effect (f n) (hf n) ξ⟫_ℂ)
+        ⟪ξ, effect (⋃ n, f n) (MeasurableSet.iUnion hf) ξ⟫_ℂ)
+    (ξ : H) (B : Set X) (hB : MeasurableSet B) :
+    (ofEffect effect hpos huniv hsum).diag ξ B =
+      ENNReal.ofReal (⟪ξ, effect B hB ξ⟫_ℂ).re := by
+  dsimp only [ofEffect]
+  exact Measure.ofMeasurable_apply B hB
+
 /-- The effects do not depend on the measurability witness. -/
 lemma effect_congr (E : PosOpValMeasure X H) {B₁ B₂ : Set X} (h : B₁ = B₂)
     (h₁ : MeasurableSet B₁) (h₂ : MeasurableSet B₂) :
@@ -160,8 +228,8 @@ lemma effect_union (E : PosOpValMeasure X H) {B₁ B₂ : Set X}
     (hB₁ : MeasurableSet B₁) (hB₂ : MeasurableSet B₂) (hd : Disjoint B₁ B₂) :
     E.effect (B₁ ∪ B₂) (hB₁.union hB₂) = E.effect B₁ hB₁ + E.effect B₂ hB₂ := by
   refine ContinuousLinearMap.eq_of_diagonal _ _ fun ξ => ?_
-  rw [add_apply, inner_add_right, E.inner_effect, E.inner_effect,
-    E.inner_effect, measure_union hd hB₂,
+  simp only [add_apply, inner_add_right, E.inner_effect]
+  rw [measure_union hd hB₂,
     ENNReal.toReal_add (measure_ne_top (μ := E.diag ξ) (s := B₁))
       (measure_ne_top (μ := E.diag ξ) (s := B₂))]
   push_cast
@@ -247,6 +315,11 @@ noncomputable def polarizedComplexMeasure (E : PosOpValMeasure X H) (ψ ξ : H) 
     ComplexMeasure X :=
   polarizedMeasure E.diag ψ ξ
 
+/-- The polarized complex measure of `E` is `polarizedMeasure E.diag ψ ξ`. -/
+theorem polarizedComplexMeasure_def (E : PosOpValMeasure X H) (ψ ξ : H) :
+    E.polarizedComplexMeasure ψ ξ = polarizedMeasure E.diag ψ ξ :=
+  (rfl)
+
 /-- Complex polarization of a matrix element of a POVM effect through the diagonal measures. -/
 theorem inner_effect_eq_polarization (E : PosOpValMeasure X H) (ψ ξ : H)
     (B : Set X) (hB : MeasurableSet B) :
@@ -254,10 +327,8 @@ theorem inner_effect_eq_polarization (E : PosOpValMeasure X H) (ψ ξ : H)
       (1 / 4 : ℂ) * ((E.diag (ξ + ψ)).real B + Complex.I * (E.diag (ξ + Complex.I • ψ)).real B -
         (E.diag (ξ - ψ)).real B - Complex.I * (E.diag (ξ - Complex.I • ψ)).real B) := by
   have hpol := LinearMap.inner_polarization (E.effect B hB) ψ ξ
-  rw [ContinuousLinearMap.coe_coe, E.inner_effect B hB (ξ + ψ),
-    E.inner_effect B hB (ξ + Complex.I • ψ), E.inner_effect B hB (ξ - ψ),
-    E.inner_effect B hB (ξ - Complex.I • ψ)] at hpol
-  simpa only [measureReal_def] using hpol.symm
+  simp only [ContinuousLinearMap.coe_coe, E.inner_effect, ← measureReal_def] at hpol
+  exact hpol.symm
 
 /-- The polarized complex measure evaluates to the matrix element `⟪ψ, E(B) ξ⟫_ℂ`. -/
 @[simp]
@@ -267,18 +338,19 @@ theorem polarizedComplexMeasure_apply (E : PosOpValMeasure X H) (ψ ξ : H)
   rw [E.inner_effect_eq_polarization ψ ξ B hB]
   exact polarizedMeasure_apply _ ψ ξ hB
 
-/-- **Weak-operator countable additivity**: for pairwise disjoint measurable sets `f n` and any
-vectors `ψ, ξ`, the series `∑ n, ⟪ψ, E(f n) ξ⟫_ℂ` converges unconditionally to
-`⟪ψ, E(⋃ n, f n) ξ⟫_ℂ`. -/
-theorem hasSum_inner_effect_of_pairwise_disjoint (E : PosOpValMeasure X H) {f : ℕ → Set X}
-    (hf : ∀ n, MeasurableSet (f n)) (hdisj : Pairwise (Disjoint on f)) (ψ ξ : H) :
-    HasSum (fun n => ⟪ψ, E.effect (f n) (hf n) ξ⟫_ℂ)
-      ⟪ψ, E.effect (⋃ n, f n) (MeasurableSet.iUnion hf) ξ⟫_ℂ := by
+/-- **Weak-operator countable additivity**: for a countable pairwise disjoint family of
+measurable sets `f i` and any vectors `ψ, ξ`, the series `∑ i, ⟪ψ, E(f i) ξ⟫_ℂ` converges
+unconditionally to `⟪ψ, E(⋃ i, f i) ξ⟫_ℂ`. -/
+theorem hasSum_inner_effect_of_pairwise_disjoint (E : PosOpValMeasure X H)
+    {ι : Type*} [Countable ι] {f : ι → Set X}
+    (hf : ∀ i, MeasurableSet (f i)) (hdisj : Pairwise (Disjoint on f)) (ψ ξ : H) :
+    HasSum (fun i => ⟪ψ, E.effect (f i) (hf i) ξ⟫_ℂ)
+      ⟪ψ, E.effect (⋃ i, f i) (MeasurableSet.iUnion hf) ξ⟫_ℂ := by
   have h := (E.polarizedComplexMeasure ψ ξ).hasSum_of_disjoint_iUnion hf hdisj
-  have hfun : (fun n => (E.polarizedComplexMeasure ψ ξ) (f n)) =
-      fun n => ⟪ψ, E.effect (f n) (hf n) ξ⟫_ℂ :=
-    funext fun n => E.polarizedComplexMeasure_apply ψ ξ (f n) (hf n)
-  rw [hfun, E.polarizedComplexMeasure_apply ψ ξ (⋃ n, f n) (MeasurableSet.iUnion hf)] at h
+  have hfun : (fun i => (E.polarizedComplexMeasure ψ ξ) (f i)) =
+      fun i => ⟪ψ, E.effect (f i) (hf i) ξ⟫_ℂ :=
+    funext fun i => E.polarizedComplexMeasure_apply ψ ξ (f i) (hf i)
+  rw [hfun, E.polarizedComplexMeasure_apply ψ ξ (⋃ i, f i) (MeasurableSet.iUnion hf)] at h
   exact h
 
 /-! ## Extensionality -/
@@ -358,11 +430,8 @@ theorem compress_comp {K L : Type*} [NormedAddCommGroup K] [InnerProductSpace �
     [NormedAddCommGroup L] [InnerProductSpace ℂ L] [CompleteSpace L]
     (E : PosOpValMeasure X L) (W : K →ₗᵢ[ℂ] L) (V : H →ₗᵢ[ℂ] K) :
     E.compress (W.comp V) = (E.compress W).compress V :=
-  PosOpValMeasure.ext fun B hB => by
-    simp only [compress_effect]
-    rw [show (W.comp V).toContinuousLinearMap =
-        W.toContinuousLinearMap.comp V.toContinuousLinearMap from by ext; rfl]
-    exact (E.effect B hB).compression_comp W.toContinuousLinearMap V.toContinuousLinearMap
+  PosOpValMeasure.ext_of_diag fun ξ => by
+    simp [LinearIsometry.coe_comp]
 
 /-- Push a POVM forward along a measurable map. -/
 noncomputable def map {Y : Type*} [MeasurableSpace Y] (E : PosOpValMeasure X H)

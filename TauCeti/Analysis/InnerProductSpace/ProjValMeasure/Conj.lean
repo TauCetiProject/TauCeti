@@ -91,4 +91,26 @@ theorem integral_conj (P : ProjValMeasure X H) (U : H ≃ₗᵢ[ℂ] H') (f : Bo
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [_root_.map_smul, conj_proj]
 
+/-- If a linear isometric equivalence `U : H ≃ₗᵢ[ℂ] H'` intertwines the spectral projections of
+`P` and `Q`, then `P.conj U = Q`. -/
+theorem conj_eq_of_intertwines_proj (P : ProjValMeasure X H) (Q : ProjValMeasure X H')
+    (U : H ≃ₗᵢ[ℂ] H')
+    (hUQ : ∀ (B : Set X) (hB : MeasurableSet B) (x : H),
+      U (P.proj B hB x) = Q.proj B hB (U x)) :
+    P.conj U = Q := by
+  ext B hB y
+  simpa [LinearIsometryEquiv.conjStarAlgEquiv_apply_apply] using hUQ B hB (U.symm y)
+
+/-- If a linear isometric equivalence `U : H ≃ₗᵢ[ℂ] H'` intertwines the spectral projections of
+`P` and `Q`, then it intertwines their bounded Borel integrals. -/
+theorem intertwines_integral_of_intertwines_proj (P : ProjValMeasure X H)
+    (Q : ProjValMeasure X H') (U : H ≃ₗᵢ[ℂ] H')
+    (hUQ : ∀ (B : Set X) (hB : MeasurableSet B) (x : H),
+      U (P.proj B hB x) = Q.proj B hB (U x))
+    (g : BoundedBorelFunction X) (x : H) :
+    U (P.integral g x) = Q.integral g (U x) := by
+  have h := congrArg (fun R : ProjValMeasure X H' => R.integral g (U x))
+    (P.conj_eq_of_intertwines_proj Q U hUQ)
+  simpa [P.integral_conj U g, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply] using h
+
 end TauCeti.ProjValMeasure

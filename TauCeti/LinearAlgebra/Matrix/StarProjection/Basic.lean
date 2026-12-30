@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Algebra.Star.Projection.Family
 public import TauCeti.Data.Matrix.Composition
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 
@@ -49,6 +50,8 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   statement is adapted from `isStarProjection_coordProj` in
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC.)
+* `Matrix.isCompleteOrthogonalProjectionFamily_diagonal_tag`: block-coordinate projections indexed
+  by a tag map form a complete orthogonal projection family.
 * `Matrix.isStarProjection_fin_two_of_one_zero_zero_zero`: the matrix `diag(1, 0)` is a star
   projection.
 * `Matrix.exists_isStarProjection_rank_eq`: over a field, `Matrix m m K` has a star projection of
@@ -135,6 +138,29 @@ theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R
     (s : Set m) : IsStarProjection (diagonal (s.indicator 1) : Matrix m m R) :=
   isStarProjection_diagonal_iff.2 fun i ↦ by
     by_cases hi : i ∈ s <;> simp [hi, IsStarProjection.one, IsStarProjection.zero]
+
+/-- Block-coordinate projections indexed by a tag map `tag : m → κ` form a complete orthogonal
+projection family in `Matrix m m R`. -/
+theorem isCompleteOrthogonalProjectionFamily_diagonal_tag {κ : Type*} [Fintype κ]
+    [Semiring R] [StarRing R] [DecidableEq m] (tag : m → κ) :
+    TauCeti.IsCompleteOrthogonalProjectionFamily (R := Matrix m m R)
+      fun i => diagonal ({p : m | tag p = i}.indicator 1) := by
+  classical
+  have hstar (i : κ) :
+      IsStarProjection (diagonal ({p : m | tag p = i}.indicator (1 : m → R))) :=
+    isStarProjection_diagonal_indicator_one _
+  refine ⟨⟨⟨fun i => (hstar i).isIdempotentElem, fun i j hij => ?_⟩, ?_⟩,
+    fun i => (hstar i).isSelfAdjoint⟩
+  · dsimp only
+    rw [diagonal_mul_diagonal, ← diagonal_zero]
+    congr 1
+    ext p
+    by_cases hp : tag p = i <;> simp [hp, hij]
+  · ext p q
+    by_cases hpq : p = q
+    · subst hpq
+      simp [Matrix.sum_apply, Set.indicator_apply]
+    · simp [Matrix.sum_apply, diagonal_apply_ne _ hpq, one_apply_ne hpq]
 
 /-- The matrix `diag(1, 0)` is a star projection. -/
 theorem isStarProjection_fin_two_of_one_zero_zero_zero [NonAssocSemiring R] [StarRing R] :

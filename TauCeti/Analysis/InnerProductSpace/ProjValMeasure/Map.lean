@@ -44,30 +44,27 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 /-- Push a projection-valued measure forward along a measurable map. -/
 noncomputable def map (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) :
     ProjValMeasure Y H where
-  proj B hB := P.proj (f ⁻¹' B) (hf hB)
-  diag ξ := Measure.map f (P.diag ξ)
-  diag_finite _ := inferInstance
-  inner_proj B hB ξ := by
-    simpa only [Measure.map_apply hf hB] using
-      P.inner_proj (f ⁻¹' B) (hf hB) ξ
-  proj_univ := by
-    simpa only [Set.preimage_univ] using P.proj_univ
+  proj := (P.toPosOpValMeasure.map f hf).effect
+  diag := (P.toPosOpValMeasure.map f hf).diag
+  diag_finite := (P.toPosOpValMeasure.map f hf).diag_finite
+  inner_proj := (P.toPosOpValMeasure.map f hf).inner_effect
+  proj_univ := (P.toPosOpValMeasure.map f hf).effect_univ
   proj_inter B C hB hC := by
-    simpa only [Set.preimage_inter] using
+    simpa only [PosOpValMeasure.map_effect, toPosOpValMeasure_effect, Set.preimage_inter] using
       P.proj_inter (f ⁻¹' B) (f ⁻¹' C) (hf hB) (hf hC)
 
 /-- Evaluating the transported PVM on a measurable set is evaluating its preimage. -/
 @[simp]
 theorem map_proj (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f)
     (B : Set Y) (hB : MeasurableSet B) :
-    (P.map f hf).proj B hB = P.proj (f ⁻¹' B) (hf hB) :=
-  (rfl)
+    (P.map f hf).proj B hB = P.proj (f ⁻¹' B) (hf hB) := by
+  simp [map]
 
 /-- Diagonal scalar measures are pushed forward by the same measurable map. -/
 @[simp]
 theorem map_diag (P : ProjValMeasure X H) (f : X → Y) (hf : Measurable f) (ξ : H) :
-    (P.map f hf).diag ξ = Measure.map f (P.diag ξ) :=
-  (rfl)
+    (P.map f hf).diag ξ = Measure.map f (P.diag ξ) := by
+  simp [map]
 
 /-- Forgetting the projection structure commutes with measurable pushforward. -/
 @[simp]

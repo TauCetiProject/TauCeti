@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Stinespring.Basic
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Uniqueness
-public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Integral
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral
 import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Conj
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
-import TauCeti.MeasureTheory.Measure.DisjointUnion
 import TauCeti.Topology.Algebra.Module.Span
 
 /-!
@@ -43,7 +41,8 @@ Unitary uniqueness is likewise lifted from
 * `TauCeti.PosOpValMeasure.naimark_minimal`: density of `span {Q(B) (V ξ)}`.
 * `TauCeti.PosOpValMeasure.subsingleton_naimarkSpace`: zero dilation for `H = 0`.
 * `TauCeti.PosOpValMeasure.isometry_of_naimark_dilation`: any compressing map is an isometry.
-* `TauCeti.PosOpValMeasure.naimarkEquiv`, `existsUnique_naimarkEquiv`,
+* `TauCeti.PosOpValMeasure.naimarkEquiv`, `naimarkEquiv_naimarkIsometry`,
+  `naimarkEquiv_naimarkPVM_proj`, `naimarkEquiv_unique`, `existsUnique_naimarkEquiv`,
   `existsUnique_unitary_of_minimal`: unitary uniqueness of minimal Naimark dilations.
 * `TauCeti.PosOpValMeasure.naimark_dilation`: existential form of Naimark's dilation theorem.
 
@@ -77,20 +76,19 @@ abbrev NaimarkSpace (E : PosOpValMeasure X H) : Type (max u v) :=
   E.integral.Stinespring
 
 /-- The canonical isometry `V : H →ₗᵢ[ℂ] E.NaimarkSpace`. -/
-def naimarkIsometry (E : PosOpValMeasure X H) : H →ₗᵢ[ℂ] E.NaimarkSpace where
-  toLinearMap := E.integral.stinespringOp.toLinearMap
-  norm_map' := (E.integral.isometry_stinespringOp_iff.mpr E.integral_one).norm_map_of_map_zero
-    (map_zero _)
+def naimarkIsometry (E : PosOpValMeasure X H) : H →ₗᵢ[ℂ] E.NaimarkSpace :=
+  E.integral.stinespringOp.toLinearMap.toLinearIsometry
+    (E.integral.isometry_stinespringOp_iff.mpr E.integral_one)
 
 /-- The underlying continuous linear map of `naimarkIsometry` is `E.integral.stinespringOp`. -/
 theorem naimarkIsometry_toContinuousLinearMap (E : PosOpValMeasure X H) :
     E.naimarkIsometry.toContinuousLinearMap = E.integral.stinespringOp :=
-  ContinuousLinearMap.ext fun _ => by simp [naimarkIsometry]
+  ContinuousLinearMap.ext fun _ => by simp [naimarkIsometry, LinearMap.toLinearIsometry]
 
 /-- Applying `naimarkIsometry` agrees with `E.integral.stinespringOp`. -/
 theorem naimarkIsometry_apply (E : PosOpValMeasure X H) (ξ : H) :
     E.naimarkIsometry ξ = E.integral.stinespringOp ξ := by
-  simp [naimarkIsometry]
+  simp [naimarkIsometry, LinearMap.toLinearIsometry]
 
 /-- The Stinespring representation applied to the indicator of a measurable set. -/
 private def naimarkProj (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
@@ -148,45 +146,34 @@ private theorem naimarkProj_diff_biUnion_eq_sub (E : PosOpValMeasure X H) {f : �
   rw [Set.indicator_sdiff hsub, Pi.sub_apply,
     Finset.indicator_biUnion_apply (Finset.range n) f hdisj]
 
+private theorem naimarkProj_compression (E : PosOpValMeasure X H) (B : Set X)
+    (hB : MeasurableSet B) :
+    (E.naimarkProj B hB).compression E.naimarkIsometry.toContinuousLinearMap = E.effect B hB := by
+  rw [ContinuousLinearMap.compression_def, E.naimarkIsometry_toContinuousLinearMap,
+    naimarkProj, ← E.integral_indicator hB, CompletelyPositiveMap.coe_stinespringStarAlgHom]
+  exact E.integral.stinespring_eq (BoundedBorelFunction.indicator B hB 1)
+
 /-- On a Stinespring generator `π(g) V ξ`, the squared norm of `Q(D) (π(g) V ξ)` is bounded by
 `‖g‖² · (E.diag ξ)(D)`. -/
 private theorem norm_sq_naimarkProj_toStinespring_le (E : PosOpValMeasure X H)
     (D : Set X) (hD : MeasurableSet D) (g : BoundedBorelFunction X) (ξ : H) :
     ‖E.naimarkProj D hD (E.integral.toStinespring g ξ)‖ ^ 2 ≤
       ‖g‖ ^ 2 * ((E.diag ξ) D).toReal := by
-  have h1 : E.naimarkProj D hD (E.integral.toStinespring g ξ) =
-      E.integral.toStinespring (BoundedBorelFunction.indicator D hD g) ξ := by
-    rw [naimarkProj, CompletelyPositiveMap.coe_stinespringStarAlgHom,
-      CompletelyPositiveMap.stinespringHom_toStinespring, BoundedBorelFunction.indicator_one_mul]
-  have h2 : ((‖E.integral.toStinespring (BoundedBorelFunction.indicator D hD g) ξ‖ ^ 2 : ℝ) : ℂ) =
-      ∫ x, (star (BoundedBorelFunction.indicator D hD g) *
-        BoundedBorelFunction.indicator D hD g) x ∂(E.diag ξ) := by
-    have hinner := E.integral.inner_toStinespring
-      (BoundedBorelFunction.indicator D hD g) (BoundedBorelFunction.indicator D hD g) ξ ξ
-    rw [inner_self_eq_norm_sq_to_K (𝕜 := ℂ)] at hinner
-    rw [← E.integral_diag_eq_inner_integral] at hinner
-    exact_mod_cast hinner
-  have hfun : (fun x => (star (BoundedBorelFunction.indicator D hD g) *
-      BoundedBorelFunction.indicator D hD g) x) =
-      fun x => ((D.indicator (fun y => ‖g y‖ ^ 2) x : ℝ) : ℂ) := by
-    ext x
-    by_cases hx : x ∈ D
-    · simp [hx, Complex.mul_conj, Complex.normSq_eq_norm_sq, mul_comm]
-    · simp [hx]
-  have hre : ‖E.integral.toStinespring (BoundedBorelFunction.indicator D hD g) ξ‖ ^ 2 =
-      ∫ x, D.indicator (fun y => ‖g y‖ ^ 2) x ∂(E.diag ξ) := by
-    have h2' := congrArg Complex.re h2
-    rw [hfun, integral_complex_ofReal] at h2'
-    simpa only [Complex.ofReal_re] using h2'
-  rw [h1, hre, MeasureTheory.integral_indicator hD]
-  calc ∫ x in D, ‖g x‖ ^ 2 ∂(E.diag ξ)
-      ≤ ∫ _ in D, ‖g‖ ^ 2 ∂(E.diag ξ) :=
-        integral_mono_of_nonneg (Eventually.of_forall fun _ => sq_nonneg _)
-          (integrableOn_const (hs := measure_ne_top _ _))
-          (Eventually.of_forall fun x =>
-            pow_le_pow_left₀ (norm_nonneg _) (BoundedBorelFunction.norm_coe_le_norm g x) 2)
-    _ = ‖g‖ ^ 2 * ((E.diag ξ) D).toReal := by
-        rw [setIntegral_const, smul_eq_mul, measureReal_def, mul_comm]
+  have hcomm : E.naimarkProj D hD (E.integral.toStinespring g ξ) =
+      E.integral.stinespringHom g (E.naimarkProj D hD (E.naimarkIsometry ξ)) := by
+    simp only [E.naimarkIsometry_apply, ← E.integral.stinespringHom_apply_stinespringOp,
+      naimarkProj, CompletelyPositiveMap.coe_stinespringStarAlgHom, ← mul_apply_eq_comp, ← map_mul]
+    rw [mul_comm]
+  have hbd : ‖E.integral.stinespringHom g (E.naimarkProj D hD (E.naimarkIsometry ξ))‖ ≤
+      ‖g‖ * ‖E.naimarkProj D hD (E.naimarkIsometry ξ)‖ :=
+    ContinuousLinearMap.le_of_opNorm_le _
+      (NonUnitalStarAlgHom.norm_apply_le E.integral.stinespringHom g) _
+  have hdiag : ‖E.naimarkProj D hD (E.naimarkIsometry ξ)‖ ^ 2 = ((E.diag ξ) D).toReal := by
+    rw [E.norm_sq_naimarkProj_apply, ← E.naimarkIsometry.coe_toContinuousLinearMap,
+      ← ContinuousLinearMap.inner_compression_apply, E.naimarkProj_compression D hD,
+      E.inner_effect, RCLike.re_eq_complex_re, Complex.ofReal_re]
+  rw [hcomm]
+  exact (pow_le_pow_left₀ (norm_nonneg _) hbd 2).trans_eq (by rw [mul_pow, hdiag])
 
 /-- Tail projections converge strongly to `0` on every Stinespring generator `π(g) V ξ`. -/
 private theorem tendsto_norm_naimarkProj_tail_toStinespring (E : PosOpValMeasure X H)
@@ -241,9 +228,9 @@ private theorem tendsto_norm_naimarkProj_tail (E : PosOpValMeasure X H) {f : ℕ
         (by simpa using ha.add hb))
       (fun c _ _ ha => by simpa only [map_smul, norm_smul, mul_zero] using ha.const_mul ‖c‖) hy
   have hdense : Dense (S : Set E.NaimarkSpace) :=
-    Submodule.dense_iff_topologicalClosure_eq_top.mpr (by
-      convert E.integral.topologicalClosure_span_stinespring using 3
-      ext y; simp [CompletelyPositiveMap.stinespringHom_apply_stinespringOp])
+    Submodule.dense_iff_topologicalClosure_eq_top.mpr <| by
+      simpa only [S, CompletelyPositiveMap.stinespringHom_apply_stinespringOp] using
+        E.integral.topologicalClosure_span_stinespring
   exact tendsto_zero_iff_norm_tendsto_zero.mp <|
     ContinuousLinearMap.tendsto_apply_of_dense hdense
       (f := fun n => E.naimarkProj (D n) (hD n)) (g := 0) (C := 1)
@@ -275,15 +262,8 @@ private def naimarkDiag (E : PosOpValMeasure X H) (x : E.NaimarkSpace) : Measure
         rw [sub_zero] at this
         refine this.congr fun n => ?_
         linarith [hre n]
-      have hlim_enn : Tendsto
-          (fun n => ∑ k ∈ Finset.range n, ENNReal.ofReal (‖E.naimarkProj (f k) (hf k) x‖ ^ 2))
-          atTop (𝓝 (ENNReal.ofReal
-            (‖E.naimarkProj (⋃ k, f k) (MeasurableSet.iUnion hf) x‖ ^ 2))) := by
-        have h := ENNReal.continuous_ofReal.continuousAt.tendsto.comp hlim
-        refine h.congr fun n => ?_
-        simp only [Function.comp_apply]
-        exact ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _
-      exact tendsto_nhds_unique hlim_enn (ENNReal.tendsto_nat_tsum _))
+      have hs := (hasSum_iff_tendsto_nat_of_nonneg (fun _ => sq_nonneg _) _).mpr hlim
+      rw [← hs.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun _ => sq_nonneg _) hs.summable])
 
 private theorem naimarkDiag_apply (E : PosOpValMeasure X H) (x : E.NaimarkSpace)
     (B : Set X) (hB : MeasurableSet B) :
@@ -303,8 +283,7 @@ def naimarkPVM (E : PosOpValMeasure X H) : ProjValMeasure X E.NaimarkSpace where
   proj_univ := by
     simp [naimarkProj, ContinuousLinearMap.one_def]
   proj_inter B₁ B₂ hB₁ hB₂ := by
-    rw [naimarkProj, naimarkProj, naimarkProj, ← map_mul,
-      BoundedBorelFunction.indicator_mul_indicator, one_mul]
+    simp only [naimarkProj, ← map_mul, BoundedBorelFunction.indicator_mul_indicator, one_mul]
 
 /-- The projections of `E.naimarkPVM` are `π(1_B)` from Stinespring's dilation. -/
 theorem naimarkPVM_proj (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
@@ -320,17 +299,15 @@ theorem naimarkPVM_integral (E : PosOpValMeasure X H) :
     (map_continuous E.integral.stinespringStarAlgHom) fun s => ?_).symm f
   induction s using SimpleFunc.induction with
   | @const c B hB =>
-    rw [SimpleFunc.const_zero, BoundedBorelFunction.ofSimpleFunc_piecewise_const_zero, map_smul,
+    simp only [SimpleFunc.const_zero, BoundedBorelFunction.ofSimpleFunc_piecewise_const_zero,
       map_smul, ProjValMeasure.integral_indicator, E.naimarkPVM_proj]
   | add _ hs₁ hs₂ => simp only [map_add, hs₁, hs₂]
 
 /-- **Naimark compression identity**: `E(B) = V† Q(B) V`. -/
 theorem naimark_effect_eq (E : PosOpValMeasure X H) (B : Set X) (hB : MeasurableSet B) :
     E.effect B hB =
-      (E.naimarkPVM.proj B hB).compression E.naimarkIsometry.toContinuousLinearMap := by
-  rw [ContinuousLinearMap.compression_def, E.naimarkIsometry_toContinuousLinearMap,
-    E.naimarkPVM_proj, ← E.integral_indicator hB, CompletelyPositiveMap.coe_stinespringStarAlgHom]
-  exact (E.integral.stinespring_eq (BoundedBorelFunction.indicator B hB 1)).symm
+      (E.naimarkPVM.proj B hB).compression E.naimarkIsometry.toContinuousLinearMap :=
+  (E.naimarkProj_compression B hB).symm
 
 /-- The compression of `E.naimarkPVM` along `E.naimarkIsometry` equals `E`. -/
 @[simp]
@@ -400,40 +377,6 @@ private theorem dilation_integral_eq {K : Type w} [NormedAddCommGroup K] [InnerP
   rw [hE, compress_integral, ProjValMeasure.toPosOpValMeasure_integral,
     ContinuousLinearMap.compression_def]
 
-private theorem minimal_integral_of_minimal {K : Type w} [NormedAddCommGroup K]
-    [InnerProductSpace ℂ K] [CompleteSpace K]
-    {H' : Type v} [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
-    (Q : ProjValMeasure X K) (V : H' →L[ℂ] K)
-    (hmin : (Submodule.span ℂ {x : K |
-      ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H'), x = Q.proj B hB (V ξ)}).topologicalClosure =
-      ⊤) :
-    (Submodule.span ℂ {x : K |
-      ∃ (g : BoundedBorelFunction X) (ξ : H'), x = Q.integral g (V ξ)}).topologicalClosure = ⊤ := by
-  rw [eq_top_iff, ← hmin]
-  refine Submodule.topologicalClosure_mono (Submodule.span_mono ?_)
-  rintro _ ⟨B, hB, ξ, rfl⟩
-  exact ⟨BoundedBorelFunction.indicator B hB 1, ξ, by simp⟩
-
-private theorem intertwines_integral_of_intertwines_proj
-    {K₁ : Type w} [NormedAddCommGroup K₁] [InnerProductSpace ℂ K₁] [CompleteSpace K₁]
-    {K₂ : Type w'} [NormedAddCommGroup K₂] [InnerProductSpace ℂ K₂] [CompleteSpace K₂]
-    (Q₁ : ProjValMeasure X K₁) (Q₂ : ProjValMeasure X K₂) (U : K₁ ≃ₗᵢ[ℂ] K₂)
-    (hUQ : ∀ (B : Set X) (hB : MeasurableSet B) (x : K₁), U (Q₁.proj B hB x) = Q₂.proj B hB (U x))
-    (g : BoundedBorelFunction X) (x : K₁) :
-    U (Q₁.integral g x) = Q₂.integral g (U x) := by
-  refine BoundedBorelFunction.denseRange_ofSimpleFunc.induction_on g
-    (isClosed_eq (U.continuous.comp ((map_continuous Q₁.integral).clm_apply continuous_const))
-      ((map_continuous Q₂.integral).clm_apply continuous_const)) fun s => ?_
-  induction s using SimpleFunc.induction with
-  | @const c B hB =>
-    rw [SimpleFunc.const_zero, BoundedBorelFunction.ofSimpleFunc_piecewise_const_zero, map_smul,
-      map_smul, smul_apply, smul_apply, map_smul, ProjValMeasure.integral_indicator,
-      ProjValMeasure.integral_indicator]
-    exact congrArg (c • ·) (hUQ B hB x)
-  | add _ hs₁ hs₂ =>
-    simp only [map_add, add_apply] at hs₁ hs₂ ⊢
-    rw [hs₁, hs₂]
-
 /-- **Unitary uniqueness** of a minimal Naimark dilation relative to the canonical dilation. -/
 def naimarkEquiv {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
     (E : PosOpValMeasure X H) (Q : ProjValMeasure X K) (V : H →ₗᵢ[ℂ] K)
@@ -444,32 +387,65 @@ def naimarkEquiv {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [
     E.NaimarkSpace ≃ₗᵢ[ℂ] K :=
   E.integral.stinespringEquiv Q.integral.toNonUnitalStarAlgHom V.toContinuousLinearMap
     (E.dilation_integral_eq Q V h)
-    (minimal_integral_of_minimal Q V.toContinuousLinearMap hmin)
+    (Q.topologicalClosure_span_integral_eq_top V.toContinuousLinearMap hmin)
 
-/-- Existence and uniqueness of a unitary intertwiner from `E.NaimarkSpace` to any minimal
-Naimark dilation `(K, Q, V)` of `E`. -/
-theorem existsUnique_naimarkEquiv {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
+/-- `naimarkEquiv` carries the canonical dilation isometry to `V`. -/
+@[simp]
+theorem naimarkEquiv_naimarkIsometry {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] (E : PosOpValMeasure X H) (Q : ProjValMeasure X K) (V : H →ₗᵢ[ℂ] K)
     (h : ∀ B hB, E.effect B hB = (Q.proj B hB).compression V.toContinuousLinearMap)
     (hmin : (Submodule.span ℂ {x : K |
       ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
-        x = Q.proj B hB (V ξ)}).topologicalClosure = ⊤) :
-    ∃! U : E.NaimarkSpace ≃ₗᵢ[ℂ] K,
-      (∀ ξ, U (E.naimarkIsometry ξ) = V ξ) ∧
-      ∀ (B : Set X) (hB : MeasurableSet B) (x : E.NaimarkSpace),
-        U (E.naimarkPVM.proj B hB x) = Q.proj B hB (U x) := by
-  obtain ⟨U, ⟨hUV, hUπ⟩, huniq⟩ :=
-    E.integral.existsUnique_stinespringEquiv_unital Q.integral V.toContinuousLinearMap
-      (E.dilation_integral_eq Q V h)
-      (minimal_integral_of_minimal Q V.toContinuousLinearMap hmin)
-  refine ⟨U, ⟨fun ξ => by rw [E.naimarkIsometry_apply]; exact hUV ξ,
-    fun B hB x => by
-      rw [E.naimarkPVM_proj, ← Q.integral_indicator hB]
-      exact hUπ (BoundedBorelFunction.indicator B hB 1) x⟩,
-    fun U' ⟨hU'V, hU'Q⟩ => huniq U' ⟨fun ξ => by rw [← E.naimarkIsometry_apply]; exact hU'V ξ,
-      fun g x => by
-        rw [← E.naimarkPVM_integral]
-        exact intertwines_integral_of_intertwines_proj E.naimarkPVM Q U' hU'Q g x⟩⟩
+        x = Q.proj B hB (V ξ)}).topologicalClosure = ⊤)
+    (ξ : H) :
+    E.naimarkEquiv Q V h hmin (E.naimarkIsometry ξ) = V ξ := by
+  rw [naimarkEquiv, E.naimarkIsometry_apply]
+  exact E.integral.stinespringEquiv_stinespringOp Q.integral.toNonUnitalStarAlgHom
+    V.toContinuousLinearMap (E.dilation_integral_eq Q V h)
+    (Q.topologicalClosure_span_integral_eq_top V.toContinuousLinearMap hmin) ξ
+
+/-- `naimarkEquiv` intertwines the canonical PVM projections with those of `Q`. -/
+@[simp]
+theorem naimarkEquiv_naimarkPVM_proj {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
+    [CompleteSpace K] (E : PosOpValMeasure X H) (Q : ProjValMeasure X K) (V : H →ₗᵢ[ℂ] K)
+    (h : ∀ B hB, E.effect B hB = (Q.proj B hB).compression V.toContinuousLinearMap)
+    (hmin : (Submodule.span ℂ {x : K |
+      ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
+        x = Q.proj B hB (V ξ)}).topologicalClosure = ⊤)
+    (B : Set X) (hB : MeasurableSet B) (x : E.NaimarkSpace) :
+    E.naimarkEquiv Q V h hmin (E.naimarkPVM.proj B hB x) =
+      Q.proj B hB (E.naimarkEquiv Q V h hmin x) := by
+  rw [naimarkEquiv, E.naimarkPVM_proj, ← Q.integral_indicator hB,
+    CompletelyPositiveMap.coe_stinespringStarAlgHom]
+  exact E.integral.stinespringEquiv_intertwines Q.integral.toNonUnitalStarAlgHom
+    V.toContinuousLinearMap (E.dilation_integral_eq Q V h)
+    (Q.topologicalClosure_span_integral_eq_top V.toContinuousLinearMap hmin)
+    (BoundedBorelFunction.indicator B hB 1) x
+
+/-- The inverse of `naimarkEquiv` carries `V` back to the canonical dilation isometry. -/
+@[simp]
+theorem naimarkEquiv_symm_apply {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
+    [CompleteSpace K] (E : PosOpValMeasure X H) (Q : ProjValMeasure X K) (V : H →ₗᵢ[ℂ] K)
+    (h : ∀ B hB, E.effect B hB = (Q.proj B hB).compression V.toContinuousLinearMap)
+    (hmin : (Submodule.span ℂ {x : K |
+      ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
+        x = Q.proj B hB (V ξ)}).topologicalClosure = ⊤)
+    (ξ : H) :
+    (E.naimarkEquiv Q V h hmin).symm (V ξ) = E.naimarkIsometry ξ :=
+  (E.naimarkEquiv Q V h hmin).injective (by simp)
+
+/-- The inverse of `naimarkEquiv` intertwines the projections of `Q` back to `E.naimarkPVM`. -/
+@[simp]
+theorem naimarkEquiv_symm_proj {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
+    [CompleteSpace K] (E : PosOpValMeasure X H) (Q : ProjValMeasure X K) (V : H →ₗᵢ[ℂ] K)
+    (h : ∀ B hB, E.effect B hB = (Q.proj B hB).compression V.toContinuousLinearMap)
+    (hmin : (Submodule.span ℂ {x : K |
+      ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
+        x = Q.proj B hB (V ξ)}).topologicalClosure = ⊤)
+    (B : Set X) (hB : MeasurableSet B) (y : K) :
+    (E.naimarkEquiv Q V h hmin).symm (Q.proj B hB y) =
+      E.naimarkPVM.proj B hB ((E.naimarkEquiv Q V h hmin).symm y) :=
+  (E.naimarkEquiv Q V h hmin).injective (by simp)
 
 /-- Any two minimal Naimark dilations of `E` are intertwined by a unique unitary preserving both
 the isometry and every spectral projection. -/
@@ -494,12 +470,43 @@ theorem existsUnique_unitary_of_minimal
     E.integral.existsUnique_unitary_of_minimal_unital Q₁.integral V₁.toContinuousLinearMap
       Q₂.integral V₂.toContinuousLinearMap
       (E.dilation_integral_eq Q₁ V₁ h₁)
-      (minimal_integral_of_minimal Q₁ V₁.toContinuousLinearMap hmin₁)
+      (Q₁.topologicalClosure_span_integral_eq_top V₁.toContinuousLinearMap hmin₁)
       (E.dilation_integral_eq Q₂ V₂ h₂)
-      (minimal_integral_of_minimal Q₂ V₂.toContinuousLinearMap hmin₂)
+      (Q₂.topologicalClosure_span_integral_eq_top V₂.toContinuousLinearMap hmin₂)
   refine ⟨U, ⟨hUV, fun B hB x => by
     simpa using hUπ (BoundedBorelFunction.indicator B hB 1) x⟩,
-    fun U' ⟨hU'V, hU'Q⟩ => huniq U' ⟨hU'V, intertwines_integral_of_intertwines_proj Q₁ Q₂ U' hU'Q⟩⟩
+    fun U' ⟨hU'V, hU'Q⟩ => huniq U' ⟨hU'V, Q₁.intertwines_integral_of_intertwines_proj Q₂ U' hU'Q⟩⟩
+
+/-- Existence and uniqueness of a unitary intertwiner from `E.NaimarkSpace` to any minimal
+Naimark dilation `(K, Q, V)` of `E`. -/
+theorem existsUnique_naimarkEquiv {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
+    [CompleteSpace K] (E : PosOpValMeasure X H) (Q : ProjValMeasure X K) (V : H →ₗᵢ[ℂ] K)
+    (h : ∀ B hB, E.effect B hB = (Q.proj B hB).compression V.toContinuousLinearMap)
+    (hmin : (Submodule.span ℂ {x : K |
+      ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
+        x = Q.proj B hB (V ξ)}).topologicalClosure = ⊤) :
+    ∃! U : E.NaimarkSpace ≃ₗᵢ[ℂ] K,
+      (∀ ξ, U (E.naimarkIsometry ξ) = V ξ) ∧
+      ∀ (B : Set X) (hB : MeasurableSet B) (x : E.NaimarkSpace),
+        U (E.naimarkPVM.proj B hB x) = Q.proj B hB (U x) :=
+  E.existsUnique_unitary_of_minimal E.naimarkPVM E.naimarkIsometry Q V
+    E.naimark_effect_eq E.naimark_minimal h hmin
+
+/-- Any unitary intertwiner from the canonical minimal dilation to `(K, Q, V)` equals
+`E.naimarkEquiv Q V h hmin`. -/
+theorem naimarkEquiv_unique {K : Type w} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
+    [CompleteSpace K] (E : PosOpValMeasure X H) (Q : ProjValMeasure X K) (V : H →ₗᵢ[ℂ] K)
+    (h : ∀ B hB, E.effect B hB = (Q.proj B hB).compression V.toContinuousLinearMap)
+    (hmin : (Submodule.span ℂ {x : K |
+      ∃ (B : Set X) (hB : MeasurableSet B) (ξ : H),
+        x = Q.proj B hB (V ξ)}).topologicalClosure = ⊤)
+    (U : E.NaimarkSpace ≃ₗᵢ[ℂ] K)
+    (hUV : ∀ ξ, U (E.naimarkIsometry ξ) = V ξ)
+    (hUQ : ∀ (B : Set X) (hB : MeasurableSet B) (x : E.NaimarkSpace),
+      U (E.naimarkPVM.proj B hB x) = Q.proj B hB (U x)) :
+    U = E.naimarkEquiv Q V h hmin :=
+  (E.existsUnique_naimarkEquiv Q V h hmin).unique ⟨hUV, hUQ⟩
+    ⟨E.naimarkEquiv_naimarkIsometry Q V h hmin, E.naimarkEquiv_naimarkPVM_proj Q V h hmin⟩
 
 /-- **Naimark's dilation theorem**: every POVM on an arbitrary measurable outcome space `(X, Σ)`
 acting on a complex Hilbert space `H` admits a minimal dilation to a PVM on a Hilbert space `K`

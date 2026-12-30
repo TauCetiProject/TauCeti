@@ -6,7 +6,6 @@ Authors: Jon Crall, GPT-6
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Basic
-public import TauCeti.Analysis.InnerProductSpace.PolarizedMeasure
 import TauCeti.MeasureTheory.VectorMeasure.Operations
 
 /-!
@@ -54,6 +53,12 @@ noncomputable def polarizedComplexMeasure (P : ProjValMeasure X H) (ψ ξ : H) :
     ComplexMeasure X :=
   P.toPosOpValMeasure.polarizedComplexMeasure ψ ξ
 
+/-- Forgetting the projection structure preserves the polarized complex measure. -/
+@[simp]
+theorem toPosOpValMeasure_polarizedComplexMeasure (P : ProjValMeasure X H) (ψ ξ : H) :
+    P.toPosOpValMeasure.polarizedComplexMeasure ψ ξ = P.polarizedComplexMeasure ψ ξ :=
+  (rfl)
+
 /-- Complex polarization of a matrix element of a PVM projection through the diagonal
 measures. -/
 theorem inner_proj_eq_polarization (P : ProjValMeasure X H) (ψ ξ : H)
@@ -68,8 +73,7 @@ theorem inner_proj_eq_polarization (P : ProjValMeasure X H) (ψ ξ : H)
 theorem polarizedComplexMeasure_apply (P : ProjValMeasure X H) (ψ ξ : H)
     (B : Set X) (hB : MeasurableSet B) :
     P.polarizedComplexMeasure ψ ξ B = ⟪ψ, P.proj B hB ξ⟫_ℂ := by
-  simpa [polarizedComplexMeasure] using
-    P.toPosOpValMeasure.polarizedComplexMeasure_apply ψ ξ B hB
+  simpa using P.toPosOpValMeasure.polarizedComplexMeasure_apply ψ ξ B hB
 
 /-- On the diagonal, the polarized measure recovers the PVM's positive scalar measure. -/
 theorem polarizedComplexMeasure_diag (P : ProjValMeasure X H) (ξ : H)

@@ -5,20 +5,14 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT-6
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
-public import Mathlib.Analysis.Normed.Operator.Extend
-public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Integral.FinMeasAdditive
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Commutative
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Order
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import Mathlib.Analysis.Normed.Operator.Extend
+import Mathlib.MeasureTheory.Integral.FinMeasAdditive
 import TauCeti.Analysis.CStarAlgebra.CauchySchwarz
-import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Integration of bounded Borel symbols against a POVM
@@ -28,25 +22,30 @@ constructs the operator integral `E.integral : BoundedBorelFunction X →CP (H �
 unital completely positive map.
 
 On a simple symbol `s`, the integral is the finite sum `∑ c ∈ s.range, c • E(s ⁻¹' {c})`.
-Following the extension pattern of
-`TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Integral.lean`, we construct it via
-`SimpleFunc.setToSimpleFunc` and `LinearMap.extendOfNorm`. Writing
-`E(s ⁻¹' {c}) = √E(s ⁻¹' {c}) * √E(s ⁻¹' {c})`, the C⋆-algebra Cauchy–Schwarz inequality
-(`Finset.norm_sum_mul_sq_le`) gives the contraction bound `‖E.simpleIntegral s‖ ≤ ‖s‖` for the
-supremum norm. Simple symbols are dense in `BoundedBorelFunction X`, so the integral extends
-uniquely by continuity (`LinearMap.extendOfNorm`) to a bounded linear map whose diagonal matrix
-elements are Bochner integrals against `E.diag ξ`. Positivity follows directly from the pointwise
-order characterization `BoundedBorelFunction.nonneg_iff`, and complete positivity follows from
-commutativity of the domain (`PositiveLinearMap.toCompletelyPositiveMapOfCommDomain`).
+This module implements the shared extension construction for both POVMs and PVMs (which
+specialize it in `TauCeti/Analysis/InnerProductSpace/ProjValMeasure/Integral.lean` by adding
+multiplicativity): we build the simple-function integral via `SimpleFunc.setToSimpleFunc` and
+extend it by continuity via `LinearMap.extendOfNorm`. Writing
+`A i = CFC.sqrt (A i) * CFC.sqrt (A i)` for positive operators summing to `1`, the C⋆-algebra
+Cauchy–Schwarz inequality (`Finset.norm_sum_mul_sq_le`) gives the contraction bound
+`‖E.simpleIntegral s‖ ≤ ‖s‖` for the supremum norm. Simple symbols are dense in
+`BoundedBorelFunction X`, so the integral extends uniquely by continuity (`LinearMap.extendOfNorm`)
+to a bounded linear map whose diagonal matrix elements are Bochner integrals against `E.diag ξ`.
+Positivity follows directly from the pointwise order characterization
+`BoundedBorelFunction.nonneg_iff`, and complete positivity follows from commutativity of the
+domain (`PositiveLinearMap.toCompletelyPositiveMapOfCommDomain`).
 
 ## Main declarations
 
 * `TauCeti.PosOpValMeasure.integral`: the integration map
   `BoundedBorelFunction X →CP (H →L[ℂ] H)`.
+* `TauCeti.PosOpValMeasure.sum_effect_preimage_singleton`: the fibre effects of a simple function
+  sum to `1`.
 * `TauCeti.PosOpValMeasure.continuous_integral`, `norm_integral_le`, `eq_integral_of_continuous`:
   continuity, contractivity, and uniqueness from simple symbols.
-* `TauCeti.PosOpValMeasure.integral_ofSimpleFunc`, `integral_indicator`, `integral_one`,
-  `integral_algebraMap`: values on simple symbols, indicators, the unit, and scalars.
+* `TauCeti.PosOpValMeasure.integral_ofSimpleFunc`, `integral_ofSimpleFunc_map`,
+  `integral_indicator`, `integral_one`, `integral_algebraMap`: values on simple symbols,
+  partitioned symbols, indicators, the unit, and scalars.
 * `TauCeti.PosOpValMeasure.integral_diag_eq_inner_integral`: diagonal matrix elements are
   integrals against `E.diag ξ`.
 * `TauCeti.PosOpValMeasure.compress_integral`, `integral_map`: compatibility with isometric
@@ -101,10 +100,6 @@ private theorem smulEffect_apply (E : PosOpValMeasure X H) (B : Set X) (c : ℂ)
     E.smulEffect B c = c • E.effectOrZero B :=
   rfl
 
-private theorem smulEffect_empty (E : PosOpValMeasure X H) : E.smulEffect ∅ = 0 := by
-  ext c : 1
-  simp [smulEffect_apply, effectOrZero_of_measurableSet E MeasurableSet.empty]
-
 private theorem finMeasAdditive_smulEffect (E : PosOpValMeasure X H) :
     FinMeasAdditive (0 : Measure X) E.smulEffect := by
   intro s t hs ht _ _ hst
@@ -119,13 +114,6 @@ private theorem setToSimpleFunc_smulEffect_add (E : PosOpValMeasure X H) (s t : 
   SimpleFunc.setToSimpleFunc_add _ E.finMeasAdditive_smulEffect integrable_zero_measure
     integrable_zero_measure
 
-private theorem setToSimpleFunc_smulEffect_piecewise (E : PosOpValMeasure X H) (c : ℂ)
-    {B : Set X} (hB : MeasurableSet B) :
-    (SimpleFunc.piecewise B hB (SimpleFunc.const X c) 0).setToSimpleFunc E.smulEffect =
-      c • E.effect B hB := by
-  rw [← SimpleFunc.const_zero, SimpleFunc.setToSimpleFunc_indicator _ E.smulEffect_empty hB,
-    smulEffect_apply, effectOrZero_of_measurableSet E hB]
-
 /-- The integral of simple symbols against `E`, as a complex-linear map. -/
 private def simpleIntegral (E : PosOpValMeasure X H) : SimpleFunc X ℂ →ₗ[ℂ] (H →L[ℂ] H) where
   toFun s := s.setToSimpleFunc E.smulEffect
@@ -137,13 +125,12 @@ private def simpleIntegral (E : PosOpValMeasure X H) : SimpleFunc X ℂ →ₗ[�
 private theorem simpleIntegral_apply (E : PosOpValMeasure X H) (s : SimpleFunc X ℂ) :
     E.simpleIntegral s =
       ∑ c ∈ s.range, c • E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
-  change s.setToSimpleFunc E.smulEffect = _
-  rw [SimpleFunc.setToSimpleFunc]
+  simp only [simpleIntegral, LinearMap.coe_mk, AddHom.coe_mk, SimpleFunc.setToSimpleFunc]
   refine Finset.sum_congr rfl fun c _ => ?_
   rw [smulEffect_apply, effectOrZero_of_measurableSet]
 
 /-- The effects of the fibres of a simple function sum to the identity operator. -/
-private theorem sum_effect_preimage_singleton (E : PosOpValMeasure X H) {α : Type*}
+theorem sum_effect_preimage_singleton (E : PosOpValMeasure X H) {α : Type*}
     (s : SimpleFunc X α) :
     ∑ c ∈ s.range, E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c) = 1 := by
   refine ContinuousLinearMap.eq_of_diagonal _ _ fun ξ => ?_
@@ -165,55 +152,54 @@ private theorem integral_diag_eq_inner_simpleIntegral (E : PosOpValMeasure X H)
     SimpleFunc.integral_eq, simpleIntegral_apply]
   simp [inner_sum, inner_smul_right, E.inner_effect, measureReal_def, mul_comm]
 
+/-- If positive operators `A i` over `s` sum to `1` and `‖c i‖ ≤ M` on `s` (with `0 ≤ M`), then
+`‖∑ i ∈ s, c i • A i‖ ≤ M`, via the C⋆-algebra Cauchy–Schwarz inequality on `CFC.sqrt (A i)`. -/
+private theorem norm_sum_smul_le_of_nonneg_of_sum_eq_one {ι : Type*} (s : Finset ι) (c : ι → ℂ)
+    (A : ι → H →L[ℂ] H) (hA : ∀ i ∈ s, 0 ≤ A i) (hsum : ∑ i ∈ s, A i = 1)
+    {M : ℝ} (hM : 0 ≤ M) (hc : ∀ i ∈ s, ‖c i‖ ≤ M) :
+    ‖∑ i ∈ s, c i • A i‖ ≤ M := by
+  let r : ι → H →L[ℂ] H := fun i => CFC.sqrt (A i)
+  have hr_sq {i : ι} (hi : i ∈ s) : r i * r i = A i := CFC.sqrt_mul_sqrt_self (A i) (hA i hi)
+  have hr_star (i : ι) : star (r i) = r i :=
+    (IsSelfAdjoint.of_nonneg (CFC.sqrt_nonneg (A i))).star_eq
+  have hAB : ∑ i ∈ s, (c i • r i) * r i = ∑ i ∈ s, c i • A i :=
+    Finset.sum_congr rfl fun i hi => by rw [smul_mul_assoc, hr_sq hi]
+  have hBB : ∑ i ∈ s, star (r i) * r i = 1 := by
+    rw [← hsum]
+    exact Finset.sum_congr rfl fun i hi => by rw [hr_star, hr_sq hi]
+  have hAA_le : ∑ i ∈ s, (c i • r i) * star (c i • r i) ≤ (M ^ 2 : ℝ) • (1 : H →L[ℂ] H) := by
+    rw [← hsum, Finset.smul_sum]
+    refine Finset.sum_le_sum fun i hi => ?_
+    rw [star_smul, hr_star, smul_mul_smul_comm, hr_sq hi]
+    have hcoeff : c i * star (c i) = ((‖c i‖ ^ 2 : ℝ) : ℂ) := by
+      rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    rw [hcoeff, Complex.coe_smul]
+    exact smul_le_smul_of_nonneg_right
+      (pow_le_pow_left₀ (norm_nonneg _) (hc i hi) 2) (hA i hi)
+  have hAA_nonneg : 0 ≤ ∑ i ∈ s, (c i • r i) * star (c i • r i) :=
+    Finset.sum_nonneg fun _ _ => mul_star_self_nonneg _
+  have hnorm_AA : ‖∑ i ∈ s, (c i • r i) * star (c i • r i)‖ ≤ M ^ 2 := by
+    refine (ContinuousLinearMap.norm_le_norm_of_nonneg_of_le hAA_nonneg hAA_le).trans ?_
+    rw [norm_smul, Real.norm_of_nonneg (sq_nonneg M)]
+    exact mul_le_of_le_one_right (sq_nonneg M) ContinuousLinearMap.norm_id_le
+  have hcs := Finset.norm_sum_mul_sq_le s (fun i => c i • r i) r
+  rw [hAB, hBB] at hcs
+  have hsq : ‖∑ i ∈ s, c i • A i‖ ^ 2 ≤ M ^ 2 :=
+    hcs.trans ((mul_le_mul hnorm_AA ContinuousLinearMap.norm_id_le (norm_nonneg _)
+      (sq_nonneg M)).trans_eq (mul_one _))
+  exact (sq_le_sq₀ (norm_nonneg _) hM).mp hsq
+
 /-- The integral of a simple symbol is bounded in operator norm by its supremum norm, via the
 C⋆-algebra Cauchy–Schwarz inequality applied to the square roots of the fibre effects. -/
 private theorem norm_simpleIntegral_le (E : PosOpValMeasure X H) (s : SimpleFunc X ℂ) :
     ‖E.simpleIntegral s‖ ≤ ‖BoundedBorelFunction.ofSimpleFunc s‖ := by
-  let S := BoundedBorelFunction.ofSimpleFunc s
-  let e : ℂ → H →L[ℂ] H := fun c =>
-    if c ∈ s.range then E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c) else 0
-  let r : ℂ → H →L[ℂ] H := fun c => CFC.sqrt (e c)
-  have he_nonneg (c : ℂ) : 0 ≤ e c := by
-    by_cases hc : c ∈ s.range
-    · simp only [e, hc, ↓reduceIte]; exact E.effect_nonneg _ _
-    · simp only [e, hc, ↓reduceIte, le_refl]
-  have hr_sq (c : ℂ) : r c * r c = e c := CFC.sqrt_mul_sqrt_self (e c) (he_nonneg c)
-  have hr_star (c : ℂ) : star (r c) = r c :=
-    (IsSelfAdjoint.of_nonneg (CFC.sqrt_nonneg (e c))).star_eq
-  have hAB : ∑ c ∈ s.range, (c • r c) * r c = E.simpleIntegral s := by
-    rw [simpleIntegral_apply]
-    refine Finset.sum_congr rfl fun c hc => ?_
-    rw [smul_mul_assoc, hr_sq]
-    simp only [e, hc, ↓reduceIte]
-  have hBB : ∑ c ∈ s.range, star (r c) * r c = 1 := by
-    rw [← E.sum_effect_preimage_singleton s]
-    refine Finset.sum_congr rfl fun c hc => ?_
-    rw [hr_star, hr_sq]
-    simp only [e, hc, ↓reduceIte]
-  have hAA_le : ∑ c ∈ s.range, (c • r c) * star (c • r c) ≤ (‖S‖ ^ 2 : ℝ) • (1 : H →L[ℂ] H) := by
-    rw [← E.sum_effect_preimage_singleton s, Finset.smul_sum]
-    refine Finset.sum_le_sum fun c hc => ?_
-    rw [star_smul, hr_star, smul_mul_smul_comm, hr_sq]
-    simp only [e, hc, ↓reduceIte]
-    have hcoeff : c * star c = ((‖c‖ ^ 2 : ℝ) : ℂ) := by
-      rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    rw [hcoeff, Complex.coe_smul]
-    have hc_le : ‖c‖ ≤ ‖S‖ := by
-      obtain ⟨x, hx⟩ := s.mem_range.mp hc
-      simpa [S, hx] using BoundedBorelFunction.norm_coe_le_norm S x
-    exact smul_le_smul_of_nonneg_right (by nlinarith [norm_nonneg c]) (E.effect_nonneg _ _)
-  have hAA_nonneg : 0 ≤ ∑ c ∈ s.range, (c • r c) * star (c • r c) :=
-    Finset.sum_nonneg fun c _ => mul_star_self_nonneg _
-  have hnorm_AA : ‖∑ c ∈ s.range, (c • r c) * star (c • r c)‖ ≤ ‖S‖ ^ 2 := by
-    refine (ContinuousLinearMap.norm_le_norm_of_nonneg_of_le hAA_nonneg hAA_le).trans ?_
-    rw [norm_smul, Real.norm_of_nonneg (sq_nonneg _)]
-    exact mul_le_of_le_one_right (sq_nonneg _) ContinuousLinearMap.norm_id_le
-  have hcs := Finset.norm_sum_mul_sq_le s.range (fun c => c • r c) r
-  rw [hAB, hBB] at hcs
-  have hsq : ‖E.simpleIntegral s‖ ^ 2 ≤ ‖S‖ ^ 2 :=
-    hcs.trans ((mul_le_mul hnorm_AA ContinuousLinearMap.norm_id_le (norm_nonneg _)
-      (sq_nonneg _)).trans_eq (mul_one _))
-  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
+  rw [simpleIntegral_apply]
+  refine norm_sum_smul_le_of_nonneg_of_sum_eq_one s.range id
+    (fun c => E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c))
+    (fun _ _ => E.effect_nonneg _ _) (E.sum_effect_preimage_singleton s)
+    (norm_nonneg _) fun c hc => ?_
+  obtain ⟨x, hx⟩ := s.mem_range.mp hc
+  simpa [hx] using BoundedBorelFunction.norm_coe_le_norm (BoundedBorelFunction.ofSimpleFunc s) x
 
 /-! ## Extension to all bounded Borel symbols -/
 
@@ -284,6 +270,13 @@ theorem eq_integral_of_continuous (E : PosOpValMeasure X H)
   funext fun f => BoundedBorelFunction.denseRange_ofSimpleFunc.induction_on f
     (isClosed_eq hΦ E.continuous_integral) h
 
+/-- Diagonal matrix elements of `E.integral f` are Bochner integrals against `E.diag ξ`. -/
+theorem integral_diag_eq_inner_integral (E : PosOpValMeasure X H)
+    (f : BoundedBorelFunction X) (ξ : H) :
+    ∫ x, f x ∂(E.diag ξ) = ⟪ξ, E.integral f ξ⟫_ℂ := by
+  rw [E.integral_eq_integralCLM]
+  exact E.integral_diag_eq_inner_integralCLM f ξ
+
 /-- The integral of a simple symbol `s` is `∑ c ∈ s.range, c • E(s ⁻¹' {c})`. -/
 theorem integral_ofSimpleFunc (E : PosOpValMeasure X H) (s : SimpleFunc X ℂ) :
     E.integral (BoundedBorelFunction.ofSimpleFunc s) =
@@ -294,10 +287,25 @@ theorem integral_ofSimpleFunc (E : PosOpValMeasure X H) (s : SimpleFunc X ℂ) :
 @[simp]
 theorem integral_indicator (E : PosOpValMeasure X H) {B : Set X} (hB : MeasurableSet B) :
     E.integral (BoundedBorelFunction.indicator B hB 1) = E.effect B hB := by
-  rw [← one_smul ℂ (BoundedBorelFunction.indicator B hB 1),
-    ← BoundedBorelFunction.ofSimpleFunc_piecewise_const_zero, integral_eq_integralCLM,
-    integralCLM_ofSimpleFunc]
-  exact (E.setToSimpleFunc_smulEffect_piecewise 1 hB).trans (one_smul ℂ _)
+  refine ContinuousLinearMap.eq_of_diagonal _ _ fun ξ => ?_
+  rw [← E.integral_diag_eq_inner_integral, E.inner_effect]
+  simp_rw [BoundedBorelFunction.indicator_apply, FunLike.coe_one, Pi.one_def]
+  rw [MeasureTheory.integral_indicator_const _ hB, measureReal_def, Complex.real_smul, mul_one]
+
+/-- The integral of the symbol `g ∘ s`, for a simple function `s` with values in any type, is
+the combination `∑ g c • E(s ⁻¹' {c})` of the effects of the fibres of `s`. -/
+theorem integral_ofSimpleFunc_map {β : Type*} (E : PosOpValMeasure X H) (s : SimpleFunc X β)
+    (g : β → ℂ) :
+    E.integral (BoundedBorelFunction.ofSimpleFunc (s.map g)) =
+      ∑ c ∈ s.range, g c • E.effect (s ⁻¹' {c}) (s.measurableSet_fiber c) := by
+  have h : BoundedBorelFunction.ofSimpleFunc (s.map g) = ∑ c ∈ s.range,
+      g c • BoundedBorelFunction.indicator (s ⁻¹' {c}) (s.measurableSet_fiber c) 1 := by
+    ext x
+    rw [sum_apply, Finset.sum_eq_single_of_mem (s x) (s.mem_range_self x)]
+    · simp
+    · intro c _ hc
+      simp [Ne.symm hc]
+  simp [h, map_sum]
 
 /-- Integrating the constant symbol `1` gives the identity operator. -/
 @[simp]
@@ -317,40 +325,24 @@ theorem integral_algebraMap (E : PosOpValMeasure X H) (c : ℂ) :
     E.integral (algebraMap ℂ (BoundedBorelFunction X) c) = c • (1 : H →L[ℂ] H) := by
   rw [Algebra.algebraMap_eq_smul_one, map_smul, E.integral_one]
 
-/-- Diagonal matrix elements of `E.integral f` are Bochner integrals against `E.diag ξ`. -/
-theorem integral_diag_eq_inner_integral (E : PosOpValMeasure X H)
-    (f : BoundedBorelFunction X) (ξ : H) :
-    ∫ x, f x ∂(E.diag ξ) = ⟪ξ, E.integral f ξ⟫_ℂ := by
-  rw [E.integral_eq_integralCLM]
-  exact E.integral_diag_eq_inner_integralCLM f ξ
-
 /-- Compressing a POVM by an isometry compresses its integration map. -/
 theorem compress_integral {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] (E : PosOpValMeasure X K) (V : H →ₗᵢ[ℂ] K) (f : BoundedBorelFunction X) :
     (E.compress V).integral f = (E.integral f).compression V.toContinuousLinearMap := by
-  have hcont : Continuous fun g : BoundedBorelFunction X =>
-      (E.integral g).compression V.toContinuousLinearMap := by
-    simp_rw [ContinuousLinearMap.compression_def]
-    exact (ContinuousLinearMap.compL ℂ H K H V.toContinuousLinearMap.adjoint).continuous.comp
-      (((ContinuousLinearMap.compL ℂ H K K).flip V.toContinuousLinearMap).continuous.comp
-        E.continuous_integral)
-  refine congrFun ((E.compress V).eq_integral_of_continuous hcont fun s => ?_).symm f
-  rw [integral_ofSimpleFunc, integral_ofSimpleFunc]
-  ext ξ
-  simp [map_sum, map_smul, compress_effect, ContinuousLinearMap.compression_def]
+  refine ContinuousLinearMap.eq_of_diagonal _ _ fun ξ => ?_
+  rw [← (E.compress V).integral_diag_eq_inner_integral, compress_diag,
+    ContinuousLinearMap.inner_compression_apply, ← E.integral_diag_eq_inner_integral,
+    V.coe_toContinuousLinearMap]
 
 /-- **Change of variables** for POVM integration. -/
 theorem integral_map {Y : Type*} [MeasurableSpace Y] (E : PosOpValMeasure X H)
     (κ : X → Y) (hκ : Measurable κ) (f : BoundedBorelFunction Y) :
     (E.map κ hκ).integral f = E.integral (BoundedBorelFunction.compStarAlgHom' κ hκ f) := by
-  refine (congrFun ((E.map κ hκ).eq_integral_of_continuous
-    (E.continuous_integral.comp (map_continuous _)) fun s => ?_) f).symm
-  rw [Function.comp_apply]
-  induction s using SimpleFunc.induction with
-  | @const c B hB =>
-    simp [BoundedBorelFunction.ofSimpleFunc_piecewise_const_zero,
-      BoundedBorelFunction.compStarAlgHom'_indicator]
-  | add _ hs₁ hs₂ => simp only [map_add, hs₁, hs₂]
+  refine ContinuousLinearMap.eq_of_diagonal _ _ fun ξ => ?_
+  rw [← (E.map κ hκ).integral_diag_eq_inner_integral, map_diag,
+    ← E.integral_diag_eq_inner_integral]
+  simpa only [BoundedBorelFunction.compStarAlgHom'_apply] using
+    MeasureTheory.integral_map hκ.aemeasurable f.measurable.aestronglyMeasurable
 
 end PosOpValMeasure
 

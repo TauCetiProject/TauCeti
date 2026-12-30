@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
 import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
@@ -33,7 +32,7 @@ against a positive operator-valued measure defines a positive, hence completely 
 * `TauCeti.BoundedBorelFunction.ofRealFunction_nonneg_iff`: positivity for real-valued symbols.
 * `TauCeti.BoundedBorelFunction.indicator_one_nonneg` and
   `TauCeti.BoundedBorelFunction.indicator_one_le_one`: indicators of measurable sets are effects.
-* `TauCeti.BoundedBorelFunction.cstarMatrix_nonneg_iff`: a matrix over `BoundedBorelFunction X`
+* `CStarMatrix.nonneg_iff_forall_eval_posSemidef`: a matrix over `BoundedBorelFunction X`
   is positive iff it is pointwise positive semidefinite.
 -/
 
@@ -102,25 +101,31 @@ theorem indicator_one_le_one (s : Set X) (hs : MeasurableSet s) :
   intro x
   by_cases hx : x ∈ s <;> simp [hx]
 
+end TauCeti.BoundedBorelFunction
+
+namespace CStarMatrix
+
 /-- A matrix of bounded Borel symbols is positive in `CStarMatrix n n (BoundedBorelFunction X)`
 iff evaluating it at every point `x : X` produces a positive semidefinite complex matrix. -/
-theorem cstarMatrix_nonneg_iff {n : Type*} [Fintype n]
-    (M : CStarMatrix n n (BoundedBorelFunction X)) :
+theorem nonneg_iff_forall_eval_posSemidef {X n : Type*} [MeasurableSpace X] [Fintype n]
+    (M : CStarMatrix n n (TauCeti.BoundedBorelFunction X)) :
     0 ≤ M ↔ ∀ x : X, (Matrix.of fun i j => M i j x).PosSemidef := by
   refine ⟨fun hM x => ?_, fun hM => ?_⟩
-  · have hpos : 0 ≤ M.map (CompletelyPositiveMap.ofClass (evalStarAlgHom x)) :=
-      (CompletelyPositiveMap.ofClass (evalStarAlgHom x)).map_cstarMatrix_nonneg M hM
+  · have hpos :
+        0 ≤ M.map (CompletelyPositiveMap.ofClass (TauCeti.BoundedBorelFunction.evalStarAlgHom x)) :=
+      (CompletelyPositiveMap.ofClass
+        (TauCeti.BoundedBorelFunction.evalStarAlgHom x)).map_cstarMatrix_nonneg M hM
     have heq : (Matrix.of fun i j => M i j x) =
-        M.map (CompletelyPositiveMap.ofClass (evalStarAlgHom x)) := by
+        M.map (CompletelyPositiveMap.ofClass (TauCeti.BoundedBorelFunction.evalStarAlgHom x)) := by
       ext i j
-      simp [CompletelyPositiveMap.coe_ofClass, evalStarAlgHom_apply]
+      simp [CompletelyPositiveMap.coe_ofClass, TauCeti.BoundedBorelFunction.evalStarAlgHom_apply]
     rw [heq]
     exact CStarMatrix.nonneg_iff_posSemidef.mp hpos
   · rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]
     intro z
-    rw [nonneg_iff]
+    rw [TauCeti.BoundedBorelFunction.nonneg_iff]
     intro x
     have hv := (Matrix.posSemidef_iff_dotProduct_mulVec.mp (hM x)).2 (fun i => z i x)
     simpa [dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc] using hv
 
-end TauCeti.BoundedBorelFunction
+end CStarMatrix
