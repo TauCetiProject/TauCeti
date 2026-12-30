@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.Ideal.RealRadical
 import TauCeti.Geometry.RealAlgebraic.ArtinLang
+import TauCeti.RingTheory.Nullstellensatz
 
 /-!
 # The real Nullstellensatz
@@ -64,12 +65,11 @@ theorem Ideal.mem_realRadical_iff_forall_algHom (R : Type*) {A : Type*} [Field R
   -- The Artin–Lang theorem for `A ⧸ P` and the class of `a`, which is not zero.
   obtain ⟨y, hy⟩ := (IsScalarTower.toAlgHom R (A ⧸ P) (FractionRing (A ⧸ P))).exists_sign_eq
     fun _ : Unit ↦ Quotient.mk P a
-  have hya : y (Quotient.mk P a) = 0 := h (y.comp (Quotient.mkₐ R P)) fun p hp ↦ by
-    rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply, Quotient.mkₐ_eq_mk,
-      Quotient.eq_zero_iff_mem.2 (hIP hp), map_zero]
-  rw [hya, sign_zero, eq_comm, sign_eq_zero_iff, IsScalarTower.coe_toAlgHom',
-    FaithfulSMul.algebraMap_eq_zero_iff, Quotient.eq_zero_iff_mem] at hy
-  exact haP (hy ())
+  have hya : y (Quotient.mk P a) = 0 := h (y.comp (Quotient.mkₐ R P)) (by
+    rw [← AlgHom.comap_ker]
+    exact hIP.trans ((Quotient.mkₐ_ker R P).ge.trans (ker_le_comap _)))
+  apply haP
+  simpa [hya, Quotient.eq_zero_iff_mem] using (hy ()).symm
 
 namespace MvPolynomial
 
@@ -88,13 +88,13 @@ variable {R : Type*} [Field R] [IsRealClosed R] [Finite σ]
 /-- **Real Nullstellensatz** (Bochnak–Coste–Roy, Corollary 4.1.8, p. 86): over a real closed field
 `R`, the polynomials in finitely many variables that vanish at every zero of an ideal `I` with
 coordinates in `R` form the real radical of `I`. -/
-theorem vanishingIdeal_zeroLocus_eq_realRadical (I : Ideal (MvPolynomial σ R)) :
+@[simp] theorem vanishingIdeal_zeroLocus_eq_realRadical (I : Ideal (MvPolynomial σ R)) :
     vanishingIdeal R (zeroLocus R I) = I.realRadical := by
   refine le_antisymm (fun f hf ↦ ?_)
     ((Ideal.realRadical_le_iff (isReal_vanishingIdeal _)).2 (le_vanishingIdeal_zeroLocus I))
   refine (Ideal.mem_realRadical_iff_forall_algHom R).2 fun φ hφ ↦ ?_
   rw [aeval_unique φ] at hφ ⊢
-  exact mem_vanishingIdeal_iff.1 hf _ (mem_zeroLocus_iff.2 fun p hp ↦ RingHom.mem_ker.1 (hφ hp))
+  exact mem_vanishingIdeal_iff.1 hf _ (mem_zeroLocus_iff_le_ker_aeval.2 hφ)
 
 /-- Over a real closed field, an ideal of polynomials in finitely many variables is the vanishing
 ideal of its zero set exactly when it is real (Bochnak–Coste–Roy, Theorem 4.1.4, p. 84). -/
