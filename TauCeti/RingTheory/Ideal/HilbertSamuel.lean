@@ -93,7 +93,8 @@ polynomial of `N`, which share their coefficient of `X ^ d`.
   numerator over `(1 - X) ^ (s.card + 1)`.
 * `Ideal.degree_hilbertSamuelPoly_le` and `Ideal.exists_int_eval_hilbertSamuelPoly`: it has degree
   at most the number of generators of `I` and takes integer values at integers.
-* `Ideal.hilbertSamuelPoly_eq_zero_iff`: it vanishes exactly when `IM = M`.
+* `Ideal.hilbertSamuelPoly_eq_zero_iff`: for `I` finitely generated and `M / IM` of finite length,
+  it vanishes exactly when `IM = M`.
 * `Ideal.hilbertSamuelPoly_eq_zero_of_not_isFiniteLength`: it is zero, for every ideal, when
   `M / IM` has infinite length.
 * `Ideal.eventually_exists_eval_hilbertSamuelPoly_eq_natCast`,

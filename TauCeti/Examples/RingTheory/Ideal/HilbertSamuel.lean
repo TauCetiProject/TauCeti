@@ -96,7 +96,8 @@ theorem hilbertSamuelMultiplicity_span_sq_two :
   rw [← hilbertSamuelMultiplicity_maximalIdeal_sq_two k]
   exact (hilbertSamuelMultiplicity_eq_of_integralClosure_eq
     (isFiniteLength_quotient_maximalIdeal_pow k 2)
-    (IntegralClosureSquares.MvPowerSeries.integralClosure_span_sq_eq k).symm
+    (IntegralClosureSquares.MvPowerSeries.integralClosure_span_sq_eq_integralClosure_maximalIdeal_sq
+      k).symm
     (supportDim_eq_two k).le).symm
 
 /-- The colength of `(x², y²)` in `k⟦x, y⟧` is `4`. -/
@@ -176,10 +177,12 @@ theorem hilbertSamuelMultiplicity_maximalIdeal_sq_one :
   rw [hilbertSamuelMultiplicity_def, hilbertSamuelPoly_maximalIdeal_sq]
   simp [Polynomial.coeff_X]
 
-/-- **The bound on the dimension in the invariance of multiplicity is sharp.** The ideals `(x², y²)`
-and `𝔪²` of the two-dimensional regular local ring `k⟦x, y⟧` have the same integral closure, but
-different multiplicities in dimension `1`. -/
-theorem hilbertSamuelMultiplicity_one_ne :
+/-- The ideals `(x², y²)` and `𝔪²` of the two-dimensional regular local ring `k⟦x, y⟧` have
+different multiplicities in dimension `1`. They have the same integral closure, by
+`IntegralClosureSquares.MvPowerSeries.integralClosure_span_sq_eq_integralClosure_maximalIdeal_sq`,
+so the bound on the dimension in `Ideal.hilbertSamuelMultiplicity_eq_of_integralClosure_eq` is
+sharp. -/
+theorem hilbertSamuelMultiplicity_span_sq_one_ne_maximalIdeal_sq_one :
     (span {X 0 ^ 2, X 1 ^ 2} : Ideal (MvPowerSeries (Fin 2) k)).hilbertSamuelMultiplicity
         (MvPowerSeries (Fin 2) k) 1 ≠
       (maximalIdeal (MvPowerSeries (Fin 2) k) ^ 2).hilbertSamuelMultiplicity
