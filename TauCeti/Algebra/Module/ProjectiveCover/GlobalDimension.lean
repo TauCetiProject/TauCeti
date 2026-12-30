@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.ProjectiveCover.Detection
 public import TauCeti.Algebra.Module.ProjectiveCover.Ext
 public import TauCeti.RingTheory.GlobalDimension
 import TauCeti.CategoryTheory.Preadditive.LeftPerfect
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 
 /-!
 # Global dimension from labelled simple modules
@@ -48,10 +47,8 @@ theorem globalDimension_eq_iSup_simple :
     globalDimension.{v} R = ⨆ i, projectiveDimension (D.L i) := by
   refine le_antisymm ?_ (iSup_le fun i ↦ Abelian.projectiveDimension_le_globalDimension (D.L i))
   refine (Abelian.globalDimension_le_iff (ModuleCat.{v} R) _).mpr fun M ↦ ?_
-  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
-  apply D.hasProjectiveDimensionLT_of_supportedOn (s := Set.univ) (by simp)
-  exact fun i _ ↦ projectiveDimension_lt_iff.mp ((le_iSup (fun j ↦
-    projectiveDimension (D.L j)) i).trans_lt hn)
+  apply D.projectiveDimension_le_of_supportedOn (s := Set.univ) (by simp)
+  exact fun i _ ↦ le_iSup (fun j ↦ projectiveDimension (D.L j)) i
 
 /-- A finite global dimension bound can be checked on the labelled simple modules. -/
 theorem globalDimension_le_iff (d : ℕ) :

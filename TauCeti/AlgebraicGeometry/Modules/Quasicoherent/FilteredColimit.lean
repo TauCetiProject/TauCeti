@@ -63,9 +63,7 @@ instance instNonemptyFiniteTypeSubobject [M.IsQuasicoherent] :
 instance instIsDirectedOrderFiniteTypeSubobject [M.IsQuasicoherent] :
     IsDirectedOrder (FiniteTypeSubobject M) where
   directed A B := by
-    have := A.property.1
     have := A.property.2
-    have := B.property.1
     have := B.property.2
     obtain ⟨N, _, _, i, _, a, b, ha, hb⟩ :=
       exists_isFiniteType_mono_factors A.val.arrow B.val.arrow

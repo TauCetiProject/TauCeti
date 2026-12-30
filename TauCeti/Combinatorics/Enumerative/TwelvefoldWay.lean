@@ -1,0 +1,306 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Group.Action.Prod
+public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+public import Mathlib.Combinatorics.Enumerative.Stirling
+public import Mathlib.Data.Fintype.Vector
+public import Mathlib.GroupTheory.Perm.DomMulAct
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Meeting
+public import TauCeti.Order.Partition.Fibre
+import Mathlib.Data.Sym.Card
+import TauCeti.Algebra.GroupAction.Prod
+import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
+import TauCeti.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.Data.Setoid.Basic
+import TauCeti.Data.Sym.Card
+import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.FiberSubgroup
+import TauCeti.SetTheory.Cardinal.Finite
+
+/-!
+# The twelvefold way: maps between finite sets up to relabelling
+
+Let `N` and `X` be finite types with `n` and `m` elements. The permutations of `N` act on the maps
+`N → X` by precomposition (Mathlib's action of `(Equiv.Perm N)ᵈᵐᵃ`), those of `X` by
+postcomposition, and the two actions commute, so their product acts too
+(`TauCeti.relabelAction`). This file identifies the orbits of the three actions and counts them,
+together with the orbits of injections and of surjections. These are the last three rows of
+Stanley's twelvefold way.
+
+* **Source relabelled** (`TauCeti.exists_equiv_orbits_source`). Two maps lie in one orbit of
+  `Perm N` exactly when they have the same multiset of values, and every multiset of `n` elements of
+  `X` occurs, so the orbits are the elements of `Sym X n`.
+* **Target relabelled** (`TauCeti.exists_equiv_orbits_target`). Two maps lie in one orbit of
+  `Perm X` exactly when they have the same fibre partition, and the fibre partitions are the
+  partitions of `N` into at most `m` blocks.
+* **Both relabelled** (`TauCeti.exists_equiv_orbits_both`). Two maps lie in one orbit of the
+  product exactly when they have the same fibre sizes, and the fibre sizes are the partitions of the
+  integer `n` into at most `m` parts.
+
+Injectivity and surjectivity are read off these invariants: a map is injective exactly when its
+values have no repetition, when its fibre partition is the partition into singletons, and when
+its fibre sizes are all `1`; it is surjective exactly when every element of `X` is a value, when
+its fibre partition has `m` blocks, and when it has `m` fibre sizes. With `p_k(n)` the number of
+partitions of `n` into `k` parts and `[n ≤ m]` equal to `1` if `n ≤ m` and `0` otherwise, the
+numbers of orbits `TauCeti.orbitsMeeting` are therefore:
+
+| Relabelled | All maps | Injections | Surjections |
+|---|---|---|---|
+| source | `multichoose(m, n)` | `C(m, n)` | `multichoose(m, n - m)` if `m ≤ n`, else `0` |
+| target | `S(n, 0) + ⋯ + S(n, m)` | `[n ≤ m]` | `S(n, m)` |
+| both | `p₀(n) + ⋯ + p_m(n)` | `[n ≤ m]` | `p_m(n)` |
+
+(`TauCeti.orbitsMeeting_source`, `TauCeti.orbitsMeeting_target`, `TauCeti.orbitsMeeting_both`).
+The surjections with the source relabelled correspond to the multisets containing every element of
+`X`, which are `univ` plus a multiset of `n - m` elements. The counts with the target relabelled
+use that `S(n, k)` counts the partitions of an `n`-element set into `k` blocks
+(`Finset.card_finpartition_filter_card_parts`).
+
+## Main declarations
+
+* `TauCeti.relabelAction`: the action of `(Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X` on `N → X`.
+* `TauCeti.orbitRel_domMulAct_iff_map_univ_eq`, `TauCeti.orbitRel_perm_iff_fibrePartition_eq`,
+  `TauCeti.orbitRel_relabel_iff_fibreSizes_eq`: the orbits of the three actions.
+* `TauCeti.exists_equiv_orbits_source`, `TauCeti.exists_equiv_orbits_target`,
+  `TauCeti.exists_equiv_orbits_both`: the three identifications of the orbits.
+* `TauCeti.orbitsMeeting_source`, `TauCeti.orbitsMeeting_target`, `TauCeti.orbitsMeeting_both`:
+  the nine entries of the table.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics*, vol. 1, 2nd ed., Cambridge University Press, 2012,
+  §1.9 (the Twelvefold Way, table p. 81).
+-/
+
+public section
+
+open Finset Function MulAction
+
+namespace TauCeti
+
+section Action
+
+variable (N X : Type*)
+
+/-- **Relabelling source and target**: the permutations of `N` act on the maps `N → X` by
+precomposition and those of `X` by postcomposition, and these actions commute, so their product
+acts by `((u, v) • f) a = v (f (u a))`, with `u` read in `Equiv.Perm N` through
+`DomMulAct.mk.symm`. This is Mathlib's product of two commuting actions; Mathlib makes the general
+construction no instance, to avoid diamonds, so it is a local instance where it is used. -/
+abbrev relabelAction : MulAction ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (N → X) :=
+  MulAction.prodOfSMulCommClass _ _ _
+
+attribute [local instance] relabelAction
+
+variable {N X}
+
+/-- A pair of permutations acts on a map by its two components in turn. -/
+theorem relabelAction_smul_def (p : (Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (f : N → X) :
+    p • f = p.1 • p.2 • f :=
+  rfl
+
+/-- A pair of permutations acts on a map by precomposing with the first and postcomposing with the
+second. -/
+@[simp]
+theorem relabelAction_smul_apply (p : (Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (f : N → X) (a : N) :
+    (p • f) a = p.2 (f (DomMulAct.mk.symm p.1 a)) :=
+  rfl
+
+end Action
+
+variable {N X : Type*} [Fintype N]
+
+/-! ### The source relabelled -/
+
+section Source
+
+/-- **Maps up to relabelling the source**: two maps out of a finite type lie in one orbit of the
+permutations of the source exactly when they have the same multiset of values. -/
+theorem orbitRel_domMulAct_iff_map_univ_eq {f g : N → X} :
+    orbitRel (Equiv.Perm N)ᵈᵐᵃ (N → X) f g ↔ univ.val.map f = univ.val.map g := by
+  rw [orbitRel_apply, mem_orbit_domMulAct_iff]
+  refine ⟨?_, fun h => Function.exists_perm_of_map_univ_eq h⟩
+  rintro ⟨σ, rfl⟩
+  rw [← Multiset.map_map, Multiset.map_univ_val_equiv]
+
+variable (N X)
+
+/-- **Source relabelled**: sending a map to its multiset of values identifies the orbits of the
+permutations of `N` on the maps `N → X` with the multisets of `#N` elements of `X`. -/
+theorem exists_equiv_orbits_source :
+    ∃ e : orbitRel.Quotient (Equiv.Perm N)ᵈᵐᵃ (N → X) ≃ Sym X (Fintype.card N),
+      ∀ f : N → X, (e (Quotient.mk _ f) : Multiset X) = univ.val.map f := by
+  refine ⟨Setoid.surjectiveKerEqEquiv _
+    ⟨fun f => Sym.mk (univ.val.map f) (by simp), fun s => ?_, Setoid.ext fun f g => ?_⟩,
+    fun f => by rw [Setoid.surjectiveKerEqEquiv_apply_mk, Sym.coe_mk]⟩
+  · obtain ⟨f, hf⟩ := Multiset.exists_map_univ_eq (X := N) (s : Multiset X) s.card_coe
+    exact ⟨f, Sym.ext ((Sym.coe_mk _ _).trans hf)⟩
+  · rw [Setoid.ker_def, orbitRel_domMulAct_iff_map_univ_eq, Sym.ext_iff, Sym.coe_mk, Sym.coe_mk]
+
+variable {N X} [Fintype X]
+
+variable (N X)
+
+/-- **The twelvefold way, source relabelled** (Stanley, §1.9, entries 4, 5 and 6): up to
+permutations of `N`, the maps `N → X` number `multichoose(m, n)`, the injections `C(m, n)` and the
+surjections `multichoose(m, n - m)` if `m ≤ n` and `0` otherwise, where `n = #N` and `m = #X`. -/
+theorem orbitsMeeting_source :
+    orbitsMeeting (Equiv.Perm N)ᵈᵐᵃ (fun _ : N → X => True) =
+        (Fintype.card X).multichoose (Fintype.card N) ∧
+      orbitsMeeting (Equiv.Perm N)ᵈᵐᵃ (fun f : N → X => f.Injective) =
+        (Fintype.card X).choose (Fintype.card N) ∧
+      orbitsMeeting (Equiv.Perm N)ᵈᵐᵃ (fun f : N → X => f.Surjective) =
+        if Fintype.card X ≤ Fintype.card N then
+          (Fintype.card X).multichoose (Fintype.card N - Fintype.card X) else 0 := by
+  classical
+  obtain ⟨e, he⟩ := exists_equiv_orbits_source N X
+  refine ⟨?_, ?_, ?_⟩
+  · rw [orbitsMeeting_true, Nat.card_congr e, Nat.card_eq_fintype_card,
+      Sym.card_sym_eq_multichoose]
+  · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun s => (s : Multiset X).Nodup) fun f => by
+      rw [he, Fintype.nodup_map_univ_iff_injective], Sym.natCard_nodup, Nat.card_eq_fintype_card]
+  · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun s => ∀ x, x ∈ (s : Multiset X)) fun f => by
+      simp only [he, Multiset.mem_map, mem_val, mem_univ, true_and, Surjective],
+      Sym.natCard_forall_mem]
+
+end Source
+
+/-! ### The target relabelled -/
+
+section Target
+
+variable [DecidableEq N] [DecidableEq X]
+
+/-- **Maps up to relabelling the target**: two maps out of a finite type lie in one orbit of the
+permutations of the target exactly when they have the same fibre partition. -/
+theorem orbitRel_perm_iff_fibrePartition_eq {f g : N → X} :
+    orbitRel (Equiv.Perm X) (N → X) f g ↔ fibrePartition f = fibrePartition g := by
+  rw [orbitRel_apply, mem_orbit_iff, eq_comm (a := fibrePartition f),
+    fibrePartition_eq_blocks_ker, fibrePartition_eq_blocks_ker, Setoid.blocks_inj,
+    Setoid.ker_eq_ker_iff_exists_perm_comp_eq]
+  simp only [funext_iff, Pi.smul_apply, Equiv.Perm.smul_def, comp_apply]
+
+variable [Fintype X]
+
+variable (N X)
+
+/-- **Target relabelled**: sending a map to its fibre partition identifies the orbits of the
+permutations of `X` on the maps `N → X` with the partitions of `N` into at most `#X` blocks. -/
+theorem exists_equiv_orbits_target :
+    ∃ e : orbitRel.Quotient (Equiv.Perm X) (N → X) ≃
+        {P : Finpartition (univ : Finset N) // #P.parts ≤ Fintype.card X},
+      ∀ f : N → X, (e (Quotient.mk _ f)).val = fibrePartition f := by
+  refine ⟨Setoid.surjectiveKerEqEquiv _
+    ⟨fun f => ⟨fibrePartition f, card_parts_fibrePartition_le f⟩, fun ⟨P, hP⟩ => ?_,
+      Setoid.ext fun f g => ?_⟩,
+    fun f => by rw [Setoid.surjectiveKerEqEquiv_apply_mk]⟩
+  · obtain ⟨f, hf⟩ := exists_fibrePartition_eq_iff.2 hP
+    exact ⟨f, Subtype.ext hf⟩
+  · rw [Setoid.ker_def, orbitRel_perm_iff_fibrePartition_eq, Subtype.ext_iff]
+
+omit [DecidableEq N] [DecidableEq X] in
+/-- **The twelvefold way, target relabelled** (Stanley, §1.9, entries 7, 8 and 9): up to
+permutations of `X`, the maps `N → X` number `S(n, 0) + ⋯ + S(n, m)`, the injections `1` if `n ≤ m`
+and `0` otherwise, and the surjections `S(n, m)`, where `n = #N` and `m = #X`. -/
+theorem orbitsMeeting_target :
+    orbitsMeeting (Equiv.Perm X) (fun _ : N → X => True) =
+        ∑ k ∈ range (Fintype.card X + 1), Nat.stirlingSecond (Fintype.card N) k ∧
+      orbitsMeeting (Equiv.Perm X) (fun f : N → X => f.Injective) =
+        (if Fintype.card N ≤ Fintype.card X then 1 else 0) ∧
+      orbitsMeeting (Equiv.Perm X) (fun f : N → X => f.Surjective) =
+        Nat.stirlingSecond (Fintype.card N) (Fintype.card X) := by
+  classical
+  obtain ⟨e, he⟩ := exists_equiv_orbits_target N X
+  refine ⟨?_, ?_, ?_⟩
+  · rw [orbitsMeeting_true, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype,
+      Finset.card_finpartition_filter_card_parts_le, card_univ]
+  · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun P => P.val = ⊥) fun f => by
+      rw [he, fibrePartition_eq_bot_iff], Nat.card_subtype_val_eq, Finpartition.card_bot,
+      card_univ]
+  · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun P => #P.val.parts = Fintype.card X)
+      fun f => by rw [he, card_parts_fibrePartition_eq_card_iff],
+      Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype
+        (q := fun P : Finpartition (univ : Finset N) => #P.parts = Fintype.card X) fun h => h.le),
+      Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_finpartition_filter_card_parts,
+      card_univ]
+
+end Target
+
+/-! ### Both relabelled -/
+
+section Both
+
+variable [Fintype X] [DecidableEq X]
+
+attribute [local instance] relabelAction
+
+/-- **Maps up to relabelling source and target**: two maps between finite types lie in one orbit of
+the relabelling action exactly when they have the same fibre sizes. -/
+theorem orbitRel_relabel_iff_fibreSizes_eq {f g : N → X} :
+    orbitRel ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (N → X) f g ↔ fibreSizes f = fibreSizes g := by
+  classical
+  rw [MulAction.orbitRel_prodOfSMulCommClass_iff]
+  refine ⟨fun ⟨h, hfh, hhg⟩ => ?_, fun hfg => ?_⟩
+  · rw [fibreSizes_eq_of_map_univ_eq (orbitRel_domMulAct_iff_map_univ_eq.1 hfh),
+      fibreSizes_eq_of_fibrePartition_eq (orbitRel_perm_iff_fibrePartition_eq.1 hhg)]
+  -- The kernels of `f` and `g` have the same block sizes, so a permutation `σ` of `N` carries one
+  -- to the other; then `f ∘ σ` has the fibre partition of `g`.
+  rw [fibreSizes_eq_sizes_ker, fibreSizes_eq_sizes_ker, Setoid.sizes_eq_iff] at hfg
+  obtain ⟨σ, hσ⟩ := hfg
+  refine ⟨f ∘ σ, (orbitRel _ _).symm (orbitRel_apply.2 (mem_orbit_domMulAct_iff.2 ⟨σ, rfl⟩)),
+    orbitRel_perm_iff_fibrePartition_eq.2 (fibrePartition_eq_iff.2 fun a b => ?_)⟩
+  rw [← Setoid.ker_def (f := g), ← hσ, Setoid.comap_rel, Setoid.ker_def, comp_apply, comp_apply]
+
+variable (N X)
+
+/-- **Both relabelled**: sending a map to its fibre sizes identifies the orbits of the relabelling
+action on the maps `N → X` with the partitions of the integer `#N` into at most `#X` parts. -/
+theorem exists_equiv_orbits_both :
+    ∃ e : orbitRel.Quotient ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (N → X) ≃
+        {p : (Fintype.card N).Partition // p.parts.card ≤ Fintype.card X},
+      ∀ f : N → X, (e (Quotient.mk _ f)).val.parts = fibreSizes f := by
+  refine ⟨Setoid.surjectiveKerEqEquiv _
+    ⟨fun f => ⟨fibreSizesPartition f, by
+        rw [fibreSizesPartition_parts]; exact card_fibreSizes_le f⟩, fun ⟨μ, hμ⟩ => ?_,
+      Setoid.ext fun f g => ?_⟩,
+    fun f => by rw [Setoid.surjectiveKerEqEquiv_apply_mk, fibreSizesPartition_parts]⟩
+  · obtain ⟨f, hf⟩ := exists_fibreSizes_eq_iff.2
+      ⟨fun h => (μ.parts_pos h).ne rfl, μ.parts_sum, hμ⟩
+    exact ⟨f, Subtype.ext (Nat.Partition.ext ((fibreSizesPartition_parts f).trans hf))⟩
+  · rw [Setoid.ker_def, orbitRel_relabel_iff_fibreSizes_eq, Subtype.ext_iff,
+      Nat.Partition.ext_iff, fibreSizesPartition_parts, fibreSizesPartition_parts]
+
+omit [DecidableEq X] in
+/-- **The twelvefold way, both relabelled** (Stanley, §1.9, entries 10, 11 and 12): up to
+permutations of `N` and of `X`, the maps `N → X` number `p₀(n) + ⋯ + p_m(n)`, the injections `1` if
+`n ≤ m` and `0` otherwise, and the surjections `p_m(n)`, where `n = #N`, `m = #X` and `p_k(n)` is
+the number of partitions of `n` into `k` parts. -/
+theorem orbitsMeeting_both :
+    orbitsMeeting ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (fun _ : N → X => True) =
+        #{p : (Fintype.card N).Partition | p.parts.card ≤ Fintype.card X} ∧
+      orbitsMeeting ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (fun f : N → X => f.Injective) =
+        (if Fintype.card N ≤ Fintype.card X then 1 else 0) ∧
+      orbitsMeeting ((Equiv.Perm N)ᵈᵐᵃ × Equiv.Perm X) (fun f : N → X => f.Surjective) =
+        #{p : (Fintype.card N).Partition | p.parts.card = Fintype.card X} := by
+  classical
+  obtain ⟨e, he⟩ := exists_equiv_orbits_both N X
+  refine ⟨?_, ?_, ?_⟩
+  · rw [orbitsMeeting_true, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun p => p.val = Nat.Partition.ones _) fun f => by
+      rw [injective_iff_forall_mem_fibreSizes_eq_one, Nat.Partition.eq_ones_iff, he],
+      Nat.card_subtype_val_eq, Nat.Partition.ones_parts, Multiset.card_replicate]
+  · rw [orbitsMeeting_eq_natCard_of_equiv e (Q := fun p => p.val.parts.card = Fintype.card X)
+      fun f => by rw [he, card_fibreSizes_eq_card_iff],
+      Nat.card_congr (Equiv.subtypeSubtypeEquivSubtype
+        (q := fun p : (Fintype.card N).Partition => p.parts.card = Fintype.card X) fun h => h.le),
+      Nat.card_eq_fintype_card, Fintype.card_subtype]
+
+end Both
+
+end TauCeti

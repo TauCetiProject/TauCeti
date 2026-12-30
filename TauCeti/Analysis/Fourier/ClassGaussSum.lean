@@ -56,7 +56,7 @@ Let `R` be moreover a valuation pair in `A` (`Subring.IsValuationPair`), let `μ
 `ν` be a measure on the skew elements such that `(a, b) ↦ c a + b`, for some `c ∈ R`, carries
 `ν ⊗ ν` to `μ`. The frequencies `b` are sorted by the conductor `{c ∈ R | g (star g) b c ∈ R}`,
 which is a principal ideal `w R` because `R` is a valuation pair in `A`
-(`Subring.IsValuationPair.exists_unit_mul_mem_iff`), of index `Δ(w)⁻¹`
+(`Subring.IsValuationPair.exists_unit_sub_mem_and_mul_mem_iff`), of index `Δ(w)⁻¹`
 (`Subring.cardQuot_span_singleton_eq_inv_distribHaarChar`). At such a frequency the Gauss sum
 has squared absolute value at most `Δ(g)^#ι (Δ(g) Δ(w))^#ι`, and the frequencies whose conductor
 contains `w R` have squared `ν`-measure at most `Δ(g)⁻² Δ(w)⁻¹`. When `2 m + 1 ≤ #ι` this gives
@@ -188,7 +188,8 @@ theorem integrableOn_addChar_quadratic_residueClass (hR : IsCompact (R : Set A))
   apply ContinuousOn.integrableOn_compact (R.isCompact_residueClass hR g x₀)
   exact (continuous_subtypeVal.comp (hψ.comp (by fun_prop))).continuousOn
 
-/-- The class Gauss integral is jointly continuous in its norm and frequency. -/
+/-- For a continuous character and a compact subring, the class Gauss integral is jointly continuous
+in its norm and frequency. -/
 theorem continuous_classGaussSum (hR : IsCompact (R : Set A)) (hψ : Continuous ψ) :
     Continuous fun p : A × A ↦ classGaussSum R μ ψ τ J g x₀ p.1 p.2 := by
   have hK := R.isCompact_residueClass hR g x₀
@@ -506,7 +507,7 @@ theorem lintegral_enorm_classGaussSum_le_submoduleZeta (hRv : R.IsValuationPair)
   refine Module.setLIntegral_le_submoduleZeta_mul
     (S := fun I : Ideal R ↦ {b : skewAdjoint A | ∀ c ∈ I, (g : A) * star (g : A) * b * c ∈ R})
     (Filter.Eventually.of_forall fun b _ ↦ ?_)
-  obtain ⟨η, hη⟩ := hRv.exists_unit_mul_mem_iff ((g : A) * star (g : A) * b)
+  obtain ⟨η, -, hη⟩ := hRv.exists_unit_sub_mem_and_mul_mem_iff ((g : A) * star (g : A) * b)
   obtain ⟨w, rfl⟩ : ∃ w : Aˣ, w⁻¹ = η := ⟨η⁻¹, inv_inv η⟩
   have hw : (w : A) ∈ R := ((hη _).1 (by simp)).1
   set Δw : ℝ≥0∞ := (distribHaarChar A w : ℝ≥0∞)
