@@ -103,9 +103,7 @@ instance instSMulCommClassReal : SMulCommClass G ℝ (LiftDeterminantModel σ) w
   smul_comm g c w := by rw [← Complex.coe_smul, ← Complex.coe_smul, smul_comm]
 
 instance instContinuousSMul : ContinuousSMul G (LiftDeterminantModel σ) :=
-  ⟨(continuous_smul (M := spinCGroup (realCliffordForm n 0) hQn)
-    (X := DeterminantModel n)).comp ((σ.continuous.comp continuous_fst).prodMk
-      continuous_snd)⟩
+  MulAction.continuousSMul_compHom (X := DeterminantModel n) (f := σ.toMonoidHom) σ.continuous
 
 variable {σ}
 
@@ -167,12 +165,6 @@ variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [Nor
   (hσρ : ((QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)).subtype.comp
     (spinCGroup.toSpecialOrthogonal (realCliffordForm n 0) _)).comp σ.toMonoidHom = ρ)
 
-/-- The identity `LiftDeterminantModel σ → DeterminantModel n` is equivariant along `σ`. -/
-private theorem ofDeterminantModel_symm_smul (g : G) (w : SpinCStructure.LiftDeterminantModel σ) :
-    (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm (g • w) =
-      σ g • (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm w := by
-  rw [SpinCStructure.LiftDeterminantModel.smul_def, ContinuousLinearEquiv.symm_apply_apply]
-
 /-- **The determinant line of the `Spinᶜ` structure induced by a lift**, at a fibre: the
 determinant line `(P ×_σ Spinᶜ(n)) ×_{det} ℂ` of `s.extendSpinC σ` is identified with the line
 `P ×_{det ∘ σ} ℂ` associated to `P` by the character `det ∘ σ` of `G`, by `[[p, 1], w] ↦ [p, w]`
@@ -186,7 +178,7 @@ def determinantLineExtendSpinCEquiv (x : X) :
       AssociatedBundle G s.P (SpinCStructure.LiftDeterminantModel σ) x :=
   (PrincipalBundle.Extend.associatedEquivOfEquivariant (P := s.P) (σ : G →* SpinCn) σ.continuous
     (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm
-    (ofDeterminantModel_symm_smul σ) x).symm
+    (SpinCStructure.LiftDeterminantModel.smul_def σ) x).symm
 
 /-- The inverse identification of determinant lines sends `[p, w]` to `[[p, 1], w]`. -/
 @[simp]
@@ -196,7 +188,7 @@ theorem determinantLineExtendSpinCEquiv_symm_mk {x : X} (p : s.P x)
       AssociatedBundle.mk SpinCn (PrincipalBundle.Extend.inl (σ : G →* SpinCn) σ.continuous p)
         ((SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ).symm w) :=
   PrincipalBundle.Extend.associatedEquivOfEquivariant_mk (σ : G →* SpinCn) σ.continuous _
-    (ofDeterminantModel_symm_smul σ) p w
+    (SpinCStructure.LiftDeterminantModel.smul_def σ) p w
 
 /-- The identification of determinant lines sends `[[p, 1], w]` to `[p, w]`. -/
 @[simp]
@@ -206,10 +198,9 @@ theorem determinantLineExtendSpinCEquiv_mk_inl {x : X} (p : s.P x)
         (AssociatedBundle.mk SpinCn
           (PrincipalBundle.Extend.inl (σ : G →* SpinCn) σ.continuous p) w) =
       AssociatedBundle.mk G p (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ w) := by
-  have h := s.determinantLineExtendSpinCEquiv_symm_mk σ hσρ p
-    (SpinCStructure.LiftDeterminantModel.ofDeterminantModel σ w)
-  rw [ContinuousLinearEquiv.symm_apply_apply] at h
-  exact ((ContinuousLinearEquiv.symm_apply_eq _).1 h).symm
+  rw [determinantLineExtendSpinCEquiv, PrincipalBundle.Extend.inl_def,
+    PrincipalBundle.Extend.associatedEquivOfEquivariant_symm_mk, one_smul,
+    ContinuousLinearEquiv.symm_symm]
 
 /-- **The identification of determinant lines is continuous** on total spaces. -/
 theorem continuous_determinantLineExtendSpinCEquiv :
@@ -218,7 +209,7 @@ theorem continuous_determinantLineExtendSpinCEquiv :
       TotalSpace.mk' (SpinCStructure.LiftDeterminantModel σ) v.proj
         (s.determinantLineExtendSpinCEquiv σ hσρ v.proj v.snd) :=
   PrincipalBundle.Extend.continuous_associatedEquivOfEquivariant_symm (P := s.P) (σ : G →* SpinCn)
-    σ.continuous _ (ofDeterminantModel_symm_smul σ)
+    σ.continuous _ (SpinCStructure.LiftDeterminantModel.smul_def σ)
 
 /-- **The first Chern class of the `Spinᶜ` structure induced by a lift** `s` along `σ` is the
 first Chern class of the line bundle `P ×_{det ∘ σ} ℂ` associated to the lift by the character
