@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.Ergodic.Conservative
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Dynamics.Transitive
 public import Mathlib.GroupTheory.GroupAction.IterateAct
@@ -14,8 +15,9 @@ public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 public import TauCeti.Dynamics.LocalProduct
 public import TauCeti.Dynamics.SymbolicDynamics.Shift
 public import TauCeti.Dynamics.SymbolicDynamics.TwoSidedShift
+import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import Mathlib.MeasureTheory.Measure.Regular
-import Mathlib.Order.Int.LeastGreatest
+import Mathlib.Order.Int.ConditionallyCompleteOrder
 import Mathlib.Order.Monotone.Union
 import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
@@ -23,6 +25,7 @@ import TauCeti.Dynamics.LocalProduct.FullShift
 import TauCeti.Dynamics.LocalProduct.PeriodicPts
 import TauCeti.Dynamics.Transitive
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.Order.UpperLower
 import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
@@ -45,9 +48,9 @@ and on `constTrue` as `k → -∞`, so:
   (`not_isTopologicallyTransitive_monotoneShift`), its only periodic points are `constFalse` and
   `constTrue` (`periodicPts_monotoneShift_eq`), and they are not dense
   (`not_dense_periodicPts_monotoneShift`);
-* its topological entropy is `0` (`coverEntropy_monotoneShift_eq_zero`), every finite invariant
-  measure is supported on `{constFalse, constTrue}`
-  (`measure_eq_add_dirac_of_measurePreserving`), and the equilibrium states of the zero
+* its topological entropy is `0` (`coverEntropy_monotoneShift_eq_zero`), every conservative
+  measure (in particular every finite invariant measure) is supported on `{constFalse, constTrue}`
+  (`measure_eq_add_dirac_of_conservative`), and the equilibrium states of the zero
   potential are precisely the invariant probabilities
   (`isEquilibriumState_zero_iff_mem_invariantProbabilities`), of which there are infinitely many
   (`infinite_setOf_isEquilibriumState_zero`).
@@ -246,28 +249,18 @@ theorem monotoneShift_zpow_switch (n : ℤ) (k : ℤ) :
 sequence `switch k`. -/
 theorem eq_constFalse_or_eq_constTrue_or_exists_switch (x : monotoneShiftSet) :
     x = constFalse ∨ x = constTrue ∨ ∃ k : ℤ, x = switch k := by
-  by_cases ht : ∃ j : ℤ, (x : ℤ → Bool) j = true
-  · by_cases hf : ∃ i : ℤ, (x : ℤ → Bool) i = false
-    · obtain ⟨a, ha⟩ := hf
-      have hbdd : ∃ b : ℤ, ∀ z : ℤ, (x : ℤ → Bool) z = true → b ≤ z := ⟨a, fun z hz ↦ by
-        by_contra h
-        have hza := x.property (le_of_not_ge h)
-        rw [hz, ha] at hza
-        exact absurd hza (by decide)⟩
-      obtain ⟨k, hk, hmin⟩ := Int.exists_least_of_bdd hbdd ht
-      refine .inr (.inr ⟨k, Subtype.ext (funext fun i ↦ ?_)⟩)
-      by_cases hi : k ≤ i
-      · have hle := x.property hi
-        simp only [hk, Bool.le_iff_imp, true_implies] at hle
-        simp [switch_apply, hi, hle]
-      · have hfalse : (x : ℤ → Bool) i ≠ true := fun h ↦ hi (hmin i h)
-        simp [switch_apply, hi, Bool.eq_false_of_not_eq_true hfalse]
-    · refine .inr (.inl (Subtype.ext (funext fun i ↦ ?_)))
-      push Not at hf
-      exact Bool.eq_true_of_not_eq_false (hf i)
-  · refine .inl (Subtype.ext (funext fun i ↦ ?_))
-    push Not at ht
-    exact Bool.eq_false_of_not_eq_true (ht i)
+  have hmem (i : ℤ) :
+      (x : ℤ → Bool) i = true ↔ i ∈ (monotoneBoolEquivUpperSet ℤ x : Set ℤ) :=
+    (SetLike.mem_coe.trans (mem_monotoneBoolEquivUpperSet x i)).symm
+  rcases (monotoneBoolEquivUpperSet ℤ x).upper.eq_empty_or_univ_or_Ioi_or_Ici with
+    h | h | ⟨k, h | h⟩
+  · left; ext i; simp [Bool.eq_false_iff, hmem, h]
+  · right; left; ext i; simp [hmem, h]
+  · right; right; refine ⟨k + 1, ?_⟩
+    rw [← Set.Ici_add_one_eq_Ioi] at h
+    ext i; rw [Bool.eq_iff_iff]; simp [hmem, h]
+  · right; right; refine ⟨k, ?_⟩
+    ext i; rw [Bool.eq_iff_iff]; simp [hmem, h]
 
 /-! ### Hyperbolic local product structure -/
 
@@ -471,23 +464,22 @@ theorem coverEntropy_monotoneShift_eq_zero : coverEntropy monotoneShift univ = 0
 
 /-! ### Invariant probabilities and measures of maximal entropy -/
 
-/-- Every finite invariant measure of the monotone shift assigns mass `0` to every switch
+/-- Every conservative measure of the monotone shift assigns mass `0` to every switch
 sequence. -/
-theorem measure_singleton_switch_eq_zero {μ : Measure monotoneShiftSet} [IsFiniteMeasure μ]
-    (hμ : MeasurePreserving monotoneShift μ μ) (k : ℤ) : μ {switch k} = 0 := by
+theorem measure_singleton_switch_eq_zero {μ : Measure monotoneShiftSet}
+    (hμ : Conservative monotoneShift μ) (k : ℤ) : μ {switch k} = 0 := by
   by_contra hne
-  obtain ⟨x, hx, m, hm, hmx⟩ := hμ.exists_mem_iterate_mem
-    (measurableSet_singleton _).nullMeasurableSet hne
+  obtain ⟨x, hx, m, hm, hmx⟩ := hμ.exists_mem_iterate_mem' (measurableSet_singleton _) hne
   rw [mem_singleton_iff] at hx hmx
   have hper : switch k ∈ periodicPts monotoneShift :=
     ⟨m, Nat.pos_of_ne_zero hm, by simpa only [IsPeriodicPt, IsFixedPt, hx] using hmx⟩
   rw [periodicPts_monotoneShift_eq] at hper
   simp at hper
 
-/-- Every finite invariant measure of the monotone shift is supported on
-`{constFalse, constTrue}`. -/
-theorem measure_eq_add_dirac_of_measurePreserving {μ : Measure monotoneShiftSet}
-    [IsFiniteMeasure μ] (hμ : MeasurePreserving monotoneShift μ μ) :
+/-- Every conservative measure of the monotone shift (in particular every finite invariant measure,
+via `MeasurePreserving.conservative`) is supported on `{constFalse, constTrue}`. -/
+theorem measure_eq_add_dirac_of_conservative {μ : Measure monotoneShiftSet}
+    (hμ : Conservative monotoneShift μ) :
     μ = μ {constFalse} • Measure.dirac constFalse +
       μ {constTrue} • Measure.dirac constTrue := by
   refine (Measure.ae_eq_or_eq_iff_eq_dirac_add_dirac constFalse_ne_constTrue).mp ?_

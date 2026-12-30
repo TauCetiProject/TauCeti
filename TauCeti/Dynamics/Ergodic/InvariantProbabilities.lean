@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 public import Mathlib.Analysis.Convex.Basic
+import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.MeasureTheory.Measure.DiracProba
 import Mathlib.Order.Interval.Set.Infinite
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
@@ -132,29 +133,22 @@ invariant probability measures. -/
 theorem infinite_invariantProbabilities_of_nontrivial
     (h : (invariantProbabilities T).Nontrivial) : (invariantProbabilities T).Infinite := by
   obtain ⟨μ, hμ, ν, hν, hne⟩ := h
-  obtain ⟨s, -, hsne⟩ : ∃ s, MeasurableSet s ∧ (μ : Measure X) s ≠ (ν : Measure X) s := by
-    by_contra hall
-    push Not at hall
-    exact hne (ProbabilityMeasure.toMeasure_injective (Measure.ext hall))
-  have hμν : (μ s : ℝ) ≠ (ν s : ℝ) := fun heq ↦ hsne <|
-    (ENNReal.toNNReal_eq_toNNReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
-      (NNReal.coe_injective heq)
+  obtain ⟨s, hs⟩ := DFunLike.exists_ne hne
+  have hμν : (μ s : ℝ) ≠ (ν s : ℝ) := NNReal.coe_injective.ne hs
   have : Infinite (Icc (0 : ℝ≥0∞) 1) := Icc.infinite zero_lt_one
   let f (t : Icc (0 : ℝ≥0∞) 1) : ProbabilityMeasure X :=
     ProbabilityMeasure.convexComb (add_tsub_cancel_of_le t.property.2) μ ν
   refine Set.infinite_of_injective_forall_mem (f := f) (fun t₁ t₂ ht ↦ ?_) fun t ↦ ?_
   · have hval (u : Icc (0 : ℝ≥0∞) 1) :
-        (f u s : ℝ) = u.val.toReal * (μ s : ℝ) + (1 - u.val.toReal) * (ν s : ℝ) := by
-      simp only [f, ProbabilityMeasure.convexComb_apply, NNReal.coe_add, NNReal.coe_mul]
-      change u.val.toReal * (μ s : ℝ) + (1 - u.val).toReal * (ν s : ℝ) = _
-      rw [ENNReal.toReal_sub_of_le u.property.2 ENNReal.one_ne_top, ENNReal.toReal_one]
+        (f u s : ℝ) = AffineMap.lineMap (ν s : ℝ) (μ s : ℝ) u.val.toReal := by
+      simp only [f, ProbabilityMeasure.convexComb_apply, NNReal.coe_add, NNReal.coe_mul,
+        ENNReal.coe_toNNReal_eq_toReal,
+        ENNReal.toReal_sub_of_le u.property.2 ENNReal.one_ne_top, ENNReal.toReal_one,
+        AffineMap.lineMap_apply_ring, add_comm]
     have heval : (f t₁ s : ℝ) = (f t₂ s : ℝ) := by rw [ht]
     rw [hval t₁, hval t₂] at heval
-    have htoReal : t₁.val.toReal = t₂.val.toReal := by
-      have hmul : (t₁.val.toReal - t₂.val.toReal) * ((μ s : ℝ) - (ν s : ℝ)) = 0 := by linarith
-      rcases mul_eq_zero.1 hmul with h0 | h0
-      · linarith
-      · exact absurd (sub_eq_zero.1 h0) hμν
+    have htoReal : t₁.val.toReal = t₂.val.toReal :=
+      AffineMap.lineMap_injective ℝ hμν.symm heval
     exact Subtype.ext ((ENNReal.toReal_eq_toReal_iff'
       (ne_top_of_le_ne_top ENNReal.one_ne_top t₁.property.2)
       (ne_top_of_le_ne_top ENNReal.one_ne_top t₂.property.2)).1 htoReal)
