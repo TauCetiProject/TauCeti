@@ -14,8 +14,9 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.MultiplicityMatrix
 * The fusion rules `nonassociative` have labels `u, a, b` with `a² = b`, `ba = a` and
   `ab = b² = 0`. They are not associative, since `(aa)a = a` and `a(aa) = 0`. The multiplicity
   matrices of `a` and `b` have the traces `0` and `1`, so the only automorphism is the identity.
-* For a Klein four group, every permutation of the group that fixes the identity is an automorphism
-  of the fusion rules. So the automorphism group is the group of permutations of three letters.
+* Every bijection between two Klein four groups that preserves the identity is an isomorphism of
+  their fusion rules. So the automorphism group of the fusion rules of a Klein four group is the
+  group of permutations of three letters.
 -/
 
 public section
@@ -78,11 +79,11 @@ theorem nonassociative_equiv_eq_one (σ : nonassociative.Equiv nonassociative) :
   fin_cases a
   exacts [congrArg _ h0, congrArg _ h1, congrArg _ h2]
 
-/-- Every permutation of a Klein four group that fixes the identity is an automorphism of the fusion
-rules of the group. -/
-theorem exists_equiv_of_isKleinFour (G : Type*) [Group G] [IsKleinFour G] [DecidableEq G]
-    {e : G ≃ G} (he : e 1 = 1) :
-    ∃ σ : (FusionRules.ofMul G).Equiv (FusionRules.ofMul G), ∀ a, σ a = e a :=
+/-- Every bijection between two Klein four groups that preserves the identity is an isomorphism of
+their fusion rules. -/
+theorem exists_equiv_of_isKleinFour (G G' : Type*) [Group G] [IsKleinFour G] [DecidableEq G]
+    [Group G'] [IsKleinFour G'] [DecidableEq G'] {e : G ≃ G'} (he : e 1 = 1) :
+    ∃ σ : (FusionRules.ofMul G).Equiv (FusionRules.ofMul G'), ∀ a, σ a = e a :=
   ⟨.ofMulEquiv (IsKleinFour.mulEquiv e he), fun a ↦ FusionRules.Equiv.ofMulEquiv_apply _ a⟩
 
 end TauCeti.Examples.FusionRuleAutomorphisms

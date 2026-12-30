@@ -33,8 +33,9 @@ F-symbols and R-symbols can be transported in two independent directions.
   and their groupoid laws.
 * `TauCeti.FusionRules.Equiv.instGroup`: the group of automorphisms of fusion rules, with `σ * τ`
   the relabeling by `τ` followed by `σ`.
-* `TauCeti.FusionRules.Equiv.mulAutEquiv`: the automorphisms of the fusion rules of a monoid are the
-  automorphisms of the monoid.
+* `TauCeti.FusionRules.Equiv.mulEquivEquiv`: the isomorphisms between the fusion rules of two
+  monoids are the isomorphisms between the monoids. As groups, the automorphisms of the fusion rules
+  of one monoid are its automorphisms (`TauCeti.FusionRules.Equiv.mulAutEquiv`).
 * `TauCeti.FusionRules.Equiv.finCongr`, `TauCeti.FusionRules.Equiv.leftCongr` and
   `TauCeti.FusionRules.Equiv.rightCongr`: the identifications of index types induced by an
   isomorphism of fusion rules.
@@ -278,8 +279,8 @@ theorem coe_rightCongr (σ : N.Equiv N') (a b c d : ι) :
 
 section ofMul
 
-variable {M : Type u} {M' : Type u'} [MulOneClass M] [DecidableEq M] [MulOneClass M']
-  [DecidableEq M']
+variable {M : Type u} {M' : Type u'} {M'' : Type u''} [MulOneClass M] [DecidableEq M]
+  [MulOneClass M'] [DecidableEq M'] [MulOneClass M''] [DecidableEq M'']
 
 /-- A multiplicative isomorphism induces an isomorphism of the group fusion rules. -/
 def ofMulEquiv (e : M ≃* M') : (ofMul M).Equiv (ofMul M') where
@@ -290,15 +291,37 @@ def ofMulEquiv (e : M ≃* M') : (ofMul M).Equiv (ofMul M') where
 @[simp]
 theorem ofMulEquiv_apply (e : M ≃* M') (a : M) : ofMulEquiv e a = e a := (rfl)
 
-/-- **The automorphisms of the fusion rules of a monoid** are the automorphisms of the monoid. The
-product need not be associative. -/
-def mulAutEquiv : MulAut M ≃* (ofMul M).Equiv (ofMul M) where
+@[simp]
+theorem ofMulEquiv_refl : ofMulEquiv (.refl M) = Equiv.refl (ofMul M) := (rfl)
+
+@[simp]
+theorem ofMulEquiv_symm (e : M ≃* M') : ofMulEquiv e.symm = (ofMulEquiv e).symm := (rfl)
+
+@[simp]
+theorem ofMulEquiv_trans (e : M ≃* M') (f : M' ≃* M'') :
+    ofMulEquiv (e.trans f) = (ofMulEquiv e).trans (ofMulEquiv f) := (rfl)
+
+/-- **The isomorphisms between the fusion rules of two monoids** are the isomorphisms between the
+monoids. The products need not be associative. -/
+def mulEquivEquiv : (M ≃* M') ≃ (ofMul M).Equiv (ofMul M') where
   toFun := ofMulEquiv
   invFun σ := { σ.toEquiv with
     map_mul' a b := (mul_eq_of_ofMul (σ.finCongr a b (a * b) ⟨0, by simp⟩)).symm }
   left_inv e := MulEquiv.ext fun a ↦ ofMulEquiv_apply e a
   right_inv σ := ext fun a ↦ ofMulEquiv_apply _ a
-  map_mul' e f := by ext; simp
+
+@[simp]
+theorem mulEquivEquiv_apply (e : M ≃* M') : mulEquivEquiv e = ofMulEquiv e := (rfl)
+
+@[simp]
+theorem mulEquivEquiv_symm_apply (σ : (ofMul M).Equiv (ofMul M')) (a : M) :
+    mulEquivEquiv.symm σ a = σ a := (rfl)
+
+/-- **The automorphisms of the fusion rules of a monoid** are the automorphisms of the monoid, as a
+group. The product need not be associative. -/
+def mulAutEquiv : MulAut M ≃* (ofMul M).Equiv (ofMul M) where
+  toEquiv := mulEquivEquiv
+  map_mul' e f := ofMulEquiv_trans f e
 
 @[simp]
 theorem mulAutEquiv_apply (e : MulAut M) (a : M) : mulAutEquiv e a = e a :=
