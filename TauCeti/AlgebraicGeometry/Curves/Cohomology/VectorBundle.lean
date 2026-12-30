@@ -9,14 +9,13 @@ public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
-import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # Vanishing above degree one for vector bundles on a singular curve
 
 On a proper integral curve `X` over a field `k`, possibly singular, every vector bundle `E` of
 constant rank has `Hⁿ(X, E) = 0` for all `n ≥ 2`. This is the case of a curve of the vanishing of
-quasi-coherent cohomology above dimension one on a Noetherian separated scheme
+cohomology above dimension one on a quasi-compact quasi-separated scheme
 (`AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one`).
 For the structure sheaf this is
 `AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_trivial_of_two_le_of_isCurveOver`.
@@ -54,7 +53,6 @@ constant rank has `Hⁿ(X, E) = 0` for all `n ≥ 2`. -/
 theorem subsingleton_cohomology_of_two_le_of_isCurveOver [X.IsCurveOver k] (E : FixedRank X r)
     (n : ℕ) (hn : 2 ≤ n) : Subsingleton (Cohomology E.obj.obj n) := by
   have := Scheme.IsCurveOver.isNoetherian k X
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   exact Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _
     (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le n hn
 

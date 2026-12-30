@@ -17,7 +17,7 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimens
 /-!
 # Intersection numbers under finite flat morphisms, and finite maps to the plane
 
-Let `f : X ⟶ Y` be a finite flat morphism of constant rank `d` between projective schemes over a
+Let `f : X ⟶ Y` be a finite flat morphism of constant rank `d` between proper schemes over a
 field `k`, and let `C` and `D` be effective Cartier divisors on `Y` meeting properly, with `D` of
 dimension at most one, as on a surface. Their inverse images meet properly on `X`, and
 `f^* C · f^* D = d · (C · D)`: the scheme-theoretic intersection `f⁻¹(C ∩ D)` is finite and flat
@@ -44,7 +44,7 @@ has square two.
   flat morphism of constant rank `d` multiplies the intersection number of two properly meeting
   effective Cartier divisors by `d`.
 * `Chow.classIntersectionNumber_pullback_twistingSheaf_one_self`: for a finite flat morphism `f`
-  from a projective scheme to `ℙ²`, `(f^* h)²` is the rank of `f` at every point.
+  to `ℙ²`, `(f^* h)²` is the rank of `f` at every point.
 * `Chow.isIso_iff_classIntersectionNumber_pullback_twistingSheaf_one_self_eq_one`: such an `f` is
   an isomorphism exactly when `(f^* h)² = 1`.
 
@@ -74,11 +74,12 @@ namespace TauCeti.AlgebraicGeometry.Chow
 section FiniteFlat
 
 variable (k : Type u) [Field k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X.IsProjectiveOver k] [Y.Over (Spec (.of k))] [Y.IsProjectiveOver k]
+  [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
 
 /-- **Finite flat pullback of proper intersections.** Let `f : X ⟶ Y` be a finite flat morphism
-of constant rank `d` between projective schemes over a field `k`. If the effective Cartier
-divisors `C = V(I)` and `D = V(J)` on `Y` meet properly and `D` has dimension at most one, then
+of constant rank `d` to a proper scheme `Y` over a field `k`, so that `X` is proper too. If the
+effective Cartier divisors `C = V(I)` and `D = V(J)` on `Y` meet properly and `D` has dimension at
+most one, then
 `f^* C · f^* D = d · (C · D)`. Here `𝒪_Y(C)` and `𝒪_Y(D)` are the inverses of the classes of the
 ideals. -/
 theorem classIntersectionNumber_pullback_inv_mk_toInvertibleSheaf_of_isFinite_of_flat
@@ -91,6 +92,9 @@ theorem classIntersectionNumber_pullback_inv_mk_toInvertibleSheaf_of_isFinite_of
         (LineBundleClass.pullback f (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹) =
       d * classIntersectionNumber k Y (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
         (LineBundleClass.mk hJ.toInvertibleSheaf)⁻¹ := by
+  have : IsProper (X ↘ Spec (.of k)) := by
+    rw [← comp_over f (Spec (.of k))]
+    infer_instance
   -- `g : f⁻¹ D ⟶ D` is the base change of `f` along `D ⟶ Y`, finite and flat of rank `d`.
   let J' := J.comap f
   let g := subschemeMap J' J f (J.le_map_comap f)
@@ -137,11 +141,11 @@ variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
 local notation "𝒮" => homogeneousSubmodule k V
 
 /-- **The degree of a finite flat map to the plane.** Let `f : X ⟶ ℙ²` be a finite flat morphism
-over `k` from a projective scheme to the projective plane `ℙ² = Proj (Sym V)`, with `V` of
+over `k` to the projective plane `ℙ² = Proj (Sym V)`, with `V` of
 dimension three. Then the self-intersection of the pullback of the hyperplane class `h = [𝒪(1)]`
 is the rank of `f` at any point `y`: `(f^* h)² = deg f`. -/
 theorem classIntersectionNumber_pullback_twistingSheaf_one_self (hV : Module.finrank k V = 3)
-    {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k] (f : X ⟶ Proj 𝒮)
+    {X : Scheme.{u}} [X.Over (Spec (.of k))] (f : X ⟶ Proj 𝒮)
     [f.IsOver (Spec (.of k))] [IsFinite f] [Flat f] (y : Proj 𝒮) :
     classIntersectionNumber k X
         (LineBundleClass.pullback f (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩))
@@ -166,11 +170,11 @@ theorem classIntersectionNumber_pullback_twistingSheaf_one_self (hV : Module.fin
     classIntersectionNumber_twistingSheaf_one_self hV, mul_one] at h
   exact h
 
-/-- **Finite flat maps to the plane of degree one.** A finite flat morphism over `k` from a
-projective scheme to the projective plane `ℙ² = Proj (Sym V)`, with `V` of dimension three, is an
+/-- **Finite flat maps to the plane of degree one.** A finite flat morphism over `k`
+to the projective plane `ℙ² = Proj (Sym V)`, with `V` of dimension three, is an
 isomorphism exactly when the pullback of the hyperplane class has self-intersection one. -/
 theorem isIso_iff_classIntersectionNumber_pullback_twistingSheaf_one_self_eq_one
-    (hV : Module.finrank k V = 3) {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
+    (hV : Module.finrank k V = 3) {X : Scheme.{u}} [X.Over (Spec (.of k))]
     (f : X ⟶ Proj 𝒮) [f.IsOver (Spec (.of k))] [IsFinite f] [Flat f] :
     IsIso f ↔ classIntersectionNumber k X
         (LineBundleClass.pullback f (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩))

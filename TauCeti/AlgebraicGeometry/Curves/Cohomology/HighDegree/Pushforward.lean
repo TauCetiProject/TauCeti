@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.FiberVanishing
+public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Fiber.Vanishing
 public import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Grauert

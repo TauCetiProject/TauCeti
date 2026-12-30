@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Surjective
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Restrict
-import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.FiberVanishing
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.Fiber.Vanishing
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 

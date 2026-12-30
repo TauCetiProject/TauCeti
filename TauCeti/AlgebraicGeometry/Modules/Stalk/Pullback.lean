@@ -21,7 +21,7 @@ flat morphism is thus the preimage of the support of `M`.
 
 ## References
 
-* [The Stacks Project, Lemma 17.10.4 (0098)](https://stacks.math.columbia.edu/tag/0098) for the
+* [The Stacks Project, Lemma 6.26.4 (0098)](https://stacks.math.columbia.edu/tag/0098) for the
   stalks of a pullback.
 -/
 

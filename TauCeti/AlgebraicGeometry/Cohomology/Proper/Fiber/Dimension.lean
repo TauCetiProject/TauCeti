@@ -87,28 +87,18 @@ private theorem subsingleton_cohomology_of_le_jacobson_of_succ {I : Ideal R}
   -- The cokernel of `φ` is annihilated by the generators `a i` of `I`, hence by `I`.
   have hC : Subsingleton (Cohomology (cokernel φ) q) := by
     refine h _ fun r hr ↦ ?_
-    let ρ := (cokernel φ).globalSectionsAction.comp (baseRingToGlobalSections R X)
-    have hρ (r : R) : r ∈ RingHom.ker ρ ↔
-        (cokernel φ).globalSectionsSmul (baseRingToGlobalSections R X r) = 0 := by
-      rw [RingHom.mem_ker, RingHom.comp_apply, globalSectionsAction_apply]
-      exact ⟨fun h ↦ congrArg End.asHom h, fun h ↦ End.ext h⟩
-    have hle : I ≤ RingHom.ker ρ := by
+    have hle : I ≤ RingHom.ker
+        ((cokernel φ).globalSectionsAction.comp (baseRingToGlobalSections R X)) := by
       rw [← ha, Submodule.span_le]
       rintro _ ⟨i, rfl⟩
       have hs : s i ≫ cokernel.π φ = 0 := by
         rw [← biproduct.ι_desc s i, Category.assoc, cokernel.condition, comp_zero]
-      exact (hρ _).mpr (by
+      exact (mem_ker_globalSectionsAction_comp_iff _ _ _).mpr (by
         rw [← cancel_epi (cokernel.π φ), ← globalSectionsSmul_naturality, comp_zero]; exact hs)
-    exact (hρ r).mp (hle hr)
-  -- So `φ` is surjective on `H^q`: factor it through its image.
+    exact (mem_ker_globalSectionsAction_comp_iff _ _ r).mp (hle hr)
   have hφ : Function.Surjective (cohomologyMapBaseLinear R X φ q) := by
-    rw [← image.fac φ, cohomologyMapBaseLinear_comp, LinearMap.coe_comp,
-      coe_cohomologyMapBaseLinear, coe_cohomologyMapBaseLinear]
-    refine Function.Surjective.comp (fun y ↦ ?_) ?_
-    · exact (exact_cohomologyMap_cohomologyMap (ShortComplex.shortExact_image_ι_cokernel_π φ)
-        q y).mp (hC.elim _ _)
-    · exact cohomologyMap_surjective (ShortComplex.exact_kernel φ).shortExact_factorThruImage
-        q (q + 1) rfl (hsucc (kernel φ))
+    rw [coe_cohomologyMapBaseLinear]
+    exact cohomologyMap_surjective_of_kernel_of_cokernel φ q (hsucc (kernel φ)) hC
   have hle : (⊤ : Submodule R (Cohomology F q)) ≤ I • ⊤ := by
     intro y _
     obtain ⟨x, rfl⟩ := hφ y

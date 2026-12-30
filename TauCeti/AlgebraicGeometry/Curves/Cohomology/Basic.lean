@@ -31,8 +31,8 @@ Through the long exact cohomology sequence, this vanishing makes `H¹(X, -)` rig
 quasi-coherent sheaves. For a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of sheaves of modules
 with `M₁` quasi-coherent, the map `H¹(X, M₂) ⟶ H¹(X, M₃)` is surjective. By
 `AlgebraicGeometry.Scheme.Modules.cohomologyMap_one_surjective_of_epi_of_topologicalKrullDim_le_one`
-epimorphisms of quasi-coherent sheaves are surjective on `H¹`, so a quotient of a quasi-coherent
-sheaf with finite-dimensional `H¹` again has finite-dimensional `H¹`. The vanishing of `H²` is also
+epimorphisms of sheaves of modules are surjective on `H¹`, so a quotient of a sheaf of modules with
+finite-dimensional `H¹` again has finite-dimensional `H¹`. The vanishing of `H²` is also
 the vanishing hypothesis in `Scheme.Modules.finrank_cohomology_zero_sub_one_eq_add`; together with
 finite-dimensional `H¹` of the first term and finite-dimensional `H⁰` and `H¹` of the middle term,
 it makes the Euler characteristic `χ(X, M) = dim H⁰(X, M) - dim H¹(X, M)` additive.
@@ -107,13 +107,12 @@ theorem cohomologyMap_one_surjective_of_isCurveOver {S : ShortComplex X.Modules}
     (subsingleton_cohomology_of_two_le_of_isCurveOver k S.X₁ 2 le_rfl)
 
 omit [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))] in
-/-- On a proper integral curve over a field, a quotient of a quasi-coherent sheaf of modules with
+/-- On a proper integral curve over a field, a quotient of a sheaf of modules with
 finite-dimensional `H¹` again has finite-dimensional `H¹`. -/
 theorem finiteDimensional_cohomology_one_of_epi_of_isCurveOver {M N : X.Modules}
-    [M.IsQuasicoherent] [N.IsQuasicoherent] (f : M ⟶ N) [Epi f]
-    [FiniteDimensional k (Cohomology M 1)] : FiniteDimensional k (Cohomology N 1) := by
+    (f : M ⟶ N) [Epi f] [FiniteDimensional k (Cohomology M 1)] :
+    FiniteDimensional k (Cohomology N 1) := by
   have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   apply Module.Finite.of_surjective (cohomologyMapBaseLinear k X f 1)
   simpa only [coe_cohomologyMapBaseLinear] using
     cohomologyMap_one_surjective_of_epi_of_topologicalKrullDim_le_one
@@ -130,7 +129,6 @@ theorem subsingleton_cohomology_one_ihom_of_mono
     Subsingleton (Cohomology ((ihom K).obj G) 1) := by
   have : IsNoetherian X := Scheme.IsCurveOver.isNoetherian k X
   have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
-  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   obtain ⟨r, hr⟩ := LinearMap.exists_leftInverse_of_injective (K := X.functionField)
     (i.stalkₗ (genericPoint X))
     (LinearMap.ker_eq_bot.2 (Hom.stalkₗ_injective_of_mono i (genericPoint X)))

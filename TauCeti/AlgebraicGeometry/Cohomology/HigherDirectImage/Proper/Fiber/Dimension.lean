@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Quasicoherent
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.FiberDimension
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Fiber.Dimension
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Pullback
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
@@ -29,7 +29,7 @@ zero. Hence `R^q f_* F = 0` for every `q` above the dimensions of all the fibres
 
 By flat base change along `Spec 𝒪_{Y,y} ⟶ Y`, the statement at `y` is the vanishing of cohomology
 above the dimension of the closed fibre over a Noetherian local ring, which is proved in
-`TauCeti.AlgebraicGeometry.Cohomology.Proper.FiberDimension`.
+`TauCeti.AlgebraicGeometry.Cohomology.Proper.Fiber.Dimension`.
 
 ## Main results
 

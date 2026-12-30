@@ -88,23 +88,15 @@ private theorem subsingleton_cohomology_tensor_of_kernel_of_cokernel (E F : X.Mo
     (ShortComplex.exact_kernel T).shortExact_factorThruImage
   have h₂ := Scheme.Modules.shortExact_map_tensorLeft E
     (ShortComplex.shortExact_image_ι_cokernel_π T)
-  -- Multiplication by `t` on `H^q(E ⊗ F)` factors through two surjections.
-  have hs₁ : Function.Surjective (cohomologyMap (E ◁ factorThruImage T) q) :=
-    cohomologyMap_surjective h₁ q (q + 1) rfl hK
-  have hs₂ : Function.Surjective (cohomologyMap (E ◁ image.ι T) q) := fun y ↦
-    (exact_cohomologyMap_cohomologyMap h₂ q y).mp (hC.elim _ _)
+  have hT : E ◁ factorThruImage T ≫ E ◁ image.ι T = E ◁ T := by
+    rw [← whiskerLeft_comp, image.fac]
+  -- Multiplication by `t` on `H^q(E ⊗ F)` is the composite of two surjections.
+  have hsurj : Function.Surjective (cohomologyMap (E ◁ T) q) :=
+    hT ▸ cohomologyMap_comp_surjective h₁ h₂ q hK hC
   have hsmul (y : Cohomology (E ⊗ F) q) : ∃ x, t • x = y := by
-    obtain ⟨z, rfl⟩ := hs₂ y
-    obtain ⟨x, rfl⟩ := hs₁ z
-    refine ⟨x, ?_⟩
-    rw [base_smul_cohomology, ← cohomologyMap_globalSectionsSmul_apply,
-      ← whiskerLeft_globalSectionsSmul]
-    have hT : E ◁ T = E ◁ factorThruImage T ≫ E ◁ image.ι T := by
-      rw [← whiskerLeft_comp, image.fac]
-    have h := ConcreteCategory.congr_hom ((cohomologyFunctor X q).map_comp
-      (E ◁ factorThruImage T) (E ◁ image.ι T)) x
-    simp only [← hT, cohomologyFunctor_map] at h
-    exact h
+    obtain ⟨x, rfl⟩ := hsurj y
+    exact ⟨x, by rw [base_smul_cohomology, ← cohomologyMap_globalSectionsSmul_apply,
+      ← whiskerLeft_globalSectionsSmul]⟩
   refine (Submodule.subsingleton_iff R).mp <| subsingleton_of_bot_eq_top <| Eq.symm <|
     Submodule.eq_bot_of_le_smul_of_le_jacobson (Ideal.span {t}) ⊤ Module.Finite.fg_top
       (fun y _ ↦ ?_) ((Ideal.span_singleton_le_iff_mem _).mpr ht)
@@ -162,10 +154,7 @@ theorem eventually_subsingleton_cohomology_tensorPow_tensor_of_le_jacobson
         Subsingleton (Cohomology (TauCeti.tensorPow L.obj n ⊗ F) q) by
     have := (isPseudoCoherent_of_isLocallyNoetherian F).isFinitePresentation
     exact key ⊥ F bot_le
-  have hmem (F : X.Modules) (r : R) :
-      r ∈ RingHom.ker (F.globalSectionsAction.comp φ) ↔ F.globalSectionsSmul (φ r) = 0 := by
-    rw [RingHom.mem_ker, RingHom.comp_apply, globalSectionsAction_apply]
-    exact ⟨fun h ↦ congrArg End.asHom h, fun h ↦ End.ext h⟩
+  have hmem (F : X.Modules) := F.mem_ker_globalSectionsAction_comp_iff φ
   intro J
   induction J using WellFoundedGT.induction with
   | ind J ih =>

@@ -6,18 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.EulerCharacteristic
-public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.Topology.KrullDimension
 import TauCeti.AlgebraicGeometry.Cohomology.KrullDimension
-import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
 # Truncated Euler characteristics stabilise above the dimension
 
 On a quasi-compact quasi-separated scheme `X` over a field, cohomology vanishes in degrees above
 `dim X`, so the truncated Euler characteristics `∑_{i < n} (-1)ⁱ dim_k Hⁱ(X, F)` with `n > dim X`
-all agree and compute the full Euler characteristic. In dimension at most one the truncation below
-two suffices.
+all agree and compute the full Euler characteristic.
 
 ## Main results
 
@@ -26,8 +23,6 @@ two suffices.
   characteristic of a sheaf of modules below any `n ≥ m` equal the one below `m`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow_eq_of_topologicalKrullDim_lt`: the same
   for line-bundle classes.
-* `LineBundleClass.eulerCharBelow_eq_eulerCharBelow_two_of_topologicalKrullDim_le_one`: the case
-  of a proper scheme of dimension at most one.
 -/
 
 public section
@@ -57,13 +52,5 @@ theorem eulerCharBelow_eq_of_topologicalKrullDim_lt [CompactSpace X] [QuasiSepar
   obtain ⟨L, rfl⟩ := mk_surjective a
   simpa only [eulerCharBelow_mk] using
     Scheme.Modules.eulerCharBelow_eq_of_topologicalKrullDim_lt k L.obj hX hmn
-
-/-- On a proper scheme of dimension at most one, the Euler characteristic of a line-bundle
-class truncated below any `n ≥ 2` equals the one truncated below `2`. -/
-theorem eulerCharBelow_eq_eulerCharBelow_two_of_topologicalKrullDim_le_one
-    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (a : LineBundleClass X) {n : ℕ}
-    (hn : 2 ≤ n) : eulerCharBelow k a n = eulerCharBelow k a 2 :=
-  have := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  a.eulerCharBelow_eq_of_topologicalKrullDim_lt k (hX.trans_lt (by decide)) hn
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

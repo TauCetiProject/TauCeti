@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.LocalRank
-import TauCeti.AlgebraicGeometry.Cohomology.Proper.FiberVanishing
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Fiber.Vanishing
 import TauCeti.AlgebraicGeometry.Curves.AffineCover
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic

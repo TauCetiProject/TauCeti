@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
 
 /-!
@@ -31,7 +30,7 @@ open LineBundleClass
 universe u
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X.IsProjectiveOver k] {I : X.IdealSheafData} [IsIntegral I.subscheme]
+  [IsProper (X ↘ Spec (.of k))] {I : X.IdealSheafData} [IsIntegral I.subscheme]
   (hI : I.IsEffectiveCartier) (hdim : topologicalKrullDim I.subscheme ≤ 1)
 
 local notation "c[" h "]" => LineBundleClass.mk

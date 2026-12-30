@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectionFormula
@@ -18,7 +17,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 /-!
 # Fibre classes on a surface
 
-Let `X` be a projective scheme over a field `k`, for instance a surface, and let `f : X ⟶ C` be a
+Let `X` be a proper scheme over a field `k`, for instance a surface, and let `f : X ⟶ C` be a
 morphism to a scheme `C`, typically a curve. If `D = V(I)` is a closed subscheme of `C` whose
 inverse image `F = f⁻¹ D = V(I.comap f)` is an effective Cartier divisor of dimension at most one,
 then `F` is a union of fibres of `f`, and every class pulled back from `C` is trivial on `F` as soon
@@ -98,11 +97,12 @@ namespace TauCeti.AlgebraicGeometry.Chow
 
 section Fiber
 
-variable (k : Type u) [Field k] {X C : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
-  (f : X ⟶ C) {I : C.IdealSheafData} (hF : (I.comap f).IsEffectiveCartier)
+variable (k : Type u) [Field k] {X C : Scheme.{u}} [X.Over (Spec (.of k))]
+  [IsProper (X ↘ Spec (.of k))] (f : X ⟶ C) {I : C.IdealSheafData}
+  (hF : (I.comap f).IsEffectiveCartier)
 
 /-- **A divisor made of fibres meets pulled-back classes trivially.** Let `f : X ⟶ C` be a morphism
-from a projective scheme over `k`, and `D = V(I)` a closed subscheme of `C` whose inverse image
+from a proper scheme over `k`, and `D = V(I)` a closed subscheme of `C` whose inverse image
 `F = V(I.comap f)` is an effective Cartier divisor of dimension at most one. If a line-bundle class
 `b` on `C` restricts trivially to `D`, then `𝒪_X(F) · f^* b = 0`: the restriction of `f^* b` to `F`
 is pulled back from `D`. -/
@@ -119,7 +119,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_pullback_eq_zero
   simpa [LineBundleClass.pullback_inv, hb] using h
 
 /-- **Fibres over divisors with trivial Picard group do not meet numerically.** Let `f : X ⟶ C` be
-a morphism from a projective scheme over `k`, let `D = V(I)` be a closed subscheme of `C` with
+a morphism from a proper scheme over `k`, let `D = V(I)` be a closed subscheme of `C` with
 trivial Picard group, for instance a point or a finite set of closed points, whose inverse image
 `F = V(I.comap f)` is an effective Cartier divisor of dimension at most one, and let `D' = V(J)` be
 an effective Cartier divisor of `C` whose inverse image `F' = V(J.comap f)` is an effective Cartier
@@ -134,7 +134,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_comap_eq_zero
   exact classIntersectionNumber_inv_mk_toInvertibleSheaf_pullback_eq_zero k f hF hdim
     (Subsingleton.elim _ _)
 
-/-- **A fibre class is isotropic.** Let `f : X ⟶ C` be a morphism from a projective scheme over
+/-- **A fibre class is isotropic.** Let `f : X ⟶ C` be a morphism from a proper scheme over
 `k`, and `D = V(I)` an effective Cartier divisor of `C` with trivial Picard group, for instance a
 closed point of a regular curve, whose inverse image `F = V(I.comap f)` is an effective Cartier
 divisor of dimension at most one, such as the fibre of a fibration of a surface over a curve. Then
@@ -151,10 +151,10 @@ end Fiber
 section Curve
 
 variable (k : Type u) [Field k] {X C C' : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X.IsProjectiveOver k] [C.Over (Spec (.of k))] [C'.Over (Spec (.of k))] [IsIntegral C]
+  [IsProper (X ↘ Spec (.of k))] [C.Over (Spec (.of k))] [C'.Over (Spec (.of k))] [IsIntegral C]
 
 /-- **A section meets pulled-back classes in their degree.** Let `f : X ⟶ C` be a morphism from a
-projective scheme over `k` to an integral scheme `C` of dimension at most one, and let `σ` be a
+proper scheme over `k` to an integral scheme `C` of dimension at most one, and let `σ` be a
 section of `f` over `k` which is a closed immersion whose image `σ(C)` is an effective Cartier
 divisor. Then for every line-bundle class `b` on `C`, `𝒪_X(σ(C)) · f^* b` is the degree of `b`.
 For instance, the diagonal of `C ×_k C` and the graph of a morphism `C ⟶ C'` in `C ×_k C'` are
@@ -169,7 +169,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_pullback_of_comp_eq
     LineBundleClass.pullback_id]
 
 /-- **A section meets the fibre over a rational point once.** Let `f : X ⟶ C` be a morphism from
-a projective scheme over `k` to an integral scheme `C` of dimension at most one with
+a proper scheme over `k` to an integral scheme `C` of dimension at most one with
 finite-dimensional `H⁰(C, 𝒪)` and `H¹(C, 𝒪)`, and let `σ` be a section of `f` as in
 `Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_ker_pullback_of_comp_eq_id`. If `I` is an
 effective Cartier divisor of `C` cutting out a `k`-rational point `P`, whose inverse image
@@ -194,7 +194,7 @@ variable [IsIntegral C'] [IsProper (C' ↘ Spec (.of k))] [RelativeDimensionLE 1
   [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C').obj 1)]
 
 /-- **A curve covering `C'` meets pulled-back classes in a multiple of their degree.** Let `X` be a
-projective scheme over `k` with a morphism `g : X ⟶ C'` over `k` to an integral proper curve, and
+proper scheme over `k` with a morphism `g : X ⟶ C'` over `k` to an integral proper curve, and
 let `i : C ⟶ X` be a closed immersion over `k` of an integral scheme of dimension at most one whose
 image is an effective Cartier divisor. If `i ≫ g` is finite flat of constant rank `n`, then for
 every line-bundle class `b` on `C'`, `𝒪_X(i(C)) · g^* b = n · deg b`. For instance the graph of
@@ -230,11 +230,12 @@ end Curve
 
 section Product
 
-variable (k : Type u) [Field k] {X C C' : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsProjectiveOver k]
-  [C.Over (Spec (.of k))] [C'.Over (Spec (.of k))] {f : X ⟶ C} {g : X ⟶ C'}
+variable (k : Type u) [Field k] {X C C' : Scheme.{u}} [X.Over (Spec (.of k))]
+  [IsProper (X ↘ Spec (.of k))] [C.Over (Spec (.of k))] [C'.Over (Spec (.of k))]
+  {f : X ⟶ C} {g : X ⟶ C'}
 
 /-- **The fibre of a product over a rational point pairs with classes as their degree.** Let
-`X = C ×_k C'` be a projective scheme over `k`, the fibre product of `C` and `C'` over `k` with
+`X = C ×_k C'` be a proper scheme over `k`, the fibre product of `C` and `C'` over `k` with
 projections `f` and `g`, and let `I` cut out a `k`-rational point `P` of `C`, that is let `V(I)` map
 isomorphically to `Spec k`. If the fibre `F = f⁻¹(P)` is an effective Cartier divisor and `C'` has
 dimension at most one, then `F` is a copy of `C'`, and for every line-bundle class `a` on `C'`,
@@ -256,7 +257,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_pullback_inv_of_isPullb
         Scheme.IdealSheafData.over_eq_subschemeι_comp])]
 
 /-- **The fibres of a product over rational points are isotropic.** Let `X = C ×_k C'` be a
-projective scheme over `k`, the fibre product of `C` and `C'` over `k` with projections `f` and `g`,
+proper scheme over `k`, the fibre product of `C` and `C'` over `k` with projections `f` and `g`,
 let `C'` have dimension at most one, and let `I` be an effective Cartier divisor of `C` cutting out
 a `k`-rational point `P`. If the fibre `F = f⁻¹(P) ≅ C'` is an effective Cartier divisor, then
 `F · F = 0`. -/
@@ -272,7 +273,7 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf_self_eq_zero_of_isPullb
   exact classIntersectionNumber_inv_mk_toInvertibleSheaf_comap_self_eq_zero k f hF
     ((I.topologicalKrullDim_comap_subscheme_eq_of_isPullback h).trans_le hC') hI
 
-/-- **The two fibre classes of a product meet once.** Let `X = C ×_k C'` be a projective scheme over
+/-- **The two fibre classes of a product meet once.** Let `X = C ×_k C'` be a proper scheme over
 `k`, the fibre product of `C` and `C'` over `k` with projections `f` and `g`, where `C'` has
 dimension at most one and finite-dimensional `H⁰(C', 𝒪)` and `H¹(C', 𝒪)`. Let `I` cut out a
 `k`-rational point `P` of `C`, and let `I'` be an effective Cartier divisor of `C'` cutting out a
