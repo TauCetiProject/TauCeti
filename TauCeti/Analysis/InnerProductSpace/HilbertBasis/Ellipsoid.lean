@@ -65,7 +65,8 @@ places no restriction on `xᵢ`. -/
 def ellipsoid (a : ι → ℝ) : Set V :=
   {x | (fun i ↦ ‖b.repr x i‖) ∈ TauCeti.ellipsoid a⁻¹ 1}
 
-/-- The coordinate norms belong to the weighted ellipsoid with inverse semi-axes. -/
+/-- A vector belongs to the ellipsoid iff its coordinate norms belong to the weighted ellipsoid
+with inverse semi-axes and radius one. -/
 theorem mem_ellipsoid_iff_norm_repr_mem {x : V} :
     x ∈ b.ellipsoid a ↔ (fun i ↦ ‖b.repr x i‖) ∈ TauCeti.ellipsoid a⁻¹ 1 :=
   Iff.rfl

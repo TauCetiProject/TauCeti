@@ -13,6 +13,10 @@ public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 `TauCeti.ellipsoid a C` constrains the weighted sum of squares of a real family.
 The weights may vanish, leaving the corresponding coordinates free.
 `TauCeti.ellipsoid_mono` compares ellipsoids by their squared weights and radii.
+
+The definition follows `CKSD.sequenceEllipsoid` in lean-CKSD (`CKSD/Nonparametric/Models.lean`).
+Here the index type is arbitrary and the bound is `C²`. The Gaussian sequence model uses these
+ellipsoids as parameter sets, and Hilbert basis ellipsoids use inverse semi-axes as weights.
 -/
 
 public section
@@ -69,7 +73,7 @@ theorem ellipsoid_mono {a a' : ι → ℝ} {C C' : ℝ} (ha : ∀ j, a' j ^ 2 �
     _ ≤ ENNReal.ofReal (C' ^ 2) := ENNReal.ofReal_le_ofReal hC
 
 /-- Lowering the squared weights enlarges an ellipsoid. -/
-theorem ellipsoid_mono_left {a a' : ι → ℝ} (ha : ∀ j, a' j ^ 2 ≤ a j ^ 2) (C : ℝ) :
+theorem ellipsoid_anti_left {a a' : ι → ℝ} (ha : ∀ j, a' j ^ 2 ≤ a j ^ 2) (C : ℝ) :
     ellipsoid a C ⊆ ellipsoid a' C :=
   ellipsoid_mono ha le_rfl
 

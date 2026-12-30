@@ -9,7 +9,6 @@ public import Mathlib.Probability.Decision.Risk.Defs
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Kernel.Composition.CompNotation
 public import Mathlib.Probability.ProductMeasure
-public import TauCeti.Analysis.Ellipsoid
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
@@ -25,7 +24,7 @@ the squared-error risk `gaussSeqRisk κ θ ε` is the lower Lebesgue integral of
 The minimax risk over a parameter set `Θ` is the infimum over Markov kernels of the supremum over
 `Θ` of the risk, and the linear minimax risk is the same infimum over the diagonal estimators
 `y ↦ (c j * y j)_j`, written with their risk `∑' j, (c j² ε² + (1 - c j)² θ j²)`. The usual
-parameter sets are the ellipsoids `∑' j, a j² θ j² ≤ C²`.
+parameter sets are the ellipsoids `TauCeti.ellipsoid a C` given by `∑' j, a j² θ j² ≤ C²`.
 
 ## Main definitions
 
@@ -52,10 +51,10 @@ parameter sets are the ellipsoids `∑' j, a j² θ j² ≤ C²`.
 * `TauCeti.le_gaussSeqMinimax`, `TauCeti.le_gaussSeqLinearMinimax`: lower bounds on the two
   minimax risks from lower bounds on the largest risk of every estimator.
 
-The definitions follow `CKSD.gaussianSequenceLaw`, `CKSD.sequenceEllipsoid`,
+The definitions follow `CKSD.gaussianSequenceLaw`,
 `CKSD.gaussianSequenceMinimaxRisk` and `CKSD.gaussianSequenceLinearMinimaxRisk` of lean-CKSD
-(`CKSD/Nonparametric/Models.lean`), with three changes: estimators are Markov kernels, the
-ellipsoid is bounded by `C²`, and the linear minimax risk is written with the closed-form risk
+(`CKSD/Nonparametric/Models.lean`). Here estimators are Markov kernels, and the linear minimax
+risk is written with the closed-form risk
 `∑' j, (c j² ε² + (1 - c j)² θ j²)` of the diagonal estimators.
 
 ## References
