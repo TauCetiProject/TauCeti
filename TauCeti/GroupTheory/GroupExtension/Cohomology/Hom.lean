@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
 public import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
 import TauCeti.GroupTheory.GroupExtension.LiftObstruction
 import TauCeti.GroupTheory.GroupExtension.Over
