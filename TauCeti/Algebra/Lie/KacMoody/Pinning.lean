@@ -61,8 +61,8 @@ simple coroots need not span, and to bijections of the nodes.
   the images of the root spaces of the presented algebra.
 * `TauCeti.KacMoody.IsPinning.eq_negative`: the lowering generators are determined by `φ` and the
   raising generators.
-* `TauCeti.KacMoody.IsPinning.equiv_ext`: an isomorphism out of a pinned Lie algebra is determined by
-  its values on `φ` and on the raising generators.
+* `TauCeti.KacMoody.IsPinning.equiv_ext`: an isomorphism out of a pinned Lie algebra is determined
+  by its values on the image of `φ` and on the raising generators.
 * `TauCeti.KacMoody.IsPinning.existsUnique_lieEquiv`: the isomorphism theorem.
 * `TauCeti.KacMoody.IsPinning.exists_iso_of_lieEquiv`: for matrices with diagonal entries `2`, an
   isomorphism of pinned Lie algebras matching the Cartan spaces and the raising generators comes

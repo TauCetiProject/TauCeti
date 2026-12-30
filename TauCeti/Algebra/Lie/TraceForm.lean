@@ -53,8 +53,8 @@ of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-subm
 ## Main results
 
 * `TauCeti.traceForm_lie_lie_cyclic_eq_zero`: the four-element cyclic identity above.
-* `TauCeti.traceForm_eq_sum_of_basis`: the trace form of two elements whose actions are diagonal in a
-  common basis is the sum of the products of the eigenvalues.
+* `TauCeti.traceForm_eq_sum_of_basis`: the trace form of two elements whose actions are diagonal in
+  a common basis is the sum of the products of the eigenvalues.
 * `TauCeti.exists_basis_of_traceForm_ne_zero`: a representation with a nonzero trace form has a
   finite basis.
 * `TauCeti.traceForm_eq_zero_of_isNilpotent_of_lie_eq_zero`: elements bracketing to zero, one of
