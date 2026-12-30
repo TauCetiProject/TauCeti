@@ -28,8 +28,16 @@ at `h = diag(1, g′)` this is `∫ Y(diag(g, g′)) dg`. If `Y` is left invaria
 points of `V`, the period does not change when `h` is multiplied on the left by `diag(u, 1)`. These
 elements form the stabilizer of the standard frame of the second summand, so the period at `h`
 depends only on the image of that frame under `h⁻¹`, the right block of columns of `h⁻¹`.
-The period of a jointly rational-invariant pairing is also invariant under simultaneous right
-translation on the two forms by a finite point and its first-summand image, at a real translate.
+
+A pairing `P(g, h)` of `g ∈ G(s)` and `h ∈ G(Sum.elim s s′)` has, for a fixed `v ∈ G(s′)`, the
+*diagonal period*
+
+  `h ↦ ∫ P(g, diag(g, v) h) dg`, with `g` over `U(V)(E) \ U(V)(𝔸)`.
+
+If `P` is invariant under the simultaneous left action of the rational points of `V` on its two
+arguments, this integral does not change when the first argument is multiplied on the right by a
+point `u` of `G(s)` and `diag(u, 1)` is inserted before `h` in the second. For a finite point `u`
+and a real point `h` the two commute, so both arguments are then translated on the right.
 
 ## Main definitions
 
@@ -42,7 +50,8 @@ translation on the two forms by a finite point and its first-summand image, at a
 * `TauCeti.FramedHermitianSpace.continuous_sumPeriod`: the period of a bounded continuous function
   is continuous.
 * `TauCeti.FramedHermitianSpace.integral_cutoffMeasure_prodMk_sumHom_mul_right`: simultaneous
-  translation of the arguments of a jointly rational-invariant pairing preserves its period.
+  translation of the arguments of a jointly rational-invariant pairing preserves its diagonal
+  period.
 * `TauCeti.FramedHermitianSpace.integral_cutoffMeasure_prodMk_sumHom_mul_ofFinite`: finite
   translation can be applied to both arguments after the archimedean translate.
 * `TauCeti.FramedHermitianSpace.sumPeriod_eq_of_toCols₂_eq`: the period at `h` depends only on the
@@ -123,7 +132,8 @@ variable [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant] [Measurab
   [BorelSpace F]
 
 open adelicUnitaryGroup in
-/-- The diagonal period is preserved by translating both arguments if the pairing is measurable
+/-- The diagonal period `∫ P(g, diag(g, v) h) dg` of a pairing `P` is preserved by translating both
+arguments if the pairing is measurable
 and invariant under the simultaneous left action of rational points along the integration slice.
 On the second argument the embedded point is inserted before the fixed translate `h`. -/
 theorem integral_cutoffMeasure_prodMk_sumHom_mul_right
@@ -145,8 +155,8 @@ theorem integral_cutoffMeasure_prodMk_sumHom_mul_right
 
 open adelicUnitaryGroup in
 /-- For a pairing measurable and jointly rational-invariant along the integration slice,
-translating the two inputs by a finite point and its first-summand image preserves the period
-at an archimedean translate, with the point `v` on the second summand held fixed. -/
+translating the two arguments by a finite point and its first-summand image preserves the diagonal
+period at an archimedean translate, with the point `v` on the second summand held fixed. -/
 theorem integral_cutoffMeasure_prodMk_sumHom_mul_ofFinite
     {P : adelicUnitaryGroup E s × adelicUnitaryGroup E (Sum.elim s s') → F}
     (u : finiteAdelicUnitaryGroup E ι) (v : adelicUnitaryGroup E s')
