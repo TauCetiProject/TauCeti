@@ -72,9 +72,9 @@ private theorem isGFinite_leftTranslation_mul {K : Subgroup G}
     (hS : Representation.IsGFinite ((leftTranslation I G).comp K.subtype) S)
     (T : CompactlySupportedDistribution I G) :
     Representation.IsGFinite ((leftTranslation I G).comp K.subtype) (S * T) := by
-  have := (Representation.isGFinite_iff _ S).1 hS
-  exact .of_apply_eq (LinearMap.mulRight ℂ T)
-    (u := fun k ↦ (leftTranslation I G).comp K.subtype k S) fun k ↦ by simp [mul_assoc]
+  let ρ := (leftTranslation I G).comp K.subtype
+  simpa using hS.map ((LinearMap.mulRight ℂ T).intertwiningMap_of_isIntertwiningMap
+    (ρ := ρ) (σ := ρ) fun k R ↦ by simp [ρ, mul_assoc])
 
 /-- Multiplying on the left preserves finiteness under right translations. -/
 private theorem isGFinite_rightTranslation_mul {K : Subgroup G}
@@ -82,9 +82,9 @@ private theorem isGFinite_rightTranslation_mul {K : Subgroup G}
     (hT : Representation.IsGFinite ((rightTranslation I G).comp K.subtype) T)
     (S : CompactlySupportedDistribution I G) :
     Representation.IsGFinite ((rightTranslation I G).comp K.subtype) (S * T) := by
-  have := (Representation.isGFinite_iff _ T).1 hT
-  exact .of_apply_eq (LinearMap.mulLeft ℂ S)
-    (u := fun k ↦ (rightTranslation I G).comp K.subtype k T) fun k ↦ by simp [mul_assoc]
+  let ρ := (rightTranslation I G).comp K.subtype
+  simpa using hT.map ((LinearMap.mulLeft ℂ S).intertwiningMap_of_isIntertwiningMap
+    (ρ := ρ) (σ := ρ) fun k R ↦ by simp [ρ, mul_assoc])
 
 variable (I) in
 /-- **The archimedean Hecke algebra** `H(𝔤, K)` of a Lie group `G` and a compact subgroup `K`: the
