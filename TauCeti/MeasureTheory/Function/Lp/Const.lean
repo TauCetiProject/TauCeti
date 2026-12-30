@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Topology.Algebra.Order.Field
 
 /-!
@@ -37,8 +38,10 @@ into one for the function itself, for functions vanishing on a fixed proportion 
 Sobolev functions with zero boundary values on a flat boundary portion do on the lower half-ball.
 
 On a finite nonzero measure space, constant functions converge in `Lᵖ`, `p ≠ 0`, exactly when their
-values converge. On a nonzero measure space, constant functions whose values are uniformly separated
-have no subsequence converging in `Lᵖ`, `p ≠ 0`, since their `Lᵖ` distances are bounded below.
+values converge. So on a finite measure space `uᵢ → c` in `Lᵖ` as soon as `uᵢ - mᵢ → 0` in `Lᵖ` for
+constants `mᵢ → c`. On a nonzero measure space, constant functions whose values are uniformly
+separated have no subsequence converging in `Lᵖ`, `p ≠ 0`, since their `Lᵖ` distances are bounded
+below.
 
 It also records that the constant class `t / (1 - t)` has `Lᵖ` norm tending to infinity as
 `t → 1⁻`, for every finite nonzero measure. This is the check that the family of real
@@ -75,6 +78,8 @@ extend continuously to `t = 1`.
 * `TauCeti.eLpNorm_restrict_le_three_mul_eLpNorm_sub_const_of_ae_eq_zero`: a function vanishing
   on a part carrying half the measure is controlled by its deviation from any constant.
 * `TauCeti.tendsto_eLpNorm_const_sub_iff`: constants converge in `Lᵖ` exactly when they converge.
+* `TauCeti.tendsto_eLpNorm_sub_const_of_tendsto`: functions asymptotic in `Lᵖ` to constants that
+  tend to `c` converge to `c` in `Lᵖ`.
 * `TauCeti.not_exists_tendsto_eLpNorm_const_sub`: uniformly separated constants have no
   subsequence converging in `Lᵖ`.
 * `MeasureTheory.Measure.tendsto_norm_lpConst_div_one_sub`: the constant class `t / (1 - t)` is
@@ -267,6 +272,20 @@ theorem tendsto_eLpNorm_const_sub_iff [NeZero μ] (hp : p ≠ 0) {ι : Type*} {l
   refine ⟨fun h ↦ ?_, fun h ↦ by simpa using ENNReal.Tendsto.mul_const h (.inr hm')⟩
   simpa [mul_assoc, ENNReal.mul_inv_cancel hm hm'] using
     ENNReal.Tendsto.mul_const h (.inr (ENNReal.inv_ne_top.2 hm))
+
+/-- For a finite measure, if `u i - m i → 0` in `Lᵖ` and the constants `m i` tend to `c`, then
+`u i → c` in `Lᵖ`. -/
+theorem tendsto_eLpNorm_sub_const_of_tendsto {ι : Type*} {l : Filter ι} {u : ι → α → F}
+    {m : ι → F} {c : F} (h : Tendsto (fun i ↦ eLpNorm (fun x ↦ u i x - m i) p μ) l (𝓝 0))
+    (hm : Tendsto m l (𝓝 c)) :
+    Tendsto (fun i ↦ eLpNorm (fun x ↦ u i x - c) p μ) l (𝓝 0) := by
+  have hc : Tendsto (fun i ↦ eLpNorm (fun _ : α ↦ m i - c) p μ) l (𝓝 0) := by
+    rcases eq_or_ne p 0 with rfl | hp
+    · simp [aestronglyMeasurable_const, tendsto_const_nhds]
+    rcases eq_zero_or_neZero μ with rfl | _
+    · simp [tendsto_const_nhds]
+    exact (tendsto_eLpNorm_const_sub_iff hp).2 hm
+  simpa only [Pi.add_def, sub_add_sub_cancel] using tendsto_eLpNorm_add_of_tendsto h hc
 
 omit [IsFiniteMeasure μ] in
 /-- If the points `x n` are pairwise at distance at least `δ > 0`, no subsequence of the constant

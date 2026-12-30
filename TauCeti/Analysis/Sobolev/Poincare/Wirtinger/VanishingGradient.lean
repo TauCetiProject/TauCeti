@@ -10,7 +10,6 @@ import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Ball
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
-import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Maps into a compact set with vanishing gradient in the limit
@@ -71,21 +70,6 @@ private theorem tendsto_eLpNorm_ball_of_closedBall_subset
   tendsto_eLpNorm_zero_of_measure_le (Measure.restrict_mono_set μ ball_subset_closedBall)
     (hD0 _ (isCompact_closedBall x r) hB)
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
-  [μ.IsAddHaarMeasure] [NormedSpace ℝ F] in
-/-- If `u j - m j → 0` on a set of finite nonzero measure and the constants `m j` tend to `c`, then
-`u j → c` on that set. -/
-private theorem tendsto_eLpNorm_sub_const_of_tendsto (hp : p ≠ 0) {s : Set E} (hs : μ s ≠ 0)
-    (hs' : μ s ≠ ∞) {m : ℕ → F}
-    (h : Tendsto (fun j ↦ eLpNorm (fun y ↦ u j y - m j) p (μ.restrict s)) atTop (𝓝 0))
-    (hm : Tendsto m atTop (𝓝 c)) :
-    Tendsto (fun j ↦ eLpNorm (fun y ↦ u j y - c) p (μ.restrict s)) atTop (𝓝 0) := by
-  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs'
-  have : NeZero (μ.restrict s) := ⟨Measure.restrict_eq_zero.not.2 hs⟩
-  have hsum := tendsto_eLpNorm_add_of_tendsto h
-    ((tendsto_eLpNorm_const_sub_iff (μ := μ.restrict s) hp).2 hm)
-  simpa only [Pi.add_def, sub_add_sub_cancel] using hsum
-
 /-- If the weak derivatives tend to zero and `u j → c` on a part of positive measure of a ball,
 then `u j → c` on the ball. -/
 private theorem tendsto_eLpNorm_sub_const_ball (hp : 1 ≤ p)
@@ -109,8 +93,9 @@ private theorem tendsto_eLpNorm_sub_const_ball (hp : 1 ≤ p)
           (μ.restrict T) := by simp [Pi.sub_def]
       _ ≤ _ := (eLpNorm_sub_le hp).trans <| by
           gcongr
-  exact tendsto_eLpNorm_sub_const_of_tendsto hp0 (fun h0 ↦ hT (measure_mono_null hTB h0))
-    measure_ball_lt_top.ne hosc havg
+  have : IsFiniteMeasure (μ.restrict (ball x r)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  exact tendsto_eLpNorm_sub_const_of_tendsto hosc havg
 
 /-- If the weak derivatives tend to zero, `Ω` is connected and `u j → c` on a ball in `Ω`, then
 `u j → c` on every compact subset of `Ω`. -/
@@ -178,7 +163,8 @@ theorem exists_strictMono_tendsto_eLpNorm_sub_const (hp : 1 ≤ p) (hΩ : IsConn
   refine ⟨c, hc, φ ∘ ψ, hφψ, fun S hS hSΩ ↦ tendsto_eLpNorm_sub_const_of_isCompact hp
     hΩ.isPreconnected (fun j ↦ hD _) (fun S hS hSΩ ↦ (hD0 S hS hSΩ).comp hφψ.tendsto_atTop)
     hr₀ hB₀ ?_ hS hSΩ⟩
-  exact tendsto_eLpNorm_sub_const_of_tendsto hp0 (measure_ball_pos μ x₀ hr₀).ne'
-    measure_ball_lt_top.ne (hosc.comp hφψ.tendsto_atTop) havg
+  have : IsFiniteMeasure (μ.restrict (ball x₀ r₀)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  exact tendsto_eLpNorm_sub_const_of_tendsto (hosc.comp hφψ.tendsto_atTop) havg
 
 end TauCeti
