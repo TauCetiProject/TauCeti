@@ -21,7 +21,7 @@ universe u
 
 namespace TauCeti.Examples.AbelianVarietyShaPrimaryDecomposition
 
-variable {K : Type u} [Field K] [NumberField K] (A : AbelianVariety K) (p : ℕ) [Fact p.Prime]
+variable {K : Type u} [Field K] [NumberField K] (A : AbelianVariety K) (p : ℕ) [NeZero p]
 
 /-- The `p`-primary part of `Sha(A/K)` is finite as soon as its maximal divisible subgroup is
 trivial. -/

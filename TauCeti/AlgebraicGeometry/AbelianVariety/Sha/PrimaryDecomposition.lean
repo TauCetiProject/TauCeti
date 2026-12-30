@@ -30,7 +30,7 @@ local coefficients `A(K_vˢ)`, and `sha`, with the coefficients `A(Kˢ)` at ever
 
 * `AbelianVariety.finite_primaryComponent_classicalSha_quotient_maxDivisible` and
   `AbelianVariety.finite_primaryComponent_sha_quotient_maxDivisible`: the quotient of the
-  `p`-primary part by its maximal divisible subgroup is finite.
+  `p`-primary part by its maximal divisible subgroup is finite, for every `p ≠ 0`.
 * `AbelianVariety.exists_primaryComponent_classicalSha_addEquiv` and
   `AbelianVariety.exists_primaryComponent_sha_addEquiv`: the decomposition of the `p`-primary part.
 
@@ -47,18 +47,22 @@ open _root_.AddCommGroup TauCeti.AddCommGroup
 
 universe u
 
-variable {K : Type u} [Field K] [NumberField K] (A : AbelianVariety K) (p : ℕ) [hp : Fact p.Prime]
+variable {K : Type u} [Field K] [NumberField K] (A : AbelianVariety K) (p : ℕ)
+
+section Finite
+
+variable [NeZero p]
 
 /-- The `p`-torsion of the `p`-primary part of the classical Tate–Shafarevich group is finite. -/
 instance finite_torsionBy_primaryComponent_classicalSha :
     Finite (AddSubgroup.torsionBy (primaryComponent A.classicalSha p) p) :=
-  have := A.finite_torsionBy_classicalSha (Nat.cast_ne_zero.2 hp.out.ne_zero : (p : ℤ) ≠ 0)
+  have := A.finite_torsionBy_classicalSha (Nat.cast_ne_zero.2 (NeZero.ne p) : (p : ℤ) ≠ 0)
   (primaryComponent A.classicalSha p).subtype.finite_torsionBy_of_injective Subtype.val_injective
 
 /-- The `p`-torsion of the `p`-primary part of `A.sha` is finite. -/
 instance finite_torsionBy_primaryComponent_sha :
     Finite (AddSubgroup.torsionBy (primaryComponent A.sha p) p) :=
-  have := A.finite_torsionBy_sha (Nat.cast_ne_zero.2 hp.out.ne_zero : (p : ℤ) ≠ 0)
+  have := A.finite_torsionBy_sha (Nat.cast_ne_zero.2 (NeZero.ne p) : (p : ℤ) ≠ 0)
   (primaryComponent A.sha p).subtype.finite_torsionBy_of_injective Subtype.val_injective
 
 /-- **The quotient of `Sha(A/K)[p^∞]` by its maximal divisible subgroup is finite**, for the
@@ -71,6 +75,10 @@ instance finite_primaryComponent_classicalSha_quotient_maxDivisible :
 instance finite_primaryComponent_sha_quotient_maxDivisible :
     Finite (primaryComponent A.sha p ⧸ maxDivisible (primaryComponent A.sha p)) :=
   (primaryComponent.isAddPGroup _ p).finite_quotient_maxDivisible
+
+end Finite
+
+variable [Fact p.Prime]
 
 /-- **The structure of `Sha(A/K)[p^∞]`**, for the classical Tate–Shafarevich group: it is isomorphic
 to the product of `(ℚ_p/ℤ_p) ^ r` and its quotient by the maximal divisible subgroup, which is
