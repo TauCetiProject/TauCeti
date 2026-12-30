@@ -76,11 +76,12 @@ The reflected data are stated through the pointwise hypotheses `K∨_s w x = -K_
   `TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc`: the statements on
   solutions and on the energy for maps into a symplectic vector space.
 * `TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff`,
+  `TauCeti.SmoothTwoForm.floerEnergyDensity_comp_const_sub`,
   `TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_const_sub`: the point reflection
   `w ↦ e - w`, which is the reflection followed by a translation, also exchanges the solutions of
-  the Floer equation and preserves their energy; for `e = (1, 0)` it is the exchange `w ↦ 1 - w` of
-  the two inputs of the pair of pants. `TauCeti.SymplecticForm` has the same two statements for maps
-  into a symplectic vector space.
+  the Floer equation and preserves their energy density and energy; for `e = (1, 0)` it is the
+  exchange `w ↦ 1 - w` of the two inputs of the pair of pants. `TauCeti.SymplecticForm` has the
+  statements on solutions and on the energy for maps into a symplectic vector space.
 * `TauCeti.Floer.contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg`: the
   reflected Hamiltonian and end structures keep the regularity and the period of the end data.
 * `TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff`,
@@ -308,6 +309,17 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_const_sub_iff (ω : SmoothTwoFo
         (ω.perturbedMFDeriv Ks Kt u (e - z)).toLinearMap := by
   rw [ω.perturbedMFDeriv_comp_const_sub u e z hs ht, ContinuousLinearMap.toLinearMap_neg,
     isComplexLinearMap_neg_iff]
+
+/-- **Point reflections preserve the energy density.** If `K'_s z = -K_s (e - z)` and
+`K'_t z = -K_t (e - z)` at the point `z`, the Floer energy density of `w ↦ u (e - w)` for `K'` at
+`z` is that of `u` for `K` at `e - z`. -/
+theorem floerEnergyDensity_comp_const_sub (ω : SmoothTwoForm I M) (u : ℝ × ℝ → M) (e z : ℝ × ℝ)
+    (hs : Ks' z = -Ks (e - z)) (ht : Kt' z = -Kt (e - z)) :
+    ω.floerEnergyDensity Ks' Kt' (fun w ↦ u (e - w)) z =
+      ω.floerEnergyDensity Ks Kt u (e - z) := by
+  rw [floerEnergyDensity_def, floerEnergyDensity_def, ω.perturbedMFDeriv_comp_const_sub u e z hs ht]
+  simp only [neg_apply, SmoothBundleForm.eval₂_neg_left,
+    SmoothBundleForm.eval₂_neg_right, neg_neg]
 
 /-- **Point reflections preserve the energy.** The energy of `w ↦ u (e - w)` for `K'`, over the
 preimage of `S` under the point reflection, is the energy of `u` for `K` over `S`, if

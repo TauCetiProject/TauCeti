@@ -64,12 +64,13 @@ concatenation (`TauCeti.pathIntegral_rectangleTrans`,
 Two maps `u₁ u₂ : ℝ × ℝ → M` with `u₁(·, 1) = u₂(·, 0)` and `u₂(·, 1) = u₁(·, 0)` are placed
 side by side in their loopwise concatenation `TauCeti.loopwiseTrans u₁ u₂`, which for each `s`
 runs through the loop `u₁(s, ·)` on `[0, 1/2]` and through `u₂(s, ·)` on `[1/2, 1]`, reparametrized
-so that it rests near `t = 1/2` and near the integers, and is `1`-periodic in `t`. It is as smooth
-as `u₁` and `u₂` (`TauCeti.contMDiff_loopwiseTrans`), continuous in families of continuous maps
-into any space (`TauCeti.continuous_loopwiseTrans`), and its integral over `[a₁, b₁] × [0, 1]` is
-the sum of those of `u₁` and `u₂` (`TauCeti.rectangleIntegral_loopwiseTrans`). This is how caps of
-two loops based at the same point are placed side by side, as a cap of their collared
-concatenation (`Path.collaredTrans`).
+so that it rests near `t = 1/2` and near the integers, and is `1`-periodic in `t`. Half a period
+later it is the loopwise concatenation of `u₂` and `u₁` (`TauCeti.loopwiseTrans_apply_add_half`). It
+is as smooth as `u₁` and `u₂` (`TauCeti.contMDiff_loopwiseTrans`), continuous in families of
+continuous maps into any space (`TauCeti.continuous_loopwiseTrans`), and its integral over
+`[a₁, b₁] × [0, 1]` is the sum of those of `u₁` and `u₂`
+(`TauCeti.rectangleIntegral_loopwiseTrans`). This is how caps of two loops based at the same point
+are placed side by side, as a cap of their collared concatenation (`Path.collaredTrans`).
 
 A smooth cylinder from the loop `γ` to the loop `γ₀` (`TauCeti.IsSmoothCylinder`) is a smooth map
 `u` with `u (0, ·) = γ`, `u (1, ·) = γ₀` and `u (s, 1) = u (s, 0)`. More generally, for a map
@@ -740,6 +741,30 @@ theorem loopwiseTrans_eq_right {u₁ u₂ : ℝ × ℝ → M} (h₁ : ∀ s, u�
     rw [loopwiseTrans, hz₂, Int.fract_one, curveConcat_zero,
       Real.smoothTransition.zero_of_nonpos (by norm_num),
       Real.smoothTransition.one_of_one_le (by norm_num), h₂]
+
+omit [TopologicalSpace M] in
+/-- Half a period along the loopwise concatenation exchanges the two maps, if each map ends where
+the other starts. -/
+theorem loopwiseTrans_apply_add_half {u₁ u₂ : ℝ × ℝ → M} (h₁ : ∀ s, u₁ (s, 1) = u₂ (s, 0))
+    (h₂ : ∀ s, u₂ (s, 1) = u₁ (s, 0)) (s t : ℝ) :
+    loopwiseTrans u₁ u₂ (s, t + 1 / 2) = loopwiseTrans u₂ u₁ (s, t) := by
+  have hper (v₁ v₂ : ℝ × ℝ → M) : Function.Periodic (fun t ↦ loopwiseTrans v₁ v₂ (s, t)) 1 :=
+    loopwiseTrans_apply_add_one v₁ v₂ s
+  wlog ht : t ∈ Ico (0 : ℝ) 1 generalizing t
+  · have h := this (t - ⌊t⌋) ⟨sub_nonneg.2 (Int.floor_le t), by linarith [Int.lt_floor_add_one t]⟩
+    have h₃ := (hper u₁ u₂).sub_int_mul_eq (x := t + 1 / 2) ⌊t⌋
+    have h₄ := (hper u₂ u₁).sub_int_mul_eq (x := t) ⌊t⌋
+    rw [mul_one] at h₃ h₄
+    rwa [sub_add_eq_add_sub, h₃, h₄] at h
+  rcases le_or_gt t (1 / 2) with ht' | ht'
+  · rw [loopwiseTrans_eq_right h₁ h₂ ⟨by linarith [ht.1], by linarith⟩,
+      loopwiseTrans_of_le _ _ ht.1 ht']
+    congr 3
+    ring
+  · rw [show t + 1 / 2 = t - 1 / 2 + 1 by ring, loopwiseTrans_apply_add_one,
+      loopwiseTrans_of_le _ _ (by linarith) (by linarith [ht.2]), loopwiseTrans_of_lt _ _ ht' ht.2]
+    congr 3
+    ring
 
 omit [TopologicalSpace M] in
 /-- The loopwise concatenation at `(s, t)` only depends on the two loops `r ↦ u₁ (s, r)` and

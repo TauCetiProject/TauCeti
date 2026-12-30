@@ -298,7 +298,7 @@ theorem pairOfPantsInputHomotopy_apply_of_mem_Ioo (hu : ContinuousOn u thricePun
 
 /-- The collared concatenation of the loops of `u` along the input circles at height `0` runs
 along the core chart at `s = 0`. -/
-private theorem apply_pairOfPantsCoreChart_mk_zero (hu : ContinuousOn u thricePuncturedSphereReal)
+theorem apply_pairOfPantsCoreChart_mk_zero (hu : ContinuousOn u thricePuncturedSphereReal)
     (t : I) :
     u (pairOfPantsCoreChart (0, t)) =
       (pairOfPantsInputLoop hu (q := .zero) (by decide)).collaredTrans
@@ -360,7 +360,7 @@ private theorem tendsto_apply_pairOfPantsOutputSweep_atTop_family {Z : Type*} {l
 
 /-- The loops of `u` along the output sweep converge, as `s → +∞`, to the asymptotic loop of the
 output end. -/
-private theorem tendsto_pairOfPantsOutputSweep_atTop {y : X} {γ : Path y y}
+theorem tendsto_pairOfPantsOutputSweep_atTop {y : X} {γ : Path y y}
     (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) (t : I) :
     Tendsto (u ∘ pairOfPantsOutputSweep) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
   (tendsto_apply_pairOfPantsOutputSweep_atTop_family (l := (⊤ : Filter Unit)) (v := fun _ ↦ u)

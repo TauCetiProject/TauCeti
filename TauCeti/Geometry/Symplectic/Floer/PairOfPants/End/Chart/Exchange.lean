@@ -25,7 +25,8 @@ output end, which is centred at `0`: it carries the chart `c + φ'_∞` centred 
   (`TauCeti.Floer.recenteredEndChart_zero`), and in general they are the positive end charts moved
   by `TauCeti.Floer.endOffset` (`TauCeti.Floer.recenteredEndChart_eq_add_endOffset`).
 * `TauCeti.Floer.const_sub_positiveEndChart_zero`, `TauCeti.Floer.const_sub_positiveEndChart_one`:
-  the exchange permutes the end charts of the inputs.
+  the exchange permutes the positive end charts of the inputs, and likewise the end charts
+  (`TauCeti.Floer.const_sub_endChart_zero`, `TauCeti.Floer.const_sub_endChart_one`).
 * `TauCeti.Floer.const_sub_recenteredEndChart_inf`: the exchange carries the output end chart
   centred at `c` to the one centred at `1 - c`, rotated by half a period.
 -/
@@ -98,6 +99,15 @@ theorem const_sub_positiveEndChart_zero (ζ : ℝ × ℝ) :
 theorem const_sub_positiveEndChart_one (ζ : ℝ × ℝ) :
     (1, 0) - positiveEndChart one ζ = positiveEndChart zero ζ := by
   rw [← const_sub_positiveEndChart_zero, sub_sub_cancel]
+
+/-- The exchange `w ↦ 1 - w` carries the end chart at `0` to the one at `1`. -/
+theorem const_sub_endChart_zero (z : ℝ × ℝ) : (1, 0) - endChart zero z = endChart one z := by
+  simpa only [positiveEndChart_of_endSign_eq_one endSign_zero,
+    positiveEndChart_of_endSign_eq_one endSign_one] using const_sub_positiveEndChart_zero z
+
+/-- The exchange `w ↦ 1 - w` carries the end chart at `1` to the one at `0`. -/
+theorem const_sub_endChart_one (z : ℝ × ℝ) : (1, 0) - endChart one z = endChart zero z := by
+  rw [← const_sub_endChart_zero, sub_sub_cancel]
 
 /-- The exchange `w ↦ 1 - w` carries the output end chart centred at `c` to the output end chart
 centred at `1 - c`, rotated by half a period. -/

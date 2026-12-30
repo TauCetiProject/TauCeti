@@ -66,6 +66,11 @@ to glue the input discs to the core and the output cylinder.
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.OutputLoop` uses it to rotate the core
 boundary to the output end loop.
 
+The exchange `w ↦ 1 - w` of the two inputs carries the core chart to the core chart turned by half
+a period, up to the straight-line homotopy, which stays in `S`
+(`TauCeti.Floer.segment_const_sub_pairOfPantsCoreChart_subset`); the angle about `1/2` along the
+core boundary is compatible with this turn (`TauCeti.Floer.pairOfPantsCoreLoopParam_add_half`).
+
 For a map `u` of the pair of pants into a manifold `M`:
 
 * **The area of the core.** If `u` is `C¹` on `S`, then for every continuous two-form `φ` on `M`
@@ -695,6 +700,107 @@ theorem pairOfPantsCoreChart_mk_of_one_le {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
     simp only [coreLobe, lobeChart, smoothTransition.one_of_one_le hs, smoothTransition.one]
   exact loopwiseTrans_congr (fun r _ ↦ h _ r) (fun r _ ↦ h _ r)
 
+/-! ### The input exchange along the core chart -/
+
+/-- Over the first half of a period the core chart runs through the lobe of the input end `0`, and
+half a period later through the lobe of the input end `1` at the same parameter. -/
+private theorem exists_coreLobe_eq (s : ℝ) {t : ℝ} (ht : t ∈ Icc 0 (1 / 2)) :
+    ∃ r ∈ Icc (0 : ℝ) 1, pairOfPantsCoreChart (s, t) = coreLobe (1 / 4) (s, r) ∧
+      pairOfPantsCoreChart (s, t + 1 / 2) = coreLobe (3 / 4) (s, r) := by
+  refine ⟨smoothTransition (6 * t - 1),
+    ⟨smoothTransition.nonneg _, smoothTransition.le_one _⟩, loopwiseTrans_of_le _ _ ht.1 ht.2, ?_⟩
+  rw [pairOfPantsCoreChart, loopwiseTrans_eq_right coreLobe_quarter_one coreLobe_three_quarters_one
+    ⟨by linarith [ht.1], by linarith [ht.2]⟩]
+  congr 3
+  ring
+
+/-- The exchange `w ↦ 1 - w` turns the lobe of the input end `0` onto the rays of the lobe of the
+input end `1`, on which the pair of pants contains all points at a distance at least `|cos θ|` from
+`1/2`. -/
+private theorem segment_const_sub_coreLobe_subset (s : ℝ) {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) :
+    segment ℝ ((1, 0) - coreLobe (1 / 4) (s, r)) (coreLobe (3 / 4) (s, r)) ⊆
+      thricePuncturedSphereReal := by
+  rintro _ ⟨a, b, ha, hb, hab, rfl⟩
+  set S := Real.sin (π * r)
+  set σ := smoothTransition s
+  set θ := lobeAngle (3 / 4) r
+  have hS : 0 ≤ S := Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith [Real.pi_pos, hr.1])
+    (by nlinarith [Real.pi_pos, hr.2])
+  have hS₁ : S ≤ 1 := Real.sin_le_one _
+  have hρ (c : ℝ) : S ≤ lobeRadius c σ r := by
+    have hR := one_lt_pairOfPantsOuterRadius (lobeAngle c r)
+    have := mul_nonneg (smoothTransition.nonneg s) (by linarith : 0 ≤ pairOfPantsOuterRadius
+      (lobeAngle c r) - S)
+    simp only [lobeRadius]
+    linarith
+  set ρ := a * lobeRadius (1 / 4) σ r + b * lobeRadius (3 / 4) σ r
+  have hρS : S ≤ ρ := by
+    have h₁ := mul_le_mul_of_nonneg_left (hρ (1 / 4)) ha
+    have h₂ := mul_le_mul_of_nonneg_left (hρ (3 / 4)) hb
+    have : a * S + b * S = S := by rw [← add_mul, hab, one_mul]
+    linarith
+  -- The point of the segment is the point of the ray at the angle `θ` at the distance `ρ`.
+  have hexp : Complex.exp (lobeAngle (1 / 4) r * Complex.I) = -Complex.exp (θ * Complex.I) := by
+    rw [show (lobeAngle (1 / 4) r : ℂ) * Complex.I = θ * Complex.I + π * Complex.I by
+      simp only [θ, lobeAngle]; push_cast; ring, Complex.exp_add, Complex.exp_pi_mul_I]
+    ring
+  have hw : Complex.equivRealProdCLM.symm (a • ((1, 0) - coreLobe (1 / 4) (s, r)) +
+      b • coreLobe (3 / 4) (s, r)) = circleMap (1 / 2) ρ θ := by
+    have habC : (a : ℂ) + b = 1 := by exact_mod_cast hab
+    rw [coreLobe_of_mem hr, coreLobe_of_mem hr, map_add, map_smul, map_smul,
+      Complex.equivRealProdCLM_symm_prodMk_zero_sub, lobeChart, lobeChart,
+      ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.symm_apply_apply, lobePoint,
+      lobePoint, circleMap, circleMap, circleMap, hexp, Complex.real_smul, Complex.real_smul]
+    simp only [ρ]
+    push_cast
+    linear_combination (1 / 2 : ℂ) * habC
+  have hcos : Real.cos θ = S := cos_lobeAngle_three_quarters r
+  have h₁ := norm_sq_circleMap_half ρ θ
+  have h₂ := norm_sq_circleMap_half_sub_one ρ θ
+  rw [hcos] at h₁ h₂
+  rw [mem_thricePuncturedSphereReal_iff, hw]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [h, norm_zero] at h₁
+    nlinarith
+  · rw [h, sub_self, norm_zero] at h₂
+    nlinarith
+
+/-- **The input exchange along the core chart.** The exchange `w ↦ 1 - w` carries the core chart to
+the core chart turned by half a period, up to a deformation in the pair of pants: the segment from
+`1 - w` to `w'`, for the points `w` and `w'` of the core chart at `(s, t)` and `(s, t + 1/2)`, lies
+in the pair of pants. The two agree for `s ≤ 0`, but not in general, since the output circle
+`‖w‖ = 2` is not invariant under the exchange. -/
+theorem segment_const_sub_pairOfPantsCoreChart_subset (s t : ℝ) :
+    segment ℝ ((1, 0) - pairOfPantsCoreChart (s, t)) (pairOfPantsCoreChart (s, t + 1 / 2)) ⊆
+      thricePuncturedSphereReal := by
+  have hper : Periodic (fun t ↦ pairOfPantsCoreChart (s, t)) 1 :=
+    pairOfPantsCoreChart_apply_add_one s
+  wlog ht : t ∈ Ico (0 : ℝ) 1 generalizing t
+  · have h := this (t - ⌊t⌋) ⟨sub_nonneg.2 (Int.floor_le t), by linarith [Int.lt_floor_add_one t]⟩
+    have h₁ := hper.sub_int_mul_eq (x := t) ⌊t⌋
+    have h₂ := hper.sub_int_mul_eq (x := t + 1 / 2) ⌊t⌋
+    rw [mul_one] at h₁ h₂
+    rwa [h₁, sub_add_eq_add_sub, h₂] at h
+  rcases le_or_gt t (1 / 2) with ht' | ht'
+  · obtain ⟨r, hr, h₁, h₂⟩ := exists_coreLobe_eq s ⟨ht.1, ht'⟩
+    rw [h₁, h₂]
+    exact segment_const_sub_coreLobe_subset s hr
+  · -- Over the second half of the period, the segment is the image under the exchange of one
+    -- over the first half.
+    obtain ⟨r, hr, h₁, h₂⟩ := exists_coreLobe_eq s (t := t - 1 / 2)
+      ⟨by linarith, by linarith [ht.2]⟩
+    rw [sub_add_cancel] at h₂
+    have h₃ : pairOfPantsCoreChart (s, t + 1 / 2) = coreLobe (1 / 4) (s, r) := by
+      rw [← h₁, show t + 1 / 2 = t - 1 / 2 + 1 by ring]
+      exact hper _
+    rw [h₂, h₃]
+    rintro _ ⟨a, b, ha, hb, hab, rfl⟩
+    rw [← const_sub_mem_thricePuncturedSphereReal_iff]
+    refine segment_const_sub_coreLobe_subset s hr ⟨b, a, hb, ha, by rwa [add_comm], ?_⟩
+    have h : ((1, 0) : ℝ × ℝ) = a • (1, 0) + b • (1, 0) := by rw [← add_smul, hab, one_smul]
+    nth_rewrite 2 [h]
+    module
+
 /-- **The output loop of the core chart.** For `s = 1` the core chart runs through the circle
 `‖w‖ = 2` of the output end at height `0`. -/
 theorem norm_symm_pairOfPantsCoreChart_mk_one (t : ℝ) :
@@ -828,6 +934,27 @@ theorem pairOfPantsCoreLoopParam_add_one (t : ℝ) :
   simp only [pairOfPantsCoreLoopParam_def, Int.floor_add_one, Int.fract_add_one,
     Int.cast_add, Int.cast_one]
   ring
+
+/-- The lifted loop parameter advances by half a turn over half a period. -/
+theorem pairOfPantsCoreLoopParam_add_half (t : ℝ) :
+    pairOfPantsCoreLoopParam (t + 1 / 2) = pairOfPantsCoreLoopParam t + 1 / 2 := by
+  have h₀ := Int.floor_le t
+  have h₁ := Int.lt_floor_add_one t
+  rw [pairOfPantsCoreLoopParam_def, pairOfPantsCoreLoopParam_def]
+  rcases lt_or_ge (Int.fract t) (1 / 2) with h | h <;> rw [Int.fract] at h
+  · have hfl : ⌊t + 1 / 2⌋ = ⌊t⌋ := Int.floor_eq_iff.2 ⟨by linarith, by linarith⟩
+    rw [Int.fract, Int.fract, hfl, smoothTransition.one_of_one_le (by linarith),
+      smoothTransition.zero_of_nonpos (x := 6 * (t - ⌊t⌋) - 4) (by linarith),
+      show 6 * (t + 1 / 2 - ⌊t⌋) - 4 = 6 * (t - ⌊t⌋) - 1 by ring]
+    ring
+  · have hfl : ⌊t + 1 / 2⌋ = ⌊t⌋ + 1 :=
+      Int.floor_eq_iff.2 ⟨by push_cast; linarith, by push_cast; linarith⟩
+    rw [Int.fract, Int.fract, hfl]
+    push_cast
+    rw [smoothTransition.one_of_one_le (x := 6 * (t - ⌊t⌋) - 1) (by linarith),
+      smoothTransition.zero_of_nonpos (x := 6 * (t + 1 / 2 - (⌊t⌋ + 1)) - 4) (by linarith),
+      show 6 * (t + 1 / 2 - (⌊t⌋ + 1)) - 1 = 6 * (t - ⌊t⌋) - 4 by ring]
+    ring
 
 private theorem pairOfPantsCoreLoopParam_eq {n : ℤ} {t : ℝ}
     (h₁ : (n : ℝ) - 1 / 6 < t) (h₂ : t < n + 1) :

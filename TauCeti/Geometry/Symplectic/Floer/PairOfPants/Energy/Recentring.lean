@@ -66,9 +66,11 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   (`TauCeti.Floer.tendsto_comp_exchangeMap_endChart`), also jointly in the height and the angle
   (`TauCeti.Floer.tendsto_comp_exchangeMap_comp_endChart`,
   `TauCeti.Floer.tendsto_comp_exchangeMap_comp_endChart_inf`), and `u ∘ Φ_c` is continuous on `S`
-  when `u` is (`TauCeti.Floer.continuousOn_comp_exchangeMap`). Eventual membership of the end
-  circles in a set, and their `C¹` convergence through a map as for an end at a nondegenerate
-  orbit read in a chart, pass from `u` to `u ∘ Φ_c` in the same way
+  when `u` is (`TauCeti.Floer.continuousOn_comp_exchangeMap`). Along the output end the exchange
+  `w ↦ 1 - w` of the inputs turns `Φ_(1 - c)` into the half turn followed by `Φ_c`, up to a
+  straight-line homotopy in `S` (`TauCeti.Floer.segment_const_sub_exchangeMap_subset`). Eventual
+  membership of the end circles in a set, and their `C¹` convergence through a map as for an end at
+  a nondegenerate orbit read in a chart, pass from `u` to `u ∘ Φ_c` in the same way
   (`TauCeti.Floer.eventually_forall_comp_exchangeMap_endChart_mem`,
   `TauCeti.Floer.eventually_forall_comp_exchangeMap_endChart_inf_mem`,
   `TauCeti.Floer.eventually_forall_comp_exchangeMap_endChart_le`,
@@ -720,6 +722,40 @@ theorem exchangeMap_endChart_inf (c : ℝ) {s : ℝ} (hs : s ≤ -1) (t : ℝ) :
   simp only [neg_neg] at h
   rw [endChart_mk, h]
   ext <;> simp [add_comm]
+
+/-- **The input exchange and the maps `Φ_c`.** For `0 ≤ c ≤ 1` and a point `w` of the region
+`‖w‖ ≥ 2` of the output end, the segment from `1 - Φ_(1 - c)(w)` to `Φ_c(-w)` lies in the pair of
+pants: both are `-w` moved to the right by at most `1`. -/
+theorem segment_const_sub_exchangeMap_subset (hc : c ∈ Icc 0 1)
+    (hy : 2 ≤ ‖Complex.equivRealProdCLM.symm y‖) :
+    segment ℝ ((1, 0) - exchangeMap (1 - c) y) (exchangeMap c (-y)) ⊆
+      thricePuncturedSphereReal := by
+  rintro _ ⟨a, b, ha, hb, hab, rfl⟩
+  have h₁ := exchangeShift_nonneg (sub_nonneg.2 hc.2) y
+  have h₂ := exchangeShift_le (sub_nonneg.2 hc.2) y
+  have h₃ := exchangeShift_nonneg hc.1 (-y)
+  have h₄ := exchangeShift_le hc.1 (-y)
+  set ν := a * (1 - exchangeShift (1 - c) y) + b * exchangeShift c (-y)
+  have hν₀ : 0 ≤ ν := add_nonneg (mul_nonneg ha (by linarith [hc.1])) (mul_nonneg hb h₃)
+  have hν₁ : ν ≤ 1 := by nlinarith [hc.1, hc.2]
+  have hw : Complex.equivRealProdCLM.symm (a • ((1, 0) - exchangeMap (1 - c) y) +
+      b • exchangeMap c (-y)) = ν - Complex.equivRealProdCLM.symm y := by
+    have habC : (a : ℂ) + b = 1 := by exact_mod_cast hab
+    rw [map_add, map_smul, map_smul, Complex.equivRealProdCLM_symm_prodMk_zero_sub,
+      equivRealProdCLM_symm_exchangeMap, equivRealProdCLM_symm_exchangeMap, map_neg,
+      Complex.real_smul, Complex.real_smul]
+    simp only [ν]
+    push_cast
+    linear_combination (-Complex.equivRealProdCLM.symm y) * habC
+  rw [mem_thricePuncturedSphereReal_iff, hw]
+  -- A point `w = ν` or `w = ν - 1` with `ν ∈ [0, 1]` has norm at most `1`.
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← sub_eq_zero.1 h, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hν₀] at hy
+    linarith
+  · rw [show Complex.equivRealProdCLM.symm y = ((ν - 1 : ℝ) : ℂ) by
+      push_cast; linear_combination -h, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonpos (by linarith)] at hy
+    linarith
 
 /-- If `u` is continuous on `S`, then so is `u ∘ Φ_c`. -/
 theorem continuousOn_comp_exchangeMap {M : Type*} [TopologicalSpace M] (hc : |c| ≤ 1)

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
 public import TauCeti.Topology.PathSpace.Prepend
@@ -32,6 +33,9 @@ in place of `γ₁` and `γ₂`, such as a frame along the collared concatenatio
 `g t = g₁ (β (6 t - 1))` for `t ≤ 1 / 2` (`TauCeti.apply_half_left_of_collaredTrans_shape`), and on
 the second half if moreover `g t = g₂ (β (6 t - 4))` for `1 / 2 < t` and `g₁ 1 = g₂ 0`
 (`TauCeti.apply_half_right_of_collaredTrans_shape`).
+
+For loops `a` and `b` based at one point, a `1`-periodic curve which runs along `a.collaredTrans b`
+runs along `b.collaredTrans a` half a period later (`Path.collaredTrans_apply_eq_of_periodic`).
 
 Being a reparametrization, the collared concatenation is joined to the concatenation by the
 straight-line reparametrization homotopy `Path.reparamHomotopy`, which is continuous on the whole
@@ -319,6 +323,31 @@ theorem collaredTrans_apply_half_right (γ₁ : Path a b) (γ₂ : Path b c) {s 
     γ₁.collaredTrans γ₂ s = γ₂ (unitInterval.smoothTransition (3 * t - 1)) :=
   TauCeti.apply_half_right_of_collaredTrans_shape (fun _ ↦ collaredTrans_apply_of_le' γ₁ γ₂)
     (fun _ ↦ collaredTrans_apply_of_lt' γ₁ γ₂) (γ₁.target.trans γ₂.source.symm) hs
+
+/-- **Rotating a collared concatenation by half a period exchanges its factors.** If the
+`1`-periodic curve `f` runs along the collared concatenation of the loops `a` and `b`, then
+`t ↦ f (t + 1/2)` runs along that of `b` and `a`. -/
+theorem collaredTrans_apply_eq_of_periodic {x : X} {f : ℝ → X} (hp : Function.Periodic f 1)
+    {a b : Path x x} (hf : ∀ t : unitInterval, a.collaredTrans b t = f t) (t : unitInterval) :
+    b.collaredTrans a t = f (t + 1 / 2) := by
+  have ht₀ := t.property.1
+  have ht₁ := t.property.2
+  rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
+  · rcases ht₀.eq_or_lt with h₀ | h₀
+    · -- At `t = 0` both sides rest at the base point.
+      have h := hf ⟨1 / 2, by norm_num, by norm_num⟩
+      rw [collaredTrans_apply_of_le _ _ le_rfl,
+        Real.smoothTransition.one_of_one_le (by norm_num), Path.extend_one] at h
+      rw [← h₀, zero_add, ← h, show t = 0 from Subtype.ext h₀.symm, Path.source]
+    · rw [collaredTrans_apply_of_le _ _ ht, ← hf ⟨t + 1 / 2, by linarith, by linarith⟩,
+        collaredTrans_apply_of_lt _ _ (by simpa using h₀)]
+      congr 2
+      ring
+  · rw [collaredTrans_apply_of_lt _ _ ht, show (t : ℝ) + 1 / 2 = (t - 1 / 2) + 1 by ring,
+      hp, ← hf ⟨t - 1 / 2, by linarith, by linarith⟩,
+      collaredTrans_apply_of_le _ _ (by change (t : ℝ) - 1 / 2 ≤ 1 / 2; linarith)]
+    congr 2
+    ring
 
 /-- The collared concatenation of two constant paths is constant. -/
 @[simp]
