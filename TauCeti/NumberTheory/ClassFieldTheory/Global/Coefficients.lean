@@ -689,6 +689,7 @@ theorem ideleCoeffOfAlgHom_eq (ι : L →ₐ[K] SeparableClosure K)
 
 /-- On a finite subextension `E` of `Kˢ/K` with its inclusion, `ideleCoeffOfAlgHom` is
 `ideleCoeffOfIntermediateField`. -/
+@[simp]
 theorem ideleCoeffOfAlgHom_val (E : IntermediateField K (SeparableClosure K)) [NumberField E] :
     ideleCoeffOfAlgHom E.val = ideleCoeffOfIntermediateField K E := by
   refine AddMonoidHom.ext fun a ↦ (ideleCoeffOfAlgHom_eq E.val AlgEquiv.refl (fun _ ↦ rfl)
