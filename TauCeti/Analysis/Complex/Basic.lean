@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
-import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -1065,8 +1065,9 @@ theorem one_le_norm_one_add {z : ℂ} (hz : 0 ≤ z.re) : 1 ≤ ‖1 + z‖ :=
 /-- Adding a natural number cannot decrease the norm in the closed right half-plane. -/
 theorem norm_le_norm_add_natCast {b : ℂ} (hb : 0 ≤ b.re) (k : ℕ) :
     ‖b‖ ≤ ‖b + k‖ := by
-  simpa using TauCeti.norm_le_norm_add_smul_of_inner_nonneg (a := b) (u := (1 : ℂ))
-    (by simpa [Complex.inner] using hb) (Nat.cast_nonneg (α := ℝ) k)
+  apply norm_le_norm_of_im_eq_of_abs_re_le b (by simp)
+  rw [abs_of_nonneg hb, add_re, natCast_re]
+  exact (le_add_of_nonneg_right (Nat.cast_nonneg k)).trans (le_abs_self _)
 
 /-- If `1 ≤ re b`, then `‖b + k‖` is at least `k + 1` for every natural `k`. -/
 theorem natCast_add_one_le_norm_add_natCast {b : ℂ} (hb : 1 ≤ b.re) (k : ℕ) :
