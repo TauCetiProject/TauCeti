@@ -33,6 +33,8 @@ F-symbols and R-symbols can be transported in two independent directions.
   and their groupoid laws.
 * `TauCeti.FusionRules.Equiv.instGroup`: the group of automorphisms of fusion rules, with `σ * τ`
   the relabeling by `τ` followed by `σ`.
+* `TauCeti.FusionRules.Equiv.mulAutEquiv`: the automorphisms of the fusion rules of a monoid are the
+  automorphisms of the monoid.
 * `TauCeti.FusionRules.Equiv.finCongr`, `TauCeti.FusionRules.Equiv.leftCongr` and
   `TauCeti.FusionRules.Equiv.rightCongr`: the identifications of index types induced by an
   isomorphism of fusion rules.
@@ -45,6 +47,8 @@ F-symbols and R-symbols can be transported in two independent directions.
 
 ## Main results
 
+* `TauCeti.FusionRules.Equiv.forall_N_unit_ne_zero_iff_eq`: isomorphisms of fusion rules preserve
+  duals.
 * `TauCeti.FSymbols.reindex_F_leftCongr`: the entry of the relabeled F-matrix at `σa, σb, σc, σd`
   is the original entry at `a, b, c, d`; `TauCeti.FSymbols.reindex_Finv_rightCongr`,
   `TauCeti.RSymbols.reindex_R_finCongr` and `TauCeti.RSymbols.reindex_Rinv_finCongr` are the same
@@ -219,6 +223,14 @@ theorem one_apply (a : ι) : (1 : N.Equiv N) a = a := by
 theorem inv_apply (σ : N.Equiv N) (a : ι) : σ⁻¹ a = σ.symm a := by
   rw [inv_def]
 
+/-- **Isomorphisms of fusion rules preserve duals.** If `a'` is the only label `b` with
+`N_{ab}^u ≠ 0`, then `σ a'` is the only label `b` with `N'_{σa,b}^u ≠ 0`. -/
+theorem forall_N_unit_ne_zero_iff_eq (σ : N.Equiv N') {a a' : ι}
+    (h : ∀ b, N.N a b N.unit ≠ 0 ↔ b = a') (b : ι') :
+    N'.N (σ a) b N'.unit ≠ 0 ↔ b = σ a' := by
+  obtain ⟨b, rfl⟩ := σ.toEquiv.surjective b
+  rw [coe_toEquiv, ← σ.map_unit, σ.map_N, h, σ.toEquiv.injective.eq_iff.symm, coe_toEquiv]
+
 /-- The identification `Fin N_{ab}^c ≃ Fin N'_{σa σb}^{σc}` of the index sets of the fusion
 spaces induced by an isomorphism of fusion rules. -/
 def finCongr (σ : N.Equiv N') (a b c : ι) : Fin (N.N a b c) ≃ Fin (N'.N (σ a) (σ b) (σ c)) :=
@@ -277,6 +289,24 @@ def ofMulEquiv (e : M ≃* M') : (ofMul M).Equiv (ofMul M') where
 
 @[simp]
 theorem ofMulEquiv_apply (e : M ≃* M') (a : M) : ofMulEquiv e a = e a := (rfl)
+
+/-- **The automorphisms of the fusion rules of a monoid** are the automorphisms of the monoid. The
+product need not be associative. -/
+def mulAutEquiv : MulAut M ≃* (ofMul M).Equiv (ofMul M) where
+  toFun := ofMulEquiv
+  invFun σ := { σ.toEquiv with
+    map_mul' a b := (mul_eq_of_ofMul (σ.finCongr a b (a * b) ⟨0, by simp⟩)).symm }
+  left_inv e := MulEquiv.ext fun a ↦ ofMulEquiv_apply e a
+  right_inv σ := ext fun a ↦ ofMulEquiv_apply _ a
+  map_mul' e f := by ext; simp
+
+@[simp]
+theorem mulAutEquiv_apply (e : MulAut M) (a : M) : mulAutEquiv e a = e a :=
+  ofMulEquiv_apply e a
+
+@[simp]
+theorem mulAutEquiv_symm_apply (σ : (ofMul M).Equiv (ofMul M)) (a : M) :
+    mulAutEquiv.symm σ a = σ a := (rfl)
 
 end ofMul
 

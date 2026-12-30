@@ -34,17 +34,24 @@ def nonassociative : FusionRules (Fin 3) where
   N_unit_right_self := by decide
   N_unit_right_of_ne := by decide
 
+/-- The unit of `nonassociative` is the label `0`. -/
+@[simp]
+theorem nonassociative_unit : nonassociative.unit = 0 := (rfl)
+
+/-- The multiplicities of `nonassociative`. -/
+@[simp]
+theorem nonassociative_N (a b c : Fin 3) : nonassociative.N a b c =
+    !![![1, 0, 0], ![0, 1, 0], ![0, 0, 1];
+    ![0, 1, 0], ![0, 0, 1], ![0, 0, 0];
+    ![0, 0, 1], ![0, 1, 0], ![0, 0, 0]] a b c := (rfl)
+
 /-- The multiplicity matrix of `a` has trace `0`. -/
 theorem trace_nonassociative_one : (nonassociative.multiplicityMatrix 1).trace = 0 := by
-  simp only [Matrix.trace, Fin.sum_univ_three, Matrix.diag_apply,
-    FusionRules.multiplicityMatrix_apply]
-  rfl
+  simp [Matrix.trace_fin_three]
 
 /-- The multiplicity matrix of `b` has trace `1`. -/
 theorem trace_nonassociative_two : (nonassociative.multiplicityMatrix 2).trace = 1 := by
-  simp only [Matrix.trace, Fin.sum_univ_three, Matrix.diag_apply,
-    FusionRules.multiplicityMatrix_apply]
-  rfl
+  simp [Matrix.trace_fin_three]
 
 /-- The only automorphism of the fusion rules `nonassociative` is the identity. -/
 theorem nonassociative_equiv_eq_one (σ : nonassociative.Equiv nonassociative) : σ = 1 := by
@@ -73,8 +80,8 @@ theorem nonassociative_equiv_eq_one (σ : nonassociative.Equiv nonassociative) :
 
 /-- Every permutation of a Klein four group that fixes the identity is an automorphism of the fusion
 rules of the group. -/
-theorem exists_equiv_of_isKleinFour {G : Type*} [Group G] [IsKleinFour G] [DecidableEq G]
-    (e : G ≃ G) (he : e 1 = 1) :
+theorem exists_equiv_of_isKleinFour (G : Type*) [Group G] [IsKleinFour G] [DecidableEq G]
+    {e : G ≃ G} (he : e 1 = 1) :
     ∃ σ : (FusionRules.ofMul G).Equiv (FusionRules.ofMul G), ∀ a, σ a = e a :=
   ⟨.ofMulEquiv (IsKleinFour.mulEquiv e he), fun a ↦ FusionRules.Equiv.ofMulEquiv_apply _ a⟩
 
