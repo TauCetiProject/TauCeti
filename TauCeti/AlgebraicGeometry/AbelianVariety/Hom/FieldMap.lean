@@ -68,7 +68,7 @@ noncomputable def homMapField (τ : L →ₐ[K] M) :
     (Hom.leftComp _ (A.baseChangeTowerIso L M).inv).comp <| Hom.baseChangeMonoidHom _ _ M
 
 /-- The composite of the transport of `f` along `τ` with the projection to `B`. By
-`AbelianVariety.hom_ext_baseChangeπ` this determines the transport. -/
+`AbelianVariety.Hom.ext_of_comp_baseChangeπ` this determines the transport. -/
 @[reassoc (attr := simp)]
 theorem toSchemeHom_homMapField_baseChangeπ (τ : L →ₐ[K] M) (f : A.baseChange L ⟶ B.baseChange L) :
     Hom.toSchemeHom (homMapField τ f) ≫ B.baseChangeπ M =
@@ -98,7 +98,7 @@ theorem homMapField_toAlgHom [Algebra L M] [IsScalarTower K L M]
     (f : A.baseChange L ⟶ B.baseChange L) :
     homMapField (IsScalarTower.toAlgHom K L M) f = (A.baseChangeTowerIso L M).inv ≫
       Hom.baseChange f M ≫ (B.baseChangeTowerIso L M).hom := by
-  apply hom_ext_baseChangeπ
+  apply Hom.ext_of_comp_baseChangeπ
   simp only [toSchemeHom_homMapField_baseChangeπ, Hom.toSchemeHom_comp, Category.assoc,
     baseChangeTowerIso_hom_baseChangeπ, (isPullback_toSchemeHom_baseChange f M).w_assoc,
     baseChangeTowerIso_inv_baseChangeπ_assoc]
@@ -117,7 +117,7 @@ every map `L → M` of extensions of `K`. -/
 @[simp]
 theorem homMapField_baseChange (τ : L →ₐ[K] M) (f : A ⟶ B) :
     homMapField τ (Hom.baseChange f L) = Hom.baseChange f M := by
-  apply hom_ext_baseChangeπ
+  apply Hom.ext_of_comp_baseChangeπ
   rw [toSchemeHom_homMapField_baseChangeπ, (isPullback_toSchemeHom_baseChange f L).w,
     (isPullback_toSchemeHom_baseChange f M).w, baseChangeMap_baseChangeπ_assoc]
 
@@ -125,7 +125,7 @@ theorem homMapField_baseChange (τ : L →ₐ[K] M) (f : A ⟶ B) :
 @[simp]
 theorem homMapField_algHom_id (f : A.baseChange L ⟶ B.baseChange L) :
     homMapField (AlgHom.id K L) f = f := by
-  apply hom_ext_baseChangeπ
+  apply Hom.ext_of_comp_baseChangeπ
   rw [toSchemeHom_homMapField_baseChangeπ, baseChangeMap_id, Category.id_comp]
 
 /-- Transport along `τ` and then along `σ` is transport along `σ ∘ τ`. -/
@@ -133,7 +133,7 @@ theorem homMapField_algHom_id (f : A.baseChange L ⟶ B.baseChange L) :
 theorem homMapField_homMapField (σ : M →ₐ[K] N) (τ : L →ₐ[K] M)
     (f : A.baseChange L ⟶ B.baseChange L) :
     homMapField σ (homMapField τ f) = homMapField (σ.comp τ) f := by
-  apply hom_ext_baseChangeπ
+  apply Hom.ext_of_comp_baseChangeπ
   simp only [toSchemeHom_homMapField_baseChangeπ, baseChangeMap_comp_assoc]
 
 /-- Transport preserves identities. -/
@@ -147,7 +147,7 @@ theorem homMapField_id (τ : L →ₐ[K] M) :
 theorem homMapField_comp (τ : L →ₐ[K] M) (f : A.baseChange L ⟶ B.baseChange L)
     (g : B.baseChange L ⟶ C.baseChange L) :
     homMapField τ (f ≫ g) = homMapField τ f ≫ homMapField τ g := by
-  apply hom_ext_baseChangeπ
+  apply Hom.ext_of_comp_baseChangeπ
   simp only [toSchemeHom_homMapField_baseChangeπ, Hom.toSchemeHom_comp, Category.assoc,
     toSchemeHom_homMapField_baseChangeMap_assoc]
 

@@ -48,11 +48,6 @@ private noncomputable def pullbackHom (f : A.baseChange L ⟶ B.baseChange L) :
       (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).obj B.toOver :=
   eqToHom (baseChange_toOver A L).symm ≫ Hom.toOverHom f ≫ eqToHom (baseChange_toOver B L)
 
-private theorem toOverHom_eqToHom {S : Scheme.{u}} {X Y : AbelianScheme S} (h : X = Y) :
-    AbelianScheme.toOverHom (eqToHom h) = eqToHom congr(($h).toOver) := by
-  subst h
-  exact AbelianScheme.toOverHom_id X
-
 variable (A B L) in
 /-- **Homomorphisms `A_L ⟶ B_L` of abelian varieties are homomorphisms between the base changes of
 the abelian schemes `A` and `B`** along `Spec L ⟶ Spec K`. This compares the base change of abelian
@@ -75,15 +70,11 @@ theorem toOverHom_homBaseChangeEquiv (f : A.baseChange L ⟶ B.baseChange L) :
         Hom.toOverHom f ≫
           eqToHom congr(($(AbelianScheme.ofAbelianVariety_baseChange B L)).toOver) := by
   refine (AbelianScheme.toOverHom_comp _ _).trans <| congrArg₂ (· ≫ ·)
-    (toOverHom_eqToHom (AbelianScheme.ofAbelianVariety_baseChange A L).symm) ?_
+    (eqToHom_map AbelianScheme.toOverFunctor
+      (AbelianScheme.ofAbelianVariety_baseChange A L).symm) ?_
   exact (AbelianScheme.toOverHom_comp _ _).trans <| congrArg₂ (· ≫ ·)
     (AbelianScheme.toOverHom_ofAbelianVarietyFunctor_map f)
-    (toOverHom_eqToHom (AbelianScheme.ofAbelianVariety_baseChange B L))
-
-/-- `AbelianVariety.toOverHom_homBaseChangeEquiv` in terms of the pullbacks of `A` and `B`. -/
-private theorem toOverHom_homBaseChangeEquiv_eq_pullbackHom (f : A.baseChange L ⟶ B.baseChange L) :
-    AbelianScheme.toOverHom (homBaseChangeEquiv A B L f) = pullbackHom f :=
-  toOverHom_homBaseChangeEquiv f
+    (eqToHom_map AbelianScheme.toOverFunctor (AbelianScheme.ofAbelianVariety_baseChange B L))
 
 /-- `AbelianVariety.homBaseChangeEquiv` is compatible with the base change of homomorphisms from `K`
 to `L`. -/
@@ -94,7 +85,7 @@ theorem homBaseChangeEquiv_baseChange (g : A ⟶ B) :
       (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).map (Hom.toOverHom g) := by
     simp [pullbackHom]
   exact AbelianScheme.toOverHom_injective <|
-    (toOverHom_homBaseChangeEquiv_eq_pullbackHom _).trans <| h.trans <|
+    (toOverHom_homBaseChangeEquiv _).trans <| h.trans <|
       (congrArg (Over.pullback _).map
         (AbelianScheme.toOverHom_ofAbelianVarietyFunctor_map g).symm).trans
       (AbelianScheme.toOverHom_baseChangeFunctor_map _ _).symm
@@ -125,7 +116,7 @@ private theorem homBaseChangeEquiv_left_baseChangeπ (f : A.baseChange L ⟶ B.b
       totalIso A L ≫ Hom.toSchemeHom f := by
     have h' : pullbackHom f ≫ eqToHom (baseChange_toOver B L).symm =
         eqToHom (baseChange_toOver A L).symm ≫ Hom.toOverHom f := by simp [pullbackHom]
-    rw [toOverHom_homBaseChangeEquiv_eq_pullbackHom]
+    rw [toOverHom_homBaseChangeEquiv]
     exact congr(($h').left)
   exact congr(_ ≫ $(totalIso_baseChangeπ B L)).symm.trans <| (Category.assoc _ _ _).symm.trans <|
     congr($h ≫ _).trans (Category.assoc _ _ _)

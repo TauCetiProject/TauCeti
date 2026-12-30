@@ -37,8 +37,8 @@ isomorphism is carried to its negative by the nontrivial automorphism.
 
 ## Main results
 
-* `AbelianVariety.homGaloisRep_eq_one`: an automorphism that fixes the `n`-torsion points of `A`
-  and `B` acts trivially on homomorphisms.
+* `AbelianVariety.smul_eq_self_of_forall_torsionBy`: an automorphism that fixes the `n`-torsion
+  points of `A` and `B` acts trivially on homomorphisms.
 * `AbelianVariety.Hom.baseChange_bijective_of_torsionBy_le_range`: if the geometric `n`-torsion of
   `A` and `B` is rational, every homomorphism over an extension of `K` is defined over `K`.
 * `AbelianVariety.End.baseChange_bijective_of_torsionBy_le_range`: the same for the endomorphism
@@ -73,51 +73,52 @@ variable {K : Type u} [Field K] {A B : AbelianVariety K} {Ω : Type u} [Field Ω
 
 /-- If an automorphism `σ` of a separably closed extension `Ω` of `K` fixes the `n`-torsion points
 of `A` and `B`, and `n` is nonzero in `K`, then `σ` acts on `Hom(A_Ω, B_Ω)` as the identity modulo
-`n`. -/
-theorem exists_homGaloisRep_sub_eq_zsmul [IsSepClosed Ω] (hn : (n : K) ≠ 0) (σ : Ω ≃ₐ[K] Ω)
+`n`. The group law on homomorphisms is written multiplicatively. -/
+theorem exists_smul_div_eq_zpow [IsSepClosed Ω] (hn : (n : K) ≠ 0) (σ : Gal(Ω/K))
     (hA : ∀ P ∈ AddSubgroup.torsionBy (A.Points Ω) n, Points.map σ.toAlgHom P = P)
     (hB : ∀ P ∈ AddSubgroup.torsionBy (B.Points Ω) n, Points.map σ.toAlgHom P = P)
-    (f : Additive (A.baseChange Ω ⟶ B.baseChange Ω)) :
-    ∃ h, homGaloisRep A B Ω σ f - f = n • h := by
+    (f : A.baseChange Ω ⟶ B.baseChange Ω) : ∃ h : A.baseChange Ω ⟶ B.baseChange Ω,
+      σ • f / f = h ^ n := by
   have := (A.baseChange Ω).etale_mulBy_of_intCast_ne_zero (n := n)
     (by simpa using (map_ne_zero (algebraMap K Ω)).mpr hn)
-  let g := homMapField σ.toAlgHom f.toMul
-  obtain ⟨h, hh, -⟩ := (existsUnique_comp_mulBy_eq_iff_of_etale (n := n) Ω (g / f.toMul)).mpr
+  obtain ⟨h, hh, -⟩ := (existsUnique_comp_mulBy_eq_iff_of_etale (n := n) Ω (σ • f / f)).mpr
     fun x hx ↦ by
       -- `P` is an `n`-torsion point, so `σ` fixes `P` and its image under `f`.
       let P : (A.baseChange Ω).Points Ω := .ofMul x
       have hP : n • P = 0 := hx
       have hP' : Points.baseChangeEquiv A Ω Ω P ∈ AddSubgroup.torsionBy (A.Points Ω) n :=
         (Submodule.mem_torsionBy_iff n _).mpr (by rw [← map_zsmul, hP, map_zero])
-      have hfP : Points.baseChangeEquiv B Ω Ω (Points.mapHom Ω f.toMul P) ∈
+      have hfP : Points.baseChangeEquiv B Ω Ω (Points.mapHom Ω f P) ∈
           AddSubgroup.torsionBy (B.Points Ω) n :=
         (Submodule.mem_torsionBy_iff n _).mpr (by
           rw [← map_zsmul, ← map_zsmul, hP, map_zero, map_zero])
-      have key := Points.baseChangeEquiv_mapHom_homMapField σ.toAlgHom f.toMul P
-      rw [hA _ hP', hB _ hfP, AddEquiv.symm_apply_apply, EmbeddingLike.apply_eq_iff_eq] at key
+      have key := Points.baseChangeEquiv_mapHom_homMapField σ.toAlgHom f P
+      rw [hA _ hP', hB _ hfP, AddEquiv.symm_apply_apply, EmbeddingLike.apply_eq_iff_eq,
+        homMapField_algEquiv] at key
       have key' := congrArg Additive.toMul key
       rw [Points.toMul_mapHom, Points.toMul_mapHom] at key'
       rw [Hom.toOverHom_div, GrpObj.comp_div, div_eq_one]
       exact key'
-  refine ⟨.ofMul h, Additive.toMul.injective ?_⟩
-  rw [mulBy_eq_zpow, Hom.comp_zpow, Category.comp_id] at hh
-  rw [toMul_sub, homGaloisRep_apply, toMul_zsmul, toMul_ofMul, toMul_ofMul]
-  exact hh.symm
+  exact ⟨h, by rw [← hh, mulBy_eq_zpow, Hom.comp_zpow, Category.comp_id]⟩
 
 /-- **An automorphism that fixes the `n`-torsion points acts trivially on homomorphisms**, for
 `|n| ≥ 3` nonzero in `K`. Here `σ` is an automorphism of a separably closed extension `Ω` of `K` and
 fixes the `n`-torsion points of `A` and `B` with values in `Ω`. -/
-theorem homGaloisRep_eq_one [IsSepClosed Ω] (hn₃ : 3 ≤ |n|)
-    (hn : (n : K) ≠ 0) (σ : Ω ≃ₐ[K] Ω)
+theorem smul_eq_self_of_forall_torsionBy [IsSepClosed Ω] (hn₃ : 3 ≤ |n|) (hn : (n : K) ≠ 0)
+    (σ : Gal(Ω/K))
     (hA : ∀ P ∈ AddSubgroup.torsionBy (A.Points Ω) n, Points.map σ.toAlgHom P = P)
-    (hB : ∀ P ∈ AddSubgroup.torsionBy (B.Points Ω) n, Points.map σ.toAlgHom P = P) :
-    homGaloisRep A B Ω σ = 1 := by
-  choose h hh using exists_homGaloisRep_sub_eq_zsmul hn σ hA hB
+    (hB : ∀ P ∈ AddSubgroup.torsionBy (B.Points Ω) n, Points.map σ.toAlgHom P = P)
+    (f : A.baseChange Ω ⟶ B.baseChange Ω) : σ • f = f := by
+  choose h hh using exists_smul_div_eq_zpow (A := A) (B := B) hn σ hA hB
   let b := Module.Free.chooseBasis ℤ (Additive (A.baseChange Ω ⟶ B.baseChange Ω))
-  let π : Module.End ℤ (Additive (A.baseChange Ω ⟶ B.baseChange Ω)) := b.constr ℤ (h ∘ b)
-  refine eq_one_of_isOfFinOrder_of_sub_one_eq_intCast_mul (π := π)
-    (Algebra.IsIntegral.isIntegral π) hn₃ (isOfFinOrder_homGaloisRep σ) (b.ext fun i ↦ ?_)
-  simp [π, hh, b.constr_basis, -homGaloisRep_apply]
+  let π := b.constr ℤ fun i ↦ Additive.ofMul (h (b i).toMul)
+  have hσ : Representation.ofMulDistribMulAction Gal(Ω/K) (A.baseChange Ω ⟶ B.baseChange Ω) σ =
+      1 := by
+    refine eq_one_of_isOfFinOrder_of_sub_one_eq_intCast_mul (π := π)
+      (Algebra.IsIntegral.isIntegral π) hn₃ (isOfFinOrder_ofMulDistribMulAction_gal σ)
+      (b.ext fun i ↦ ?_)
+    simpa [π, b.constr_basis] using congrArg Additive.ofMul (hh (b i).toMul)
+  exact congr(Additive.toMul ($hσ (.ofMul f)))
 
 /-- The descent step: over a separable closure `Ω` of `K`, homomorphisms are defined over `K` if the
 `n`-torsion points of `A` and `B` are. -/
@@ -129,17 +130,14 @@ private theorem exists_hom_baseChange_eq_of_isGalois [IsSepClosed Ω] [IsGalois 
   -- A point coming from `K` is fixed by every automorphism.
   have hfix {C : AbelianVariety K}
       (hC : AddSubgroup.torsionBy (C.Points Ω) n ≤ (Points.map (Algebra.ofId K Ω)).range)
-      (σ : Ω ≃ₐ[K] Ω) : ∀ P ∈ AddSubgroup.torsionBy (C.Points Ω) n,
+      (σ : Gal(Ω/K)) : ∀ P ∈ AddSubgroup.torsionBy (C.Points Ω) n,
         Points.map σ.toAlgHom P = P := by
     intro P hP
     obtain ⟨Q, rfl⟩ := hC hP
     rw [Points.map_map]
     exact Points.map_congr (fun x ↦ σ.commutes x) Q
-  rw [exists_hom_baseChange_eq_iff_of_normal]
-  intro σ
-  have h := congr(Additive.toMul
-    ($(homGaloisRep_eq_one hn₃ hn σ (hfix hA σ) (hfix hB σ)) (.ofMul f)))
-  rwa [homGaloisRep_apply] at h
+  exact exists_hom_baseChange_eq_iff.mpr fun σ ↦
+    smul_eq_self_of_forall_torsionBy hn₃ hn σ (hfix hA σ) (hfix hB σ) f
 
 /-- **Homomorphisms between abelian varieties with full level structure are defined over the ground
 field.** Let `n` be an integer with `|n| ≥ 3` that is nonzero in `K`, and suppose that the

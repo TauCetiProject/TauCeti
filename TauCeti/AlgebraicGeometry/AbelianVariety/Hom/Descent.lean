@@ -10,7 +10,6 @@ import TauCeti.AlgebraicGeometry.AbelianScheme.Descent
 import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.SchemeBaseChange
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
-import TauCeti.FieldTheory.Galois.Restriction
 
 /-!
 # Fields of definition of homomorphisms of abelian varieties
@@ -21,10 +20,9 @@ Let `A` and `B` be abelian varieties over a field `K` and `L / K` a field extens
 along `Spec L ⟶ Spec K` and rigidity, it suffices to compare the two pullbacks of `f` to
 `L ⊗[K] L` at the points of its spectrum, although this ring need not be reduced.
 
-There are three consequences.
+If `L / K` is normal, it suffices that the automorphisms of `L` over `K` fix `f`; this is
+`AbelianVariety.exists_hom_baseChange_eq_iff`. There are two consequences for arbitrary extensions.
 
-* If `L / K` is normal, `f` is defined over `K` if and only if it is fixed by the automorphisms of
-  `L` over `K`. In particular nothing is asked if `L / K` is purely inseparable.
 * If `Spec L` is geometrically connected over `K`, then every homomorphism over `L` is defined over
   `K`. This is Chow's theorem, usually stated for primary extensions. Hence for arbitrary `L` every
   homomorphism over `L` is defined over the separable closure of `K` in `L`.
@@ -35,8 +33,8 @@ There are three consequences.
 
 ## Main results
 
-* `AbelianVariety.exists_hom_baseChange_eq_iff`: the criterion for `f` to be defined over `K`.
-* `AbelianVariety.exists_hom_baseChange_eq_iff_of_normal`: the criterion for normal extensions.
+* `AbelianVariety.exists_hom_baseChange_eq_iff_forall_homMapField_eq`: the criterion for `f` to be
+  defined over `K`.
 * `AbelianVariety.Hom.baseChange_bijective_of_geometricallyConnected`: Chow's theorem.
 * `AbelianVariety.homMapField_val_separableClosure_bijective`: every homomorphism over `L` is
   defined over the separable closure of `K` in `L`.
@@ -87,7 +85,7 @@ private theorem baseChangeHomOfComp_homBaseChangeEquiv_eq {f : A.baseChange L �
 /-- **The field of definition of a homomorphism.** For an arbitrary field extension `L / K`, a
 homomorphism `f : A_L ⟶ B_L` is defined over `K` if and only if, for every field `M` over `K`, all
 maps `L →ₐ[K] M` carry `f` to the same homomorphism `A_M ⟶ B_M`. -/
-theorem exists_hom_baseChange_eq_iff (f : A.baseChange L ⟶ B.baseChange L) :
+theorem exists_hom_baseChange_eq_iff_forall_homMapField_eq (f : A.baseChange L ⟶ B.baseChange L) :
     (∃ g : A ⟶ B, Hom.baseChange g L = f) ↔
       ∀ (M : Type u) [Field M] [Algebra K M] (σ τ : L →ₐ[K] M),
         homMapField σ f = homMapField τ f := by
@@ -126,18 +124,6 @@ private theorem exists_forall_homMapField_eq_iff (f : A.baseChange L ⟶ B.baseC
     ← hφ _ σ (Algebra.TensorProduct.productMap_left σ τ),
     ← hφ _ τ (Algebra.TensorProduct.productMap_right σ τ), AbelianScheme.baseChangeHomOfComp_eq_iff]
   exact he M (CommRingCat.ofHom (φ : L ⊗[K] L →+* M))
-
-/-- **Galois descent of homomorphisms.** For a normal extension `L / K`, a homomorphism
-`f : A_L ⟶ B_L` is defined over `K` if and only if it is fixed by every automorphism of `L` over
-`K`. The extension need not be separable or finite. -/
-theorem exists_hom_baseChange_eq_iff_of_normal [Normal K L] (f : A.baseChange L ⟶ B.baseChange L) :
-    (∃ g : A ⟶ B, Hom.baseChange g L = f) ↔
-      ∀ σ : L ≃ₐ[K] L, homMapField σ.toAlgHom f = f := by
-  rw [exists_hom_baseChange_eq_iff]
-  refine ⟨fun h σ ↦ by simpa using h L σ.toAlgHom (AlgHom.id K L), fun h M _ _ σ τ ↦ ?_⟩
-  obtain ⟨ρ, rfl⟩ := σ.exists_comp_eq_of_normal τ
-  rw [← homMapField_homMapField]
-  exact congrArg _ (h ρ).symm
 
 /-- **Chow's theorem.** If `Spec L` is geometrically connected over `K`, then every homomorphism
 `A_L ⟶ B_L` is defined over `K`, uniquely. -/

@@ -35,7 +35,8 @@ theorem baseChangeFunctor_map_injective_of_isIso_app {S T : Scheme.{u}}
     Function.Injective ((baseChangeFunctor i).map : (A ⟶ B) → _) := by
   intro f g h
   apply toOverHom_injective
-  refine i.eq_of_pullback_map_eq_of_isIso_app hA η[A.toOver] ?_ ?_
+  refine eq_of_forall_pullback_map_eq_of_isIso_app (fun _ : Unit ↦ i)
+    ((Set.iUnion_const _).trans i.surjective.range_eq) hA η[A.toOver] ?_ fun _ ↦ ?_
   · rw [one_hom, one_hom]
   · rw [← toOverHom_baseChangeFunctor_map, ← toOverHom_baseChangeFunctor_map, h]
 
