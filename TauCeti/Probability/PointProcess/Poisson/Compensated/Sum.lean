@@ -9,10 +9,13 @@ public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.PointProcess.Poisson.Filtered
 public import TauCeti.Probability.Process.AEStronglyAdapted
+public import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Cadlag
+import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Kernel.Finite
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 import TauCeti.Probability.Process.Predictable.Field
 
 /-!
@@ -30,9 +33,14 @@ increment over `(s, t]` has mean zero on every event `F` of `ℱ s`, by the comp
 an event of the present,
 `IsFilteredPoissonRandomMeasure.setIntegral_setIntegral_eq_of_stronglyMeasurable_predictable`.
 
-The integrals are Bochner integrals. If `G` is complete and `N` is a sum of Dirac masses, then
-`∫_{(0, t] × E} h dN` is the absolutely convergent sum of `h` over the points of `N` in
-`(0, t] × E`. If `G` is not complete, this interpretation fails: by the convention of Mathlib every
+Throughout this file, an integrand `h` is called predictable, or progressive, if
+`((s, ω), z) ↦ h s ω z` is strongly measurable for the product of the predictable, or progressive,
+σ-algebra of `ℱ` with the σ-algebra of `E`.
+
+The integrals are Bochner integrals. If `G` is complete and `N` is a sum of Dirac masses, then,
+almost surely, for every `t` the sum of `h` over the points of `N` in `(0, t] × E` converges
+absolutely and is equal to `∫_{(0, t] × E} h dN`. On the exceptional null event the sum may
+diverge. If `G` is not complete, this interpretation fails: by the convention of Mathlib every
 integral with values in `G` is then `0`, even that of a nonzero constant, so the compensated sum is
 the zero process and the results below hold trivially. No separability of `G` is assumed.
 
@@ -50,11 +58,16 @@ property holds without completeness of `ℱ`, see
 ## Main results
 
 * `IsFilteredPoissonRandomMeasure.lintegral_eNorm_setIntegral_sub_setIntegral_le`: the mean norm of
-  `∫_K h dN - ∫_K h ds dν` is at most `2 𝔼 ∫_K ‖h‖ ds dν`.
+  `∫_K h dN - ∫_K h ds dν` is at most `2 𝔼 ∫_K ‖h‖ ds dν`, if `‖h‖` is predictable.
+* `IsFilteredPoissonRandomMeasure.integrable_setIntegral_sub_setIntegral`: the compensated integral
+  over a set `K` with `𝔼 ∫_K ‖h‖ ds dν < ∞` is integrable.
+* `IsFilteredPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod`: almost surely, `h` is integrable
+  on `(0, t] × E` for every `t`, both against `N` and against its intensity.
 * `IsFilteredPoissonRandomMeasure.ae_isCadlag_setIntegral_sub_setIntegral`: the compensated sum has
   almost surely càdlàg paths.
 * `IsFilteredPoissonRandomMeasure.aestronglyAdapted_setIntegral_Ioc_prod`: the sum
-  `t ↦ ∫_{(0, t] × E} h dN` is indistinguishable from an adapted process.
+  `t ↦ ∫_{(0, t] × E} h dN` is indistinguishable from an adapted process, for every progressive
+  `h`.
 * `IsFilteredPoissonRandomMeasure.exists_martingale_indist_setIntegral_sub_setIntegral`: the
   compensated sum is indistinguishable from a martingale.
 * `IsFilteredPoissonRandomMeasure.martingale_setIntegral_sub_setIntegral`: it is a martingale if the
@@ -88,31 +101,37 @@ variable {K : Set (ℝ≥0 × E)}
 
 variable [NormedSpace ℝ G]
 
-/-- **The `L¹` bound for compensated integrals.** For a predictable `h` and a measurable
-`K ⊆ ℝ≥0 × E`, the mean norm of `∫_K h dN - ∫_K h ds dν` is at most `2 𝔼 ∫_K ‖h‖ ds dν`. -/
+/-- **The `L¹` bound for compensated integrals.** If the norm of `h` is predictable, then for
+every `K ⊆ ℝ≥0 × E` the mean norm of `∫_K h dN - ∫_K h ds dν` is at most `2 𝔼 ∫_K ‖h‖ ds dν`.
+Neither `h` need be predictable nor `K` measurable. -/
 theorem lintegral_eNorm_setIntegral_sub_setIntegral_le [SigmaFinite ν]
     (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
-    (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
-      fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2)
-    (hK : MeasurableSet K) :
+    (hh : Measurable[ℱ.predictable.prod inferInstance]
+      fun p : (ℝ≥0 × Ω) × E ↦ ‖h p.1.1 p.1.2 p.2‖ₑ) :
     ∫⁻ ω, ‖∫ p in K, h p.1 ω p.2 ∂N ω - ∫ p in K, h p.1 ω p.2 ∂nnvolume.prod ν‖ₑ ∂P ≤
       2 * ∫⁻ ω, ∫⁻ p in K, ‖h p.1 ω p.2‖ₑ ∂(nnvolume.prod ν) ∂P := by
   have hm : Measurable fun q : Ω × (ℝ≥0 × E) ↦ ‖h q.2.1 q.1 q.2.2‖ₑ :=
-    (hh.comp_measurable (ℱ.measurable_prodMk_predictable_prod (E := E))).eNorm
+    hh.comp ℱ.measurable_prodMk_predictable_prod
   have hKp : Measurable[ℱ.predictable.prod mE] fun p : (ℝ≥0 × Ω) × E ↦ (p.1.1, p.2) :=
     (ℱ.measurable_fst_predictable.comp measurable_fst).prodMk measurable_snd
+  -- The compensation formula holds on the measurable hull `K'` of `K`.
+  let K' := toMeasurable (nnvolume.prod ν) K
+  have hK' : MeasurableSet K' := measurableSet_toMeasurable _ _
   have hNK := hN.lintegral_lintegral_eq_of_measurable_predictable
-    (H := fun s ω z ↦ K.indicator (fun p ↦ ‖h p.1 ω p.2‖ₑ) (s, z)) (hh.eNorm.indicator (hKp hK))
-  simp only [Prod.mk.eta, lintegral_indicator hK] at hNK
-  calc _ ≤ ∫⁻ ω, (∫⁻ p in K, ‖h p.1 ω p.2‖ₑ ∂N ω +
+    (H := fun s ω z ↦ K'.indicator (fun p ↦ ‖h p.1 ω p.2‖ₑ) (s, z)) (hh.indicator (hKp hK'))
+  simp only [Prod.mk.eta, lintegral_indicator hK'] at hNK
+  rw [Measure.restrict_toMeasurable_of_sfinite] at hNK
+  calc _ ≤ ∫⁻ ω, (∫⁻ p in K', ‖h p.1 ω p.2‖ₑ ∂N ω +
         ∫⁻ p in K, ‖h p.1 ω p.2‖ₑ ∂nnvolume.prod ν) ∂P := by
         gcongr with ω
         exact eNorm_sub_le.trans
-          (add_le_add (eNorm_integral_le_lintegral_eNorm _) (eNorm_integral_le_lintegral_eNorm _))
+          (add_le_add ((eNorm_integral_le_lintegral_eNorm _).trans
+            (lintegral_mono_set (subset_toMeasurable _ _))) (eNorm_integral_le_lintegral_eNorm _))
     _ = _ := by rw [lintegral_add_right _ hm.lintegral_prod_right', hNK, two_mul]
 
-/-- The compensated integral over `K` is integrable. -/
-private theorem integrable_setIntegral_sub_setIntegral [SigmaFinite ν]
+/-- Let `h` be predictable and `K ⊆ ℝ≥0 × E` measurable, with `𝔼 ∫_K ‖h‖ ds dν < ∞`. Then the random
+variable `∫_K h dN - ∫_K h ds dν` is integrable. -/
+theorem integrable_setIntegral_sub_setIntegral [SigmaFinite ν]
     (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
     (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
       fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2)
@@ -129,9 +148,9 @@ end Set
 
 section Process
 
-/-- Almost surely a predictable integrand with a finite mean absolute integral up to every time is
-integrable on every `(0, t] × E`, both against `N` and against its intensity. -/
-private theorem ae_forall_integrableOn_Ioc_prod [SigmaFinite ν]
+/-- Let `h` be predictable with `𝔼 ∫_{(0, t] × E} ‖h‖ ds dν < ∞` for every `t`. Then, almost surely,
+`h` is integrable on `(0, t] × E` for every `t`, both against `N` and against its intensity. -/
+theorem ae_forall_integrableOn_Ioc_prod [SigmaFinite ν]
     (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
     (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
       fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2)
@@ -164,49 +183,37 @@ theorem ae_isCadlag_setIntegral_sub_setIntegral [SigmaFinite ν]
   exact (isCadlag_setIntegral_Ioc_prod .univ fun t ↦ (hω t).1).sub
     (isCadlag_setIntegral_Ioc_prod .univ fun t ↦ (hω t).2)
 
-/-- For a predictable `h`, the process `t ↦ ∫_{(0, t] × E} h dN` is indistinguishable from an
-adapted one. It need not be adapted itself: on the null event where `N` is not σ-finite, its value
-at the time `t` may fail to be measurable. No integrability is assumed: where `h` is not integrable,
-the Bochner integral is `0`. -/
+/-- For a progressive `h`, in particular for a predictable one, the process
+`t ↦ ∫_{(0, t] × E} h dN` is indistinguishable from an adapted one. It need not be adapted itself:
+on the null event where `N` is not σ-finite, its value at the time `t` may fail to be measurable.
+No integrability is assumed: where `h` is not integrable, the Bochner integral is `0`. -/
 theorem aestronglyAdapted_setIntegral_Ioc_prod [SigmaFinite ν]
     (hN : IsFilteredPoissonRandomMeasure ℱ P N ν)
-    (hh : StronglyMeasurable[ℱ.predictable.prod inferInstance]
+    (hh : StronglyMeasurable[ℱ.progressive.prod inferInstance]
       fun p : (ℝ≥0 × Ω) × E ↦ h p.1.1 p.1.2 p.2) :
     AEStronglyAdapted (fun (t : ℝ≥0) ω ↦ ∫ p in Ioc 0 t ×ˢ univ, h p.1 ω p.2 ∂N ω) ℱ P := by
   classical
-  have hW (t : ℝ≥0) (n : ℕ) : MeasurableSet (Iic t ×ˢ spanningSets ν n) :=
-    measurableSet_Iic.prod (measurableSet_spanningSets ν n)
-  -- `R t` is the event, known at the time `t`, that `N` is σ-finite up to the time `t`.
-  let R (t : ℝ≥0) : Set Ω := {ω | ∀ n, N ω (Iic t ×ˢ spanningSets ν n) < ∞}
-  have hR (t : ℝ≥0) : MeasurableSet[ℱ t] (R t) := by
-    simp only [R, ofPred_forall]
-    exact .iInter fun n ↦ hN.measurable_apply (hW t n) (prod_mono_right (subset_univ _))
-      measurableSet_Iio
+  let C : ℕ → Set (ℝ≥0 × E) := spanningSets (nnvolume.prod ν)
+  have hC (n : ℕ) : MeasurableSet (C n) := measurableSet_spanningSets _ n
+  -- `R t` is the event, known at the time `t`, that the points up to the time `t` have finite mass
+  -- in each of the fixed windows `C n`. On it `N` is σ-finite up to the time `t`.
+  let R (t : ℝ≥0) : Set Ω := {ω | ∀ n, (N ω).restrict (Iic t ×ˢ univ) (C n) ≠ ∞}
+  have hR (t : ℝ≥0) : MeasurableSet[ℱ t] (R t) :=
+    hN.measurable_restrict_Iic t (Measure.measurableSet_setOf_forall_ne_top hC)
   -- On `R t` the points up to the time `t` form an s-finite kernel.
   let κ (t : ℝ≥0) : @Kernel Ω (ℝ≥0 × E) (ℱ t) _ :=
     .piecewise (hR t) (@Kernel.mk _ _ (ℱ t) _ (fun ω ↦ (N ω).restrict (Iic t ×ˢ univ))
       (hN.measurable_restrict_Iic t)) 0
   have hκ (t : ℝ≥0) : IsSFiniteKernel (κ t) := by
-    refine Kernel.isSFiniteKernel_of_iUnion_eq_univ (κ t) (s := fun n ↦ univ ×ˢ spanningSets ν n)
-      (fun n ↦ .prod .univ (measurableSet_spanningSets ν n))
-      (by rw [← prod_iUnion, iUnion_spanningSets, univ_prod_univ]) fun ω n ↦ ?_
+    refine Kernel.isSFiniteKernel_of_iUnion_eq_univ (κ t) hC (iUnion_spanningSets _) fun ω n ↦ ?_
     by_cases hω : ω ∈ R t
-    · simp only [κ, Kernel.piecewise_apply, Kernel.coe_mk, hω, ite_true]
-      rw [Measure.restrict_apply (.prod .univ (measurableSet_spanningSets ν n)), prod_inter_prod,
-        univ_inter, inter_univ]
-      exact (hω n).ne
+    · simpa only [κ, Kernel.piecewise_apply, Kernel.coe_mk, hω, ite_true] using hω n
     · simp [κ, Kernel.piecewise_apply, hω]
   refine aestronglyAdapted_def.2 ⟨fun t ω ↦ ∫ p in Ioc 0 t ×ˢ univ, h p.1 ω p.2 ∂κ t ω, fun t ↦
-    ℱ.stronglyMeasurable_setIntegral_kernel_predictable hh (measurableSet_Ioc.prod .univ)
+    ℱ.stronglyMeasurable_setIntegral_kernel_progressive hh (measurableSet_Ioc.prod .univ)
       (prod_mono_left Ioc_subset_Iic_self), ?_⟩
-  have hfin : ∀ᵐ ω ∂P, ∀ m n : ℕ, N ω (Iic (m : ℝ≥0) ×ˢ spanningSets ν n) < ∞ := by
-    refine ae_all_iff.2 fun m ↦ ae_all_iff.2 fun n ↦ hN.isPoissonRandomMeasure.ae_lt_top (hW m n) ?_
-    rw [Measure.prod_prod, nnvolume_Iic]
-    exact ENNReal.mul_lt_top ENNReal.coe_lt_top (measure_spanningSets_lt_top ν n)
-  filter_upwards [hfin] with ω hω t
-  obtain ⟨m, hm⟩ := exists_nat_ge t
-  have hωR : ω ∈ R t := fun n ↦
-    (measure_mono (prod_mono_left (Iic_subset_Iic.2 hm))).trans_lt (hω m n)
+  filter_upwards [ae_all_iff.2 hN.isPoissonRandomMeasure.ae_ne_top_spanningSets] with ω hω t
+  have hωR : ω ∈ R t := fun n ↦ ne_top_of_le_ne_top (hω n) (Measure.restrict_apply_le _ _)
   simp only [κ, Kernel.piecewise_apply, Kernel.coe_mk, hωR, ite_true]
   rw [Measure.restrict_restrict_of_subset (prod_mono_left Ioc_subset_Iic_self)]
 
@@ -227,13 +234,14 @@ theorem exists_martingale_indist_setIntegral_sub_setIntegral [SigmaFinite ν]
   · exact ⟨0, martingale_zero _ _ _, .of_forall fun ω t ↦ by
       simp [integral_of_not_completeSpace hG]⟩
   have := hN.isProbabilityMeasure
+  have hh' := hh.mono (MeasurableSpace.prod_mono ℱ.predictable_le_progressive le_rfl)
   have hdrift : StronglyAdapted ℱ
       fun (t : ℝ≥0) ω ↦ ∫ p in Ioc 0 t ×ˢ univ, h p.1 ω p.2 ∂nnvolume.prod ν := fun t ↦ by
-    simpa only [Kernel.const_apply] using ℱ.stronglyMeasurable_setIntegral_kernel_predictable
-      (κ := @Kernel.const _ _ (ℱ t) _ (nnvolume.prod ν)) hh (measurableSet_Ioc.prod .univ)
+    simpa only [Kernel.const_apply] using ℱ.stronglyMeasurable_setIntegral_kernel_progressive
+      (κ := @Kernel.const _ _ (ℱ t) _ (nnvolume.prod ν)) hh' (measurableSet_Ioc.prod .univ)
       (prod_mono_left Ioc_subset_Iic_self)
   obtain ⟨M, hM, hMeq⟩ := aestronglyAdapted_def.1
-    ((hN.aestronglyAdapted_setIntegral_Ioc_prod hh).sub hdrift.aestronglyAdapted)
+    ((hN.aestronglyAdapted_setIntegral_Ioc_prod hh').sub hdrift.aestronglyAdapted)
   have hMt (t : ℝ≥0) := hMeq.ae_eq_eval t
   have hint (t : ℝ≥0) := hN.integrable_setIntegral_sub_setIntegral hh
     (measurableSet_Ioc.prod .univ) (hfin t)

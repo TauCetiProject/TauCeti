@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Kernel.MeasurableIntegral
+public import TauCeti.Probability.Process.Filtration.Progressive
 public import TauCeti.Probability.Process.Predictable.Basic
 public import TauCeti.Probability.Process.TimeMeasure
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
@@ -35,6 +36,10 @@ original field on the event where the energy up to `T` is at most `c`.
 For processes without a space variable, `TauCeti.Probability.Process.AccumulatedEnergy` has the
 corresponding energy, and a cutoff once it is infinite.
 
+Integrands with values in a general space `G` are called predictable, or progressive, if they are
+strongly measurable for the product of the predictable, or progressive, σ-algebra with the
+σ-algebra of `E`. For real fields this is the same as measurability.
+
 ## Main definitions
 
 * `TauCeti.IsPredictableField ℱ g`: the field `g` is predictable.
@@ -59,11 +64,11 @@ corresponding energy, and a cutoff once it is infinite.
   these products is determined by its values there.
 * `MeasureTheory.Filtration.measurable_prodMk_predictable_prod`: the coordinates
   `(ω, (s, z)) ↦ ((s, ω), z)` are measurable for the σ-algebra of the predictable fields.
-* `MeasureTheory.Filtration.stronglyMeasurable_setIntegral_kernel_predictable`: the integral of a
-  predictable integrand over a subset of `[0, t] × E` against an s-finite kernel known at the time
+* `MeasureTheory.Filtration.stronglyMeasurable_setIntegral_kernel_progressive`: the integral of a
+  progressive integrand over a subset of `[0, t] × E` against an s-finite kernel known at the time
   `t` is known at the time `t`.
 * `MeasureTheory.Filtration.integrable_prod_of_stronglyMeasurable_predictable`: a predictable
-  integrand with a finite mean absolute integral against an s-finite measure on time and space is
+  integrand whose extended norm has a finite mean integral against a measure on time and space is
   integrable on the product with the sample space.
 * `TauCeti.lintegral_fieldEnergy`: the mean energy is a squared `L²` norm.
 * `TauCeti.IsPredictableField.measurable_integral`: the integral over `(0, T] × E` is known at the
@@ -129,32 +134,39 @@ theorem _root_.MeasureTheory.Filtration.measurable_prodMk_predictable_prod {ι :
       fun q : Ω × (ι × E) ↦ ((q.2.1, q.1), q.2.2) :=
   Measurable.mono (by fun_prop) le_rfl (MeasurableSpace.prod_mono ℱ.predictable_le_prod le_rfl)
 
-/-- A predictable integrand with a finite mean absolute integral against an s-finite measure `μ` on
-`ι × E` is integrable for the product of `P` with `μ`. So its integral against `μ` is integrable in
-the sample point, and almost surely it is integrable against `μ`. -/
+/-- Let `f` be an integrand that is strongly measurable for the product of the predictable σ-algebra
+with the σ-algebra of `E`. If its extended norm has a finite mean integral against a measure `μ` on
+`ι × E`, then `f` is integrable for the product of `P` with `μ`. So, if `μ` is s-finite, almost
+surely `f` is integrable against `μ`, and if moreover `f` has values in a normed space, its integral
+against `μ` is integrable in the sample point. If `μ` is not s-finite, the product is `0` by the
+convention of Mathlib. -/
 theorem _root_.MeasureTheory.Filtration.integrable_prod_of_stronglyMeasurable_predictable
     {ι G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [ClosedIicTopology ι]
-    [MeasurableSpace ι] [OpensMeasurableSpace ι] [NormedAddCommGroup G] (ℱ : Filtration ι mΩ)
-    {P : Measure Ω} {μ : Measure (ι × E)} [SFinite μ] {f : (ι × Ω) × E → G}
-    (hf : StronglyMeasurable[ℱ.predictable.prod inferInstance] f)
+    [MeasurableSpace ι] [OpensMeasurableSpace ι] [TopologicalSpace G] [ContinuousENorm G]
+    (ℱ : Filtration ι mΩ) {P : Measure Ω} {μ : Measure (ι × E)}
+    {f : (ι × Ω) × E → G} (hf : StronglyMeasurable[ℱ.predictable.prod inferInstance] f)
     (hfin : ∫⁻ ω, ∫⁻ z, ‖f ((z.1, ω), z.2)‖ₑ ∂μ ∂P ≠ ∞) :
     Integrable (fun q : Ω × (ι × E) ↦ f ((q.2.1, q.1), q.2.2)) (P.prod μ) := by
+  by_cases hμ : SFinite μ
+  swap
+  · simp [Measure.prod_eq_zero_of_not_sfinite hμ]
   have hm : StronglyMeasurable fun q : Ω × (ι × E) ↦ f ((q.2.1, q.1), q.2.2) :=
     hf.comp_measurable (ℱ.measurable_prodMk_predictable_prod (E := E))
   refine ⟨hm.aestronglyMeasurable, ?_⟩
   rw [hasFiniteIntegral_def, lintegral_prod _ hm.eNorm.aemeasurable]
   exact hfin.lt_top
 
-/-- **Integrals of predictable integrands up to the time `t` are known at the time `t`.** Let `κ` be
+/-- **Integrals of progressive integrands up to the time `t` are known at the time `t`.** Let `κ` be
 an s-finite kernel from `Ω` to `ι × E` which is known at the time `t`, and let `K` be a measurable
 set of points `(s, z)` of `ι × E` with `s ≤ t`. Then the integral over `K` against `κ ω` of an
-integrand measurable for the product of the predictable σ-algebra with the σ-algebra of `E` is
-`ℱ t`-measurable in `ω`. -/
-theorem _root_.MeasureTheory.Filtration.stronglyMeasurable_setIntegral_kernel_predictable
-    {ι G : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderClosedTopology ι]
+integrand strongly measurable for the product of the progressive σ-algebra with the σ-algebra of `E`
+is strongly `ℱ t`-measurable in `ω`. By `MeasureTheory.Filtration.predictable_le_progressive` this
+applies to predictable integrands. -/
+theorem _root_.MeasureTheory.Filtration.stronglyMeasurable_setIntegral_kernel_progressive
+    {ι G : Type*} [LinearOrder ι] [TopologicalSpace ι] [ClosedIicTopology ι]
     [MeasurableSpace ι] [OpensMeasurableSpace ι] [NormedAddCommGroup G] [NormedSpace ℝ G]
     (ℱ : Filtration ι mΩ) {t : ι} {κ : @Kernel Ω (ι × E) (ℱ t) _} [IsSFiniteKernel κ]
-    {f : (ι × Ω) × E → G} (hf : StronglyMeasurable[ℱ.predictable.prod inferInstance] f)
+    {f : (ι × Ω) × E → G} (hf : StronglyMeasurable[ℱ.progressive.prod inferInstance] f)
     {K : Set (ι × E)} (hK : MeasurableSet K) (hKt : K ⊆ Iic t ×ˢ univ) :
     StronglyMeasurable[ℱ t] fun ω ↦ ∫ z in K, f ((z.1, ω), z.2) ∂κ ω := by
   -- On `K` the integrand is that of `f` at the time `min s t`, where it is known at the time `t`.
@@ -162,7 +174,7 @@ theorem _root_.MeasureTheory.Filtration.stronglyMeasurable_setIntegral_kernel_pr
       ∫ z, f ((min z.1 t, ω), z.2) ∂(κ ω).restrict K :=
     setIntegral_congr_fun hK fun z hz ↦ by simp only [min_eq_left (hKt hz).1.out]
   simp only [h]
-  have hi := measurable_inclusion_predictable (𝓕 := ℱ) (i := t)
+  have hi := ℱ.measurable_inclusion_progressive t
   let _ : MeasurableSpace Ω := ℱ t
   have hmin : Measurable fun s : ι ↦ (⟨min s t, min_le_right s t⟩ : Iic t) := by
     simp only [min_def]
@@ -531,9 +543,10 @@ theorem IsPredictableField.measurable_integral (hg : IsPredictableField ℱ g)
   by_cases hν : SFinite ν
   swap
   · simp only [Measure.prod_eq_zero_of_not_sfinite hν, integral_zero_measure, measurable_const]
-  have h := ℱ.stronglyMeasurable_setIntegral_kernel_predictable
+  have h := ℱ.stronglyMeasurable_setIntegral_kernel_progressive
     (κ := @Kernel.const _ _ (ℱ T) _ (nnvolume.prod ν))
-    (isPredictableField_iff.1 hg).stronglyMeasurable
+    ((isPredictableField_iff.1 hg).stronglyMeasurable.mono
+      (MeasurableSpace.prod_mono ℱ.predictable_le_progressive le_rfl))
     (measurableSet_Ioc.prod .univ) (prod_mono_left (Ioc_subset_Iic_self (a := 0) (b := T)))
   simpa only [Kernel.const_apply, ← Measure.prod_restrict, Measure.restrict_univ,
     ← Probability.timeMeasure_eq_nnvolume_restrict] using h.measurable
