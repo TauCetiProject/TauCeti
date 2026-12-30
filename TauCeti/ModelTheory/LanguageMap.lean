@@ -18,8 +18,12 @@ the `L`-structure along `g`; the `L'`-structure can be taken to be the reduct.
 
 ## Main results
 
+* `FirstOrder.Language.coe_con_self`: in `M` as an `L[[M]]`-structure, each constant `L.con m`
+  interprets to `m`.
 * `FirstOrder.Language.Equiv.liftWithConstants` lifts a structure equivalence to a language with
   new constants whose interpretations are carried across by the equivalence.
+* `FirstOrder.Language.Embedding.toWithConstants` lifts an embedding between expansions by
+  constants that preserves the interpretations of those constants.
 
 * `FirstOrder.Language.LHom.comp_isExpansionOn`: expansions along `g` and along `h` compose to an
   expansion along `h.comp g`.
@@ -469,5 +473,59 @@ def Equiv.liftWithConstants {L : Language} {M N ι : Type*} [L.Structure M] [L.S
 @[simp]
 theorem Equiv.liftWithConstants_apply {L : Language} {M N ι : Type*} [L.Structure M] [L.Structure N]
     (e : M ≃[L] N) (a : ι → M) (x : M) : e.liftWithConstants a x = e x := by rfl
+
+/-- In `M` equipped with its canonical `L[[M]]`-structure, the constant `L.con m` denotes `m`. -/
+@[simp]
+theorem coe_con_self {L : Language} {M : Type*} [L.Structure M] (m : M) :
+    (L.con m : M) = m :=
+  rfl
+
+/-- An `L`-embedding between `L[[γ]]`-expansions that preserves the interpretations of the added
+constants lifts to an `L[[γ]]`-embedding. -/
+def Embedding.toWithConstants {L : Language} {M N γ : Type*} [L.Structure M] [L.Structure N]
+    [L[[γ]].Structure M] [L[[γ]].Structure N]
+    [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
+    (f : M ↪[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) :
+    M ↪[L[[γ]]] N where
+  toEmbedding := f.toEmbedding
+  map_fun' {n} g x :=
+    match n, g with
+    | _, .inl g => by
+      rw [withConstants_funMap_sumInl, withConstants_funMap_sumInl]
+      exact f.map_fun' g x
+    | 0, .inr c =>
+      let c' : γ := c
+      have hM : Structure.funMap (L := L[[γ]]) (M := M) (n := 0) (L.con c') x = (L.con c' : M) :=
+        congrArg (Structure.funMap (L := L[[γ]]) (M := M) (n := 0) (L.con c')) (Unique.eq_default x)
+      have hN : Structure.funMap (L := L[[γ]]) (M := N) (n := 0) (L.con c') (f.toFun ∘ x) =
+          (L.con c' : N) :=
+        congrArg (Structure.funMap (L := L[[γ]]) (M := N) (n := 0) (L.con c'))
+          (Unique.eq_default (f.toFun ∘ x))
+      (congrArg f.toFun hM).trans ((hf c').trans hN.symm)
+    | _ + 1, .inr c => isEmptyElim c
+  map_rel' {n} R x :=
+    match n, R with
+    | _, .inl R => by
+      rw [withConstants_relMap_sumInl, withConstants_relMap_sumInl]
+      exact f.map_rel' R x
+    | _, .inr R => isEmptyElim R
+
+/-- Lifting `f` to a language with added constants does not change its underlying function. -/
+@[simp]
+theorem Embedding.coe_toWithConstants {L : Language} {M N γ : Type*} [L.Structure M]
+    [L.Structure N] [L[[γ]].Structure M] [L[[γ]].Structure N]
+    [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
+    (f : M ↪[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) :
+    ⇑(f.toWithConstants hf) = f :=
+  (rfl)
+
+/-- Lifting `f` to a language with added constants does not change its values. -/
+@[simp]
+theorem Embedding.toWithConstants_apply {L : Language} {M N γ : Type*} [L.Structure M]
+    [L.Structure N] [L[[γ]].Structure M] [L[[γ]].Structure N]
+    [(L.lhomWithConstants γ).IsExpansionOn M] [(L.lhomWithConstants γ).IsExpansionOn N]
+    (f : M ↪[L] N) (hf : ∀ c : γ, f (L.con c : M) = (L.con c : N)) (x : M) :
+    f.toWithConstants hf x = f x :=
+  (rfl)
 
 end FirstOrder.Language

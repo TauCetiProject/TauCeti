@@ -1,0 +1,111 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.ModelTheory.AtomicDiagram
+public import TauCeti.ModelTheory.ModelCompleteness
+
+/-!
+# The atomic diagram criterion for model completeness
+
+A theory `T` is model complete if and only if `T ∪ diag(M)` is complete for every nonempty model
+`M` of `T`, where `diag(M)` is the atomic diagram `FirstOrder.Language.atomicDiagram L M` and `T`
+is read in `L[[M]]` along `L.lhomWithConstants M`.
+
+## Main results
+
+* `FirstOrder.Language.Theory.IsModelComplete.elementarilyEquivalent_withConstants`: over a model
+  complete theory, every model of `T ∪ diag(M)` is elementarily equivalent to `M` in `L[[M]]`.
+* `FirstOrder.Language.Theory.IsModelComplete.model_elementaryDiagram`: every model of `T ∪ diag(M)`
+  models the elementary diagram of `M`.
+* `FirstOrder.Language.Theory.IsModelComplete.models_sentence_union_atomicDiagram_iff`: the
+  sentences entailed by `T ∪ diag(M)` are exactly those true in `M`.
+* `FirstOrder.Language.Theory.IsModelComplete.isComplete_union_atomicDiagram`: `T ∪ diag(M)` is
+  complete for every nonempty model `M` of `T`, in any universe.
+* `FirstOrder.Language.Theory.isModelComplete_iff_forall_isComplete_union_atomicDiagram`: `T` is
+  model complete if and only if `T ∪ diag(M)` is complete for every nonempty model `M` of `T`.
+
+## References
+
+* D. Marker, *Model Theory: An Introduction*, Graduate Texts in Mathematics 217, Springer, 2002,
+  Proposition 3.1.11 and Exercise 3.4.12.
+* C. C. Chang and H. J. Keisler, *Model Theory*, 3rd ed., North-Holland, 1990, Proposition 3.5.1.
+-/
+
+public section
+
+universe u v w w'
+
+namespace FirstOrder.Language.Theory
+
+variable {L : Language.{u, v}} {T : L.Theory}
+
+/-- Over a model complete theory, every `L[[M]]`-model of `T ∪ diag(M)` is elementarily equivalent
+to `M` in `L[[M]]`, for every nonempty model `M` of `T` in any universe. -/
+theorem IsModelComplete.elementarilyEquivalent_withConstants (h : T.IsModelComplete)
+    {M : Type w} [L.Structure M] [M ⊨ T] [Nonempty M]
+    {N : Type w'} [L[[M]].Structure N]
+    [hN : N ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M] :
+    M ≅[L[[M]]] N := by
+  let : L.Structure N := (L.lhomWithConstants M).reduct N
+  obtain ⟨hNT, hND⟩ := (model_union_iff (M := N)).1 hN
+  have : N ⊨ T := (LHom.onTheory_model (L.lhomWithConstants M) T).1 hNT
+  have : N ⊨ L.atomicDiagram M := hND
+  exact ((h.toElementaryEmbedding (Embedding.ofModelsAtomicDiagram L M N)).toWithConstants
+    fun _ => by simp).elementarilyEquivalent
+
+/-- Over a model complete theory, every `L[[M]]`-model of `T ∪ diag(M)` models the elementary
+diagram of `M`, for every nonempty model `M` of `T` in any universe. -/
+theorem IsModelComplete.model_elementaryDiagram (h : T.IsModelComplete)
+    {M : Type w} [L.Structure M] [M ⊨ T] [Nonempty M]
+    {N : Type w'} [L[[M]].Structure N]
+    [N ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M] :
+    N ⊨ L.elementaryDiagram M :=
+  (h.elementarilyEquivalent_withConstants (M := M) (N := N)).theory_model
+
+/-- Over a model complete theory, a sentence of `L[[M]]` is entailed by `T ∪ diag(M)` if and only
+if it holds in `M`, for every nonempty model `M` of `T` in any universe. -/
+theorem IsModelComplete.models_sentence_union_atomicDiagram_iff (h : T.IsModelComplete)
+    {M : Type w} [L.Structure M] [M ⊨ T] [Nonempty M] {φ : L[[M]].Sentence} :
+    ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M) ⊨ᵇ φ ↔ M ⊨ φ := by
+  refine ⟨fun hφ => ?_, fun hM => models_sentence_iff.2 fun N => ?_⟩
+  · have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
+      model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, inferInstance⟩
+    exact hφ.realize_sentence M
+  · exact ((h.elementarilyEquivalent_withConstants (M := M) (N := N)).realize_sentence φ).1 hM
+
+/-- If `T` is model complete, then `T ∪ diag(M)` is complete for every nonempty model `M` of `T`,
+in any universe. -/
+theorem IsModelComplete.isComplete_union_atomicDiagram (h : T.IsModelComplete)
+    (M : Type w) [L.Structure M] [M ⊨ T] [Nonempty M] :
+    ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M).IsComplete := by
+  have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
+    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, inferInstance⟩
+  refine ⟨Model.isSatisfiable M, fun φ => ?_⟩
+  by_cases hφ : M ⊨ φ
+  · exact Or.inl (h.models_sentence_union_atomicDiagram_iff.2 hφ)
+  · exact Or.inr (h.models_sentence_union_atomicDiagram_iff.2 ((Sentence.realize_not M).2 hφ))
+
+/-- **The atomic diagram criterion for model completeness.** A theory `T` is model complete if and
+only if `T ∪ diag(M)` is complete for every nonempty model `M` of `T`. -/
+theorem isModelComplete_iff_forall_isComplete_union_atomicDiagram :
+    T.IsModelComplete ↔
+      ∀ (M : Type (max u v)) [L.Structure M] [M ⊨ T] [Nonempty M],
+        ((L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M).IsComplete := by
+  refine ⟨fun h M _ _ _ => h.isComplete_union_atomicDiagram M, fun h => ?_⟩
+  rw [isModelComplete_iff]
+  intro M N _ _ _ _ _ _ f n φ x
+  let : (constantsOn M).Structure N := constantsOn.structure f
+  have : M ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
+    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, inferInstance⟩
+  have : N ⊨ (L.lhomWithConstants M).onTheory T ∪ L.atomicDiagram M :=
+    model_union_iff.2 ⟨(LHom.onTheory_model _ _).2 inferInstance, f.model_atomicDiagram⟩
+  have hMN : M ≅[L[[M]]] N := (h M).models_elementarily_equivalent M N
+  have hφ := (hMN.realize_sentence (Formula.equivSentence (φ.relabel x))).symm
+  simp only [Formula.realize_equivSentence, Formula.realize_relabel] at hφ
+  exact hφ
+
+end FirstOrder.Language.Theory
