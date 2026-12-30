@@ -98,10 +98,12 @@ theorem _root_.IsCompact.finite_doublePoints_of_injective_coprod_mfderiv (hK : I
     have hφ : HasMFDerivAt J 𝓘(𝕜, F) φ (f x) (ContinuousLinearMap.id 𝕜 F) :=
       hasMFDerivAt_extChartAt_self (f x)
     have hA : HasMFDerivAt I 𝓘(𝕜, F) (φ ∘ f) x A :=
-      hφ.comp x ((hf x hx).mdifferentiableAt one_ne_zero).hasMFDerivAt
+      (hφ.comp x ((hf x hx).mdifferentiableAt one_ne_zero).hasMFDerivAt).congr_mfderiv
+        (ContinuousLinearMap.id_comp A)
     rw [hfxy] at hφ
     have hB : HasMFDerivAt I 𝓘(𝕜, F) (φ ∘ f) y B :=
-      hφ.comp y ((hf y hy).mdifferentiableAt one_ne_zero).hasMFDerivAt
+      (hφ.comp y ((hf y hy).mdifferentiableAt one_ne_zero).hasMFDerivAt).congr_mfderiv
+        (ContinuousLinearMap.id_comp B)
     have hAB : A.coprod (-B) = A ∘L .fst 𝕜 E E - B ∘L .snd 𝕜 E E := by ext <;> simp
     have hd : HasMFDerivAt (I.prod I) 𝓘(𝕜, F) ((φ ∘ f) ∘ Prod.fst - (φ ∘ f) ∘ Prod.snd) (x, y)
         (A.coprod (-B)) := by

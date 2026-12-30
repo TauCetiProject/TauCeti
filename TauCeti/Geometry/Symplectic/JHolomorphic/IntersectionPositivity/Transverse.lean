@@ -99,6 +99,7 @@ private theorem localIndex_sub_eq_one (hE : finrank ℝ E = 4) (K : AlmostComple
         ((K.constSmooth.orientation hE).toHomologicalOrientation hE)
         (A.comp .fst - B.comp .snd) 0 = 1 := by
   let D : C(ℂ × ℂ, E) := A.comp .fst - B.comp .snd
+  have hDapp (z w : ℂ) : D (z, w) = A z - B w := by simp [D]
   -- The derivatives `A'` and `B'` of the two discs are complex linear.
   rw [ofComplexManifold_self_eq_constSmooth, isPseudoholomorphicAt_constSmooth_iff,
     isConstStructureJHolomorphicAt_iff] at hA hB
@@ -106,12 +107,13 @@ private theorem localIndex_sub_eq_one (hE : finrank ℝ E = 4) (K : AlmostComple
   obtain ⟨B', hB', hBK⟩ := hB
   rw [hA'.fderiv, hB'.fderiv] at h
   have hD : HasFDerivAt D (A'.coprod (-B')) ((0 : ℂ), (0 : ℂ)) :=
-    HasFDerivAt.comp_fst_sub_comp_snd (q := ((0 : ℂ), (0 : ℂ))) hA' hB'
+    (HasFDerivAt.comp_fst_sub_comp_snd (q := ((0 : ℂ), (0 : ℂ))) hA' hB').congr_of_eventuallyEq
+      (.of_forall fun p ↦ hDapp p.1 p.2)
   have hD₁ : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) (fun z ↦ D (z, 0)) 0 = A' := by
-    rw [mfderiv_eq_fderiv]
+    simp only [mfderiv_eq_fderiv, hDapp]
     exact (hA'.sub_const (B 0)).fderiv
   have hD₂ : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, E) (fun z ↦ D (0, z)) 0 = -B' := by
-    rw [mfderiv_eq_fderiv]
+    simp only [mfderiv_eq_fderiv, hDapp]
     exact (hB'.const_sub (A 0)).fderiv
   -- By transversality the derivative of the difference is injective.
   have hinj : Function.Injective (A'.coprod (-B')) :=
@@ -164,8 +166,9 @@ private theorem range_fderiv_comp_disc {S : Type*} [TopologicalSpace S] [Charted
   let u' : ℂ →L[ℝ] E := mfderiv 𝓘(ℝ, ℂ) I u (ψ 0)
   let ψ' : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ψ 0
   have h : HasFDerivAt (Φ ∘ u ∘ ψ) (u' ∘L ψ') 0 :=
-    (HasMFDerivAt.comp (I' := I) (g := Φ) (0 : ℂ) hΦ
-      (hu.hasMFDerivAt.comp (0 : ℂ) hψ.hasMFDerivAt)).hasFDerivAt
+    ((HasMFDerivAt.comp (I' := I) (g := Φ) (0 : ℂ) hΦ
+      (hu.hasMFDerivAt.comp (0 : ℂ) hψ.hasMFDerivAt)).congr_mfderiv
+        (ContinuousLinearMap.id_comp (u' ∘L ψ'))).hasFDerivAt
   have hs : Function.Surjective ψ' :=
     (LinearMap.injective_iff_surjective (f := ψ'.toLinearMap)).1 hi
   rw [h.fderiv]
@@ -201,7 +204,8 @@ theorem intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top (hE : finrank ℝ E
     isPseudoholomorphicAt_of_eventuallyEq_extChartAt hΦ
   have hdΦ₂ : HasMFDerivAt I 𝓘(ℝ, E) Φ (g (ψ₂ 0)) (ContinuousLinearMap.id ℝ E) := hab ▸ hdΦ
   have hJΦ₂ : IsPseudoholomorphicAt J K.constSmooth Φ (g (ψ₂ 0)) := hab ▸ hJΦ
-  -- The two curves, read in the discs and in the chart of `X`.
+  -- The two curves, read in the discs and in the chart of `X`. The coercion to functions of a
+  -- composite of `ContinuousMap`s is the composite of the coercions, by definition.
   have hA : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) K.constSmooth (Φ.comp (f.comp ψ₁)) 0 :=
     IsPseudoholomorphicAt.comp (v := Φ) (u := f ∘ ψ₁) hJΦ (hf.comp hJψ₁)
   have hB : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ) K.constSmooth (Φ.comp (g.comp ψ₂)) 0 :=
@@ -210,22 +214,30 @@ theorem intersectionIndex_eq_one_of_range_mfderiv_sup_eq_top (hE : finrank ℝ E
       (fderiv ℝ (Φ.comp (g.comp ψ₂)) 0).range = ⊤ :=
     (congrArg₂ _ (range_fderiv_comp_disc hdΦ hf.mdifferentiableAt hJψ₁.mdifferentiableAt hi₁)
       (range_fderiv_comp_disc hdΦ₂ hg.mdifferentiableAt hJψ₂.mdifferentiableAt hi₂)).trans h
-  -- Compute in the discs.
+  -- The index does not change when the curves are read in the discs.
   have hdisc := ((complexHomologicalOrientation S₁).prod Complex.finrank_real_complex
     (complexHomologicalOrientation S₂)).intersectionIndex_comap
     ((J.orientation hE).toHomologicalOrientation hE) hE (hψ₁.prodMap hψ₂) .id
     (f := f.comp .fst) (g := g.comp .snd) (f' := (f.comp ψ₁).comp .fst)
-    (g' := (g.comp ψ₂).comp .snd) (w := (0, 0)) (.of_forall fun _ ↦ rfl) (.of_forall fun _ ↦ rfl)
+    (g' := (g.comp ψ₂).comp .snd) (w := (0, 0)) (.of_forall (by simp)) (.of_forall (by simp))
   rw [HomologicalOrientation.comap_id, HomologicalOrientation.comap_prodMap_prod hψ₁ hψ₂,
     comap_complexHomologicalOrientation_of_isPseudoholomorphicAt hψ₁ hJψ₁ hi₁,
-    comap_complexHomologicalOrientation_of_isPseudoholomorphicAt hψ₂ hJψ₂ hi₂] at hdisc
+    comap_complexHomologicalOrientation_of_isPseudoholomorphicAt hψ₂ hJψ₂ hi₂,
+    Prod.map_apply] at hdisc
+  -- In the chart of `X` it is the local index of the difference of the two discs.
   let φ : OpenPartialHomeomorph X E := (chartAt H (f (ψ₁ 0))).transHomeomorph I.toHomeomorph
-  have hφ : ⇑φ = extChartAt I (f (ψ₁ 0)) := by ext; simp [φ]
-  exact hdisc.symm.trans ((HomologicalOrientation.intersectionIndex_eq_localIndex_comp_sub _ _
-    (f := (f.comp ψ₁).comp .fst) (g := (g.comp ψ₂).comp .snd) (p := (0, 0)) hE _ (φ := φ)
-      (Φ := Φ) (by simp [φ]) (hφ ▸ hΦ)
-        (localIndex_orientation_eq_one_of_eventuallyEq_extChartAt hE hΦ) hab).trans
-          (localIndex_sub_eq_one hE K hA hB hspan))
+  have hf₀ : (f.comp ψ₁).comp .fst ((0 : ℂ), (0 : ℂ)) = f (ψ₁ 0) := by simp
+  have hchart := ((complexHomologicalOrientation ℂ).prod Complex.finrank_real_complex
+    (complexHomologicalOrientation ℂ)).intersectionIndex_eq_localIndex_comp_sub
+    ((J.orientation hE).toHomologicalOrientation hE) (f := (f.comp ψ₁).comp .fst)
+    (g := (g.comp ψ₂).comp .snd) (p := (0, 0)) hE
+    ((K.constSmooth.orientation hE).toHomologicalOrientation hE) (φ := φ) (Φ := Φ)
+    (by rw [hf₀]; simp [φ]) (by rw [hf₀]; exact hΦ.trans (.of_eq (by ext; simp [φ])))
+    (by rw [hf₀]; exact localIndex_orientation_eq_one_of_eventuallyEq_extChartAt hE hΦ)
+    (by simpa using hab)
+  rw [← hdisc, hchart, ← ContinuousMap.comp_assoc Φ, ← ContinuousMap.comp_assoc Φ,
+    Prod.mk_zero_zero]
+  exact localIndex_sub_eq_one hE K hA hB hspan
 
 end Index
 
