@@ -110,7 +110,7 @@ theorem dualPow_def (p : ZMod 2) (L : ParityWord α) :
 /-- Adding parity powers corresponds to composing their actions on a word. -/
 theorem dualPow_add (p q : ZMod 2) (L : ParityWord α) :
     dualPow (p + q) L = dualPow p (dualPow q L) := by
-  have h : (1 + 1 : ZMod 2) = 0 := rfl
+  have h : (1 + 1 : ZMod 2) = 0 := CharTwo.add_self_eq_zero 1
   rcases p.eq_zero_or_eq_one with rfl | rfl <;>
     rcases q.eq_zero_or_eq_one with rfl | rfl <;> simp [h]
 
@@ -184,9 +184,8 @@ theorem toParity_shift (n : ℤ) (L : WindingWord α) :
 
 @[simp] theorem toParity_leftDual (L : WindingWord α) :
     toParity L.leftDual = ParityWord.dual (toParity L) := by
-  have h : (-1 : ZMod 2) = 1 := rfl
   rw [leftDual_eq_shift_reverse, toParity_shift, ParityWord.dual_def]
-  simp only [toParity, List.map_reverse, Int.cast_neg, Int.cast_one, h]
+  simp only [toParity, List.map_reverse, Int.cast_neg, Int.cast_one, CharTwo.neg_eq]
 
 /-- Every parity word is the reduction of some winding word. -/
 theorem toParity_surjective : Function.Surjective (toParity (α := α)) :=
@@ -196,18 +195,18 @@ theorem toParity_surjective : Function.Surjective (toParity (α := α)) :=
 @[simp]
 theorem toParity_shift_two_mul (k : ℤ) (L : WindingWord α) :
     toParity (shift (2 * k) L) = toParity L := by
-  have h : ((2 : ℤ) : ZMod 2) = 0 := rfl
-  have hk : ((2 * k : ℤ) : ZMod 2) = 0 := by rw [Int.cast_mul, h, zero_mul]
+  have hk : ((2 * k : ℤ) : ZMod 2) = 0 := by
+    rw [Int.cast_mul, Int.cast_two, CharTwo.two_eq_zero (R := ZMod 2), zero_mul]
   simp [toParity_shift, hk]
 
 /-- Taking any integer number of duals projects to the corresponding parity action. -/
 @[simp]
 theorem toParity_dualPow (n : ℤ) (L : WindingWord α) :
     toParity (dualPow n L) = ParityWord.dualPow n L.toParity := by
-  have h : (2 : ZMod 2) = 0 := rfl
   obtain ⟨k, rfl | rfl⟩ := Int.even_or_odd' n
-  · simp [dualPow_two_mul, Int.cast_mul, h]
-  · simp [dualPow_add_one, dualPow_two_mul, Int.cast_add, Int.cast_mul, h]
+  · simp [dualPow_two_mul, Int.cast_mul, CharTwo.two_eq_zero (R := ZMod 2)]
+  · simp [dualPow_add_one, dualPow_two_mul, Int.cast_add, Int.cast_mul,
+      CharTwo.two_eq_zero (R := ZMod 2)]
 
 /-- Reducing after winding-word substitution agrees with substituting the parity reductions. -/
 @[simp]
@@ -246,6 +245,18 @@ theorem evalIso_eq_listTensorMapIso (e : ∀ a, f a ≅ g a) (L : ParityWord α)
     evalIso e L =
       listTensorMapIso (fun p : α × ZMod 2 ↦ iteratedRightDualMapIso p.2.val (e p.1)) L :=
   (rfl)
+
+/-- The forward map is the ordered tensor of the forward maps on the parity representatives. -/
+theorem evalIso_hom (e : ∀ a, f a ≅ g a) (L : ParityWord α) :
+    (evalIso e L).hom =
+      listTensorMap (fun p : α × ZMod 2 ↦ (iteratedRightDualMapIso p.2.val (e p.1)).hom) L :=
+  listTensorMapIso_hom _ L
+
+/-- The inverse map is the ordered tensor of the inverse maps on the parity representatives. -/
+theorem evalIso_inv (e : ∀ a, f a ≅ g a) (L : ParityWord α) :
+    (evalIso e L).inv =
+      listTensorMap (fun p : α × ZMod 2 ↦ (iteratedRightDualMapIso p.2.val (e p.1)).inv) L :=
+  listTensorMapIso_inv _ L
 
 @[simp] theorem evalIso_nil (e : ∀ a, f a ≅ g a) : evalIso e [] = Iso.refl (𝟙_ C) :=
   listTensorMapIso_nil _
@@ -290,6 +301,21 @@ theorem evalAppendIso_eq_listTensorAppendIso (f : α → C) (L M : ParityWord α
         (α_ _ _ _).symm :=
   listTensorAppendIso_cons _ p L M
 
+/-- Splitting the evaluation of a parity-word concatenation commutes with generator transport. -/
+@[reassoc]
+theorem evalAppendIso_hom_naturality (e : ∀ a, f a ≅ g a) (L M : ParityWord α) :
+    (evalAppendIso f L M).hom ≫ ((evalIso e L).hom ⊗ₘ (evalIso e M).hom) =
+      (evalIso e (L ++ M)).hom ≫ (evalAppendIso g L M).hom := by
+  simp only [evalIso_hom]
+  exact (listTensorAppendIso_hom_naturality _ L M).symm
+
+/-- Combining the evaluations of two parity words commutes with generator transport. -/
+@[reassoc]
+theorem evalAppendIso_inv_naturality (e : ∀ a, f a ≅ g a) (L M : ParityWord α) :
+    ((evalIso e L).hom ⊗ₘ (evalIso e M).hom) ≫ (evalAppendIso g L M).inv =
+      (evalAppendIso f L M).inv ≫ (evalIso e (L ++ M)).hom := by
+  rw [Iso.comp_inv_eq, Category.assoc, ← evalAppendIso_hom_naturality, Iso.inv_hom_id_assoc]
+
 end ParityWord
 
 namespace WindingWord
@@ -322,8 +348,8 @@ theorem evalParityIso_eq_listTensorMapIsoReindex (f : α → C) (L : WindingWord
 theorem evalParityIso_hom_naturality {f g : α → C} (e : ∀ a, f a ≅ g a) (L : WindingWord α) :
     (evalParityIso f L).hom ≫ (ParityWord.evalIso e L.toParity).hom =
       (evalIso e L).hom ≫ (evalParityIso g L).hom := by
-  simp only [evalParityIso_eq_listTensorMapIsoReindex, ParityWord.evalIso_eq_listTensorMapIso,
-    listTensorMapIso_hom, evalIso_hom, toParity]
+  simp only [evalParityIso_eq_listTensorMapIsoReindex, ParityWord.evalIso_hom, evalIso_hom,
+    toParity]
   apply listTensorMapIsoReindex_hom_naturality
   intro p
   have h := iteratedDualParityIso_hom_naturality p.2 (e p.1)

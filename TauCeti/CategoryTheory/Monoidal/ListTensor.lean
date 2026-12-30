@@ -206,10 +206,11 @@ lemma listTensorMapIsoReindex_hom_naturality {X X' : ι → C} {Y Y' : κ → C}
       listTensorMap f l ≫ (listTensorMapIsoReindex p e' l).hom := by
   induction l with
   | nil =>
-    -- The mapped list is definitionally empty.
+    -- Reduce the mapped list definitionally because it also indexes the comparison isomorphisms.
     change _ ≫ listTensorMap g [] = _
     simp
   | cons a l ih =>
+    -- Reduce the mapped cons definitionally for the same dependent types.
     change _ ≫ listTensorMap g (p a :: l.map p) = _
     simpa only [listTensorMap_cons, listTensorMapIsoReindex_cons,
       tensorIso_hom, ← tensorHom_comp_tensorHom] using
