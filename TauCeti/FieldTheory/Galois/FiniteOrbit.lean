@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
-public import TauCeti.FieldTheory.Fixed
 public import TauCeti.RingTheory.Invariant.Orbit.Finite
 
 import TauCeti.Algebra.Polynomial.Roots
