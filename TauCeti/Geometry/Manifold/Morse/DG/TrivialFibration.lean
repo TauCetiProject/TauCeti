@@ -110,6 +110,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `quasiIso_map_transportLocalSystemHom_fst_comp_dgMorseComplexTrivialActionIso_hom`: the DG Morse
   complex of the trivial fibration is quasi-isomorphic to the twisted complex of the augmented
   Barraud–Cornea cocycle with coefficients in the chains on the fibre.
+* `augmentedMatrix_barraudCorneaCocycle_apply`: the entries of the matrix of the augmented cocycle.
 * `IsMorseSmale.map_barraudCorneaCocycle_m`: between consecutive indices the augmented entry counts
   trajectories, and `IsMorseSmale.map_trivialAction_barraudCorneaCocycle_m` reads it in the loop
   chains.
@@ -250,6 +251,21 @@ theorem quasiIso_map_transportLocalSystemHom_fst_comp_dgMorseComplexTrivialActio
 end TrivialFibration
 
 /-! ### The augmented Barraud–Cornea cocycle -/
+
+/-- **An entry of the augmented Barraud–Cornea matrix** is the augmentation of the part of dimension
+zero of the chain of the trajectory space. In particular it does not depend on the evaluation map
+`θ : M → Y`. -/
+theorem augmentedMatrix_barraudCorneaCocycle_apply {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)}
+    {y₀ : Y} (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) {R : Type*} [CommRing R]
+    {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
+    {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R}
+    (x y : criticalPoints 𝓘(ℝ, E) f) :
+    (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedMatrix (loopChainAugmentation Y y₀ R) x y =
+      NormalizedCubicalChain.augment (hX.morseBrokenTrajectorySpace c x y) R (S.chain x y 0) := by
+  rw [TwistingCocycle.augmentedMatrix_apply, barraudCorneaCocycle_m, loopChainAugmentation_def,
+    cubicalChainAugmentation_eq_augment, cubicalChainSumMap_apply, ← LinearMap.comp_apply,
+    NormalizedCubicalChain.augment_map]
 
 namespace IsMorseSmale
 

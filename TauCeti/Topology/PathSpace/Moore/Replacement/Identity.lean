@@ -100,17 +100,12 @@ theorem coe_pullbackIdHomotopyEquiv_symm_apply (g : C(B', B)) (y : B') :
 
 /-! ### The fibres -/
 
-variable (B) in
-/-- The lifting function of the identity of `B`: the lift of a Moore path is the path itself. -/
-private def idLiftingFunction : MooreLiftingFunction (.id B) where
-  toContinuousMap := ⟨path, continuous_path⟩
-  source_apply' x := x.source_path
-  map_apply' x := MoorePath.map_id x.path
-
 /-- **The fibres of the Moore-path replacement of the identity are contractible**: the fibre over
 `b` is the space of Moore paths of `B` ending at `b`, with a free starting point. -/
 instance contractibleSpace_fiber_id (b : B) : ContractibleSpace (Fiber (.id B) b) :=
   have : Unique {e : B // ContinuousMap.id B e = b} := inferInstanceAs (Unique {e : B // e = b})
-  ((idLiftingFunction B).transportHomotopyEquiv b).contractibleSpace
+  -- `isHurewiczFibration_id` is about `id`, the coercion of `ContinuousMap.id B`
+  (fiberHomotopyEquivFiber (p := .id B)
+    (ContinuousMap.coe_id B ▸ isHurewiczFibration_id) b).symm.contractibleSpace
 
 end TauCeti.MooreReplacement

@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.SignedMorseComplex
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Homology
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 
+import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Descent
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.HomotopyInvariance
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CellChainSystem.Augmentation
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
@@ -50,10 +51,11 @@ For the Morse complexes this gives:
   choice of signs enters, and suitable `S` and `Γ` exist.
 * **With signs.** For orientations `𝔬` of the unstable manifolds, the unstable manifold map from the
   integral Morse complex of `𝔬` is a quasi-isomorphism whenever `S` gives every trajectory between
-  critical points of consecutive index its sign for `𝔬`. This is a hypothesis here. Over every
-  commutative ring there are `S` and `Γ` for which the unstable manifold map of the augmented
-  complex is a quasi-isomorphism, but it is not shown that their coefficients are the signs of
-  orientations `𝔬`.
+  critical points of consecutive index its sign for `𝔬` and `Γ` represents fundamental classes of
+  the Latour cells. The existence of such a pair `S`, `Γ` is not shown here. Over every commutative
+  ring there are `S` and `Γ` for which the unstable manifold map of the augmented complex is a
+  quasi-isomorphism, but it is not shown that their coefficients are the signs of orientations
+  `𝔬`.
 
 ## Main definitions
 
@@ -69,11 +71,12 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 ## Main results
 
 * `cubicalChainModuleDifferential_unstableChain`: the boundary of the chain of an unstable manifold.
-* `quasiIso_unstableCochainMap_of_isRepresenting`: the unstable manifold map is a quasi-isomorphism.
+* `quasiIso_unstableCochainMap_of_isRepresenting`: the unstable manifold map is a quasi-isomorphism
+  when `Γ` represents fundamental classes of the Latour cells.
 * `IsMorseSmale.exists_quasiIso_unstableCochainMap`: over every commutative ring, some chain
   systems make it one.
 * `IsMorseSmale.quasiIso_signedMorseToCubicalChains`, `IsMorseSmale.quasiIso_morseToCubicalChains`:
-  the versions for the Morse complexes.
+  the versions for the Morse complexes, under the same hypothesis on `Γ`.
 * `IsMorseSmale.exists_quasiIso_morseComplex_singularChains`,
   `IsMorseSmale.nonempty_morseHomology_iso_singularHomology`: mod-two Morse homology is singular
   homology.
@@ -112,19 +115,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [Fintype (criticalPoints 𝓘(ℝ, E) f)] {R : Type*} [CommRing R]
   {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
   {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R}
-
-/-- **An entry of the augmented Barraud–Cornea matrix** is the augmentation of the part of dimension
-zero of the chain of the trajectory space. In particular it does not depend on the evaluation map
-`θ : M → Y`. -/
-theorem augmentedMatrix_barraudCorneaCocycle_apply (hf : IsMorse 𝓘(ℝ, E) f)
-    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
-    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) (x y : criticalPoints 𝓘(ℝ, E) f) :
-    (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedMatrix (loopChainAugmentation Y y₀ R) x y =
-      NormalizedCubicalChain.augment (hX.morseBrokenTrajectorySpace c x y) R (S.chain x y 0) := by
-  rw [TwistingCocycle.augmentedMatrix_apply, barraudCorneaCocycle_m, loopChainAugmentation_def,
-    cubicalChainAugmentation_eq_augment, cubicalChainSumMap_apply, ← LinearMap.comp_apply,
-    NormalizedCubicalChain.augment_map]
 
 variable (Γ : CellChainSystem (hX.morseLatourCellComp hc) S)
 
@@ -180,7 +170,7 @@ section General
 variable {ι : Type u}
   (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {Y : Type u} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+  {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
   (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
   {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
@@ -360,47 +350,13 @@ end General
 
 /-! ### The Morse complexes -/
 
-section Descent
-
-variable {R : Type u} [CommRing R] {A : CochainComplex (ModuleCat.{u} R) ℤ}
-  {K L : ChainComplex (ModuleCat.{u} R) ℕ} (I : A ≅ K.extend ComplexShape.embeddingDownNat)
-  (φ : A ⟶ L.extend ComplexShape.embeddingDownNat)
-
-/-- The chain map `K ⟶ L` given by a map `φ` to the extension of `L`, read through an identification
-`I` of the source of `φ` with the extension of `K`. -/
-private def chainMapOfExtendIso : K ⟶ L :=
-  (ComplexShape.embeddingDownNat.extendFunctor (ModuleCat.{u} R)).preimage (I.inv ≫ φ)
-
-private theorem extendMap_chainMapOfExtendIso :
-    extendMap (chainMapOfExtendIso I φ) ComplexShape.embeddingDownNat = I.inv ≫ φ :=
-  (ComplexShape.embeddingDownNat.extendFunctor (ModuleCat.{u} R)).map_preimage _
-
-private theorem quasiIso_chainMapOfExtendIso [QuasiIso φ] : QuasiIso (chainMapOfExtendIso I φ) := by
-  rw [← quasiIso_extendMap_iff _ ComplexShape.embeddingDownNat, extendMap_chainMapOfExtendIso]
-  infer_instance
-
-private theorem chainMapOfExtendIso_f_apply {n : ℕ} {i : ℤ}
-    (hi : ComplexShape.embeddingDownNat.f n = i) (a : A.X i) :
-    (chainMapOfExtendIso I φ).f n
-        ((K.extendXIso ComplexShape.embeddingDownNat hi).hom ((I.hom.f i).hom a)) =
-      (L.extendXIso ComplexShape.embeddingDownNat hi).hom ((φ.f i).hom a) := by
-  have key : I.hom.f i ≫ (K.extendXIso ComplexShape.embeddingDownNat hi).hom ≫
-      (chainMapOfExtendIso I φ).f n =
-        φ.f i ≫ (L.extendXIso ComplexShape.embeddingDownNat hi).hom := by
-    have := congrArg (fun ψ ↦ (I.hom ≫ ψ).f i) (extendMap_chainMapOfExtendIso I φ)
-    simp only [Iso.hom_inv_id_assoc, comp_f, extendMap_f _ _ hi] at this
-    simp [← this]
-  exact ConcreteCategory.congr_hom key a
-
-end Descent
-
 /-- The map on a Morse complex `K` obtained from the unstable manifold map sends a generator `b` of
 degree `n`, which corresponds to the critical point `x`, to the chain of the unstable manifold of
 `x`. -/
-private theorem cubicalChainModuleLof_chainMapOfExtendIso_unstableCochainMap_f {ι : Type u}
+private theorem cubicalChainModuleLof_homOfExtendIso_unstableCochainMap_f {ι : Type u}
     (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    {Y : Type u} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+    {Y : Type*} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
     {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
@@ -415,11 +371,12 @@ private theorem cubicalChainModuleLof_chainMapOfExtendIso_unstableCochainMap_f {
       ((I.hom.f (ComplexShape.embeddingDownNat.f n)).hom (gradedMatrixComplexBasis _ _ _ _ _ x)) =
         b) :
     cubicalChainModuleLof M Unit R n
-      ((chainMapOfExtendIso I (hX.unstableCochainMap hf hdense hθ hc Γ)).f n b) =
+      ((homOfExtendIso I (hX.unstableCochainMap hf hdense hθ hc Γ)).f n b) =
         hX.unstableChain hc Γ x := by
   subst hb
-  exact (congrArg (cubicalChainModuleLof M Unit R n) (chainMapOfExtendIso_f_apply _ _ rfl _)).trans
-    (hX.cubicalChainModuleLof_unstableCochainMap_f_basis hf hdense hθ hc Γ rfl x)
+  exact (congrArg (cubicalChainModuleLof M Unit R n)
+    (extendXIso_hom_comp_homOfExtendIso_f_apply _ _ rfl _)).trans
+      (hX.cubicalChainModuleLof_unstableCochainMap_f_basis hf hdense hθ hc Γ rfl x)
 
 namespace IsMorseSmale
 
@@ -448,7 +405,7 @@ normalized cubical chains of `M` which sends a critical point to the chain of it
 unstable manifold (`cubicalChainModuleLof_signedMorseToCubicalChains_f_single`). -/
 def signedMorseToCubicalChains :
     h.signedMorseComplex 𝔬 hf R ⟶ (normalizedCubicalChainComplex R).obj (TopCat.of M) :=
-  chainMapOfExtendIso
+  homOfExtendIso
     (h.augmentedCochainComplexIsoSignedMorseComplex hf hdense
       (θ := .const M PUnit.unit.{u + 1}) (fun _ ↦ rfl) hc S 𝔬 hS)
     (hX.unstableCochainMap hf hdense (fun _ ↦ rfl) hc Γ)
@@ -460,7 +417,7 @@ theorem cubicalChainModuleLof_signedMorseToCubicalChains_f_single {n : ℕ}
     cubicalChainModuleLof M Unit R n
       ((h.signedMorseToCubicalChains hf hdense hc 𝔬 hS Γ).f n (Finsupp.single x 1)) =
         hX.unstableChain hc Γ x :=
-  cubicalChainModuleLof_chainMapOfExtendIso_unstableCochainMap_f _ hf hdense _ hc Γ _
+  cubicalChainModuleLof_homOfExtendIso_unstableCochainMap_f _ hf hdense _ hc Γ _
     ⟨x, by simp [x.property]⟩
     (h.extendXIso_hom_augmentedCochainComplexIsoSignedMorseComplex_hom_f_basis hf hdense _ hc S 𝔬
       hS rfl _)
@@ -481,7 +438,7 @@ theorem quasiIso_signedMorseToCubicalChains [Countable ι]
     QuasiIso (h.signedMorseToCubicalChains hf hdense hc 𝔬 hS Γ) :=
   have := hX.quasiIso_unstableCochainMap_of_isRepresenting hf hdense
     (θ := .const M PUnit.unit.{u + 1}) (fun _ ↦ rfl) hc Γ h hν hΓ
-  quasiIso_chainMapOfExtendIso _ _
+  quasiIso_homOfExtendIso _ _
 
 end Signed
 
@@ -512,7 +469,7 @@ include h hf hc hdense in
 levels `c` avoiding the critical values and dense between them, some twisting chain system
 representing the fundamental classes of the trajectory spaces and some chains of the Latour cells
 over it make the unstable manifold map a quasi-isomorphism. -/
-theorem exists_quasiIso_unstableCochainMap [Countable ι] {Y : Type} [TopologicalSpace Y]
+theorem exists_quasiIso_unstableCochainMap [Countable ι] {Y : Type*} [TopologicalSpace Y]
     {θ : C(M, Y)} {y₀ : Y} (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
     (R : Type) [CommRing R] :
     ∃ (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
@@ -538,7 +495,7 @@ critical point to the chain of its compactified unstable manifold
 (`cubicalChainModuleLof_morseToCubicalChains_f_single`). -/
 def morseToCubicalChains :
     h.morseComplex hf ⟶ (normalizedCubicalChainComplex (ZMod 2)).obj (TopCat.of M) :=
-  chainMapOfExtendIso
+  homOfExtendIso
     (h.augmentedCochainComplexIsoMorseComplex hf hdense (θ := .const M PUnit.unit.{1})
       (fun _ ↦ rfl) hc S hS)
     (hX.unstableCochainMap hf hdense (fun _ ↦ rfl) hc Γ)
@@ -550,7 +507,7 @@ theorem cubicalChainModuleLof_morseToCubicalChains_f_single {n : ℕ}
     cubicalChainModuleLof M Unit (ZMod 2) n
       ((h.morseToCubicalChains hf hdense hc hS Γ).f n (Finsupp.single x 1)) =
         hX.unstableChain hc Γ x :=
-  cubicalChainModuleLof_chainMapOfExtendIso_unstableCochainMap_f _ hf hdense _ hc Γ _
+  cubicalChainModuleLof_homOfExtendIso_unstableCochainMap_f _ hf hdense _ hc Γ _
     ⟨x, by simp [x.property]⟩
     (h.extendXIso_hom_augmentedCochainComplexIsoMorseComplex_hom_f_basis hf hdense _ hc S hS rfl _)
 
@@ -568,15 +525,14 @@ theorem quasiIso_morseToCubicalChains [Countable ι]
     QuasiIso (h.morseToCubicalChains hf hdense hc hS Γ) :=
   have := hX.quasiIso_unstableCochainMap_of_isRepresenting hf hdense
     (θ := .const M PUnit.unit.{1}) (fun _ ↦ rfl) hc Γ h hν hΓ
-  quasiIso_chainMapOfExtendIso _ _
+  quasiIso_homOfExtendIso _ _
 
 end Map
 
 /-- **The mod-two Morse complex computes singular homology.** For a Morse–Smale adapted
-pseudo-gradient of a Morse function on a compact manifold `M`, some chain map from the mod-two Morse
-complex to the singular chains of `M` with coefficients in `ZMod 2` is a quasi-isomorphism: the
-unstable manifold map `morseToCubicalChains` of a chain system representing the fundamental classes
-of the Latour cells, followed by the comparison of cubical and simplicial singular chains. -/
+pseudo-gradient of a Morse function on a compact manifold `M`, there is a quasi-isomorphism from the
+mod-two Morse complex to the singular chains of `M` with coefficients in `ZMod 2`. For an explicit
+quasi-isomorphism, to the cubical chains, see `quasiIso_morseToCubicalChains`. -/
 theorem exists_quasiIso_morseComplex_singularChains :
     ∃ φ : h.morseComplex hf ⟶ (singularChains (ZMod 2)).obj (TopCat.of M), QuasiIso φ := by
   have := hf.finite_criticalPoints.fintype

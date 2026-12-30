@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Functor
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Augmentation
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing
 
@@ -18,6 +19,16 @@ coefficients and vanishes in positive dimensions, is multiplicative for these pa
 concatenation of paths this says that the augmentation of a product of path chains is the product of
 the augmentations.
 
+For a right action of a topological monoid `G` on `X`, this makes the augmentation of the chains of
+`X` a morphism of differential graded modules over the chains of `G`, to the ground ring on which
+these act through their own augmentation (`TauCeti.cubicalChainModuleAugmentationHom`). It is a
+quasi-isomorphism when `X` is contractible.
+
+## Main definitions
+
+* `TauCeti.cubicalChainModuleAugmentationHom`: the augmentation of the chains of a space with a
+  right action of `G`, as a morphism of differential graded modules to the ground ring.
+
 ## Main results
 
 * `TauCeti.cubicalChainModuleAugmentation_cubicalChainPairing`: `ε(f_*(a × b)) = ε(a) ε(b)`.
@@ -29,10 +40,10 @@ the augmentations.
   the identity matrix.
 * `TauCeti.cubicalChainModuleAugmentation_coefficientPairing`: the augmentation of the pairing of a
   finitely supported coefficient vector with a family of chains.
-* `TauCeti.cubicalChainModuleLinearMap_const`: pushing chains forward to a point multiplies the
-  chain of the point by the augmentation.
 * `TauCeti.cubicalChainPairing_comp_snd`, `TauCeti.coefficientPairing_comp_snd`: the pairings along
   a map `(x, y) ↦ q y` only see the augmentations of the chains of `X`.
+* `TauCeti.isQuasiIso_cubicalChainModuleAugmentationHom`: the augmentation is a quasi-isomorphism
+  for a contractible space.
 
 ## References
 
@@ -129,22 +140,6 @@ theorem cubicalChainModuleAugmentation_coefficientPairing {P : Type*}
 
 /-! ### Pairings along a map forgetting the first factor -/
 
-/-- **Pushing chains forward to a point chain**: the push-forward of `m` along the constant map at
-`y` is `ε(m) • [y]`. -/
-@[simp]
-theorem cubicalChainModuleLinearMap_const (y : Y) (m : cubicalChainModule X H R) :
-    cubicalChainModuleLinearMap (G' := K) R (ContinuousMap.const X y) m =
-      cubicalChainModuleAugmentation X H R m • cubicalChainModulePoint Y K R y := by
-  induction m using cubicalChainModule.induction_on with
-  | add m m' hm hm' => rw [map_add, map_add, hm, hm', add_smul]
-  | lof n c =>
-    rw [cubicalChainModuleLinearMap_lof]
-    rcases n with _ | n
-    · rw [NormalizedCubicalChain.map_const_zero, map_smul, cubicalChainModuleAugmentation_lof_zero,
-        cubicalChainModulePoint_def]
-    · rw [NormalizedCubicalChain.map_const_succ, LinearMap.zero_apply, map_zero,
-        cubicalChainModuleAugmentation_lof_succ, zero_smul]
-
 /-- **The pairing along a map forgetting the first factor** only sees the augmentation of the first
 chain: `(q ∘ pr₂)_*(σ × c) = ε(σ) q_* c`. The part of `σ` of positive dimension contributes
 degenerate cubes. -/
@@ -172,5 +167,56 @@ theorem coefficientPairing_comp_snd {P : Type*} (c : P → cubicalChainModule Y 
   | add u u' hu hu' =>
     rw [map_add, hu, hu', Finsupp.sum_add_index' (by simp) (by simp [add_smul])]
   | single x σ => simp
+
+/-! ### The augmentation of the chains as a morphism of coefficients -/
+
+section AugmentationHom
+
+universe u
+
+variable (X : Type u) [TopologicalSpace X] (G : Type*) [Monoid G] [TopologicalSpace G]
+  [ContinuousMul G] [MulAction Gᵐᵒᵖ X] [ContinuousSMul Gᵐᵒᵖ X] (R : Type u) [CommRing R]
+
+/-- **The augmentation of the chains of a space with a right action of `G`**, as a morphism of
+differential graded right modules over the chains of `G`, to the ground ring on which these act
+through their own augmentation. -/
+noncomputable def cubicalChainModuleAugmentationHom :
+    cubicalChainModuleDG X G R ⟶
+      (DGRightModuleCat.restrictScalars (cubicalChainAugmentation G R)).obj
+        (.of (isDGAlgebra_trivialGrading R).isDGRightModule) :=
+  DGRightModuleCat.restrictScalarsHomMk _ (cubicalChainModuleAugmentation X G R)
+    cubicalChainModuleAugmentation_op_smul
+    (fun _ _ ↦ cubicalChainModuleAugmentation_mem)
+    cubicalChainModuleAugmentation_differential
+
+variable {X G R}
+
+/-- The morphism `cubicalChainModuleAugmentationHom` is the augmentation on underlying elements. -/
+@[simp]
+theorem restrictScalarsEquiv_cubicalChainModuleAugmentationHom_apply
+    (σ : cubicalChainModule X G R) :
+    DGRightModuleCat.restrictScalarsEquiv (cubicalChainAugmentation G R)
+        (.of (isDGAlgebra_trivialGrading R).isDGRightModule)
+        (cubicalChainModuleAugmentationHom X G R σ) = cubicalChainModuleAugmentation X G R σ :=
+  DGRightModuleCat.restrictScalarsEquiv_restrictScalarsHomMk_apply ..
+
+variable (X G R) in
+/-- **The chains of a contractible space are quasi-isomorphic to the ground ring**, as modules over
+the chains of a topological monoid acting on it. -/
+theorem isQuasiIso_cubicalChainModuleAugmentationHom [ContractibleSpace X] :
+    DGRightModuleCat.IsQuasiIso (cubicalChainModuleAugmentationHom X G R) := by
+  refine (DGRightModuleCat.isQuasiIso_restrictScalarsHomMk_iff _ _ _ _ _).2 fun σ r hσ hr ↦ ?_
+  -- The ground ring has zero differential, so the augmentation of the cycle `σ` is zero.
+  obtain ⟨τ, hτ⟩ := exists_cubicalChainModuleDifferential_eq_of_augmentation_eq_zero hσ hr
+  -- Correct the primitive of `σ` by a multiple of a point chain to give it the augmentation `r`.
+  obtain ⟨x₀⟩ : Nonempty X := inferInstance
+  refine ⟨τ + ((r : R) - cubicalChainModuleAugmentation X G R τ) •
+    cubicalChainModulePoint X G R x₀, 0, ?_, ?_⟩
+  · rw [map_add, map_smul, hτ, cubicalChainModuleDifferential_cubicalChainModulePoint, smul_zero,
+      add_zero]
+  · rw [map_zero, add_zero]
+    simp
+
+end AugmentationHom
 
 end TauCeti

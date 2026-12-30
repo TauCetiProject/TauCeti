@@ -51,7 +51,8 @@ The counts and their identities remain hypotheses, as in the abstract comparison
 is constructed here. The identification of Morse homology with the singular homology of the
 manifold is a separate comparison
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.quasiIso_signedMorseToCubicalChains`, for trajectory
-chains which give the trajectories their signs).
+chains which give the trajectories their signs, and chains over them which represent fundamental
+classes of the Latour cells).
 
 ## Main definitions
 

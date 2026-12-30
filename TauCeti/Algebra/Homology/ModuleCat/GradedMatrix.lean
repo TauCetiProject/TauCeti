@@ -643,6 +643,11 @@ variable {e' : κ → A} {D' : Matrix κ κ R} {hD' : ∀ i k, D' i k ≠ 0 → 
 private def reindexDegreeEquiv (a : A) : {i // e i = a} ≃ {k // e' k = a} :=
   σ.subtypeEquiv fun i ↦ by rw [he]
 
+omit [Fintype ι] [Fintype κ] [AddRightCancelSemigroup A] [One A] [DecidableEq A] in
+private theorem reindexDegreeEquiv_apply (a : A) (i : {i // e i = a}) :
+    reindexDegreeEquiv σ he a i = ⟨σ i, (he i).trans i.property⟩ :=
+  Equiv.subtypeEquiv_apply _ _ _
+
 variable (D hD hDD D' hD' hDD') in
 /-- **Relabelling the generators** along a bijection preserving the degrees and the entries of the
 matrix is an isomorphism of complexes. It sends the generator `i` to `σ i`
@@ -663,8 +668,35 @@ theorem gradedMatrixComplexReindexIso_hom_f_basis (a : A) (i : {i // e i = a}) :
         (gradedMatrixComplexBasis e D hD hDD a i) =
       gradedMatrixComplexBasis e' D' hD' hDD' a ⟨σ i, (he i).trans i.property⟩ := by
   rw [gradedMatrixComplexReindexIso, Iso.symm_hom, isoGradedMatrixComplexOfBasis_inv_f_basis,
-    Basis.reindex_apply, Equiv.symm_symm]
-  rfl
+    Basis.reindex_apply, Equiv.symm_symm, reindexDegreeEquiv_apply]
+
+/-- The inverse of `gradedMatrixComplexReindexIso` sends the generator `k` to `σ.symm k`. -/
+@[simp]
+theorem gradedMatrixComplexReindexIso_inv_f_basis (a : A) (k : {k // e' k = a}) :
+    ((gradedMatrixComplexReindexIso D hD hDD D' hD' hDD' σ he hσ).inv.f a).hom
+        (gradedMatrixComplexBasis e' D' hD' hDD' a k) =
+      gradedMatrixComplexBasis e D hD hDD a
+        ⟨σ.symm k, by rw [← he, σ.apply_symm_apply, k.property]⟩ := by
+  obtain ⟨i, rfl⟩ := (reindexDegreeEquiv σ he a).surjective k
+  rw [reindexDegreeEquiv_apply,
+    ← gradedMatrixComplexReindexIso_hom_f_basis (hD := hD) (hDD := hDD) σ he hσ,
+    ← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f, Iso.hom_inv_id]
+  simp
+
+/-- **Maps out of the relabelled complex**: relabelling the generators along `σ`, followed by the
+map given by a family of elements `z'`, is the map given by the family `z' ∘ σ`. -/
+@[reassoc]
+theorem gradedMatrixComplexReindexIso_hom_comp_desc
+    {C : HomologicalComplex (ModuleCat.{max u v} R) (ComplexShape.up A)}
+    {z : ∀ a, {i // e i = a} → C.X a}
+    (hz : ∀ a a' i, (C.d a a').hom (z a i) = ∑ k : {k // e k = a'}, D i k • z a' k)
+    {z' : ∀ a, {k // e' k = a} → C.X a}
+    (hz' : ∀ a a' i, (C.d a a').hom (z' a i) = ∑ k : {k // e' k = a'}, D' i k • z' a' k)
+    (h : ∀ a (i : {i // e i = a}), z' a ⟨σ i, (he i).trans i.property⟩ = z a i) :
+    (gradedMatrixComplexReindexIso D hD hDD D' hD' hDD' σ he hσ).hom ≫
+        gradedMatrixComplexDesc D' hD' hDD' z' hz' =
+      gradedMatrixComplexDesc D hD hDD z hz :=
+  gradedMatrixComplex_hom_ext fun a i ↦ by simp [h]
 
 end Reindex
 
