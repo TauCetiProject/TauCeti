@@ -75,7 +75,6 @@ which is slow, does not occur.
 
 public section
 
-
 open CategoryTheory ModuleCat Bicategory Opposite
 open CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat (pullHom)
 open CategoryTheory.Pseudofunctor (mapCompIso mapCompIso_hom mapPullHom_eq_naturalityObjIso
@@ -158,6 +157,7 @@ theorem isIso_of_bijective {M N : Fiber R X} (φ : M ⟶ N)
   exact ⟨ObjectProperty.homMk e.inv, ObjectProperty.hom_ext _ e.hom_inv_id,
     ObjectProperty.hom_ext _ e.inv_hom_id⟩
 
+/-- The underlying linear map of an isomorphism is injective. -/
 theorem linearMap_injective_of_isIso {M N : Fiber R X} (φ : M ⟶ N) [IsIso φ] :
     Function.Injective (linearMap φ) :=
   Function.LeftInverse.injective (g := linearMap (inv φ)) fun x ↦ by
@@ -173,6 +173,7 @@ noncomputable def homOfLinearMap {M N : Fiber R X} (φ : carrier M →ₗ[R.obj 
 theorem linearMap_homOfLinearMap {M N : Fiber R X} (φ : carrier M →ₗ[R.obj (op X)] carrier N) :
     linearMap (homOfLinearMap φ) = φ := (rfl)
 
+/-- A morphism is determined by its underlying linear map. -/
 theorem linearMap_injective {M N : Fiber R X} :
     Function.Injective (linearMap : (M ⟶ N) → (carrier M →ₗ[R.obj (op X)] carrier N)) :=
   fun _ _ h ↦ ObjectProperty.hom_ext _ (ModuleCat.hom_ext h)
@@ -202,6 +203,7 @@ theorem hom_ext {u : Y ⟶ X} {M : Fiber R X} {N : Fiber R Y} {φ ψ : pullbackO
     (h : ∀ x, linearMap φ (oneTmul u M x) = linearMap ψ (oneTmul u M x)) : φ = ψ :=
   finiteProjectivePseudofunctor.hom_ext (f := ringMap R u) h
 
+/-- The elements `1 ⊗ x` span `u^* M`. -/
 theorem span_range_oneTmul (u : Y ⟶ X) (M : Fiber R X) :
     Submodule.span (R.obj (op Y)) (Set.range (oneTmul u M)) = ⊤ :=
   finiteProjectivePseudofunctor.span_range_oneTmul (ringMap R u) M
@@ -266,6 +268,7 @@ noncomputable def restrict (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫
     (M : Fiber R X) : carrier (pullbackObj u M) →ₛₗ[(R.map g.op).hom] carrier (pullbackObj gu M) :=
   (linearMap (mapCompIso (finiteProjectiveOver R) u g gu h M).inv).comp (oneTmul g _)
 
+/-- The restriction map is `y ↦ 1 ⊗ y`, followed by the composition isomorphism. -/
 theorem restrict_apply (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu)
     (M : Fiber R X) (y) : restrict u g gu h M y =
       linearMap (mapCompIso (finiteProjectiveOver R) u g gu h M).inv (oneTmul g _ y) := by
@@ -314,6 +317,7 @@ theorem restrict_restrict {W : C} (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h 
   comp_ext (restrict u g gu h M) (restrict gu k kgu h'' M) (restrict u kg kgu hc M) LinearMap.id
     (by simp [← h']) (fun x ↦ by simp only [restrict_oneTmul, LinearMap.id_apply]) y
 
+/-- The restriction maps are natural in the module. -/
 theorem linearMap_map_restrict (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu)
     {M N : Fiber R X} (φ : M ⟶ N) (y) :
     linearMap (pullbackMap gu φ) (restrict u g gu h M y) =
@@ -436,6 +440,7 @@ theorem linearMap_naturality_hom_reduce (u : Y ⟶ X) (M : Fiber R X) (x : carri
   exact finiteProjectivePseudofunctor.linearMap_isoMapOfCommSq_hom_oneTmul
     (CommSq.mk (ρ.naturality u.op)).toLoc M x
 
+/-- Reduction along a surjective ring homomorphism is surjective. -/
 theorem reduce_surjective (hρ : Function.Surjective (ρ.app (op X)).hom) (M : Fiber R X) :
     Function.Surjective (reduce ρ M) :=
   finiteProjectivePseudofunctor.oneTmul_surjective (f := (ρ.app (op X)).toLoc) hρ M
@@ -452,6 +457,7 @@ noncomputable def reduceMap (u : Y ⟶ X) (M : Fiber R X) :
     carrier (pullbackObj u M) →ₛₗ[(ρ.app (op Y)).hom] carrier (pullbackObj u (mapRingObj ρ M)) :=
   (linearMap ((mapRing ρ).naturalityObjIso u.op.toLoc M).hom).comp (reduce ρ _)
 
+/-- The map `reduceMap` is reduction, followed by the naturality isomorphism. -/
 theorem reduceMap_apply (u : Y ⟶ X) (M : Fiber R X) (y) : reduceMap ρ u M y =
     linearMap ((mapRing ρ).naturalityObjIso u.op.toLoc M).hom (reduce ρ _ y) := by
   rw [reduceMap, LinearMap.comp_apply]
@@ -482,6 +488,7 @@ theorem linearMap_mapPullHom {X₁ X₂ : C} {M₁ : Fiber R X₁} {M₂ : Fiber
   rw [mapPullHom_eq_naturalityObjIso, linearMap_comp_apply, linearMap_comp_apply, reduceMap_apply,
     linearMap_inv_hom, linearMap_map_reduce, reduceMap_apply]
 
+/-- If `R(Y) → R'(Y)` is surjective, then so is the reduction of `u^* M`. -/
 theorem reduceMap_surjective (hρ : Function.Surjective (ρ.app (op Y)).hom) (u : Y ⟶ X)
     (M : Fiber R X) : Function.Surjective (reduceMap ρ u M) := fun y ↦ by
   obtain ⟨x, hx⟩ := reduce_surjective ρ hρ _

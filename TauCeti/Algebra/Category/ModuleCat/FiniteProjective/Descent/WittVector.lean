@@ -8,11 +8,9 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicLift.Effective
 public import TauCeti.Algebra.Category.Ring.WittVector
 import Mathlib.RingTheory.WittVector.Complete
-import TauCeti.Algebra.Category.Ring.Perfect
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Nilpotent
 import TauCeti.RingTheory.WittVector.Defs
-import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.Truncated.Truncation
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff

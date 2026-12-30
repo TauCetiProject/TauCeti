@@ -22,6 +22,7 @@ universe u v w
 
 variable {C : Type w} [Category.{v} C] {X Y Z : C}
 
+/-- Restriction of a section along `u` and then along `g` is restriction along `g ≫ u`. -/
 theorem CategoryTheory.Functor.map_map_apply_op (R : Cᵒᵖ ⥤ CommRingCat.{u})
     {u : Y ⟶ X} {g : Z ⟶ Y} {gu : Z ⟶ X}
     (h : g ≫ u = gu) (a : R.obj (op X)) :
@@ -30,6 +31,7 @@ theorem CategoryTheory.Functor.map_map_apply_op (R : Cᵒᵖ ⥤ CommRingCat.{u}
 
 variable {R R' : Cᵒᵖ ⥤ CommRingCat.{u}} (ρ : R ⟶ R')
 
+/-- A morphism of presheaves of rings commutes with restriction of sections. -/
 theorem CategoryTheory.NatTrans.naturality_hom_apply_op (u : Y ⟶ X) (a : R.obj (op X)) :
     (ρ.app (op Y)).hom ((R.map u.op).hom a) = (R'.map u.op).hom ((ρ.app (op X)).hom a) :=
   RingHom.congr_fun (congrArg CommRingCat.Hom.hom (ρ.naturality u.op)) a

@@ -7,8 +7,6 @@ module
 
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.RingTheory.WittVector.Frobenius.Basic
-import TauCeti.RingTheory.WittVector.Quotient
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
 import TauCeti.RingTheory.WittVector.Units
 

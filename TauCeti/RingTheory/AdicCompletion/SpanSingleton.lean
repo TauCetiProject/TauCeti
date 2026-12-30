@@ -12,19 +12,16 @@ import TauCeti.RingTheory.AdicCompletion.Basic
 /-!
 # Successive approximation modulo the powers of an element
 
-Let `r` be an element of a commutative ring `A` such that `A` is `(r)`-adically complete. This file
-states facts about `(r)`-adically complete modules in terms of the elements `r ^ k • z`, without
-quotients:
+Let `r` be an element of a commutative ring `A`. This file states facts about `(r)`-adically
+precomplete and Hausdorff `A`-modules in terms of the elements `r ^ k • z`, without quotients:
 
 * a sequence `x k` with `x (k + 1) - x k ∈ r ^ k M` has a limit in a precomplete module
   (`IsPrecomplete.exists_forall_eq_add_pow_smul`);
 * an element which is divisible by all powers of `r` in a Hausdorff module is zero
   (`IsHausdorff.eq_zero_of_forall_exists_eq_pow_smul`).
 
-## References
-
-* [Stacks Project, Tag 0D4A](https://stacks.math.columbia.edu/tag/0D4A) for lifts of finite
-  projective modules.
+For `r = p` a natural number, `TauCeti.exists_forall_eq_add_pow_nsmul` and
+`TauCeti.eq_zero_of_forall_exists_eq_pow_nsmul` state the same with natural number multiples.
 -/
 
 public section

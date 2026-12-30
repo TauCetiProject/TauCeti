@@ -5,21 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicLift.Defs
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.Cocycle
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.Reduction
+public import TauCeti.Algebra.Category.Ring.Presheaf.PadicLift
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.SpanSingleton
 
 /-!
 # Lifting invariant elements of descent data along a `p`-adic lift
 
-Let `ρ : R ⟶ R'` be a morphism of presheaves of commutative rings such that every `R(Y)` is
-`p`-adically complete with reduction `R'(Y) = R(Y) / p`, and such that `R` is a flat lift in the
-following weak sense: for each `k`, either `p ^ k = 0` in all `R(Y)`, or every element killed by
-`p ^ k` is a multiple of `p`. We say that `ρ` is a `p`-adic lift (`IsPadicLift`). Examples are the
-reductions of the rings of Witt vectors, and of truncated Witt vectors, of perfect rings of
-characteristic `p`.
+Let `ρ : R ⟶ R'` be a `p`-adic lift of presheaves of commutative rings (`TauCeti.IsPadicLift`):
+every `R(Y)` is `p`-adically complete with reduction `R'(Y) = R(Y) / p`, and for each `k`, either
+`p ^ k = 0` in all `R(Y)`, or every element killed by `p ^ k` is a multiple of `p`.
 
 Let `D` be a descent datum of finite projective modules over `R` along a family `f`, and suppose
 that a module `N` descends its reduction to `R'`. An element of `N` gives an invariant family of
@@ -32,13 +29,12 @@ witness to obtain invariance modulo `p ^ (k + 1)`.
 
 ## Main definitions
 
-* `TauCeti.finiteProjectiveOver.IsPadicLift`: the condition on `ρ`.
 * `TauCeti.finiteProjectiveOver.IsInvariant`: a family of elements `x i` of the modules `D i` which
   is compatible with the transition morphisms of `D`.
 
 ## Main statements
 
-* `TauCeti.finiteProjectiveOver.IsPadicLift.exists_isInvariant`: invariant elements lift.
+* `TauCeti.IsPadicLift.exists_isInvariant`: invariant elements lift.
 
 ## References
 
@@ -81,20 +77,22 @@ private def IsInvariantMod (D : (finiteProjectiveOver R).DescentData f) (p k : �
 
 variable {D : (finiteProjectiveOver R).DescentData f} {N : Fiber R' S}
 
-/-- An invariant family agrees on every overlap. -/
-theorem IsInvariant.eq {x : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x)
-    {Y : C} (q : Y ⟶ S) {i j : ι} (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
-    (hv : v ≫ f j = q) :
-    linearMap (D.hom q u v hu hv) (oneTmul u _ (x i)) = oneTmul v _ (x j) :=
-  hx q u v hu hv
+/-- Invariance of a family of elements in terms of the transition morphisms. -/
+theorem isInvariant_iff {x : ∀ i, carrier (D.obj i)} : IsInvariant D x ↔
+    ∀ ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
+      (hv : v ≫ f j = q), linearMap (D.hom q u v hu hv) (oneTmul u _ (x i)) = oneTmul v _ (x j) :=
+  Iff.rfl
 
+/-- The zero family is invariant. -/
 theorem IsInvariant.zero (D : (finiteProjectiveOver R).DescentData f) :
     IsInvariant D 0 := fun Y q i j u v hu hv ↦ by simp
 
+/-- The sum of two invariant families is invariant. -/
 theorem IsInvariant.add {x y : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x)
     (hy : IsInvariant D y) : IsInvariant D (x + y) := fun Y q i j u v hu hv ↦ by
   simp only [Pi.add_apply, map_add, hx q u v hu hv, hy q u v hu hv]
 
+/-- The multiple of an invariant family by an element of `R(S)` is invariant. -/
 theorem IsInvariant.smul {x : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x) (a : R.obj (op S)) :
     IsInvariant D fun i ↦ (R.map (f i).op).hom a • x i := fun Y q i j u v hu hv ↦ by
   rw [(oneTmul u _).map_smulₛₗ, (oneTmul v _).map_smulₛₗ, map_smul, hx q u v hu hv,
@@ -183,7 +181,7 @@ private theorem defect_add_nsmul {Y : C} (q : Y ⟶ S) {i j : ι} (u : Y ⟶ X i
 include hρ
 
 include e in
-private theorem IsPadicLift.exists_isInvariantMod_succ (hf : SplitsCocycles R' f) {k : ℕ}
+private theorem _root_.TauCeti.IsPadicLift.exists_isInvariantMod_succ (hf : SplitsCocycles R' f) {k : ℕ}
     {x : ∀ i, carrier (D.obj i)} (hx : IsInvariantMod D p k x) :
     ∃ z : ∀ i, carrier (D.obj i), IsInvariantMod D p (k + 1) fun i ↦ x i + p ^ k • z i := by
   choose a ha using hx
@@ -206,7 +204,7 @@ private theorem IsPadicLift.exists_isInvariantMod_succ (hf : SplitsCocycles R' f
 cocycles along `f` with values in `R'` are coboundaries, and let `N` descend the reduction of the
 descent datum `D`. Every element of `N` is the reduction of an invariant family of elements of the
 modules `D i`. -/
-theorem IsPadicLift.exists_isInvariant (hf : SplitsCocycles R' f) (n : carrier N) :
+theorem _root_.TauCeti.IsPadicLift.exists_isInvariant (hf : SplitsCocycles R' f) (n : carrier N) :
     ∃ x : ∀ i, carrier (D.obj i), IsInvariant D x ∧
       ∀ i, linearMap (mapObjHom (mapRing ρ) e i) (reduce ρ _ (x i)) = oneTmul (f i) N n := by
   choose x₀ hx₀ using fun i ↦

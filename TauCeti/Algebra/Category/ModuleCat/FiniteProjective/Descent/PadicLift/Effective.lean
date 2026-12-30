@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicLift.Gluing
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicLift.Invariants
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Module.Projective.Lift
@@ -31,9 +30,9 @@ with values in `R'`, and they vanish by effective descent for extensions of `R'`
 
 ## Main statements
 
-* `TauCeti.finiteProjectiveOver.IsPadicLift.exists_nonempty_iso`: a descent datum is effective if
+* `TauCeti.IsPadicLift.exists_nonempty_iso`: a descent datum is effective if
   its reduction is effective and additive cocycles with values in `R'` split.
-* `TauCeti.finiteProjectiveOver.IsPadicLift.isEquivalence_toDescentData`: descent along `f` for `R'`
+* `TauCeti.IsPadicLift.isEquivalence_toDescentData`: descent along `f` for `R'`
   implies descent along `f` for `R` when `f` detects the unit ideal of `R'(S)`.
 
 ## References
@@ -62,7 +61,7 @@ variable {C : Type w} [Category.{v} C] {R R' : Cᵒᵖ ⥤ CommRingCat.{u}} {ρ 
 
 /-- Along a `p`-adic lift `ρ : R ⟶ R'`, every finite projective module over `R'(S)` is the reduction
 of a finite projective module over `R(S)`. -/
-theorem IsPadicLift.exists_isIso_reduceDesc (hρ : IsPadicLift ρ p) (N : Fiber R' S) :
+theorem _root_.TauCeti.IsPadicLift.exists_isIso_reduceDesc (hρ : IsPadicLift ρ p) (N : Fiber R' S) :
     ∃ (M : Fiber R S) (g : carrier M →ₛₗ[(ρ.app (op S)).hom] carrier N),
       IsIso (reduceDesc ρ g) := by
   have := hρ.isAdicComplete S
@@ -87,7 +86,7 @@ variable
 
 /-- If invariant elements lift, then a semilinear map `g` from a finite projective module `M` over
 `R(S)` to `N` lifts to a family of semilinear maps `M → D i` with invariant values. -/
-private theorem IsPadicLift.exists_isInvariant_family (hρ : IsPadicLift ρ p)
+private theorem _root_.TauCeti.IsPadicLift.exists_isInvariant_family (hρ : IsPadicLift ρ p)
     (hf : SplitsCocycles R' f) {M : Fiber R S} (g : carrier M →ₛₗ[(ρ.app (op S)).hom] carrier N) :
     ∃ s : ∀ i, carrier M →ₛₗ[(R.map (f i).op).hom] carrier (D.obj i),
       ∀ m, IsInvariant D (fun i ↦ s i m) ∧
@@ -110,6 +109,7 @@ private theorem IsPadicLift.exists_isInvariant_family (hρ : IsPadicLift ρ p)
   have hπ : Function.Surjective π := fun n ↦ by
     obtain ⟨x, hx⟩ := hρ.exists_isInvariant e hf n
     exact ⟨⟨(x, n), hx⟩, rfl⟩
+  -- The scalar action of `R(S)` on `N` is defined by `ρ`, so its equation holds by `rfl`.
   let g' : carrier M →ₗ[R.obj (op S)] carrier N := g.toLinearMapOfCompHom (fun _ _ ↦ rfl)
   obtain ⟨h, hh⟩ := Module.projective_lifting_property π g' hπ
   refine ⟨fun i ↦
@@ -133,13 +133,13 @@ private theorem nonempty_iso_of_isInvariant {M : Fiber R S}
   refine ⟨objIsoMk (fun i ↦ asIso (desc (s i))) fun Y q i j u v hu hv ↦
     hom_ext_pullbackObj fun m ↦ ?_⟩
   rw [linearMap_comp_apply, linearMap_comp_apply, asIso_hom, asIso_hom, linearMap_map_oneTmul,
-    linearMap_desc_oneTmul, (hs m).eq q u v hu hv,
+    linearMap_desc_oneTmul, isInvariant_iff.mp (hs m) q u v hu hv,
     linearMap_mapCompIso_inv_hom_oneTmul, linearMap_map_oneTmul, linearMap_desc_oneTmul]
 
 /-- Let `s : M → D i` be a semilinear map whose reduction is an isomorphism, in the sense that it is
 the composite of a semilinear map `g : M → N` inducing an isomorphism on reductions with the
 restriction of `N` to `X i`. Then the linear extension `(f i)^* M → D i` is bijective. -/
-private theorem IsPadicLift.bijective_linearMap_desc (hρ : IsPadicLift ρ p) {M : Fiber R S}
+private theorem _root_.TauCeti.IsPadicLift.bijective_linearMap_desc (hρ : IsPadicLift ρ p) {M : Fiber R S}
     {g : carrier M →ₛₗ[(ρ.app (op S)).hom] carrier N} [IsIso (reduceDesc ρ g)] {i : ι}
     {s : carrier M →ₛₗ[(R.map (f i).op).hom] carrier (D.obj i)}
     (hs : ∀ m, linearMap (mapObjHom (mapRing ρ) e i) (reduce ρ _ (s m)) = oneTmul (f i) N (g m)) :
@@ -178,7 +178,7 @@ private theorem IsPadicLift.bijective_linearMap_desc (hρ : IsPadicLift ρ p) {M
 /-- **Effective descent along a `p`-adic lift.** Let `ρ : R ⟶ R'` be a `p`-adic lift such that
 additive cocycles along `f` with values in `R'` are coboundaries. If the reduction of a descent
 datum of finite projective modules over `R` along `f` is effective, then so is the descent datum. -/
-theorem IsPadicLift.exists_nonempty_iso (hρ : IsPadicLift ρ p) (hf : SplitsCocycles R' f)
+theorem _root_.TauCeti.IsPadicLift.exists_nonempty_iso (hρ : IsPadicLift ρ p) (hf : SplitsCocycles R' f)
     (e : ((finiteProjectiveOver R').toDescentData f).obj N ≅ ((mapRing ρ).mapDescentData f).obj D) :
     ∃ M, Nonempty (((finiteProjectiveOver R).toDescentData f).obj M ≅ D) := by
   obtain ⟨M, g, _⟩ := hρ.exists_isIso_reduceDesc N
@@ -188,21 +188,21 @@ theorem IsPadicLift.exists_nonempty_iso (hρ : IsPadicLift ρ p) (hf : SplitsCoc
 
 /-- **Descent of finite projective modules along a `p`-adic lift.** Let `ρ : R ⟶ R'` be a `p`-adic
 lift of presheaves of commutative rings, and let `f` be a family of morphisms such that an ideal of
-`R'(S)` which generates the unit ideal of
-every `R'(X i)` is the unit ideal. If descent of finite projective modules over `R'` along `f` is
-effective, then the category of finite projective modules over `R(S)` is equivalent to the category
-of descent data of finite projective modules over `R` along `f`. -/
-theorem IsPadicLift.isEquivalence_toDescentData (hρ : IsPadicLift ρ p)
+`R'(S)` which generates the unit ideal of every `R'(X i)` is the unit ideal. If descent of finite
+projective modules over `R'` along `f` is effective, then the category of finite projective modules
+over `R(S)` is equivalent to the category of descent data of finite projective modules over `R`
+along `f`. -/
+theorem _root_.TauCeti.IsPadicLift.isEquivalence_toDescentData (hρ : IsPadicLift ρ p)
     [((finiteProjectiveOver R').toDescentData f).IsEquivalence]
     (hI : ∀ I : Ideal (R'.obj (op S)), (∀ i, I.map (R'.map (f i).op).hom = ⊤) → I = ⊤) :
     ((finiteProjectiveOver R).toDescentData f).IsEquivalence where
-  faithful := faithful_of_injective (injective_of_isSheafFor
-    (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f))))
-  full := full_of_isSheafFor (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f)))
+  faithful := faithful_of_injective
+    (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f))).injective_map
+  full := (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f))).full_toDescentData
   essSurj := ⟨fun D ↦ by
     obtain ⟨N, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage
       (F := (finiteProjectiveOver R').toDescentData f) (((mapRing ρ).mapDescentData f).obj D)
-    have hg := hasScalarGluing_of_isSheafFor (isSheafFor_of_full_of_faithful (R := R') (f := f))
+    have hg := (isSheafFor_of_full_of_faithful (R := R') (f := f)).hasScalarGluing
     exact hρ.exists_nonempty_iso (hg.splitsCocycles hI) e⟩
 
 end TauCeti.finiteProjectiveOver

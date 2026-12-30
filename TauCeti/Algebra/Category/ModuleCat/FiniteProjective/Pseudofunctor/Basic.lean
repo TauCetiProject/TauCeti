@@ -109,9 +109,11 @@ instance (M : finiteProjectivePseudofunctor.obj R) : Module.Finite R.as (carrier
 instance (M : finiteProjectivePseudofunctor.obj R) : Module.Projective R.as (carrier M) :=
   (finiteProjectiveModules_iff.mp (ObjectProperty.FullSubcategory.property M)).2
 
+/-- The linear map of a composite is the composite of the linear maps. -/
 theorem linearMap_comp {M N P : finiteProjectivePseudofunctor.{u}.obj R} (φ : M ⟶ N)
     (ψ : N ⟶ P) : linearMap (φ ≫ ψ) = linearMap ψ ∘ₗ linearMap φ := rfl
 
+/-- The linear map of an identity morphism is the identity. -/
 theorem linearMap_id (M : finiteProjectivePseudofunctor.{u}.obj R) :
     linearMap (𝟙 M) = LinearMap.id := rfl
 
@@ -120,6 +122,7 @@ noncomputable def oneTmul (f : R ⟶ S) (M : finiteProjectivePseudofunctor.obj R
     carrier M →ₛₗ[f.as.hom] carrier ((finiteProjectivePseudofunctor.map f).toFunctor.obj M) :=
   ExtendScalars.oneTmul f.as.hom (carrier M)
 
+/-- The value of `oneTmul` as a pure tensor. -/
 theorem oneTmul_apply (f : R ⟶ S) (M : finiteProjectivePseudofunctor.obj R) (x : carrier M) :
     oneTmul f M x = ((1 : S.as) ⊗ₜ[R.as, f.as.hom] x : (extendScalars f.as.hom).obj (carrier M)) :=
   ExtendScalars.oneTmul_apply f.as.hom (carrier M) x
@@ -196,6 +199,7 @@ theorem linearMap_isoMapOfCommSq_hom_oneTmul {R' S' : LocallyDiscrete CommRingCa
   rw [finiteProjectivePseudofunctor.isoMapOfCommSq_eq sq _ rfl]
   exact (congrArg _ h).trans (linearMap_mapComp'_hom_oneTmul l b _ sq.w.symm M x)
 
+/-- The elements `1 ⊗ x` span the extension of scalars. -/
 theorem span_range_oneTmul (f : R ⟶ S) (M : finiteProjectivePseudofunctor.{u}.obj R) :
     Submodule.span S.as (Set.range (oneTmul f M)) = ⊤ :=
   ExtendScalars.span_range_oneTmul f.as.hom (carrier M)
@@ -239,6 +243,7 @@ theorem exists_dualBasis (M : finiteProjectivePseudofunctor.{u}.obj R) :
     simp [F]
   simpa [F] using LinearMap.congr_fun hF y
 
+/-- Along a surjective ring homomorphism, every element of the extension of scalars is `1 ⊗ x`. -/
 theorem oneTmul_surjective {f : R ⟶ S} (hf : Function.Surjective f.as.hom)
     (M : finiteProjectivePseudofunctor.{u}.obj R) : Function.Surjective (oneTmul f M) := by
   exact ExtendScalars.oneTmul_surjective f.as.hom hf (carrier M)

@@ -71,11 +71,13 @@ def mapCompIso (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) {X Y Z : C} (u 
       (F.map g.op.toLoc).toFunctor.obj ((F.map u.op.toLoc).toFunctor.obj M) :=
   F.compIso u.op g.op gu.op (congrArg Quiver.Hom.op h) M
 
+/-- The forward map of `mapCompIso` is a component of the composition isomorphism of `F`. -/
 theorem mapCompIso_hom (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) {X Y Z : C} (u : Y ⟶ X)
     (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu) (M : F.obj (.mk (op X))) :
     (mapCompIso F u g gu h M).hom = (F.mapComp' u.op.toLoc g.op.toLoc gu.op.toLoc
       (by rw [← h]; rfl)).hom.toNatTrans.app M := (rfl)
 
+/-- The inverse map of `mapCompIso` is a component of the composition isomorphism of `F`. -/
 theorem mapCompIso_inv (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) {X Y Z : C} (u : Y ⟶ X)
     (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu) (M : F.obj (.mk (op X))) :
     (mapCompIso F u g gu h M).inv = (F.mapComp' u.op.toLoc g.op.toLoc gu.op.toLoc
@@ -87,12 +89,15 @@ variable {X₁ X₂ Y Z : C} {M₁ : F.obj (.mk (op X₁))} {M₂ : F.obj (.mk (
   {u₁ : Y ⟶ X₁} {u₂ : Y ⟶ X₂}
   (φ : (F.map u₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map u₂.op.toLoc).toFunctor.obj M₂)
 
+/-- The pullback of a morphism between restrictions, in terms of `mapCompIso`. -/
 theorem pullHom_eq_mapCompIso (g : Z ⟶ Y) (gu₁ : Z ⟶ X₁) (gu₂ : Z ⟶ X₂) (h₁ : g ≫ u₁ = gu₁)
     (h₂ : g ≫ u₂ = gu₂) :
     pullHom φ g gu₁ gu₂ h₁ h₂ = (mapCompIso F u₁ g gu₁ h₁ M₁).hom ≫
       (F.map g.op.toLoc).toFunctor.map φ ≫ (mapCompIso F u₂ g gu₂ h₂ M₂).inv :=
   (rfl)
 
+/-- The image under a strong transformation of a morphism between restrictions, in terms of the
+naturality isomorphisms. -/
 theorem mapPullHom_eq_naturalityObjIso (η : F ⟶ G) :
     StrongTrans.mapPullHom η φ = (StrongTrans.naturalityObjIso η u₁.op.toLoc M₁).inv ≫
       (η.app (.mk (op Y))).toFunctor.map φ ≫
@@ -112,6 +117,7 @@ def homApp {M M' : F.obj (.mk (op S))}
     (F.map (f i).op.toLoc).toFunctor.obj M ⟶ (F.map (f i).op.toLoc).toFunctor.obj M' :=
   ψ.hom i
 
+/-- The components `homApp` are the components of the morphism of descent data. -/
 theorem homApp_eq {M M' : F.obj (.mk (op S))}
     (ψ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj M') (i : ι) :
     homApp ψ i = ψ.hom i := (rfl)
@@ -132,6 +138,7 @@ theorem homApp_map {M N : F.obj (.mk (op S))} (φ : M ⟶ N) (i : ι) :
   rw [homApp_eq]
   rfl
 
+/-- The components `homApp` commute with the transition morphisms. -/
 theorem homApp_comm {M M' : F.obj (.mk (op S))}
     (ψ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj M') {Y : C} (q : Y ⟶ S) {i j : ι}
     (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q) (hv : v ≫ f j = q) :
@@ -157,12 +164,15 @@ def objIsoApp {M : F.obj (.mk (op S))} (φ : (F.toDescentData f).obj M ≅ D) (i
     (F.map (f i).op.toLoc).toFunctor.obj M ≅ D.obj i :=
   isoApp φ i
 
+/-- The forward map of `objIsoApp` is a component of the forward map. -/
 theorem objIsoApp_hom {M : F.obj (.mk (op S))} (φ : (F.toDescentData f).obj M ≅ D) (i : ι) :
     (objIsoApp φ i).hom = φ.hom.hom i := isoApp_hom φ i
 
+/-- The inverse map of `objIsoApp` is a component of the inverse map. -/
 theorem objIsoApp_inv {M : F.obj (.mk (op S))} (φ : (F.toDescentData f).obj M ≅ D) (i : ι) :
     (objIsoApp φ i).inv = φ.inv.hom i := isoApp_inv φ i
 
+/-- The components `objIsoApp` commute with the transition morphisms. -/
 theorem objIsoApp_comm {M : F.obj (.mk (op S))} (φ : (F.toDescentData f).obj M ≅ D) {Y : C}
     (q : Y ⟶ S) {i j : ι} (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q) (hv : v ≫ f j = q) :
     (F.map u.op.toLoc).toFunctor.map (objIsoApp φ i).hom ≫ D.hom q u v hu hv =
@@ -200,11 +210,13 @@ def mapObjHom (i : ι) : (η.app (.mk (op (X i)))).toFunctor.obj (D.obj i) ⟶
     (G.map (f i).op.toLoc).toFunctor.obj N :=
   e.inv.hom i
 
+/-- The morphisms `mapObjHom` are the components of the inverse map. -/
 theorem mapObjHom_eq (i : ι) : mapObjHom η e i = e.inv.hom i := (rfl)
 
 instance (i : ι) : IsIso (mapObjHom η e i) :=
   by rw [mapObjHom_eq, ← isoApp_inv]; exact (isoApp e i).isIso_inv
 
+/-- The morphisms `mapObjHom` commute with the transition morphisms. -/
 theorem mapObjHom_comm {Y : C} (q : Y ⟶ S) {i j : ι} (u : Y ⟶ X i) (v : Y ⟶ X j)
     (hu : u ≫ f i = q) (hv : v ≫ f j = q) :
     (G.map u.op.toLoc).toFunctor.map (mapObjHom η e i) ≫

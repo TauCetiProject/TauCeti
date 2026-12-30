@@ -413,7 +413,6 @@ noncomputable def truncatedWittReduction (m : ℕ) [NeZero m] :
     ext x
     exact TruncatedWittVector.constantCoeff_map ((structurePresheaf p).map f).hom x
 
-
 @[simp]
 theorem wittReduction_app_hom (Y : (PerfectFpRingCat.{u} p)ᵒᵖᵒᵖ) :
     ((wittReduction p).app Y).hom = WittVector.constantCoeff := (rfl)

@@ -16,7 +16,6 @@ import Mathlib.LinearAlgebra.Contraction
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Finiteness.Projective
-import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Projective.LinearMap

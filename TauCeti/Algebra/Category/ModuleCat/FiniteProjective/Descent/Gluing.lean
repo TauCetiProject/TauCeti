@@ -5,36 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Sites.IsSheafFor
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Pseudofunctor.Presheaf
-import Mathlib.Algebra.Module.Projective
+public import TauCeti.Algebra.Category.Ring.Presheaf.Gluing
 import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Gluing of elements and morphisms of finite projective modules
 
 Let `R` be a presheaf of commutative rings on a category `C` and `f i : X i ⟶ S` a family of
-morphisms. Suppose that `R` satisfies the sheaf condition for `f` (`Presieve.IsSheafFor`). Then
-the same
-is
-true for every finite projective module over `R(S)`, by the coordinates of a dual basis, and the
-functor from finite projective modules over `R(S)` to descent data along `f` is fully faithful.
-
-The sheaf condition is stated for all pairs of morphisms to the members of the family instead of for
-fibre products, so `C` need not have fibre products.
-
-## Main definitions
-
-* `TauCeti.finiteProjectiveOver.HasScalarGluing` asks for existence of compatible lifts.
+morphisms. If compatible sections of `R` along `f` lift to `R(S)` (`TauCeti.HasScalarGluing`), then
+so do compatible elements of a finite projective module over `R(S)`, by the coordinates of a dual
+basis. If `R` satisfies the sheaf condition for `f` (`Presieve.IsSheafFor`), then the functor from
+finite projective modules over `R(S)` to descent data along `f` is fully faithful, and conversely.
 
 ## Main statements
 
-* `TauCeti.finiteProjectiveOver.HasScalarGluing.exists_oneTmul_eq`,
+* `TauCeti.HasScalarGluing.exists_oneTmul_eq`,
   `TauCeti.finiteProjectiveOver.eq_of_forall_of_injective`: gluing elements of a finite projective
   module.
-* `TauCeti.finiteProjectiveOver.full_of_isSheafFor`,
-  `TauCeti.finiteProjectiveOver.faithful_of_injective`:
-  descent of morphisms.
+* `CategoryTheory.Presieve.IsSheafFor.full_toDescentData`,
+  `TauCeti.finiteProjectiveOver.faithful_of_injective`: descent of morphisms.
+* `TauCeti.finiteProjectiveOver.isSheafFor_of_full_of_faithful`: descent of morphisms implies the
+  sheaf condition.
 * `TauCeti.finiteProjectiveOver.isEquivalence_toDescentData_of_subsingleton`: the case of zero
   rings.
 
@@ -62,41 +54,6 @@ namespace TauCeti.finiteProjectiveOver
 variable {C : Type w} [Category.{v} C] {R : Cᵒᵖ ⥤ CommRingCat.{u}} {ι : Type t} {S : C}
   {X : ι → C} {f : ∀ i, X i ⟶ S}
 
-/-- The presieve sheaf condition in terms of compatible sections of a ring presheaf. -/
-theorem isSheafFor_iff :
-    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f) ↔
-      ∀ c : ∀ i, R.obj (op (X i)), (∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
-        u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) →
-          ∃! a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i := by
-  rw [Presieve.isSheafFor_arrows_iff]
-  exact ⟨fun h c hc ↦ h c fun i j Y u v ↦ hc u v,
-    fun h c hc ↦ h c fun Y i j u v ↦ hc i j Y u v⟩
-
-/-- Scalar existence suffices for gluing, independently of uniqueness. -/
-def HasScalarGluing (R : Cᵒᵖ ⥤ CommRingCat.{u}) (f : ∀ i, X i ⟶ S) : Prop :=
-  ∀ c : ∀ i, R.obj (op (X i)), (∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
-    u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) →
-      ∃ a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i
-
-theorem hasScalarGluing_of_isSheafFor
-    (h : Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
-    HasScalarGluing R f := fun c hc ↦ (isSheafFor_iff.mp h c hc).exists
-
-theorem HasScalarGluing.exists_lift (h : HasScalarGluing R f) {c : ∀ i, R.obj (op (X i))}
-    (hc : ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
-      u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) :
-    ∃ a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i := h c hc
-
-/-- A sheaf has jointly injective scalar restriction maps. -/
-theorem injective_of_isSheafFor
-    (h : Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
-    Function.Injective (fun a : R.obj (op S) ↦ fun i ↦ (R.map (f i).op).hom a) := by
-  intro a b hab
-  refine (isSheafFor_iff.mp h (fun i ↦ (R.map (f i).op).hom a) ?_).unique
-    (fun _ ↦ rfl) (fun i ↦ congrFun hab.symm i)
-  intro Y i j u v huv
-  rw [Functor.map_map_apply_op R rfl, Functor.map_map_apply_op R huv.symm]
-
 /-- An element of a finite projective module `M` over `S` is determined by its restrictions to the
 `X i`. -/
 theorem eq_of_forall_of_injective
@@ -113,13 +70,13 @@ theorem eq_of_forall_of_injective
 
 /-- Compatible elements of the restrictions of a finite projective module `M` to the `X i` come from
 an element of `M`. -/
-theorem HasScalarGluing.exists_oneTmul_eq (h : HasScalarGluing R f) (M : Fiber R S)
+theorem _root_.TauCeti.HasScalarGluing.exists_oneTmul_eq (h : HasScalarGluing R f) (M : Fiber R S)
     {t : ∀ i, carrier (pullbackObj (f i) M)}
     (ht : ∀ ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
       (hv : v ≫ f j = q), restrict (f i) u q hu M (t i) = restrict (f j) v q hv M (t j)) :
     ∃ m, ∀ i, oneTmul (f i) M m = t i := by
   obtain ⟨n, e, l, -, hl⟩ := exists_dualBasis M
-  choose a ha using fun b ↦ h (fun i ↦ functional (f i) (l b) (t i)) fun Y i j u v huv ↦ by
+  choose a ha using fun b ↦ hasScalarGluing_iff.mp h (fun i ↦ functional (f i) (l b) (t i)) fun Y i j u v huv ↦ by
     rw [← functional_restrict (f i) u _ rfl, ← functional_restrict (f j) v _ huv.symm,
       ht _ u v rfl huv.symm]
   refine ⟨∑ b, a b • e b, fun i ↦ ?_⟩
@@ -152,8 +109,8 @@ private theorem exists_map_eq_of_isSheafFor
     (ψ : ((finiteProjectiveOver R).toDescentData f).obj M ⟶
       ((finiteProjectiveOver R).toDescentData f).obj M') :
     ∃ φ, ((finiteProjectiveOver R).toDescentData f).map φ = ψ := by
-  have hg := hasScalarGluing_of_isSheafFor h
-  have hi := injective_of_isSheafFor h
+  have hg := h.hasScalarGluing
+  have hi := h.injective_map
   choose φ hφ using fun m ↦ hg.exists_oneTmul_eq M'
     (t := fun i ↦ linearMap (homApp ψ i) (oneTmul (f i) M m)) fun Y q i j u v hu hv ↦ by
       have h1 := linearMap_transition_oneTmul (α := homApp ψ) (homApp_comm ψ q u v hu hv) m
@@ -171,7 +128,7 @@ private theorem exists_map_eq_of_isSheafFor
 /-- If `R` satisfies the sheaf condition for `f`, then morphisms between finite projective modules
 satisfy descent along `f`: a family of compatible morphisms over the `X i` comes from a morphism
 over `S`. -/
-theorem full_of_isSheafFor
+theorem _root_.CategoryTheory.Presieve.IsSheafFor.full_toDescentData
     (h : Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
     ((finiteProjectiveOver R).toDescentData f).Full :=
   ⟨fun ψ ↦ exists_map_eq_of_isSheafFor h ψ⟩
@@ -179,8 +136,8 @@ theorem full_of_isSheafFor
 /-- If scalar restrictions are jointly injective, then a morphism between finite projective modules
 over `S` is determined by its restrictions to the `X i`. -/
 theorem faithful_of_injective
-    (h : Function.Injective (fun a : R.obj (op S) ↦ fun i ↦ (R.map (f i).op).hom a))
-    : ((finiteProjectiveOver R).toDescentData f).Faithful where
+    (h : Function.Injective (fun a : R.obj (op S) ↦ fun i ↦ (R.map (f i).op).hom a)) :
+    ((finiteProjectiveOver R).toDescentData f).Faithful where
   map_injective {M M' φ φ'} hφ := by
     refine linearMap_injective (LinearMap.ext fun m ↦ eq_of_forall_of_injective h M' fun i ↦ ?_)
     rw [← linearMap_map_oneTmul, ← linearMap_map_oneTmul]
@@ -218,7 +175,7 @@ private noncomputable def scalarOfCompatible (D : (finiteProjectiveOver R).Desce
 theorem isSheafFor_of_full_of_faithful [((finiteProjectiveOver R).toDescentData f).Full]
     [((finiteProjectiveOver R).toDescentData f).Faithful] :
     Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f) := by
-  rw [isSheafFor_iff]
+  rw [CommRingCat.isSheafFor_ofArrows_iff]
   intro c hc
   let M := ofModule S R (R.obj (op S))
   let e := ofModuleEquiv S R (R.obj (op S))
