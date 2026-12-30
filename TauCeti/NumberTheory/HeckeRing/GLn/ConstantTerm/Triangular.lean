@@ -98,14 +98,10 @@ theorem constantTerm_add_apply_eq (hϖ : Irreducible ϖ) (hπ : algebraMap R K �
         f' (GeneralLinearGroup.diagonal fun i ↦ π ^ b i)) :
     constantTerm π f a + f' (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) =
       constantTerm π f' a + f (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) := by
-  -- Split off the trivial coset, where a spherical function takes its value at `ϖ ^ a`.
+  -- Split off the trivial coset, whose term is the value at `ϖ ^ a`.
   have hone (F : (integralGL R K (Fin n)).HeckeFunctionAlgebra A) := add_finsum_cond_ne
     (QuotientGroup.mk 1) (F.finite_support_apply_mul_out (upperUnitriangularGroup (Fin n) K)
       (GeneralLinearGroup.diagonal fun i ↦ π ^ a i))
-  have hval (F : (integralGL R K (Fin n)).HeckeFunctionAlgebra A) :=
-    F.isHeckeFunction.mul_right (GeneralLinearGroup.diagonal fun i ↦ π ^ a i) <|
-      Subgroup.mem_subgroupOf.1 <| QuotientGroup.out_mem_iff.2 <|
-        Eq.refl (QuotientGroup.mk (1 : upperUnitriangularGroup (Fin n) K))
   -- On the other cosets `f` and `f'` agree.
   have hne (u : upperUnitriangularGroup (Fin n) K ⧸
       (integralGL R K (Fin n)).subgroupOf (upperUnitriangularGroup (Fin n) K))
@@ -123,7 +119,8 @@ theorem constantTerm_add_apply_eq (hϖ : Irreducible ϖ) (hπ : algebraMap R K �
       fun he ↦ hu (QuotientGroup.out_mem_iff.1 (Subgroup.mem_subgroupOf.2 ?_))
     exact (GeneralLinearGroup.cartanExponents_diagGL_zpow_mul_eq_iff hϖ hπ (he ▸ hmono)
       u.out.property).1 he
-  rw [constantTerm_apply, constantTerm_apply, ← hone f, ← hone f', hval, hval,
+  rw [constantTerm_apply, constantTerm_apply, ← hone f, ← hone f', apply_mul_out_subgroupOf,
+    apply_mul_out_subgroupOf, OneMemClass.coe_one, mul_one,
     finsum_congr fun u ↦ finsum_congr (hne u)]
   ac_rfl
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+public import TauCeti.NumberTheory.HeckeRing.GLn.UnitriangularCosets
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 import TauCeti.Algebra.BigOperators.Finprod
 
@@ -39,7 +39,8 @@ constant terms of `f` are nonzero.
   non-unit of `R`, only finitely many constant terms are nonzero.
 
 The sum defining a constant term is finite by
-`Subgroup.HeckeFunctionAlgebra.finite_support_apply_mul_out`.
+`Subgroup.HeckeFunctionAlgebra.finite_support_apply_mul_out`, and its terms do not depend on the
+chosen representatives by `Subgroup.HeckeFunctionAlgebra.apply_mul_out_subgroupOf`.
 
 ## References
 

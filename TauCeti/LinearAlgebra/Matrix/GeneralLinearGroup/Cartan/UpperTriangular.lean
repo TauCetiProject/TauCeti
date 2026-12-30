@@ -11,11 +11,10 @@ import TauCeti.Algebra.BigOperators.WithZero
 import TauCeti.Algebra.Order.BigOperators.Majorization.SubsetSum
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Compound
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
-import TauCeti.LinearAlgebra.Matrix.Determinant.Valuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.Valuation.DiscreteValuationRing
-import TauCeti.Order.Fin.Basic
+import TauCeti.Order.Fin.Tuple
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
 /-!
@@ -80,7 +79,7 @@ theorem majorizes_cartanExponents_of_isUpperTriangular {g : GL (Fin n) K}
     Majorizes a (g.cartanExponents R) := by
   refine majorizes_iff_forall_exists_sum_le.2 ⟨?_, fun s ↦ ⟨univ.filter fun i : Fin n ↦ i.val < #s,
     Fin.card_filter_val_lt.trans (min_eq_right (by simpa using s.card_le_univ)), ?_⟩⟩
-  · simpa [Matrix.valuation_det_of_isUpperTriangular _ hg, ha, ← WithZero.exp_sum] using
+  · simpa [Matrix.det_of_isUpperTriangular hg, ha, ← WithZero.exp_sum] using
       valuation_det_eq_exp_neg_sum_cartanExponents (R := R) g
   · simpa only [prefixSum_def] using
       prefixSum_cartanExponents_le_sum_of_isUpperTriangular hg fun i _ ↦ ha i
@@ -100,11 +99,8 @@ theorem valuation_apply_le_of_isUpperTriangular {g : GL (Fin n) K}
   -- The rows `0, …, i` and the columns `0, …, i - 1, j` give a triangular minor.
   let c : Fin i ↪o Fin n := Fin.castLEOrderEmb i.isLt.le
   have hc (l : Fin i) : c l < i := l.isLt
-  let e : Fin (i + 1) ↪o Fin n :=
-    OrderEmbedding.ofStrictMono (Fin.snoc c i) (Fin.strictMono_snoc c.strictMono hc)
-  let f : Fin (i + 1) ↪o Fin n :=
-    OrderEmbedding.ofStrictMono (Fin.snoc c j)
-      (Fin.strictMono_snoc c.strictMono fun l ↦ (hc l).trans_le hij)
+  let e : Fin (i + 1) ↪o Fin n := c.snoc i hc
+  let f : Fin (i + 1) ↪o Fin n := c.snoc j fun l ↦ (hc l).trans_le hij
   have h := (forall_valuation_compound_le_iff (R := R) g i.isLt _).2 le_rfl
     (Set.powersetCard.ofFinEmbEquiv e) (Set.powersetCard.ofFinEmbEquiv f)
   -- The row `i` vanishes in the columns `0, …, i - 1`, so only the corner entry contributes.
@@ -112,7 +108,7 @@ theorem valuation_apply_le_of_isUpperTriangular {g : GL (Fin n) K}
     simpa [e, f, fun l ↦ hg (hc l)] using Matrix.det_submatrix_snoc_snoc g.val c c i j
   have hlead : (IsDiscreteValuationRing.maximalIdeal R).valuation K (g.val.submatrix c c).det =
       WithZero.exp (-prefixSum i (g.cartanExponents R)) := by
-    rw [Matrix.valuation_det_of_isUpperTriangular _ (hg.submatrix_of_strictMono c.strictMono),
+    rw [Matrix.det_of_isUpperTriangular (hg.submatrix_of_strictMono c.strictMono), map_prod,
       prefixSum_eq_sum_castLE i.isLt.le]
     simp only [submatrix_apply, fun l ↦ ha (c l) (hc l)]
     simp [c, ← WithZero.exp_sum]
