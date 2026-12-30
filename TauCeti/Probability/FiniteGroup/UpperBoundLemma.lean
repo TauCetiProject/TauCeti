@@ -45,6 +45,8 @@ distance of a random walk on `G` to the uniform law is controlled.
 * `MeasureTheory.Measure.plancherelSum_dirac`,
   `MeasureTheory.Measure.plancherelSum_uniformOfFinset_univ`: the Plancherel sum is `|G| − 1` for a
   point mass and `0` for the uniform law.
+* `MeasureTheory.Measure.card_mul_sum_sq_dirac_sub_inv_card_eq`: for a point mass,
+  `|G| ∑_x (ν(x) − 1/|G|)² = |G| − 1`.
 * `MeasureTheory.Measure.four_mul_sq_tvDist_div_two_le_re_plancherelSum`: the **upper bound
   lemma** `4 (tvDist ν U / 2)² ≤ Re (plancherelSum ν)` for a probability measure.
 
@@ -124,6 +126,16 @@ theorem card_mul_sum_sq_sub_inv_card_eq_plancherelSum (ν : Measure G) [IsProbab
     card_univ, nsmul_eq_mul]
   field_simp
   ring
+
+/-- For the point mass at an element of a finite group `G`, `|G|` times the squared `ℓ²` distance to
+the uniform law is `|G| - 1`. -/
+theorem card_mul_sum_sq_dirac_sub_inv_card_eq (g : G) :
+    (Fintype.card G : ℝ) * ∑ x, ((dirac g).real {x} - (Fintype.card G : ℝ)⁻¹) ^ 2 =
+      Fintype.card G - 1 := by
+  apply Complex.ofReal_injective
+  rw [card_mul_sum_sq_sub_inv_card_eq_plancherelSum, plancherelSum_dirac]
+  push_cast
+  rfl
 
 /-- The Plancherel sum of the uniform law is `0`. -/
 @[simp]

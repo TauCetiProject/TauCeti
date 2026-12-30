@@ -43,8 +43,8 @@ no irreducibility of the dual representation is needed as an input.
   when the `i`-th row is inversion-invariant and `0` otherwise.
 * `TauCeti.sum_characterTable_sq`: the column quantity `∑_i χᵢ(C)²` is `|G| / |C|` when `C` is
   real and `0` otherwise.
-* `TauCeti.sum_irreducibleCharacter_sq_of_not_isRealClass`: if the class of `g` is not real, the
-  squares `χ(g)²` over the nontrivial irreducible characters sum to `-1`.
+* `TauCeti.sum_irreducibleCharacter_ne_one_sq_of_not_isRealClass`: if the class of `g` is not real,
+  the squares `χ(g)²` over the nontrivial irreducible characters sum to `-1`.
 * `TauCeti.forall_characterTable_inv_iff`: a row of the table is inversion-invariant exactly when
   the irreducible character it records is, the two being the same condition indexed once by
   conjugacy classes and once by group elements.
@@ -165,7 +165,7 @@ theorem sum_characterTable_sq (C : ConjClasses G) :
 
 /-- If the conjugacy class of `g` is not real, that is, if `g` is not conjugate to its inverse, the
 squares `χ(g)²` over the nontrivial irreducible characters sum to `-1`. -/
-theorem sum_irreducibleCharacter_sq_of_not_isRealClass
+theorem sum_irreducibleCharacter_ne_one_sq_of_not_isRealClass
     [DecidablePred fun i => irreducibleCharacter (G := G) k i ≠ 1] {g : G}
     (hg : ¬ IsRealClass (ConjClasses.mk g)) :
     ∑ i with irreducibleCharacter (G := G) k i ≠ 1, irreducibleCharacter k i g ^ 2 = -1 := by
