@@ -115,13 +115,12 @@ theorem atiyahBottForm_adOneFormHodgeStar_adOneFormHodgeStar (a b : adTensorialF
       atiyahBottForm hκ o a b := by
   rw [atiyahBottForm_apply, atiyahBottForm_apply]
   refine congrArg _ (funext fun x ↦ ?_)
-  obtain ⟨e, he, hstar⟩ := o.exists_orthonormalBasis_oneFormHodgeStar (F := AdjointModule IG G)
-    (V := AdjointBundle IG G P) x
+  obtain ⟨e, -, hJ, hJ', he⟩ := o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x
   rw [adPairing_val_eq_smul_riemannianVolumeForm o hκ he,
     adPairing_val_eq_smul_riemannianVolumeForm o hκ he]
   refine congrArg (· • riemannianVolumeForm o x) ?_
-  simp only [adTensorialOneFormsEquivSection_adOneFormHodgeStar, (hstar _).1, (hstar _).2, map_neg,
-    neg_apply]
+  simp only [adTensorialOneFormsEquivSection_adOneFormHodgeStar,
+    Manifold.Orientation.oneFormHodgeStar_apply_apply, hJ, hJ', map_neg, neg_apply, neg_neg]
   ring
 
 /-- **Coexact one-forms are `Ω`-orthogonal to the Coulomb slice**: `Ω(d_Θ^* ζ, b) = 0` if

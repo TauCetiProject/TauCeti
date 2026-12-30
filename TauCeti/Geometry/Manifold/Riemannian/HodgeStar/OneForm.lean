@@ -26,8 +26,6 @@ orthonormal basis `(e₁, e₂)` of a tangent plane, where `J e₁ = e₂`,
 ## Main results
 
 * `TauCeti.Manifold.Orientation.oneFormHodgeStar_oneFormHodgeStar`: `★ ★ α = -α`.
-* `TauCeti.Manifold.Orientation.exists_orthonormalBasis_oneFormHodgeStar`: the values of `★ α` on a
-  positive orthonormal basis.
 * `TauCeti.Manifold.Orientation.exists_eq_riemannianVolumeForm_smul`: every smooth `V`-valued
   two-form is `ξ vol` for a smooth section `ξ` of `V`, using the expression `vol (u, v) = ⟪J u, v⟫`
   of the area form (`TauCeti.Manifold.Orientation.riemannianVolumeForm_eq_inner`).
@@ -89,17 +87,6 @@ theorem oneFormHodgeStar_oneFormHodgeStar (o : Manifold.Orientation I M (Fin 2))
   rw [oneFormHodgeStar_apply_apply, oneFormHodgeStar_apply_apply, neg_neg,
     SmoothAlmostComplexStructure.apply_apply]
   simp
-
-/-- At each point there is a positive orthonormal basis `(e₁, e₂)`, on which the volume form is `1`,
-with `(★ α) e₁ = -α e₂` and `(★ α) e₂ = α e₁` for every one-form `α`. -/
-theorem exists_orthonormalBasis_oneFormHodgeStar (o : Manifold.Orientation I M (Fin 2)) (x : M) :
-    ∃ b : OrthonormalBasis (Fin 2) ℝ (TangentSpace I x),
-      riemannianVolumeForm o x ![b 0, b 1] = 1 ∧
-        ∀ α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯,
-          o.oneFormHodgeStar α x (b 0) = -α x (b 1) ∧ o.oneFormHodgeStar α x (b 1) = α x (b 0) := by
-  obtain ⟨b, -, hJ, hJ', hvol⟩ := o.exists_orthonormalBasis_rightAngleAlmostComplexStructure x
-  exact ⟨b, hvol, fun α ↦ ⟨by rw [oneFormHodgeStar_apply_apply, hJ], by
-    rw [oneFormHodgeStar_apply_apply, hJ', map_neg, neg_neg]⟩⟩
 
 section VolumeForm
 
