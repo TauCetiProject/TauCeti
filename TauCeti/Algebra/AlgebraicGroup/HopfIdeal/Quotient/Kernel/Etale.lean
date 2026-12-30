@@ -18,12 +18,12 @@ import TauCeti.RingTheory.Unramified.Diagonal
 /-!
 # Étale kernels, homomorphisms, and injective differentials
 
-The scheme-theoretic kernel of a morphism of affine groups of finite type over a field is
+If the scheme-theoretic kernel of a morphism of affine groups over a field is of finite type, it is
 étale exactly when the differential at the identity is injective. In particular this detects
 whether the kernel of an isogeny has infinitesimal structure. Neither the source nor the target
 is assumed smooth, and the ground field need not be perfect. If the kernel is also geometrically
 connected, then it is trivial
-(`CommHopfAlgCat.kernelHopfIdeal_eq_augmentation_of_dualCotangentMap_injective`).
+(`CommHopfAlgCat.Hom.kernelHopfIdeal_eq_augmentation_of_dualCotangentMap_injective`).
 
 A faithfully flat affine group homomorphism over any commutative base ring is étale
 exactly when its scheme-theoretic kernel is étale. Thus, over a field, a faithfully flat
@@ -126,46 +126,15 @@ namespace TauCeti.CommHopfAlgCat
 variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k}
 
 /-- The kernel of an affine group morphism is étale exactly when its differential is injective.
-Only the source group scheme, represented by `K`, is required to be of finite type. -/
-theorem algebraEtale_quotient_kernelHopfIdeal_iff [Algebra.FiniteType k K] (f : H ⟶ K) :
+Only the kernel is required to be of finite type. -/
+theorem algebraEtale_quotient_kernelHopfIdeal_iff (f : H ⟶ K)
+    [Algebra.FiniteType k (K ⧸ (kernelHopfIdeal f).toIdeal)] :
     Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) ↔
       Function.Injective (derivationCompLieHom (B := k) f.hom) := by
+  have := Module.Finite.equiv (kernelLieEquiv (B := k) f).toLinearEquiv
   rw [HopfAlgebra.algebraEtale_iff_finrank_lie_eq_zero, finrank_kernelLie]
   rw [← LieSubmodule.finrank_toSubmodule, Submodule.finrank_eq_zero,
     LieSubmodule.toSubmodule_eq_bot, LieHom.ker_eq_bot]
-
-/-- The kernel of a homomorphism with finite-type source is étale exactly when the differential on
-cotangent duals is injective. -/
-theorem algebraEtale_quotient_kernelHopfIdeal_iff_dualCotangentMap_injective
-    [Algebra.FiniteType k K] (f : H ⟶ K) :
-    Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) ↔
-      Function.Injective (Derivation.dualCotangentMap f.hom) := by
-  have h : derivationCompLieHom (B := k) f.hom ∘ Derivation.cotangentLinearEquiv (R := k) =
-      Derivation.cotangentLinearEquiv (R := k) ∘ Derivation.dualCotangentMap f.hom :=
-    funext fun x ↦ by
-      rw [Function.comp_apply, Function.comp_apply, derivationCompLieHom_apply,
-        Derivation.cotangentLinearEquiv_dualCotangentMap]
-  rw [algebraEtale_quotient_kernelHopfIdeal_iff, ← EquivLike.injective_comp
-    (Derivation.cotangentLinearEquiv (R := k) (A := K) (B := k)), h,
-    EquivLike.comp_injective]
-
-/-- **A connected kernel is trivial if the differential is injective.** Let `f` be a homomorphism
-of affine groups over a field with source of finite type. If the scheme-theoretic kernel of `f` is
-geometrically connected and the differential of `f` at the identity is injective, then the kernel
-is trivial. -/
-theorem kernelHopfIdeal_eq_augmentation_of_dualCotangentMap_injective {k : Type u} [Field k]
-    {H K : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k K] (f : H ⟶ K)
-    (hconn : geometricallyConnectedCommHopfAlgProperty k
-      (CommHopfAlgCat.quotient K (kernelHopfIdeal f)))
-    (hinj : Function.Injective (Derivation.dualCotangentMap f.hom)) :
-    kernelHopfIdeal f = HopfIdeal.augmentation k K := by
-  have h := hconn.augmentation_eq_bot_of_finrank_lie_eq_zero
-    (HopfAlgebra.algebraEtale_iff_finrank_lie_eq_zero.mp
-      ((algebraEtale_quotient_kernelHopfIdeal_iff_dualCotangentMap_injective f).mpr hinj))
-  refine le_antisymm (HopfIdeal.le_augmentation _ _ _) fun a ha ↦ ?_
-  rw [← CommHopfAlgCat.mkQuotient_eq_zero_iff, ← HopfIdeal.mem_bot (R := k), ← h,
-    HopfIdeal.mem_augmentation, CoalgHomClass.counit_comp_apply]
-  exact (HopfIdeal.mem_augmentation k K).mp ha
 
 /-- An affine group morphism from a finite-type source over a field with injective differential
 has a finite scheme-theoretic kernel. -/
@@ -178,6 +147,44 @@ theorem moduleFinite_quotient_kernelHopfIdeal_of_derivationCompLieHom_injective
   exact Algebra.FormallyUnramified.finite_of_free k _
 
 end TauCeti.CommHopfAlgCat
+
+namespace CommHopfAlgCat.Hom
+
+open TauCeti TauCeti.CommHopfAlgCat
+
+variable {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{u} k}
+
+/-- If the kernel of a homomorphism is of finite type, then it is étale exactly when the
+differential on cotangent duals is injective. -/
+theorem algebraEtale_quotient_kernelHopfIdeal_iff_dualCotangentMap_injective
+    (f : H ⟶ K) [Algebra.FiniteType k (K ⧸ (kernelHopfIdeal f).toIdeal)] :
+    Algebra.Etale k (K ⧸ (kernelHopfIdeal f).toIdeal) ↔
+      Function.Injective (Derivation.dualCotangentMap f.hom) := by
+  have h : derivationCompLieHom (B := k) f.hom ∘ Derivation.cotangentLinearEquiv (R := k) =
+      Derivation.cotangentLinearEquiv (R := k) ∘ Derivation.dualCotangentMap f.hom :=
+    funext fun x ↦ by
+      rw [Function.comp_apply, Function.comp_apply, derivationCompLieHom_apply,
+        Derivation.cotangentLinearEquiv_dualCotangentMap]
+  rw [algebraEtale_quotient_kernelHopfIdeal_iff, ← EquivLike.injective_comp
+    (Derivation.cotangentLinearEquiv (R := k) (A := K) (B := k)), h,
+    EquivLike.comp_injective]
+
+/-- **A connected kernel is trivial if the differential is injective.** Let `f` be a homomorphism
+of affine groups over a field whose scheme-theoretic kernel is of finite type. If the kernel is
+geometrically connected and the differential of `f` at the identity is injective, then the kernel
+is trivial. -/
+theorem kernelHopfIdeal_eq_augmentation_of_dualCotangentMap_injective
+    (f : H ⟶ K) [Algebra.FiniteType k (K ⧸ (kernelHopfIdeal f).toIdeal)]
+    (hconn : geometricallyConnectedCommHopfAlgProperty k
+      (CommHopfAlgCat.quotient K (kernelHopfIdeal f)))
+    (hinj : Function.Injective (Derivation.dualCotangentMap f.hom)) :
+    kernelHopfIdeal f = HopfIdeal.augmentation k K :=
+  (HopfIdeal.augmentation_quotient_eq_bot_iff _).mp <|
+    hconn.augmentation_eq_bot_of_finrank_lie_eq_zero
+      (HopfAlgebra.algebraEtale_iff_finrank_lie_eq_zero.mp
+        (f.algebraEtale_quotient_kernelHopfIdeal_iff_dualCotangentMap_injective.mpr hinj))
+
+end CommHopfAlgCat.Hom
 
 namespace CommHopfAlgCat
 

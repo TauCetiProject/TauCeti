@@ -25,7 +25,7 @@ Only the generated quotient needs to be of finite type; smoothness or reducednes
 
 On points, a homomorphism from a connected affine group to an affine group of finite type over a
 field takes values in the points of the identity component
-(`TauCeti.CommHopfAlgCat.range_mapDomain_le_quotientPointsSubgroup_identityComponentHopfIdeal`).
+(`BialgHom.range_mapDomain_le_quotientPointsSubgroup_identityComponentHopfIdeal`).
 
 ## Reference
 
@@ -48,7 +48,8 @@ variable {k : Type u} [Field k]
 /-- **The points of a connected subgroup lie in the identity component.** For a homomorphism from a
 connected affine group `L` to an affine group `G` of finite type over a field, the images of the
 points of `L` lie in the subgroup of points of `G°`. -/
-theorem range_mapDomain_le_quotientPointsSubgroup_identityComponentHopfIdeal {H L A : Type*}
+theorem _root_.BialgHom.range_mapDomain_le_quotientPointsSubgroup_identityComponentHopfIdeal
+    {H L A : Type*}
     [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [CommRing L] [HopfAlgebra k L]
     [ConnectedSpace (PrimeSpectrum L)] [CommRing A] [Algebra k A] (f : H →ₐc[k] L) :
     (f.mapDomain (A := A)).range ≤ quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
