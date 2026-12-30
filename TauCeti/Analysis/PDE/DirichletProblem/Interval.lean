@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.Regularity.Interval
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -172,7 +173,7 @@ theorem integral_intervalDirichletSlope (hx : x₀ < x₁) (hlam : 0 < lam) (g�
   have hc0 := (setIntegral_inv_pos (by simp [hx]) measure_Ioo_lt_top.ne hlam ha hla).ne'
   have hle := hla.norm_inv_le_inv hlam
   have h1 : Integrable (fun t => (a t)⁻¹) (volume.restrict (Ioo x₀ x₁)) :=
-    Integrable.of_bound ha.aemeasurable.inv.aestronglyMeasurable _ hle
+    integrable_inv_of_ae_le hlam ha hla
   have h2 : Integrable (fun t => (a t)⁻¹ * G t) (volume.restrict (Ioo x₀ x₁)) :=
     hG.bdd_mul ha.aemeasurable.inv.aestronglyMeasurable hle
   simp only [intervalDirichletSlope, mul_sub]

@@ -35,8 +35,6 @@ integrals over a set `s`. The space in which `ψ` takes its values is assumed co
 * `MeasureTheory.integral_smul_sub_const_of_integral_eq_zero`: `∫ ψ • (f - c) = ∫ ψ • f`.
 * `MeasureTheory.integral_mul_sub_const_of_integral_eq_zero`: `∫ ψ * (f - c) = ∫ ψ * f`.
 * `MeasureTheory.integral_sub_const_mul_of_integral_eq_zero`: `∫ (f - c) * ψ = ∫ f * ψ`.
-* `MeasureTheory.integral_mul_eq_setIntegral_sub_const_mul`: if `ψ` is integrable on `B`, vanishes
-  almost everywhere off `B`, and has `∫ ψ = 0`, then `∫ φ * ψ = ∫_B (φ - c) * ψ`.
 -/
 
 public section
@@ -160,17 +158,5 @@ theorem integral_sub_const_mul_of_integral_eq_zero (hψ : Integrable ψ μ) (h0 
     have h := integral_sub_map_of_integral_eq_zero (E := A) (F := A) _ hc hψ h0 fun x ↦ f x * ψ x
     simpa only [sub_mul, AddMonoidHom.coe_mulLeft] using h
   · simp only [integral_of_not_completeSpace hA]
-
-/-- If `ψ` is integrable on `B`, vanishes almost everywhere off `B`, and has total integral zero,
-then `∫ φ * ψ = ∫_B (φ - c) * ψ` for every function `φ` and constant `c`. Integrability of
-`φ * ψ` is not assumed: without it, both integrals are `0` by convention. -/
-theorem integral_mul_eq_setIntegral_sub_const_mul {B : Set α}
-    (hψ : IntegrableOn ψ B μ) (hsupp : ∀ᵐ x ∂μ, x ∉ B → ψ x = 0)
-    (h0 : ∫ x, ψ x ∂μ = 0) (φ : α → A) (c : A) :
-    ∫ x, φ x * ψ x ∂μ = ∫ x in B, (φ x - c) * ψ x ∂μ := by
-  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero (s := B)
-    (hsupp.mono fun x hx hxB ↦ by rw [hx hxB, mul_zero]),
-    integral_sub_const_mul_of_integral_eq_zero hψ
-      ((setIntegral_eq_integral_of_ae_compl_eq_zero hsupp).trans h0) φ c]
 
 end MeasureTheory

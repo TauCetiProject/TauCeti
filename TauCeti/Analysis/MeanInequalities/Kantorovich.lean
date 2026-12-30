@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Def
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # The Kantorovich inequality
@@ -61,11 +62,8 @@ theorem integral_mul_integral_inv_le {α : Type*} [MeasurableSpace α] {μ : Mea
   swap
   · rw [integral_undef hfi, zero_mul]
     positivity
-  have hfi' : Integrable (fun a ↦ (f a)⁻¹) μ := by
-    refine Integrable.of_bound hfi.aemeasurable.inv.aestronglyMeasurable m⁻¹ ?_
-    filter_upwards [hfb] with a ha
-    rw [Real.norm_eq_abs, abs_inv, abs_of_pos (hm.trans_le ha.1)]
-    exact inv_anti₀ hm ha.1
+  have hfi' : Integrable (fun a ↦ (f a)⁻¹) μ :=
+    integrable_inv_of_ae_le hm hfi.1 (hfb.mono fun _ ha ↦ ha.1)
   -- Integrate `f + m * M * f⁻¹ ≤ m + M`.
   have hsum : ∫ a, f a ∂μ + m * M * ∫ a, (f a)⁻¹ ∂μ ≤ m + M := by
     rw [← integral_const_mul, ← integral_add hfi (hfi'.const_mul _)]

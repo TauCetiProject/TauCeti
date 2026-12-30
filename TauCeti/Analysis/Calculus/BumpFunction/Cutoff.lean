@@ -1176,7 +1176,7 @@ theorem setIntegral_norm_gradient_sq_le_of_tsupport_subset_closedBall
     (hψts : tsupport ψ ⊆ closedBall x₀ R) (hψg : ∀ x ∈ closedBall x₀ R, ‖∇ ψ x‖ ≤ K) :
     ∫ x in s, ‖∇ ψ x‖ ^ 2 ∂mu ≤ K ^ 2 * mu.real (closedBall x₀ R) :=
   setIntegral_sq_le_of_support_subset measure_closedBall_lt_top (ψ := fun x => ‖∇ ψ x‖)
-    (fun x hx => hψts (support_fderiv_subset ℝ fun hfd => hx (by simp [_root_.gradient, hfd])))
+    (support_subset_iff'.2 fun x hx => by simp [gradient_of_notMem_tsupport fun h => hx (hψts h)])
     fun x hx => by simpa using hψg x hx
 
 section ScaledCutoff

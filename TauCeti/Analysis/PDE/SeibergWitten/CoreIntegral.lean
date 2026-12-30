@@ -16,7 +16,6 @@ import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Logarithm
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.Analysis.Normed.Ring.Multiset
 import TauCeti.MeasureTheory.Integral.Bochner.BoundedOverlap
-import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
@@ -493,9 +492,10 @@ theorem integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_cutoffCurrent_le
     hD hχ hχ₀ hc hχ₁ hχI hρ hcore hDR
   -- `‖P‖ ≤ (2R)ᵐ` on the disc.
   have := isFiniteMeasure_negSliceMeasure hint
-  have hneg := norm_integral_le_of_measure_compl_eq_zero (μ := negSliceMeasure f R)
-    (h := fun w ↦ ‖P.eval w‖ ^ 2) (C := ((2 * R) ^ Multiset.card D) ^ 2)
-    negSliceMeasure_compl_closedBall fun w hw ↦ by
+  have hneg := norm_integral_le_of_norm_le_const (μ := negSliceMeasure f R)
+    (f := fun w ↦ ‖P.eval w‖ ^ 2) (C := ((2 * R) ^ Multiset.card D) ^ 2) <|
+    Filter.mem_of_superset (mem_ae_iff.2 negSliceMeasure_compl_closedBall) fun w hw ↦ by
+      dsimp only [mem_ofPred_eq]
       rw [Real.norm_of_nonneg (sq_nonneg _)]
       refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
       rw [Polynomial.eval_multiset_prod_X_sub_C]

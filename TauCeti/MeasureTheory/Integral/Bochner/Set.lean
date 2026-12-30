@@ -15,6 +15,7 @@ import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Continuity of parametric integrals with compactly supported integrand
@@ -32,11 +33,10 @@ adherent to its interior where it is positive against a measure positive on none
 bounds for the integral of the reciprocal of a function bounded below by a positive constant, the
 bound `∫_s ψ² ≤ K² |B|` for a function bounded by `K` on a finite-measure set `B` and vanishing off
 it, the bound `∫ ‖f‖ ≤ K |s|` for a function bounded by `K` on a set `s` of finite measure and
-vanishing off it, the bound `‖∫ h dμ‖ ≤ C μ(X)` against a finite measure `μ` carried by a set on
-which `h` is bounded by `C`, the integral of `Φ x (f₀ x)` for an almost everywhere zero extension
-`f₀` of `f` from `s` and an integrand `Φ` vanishing at `0`, the identity `∫ 1_s • f = ∫_s f` for a
-measurable set `s`, and that a continuous square-integrable function `h` with
-`∫ conj (h x) * h x = 0` vanishes, against a measure positive on nonempty open sets.
+vanishing off it, the integral of `Φ x (f₀ x)` for an almost everywhere zero extension `f₀` of `f`
+from `s` and an integrand `Φ` vanishing at `0`, the identity `∫ 1_s • f = ∫_s f` for a measurable
+set `s`, and that a continuous square-integrable function `h` with `∫ conj (h x) * h x = 0`
+vanishes, against a measure positive on nonempty open sets.
 It also bounds the integral over a measurable set `S` by integrals over unions with disjoint sets,
 that an integrable function `σ` satisfying `m ≤ K σ` on `[a, a + K]` (`K ≥ 0`) gives
 `m ≤ ∫_a^{a+K} σ`, that a pointwise bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` with `g₁` and `g₂` integrable on
@@ -79,8 +79,6 @@ integrals of any two functions over any set differ by at most their `L¹` distan
   `B` and vanishing off it has `∫_s ψ² ≤ K² |B|` over every set `s`.
 * `TauCeti.integral_norm_le_of_forall_compl_eq_zero`: a function bounded by `K` on a set `s` of
   finite measure and vanishing off it has `∫ ‖f‖ ≤ K |s|`.
-* `TauCeti.norm_integral_le_of_measure_compl_eq_zero`: a function bounded by `C` on a set `s`
-  integrates against a finite measure `μ` carried by `s` to at most `C μ(X)`.
 * `TauCeti.integral_eq_setIntegral_of_ae_eq_indicator`: if `f₀` is almost everywhere the zero
   extension `1_s f` and `Φ x 0 = 0`, then `∫ Φ x (f₀ x) = ∫_s Φ x (f x)`.
 * `MeasureTheory.Integrable.integral_sub_indicator_div_mul_eq`: pairing a scaled difference
@@ -106,8 +104,6 @@ integrals of any two functions over any set differ by at most their `L¹` distan
   `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
   with a function `g` bounded by `S` on `V ⊆ Ω` is at most `S ∫_Ω |f|`.
-* `MeasureTheory.setLIntegral_enorm_pow_le_ofReal`: a bound on the Bochner integral of `‖f‖ ^ n`
-  over `A` bounds the Lebesgue integral of `‖f‖ₑ ^ n`.
 * `MeasureTheory.integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le`: a function nonnegative
   on `Ω ⊆ S` whose Lebesgue integral over `S` is at most `ENNReal.ofReal E` is integrable on `Ω`
   with Bochner integral at most `E`.
@@ -261,11 +257,9 @@ theorem setIntegral_image_eq_tsum {E M F ι : Type*} [MeasurableSpace E] [Normed
   have hsub : (⋃ i, g '' (P i ∩ s)) ⊆ g '' s :=
     iUnion_subset fun i ↦ image_mono inter_subset_right
   have hdiff : g '' s \ ⋃ i, g '' (P i ∩ s) ⊆ g '' (s ∩ Z) := by
-    rintro _ ⟨⟨x, hxs, rfl⟩, hnot⟩
-    refine ⟨x, ⟨hxs, ?_⟩, rfl⟩
-    by_contra hxZ
-    obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover ⟨hxs, hxZ⟩)
-    exact hnot (mem_iUnion.mpr ⟨i, x, ⟨hi, hxs⟩, rfl⟩)
+    rw [← image_iUnion, ← iUnion_inter, ← sdiff_sdiff_right_self s Z]
+    exact (sdiff_subset_sdiff_right (image_mono (subset_inter hcover sdiff_subset))).trans
+      (subset_image_sdiff g s (s \ Z))
   have hae : (⋃ i, g '' (P i ∩ s)) =ᵐ[μ] g '' s :=
     ae_eq_set.mpr ⟨measure_mono_null (sdiff_eq_empty.mpr hsub).subset (by simp),
       measure_mono_null hdiff hZ⟩
@@ -309,8 +303,7 @@ theorem div_le_setIntegral_inv (hlam : 0 < lam) (ha : AEStronglyMeasurable a (μ
     exact integral_nonneg_of_ae (haM.mono fun _ ht ↦ inv_nonneg.2 (hlam.le.trans ht.1))
   · have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
     have h := integral_mono_ae (integrable_const M⁻¹)
-      (Integrable.of_bound ha.aemeasurable.inv.aestronglyMeasurable _
-        ((haM.mono fun _ ht ↦ ht.1).norm_inv_le_inv hlam))
+      (integrable_inv_of_ae_le hlam ha (haM.mono fun _ ht ↦ ht.1))
       (haM.mono fun _ ht ↦ inv_anti₀ (hlam.trans_le ht.1) ht.2)
     rwa [setIntegral_const, smul_eq_mul, ← div_eq_mul_inv] at h
 
@@ -333,8 +326,8 @@ theorem setIntegral_inv_pos (hs₀ : μ s ≠ 0) (hs : μ s ≠ ∞) (hlam : 0 <
     (ha : AEStronglyMeasurable a (μ.restrict s)) (hlama : ∀ᵐ t ∂μ.restrict s, lam ≤ a t) :
     0 < ∫ t in s, (a t)⁻¹ ∂μ :=
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
-  setIntegral_pos_of_ae_pos hs₀ (Integrable.of_bound ha.aemeasurable.inv.aestronglyMeasurable _
-    (hlama.norm_inv_le_inv hlam)) (hlama.mono fun _ ht => inv_pos.2 (hlam.trans_le ht))
+  setIntegral_pos_of_ae_pos hs₀ (integrable_inv_of_ae_le hlam ha hlama)
+    (hlama.mono fun _ ht => inv_pos.2 (hlam.trans_le ht))
 
 /-- If `a ≥ λ > 0` almost everywhere on `s`, then `|∫_s a⁻¹ G| ≤ λ⁻¹ ∫_s |G|` for every `G`
 integrable on `s`. -/
@@ -399,14 +392,6 @@ theorem setIntegral_sq_le_of_support_subset {E : Type*} [MeasurableSpace E] {mu 
         gcongr
         exact ENNReal.toReal_mono hB.ne (Measure.restrict_apply_le s _)
 
-/-- A function bounded by `C` on a set `s` integrates against a finite measure `μ` carried by `s`
-to at most `C μ(X)`. -/
-theorem norm_integral_le_of_measure_compl_eq_zero {X F : Type*} [MeasurableSpace X]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure X} [IsFiniteMeasure μ] {s : Set X}
-    (hμs : μ sᶜ = 0) {h : X → F} {C : ℝ} (hC : ∀ x ∈ s, ‖h x‖ ≤ C) :
-    ‖∫ x, h x ∂μ‖ ≤ C * μ.real univ :=
-  norm_integral_le_of_norm_le_const <| Filter.mem_of_superset (mem_ae_iff.2 hμs) hC
-
 /-- If `f₀` is almost everywhere the zero extension `1_s f` of `f` and `Φ x 0 = 0` for every
 `x`, then the integral of `Φ x (f₀ x)` over the whole space is the integral of `Φ x (f x)`
 over `s`. -/
@@ -451,24 +436,13 @@ theorem setIntegral_le_setIntegral_add_setIntegral {X : Type*} [MeasurableSpace 
   by_cases hfS : IntegrableOn f S μ
   · set A : Set X := {z | g z < f z}
     have hA : NullMeasurableSet A (μ.restrict S) := hgi.1.nullMeasurableSet_lt hfS.1
-    have hind : Integrable (A.indicator f) (μ.restrict S) := hfS.indicator₀ hA
     have hsub : A ∩ S ≤ᵐ[μ] T := hgf.mono fun z hz ⟨hzA, hzS⟩ ↦
       by_contra fun hzT ↦ (not_le_of_gt hzA) (hz ⟨hzS, hzT⟩)
-    have hle : (μ.restrict S).restrict A ≤ μ.restrict T := by
-      rw [Measure.restrict_restrict₀ hA]
-      exact Measure.restrict_mono_ae hsub
-    calc ∫ z in S, f z ∂μ ≤ ∫ z in S, (g z + A.indicator f z) ∂μ := by
-          refine integral_mono_ae hfS (hgi.add hind) ?_
-          filter_upwards [hg0] with z hzg
-          by_cases hz : z ∈ A
-          · rw [indicator_of_mem hz]
-            exact le_add_of_nonneg_left hzg
-          · rw [indicator_of_notMem hz, add_zero]
-            exact not_lt.mp hz
-      _ = (∫ z in S, g z ∂μ) + ∫ z in S, A.indicator f z ∂μ := integral_add hgi hind
-      _ = (∫ z in S, g z ∂μ) + ∫ z in A, f z ∂(μ.restrict S) := by rw [integral_indicator₀ hA]
-      _ ≤ (∫ z in S, g z ∂μ) + ∫ z in T, f z ∂μ :=
-          add_le_add le_rfl (integral_mono_measure hle hf0 hfi)
+    rw [← integral_add_compl₀ hA hfS, add_comm]
+    refine add_le_add ((setIntegral_mono_on₀ hfS.integrableOn hgi.integrableOn hA.compl
+      fun z hz ↦ not_lt.1 hz).trans (setIntegral_le_integral hgi hg0)) ?_
+    rw [Measure.restrict_restrict₀ hA]
+    exact setIntegral_mono_set hfi hf0 hsub
   · rw [integral_undef hfS]
     exact add_nonneg (integral_nonneg_of_ae hg0) (integral_nonneg_of_ae hf0)
 
@@ -602,15 +576,6 @@ theorem setIntegral_mul_le_mul_setIntegral_abs {α : Type*} [MeasurableSpace α]
         mul_le_mul_of_nonneg_left (setIntegral_mono_set hf.abs
           (ae_of_all _ fun _ => abs_nonneg _) (ae_of_all _ hVΩ)) hS0
 
-/-- A bound on the Bochner integral of `‖f‖ ^ n` over `A` bounds the Lebesgue integral of
-`‖f‖ₑ ^ n`. -/
-theorem setLIntegral_enorm_pow_le_ofReal {α E : Type*} [MeasurableSpace α]
-    [SeminormedAddGroup E] {ν : Measure α} {A : Set α} {f : α → E} {n : ℕ} {c : ℝ}
-    (hf : IntegrableOn (fun x => ‖f x‖ ^ n) A ν) (h : ∫ x in A, ‖f x‖ ^ n ∂ν ≤ c) :
-    ∫⁻ x in A, ‖f x‖ₑ ^ n ∂ν ≤ ENNReal.ofReal c :=
-  (MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral hf).trans_le
-    (ENNReal.ofReal_le_ofReal h)
-
 /-- Let `f` be almost everywhere strongly measurable and almost everywhere nonnegative on `Ω ⊆ S`.
 If the Lebesgue integral of `ENNReal.ofReal ∘ f` over `S` is at most `ENNReal.ofReal E` with
 `E ≥ 0`, then `f` is integrable on `Ω` and its Bochner integral over `Ω` is at most `E`. -/
@@ -643,8 +608,10 @@ theorem setIntegral_prod_eq_setIntegral_prod_univ_indicator {α β E : Type*} [M
     {B : Set β} (hB : MeasurableSet B) (f : β → E) :
     ∫ p in S ×ˢ B, f p.2 ∂μ = ∫ p in S ×ˢ univ, B.indicator f p.2 ∂μ := by
   simp only [← indicator_comp_right (s := B) (g := f) Prod.snd]
-  rw [setIntegral_indicator (measurable_snd hB), ← univ_prod, prod_inter_prod, inter_univ,
-    univ_inter]
+  have hset : (S ×ˢ univ) ∩ Prod.snd ⁻¹' B = S ×ˢ B := by
+    ext p
+    simp [mem_prod]
+  rw [setIntegral_indicator (measurable_snd hB), hset]
   simp only [Function.comp_apply]
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {E : Type*} [NormedAddCommGroup E]

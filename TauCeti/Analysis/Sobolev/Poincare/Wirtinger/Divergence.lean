@@ -130,8 +130,10 @@ private theorem abs_integral_mul_le_of_integral_eq_zero {p r : ℝ≥0∞} [Fact
     (φ.hasCompactSupport.memLp_gradient (φ.contDiff.of_le (by simp))).eLpNorm_ne_top
   have hhB : MemLp h r (μ.restrict B) := hh.restrict B
   have heq : ∫ x, h x * (φ : E → ℝ) x ∂μ = ∫ x in B, ((φ : E → ℝ) x - c) * h x ∂μ := by
-    simpa only [mul_comm (h _)] using
-      integral_mul_eq_setIntegral_sub_const_mul (hhB.integrable hr1) hsupp hmean (φ : E → ℝ) c
+    rw [integral_sub_const_mul_of_integral_eq_zero (hhB.integrable hr1)
+        ((setIntegral_eq_integral_of_ae_compl_eq_zero hsupp).trans hmean),
+      setIntegral_eq_integral_of_ae_compl_eq_zero (hsupp.mono fun x hx hxB => by simp [hx hxB])]
+    simp only [mul_comm (h _)]
   have hHolder := enorm_integral_smul_le (μ := μ.restrict B) (p := s) (q := r)
     (a := fun x => (φ : E → ℝ) x - c) (f := h)
   have hfin : ENNReal.ofReal (K * t) * μ B ^ (-δ) * eLpNorm h r μ ≠ ⊤ := by

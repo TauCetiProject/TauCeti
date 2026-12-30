@@ -14,6 +14,7 @@ import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Order.Filter.Basic
 import TauCeti.Topology.MetricSpace.Holder
@@ -270,7 +271,7 @@ theorem mul_setIntegral_inv_eq (hx : x₀ < x₁) {lam : ℝ} (hlam : 0 < lam)
     field_simp
     linarith
   have h1 : Integrable (fun t => k * (a t)⁻¹) (volume.restrict (Ioo x₀ x₁)) :=
-    (Integrable.of_bound ha.aemeasurable.inv.aestronglyMeasurable _ hinv).const_mul k
+    (integrable_inv_of_ae_le hlam ha hlama).const_mul k
   have h2 : Integrable (fun t => (a t)⁻¹ * (Φ t + F t)) (volume.restrict (Ioo x₀ x₁)) :=
     (hΦ.add hF).bdd_mul ha.aemeasurable.inv.aestronglyMeasurable hinv
   rw [W1p.intervalTraceL_apply,
