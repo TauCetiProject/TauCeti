@@ -132,8 +132,8 @@ theorem norm_curveVelocity_comp_le (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ 
   simpa only [curveVelocityWithin_univ] using
     h.norm_curveVelocityWithin_comp_le (s := Set.univ) hγ.mdifferentiableWithinAt
 
-/-- The projected velocity has the same norm as the source velocity if
-and only if the source velocity is horizontal. -/
+/-- Along a curve differentiable within `s` at `t`, the projected velocity has the same norm as the
+source velocity if and only if the source velocity is horizontal. -/
 theorem norm_curveVelocityWithin_comp_eq_iff
     (hγ : MDifferentiableWithinAt 𝓘(ℝ, ℝ) I γ s t) :
     ‖curveVelocityWithin J (f ∘ γ) s t‖ = ‖curveVelocityWithin I γ s t‖ ↔

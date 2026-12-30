@@ -150,14 +150,14 @@ private theorem isLeafwisePath_blendPath (hφ : F.IsFoliationChart φ) (hm : 1 �
     have hβ := (contDiff_smoothStep (n := 1) ((2 * a + b) / 3)
       ((a + 2 * b) / 3)).contDiffWithinAt (s := Icc 0 1) (x := t)
     refine (hφ.isLeafwiseAt_symm_comp_mk hm (((contDiffWithinAt_const.sub hβ).smul hy).add
-      (hβ.smul (hx t ⟨hat, ht.2⟩))) ht hmem).congr (nhdsWithin_le_nhds ?_) ht
+      (hβ.smul (hx t ⟨hat, ht.2⟩))) hmem).congr (nhdsWithin_le_nhds ?_) ht
     filter_upwards [Ioi_mem_nhds hat] with u hu
     exact blendPath_of_lt hu
   · -- After the cutoff ends, the horizontal coordinate is `x`.
     rw [blendCoord, show smoothStep ((2 * a + b) / 3) ((a + 2 * b) / 3) t = 1 from
       smoothStep_of_right_le (by linarith) (by linarith)] at hmem
     simp only [sub_self, zero_smul, one_smul, zero_add] at hmem
-    refine (hφ.isLeafwiseAt_symm_comp_mk hm (hx t ⟨hat, ht.2⟩) ht hmem).congr
+    refine (hφ.isLeafwiseAt_symm_comp_mk hm (hx t ⟨hat, ht.2⟩) hmem).congr
       (nhdsWithin_le_nhds ?_) ht
     filter_upwards [Ioi_mem_nhds (show (a + 2 * b) / 3 < t by linarith)] with u hu
     exact blendPath_of_lt_of_le hab (by linarith [mem_Ioi.1 hu]) hu.le
@@ -350,7 +350,7 @@ private theorem isSliding_id_translate {φ : PartialDiffeomorph I 𝓘(ℝ, P ×
         ((continuous_snd.comp_continuousOn hφι).comp continuousOn_fst mapsTo_fst_prod))
       fun q hq ↦ hmem q.1 hq.1 q.2 hq.2
   isLeafwisePath z hz := isLeafwisePath_iff_forall_isLeafwiseAt.2 fun t ht ↦
-    hφ.isLeafwiseAt_symm_comp_mk hm ((hx t ht).add contDiffWithinAt_const) ht (hmem z hz t ht)
+    hφ.isLeafwiseAt_symm_comp_mk hm ((hx t ht).add contDiffWithinAt_const) (hmem z hz t ht)
   apply_zero z hz := by
     simp only [hx₀, add_sub_cancel, Prod.mk.eta]
     exact φ.left_inv (hι₀ z hz).2

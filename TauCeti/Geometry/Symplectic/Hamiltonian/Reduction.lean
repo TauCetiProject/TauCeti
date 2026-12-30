@@ -168,9 +168,8 @@ theorem isMIntegralCurve_comp_of_mpullback_eq (hX : σ.IsHamiltonianVectorField 
   have hdp := (hp (γ t)).mdifferentiableAt (by simp)
   -- The velocity `Y` of `γ` is a lift of `X`, since `di Y` is the velocity of `i ∘ γ`.
   have hY : mfderiv I₀ I i (γ t) (Manifold.curveVelocity I₀ γ t) = X (i (γ t)) := by
-    rw [← Manifold.curveVelocity_map hdi (hγ t), ← Manifold.curveVelocityWithin_univ]
-    exact Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt (hiγ t).hasMFDerivWithinAt
-      uniqueDiffWithinAt_univ
+    rw [← Manifold.curveVelocity_map hdi (hγ t)]
+    exact Manifold.curveVelocity_eq_of_hasMFDerivAt (hiγ t)
   have hpY := hη.mfderiv_eq_hamiltonianVectorField_of_mpullback_eq hi hp hpi hX hfF (hf t) (hF t)
     (hsurj t) hY
   -- So `p ∘ γ` has velocity `dp Y = X_F`.

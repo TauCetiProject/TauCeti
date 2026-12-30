@@ -102,7 +102,7 @@ private theorem perturbedMFDeriv_comp_fst_apply_stdComplexLineImag :
     ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ ↦ H) (fun w ↦ γ w.1) z stdComplexLineImag =
       -ω.hamiltonianVectorField H (γ z.1) := by
   rw [perturbedMFDeriv_apply_stdComplexLineImag, stdComplexLineImag_eq,
-    Manifold.mfderiv_comp_fst_apply_zero_one, zero_sub]
+    Manifold.mfderiv_comp_fst_apply_zero_mk, zero_sub]
 
 /-- **Time-independent Floer cylinders.** For the cylindrical perturbation `K = H dt` of an
 autonomous Hamiltonian and any almost complex structure `J` on the tangent space, the map

@@ -179,7 +179,7 @@ theorem tendsto_tangentBundle_mfderiv_atTop_of_floer (t : ℝ) (w : ℝ × ℝ) 
     obtain ⟨h₁, h₂⟩ : L stdComplexLineReal = 0 ∧
         L stdComplexLineImag = ω.hamiltonianVectorField (H t) (x t) :=
       mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
-        (v := fun z ↦ x z.2) (hvfl (0, t)) fun _ ↦ rfl
+        (v := fun z ↦ x z.2) (hvfl (0, t)) (.of_forall fun _ ↦ rfl)
     exact (L.apply_stdComplexLine w).trans (by rw [h₁, h₂, smul_zero, zero_add])
   have hpts : Tendsto (fun n ↦ (n, ((0 : ℝ), (z (φ n)).2))) atTop (atTop ×ˢ 𝓝 ((0 : ℝ), t)) :=
     tendsto_id.prodMk (tendsto_const_nhds.prodMk_nhds

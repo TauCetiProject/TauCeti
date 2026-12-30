@@ -146,27 +146,30 @@ theorem segment_subset_target_of_snd_eq (hφ : F.IsFoliationChart φ) {a b : P �
 the foliation wherever its horizontal coordinate `p` is differentiable. -/
 theorem curveVelocityWithin_symm_comp_mk_mem (hφ : F.IsFoliationChart φ) (hm : m ≠ 0)
     {p : ℝ → P} {w : Q} {s : Set ℝ} {t : ℝ} (hp : DifferentiableWithinAt ℝ p s t)
-    (hs : UniqueDiffWithinAt ℝ s t) (ht : (p t, w) ∈ φ.target) :
+    (ht : (p t, w) ∈ φ.target) :
     curveVelocityWithin I (fun u ↦ φ.symm (p u, w)) s t ∈ F.distribution (φ.symm (p t, w)) := by
-  have hd : HasDerivWithinAt (fun u ↦ (p u, w)) (derivWithin p s t, 0) s t :=
-    hp.hasDerivWithinAt.prodMk (hasDerivWithinAt_const t s w)
-  have hc : (fun u ↦ φ.symm (p u, w)) = φ.symm ∘ fun u ↦ (p u, w) := rfl
-  rw [hc, curveVelocityWithin_map (φ.symm.mdifferentiableAt hm ht)
-    hd.differentiableWithinAt.mdifferentiableWithinAt, curveVelocityWithin_eq_derivWithin,
-    hd.derivWithin hs]
-  exact hφ.mfderiv_symm_apply_mem hm ht rfl
+  by_cases hs : UniqueDiffWithinAt ℝ s t
+  · have hd : HasDerivWithinAt (fun u ↦ (p u, w)) (derivWithin p s t, 0) s t :=
+      hp.hasDerivWithinAt.prodMk (hasDerivWithinAt_const t s w)
+    have hc : (fun u ↦ φ.symm (p u, w)) = φ.symm ∘ fun u ↦ (p u, w) := rfl
+    rw [hc, curveVelocityWithin_map (φ.symm.mdifferentiableAt hm ht)
+      hd.differentiableWithinAt.mdifferentiableWithinAt, curveVelocityWithin_eq_derivWithin,
+      hd.derivWithin hs]
+    exact hφ.mfderiv_symm_apply_mem hm ht rfl
+  · rw [curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt hs]
+    exact Submodule.zero_mem _
 
 /-- A curve `u ↦ φ.symm (p u, w)` with constant transverse coordinate in a foliation chart, whose
 horizontal coordinate `p` is `C¹` within `[0, 1]` at `t`, is leafwise at `t`. -/
 theorem isLeafwiseAt_symm_comp_mk (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m) {p : ℝ → P} {w : Q}
-    {t : ℝ} (hp : ContDiffWithinAt ℝ 1 p (Icc 0 1) t) (ht : t ∈ Icc (0 : ℝ) 1)
+    {t : ℝ} (hp : ContDiffWithinAt ℝ 1 p (Icc 0 1) t)
     (hpt : (p t, w) ∈ φ.target) :
     F.IsLeafwiseAt (fun u ↦ φ.symm (p u, w)) t :=
   isLeafwiseAt_iff.2
     ⟨((φ.symm.contMDiffOn.contMDiffAt (φ.open_target.mem_nhds hpt)).of_le hm).comp_contMDiffWithinAt
         t (hp.prodMk contDiffWithinAt_const).contMDiffWithinAt,
       hφ.curveVelocityWithin_symm_comp_mk_mem (zero_lt_one.trans_le hm).ne'
-        (hp.differentiableWithinAt one_ne_zero) (uniqueDiffOn_Icc zero_lt_one t ht) hpt⟩
+        (hp.differentiableWithinAt one_ne_zero) hpt⟩
 
 /-- The inverse image of a horizontal segment contained in the chart target is a leafwise path.
 The segment can be taken in a smaller convex region of the target, for example to keep the path
@@ -181,7 +184,7 @@ theorem isLeafwisePath_symm_comp_lineMap (hφ : F.IsFoliationChart φ) (hm : 1 �
     funext fun u ↦ congrArg φ.symm (hl u)
   rw [hc]
   exact isLeafwisePath_iff_forall_isLeafwiseAt.2 fun t ht ↦
-    hφ.isLeafwiseAt_symm_comp_mk hm (AffineMap.contDiff_lineMap _ _).contDiffWithinAt ht
+    hφ.isLeafwiseAt_symm_comp_mk hm (AffineMap.contDiff_lineMap _ _).contDiffWithinAt
       (hl t ▸ hseg (lineMap_mem_segment ℝ a b ht))
 
 /-- **Plaques lie in leaves.** Two points of the domain of a foliation chart with the same

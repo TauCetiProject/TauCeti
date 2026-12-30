@@ -50,15 +50,18 @@ on its coordinate velocity. -/
 theorem derivWithin_parametrization_subtype {f g : ℝ → ℝ} {U : Opens P}
     {γ : ℝ → U} {s : Set ℝ} {t : ℝ}
     (hf : DifferentiableAt ℝ f (γ t).val.2) (hg : DifferentiableAt ℝ g (γ t).val.2)
-    (hγ : MDifferentiableWithinAt 𝓘(ℝ) IP γ s t) (hs : UniqueDiffWithinAt ℝ s t) :
+    (hγ : MDifferentiableWithinAt 𝓘(ℝ) IP γ s t) :
     derivWithin (fun r ↦ parametrization f g (γ r).val) s t =
       fderiv ℝ (parametrization f g) (γ t).val
         (derivWithin (fun r ↦ (γ r).val) s t) := by
-  have hc : DifferentiableWithinAt ℝ (fun r ↦ (γ r).val) s t :=
-    (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero |>.comp_mdifferentiableWithinAt t hγ)
-      |>.differentiableWithinAt
-  exact ((differentiableAt_parametrization hf hg).hasFDerivAt.comp_hasDerivWithinAt t
-    hc.hasDerivWithinAt).derivWithin hs
+  by_cases hs : UniqueDiffWithinAt ℝ s t
+  · have hc : DifferentiableWithinAt ℝ (fun r ↦ (γ r).val) s t :=
+      (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero |>.comp_mdifferentiableWithinAt t hγ)
+        |>.differentiableWithinAt
+    exact ((differentiableAt_parametrization hf hg).hasFDerivAt.comp_hasDerivWithinAt t
+      hc.hasDerivWithinAt).derivWithin hs
+  · rw [derivWithin_zero_of_not_uniqueDiffWithinAt hs,
+      derivWithin_zero_of_not_uniqueDiffWithinAt hs, map_zero]
 
 section Speed
 
@@ -74,10 +77,10 @@ include hmetric
 /-- The Euclidean speed of the immersed curve equals its native Riemannian speed. -/
 theorem norm_derivWithin_parametrization_eq {γ : ℝ → U} {s : Set ℝ} {t : ℝ}
     (hf : DifferentiableAt ℝ f (γ t).val.2) (hg : DifferentiableAt ℝ g (γ t).val.2)
-    (hγ : MDifferentiableWithinAt 𝓘(ℝ) IP γ s t) (hs : UniqueDiffWithinAt ℝ s t) :
+    (hγ : MDifferentiableWithinAt 𝓘(ℝ) IP γ s t) :
     ‖derivWithin (fun r ↦ parametrization f g (γ r).val) s t‖ =
       ‖curveVelocityWithin IP γ s t‖ := by
-  rw [derivWithin_parametrization_subtype hf hg hγ hs,
+  rw [derivWithin_parametrization_subtype hf hg hγ,
     norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner,
     inner_curveVelocityWithin_self_eq_metric hmetric, metric_eq_inner_fderiv hf hg]
 
@@ -85,14 +88,14 @@ theorem norm_derivWithin_parametrization_eq {γ : ℝ → U} {s : Set ℝ} {t : 
 coordinate angular momentum. -/
 theorem radius_mul_cos_angle_eq_angularMomentum {γ : ℝ → U} {s : Set ℝ} {t : ℝ}
     (hf : DifferentiableAt ℝ f (γ t).val.2) (hg : DifferentiableAt ℝ g (γ t).val.2)
-    (hγ : MDifferentiableWithinAt 𝓘(ℝ) IP γ s t) (hs : UniqueDiffWithinAt ℝ s t)
+    (hγ : MDifferentiableWithinAt 𝓘(ℝ) IP γ s t)
     (hr : 0 ≤ f (γ t).val.2) (hw : ‖curveVelocityWithin IP γ s t‖ = 1) :
     f (γ t).val.2 * Real.cos (InnerProductGeometry.angle
       (derivWithin (fun r ↦ parametrization f g (γ r).val) s t)
       (fderiv ℝ (parametrization f g) (γ t).val (1, 0))) =
         angularMomentum f (γ t).val.2 (derivWithin (fun r ↦ (γ r).val) s t).1 := by
-  have hv := norm_derivWithin_parametrization_eq hmetric hf hg hγ hs
-  rw [derivWithin_parametrization_subtype hf hg hγ hs] at hv ⊢
+  have hv := norm_derivWithin_parametrization_eq hmetric hf hg hγ
+  rw [derivWithin_parametrization_subtype hf hg hγ] at hv ⊢
   simpa only [angularMomentum_def] using
     radius_mul_cos_angle_eq_sq_mul_fst hf hg hr (hv.trans hw)
 
@@ -206,7 +209,7 @@ theorem abs_radius_mul_speed_mul_cos_angle_eq_of_isGeodesicCurveOn
           (fderiv ℝ (parametrization f g) (γ b).val (1, 0))) := by
   have hv (t : ℝ) (ht : t ∈ s) := derivWithin_parametrization_subtype
     ((hf (γ t)).differentiableAt (by norm_num)) ((hg (γ t)).differentiableAt (by norm_num))
-    (hγ.mdifferentiableOn t ht) (hγ.uniqueDiffOn t ht)
+    (hγ.mdifferentiableOn t ht)
   rw [hv a ha, hv b hb,
     abs_radius_mul_norm_mul_cos_angle_eq_sq_mul_fst
       ((hf (γ a)).differentiableAt (by norm_num)) ((hg (γ a)).differentiableAt (by norm_num)),
@@ -231,10 +234,10 @@ theorem radius_mul_cos_angle_eq_of_isGeodesicCurveOn
     (hγ.norm_curveVelocityWithin_eq hc hb ha).trans hw
   rw [radius_mul_cos_angle_eq_angularMomentum hmetric
       ((hf (γ a)).differentiableAt (by norm_num)) ((hg (γ a)).differentiableAt (by norm_num))
-      (hγ.mdifferentiableOn a ha) (hγ.uniqueDiffOn a ha) hra hw,
+      (hγ.mdifferentiableOn a ha) hra hw,
     radius_mul_cos_angle_eq_angularMomentum hmetric
       ((hf (γ b)).differentiableAt (by norm_num)) ((hg (γ b)).differentiableAt (by norm_num))
-      (hγ.mdifferentiableOn b hb) (hγ.uniqueDiffOn b hb) hrb hw']
+      (hγ.mdifferentiableOn b hb) hrb hw']
   exact angularMomentum_eq hmetric hf hg hc hγ ha hb
 
 end NativeMetric

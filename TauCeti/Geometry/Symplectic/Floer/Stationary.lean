@@ -126,7 +126,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_snd_iff
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2) z).toLinearMap ↔
       Manifold.curveVelocity I x z.2 = ω.hamiltonianVectorField (H z.2) (x z.2) := by
   rw [ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ (fun w ↦ x w.2) z J,
-    stdComplexLineReal_eq, stdComplexLineImag_eq, Manifold.mfderiv_comp_snd_apply_one_zero,
+    stdComplexLineReal_eq, stdComplexLineImag_eq, Manifold.mfderiv_comp_snd_apply_mk_zero,
     Manifold.mfderiv_comp_snd_apply_zero_one, hamiltonianVectorField_const, Pi.zero_apply,
     sub_zero, zero_add]
   -- An almost complex structure is injective, since `J (J v) = -v`.
@@ -146,9 +146,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_snd_of_mem_periodicSolutions {T
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2) z).toLinearMap := by
   have h := (mem_periodicSolutions.1 hx).1 z.2
   rw [isComplexLinearMap_perturbedMFDeriv_comp_snd_iff]
-  simpa only [Manifold.curveVelocityWithin_univ] using
-    Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt h.hasMFDerivWithinAt
-      uniqueDiffWithinAt_univ
+  exact Manifold.curveVelocity_eq_of_hasMFDerivAt h
 
 /-- **The energy density of a stationary map.** For the cylindrical perturbation `K = H_t dt`,
 the Floer energy density of `(s, t) ↦ x(t)` vanishes. -/
@@ -156,25 +154,25 @@ the Floer energy density of `(s, t) ↦ x(t)` vanishes. -/
 theorem floerEnergyDensity_comp_snd :
     ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2) z = 0 := by
   rw [floerEnergyDensity_def, perturbedMFDeriv_apply_stdComplexLineReal,
-    stdComplexLineReal_eq, Manifold.mfderiv_comp_snd_apply_one_zero,
+    stdComplexLineReal_eq, Manifold.mfderiv_comp_snd_apply_mk_zero,
     hamiltonianVectorField_const, Pi.zero_apply, sub_zero, SmoothBundleForm.eval₂_apply]
   exact ContinuousAlternatingMap.map_coord_zero _ 0 rfl
 
 /-- **A Floer cylinder that does not move in `s` moves along the Hamiltonian vector field.** Let
 `v` solve the Floer equation `∂_s v + J_t(v) (∂_t v - X_{H_t}(v)) = 0` for `K = H_t dt` at
-`(a, t)`. If `v (r, t) = v (a, t)` for every `r`, then both components of the perturbed derivative
-vanish at `(a, t)`: `∂_s v = 0` and `∂_t v = X_{H_t}(v)`. -/
+`(a, t)`. If `v (r, t) = v (a, t)` for `r` near `a`, then both components of the perturbed
+derivative vanish at `(a, t)`: `∂_s v = 0` and `∂_t v = X_{H_t}(v)`. -/
 theorem mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
     {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {v : ℝ × ℝ → M} {a t : ℝ}
     (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J t (v (a, t)))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v (a, t)).toLinearMap)
-    (hst : ∀ r, v (r, t) = v (a, t)) :
+    (hst : ∀ᶠ r in 𝓝 a, v (r, t) = v (a, t)) :
     mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineReal = 0 ∧
       mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineImag =
         ω.hamiltonianVectorField (H t) (v (a, t)) := by
   have hs0 : mfderiv 𝓘(ℝ, ℝ × ℝ) I v (a, t) stdComplexLineReal = 0 := by
     rw [stdComplexLineReal_eq]
-    exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq (.of_forall hst)
+    exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq hst
   refine ⟨hs0, ?_⟩
   -- The Floer equation `∂_s v + J (∂_t v - X) = 0` with `∂_s v = 0` gives `J (∂_t v - X) = 0`, and
   -- an almost complex structure is injective, since `J (J w) = -w`.
@@ -203,7 +201,7 @@ theorem mem_periodicSolutions_of_forall_apply_eq
   have h := Manifold.hasMFDerivAt_curveVelocity hc
   rwa [Manifold.curveVelocity_eq_mfderiv_snd (f := fun a b ↦ g (a, b)) hgt,
     ← stdComplexLineImag_eq, (mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
-      (hgfl (0, t)) fun r ↦ hst r t).2] at h
+      (hgfl (0, t)) (.of_forall fun r ↦ hst r t)).2] at h
 
 end Stationary
 

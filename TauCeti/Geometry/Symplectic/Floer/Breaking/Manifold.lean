@@ -548,7 +548,7 @@ private theorem IsNondegenerate.mfderiv_eq_of_tendsto_mfderiv_comp_add (hω : ω
   exact mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
     (isComplexLinearMap_perturbedMFDeriv_of_tendsto_mfderiv_comp_add hω hH hfloer
       (eventually_add_mem_of_eventually_Icc_prod_subset hW) hdu hJ _ hz)
-    fun r ↦ (hstat r t hz.2).trans (hstat a t hz.2).symm
+    (.of_forall fun r ↦ (hstat r t hz.2).trans (hstat a t hz.2).symm)
 
 /-- **The limit of translated Floer cylinders is a Hamiltonian orbit segment.** Under the
 hypotheses of `TauCeti.SmoothTwoForm.IsNondegenerate.eq_of_tendsto_mfderiv_comp_add`, the curve

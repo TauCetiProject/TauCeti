@@ -377,9 +377,8 @@ theorem hasMFDerivAt_timeDependentFlowOf (h : ((s, t), x) ∈ timeDependentFlowD
 is the field at time `t` at the current point. -/
 theorem curveVelocity_timeDependentFlowOf (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
     curveVelocity I (fun u ↦ timeDependentFlowOf X s u x) t =
-      X t (timeDependentFlowOf X s t x) := by
-  simpa only [curveVelocityWithin_univ] using curveVelocityWithin_eq_of_hasMFDerivWithinAt
-    (hasMFDerivAt_timeDependentFlowOf hX h).hasMFDerivWithinAt uniqueDiffWithinAt_univ
+      X t (timeDependentFlowOf X s t x) :=
+  curveVelocity_eq_of_hasMFDerivAt (hasMFDerivAt_timeDependentFlowOf hX h)
 
 section Comparison
 
@@ -787,26 +786,20 @@ private theorem exists_isMIntegralCurveOn_eq_clock_const_on_uIcc [CompleteSpace 
     · rfl
     · exact (hub hu.2).elim
   · intro u hu
-    apply HasMFDerivAt.hasMFDerivWithinAt
-    apply Manifold.hasMFDerivAt_if_le (c := a)
+    refine (Manifold.hasMFDerivAt_if_le (c := a)
       (L := fun _ p ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X p))
-    · intro _; rw [hfa, ite_eq_left hab]
-    · intro hua
-      exact (hf.isMIntegralCurveAt
-        (Ioo_mem_nhds hu.1 (by linarith))).hasMFDerivAt.hasMFDerivWithinAt
-    · intro hau
-      refine (Manifold.hasMFDerivAt_if_le (c := b)
-        (L := fun _ p ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X p)) ?_ ?_
-        ?_).hasMFDerivWithinAt
-      · intro _; exact hgb.symm
-      · intro hub
-        -- The constant curve at `x` solves the equation at time `u`, where the field vanishes.
-        refine (hasMFDerivAt_clock_prodMk (γ := fun _ ↦ x) ?_).hasMFDerivWithinAt
-        rw [hx u ⟨hau, hub⟩, ContinuousLinearMap.smulRight_zero]
-        exact hasMFDerivAt_const x u
-      · intro hbu
-        exact (hg.isMIntegralCurveAt
+      (fun _ ↦ by rw [hfa, ite_eq_left hab])
+      (fun hua ↦ (hf.isMIntegralCurveAt
+        (Ioo_mem_nhds hu.1 (by linarith))).hasMFDerivAt.hasMFDerivWithinAt)
+      fun hau ↦ (Manifold.hasMFDerivAt_if_le (c := b)
+        (L := fun _ p ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (timeDependentSuspensionField X p))
+        (fun _ ↦ hgb.symm)
+        (fun hub ↦ (hasMFDerivAt_clock_prodMk (γ := fun _ ↦ x) (by
+          rw [hx u ⟨hau, hub⟩, ContinuousLinearMap.smulRight_zero]
+          exact hasMFDerivAt_const x u)).hasMFDerivWithinAt)
+        fun hbu ↦ (hg.isMIntegralCurveAt
           (Ioo_mem_nhds (by linarith) hu.2)).hasMFDerivAt.hasMFDerivWithinAt
+        ).hasMFDerivWithinAt).hasMFDerivWithinAt
 
 /-- A point where the field vanishes throughout the closed interval between `s` and `t` belongs
 to the domain of the time-dependent flow from `s` to `t`. No stationarity outside that interval

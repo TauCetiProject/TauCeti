@@ -46,13 +46,11 @@ theorem tangentSpaceProdEquiv_curveVelocityWithin {q : 𝕜 → M × N} {s : Set
   by_cases hs : UniqueDiffWithinAt 𝕜 s t
   · rw [tangentSpaceProdEquiv_apply (I := I) (J := J)]
     exact curveVelocityWithin_eq_of_hasMFDerivWithinAt
-      ((hasMFDerivWithinAt_curveVelocityWithin
-          (mdifferentiableAt_fst.comp_mdifferentiableWithinAt t hq)).prodMk_curve
+      ((hasMFDerivWithinAt_curveVelocityWithin hq.fst).prodMk_curve
         (I := I) (I' := J) (f := Prod.fst ∘ q) (g := Prod.snd ∘ q)
         (v := (curveVelocityWithin I (Prod.fst ∘ q) s t,
           curveVelocityWithin J (Prod.snd ∘ q) s t))
-        (hasMFDerivWithinAt_curveVelocityWithin
-          (mdifferentiableAt_snd.comp_mdifferentiableWithinAt t hq))) hs
+        (hasMFDerivWithinAt_curveVelocityWithin hq.snd)) hs
   · simp only [curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt hs, map_zero]
     exact Prod.mk_zero_zero.symm
 
