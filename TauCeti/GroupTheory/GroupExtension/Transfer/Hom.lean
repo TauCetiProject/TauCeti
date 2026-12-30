@@ -13,7 +13,6 @@ import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Hom
 import TauCeti.GroupTheory.GroupExtension.Cohomology.Map
 import TauCeti.GroupTheory.GroupExtension.Of.Surjective
-import TauCeti.GroupTheory.GroupExtension.Over
 import TauCeti.GroupTheory.GroupExtension.Pushout
 
 /-!
