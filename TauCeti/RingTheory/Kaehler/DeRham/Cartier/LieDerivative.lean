@@ -60,4 +60,27 @@ theorem sum_antidiagonal_deRhamLieDeriv_cartierLift (Q : Derivation k B B)
   exact Finset.Nat.sum_antidiagonal_iterate_of_apply_eq_zero _ (map_zero (Q.deRhamLieDeriv hQ))
     _ (Q.deRhamLieDeriv_cartierLift hQ hb hx ω) f hf n
 
+/-- Every positive iterate of `Q.deRhamLieDeriv hQ` kills every Cartier lift when `Q` kills the
+coordinates. -/
+@[simp]
+theorem iterate_deRhamLieDeriv_cartierLift (Q : Derivation k B B)
+    (hQ : ∀ r : R, D R B (Q (algebraMap R B r)) = 0)
+    {b : Module.Basis σ B Ω[B⁄R]} {x : σ → B} (hb : ∀ i, b i = D R B (x i))
+    (hx : ∀ i, Q (x i) = 0) (n : ℕ) (ω : ExteriorAlgebra B Ω[B⁄R]) :
+    (Q.deRhamLieDeriv hQ)^[n + 1] (cartierLift p b x ω) = 0 := by
+  induction n with
+  | zero => exact Q.deRhamLieDeriv_cartierLift hQ hb hx ω
+  | succ n ih => rw [Function.iterate_succ_apply', ih, map_zero]
+
+/-- Every positive power of `Q.deRhamLieDeriv hQ` kills every Cartier lift when `Q` kills the
+coordinates. -/
+@[simp]
+theorem pow_deRhamLieDeriv_cartierLift (Q : Derivation k B B)
+    (hQ : ∀ r : R, D R B (Q (algebraMap R B r)) = 0)
+    {b : Module.Basis σ B Ω[B⁄R]} {x : σ → B} (hb : ∀ i, b i = D R B (x i))
+    (hx : ∀ i, Q (x i) = 0) (n : ℕ) (ω : ExteriorAlgebra B Ω[B⁄R]) :
+    (Q.deRhamLieDeriv hQ ^ (n + 1)) (cartierLift p b x ω) = 0 := by
+  rw [pow_apply_eq_iterate]
+  exact Q.iterate_deRhamLieDeriv_cartierLift hQ hb hx n ω
+
 end Derivation
