@@ -29,10 +29,9 @@ same transport of tests as `HasWeakDivergenceOn.pullback_continuousLinearEquiv`,
 applied to the alternating sum of all derivative terms.
 
 For `F x = B x + b`, the pullback on degree-`k` forms has norm at most
-`‖B‖ ^ k * |det B| ^ (-1 / p)` on `Lᵖ`, including the essential supremum case. We use
-`Wkp.IsChangeOfVariables.continuousLinearEquiv_add` for the change of measure, as in
-`Wkp.seminorm_compL_continuousLinearEquiv_add_le`. The bound is attained for dilations
-on the full inverse image.
+`‖B‖ ^ k * |det B| ^ (-1 / p)` on `Lᵖ`, including the essential supremum case. Restricting
+`Measure.map_affine_addHaar_eq_smul` gives the change of measure on arbitrary sets.
+The bound is attained for dilations on the full inverse image.
 
 `ContinuousLinearEquiv.pullbackWpForm` acts on the graph spaces and commutes with
 `WpForm.extDerivForm`. If the affine map carries the source onto the target, pullback in
@@ -48,11 +47,12 @@ open scoped ENNReal Distributions
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-  {U V : Opens E} {k : ℕ} {p : ℝ≥0∞}
+  {k : ℕ} {p : ℝ≥0∞}
 
 /-- Pullback by an invertible affine map commutes with weak exterior differentiation.
 The source need only map into the open set on which the weak derivative is given. -/
-theorem TauCeti.HasWeakExtDerivOn.pullback_affine {u : E → Covector E k}
+theorem TauCeti.HasWeakExtDerivOn.pullback_affine {U V : Opens E}
+    {u : E → Covector E k}
     {w : E → Covector E (k + 1)} (h : HasWeakExtDerivOn μ V u w)
     (B : E ≃L[ℝ] E) (b : E) (hUV : MapsTo (fun x ↦ B x + b) U V) :
     HasWeakExtDerivOn μ U (fun x ↦ Covector.pullbackL k (B : E →L[ℝ] E) (u (B x + b)))
@@ -82,65 +82,133 @@ theorem TauCeti.HasWeakExtDerivOn.pullback_affine {u : E → Covector E k}
 
 namespace ContinuousLinearEquiv
 
-variable (B : E ≃L[ℝ] E) (b : E) (hUV : MapsTo (fun x ↦ B x + b) U V) [Fact (1 ≤ p)]
+variable (B : E ≃L[ℝ] E) (b : E) [Fact (1 ≤ p)]
 
-/-- Pullback of `Lᵖ` forms by `x ↦ B x + b`, with the linear part acting on each argument. -/
+section Lp
+
+variable {U V : Set E} (hUV : MapsTo (fun x ↦ B x + b) U V)
+
+include hUV in
+private theorem map_restrict_affine_le (μ : Measure E) [μ.IsAddHaarMeasure] :
+    (μ.restrict U).map (fun x ↦ B x + b) ≤
+      ENNReal.ofReal |(B : E →L[ℝ] E).det|⁻¹ • μ.restrict V := by
+  have he : MeasurableEmbedding (fun x ↦ B x + b) :=
+    (measurableEmbedding_addRight b).comp B.toHomeomorph.toMeasurableEquiv.measurableEmbedding
+  have hmap : μ.map (fun x ↦ B x + b) = ENNReal.ofReal |(B : E →L[ℝ] E).det|⁻¹ • μ := by
+    simpa only [add_comm b, abs_inv, det_coe] using Measure.map_affine_addHaar_eq_smul μ B b
+  rw [← Measure.restrict_smul, ← hmap, he.restrict_map]
+  exact Measure.map_mono (Measure.restrict_mono hUV.subset_preimage le_rfl) he.measurable
+
+/-- Pullback of `Lᵖ` forms by `x ↦ B x + b`, with the linear part acting on each argument.
+The source and target may be arbitrary sets. -/
 def pullbackFormLp :
     Lp (Covector E k) p (μ.restrict V) →L[ℝ] Lp (Covector E k) p (μ.restrict U) :=
-  let h := Wkp.IsChangeOfVariables.continuousLinearEquiv_add (k := 0) B b hUV
   (Covector.pullbackL k (B : E →L[ℝ] E)).compLpL p (μ.restrict U) ∘L
-    Lp.compOfMapLeSmul ℝ h.aemeasurable
-      (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr h.pos).ne') (h.map_restrict_le μ)
+    Lp.compOfMapLeSmul ℝ (by fun_prop) ENNReal.ofReal_ne_top (B.map_restrict_affine_le b hUV μ)
 
 /-- Almost everywhere, affine pullback is composition followed by covector pullback. -/
 theorem coeFn_pullbackFormLp (u : Lp (Covector E k) p (μ.restrict V)) :
     B.pullbackFormLp b hUV u =ᵐ[μ.restrict U]
       fun x ↦ Covector.pullbackL k (B : E →L[ℝ] E) (u (B x + b)) := by
-  let h := Wkp.IsChangeOfVariables.continuousLinearEquiv_add (k := 0) B b hUV
   rw [pullbackFormLp, ContinuousLinearMap.comp_apply]
   refine ((Covector.pullbackL k (B : E →L[ℝ] E)).coeFn_compLpL _).trans ?_
-  filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) h.aemeasurable
-    (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr h.pos).ne') (h.map_restrict_le μ) u] with x hx
+  filter_upwards [Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (by fun_prop) ENNReal.ofReal_ne_top
+    (B.map_restrict_affine_le b hUV μ) u] with x hx
   exact congrArg (Covector.pullbackL k (B : E →L[ℝ] E)) hx
+
+include hUV in
+private theorem norm_le_of_ae_eq_affine_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {T : F →L[ℝ] F} {K : ℝ} (hT : ‖T‖ ≤ K) {u : Lp F p (μ.restrict V)}
+    {v : Lp F p (μ.restrict U)} (he : v =ᵐ[μ.restrict U] fun x ↦ T (u (B x + b))) :
+    ‖v‖ ≤ K * |(B : E →L[ℝ] E).det| ^ (-1 / p.toReal) * ‖u‖ := by
+  have hm := B.map_restrict_affine_le b hUV μ
+  have hle := Lp.norm_compOfMapLeSmul_le (𝕜 := ℝ) (by fun_prop) ENNReal.ofReal_ne_top hm u
+  rw [← ENNReal.toReal_rpow, ENNReal.toReal_ofReal (by positivity),
+    Real.inv_rpow (abs_nonneg _), ← Real.rpow_neg (abs_nonneg _)] at hle
+  rw [mul_assoc]
+  refine (Lp.norm_le_mul_norm_of_ae_le_mul ?_).trans
+    (mul_le_mul_of_nonneg_left (by simpa [neg_div] using hle) ((norm_nonneg T).trans hT))
+  filter_upwards [he, Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (by fun_prop)
+    ENNReal.ofReal_ne_top hm u] with x hx hy
+  rw [hx, hy]
+  exact T.le_of_opNorm_le hT _
 
 /-- The degree-dependent affine scaling bound, valid also for `p = ∞`. -/
 theorem norm_pullbackFormLp_le (u : Lp (Covector E k) p (μ.restrict V)) :
     ‖B.pullbackFormLp b hUV u‖ ≤
-      ‖(B : E →L[ℝ] E)‖ ^ k * |(B : E →L[ℝ] E).det| ^ (-1 / p.toReal) * ‖u‖ := by
-  let h := Wkp.IsChangeOfVariables.continuousLinearEquiv_add (k := 0) B b hUV
-  have hle := h.lpNorm_le_of_ae_le_mul_comp U.isOpen.measurableSet subset_rfl hUV
-    (K := ‖(B : E →L[ℝ] E)‖ ^ k) (by positivity)
-    (Lp.aestronglyMeasurable (B.pullbackFormLp b hUV u)) (Lp.memLp u) (by
-      filter_upwards [B.coeFn_pullbackFormLp b hUV u] with x hx
-      rw [hx]
-      exact (Covector.pullbackL k (B : E →L[ℝ] E)).le_of_opNorm_le
-        (Covector.norm_pullbackL_le k (B : E →L[ℝ] E)) _)
-  rw [Real.inv_rpow (abs_nonneg _), ← Real.rpow_neg (abs_nonneg _)] at hle
-  simpa [Lp.norm_def, toReal_eLpNorm, neg_div, mul_assoc] using hle
+      ‖(B : E →L[ℝ] E)‖ ^ k * |(B : E →L[ℝ] E).det| ^ (-1 / p.toReal) * ‖u‖ :=
+  B.norm_le_of_ae_eq_affine_comp b hUV (Covector.norm_pullbackL_le k _)
+    (B.coeFn_pullbackFormLp b hUV u)
 
 /-- For a dilation followed by translation the pullback bound is exact on the full preimage.
 The exponent is `k - dim E / p`, with the second term zero for `p = ∞`. -/
 theorem norm_pullbackFormLp_smulLeft (c : ℝˣ)
-    (hU : (U : Set E) = (fun x ↦ (c : ℝ) • x + b) ⁻¹' (V : Set E))
+    (hU : U = (fun x ↦ (c : ℝ) • x + b) ⁻¹' V)
     (u : Lp (Covector E k) p (μ.restrict V)) :
     ‖(ContinuousLinearEquiv.smulLeft c : E ≃L[ℝ] E).pullbackFormLp b
-        (U := U) (by rw [hU]; exact mapsTo_preimage _ _) u‖ =
+        (U := U) (by
+          simp only [hU, smulLeft_apply_apply, Units.smul_def]
+          exact mapsTo_preimage _ _) u‖ =
       |(c : ℝ)| ^ ((k : ℝ) - Module.finrank ℝ E / p.toReal) * ‖u‖ := by
   let D : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft c
   have hD : (D : E →L[ℝ] E) = (c : ℝ) • ContinuousLinearMap.id ℝ E := by
     rw [ContinuousLinearEquiv.coe_smulLeft, Units.smul_def]
-  have hm : MapsTo (fun x ↦ D x + b) U V := by rw [hU]; exact mapsTo_preimage _ _
+  have hm : MapsTo (fun x ↦ D x + b) U V := by
+    simp only [D, hU, smulLeft_apply_apply, Units.smul_def]
+    exact mapsTo_preimage _ _
   have he : D.pullbackFormLp b hm u =ᵐ[μ.restrict U]
       (c : ℝ) ^ k • fun x ↦ u ((c : ℝ) • x + b) := by
     filter_upwards [D.coeFn_pullbackFormLp b hm u] with x hx
     rw [hx, hD, Covector.pullbackL_smul, Covector.pullbackL_id]
     simp [D, Units.smul_def]
   have hs := μ.eLpNorm_comp_smul_restrict_preimage (fun y ↦ u (y + b)) c.ne_zero p
-    ((· + b) ⁻¹' (V : Set E))
+    ((· + b) ⁻¹' V)
   rw [eLpNorm_comp_add_right_restrict_preimage, ← preimage_comp, Function.comp_def] at hs
   rw [Lp.norm_def, eLpNorm_congr_ae he, eLpNorm_const_smul, hU, hs, Lp.norm_def,
     Real.rpow_sub (abs_pos.mpr c.ne_zero), Real.rpow_natCast]
   simp [Real.eNorm_eq_ofReal_abs, Real.rpow_nonneg (abs_nonneg _), div_eq_mul_inv, mul_assoc]
+
+@[simp]
+theorem pullbackFormLp_refl (h : MapsTo (fun x ↦ ContinuousLinearEquiv.refl ℝ E x + 0) U U)
+    (u : Lp (Covector E k) p (μ.restrict U)) :
+    (ContinuousLinearEquiv.refl ℝ E).pullbackFormLp 0 h u = u := by
+  apply Lp.ext
+  simpa using (ContinuousLinearEquiv.refl ℝ E).coeFn_pullbackFormLp 0 h u
+
+variable {W : Set E} (A : E ≃L[ℝ] E) (a : E) (hVW : MapsTo (fun y ↦ A y + a) V W)
+
+/-- Pullbacks compose in reverse order, with the translation transformed by the outer map. -/
+theorem pullbackFormLp_pullbackFormLp (u : Lp (Covector E k) p (μ.restrict W)) :
+    B.pullbackFormLp b hUV (A.pullbackFormLp a hVW u) =
+      (B.trans A).pullbackFormLp (A b + a)
+        (U := U) (by intro x hx; simpa [add_assoc] using hVW (hUV hx)) u := by
+  have h := QuasiMeasurePreserving.of_map_le_smul (by fun_prop)
+    (B.map_restrict_affine_le b hUV μ)
+  apply Lp.ext
+  refine (B.coeFn_pullbackFormLp b hUV _).trans (Filter.EventuallyEq.trans ?_
+    ((B.trans A).coeFn_pullbackFormLp _ _ _).symm)
+  filter_upwards [h.ae_eq_comp (A.coeFn_pullbackFormLp a hVW u)] with x hx
+  dsimp only [Function.comp_apply] at hx
+  rw [hx, ← ContinuousLinearEquiv.comp_coe, Covector.pullbackL_comp]
+  simp [add_assoc]
+
+variable (hVU : MapsTo (fun y ↦ B.symm y + -(B.symm b)) V U)
+
+/-- The two affine changes of coordinates cancel on `Lᵖ` forms. -/
+@[simp]
+theorem pullbackFormLp_symm_pullbackFormLp (u : Lp (Covector E k) p (μ.restrict V)) :
+    B.symm.pullbackFormLp (-(B.symm b)) hVU (B.pullbackFormLp b hUV u) = u := by
+  simp [pullbackFormLp_pullbackFormLp]
+
+/-- Pulling back first by the inverse affine map and then by the original recovers the form. -/
+@[simp]
+theorem pullbackFormLp_pullbackFormLp_symm (u : Lp (Covector E k) p (μ.restrict U)) :
+    B.pullbackFormLp b hUV (B.symm.pullbackFormLp (-(B.symm b)) hVU u) = u := by
+  simp [pullbackFormLp_pullbackFormLp]
+
+end Lp
+
+variable {U V : Opens E} (hUV : MapsTo (fun x ↦ B x + b) U V)
 
 /-- The graph of weak exterior differentiation is preserved by affine pullback on `Lᵖ`. -/
 theorem _root_.TauCeti.HasWeakExtDerivOn.pullbackFormLp
@@ -206,20 +274,10 @@ theorem norm_pullbackWpForm_le (u : WpForm μ V p k) :
     rw [ContinuousLinearMap.withLpProdMap_apply]
     exact (WithLp.ext_iff 2).2 (Prod.ext
       (hx.symm.trans (hx'.trans (congrArg _ hx''))) (hy.symm.trans (hy'.trans (congrArg _ hy''))))
-  have hle := h.lpNorm_le_of_ae_le_mul_comp U.isOpen.measurableSet subset_rfl hUV
-    (norm_nonneg T |>.trans ht) (Lp.aestronglyMeasurable v.val) (Lp.memLp u.val)
-    (he.mono fun x hx ↦ by rw [hx]; exact T.le_of_opNorm_le ht _)
-  rw [Real.inv_rpow (abs_nonneg _), ← Real.rpow_neg (abs_nonneg _)] at hle
-  simpa [← Submodule.norm_coe, Lp.norm_def, toReal_eLpNorm, neg_div, mul_assoc, v] using hle
+  simpa only [Submodule.norm_coe, v] using
+    B.norm_le_of_ae_eq_affine_comp b hUV ht (u := u.val) (v := v.val) he
 
 /-! ## Composition and inverse changes of variables -/
-
-@[simp]
-theorem pullbackFormLp_refl (h : MapsTo (fun x ↦ ContinuousLinearEquiv.refl ℝ E x + 0) U U)
-    (u : Lp (Covector E k) p (μ.restrict U)) :
-    (ContinuousLinearEquiv.refl ℝ E).pullbackFormLp 0 h u = u := by
-  apply Lp.ext
-  simpa using (ContinuousLinearEquiv.refl ℝ E).coeFn_pullbackFormLp 0 h u
 
 @[simp]
 theorem pullbackWpForm_refl (h : MapsTo (fun x ↦ ContinuousLinearEquiv.refl ℝ E x + 0) U U)
@@ -229,19 +287,6 @@ theorem pullbackWpForm_refl (h : MapsTo (fun x ↦ ContinuousLinearEquiv.refl �
   simp
 
 variable {W : Opens E} (A : E ≃L[ℝ] E) (a : E) (hVW : MapsTo (fun y ↦ A y + a) V W)
-
-/-- Pullbacks compose in reverse order, with the translation transformed by the outer map. -/
-theorem pullbackFormLp_pullbackFormLp (u : Lp (Covector E k) p (μ.restrict W)) :
-    B.pullbackFormLp b hUV (A.pullbackFormLp a hVW u) =
-      (B.trans A).pullbackFormLp (A b + a)
-        (U := U) (by intro x hx; simpa [add_assoc] using hVW (hUV hx)) u := by
-  let h := Wkp.IsChangeOfVariables.continuousLinearEquiv_add (k := 0) B b hUV
-  apply Lp.ext
-  refine (B.coeFn_pullbackFormLp b hUV _).trans (Filter.EventuallyEq.trans ?_
-    ((B.trans A).coeFn_pullbackFormLp _ _ _).symm)
-  filter_upwards [h.ae_comp (A.coeFn_pullbackFormLp a hVW u)] with x hx
-  rw [hx, ← ContinuousLinearEquiv.comp_coe, Covector.pullbackL_comp]
-  simp [add_assoc]
 
 /-- Composition of affine pullbacks on the graph spaces. -/
 theorem pullbackWpForm_pullbackWpForm (u : WpForm μ W p k) :
@@ -253,16 +298,17 @@ theorem pullbackWpForm_pullbackWpForm (u : WpForm μ W p k) :
 
 variable (hVU : MapsTo (fun y ↦ B.symm y + -(B.symm b)) V U)
 
-/-- The two affine changes of coordinates cancel on `Lᵖ` forms. -/
-@[simp]
-theorem pullbackFormLp_symm_pullbackFormLp (u : Lp (Covector E k) p (μ.restrict V)) :
-    B.symm.pullbackFormLp (-(B.symm b)) hVU (B.pullbackFormLp b hUV u) = u := by
-  simp [pullbackFormLp_pullbackFormLp]
-
 /-- The two affine changes of coordinates cancel on Sobolev forms. -/
 @[simp]
 theorem pullbackWpForm_symm_pullbackWpForm (u : WpForm μ V p k) :
     B.symm.pullbackWpForm (-(B.symm b)) hVU (B.pullbackWpForm b hUV u) = u := by
+  apply WpForm.ext
+  simp
+
+/-- Pullback by the inverse followed by pullback by the original map on Sobolev forms. -/
+@[simp]
+theorem pullbackWpForm_pullbackWpForm_symm (u : WpForm μ U p k) :
+    B.pullbackWpForm b hUV (B.symm.pullbackWpForm (-(B.symm b)) hVU u) = u := by
   apply WpForm.ext
   simp
 
