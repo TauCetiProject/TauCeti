@@ -59,6 +59,27 @@ open scoped Topology
 
 namespace Complex
 
+private theorem gaussHypergeometric_transform_of_eventuallyEq
+    {a b c a' b' c' z : ℂ} {U : Set ℂ} {p φ : ℂ → ℂ}
+    (hc : ∀ k : ℕ, c ≠ -k) (hc' : ∀ k : ℕ, c' ≠ -k)
+    (hU : IsPreconnected U) (h₀ : 0 ∈ U) (hz : z ∈ U)
+    (hcut : ∀ w ∈ U, 1 - w ∈ slitPlane) (hmap : ∀ w ∈ U, 1 - φ w ∈ slitPlane)
+    (hp : AnalyticOnNhd ℂ p U) (hφ : AnalyticOnNhd ℂ φ U) (hφ₀ : φ 0 = 0)
+    (heq : ₂F₁ a b c =ᶠ[𝓝 0] fun w => p w * ₂F₁ a' b' c' (φ w)) :
+    gaussHypergeometric a b c z = p z * gaussHypergeometric a' b' c' (φ z) := by
+  have hlim : Tendsto φ (𝓝 0) (𝓝 0) := by
+    simpa only [hφ₀] using (hφ 0 h₀).continuousAt.tendsto
+  refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq (𝕜 := ℂ)
+    (f := gaussHypergeometric a b c)
+    (g := fun w => p w * gaussHypergeometric a' b' c' (φ w))
+    (fun w hw => analyticOnNhd_gaussHypergeometric _ _ _ w (hcut w hw))
+    (fun w hw => (hp w hw).mul ((analyticOnNhd_gaussHypergeometric _ _ _ _ (hmap w hw)).comp
+      (hφ w hw))) hU h₀ ?_ hz
+  refine (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+    a b hc (z := 0) (by simp)).trans (heq.trans ?_)
+  exact ((gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
+    a' b' hc' (z := 0) (by simp)).comp_tendsto hlim).symm.mul_left (f₃ := p)
+
 /-- **A quadratic transformation of the principal branch** (DLMF 15.8.13): on the cut plane
 `1 − z ∈ slitPlane` and for `2b ∉ {0, −1, −2, …}`,
 `F(a, b; 2b; z) = (1 − z/2)^{−a} F(a/2, a/2 + 1/2; b + 1/2; (z/(2 − z))²)`. -/
@@ -70,29 +91,21 @@ theorem gaussHypergeometric_quadratic_15_8_13 (a : ℂ) {b z : ℂ} (hb : ∀ k 
   -- The third parameter `b + 1/2` of the right side is not a nonpositive integer either.
   have hb' : ∀ k : ℕ, b + 1 / 2 ≠ -k := fun k hk =>
     hb (2 * k + 1) (by push_cast; linear_combination 2 * hk)
-  refine (analyticOnNhd_gaussHypergeometric a b (2 * b)).eqOn_of_preconnected_of_eventuallyEq
-    (g := fun w => (1 - w / 2) ^ (-a) *
-      gaussHypergeometric (a / 2) (a / 2 + 1 / 2) (b + 1 / 2) ((w / (2 - w)) ^ 2))
-    (fun w hw => ?_) isPreconnected_setOf_one_sub_mem_slitPlane (z₀ := 0) (by simp) ?_ hz
-  · have hw₂ : 1 - w / 2 ∈ slitPlane := by
-      simpa [div_eq_inv_mul] using
-        one_sub_ofReal_mul_mem_slitPlane hw (t := 1 / 2) ⟨by norm_num, by norm_num⟩
-    have h₂ : 2 - w ≠ 0 := fun h => slitPlane_ne_zero hw₂ (by linear_combination h / 2)
-    exact ((analyticAt_const.sub (analyticAt_id.div_const)).cpow analyticAt_const hw₂).mul
-      ((analyticOnNhd_gaussHypergeometric _ _ _ _
-        (one_sub_div_two_sub_sq_mem_slitPlane hw)).comp
-        (f := fun v => (v / (2 - v)) ^ 2) (by fun_prop (disch := exact h₂)))
-  · have hφ : Tendsto (fun w : ℂ => (w / (2 - w)) ^ 2) (𝓝 0) (𝓝 0) := by
-      have h : ContinuousAt (fun w : ℂ => (w / (2 - w)) ^ 2) 0 := by
-        fun_prop (disch := norm_num)
-      simpa using h.tendsto
-    have heq := TauCeti.ordinaryHypergeometric_quadratic_15_8_13_eventuallyEq
-      (a := a) (b := b) (fun k hk => hb k (by rw [hk, neg_neg]))
-    refine (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
-      a b hb (z := 0) (by simp)).trans (heq.trans ?_)
-    exact ((gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
-      (a / 2) (a / 2 + 1 / 2) hb' (z := 0) (by simp)).comp_tendsto hφ).symm.mul_left
-        (f₃ := fun w : ℂ => (1 - w / 2) ^ (-a))
+  have hhalf : ∀ w : ℂ, 1 - w ∈ slitPlane → 1 - w / 2 ∈ slitPlane := by
+    intro w hw
+    simpa [div_eq_inv_mul] using
+      one_sub_ofReal_mul_mem_slitPlane hw (t := 1 / 2) ⟨by norm_num, by norm_num⟩
+  refine gaussHypergeometric_transform_of_eventuallyEq
+    (p := fun w => (1 - w / 2) ^ (-a)) (φ := fun w => (w / (2 - w)) ^ 2)
+    hb hb' isPreconnected_setOf_one_sub_mem_slitPlane (by simp) hz (fun _ hw => hw)
+    (fun _ hw => one_sub_div_two_sub_sq_mem_slitPlane hw) ?_ ?_ (by simp) ?_
+  · exact fun w hw =>
+      (analyticAt_const.sub analyticAt_id.div_const).cpow analyticAt_const (hhalf w hw)
+  · intro w hw
+    have h₂ : 2 - w ≠ 0 := fun h => slitPlane_ne_zero (hhalf w hw) (by linear_combination h / 2)
+    fun_prop (disch := exact h₂)
+  · exact TauCeti.ordinaryHypergeometric_quadratic_15_8_13_eventuallyEq
+      (fun k hk => hb k (by rw [hk, neg_neg]))
 
 /-- **A quadratic transformation of the principal branch** (DLMF 15.8.18): on the half-plane
 `Re z < 1/2`, `F(a, b; a + b + 1/2; 4z(1 − z)) = F(2a, 2b; a + b + 1/2; z)`. This holds for all
@@ -104,24 +117,17 @@ theorem gaussHypergeometric_quadratic_15_8_18 (a b : ℂ) {z : ℂ} (hz : z.re <
   · obtain ⟨k, hk⟩ := hc
     simp only [hk, gaussHypergeometric_neg_natCast_lower]
   push Not at hc
-  refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq (𝕜 := ℂ)
-    (f := fun w => gaussHypergeometric a b (a + b + 1 / 2) (4 * w * (1 - w)))
-    (g := gaussHypergeometric (2 * a) (2 * b) (a + b + 1 / 2))
-    (fun w hw => ?_) (fun w hw => ?_) (convex_halfSpace_re_lt (1 / 2)).isPreconnected
-    (z₀ := 0) (by norm_num) ?_ hz
-  · exact (analyticOnNhd_gaussHypergeometric _ _ _ _
-      (one_sub_four_mul_mul_one_sub_mem_slitPlane hw)).comp
-      (f := fun v => 4 * v * (1 - v)) (by fun_prop)
-  · exact analyticOnNhd_gaussHypergeometric _ _ _ w
-      (mem_slitPlane_iff.2 (Or.inl (by rw [sub_re, one_re]; linarith [hw.out])))
-  · have hφ : Tendsto (fun w : ℂ => 4 * w * (1 - w)) (𝓝 0) (𝓝 0) := by
-      simpa using (by fun_prop : Continuous fun w : ℂ => 4 * w * (1 - w)).tendsto 0
-    have heq := TauCeti.ordinaryHypergeometric_quadratic_15_8_18_eventuallyEq
-      (a := a) (b := b) (fun k hk => hc k (by rw [hk, neg_neg]))
-    refine ((gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
-      a b hc (z := 0) (by simp)).comp_tendsto hφ).trans (heq.trans ?_)
-    exact (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
-      (2 * a) (2 * b) hc (z := 0) (by simp)).symm
+  have heq := TauCeti.ordinaryHypergeometric_quadratic_15_8_18_eventuallyEq
+    (a := a) (b := b) (fun k hk => hc k (by rw [hk, neg_neg]))
+  symm
+  rw [← one_mul (gaussHypergeometric a b _ _)]
+  refine gaussHypergeometric_transform_of_eventuallyEq
+    (p := fun _ => 1) (φ := fun w => 4 * w * (1 - w))
+    hc hc (convex_halfSpace_re_lt (1 / 2)).isPreconnected (by norm_num) hz ?_
+    (fun _ hw => one_sub_four_mul_mul_one_sub_mem_slitPlane hw)
+    (fun _ _ => analyticAt_const) (by fun_prop) (by simp) ?_
+  · exact fun w hw => mem_slitPlane_iff.2 (Or.inl (by rw [sub_re, one_re]; linarith [hw.out]))
+  · simpa only [one_mul] using heq.symm
 
 /-- **A quadratic transformation of the principal branch** (DLMF 15.8.20): on the half-plane
 `Re z < 1/2`, `F(a, 1 − a; c; z) = (1 − z)^{c−1} F(c/2 − a/2, c/2 + a/2 − 1/2; c; 4z(1 − z))`.
@@ -136,25 +142,13 @@ theorem gaussHypergeometric_quadratic_15_8_20 (a c : ℂ) {z : ℂ} (hz : z.re <
   push Not at hc
   have h₁ : ∀ w : ℂ, w.re < 1 / 2 → 1 - w ∈ slitPlane := fun w hw =>
     mem_slitPlane_iff.2 (Or.inl (by rw [sub_re, one_re]; linarith))
-  refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq (𝕜 := ℂ)
-    (f := gaussHypergeometric a (1 - a) c)
-    (g := fun w => (1 - w) ^ (c - 1) *
-      gaussHypergeometric (c / 2 - a / 2) (c / 2 + a / 2 - 1 / 2) c (4 * w * (1 - w)))
-    (fun w hw => ?_) (fun w hw => ?_) (convex_halfSpace_re_lt (1 / 2)).isPreconnected
-    (z₀ := 0) (by norm_num) ?_ hz
-  · exact analyticOnNhd_gaussHypergeometric _ _ _ w (h₁ w hw)
-  · exact ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const (h₁ w hw)).mul
-      ((analyticOnNhd_gaussHypergeometric _ _ _ _
-        (one_sub_four_mul_mul_one_sub_mem_slitPlane hw)).comp
-        (f := fun v => 4 * v * (1 - v)) (by fun_prop))
-  · have hφ : Tendsto (fun w : ℂ => 4 * w * (1 - w)) (𝓝 0) (𝓝 0) := by
-      simpa using (by fun_prop : Continuous fun w : ℂ => 4 * w * (1 - w)).tendsto 0
-    have heq := TauCeti.ordinaryHypergeometric_quadratic_15_8_20_eventuallyEq
-      (a := a) (c := c) (fun k hk => hc k (by rw [hk, neg_neg]))
-    refine (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
-      a (1 - a) hc (z := 0) (by simp)).trans (heq.trans ?_)
-    exact ((gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one
-      (c / 2 - a / 2) (c / 2 + a / 2 - 1 / 2) hc (z := 0) (by simp)).comp_tendsto hφ).symm.mul_left
-        (f₃ := fun w : ℂ => (1 - w) ^ (c - 1))
+  refine gaussHypergeometric_transform_of_eventuallyEq
+    (p := fun w => (1 - w) ^ (c - 1)) (φ := fun w => 4 * w * (1 - w))
+    hc hc (convex_halfSpace_re_lt (1 / 2)).isPreconnected (by norm_num) hz h₁
+    (fun _ hw => one_sub_four_mul_mul_one_sub_mem_slitPlane hw)
+    (fun w hw => (analyticAt_const.sub analyticAt_id).cpow analyticAt_const (h₁ w hw))
+    (by fun_prop) (by simp) ?_
+  exact TauCeti.ordinaryHypergeometric_quadratic_15_8_20_eventuallyEq
+    (fun k hk => hc k (by rw [hk, neg_neg]))
 
 end Complex
