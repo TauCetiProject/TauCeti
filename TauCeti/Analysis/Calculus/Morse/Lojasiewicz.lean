@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Calculus.Morse.Convergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Calculus.Lojasiewicz
 
 /-!
@@ -241,25 +240,16 @@ is continuous at `p`, it vanishes there by `IsIntegralCurveOn.gradient_eq_zero_o
 theorem exists_tendsto_atTop_of_lojasiewicz :
     ∃ p, Tendsto γ atTop (𝓝 p) ∧
       ∀ t ∈ Ici t₀, ‖γ t - p‖ ≤ (f (γ t) - b) ^ (1 - θ) / (c * (1 - θ)) := by
-  have hp : (1 - θ) ≠ 0 := (sub_pos.mpr hθ).ne'
-  -- The tail bound tends to `0`, since `f(γ(t)) → b`.
-  have hbound : Tendsto (fun t ↦ (f (γ t) - b) ^ (1 - θ) / (c * (1 - θ))) atTop (𝓝 0) := by
-    have h₀ : Tendsto (fun t ↦ f (γ t) - b) atTop (𝓝 0) := by
-      simpa using (tendsto_comp_atTop_of_lojasiewicz hγ hf hc hb hL).sub_const b
-    have h := ((Real.continuousAt_rpow_const 0 (1 - θ) (Or.inr (sub_pos.mpr hθ).le)).tendsto.comp
-      h₀).div_const (c * (1 - θ))
-    simpa [Function.comp_def, Real.zero_rpow hp] using h
-  have hcauchy : CauchySeq γ := by
-    refine Metric.cauchySeq_iff'.mpr fun ε hε ↦ ?_
-    obtain ⟨N, hN, hN₀⟩ :=
-      ((hbound.eventually (gt_mem_nhds hε)).and (eventually_ge_atTop t₀)).exists
-    refine ⟨N, fun n hn ↦ ?_⟩
-    rcases hn.eq_or_lt with rfl | hn
-    · simpa only [dist_self] using hε
-    exact (dist_eq_norm _ _).trans_lt
-      ((norm_sub_le_of_lojasiewicz_of_lt hγ hfc hf hc hθ hb hL hγc hN₀ hn).trans_lt hN)
-  obtain ⟨p, hp⟩ := cauchySeq_tendsto_of_complete hcauchy
-  refine ⟨p, hp, fun t ht ↦ ?_⟩
+  have hd : ∀ t ∈ Ioi t₀, HasDerivAt γ (-∇ f (γ t)) t :=
+    fun t ht ↦ (hγ t ht).hasDerivAt (Ioi_mem_nhds ht)
+  have hint : IntegrableOn (deriv γ) (Ioi t₀) := by
+    refine (hγ.integrableOn_norm_gradient_Ioi_of_lojasiewicz hfc hf hc hθ hb hL).integrable.mono'
+      (aestronglyMeasurable_deriv γ _) (ae_restrict_of_forall_mem measurableSet_Ioi ?_)
+    intro t ht
+    rw [(hd t ht).deriv, norm_neg]
+  have hp := tendsto_limUnder_of_hasDerivAt_of_integrableOn_Ioi
+    (fun t ht ↦ (hd t ht).differentiableAt.hasDerivAt) hint
+  refine ⟨_, hp, fun t ht ↦ ?_⟩
   rw [norm_sub_rev]
   refine le_of_tendsto ((hp.sub_const (γ t)).norm) ?_
   filter_upwards [eventually_gt_atTop t] with u hu
