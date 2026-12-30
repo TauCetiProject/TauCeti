@@ -350,13 +350,15 @@ points where the sections are uniformly close are both bounded or both unbounded
 theorem uniformContinuous_iInf_sub [UniformSpace Y]
     {c : X × Y → ℝ} {φ : X → ℝ} (hc : UniformEquicontinuous fun x y ↦ c (x, y)) :
     UniformContinuous fun y ↦ ⨅ x, (c (x, y) - φ x) := by
-  refine Metric.uniformity_basis_dist.tendsto_right_iff.2 fun ε hε ↦ ?_
+  have h (y : Y) : ⨅ x, (c (x, y) - φ x) = -⨆ x, (φ x - c (x, y)) := by
+    simp only [← Real.iInf_neg, neg_sub]
+  simp only [h]
+  refine .neg (Metric.uniformity_basis_dist.tendsto_right_iff.2 fun ε hε ↦ ?_)
   filter_upwards [hc _ (Metric.dist_mem_uniformity (half_pos hε))] with p hp
-  refine lt_of_le_of_lt ?_ (half_lt_self hε)
-  simpa only [Real.dist_eq, Set.image_univ, sInf_range] using
-    Real.abs_sInf_image_sub_sInf_image_le_of_abs_le (U := Set.univ)
-      (F := fun x ↦ c (x, p.1) - φ x) (G := fun x ↦ c (x, p.2) - φ x) (half_pos hε).le
-      fun x _ ↦ by simpa only [sub_sub_sub_cancel_right, Real.dist_eq] using (hp x).le
+  refine (Real.abs_iSup_sub_iSup_le_of_abs_le (half_pos hε).le fun x ↦ ?_).trans_lt
+    (half_lt_self hε)
+  rw [sub_sub_sub_cancel_left, abs_sub_comm]
+  exact (hp x).le
 
 /-- The infimal `c`-transform of a real potential is uniformly continuous when the cost is. -/
 theorem uniformContinuous_iInf_sub_of_uniformContinuous [UniformSpace X]
@@ -374,8 +376,7 @@ theorem continuous_iInf_sub [TopologicalSpace X] [CompactSpace X] [TopologicalSp
     Continuous fun y ↦ ⨅ x, (c (x, y) - φ x) := by
   -- The transform is uniformly continuous in the section `c (·, y)`, an element of `C(X, ℝ)`.
   have h : UniformEquicontinuous fun (x : X) (f : C(X, ℝ)) ↦ f x :=
-    fun U hU ↦ (ContinuousMap.mem_compactConvergence_entourage_iff _).2
-      ⟨Set.univ, U, isCompact_univ, hU, fun _ h x ↦ h x (Set.mem_univ x)⟩
+    fun _ hU ↦ ContinuousMap.hasBasis_compactConvergenceUniformity_of_compact.mem_of_mem hU
   exact (uniformContinuous_iInf_sub (c := fun z : X × C(X, ℝ) ↦ z.2 z.1) h).continuous.comp
     (ContinuousMap.curry ⟨fun z : Y × X ↦ c (z.2, z.1), by fun_prop⟩).continuous
 
