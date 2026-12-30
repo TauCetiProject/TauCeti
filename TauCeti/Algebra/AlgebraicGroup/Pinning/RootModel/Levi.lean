@@ -83,8 +83,9 @@ variable {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} (M : T.RootModel B b)
   {J J' : Set b.support} {y y' : Y}
 
 /-- **The standard Levi subgroup `M_J`** of a set `J` of simple roots, as a Hopf ideal: the
-centralizer of the cocharacter of the torus given by a coweight that is standard for `J`. By
-`standardLeviHopfIdeal_eq_leviDefiningHopfIdeal` it does not depend on the coweight. -/
+centralizer of the cocharacter of the torus given by a coweight that is standard for `J`. For smooth
+connected `G` it does not depend on the coweight, by
+`standardLeviHopfIdeal_eq_leviDefiningHopfIdeal`. -/
 def standardLeviHopfIdeal (J : Set b.support) : HopfIdeal k H :=
   leviDefiningHopfIdeal (M.cocharacter (b.exists_isStandardCoweight J).choose)
 
