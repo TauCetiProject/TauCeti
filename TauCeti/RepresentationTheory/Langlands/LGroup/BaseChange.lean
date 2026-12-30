@@ -279,11 +279,10 @@ type and the fields `k` and `K` are perfect. -/
 theorem isSemisimple_baseChange_iff [PerfectField k] {x : LGroup σ k} :
     IsSemisimple (LGroup.baseChange σ K x) ↔ IsSemisimple x := by
   refine ⟨fun hx ↦ ?_, .baseChange⟩
-  rw [baseChange_apply, isSemisimple_baseChangeMulEquiv_iff, isSemisimple_def, toFiniteForm_apply,
-    mapValue_left, mapValue_right,
-    ← ConstantGroup.mapValue_semidirectPoint σ.range.subtype _ ⟨x.left, _⟩,
-    ← toFiniteForm_apply σ.subtype_comp_rangeRestrict,
-    isSemisimplePoint_iff_semisimplePart_eq_self, Point.semisimplePart_mapValue] at hx
+  -- The semisimple part commutes with the injective change of coefficients from `k` to `K`.
+  rw [baseChange_apply, isSemisimple_baseChangeMulEquiv_iff,
+    isSemisimple_mapValue_iff_isSemisimplePoint, isSemisimplePoint_iff_semisimplePart_eq_self,
+    Point.semisimplePart_mapValue] at hx
   exact (isSemisimple_iff_semisimplePart_eq_self x).mpr
     (AlgHom.mapValue_injective (algebraMap k K).injective hx)
 
