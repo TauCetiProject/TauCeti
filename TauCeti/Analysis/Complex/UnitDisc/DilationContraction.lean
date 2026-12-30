@@ -71,11 +71,6 @@ namespace TauCeti
 
 local instance : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
-/-- A circle average over the unit circle as a Haar integral over the additive circle. -/
-private theorem circleAverage_eq_integral_haarAddCircle (F : ℂ → ℝ) : circleAverage F 0 1 =
-    ∫ t : AddCircle (2 * π), F (AddCircle.toCircle t) ∂AddCircle.haarAddCircle := by
-  simpa using (AddCircle.integral_haarAddCircle_comp_toCircle (T := 2 * π) F 0 1).symm
-
 /-- The Gibbs variational principle for circle averages: the mean of `W * g`, for `g ≥ 0`, is at
 most the entropy of `g` plus the mean of `g` times the logarithm of the mean of `exp W`. -/
 private theorem circleAverage_mul_le_entropy_add {W g : ℂ → ℝ} (hW : ContinuousOn W (sphere 0 1))
@@ -89,7 +84,7 @@ private theorem circleAverage_mul_le_entropy_add {W g : ℂ → ℝ} (hW : Conti
     hW.comp_continuous (by fun_prop) hmem
   have hgc : Continuous fun t : AddCircle (2 * π) ↦ g (AddCircle.toCircle t) :=
     hg.comp_continuous (by fun_prop) hmem
-  simp only [circleAverage_eq_integral_haarAddCircle]
+  simp only [← AddCircle.integral_haarAddCircle_comp_toCircle_zero_one (T := 2 * π)]
   rw [← Measure.entropy_def]
   exact Measure.integral_mul_le_entropy_add_mul_log_integral_exp _
     (.of_forall fun t ↦ hg0 _ (hmem t)) hgc.integrable_of_compactSpace
@@ -145,7 +140,7 @@ private theorem circleAverage_exp_mul_re_eval_mul_le (Q : ℂ[X]) {s : ℝ} (hs 
       circleAverage (fun z ↦ exp (Q.eval z).re) 0 1 ^ s := by
   set μ : Measure (AddCircle (2 * π)) := AddCircle.haarAddCircle
   have hhaar (F : ℂ → ℝ) : circleAverage F 0 1 = ∫ t, F (AddCircle.toCircle t) ∂μ :=
-    circleAverage_eq_integral_haarAddCircle F
+    (AddCircle.integral_haarAddCircle_comp_toCircle_zero_one F).symm
   have hI : Continuous fun F : C(AddCircle (2 * π), ℝ) ↦ ∫ t, F t ∂μ :=
     continuous_integral_continuousMap
   let V : C(AddCircle (2 * π), ℝ) := ⟨fun t ↦ (Q.eval (c * AddCircle.toCircle t)).re, by fun_prop⟩

@@ -15,11 +15,13 @@ import TauCeti.Topology.Circle.AddCircle
 
 For any positive period, normalized Haar measure on `AddCircle T` corresponds to normalized
 arc length under `AddCircle.toCircle`. Parametrizing a circle with this map therefore turns its
-circle average into a Haar integral. For period `2 * π`, `Complex.arg` also gives the reverse
-transport: a Haar integral of `g` equals the circle average of `g ∘ Complex.arg` over the unit
-circle. These comparisons let results such as the Poisson integral formula be read as statements
-about integrals over the additive circle. In particular the mean value property and the Cauchy
-integral formula become statements about Haar integrals over any positive-period additive circle
+circle average into a Haar integral (`integral_haarAddCircle_comp_toCircle`, and
+`integral_haarAddCircle_comp_toCircle_zero_one` for the unit circle). For period `2 * π`,
+`Complex.arg` also gives the reverse transport: a Haar integral of `g` equals the circle average
+of `g ∘ Complex.arg` over the unit circle. These comparisons let results such as the Poisson
+integral formula be read as statements about integrals over the additive circle. In particular the
+mean value property and the Cauchy integral formula become statements about Haar integrals over any
+positive-period additive circle
 (`integral_haarAddCircle_comp_toCircle_eq_apply`,
 `integral_haarAddCircle_comp_toCircle_smul_div_eq_apply`). For any positive period, integrable
 functions on the additive circle become circle-integrable functions on the unit circle of `ℂ`
@@ -53,6 +55,13 @@ theorem integral_haarAddCircle_comp_toCircle {T : ℝ} [Fact (0 < T)]
   simp only [mul_zero, div_mul_cancel₀ _ hT, smul_smul, circleAverage_def]
   congr 1
   field_simp
+
+/-- Normalized Haar integration of `f ∘ AddCircle.toCircle` on any positive-period additive circle
+is the circle average of `f` over the unit circle. -/
+theorem integral_haarAddCircle_comp_toCircle_zero_one {T : ℝ} [Fact (0 < T)]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (f : ℂ → E) :
+    (∫ t : AddCircle T, f (toCircle t) ∂haarAddCircle) = circleAverage f 0 1 := by
+  simpa using integral_haarAddCircle_comp_toCircle (T := T) f 0 1
 
 /-- **Mean value property on the additive circle.** If `f` is complex differentiable on the open
 disc of center `c` and radius `|R|` and continuous on its closure, then its normalized Haar

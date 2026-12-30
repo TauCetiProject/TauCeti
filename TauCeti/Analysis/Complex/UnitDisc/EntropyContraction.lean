@@ -259,7 +259,7 @@ private theorem exists_measure_integral_eq_circleAverage {u : ℂ → ℝ}
   refine ⟨(integrable_map_measure hφm hv.aemeasurable).2
     (hφ.comp_continuous hv fun t ↦ hpos _ (hmem t)).integrable_of_compactSpace, ?_⟩
   rw [integral_map hv.aemeasurable hφm]
-  simpa using AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) (fun z ↦ φ (u z)) 0 1
+  exact AddCircle.integral_haarAddCircle_comp_toCircle_zero_one fun z ↦ φ (u z)
 
 /-- The mixture, with weights `1 - w` and `w`, of the point mass at `a ≥ 0` and the distribution of
 a nonnegative continuous function `u` under normalized arc length on the unit circle. -/
