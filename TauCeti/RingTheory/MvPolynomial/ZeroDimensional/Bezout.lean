@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 public import TauCeti.RingTheory.MvPolynomial.Initial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Multiplicity
+import Mathlib.RingTheory.Nakayama
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries.RegularSequence
 import TauCeti.RingTheory.MvPolynomial.Finrank
@@ -42,7 +44,10 @@ The variables and the equations are indexed by finite types `σ` and `ι` of the
 
 * `TauCeti.MvPolynomial.hilbertFunction_span_range_eq_coeff`: the Hilbert function of the quotient
   by `n` forms of degrees `dᵢ`, when it is finite-dimensional, is the coefficient sequence of
-  `∏ᵢ (1 + X + ⋯ + X ^ (dᵢ - 1))`.
+  `∏ᵢ (∑_{0 ≤ j < dᵢ} Xʲ)`.
+  A degree-zero generator gives an empty sum.
+* `TauCeti.MvPolynomial.exists_isHomogeneous_and_eq_sum_mul_of_moduleFinite_quotient`:
+  over a commutative ring, forms above the degree bound have homogeneous cofactors.
 * `TauCeti.MvPolynomial.finrank_quotient_eq_prod_of_isHomogeneous`: such a quotient has dimension
   `∏ᵢ dᵢ`.
 * `TauCeti.MvPolynomial.weightInitialIdeal_span_range_eq`: if the leading forms of the `fᵢ` have a
@@ -66,7 +71,13 @@ forms does not change the dimension of the quotient (`Ideal.finrank_quotient_wei
 ## References
 
 * D. Cox, J. Little, D. O'Shea, *Using Algebraic Geometry*, 2nd ed., Springer GTM 185, 2005,
-  Chapter 3, Theorem (5.5), p. 115.
+  Chapter 3, Theorem (5.5), p. 115 (Bézout's dimension formula).
+* I. Peeva, *Graded Syzygies*, Exercise 16.4 (Hilbert series of a complete intersection).
+
+For homogeneous cofactor extraction, compare B. Braams, `lean-POLY`
+(<https://github.com/bjbraams/lean-POLY>), `exists_isHomogeneous_eq_sum_mul_of_mem_span`.
+Here we specialize the weighted component lemma after establishing ideal membership by
+Hilbert function vanishing over residue fields and Nakayama's lemma.
 -/
 
 public section
@@ -82,7 +93,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 variable {g : ι → MvPolynomial σ k} {d : ι → ℕ}
 
 /-- If the Hilbert function of the quotient by forms of degrees `dᵢ` is the coefficient sequence of
-`∏ᵢ (1 + X + ⋯ + X ^ (dᵢ - 1))`, the dimension of the quotient is `∏ᵢ dᵢ`. -/
+`∏ᵢ (∑_{0 ≤ j < dᵢ} Xʲ)`, the dimension of the quotient is `∏ᵢ dᵢ`. -/
 private theorem finrank_quotient_eq_prod_of_hilbertFunction_eq [Finite σ] [Fintype ι]
     (hg : ∀ i, (g i).IsHomogeneous (d i))
     (h : ∀ s, ((Ideal.span (Set.range g)).hilbertFunction s : ℤ) =
@@ -165,7 +176,7 @@ private theorem exists_degree_eq_zero_and_ne_zero_or_forall_pos
 /-- **The Hilbert function of a complete intersection.** Let `gᵢ` be forms of degrees `dᵢ` over a
 field, as many as there are variables, whose quotient is finite-dimensional. The dimension of the
 degree-`s` part of the quotient is the coefficient of `Xˢ` in
-`∏ᵢ (1 + X + ⋯ + X ^ (dᵢ - 1))`. -/
+`∏ᵢ (∑_{0 ≤ j < dᵢ} Xʲ)`. -/
 theorem hilbertFunction_span_range_eq_coeff (hcard : Fintype.card ι = Fintype.card σ)
     (hg : ∀ i, (g i).IsHomogeneous (d i))
     [Module.Finite k (MvPolynomial σ k ⧸ Ideal.span (Set.range g))] (s : ℕ) :
@@ -177,6 +188,100 @@ theorem hilbertFunction_span_range_eq_coeff (hcard : Fintype.card ι = Fintype.c
       Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])]
     simp
   · exact hilbertFunction_span_range_eq_coeff_of_pos hcard hg hd s
+
+section Cofactors
+
+variable {R : Type*} [CommRing R] {G : ι → MvPolynomial σ R}
+
+-- Reduce the generators modulo a maximal ideal and apply the field formula.
+private theorem map_mem_span_of_degree_bound (hcard : Fintype.card ι = Fintype.card σ)
+    (hg : ∀ i, (G i).IsHomogeneous (d i))
+    [Module.Finite R (MvPolynomial σ R ⧸ Ideal.span (Set.range G))]
+    {s : ℕ} (hs : ∑ i, (d i - 1) < s) (m : Ideal R) [m.IsMaximal]
+    {p : MvPolynomial σ R} (hp : p.IsHomogeneous s) :
+    map (Ideal.Quotient.mk m) p ∈ (Ideal.span (Set.range G)).map (map (Ideal.Quotient.mk m)) := by
+  let := Ideal.Quotient.field m
+  let φ : MvPolynomial σ R →ₐ[R] MvPolynomial σ (R ⧸ m) :=
+    mapAlgHom (Ideal.Quotient.mkₐ R m)
+  let I := Ideal.span (Set.range G)
+  let J := I.map (map (Ideal.Quotient.mk m))
+  have : Module.Finite R (MvPolynomial σ (R ⧸ m) ⧸ J) :=
+    Module.Finite.of_surjective (Ideal.quotientMapₐ J φ (Ideal.le_comap_map (I := I))).toLinearMap
+      (Ideal.quotientMap_surjective (f := φ.toRingHom) (H := Ideal.le_comap_map)
+        (map_surjective _ (Ideal.Quotient.mk_surjective (I := m))))
+  have hfin := Module.Finite.of_restrictScalars_finite R (R ⧸ m) (MvPolynomial σ (R ⧸ m) ⧸ J)
+  unfold J I at hfin
+  rw [Ideal.map_span, ← Set.range_comp] at hfin ⊢
+  have hdeg : (∏ i, ∑ j ∈ Finset.range (d i), Polynomial.X ^ j : Polynomial ℤ).natDegree < s :=
+    (Polynomial.natDegree_prod_le _ _).trans_lt <| (Finset.sum_le_sum fun i _ ↦
+      Polynomial.natDegree_sum_le_of_forall_le _ _ fun j hj ↦
+        (Polynomial.natDegree_X_pow_le j).trans (Nat.le_sub_one_of_lt (Finset.mem_range.1 hj)))
+      |>.trans_lt hs
+  have hH := hilbertFunction_span_range_eq_coeff (g := map (Ideal.Quotient.mk m) ∘ G) hcard
+    (fun i ↦ (hg i).map (Ideal.Quotient.mk m)) s
+  rw [Polynomial.coeff_eq_zero_of_natDegree_lt hdeg, Nat.cast_eq_zero,
+    Ideal.hilbertFunction_eq_zero_iff] at hH
+  exact hH _ ((mem_homogeneousSubmodule _ _).mpr (hp.map _))
+
+-- The colon ideal annihilates the degree-s quotient. If it were proper, reduction modulo
+-- a maximal ideal containing it would contradict Nakayama's lemma.
+private theorem homogeneousSubmodule_le_span_of_degree_bound
+    (hcard : Fintype.card ι = Fintype.card σ) (hg : ∀ i, (G i).IsHomogeneous (d i))
+    [Module.Finite R (MvPolynomial σ R ⧸ Ideal.span (Set.range G))]
+    {s : ℕ} (hs : ∑ i, (d i - 1) < s) :
+    homogeneousSubmodule σ R s ≤ (Ideal.span (Set.range G)).restrictScalars R := by
+  rw [← Submodule.colon_eq_top_iff_le]
+  by_contra h
+  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ h
+  have hred : homogeneousSubmodule σ R s ≤
+      (Ideal.span (Set.range G)).restrictScalars R ⊔ m • homogeneousSubmodule σ R s := by
+    intro p hp
+    have hp' := (mem_homogeneousSubmodule _ _).mp hp
+    obtain ⟨q, hq, he⟩ := (Ideal.mem_map_iff_of_surjective _
+      (map_surjective _ (Ideal.Quotient.mk_surjective (I := m)))).mp
+        (map_mem_span_of_degree_bound hcard hg hs m hp')
+    have hdiff : p - q ∈ m • (⊤ : Submodule R (MvPolynomial σ R)) := by
+      have hk : p - q ∈ RingHom.ker (map (Ideal.Quotient.mk m)) := by
+        rw [RingHom.mem_ker, map_sub, he, sub_self]
+      rw [ker_map, Ideal.mk_ker] at hk
+      rw [Ideal.smul_top_eq_map]
+      exact hk
+    have hpart : homogeneousComponent s (p - q) ∈ m • homogeneousSubmodule σ R s := by
+      refine Submodule.smul_induction_on hdiff ?_ ?_
+      · intro r hr x _
+        rw [map_smul]
+        exact Submodule.smul_mem_smul hr (homogeneousComponent_mem _ _)
+      · intro x y hx hy
+        rw [map_add]
+        exact add_mem hx hy
+    refine Submodule.mem_sup.mpr ⟨homogeneousComponent s q, ?_, _, hpart, ?_⟩
+    · exact homogeneousComponent_mem_of_mem (Ideal.homogeneous_span _ _
+        (Set.forall_mem_range.mpr fun i ↦ ⟨d i, (mem_homogeneousSubmodule _ _).mpr (hg i)⟩)) hq s
+    · rw [map_sub, homogeneousComponent_eq_self hp', add_sub_cancel]
+  obtain ⟨r, hr, hr'⟩ := Submodule.exists_sub_one_mem_and_smul_le_of_fg_of_le_sup
+    (homogeneousSubmodule_fg σ R s) le_rfl hred
+  exact hm.ne_top ((Ideal.eq_top_iff_one m).mpr (by
+    simpa using m.sub_mem (hle (Submodule.mem_colon_iff_le.mpr hr')) hr))
+
+/-- Let there be as many forms `G i` as variables, with quotient finite as an `R`-module.
+Every form of degree `s > ∑ᵢ (dᵢ - 1)` is a sum of the generators times homogeneous cofactors
+of degrees `s - dᵢ`. Subtraction is truncated in ℕ, so a degree-zero generator contributes zero
+to the bound. -/
+theorem exists_isHomogeneous_and_eq_sum_mul_of_moduleFinite_quotient
+    (hcard : Fintype.card ι = Fintype.card σ) (hg : ∀ i, (G i).IsHomogeneous (d i))
+    [Module.Finite R (MvPolynomial σ R ⧸ Ideal.span (Set.range G))]
+    {f : MvPolynomial σ R} {s : ℕ} (hs : ∑ i, (d i - 1) < s) (hf : f.IsHomogeneous s) :
+    ∃ p : ι → MvPolynomial σ R, (∀ i, (p i).IsHomogeneous (s - d i)) ∧ f = ∑ i, G i * p i := by
+  have hmem : f ∈ Ideal.span (Set.range G) :=
+    homogeneousSubmodule_le_span_of_degree_bound hcard hg hs ((mem_homogeneousSubmodule _ _).mpr hf)
+  obtain ⟨p, he, hd⟩ := exists_finsupp_sum_mul_eq_weightedHomogeneousComponent
+    (w := (1 : σ → ℕ)) hg hmem s
+  refine ⟨p, fun i x hx ↦ Nat.eq_sub_of_add_eq (hd i x (mem_support_iff.mpr hx)), ?_⟩
+  rw [Finsupp.sum_fintype _ _ (fun _ ↦ zero_mul _)] at he
+  rw [← homogeneousComponent_eq_self hf, homogeneousComponent, ← he]
+  exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+
+end Cofactors
 
 /-- **Bézout's theorem for forms.** Let `gᵢ` be forms of degrees `dᵢ` over a field, as many as there
 are variables, whose quotient is finite-dimensional. The dimension of the quotient is `∏ᵢ dᵢ`. -/
