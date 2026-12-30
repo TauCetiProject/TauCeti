@@ -23,26 +23,29 @@ and `B` is an integral of kernels (`TauCeti.trace_schurMultiplierOperator_comp`)
 
 Let `1 ≤ p, q ≤ ∞` be conjugate exponents, `1/p + 1/q = 1`.
 
-* **Pairing formula** (`MeasureTheory.Lp.schurMultiplierNorm_eq_iSup_trace_comp`):
+* **Pairing formula** (`MeasureTheory.Lp.schurMultiplierNorm_eq_iSup_trace_comp_finiteRange`):
   `‖S_M‖_p = sup { |Tr (S_M(A) B)| : A, B of finite rank, ‖A‖_p ≤ 1, ‖B‖_q ≤ 1 }`.
 * **Lower semicontinuity** (`TauCeti.schurMultiplierNorm_le_liminf`,
-  `TauCeti.schurMultiplierCbNorm_le_liminf`): if `M_k → M` almost everywhere and the `M_k` are
-  uniformly bounded in `L^∞`, then `‖S_M‖_p ≤ liminf ‖S_{M_k}‖_p`, and the same for the completely
-  bounded norms. By the pairing formula it is enough that the pairings `Tr (S_{M_k}(A) B)` converge
+  `TauCeti.schurMultiplierCbNorm_le_liminf`): if `M_k → M` almost everywhere, for any choice of
+  representatives of the `M_k`, and the `M_k` are uniformly bounded in `L^∞`, then
+  `‖S_M‖_p ≤ liminf ‖S_{M_k}‖_p`, and the same for the completely bounded norms. By the pairing
+  formula it is enough that the pairings `Tr (S_{M_k}(A) B)` converge
   (`TauCeti.tendsto_trace_schurMultiplierOperator_comp`), which is dominated convergence.
-* **Trace duality** (`TauCeti.trace_schurMultiplierOperator_comp_eq`):
-  `Tr (S_M(A) B) = Tr (A S_{Mᵗ}(B))` with `Mᵗ (y, x) = M (x, y)`. Hence `‖S_M‖_p = ‖S_{Mᵗ}‖_q` and
-  `‖S_M‖_{cb,p} = ‖S_{Mᵗ}‖_{cb,q}` (`TauCeti.schurMultiplierNorm_eq_swapKernel`,
-  `TauCeti.schurMultiplierCbNorm_eq_swapKernel`), and, as `Mᵗ` and `M` have the same `S_q` norm,
-  `‖S_M‖_p = ‖S_M‖_q` and, level by level, `‖S_M‖_{cb,p} = ‖S_M‖_{cb,q}`
-  (`TauCeti.schurMultiplierNorm_eq_of_holderConjugate`,
+* **Trace duality** (`TauCeti.trace_schurMultiplierOperator_comp_eq_trace_comp_swapKernel`):
+  `Tr (S_M(A) B) = Tr (A S_{Mᵗ}(B))` with `Mᵗ (y, x) = M (x, y)`. Hence `‖S_M‖_p = ‖S_{Mᵗ}‖_q`
+  (`TauCeti.schurMultiplierNorm_eq_schurMultiplierNorm_swapKernel_of_holderConjugate`) and
+  `‖S_M‖_{cb,p} = ‖S_{Mᵗ}‖_{cb,q}`
+  (`TauCeti.schurMultiplierCbNorm_eq_schurMultiplierCbNorm_swapKernel_of_holderConjugate`), and, as
+  `Mᵗ` and `M` have the same `S_q` norm, `‖S_M‖_p = ‖S_M‖_q` and, level by level,
+  `‖S_M‖_{cb,p} = ‖S_M‖_{cb,q}` (`TauCeti.schurMultiplierNorm_eq_of_holderConjugate`,
   `TauCeti.schurMultiplierCbNorm_eq_of_holderConjugate`).
 
 ## References
 
 * V. Lafforgue and M. de la Salle, *Noncommutative Lp-spaces without the completely bounded
-  approximation property*, Duke Math. J. **160** (2011), 71–116, for the pairing formula and lower
-  semicontinuity (lines 397–413 and 433–438 of the arXiv version) and for duality (Remark 1.3).
+  approximation property*, Duke Math. J. **160** (2011), 71–116; arXiv 1004.2327v3, Section 1.4,
+  for the pairing formula (proof of Lemma 1.11) and lower semicontinuity (proof of Lemma 1.13), and
+  Remark 1.3 for duality.
 -/
 
 public section
@@ -73,7 +76,7 @@ theorem trace_schurMultiplierOperator_comp (M : Lp 𝕜 ∞ (μ.prod ν))
 
 /-- **Trace duality for Schur multipliers**: `Tr (S_M(A) B) = Tr (A S_{Mᵗ}(B))`, where
 `Mᵗ (y, x) = M (x, y)`. -/
-theorem trace_schurMultiplierOperator_comp_eq (M : Lp 𝕜 ∞ (μ.prod ν))
+theorem trace_schurMultiplierOperator_comp_eq_trace_comp_swapKernel (M : Lp 𝕜 ∞ (μ.prod ν))
     (A : SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) (B : SchattenClass 𝕜 2 (Lp 𝕜 2 μ) (Lp 𝕜 2 ν)) :
     ((schurMultiplierOperator M A).toContinuousLinearMap ∘L B.toContinuousLinearMap).trace =
       (A.toContinuousLinearMap ∘L
@@ -120,7 +123,8 @@ variable (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate
 
 /-- **The pairing formula.** For conjugate exponents `p` and `q`,
 `‖S_M‖_p = sup { |Tr (S_M(A) B)| : A, B of finite rank, ‖A‖_p ≤ 1, ‖B‖_q ≤ 1 }`. -/
-theorem _root_.MeasureTheory.Lp.schurMultiplierNorm_eq_iSup_trace_comp (M : Lp 𝕜 ∞ (μ.prod ν)) :
+theorem _root_.MeasureTheory.Lp.schurMultiplierNorm_eq_iSup_trace_comp_finiteRange
+    (M : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplierNorm p M =
       ⨆ (A : ContinuousLinearMap.finiteRange 𝕜 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ))
         (_ : schattenGauge p A.val ≤ 1)
@@ -135,22 +139,27 @@ theorem _root_.MeasureTheory.Lp.schurMultiplierNorm_eq_iSup_trace_comp (M : Lp �
 
 /-- **Trace duality.** `‖S_M‖_p = ‖S_{Mᵗ}‖_q` for conjugate exponents `p` and `q`, where
 `Mᵗ (y, x) = M (x, y)`. -/
-theorem schurMultiplierNorm_eq_swapKernel (M : Lp 𝕜 ∞ (μ.prod ν)) :
+theorem schurMultiplierNorm_eq_schurMultiplierNorm_swapKernel_of_holderConjugate
+    (M : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplierNorm p M = schurMultiplierNorm q (swapKernel M) := by
   rw [schurMultiplierNorm_def, schurMultiplierNorm_def]
-  exact schattenMapNorm_eq_of_trace_comp_eq p q (trace_schurMultiplierOperator_comp_eq M)
+  exact schattenMapNorm_eq_of_trace_comp_eq p q
+    (trace_schurMultiplierOperator_comp_eq_trace_comp_swapKernel M)
 
 /-- **Trace duality for the completely bounded norms.** `‖S_M‖_{cb,p} = ‖S_{Mᵗ}‖_{cb,q}` for
 conjugate exponents `p` and `q`, where `Mᵗ (y, x) = M (x, y)`. -/
-theorem schurMultiplierCbNorm_eq_swapKernel (M : Lp 𝕜 ∞ (μ.prod ν)) :
+theorem schurMultiplierCbNorm_eq_schurMultiplierCbNorm_swapKernel_of_holderConjugate
+    (M : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplierCbNorm p M = schurMultiplierCbNorm q (swapKernel M) := by
   rw [schurMultiplierCbNorm_eq_schattenMapCbNorm, schurMultiplierCbNorm_eq_schattenMapCbNorm]
-  exact schattenMapCbNorm_eq_of_trace_comp_eq p q (trace_schurMultiplierOperator_comp_eq M)
+  exact schattenMapCbNorm_eq_of_trace_comp_eq p q
+    (trace_schurMultiplierOperator_comp_eq_trace_comp_swapKernel M)
 
 /-- **The norms at conjugate exponents agree**: `‖S_M‖_p = ‖S_M‖_q` when `1/p + 1/q = 1`. -/
 theorem schurMultiplierNorm_eq_of_holderConjugate (M : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplierNorm p M = schurMultiplierNorm q M := by
-  rw [schurMultiplierNorm_eq_swapKernel p q, schurMultiplierNorm_swapKernel]
+  rw [schurMultiplierNorm_eq_schurMultiplierNorm_swapKernel_of_holderConjugate p q,
+    schurMultiplierNorm_swapKernel]
 
 /-- **The completely bounded norms at conjugate exponents agree**: `‖S_M‖_{cb,p} = ‖S_M‖_{cb,q}`
 when `1/p + 1/q = 1`. -/
@@ -166,10 +175,12 @@ end Conjugate
 variable (p : ℝ≥0∞) [Fact (1 ≤ p)] {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
   {M : ι → Lp 𝕜 ∞ (μ.prod ν)} {N : Lp 𝕜 ∞ (μ.prod ν)} {C : ℝ}
 
-/-- Lower semicontinuity of `‖S_M‖_p`, with a choice of representatives `f i` of the symbols. -/
-private theorem schurMultiplierNorm_le_liminf_of_ae_eq {f : ι → α × β → 𝕜}
-    (hf : ∀ i, M i =ᵐ[μ.prod ν] f i) (hC : ∀ᶠ i in l, ‖M i‖ ≤ C)
-    (hMN : ∀ᵐ z ∂μ.prod ν, Tendsto (fun i ↦ f i z) l (𝓝 (N z))) :
+/-- **Lower semicontinuity of the `S_p` norm.** If `M_i → N` almost everywhere, with the symbols
+`M_i` eventually uniformly bounded in `L^∞`, then `‖S_N‖_p ≤ liminf ‖S_{M_i}‖_p`. The symbols `M_i`
+enter through representatives `f i`, whose choice may depend on `i`; with `fun _ ↦ .rfl` for `hf`
+they are the chosen representatives of the classes. -/
+theorem schurMultiplierNorm_le_liminf {f : ι → α × β → 𝕜} (hf : ∀ i, M i =ᵐ[μ.prod ν] f i)
+    (hC : ∀ᶠ i in l, ‖M i‖ ≤ C) (hMN : ∀ᵐ z ∂μ.prod ν, Tendsto (fun i ↦ f i z) l (𝓝 (N z))) :
     schurMultiplierNorm p N ≤ liminf (fun i ↦ schurMultiplierNorm p (M i)) l := by
   rcases l.eq_or_neBot with rfl | hl
   · simp
@@ -177,38 +188,33 @@ private theorem schurMultiplierNorm_le_liminf_of_ae_eq {f : ι → α × β → 
   have : p.HolderConjugate q := .conjExponent Fact.out
   have : q.HolderConjugate p := .symm
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  rw [schurMultiplierNorm_eq_iSup_trace_comp p q N]
+  rw [schurMultiplierNorm_eq_iSup_trace_comp_finiteRange p q N]
   refine iSup₂_le fun A hA ↦ iSup₂_le fun B hB ↦ ?_
   have h := (tendsto_trace_schurMultiplierOperator_comp hf hC hMN (finiteRankToSchatten 2 A)
     (finiteRankToSchatten 2 B)).eNorm
   rw [toContinuousLinearMap_finiteRankToSchatten] at h
   rw [← h.liminf_eq]
   refine liminf_le_liminf (.of_forall fun i ↦ ?_)
-  rw [schurMultiplierNorm_eq_iSup_trace_comp p q (M i)]
+  rw [schurMultiplierNorm_eq_iSup_trace_comp_finiteRange p q (M i)]
   exact le_iSup₂_of_le A hA (le_iSup₂_of_le B hB le_rfl)
-
-/-- **Lower semicontinuity of the `S_p` norm.** If `M_i → N` almost everywhere, with the symbols
-`M_i` eventually uniformly bounded in `L^∞`, then `‖S_N‖_p ≤ liminf ‖S_{M_i}‖_p`. -/
-theorem schurMultiplierNorm_le_liminf (hC : ∀ᶠ i in l, ‖M i‖ ≤ C)
-    (hMN : ∀ᵐ z ∂μ.prod ν, Tendsto (fun i ↦ M i z) l (𝓝 (N z))) :
-    schurMultiplierNorm p N ≤ liminf (fun i ↦ schurMultiplierNorm p (M i)) l :=
-  schurMultiplierNorm_le_liminf_of_ae_eq p (fun _ ↦ .rfl) hC hMN
 
 /-- **Lower semicontinuity of the completely bounded norm.** If `M_i → N` almost everywhere, with
 the symbols `M_i` eventually uniformly bounded in `L^∞`, then
-`‖S_N‖_{cb,p} ≤ liminf ‖S_{M_i}‖_{cb,p}`. -/
-theorem schurMultiplierCbNorm_le_liminf (hC : ∀ᶠ i in l, ‖M i‖ ≤ C)
-    (hMN : ∀ᵐ z ∂μ.prod ν, Tendsto (fun i ↦ M i z) l (𝓝 (N z))) :
+`‖S_N‖_{cb,p} ≤ liminf ‖S_{M_i}‖_{cb,p}`. The symbols `M_i` enter through representatives `f i`, as
+in `TauCeti.schurMultiplierNorm_le_liminf`. -/
+theorem schurMultiplierCbNorm_le_liminf {f : ι → α × β → 𝕜} (hf : ∀ i, M i =ᵐ[μ.prod ν] f i)
+    (hC : ∀ᶠ i in l, ‖M i‖ ≤ C) (hMN : ∀ᵐ z ∂μ.prod ν, Tendsto (fun i ↦ f i z) l (𝓝 (N z))) :
     schurMultiplierCbNorm p N ≤ liminf (fun i ↦ schurMultiplierCbNorm p (M i)) l := by
   refine schurMultiplierCbNorm_le_iff.2 fun m ↦ ?_
-  refine (schurMultiplierNorm_le_liminf_of_ae_eq p (fun i ↦ coeFn_amplifySymbol _ _ (M i))
+  have hqmp := Measure.quasiMeasurePreserving_prodMap_fst_fst μ ν
+    (Measure.count : Measure (Fin m)) (Measure.count : Measure (Fin m))
+  refine (schurMultiplierNorm_le_liminf p
+    (fun i ↦ (coeFn_amplifySymbol _ _ (M i)).trans (hqmp.ae_eq_comp (hf i)))
     (hC.mono fun i hi ↦ (norm_amplifySymbol_le _ _ (M i)).trans hi) ?_).trans
     (liminf_le_liminf (.of_forall fun i ↦
       schurMultiplierNorm_amplifySymbol_le_schurMultiplierCbNorm (M i) m))
   filter_upwards [coeFn_amplifySymbol (Measure.count : Measure (Fin m))
-    (Measure.count : Measure (Fin m)) N,
-    (Measure.quasiMeasurePreserving_prodMap_fst_fst μ ν (Measure.count : Measure (Fin m))
-      (Measure.count : Measure (Fin m))).ae hMN] with z hz h
+    (Measure.count : Measure (Fin m)) N, hqmp.ae hMN] with z hz h
   rw [hz]
   exact h
 

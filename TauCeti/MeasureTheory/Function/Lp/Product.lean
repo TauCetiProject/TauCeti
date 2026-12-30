@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Integral.Prod
+public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -29,8 +30,9 @@ and `MeasureTheory.MemLp.op_fst_snd` gives membership; `MeasureTheory.eLpNorm_mu
 `MeasureTheory.MemLp.mul_prod` are the multiplicative cases. `MeasureTheory.Lp.prodMul` packages the
 product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws;
 the product of two indicator classes is the indicator class of the rectangle
-(`MeasureTheory.Lp.prodMul_indicatorConstLp`), and for finite measures the product of two
-constant classes is the constant class of the product (`MeasureTheory.Lp.prodMul_const`).
+(`MeasureTheory.Lp.prodMul_indicatorConstLp`, and `MeasureTheory.Lp.prodMul_linftyIndicator` in `L∞`
+for sets of any measure), and for finite measures the product of two constant classes is the
+constant class of the product (`MeasureTheory.Lp.prodMul_const`).
 Precomposition with a product of measure-preserving maps acts factor by factor
 (`MeasureTheory.Lp.compMeasurePreserving_prodMul`).
 The norm of `prodMul f g` is at most the product of the factor norms, with equality for
@@ -287,6 +289,22 @@ theorem prodMul_indicatorConstLp {s : Set α} {t : Set β} (hs : MeasurableSet s
     TauCeti.ae_of_ae_fst (ν := ν) (indicatorConstLp_coeFn (hs := hs) (hμs := hμs) (c := c)),
     TauCeti.ae_of_ae_snd (μ := μ) (indicatorConstLp_coeFn (hs := ht) (hμs := hνt) (c := d)),
     indicatorConstLp_coeFn (p := p) (hs := hs.prod ht) (c := c * d)] with z hz h₁ h₂ h₃
+  rw [hz, h₁, h₂, h₃]
+  by_cases hz₁ : z.1 ∈ s <;> by_cases hz₂ : z.2 ∈ t <;> simp [Set.mem_prod, hz₁, hz₂]
+
+/-- In `L∞` the product of the indicators of `s` and `t` is the indicator of the rectangle
+`s ×ˢ t`, `1_s (x) 1_t (y) = 1_{s ×ˢ t} (x, y)`. Unlike in
+`MeasureTheory.Lp.prodMul_indicatorConstLp`, the sets may have infinite measure. -/
+theorem prodMul_linftyIndicator {R : Type*} [NormedRing R] {s : Set α} {t : Set β}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) :
+    prodMul (TauCeti.linftyIndicator μ R s hs) (TauCeti.linftyIndicator ν R t ht) =
+      TauCeti.linftyIndicator (μ.prod ν) R (s ×ˢ t) (hs.prod ht) := by
+  ext
+  filter_upwards [coeFn_prodMul (TauCeti.linftyIndicator μ R s hs)
+      (TauCeti.linftyIndicator ν R t ht),
+    TauCeti.ae_of_ae_fst (ν := ν) (TauCeti.coeFn_linftyIndicator (μ := μ) (R := R) hs),
+    TauCeti.ae_of_ae_snd (μ := μ) (TauCeti.coeFn_linftyIndicator (μ := ν) (R := R) ht),
+    TauCeti.coeFn_linftyIndicator (μ := μ.prod ν) (R := R) (hs.prod ht)] with z hz h₁ h₂ h₃
   rw [hz, h₁, h₂, h₃]
   by_cases hz₁ : z.1 ∈ s <;> by_cases hz₂ : z.2 ∈ t <;> simp [Set.mem_prod, hz₁, hz₂]
 

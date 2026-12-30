@@ -17,12 +17,14 @@ Let `μ` and `ν` be σ-finite measures, and let `Aᵀ : L²(μ) → L²(ν)` be
 Hilbert–Schmidt operator `A : L²(ν) → L²(μ)`, the operator with the flipped kernel `k_A (y, x)`.
 For Hilbert–Schmidt operators `A, B : L²(ν) → L²(μ)`,
 
-`Tr (Aᵀ B) = Tr (A Bᵀ) = ∫ k_A k_B d(μ ⊗ ν)`
+`Tr (Aᵀ B) = Tr (A Bᵀ)`
 
-(`TauCeti.SchattenClass.trace_l2Transposeₗᵢ_comp`), so the transpose map `t(A) = Aᵀ` is its own
-transpose for the trace pairing. By trace duality its completely bounded norms at conjugate
-exponents `p` and `q` agree, `‖t‖_{cb,p} = ‖t‖_{cb,q}`
-(`TauCeti.schattenMapCbNorm_l2Transposeₗᵢ_eq`); in particular `‖t‖_{cb,1} = ‖t‖_{cb,∞}`.
+(`TauCeti.SchattenClass.trace_l2Transposeₗᵢ_comp`), because by
+`TauCeti.trace_integralOperatorL2_comp` both sides are the integral of `k_A k_B`. So the transpose
+map `t(A) = Aᵀ` is its own transpose for the trace pairing. By trace duality its completely
+bounded norms at conjugate exponents `p` and `q` agree, `‖t‖_{cb,p} = ‖t‖_{cb,q}`
+(`TauCeti.schattenMapCbNorm_l2Transposeₗᵢ_eq_of_holderConjugate`); in particular
+`‖t‖_{cb,1} = ‖t‖_{cb,∞}`.
 
 ## References
 
@@ -58,8 +60,8 @@ theorem SchattenClass.trace_l2Transposeₗᵢ_comp (A B : SchattenClass 𝕜 2 (
 
 /-- **The completely bounded norms of the transpose at conjugate exponents agree**:
 `‖t‖_{cb,p} = ‖t‖_{cb,q}` for `t(A) = Aᵀ` and `1/p + 1/q = 1`. -/
-theorem schattenMapCbNorm_l2Transposeₗᵢ_eq (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    [p.HolderConjugate q] :
+theorem schattenMapCbNorm_l2Transposeₗᵢ_eq_of_holderConjugate (p q : ℝ≥0∞) [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] [p.HolderConjugate q] :
     schattenMapCbNorm p (SchattenClass.l2Transposeₗᵢ (𝕜 := 𝕜) 2 μ ν).toLinearEquiv.toLinearMap =
       schattenMapCbNorm q
         (SchattenClass.l2Transposeₗᵢ (𝕜 := 𝕜) 2 μ ν).toLinearEquiv.toLinearMap :=

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Amplification
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
-import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 
 /-!
 # The trace of a block matrix of operators
@@ -36,21 +35,7 @@ namespace ContinuousLinearMap
 
 variable {𝕜 E F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
-
-/-- If `T` is trace class and `V`, `W` are bounded, then `V T W` is trace class. The four spaces may
-lie in different universes, unlike in `OperatorIdealFamily.comp_left_mem_finiteSubmodule`. -/
-theorem comp_comp_mem_traceClass {E' F' : Type*} [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E']
-    [CompleteSpace E'] [NormedAddCommGroup F'] [InnerProductSpace 𝕜 F'] [CompleteSpace F']
-    (V : F →L[𝕜] F') {T : E →L[𝕜] F}
-    (hT : T ∈ ((traceClass 𝕜).operatorGauge E F).finiteSubmodule) (W : E' →L[𝕜] E) :
-    V ∘L T ∘L W ∈ ((traceClass 𝕜).operatorGauge E' F').finiteSubmodule := by
-  rw [mem_finiteSubmodule_traceClass_iff_nuclearENorm_ne_top] at hT ⊢
-  have h := schattenGauge_comp_comp_le 1 V T W
-  rw [schattenGauge_one, schattenGauge_one] at h
-  exact ne_top_of_le_ne_top
-    (ENNReal.mul_ne_top (ENNReal.mul_ne_top eNorm_ne_top hT) eNorm_ne_top) h
-
-variable [Fintype ι] [DecidableEq ι]
+  [Fintype ι] [DecidableEq ι]
 
 /-- The blocks of a trace-class operator between Hilbert sums are trace class. -/
 theorem piLpEntry_mem_traceClass {T : PiLp 2 (fun _ : ι ↦ E) →L[𝕜] PiLp 2 (fun _ : ι ↦ F)}
