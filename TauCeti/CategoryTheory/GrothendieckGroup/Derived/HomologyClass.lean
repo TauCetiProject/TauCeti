@@ -120,8 +120,9 @@ theorem homologyClass_of_distTriang {T : Triangle (DerivedCategory A)} (hT : T �
     (bounded_iff_exists_finset_isZero_homology.1 h₂.1).choose_spec
     (bounded_iff_exists_finset_isZero_homology.1 h₃.1).choose_spec
 
+-- not tagged `simp`: trying to prove `IsZero K` for every homology class makes `simp` time out on
+-- derived categories of modules on formal schemes
 /-- The homology class of a zero object is zero. -/
-@[simp]
 theorem homologyClass_eq_zero_of_isZero (h : IsZero K)
     (hK : (TStructure.t.bounded ⊓ homologyIn P) K) :
     (homologyClass hK : AbelianK0 P.FullSubcategory) = 0 := by
