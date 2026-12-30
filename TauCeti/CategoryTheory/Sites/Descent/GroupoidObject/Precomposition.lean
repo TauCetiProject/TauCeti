@@ -123,6 +123,7 @@ lemma precompToPseudofunctorEquivalence_unit_inv_as_app_toNatTrans_app_arr
     (((precompToPseudofunctor.{w'} P G).app a).toFunctor.asEquivalence.counit_app_functor x).symm
 
 /-- The naturality isomorphisms of `precompToPseudofunctor` are identity arrows. -/
+@[simp]
 lemma precompToPseudofunctor_naturality_hom_app_arr {a b : LocallyDiscrete Dᵒᵖ} (f : a ⟶ b)
     (x : (P.op.toPseudofunctor.comp (toPseudofunctor.{w'} G)).obj a) :
     (((precompToPseudofunctor.{w'} P G).naturality f).hom.toNatTrans.app x).arr =

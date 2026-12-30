@@ -64,6 +64,7 @@ lemma toPseudofunctor_mapComp_hom_app_arr {a b c : LocallyDiscrete Cᵒᵖ} (f :
 
 /-- The 2-morphisms of the pseudofunctor of `G` given by equalities of arrows are identity
 arrows. -/
+@[simp]
 lemma toPseudofunctor_map₂_app_arr {a b : LocallyDiscrete Cᵒᵖ} {f g : a ⟶ b} (η : f ⟶ g)
     (x : (toPseudofunctor.{w'} G).obj a) :
     (((toPseudofunctor.{w'} G).map₂ η).toNatTrans.app x).arr =
