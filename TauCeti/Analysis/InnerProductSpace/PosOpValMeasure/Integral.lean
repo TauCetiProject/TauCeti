@@ -324,8 +324,7 @@ theorem integral_one (E : PosOpValMeasure X H) : E.integral 1 = 1 := by
 /-- Integration against a POVM is a contraction for the supremum norm. -/
 theorem norm_integral_le (E : PosOpValMeasure X H) (f : BoundedBorelFunction X) :
     ‖E.integral f‖ ≤ ‖f‖ :=
-  (CompletelyPositiveMapClass.norm_map_one_le_one_iff E.integral).mp
-    (by rw [E.integral_one, ContinuousLinearMap.one_def]; exact ContinuousLinearMap.norm_id_le) f
+  CompletelyPositiveMapClass.norm_map_le_of_map_one E.integral E.integral_one f
 
 /-- Integrating a constant scalar symbol gives that scalar multiple of the identity. -/
 @[simp]

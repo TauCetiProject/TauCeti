@@ -156,28 +156,29 @@ theorem exists_bound_evalMatrix {X m n : Type*} [MeasurableSpace X] [Finite m] [
   exact (TauCeti.BoundedBorelFunction.norm_coe_le_norm (M i j) x).trans
     CStarMatrix.norm_entry_le_norm
 
-/-- Bundle a bounded measurable matrix-valued function as a matrix of bounded Borel symbols. -/
+/-- Bundle an entrywise-bounded measurable matrix-valued function as a matrix of bounded Borel
+symbols. -/
 def ofBoundedMeasurableMatrix {X m n : Type*} [MeasurableSpace X]
     (F : X → Matrix m n ℂ) (hF : Measurable F)
-    (hbound : ∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖F x i j‖ ≤ C) :
+    (hbound : ∀ i j, ∃ C : ℝ, 0 ≤ C ∧ ∀ x, ‖F x i j‖ ≤ C) :
     CStarMatrix m n (TauCeti.BoundedBorelFunction X) :=
   ofMatrix (Matrix.of fun i j =>
-    TauCeti.BoundedBorelFunction.ofFunction (fun x => F x i j) hF.eval_matrix
-      (let ⟨C, hC, h⟩ := hbound; ⟨C, hC, fun x => h x i j⟩))
+    TauCeti.BoundedBorelFunction.ofFunction (fun x => F x i j) hF.eval_matrix (hbound i j))
 
 /-- Entrywise evaluation of `CStarMatrix.ofBoundedMeasurableMatrix`. -/
 @[simp]
 theorem ofBoundedMeasurableMatrix_apply {X m n : Type*} [MeasurableSpace X]
     (F : X → Matrix m n ℂ) (hF : Measurable F)
-    (hbound : ∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖F x i j‖ ≤ C) (i : m) (j : n) (x : X) :
+    (hbound : ∀ i j, ∃ C : ℝ, 0 ≤ C ∧ ∀ x, ‖F x i j‖ ≤ C) (i : m) (j : n) (x : X) :
     ofBoundedMeasurableMatrix F hF hbound i j x = F x i j := by
   simp [ofBoundedMeasurableMatrix]
 
-/-- Evaluating a bundled bounded measurable matrix-valued function recovers the function. -/
+/-- Evaluating a bundled entrywise-bounded measurable matrix-valued function recovers the
+function. -/
 @[simp]
 theorem evalMatrix_ofBoundedMeasurableMatrix {X m n : Type*} [MeasurableSpace X]
     (F : X → Matrix m n ℂ) (hF : Measurable F)
-    (hbound : ∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖F x i j‖ ≤ C) :
+    (hbound : ∀ i j, ∃ C : ℝ, 0 ≤ C ∧ ∀ x, ‖F x i j‖ ≤ C) :
     (ofBoundedMeasurableMatrix F hF hbound).evalMatrix = F := by
   ext x i j
   simp [evalMatrix_apply]
@@ -185,9 +186,9 @@ theorem evalMatrix_ofBoundedMeasurableMatrix {X m n : Type*} [MeasurableSpace X]
 /-- Bundling the pointwise evaluation of a matrix of bounded Borel symbols recovers the matrix. -/
 @[simp]
 theorem ofBoundedMeasurableMatrix_evalMatrix {X m n : Type*} [MeasurableSpace X]
-    (M : CStarMatrix m n (TauCeti.BoundedBorelFunction X))
-    (hbound : ∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖M.evalMatrix x i j‖ ≤ C) :
-    ofBoundedMeasurableMatrix M.evalMatrix M.measurable_evalMatrix hbound = M := by
+    (M : CStarMatrix m n (TauCeti.BoundedBorelFunction X)) :
+    ofBoundedMeasurableMatrix M.evalMatrix M.measurable_evalMatrix
+      (fun i j => by simpa only [evalMatrix_apply] using (M i j).exists_bound) = M := by
   ext i j x
   simp [evalMatrix_apply]
 
@@ -205,8 +206,9 @@ theorem mem_range_evalMatrix_iff {X m n : Type*} [MeasurableSpace X] [Finite m] 
     F ∈ Set.range (evalMatrix (X := X) (m := m) (n := n)) ↔
       Measurable F ∧ ∃ C : ℝ, 0 ≤ C ∧ ∀ x i j, ‖F x i j‖ ≤ C :=
   ⟨fun ⟨M, hM⟩ => hM ▸ ⟨M.measurable_evalMatrix, M.exists_bound_evalMatrix⟩,
-    fun ⟨hF, hbound⟩ => ⟨ofBoundedMeasurableMatrix F hF hbound,
-      evalMatrix_ofBoundedMeasurableMatrix F hF hbound⟩⟩
+    fun ⟨hF, C, hC, hbound⟩ =>
+      ⟨ofBoundedMeasurableMatrix F hF fun i j => ⟨C, hC, fun x => hbound x i j⟩,
+        evalMatrix_ofBoundedMeasurableMatrix F hF _⟩⟩
 
 /-- A matrix of bounded Borel symbols is positive in `CStarMatrix n n (BoundedBorelFunction X)`
 iff evaluating it at every point `x : X` produces a positive semidefinite complex matrix. -/

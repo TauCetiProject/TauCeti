@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Algebra.Star.Projection.Family
 public import TauCeti.Analysis.InnerProductSpace.PosOpValMeasure.Basic
+import Mathlib.Analysis.InnerProductSpace.StarOrder
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Sum
@@ -170,10 +171,7 @@ measurable space, acting on `EuclideanSpace ℂ (Fin n)`. -/
 def toPosOpValMeasure {n outcomes : ℕ} (M : FinitePOVM n outcomes) :
     PosOpValMeasure (Fin outcomes) (EuclideanSpace ℂ (Fin n)) :=
   PosOpValMeasure.ofFintype (fun i => Matrix.toEuclideanCLM (𝕜 := ℂ) (M.effect i))
-    (fun i => ContinuousLinearMap.nonneg_iff_isPositive.mpr <|
-      (ContinuousLinearMap.isPositive_toLinearMap_iff _).mp <| by
-        rw [Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
-        exact Matrix.isPositive_toEuclideanLin_iff.mpr (M.positive i))
+    (fun i => map_nonneg (Matrix.toEuclideanCLM (𝕜 := ℂ)) (M.positive i).nonneg)
     (by rw [← map_sum, M.complete, map_one])
 
 /-- Evaluating `M.toPosOpValMeasure` on a measurable set sums the corresponding effect operators. -/
