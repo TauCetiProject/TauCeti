@@ -24,6 +24,8 @@ alternating face map complexes have the simplices as a basis.
 
 * `AlgebraicTopology.DoldKan.DegeneraciesVanish.app_comp`: vanishing on degeneracies is preserved by
   precomposition with a morphism of simplicial objects.
+* `AlgebraicTopology.DoldKan.degeneraciesVanish_iff_PInfty_f_comp`: a morphism vanishes on
+  degeneracies exactly when `PInfty` fixes it.
 * `AlgebraicTopology.DoldKan.normalizedMooreComplexRetract`: `N[X]` as a retract of `K[X]`.
 * `AlgebraicTopology.DoldKan.normalizedMooreComplexHomEquiv`: chain maps `N[X] ⟶ L` are the chain
   maps `K[X] ⟶ L` vanishing on degeneracies.
@@ -51,6 +53,16 @@ lemma DegeneraciesVanish.app_comp {C : Type*} [Category* C] [Preadditive C]
     exact (degeneraciesVanish_succ_iff _).2 fun i ↦ by
       rw [SimplicialObject.σ_naturality_assoc, hf.σ_comp, Limits.comp_zero]
 
+/-- A morphism vanishes on degeneracies exactly when it is fixed by precomposition with the idempotent
+`PInfty`. -/
+lemma degeneraciesVanish_iff_PInfty_f_comp {C : Type*} [Category* C] [Preadditive C]
+    {X : SimplicialObject C} {n : ℕ} {T : C} (f : X.obj (.op (.mk n)) ⟶ T) :
+    DegeneraciesVanish (X := X) f ↔ PInfty.f n ≫ f = f := by
+  have h := PInfty_f_add_QInfty_f (X := X) n =≫ f
+  rw [Preadditive.add_comp, Category.id_comp] at h
+  rw [degeneraciesVanish_iff_QInfty_f_comp]
+  exact ⟨fun hf ↦ by rwa [hf, add_zero] at h, fun hf ↦ add_eq_left.1 (h.trans hf.symm)⟩
+
 variable {A : Type*} [Category* A] [Abelian A]
 
 /-- The normalized Moore complex of a simplicial object `X` as a retract of its alternating face map
@@ -77,20 +89,35 @@ lemma degeneraciesVanish_normalizedMooreComplexRetract_r_f (X : SimplicialObject
     HomologicalComplex.comp_f]
   exact (degeneraciesVanishPInfty_f X n).comp _
 
+/-- In every degree, the projection onto the normalized Moore complex followed by its inclusion is the
+idempotent `PInfty`. -/
+@[reassoc]
+lemma normalizedMooreComplexRetract_r_f_comp_i_f (X : SimplicialObject A) (n : ℕ) :
+    (normalizedMooreComplexRetract X).r.f n ≫ (normalizedMooreComplexRetract X).i.f n =
+      PInfty.f n := by
+  rw [← HomologicalComplex.comp_f, normalizedMooreComplexRetract_r, normalizedMooreComplexRetract_i]
+  -- the complexes in Mathlib's identity are by definition the values of the two functors on `X`
+  exact congr(($(PInftyToNormalizedMooreComplex_comp_inclusionOfMooreComplexMap X)).f n)
+
 /-- A morphism out of `X _⦋n⦌` vanishes on degeneracies exactly when it factors through the
 projection onto the normalized Moore complex. -/
 lemma normalizedMooreComplexRetract_r_f_i_f_comp_eq_self_iff
     {X : SimplicialObject A} {n : ℕ} {T : A} (f : X.obj (.op (.mk n)) ⟶ T) :
     (normalizedMooreComplexRetract X).r.f n ≫ (normalizedMooreComplexRetract X).i.f n ≫ f = f ↔
       DegeneraciesVanish (X := X) f := by
-  have h := PInfty_f_add_QInfty_f (X := X) n =≫ f
-  have h' : (normalizedMooreComplexRetract X).r ≫ (normalizedMooreComplexRetract X).i = PInfty := by
-    rw [normalizedMooreComplexRetract_r, normalizedMooreComplexRetract_i]
-    -- the complexes in Mathlib's identity are by definition the values of the two functors on `X`
-    exact PInftyToNormalizedMooreComplex_comp_inclusionOfMooreComplexMap X
-  rw [Preadditive.add_comp, Category.id_comp, ← h', HomologicalComplex.comp_f, Category.assoc] at h
-  rw [degeneraciesVanish_iff_QInfty_f_comp]
-  exact ⟨fun hf ↦ add_eq_left.1 (h.trans hf.symm), fun hf ↦ by rwa [hf, add_zero] at h⟩
+  rw [normalizedMooreComplexRetract_r_f_comp_i_f_assoc, degeneraciesVanish_iff_PInfty_f_comp]
+
+/-- Let `F` be an additive functor. A morphism out of `F (X _⦋n⦌)` vanishes on the images of the
+degeneracies exactly when it factors through the image of the projection onto the normalized Moore
+complex. -/
+lemma map_normalizedMooreComplexRetract_r_f_i_f_comp_eq_self_iff {D : Type*} [Category* D]
+    [Preadditive D] (F : A ⥤ D) [F.Additive] {X : SimplicialObject A} {n : ℕ} {T : D}
+    (f : F.obj (X.obj (.op (.mk n))) ⟶ T) :
+    F.map ((normalizedMooreComplexRetract X).r.f n) ≫
+        F.map ((normalizedMooreComplexRetract X).i.f n) ≫ f = f ↔
+      DegeneraciesVanish (X := ((SimplicialObject.whiskering A D).obj F).obj X) f := by
+  rw [← F.map_comp_assoc, normalizedMooreComplexRetract_r_f_comp_i_f,
+    degeneraciesVanish_iff_PInfty_f_comp, map_PInfty_f]
 
 /-- Chain maps out of the normalized Moore complex of a simplicial object `X` are the chain maps
 out of its alternating face map complex that vanish on degeneracies. -/

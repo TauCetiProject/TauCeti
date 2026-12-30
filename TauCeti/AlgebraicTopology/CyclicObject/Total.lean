@@ -34,6 +34,8 @@ homotopy equivalence of total complexes, with no boundedness assumption on `X`.
 * `TauCeti.CyclicObject.totalMixedComplexFunctor`: its functoriality in `X`.
 * `TauCeti.CyclicObject.normalizedTotalMixedComplex`: its quotient by the degenerate chains, with
   the inclusions `TauCeti.CyclicObject.ιNormalizedTotal` of the summands `(N[X]_r)_q`.
+* `TauCeti.CyclicObject.normalizedTotalMixedComplexDesc`: a morphism out of the total mixed complex
+  which vanishes on the degeneracies factors through this quotient.
 * `TauCeti.CyclicObject.normalizedTotalMixedComplexFunctor`: the functoriality of the normalized
   total mixed complex in `X`.
 * `TauCeti.CyclicObject.totalMixedComplexSingleIso`: for a cyclic object placed in inner degree
@@ -560,6 +562,62 @@ lemma normalizedTotalMixedComplexHomotopyEquiv_inv_comp_π_hom :
   -- The complex underlying `MixedComplex.total` is the total complex by definition
   -- (`MixedComplex.total_complex`).
   exact HomologicalComplex₂.total.map_id _ _
+
+instance : Epi X.normalizedTotalMixedComplexπ.hom :=
+  SplitEpi.epi ⟨_, X.normalizedTotalMixedComplexHomotopyEquiv_inv_comp_π_hom⟩
+
+instance : Epi X.normalizedTotalMixedComplexπ :=
+  -- `forget A` sends a morphism to the underlying chain map by definition (`forget_map`).
+  (MixedComplex.forget A).epi_of_epi_map (inferInstanceAs (Epi X.normalizedTotalMixedComplexπ.hom))
+
+/-- The projection onto the normalized total mixed complex vanishes on the degeneracies. -/
+@[reassoc]
+lemma σ_f_comp_ιTotal_normalizedTotalMixedComplexπ (r : ℕ) (i : Fin (r + 1)) (q n : ℤ)
+    (h : (r + 1 : ℕ) + q = n) :
+    (X.toSimplicial.σ i).f q ≫ X.ιTotal (r + 1) q n h ≫ X.normalizedTotalMixedComplexπ.hom.f n =
+      0 := by
+  rw [ιTotal_normalizedTotalMixedComplexπ, normalizedRetract_r_f, ← comp_f_assoc,
+    (AlgebraicTopology.DoldKan.degeneraciesVanish_normalizedMooreComplexRetract_r_f _ _).σ_comp,
+    zero_f, zero_comp]
+
+section Desc
+
+variable {X} {M : MixedComplex A} (f : X.totalMixedComplex ⟶ M)
+  (hf : ∀ (r : ℕ) (i : Fin (r + 1)) (q n : ℤ) (h : (r + 1 : ℕ) + q = n),
+    (X.toSimplicial.σ i).f q ≫ X.ιTotal (r + 1) q n h ≫ f.hom.f n = 0)
+
+include hf in
+private lemma normalizedTotalMixedComplexπ_hom_comp_inv_comp :
+    X.normalizedTotalMixedComplexπ.hom ≫ X.normalizedTotalMixedComplexHomotopyEquiv.inv ≫ f.hom =
+      f.hom := by
+  ext n r q h
+  rw [comp_f, comp_f, ιTotal_normalizedTotalMixedComplexπ_assoc,
+    ιNormalizedTotal_normalizedTotalMixedComplexHomotopyEquiv_inv_assoc, normalizedRetract_r_f,
+    normalizedRetract_i_f]
+  refine (AlgebraicTopology.DoldKan.map_normalizedMooreComplexRetract_r_f_i_f_comp_eq_self_iff
+    (eval A _ q) _).2 ?_
+  cases r with
+  | zero => simp
+  | succ r => exact (AlgebraicTopology.DoldKan.degeneraciesVanish_succ_iff _).2 (hf r · q n h)
+
+/-- The normalized total mixed complex is the quotient by the degenerate chains: a morphism out of
+the total mixed complex of a cyclic object which vanishes on the degeneracies factors through it. -/
+noncomputable def normalizedTotalMixedComplexDesc : X.normalizedTotalMixedComplex ⟶ M where
+  hom := X.normalizedTotalMixedComplexHomotopyEquiv.inv ≫ f.hom
+  comm_B i j := by
+    have h (k : ℤ) := congr(($(normalizedTotalMixedComplexπ_hom_comp_inv_comp f hf)).f k)
+    simp only [comp_f, Category.assoc] at h ⊢
+    rw [← cancel_epi (X.normalizedTotalMixedComplexπ.hom.f i), reassoc_of% (h i), f.comm_B,
+      X.normalizedTotalMixedComplexπ.comm_B_assoc, h j]
+
+@[reassoc (attr := simp)]
+lemma normalizedTotalMixedComplexπ_desc :
+    X.normalizedTotalMixedComplexπ ≫ normalizedTotalMixedComplexDesc f hf = f :=
+  -- The chain map underlying `normalizedTotalMixedComplexDesc` is by definition the composite with
+  -- the homotopy inverse of the projection.
+  MixedComplex.hom_ext (normalizedTotalMixedComplexπ_hom_comp_inv_comp f hf)
+
+end Desc
 
 /-- **The normalization theorem** for total mixed complexes: the projection onto the normalized
 total mixed complex is a quasi-isomorphism. -/
