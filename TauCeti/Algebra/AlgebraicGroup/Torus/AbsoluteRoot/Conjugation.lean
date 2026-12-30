@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 
 /-!
@@ -41,8 +41,8 @@ Here `ψ` is given by its coordinate map `e`, from the coordinate algebra of `G'
 ## Main results
 
 * `TauCeti.HopfIdeal.exists_isCharacterConjugation`: such isomorphisms exist for maximal tori.
-* `TauCeti.HopfIdeal.isCharacterConjugation_self_iff`: for one torus they are the absolute Weyl
-  group.
+* `TauCeti.HopfIdeal.isCharacterConjugation_self_iff`: for one torus and the identity `ψ` they are
+  the absolute Weyl group.
 * `TauCeti.HopfIdeal.isCharacterConjugation_trans_conjIso_iff`: they only depend on `ψ` up to inner
   automorphisms.
 * `TauCeti.HopfIdeal.IsCharacterConjugation.apply_mem_absoluteRoots_iff`: they match the absolute
@@ -105,8 +105,8 @@ theorem isCharacterConjugation_iff :
           (hT'.multiplicativeType k _).span_groupLike_algebraicClosure_eq_top) u :=
   Iff.rfl
 
-/-- **The automorphisms of the characters of a torus induced by conjugation are the absolute Weyl
-group.** -/
+/-- **The automorphisms of the characters of a torus induced by conjugation through the identity of
+`G` are the absolute Weyl group.** -/
 theorem isCharacterConjugation_self_iff
     {w : MulAut (CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T))} :
     IsCharacterConjugation (.refl _) hT hT w ↔ w ∈ T.absoluteWeylGroup hT := by
@@ -114,7 +114,8 @@ theorem isCharacterConjugation_self_iff
     Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.comp_id]
 
 variable (hT) in
-/-- The identity of the characters of a torus is induced by conjugation. -/
+/-- The identity of the characters of a torus is induced by conjugation through the identity of
+`G`. -/
 theorem isCharacterConjugation_refl : IsCharacterConjugation (.refl _) hT hT (.refl _) :=
   isCharacterConjugation_self_iff.mpr (one_mem _)
 
@@ -184,7 +185,8 @@ theorem IsCharacterConjugation.conj_galois (h : IsCharacterConjugation e hT hT' 
   exact (isCharacterConjugation_iff.mp h).conj_toMulAut _
 
 /-- **The characters of maximal tori of isomorphic groups are isomorphic through a conjugation.**
-The tori are maximal over the algebraic closure, where `ψ(T)` and `T'` are conjugate. -/
+The closed subgroups `T` and `T'` are maximal tori over the algebraic closure, where `ψ(T)` and `T'`
+are conjugate. -/
 theorem exists_isCharacterConjugation
     (e : CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H'.obj ≅
       CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H.obj)
@@ -194,7 +196,10 @@ theorem exists_isCharacterConjugation
     (h' : IsMaximalTorus (AlgebraicClosure k)
       (FiniteTypeCommHopfAlgCat.baseChange (K := AlgebraicClosure k) H').obj
       (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) T')) :
-    ∃ u, IsCharacterConjugation e hT hT' u := by
+    ∃ u, IsCharacterConjugation e h.of_baseChange_of_isAlgebraic.torus
+      h'.of_baseChange_of_isAlgebraic.torus u := by
+  have hT := h.of_baseChange_of_isAlgebraic.torus
+  have hT' := h'.of_baseChange_of_isAlgebraic.torus
   have hsurj {G : FiniteTypeCommHopfAlgCat.{u, u} k} {S : HopfIdeal k G.obj}
       (hS : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G S)) :
       Function.Surjective ((CommHopfAlgCat.mkQuotient G.obj S).hom.characterRestriction

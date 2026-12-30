@@ -36,7 +36,7 @@ map `e`, from the coordinate algebra of `G'_L` to that of `G_L`.
 
 * `TauCeti.GaloisPoints.isInnerTwist_refl`, `TauCeti.GaloisPoints.IsInnerTwist.symm` and
   `TauCeti.GaloisPoints.IsInnerTwist.trans`: inner twists form a groupoid.
-* `TauCeti.GaloisPoints.isInnerTwist_conjIso`: inner automorphisms are inner twists.
+* `TauCeti.GaloisPoints.isInnerTwist_conjIso`: conjugation by a point of `G(L)` is an inner twist.
 * `TauCeti.GaloisPoints.isInnerTwist_baseChangeFunctor_mapIso`: isomorphisms over `k` are inner
   twists.
 
@@ -82,8 +82,8 @@ theorem isInnerTwist_refl : IsInnerTwist (Iso.refl (baseChange (K := L) H)) := f
 over `k`. -/
 theorem isInnerTwist_baseChangeFunctor_mapIso (φ : H' ≅ H) :
     IsInnerTwist ((baseChangeFunctor (K := L)).mapIso φ) := fun σ ↦ ⟨1, by
-  rw [conjIso_one, Iso.refl_hom, Category.comp_id, Functor.mapIso_hom, baseChangeFunctor_map,
-    hom_baseChangeMap, BialgHom.scalarConj_baseChange]⟩
+  simp only [conjIso_one, Iso.refl_hom, Category.comp_id, Functor.mapIso_hom, hom_baseChangeMap,
+    BialgHom.scalarConj_baseChange]⟩
 
 /-- The inverse of an inner twist is an inner twist. -/
 theorem IsInnerTwist.symm (h : IsInnerTwist e) : IsInnerTwist e.symm := fun σ ↦ by
@@ -108,7 +108,7 @@ theorem IsInnerTwist.trans (h : IsInnerTwist e) (h' : IsInnerTwist e') :
   rw [h₃, _root_.CommHopfAlgCat.hom_comp, ← hg, ← hg', ← BialgHom.scalarConj_comp,
     ← _root_.CommHopfAlgCat.hom_comp, Iso.trans_hom]
 
-/-- Every inner automorphism of `G_L` is an inner twist. -/
+/-- Conjugation by a point `g ∈ G(L)` is an inner twist of `G` with itself. -/
 theorem isInnerTwist_conjIso (g : GaloisPoints k H L) : IsInnerTwist (conjIso g) := fun σ ↦ by
   have h := scalarConj_trans_conjIso (scalarConj_refl_hom_of_conjIso_eq_refl (σ := σ) conjIso_one) g
   rw [Iso.refl_trans] at h

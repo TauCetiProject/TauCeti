@@ -222,7 +222,8 @@ theorem fundamentalGroupEquiv_fundamentalGroupRepresentation {σ : Field.absolut
   exact (D.comparison D' e).fundamentalGroupEquiv_fundamentalGroupRepresentation
     ((D.isConjugation_comparison D' e).torusGaloisAction_mul_inv_mem_weylGroup hσ) c
 
-/-- The canonical isomorphism for an absolute root datum and itself is the identity. -/
+/-- The canonical isomorphism for an absolute root datum and itself, through the identity of `G`, is
+the identity. -/
 @[simp]
 theorem fundamentalGroupEquiv_self :
     D.fundamentalGroupEquiv D (.refl _) = LinearEquiv.refl ℤ D.fundamentalGroup := by

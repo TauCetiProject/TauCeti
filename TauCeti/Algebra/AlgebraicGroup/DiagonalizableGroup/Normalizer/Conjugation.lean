@@ -153,14 +153,10 @@ theorem exists_isConjugationEquiv (hπ : Function.Surjective π) (hρ : Function
       HopfIdeal.quotientConjugationEquiv_mk, HopfIdeal.kerLiftBialgEquiv_apply,
       HopfIdeal.kerLiftBialgHom_mk]
   -- The isomorphism `e` of group algebras comes from an isomorphism of groups.
-  let u : X ≃* Y := (MonoidAlgebra.mapDomainBialgHomPreimage R e.toBialgHom).toMulEquiv
-    (MonoidAlgebra.mapDomainBialgHomPreimage R e.symm.toBialgHom)
-    (by rw [← MonoidAlgebra.mapDomainBialgHomPreimage_comp]; simp)
-    (by rw [← MonoidAlgebra.mapDomainBialgHomPreimage_comp]; simp)
-  have hu : e.toBialgHom.toAlgHom = (MonoidAlgebra.domCongr R R u).toAlgHom := by
-    ext x
-    simp [u]
-  exact ⟨u, g, AlgHom.ext fun x ↦ (he x).symm.trans (AlgHom.congr_fun hu (π x))⟩
+  obtain ⟨u, hu⟩ := MonoidAlgebra.domCongrBialgEquiv_surjective R e
+  refine ⟨u, g, AlgHom.ext fun x ↦ ?_⟩
+  rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom, hu]
+  exact (he x).symm
 
 end Existence
 

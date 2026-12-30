@@ -65,4 +65,10 @@ theorem congr_symm (e : ρ.Equiv σ) : congr e.symm = (congr e).symm := by
   obtain ⟨w, rfl⟩ := mk_surjective σ c
   simp [LinearEquiv.eq_symm_apply]
 
+/-- The inverse of the isomorphism on coinvariants sends the class of `w` to the class of
+`e.symm w`. -/
+@[simp]
+theorem congr_symm_mk (e : ρ.Equiv σ) (w : W) : (congr e).symm (mk σ w) = mk ρ (e.symm w) := by
+  rw [← congr_symm, congr_mk]
+
 end Representation.Coinvariants

@@ -39,8 +39,8 @@ It also compares two homomorphisms `T → G` and `T' → G'` of affine groups ov
 defined over `k`. An isomorphism between the characters of `T_K` and `T'_K` can be induced by
 conjugation by a `K`-point of `G'` (`BialgHom.IsConjugationEquiv`), after `T_K` is mapped to `G'_K`
 by `ψ`. An automorphism `σ` of `K` over `k` carries the isomorphisms induced through `ψ` to those
-induced through the conjugate of `ψ` by `σ`. The Weyl group is the case `T' = T`, `G' = G` and `ψ`
-the identity.
+induced through the conjugate of `ψ` by `σ`. The Weyl group is the case in which both homomorphisms
+are the same closed immersion `T → G` and `ψ` is the identity of `G_K`.
 
 ## Main definitions
 
@@ -298,10 +298,9 @@ theorem IsConjugationEquiv.conj_toMulAut (σ : K ≃ₐ[k] K)
         rw [comp_toAlgHom, CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
         exact AlgHom.ext hg
     have h := congrArg toAlgHom (TauCeti.CommHopfAlgCat.scalarConj_innerConjugation σ g F')
-    rw [CommHopfAlgCat.hom_comp, hcomp, scalarConj_comp, scalarConj_comp, hF, hF',
-      scalarConj_baseChange,
-      scalarConj_baseChange] at h
-    simp only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, comp_toAlgHom] at h
+    rw [CommHopfAlgCat.hom_comp, hcomp] at h
+    simp only [hF, hF', scalarConj_comp, scalarConj_baseChange, CommHopfAlgCat.hom_comp,
+      CommHopfAlgCat.hom_ofHom, comp_toAlgHom] at h
     rw [CommHopfAlgCat.innerConjugationIso_hom_toAlgHom] at h
     exact (AlgHom.congr_fun h x).symm
 
