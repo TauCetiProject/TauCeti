@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Endofunctor.Pointed
 public import TauCeti.CategoryTheory.Inserter.UniversalProperty
-public import TauCeti.CategoryTheory.ObjectProperty.Equifier
+public import TauCeti.CategoryTheory.ObjectProperty.Equifier.Basic
 public import Mathlib.CategoryTheory.Monad.Algebra
 
 /-!
