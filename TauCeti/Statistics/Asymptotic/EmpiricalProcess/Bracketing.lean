@@ -324,9 +324,8 @@ theorem bracketingEntropyIntegral_smul_measure_le {c : ℝ≥0∞} (hc0 : c ≠ 
           simpa only [g, inv_mul_eq_div] using ENat.sqrtLog_monotone (hscale ε))
     _ = ENNReal.ofReal s * ∫⁻ u in Ioc 0 (δ / s), g u := by
         have hpre : (fun ε : ℝ ↦ s⁻¹ * ε) ⁻¹' Ioc 0 (δ / s) = Ioc 0 δ := by
-          ext ε
-          simp only [Set.mem_preimage, Set.mem_Ioc, inv_mul_eq_div,
-            div_pos_iff_of_pos_right hspos, div_le_div_iff_of_pos_right hspos]
+          rw [Set.preimage_const_mul_Ioc₀ 0 (δ / s) (inv_pos.2 hspos), zero_div, div_inv_eq_mul,
+            div_mul_cancel₀ _ hspos.ne']
         simpa only [zero_add, smul_eq_mul, hpre, Module.finrank_self, pow_one, inv_inv,
           abs_of_pos hspos] using
           Measure.setLIntegral_comp_add_smul (volume : Measure ℝ) g 0 (inv_ne_zero hspos.ne')
@@ -340,25 +339,13 @@ theorem bracketingNumber_lt_top_of_bracketingEntropyIntegral_lt_top {δ : ℝ} (
   by_contra htop
   rw [not_lt, top_le_iff] at htop
   obtain ⟨r, -, hr0, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.mp hε
-  set η : ℝ := min δ r
-  have hηpos : 0 < η := lt_min hδ (ENNReal.ofReal_pos.mp hr0)
-  have hηδ : η ≤ δ := min_le_left _ _
-  have hηε : ENNReal.ofReal η ≤ ε := (ENNReal.ofReal_le_ofReal (min_le_right _ _)).trans hrε.le
-  have hconst : ∀ u ∈ Ioc 0 η, (P.bracketingNumber 2 f (ENNReal.ofReal u)).sqrtLog = ⊤ := by
-    intro u hu
-    rw [ENat.sqrtLog_eq_top_iff, ← top_le_iff, ← htop]
-    exact bracketingNumber_anti ((ENNReal.ofReal_le_ofReal hu.2).trans hηε)
-  have hge : ⊤ ≤ P.bracketingEntropyIntegral f δ := by
-    calc ⊤ = ⊤ * ENNReal.ofReal (η - 0) := by
-            rw [sub_zero, ENNReal.top_mul (ENNReal.ofReal_pos.2 hηpos).ne']
-      _ = ∫⁻ _ in Ioc 0 η, (⊤ : ℝ≥0∞) := by
-            rw [setLIntegral_const, Real.volume_Ioc]
-      _ = ∫⁻ u in Ioc 0 η, (P.bracketingNumber 2 f (ENNReal.ofReal u)).sqrtLog :=
-            setLIntegral_congr_fun measurableSet_Ioc fun u hu ↦ (hconst u hu).symm
-      _ ≤ P.bracketingEntropyIntegral f δ := by
-            rw [bracketingEntropyIntegral_def]
-            exact TauCeti.monotone_setLIntegral_Ioc _ 0 hηδ
-  exact hJ.not_ge hge
+  have hanti : Antitone fun u : ℝ ↦ (P.bracketingNumber 2 f (ENNReal.ofReal u)).sqrtLog :=
+    fun _ _ h ↦ ENat.sqrtLog_monotone (bracketingNumber_anti (ENNReal.ofReal_le_ofReal h))
+  have htop_r : (P.bracketingNumber 2 f (ENNReal.ofReal r)).sqrtLog = ⊤ :=
+    ENat.sqrtLog_eq_top_iff.2 (top_unique (htop ▸ bracketingNumber_anti hrε.le))
+  exact hJ.ne <| by
+    rw [bracketingEntropyIntegral_def]
+    exact (hanti.antitoneOn _).setLIntegral_Ioc_eq_top hδ (ENNReal.ofReal_pos.mp hr0) htop_r
 
 /-- If the `L²(P)` bracketing entropy integral over `(0, δ]` (`δ > 0`) is finite, then the
 bracketing entropy integral over `(0, η]` converges to `0` as `η → 0`. -/

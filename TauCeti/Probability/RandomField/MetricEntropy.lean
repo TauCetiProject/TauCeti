@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 public import TauCeti.Analysis.SpecialFunctions.Log.ENat
 public import TauCeti.Probability.RandomField.CanonicalDist
+import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 
 /-!
 # Covering numbers and the entropy integral of a random field
@@ -321,13 +322,12 @@ theorem entropyIntegral_eq_top_of_canonicalCoveringNumber_eq_top {δ : ℝ≥0�
     {ε : ℝ} (hε : 0 < ε) (htop : canonicalCoveringNumber f P ε = ⊤) :
     entropyIntegral f P δ = ⊤ := by
   obtain ⟨r, -, hr0, hr⟩ := ENNReal.lt_iff_exists_real_btwn.mp (pos_iff_ne_zero.mpr hδ)
-  have hb : 0 < min ε r := lt_min hε (ENNReal.ofReal_pos.mp hr0)
-  have hle := mul_ofReal_le_entropyIntegral (f := f) (P := P) (c := ⊤)
-    ((ENNReal.ofReal_le_ofReal (min_le_right ε r)).trans hr.le) fun x hx ↦
-      (sqrtEntropy_eq_top_iff.mpr (top_unique (htop ▸
-        canonicalCoveringNumber_antitone (hx.2.trans (min_le_left ε r))))).ge
-  rw [ENNReal.top_mul (ENNReal.ofReal_pos.mpr hb).ne'] at hle
-  exact top_unique hle
+  refine top_unique ?_
+  calc (⊤ : ℝ≥0∞) = ∫⁻ u in Ioc 0 r, sqrtEntropy f P u :=
+        ((sqrtEntropy_antitone.antitoneOn _).setLIntegral_Ioc_eq_top
+          (ENNReal.ofReal_pos.mp hr0) hε (sqrtEntropy_eq_top_iff.mpr htop)).symm
+    _ ≤ entropyIntegral f P δ :=
+        lintegral_mono_set fun u hu ↦ ⟨hu.1, (ENNReal.ofReal_le_ofReal hu.2).trans hr.le⟩
 
 /-- A finite entropy integral up to `diam T / 2` forces finite covering numbers at every
 positive radius. -/

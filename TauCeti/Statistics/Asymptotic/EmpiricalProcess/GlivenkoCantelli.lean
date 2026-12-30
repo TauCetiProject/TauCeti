@@ -13,6 +13,8 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.StrongLaw
+import TauCeti.Topology.EMetricSpace.Basic
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Glivenko–Cantelli classes and bracketing
@@ -123,7 +125,6 @@ theorem IsGlivenkoCantelli.comp {T' : Type*} {P : Measure X} {f : T → X → �
 `P`-Glivenko–Cantelli. -/
 theorem isGlivenkoCantelli_of_finite (P : Measure X) [IsProbabilityMeasure P] [Finite T]
     (f : T → X → ℝ) (hf : ∀ t, Integrable (f t) P) : P.IsGlivenkoCantelli f := by
-  cases nonempty_fintype T
   have hlaw : ∀ᵐ ω ∂(Measure.infinitePi fun _ : ℕ ↦ P), ∀ t,
       Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, f t (ω i)) atTop
         (𝓝 (∫ y, f t y ∂P)) := by
@@ -131,14 +132,9 @@ theorem isGlivenkoCantelli_of_finite (P : Measure X) [IsProbabilityMeasure P] [F
     intro t
     simpa only [smul_eq_mul] using TauCeti.Probability.strong_law_ae_infinitePi P (hf t)
   filter_upwards [hlaw] with ω hω
-  have h0 (t : T) : Tendsto (fun n : ℕ ↦
-      ENNReal.ofReal |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, f t (ω i) - ∫ y, f t y ∂P|)
-      atTop (𝓝 0) := by
-    simpa only [Function.comp_def, ENNReal.ofReal_zero] using
-      (ENNReal.continuous_ofReal.tendsto 0).comp
-        (by simpa only [sub_self, abs_zero] using ((hω t).sub_const (∫ y, f t y ∂P)).abs)
-  simpa only [Finset.sup_univ_eq_iSup, ENNReal.iSup_zero] using
-    Filter.Tendsto.finset_sup_nhds_apply (s := Finset.univ) fun t _ ↦ h0 t
+  simpa only [Set.mem_univ, iSup_pos, edist_dist, Real.dist_eq] using
+    TauCeti.tendstoUniformlyOn_iff_tendsto_iSup_edist.1
+      (Set.finite_univ.tendstoUniformlyOn_iff.2 fun t _ ↦ hω t)
 
 /-- If a finite family of `δ`-brackets covers `f` and the empirical averages of every used bracket
 converge along `ω`, then the uniform deviation over `f` is eventually at most `2 * δ`. -/
