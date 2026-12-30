@@ -127,7 +127,10 @@ theorem prop_of_forall_epi_exists_mono (X : C) [IsNoetherianObject X]
   obtain ⟨T, t, _, hT, hT₀⟩ := h (𝟙 X) hX
   have hQ : P (cokernel t) := ih (cokernel.π t)
     (fun _ ↦ hT₀ (.of_mono_eq_zero t (eq_zero_of_mono_cokernel t))) fun _ p _ ↦ h (cokernel.π t ≫ p)
-  exact P.prop_X₂_of_shortExact (TauCeti.cokernelSequence_shortExact t) hT hQ
+  -- This is `ShortComplex.cokernelSequence`, unfolded to show its objects.
+  have hS : (ShortComplex.mk _ _ (cokernel.condition t)).ShortExact :=
+    TauCeti.cokernelSequence_shortExact t
+  exact P.prop_X₂_of_shortExact hS hT hQ
 
 /-- Let `P` be a property of objects of an abelian category which contains zero and is closed under
 extensions and quotients. A Noetherian object `X` satisfies `P` as soon as every nonzero quotient of
