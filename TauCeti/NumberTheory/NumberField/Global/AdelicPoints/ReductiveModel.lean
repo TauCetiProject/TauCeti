@@ -32,6 +32,8 @@ given closed fibre.
 
 * `TauCeti.IntegralModel.SIntegerModel.IsReductive`: reductive integral models, with the fibrewise
   characterization `SIntegerModel.isReductive_iff`.
+* `TauCeti.IntegralModel.SIntegerModel.finiteTypeGenericFiberIso`: the generic fibre of a model, as
+  an isomorphism of Hopf algebras of finite type.
 * `TauCeti.IntegralModel.SIntegerModel.IsReductive.genericFiber`: the generic fibre of a reductive
   model is reductive.
 * `TauCeti.IntegralModel.SIntegerModel.IsReductive.enlarge`: reductive models stay reductive when
@@ -64,7 +66,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [A
 
 /-- The coordinate Hopf algebra of an integral model, as a Hopf algebra of finite type over the
 `S`-integers. -/
-@[expose] def finiteTypeCoord (M : SIntegerModel R K H S) :
+def finiteTypeCoord (M : SIntegerModel R K H S) :
     FiniteTypeCommHopfAlgCat.{u, u} (S.integer K) :=
   ⟨M.coord, have := M.finitePresentation
     inferInstanceAs (Algebra.FiniteType (S.integer K) M.coord)⟩
@@ -72,6 +74,28 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [A
 @[simp]
 theorem finiteTypeCoord_obj (M : SIntegerModel R K H S) : M.finiteTypeCoord.obj = M.coord :=
   (rfl)
+
+/-- The coordinate Hopf algebra of finite type of the enlargement of a model is the base change. -/
+theorem finiteTypeCoord_enlarge (M : SIntegerModel R K H S) (S' : Set (HeightOneSpectrum R))
+    [Algebra (S.integer K) (S'.integer K)] [IsScalarTower (S.integer K) (S'.integer K) K] :
+    (M.enlarge S').finiteTypeCoord =
+      FiniteTypeCommHopfAlgCat.baseChange (K := S'.integer K) M.finiteTypeCoord :=
+  (rfl)
+
+/-- The generic fibre of an integral model, as an isomorphism of Hopf algebras of finite type. -/
+noncomputable def finiteTypeGenericFiberIso [Algebra.FiniteType K H] (M : SIntegerModel R K H S) :
+    FiniteTypeCommHopfAlgCat.baseChange (K := K) M.finiteTypeCoord ≅
+      FiniteTypeCommHopfAlgCat.of K H :=
+  FiniteTypeCommHopfAlgCat.baseChangeIsoOfObjIso M.finiteTypeCoord_obj
+    (B' := _root_.CommHopfAlgCat.of K H) rfl (_root_.CommHopfAlgCat.isoMk M.genericFiberEquiv)
+
+/-- The isomorphism `finiteTypeGenericFiberIso` is the identification `genericFiberEquiv` of the
+generic fibre of the model, up to the equality `finiteTypeCoord_obj` of coordinate algebras. -/
+theorem finiteTypeGenericFiberIso_hom_hom [Algebra.FiniteType K H] (M : SIntegerModel R K H S) :
+    M.finiteTypeGenericFiberIso.hom.hom =
+      eqToHom (congrArg (CommHopfAlgCat.baseChange (K := K)) M.finiteTypeCoord_obj) ≫
+        (_root_.CommHopfAlgCat.isoMk M.genericFiberEquiv).hom := by
+  simp [finiteTypeGenericFiberIso]
 
 /-- An integral model is reductive when it is a reductive group scheme over the `S`-integers, that
 is smooth with connected reductive geometric fibres. -/
@@ -94,13 +118,6 @@ theorem isReductive_iff (M : SIntegerModel R K H S) :
   ⟨fun h ↦ ⟨h.smooth, fun k _ _ ↦ h.fiber k⟩, fun h ↦
     (reductiveCommHopfAlgPropertyOver_iff _ _).mpr ⟨h.1, fun k _ _ _ ↦ h.2 k⟩⟩
 
-/-- The generic fibre of an integral model, as an isomorphism of Hopf algebras of finite type. -/
-private noncomputable def finiteTypeGenericFiberIso [Algebra.FiniteType K H]
-    (M : SIntegerModel R K H S) :
-    FiniteTypeCommHopfAlgCat.baseChange (K := K) M.finiteTypeCoord ≅
-      FiniteTypeCommHopfAlgCat.of K H :=
-  ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk M.genericFiberEquiv)
-
 /-- **The generic fibre of a reductive model is reductive.** -/
 theorem IsReductive.genericFiber [Algebra.FiniteType K H] {M : SIntegerModel R K H S}
     (hM : M.IsReductive) :
@@ -112,7 +129,8 @@ theorem IsReductive.genericFiber [Algebra.FiniteType K H] {M : SIntegerModel R K
 theorem IsReductive.enlarge {M : SIntegerModel R K H S} (hM : M.IsReductive)
     (S' : Set (HeightOneSpectrum R)) [Algebra (S.integer K) (S'.integer K)]
     [IsScalarTower (S.integer K) (S'.integer K) K] : (M.enlarge S').IsReductive :=
-  reductiveCommHopfAlgPropertyOver.baseChange hM (S'.integer K)
+  (isReductive_def _).mpr <| M.finiteTypeCoord_enlarge S' ▸
+    reductiveCommHopfAlgPropertyOver.baseChange ((isReductive_def M).mp hM) (S'.integer K)
 
 /-- **Every integral model of a reductive group is reductive outside finitely many places.** If the
 generic fibre `Spec H` is a connected reductive group and `K` has characteristic zero, then the
@@ -163,6 +181,6 @@ theorem isReductive_generalLinear (K : Type u) [Field K] [Algebra R K] [IsFracti
 /-- **No integral model of the additive group is reductive**, as its generic fibre is not. -/
 theorem not_isReductive_additiveGroup (M : SIntegerModel R K (SymmetricAlgebra K K) S) :
     ¬ M.IsReductive := fun hM ↦
-  AdditiveGroup.not_reductiveCommHopfAlgProperty K hM.genericFiber
+  AdditiveGroup.not_reductiveCommHopfAlgProperty_coordinateHopfAlgebra K hM.genericFiber
 
 end TauCeti.IntegralModel.SIntegerModel

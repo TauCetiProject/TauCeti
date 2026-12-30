@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Etale.StandardEtale
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
+import TauCeti.RingTheory.MvPolynomial.Map
 
 /-!
 # Irreducible factors of standard étale algebras
@@ -15,8 +16,10 @@ public import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
 Let `S = (R[X]/f)[1/g]` be a standard étale algebra. A polynomial over `R` vanishes in `S` exactly
 when `f` divides its product with a power of `g`. When `R[X]` is factorial, `S` is therefore a
 domain only if some irreducible factor `p` of `f` is divisible by `f` up to a power of `g`;
-conversely, such a prime factor makes `S` a ring without zero divisors. Both conditions are finitely
-many polynomial identities, so they can be moved between base rings.
+conversely, such a prime factor makes `S` a ring without zero divisors. The two divisibility
+conditions, `p ∣ f` and `f ∣ p * g ^ m`, are polynomial identities, so they can be moved between
+base rings. The irreducibility of `p` is not: it has to be controlled separately, for instance by
+the Bertini–Noether theorem.
 
 For a standard étale algebra over a polynomial ring `A[X_σ]`, extension of the coefficients along
 `A → k` gives the standard étale algebra over `k[X_σ]` with the same equations.
@@ -33,55 +36,6 @@ For a standard étale algebra over a polynomial ring `A[X_σ]`, extension of the
 public section
 
 open TensorProduct Polynomial
-
-section Pushout
-
-attribute [local instance] MvPolynomial.algebraMvPolynomial
-
-/-- If `T` is the base change of an `A[X_σ]`-algebra `E` along `A → k`, then it is also its base
-change along `A[X_σ] → k[X_σ]`. -/
-private theorem MvPolynomial.isPushout_of_isPushout (A k : Type*) {σ E T : Type*} [CommRing A]
-    [CommRing E] [CommRing k] [CommRing T] [Algebra A E] [Algebra A k] [Algebra A T]
-    [Algebra k T] [Algebra E T]
-    [IsScalarTower A k T] [IsScalarTower A E T] [Algebra.IsPushout A k E T]
-    [Algebra (MvPolynomial σ A) E] [IsScalarTower A (MvPolynomial σ A) E]
-    [Algebra (MvPolynomial σ k) T] [IsScalarTower k (MvPolynomial σ k) T]
-    [Algebra (MvPolynomial σ A) T] [IsScalarTower (MvPolynomial σ A) E T]
-    [IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) T] :
-    Algebra.IsPushout (MvPolynomial σ A) (MvPolynomial σ k) E T := by
-  have hp : Algebra.IsPushout A E k T := .symm inferInstance
-  have : IsScalarTower A (MvPolynomial σ k) T := .of_algebraMap_eq fun a ↦ by
-    rw [IsScalarTower.algebraMap_apply A k T, IsScalarTower.algebraMap_apply k (MvPolynomial σ k) T,
-      ← IsScalarTower.algebraMap_apply A k (MvPolynomial σ k)]
-  have h := (Algebra.IsPushout.comp_iff A (MvPolynomial σ A) k (MvPolynomial σ k) (T := E)
-    (T' := T)).mp hp
-  exact h.symm
-
-/-- Two compatible coefficient structures and agreement on the variables give a scalar tower
-`A[X_σ] → k[X_σ] → T`. -/
-private theorem MvPolynomial.isScalarTower_of_algebraMap_X {A k σ E T : Type*} [CommRing A]
-    [CommRing E] [CommRing k] [CommRing T] [Algebra A E] [Algebra A k] [Algebra A T]
-    [Algebra k T] [Algebra E T]
-    [IsScalarTower A k T] [IsScalarTower A E T]
-    [Algebra (MvPolynomial σ A) E] [IsScalarTower A (MvPolynomial σ A) E]
-    [Algebra (MvPolynomial σ k) T] [IsScalarTower k (MvPolynomial σ k) T]
-    [Algebra (MvPolynomial σ A) T] [IsScalarTower (MvPolynomial σ A) E T]
-    (h : ∀ i, algebraMap (MvPolynomial σ k) T (.X i) =
-      algebraMap E T (algebraMap (MvPolynomial σ A) E (.X i))) :
-    IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) T := .of_algebraMap_eq' <| by
-  refine MvPolynomial.ringHom_ext (fun a ↦ ?_) fun i ↦ ?_
-  · have h₂ : algebraMap (MvPolynomial σ A) (MvPolynomial σ k) (.C a) = .C (algebraMap A k a) :=
-      MvPolynomial.map_C _ _
-    rw [RingHom.comp_apply, h₂, IsScalarTower.algebraMap_apply (MvPolynomial σ A) E T,
-      ← MvPolynomial.algebraMap_eq, ← MvPolynomial.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply A _ E, ← IsScalarTower.algebraMap_apply A E T,
-      ← IsScalarTower.algebraMap_apply k (MvPolynomial σ k) T,
-      ← IsScalarTower.algebraMap_apply A k T]
-  · have h₂ : algebraMap (MvPolynomial σ A) (MvPolynomial σ k) (.X i) = .X i :=
-      MvPolynomial.map_X _ _
-    rw [RingHom.comp_apply, h₂, h, IsScalarTower.algebraMap_apply (MvPolynomial σ A) E T]
-
-end Pushout
 
 namespace StandardEtalePresentation
 
@@ -166,17 +120,24 @@ private theorem exists_of_isPushout {A k σ E T : Type*} [CommRing A] [CommRing 
       Q.f = P.f.map (MvPolynomial.map (algebraMap A k)) ∧
       Q.g = P.g.map (MvPolynomial.map (algebraMap A k)) := by
   have := MvPolynomial.isPushout_of_isPushout A k (σ := σ) (E := E) (T := T)
+  -- By definition, `baseChange` maps the coefficients of `f` and `g`, `mapEquiv` keeps both, and
+  -- the algebra map `A[X_σ] → k[X_σ]` is `MvPolynomial.map`.
   exact ⟨(P.baseChange (T := MvPolynomial σ k)).mapEquiv
     (Algebra.IsPushout.equiv (MvPolynomial σ A) (MvPolynomial σ k) E T), rfl, rfl⟩
 
 /-- **Standard étale algebras over a polynomial ring, after extension of the coefficients.** If `E`
 is the standard étale algebra `(A[X_σ][Y]/f)[1/g]`, then `k ⊗[A] E` is the standard étale algebra
-`(k[X_σ][Y]/f)[1/g]`. -/
+`(k[X_σ][Y]/f)[1/g]`: the `k`-algebra structure of `k ⊗[A] E` extends to a `k[X_σ]`-algebra
+structure in which `X i` acts as `1 ⊗ X i`, and for this structure `k ⊗[A] E` has a standard étale
+presentation with the images of `f` and `g`. -/
 theorem exists_tensorProduct {A σ E : Type*} [CommRing A] [CommRing E]
     [Algebra A E] [Algebra (MvPolynomial σ A) E] [IsScalarTower A (MvPolynomial σ A) E]
     (P : StandardEtalePresentation (MvPolynomial σ A) E) (k : Type*) [CommRing k] [Algebra A k] :
     ∃ (_ : Algebra (MvPolynomial σ k) (k ⊗[A] E))
+      (_ : IsScalarTower k (MvPolynomial σ k) (k ⊗[A] E))
       (Q : StandardEtalePresentation (MvPolynomial σ k) (k ⊗[A] E)),
+      (∀ i, algebraMap (MvPolynomial σ k) (k ⊗[A] E) (.X i) =
+        1 ⊗ₜ algebraMap (MvPolynomial σ A) E (.X i)) ∧
       Q.f = P.f.map (MvPolynomial.map (algebraMap A k)) ∧
       Q.g = P.g.map (MvPolynomial.map (algebraMap A k)) := by
   let ψ : MvPolynomial σ k →ₐ[k] k ⊗[A] E :=
@@ -187,9 +148,13 @@ theorem exists_tensorProduct {A σ E : Type*} [CommRing A] [CommRing E]
   let : Algebra (MvPolynomial σ A) (k ⊗[A] E) :=
     Algebra.compHom _ (algebraMap (MvPolynomial σ A) E)
   have : IsScalarTower (MvPolynomial σ A) E (k ⊗[A] E) := .of_algebraMap_eq fun _ ↦ rfl
+  -- The `k[X_σ]`-algebra structure is the one of `ψ`, so its structure map is `ψ`.
+  have hX (i : σ) : algebraMap (MvPolynomial σ k) (k ⊗[A] E) (.X i) =
+      1 ⊗ₜ algebraMap (MvPolynomial σ A) E (.X i) := MvPolynomial.aeval_X _ i
   have : IsScalarTower (MvPolynomial σ A) (MvPolynomial σ k) (k ⊗[A] E) :=
-    MvPolynomial.isScalarTower_of_algebraMap_X (E := E) fun i ↦ MvPolynomial.aeval_X _ i
-  exact ⟨inferInstance, P.exists_of_isPushout⟩
+    MvPolynomial.isScalarTower_of_algebraMap_X (E := E) hX
+  obtain ⟨Q, hf, hg⟩ := P.exists_of_isPushout (k := k) (T := k ⊗[A] E)
+  exact ⟨inferInstance, inferInstance, Q, hX, hf, hg⟩
 
 end TensorProduct
 

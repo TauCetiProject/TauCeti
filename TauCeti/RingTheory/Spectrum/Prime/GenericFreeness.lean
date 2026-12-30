@@ -64,8 +64,8 @@ the kernel of `M' → M` is torsion, it vanishes wherever `M'` is free.
   the same over a domain, which need not be Noetherian, near its generic point `⊥`.
 * `Module.exists_flat_localizedModule_away_of_finiteType`: over a domain, such a module
   becomes flat over the localized base on a nonempty principal open.
-* `Module.exists_ne_zero_forall_lTensor_injective`: over a domain, an injective homomorphism of such
-  modules stays injective after every base change that inverts a suitable nonzero scalar.
+* `LinearMap.exists_ne_zero_forall_lTensor_injective`: over a domain, an injective homomorphism
+  of such modules stays injective after every base change that inverts a suitable nonzero scalar.
 
 ## References
 
@@ -434,8 +434,8 @@ open TensorProduct in
 /-- **Generic universal injectivity.** An injective homomorphism of finite modules over a
 finite-type algebra over a domain `A` stays injective after every base change `A → R` that inverts a
 suitable nonzero element of `A`. -/
-theorem exists_ne_zero_forall_lTensor_injective {A : Type*} [CommRing A] [IsDomain A]
-    {B : Type*} [CommRing B] [Algebra A B] [Algebra.FiniteType A B] {M N : Type*}
+theorem _root_.LinearMap.exists_ne_zero_forall_lTensor_injective {A : Type*} [CommRing A]
+    [IsDomain A] {B : Type*} [CommRing B] [Algebra A B] [Algebra.FiniteType A B] {M N : Type*}
     [AddCommGroup M] [Module A M] [Module B M] [IsScalarTower A B M]
     [AddCommGroup N] [Module A N] [Module B N] [IsScalarTower A B N] [Module.Finite B N]
     (f : M →ₗ[B] N) (hf : Function.Injective f) :

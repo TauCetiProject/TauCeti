@@ -8,12 +8,14 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Faithful
-import Mathlib.RingTheory.Adjoin.FG
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.MatrixComodule
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.TraceForm
+import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Coalgebra.BaseChange
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.Algebra.HopfAlgebra.BaseChange
+import TauCeti.RingTheory.TensorProduct.DirectLimitFG
 
 /-!
 # Faithful representations with nondegenerate trace form over a ring
@@ -26,15 +28,18 @@ many identities, in the structure `TauCeti.FaithfulTraceDatum`. A faithful trace
 extended along every homomorphism `R → S`, so it gives a completely reducible faithful
 representation on every geometric fibre at once.
 
-Conversely, a faithful trace datum over a large ring, for example over an algebraically closed
-field, is already defined over a finitely generated subring. This is what makes the triviality of
-the unipotent radical spread out from the geometric generic fibre.
+Conversely, let `H` be a flat Hopf algebra of finite type over a ring `A`. If `H` has a faithful
+trace datum after extension of scalars to a large `A`-algebra `L`, for example an algebraically
+closed field, then it already has one over some finitely generated `A`-subalgebra of `L`. This is
+what makes the triviality of the unipotent radical spread out from the geometric generic fibre. Over
+an algebraically closed field of characteristic zero, a reductive group has a faithful trace datum,
+because its faithful representations are completely reducible.
 
 ## Main declarations
 
 * `TauCeti.FaithfulTraceDatum`: a faithful representation together with points at which the trace
   form is nondegenerate.
-* `TauCeti.FaithfulTraceDatum.baseChange`: extension of scalars.
+* `TauCeti.FaithfulTraceDatum.nonempty_baseChange`: extension of scalars.
 * `TauCeti.FaithfulTraceDatum.exists_fg_nonempty`: descent to a finitely generated subring.
 * `TauCeti.FaithfulTraceDatum.unipotentRadicalDefiningIdeal_eq_augmentation`: a reduced group over
   an algebraically closed field with a faithful trace datum has trivial unipotent radical.
@@ -58,7 +63,9 @@ matrix is a combination of its values at the points, with functions on the group
 and the Gram matrix of the traces of products of two of these values is invertible.
 
 All conditions are identities between finitely many elements, so a faithful trace datum can be
-extended along ring homomorphisms and descends to a finitely generated subring. -/
+extended along ring homomorphisms (`FaithfulTraceDatum.nonempty_baseChange`). For a flat Hopf
+algebra of finite type, the existence of a faithful trace datum descends to a finitely generated
+subring (`FaithfulTraceDatum.exists_fg_nonempty`). -/
 structure FaithfulTraceDatum (R H : Type u) [CommRing R] [CommRing H] [HopfAlgebra R H] where
   /-- The dimension of the representation. -/
   n : ℕ
@@ -85,71 +92,40 @@ structure FaithfulTraceDatum (R H : Type u) [CommRing R] [CommRing H] [HopfAlgeb
 
 namespace FaithfulTraceDatum
 
-/-- The scalar extension of a faithful trace datum. -/
-noncomputable def baseChange {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+/-- **Faithful trace data can be extended along ring homomorphisms.** If `H` has a faithful trace
+datum over `R`, then `S ⊗[R] H` has one over `S`, for every `R`-algebra `S`. -/
+theorem nonempty_baseChange {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
     (D : FaithfulTraceDatum R H) (S : Type u) [CommRing S] [Algebra R S] :
-    FaithfulTraceDatum S (S ⊗[R] H) where
-  n := D.n
-  matrix := D.matrix.map (1 ⊗ₜ[R] ·)
-  comul_matrix i j := by
-    simp [D.comul_matrix, TensorProduct.tmul_sum]
-  counit_matrix i j := by
-    rw [Matrix.map_apply, TensorProduct.counit_tmul, D.counit_matrix]
-    simp
-  adjoin_eq_top := by
-    have h := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := S) _ D.adjoin_eq_top
-    rw [Set.image_union, ← Set.range_comp, ← Set.range_comp] at h
-    convert h using 5
-    · simp
-    · simp [TensorProduct.antipode_def]
-  r := D.r
-  point l := Algebra.TensorProduct.lift (.id S S) ((Algebra.ofId R S).comp (D.point l))
-    fun _ _ ↦ .all _ _
-  coeff l := 1 ⊗ₜ D.coeff l
-  sum_point_smul_coeff i j := by
-    conv_rhs => rw [Matrix.map_apply, ← D.sum_point_smul_coeff i j, TensorProduct.tmul_sum]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    simp
-  isUnit_det := by
-    have h := D.isUnit_det.map (algebraMap R S)
-    rw [RingHom.map_det] at h
-    convert h using 2
-    ext l m
-    simp [Matrix.trace, Matrix.mul_apply]
+    Nonempty (FaithfulTraceDatum S (S ⊗[R] H)) := ⟨{
+    n := D.n
+    matrix := D.matrix.map (1 ⊗ₜ[R] ·)
+    comul_matrix i j := by
+      simp [D.comul_matrix, TensorProduct.tmul_sum]
+    counit_matrix i j := by
+      rw [Matrix.map_apply, TensorProduct.counit_tmul, D.counit_matrix]
+      simp
+    adjoin_eq_top := by
+      have h := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := S) _ D.adjoin_eq_top
+      rw [Set.image_union, ← Set.range_comp, ← Set.range_comp] at h
+      convert h using 5
+      · simp
+      · simp [TensorProduct.antipode_def]
+    r := D.r
+    point l := Algebra.TensorProduct.lift (.id S S) ((Algebra.ofId R S).comp (D.point l))
+      fun _ _ ↦ .all _ _
+    coeff l := 1 ⊗ₜ D.coeff l
+    sum_point_smul_coeff i j := by
+      conv_rhs => rw [Matrix.map_apply, ← D.sum_point_smul_coeff i j, TensorProduct.tmul_sum]
+      refine Finset.sum_congr rfl fun l _ ↦ ?_
+      simp
+    isUnit_det := by
+      have h := D.isUnit_det.map (algebraMap R S)
+      rw [RingHom.map_det] at h
+      convert h using 2
+      ext l m
+      simp [Matrix.trace, Matrix.mul_apply] }⟩
 
 section Descent
-
-/-- An element of the subalgebra generated by a set over `L` already lies in the subalgebra
-generated over every sufficiently large subring of `L`. -/
-private theorem exists_fg_forall_le_mem_adjoin {A L Z : Type*} [CommRing A] [CommRing L]
-    [Algebra A L] [CommRing Z] [Algebra L Z] {S : Set Z} {z : Z} (hz : z ∈ Algebra.adjoin L S) :
-    ∃ A₀ : Subalgebra A L, A₀.FG ∧ ∀ A' : Subalgebra A L, A₀ ≤ A' → z ∈ Algebra.adjoin A' S := by
-  induction hz using Algebra.adjoin_induction with
-  | mem x hx => exact ⟨⊥, Subalgebra.fg_bot, fun _ _ ↦ Algebra.subset_adjoin hx⟩
-  | algebraMap l =>
-    exact ⟨Algebra.adjoin A {l}, ⟨{l}, by simp⟩, fun A' h ↦
-      (Algebra.adjoin A' S).algebraMap_mem ⟨l, h (Algebra.self_mem_adjoin_singleton A l)⟩⟩
-  | add x y _ _ hx hy =>
-    obtain ⟨A₁, h₁, hx⟩ := hx
-    obtain ⟨A₂, h₂, hy⟩ := hy
-    exact ⟨A₁ ⊔ A₂, h₁.sup h₂, fun A' h ↦
-      add_mem (hx A' (le_sup_left.trans h)) (hy A' (le_sup_right.trans h))⟩
-  | mul x y _ _ hx hy =>
-    obtain ⟨A₁, h₁, hx⟩ := hx
-    obtain ⟨A₂, h₂, hy⟩ := hy
-    exact ⟨A₁ ⊔ A₂, h₁.sup h₂, fun A' h ↦
-      mul_mem (hx A' (le_sup_left.trans h)) (hy A' (le_sup_right.trans h))⟩
-
-/-- Finitely many conditions that hold at every sufficiently large subalgebra hold simultaneously.
--/
-private theorem exists_fg_forall_of_finite {A L ι : Type*} [CommRing A] [CommRing L] [Algebra A L]
-    [Finite ι] {P : ι → Subalgebra A L → Prop}
-    (h : ∀ i, ∃ A₀ : Subalgebra A L, A₀.FG ∧ ∀ A' : Subalgebra A L, A₀ ≤ A' → P i A') :
-    ∃ A₀ : Subalgebra A L, A₀.FG ∧ ∀ A' : Subalgebra A L, A₀ ≤ A' → ∀ i, P i A' := by
-  have := Fintype.ofFinite ι
-  choose B hB hP using h
-  exact ⟨Finset.univ.sup B, Finset.sup_induction Subalgebra.fg_bot (fun _ ha _ hb ↦ ha.sup hb)
-    fun i _ ↦ hB i, fun A' h i ↦ hP i A' ((Finset.le_sup (Finset.mem_univ i)).trans h)⟩
 
 section Tower
 variable {A A' L H : Type*} [CommRing A] [CommRing A'] [CommRing L] [Algebra A A'] [Algebra A L]
@@ -165,80 +141,30 @@ private theorem towerMap_tmul (a : A') (h : H) :
     towerMap A A' L H (a ⊗ₜ h) = algebraMap A' L a ⊗ₜ h := by
   simp [towerMap, Algebra.ofId_apply]
 
+private theorem towerMap_eq_rTensor (x : A' ⊗[A] H) :
+    towerMap A A' L H x = (IsScalarTower.toAlgHom A A' L).toLinearMap.rTensor H x := by
+  induction x with
+  | tmul a h => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
 private theorem towerMap_injective [Module.Flat A H] (h : Function.Injective (algebraMap A' L)) :
-    Function.Injective (towerMap A A' L H) :=
-  Module.Flat.rTensor_preserves_injective_linearMap (M := H)
-    (IsScalarTower.toAlgHom A A' L).toLinearMap h
-
-private theorem antipode_towerMap (x : A' ⊗[A] H) : HopfAlgebra.antipode L (towerMap A A' L H x) =
-    towerMap A A' L H (HopfAlgebra.antipode A' x) := by
-  induction x with
-  | tmul a h => simp [TensorProduct.antipode_def]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-private theorem counit_towerMap (x : A' ⊗[A] H) : Coalgebra.counit (R := L) (towerMap A A' L H x) =
-    algebraMap A' L (Coalgebra.counit (R := A') x) := by
-  induction x with
-  | tmul a h =>
-    simp [TensorProduct.counit_tmul, Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-open TensorProduct.AlgebraTensorModule in
-/-- A formula for the comultiplication over `A'` can be checked over an extension of `A'`. -/
-private theorem comul_eq_sum_of_comul_towerMap_eq_sum [Module.Flat A H]
-    (hL : Function.Injective (algebraMap A' L)) {ι : Type*} (s : Finset ι) {x : A' ⊗[A] H}
-    {u v : ι → A' ⊗[A] H} (h : Coalgebra.comul (R := L) (towerMap A A' L H x) =
-      ∑ i ∈ s, towerMap A A' L H (u i) ⊗ₜ[L] towerMap A A' L H (v i)) :
-    Coalgebra.comul (R := A') x = ∑ i ∈ s, u i ⊗ₜ[A'] v i := by
-  let f : A' →ₗ[A] L := (IsScalarTower.toAlgHom A A' L).toLinearMap
-  have hf : Function.Injective (f.rTensor (H ⊗[A] H)) :=
-    Module.Flat.rTensor_preserves_injective_linearMap f hL
-  refine (distribBaseChange A A' H H).symm.injective (hf ((distribBaseChange A L H H).injective ?_))
-  have h₀ (y : A' ⊗[A] H) : f.rTensor (H ⊗[A] H) ((Coalgebra.comul (R := A)).baseChange A' y) =
-      (Coalgebra.comul (R := A)).baseChange L (towerMap A A' L H y) := by
-    induction y with
-    | tmul a h => simp [f]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  have h₁ : distribBaseChange A L H H (f.rTensor _ ((distribBaseChange A A' H H).symm
-      (Coalgebra.comul (R := A') x))) = Coalgebra.comul (R := L) (towerMap A A' L H x) := by
-    simp only [Coalgebra.baseChange_comul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.symm_apply_apply, h₀]
-  have h₂ (u v : A' ⊗[A] H) : distribBaseChange A L H H (f.rTensor _
-      ((distribBaseChange A A' H H).symm (u ⊗ₜ v))) =
-        towerMap A A' L H u ⊗ₜ[L] towerMap A A' L H v := by
-    induction u with
-    | tmul a h =>
-      induction v with
-      | tmul a' h' =>
-        rw [distribBaseChange_symm_tmul, LinearMap.rTensor_tmul, distribBaseChange_tmul,
-          towerMap_tmul, towerMap_tmul, TensorProduct.tmul_eq_smul_one_tmul (algebraMap A' L a') h',
-          TensorProduct.tmul_smul, TensorProduct.smul_tmul', TensorProduct.smul_tmul', smul_eq_mul]
-        simp [f, mul_comm]
-      | add v w hv hw => simp only [TensorProduct.tmul_add, map_add, hv, hw]
-    | add u w hu hw => simp only [TensorProduct.add_tmul, map_add, hu, hw]
-  rw [h₁, h, map_sum, map_sum, map_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ (h₂ _ _).symm
+    Function.Injective (towerMap A A' L H) := by
+  rw [funext towerMap_eq_rTensor]
+  exact Module.Flat.rTensor_preserves_injective_linearMap _ h
 
 end Tower
 
-/-- An element of `L ⊗[A] H` is defined over every sufficiently large subalgebra of `L`. -/
-private theorem exists_fg_forall_le_mem_range_towerMap {A L H : Type*} [CommRing A] [CommRing L]
+/-- An element of `L ⊗[A] H` is defined over every subalgebra of `L` containing a suitable finite
+set. -/
+private theorem exists_finset_forall_mem_range_towerMap {A L H : Type*} [CommRing A] [CommRing L]
     [Algebra A L] [CommRing H] [HopfAlgebra A H] (z : L ⊗[A] H) :
-    ∃ A₀ : Subalgebra A L, A₀.FG ∧ ∀ A' : Subalgebra A L, A₀ ≤ A' →
+    ∃ t : Finset L, ∀ A' : Subalgebra A L, (t : Set L) ⊆ A' →
       z ∈ Set.range (towerMap A A' L H) := by
-  induction z with
-  | tmul l h =>
-    refine ⟨Algebra.adjoin A {l}, ⟨{l}, by simp⟩, fun A' hA' ↦
-      ⟨⟨l, hA' (Algebra.self_mem_adjoin_singleton A l)⟩ ⊗ₜ h, ?_⟩⟩
-    rw [towerMap_tmul]
-    rfl
-  | add x y hx hy =>
-    obtain ⟨A₁, h₁, hx⟩ := hx
-    obtain ⟨A₂, h₂, hy⟩ := hy
-    refine ⟨A₁ ⊔ A₂, h₁.sup h₂, fun A' h ↦ ?_⟩
-    obtain ⟨x, rfl⟩ := hx A' (le_sup_left.trans h)
-    obtain ⟨y, rfl⟩ := hy A' (le_sup_right.trans h)
-    exact ⟨x + y, map_add _ _ _⟩
+  obtain ⟨t, ht⟩ := TensorProduct.Algebra.exists_finset_mem_range_rTensor (R := A) z
+  refine ⟨t, fun A' h ↦ ?_⟩
+  obtain ⟨x, hx⟩ := ht A' h
+  have hval : IsScalarTower.toAlgHom A A' L = A'.val := by ext; simp
+  exact ⟨x, by rw [towerMap_eq_rTensor, hval, hx]⟩
 
 section Subalgebra
 
@@ -260,8 +186,7 @@ private theorem exists_algebraMap_apply_eq {t : Set H} (ht : Algebra.adjoin A t 
     have : towerMap A A' L H (a ⊗ₜ h) = algebraMap A' L a • ((1 : L) ⊗ₜ h) := by
       simp [TensorProduct.smul_tmul']
     rw [this, map_smul, smul_eq_mul]
-    simp only [Algebra.TensorProduct.lift_tmul, AlgHom.id_apply, map_mul]
-    rfl
+    simp [ψ, Subalgebra.algebraMap_apply]
   | add x y hx hy => rw [map_add, map_add, map_add, map_add, hx, hy]
 
 variable [Module.Flat A H] (D : FaithfulTraceDatum L (L ⊗[A] H))
@@ -284,7 +209,8 @@ private theorem adjoin_eq_top_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗
     rw [hN, AlgHom.map_adjoin, Set.image_union, ← Set.range_comp, ← Set.range_comp]
     congr 3 <;> funext q
     · exact hY _ _
-    · exact (antipode_towerMap _).symm.trans (congrArg _ (hY _ _))
+    · rw [Function.comp_apply, ← hY, towerMap_eq_rTensor, towerMap_eq_rTensor,
+        TensorProduct.antipode_rTensor]
   rw [eq_top_iff, ← Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := A') t ht,
     Algebra.adjoin_le_iff]
   rintro _ ⟨h, hh, rfl⟩
@@ -293,8 +219,31 @@ private theorem adjoin_eq_top_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗
   have hx' : (1 : A') ⊗ₜ[A] h ∈ N := this ▸ hx
   exact hx'
 
-/-- A faithful trace datum over `L` whose constituents are defined over `A'` comes from one over
-`A'`. -/
+/-- The matrix over `A'` is multiplicative, since it is so over `L`. -/
+private theorem comul_eq_sum_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H}
+    (hY : ∀ i k, towerMap A A' L H (Y i k) = D.matrix i k) (i k : Fin D.n) :
+    Coalgebra.comul (R := A') (Y i k) = ∑ l, Y i l ⊗ₜ[A'] Y l k := by
+  let e := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv A A' H L
+  have he (y : A' ⊗[A] H) : e (1 ⊗ₜ y) = towerMap A A' L H y := by
+    induction y with
+    | tmul a h => simp [e, Algebra.smul_def]
+    | add x y hx hy => rw [TensorProduct.tmul_add, map_add, map_add, hx, hy]
+  -- Over `L` the formula is the one of `D`, read through `L ⊗[A'] (A' ⊗[A] H) ≃ L ⊗[A] H`.
+  have h : Coalgebra.comul (R := L) ((1 : L) ⊗ₜ[A'] Y i k) =
+      ∑ l, ((1 : L) ⊗ₜ[A'] Y i l) ⊗ₜ[L] ((1 : L) ⊗ₜ[A'] Y l k) := by
+    refine (TensorProduct.congr e.toLinearEquiv e.toLinearEquiv).injective ?_
+    have hc := CoalgHomClass.map_comp_comul_apply e ((1 : L) ⊗ₜ[A'] Y i k)
+    rw [he, hY, D.comul_matrix] at hc
+    refine Eq.trans hc ?_
+    simp [he, hY]
+  refine Module.Flat.tensorProduct_mk_injective (R := A') (S := L) _
+    ((TensorProduct.AlgebraTensorModule.distribBaseChange A' L _ _).injective ?_)
+  rw [TensorProduct.mk_apply, TensorProduct.mk_apply, ← Coalgebra.baseChange_comul_tmul, h,
+    TensorProduct.tmul_sum, map_sum]
+  simp
+
+/-- If the constituents of a faithful trace datum for `L ⊗[A] H` are defined over `A'`, then
+`A' ⊗[A] H` has a faithful trace datum. -/
 private theorem nonempty_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H}
     (hY : ∀ i k, towerMap A A' L H (Y i k) = D.matrix i k)
     {c : Fin D.r → A' ⊗[A] H}
@@ -309,7 +258,7 @@ private theorem nonempty_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H
   refine ⟨{
     n := D.n
     matrix := Matrix.of Y
-    comul_matrix := fun i k ↦ comul_eq_sum_of_comul_towerMap_eq_sum hL _ ?_
+    comul_matrix := comul_eq_sum_of_towerMap_eq D hY
     counit_matrix := fun i k ↦ hL ?_
     adjoin_eq_top := hgen
     r := D.r
@@ -317,8 +266,9 @@ private theorem nonempty_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H
     coeff := c
     sum_point_smul_coeff := fun i k ↦ towerMap_injective hL ?_
     isUnit_det := .of_mul_eq_one d (hL ?_) }⟩
-  · simp only [Matrix.of_apply, hY, D.comul_matrix]
-  · rw [← counit_towerMap, Matrix.of_apply, hY, D.counit_matrix]
+  · have h := LinearMap.counit_rTensor (IsScalarTower.toAlgHom A A' L).toLinearMap (Y i k)
+    rw [← towerMap_eq_rTensor, hY, D.counit_matrix] at h
+    refine h.symm.trans ?_
     split_ifs <;> simp
   · rw [map_sum, Matrix.of_apply, hY, ← D.sum_point_smul_coeff i k]
     refine Finset.sum_congr rfl fun l _ ↦ ?_
@@ -334,37 +284,39 @@ private theorem nonempty_of_towerMap_eq {Y : Fin D.n → Fin D.n → A' ⊗[A] H
 
 end Subalgebra
 
-/-- **A faithful trace datum descends to a finitely generated subring.** Let `H` be a flat Hopf
-algebra of finite type over `A`, and let `L` be an `A`-algebra. Every faithful trace datum for
-`L ⊗[A] H` comes from data over a finitely generated `A`-subalgebra of `L`. -/
+/-- **Faithful trace data descend to finitely generated subrings.** Let `H` be a flat Hopf algebra
+of finite type over `A`, and let `L` be an `A`-algebra. If `L ⊗[A] H` has a faithful trace datum,
+then so does `A' ⊗[A] H` for some finitely generated `A`-subalgebra `A'` of `L`. -/
 theorem exists_fg_nonempty {A L H : Type u} [CommRing A] [CommRing L]
     [Algebra A L] [CommRing H] [HopfAlgebra A H] [Algebra.FiniteType A H] [Module.Flat A H]
     (D : FaithfulTraceDatum L (L ⊗[A] H)) :
     ∃ A' : Subalgebra A L, A'.FG ∧ Nonempty (FaithfulTraceDatum A' (A' ⊗[A] H)) := by
-  classical
   obtain ⟨t, ht⟩ := (inferInstance : Algebra.FiniteType A H).out
-  -- Collect a finitely generated subalgebra over which all the data are defined.
-  obtain ⟨A₁, h₁, hY⟩ := exists_fg_forall_of_finite (ι := Fin D.n × Fin D.n) fun q ↦
-    exists_fg_forall_le_mem_range_towerMap (A := A) (D.matrix q.1 q.2)
-  obtain ⟨A₂, h₂, hc⟩ := exists_fg_forall_of_finite fun l ↦
-    exists_fg_forall_le_mem_range_towerMap (A := A) (D.coeff l)
-  obtain ⟨A₃, h₃, hgen⟩ := exists_fg_forall_of_finite (ι := t) fun h ↦
-    exists_fg_forall_le_mem_adjoin (A := A) (z := 1 ⊗ₜ h.val) (D.adjoin_eq_top.ge trivial)
+  -- Each of the data is defined over every subalgebra containing suitable finitely many scalars.
+  choose t₁ hY using fun q : Fin D.n × Fin D.n ↦
+    exists_finset_forall_mem_range_towerMap (A := A) (D.matrix q.1 q.2)
+  choose t₂ hc using fun l ↦ exists_finset_forall_mem_range_towerMap (A := A) (D.coeff l)
+  choose t₃ hgen using fun h : t ↦ Algebra.exists_finset_forall_mem_adjoin.{u, u, u}
+    (x := 1 ⊗ₜ h.val) (D.adjoin_eq_top.ge trivial)
   obtain ⟨d, hd⟩ := D.isUnit_det.exists_right_inv
-  let A₄ : Subalgebra A L := Algebra.adjoin A
-    (insert d (Set.range fun q : Fin D.r × t ↦ D.point q.1 (1 ⊗ₜ q.2.val)))
-  have h₄ : A₄.FG := Subalgebra.fg_def.mpr ⟨_, (Set.finite_range _).insert _, rfl⟩
-  let A' := A₁ ⊔ A₂ ⊔ A₃ ⊔ A₄
-  have hA₄ : A₄ ≤ A' := le_sup_right
-  choose Y hY using fun i k ↦
-    hY A' (le_sup_left.trans (le_sup_left.trans le_sup_left)) (i, k)
-  choose c hc using hc A' (le_sup_right.trans (le_sup_left.trans le_sup_left))
+  let s : Set L := (⋃ q, ↑(t₁ q)) ∪ (⋃ l, ↑(t₂ l)) ∪ (⋃ h, ↑(t₃ h)) ∪
+    insert d (Set.range fun q : Fin D.r × t ↦ D.point q.1 (1 ⊗ₜ q.2.val))
+  have hs : s.Finite := (((Set.finite_iUnion fun q ↦ (t₁ q).finite_toSet).union
+    (Set.finite_iUnion fun l ↦ (t₂ l).finite_toSet)).union
+      (Set.finite_iUnion fun h ↦ (t₃ h).finite_toSet)).union ((Set.finite_range _).insert _)
+  let A' := Algebra.adjoin A s
+  have hsA : s ⊆ A' := Algebra.subset_adjoin
+  simp only [s, Set.union_subset_iff, Set.iUnion_subset_iff, Set.insert_subset_iff,
+    Set.range_subset_iff] at hsA
+  obtain ⟨⟨⟨h₁, h₂⟩, h₃⟩, hdA, hp⟩ := hsA
+  choose Y hY using fun i k ↦ hY (i, k) A' (h₁ (i, k))
+  choose c hc using fun l ↦ hc l A' (h₂ l)
   choose p hp using fun l ↦ exists_algebraMap_apply_eq (A' := A') ht (D.point l) fun h hh ↦
-    hA₄ (Algebra.subset_adjoin (.inr ⟨(l, ⟨h, hh⟩), rfl⟩))
-  exact ⟨A', ((h₁.sup h₂).sup h₃).sup h₄, nonempty_of_towerMap_eq D hY hc hp
-    (adjoin_eq_top_of_towerMap_eq D hY ht fun h hh ↦
-      hgen A' (le_sup_right.trans le_sup_left) ⟨h, hh⟩)
-    (d := ⟨d, hA₄ (Algebra.subset_adjoin (.inl rfl))⟩) hd⟩
+    hp (l, ⟨h, hh⟩)
+  exact ⟨A', Subalgebra.fg_def.mpr ⟨s, hs, rfl⟩, nonempty_of_towerMap_eq D hY hc hp
+    (adjoin_eq_top_of_towerMap_eq D hY ht fun h hh ↦ hgen ⟨h, hh⟩ A' fun x hx ↦
+      ⟨⟨x, h₃ ⟨h, hh⟩ hx⟩, Subalgebra.algebraMap_apply _ _⟩)
+    (d := ⟨d, hdA⟩) hd⟩
 
 end Descent
 
@@ -390,17 +342,15 @@ theorem unipotentRadicalDefiningIdeal_eq_augmentation {H : FiniteTypeCommHopfAlg
       (by rw [hY]; exact D.sum_point_smul_coeff) (by rw [hY]; exact D.isUnit_det.ne_zero))
     (Comodule.isFaithful_matrixComodule D.matrix hcomul hcounit D.adjoin_eq_top)
 
-/-- **Reductive groups in characteristic zero carry faithful trace data.** Every faithful
-representation of a reductive group over an algebraically closed field of characteristic zero is
-completely reducible, so it can be completed to a faithful trace datum. -/
+/-- **Reductive groups in characteristic zero carry faithful trace data**: a reductive group over an
+algebraically closed field of characteristic zero has a faithful trace datum. -/
 theorem nonempty_of_reductive [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hH : reductiveCommHopfAlgProperty k H) : Nonempty (FaithfulTraceDatum k H) := by
-  have : Algebra.Smooth k H := hH.smooth
-  have : IsReduced H := isReduced_of_smooth k H
   obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   have : Module.Finite k M := hM.finite
   let b := finBasis k M
+  -- A faithful representation is completely reducible, so the trace criterion applies to it.
   obtain ⟨r, g, c, hc, hdet⟩ := (Comodule.isCompletelyReducible_of_reductive hH
     (M := M)).exists_det_trace_ne_zero b
   refine ⟨{

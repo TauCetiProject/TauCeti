@@ -14,9 +14,12 @@ import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.RingTheory.Smooth.Locus
 import Mathlib.RingTheory.Unramified.LocalStructure
+import TauCeti.Algebra.TensorProduct.Mul
 import TauCeti.RingTheory.Etale.StandardEtale.Irreducible
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
+import TauCeti.RingTheory.FiniteType.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.BertiniNoether
+import TauCeti.RingTheory.MvPolynomial.Map
 import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
 
 /-!
@@ -51,27 +54,17 @@ namespace TauCeti
 
 universe w
 
-private theorem map_map_algebraMap {A A' R σ : Type*} [CommRing A] [CommRing A'] [CommRing R]
-    [Algebra A A'] [Algebra A R] [Algebra A' R] [IsScalarTower A A' R] (q : (MvPolynomial σ A)[X]) :
-    q.map (MvPolynomial.map (algebraMap A R)) =
-      (q.map (MvPolynomial.map (algebraMap A A'))).map (MvPolynomial.map (algebraMap A' R)) := by
-  rw [Polynomial.map_map]
-  congr 1
-  refine MvPolynomial.ringHom_ext (fun a ↦ ?_) fun i ↦ ?_
-  · simp [← IsScalarTower.algebraMap_apply A A' R]
-  · simp
-
 /-- Let `E` be a standard étale algebra over a polynomial ring over a domain `A`. If `E` is a domain
 over an algebraically closed field `L` containing `A`, then it has no zero divisors over every
 algebraically closed field in which a suitable nonzero element of `A` is nonzero. -/
-private theorem exists_ne_zero_forall_noZeroDivisors_of_presentation {A σ E : Type*} [Finite σ]
+private theorem exists_ne_zero_forall_noZeroDivisors_of_presentation {A σ E : Type*}
     [CommRing A] [IsDomain A] [CommRing E] [Algebra A E] [Algebra (MvPolynomial σ A) E]
     [IsScalarTower A (MvPolynomial σ A) E] (P : StandardEtalePresentation (MvPolynomial σ A) E)
     (L : Type*) [Field L] [IsAlgClosed L] [Algebra A L] [FaithfulSMul A L] [IsDomain (L ⊗[A] E)] :
     ∃ a : A, a ≠ 0 ∧ ∀ (k : Type w) [Field k] [IsAlgClosed k] [Algebra A k],
       algebraMap A k a ≠ 0 → NoZeroDivisors (k ⊗[A] E) := by
   classical
-  obtain ⟨_, Q, hf, hg⟩ := P.exists_tensorProduct L
+  obtain ⟨_, _, Q, -, hf, hg⟩ := P.exists_tensorProduct L
   obtain ⟨p, hp, ⟨s, hs⟩, m, ⟨r, hr⟩⟩ := Q.exists_irreducible_dvd
   rw [hf] at hs
   rw [hf, hg] at hr
@@ -80,20 +73,20 @@ private theorem exists_ne_zero_forall_noZeroDivisors_of_presentation {A σ E : T
   obtain ⟨p, rfl⟩ := h p (by simp)
   obtain ⟨s, rfl⟩ := h s (by simp)
   obtain ⟨r, rfl⟩ := h r (by simp)
-  have : FaithfulSMul A A' := (faithfulSMul_iff_algebraMap_injective A A').mpr
-    (.of_comp (f := algebraMap A' L) (by
-      rw [← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq]
-      exact FaithfulSMul.algebraMap_injective A L))
+  have : FaithfulSMul A A' := .tower_bot A A' L
   have : Algebra.FiniteType A A' := A'.fg_iff_finiteType.mp hA'
   have hinj : Function.Injective
       (mapRingHom (MvPolynomial.map (σ := σ) (algebraMap A' L))) :=
     map_injective _ (MvPolynomial.map_injective _ (FaithfulSMul.algebraMap_injective A' L))
   have hs' : P.f.map (MvPolynomial.map (algebraMap A A')) = p * s := hinj <| by
-    rw [map_mul, coe_mapRingHom]; rwa [map_map_algebraMap (A' := A') P.f] at hs
+    rw [map_mul, coe_mapRingHom]
+    rwa [IsScalarTower.algebraMap_eq A A' L, ← MvPolynomial.map_comp_map,
+      ← Polynomial.map_map] at hs
   have hr' : p * P.g.map (MvPolynomial.map (algebraMap A A')) ^ m =
       P.f.map (MvPolynomial.map (algebraMap A A')) * r := hinj <| by
     rw [map_mul, map_mul, map_pow, coe_mapRingHom]
-    rwa [map_map_algebraMap (A' := A') P.g, map_map_algebraMap (A' := A') P.f] at hr
+    rwa [IsScalarTower.algebraMap_eq A A' L, ← MvPolynomial.map_comp_map,
+      ← Polynomial.map_map, ← Polynomial.map_map] at hr
   obtain ⟨c, hc, hirr⟩ := exists_ne_zero_forall_irreducible_map_map.{w} L hp
   obtain ⟨a, ha, hpt⟩ := exists_ne_zero_forall_exists_algHom_apply_ne_zero.{w} (A := A) hc
   refine ⟨a, ha, fun k _ _ _ hk ↦ ?_⟩
@@ -101,47 +94,30 @@ private theorem exists_ne_zero_forall_noZeroDivisors_of_presentation {A σ E : T
   obtain ⟨q, hq⟩ := hpt hk
   let : Algebra A' k := q.toRingHom.toAlgebra
   have : IsScalarTower A A' k := .of_algebraMap_eq fun x ↦ (q.commutes x).symm
-  obtain ⟨_, Qk, hfk, hgk⟩ := P.exists_tensorProduct k
+  obtain ⟨_, _, Qk, -, hfk, hgk⟩ := P.exists_tensorProduct k
   refine Qk.noZeroDivisors_of_prime (m := m) (hirr k hq).prime ?_ ?_
-  · rw [hfk, map_map_algebraMap (A' := A') P.f, hs', Polynomial.map_mul]
+  · rw [hfk, IsScalarTower.algebraMap_eq A A' k, ← MvPolynomial.map_comp_map,
+      ← Polynomial.map_map, hs', Polynomial.map_mul]
     exact dvd_mul_right _ _
-  · rw [hfk, hgk, map_map_algebraMap (A' := A') P.f, map_map_algebraMap (A' := A') P.g,
-      ← Polynomial.map_pow, ← Polynomial.map_mul, hr',
-      Polynomial.map_mul]
+  · rw [hfk, hgk, IsScalarTower.algebraMap_eq A A' k, ← MvPolynomial.map_comp_map,
+      ← Polynomial.map_map, ← Polynomial.map_map, ← Polynomial.map_pow, ← Polynomial.map_mul,
+      hr', Polynomial.map_mul]
     exact dvd_mul_right _ _
 
-/-- Extension of scalars commutes with inverting an element. -/
-private theorem isLocalizationAway_tensorProduct {A B : Type*} (k : Type*) [CommRing A] [CommRing B]
-    [CommRing k] [Algebra A B] [Algebra A k] (f : B) :
-    letI := (Algebra.TensorProduct.map (.id k k)
-      (IsScalarTower.toAlgHom A B (Localization.Away f))).toAlgebra
-    IsLocalization.Away ((1 : k) ⊗ₜ[A] f) (k ⊗[A] Localization.Away f) := by
-  let g := Algebra.TensorProduct.map (.id k k) (IsScalarTower.toAlgHom A B (Localization.Away f))
-  let : Algebra (k ⊗[A] B) (k ⊗[A] Localization.Away f) := g.toAlgebra
-  have : IsScalarTower k (k ⊗[A] B) (k ⊗[A] Localization.Away f) :=
-    .of_algebraMap_eq fun x ↦ (g.commutes x).symm
-  have := IsLocalization.tensorProduct_tensorProduct_right A k (.powers f) (Localization.Away f)
-    (RingHom.ext fun b ↦ by simp [RingHom.algebraMap_toAlgebra, g])
-  rwa [Submonoid.map_powers] at this
-
-/-- If multiplication by `f` stays injective after extension of scalars to `k`, then so does the
-localization map away from `f`. -/
-private theorem map_localizationAway_injective {A B : Type*} (k : Type*) [CommRing A] [CommRing B]
-    [CommRing k] [Algebra A B] [Algebra A k] (f : B)
-    (h : Function.Injective (((LinearMap.mulLeft B f).restrictScalars A).lTensor k)) :
-    Function.Injective (Algebra.TensorProduct.map (.id k k)
-      (IsScalarTower.toAlgHom A B (Localization.Away f))) := by
-  let := (Algebra.TensorProduct.map (.id k k)
-    (IsScalarTower.toAlgHom A B (Localization.Away f))).toAlgebra
-  have := isLocalizationAway_tensorProduct (A := A) k f
-  have hf : (1 : k) ⊗ₜ[A] f ∈ nonZeroDivisors (k ⊗[A] B) := by
-    refine mem_nonZeroDivisors_iff_left.mpr fun z hz ↦ ?_
-    refine (injective_iff_map_eq_zero _).mp h z (Eq.trans ?_ hz)
-    clear hz
-    induction z with
-    | tmul x y => simp
-    | add x y hx hy => rw [map_add, hx, hy, mul_add]
-  exact IsLocalization.injective _ (Submonoid.powers_le.mpr hf)
+/-- If `1 ⊗ f` is regular in the fibre `k ⊗[A] B` and the open subset of the fibre where `f` is
+invertible has no zero divisors, then neither has the fibre. -/
+private theorem noZeroDivisors_tensorProduct_of_isSMulRegular {A B k : Type*} [CommRing A]
+    [CommRing B] [CommRing k] [Algebra A B] [Algebra A k] (f : B)
+    [NoZeroDivisors (k ⊗[A] Localization.Away f)]
+    (hf : IsSMulRegular (k ⊗[A] B) ((1 : k) ⊗ₜ[A] f)) : NoZeroDivisors (k ⊗[A] B) := by
+  have hf' : (1 : k) ⊗ₜ[A] f ∈ nonZeroDivisors (k ⊗[A] B) := by
+    rw [← nonZeroDivisorsLeft_eq_nonZeroDivisors]
+    exact hf.isLeftRegular.mem_nonZeroDivisorsLeft
+  have : NoZeroDivisors (Localization.Away ((1 : k) ⊗ₜ[A] f)) :=
+    (IsLocalization.Away.tensorProductEquivTMulRight A k f
+      (Localization.Away f)).symm.toMulEquiv.noZeroDivisors _
+  exact (IsLocalization.injective (Localization.Away ((1 : k) ⊗ₜ[A] f))
+    (Submonoid.powers_le.mpr hf')).noZeroDivisors _ (map_zero _) (map_mul _)
 
 private theorem exists_ne_zero_forall_isDomain_tensorProduct_of_isAlgClosed {A B : Type*}
     (L : Type*) [CommRing A] [IsDomain A] [CommRing B] [Algebra A B] [Algebra.Smooth A B] [Field L]
@@ -165,23 +141,23 @@ private theorem exists_ne_zero_forall_isDomain_tensorProduct_of_isAlgClosed {A B
   obtain ⟨f, hf, n, _, _, ⟨⟨P⟩⟩⟩ :=
     Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial (R := A) (p := (⊥ : Ideal B))
   replace hf : f ≠ 0 := hf
-  have : IsDomain (L ⊗[A] Localization.Away f) := by
-    let := (Algebra.TensorProduct.map (.id L L)
-      (IsScalarTower.toAlgHom A B (Localization.Away f))).toAlgebra
-    have := isLocalizationAway_tensorProduct (A := A) L f
-    exact IsLocalization.isDomain_of_le_nonZeroDivisors _
-      (powers_le_nonZeroDivisors_of_noZeroDivisors (by simpa using hinj.ne hf))
+  -- Inverting `f` commutes with extension of scalars.
+  have : IsDomain (Localization.Away ((1 : L) ⊗ₜ[A] f)) :=
+    Localization.Away.isDomain (by simpa using hinj.ne hf)
+  have : IsDomain (L ⊗[A] Localization.Away f) := (IsLocalization.Away.tensorProductEquivTMulRight
+    A L f (Localization.Away f)).toMulEquiv.isDomain _
   obtain ⟨a₁, ha₁, h₁⟩ := exists_ne_zero_forall_noZeroDivisors_of_presentation.{w} P L
-  obtain ⟨a₂, ha₂, h₂⟩ := Module.exists_ne_zero_forall_lTensor_injective (A := A)
-    (LinearMap.mulLeft B f) (mul_right_injective₀ hf)
+  obtain ⟨a₂, ha₂, h₂⟩ := (LinearMap.mulLeft B f).exists_ne_zero_forall_lTensor_injective (A := A)
+    (mul_right_injective₀ hf)
   obtain ⟨a₃, ha₃, h₃⟩ :=
     exists_ne_zero_forall_exists_algHom_apply_ne_zero.{w} (A := A) (one_ne_zero (α := B))
   refine ⟨a₁ * a₂ * a₃, mul_ne_zero (mul_ne_zero ha₁ ha₂) ha₃, fun k _ _ _ hk ↦ ?_⟩
   rw [map_mul, map_mul, mul_ne_zero_iff, mul_ne_zero_iff] at hk
   obtain ⟨⟨hk₁, hk₂⟩, hk₃⟩ := hk
   have := h₁ k hk₁
-  have : NoZeroDivisors (k ⊗[A] B) :=
-    (map_localizationAway_injective k f (h₂ k hk₂.isUnit)).noZeroDivisors _ (map_zero _) (map_mul _)
+  have : NoZeroDivisors (k ⊗[A] B) := noZeroDivisors_tensorProduct_of_isSMulRegular f <|
+    (Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective k f).mpr
+      (h₂ k hk₂.isUnit)
   obtain ⟨q, -⟩ := h₃ hk₃
   have : Nontrivial (k ⊗[A] B) :=
     (Algebra.TensorProduct.lift (.id k k) q fun _ _ ↦ .all _ _).toRingHom.domain_nontrivial

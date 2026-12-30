@@ -21,7 +21,8 @@ radical. As it is not trivial, it is not reductive.
 
 ## Main results
 
-* `TauCeti.AdditiveGroup.not_reductiveCommHopfAlgProperty`: `𝔾ₐ` is not reductive over any field.
+* `TauCeti.AdditiveGroup.not_reductiveCommHopfAlgProperty_coordinateHopfAlgebra`: `𝔾ₐ` is not
+  reductive over any field.
 
 ## References
 
@@ -35,7 +36,7 @@ namespace TauCeti.AdditiveGroup
 universe u
 
 /-- **The additive group over a field is not reductive**: it is its own unipotent radical. -/
-theorem not_reductiveCommHopfAlgProperty (k : Type u) [Field k] :
+theorem not_reductiveCommHopfAlgProperty_coordinateHopfAlgebra (k : Type u) [Field k] :
     ¬ reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k (SymmetricAlgebra k k)) := by
   intro h
   have hbot := (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_bot_iff

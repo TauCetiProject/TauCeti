@@ -120,7 +120,8 @@ private theorem exists_ne_zero_forall_reductive_baseChange_aux (K : Type u) [Fie
   have : ConnectedSpace (PrimeSpectrum (FiniteTypeCommHopfAlgCat.baseChange (K := k)
       (FiniteTypeCommHopfAlgCat.baseChange (K := A') H))) :=
     connectedSpace_primeSpectrum (k ⊗[A'] (A' ⊗[A] H))
-  exact .of_faithfulTraceDatum (D'.baseChange k)
+  obtain ⟨D''⟩ := D'.nonempty_baseChange k
+  exact .of_faithfulTraceDatum D''
 
 /-- **Reductivity spreads out from the generic fibre.** Let `A` be a domain with fraction field `K`
 of characteristic zero, and let `H` be a commutative Hopf algebra of finite type over `A` whose

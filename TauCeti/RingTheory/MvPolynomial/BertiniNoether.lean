@@ -7,17 +7,18 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
-import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Data.Finsupp.Interval
+import Mathlib.Data.Finsupp.Multiset
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
 
 /-!
 # The Bertini–Noether theorem
 
-Let `A` be a domain contained in an algebraically closed field `L`, and let `F` be a polynomial in
-finitely many variables over `A`. If `F` is irreducible over `L`, then there is a nonzero `a : A`
+Let `A` be a domain contained in an algebraically closed field `L`, and let `F` be a polynomial over
+`A`, in any set of variables. If `F` is irreducible over `L`, then there is a nonzero `a : A`
 such that `F` stays irreducible over every field `k` receiving a ring homomorphism from `A` that
 does not kill `a`. Thus absolute irreducibility spreads out from the generic point of `Spec A`.
 
@@ -34,8 +35,6 @@ generic point it then vanishes at every point over a field in which a suitable n
 * `MvPolynomial.exists_ne_zero_forall_irreducible_map`: the Bertini–Noether theorem.
 * `Polynomial.exists_ne_zero_forall_irreducible_map_map`: the same for polynomials in one variable
   over a polynomial ring.
-* `Polynomial.exists_fg_forall_exists_map_map_eq`: finitely many polynomials over an `A`-algebra are
-  defined over a finitely generated `A`-subalgebra.
 
 ## References
 
@@ -51,22 +50,6 @@ namespace MvPolynomial
 open TauCeti
 
 variable {σ : Type*}
-
-private theorem exists_ne_zero_coeff_ne_zero_of_not_isUnit {k : Type*} [Field k]
-    {G : MvPolynomial σ k} (hG : G ≠ 0) (h : ¬ IsUnit G) : ∃ d ≠ 0, G.coeff d ≠ 0 := by
-  by_contra! H
-  have hC : G = C (G.coeff 0) := by
-    ext d
-    rcases eq_or_ne d 0 with rfl | hd
-    · simp
-    · classical rw [H d hd, coeff_C, ite_eq_right hd]
-  refine h (hC ▸ (IsUnit.mk0 _ fun h0 ↦ hG ?_).map C)
-  rw [hC, h0, map_zero]
-
-private theorem coeff_eq_zero_of_isUnit {k : Type*} [Field k] {G : MvPolynomial σ k}
-    (h : IsUnit G) {d : σ →₀ ℕ} (hd : d ≠ 0) : G.coeff d = 0 := by
-  obtain ⟨r, -, rfl⟩ := isUnit_iff_eq_C_of_isReduced.mp h
-  classical rw [coeff_C, ite_eq_right hd]
 
 section Factor
 
@@ -117,13 +100,14 @@ private theorem exists_smul_pow_mem_factorIdeal [IsDomain A] (L : Type*) [Field 
       have hφ : factorIdeal D F ≤ RingHom.ker (φ : MvPolynomial (D ⊕ D) A →+* L) := fun x hx ↦ by
         simp [φ, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
       have h := (factorIdeal_le_ker_iff D F φ).mp hφ
-      change φ _ = 0
-      rw [map_mul]
+      have hφf (x : MvPolynomial (D ⊕ D) A) :
+          f (Ideal.Quotient.mkₐ A (factorIdeal D F) x) = φ x := (AlgHom.comp_apply _ _ x).symm
+      rw [hφf, map_mul]
       rcases hF.isUnit_or_isUnit h with hu | hu
       · rw [← coeff_sum_monomial D (fun d ↦ φ (X (Sum.inl d))) p.1,
-          coeff_eq_zero_of_isUnit hu hp.1, zero_mul]
+          ((isUnit_iff.mp hu).2 _ hp.1).eq_zero, zero_mul]
       · rw [← coeff_sum_monomial D (fun d ↦ φ (X (Sum.inr d))) p.2,
-          coeff_eq_zero_of_isUnit hu hp.2, mul_zero]
+          ((isUnit_iff.mp hu).2 _ hp.2).eq_zero, mul_zero]
   exact ⟨a, ha, n, Ideal.Quotient.eq_zero_iff_mem.mp (by rwa [← map_pow, ← map_smul] at hn)⟩
 
 /-- A nontrivial factorization of `F` over a field `k` is a point of the factorization equations at
@@ -149,30 +133,40 @@ private theorem exists_apply_ne_zero_of_eq_mul {k : Type*} [Field k] [Algebra A 
     rw [Finset.sum_coe_sort D fun d ↦ monomial d (P.coeff d),
       ← Finset.sum_subset hP fun m _ hm ↦ by rw [notMem_support_iff.mp hm, map_zero]]
     exact P.support_sum_monomial_coeff
-  obtain ⟨d, hd, hGd⟩ := exists_ne_zero_coeff_ne_zero_of_not_isUnit hG0 hG
-  obtain ⟨e, he, hHe⟩ := exists_ne_zero_coeff_ne_zero_of_not_isUnit hH0 hH
-  refine ⟨(⟨d, hGD (mem_support_iff.mpr hGd)⟩, ⟨e, hHD (mem_support_iff.mpr hHe)⟩), ⟨hd, he⟩,
+  rw [isUnit_iff_totalDegree_eq_zero hG0, totalDegree_eq_zero_iff] at hG
+  rw [isUnit_iff_totalDegree_eq_zero hH0, totalDegree_eq_zero_iff] at hH
+  push Not at hG hH
+  obtain ⟨d, hGd, i, hi⟩ := hG
+  obtain ⟨e, hHe, j, hj⟩ := hH
+  refine ⟨(⟨d, hGD hGd⟩, ⟨e, hHD hHe⟩),
+    ⟨fun h ↦ hi (DFunLike.congr_fun h i), fun h ↦ hj (DFunLike.congr_fun h j)⟩,
     aeval (Sum.elim (fun d ↦ G.coeff d.val) (fun d ↦ H.coeff d.val)),
     (factorIdeal_le_ker_iff D F _).mpr ?_, ?_⟩
   · simp only [aeval_X, Sum.elim_inl, Sum.elim_inr, hsum hGD, hsum hHD, hGH]
-  · simpa using ⟨hGd, hHe⟩
+  · simpa using ⟨mem_support_iff.mp hGd, mem_support_iff.mp hHe⟩
 
 end Factor
 
-/-- **The Bertini–Noether theorem.** Let `F` be a polynomial in finitely many variables over a
-domain `A` that is irreducible over an algebraically closed field `L` containing `A`. There is a
+/-- **The Bertini–Noether theorem.** Let `F` be a polynomial over a domain `A`, in any set of
+variables, that is irreducible over an algebraically closed field `L` containing `A`. There is a
 nonzero element `a` of `A` such that the image of `F` over every field in which `a` is nonzero is
 irreducible. -/
-theorem exists_ne_zero_forall_irreducible_map [Finite σ] {A : Type*} (L : Type*) [CommRing A]
+theorem exists_ne_zero_forall_irreducible_map {A : Type*} (L : Type*) [CommRing A]
     [IsDomain A] [Field L] [IsAlgClosed L] [Algebra A L] [FaithfulSMul A L] {F : MvPolynomial σ A}
     (hF : Irreducible (map (algebraMap A L) F)) :
     ∃ a : A, a ≠ 0 ∧ ∀ (k : Type w) [Field k] [Algebra A k], algebraMap A k a ≠ 0 →
       Irreducible (map (algebraMap A k) F) := by
   classical
-  let D : Finset (σ →₀ ℕ) := Finset.Iic (Finsupp.equivFunOnFinite.symm fun i ↦ degreeOf i F)
+  -- The exponents bounded by the partial degrees of `F` are finitely many, as `F` involves only
+  -- finitely many variables.
+  let D : Finset (σ →₀ ℕ) := Finset.Iic (Multiset.toFinsupp F.degrees)
   choose! a ha n hn using exists_smul_pow_mem_factorIdeal D L hF
-  obtain ⟨d₀, hd₀, hc⟩ := exists_ne_zero_coeff_ne_zero_of_not_isUnit hF.ne_zero hF.not_isUnit
-  rw [coeff_map] at hc
+  have hnu := hF.not_isUnit
+  rw [isUnit_iff_totalDegree_eq_zero hF.ne_zero, totalDegree_eq_zero_iff] at hnu
+  push Not at hnu
+  obtain ⟨d₀, hc, i₀, hi₀⟩ := hnu
+  have hd₀ : d₀ ≠ 0 := fun h ↦ hi₀ (DFunLike.congr_fun h i₀)
+  rw [mem_support_iff, coeff_map] at hc
   refine ⟨F.coeff d₀ * ∏ p : D × D with p.1.val ≠ 0 ∧ p.2.val ≠ 0, a p,
     mul_ne_zero (fun h ↦ hc (by rw [h, map_zero]))
       (Finset.prod_ne_zero_iff.mpr fun p hp ↦ ha p (Finset.mem_filter.mp hp).2), ?_⟩
@@ -180,10 +174,13 @@ theorem exists_ne_zero_forall_irreducible_map [Finite σ] {A : Type*} (L : Type*
   rw [map_mul, map_prod] at hk
   obtain ⟨hk₀, hk₁⟩ := mul_ne_zero_iff.mp hk
   rw [← coeff_map] at hk₀
-  refine ⟨fun hu ↦ hk₀ (coeff_eq_zero_of_isUnit hu hd₀), fun G H hGH ↦ ?_⟩
+  refine ⟨fun hu ↦ hk₀ ((isUnit_iff.mp hu).2 _ hd₀).eq_zero, fun G H hGH ↦ ?_⟩
   by_contra! hu
-  obtain ⟨p, hp, φ, hφ, hne⟩ := exists_apply_ne_zero_of_eq_mul D
-    (fun m hm ↦ Finset.mem_Iic.mpr hm) (fun h ↦ hk₀ (by simp [h])) hGH hu.1 hu.2
+  have hD (m : σ →₀ ℕ) (hm : ∀ i, m i ≤ degreeOf i F) : m ∈ D := Finset.mem_Iic.mpr fun i ↦ by
+    rw [Multiset.toFinsupp_apply, ← degreeOf_def]
+    exact hm i
+  obtain ⟨p, hp, φ, hφ, hne⟩ :=
+    exists_apply_ne_zero_of_eq_mul D hD (fun h ↦ hk₀ (by simp [h])) hGH hu.1 hu.2
   have hap := Finset.prod_ne_zero_iff.mp hk₁ p (by simp [hp])
   have h := hφ (hn p hp)
   rw [RingHom.mem_ker, AlgHom.coe_toRingHom, map_smul, Algebra.smul_def, map_pow] at h
@@ -194,8 +191,8 @@ end MvPolynomial
 namespace Polynomial
 
 /-- **The Bertini–Noether theorem**, for polynomials in one variable whose coefficients are
-polynomials in finitely many further variables. -/
-theorem exists_ne_zero_forall_irreducible_map_map {A σ : Type*} [Finite σ] (L : Type*) [CommRing A]
+polynomials in any set of further variables. -/
+theorem exists_ne_zero_forall_irreducible_map_map {A σ : Type*} (L : Type*) [CommRing A]
     [IsDomain A] [Field L] [IsAlgClosed L] [Algebra A L] [FaithfulSMul A L]
     {F : (MvPolynomial σ A)[X]} (hF : Irreducible (F.map (MvPolynomial.map (algebraMap A L)))) :
     ∃ a : A, a ≠ 0 ∧ ∀ (k : Type w) [Field k] [Algebra A k], algebraMap A k a ≠ 0 →
@@ -206,21 +203,5 @@ theorem exists_ne_zero_forall_irreducible_map_map {A σ : Type*} [Finite σ] (L 
   refine ⟨a, ha, fun k _ _ hk ↦ ?_⟩
   rw [← MvPolynomial.optionEquivLeft_map, MulEquiv.irreducible_iff]
   exact h k hk
-
-/-- Finitely many polynomials in one variable, with coefficients in a polynomial ring over an
-`A`-algebra `L`, are defined over a finitely generated `A`-subalgebra of `L`. -/
-theorem exists_fg_forall_exists_map_map_eq {A L σ : Type*} [CommRing A] [CommRing L] [Algebra A L]
-    (s : Finset (MvPolynomial σ L)[X]) : ∃ A' : Subalgebra A L, A'.FG ∧ ∀ p ∈ s,
-      ∃ q : (MvPolynomial σ A')[X], q.map (MvPolynomial.map (algebraMap A' L)) = p := by
-  classical
-  let t : Finset L := s.biUnion fun p ↦ ((MvPolynomial.optionEquivLeft L σ).symm p).coeffs
-  refine ⟨Algebra.adjoin A t, ⟨t, rfl⟩, fun p hp ↦ ?_⟩
-  obtain ⟨q, hq⟩ : (MvPolynomial.optionEquivLeft L σ).symm p ∈
-      Set.range (MvPolynomial.map (algebraMap (Algebra.adjoin A (t : Set L)) L)) := by
-    refine MvPolynomial.mem_range_map_iff_coeffs_subset.mpr fun c hc ↦ ?_
-    exact ⟨⟨c, Algebra.subset_adjoin
-      (Finset.mem_coe.mpr (Finset.mem_biUnion.mpr ⟨p, hp, hc⟩))⟩, rfl⟩
-  exact ⟨MvPolynomial.optionEquivLeft _ σ q, by
-    rw [← MvPolynomial.optionEquivLeft_map, hq, AlgEquiv.apply_symm_apply]⟩
 
 end Polynomial
