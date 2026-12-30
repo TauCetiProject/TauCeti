@@ -50,8 +50,6 @@ at `H²(G, M)`.
 * `TauCeti.ContCohomology.explicitRes1_comp_explicitInfl1` and
   `TauCeti.ContCohomology.explicitRes2_comp_explicitInfl2`: restricting an inflated class back to
   `N` gives zero.
-* `DistribMulActionHom.fixedPointsAddSubgroupQuotientMap`: the restriction `M ^ N →+[G ⧸ N] M' ^ N`
-  of an equivariant map `M →+[G] M'`.
 * `TauCeti.ContCohomology.explicitCoeff2_explicitInfl2` and
   `explicitCoeff2_explicitInfl2_mem_range`: inflation is natural in the coefficients in degree two.
 * `TauCeti.ContCohomology.explicitInfl0_eq_explicitMap0`, `explicitInfl1_eq_explicitMap1` and
@@ -410,40 +408,6 @@ theorem finite_ker_explicitRes1 [N.FiniteIndex] [Finite (FixedPoints.addSubgroup
 
 end DegreeOne
 
-section FixedPointsMap
-
-variable {G : Type u} [Group G] {M : Type v} [AddCommGroup M] [DistribMulAction G M]
-  {M' : Type*} [AddCommGroup M'] [DistribMulAction G M']
-
-/-- For a normal subgroup `N`, the restriction `M ^ N →+[G ⧸ N] M' ^ N` of a `G`-equivariant map
-`f : M →+[G] M'` to the fixed-point additive subgroups, the coefficients of inflation. -/
-def _root_.DistribMulActionHom.fixedPointsAddSubgroupQuotientMap (f : M →+[G] M')
-    (N : Subgroup G) [N.Normal] :
-    FixedPoints.addSubgroup N M →+[G ⧸ N] FixedPoints.addSubgroup N M' where
-  toFun m := ⟨f m, (FixedPoints.mem_addSubgroup N M' _).2 fun n ↦ by
-    rw [Subgroup.smul_def, ← map_smul, ← Subgroup.smul_def,
-      (FixedPoints.mem_addSubgroup N M _).1 m.property n]⟩
-  map_zero' := Subtype.ext (map_zero f)
-  map_add' _ _ := Subtype.ext (map_add f _ _)
-  map_smul' q m := by
-    induction q using QuotientGroup.induction_on with
-    | H g => exact Subtype.ext (map_smul f g (m : M))
-
-/-- The restriction of `f` to the fixed points is `f` on underlying elements. -/
-@[simp]
-theorem _root_.DistribMulActionHom.coe_fixedPointsAddSubgroupQuotientMap (f : M →+[G] M')
-    (N : Subgroup G) [N.Normal] (m : FixedPoints.addSubgroup N M) :
-    (f.fixedPointsAddSubgroupQuotientMap N m : M') = f m :=
-  (rfl)
-
-/-- The restriction of a continuous `f` to the fixed points is continuous. -/
-theorem _root_.DistribMulActionHom.continuous_fixedPointsAddSubgroupQuotientMap
-    [TopologicalSpace M] [TopologicalSpace M'] {f : M →+[G] M'} (hf : Continuous f)
-    (N : Subgroup G) [N.Normal] : Continuous (f.fixedPointsAddSubgroupQuotientMap N) :=
-  (hf.comp continuous_subtypeVal).subtype_mk _
-
-end FixedPointsMap
-
 section DegreeTwo
 
 variable (G : Type u) [Group G] [TopologicalSpace G] [ContinuousMul G]
@@ -508,23 +472,27 @@ theorem explicitInfl2_mem_ker_explicitRes2 (x : H2 (G ⧸ N) (FixedPoints.addSub
 /-- **Inflation is natural in the coefficients** in degree two: a continuous equivariant map
 `f : M → M'` sends the inflation of `x ∈ H²(G ⧸ N, M ^ N)` to the inflation of the image of `x`
 under the restriction `M ^ N → M' ^ N` of `f`. -/
+-- `fixedPointsQuotientMap` is stated on `FixedPoints.addSubmonoid`; `by exact` elaborates it after
+-- the instances on `FixedPoints.addSubgroup` have been found.
 theorem explicitCoeff2_explicitInfl2 {M' : Type*} [AddCommGroup M'] [TopologicalSpace M']
     [IsTopologicalAddGroup M'] [DistribMulAction G M'] [ContinuousSMul G M']
     [ContinuousSMul (G ⧸ N) (FixedPoints.addSubgroup N M')] (f : M →+[G] M') (hf : Continuous f)
     (x : H2 (G ⧸ N) (FixedPoints.addSubgroup N M)) :
     explicitCoeff2 G M f hf (explicitInfl2 G M N x) =
       explicitInfl2 G M' N (explicitCoeff2 (G ⧸ N) (FixedPoints.addSubgroup N M)
-        (f.fixedPointsAddSubgroupQuotientMap N)
-        (DistribMulActionHom.continuous_fixedPointsAddSubgroupQuotientMap hf N) x) := by
+        (N := FixedPoints.addSubgroup N M') (by exact f.fixedPointsQuotientMap N)
+        (DistribMulActionHom.continuous_fixedPointsQuotientMap hf N) x) := by
   induction x using QuotientAddGroup.induction_on with
   | _ c =>
-    rw [explicitInfl2_mk, explicitCoeff2_mk, explicitCoeff2_mk, explicitInfl2_mk]
+    rw [explicitInfl2_mk, explicitCoeff2_mk]
+    refine Eq.trans ?_ (congrArg (explicitInfl2 G M' N) (explicitCoeff2_mk ..).symm)
+    rw [explicitInfl2_mk]
     refine congrArg (fun z : Z2 G M' ↦ (z : H2 G M')) (Subtype.ext (funext fun ⟨g, h⟩ ↦ ?_))
     -- both cocycles send `(g, h)` to `f (c (g N, h N))`
     refine (cocyclesMap2_apply ..).trans (Eq.trans ?_ (cocyclesMap2_apply ..).symm)
     rw [cocyclesMap2_apply]
     refine Eq.trans ?_ (congrArg Subtype.val (cocyclesMap2_apply ..).symm)
-    exact (DistribMulActionHom.coe_fixedPointsAddSubgroupQuotientMap f N _).symm
+    exact (f.coe_fixedPointsQuotientMap N _).symm
 
 /-- **Coefficient maps preserve inflated classes** in degree two: a continuous equivariant map
 `f : M → M'` sends a class inflated from `H²(G ⧸ N, M ^ N)` to a class inflated from
