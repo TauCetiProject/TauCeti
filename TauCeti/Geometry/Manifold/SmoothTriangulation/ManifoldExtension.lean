@@ -72,7 +72,8 @@ noncomputable section
 open Set Function AbstractSimplicialComplex TauCeti.SetLike
 open _root_.PreAbstractSimplicialComplex (SimplicialMap mem_map_iff)
 open TauCeti.PreAbstractSimplicialComplex.SimplicialMap (mem_range_realizationMap_ofMapLE_iff
-  realizationMap_ofMapLE_injective support_realizationMap iff_forall_mem_support_of_support_mem_map)
+  mem_range_realizationMap_ofMapLE_of_forall_face realizationMap_ofMapLE_injective
+  support_realizationMap iff_forall_mem_support_of_support_mem_map)
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -101,10 +102,8 @@ private theorem mem_range_of_mem_union {G : Realization K → M} (hGi : Injectiv
     q ∈ range (SimplicialMap.ofMapLE f hL).realizationMap := by
   rcases hqP with ⟨y, hy⟩ | hqP
   · exact ⟨y, hGi ((extChartAt I x₀).injOn (hsrc y) hq hy)⟩
-  · rw [mem_range_realizationMap_ofMapLE_iff]
-    obtain ⟨z, hz⟩ := mem_range_faceInclusion_carrier K q
-    have := hcov (carrier K q) ⟨z, by rw [hz]; exact ⟨hq, hqP⟩⟩
-    rwa [carrier_val] at this
+  · exact mem_range_realizationMap_ofMapLE_of_forall_face hL
+      (P := fun q => G q ∈ (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' P.space) hcov ⟨hq, hqP⟩
 
 /-- In the Euclidean extension, a point of a closed simplex of the extended complex `KL` that does
 not come from the subdivision `JL` is sent into `|P|`. -/

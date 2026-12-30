@@ -493,6 +493,21 @@ theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
       y.val.support ∈ K.toPreAbstractSimplicialComplex.map f := by
   rw [mem_range_realizationMap_iff, SimplicialMap.coe_ofMapLE]
 
+/-- A point of the realization of `L` lies in the image of the simplicial map from `K` induced
+by a vertex map `f` as soon as it has a property `P` such that every closed simplex of `L`
+containing a point with property `P` is the image of a face of `K`. -/
+theorem mem_range_realizationMap_ofMapLE_of_forall_face {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α → β}
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    {P : Realization L → Prop}
+    (hP : ∀ σ : Face L, (∃ z, P (faceInclusion L σ z)) →
+      σ.val ∈ K.toPreAbstractSimplicialComplex.map f)
+    {y : Realization L} (hy : P y) : y ∈ Set.range (SimplicialMap.ofMapLE f h).realizationMap := by
+  rw [mem_range_realizationMap_ofMapLE_iff]
+  obtain ⟨z, hz⟩ := mem_range_faceInclusion_carrier L y
+  have := hP (carrier L y) ⟨z, by rwa [hz]⟩
+  rwa [carrier_val] at this
+
 /-- For an injective vertex map `f` relabelling `K` into `L`, a point of the closed simplex on the
 image of a face `σ` of `K` is the image under the relabelling of the point of the closed simplex
 of `σ` with the pulled back barycentric coordinates. -/
