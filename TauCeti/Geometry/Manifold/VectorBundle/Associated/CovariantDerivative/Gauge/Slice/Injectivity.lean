@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivat
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CoulombSlice
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+import TauCeti.Analysis.Normed.Operator.RelativeBound
 import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.LieAlgebra
@@ -84,19 +85,6 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-/-- An operator norm bound for the difference of two linear maps from a bound at every vector. -/
-private theorem norm_sub_le_of_forall_norm_apply_le {T V : Type*} [NormedAddCommGroup T]
-    [NormedSpace ℝ T] [NormedAddCommGroup V] [NormedSpace ℝ V] (α S : T →L[ℝ] V) {C k ε c : ℝ}
-    (hC : 0 ≤ C) (hk : 0 ≤ k) (hc : 0 ≤ c) (hε : C * k ≤ ε)
-    (h : ∀ w, ‖α w - S w‖ ≤ C * (c * (k * ‖w‖) + k * ‖S w‖)) : ‖α - S‖ ≤ ε * (c + ‖S‖) := by
-  have hε₀ : 0 ≤ ε := (mul_nonneg hC hk).trans hε
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ (h w).trans ?_
-  calc C * (c * (k * ‖w‖) + k * ‖S w‖)
-      ≤ C * (c * (k * ‖w‖) + k * (‖S‖ * ‖w‖)) := by gcongr; exact S.le_opNorm w
-    _ = C * k * ((c + ‖S‖) * ‖w‖) := by ring
-    _ ≤ ε * ((c + ‖S‖) * ‖w‖) := by gcongr
-    _ = ε * (c + ‖S‖) * ‖w‖ := by ring
-
 omit [T2Space M] [CompactSpace M] [IG.Boundaryless] [IsIsometricSMul G (AdjointModule IG G)]
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
@@ -108,6 +96,19 @@ private theorem adTensorialOneFormsEquivSection_sub (a b : adTensorialForms G P 
     adTensorialOneFormsEquivSection (a - b) =
       adTensorialOneFormsEquivSection a - adTensorialOneFormsEquivSection b :=
   LinearMap.map_sub (adTensorialOneFormsEquivSection (G := G) (P := P) (IB := I₀)
+    (IG := IG)).toLinearMap a b
+
+omit [T2Space M] [CompactSpace M] [IG.Boundaryless] [IsIsometricSMul G (AdjointModule IG G)]
+  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)] in
+/-- The equivalence between tensorial zero-forms and sections commutes with subtraction. -/
+-- `map_sub` is stated here at these types because its instances are slow to find at the uses.
+private theorem adTensorialZeroFormsEquivSection_sub (a b : adTensorialForms G P I₀ IG 0) :
+    adTensorialZeroFormsEquivSection (a - b) =
+      adTensorialZeroFormsEquivSection a - adTensorialZeroFormsEquivSection b :=
+  LinearMap.map_sub (adTensorialZeroFormsEquivSection (G := G) (P := P) (IB := I₀)
     (IG := IG)).toLinearMap a b
 
 /-- **Rigidity of small gauge transformations in the slice.** If `η` is a small one-form in Coulomb
@@ -161,17 +162,19 @@ private theorem exists_forall_adCovariantDeriv_eq_zero :
       div_lt_iff₀ (by positivity)]
     linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
   rw [covariantDerivative_adTensorialZeroFormsEquivSection_apply hβ hΘ]
-  refine norm_sub_le_of_forall_norm_apply_le _ _ hC (k := ε / (C + 1)) (by positivity)
-    (by positivity) (by rw [mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith) fun w ↦ ?_
+  have hCε : C * (ε / (C + 1)) ≤ ε := by rw [mul_div_assoc', div_le_iff₀ (by positivity)]; nlinarith
+  refine (ContinuousLinearMap.opNorm_sub_le_of_forall_norm_le _ _
+    (a := C * (ε / (C + 1)) *
+      ‖(adTensorialZeroFormsEquivSection ζ - Q (adTensorialZeroFormsEquivSection ζ)) x‖)
+    (b := C * (ε / (C + 1))) (by positivity) (by positivity)
+    fun w ↦ ?_).trans ((mul_add _ _ _).symm.trans_le (by gcongr))
   have h := hest ζ ρ η x w hρp (hζr x) (hρr x)
-  rw [adTensorialOneFormsEquivSection_sub (_ - _), show adTensorialZeroFormsEquivSection (ζ - ρ) =
-      adTensorialZeroFormsEquivSection ζ - Q (adTensorialZeroFormsEquivSection ζ) by
-    rw [← hρ]
-    exact LinearMap.map_sub (adTensorialZeroFormsEquivSection (G := G) (P := P) (IB := I₀)
-      (IG := IG)).toLinearMap ζ ρ] at h
-  refine h.trans (mul_le_mul_of_nonneg_left (add_le_add ?_ ?_) hC)
-  · exact mul_le_mul_of_nonneg_left (hη x w) (by positivity)
-  · exact mul_le_mul_of_nonneg_right ((hζ x).le.trans (min_le_right _ _)) (by positivity)
+  rw [adTensorialOneFormsEquivSection_sub (_ - _), adTensorialZeroFormsEquivSection_sub, hρ] at h
+  refine (h.trans (mul_le_mul_of_nonneg_left (add_le_add
+    (mul_le_mul_of_nonneg_left (hη x w) (by positivity))
+    (mul_le_mul_of_nonneg_right ((hζ x).le.trans (min_le_right _ _)) (by positivity)))
+    hC)).trans_eq ?_
+  ring
 
 omit [T2Space M] [CompactSpace M] [IG.Boundaryless]
   [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) 𝓘(ℝ, CoordinateSpace n)] in
