@@ -65,11 +65,8 @@ theorem lintegral_fieldEnergy_mul_indicator_eq_top [SFinite ν] {P : Measure Ω}
     have hYm : AEStronglyMeasurable Y P := hY.aemeasurable.aestronglyMeasurable
     have hm : MemLp Y 2 P :=
       hYm.memLp_two_iff_lintegral_enorm_sq_lt_top.2 (lt_top_iff_ne_top.2 h)
-    have hm' : MemLp id 2 (cauchyMeasure 0 1) := by
-      rw [← hY.map_eq]
-      exact (memLp_map_measure_iff aestronglyMeasurable_id hY.aemeasurable).2 hm
-    exact Probability.not_integrable_id_cauchyMeasure 0 one_ne_zero
-      (hm'.integrable one_le_two)
+    have := hY.isProbabilityMeasure
+    exact hY.not_integrable_cauchyMeasure one_ne_zero (hm.integrable one_le_two)
   simp only [fieldEnergy_mul_indicator hA, hνA, mul_one]
   rw [lintegral_mul_const' _ _ (by finiteness), hY₂, ENNReal.top_mul]
   exact_mod_cast (lt_min hT one_pos).ne'
