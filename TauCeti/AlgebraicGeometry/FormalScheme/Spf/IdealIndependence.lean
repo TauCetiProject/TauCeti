@@ -38,6 +38,11 @@ cofinal among the powers of the other (EGA I, Ch. 0, 7.1.9).
   coherent system.
 * `TauCeti.FormalScheme.Spf.globalSectionsIso_inv_comp_structureSheafIso_hom`: the comparison
   isomorphism is compatible with the identifications of the global sections with `A`.
+* `TauCeti.FormalScheme.Spf.structureSheaf.sections_ext_pow`,
+  `TauCeti.FormalScheme.Spf.structureSheaf.exists_toQuotientSheaf_pow_eq`: the limit description
+  of `O_{Spf A}` holds for the powers of any ideal of definition `J`, not only the chosen one:
+  sections are determined by their images in the thickenings `O_{J ^ (n + 1)}`, and compatible
+  sections of these thickenings come from a section of `O_{Spf A}`.
 
 ## References
 
@@ -50,7 +55,7 @@ public section
 
 universe u
 
-open CategoryTheory Opposite
+open CategoryTheory Opposite TopologicalSpace
 
 namespace TauCeti.FormalScheme.Spf
 
@@ -108,6 +113,46 @@ theorem structureSheafIso_hom_comp_quotientProjection (hI : IsAdic I) (hJ : IsAd
     (structureSheafIso hI hJ).hom ≫ quotientProjection hJ n =
       toQuotientSheaf hI (is_ideal_adic_pow hJ n.succ_pos) := by
   rw [← toQuotientSheaf_pow_succ, structureSheafIso_hom_comp_toQuotientSheaf]
+
+/-- Sections of `O_{Spf A}` are determined by their images in the structure sheaves of the
+thickenings `Spec (A ⧸ J ^ (n + 1))`, for any ideal of definition `J`. -/
+theorem structureSheaf.sections_ext_pow (hI : IsAdic I) (hJ : IsAdic J) {U : Opens (carrier A)}
+    {s t : (structureSheaf hI).obj.obj (op U)}
+    (h : ∀ n : ℕ, (toQuotientSheaf hI (is_ideal_adic_pow hJ n.succ_pos)).hom.app (op U) s =
+      (toQuotientSheaf hI (is_ideal_adic_pow hJ n.succ_pos)).hom.app (op U) t) :
+    s = t := by
+  have key (v : (structureSheaf hI).obj.obj (op U)) (n : ℕ) :
+      (quotientProjection hJ n).hom.app (op U) ((structureSheafIso hI hJ).hom.hom.app (op U) v) =
+        (toQuotientSheaf hI (is_ideal_adic_pow hJ n.succ_pos)).hom.app (op U) v := by
+    rw [← structureSheafIso_hom_comp_quotientProjection hI hJ n]
+    -- The composite is evaluated factor by factor on sections.
+    rfl
+  have hst := structureSheaf.sections_ext hJ fun n ↦ (key s n).trans ((h n).trans (key t n).symm)
+  have hst' := congrArg ((structureSheafIso hI hJ).inv.hom.app (op U)) hst
+  -- Evaluate the composite of the comparison isomorphism and its inverse on sections.
+  change ((structureSheafIso hI hJ).hom ≫ (structureSheafIso hI hJ).inv).hom.app (op U) s =
+    ((structureSheafIso hI hJ).hom ≫ (structureSheafIso hI hJ).inv).hom.app (op U) t at hst'
+  rwa [Iso.hom_inv_id] at hst'
+
+/-- A compatible sequence of sections of the structure sheaves of the thickenings
+`Spec (A ⧸ J ^ (n + 1))` over `U` comes from a section of `O_{Spf A}` over `U`, for any ideal of
+definition `J`. -/
+theorem structureSheaf.exists_toQuotientSheaf_pow_eq (hI : IsAdic I) (hJ : IsAdic J)
+    (U : Opens (carrier A))
+    (y : ∀ n : ℕ, (quotientSheaf (is_ideal_adic_pow hJ n.succ_pos)).obj.obj (op U))
+    (hy : ∀ {m n : ℕ} (h : m ≤ n),
+      (quotientTransition (is_ideal_adic_pow hJ n.succ_pos) (is_ideal_adic_pow hJ m.succ_pos)
+        (Ideal.pow_le_pow_right (Nat.succ_le_succ h))).hom.app (op U) (y n) = y m) :
+    ∃ s : (structureSheaf hI).obj.obj (op U),
+      ∀ n, (toQuotientSheaf hI (is_ideal_adic_pow hJ n.succ_pos)).hom.app (op U) s = y n := by
+  refine ⟨(structureSheafIso hI hJ).inv.hom.app (op U) (structureSheaf.mkSection hJ U y hy),
+    fun n ↦ ?_⟩
+  rw [← structureSheafIso_hom_comp_quotientProjection hI hJ n]
+  -- The composite is evaluated factor by factor on sections.
+  change (quotientProjection hJ n).hom.app (op U)
+      (((structureSheafIso hI hJ).inv ≫ (structureSheafIso hI hJ).hom).hom.app (op U) _) = _
+  rw [Iso.inv_hom_id]
+  exact structureSheaf.quotientProjection_mkSection hJ U y hy n
 
 /-- The inverse of the comparison isomorphism from `I` to `J` is the comparison isomorphism from
 `J` to `I`. -/

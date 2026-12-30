@@ -15,6 +15,7 @@ import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Frobenius.Congruence
 import TauCeti.RingTheory.PowerSeries.Frobenius.Trace
+import TauCeti.RingTheory.PowerSeries.PiTopology
 import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
@@ -61,6 +62,9 @@ At `p = 2` the sign of the norm survives in the limit: `N (-1) = 1`, so `L (-1) 
 * `PowerSeries.tendsto_iterate_norm_frobeniusAlgebra_frobeniusNormLimit`: `N^[k] u` tends to `L u`
   coefficientwise.
 * `PowerSeries.continuous_frobeniusNormLimit`: `L` is continuous.
+* `PowerSeries.isCompact_correctedNormFixedUnits`: for a continuous automorphism `σ` of `R`, the
+  units with `N u = map σ u` form a compact subgroup.
+* `PowerSeries.isCompact_frobeniusNormFixedUnits`: the norm-fixed units form a compact subgroup.
 
 ## References
 
@@ -359,5 +363,43 @@ theorem continuous_frobeniusNormLimit : Continuous (frobeniusNormLimit p : R⟦X
   ring
 
 end Limit
+
+/-! ### Topology of the norm-fixed units -/
+
+section Topology
+
+open scoped WithPiTopology
+
+variable [Fact p.Prime] [IsAdicComplete (Ideal.span {(p : R)}) R] [TopologicalSpace R]
+  [IsTopologicalRing R] [CompactSpace R] [T2Space R]
+
+/-- **The corrected norm-fixed units are closed.** For a continuous automorphism `σ` of a compact
+Hausdorff ring `R`, the units `u` with `N u = map σ u` are closed in the units of `R⟦X⟧`, for the
+coefficientwise topology. -/
+theorem isClosed_correctedNormFixedUnits (hp : IsSMulRegular R (p : R)) {σ : R ≃+* R}
+    (hσ : Continuous σ) : IsClosed (correctedNormFixedUnits p σ : Set R⟦X⟧ˣ) := by
+  have h : (correctedNormFixedUnits p σ : Set R⟦X⟧ˣ) =
+      {u : R⟦X⟧ˣ | N u = map (σ : R →+* R) u} :=
+    Set.ext fun _ ↦ mem_correctedNormFixedUnits p σ
+  rw [h]
+  exact isClosed_eq ((continuous_norm_frobeniusAlgebra p hp).comp Units.continuous_val)
+    ((WithPiTopology.continuous_map hσ).comp Units.continuous_val)
+
+/-- **The corrected norm-fixed units are compact.** For a continuous automorphism `σ` of a compact
+Hausdorff ring `R`, the units `u` with `N u = map σ u` are compact for the coefficientwise
+topology. -/
+theorem isCompact_correctedNormFixedUnits (hp : IsSMulRegular R (p : R)) {σ : R ≃+* R}
+    (hσ : Continuous σ) : IsCompact (correctedNormFixedUnits p σ : Set R⟦X⟧ˣ) := by
+  have : CompactSpace R⟦X⟧ := inferInstanceAs (CompactSpace ((Unit →₀ ℕ) → R))
+  exact (isClosed_correctedNormFixedUnits p hp hσ).isCompact
+
+/-- **The norm-fixed units are compact** for the coefficientwise topology over a compact Hausdorff
+ring `R`. -/
+theorem isCompact_frobeniusNormFixedUnits (hp : IsSMulRegular R (p : R)) :
+    IsCompact (frobeniusNormFixedUnits R p : Set R⟦X⟧ˣ) := by
+  rw [← correctedNormFixedUnits_refl]
+  exact isCompact_correctedNormFixedUnits p hp continuous_id
+
+end Topology
 
 end PowerSeries

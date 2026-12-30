@@ -118,14 +118,9 @@ theorem IsEtaleLocalDescription.exists_point_of_isPullback (hs : IsPullback p q 
 image of `f`. -/
 theorem IsEtaleLocalDescription.range_of_isPullback (hs : IsPullback p q f g)
     (hf : IsEtaleLocalDescription f) (hY : Y.IsLocallyStablySheafy) :
-    Set.range q.hom.base = g.hom.base ⁻¹' Set.range f.hom.base := by
-  ext y
-  constructor
-  · rintro ⟨z, rfl⟩
-    exact ⟨p.hom.base z, by rw [← comp_hom_base_apply, ← comp_hom_base_apply, hs.w]⟩
-  · rintro ⟨x, hx⟩
-    obtain ⟨z, -, hz⟩ := hf.exists_point_of_isPullback hs hY x y hx
-    exact ⟨z, hz⟩
+    Set.range q.hom.base = g.hom.base ⁻¹' Set.range f.hom.base :=
+  hs.range_snd_hom_base hf.locallyOfFiniteType.locallyOfWeaklyFiniteType
+    (IsAdic.of_isAnalytic g hf.isAnalytic_target) hY
 
 /-- **Jointly surjective families of étale morphisms are stable under base change** to a locally
 stably sheafy adic space. -/

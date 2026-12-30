@@ -32,6 +32,8 @@ every place.
 ## Main definitions
 
 * `TauCeti.SymbolCandidate K`: finite formal integer combinations of symbols `{f, g}`.
+* `TauCeti.SymbolCandidate.map φ α`: the image `∑ n_{(f, g)} {φ f, φ g}` of `α` under a
+  multiplicative map `φ` of fields.
 * `TauCeti.SymbolCandidate.tame P α`: the tame value of `α` at a place `P`.
 * `TauCeti.SymbolCandidate.toK2 α`: the class of `α` in `K₂ᴹ(K)`.
 
@@ -41,10 +43,13 @@ every place.
   `TauCeti.SymbolCandidate.tame_sum`: the tame value is a homomorphism of the candidate.
 * `TauCeti.SymbolCandidate.tame_of_forall_ord_eq_zero`: the tame value is one at a place where
   every function in the candidate has order zero.
+* `TauCeti.SymbolCandidate.tame_map`: the tame value is invariant under isomorphisms of
+  function fields.
 * `TauCeti.SymbolCandidate.toK2_single_of_add_eq_one`,
   `TauCeti.SymbolCandidate.toK2_single_one_sub`: Steinberg candidates have zero class.
 * `TauCeti.SymbolCandidate.toK2_surjective`: every element of `K₂ᴹ(K)` is the class of a candidate.
-* `TauCeti.SymbolCandidate.degreeMap_toK2_single`: the class of a symbol is natural in the field.
+* `TauCeti.SymbolCandidate.degreeMap_toK2_single` and `TauCeti.SymbolCandidate.toK2_map`: the class
+  of a symbol, and so of a candidate, is natural in the field.
 * `TauCeti.SymbolCandidate.map_milnorResidue_toK2`: the residue of the class of `α` at `P` is the
   tame value of `α` at `P`; in particular it vanishes exactly when that tame value is one
   (`TauCeti.SymbolCandidate.milnorResidue_toK2_eq_zero_iff`).
@@ -70,6 +75,41 @@ namespace SymbolCandidate
 open MilnorK
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K]
+
+/-! ### The image of a candidate under a map of fields -/
+
+section Map
+
+variable {K' K'' : Type*} [Field K'] [Field K'']
+
+/-- The **image** `∑ n_{(f, g)} {φ f, φ g}` of a symbol candidate `∑ n_{(f, g)} {f, g}` under a
+multiplicative map `φ` of fields, additive in the candidate. -/
+noncomputable def map (φ : K →* K') : SymbolCandidate K →+ SymbolCandidate K' :=
+  Finsupp.mapDomain.addMonoidHom (Prod.map (Units.map φ) (Units.map φ))
+
+theorem map_apply (φ : K →* K') (α : SymbolCandidate K) :
+    map φ α = α.mapDomain (Prod.map (Units.map φ) (Units.map φ)) :=
+  (rfl)
+
+/-- The image of `n {f, g}` is `n {φ f, φ g}`. -/
+@[simp]
+theorem map_single (φ : K →* K') (f g : Kˣ) (n : ℤ) :
+    map φ (Finsupp.single (f, g) n) = Finsupp.single (Units.map φ f, Units.map φ g) n :=
+  Finsupp.mapDomain_single
+
+/-- The identity leaves every candidate unchanged. -/
+@[simp]
+theorem map_id (α : SymbolCandidate K) : map (MonoidHom.id K) α = α := by
+  simp [map_apply]
+
+/-- The image under a composite is the image of the image. -/
+@[simp]
+theorem map_map (ψ : K' →* K'') (φ : K →* K') (α : SymbolCandidate K) :
+    map ψ (map φ α) = map (ψ.comp φ) α := by
+  rw [map_apply, map_apply, map_apply, ← Finsupp.mapDomain_comp, Prod.map_comp_map, Units.map_comp,
+    MonoidHom.coe_comp]
+
+end Map
 
 /-! ### The tame value of a candidate -/
 
@@ -136,6 +176,19 @@ theorem tame_of_forall_ord_eq_zero {α : SymbolCandidate K}
     dsimp only
     rw [P.tameValue_of_ord_eq_zero (h fg hfg).1 (h fg hfg).2, one_zpow]
 
+/-- **The tame value of a candidate is invariant under isomorphisms of function fields**: the image
+of the candidate under `e` has at the transported place `P.map e` the image of the tame value at
+`P`. -/
+@[simp]
+theorem tame_map {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K')
+    (α : SymbolCandidate K) :
+    tame (P.map e) (map (e : K →* K') α) =
+      Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)
+        (tame P α) := by
+  rw [tame_def, map_apply, Finsupp.prod_mapDomain_index (fun _ ↦ zpow_zero _) (fun _ ↦ zpow_add _),
+    tame_def, map_finsuppProd]
+  simp only [Prod.map_fst, Prod.map_snd, Place.tameValue_map, map_zpow]
+
 end Tame
 
 /-! ### The class in `K₂` -/
@@ -186,6 +239,15 @@ theorem degreeMap_toK2_single {L : Type*} [Field L] (φ : K →+* L) (c d : Kˣ)
       toK2 (Finsupp.single (Units.map (φ : K →* L) c, Units.map (φ : K →* L) d) n) := by
   ext
   simp
+
+/-- **The class of a candidate is natural in the field**: the class of the image of `α` under a
+field homomorphism `φ` is the image of the class of `α` under the induced map `K₂ᴹ(K) → K₂ᴹ(L)`. -/
+theorem toK2_map {L : Type*} [Field L] (φ : K →+* L) (α : SymbolCandidate K) :
+    toK2 (map (φ : K →* L) α) = degreeMap φ 2 (toK2 α) := by
+  induction α using Finsupp.induction_linear with
+  | zero => simp
+  | add α β hα hβ => simp only [map_add, hα, hβ]
+  | single fg n => rw [map_single, degreeMap_toK2_single]
 
 /-- **The Steinberg relation**: a candidate supported on a pair `(r, s)` with `r + s = 1` has
 class zero in `K₂ᴹ(K)`, although it is a nonzero candidate as soon as its coefficient is. -/

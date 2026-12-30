@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 public import TauCeti.Analysis.Fourier.STFT.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Analysis.HeisenbergModel.Schroedinger
+public import TauCeti.Analysis.HeisenbergModel.StoneVonNeumann
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.Fourier.Archimedean.PontryaginDual
@@ -46,11 +47,18 @@ Lebesgue measure.
 So `ϱ` and `φ_e` satisfy the two hypotheses, scalar commutant and vacuum vector, of the
 Stone–von Neumann theorem `TauCeti.HeisenbergDatum.Representation.vacuumEquiv`.
 
+Hence, for the multiplier `Δ_∞(u) = conj (det u₋₋)` of the Fock datum, the Weil representation of
+a representation with a vacuum vector (`TauCeti.HeisenbergDatum.Representation.vacuumWeilRep`)
+is a strongly continuous homomorphism `ω` from `U(ε)` to the unitary operators of `L²(E)`, and
+`ω(u)` is the only bounded operator `A` with `A ϱ(z) = ϱ(u • z) A` for every `z` and
+`⟪φ_e, A φ_e⟫ = det(u₋₋)⁻¹`, where `u₋₋` is the block of `u` on the coordinates of sign `-1`.
+
 ## Main definitions
 
 * `TauCeti.Fock.realLagrangian`: the Lagrangian decomposition `(u, t) ↦ u + i t` of `β_ε`.
 * `TauCeti.Fock.schroedingerRep`: its Schrödinger representation on `L²(E)`.
 * `TauCeti.Fock.schroedingerVacuum`: the vacuum vector `φ_e`, as a Schwartz function.
+* `TauCeti.Fock.schroedingerWeilRep`: the Weil representation `ω` of `U(ε)` on `L²(E)`.
 
 ## Main results
 
@@ -67,12 +75,21 @@ Stone–von Neumann theorem `TauCeti.HeisenbergDatum.Representation.vacuumEquiv`
   `ϱ(z)` is `⟪φ_e, T φ_e⟫ • 1`.
 * `TauCeti.Fock.exists_norm_eq_one_and_eq_smul_toLp_schroedingerVacuum`: a vector `φ` with
   `⟪φ, ϱ(z) φ⟫ = e(z)` for every `z` is `c • φ_e` with `‖c‖ = 1`.
+* `TauCeti.Fock.eq_schroedingerWeilRep_iff`: `ω(u)` is the only bounded operator `A` with
+  `A ϱ(z) = ϱ(u • z) A` for every `z` and `⟪φ_e, A φ_e⟫ = det(u₋₋)⁻¹`.
+* `TauCeti.Fock.continuous_schroedingerWeilRep_apply`: every orbit `u ↦ ω(u) f` is continuous.
 
 ## References
 
 * The Lagrangian decompositions and the Schrödinger representation are those of
   `TauCeti.Analysis.HeisenbergModel.Schroedinger`, and the time-frequency shifts and Moyal's
   identity those of `TauCeti.Analysis.Fourier.STFT.Basic` and `TauCeti.Analysis.Fourier.STFT.Moyal`.
+* The Weil representation of a representation with a vacuum vector is that of
+  `TauCeti.Analysis.HeisenbergModel.StoneVonNeumann`, and the multiplier `Δ_∞` that of
+  `TauCeti.Analysis.HeisenbergModel.Fock.Basic`.
+* The characterization of `ω(u)` and its proof follow those of the Weil operators of the Bargmann
+  space, `TauCeti.Fock.eq_bargmannWeilRep_iff` in
+  `TauCeti.Analysis.HeisenbergModel.Fock.Irreducible`.
 -/
 
 public noncomputable section
@@ -417,5 +434,46 @@ theorem exists_norm_eq_one_and_eq_smul_toLp_schroedingerVacuum
   (schroedingerRep ε).exists_norm_eq_one_and_eq_smul_of_inner_apply (measure ι)
     (fun T hT ↦ ⟨_, eq_smul_one_of_commute_schroedingerRep ε T hT⟩) hφ
     (inner_toLp_schroedingerVacuum_schroedingerRep ε)
+
+/-! ### The Weil representation -/
+
+/-- The *Weil representation* `ω` of `U(ε)` on `L²(ℝ^ι)`: the Weil representation
+`TauCeti.HeisenbergDatum.Representation.vacuumWeilRep` of `ϱ` for the vacuum vector `φ_e` and the
+multiplier `Δ_∞(u) = conj (det u₋₋)` of the Fock datum. Its operator `ω(u)` is the only bounded
+operator `A` with `A ϱ(z) = ϱ(u • z) A` for every `z` and `⟪φ_e, A φ_e⟫ = det(u₋₋)⁻¹`
+(`TauCeti.Fock.eq_schroedingerWeilRep_iff`). -/
+abbrev schroedingerWeilRep :
+    unitaryGroup ε →* unitary (Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι)) →L[ℂ]
+      Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι))) :=
+  (schroedingerRep ε).vacuumWeilRep (measure ι) (inner_toLp_schroedingerVacuum_schroedingerRep ε)
+    (fun T hT ↦ ⟨_, eq_smul_one_of_commute_schroedingerRep ε T hT⟩) (multiplier ε)
+    cocycle_multiplier
+
+/-- **The Weil operators of the Schrödinger model**: a bounded operator `A` of `L²(ℝ^ι)` is the
+Weil operator `ω(u)` of `u ∈ U(ε)` if and only if `A ϱ(z) = ϱ(u • z) A` for every `z` and
+`⟪φ_e, A φ_e⟫ = det(u₋₋)⁻¹`, where `u₋₋` is the block of `u` on the coordinates of sign `-1`. -/
+theorem eq_schroedingerWeilRep_iff {u : unitaryGroup ε}
+    {A : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι)) →L[ℂ]
+      Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι))} :
+    A = schroedingerWeilRep ε u ↔
+      (∀ z f, A (schroedingerRep ε z f) = schroedingerRep ε (u • z) (A f)) ∧
+        ⟪(schroedingerVacuum ι).toLp 2, A ((schroedingerVacuum ι).toLp 2)⟫_ℂ =
+          (negBlock ε ((u : GL ι ℂ) : Matrix ι ι ℂ)).det⁻¹ := by
+  -- This is the characterization of the Weil operators of a representation with a vacuum vector,
+  -- with `(conj Δ_∞(u))⁻¹ = det(u₋₋)⁻¹`.
+  rw [HeisenbergDatum.Representation.eq_vacuumWeilRep_iff]
+  simp [multiplier_apply]
+
+/-- **The Weil representation of `L²(ℝ^ι)` is strongly continuous**: every orbit `u ↦ ω(u) f` is
+continuous. -/
+theorem continuous_schroedingerWeilRep_apply (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι))) :
+    Continuous fun u : unitaryGroup ε ↦
+      (schroedingerWeilRep ε u : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι)) →L[ℂ]
+        Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι))) f := by
+  simpa using StrongUnitary.continuous_iff_forall_continuous.1
+    ((schroedingerRep ε).continuous_vacuumWeilStrongUnitary
+      (inner_toLp_schroedingerVacuum_schroedingerRep ε)
+      (fun T hT ↦ ⟨_, eq_smul_one_of_commute_schroedingerRep ε T hT⟩) (multiplier ε)
+      cocycle_multiplier) f
 
 end TauCeti.Fock

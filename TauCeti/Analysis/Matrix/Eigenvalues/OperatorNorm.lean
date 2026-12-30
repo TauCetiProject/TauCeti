@@ -39,7 +39,8 @@ matrix is nonempty for the zeroth power. For positive-semidefinite `B` and `c �
 norm bound `‖B‖ ≤ c` is equivalent to `B ≤ c • 1` in the Loewner order
 (`Matrix.PosSemidef.l2_opNorm_le_iff`).
 A Hermitian matrix whose operator norm is at least `t > 0` has an eigenvalue at least `t`, or its
-negative has one.
+negative has one. A real star-algebra homomorphism between `ℝ` and `ℂ`, applied entrywise, preserves
+the operator norm (`Matrix.l2_opNorm_map_starAlgHom`).
 For a positive-semidefinite matrix `z`, `‖z - 1‖ ≤ ‖z * z - 1‖`
 (`Matrix.PosSemidef.l2_opNorm_sub_one_le_norm_mul_self_sub_one`), the matrix case of
 `IsSelfAdjoint.norm_sub_one_le_norm_mul_self_sub_one` for the isometric functional calculus.
@@ -84,6 +85,21 @@ theorem IsHermitian.l2_opNorm_eq_norm_eigenvalues {B : Matrix n n 𝕜}
   funext i
   apply NNReal.eq
   simp
+
+/-- A matrix over `𝕜` has the same Euclidean operator norm as its image under a real star-algebra
+homomorphism `f : 𝕜 →⋆ₐ[ℝ] 𝕜'`. For the inclusion of `ℝ` in `ℂ` this is
+`Matrix.l2_opNorm_map_ofReal`. -/
+@[simp]
+theorem l2_opNorm_map_starAlgHom {𝕜' : Type*} [RCLike 𝕜'] (A : Matrix m n 𝕜)
+    (f : 𝕜 →⋆ₐ[ℝ] 𝕜') : ‖A.map f‖ = ‖A‖ := by
+  have hA := isHermitian_conjTranspose_mul_self A
+  have hmap : (A.map f)ᴴ * A.map f = (Aᴴ * A).map f := by
+    rw [Matrix.map_mul, conjTranspose_map _ (map_star f)]
+  have hA' : ((Aᴴ * A).map f).IsHermitian := hmap ▸ isHermitian_conjTranspose_mul_self (A.map f)
+  refine (mul_self_inj_of_nonneg (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [← l2_opNorm_conjTranspose_mul_self, ← l2_opNorm_conjTranspose_mul_self, hmap,
+    hA'.l2_opNorm_eq_norm_eigenvalues, hA.eigenvalues_map_starAlgHom f hA',
+    ← hA.l2_opNorm_eq_norm_eigenvalues]
 
 /-- On a nonempty carrier, the Euclidean operator norm of a positive-semidefinite matrix
 is the first entry of its decreasing eigenvalue list. -/

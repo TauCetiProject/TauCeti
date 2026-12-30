@@ -42,16 +42,6 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
   {ν : Measure 𝕜} {p q : ℝ≥0∞}
 
-/-- The upper estimate in `familyBound_closedBall`: the case `r = 2` of
-`familyBound_le_tau_mul_cot`, since the operators of the unit ball have norm at most one. -/
-private theorem familyBound_closedBall_le :
-    familyBound ν p q (Metric.closedBall (0 : X →L[𝕜] Y) 1) ≤
-      TypeCotype.tau Y ν 2 p * TypeCotype.cot X ν 2 q := by
-  refine (familyBound_le_tau_mul_cot (r := 2)).trans
-    (mul_le_of_le_one_right zero_le (iSup₂_le fun T hT ↦ ?_))
-  rw [← ofReal_norm, ENNReal.ofReal_le_one]
-  exact mem_closedBall_zero_iff.1 hT
-
 /-- The lower estimate in `familyBound_image2_smulRight_closedBall`: test each pair of tuples
 `x` and `y` with the array of inputs `‖yⱼ‖ • xᵢ` and the operators `fᵢ.smulRight (yⱼ / ‖yⱼ‖)`,
 where `fᵢ` norms `xᵢ`. The outputs are `‖xᵢ‖ • yⱼ`. -/

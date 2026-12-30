@@ -17,7 +17,7 @@ import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.WittVector.Identities
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.Jacobson.Finite
+import TauCeti.RingTheory.Jacobson.Integral
 import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Units

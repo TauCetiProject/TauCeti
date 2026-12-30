@@ -633,13 +633,15 @@ theorem curvature_apply (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
     curvature x z = fderiv ℝ (fun w ↦ x w 1) z 1 -
       fderiv ℝ (fun w ↦ x w 0) z I := (rfl)
 
-/-- The physical energy density `|F_a|² + |d_a α|² + (1 - |α|²)²` in the Euclidean plane.
-No finite-energy condition is built into a field's type. -/
+/-- The energy density `|F_a|² + |d_a α|² + (1 - |α|²)²` in the Euclidean plane, with weight one on
+each term. For the normalization `*iF_a = (1 - |α|²) / 8` of this file, the density whose integral
+has the topological lower bound of Jaffe and Taubes is `4 |F_a|² + |d_a α|² + (1 - |α|²)² / 16`; it
+is not a multiple of the present one. No finite-energy condition is built into a field's type. -/
 def energyDensity (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) : ℝ :=
   curvature x z ^ 2 + ‖covariantDerivative x z 1‖ ^ 2 +
     ‖covariantDerivative x z I‖ ^ 2 + (1 - ‖sectionValue x z‖ ^ 2) ^ 2
 
-/-- The physical energy density as a sum of curvature, kinetic and potential terms. -/
+/-- The energy density as a sum of curvature, kinetic and potential terms. -/
 theorem energyDensity_apply (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
     energyDensity x z = curvature x z ^ 2 + ‖covariantDerivative x z 1‖ ^ 2 +
       ‖covariantDerivative x z I‖ ^ 2 + (1 - ‖sectionValue x z‖ ^ 2) ^ 2 := (rfl)

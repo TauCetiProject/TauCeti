@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
 public import TauCeti.Analysis.PDE.SeibergWitten.ChargeConjugation
 public import TauCeti.Topology.VectorBundle.SpinStructure.ChargeConjugation
 

@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.LambdaRing.Special
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Gamma
 
 import TauCeti.Algebra.Module.Filtration.GenEigenspace
-import TauCeti.RingTheory.FilteredAlgebra.Basic
 import TauCeti.RingTheory.LambdaRing.Gamma.ZerothQuotient
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Universal
 import TauCeti.RingTheory.PowerSeries.Order
@@ -55,7 +54,7 @@ functions, whose homogeneous components are torsion-free
   `ψᵏ (sₘ x) ≡ kᵐ sₘ x` modulo every additive subgroup that contains the `sₙ x` with `n > m`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_lambda_sub_pow_mul_mem_gammaFiltration`:
   `ψᵏ (γⁱ x) ≡ kⁱ γⁱ x` modulo `Fⁱ⁺¹` for `x ∈ I` and `k ≥ 1`.
-* `TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero`: its
+* `TauCeti.SymmetricFunction.adams_gamma_lambda_sub_pow_mul_mem_gammaWeightIdeal`: its
   universal form, for `k ≥ 1` the element `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` is a polynomial in the `γʲ e₁`
   whose monomials have weight at least `i + 1`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_sub_pow_mul_mem_gammaFiltration`:
@@ -193,60 +192,35 @@ theorem IsSpecial.adams_gamma_adams_sub_pow_mul_mem (hΛ : Λ.IsSpecial) {H : Ad
 
 /-! ### The γ-filtration -/
 
-/-- **The universal remainder of `ψᵏ γⁱ`**: in the ring of symmetric functions, for `k ≥ 1`, the
-polynomial in the `γʲ e₁` that expresses `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` has only monomials of weight at
-least `i + 1`.
-Here `TauCeti.SymmetricFunction.gammaEquiv` sends `eⱼ` to `γʲ e₁`
-(`TauCeti.SymmetricFunction.gammaEquiv_of_stableEsymm_eq_gamma_lambda`), so the polynomial is the
-preimage under it, with `eⱼ` for `γʲ e₁`, and the weight is the degree. -/
-theorem
-    _root_.TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero
-    {k : ℕ} (hk : k ≠ 0) {i j : ℕ} (hj : j ≤ i) :
-    (gammaEquiv ℤ).symm ((symmetricFunction (binomial ℤ)).adams k
-        ((symmetricFunction (binomial ℤ)).gamma.lambda i (DirectSum.of _ 1 (stableEsymm ℤ 1))) -
+/-- **The universal remainder of `ψᵏ γⁱ`**: in the ring of symmetric functions, for `k ≥ 1`,
+`ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` is a polynomial in the `γʲ e₁` whose monomials have weight at least
+`i + 1`. -/
+theorem _root_.TauCeti.SymmetricFunction.adams_gamma_lambda_sub_pow_mul_mem_gammaWeightIdeal
+    {k : ℕ} (hk : k ≠ 0) (i : ℕ) :
+    (symmetricFunction (binomial ℤ)).adams k ((symmetricFunction (binomial ℤ)).gamma.lambda i
+        (DirectSum.of _ 1 (stableEsymm ℤ 1))) -
       k ^ i * (symmetricFunction (binomial ℤ)).gamma.lambda i
-        (DirectSum.of _ 1 (stableEsymm ℤ 1))) j = 0 := by
-  set S := symmetricFunction (binomial ℤ)
-  set e : SymmetricFunction ℤ := DirectSum.of _ 1 (stableEsymm ℤ 1)
-  -- the filtration by degree, and its transport `G` along `gammaEquiv`, by weight in the `γⁿ e₁`
-  let F := GradedAlgebra.degreeFiltration
-    (DirectSum.summand ℤ fun k => stableSymmetricSubmodule ℤ k)
-    (Nat.castAddMonoidHom ℤ) (fun i hi => absurd hi (Int.natCast_nonneg i).not_gt)
-  let G (n : ℕ) : Ideal (SymmetricFunction ℤ) := (F.ideal n).comap (gammaEquiv ℤ).symm
-  have hG {n : ℕ} {f : SymmetricFunction ℤ} :
-      f ∈ G n ↔ ∀ j < n, (gammaEquiv ℤ).symm f j = 0 := by
-    simp [G, F, TauCeti.DirectSum.mem_degreeTail_summand_iff]
-  have : SetLike.GradedMonoid G :=
-    Ideal.gradedMonoid_comap F.ideal ((gammaEquiv ℤ).symm : SymmetricFunction ℤ →+* _)
-  have hanti : Antitone G := fun _ _ h => Ideal.comap_mono (F.antitone h)
-  have hlambda (n : ℕ) : S.gamma.lambda n e ∈ G n := by
-    rw [hG, gammaEquiv_symm_gamma_lambda_of_stableEsymm_one isLine_binomial_one]
-    exact fun j hj => DirectSum.of_eq_of_ne _ _ _ hj.ne
-  have hadams (n : ℕ) : S.gamma.adams n e ∈ G n := by
-    simpa using adams_mem_graded (𝒜 := G) (i := 1) (fun k _ => by simpa using hlambda k) n
-  have hS : S.IsSpecial := isSpecial_symmetricFunction_binomial_int
-  refine hG.1 ?_ j (Nat.lt_succ_of_le hj)
+        (DirectSum.of _ 1 (stableEsymm ℤ 1)) ∈ gammaWeightIdeal ℤ (i + 1) := by
+  have hlambda := gamma_lambda_mem_gammaWeightIdeal (isLine_binomial_one (R := ℤ))
+  have hadams (n : ℕ) := adams_mem_graded (𝒜 := gammaWeightIdeal ℤ) (i := 1)
+    (fun k _ => by simpa using hlambda k) n
+  have hS := isSpecial_symmetricFunction_binomial_int
   rw [← hS.coe_adamsRingHom hk]
-  refine map_lambda_sub_pow_mul_mem hanti (fun n i a hi ha => hG.2 fun j hj => ?_)
-    (hS.adamsRingHom hk) k hlambda (fun n => ?_) i
-  · -- the ring of symmetric functions over `ℤ` is torsion-free
-    have h := hG.1 ha j hj
-    rw [← nsmul_eq_mul, map_nsmul, DirectSum.smul_apply] at h
-    exact (smul_eq_zero.1 h).resolve_left hi
-  · rw [hS.coe_adamsRingHom hk]
-    exact hS.adams_gamma_adams_sub_pow_mul_mem (H := (G (n + 1)).toAddSubgroup)
-      (fun j hj => hanti hj (hadams j)) k
+  refine map_lambda_sub_pow_mul_mem gammaWeightIdeal_antitone
+    (fun n i a hi ha => mem_gammaWeightIdeal_of_natCast_mul_mem hi ha) (hS.adamsRingHom hk) k
+    hlambda (fun n => ?_) i
+  rw [hS.coe_adamsRingHom hk]
+  exact hS.adams_gamma_adams_sub_pow_mul_mem (H := (gammaWeightIdeal ℤ (n + 1)).toAddSubgroup)
+    (fun j hj => gammaWeightIdeal_antitone hj (by simpa using hadams j)) k
 
 /-- **The Adams operations on the γ-operations**: in a special λ-ring, `ψᵏ (γⁱ x) ≡ kⁱ γⁱ x` modulo
 `Fⁱ⁺¹` for `x ∈ I` and `k ≥ 1`. -/
 theorem IsSpecial.adams_gamma_lambda_sub_pow_mul_mem_gammaFiltration (hΛ : Λ.IsSpecial)
     {I : Ideal R} {x : R} (hx : x ∈ I) {k : ℕ} (hk : k ≠ 0) (i : ℕ) :
     Λ.adams k (Λ.gamma.lambda i x) - k ^ i * Λ.gamma.lambda i x ∈ Λ.gammaFiltration I (i + 1) := by
-  -- the morphism with value `x` at `e₁` sends the polynomials in the `γʲ e₁` of weight at least `n`
-  -- into `Fⁿ`
-  have h := plethysm_gamma_mem_gammaFiltration (Λ := Λ) (n := i + 1) hx fun _ hj =>
-    gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero hk (Nat.le_of_lt_succ hj)
-  rw [plethysm_gamma_gammaEquiv_symm, ← hΛ.coe_symmetricFunctionHomEquiv_symm_apply] at h
+  have h := plethysm_mem_gammaFiltration (Λ := Λ) hx
+    (adams_gamma_lambda_sub_pow_mul_mem_gammaWeightIdeal hk i)
+  rw [← hΛ.coe_symmetricFunctionHomEquiv_symm_apply] at h
   simpa only [map_sub, map_mul, map_pow, map_natCast, PreLambdaHom.map_adams,
     PreLambdaHom.map_gamma_lambda, hΛ.symmetricFunctionHomEquiv_symm_apply_of_stableEsymm_one]
     using h
@@ -281,10 +255,9 @@ theorem IsSpecial.adams_mem_gammaFiltration (hΛ : Λ.IsSpecial) {I : Ideal R} {
   rw [← hΛ.coe_adamsRingHom hk, ← Ideal.mem_comap]
   refine gammaFiltration_le_iff.2 (fun l hl hn => ?_) hx
   rw [Ideal.mem_comap, hΛ.coe_adamsRingHom hk]
-  refine (Submodule.sub_mem_iff_left _ (Ideal.mul_mem_left _ (k ^ (l.map Prod.fst).sum : R)
-    (list_prod_mem_gammaFiltration l hl hn))).1 ?_
-  exact gammaFiltration_antitone (by omega)
-    (hΛ.adams_list_prod_sub_mem hk l fun p hp => (hl p hp).2)
+  exact gammaFiltration_antitone hn (Ideal.mem_of_sub_mul_mem gammaFiltration_antitone
+    (list_prod_mem_gammaFiltration l hl le_rfl)
+    (hΛ.adams_list_prod_sub_mem hk l fun p hp => (hl p hp).2))
 
 /-- **The Adams operations on the γ-graded quotients.** Let `Λ` be a special λ-ring structure on `R`
 and `I` an ideal such that `ψᵏ r ≡ r` modulo `F¹` for every `r`, for instance `k ≥ 1`

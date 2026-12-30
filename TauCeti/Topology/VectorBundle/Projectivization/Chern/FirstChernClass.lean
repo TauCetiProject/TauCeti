@@ -118,28 +118,8 @@ private theorem chernClass_one_pullback_eq_of_hasLocalSubbundleFrames {X : Type}
         chernClass F E V 1 = (TopCat.of B).uliftIntegralCohomologyEquiv 2 (firstChernClass F E)) :
     chernClass F ((f : X → B) *ᵖ E) V 1 =
       (TopCat.of X).uliftIntegralCohomologyEquiv 2 (firstChernClass F ((f : X → B) *ᵖ E)) := by
-  -- The line `L` and its orthogonal complement, of rank `m`, as vector bundles.
-  let := subbundleTopology F (F' := Fin 1 → ℂ) L
-  let := hL.fiberBundle
-  have := hL.vectorBundle
-  have := continuousFiberNorm_subbundle F (Fin 1 → ℂ) L
-  have hLc : HasLocalSubbundleFrames F (Fin m) fun x ↦ (L x)ᗮ := by
-    simpa [hm] using hL.orthogonal
-  let := subbundleTopology F (F' := Fin m → ℂ) fun x ↦ (L x)ᗮ
-  let := hLc.fiberBundle
-  have := hLc.vectorBundle
-  have := continuousFiberNorm_subbundle F (Fin m → ℂ) fun x ↦ (L x)ᗮ
-  have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin 1)) = finrank ℂ (Fin 1 → ℂ)) := ⟨by simp⟩
-  have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin m)) = finrank ℂ (Fin m → ℂ)) := ⟨by simp⟩
-  have : Fact (finrank ℂ V = finrank ℂ ((Fin 1 → ℂ) × (Fin m → ℂ))) :=
-    ⟨by simp [(Fact.out : finrank ℂ V = finrank ℂ F), hm, add_comm]⟩
   -- `f^* E` is isomorphic to `L ⊕ Lᗮ`, on which both classes are additive.
-  have (x : X) : FiniteDimensional ℂ (((f : X → B) *ᵖ E) x) :=
-    VectorBundle.finiteDimensional ℂ F E (f x)
-  obtain ⟨Φ, -, hΦ⟩ := exists_continuousLinearEquiv_hermitianSum_of_isCompl
-    (fun x ↦ (L x).isCompl_orthogonal)
-    (isEmbedding_totalSpace_subbundle F (Fin 1 → ℂ) L).continuous
-    (isEmbedding_totalSpace_subbundle F (Fin m → ℂ) fun x ↦ (L x)ᗮ).continuous
+  refine hL.hermitianSum_orthogonal_induction (m := m) (by omega) V fun Φ hΦ ↦ ?_
   rw [← chernClass_eq_of_continuousLinearEquiv (V' := V) hΦ, ← firstChernClass_eq_of_fiberwise hΦ,
     chernClass_one_hermitianSum (V₁ := EuclideanSpace ℂ (Fin 1)) (V₂ := EuclideanSpace ℂ (Fin m)),
     firstChernClass_hermitianSum, map_add,

@@ -52,7 +52,8 @@ representation theory of `p`-adic groups.
 * `TauCeti.HopfAlgebra.comap_mapValue_congruenceSubgroup`: a map of coefficient rings `ψ` pulls
   the congruence subgroup of level `J` back to that of level `ψ⁻¹(J)`.
 * `TauCeti.HopfAlgebra.ker_mapValue_eq_congruenceSubgroup`: the kernel of the map of points induced
-  by a map of coefficient rings `ψ` is the congruence subgroup of level `ker ψ`.
+  by a map of coefficient rings `ψ` is the congruence subgroup of level `ker ψ`;
+  `mapValue_eq_one_iff` is the criterion for a single point.
 
 ## References
 
@@ -87,11 +88,9 @@ theorem mem_congruenceSubgroup_iff_mapValue_eq_one {I : Ideal R} {x : WithConv (
 identity point `algebraMap k R ∘ ε` modulo `I`. -/
 theorem mem_congruenceSubgroup_iff {I : Ideal R} {x : WithConv (H →ₐ[k] R)} :
     x ∈ congruenceSubgroup k H I ↔ ∀ h, x.ofConv h - algebraMap k R (counit h) ∈ I := by
-  rw [mem_congruenceSubgroup_iff_mapValue_eq_one, AlgHom.mapValue_apply, WithConv.ext_iff,
-    ofConv_toConv, AlgHom.ext_iff]
-  refine forall_congr' fun h ↦ ?_
-  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, AlgHom.convOne_apply,
-    ← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq]
+  rw [mem_congruenceSubgroup_iff_mapValue_eq_one,
+    ← map_one (AlgHom.mapValue (Ideal.Quotient.mkₐ k I)), AlgHom.mapValue_quotientMk_eq_iff]
+  simp only [AlgHom.convOne_apply]
 
 /-- A point `x` lies in the congruence subgroup of level `I` exactly when `x - 1`, computed in the
 convolution algebra of linear maps `H → R`, has values in `I`. -/
@@ -256,6 +255,14 @@ theorem ker_mapValue_eq_congruenceSubgroup {R' : Type*} [CommRing R'] [Algebra k
   refine forall_congr' fun h ↦ ?_
   rw [RingHom.mem_ker, map_sub, sub_eq_zero, AlgHom.comp_apply, AlgHom.convOne_apply,
     RingHom.coe_coe, AlgHom.commutes]
+
+/-- The map of points induced by a map of coefficient rings `ψ : R →ₐ[k] R'` sends a point `x` to
+the identity exactly when `ψ` kills the differences `x(h) - ε(h)`. -/
+theorem mapValue_eq_one_iff {R' : Type*} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    {x : WithConv (H →ₐ[k] R)} :
+    AlgHom.mapValue ψ x = 1 ↔
+      ∀ h, x.ofConv h - algebraMap k R (counit h) ∈ RingHom.ker (ψ : R →+* R') := by
+  rw [← MonoidHom.mem_ker, ker_mapValue_eq_congruenceSubgroup, mem_congruenceSubgroup_iff]
 
 section MulApply
 

@@ -32,6 +32,13 @@ For an invariant affine open `U`, the action on `Γ(X, U)` is the one whose affi
 ## Main results
 
 * `AlgebraicGeometry.Scheme.presheaf_map_smul`: restriction between invariant opens is equivariant.
+* `AlgebraicGeometry.Scheme.appLE_smul`: pullback of sections along an equivariant morphism is
+  equivariant, and `AlgebraicGeometry.Scheme.smul_app_apply`: sections pulled back along an
+  invariant morphism are fixed.
+* `AlgebraicGeometry.Scheme.Opens.IsInvariant.preimage`: preimages of invariant opens under an
+  equivariant morphism are invariant, and
+  `AlgebraicGeometry.Scheme.Opens.IsInvariant.preimage_of_comp_eq`: so are preimages of arbitrary
+  opens under an invariant morphism.
 * `AlgebraicGeometry.Scheme.Opens.IsInvariant.basicOpen`: basic opens of invariant sections are
   invariant.
 -/
@@ -72,6 +79,17 @@ lemma top : (⊤ : X.Opens).IsInvariant σ :=
 lemma inf {U V : X.Opens} (hU : U.IsInvariant σ) (hV : V.IsInvariant σ) :
     (U ⊓ V).IsInvariant σ := fun g ↦ by
   rw [Scheme.Hom.preimage_inf, hU.preimage_eq g, hV.preimage_eq g]
+
+/-- The preimage of an invariant open under an equivariant morphism is invariant. -/
+lemma preimage {X' : Scheme.{u}} {σ' : G →* Aut X'} {U : X.Opens} (hU : U.IsInvariant σ)
+    {f : X' ⟶ X} (hf : ∀ g, (σ' g).asIso.hom ≫ f = f ≫ (σ g).asIso.hom) :
+    (f ⁻¹ᵁ U).IsInvariant σ' := fun g ↦ by
+  rw [← Scheme.Hom.comp_preimage, hf, Scheme.Hom.comp_preimage, hU.preimage_eq]
+
+/-- The preimage of an open under a `G`-invariant morphism is invariant. -/
+lemma preimage_of_comp_eq {Y : Scheme.{u}} {p : X ⟶ Y} (hp : ∀ g, (σ g).asIso.hom ≫ p = p)
+    (W : Y.Opens) : (p ⁻¹ᵁ W).IsInvariant σ := fun g ↦ by
+  rw [← Scheme.Hom.comp_preimage, hp]
 
 /-- A point lies in an invariant open exactly when its image under `σ g` does. -/
 lemma apply_mem_iff {U : X.Opens} (hU : U.IsInvariant σ) (g : G) {x : X} :
@@ -154,6 +172,26 @@ lemma Scheme.presheaf_map_smul {U V : X.Opens} (hU : U.IsInvariant σ) (hV : V.I
     (X.presheaf.map (homOfLE h).op).hom (g • a) = g • (X.presheaf.map (homOfLE h).op).hom a := by
   simp only [Scheme.sectionsMulSemiringAction_smul_def, ← CommRingCat.comp_apply,
     Scheme.Hom.appLE_map, Scheme.Hom.map_appLE]
+
+/-- The pullback of a section along a `G`-invariant morphism is fixed by `G`. -/
+lemma Scheme.smul_app_apply {Y : Scheme.{u}} {p : X ⟶ Y} (hp : ∀ g, (σ g).asIso.hom ≫ p = p)
+    (W : Y.Opens) (g : G) (s : Γ(Y, W)) :
+    letI := Scheme.sectionsMulSemiringAction σ (.preimage_of_comp_eq hp W)
+    g • p.app W s = p.app W s := by
+  rw [Scheme.sectionsMulSemiringAction_smul_def, Scheme.Hom.app_eq_appLE, ← CommRingCat.comp_apply,
+    Scheme.Hom.appLE_comp_appLE]
+  exact congr($(Scheme.Hom.congr_appLE _ (hp g⁻¹) _ _ _ _) s)
+
+/-- Pullback of sections along an equivariant morphism is equivariant. -/
+lemma Scheme.appLE_smul {X' : Scheme.{u}} {σ' : G →* Aut X'} {f : X' ⟶ X}
+    (hf : ∀ g, (σ' g).asIso.hom ≫ f = f ≫ (σ g).asIso.hom) {U : X.Opens} {V : X'.Opens}
+    (hU : U.IsInvariant σ) (hV : V.IsInvariant σ') (h : V ≤ f ⁻¹ᵁ U) (g : G) (a : Γ(X, U)) :
+    letI := Scheme.sectionsMulSemiringAction σ hU
+    letI := Scheme.sectionsMulSemiringAction σ' hV
+    f.appLE U V h (g • a) = g • f.appLE U V h a := by
+  simp only [Scheme.sectionsMulSemiringAction_smul_def, ← CommRingCat.comp_apply,
+    Scheme.Hom.appLE_comp_appLE]
+  exact congr($(Scheme.Hom.congr_appLE _ (hf g⁻¹).symm _ _ _ _) a)
 
 /-- The basic open of a section over an invariant open is invariant when the section is. -/
 lemma Scheme.Opens.IsInvariant.basicOpen {U : X.Opens} (hU : U.IsInvariant σ) (r : Γ(X, U))

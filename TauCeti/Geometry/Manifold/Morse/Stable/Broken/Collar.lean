@@ -88,16 +88,16 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary [Countable ι] (h : hX.IsM
     Subtype.val_injective
 
 /-- **The boundary of a trajectory space of index difference at most one is collared.** For
-critical points `p` and `r` with `ind p ≤ ind r + 1`, no trajectory from `p` to `r` is broken, so
+points `p` and `r` with `ind p ≤ ind r + 1`, no trajectory from `p` to `r` is broken, so
 the boundary of `L(p, r)` is empty and its inclusion is collared by the empty map. Unlike
 `isCollared_morseBrokenTrajectorySpaceBoundary`, this needs no hypothesis on the levels. -/
 theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f) {c : ι → ℝ} {p r : criticalPoints 𝓘(ℝ, E) f}
+    (hf : IsMorse 𝓘(ℝ, E) f) {c : ι → ℝ} {p r : M}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f r + 1) :
     IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
       hX.morseBrokenTrajectorySpace c p r) := by
   have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c p r) := by
-    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hind]
+    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf hind]
     infer_instance
   exact isCollared_of_isEmpty _
 

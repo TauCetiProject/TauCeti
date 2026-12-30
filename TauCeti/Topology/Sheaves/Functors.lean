@@ -69,7 +69,11 @@ preadditive category is the constant sheaf with value a zero object.
   identity is the identity, and inverse images compose.
 * `TopCat.Sheaf.pullbackIdIso_eq`, `TopCat.Sheaf.pullbackCompIsoOfEq_eq`: these are
   `CategoryTheory.Functor.sheafPullbackId'` and `CategoryTheory.Functor.sheafPullbackComp'`.
+* `TopCat.Sheaf.preservesFiniteLimits_pullback`, `TopCat.Sheaf.pullback_additive`: the inverse image
+  is left exact and additive.
 * `TopCat.Sheaf.pullback_hom_ext`: morphisms out of an inverse image are determined after the unit.
+* `TopCat.Sheaf.pullback_map_eq_of_forall_app_eq`: morphisms of sheaves which agree over an open set
+  have equal inverse images along maps into this open set.
 * `TopCat.Sheaf.pushforwardSpecializes`: for `f y ⤳ g (p y)` for every `y`, the restriction map
   `f_* G ⟶ g_* p_* G`.
 * `TopCat.Sheaf.pullbackToPushforwardOfSpecializes`: its mate `g⁻¹ F ⟶ p_* f⁻¹ F`, natural in `F`,
@@ -233,6 +237,16 @@ variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
 variable [PreservesFilteredColimits (CategoryTheory.forget A)]
 variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
 
+/-- The inverse image of sheaves along a continuous map is left exact. -/
+instance preservesFiniteLimits_pullback (f : X ⟶ Y) : PreservesFiniteLimits (pullback A f) :=
+  -- Mathlib's instance for `Functor.sheafPullback`, named because the search for it times out
+  Functor.SmallCategories.instPreservesFiniteLimitsSheafSheafPullbackOfRepresentablyFlat
+    (Opens.map f) A _ _
+
+/-- The inverse image of sheaves with values in a preadditive category is additive. -/
+instance pullback_additive [Preadditive A] (f : X ⟶ Y) : (pullback A f).Additive :=
+  inferInstanceAs ((Opens.map f).sheafPullback A _ _).Additive
+
 /-- The inverse image of sheaves along the identity is the identity functor. -/
 noncomputable def pullbackIdIso (X : TopCat.{w}) : pullback A (𝟙 X) ≅ 𝟭 (X.Sheaf A) :=
   Functor.sheafPullbackId' (Opens.mapId X) A _
@@ -268,6 +282,33 @@ theorem pullback_hom_ext {G : X.Sheaf A} {φ₁ φ₂ : (pullback A π).obj F �
   ((pullbackPushforwardAdjunction A π).homEquiv _ _).injective <| by
     rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
     exact ObjectProperty.hom_ext _ h
+
+open Opposite in
+/-- Two morphisms of sheaves which agree over an open set `W` have equal inverse images along any
+map with values in `W`. -/
+theorem pullback_map_eq_of_forall_app_eq {F G : Y.Sheaf A} {f g : F ⟶ G} (W : Opens Y)
+    (hW : ∀ x, π x ∈ W) (h : ∀ V ≤ W, f.hom.app (op V) = g.hom.app (op V)) :
+    (pullback A π).map f = (pullback A π).map g := by
+  let adj := pullbackPushforwardAdjunction A π
+  suffices H : f ≫ adj.unit.app G = g ≫ adj.unit.app G by
+    apply (adj.homEquiv _ _).injective
+    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, adj.unit_naturality,
+      adj.unit_naturality]
+    exact H
+  refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun U ↦ ?_))
+  let i : U.unop ⊓ W ⟶ U.unop := homOfLE inf_le_left
+  -- `U ⊓ W` and `U` have the same preimage, so the restriction between them is invertible
+  have : IsIso ((Opens.map π).map i) :=
+    ⟨homOfLE fun x hx ↦ ⟨hx, hW x⟩, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  -- Restriction in the direct image is by definition restriction along (Opens.map π).map i.
+  have : IsIso (((pushforward A π).obj ((pullback A π).obj G)).obj.map i.op) :=
+    inferInstanceAs (IsIso (((pullback A π).obj G).obj.map ((Opens.map π).map i).op))
+  have key (c : F ⟶ G) : (c ≫ adj.unit.app G).hom.app U ≫
+        ((pushforward A π).obj ((pullback A π).obj G)).obj.map i.op =
+      F.obj.map i.op ≫ c.hom.app (op (U.unop ⊓ W)) ≫ (adj.unit.app G).hom.app _ :=
+    ((c ≫ adj.unit.app G).hom.naturality i.op).symm
+  rw [← cancel_mono (((pushforward A π).obj ((pullback A π).obj G)).obj.map i.op)]
+  exact (key f).trans ((congr(F.obj.map i.op ≫ $(h _ inf_le_right) ≫ _)).trans (key g).symm)
 
 variable {W : TopCat.{w}}
 

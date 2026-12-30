@@ -17,6 +17,7 @@ import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Conjugation
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Splitting
 import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 
 /-!
 # The `p`-Hilbert class field
@@ -398,7 +399,7 @@ theorem ncard_primesOver_pHilbertClassField_eq_finrank_of_isPrincipal {H : Type*
     [Algebra K H] (e : pHilbertClassField p K ≃ₐ[K] H) (𝔭 : Ideal (𝓞 K)) [𝔭.IsPrime]
     (h0 : 𝔭 ≠ ⊥) (hpr : 𝔭.IsPrincipal) :
     (𝔭.primesOver (𝓞 H)).ncard = Module.finrank K H := by
-  rw [Ideal.ncard_primesOver_congr (RingOfIntegers.mapAlgEquiv e), ← e.toLinearEquiv.finrank_eq]
+  rw [𝔭.ncard_primesOver_congr (RingOfIntegers.mapAlgEquiv e), ← e.toLinearEquiv.finrank_eq]
   exact (pHilbertClassField p K).ncard_primesOver_hilbertClassField_eq_finrank_of_isPrincipal
     𝔭 h0 hpr
 

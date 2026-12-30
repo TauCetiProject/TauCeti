@@ -56,7 +56,7 @@ coefficient. -/
 private theorem algebraMap_evalOne {n : ℕ} {x : coeffSubalgebra M} (hx : x ∈ grade M n) :
     ((IsScalarTower.toAlgHom R B L).comp (evalOne M)).toRingHom x =
       algebraMap B L ((x : B[X]).coeff n) := by
-  simp [evalOne_apply, eval_one_of_mem_grade hx]
+  simp [evalOne_of_mem_grade hx]
 
 /-- For a homogeneous element `f Xᵈ` of `⨁ₙ Mₙ Xⁿ` such that `f` is invertible in the `B`-algebra
 `L`, the homomorphism from the homogeneous localization at `f Xᵈ` to `L` sending
@@ -74,7 +74,7 @@ theorem awayLift_apply (hf : f ∈ grade M d)
     (hu : IsUnit (algebraMap B L ((f : B[X]).coeff d))) (z : Away (grade M) f) :
     awayLift hf hu z = Away.lift (grade M)
       ((IsScalarTower.toAlgHom R B L).comp (evalOne M)).toRingHom (f := f)
-      (by simpa [evalOne_apply, eval_one_of_mem_grade hf] using hu) z := by
+      (by simpa [evalOne_of_mem_grade hf] using hu) z := by
   rw [awayLift, AlgHom.coe_mk]
 
 /-- On the degree-zero part, `TauCeti.coeffSubalgebra.awayLift` is the map `M₀ → L`. -/

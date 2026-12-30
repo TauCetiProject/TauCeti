@@ -35,6 +35,9 @@ records the underlying pointed simplicial set of the former.
 * `ModuleCat.reducedFreeAdj R : reducedFree R ⊣ forgetToPointed R`: the adjunction.
 * `ModuleCat.typeToPointedCompReducedFreeIso R`: the reduced free module on a type with a disjoint
   basepoint is the free module on the type.
+* `ModuleCat.reducedFreeToFree R`: the natural map from the reduced free module on a pointed type to
+  the free module on its underlying type, sending the generator of `x` to the difference of the
+  generators of `x` and of the basepoint.
 -/
 
 public section
@@ -220,6 +223,36 @@ lemma typeToPointedCompReducedFreeIso_inv_app_freeMk {X : Type u} (x : X) :
         reducedFreeMk (X := typeToPointed.obj X) (some x) := by
   rw [← typeToPointedCompReducedFreeIso_hom_app_mk_some]
   exact (typeToPointedCompReducedFreeIso R).hom_inv_id_app_apply X _
+
+/-! ### The map to the free module -/
+
+variable (R) in
+/-- The natural map from the reduced free module on a pointed type `X` to the free module on `X`
+sending the generator of `x` to the difference of the generators of `x` and of the basepoint. -/
+def reducedFreeToFree : reducedFree R ⟶ forget Pointed ⋙ free R where
+  app X := reducedFreeDesc (M := (free R).obj X)
+    ⟨fun x ↦ (freeMk x - freeMk X.point : (free R).obj X),
+      sub_self (freeMk X.point : (free R).obj X)⟩
+  naturality X Y f := reducedFree_hom_ext fun x ↦ by
+    have h : ((free R).map ((forget Pointed).map f)).hom (freeMk X.point) = freeMk Y.point :=
+      (free_map_apply _ _).trans (congrArg freeMk f.map_point)
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, reducedFree_map_mk, reducedFreeDesc_mk]
+    exact ((map_sub _ _ _).trans (congrArg₂ (· - ·) (free_map_apply _ x) h)).symm
+
+@[simp]
+lemma reducedFreeToFree_app_mk (x : X) :
+    Hom.hom (B := (free R).obj X) ((reducedFreeToFree R).app X) (reducedFreeMk x) =
+      freeMk x - freeMk X.point :=
+  reducedFreeDesc_mk _ x
+
+/-- The linear extension of a map `φ` of types to the free module sends the image of the generator
+of `x` under `ModuleCat.reducedFreeToFree` to the difference of the values of `φ` at `x` and at the
+basepoint. -/
+lemma reducedFreeToFree_app_comp_freeDesc_mk
+    (φ : (forget Pointed).obj X ⟶ (forget (ModuleCat R)).obj M) (x : X) :
+    ((reducedFreeToFree R).app X ≫ freeDesc φ).hom (reducedFreeMk x) = (φ x - φ X.point : M) := by
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, reducedFreeToFree_app_mk]
+  exact (map_sub _ _ _).trans (congrArg₂ _ (freeDesc_apply φ x) (freeDesc_apply φ X.point))
 
 end Ring
 

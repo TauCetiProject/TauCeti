@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!
@@ -246,6 +246,15 @@ def cutoffCoordinates (N : ι → ℕ) : cutoffParts N ≃ₗ[ℂ] (∀ j, Fin (
 theorem cutoffCoordinates_apply {N : ι → ℕ} (p : cutoffParts N) (j : ι) (i : Fin (N j + 1)) :
     cutoffCoordinates N p j i = (p : ι → ℕ →₀ ℂ) j i :=
   Finsupp.coordinateRestriction_apply _ _ i
+
+/-- Componentwise restriction agrees with the canonical coordinates on supported parts. -/
+@[simp]
+theorem piMap_coordinateRestriction_coe_cutoffParts {N : ι → ℕ} (p : cutoffParts N) :
+    LinearMap.piMap (fun j ↦ Finsupp.coordinateRestriction (R := ℂ) (N j + 1))
+      (p : ι → ℕ →₀ ℂ) = cutoffCoordinates N p := by
+  funext j r
+  simp only [LinearMap.coe_piMap, Pi.map_apply, Finsupp.coordinateRestriction_apply,
+    cutoffCoordinates_apply]
 
 @[simp]
 theorem coe_cutoffCoordinates_symm_apply {N : ι → ℕ} (c : ∀ j, Fin (N j + 1) → ℂ) (j : ι)

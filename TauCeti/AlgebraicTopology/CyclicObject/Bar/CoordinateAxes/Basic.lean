@@ -87,6 +87,11 @@ theorem length_tupleWord {n : ℕ} (x : Fin n → CoordinateAxesMonoid ι) :
     (tupleWord x).length = ∑ i, (word (x i)).toList.length := by
   simp only [tupleWord_def, List.length_flatten, List.map_ofFn, List.sum_ofFn, Function.comp_apply]
 
+/-- A letter occurs in the word of a tuple exactly when it occurs in the word of an entry. -/
+theorem mem_tupleWord_iff {n : ℕ} {x : Fin n → CoordinateAxesMonoid ι} {j : ι} :
+    j ∈ tupleWord x ↔ ∃ i, j ∈ (word (x i)).toList := by
+  simp [tupleWord_def, List.mem_ofFn]
+
 /-- The word of a tuple is the sum of the words of its entries in the free additive monoid. So the
 trace weight of a tuple of nonzero elements for `word` and the projection to cyclic words is its
 cyclic word. -/
@@ -207,6 +212,38 @@ theorem exists_wordPartι_app_eq_mk_of_ne_point {a : CyclicCategory} {z : (wordP
       (tupleWord x : Cycle ι) = ω ∧ ((wordPartι ω).app (op a)).toFun z = mk x := by
   obtain ⟨x, hx, hω, hzx⟩ := exists_traceWeightPartι_app_eq_mk_of_ne_point hz
   exact ⟨x, hx, by rwa [toList_sum_ofFn_word] at hω, hzx⟩
+
+section Map
+
+variable {Q : Type u} [MonoidWithZero Q] {φ ψ : CoordinateAxesMonoid ι →*₀ Q}
+
+/-- The restriction to `B(ω)` of the map induced by a homomorphism `φ` depends only on the values of
+`φ` at the coordinates which occur in `ω`. -/
+theorem wordPartι_comp_reducedCyclicBarMap_congr (h : ∀ i ∈ ω, φ (X i) = ψ (X i)) :
+    wordPartι ω ≫ reducedCyclicBarMap φ = wordPartι ω ≫ reducedCyclicBarMap ψ := by
+  refine NatTrans.ext (funext fun ⟨a⟩ ↦ Pointed.Hom.ext (funext fun z ↦ ?_))
+  by_cases hz : z = ((wordPart ω).obj (op a)).point
+  · exact hz ▸ (Pointed.Hom.map_point _).trans (Pointed.Hom.map_point _).symm
+  obtain ⟨x, -, rfl, hzx⟩ := exists_wordPartι_app_eq_mk_of_ne_point hz
+  have hx : φ ∘ x = ψ ∘ x := funext fun i ↦ map_congr_of_mem_word fun j hj ↦
+    h j (Cycle.mem_coe_iff.2 (mem_tupleWord_iff.2 ⟨i, hj⟩))
+  simp only [NatTrans.comp_app, Pointed.Hom.comp_toFun', Function.comp_apply]
+  rw [hzx, reducedCyclicBarMap_app_mk, reducedCyclicBarMap_app_mk, hx]
+
+/-- If `φ` sends to zero a coordinate which occurs in `ω`, then the map induced by `φ` sends `B(ω)`
+to the basepoint. -/
+theorem reducedCyclicBarMap_app_wordPartι_app_eq_point_of_mem {i : ι} (hi : i ∈ ω) (h : φ (X i) = 0)
+    {a : CyclicCategory} (z : (wordPart ω).obj (op a)) :
+    ((reducedCyclicBarMap φ).app (op a)).toFun (((wordPartι ω).app (op a)).toFun z) =
+      ((reducedCyclicBar Q).obj (op a)).point := by
+  by_cases hz : z = ((wordPart ω).obj (op a)).point
+  · rw [hz, Pointed.Hom.map_point, Pointed.Hom.map_point]
+  obtain ⟨x, -, rfl, hzx⟩ := exists_wordPartι_app_eq_mk_of_ne_point hz
+  obtain ⟨j, hj⟩ := mem_tupleWord_iff.1 (Cycle.mem_coe_iff.1 hi)
+  rw [hzx, reducedCyclicBarMap_app_mk]
+  exact mk_eq_point_iff.2 ⟨j, map_eq_zero_of_mem_word hj h⟩
+
+end Map
 
 /-- **Low degrees.** If `ω` has length `m` and no cyclic repetitions, then `B(ω)` consists of the
 basepoint in degrees `n < m - 1`. -/
