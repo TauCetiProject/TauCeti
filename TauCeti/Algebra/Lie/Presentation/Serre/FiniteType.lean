@@ -15,7 +15,7 @@ import TauCeti.Algebra.Lie.Chevalley.Existence
 import TauCeti.Algebra.Lie.Chevalley.Frame.Components
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Presentation.Serre.Injective
-import TauCeti.Algebra.Lie.Weights.IsSimple
+import TauCeti.Algebra.Lie.Weights.Killing
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
@@ -161,8 +161,7 @@ theorem serreLift_injective (hCM : CM.IsFiniteCartan) {L : Type*} [LieRing L] [L
   have := hCM.finite_toLieAlgebra K
   let b := hCM.toLieAlgebraBasis K
   have := b.isCartanSubalgebra
-  rw [← LieHom.coe_toLinearMap, ← LinearMap.ker_eq_bot, ← LieHom.ker_toSubmodule,
-    LieSubmodule.toSubmodule_eq_bot]
+  rw [← LieHom.ker_eq_bot]
   refine LieIdeal.eq_bot_of_disjoint_cartan
     (H := LieSubalgebra.lieSpan K _ (Set.range (serreH K CM))) ?_
   rw [LieHom.ker_toSubmodule, b.coe_cartan_eq_span, disjoint_comm]
@@ -172,7 +171,7 @@ theorem serreLift_injective (hCM : CM.IsFiniteCartan) {L : Type*} [LieRing L] [L
   refine Fintype.linearIndependent_iff.2 fun c hc ↦ congrFun ?_
   refine (Matrix.isUnit_iff_isUnit_det _).1 (hCM.isUnit_map K) |>.ne_zero |>
     Matrix.eq_zero_of_vecMul_eq_zero <| funext fun j ↦ ?_
-  have hE : E j ≠ 0 := fun h0 ↦ hH j <| by rw [← hs.lie_E_F_self, h0, zero_lie]
+  have hE : E j ≠ 0 := (hs.isSl2Triple (hCM.diag j) (hH j)).e_ne_zero
   have hj : (∑ i, c i * (CM i j : K)) • E j = 0 := by
     simpa [sum_lie, hs.lie_H_E, Finset.sum_smul, mul_smul, Int.cast_smul_eq_zsmul]
       using congrArg (⁅·, E j⁆) hc

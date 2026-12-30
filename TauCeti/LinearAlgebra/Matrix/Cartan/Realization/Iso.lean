@@ -31,8 +31,10 @@ realization.
 
 * `TauCeti.CartanRealization.Iso.matrix_apply`: isomorphic realizations have the same matrix up to
   the numbering of the nodes.
-* `TauCeti.CartanRealization.Iso.isFiniteCartan_iff`: in particular one matrix is of finite type if
-  and only if the other one is.
+* `TauCeti.CartanRealization.Iso.submatrix_eq` and
+  `TauCeti.CartanRealization.Iso.isFiniteCartan_iff`: over a field of characteristic zero, two
+  integral matrices with isomorphic realizations agree up to the numbering of the nodes, and one is
+  of finite type if and only if the other one is.
 * `TauCeti.CartanRealization.Iso.ext_toLinearEquiv`: an isomorphism is determined by its linear
   equivalence.
 
@@ -45,8 +47,9 @@ public section
 
 namespace TauCeti.CartanRealization
 
-variable {I J J' K H H' H'' : Type*} [Field K]
+variable {I J J' J'' K H H' H'' H''' : Type*} [Field K]
   [AddCommGroup H] [Module K H] [AddCommGroup H'] [Module K H'] [AddCommGroup H''] [Module K H'']
+  [AddCommGroup H'''] [Module K H''']
 
 /-- An isomorphism of realizations of two matrices: a bijection of the nodes and a linear
 equivalence of the ambient spaces that match the simple coroots and the simple roots. -/
@@ -128,6 +131,10 @@ theorem self_trans_symm (e : Iso R S) : e.trans e.symm = refl R := by ext <;> si
 
 @[simp]
 theorem symm_trans_self (e : Iso R S) : e.symm.trans e = refl S := by ext <;> simp
+
+/-- Composition of isomorphisms of realizations is associative. -/
+theorem trans_assoc {D : Matrix J'' J'' K} {U : CartanRealization D H'''} (e : Iso R S)
+    (g : Iso S T) (k : Iso T U) : (e.trans g).trans k = e.trans (g.trans k) := by ext <;> simp
 
 /-- A bijective morphism of realizations of one matrix, as an isomorphism fixing every node. -/
 noncomputable def ofHom {S : CartanRealization A H'} (f : Hom R S)

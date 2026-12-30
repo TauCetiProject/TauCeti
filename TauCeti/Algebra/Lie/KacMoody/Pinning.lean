@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import TauCeti.Algebra.Lie.KacMoody.Functoriality
 public import TauCeti.Algebra.Lie.KacMoody.RootSpace
 import TauCeti.Algebra.Lie.KacMoody.CartanInjective
 import TauCeti.Algebra.Lie.Presentation.Serre.FiniteType
 import TauCeti.Algebra.Lie.Solvable.Basic
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
 
 /-!
 # Pinned Lie algebras and the isomorphism theorem
@@ -32,8 +31,15 @@ trivially, by the semisimple case, so it is central. The centre of the presented
 This gives the **isomorphism theorem**: an isomorphism between two realizations, that is, a
 bijection of the nodes and a linear equivalence of the Cartan spaces matching simple coroots and
 simple roots, extends uniquely to an isomorphism between the pinned Lie algebras that matches the
-raising generators. Every isomorphism preserving the Cartan spaces and permuting the raising
-generators arises in this way.
+raising generators. Conversely, if both matrices have diagonal entries `2`, every isomorphism that
+matches the Cartan spaces and the raising generators comes from an isomorphism of realizations; this
+does not need finite type.
+
+The semisimple case, where the simple coroots span the Cartan subalgebra, is
+`LieAlgebra.Basis.serreLiftEquiv` and `LieAlgebra.Basis.lieEquivOfCartanMatrixEq` in
+`TauCeti/Algebra/Lie/Presentation/Serre/Injective.lean`. The construction here follows it: two
+presentations of the same algebra are composed. It extends it to the full Cartan space, on which the
+simple coroots need not span, and to bijections of the nodes.
 
 ## Main definitions
 
@@ -54,8 +60,11 @@ generators arises in this way.
 * `TauCeti.KacMoody.IsPinning.eq_negative`: the lowering generators are determined by `φ` and the
   raising generators.
 * `TauCeti.KacMoody.IsPinning.existsUnique_lieEquiv`: the isomorphism theorem.
-* `TauCeti.KacMoody.IsPinning.exists_iso_of_lieEquiv`: every isomorphism of pinned Lie algebras
-  comes from an isomorphism of realizations.
+* `TauCeti.KacMoody.IsPinning.exists_iso_of_lieEquiv`: for matrices with diagonal entries `2`, an
+  isomorphism of pinned Lie algebras matching the Cartan spaces and the raising generators comes
+  from an isomorphism of realizations.
+* `TauCeti.KacMoody.IsPinning.exists_lieEquiv_eq`: if moreover the first matrix is of finite type,
+  it is the isomorphism `TauCeti.KacMoody.IsPinning.lieEquiv` of that isomorphism of realizations.
 
 ## References
 
@@ -113,7 +122,7 @@ theorem map (h : IsPinning R φ E F) (g : L ≃ₗ⁅K⁆ L') :
     rw [LieSubalgebra.map_lieSpan, ← LieHom.range_eq_map,
       (LieHom.range_eq_top (g : L →ₗ⁅K⁆ L')).2 g.surjective, Set.image_union, Set.image_union,
       ← Set.range_comp, ← Set.range_comp, ← Set.range_comp] at hg
-    exact hg
+    simpa using hg
 
 /-- A pinning along `S` is a pinning along every realization isomorphic to `S`, after renumbering
 the raising and lowering generators. -/
@@ -159,19 +168,12 @@ private theorem exists_linearEquiv_of_map_range (h : IsPinning R φ E F)
     (hθφ : (LinearMap.range φ).map (θ : L →ₗ[K] L') = LinearMap.range φ') :
     ∃ f : H ≃ₗ[K] H', ∀ x, φ' (f x) = θ (φ x) := by
   refine ⟨(LinearEquiv.ofInjective φ h.injective).trans <|
-    (θ.toLinearEquiv.submoduleMap (LinearMap.range φ)).trans <|
-      (LinearEquiv.ofEq _ _ hθφ).trans (LinearEquiv.ofInjective φ' h'.injective).symm,
-    fun x ↦ ?_⟩
+    (θ.toLinearEquiv.ofSubmodules (LinearMap.range φ) (LinearMap.range φ') hθφ).trans
+      (LinearEquiv.ofInjective φ' h'.injective).symm, fun x ↦ ?_⟩
   rw [← LinearEquiv.ofInjective_apply (h := h'.injective)]
   simp
 
 end IsPinning
-
-/-- The homomorphism out of the presented algebra restricts, on Serre's presentation of its derived
-algebra, to the homomorphism induced by the underlying Serre system. -/
-theorem lift_comp_serreHom [DecidableEq I] (h : SatisfiesRelations R φ E F) :
-    (lift h).comp (serreHom R) = serreLift h.isSerreSystem :=
-  eq_serreLift (fun i ↦ by simp) fun i ↦ by simp
 
 /-- The raising and lowering generators of a pinned Lie algebra generate its derived algebra. -/
 theorem IsPinning.range_serreLift_eq_derivedSeries [DecidableEq I] (h : IsPinning R φ E F) :
@@ -181,8 +183,9 @@ theorem IsPinning.range_serreLift_eq_derivedSeries [DecidableEq I] (h : IsPinnin
     h.lift_surjective
   rw [LieIdeal.derivedSeries_map_eq 1 h.lift_surjective] at hmap
   rw [LieIdeal.toLieSubalgebra_toSubmodule, hmap, ← LieIdeal.toLieSubalgebra_toSubmodule,
-    ← range_serreHom_eq_derivedSeries, ← lift_comp_serreHom h.toSatisfiesRelations]
-  exact LinearMap.range_comp _ _
+    ← range_serreHom_eq_derivedSeries, ← lift_comp_serreHom h.toSatisfiesRelations,
+    LieHom.range_toSubmodule, LieHom.range_toSubmodule, LieHom.toLinearMap_comp,
+    LinearMap.range_comp]
 
 namespace IsPinning
 
@@ -193,17 +196,14 @@ space of `α` in the presented algebra. -/
 theorem mem_map_rootSpace_iff (h : IsPinning R φ E F) (α : Module.Dual K H) {y : L} :
     y ∈ (rootSpace R α).map (lift h.toSatisfiesRelations).toLinearMap ↔
       ∀ x, ⁅φ x, y⁆ = α x • y := by
-  have heq := iInf_eigenspace_eq_of_iSup_eq_top (fun x ↦ ad K L (φ x))
-    (W := fun β ↦ (rootSpace R β).map (lift h.toSatisfiesRelations).toLinearMap)
-    (g := fun β : Module.Dual K H ↦ β) (fun β ↦ ?_) ?_ DFunLike.coe_injective α
-  · simp [← heq]
-  · rintro _ ⟨z, hz, rfl⟩
-    simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff, ad_apply, LieHom.coe_toLinearMap]
-    intro x
-    rw [← lift_cartanElement h.toSatisfiesRelations x, ← LieHom.map_lie,
-      lie_cartanElement_of_mem_rootSpace R hz, map_smul]
-  · rw [← Submodule.map_iSup, iSup_rootSpace_eq_top, Submodule.map_top, LinearMap.range_eq_top]
-    exact h.lift_surjective
+  have hspan : ⨆ χ : H → K, ⨅ x,
+      (ad K (PresentedLieAlgebra R) (cartanElement R x)).eigenspace (χ x) = ⊤ := by
+    rw [eq_top_iff, ← iSup_rootSpace_eq_top R]
+    exact iSup_le fun β ↦ (rootSpace_def R β).trans_le (le_iSup_of_le (⇑β) le_rfl)
+  have heq := map_iInf_eigenspace_eq_of_intertwine (e := (lift h.toSatisfiesRelations).toLinearMap)
+    h.lift_surjective (g := fun x ↦ ad K L (φ x)) (fun x z ↦ by simp) hspan α
+  rw [rootSpace_def, heq]
+  simp
 
 end IsPinning
 
@@ -239,6 +239,38 @@ theorem eq_negative (h : IsPinning R φ E F) {G : I → L}
     (map_ne_zero_iff φ h.injective).2 (R.coroot_linearIndependent.ne_zero i)
   rw [← hc, smul_left_injective K hne h1, one_smul]
 
+/-- **Every isomorphism of pinned Lie algebras comes from an isomorphism of realizations**, provided
+that both matrices have diagonal entries `2`: if `θ` matches the Cartan spaces and matches the
+raising generators along a bijection of the nodes, then the map of Cartan spaces also matches the
+simple coroots and the simple roots. The matrices need not be of finite type. -/
+theorem exists_iso_of_lieEquiv (h : IsPinning R φ E F) (h' : IsPinning S φ' E' F')
+    (hA : ∀ i, A i i = 2) (hB : ∀ j, B j j = 2) {θ : L ≃ₗ⁅K⁆ L'} (σ : I ≃ J)
+    (hθφ : (LinearMap.range φ).map (θ : L →ₗ[K] L') = LinearMap.range φ')
+    (hθE : ∀ i, θ (E i) = E' (σ i)) :
+    ∃ e : R.Iso S, e.indexEquiv = σ ∧ ∀ x, θ (φ x) = φ' (e.toLinearEquiv x) := by
+  obtain ⟨f, hf⟩ := h.exists_linearEquiv_of_map_range h' hθφ
+  have hroot (i : I) (x : H) : S.root (σ i) (f x) = R.root i x := by
+    refine smul_left_injective K (h'.positive_ne_zero (σ i)) <| calc
+      S.root (σ i) (f x) • E' (σ i) = θ ⁅φ x, E i⁆ := by
+        rw [← h'.lie_cartan_positive, hf, ← hθE, LieEquiv.map_lie]
+      _ = R.root i x • E' (σ i) := by rw [h.lie_cartan_positive, map_smul, hθE]
+  have hcoroot (i : I) : f (R.coroot i) = S.coroot (σ i) := by
+    -- The preimage of `F' (σ i)` has weight `-αᵢ`, so it is a multiple `c • F i`.
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1
+      ((h.mem_span_negative_iff i (y := θ.symm (F' (σ i)))).2 fun x ↦ by
+        apply θ.injective
+        simp [← hf, h'.lie_cartan_negative, hroot])
+    have hF : c • θ (F i) = F' (σ i) := by rw [← map_smul, hc, LieEquiv.apply_symm_apply]
+    have hcf : S.coroot (σ i) = c • f (R.coroot i) := h'.injective <| calc
+      φ' (S.coroot (σ i)) = c • θ ⁅E i, F i⁆ := by
+        rw [← h'.lie_positive_negative_self, ← hF, ← hθE, lie_smul, LieEquiv.map_lie]
+      _ = φ' (c • f (R.coroot i)) := by rw [h.lie_positive_negative_self, map_smul, hf]
+    -- Evaluating the simple root gives `c * 2 = 2`.
+    have h2 : c * 2 = 2 := by simpa [hroot, hA, hB] using (congrArg (S.root (σ i)) hcf).symm
+    have hc1 : c = 1 := by simpa using h2
+    rw [hcf, hc1, one_smul]
+  exact ⟨⟨σ, f, hcoroot, hroot⟩, rfl, fun x ↦ (hf x).symm⟩
+
 end IsPinning
 
 /-! ## The presentation of a pinned Lie algebra of finite type -/
@@ -255,16 +287,12 @@ theorem SatisfiesRelations.lift_injective (h : SatisfiesRelations R φ E F)
   have hs := hA.serreLift_injective h.isSerreSystem fun i ↦
     (map_ne_zero_iff φ hφ).2 (R.coroot_linearIndependent.ne_zero i)
   -- The kernel meets the derived algebra trivially, by the semisimple case.
+  have hinj : Set.InjOn (lift h) (Set.range (serreHom R)) :=
+    Function.Injective.injOn_range <| by rwa [← LieHom.coe_comp, lift_comp_serreHom]
   have key (y : PresentedLieAlgebra R) (hy : y ∈ derivedSeries K (PresentedLieAlgebra R) 1)
       (h0 : lift h y = 0) : y = 0 := by
-    have hy' : y ∈ (serreHom R).range := by rwa [range_serreHom_eq_derivedSeries]
-    obtain ⟨z, rfl⟩ := hy'
-    have hz : serreLift h.isSerreSystem z = 0 := by
-      rw [← lift_comp_serreHom, LieHom.comp_apply]
-      exact h0
-    have hz0 : z = 0 := (injective_iff_map_eq_zero _).1 hs z hz
-    rw [hz0]
-    exact map_zero (serreHom R)
+    rw [← LieIdeal.mem_toLieSubalgebra, ← range_serreHom_eq_derivedSeries, LieHom.mem_range] at hy
+    exact hinj hy ⟨0, map_zero _⟩ (h0.trans (map_zero _).symm)
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   -- Hence it is central, so it lies in the image of `H`.
   have hcenter : x ∈ (center K (PresentedLieAlgebra R)).toSubmodule :=
@@ -338,6 +366,25 @@ theorem lieEquiv_negative (e : R.Iso S) (i : I) :
     h.lieEquiv h' hA e (F i) = F' (e.indexEquiv i) := by
   simp [lieEquiv]
 
+/-- The inverse of the isomorphism of pinned Lie algebras extends the inverse map of Cartan
+spaces. -/
+@[simp]
+theorem lieEquiv_symm_cartan (e : R.Iso S) (x : H') :
+    (h.lieEquiv h' hA e).symm (φ' x) = φ (e.toLinearEquiv.symm x) := by
+  simp [LieEquiv.symm_apply_eq]
+
+/-- The inverse of the isomorphism of pinned Lie algebras matches the raising generators. -/
+@[simp]
+theorem lieEquiv_symm_positive (e : R.Iso S) (j : J) :
+    (h.lieEquiv h' hA e).symm (E' j) = E (e.indexEquiv.symm j) := by
+  simp [LieEquiv.symm_apply_eq]
+
+/-- The inverse of the isomorphism of pinned Lie algebras matches the lowering generators. -/
+@[simp]
+theorem lieEquiv_symm_negative (e : R.Iso S) (j : J) :
+    (h.lieEquiv h' hA e).symm (F' j) = F (e.indexEquiv.symm j) := by
+  simp [LieEquiv.symm_apply_eq]
+
 /-- `TauCeti.KacMoody.IsPinning.lieEquiv` is the only isomorphism extending the map of Cartan spaces
 and matching the raising generators. The lowering generators are then matched as well. -/
 theorem eq_lieEquiv_iff (e : R.Iso S) {θ : L ≃ₗ⁅K⁆ L'} :
@@ -346,9 +393,7 @@ theorem eq_lieEquiv_iff (e : R.Iso S) {θ : L ≃ₗ⁅K⁆ L'} :
   refine ⟨fun hθ ↦ hθ ▸ ⟨by simp, by simp⟩, fun ⟨hφ, hE⟩ ↦ ?_⟩
   have hF := (h'.comp_iso e).eq_negative (G := θ ∘ F)
     (fun x i ↦ by simp [← hφ, ← LieEquiv.map_lie, h.lie_cartan_negative])
-    (fun i ↦ by
-      rw [Function.comp_apply, Function.comp_apply, ← hE, ← LieEquiv.map_lie,
-        h.lie_positive_negative_self, hφ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap])
+    (fun i ↦ by simp [← hE, ← LieEquiv.map_lie, h.lie_positive_negative_self, hφ])
   refine LieEquiv.ext fun x ↦ DFunLike.congr_fun (h.hom_ext (f := (θ : L →ₗ⁅K⁆ L'))
     (g := (h.lieEquiv h' hA e : L →ₗ⁅K⁆ L')) (by simpa using hφ) (by simpa using hE)
     fun i ↦ ?_) x
@@ -371,15 +416,15 @@ theorem lieEquiv_refl : h.lieEquiv h hA (.refl R) = LieEquiv.refl :=
 
 /-- The isomorphisms of pinned Lie algebras are compatible with composition. -/
 theorem lieEquiv_trans [Fintype J] [DecidableEq J] (h'' : IsPinning T φ'' E'' F'')
-    (hB : B.IsFiniteCartan) (e : R.Iso S) (g : S.Iso T) :
-    (h.lieEquiv h' hA e).trans (h'.lieEquiv h'' hB g) = h.lieEquiv h'' hA (e.trans g) :=
+    (e : R.Iso S) (g : S.Iso T) :
+    (h.lieEquiv h' hA e).trans (h'.lieEquiv h'' (e.isFiniteCartan_iff.1 hA) g) =
+      h.lieEquiv h'' hA (e.trans g) :=
   (h.eq_lieEquiv_iff h'' hA _).2 ⟨by simp, by simp⟩
 
 /-- The isomorphisms of pinned Lie algebras are compatible with inverses. -/
-theorem lieEquiv_symm [Fintype J] [DecidableEq J] (hB : B.IsFiniteCartan) (e : R.Iso S) :
-    (h.lieEquiv h' hA e).symm = h'.lieEquiv h hB e.symm :=
-  (h'.eq_lieEquiv_iff h hB _).2
-    ⟨by simp [LieEquiv.symm_apply_eq], by simp [LieEquiv.symm_apply_eq]⟩
+theorem lieEquiv_symm [Fintype J] [DecidableEq J] (e : R.Iso S) :
+    (h.lieEquiv h' hA e).symm = h'.lieEquiv h (e.isFiniteCartan_iff.1 hA) e.symm :=
+  (h'.eq_lieEquiv_iff h _ _).2 ⟨by simp, by simp⟩
 
 /-- Distinct isomorphisms of realizations have distinct extensions. -/
 theorem lieEquiv_injective : Function.Injective (h.lieEquiv h' hA) := fun e g heg ↦
@@ -390,33 +435,15 @@ end LieEquiv
 
 /-- **Every isomorphism of pinned Lie algebras of finite type comes from an isomorphism of
 realizations**: if `θ` matches the Cartan spaces and matches the raising generators along a
-bijection of the nodes, then it is the extension of an isomorphism of realizations. -/
-theorem exists_iso_of_lieEquiv (h : IsPinning R φ E F) (h' : IsPinning S φ' E' F')
+bijection of the nodes, and the diagonal entries of the second matrix are `2`, then `θ` is the
+extension of an isomorphism of realizations. -/
+theorem exists_lieEquiv_eq (h : IsPinning R φ E F) (h' : IsPinning S φ' E' F')
     (hA : A.IsFiniteCartan) (hB : ∀ j, B j j = 2) {θ : L ≃ₗ⁅K⁆ L'} (σ : I ≃ J)
     (hθφ : (LinearMap.range φ).map (θ : L →ₗ[K] L') = LinearMap.range φ')
     (hθE : ∀ i, θ (E i) = E' (σ i)) :
     ∃ e : R.Iso S, e.indexEquiv = σ ∧ h.lieEquiv h' hA e = θ := by
-  obtain ⟨f, hf⟩ := h.exists_linearEquiv_of_map_range h' hθφ
-  have hroot (i : I) (x : H) : S.root (σ i) (f x) = R.root i x := by
-    refine smul_left_injective K (h'.positive_ne_zero (σ i)) ?_
-    beta_reduce
-    rw [← h'.lie_cartan_positive, hf, ← hθE, ← LieEquiv.map_lie, h.lie_cartan_positive, map_smul]
-  have hcoroot (i : I) : f (R.coroot i) = S.coroot (σ i) := by
-    -- The preimage of `F' (σ i)` has weight `-αᵢ`, so it is a multiple `c • F i`.
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1
-      ((h.mem_span_negative_iff i (y := θ.symm (F' (σ i)))).2 fun x ↦ by
-        apply θ.injective
-        simp [← hf, h'.lie_cartan_negative, hroot])
-    have hcf : S.coroot (σ i) = c • f (R.coroot i) := h'.injective <| by
-      rw [map_smul, hf, ← h.lie_positive_negative_self, ← map_smul, ← lie_smul, hc,
-        LieEquiv.map_lie, LieEquiv.apply_symm_apply, hθE, h'.lie_positive_negative_self]
-    -- Evaluating the simple root gives `2 = c * 2`.
-    have h2 := congrArg (S.root (σ i)) hcf
-    rw [map_smul, hroot, S.root_coroot, R.root_coroot, Matrix.map_apply, Matrix.map_apply, hB,
-      hA.diag, smul_eq_mul, Int.cast_ofNat, eq_comm, mul_eq_right₀ two_ne_zero] at h2
-    rw [hcf, h2, one_smul]
-  exact ⟨⟨σ, f, hcoroot, hroot⟩, rfl, ((h.eq_lieEquiv_iff h' hA _).2
-    ⟨fun x ↦ (hf x).symm, hθE⟩).symm⟩
+  obtain ⟨e, rfl, he⟩ := h.exists_iso_of_lieEquiv h' hA.diag hB σ hθφ hθE
+  exact ⟨e, rfl, ((h.eq_lieEquiv_iff h' hA e).2 ⟨he, hθE⟩).symm⟩
 
 end IsPinning
 

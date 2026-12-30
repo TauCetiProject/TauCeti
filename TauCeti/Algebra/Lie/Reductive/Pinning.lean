@@ -12,6 +12,7 @@ import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Presentation.Serre.FiniteType
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Sl2.WeightString
+import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl
 
 /-!
 # Pinnings of split reductive Lie algebras
@@ -27,17 +28,18 @@ based root datum.
 The first statement is proved with the Killing form `κ`. In a basis of weight vectors, the weights
 take integral values on the simple coroots `hᵢ`, so `κ` is a sum of squares on their integral
 combinations. By invariance `κ(hᵢ, x) = κ(eᵢ, fᵢ) αᵢ(x)`. The number `2 κ(eᵢ, fᵢ) = κ(hᵢ, hᵢ)` is a
-nonzero sum of squares, hence positive, and these numbers symmetrize `A`. Since the simple roots are
-linearly independent, `κ` is positive definite on the integral combinations of the `hᵢ`. For the
-converse, the derived algebra of `L` is presented by Serre's relations, hence semisimple.
+nonzero sum of squares, hence positive, and multiplying the rows of `Aᵀ` by these numbers makes it
+symmetric. Since the simple roots are linearly independent, `κ` is positive definite on the integral
+combinations of the `hᵢ`. For the converse, the derived algebra of `L` is presented by Serre's
+relations, hence semisimple.
 
-To check that vectors of a finite-dimensional Lie algebra form a pinning, only the Chevalley
-relations need to be verified: the Serre relations follow from the representation theory of `sl₂`.
+To check that `φ : H → L` and vectors `E i`, `F i` of a finite-dimensional Lie algebra form a
+pinning, one verifies the Chevalley relations, the injectivity of `φ` and that these elements
+generate `L`. The Serre relations are then automatic, by
+`TauCeti.KacMoody.SatisfiesRelations.of_isNoetherian`.
 
 ## Main results
 
-* `TauCeti.KacMoody.SatisfiesRelations.of_isNoetherian`: in a Noetherian Lie algebra the Chevalley
-  relations imply the Serre relations.
 * `TauCeti.KacMoody.IsPinning.isFiniteCartan`: the matrix of a pinning of a finite-dimensional Lie
   algebra is a Cartan matrix of finite type.
 * `TauCeti.KacMoody.IsPinning.hasCentralRadical`: a Lie algebra with a pinning of finite type is
@@ -66,38 +68,6 @@ variable {I J K H H' L L' : Type*} [Field K] [AddCommGroup H] [Module K H]
   {S : CartanRealization (B.map (Int.cast : ℤ → K)) H'}
   {φ : H →ₗ[K] L} {E F : I → L} {φ' : H' →ₗ[K] L'} {E' F' : J → L'}
 
-/-- In a Noetherian Lie algebra, the Chevalley relations for an integral matrix with diagonal
-entries `2` imply the Serre relations. -/
-theorem SatisfiesRelations.of_isNoetherian [CharZero K] [IsNoetherian K L]
-    (hdiag : ∀ i, A i i = 2) (hφ : ∀ x y, ⁅φ x, φ y⁆ = 0)
-    (hE : ∀ x j, ⁅φ x, E j⁆ = R.root j x • E j) (hF : ∀ x j, ⁅φ x, F j⁆ = -(R.root j x • F j))
-    (hEF : ∀ i, ⁅E i, F i⁆ = φ (R.coroot i)) (hEF' : ∀ i j, i ≠ j → ⁅E i, F j⁆ = 0) :
-    SatisfiesRelations R φ E F := by
-  -- A simple coroot acts on `E i` and `F i` by `±2`, so these vanish if its image does.
-  have hE0 (i : I) (h0 : φ (R.coroot i) = 0) : E i = 0 := by
-    simpa [h0, hdiag, eq_comm] using hE (R.coroot i) i
-  have hF0 (i : I) (h0 : φ (R.coroot i) = 0) : F i = 0 := by
-    simpa [h0, hdiag, eq_comm] using hF (R.coroot i) i
-  have hsl (i : I) (hne : φ (R.coroot i) ≠ 0) : IsSl2Triple (φ (R.coroot i)) (E i) (F i) :=
-    { h_ne_zero := hne
-      lie_e_f := hEF i
-      lie_h_e_nsmul := by simp [hE, hdiag, two_smul]
-      lie_h_f_nsmul := by simp [hF, hdiag, two_smul] }
-  refine ⟨hφ, hE, hF, hEF, hEF', fun i j ↦ ?_, fun i j ↦ ?_⟩ <;>
-    rcases eq_or_ne i j with rfl | hij <;>
-    by_cases h0 : φ (R.coroot i) = 0
-  · simp
-  · simp
-  · simp [hE0 i h0]
-  · refine ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero (hsl i h0)
-      (by simp [hE]) ?_
-    rw [← lie_skew, hEF' j i hij.symm, neg_zero]
-  · simp
-  · simp
-  · simp [hF0 i h0]
-  · exact ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero (hsl i h0).symm
-      (by simp [hF]) (hEF' i j hij)
-
 namespace IsPinning
 
 /-- A finite-dimensional pinned Lie algebra has a basis of weight vectors whose weights take
@@ -106,17 +76,6 @@ private theorem exists_basis_weight [FiniteDimensional K L] (h : IsPinning R φ 
     ∃ (κ : Set L) (_ : Fintype κ) (b : Module.Basis κ K L) (β : κ → Module.Dual K H)
       (N : Matrix κ I ℤ), (∀ k x, ⁅φ x, b k⁆ = β k x • b k) ∧
         ∀ k i, β k (R.coroot i) = N k i := by
-  have hint (β : Module.Dual K H) (hβ : β ∈ R.rootLattice) (i : I) :
-      ∃ n : ℤ, β (R.coroot i) = n := by
-    rw [R.rootLattice_def] at hβ
-    induction hβ using Submodule.span_induction with
-    | mem β hβ => obtain ⟨j, rfl⟩ := hβ; exact ⟨A i j, by simp⟩
-    | zero => exact ⟨0, by simp⟩
-    | add β γ _ _ hβ hγ =>
-      obtain ⟨m, hm⟩ := hβ
-      obtain ⟨n, hn⟩ := hγ
-      exact ⟨m + n, by simp [hm, hn]⟩
-    | smul c β _ hβ => obtain ⟨n, hn⟩ := hβ; exact ⟨c * n, by simp [hn]⟩
   let s : Set L := {y | ∃ β ∈ R.rootLattice, ∀ x, ⁅φ x, y⁆ = β x • y}
   have hs : ⊤ ≤ Submodule.span K s := fun y _ ↦ by
     obtain ⟨z, rfl⟩ := h.lift_surjective y
@@ -126,7 +85,7 @@ private theorem exists_basis_weight [FiniteDimensional K L] (h : IsPinning R φ 
       ⟨β, hβ, (h.mem_map_rootSpace_iff β).1 (Submodule.mem_map_of_mem hz)⟩
   let b := Module.Basis.ofSpan hs
   choose β hβ hb using fun k ↦ Module.Basis.ofSpan_subset hs ⟨k, rfl⟩
-  choose N hN using fun k ↦ hint (β k) (hβ k)
+  choose N hN using fun k ↦ R.exists_apply_coroot_eq_intCast_of_mem_rootLattice (hβ k)
   exact ⟨_, FiniteDimensional.fintypeBasisIndex b, b, β, N, hb, hN⟩
 
 /-- The Killing form of a simple coroot against the pinned Cartan space is a multiple of the simple
@@ -135,15 +94,6 @@ private theorem killingForm_coroot (h : IsPinning R φ E F) (i : I) (x : H) :
     killingForm K L (φ (R.coroot i)) (φ x) = R.root i x * killingForm K L (E i) (F i) := by
   rw [← h.lie_positive_negative_self, killingForm, LieModule.traceForm_apply_lie_apply,
     ← lie_skew, h.lie_cartan_negative, neg_neg, map_smul, smul_eq_mul]
-
-/-- The Killing form on the pinned Cartan space, computed in a basis of weight vectors. -/
-private theorem killingForm_eq_sum {κ : Type*} [Fintype κ] (b : Module.Basis κ K L)
-    {β : κ → Module.Dual K H} (hb : ∀ k x, ⁅φ x, b k⁆ = β k x • b k) (x y : H) :
-    killingForm K L (φ x) (φ y) = ∑ k, β k x * β k y := by
-  classical
-  rw [killingForm_apply_apply, LinearMap.trace_eq_matrix_trace K b, Matrix.trace]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp [LinearMap.toMatrix_apply, hb, mul_comm]
 
 variable [CharZero K]
 
@@ -156,7 +106,7 @@ private theorem killingForm_positive_negative_ne_zero [FiniteDimensional K L]
   -- The Killing square of the simple coroot is a sum of integral squares, so they all vanish.
   have hsum : ∑ k, N k i * N k i = 0 := by
     have := h.killingForm_coroot i (R.coroot i)
-    rw [killingForm_eq_sum b hb, h0, mul_zero] at this
+    rw [killingForm_eq_sum_of_basis b (hb · _) (hb · _), h0, mul_zero] at this
     simp only [hN] at this
     exact_mod_cast this
   have hN0 (k : κ) : N k i = 0 :=
@@ -171,10 +121,11 @@ private theorem killingForm_positive_negative_ne_zero [FiniteDimensional K L]
 
 /-- In a finite-dimensional pinned Lie algebra, an integral combination of simple coroots on which
 all weights vanish is zero. -/
-private theorem injective_mulVec [Fintype I] [FiniteDimensional K L] (h : IsPinning R φ E F)
+private theorem injective_mulVec [Fintype I] (h : IsPinning R φ E F)
     (hdiag : ∀ i, A i i = 2) {κ : Type*} [Finite κ] (b : Module.Basis κ K L)
     {β : κ → Module.Dual K H} {N : Matrix κ I ℤ} (hb : ∀ k x, ⁅φ x, b k⁆ = β k x • b k)
     (hN : ∀ k i, β k (R.coroot i) = N k i) : Function.Injective N.mulVec := by
+  have := Module.Finite.of_basis b
   let := Fintype.ofFinite κ
   refine (injective_iff_map_eq_zero N.mulVecLin).2 fun v hv ↦ ?_
   have hv' (k : κ) : β k (∑ i, (v i : K) • R.coroot i) = 0 := by
@@ -188,7 +139,7 @@ private theorem injective_mulVec [Fintype I] [FiniteDimensional K L] (h : IsPinn
   have hsum : ∑ i, ((v i : K) * killingForm K L (E i) (F i)) • R.root i = 0 := by
     ext x
     have h0 : killingForm K L (φ (∑ i, (v i : K) • R.coroot i)) (φ x) = 0 := by
-      simp [killingForm_eq_sum b hb, hv', -map_sum, -map_smul]
+      simp [killingForm_eq_sum_of_basis b (hb · _) (hb · _), hv', -map_sum, -map_smul]
     simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
       h.killingForm_coroot, smul_eq_mul] at h0
     simpa [mul_assoc, mul_comm, mul_left_comm] using h0
@@ -212,13 +163,14 @@ private theorem apply_nonpos [FiniteDimensional K L] (h : IsPinning R φ E F)
 
 /-- **The matrix of a pinning of a finite-dimensional Lie algebra is a Cartan matrix of finite
 type**, as soon as its diagonal entries are `2`. The Killing form restricts to a positive definite
-form on the integral combinations of the simple coroots, and this form symmetrizes the matrix. -/
+form on the integral combinations of the simple coroots, and the matrix is symmetrized by
+multiplying its columns by the Killing squares of the simple coroots. -/
 theorem isFiniteCartan [Fintype I] [DecidableEq I] [FiniteDimensional K L]
     (h : IsPinning R φ E F) (hdiag : ∀ i, A i i = 2) : A.IsFiniteCartan := by
   obtain ⟨κ, _, b, β, N, hb, hN⟩ := h.exists_basis_weight
   have hgram (i j : I) : (((Nᵀ * N) i j : ℤ) : K) = A j i * killingForm K L (E i) (F i) := by
     have := h.killingForm_coroot i (R.coroot j)
-    rw [killingForm_eq_sum b hb] at this
+    rw [killingForm_eq_sum_of_basis b (hb · _) (hb · _)] at this
     simpa [Matrix.mul_apply, hN] using this
   have hposDef : (Nᵀ * N).PosDef := by
     simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using
@@ -250,6 +202,7 @@ theorem hasCentralRadical (h : IsPinning R φ E F) (hA : A.IsFiniteCartan) :
   have hrange : IsKilling K (serreLift h.isSerreSystem).range :=
     isKilling_of_equiv (LieHom.equivRangeOfInjective _ hinj)
   rw [h.range_serreLift_eq_derivedSeries] at hrange
+  -- The ideal and its underlying Lie subalgebra have by definition the same Lie algebra structure.
   have : IsKilling K (derivedSeries K L 1) := hrange
   have : Module.Finite K (derivedSeries K L 1) := finite_of_isKilling
   exact hasCentralRadical_of_hasTrivialRadical_derivedSeries K L
@@ -258,8 +211,9 @@ theorem hasCentralRadical (h : IsPinning R φ E F) (hA : A.IsFiniteCartan) :
 theorem finiteDimensional [FiniteDimensional K H] (h : IsPinning R φ E F)
     (hA : A.IsFiniteCartan) : FiniteDimensional K L := by
   have := hA.finite_toLieAlgebra K
-  have h1 : FiniteDimensional K (serreHom R).range.toSubmodule :=
-    LinearMap.finiteDimensional_range (serreHom R).toLinearMap
+  have h1 : FiniteDimensional K (serreHom R).range.toSubmodule := by
+    rw [LieHom.range_toSubmodule]
+    exact LinearMap.finiteDimensional_range _
   have htop : FiniteDimensional K (⊤ : Submodule K (PresentedLieAlgebra R)) := by
     rw [← range_serreHom_sup_range_cartanElement]
     infer_instance

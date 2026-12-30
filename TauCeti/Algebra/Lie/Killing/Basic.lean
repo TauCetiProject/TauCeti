@@ -34,6 +34,8 @@ its Killing form is zero, and a zero form is nondegenerate only on the zero modu
   Killing form is free and finite over the base ring.
 * `TauCeti.exists_killingForm_lie_ne_zero`: on a nontrivial Killing Lie algebra the Killing form
   does not vanish on all brackets.
+* `TauCeti.killingForm_eq_sum_of_basis`: the Killing form of two elements whose adjoint actions are
+  diagonal in a common basis is the sum of the products of the eigenvalues.
 * `LieIdeal.killingForm_eq_zero_of_disjoint`: the Killing form vanishes between Lie ideals with
   trivial intersection, so it is additive over sums from pairwise disjoint ideals
   (`LieIdeal.killingForm_sum_sum`).
@@ -110,6 +112,16 @@ theorem exists_killingForm_lie_ne_zero [Nontrivial L] [IsKilling R L] :
   -- The nondegenerate Killing form detects every bracket, so `L` is abelian, hence trivial.
   have : IsLieAbelian L := ⟨fun x y ↦ (IsKilling.killingForm_nondegenerate R L).1 _ (h x y)⟩
   exact not_subsingleton L (subsingleton_of_isKilling_of_isLieAbelian R L)
+
+/-- If the adjoint actions of `x` and `y` are both diagonal in a basis `b`, with eigenvalues `β k`
+and `γ k`, then the Killing form of `x` and `y` is `∑ k, β k * γ k`. -/
+theorem killingForm_eq_sum_of_basis {κ : Type*} [Fintype κ] (b : Module.Basis κ R L) {x y : L}
+    {β γ : κ → R} (hx : ∀ k, ⁅x, b k⁆ = β k • b k) (hy : ∀ k, ⁅y, b k⁆ = γ k • b k) :
+    killingForm R L x y = ∑ k, β k * γ k := by
+  classical
+  rw [killingForm_apply_apply, LinearMap.trace_eq_matrix_trace R b, Matrix.trace]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simp [LinearMap.toMatrix_apply, hx, hy, mul_comm]
 
 end TauCeti
 
