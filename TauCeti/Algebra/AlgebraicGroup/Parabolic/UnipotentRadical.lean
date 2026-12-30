@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.BaseChange
 
@@ -79,33 +78,8 @@ theorem IsParabolic.le_unipotentRadical_of_le (hI : IsParabolic k G.obj I) (hJI 
 subgroups and `P` is parabolic, then `R_u(Q) ⊆ R_u(P)`. Here `I` cuts out `P` and `J` cuts out
 `Q`. -/
 theorem IsParabolic.unipotentRadical_le_unipotentRadical (hI : IsParabolic k G.obj I)
-    (hJI : J ≤ I) : I.unipotentRadical ≤ J.unipotentRadical := by
-  let Q := FiniteTypeCommHopfAlgCat.quotient G J
-  let P := FiniteTypeCommHopfAlgCat.quotient G I
-  let f : G ⟶ Q := FiniteTypeCommHopfAlgCat.mkQuotient G J
-  let q : G ⟶ P := FiniteTypeCommHopfAlgCat.mkQuotient G I
-  have hIR : I ≤ J.unipotentRadical := hI.le_unipotentRadical_of_le hJI
-  -- `U` cuts out `R_u(Q)` as a closed subgroup of `P`.
-  let U : HopfIdeal k P := J.unipotentRadical.map q.hom.hom
-  let e := q.hom.quotientIsoQuotientQuotient rfl hIR
-  -- It is normal in `P` because `R_u(Q)` is normal in `Q`.
-  have hnormal : U.IsNormal := by
-    have hR : J.unipotentRadical.map f.hom.hom =
-        FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal Q := by
-      rw [unipotentRadical_def]
-      exact map_comapOfSurjective _ _ (CommHopfAlgCat.mkQuotient_surjective _ _)
-    have hnormalQ := FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal Q
-    rw [← hR] at hnormalQ
-    exact isNormal_map_of_normalizer_le
-      ((normalizer_le_of_isNormal_map J.le_unipotentRadical hnormalQ).trans hJI)
-  have hcandidate : IsUnipotentRadicalCandidate P U := .mk hnormal
-    ((geometricallyConnectedCommHopfAlgProperty k).prop_of_iso e
-      J.geometricallyConnected_unipotentRadical)
-    ((smoothUnipotentCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _ e)
-      J.smoothUnipotent_unipotentRadical)
-  rw [unipotentRadical_def I, ← comapOfSurjective_map_mkBialgHom hIR]
-  exact comapOfSurjective_mono _ (CommHopfAlgCat.mkQuotient_surjective _ _)
-    (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_le P U hcandidate)
+    (hJI : J ≤ I) : I.unipotentRadical ≤ J.unipotentRadical :=
+  (unipotentRadical_le_unipotentRadical_iff hJI).mpr (hI.le_unipotentRadical_of_le hJI)
 
 /-- If `P ⊆ Q` are closed subgroups and `P` is parabolic, then `R_u(Q)(k) ⊆ R_u(P)(k)`. -/
 theorem IsParabolic.unipotentRadicalPoints_le_unipotentRadicalPoints

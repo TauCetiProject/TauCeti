@@ -9,8 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Extension
 
 /-!
 # Unipotent radicals of closed subgroups
@@ -31,6 +33,8 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
   subgroup of the ambient group.
 * `TauCeti.HopfIdeal.unipotentRadicalQuotientIso`: its coordinate algebra is that of the unipotent
   radical of the subgroup.
+* `TauCeti.HopfIdeal.unipotentRadical_le_unipotentRadical_iff`: for closed subgroups `P ⊆ Q`, one
+  has `R_u(Q) ⊆ R_u(P)` if and only if `R_u(Q) ⊆ P`.
 * `TauCeti.HopfIdeal.lie_mem_lieSubalgebra_unipotentRadical`: `[Lie B, Lie R_u(B)] ⊆ Lie R_u(B)`.
 * `TauCeti.HopfIdeal.unipotentRadical_conjugate`: `R_u(gBg⁻¹) = g R_u(B) g⁻¹`.
 * `TauCeti.HopfIdeal.normal_unipotentRadicalPoints_subgroupOf` and
@@ -128,6 +132,30 @@ theorem smoothUnipotent_unipotentRadical (B : HopfIdeal k G) :
       (FiniteTypeCommHopfAlgCat.quotient G B.unipotentRadical) :=
   (smoothUnipotentCommHopfAlgProperty k).prop_of_iso B.unipotentRadicalQuotientIso.symm
     (FiniteTypeCommHopfAlgCat.smoothUnipotent_unipotentRadical _)
+
+/-- **Unipotent radicals of nested closed subgroups.** For closed subgroups `P ⊆ Q`, the unipotent
+radical of `Q` is contained in that of `P` if and only if it is contained in `P`. Here `I` cuts out
+`P` and `J` cuts out `Q`. -/
+theorem unipotentRadical_le_unipotentRadical_iff {I J : HopfIdeal k G} (hJI : J ≤ I) :
+    I.unipotentRadical ≤ J.unipotentRadical ↔ I ≤ J.unipotentRadical := by
+  refine ⟨I.le_unipotentRadical.trans, fun hIR ↦ ?_⟩
+  -- `R_u(Q)` is normal in `P` because it is normal in `Q`.
+  have hR : J.unipotentRadical.map (CommHopfAlgCat.mkQuotient G.obj J).hom =
+      FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
+        (FiniteTypeCommHopfAlgCat.quotient G J) := by
+    rw [unipotentRadical_def]
+    exact map_comapOfSurjective _ _ (CommHopfAlgCat.mkQuotient_surjective _ _)
+  have hnormalQ := FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal
+    (FiniteTypeCommHopfAlgCat.quotient G J)
+  rw [← hR] at hnormalQ
+  have hcandidate := IsUnipotentRadicalCandidate.of_isNormal_map_mkQuotient hIR
+    (isNormal_map_of_normalizer_le
+      ((normalizer_le_of_isNormal_map J.le_unipotentRadical hnormalQ).trans hJI))
+    J.geometricallyConnected_unipotentRadical J.smoothUnipotent_unipotentRadical
+  -- So the unipotent radical of `P` contains it.
+  rw [unipotentRadical_def I, ← comapOfSurjective_map_mkBialgHom hIR]
+  exact comapOfSurjective_mono _ (CommHopfAlgCat.mkQuotient_surjective _ _)
+    (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_le _ _ hcandidate)
 
 /-- The Lie algebra of the unipotent radical of a closed subgroup `B` is stable under brackets
 with the Lie algebra of `B`. -/
