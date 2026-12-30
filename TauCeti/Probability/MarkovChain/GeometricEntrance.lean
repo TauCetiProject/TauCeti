@@ -26,6 +26,8 @@ failures before the first success.
 
 * `MeasureTheory.Measure.markovChainLaw_setOf_natCast_lt_hittingAfter_one`: the tail
   `ν univ * (1 - p) ^ n` of the entrance time, for every initial measure `ν`.
+* `MeasureTheory.Measure.ae_hittingAfter_one_ne_top_of_forall_apply_eq`: for `p ≠ 0` the entrance
+  time is almost surely finite, for every initial measure.
 * `MeasureTheory.Measure.hasLaw_hittingAfter_one_geometricMeasure`: the law of the entrance time.
 * `MeasureTheory.Measure.hasLaw_untopD_hittingAfter_one_geometricMeasure`: the law of the entrance
   time read as a natural number.
@@ -73,6 +75,27 @@ theorem markovChainLaw_setOf_natCast_lt_hittingAfter_one (hA : MeasurableSet A) 
     simp only [prob_compl_eq_one_sub hA, h]
     rw [setLIntegral_const, ih, pow_succ]
     ring
+
+/-- **A geometric entrance time is almost surely finite.** If the chain enters `A` with probability
+`p ≠ 0` from every state, then from every initial measure it is almost surely in `A` at some
+positive time. -/
+theorem ae_hittingAfter_one_ne_top_of_forall_apply_eq (ν : Measure α) (hA : MeasurableSet A)
+    {p : ℝ≥0∞} (hp : p ≠ 0) (h : ∀ y, κ y A = p) :
+    ∀ᵐ w ∂markovChainLaw ν κ, Function.hittingAfter w A 1 ≠ ⊤ := by
+  -- Mix the conclusions for the chains started at a point over the arbitrary initial measure.
+  rw [markovChainLaw_eq_comp]
+  refine ae_comp_of_ae_ae (measurableSet_hittingAfter_coord_ne_top hA 1) (ae_of_all _ fun y => ?_)
+  rw [Kernel.markovChainKernel_apply, ae_iff]
+  simp only [not_not]
+  have hlt : 1 - p < 1 := ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero hp
+  refine le_antisymm (ge_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hlt)
+    fun n => ?_) bot_le
+  calc markovChainLaw (dirac y) κ {w | Function.hittingAfter w A 1 = ⊤}
+      ≤ markovChainLaw (dirac y) κ {w | (n : WithTop ℕ) < Function.hittingAfter w A 1} :=
+        measure_mono fun w (hw : Function.hittingAfter w A 1 = ⊤) =>
+          (WithTop.coe_lt_top n).trans_eq hw.symm
+    _ = (1 - p) ^ n := by
+        rw [markovChainLaw_setOf_natCast_lt_hittingAfter_one hA h, measure_univ, one_mul]
 
 variable {p : unitInterval} (ν : Measure α) [IsProbabilityMeasure ν]
 

@@ -13,7 +13,6 @@ import TauCeti.Probability.CentralLimitTheorem.Regenerative
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.MarkovChain.GeometricEntrance
 import TauCeti.Probability.MarkovChain.RatioLimit
-import TauCeti.Probability.WithTop
 
 /-!
 # Limit theorems for the success-run chain
@@ -30,13 +29,15 @@ for countable Markov chains are explicit for it.
   infinite mean and its averages tend to `∞`
   (`ae_tendsto_inv_mul_sum_range_two_pow_successRunChain`).
 * **Poisson equation.** For `f` the indicator of `0`, the first-entrance solution at the reference
-  state `0` is `0` at `0` and `-1` at every other state (`poissonSolution_successRunChain`).
+  state `0` is `0` at `0` and `-1` at every other state
+  (`poissonSolution_indicator_singleton_zero_successRunChain`).
 * **Regenerative variance.** For the same `f` the regenerative variance at `0` is `p (1 - p)`
-  (`regenerativeVariance_successRunChain`).
+  (`regenerativeVariance_indicator_singleton_zero_successRunChain`).
 * **Central limit theorem.** From every initial law, `(√n)⁻¹ (N_n - n (1 - p))`, where `N_n` is the
   number of visits to `0` before time `n`, converges in distribution to `N(0, p (1 - p))`
-  (`tendstoInDistribution_successRunChain`). This is the limit for independent trials of success
-  probability `1 - p`: whatever the past, the next state is `0` with that probability.
+  (`tendstoInDistribution_sum_indicator_singleton_zero_successRunChain`). This is the limit for
+  independent trials of success probability `1 - p`: whatever the past, the next state is `0` with
+  that probability.
 
 The last three rest on the cycle sum of the centred indicator, which is `f (X_0) - (1 - p) T` for
 the return time `T` to `0`, and on the geometric law of `T - 1`.
@@ -104,13 +105,9 @@ private theorem cycleSum_indicator_sub_const_ae_eq (h1 : p ≠ 1) (y : ℕ) (c :
     cycleSum 0 (fun z => ({0} : Set ℕ).indicator (1 : ℕ → ℝ) z - c)
       =ᵐ[markovChainLaw (Measure.dirac y) (successRunChain p)] fun w =>
         ({0} : Set ℕ).indicator 1 y - c * ((Function.hittingAfter w {0} 1).untopD 0 : ℕ) := by
-  have hT : ∀ᵐ w ∂markovChainLaw (Measure.dirac y) (successRunChain p),
-      Function.hittingAfter w {0} 1 ≠ ⊤ := by
-    have hlaw := Measure.hasLaw_hittingAfter_one_successRunChain (.dirac y) h1
-    refine ae_ne_top_of_map_eq_map_coe (ρ := (geometricMeasure (σ p)).map (· + 1))
-      hlaw.aemeasurable ?_
-    rw [hlaw.map_eq, Measure.map_map WithTop.measurable_coe (by fun_prop)]
-    simp only [Function.comp_def, Nat.cast_withTop]
+  have hT := Measure.ae_hittingAfter_one_ne_top_of_forall_apply_eq (κ := successRunChain p)
+    (.dirac y) (measurableSet_singleton 0) (p := ENNReal.ofReal (σ p))
+    (by simpa using unitInterval.lt_one_iff_ne_one.2 h1) (by simp)
   filter_upwards [hT, markovChainLaw_dirac_ae_apply_zero (successRunChain p) y] with w hw hw0
   have h := cycleSum_sub 0 (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) (fun _ => c) w
   rw [cycleSum_indicator_singleton hw, cycleSum_const, hw0, nsmul_eq_mul, mul_comm] at h
@@ -141,7 +138,7 @@ theorem memLp_cycleSum_successRunChain (h1 : p ≠ 1) {E : Type*} [NormedAddComm
 /-- **The Poisson solution of the success-run chain.** For `p ≠ 1` and `f` the indicator of `0`, the
 first-entrance solution of the Poisson equation at the reference state `0` is `0` at `0` and `-1` at
 every other state. -/
-theorem poissonSolution_successRunChain (h1 : p ≠ 1) (y : ℕ) :
+theorem poissonSolution_indicator_singleton_zero_successRunChain (h1 : p ≠ 1) (y : ℕ) :
     (successRunChain p).poissonSolution (geometricMeasure (σ p))
       (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) 0 y = if y = 0 then 0 else -1 := by
   split_ifs with hy
@@ -165,7 +162,7 @@ theorem poissonSolution_successRunChain (h1 : p ≠ 1) (y : ℕ) :
 /-- **The regenerative variance of the success-run chain.** For `f` the indicator of `0`, the
 regenerative variance at `0` is `p (1 - p)`, the variance of a trial of success probability
 `1 - p`. -/
-theorem regenerativeVariance_successRunChain (h1 : p ≠ 1) :
+theorem regenerativeVariance_indicator_singleton_zero_successRunChain (h1 : p ≠ 1) :
     (successRunChain p).regenerativeVariance (geometricMeasure (σ p))
       (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) 0 = p * (1 - p) := by
   have hσ : σ p ≠ 0 := by simpa using h1
@@ -202,9 +199,9 @@ theorem regenerativeVariance_successRunChain (h1 : p ≠ 1) :
 from every initial probability, the centred and normalized number of visits to `0` before time `n`,
 `(√n)⁻¹ * ∑_{k < n} (1_{X_k = 0} - (1 - p))`, converges in distribution to a centred Gaussian
 variable of variance `p (1 - p)`. -/
-theorem tendstoInDistribution_successRunChain (h0 : p ≠ 0) (h1 : p ≠ 1) (ν : Measure ℕ)
-    [IsProbabilityMeasure ν] {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {P' : Measure Ω'}
-    [IsProbabilityMeasure P'] {Z : Ω' → ℝ}
+theorem tendstoInDistribution_sum_indicator_singleton_zero_successRunChain (h0 : p ≠ 0)
+    (h1 : p ≠ 1) (ν : Measure ℕ) [IsProbabilityMeasure ν] {Ω' : Type*} {mΩ' : MeasurableSpace Ω'}
+    {P' : Measure Ω'} [IsProbabilityMeasure P'] {Z : Ω' → ℝ}
     (hZ : HasLaw Z (gaussianReal 0 (p * (1 - p) : ℝ).toNNReal) P') :
     TendstoInDistribution
       (fun (n : ℕ) w =>
@@ -218,7 +215,7 @@ theorem tendstoInDistribution_successRunChain (h0 : p ≠ 0) (h1 : p ≠ 1) (ν 
   have h := (successRunChain_invariant_geometricMeasure h1)
     |>.tendstoInDistribution_markovChainLaw_of_memLp_cycleSum
       (f := ({0} : Set ℕ).indicator (1 : ℕ → ℝ)) (x := 0) ?_ ν
-      (hZ := by rwa [regenerativeVariance_successRunChain h1])
+      (hZ := by rwa [regenerativeVariance_indicator_singleton_zero_successRunChain h1])
   · simpa only [hmean] using h
   · refine memLp_cycleSum_successRunChain h1 (C := 1) (fun j => ?_) 2
     have hp0 := p.property.1
