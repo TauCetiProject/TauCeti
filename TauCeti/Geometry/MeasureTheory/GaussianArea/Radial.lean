@@ -10,7 +10,9 @@ public import TauCeti.Geometry.MeasureTheory.GaussianArea.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Function.JacobianOneDim
-import TauCeti.MeasureTheory.Integral.LayerCake
+import Mathlib.MeasureTheory.Integral.Layercake
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 
 /-!
 # The radial form of the Gaussian area
@@ -42,28 +44,6 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-/-- For `t > 0` the Gaussian profile `ρ ↦ exp (-ρ² / (4t))` reverses the order of nonnegative
-radii. -/
-private lemma exp_neg_sq_div_lt_iff {t : ℝ} (ht : 0 < t) {ρ d : ℝ} (hρ : 0 ≤ ρ) (hd : 0 ≤ d) :
-    exp (-(ρ ^ 2) / (4 * t)) < exp (-(d ^ 2) / (4 * t)) ↔ d < ρ := by
-  rw [exp_lt_exp, div_lt_div_iff_of_pos_right (by positivity), neg_lt_neg_iff,
-    sq_lt_sq₀ hd hρ]
-
-/-- For `t > 0` the Gaussian profile maps the positive radii onto `(0, 1)`. -/
-private lemma image_exp_neg_sq_div_Ioi {t : ℝ} (ht : 0 < t) :
-    (fun ρ : ℝ ↦ exp (-(ρ ^ 2) / (4 * t))) '' Ioi 0 = Ioo 0 1 := by
-  ext s
-  constructor
-  · rintro ⟨ρ, hρ, rfl⟩
-    have hρ' : 0 < ρ := hρ
-    exact ⟨exp_pos _, Real.exp_lt_one_iff.2 <|
-      div_neg_of_neg_of_pos (neg_lt_zero.2 (pow_pos hρ' 2)) (by positivity)⟩
-  · rintro ⟨hs₀, hs₁⟩
-    have hlog : 0 < 4 * t * -log s := mul_pos (by positivity) (neg_pos.2 (log_neg hs₀ hs₁))
-    refine ⟨√(4 * t * -log s), sqrt_pos.2 hlog, ?_⟩
-    dsimp only
-    rw [sq_sqrt hlog.le, ← mul_neg, neg_neg, mul_div_cancel_left₀ _ (by positivity), exp_log hs₀]
-
 variable {X Y : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [PseudoMetricSpace Y]
   [MeasurableSpace Y]
 
@@ -73,6 +53,7 @@ over the radii `ρ > 0`. -/
 private lemma lintegral_measure_lt_exp_neg_sq_div (μ : Measure X) (y : X) {t : ℝ} (ht : 0 < t) :
     ∫⁻ s in Ioi 0, μ {x | s < exp (-(dist x y ^ 2) / (4 * t))} =
       ∫⁻ ρ in Ioi 0, μ (ball y ρ) * ENNReal.ofReal (ρ / (2 * t) * exp (-(ρ ^ 2) / (4 * t))) := by
+  have h4t : 0 < 4 * t := by positivity
   have hderiv (ρ : ℝ) (_ : ρ ∈ Ioi (0 : ℝ)) :
       HasDerivWithinAt (fun ρ : ℝ ↦ exp (-(ρ ^ 2) / (4 * t)))
         (-(ρ / (2 * t) * exp (-(ρ ^ 2) / (4 * t)))) (Ioi 0) ρ := by
@@ -80,8 +61,10 @@ private lemma lintegral_measure_lt_exp_neg_sq_div (μ : Measure X) (y : X) {t : 
     field_simp
     ring
   have hinj : InjOn (fun ρ : ℝ ↦ exp (-(ρ ^ 2) / (4 * t))) (Ioi 0) :=
-    StrictAntiOn.injOn fun a ha b hb hab ↦
-      (exp_neg_sq_div_lt_iff ht (le_of_lt hb) (le_of_lt ha)).2 hab
+    StrictAntiOn.injOn fun a (ha : 0 < a) b (hb : 0 < b) hab ↦
+      (TauCeti.exp_neg_sq_div_lt_exp_neg_sq_div_iff h4t).2 (by rwa [abs_of_pos ha, abs_of_pos hb])
+  have himage : (fun ρ : ℝ ↦ exp (-(ρ ^ 2) / (4 * t))) '' Ioi 0 = Ioo 0 1 := by
+    simpa using TauCeti.image_exp_neg_sq_div_Ioi h4t le_rfl
   -- The weight is at most `1`, so only the levels in `(0, 1)` contribute.
   have hzero : ∫⁻ s in Ici 1, μ {x | s < exp (-(dist x y ^ 2) / (4 * t))} = 0 := by
     rw [setLIntegral_congr_fun (g := fun _ ↦ 0) measurableSet_Ici fun s (hs : 1 ≤ s) ↦ ?_,
@@ -95,11 +78,11 @@ private lemma lintegral_measure_lt_exp_neg_sq_div (μ : Measure X) (y : X) {t : 
       ∫⁻ s in Ioo 0 1, μ {x | s < exp (-(dist x y ^ 2) / (4 * t))} := by
     rw [← Ioo_union_Ici_eq_Ioi zero_lt_one, lintegral_union measurableSet_Ici hdisj, hzero,
       add_zero]
-  rw [hlevel, ← image_exp_neg_sq_div_Ioi ht,
-    lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi hderiv hinj]
+  rw [hlevel, ← himage, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Ioi hderiv hinj]
   refine setLIntegral_congr_fun measurableSet_Ioi fun ρ (hρ : 0 < ρ) ↦ ?_
   have hball : {x | exp (-(ρ ^ 2) / (4 * t)) < exp (-(dist x y ^ 2) / (4 * t))} = ball y ρ :=
-    Set.ext fun x ↦ exp_neg_sq_div_lt_iff ht hρ.le dist_nonneg
+    Set.ext fun x ↦ (TauCeti.exp_neg_sq_div_lt_exp_neg_sq_div_iff h4t).trans <| by
+      rw [abs_of_nonneg dist_nonneg, abs_of_pos hρ, mem_ball]
   have hweight : 0 < ρ / (2 * t) * exp (-(ρ ^ 2) / (4 * t)) := by positivity
   simp only [hball, abs_neg, abs_of_pos hweight]
   exact mul_comm _ _
@@ -122,7 +105,9 @@ theorem gaussianArea_le_lintegral_measure_ball (μ : Measure X) (k : ℕ) (y : X
     μ.gaussianArea k y t ≤ ENNReal.ofReal ((4 * π * t) ^ (-(k : ℝ) / 2)) *
       ∫⁻ ρ in Ioi 0, μ (ball y ρ) * ENNReal.ofReal (ρ / (2 * t) * exp (-(ρ ^ 2) / (4 * t))) := by
   rw [gaussianArea_def, ← lintegral_measure_lt_exp_neg_sq_div μ y ht]
-  exact mul_le_mul_right (TauCeti.lintegral_ofReal_le_lintegral_measure_lt μ _) _
+  gcongr
+  simpa using TauCeti.lintegral_ofReal_rpow_le_lintegral_meas_lt_mul (ν := μ)
+    (.of_forall fun x ↦ (exp_pos (-(dist x y ^ 2) / (4 * t))).le) one_pos
 
 /-- **Comparison of Gaussian areas.** If the ball of each radius `R > 0` about `x` has at most `c`
 times the `ν`-mass of the ball of radius `R` about `y`, then the Gaussian areas about `x` are at

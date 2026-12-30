@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Geometry.MeasureTheory.GaussianArea.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.Geometry.Euclidean.Projection
+import TauCeti.Analysis.PDE.HeatKernel.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
 
@@ -55,19 +55,21 @@ area `(4πt)^((m - k)/2)` about every point; for `k = m` this is `1`. -/
 theorem gaussianArea_volume (k : ℕ) (y : E) {t : ℝ} (ht : 0 < t) :
     (volume : Measure E).gaussianArea k y t =
       ENNReal.ofReal ((4 * π * t) ^ (((finrank ℝ E : ℝ) - k) / 2)) := by
-  have hb : 0 < (4 * t)⁻¹ := by positivity
-  have hgauss := GaussianFourier.integral_rexp_neg_mul_sq_norm (V := E) hb
-  have hint : Integrable fun v : E ↦ exp (-(4 * t)⁻¹ * ‖v‖ ^ 2) :=
-    .of_integral_ne_zero (by rw [hgauss]; positivity)
-  have hexp (x : E) : exp (-(dist x y ^ 2) / (4 * t)) = exp (-(4 * t)⁻¹ * ‖x - y‖ ^ 2) := by
-    rw [dist_eq_norm]
-    congr 1
-    ring
+  have h4πt : 0 < 4 * π * t := by positivity
+  -- The Gaussian weight is the heat kernel, of mass one, times `(4πt)^(m/2)`.
+  have hexp (x : E) : ENNReal.ofReal (exp (-(dist x y ^ 2) / (4 * t))) =
+      ENNReal.ofReal ((4 * π * t) ^ ((finrank ℝ E : ℝ) / 2)) *
+        ENNReal.ofReal (TauCeti.heatKernel t (x - y)) := by
+    rw [← ENNReal.ofReal_mul (by positivity), TauCeti.heatKernel_apply, ← mul_assoc,
+      ← rpow_add h4πt, neg_div _ (finrank ℝ E : ℝ), add_neg_cancel, rpow_zero, one_mul,
+      dist_eq_norm]
   simp_rw [gaussianArea_def, hexp]
-  rw [lintegral_sub_right_eq_self fun v : E ↦ ENNReal.ofReal (exp (-(4 * t)⁻¹ * ‖v‖ ^ 2)),
-    ← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun _ ↦ (exp_pos _).le), hgauss,
-    ← ENNReal.ofReal_mul (by positivity), div_inv_eq_mul, show π * (4 * t) = 4 * π * t by ring,
-    ← rpow_add (by positivity)]
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    lintegral_sub_right_eq_self fun v : E ↦ ENNReal.ofReal (TauCeti.heatKernel t v),
+    ← ofReal_integral_eq_lintegral_ofReal (TauCeti.integrable_heatKernel ht)
+      (.of_forall fun x ↦ (TauCeti.heatKernel_pos ht x).le),
+    TauCeti.integral_heatKernel ht, ENNReal.ofReal_one, mul_one,
+    ← ENNReal.ofReal_mul (by positivity), ← rpow_add h4πt]
   congr 2
   ring
 

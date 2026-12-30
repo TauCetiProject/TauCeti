@@ -42,6 +42,11 @@ sets as `R → ∞`, so that tangent cones at infinity can be extracted.
   upper density `Θ^{*k}(μ, x₀)` at `x₀`; and every such `Λ` is at least
   `ω_k max (Θ^{*k}(μ, x₀), Θ^{*k}(μ, ∞))`
   (`MeasureTheory.Measure.unitBallVolume_mul_max_upperDensity_upperDensityAtTop_le`).
+* `MeasureTheory.Measure.HasBoundedAreaRatios`: a family of measures has bounded area ratios when
+  one `Λ < ∞` satisfies `μ_i (B_R(y)) ≤ Λ Rᵏ` for all members, centres and radii; equivalently the
+  supremum of the area ratios is finite
+  (`MeasureTheory.Measure.hasBoundedAreaRatios_iff_iSup_lt_top`). Every member then has Euclidean
+  volume growth (`MeasureTheory.Measure.HasBoundedAreaRatios.hasEuclideanVolumeGrowth`).
 * `MeasureTheory.Measure.upperDensityAtTop_blowUp`,
   `MeasureTheory.Measure.hasDensityAtTop_blowUp_iff`,
   `MeasureTheory.Measure.hasEuclideanVolumeGrowth_blowUp_iff` and
@@ -369,6 +374,80 @@ theorem exists_forall_measure_ball_le_iff (x : X) :
     rw [ENNReal.coe_toNNReal hcω,
       ENNReal.mul_div_cancel_right (unitBallVolume_ne_zero k) (unitBallVolume_ne_top k)]
     exact hcR R
+
+/-! ### Families with bounded area ratios -/
+
+section BoundedAreaRatios
+
+variable {ι κ : Sort*} {μ ν : ι → Measure X}
+
+/-- A family `(μ_i)` of measures has **bounded area ratios** in dimension `k` when one finite
+constant `Λ` satisfies `μ_i (B_R(y)) ≤ Λ Rᵏ` for every index `i`, every centre `y` and every radius
+`R`; for `R ≤ 0` the ball is empty. A single measure is a constant family. -/
+def HasBoundedAreaRatios (μ : ι → Measure X) (k : ℕ) : Prop :=
+  ∃ Λ : ℝ≥0, ∀ i y R, μ i (ball y R) ≤ Λ * ENNReal.ofReal R ^ k
+
+theorem hasBoundedAreaRatios_iff :
+    HasBoundedAreaRatios μ k ↔ ∃ Λ : ℝ≥0, ∀ i y R, μ i (ball y R) ≤ Λ * ENNReal.ofReal R ^ k :=
+  Iff.rfl
+
+/-- A family has bounded area ratios exactly when the supremum of the area ratios
+`R⁻ᵏ μ_i (B_R(y))` over all indices, centres and radii `R > 0` is finite. -/
+theorem hasBoundedAreaRatios_iff_iSup_lt_top :
+    HasBoundedAreaRatios μ k ↔
+      ⨆ (i) (y) (R : ℝ) (_ : 0 < R), μ i (ball y R) / ENNReal.ofReal R ^ k < ∞ := by
+  have hdiv {i y} {R : ℝ} (hR : 0 < R) {Λ : ℝ≥0∞} :
+      μ i (ball y R) / ENNReal.ofReal R ^ k ≤ Λ ↔ μ i (ball y R) ≤ Λ * ENNReal.ofReal R ^ k :=
+    ENNReal.div_le_iff (pow_ne_zero _ (ENNReal.ofReal_pos.2 hR).ne')
+      (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)
+  constructor
+  · rintro ⟨Λ, hΛ⟩
+    exact (iSup_le fun i ↦ iSup_le fun y ↦ iSup_le fun R ↦ iSup_le fun hR ↦
+      (hdiv hR).2 (hΛ i y R)).trans_lt ENNReal.coe_lt_top
+  · intro h
+    obtain ⟨Λ, hΛ, -⟩ := ENNReal.lt_iff_exists_coe.1 h
+    refine ⟨Λ, fun i y R ↦ ?_⟩
+    rcases le_or_gt R 0 with hR | hR
+    · simp [ball_eq_empty.2 hR]
+    rw [← hdiv hR, ← hΛ]
+    exact le_iSup_of_le i <| le_iSup_of_le y <| le_iSup_of_le R <| le_iSup_of_le hR le_rfl
+
+theorem HasBoundedAreaRatios.mono (h : HasBoundedAreaRatios ν k) (hμν : ∀ i, μ i ≤ ν i) :
+    HasBoundedAreaRatios μ k :=
+  h.imp fun _ hΛ i y R ↦ (hμν i _).trans (hΛ i y R)
+
+/-- Bounded area ratios pass to subfamilies, for instance to the restriction of a flow to a smaller
+time interval. -/
+theorem HasBoundedAreaRatios.comp (h : HasBoundedAreaRatios μ k) (f : κ → ι) :
+    HasBoundedAreaRatios (fun j ↦ μ (f j)) k :=
+  h.imp fun _ hΛ j ↦ hΛ (f j)
+
+theorem HasBoundedAreaRatios.add (hμ : HasBoundedAreaRatios μ k) (hν : HasBoundedAreaRatios ν k) :
+    HasBoundedAreaRatios (fun i ↦ μ i + ν i) k := by
+  obtain ⟨Λ, hΛ⟩ := hμ
+  obtain ⟨Λ', hΛ'⟩ := hν
+  refine ⟨Λ + Λ', fun i y R ↦ ?_⟩
+  rw [add_apply, ENNReal.coe_add, add_mul]
+  exact add_le_add (hΛ i y R) (hΛ' i y R)
+
+/-- Bounded area ratios are preserved by a finite multiplicity. -/
+theorem HasBoundedAreaRatios.smul (h : HasBoundedAreaRatios μ k) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    HasBoundedAreaRatios (fun i ↦ c • μ i) k := by
+  lift c to ℝ≥0 using hc
+  obtain ⟨Λ, hΛ⟩ := h
+  refine ⟨c * Λ, fun i y R ↦ ?_⟩
+  rw [smul_apply, smul_eq_mul, ENNReal.coe_mul, mul_assoc]
+  gcongr
+  exact hΛ i y R
+
+/-- Every member of a family with bounded area ratios has Euclidean volume growth. -/
+theorem HasBoundedAreaRatios.hasEuclideanVolumeGrowth (h : HasBoundedAreaRatios μ k) (i : ι) :
+    (μ i).HasEuclideanVolumeGrowth k := by
+  obtain ⟨Λ, hΛ⟩ := h
+  refine hasEuclideanVolumeGrowth_iff_forall.2 fun y ↦ ?_
+  exact ((exists_forall_measure_ball_le_iff y).1 ⟨Λ, hΛ i y⟩).1.upperDensityAtTop_lt_top y
+
+end BoundedAreaRatios
 
 end PseudoMetricSpace
 
