@@ -115,7 +115,7 @@ private lemma hasDerivAt_variationOfParameters (hk : k ≠ 0) {G ε T I : ℝ �
 /-- **The solution for `0 ≤ re k`.** If `0 ≤ re k`, `k ≠ 0`, and `g` is continuous and integrable
 on the tails of `(a, ∞)`, then `v'' = (k² + g) v` has a solution on `(a, ∞)` with
 `‖exp (k x) v(x) - 1‖ ≤ exp (∫ₓ^∞ ‖g‖ / ‖k‖) - 1`, so that `exp (k x) v(x) → 1`. -/
-lemma exists_solution_tendsto_exp_mul_of_nonneg_re (hk : k ≠ 0) (hkr : 0 ≤ k.re)
+lemma exists_solution_tendsto_exp_mul_of_re_nonneg (hk : k ≠ 0) (hkr : 0 ≤ k.re)
     (hgc : ContinuousOn g (Ioi a))
     (hgi : ∀ x ∈ Ioi a, IntegrableOn g (Ioi x)) :
     ∃ v v' : ℝ → ℂ, (∀ x ∈ Ioi a, HasDerivAt v (v' x) x ∧
@@ -170,7 +170,7 @@ open Asymptotics
 
 /-- If `0 < re k`, `u⁻²` is continuous on `[b, ∞)` and `exp (k t) u(t) → 1`, then
 the weighted primitive `exp (-2k x) ∫_b^x u⁻²` tends to `(2k)⁻¹`. -/
-lemma tendsto_weighted_primitive {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ}
+lemma tendsto_exp_mul_intervalIntegral_inv_sq {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ}
     (hu : ContinuousOn (fun t ↦ (u t ^ 2)⁻¹) (Ici b))
     (ha : Tendsto (fun t : ℝ ↦ Complex.exp (k * t) * u t) atTop (𝓝 1)) :
     Tendsto (fun x : ℝ ↦ Complex.exp (-(2 * k) * x) * ∫ t in b..x, (u t ^ 2)⁻¹)
@@ -210,7 +210,7 @@ lemma tendsto_weighted_primitive {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ}
 /-- **Reduction of order.** If `0 < re k` and `u` solves `u'' = q u` on `(a, ∞)` with
 `exp (k x) u(x) → 1`, then for some `b > a` the function `w = 2k u ∫_b^x u⁻²` solves the same
 equation on `(b, ∞)`, with derivative `2k (u' ∫_b^x u⁻² + u⁻¹)`, and `exp (-k x) w(x) → 1`. -/
-lemma exists_solution_tendsto_exp_neg_mul_of_pos_re (hk : 0 < k.re) {q u u' : ℝ → ℂ}
+lemma exists_solution_tendsto_exp_neg_mul_of_re_pos (hk : 0 < k.re) {q u u' : ℝ → ℂ}
     (hu : ∀ x ∈ Ioi a, HasDerivAt u (u' x) x ∧ HasDerivAt u' (q x * u x) x)
     (ha : Tendsto (fun x : ℝ ↦ Complex.exp (k * x) * u x) atTop (𝓝 1)) :
     ∃ b > a, (∀ x ∈ Ioi b,
@@ -247,7 +247,7 @@ lemma exists_solution_tendsto_exp_neg_mul_of_pos_re (hk : 0 < k.re) {q u u' : �
     · rw [hinv]
     · rw [div_eq_mul_inv]
       ring
-  · have hw := tendsto_weighted_primitive hk hcc ha
+  · have hw := tendsto_exp_mul_intervalIntegral_inv_sq hk hcc ha
     have h := (ha.mul hw).const_mul (2 * k)
     rw [show 2 * k * (1 * (2 * k)⁻¹) = 1 by field_simp] at h
     refine h.congr fun x ↦ ?_
@@ -280,13 +280,13 @@ theorem exists_solution_tendsto_exp_mul (hk : k ≠ 0)
       Tendsto (fun x : ℝ ↦ Complex.exp (k * x) * v x) atTop (𝓝 1) := by
     rcases le_or_gt 0 k.re with hkr | hkr
     · obtain ⟨v, v', hv, -, hlim⟩ :=
-        exists_solution_tendsto_exp_mul_of_nonneg_re hk hkr hgc hgi
+        exists_solution_tendsto_exp_mul_of_re_nonneg hk hkr hgc hgi
       exact ⟨a, le_rfl, v, v', hv, hlim⟩
     · -- The solution for `-k` is recessive; reduction of order gives the dominant one.
       have hneg : 0 < (-k).re := by simpa using hkr
       obtain ⟨u, u', hu, -, ha⟩ :=
-        exists_solution_tendsto_exp_mul_of_nonneg_re (neg_ne_zero.2 hk) hneg.le hgc hgi
-      obtain ⟨b, hb, hw, hwlim⟩ := exists_solution_tendsto_exp_neg_mul_of_pos_re hneg hu ha
+        exists_solution_tendsto_exp_mul_of_re_nonneg (neg_ne_zero.2 hk) hneg.le hgc hgi
+      obtain ⟨b, hb, hw, hwlim⟩ := exists_solution_tendsto_exp_neg_mul_of_re_pos hneg hu ha
       exact ⟨b, hb.le, _, _,
         fun x hx ↦ by simpa only [neg_sq] using hw x hx,
         by simpa only [neg_neg] using hwlim⟩
