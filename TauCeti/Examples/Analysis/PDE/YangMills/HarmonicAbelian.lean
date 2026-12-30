@@ -109,7 +109,7 @@ private theorem isHarmonicYangMills_iff_of_planeForm
               (EuclideanSpace.single 1 1) (EuclideanSpace.single 0 1)⟫_ℝ) = 0 := by
   rw [isHarmonicYangMills_iff hF, and_iff_right hA.contDiffOn.isRoughPotential]
   refine forall_congr' fun φ => ?_
-  rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv]
+  rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction_eq_integral]
   simp only [ContinuousLinearMap.bilinearHilbertSchmidtInner_smul_left,
     bilinearHilbertSchmidtInner_planeForm (hAX _)]
 
@@ -120,8 +120,8 @@ private theorem fderiv_inner_apply
     fderiv ℝ (fun y => ⟪X, φ y w⟫_ℝ) x v = ⟪X, fderiv ℝ φ x v w⟫_ℝ := by
   let L : (EuclideanSpace ℝ (Fin 4) →L[ℝ] S.NormedLieAlgebra) →L[ℝ] ℝ :=
     innerSL ℝ X ∘L ContinuousLinearMap.apply ℝ S.NormedLieAlgebra w
-  have h := (L.hasFDerivAt.comp x (hφ.differentiable one_ne_zero x).hasFDerivAt).fderiv
-  exact congrArg (· v) h
+  simpa [L, Function.comp_def] using
+    congrArg (· v) (L.fderiv_comp_left (hφ.differentiable one_ne_zero x))
 
 /-- **Constant curvature.** A potential on `ℝ⁴` with values in `ℝ X` and with constant curvature
 `c X dx₀ ∧ dx₁` is harmonic. -/

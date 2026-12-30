@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.PDE.YangMills.Rough.CharacteristicNumber.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.PDE.YangMills.Harmonic.CovariantDeriv
 import TauCeti.Analysis.PDE.YangMills.Rough.CharacteristicNumber.Vanishing
+import TauCeti.Analysis.PDE.YangMills.Rough.CovariantDeriv
 import TauCeti.Analysis.Sobolev.VectorD1p.Cutoff
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
@@ -88,8 +88,10 @@ private theorem setIntegral_bilinearWedgePow_add_testFunction_sub {Ω' : Opens E
   filter_upwards [h] with x hx
   rw [hx.1, hx.2]
 
-/-- A rough potential `A` in dimension `2k` agrees near a compact subset of `Ω` with a potential `B`
-on the whole space, with `B ∈ L^{2k}` and derivative and curvature in `L^k`. -/
+/-- For a rough potential `A` on `Ω` in dimension `2k`, with curvature `F`, and a compact `K ⊆ Ω`,
+there is a potential `B` on the whole space, with `B ∈ L^{2k}` and derivative and curvature in
+`L^k`, such that `B` and its curvature agree almost everywhere on `K` with `A` and its
+curvature. -/
 private theorem exists_memD1p_ae_eq (hE : finrank ℝ E = 2 * k)
     (hA : S.IsRoughPotential Ω A μ) (hF : S.HasCurvatureOn Ω A F μ) {K : Set E} (hK : IsCompact K)
     (hKΩ : K ⊆ Ω) [FiniteDimensional ℝ E] :

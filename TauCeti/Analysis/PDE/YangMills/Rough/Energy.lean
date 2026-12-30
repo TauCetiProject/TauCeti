@@ -376,15 +376,23 @@ theorem isFiniteEnergyPotential_iff : S.IsFiniteEnergyPotential Ω A μ ↔
   · rintro ⟨hA, F, hF, hF2⟩
     exact ⟨hA, hF.energy_lt_top_iff.2 hF2⟩
 
+/-- In dimension `d ≥ 4`, a rough potential has finite energy on relatively compact open subsets. -/
+theorem IsRoughPotential.isFiniteEnergyPotential [μ.IsAddHaarMeasure] {V : Opens E}
+    (hA : S.IsRoughPotential Ω A μ) (hd : 4 ≤ finrank ℝ E)
+    (hV : IsCompact (closure (V : Set E))) (hVΩ : closure (V : Set E) ⊆ Ω) :
+    S.IsFiniteEnergyPotential V A μ := by
+  obtain ⟨F, hF⟩ := hA.exists_hasCurvatureOn
+  have hle : V ≤ Ω := subset_closure.trans hVΩ
+  exact isFiniteEnergyPotential_iff.2 ⟨hA.mono hle, F, hF.mono hle,
+    (memLpLoc_iff.1 (hF.memLpLoc_two hA hd) _ hVΩ hV).mono_measure
+      (Measure.restrict_mono subset_closure le_rfl)⟩
+
 /-- **Finite-energy potentials in dimension four** are the potentials of class `W^{1,2}_loc` with
 square integrable curvature. -/
 theorem isFiniteEnergyPotential_iff_of_finrank_eq_four
     (hE : finrank ℝ E = 4) : S.IsFiniteEnergyPotential Ω A μ ↔
       MemW1pLoc 2 Ω A μ ∧ ∃ F, S.HasCurvatureOn Ω A F μ ∧ MemLp F 2 (μ.restrict Ω) := by
-  have h2 : ((finrank ℝ E : ℕ) / 2 : ℝ≥0∞) = 2 := by
-    rw [hE, eq_comm, ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top]
-    norm_num
-  rw [isFiniteEnergyPotential_iff, isRoughPotential_iff, h2]
+  rw [isFiniteEnergyPotential_iff, isRoughPotential_iff, finrank_div_two_eq_two hE]
 
 /-- **Potentials in `\dot H¹` have finite energy in dimension four**: if `A ∈ L⁴(Ω)` has a weak
 derivative in `L²(Ω)`, then `A` is a rough potential with square integrable curvature. -/

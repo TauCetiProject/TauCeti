@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.YangMills.Harmonic.CovariantDeriv
+public import TauCeti.Analysis.PDE.YangMills.Rough.CovariantDeriv
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Distribution.TestFunction.Dilation
+import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Translation
-import TauCeti.Analysis.Sobolev.Mollification.DivergenceForm
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
@@ -29,8 +31,9 @@ Yang–Mills equation `∑_l D_l F_{lk} = 0`. The case `d = 4`, with `A ∈ W^{1
 `F ∈ L²_loc`, is that of the finite-energy connections on `ℝ⁴`. The integral converges for every
 `d ≥ 3`, as `A ∈ L^d_loc` and `F ∈ L^{d/2}_loc`.
 
-The equation is local, only depends on the almost-everywhere class of `A`, holds for flat
-potentials, and is invariant under translations and under the dilations `A ↦ c A(c ·)`.
+The equation only depends on the almost-everywhere class of `A`, holds for flat potentials, and is
+invariant under translations and under the dilations `A ↦ c A(c ·)`. In dimension `d ≥ 3` it is
+local.
 
 ## Main declarations
 
@@ -40,9 +43,9 @@ In the namespace `TauCeti.CompactMatrixStructureGroup`:
   `isHarmonicYangMills_iff` for a given version of the curvature and
   `isHarmonicYangMills_iff_of_finrank_eq_four` for the formulation in dimension four.
 * `isHarmonicYangMills_iff_forall_sum_setIntegral`: the equation in components,
-  `-∑_l ∂_l F_{lk} = ∑_l [A_l, F_{lk}]` in the sense of distributions.
+  `-∑_l ∂_l F_{lk} = ∑_l [A_l, F_{lk}]` in the sense of distributions, for `d ≥ 3`.
 * `HasCurvatureOn.isHarmonicYangMills`: flat rough potentials are harmonic.
-* `isHarmonicYangMills_iSup_iff`: the equation is local.
+* `isHarmonicYangMills_iSup_iff`: the equation is local, for `d ≥ 3`.
 * `IsHarmonicYangMills.comp_add_right`, `IsHarmonicYangMills.dilate`: translations and dilations.
 
 ## References
@@ -73,7 +76,11 @@ with `d = dim E`, and its curvature `F` satisfies
 
 for every smooth compactly supported `𝔤`-valued one-form `φ` on `Ω`, the weak form of
 `∑_l D_l F_{lk} = 0`. It is enough to check this for one version of the curvature
-(`TauCeti.CompactMatrixStructureGroup.isHarmonicYangMills_iff`). -/
+(`TauCeti.CompactMatrixStructureGroup.isHarmonicYangMills_iff`).
+
+The integral converges in dimension `d ≥ 3`. In lower dimension the integrand need not be
+integrable, and an integral that does not converge counts as `0`, so the condition then says nothing
+for that `φ`. -/
 structure IsHarmonicYangMills (Ω : Opens E) (A : E → E →L[ℝ] S.NormedLieAlgebra)
     (μ : Measure E := by volume_tac) : Prop where
   /-- The potential is of class `W^{1,d/2}_loc`. -/
@@ -105,30 +112,13 @@ theorem isHarmonicYangMills_iff_of_finrank_eq_four (hE : finrank ℝ E = 4)
       ∀ φ : 𝓓(Ω, E →L[ℝ] S.NormedLieAlgebra),
         ∫ x in Ω, (F x).bilinearHilbertSchmidtInner (S.covariantDerivOfFDeriv (A x) (φ x)
           (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x)) ∂μ = 0 := by
-  have h2 : ((finrank ℝ E : ℕ) / 2 : ℝ≥0∞) = 2 := by
-    rw [hE, eq_comm, ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top]
-    norm_num
-  rw [isHarmonicYangMills_iff hF, isRoughPotential_iff, h2]
+  rw [isHarmonicYangMills_iff hF, isRoughPotential_iff, finrank_div_two_eq_two hE]
 
 /-- **Flat potentials are harmonic**: a rough potential with zero curvature is harmonic
 Yang–Mills. -/
 theorem HasCurvatureOn.isHarmonicYangMills (h : S.HasCurvatureOn Ω A 0 μ)
     (hA : S.IsRoughPotential Ω A μ) : S.IsHarmonicYangMills Ω A μ :=
   (isHarmonicYangMills_iff h).2 ⟨hA, fun φ => by simp⟩
-
-omit [BorelSpace E] in
-/-- In dimension at most one every curvature vanishes. -/
-theorem HasCurvatureOn.ae_eq_zero_of_finrank_le_one (h : S.HasCurvatureOn Ω A F μ)
-    (hd : finrank ℝ E ≤ 1) : F =ᵐ[μ.restrict Ω] 0 := by
-  obtain ⟨u, hu⟩ := finrank_le_one_iff.1 hd
-  filter_upwards [h.ae_apply_swap] with x hx
-  have hF : F x u u = 0 := by
-    have h2 := hx u u
-    rwa [eq_neg_iff_add_eq_zero, ← two_smul ℝ, smul_eq_zero_iff_right two_ne_zero] at h2
-  ext1 v; ext1 w
-  obtain ⟨a, rfl⟩ := hu v
-  obtain ⟨b, rfl⟩ := hu w
-  simp [hF]
 
 /-- The zero potential is harmonic Yang–Mills. -/
 @[simp]
@@ -143,7 +133,8 @@ theorem mono (h : S.IsHarmonicYangMills Ω A μ) (hΩ : Ω' ≤ Ω) : S.IsHarmon
   refine (isHarmonicYangMills_iff (hF.mono hΩ)).2 ⟨h.isRoughPotential.mono hΩ, fun φ => ?_⟩
   have h0 := h.setIntegral_eq_zero hF
     ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hΩ⟩
-  rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv] at h0 ⊢
+  rw [
+    setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction_eq_integral] at h0 ⊢
   exact h0
 
 /-- A harmonic potential may be changed on a null set. -/
@@ -169,7 +160,8 @@ theorem IsHarmonicYangMills.comp_add_right {b : E} (h : S.IsHarmonicYangMills Ω
   refine (isHarmonicYangMills_iff (hF.comp_add_right hΩ)).2
     ⟨h.isRoughPotential.comp_add_right hΩ, fun φ => ?_⟩
   have h0 := h.setIntegral_eq_zero hF (translateTestFunction hΩ φ)
-  rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv] at h0 ⊢
+  rw [
+    setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction_eq_integral] at h0 ⊢
   rw [← integral_add_right_eq_self _ b] at h0
   simpa only [translateTestFunction_apply, fderiv_translateTestFunction, add_sub_cancel_right]
     using h0
@@ -184,7 +176,8 @@ theorem IsHarmonicYangMills.dilate {c : ℝ} (h : S.IsHarmonicYangMills Ω A μ)
   obtain ⟨F, hF⟩ := h.isRoughPotential.exists_hasCurvatureOn
   refine (isHarmonicYangMills_iff (hF.dilate hΩ)).2 ⟨h.isRoughPotential.dilate hΩ, fun φ => ?_⟩
   have h0 := h.setIntegral_eq_zero hF (dilateTestFunction hc hΩ φ)
-  rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv] at h0 ⊢
+  rw [
+    setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction_eq_integral] at h0 ⊢
   -- At `c x` the covariant derivative of the dilated test one-form is `c⁻¹ D_{A_c} φ`.
   have hcov (x : E) : S.covariantDerivOfFDeriv (c • A (c • x)) (φ x)
       (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x) =
@@ -200,35 +193,6 @@ theorem IsHarmonicYangMills.dilate {c : ℝ} (h : S.IsHarmonicYangMills Ω A μ)
       (fderiv ℝ (dilateTestFunction hc hΩ φ : E → E →L[ℝ] S.NormedLieAlgebra) y))) c, h0,
     smul_zero, mul_zero, mul_zero]
 
-/-! ### Integrability of the terms of the equation -/
-
-/-- A rough potential is locally square integrable in dimension `d ≥ 2`. -/
-theorem IsRoughPotential.memLpLoc_two (hA : S.IsRoughPotential Ω A μ) (hd : 2 ≤ finrank ℝ E) :
-    MemLpLoc 2 Ω A μ :=
-  hA.memLpLoc_finrank.mono_exponent (by exact_mod_cast hd)
-
-/-- The curvature of a rough potential is locally square integrable in dimension `d ≥ 4`. -/
-theorem HasCurvatureOn.memLpLoc_two (h : S.HasCurvatureOn Ω A F μ)
-    (hA : S.IsRoughPotential Ω A μ) (hd : 4 ≤ finrank ℝ E) : MemLpLoc 2 Ω F μ := by
-  refine (h.memLpLoc hA).mono_exponent ?_
-  rw [ENNReal.le_div_iff_mul_le (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top)]
-  exact_mod_cast (by omega : 2 * 2 ≤ finrank ℝ E)
-
-private theorem holderConjugate_three : ENNReal.HolderConjugate 3 (3 / 2) := by
-  refine ENNReal.holderConjugate_iff.2 ?_
-  rw [ENNReal.inv_div (.inl ENNReal.ofNat_ne_top) (.inl two_ne_zero), ← one_div,
-    ENNReal.div_add_div_same]
-  norm_num
-  exact ENNReal.div_self three_ne_zero ENNReal.ofNat_ne_top
-
-private theorem IsRoughPotential.memLpLoc_three (hA : S.IsRoughPotential Ω A μ)
-    (hd : 3 ≤ finrank ℝ E) : MemLpLoc 3 Ω A μ :=
-  hA.memLpLoc_finrank.mono_exponent (by exact_mod_cast hd)
-
-private theorem HasCurvatureOn.memLpLoc_three_div_two (h : S.HasCurvatureOn Ω A F μ)
-    (hA : S.IsRoughPotential Ω A μ) (hd : 3 ≤ finrank ℝ E) : MemLpLoc (3 / 2) Ω F μ :=
-  (h.memLpLoc hA).mono_exponent (ENNReal.div_le_div_right (by exact_mod_cast hd) 2)
-
 /-! ### Locality -/
 
 /-- **The Yang–Mills equation is local**: in dimension `d ≥ 3`, a potential is harmonic on the union
@@ -241,9 +205,8 @@ theorem isHarmonicYangMills_iSup_iff (hd : 3 ≤ finrank ℝ E) {ι : Type*} (V 
       isRoughPotential_iff.1 (h i).isRoughPotential)
   obtain ⟨F, hF⟩ := hA.exists_hasCurvatureOn
   refine (isHarmonicYangMills_iff hF).2 ⟨hA, fun φ => ?_⟩
-  have := holderConjugate_three
-  have hint := integrable_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv
-    (hA.memLpLoc_three hd) (hF.memLpLoc_three_div_two hA hd)
+  have hint := integrable_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction
+    hA.memLpLoc_finrank (hF.memLpLoc hA) (ENNReal.inv_add_inv_div_two_le_one (by exact_mod_cast hd))
   -- The left-hand side of the equation, as an additive map on test one-forms.
   let T : 𝓓(⨆ i, V i, E →L[ℝ] S.NormedLieAlgebra) →+ ℝ :=
     { toFun := fun φ => ∫ x, (F x).bilinearHilbertSchmidtInner (S.covariantDerivOfFDeriv (A x)
@@ -261,27 +224,30 @@ theorem isHarmonicYangMills_iSup_iff (hd : 3 ≤ finrank ℝ E) {ι : Type*} (V 
     refine ⟨V i, (V i).isOpen, hi, fun φ hφ => ?_⟩
     have h0 := (h i).setIntegral_eq_zero (hF.mono (le_iSup V i))
       ⟨φ, φ.contDiff, φ.hasCompactSupport, hφ⟩
-    rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv] at h0
+    rw [
+      setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction_eq_integral] at h0
     exact h0
-  rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv]
+  rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction_eq_integral]
   exact DFunLike.congr_fun hT φ
 
 /-! ### The equation in components -/
 
-variable {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ E)
-
 omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
-/-- The nonlinear term `∑_l [A_l, F_{lk}]` of the Yang–Mills equation is locally integrable for `A`
-in `Lᵖ_loc` and `F` in `L^q_loc` with `1/p + 1/q ≤ 1`. -/
+/-- For `A` in `Lᵖ_loc` and `F` in `L^q_loc` with `1/p + 1/q ≤ 1`, and finitely many vectors `v l`,
+the field `∑_l [A(v l), F(v l, w)]` is locally integrable. If the `v l` form an orthonormal basis,
+it is the nonlinear term of the Yang–Mills equation. -/
 theorem locallyIntegrableOn_sum_lie [LocallyCompactSpace E] [IsFiniteMeasureOnCompacts μ]
-    {p q : ℝ≥0∞} (hA : MemLpLoc p Ω A μ) (hF : MemLpLoc q Ω F μ) (hpq : p⁻¹ + q⁻¹ ≤ 1) (w : E) :
-    LocallyIntegrableOn (fun x => ∑ l, ⁅A x (e l), F x (e l) w⁆) Ω μ := by
+    {ι : Type*} [Fintype ι] {p q : ℝ≥0∞} (v : ι → E) (hA : MemLpLoc p Ω A μ)
+    (hF : MemLpLoc q Ω F μ) (hpq : p⁻¹ + q⁻¹ ≤ 1) (w : E) :
+    LocallyIntegrableOn (fun x => ∑ l, ⁅A x (v l), F x (v l) w⁆) Ω μ := by
   rw [← memLpLoc_one_iff_locallyIntegrableOn Ω.isOpen.isLocallyClosed]
   refine memLpLoc_iff.2 fun K hKΩ hK => memLp_finsetSum _ fun l _ => ?_
   simpa using memLpLoc_iff.1 (((hA.clm_comp (ContinuousLinearMap.apply ℝ S.NormedLieAlgebra
-    (e l))).clm_comp (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)).memLpLoc_one_clm_apply
-      ((hF.clm_comp (ContinuousLinearMap.apply ℝ (E →L[ℝ] S.NormedLieAlgebra) (e l))).clm_comp
+    (v l))).clm_comp (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)).memLpLoc_one_clm_apply
+      ((hF.clm_comp (ContinuousLinearMap.apply ℝ (E →L[ℝ] S.NormedLieAlgebra) (v l))).clm_comp
         (ContinuousLinearMap.apply ℝ S.NormedLieAlgebra w)) hpq) K hKΩ hK
+
+variable {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ E)
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- **The integrated pairing of `F` with `D_A B` in an orthonormal basis.** -/
@@ -311,32 +277,15 @@ private theorem integrableOn_inner_component (hd : 3 ≤ finrank ℝ E)
     (∀ l, IntegrableOn (fun x =>
       ⟪fderiv ℝ (η : E → S.NormedLieAlgebra) x (e l), F x (e l) (e k)⟫_ℝ) Ω μ) ∧
       IntegrableOn (fun x => ⟪η x, ∑ l, ⁅A x (e l), F x (e l) (e k)⁆⟫_ℝ) Ω μ := by
-  have hF' := hF.memLpLoc_three_div_two hA hd
-  have hpq : (3 : ℝ≥0∞)⁻¹ + (3 / 2)⁻¹ ≤ 1 := (ENNReal.holderConjugate_iff.1
-    holderConjugate_three).le
-  have hp : (1 : ℝ≥0∞) ≤ 3 / 2 := by
-    rw [ENNReal.le_div_iff_mul_le (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top)]
-    norm_num
-  refine ⟨fun l => ?_, integrableOn_inner_of_memLp_top η.hasCompactSupport η.tsupport_subset
-    (η.continuous.memLp_of_hasCompactSupport η.hasCompactSupport)
-      (locallyIntegrableOn_sum_lie e (hA.memLpLoc_three hd) hF' hpq (e k))⟩
-  have hG : LocallyIntegrableOn (fun x => F x (e l) (e k)) Ω μ :=
+  have hF' := hF.memLpLoc hA
+  have hpq := ENNReal.inv_add_inv_div_two_le_one (p := finrank ℝ E) (by exact_mod_cast hd)
+  have hG (l : ι) : LocallyIntegrableOn (fun x => F x (e l) (e k)) Ω μ :=
     ((hF'.clm_comp (ContinuousLinearMap.apply ℝ (E →L[ℝ] S.NormedLieAlgebra) (e l))).clm_comp
-      (ContinuousLinearMap.apply ℝ S.NormedLieAlgebra (e k))).locallyIntegrableOn hp
-        Ω.isOpen.isLocallyClosed
-  simpa only [TestFunction.lineDerivOp_apply_eq_fderiv] using
-    integrableOn_inner_of_memLp_top (∂_{e l} η).hasCompactSupport (∂_{e l} η).tsupport_subset
-      ((∂_{e l} η).continuous.memLp_of_hasCompactSupport (∂_{e l} η).hasCompactSupport) hG
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The derivative of a test function composed with a continuous linear map. -/
-private theorem fderiv_postcompCLM_apply {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [NormedAddCommGroup W] [NormedSpace ℝ W] (L : V →L[ℝ] W) (φ : 𝓓(Ω, V)) (x v : E) :
-    fderiv ℝ (TestFunction.postcompCLM (𝕜 := ℝ) L φ : E → W) x v =
-      L (fderiv ℝ (φ : E → V) x v) := by
-  rw [← TestFunction.lineDerivOp_apply_eq_fderiv, TestFunction.lineDerivOp_eq_lineDerivCLM ℝ,
-    TestFunction.lineDerivCLM_postcompCLM, TestFunction.postcompCLM_apply, Function.comp_apply,
-    ← TestFunction.lineDerivOp_eq_lineDerivCLM ℝ, TestFunction.lineDerivOp_apply_eq_fderiv]
+      (ContinuousLinearMap.apply ℝ S.NormedLieAlgebra (e k))).locallyIntegrableOn
+        (ENNReal.one_le_right_of_inv_add_inv_le_one hpq) Ω.isOpen.isLocallyClosed
+  exact ⟨fun l => (η.integrable_inner_fderiv (hG l) (e l)).integrableOn,
+    (η.integrable_inner
+      (locallyIntegrableOn_sum_lie e hA.memLpLoc_finrank hF' hpq (e k))).integrableOn⟩
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The test one-form `η ⊗ e k`, whose only component in the basis `e` is the `k`-th, `η`. -/
@@ -351,7 +300,7 @@ private theorem exists_testFunction_component [DecidableEq ι] (k : ι)
     simp [L, e.inner_eq_ite]
   refine ⟨TestFunction.postcompCLM (𝕜 := ℝ) L η, fun x j => ?_, fun x v j => ?_⟩
   · rw [TestFunction.postcompCLM_apply, Function.comp_apply, hL]
-  · rw [fderiv_postcompCLM_apply, hL]
+  · rw [TestFunction.fderiv_postcompCLM_apply le_top, hL]
 
 /-- **The Yang–Mills equation in components.** In dimension `d ≥ 3` and in an orthonormal basis `e`,
 a rough potential `A` with curvature `F` is harmonic exactly when, for every `k`,
@@ -400,7 +349,7 @@ theorem isHarmonicYangMills_iff_forall_sum_setIntegral (hd : 3 ≤ finrank ℝ E
         ContinuousLinearMap.apply_apply]
     have hdη (k : ι) (x v : E) : fderiv ℝ (η k : E → S.NormedLieAlgebra) x v =
         fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x v (e k) := by
-      simp only [η, fderiv_postcompCLM_apply, ContinuousLinearMap.apply_apply]
+      simp only [η, TestFunction.fderiv_postcompCLM_apply le_top, ContinuousLinearMap.apply_apply]
     rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_eq_sum e
       (fun k l => by simpa only [hdη] using (hint (η k) k).1 l)
       (fun k => by simpa only [hη] using (hint (η k) k).2)]

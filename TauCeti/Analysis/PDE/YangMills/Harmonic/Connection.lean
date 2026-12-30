@@ -137,10 +137,7 @@ theorem isHarmonicYangMills_of_ae_curvatureNorm_eq_zero (hd : 3 ≤ finrank ℝ 
     filter_upwards [h, D.ae_curvatureNorm_eq hd hF] with x hx hxF hi
     have h0 := (Real.sqrt_eq_zero (mul_nonneg (by norm_num)
       (F x).bilinearHilbertSchmidtEnergy_nonneg)).1 ((hxF hi).symm.trans (hx (P.cover_le i hi)))
-    have hsq := (F x).sq_norm_le_bilinearHilbertSchmidtEnergy
-    have h1 : ‖F x‖ ^ 2 = 0 := le_antisymm (by linarith) (sq_nonneg _)
-    have h2 : ‖F x‖ = 0 := by simpa using h1
-    exact (ContinuousLinearMap.opNorm_zero_iff _).1 h2
+    exact (ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_zero_iff _).1 (by linarith)
   exact (hF.congr_ae_curvature hF0).isHarmonicYangMills (D.isRoughPotential i)
 
 end ConnectionOn

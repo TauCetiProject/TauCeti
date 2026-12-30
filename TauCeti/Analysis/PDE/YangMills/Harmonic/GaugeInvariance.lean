@@ -11,6 +11,7 @@ import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Group
 import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.Analysis.Sobolev.Mollification.DivergenceForm
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
 /-!
@@ -57,15 +58,11 @@ theorem IsHarmonicYangMills.setIntegral_eq_zero_of_hasWeakFDerivOn
   have hA := h.isRoughPotential
   have hF2 := hF.memLpLoc_two hA hd
   let e := stdOrthonormalBasis ℝ E
-  have hJ (k) := locallyIntegrableOn_sum_lie e (hA.memLpLoc_two (by omega)) hF2
-    ENNReal.inv_two_add_inv_two.le (e k)
+  have h22 : (2 : ℝ≥0∞)⁻¹ + 2⁻¹ ≤ 1 := ENNReal.inv_two_add_inv_two.le
+  have hJ (k) := locallyIntegrableOn_sum_lie e (hA.memLpLoc_two (by omega)) hF2 h22 (e k)
   have hD2 := hψ.memLp_restrict_of_memLpLoc hψc hψΩ hDψ
-  have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
-  have hconj : (2 : ℝ≥0∞).conjExponent = 2 := by
-    rw [ENNReal.HolderConjugate.conjExponent_eq (p := 2) (q := 2)]
-  have hG (l k) : MemLpLoc (2 : ℝ≥0∞).conjExponent Ω (fun x => F x (e l) (e k)) μ := by
-    rw [hconj]
-    exact (hF2.clm_comp (ContinuousLinearMap.apply ℝ (E →L[ℝ] S.NormedLieAlgebra) (e l))).clm_comp
+  have hG (l k) : MemLpLoc 2 Ω (fun x => F x (e l) (e k)) μ :=
+    (hF2.clm_comp (ContinuousLinearMap.apply ℝ (E →L[ℝ] S.NormedLieAlgebra) (e l))).clm_comp
       (ContinuousLinearMap.apply ℝ S.NormedLieAlgebra (e k))
   -- The components of `ψ`.
   let L (k) : (E →L[ℝ] S.NormedLieAlgebra) →L[ℝ] S.NormedLieAlgebra :=
@@ -80,10 +77,10 @@ theorem IsHarmonicYangMills.setIntegral_eq_zero_of_hasWeakFDerivOn
     have h := (ContinuousLinearMap.compL ℝ E _ _ (L k)).comp_memLp' hD2
     simpa only [Function.comp_def, ContinuousLinearMap.compL_apply] using h
   rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_eq_sum e
-    (fun k l => (hψk k).integrableOn_inner_apply (hc k) (hs k) (hD2k k) (hG l k) (e l))
-    (fun k => integrableOn_inner_of_memLp_top (hc k) (hs k) (hb k) (hJ k))]
+    (fun k l => (hψk k).integrableOn_inner_apply (hc k) (hs k) (hD2k k) (hG l k) h22 (e l))
+    (fun k => ((hJ k).integrable_inner_left_of_memLp_top (hb k) (hc k) (hs k)).integrableOn)]
   refine Finset.sum_eq_zero fun k _ => sub_eq_zero.2 ?_
-  exact (hψk k).sum_setIntegral_inner_eq_of_forall_testFunction (fun l => hG l k) (hJ k)
+  exact (hψk k).sum_setIntegral_inner_eq_of_forall_testFunction (fun l => hG l k) h22 (hJ k)
     ((isHarmonicYangMills_iff_forall_sum_setIntegral e (by omega) hA hF).1 h k) (hc k) (hs k) (hb k)
     (hD2k k)
 
@@ -186,10 +183,8 @@ theorem isHarmonicYangMills (hg : S.IsGaugeTransformOn Ω O A A' μ)
   have hF := hDA.hasCurvatureOn (S := S)
   have hψK : tsupport ψ ⊆ K := closure_minimal support_indicator_subset (isClosed_tsupport _)
   have hψb : MemLp ψ ∞ μ := memLp_top_indicator_sub φ hBr hA hAd
-  have h2 : (2 : ℝ≥0∞) ≤ (finrank ℝ E : ℕ) / 2 := by
-    rw [ENNReal.le_div_iff_mul_le (.inl two_ne_zero) (.inl ENNReal.ofNat_ne_top)]
-    exact_mod_cast (by omega : 2 * 2 ≤ finrank ℝ E)
-  have hDψ : MemLpLoc 2 Ω (fun x => DB x - DA x) μ := (hDB2.sub hDA2).mono_exponent h2
+  have hDψ : MemLpLoc 2 Ω (fun x => DB x - DA x) μ := (hDB2.sub hDA2).mono_exponent
+    (two_le_finrank_div_two hd)
   rw [← h.setIntegral_eq_zero_of_hasWeakFDerivOn hF hd hψ
     (φ.hasCompactSupport.isCompact.of_isClosed_subset (isClosed_tsupport ψ) hψK)
     (hψK.trans φ.tsupport_subset) hψb hDψ]

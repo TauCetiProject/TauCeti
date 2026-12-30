@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Distribution.TestFunction
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.TwoSlotInner
 public import TauCeti.Analysis.PDE.YangMills.Rough.Curvature
 import TauCeti.Analysis.Calculus.Bilinear
-import TauCeti.Analysis.Normed.Operator.Bilinear
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
@@ -38,10 +38,10 @@ In the namespace `TauCeti.CompactMatrixStructureGroup`:
 * `curvatureOfFDeriv_add`: the expansion of the curvature.
 * `bilinearHilbertSchmidtInner_covariantDerivOfFDeriv`: the pairing of a bilinear form `F` with
   `D_A B` in an orthonormal basis, with the bracket moved to `F`.
-* `memLp_covariantDerivOfFDeriv`: for a test one-form `φ`, `D_A φ` is as integrable as `A` is
-  locally.
-* `integrable_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv`: the pairing of `F ∈ L^q_loc` with
-  `D_A φ` is integrable for `A ∈ Lᵖ_loc`, with conjugate exponents.
+* `memLp_covariantDerivOfFDeriv_testFunction`: for a test one-form `φ`, `D_A φ` is as integrable as
+  `A` is locally.
+* `integrable_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction`: the pairing of
+  `F ∈ L^q_loc` with `D_A φ` is integrable for `A ∈ Lᵖ_loc`, if `1/p + 1/q ≤ 1`.
 * `HasCurvatureOn.add_testFunction`: the curvature `F + d_A φ + [φ, φ]` of `A + φ`, for a test
   one-form `φ`; it is as integrable as `F` by `memLp_curvature_add_testFunction`.
 
@@ -147,8 +147,8 @@ variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
 omit [BorelSpace E] in
 /-- Pairings with the covariant derivative of a test one-form on `Ω` may be integrated over the
 whole space. -/
-theorem setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv [FiniteDimensional ℝ E]
-    (φ : 𝓓(Ω, E →L[ℝ] S.NormedLieAlgebra)) :
+theorem setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction_eq_integral
+    [FiniteDimensional ℝ E] (φ : 𝓓(Ω, E →L[ℝ] S.NormedLieAlgebra)) :
     ∫ x in Ω, (F x).bilinearHilbertSchmidtInner (S.covariantDerivOfFDeriv (A x) (φ x)
         (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x)) ∂μ =
       ∫ x, (F x).bilinearHilbertSchmidtInner (S.covariantDerivOfFDeriv (A x) (φ x)
@@ -162,58 +162,37 @@ variable [FiniteDimensional ℝ E] [IsFiniteMeasureOnCompacts μ]
 omit [FiniteDimensional ℝ E] in
 /-- For a potential `A` that is locally `Lᵖ` on `Ω` and a test one-form `φ` on `Ω`, the covariant
 derivative `D_A φ` lies in `Lᵖ`. -/
-theorem memLp_covariantDerivOfFDeriv {p : ℝ≥0∞} (hA : MemLpLoc p Ω A μ)
+theorem memLp_covariantDerivOfFDeriv_testFunction {p : ℝ≥0∞} (hA : MemLpLoc p Ω A μ)
     (φ : 𝓓(Ω, E →L[ℝ] S.NormedLieAlgebra)) :
     MemLp (fun x => S.covariantDerivOfFDeriv (A x) (φ x)
       (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x)) p μ := by
-  set K := tsupport (φ : E → E →L[ℝ] S.NormedLieAlgebra)
-  have hK : IsCompact K := φ.hasCompactSupport
-  -- The potential may be cut off outside the support of `φ`.
-  have ha : MemLp (K.indicator A) p μ := (memLp_indicator_iff_restrict
-    hK.measurableSet.nullMeasurableSet).2 (memLpLoc_iff.1 hA K φ.tsupport_subset hK)
-  have heq : (fun x => S.covariantDerivOfFDeriv (A x) (φ x)
-      (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x)) =
-      fun x => S.covariantDerivOfFDeriv (K.indicator A x) (φ x)
-        (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x) := by
-    funext x
-    by_cases hx : x ∈ K
-    · rw [indicator_of_mem hx]
-    · rw [covariantDerivOfFDeriv_testFunction_eq_zero _ φ hx,
-        covariantDerivOfFDeriv_testFunction_eq_zero _ φ hx]
-  have hD : MemLp (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra)) p μ :=
-    (φ.contDiff.continuous_fderiv (by simp)).memLp_of_hasCompactSupport
-      (φ.hasCompactSupport.fderiv (𝕜 := ℝ))
-  have hφ : MemLp (φ : E → E →L[ℝ] S.NormedLieAlgebra) ∞ μ :=
-    φ.continuous.memLp_of_hasCompactSupport φ.hasCompactSupport
+  have hD : MemLpLoc p Ω (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra)) μ :=
+    (φ.contDiff.continuous_fderiv (by simp)).memLpLoc
+  have hφ : MemLpLoc ∞ Ω (φ : E → E →L[ℝ] S.NormedLieAlgebra) μ := φ.continuous.memLpLoc
   -- The type arguments are explicit because unifying them through the norms on spaces of
   -- continuous linear maps is slow.
-  have hbracket := ContinuousLinearMap.memLp_of_bilin (𝕜 := ℝ) (E := E →L[ℝ] S.NormedLieAlgebra)
-    (F := E →L[ℝ] S.NormedLieAlgebra) (G := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) p
-    (ContinuousLinearMap.precompL E
-      (ContinuousLinearMap.precompR E (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra))) ha hφ
-  have happly (x : E) : ContinuousLinearMap.precompL E (ContinuousLinearMap.precompR E
-      (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)) (K.indicator A x) (φ x) =
-      (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra).bilinearComp (K.indicator A x) (φ x) := by
-    ext1 v; ext1 w
-    simp [ContinuousLinearMap.precompR]
-  simp only [happly] at hbracket
-  rw [heq]
-  simp only [covariantDerivOfFDeriv]
-  let _ : SeminormedAddCommGroup (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :=
-    NormedAddCommGroup.toSeminormedAddCommGroup
-  exact hD.add hbracket
+  have hbracket : MemLpLoc p Ω (fun x => S.bracketL (A x) (φ x)) μ := memLpLoc_iff.2 fun K hKΩ hK =>
+    ContinuousLinearMap.memLp_of_bilin (𝕜 := ℝ) (E := E →L[ℝ] S.NormedLieAlgebra)
+      (F := E →L[ℝ] S.NormedLieAlgebra) (G := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) p S.bracketL
+      (memLpLoc_iff.1 hA K hKΩ hK) (memLpLoc_iff.1 hφ K hKΩ hK)
+  simp only [bracketL_apply] at hbracket
+  exact MemLpLoc.memLp_of_forall_notMem_eq_zero (hD.add hbracket) φ.hasCompactSupport
+    φ.tsupport_subset fun x hx => covariantDerivOfFDeriv_testFunction_eq_zero _ φ hx
 
-/-- For `A` locally `Lᵖ` and `F` locally `L^q` on `Ω`, with conjugate exponents `p` and `q`, the
-pairing of `F` with the covariant derivative `D_A φ` of a test one-form is integrable. -/
-theorem integrable_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv {p q : ℝ≥0∞}
-    [ENNReal.HolderConjugate p q] (hA : MemLpLoc p Ω A μ) (hF : MemLpLoc q Ω F μ)
+/-- For `A` locally `Lᵖ` and `F` locally `L^q` on `Ω`, with `1/p + 1/q ≤ 1`, the pairing of
+`F` with the covariant derivative `D_A φ` of a test one-form is integrable. -/
+theorem integrable_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction
+    {p q : ℝ≥0∞} (hA : MemLpLoc p Ω A μ) (hF : MemLpLoc q Ω F μ) (hpq : p⁻¹ + q⁻¹ ≤ 1)
     (φ : 𝓓(Ω, E →L[ℝ] S.NormedLieAlgebra)) :
     Integrable (fun x => (F x).bilinearHilbertSchmidtInner (S.covariantDerivOfFDeriv (A x) (φ x)
       (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x))) μ := by
-  have : ENNReal.HolderConjugate q p := .symm
-  have hK := (memLpLoc_iff.1 hF _ φ.tsupport_subset
+  have : ENNReal.HolderConjugate p p.conjExponent :=
+    .conjExponent (ENNReal.one_le_left_of_inv_add_inv_le_one hpq)
+  have : ENNReal.HolderConjugate p.conjExponent p := .symm
+  have hF' := hF.mono_exponent (ENNReal.conjExponent_le_of_inv_add_inv_le_one hpq)
+  have hK := (memLpLoc_iff.1 hF' _ φ.tsupport_subset
     φ.hasCompactSupport).integrable_bilinearHilbertSchmidtInner
-      ((memLp_covariantDerivOfFDeriv hA φ).restrict _)
+      ((memLp_covariantDerivOfFDeriv_testFunction hA φ).restrict _)
   refine (integrableOn_iff_integrable_of_support_subset fun x hx => ?_).1 hK
   by_contra hxK
   exact hx (by simp only [covariantDerivOfFDeriv_testFunction_eq_zero _ φ hxK,
@@ -222,13 +201,13 @@ theorem integrable_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv {p q : ℝ
 omit [FiniteDimensional ℝ E] in
 /-- The antisymmetrized covariant derivative `d_A φ` of a test one-form lies in `Lᵖ` if the
 potential is locally `Lᵖ`. -/
-theorem memLp_covariantDerivOfFDeriv_sub_flip {p : ℝ≥0∞} (hA : MemLpLoc p Ω A μ)
+theorem memLp_covariantDerivOfFDeriv_testFunction_sub_flip {p : ℝ≥0∞} (hA : MemLpLoc p Ω A μ)
     (φ : 𝓓(Ω, E →L[ℝ] S.NormedLieAlgebra)) :
     MemLp (fun x => S.covariantDerivOfFDeriv (A x) (φ x)
         (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x) -
       (S.covariantDerivOfFDeriv (A x) (φ x)
         (fderiv ℝ (φ : E → E →L[ℝ] S.NormedLieAlgebra) x)).flip) p μ := by
-  have h := memLp_covariantDerivOfFDeriv hA φ
+  have h := memLp_covariantDerivOfFDeriv_testFunction hA φ
   -- The type arguments are explicit because unifying them through the norms on spaces of
   -- continuous linear maps is slow.
   have hflip := ContinuousLinearMap.comp_memLp' (E := E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra)
@@ -287,7 +266,7 @@ theorem memLp_curvature_add_testFunction {p : ℝ≥0∞} (hA : MemLpLoc p Ω A 
       (μ.restrict Ω) := by
   let _ : SeminormedAddCommGroup (E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra) :=
     NormedAddCommGroup.toSeminormedAddCommGroup
-  exact (hF.add ((memLp_covariantDerivOfFDeriv_sub_flip hA φ).restrict _)).add
+  exact (hF.add ((memLp_covariantDerivOfFDeriv_testFunction_sub_flip hA φ).restrict _)).add
     ((memLp_lie_testFunction p φ).restrict _)
 
 end TauCeti.CompactMatrixStructureGroup

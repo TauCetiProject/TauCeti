@@ -127,6 +127,7 @@ theorem bilinearHilbertSchmidtInner_sub_right (T T₁ T₂ : E →L[ℝ] E₂ �
     (stdOrthonormalBasis ℝ E₂), sub_apply, inner_sub_right, Finset.sum_sub_distrib]
 
 /-- The two-slot inner product is jointly continuous for the operator norm. -/
+@[continuity, fun_prop]
 theorem continuous_bilinearHilbertSchmidtInner :
     Continuous fun T : (E →L[ℝ] E₂ →L[ℝ] F) × (E →L[ℝ] E₂ →L[ℝ] F) ↦
       T.1.bilinearHilbertSchmidtInner T.2 := by

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.PDE.YangMills.Harmonic.Basic
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.Topology.Sets.Opens
@@ -176,7 +175,7 @@ theorem hasDerivAt_toReal_energy (hF : S.HasCurvatureOn V A F μ) (hA : MemLpLoc
   rw [← hlin]
   simp only [fun t => (hF.add_smul_testFunction φ t).toReal_energy_eq_integral]
   exact hasDerivAt_integral_half_bilinearHilbertSchmidtEnergy (hF.energy_lt_top_iff.1 hE)
-    ((memLp_covariantDerivOfFDeriv_sub_flip hA φ).restrict V)
+    ((memLp_covariantDerivOfFDeriv_testFunction_sub_flip hA φ).restrict V)
     ((memLp_lie_testFunction (μ := μ) 2 φ).restrict V)
 
 end HasCurvatureOn
@@ -204,16 +203,6 @@ theorem IsFiniteEnergyPotential.isHarmonicYangMills_iff_forall_hasDerivAt_energy
   refine ⟨fun h0 => by simpa only [h0, mul_zero] using h, fun h0 => ?_⟩
   simpa using h.unique h0
 
-/-- In dimension `d ≥ 4`, a rough potential has finite energy on relatively compact open subsets. -/
-theorem IsRoughPotential.isFiniteEnergyPotential (hA : S.IsRoughPotential Ω A μ)
-    (hd : 4 ≤ finrank ℝ E) (hV : IsCompact (closure (V : Set E))) (hVΩ : closure (V : Set E) ⊆ Ω) :
-    S.IsFiniteEnergyPotential V A μ := by
-  obtain ⟨F, hF⟩ := hA.exists_hasCurvatureOn
-  have hle : V ≤ Ω := subset_closure.trans hVΩ
-  exact isFiniteEnergyPotential_iff.2 ⟨hA.mono hle, F, hF.mono hle,
-    (memLpLoc_iff.1 (hF.memLpLoc_two hA hd) _ hVΩ hV).mono_measure
-      (Measure.restrict_mono subset_closure le_rfl)⟩
-
 /-- **The weak Yang–Mills equation is the vanishing of the first variation of the energy.** In
 dimension `d ≥ 4`, a rough potential `A` on `Ω` is harmonic exactly when, for every relatively
 compact open subset `V` of `Ω` and every smooth one-form `φ` with compact support in `V`, the energy
@@ -237,7 +226,9 @@ theorem isHarmonicYangMills_iff_forall_hasDerivAt_energy (hd : 4 ≤ finrank ℝ
     have h0 := (((hA.isFiniteEnergyPotential hd hV
       hVΩ).isHarmonicYangMills_iff_forall_hasDerivAt_energy).2 (h V hV hVΩ)
         ).setIntegral_eq_zero (hF.mono hle) ⟨φ, φ.contDiff, φ.hasCompactSupport, hKV⟩
-    rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv] at h0 ⊢
+    rw [
+      setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction_eq_integral] at h0
+    rw [setIntegral_bilinearHilbertSchmidtInner_covariantDerivOfFDeriv_testFunction_eq_integral]
     exact h0
 
 /-- **Local minimizers of the energy are harmonic.** In dimension `d ≥ 4`, let `A` be a rough
