@@ -321,13 +321,9 @@ include hδ hmul in
 /-- **The Hochschild homology of a quasi-free algebra vanishes above degree one**: if the derivation
 `δ : A → A ⊗ A ⊗ A` lifts `x ↦ x ⊗ 1 - 1 ⊗ x`, then `HHₙ₊₂(A, M) = 0` for every bimodule `M`. -/
 theorem isZero_hochschildHomology_add_two_of_derivation [SMulCommClass A Aᵐᵒᵖ M] (n : ℕ) :
-    Limits.IsZero (hochschildHomology k A M (n + 2)) := by
-  have hd (p : ℕ) : ((hochschildChainComplex k A M).d (p + 1) p).hom = hochschildBoundary k A M p :=
-    congrArg ModuleCat.Hom.hom (hochschildChainComplex_d k A M p)
-  rw [← HomologicalComplex.exactAt_iff_isZero_homology,
-    (hochschildChainComplex k A M).exactAt_iff_range_eq_ker (ChainComplex.prev ℕ (n + 2))
-      (ChainComplex.next_nat_succ (n + 1)), hd, hd]
-  exact range_hochschildBoundary_eq_ker_of_derivation δ hδ hmul n
+    Limits.IsZero (hochschildHomology k A M (n + 2)) :=
+  isZero_hochschildHomology_succ_of_exact
+    (LinearMap.exact_iff.2 (range_hochschildBoundary_eq_ker_of_derivation δ hδ hmul n).symm)
 
 end Homotopy
 

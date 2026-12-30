@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -15,6 +17,10 @@ import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 The finite-union inequality of Chung and Erdős bounds the measure of a union in terms of
 the summed masses and pairwise overlaps. Applying it on each tail yields a quantitative
 lower bound on the measure of the limsup. No independence is required.
+
+The Cauchy–Schwarz inequality also bounds from below the probability that a nonnegative variable `M`
+is nonzero while a second variable `J` is at most a constant times `M ^ 2`
+(`MeasureTheory.Measure.le_measure_ne_zero_and_mul_le_sq`).
 
 ## References
 
@@ -131,5 +137,64 @@ theorem inv_le_measure_limsup_of_frequently_overlap_le {X : Type*} [MeasurableSp
   refine ⟨Finset.Icc m n, fun j hj ↦ (Finset.mem_Icc.mp hj).1, ?_, hpair⟩
   exact ne_of_gt ((pos_iff_ne_zero.mpr hpos).trans_le
     (Finset.single_le_sum (fun j _ ↦ (zero_le : 0 ≤ μ (A j))) (Finset.mem_Icc.mpr ⟨hi, hn⟩)))
+
+/-- **A second-moment bound for two variables.** Let `M` and `J` be nonnegative variables on a
+probability space, or on a space of measure zero, and let `0 < b < ∞`. Suppose that `a ≤ ∫⁻ M`,
+`∫⁻ M ^ 2 ≤ b` and `∫⁻ J ≤ b`. If `4 * c * b ≤ a ^ 2`, then with probability at least `c` the
+variable `M` is nonzero and `c * J ≤ M ^ 2`. For `J = 0` this is the Paley–Zygmund bound for the
+probability that `M` is nonzero, up to the constant. -/
+theorem le_measure_ne_zero_and_mul_le_sq {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsZeroOrProbabilityMeasure μ] {M J : Ω → ℝ≥0∞} (hM : AEMeasurable M μ)
+    (hJ : AEMeasurable J μ) {a b c : ℝ≥0∞} (ha : a ≤ ∫⁻ ω, M ω ∂μ) (hb₀ : b ≠ 0) (hb : b ≠ ∞)
+    (hMb : ∫⁻ ω, M ω ^ 2 ∂μ ≤ b) (hJb : ∫⁻ ω, J ω ∂μ ≤ b) (hc : 4 * c * b ≤ a ^ 2) :
+    c ≤ μ {ω | M ω ≠ 0 ∧ c * J ω ≤ M ω ^ 2} := by
+  set S := {ω | M ω ≠ 0 ∧ c * J ω ≤ M ω ^ 2}
+  have hS : NullMeasurableSet S μ :=
+    (hM.nullMeasurable (measurableSet_singleton 0)).compl.inter
+      (nullMeasurableSet_le (hJ.const_mul c) (hM.pow_const 2))
+  -- off `S` the variable `M ^ 2` is at most `c * J`
+  have hout : (∫⁻ ω in Sᶜ, M ω ∂μ) ^ 2 ≤ c * b := by
+    calc (∫⁻ ω in Sᶜ, M ω ∂μ) ^ 2 ≤ (∫⁻ _ in Sᶜ, 1 ∂μ) * ∫⁻ ω in Sᶜ, c * J ω ∂μ := by
+          refine sq_lintegral_le aemeasurable_const (hJ.const_mul c).restrict ?_
+          filter_upwards [ae_restrict_mem₀ hS.compl] with ω hω
+          by_cases h0 : M ω = 0
+          · simp [h0]
+          · rw [one_mul]
+            exact (not_le.1 fun h ↦ hω ⟨h0, h⟩).le
+      _ ≤ 1 * ∫⁻ ω, c * J ω ∂μ := by
+          gcongr
+          · simpa using prob_le_one
+          · exact Measure.restrict_le_self
+      _ ≤ c * b := by
+          rw [one_mul, lintegral_const_mul'' c hJ]
+          gcongr
+  -- the Cauchy–Schwarz inequality on `S`
+  have hin : (∫⁻ ω in S, M ω ∂μ) ^ 2 ≤ μ S * b := by
+    calc (∫⁻ ω in S, M ω ∂μ) ^ 2 ≤ (∫⁻ _ in S, 1 ∂μ) * ∫⁻ ω in S, M ω ^ 2 ∂μ :=
+          sq_lintegral_le aemeasurable_const (hM.pow_const 2).restrict (by simp)
+      _ ≤ μ S * b := by
+          gcongr
+          · simp
+          · exact (setLIntegral_le_lintegral S _).trans hMb
+  -- add the two estimates and cancel `c * b`, finite because `M` has a finite second moment
+  have hsum : 4 * (c * b) ≤ 2 * (μ S * b + c * b) := by
+    calc 4 * (c * b) ≤ (∫⁻ ω, M ω ∂μ) ^ 2 := by
+          rw [← mul_assoc]
+          exact hc.trans (by gcongr)
+      _ = ((∫⁻ ω in S, M ω ∂μ) + ∫⁻ ω in Sᶜ, M ω ∂μ) ^ 2 := by rw [lintegral_add_compl₀ M hS]
+      _ ≤ 2 * ((∫⁻ ω in S, M ω ∂μ) ^ 2 + (∫⁻ ω in Sᶜ, M ω ∂μ) ^ 2) := ENNReal.add_sq_le _ _
+      _ ≤ 2 * (μ S * b + c * b) := by gcongr
+  have hcb : c * b ≠ ∞ := by
+    have h : (∫⁻ ω, M ω ∂μ) ^ 2 ≤ 1 * ∫⁻ ω, M ω ^ 2 ∂μ :=
+      (sq_lintegral_le aemeasurable_const (hM.pow_const 2) (by simp)).trans
+        (mul_le_mul_left (lintegral_one.trans_le prob_le_one) _)
+    rw [one_mul] at h
+    refine ne_top_of_le_ne_top hb (le_trans ?_ ((hc.trans (by gcongr)).trans (h.trans hMb)))
+    rw [mul_assoc]
+    exact le_mul_of_one_le_left' (by norm_num)
+  rw [show 4 * (c * b) = 2 * (c * b + c * b) by ring,
+    ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top,
+    ENNReal.add_le_add_iff_right hcb] at hsum
+  exact (ENNReal.mul_le_mul_iff_left hb₀ hb).1 hsum
 
 end MeasureTheory.Measure

@@ -133,29 +133,12 @@ private theorem smul_comp_smul_mem_sectionSmoothing_of_hasCompactSupport
     {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f)
     (hfg : Disjoint (tsupport f) (tsupport g)) :
     f • (P ∘ₗ (g • LinearMap.id)) ∈ sectionSmoothingPseudodifferentialOperators := by
-  -- On `tsupport f`, the outputs of `P` only depend on the inputs near a compact set `K'`.
-  obtain ⟨K', hK', -, hPK'⟩ := isSectionProperlySupported_iff.1 hP _ hf.isCompact
-  obtain ⟨θ, hθc, hθ⟩ := hK'.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
-  set g' := ContMDiffMap.ofReal θ * g
-  have hθc' : HasCompactSupport (ContMDiffMap.ofReal θ : M → ℂ) := by
-    rw [HasCompactSupport, ContMDiffMap.tsupport_ofReal]
-    exact hθc
-  have hg'c : HasCompactSupport g' := by
-    rw [HasCompactSupport, ContMDiffMap.coe_mul]
-    exact hθc'.mul_right
-  have hg' : tsupport g' ⊆ tsupport g := by
-    rw [ContMDiffMap.coe_mul]
-    exact tsupport_mul_subset_right
-  convert hoff f g' hf hg'c (hfg.mono_right hg') using 1
-  ext s x
-  rw [smul_comp_comp_smul_apply, smul_comp_comp_smul_apply]
-  by_cases hx : x ∈ tsupport f
-  · -- `g s - g' s = (1 - θ) g s` vanishes near `K'`, so `P` sends it to `0` on `tsupport f`.
-    have h0 := hPK' (g • s - g' • s) (hθ.mono fun y hy ↦ by
-      simp [g', ContMDiffMap.ofReal_apply, hy]) x hx
-    rw [map_sub, ContMDiffSection.coe_sub, Pi.sub_apply, sub_eq_zero] at h0
-    rw [h0]
-  · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul, zero_smul]
+  -- On the support of `f`, the operator only sees a compactly supported part `θ s` of its input.
+  obtain ⟨θ, hθc, hθ⟩ := hP.exists_hasCompactSupport_smul_comp_comp_smul_eq hf
+  convert hoff f (θ * g) hf (by simpa using hθc.mul_right)
+    (hfg.mono_right (by rw [ContMDiffMap.coe_mul]; exact tsupport_mul_subset_right)) using 1
+  refine LinearMap.ext fun s ↦ ?_
+  simpa [mul_smul] using (LinearMap.congr_fun hθ (g • s)).symm
 
 /-- **Pseudodifferential operators between bundles from one atlas.** Let `eᵢ` be charts of the
 maximal atlas whose sources cover `M`, the source of each `eᵢ` lying in the base sets of

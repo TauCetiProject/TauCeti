@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
-public import TauCeti.NumericalAnalysis.Quadrature.ClenshawCurtis
+public import TauCeti.NumericalAnalysis.Quadrature.ClenshawCurtis.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.BoundedVariation
 import TauCeti.Data.Nat.Factorial.NatCast
