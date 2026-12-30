@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.Algebra.Quaternion.ReducedTrace
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.FieldTheory.Separable
-import TauCeti.Algebra.Quaternion.Integral
+import TauCeti.Algebra.Quaternion.ReducedCharpoly
 import TauCeti.RingTheory.Polynomial.SmallDegreeVieta
 
 /-!
@@ -46,7 +46,7 @@ theorem exists_pow_eq_one_of_pow_eq_algebraMap {x : ℍ[K,a,b,c]} {n : ℕ} {s :
   have hd : q ∣ X ^ n - C (f s) := by
     have h : minpoly K x ∣ X ^ n - C s :=
       minpoly.dvd K x (by rw [map_sub, aeval_X_pow, aeval_C, hpow, sub_self])
-    rw [TauCeti.QuaternionAlgebra.minpoly_eq_of_notMem_range hx, ← reducedTrace_apply] at h
+    rw [minpoly_eq_reducedCharpoly hx, reducedCharpoly_def] at h
     simpa [q] using Polynomial.map_dvd f h
   have hs' := (map_ne_zero f).mpr hs
   have hsep := (separable_X_pow_sub_C (f s) (n := n)
