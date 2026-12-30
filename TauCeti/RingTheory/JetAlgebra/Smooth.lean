@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RingHom.Smooth
-public import TauCeti.RingTheory.JetAlgebra.Etale
+public import TauCeti.RingTheory.JetAlgebra.Truncation
 public import TauCeti.RingTheory.JetAlgebra.WeilRestriction
-import Mathlib.RingTheory.PowerSeries.CoeffMulMem
 import TauCeti.RingTheory.Polynomial.Truncated.Truncation
+import TauCeti.RingTheory.PowerSeries.Ideal
+import TauCeti.RingTheory.Pullback
 import TauCeti.RingTheory.WeilRestriction.Smooth
 
 /-!
@@ -64,30 +65,6 @@ namespace HasseSchmidtAlgebra
 
 variable (R A : Type*) [CommRing R] [CommRing A] [Algebra R A] (n : ℕ∞)
 
-/-- Reduction of coefficients `B⟦u⟧ → (B/I)⟦u⟧` is surjective. -/
-private theorem mapAlgHom_mkₐ_surjective {B : Type*} [CommRing B] [Algebra R B] (I : Ideal B) :
-    Function.Surjective (PowerSeries.mapAlgHom (Ideal.Quotient.mkₐ R I)) := fun y ↦ by
-  obtain ⟨x, hx⟩ := PowerSeries.map_surjective (Ideal.Quotient.mkₐ R I : B →+* B ⧸ I)
-    (Ideal.Quotient.mkₐ_surjective R I) y
-  exact ⟨x, by rwa [PowerSeries.mapAlgHom_apply]⟩
-
-/-- If `I` is square-zero, so is the kernel of `B⟦u⟧ → (B/I)⟦u⟧`, which consists of the power series
-with coefficients in `I`. -/
-private theorem ker_mapAlgHom_mkₐ_sq_eq_bot {B : Type*} [CommRing B] [Algebra R B] {I : Ideal B}
-    (hI : I ^ 2 = ⊥) :
-    RingHom.ker (PowerSeries.mapAlgHom (Ideal.Quotient.mkₐ R I) :
-      PowerSeries B →+* PowerSeries (B ⧸ I)) ^ 2 = ⊥ := by
-  have hmem {x : PowerSeries B} (hx : x ∈ RingHom.ker
-      (PowerSeries.mapAlgHom (Ideal.Quotient.mkₐ R I) : PowerSeries B →+* PowerSeries (B ⧸ I)))
-      (k : ℕ) : PowerSeries.coeff k x ∈ I := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem]
-    simpa [PowerSeries.mapAlgHom_apply] using congr(PowerSeries.coeff k $hx)
-  refine eq_bot_iff.2 ((sq _).trans_le (Ideal.mul_le.2 fun x hx y hy ↦ ?_))
-  rw [Ideal.mem_bot]
-  ext k
-  have := PowerSeries.coeff_mul_mem_ideal_mul_ideal_of_coeff_mem_ideal' (hmem hx) (hmem hy) k
-  rwa [← sq, hI, Ideal.mem_bot] at this
-
 /-- **The arc algebra of a formally smooth algebra is formally smooth.** A lifting problem for the
 arc algebra along a square-zero extension `B → B/I` is a lifting problem for `A` along
 `B⟦u⟧ → (B/I)⟦u⟧`. -/
@@ -95,9 +72,10 @@ private theorem formallySmooth_arcAlgebra [FormallySmooth R A] :
     FormallySmooth R (ArcAlgebra R A) := by
   refine FormallySmooth.of_comp_surjective fun B _ _ I hI f ↦ ?_
   let q := PowerSeries.mapAlgHom (Ideal.Quotient.mkₐ R I)
-  have hq : Function.Surjective q := mapAlgHom_mkₐ_surjective R I
+  have hq : Function.Surjective q :=
+    PowerSeries.mapAlgHom_surjective (Ideal.Quotient.mkₐ_surjective R I)
   have hker : IsNilpotent (RingHom.ker (q : PowerSeries B →+* PowerSeries (B ⧸ I))) :=
-    ⟨2, ker_mapAlgHom_mkₐ_sq_eq_bot R hI⟩
+    PowerSeries.isNilpotent_ker_mapAlgHom ⟨2, by rwa [Ideal.Quotient.mkₐ_ker]⟩
   let g := FormallySmooth.liftOfSurjective (ArcAlgebra.homEquiv R A (B ⧸ I) f) q hq hker
   refine ⟨(ArcAlgebra.homEquiv R A B).symm g, (ArcAlgebra.homEquiv R A (B ⧸ I)).injective ?_⟩
   rw [ArcAlgebra.homEquiv_comp, Equiv.apply_symm_apply]
@@ -148,39 +126,36 @@ theorem exists_comp_truncation_eq_and_comp_eq [FormallySmooth R A] (h : m ≤ m'
   let ρ := AdjoinRoot.mapAlgHom π (X ^ (m' + 1) : B[X]) (X ^ (m' + 1)) (by simp)
   let α := AdjoinRoot.mapAlgHom π (X ^ (m + 1) : B[X]) (X ^ (m + 1)) (by simp)
   let β := AdjoinRoot.algHomOfDvd R (X ^ (m' + 1) : C[X]) (X ^ (m + 1)) (pow_dvd_pow X hmm)
-  -- The fibre product `P`, and the maps to it from `A` and from `B[u]/(u^{m'+1})`.
-  let P := AlgHom.equalizer (α.comp (AlgHom.fst R _ _)) (β.comp (AlgHom.snd R _ _))
-  have hγδ (a : A) : γ.prod δ a ∈ P := by
+  -- The maps to the fibre product `α.pullback β` from `A` and from `B[u]/(u^{m'+1})`.
+  have hγδ : α.comp γ = β.comp δ := AlgHom.ext fun a ↦ by
     have h₁ := congr($(congr(homEquiv R A m C $hf)) a)
     rw [homEquiv_comp_truncation_apply h, homEquiv_comp_apply] at h₁
-    rw [AlgHom.mem_equalizer, AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.prod_apply]
-    -- The reductions `C[u]/(u^{m'+1}) → C[u]/(u^{m+1})` over `R` and over `C` are the same map.
-    exact h₁.symm
-  let Ψ : A →ₐ[R] P := (γ.prod δ).codRestrict P hγδ
-  let Φ : AdjoinRoot (X ^ (m' + 1) : B[X]) →ₐ[R] P := (τ.prod ρ).codRestrict P fun z ↦ by
+    -- `h₁` reduces `δ a` over `C`, and `β` reduces it over `R`: compare them on representatives.
+    obtain ⟨q, hq⟩ := AdjoinRoot.mk_surjective (δ a)
+    simp only [δ, ← hq, AdjoinRoot.algHomOfDvd_mk] at h₁
+    simp only [AlgHom.comp_apply, ← hq, α, β, γ, AdjoinRoot.coe_mapAlgHom,
+      AdjoinRoot.algHomOfDvd_mk, h₁]
+  have hτρ : α.comp τ = β.comp ρ := AlgHom.ext fun z ↦ by
     obtain ⟨q, rfl⟩ := AdjoinRoot.mk_surjective z
-    rw [AlgHom.mem_equalizer]
     simp [τ, ρ, α, β]
-  have hΦ₁ (z) : (Φ z).val.1 = τ z := by
-    simp only [Φ, AlgHom.coe_codRestrict, AlgHom.prod_apply]
-  have hΦ₂ (z) : (Φ z).val.2 = ρ z := by
-    simp only [Φ, AlgHom.coe_codRestrict, AlgHom.prod_apply]
-  have hΦ : Function.Surjective Φ := by
-    rintro ⟨⟨x, y⟩, hxy⟩
-    obtain ⟨z, hz₁, hz₂⟩ := AdjoinRoot.exists_algHomOfDvd_X_pow_eq_and_mapAlgHom_eq hπ hmm x y hxy
-    exact ⟨z, Subtype.ext (Prod.ext ((hΦ₁ z).trans hz₁) ((hΦ₂ z).trans hz₂))⟩
+  let Ψ := α.pullbackLift β γ δ hγδ
+  let Φ := α.pullbackLift β τ ρ hτρ
+  have hΦ : Function.Surjective Φ := fun w ↦ by
+    obtain ⟨z, hz₁, hz₂⟩ := AdjoinRoot.exists_algHomOfDvd_X_pow_eq_and_mapAlgHom_eq hπ hmm
+      _ _ (AlgHom.pullback_comm_sq_apply α β w)
+    exact ⟨z, AlgHom.pullback_ext ((AlgHom.pullbackFst_pullbackLift_apply ..).trans hz₁)
+      ((AlgHom.pullbackSnd_pullbackLift_apply ..).trans hz₂)⟩
   -- The kernel of `Φ` lies in the kernel of `τ`, which is nilpotent.
-  have hΦker : IsNilpotent (RingHom.ker (Φ : AdjoinRoot (X ^ (m' + 1) : B[X]) →+* P)) := by
-    refine ⟨m' + 1, eq_bot_iff.2 ((Ideal.pow_right_mono (fun z hz ↦ ?_) _).trans
+  have hΦker : IsNilpotent (RingHom.ker Φ.toRingHom) :=
+    ⟨m' + 1, eq_bot_iff.2 ((Ideal.pow_right_mono
+      ((AlgHom.ker_pullbackLift τ ρ hτρ).trans_le inf_le_left) _).trans
       (AdjoinRoot.ker_algHomOfDvd_X_pow_pow_eq_bot (R := R) (S := B) hmm
         (Nat.le_mul_of_pos_left _ m.succ_pos)).le)⟩
-    rw [RingHom.mem_ker, RingHom.coe_coe] at hz ⊢
-    simpa only [ZeroMemClass.coe_zero, Prod.fst_zero, hΦ₁] using congr(($hz).val.1)
-  -- Lift the point of `Spec A` with values in `P` to `B[u]/(u^{m'+1})`.
+  -- Lift the point of `Spec A` with values in the fibre product to `B[u]/(u^{m'+1})`.
   let ε := FormallySmooth.liftOfSurjective Ψ Φ hΦ hΦker
   have hε (a : A) : τ (ε a) = γ a ∧ ρ (ε a) = δ a := by
-    simp only [← hΦ₁, ← hΦ₂, ε, FormallySmooth.liftOfSurjective_apply, Ψ, AlgHom.coe_codRestrict,
-      AlgHom.prod_apply, and_self]
+    have h₁ : Φ (ε a) = Ψ a := FormallySmooth.liftOfSurjective_apply ..
+    simpa only [Φ, Ψ, AlgHom.coe_pullbackLift_apply, Prod.mk.injEq] using congr(($h₁).val)
   refine ⟨(homEquiv R A m' B).symm ε, (homEquiv R A m B).injective (AlgHom.ext fun a ↦ ?_),
     (homEquiv R A m' C).injective (AlgHom.ext fun a ↦ ?_)⟩
   · rw [homEquiv_comp_truncation_apply h, Equiv.apply_symm_apply]
@@ -208,29 +183,25 @@ theorem formallySmooth_truncation [FormallySmooth R A] (h : m ≤ m') :
   obtain ⟨g, hg₁, hg₂⟩ := exists_comp_truncation_eq_and_comp_eq h
     (Ideal.Quotient.mkₐ_surjective R I) (IsScalarTower.toAlgHom R (JetAlgebra R A m) B)
     (f.restrictScalars R) (AlgHom.ext fun x ↦ by
-      rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, ← halg, f.commutes, AlgHom.comp_apply,
-        IsScalarTower.toAlgHom_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mk_algebraMap])
+      rw [AlgHom.comp_apply, ← halg, AlgHom.restrictScalars_apply, f.commutes]
+      simp)
   have hg (x : JetAlgebra R A m) : g (algebraMap _ (JetAlgebra R A m') x) = algebraMap _ B x := by
-    rw [halg, ← AlgHom.comp_apply, hg₁, IsScalarTower.toAlgHom_apply]
-  refine ⟨{ toRingHom := g.toRingHom, commutes' := hg }, AlgHom.ext fun x ↦ ?_⟩
-  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, ← AlgHom.restrictScalars_apply R f, ← hg₂,
-    AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, AlgHom.coe_mk, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe]
+    simpa [halg] using congr($hg₁ x)
+  -- `g` is linear over `JetAlgebra R A m`, with the same underlying function.
+  let g' : JetAlgebra R A m' →ₐ[JetAlgebra R A m] B := { g.toRingHom with commutes' := hg }
+  have hg' (x : JetAlgebra R A m') : g' x = g x := rfl
+  refine ⟨g', AlgHom.ext fun x ↦ ?_⟩
+  rw [AlgHom.comp_apply, hg', ← AlgHom.restrictScalars_apply R f, ← hg₂]
+  simp
 
 /-- **The truncations of jets of a smooth algebra are smooth**: if `A` is smooth over `R`, then
 for `m ≤ m'` the truncation `JetAlgebra R A m → JetAlgebra R A m'` is smooth. -/
 theorem smooth_truncation [Smooth R A] (h : m ≤ m') :
     (truncation (R := R) (A := A) (Nat.cast_le.2 h)).toRingHom.Smooth := by
-  have hfs := formallySmooth_truncation (R := R) (A := A) h
-  algebraize [(truncation (R := R) (A := A) (Nat.cast_le.2 h)).toRingHom]
-  -- The structure map of `JetAlgebra R A m'` as a `JetAlgebra R A m`-algebra is the truncation.
-  have halg (x : JetAlgebra R A m) : algebraMap (JetAlgebra R A m) (JetAlgebra R A m') x =
-      truncation (Nat.cast_le.2 h) x := by
-    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-  have : IsScalarTower R (JetAlgebra R A m) (JetAlgebra R A m') :=
-    .of_algebraMap_eq fun r ↦ by rw [halg, AlgHom.commutes]
-  exact { formallySmooth := hfs
-          finitePresentation := .of_restrict_scalars_finitePresentation R _ _ }
+  refine RingHom.smooth_def.2 ⟨formallySmooth_truncation h, .of_comp_finiteType
+    (algebraMap R (JetAlgebra R A m)) ?_ (RingHom.finiteType_algebraMap.2 inferInstance)⟩
+  rw [AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap]
+  exact RingHom.finitePresentation_algebraMap.2 inferInstance
 
 end JetAlgebra
 
