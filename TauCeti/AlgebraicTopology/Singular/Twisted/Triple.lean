@@ -202,12 +202,13 @@ end Coefficients
 instance : Epi (T.twistedChainComplexTotalToOuter L) :=
   (T.shortExact_twistedChainComplexShortComplex L).epi_g
 
-/-- The quotient map `Hₖ(X,B;L) ⟶ Hₖ(X,A;L)`. -/
+/-- The map `Hₖ(X,B;L) ⟶ Hₖ(X,A;L)` induced by the quotient map of chain complexes
+`C(X,B;L) ⟶ C(X,A;L)`. It need not be an epimorphism for `k > 0`. -/
 abbrev twistedHomologyTotalToOuter (k : ℕ) :=
   HomologicalComplex.homologyMap (T.twistedChainComplexTotalToOuter L) k
 
-/-- The quotient `Hₖ(X,B;L) ⟶ Hₖ(X,A;L)` is induced by the identity of `Hₖ(X;L)`: it commutes with
-the maps from the twisted homology of `X` to the two relative groups. -/
+/-- The map `Hₖ(X,B;L) ⟶ Hₖ(X,A;L)` commutes with the maps from the twisted homology of `X` to the
+two relative groups. -/
 @[reassoc (attr := simp)]
 lemma twistedHomologyπ_comp_totalToOuter (k : ℕ) :
     dsimp% ((totalPair.obj T).twistedHomologyπ L k ≫ T.twistedHomologyTotalToOuter L k =
@@ -215,7 +216,8 @@ lemma twistedHomologyπ_comp_totalToOuter (k : ℕ) :
   (HomologicalComplex.homologyMap_comp _ _ k).symm.trans
     (congrArg (HomologicalComplex.homologyMap · k) (T.twistedChainComplexπ_comp_totalToOuter L))
 
-/-- The quotient on relative twisted homology commutes with change of coefficients.
+/-- The map `Hₖ(X,B;L) ⟶ Hₖ(X,A;L)` of relative twisted homology commutes with change of
+coefficients.
 For the inner inclusion, use `TopPair.twistedHomologyMap_naturality`. -/
 @[reassoc]
 lemma twistedHomologyTotalToOuter_naturality_coefficient
@@ -253,7 +255,7 @@ lemma twistedChainComplexTotalToOuter_naturality_of_fst_eq {T' : TopTriple.{v}}
     twistedChainComplexπ_comp_totalToOuter, twistedChainComplexMap_congr _ S hg, ← ha,
     twistedChainComplexCoefficientMap_comp_assoc, eqToIso.hom, Category.assoc]
 
-/-- The quotient `Hₖ(X,B;L) ⟶ Hₖ(X,A;L)` commutes with maps of the total and outer pairs
+/-- The map `Hₖ(X,B;L) ⟶ Hₖ(X,A;L)` commutes with maps of the total and outer pairs
 with the same ambient component and compatible coefficient morphisms. -/
 @[reassoc]
 lemma twistedHomologyTotalToOuter_naturality_of_fst_eq {T' : TopTriple.{v}}
@@ -389,7 +391,7 @@ theorem isIso_twistedHomologyMap_innerToTotal_of_isZero (n : ℕ)
     (T.twistedHomology_exact_total L n).epi_f (hn.eq_of_tgt _ _)
   exact isIso_of_mono_of_epi _
 
-/-- The quotient `Hₖ(X,B;L) ⟶ Hₖ(X,A;L)` is an isomorphism when the inner relative groups
+/-- The map `Hₖ(X,B;L) ⟶ Hₖ(X,A;L)` is an isomorphism when the inner relative groups
 `Hₖ(A,B;L|A)` and, for `k > 0`, `Hₖ₋₁(A,B;L|A)` vanish. -/
 theorem isIso_twistedHomologyTotalToOuter_of_isZero (k : ℕ)
     (hk : IsZero ((innerPair.obj T).twistedHomology ((outerPair.obj T).subspaceSystem L) k))
@@ -420,8 +422,8 @@ lemma twistedChainComplexTotalToOuter_ofSubset_comp {X : TopCat.{v}} {A B C : Se
     (ofSubset (hCB.trans hBA)).twistedChainComplexπ_comp_totalToOuter L]
   rfl
 
-/-- For nested subsets `C ⊆ B ⊆ A` of `X`, the quotients `Hₖ(X,C;L) ⟶ Hₖ(X,B;L) ⟶ Hₖ(X,A;L)`
-compose to the quotient `Hₖ(X,C;L) ⟶ Hₖ(X,A;L)`. -/
+/-- For nested subsets `C ⊆ B ⊆ A` of `X`, the maps `Hₖ(X,C;L) ⟶ Hₖ(X,B;L) ⟶ Hₖ(X,A;L)`
+compose to the map `Hₖ(X,C;L) ⟶ Hₖ(X,A;L)`. -/
 @[simp, reassoc]
 lemma twistedHomologyTotalToOuter_ofSubset_comp {X : TopCat.{v}} {A B C : Set X}
     (hCB : C ⊆ B) (hBA : B ⊆ A) (L : LocalCoefficientSystem.{u, v, max v w} R X) (k : ℕ) :
