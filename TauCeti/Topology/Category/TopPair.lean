@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Category.TopCat.Limits.Products
 public import Mathlib.Topology.Category.TopCat.Monoidal
 public import Mathlib.Topology.Category.TopPair
+public import Mathlib.Topology.Homotopy.Affine
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.Topology.Category.TopCat.Fiber
 
@@ -1262,3 +1263,67 @@ lemma preimagePairMap_comp_preimagePairMap {E'' : TopCat.{u}} {p'' : E'' ⟶ B} 
   TopPair.hom_ext_of_fst _ (preimageMap_comp_preimageMap f f' hf hf' T)
 
 end TopCat.Hom
+
+/- The straight-line comparison is adapted from ComplexClassDifferentiableInvariance:
+   https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/ComplexClassDifferentiableInvariance.lean -/
+
+open CategoryTheory TopPair
+
+namespace Set
+
+variable {E F : Type u} [TopologicalSpace E] [Zero E] [TopologicalSpace F] [Zero F]
+
+/-- A map on a subset that avoids zero off the origin induces a map of punctured pairs. -/
+def puncturedRestrictionMap (U : Set E) (f : E → F) (hf : ContinuousOn f U)
+    (h : ∀ z ∈ U, z ≠ 0 → f z ≠ 0) :
+    TopPair.ofSubset (X := TopCat.of U) {z : U | z.val ≠ 0} ⟶
+      TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F) :=
+  TopPair.ofSubsetMap (TopCat.ofHom ⟨fun z : U ↦ f z.val, hf.domRestrict⟩)
+    (fun z hz ↦ h z.val z.property hz)
+
+/-- The ambient map of the punctured restriction is the restriction of `f`. -/
+@[simp] lemma puncturedRestrictionMap_fst_apply (U : Set E) (f : E → F)
+    (hf : ContinuousOn f U) (h : ∀ z ∈ U, z ≠ 0 → f z ≠ 0) (z : U) :
+    TopPair.Hom.fst (U.puncturedRestrictionMap f hf h) z = f z.val :=
+  (rfl)
+
+/-- The subspace map of the punctured restriction has underlying value `f z`. -/
+lemma puncturedRestrictionMap_snd_apply (U : Set E) (f : E → F)
+    (hf : ContinuousOn f U) (h : ∀ z ∈ U, z ≠ 0 → f z ≠ 0)
+    (z : (TopPair.ofSubset (X := TopCat.of U) {z : U | z.val ≠ 0}).snd) :
+    (TopPair.Hom.snd (U.puncturedRestrictionMap f hf h) z).val = f z.val.val :=
+  (rfl)
+
+variable [AddCommGroup F] [Module ℝ F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
+
+/-- The straight line between two continuous maps defines a homotopy of punctured pairs
+wherever the line avoids zero away from the origin. -/
+def linearizationPairHomotopy (U : Set E) (g f : E → F)
+    (hg : ContinuousOn g U) (hf : ContinuousOn f U)
+    (hline : ∀ (t : unitInterval) (z : E), z ∈ U → z ≠ 0 →
+      g z + (t : ℝ) • (f z - g z) ≠ 0) :
+    TopPair.Homotopy
+      (U.puncturedRestrictionMap g hg (fun z hz hz0 ↦ by simpa using hline 0 z hz hz0))
+      (U.puncturedRestrictionMap f hf (fun z hz hz0 ↦ by simpa using hline 1 z hz hz0)) := by
+  let g₀ : TopCat.of U ⟶ TopCat.of F :=
+    TopCat.ofHom ⟨fun z : U ↦ g z.val, hg.domRestrict⟩
+  let g₁ : TopCat.of U ⟶ TopCat.of F :=
+    TopCat.ofHom ⟨fun z : U ↦ f z.val, hf.domRestrict⟩
+  refine TopPair.ofSubsetHomotopy (ContinuousMap.Homotopy.affine g₀.hom g₁.hom) ?_
+  intro t z hz
+  rw [Set.mem_compl_iff, Set.mem_singleton_iff, ContinuousMap.Homotopy.affine_apply,
+    AffineMap.lineMap_apply_module', add_comm]
+  exact hline t z.val z.property hz
+
+/-- The ambient homotopy follows the straight line from `g z` to `f z`. -/
+@[simp] lemma linearizationPairHomotopy_fst_apply (U : Set E) (g f : E → F)
+    (hg : ContinuousOn g U) (hf : ContinuousOn f U)
+    (hline : ∀ (t : unitInterval) (z : E), z ∈ U → z ≠ 0 →
+      g z + (t : ℝ) • (f z - g z) ≠ 0) (t : unitInterval) (z : U) :
+    (U.linearizationPairHomotopy g f hg hf hline).fst (t, z) =
+      g z.val + (t : ℝ) • (f z.val - g z.val) := by
+  -- The ambient component is the affine homotopy of the two restricted maps.
+  change AffineMap.lineMap (g z.val) (f z.val) (t : ℝ) = _
+  rw [AffineMap.lineMap_apply_module', add_comm]
+
+end Set
