@@ -67,6 +67,9 @@ theorem isSmooth_of_residue {F : Type*} [Field F] [ValuativeRel F] [TopologicalS
       σ ⟨GeneralLinearGroup.map (valuation F).valuationSubring.subtype g, hg⟩ =
         τ (GeneralLinearGroup.map (IsLocalRing.residue (valuation F).valuationSubring) g)) :
     IsSmooth σ := by
+  -- The topology of this uniform structure is by definition the given one, and `Valued.v` for the
+  -- resulting instance `Valued F (ValueGroupWithZero F)` is by definition `valuation F`, see
+  -- `IsValuativeTopology.v_eq_valuation`. The types in `hσ` depend on it, so it is not rewritten.
   let := IsTopologicalAddGroup.rightUniformSpace F
   have := isUniformAddGroup_of_addCommGroup (G := F)
   exact isSmooth_of_residue_valued hσ

@@ -54,8 +54,6 @@ dimension.
 * `Representation.isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom` and
   `Representation.isSemisimpleRing_range_asAlgebraHom`: a representation is semisimple when the
   image of `k[G]` is a semisimple ring, and conversely in finite dimension.
-* `Representation.isSemisimpleRepresentation_of_isMaximal`: a representation of a commutative monoid
-  `C` killed by a maximal ideal of `k[C]` is semisimple.
 * `Representation.finrank_intertwiningMap_comm_of_isSemisimpleRepresentation`: intertwining-space
   dimension is symmetric for finite-dimensional semisimple representations.
 * `Representation.nonempty_equiv_of_finrank_intertwiningMap_eq`: over any field, two
@@ -153,19 +151,6 @@ theorem isSemisimpleRing_range_asAlgebraHom_iff (ρ : Representation k G V)
     IsSemisimpleRing ρ.asAlgebraHom.range ↔ ρ.IsSemisimpleRepresentation :=
   ⟨fun _ ↦ isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom ρ,
     fun _ ↦ isSemisimpleRing_range_asAlgebraHom ρ⟩
-
-/-- **A representation of a commutative monoid killed by a maximal ideal of the group algebra is
-semisimple.** It is a vector space over the residue field of the ideal. -/
-theorem isSemisimpleRepresentation_of_isMaximal {C : Type*} [CommMonoid C]
-    (τ : Representation k C V) {m : Ideal k[C]} [m.IsMaximal]
-    (hm : ∀ r ∈ m, τ.asAlgebraHom r = 0) : τ.IsSemisimpleRepresentation := by
-  have htors : Module.IsTorsionBySet k[C] τ.asModule m := fun x r ↦ by
-    refine τ.asModuleEquiv.injective ?_
-    rw [asModuleEquiv_map_smul, hm r r.property, LinearMap.zero_apply, map_zero]
-  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule, ← htors.isSemisimpleModule_iff]
-  let : Field (k[C] ⧸ m) := Ideal.Quotient.field m
-  let := htors.module
-  infer_instance
 
 /-- The spaces of intertwining maps in the two directions between finite-dimensional semisimple
 representations have equal dimension. The monoid need not be finite. -/

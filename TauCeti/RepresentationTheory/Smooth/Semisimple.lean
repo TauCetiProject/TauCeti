@@ -9,10 +9,10 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.RepresentationTheory.Irreducible.CentralElement
-import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+import TauCeti.RingTheory.Semisimple.Criteria
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
@@ -130,6 +130,11 @@ theorem IsIrreducible.isSemisimpleRepresentation_of_forall_asAlgebraHom_eq_zero
     (ρ.comp Z.subtype) fun g z ↦ by
       rw [commute_iff_eq, MonoidHom.comp_apply, ← map_mul, ← map_mul]
       exact congrArg ρ (Subgroup.mem_center_iff.1 (hZ z.property) g)
-  exact isSemisimpleRepresentation_of_isMaximal τ fun r hr ↦ hτ r (hmρ r hr)
+  -- `τ` is killed by `m` too, and `k[Z] ⧸ m` is simple.
+  have := isSimpleModule_iff_isCoatom.2 (Ideal.isMaximal_def.1 hm)
+  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
+  refine .of_le_annihilator m fun r hr ↦ Module.mem_annihilator.2 fun x ↦
+    τ.asModuleEquiv.injective ?_
+  rw [asModuleEquiv_map_smul, hτ r (hmρ r hr), LinearMap.zero_apply, map_zero]
 
 end Representation
