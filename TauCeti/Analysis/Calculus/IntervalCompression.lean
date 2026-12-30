@@ -7,12 +7,11 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.SpecialFunctions.ConcaveTruncation
 
 /-!
-# Smooth compression of an interval, and maps acting on each coordinate
+# Smooth compression of an interval
 
 Let `a' < a ≤ b < b'`. There is a smooth function `φ : ℝ → ℝ` with positive derivative which is the
 identity on `[a, b]` and maps a given bounded interval `[p, q]`, however long, into `(a', b')`.
@@ -22,14 +21,13 @@ to `[p, q]` without changing it on `[a, b]`: `u ∘ φ` is such an extension. As
 diffeomorphism onto its image, `u ∘ φ` has the same Sobolev regularity as `u`, and it takes no value
 that `u` does not take, so constraints on the values of `u` are kept.
 
-In several variables, apply such functions to the coordinates. The map `Pi.map φ` on `ι → ℝ` which
-applies `φ i` to the coordinate `i` has an invertible derivative wherever the derivatives of the
-`φ i` do not vanish.
+There is a one-sided version: for `b < b'` and every `q`, such a function is the identity on
+`(-∞, b]` and maps `(-∞, q]` into `(-∞, b')`.
 
 ## Main results
 
-* `TauCeti.exists_contDiff_deriv_pos_eqOn_Icc_mapsTo_Ioo`: the function `φ`.
-* `TauCeti.isInvertible_fderiv_piMap`: the derivative of `Pi.map φ`.
+* `TauCeti.exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio`: one-sided compression.
+* `TauCeti.exists_contDiff_deriv_pos_eqOn_Icc_mapsTo_Ioo`: compression of a bounded interval.
 -/
 
 public section
@@ -39,10 +37,12 @@ open scoped ContDiff
 
 namespace TauCeti
 
-/-- One-sided compression: `φ` is the identity on `(-∞, b]` and maps `(-∞, q]` below `b' > b`. -/
-private theorem exists_contDiff_deriv_pos_eqOn_Iic {b b' : ℝ} (hb : b < b') (q : ℝ) :
-    ∃ φ : ℝ → ℝ, ContDiff ℝ ∞ φ ∧ (∀ t, 0 < deriv φ t) ∧ (∀ t ≤ b, φ t = t) ∧
-      ∀ t ≤ q, φ t < b' := by
+/-- **Smooth compression of a half-line.** For `b < b'` and all `q` there is a smooth `φ : ℝ → ℝ`
+with positive derivative which is the identity on `(-∞, b]` and maps `(-∞, q]` into
+`(-∞, b')`. -/
+theorem exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio {b b' : ℝ} (hb : b < b') (q : ℝ) :
+    ∃ φ : ℝ → ℝ, ContDiff ℝ ∞ φ ∧ (∀ t, 0 < deriv φ t) ∧ (∀ t ∈ Iic b, φ t = t) ∧
+      MapsTo φ (Iic q) (Iio b') := by
   -- Take `φ = (1 - ε) c + ε id` with `c ≤ m = (b + b') / 2` a truncation of the identity.
   let m := (b + b') / 2
   have hm : 0 < b' - m := by simp only [m]; linarith
@@ -66,7 +66,9 @@ private theorem exists_contDiff_deriv_pos_eqOn_Iic {b b' : ℝ} (hb : b < b') (q
   · beta_reduce
     rw [concaveTruncation_of_le_left hb.le ht]
     ring
-  · have hc : concaveTruncation b b' t ≤ m := by
+  · rw [mem_Iic] at ht
+    rw [mem_Iio]
+    have hc : concaveTruncation b b' t ≤ m := by
       refine le_of_le_of_eq ?_ (concaveTruncation_right b b')
       rcases le_total t b' with h | h
       · exact monotone_concaveTruncation b b' h
@@ -83,9 +85,9 @@ theorem exists_contDiff_deriv_pos_eqOn_Icc_mapsTo_Ioo {a' a b b' : ℝ} (ha : a'
     ∃ φ : ℝ → ℝ, ContDiff ℝ ∞ φ ∧ (∀ t, 0 < deriv φ t) ∧ (∀ t ∈ Icc a b, φ t = t) ∧
       MapsTo φ (Icc p q) (Ioo a' b') := by
   -- Compress from the right by `φ`, then from the left by `t ↦ -ψ (-t)`.
-  obtain ⟨φ, hφ, hφ', hφb, hφq⟩ := exists_contDiff_deriv_pos_eqOn_Iic hb q
+  obtain ⟨φ, hφ, hφ', hφb, hφq⟩ := exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio hb q
   obtain ⟨ψ, hψ, hψ', hψa, hψp⟩ :=
-    exists_contDiff_deriv_pos_eqOn_Iic (neg_lt_neg ha) (-min p b)
+    exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio (neg_lt_neg ha) (-min p b)
   have hφm := strictMono_of_deriv_pos hφ'
   have hψm := strictMono_of_deriv_pos hψ'
   have hderiv (t : ℝ) : HasDerivAt (fun t => -ψ (-φ t)) (deriv ψ (-φ t) * deriv φ t) t :=
@@ -100,29 +102,13 @@ theorem exists_contDiff_deriv_pos_eqOn_Icc_mapsTo_Ioo {a' a b b' : ℝ} (ha : a'
       rcases le_total p b with h | h
       · exact (min_le_left p b).trans ((hφb p h).symm.le.trans (hφm.monotone ht.1))
       · exact (min_le_right p b).trans ((hφb b le_rfl).symm.le.trans (hφm.monotone (h.trans ht.1)))
-    refine ⟨lt_neg_of_lt_neg (hψp _ (neg_le_neg hmin)), ?_⟩
+    refine ⟨lt_neg_of_lt_neg (hψp (neg_le_neg hmin)), ?_⟩
     beta_reduce
     rcases le_total a (φ t) with h | h
     · rw [hψa _ (neg_le_neg h), neg_neg]
-      exact hφq t ht.2
+      exact hφq ht.2
     · have := hψm.monotone (neg_le_neg h)
       rw [hψa _ le_rfl] at this
       exact (neg_le.1 this).trans_lt (hab.trans_lt hb)
-
-/-- **Maps acting on each coordinate.** If the derivative of `φ i` at `x i` is nonzero for every
-`i`, then the map `y ↦ (φ i (y i))ᵢ` has an invertible derivative at `x`. -/
-theorem isInvertible_fderiv_piMap {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Finite ι]
-    {φ : ι → 𝕜 → 𝕜} {x : ι → 𝕜} (hφ : ∀ i, deriv (φ i) (x i) ≠ 0) :
-    (fderiv 𝕜 (Pi.map φ) x).IsInvertible := by
-  have := Fintype.ofFinite ι
-  have h : HasFDerivAt (Pi.map φ) (ContinuousLinearMap.pi fun i =>
-      deriv (φ i) (x i) • ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι => 𝕜) i) x :=
-    hasFDerivAt_pi.2 fun i => (differentiableAt_of_deriv_ne_zero (hφ i)).hasDerivAt.comp_hasFDerivAt
-      x (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι => 𝕜) i).hasFDerivAt
-  rw [h.fderiv]
-  refine .of_inverse (g := ContinuousLinearMap.pi fun i =>
-    (deriv (φ i) (x i))⁻¹ • ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι => 𝕜) i) ?_ ?_ <;>
-  · ext v i
-    simp [hφ i]
 
 end TauCeti

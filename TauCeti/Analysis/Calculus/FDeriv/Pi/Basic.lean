@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
@@ -26,12 +27,17 @@ points are the points whose coordinates are critical points of the summands. The
 product* `z ↦ ∏ i, φ i (z i)`, such as a multivariable Hermite function, has partial derivative in
 the `i`-th variable the separated product with the `i`-th factor replaced by its derivative.
 
+A map `z ↦ (φ i (z i))ᵢ` which acts on each coordinate has an invertible derivative wherever every
+`φ i` has one.
+
 ## Main declarations
 
 * `DifferentiableWithinAt.comp_update`: the slice of a function differentiable within a set, within
   any set of coordinates which `update y i` maps into it.
 * `DifferentiableAt.comp_update`: the slice of a function differentiable at a point.
 * `HasDerivAt.hasFDerivAt_comp_eval`: the derivative of a function `z ↦ χ (z i)` of one coordinate.
+* `TauCeti.isInvertible_fderiv_piMap`: the derivative of `Pi.map φ` is invertible if those of the
+  `φ i` are.
 * `TauCeti.hasFDerivAt_sum_comp_eval`, `TauCeti.fderiv_sum_comp_eval`: the derivative of a
   separated sum.
 * `TauCeti.fderiv_sum_comp_eval_eventuallyEq`: the same formula for the derivative near a point at
@@ -89,6 +95,22 @@ theorem _root_.DifferentiableAt.comp_update (h : DifferentiableAt 𝕜 f y) (i :
     h.differentiableWithinAt.comp_update i (Set.mapsTo_univ _ Set.univ)
 
 end Update
+
+/-- **Maps acting on each coordinate.** If every `φ i` has an invertible derivative at `x i`, then
+the map `y ↦ (φ i (y i))ᵢ` has an invertible derivative at `x`. -/
+theorem isInvertible_fderiv_piMap {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Finite ι]
+    {E F : ι → Type*} [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+    [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)] {φ : ∀ i, E i → F i}
+    {x : ∀ i, E i} (hφ : ∀ i, (fderiv 𝕜 (φ i) (x i)).IsInvertible) :
+    (fderiv 𝕜 (Pi.map φ) x).IsInvertible := by
+  have := Fintype.ofFinite ι
+  choose A hA using hφ
+  have h : HasFDerivAt (Pi.map φ) (ContinuousLinearEquiv.piCongrRight A : _ →L[𝕜] _) x :=
+    hasFDerivAt_pi'' fun i => by
+      have hi : HasFDerivAt (φ i) (A i : E i →L[𝕜] F i) (x i) :=
+        hA i ▸ (differentiableAt_of_isInvertible_fderiv ⟨A i, hA i⟩).hasFDerivAt
+      exact hi.comp x (hasFDerivAt_apply i x)
+  exact h.fderiv ▸ ContinuousLinearMap.isInvertible_equiv
 
 section SumCompEval
 

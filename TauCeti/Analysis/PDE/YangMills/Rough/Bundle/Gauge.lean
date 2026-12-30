@@ -34,8 +34,9 @@ gauge over `V ∪ W₂` (`ClosedSubgroup.RoughBundle.IsGaugeOn.exists_sup`).
 ## Main declarations
 
 * `ClosedSubgroup.RoughBundle.IsGaugeOn`: gauges over an open set, with
-  `ClosedSubgroup.RoughBundle.isGaugeOn_transition` and the sheaf property
-  `ClosedSubgroup.RoughBundle.isGaugeOn_iSup_iff`.
+  `ClosedSubgroup.RoughBundle.isGaugeOn_transition`, the sheaf property
+  `ClosedSubgroup.RoughBundle.isGaugeOn_iSup_iff`, and the gauges of a restriction,
+  `ClosedSubgroup.RoughBundle.isGaugeOn_restrict_iff`.
 * `ClosedSubgroup.RoughBundle.exists_isGaugeOn_iSup`: gauges which agree on overlaps glue.
 * `ClosedSubgroup.RoughBundle.IsGaugeOn.exists_ae_eq_mul`: two gauges differ by a gauge
   transformation.
@@ -93,6 +94,15 @@ theorem isGaugeOn_transition (P : RoughBundle.{w₁} G X μ) (a : P.ι) :
     P.IsGaugeOn (P.cover a) (P.transition a) :=
   ⟨fun i => inf_comm (P.cover a) (P.cover i) ▸ P.memWkpLoc_transition a i,
     fun i j => P.ae_transition_mul a i j⟩
+
+/-- **Gauges of a restriction.** The gauges over `W` of the restriction of `P` to `Y ⊆ X` are the
+gauges of `P` over `Y ∩ W`. -/
+theorem isGaugeOn_restrict_iff {Y : Opens E} (hY : Y ≤ X) :
+    (P.restrict hY).IsGaugeOn W T ↔ P.IsGaugeOn (Y ⊓ W) T := by
+  refine ⟨fun h => ⟨fun i => inf_assoc (P.cover i) Y W ▸ h.memWkpLoc i, fun i j =>
+    (h.ae_mul_transition i j).mono fun _ hx hW hi hj => hx hW.2 ⟨hi, hW.1⟩ ⟨hj, hW.1⟩⟩,
+    fun h => ⟨fun i => (inf_assoc (P.cover i) Y W).symm ▸ h.memWkpLoc i, fun i j =>
+      (h.ae_mul_transition i j).mono fun _ hx hW hi hj => hx ⟨hi.2, hW⟩ hi.1 hj.1⟩⟩
 
 /-- The maps of a gauge have invertible values almost everywhere. -/
 theorem IsGaugeOn.ae_isUnit_det [OpensMeasurableSpace E] (h : P.IsGaugeOn W T) (i : P.ι) :
@@ -267,9 +277,8 @@ theorem isEquivalent_trivial_iff_exists_isGaugeOn (hd : 3 ≤ finrank ℝ E) :
 over `W`**, in dimension `d ≥ 3`. -/
 theorem isEquivalent_restrict_trivial_iff (hd : 3 ≤ finrank ℝ E) (hW : W ≤ X) :
     (P.restrict hW).IsEquivalent (trivial.{w₂} G W μ) ↔ ∃ T, P.IsGaugeOn W T := by
-  rw [isEquivalent_trivial_iff hd]
-  exact exists_congr fun T => ⟨fun h => ⟨h.1, fun i j => (h.2 i j).mono
-    fun _ hx hxW hi hj => hx ⟨hi, hxW⟩ ⟨hj, hxW⟩⟩, fun h => ⟨h.memWkpLoc, fun i j =>
-      (h.ae_mul_transition i j).mono fun _ hx hi hj => hx hi.2 hi.1 hj.1⟩⟩
+  rw [isEquivalent_trivial_iff_exists_isGaugeOn hd]
+  exact exists_congr fun (T : P.ι → E → Matrix n n 𝕜) =>
+    (isGaugeOn_restrict_iff (T := T) hW).trans (by rw [inf_idem])
 
 end ClosedSubgroup.RoughBundle

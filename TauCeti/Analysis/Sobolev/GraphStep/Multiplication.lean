@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.GraphStep.Basic
+public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.Leibniz
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
-# Multiplication of first-order Sobolev fields by smooth functions
+# Multiplication of Sobolev fields by smooth functions
 
 Let `ψ` be a real function, smooth on an open set `Ω` of a finite-dimensional real normed space,
 with `ψ` and its derivative bounded on `Ω`. Multiplication by `ψ` acts on the first-order
@@ -32,6 +34,10 @@ composition `ι.compLpL p (mu.restrict Ω)` with a continuous linear map `ι : D
 (`ContinuousLinearMap.compLpL_multiplicationOperator`). There the weak derivative of `T (ψ u)` is
 `ψ Du + Dψ ⊗ T u`.
 
+At every order `k`, multiplication by functions of class `Cᵏ` on a neighbourhood of the compact
+closure of `Ω` preserves `W^{k,p}(Ω; X)` (`TauCeti.MemWkp`). This is stated for finite sums
+`∑ᵢ ψᵢ uᵢ` (`TauCeti.memWkp_sum_contDiffOn_smul`), as the induction on `k` needs.
+
 ## Main declarations
 
 * `TauCeti.WeakDerivStep.smulLeftCLM`: multiplication by `ψ` on the graph of a base `T`, in
@@ -49,6 +55,8 @@ composition `ι.compLpL p (mu.restrict Ω)` with a continuous linear map `ι : D
 * `TauCeti.WeakDerivStep.sum_smulLeftCLM`: if `∑ᵢ ψᵢ = 1` on `Ω`, then `∑ᵢ ψᵢ u = u`.
 * `TauCeti.WeakDerivStep.exists_forall_norm_fderiv_le_of_abs_deriv_le`: a bound on `|ψ'|` over an
   open `U ⊆ ℝ` in the form of the derivative hypothesis of `smulLeftCLM`.
+* `TauCeti.memWkp_sum_contDiffOn_smul`: finite sums `∑ᵢ ψᵢ uᵢ` with `ψᵢ` of class `Cᵏ` and
+  `uᵢ ∈ W^{k,p}`.
 
 ## References
 
@@ -352,3 +360,50 @@ theorem inner_prev_smulLeftCLM (hψ : ContDiffOn ℝ ∞ ψ Omega)
   rw [prev_smulLeftCLM, prev_smulLeftCLM, Lp.inner_multiplicationOperator_left, star_trivial]
 
 end TauCeti.WeakDerivStep
+
+/-! ### Multiplication at every order -/
+
+namespace TauCeti
+
+variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup X] [NormedSpace ℝ X]
+  {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E} {p : ℝ≥0∞} {k : ℕ}
+
+/-- **Smooth coefficients in `W^{k,p}`.** Let `Ω` have compact closure in the open set `U`. If the
+functions `ψ i` are `Cᵏ` on `U` and `u i ∈ W^{k,p}(Ω; X)` for `i` in a finite type, then
+`∑ i, ψ i • u i ∈ W^{k,p}(Ω; X)`. -/
+theorem memWkp_sum_contDiffOn_smul [CompleteSpace X] {ι : Type*} [Fintype ι] {ψ : ι → E → ℝ}
+    {u : ι → E → X} {U : Set E} (hψ : ∀ i, ContDiffOn ℝ k (ψ i) U) (hU : IsOpen U)
+    (hΩ : IsCompact (closure (Ω : Set E))) (hΩU : closure (Ω : Set E) ⊆ U)
+    (hu : ∀ i, MemWkp k p Ω (u i) μ) : MemWkp k p Ω (fun x => ∑ i, ψ i x • u i x) μ := by
+  have hΩ' : (Ω : Set E) ⊆ U := subset_closure.trans hΩU
+  have hLp : MemLp (fun x => ∑ i, ψ i x • u i x) p (μ.restrict Ω) :=
+    memLp_finsetSum _ fun i _ => ((hψ i).memWkp (p := ∞) hU hΩ hΩU).memLp.smul
+      (hu i).memLp
+  -- The derivative of the sum in the direction `e` is a sum of the same form over `ι ⊕ ι`.
+  induction k generalizing ι with
+  | zero =>
+    refine memWkp_iff.2 ⟨hLp, fun n hn v => ?_⟩
+    obtain rfl := Nat.le_zero.1 hn
+    exact ⟨_, hLp, hasWeakIteratedLineDerivOn_self (locallyIntegrableOn_finsetSum _ fun i _ =>
+      (hu i).locallyIntegrableOn.continuousOn_smul Ω.isOpen.isLocallyClosed
+        ((hψ i).continuousOn.mono hΩ')) v⟩
+  | succ k ih =>
+    refine memWkp_succ_iff_forall_hasWeakLineDerivOn.2 ⟨hLp, fun e => ?_⟩
+    choose D hD hDk using fun i => (memWkp_succ_iff_forall_hasWeakLineDerivOn.1 (hu i)).2 e
+    refine ⟨_, HasWeakLineDerivOn.sum _ fun i _ =>
+      (hD i).contDiffOn_smul_of_ne_zero ((hψ i).mono hΩ') (by simp), ?_⟩
+    have hψ' (j : ι ⊕ ι) : ContDiffOn ℝ k
+        (Sum.elim ψ (fun i x => fderiv ℝ (ψ i) x e) j) U := by
+      cases j with
+      | inl i => exact (hψ i).of_le (by exact_mod_cast k.le_succ)
+      | inr i => exact ((hψ i).fderiv_of_isOpen hU (by simp)).clm_apply contDiffOn_const
+    have hu' (j : ι ⊕ ι) : MemWkp k p Ω (Sum.elim D u j) μ := by
+      cases j with
+      | inl i => exact hDk i
+      | inr i => exact (hu i).of_le k.le_succ
+    simpa only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Finset.sum_add_distrib] using
+      ih hψ' hu' (memLp_finsetSum _ fun j _ =>
+        ((hψ' j).memWkp (p := ∞) hU hΩ hΩU).memLp.smul (hu' j).memLp)
+
+end TauCeti

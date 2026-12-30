@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Equivalence
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Calculus.CoordinateStretch
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+import TauCeti.Analysis.Calculus.IntervalCompression
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Gauge
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Global gauges of rough principal bundles
@@ -132,7 +134,9 @@ private theorem det_fderiv_coordMap_ne_zero [FiniteDimensional ℝ E] (ht : χ.t
   rw [show coordMap χ φ = χ.symm ∘ Pi.map φ ∘ χ from rfl, hfd]
   refine ((χ.symm.isInvertible_fderiv_of_contDiffOn (n := 2) hχ'.contDiffOn
     (by simpa using hχ) two_ne_zero (by simp [ht])).comp
-      ((TauCeti.isInvertible_fderiv_piMap fun i => hφ i _).comp
+      ((TauCeti.isInvertible_fderiv_piMap fun i => by
+        rw [← toSpanSingleton_deriv, ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
+        exact hφ i _).comp
         (χ.isInvertible_fderiv_of_contDiffOn hχ hχ'.contDiffOn two_ne_zero hx))).det_ne_zero
 
 end Smooth
@@ -205,13 +209,12 @@ private theorem exists_isGaugeOn_box_of_update [DecidableEq ι] (hd : 3 ≤ finr
     (h₁ : ∃ T, P.IsGaugeOn (box χ l (Function.update u j (u j - η))) T)
     (h₂ : ∃ T, P.IsGaugeOn (box χ (Function.update l j (u j - 2 * η)) u) T) :
     ∃ T, P.IsGaugeOn (box χ l u) T := by
-  obtain ⟨φ, hφ, hφ', hid, hmaps⟩ := TauCeti.exists_contDiff_deriv_pos_eqOn_Icc_mapsTo_Ioo
-    (a' := u j - 3 * η) (a := u j - 2 * η) (b := u j - 3 / 2 * η) (b' := u j - η)
-    (by linarith) (by linarith) (by linarith) (u j - 2 * η) (u j)
+  obtain ⟨φ, hφ, hφ', hid, hmaps⟩ := TauCeti.exists_contDiff_deriv_pos_eqOn_Iic_mapsTo_Iio
+    (b := u j - 3 / 2 * η) (b' := u j - η) (by linarith) (u j)
   have hmono := strictMono_of_deriv_pos hφ'
   have hcompress {t : ℝ} (ht : t ∈ Ioo (u j - 2 * η) (u j)) :
       u j - 2 * η < φ t ∧ φ t < u j - η :=
-    ⟨(hid _ ⟨le_rfl, by linarith⟩).symm.trans_lt (hmono ht.1), (hmaps ⟨ht.1.le, ht.2.le⟩).2⟩
+    ⟨(hid _ (mem_Iic.2 (by linarith))).symm.trans_lt (hmono ht.1), hmaps ht.2.le⟩
   -- `V` is the part of the box with coordinate `j` below `u j - 3 η / 2`.
   obtain ⟨T, hT⟩ := exists_isGaugeOn_sup_box hd hs ht hχ hχ' h₁ h₂
     (V := box χ l (Function.update u j (u j - 3 / 2 * η)))
@@ -236,12 +239,11 @@ private theorem exists_isGaugeOn_box_of_update [DecidableEq ι] (hd : 3 ≤ finr
         have := hcompress hti
         exact ⟨⟨hl.trans_lt this.1, this.2⟩, this.1, by linarith [this.2]⟩
       · simpa [hi] using hti)
-    fun x hxV hx i => by
+    fun x hxV _ i => by
       rcases eq_or_ne i j with rfl | hi
       · have h₁ := (mem_box.1 hxV).2 i
-        have h₂ := (mem_box.1 hx).2 i
-        simp only [Function.update_self] at h₁ h₂ ⊢
-        exact hid _ ⟨h₂.1.le, h₁.2.le⟩
+        simp only [Function.update_self] at h₁ ⊢
+        exact hid _ h₁.2.le
       · simp [hi]
   exact ⟨T, hT.mono (box_le_sup j (by linarith))⟩
 

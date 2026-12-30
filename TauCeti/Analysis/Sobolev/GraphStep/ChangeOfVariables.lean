@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
-import TauCeti.Analysis.Sobolev.Leibniz
+import TauCeti.Analysis.Sobolev.GraphStep.Multiplication
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -28,14 +28,12 @@ that of `u` in the direction `A v`, and the higher orders follow by induction.
 A nonlinear map `Φ` of class `Cᵏ` and `C¹` with invertible derivative does the same on every open
 `Ω'` with compact closure on which it is controlled: there `DΦ` is bounded and its determinant is
 bounded below. `Φ` need not be injective. The weak derivative of `u ∘ Φ` in the direction `v` is
-`∑ⱼ (DΦ v)ⱼ (∂ⱼu) ∘ Φ`, in coordinates of `E`. So the induction also needs that `W^{k,p}` is stable
-under finite sums of products with `Cᵏ` functions.
+`∑ⱼ (DΦ v)ⱼ (∂ⱼu) ∘ Φ`, in coordinates of `E`. So the induction also uses that `W^{k,p}` is stable
+under finite sums of products with `Cᵏ` functions (`TauCeti.memWkp_sum_contDiffOn_smul`).
 
 ## Main results
 
 * `TauCeti.MemWkp.comp_continuousLinearEquiv_add`: invertible affine maps act on `W^{k,p}`.
-* `TauCeti.memWkp_sum_contDiffOn_smul`: finite sums `∑ᵢ ψᵢ uᵢ` with `ψᵢ` of class `Cᵏ` and
-  `uᵢ ∈ W^{k,p}`.
 * `TauCeti.MemWkp.comp_contDiffOn_diffeo`: maps of class `Cᵏ` with invertible derivative act on
   `W^{k,p}`.
 
@@ -91,43 +89,6 @@ theorem MemWkp.comp_continuousLinearEquiv_add (hu : MemWkp k p Ω u μ) (A : E �
       refine ⟨g, hgp, ?_⟩
       simpa only [Fin.cons_self_tail] using HasWeakIteratedLineDerivOn.cons
         (hasWeakFDerivOn_iff.1 (hD.comp_continuousLinearEquiv_add A b hΩ) (v 0)) hg
-
-/-- **Smooth coefficients in `W^{k,p}`.** Let `Ω` have compact closure in the open set `U`. If the
-functions `ψ i` are `Cᵏ` on `U` and `u i ∈ W^{k,p}(Ω; X)` for `i` in a finite type, then
-`∑ i, ψ i • u i ∈ W^{k,p}(Ω; X)`. -/
-theorem memWkp_sum_contDiffOn_smul [CompleteSpace X] {ι : Type*} [Fintype ι] {ψ : ι → E → ℝ}
-    {u : ι → E → X} {U : Set E} (hψ : ∀ i, ContDiffOn ℝ k (ψ i) U) (hU : IsOpen U)
-    (hΩ : IsCompact (closure (Ω : Set E))) (hΩU : closure (Ω : Set E) ⊆ U)
-    (hu : ∀ i, MemWkp k p Ω (u i) μ) : MemWkp k p Ω (fun x => ∑ i, ψ i x • u i x) μ := by
-  have hΩ' : (Ω : Set E) ⊆ U := subset_closure.trans hΩU
-  have hLp : MemLp (fun x => ∑ i, ψ i x • u i x) p (μ.restrict Ω) :=
-    memLp_finsetSum _ fun i _ => ((hψ i).memWkp (p := ∞) hU hΩ hΩU).memLp.smul
-      (hu i).memLp
-  -- The derivative of the sum in the direction `e` is a sum of the same form over `ι ⊕ ι`.
-  induction k generalizing ι with
-  | zero =>
-    refine memWkp_iff.2 ⟨hLp, fun n hn v => ?_⟩
-    obtain rfl := Nat.le_zero.1 hn
-    exact ⟨_, hLp, hasWeakIteratedLineDerivOn_self (locallyIntegrableOn_finsetSum _ fun i _ =>
-      (hu i).locallyIntegrableOn.continuousOn_smul Ω.isOpen.isLocallyClosed
-        ((hψ i).continuousOn.mono hΩ')) v⟩
-  | succ k ih =>
-    refine memWkp_succ_iff_forall_hasWeakLineDerivOn.2 ⟨hLp, fun e => ?_⟩
-    choose D hD hDk using fun i => (memWkp_succ_iff_forall_hasWeakLineDerivOn.1 (hu i)).2 e
-    refine ⟨_, HasWeakLineDerivOn.sum _ fun i _ =>
-      (hD i).contDiffOn_smul_of_ne_zero ((hψ i).mono hΩ') (by simp), ?_⟩
-    have hψ' (j : ι ⊕ ι) : ContDiffOn ℝ k
-        (Sum.elim ψ (fun i x => fderiv ℝ (ψ i) x e) j) U := by
-      cases j with
-      | inl i => exact (hψ i).of_le (by exact_mod_cast k.le_succ)
-      | inr i => exact ((hψ i).fderiv_of_isOpen hU (by simp)).clm_apply contDiffOn_const
-    have hu' (j : ι ⊕ ι) : MemWkp k p Ω (Sum.elim D u j) μ := by
-      cases j with
-      | inl i => exact hDk i
-      | inr i => exact (hu i).of_le k.le_succ
-    simpa only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Finset.sum_add_distrib] using
-      ih hψ' hu' (memLp_finsetSum _ fun j _ =>
-        ((hψ' j).memWkp (p := ∞) hU hΩ hΩU).memLp.smul (hu' j).memLp)
 
 /-- **Changes of variables in `W^{k,p}`.** Let `Ω'` have compact closure in the open set `U`, and
 let `Φ` be `C¹` and `Cᵏ` on `U`, with invertible derivative on `closure Ω'`, which it maps into `Ω`.
