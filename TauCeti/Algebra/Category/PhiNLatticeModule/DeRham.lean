@@ -138,9 +138,10 @@ theorem zpow_neg_tmul_mem_lattice_ofFilteredDescent_iff {t' : BDeRhamPlus 𝓞_�
         ((algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) t' ^ (-i)) ⊗ₜ[K] x) ∈
         (ofFilteredDescent N hN ε ht hF hex hsep).lattice ↔
       x ∈ F i := by
-  rw [lattice_ofFilteredDescent N hN ε ht hF hex hsep ht', Submodule.mem_map_equiv]
-  simp only [LinearEquiv.restrictScalars_symm_apply, LinearEquiv.symm_apply_apply]
-  exact zpow_neg_tmul_mem_filtrationLattice_iff ht'.ne_zero ht'.not_isUnit hF
+  rw [lattice_ofFilteredDescent N hN ε ht hF hex hsep ht',
+    ← PhiNLatticeModule.lattice_ofFiltration N hN _ ht'.ne_zero hF hex hsep]
+  exact PhiNLatticeModule.zpow_neg_tmul_mem_lattice_ofFiltration_iff N hN _ ht'.ne_zero hF hex hsep
+    ht'.not_isUnit
 
 variable (N' : Module.End (maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)) M')
   (hN' : ∀ x, N' (M'.frobenius x) =

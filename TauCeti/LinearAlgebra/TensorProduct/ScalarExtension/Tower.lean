@@ -106,14 +106,10 @@ theorem baseChange_baseChangeOfTower_apply {ε : Ω ⊗[K] D ≃ₗ[Ω] Ω ⊗[L
     (h : ∀ z, g.baseChange Ω (ε z) = ε' (f.baseChange Ω z)) (y : B ⊗[K] D) :
     g.baseChange B (ε.baseChangeOfTower B y) =
       ε'.baseChangeOfTower B (f.baseChange B y) := by
-  have hg (w : Ω ⊗[L] M) : g.baseChange B ((IsScalarTower.toAlgHom L Ω B).toLinearMap.rTensor M w) =
-      (IsScalarTower.toAlgHom L Ω B).toLinearMap.rTensor M' (g.baseChange Ω w) := by
-    induction w with
-    | add w w' hw hw' => rw [map_add, map_add, hw, hw', map_add, map_add]
-    | tmul ω m => simp
   induction y with
   | add y y' hy hy' => rw [map_add, map_add, hy, hy', map_add, map_add]
   | tmul b d =>
-    simp only [baseChangeOfTower_tmul, LinearMap.map_smul, hg, h, LinearMap.baseChange_tmul]
+    simp only [baseChangeOfTower_tmul, LinearMap.map_smul, ← LinearMap.rTensor_baseChange, h,
+      LinearMap.baseChange_tmul]
 
 end LinearEquiv

@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.Basis.Submodule
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.LinearAlgebra.Basis.Filtration
 import TauCeti.LinearAlgebra.Dual.Lattice
 
@@ -125,10 +126,7 @@ theorem filtrationLattice_eq_of_associated {ϖ' : A} (h : Associated ϖ ϖ') :
   rintro a _ ⟨u, rfl⟩
   refine filtrationLattice_le_iff.mpr fun i x hx ↦ ?_
   -- `(a u)⁻ⁱ = u⁻ⁱ a⁻ⁱ`, where `u⁻ⁱ` is the image of a unit of `A`.
-  have hu : algebraMap A B ↑u ^ (-i) = algebraMap A B ↑(u ^ (-i)) := by
-    rw [← MonoidHom.coe_ofClass, ← Units.coe_map, ← Units.coe_map, map_zpow,
-      Units.val_zpow_eq_zpow_val]
-  rw [map_mul, mul_zpow, mul_comm, hu, ← Algebra.smul_def, ← smul_tmul']
+  rw [map_mul, mul_zpow, mul_comm, ← map_units_zpow, ← Algebra.smul_def, ← smul_tmul']
   exact smul_mem _ _ (zpow_neg_tmul_mem_filtrationLattice hx)
 
 /-- The scalar extension of a filtered linear map carries `Fil⁰ (B ⊗ D)` into
