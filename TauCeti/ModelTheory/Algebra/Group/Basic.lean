@@ -356,6 +356,21 @@ def toSentence : GroupAxiom → Language.group.Sentence
   | .oneMul => ∀' (((1 : Language.group.Term _) * &0) =' &0)
   | .invMulCancel => ∀' (((&0 : Language.group.Term _)⁻¹ * &0) =' 1)
 
+/-- The associativity axiom is the sentence `∀ x y z, (x * y) * z = x * (y * z)`. -/
+theorem toSentence_mulAssoc :
+    GroupAxiom.mulAssoc.toSentence =
+      (∀' ∀' ∀' (((&0 * &1) * &2) =' (&0 * (&1 * &2))) : Language.group.Sentence) := (rfl)
+
+/-- The left identity axiom is the sentence `∀ x, 1 * x = x`. -/
+theorem toSentence_oneMul :
+    GroupAxiom.oneMul.toSentence =
+      (∀' (((1 : Language.group.Term _) * &0) =' &0) : Language.group.Sentence) := (rfl)
+
+/-- The left inverse axiom is the sentence `∀ x, x⁻¹ * x = 1`. -/
+theorem toSentence_invMulCancel :
+    GroupAxiom.invMulCancel.toSentence =
+      (∀' (((&0 : Language.group.Term _)⁻¹ * &0) =' 1) : Language.group.Sentence) := (rfl)
+
 /-- Every group axiom is a universal sentence. -/
 theorem isUniversal_toSentence (a : GroupAxiom) : a.toSentence.IsUniversal := by
   cases a
@@ -537,6 +552,12 @@ variable {A G : Type*}
 def commSentence (a b : A) : Language.group[[A]].Sentence :=
   Language.Term.bdEqual ((Language.group.con a).term * (Language.group.con b).term)
     ((Language.group.con b).term * (Language.group.con a).term)
+
+/-- The coefficient commutation sentence equates the two products of the constants `a` and `b`. -/
+theorem commSentence_def (a b : A) :
+    commSentence a b =
+      Language.Term.bdEqual ((Language.group.con a).term * (Language.group.con b).term)
+        ((Language.group.con b).term * (Language.group.con a).term) := (rfl)
 
 /-- The coefficient commutation sentence is atomic. -/
 @[simp] theorem isAtomic_commSentence (a b : A) : (commSentence a b).IsAtomic :=
@@ -858,6 +879,11 @@ def groupLanguageEquiv (e : G ≃* H) : G ≃[Language.group] H where
 /-- The canonical language isomorphism acts as the original isomorphism. -/
 theorem groupLanguageEquiv_apply (e : G ≃* H) (x : G) : e.groupLanguageEquiv x = e x := (rfl)
 
+/-- The inverse of the canonical language isomorphism has the underlying function of the inverse
+of the original isomorphism. -/
+@[simp] theorem coe_groupLanguageEquiv_symm (e : G ≃* H) :
+    ⇑e.groupLanguageEquiv.symm = e.symm := (rfl)
+
 /-- The language embedding underlying the canonical language isomorphism of `e` is the canonical
 language embedding of `e`. -/
 @[simp] theorem groupLanguageEquiv_toEmbedding (e : G ≃* H) :
@@ -903,6 +929,14 @@ isomorphism. -/
 /-- The coefficient language isomorphism acts as the original isomorphism. -/
 theorem coeffGroupLanguageEquiv_apply (e : G ≃* H) (c : A → G) (d : A → H)
     (hc : ∀ a, e (c a) = d a) (x : G) : e.coeffGroupLanguageEquiv c d hc x = e x := (rfl)
+
+/-- The inverse of the coefficient language isomorphism has the underlying function of the inverse
+of the original isomorphism. -/
+@[simp] theorem coe_coeffGroupLanguageEquiv_symm (e : G ≃* H) (c : A → G) (d : A → H)
+    (hc : ∀ a, e (c a) = d a) :
+    letI : (Language.constantsOn A).Structure G := Language.constantsOn.structure c
+    letI : (Language.constantsOn A).Structure H := Language.constantsOn.structure d
+    ⇑(e.coeffGroupLanguageEquiv c d hc).symm = e.symm := (rfl)
 
 /-- The language homomorphism underlying the coefficient language isomorphism of `e` is the
 coefficient language homomorphism of `e`. -/
