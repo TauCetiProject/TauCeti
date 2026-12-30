@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Neighbor.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.Index.Pointwise
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -76,59 +78,15 @@ variable {p : ℕ} [hp : Fact p.Prime] {Γ : Subgroup SL(2, ℤ)}
 
 section Matrices
 
-/-- `diag(1, u) = u diag(u, 1)⁻¹`; for `u = p` this says that the reverse double coset
-`Γ diag(1, p) Γ` is `{p M⁻¹ : M ∈ Γ diag(p, 1) Γ}`. -/
-private theorem diagonal_one_eq_scalar_mul_inv {R : Type*} [CommRing R] (u : Rˣ) :
-    GeneralLinearGroup.diagonal ![1, u] =
-      GeneralLinearGroup.scalar (Fin 2) u * (GeneralLinearGroup.diagonal ![u, 1])⁻¹ := by
-  rw [TauCeti.scalar_mul_inv_diagGL]
-  congr 1
-  funext i
-  fin_cases i <;> simp
-
-/-- A conjugate of a scalar matrix acts trivially on binary quadratic forms. -/
-private theorem normalizedAction_mul_scalar_mul_inv (R : BinaryQuadraticForm ℚ) (x : GL (Fin 2) ℚ)
-    (u : ℚˣ) : R.normalizedAction (x * GeneralLinearGroup.scalar (Fin 2) u * x⁻¹) = R := by
-  rw [← GeneralLinearGroup.scalar_commute, mul_inv_cancel_right, normalizedAction_scalar]
-
-/-- Transforming by `(γ g δ)⁻¹` and then by `(δ⁻¹ g' γ⁻¹)⁻¹`, for `g = diag(p, 1)` and
-`g' = diag(1, p)`, is the identity on forms over `ℚ`: the composite is `γ (g g')⁻¹ γ⁻¹`, a
-conjugate of the scalar `p⁻¹`. -/
-private theorem normalizedAction_reverse_mul_forward (R : BinaryQuadraticForm ℚ) (γ δ : SL(2, ℤ)) :
-    R.normalizedAction ((mapGL ℚ δ⁻¹ * GeneralLinearGroup.diagonal
-        ![1, Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)] * mapGL ℚ γ⁻¹)⁻¹ *
-      (mapGL ℚ γ * GeneralLinearGroup.diagonal
-        ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1] * mapGL ℚ δ)⁻¹) = R := by
-  rw [show (mapGL ℚ δ⁻¹ * GeneralLinearGroup.diagonal
-        ![1, Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)] * mapGL ℚ γ⁻¹)⁻¹ *
-      (mapGL ℚ γ * GeneralLinearGroup.diagonal
-        ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1] * mapGL ℚ δ)⁻¹ =
-      mapGL ℚ γ * (GeneralLinearGroup.diagonal
-          ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1] *
-        GeneralLinearGroup.diagonal
-          ![1, Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)])⁻¹ * (mapGL ℚ γ)⁻¹ by
-    simp only [map_inv]; group,
-    diagonal_one_eq_scalar_mul_inv, ← mul_assoc, ← GeneralLinearGroup.scalar_commute,
-    mul_inv_cancel_right, ← map_inv, normalizedAction_mul_scalar_mul_inv]
-
-/-- Transforming by `(γ g' δ)⁻¹` and then by `(δ⁻¹ g γ⁻¹)⁻¹`, for `g = diag(p, 1)` and
-`g' = diag(1, p)`, is the identity on forms over `ℚ`: the composite is `γ (g' g)⁻¹ γ⁻¹`, a
-conjugate of the scalar `p⁻¹`. -/
-private theorem normalizedAction_forward_mul_reverse (R : BinaryQuadraticForm ℚ) (γ δ : SL(2, ℤ)) :
-    R.normalizedAction ((mapGL ℚ δ⁻¹ * GeneralLinearGroup.diagonal
-        ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1] * mapGL ℚ γ⁻¹)⁻¹ *
-      (mapGL ℚ γ * GeneralLinearGroup.diagonal
-        ![1, Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)] * mapGL ℚ δ)⁻¹) = R := by
-  rw [show (mapGL ℚ δ⁻¹ * GeneralLinearGroup.diagonal
-        ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1] * mapGL ℚ γ⁻¹)⁻¹ *
-      (mapGL ℚ γ * GeneralLinearGroup.diagonal
-        ![1, Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)] * mapGL ℚ δ)⁻¹ =
-      mapGL ℚ γ * (GeneralLinearGroup.diagonal
-          ![1, Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)] *
-        GeneralLinearGroup.diagonal
-          ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1])⁻¹ * (mapGL ℚ γ)⁻¹ by
-    simp only [map_inv]; group,
-    diagonal_one_eq_scalar_mul_inv, inv_mul_cancel_right, ← map_inv,
+/-- If `d d' = u I₂` for a unit `u`, then transforming by `(x d y)⁻¹` and then by
+`(y⁻¹ d' x⁻¹)⁻¹` is the identity on forms over `ℚ`: the composite is `x (d d')⁻¹ x⁻¹`, a conjugate
+of a scalar. For `d = diag(p, 1)` and `d' = diag(1, p)`, or the other way round, these are the
+transforms by an element of `Γ diag(p, 1) Γ` and by the matching element of the reverse double
+coset. -/
+private theorem normalizedAction_inv_mul_inv_of_mul_eq_scalar (R : BinaryQuadraticForm ℚ)
+    {x y d d' : GL (Fin 2) ℚ} {u : ℚˣ} (h : d * d' = GeneralLinearGroup.scalar (Fin 2) u) :
+    R.normalizedAction ((y⁻¹ * d' * x⁻¹)⁻¹ * (x * d * y)⁻¹) = R := by
+  rw [show (y⁻¹ * d' * x⁻¹)⁻¹ * (x * d * y)⁻¹ = x * (d * d')⁻¹ * x⁻¹ by group, h, ← map_inv,
     normalizedAction_mul_scalar_mul_inv]
 
 end Matrices
@@ -184,7 +142,7 @@ theorem mk_mem_reverseNeighbors_iff :
           (mapGL ℚ γ * GeneralLinearGroup.diagonal
             ![1, Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)] * mapGL ℚ δ)⁻¹ := by
   have hS := mapGL_S_mul_diagonal_mul_inv (R := ℚ)
-    (Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)) 1
+    (Units.mk0 _ (Nat.cast_ne_zero.mpr hp.out.ne_zero)) 1
   rw [reverseNeighbors, Multiset.mem_map]
   constructor
   · rintro ⟨x, hx, hxQ⟩
@@ -258,10 +216,12 @@ theorem mk_mem_reverseNeighbors_iff_mk_mem_neighbors
   constructor
   · rintro ⟨γ, hγ, δ, hδ, hQ⟩
     refine ⟨δ⁻¹, Γ.inv_mem hδ, γ⁻¹, Γ.inv_mem hγ, ?_⟩
-    rw [hQ, ← normalizedAction_mul, normalizedAction_forward_mul_reverse]
+    rw [hQ, ← normalizedAction_mul, map_inv, map_inv,
+      normalizedAction_inv_mul_inv_of_mul_eq_scalar _ (diagGL_fin_two_mul_swap _ _)]
   · rintro ⟨γ, hγ, δ, hδ, hP⟩
     refine ⟨δ⁻¹, Γ.inv_mem hδ, γ⁻¹, Γ.inv_mem hγ, ?_⟩
-    rw [hP, ← normalizedAction_mul, normalizedAction_reverse_mul_forward]
+    rw [hP, ← normalizedAction_mul, map_inv, map_inv,
+      normalizedAction_inv_mul_inv_of_mul_eq_scalar _ (diagGL_fin_two_mul_swap _ _)]
 
 /-- **Symmetry of the neighbor relation for a self-dual double coset.** If `diag(1, p)` lies in
 `Γ diag(p, 1) Γ`, so that the forward and reverse double cosets coincide, then the class of `P` is
@@ -271,6 +231,7 @@ theorem mk_mem_neighbors_comm
       ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1] * mapGL ℚ δ =
         GeneralLinearGroup.diagonal ![1, Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)]) :
     Quotient.mk _ P ∈ Q.neighbors p Γ ↔ Quotient.mk _ Q ∈ P.neighbors p Γ := by
+  set u := Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)
   obtain ⟨γ₀, hγ₀, δ₀, hδ₀, h₀⟩ := hΓ
   -- if `P = (γ g δ)⁻¹ · Q`, then `Q = (δ⁻¹ g' γ⁻¹)⁻¹ · P = (δ⁻¹ γ₀ g δ₀ γ⁻¹)⁻¹ · P`
   have key {P Q : BinaryQuadraticForm ℤ} :
@@ -278,13 +239,12 @@ theorem mk_mem_neighbors_comm
     rw [mk_mem_neighbors_iff, mk_mem_neighbors_iff]
     rintro ⟨γ, hγ, δ, hδ, hP⟩
     refine ⟨δ⁻¹ * γ₀, Γ.mul_mem (Γ.inv_mem hδ) hγ₀, δ₀ * γ⁻¹, Γ.mul_mem hδ₀ (Γ.inv_mem hγ), ?_⟩
-    have h : mapGL ℚ (δ⁻¹ * γ₀) * GeneralLinearGroup.diagonal
-        ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1] * mapGL ℚ (δ₀ * γ⁻¹) =
-        mapGL ℚ δ⁻¹ * GeneralLinearGroup.diagonal
-          ![1, Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)] * mapGL ℚ γ⁻¹ := by
-      rw [← h₀, map_mul, map_mul]
+    have h : mapGL ℚ (δ⁻¹ * γ₀) * GeneralLinearGroup.diagonal ![u, 1] * mapGL ℚ (δ₀ * γ⁻¹) =
+        (mapGL ℚ δ)⁻¹ * GeneralLinearGroup.diagonal ![1, u] * (mapGL ℚ γ)⁻¹ := by
+      rw [← h₀, map_mul, map_mul, map_inv, map_inv]
       group
-    rw [hP, h, ← normalizedAction_mul, normalizedAction_reverse_mul_forward]
+    rw [hP, h, ← normalizedAction_mul,
+      normalizedAction_inv_mul_inv_of_mul_eq_scalar _ (diagGL_fin_two_mul_swap _ _)]
   exact ⟨key, key⟩
 
 /-- **Symmetry of the neighbor relation at full level** (Calegari–Geraghty, Lemma 8.20). For
@@ -293,8 +253,8 @@ of `P`: `S diag(p, 1) S⁻¹ = diag(1, p)` with `S ∈ SL(2, ℤ)`. -/
 theorem mk_mem_neighbors_top_comm :
     Quotient.mk _ P ∈ Q.neighbors p ⊤ ↔ Quotient.mk _ Q ∈ P.neighbors p ⊤ := by
   refine mk_mem_neighbors_comm ⟨S, trivial, S⁻¹, trivial, ?_⟩
-  simpa [map_inv] using mapGL_S_mul_diagonal_mul_inv (R := ℚ)
-    (Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero)) 1
+  rw [map_inv]
+  exact mapGL_S_mul_diagonal_mul_inv _ _
 
 /-- **Symmetry of the neighbor relation at level `Γ₀(N)`.** For `p ∤ N`, the class of `P` is a
 neighbor of `Q` for `Γ₀(N)` exactly when the class of `Q` is a neighbor of `P`. Writing
@@ -336,23 +296,6 @@ section Card
 
 variable {N : ℕ}
 
-/-- If `Γ(N) ≤ Γ`, then `Γ(N) ≤ S⁻¹ Γ S`, as `Γ(N)` is normal in `SL(2, ℤ)`. -/
-private theorem Gamma_le_toConjAct_S_inv_smul (hΓ : Gamma N ≤ Γ) :
-    Gamma N ≤ ConjAct.toConjAct S⁻¹ • Γ := fun γ hγ ↦
-  mem_toConjAct_S_inv_smul_iff.mpr (hΓ ((Gamma_normal N).conj_mem γ hγ S))
-
-/-- Conjugating the tame group by a scalar matrix changes nothing. -/
-private theorem toConjAct_scalar_mul_smul {R : Type*} [CommRing R] (u : Rˣ) (x : GL (Fin 2) R)
-    (K : Subgroup (GL (Fin 2) R)) :
-    ConjAct.toConjAct (GeneralLinearGroup.scalar (Fin 2) u * x) • K =
-      ConjAct.toConjAct x • K := by
-  rw [map_mul, mul_smul]
-  ext y
-  simp only [Subgroup.mem_pointwise_smul_iff_inv_smul_mem (a := ConjAct.toConjAct _), ← map_inv,
-    ConjAct.smul_def, ConjAct.ofConjAct_toConjAct, inv_inv]
-  rw [mul_assoc _ y, ← GeneralLinearGroup.scalar_commute, ← mul_assoc _ _ y, ← map_mul,
-    inv_mul_cancel, map_one, one_mul]
-
 /-- **The reverse tame index is the forward one.** For `p ∤ N`, the tame index
 `[H' : H' ∩ g H' g⁻¹]` of the reduction `H'` of `S⁻¹ Γ S` modulo `N` equals the tame index
 `[H : H ∩ g H g⁻¹]` of the reduction `H` of `Γ`, for `g = diag(p, 1)`. Indeed `H' = s⁻¹ H s` for
@@ -368,36 +311,33 @@ private theorem relIndex_conj_diag_toConjAct_S_inv_smul (hpN : p.Coprime N) :
         (Γ.map (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL).relIndex
       ((Γ.map (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL) := by
   have : NeZero N := ⟨by rintro rfl; exact hp.out.ne_one (Nat.coprime_zero_right p |>.mp hpN)⟩
-  set φ : SL(2, ℤ) →* SL(2, ZMod N) := SpecialLinearGroup.map (Int.castRingHom (ZMod N))
-  set H := (Γ.map φ).map toGL
-  set s : GL (Fin 2) (ZMod N) := toGL (φ S)
-  set u := ZMod.unitOfCoprime p hpN
-  set g := GeneralLinearGroup.diagonal ![u, 1]
-  -- the reduction of `S⁻¹ Γ S` is `s⁻¹ H s`
-  have hH : ((ConjAct.toConjAct S⁻¹ • Γ).map φ).map toGL = ConjAct.toConjAct s⁻¹ • H := by
+  -- the image of `Γ'` in `GL(2, ℤ/N)` is `Γ'.map (mapGL (ZMod N))`
+  have hmap (Γ' : Subgroup SL(2, ℤ)) : (Γ'.map (SpecialLinearGroup.map
+      (Int.castRingHom (ZMod N)))).map toGL = Γ'.map (mapGL (ZMod N)) := by
+    rw [Subgroup.map_map, mapGL, algebraMap_int_eq]
+  set H := Γ.map (mapGL (ZMod N))
+  set s := mapGL (ZMod N) S
+  set g := GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1]
+  -- the image of `S⁻¹ Γ S` is `s⁻¹ H s`
+  have hH : (ConjAct.toConjAct S⁻¹ • Γ).map (mapGL (ZMod N)) = ConjAct.toConjAct s⁻¹ • H := by
     ext x
-    rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, inv_inv, ConjAct.smul_def,
-      ConjAct.ofConjAct_toConjAct]
-    simp only [H, Subgroup.mem_map]
+    rw [← map_inv, Matrix.SpecialLinearGroup.mem_conj_map_mapGL_iff, Subgroup.mem_map]
     constructor
-    · rintro ⟨_, ⟨z, hz, rfl⟩, rfl⟩
-      exact ⟨_, ⟨S * z * S⁻¹, mem_toConjAct_S_inv_smul_iff.mp hz, rfl⟩, by simp [s]⟩
-    · rintro ⟨_, ⟨z, hz, rfl⟩, hzx⟩
-      refine ⟨_, ⟨S⁻¹ * z * S, ?_, rfl⟩, ?_⟩
-      · rw [mem_toConjAct_S_inv_smul_iff]
-        simpa [mul_assoc] using hz
-      · rw [map_mul, map_mul, map_mul, map_mul, hzx]
-        simp [s, mul_assoc]
-  -- `s g s⁻¹ = diag(1, p) = p g⁻¹`, and scalars act trivially
+    · rintro ⟨z, hz, rfl⟩
+      exact ⟨S * z * S⁻¹, mem_toConjAct_S_inv_smul_iff.mp hz, by group⟩
+    · rintro ⟨z, hz, rfl⟩
+      refine ⟨S⁻¹ * z * S⁻¹⁻¹, ?_, rfl⟩
+      rw [mem_toConjAct_S_inv_smul_iff]
+      simpa [mul_assoc] using hz
+  -- `s g s⁻¹ = diag(1, p) = g⁻¹ (p I₂)`, and scalars are central
   have hg : ConjAct.toConjAct g • ConjAct.toConjAct s⁻¹ • H =
       ConjAct.toConjAct s⁻¹ • ConjAct.toConjAct g⁻¹ • H := by
-    have hsg : s * g * s⁻¹ = GeneralLinearGroup.diagonal ![1, u] := by
-      have h := mapGL_S_mul_diagonal_mul_inv (R := ZMod N) u 1
-      rwa [mapGL, MonoidHom.comp_apply, algebraMap_int_eq] at h
     rw [smul_smul, smul_smul, ← map_mul, ← map_mul,
-      show g * s⁻¹ = s⁻¹ * (s * g * s⁻¹) by group, hsg, diagonal_one_eq_scalar_mul_inv,
-      ← mul_assoc, ← GeneralLinearGroup.scalar_commute, mul_assoc, toConjAct_scalar_mul_smul]
-  rw [hH, hg, Subgroup.relIndex_pointwise_smul, map_inv ConjAct.toConjAct g,
+      show g * s⁻¹ = s⁻¹ * (s * g * s⁻¹) by group, mapGL_S_mul_diagonal_mul_inv,
+      eq_inv_mul_of_mul_eq (diagGL_fin_two_mul_swap _ 1), ← mul_assoc,
+      Subgroup.conjAct_smul_mul_right_of_mem_normalizer _ _
+        (Subgroup.center_le_normalizer _ (TauCeti.scalar_mem_center _))]
+  rw [hmap, hmap, hH, hg, Subgroup.relIndex_pointwise_smul, map_inv ConjAct.toConjAct g,
     Subgroup.relIndex_inv_smul_eq_relIndex_smul]
 
 variable [(diagConjSubgroup p (ConjAct.toConjAct S⁻¹ • Γ)).IsFiniteRelIndex
@@ -415,8 +355,9 @@ theorem card_reverseNeighbors_of_isPPrimitive (hp2 : p ≠ 2) (hpN : p.Coprime N
           (Γ.map (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL).relIndex
         ((Γ.map (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL) *
       (legendreSym p P.discrim + 1) := by
-  rw [reverseNeighbors, Multiset.card_map,
-    card_neighbors_of_isPPrimitive hp2 hpN (Gamma_le_toConjAct_S_inv_smul hΓ)
+  -- `Γ(N) ≤ S⁻¹ Γ S`, as `Γ(N)` is normal in `SL(2, ℤ)`
+  rw [reverseNeighbors, Multiset.card_map, card_neighbors_of_isPPrimitive hp2 hpN
+      (((Gamma_normal N).conjAct _).ge.trans (Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr hΓ))
       (isPPrimitive_normalizedAction_iff.mpr hP),
     relIndex_conj_diag_toConjAct_S_inv_smul, discrim_normalizedAction]
 
@@ -430,8 +371,8 @@ theorem card_reverseNeighbors_of_not_isPPrimitive (hpN : p.Coprime N) (hΓ : Gam
       (ConjAct.toConjAct (GeneralLinearGroup.diagonal ![ZMod.unitOfCoprime p hpN, 1]) •
           (Γ.map (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL).relIndex
         ((Γ.map (SpecialLinearGroup.map (Int.castRingHom (ZMod N)))).map toGL) * (p + 1) := by
-  rw [reverseNeighbors, Multiset.card_map,
-    card_neighbors_of_not_isPPrimitive hpN (Gamma_le_toConjAct_S_inv_smul hΓ)
+  rw [reverseNeighbors, Multiset.card_map, card_neighbors_of_not_isPPrimitive hpN
+      (((Gamma_normal N).conjAct _).ge.trans (Subgroup.pointwise_smul_le_pointwise_smul_iff.mpr hΓ))
       (isPPrimitive_normalizedAction_iff.not.mpr hP),
     relIndex_conj_diag_toConjAct_S_inv_smul]
 

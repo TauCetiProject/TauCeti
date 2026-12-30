@@ -19,10 +19,11 @@ to read the coefficients of the resulting quadratic map in the standard basis.
 The changes compose in matrix multiplication order and preserve the discriminant over any
 commutative ring, without a hypothesis on `2`. Scalar matrices act trivially
 (`TauCeti.BinaryQuadraticForm.normalizedAction_scalar`), so `M` and `u M` give the same change of
-variables for every unit `u`, and over `ℤ` the changes preserve `p`-primitivity. For a subgroup
-`Γ` of `SL(2, R)`, `TauCeti.BinaryQuadraticForm.normalizedOrbitRel Γ` is equivalence of forms
-under the normalized action of `Γ`, the equivalence by which coefficient functions on binary forms
-are made covariant.
+variables for every unit `u`, and over `ℤ` the changes preserve the content and hence
+`p`-primitivity. For a subgroup `Γ` of `SL(2, R)`,
+`TauCeti.BinaryQuadraticForm.normalizedOrbitRel Γ` is equivalence of forms under the normalized
+action of `Γ`, the equivalence by which coefficient functions on binary forms are made
+covariant.
 
 ## References
 
@@ -205,7 +206,24 @@ divides out. -/
     Q.normalizedAction (GeneralLinearGroup.scalar (Fin 2) u * M) = Q.normalizedAction M := by
   rw [normalizedAction_mul, normalizedAction_scalar]
 
--- This is not a `@[simp]` lemma: `isPPrimitive_iff_not_dvd_content` gives the simp normal form.
+/-- A conjugate `x (u I₂) x⁻¹` of a scalar matrix acts trivially, being the scalar matrix
+itself. -/
+@[simp] theorem normalizedAction_mul_scalar_mul_inv (Q : BinaryQuadraticForm R) (x : GL (Fin 2) R)
+    (u : Rˣ) : Q.normalizedAction (x * GeneralLinearGroup.scalar (Fin 2) u * x⁻¹) = Q := by
+  rw [← GeneralLinearGroup.scalar_commute, mul_inv_cancel_right, normalizedAction_scalar]
+
+/-- **The content is invariant under integral changes of variables.** For `M ∈ GL(2, ℤ)`, the
+form `M · Q` has the content of `Q`: a natural number `n` divides either content exactly when the
+reduction modulo `n` of the form vanishes, and `M` acts invertibly modulo `n`. -/
+@[simp] theorem content_normalizedAction (Q : BinaryQuadraticForm ℤ) (M : GL (Fin 2) ℤ) :
+    (Q.normalizedAction M).content = Q.content := by
+  have h (n : ℕ) : n ∣ (Q.normalizedAction M).content ↔ n ∣ Q.content := by
+    rw [← map_eq_zero_iff_dvd_content, ← map_eq_zero_iff_dvd_content, map_normalizedAction,
+      normalizedAction_eq_zero_iff]
+  exact Nat.dvd_antisymm ((h _).mp dvd_rfl) ((h _).mpr dvd_rfl)
+
+-- This is not a `@[simp]` lemma: simp proves it from `isPPrimitive_iff_not_dvd_content` and
+-- `content_normalizedAction`.
 /-- **`p`-primitivity is invariant under integral changes of variables.** For `M ∈ GL(2, ℤ)`, the
 form `M · Q` is `p`-primitive exactly when `Q` is. -/
 theorem isPPrimitive_normalizedAction_iff {Q : BinaryQuadraticForm ℤ} {p : ℕ}
