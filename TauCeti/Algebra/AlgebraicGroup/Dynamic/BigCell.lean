@@ -445,19 +445,6 @@ theorem bigCellCoordinateMap_injective [Algebra.Smooth k H] [ConnectedSpace (Pri
   exact (RingHom.denseRange_comap_iff_injective l.bigCellCoordinateMap.toRingHom).mp
     l.isDominant_specMap_bigCellCoordinateMap.denseRange
 
-/-- The coordinate map of multiplication of the dynamic unipotent subgroup with the opposite
-dynamic parabolic is injective for a smooth connected affine group of finite type. -/
-theorem injective_map_unipotent_parabolic_oppositeCocharacter_comp_comul [Algebra.Smooth k H]
-    [ConnectedSpace (PrimeSpectrum H)] :
-    Function.Injective
-      (TensorProduct.map
-        (Ideal.Quotient.mkₐ k l.unipotentDefiningHopfIdeal.toIdeal).toLinearMap
-        (Ideal.Quotient.mkₐ k
-          (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal).toLinearMap ∘ₗ
-        Coalgebra.comul) := by
-  rw [← l.bigCellCoordinateMap_toLinearMap]
-  exact l.bigCellCoordinateMap_injective
-
 /-- The product with the opposite dynamic parabolic first is also schematically dominant. -/
 theorem injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul [Algebra.Smooth k H]
     [ConnectedSpace (PrimeSpectrum H)] :
@@ -468,14 +455,12 @@ theorem injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul [Algebr
         (Ideal.Quotient.mkₐ k l.unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
         Coalgebra.comul) := by
   rw [← l.parabolicBigCellCoordinateMap_toLinearMap]
-  have hinj := l.injective_map_unipotent_parabolic_oppositeCocharacter_comp_comul
-  rw [← l.bigCellCoordinateMap_toLinearMap] at hinj
   intro x y hxy
   simp only [AlgHom.toLinearMap_apply,
     ← l.bigCellInversionAlgEquiv_bigCellCoordinateMap_antipode] at hxy
   exact (HopfAlgebra.antipodeAlgEquiv (R := k) (A := H)).injective <| by
     simpa only [HopfAlgebra.antipodeAlgEquiv_apply] using
-      hinj (l.bigCellInversionAlgEquiv.injective hxy)
+      l.bigCellCoordinateMap_injective (l.bigCellInversionAlgEquiv.injective hxy)
 
 /-- **The big cell of a cocharacter through a diagonalizable group is dense.** Let `G = Spec H` be a
 smooth connected affine group over a field, with a homomorphism `D(X) → G` whose coordinate map is

@@ -524,13 +524,9 @@ theorem mul_genericPoint_ofConv_of_mem_cocharacterWeightSpace [Semiring H] [Bial
     (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] LaurentPolynomial A)) {n : ℤ} {h : H}
     (hh : h ∈ l.cocharacterWeightSpace H n) :
     (g * genericPoint A l).ofConv h = g.ofConv h * LaurentPolynomial.T n := by
-  have hc : Algebra.TensorProduct.lift g.ofConv (genericPoint A l).ofConv (fun _ _ ↦ .all _ _) =
-      (Algebra.TensorProduct.lift g.ofConv (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R A))
-        fun _ _ ↦ .all _ _).comp (Algebra.TensorProduct.map (.id R H) l.toAlgHom) := by
-    ext <;> simp [genericPoint_ofConv]
-  have hm := l.mem_cocharacterWeightSpace.mp hh
-  rw [AlgHom.convMul_apply, hc, AlgHom.comp_apply]
-  refine (congrArg _ hm).trans ?_
+  rw [← toConv_ofConv g, ← toConv_ofConv (genericPoint A l), genericPoint_ofConv,
+    AlgHom.convMul_toConv_comp_apply]
+  refine (congrArg _ (l.mem_cocharacterWeightSpace.mp hh)).trans ?_
   simp
 
 /-- **Dominance can be checked at the limit.** Let `F` be a polynomial family of points of `G`. If a
@@ -540,15 +536,12 @@ theorem injective_ofPolyPoint_mul_genericPoint [Ring H] [Bialgebra R H]
     (l : H →ₐc[R] LaurentPolynomial R) {F : WithConv (H →ₐ[R] Polynomial A)}
     (hF : Function.Injective (evalZeroPoint A F).ofConv) :
     Function.Injective (ofPolyPoint A F * genericPoint A l).ofConv := by
-  refine (injective_iff_map_eq_zero _).mpr fun h h0 ↦ ?_
-  obtain ⟨s, hs⟩ := (l.eventually_sum_cocharacterWeightProj h).exists
-  suffices hz : ∀ n ∈ s, l.cocharacterWeightProj H n h = 0 by
-    rw [← hs, Finset.sum_eq_zero hz]
-  by_contra! hne
+  refine (injective_iff_map_eq_zero _).mpr fun h h0 ↦ by_contra fun hh ↦ ?_
   -- For the lowest weight `n` of `h`, the coefficient of `Tⁿ` is the value at `F(0)` of the
   -- component of weight `n`.
-  obtain ⟨n, ⟨hn, hne⟩, hmin⟩ := (s.finite_toSet.sep
-    fun n ↦ l.cocharacterWeightProj H n h ≠ 0).exists_minimal hne
+  obtain ⟨n, hne, hfil⟩ := l.exists_cocharacterWeightProj_ne_zero_and_mem_weightFiltration hh
+  obtain ⟨s, hs, hn⟩ := ((l.eventually_sum_cocharacterWeightProj h).and
+    (Filter.eventually_finset_mem_atTop n)).exists
   refine hne ((injective_iff_map_eq_zero _).mp hF _ ?_)
   have hc := congrArg (·.coeff n) h0
   rw [← hs, map_sum] at hc
@@ -557,12 +550,9 @@ theorem injective_ofPolyPoint_mul_genericPoint [Ring H] [Bialgebra R H]
   rw [AddMonoidAlgebra.coeff_sum, sum_apply, Finset.sum_eq_single_of_mem n hn] at hc
   · rw [← coeff_zero_ofPolyPoint_ofConv_apply]
     simpa using hc
-  · intro m hm hmn
+  · intro m _ hmn
     rcases hmn.lt_or_gt with hlt | hgt
-    · have : l.cocharacterWeightProj H m h = 0 := by
-        by_contra h'
-        exact hlt.not_ge (hmin ⟨hm, h'⟩ hlt.le)
-      simp [this]
+    · simp [l.mem_weightFiltration_iff.mp hfil m hlt]
     · rw [LaurentPolynomial.coeff_mul_T, ofPolyPoint_apply]
       exact LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg _ (by omega)
 
