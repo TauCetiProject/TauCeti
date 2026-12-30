@@ -54,17 +54,15 @@ theorem exists_pos_abs_sqrt_detRatio_sub_one_le (r : ℕ) :
   have hsub : ‖M - 1‖ ≤ ‖A - 1‖ := by
     rw [← hone, ← map_sub, ← ContinuousLinearMap.toLinearMap_sub, l2_opNorm_toMatrix]
     exact hB
-  have hM : ‖M‖ ≤ 2 := by
-    linarith [norm_le_norm_sub_add M 1, Matrix.l2_opNorm_one_le (n := Fin r) (𝕜 := ℝ)]
   have hdet : M.det = LinearMap.det (S.orthogonalCompression A.toLinearMap) := by
     simp only [M, B, LinearMap.coe_toContinuousLinearMap, LinearMap.det_toMatrix]
   rw [S.detRatio_innerₗ_comp_eq_det_orthogonalCompression A.toLinearMap, ← hdet]
-  have hpow : max ‖M‖ ‖(1 : Matrix (Fin r) (Fin r) ℝ)‖ ^ (r - 1) ≤ 2 ^ (r - 1) :=
-    pow_le_pow_left₀ (by positivity) (max_le hM (Matrix.l2_opNorm_one_le.trans one_le_two)) _
-  have hbound := Matrix.norm_det_sub_le_l2_opNorm M 1
-  rw [Matrix.det_one, Real.norm_eq_abs, Fintype.card_fin] at hbound
+  have hpow : (1 + ‖A - 1‖) ^ (r - 1) ≤ 2 ^ (r - 1) :=
+    pow_le_pow_left₀ (by positivity) (by linarith) _
+  have hbound := Matrix.norm_det_sub_one_le hsub
+  rw [Real.norm_eq_abs, Fintype.card_fin] at hbound
   calc |√M.det - 1| ≤ |M.det - 1| := Real.abs_sqrt_sub_one_le_abs_sub_one _
-    _ ≤ r * max ‖M‖ ‖(1 : Matrix (Fin r) (Fin r) ℝ)‖ ^ (r - 1) * ‖M - 1‖ := hbound
+    _ ≤ r * (1 + ‖A - 1‖) ^ (r - 1) * ‖A - 1‖ := hbound
     _ ≤ (r * 2 ^ (r - 1) + 1) * ‖A - 1‖ := by
         gcongr
         exact (mul_le_mul_of_nonneg_left hpow r.cast_nonneg).trans
