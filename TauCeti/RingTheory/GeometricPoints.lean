@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Spectrum.Maximal.Localization
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Algebra homomorphisms and geometric points
@@ -108,9 +109,9 @@ theorem existsUnique_algHom_of_forall_isAlgClosed {R : Type v} {O : Type u} {H :
     obtain ⟨q, hq, -⟩ := key ⊥
     have : IsScalarTower R (Localization.AtPrime (⊥ : Ideal O)) K := .to₁₃₄ R O _ _
     exact ⟨(IsScalarTower.toAlgHom R _ K).comp q, hq⟩
-  have hy (x : H) : y x ∈ (IsScalarTower.toAlgHom R O K).range := by
-    suffices y x ∈ (⊥ : Subalgebra O K) from Algebra.mem_bot.mp this
-    rw [← MaximalSpectrum.iInf_localization_eq_bot O K, Algebra.mem_iInf]
+  have hy (x : H) : y x ∈ Set.range (IsScalarTower.toAlgHom R O K) := by
+    rw [IsScalarTower.coe_toAlgHom', ← Algebra.mem_bot,
+      ← MaximalSpectrum.iInf_localization_eq_bot O K, Algebra.mem_iInf]
     intro m
     obtain ⟨q, hq, -⟩ := key m.asIdeal
     obtain ⟨⟨n, d⟩, hd⟩ := IsLocalization.surj m.asIdeal.primeCompl (q x)
@@ -120,17 +121,16 @@ theorem existsUnique_algHom_of_forall_isAlgClosed {R : Type v} {O : Type u} {H :
       IsScalarTower.algebraMap_apply O (Localization.AtPrime m.asIdeal) K, ← map_mul, hd,
       ← IsScalarTower.algebraMap_apply]
   have hinj : Function.Injective (IsScalarTower.toAlgHom R O K) := IsFractionRing.injective O K
-  let f : H →ₐ[R] O := (AlgEquiv.ofInjective _ hinj).symm.toAlgHom.comp (y.codRestrict _ hy)
-  have hf (x : H) : algebraMap O K (f x) = y x :=
-    congrArg Subtype.val ((AlgEquiv.ofInjective _ hinj).apply_symm_apply ⟨y x, hy x⟩)
+  obtain ⟨f, hfy⟩ := (AlgHom.range_comp_left_of_injective (A := H) _ hinj).ge hy
+  have hf (x : H) : algebraMap O K (f x) = y x := by
+    rw [← hfy, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply]
   refine ⟨f, fun k _ _ _ p ↦ ?_, fun g hg ↦ AlgHom.ext fun x ↦ hinj ?_⟩
   · let P : Ideal O := RingHom.ker (p : O →+* k)
     have hP : P.IsPrime := RingHom.ker_isPrime _
     obtain ⟨q, hq, hq'⟩ := key P
     have hu (s : P.primeCompl) : IsUnit (p s) := IsUnit.mk0 _ s.property
     let g : Localization.AtPrime P →ₐ[R] k := IsLocalization.liftAlgHom (f := p) hu
-    have hg : g.comp (IsScalarTower.toAlgHom R O _) = p :=
-      AlgHom.ext fun a ↦ IsLocalization.lift_eq _ a
+    have hg : g.comp (IsScalarTower.toAlgHom R O _) = p := AlgHom.ext fun a ↦ by simp [g]
     have hfq (x : H) : algebraMap O (Localization.AtPrime P) (f x) = q x := by
       apply IsFractionRing.injective (Localization.AtPrime P) K
       rw [← hKL ((hyL x).symm.trans (hq x)), ← hf, ← IsScalarTower.algebraMap_apply]

@@ -170,17 +170,15 @@ theorem existsUnique_hom_of_forall_isAlgClosed {H : _root_.CommHopfAlgCat.{0} �
         φ k (D.rootSubgroupPoints γ k (AdditiveGroup.gaPointsMulEquiv q)) = y.hom.mapDomain q) :
       _root_.CommHopfAlgCat.ofHom f ≫ D.rootSubgroupCoordinateMap γ = y := by
     refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext_of_forall_isAlgClosed fun k _ _ _ q ↦ ?_)
-    rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← hy,
-      ← mulEquiv_mapDomain_rootSubgroupCoordinateMap]
-    exact hf' k _
+    rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom, BialgHom.mapDomain_comp,
+      MonoidHom.comp_apply, ← hy, ← mulEquiv_mapDomain_rootSubgroupCoordinateMap, hf']
   refine ⟨_root_.CommHopfAlgCat.ofHom f,
     ⟨fun i ↦ hroot fun k _ _ _ ↦ hpos k i, fun i ↦ hroot fun k _ _ _ ↦ hneg k i, ?_⟩, fun g hg ↦
       D.coordinateHopfAlgebra_hom_ext_of_simpleRoot
         (fun i ↦ (hg.1 i).trans (hroot fun k _ _ _ ↦ hpos k i).symm)
         fun i ↦ (hg.2.1 i).trans (hroot fun k _ _ _ ↦ hneg k i).symm⟩
   refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext_of_forall_isAlgClosed fun k _ _ _ q ↦ ?_)
-  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply, ← hτ,
-    ← mulEquiv_mapDomain_torusCoordinateMap]
-  exact hf' k _
+  rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply, ← hτ, ← mulEquiv_mapDomain_torusCoordinateMap, hf']
 
 end TauCeti.DynkinType.ChevalleyDatum
