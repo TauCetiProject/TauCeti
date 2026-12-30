@@ -242,8 +242,8 @@ theorem measurable_infinitePi_of_measurable {ι' : Type*} [Countable ι'] {β : 
     [∀ i, MeasurableSpace (β i)] {ν : ∀ i, Ω → Measure (β i)} (hν : ∀ i, Measurable (ν i)) :
     Measurable fun ω ↦ Measure.infinitePi fun i ↦ ν i ω := by
   have hs : MeasurableSet {ω | ∀ i, IsProbabilityMeasure (ν i ω)} := by
-    simp_rw [isProbabilityMeasure_iff, ofPred_forall]
-    exact .iInter fun i ↦ (Measure.measurable_coe .univ).comp (hν i) (measurableSet_singleton 1)
+    simp_rw [ofPred_forall]
+    exact .iInter fun i ↦ hν i ProbabilityMeasure.measurableSet_isProbabilityMeasure
   refine measurable_of_restrict_of_restrict_compl hs ?_ ?_
   · exact measurable_infinitePi.comp
       (f := fun (ω : {ω | ∀ i, IsProbabilityMeasure (ν i ω)}) i ↦

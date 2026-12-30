@@ -15,6 +15,7 @@ import Mathlib.Probability.Kernel.Composition.Prod
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import Mathlib.Probability.Kernel.Representation
 import TauCeti.MeasureTheory.Measure.ProductKernel
+import TauCeti.Probability.Kernel.Randomization
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.Process.SkorokhodSpace.Complete
 
@@ -298,7 +299,7 @@ private theorem measurable_field {f : ℝ≥0 → unitInterval → Cadlag ℝ}
 /-- The law of the field built from `f` and independent uniform variables at all addresses. -/
 private noncomputable def fieldKernel (f : ℝ≥0 → unitInterval → Cadlag ℝ) :
     Kernel ℝ≥0 (Address → Cadlag ℝ) :=
-  (Kernel.deterministic id measurable_id ×ₖ
+  (Kernel.id ×ₖ
     Kernel.const ℝ≥0 (Measure.infinitePi fun _ : Address ↦ (volume : Measure unitInterval))).map
       fun p ↦ field f p.1 p.2
 
@@ -308,11 +309,8 @@ private theorem isMarkovKernel_fieldKernel {f : ℝ≥0 → unitInterval → Cad
 
 private theorem fieldKernel_apply {f : ℝ≥0 → unitInterval → Cadlag ℝ}
     (hf : Measurable (Function.uncurry f)) (x : ℝ≥0) :
-    fieldKernel f x = (Measure.infinitePi fun _ : Address ↦ volume).map (field f x) := by
-  rw [fieldKernel, Kernel.map_apply _ (measurable_field hf), Kernel.prod_apply,
-    Kernel.deterministic_apply, Kernel.const_apply, Measure.dirac_prod,
-    Measure.map_map (measurable_field hf) measurable_prodMk_left]
-  rfl
+    fieldKernel f x = (Measure.infinitePi fun _ : Address ↦ volume).map (field f x) :=
+  Kernel.map_id_prod_const_apply _ _ (measurable_field hf) x
 
 /-- Given the uniform variable at the root, the fields below the letters are independent with
 laws `fieldKernel f (daughter w j)`, where `w` is the root path. -/
