@@ -133,6 +133,11 @@ theorem inner_characteristicField_snd_snd (F : E × ℝ × E → ℝ) (q : E × 
       -fderiv ℝ F q (w, 0) - fderiv ℝ F q (0, 1, 0) * ⟪q.2.2, w⟫ := by
   simp [characteristicField, inner_sub_left, real_inner_smul_left, ← Prod.zero_eq_mk]
 
+/-- Where `F` is not differentiable, its characteristic field vanishes. -/
+theorem characteristicField_of_not_differentiableAt {F : E × ℝ × E → ℝ} {q : E × ℝ × E}
+    (h : ¬ DifferentiableAt ℝ F q) : characteristicField F q = 0 := by
+  simp [characteristicField, fderiv_zero_of_not_differentiableAt h]
+
 /-- The derivative of `F` in a direction `(a, b, c)`, recovered from the characteristic field and
 the partial derivative `∂_zF`: it is `⟪∂ₚF, c⟫ + ⟪∂ₓF, a⟫ + (∂_zF) b`, where `⟪∂ₓF, a⟫` is
 `-⟪p', a⟫ - (∂_zF) ⟪p, a⟫` for the `p`-component `p'` of the field. -/
@@ -197,8 +202,7 @@ theorem fderiv_gradient_apply_characteristicField_fst {u : E → ℝ} {y : E}
   set A := fderiv ℝ (gradient u) y
   by_cases hF : DifferentiableAt ℝ F q
   swap
-  · -- Where `F` is not differentiable its characteristic field vanishes.
-    simp [characteristicField, fderiv_zero_of_not_differentiableAt hF]
+  · simp [characteristicField_of_not_differentiableAt hF]
   have hu₁ : HasFDerivAt u (fderiv ℝ u y) y := hu.self_of_nhds.hasFDerivAt
   -- Differentiating `F(z, u(z), ∇u(z)) = 0` gives `D F(q) (w, ⟪∇u, w⟫, A w) = 0` for every `w`.
   have hG : HasFDerivAt (fun z ↦ F (z, u z, gradient u z))
@@ -321,11 +325,9 @@ theorem _root_.ContDiffAt.exists_contDiffOn_localFlow_characteristicField {n : �
       ContDiffOn ℝ (n + 1) (fun p ↦ Φ p.1 p.2) U ∧ (∀ q, Φ q 0 = q) ∧
       (∀ q t u, Φ q (t + u) = Φ (Φ q t) u) ∧
       ∀ᶠ p in 𝓝 (q₀, 0), HasDerivAt (Φ p.1) (characteristicField F (Φ p.1 p.2)) p.2 := by
-  have hn := WithTop.coe_injective.ne (ENat.natCast_ne_top (n + 2))
-  rw [WithTop.coe_natCast, Nat.cast_add, Nat.cast_ofNat] at hn
-  obtain ⟨s, hs, hFs⟩ := hF.contDiffOn le_rfl fun h ↦ absurd h hn
-  rw [← WithTop.coe_natCast] at hFs ⊢
-  exact ContDiffOn.exists_contDiffOn_localFlow_characteristicField hFs hs
+  obtain ⟨s, hs, hFs⟩ := hF.contDiffOn le_rfl (by simp [← one_add_one_eq_two, ← add_assoc])
+  exact_mod_cast ContDiffOn.exists_contDiffOn_localFlow_characteristicField (n := n)
+    (by exact_mod_cast hFs) hs
 
 /-- **Uniqueness for the characteristic system.** Two solutions of the characteristic system of
 `F` on a preconnected set of times which agree at one time agree throughout, as soon as `F` is
