@@ -31,9 +31,10 @@ each nonzero sector (`spectrum_real_hamiltonian`). Consequently, `spectrum ℝ H
 every nonzero eigenvalue is at least `1` (`spectral_gap_hamiltonian`), and
 `H - (1 - groundProj)` is positive semidefinite.
 
-The file closes with two small witnesses on `Multiplicative (ZMod 2)`: a single-loop one-plaquette
-model with spectrum `{0, 1}` and an edgeless, faceless single-vertex model with spectrum `{0}`,
-showing that `1` need not be attained on every cellulation.
+The file closes with two small witnesses on `Multiplicative (ZMod 2)` in this abstract
+boundary-word framework: a single-loop one-plaquette model with `1` in its spectrum and an
+edgeless, faceless single-vertex model with spectrum `{0}`, showing that `1` need not be attained
+on every abstract boundary-word model.
 
 ## References
 
@@ -616,8 +617,10 @@ theorem one_sub_faceProj_mul_faceSectorProj (bdry : F → List (OrientedEdge E))
   · simp [hp, hP.one_sub.isIdempotentElem.eq]
   · simp [hp, hP.one_sub_mul_self]
 
-/-- Each joint excitation sector `(S_V, S_F)` is an eigenspace of `H` with eigenvalue
-`#S_V + #S_F`. -/
+/-- The Hamiltonian `H` acts by the scalar `#S_V + #S_F` on the range of the joint
+excitation-sector projector `sectorProj G src tgt bdry S_V S_F`. Thus that range lies in the
+corresponding eigenspace of `H`, yielding an eigenvalue `#S_V + #S_F` whenever the sector projector
+is nonzero. -/
 theorem hamiltonian_mul_sectorProj (src tgt : E → V) {bdry : F → List (OrientedEdge E)}
     (hbdry : ∀ p, IsClosedWalk src tgt (bdry p)) (S_V : Finset V) (S_F : Finset F) :
     hamiltonian G src tgt bdry * sectorProj G src tgt bdry S_V S_F =
@@ -847,8 +850,8 @@ end HamiltonianAndSpectrum
 
 section Witnesses
 
-/-- On a single-vertex, single-loop, single-plaquette model with `G = Multiplicative (ZMod 2)`,
-both the ground energy `0` and the excited energy `1` lie in the spectrum. -/
+/-- On a single-vertex, single-loop, single-plaquette abstract boundary-word model with
+`G = Multiplicative (ZMod 2)`, the excited energy `1` lies in the spectrum. -/
 theorem one_mem_spectrum_real_hamiltonian_single_loop :
     (1 : ℝ) ∈ spectrum ℝ
       (hamiltonian (Multiplicative (ZMod 2)) (V := Unit) (E := Unit) (F := Unit)
@@ -879,8 +882,9 @@ theorem one_mem_spectrum_real_hamiltonian_single_loop :
   simp [sectorProj_def, vertexSectorProj, faceSectorProj, vertexFactor, faceFactor, hA,
     faceProj_def, faceOp_apply, stepVal_mk_true, z] at hz
 
-/-- On an edgeless, faceless single-vertex model, the spectrum of `hamiltonian` is `{0}`,
-showing that `1` need not be attained on every cellulation. -/
+/-- On an edgeless, faceless single-vertex abstract boundary-word model, the spectrum of
+`hamiltonian` is `{0}`, showing that `1` need not be attained on every abstract boundary-word
+model. -/
 theorem spectrum_real_hamiltonian_empty_eq_zero :
     spectrum ℝ
       (hamiltonian (Multiplicative (ZMod 2)) (V := Unit) (E := Empty) (F := Empty)
