@@ -76,11 +76,15 @@ namespace GlobalShtuka
 is trivial, by Lang's theorem. So for every invertible matrix `A` over `R ⊗[k] Γ(X, 𝒪_X)` there is
 an invertible `h` over `K ⊗[k] Γ(X, 𝒪_X)` with `A * φ(h) = h`. -/
 private theorem exists_frobeniusMul_eq_self_of_isFinite {k R : Type u} [Field k] [Fintype k]
-    [CommRing R] [Algebra k R] {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} [IsFinite f] {n : ℕ}
-    [Algebra k Γ(X, ⊤)] (hf : algebraMap k Γ(X, ⊤) = ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom)
-    (K : Type u) [Field K] [IsSepClosed K] [Algebra k K] [Algebra R K] [IsScalarTower k R K]
-    (A : GL (Fin n) (R ⊗[k] Γ(X, ⊤))) :
-    ∃ h : GL (Fin n) (K ⊗[k] Γ(X, ⊤)), frobeniusMul A.val h.val = h.val := by
+    [CommRing R] [Algebra k R] {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) [IsFinite f] {n : ℕ}
+    (K : Type u) [Field K] [IsSepClosed K] [Algebra k K] [Algebra R K] [IsScalarTower k R K] :
+    letI : Algebra k Γ(X, ⊤) := ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom.toAlgebra
+    ∀ A : GL (Fin n) (R ⊗[k] Γ(X, ⊤)),
+      ∃ h : GL (Fin n) (K ⊗[k] Γ(X, ⊤)), frobeniusMul A.val h.val = h.val := by
+  let : Algebra k Γ(X, ⊤) := ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom.toAlgebra
+  have hf : algebraMap k Γ(X, ⊤) = ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom :=
+    RingHom.algebraMap_toAlgebra _
+  intro A
   have : IsAffine X := isAffine_of_isAffineHom f
   obtain ⟨p, _⟩ := CharP.exists k
   obtain ⟨a, hp, ha⟩ := FiniteField.card k p
@@ -119,22 +123,19 @@ theorem exists_isUnit_frobeniusMul_eq_self [Module.Finite k B] (hA : IsUnit A) (
     ∃ h : Matrix ι ι (K ⊗[k] B), IsUnit h ∧ frobeniusMul A h = h := by
   let f : Spec (.of B) ⟶ Spec (.of k) := Spec.map (CommRingCat.ofHom (algebraMap k B))
   have : IsFinite f := (IsFinite.SpecMap_iff _).mpr (RingHom.finite_algebraMap.mpr inferInstance)
-  -- With this algebra structure, `B` is `Γ(Spec B, 𝒪)` as a `k`-algebra, and the hypothesis `hf` of
-  -- `exists_frobeniusMul_eq_self_of_isFinite` holds by `rfl`.
+  -- With this algebra structure, `B` is `Γ(Spec B, 𝒪)` as a `k`-algebra.
   let : Algebra k Γ(Spec (.of B), ⊤) := ((ΓSpecIso (.of k)).inv ≫ f.appTop).hom.toAlgebra
   let e : B ≃ₐ[k] Γ(Spec (.of B), ⊤) :=
     AlgEquiv.ofCommutes (ΓSpecIso (.of B)).symm.commRingCatIsoToRingEquiv fun c ↦ by
-      have h := congr($(ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap k B))) c)
-      rw [CommRingCat.comp_apply, CommRingCat.ofHom_apply] at h
-      rw [RingHom.algebraMap_toAlgebra, ← RingEquiv.coe_toRingHom,
-        RingEquiv.toRingHom_eq_coe, Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.symm_hom]
-      exact h
+      rw [RingHom.algebraMap_toAlgebra, ← ΓSpecIso_inv_naturality]
+      exact congr($(Iso.commRingCatIsoToRingEquiv_toRingHom (ΓSpecIso (.of B)).symm)
+        (algebraMap k B c))
   let σ := Fintype.equivFin ι
   let A₁ := A.submatrix σ.symm σ.symm
   have hσ : A₁.submatrix σ σ = A := by simp [A₁]
   obtain ⟨A₂, hA₂⟩ := ((isUnit_submatrix_equiv σ.symm σ.symm).mpr hA).map
     (lTensor (S := k) R e.toAlgHom).mapMatrix
-  obtain ⟨h, hh⟩ := GlobalShtuka.exists_frobeniusMul_eq_self_of_isFinite (f := f) rfl K A₂
+  obtain ⟨h, hh⟩ := GlobalShtuka.exists_frobeniusMul_eq_self_of_isFinite f K A₂
   have hA₁ : A₂.val.map (lTensor (S := k) R e.symm.toAlgHom) = A₁ := by
     rw [hA₂, AlgHom.mapMatrix_apply, Matrix.map_map, ← AlgHom.coe_comp,
       ← Algebra.TensorProduct.map_comp]
@@ -154,8 +155,9 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ] (b : Module.Basis κ k B)
 /-- If `A` is invertible, the algebra of fixed frames has a point with values in every separably
 closed field `K` over `R`. -/
 theorem FixedFrameAlgebra.nonempty_algHom_of_isSepClosed (hA : IsUnit A) (K : Type u) [Field K]
-    [IsSepClosed K] [Algebra k K] [Algebra R K] [IsScalarTower k R K] :
-    Nonempty (FixedFrameAlgebra b A →ₐ[R] K) := by
+    [IsSepClosed K] [Algebra R K] : Nonempty (FixedFrameAlgebra b A →ₐ[R] K) := by
+  let : Algebra k K := Algebra.compHom K (algebraMap k R)
+  have : IsScalarTower k R K := .of_algebraMap_eq' rfl
   have := Module.Finite.of_basis b
   obtain ⟨h, hu, hh⟩ := exists_isUnit_frobeniusMul_eq_self hA K
   exact ⟨FixedFrameAlgebra.lift h hh hu⟩

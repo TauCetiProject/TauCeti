@@ -83,8 +83,8 @@ theorem frobeniusMul_eq_self_iff_inv_mul_eq
       M.val.map (tensorGlobalSections hf Q) =
         (mapEquiv _ (tensorGlobalSectionsEquiv hf Q) M).val := by
     ext i j
-    -- `mapEquiv` acts on entries, by definition.
-    exact (tensorGlobalSectionsEquiv_apply hf Q (M.val i j)).symm
+    simp only [Matrix.GeneralLinearGroup.coe_mapEquiv_apply, RingEquiv.mapMatrix_apply,
+      Matrix.map_apply, tensorGlobalSectionsEquiv_apply]
   have h₁ : (A.val.map (Algebra.TensorProduct.rTensor Γ(X, ⊤)
       (IsScalarTower.toAlgHom k R R'))).map (tensorGlobalSections hf R') =
         ((mapEquiv _ (tensorGlobalSectionsEquiv hf R) A).map
