@@ -461,8 +461,10 @@ theorem coe_arithmeticFormsOneBasis (h6 : (6 : K) ≠ 0)
   rw [h, MvPolynomial.monomial_fin_two]
   simp [weightEquiv]
 
-/-- There are finitely many pairs of natural numbers `(a, b)` with `4a + 6b = k`. -/
-private theorem finite_weightPairs (k : ℤ) : Finite {x : ℕ × ℕ // 4 * (x.1 : ℤ) + 6 * x.2 = k} := by
+/-- There are finitely many pairs of natural numbers `(a, b)` with `4a + 6b = k`. They are the
+indices of the basis `TauCeti.arithmeticFormsOneBasis`. -/
+instance finite_four_mul_add_six_mul_eq (k : ℤ) :
+    Finite {x : ℕ × ℕ // 4 * (x.1 : ℤ) + 6 * x.2 = k} := by
   have h := Finsupp.finite_natCast_weight_eq ![4, 6] (by simp [Fin.forall_fin_two]) k
   simp_rw [← Nat.coe_castAddMonoidHom, ← Finsupp.weight_comp, Matrix.comp_vec2,
     Nat.coe_castAddMonoidHom, Nat.cast_ofNat] at h
@@ -473,7 +475,6 @@ private theorem finite_weightPairs (k : ℤ) : Finite {x : ℕ × ℕ // 4 * (x.
 over a field in which `6` is invertible. -/
 theorem finite_arithmeticForms_one (h6 : (6 : K) ≠ 0) (k : ℤ) :
     Module.Finite K (arithmeticForms K 1 k) :=
-  have := finite_weightPairs k
   .of_basis (arithmeticFormsOneBasis h6 k)
 
 /-- The dimension of the space of arithmetic modular forms of level one and weight `k` is the number
@@ -488,7 +489,6 @@ odd, negative or `2`, over a field in which `6` is invertible. -/
 theorem arithmeticForms_one_eq_bot_iff (h6 : (6 : K) ≠ 0) :
     arithmeticForms K 1 k = ⊥ ↔ Odd k ∨ k < 0 ∨ k = 2 := by
   have := finite_arithmeticForms_one h6 k
-  have := finite_weightPairs k
   rw [← Submodule.finrank_eq_zero (R := K), finrank_arithmeticForms_one h6, Finite.card_eq_zero_iff,
     isEmpty_subtype]
   refine ⟨fun h ↦ ?_, fun h x hx ↦ ?_⟩
