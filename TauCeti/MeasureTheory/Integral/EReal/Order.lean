@@ -15,10 +15,10 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 
 For `f : α → EReal`, `MeasureTheory.erealIntegral μ f` is the difference `∫⁻ f⁺ - ∫⁻ f⁻`, computed
 in `EReal`. This file completes its order properties for almost everywhere measurable functions: two
-such functions `f ≤ g` with the same finite integral agree almost everywhere, the integral is
-strictly monotone, and Fatou's lemma holds along countably generated filters, for the limit superior
-of a family with a common upper bound and for the limit inferior of a family with a common lower
-bound.
+such functions `f ≤ g` with the same finite integral agree almost everywhere, the integral of `f` is
+strictly smaller if `f ≠ g` on a set of positive measure and the integrals are not both `⊥` or both
+`⊤`, and Fatou's lemma holds along countably generated filters, for the limit superior of a family
+with a common upper bound and for the limit inferior of a family with a common lower bound.
 
 The bound `g` in Fatou's lemma need not be integrable: for the limit superior only its positive
 part must have finite lower integral, and for the limit inferior only its negative part. The
@@ -32,7 +32,8 @@ functions that are compared and of the members of the family, but not of the bou
   finite, then `f = g` almost everywhere.
 * `MeasureTheory.erealIntegral_strict_mono_of_ae_le_of_frequently_ae_lt`,
   `MeasureTheory.erealIntegral_strict_mono`: strict monotonicity, for almost everywhere measurable
-  functions.
+  functions `f ≤ g` which differ on a set of positive measure, if the integrals are not both `⊥` or
+  both `⊤`.
 * `MeasureTheory.limsup_erealIntegral_le`, `MeasureTheory.erealIntegral_liminf_le`: Fatou's lemma
   for the limit superior and the limit inferior, along a countably generated filter, of almost
   everywhere measurable functions.

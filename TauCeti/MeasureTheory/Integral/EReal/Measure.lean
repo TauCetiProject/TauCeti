@@ -100,8 +100,8 @@ theorem erealIntegral_smul_measure {c : ℝ≥0∞} (hc : c ≠ ∞) (μ : Measu
 number. -/
 @[simp]
 theorem erealIntegral_smul_nnreal_measure (c : ℝ≥0) (μ : Measure α) (f : α → EReal) :
-    erealIntegral (c • μ) f = (c : ℝ≥0∞) * erealIntegral μ f :=
-  erealIntegral_smul_measure ENNReal.coe_ne_top μ f
+    erealIntegral (c • μ) f = (c : ℝ≥0∞) * erealIntegral μ f := by
+  rw [← Measure.coe_nnreal_smul, erealIntegral_smul_measure ENNReal.coe_ne_top]
 
 /-- **Change of variables.** The integral of an extended-real function against the image of a
 measure. See `MeasurableEmbedding.erealIntegral_map` for a version without measurability of the

@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
-import TauCeti.Data.EReal.Operations
 
 /-!
 # Extended-real integrals of logarithms
@@ -44,14 +43,8 @@ theorem MeasureTheory.erealIntegral_log_ne_bot {α : Type*} [MeasurableSpace α]
     {X : α → ℝ≥0∞} (hX : ∫⁻ x, (X x)⁻¹ ∂μ ≠ ∞) :
     erealIntegral μ (fun x ↦ ENNReal.log (X x)) ≠ ⊥ := by
   refine erealIntegral_eq_bot_iff.not.2 (ne_top_of_le_ne_top hX (lintegral_mono fun x ↦ ?_))
-  rw [← ENNReal.log_inv, EReal.toENNReal_le_iff]
-  generalize (X x)⁻¹ = y
-  rcases eq_or_ne y 0 with rfl | h0
-  · simp
-  rcases eq_or_ne y ∞ with rfl | htop
-  · simp
-  rw [ENNReal.log_pos_real h0 htop, ← EReal.coe_ennreal_toReal htop, EReal.coe_le_coe_iff]
-  exact Real.log_le_self ENNReal.toReal_nonneg
+  rw [← ENNReal.log_inv]
+  exact ENNReal.toENNReal_log_le _
 
 namespace TauCeti
 
