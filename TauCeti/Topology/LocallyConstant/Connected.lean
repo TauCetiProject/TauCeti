@@ -29,6 +29,8 @@ equivalences whenever `Y` carries the corresponding algebraic structure.
 
 * `LocallyConstant.comap_bijective_of_connectedSpace`: pulling back along a continuous map between
   connected spaces is a bijection on locally constant functions.
+* `LocallyConstant.const_surjective_iff`: all locally constant functions to a type with at least two
+  elements are constant exactly when the space is preconnected.
 * `LocallyConstant.connectedSpace_iff_of_comap_bijective`: bijective pullback with nontrivial
   coefficients preserves and reflects connectedness.
 -/
@@ -129,3 +131,23 @@ theorem LocallyConstant.connectedSpace_iff_of_comap_bijective
     ConnectedSpace Y ↔ ConnectedSpace X :=
   TopologicalSpace.Clopens.connectedSpace_iff_of_comap_bijective φ
     (TopologicalSpace.Clopens.comap_bijective_of_locallyConstant_comap_bijective φ h)
+
+/-- All locally constant functions from `X` to a type with at least two elements are constant if and
+only if `X` is preconnected. -/
+theorem LocallyConstant.const_surjective_iff {X Y : Type*} [TopologicalSpace X] [Nontrivial Y] :
+    Function.Surjective (LocallyConstant.const X : Y → LocallyConstant X Y) ↔
+      PreconnectedSpace X := by
+  refine ⟨fun h ↦ preconnectedSpace_iff_clopen.mpr fun s hs ↦ ?_, fun _ f ↦ ?_⟩
+  · obtain ⟨a, b, hab⟩ := exists_pair_ne Y
+    classical
+    -- The function with value `a` on `s` and `b` outside `s` is constant.
+    obtain ⟨c, hc⟩ := h ((LocallyConstant.ofIsClopen hs).map ![a, b])
+    by_contra! hne
+    obtain ⟨⟨x, hx⟩, hu⟩ := hne
+    obtain ⟨y, hy⟩ := (Set.ne_univ_iff_exists_notMem s).mp hu
+    have hca : c = a := by simpa [LocallyConstant.ofIsClopen, hx] using DFunLike.congr_fun hc x
+    have hcb : c = b := by simpa [LocallyConstant.ofIsClopen, hy] using DFunLike.congr_fun hc y
+    exact hab (hca.symm.trans hcb)
+  · obtain hX | ⟨⟨x⟩⟩ := isEmpty_or_nonempty X
+    · exact ⟨Classical.arbitrary Y, LocallyConstant.ext fun x ↦ hX.elim x⟩
+    · exact ⟨f x, (f.eq_const x).symm⟩

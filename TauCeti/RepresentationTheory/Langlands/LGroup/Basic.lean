@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
-public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.LocallyConstant
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 public import TauCeti.Topology.Algebra.PointTopology.Group
@@ -55,6 +55,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 * `TauCeti.Langlands.LGroup.map_injective`: functoriality preserves injectivity.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
+* `TauCeti.Langlands.LGroup.mem_range_toFiniteForm_iff`: the image of the comparison with a finite
+  form, over an arbitrary algebra of coefficients.
 * `TauCeti.Langlands.LGroup.finite_image_toFiniteForm_iff`: a set of elements has finite image in
   a finite form exactly when its set of `G(K)`-coordinates is finite.
 * `TauCeti.Langlands.LGroup.continuous_toFiniteForm`: the comparison with a finite form is
@@ -229,6 +231,25 @@ theorem ker_toFiniteForm [Nontrivial K] :
     (toFiniteForm (K := K) h).ker = η.ker.map inr := by
   rw [toFiniteForm, MonoidHom.ker_comp_of_injective _ _ (ConstantGroup.semidirectPoint_injective ρ),
     ker_map_id_left]
+
+/-- **The image of the comparison with a finite form.** A `K`-point of `G ⋊ Q` comes from the
+L-group exactly when its component in `Q`, a locally constant map on `Spec K`, is constant with a
+value in the image of `W`. -/
+theorem mem_range_toFiniteForm_iff
+    {p : WithConv ((ConstantGroup.action ρ).coordinateHopfAlgebra →ₐ[k] K)} :
+    p ∈ (toFiniteForm (K := K) h).range ↔ ∃ w, ConstantGroup.pointsEquivLocallyConstant
+      (BialgHom.mapDomain (ConstantGroup.action ρ).coordinateRightHom.hom p) =
+        .const _ (η w) := by
+  rw [← ConstantGroup.semidirectPointsEquivLocallyConstant_right]
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨x.right, by
+      rw [toFiniteForm_apply, ConstantGroup.semidirectPointsEquivLocallyConstant_semidirectPoint]⟩
+  · rintro ⟨w, hw⟩
+    refine ⟨⟨(ConstantGroup.semidirectPointsEquivLocallyConstant ρ K p).left, w⟩,
+      (ConstantGroup.semidirectPointsEquivLocallyConstant ρ K).injective ?_⟩
+    rw [toFiniteForm_apply, ConstantGroup.semidirectPointsEquivLocallyConstant_semidirectPoint]
+    exact SemidirectProduct.ext rfl hw.symm
 
 /-- A set of elements of the L-group has finite image in a finite form exactly when the set of its
 `G(K)`-coordinates is finite. So finiteness of the image does not depend on the finite form. -/

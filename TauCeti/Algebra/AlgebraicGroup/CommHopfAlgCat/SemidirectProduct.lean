@@ -38,6 +38,10 @@ algebra-valued points.
 * `TauCeti.GrpObj.Action.pointMulEquiv_mapDomain_coordinateInl` and
   `pointMulEquiv_mapDomain_coordinateInr`: their formulas under the semidirect-product point
   equivalence.
+* `TauCeti.GrpObj.Action.ker_mapDomain_coordinateRightHom`: on points, the normal factor is the
+  kernel of the projection to the acting factor.
+* `TauCeti.GrpObj.Action.coordinateRightHom_comp_coordinateInr_comp`: a homomorphism that is trivial
+  on the normal factor factors through the projection to the acting factor.
 * `TauCeti.GrpObj.Action.coordinateMap`: the coordinate morphism of the homomorphism induced by
   equivariant homomorphisms of the factors; on tensor products it is the tensor product of their
   coordinate maps (`TauCeti.GrpObj.Action.coordinateAlgEquiv_coordinateMap`), and on points it acts
@@ -320,6 +324,61 @@ theorem coordinateRightHom_comp_coordinateInr
     A.coordinateRightHom ≫ A.coordinateInr = 𝟙 K := by
   ext x
   exact A.coordinateInr_coordinateRightHom x
+
+/-- Every point `p` of a semidirect product is the product of a point of the normal factor and the
+image of `p` in the acting factor. -/
+theorem exists_mapDomain_coordinateInl_mul_eq
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    {L : Type u} [CommRing L] [Algebra k L] (p : WithConv (A.coordinateHopfAlgebra →ₐ[k] L)) :
+    ∃ n : WithConv (H →ₐ[k] L), BialgHom.mapDomain A.coordinateInl.hom n *
+      BialgHom.mapDomain A.coordinateInr.hom (BialgHom.mapDomain A.coordinateRightHom.hom p) =
+        p := by
+  let _ := A.semidirectProductGrpObj
+  let e := (CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op (.of k L))).symm.trans
+    (A.pointMulEquiv (op (.of k L)))
+  refine ⟨CommHopfAlgCat.grpObjPointsMulEquiv H (op (.of k L)) (e p).left, e.injective ?_⟩
+  have hl := A.pointMulEquiv_mapDomain_coordinateInl (.of k L)
+    (CommHopfAlgCat.grpObjPointsMulEquiv H (op (.of k L)) (e p).left)
+  have hr := A.pointMulEquiv_mapDomain_coordinateInr (.of k L)
+    (BialgHom.mapDomain A.coordinateRightHom.hom p)
+  have hp := A.rightHom_pointMulEquiv (.of k L) p
+  rw [MulEquiv.symm_apply_apply] at hl
+  rw [← hp] at hr
+  rw [map_mul]
+  exact (congrArg₂ (· * ·) hl hr).trans (SemidirectProduct.inl_left_mul_inr_right _)
+
+/-- **Exactness on points.** A point of a semidirect product is trivial in the acting factor exactly
+when it is a point of the normal factor. -/
+theorem ker_mapDomain_coordinateRightHom
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    (L : Type u) [CommRing L] [Algebra k L] :
+    (BialgHom.mapDomain (A := L) A.coordinateRightHom.hom).ker =
+      (BialgHom.mapDomain (A := L) A.coordinateInl.hom).range := by
+  ext p
+  rw [MonoidHom.mem_ker]
+  constructor
+  · intro hp
+    obtain ⟨n, hn⟩ := A.exists_mapDomain_coordinateInl_mul_eq p
+    exact ⟨n, by rwa [hp, map_one, mul_one] at hn⟩
+  · rintro ⟨n, rfl⟩
+    exact BialgHom.mapDomain_mapDomain_eq_one A.coordinateInl_coordinateRightHom n
+
+/-- A homomorphism from a semidirect product to an affine monoid scheme `Spec B` that is trivial on
+the normal factor factors through the projection to the acting factor: it is the projection followed
+by its restriction to the acting factor. -/
+theorem coordinateRightHom_comp_coordinateInr_comp
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    {B : Type*} [CommRing B] [Bialgebra k B] {φ : B →ₐc[k] A.coordinateHopfAlgebra}
+    (hφ : A.coordinateInl.hom.comp φ =
+      (Bialgebra.unitBialgHom k H).comp (Bialgebra.counitBialgHom k B)) :
+    A.coordinateRightHom.hom.comp (A.coordinateInr.hom.comp φ) = φ := by
+  obtain ⟨n, hn⟩ := A.exists_mapDomain_coordinateInl_mul_eq
+    (toConv (AlgHom.id k A.coordinateHopfAlgebra))
+  have h := congrArg (BialgHom.mapDomain φ) hn
+  rw [map_mul, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, hφ,
+    BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, one_mul] at h
+  ext b
+  simpa using congrArg (fun p ↦ p.ofConv b) h
 
 /-- The point of the semidirect product given by `coordinateAlgEquiv` has the inclusion of the left
 tensor factor as its component in the normal factor. -/

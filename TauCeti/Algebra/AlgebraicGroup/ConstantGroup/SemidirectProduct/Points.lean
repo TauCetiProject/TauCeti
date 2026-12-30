@@ -18,7 +18,9 @@ Let a finite group `Γ` act on a commutative Hopf algebra `H` over `R` by `ρ : 
 `J = Spec H ⋊ Γ_R` be the semidirect product. Each `R`-algebra `A` has a homomorphism from the
 abstract semidirect product `H(A) ⋊ Γ` to `J(A)`, where `H(A)` is the group of the points of `Spec
 H` in `A`. It is an isomorphism if the spectrum of `A` is connected. In general, a point of `J` in
-`A` can lie over different elements of `Γ` on the different components of `Spec A`.
+`A` can lie over different elements of `Γ` on the different components of `Spec A`. The points in an
+arbitrary algebra are described in
+`TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.LocallyConstant`.
 
 A homomorphism from an affine group with connected fibers to `J` factors through the normal factor
 `Spec H`. It is enough that `0` is the only function on the first group that is idempotent and zero
@@ -37,6 +39,10 @@ at the identity section.
   points of the two factors.
 * `TauCeti.ConstantGroup.mapDomain_coordinateRightHom_semidirectPoint`: the projection to the acting
   factor on points.
+* `TauCeti.ConstantGroup.counit_eq_counit_semidirectProductAlgEquiv`,
+  `TauCeti.ConstantGroup.map_semidirectProductAlgEquiv_comul` and
+  `TauCeti.ConstantGroup.semidirectProductAlgEquiv_antipode`: the Hopf algebra structure on the
+  functions from `Γ` to `H`.
 * `TauCeti.ConstantGroup.exists_eq_semidirectPoint_of_mapValue_eq`: descent of points along an
   injective homomorphism of algebras of values.
 * `TauCeti.ConstantGroup.exists_mapDomain_coordinateInl_eq`: a criterion for a point to be in the
@@ -145,9 +151,8 @@ theorem mapDomain_coordinateRightHom_semidirectPoint
   rw [← SemidirectProduct.inl_left_mul_inr_right x, map_mul, map_mul, semidirectPoint_inl,
     semidirectPoint_inr]
   have hl : BialgHom.mapDomain (action ρ).coordinateRightHom.hom
-      (BialgHom.mapDomain (action ρ).coordinateInl.hom x.left) = 1 := by
-    ext f
-    simp [(action ρ).coordinateInl_coordinateRightHom f]
+      (BialgHom.mapDomain (action ρ).coordinateInl.hom x.left) = 1 :=
+    BialgHom.mapDomain_mapDomain_eq_one (action ρ).coordinateInl_coordinateRightHom x.left
   rw [hl, one_mul]
   ext f
   simp [(action ρ).coordinateInr_coordinateRightHom f]
@@ -175,6 +180,52 @@ theorem coordinateInl_apply (f : (action ρ).coordinateHopfAlgebra) :
   have h := congrArg (fun p ↦ p.ofConv f) (semidirectPoint_inl_id ρ)
   simpa only [ofConv_semidirectPoint_apply, SemidirectProduct.left_inl, SemidirectProduct.right_inl,
     ofConv_toConv, AlgHom.id_apply, BialgHom.coe_toAlgHom] using h.symm
+
+/-- **The counit** of the semidirect product is the counit of the component at the identity of `Γ`.
+-/
+theorem counit_eq_counit_semidirectProductAlgEquiv (f : (action ρ).coordinateHopfAlgebra) :
+    Coalgebra.counit (R := R) f = Coalgebra.counit (R := R) (semidirectProductAlgEquiv ρ f 1) := by
+  have h := ofConv_semidirectPoint_apply ρ (A := R) 1 f
+  rw [map_one, SemidirectProduct.one_left, SemidirectProduct.one_right, AlgHom.convOne_apply,
+    AlgHom.convOne_apply] at h
+  simpa only [Algebra.algebraMap_self_apply] using h
+
+/-- **The comultiplication** of the semidirect product, in components: on the pair `(γ, γ')` it is
+the comultiplication of the component at `γ * γ'`, twisted by the action of `γ` on the second
+factor. This is the multiplication `(n, γ) (n', γ') = (n · γ n', γ γ')`. -/
+theorem map_semidirectProductAlgEquiv_comul (f : (action ρ).coordinateHopfAlgebra) (γ γ' : Γ) :
+    Algebra.TensorProduct.map
+        ((Pi.evalAlgHom R (fun _ ↦ H) γ).comp (semidirectProductAlgEquiv ρ).toAlgHom)
+        ((Pi.evalAlgHom R (fun _ ↦ H) γ').comp (semidirectProductAlgEquiv ρ).toAlgHom)
+        (Coalgebra.comul (R := R) f) =
+      Algebra.TensorProduct.map (AlgHom.id R H) ((ρ γ⁻¹).asIso.hom.hom : H →ₐ[R] H)
+        (Coalgebra.comul (R := R) (semidirectProductAlgEquiv ρ f (γ * γ'))) := by
+  let x : WithConv (H →ₐ[R] H ⊗[R] H) ⋊[pointsAction ρ (H ⊗[R] H)] Γ :=
+    ⟨toConv Algebra.TensorProduct.includeLeft, γ⟩
+  let y : WithConv (H →ₐ[R] H ⊗[R] H) ⋊[pointsAction ρ (H ⊗[R] H)] Γ :=
+    ⟨toConv Algebra.TensorProduct.includeRight, γ'⟩
+  have h := congrArg (fun p ↦ p.ofConv f) (map_mul (semidirectPoint ρ (H ⊗[R] H)) x y)
+  simp only [ofConv_semidirectPoint_apply, SemidirectProduct.mul_left, SemidirectProduct.mul_right,
+    AlgHom.convMul_apply] at h
+  refine Eq.trans ?_ (h.symm.trans ?_)
+  · refine DFunLike.congr_fun (Algebra.TensorProduct.ext' fun a b ↦ ?_) _
+    rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.lift_tmul,
+      ofConv_semidirectPoint_apply, ofConv_semidirectPoint_apply]
+    simp [x, y]
+  · refine DFunLike.congr_fun (Algebra.TensorProduct.ext' fun a b ↦ ?_) _
+    simp [x, y, pointsAction_apply]
+
+/-- **The antipode** of the semidirect product, in components. This is the inverse
+`(n, γ)⁻¹ = (γ⁻¹ n⁻¹, γ⁻¹)`. -/
+theorem semidirectProductAlgEquiv_antipode (f : (action ρ).coordinateHopfAlgebra) (γ : Γ) :
+    semidirectProductAlgEquiv ρ (HopfAlgebra.antipode R f) γ =
+      HopfAlgebra.antipode R ((ρ γ).asIso.hom.hom (semidirectProductAlgEquiv ρ f γ⁻¹)) := by
+  have h := congrArg (fun p ↦ p.ofConv f)
+    (map_inv (semidirectPoint ρ H) ⟨toConv (AlgHom.id R H), γ⟩)
+  rw [ofConv_semidirectPoint_apply, algHom_inv_apply, ofConv_semidirectPoint_apply,
+    SemidirectProduct.inv_left, SemidirectProduct.inv_right, pointsAction_apply_apply,
+    algHom_inv_apply] at h
+  simpa using h.symm
 
 /-- **Descent of points along an injective homomorphism `φ` of algebras of values.** If the image
 under `φ` of a point of the semidirect product has components in `H(B)` and `Γ`, then so does the

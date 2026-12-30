@@ -38,6 +38,8 @@ ring of `Γ` in either order gives the algebra of functions `Γ → H`.
 * `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv`: the identification with `H` on the right.
 * `TauCeti.ConstantGroup.lift_ofId_comp_eval` and `TauCeti.ConstantGroup.lift_ofId_comp_eval_left`:
   evaluation at one component in each tensor order.
+* `TauCeti.ConstantGroup.lift_eq_sum` and `TauCeti.ConstantGroup.lift_eq_sum_left`: a homomorphism
+  from the tensor product, as a sum over the components, in each tensor order.
 * `TauCeti.ConstantGroup.tensorCoordinateRingAlgEquiv_map_coordinateMap` and
   `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv_map_coordinateMap`: naturality in the group,
   in each tensor order.
@@ -104,6 +106,22 @@ theorem lift_ofId_comp_eval {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semirin
         (tensorCoordinateRingAlgEquiv R R H Γ).toAlgHom := by
   ext x <;> simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
 
+/-- A homomorphism from `H ⊗ O(Γ_R)` is given on functions `Γ → H` by the values of its second
+factor at the indicator functions. -/
+theorem lift_eq_sum {R Γ H A : Type*} [CommRing R] [Fintype Γ] [Semiring H] [Algebra R H]
+    [CommSemiring A] [Algebra R A] (n : H →ₐ[R] A) (g : coordinateRing R Γ →ₐ[R] A)
+    (t : H ⊗[R] coordinateRing R Γ) :
+    Algebra.TensorProduct.lift n g (fun _ _ ↦ .all _ _) t =
+      ∑ γ, g (delta R Γ γ) * n (tensorCoordinateRingAlgEquiv R R H Γ t γ) := by
+  induction t with
+  | add x y hx hy => simp only [map_add, Pi.add_apply, mul_add, Finset.sum_add_distrib, hx, hy]
+  | tmul h f =>
+    rw [Algebra.TensorProduct.lift_tmul]
+    conv_lhs => rw [eq_sum_smul_delta R Γ f, map_sum, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun γ _ ↦ ?_
+    rw [tensorCoordinateRingAlgEquiv_tmul, map_smul, map_smul, mul_smul_comm, mul_smul_comm,
+      mul_comm]
+
 /-- The tensor product with the coordinate ring of a finite constant group is an algebra of
 functions. -/
 noncomputable def coordinateRingTensorAlgEquiv (R Γ H : Type*) [CommRing R] [Finite Γ] [Semiring H]
@@ -139,6 +157,17 @@ theorem lift_ofId_comp_eval_left {R Γ H A : Type*} [CommRing R] [Finite Γ] [Se
     (fun f ↦ AlgHom.comp f (Algebra.TensorProduct.comm R (coordinateRing R Γ) H).toAlgHom)
     (lift_ofId_comp_eval n γ))
   ext <;> simp
+
+/-- The version of `lift_eq_sum` for `O(Γ_R) ⊗ H`. -/
+theorem lift_eq_sum_left {R Γ H A : Type*} [CommRing R] [Fintype Γ] [Semiring H] [Algebra R H]
+    [CommSemiring A] [Algebra R A] (n : H →ₐ[R] A) (g : coordinateRing R Γ →ₐ[R] A)
+    (t : coordinateRing R Γ ⊗[R] H) :
+    Algebra.TensorProduct.lift g n (fun _ _ ↦ .all _ _) t =
+      ∑ γ, g (delta R Γ γ) * n (coordinateRingTensorAlgEquiv R Γ H t γ) := by
+  rw [coordinateRingTensorAlgEquiv, AlgEquiv.trans_apply, ← lift_eq_sum]
+  induction t with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul f h => simp [mul_comm]
 
 
 section BialgEquiv
