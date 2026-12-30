@@ -8,19 +8,20 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Above
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Unramified.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion.NoSmallSubgroups
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Inertia
+import TauCeti.Topology.Algebra.PointTopology.NoSmallSubgroups
 
 /-!
 # Homomorphisms of L-groups are unramified almost everywhere
 
 Let `F` be a number field, let `W` be a topological group acting on affine groups `G₁` and `G₂` over
-a field `k`, and let `ρ : G₁(K) ⋊ W → G₂(K) ⋊ W` be a continuous homomorphism over `W`, where `K` is
-a commutative `k`-algebra with a norm that is homogeneous under integers (`NormSMulClass ℤ K`), such
-as `ℝ` or `ℂ`, but not `ℚ_p`. Assume that `G₂` is of finite type over `k` and that a neighbourhood
-of `1` in `W` acts trivially on `G₂`. This file proves that `ρ` is unramified on almost all members
-of certain families of subgroups of `W` indexed by the finite places of `F`. No semisimplicity is
-assumed, so this applies to L-homomorphisms that are not admissible.
+a commutative ring `k`, and let `ρ : G₁(K) ⋊ W → G₂(K) ⋊ W` be a continuous homomorphism over `W`,
+where `K` is a commutative `k`-algebra with a norm that is homogeneous under integers
+(`NormSMulClass ℤ K`), such as `ℝ` or `ℂ`, but not `ℚ_p`. Assume that `G₂` is of finite type
+over `k` and that a neighbourhood of `1` in `W` acts trivially on `G₂`. This file proves that `ρ` is
+unramified on almost all members of certain families of subgroups of `W` indexed by the finite
+places of `F`. No semisimplicity is assumed, so this applies to L-homomorphisms that are not
+admissible.
 
 * For the Galois form, `W` is the absolute Galois group of `F`. There is a finite normal extension
   `L/F` such that `ρ` is unramified on `Gal(Fᵃˡᵍ/L)`, and `ρ` is unramified at all places that are
@@ -82,15 +83,15 @@ end Ramification
 
 section Galois
 
-variable {F : Type*} [Field F] {k : Type u} [Field k] {H₁ H₂ : _root_.CommHopfAlgCat.{u} k}
+variable {F : Type*} [Field F] {k : Type u} [CommRing k] {H₁ H₂ : _root_.CommHopfAlgCat.{u} k}
   {σ₁ : Field.absoluteGaloisGroup F →* Aut H₁} {σ₂ : Field.absoluteGaloisGroup F →* Aut H₂}
   [Algebra.FiniteType k H₂] {K : Type*} [NormedCommRing K] [NormSMulClass ℤ K] [Algebra k K]
   {ρ : LGroup σ₁ K →* LGroup σ₂ K}
 
 /-- **Finite level.** Let `ρ` be a homomorphism of L-groups over the absolute Galois group of `F`
-whose restriction to the Galois group is continuous at `1`, with `G₂` of finite type over the field
-`k` and with points in a normed `k`-algebra `K` such as `ℂ` (`NormSMulClass ℤ K`). Let a
-neighbourhood of `1` in the Galois group act trivially on `G₂`. Then there is a finite normal
+whose restriction to the Galois group is continuous at `1`, with `G₂` of finite type over `k` and
+with points in a normed `k`-algebra `K` such as `ℂ` (`NormSMulClass ℤ K`). Let a neighbourhood of
+`1` in the Galois group act trivially on `G₂`. Then there is a finite normal
 extension `L/F` such that `ρ` is unramified on `Gal(Fᵃˡᵍ/L)`. -/
 theorem exists_isUnramifiedOn_fixingSubgroup (hρ : rightHom.comp ρ = rightHom)
     (hc : ContinuousAt (fun w ↦ ρ (inr w)) 1)
@@ -98,7 +99,7 @@ theorem exists_isUnramifiedOn_fixingSubgroup (hρ : rightHom.comp ρ = rightHom)
     ∃ L : IntermediateField F (AlgebraicClosure F), FiniteDimensional F L ∧ Normal F L ∧
       IsUnramifiedOn ρ L.fixingSubgroup := by
   obtain ⟨N, hN, h⟩ := exists_mem_nhds_one_forall_isUnramifiedOn hρ hc hσ
-    (PointTopology.hasNoSmallSubgroups_of_finiteType k H₂ K)
+    (PointTopology.hasNoSmallSubgroups (k := k) (H := H₂) (E := K))
   obtain ⟨L, hL, hL', hLN⟩ :=
     (krullTopology_mem_nhds_one_iff_of_normal F (AlgebraicClosure F) N).mp hN
   exact ⟨L, hL, hL', h _ hLN⟩
@@ -121,7 +122,7 @@ end Galois
 
 section Weil
 
-variable {F L : Type*} [Field F] [Field L] [NumberField L] [Algebra F L] {k : Type u} [Field k]
+variable {F L : Type*} [Field F] [Field L] [NumberField L] [Algebra F L] {k : Type u} [CommRing k]
   {H₁ H₂ : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H₂] {W : Type*} [Group W]
   [TopologicalSpace W] {σ₁ : W →* Aut H₁} {σ₂ : W →* Aut H₂}
   {K : Type*} [NormedCommRing K] [NormSMulClass ℤ K] [Algebra k K] {ρ : LGroup σ₁ K →* LGroup σ₂ K}
@@ -131,7 +132,7 @@ classes.** Let `W` be a topological group with a continuous homomorphism `j` fro
 group `C_L`, for example the relative Weil group `W_{L/F}`. Let `I v`, for the finite places `v` of
 `F`, be subgroups of `W` such that for almost all `v` the subgroup `I v` is contained in the image
 of the local units above `v`. Let `ρ` be a homomorphism of L-groups over `W` whose restriction to
-`W` is continuous at `1`, with `G₂` of finite type over the field `k` and with points in a normed
+`W` is continuous at `1`, with `G₂` of finite type over `k` and with points in a normed
 `k`-algebra `K` such as `ℂ` (`NormSMulClass ℤ K`). Let a neighbourhood of `1` in `W` act trivially
 on `G₂`. Then `ρ` is unramified on `I v` for almost all `v`. -/
 theorem eventually_isUnramifiedOn_of_le_unitIdeleClassesAbove (hρ : rightHom.comp ρ = rightHom)
@@ -142,7 +143,7 @@ theorem eventually_isUnramifiedOn_of_le_unitIdeleClassesAbove (hρ : rightHom.co
   have hj := (tendsto_image_smallSets.mpr (j.continuous.tendsto' 1 1 (_root_.map_one j))).comp
     (tendsto_unitIdeleClassesAbove F L)
   have h := eventually_isUnramifiedOn hρ hc hσ
-    (PointTopology.hasNoSmallSubgroups_of_finiteType k H₂ K)
+    (PointTopology.hasNoSmallSubgroups (k := k) (H := H₂) (E := K))
     (I := fun v : HeightOneSpectrum (𝓞 F) ↦ (unitIdeleClassesAbove L v).map j.toMonoidHom)
     (hj.congr fun v ↦ (Subgroup.coe_map j.toMonoidHom _).symm)
   filter_upwards [h, hI] with v hv hIv using hv.mono hIv

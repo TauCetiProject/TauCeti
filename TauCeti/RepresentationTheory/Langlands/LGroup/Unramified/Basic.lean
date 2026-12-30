@@ -26,7 +26,7 @@ Satake parameters of the spherical representations. This is how an L-homomorphis
 parameters in the statement of functoriality.
 
 Suppose that a neighbourhood of `1` in `W` acts trivially on `G₂` and that `G₂(K)` has no small
-subgroups, for example because `K` is `ℂ` and `G₂` has finite type over a field. Then a continuous
+subgroups, for example because `K` is `ℂ` and `G₂` has finite type. Then a continuous
 `ρ` is unramified on every sufficiently small subgroup of `W`. So it is unramified on almost all
 members of a family of subgroups that shrinks to `1`.
 
@@ -319,9 +319,9 @@ private theorem exists_crossedCocycle (hρ : rightHom.comp ρ = rightHom) :
 /-- **A continuous homomorphism of L-groups is unramified on small subgroups.** Let `ρ` be a
 homomorphism over `W` whose restriction to `W` is continuous at `1`, let a neighbourhood of `1` in
 `W` act trivially on `G₂`, and suppose that `G₂(K)` has no small subgroups. The last condition holds
-if `G₂` is of finite type over a field and `K` is `ℂ`
-(`TauCeti.PointTopology.hasNoSmallSubgroups_of_finiteType`). Then there is a neighbourhood of `1`
-such that `ρ` is unramified on every subgroup of `W` that is contained in it. -/
+if `G₂` is of finite type and `K` is `ℂ` (`TauCeti.PointTopology.hasNoSmallSubgroups`). Then there
+is a neighbourhood of `1` such that `ρ` is unramified on every subgroup of `W` that is contained in
+it. -/
 theorem exists_mem_nhds_one_forall_isUnramifiedOn (hρ : rightHom.comp ρ = rightHom)
     (hc : ContinuousAt (fun w ↦ ρ (inr w)) 1) (hσ : (σ₂.ker : Set W) ∈ 𝓝 1)
     (hK : HasNoSmallSubgroups (WithConv (H₂ →ₐ[k] K))) :

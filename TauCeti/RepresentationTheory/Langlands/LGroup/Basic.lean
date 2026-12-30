@@ -48,6 +48,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 
 ## Main results
 
+* `TauCeti.Langlands.LGroup.conj_inl_left`: conjugation by `G(K)` on the component of `w` is
+  twisted conjugation on `G(K)`.
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
   subgroup of `W` acts trivially.
 * `TauCeti.Langlands.LGroup.map_injective`: the homomorphism of L-groups is injective if the
@@ -98,6 +100,14 @@ theorem commute_inl_inr_of_mem_ker {σ : W →* Aut H} {K : Type w} [CommRing K]
     (hw : w ∈ σ.ker) (g : WithConv (H →ₐ[k] K)) : Commute (inl g : LGroup σ K) (inr w) :=
   (commute_inr_inl (by
     rw [MonoidHom.mem_ker.mp (ker_le_ker_pointsAction σ K hw), MulAut.one_apply])).symm
+
+/-- Conjugation by `g : G(K)` on the component of `w` in the L-group is twisted conjugation
+`x ↦ g x w(g)⁻¹` on `G(K)`. -/
+theorem conj_inl_left {σ : W →* Aut H} {K : Type w} [CommRing K] [Algebra k K] (x : LGroup σ K)
+    (g : WithConv (H →ₐ[k] K)) :
+    (inl g * x * (inl g)⁻¹).left =
+      g * x.left * (BialgHom.mapDomain ((σ x.right)⁻¹).asIso.hom.hom g)⁻¹ := by
+  rw [← MulAut.conj_apply, SemidirectProduct.conj_inl_left, map_inv, pointsAction_apply]
 
 section Topology
 

@@ -40,6 +40,7 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
 
 ## Main results
 
+* `MulAction.smul_mem_orbit_iff`: a group element preserves and reflects membership in an orbit.
 * `MulAction.orbit_subset_of_invariant`: a function constant along the `M`-orbit of `a` confines
   `orbit M a` inside any set containing its fiber through `a`.
 * `MulAction.image_smul_subset_orbit`: the translates of `a` by elements of `W ⊆ H` lie in
@@ -71,6 +72,13 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
 public section
 
 namespace MulAction
+
+/-- Acting by a group element preserves and reflects membership in any orbit. -/
+@[to_additive (attr := simp) /-- Translating by an additive group element preserves and reflects
+membership in any orbit. -/]
+theorem smul_mem_orbit_iff {G α : Type*} [Group G] [MulAction G α] (g : G) (x y : α) :
+    g • y ∈ orbit G x ↔ y ∈ orbit G x := by
+  rw [← orbit_eq_iff, orbit_smul, orbit_eq_iff]
 
 /-- If `f` takes the constant value `f a` along the `M`-orbit of `a`, and every point with
 `f x = f a` lies in `s`, then `orbit M a ⊆ s`. -/
