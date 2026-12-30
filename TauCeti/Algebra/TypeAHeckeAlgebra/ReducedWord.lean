@@ -16,7 +16,7 @@ indexed by the generators `T i`, `i : Fin (n - 1)`, of the Hecke algebra `TypeAH
 on `n` strands. For `w : W` the element `TypeAHeckeAlgebra.Tw cs w`, usually written `T_w`, is the
 product `T i₁ * ⋯ * T iₖ` along any reduced expression `w = s i₁ ⋯ s iₖ`. It is the image of the
 element `T_w` of the Hecke algebra of the type-A Coxeter matrix
-(`CoxeterMatrix.HeckeAlgebra.Tw`) under the isomorphism
+(`CoxeterMatrix.HeckeAlgebra.Tw`) under the inverse of the isomorphism
 `TauCeti.TypeAHeckeAlgebra.algEquivHeckeAlgebra`, so it does not depend on the reduced expression,
 and its multiplication rules and spanning property are transported from the general ones.
 
@@ -76,8 +76,9 @@ variable {W : Type*} [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
 variable (q) in
 /-- The element `T_w` of the type-A Hecke algebra attached to an element `w` of a Coxeter system
 of type `A_(n-1)`: the image of the element `T_w` of the Hecke algebra of the type-A Coxeter
-matrix under `TauCeti.TypeAHeckeAlgebra.algEquivHeckeAlgebra`. It is the product of the generators
-`T i` along any reduced expression of `w` (`TauCeti.TypeAHeckeAlgebra.Tw_wordProd`). -/
+matrix under the inverse of `TauCeti.TypeAHeckeAlgebra.algEquivHeckeAlgebra`. It is the product of
+the generators `T i` along any reduced expression of `w`
+(`TauCeti.TypeAHeckeAlgebra.Tw_wordProd`). -/
 noncomputable def Tw (w : W) : TypeAHeckeAlgebra R q n :=
   (algEquivHeckeAlgebra R q n).symm (CoxeterMatrix.HeckeAlgebra.Tw _ cs w)
 

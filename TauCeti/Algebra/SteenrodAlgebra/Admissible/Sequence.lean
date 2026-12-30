@@ -42,7 +42,8 @@ degrees.
 
 ## References
 
-* J. Milnor, *The Steenrod algebra and its dual*, Ann. of Math. (2) 67 (1958), 150–171, §4.
+* J. Milnor, *The Steenrod algebra and its dual*, Ann. of Math. (2) 67 (1958), 150–171, §5, the
+  construction before Lemma 8 and Lemma 8.
 -/
 
 public section
