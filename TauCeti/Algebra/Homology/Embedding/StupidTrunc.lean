@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
+public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
 public import TauCeti.Algebra.Homology.Embedding.Extend
@@ -609,3 +610,116 @@ theorem stupidTruncShortComplex_map_evaluation (j : J) :
   rfl
 
 end CategoryTheory.Functor
+
+namespace CochainComplex
+
+variable {C : Type*} [Category* C] [Abelian C] (K : CochainComplex C ℤ) (n : ℤ)
+
+/-- The short complex of complementary brutal truncations is short exact. -/
+theorem stupidTruncShortComplex_shortExact : (K.stupidTruncShortComplex n).ShortExact :=
+  HomologicalComplex.shortExact_of_degreewise_shortExact _
+    (fun i ↦ (K.stupidTruncShortComplexSplitting n i).shortExact)
+
+end CochainComplex
+
+namespace HomologicalComplex
+
+variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C]
+  [HasZeroMorphisms D] [HasZeroObject C] [HasZeroObject D]
+  {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
+  (e : c.Embedding c')
+
+/-- Truncating a map that is invertible on the image of the embedding gives an isomorphism. -/
+theorem isIso_stupidTruncMap_of_isIso_f [e.IsRelIff] {K L : HomologicalComplex C c'} (φ : K ⟶ L)
+    [∀ i, IsIso (φ.f (e.f i))] : IsIso (stupidTruncMap φ e) := by
+  have : ∀ i, IsIso ((stupidTruncMap φ e).f i) := by
+    intro i'
+    by_cases hi' : ∃ i, e.f i = i'
+    · obtain ⟨i, rfl⟩ := hi'
+      have : IsIso ((stupidTruncMap φ e).f (e.f i) ≫ (L.stupidTruncXIso e rfl).hom) := by
+        rw [stupidTruncMap_stupidTruncXIso_hom]
+        infer_instance
+      exact IsIso.of_isIso_comp_right _ (L.stupidTruncXIso e rfl).hom
+    · apply IsZero.isIso
+      · exact (K.stupidTrunc e).isZero_X_of_isStrictlySupported e i' (by simpa using hi')
+      · exact (L.stupidTrunc e).isZero_X_of_isStrictlySupported e i' (by simpa using hi')
+  exact Hom.isIso_of_components _
+
+variable (F : C ⥤ D) [F.PreservesZeroMorphisms] (K : HomologicalComplex C c')
+
+/-- The comparison from the truncation of the image to the image of the truncation, using
+projection onto the truncation. -/
+noncomputable def mapStupidTruncπ [e.IsTruncLE] :
+    ((F.mapHomologicalComplex c').obj K).stupidTrunc e ⟶
+      (F.mapHomologicalComplex c').obj (K.stupidTrunc e) :=
+  stupidTruncMap ((F.mapHomologicalComplex c').map (K.πStupidTrunc e)) e ≫
+    inv (((F.mapHomologicalComplex c').obj (K.stupidTrunc e)).πStupidTrunc e)
+
+/-- The comparison from the image of the truncation to the truncation of the image, using
+inclusion of the truncation. -/
+noncomputable def mapStupidTruncι [e.IsTruncGE] :
+    (F.mapHomologicalComplex c').obj (K.stupidTrunc e) ⟶
+      ((F.mapHomologicalComplex c').obj K).stupidTrunc e :=
+  inv (((F.mapHomologicalComplex c').obj (K.stupidTrunc e)).ιStupidTrunc e) ≫
+    stupidTruncMap ((F.mapHomologicalComplex c').map (K.ιStupidTrunc e)) e
+
+end HomologicalComplex
+
+namespace HomologicalComplex
+
+variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C]
+  [HasZeroMorphisms D] [HasZeroObject C] [HasZeroObject D]
+  {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
+  (e : c.Embedding c') (F : C ⥤ D) [F.PreservesZeroMorphisms]
+  (K : HomologicalComplex C c')
+
+instance [e.IsTruncLE] : IsIso (mapStupidTruncπ e F K) := by
+  have (i : ι) : IsIso (((F.mapHomologicalComplex c').map (K.πStupidTrunc e)).f (e.f i)) := by
+    change IsIso (F.map ((K.πStupidTrunc e).f (e.f i)))
+    infer_instance
+  have : IsIso (stupidTruncMap ((F.mapHomologicalComplex c').map (K.πStupidTrunc e)) e) :=
+    isIso_stupidTruncMap_of_isIso_f e _
+  dsimp [mapStupidTruncπ]
+  infer_instance
+
+instance [e.IsTruncGE] : IsIso (mapStupidTruncι e F K) := by
+  have (i : ι) : IsIso (((F.mapHomologicalComplex c').map (K.ιStupidTrunc e)).f (e.f i)) := by
+    change IsIso (F.map ((K.ιStupidTrunc e).f (e.f i)))
+    infer_instance
+  have : IsIso (stupidTruncMap ((F.mapHomologicalComplex c').map (K.ιStupidTrunc e)) e) :=
+    isIso_stupidTruncMap_of_isIso_f e _
+  dsimp [mapStupidTruncι]
+  infer_instance
+
+/-- The projection of the image followed by the comparison is the image of the projection. -/
+@[reassoc (attr := simp)]
+theorem πStupidTrunc_comp_mapStupidTruncπ [e.IsTruncLE] :
+    ((F.mapHomologicalComplex c').obj K).πStupidTrunc e ≫ mapStupidTruncπ e F K =
+      (F.mapHomologicalComplex c').map (K.πStupidTrunc e) := by
+  simp [mapStupidTruncπ, ← Category.assoc, πStupidTrunc_naturality]
+
+/-- The comparison followed by inclusion into the image is the image of the inclusion. -/
+@[reassoc (attr := simp)]
+theorem mapStupidTruncι_comp_ιStupidTrunc [e.IsTruncGE] :
+    mapStupidTruncι e F K ≫ ((F.mapHomologicalComplex c').obj K).ιStupidTrunc e =
+      (F.mapHomologicalComplex c').map (K.ιStupidTrunc e) := by
+  simp [mapStupidTruncι, Category.assoc, ιStupidTrunc_naturality]
+
+end HomologicalComplex
+
+namespace CochainComplex
+
+variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C]
+  [HasZeroMorphisms D] [HasZeroObject C] [HasZeroObject D]
+  (F : C ⥤ D) [F.PreservesZeroMorphisms] (K : CochainComplex C ℤ) (n : ℤ)
+
+/-- The image of the inclusion of the upper brutal truncation followed by the projection of
+the image onto the lower brutal truncation is zero. -/
+theorem map_ιStupidTruncGE_comp_πStupidTruncLE_eq_zero :
+    (F.mapHomologicalComplex _).map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) ≫
+      ((F.mapHomologicalComplex _).obj K).πStupidTrunc (ComplexShape.embeddingUpIntLE n) = 0 := by
+  apply (cancel_mono (HomologicalComplex.mapStupidTruncπ (ComplexShape.embeddingUpIntLE n) F K)).1
+  rw [Category.assoc, HomologicalComplex.πStupidTrunc_comp_mapStupidTruncπ,
+    ← Functor.map_comp, ιStupidTruncGE_comp_πStupidTruncLE, Functor.map_zero, zero_comp]
+
+end CochainComplex

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.Algebra.Homology.DerivedCategory.Plus
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
+public import Mathlib.CategoryTheory.Shift.ShiftedHom
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
@@ -81,6 +82,53 @@ variable {C₁ : Type*} [Category* C₁] [Abelian C₁] [HasDerivedCategory.{w�
 namespace CategoryTheory.Functor
 
 variable (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+
+/-- An exact functor induces an additive map on morphisms into a shifted complex in the
+derived category. The target uses the canonical identification with the image complex. -/
+noncomputable def mapDerivedHom (Z : DerivedCategory C₁) (K : CochainComplex C₁ ℤ) (n : ℤ) :
+    ShiftedHom Z (Q.obj K) n →+
+      ShiftedHom (F.mapDerivedCategory.obj Z) (Q.obj ((F.mapHomologicalComplex _).obj K)) n where
+  toFun x := (ShiftedHom.map x F.mapDerivedCategory) ≫
+    (F.mapDerivedCategoryFactors.hom.app K)⟦n⟧'
+  map_zero' := by simp
+  map_add' x y := by simp [Preadditive.add_comp]
+
+/-- The image of a derived morphism is obtained by shifting the localization comparison. -/
+lemma mapDerivedHom_apply (Z : DerivedCategory C₁) (K : CochainComplex C₁ ℤ) (n : ℤ)
+    (x : ShiftedHom Z (Q.obj K) n) :
+    mapDerivedHom F Z K n x = (ShiftedHom.map x F.mapDerivedCategory) ≫
+      (F.mapDerivedCategoryFactors.hom.app K)⟦n⟧' := by
+  rw [mapDerivedHom]
+  rfl
+
+/-- The induced map on derived morphisms commutes with precomposition. -/
+lemma mapDerivedHom_comp {W Z : DerivedCategory C₁} (g : W ⟶ Z)
+    (K : CochainComplex C₁ ℤ) (n : ℤ) (x : ShiftedHom Z (Q.obj K) n) :
+    mapDerivedHom F W K n (g ≫ x) = F.mapDerivedCategory.map g ≫ mapDerivedHom F Z K n x := by
+  simp [mapDerivedHom_apply, ShiftedHom.map, Category.assoc]
+
+/-- The induced map on derived morphisms commutes with postcomposition by a shifted map of
+complexes. -/
+lemma mapDerivedHom_comp_shift_map {Z : DerivedCategory C₁} {K L : CochainComplex C₁ ℤ}
+    (n : ℤ) (x : ShiftedHom Z (Q.obj K) n) (f : K ⟶ L) :
+    mapDerivedHom F Z L n (x ≫ (Q.map f)⟦n⟧') =
+      mapDerivedHom F Z K n x ≫ (Q.map ((F.mapHomologicalComplex _).map f))⟦n⟧' := by
+  have h : (F.mapDerivedCategory.map (Q.map f))⟦n⟧' ≫
+      (F.mapDerivedCategoryFactors.hom.app L)⟦n⟧' =
+      (F.mapDerivedCategoryFactors.hom.app K)⟦n⟧' ≫
+      (Q.map ((F.mapHomologicalComplex _).map f))⟦n⟧' := by
+    rw [← Functor.map_comp, F.mapDerivedCategoryFactors_hom_naturality, Functor.map_comp]
+  simp only [mapDerivedHom_apply, ShiftedHom.map, Functor.map_comp, Category.assoc,
+    Functor.commShiftIso_hom_naturality_assoc, h]
+
+/-- Faithfulness of the induced derived functor implies injectivity on these morphisms. -/
+lemma mapDerivedHom_injective [F.mapDerivedCategory.Faithful] (Z : DerivedCategory C₁)
+    (K : CochainComplex C₁ ℤ) (n : ℤ) : Function.Injective (mapDerivedHom F Z K n) := by
+  intro x y h
+  apply F.mapDerivedCategory.map_injective
+  apply (cancel_mono ((F.mapDerivedCategory.commShiftIso n).hom.app (Q.obj K) ≫
+    (F.mapDerivedCategoryFactors.hom.app K)⟦n⟧')).1
+  simpa only [mapDerivedHom_apply, ShiftedHom.map, Category.assoc] using h
 
 /-- The homology of the functor induced by an exact functor `F` on derived categories is `F`
 applied to homology. -/
