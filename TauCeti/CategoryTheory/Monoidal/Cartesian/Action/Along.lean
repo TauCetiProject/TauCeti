@@ -111,6 +111,7 @@ section OfBijective
 
 variable [MonObj G'] [MonObj G] [ModObj G X] {p : P.obj G' ⟶ G} {q : P.obj X' ⟶ X}
 
+omit [CartesianMonoidalCategory C] [CartesianMonoidalCategory D] in
 /-- If the points of `X'` over `T` are the points of `X` over `P.obj T`, by `x ↦ P.map x ≫ q`, then
 `X'` represents the restriction along `P` of the presheaf represented by `X`. -/
 private lemma isRepresentedBy_of_bijective
