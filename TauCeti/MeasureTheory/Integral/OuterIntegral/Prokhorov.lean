@@ -128,29 +128,17 @@ private theorem exists_linearMap_of_tendsto_outerIntegral {Ωn : ℕ → Type*}
           (g.exists_comp_le (μ (φ j)) (X (φ j)))
           ⟨_, integrable_const _, ae_of_all _ fun ω ↦ f.neg_norm_le_apply (X (φ j) ω)⟩
           ⟨_, integrable_const _, ae_of_all _ fun ω ↦ g.neg_norm_le_apply (X (φ j) ω)⟩
-  have hl_smul_nonneg {c : ℝ} (hc : 0 ≤ c) (f : E →ᵇ ℝ) : l (c • f) = c * l f := by
-    have h := (hl f).const_mul c
-    have h' : (fun j ↦ c * outerIntegral (μ (φ j)) (fun ω ↦ f (X (φ j) ω))) =
-        (fun j ↦ outerIntegral (μ (φ j)) (fun ω ↦ (c • f) (X (φ j) ω))) := by
-      ext j
-      rw [← outerIntegral_const_mul (μ (φ j)) hc]
-      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-    rw [h'] at h
-    exact tendsto_nhds_unique (hl (c • f)) h
-  refine ⟨
-    { toFun := l
-      map_add' f g := le_antisymm (hl_add_le f g) <| by
-        have := hl_add_le (-f) (-g)
-        rw [← neg_add, hl_neg, hl_neg, hl_neg] at this
-        linarith
-      map_smul' c f := by
-        dsimp only [RingHom.id_apply, smul_eq_mul]
-        rcases le_total 0 c with hc | hc
-        · exact hl_smul_nonneg hc f
-        · have heq : c • f = (-c) • (-f) := by ext x; simp
-          rw [heq, hl_smul_nonneg (neg_nonneg.2 hc), hl_neg]
-          ring },
-    fun f ↦ by simpa only [LinearMap.coe_mk, AddHom.coe_mk] using hl f⟩
+  let Λ : (E →ᵇ ℝ) →+ ℝ := AddMonoidHom.mk' l fun f g ↦ le_antisymm (hl_add_le f g) <| by
+    have := hl_add_le (-f) (-g)
+    rw [← neg_add, hl_neg, hl_neg, hl_neg] at this
+    linarith
+  have hΛ (f : E →ᵇ ℝ) : Λ f = l f := by simp only [Λ, AddMonoidHom.mk'_apply]
+  -- `Λ` is bounded by the norm, so it is continuous and hence real-linear.
+  have hΛ_cont : Continuous Λ := AddMonoidHomClass.continuous_of_bound Λ 1 fun f ↦ by
+    rw [hΛ, one_mul]
+    exact le_of_tendsto' (hl f).abs fun j ↦ f.abs_outerIntegral_comp_le_norm (X (φ j))
+  refine ⟨(Λ.toRealLinearMap hΛ_cont).toLinearMap, fun f ↦ ?_⟩
+  simpa only [ContinuousLinearMap.coe_coe, AddMonoidHom.coe_toRealLinearMap, hΛ] using hl f
 
 /-- Extracting a subsequence along which `outerIntegral (μ (φ j)) (f ∘ X (φ j))` converges for
 every `f : E →ᵇ ℝ` to a tight positive linear functional `L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ`. -/

@@ -7,9 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
-import Mathlib.Topology.MetricSpace.Completion
 import TauCeti.MeasureTheory.Measure.Tight.Law
 import TauCeti.Topology.ContinuousMap.Bounded.Lipschitz.Basic
 
@@ -177,8 +174,8 @@ private theorem abs_outerIntegral_sub_le_of_completion_approx {Ω' : Type*} [Mea
     simpa only [Real.dist_eq, NNReal.coe_one, show ((1 : ℝ) + 1 + 1) = 3 by norm_num] using
       f.property.2.dist_le_of_completion_extension g.property.2 hKne (fun y hy ↦ (hfg y hy).le) x
   have hb := abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator
-    (f.val.exists_comp_le ρ Z) (f.val.exists_le_comp ρ Z)
-    (a := 3 * η) (b := ‖f.val - g.val‖) (norm_nonneg _)
+    (μ := ρ) (f := fun ω ↦ f.val (Z ω)) (g := fun ω ↦ g.val (Z ω)) (a := 3 * η)
+    (b := ‖f.val - g.val‖) (norm_nonneg _)
     (S := Z ⁻¹' {z : E | η ≤ Metric.infDist (z : UniformSpace.Completion E) K}) fun ω ↦ by
       simpa only [← Set.indicator_comp_right, Function.comp_apply, Pi.one_comp] using hpt (Z ω)
   simp only [probReal_univ, mul_one, Set.preimage_ofPred_eq] at hb

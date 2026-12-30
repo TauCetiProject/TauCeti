@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Separation.CompletelyRegular
 public import Mathlib.Topology.TietzeExtension
-import Mathlib.Topology.Compactification.StoneCech
 
 /-!
 # Tietze extension with prescribed constant values

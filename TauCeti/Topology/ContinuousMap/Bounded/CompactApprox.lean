@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import Mathlib.Topology.ContinuousMap.Compact
-import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import TauCeti.Topology.ContinuousMap.SecondCountableSpace
 
 /-!
 # Countable norm-controlled approximation of bounded continuous functions on compact sets
@@ -46,17 +46,7 @@ theorem exists_countable_approx_on_compacts {E ι : Type*} [TopologicalSpace E]
     have : CompactSpace (K i) := isCompact_iff_compactSpace.1 (hK i)
     have : SecondCountableTopology (K i) := hK_sc i
     have : SecondCountableTopology C(K i, ℝ) :=
-      ContinuousMap.secondCountableTopology
-        ⟨closure '' countableBasis (K i),
-          (countable_countableBasis (K i)).image closure,
-          by rintro _ ⟨U, -, rfl⟩; exact isClosed_closure.isCompact,
-          fun f V hV x hx ↦ by
-            obtain ⟨W, hW_nhds, hW_closed, hWV⟩ := exists_mem_nhds_isClosed_subset (hV.mem_nhds hx)
-            obtain ⟨U, hU, hxU, hUW⟩ := (isBasis_countableBasis (K i)).mem_nhds_iff.1
-              (f.continuous.continuousAt.preimage_mem_nhds hW_nhds)
-            exact ⟨closure U, mem_image_of_mem closure hU,
-              mem_of_superset ((isOpen_of_mem_countableBasis hU).mem_nhds hxU) subset_closure,
-              (closure_minimal hUW (hW_closed.preimage f.continuous)).trans (preimage_mono hWV)⟩⟩
+      ContinuousMap.secondCountableTopology_of_compactSpace
     let Φ : (E →ᵇ ℝ) → C(K i, ℝ) × ℝ :=
       fun f ↦ (f.toContinuousMap.comp ⟨Subtype.val, continuous_subtypeVal⟩, ‖f‖)
     obtain ⟨S, hS_count, hS_dense⟩ := exists_countable_dense (Set.range Φ)

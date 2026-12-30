@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Regular
 public import Mathlib.MeasureTheory.Measure.Tight
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
-import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
+import TauCeti.Basic.NNReal.MonotoneAdditive
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Topology.ContinuousMap.CocompactMap
 import TauCeti.Topology.ContinuousMap.CompactlySupported
@@ -125,29 +124,19 @@ private theorem compactUpper_add [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] �
       _ = L (f₁ + f₂) := (map_add L f₁ f₂).symm
       _ = L f := by congr 1; ext x; simp [f₂]
 
-private theorem compactUpper_smul (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
+private theorem compactUpper_smul [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
     (hpos : ∀ f : E →ᵇ ℝ, 0 ≤ f → 0 ≤ L f) {K : Set E} (hK : IsCompact K)
-    {c : ℝ} (hc : 0 ≤ c) (g : C(K, ℝ)) :
-    compactUpper L K (c • g) = c * compactUpper L K g := by
-  rcases eq_or_lt_of_le hc with rfl | hcpos
-  · rw [zero_smul, zero_mul]
-    exact le_antisymm (by simpa using compactUpper_le L hpos (f := 0) le_rfl (fun _ ↦ le_rfl))
-      (compactUpper_nonneg L hpos K 0)
-  · refine le_antisymm ?_ ?_
-    · rw [← inv_mul_le_iff₀ hcpos]
-      refine le_compactUpper L hK fun f hf hgf ↦ ?_
-      rw [inv_mul_le_iff₀ hcpos, ← smul_eq_mul, ← map_smul]
-      exact compactUpper_le L hpos (fun x ↦ mul_nonneg hc (hf x)) fun x ↦
-        mul_le_mul_of_nonneg_left (hgf x) hc
-    · refine le_compactUpper L hK fun f hf hgf ↦ ?_
-      have hle := compactUpper_le L hpos (f := c⁻¹ • f)
-        (fun x ↦ mul_nonneg (inv_nonneg.2 hc) (hf x)) fun x ↦ by
-          have hx : c * g x ≤ f x := by
-            simpa only [smul_apply, smul_eq_mul] using hgf x
-          simpa only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] using
-            (le_inv_mul_iff₀ hcpos).2 hx
-      rw [map_smul, smul_eq_mul] at hle
-      exact (le_inv_mul_iff₀ hcpos).1 hle
+    (c : ℝ≥0) {g : C(K, ℝ)} (hg : ∀ x, 0 ≤ g x) :
+    compactUpper L K ((c : ℝ) • g) = c * compactUpper L K g := by
+  have hsmul (t : ℝ≥0) (x : K) : 0 ≤ ((t : ℝ) • g) x := mul_nonneg t.coe_nonneg (hg x)
+  have hadd (s t : ℝ≥0) : compactUpper L K (((s + t : ℝ≥0) : ℝ) • g) =
+      compactUpper L K ((s : ℝ) • g) + compactUpper L K ((t : ℝ) • g) := by
+    rw [NNReal.coe_add, add_smul, compactUpper_add L hpos hK (hsmul s) (hsmul t)]
+  have hmono : Monotone fun t : ℝ≥0 ↦ compactUpper L K ((t : ℝ) • g) := fun s t hst ↦ by
+    dsimp only
+    rw [← add_tsub_cancel_of_le hst, hadd]
+    exact le_add_of_nonneg_right (compactUpper_nonneg L hpos K _)
+  simpa only [NNReal.coe_one, one_smul] using hmono.apply_eq_mul_of_map_add hadd c
 
 /-- The `ℝ≥0`-linear upper envelope functional on `C_c(K, ℝ≥0)` induced by `compactUpper L K`. -/
 private def compactUpperNNReal [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
@@ -155,19 +144,16 @@ private def compactUpperNNReal [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
     C_c(K, ℝ≥0) →ₗ[ℝ≥0] ℝ≥0 where
   toFun g := Real.toNNReal (compactUpper L K g.toReal.toContinuousMap)
   map_add' g₁ g₂ := NNReal.eq <| by
-    rw [NNReal.coe_add, Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _),
-      Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _),
-      Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _),
+    simp only [NNReal.coe_add, Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _),
       CompactlySupportedContinuousMap.toReal_add,
       CompactlySupportedContinuousMap.toContinuousMap_add]
     exact compactUpper_add L hpos hK (fun x ↦ by simp) (fun x ↦ by simp)
   map_smul' c g := NNReal.eq <| by
-    rw [RingHom.id_apply, smul_eq_mul, NNReal.coe_mul,
-      Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _),
+    simp only [RingHom.id_apply, smul_eq_mul, NNReal.coe_mul,
       Real.coe_toNNReal _ (compactUpper_nonneg L hpos K _),
       CompactlySupportedContinuousMap.toReal_smul,
       CompactlySupportedContinuousMap.toContinuousMap_smul, NNReal.smul_def]
-    exact compactUpper_smul L hpos hK c.coe_nonneg g.toReal.toContinuousMap
+    exact compactUpper_smul L hpos hK c (fun x ↦ by simp)
 
 private theorem compactUpperNNReal_apply [T35Space E] (L : (E →ᵇ ℝ) →ₗ[ℝ] ℝ)
     (hpos : ∀ f : E →ᵇ ℝ, 0 ≤ f → 0 ≤ L f) {K : Set E} (hK : IsCompact K)
@@ -189,10 +175,10 @@ private theorem compactFunctional_apply_of_nonneg [T35Space E] (L : (E →ᵇ �
     (hpos : ∀ f : E →ᵇ ℝ, 0 ≤ f → 0 ≤ L f) {K : Set E} (hK : IsCompact K)
     {g : C_c(K, ℝ)} (hg : 0 ≤ g) :
     compactFunctional L hpos hK g = compactUpper L K g.toContinuousMap := by
-  rw [compactFunctional, CompactlySupportedContinuousMap.toRealPositiveLinear_apply,
-    CompactlySupportedContinuousMap.nnrealPart_neg_eq_zero_of_nonneg hg, map_zero,
-    NNReal.coe_zero, sub_zero, compactUpperNNReal_apply,
-    CompactlySupportedContinuousMap.toReal_nnrealPart_of_nonneg hg]
+  obtain ⟨g, rfl⟩ : ∃ g' : C_c(K, ℝ≥0), g'.toReal = g :=
+    ⟨g.nnrealPart, CompactlySupportedContinuousMap.toReal_nnrealPart_of_nonneg hg⟩
+  rw [compactFunctional, CompactlySupportedContinuousMap.eq_toRealPositiveLinear_toReal,
+    compactUpperNNReal_apply]
 
 /-- Monotonicity of `compactFunctional` under inclusion of compact sets. -/
 private theorem compactFunctional_comp_inclusion_le [T35Space E]
