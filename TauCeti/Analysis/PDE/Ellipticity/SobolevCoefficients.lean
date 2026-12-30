@@ -6,18 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
-import Mathlib.Analysis.Calculus.ContDiff.Bounds
-import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Matrix
 
 /-!
 # Coefficient fields with entries in `W^{k,∞}(Ω)`
 
 Let `a` be a matrix field on an open set `Ω ⊆ ℝⁿ` whose entries are almost everywhere the values of
-elements of `W^{k,∞}(Ω)`, or let `b` be a vector field with such components. This file collects the
-facts about these coefficient fields that do not involve an equation.
+elements of `W^{k,∞}(Ω)`. This file collects the facts about these coefficient fields that do not
+involve an equation.
 
 ## Main declarations
 
@@ -25,8 +23,6 @@ facts about these coefficient fields that do not involve an equation.
 * `TauCeti.PDE.exists_locallyLipschitzOn_ae_eq_of_wkp_top`: a coefficient field with entries in
   `W^{m+1,∞}(Ω)` agrees almost everywhere on `Ω` with one whose entries are locally Lipschitz, and
   Lipschitz on convex subsets of `Ω` with constant the essential supremum of the weak gradient.
-* `TauCeti.PDE.exists_forall_value_ae_eq_and_seminorm_le_of_contDiffOn`: the components of a `Cᵏ`
-  vector field with bounded derivatives lie in `W^{k,∞}(Ω)`, with seminorms at most these bounds.
 
 ## References
 
@@ -39,7 +35,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set TopologicalSpace
-open scoped ContDiff ENNReal
+open scoped ENNReal
 
 namespace TauCeti.PDE
 
@@ -83,24 +79,5 @@ theorem exists_locallyLipschitzOn_ae_eq_of_wkp_top {m : ℕ}
   filter_upwards [Filter.eventually_all.2 fun i => Filter.eventually_all.2 (ha'a i)] with x hx
   ext i j
   exact hx i j
-
-/-- The components of a vector field `b` of class `Cᵏ` on `Ω`, whose derivatives of each order
-`l ≤ k` are bounded on `Ω` by `R l ≥ 0`, are the values of elements of `W^{k,∞}(Ω)` whose seminorms
-of each order `l` are at most `R l`. -/
-theorem exists_forall_value_ae_eq_and_seminorm_le_of_contDiffOn (k : ℕ)
-    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hb : ContDiffOn ℝ k b Omega) {R : ℕ → ℝ}
-    (hR : ∀ l ≤ k, 0 ≤ R l) (hbR : ∀ l ≤ k, ∀ x ∈ Omega, ‖iteratedFDeriv ℝ l b x‖ ≤ R l) :
-    ∃ B : ι → Wkp mu Omega ∞ k,
-      (∀ i, (Wkp.value k (B i) : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i) ∧
-        ∀ i l (hl : l ≤ k), Wkp.seminorm k l hl (B i) ≤ R l := by
-  -- A coordinate projection has norm at most one, so it does not increase derivatives.
-  choose B hB hBR using fun i : ι => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
-    (mu := mu) (Omega := Omega) k (f := fun y => b y i)
-    ((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).contDiff.comp_contDiffOn hb) hR
-    fun l hl x hx => (((EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ)
-      |>.norm_iteratedFDeriv_comp_left (hb.contDiffAt (Omega.isOpen.mem_nhds hx))
-        (by exact_mod_cast hl)).trans
-          (mul_le_of_le_one_left (norm_nonneg _) (PiLp.norm_proj_le_one i))).trans (hbR l hl x hx)
-  exact ⟨B, hB, hBR⟩
 
 end TauCeti.PDE

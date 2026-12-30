@@ -8,14 +8,12 @@ module
 public import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 public import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
 import TauCeti.Algebra.Order.GroupWithZero.Pow
-import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Ellipticity.SobolevCoefficients
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Matrix
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -350,34 +348,6 @@ private theorem exists_uniformlyEllipticOn_lipschitzOnWith_ball_ae_eq [Decidable
   · exact holderOnWith_one.1 (holderOnWith_matrixBilinearForm_of_forall fun i j =>
       holderOnWith_one.2 (hconv i j (convex_ball z r) hz))
 
-/-- **The lower-order coefficients of the base case.** If the components of the drift `b` and the
-mass `c` are the values of `Bᵢ, C ∈ L∞(Ω)` with `δ ‖Bᵢ‖_∞ ≤ N` and `δ² ‖C‖_∞ ≤ N`, then almost
-everywhere on `Ω` both `‖b‖ ≤ n N / δ`, in dimension `n`, and `|c| ≤ N / δ²`. -/
-private theorem ae_norm_le_and_ae_abs_le_of_mul_seminorm_zero_le {mu : Measure E}
-    [mu.IsAddHaarMeasure] {Omega : Opens E} {b : E → E} {c : E → ℝ} {δ N : ℝ} (hδ : 0 < δ)
-    (B : ι → Wkp mu Omega ∞ 0)
-    (hB : ∀ i, (Wkp.value 0 (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => b x i)
-    (C : Wkp mu Omega ∞ 0) (hC : (Wkp.value 0 C : E → ℝ) =ᵐ[mu.restrict Omega] c)
-    (hBb : ∀ i, δ * Wkp.seminorm 0 0 le_rfl (B i) ≤ N)
-    (hCb : δ ^ 2 * Wkp.seminorm 0 0 le_rfl C ≤ N) :
-    (∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ Fintype.card ι * (N / δ)) ∧
-      ∀ᵐ x ∂mu.restrict Omega, |c x| ≤ N / δ ^ 2 := by
-  constructor
-  · filter_upwards [ae_all_iff.2 hB,
-      ae_all_iff.2 fun i => Lp.ae_norm_le_norm_top (Wkp.value 0 (B i))] with x hxB hxN
-    have hi : ∀ i, ‖b x i‖ ≤ N / δ := fun i => by
-      have h := hBb i
-      rw [Wkp.seminorm_zero_apply] at h
-      rw [← hxB i, le_div_iff₀' hδ]
-      exact (mul_le_mul_of_nonneg_left (hxN i) hδ.le).trans h
-    calc ‖b x‖ ≤ ∑ i, ‖b x i‖ := PiLp.norm_le_sum_norm _
-      _ ≤ ∑ _i : ι, N / δ := Finset.sum_le_sum fun i _ => hi i
-      _ = Fintype.card ι * (N / δ) := by simp [Finset.sum_const, Finset.card_univ]
-  · filter_upwards [hC, Lp.ae_norm_le_norm_top (Wkp.value 0 C)] with x hxC hxN
-    rw [Wkp.seminorm_zero_apply] at hCb
-    rw [← hxC, ← Real.norm_eq_abs, le_div_iff₀' (by positivity)]
-    exact (mul_le_mul_of_nonneg_left hxN (by positivity)).trans hCb
-
 /-- The base of the induction: the interior `H²` estimate, with `a` replaced by its representative
 that is Lipschitz on balls, and `b` and `c` bounded through the order-zero seminorms of their
 representatives in `L∞`. -/
@@ -401,9 +371,11 @@ private theorem higherOrderEstimate_zero [DecidableEq ι] (M : ℝ) :
     exists_uniformlyEllipticOn_lipschitzOnWith_ball_ae_eq (δ := δ) ha A hA fun i j => by
       simpa only [pow_one] using hAb i j 1 le_rfl le_rfl
   simp only [energyFormH1_congr_ae ha'a.symm .rfl .rfl] at hu
-  obtain ⟨hβ, hγ⟩ := ae_norm_le_and_ae_abs_le_of_mul_seminorm_zero_le hδ B hB C' hC
-    (fun i => by simpa only [zero_add, pow_one] using hBb i 0 le_rfl)
-    (by simpa only [zero_add] using hCb 0 le_rfl)
+  -- Almost everywhere on `Ω`, `‖b‖ ≤ n (M λ / δ)` and `|c| ≤ M λ / δ²`.
+  have hβ := Wkp.ae_norm_le_card_mul_of_forall_seminorm_zero_le hB fun i =>
+    (le_div_iff₀' hδ).2 (by simpa only [zero_add, pow_one] using hBb i 0 le_rfl)
+  have hγ := Wkp.ae_norm_le_of_seminorm_zero_le hC
+    ((le_div_iff₀' (pow_pos hδ 2)).2 (by simpa only [zero_add] using hCb 0 le_rfl))
   have hF0 := hFb 0 le_rfl
   rw [zero_add, Wkp.seminorm_zero_apply] at hF0
   obtain ⟨U, hUu, hUb⟩ := hbase mu hδ hΩ (ha'.mono_set hΩ)

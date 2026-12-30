@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.DirichletProblem.ContinuousDependence
 import TauCeti.Analysis.PDE.Ellipticity.Mollification.Boundary
@@ -18,7 +17,6 @@ import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
 import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.Analysis.Sobolev.Wkp.Reflexive
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The global `H^{m+2}` estimate, uniformly in coefficients of Sobolev class
@@ -293,21 +291,13 @@ private theorem exists_norm_le_norm_value_of_wkp_top (m : ℕ) (lam Lam B : ℝ)
   have hκ : 0 ≤ κ := by positivity
   refine ⟨2 / lam * (1 + κ), by positivity,
     fun {a b c} Bi C₀ ha ham hBi hC₀ hB hCB {F u} hu0 hu => ?_⟩
-  have hBi' : ∀ᵐ x ∂mu.restrict Omega, ∀ i, ‖b x i‖ ≤ B := ae_all_iff.2 fun i => by
-    filter_upwards [hBi i, Lp.ae_norm_le_norm_top (Wkp.value m (Bi i))] with x hx hxn
-    rw [← hx]
-    exact hxn.trans ((Wkp.seminorm_zero_apply ..).ge.trans (hB i 0 m.zero_le))
   have hu_le : ‖u‖ ≤ 2 / lam * (‖Wkp.value m F‖ + κ * ‖W1p.value u‖) :=
     ha.norm_le_of_isWeakSolutionDirichlet_of_norm_le (u := ⟨u, hu0⟩) (beta := n * B) (gamma := B)
       ham (memLp_piLp_iff.2 fun i => (Lp.memLp (Wkp.value m (Bi i))).ae_eq
         (hBi i)).aestronglyMeasurable
       ((Lp.aestronglyMeasurable (Wkp.value m C₀)).congr hC₀)
-      (hBi'.mono fun x hx => (PiLp.norm_le_sum_norm _).trans
-        ((Finset.sum_le_sum fun i _ => hx i).trans_eq (by simp [n])))
-      (by
-        filter_upwards [hC₀, Lp.ae_norm_le_norm_top (Wkp.value m C₀)] with x hx hxn
-        rw [← hx]
-        exact hxn.trans ((Wkp.seminorm_zero_apply ..).ge.trans (hCB 0 m.zero_le)))
+      (Wkp.ae_norm_le_card_mul_of_forall_seminorm_zero_le hBi fun i => hB i 0 m.zero_le)
+      (Wkp.ae_norm_le_of_seminorm_zero_le hC₀ (hCB 0 m.zero_le))
       ((isWeakSolutionDirichlet_iff _ _).2 hu)
   have hF := Wkp.norm_value_le m F
   have hu2 := norm_nonneg (W1p.value u)
@@ -453,8 +443,8 @@ theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph {E : Type
   choose Aij hAij hAs using fun i j => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
     (mu := mu) (Omega := Omega) (m + 1) (hdiff i j) (R := fun _ => max A 0)
     (fun _ _ => le_max_right _ _) fun l hl x hx => (hA i j l hl x hx).trans (le_max_left _ _)
-  obtain ⟨Bi, hBi, hBs⟩ := exists_forall_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu) m hb
-    (R := fun _ => max B 0) (fun _ _ => le_max_right _ _)
+  obtain ⟨Bi, hBi, hBs⟩ := Wkp.exists_forall_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu)
+    m hb (R := fun _ => max B 0) (fun _ _ => le_max_right _ _)
     fun l hl x hx => (hbB l hl x hx).trans (le_max_left _ _)
   obtain ⟨C₀, hC₀, hCs⟩ := Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu)
     (Omega := Omega) m hc (R := fun _ => max B 0) (fun _ _ => le_max_right _ _)

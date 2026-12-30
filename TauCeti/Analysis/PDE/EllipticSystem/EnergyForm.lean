@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Distribution.TestFunction.Pi
-import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Matrix
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 
 /-!

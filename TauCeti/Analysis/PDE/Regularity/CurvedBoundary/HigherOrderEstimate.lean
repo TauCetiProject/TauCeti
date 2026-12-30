@@ -34,8 +34,8 @@ estimates are the boundary part of the global estimate of Evans, §6.3.2, Theore
 in `TauCeti.Analysis.PDE.Regularity.CurvedBoundary.SobolevCoefficients` for coefficients of Sobolev
 class.
 
-The case `m = 0`, for a `C^{1,1}` boundary and Lipschitz coefficients, is
-`TauCeti.PDE.exists_lowerOrder_eq_and_norm_le_norm_value_of_locallyLipschitz_fderiv_graph`.
+The case `m = 0` of the local estimate, for a `C^{1,1}` boundary and Lipschitz coefficients, is
+`TauCeti.PDE.exists_lowerOrder_eq_restrictL_and_norm_le_of_locallyLipschitz_fderiv_graph`.
 
 ## The argument
 

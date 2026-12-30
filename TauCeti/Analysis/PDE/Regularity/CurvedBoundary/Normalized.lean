@@ -262,8 +262,8 @@ theorem exists_value_eq_value_and_norm_le_norm_value_of_contDiff_graph_of_le_mul
   choose Aij hAij hAs using fun i j => Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn
     (mu := mu) (Omega := Omega) (m + 1) (hdiff i j) (R := fun _ => max A 0 * lam)
     (fun _ _ => by positivity) fun l hl x hx => (hA i j l hl x hx).trans (hle A)
-  obtain ⟨Bi, hBi, hBs⟩ := exists_forall_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu) m hb
-    (R := fun _ => max B 0 * lam) (fun _ _ => by positivity)
+  obtain ⟨Bi, hBi, hBs⟩ := Wkp.exists_forall_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu)
+    m hb (R := fun _ => max B 0 * lam) (fun _ _ => by positivity)
     fun l hl x hx => (hbB l hl x hx).trans (hle B)
   obtain ⟨C₀, hC₀, hCs⟩ := Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu)
     (Omega := Omega) m hc (R := fun _ => max B 0 * lam) (fun _ _ => by positivity)

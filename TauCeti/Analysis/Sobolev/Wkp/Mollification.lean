@@ -36,8 +36,7 @@ with a continuous `v` stays close to `v` where `v` varies little
 the mollifications converge to the value of `v` there
 (`TauCeti.Wkp.tendsto_smoothField_of_continuousAt`), and on a bounded `Ω` the mollifications of a
 function with a representative continuous on `closure Ω` converge to it uniformly away from the
-boundary
-(`TauCeti.Wkp.eventually_dist_smoothField_le`).
+boundary (`TauCeti.Wkp.eventually_dist_smoothField_le`).
 `TauCeti.Wkp.smoothField_eq_zero_of_notMem_add_closedBall` locates its support near the set off
 which the field vanishes.
 Mollification does not increase the norm of a field in `L^∞(Ω)`
@@ -425,21 +424,16 @@ theorem tendsto_smoothField_of_continuousAt {F : Type*} [NormedAddCommGroup F] [
     {I : Type*} {l : Filter I} {phi : I → ContDiffBump (0 : E)}
     (hphi : Tendsto (fun i => (phi i).rOut) l (𝓝 0)) {y : I → E} (hy : Tendsto y l (𝓝 x)) :
     Tendsto (fun i => smoothField (phi i) f (y i)) l (𝓝 (v x)) := by
-  refine Metric.tendsto_nhds.2 fun ε hε => ?_
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1
-    (inter_mem (Omega.isOpen.mem_nhds hx) (hv (Metric.ball_mem_nhds (v x) (ε := ε / 4)
-      (by positivity))))
-  have hsum : Tendsto (fun i => dist (y i) x + (phi i).rOut) l (𝓝 0) := by
-    simpa using (tendsto_iff_dist_tendsto_zero.1 hy).add hphi
-  filter_upwards [hsum.eventually (gt_mem_nhds hδ)] with i hi
-  have hsub : Metric.ball (y i) (phi i).rOut ⊆ Metric.ball x δ :=
-    Metric.ball_subset_ball' (by linarith)
-  have hvx : ∀ z ∈ Metric.ball (y i) (phi i).rOut, dist (v z) (v x) < ε / 4 := fun z hz =>
-    (hball (hsub hz)).2
-  have hyi := hvx (y i) (Metric.mem_ball_self (phi i).rOut_pos)
-  have h := dist_smoothField_le (phi i) hfv (ε := ε / 2) (fun z hz => (hball (hsub hz)).1)
-    fun z hz => (dist_triangle_right _ _ (v x)).trans (by linarith [hvx z hz])
-  linarith [dist_triangle (smoothField (phi i) f (y i)) (v (y i)) (v x)]
+  -- On `Ω`, a neighbourhood of `x`, the zero extension of `v` is `v`.
+  have hO := Omega.isOpen.measurableSet
+  have hind := (ae_eq_restrict_iff_indicator_ae_eq hO).1 hfv
+  have hmeas := ((aestronglyMeasurable_indicator_iff hO).2 (Lp.aestronglyMeasurable f)).congr hind
+  have hlim : Tendsto ((Omega : Set E).indicator v) (𝓝 x) (𝓝 (v x)) :=
+    hv.tendsto.congr' (eventually_of_mem (Omega.isOpen.mem_nhds hx) fun z hz =>
+      (Set.indicator_of_mem hz v).symm)
+  simp only [smoothField_def, convolution_congr _ (EventuallyEq.refl _ _) hind]
+  exact ContDiffBump.convolution_tendsto_right hphi (.of_forall fun _ => hmeas)
+    (hlim.comp tendsto_snd) hy
 
 omit [Fact (1 ≤ p)] in
 /-- **Uniform convergence of mollifications.** If `Ω` is bounded and `f ∈ Lᵖ(Ω)` agrees almost

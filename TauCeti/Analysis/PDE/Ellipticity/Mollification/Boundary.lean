@@ -13,6 +13,7 @@ import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.PDE.Ellipticity.SobolevCoefficients
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SegmentCondition
 import TauCeti.Analysis.Sobolev.Wkp.Mollification.Seminorm
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Smoothing elliptic coefficients of Sobolev class up to a Lipschitz boundary
@@ -159,7 +160,7 @@ theorem exists_opens_forall_exists_seq_contDiffOn_tendsto_ae [DecidableEq ι] {E
     · rw [ha'N' k x hxN]
       exact (toEuclideanCLM_mem_ellipticCLMSet_iff _).2 ((uniformlyEllipticOn_iff.1 ha).2.2 hx)
   · exact AEStronglyMeasurable.piecewise N.isOpen.measurableSet.nullMeasurableSet
-      (continuous_pi fun i => continuous_pi fun j => (hb k i j).continuous).aestronglyMeasurable
+      (continuous_matrix fun i j => (hb k i j).continuous).aestronglyMeasurable
       (aestronglyMeasurable_of_wkp_top A hA).restrict
   · exact (hb k i j).contDiffOn.congr fun x hx => by rw [ha'N k x hx]
   · have heq : (fun y => a' k y i j) =ᶠ[𝓝 x] fun y => Wkp.smoothField (φ k) (f i j) (y + v k) :=
@@ -172,7 +173,7 @@ theorem exists_opens_forall_exists_seq_contDiffOn_tendsto_ae [DecidableEq ι] {E
     filter_upwards [hga, ae_restrict_mem Omega.isOpen.measurableSet] with x hxa hx
     by_cases hxN : x ∈ N
     · refine Tendsto.congr (fun k => (ha'N k x hxN).symm)
-        (tendsto_pi_nhds.2 fun i => tendsto_pi_nhds.2 fun j => ?_)
+        (Matrix.tendsto_iff_tendsto_apply.2 fun i j => ?_)
       simp only [← hxa, hb_apply]
       exact Wkp.tendsto_smoothField_of_continuousAt (hAg i j) hx
         ((hgL i j).continuousOn.continuousAt (Omega.isOpen.mem_nhds hx)) hφ
