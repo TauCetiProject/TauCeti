@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Central.Defs
 public import Mathlib.FieldTheory.Minpoly.Basic
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
 public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Algebra.Quaternion.ReducedTrace
 import Mathlib.FieldTheory.Minpoly.Field
@@ -35,6 +35,7 @@ field it is the minimal polynomial of every `x` that is not a scalar.
 * `QuaternionAlgebra.aeval_reducedCharpoly`: a quaternion is a root of its reduced characteristic
   polynomial.
 * `QuaternionAlgebra.reducedCharpoly_eq_of_isConj`: it only depends on the conjugacy class.
+* `QuaternionAlgebra.reducedCharpoly_smul`: multiplying a quaternion by a scalar scales the roots.
 * `QuaternionAlgebra.reducedCharpoly_map`: it is compatible with changes of coefficients.
 * `QuaternionAlgebra.minpoly_eq_reducedCharpoly`: over a field, it is the minimal polynomial of a
   non-scalar quaternion.
@@ -42,8 +43,6 @@ field it is the minimal polynomial of every `x` that is not a scalar.
   irreducible quadratic polynomial is the reduced characteristic polynomial of each of its roots.
 * `QuaternionAlgebra.separable_reducedCharpoly_iff`: over a field, an irreducible reduced
   characteristic polynomial is separable exactly when `2 ≠ 0` or the reduced trace is nonzero.
-* `QuaternionAlgebra.reducedTrace_ne_zero`: the reduced trace of a central quaternion algebra over
-  a field, in any characteristic, is not the zero map.
 * `QuaternionAlgebra.isConj_iff_reducedCharpoly_eq`: two elements of a quaternion division algebra
   are conjugate exactly when they have the same reduced characteristic polynomial.
 
@@ -148,6 +147,20 @@ theorem reducedCharpoly_eq_of_isConj {x y : ℍ[R,c₁,c₂,c₃]} (h : IsConj x
   · rw [normForm_mul, normForm_mul, mul_right_comm, mul_comm (normForm _ _ _ (u : ℍ[R,c₁,c₂,c₃])),
       normForm_units_inv_mul, one_mul]
 
+/-- Multiplying a quaternion by a scalar `r` scales the roots of its reduced characteristic
+polynomial by `r`. -/
+@[simp]
+theorem reducedCharpoly_smul (r : R) (x : ℍ[R,c₁,c₂,c₃]) :
+    reducedCharpoly c₁ c₂ c₃ (r • x) = (reducedCharpoly c₁ c₂ c₃ x).scaleRoots r := by
+  nontriviality R
+  ext n
+  rw [coeff_scaleRoots, natDegree_reducedCharpoly]
+  obtain _ | _ | _ | n := n
+  · simp [QuadraticMap.map_smul, sq, mul_comm]
+  · simp [mul_comm]
+  · simp [reducedCharpoly_def]
+  · simp [reducedCharpoly_def]
+
 /-- A change of coefficients applies to the coefficients of the reduced characteristic
 polynomial. -/
 @[simp]
@@ -237,20 +250,6 @@ theorem isConj_iff_reducedCharpoly_eq [IsDomain ℍ[F,c₁,c₂,c₃]] {x y : �
       (Subalgebra.mem_center_iff.2 fun z ↦ (sub_eq_zero.1 (hz z)).symm)
     rw [star_star] at hx
     exact hx ▸ .refl _
-
-variable (c₁ c₂ c₃) in
-/-- The reduced trace of a central quaternion algebra over a field is not zero. In characteristic
-two it is `x ↦ c₂ * x.imI`, and the algebra is commutative when `c₂ = 0`. -/
-theorem reducedTrace_ne_zero [Algebra.IsCentral F ℍ[F,c₁,c₂,c₃]] :
-    reducedTrace c₁ c₂ c₃ ≠ 0 := by
-  intro h
-  have h2 : (2 : F) = 0 := by simpa [reducedTrace_apply] using LinearMap.congr_fun h 1
-  have hc : c₂ = 0 := by simpa [reducedTrace_apply] using LinearMap.congr_fun h ⟨0, 1, 0, 0⟩
-  have hneg (x : F) : -x = x := by linear_combination (-x) * h2
-  have hi : (⟨0, 1, 0, 0⟩ : ℍ[F,c₁,c₂,c₃]) ∈ Subalgebra.center F ℍ[F,c₁,c₂,c₃] :=
-    Subalgebra.mem_center_iff.2 fun x ↦ by ext <;> simp [hc, hneg]
-  obtain ⟨r, hr⟩ := Algebra.mem_bot.1 (Algebra.IsCentral.out hi)
-  simpa [algebraMap_eq] using congrArg imI hr
 
 end Field
 

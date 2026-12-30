@@ -11,19 +11,17 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 public import TauCeti.Analysis.Normed.Field.ZPowers
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
-import TauCeti.Algebra.Module.ZLattice.Quotient
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic.Manifold
-import TauCeti.Topology.Algebra.Group.Units.CompactQuotient
 
 /-!
 # Holomorphic uniformization of the multiplicative elliptic quotient
 
 For a complex unit `q` of norm less than one, `UpperHalfPlane.latticeQuotientDiffeomorphZPowers`
 identifies the torus of periods `1, τ` with the multiplicative quotient by exponentiation. The
-quotient is compact by `Units.compactSpace_quotient_zpowers`. The construction uses the discreteness
-of the powers of `q` from `TauCeti.instDiscreteTopologyZPowersOfNormLtOne` and the local
-biholomorphism property of the coset projection from `Subgroup.isLocalDiffeomorph_quotientMk`. The
-normalized period lattice is independent of the logarithm choice by
+quotient is compact by `TauCeti.instCompactSpaceQuotientZPowers`. The construction uses the
+discreteness of the powers of `q` from `TauCeti.instDiscreteTopologyZPowersOfNormLtOne` and the
+local biholomorphism property of the coset projection from `Subgroup.isLocalDiffeomorph_quotientMk`.
+The normalized period lattice is independent of the logarithm choice by
 `UpperHalfPlane.lattice_periodPair_eq_of_exp_two_pi_I_eq`.
 
 ## References
@@ -78,13 +76,3 @@ theorem latticeQuotientDiffeomorphZPowers_mk (τ : ℍ)
   exact congrArg Additive.toMul (latticeQuotientEquivZPowers_mk τ hq x)
 
 end UpperHalfPlane
-
-namespace TauCeti
-
-variable {q : ℂˣ} [Fact (‖(q : ℂ)‖ < 1)]
-
-/-- The multiplicative elliptic quotient is compact. -/
-instance instCompactSpaceQuotientZPowers : CompactSpace (ℂˣ ⧸ Subgroup.zpowers q) :=
-  Units.compactSpace_quotient_zpowers (tendsto_pow_atTop_nhds_zero_of_norm_lt_one Fact.out)
-
-end TauCeti

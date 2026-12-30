@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
-import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
-import Mathlib.Order.Int.LeastGreatest
+import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -56,25 +55,20 @@ theorem compactSpace_quotient_zpowers (ht : IsTopologicallyNilpotent (t : D)) :
     rintro rfl
     exact hx.2 ⟨0, mem_interior_iff_mem_nhds.2 hC0, zero_mul _⟩
   refine QuotientGroup.compactSpace_of_isCompact_mul_eq_univ hS (eq_univ_of_forall fun x ↦ ?_)
-  -- The exponents `n` with `x * t ^ n ∈ C` are bounded below, as `C t ^ n` shrinks to `0`.
-  have hbdd : ∃ b : ℤ, ∀ n : ℤ, ((x * t ^ n : Dˣ) : D) ∈ C → b ≤ n := by
-    have hx : ∀ᶠ s in 𝓝 (0 : D), ∀ c ∈ C, c * s ≠ x :=
-      hC.eventually_forall_of_forall_eventually fun c _ ↦
-        (continuous_snd.mul continuous_fst).continuousAt.eventually_ne
-          (by simpa using x.ne_zero.symm)
-    obtain ⟨N, hN⟩ := eventually_atTop.1 (ht.eventually hx)
-    refine ⟨-N, fun n hn ↦ ?_⟩
-    by_contra! hlt
-    obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = -m := ⟨n.natAbs, by lia⟩
-    exact hN m (by lia) _ hn (by simp)
+  -- As `C t ^ n` shrinks to `0`, the products `x * t ^ (-n)` lie outside `C` for large `n`.
+  have hx : ∀ᶠ s in 𝓝 (0 : D), ∀ c ∈ C, c * s ≠ x :=
+    hC.eventually_forall_of_forall_eventually fun c _ ↦
+      (continuous_snd.mul continuous_fst).continuousAt.eventually_ne
+        (by simpa using x.ne_zero.symm)
   obtain ⟨n, hn⟩ : ∃ n : ℕ, x * (t : D) ^ n ∈ C :=
     ((ht.const_mul (x : D)).eventually (by simpa using hC0)).exists
-  -- The least such exponent moves `x` into the shell.
-  obtain ⟨m, hm, hmin⟩ := Int.exists_least_of_bdd hbdd ⟨n, by simpa using hn⟩
+  -- An exponent at which the products enter `C` moves `x` into the shell.
+  obtain ⟨m, hm, hm'⟩ := Int.exists_and_not_sub_one (P := fun n ↦ ((x * t ^ n : Dˣ) : D) ∈ C)
+    ⟨n, by simpa using hn⟩ ((ht.eventually hx).mono fun n hn hmem ↦ hn _ hmem (by simp))
   refine ⟨x * t ^ m, ⟨hm, ?_⟩, t ^ (-m), Subgroup.zpow_mem_zpowers t _, by simp⟩
   rintro ⟨v, hv, hvm⟩
   have hv' : ((x * t ^ (m - 1) : Dˣ) : D) = v :=
     t.isUnit.mul_left_injective (by simpa [zpow_sub_one, mul_assoc] using hvm.symm)
-  exact absurd (hmin (m - 1) (hv' ▸ interior_subset hv)) (by lia)
+  exact hm' (hv' ▸ interior_subset hv)
 
 end Units

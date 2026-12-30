@@ -10,7 +10,8 @@ public import TauCeti.Topology.LocallyConstant.Fiber
 /-!
 # Injectivity and surjectivity of pullback on locally constant functions
 
-For any continuous map `φ : C(Y, X)` with dense range, pullback `LocallyConstant.comap φ` is
+Two locally constant functions that agree on a dense set are equal (`IsLocallyConstant.ext_on`). So,
+for any continuous map `φ : C(Y, X)` with dense range, pullback `LocallyConstant.comap φ` is
 injective (`LocallyConstant.comap_injective_of_denseRange`).
 
 When `Y` is compact, surjectivity of pullback `LocallyConstant.comap φ` is controlled by whether
@@ -38,6 +39,14 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 public section
 
+/-- Two locally constant functions that agree on a dense set are equal. -/
+theorem IsLocallyConstant.ext_on {X Y : Type*} [TopologicalSpace X] {f g : X → Y}
+    (hf : IsLocallyConstant f) (hg : IsLocallyConstant g) {s : Set X} (hs : Dense s)
+    (h : Set.EqOn f g s) : f = g :=
+  let _ : TopologicalSpace Y := ⊥
+  have : DiscreteTopology Y := ⟨rfl⟩
+  Continuous.ext_on hs hf.continuous hg.continuous h
+
 namespace LocallyConstant
 
 variable {X Y α : Type*} [TopologicalSpace X] [TopologicalSpace Y]
@@ -46,10 +55,9 @@ variable {X Y α : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 functions valued in any type `α`. -/
 theorem comap_injective_of_denseRange (φ : C(Y, X)) (hφ : DenseRange φ) :
     Function.Injective (comap φ : LocallyConstant X α → LocallyConstant Y α) :=
-  let _ : TopologicalSpace α := ⊥
-  have : DiscreteTopology α := ⟨rfl⟩
-  fun g₁ g₂ h ↦ LocallyConstant.coe_injective
-    (hφ.equalizer g₁.continuous g₂.continuous (congrArg DFunLike.coe h))
+  fun g₁ g₂ h ↦ LocallyConstant.coe_injective <|
+    g₁.isLocallyConstant.ext_on g₂.isLocallyConstant hφ <|
+      Set.forall_mem_range.2 fun y ↦ DFunLike.congr_fun h y
 
 /-- If `Y` is compact and every clopen subset of `Y` is the preimage under `φ : C(Y, X)` of a
 clopen subset of `X`, then pullback along `φ` is surjective on locally constant functions valued in
