@@ -36,10 +36,14 @@ of coefficient families. -/
 def synthesisSeminorm (x : ι → E) : Seminorm 𝕜 (ι → 𝕜) :=
   (normSeminorm 𝕜 E).comp (Fintype.linearCombination 𝕜 x)
 
+/-- The synthesis seminorm is the pullback of the norm along the linear combination map. -/
+theorem synthesisSeminorm_def (x : ι → E) :
+    synthesisSeminorm 𝕜 x = (normSeminorm 𝕜 E).comp (Fintype.linearCombination 𝕜 x) := (rfl)
+
 @[simp]
 theorem synthesisSeminorm_apply (x : ι → E) (z : ι → 𝕜) :
     synthesisSeminorm 𝕜 x z = ‖∑ i, z i • x i‖ := by
-  rw [synthesisSeminorm, Seminorm.comp_apply, coe_normSeminorm, Fintype.linearCombination_apply]
+  rw [synthesisSeminorm_def, Seminorm.comp_apply, coe_normSeminorm, Fintype.linearCombination_apply]
 
 /-- The synthesis seminorm is continuous. The field may be any normed field, whereas
 `Seminorm.continuous_of_finiteDimensional` needs it to be complete and nontrivially normed. -/

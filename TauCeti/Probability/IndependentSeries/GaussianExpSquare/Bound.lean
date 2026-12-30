@@ -61,18 +61,13 @@ pass to limits in probability.
 public section
 
 open MeasureTheory ProbabilityTheory Filter Real
-open TauCeti.Probability (partialSum partialSum_apply aestronglyMeasurable_partialSum)
+open TauCeti.Probability (partialSum partialSum_eq_sum_fin_val aestronglyMeasurable_partialSum)
 open scoped ENNReal NNReal Nat Topology
 
 namespace ProbabilityTheory.iIndepFun
 
 variable {Ω 𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {a : ℕ → Ω → 𝕜}
   {x : ℕ → E} {S : Ω → E}
-
-private theorem partialSum_smul_eq (a : ℕ → Ω → 𝕜) (x : ℕ → E) (n : ℕ) :
-    partialSum (fun i ω ↦ a i ω • x i) n = fun ω ↦ ∑ i : Fin n, a i ω • x i := by
-  funext ω
-  rw [partialSum_apply, Finset.sum_range]
 
 variable [MeasurableSpace Ω] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {μ : Measure Ω} {ν : Measure 𝕜}
 
@@ -84,7 +79,8 @@ private theorem eLpNorm_partialSum_smul_le (hi : iIndepFun a μ) (ha : ∀ i, Ha
   have hin := hi.precomp (Fin.val_injective (n := n))
   have h := hin.eLpNorm_sum_smul_two_mul_pow_le_of_isStandardGaussianLaw (fun i ↦ ha i) hν
     (fun i ↦ x i) k
-  rw [partialSum_smul_eq, ← ENNReal.pow_le_pow_left_iff (mul_ne_zero two_ne_zero hk), mul_pow]
+  rw [partialSum_eq_sum_fin_val, ← ENNReal.pow_le_pow_left_iff (mul_ne_zero two_ne_zero hk),
+    mul_pow]
   refine h.trans ?_
   gcongr
   have h1 : (1 : ℝ≥0∞) ≤ ((2 * k - 1 : ℕ)‼ : ℝ≥0) := by
@@ -102,7 +98,7 @@ theorem iSup_eLpNorm_partialSum_lt_top_of_isStandardGaussianLaw (hi : iIndepFun 
     (⨆ n, eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) p μ) < ∞ := by
   have := hi.isProbabilityMeasure
   have hf (n : ℕ) : MemLp (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ := by
-    rw [partialSum_smul_eq]
+    rw [partialSum_eq_sum_fin_val]
     exact TauCeti.memLp_sum_smul_const
       (fun i : Fin n ↦ (ha i).memLp (hν.memLp_id ENNReal.ofNat_ne_top)) fun i ↦ x i
   -- The comparison of fourth and second moments bounds the second moments.
@@ -155,10 +151,10 @@ private theorem lintegral_ofReal_exp_mul_norm_sq_partialSum_le (hi : iIndepFun a
   have hin := hi.precomp (Fin.val_injective (n := n))
   have hv : eLpNorm (partialSum (fun i ω ↦ a i ω • x i) n) 2 μ =
       ν.lawNorm 2 fun i : Fin n ↦ x i := by
-    rw [partialSum_smul_eq]
+    rw [partialSum_eq_sum_fin_val]
     exact hin.eLpNorm_sum_smul_eq_lawNorm (fun i ↦ ha i) 2 fun i ↦ x i
   rw [hv] at hsmall ⊢
-  simp only [partialSum_smul_eq]
+  simp only [partialSum_eq_sum_fin_val]
   have hint := hin.integrable_exp_mul_norm_sq_sum_smul_of_isStandardGaussianLaw (fun i ↦ ha i) hν
     (fun i ↦ x i) hsmall
   refine (ofReal_integral_eq_lintegral_ofReal hint

@@ -169,14 +169,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsGaussian μ]
   {p : Seminorm ℝ E}
 
-private theorem integrable_prod_of_abs_le (hp : Continuous p) {G : E × E → ℝ} (hG : Continuous G)
-    (k : ℕ) (h : ∀ z, |G z| ≤ (p z.1 + p z.2) ^ k) : Integrable G (μ.prod μ) := by
-  have hk : (k : ENNReal) ≠ ⊤ := ENNReal.natCast_ne_top k
-  have := (((memLp_seminorm μ hp hk).comp_fst μ).add
-    ((memLp_seminorm μ hp hk).comp_snd μ)).integrable_norm_pow'
-  refine this.mono' hG.aestronglyMeasurable (.of_forall fun z ↦ (h z).trans (le_of_eq ?_))
-  rw [Pi.add_apply, Real.norm_of_nonneg (by positivity)]
-
 variable (μ p) in
 /-- The mixed moment `𝔼 [p x ^ (m + 1) * p (cos θ • x + sin θ • y) ^ 2]` of independent `x` and `y`
 with law `μ`. -/
@@ -193,14 +185,15 @@ private theorem integrable_pow_mul_sq (hp : Continuous p) (m : ℕ) {a b c d : �
     (hb : |b| ≤ 1) (hc : |c| ≤ 1) (hd : |d| ≤ 1) :
     Integrable (fun z : E × E ↦ p (a • z.1 + b • z.2) ^ (m + 1) * p (c • z.1 + d • z.2) ^ 2)
       (μ.prod μ) :=
-  integrable_prod_of_abs_le hp (by fun_prop) (m + 3)
-    fun z ↦ abs_pow_mul_sq_le p m z.1 z.2 ha hb hc hd
+  integrable_prod_of_abs_le_seminorm_add_pow hp (by fun_prop) (m + 3)
+    (.of_forall fun z ↦ abs_pow_mul_sq_le p m z.1 z.2 ha hb hc hd)
 
 private theorem continuous_rotMoment (hp : Continuous p) (m : ℕ) :
     Continuous (rotMoment μ p m) := by
   refine continuous_of_dominated (bound := fun z ↦ (p z.1 + p z.2) ^ (m + 3))
     (fun θ ↦ Continuous.aestronglyMeasurable (by fun_prop)) (fun θ ↦ .of_forall fun z ↦ ?_)
-    (integrable_prod_of_abs_le hp (by fun_prop) (m + 3) fun z ↦ (abs_of_nonneg (by positivity)).le)
+    (integrable_prod_of_abs_le_seminorm_add_pow hp (by fun_prop) (m + 3)
+      (.of_forall fun z ↦ (abs_of_nonneg (by positivity)).le))
     (.of_forall fun z ↦ by fun_prop)
   simpa using abs_pow_mul_sq_le p m z.1 z.2 (a := 1) (b := 0) (by simp) (by simp)
     (abs_cos_le_one θ) (abs_sin_le_one θ)
@@ -240,8 +233,8 @@ private theorem rotMoment_sub_rotMoment_le (hμ : μ[id] = 0) (hp : Continuous p
     rw [integral_add_comp_neg_snd (hG t), rotMoment_add hμ hp, smul_eq_mul]
   have hR : Integrable (fun z : E × E ↦ (p z.1 + h * p z.2) ^ m * p z.1 * p z.2 ^ 2)
       (μ.prod μ) :=
-    integrable_prod_of_abs_le hp (by fun_prop) (m + 3)
-      fun z ↦ abs_errMoment_integrand_le p m z h0 h1
+    integrable_prod_of_abs_le_seminorm_add_pow hp (by fun_prop) (m + 3)
+      (.of_forall fun z ↦ abs_errMoment_integrand_le p m z h0 h1)
   have key := integral_mono ((hS 0).sub (hS h)) (((hS 0).const_mul ((m + 1) * h ^ 2 / 2)).add
     (hR.const_mul (4 * (m + 1) * h * cos θ * sin θ))) fun z ↦ by
       have := seminorm_rotation_increment_le p m z.1 z.2 hc hs h0 h1
@@ -262,7 +255,8 @@ private theorem tendsto_errMoment (hp : Continuous p) (m : ℕ) :
   refine tendsto_integral_filter_of_dominated_convergence
     (fun z ↦ (p z.1 + p z.2) ^ (m + 3))
     (.of_forall fun h ↦ Continuous.aestronglyMeasurable (by fun_prop)) ?_
-    (integrable_prod_of_abs_le hp (by fun_prop) (m + 3) fun z ↦ (abs_of_nonneg (by positivity)).le)
+    (integrable_prod_of_abs_le_seminorm_add_pow hp (by fun_prop) (m + 3)
+      (.of_forall fun z ↦ (abs_of_nonneg (by positivity)).le))
     (.of_forall fun z ↦ ?_)
   · filter_upwards [Icc_mem_nhdsGE zero_lt_one] with h hh
     exact .of_forall fun z ↦ abs_errMoment_integrand_le p m z hh.1 hh.2
@@ -348,12 +342,6 @@ theorem integral_seminorm_pow_two_mul_le (hμ : μ[id] = 0) (hp : Continuous p) 
           rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega, Nat.doubleFactorial_add_one]
           push_cast
           ring
-
-private theorem lintegral_enorm_seminorm_pow (hp : Continuous p) (n : ℕ) :
-    ∫⁻ x, ‖p x‖ₑ ^ n ∂μ = ENNReal.ofReal (∫ x, p x ^ n ∂μ) := by
-  simpa only [Real.norm_of_nonneg (apply_nonneg p _)] using
-    (memLp_seminorm μ hp (ENNReal.natCast_ne_top n)).integrable_norm_pow'
-      |>.lintegral_enorm_pow_eq_ofReal_integral
 
 /-- The sharp even moments of a Gaussian seminorm, in terms of `eLpNorm`. For a centred Gaussian
 measure on a separable real Banach space and a continuous seminorm `p`, the `2k`-th power of the
