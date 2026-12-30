@@ -183,6 +183,7 @@ theorem differential_differential (x : Forms R σ) :
   rw [differential_eq_liftExterior]
   exact DividedPowerForms.liftExterior_derivation_liftExterior _ x
 
+@[simp]
 theorem differential_comp_differential : differential R σ ∘ₗ differential R σ = 0 :=
   LinearMap.ext (differential_differential R σ)
 
@@ -207,6 +208,12 @@ theorem differential_dpCoordSum_mul (r : ℕ) (x : Forms R σ) :
   exact DividedPowerForms.liftExterior_derivation_algebraMap_map_mul _
     (LinearMap.range_le_ker_iff.mp
       (by rw [LinearMap.range_toSpanSingleton, Submodule.ker_mkQ])) _ x
+
+/-- The differential is linear over the coordinate sum: `d (t ω) = t dω`. -/
+@[simp]
+theorem differential_coordSum_mul (x : Forms R σ) :
+    differential R σ (coordSum R σ * x) = coordSum R σ * differential R σ x := by
+  rw [← dpCoordSum_one, differential_dpCoordSum_mul]
 
 /-- The divided powers `γᵣ(t)` of the coordinate sum are cycles; in particular `dt = 0`. -/
 @[simp]
