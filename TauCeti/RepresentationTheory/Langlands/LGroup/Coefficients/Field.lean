@@ -55,6 +55,12 @@ values on a basis.
 The case of a compact group and the trivial action on `GLₙ` is
 `TauCeti.ContinuousRep.finiteDimensional_entryField_padicAlgCl`.
 
+## Attribution
+
+The argument generalizes the Baire descent for `GLₙ` in
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend.Topology`, which is ported from
+TauCetiProject/TauCeti#43004 by chrisflav.
+
 ## References
 
 * A. Borel, *Automorphic L-functions*, §8.
