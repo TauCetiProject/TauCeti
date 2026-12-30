@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.Algebra.Order.Ring.Ordering.Positivstellensatz
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.Order.Ring.Ordering.PrimeCone
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Uniform.Transfer
 
@@ -71,8 +72,7 @@ theorem Subsemiring.IsOrdering.exists_forall_mem_iff_eval_nonneg [Finite ι]
   obtain ⟨F, _, _, _, _, φ, hφ⟩ := (Subsemiring.isOrdering_iff_exists_ringHom P).mp hP
   -- The images of the variables under `φ` form a point over `F`; transfer its signs to `R`.
   have hval (q : MvPolynomial σ R) : eval (φ ∘ X) (q.map (φ.comp C)) = φ q := by
-    rw [eval_map, ← coe_eval₂Hom]
-    exact RingHom.congr_fun (MvPolynomial.ringHom_ext (by simp) (by simp)) q
+    rw [eval_map, RingHom.eval₂_comp_C_comp_X]
   obtain ⟨x, hx⟩ := (TauCeti.exists_sign_eval_map_iff (φ.comp C) p
     fun s ↦ ∀ i, s i = sign (φ (p i))).mp ⟨φ ∘ X, fun i ↦ congrArg sign (hval (p i))⟩
   exact ⟨x, fun i ↦ by rw [hφ, ← sign_nonneg_iff, ← hx i, sign_nonneg_iff]⟩
