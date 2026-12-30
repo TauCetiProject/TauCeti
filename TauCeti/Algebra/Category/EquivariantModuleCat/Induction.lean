@@ -63,7 +63,7 @@ variable {A : Type u} {G : Type w₁} {H : Type w₂} [Ring A] [Monoid G] [Monoi
 
 /-- **Restriction of equivariant modules** along a homomorphism `φ : G →* H` that is compatible with
 the actions on `A`. The element `g` acts as `φ g`. -/
-def restrict : EquivariantModuleCat.{v} A H ⥤ EquivariantModuleCat.{v} A G where
+@[expose] def restrict : EquivariantModuleCat.{v} A H ⥤ EquivariantModuleCat.{v} A G where
   obj X :=
     letI : DistribMulAction G X := .compHom X φ
     haveI : SMulDistribClass G A X := ⟨fun g a x ↦

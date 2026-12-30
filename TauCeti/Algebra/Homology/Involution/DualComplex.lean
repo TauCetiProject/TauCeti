@@ -57,6 +57,7 @@ chosen projective model of a complex.
   functor.
 * `TauCeti.ModuleWithInvolution.formDualArrowFunctor`: dualizing morphisms of complexes, as a
   contravariant additive functor.
+* `TauCeti.ModuleWithInvolution.formDualComplexSplitting`: the dual of a degreewise split sequence.
 * `TauCeti.ModuleWithInvolution.formDualComplexEval`: the bidual map `C ⟶ DDC`.
 * `Homotopy.formDualComplexMap`: the dual of a chain homotopy.
 * `HomotopyEquiv.formDualComplex`: the dual of a homotopy equivalence.
@@ -286,6 +287,39 @@ instance : J.formDualArrowFunctor.Additive where
 /-- The dual of a zero complex is zero. -/
 theorem isZero_formDualComplex (hK : IsZero K) : IsZero (J.formDualComplex K) := by
   simpa using J.formDualComplexFunctor.map_isZero hK.op
+
+variable (J) in
+/-- **The dual of a degreewise split sequence** `X₁ ⟶ X₂ ⟶ X₃` of chain complexes is the degreewise
+split sequence `DX₃ ⟶ DX₂ ⟶ DX₁`: in degree `i` its retraction is the dual of the section, and its
+section the dual of the retraction, of the given splitting in degree `-i`. -/
+def formDualComplexSplitting {S : ShortComplex (ChainComplex (ModuleCat.{v} R) ℤ)}
+    (σ : ∀ i, (S.map (eval _ _ i)).Splitting) (i : ℤ) :
+    ((S.op.map J.formDualComplexFunctor).map (eval _ _ i)).Splitting where
+  r := ModuleCat.ofHom (J.formDualMap (σ (-i)).s.hom)
+  s := ModuleCat.ofHom (J.formDualMap (σ (-i)).r.hom)
+  f_r := by
+    simpa [formDualComplexMap_f] using
+      congr(ModuleCat.ofHom (J.formDualMap ($((σ (-i)).s_g)).hom))
+  s_g := by
+    simpa [formDualComplexMap_f] using
+      congr(ModuleCat.ofHom (J.formDualMap ($((σ (-i)).f_r)).hom))
+  id := by
+    simpa [formDualComplexMap_f, add_comm] using
+      congr(ModuleCat.ofHom (J.formDualMap ($((σ (-i)).id)).hom))
+
+/-- The retraction of the dual splitting in degree `i` is the dual of the section in degree `-i`. -/
+@[simp]
+theorem formDualComplexSplitting_r {S : ShortComplex (ChainComplex (ModuleCat.{v} R) ℤ)}
+    (σ : ∀ i, (S.map (eval _ _ i)).Splitting) (i : ℤ) :
+    (J.formDualComplexSplitting σ i).r = ModuleCat.ofHom (J.formDualMap (σ (-i)).s.hom) :=
+  (rfl)
+
+/-- The section of the dual splitting in degree `i` is the dual of the retraction in degree `-i`. -/
+@[simp]
+theorem formDualComplexSplitting_s {S : ShortComplex (ChainComplex (ModuleCat.{v} R) ℤ)}
+    (σ : ∀ i, (S.map (eval _ _ i)).Splitting) (i : ℤ) :
+    (J.formDualComplexSplitting σ i).s = ModuleCat.ofHom (J.formDualMap (σ (-i)).r.hom) :=
+  (rfl)
 
 variable (J) in
 /-- The **dual of a binary bicone** `K ⇄ P ⇄ L` of chain complexes is the binary bicone

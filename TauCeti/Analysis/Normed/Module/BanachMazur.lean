@@ -36,6 +36,11 @@ same dimension (`FiniteDimensional.nonempty_continuousLinearEquiv_iff_finrank_eq
 * `LinearIsometryEquiv.banachMazurDist_congr_left` and
   `LinearIsometryEquiv.banachMazurDist_congr_right`: the distance is invariant under replacing
   either space by an isometric copy.
+* `ContinuousLinearMap.banachMazurDist_range_le`: if `a ‖x‖ ≤ ‖T x‖ ≤ b ‖x‖` for every `x`, then
+  the range of `T` is at distance at most `b / a` from its domain.
+* `ContinuousLinearMap.nonempty_equiv_range_and_banachMazurDist_lt`: if
+  `(1 - δ) ‖x‖ ≤ ‖T x‖ ≤ (1 + δ) ‖x‖` with `δ` small in terms of `ε`, then the range of `T` is
+  isomorphic to its domain, at distance less than `1 + ε`.
 * `TauCeti.exists_norm_mul_norm_symm_eq_banachMazurDist`: over a locally compact field, the
   infimum is attained between isomorphic finite-dimensional normed spaces.
 * `TauCeti.banachMazurDist_eq_one_iff`: over `ℝ` or `ℂ`, two nonzero finite-dimensional spaces
@@ -161,6 +166,39 @@ theorem banachMazurDist_self [NontrivialTopology E] : banachMazurDist 𝕜 E E =
 end Basic
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+open TauCeti
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {T : E →L[𝕜] F}
+
+/-- If `a * ‖x‖ ≤ ‖T x‖ ≤ b * ‖x‖` for every `x`, where `0 < a`, then the range of `T` is at
+Banach–Mazur distance at most `b / a` from the domain. For `a = 1 - ε` and `b = 1 + ε` the bound is
+`(1 + ε) / (1 - ε)`. The two spaces are isomorphic by
+`ContinuousLinearMap.exists_equiv_range_norm_le`. -/
+theorem banachMazurDist_range_le {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b)
+    (hT : ∀ x, a * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ b * ‖x‖) :
+    banachMazurDist 𝕜 E (LinearMap.range (T : E →ₗ[𝕜] F)) ≤ b / a := by
+  obtain ⟨e, -, h₁, h₂⟩ := exists_equiv_range_norm_le ha hb hT
+  rw [div_eq_mul_inv]
+  exact (banachMazurDist_le e).trans (mul_le_mul h₁ h₂ (norm_nonneg _) hb)
+
+/-- If `T` has distortion bounds `(1 - δ) * ‖x‖ ≤ ‖T x‖ ≤ (1 + δ) * ‖x‖`, where `δ ≥ 0` is so small
+that `(ε + 2) * δ < ε`, then the range of `T` is isomorphic to the domain, at Banach–Mazur distance
+less than `1 + ε`. Such a `δ > 0` exists for every `ε > 0` by `exists_pos_mul_lt`. -/
+theorem nonempty_equiv_range_and_banachMazurDist_lt {δ ε : ℝ} (hδ : 0 ≤ δ) (hε : 0 < ε)
+    (hδε : (ε + 2) * δ < ε) (hT : ∀ x, (1 - δ) * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ (1 + δ) * ‖x‖) :
+    Nonempty (E ≃L[𝕜] LinearMap.range (T : E →ₗ[𝕜] F)) ∧
+      banachMazurDist 𝕜 E (LinearMap.range (T : E →ₗ[𝕜] F)) < 1 + ε := by
+  have hδ₁ : 0 < 1 - δ := by nlinarith
+  obtain ⟨e, -⟩ := exists_equiv_range_norm_le hδ₁ (by positivity) hT
+  refine ⟨⟨e⟩, (banachMazurDist_range_le hδ₁ (by positivity) hT).trans_lt ?_⟩
+  rw [div_lt_iff₀ hδ₁]
+  linarith
+
+end ContinuousLinearMap
 
 namespace LinearIsometryEquiv
 

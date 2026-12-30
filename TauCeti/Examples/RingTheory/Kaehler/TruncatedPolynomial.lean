@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Frobenius
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.RingHom.Flat
+import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.Polynomial.Truncated.Basic
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Algebra.Polynomial.Derivation
@@ -88,13 +89,14 @@ public theorem ker_frobenius [IsReduced k] :
     rw [RingHom.mem_ker, frobenius_def] at hb
     rw [PowerSeries.jet_mem_span_root_iff hp.out.ne_zero]
     exact (PowerSeries.isNilpotent_constantCoeff_of_isNilpotent_jet hp.out.ne_zero ⟨p, hb⟩).eq_zero
-  · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, frobenius_def, AdjoinRoot.root_X_pow_pow]
+  · rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, frobenius_def,
+      AdjoinRoot.root_X_pow_pow_eq_zero]
 
 /-- For `k` of prime characteristic `p`, the Frobenius of `k[x] / (x ^ p)` is not flat. -/
 public theorem not_flat_frobenius : ¬ (frobenius B p).Flat := fun h ↦
   have := isReduced_of_flat_frobenius p hp.out.one_lt h
   have := CharP.nontrivial_of_char_ne_one (R := k) hp.out.ne_one
   AdjoinRoot.root_X_pow_ne_zero hp.out.one_lt
-    (eq_zero_of_pow_eq_zero (AdjoinRoot.root_X_pow_pow (R := k) p))
+    (eq_zero_of_pow_eq_zero (AdjoinRoot.root_X_pow_pow_eq_zero (R := k) p))
 
 end TauCeti.Examples.TruncatedPolynomial

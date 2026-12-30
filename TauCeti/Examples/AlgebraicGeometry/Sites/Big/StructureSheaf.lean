@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.AdjoinRoot
@@ -92,7 +93,7 @@ theorem nontrivial_muObjSpec_truncated (p : ℕ) [Fact p.Prime] {S : Scheme.{0}}
   have hp := (Fact.out : p.Prime).one_lt
   have hε : AdjoinRoot.root ((X : (ZMod p)[X]) ^ p) ≠ 0 :=
     AdjoinRoot.root_X_pow_ne_zero hp
-  have hεp := AdjoinRoot.root_X_pow_pow (R := ZMod p) p
+  have hεp := AdjoinRoot.root_X_pow_pow_eq_zero (R := ZMod p) p
   exact nontrivial_muObjSpec_of_pow_eq_zero p (.of (AdjoinRoot ((X : (ZMod p)[X]) ^ p))) hεp hε h
 
 end TauCeti.AlgebraicGeometry.BigSiteExamples

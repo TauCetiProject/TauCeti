@@ -37,8 +37,7 @@ material, as `AdjoinRoot.eq_mulRight_of_root_mul` in `TauCeti.RingTheory.AdjoinR
 ## Main results
 
 * `AdjoinRoot.root_X`: the root in the quotient by `X` is zero.
-* `AdjoinRoot.root_X_pow_pow`, `AdjoinRoot.root_X_pow_ne_zero`: the `n`-th power of the class of `X`
-  in `R[X]/(Xⁿ)` is zero, and the class itself is not zero for `n > 1`.
+* `AdjoinRoot.root_X_pow_ne_zero`: the class of `X` in `R[X]/(Xⁿ)` is nonzero for `n > 1`.
 * `AdjoinRoot.charP_X_pow`: `R[X]/(Xⁿ)` has the characteristic of `R` when `n ≠ 0`.
 * `AdjoinRoot.mk_X_pow_eq_mk_iff`: two polynomials have the same class in `R[X]/(Xⁿ)` if and only
   if their coefficients agree in all degrees strictly below `n`.
@@ -90,11 +89,6 @@ namespace AdjoinRoot
 theorem root_X {R : Type*} [CommRing R] : root (X : R[X]) = 0 := by
   rw [← mk_X]
   exact mk_self
-
-/-- The `n`-th power of the class of `X` in `R[X]/(Xⁿ)` is zero. -/
-@[simp]
-theorem root_X_pow_pow {R : Type*} [CommRing R] (n : ℕ) : root (X ^ n : R[X]) ^ n = 0 := by
-  rw [← mk_X, ← map_pow, mk_self]
 
 /-- The class of `X` in `R[X]/(Xⁿ)` is not zero if `R` is nontrivial and `n > 1`. -/
 theorem root_X_pow_ne_zero {R : Type*} [CommRing R] [Nontrivial R] {n : ℕ} (hn : 1 < n) :
@@ -180,7 +174,7 @@ variable {R : Type*} [CommRing R]
 /-- **The class of `X` is nilpotent in `R[X]/(Xⁿ)`**: its `n`-th power vanishes. -/
 theorem isNilpotent_root_X_pow (n : ℕ) :
     IsNilpotent (AdjoinRoot.root ((X : R[X]) ^ n)) :=
-  ⟨n, AdjoinRoot.root_X_pow_pow n⟩
+  ⟨n, AdjoinRoot.root_X_pow_pow_eq_zero n⟩
 
 /-- An element of `R[X]/((X-c)ⁿ)` whose value at `c` vanishes is nilpotent. -/
 private theorem isNilpotent_of_lift_eq_zero {c : R} {n : ℕ} [NeZero n]

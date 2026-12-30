@@ -245,7 +245,7 @@ variable (n) in
 theorem isZero_stableModuleFunctor_obj_cyclicModule_root_pow_self :
     IsZero ((stableModuleFunctor (AdjoinRoot (X ^ n : R[X]))).obj
       (cyclicModule (AdjoinRoot.root (X ^ n : R[X]) ^ n))) := by
-  rw [AdjoinRoot.root_X_pow_pow]
+  rw [AdjoinRoot.root_X_pow_pow_eq_zero]
   exact isZero_stableModuleFunctor_obj_cyclicModule_zero
 
 end TruncatedPolynomial

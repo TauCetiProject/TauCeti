@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.BellPolynomial
+public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.BellPolynomial.Basic
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MultiplicativeSequence
 public import TauCeti.Combinatorics.Enumerative.RiordanArray.Exponential.Basic
 public import TauCeti.Combinatorics.Enumerative.Stirling.Basic

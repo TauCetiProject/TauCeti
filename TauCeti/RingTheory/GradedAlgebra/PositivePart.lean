@@ -130,6 +130,10 @@ def positivePart : Submodule R A :=
 
 variable {𝒜}
 
+/-- For any family of submodules the positive part is the sum of the positive pieces. -/
+theorem positivePart_eq_iSup : positivePart 𝒜 = ⨆ (p : ℤ) (_ : 0 < p), 𝒜 p :=
+  (rfl)
+
 /-- A homogeneous element of positive degree lies in the positive part. -/
 theorem mem_positivePart_of_mem {p : ℤ} (hp : 0 < p) {a : A} (ha : a ∈ 𝒜 p) :
     a ∈ positivePart 𝒜 :=

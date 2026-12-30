@@ -240,7 +240,7 @@ intersections, the comparison of Čech cohomology with locally constant coeffici
 cohomology through `V`, composed with the refinement map of Čech cohomology, is the comparison
 through `U`. So classes of singular cohomology read off from Čech classes on good covers do not
 depend on the cover. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem homologyMap_cechComplexMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
     {V : κ → Opens X} (φ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U)
     (hX : ⋃ i, (U i : Set X) = Set.univ)
