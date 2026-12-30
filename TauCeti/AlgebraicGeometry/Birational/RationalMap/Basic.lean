@@ -55,6 +55,8 @@ definition, and a rational map defined everywhere is the rational map of a morph
 * `AlgebraicGeometry.Scheme.RationalMap.toRationalMap_toHom` and
   `AlgebraicGeometry.Scheme.Hom.toHom_toRationalMap`: `toHom` represents the rational map, and
   recovers a morphism from its rational map.
+* `AlgebraicGeometry.Scheme.RationalMap.toHom_eq_iff`: `toHom` is the only morphism representing the
+  rational map.
 * `AlgebraicGeometry.Scheme.RationalMap.domain_eq_top_iff`: for `X` reduced and `Y` separated, a
   rational map is defined everywhere exactly when it is the rational map of a morphism.
 -/
@@ -252,6 +254,13 @@ theorem Hom.toHom_toRationalMap [IsReduced X] [Y.IsSeparated] (g : X ⟶ Y) :
     (g := g) (terminal.hom_ext _ _)).1
     (PartialMap.toRationalMap_eq_iff.1 g.toRationalMap.toRationalMap_toPartialMap)
   rw [RationalMap.toHom_def, h, homOfLE_ι_assoc, ← Scheme.topIso_hom, Iso.inv_hom_id_assoc]
+
+/-- `RationalMap.toHom f` is the only morphism whose rational map is `f`. -/
+theorem RationalMap.toHom_eq_iff [IsReduced X] [Y.IsSeparated] {f : X ⤏ Y} (hf : f.domain = ⊤)
+    {g : X ⟶ Y} : f.toHom hf = g ↔ g.toRationalMap = f := by
+  refine ⟨fun h ↦ h ▸ f.toRationalMap_toHom hf, ?_⟩
+  rintro rfl
+  exact g.toHom_toRationalMap
 
 /-- A rational map from a reduced scheme to a separated scheme is defined everywhere exactly
 when it is the rational map of a morphism. -/

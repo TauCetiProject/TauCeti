@@ -22,6 +22,10 @@ It also gives the restriction `compDomainRestrict` of a partial map `f` to the d
 the identity rational map is the inclusion of its domain. These are used to build partial
 isomorphisms from mutually inverse partial maps.
 
+The composite of two rational maps is defined at every point at which the first is defined and whose
+image lies in the domain of definition of the second. So a composite of rational maps defined
+everywhere is defined everywhere, and it is then the composite of the corresponding morphisms.
+
 Finally, a partial map `F` from an irreducible scheme, precomposed with the inclusion of its
 domain, is the partial map of its underlying morphism `F.hom`; the same holds for rational maps.
 
@@ -36,6 +40,13 @@ domain, is the partial map of its underlying morphism `F.hom`; the same holds fo
   composite of the representatives of `f` and `g` represents `f.comp g`.
 * `AlgebraicGeometry.Scheme.Hom.toRationalMap_comp`: the rational map of a composite of morphisms,
   the first dominant, is the composite of their rational maps.
+* `AlgebraicGeometry.Scheme.PartialMap.mem_domain_toRationalMap_comp`: the composite of the rational
+  map of a partial map `F` with `g` is defined at the points that `F` sends into the domain of `g`.
+* `AlgebraicGeometry.Scheme.RationalMap.domain_comp_eq_top` and
+  `AlgebraicGeometry.Scheme.RationalMap.toHom_comp`: composites of rational maps defined everywhere
+  are defined everywhere, and are given by the composites of the morphisms.
+* `AlgebraicGeometry.Scheme.Hom.isDominant_toRationalMap_iff`: the rational map of a morphism is
+  dominant exactly when the morphism is.
 * `AlgebraicGeometry.Scheme.PartialMap.compDomainRestrict`: the restriction of `f` to the domain of
   `f.comp g`, as a morphism into the domain of `g`, with `compDomainRestrict_hom` and
   `compDomainRestrict_ι`.
@@ -90,6 +101,52 @@ theorem Hom.toRationalMap_comp (a : X ⟶ Y) [IsDominant a] (b : Y ⟶ Z) :
     (a ≫ b).toRationalMap = a.toRationalMap.comp b.toRationalMap := by
   rw [RationalMap.comp_toRationalMap, Hom.toRationalMap, Hom.toRationalMap,
     ← RationalMap.compHom_toRationalMap, Hom.toPartialMap_compHom]
+
+/-! ### Composites of rational maps defined everywhere -/
+
+/-- The composite of the rational map of `F` with `g` is defined at every point that `F` sends into
+the domain of definition of `g`. -/
+theorem PartialMap.mem_domain_toRationalMap_comp (F : X.PartialMap Y) [IsDominant F.hom] (g : Y ⤏ Z)
+    {x : F.domain} (hx : F.hom x ∈ g.domain) :
+    F.domain.ι x ∈ (F.toRationalMap.comp g).domain := by
+  obtain ⟨G, hxG, rfl⟩ := RationalMap.mem_domain.mp hx
+  rw [RationalMap.toRationalMap_comp]
+  refine (F.comp G).le_domain_toRationalMap ?_
+  rw [comp_domain]
+  exact F.domain.ι.apply_mem_image_iff.mpr hxG
+
+/-- Following `f` by a rational map defined everywhere does not shrink the domain of definition. -/
+theorem RationalMap.domain_le_domain_comp (f : X ⤏ Y) [f.IsDominant] {g : Y ⤏ Z}
+    (hg : g.domain = ⊤) : f.domain ≤ (f.comp g).domain := by
+  intro x hx
+  obtain ⟨F, hxF, rfl⟩ := mem_domain.mp hx
+  have : IsDominant F.hom := F.isDominant_toRationalMap_iff.mp ‹_›
+  exact F.mem_domain_toRationalMap_comp g (x := ⟨x, hxF⟩) (hg ▸ TopologicalSpace.Opens.mem_top _)
+
+/-- A composite of rational maps defined everywhere is defined everywhere. -/
+theorem RationalMap.domain_comp_eq_top {f : X ⤏ Y} [f.IsDominant] {g : Y ⤏ Z}
+    (hf : f.domain = ⊤) (hg : g.domain = ⊤) : (f.comp g).domain = ⊤ :=
+  top_le_iff.mp (hf.ge.trans (f.domain_le_domain_comp hg))
+
+/-- The rational map of a morphism is dominant if and only if the morphism is. -/
+theorem Hom.isDominant_toRationalMap_iff {X Y : Scheme.{u}} (g : X ⟶ Y) :
+    g.toRationalMap.IsDominant ↔ IsDominant g := by
+  rw [PartialMap.isDominant_toRationalMap_iff, Hom.toPartialMap_hom]
+  exact IsDominant.comp_iff
+
+/-- The morphism of a dominant rational map defined everywhere is dominant. -/
+instance RationalMap.isDominant_toHom {X Y : Scheme.{u}} [IsReduced X] [Y.IsSeparated]
+    (f : X ⤏ Y) [f.IsDominant] (hf : f.domain = ⊤) : IsDominant (f.toHom hf) := by
+  rwa [← Hom.isDominant_toRationalMap_iff, toRationalMap_toHom]
+
+/-- The morphism of a composite of rational maps defined everywhere is the composite of their
+morphisms. -/
+@[simp]
+theorem RationalMap.toHom_comp [IsReduced X] [IsReduced Y] [Y.IsSeparated] [Z.IsSeparated]
+    {f : X ⤏ Y} [f.IsDominant] {g : Y ⤏ Z} (hf : f.domain = ⊤) (hg : g.domain = ⊤) :
+    (f.comp g).toHom (domain_comp_eq_top hf hg) = f.toHom hf ≫ g.toHom hg := by
+  rw [toHom_eq_iff, Hom.toRationalMap_comp, toRationalMap_toHom g]
+  exact comp_congr_left (f.toRationalMap_toHom hf) g
 
 namespace PartialMap
 
