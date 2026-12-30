@@ -26,6 +26,8 @@ When `includeLeft : B →ₐ[R] B ⊗[R] K` is injective for a division semiring
 `B`-basis `b` of a `B`-module `M` by any family of nonzero scalars `c j : K` yields a `B`-linearly
 independent family `b j ⊗ₜ[R] c j` in `M ⊗[R] K`.
 
+An `R`-module is free if its scalar extension to an `R`-algebra with an augmentation is free.
+
 ## Main results
 
 * `Algebra.TensorProduct.lift_bijective_of_basis`: the lift `S ⊗[R] U → T` of `S → T` and `u` is
@@ -41,6 +43,8 @@ independent family `b j ⊗ₜ[R] c j` in `M ⊗[R] K`.
 * `Algebra.TensorProduct.linearIndependent_basis_tmul`: rescaling a `B`-basis `b` of `M` by
   nonzero scalars `c j : K` preserves `B`-linear independence in `M ⊗[R] K` when
   `includeLeft : B →ₐ[R] B ⊗[R] K` is injective.
+* `Module.Free.of_baseChange`: if `S` has an augmentation `S →ₐ[R] R` and `S ⊗[R] M` is free over
+  `S`, then `M` is free over `R`.
 -/
 
 public section
@@ -144,6 +148,16 @@ theorem linearIndependent_basis_tmul {R B M K κ : Type*}
   simpa [includeLeft_apply, tmul_mul_tmul, inv_mul_cancel₀ (hc i)] using hcoord
 
 end Algebra.TensorProduct
+
+/-- If a commutative `R`-algebra `S` has an augmentation `ε : S →ₐ[R] R` and `S ⊗[R] M` is free over
+`S`, then `M` is free over `R`: it is the scalar extension of `S ⊗[R] M` along `ε`. -/
+theorem Module.Free.of_baseChange {R S M : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [AddCommMonoid M] [Module R M] (h : Module.Free S (S ⊗[R] M)) (ε : S →ₐ[R] R) :
+    Module.Free R M := by
+  let _ : Algebra S R := ε.toRingHom.toAlgebra
+  have : IsScalarTower R S R := .of_algebraMap_eq fun r ↦ (ε.commutes r).symm
+  exact .of_equiv ((TensorProduct.AlgebraTensorModule.cancelBaseChange R S R R M).trans
+    (TensorProduct.lid R M))
 
 namespace TauCeti
 

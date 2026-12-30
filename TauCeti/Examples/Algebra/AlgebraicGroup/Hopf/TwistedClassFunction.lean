@@ -78,7 +78,7 @@ variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup 
 
 /-- *untwisted*: for `σ = 1` the twisted restriction map is the Chevalley restriction map. -/
 example (p : twistedClassFunctions (.id R H)) :
-    mapDomain Subtype.val (twistedClassFunctionsRestrict (f := .id X) π hπ (by simp) p).val =
+    mapDomain Subtype.val (twistedClassFunctionsRestrict (f := .id X) π (by simp) p).val =
       classFunctionsRestrict π hπ ⟨p, twistedClassFunctions_id R H ▸ p.property⟩ := by
   simp
 

@@ -11,6 +11,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.LinearAlgebra.Matrix.DetDescent
 import TauCeti.LinearAlgebra.Trace.BaseChange
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
 # Twisted characters of comodules over a monoid algebra
@@ -44,14 +45,9 @@ theorem _root_.Module.End.coeff_twistedCharacter (F : End k M) (x : X) :
   by_cases hfree : Module.Free k M
   swap
   · -- Both traces vanish: a basis of `k[X] ⊗ M` gives a basis of `M` by the counit.
-    have h : ¬ Module.Free (MonoidAlgebra k X) (MonoidAlgebra k X ⊗[k] M) := fun _ ↦ hfree <| by
-      let ε := Bialgebra.counitAlgHom k (MonoidAlgebra k X)
-      let _ : Algebra (MonoidAlgebra k X) k := ε.toRingHom.toAlgebra
-      have : IsScalarTower k (MonoidAlgebra k X) k := .of_algebraMap_eq fun r ↦ (ε.commutes r).symm
-      exact .of_equiv ((AlgebraTensorModule.cancelBaseChange k (MonoidAlgebra k X) k k M).trans
-        (TensorProduct.lid k M))
-    rw [twistedCharacter_eq_zero_of_not_free h, TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis
-      fun ⟨_, ⟨b⟩⟩ ↦ hfree (.of_basis b)]
+    rw [twistedCharacter_eq_zero_of_not_free fun h ↦ hfree <|
+      h.of_baseChange (Bialgebra.counitAlgHom k (MonoidAlgebra k X)),
+      TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis fun ⟨_, ⟨b⟩⟩ ↦ hfree (.of_basis b)]
     simp
   by_cases hfin : Module.Finite k M
   swap

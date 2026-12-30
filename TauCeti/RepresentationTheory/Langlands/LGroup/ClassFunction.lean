@@ -63,7 +63,7 @@ theorem mem_twistedClassFunctions_iff_forall_conj_inl {w : W} {f : H} :
     have h' := h A g ⟨x, w⟩ rfl
     rwa [WithConv.conj_inl_left] at h'
 
-/-- **Invariance under the whole L-group.** For a twisted class function `f` the function
+/-- **Invariance under conjugation by `G ⋊ ⟨w⟩`.** For a twisted class function `f` the function
 `(g, w) ↦ f(g)` on the component of `w` is invariant under conjugation by every element of the
 L-group whose `W`-coordinate is a power of `w`. If `w` generates `W`, these are all elements. -/
 theorem apply_conj_left_of_mem_twistedClassFunctions {K : Type w} [CommRing K] [Algebra k K]

@@ -14,20 +14,19 @@ import TauCeti.Algebra.MonoidAlgebra.MapDomain
 /-!
 # Restriction of twisted class functions to a diagonalizable subgroup
 
-Let `G = Spec H` be an affine group over a commutative ring `R`, let `σ` be an endomorphism of `G`,
-and let `D(X) → G` be a homomorphism from a diagonalizable group, given by `π : H →ₐc[R] R[X]`.
-Suppose that `σ` acts on `D(X)` through an endomorphism `f` of the character group `X`. A twisted
-class function of `G` for `σ` restricts to a twisted class function of `D(X)` for `f`, that is to an
-element of the group algebra `R[X ^ f]` of the characters fixed by `f`.
+Let `G = Spec H` be an affine group over a commutative semiring `R`, let `σ` be an endomorphism of
+`G`, and let `D(X) → G` be a homomorphism from a diagonalizable group, given by
+`π : H →ₐc[R] R[X]`. Suppose that `σ` acts on `D(X)` through an endomorphism `f` of the character
+group `X`. A twisted class function of `G` for `σ` restricts to a twisted class function of `D(X)`
+for `f`, that is to an element of the group algebra `R[X ^ f]` of the characters fixed by `f`.
 
 The restriction has a further symmetry. Suppose that a point `n` of `G` with values in an algebra
 `B` acts on `D(X)` through `w : X → X` and that `n σ(n)⁻¹` is the point of `D(X)` with character
 `c`. Then the restriction `q` satisfies `q(w(t) c) = q(t)` over `B`. If `w` is injective, then its
-coefficients satisfy `q_{w x} = c(x) q_x` in `B`. If `σ(n) = n`, then one can take `c = 1`. Suppose
-that `Spec R` is connected and that `D(X)` is a closed subgroup. Then the automorphisms `w` that
-come from rational points `n` with `σ(n) = n` form a subgroup `fixedWeylGroup σ π hπ` of the Weyl
-group. It commutes with `f`, so it acts on `X ^ f`, and restriction is an algebra map from the
-twisted class functions to the invariants `R[X ^ f] ^ W_σ`.
+coefficients satisfy `q_{w x} = c(x) q_x` in `B`. If `σ(n) = n`, then one can take `c = 1`. The
+automorphisms `w` that come from rational points `n` with `σ(n) = n` form the fixed Weyl group
+`fixedWeylGroup σ π`, and restriction is an algebra map from the twisted class functions to its
+invariants in `R[X ^ f]`.
 
 Let `G` be a connected reductive group over an algebraically closed field with a pinning, and let
 `σ` be an automorphism of `G` that preserves this pinning. For the maximal torus of the pinning this
@@ -64,9 +63,6 @@ namespace BialgHom
 noncomputable section
 
 variable {R H X : Type*} [CommGroup X] {f : X →* X}
-
-section Fixed
-
 variable [CommSemiring R] [CommSemiring H] [HopfAlgebra R H] {σ : H →ₐc[R] H}
 variable (π : H →ₐc[R] MonoidAlgebra R X)
   (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π)
@@ -173,18 +169,11 @@ theorem ConjugatesBy.algebraMap_coeff_apply_of_mem_twistedClassFunctions {B : Ty
   simpa [MonoidAlgebra.coeff_mapDomain, Finsupp.mapDomain_apply_of_injective hw,
     Algebra.ofId_apply] using hq.symm
 
-end Fixed
+variable (π)
 
-section Weyl
-
-variable [CommRing R] [CommRing H] [HopfAlgebra R H] [ConnectedSpace (PrimeSpectrum R)]
-variable {σ : H →ₐc[R] H} {π : H →ₐc[R] MonoidAlgebra R X} {hπ : Function.Surjective π}
-
-variable (hπ) in
 /-- **Twisted class functions restrict to fixed Weyl invariants.** -/
-theorem twistedClassFunctionsRestrictFixed_mem_fixedWeylInvariants
-    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) (p : twistedClassFunctions σ) :
-    twistedClassFunctionsRestrictFixed π hσ p ∈ fixedWeylInvariants σ π hπ f := by
+theorem twistedClassFunctionsRestrictFixed_mem_fixedWeylInvariants (p : twistedClassFunctions σ) :
+    twistedClassFunctionsRestrictFixed π hσ p ∈ fixedWeylInvariants σ π f := by
   refine mem_fixedWeylInvariants_iff.mpr fun w hw ↦ ?_
   obtain ⟨n, hn, h⟩ := mem_fixedWeylGroup_iff_exists_conjugatesBy.mp hw
   have hc : n * (σ.mapDomain n)⁻¹ = π.mapDomain (toConv (point (1 : X →* Rˣ))) := by
@@ -193,32 +182,26 @@ theorem twistedClassFunctionsRestrictFixed_mem_fixedWeylInvariants
     MonoidAlgebra.mapDomainRingHom_apply]
   simpa using h.mapDomain_charTwist_of_mem_twistedClassFunctions hc p.property
 
-variable (π hπ) in
-/-- **The twisted Chevalley restriction map**: restriction of twisted class functions to a closed
-diagonalizable subgroup `D(X)`, as an algebra map to the fixed Weyl invariants in `R[X ^ f]`. -/
-def twistedClassFunctionsRestrict
-    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) :
-    twistedClassFunctions σ →ₐ[R] fixedWeylInvariants σ π hπ f :=
+/-- **The twisted Chevalley restriction map**: restriction of twisted class functions to a
+diagonalizable group `D(X) → G`, as an algebra map to the fixed Weyl invariants in `R[X ^ f]`. -/
+def twistedClassFunctionsRestrict :
+    twistedClassFunctions σ →ₐ[R] fixedWeylInvariants σ π f :=
   (twistedClassFunctionsRestrictFixed π hσ).codRestrict _
-    (twistedClassFunctionsRestrictFixed_mem_fixedWeylInvariants hπ hσ)
+    (twistedClassFunctionsRestrictFixed_mem_fixedWeylInvariants π hσ)
 
 @[simp]
-theorem coe_twistedClassFunctionsRestrict
-    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π) (p : twistedClassFunctions σ) :
-    (twistedClassFunctionsRestrict π hπ hσ p : MonoidAlgebra R (fixedSubgroup f)) =
+theorem coe_twistedClassFunctionsRestrict (p : twistedClassFunctions σ) :
+    (twistedClassFunctionsRestrict π hσ p : MonoidAlgebra R (fixedSubgroup f)) =
       twistedClassFunctionsRestrictFixed π hσ p :=
   (rfl)
 
 /-- **A criterion for injectivity.** The twisted Chevalley restriction map is injective if the
 coordinate map of `(t, g) ↦ g⁻¹ t σ(g)`, from `D(X) × G` to `G`, is injective. -/
 theorem twistedClassFunctionsRestrict_injective
-    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom R f).comp π)
     (h : Function.Injective ((Algebra.TensorProduct.map (π : H →ₐ[R] MonoidAlgebra R X)
       (AlgHom.id R H)).comp (twoSidedTranslationCoactAlgHom (.id R H) σ))) :
-    Function.Injective (twistedClassFunctionsRestrict π hπ hσ) := fun _ _ hpq ↦
+    Function.Injective (twistedClassFunctionsRestrict π hσ) := fun _ _ hpq ↦
   twistedClassFunctionsRestrictFixed_injective π hσ h (congrArg Subtype.val hpq)
-
-end Weyl
 
 end
 
