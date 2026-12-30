@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Analysis.Calculus.FDeriv.Periodization
+import TauCeti.Analysis.Calculus.FDeriv.TranslateLimit
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 
@@ -59,7 +60,11 @@ jet are the weak derivatives of that representative on the whole plane, in the s
   (`CylinderSobolev.exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_range`).
 * **Limits of bounded families.** A `C²` map to which the `C¹` representatives of a bounded family
   in `W^{1,p}` converge pointwise, with their derivatives, represents an element of `W^{1,p}` with
-  the same bound (`TauCeti.CylinderSobolev.exists_norm_le_continuousValue_eq_of_tendsto`).
+  the same bound (`TauCeti.CylinderSobolev.exists_norm_le_continuousValue_eq_of_tendsto`). This
+  identifies the locally uniform `C¹` limits of translates of maps `W_{a_i} + ξ_i`, for `W_R` of
+  class `C²` jointly with `R` and a bounded family `ξ_i` in `W^{1,p}`, as translates of
+  `W_c + η` with `η` in the same ball, where `a_i → c`
+  (`TauCeti.CylinderSobolev.exists_norm_le_eq_add_continuousValue_of_tendstoLocallyUniformly`).
 
 The nonlinear Floer section of a map of the cylinder is formed on increments in `W^{1,p}`, `p > 2`;
 this file is the passage from such increments to the weak solutions of Cauchy–Riemann equations on
@@ -375,6 +380,41 @@ theorem exists_norm_le_continuousValue_eq_of_tendsto (hp : 2 < p) (hpt : p ≠ �
     coe_continuousValue_eq_of_ae_eq_jet hp hpt hf.continuous hper _ hj.coeFn_toLp⟩
   rw [← Submodule.norm_coe, Lp.norm_toLp]
   exact ENNReal.toReal_le_of_le_ofReal hr0 hle
+
+/-- **Limits of translated bounded families in `W^{1,p}`.** For `2 < p < ∞`, let `g i` be the
+translates by `a i` of the maps `W_{a i} + ξ_i`, for maps `W_R` that are `C²` jointly with `R` and
+`ξ_i` eventually in the ball of radius `r` of `W^{1,p}(ℝ × S¹, V)`. If `a i → c` and the `g i`
+converge with their derivatives, locally uniformly, to a `C²` map `f`, then `f` is the translate by
+`c` of `W_c + η` for some `η` in the same ball, and the continuous representatives of the `ξ_i`
+converge to that of `η` along convergent families of points. -/
+theorem exists_norm_le_eq_add_continuousValue_of_tendstoLocallyUniformly (hp : 2 < p)
+    (hpt : p ≠ ∞) {ι : Type*} {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {W : ℝ → ℝ × ℝ → V} (hW : ContDiff ℝ 2 (Function.uncurry W)) {ξ : ι → W1p V p} {r : ℝ}
+    (hr : ∀ᶠ i in l, ‖ξ i‖ ≤ r) {a : ι → ℝ} {c : ℝ} (ha : Tendsto a l (𝓝 c))
+    {g : ι → ℝ × ℝ → V} {f : ℝ × ℝ → V}
+    (hgξ : ∀ i z, g i z = W (a i) (z + (a i, 0)) + continuousValue p (ξ i) (z + (a i, 0)))
+    (hg : ∀ i, ContDiff ℝ 1 (g i)) (hf : ContDiff ℝ 2 f)
+    (hlim : TendstoLocallyUniformly g f l)
+    (hdlim : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (g i)) (fderiv ℝ f) l) :
+    ∃ η : W1p V p, ‖η‖ ≤ r ∧
+      (f = fun z ↦ W c (z + (c, 0)) + continuousValue p η (z + (c, 0))) ∧
+      ∀ (y : ι → ℝ × ℝ) (z : ℝ × ℝ), Tendsto y l (𝓝 z) →
+        Tendsto (fun i ↦ continuousValue p (ξ i) (y i)) l (𝓝 (continuousValue p η z)) := by
+  have hcv (i : ι) : ⇑(continuousValue p (ξ i)) = fun z ↦ g i (z - (a i, 0)) - W (a i) z :=
+    funext fun z ↦ by rw [hgξ, sub_add_cancel, add_sub_cancel_left]
+  have hWR (R : ℝ) : ContDiff ℝ 2 (W R) := hW.comp (contDiff_prodMk_right R)
+  have hsh {n : ℕ∞} (b : ℝ) : ContDiff ℝ n fun z : ℝ × ℝ ↦ z - (b, 0) :=
+    contDiff_id.sub contDiff_const
+  obtain ⟨hlim₀, hlim₁⟩ := tendsto_comp_sub_sub_of_tendstoLocallyUniformly_fderiv
+    (hW.of_le one_le_two) hg (hf.of_le one_le_two) hlim hdlim ha
+    (ha.prodMk_nhds tendsto_const_nhds)
+  obtain ⟨η, hηr, hη⟩ := exists_norm_le_continuousValue_eq_of_tendsto hp hpt hr
+    (fun i ↦ hcv i ▸ ((hg i).comp (hsh (n := 1) _)).sub ((hWR _).of_le one_le_two))
+    (f := fun z ↦ f (z - (c, 0)) - W c z) ((hf.comp (hsh (n := 2) _)).sub (hWR c))
+    (fun z ↦ by simpa only [hcv] using hlim₀ (fun _ ↦ z) z tendsto_const_nhds)
+    (fun z ↦ by simpa only [hcv] using hlim₁ z)
+  refine ⟨η, hηr, funext fun z ↦ by simp [hη], fun y z hy ↦ ?_⟩
+  simpa only [hcv, hη] using hlim₀ y z hy
 
 end Plane
 

@@ -23,8 +23,8 @@ families of points, and so do their derivatives at every point
 (`TauCeti.tendsto_comp_sub_sub_of_tendstoLocallyUniformly_fderiv`).
 
 This is how limits of glued maps are identified: the translates of solutions centred on one piece,
-minus a reference family of maps depending on the gluing parameter, converge in `C¹` on compact
-sets.
+minus a reference family of maps depending on the gluing parameter, converge along convergent
+families of points, and their derivatives converge at every point.
 -/
 
 public section
@@ -36,11 +36,11 @@ namespace TauCeti
 variable {𝕜 ι E F P : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup P] [NormedSpace 𝕜 P] {l : Filter ι}
 
-/-- **Translated differences of `C¹` maps converge in `C¹`.** Let the `C¹` maps `g i` converge to
-the `C¹` map `f` with their derivatives, locally uniformly, let `a i → c` and `b i → d`, and let
-`W` be `C¹` jointly in the parameter and the point. Then the maps `g i (z - b i) - W (a i) z`
-converge to `f (z - d) - W c z`, also along convergent families of points, and so do their
-derivatives. -/
+/-- **Limits of translated differences of `C¹` maps.** Let the `C¹` maps `g i` converge to the
+`C¹` map `f` with their derivatives, locally uniformly, let `a i → c` and `b i → d`, and let `W` be
+`C¹` jointly in the parameter and the point. Then the maps `g i (z - b i) - W (a i) z` converge to
+`f (z - d) - W c z` along convergent families of points `y i → z`, and their derivatives converge
+at every point `z`. -/
 theorem tendsto_comp_sub_sub_of_tendstoLocallyUniformly_fderiv {W : P → E → F}
     (hW : ContDiff 𝕜 1 (uncurry W)) {g : ι → E → F} {f : E → F}
     (hg : ∀ i, ContDiff 𝕜 1 (g i)) (hf : ContDiff 𝕜 1 f)

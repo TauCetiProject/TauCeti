@@ -419,8 +419,8 @@ theorem exists_forall_ae_floer_add_iff_eq_of_inverse_prod_of_quasilinearLineariz
           ω.floerZerothOrder J Ks Kt z (w z + e η z) = 0) ↔ η = ξ) := by
   obtain ⟨Q, hQ, hQr, hQn⟩ := ContinuousLinearMap.exists_comp_eq_id_range_eq_ker_norm_le hS hS' hSA
   have hmem (η : X) : η ∈ range Q ↔ ℓ η = 0 := by
-    rw [← ContinuousLinearMap.coe_coe ℓ, ← LinearMap.mem_ker, ← hQr]
-    exact Iff.rfl
+    rw [Set.mem_range, ← ContinuousLinearMap.coe_coe Q, ← LinearMap.mem_range, hQr,
+      LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
   simpa only [hmem] using
     exists_mem_range_forall_ae_floer_add_iff_eq_of_quasilinearLinearization_eq he hJc hGc hJ'c
       hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hD hQ hQn hF hFc h₁ h₃

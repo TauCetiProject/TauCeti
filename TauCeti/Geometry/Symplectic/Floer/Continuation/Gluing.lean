@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ModuliSpace
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Constraint
-import TauCeti.Analysis.Calculus.FDeriv.TranslateLimit
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -87,38 +86,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V} {H : ℝ × ℝ → V → ℝ}
   {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {S : ℝ} {K K₀ : Set V}
   {u₀ u v : ℝ × ℝ → V} {x₀ x x₁ : ℝ → V} {q : ℝ≥0∞} [Fact (1 ≤ q)] {R : ℝ}
-
-/-- Let `g n` be the translates by `a n` of the maps `W_{a n} + ξ_n`, for maps `W_R` that are `C²`
-jointly with `R` and `ξ_n` in a ball of `W^{1,q}`. If `a n → c` and the `g n` converge with their
-derivatives, locally uniformly, to a `C²` map `f`, then `f` is the translate by `c` of `W_c + η` for
-some `η` in the same ball, and the `ξ_n` converge to `η` along convergent sequences of points. -/
-private theorem exists_norm_le_eq_add_continuousValue_of_tendstoLocallyUniformly (hq : 2 < q)
-    (hqt : q ≠ ∞) {W : ℝ → ℝ × ℝ → V} (hW : ContDiff ℝ 2 (uncurry W))
-    {ξ : ℕ → CylinderSobolev.W1p V q} {r : ℝ} (hr : ∀ n, ‖ξ n‖ ≤ r) {a : ℕ → ℝ} {c : ℝ}
-    (ha : Tendsto a atTop (𝓝 c)) {g : ℕ → ℝ × ℝ → V} {f : ℝ × ℝ → V}
-    (hgξ : ∀ n z, g n z = W (a n) (z + (a n, 0)) + continuousValue q (ξ n) (z + (a n, 0)))
-    (hg : ∀ n, ContDiff ℝ 1 (g n)) (hf : ContDiff ℝ 2 f)
-    (hlim : TendstoLocallyUniformly g f atTop)
-    (hdlim : TendstoLocallyUniformly (fun n ↦ fderiv ℝ (g n)) (fderiv ℝ f) atTop) :
-    ∃ η : CylinderSobolev.W1p V q, ‖η‖ ≤ r ∧
-      (f = fun z ↦ W c (z + (c, 0)) + continuousValue q η (z + (c, 0))) ∧
-      ∀ (y : ℕ → ℝ × ℝ) (z : ℝ × ℝ), Tendsto y atTop (𝓝 z) →
-        Tendsto (fun n ↦ continuousValue q (ξ n) (y n)) atTop (𝓝 (continuousValue q η z)) := by
-  have hcv (n : ℕ) : ⇑(continuousValue q (ξ n)) = fun z ↦ g n (z - (a n, 0)) - W (a n) z :=
-    funext fun z ↦ by rw [hgξ, sub_add_cancel, add_sub_cancel_left]
-  have hWR (R : ℝ) : ContDiff ℝ 2 (W R) := hW.comp (contDiff_prodMk_right R)
-  have hsh {n : ℕ∞} (b : ℝ) : ContDiff ℝ n fun z : ℝ × ℝ ↦ z - (b, 0) :=
-    contDiff_id.sub contDiff_const
-  obtain ⟨hlim₀, hlim₁⟩ := tendsto_comp_sub_sub_of_tendstoLocallyUniformly_fderiv
-    (hW.of_le one_le_two) hg (hf.of_le one_le_two) hlim hdlim ha
-    (ha.prodMk_nhds tendsto_const_nhds)
-  obtain ⟨η, hηr, hη⟩ := exists_norm_le_continuousValue_eq_of_tendsto hq hqt (.of_forall hr)
-    (fun n ↦ hcv n ▸ ((hg n).comp (hsh (n := 1) _)).sub ((hWR _).of_le one_le_two))
-    (f := fun z ↦ f (z - (c, 0)) - W c z) ((hf.comp (hsh (n := 2) _)).sub (hWR c))
-    (fun z ↦ by simpa only [hcv] using hlim₀ (fun _ ↦ z) z tendsto_const_nhds)
-    (fun z ↦ by simpa only [hcv] using hlim₁ z)
-  refine ⟨η, hηr, funext fun z ↦ by simp [hη], fun y z hy ↦ ?_⟩
-  simpa only [hcv, hη] using hlim₀ y z hy
 
 section Weak
 
@@ -283,7 +250,7 @@ theorem continuousOn_of_forall_mem_connectingCylinderSet_iff (hq : 2 < q) (hqt :
   -- By uniqueness `f` is the cylinder at `R'`.
   obtain ⟨η, hηr, rfl, hη⟩ := exists_norm_le_eq_add_continuousValue_of_tendstoLocallyUniformly hq
     hqt ((contDiff_uncurry_preglue_of_mem hcyl hH hJ hx hu hv).of_le (by simp))
-    (fun n ↦ (hξ _ (haR n)).2.1) ha (fun n ↦ hG (a n) (haR n))
+    (.of_forall fun n ↦ (hξ _ (haR n)).2.1) ha (fun n ↦ hG (a n) (haR n))
     (fun n ↦ contDiff_of_mem_floerCylinderSet (hE (hmem (haR n))))
     (contDiff_of_mem_floerCylinderSet hf) hlim hdlim
   have hη0 : pointConstraint q (zu - (R', 0)) lu η = 0 := by
