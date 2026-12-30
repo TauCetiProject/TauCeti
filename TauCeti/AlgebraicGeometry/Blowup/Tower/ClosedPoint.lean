@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.IdealSheaf.Flat
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
 /-!
