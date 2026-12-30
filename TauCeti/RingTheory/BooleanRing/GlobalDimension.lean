@@ -9,8 +9,10 @@ public import TauCeti.Algebra.Ring.BooleanRing.ChainCondition
 public import TauCeti.Algebra.Ring.BooleanRing.Free
 public import TauCeti.RingTheory.BooleanRing.PierceResolution
 
+import Mathlib.Data.Set.PowersetCard
 import Mathlib.LinearAlgebra.DFinsupp
 import Mathlib.LinearAlgebra.Finsupp.Span
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Pierce's lower estimate for the global dimension of Boolean rings
@@ -95,13 +97,13 @@ theorem mul_prod_ne_zero_of_mem_iSup {n : ℕ}
         rw [hts, ← mul_prod_smul_differential_single_prod, hfs, zero_smul]
       rw [this, smul_zero, smul_zero]
     · -- Some `j ∈ t` lies outside `s`, as `t` and `s` have the same number of elements.
-      obtain ⟨j, hjt, hjs⟩ : ∃ j ∈ t.val, j ∉ s := by
-        by_contra! h
-        exact hts (eq_of_subset_of_card_le h (by rw [hs_card, t.property]))
+      obtain ⟨j, hjt, hjs⟩ : ∃ j ∈ t.val, j ∉ s :=
+        (Set.powersetCard.exists_mem_notMem_iff_ne t ⟨s, hs_card⟩).mp
+          fun h ↦ hts (congrArg Subtype.val h)
       have hjU : j ∈ U := mem_sdiff.mpr ⟨mem_biUnion.mpr ⟨t, ht, hjt⟩, hjs⟩
-      rw [← mul_prod_erase U _ hjU, mul_comm (1 - e j), mul_smul, smul_comm (1 - e j) a,
-        smul_comm (1 - e j) (f t), one_sub_smul_differential_single_prod hjt, smul_zero,
-        smul_zero, smul_zero]
+      rw [← prod_erase_mul U _ hjU, mul_smul, smul_comm (1 - e j) a, smul_comm (1 - e j) (f t),
+        one_sub_smul_differential_single_prod hjt]
+      simp
   -- Read off the coefficient of a face of `s`, against the independence of the generators.
   obtain ⟨i, hi⟩ : s.Nonempty := card_pos.mp (by omega)
   have := congr($hu (s.erase i))
@@ -166,7 +168,7 @@ theorem prod_mul_prod_eq_zero_of_iSupIndep {n : ℕ} {f : Finset ι → R}
   -- and each `e k` for `k ∈ s(μ)`.
   set c := ∏ μ : Fin (n + 1) → Fin 2, f (δ μ) * ∏ k ∈ δ μ, e k
   have hcg (μ : Fin (n + 1) → Fin 2) : c * (f (δ μ) * ∏ k ∈ δ μ, e k) = c :=
-    BooleanRing.prod_mul_of_mem (fun μ ↦ f (δ μ) * ∏ k ∈ δ μ, e k) (mem_univ μ)
+    prod_mul_of_mem (fun μ ↦ f (δ μ) * ∏ k ∈ δ μ, e k) (mem_univ μ)
   have hcN (μ : Fin (n + 1) → Fin 2) : c * ∏ k ∈ δ μ, e k = c := by
     nth_rw 1 [← hcg μ]
     rw [mul_assoc, mul_assoc, BooleanRing.mul_self, hcg μ]
@@ -175,7 +177,7 @@ theorem prod_mul_prod_eq_zero_of_iSupIndep {n : ℕ} {f : Finset ι → R}
     rw [mul_assoc, mul_right_comm (f (δ μ)), BooleanRing.mul_self, hcg μ]
   have hce (μ : Fin (n + 1) → Fin 2) (i : Fin (n + 1)) : c * e (τ (i, μ i)) = c := by
     nth_rw 1 [← hcN μ]
-    rw [mul_assoc, BooleanRing.prod_mul_of_mem e (hδ_mem μ i), hcN μ]
+    rw [mul_assoc, prod_mul_of_mem e (hδ_mem μ i), hcN μ]
   -- So `∑_μ c f(s(μ)) y_{s(μ)}` is the boundary of the cycle `∑_μ c [s(μ)]`, hence zero.
   have hsum : ∑ μ : Fin (n + 1) → Fin 2,
       c • (f (δ μ) • differential e (single (δ μ) (∏ k ∈ δ μ, e k))) = 0 := by

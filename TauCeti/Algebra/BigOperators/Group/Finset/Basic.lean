@@ -10,11 +10,13 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 /-!
 # Basic identities for finite products and sums in monoids and groups
 
-This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with three identities over
+This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with four identities over
 arbitrary finsets:
 
 * `Finset.mul_prod_congr` (`Finset.add_sum_congr`): if `a * f i = a * g i` for every `i ∈ s`, then
   `a * ∏ i ∈ s, f i = a * ∏ i ∈ s, g i`.
+* `Finset.prod_mul_of_mem` (`Finset.sum_add_of_mem`): in a commutative monoid with idempotent
+  multiplication (addition), a finite product (sum) absorbs each of its factors (terms).
 * `Finset.prod_eq_pow_card_mul_prod_div` (`Finset.sum_eq_card_nsmul_add_sum_sub`): the product over
   `t` of a family equal to a constant `c` outside a subfinset `s ⊆ t` is `c ^ #t` times the product
   of `g i / c` over `s`.
@@ -39,6 +41,16 @@ theorem mul_prod_congr {ι M : Type*} [CommMonoid M] {a : M} (s : Finset ι) {f 
   | insert i s hi ih =>
     rw [prod_insert hi, prod_insert hi, ← mul_assoc, h i (mem_insert_self i s), mul_assoc,
       mul_left_comm a, ih fun j hj ↦ h j (mem_insert_of_mem hj), mul_left_comm]
+
+/-- In a commutative monoid with idempotent multiplication, a finite product absorbs each of its
+factors. -/
+@[to_additive /-- In an additive commutative monoid with idempotent addition, a finite sum absorbs
+each of its terms. -/]
+theorem prod_mul_of_mem {ι M : Type*} [CommMonoid M] [Std.IdempotentOp (α := M) (· * ·)]
+    {s : Finset ι} (f : ι → M) {a : ι} (ha : a ∈ s) :
+    (∏ i ∈ s, f i) * f a = ∏ i ∈ s, f i := by
+  classical
+  rw [← prod_erase_mul s f ha, mul_assoc, Std.IdempotentOp.idempotent (op := (· * ·))]
 
 /-- The product over `t` of a family that equals `c` outside a subfinset `s ⊆ t` is `c ^ #t` times
 the product of `g i / c` over `s`. -/
