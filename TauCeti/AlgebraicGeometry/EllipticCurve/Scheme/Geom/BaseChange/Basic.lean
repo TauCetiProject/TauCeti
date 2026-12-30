@@ -57,10 +57,6 @@ Smoothness of relative dimension one, properness and the local-model condition
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.modelPoint_modelMap_of_comp_eq`: if an
   endomorphism of `X` over `S`, cartesian over the identity of `S`, fixes a section, the induced
   endomorphism of the projective model of a chart fixes its model point.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_restrict_comp_baseMap`: for an elliptic curve
-  over `S`, a morphism `f : S' ⟶ S` and a chart `d` of a morphism to `S'` with a section, every
-  point of the base of `d` lies in an affine open which maps over `f` into the base of a chart of
-  the curve.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_chart_comp_baseMap`: for elliptic curves over
   `S` and `S'` and a morphism `f : S' ⟶ S`, the charts of the curve over `S'` whose bases map over
   `f` into bases of charts of the curve over `S` cover `S'`.
@@ -382,33 +378,11 @@ open PointedWeierstrassChart
 
 variable {S S' : Scheme.{u}}
 
-/-- **Restricting a chart to be compatible with a morphism of bases.** Let `E` be an elliptic curve
-over `S`, let `f : S' ⟶ S`, and let `d` be a pointed Weierstrass chart of a morphism to `S'` with a
-section. Every point `a` of the base of `d` lies in an affine open `V` such that the base of the
-restriction of `d` to `V` maps over `f` into the base of a pointed Weierstrass chart `c` of `E`. -/
-theorem exists_restrict_comp_baseMap (E : EllipticCurveGeom S) {X' : Scheme.{u}} {π' : X' ⟶ S'}
-    {zero' : S' ⟶ X'} (d : PointedWeierstrassChart π' zero') (f : S' ⟶ S) (a : d.base) :
-    ∃ (V : d.base.affineOpens) (c : PointedWeierstrassChart E.structureMap E.zero)
-      (h : (d.restrict V).base ⟶ c.base),
-      a ∈ V.val ∧ h ≫ c.baseMap = (d.restrict V).baseMap ≫ f := by
-  obtain ⟨B⟩ := E.localModel
-  obtain ⟨j, b, hb⟩ := B.covers (f (d.baseMap a))
-  let c := B.chart j
-  -- an affine open `V` of the base of `d`, around `a`, mapping into the base of `c` under `f`
-  have hmem : a ∈ d.baseMap ⁻¹ᵁ f ⁻¹ᵁ c.baseMap.opensRange := ⟨b, hb⟩
-  obtain ⟨V, hV, haV, hVU⟩ := exists_isAffineOpen_mem_and_subset hmem
-  have hk : Set.range ((d.restrict ⟨V, hV⟩).baseMap ≫ f) ⊆ Set.range c.baseMap := by
-    rintro _ ⟨y, rfl⟩
-    have hy : d.restrictι ⟨V, hV⟩ y ∈ V := (d.range_restrictι ⟨V, hV⟩).subset ⟨y, rfl⟩
-    rw [← restrictι_baseMap, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
-    exact hVU hy
-  exact ⟨⟨V, hV⟩, c, IsOpenImmersion.lift c.baseMap _ hk, haV, IsOpenImmersion.lift_fac _ _ _⟩
-
 /-- **Charts compatible with a morphism of bases.** For elliptic curves `E` over `S` and `E'` over
 `S'` and a morphism `f : S' ⟶ S`, every point of `S'` lies in the base of a pointed Weierstrass
 chart `k` of `E'` whose base maps over `f` into the base of a pointed Weierstrass chart `c` of `E`.
-By `exists_restrict_comp_baseMap`, a restriction of any given chart of `E'` around the point to an
-affine open will do for `k`. -/
+By `PointedWeierstrassChart.exists_restrict_comp_baseMap`, a restriction of any given chart of `E'`
+around the point to an affine open will do for `k`. -/
 theorem exists_chart_comp_baseMap (E : EllipticCurveGeom S) (E' : EllipticCurveGeom S')
     (f : S' ⟶ S) (s : S') :
     ∃ (k : PointedWeierstrassChart E'.structureMap E'.zero)
@@ -416,9 +390,12 @@ theorem exists_chart_comp_baseMap (E : EllipticCurveGeom S) (E' : EllipticCurveG
       h ≫ c.baseMap = k.baseMap ≫ f ∧ s ∈ Set.range k.baseMap := by
   obtain ⟨A⟩ := E'.localModel
   obtain ⟨i, a, rfl⟩ := A.covers s
-  obtain ⟨V, c, h, haV, hh⟩ := E.exists_restrict_comp_baseMap (A.chart i) f a
+  obtain ⟨B⟩ := E.localModel
+  obtain ⟨j, b, hb⟩ := B.covers (f ((A.chart i).baseMap a))
+  obtain ⟨V, h, haV, hh⟩ := (B.chart j).exists_restrict_comp_baseMap (A.chart i) f ⟨b, hb⟩
   obtain ⟨y, rfl⟩ : a ∈ Set.range ((A.chart i).restrictι V) := by rwa [range_restrictι]
-  exact ⟨(A.chart i).restrict V, c, h, hh, y, by rw [← restrictι_baseMap, Scheme.Hom.comp_apply]⟩
+  exact ⟨(A.chart i).restrict V, B.chart j, h, hh, y, by
+    rw [← restrictι_baseMap, Scheme.Hom.comp_apply]⟩
 
 end EllipticCurveGeom
 
