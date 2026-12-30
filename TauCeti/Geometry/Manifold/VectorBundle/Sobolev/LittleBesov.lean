@@ -487,6 +487,14 @@ theorem littleBesovToDistribution_injective :
     Function.Injective (A.littleBesovToDistribution φ s p) :=
   (A.besovToDistribution_injective φ).comp Subtype.val_injective
 
+variable (s p) in
+/-- The functionals represented by the elements of the little Besov space of `A` are exactly those
+which are `b^s_{p,∞}` with respect to `A`. -/
+theorem range_littleBesovToDistribution :
+    LinearMap.range (A.littleBesovToDistribution φ s p) = A.memLittleBesovSubmodule φ s p := by
+  rw [littleBesovToDistribution, LinearMap.range_comp, Submodule.range_subtype,
+    map_besovToDistribution_littleBesovSpace]
+
 variable (s p)
 
 /-- The little Besov space is closed in the Besov space `B^s_{p,∞}` of `A`. -/

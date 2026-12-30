@@ -227,9 +227,10 @@ private theorem exists_littleBesovToDistribution_eq
     (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) (y : B.littleBesovSpace φ (s - m) p)
     (h : (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
       B.littleBesovToDistribution φ (s - m) p y) :
-    ∃ x, A.littleBesovToDistribution φ s p x = u :=
-  ⟨A.ofMemLittleBesov φ ((memLittleBesov_extendBundleDistributionCLM_iff A B hP hPe).1
-    (h ▸ B.memLittleBesov_littleBesovToDistribution φ y)), by simp⟩
+    ∃ x, A.littleBesovToDistribution φ s p x = u := by
+  rw [← LinearMap.mem_range, range_littleBesovToDistribution, mem_memLittleBesovSubmodule,
+    ← memLittleBesov_extendBundleDistributionCLM_iff A B hP hPe, h]
+  exact B.memLittleBesov_littleBesovToDistribution φ y
 
 omit [NeZero n] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
   [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] [VectorBundle ℂ W F] in
