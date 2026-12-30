@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.GradedObject
 public import TauCeti.Algebra.Homology.BalancedTor.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Grading.Basic
 public import TauCeti.Algebra.Module.GradedModule.Opposite
+import TauCeti.Algebra.Homology.Additive
 import TauCeti.CategoryTheory.Abelian.LeftDerived.Comp
 
 /-!
@@ -41,6 +42,10 @@ of `Tor_{s,t}^A(𝔽_p, M)` is `Ext_A^{s,t}(M, 𝔽_p)`, the group `Ext_A^s` of 
 
 * `TauCeti.GradedModuleCat.gradedTorCompToModuleCatIso`: forgetting the internal grading of the
   bigraded `Tor` gives `Tor` of the underlying modules.
+* `TauCeti.GradedModuleCat.gradedTorCompToModuleCatIso_hom_app_projectiveResolution`: this
+  comparison on a projective resolution of a graded module and the underlying resolution.
+* `TauCeti.GradedModuleCat.gradedTorCompToModuleCatIso_zero_hom_comp_fromBalancedTorZero`: in
+  degree zero it is the comparison of the graded and ungraded tensor products.
 * `TauCeti.GradedModuleCat.isIso_gradedTor_map_iff`: a graded map induces an isomorphism on the
   bigraded `Tor_s` if and only if it does so on `Tor_s` of the underlying modules.
 * `TauCeti.GradedModuleCat.forall_isIso_toGradedObjectFunctor_map_gradedTor_map_iff`: the same
@@ -210,7 +215,9 @@ instance : Limits.PreservesFiniteColimits (gradedTensor (𝒜 := 𝒜) K G) :=
 
 /-- **The bigraded `Tor`.** For a right `A`-module `K` with a compatible grading `G`, the `n`-th
 left derived functor of `K ⊗_A -` on graded `A`-modules. Its degree-`t` piece at `M` is
-`Tor_{n,t}^A(K, M)`. -/
+`Tor_{n,t}^A(K, M)`. On a projective resolution `P` of `M` it is computed by
+`P.isoLeftDerivedObj (gradedTensor K G) n`. -/
+@[expose]
 def gradedTor (n : ℕ) :
     GradedModuleCat.{max uA v} 𝒜 ⥤ GradedModuleCat.{max uA v} (trivialGrading k k) :=
   (gradedTensor (𝒜 := 𝒜) K G).leftDerived n
@@ -228,6 +235,12 @@ is `K ⊗_A -`. -/
 def gradedTorZeroIso : gradedTor (𝒜 := 𝒜) K G 0 ≅ gradedTensor (𝒜 := 𝒜) K G :=
   (gradedTensor (𝒜 := 𝒜) K G).leftDerivedZeroIsoSelf
 
+/-- The isomorphism `gradedTorZeroIso` is the canonical map from the zeroth left derived functor
+of `K ⊗_A -` to `K ⊗_A -`. -/
+theorem gradedTorZeroIso_hom :
+    (gradedTorZeroIso (𝒜 := 𝒜) K G).hom = (gradedTensor (𝒜 := 𝒜) K G).fromLeftDerivedZero :=
+  Functor.leftDerivedZeroIsoSelf_hom _
+
 /-- Positive-degree bigraded `Tor` vanishes on projective graded modules. -/
 theorem isZero_gradedTor_succ_of_projective (M : GradedModuleCat.{max uA v} 𝒜) [Projective M]
     (n : ℕ) : Limits.IsZero ((gradedTor (𝒜 := 𝒜) K G (n + 1)).obj M) :=
@@ -239,6 +252,51 @@ def gradedTorCompToModuleCatIso (n : ℕ) :
     gradedTor (𝒜 := 𝒜) K G n ⋙ toModuleCat ≅ toModuleCat ⋙ (BalancedTor.{max uA v} k A n).obj K :=
   Functor.leftDerivedCompIso _ toModuleCat _ (gradedTensorCompToModuleCatIso (𝒜 := 𝒜) K G) n ≪≫
     (Functor.leftDerivedPrecompIso toModuleCat (Iso.refl _) n).symm
+
+/-- **The comparison of bigraded and ungraded `Tor` on a projective resolution.** For a projective
+resolution `P` of a graded module `M`, compute `Tor_n^A(K, M)` of the graded modules by `P`, and of
+the underlying modules by the underlying resolution of `P`. Then `gradedTorCompToModuleCatIso` is
+the identification of the homology of `K ⊗_A P`, with its grading forgotten, with the homology of
+the complex of underlying modules, induced by `gradedTensorCompToModuleCatIso`. -/
+theorem gradedTorCompToModuleCatIso_hom_app_projectiveResolution (n : ℕ)
+    {M : GradedModuleCat.{max uA v} 𝒜} (P : ProjectiveResolution M) :
+    (gradedTorCompToModuleCatIso K G n).hom.app M ≫
+        ((toModuleCat.mapProjectiveResolution P).isoLeftDerivedObj
+          ((BalancedTensorProduct.functor k A).obj K) n).hom =
+      toModuleCat.map (P.isoLeftDerivedObj (gradedTensor K G) n).hom ≫
+        (toModuleCat.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).inv.app
+          (((gradedTensor K G).mapHomologicalComplex (.down ℕ)).obj P.complex) ≫
+        HomologicalComplex.homologyMap
+          ((Functor.mapHomologicalComplexCompIso (gradedTensorCompToModuleCatIso K G)
+            (.down ℕ)).hom.app P.complex) n := by
+  let G' := toModuleCat (𝒜 := 𝒜) ⋙ (BalancedTensorProduct.functor.{max uA v} k A).obj K
+  let e := Functor.leftDerivedPrecompIso toModuleCat (Iso.refl G') n
+  -- For the identity comparison, `leftDerivedPrecompIso` identifies the two homology computations.
+  have h : e.hom.app M ≫ (P.isoLeftDerivedObj G' n).hom =
+      ((toModuleCat.mapProjectiveResolution P).isoLeftDerivedObj
+        ((BalancedTensorProduct.functor k A).obj K) n).hom := by
+    refine (Functor.leftDerivedPrecompIso_hom_app_projectiveResolution (Iso.refl G') n P).trans ?_
+    rw [Functor.mapHomologicalComplexCompIso_refl_hom_app, HomologicalComplex.homologyMap_id]
+    exact Category.comp_id _
+  refine (Category.assoc _ _ _).trans
+    ((congrArg (_ ≫ ·) ((Iso.inv_comp_eq (e.app M)).2 h.symm)).trans ?_)
+  exact Functor.leftDerivedCompIso_hom_app_projectiveResolution _ _ _ _ n P
+
+/-- In degree zero, the comparison `gradedTorCompToModuleCatIso` of bigraded and ungraded `Tor` is
+the comparison `gradedTensorCompToModuleCatIso` of tensor products, under the canonical maps from
+`Tor_0` to the tensor product. -/
+theorem gradedTorCompToModuleCatIso_zero_hom_comp_fromBalancedTorZero :
+    (gradedTorCompToModuleCatIso (𝒜 := 𝒜) K G 0).hom ≫
+        Functor.whiskerLeft toModuleCat ((fromBalancedTorZero.{max uA v} k A).app K) =
+      Functor.whiskerRight (gradedTorZeroIso K G).hom toModuleCat ≫
+        (gradedTensorCompToModuleCatIso K G).hom := by
+  let G' := toModuleCat (𝒜 := 𝒜) ⋙ (BalancedTensorProduct.functor.{max uA v} k A).obj K
+  have h := Functor.leftDerivedPrecompIso_zero_hom_comp_fromLeftDerivedZero (Iso.refl G')
+  rw [gradedTorZeroIso_hom, fromBalancedTorZero_app]
+  refine (Category.assoc _ _ _).trans (Eq.trans (congrArg (_ ≫ ·) ?_)
+    (Functor.leftDerivedCompIso_zero_hom_comp_fromLeftDerivedZero _ toModuleCat G'
+      (gradedTensorCompToModuleCatIso K G)))
+  exact (Iso.inv_comp_eq _).2 (h.trans (Category.comp_id _)).symm
 
 /-- **Isomorphisms on bigraded `Tor`.** A graded map induces an isomorphism on the bigraded
 `Tor_n^A(K, -)` if and only if it induces an isomorphism on `Tor_n^A(K, -)` of the underlying
