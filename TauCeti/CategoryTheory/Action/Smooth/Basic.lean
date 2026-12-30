@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.CategoryTheory.Action.Basic
 public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.Topology.Algebra.MulAction.Discrete
 
 /-!
 # Smooth `G`-sets
@@ -74,7 +75,6 @@ instance : (isSmooth G).IsClosedUnderIsomorphisms where
 /-- For compact `G`, orbits in a smooth `G`-set are finite. -/
 theorem isSmooth.finite_orbit [SeparatelyContinuousMul G] [CompactSpace G]
     {X : Action (Type u) G} (hX : isSmooth G X) (x : X.V) : Finite (MulAction.orbit G x) :=
-  have := Subgroup.quotient_finite_of_isOpen _ (hX x)
-  (MulAction.orbitEquivQuotientStabilizer G x).finite_iff.2 this
+  Set.finite_coe_iff.2 (IsOpen.finite_orbit (hX x))
 
 end Action
