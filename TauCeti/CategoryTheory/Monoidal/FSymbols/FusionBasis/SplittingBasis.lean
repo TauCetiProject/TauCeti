@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 /-!
 # Splitting bases and the splitting matrix
@@ -227,8 +228,7 @@ theorem fSymbols_F_eq_transpose {a b c d : ι}
   have h : (φ.fSymbols hS).Finv a b c d * H.transpose = 1 := by
     rw [← Matrix.transpose_one, ← hH, Matrix.transpose_mul,
       eq_transpose_Finv_of_splittingLeft_comp_associator hG, Matrix.transpose_transpose]
-  rw [← Matrix.mul_one ((φ.fSymbols hS).F a b c d), ← h, ← Matrix.mul_assoc,
-    (φ.fSymbols hS).F_mul_Finv, Matrix.one_mul]
+  exact (Matrix.right_inv_eq_left_inv h ((φ.fSymbols hS).F_mul_Finv a b c d)).symm
 
 /-- **F-symbols from splitting bases**: if the transposes of the inverse F-matrices of `P` express
 the left splitting family in the right splitting family across the associator, then `P` is the
