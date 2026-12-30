@@ -605,10 +605,11 @@ theorem mapOfEq_toCircle_expLoop {X : Type*} [TopologicalSpace X] {x : X} (γ : 
   exact FundamentalGroup.mapOfEq_apply _ _ _
 
 open CategoryTheory unitInterval in
-/-- **A group-valued functor that kills a loop is a coboundary along the loop.** Let `G` be a functor
-from the fundamental groupoid of `X` to a group that sends the class of a loop `p` to `1`. Then on
-the paths that factor through `p`, read as a map from the circle, the value of `G` depends only on
-the points of the circle where the path starts and ends. -/
+/-- **A group-valued functor that kills a loop is a coboundary along the loop.** Let `G` be a
+functor from the fundamental groupoid of `X` to a group that sends the class of a loop `p` to `1`.
+Then on the paths that factor through `p`, read as a map from the circle, the value of `G` is
+`d b * (d a)⁻¹` for a function `d` on the circle, where `a` and `b` are the points of the circle at
+which the path starts and ends. -/
 theorem _root_.Path.exists_map_eq_mul_inv_of_toCircle {X : Type*} [TopologicalSpace X] {x : X}
     {M : Type*} [Group M] (p : Path x x) {G : FundamentalGroupoid X ⥤ SingleObj M}
     (hp : G.map (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk p)).asHom = (1 : M)) :
