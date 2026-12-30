@@ -476,6 +476,14 @@ theorem determinantShortExactIso_hom_hom (h : (ShortComplex.mk f g hz).ShortExac
           (exteriorPowerShortExactIso h).hom ≫ eqToHom (determinant_obj_obj F).symm :=
   (rfl)
 
+/-- The transport of `determinantShortExactIso_hom_hom` through the two tensor factors is the
+identity, since `determinant` is a lift of the exterior power, so that `determinant_obj_obj` holds
+by definition. -/
+private theorem eqToHom_tensorHom_eqToHom_determinant_obj_obj {d e : ℕ} (E : FixedRank X d)
+    (G : FixedRank X e) :
+    (eqToHom (determinant_obj_obj E) ⊗ₘ eqToHom (determinant_obj_obj G)) = 𝟙 _ :=
+  MonoidalCategory.id_tensorHom_id _ _
+
 end Determinant
 
 section DeterminantNaturality
@@ -506,14 +514,10 @@ theorem determinantShortExactIso_naturality (h₁ : (ShortComplex.mk f₁ g₁ h
     InvertibleSheaf.tensorProductCongrLeft_hom_hom_comp_tensorProductObjIso_hom_assoc,
     Functor.mapIso_hom, determinant_map_hom, Category.assoc]
   refine congrArg (_ ≫ ·) ?_
-  -- The transports along `determinant_obj_obj` are identities, since `determinant` is a lift of
-  -- the exterior power. The underlying sheaves are displayed both as objects of `X.Modules` and
-  -- of the category of sheaves of modules over `X.sheaf`, which agree only up to unfolding, so
-  -- these rewrites need `erw`. What remains is `exteriorPowerShortExactIso_naturality`.
-  erw [eqToHom_refl, eqToHom_refl, eqToHom_refl, eqToHom_refl, eqToHom_refl, eqToHom_refl,
-    Category.id_comp, Category.id_comp, Category.id_comp, Category.comp_id, Category.comp_id,
-    Category.comp_id, MonoidalCategory.id_tensorHom_id, MonoidalCategory.id_tensorHom_id,
-    Category.id_comp, Category.id_comp, Category.id_comp, Category.comp_id]
+  rw [eqToHom_tensorHom_eqToHom_determinant_obj_obj, eqToHom_tensorHom_eqToHom_determinant_obj_obj]
+  -- The remaining transports along `determinant_obj_obj` are identities by definition, since
+  -- `determinant` is a lift of the exterior power, so what remains is
+  -- `exteriorPowerShortExactIso_naturality`.
   exact (tensorHom_def_assoc _ _ _).symm.trans (exteriorPowerShortExactIso_naturality h₁ h₂
     { τ₁ := eE.hom.hom.hom, τ₂ := eF.hom.hom.hom, τ₃ := eG.hom.hom.hom
       comm₁₂ := h₁₂, comm₂₃ := h₂₃ })

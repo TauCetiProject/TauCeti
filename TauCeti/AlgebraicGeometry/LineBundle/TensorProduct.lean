@@ -39,7 +39,9 @@ for the trivial line bundle and the correspondence between maps from it and glob
   (`InvertibleSheaf.tensorProductCongrLeft_hom_hom_comp_tensorProductObjIso_hom` and
   `InvertibleSheaf.tensorProductCongrRight_hom_hom_comp_tensorProductObjIso_hom`); both
   transports respect identities and composition, and they commute with each other
-  (`InvertibleSheaf.tensorProductCongrLeft_trans_tensorProductCongrRight`);
+  (`InvertibleSheaf.tensorProductCongrLeft_trans_tensorProductCongrRight`, and
+  `InvertibleSheaf.tensorProductCongrLeft_hom_comp_tensorProductCongrRight_hom` on forward
+  morphisms);
 * `InvertibleSheaf.tensorProductComm` exchanges the two tensor factors, and
   `InvertibleSheaf.braiding_self_hom` computes the self-braiding as the identity;
 * `InvertibleSheaf.tensorProductAssoc` is the associativity isomorphism;
@@ -330,6 +332,33 @@ lemma tensorProductCongrLeft_trans_tensorProductCongrRight {L L' K K' : Invertib
   rw [tensorProductCongrLeft_hom_hom, tensorProductCongrRight_hom_hom,
     tensorProductCongrLeft_hom_hom, tensorProductCongrRight_hom_hom]
   exact h
+
+/-- `tensorProductCongrLeft_trans` on forward morphisms: transports through the first tensor factor
+compose. -/
+@[reassoc]
+lemma tensorProductCongrLeft_hom_comp_tensorProductCongrLeft_hom {L L' L'' K : InvertibleSheaf X}
+    (e : L ≅ L') (e' : L' ≅ L'') :
+    (tensorProductCongrLeft (K := K) e).hom ≫ (tensorProductCongrLeft e').hom =
+      (tensorProductCongrLeft (e ≪≫ e')).hom := by
+  rw [tensorProductCongrLeft_trans, Iso.trans_hom]
+
+/-- `tensorProductCongrRight_trans` on forward morphisms: transports through the second tensor
+factor compose. -/
+@[reassoc]
+lemma tensorProductCongrRight_hom_comp_tensorProductCongrRight_hom {L K K' K'' : InvertibleSheaf X}
+    (e : K ≅ K') (e' : K' ≅ K'') :
+    (tensorProductCongrRight (L := L) e).hom ≫ (tensorProductCongrRight e').hom =
+      (tensorProductCongrRight (e ≪≫ e')).hom := by
+  rw [tensorProductCongrRight_trans, Iso.trans_hom]
+
+/-- `tensorProductCongrLeft_trans_tensorProductCongrRight` on forward morphisms: transports through
+the two tensor factors commute. -/
+@[reassoc]
+lemma tensorProductCongrLeft_hom_comp_tensorProductCongrRight_hom {L L' K K' : InvertibleSheaf X}
+    (e : L ≅ L') (f : K ≅ K') :
+    (tensorProductCongrLeft e).hom ≫ (tensorProductCongrRight f).hom =
+      (tensorProductCongrRight f).hom ≫ (tensorProductCongrLeft e).hom :=
+  congrArg Iso.hom (tensorProductCongrLeft_trans_tensorProductCongrRight e f)
 
 /-- The sheaf isomorphism underlying symmetry of the tensor product of line bundles. -/
 def tensorProductCommIso (L K : InvertibleSheaf X) :

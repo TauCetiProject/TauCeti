@@ -50,7 +50,9 @@ identification `rank (f^* E) = rank E ∘ f` (`FiniteLocallyFreeSheaf.rank_pullb
 * `FiniteLocallyFreeSheaf.pullbackDetIsoDeterminant f E hE`: for `f` landing in the locus where
   `E` has rank `r`, the isomorphism `f^* (det E) ≅ ⋀ʳ (f^* E)`;
 * `FiniteLocallyFreeSheaf.pullbackDetIsoDeterminant_naturality`: it carries the pullback of the
-  determinant of a morphism of equal-rank bundles to the top exterior power of its pullback;
+  determinant of a morphism of equal-rank bundles to the top exterior power of its pullback, and
+  `FiniteLocallyFreeSheaf.pullback_mapIso_detCongr_trans_pullbackDetIsoDeterminant` is its form for
+  isomorphisms;
 * `InvertibleSheaf.mem_essImage_pullback_iff_mem_essImage_pullback_toFiniteLocallyFree`: a line
   bundle is the pullback of a line bundle if and only if it is the pullback of a vector bundle.
 
@@ -314,15 +316,15 @@ theorem pullbackDetIsoDeterminant_hom (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf 
 /-- **Naturality of the determinant over a locus of constant rank.** For a morphism `φ : E ⟶ F` of
 finite locally free sheaves of equal rank, both of rank `r` at every point of the image of
 `f : X ⟶ Y`, the identifications `f^* (det E) ≅ ⋀ʳ (f^* E)` and `f^* (det F) ≅ ⋀ʳ (f^* F)` of
-`pullbackDetIsoDeterminant` carry the pullback of `det φ` to `⋀ʳ (f^* φ)`. -/
+`pullbackDetIsoDeterminant` carry the pullback of `det φ` to `⋀ʳ (f^* φ)`, the top exterior power of
+`pullbackFixedRankMap f φ hE hF`. -/
 @[reassoc]
 theorem pullbackDetIsoDeterminant_naturality (f : X ⟶ Y) {E F : FiniteLocallyFreeSheaf Y}
     (φ : E ⟶ F) (h : E.rank = F.rank) {r : ℕ} (hE : ∀ x, E.rank (f x) = r)
     (hF : ∀ x, F.rank (f x) = r) :
     (InvertibleSheaf.pullback f).map (detMap φ h) ≫ (pullbackDetIsoDeterminant f F hF).hom =
-      (pullbackDetIsoDeterminant f E hE).hom ≫ (determinant X r).map
-        (ObjectProperty.homMk (X := pullbackFixedRank f E hE) (Y := pullbackFixedRank f F hF)
-          (ObjectProperty.homMk ((Scheme.Modules.pullback f).map φ.hom))) := by
+      (pullbackDetIsoDeterminant f E hE).hom ≫
+        (determinant X r).map (pullbackFixedRankMap f φ hE hF) := by
   rw [pullbackDetIsoDeterminant_hom, pullbackDetIsoDeterminant_hom,
     pullbackDetIso_naturality_assoc, Category.assoc, Category.assoc,
     ← detIsoDeterminant_naturality]
@@ -337,9 +339,24 @@ theorem pullbackDetIsoDeterminant_naturality (f : X ⟶ Y) {E F : FiniteLocallyF
           (Y := (pullbackFixedRank f F hF).obj) ((Scheme.Modules.pullback f).map φ.hom) := by
     ext1
     rfl
-  -- What remains differs only by `(ObjectProperty.homMk g).hom = g`.
+  -- What remains differs only by unfolding `pullbackFixedRankMap` and by
+  -- `(ObjectProperty.homMk g).hom = g`.
   rw [hφ]
   rfl
+
+/-- `pullbackDetIsoDeterminant_naturality` for an isomorphism `e : E ≅ F`, as an equality of
+isomorphisms: the identifications `f^* (det E) ≅ ⋀ʳ (f^* E)` and `f^* (det F) ≅ ⋀ʳ (f^* F)` carry
+the pullback of `detCongr e` to `⋀ʳ` of `pullbackFixedRankIso f e hE hF`. -/
+theorem pullback_mapIso_detCongr_trans_pullbackDetIsoDeterminant (f : X ⟶ Y)
+    {E F : FiniteLocallyFreeSheaf Y} (e : E ≅ F) {r : ℕ} (hE : ∀ x, E.rank (f x) = r)
+    (hF : ∀ x, F.rank (f x) = r) :
+    (InvertibleSheaf.pullback f).mapIso (detCongr e) ≪≫ pullbackDetIsoDeterminant f F hF =
+      pullbackDetIsoDeterminant f E hE ≪≫
+        (determinant X r).mapIso (pullbackFixedRankIso f e hE hF) :=
+  Iso.ext <| by
+    rw [Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_hom,
+      pullbackFixedRankIso_hom, detCongr_hom_eq_detMap]
+    exact pullbackDetIsoDeterminant_naturality f e.hom _ hE hF
 
 end FiniteLocallyFreeSheaf
 

@@ -238,28 +238,6 @@ private lemma hom_ext_of_pullback_rankPairLocus (E G : FiniteLocallyFreeSheaf X)
     ← NatIso.naturality_2 (restrictFunctorIsoPullback _),
     ← NatIso.naturality_2 (restrictFunctorIsoPullback _ ) ψ.hom, hp]
 
-/-- The pullback of an isomorphism of finite locally free sheaves to a locus of constant rank, as an
-isomorphism of the fixed-rank pullbacks. -/
-private def pullbackFixedRankIso {Y : Scheme.{u}} (i : Y ⟶ X) {E F : FiniteLocallyFreeSheaf X}
-    (e : E ≅ F) {r : ℕ} (hE : ∀ x, E.rank (i x) = r) (hF : ∀ x, F.rank (i x) = r) :
-    pullbackFixedRank i E hE ≅ pullbackFixedRank i F hF :=
-  ObjectProperty.isoMk _ (ObjectProperty.isoMk _
-    ((Scheme.Modules.pullback i).mapIso ((Scheme.Modules.isFiniteLocallyFree X).ι.mapIso e)))
-
-/-- `pullbackDetIsoDeterminant_naturality` for an isomorphism, as an equality of isomorphisms. -/
-private lemma pullback_mapIso_detCongr_trans_pullbackDetIsoDeterminant {Y : Scheme.{u}}
-    (i : Y ⟶ X) {E F : FiniteLocallyFreeSheaf X} (e : E ≅ F) {r : ℕ}
-    (hE : ∀ x, E.rank (i x) = r) (hF : ∀ x, F.rank (i x) = r) :
-    (InvertibleSheaf.pullback i).mapIso (detCongr e) ≪≫ pullbackDetIsoDeterminant i F hF =
-      pullbackDetIsoDeterminant i E hE ≪≫
-        (determinant Y r).mapIso (pullbackFixedRankIso i e hE hF) :=
-  Iso.ext <| by
-    have h := pullbackDetIsoDeterminant_naturality i e.hom
-      (rank_eq_of_iso ((Scheme.Modules.isFiniteLocallyFree X).ι.mapIso e)) hE hF
-    rw [← detCongr_hom_eq_detMap] at h
-    -- `pullbackFixedRankIso i e hE hF` is by definition the pullback of `e`.
-    exact h
-
 section Naturality
 
 variable {E₁ F₁ G₁ E₂ F₂ G₂ : FiniteLocallyFreeSheaf X}
@@ -303,32 +281,18 @@ private theorem restrictDetShortExactIso_naturality (h₁ : (ShortComplex.mk f�
     (((Scheme.Modules.pullback U.ι).map_comp _ _).symm.trans
       ((congrArg _ h₂₃).trans ((Scheme.Modules.pullback U.ι).map_comp _ _)))
   -- Transports through the two tensor factors commute with each other and compose.
-  have hcomm {L L' K K' : InvertibleSheaf U} (e : L ≅ L') (e' : K ≅ K') :
-      (InvertibleSheaf.tensorProductCongrRight e').hom ≫
-          (InvertibleSheaf.tensorProductCongrLeft e).hom =
-        (InvertibleSheaf.tensorProductCongrLeft e).hom ≫
-          (InvertibleSheaf.tensorProductCongrRight e').hom := by
-    simpa using (congrArg Iso.hom
-      (InvertibleSheaf.tensorProductCongrLeft_trans_tensorProductCongrRight e e')).symm
-  have hL {L L' L'' K : InvertibleSheaf U} (e : L ≅ L') (e' : L' ≅ L'') :
-      (InvertibleSheaf.tensorProductCongrLeft (K := K) e).hom ≫
-          (InvertibleSheaf.tensorProductCongrLeft e').hom =
-        (InvertibleSheaf.tensorProductCongrLeft (e ≪≫ e')).hom := by
-    simp
-  have hR {L K K' K'' : InvertibleSheaf U} (e : K ≅ K') (e' : K' ≅ K'') :
-      (InvertibleSheaf.tensorProductCongrRight (L := L) e).hom ≫
-          (InvertibleSheaf.tensorProductCongrRight e').hom =
-        (InvertibleSheaf.tensorProductCongrRight (e ≪≫ e')).hom := by
-    simp
   rw [restrictDetShortExactIso_hom, restrictDetShortExactIso_hom, Functor.map_comp,
     Category.assoc, InvertibleSheaf.pullbackTensorProductIso_hom_naturality_right_assoc,
-    InvertibleSheaf.pullbackTensorProductIso_hom_naturality_left_assoc, reassoc_of% hcomm,
-    reassoc_of% hL, reassoc_of% hR,
+    InvertibleSheaf.pullbackTensorProductIso_hom_naturality_left_assoc,
+    ← InvertibleSheaf.tensorProductCongrLeft_hom_comp_tensorProductCongrRight_hom_assoc,
+    InvertibleSheaf.tensorProductCongrLeft_hom_comp_tensorProductCongrLeft_hom_assoc,
+    InvertibleSheaf.tensorProductCongrRight_hom_comp_tensorProductCongrRight_hom_assoc,
     pullback_mapIso_detCongr_trans_pullbackDetIsoDeterminant U.ι eE (fun x ↦ ha₁ _ x.property),
     pullback_mapIso_detCongr_trans_pullbackDetIsoDeterminant U.ι eG (fun x ↦ hb₁ _ x.property),
-    ← hL, ← hR]
-  simp only [Category.assoc]
-  rw [← reassoc_of% hcomm, reassoc_of% s₂, sF']
+    InvertibleSheaf.tensorProductCongrLeft_trans, InvertibleSheaf.tensorProductCongrRight_trans]
+  simp only [Iso.trans_hom, Category.assoc]
+  rw [InvertibleSheaf.tensorProductCongrLeft_hom_comp_tensorProductCongrRight_hom_assoc,
+    reassoc_of% s₂, sF']
 
 /-- **Naturality of the determinant of an extension of vector bundles.** Isomorphisms
 `E₁ ≅ E₂`, `F₁ ≅ F₂` and `G₁ ≅ G₂` of finite locally free sheaves, of locally constant ranks, that
