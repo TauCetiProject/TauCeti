@@ -32,9 +32,9 @@ For a strongly regular `g` the obstruction is a class in the Galois cohomology o
 `T = Z_G(g)`. More precisely, the torus is smooth, so `g` and `g'` are conjugate by an element `x`
 of `G(L)` for some finite Galois extension `L` of `K`, and the obstruction is the class of the
 cocycle `γ ↦ x⁻¹ * γ(x)` with values in `T(L)`. If `K` is the fraction field of a henselian discrete
-valuation ring with algebraically closed residue field, Steinberg's theorem says that this class is
-trivial. Then `g` and `g'` are conjugate in `G(K)`. The field `K` may have any characteristic, and
-`G` need not be reductive or connected.
+valuation ring with algebraically closed residue field, this class is trivial by a theorem of
+Steinberg, for perfect `K`, and of Borel and Springer in general. Then `g` and `g'` are conjugate in
+`G(K)`. The field `K` may have any characteristic, and `G` need not be reductive or connected.
 
 ## Main definitions
 
@@ -58,6 +58,8 @@ trivial. Then `g` and `g'` are conjugate in `G(K)`. The field `K` may have any c
 
 * R. Steinberg, *Regular elements of semisimple algebraic groups*, Publ. Math. IHÉS 25 (1965),
   49–80.
+* A. Borel and T. A. Springer, *Rationality properties of linear algebraic groups II*, Tôhoku
+  Math. J. 20 (1968), 443–497, §8.6.
 * R. Kottwitz, *Rational conjugacy classes in reductive groups*, Duke Math. J. 49 (1982), 785–806.
 * D. Hansen, T. Kaletha, J. Weinstein, *On the Kottwitz conjecture for local shtuka spaces*,
   Forum Math. Pi 10 (2022), Lemma 3.2.1.
