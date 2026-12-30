@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.Homological
 import TauCeti.LinearAlgebra.TensorProduct.ZSMul
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # Local degrees and local indices of products of maps
@@ -109,21 +110,21 @@ theorem localDegree_prodMap (f : C(M, M')) (g : C(N, N')) (y : M' × N') :
     rw [localDegree_eq_zero_of_notMem_range _ _ _ hEF' _ fun ⟨p, hp⟩ ↦ h₂ ⟨p.2, by simp [← hp]⟩,
       localDegree_eq_zero_of_notMem_range _ _ _ hF' _ h₂, mul_zero]
   -- Otherwise `A × B` is compact exactly when `A` and `B` are, and both sides vanish if not.
+  have hcompact : IsCompact (f.prodMap g ⁻¹' {y}) ↔ IsCompact A ∧ IsCompact B := by
+    rw [hpre, TauCeti.isCompact_prod_iff_of_nonempty (hAne.prod hBne)]
   by_cases hA : IsCompact A
   swap
-  · have hP : ¬IsCompact (f.prodMap g ⁻¹' {y}) := fun hP ↦ hA <| by
-      simpa only [hpre, fst_image_prod _ hBne] using hP.image continuous_fst
+  · have hP : ¬IsCompact (f.prodMap g ⁻¹' {y}) := fun hp ↦ hA (hcompact.mp hp).1
     rw [localDegree_of_not_isCompact _ _ _ _ hP, localDegree_of_not_isCompact _ _ _ _ hA, zero_mul]
   by_cases hB : IsCompact B
   swap
-  · have hP : ¬IsCompact (f.prodMap g ⁻¹' {y}) := fun hP ↦ hB <| by
-      simpa only [hpre, snd_image_prod hAne] using hP.image continuous_snd
+  · have hP : ¬IsCompact (f.prodMap g ⁻¹' {y}) := fun hp ↦ hB (hcompact.mp hp).2
     rw [localDegree_of_not_isCompact _ _ _ _ hP, localDegree_of_not_isCompact _ _ _ _ hB, mul_zero]
   -- The fundamental class along `A × B` is the cross product of those along `A` and `B`
   -- (`fundamentalClassOn_prod`), and the cross product is natural, so `f × g` carries it to the
   -- cross product of `deg f • o₁' y.1` and `deg g • o₂' y.2`, which restricts to the product
   -- local orientation at `y` times `deg f * deg g`.
-  have hP : IsCompact (f.prodMap g ⁻¹' {y}) := hpre ▸ hA.prod hB
+  have hP : IsCompact (f.prodMap g ⁻¹' {y}) := hcompact.mpr ⟨hA, hB⟩
   rw [localDegree_eq_iff _ _ hEF hEF' _ hP,
     ← (o₁.prod hE o₂).localHomologyRestriction_fundamentalClassOn_of_subset hEF (hA.prod hB) hP
       hpre.subset, fundamentalClassOn_prod hE hF o₁ o₂ hA hB, ← ModuleCat.comp_apply,

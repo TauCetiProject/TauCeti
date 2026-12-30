@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Liouville.Prod
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # Product stops of Liouville completions
@@ -45,6 +46,12 @@ variable {Ω : SmoothTwoForm (I.prod J) (M × N)} {Λ : SmoothForm (I.prod J) (M
   (hN : IsLiouvilleCompletion τ β V) (hY : RoughForm.interior Y τ.val = β.val)
   (hS : S ⊆ frontier W) (hT : T ⊆ frontier V)
 
+include hM hX in
+/-- The relative skeleton contains the nonempty skeleton of the completion. -/
+theorem relativeLiouvilleSkeleton_nonempty [Nonempty M] (S : Set M) :
+    (relativeLiouvilleSkeleton X S).Nonempty :=
+  (hM.liouvilleSkeleton_nonempty hX).mono liouvilleSkeleton_subset_relativeLiouvilleSkeleton
+
 include h hXY hM hX hN hY hS hT
 
 /-- For nonempty completions the product stop is empty exactly when both stops are empty. -/
@@ -55,13 +62,8 @@ theorem productStop_eq_empty_iff [Nonempty M] [Nonempty N] :
     h.relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier hXY,
     ← hM.isCompact_relativeLiouvilleSkeleton_iff hX hS,
     ← hN.isCompact_relativeLiouvilleSkeleton_iff hY hT]
-  refine ⟨fun hc ↦ ?_, fun ⟨hs, ht⟩ ↦ hs.prod ht⟩
-  have hx := (hM.liouvilleSkeleton_nonempty hX).mono
-    (liouvilleSkeleton_subset_relativeLiouvilleSkeleton (F := S))
-  have hy := (hN.liouvilleSkeleton_nonempty hY).mono
-    (liouvilleSkeleton_subset_relativeLiouvilleSkeleton (F := T))
-  exact ⟨by simpa only [fst_image_prod _ hy] using hc.image continuous_fst,
-    by simpa only [snd_image_prod hx] using hc.image continuous_snd⟩
+  exact isCompact_prod_iff_of_nonempty ((hM.relativeLiouvilleSkeleton_nonempty hX S).prod
+    (hN.relativeLiouvilleSkeleton_nonempty hY T))
 
 /-- For nonempty completions the product stop is closed exactly when both stops are closed. -/
 theorem isClosed_productStop_iff [Nonempty M] [Nonempty N] :
@@ -71,18 +73,8 @@ theorem isClosed_productStop_iff [Nonempty M] [Nonempty N] :
     h.relativeLiouvilleSkeleton_prodVectorField_prod_inter_frontier hXY,
     ← hM.isClosed_relativeLiouvilleSkeleton_iff hX hS,
     ← hN.isClosed_relativeLiouvilleSkeleton_iff hY hT]
-  refine ⟨fun hc ↦ ?_, fun ⟨hs, ht⟩ ↦ hs.prod ht⟩
-  obtain ⟨x, hx⟩ := hM.liouvilleSkeleton_nonempty hX
-  obtain ⟨y, hy⟩ := hN.liouvilleSkeleton_nonempty hY
-  constructor
-  · rw [← mk_preimage_prod_left (s := relativeLiouvilleSkeleton X S)
-      (t := relativeLiouvilleSkeleton Y T)
-      (liouvilleSkeleton_subset_relativeLiouvilleSkeleton hy)]
-    exact hc.preimage (continuous_id.prodMk continuous_const)
-  · rw [← mk_preimage_prod_right (s := relativeLiouvilleSkeleton X S)
-      (t := relativeLiouvilleSkeleton Y T)
-      (liouvilleSkeleton_subset_relativeLiouvilleSkeleton hx)]
-    exact hc.preimage (continuous_const.prodMk continuous_id)
+  exact isClosed_prod_iff_of_nonempty ((hM.relativeLiouvilleSkeleton_nonempty hX S).prod
+    (hN.relativeLiouvilleSkeleton_nonempty hY T))
 
 end IsLiouvilleCompletion
 

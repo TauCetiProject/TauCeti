@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.Topology.Algebra.Module.LinearPMap
+import TauCeti.Topology.Constructions.SumProd
 
 /-!
 # Direct sums of partial linear maps on `L^p` products
@@ -178,12 +179,7 @@ theorem isClosed_withLpProdMap_iff : (f.withLpProdMap p g).IsClosed ↔ f.IsClos
     simp [← Homeomorph.coe_toEquiv, Homeomorph.prodProdProdComm]
   unfold LinearPMap.IsClosed
   rw [hgraph, Φ.isClosed_preimage]
-  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hf, hg⟩ ↦ hf.prod hg⟩
-  -- Both graphs contain `0`, so each graph is a slice of their product.
-  · simpa only [mk_preimage_prod_left g.graph.zero_mem] using
-      h.preimage (Continuous.prodMk_left (0 : F × F'))
-  · simpa only [mk_preimage_prod_right f.graph.zero_mem] using
-      h.preimage (Continuous.prodMk_right (0 : E × E'))
+  exact TauCeti.isClosed_prod_iff_of_nonempty ⟨(0, 0), f.graph.zero_mem, g.graph.zero_mem⟩
 
 /-- The direct sum of closed partial linear maps is closed. -/
 theorem IsClosed.withLpProdMap (hf : f.IsClosed) (hg : g.IsClosed) :

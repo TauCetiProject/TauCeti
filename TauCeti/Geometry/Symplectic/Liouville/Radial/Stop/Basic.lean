@@ -97,16 +97,6 @@ theorem productStop_def (s : Set E) (t : Set F) :
     productStop s t = Metric.sphere 0 1 ∩ (relativeSkeleton s ×ˢ relativeSkeleton t) := by
   rw [productStop]
 
-/-- Every product stop lies on the unit sphere of the product. -/
-theorem productStop_subset_sphere (s : Set E) (t : Set F) :
-    productStop s t ⊆ Metric.sphere 0 1 :=
-  inter_subset_left
-
-/-- Taking the unit section of a product stop leaves it unchanged. -/
-@[simp] theorem sphere_inter_productStop (s : Set E) (t : Set F) :
-    Metric.sphere 0 1 ∩ productStop s t = productStop s t :=
-  inter_eq_self_of_subset_right (productStop_subset_sphere s t)
-
 /-- Membership requires unit norm and membership of each component in its cone. -/
 @[simp, grind =] theorem mem_productStop {p : E × F} {s : Set E} {t : Set F} :
     p ∈ productStop s t ↔ ‖p‖ = 1 ∧ p.1 ∈ relativeSkeleton s ∧ p.2 ∈ relativeSkeleton t := by
@@ -205,8 +195,9 @@ theorem relativeLiouvilleSkeleton_dilation_productStop {c : ℝ} (hc : 0 < c)
     relativeLiouvilleSkeleton (I := 𝓘(ℝ, E × F)) (fun p : E × F ↦ c • p) (productStop s t) =
       relativeLiouvilleSkeleton (I := 𝓘(ℝ, E)) (fun x : E ↦ c • x) (Metric.sphere 0 1 ∩ s) ×ˢ
       relativeLiouvilleSkeleton (I := 𝓘(ℝ, F)) (fun y : F ↦ c • y) (Metric.sphere 0 1 ∩ t) := by
-  rw [← sphere_inter_productStop s t, relativeLiouvilleSkeleton_dilation_sphere_inter hc,
-    relativeSkeleton_productStop,
+  have h : Metric.sphere 0 1 ∩ productStop s t = productStop s t := by
+    rw [productStop_def, ← inter_assoc, inter_self]
+  rw [← h, relativeLiouvilleSkeleton_dilation_sphere_inter hc, relativeSkeleton_productStop,
     relativeLiouvilleSkeleton_dilation_sphere_inter hc,
     relativeLiouvilleSkeleton_dilation_sphere_inter hc]
 
