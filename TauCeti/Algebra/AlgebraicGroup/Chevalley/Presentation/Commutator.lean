@@ -100,18 +100,6 @@ theorem commutatorElement_mem_of_isNotG2_of_root_eq_add [(t.rationalRootSystem h
         (IsSteinbergRelator.commutator_add hγ hdouble hdouble' u v)]
       exact hγH _
 
-/-- An integral multiple of an integral multiple of `y` is an integral multiple of `y`. The
-parameters in the `G₂` relators have this shape, with `m = 1, 2, 3`. -/
-private theorem intCast_mul_mem_zmultiples_of_eq {n : ℤ} {x y : A} (m : ℤ) (h : x = m * y) :
-    (n : A) * x ∈ AddSubgroup.zmultiples y := by
-  rw [h, ← mul_assoc, ← Int.cast_mul]
-  exact AddSubgroup.intCast_mul_mem_zmultiples _ _
-
-/-- The variant of `intCast_mul_mem_zmultiples_of_eq` with a negated coefficient. -/
-private theorem neg_intCast_mul_mem_zmultiples_of_eq {n : ℤ} {x y : A} (m : ℤ) (h : x = m * y) :
-    -(n : A) * x ∈ AddSubgroup.zmultiples y :=
-  neg_mul (n : A) x ▸ neg_mem (intCast_mul_mem_zmultiples_of_eq m h)
-
 /-- In type `G₂`, if the roots `α` and `β` sum to a short root `γ`, the commutator of their
 generators is a product of generators at `γ` and at two or three further roots `jα + kβ` with
 `j, k > 0`, by the three- or four-factor relation. The hypothesis `hmem` is stated for the
@@ -132,8 +120,11 @@ private theorem g2_commutatorElement_mem_of_short_sum {ht : G2.Valid} {α β γ 
       g2SimplyConnectedRootDatum.root α + g2SimplyConnectedRootDatum.root β := by
     rwa [← simplyConnectedRootDatum_G2 ht]
   set R := G2.simplyConnectedRootDatum ht
-  have hn {n : ℤ} {x y : A} := intCast_mul_mem_zmultiples_of_eq (n := n) (x := x) (y := y)
-  have hn' {n : ℤ} {x y : A} := neg_intCast_mul_mem_zmultiples_of_eq (n := n) (x := x) (y := y)
+  -- The parameters in the relators have the form `± n (m y)`, with `m = 1, 2, 3`.
+  have hn {n : ℤ} {x y : A} (m : ℤ) (h : x = m * y) : (n : A) * x ∈ AddSubgroup.zmultiples y :=
+    AddSubgroup.int_mul_mem n (h ▸ AddSubgroup.intCast_mul_mem_zmultiples y m)
+  have hn' {n : ℤ} {x y : A} (m : ℤ) (h : x = m * y) : -(n : A) * x ∈ AddSubgroup.zmultiples y :=
+    neg_mul (n : A) x ▸ neg_mem (hn m h)
   have hγH := hmem γ 1 1 one_pos one_pos (by rw [hγ, one_nsmul, one_nsmul])
   rcases g2Length_eq_one_or_eq_three α with hαs | hαl <;>
     rcases g2Length_eq_one_or_eq_three β with hβs | hβl
@@ -174,8 +165,7 @@ private theorem g2_commutatorElement_mem_of_short_sum {ht : G2.Valid} {α β γ 
       (hmem ζ 2 3 two_pos three_pos (by rw [hζ, hδ, hγ]; module) _
         (hn 1 (by push_cast; ring)))
   · -- Two long roots have a long sum.
-    have := g2Length_eq_three_of_long_add_long_eq_root α β γ hαl hβl hγn
-    omega
+    exact absurd (g2Length_eq_three_of_long_add_long_eq_root α β γ hαl hβl hγn) (by omega)
 
 /-- **Commutators of root generators in type `G₂`.** If the roots `α` and `β` of `G₂` sum to a
 root `γ`, the commutator of `X_α(u)` and `X_β(v)` lies in every subgroup containing the generators

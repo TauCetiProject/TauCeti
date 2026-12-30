@@ -57,16 +57,6 @@ variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht) {K : Type v} 
 
 /-! ### The value of a root element -/
 
-/-- The estimate behind (V3): an integral multiple of `uᵖ v^q` has value at least `p k + q l` if
-`u` and `v` have value at least `k` and `l`. -/
-private theorem coe_le_apply_of_mem_zmultiples {u v w : K} {p q : ℕ} {k l : ℝ}
-    (hu : (k : WithTop ℝ) ≤ ω u) (hv : (l : WithTop ℝ) ≤ ω v)
-    (hw : w ∈ AddSubgroup.zmultiples (u ^ p * v ^ q)) :
-    ((p * k + q * l : ℝ) : WithTop ℝ) ≤ ω w := by
-  refine le_trans ?_ (ω.le_map_of_mem_zmultiples hw)
-  simp only [ω.map_mul, ω.map_pow, ← nsmul_eq_mul, WithTop.coe_add, WithTop.coe_nsmul]
-  gcongr
-
 /-- The value `ω c` of an element `x_γ(c)` of the root subgroup of `γ`. Outside the root subgroup it
 is not meaningful. -/
 private noncomputable def rootValue (γ : Fin t.numRoots) (g : D.points K) : WithTop ℝ :=
@@ -177,12 +167,16 @@ noncomputable def bruhatTitsValuation (hω : ∃ x : K, x ≠ 0 ∧ ω x ≠ 0) 
     rw [hb, rootValue_rootSubgroupPoints] at hv
     rw [ha, hb]
     refine D.commutatorElement_rootSubgroupPoints_mem (u := a.toAdd) (v := b.toAdd)
-      (t.root_add_root_ne_zero_of_rootSystemBaseChange_ne_neg_smul ht R hij)
+      (fun h ↦ hij 1 one_pos <| by
+        rw [one_smul]
+        exact eq_neg_of_add_eq_zero_right
+          ((t.root_rootSystemBaseChange_add_root_eq_zero_iff ht R i j).mpr h))
       fun δ p q hp hq hδ w hw ↦ ?_
     refine Subgroup.subset_closure ⟨δ, p, q, hp, hq,
       (t.root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff ht R i j δ p q).mpr hδ, by simp, ?_⟩
     rw [rootValue_rootSubgroupPoints]
-    exact coe_le_apply_of_mem_zmultiples ω hu hv hw
+    simpa only [← nsmul_eq_mul, WithTop.coe_add, WithTop.coe_nsmul, toAdd_ofAdd] using
+      ω.nsmul_add_nsmul_le_map_of_mem_zmultiples hu hv hw
   apply_eq_two_smul i j h :=
     absurd h (RootPairing.isIndivisible_iff.mp (t.isIndivisible_rootSystemBaseChange ht R j) i)
   apply_reflectionPerm_left_eq_neg_of_mul_mul_mem_reflectionCoset _ u u' u'' h :=

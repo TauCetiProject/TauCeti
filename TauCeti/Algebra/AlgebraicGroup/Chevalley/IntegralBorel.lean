@@ -28,6 +28,8 @@ a valued field with valuation ring `O`, these are the cells of the Iwasawa decom
 
 ## Main results
 
+* `TauCeti.DynkinType.ChevalleyDatum.mem_map_positivePoints_of_forall_apply_mem`: an element of
+  `U(A)` with matrix entries in the image of `O` comes from `U(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.positivePoints_inf_range_map`: `U(A) ∩ 𝒢(O) = U(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.borelSubgroup_inf_range_map`: `B(A) ∩ 𝒢(O) = B(O)`.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_mul_torusPoints_mul_map_eq_iff`: `T(s')` lies in
@@ -51,38 +53,45 @@ universe v w
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht) {A : Type v} [CommRing A]
   {O : Type w} [CommRing O] {f : O →+* A}
 
-/-- **`U(A) ∩ 𝒢(O) = U(O)`**: a positive point over `A` that comes from a point over `O` comes from
-a positive point over `O`. -/
-theorem positivePoints_inf_range_map (f : O →+* A) :
-    D.positivePoints A ⊓ ((D.pointsPresentation O).map (D.pointsPresentation A) f).range =
-      (D.positivePoints O).map ((D.pointsPresentation O).map (D.pointsPresentation A) f) := by
+/-- A positive point over `A` whose matrix entries all come from `O` is the image of a positive
+point over `O`. The homomorphism `f : O →+* A` need not be injective. -/
+theorem mem_map_positivePoints_of_forall_apply_mem {g : D.points A} (hg : g ∈ D.positivePoints A)
+    (h : ∀ r s, ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
+      Matrix (Fin D.dim) (Fin D.dim) A) r s ∈ f.range) :
+    g ∈ (D.positivePoints O).map ((D.pointsPresentation O).map (D.pointsPresentation A) f) := by
   classical
-  refine le_antisymm ?_ (le_inf (D.map_positivePoints_le f) (Subgroup.map_le_range _ _))
-  rintro _ ⟨hg, k, rfl⟩
   let l := (posRoots (t.rationalRootSystem ht) (t.rationalBase ht)).toFinset.toList
   have hl : l.Nodup := Finset.nodup_toList _
   have hlP (γ) : γ ∈ l ↔ γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by simp [l]
   rw [positivePoints_def] at hg
-  obtain ⟨x, hx⟩ := (D.mem_subsystemPoints_iff_exists_list_prod_of_degree (t.weightDegree ht)
+  obtain ⟨x, rfl⟩ := (D.mem_subsystemPoints_iff_exists_list_prod_of_degree (t.weightDegree ht)
     (fun _ ↦ t.weightDegree_root_pos_iff ht) hl hlP).mp hg
   -- The root coordinates are integral polynomials in the matrix entries, which come from `O`.
   have hmem : ∀ γ ∈ l, x γ ∈ f.toIntAlgHom.range := by
     refine D.parameters_mem_of_list_prod_rootSubgroupPoints_mem hl (t.weightDegree ht)
       (fun γ hγ ↦ t.weightDegree_root_pos ht ((hlP γ).mp hγ)) _ x fun r s ↦ ?_
-    refine ⟨((k : Matrix.GeneralLinearGroup (Fin D.dim) O) : Matrix _ _ O) r s, ?_⟩
-    have h := congrArg (fun g : D.points A ↦
-      ((g : Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix _ _ A) r s) hx
-    simpa [GeneralLinear.IntegralPointsPresentation.coe_map_apply, ← Units.coeHom_apply,
-      map_list_prod, Function.comp_def] using h.symm
+    obtain ⟨o, ho⟩ := h r s
+    exact ⟨o, by simpa [← Units.coeHom_apply, map_list_prod, Function.comp_def] using ho⟩
   choose! y hy using hmem
   refine ⟨(l.map fun γ ↦ D.rootSubgroupPoints γ O (ofAdd (y γ))).prod, ?_, ?_⟩
   · refine list_prod_mem fun g hg ↦ ?_
     obtain ⟨γ, hγ, rfl⟩ := List.mem_map.mp hg
     exact D.rootSubgroupPoints_mem_positivePoints O ((hlP γ).mp hγ) _
-  · rw [← hx, map_list_prod, List.map_map]
+  · rw [map_list_prod, List.map_map]
     refine congrArg List.prod (List.map_congr_left fun γ hγ ↦ ?_)
     rw [Function.comp_apply, map_rootSubgroupPoints, toAdd_ofAdd]
     exact congrArg _ (congrArg ofAdd (hy γ hγ))
+
+/-- **`U(A) ∩ 𝒢(O) = U(O)`**: a positive point over `A` that comes from a point over `O` comes from
+a positive point over `O`. -/
+theorem positivePoints_inf_range_map (f : O →+* A) :
+    D.positivePoints A ⊓ ((D.pointsPresentation O).map (D.pointsPresentation A) f).range =
+      (D.positivePoints O).map ((D.pointsPresentation O).map (D.pointsPresentation A) f) := by
+  refine le_antisymm ?_ (le_inf (D.map_positivePoints_le f) (Subgroup.map_le_range _ _))
+  rintro _ ⟨hg, k, rfl⟩
+  refine D.mem_map_positivePoints_of_forall_apply_mem hg fun r s ↦ ?_
+  rw [GeneralLinear.IntegralPointsPresentation.coe_map_apply]
+  exact ⟨_, rfl⟩
 
 /-- The diagonal entries of `u T(s)`, for `u ∈ U(A)`, are the values of the weights at `s`. -/
 private theorem coe_mul_torusPoints_apply_self {u : D.points A} (hu : u ∈ D.positivePoints A)

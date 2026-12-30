@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.Matrix.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Basic
 public import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.CartanType
 
@@ -104,16 +103,14 @@ theorem root_rootSystemBaseChange_eq_nsmul_add_nsmul_iff (a b d : Fin t.numRoots
   rw [← t.root_rationalRootSystem_eq_nsmul_add_nsmul_iff ht]
   simp only [root_rootPairingBaseChange, ← map_nsmul, ← map_add, (piAlgebraMap_injective K).eq_iff]
 
-/-- If a root over `K` is not a negative multiple of another, then the two integral
-roots are not opposite. -/
-theorem root_add_root_ne_zero_of_rootSystemBaseChange_ne_neg_smul [PartialOrder K]
-    [ZeroLEOneClass K] {i j : Fin t.numRoots}
-    (hij : ∀ c : K, 0 < c →
-      (t.rootSystemBaseChange ht K).root j ≠ -(c • (t.rootSystemBaseChange ht K).root i)) :
-    (t.simplyConnectedRootDatum ht).root i + (t.simplyConnectedRootDatum ht).root j ≠ 0 := by
-  refine fun h ↦ hij 1 one_pos ?_
-  ext k
-  simp [piAlgebraMap_apply, eq_neg_of_add_eq_zero_right h]
+/-- Extending scalars preserves and reflects opposite roots. -/
+theorem root_rootSystemBaseChange_add_root_eq_zero_iff (a b : Fin t.numRoots) :
+    (t.rootSystemBaseChange ht K).root a + (t.rootSystemBaseChange ht K).root b = 0 ↔
+      (t.simplyConnectedRootDatum ht).root a + (t.simplyConnectedRootDatum ht).root b = 0 := by
+  rw [root_rootPairingBaseChange, root_rootPairingBaseChange, ← map_add,
+    map_eq_zero_iff _ (piAlgebraMap_injective K)]
+  simp only [funext_iff, Pi.add_apply, Pi.zero_apply, root_rationalRootSystem]
+  norm_cast
 
 /-- The pinned Bourbaki-numbered base after extending the rational root system to `K`. -/
 abbrev baseChangeBase : (t.rootSystemBaseChange ht K).Base :=

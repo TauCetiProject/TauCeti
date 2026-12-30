@@ -58,6 +58,8 @@ they induce on the ring.
   `v (±1) = 0` for the units `±1` of `ℤ`.
 * `AddValuation.le_map_nsmul`: `v x ≤ v (n • x)`; so `AddValuation.le_map_of_mem_zmultiples`:
   `v x ≤ v y` for an integral multiple `y` of `x`.
+* `AddValuation.nsmul_add_nsmul_le_map_of_mem_zmultiples`: lower bounds `a ≤ v x` and `b ≤ v y` give
+  the bound `m • a + n • b` for the integral multiples of `x ^ m * y ^ n`.
 * `AddValuation.three_le_encard_range`: an additive valuation with a finite nonzero value takes at
   least three values.
 * `AddValuation.map_eq_zero_of_isUnit`, `AddValuation.map_le_map_of_dvd`: for an additive valuation
@@ -221,6 +223,15 @@ theorem le_map_of_mem_zmultiples {R : Type*} [Ring R] (v : AddValuation R Γ₀)
     exact v.le_map_nsmul m x
   · rw [neg_zsmul, natCast_zsmul, v.map_neg]
     exact v.le_map_nsmul m x
+
+/-- An integral multiple of `x ^ m * y ^ n` has valuation at least `m • a + n • b` if `x` and `y`
+have valuation at least `a` and `b`. -/
+theorem nsmul_add_nsmul_le_map_of_mem_zmultiples {R : Type*} [Ring R] (v : AddValuation R Γ₀)
+    {x y z : R} {m n : ℕ} {a b : Γ₀} (hx : a ≤ v x) (hy : b ≤ v y)
+    (hz : z ∈ AddSubgroup.zmultiples (x ^ m * y ^ n)) : m • a + n • b ≤ v z := by
+  refine le_trans ?_ (v.le_map_of_mem_zmultiples hz)
+  rw [v.map_mul, v.map_pow, v.map_pow]
+  gcongr
 
 /-- An additive valuation with a value `v x` different from `0` and `⊤` takes at least three values,
 namely `v 0 = ⊤`, `v 1 = 0` and `v x`. -/
