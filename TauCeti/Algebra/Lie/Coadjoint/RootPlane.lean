@@ -415,9 +415,9 @@ theorem mem_lieAnnihilator_iff (h : IsRootPlane B t α E J) (hB : B.lieInvariant
   rw [hB.mem_lieAnnihilator_iff, h.lie_left]
   simp [map_eq_zero_iff B hinj, map_eq_zero_iff J h.injective]
 
-/-- For a separating invariant form `B` over a domain, a root plane with `α(p) ≠ 0` meets the stabilizer of `B p`
-only in `0`, so it injects into the algebraic tangent model `L ⧸ L_ν` of the coadjoint orbit
-through `ν = B p`. -/
+/-- For a separating invariant form `B` over a domain, a root plane with `α(p) ≠ 0` meets the
+stabilizer of `B p` only in `0`, so it injects into the algebraic tangent model `L ⧸ L_ν` of the
+coadjoint orbit through `ν = B p`. -/
 theorem disjoint_lieAnnihilator (h : IsRootPlane B t α E J) (hB : B.lieInvariant L)
     (hsep : B.SeparatingLeft) {p : t} (hp : α p ≠ 0) :
     Disjoint E (lieAnnihilator R L (B p)).toSubmodule := by
@@ -529,8 +529,8 @@ variable {R L : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Lie
   [LieAlgebra R L]
 
 /-- Let `t` contain every element commuting with it. Two root pairs `x, y` and `u, w` of `t` with
-the same root, `B`-orthogonal for a positive definite invariant form, satisfy `⁅x, u⁆ = -⁅y, w⁆` and `⁅y, u⁆ = ⁅x, w⁆`: the brackets
-`⁅x, u⁆ + ⁅y, w⁆` and `⁅x, w⁆ - ⁅y, u⁆` commute with `t`, so they lie in `t`, and they are
+the same root, `B`-orthogonal for a positive definite invariant form, satisfy `⁅x, u⁆ = -⁅y, w⁆`
+and `⁅y, u⁆ = ⁅x, w⁆`: the brackets `⁅x, u⁆ + ⁅y, w⁆` and `⁅x, w⁆ - ⁅y, u⁆` commute with `t`, so they lie in `t`, and they are
 orthogonal to `t`. -/
 private theorem lie_eq_neg_lie_and_lie_eq_lie (B : LinearMap.BilinForm R L)
     (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) {t : Submodule R L}
