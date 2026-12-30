@@ -97,12 +97,8 @@ theorem exists_bialgHom_forall_inv_mul_mul_inv_mem {H : _root_.CommHopfAlgCat.{v
     refine ⟨(Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H),
       fun a ha ↦ ?_, fun A _ _ g hg s t _ ↦ ?_⟩
     · rw [BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, I.counit_eq_zero ha, map_zero]
-    · have h1 (p : WithConv (SymmetricAlgebra k k →ₐ[k] A)) : BialgHom.mapDomain
-          ((Bialgebra.unitBialgHom k (SymmetricAlgebra k k)).comp
-            (Bialgebra.counitBialgHom k H)) p = 1 := by
-        ext a
-        simp
-      rw [h1, h1, inv_one, one_mul, mul_one]
+    · rw [BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom,
+        BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, inv_one, one_mul, mul_one]
       exact hmem hg ((mem_quotientPointsSubgroup_iff H I _ g).mp hg x hxI)
   · obtain ⟨φ, hφ⟩ := hI.exists_bialgHom_apply_eq_ι_one hx
       (mt Ideal.Quotient.eq_zero_iff_mem.mp (mt HopfIdeal.mem_toIdeal.mp hxI))
