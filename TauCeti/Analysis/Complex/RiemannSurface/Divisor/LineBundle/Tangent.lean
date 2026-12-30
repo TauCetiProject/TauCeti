@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.LineBundle.MeromorphicSection
 public import TauCeti.Analysis.Complex.RiemannSurface.Genus
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Trivialization
 
 /-!
 # The degree of the tangent bundle of a compact Riemann surface
@@ -25,8 +24,9 @@ The degree is read off a meromorphic section. A `1`-form `η` meromorphic and of
 everywhere has a canonical divisor `K = div η` of degree `-χ(X)`
 (`TauCeti.RiemannSurface.IsCanonicalDivisor.degree_eq_neg_eulerChar`). The vector field `v` dual
 to `η`, with `η(v) = 1` wherever `η` does not vanish, is a meromorphic section of `TX`. In the chart
-`z` at a point, `η = f dz` and the coordinate of `v` in the trivialization of `TX` is `dz(v)`
-(`TauCeti.Manifold.trivializationAt_snd_eq_mfderiv_chartAt`), so the coordinate of `v` is `1 / f`.
+`z` at a point, `η = f dz` and `f` times the coordinate of `v` in the trivialization of `TX` is
+`η(v)` (`TauCeti.RiemannSurface.OneForm.coeff_mul_trivializationAt_snd`), so the coordinate of `v`
+is `1 / f`.
 Hence `v` has divisor `-K` and `deg TX = -deg K = χ(X)`.
 
 ## Main results
@@ -70,20 +70,6 @@ local instance instIsManifoldAnalyticTangent : IsManifold 𝓘(ℂ) ω X :=
 
 /-! ### The vector field dual to a `1`-form -/
 
-/-- **`η = f dz` pairs with the trivialization of the tangent bundle.** In the chart `z` at `x`,
-the coefficient `f` of a `1`-form `η` times the coordinate of a tangent vector `v` in the
-trivialization of the tangent bundle at `x` is `η(v)`. -/
-private theorem coeff_mul_trivializationAt_tangentSpace_snd (η : OneForm X) {x z : X}
-    (hz : z ∈ (chartAt ℂ x).source) (v : TangentSpace 𝓘(ℂ) z) :
-    η.coeff (chartAt ℂ x) (chartAt ℂ x z) * (trivializationAt ℂ (TangentSpace 𝓘(ℂ)) x ⟨z, v⟩).2 =
-      η z v := by
-  have h := OneForm.coeff_smul_mvfderiv η (IsManifold.chart_mem_maximalAtlas x)
-    ((chartAt ℂ x).map_source hz)
-  rw [(chartAt ℂ x).left_inv hz] at h
-  rw [Manifold.trivializationAt_snd_eq_mfderiv_chartAt hz, ← h, smul_apply, smul_eq_mul]
-  -- `mvfderiv` of the chart is its `mfderiv`, read in `ℂ`
-  rfl
-
 /-- The vector field dual to a `1`-form `η`: at `z` the tangent vector `v` with `η(v) = 1` when
 `η z ≠ 0`, and `0` when `η z = 0`. -/
 private def dualVectorField (η : OneForm X) (z : X) : TangentSpace 𝓘(ℂ) z :=
@@ -94,7 +80,7 @@ private theorem trivializationAt_dualVectorField (η : OneForm X) {x z : X}
     (hz : z ∈ (chartAt ℂ x).source) :
     (trivializationAt ℂ (TangentSpace 𝓘(ℂ)) x ⟨z, dualVectorField η z⟩).2 =
       (η.coeff (chartAt ℂ x) (chartAt ℂ x z))⁻¹ := by
-  have h := coeff_mul_trivializationAt_tangentSpace_snd η hz (dualVectorField η z)
+  have h := η.coeff_mul_trivializationAt_snd hz (dualVectorField η z)
   by_cases hu : η z ((tangentSpaceCastModel 𝓘(ℂ) z).symm 1) = 0
   · -- `η` vanishes at `z`, so both its coefficient and the dual vector are zero
     have hη : η z = 0 := covector_ext (v := (tangentSpaceCastModel 𝓘(ℂ) z).symm 1)
@@ -103,11 +89,10 @@ private theorem trivializationAt_dualVectorField (η : OneForm X) {x z : X}
       ((chartAt ℂ x).map_source hz)
     rw [(chartAt ℂ x).left_inv hz, hη, smul_eq_zero] at hc
     have hv : dualVectorField η z = 0 := by simp [dualVectorField, hu]
-    rw [hv, Manifold.trivializationAt_snd_eq_mfderiv_chartAt hz, map_zero,
+    rw [hv, ← Trivialization.continuousLinearMapAt_apply_of_mem (R := ℂ) _ (by simpa using hz),
+      map_zero,
       hc.resolve_right (OneForm.mvfderiv_ne_zero (IsManifold.chart_mem_maximalAtlas x) hz),
       inv_zero]
-    -- the zero of the model fibre `TangentSpace 𝓘(ℂ) (chartAt ℂ x z)` is the zero of `ℂ`
-    rfl
   · rw [dualVectorField, map_smul, smul_eq_mul, inv_mul_cancel₀ hu] at h
     exact eq_inv_of_mul_eq_one_right h
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.MFDeriv.Tangent
+public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
@@ -20,9 +20,7 @@ core, restated with fibres `TangentSpace I x`, so that linearity and atlas insta
 
 The preferred chart determines the inverse tangent trivialization on each fibre.
 Expressing it in the model space gives a single formula valid inside and outside the chart
-(`TauCeti.Manifold.symmL_trivializationAt_eq_ite`). On the chart source, the trivialization itself
-reads a tangent vector through the derivative of the chart
-(`TauCeti.Manifold.trivializationAt_snd_eq_mfderiv_chartAt`).
+(`TauCeti.Manifold.symmL_trivializationAt_eq_ite`).
 -/
 
 public section
@@ -84,15 +82,5 @@ theorem symmL_trivializationAt_eq_ite {x z : M} :
   · exact TangentBundle.symmL_trivializationAt_eq_core hz
   · ext u
     exact Trivialization.symmL_apply_of_notMem _ (by simpa using hz) u
-
-/-- **The tangent trivialization at `x` is the derivative of the chart at `x`.** On the source of
-the chart at `x`, the coordinate of a tangent vector `v` at `z` in the trivialization of the
-tangent bundle at `x` is the derivative of that chart at `z` applied to `v`. -/
-theorem trivializationAt_snd_eq_mfderiv_chartAt {x z : M} (hz : z ∈ (chartAt H x).source)
-    (v : TangentSpace I z) :
-    (trivializationAt E (TangentSpace I) x ⟨z, v⟩).2 = mfderiv I I (chartAt H x) z v := by
-  rw [mfderiv_chartAt_eq_tangentCoordChange hz]
-  -- both sides are the derivative of the chart change from `z` to `x`, applied to `v`
-  rfl
 
 end TauCeti.Manifold
