@@ -103,6 +103,8 @@ Splitting off these summands one at a time shows that `M` is free.
   generated submodule `N` over a local ring has an element outside `𝔪 • N`.
 * `Submodule.IsPrincipal.span_eq_bot_or_exists_mem_span_eq_span_singleton`: a principal submodule
   spanned by a set over a local ring is zero or is spanned by one element of the set.
+* `Submodule.IsPrincipal.exists_mem_ne_zero_span_eq_span_singleton`: if the set has a nonzero
+  element, then the submodule is spanned by a nonzero element of the set.
 * `Ideal.FG.isPrincipal_of_flat_of_isLocalRing`: a finitely generated flat ideal of a local ring
   is principal.
 
@@ -618,6 +620,19 @@ theorem Submodule.IsPrincipal.span_eq_bot_or_exists_mem_span_eq_span_singleton {
     rw [ha] at hxm
     exact hxm (smul_mem_smul ((IsLocalRing.mem_maximalIdeal _).2 hc) (mem_span_singleton_self a))
   exact ⟨_, hx, by rw [ha, span_singleton_smul_eq hc]⟩
+
+/-- Over a local ring, a principal submodule spanned by a set `s` with a nonzero element is spanned
+by a single nonzero element of `s`. -/
+theorem Submodule.IsPrincipal.exists_mem_ne_zero_span_eq_span_singleton {R M : Type*}
+    [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M] {s : Set M}
+    (hs : (span R s).IsPrincipal) (h : ∃ x ∈ s, x ≠ 0) :
+    ∃ x ∈ s, x ≠ 0 ∧ span R s = R ∙ x := by
+  obtain ⟨y, hy, hy0⟩ := h
+  have hne : span R s ≠ ⊥ := fun h ↦ hy0 (span_eq_bot.1 h y hy)
+  obtain ⟨x, hx, hspan⟩ := hs.span_eq_bot_or_exists_mem_span_eq_span_singleton.resolve_left hne
+  refine ⟨x, hx, ?_, hspan⟩
+  rintro rfl
+  exact hne (by simpa using hspan)
 
 /-- A finitely generated flat ideal of a local ring is principal: a finite flat module over a
 local ring is free (`Module.free_of_flat_of_isLocalRing`, Stacks Tag 00NZ), and a free ideal is

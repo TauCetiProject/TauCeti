@@ -22,6 +22,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -51,7 +52,9 @@ over any complete field, at any point where `φ y` is invertible. In contrast,
 Consequently two `C^n` frames along `f` differ by a `C^n` family of automorphisms of `G`
 (`TauCeti.contMDiffAt_trans_symm_of_contMDiffAt_frame`). A `C^n` frame along `f` over an open
 subset of `Y`, as a manifold, extends to a frame along `f` which is `C^n` over that subset
-(`TauCeti.exists_contMDiffOn_frame_extension`).
+(`TauCeti.exists_contMDiffOn_frame_extension`). A family `Θ` of linear maps `G → E b` over a set `W`
+of pairs `(p, b)`, `C^n` into the total space and invertible, gives frames `Θ_(a y)(f y)` along `f`,
+`C^n` where `a` and `f` are (`TauCeti.exists_contMDiffOn_frame_eq_of_isInvertible`).
 
 For `ε ≤ 1` the segment from `1` to `φ₀(y)⁻¹ ∘ φ(y)` stays in the ball of radius one about the
 identity, where every endomorphism is invertible, so composing it with `φ₀(y)` gives a homotopy of
@@ -253,6 +256,38 @@ theorem exists_contMDiffOn_frame_extension (φ₀ : ∀ y, G ≃L[ℝ] E (f y))
   simp only [Function.comp_apply, hφ hp.1]
   exact congrArg (fun y : U ↦ TotalSpace.mk' F (f y) (χ y p.2))
     (PartialDiffeomorph.subtypeVal_symm_apply U _ hp.1).symm
+
+omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y]
+  [VectorBundle ℝ F E] [FiniteDimensional ℝ G] in
+/-- **Frames along a map read from a family of linear maps.** Let `Θ p b : G → E b` be linear maps
+over a subset `W` of `P × B`, `C^n` into the total space of `E`. Let `a : Y → P` and `f` be `C^n` on
+a set `S`, with `(a y, f y) ∈ W` and `Θ (a y) (f y)` invertible for `y ∈ S`. Then there is a frame
+`ψ` of `E` along `f` which over `S` is `Θ (a y) (f y)` and `C^n` into the total space; off `S` it
+takes the values of any given frame `φ₀`. -/
+theorem exists_contMDiffOn_frame_eq_of_isInvertible {n : WithTop ℕ∞}
+    {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+    {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
+    (φ₀ : ∀ y, G ≃L[ℝ] E (f y)) {W : Set (P × B)} {Θ : P → ∀ b, G →L[ℝ] E b}
+    (hΘ : ContMDiffOn ((IP.prod IB).prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
+      (fun q : (P × B) × G ↦ TotalSpace.mk' F q.1.2 (Θ q.1.1 q.1.2 q.2)) (W ×ˢ univ))
+    {a : Y → P} {S : Set Y} (ha : ContMDiffOn IY IP n a S) (hf : ContMDiffOn IY IB n f S)
+    (hW : ∀ y ∈ S, (a y, f y) ∈ W) (hΘi : ∀ y ∈ S, (Θ (a y) (f y)).IsInvertible) :
+    ∃ ψ : ∀ y, G ≃L[ℝ] E (f y),
+      ContMDiffOn (IY.prod 𝓘(ℝ, G)) (IB.prod 𝓘(ℝ, F)) n
+        (fun q : Y × G ↦ TotalSpace.mk' F (f q.1) (ψ q.1 q.2)) (S ×ˢ univ) ∧
+      ∀ y ∈ S, ∀ v, ψ y v = Θ (a y) (f y) v := by
+  classical
+  let ψ (y : Y) : G ≃L[ℝ] E (f y) :=
+    if h : (Θ (a y) (f y)).IsInvertible then h.toContinuousLinearEquiv else φ₀ y
+  have hψ (y : Y) (hy : y ∈ S) (v : G) : ψ y v = Θ (a y) (f y) v := by
+    simp only [ψ, hΘi y hy, ↓reduceDIte,
+      ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv_apply]
+  have hc : ContMDiffOn (IY.prod 𝓘(ℝ, G)) ((IP.prod IB).prod 𝓘(ℝ, G)) n
+      (fun q : Y × G ↦ ((a q.1, f q.1), q.2)) (S ×ˢ univ) :=
+    ((ha.comp (contMDiffOn_fst (s := S ×ˢ univ)) fun _ hq ↦ hq.1).prodMk
+      (hf.comp (contMDiffOn_fst (s := S ×ˢ univ)) fun _ hq ↦ hq.1)).prodMk contMDiffOn_snd
+  refine ⟨ψ, (hΘ.comp hc fun q hq ↦ ⟨hW q.1 hq.1, mem_univ _⟩).congr fun q hq ↦ ?_, hψ⟩
+  simp only [comp_apply, hψ q.1 hq.1]
 
 omit [FiniteDimensional ℝ EY] [IsManifold IY ∞ Y] [T2Space Y] [SigmaCompactSpace Y] in
 /-- **The local frames of the proof.** Near every point `y₀`, the frame `φ₀ y₀` read in the

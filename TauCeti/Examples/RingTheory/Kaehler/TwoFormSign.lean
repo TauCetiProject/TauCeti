@@ -29,19 +29,19 @@ This file checks the last sign in the case `p = 3`, `τ = dx ∧ dy`, `D = Q = 0
 to compute `ℱ τ = x ^ 2 y ^ 2 dx ∧ dy` and `ℱ(ι_P τ) = ℱ(dy) = y ^ 2 dy`. Since `Q = 0`, the sum
 reduces to the term `L_P ^ 2 (ι_P (ℱ τ))`. Since `P ^ 3 = 0` (`Derivation.pPow_pderiv`) and
 `Q ^ 3 = 0`, the term `ι_{P ^ 3 - Q ^ 3} (ℱ τ)` vanishes. The remaining sum
-`L_P ^ 2 (x ^ 2 y ^ 2 dy) + y ^ 2 dy` is zero, while with the other sign the form
-`L_P ^ 2 (x ^ 2 y ^ 2 dy) - y ^ 2 dy` is not exact.
+`L_P²(ι_P(ℱ τ)) + ℱ(ι_P τ)` is zero, while with the other sign the form
+`L_P²(ι_P(ℱ τ)) - ℱ(ι_P τ)` is not exact.
 
 ## Main declarations
 
 * `TauCeti.Examples.CartierLiftSign.contractLeft_smul_dForm_mul_dForm`: the contraction of
-  `x ^ 2 y ^ 2 dx ∧ dy` with `P` is `x ^ 2 y ^ 2 dy`.
+  `a dx ∧ dy` with `P` is `a dy`.
 * `TauCeti.Examples.CartierLiftSign.lieP_lieP`: two Lie derivatives of `x ^ 2 y ^ 2 dy` along `P`
   give `2 y ^ 2 dy`.
 * `TauCeti.Examples.CartierLiftSign.lieP_lieP_add_eq_zero`:
-  `L_P ^ 2 (x ^ 2 y ^ 2 dy) + y ^ 2 dy = 0` in characteristic `3`.
+  `L_P²(ι_P(ℱ τ)) + ℱ(ι_P τ) = 0` in characteristic `3`.
 * `TauCeti.Examples.CartierLiftSign.lieP_lieP_sub_notMem_range_extDeriv`: in characteristic `3`,
-  `L_P ^ 2 (x ^ 2 y ^ 2 dy) - y ^ 2 dy` is not exact.
+  `L_P²(ι_P(ℱ τ)) - ℱ(ι_P τ)` is not exact.
 
 ## References
 
@@ -80,11 +80,11 @@ public noncomputable abbrev dForm (f : Poly k) : ExteriorAlgebra (Poly k) Ω[Pol
 public noncomputable abbrev lieP : Module.End k (ExteriorAlgebra (Poly k) Ω[Poly k⁄k]) :=
   (P k).deRhamLieDeriv (P k).D_apply_algebraMap_eq_zero
 
-/-- The contraction of `x ^ 2 y ^ 2 dx ∧ dy` with `P` is `x ^ 2 y ^ 2 dy`. -/
-public theorem contractLeft_smul_dForm_mul_dForm :
+/-- The contraction of `a dx ∧ dy` with `P` is `a dy`. -/
+public theorem contractLeft_smul_dForm_mul_dForm (a : Poly k) :
     contractLeft (Q := (0 : QuadraticForm (Poly k) Ω[Poly k⁄k])) (P k).liftKaehlerDifferential
-      ((X 0 ^ 2 * X 1 ^ 2 : Poly k) • (dForm k (X 0) * dForm k (X 1))) =
-      (X 0 ^ 2 * X 1 ^ 2 : Poly k) • dForm k (X 1) := by
+      (a • (dForm k (X 0) * dForm k (X 1))) =
+      a • dForm k (X 1) := by
   rw [_root_.map_smul, dForm, dForm, ExteriorAlgebra.ι, contractLeft_ι_mul, contractLeft_ι]
   simp
 
@@ -113,18 +113,17 @@ private theorem contract_lift :
 
 private theorem lift_contract : ℱ (ιP τ) = (X 1 ^ 2 : Poly k) • dForm k (X 1) := by
   have h : ιP τ = dForm k (X 1) := by
-    rw [dForm, dForm, ExteriorAlgebra.ι, contractLeft_ι_mul, contractLeft_ι]
-    simp
+    simpa only [one_smul] using contractLeft_smul_dForm_mul_dForm k 1
   rw [h, lift_dForm]
 
-/-- Katz's plus sign gives zero for `τ = dx ∧ dy` in characteristic three. -/
+/-- For `τ = dx ∧ dy`, Katz’s identity `L_P²(ι_P(ℱ τ)) + ℱ(ι_P τ) = 0` holds in characteristic 3. -/
 public theorem lieP_lieP_add_eq_zero :
     lieP k (lieP k (ιP (ℱ τ))) + ℱ (ιP τ) = 0 := by
   have h3 : (3 : Poly k) = 0 := by exact_mod_cast CharP.cast_eq_zero (Poly k) 3
   rw [contract_lift, lift_contract, lieP_lieP, ← add_smul,
     show (2 * X 1 ^ 2 + X 1 ^ 2 : Poly k) = 3 * X 1 ^ 2 by ring, h3, zero_mul, zero_smul]
 
-/-- The opposite sign gives a nonzero Cartier basis class, hence a non-exact form. -/
+/-- For `τ = dx ∧ dy`, the form `L_P²(ι_P(ℱ τ)) - ℱ(ι_P τ)` is not exact in characteristic 3. -/
 public theorem lieP_lieP_sub_notMem_range_extDeriv :
     lieP k (lieP k (ιP (ℱ τ))) - ℱ (ιP τ) ∉ LinearMap.range (extDeriv k (Poly k)) := by
   have : Nontrivial k := CharP.nontrivial_of_char_ne_one (v := 3) (by decide)

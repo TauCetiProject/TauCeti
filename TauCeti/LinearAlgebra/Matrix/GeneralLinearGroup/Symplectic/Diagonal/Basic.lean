@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Lie
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Index
 
 /-!
@@ -39,7 +40,8 @@ equation.
 * `TauCeti.GLSymplecticFin.RootSubgroupIndex.character`: the character of the diagonal torus
   belonging to a root.
 * `TauCeti.GLSymplecticFin.diagonal_mul_rootSubgroup_mul_inv`: conjugation scales a root parameter
-  by its root character.
+  by its root character. It is the case of multiplier `1` of
+  `TauCeti.GLSymplecticFin.diagGL_mul_rootSubgroup_mul_inv`, for diagonal similitudes.
 
 ## References
 
@@ -280,59 +282,62 @@ section Matrix
 
 variable [CommRing R]
 
+/-- Two pairs of units with the same quotient scale a parameter in the same way. -/
+private theorem units_mul_mul_inv_eq {x y z w : Rˣ} (h : x / y = z / w) (a : R) :
+    (x : R) * a * (y⁻¹ : Rˣ) = ((z / w : Rˣ) : R) * a := by
+  rw [← h, div_eq_mul_inv, Units.val_mul]
+  ring
+
+/-- **Conjugation of a root matrix by a diagonal similitude.** Let `d` be a family of units whose
+products over the hyperbolic pairs are all equal, so that `diag(d)` is a similitude of the standard
+alternating form. Conjugation by `diag(d)` multiplies the parameter of a root matrix by the quotient
+`d x / d y`, where `(x, y)` is the entry at which the root matrix has its parameter. -/
+theorem diagGL_mul_rootSubgroup_mul_inv (root : RootSubgroupIndex m) {d : Fin (m + m) → Rˣ}
+    {c : Rˣ} (hd : ∀ i, d (Fin.castAdd m i) * d (i.addNat m) = c) (a : R) :
+    GeneralLinearGroup.diagonal d *
+        ((root.hom (R := R) (.ofAdd a) : GLSymplecticFin m R) : GL (Fin (m + m)) R) *
+        (GeneralLinearGroup.diagonal d)⁻¹ =
+      ((root.hom (R := R) (.ofAdd
+        ((root.coefficient (Matrix.of fun x y ↦ d (finSumFinEquiv x) / d (finSumFinEquiv y)) : Rˣ) *
+          a)) : GLSymplecticFin m R) : GL (Fin (m + m)) R) := by
+  have hd' (i j : Fin m) : d (finSumFinEquiv (.inl i)) * d (finSumFinEquiv (.inr i)) =
+      d (finSumFinEquiv (.inl j)) * d (finSumFinEquiv (.inr j)) := by
+    simp only [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, Fin.natAdd_eq_addNat, hd]
+  cases root <;>
+    simp only [RootSubgroupIndex.hom_positiveLong, RootSubgroupIndex.hom_negativeLong,
+      RootSubgroupIndex.hom_difference, RootSubgroupIndex.hom_positiveSum,
+      RootSubgroupIndex.hom_negativeSum, positiveLongRootTransvectionHom_apply,
+      negativeLongRootTransvectionHom_apply, differenceShortRootHom_apply,
+      positiveSumShortRootHom_apply, negativeSumShortRootHom_apply, toAdd_ofAdd,
+      coe_positiveLongRootTransvectionUnit, coe_negativeLongRootTransvectionUnit,
+      coe_differenceShortRootUnit, coe_positiveSumShortRootUnit, coe_negativeSumShortRootUnit,
+      ← conj_mul, diagGL_mul_transvectionUnit_mul_inv, RootSubgroupIndex.coefficient_positiveLong,
+      RootSubgroupIndex.coefficient_negativeLong, RootSubgroupIndex.coefficient_difference,
+      RootSubgroupIndex.coefficient_positiveSum, RootSubgroupIndex.coefficient_negativeSum,
+      Matrix.of_apply]
+  case positiveLong i => rw [units_mul_mul_inv_eq rfl]
+  case negativeLong i => rw [units_mul_mul_inv_eq rfl]
+  case difference i j hij =>
+    rw [units_mul_mul_inv_eq rfl, units_mul_mul_inv_eq
+      (div_eq_div_iff_mul_eq_mul.mpr ((mul_comm _ _).trans (hd' j i))), mul_neg]
+  case positiveSum i j hij =>
+    rw [units_mul_mul_inv_eq rfl, units_mul_mul_inv_eq (div_eq_div_iff_mul_eq_mul.mpr (hd' j i))]
+  case negativeSum i j hij =>
+    rw [units_mul_mul_inv_eq rfl, units_mul_mul_inv_eq (div_eq_div_iff_mul_eq_mul.mpr
+      ((mul_comm _ _).trans ((hd' j i).trans (mul_comm _ _))))]
+
 /-- **Conjugation by a diagonal symplectic matrix acts on each root subgroup through its root
 character.** -/
 theorem diagonal_mul_rootSubgroup_mul_inv (root : RootSubgroupIndex m) (t : Fin m → Rˣ)
     (c : Multiplicative R) :
     diagonal t * root.hom c * (diagonal t)⁻¹ =
       root.hom (Multiplicative.ofAdd ((root.character t : R) * c.toAdd)) := by
+  have hchar : root.coefficient (Matrix.of fun x y ↦ diagonalCoordinates t (finSumFinEquiv x) /
+      diagonalCoordinates t (finSumFinEquiv y)) = root.character t := by
+    cases root <;> simp [Fin.natAdd_eq_addNat, div_eq_mul_inv, mul_comm]
   apply Subtype.ext
-  cases root with
-  | positiveLong i =>
-      rw [RootSubgroupIndex.hom_positiveLong, RootSubgroupIndex.character_positiveLong]
-      simp only [positiveLongRootTransvectionHom_apply,
-        coe_diagonal, coe_positiveLongRootTransvectionUnit, Subgroup.coe_mul,
-        Subgroup.coe_inv]
-      rw [diagGL_mul_transvectionUnit_mul_inv]
-      congr 1
-      simp
-      ring
-  | negativeLong i =>
-      rw [RootSubgroupIndex.hom_negativeLong, RootSubgroupIndex.character_negativeLong]
-      simp only [negativeLongRootTransvectionHom_apply,
-        coe_diagonal, coe_negativeLongRootTransvectionUnit, Subgroup.coe_mul,
-        Subgroup.coe_inv]
-      rw [diagGL_mul_transvectionUnit_mul_inv]
-      congr 1
-      simp
-      ring
-  | difference i j hij =>
-      rw [RootSubgroupIndex.hom_difference, RootSubgroupIndex.character_difference]
-      simp only [differenceShortRootHom_apply, coe_diagonal,
-        coe_differenceShortRootUnit, Subgroup.coe_mul, Subgroup.coe_inv]
-      rw [← MulAut.conj_apply, map_mul]
-      simp only [MulAut.conj_apply]
-      rw [diagGL_mul_transvectionUnit_mul_inv,
-        diagGL_mul_transvectionUnit_mul_inv]
-      congr 1 <;> simp <;> ring_nf
-  | positiveSum i j hij =>
-      rw [RootSubgroupIndex.hom_positiveSum, RootSubgroupIndex.character_positiveSum]
-      simp only [positiveSumShortRootHom_apply, coe_diagonal,
-        coe_positiveSumShortRootUnit, Subgroup.coe_mul, Subgroup.coe_inv]
-      rw [← MulAut.conj_apply, map_mul]
-      simp only [MulAut.conj_apply]
-      rw [diagGL_mul_transvectionUnit_mul_inv,
-        diagGL_mul_transvectionUnit_mul_inv]
-      congr 1 <;> simp <;> ring_nf
-  | negativeSum i j hij =>
-      rw [RootSubgroupIndex.hom_negativeSum, RootSubgroupIndex.character_negativeSum]
-      simp only [negativeSumShortRootHom_apply, coe_diagonal,
-        coe_negativeSumShortRootUnit, Subgroup.coe_mul, Subgroup.coe_inv]
-      rw [← MulAut.conj_apply, map_mul]
-      simp only [MulAut.conj_apply]
-      rw [diagGL_mul_transvectionUnit_mul_inv,
-        diagGL_mul_transvectionUnit_mul_inv]
-      congr 1 <;> simp <;> ring_nf
+  rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_diagonal, ← hchar]
+  exact diagGL_mul_rootSubgroup_mul_inv root (c := 1) (fun i ↦ by simp) c.toAdd
 
 end Matrix
 

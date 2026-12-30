@@ -1,0 +1,155 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
+public import TauCeti.Geometry.Symplectic.Floer.Chart
+public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+public import TauCeti.Geometry.Symplectic.Liouville.Floer.NoEscape
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.Breaking
+
+/-!
+# Breaking of Floer cylinders on Liouville completions
+
+Let `M` be a completion of the Liouville domain `W ⊆ M` for the symplectic form `ω = dα`, with
+radial coordinate `r = TauCeti.liouvilleRadialCoordinate Z W` on its cylindrical end, and let
+`R ≥ 1`. The Floer complex of a Hamiltonian linear at infinity, `G_t = a r + b(t)` on `{r > R}`,
+from which symplectic homology is built as the slope `a` grows, counts Floer cylinders between
+one-periodic orbits for almost complex structures of contact type on `{r > R}`. This file proves the
+compactness theorem behind it: if the one-periodic orbits in `{r ≤ R}` are nondegenerate, a sequence
+of such cylinders between two orbits `x₀ ≠ x₁` in `{r ≤ R}` has a subsequence converging to a broken
+trajectory from `x₀` to `x₁`
+(`TauCeti.IsLiouvilleCompletion.exists_subseq_forall_tendstoLocallyUniformly_comp_add`).
+
+By the maximum principle the cylinders lie in `{r ≤ R}`
+(`liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv`, in the namespace
+`TauCeti.IsLiouvilleCompletion`), which is compact
+(`TauCeti.IsLiouvilleCompletion.isCompact_setOf_liouvilleRadialCoordinate_le`). So the breaking
+theorem for Floer cylinders in a compact subset of an exact manifold
+(`TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.Breaking`) applies. No sequence
+escapes to infinity in `M`, no holomorphic sphere or plane bubbles off, and no energy is lost along
+the ends or the necks: the energies of the levels are the drops of the action
+`A_G(x) = -∫_x α - ∫₀¹ G(t, x(t)) dt` between consecutive orbits.
+
+No transversality is assumed, and nothing is said about gluing.
+
+## References
+
+* P. Seidel, *A biased view of symplectic cohomology*, Current Developments in Mathematics 2006,
+  Section 3 (Floer cylinders of Hamiltonians linear at infinity).
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 3 (compactness up to breaking).
+-/
+
+public section
+
+open Filter Function MeasureTheory Set
+open scoped Manifold Topology
+
+namespace TauCeti.IsLiouvilleCompletion
+
+variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M]
+  [UniformSpace F]
+  {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M} {Z : (x : M) → TangentSpace I x}
+  {R : ℝ} {G : ℝ → M → ℝ} {J : ℝ → SmoothAlmostComplexStructure I M} {a : ℝ} {b : ℝ → ℝ} {e : M → F}
+
+/-- **Floer cylinders on a Liouville completion converge to broken trajectories.** Let `r` be the
+radial coordinate of a completion of the Liouville domain `W`, and let `R ≥ 1`. Let `G` be a smooth
+time-dependent Hamiltonian with `G_t = a r + b(t)` on `{r > R}`, whose one-periodic orbits in
+`{r ≤ R}` are nondegenerate. Let `J_t` be a smooth family of almost complex structures tamed by `ω`
+and of contact type on `{r > R}`, `dr ∘ J_t = -α`. Let `e : M → F` be a continuous map into a
+uniform space.
+
+Let `u_k : ℝ × ℝ → M` be `C¹` solutions of the Floer equation
+`∂ₛu + J_t(u) (∂ₜu - X_{G_t}(u)) = 0`, of period one in `t`, whose loops converge to `x₀` as
+`s → -∞` and to `x₁ ≠ x₀` as `s → ∞`, for two fixed loops in `{r ≤ R}`. Then there are a
+subsequence `φ`, a number `ℓ`, shifts `τ 0, …, τ ℓ`, maps `g 0, …, g ℓ` and one-periodic orbits
+`x₀ = y 0, y 1, …, y (ℓ + 1) = x₁` of `G` in `{r ≤ R}`, such that:
+
+* the translates `(s, t) ↦ u_{φ n} (s + τ j n, t)` converge to `g j`, locally uniformly after `e`,
+  pointwise in `M` and in `C¹` in the charts at points of `{r ≤ R}`, and `τ (j + 1) n - τ j n → ∞`;
+* each `g j` is a smooth Floer cylinder of period one in `t` with values in `{r ≤ R}`, whose loops
+  converge to `y j` as `s → -∞` and to `y (j + 1)` as `s → ∞`;
+* the action `A_G(x) = -∫_x α - ∫₀¹ G(t, x(t)) dt` satisfies `A_G(y (j + 1)) < A_G(y j)`, and the
+  energy of `g j` is `A_G(y j) - A_G(y (j + 1))`.
+
+The energies of the `u_k` need not be bounded in advance, since they equal `A_G(x₀) - A_G(x₁)`. -/
+theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R)
+    (hG : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry G))
+    (hGlin : ∀ t x, R < liouvilleRadialCoordinate Z W x →
+      G t x = a * liouvilleRadialCoordinate Z W x + b t)
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1,
+      (∀ t, liouvilleRadialCoordinate Z W (x t) ≤ R) →
+        IsNondegenerateFixedPt I
+          (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) 0 1) (x 0))
+    (hJ : ∀ β, ContDiffOn ℝ (⊤ : ℕ∞)
+      (Floer.almostComplexInChartAt I β fun t ↦ (J t).almostComplexStructureAt)
+      (univ ×ˢ (extChartAt I β).target))
+    (hJt : ∀ t, ω.Tames (J t))
+    (hJc : ∀ t x, R < liouvilleRadialCoordinate Z W x → ∀ v,
+      mvfderiv I (liouvilleRadialCoordinate Z W) x (J t x v) = -α.val x ![v])
+    (he : Continuous e) {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u k))
+    (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
+    (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((J z.2).almostComplexStructureAt (u k z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ G w.2) (u k) z).toLinearMap)
+    {x₀ x₁ : ℝ → M} (hne : x₀ ≠ x₁)
+    (hx₀R : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (x₀ t) ≤ R)
+    (hx₁R : ∀ t ∈ Icc (0 : ℝ) 1, liouvilleRadialCoordinate Z W (x₁ t) ≤ R)
+    (hx₀ : ∀ k t, Tendsto (u k) (atBot ×ˢ 𝓝 t) (𝓝 (x₀ t)))
+    (hx₁ : ∀ k t, Tendsto (u k) (atTop ×ˢ 𝓝 t) (𝓝 (x₁ t))) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ ℓ : ℕ, ∃ τ : Fin (ℓ + 1) → ℕ → ℝ,
+      ∃ g : Fin (ℓ + 1) → ℝ × ℝ → M, ∃ y : Fin (ℓ + 2) → ℝ → M,
+      y 0 = x₀ ∧ y (Fin.last (ℓ + 1)) = x₁ ∧
+      (∀ i, y i ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (G t)) 1 ∧
+        ∀ t, liouvilleRadialCoordinate Z W (y i t) ≤ R) ∧
+      (∀ j, TendstoLocallyUniformly (fun n ↦ e ∘ fun z ↦ u (φ n) (z + (τ j n, 0))) (e ∘ g j)
+          atTop ∧
+        (∀ z, Tendsto (fun n ↦ u (φ n) (z + (τ j n, 0))) atTop (𝓝 (g j z))) ∧
+        ∀ x, liouvilleRadialCoordinate Z W x ≤ R → TendstoLocallyUniformlyOn
+          (fun n ↦ fderiv ℝ (extChartAt I x ∘ fun z ↦ u (φ n) (z + (τ j n, 0))))
+          (fderiv ℝ (extChartAt I x ∘ g j)) atTop (g j ⁻¹' (extChartAt I x).source)) ∧
+      (∀ j : Fin ℓ, Tendsto (fun n ↦ τ j.succ n - τ j.castSucc n) atTop atTop) ∧
+      (∀ j, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (g j) ∧ (∀ s t, g j (s, t + 1) = g j (s, t)) ∧
+        (∀ z, liouvilleRadialCoordinate Z W (g j z) ≤ R) ∧
+        ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          ((J z.2).almostComplexStructureAt (g j z))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ G w.2) (g j) z).toLinearMap) ∧
+      (∀ j t, Tendsto (g j) (atBot ×ˢ 𝓝 t) (𝓝 (y j.castSucc t)) ∧
+        Tendsto (g j) (atTop ×ˢ 𝓝 t) (𝓝 (y j.succ t))) ∧
+      ∀ j, -pathIntegral α.val (y j.succ) 0 1 - ∫ t in 0..1, G t (y j.succ t) <
+          -pathIntegral α.val (y j.castSucc) 0 1 - ∫ t in 0..1, G t (y j.castSucc t) ∧
+        ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ G w.2) (g j) z) =
+          ENNReal.ofReal
+            ((-pathIntegral α.val (y j.castSucc) 0 1 - ∫ t in 0..1, G t (y j.castSucc t)) -
+              (-pathIntegral α.val (y j.succ) 0 1 - ∫ t in 0..1, G t (y j.succ t))) := by
+  have hω := h.isNondegenerate
+  -- The cylinders are smooth by elliptic regularity.
+  have hus (k : ℕ) := hω.contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical (n := ⊤) hG hJ
+    (hu k) (hfl k)
+  -- By the maximum principle the cylinders lie in the compact set `{r ≤ R}`.
+  have huR (k : ℕ) (z : ℝ × ℝ) : liouvilleRadialCoordinate Z W (u k z) ≤ R :=
+    h.liouvilleRadialCoordinate_le_of_isComplexLinearMap_perturbedMFDeriv hZ hR
+      (K := fun z ↦ G z.2) (J := fun z ↦ J z.2) (a := fun _ ↦ a) (b := fun z ↦ b z.2)
+      (fun z ↦ hGlin z.2) (differentiable_const a) (fun _ ↦ monotone_const) (fun z ↦ hJc z.2)
+      (fun z x _ ↦ (hJt z.2).eval₂_nonneg x) ((hus k).of_le (by simp)) (hper k) (hfl k) hx₀R hx₁R
+      (fun t _ ↦ (hx₀ k t).mono_left (prod_mono_right _ nhdsWithin_le_nhds))
+      (fun t _ ↦ (hx₁ k t).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) z
+  exact hω.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_mextDeriv_eq h.mextDeriv_eq
+    (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ R) hG
+    (hω.forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
+      (K := {x | liouvilleRadialCoordinate Z W x ≤ R}) (hG.of_le (by simp)) hnd)
+    hJ (fun t ↦ hω.tames_iff.1 (hJt t)) he hu hper huR hfl hne
+    (fun k t ↦ (hx₀ k t).comp (tendsto_id.prodMk tendsto_const_nhds))
+    fun k t ↦ (hx₁ k t).comp (tendsto_id.prodMk tendsto_const_nhds)
+
+end TauCeti.IsLiouvilleCompletion

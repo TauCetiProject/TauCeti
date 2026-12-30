@@ -39,7 +39,9 @@ and keeping the component through `y` gives a curve over `k` through `y`.
 * `AlgebraicGeometry.Scheme.Hom.denseRange_rationalSections`: rational points are dense on a
   smooth scheme over a separably closed field.
 * `AlgebraicGeometry.Scheme.Hom.infinite_range_rationalSections`: there are infinitely many of them
-  if the scheme has positive Krull dimension.
+  if the scheme has positive Krull dimension, and so
+  `AlgebraicGeometry.Scheme.Hom.exists_injective_rationalSections` gives any finite number of
+  them with distinct images.
 * `AlgebraicGeometry.Smooth.exists_isAffineOpen_isIntegral_of_mem`: an integral affine open
   neighbourhood of a rational point on a smooth scheme over a field, inside a given open set.
 * `AlgebraicGeometry.Smooth.exists_etale_chart_of_section`: an integral affine étale chart over
@@ -97,6 +99,19 @@ theorem infinite_range_rationalSections {k : Type u} [Field k] [IsSepClosed k]
   rw [huniv, isDiscrete_univ_iff] at hdisc
   have h0 := topologicalKrullDim_zero_of_discreteTopology X
   exact hdim.not_ge h0
+
+/-- A smooth scheme of positive Krull dimension over a separably closed field has, for every `n`,
+`n` rational points with distinct images. -/
+theorem exists_injective_rationalSections {k : Type u} [Field k] [IsSepClosed k]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) [Smooth f] (hdim : 0 < topologicalKrullDim X)
+    (n : ℕ) : ∃ p : Fin n → (Spec (.of k) ⟶ X), (∀ i, p i ≫ f = 𝟙 _) ∧
+      Function.Injective fun i ↦ p i default := by
+  have := (infinite_range_rationalSections f hdim).to_subtype
+  let e := Infinite.natEmbedding
+    (Set.range fun s : {s : Spec (.of k) ⟶ X // s ≫ f = 𝟙 _} ↦ s.val default)
+  choose q hq using fun i : Fin n ↦ (e i).property
+  refine ⟨fun i ↦ (q i).val, fun i ↦ (q i).property, fun i j hij ↦ Fin.ext (e.injective ?_)⟩
+  exact Subtype.ext ((hq i).symm.trans (hij.trans (hq j)))
 
 end AlgebraicGeometry.Scheme.Hom
 
