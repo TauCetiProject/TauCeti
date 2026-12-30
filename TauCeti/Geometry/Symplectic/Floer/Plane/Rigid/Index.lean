@@ -11,13 +11,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Data.Set.Infinite
-import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Index
-import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
-import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Finite
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Family
 
 /-!
 # Rigid Floer planes are finite in number, by index
@@ -54,6 +50,9 @@ finitely many solutions in `B`, of energy at most `E`, with end `x`
 For the PSS planes of a Hamiltonian `H` the condition on the orbit is `CZ(H, x) = -n` for the
 positive plane and `CZ(H, x) = n` for the negative plane. The rigid negative planes are those
 counted by the unit cycle of Hamiltonian Floer homology.
+
+This is the case of a one-point space of parameters of the finiteness for families of data in
+`TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Family`, where the steps are carried out.
 
 In `TauCeti/Geometry/Symplectic/Floer/Plane/Rigid/Finite.lean` breaking is excluded by a gap in the
 action instead of by the index, and index zero is a hypothesis on every operator instead of a
@@ -141,28 +140,18 @@ theorem finite_floerPlanes_of_orbitConleyZehnderIndex_eq
     {u ∈ ω.floerPlanes K J H B E (ω.hamiltonianAction H x) |
       TendstoUniformly (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) x
         atTop}.Finite := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  -- A sequence of them has a subsequence converging to one of them, which is isolated.
-  rw [← image_id {u ∈ ω.floerPlanes K J H B E (ω.hamiltonianAction H x) | _}]
-  refine finite_image_of_forall_exists_strictMono_eventually_eq fun w hw ↦ ?_
-  -- The index is too small for the end to break.
-  obtain ⟨φ, v, y, hy, hφ, hv, hvy, hconv, hdconv, hbreak, hge⟩ :=
-    exists_subseq_tendsto_floerPlanes_and_orbitConleyZehnderIndex_le hω hKH hH hHs hB hJeq hL hnd
-      hKs hKt hJ hJc hreg hregEnd hx (fun n ↦ (hw n).1) fun n ↦ (hw n).2
-  obtain rfl : y = x := hbreak.resolve_right fun h ↦ by linarith
-  -- So the limit is a rigid solution of the same kind, and it is isolated.
-  obtain ⟨hfred, hind⟩ :=
-    isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floerPlanes hω hKH hH hHs hB
-      hJeq hL hnd (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3)))
-      hJc hv (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) hvy.tendsto_at
-  rw [hindex, add_neg_cancel, Int.cast_eq_zero] at hind
-  have hsurj := hreg _ v hv
-  have hbij := ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hfred.finite_ker
-    hsurj hind
-  exact ⟨φ, hφ, v, eventually_eq_of_mem_floerPlanes_of_injective hKH hH hB
-    (fun t y _ ↦ (compatible_endStructure_of_eq (hJc · y) hJeq t).tames) hJeq hL hnd hKs hKt
-    hJ hv hbij.injective (by rw [hsurj.range_eq]; exact isClosed_univ) (fun n ↦ (hw (φ n)).1) hconv
-    hdconv⟩
+  -- These are the second components of the solutions of the constant family of data over a point.
+  refine ((finite_floerPlanes_family_of_orbitConleyZehnderIndex_add_finrank_eq (P := Unit)
+    (K := fun _ ↦ K) (J := fun _ ↦ J) hω isOpen_univ (fun _ _ ↦ hKH) hH hHs hB (fun _ _ ↦ hJeq) hL
+    hnd (hKs.contDiffOn.comp_prodMap_snd univ) (hKt.contDiffOn.comp_prodMap_snd univ)
+    (hJ.contDiffOn.comp_prodMap_snd univ)
+    (fun _ _ ↦ hJc) isCompact_univ subset_rfl
+    (fun _ _ b u hu ↦ by
+      rw [floerPlaneExtendedOperator_const]
+      exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx
+    (by rw [Module.finrank_zero_of_subsingleton, Nat.cast_zero, add_zero, hindex])).image
+      Prod.snd).subset ?_
+  exact fun u hu ↦ ⟨((), u), ⟨mem_univ _, hu⟩, rfl⟩
 
 /-! ### PSS planes -/
 
