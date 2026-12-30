@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.PartialTrace
 public import TauCeti.InformationTheory.Coding.Quantum.LocalOperator
+import Mathlib.Algebra.Order.Ring.Star
 import TauCeti.Algebra.Group.Idempotent
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
 import TauCeti.LinearAlgebra.Matrix.Rank.Kernel.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
-import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Local topological quantum order conditions
@@ -30,22 +33,22 @@ systems on the native local algebras `TauCeti.QuantumSpin.inclusion` and
   reduced density operators.
 
 For TQO-1, we prove monotonicity under shrinking `A`, invariance under enlarging the ambient
-volume `Λ`, and scalar-scaling stability. Using `TauCeti.QuantumSpin.localExpectation` (defined
-in `TauCeti.Analysis.CStarAlgebra.QuantumSpin.PartialTrace`), we prove uniqueness of the TQO-1
-scalar for any nonzero idempotent `P` over a characteristic-zero star field, the compression
-formula `P * inclusion hA O * P = localExpectation hA P O • P`, range and matrix-element
-characterizations for star projections, and automatic TQO-1 for any matrix of rank at most one
-over a star field. Over `ℂ`, we connect TQO-1 directly to `Submodule.IsDetectable`,
-`Submodule.IsCorrectable` (including the finite erasure basis of matrix units), and
-`Submodule.DetectsUpTo` for qubit systems.
+volume `Λ`, and scalar-scaling stability. Using `TauCeti.QuantumSpin.localExpectation` and the
+scalar-compression trace laws in `TauCeti.Analysis.CStarAlgebra.QuantumSpin.PartialTrace`, we prove
+the compression formula `P * inclusion hA O * P = localExpectation hA P O • P` for idempotents over
+a characteristic-zero star field, range and matrix-element characterizations for star projections,
+and automatic TQO-1 for any matrix of rank at most one over a star field. Over `ℂ`, we connect
+TQO-1 directly to `Submodule.IsDetectable`, `Submodule.IsCorrectable` (including the finite erasure
+basis of matrix units), and `Submodule.DetectsUpTo` for qubit systems.
 
 For TQO-2, we prove equivalence with equality of reduced ranges for Hermitian operators over any
-field with star, invariance under normalized partial traces and ambient inclusions, stability under
-shrinking `A` for positive semidefinite operators, the local-annihilation consequence
+field with star, invariance under nonzero scaling over commutative semirings without zero divisors,
+invariance under normalized partial traces and ambient inclusions, stability under shrinking `A`
+for positive semidefinite operators over star-ordered fields, the local-annihilation consequence
 `inclusion hA O * P = 0 → inclusion hA O * Q = 0` for Hermitian `P` and positive semidefinite `Q`
 (and its converse for positive semidefinite `P` and `Q`), and the combined TQO-1 + TQO-2
-annihilation of subtracted commuting local terms when `P` is a star projection and `Q` is positive
-semidefinite. Concrete finite-qubit independence and non-vacuity witnesses live in
+annihilation of subtracted local terms commuting with a star projection `P`. Concrete finite-qubit
+independence and non-vacuity witnesses live in
 `TauCeti.Analysis.CStarAlgebra.QuantumSpin.TopologicalOrder.Examples`.
 
 ## References
@@ -79,12 +82,6 @@ theorem isLocallyIndistinguishable_iff (hA : A ⊆ Λ) (P : Matrix (Λ → S) (�
       ∀ O : Matrix (A → S) (A → S) R, ∃ c : R, P * inclusion hA O * P = c • P :=
   Iff.rfl
 
-theorem IsLocallyIndistinguishable.exists_mul_inclusion_mul_eq_smul {hA : A ⊆ Λ}
-    {P : Matrix (Λ → S) (Λ → S) R} (h : IsLocallyIndistinguishable hA P)
-    (O : Matrix (A → S) (A → S) R) :
-    ∃ c : R, P * inclusion hA O * P = c • P :=
-  h O
-
 @[simp]
 theorem isLocallyIndistinguishable_zero (hA : A ⊆ Λ) :
     IsLocallyIndistinguishable hA (0 : Matrix (Λ → S) (Λ → S) R) :=
@@ -102,8 +99,8 @@ theorem _root_.IsIdempotentElem.isLocallyIndistinguishable_empty {P : Matrix (Λ
     have hτ : τ = e₀ := funext fun i ↦ (Finset.notMem_empty _ i.property).elim
     simp [hσ, hτ]
   refine ⟨O e₀ e₀, ?_⟩
-  rw [hO, map_smul, map_one, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hP.eq]
-  congr 1; simp
+  conv_lhs => rw [hO]
+  simp only [map_smul, map_one, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hP.eq]
 
 /-- Local indistinguishability is inherited by every smaller subregion `A' ⊆ A`. -/
 theorem IsLocallyIndistinguishable.mono {hA : A ⊆ Λ} {P : Matrix (Λ → S) (Λ → S) R}
@@ -120,8 +117,9 @@ theorem IsLocallyIndistinguishable.smul {hA : A ⊆ Λ} {P : Matrix (Λ → S) (
   intro O
   obtain ⟨c, hc⟩ := h O
   refine ⟨a * c, ?_⟩
-  rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, hc, smul_smul, smul_smul, smul_smul]
-  congr 1; rw [mul_comm (a * c) a, mul_assoc]
+  simp only [Matrix.smul_mul, Matrix.mul_smul, hc, smul_smul]
+  congr 1
+  ac_rfl
 
 /-- Local indistinguishability is invariant under enlarging the ambient volume `Λ ⊆ Λ'`. -/
 theorem isLocallyIndistinguishable_inclusion_iff [Nonempty S] (hA : A ⊆ Λ) (hΛ : Λ ⊆ Λ')
@@ -131,30 +129,6 @@ theorem isLocallyIndistinguishable_inclusion_iff [Nonempty S] (hA : A ⊆ Λ) (h
   refine forall_congr' fun O ↦ exists_congr fun c ↦ ?_
   rw [← inclusion_inclusion hA hΛ O, ← map_mul, ← map_mul, ← map_smul]
   exact (inclusion_injective hΛ).eq_iff
-
-/-- Taking traces of `P * inclusion hA O * P = c • P` for an idempotent `P` relates `c` to the
-reduced operator `partialTrace hA P`. -/
-theorem trace_mul_partialTrace_eq_mul_trace_of_mul_inclusion_mul_eq_smul
-    (hA : A ⊆ Λ) {P : Matrix (Λ → S) (Λ → S) R} (hP : IsIdempotentElem P)
-    {O : Matrix (A → S) (A → S) R} {c : R} (hc : P * inclusion hA O * P = c • P) :
-    (O * partialTrace hA P).trace = c * P.trace := by
-  calc
-    (O * partialTrace hA P).trace = (partialTrace hA (inclusion hA O * P)).trace := by
-      rw [partialTrace_inclusion_mul]
-    _ = (inclusion hA O * P).trace := trace_partialTrace hA _
-    _ = (inclusion hA O * (P * P)).trace := by rw [hP.eq]
-    _ = (P * inclusion hA O * P).trace := by
-      rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc]
-    _ = (c • P).trace := by rw [hc]
-    _ = c * P.trace := by rw [trace_smul, smul_eq_mul]
-
-/-- Trace form of `P * inclusion hA O * P = c • P` in the ambient volume `Λ`. -/
-theorem trace_inclusion_mul_eq_mul_trace_of_mul_inclusion_mul_eq_smul
-    (hA : A ⊆ Λ) {P : Matrix (Λ → S) (Λ → S) R} (hP : IsIdempotentElem P)
-    {O : Matrix (A → S) (A → S) R} {c : R} (hc : P * inclusion hA O * P = c • P) :
-    (inclusion hA O * P).trace = c * P.trace := by
-  rw [← trace_partialTrace hA, partialTrace_inclusion_mul]
-  exact trace_mul_partialTrace_eq_mul_trace_of_mul_inclusion_mul_eq_smul hA hP hc
 
 /-- Range characterization of TQO-1 for a star projection `P`. -/
 theorem isLocallyIndistinguishable_iff_forall_mem_range (hA : A ⊆ Λ)
@@ -214,38 +188,15 @@ variable {L S R : Type*} [DecidableEq L] [Fintype S] [DecidableEq S]
 theorem isLocallyIndistinguishable_of_rank_le_one (hA : A ⊆ Λ)
     {P : Matrix (Λ → S) (Λ → S) R} (hrank : P.rank ≤ 1) :
     IsLocallyIndistinguishable hA P := by
+  obtain ⟨v, w, rfl⟩ := Matrix.exists_vecMulVec_of_rank_le_one hrank
   intro O
-  have hfin : Module.finrank R (LinearMap.range P.mulVecLin) ≤ 1 := by
-    rwa [Matrix.finrank_range_mulVecLin]
-  obtain ⟨v, hv⟩ := finrank_le_one_iff.mp hfin
-  have hcol (j : Λ → S) : ∃ c : R, c • v = ⟨P.col j, ⟨Pi.single j 1, by simp⟩⟩ :=
-    hv ⟨P.col j, ⟨Pi.single j 1, by simp⟩⟩
-  choose w hw using hcol
-  let v₀ : (Λ → S) → R := v.val
-  have hPeq : P = Matrix.vecMulVec v₀ w := by
-    ext i j
-    have hij := congrFun (congrArg Subtype.val (hw j)) i
-    simpa [v₀, Matrix.vecMulVec_apply, mul_comm] using hij.symm
-  refine ⟨(w ᵥ* inclusion hA O) ⬝ᵥ v₀, ?_⟩
-  rw [hPeq, Matrix.vecMulVec_mul, Matrix.vecMulVec_mul_vecMulVec]
-  ext i j
-  simp only [Matrix.vecMulVec_apply, Matrix.smul_apply, Pi.smul_apply, smul_eq_mul]
-  ring
+  refine ⟨(w ᵥ* inclusion hA O) ⬝ᵥ v, ?_⟩
+  rw [Matrix.vecMulVec_mul, Matrix.vecMulVec_mul_vecMulVec, Matrix.vecMulVec_smul',
+    op_smul_eq_smul, Matrix.smul_vecMulVec]
 
 section CharZero
 
 variable [CharZero R]
-
-/-- Uniqueness of the TQO-1 scalar for a nonzero idempotent `P` over a characteristic-zero star
-field. -/
-theorem eq_localExpectation_of_mul_inclusion_mul_eq_smul (hA : A ⊆ Λ)
-    {P : Matrix (Λ → S) (Λ → S) R} (hP : IsIdempotentElem P) (hP0 : P ≠ 0)
-    {O : Matrix (A → S) (A → S) R} {c : R} (hc : P * inclusion hA O * P = c • P) :
-    c = localExpectation hA P O := by
-  have htr : P.trace ≠ 0 := mt hP.trace_eq_zero_iff.mp hP0
-  rw [localExpectation_def,
-    trace_mul_partialTrace_eq_mul_trace_of_mul_inclusion_mul_eq_smul hA hP hc,
-    mul_div_cancel_right₀ _ htr]
 
 /-- Under TQO-1 for an idempotent `P`, the compression `P * inclusion hA O * P` equals
 `localExpectation hA P O • P`. This holds even when `P = 0`. -/
@@ -268,13 +219,13 @@ theorem IsLocallyIndistinguishable.mul_inclusion_mul_eq_smul_iff {hA : A ⊆ Λ}
     rw [hc]
     exact h.mul_inclusion_mul_eq_localExpectation_smul hP O⟩
 
-/-- Subtracting `localExpectation hA P O` kills the compression of `inclusion hA O` to an
-idempotent `P`. -/
+/-- Under TQO-1 on `A` for an idempotent `P`, subtracting `localExpectation hA P O` kills the
+compression of `inclusion hA O` to `P`. -/
 theorem IsLocallyIndistinguishable.mul_inclusion_sub_localExpectation_mul {hA : A ⊆ Λ}
     {P : Matrix (Λ → S) (Λ → S) R} (h : IsLocallyIndistinguishable hA P)
     (hP : IsIdempotentElem P) (O : Matrix (A → S) (A → S) R) :
     P * inclusion hA (O - localExpectation hA P O • 1) * P = 0 := by
-  rw [map_sub, map_smul, map_one, Matrix.mul_sub, Matrix.sub_mul,
+  simp only [map_sub, map_smul, map_one, Matrix.mul_sub, Matrix.sub_mul,
     h.mul_inclusion_mul_eq_localExpectation_smul hP O,
     Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hP.eq, sub_self]
 
@@ -306,8 +257,8 @@ theorem isLocallyIndistinguishable_iff_forall_isDetectable (hA : A ⊆ Λ)
         (LinearMap.range P.mulVecLin).IsDetectable (inclusion hA O) := by
   simp only [isLocallyIndistinguishable_iff, hP.isDetectable_range_mulVecLin_iff]
 
-/-- Over `ℂ`, TQO-1 on `A` is equivalent to the code `LinearMap.range P.mulVecLin` correcting the
-full family of erasure operators supported on `A`. -/
+/-- Over `ℂ`, TQO-1 on `A` for a star projection `P` is equivalent to the code
+`LinearMap.range P.mulVecLin` correcting the full family of erasure operators supported on `A`. -/
 theorem isLocallyIndistinguishable_iff_isCorrectable_inclusion (hA : A ⊆ Λ)
     {P : Matrix (Λ → S) (Λ → S) ℂ} (hP : IsStarProjection P) :
     IsLocallyIndistinguishable hA P ↔
@@ -322,36 +273,38 @@ theorem isLocallyIndistinguishable_iff_isCorrectable_inclusion (hA : A ⊆ Λ)
   · intro h O
     simpa only [conjTranspose_one, map_one, Matrix.one_mul] using h 1 O
 
-/-- Over `ℂ`, TQO-1 on `A` is equivalent to the code `LinearMap.range P.mulVecLin` correcting the
-finite erasure basis of matrix units supported on `A`. -/
+/-- Over `ℂ`, TQO-1 on `A` for a star projection `P` is equivalent to the code
+`LinearMap.range P.mulVecLin` correcting the finite erasure basis of matrix units supported on
+`A`. -/
 theorem isLocallyIndistinguishable_iff_isCorrectable_single (hA : A ⊆ Λ)
     {P : Matrix (Λ → S) (Λ → S) ℂ} (hP : IsStarProjection P) :
     IsLocallyIndistinguishable hA P ↔
       (LinearMap.range P.mulVecLin).IsCorrectable
         (fun p : (A → S) × (A → S) ↦ inclusion hA (Matrix.single p.1 p.2 1)) := by
   rw [isLocallyIndistinguishable_iff_isCorrectable_inclusion hA hP]
-  let E : (A → S) × (A → S) → Matrix (Λ → S) (Λ → S) ℂ :=
-    fun p ↦ inclusion hA (Matrix.single p.1 p.2 1)
-  have hspan : Submodule.span ℂ (Set.range E) =
-      LinearMap.range (inclusion (S := S) (R := ℂ) hA).toAlgHom.toLinearMap := by
-    have hmap := Submodule.map_span (inclusion (S := S) (R := ℂ) hA).toAlgHom.toLinearMap
-      (Set.range (Matrix.stdBasis ℂ (A → S) (A → S)))
-    rw [(Matrix.stdBasis ℂ (A → S) (A → S)).span_eq, ← LinearMap.range_eq_map,
-      ← Set.range_comp] at hmap
+  let f := (inclusion (S := S) (R := ℂ) hA).toAlgHom.toLinearMap
+  have hspan :
+      Submodule.span ℂ (Set.range (fun O : Matrix (A → S) (A → S) ℂ ↦ inclusion hA O)) =
+        Submodule.span ℂ
+          (Set.range (fun p : (A → S) × (A → S) ↦ inclusion hA (Matrix.single p.1 p.2 1))) := by
+    have h := Submodule.span_range_eq_span_range_comp_of_span_eq_top (S := ℂ)
+      (Matrix.stdBasis ℂ (A → S) (A → S)).span_eq f
+    have hf : (f : Matrix (A → S) (A → S) ℂ → Matrix (Λ → S) (Λ → S) ℂ) =
+        fun O ↦ inclusion hA O := by
+      ext O σ τ
+      simp only [f, AlgHom.toLinearMap_apply, StarAlgHom.coe_toAlgHom]
     have hcomp :
-        (inclusion (S := S) (R := ℂ) hA).toAlgHom.toLinearMap ∘
-            Matrix.stdBasis ℂ (A → S) (A → S) = E := by
-      ext ⟨i, j⟩
-      simp only [Function.comp_apply, AlgHom.toLinearMap_apply, StarAlgHom.coe_toAlgHom,
-        Matrix.stdBasis_eq_single, E]
-    rw [hcomp] at hmap
-    exact hmap.symm
-  constructor
-  · intro h
-    exact h.comp (fun p : (A → S) × (A → S) ↦ Matrix.single p.1 p.2 1)
-  · intro h
-    rw [← Submodule.isCorrectable_span_iff (E := E)] at h
-    exact h.comp (fun O ↦ ⟨inclusion hA O, by rw [hspan]; exact ⟨O, rfl⟩⟩)
+        (fun O : Matrix (A → S) (A → S) ℂ ↦ inclusion hA O) ∘
+            Matrix.stdBasis ℂ (A → S) (A → S) =
+          fun p : (A → S) × (A → S) ↦ inclusion hA (Matrix.single p.1 p.2 1) := by
+      ext ⟨i, j⟩ σ τ
+      simp only [Function.comp_apply, Matrix.stdBasis_eq_single]
+    rw [hf, hcomp] at h
+    exact h
+  rw [← Submodule.isCorrectable_span_iff,
+    ← Submodule.isCorrectable_span_iff (E := fun p : (A → S) × (A → S) ↦
+      inclusion hA (Matrix.single p.1 p.2 1))]
+  exact hspan ▸ Iff.rfl
 
 /-- For a qubit system (`S = ZMod 2`), a star projection whose code detects every Pauli error of
 weight at most `t` satisfies TQO-1 on every region `A` with `A.card ≤ t`. -/
@@ -360,19 +313,20 @@ theorem _root_.IsStarProjection.isLocallyIndistinguishable_of_detectsUpTo [Finty
       (↥(Finset.univ : Finset L) → ZMod 2) ℂ}
     (hP : IsStarProjection P) {t : ℕ}
     (hdet : (LinearMap.range
-      (reindexStarAlgEquiv ℂ ℂ TauCeti.univConfigEquiv P).mulVecLin).DetectsUpTo t)
+      (reindexStarAlgEquiv ℂ ℂ (TauCeti.univConfigEquiv (S := ZMod 2)) P).mulVecLin).DetectsUpTo t)
     (hA : A.card ≤ t) :
     IsLocallyIndistinguishable (Finset.subset_univ A) P := by
   let U : Matrix (L → ZMod 2) (L → ZMod 2) ℂ :=
-    reindexStarAlgEquiv ℂ ℂ TauCeti.univConfigEquiv P
-  have hU : IsStarProjection U := hP.map (reindexStarAlgEquiv ℂ ℂ TauCeti.univConfigEquiv)
+    reindexStarAlgEquiv ℂ ℂ (TauCeti.univConfigEquiv (S := ZMod 2)) P
+  have hU : IsStarProjection U :=
+    hP.map (reindexStarAlgEquiv ℂ ℂ (TauCeti.univConfigEquiv (S := ZMod 2)))
   rw [isLocallyIndistinguishable_iff]
   intro O
   have hd : (LinearMap.range U.mulVecLin).IsDetectable (A.localOp O) :=
     hdet.isDetectable_localOp hA O
   obtain ⟨c, hc⟩ := hU.isDetectable_range_mulVecLin_iff.mp hd
   refine ⟨c, ?_⟩
-  have hback := congrArg (reindexStarAlgEquiv ℂ ℂ TauCeti.univConfigEquiv).symm hc
+  have hback := congrArg (reindexStarAlgEquiv ℂ ℂ (TauCeti.univConfigEquiv (S := ZMod 2))).symm hc
   simpa only [U, map_mul, map_smul, StarAlgEquiv.symm_apply_apply,
     Finset.reindex_symm_localOp] using hback
 
@@ -409,18 +363,21 @@ theorem ReducedKernelsAgree.trans {hA : A ⊆ Λ} {P Q M : Matrix (Λ → S) (Λ
 
 end TQO2Defs
 
-section TQO2Semifield
+section TQO2NoZeroDivisors
 
-variable {L S R : Type*} [DecidableEq L] [Fintype S] [Semifield R] {A B Λ Λ' : Finset L}
+variable {L S R : Type*} [DecidableEq L] [Fintype S] [CommSemiring R] [NoZeroDivisors R]
+  {A B Λ Λ' : Finset L}
 
 theorem reducedKernelsAgree_smul_left (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) (Λ → S) R)
     {c : R} (hc : c ≠ 0) :
     ReducedKernelsAgree hA (c • P) Q ↔ ReducedKernelsAgree hA P Q := by
-  have hker : LinearMap.ker (c • partialTrace hA P).mulVecLin =
-      LinearMap.ker (partialTrace hA P).mulVecLin := by
-    ext v
-    simp [hc]
-  simp only [reducedKernelsAgree_iff, partialTrace_smul, hker]
+  let _ : NoZeroSMulDivisors R ((A → S) → R) :=
+    ⟨fun h ↦ or_iff_not_imp_left.mpr fun ha ↦
+      funext fun σ ↦ (mul_eq_zero.mp (congrFun h σ)).resolve_left ha⟩
+  have hsmul : (c • partialTrace hA P).mulVecLin = c • (partialTrace hA P).mulVecLin :=
+    map_smul (Matrix.mulVecBilin R R) c _
+  rw [reducedKernelsAgree_iff, reducedKernelsAgree_iff, partialTrace_smul, hsmul,
+    LinearMap.ker_smul_of_ne_zero _ hc]
 
 theorem reducedKernelsAgree_smul_right (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) (Λ → S) R)
     {c : R} (hc : c ≠ 0) :
@@ -428,19 +385,6 @@ theorem reducedKernelsAgree_smul_right (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) 
   constructor <;> intro h
   · exact ((reducedKernelsAgree_smul_left hA Q P hc).mp h.symm).symm
   · exact ((reducedKernelsAgree_smul_left hA Q P hc).mpr h.symm).symm
-
-/-- Over a semifield of characteristic zero with nonempty local basis, TQO-2 is equivalent to
-equality of the kernels of the normalized partial traces `expectation hA P` and
-`expectation hA Q`. -/
-theorem reducedKernelsAgree_iff_ker_expectation_eq [CharZero R] [Nonempty S]
-    (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) (Λ → S) R) :
-    ReducedKernelsAgree hA P Q ↔
-      LinearMap.ker (expectation hA P).mulVecLin = LinearMap.ker (expectation hA Q).mulVecLin := by
-  have hker (M : Matrix (Λ → S) (Λ → S) R) :
-      LinearMap.ker (expectation hA M).mulVecLin = LinearMap.ker (partialTrace hA M).mulVecLin := by
-    ext v
-    simp [expectation_apply, Nat.cast_eq_zero.not.mpr Fintype.card_ne_zero]
-  simp only [reducedKernelsAgree_iff, hker]
 
 /-- Collar/ambient choice independence: comparing `P` on `Λ` with `inclusion hB Q` is the same as
 comparing `partialTrace hAB Q` directly with `partialTrace (hAB.trans hB) P`. -/
@@ -459,6 +403,29 @@ theorem reducedKernelsAgree_inclusion_iff [CharZero R] [StarRing R] [Nonempty S]
       ReducedKernelsAgree hA P Q := by
   rw [reducedKernelsAgree_iff, reducedKernelsAgree_iff,
     ker_partialTrace_inclusion_eq hA hΛ P, ker_partialTrace_inclusion_eq hA hΛ Q]
+
+end TQO2NoZeroDivisors
+
+section TQO2Semifield
+
+variable {L S R : Type*} [DecidableEq L] [Fintype S] [Semifield R] {A Λ : Finset L}
+
+/-- Over a semifield of characteristic zero with nonempty local basis, TQO-2 is equivalent to
+equality of the kernels of the normalized partial traces `expectation hA P` and
+`expectation hA Q`. -/
+theorem reducedKernelsAgree_iff_ker_expectation_eq [CharZero R] [Nonempty S]
+    (hA : A ⊆ Λ) (P Q : Matrix (Λ → S) (Λ → S) R) :
+    ReducedKernelsAgree hA P Q ↔
+      LinearMap.ker (expectation hA P).mulVecLin = LinearMap.ker (expectation hA Q).mulVecLin := by
+  have hc : (Fintype.card ({i : Λ // (i : L) ∉ A} → S) : R)⁻¹ ≠ 0 :=
+    inv_ne_zero (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+  have hker (M : Matrix (Λ → S) (Λ → S) R) :
+      LinearMap.ker (expectation hA M).mulVecLin = LinearMap.ker (partialTrace hA M).mulVecLin := by
+    rw [expectation_apply, show ((Fintype.card ({i : Λ // (i : L) ∉ A} → S) : R)⁻¹ •
+        partialTrace hA M).mulVecLin =
+        (Fintype.card ({i : Λ // (i : L) ∉ A} → S) : R)⁻¹ • (partialTrace hA M).mulVecLin from
+      map_smul (Matrix.mulVecBilin R R) _ _, LinearMap.ker_smul _ _ hc]
+  simp only [reducedKernelsAgree_iff, hker]
 
 end TQO2Semifield
 
@@ -480,31 +447,35 @@ end TQO2Field
 
 section TQO2Annihilation
 
-variable {L S 𝕜 : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] [RCLike 𝕜]
+variable {L S R : Type*} [DecidableEq L] [Fintype S] [DecidableEq S]
+  [Field R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
   {A A' Λ : Finset L}
 
-/-- **TQO-2 local annihilation consequence** (BHM Corollary 2.1): if `P` is Hermitian and `Q` is
-positive semidefinite with equal reduced kernels on `A`, then `inclusion hA O * P = 0` implies
-`inclusion hA O * Q = 0` for every observable `O` supported on `A`. -/
+/-- **TQO-2 local annihilation consequence** (BHM Corollary 2.1): over a star-ordered field, if
+`P` is Hermitian and `Q` is positive semidefinite with equal reduced kernels on `A`, then
+`inclusion hA O * P = 0` implies `inclusion hA O * Q = 0` for every observable `O` supported on
+`A`. -/
 theorem annihilates_local_of_reducedKernelsAgree (hA : A ⊆ Λ)
-    (P Q : Matrix (Λ → S) (Λ → S) 𝕜) (hP : P.IsHermitian) (hQ : Q.PosSemidef)
-    (hker : ReducedKernelsAgree hA P Q) (O : Matrix (A → S) (A → S) 𝕜)
+    (P Q : Matrix (Λ → S) (Λ → S) R) (hP : P.IsHermitian) (hQ : Q.PosSemidef)
+    (hker : ReducedKernelsAgree hA P Q) (O : Matrix (A → S) (A → S) R)
     (hzero : inclusion hA O * P = 0) :
     inclusion hA O * Q = 0 :=
   annihilates_local_of_ker_partialTrace_le hA hP hQ hker.le O hzero
 
-/-- Symmetric left-annihilation equivalence under TQO-2 for positive semidefinite `P` and `Q`. -/
+/-- Symmetric left-annihilation equivalence under TQO-2 for positive semidefinite `P` and `Q` over
+a star-ordered field. -/
 theorem annihilates_local_iff_of_reducedKernelsAgree (hA : A ⊆ Λ)
-    {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hP : P.PosSemidef) (hQ : Q.PosSemidef)
-    (hker : ReducedKernelsAgree hA P Q) (O : Matrix (A → S) (A → S) 𝕜) :
+    {P Q : Matrix (Λ → S) (Λ → S) R} (hP : P.PosSemidef) (hQ : Q.PosSemidef)
+    (hker : ReducedKernelsAgree hA P Q) (O : Matrix (A → S) (A → S) R) :
     inclusion hA O * P = 0 ↔ inclusion hA O * Q = 0 :=
   ⟨annihilates_local_of_reducedKernelsAgree hA P Q hP.isHermitian hQ hker O,
     annihilates_local_of_reducedKernelsAgree hA Q P hQ.isHermitian hP hker.symm O⟩
 
-/-- Symmetric right-annihilation equivalence under TQO-2 for positive semidefinite `P` and `Q`. -/
+/-- Symmetric right-annihilation equivalence under TQO-2 for positive semidefinite `P` and `Q` over
+a star-ordered field. -/
 theorem mul_inclusion_eq_zero_iff_of_reducedKernelsAgree (hA : A ⊆ Λ)
-    {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hP : P.PosSemidef) (hQ : Q.PosSemidef)
-    (hker : ReducedKernelsAgree hA P Q) (O : Matrix (A → S) (A → S) 𝕜) :
+    {P Q : Matrix (Λ → S) (Λ → S) R} (hP : P.PosSemidef) (hQ : Q.PosSemidef)
+    (hker : ReducedKernelsAgree hA P Q) (O : Matrix (A → S) (A → S) R) :
     P * inclusion hA O = 0 ↔ Q * inclusion hA O = 0 := by
   rw [mul_inclusion_eq_zero_iff_partialTrace_mul hA hP,
     mul_inclusion_eq_zero_iff_partialTrace_mul hA hQ,
@@ -512,33 +483,35 @@ theorem mul_inclusion_eq_zero_iff_of_reducedKernelsAgree (hA : A ⊆ Λ)
     Matrix.mul_eq_zero_iff_range_mulVecLin_le_ker, hker]
 
 /-- Converse characterization of TQO-2 via local left annihilators for positive semidefinite `P`
-and `Q`. -/
+and `Q` over a star-ordered field. -/
 theorem reducedKernelsAgree_iff_forall_inclusion_mul_eq_zero (hA : A ⊆ Λ)
-    {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hP : P.PosSemidef) (hQ : Q.PosSemidef) :
+    {P Q : Matrix (Λ → S) (Λ → S) R} (hP : P.PosSemidef) (hQ : Q.PosSemidef) :
     ReducedKernelsAgree hA P Q ↔
-      ∀ O : Matrix (A → S) (A → S) 𝕜, inclusion hA O * P = 0 ↔ inclusion hA O * Q = 0 := by
+      ∀ O : Matrix (A → S) (A → S) R, inclusion hA O * P = 0 ↔ inclusion hA O * Q = 0 := by
   rw [reducedKernelsAgree_iff, le_antisymm_iff,
     ker_partialTrace_le_iff_forall_inclusion_mul_eq_zero hA hP hQ,
     ker_partialTrace_le_iff_forall_inclusion_mul_eq_zero hA hQ hP]
   exact ⟨fun ⟨h₁, h₂⟩ O ↦ ⟨h₁ O, h₂ O⟩, fun h ↦ ⟨fun O ↦ (h O).mp, fun O ↦ (h O).mpr⟩⟩
 
 omit [DecidableEq S] in
-/-- TQO-2 is inherited by every smaller subregion `A' ⊆ A` for positive semidefinite operators. -/
-theorem ReducedKernelsAgree.mono {hA : A ⊆ Λ} {P Q : Matrix (Λ → S) (Λ → S) 𝕜}
+/-- TQO-2 is inherited by every smaller subregion `A' ⊆ A` for positive semidefinite operators over
+a star-ordered field. -/
+theorem ReducedKernelsAgree.mono {hA : A ⊆ Λ} {P Q : Matrix (Λ → S) (Λ → S) R}
     (h : ReducedKernelsAgree hA P Q) (hP : P.PosSemidef) (hQ : Q.PosSemidef) (hA' : A' ⊆ A) :
     ReducedKernelsAgree (hA'.trans hA) P Q :=
   le_antisymm (hP.ker_partialTrace_le_of_subset hQ h.le hA')
     (hQ.ker_partialTrace_le_of_subset hP h.symm.le hA')
 
-/-- Combined TQO-1 and TQO-2 consequence for a local operator commuting with a star projection `P`
-and a positive semidefinite `Q`: subtracting its local expectation value yields an operator
-annihilating both `P` and `Q`. -/
+/-- Combined TQO-1 and TQO-2 consequence for a star projection `P`, a positive semidefinite `Q`,
+and a local operator `O` on `A` commuting with `P`: subtracting its local expectation value yields
+an operator annihilating both `P` and `Q`. -/
 theorem annihilates_local_sub_localExpectation_of_commute (hA : A ⊆ Λ)
-    {P Q : Matrix (Λ → S) (Λ → S) 𝕜} (hP : IsStarProjection P) (hQ : Q.PosSemidef)
+    {P Q : Matrix (Λ → S) (Λ → S) R} (hP : IsStarProjection P) (hQ : Q.PosSemidef)
     (htqo1 : IsLocallyIndistinguishable hA P) (htqo2 : ReducedKernelsAgree hA P Q)
-    {O : Matrix (A → S) (A → S) 𝕜} (hcomm : Commute (inclusion hA O) P) :
+    {O : Matrix (A → S) (A → S) R} (hcomm : Commute (inclusion hA O) P) :
     inclusion hA (O - localExpectation hA P O • 1) * P = 0 ∧
       inclusion hA (O - localExpectation hA P O • 1) * Q = 0 := by
+  let _ : CharZero R := IsOrderedRing.toCharZero
   have hP0 : inclusion hA (O - localExpectation hA P O • 1) * P = 0 := by
     have hcomp := htqo1.mul_inclusion_sub_localExpectation_mul hP.isIdempotentElem O
     have hcomm' : Commute (inclusion hA (O - localExpectation hA P O • 1)) P := by

@@ -71,22 +71,30 @@ open scoped Kronecker
 
 namespace TauCeti
 
-variable {ι : Type*} [Fintype ι]
+variable {ι S : Type*} [Fintype ι]
 
 /-- The configurations of the region `Finset.univ` are the configurations of the whole register. -/
-def univConfigEquiv : (↥(Finset.univ : Finset ι) → ZMod 2) ≃ (ι → ZMod 2) :=
+def univConfigEquiv : (↥(Finset.univ : Finset ι) → S) ≃ (ι → S) :=
   (Equiv.subtypeUnivEquiv Finset.mem_univ).arrowCongr (.refl _)
 
-/-- A configuration of the whole register, read on the region `Finset.univ` and restricted to `A`,
-is its restriction to `A`. -/
-private theorem restrict₂_univConfigEquiv_symm (A : Finset ι) (s : ι → ZMod 2) :
-    Finset.restrict₂ (π := fun _ ↦ ZMod 2) (Finset.subset_univ A) (univConfigEquiv.symm s) =
-      A.restrict s :=
+/-- Evaluating `univConfigEquiv s` at a site `i` reads `s` at `⟨i, Finset.mem_univ i⟩`. -/
+@[simp]
+theorem univConfigEquiv_apply (s : ↥(Finset.univ : Finset ι) → S) (i : ι) :
+    univConfigEquiv s i = s ⟨i, Finset.mem_univ i⟩ :=
   (rfl)
 
 /-- A configuration of the whole register, read on the region `Finset.univ`. -/
-private theorem univConfigEquiv_symm_apply (s : ι → ZMod 2) (i : ↥(Finset.univ : Finset ι)) :
+@[simp]
+theorem univConfigEquiv_symm_apply (s : ι → S) (i : ↥(Finset.univ : Finset ι)) :
     univConfigEquiv.symm s i = s i :=
+  (rfl)
+
+/-- A configuration of the whole register, read on the region `Finset.univ` and restricted to `A`,
+is its restriction to `A`. -/
+@[simp]
+theorem restrict₂_univConfigEquiv_symm (A : Finset ι) (s : ι → S) :
+    Finset.restrict₂ (π := fun _ ↦ S) (Finset.subset_univ A) (univConfigEquiv.symm s) =
+      A.restrict s :=
   (rfl)
 
 end TauCeti

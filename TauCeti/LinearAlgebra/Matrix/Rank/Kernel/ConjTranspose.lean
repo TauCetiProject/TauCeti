@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
-public import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -17,14 +17,17 @@ Over a field with star `R`, the Fredholm alternative
 matrices with the same number of columns with the reverse inclusion of the ranges of their
 conjugate transposes (`Matrix.ker_mulVecLin_le_iff_range_conjTranspose_le`).
 
-For Hermitian matrices `A` and `B`, this identifies `ker A ≤ ker B` with `range B ≤ range A` and
-`ker A = ker B` with `range A = range B`. It also transfers left annihilation: if `ker A ≤ ker B`
+For Hermitian matrices `A` and `B` over a field with star, this identifies `ker A ≤ ker B` with
+`range B ≤ range A` and `ker A = ker B` with `range A = range B`. Over any commutative star
+semiring, kernel inclusion (respectively equality) transfers left annihilation: if `ker A ≤ ker B`
 and `X * A = 0`, then `X * B = 0`.
 -/
 
 public section
 
 namespace Matrix
+
+section Field
 
 variable {R : Type*} [Field R] [StarRing R]
   {m₁ m₂ n : Type*} [Fintype n]
@@ -40,32 +43,16 @@ theorem ker_mulVecLin_le_iff_range_conjTranspose_le [Fintype m₁] [Fintype m₂
     obtain ⟨u, rfl⟩ := hy
     rw [mem_range_mulVecLin_iff_forall_vecMul_eq_zero]
     intro z hz
-    rw [vecMul_conjTranspose] at hz
-    have hAz : A *ᵥ star z = 0 := funext fun i ↦ by simpa using congrFun hz i
-    have hBz : B *ᵥ star z = 0 := hker hAz
-    have hzB : z ᵥ* Bᴴ = 0 := funext fun i ↦ by
-      simp [vecMul_conjTranspose, hBz]
+    rw [vecMul_conjTranspose, star_eq_zero] at hz
+    have hBz : B *ᵥ star z = 0 := hker hz
+    have hzB : z ᵥ* Bᴴ = 0 := by rw [vecMul_conjTranspose, hBz, star_zero]
     rw [mulVecLin_apply, dotProduct_mulVec, hzB, zero_dotProduct]
   · intro hrange x hx
     rw [LinearMap.mem_ker, mulVecLin_apply] at hx ⊢
-    have hstar : star x ᵥ* Bᴴ = 0 := by
-      classical
-      ext u
-      obtain ⟨v, hv⟩ := hrange ⟨Pi.single u 1, rfl⟩
-      have h0 : (star x ᵥ* Bᴴ) ⬝ᵥ Pi.single u 1 = 0 := calc
-        (star x ᵥ* Bᴴ) ⬝ᵥ Pi.single u 1 = star x ⬝ᵥ (Bᴴ *ᵥ Pi.single u 1) :=
-          (dotProduct_mulVec _ _ _).symm
-        _ = star x ⬝ᵥ (Aᴴ *ᵥ v) := by rw [← mulVecLin_apply, ← hv, mulVecLin_apply]
-        _ = (star x ᵥ* Aᴴ) ⬝ᵥ v := dotProduct_mulVec _ _ _
-        _ = 0 := by
-          have hA' : star x ᵥ* Aᴴ = 0 := funext fun i ↦ by
-            have : (star (star x) : n → R) = x := funext fun j ↦ star_star (x j)
-            simp [vecMul_conjTranspose, this, hx]
-          rw [hA', zero_dotProduct]
-      simpa [dotProduct_single_one] using h0
-    have hss : (star (star x) : n → R) = x := funext fun j ↦ star_star (x j)
-    rw [vecMul_conjTranspose, hss] at hstar
-    exact funext fun i ↦ by simpa using congrFun hstar i
+    obtain ⟨G, hG⟩ := exists_mul_eq_of_range_le (fun j ↦ hrange (col_mem_range_mulVecLin Bᴴ j))
+    have hG' : Gᴴ * A = B := by
+      simpa only [conjTranspose_mul, conjTranspose_conjTranspose] using congrArg conjTranspose hG
+    rw [← hG', ← mulVec_mulVec, hx, mulVec_zero]
 
 /-- Over a field with star, `A` and `B` have the same kernel if and only if `Aᴴ` and `Bᴴ` have
 the same range. -/
@@ -92,22 +79,42 @@ theorem IsHermitian.ker_mulVecLin_eq_iff_range_mulVecLin_eq {A B : Matrix n n R}
       LinearMap.range A.mulVecLin = LinearMap.range B.mulVecLin := by
   simpa only [hA.eq, hB.eq] using ker_mulVecLin_eq_iff_range_conjTranspose_eq A B
 
-/-- For Hermitian matrices `A` and `B` over a field with star with `ker A ≤ ker B`, every
-matrix `X` that annihilates `A` on the left also annihilates `B`. -/
+end Field
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R] [StarRing R]
+  {m₁ n : Type*} [Fintype n]
+
+/-- For Hermitian matrices `A` and `B` over a commutative star semiring with `ker A ≤ ker B`,
+every matrix `X` that annihilates `A` on the left also annihilates `B`. -/
 theorem IsHermitian.mul_eq_zero_of_ker_mulVecLin_le {A B : Matrix n n R}
     (hA : A.IsHermitian) (hB : B.IsHermitian)
     (hker : LinearMap.ker A.mulVecLin ≤ LinearMap.ker B.mulVecLin)
     {X : Matrix m₁ n R} (hX : X * A = 0) : X * B = 0 := by
-  rw [mul_eq_zero_iff_range_mulVecLin_le_ker] at hX ⊢
-  exact ((hA.ker_mulVecLin_le_iff_range_mulVecLin_le hB).mp hker).trans hX
+  have hAX : A * Xᴴ = 0 := by
+    have := congrArg (fun M : Matrix m₁ n R ↦ Mᴴ) hX
+    simpa only [conjTranspose_mul, hA.eq, conjTranspose_zero] using this
+  have hBX : B * Xᴴ = 0 := by
+    ext i j
+    have hcol : Xᴴ.col j ∈ LinearMap.ker A.mulVecLin := by
+      rw [LinearMap.mem_ker, mulVecLin_apply, ← col_mul_eq_mulVec_col, hAX]
+      rfl
+    have hBcol : B *ᵥ Xᴴ.col j = 0 := hker hcol
+    simpa only [← col_mul_eq_mulVec_col, col_apply, Matrix.zero_apply, Pi.zero_apply] using
+      congrFun hBcol i
+  have := congrArg (fun M : Matrix n m₁ R ↦ Mᴴ) hBX
+  simpa only [conjTranspose_mul, conjTranspose_conjTranspose, hB.eq, conjTranspose_zero] using this
 
-/-- For Hermitian matrices `A` and `B` over a field with star with `ker A = ker B`, a matrix
-`X` annihilates `A` on the left if and only if it annihilates `B`. -/
+/-- For Hermitian matrices `A` and `B` over a commutative star semiring with `ker A = ker B`, a
+matrix `X` annihilates `A` on the left if and only if it annihilates `B`. -/
 theorem IsHermitian.mul_eq_zero_iff_of_ker_mulVecLin_eq {A B : Matrix n n R}
     (hA : A.IsHermitian) (hB : B.IsHermitian)
     (hker : LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin)
     (X : Matrix m₁ n R) : X * A = 0 ↔ X * B = 0 :=
   ⟨hA.mul_eq_zero_of_ker_mulVecLin_le hB hker.le,
     hB.mul_eq_zero_of_ker_mulVecLin_le hA hker.symm.le⟩
+
+end CommSemiring
 
 end Matrix

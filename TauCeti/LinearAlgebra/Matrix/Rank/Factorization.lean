@@ -30,6 +30,8 @@ rank at most `r` is fixed by left multiplication by a product `U * W` of matrice
   by both left and right multiplication has a unique representation `O * A * R`.
 * `Matrix.exists_mul_mul_eq_self_of_rank_le`: a matrix `M` of rank at most `r` satisfies
   `U * W * M = M` for some `U` with `r` columns and `W` with `r` rows.
+* `Matrix.exists_vecMulVec_of_rank_le_one`: a matrix of rank at most one is an outer product
+  `vecMulVec v w`.
 
 ## Provenance
 
@@ -200,6 +202,17 @@ theorem exists_mul_mul_eq_self_of_rank_le [Fintype m] (M : Matrix m n 𝕜) {r :
   have hx : M.col j ∈ V := Submodule.subset_span ⟨j, rfl⟩
   simp [col_mul_eq_mulVec_col, ← mulVec_mulVec, Submodule.projectionOnto_apply_left hq ⟨_, hx⟩,
     ← LinearMap.comp_apply G, hG]
+
+/-- Over a field, every matrix of rank at most one is an outer product `vecMulVec v w`. -/
+theorem exists_vecMulVec_of_rank_le_one {A : Matrix m n 𝕜} (hA : A.rank ≤ 1) :
+    ∃ (v : m → 𝕜) (w : n → 𝕜), A = vecMulVec v w := by
+  have := Fintype.ofFinite n
+  have hfin : Module.finrank 𝕜 (LinearMap.range A.mulVecLin) ≤ 1 := by
+    rwa [Matrix.finrank_range_mulVecLin]
+  obtain ⟨v, hv⟩ := finrank_le_one_iff.mp hfin
+  refine ⟨v.val, (forall_mulVec_mem_span_singleton_iff (A := A) (y := v.val)).mp fun x ↦ ?_⟩
+  obtain ⟨c, hc⟩ := hv ⟨A *ᵥ x, x, rfl⟩
+  exact Submodule.mem_span_singleton.mpr ⟨c, congrArg Subtype.val hc⟩
 
 end Projection
 

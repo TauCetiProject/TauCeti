@@ -12,9 +12,9 @@ import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 /-!
 # Gibbs states of the local algebras of a quantum spin system
 
-Over a topological coefficient ring the inclusion `QuantumSpin.inclusion : A_Λ → A_Λ'` of local
-algebras, `x ↦ x ⊗ 1`, is continuous, `QuantumSpin.continuous_inclusion`. Over `ℝ` or `ℂ` it
-therefore commutes with the exponential, `exp (x ⊗ 1) = exp x ⊗ 1`, `QuantumSpin.exp_inclusion`.
+Over `ℝ` or `ℂ` the inclusion `QuantumSpin.inclusion : A_Λ → A_Λ'` of local algebras, `x ↦ x ⊗ 1`
+(continuous by `QuantumSpin.continuous_inclusion`), commutes with the exponential,
+`exp (x ⊗ 1) = exp x ⊗ 1`, `QuantumSpin.exp_inclusion`.
 For observables `x` and `y` localized in disjoint regions, the trace exponential of the decoupled
 sum `x ⊗ 1 + 1 ⊗ y` factorizes as `Tr exp x * Tr exp y`,
 `QuantumSpin.trace_exp_inclusion_add_inclusion`: the partition function of two non-interacting
@@ -37,15 +37,6 @@ open scoped Matrix.Norms.L2Operator
 namespace TauCeti.QuantumSpin
 
 variable {L S : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] {Λ Λ' : Finset L}
-
-/-- The inclusion of local algebras is continuous. -/
-theorem continuous_inclusion {R : Type*} [CommSemiring R] [StarRing R] [TopologicalSpace R]
-    (h : Λ ⊆ Λ') : Continuous (inclusion (S := S) (R := R) h) :=
-  continuous_matrix fun σ τ => by
-    simp_rw [inclusion_apply]
-    split_ifs
-    · exact continuous_id.matrix_elem _ _
-    · exact continuous_const
 
 /-- The inclusion of local algebras commutes with the exponential: `exp (x ⊗ 1) = exp x ⊗ 1`. -/
 theorem exp_inclusion {𝕜 : Type*} [RCLike 𝕜] (h : Λ ⊆ Λ') (x : Matrix (Λ → S) (Λ → S) 𝕜) :

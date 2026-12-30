@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.Algebra.Module.Submodule.Range
+public import Mathlib.Algebra.NoZeroSMulDivisors.Defs
 import Mathlib.Algebra.GroupWithZero.Action.Units
 import Mathlib.Algebra.Module.Congruence.Defs
 import Mathlib.Tactic.LinearCombination
@@ -31,7 +32,8 @@ kernel of `g`. The restriction of an injective linear map to submodules is injec
 form `φ` takes the value `1` at `w`, the projection `z ↦ φ z • w` has the same kernel as `φ`.
 The kernels of finitely many nonzero semilinear maps are finitely many proper submodules covering
 every point at which one of the maps vanishes. Scaling a semilinear map by a unit preserves its
-kernel (`LinearMap.ker_units_smul`).
+kernel (`LinearMap.ker_units_smul`), as does scaling by a nonzero element when the scalar action
+on the codomain has no zero divisors (`LinearMap.ker_smul_of_ne_zero`).
 
 For linear maps `g : M →ₗ[R] N` and `h : M →ₗ[R] N'` over a semiring `R` with equal kernels, if
 `g` is surjective and its codomain `N` is an additive group, then `g` and `h` identify the same
@@ -126,6 +128,17 @@ theorem ker_units_smul {S R₂ M₂ : Type*} [Semiring R₂] [AddCommMonoid M₂
     (f : M →ₛₗ[τ₁₂] M₂) (c : Sˣ) : ker (c • f) = ker f := by
   ext x
   rw [mem_ker, Units.smul_def, LinearMap.smul_apply, c.isUnit.smul_eq_zero, mem_ker]
+
+/-- Scaling a semilinear map by a nonzero scalar preserves its kernel when the scalar action on
+the codomain has no zero divisors. -/
+theorem ker_smul_of_ne_zero {S R₂ M₂ : Type*} [Semiring R₂] [AddCommMonoid M₂] [Module R₂ M₂]
+    {τ₁₂ : R →+* R₂} [Semiring S] [Module S M₂] [SMulCommClass R₂ S M₂]
+    [NoZeroSMulDivisors S M₂] (f : M →ₛₗ[τ₁₂] M₂) {c : S} (hc : c ≠ 0) :
+    ker (c • f) = ker f := by
+  ext x
+  simp only [mem_ker, LinearMap.smul_apply]
+  exact ⟨fun h ↦ (NoZeroSMulDivisors.eq_zero_or_eq_zero_of_smul_eq_zero h).resolve_left hc,
+    fun h ↦ by rw [h, smul_zero]⟩
 
 section EquivOfSurjectiveOfKerEq
 
