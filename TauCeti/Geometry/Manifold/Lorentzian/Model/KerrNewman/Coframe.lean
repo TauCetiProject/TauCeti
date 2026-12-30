@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.LinearAlgebra.Matrix.Determinant.FinFour
 
 /-!
 # The coefficients and the coframe of the Kerr–Newman–(anti-)de Sitter family
@@ -43,6 +45,8 @@ The parameter `e` enters `Δ_r` through `Ξ²e²`. Some authors write `Q²` in i
   when `Ξ` is.
 * `TauCeti.Manifold.eq_zero_of_knadsAlpha_eq_zero_of_knadsBeta_eq_zero`: `α, dr, dθ, β` are
   linearly independent where `ρ² ≠ 0`.
+* `TauCeti.Manifold.det_toMatrix_of_eq_knadsCoframe`: the determinant of the form
+  `-A α² + 2X α dr + R dr² + T dθ² + B β²`, which covers both coordinate forms of the metric.
 
 ## References
 
@@ -56,7 +60,7 @@ public section
 
 noncomputable section
 
-open Real
+open Module Real
 open scoped ContDiff
 
 namespace TauCeti.Manifold
@@ -69,8 +73,8 @@ def knadsXi (a Λ : ℝ) : ℝ := 1 + Λ * a ^ 2 / 3
 /-- The function `ρ² = r² + a² cos² θ`. -/
 def knadsRhoSq (a r θ : ℝ) : ℝ := r ^ 2 + a ^ 2 * cos θ ^ 2
 
-/-- The function `Δ_r = (r² + a²)(1 - Λr²/3) - 2Mr + Ξ²e²`, whose zeros are the horizons. Here `e`
-is the Gauss charge. -/
+/-- The function `Δ_r = (r² + a²)(1 - Λr²/3) - 2Mr + Ξ²e²`. Here `e` is the Gauss charge. For
+`Ξ > 0`, the horizons are the level sets of `r` at its zeros, where `ρ² ≠ 0`. -/
 def knadsDeltaR (M a e Λ r : ℝ) : ℝ :=
   (r ^ 2 + a ^ 2) * (1 - Λ * r ^ 2 / 3) - 2 * M * r + knadsXi a Λ ^ 2 * e ^ 2
 
@@ -177,9 +181,11 @@ theorem eq_zero_of_knadsAlpha_eq_zero_of_knadsBeta_eq_zero {a : ℝ} {x v : Eucl
   ext i
   fin_cases i <;> simpa
 
-/-- The vector `(r² + a²) ∂_t + a ∂_φ` at the point `x = (t, r, θ, φ)`, the direction of the
-four-velocity of the Carter observers. Read in Kerr-star coordinates it is
-`(r² + a²) ∂_v + a ∂_{φ_*}`, which on a horizon spans the null normal. -/
+/-- The vector `(r² + a²) ∂_t + a ∂_φ` at the point `x = (t, r, θ, φ)`. Where the metric is
+Lorentzian and `Δ_r > 0`, it is timelike and has the direction of the four-velocity of the Carter
+observers; where `Δ_r < 0` it is spacelike. Read in Kerr-star coordinates it is
+`(r² + a²) ∂_v + a ∂_{φ_*}`, which spans the null normal of a horizon where the metric is
+Lorentzian. -/
 def knadsCarterVector : EuclideanSpace ℝ (Fin 4) :=
   !₂[x 1 ^ 2 + a ^ 2, 0, 0, a]
 
@@ -192,6 +198,7 @@ def knadsCarterVector : EuclideanSpace ℝ (Fin 4) :=
 @[simp] theorem knadsCarterVector_three : knadsCarterVector a x 3 = a := (rfl)
 
 /-- The covector `α` takes the value `ρ²` on `(r² + a²) ∂_t + a ∂_φ`. -/
+@[simp high] -- before `knadsAlpha_apply`, which expands the pairing into coordinates
 theorem knadsAlpha_knadsCarterVector :
     knadsAlpha a x (knadsCarterVector a x) = knadsRhoSq a (x 1) (x 2) := by
   rw [knadsAlpha_apply, knadsCarterVector_zero, knadsCarterVector_three,
@@ -199,8 +206,25 @@ theorem knadsAlpha_knadsCarterVector :
   ring
 
 /-- The covector `β` vanishes on `(r² + a²) ∂_t + a ∂_φ`. -/
+@[simp high] -- before `knadsBeta_apply`, which expands the pairing into coordinates
 theorem knadsBeta_knadsCarterVector : knadsBeta a x (knadsCarterVector a x) = 0 := by
   rw [knadsBeta_apply, knadsCarterVector_zero, knadsCarterVector_three]
+  ring
+
+/-! ### The determinant -/
+
+variable {a x} in
+/-- The determinant of the bilinear form `-A α² + 2X α dr + R dr² + T dθ² + B β²` in the coordinates
+`(t, r, θ, φ)` is `-(AR + X²) T B ρ⁴`. -/
+theorem det_toMatrix_of_eq_knadsCoframe {b : LinearMap.BilinForm ℝ (EuclideanSpace ℝ (Fin 4))}
+    {A X R T B : ℝ} (hb : ∀ v w, b v w = -A * (knadsAlpha a x v * knadsAlpha a x w) +
+      X * (knadsAlpha a x v * w 1 + v 1 * knadsAlpha a x w) + R * (v 1 * w 1) + T * (v 2 * w 2) +
+      B * (knadsBeta a x v * knadsBeta a x w)) :
+    (b.toMatrix (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis).det =
+      -((A * R + X ^ 2) * T * B * knadsRhoSq a (x 1) (x 2) ^ 2) := by
+  have hρ : knadsRhoSq a (x 1) (x 2) = x 1 ^ 2 + a ^ 2 - a ^ 2 * sin (x 2) ^ 2 := by
+    rw [sq_add_sq_eq_knadsRhoSq_add a (x 1) (x 2), add_sub_cancel_right]
+  simp [Matrix.det_fin_four, LinearMap.BilinForm.toMatrix_apply, hb, hρ]
   ring
 
 /-! ### Regularity -/

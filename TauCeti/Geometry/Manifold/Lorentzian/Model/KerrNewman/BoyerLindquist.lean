@@ -16,11 +16,12 @@ In Boyer–Lindquist coordinates `(t, r, θ, φ)` on `ℝ⁴` the Kerr–Newman�
 `g = -(Δ_r/(Ξ²ρ²)) α² + ρ² (dr²/Δ_r + dθ²/Δ_θ) + (Δ_θ sin² θ/(Ξ²ρ²)) β²`,
 
 with the coefficients and covectors of
-`TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Coframe`. It is defined away from the zeros
-of `Δ_r`. If `T' = Ξ(r² + a²)/Δ_r` and `P' = Ξa/Δ_r`, the change of coordinates
-`(t, r, θ, φ) ↦ (t + T(r), r, θ, φ + P(r))` pulls the Kerr-star metric back to `g`. Its derivative
-is an isomorphism, so `g` is Lorentzian like the Kerr-star metric, whatever the sign of `Δ_r`. The
-Kerr-star metric is therefore an extension of `g` across the zeros of `Δ_r`.
+`TauCeti.Geometry.Manifold.Lorentzian.Model.KerrNewman.Coframe`. If `T' = Ξ(r² + a²)/Δ_r` and
+`P' = Ξa/Δ_r`, the change of coordinates `(t, r, θ, φ) ↦ (t + T(r), r, θ, φ + P(r))` pulls the
+Kerr-star metric back to `g` where `Ξ`, `ρ²` and `Δ_r` do not vanish. Its derivative is an
+isomorphism. So, if moreover `Ξ > 0` and `sin θ ≠ 0`, the form `g` is Lorentzian like the Kerr-star
+metric, whatever the sign of `Δ_r`. For `Ξ > 0` the Kerr-star metric is therefore an extension of
+`g` across the zeros of `Δ_r` in the region `{ρ² ≠ 0, sin θ ≠ 0}`.
 
 ## Main definitions
 
@@ -36,7 +37,8 @@ Kerr-star metric is therefore an extension of `g` across the zeros of `Δ_r`.
 * `TauCeti.Manifold.knadsPotential_fderiv_kerrStarChart`: it pulls the potential back to the
   Boyer–Lindquist one up to the closed form `(Ξer/Δ_r) dr`.
 * `TauCeti.Manifold.isLorentzian_toBilinForm_knadsMetric` and
-  `TauCeti.Manifold.det_toMatrix_knadsMetric`: `g` is Lorentzian, with `det g = -ρ⁴ sin² θ/Ξ⁴`.
+  `TauCeti.Manifold.det_toMatrix_knadsMetric`: for `Ξ > 0`, the form `g` is Lorentzian where `ρ²`,
+  `Δ_r` and `sin θ` do not vanish, with `det g = -ρ⁴ sin² θ/Ξ⁴`.
 
 ## References
 
@@ -122,10 +124,17 @@ def kerrStarChart (T P : ℝ → ℝ) (x : EuclideanSpace ℝ (Fin 4)) : Euclide
   simp [kerrStarChart]
 
 /-- The change of coordinates is undone by the one with `-T` and `-P` in place of `T` and `P`. -/
+@[simp]
 theorem kerrStarChart_neg_kerrStarChart (T P : ℝ → ℝ) (x : EuclideanSpace ℝ (Fin 4)) :
     kerrStarChart (-T) (-P) (kerrStarChart T P x) = x := by
   ext i
   fin_cases i <;> simp
+
+/-- The change of coordinates undoes the one with `-T` and `-P` in place of `T` and `P`. -/
+@[simp]
+theorem kerrStarChart_kerrStarChart_neg (T P : ℝ → ℝ) (x : EuclideanSpace ℝ (Fin 4)) :
+    kerrStarChart T P (kerrStarChart (-T) (-P) x) = x := by
+  simpa only [neg_neg] using kerrStarChart_neg_kerrStarChart (-T) (-P) x
 
 /-- The derivative of the change of coordinates is `v ↦ v + dr(v) (T' ∂_t + P' ∂_φ)`. -/
 theorem hasFDerivAt_kerrStarChart {T P : ℝ → ℝ} {T' P' : ℝ} (hT : HasDerivAt T T' (x 1))
@@ -169,9 +178,10 @@ private theorem kerrStarMetric_add_smul_knadsCarterVector (hΞ : knadsXi a Λ �
   field_simp
   ring
 
-/-- **The Kerr-star metric extends the Boyer–Lindquist metric.** Where `Δ_r ≠ 0`, the change of
-coordinates with `T' = Ξ(r² + a²)/Δ_r` and `P' = Ξa/Δ_r` pulls the Kerr-star metric back to the
-Boyer–Lindquist metric. -/
+/-- **The Kerr-star metric extends the Boyer–Lindquist metric.** Where `Ξ`, `ρ²` and `Δ_r`
+do not vanish, the change of coordinates with `T' = Ξ(r² + a²)/Δ_r` and `P' = Ξa/Δ_r` pulls the
+Kerr-star form back to the Boyer–Lindquist form. Both forms are Lorentzian if moreover `Ξ > 0` and
+`sin θ ≠ 0`. -/
 theorem kerrStarMetric_fderiv_kerrStarChart {T P : ℝ → ℝ} (hΞ : knadsXi a Λ ≠ 0)
     (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (hΔ : knadsDeltaR M a e Λ (x 1) ≠ 0)
     (hT : HasDerivAt T (knadsXi a Λ * (x 1 ^ 2 + a ^ 2) / knadsDeltaR M a e Λ (x 1)) (x 1))
@@ -192,11 +202,11 @@ theorem knadsPotential_fderiv_kerrStarChart {T P : ℝ → ℝ}
     (v : EuclideanSpace ℝ (Fin 4)) :
     knadsPotential a e (kerrStarChart T P x) (fderiv ℝ (kerrStarChart T P) x v) =
       knadsPotential a e x v - knadsXi a Λ * e * x 1 / knadsDeltaR M a e Λ (x 1) * v 1 := by
-  have hα (w : EuclideanSpace ℝ (Fin 4)) :
-      knadsAlpha a (kerrStarChart T P x) w = knadsAlpha a x w := by simp
-  rw [fderiv_kerrStarChart_apply hT hP, knadsPotential_apply, knadsPotential_apply, hα,
-    kerrStarChart_one, kerrStarChart_two, map_add, map_smul, map_smul,
-    knadsAlpha_knadsCarterVector, smul_eq_mul, smul_eq_mul]
+  have hα : knadsAlpha a (kerrStarChart T P x) = knadsAlpha a x := by
+    ext w
+    simp
+  simp only [fderiv_kerrStarChart_apply hT hP, knadsPotential_apply, hα, kerrStarChart_one,
+    kerrStarChart_two, map_add, map_smul, knadsAlpha_knadsCarterVector, smul_eq_mul]
   by_cases hρ : knadsRhoSq a (x 1) (x 2) = 0
   · have hr : x 1 = 0 := by
       rw [knadsRhoSq_def] at hρ
@@ -214,47 +224,35 @@ private def knadsIsometryEquiv (hΞ : knadsXi a Λ ≠ 0) (hρ : knadsRhoSq a (x
   toLinearEquiv := LinearEquiv.transvection
     (f := (EuclideanSpace.proj 1 : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).toLinearMap)
     (v := (knadsXi a Λ / knadsDeltaR M a e Λ (x 1)) • knadsCarterVector a x) (by simp)
-  map_app' := kerrStarMetric_add_smul_knadsCarterVector hΞ hρ hΔ
+  map_app' v w := by
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.transvection.apply,
+      LinearEquiv.transvection.coe_toLinearMap, ContinuousLinearMap.coe_coe, PiLp.proj_apply,
+      ContinuousLinearMap.toBilinForm_apply]
+    exact kerrStarMetric_add_smul_knadsCarterVector hΞ hρ hΔ v w
 
-/-- **The Boyer–Lindquist metric is Lorentzian** on both sides of every zero of `Δ_r`. -/
+/-- **The Boyer–Lindquist metric is Lorentzian** for `Ξ > 0` where `ρ²`, `Δ_r` and `sin θ` do not
+vanish, so on both sides of every zero of `Δ_r`. -/
 theorem isLorentzian_toBilinForm_knadsMetric (hΞ : 0 < knadsXi a Λ)
     (hρ : knadsRhoSq a (x 1) (x 2) ≠ 0) (hΔ : knadsDeltaR M a e Λ (x 1) ≠ 0)
     (hθ : sin (x 2) ≠ 0) : (knadsMetric M a e Λ x).toBilinForm.IsLorentzian :=
   (knadsIsometryEquiv hΞ.ne' hρ hΔ).isLorentzian_iff.mp
     (isLorentzian_toBilinForm_kerrStarMetric hΞ hρ hθ)
 
-/-- The Gram matrix of `-A α² + R dr² + T dθ² + B β²`, for covectors `α = dt - p dφ` and
-`β = a dt - q dφ`, in the coordinates `(t, r, θ, φ)`. -/
-private def diagonalCoframeMatrix (A R T B a p q : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
-  !![-A + B * (a * a), 0, 0, A * p - B * a * q; 0, R, 0, 0; 0, 0, T, 0;
-    A * p - B * a * q, 0, 0, -(A * p ^ 2) + B * q ^ 2]
-
-private theorem det_diagonalCoframeMatrix (A R T B a p q : ℝ) :
-    (diagonalCoframeMatrix A R T B a p q).det = -(A * R * T * B * (q - a * p) ^ 2) := by
-  simp [diagonalCoframeMatrix, Matrix.det_succ_row_zero, Fin.sum_univ_succ, Fin.succAbove]
-  ring
-
 /-- **The determinant of the Boyer–Lindquist metric** in the coordinates `(t, r, θ, φ)` is
-`-ρ⁴ sin² θ/Ξ⁴`, the same as for the Kerr-star metric. -/
+`-ρ⁴ sin² θ/Ξ⁴` where `Δ_r` and `Δ_θ` do not vanish, the same as for the Kerr-star metric. -/
 theorem det_toMatrix_knadsMetric (hΔ : knadsDeltaR M a e Λ (x 1) ≠ 0)
     (hθ : knadsDeltaTheta a Λ (x 2) ≠ 0) :
     ((knadsMetric M a e Λ x).toBilinForm.toMatrix
       (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis).det =
       -(knadsRhoSq a (x 1) (x 2) ^ 2 * sin (x 2) ^ 2 / knadsXi a Λ ^ 4) := by
-  have hG : (knadsMetric M a e Λ x).toBilinForm.toMatrix
-      (EuclideanSpace.basisFun (Fin 4) ℝ).toBasis = diagonalCoframeMatrix
-        (knadsDeltaR M a e Λ (x 1) / (knadsXi a Λ ^ 2 * knadsRhoSq a (x 1) (x 2)))
-        (knadsRhoSq a (x 1) (x 2) / knadsDeltaR M a e Λ (x 1))
-        (knadsRhoSq a (x 1) (x 2) / knadsDeltaTheta a Λ (x 2))
-        (knadsDeltaTheta a Λ (x 2) * sin (x 2) ^ 2 / (knadsXi a Λ ^ 2 * knadsRhoSq a (x 1) (x 2)))
-        a (a * sin (x 2) ^ 2) (x 1 ^ 2 + a ^ 2) := by
-    ext i j
-    rw [LinearMap.BilinForm.toMatrix_apply, ContinuousLinearMap.toBilinForm_apply,
-      knadsMetric_apply]
-    fin_cases i <;> fin_cases j <;> simp [diagonalCoframeMatrix] <;> ring
-  have hq : x 1 ^ 2 + a ^ 2 - a * (a * sin (x 2) ^ 2) = knadsRhoSq a (x 1) (x 2) := by
-    linear_combination sq_add_sq_eq_knadsRhoSq_add a (x 1) (x 2)
-  rw [hG, det_diagonalCoframeMatrix, hq]
+  rw [det_toMatrix_of_eq_knadsCoframe (a := a) (x := x)
+    (A := knadsDeltaR M a e Λ (x 1) / (knadsXi a Λ ^ 2 * knadsRhoSq a (x 1) (x 2)))
+    (X := 0) (R := knadsRhoSq a (x 1) (x 2) / knadsDeltaR M a e Λ (x 1))
+    (T := knadsRhoSq a (x 1) (x 2) / knadsDeltaTheta a Λ (x 2))
+    (B := knadsDeltaTheta a Λ (x 2) * sin (x 2) ^ 2 /
+      (knadsXi a Λ ^ 2 * knadsRhoSq a (x 1) (x 2))) fun v w ↦ by
+    rw [ContinuousLinearMap.toBilinForm_apply, knadsMetric_apply, zero_mul, add_zero]]
+  rw [zero_pow two_ne_zero, add_zero]
   field
 
 /-! ### The Lorentzian metric on an open set -/
