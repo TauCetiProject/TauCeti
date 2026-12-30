@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.Topology.Algebra.Group.CompactElements
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.Topology.Algebra.Group.DiscreteCoordinates
 import TauCeti.Topology.Algebra.PointTopology.Bounded
 import TauCeti.Topology.Algebra.ValuativeRel.NormalizedValuation
 
@@ -82,7 +83,7 @@ namespace TauCeti.MaxUnramifiedCompletion
 section UnramifiedCharacters
 
 variable {E H : Type*} [CommSemiring E] [TopologicalSpace E] [IsTopologicalSemiring E]
-  [CommSemiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
+  [Semiring H] [HopfAlgebra E H] [Coalgebra.IsCocomm E H]
 
 variable (E H) in
 /-- **The group of unramified characters** of `T(E)` with values in a commutative group `M`: the
@@ -207,17 +208,17 @@ open. -/
 theorem isOpen_ker_torusValuation [Group.FG (CharacterGroup E (Breve E) H)] :
     IsOpen ((torusValuation hsplit).ker : Set (WithConv (H →ₐ[E] E))) := by
   obtain ⟨S, hS, hfin⟩ := Group.fg_iff.mp ‹Group.FG (CharacterGroup E (Breve E) H)›
+  have := hfin.to_subtype
   -- It is enough to test the finitely many generators.
-  convert hfin.isOpen_biInter fun χ _ ↦ (isOpen_discrete {1}).preimage
-    (continuous_normalizedValuation_splitPointsMulEquiv hsplit χ)
-  rw [coe_ker_torusValuation]
-  refine Set.Subset.antisymm (Set.subset_iInter₂ fun χ _ ↦ Set.iInter_subset _ χ) fun t ht ↦
-    Set.mem_iInter.mpr fun χ ↦ ?_
-  let f := (valuation (Breve E)).normalizedValuation.comp
-    (splitPointsMulEquiv (Breve E) hsplit (AlgHom.mapValue (Algebra.ofId E (Breve E)) t))
-  have hf : f = 1 := MonoidHom.eq_of_eqOn_dense hS fun χ hχ ↦ by
-    simpa [f] using Set.mem_iInter₂.mp ht χ hχ
-  simpa [f] using DFunLike.congr_fun hf χ
+  rw [← Set.univ_inter ((torusValuation hsplit).ker : Set (WithConv (H →ₐ[E] E)))]
+  refine (torusValuation hsplit).isOpen_inter_ker_of_discrete_coordinates isOpen_univ
+    (fun (χ : S) l ↦ (l : Multiplicative (CocharacterGroup E (Breve E) H)).toAdd (.ofMul χ.val))
+    (fun χ ↦ ?_) fun t _ ht ↦ Subtype.ext <|
+      MonoidHom.intDual_eq_of_eqOn_dense (X := CharacterGroup E (Breve E) H) hS fun χ hχ ↦
+        ht ⟨χ, hχ⟩
+  simp only [toAdd_torusValuation_apply_ofMul]
+  exact (continuous_toAdd.comp
+    (continuous_normalizedValuation_splitPointsMulEquiv hsplit χ.val)).continuousOn
 
 /-- **The kernel of the valuation is compact.** -/
 theorem isCompact_ker_torusValuation :

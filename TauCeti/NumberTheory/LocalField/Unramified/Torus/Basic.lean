@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Lattice
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
-import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 
 /-!
 # Unramified splitting fields of tori

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
-public import TauCeti.GroupTheory.FixedSubgroup
 import TauCeti.Algebra.Group.Hom.Lift
 
 /-!
@@ -106,19 +105,7 @@ theorem fixedCocharacters_eq_bot_of_smul_eq_inv (h : ∀ χ : CharacterGroup k L
 section Swap
 
 variable (c : CharacterGroup k L H ≃* Multiplicative ℤ × Multiplicative ℤ)
-
-/-- A cocharacter of a group with character group `ℤ²` is given by its values on the two coordinate
-characters. -/
-private theorem toAdd_apply_ofMul_eq_add (l : Multiplicative (CocharacterGroup k L H))
-    (χ : CharacterGroup k L H) :
-    l.toAdd (.ofMul χ) = (c χ).1.toAdd * l.toAdd (.ofMul (c.symm (.ofAdd 1, 1))) +
-      (c χ).2.toAdd * l.toAdd (.ofMul (c.symm (1, .ofAdd 1))) := by
-  have hχ : χ = c.symm (.ofAdd 1, 1) ^ (c χ).1.toAdd * c.symm (1, .ofAdd 1) ^ (c χ).2.toAdd :=
-    c.injective (by ext <;> simp [← ofAdd_zsmul])
-  conv_lhs => rw [hχ]
-  simp only [ofMul_mul, ofMul_zpow, map_add, map_zsmul, smul_eq_mul]
-
-variable (hc : ∀ χ, c (σ • χ) = (c χ).swap)
+  (hc : ∀ χ, c (σ • χ) = (c χ).swap)
 
 include hc
 
@@ -131,8 +118,9 @@ theorem mem_fixedCocharacters_iff_of_swap {l : Multiplicative (CocharacterGroup 
   refine ⟨fun h ↦ ?_, fun h χ ↦ ?_⟩
   · have hσ : σ • c.symm (1, .ofAdd 1) = c.symm (.ofAdd 1, 1) := c.injective (by simp [hc])
     rw [← hσ, h]
-  · rw [toAdd_apply_ofMul_eq_add c l (σ • χ), toAdd_apply_ofMul_eq_add c l χ, hc, h,
-      Prod.fst_swap, Prod.snd_swap, add_comm]
+  · rw [MonoidHom.intDual_apply_ofMul_eq_add c l.toAdd (σ • χ),
+      MonoidHom.intDual_apply_ofMul_eq_add c l.toAdd χ, hc, h, Prod.fst_swap, Prod.snd_swap,
+      add_comm]
 
 /-- If `σ` exchanges the two coordinates, evaluation at the first coordinate character is a
 bijection from the fixed cocharacters to `ℤ`. -/
@@ -142,7 +130,7 @@ private theorem bijective_eval_coordinate :
   refine ⟨(injective_iff_map_eq_one _).mpr fun l hl ↦ ?_, fun n ↦ ?_⟩
   · have h₀ : l.val.toAdd (.ofMul (c.symm (.ofAdd 1, 1))) = 0 := by simpa using hl
     refine Subtype.ext (Multiplicative.toAdd.injective (LinearMap.ext fun χ ↦ ?_))
-    rw [← ofMul_toMul χ, toAdd_apply_ofMul_eq_add c,
+    rw [← ofMul_toMul χ, MonoidHom.intDual_apply_ofMul_eq_add c,
       ← (mem_fixedCocharacters_iff_of_swap c hc).mp l.property, h₀]
     simp
   · -- The diagonal cocharacter with both coordinates `n`.
@@ -171,7 +159,7 @@ theorem toAdd_fixedCocharactersMulEquivOfSwap_symm_apply_ofMul (n : Multiplicati
         Multiplicative (CocharacterGroup k L H)).toAdd (.ofMul χ) =
       ((c χ).1.toAdd + (c χ).2.toAdd) * n.toAdd := by
   obtain ⟨l, rfl⟩ := (fixedCocharactersMulEquivOfSwap c hc).surjective n
-  rw [MulEquiv.symm_apply_apply, toAdd_apply_ofMul_eq_add c,
+  rw [MulEquiv.symm_apply_apply, MonoidHom.intDual_apply_ofMul_eq_add c,
     ← (mem_fixedCocharacters_iff_of_swap c hc).mp l.property, ← add_mul,
     fixedCocharactersMulEquivOfSwap_apply, toAdd_ofAdd]
 
@@ -285,7 +273,8 @@ noncomputable def pointOfFixedCocharacter (u : kˣ) :
       exact pointOfCocharacter_mem_range_mapValue hsplit hσ u l
 
 /-- Over `L`, the rational point `λ(u)` is the point `λ(u)` of `T(L)`. -/
--- Not `@[simp]`: `AlgHom.mapValue_apply` already simplifies the left-hand side.
+-- `simp↓`: rewrite before `AlgHom.mapValue_apply` expands the left-hand side.
+@[simp↓]
 theorem mapValue_pointOfFixedCocharacter (u : kˣ) (l : fixedCocharacters H σ) :
     AlgHom.mapValue (Algebra.ofId k L) (pointOfFixedCocharacter hsplit hσ u l) =
       pointOfCocharacter hsplit (Units.map (algebraMap k L : k →* L) u) l := by
