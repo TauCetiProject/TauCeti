@@ -135,7 +135,7 @@ private theorem sum_mul_inner_pow_eq_zero_of_mem_closureOnCompacts_ridgeSpan_of_
     rw [integral_finsetSum _ fun k _ =>
       (hint (h := fun x => h ⟪a, x⟫) (hh.continuous.comp (by fun_prop)) _).const_mul (c k)]
     simp_rw [integral_const_mul, ← innerSL_apply_apply ℝ a,
-      mul_comm (h _), ← smul_eq_mul, hh.integral_comp_clm_smul_iterate_lineDerivOp (innerSL ℝ a),
+      mul_comm (h _), ← smul_eq_mul, hh.integral_iterate_lineDerivOp_smul_comp_clm (innerSL ℝ a),
       smul_eq_mul, mul_comm (φ _), innerSL_apply_apply]
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun k _ => ?_

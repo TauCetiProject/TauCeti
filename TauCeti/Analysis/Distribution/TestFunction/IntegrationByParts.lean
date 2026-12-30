@@ -13,9 +13,9 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 /-!
 # Integration by parts along a linear coordinate
 
-`ContDiff.integral_comp_clm_smul_lineDerivOp` transfers a line derivative from a test function
+`ContDiff.integral_lineDerivOp_smul_comp_clm` transfers a line derivative from a test function
 to a smooth profile composed with a continuous linear functional.
-`ContDiff.integral_comp_clm_smul_iterate_lineDerivOp` iterates this identity.
+`ContDiff.integral_iterate_lineDerivOp_smul_comp_clm` iterates this identity.
 -/
 
 public section
@@ -33,7 +33,7 @@ variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
 /-- **Integration by parts against a ridge function.** For a continuously differentiable
 `h : ℝ → F`, a functional `L`, a vector `v`, and a test function `g`,
 `∫ ∂ᵥg(x) • h(L x) dμ = -L v • ∫ g(x) • h'(L x) dμ`. -/
-theorem integral_comp_clm_smul_lineDerivOp (hh : ContDiff ℝ 1 h) (L : E →L[ℝ] ℝ) (v : E)
+theorem integral_lineDerivOp_smul_comp_clm (hh : ContDiff ℝ 1 h) (L : E →L[ℝ] ℝ) (v : E)
     (g : 𝓓(U, ℝ)) :
     ∫ x, ∂_{v} g x • h (L x) ∂μ = -(L v • ∫ x, g x • deriv h (L x) ∂μ) := by
   by_cases hF : CompleteSpace F
@@ -48,7 +48,7 @@ theorem integral_comp_clm_smul_lineDerivOp (hh : ContDiff ℝ 1 h) (L : E →L[�
 /-- **Repeated integration by parts against a ridge function.** For an `n` times continuously
 differentiable `h : ℝ → F`, a functional `L`, a vector `v`, and a test function `g`,
 `∫ ∂ᵥⁿg(x) • h(L x) dμ = (-L v)ⁿ • ∫ g(x) • h⁽ⁿ⁾(L x) dμ`. -/
-theorem integral_comp_clm_smul_iterate_lineDerivOp {n : ℕ} (hh : ContDiff ℝ n h)
+theorem integral_iterate_lineDerivOp_smul_comp_clm {n : ℕ} (hh : ContDiff ℝ n h)
     (L : E →L[ℝ] ℝ) (v : E) (g : 𝓓(U, ℝ)) :
     ∫ x, (∂_{v})^[n] g x • h (L x) ∂μ =
       (-L v) ^ n • ∫ x, g x • iteratedDeriv n h (L x) ∂μ := by
@@ -59,7 +59,7 @@ theorem integral_comp_clm_smul_iterate_lineDerivOp {n : ℕ} (hh : ContDiff ℝ 
       rw [iteratedDeriv_eq_iterate]
       exact_mod_cast ContDiff.iterate_deriv' 1 n (by rwa [Nat.add_comm 1 n])
     rw [Function.iterate_succ_apply, ih (hh.of_le (by exact_mod_cast n.le_succ)),
-      integral_comp_clm_smul_lineDerivOp h1, ← iteratedDeriv_succ, pow_succ,
+      integral_lineDerivOp_smul_comp_clm h1, ← iteratedDeriv_succ, pow_succ,
       mul_smul, neg_smul]
 
 end ContDiff
