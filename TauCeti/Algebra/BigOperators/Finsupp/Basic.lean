@@ -20,6 +20,9 @@ second set is `h a b` times that over the first
 (`Finsupp.finsum_mem_prod_eq_mul_of_bijOn_add_single`). The sets may be infinite: without zero
 divisors, multiplying by `h a b ≠ 0` keeps nonzero products nonzero, so a sum with infinitely many
 nonzero terms, which is `0` by convention, stays one.
+
+It also evaluates a nested product over a family of finitely supported functions `g a`, restricted
+to a finite set of pairs, as a product over these pairs (`Finsupp.prod_prod_ite_mem`).
 -/
 
 public section
@@ -51,5 +54,26 @@ theorem finsum_mem_prod_eq_mul_of_bijOn_add_single {R : Type*} [CommSemiring R] 
   rw [mul_finsum_mem]
   exact (finsum_mem_eq_of_bijOn _ hbij fun f hf ↦
     (prod_add_single_of_notMem_support (ht f hf) hb h).symm).symm
+
+/-- Let `f` be a finitely supported function and `g a` a family of finitely supported functions
+which vanish where `f` does. The product over `f` and `g a` of the factors with index `(a, b)` in a
+finite set `s` is the product over `s`. -/
+@[to_additive /-- Let `f` be a finitely supported function and `g a` a family of finitely supported
+functions which vanish where `f` does. The sum over `f` and `g a` of the terms with index `(a, b)`
+in a finite set `s` is the sum over `s`. -/]
+theorem prod_prod_ite_mem {β P Q : Type*} [Zero P] [Zero Q] [DecidableEq α] [DecidableEq β]
+    {f : α →₀ P} {g : α → β →₀ Q} (hg : ∀ a, f a = 0 → g a = 0) (s : Finset (α × β))
+    {h : α → β → Q → N} (hh : ∀ a b, h a b 0 = 1) :
+    (f.prod fun a _ ↦ (g a).prod fun b y ↦ if (a, b) ∈ s then h a b y else 1) =
+      ∏ p ∈ s, h p.1 p.2 (g p.1 p.2) := by
+  simp only [Finsupp.prod]
+  rw [Finset.prod_sigma', ← Finset.prod_filter]
+  refine Finset.prod_bij_ne_one (fun x _ _ ↦ (x.1, x.2)) (by simp +contextual) ?_ ?_ (by simp)
+  · rintro ⟨⟩ _ _ ⟨⟩ _ _ h
+    simpa using h
+  · rintro ⟨a, b⟩ hp hne
+    have h2 : g a b ≠ 0 := fun h0 ↦ hne (by rw [h0, hh])
+    have h1 : f a ≠ 0 := fun h0 ↦ h2 (by simp [hg a h0])
+    exact ⟨⟨a, b⟩, by simp_all, hne, rfl⟩
 
 end Finsupp

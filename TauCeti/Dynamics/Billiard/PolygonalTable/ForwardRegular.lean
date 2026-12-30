@@ -314,6 +314,14 @@ theorem PhaseSpace.inwardRep_injective : Function.Injective (PhaseSpace.inwardRe
   rw [PhaseSpace.inwardRep_mk, PhaseSpace.inwardRep_mk] at h
   rw [← PhaseSpace.mk_inwardRep p, ← PhaseSpace.mk_inwardRep p', h, h₁]
 
+/-- A state is represented by its position and the direction of its inward representative. -/
+@[simp]
+theorem PhaseSpace.mk_position_inwardRep (z : T.PhaseSpace) :
+    PhaseSpace.mk (z.position, z.inwardRep.2) = z := by
+  induction z using PhaseSpace.ind with | h p
+  rw [PhaseSpace.position_mk, PhaseSpace.inwardRep_mk]
+  exact PhaseSpace.mk_inwardRep p
+
 /-- The inward representative of the time reversal of a state is the time reversal of its inward
 representative. -/
 @[simp]

@@ -11,7 +11,7 @@ public import TauCeti.Topology.FiberBundle.Empty
 public import TauCeti.Topology.Grassmannian.ForgetLast
 public import TauCeti.Topology.Grassmannian.StiefelFibration.Unitary
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
-public import TauCeti.Topology.Homotopy.SerreFibration.Connected
+public import TauCeti.Topology.Homotopy.SerreFibration.TotalSpace
 
 /-!
 # The sphere bundles `V_(r+1)(𝕜^N) → V_r(𝕜^N)` and connectivity of Stiefel manifolds
@@ -127,18 +127,15 @@ theorem isNConnected_forgetLast (h : r < N) :
     (⟨forgetLast, continuous_forgetLast⟩ :
       C(finiteOrthonormalFrame 𝕜 (r + 1) N, finiteOrthonormalFrame 𝕜 r N)).IsNConnected
         (finrank ℝ 𝕜 * (N - r) - 1) := by
-  refine (TopCat.isNConnected_iff_of_mem_serreFibrations forgetLast_mem_serreFibrations _).2
-    fun b ↦ ⟨?_, fun e k hk ↦ ?_⟩
-  · obtain ⟨g, hg⟩ := forgetLast_surjective h b
-    exact ⟨⟨g, hg⟩⟩
-  · -- The fibre of the `TopCat` morphism is the fibre `{g // forgetLast g = b}`.
-    let φ := ((Homeomorph.refl _).subtype fun _ ↦ Iff.rfl).trans (forgetLastFiberSphere b)
-    have hpos : 0 < finrank ℝ 𝕜 * (N - r) := Nat.mul_pos finrank_pos (by omega)
-    have hfin : finrank ℝ (EuclideanSpace 𝕜 (Fin (N - r))) = finrank ℝ 𝕜 * (N - r) - 1 + 1 := by
-      rw [← finrank_mul_finrank ℝ 𝕜, finrank_euclideanSpace_fin]
-      omega
-    have := subsingleton_homotopyGroup_sphere_of_lt hfin (N := Fin k) (by simp; omega) (φ e)
-    exact (HomotopyGroup.homeomorphEquiv φ e).subsingleton
+  have hpos : 0 < finrank ℝ 𝕜 * (N - r) := Nat.mul_pos finrank_pos (by omega)
+  have hfin : finrank ℝ (EuclideanSpace 𝕜 (Fin (N - r))) = finrank ℝ 𝕜 * (N - r) - 1 + 1 := by
+    rw [← finrank_mul_finrank ℝ 𝕜, finrank_euclideanSpace_fin]
+    omega
+  have : Nonempty (Fin (N - r)) := ⟨⟨0, by omega⟩⟩
+  have : Nonempty (sphere (0 : EuclideanSpace 𝕜 (Fin (N - r))) 1) :=
+    NormedSpace.sphere_nonempty_rclike 𝕜 zero_le_one
+  exact isNConnected_of_exists_trivialization exists_trivialization_forgetLast fun x k hk ↦
+    subsingleton_homotopyGroup_sphere_of_lt hfin (N := Fin k) (by simp; omega) x
 
 /-- **Connectivity of Stiefel manifolds.** Let `d = finrank ℝ 𝕜`. The homotopy group of the
 Stiefel manifold `V_r(𝕜^N)` indexed by a finite type of `k` cube directions is trivial whenever

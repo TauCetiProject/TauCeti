@@ -85,9 +85,8 @@ theorem exists_forall_map_le_cadlagModulus_le_of_forall_tendstoInProbability
   have hXm (n : ℕ) : Measurable (X n) := measurable_iff_eval.2 fun t ↦ (hX n).measurable (i := t)
   have huniform := (forall_exists_eventually_measure_le_dist_le_iff_forall_tendstoInProbability
     (μ := μ) (F := F) (X := fun n t ω ↦ X n ω t)).2 h
-  rw [exists_forall_measure_le_cadlagModulus_le_iff_cofinite hT hε hη, Nat.cofinite_eq_atTop]
-  simp only [Measure.map_apply (hXm _)
-    (measurableSet_le measurable_const (measurable_cadlagModulus _ T))]
+  rw [exists_forall_map_le_cadlagModulus_le_iff_cofinite (fun n ↦ (hXm n).aemeasurable) hT hε hη,
+    Nat.cofinite_eq_atTop]
   exact exists_eventually_measure_le_cadlagModulus_le (fun n ↦ (hX n).stronglyAdapted)
     (fun n ω ↦ (X n ω).isCadlag) huniform hT hε hη
 

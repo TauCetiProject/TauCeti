@@ -81,6 +81,8 @@ with the same total is majorized by every vector.
   constant vector, and by a vector with a single nonzero coordinate `c ≥ 0`.
 * `TauCeti.Majorizes.neg`, `TauCeti.majorizes_neg_iff`: in an ordered additive group, negating both
   vectors preserves majorization.
+* `TauCeti.Majorizes.sum_sum_max_sub_le`: in an ordered additive group, `a ≺ b` implies
+  `∑ᵢ ∑ⱼ max (aⱼ - aᵢ) 0 ≤ ∑ᵢ ∑ⱼ max (bⱼ - bᵢ) 0`.
 * `TauCeti.majorizes_natCast_iff_forall_sum_min_le`: for natural-number vectors, majorization of
   their integer casts is equality of totals together with `∑ᵢ min k bᵢ ≤ ∑ᵢ min k aᵢ` for all `k`.
 * `TauCeti.majorizes_both_iff_exists_perm`: in an ordered cancellative additive monoid, `a ≺ b`
@@ -473,6 +475,24 @@ theorem Majorizes.neg {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAdd
 theorem majorizes_neg_iff {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
     {a b : ι → M} : Majorizes (-a) (-b) ↔ Majorizes a b :=
   ⟨fun h ↦ by simpa using h.neg, .neg⟩
+
+/-- The sum of the positive differences of the coordinates is monotone for majorization: if
+`a ≺ b`, then `∑ᵢ ∑ⱼ max (aⱼ - aᵢ) 0 ≤ ∑ᵢ ∑ⱼ max (bⱼ - bᵢ) 0`. -/
+theorem Majorizes.sum_sum_max_sub_le {M : Type*} [AddCommGroup M] [LinearOrder M]
+    [IsOrderedAddMonoid M] {a b : ι → M} (h : Majorizes a b) :
+    ∑ i, ∑ j, max (a j - a i) 0 ≤ ∑ i, ∑ j, max (b j - b i) 0 := by
+  have hswap (x y : ι → M) :
+      ∑ i, ∑ j, max (y j - x i) 0 = ∑ j, ∑ i, max ((-x) i - -y j) 0 := by
+    rw [sum_comm]
+    simp only [Pi.neg_apply, neg_sub_neg]
+  -- Replace the larger entry of each difference first, and the smaller entry afterwards.
+  calc ∑ i, ∑ j, max (a j - a i) 0
+    _ ≤ ∑ i, ∑ j, max (b j - a i) 0 := sum_le_sum fun i _ ↦
+      (weaklyMajorizes_iff_forall_sum_max_sub_le a b).1 h.weaklyMajorizes (a i)
+    _ = ∑ j, ∑ i, max ((-a) i - -b j) 0 := hswap a b
+    _ ≤ ∑ j, ∑ i, max ((-b) i - -b j) 0 := sum_le_sum fun j _ ↦
+      (weaklyMajorizes_iff_forall_sum_max_sub_le (-a) (-b)).1 h.neg.weaklyMajorizes (-b j)
+    _ = ∑ i, ∑ j, max (b j - b i) 0 := (hswap b b).symm
 
 /-- For vectors of natural numbers, majorization of the associated integer vectors is equality of
 the totals together with `∑ᵢ min k yᵢ ≤ ∑ᵢ min k xᵢ` for every natural number `k`. -/
