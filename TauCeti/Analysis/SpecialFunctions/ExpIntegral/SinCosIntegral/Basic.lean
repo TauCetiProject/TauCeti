@@ -60,7 +60,8 @@ inequality, which gives DLMF 6.2.11 as an improper integral. In the right half-p
 * `TauCeti.hasDerivAt_cosIntegral`, `TauCeti.hasDerivAt_coshIntegral`: `Ci′(z) = cos z / z` and
   `Chi′(z) = cosh z / z` on `slitPlane`, so both are holomorphic there
   (`TauCeti.differentiableOn_cosIntegral`, `TauCeti.differentiableOn_coshIntegral`).
-* `TauCeti.odd_sinIntegral`, `TauCeti.even_cosIntegralCin`, `TauCeti.odd_sinhIntegral`: parity.
+* `TauCeti.odd_sinIntegral`, `TauCeti.even_cosIntegralCin`, `TauCeti.odd_sinhIntegral`: parity,
+  and `TauCeti.sinIntegralTail_neg`: `si(−z) = −si(z) − π`.
 * `TauCeti.sinIntegral_conj` and its companions: `Si`, `Cin`, `Shi` commute with conjugation,
   and `Ci`, `Chi` do so on `slitPlane`; all five are real on the closed positive real axis, and
   `TauCeti.sinIntegral_ofReal`: `Si(x) = Real.sineIntegral x`.
@@ -461,6 +462,12 @@ theorem cosIntegralCin_neg (z : ℂ) : cosIntegralCin (-z) = cosIntegralCin z :=
 @[simp]
 theorem sinhIntegral_neg (z : ℂ) : sinhIntegral (-z) = -sinhIntegral z := by
   simp only [sinhIntegral_def, neg_mul, Complex.sinh_neg, neg_div, intervalIntegral.integral_neg]
+
+/-- `si(−z) = −si(z) − π`. -/
+@[simp]
+theorem sinIntegralTail_neg (z : ℂ) : sinIntegralTail (-z) = -sinIntegralTail z - π := by
+  rw [sinIntegralTail_def, sinIntegralTail_def, sinIntegral_neg]
+  ring
 
 /-- `Si` is an odd function. -/
 theorem odd_sinIntegral : Function.Odd sinIntegral :=
