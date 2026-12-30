@@ -38,7 +38,8 @@ variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 
 /-- The symbols `(a + ‖ξ‖²) ^ (t * I / 2)` are Fourier multipliers on
 UMD-valued `Lᵖ`, with polynomial growth of degree at most the dimension, uniformly
-in the shift `a ≥ 0`. Taking `a = 0` gives homogeneous powers and `a = 1` the Japanese bracket. -/
+in the shift `a ≥ 0`. Taking `a = 0` gives homogeneous powers and `a = 1` gives imaginary
+powers of the Japanese bracket. -/
 theorem exists_fourierMultiplierBound_add_norm_sq_cpow_mul_I (hp : 1 < p) (ht : p ≠ ∞)
     (hX : UMD.beta ℝ X p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ a : ℝ, 0 ≤ a → ∀ t : ℝ, FourierMultiplierBound p
