@@ -16,7 +16,9 @@ import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 If points of the band distinguish weights, a vector has weight `x` exactly when
 every band element acts on it by evaluation at `x`. Hence band-equivariant
-linear maps preserve the grading.
+linear maps preserve the grading. For any gerb module, `GroupExtension.GerbModule.inlEnd`
+gives the linear action of a band element and `GroupExtension.GerbModule.inlEnd_apply`
+evaluates it on vectors.
 -/
 
 public section
@@ -30,6 +32,20 @@ variable {F K X E : Type*} [Field F] [Field K] [Algebra F K] [AddCommGroup X] [G
 
 namespace GerbModule
 
+/-- The action of a band element on a gerb module is linear over the coefficient field. -/
+noncomputable def inlEnd (M : GerbModule S) (d : Multiplicative X →* Kˣ) : Module.End K M :=
+  let _ := MulSemiringAction.compHom K S.rightHom
+  (TauCeti.DistribMulAction.toSemilinearMap K M (S.inl d)).toLinearMapOfCompHom fun a w ↦ by
+    rw [MulSemiringAction.toRingHom_apply, MulAction.compHom_smul_def, S.rightHom_inl,
+      one_smul]
+
+/-- Evaluate the endomorphism attached to a band element. -/
+@[simp] theorem inlEnd_apply (M : GerbModule S) (d : Multiplicative X →* Kˣ) (v : M) :
+    inlEnd M d v = S.inl d • v := by
+  let _ := MulSemiringAction.compHom K S.rightHom
+  simp only [inlEnd, LinearMap.coe_toLinearMapOfCompHom,
+    TauCeti.DistribMulAction.toSemilinearMap_apply]
+
 /-- For a spanning family with separating band characters, membership is equivalent
 to the band eigenvector equations. No direct sum decomposition is needed. -/
 theorem mem_iff_forall_inl_smul (M : GerbModule S) (W : X → Submodule K M)
@@ -38,21 +54,13 @@ theorem mem_iff_forall_inl_smul (M : GerbModule S) (W : X → Submodule K M)
     (hsep : Function.Injective (fun x : X ↦ fun d : Multiplicative X →* Kˣ ↦
       (d (.ofAdd x) : K))) (x : X) (v : M) :
     v ∈ W x ↔ ∀ d, S.inl d • v = (d (.ofAdd x) : K) • v := by
-  let _ := MulSemiringAction.compHom K S.rightHom
-  let f : (Multiplicative X →* Kˣ) → Module.End K M := fun d ↦
-    (TauCeti.DistribMulAction.toSemilinearMap K M (S.inl d)).toLinearMapOfCompHom fun a w ↦ by
-      rw [MulSemiringAction.toRingHom_apply, MulAction.compHom_smul_def, S.rightHom_inl,
-        one_smul]
-  have hf (d : Multiplicative X →* Kˣ) (w : M) : f d w = S.inl d • w := by
-    simp only [f, LinearMap.coe_toLinearMapOfCompHom,
-      TauCeti.DistribMulAction.toSemilinearMap_apply]
-  have he := iInf_eigenspace_eq_of_iSup_eq_top f (W := W)
+  have he := iInf_eigenspace_eq_of_iSup_eq_top (inlEnd M) (W := W)
     (g := fun y d ↦ (d (.ofAdd y) : K))
     (fun y w hw ↦ (Submodule.mem_iInf _).mpr fun d ↦
-      Module.End.mem_eigenspace_iff.mpr ((hf d w).trans (hW y d w hw)))
+      Module.End.mem_eigenspace_iff.mpr ((inlEnd_apply M d w).trans (hW y d w hw)))
     hspan hsep x
   rw [← he, Submodule.mem_iInf]
-  simp only [Module.End.mem_eigenspace_iff, hf]
+  simp only [Module.End.mem_eigenspace_iff, inlEnd_apply]
 
 end GerbModule
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Restriction.Functor
+import TauCeti.RepresentationTheory.GaloisGerb.Grading
 
 /-!
 # Restriction along conjugate gerb morphisms
@@ -43,34 +44,42 @@ private noncomputable def restrictConjMap
     (b : Multiplicative Y →* Kˣ)
     (h : ∀ a, T.inl b * φ a = ψ a * T.inl b)
     (V : GerbRep T τ) :
-    V.restrict f φ hq hb ⟶ V.restrict f ψ hq' hb' := by
+    (gerbRepRestrictFunctor f φ hq hb).obj V ⟶ (gerbRepRestrictFunctor f ψ hq' hb').obj V := by
+  -- The object formula is definitional. Keep the restricted carriers for the grading proof.
+  change V.restrict f φ hq hb ⟶ V.restrict f ψ hq' hb'
   letI := MulSemiringAction.compHom K T.rightHom
   letI := MulSemiringAction.compHom K S.rightHom
-  let L : V.toEquivariant →ₗ[K] V.toEquivariant :=
-    { toFun := (T.inl b • ·)
-      map_add' := smul_add _
-      map_smul' := fun c x ↦ by
-        rw [smul_distrib_smul, MulAction.compHom_smul_def T.rightHom, T.rightHom_inl]
-        simp }
-  refine ⟨EquivariantModuleCat.homMk L ?_, ?_⟩
+  refine ⟨EquivariantModuleCat.homMk (GerbModule.inlEnd V.toEquivariant b) ?_, ?_⟩
   · intro a x
     rw [GerbRep.restrict_smul, GerbRep.restrict_smul]
-    -- Expose the local linear map and the original action on the restricted carrier.
-    suffices ∀ y : V.toEquivariant, T.inl b • φ a • y = ψ a • T.inl b • y from this x
+    -- The restricted carriers are definitionally the original vector space.
+    suffices ∀ y : V.toEquivariant, GerbModule.inlEnd V.toEquivariant b (φ a • y) =
+        ψ a • GerbModule.inlEnd V.toEquivariant b y from this x
     intro y
-    rw [← mul_smul, h, mul_smul]
+    rw [GerbModule.inlEnd_apply, GerbModule.inlEnd_apply, ← mul_smul, h, mul_smul]
   · intro i x hx
-    have hl : LinearMap.IsHomogeneous L V.grading.piece V.grading.piece 0 := by
+    have hl : LinearMap.IsHomogeneous (GerbModule.inlEnd V.toEquivariant b)
+        V.grading.piece V.grading.piece 0 := by
       apply LinearMap.isHomogeneous_def.mpr
       intro j y hy
-      have he : L y = T.inl b • y := rfl
-      rw [he]
+      rw [GerbModule.inlEnd_apply]
       simpa only [T.rightHom_inl, map_one, one_apply_eq_self, add_zero] using
         V.smul_mem (T.inl b) j y hy
     rw [GerbRep.restrict_piece] at hx ⊢
     -- MapsTo uses the underlying sets of the coarsened submodules.
-    change L x ∈ coarsenGrading V.grading.piece f i
+    change GerbModule.inlEnd V.toEquivariant b x ∈ coarsenGrading V.grading.piece f i
     simpa only [add_zero] using (hl.coarsenGrading_zero f).map_mem (p := i) hx
+
+/-- Evaluate the component for a band element intertwining the two morphisms. -/
+private theorem restrictConjMap_hom_hom_apply
+    (b : Multiplicative Y →* Kˣ) (h : ∀ a, T.inl b * φ a = ψ a * T.inl b)
+    (V : GerbRep T τ) (x : V.toEquivariant) :
+    letI := MulSemiringAction.compHom K T.rightHom
+    letI := MulSemiringAction.compHom K S.rightHom
+    (restrictConjMap f φ ψ hq hb hq' hb' b h V).hom.hom x = T.inl b • x := by
+  -- The homMk projection is the original endomorphism on the restricted carrier.
+  change GerbModule.inlEnd V.toEquivariant b x = T.inl b • x
+  rw [GerbModule.inlEnd_apply]
 
 /-- If the two morphisms over the quotient induce the dual of `f` on bands and
 `b` conjugates `φ` to `ψ`, its action identifies the two restriction functors. -/
@@ -82,22 +91,35 @@ noncomputable def gerbRepRestrictFunctorIso
   letI := MulSemiringAction.compHom K S.rightHom
   have hi : ∀ a, T.inl (b⁻¹) * ψ a = φ a * T.inl (b⁻¹) := fun a ↦ by
     rw [map_inv T.inl b]
-    exact inv_mul_eq_iff_eq_mul.mpr (by rw [← mul_assoc, h, mul_inv_cancel_right])
+    have ha : SemiconjBy (T.inl b) (φ a) (ψ a) := h a
+    exact (SemiconjBy.inv_symm_left ha).eq
   refine NatIso.ofComponents (fun V ↦
     { hom := restrictConjMap f φ ψ hq hb hq' hb' b h V
       inv := restrictConjMap f ψ φ hq' hb' hq hb b⁻¹ hi V
       hom_inv_id := ?_
-      inv_hom_id := ?_ }) ?_
-  · ext x
+      inv_hom_id := ?_ }) (fun {V W} u ↦ ?_)
+  all_goals
+    apply GerbRep.hom_ext
+    simp only [GerbRep.comp_hom, GerbRep.id_hom]
+    apply EquivariantModuleCat.hom_ext
+    simp only [EquivariantModuleCat.comp_hom, EquivariantModuleCat.id_hom]
+    ext x
+    simp only [LinearMap.comp_apply, LinearMap.id_apply]
+  -- Evaluation changes the restricted carriers back to the original vector spaces.
+  · erw [restrictConjMap_hom_hom_apply, restrictConjMap_hom_hom_apply]
     suffices ∀ y : V.toEquivariant, T.inl (b⁻¹) • T.inl b • y = y from this x
     intro y
     rw [map_inv T.inl b, inv_smul_smul]
-  · ext x
+  -- The inverse comparison exchanges the two restricted carriers.
+  · erw [restrictConjMap_hom_hom_apply, restrictConjMap_hom_hom_apply]
     suffices ∀ y : V.toEquivariant, T.inl b • T.inl (b⁻¹) • y = y from this x
     intro y
     rw [map_inv T.inl b, smul_inv_smul]
-  · intro V W u
-    ext x
+  -- Each restricted morphism acts on the carrier of its original representation.
+  · erw [gerbRepRestrictFunctor_map_hom_hom_apply f φ hq hb u,
+      restrictConjMap_hom_hom_apply f φ ψ hq hb hq' hb' b h W,
+      restrictConjMap_hom_hom_apply f φ ψ hq hb hq' hb' b h V,
+      gerbRepRestrictFunctor_map_hom_hom_apply f ψ hq' hb' u]
     exact (u.hom.comm (T.inl b) x).symm
 
 variable
@@ -110,7 +132,8 @@ variable
     letI := MulSemiringAction.compHom K T.rightHom
     letI := MulSemiringAction.compHom K S.rightHom
     ((gerbRepRestrictFunctorIso f φ ψ hq hb hq' hb' b h).hom.app V).hom.hom x =
-      T.inl b • x := (rfl)
+      T.inl b • x :=
+  restrictConjMap_hom_hom_apply f φ ψ hq hb hq' hb' b h V x
 
 /-- The inverse component acts by the inverse of the conjugating band element. -/
 @[simp] theorem gerbRepRestrictFunctorIso_inv_app_hom_hom_apply
@@ -118,6 +141,8 @@ variable
     letI := MulSemiringAction.compHom K T.rightHom
     letI := MulSemiringAction.compHom K S.rightHom
     ((gerbRepRestrictFunctorIso f φ ψ hq hb hq' hb' b h).inv.app V).hom.hom x =
-      T.inl (b⁻¹) • x := (rfl)
+      T.inl (b⁻¹) • x := by
+  simp only [gerbRepRestrictFunctorIso, NatIso.ofComponents_inv_app]
+  apply restrictConjMap_hom_hom_apply
 
 end Representation.IntertwiningMap
