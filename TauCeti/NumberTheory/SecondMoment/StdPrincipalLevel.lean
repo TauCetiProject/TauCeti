@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 public import TauCeti.NumberTheory.SecondMoment.LatticeGroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.Algebra.Group.Subgroup.Normalizer
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # The standard principal level and finite-adelic equivalence of filling data
@@ -38,7 +40,7 @@ at the chosen places.
   of `S` in orthonormal local bases.
 * `TauCeti.SecondMoment.Filling.finiteEquiv`: the isomorphism
   `finiteAdelicUnitaryGroup E (BesselIndex ϱ κ) ≃* S.latticeUnitaryGroup k₀` induced by the finite
-  frame of `V`, the lattice basis of `S`, and conjugation by `S.inclHFin k₀ η`.
+  frame of `V`, the lattice basis of `S`, and conjugation by `(S.inclHFin k₀ η)⁻¹`.
 
 ## Main results
 
@@ -52,9 +54,10 @@ at the chosen places.
   form `u • ι(η) · besselLatticeBasis · x`, `S.finiteEquiv` acts by conjugation by `x`.
 * `TauCeti.SecondMoment.Filling.finiteEquiv_mem_latticeStabilizer_iff`: for integral `x`,
   `S.finiteEquiv` carries `K₀` to `K`.
-* `TauCeti.SecondMoment.Filling.reduction_finiteEquiv_iff`: when `x` is integral and reduces to `1`
-  at the chosen places, `S.finiteEquiv` matches `S.reduction k₀` with the standard reduction
-  `residuePi`.
+* `TauCeti.SecondMoment.Filling.reduction_finiteEquiv_iff_of_commute`,
+  `TauCeti.SecondMoment.Filling.reduction_finiteEquiv_iff`: when `x` is integral and its reduction
+  at the chosen places commutes with `t` (in particular, when it reduces to `1`), `S.finiteEquiv`
+  matches `S.reduction k₀` with the standard reduction `residuePi`.
 * `TauCeti.SecondMoment.Filling.mem_stdPrincipalLevel_iff_finiteEquiv_mem_principalLevel`: for any
   integral `x`, `g ∈ S.stdPrincipalLevel` iff `S.finiteEquiv g ∈ S.principalLevel k₀`.
 * `TauCeti.SecondMoment.Filling.finiteEquiv_finiteRationalEmbedding`: on rational points of `V`,
@@ -106,11 +109,6 @@ theorem stdPrincipalLevel_def :
 theorem isUnitaryLevel_stdPrincipalLevel : IsUnitaryLevel S.stdPrincipalLevel.toSubgroup :=
   isUnitaryLevel_residueLevel (Set.finite_range _)
 
-/-- `S.stdPrincipalLevel` is contained in the integral subgroup `K₀`. -/
-theorem stdPrincipalLevel_le_integralAdelicUnitaryGroup :
-    S.stdPrincipalLevel.toSubgroup ≤ integralAdelicUnitaryGroup E (BesselIndex ϱ κ) :=
-  fun _ hg ↦ (mem_residueLevel_iff.1 hg).1
-
 /-- An element of `finiteAdelicUnitaryGroup E (BesselIndex ϱ κ)` lies in `S.stdPrincipalLevel`
 exactly when it is integral and reduces to `1` at every chosen place of `S`. -/
 theorem mem_stdPrincipalLevel_iff {g : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ)} :
@@ -133,14 +131,10 @@ theorem coe_mem_stdPrincipalLevel_iff {g : integralAdelicUnitaryGroup E (BesselI
 theorem conj_mem_stdPrincipalLevel {k : integralAdelicUnitaryGroup E (BesselIndex ϱ κ)}
     {u : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ)} (hu : u ∈ S.stdPrincipalLevel) :
     (k : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ))⁻¹ * u * k ∈ S.stdPrincipalLevel := by
-  obtain ⟨hu_int, hu_red⟩ := S.mem_stdPrincipalLevel_iff.1 hu
-  have hmem : (k : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ))⁻¹ * u * k ∈
-      integralAdelicUnitaryGroup E (BesselIndex ϱ κ) :=
-    mul_mem (mul_mem (inv_mem k.property) hu_int) k.property
-  refine S.mem_stdPrincipalLevel_iff.2 ⟨hmem, ?_⟩
-  have hsub : (⟨(k : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ))⁻¹ * u * k, hmem⟩ :
-      integralAdelicUnitaryGroup E (BesselIndex ϱ κ)) = k⁻¹ * ⟨u, hu_int⟩ * k := rfl
-  rw [hsub, map_mul, map_mul, map_inv, hu_red, mul_one, inv_mul_cancel]
+  rw [← OpenSubgroup.mem_toSubgroup, S.stdPrincipalLevel_def]
+  simpa only [SetLike.mem_coe, inv_inv] using (Subgroup.mem_set_normalizer_iff.1
+    (inv_mem (integralAdelicUnitaryGroup_le_normalizer_residueLevel_bot k.property)) u).1
+    (S.stdPrincipalLevel_def ▸ hu)
 
 /-- Right translation by an integral element preserves right invariance under `S.stdPrincipalLevel`,
 since `S.stdPrincipalLevel` is normalised by the integral subgroup `K₀`. -/
@@ -152,13 +146,16 @@ theorem rightInvariant_mul_ofFinite_of_mem_integralAdelicUnitaryGroup
       z (g * adelicUnitaryGroup.ofFinite E s u * adelicUnitaryGroup.ofFinite E s k) =
         z (g * adelicUnitaryGroup.ofFinite E s k) := by
   intro u hu g
-  have hswap : g * adelicUnitaryGroup.ofFinite E s u * adelicUnitaryGroup.ofFinite E s k =
-      g * adelicUnitaryGroup.ofFinite E s k *
-        adelicUnitaryGroup.ofFinite E s
-          ((k : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ))⁻¹ * u * k) := by
-    simp only [map_mul, map_inv, mul_assoc, mul_inv_cancel_left]
-  rw [hswap]
-  exact hz _ (S.conj_mem_stdPrincipalLevel hu) _
+  have hz' : ∀ v ∈ (S.stdPrincipalLevel.toSubgroup.map (adelicUnitaryGroup.ofFinite E s) : Set _),
+      ∀ g, z (g * v) = z g := by
+    rintro _ ⟨v, hv, rfl⟩ g
+    exact hz v hv g
+  have hk : adelicUnitaryGroup.ofFinite E s k ∈ Subgroup.normalizer
+      (S.stdPrincipalLevel.toSubgroup.map (adelicUnitaryGroup.ofFinite E s) : Set _) :=
+    S.stdPrincipalLevel.toSubgroup.le_normalizer_map (adelicUnitaryGroup.ofFinite E s)
+      (Subgroup.mem_map_of_mem _
+        (integralAdelicUnitaryGroup_le_normalizer_residueLevel_bot k.property))
+  exact Subgroup.rightInvariant_mul_of_mem_normalizer hz' hk _ (Subgroup.mem_map_of_mem _ hu) g
 
 /-! ### Finite-adelic equivalence between orthonormal local bases and the lattice basis -/
 
@@ -180,6 +177,7 @@ def finiteEquiv :
         (S.toLatticeBasis k₀).trans (MulAut.conj (S.inclHFin k₀ η)⁻¹)
 
 /-- Explicit matrix formula for `S.finiteEquiv`. -/
+@[simp]
 theorem coe_finiteEquiv (g : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ)) :
     (S.finiteEquiv k₀ V hJ η g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
       (S.inclHFin k₀ η : GL (BesselIndex ϱ κ) 𝔸ᶠ[E])⁻¹ *
@@ -192,6 +190,7 @@ theorem coe_finiteEquiv (g : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ)) :
     unitaryGroupOf.coe_frameEquiv_symm]
 
 /-- Explicit matrix formula for `(S.finiteEquiv k₀ V hJ η).symm`. -/
+@[simp]
 theorem coe_finiteEquiv_symm (g : S.latticeUnitaryGroup k₀) :
     ((S.finiteEquiv k₀ V hJ η).symm g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
       V.frame.2⁻¹ *
@@ -232,34 +231,17 @@ theorem coe_finiteEquiv_eq_conj
     (g : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ)) :
     (S.finiteEquiv k₀ V hJ η g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
       x * (g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) * x⁻¹ := by
-  set D : GL (BesselIndex ϱ κ) 𝔸ᶠ[E] := Matrix.GeneralLinearGroup.diagonal fun _ ↦ u
   set H : GL (BesselIndex ϱ κ) 𝔸ᶠ[E] :=
     (splitInclusion ϱ (S.N : 𝔸ᶠ[E]) (unitarySubgroupUnitsEquiv η) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E])
   set B : GL (BesselIndex ϱ κ) 𝔸ᶠ[E] := besselLatticeBasis κ k₀ ϱ S.π
-  have hD_val : (D : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
-      Matrix.diagonal fun _ ↦ (u : 𝔸ᶠ[E]) := rfl
-  have hframeGL : V.frame.2 = H * B * x * D := by
-    apply Units.ext
-    rw [hframe]
-    ext i j
-    simp only [Units.val_mul, hD_val, Matrix.mul_diagonal, Matrix.smul_apply, smul_eq_mul,
-      mul_comm (u : 𝔸ᶠ[E])]
-  have hD_comm (M : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) : D * M = M * D := by
-    apply Units.ext
-    ext i j
-    simp only [Units.val_mul, hD_val, Matrix.diagonal_mul, Matrix.mul_diagonal, mul_comm]
-  have hD_conj : D * (g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) * D⁻¹ = g := by
-    rw [hD_comm, mul_inv_cancel_right]
-  rw [S.coe_finiteEquiv, S.coe_inclHFin, hframeGL]
-  calc (B⁻¹ * H * B)⁻¹ * (B⁻¹ * (H * B * x * D * g * (H * B * x * D)⁻¹) * B) * (B⁻¹ * H * B)
-      = (B⁻¹ * H * B)⁻¹ * (B⁻¹ * (H * B * x * (D * g * D⁻¹) * (H * B * x)⁻¹) * B) *
-          (B⁻¹ * H * B) := by
-        simp only [_root_.mul_inv_rev, mul_assoc]
-    _ = (B⁻¹ * H * B)⁻¹ * (B⁻¹ * (H * B * x * g * (H * B * x)⁻¹) * B) * (B⁻¹ * H * B) := by
-        rw [hD_conj]
-    _ = x * g * x⁻¹ := by
-        simp only [_root_.mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left, inv_mul_cancel_left,
-          inv_mul_cancel, mul_one]
+  have hframeGL : GeneralLinearGroup.scalar (BesselIndex ϱ κ) u * (H * B * x) = V.frame.2 :=
+    Units.ext <| (GeneralLinearGroup.coe_scalar_mul u (H * B * x)).trans hframe.symm
+  have hconj : V.frame.2 * (g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) * V.frame.2⁻¹ =
+      (H * B * x) * (g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) * (H * B * x)⁻¹ :=
+    GeneralLinearGroup.forall_conj_eq_iff_exists_scalar_mul_eq.mpr ⟨u, hframeGL⟩ g
+  rw [S.coe_finiteEquiv, S.coe_inclHFin, hconj]
+  simp only [H, B, _root_.mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left, inv_mul_cancel_left,
+    inv_mul_cancel, mul_one]
 
 /-- Under the fitting frame equation with an integral matrix `x ∈ GL_r(Ô)`, `S.finiteEquiv g` lies
 in `S.latticeStabilizer k₀` iff `g` lies in the integral subgroup `K₀`. -/
@@ -291,17 +273,17 @@ theorem reduction_finiteEquiv_apply
         FiniteAdeleRing.integralGL E (BesselIndex ϱ κ) x : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]))
     {g : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ)}
-    (h : S.finiteEquiv k₀ V hJ η g ∈ S.latticeStabilizer k₀)
-    (h' : g ∈ integralAdelicUnitaryGroup E (BesselIndex ϱ κ))
+    (hg : g ∈ integralAdelicUnitaryGroup E (BesselIndex ϱ κ))
     (i : Fin 2) (w : S.chosen i) :
-    S.reduction k₀ ⟨S.finiteEquiv k₀ V hJ η g, h⟩ i w =
+    S.reduction k₀ ⟨S.finiteEquiv k₀ V hJ η g,
+        (S.finiteEquiv_mem_latticeStabilizer_iff hframe).2 hg⟩ i w =
       FiniteAdeleRing.integralGLResiduePi E (BesselIndex ϱ κ)
         (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) x ⟨i, w⟩ *
       integralAdelicUnitaryGroup.residuePi E (BesselIndex ϱ κ)
-        (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) ⟨g, h'⟩ ⟨i, w⟩ *
+        (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) ⟨g, hg⟩ ⟨i, w⟩ *
       (FiniteAdeleRing.integralGLResiduePi E (BesselIndex ϱ κ)
         (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) x ⟨i, w⟩)⁻¹ := by
-  obtain ⟨a, ha⟩ := (integralAdelicUnitaryGroupEquiv E (BesselIndex ϱ κ)).surjective ⟨g, h'⟩
+  obtain ⟨a, ha⟩ := (integralAdelicUnitaryGroupEquiv E (BesselIndex ϱ κ)).surjective ⟨g, hg⟩
   have ha_val : FiniteAdeleRing.integralGL E (BesselIndex ϱ κ) a.val =
       (g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) := by
     simpa only [coe_integralAdelicUnitaryGroupEquiv] using
@@ -314,6 +296,43 @@ theorem reduction_finiteEquiv_apply
   simp only [map_mul, map_inv, ← ha,
     integralAdelicUnitaryGroup.residuePi_integralAdelicUnitaryGroupEquiv,
     FiniteAdeleRing.integralGLResiduePi_apply, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
+
+/-- Under the fitting frame equation with an integral matrix `x ∈ GL_r(Ô)` whose reduction at the
+chosen places commutes with `Sigma.uncurry t`, `S.finiteEquiv` matches `S.reduction k₀ = t` with
+`residuePi = Sigma.uncurry t`. -/
+theorem reduction_finiteEquiv_iff_of_commute
+    {x : GL (BesselIndex ϱ κ) (FiniteAdeleRing.integralAdeles (𝓞 E) E)} {u : 𝔸ᶠ[E]ˣ}
+    (hframe : (V.frame.2 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
+      (u : 𝔸ᶠ[E]) • (((splitInclusion ϱ (S.N : 𝔸ᶠ[E]) (unitarySubgroupUnitsEquiv η) :
+        GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) * besselLatticeBasis κ k₀ ϱ S.π *
+        FiniteAdeleRing.integralGL E (BesselIndex ϱ κ) x : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]))
+    {g : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ)} {t : S.ResidueGL}
+    (hx : Commute (FiniteAdeleRing.integralGLResiduePi E (BesselIndex ϱ κ)
+      (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) x) (Sigma.uncurry t)) :
+    (∃ h : S.finiteEquiv k₀ V hJ η g ∈ S.latticeStabilizer k₀,
+        S.reduction k₀ ⟨S.finiteEquiv k₀ V hJ η g, h⟩ = t) ↔
+      ∃ h : g ∈ integralAdelicUnitaryGroup E (BesselIndex ϱ κ),
+        integralAdelicUnitaryGroup.residuePi E (BesselIndex ϱ κ)
+          (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) ⟨g, h⟩ = Sigma.uncurry t := by
+  have hred (hg : g ∈ integralAdelicUnitaryGroup E (BesselIndex ϱ κ)) :
+      S.reduction k₀ ⟨S.finiteEquiv k₀ V hJ η g,
+          (S.finiteEquiv_mem_latticeStabilizer_iff hframe).2 hg⟩ = t ↔
+        integralAdelicUnitaryGroup.residuePi E (BesselIndex ϱ κ)
+          (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) ⟨g, hg⟩ = Sigma.uncurry t := by
+    simp only [funext_iff, Sigma.forall, S.reduction_finiteEquiv_apply hframe hg]
+    refine forall₂_congr fun i w ↦ ?_
+    have hcomm : FiniteAdeleRing.integralGLResiduePi E (BesselIndex ϱ κ)
+        (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) x ⟨i, w⟩ * t i w =
+        t i w * FiniteAdeleRing.integralGLResiduePi E (BesselIndex ϱ κ)
+          (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) x ⟨i, w⟩ :=
+      congrFun hx.eq ⟨i, w⟩
+    rw [mul_inv_eq_iff_eq_mul, ← hcomm, mul_right_inj]
+    rfl
+  exact ⟨fun ⟨h, ht⟩ ↦
+      ⟨(S.finiteEquiv_mem_latticeStabilizer_iff hframe).1 h, (hred _).1 ht⟩,
+    fun ⟨hg, ht⟩ ↦
+      ⟨(S.finiteEquiv_mem_latticeStabilizer_iff hframe).2 hg, (hred hg).2 ht⟩⟩
 
 /-- Under the fitting frame equation with an integral matrix `x ∈ GL_r(Ô)` reducing to `1` at every
 chosen place, `S.finiteEquiv` matches `S.reduction k₀` with the standard reduction `residuePi`. -/
@@ -331,20 +350,8 @@ theorem reduction_finiteEquiv_iff
         S.reduction k₀ ⟨S.finiteEquiv k₀ V hJ η g, h⟩ = t) ↔
       ∃ h : g ∈ integralAdelicUnitaryGroup E (BesselIndex ϱ κ),
         integralAdelicUnitaryGroup.residuePi E (BesselIndex ϱ κ)
-          (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) ⟨g, h⟩ = Sigma.uncurry t := by
-  have hred (h : S.finiteEquiv k₀ V hJ η g ∈ S.latticeStabilizer k₀)
-      (h' : g ∈ integralAdelicUnitaryGroup E (BesselIndex ϱ κ))
-      (i : Fin 2) (w : S.chosen i) :
-      S.reduction k₀ ⟨S.finiteEquiv k₀ V hJ η g, h⟩ i w =
-        integralAdelicUnitaryGroup.residuePi E (BesselIndex ϱ κ)
-          (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) ⟨g, h'⟩ ⟨i, w⟩ := by
-    rw [S.reduction_finiteEquiv_apply hframe h h' i w, hx, Pi.one_apply, one_mul, inv_one, mul_one]
-  refine ⟨fun ⟨h, ht⟩ ↦ ⟨(S.finiteEquiv_mem_latticeStabilizer_iff hframe).1 h, ?_⟩,
-    fun ⟨h, ht⟩ ↦ ⟨(S.finiteEquiv_mem_latticeStabilizer_iff hframe).2 h, ?_⟩⟩
-  · funext ⟨i, w⟩
-    exact (hred h _ i w).symm.trans (congrFun (congrFun ht i) w)
-  · funext i w
-    exact (hred _ h i w).trans (congrFun ht ⟨i, w⟩)
+          (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) ⟨g, h⟩ = Sigma.uncurry t :=
+  S.reduction_finiteEquiv_iff_of_commute hframe (hx ▸ Commute.one_left _)
 
 /-- Under the fitting frame equation with an integral matrix `x ∈ GL_r(Ô)`, `g` lies in
 `S.stdPrincipalLevel` iff `S.finiteEquiv g` lies in `S.principalLevel k₀`. -/
@@ -357,18 +364,10 @@ theorem mem_stdPrincipalLevel_iff_finiteEquiv_mem_principalLevel
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]))
     {g : finiteAdelicUnitaryGroup E (BesselIndex ϱ κ)} :
     g ∈ S.stdPrincipalLevel ↔ S.finiteEquiv k₀ V hJ η g ∈ S.principalLevel k₀ := by
-  rw [S.mem_stdPrincipalLevel_iff, S.mem_principalLevel_iff]
-  have hconj (h : S.finiteEquiv k₀ V hJ η g ∈ S.latticeStabilizer k₀)
-      (h' : g ∈ integralAdelicUnitaryGroup E (BesselIndex ϱ κ)) :
-      S.reduction k₀ ⟨S.finiteEquiv k₀ V hJ η g, h⟩ = 1 ↔
-        integralAdelicUnitaryGroup.residuePi E (BesselIndex ϱ κ)
-          (fun w : Σ i : Fin 2, S.chosen i ↦ w.2.val) ⟨g, h'⟩ = 1 := by
-    simp only [funext_iff, Pi.one_apply, Sigma.forall, S.reduction_finiteEquiv_apply hframe h h',
-      mul_inv_eq_one, mul_eq_left]
-  exact ⟨fun ⟨h', hred⟩ ↦
-      ⟨(S.finiteEquiv_mem_latticeStabilizer_iff hframe).2 h', (hconj _ h').2 hred⟩,
-    fun ⟨h, hred⟩ ↦
-      ⟨(S.finiteEquiv_mem_latticeStabilizer_iff hframe).1 h, (hconj h _).1 hred⟩⟩
+  have h1 : Sigma.uncurry (1 : S.ResidueGL) = 1 := funext fun ⟨_, _⟩ ↦ rfl
+  rw [S.mem_stdPrincipalLevel_iff, S.mem_principalLevel_iff, ← h1]
+  exact (S.reduction_finiteEquiv_iff_of_commute (hJ := hJ) hframe
+    (h1 ▸ Commute.one_right _)).symm
 
 end FiniteEquiv
 

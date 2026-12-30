@@ -73,6 +73,8 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
   of `K(N)` reduces to `1` at the places dividing `N`.
 * `TauCeti.principalUnitaryLevel_le_residueLevel`: `K(N) ⊆ K_H` when `N ⊆ wᵢ` for every `i`.
 * `TauCeti.isUnitaryLevel_residueLevel`: for a family with finite range, `K_H` is a level.
+* `TauCeti.integralAdelicUnitaryGroup_le_normalizer_residueLevel_bot`: `K₀` normalizes the
+  bottom residue level `K_⊥`.
 * `TauCeti.inf_supportedOn_compl_le_residueLevel`: `K_H` contains the elements of `K₀` trivial at
   every `wᵢ`.
 
@@ -416,6 +418,19 @@ adelic unitary group. -/
 theorem residueLevel_bot_eq_map_ker :
     residueLevel E ι w ⊥ = (residuePi E ι w).ker.map (integralAdelicUnitaryGroup E ι).subtype := by
   rw [residueLevel, MonoidHom.comap_bot]
+
+/-- The integral subgroup `K₀` normalizes the bottom residue level `K_⊥`, since `K_⊥` is the
+kernel of the reduction homomorphism on `K₀`. -/
+theorem integralAdelicUnitaryGroup_le_normalizer_residueLevel_bot :
+    integralAdelicUnitaryGroup E ι ≤
+      Subgroup.normalizer (residueLevel E ι w ⊥ : Set (finiteAdelicUnitaryGroup E ι)) := by
+  rw [residueLevel_bot_eq_map_ker, Subgroup.le_normalizer_iff]
+  rintro k hk _ ⟨u, hu, rfl⟩
+  have hconj : (⟨k, hk⟩ : integralAdelicUnitaryGroup E ι) * u * ⟨k, hk⟩⁻¹ ∈
+      (residuePi E ι w).ker :=
+    (residuePi E ι w).normal_ker.conj_mem u hu ⟨k, hk⟩
+  simpa only [Subgroup.coe_subtype, Subgroup.coe_mul, Subgroup.coe_inv] using
+    Subgroup.mem_map_of_mem (integralAdelicUnitaryGroup E ι).subtype hconj
 
 /-- **`K_H` contains the elements of `K₀` trivial at every `wᵢ`.** -/
 theorem inf_supportedOn_compl_le_residueLevel :
