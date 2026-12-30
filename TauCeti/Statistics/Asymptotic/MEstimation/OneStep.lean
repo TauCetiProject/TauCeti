@@ -133,7 +133,7 @@ theorem oneStep_asymptotically_linear (hr : ∀ᶠ i in l, 0 ≤ r i)
     rwa [mem_closedBall_iff_norm, le_div_iff₀' hi, ← norm_smul_of_nonneg hi.le]
   rw [dist_zero_right] at hε'
   rw [mem_ofPred, dist_zero_right]
-  exact (hε'.trans (le_ciSup hω ⟨_, hmem⟩)).trans (le_abs_self _)
+  exact (hε'.trans (le_ciSup hω ⟨_, hmem⟩)).trans (Real.le_norm_self _)
 
 end Banach
 
