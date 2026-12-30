@@ -31,7 +31,9 @@ tend to the cocompact filter, whose images therefore lie in no fixed compact set
 images under a continuous map converge to a point outside its range, which therefore tend to the
 cocompact filter (`Continuous.tendsto_cocompact_of_tendsto_comp`), and passing from
 constants valid near each point of a compact set to one constant valid on all of it, also for
-eventual bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`), and for
+eventual bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`), for
+properties holding eventually along a filter near each point
+(`IsCompact.eventually_forall_of_forall_eventually_prod`), and for
 positive multipliers `c` with `c * g ≤ h` near each point, one of which then works on a
 neighbourhood of the set (`IsCompact.exists_pos_eventually_nhdsSet_mul_le`). A property of
 sets that holds for the empty set and passes to unions of two compact sets holds for a compact set
@@ -81,6 +83,9 @@ points (`IsCompact.exists_forall_specializes`).
 
 If two functions agree off a compact set, compactness of a closed sublevel passes from one to the
 other (`IsCompact.setOf_le_of_eqOn_compl`).
+
+In a space with a locally finite cover by compact open sets, every compact set has compact
+closure (`IsCompact.closure_of_locallyFinite_cover`).
 
 The part of a compact set lying in one member of a cover by open sets meeting it in pairwise
 disjoint sets is compact (`IsCompact.inter_of_subset_iUnion`); so is the preimage of the compact
@@ -581,6 +586,17 @@ theorem _root_.IsCompact.finite_of_forall_isClosed {K S : Set X}
       ⟨T, hS T hT, Set.inter_eq_left.2 hT⟩
   exact (hK.of_isClosed_subset (hS S subset_rfl) hSK).finite hd
 
+/-- In a space with a locally finite cover by quasi-compact open subsets, the closure of
+every quasi-compact subset is quasi-compact. -/
+theorem _root_.IsCompact.closure_of_locallyFinite_cover {K : Set X} (hK : IsCompact K)
+    {ι : Type*} {U : ι → Set X} (hfin : LocallyFinite U) (ho : ∀ i, IsOpen (U i))
+    (hc : ∀ i, IsCompact (U i)) (hcover : ⋃ i, U i = univ) : IsCompact (closure K) := by
+  refine ((hfin.finite_nonempty_inter_compact hK).isCompact_biUnion
+    (fun i _ ↦ hc i)).of_isClosed_subset isClosed_closure ?_
+  intro x hx
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (hcover.symm ▸ mem_univ x)
+  exact mem_biUnion (mem_closure_iff.mp hx (U i) (ho i) hi) hi
+
 /-- If open sets `U i` cover a compact set `K` and meet it in pairwise disjoint sets, then each
 `K ∩ U i` is compact: it is `K` minus the open union of the other `U j`. -/
 theorem _root_.IsCompact.inter_of_subset_iUnion {ι : Type*} {K : Set X} {U : ι → Set X}
@@ -693,6 +709,15 @@ theorem isCompact_iff_exists_forall_specializes {K : Set X} (hne : K.Nonempty)
   ⟨fun h ↦ h.exists_forall_specializes hne hc,
     fun ⟨_, hy, h⟩ ↦ IsCompact.of_forall_specializes hy h⟩
 
+/-- **Tube lemma along a filter.** If for every point `y` of a compact set `K` the property `P i x`
+holds for `i` near the filter `l` and `x` near `y`, then for `i` near `l` it holds at all points of
+`K`. For `l = 𝓝 x₀` this is Mathlib's `IsCompact.eventually_forall_of_forall_eventually`. -/
+theorem _root_.IsCompact.eventually_forall_of_forall_eventually_prod {ι : Type*} {l : Filter ι}
+    {K : Set X} (hK : IsCompact K) {P : ι → X → Prop}
+    (hP : ∀ y ∈ K, ∀ᶠ z : ι × X in l ×ˢ 𝓝 y, P z.1 z.2) : ∀ᶠ i in l, ∀ y ∈ K, P i y :=
+  (Filter.Eventually.curry (hK.mem_prod_nhdsSet_of_forall hP)).mono
+    fun _ hi ↦ hi.self_of_nhdsSet
+
 /-- If maps `f i` converge to `g` continuously within a compact set `A` at every point of `A`,
 that is `f p.1 p.2 → g a` as `p → (l, a)` with the second coordinate in `A`, and `g` maps `A` into
 an open set `t`, then eventually along `l` the map `f i` maps `A` into `t`. -/
@@ -701,13 +726,13 @@ theorem _root_.IsCompact.eventually_forall_mem_of_tendsto_prod_nhdsWithin {Y ι 
     (hA : IsCompact A) (ht : IsOpen t)
     (hconv : ∀ a ∈ A, Tendsto (fun p : ι × X ↦ f p.1 p.2) (l ×ˢ 𝓝[A] a) (𝓝 (g a)))
     (hmem : ∀ a ∈ A, g a ∈ t) : ∀ᶠ i in l, ∀ a ∈ A, f i a ∈ t := by
-  have h := hA.mem_prod_nhdsSet_of_forall (s := {p : ι × X | p.2 ∈ A → f p.1 p.2 ∈ t})
-    fun a ha ↦ by
+  have h := hA.eventually_forall_of_forall_eventually_prod (l := l)
+    (P := fun i x ↦ x ∈ A → f i x ∈ t) fun a ha ↦ by
       obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1
         ((hconv a ha).eventually (ht.mem_nhds (hmem a ha)))
       exact mem_of_superset (prod_mem_prod hP (eventually_nhdsWithin_iff.1 hQ))
         fun p hp hpA ↦ hPQ hp.1 (hp.2 hpA)
-  exact (Filter.Eventually.curry h).mono fun _ hi a ha ↦ hi.self_of_nhdsSet a ha ha
+  exact h.mono fun _ hi a ha ↦ hi a ha ha
 
 /-- If maps `f i` converge to `g` continuously at every point of a compact set `A`, that is
 `f p.1 p.2 → g a` as `p → (l, a)`, and `g` maps `A` into an open set `t`, then eventually along

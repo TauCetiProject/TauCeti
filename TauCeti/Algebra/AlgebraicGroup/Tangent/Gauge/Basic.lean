@@ -86,7 +86,9 @@ nonreduced ones included.
 * E. Frenkel, *Langlands correspondence for loop groups*, Cambridge Stud. Adv. Math. 103 (2007),
   §1.2.4, (1.2-4), and §1.2.6, (1.2-7).
 * E. Frenkel and D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
-  algebras*, §1.1, (1.2).
+  algebras*, §1.1, (1.2). The derivative term is printed there as `g⁻¹ · d(g)`, a left logarithmic
+  derivative. This file uses the right logarithmic derivative `(Dg) g⁻¹`, as in (1.2-4) of the
+  first reference.
 -/
 
 public section

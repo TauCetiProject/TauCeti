@@ -31,6 +31,8 @@ gradient `∇f(q)` (`TauCeti.LaurentCoordinateAlgebra.gradient`).
 
 ## Main results
 
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueAt_map`: the value is natural in the
+  coefficients.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.valueAt_d`: the value of `df` is the
   gradient of `f`.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.apply_eq_sum_residueProductPairing`: a
@@ -92,6 +94,20 @@ theorem coeff_valueAt_eq_zero_of_mem_stageKer {N : ℕ} (hN : IsPoleBound q N)
     (valueAt q hq ξ i).coeff n = 0 := by
   rw [coeff_valueAt]
   exact eval_eq_zero_of_proj_eq_zero hq hN (mem_stageKer.1 hξ _ (by dsimp only; omega))
+
+/-- The value at `q` depends on `q` only, not on the proof that its pole orders are bounded. -/
+theorem valueAt_congr {q' : ι → R⸨X⸩} (hq' : ∃ N, IsPoleBound q' N) (h : q = q')
+    (ξ : CompletedDifferential ι k) : valueAt q hq ξ = valueAt q' hq' ξ := by
+  subst h
+  rfl
+
+/-- The value of a continuous differential is natural in the coefficients: for `f : R → S`, the
+value at the image of `q` is the image of the value at `q`. -/
+theorem valueAt_map {S : Type*} [CommRing S] [Algebra k S] (f : R →ₐ[k] S)
+    (ξ : CompletedDifferential ι k) (i : ι) :
+    valueAt (fun i ↦ (q i).map f) (hq.imp fun _ hN ↦ hN.map f) ξ i = (valueAt q hq ξ i).map f := by
+  ext n
+  rw [HahnSeries.map_coeff, coeff_valueAt, coeff_valueAt, eval_map hq, AlgHom.comp_apply]
 
 /-- **The value of an exact differential** `df` at `q` is the gradient of `f` at `q`. -/
 @[simp]

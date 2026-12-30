@@ -85,8 +85,8 @@ theorem exists_injective_symmetric_to_rademacher
     refine hi.exists_firstChaos_map_of_lawNorm_le hj ha hb fun n x ↦ ?_
     have h := ν.mul_lawNorm_rademacherMeasure_le hν (p := p) Fact.out (c := K⁻¹)
       (by rwa [NNReal.coe_inv, inv_le_two_div_pi_mul_iff (by positivity)]) x
-    rwa [Measure.lawNorm_map_ofReal, ← ENNReal.inv_mul_le_iff (by simpa using hK₀) (by simp),
-      ← ENNReal.coe_inv hK₀]
+    rwa [← RCLike.ofReal_eq_complex_ofReal, Measure.lawNorm_map_ofReal,
+      ← ENNReal.inv_mul_le_iff (by simpa using hK₀) (by simp), ← ENNReal.coe_inv hK₀]
   refine ⟨T, hi.injective_of_map_chaosTerm hj (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_)
     (S := fun _ ↦ LinearMap.id) (fun _ ↦ Function.injective_id) hT, hTK, hT⟩
   · have := hν.isNegInvariant
@@ -128,7 +128,7 @@ theorem forall_exists_injective_symmetric_to_rademacher_iff [Infinite ι]
     have hle := (hi.exists_firstChaos_map_iff_lawNorm_le hj ha hb).1 ⟨T, hT⟩ n
       (fun j ↦ UniformSpace.Completion.toComplₗᵢ (𝕜 := ℂ) (x j))
     rw [LinearIsometry.lawNorm_comp, LinearIsometry.lawNorm_comp,
-      Measure.lawNorm_map_ofReal] at hle
+      ← RCLike.ofReal_eq_complex_ofReal, Measure.lawNorm_map_ofReal] at hle
     calc (c : ℝ≥0∞) * rademacherMeasure.lawNorm p x
         ≤ c * (K * ν.lawNorm p x) := by gcongr
       _ = ↑(c * K) * ν.lawNorm p x := by rw [ENNReal.coe_mul, mul_assoc]
