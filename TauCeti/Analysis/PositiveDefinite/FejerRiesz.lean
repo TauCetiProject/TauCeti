@@ -16,6 +16,7 @@ import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Polynomial.Circle
 import TauCeti.Analysis.Complex.Polynomial.ConjugateReflection
+import TauCeti.Analysis.Complex.Polynomial.Conjugation
 
 /-!
 # The Fejér–Riesz theorem
@@ -30,6 +31,8 @@ is real and positive. Here `0 < q.coeff 0` is the order of the `ComplexOrder` sc
 
 * `TauCeti.existsUnique_polynomial_fejerRiesz`: the Fejér–Riesz theorem, with uniqueness of the
   outer factor `q`.
+* `TauCeti.exists_real_polynomial_fejerRiesz`: if moreover the trigonometric polynomial is
+  invariant under `z ↦ z⁻¹`, then the outer factor `q` has real coefficients.
 
 ## Implementation notes
 
@@ -292,5 +295,35 @@ theorem existsUnique_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
     exact mul_pos hq'3 (by exact_mod_cast norm_pos_iff.2 hq3.ne')
   · refine funext_on_circle fun z ↦ ?_
     rw [eval_mul_reflect_map_conj_circle hq'1, eval_mul_reflect_map_conj_circle hq1, ← hq'4, ← hq4]
+
+/-- **Real Fejér–Riesz factorization.** A nonnegative trigonometric polynomial, nonzero
+somewhere on the circle and invariant under reflection, has a real outer factor of degree
+at most `n` with positive constant coefficient and no roots in the open unit disc. -/
+theorem exists_real_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
+    (hnonneg : ∀ z : Circle, 0 ≤ ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k)
+    (hne : ∃ z : Circle, ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k ≠ 0)
+    (heven : ∀ z : Circle, ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (↑(z⁻¹) : ℂ) ^ k =
+      ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k) :
+    ∃ r : ℝ[X], r.natDegree ≤ n ∧
+      (∀ w : ℂ, ‖w‖ < 1 → (r.map (algebraMap ℝ ℂ)).eval w ≠ 0) ∧
+      0 < r.coeff 0 ∧ ∀ z : Circle,
+      ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k =
+        ((‖(r.map (algebraMap ℝ ℂ)).eval (z : ℂ)‖ ^ 2 : ℝ) : ℂ) := by
+  obtain ⟨q, ⟨hq1, hq2, hq3, hq4⟩, huniq⟩ := existsUnique_polynomial_fejerRiesz n a hnonneg hne
+  have hev : ∀ w, (q.map (starRingEnd ℂ)).eval w = conj (q.eval (conj w)) := fun w ↦ by
+    rw [eval_map, ← eval₂_at_apply, Complex.conj_conj]
+  have hreal : q.map (starRingEnd ℂ) = q := by
+    refine huniq _ ⟨natDegree_map_le.trans hq1, fun w hw ↦ ?_, ?_, fun z ↦ ?_⟩
+    · rw [hev]
+      exact (_root_.map_ne_zero _).2 (hq2 _ (by rwa [Complex.norm_conj]))
+    · rw [coeff_map, Complex.conj_eq_iff_im.2 (Complex.pos_iff.1 hq3).2.symm]
+      exact hq3
+    · rw [hev, Complex.norm_conj, ← Circle.coe_inv_eq_conj, ← hq4, heven]
+  obtain ⟨r, hr⟩ := exists_map_of_map_conj_eq hreal
+  refine ⟨r, ?_, by rwa [hr], ?_, by rwa [hr]⟩
+  · rw [← natDegree_map_eq_of_injective (algebraMap ℝ ℂ).injective r, hr]
+    exact hq1
+  · rw [← hr, coeff_map] at hq3
+    simpa only [Complex.coe_algebraMap, Complex.zero_lt_real] using hq3
 
 end TauCeti

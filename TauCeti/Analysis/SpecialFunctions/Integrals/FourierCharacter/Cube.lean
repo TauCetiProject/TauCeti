@@ -22,7 +22,9 @@ is the product over the coordinates of the integrals over a period computed in
 
 ## Main results
 
+* `TauCeti.integral_Icc_add_two_pi_cexp_sum_mul_intCast_mul_I`: the integral on `[a, a + 2π]^ι`.
 * `TauCeti.integral_Icc_cexp_sum_mul_intCast_mul_I`: the integral of `e^{i p·x}`.
+* `TauCeti.integral_Icc_add_two_pi_cos_sum_mul_intCast` integrates the cosine on `[a, a + 2π]^ι`.
 * `TauCeti.integral_Icc_cos_sum_mul_intCast`: the integral of `cos (p·x)`.
 -/
 
@@ -34,16 +36,17 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-/-- **Orthogonality of the characters on a cube.** The integral of `e^{i p·x}` over `[-π, π]^ι` is
+/-- **Character orthogonality on a cube.** The integral of `e^{i p·x}` over `[a, a + 2π]^ι` is
 `(2π)^{|ι|}` for `x = 0` and `0` for the other integer vectors `x`. -/
-theorem integral_Icc_cexp_sum_mul_intCast_mul_I (x : ι → ℤ) :
-    ∫ p in Set.Icc (fun _ : ι ↦ -π) fun _ ↦ π, Complex.exp ((∑ j, p j * x j : ℝ) * Complex.I) =
+theorem integral_Icc_add_two_pi_cexp_sum_mul_intCast_mul_I (x : ι → ℤ) (a : ℝ) :
+    ∫ p in Set.Icc (fun _ : ι ↦ a) fun _ ↦ a + 2 * π,
+        Complex.exp ((∑ j, p j * x j : ℝ) * Complex.I) =
       if x = 0 then (2 * π : ℂ) ^ Fintype.card ι else 0 := by
-  have hone (n : ℤ) : ∫ t in Set.Icc (-π) π, Complex.exp (n * t * Complex.I) =
+  have hone (n : ℤ) : ∫ t in Set.Icc a (a + 2 * π), Complex.exp (n * t * Complex.I) =
       if n = 0 then (2 * π : ℂ) else 0 := by
     rw [integral_Icc_eq_integral_Ioc,
-      ← intervalIntegral.integral_of_le (by linarith [pi_pos] : -π ≤ π),
-      integral_cexp_intCast_mul_mul_I]
+      ← intervalIntegral.integral_of_le (le_add_of_nonneg_right two_pi_pos.le),
+      integral_add_two_pi_cexp_intCast_mul_mul_I]
   have hprod (p : ι → ℝ) : Complex.exp ((∑ j, p j * x j : ℝ) * Complex.I) =
       ∏ j, Complex.exp (x j * p j * Complex.I) := by
     rw [← Complex.exp_sum, ← sum_mul]
@@ -57,20 +60,36 @@ theorem integral_Icc_cexp_sum_mul_intCast_mul_I (x : ι → ℤ) :
   · obtain ⟨j, hj⟩ := Function.ne_iff.1 hx
     exact prod_eq_zero (mem_univ j) (by simpa using hj)
 
-/-- The integral of `cos (p·x)` over `[-π, π]^ι` is `(2π)^{|ι|}` for `x = 0` and `0` for the other
-integer vectors `x`. -/
-theorem integral_Icc_cos_sum_mul_intCast (x : ι → ℤ) :
-    ∫ p in Set.Icc (fun _ : ι ↦ -π) fun _ ↦ π, cos (∑ j, p j * x j) =
+/-- **Orthogonality of the characters on a cube.** The integral of `e^{i p·x}` over `[-π, π]^ι` is
+`(2π)^{|ι|}` for `x = 0` and `0` for the other integer vectors `x`. -/
+theorem integral_Icc_cexp_sum_mul_intCast_mul_I (x : ι → ℤ) :
+    ∫ p in Set.Icc (fun _ : ι ↦ -π) fun _ ↦ π, Complex.exp ((∑ j, p j * x j : ℝ) * Complex.I) =
+      if x = 0 then (2 * π : ℂ) ^ Fintype.card ι else 0 := by
+  have h : -π + 2 * π = π := by ring
+  simpa only [h] using integral_Icc_add_two_pi_cexp_sum_mul_intCast_mul_I x (-π)
+
+/-- The integral of `cos (p·x)` over `[a, a + 2π]^ι` is `(2π)^{|ι|}` for `x = 0` and `0` for the
+other integer vectors `x`. -/
+theorem integral_Icc_add_two_pi_cos_sum_mul_intCast (x : ι → ℤ) (a : ℝ) :
+    ∫ p in Set.Icc (fun _ : ι ↦ a) fun _ ↦ a + 2 * π, cos (∑ j, p j * x j) =
       if x = 0 then (2 * π) ^ Fintype.card ι else 0 := by
   have hint : IntegrableOn (fun p : ι → ℝ ↦ Complex.exp ((∑ j, p j * x j : ℝ) * Complex.I))
-      (Set.Icc (fun _ ↦ -π) fun _ ↦ π) :=
+      (Set.Icc (fun _ ↦ a) fun _ ↦ a + 2 * π) :=
     Continuous.integrableOn_Icc (by fun_prop)
-  have h := congrArg Complex.re (integral_Icc_cexp_sum_mul_intCast_mul_I x)
+  have h := congrArg Complex.re (integral_Icc_add_two_pi_cexp_sum_mul_intCast_mul_I x a)
   rw [← RCLike.re_eq_complex_re, ← integral_re hint] at h
   simp only [RCLike.re_eq_complex_re, Complex.exp_ofReal_mul_I_re] at h
   rw [h]
   split_ifs
   · norm_cast
   · simp
+
+/-- The integral of `cos (p·x)` over `[-π, π]^ι` is `(2π)^{|ι|}` for `x = 0` and `0` for the
+other integer vectors `x`. -/
+theorem integral_Icc_cos_sum_mul_intCast (x : ι → ℤ) :
+    ∫ p in Set.Icc (fun _ : ι ↦ -π) fun _ ↦ π, cos (∑ j, p j * x j) =
+      if x = 0 then (2 * π) ^ Fintype.card ι else 0 := by
+  have h : -π + 2 * π = π := by ring
+  simpa only [h] using integral_Icc_add_two_pi_cos_sum_mul_intCast x (-π)
 
 end TauCeti

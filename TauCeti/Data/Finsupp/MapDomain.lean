@@ -45,6 +45,8 @@ Restricting `Finsupp.single a m` to a predicate gives `Finsupp.single ⟨a, ha�
 holds at `a` (`Finsupp.subtypeDomain_single_of_pos`), and `0` otherwise
 (`Finsupp.subtypeDomain_single_of_neg`).
 
+Pushing forward along negation reflects the argument (`Finsupp.mapDomain_neg_apply`).
+
 The push-forward along a monotone map out of a linear order is supported on a chain
 (`Finsupp.isChain_support_mapDomain`).
 
@@ -56,6 +58,12 @@ and the order relabels the positions where they first differ.
 public section
 
 namespace Finsupp
+
+/-- Pushing forward along negation reflects the argument of a finitely supported function. -/
+@[simp]
+theorem mapDomain_neg_apply {α M : Type*} [InvolutiveNeg α] [AddCommMonoid M]
+    (b : α →₀ M) (h : α) : b.mapDomain Neg.neg h = b (-h) := by
+  simpa only [neg_neg] using mapDomain_apply_of_injective neg_injective b (-h)
 
 /-- A finitely supported function on pairs is the diagonal push-forward of `α` exactly when
 it is supported on the diagonal and its push-forward along the first projection is `α`. -/
