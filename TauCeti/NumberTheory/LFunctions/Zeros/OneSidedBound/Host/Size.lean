@@ -45,6 +45,11 @@ theorem rootDiscr_hostField_mem_Icc :
   · exact (P.rootDiscr_mem_Icc (22 * D.e) (P.hostField (22 * D.e)) P.discr_baseField).2.trans
       (by simpa only [mul_comm] using D.d_mul_q₁_le_pow_twelve)
 
+/-- On admissible data the host root discriminant is at most the large cutoff `b`. -/
+theorem rootDiscr_hostField_le_b :
+    rootDiscr (P.hostField (22 * D.e)) ≤ (D.b : ℝ) :=
+  D.rootDiscr_hostField_mem_Icc.2.trans (by exact_mod_cast D.pow_x_le_b (n := 12) (by decide))
+
 /-- The logarithmic class number of the cyclotomic host of an admissible datum is at most `x^30`. -/
 theorem log_classNumber_hostField_le :
     log (classNumber (P.hostField (22 * D.e))) ≤ (x : ℝ) ^ 30 := by
