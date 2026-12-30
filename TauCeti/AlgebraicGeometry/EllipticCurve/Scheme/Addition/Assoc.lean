@@ -10,7 +10,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Point
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Addition.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Addition.Points
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 
 /-!

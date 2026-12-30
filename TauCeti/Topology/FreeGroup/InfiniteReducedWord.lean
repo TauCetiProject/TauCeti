@@ -29,6 +29,9 @@ of letters is stated for the discrete topology on `α`.
   word.
 * `TauCeti.FreeGroup.InfiniteReducedWord.tendsto_nhds_iff`: a family of words converges exactly when
   each letter is eventually constant, with the value given by the limit.
+* `TauCeti.FreeGroup.InfiniteReducedWord.exists_forall_eventually_getElem?_toWord_eq`: a family of
+  elements of the free group whose reduced words eventually have, for each `k`, a `k`-th letter that
+  does not change defines an infinite reduced word.
 * `TauCeti.FreeGroup.InfiniteReducedWord.isClopen_setOf_apply_eq`,
   `TauCeti.FreeGroup.InfiniteReducedWord.finite_image_apply_of_isCompact`: the words with a given
   `n`-th letter form an open and closed set, and only finitely many letters occur in the `n`-th
@@ -82,6 +85,20 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → InfiniteReduce
   have : DiscreteTopology α := ⟨rfl⟩
   simp only [isEmbedding_coe.tendsto_nhds_iff, tendsto_pi_nhds, nhds_discrete, tendsto_pure,
     comp_apply]
+
+/-- If, for each `k`, the reduced words of a family of elements of the free group eventually have a
+`k`-th letter that does not change, these letters form an infinite reduced word. -/
+theorem exists_forall_eventually_getElem?_toWord_eq [DecidableEq α] {ι : Type*} {l : Filter ι}
+    {w : ι → FreeGroup α} (h : ∀ k : ℕ, ∃ x, ∀ᶠ i in l, (w i).toWord[k]? = some x) :
+    ∃ ξ : InfiniteReducedWord α, ∀ k : ℕ, ∀ᶠ i in l, (w i).toWord[k]? = some (ξ k) := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact ⟨const (h 0).choose, by simp⟩
+  choose f hf using h
+  refine ⟨ofSeq f fun n ↦ ?_, by simpa using hf⟩
+  obtain ⟨i, h₀, h₁⟩ := ((hf n).and (hf (n + 1))).exists
+  obtain ⟨_, h₀⟩ := List.getElem?_eq_some_iff.1 h₀
+  obtain ⟨hn, h₁⟩ := List.getElem?_eq_some_iff.1 h₁
+  simpa only [h₀, h₁] using List.isChain_iff_getElem.1 (isReduced_toWord (x := w i)) n hn
 
 /-- For each `n`, points close to `ξ` have the same `n`-th letter as `ξ`. -/
 theorem eventually_apply_eq (ξ : InfiniteReducedWord α) (n : ℕ) : ∀ᶠ η in 𝓝 ξ, η n = ξ n :=

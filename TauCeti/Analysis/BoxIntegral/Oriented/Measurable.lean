@@ -28,7 +28,9 @@ Lebesgue integrable.
 * `TauCeti.BoxIntegral.ae_hasDerivAt_henstockPrimitive`: the indefinite Henstock integral has
   derivative equal to the integrand almost everywhere;
 * `TauCeti.BoxIntegral.HenstockIntervalIntegrable.aemeasurable`: a Henstock–Kurzweil integrable
-  function is almost everywhere measurable on its interval.
+  function is almost everywhere measurable on its interval;
+* `TauCeti.BoxIntegral.hasHenstockIntervalIntegral_of_ae_hasDerivAt_henstockPrimitive`: an almost
+  everywhere derivative of the indefinite Henstock integral has the same indefinite integral.
 
 ## Implementation notes
 
@@ -124,5 +126,19 @@ theorem HenstockIntervalIntegrable.aemeasurable (hf : HenstockIntervalIntegrable
   filter_upwards [ae_restrict_mem measurableSet_Ioo,
     ae_restrict_of_ae (ae_hasDerivAt_henstockPrimitive hF)] with x hx hd
   exact (hd hx).deriv
+
+/-- If `F x` is the Henstock–Kurzweil integral of `f` on `[a, x]` for every `x ∈ [a, b]` and `F`
+has derivative `g x` at almost every point `x` of `(a, b)`, then `F x` is also the integral of `g`
+on `[a, x]` for every `x ∈ [a, b]`. -/
+theorem hasHenstockIntervalIntegral_of_ae_hasDerivAt_henstockPrimitive {g : ℝ → ℝ}
+    (hF : ∀ x ∈ Icc a b, HasHenstockIntervalIntegral f a x (F x))
+    (hg : ∀ᵐ x, x ∈ Ioo a b → HasDerivAt F (g x) x) {x : ℝ} (hx : x ∈ Icc a b) :
+    HasHenstockIntervalIntegral g a x (F x) := by
+  refine (hF x hx).congr_ae ?_
+  rw [uIoc_of_le hx.1, Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
+  filter_upwards [ae_restrict_mem measurableSet_Ioo,
+    ae_restrict_of_ae (ae_hasDerivAt_henstockPrimitive hF), ae_restrict_of_ae hg] with y hy hf hg
+  have hyab : y ∈ Ioo a b := ⟨hy.1, hy.2.trans_le hx.2⟩
+  exact (hf hyab).unique (hg hyab)
 
 end TauCeti.BoxIntegral

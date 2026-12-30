@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.CircleMethod.Arcs
 public import TauCeti.NumberTheory.CircleMethod.MinorArc
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # The cubic moment on the minor arcs
@@ -113,8 +112,7 @@ theorem setIntegral_norm_primeExpSum_pow_three_minorArcs_le {N : ℕ} {B : ℝ}
       exact mul_le_mul_of_nonneg_left (setIntegral_mono_set (hi 2)
         (ae_of_all _ fun _ ↦ sq_nonneg _) minorArcs_subset_arcInterval.eventuallySubset) hM
     _ = M * ∫ α in (0 : ℝ)..1, ‖primeExpSum N α‖ ^ 2 := by
-      rw [arcInterval_eq_Icc, integral_Icc_eq_integral_Ioc, add_comm 1,
-        ← intervalIntegral.integral_of_le (by linarith), hp.intervalIntegral_add_eq _ 0, zero_add]
+      rw [hp.setIntegral_arcInterval]
     _ ≤ M * (log 4 * N * log N) :=
       mul_le_mul_of_nonneg_left (integral_norm_sq_primeExpSum_le N) hM
     _ ≤ _ := by

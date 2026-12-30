@@ -53,8 +53,10 @@ defined, it agrees with Mathlib's multipliers.
   `MeasureTheory.Lp.eq_fourierMultiplierCLM_iff`, which characterizes `T_m` by it.
 * `MeasureTheory.Lp.norm_fourierMultiplierCLM_le`: the bound `‖T_m‖ ≤ ‖m‖_∞`, and
   `MeasureTheory.Lp.norm_fourierMultiplierCLM_toLp_le`: `‖T_m‖ ≤ C` for a symbol given by a
-  function bounded by `C` almost everywhere, and `MeasureTheory.Lp.norm_fourierMultiplierCLM`:
-  the equality `‖T_m‖ = ‖m‖_∞` for nonzero `F`.
+  function bounded by `C` almost everywhere, with
+  `MeasureTheory.Lp.norm_fourierMultiplierCLM_le_of_norm_le` for a function bounded by `C` away from
+  the origin, and `MeasureTheory.Lp.norm_fourierMultiplierCLM`: the equality `‖T_m‖ = ‖m‖_∞` for
+  nonzero `F`.
 * `MeasureTheory.Lp.exists_fourierMultiplierCLM_eq`: on data whose Fourier transform lives where
   `|m| > κ > 0`, the multiplier `T_m` has a right inverse of norm at most `κ⁻¹`.
 * `MeasureTheory.Lp.fourierMultiplierCLM_compL_fourierMultiplierCLM`: `T_{m₁} ∘ T_{m₂} =
@@ -204,6 +206,18 @@ theorem norm_fourierMultiplierCLM_toLp_le {g : E → ℂ} (hg : MemLp g ∞ volu
   have ⟨_, hξ⟩ := h.exists
   (norm_fourierMultiplierCLM_le _).trans (Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans hξ)
     (by filter_upwards [hg.coeFn_toLp, h] with ξ hξ hξ'; rwa [hξ]))
+
+/-- A symbol almost everywhere equal to a function bounded by `C` away from the origin gives a
+multiplier of operator norm at most `C`. For a symbol satisfying Mihlin's condition, `C` can be
+taken to be the Mihlin constant. -/
+theorem norm_fourierMultiplierCLM_le_of_norm_le [Nontrivial E] {g : E → ℂ} {C : ℝ}
+    (hC : ∀ ξ ≠ 0, ‖g ξ‖ ≤ C) {m : Lp ℂ ∞ (volume : Measure E)} (hm : m =ᵐ[volume] g) :
+    ‖fourierMultiplierCLM F m‖ ≤ C := by
+  rw [← toLp_coeFn m (Lp.memLp m)]
+  refine norm_fourierMultiplierCLM_toLp_le (Lp.memLp m) ?_
+  filter_upwards [hm, Measure.ae_ne volume 0] with ξ h hξ
+  rw [h]
+  exact hC ξ hξ
 
 /-- **Inverting a multiplier where its symbol is large.** Let the symbol `m` agree almost
 everywhere with a measurable `ψ`, and let `κ > 0`. Every `f ∈ L²` whose Fourier transform vanishes

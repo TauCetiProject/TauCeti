@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
+import TauCeti.Analysis.CStarAlgebra.Basic
 
 /-!
 # The complex inner product of an orthogonal complex structure
@@ -38,7 +39,9 @@ Moving `J` across the trace of a bilinear form `β` over an orthonormal basis `f
 `∑ᵢ β(J fᵢ, fᵢ) = -∑ᵢ β(fᵢ, J fᵢ)` (`TauCeti.AlmostComplexStructure.sum_apply_apply_left_eq_neg`).
 
 In finite dimension, a linear map `S` preserving the form `⟪J u, v⟫` satisfies `S J S† = J`
-(`TauCeti.AlmostComplexStructure.apply_apply_adjoint_apply`).
+(`TauCeti.AlmostComplexStructure.apply_apply_adjoint_apply`), and on a complete space an orthogonal
+`J` moves little under a perturbation of `S†S`
+(`TauCeti.AlmostComplexStructure.norm_apply_adjoint_apply_sub_le`).
 
 Conversely, on a complex normed space whose norm comes from a real inner product, such as
 `Re ⟪·, ·⟫_ℂ` on a complex inner product space, multiplication by `i` preserves that inner product
@@ -256,6 +259,16 @@ theorem apply_apply_adjoint_apply [FiniteDimensional ℝ V] {J : AlmostComplexSt
   have hsurj : Function.Surjective S :=
     (LinearMap.injective_iff_surjective (f := (S : V →ₗ[ℝ] V))).1 hleft.injective
   simpa [J.apply_apply] using hleft.rightInverse_of_surjective hsurj (J w)
+
+/-- **Perturbing the adjoint square moves an orthogonal complex structure little.** If
+`‖S - 1‖ ≤ ε`, then `J S†S` is within `(2 + ε) ε` of `J`. -/
+theorem norm_apply_adjoint_apply_sub_le [CompleteSpace V] {J : AlmostComplexStructure V}
+    (hJ : ∀ u v, ⟪J u, J v⟫ = ⟪u, v⟫) {S : V →L[ℝ] V} {ε : ℝ} (hS : ‖S - 1‖ ≤ ε) (v : V) :
+    ‖J (S.adjoint (S v)) - J v‖ ≤ (2 + ε) * ε * ‖v‖ := by
+  rw [← J.apply_sub, norm_apply hJ]
+  have hε : 0 ≤ ε := (norm_nonneg _).trans hS
+  exact (star S * S - 1).le_of_opNorm_le
+    ((TauCeti.norm_star_mul_self_sub_one_le S).trans (by rw [mul_comm]; gcongr)) v
 
 /-- Multiplication by `i` is an orthogonal complex structure on a complex normed space whose norm
 comes from a real inner product; for a complex inner product space this real inner product is

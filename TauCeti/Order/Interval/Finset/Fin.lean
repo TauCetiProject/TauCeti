@@ -12,10 +12,11 @@ import TauCeti.Data.Finset.Basic
 # Finsets inside intervals of `Fin (n + 1)` and `Fin.castSucc`
 
 Mathlib computes the images of the intervals of `Fin n` under `Fin.castSucc`. This file records the
-consequences for finsets contained in such intervals.
+consequences for finsets contained in such intervals, and that no element lies above `Fin.last n`.
 
 ## Main results
 
+* `Fin.Ioi_last`: the interval above the last element is empty.
 * `Fin.finsetImage_castSucc_subset_Ioo_last_iff`, `Fin.map_castSuccEmb_subset_Ioo_last_iff`: the
   image of `s` lies strictly between `i.castSucc` and the last element exactly when `s` lies above
   `i`.
@@ -33,6 +34,11 @@ open Finset
 namespace Fin
 
 variable {n : ℕ}
+
+/-- No element of `Fin (n + 1)` lies above the last one. -/
+@[simp]
+theorem Ioi_last (n : ℕ) : Ioi (last n) = ∅ := by
+  rw [← top_eq_last, Ioi_top]
 
 /-- The image of a finset under `Fin.castSucc` lies strictly between `i.castSucc` and the last
 element exactly when the finset lies above `i`. -/

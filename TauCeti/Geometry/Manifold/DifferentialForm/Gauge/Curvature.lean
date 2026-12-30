@@ -61,6 +61,8 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
 * `TauCeti.mapCoeff_gaugeCurvature`, `TauCeti.mpullback_gaugeCurvature`: naturality of the
   curvature in the coefficients and under pullback.
 * `TauCeti.gaugeCurvature_mpullback_eq_zero`: pullbacks of flat forms are flat.
+* `TauCeti.gaugeCurvature_mpullback_bracket_eq_zero`: pullbacks of forms with central curvature
+  have central curvature.
 * `TauCeti.gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero`: a flat connection has
   central curvature, every bracket `[F_A(v, w), z]` vanishing.
 * `TauCeti.mpullback_gaugeCurvature_apply_pair`: the same under pullback along a map which is
@@ -351,6 +353,18 @@ theorem gaugeCurvature_mpullback_eq_zero {E' H' M' : Type*} [NormedAddCommGroup 
     {A : SmoothForm I M 𝔨 1} (hA : gaugeCurvature β A = 0) :
     gaugeCurvature β (SmoothForm.mpullback f hf A) = 0 := by
   rw [← mpullback_gaugeCurvature, hA, map_zero]
+
+variable {β} in
+/-- **Pullbacks of forms with central curvature have central curvature.** For a smooth map `f`,
+if every bracket `[F_A(v, w), z]` vanishes, so does every bracket `[F_(f^* A)(v, w), z]`. -/
+theorem gaugeCurvature_mpullback_bracket_eq_zero {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' 2 M'] {f : M' → M} (hf : ContMDiff I' I ∞ f)
+    {A : SmoothForm I M 𝔨 1} (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) (x : M')
+    (v : Fin 2 → TangentSpace I' x) (z : 𝔨) :
+    β ((gaugeCurvature β (SmoothForm.mpullback f hf A)).val x v) z = 0 := by
+  rw [← mpullback_gaugeCurvature, SmoothForm.mpullback_apply]
+  exact hF _ _ _
 
 variable {β} in
 /-- **A flat connection has central curvature**: if `F_A = 0`, every bracket `[F_A(v, w), z]`

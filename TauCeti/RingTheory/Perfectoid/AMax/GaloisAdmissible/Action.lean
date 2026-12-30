@@ -12,6 +12,8 @@ public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Action
 public import TauCeti.RingTheory.Perfectoid.AMax.Galois
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 public import TauCeti.RingTheory.WittVector.Tensor.Map
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.Stability
 import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
 
 /-!
@@ -51,6 +53,11 @@ theorem isPrimitiveRootSystem_periodRootSystem : (periodRootSystem ℓ).IsPrimit
 
 /-- Colmez's period ring `B_max = B⁺_max[1/t]` for `𝓞_ℂ_ℓ`, at the chosen `ε`. -/
 abbrev BMax : Type _ := BMaxAwayPeriod ℓ (periodRootSystem ℓ)
+
+/-- `B_max` is flat over `ℤ_ℓ`. -/
+instance flat_bMax : Module.Flat ℤ_[ℓ] (BMax ℓ) :=
+  have : Module.Flat ℤ_[ℓ] ℚ_[ℓ] := IsLocalization.flat ℚ_[ℓ] (nonZeroDivisors ℤ_[ℓ])
+  .trans ℤ_[ℓ] ℚ_[ℓ] (BMax ℓ)
 
 /-- The action of `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` on `B_max`. -/
 def bMaxGaloisAction : (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) →* (BMax ℓ →+* BMax ℓ) :=

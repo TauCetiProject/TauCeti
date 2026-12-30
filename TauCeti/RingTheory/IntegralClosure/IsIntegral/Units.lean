@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.RingDivision
 
 /-!
 # Annihilating polynomials of units with integral inverses
@@ -18,10 +20,18 @@ commutative ring `K`, reversing a monic polynomial annihilating `y⁻¹` produce
 `p : K[X]` with constant term `p.coeff 0 = 1` and `Polynomial.aeval y p = 0`
 (`IsUnit.exists_coeff_zero_eq_one_and_aeval_eq_zero`).
 
+Conversely, if an annihilating polynomial `p` takes a unit value at a scalar `c`, translate
+by `c` and multiply by `p(c)⁻¹` to make the constant term one. Reversing this normalized
+polynomial gives a monic equation for the inverse of the difference.
+This generalizes the polynomial step of `exists_integral_blowup` in
+`GromovWitten/Algebra/TameFactorization.lean` (GromovWitten Contributors, Apache 2.0).
+
 ## Main results
 
 * `IsUnit.exists_coeff_zero_eq_one_and_aeval_eq_zero`: a unit `y` with `IsIntegral K (↑hy.unit⁻¹)`
   is annihilated by a polynomial `p : K[X]` with `p.coeff 0 = 1`.
+* `Polynomial.exists_unit_sub_isIntegral_inv_of_isUnit_eval`: if `p(x) = 0` and `p(c)`
+  is a unit in the coefficient ring, then `x - c` is a unit with integral inverse.
 -/
 
 public section
@@ -40,3 +50,25 @@ theorem IsUnit.exists_coeff_zero_eq_one_and_aeval_eq_zero {K A : Type*} [CommRin
     have hinv : ⅟(↑hy.unit⁻¹ : A) = y := by simp
     rw [aeval_def, ← hinv, eval₂_reverse_eq_zero_iff']
     exact hr
+
+/-- If an annihilating polynomial of `x` takes a unit value at `c`, then `x - c` is a unit
+with integral inverse. For the slope `x = a / b` and `c = -μ`, this gives the integrality
+of `b / (a + μ * b)` in the blow-up step of tame symbol factorization. -/
+theorem Polynomial.exists_unit_sub_isIntegral_inv_of_isUnit_eval
+    {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (p : R[X]) {x : A} {c : R}
+    (hx : aeval x p = 0) (hc : IsUnit (p.eval c)) :
+    ∃ u : Aˣ, (u : A) = x - algebraMap R A c ∧ IsIntegral R (↑u⁻¹ : A) := by
+  let q := C (↑hc.unit⁻¹ : R) * taylor c p
+  have hq : q.coeff 0 = 1 := by
+    unfold q
+    rw [coeff_C_mul, taylor_coeff_zero, hc.val_inv_mul]
+  have hy : aeval (x - algebraMap R A c) q = 0 := by
+    simp [q, taylor_apply, aeval_comp, hx]
+  have hu : IsUnit (x - algebraMap R A c) := by
+    simpa using isUnit_aeval_of_isCoprime hx (p.isCoprime_X_sub_C_iff_isUnit_eval.mpr hc).symm
+  refine ⟨hu.unit, hu.unit_spec, q.reverse, ?_, ?_⟩
+  · apply monic_of_natDegree_le_of_coeff_eq_one q.natDegree q.reverse_natDegree_le
+    rw [Polynomial.reverse, coeff_reflect_self, hq]
+  · let : Invertible (↑hu.unit : A) := hu.unit.invertible
+    rw [← invOf_units hu.unit, eval₂_reverse_eq_zero_iff']
+    simpa only [aeval_def, hu.unit_spec] using hy

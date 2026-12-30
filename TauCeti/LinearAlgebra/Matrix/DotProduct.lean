@@ -86,6 +86,8 @@ inequality on the cross term.
   the standard form along `A` and `B`.
 * `Matrix.star_mulVec_dotProduct`: moving a matrix across `⟨x, y⟩ = star x ⬝ᵥ y` replaces it
   by its conjugate transpose.
+* `Matrix.IsHermitian.star_pow_mulVec_dotProduct_pow_mulVec`: for Hermitian `M`,
+  `⟨M^i x, M^j y⟩ = ⟨x, M^(i+j) y⟩`.
 * `Matrix.star_dotProduct_inv_mul_conjTranspose_mulVec`: the form `u* (C Cᴴ)⁻¹ v` is the
   standard inner product of `C⁻¹ u` and `C⁻¹ v`, for every square `C`.
 * `Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq`: if `Sᴴ * G₁ = G₂ * T`, then
@@ -296,6 +298,14 @@ theorem Matrix.star_mulVec_dotProduct {m n α : Type*} [Fintype m] [Fintype n]
     [NonUnitalSemiring α] [StarRing α] (M : Matrix m n α) (x : n → α) (y : m → α) :
     star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y) := by
   rw [star_mulVec, ← dotProduct_mulVec]
+
+/-- For a Hermitian matrix, powers on opposite sides of the dot product combine
+into a single power on the right. -/
+theorem Matrix.IsHermitian.star_pow_mulVec_dotProduct_pow_mulVec {ι R : Type*}
+    [Fintype ι] [DecidableEq ι] [Semiring R] [StarRing R]
+    {M : Matrix ι ι R} (hM : M.IsHermitian) (x y : ι → R) (i j : ℕ) :
+    star (M ^ i *ᵥ x) ⬝ᵥ (M ^ j *ᵥ y) = star x ⬝ᵥ (M ^ (i + j) *ᵥ y) := by
+  rw [star_mulVec_dotProduct, (hM.pow i).eq, mulVec_mulVec, ← pow_add]
 
 /-- The form `u* (C Cᴴ)⁻¹ v` is the standard inner product of `C⁻¹ u` and `C⁻¹ v`. This holds for
 every `C`, with `C⁻¹ = 0` when `C` is singular. -/

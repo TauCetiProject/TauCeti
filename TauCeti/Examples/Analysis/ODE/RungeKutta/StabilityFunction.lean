@@ -6,15 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
+public import TauCeti.Analysis.ODE.RungeKutta.ClassicalRK4
 public import TauCeti.Analysis.ODE.RungeKutta.LinearStability
+public import TauCeti.Analysis.ODE.RungeKutta.SecondOrder
 
 /-!
 # Checks for the stability function
 
 * A tableau with no stages has `R = 1`.
-* The explicit Euler method has `R z = 1 + z` and Heun's method `R z = 1 + z + z ^ 2 / 2`
+* The explicit Euler method has `R z = 1 + z`, Heun's method and the explicit midpoint method
+  `R z = 1 + z + z ^ 2 / 2`, and the classical Runge–Kutta method
+  `R z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 + z ^ 4 / 24`
   (`TauCeti.ButcherTableau.stabilityFunction_explicitEuler`,
-  `TauCeti.ButcherTableau.stabilityFunction_heun`).
+  `TauCeti.ButcherTableau.stabilityFunction_heun`,
+  `TauCeti.ButcherTableau.stabilityFunction_explicitMidpoint`,
+  `TauCeti.ButcherTableau.stabilityFunction_rk4`).
 * The explicit tableau `TauCeti.ButcherTableau.heunEulerPair.lower`, with `A = (0, 0; 1, 0)` and
   `b = (1, 0)`, has `R z = 1 + z`: the coefficient of `z ^ 2` is `bᵀ A 𝟙 = 0`.
 * The implicit Euler tableau `TauCeti.implicitEuler`, with `A = (1)`,
@@ -23,7 +29,9 @@ public import TauCeti.Analysis.ODE.RungeKutta.LinearStability
   `TauCeti.stabilityFunction_implicitEuler_one`). On the test equation `y' = λ y` on `ℂ` its step
   is `y / (1 - h λ)` for `h λ ≠ 1`.
 * The explicit Euler method has `‖R (-i h)‖ ^ 2 = 1 + h ^ 2`, the energy factor of one step on
-  the harmonic oscillator `u' = -i u`.
+  the harmonic oscillator `u' = -i u`. For Heun's method the factor is `1 + h ^ 4 / 4`, and for the
+  classical Runge–Kutta method `1 - h ^ 6 / 72 + h ^ 8 / 576`, which is less than `1` for
+  `0 < h < 2 √2`.
 -/
 
 public section
@@ -39,6 +47,10 @@ theorem stabilityFunction_of_zero (T : ButcherTableau 0) (z : ℂ) : T.stability
 example (z : ℂ) : explicitEuler.stabilityFunction z = 1 + z := by simp
 
 example (z : ℂ) : heun.stabilityFunction z = 1 + z + z ^ 2 / 2 := by simp
+
+example (z : ℂ) : explicitMidpoint.stabilityFunction z = 1 + z + z ^ 2 / 2 := by simp
+
+example (z : ℂ) : rk4.stabilityFunction z = 1 + z + z ^ 2 / 2 + z ^ 3 / 6 + z ^ 4 / 24 := by simp
 
 /-- The lower tableau of the Heun–Euler pair, `A = (0, 0; 1, 0)` and `b = (1, 0)`, has
 `R z = 1 + z`. -/
@@ -66,5 +78,20 @@ theorem norm_stabilityFunction_explicitEuler_sq (h : ℝ) :
     ‖explicitEuler.stabilityFunction (h * -Complex.I)‖ ^ 2 = 1 + h ^ 2 := by
   rw [stabilityFunction_explicitEuler, Complex.sq_norm, Complex.normSq_apply]
   simp [sq]
+
+/-- Heun's stability function satisfies `‖R (-i h)‖ ^ 2 = 1 + h ^ 4 / 4`. -/
+theorem norm_stabilityFunction_heun_sq (h : ℝ) :
+    ‖heun.stabilityFunction (h * -Complex.I)‖ ^ 2 = 1 + h ^ 4 / 4 := by
+  rw [stabilityFunction_heun, Complex.sq_norm, Complex.normSq_apply]
+  simp [sq]
+  ring
+
+/-- The stability function of the classical Runge–Kutta method satisfies
+`‖R (-i h)‖ ^ 2 = 1 - h ^ 6 / 72 + h ^ 8 / 576`. -/
+theorem norm_stabilityFunction_rk4_sq (h : ℝ) :
+    ‖rk4.stabilityFunction (h * -Complex.I)‖ ^ 2 = 1 - h ^ 6 / 72 + h ^ 8 / 576 := by
+  rw [stabilityFunction_rk4, Complex.sq_norm, Complex.normSq_apply]
+  simp [pow_succ]
+  ring
 
 end TauCeti.Examples.ButcherTableau

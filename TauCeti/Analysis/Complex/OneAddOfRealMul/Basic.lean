@@ -20,7 +20,8 @@ For real `t` and complex `m` off the real axis, `1 + t m` lies in the slit plane
 the kernels of Silverstein's equation for the companion transform of a population covariance
 spectrum. Also `|Im m| ≤ |m| |1 + t m|`, which bounds the kernel in terms of `t` and `m`:
 `|Im m| |t / (1 + t m)| ≤ |m| |t|`, and `|t / (1 + t m)| ≤ |t| + t² / s` when `s |m|² ≤ Im m`
-for some `s > 0`. In that region also `|m| ≤ s⁻¹`.
+for some `s > 0`. In that region also `|m| ≤ s⁻¹`. The kernel `g = t m / (1 + t m)` satisfies
+`g - |g|² = m t / |1 + t m|²` (`Complex.ofReal_mul_div_one_add_ofReal_mul_sub_sq_norm`).
 
 For `t ≥ 0` the factor is also bounded below on the region `0 ≤ Im (z m)`, where `Im z > 0`, which
 contains the real `m ≥ 0`: there `Im z ≤ |z| |1 + t m|`. So `(1 + t m)⁻¹` has modulus at most
@@ -50,6 +51,21 @@ theorem im_ofReal_div_one_add_ofReal_mul (t : ℝ) (m : ℂ) :
   rw [Complex.sq_norm, Complex.normSq_div, Complex.normSq_ofReal, Complex.div_im]
   simp only [ofReal_im, add_re, one_re, mul_re, ofReal_re, zero_mul, sub_zero, zero_div, add_im,
     one_im, mul_im, add_zero, zero_add, zero_sub, neg_mul, neg_inj]
+  ring
+
+/-- For real `t`, the kernel `g = t m / (1 + t m)` satisfies `g - |g|² = m t / |1 + t m|²`. -/
+theorem ofReal_mul_div_one_add_ofReal_mul_sub_sq_norm (m : ℂ) (t : ℝ) :
+    (t : ℂ) * m / (1 + t * m) - ((‖(t : ℂ) * m / (1 + t * m)‖ ^ 2 : ℝ) : ℂ) =
+      m * ((t / ‖1 + (t : ℂ) * m‖ ^ 2 : ℝ) : ℂ) := by
+  rcases eq_or_ne (1 + (t : ℂ) * m) 0 with h | h
+  · simp [h]
+  have h' : (‖1 + (t : ℂ) * m‖ : ℂ) ^ 2 = (1 + t * m) * (starRingEnd ℂ) (1 + t * m) :=
+    (mul_conj' _).symm
+  have hc : (starRingEnd ℂ) (1 + (t : ℂ) * m) ≠ 0 := (map_ne_zero _).2 h
+  simp only [norm_div, div_pow, ofReal_div, ofReal_pow, h']
+  rw [← mul_conj' ((t : ℂ) * m), div_sub_div _ _ h (mul_ne_zero h hc), ← mul_div_assoc,
+    div_eq_div_iff (mul_ne_zero h (mul_ne_zero h hc)) (mul_ne_zero h hc)]
+  simp only [map_add, map_one, map_mul, conj_ofReal]
   ring
 
 /-- For real `t`, `|Im m| ≤ |m| |1 + t m|`, since `Im (conj m (1 + t m)) = -Im m`. -/

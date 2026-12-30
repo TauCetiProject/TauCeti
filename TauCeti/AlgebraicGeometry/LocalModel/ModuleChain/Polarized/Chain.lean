@@ -29,7 +29,8 @@ system of lattices, and their extension of scalars is the polarization of the st
 * `TauCeti.PELDatum.latticePairing`, `TauCeti.PELDatum.latticePolarization`: the pairings
   `Λ × Λ* → O` and the polarization that they form.
 * `TauCeti.PELDatum.PolarizedModuleChain D R`: polarized chains of modules over `R`.
-* `TauCeti.PELDatum.PolarizedModuleChain.Iso`: isomorphisms of polarized chains.
+* `TauCeti.PELDatum.PolarizedModuleChain.Iso`: isomorphisms of polarized chains. The automorphisms
+  of a polarized chain form a group.
 * `TauCeti.PELDatum.PolarizedModuleChain.congrLine`: replacing the line by an isomorphic one.
 * `TauCeti.PELDatum.PolarizedModuleChain.baseChange`: extension of scalars.
 * `TauCeti.PELDatum.PolarizedModuleChain.standard`: the standard polarized chain.
@@ -196,6 +197,49 @@ def trans (e : M.Iso N) (e' : N.Iso T) : M.Iso T where
   toIso := e.toIso.trans e'.toIso
   lineEquiv := e.lineEquiv.trans e'.lineEquiv
   pairing_equiv Λ m n := by simp
+
+/-- The automorphisms of a polarized chain form a group, with `(e * e') m = e (e' m)`. -/
+instance : Group (M.Iso M) where
+  mul e e' := e'.trans e
+  one := refl M
+  inv := symm
+  mul_assoc _ _ _ := rfl
+  one_mul _ := rfl
+  mul_one _ := rfl
+  inv_mul_cancel e := Iso.ext (congrArg _ (inv_mul_cancel e.toIso)) (inv_mul_cancel e.lineEquiv)
+
+@[simp]
+theorem toIso_one : (1 : M.Iso M).toIso = 1 :=
+  (rfl)
+
+@[simp]
+theorem toIso_mul (e e' : M.Iso M) : (e * e').toIso = e.toIso * e'.toIso :=
+  (rfl)
+
+@[simp]
+theorem toIso_inv (e : M.Iso M) : e⁻¹.toIso = e.toIso⁻¹ :=
+  (rfl)
+
+@[simp]
+theorem lineEquiv_one : (1 : M.Iso M).lineEquiv = 1 :=
+  (rfl)
+
+@[simp]
+theorem lineEquiv_mul (e e' : M.Iso M) : (e * e').lineEquiv = e.lineEquiv * e'.lineEquiv :=
+  (rfl)
+
+@[simp]
+theorem lineEquiv_inv (e : M.Iso M) : e⁻¹.lineEquiv = e.lineEquiv⁻¹ :=
+  (rfl)
+
+theorem mul_def (e e' : M.Iso M) : e * e' = e'.trans e :=
+  (rfl)
+
+theorem one_def : (1 : M.Iso M) = refl M :=
+  (rfl)
+
+theorem inv_def (e : M.Iso M) : e⁻¹ = e.symm :=
+  (rfl)
 
 end Iso
 

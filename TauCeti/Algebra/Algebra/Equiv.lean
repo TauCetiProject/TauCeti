@@ -64,6 +64,12 @@ section Semiring
 
 variable [Semiring A] [Algebra R A]
 
+/-- The underlying ring map of a product of algebra automorphisms is their composition. -/
+@[simp]
+theorem toRingHom_mul {R A : Type*} [NonAssocSemiring A] [SMul R A] (g h : A ≃ₐ[R] A) :
+    ((g * h : A ≃ₐ[R] A) : A →+* A) = (g : A →+* A).comp h :=
+  RingHom.ext fun x ↦ AlgEquiv.mul_apply g h x
+
 open scoped commutatorElement in
 /-- The underlying ring map of a commutator composes the four factors from right to left. -/
 theorem toRingHom_commutatorElement {R A : Type*} [NonAssocSemiring A] [SMul R A]

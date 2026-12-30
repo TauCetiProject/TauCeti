@@ -41,7 +41,10 @@ nonzerodivisor.
 * `Ideal.le_homogenization_iff`: a homogeneous ideal lies in `Jʰ` if and only if its
   dehomogenization lies in `J`.
 * `Ideal.mem_homogenization_iff`: membership in `Jʰ` is tested on homogeneous components.
-* `Ideal.map_dehomogenize_homogenization`: the dehomogenization of `Jʰ` is `J`.
+* `Ideal.map_dehomogenize_homogenization`: the dehomogenization of `Jʰ` is `J`, and
+  `Ideal.map_dehomogenize_map_homogenization`: this survives a change of coefficients.
+* `Ideal.IsHomogeneous.exists_mem_isHomogeneous_dehomogenize_eq`: every element of the
+  dehomogenization of a homogeneous ideal is the dehomogenization of a homogeneous element.
 * `Ideal.X_mul_mem_homogenization_iff`: `Jʰ` is saturated with respect to `Xᵢ`.
 
 ## References
@@ -59,6 +62,28 @@ open MvPolynomial HomogeneousLocalization TauCeti
 attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace Ideal
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R] {n : ℕ}
+
+/-- Every element of the dehomogenization of a homogeneous ideal `I` is the dehomogenization of a
+homogeneous element of `I`: pad the homogeneous components of a preimage in `I` with powers of
+`Xᵢ` to a common degree. -/
+theorem IsHomogeneous.exists_mem_isHomogeneous_dehomogenize_eq {i : Fin (n + 1)}
+    {I : Ideal (MvPolynomial (Fin (n + 1)) R)} (hI : I.IsHomogeneous (homogeneousSubmodule _ R))
+    {p : MvPolynomial (Fin n) R}
+    (hp : p ∈ I.map (RingHomClass.toRingHom (dehomogenize (R := R) i))) :
+    ∃ q ∈ I, (∃ d, q.IsHomogeneous d) ∧ dehomogenize i q = p := by
+  obtain ⟨g, hg, rfl⟩ := (mem_map_iff_of_surjective _ (fun p ↦
+    ⟨rename i.succAbove p, dehomogenize_rename_succAbove i p⟩)).1 hp
+  refine ⟨g.homogenizeWith (X i) g.totalDegree,
+    homogenizeWith_def g (X i) _ ▸
+      I.sum_mem fun d _ ↦ I.mul_mem_left _ (homogeneousComponent_mem_of_mem hI hg d),
+    ⟨_, isHomogeneous_homogenizeWith (isHomogeneous_X R i)⟩, ?_⟩
+  exact apply_homogenizeWith_eq_of_map_eq_one _ (by simp) le_rfl
+
+end CommSemiring
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
@@ -108,6 +133,18 @@ theorem map_dehomogenize_homogenization :
   refine le_antisymm (le_homogenization_iff.mp le_rfl) fun p hp ↦ ?_
   obtain ⟨q, hq, rfl⟩ := exists_isHomogeneous_dehomogenize_eq i (le_refl p.totalDegree)
   exact mem_map_of_mem _ ((mem_homogenization_iff_of_isHomogeneous hq).mpr hp)
+
+/-- Changing the coefficients of the homogenization of `J` along `φ` and then dehomogenizing gives
+the extension of `J` along `φ`. -/
+@[simp]
+theorem map_dehomogenize_map_homogenization {S : Type*} [CommSemiring S] (φ : R →+* S) :
+    ((J.homogenization i).toIdeal.map (MvPolynomial.map φ)).map
+        (RingHomClass.toRingHom (dehomogenize (R := S) i)) =
+      J.map (MvPolynomial.map φ) := by
+  have h : (RingHomClass.toRingHom (dehomogenize (R := S) i)).comp (MvPolynomial.map φ) =
+      (MvPolynomial.map φ).comp (RingHomClass.toRingHom (dehomogenize (R := R) i)) :=
+    RingHom.ext fun p ↦ (map_dehomogenize φ i p).symm
+  rw [Ideal.map_map, h, ← Ideal.map_map, map_dehomogenize_homogenization]
 
 /-- **The homogenization is saturated with respect to `Xᵢ`.** -/
 @[simp]

@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
 import TauCeti.Geometry.Manifold.ContMDiffMap.Hadamard
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
@@ -488,8 +489,7 @@ theorem smoothCotangentEquiv_smoothCotangentMap (φ : C^∞⟮J, N; I, M⟯) {x 
   obtain ⟨f, rfl⟩ := Ideal.toCotangent_surjective _ u
   rw [smoothCotangentMap_toCotangent, smoothCotangentEquiv_toCotangent,
     smoothCotangentEquiv_toCotangent]
-  exact mvfderiv_comp y ((f : C^∞⟮I, M; ℝ⟯).contMDiff.mdifferentiable (by simp) _)
-    (φ.contMDiff.mdifferentiable (by simp) y)
+  exact ContMDiffMap.mvfderiv_comp (by simp) (f : C^∞⟮I, M; ℝ⟯) φ y
 
 /-- If the differential of a smooth map `φ` at an interior point `y` is invertible, for instance
 for a local diffeomorphism, the pullback of cotangent classes `I_x / I_x² → I_y / I_y²` along `φ`,

@@ -10,9 +10,10 @@ public import Mathlib.Data.Sym.Basic
 /-!
 # Unordered pairs as elements of `Sym α 2`
 
-An unordered pair `s : Sym α 2` containing two distinct points `a` and `b` is the pair
-`a ::ₛ b ::ₛ .nil` (`Sym.mem_and_mem_iff`), as for `Sym2` (`Sym2.mem_and_mem_iff`). This is how a
-fibre of a two-to-one map, known to contain two distinct points, is identified with them. More
+Every `s : Sym α 2` is a pair `x ::ₛ y ::ₛ .nil` (`Sym.exists_eq_pair`). An unordered pair
+`s : Sym α 2` containing two distinct points `a` and `b` is the pair `a ::ₛ b ::ₛ .nil`
+(`Sym.mem_and_mem_iff`), as for `Sym2` (`Sym2.mem_and_mem_iff`). This is how a fibre of a
+two-to-one map, known to contain two distinct points, is identified with them. More
 generally, an unordered pair is determined by its set of points (`Sym.eq_iff_forall_mem_iff`), as
 for `Sym2` (`Sym2.ext_iff`): a pair with a single point is that point doubled.
 -/
@@ -22,6 +23,11 @@ public section
 namespace Sym
 
 variable {α : Type*}
+
+/-- Every unordered pair `s : Sym α 2` is `x ::ₛ y ::ₛ .nil` for some `x` and `y`. -/
+theorem exists_eq_pair (s : Sym α 2) : ∃ x y, s = x ::ₛ y ::ₛ .nil := by
+  obtain ⟨x, y, hxy⟩ := Multiset.card_eq_two.1 s.property
+  exact ⟨x, y, Sym.coe_injective (by simpa [Sym.coe_cons] using hxy)⟩
 
 /-- An unordered pair contains the two distinct points `a` and `b` exactly when it is the pair
 `a ::ₛ b ::ₛ .nil`. -/
@@ -40,8 +46,7 @@ theorem mem_and_mem_iff {s : Sym α 2} {a b : α} (hab : a ≠ b) :
 equal to `a` is `a` doubled. -/
 theorem eq_iff_forall_mem_iff {s s' : Sym α 2} : s = s' ↔ ∀ a, a ∈ s ↔ a ∈ s' := by
   refine ⟨fun h _ => h ▸ Iff.rfl, fun h => ?_⟩
-  obtain ⟨x, y, hxy⟩ := Multiset.card_eq_two.1 s.property
-  have hs : s = x ::ₛ y ::ₛ .nil := Sym.coe_injective (by simpa [Sym.coe_cons] using hxy)
+  obtain ⟨x, y, hs⟩ := exists_eq_pair s
   have hx : x ∈ s := by simp [hs]
   have hy : y ∈ s := by simp [hs]
   by_cases hne : x = y

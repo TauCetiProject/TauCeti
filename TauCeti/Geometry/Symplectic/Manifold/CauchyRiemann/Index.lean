@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Fredholm
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.RiemannRoch
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.ComplexStructure
 
 /-!
@@ -51,6 +52,8 @@ For a constant curve the Chern number vanishes and the index is `m χ(S) = 2m - 
 * `TauCeti.index_sobolevSuccL_linearizedCauchyRiemannOperator`,
   `TauCeti.index_sobolevL_linearizedCauchyRiemannOperator`: the closed index formula, on
   `W^{k+1,p}` and on `W^{1,p}`.
+* `TauCeti.finrank_ker_sobolevL_linearizedCauchyRiemannOperator_of_surjective`: when `D_u` is onto,
+  the dimension of its kernel.
 * `TauCeti.index_sobolevL_linearizedCauchyRiemannOperator_eq_unmarkedVirtualDimension_add`,
   `TauCeti.index_sobolevL_linearizedCauchyRiemannOperator_add_eq_virtualDimension`: the index and
   the virtual dimension.
@@ -137,6 +140,24 @@ theorem index_sobolevL_linearizedCauchyRiemannOperator (hp : 1 < p) (hp_top : p 
           (firstChernClass G (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).down := by
   rw [IsRealCauchyRiemannOperator.index_sobolevL_eq_finrank_mul_eulerChar_add_two_mul A _ _ hp
     hp_top, evalFundamentalClass_firstChernClass_pullbackComplexStructure G G]
+
+/-- **The dimension of the space of solutions at a regular curve.** If the linearized operator `D_u`
+of a closed connected pseudoholomorphic curve is onto on smooth sections, then for `1 < p < ∞` the
+kernel of its realization `W^{1,p} → Lᵖ` has dimension `m χ(S) + 2 ⟨c₁(TN, J), u_*[S]⟩`. -/
+theorem finrank_ker_sobolevL_linearizedCauchyRiemannOperator_of_surjective (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (hsurj : Function.Surjective (linearizedCauchyRiemannSmoothL G hu)) :
+    (finrank ℝ ((isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator u J G hu).sobolevL A
+        (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator u J G hu)
+        volume p).ker : ℤ) =
+      finrank ℂ G * eulerChar S +
+        2 * ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨u, u.contMDiff.continuous⟩
+          (firstChernClass G (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).down := by
+  let : AddCommGroup (zeroOneSobolevSections A volume p 0) := Submodule.addCommGroup _
+  rw [linearizedCauchyRiemannSmoothL_def,
+    IsRealCauchyRiemannOperator.smoothL_surjective_iff_sobolevL_surjective A _ _ hp hp_top] at hsurj
+  rw [← index_sobolevL_linearizedCauchyRiemannOperator G hu A hp hp_top]
+  exact (ContinuousLinearMap.index_of_surjective _ hsurj).symm
 
 /-- **The closed index formula at every order.** For `1 < p < ∞` and every `k`, the realization
 `W^{k+1,p} → W^{k,p}` of the linearized operator `D_u` of a closed connected pseudoholomorphic curve

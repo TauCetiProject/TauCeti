@@ -44,7 +44,8 @@ process without negative jumps:
   `t ↦ x t - runningInf x t`, the distance of `x` above its running minimum; it is càdlàg,
   nonnegative, vanishes at time `0` and at every first-passage time below a level
   (`TauCeti.Cadlag.reflected_firstPassageBelow`), and is Borel measurable in the path
-  (`TauCeti.Cadlag.measurable_reflected`).
+  (`TauCeti.Cadlag.measurable_reflected`). For the negated path it is the drawdown
+  `t ↦ x.runningSup t - x t` of `x` (`TauCeti.Cadlag.reflected_negPath_apply`).
 
 The order characterizations `TauCeti.Cadlag.le_firstPassageBelow_iff`,
 `TauCeti.Cadlag.firstPassageBelow_lt_iff`, `TauCeti.Cadlag.le_runningInf_iff`,
@@ -53,7 +54,9 @@ through the values of the path. They are jointly Borel measurable in the path an
 (`TauCeti.Cadlag.measurable_firstPassageBelow₂`, `TauCeti.Cadlag.measurable_runningInf₂`,
 `TauCeti.Cadlag.measurable_reflected₂`), as well as at each fixed level or time
 (`TauCeti.Cadlag.measurable_firstPassageBelow`, `TauCeti.Cadlag.measurable_runningInf_apply`,
-`TauCeti.Cadlag.measurable_reflected_apply`).
+`TauCeti.Cadlag.measurable_reflected_apply`). For a random path adapted to a filtration, the running
+infimum and the reflected path are adapted (`MeasureTheory.Adapted.cadlag_runningInf`,
+`MeasureTheory.Adapted.cadlag_reflected`).
 
 The first-passage time below a level is a stopping time for the right-continuous hull
 `ℱ.rightCont` of every filtration `ℱ` to which the coordinate process is adapted
@@ -371,6 +374,12 @@ theorem runningInf_add (τ t : ℝ≥0) :
 /-- The reflected path at time `t` is the value of the path minus its running infimum. -/
 theorem reflected_apply (t : ℝ≥0) : reflected x t = x t - runningInf x t := (rfl)
 
+/-- The negated path reflected at its running infimum is the drawdown of the path: its value at `t`
+is the running supremum of the path minus its current value. -/
+@[simp] theorem reflected_negPath_apply (t : ℝ≥0) :
+    reflected (negPath x) t = x.runningSup t - x t := by
+  rw [reflected_apply, runningInf_negPath, negPath_apply, negPath_apply, neg_sub_neg]
+
 /-- The reflected path of a constant path is the zero path. -/
 @[simp] theorem reflected_const {a : ℝ} : reflected (const a) = const 0 :=
   Cadlag.ext fun t ↦ by simp [reflected_apply]
@@ -434,6 +443,24 @@ theorem measurable_reflected_apply (t : ℝ≥0) :
   (measurable_eval t).comp measurable_reflected
 
 end Measurability
+
+section Adapted
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {Y : Ω → Cadlag ℝ}
+
+/-- The running infimum of an adapted random càdlàg path is adapted: its value at time `t` depends
+only on the path up to time `t`. -/
+theorem _root_.MeasureTheory.Adapted.cadlag_runningInf (hY : Adapted ℱ fun t ω ↦ Y ω t) :
+    Adapted ℱ fun t ω ↦ runningInf (Y ω) t := fun t ↦ by
+  simpa only [Function.comp_def, runningInf_eq_pathInf, pathInf_stop] using
+    (measurable_runningInf_apply t).comp (hY.measurable_cadlag_stop t)
+
+/-- The reflected path of an adapted random càdlàg path is adapted. -/
+theorem _root_.MeasureTheory.Adapted.cadlag_reflected (hY : Adapted ℱ fun t ω ↦ Y ω t) :
+    Adapted ℱ fun t ω ↦ reflected (Y ω) t :=
+  hY.sub hY.cadlag_runningInf
+
+end Adapted
 
 section StoppingTime
 
