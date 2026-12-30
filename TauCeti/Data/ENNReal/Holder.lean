@@ -50,6 +50,9 @@ and `2 / θ`.
 * `ENNReal.HolderTriple.two_div_one_add_of_two_div_add_eq_one`: under the same hypotheses, the
   triple `(2 / (1 + θ), q, 1)`.
 * `ENNReal.HolderTriple.ne_top_of_self`: in a triple `(p, p, r)` with `r < ∞`, also `p < ∞`.
+* `ENNReal.HolderTriple.ne_zero_and_ne_top_of_ne`: in a triple `(p, q, r)` with `r ≠ 0` and `r ≠ p`,
+  the exponent `q` is positive and finite.
+* `ENNReal.HolderTriple.ne_top_of_div`: in a triple `(p, q, r / s)` with `p, s < ∞`, also `r < ∞`.
 * `ENNReal.HolderTriple.one_le_mul_two`: in a triple `(p, q, r)` with `1 ≤ p, q`, also `1 ≤ 2 r`.
   For a triple `(p, q, s / 2)` with `s` real this is `1 ≤ s`
   (`ENNReal.HolderTriple.one_le_of_ofReal_div_two`), and the relation between the exponents reads
@@ -213,6 +216,20 @@ instance instTwoAddFourDivNatCast (n : ℕ) :
 theorem ne_top_of_self {p r : ℝ≥0∞} [HolderTriple p p r] (hr : r ≠ ∞) : p ≠ ∞ := by
   rintro rfl
   exact hr (HolderTriple.unique ∞ ∞ r ∞)
+
+/-- In a Hölder triple `(p, q, r)` the exponent `q` is positive if `r ≠ 0`, and finite if `r ≠ p`:
+the triples with `q = 0` and `q = ∞` are `(p, 0, 0)` and `(p, ∞, p)`. -/
+theorem ne_zero_and_ne_top_of_ne {p q r : ℝ≥0∞} [HolderTriple p q r] (hr₀ : r ≠ 0) (hr : r ≠ p) :
+    q ≠ 0 ∧ q ≠ ∞ := by
+  constructor <;> rintro rfl
+  · exact hr₀ (HolderTriple.unique p 0 r 0)
+  · exact hr (HolderTriple.unique p ∞ r p)
+
+/-- In a Hölder triple `(p, q, r / s)` with `p` and `s` finite, the exponent `r` is finite. -/
+theorem ne_top_of_div {p r s : ℝ≥0∞} (q : ℝ≥0∞) [HolderTriple p q (r / s)] (hp : p ≠ ∞)
+    (hs : s ≠ ∞) : r ≠ ∞ := by
+  rintro rfl
+  exact ne_top_of_le_ne_top hp (HolderTriple.le p q (∞ / s)) (ENNReal.top_div_of_ne_top hs)
 
 /-- The exponents `(i / (k p))⁻¹` and `((k - i) / (k p))⁻¹`, `i ≤ k`, form a Hölder triple with
 `p`: their reciprocals add up to `1 / p`. -/

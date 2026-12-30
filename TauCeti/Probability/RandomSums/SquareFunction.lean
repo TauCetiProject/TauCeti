@@ -92,14 +92,12 @@ theorem squareFunctionNorm_congr_ae {g : ι → A → E} (h : ∀ i, f i =ᵐ[μ
   simp only [ht]
 
 /-- The square function norm written with extended norms and real powers, as the case `a = 2` of the
-norms `‖(∑ᵢ ‖fᵢ‖ᵃ)^{1/a}‖_{Lˢ(μ)}`. -/
-theorem squareFunctionNorm_eq_eLpNorm_sum_enorm_rpow (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
+norms `‖(∑ᵢ ‖fᵢ‖ᵃ)^{1/a}‖_{Lˢ(μ)}`. The functions need not be measurable. -/
+theorem squareFunctionNorm_eq_eLpNorm_sum_enorm_rpow (μ : Measure A) (s : ℝ≥0∞) (f : ι → A → E) :
     squareFunctionNorm μ s f = eLpNorm (fun t ↦ (∑ i, ‖f i t‖ₑ ^ (2 : ℝ)) ^ (2 : ℝ)⁻¹) s μ := by
   have hfin (i : ι) (t : A) : ‖f i t‖ₑ ^ (2 : ℝ) ≠ ∞ :=
     ENNReal.rpow_ne_top_of_nonneg zero_le_two eNorm_ne_top
-  have hm : AEMeasurable (fun t ↦ (∑ i, ‖f i t‖ₑ ^ (2 : ℝ)) ^ (2 : ℝ)⁻¹) μ :=
-    (Finset.aemeasurable_fun_sum _ fun i _ ↦ (hf i).eNorm.pow_const _).pow_const _
-  rw [squareFunctionNorm_def, ← eLpNorm_toReal hm (.of_forall fun t ↦
+  rw [squareFunctionNorm_def, ← eLpNorm_toReal (.of_forall fun t ↦
     ENNReal.rpow_lt_top_of_nonneg (by norm_num) (ENNReal.sum_ne_top.2 fun i _ ↦ hfin i t))]
   congr 1 with t
   rw [← ENNReal.toReal_rpow, ENNReal.toReal_sum fun i _ ↦ hfin i t, Real.sqrt_eq_rpow, one_div]

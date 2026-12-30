@@ -332,13 +332,10 @@ private theorem isClosed_setOf_aestronglyMeasurable_curryLp [Fact (1 ≤ p)] [SF
   refine IsSeqClosed.isClosed fun F F₀ hF hlim ↦ ?_
   set g : ℕ → α → ℝ≥0∞ := fun n x ↦ eLpNorm (fun y ↦ (⇑(F n) - ⇑F₀) (x, y)) p ν
   have hsub (n : ℕ) : MemLp (⇑(F n) - ⇑F₀) p (μ.prod ν) := (Lp.memLp (F n)).sub (Lp.memLp F₀)
-  have hg (n : ℕ) : AEStronglyMeasurable (g n) μ :=
-    (hsub n).aestronglyMeasurable.eLpNorm_prod_right
   have hnorm (n : ℕ) :
       eLpNorm (fun x ↦ (g n x).toReal) p μ = eLpNorm (⇑(F n) - ⇑F₀) p (μ.prod ν) := by
     rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (hsub n).aestronglyMeasurable]
-    exact eLpNorm_toReal (hg n).aemeasurable
-      ((hsub n).ae_memLp_prod_right.mono fun x hx ↦ hx.eLpNorm_lt_top)
+    exact eLpNorm_toReal ((hsub n).ae_memLp_prod_right.mono fun x hx ↦ hx.eLpNorm_lt_top)
   have hr : TendstoInMeasure μ (fun n x ↦ (g n x).toReal) atTop 0 :=
     tendstoInMeasure_of_tendsto_eLpNorm hp0 (by
       simpa only [sub_zero, hnorm] using (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hlim)

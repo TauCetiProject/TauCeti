@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
+import Mathlib.Analysis.Convex.NNReal
 import TauCeti.Analysis.Convex.ENNReal
 
 /-!
@@ -99,17 +100,18 @@ theorem convexOn_lintegral_apply_Lp [NormedSpace ℝ F] (hν : ν ≪ μ)
     ConvexOn ℝ≥0 univ (fun u : Lp F p μ ↦ ∫⁻ x, Ψ x (u x) ∂ν) := by
   refine ⟨convex_univ, fun u _ v _ a b ha hb hab ↦ ?_⟩
   calc
-    ∫⁻ x, Ψ x ((a • u + b • v) x) ∂ν ≤ ∫⁻ x, a * Ψ x (u x) + b * Ψ x (v x) ∂ν := by
+    ∫⁻ x, Ψ x ((a • u + b • v) x) ∂ν ≤ ∫⁻ x, a • Ψ x (u x) + b • Ψ x (v x) ∂ν := by
       apply lintegral_mono_ae
       filter_upwards [hν.ae_le (Lp.coeFn_add (a • u) (b • v)),
         hν.ae_le (Lp.coeFn_smul (a : ℝ) u), hν.ae_le (Lp.coeFn_smul (b : ℝ) v), hΨ_conv]
         with x hx hxu hxv hcx
-      rw [hx, Pi.add_apply, NNReal.smul_def a u, NNReal.smul_def b v, hxu, hxv]
+      rw [hx, Pi.add_apply, NNReal.smul_def a u, NNReal.smul_def b v, hxu, hxv, Pi.smul_apply,
+        Pi.smul_apply, ← NNReal.smul_def, ← NNReal.smul_def]
       exact hcx.2 (mem_univ _) (mem_univ _) ha hb hab
     _ = a • ∫⁻ x, Ψ x (u x) ∂ν + b • ∫⁻ x, Ψ x (v x) ∂ν := by
+      simp only [ENNReal.smul_def, smul_eq_mul]
       rw [lintegral_add_left' ((hΨ_meas u).const_mul _),
         lintegral_const_mul' _ _ ENNReal.coe_ne_top, lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-      rfl
 
 /-- The integral of an `ℝ≥0∞`-valued integrand that is convex and lower semicontinuous in its second
 variable is weakly lower semicontinuous on `Lp`. The integrand may take the value `∞`. -/
@@ -119,13 +121,9 @@ theorem lowerSemicontinuous_lintegral_apply_toWeakSpace_symm [Fact (1 ≤ p)] [N
     (hΨ_conv : ∀ᵐ x ∂ν, ConvexOn ℝ≥0 univ (Ψ x)) :
     LowerSemicontinuous (fun u : WeakSpace ℝ (Lp F p μ) ↦
       ∫⁻ x, Ψ x ((toWeakSpace ℝ (Lp F p μ)).symm u x) ∂ν) := by
-  refine QuasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm (fun c ↦ ?_)
+  exact QuasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm
+    (fun c ↦ NNReal.convex_iff.mp ((hν.convexOn_lintegral_apply_Lp hΨ_meas hΨ_conv).convex_le c))
     (hν.lowerSemicontinuous_lintegral_apply_Lp hΨ_meas hΨ_lsc)
-  intro u hu v hv a b ha hb hab
-  lift a to ℝ≥0 using ha
-  lift b to ℝ≥0 using hb
-  exact (hν.convexOn_lintegral_apply_Lp hΨ_meas hΨ_conv).convex_le c hu hv zero_le zero_le
-    (by exact_mod_cast hab)
 
 /-- The positive part of a Carathéodory integrand composed with an `Lp` representative is
 almost everywhere measurable for any absolutely continuous measure. -/
@@ -154,13 +152,10 @@ theorem convex_setOf_lintegral_ofReal_apply_Lp_le [NormedSpace ℝ F]
     (hΦ_cont : ∀ᵐ x ∂ν, Continuous (Φ x)) (hΦ_conv : ∀ᵐ x ∂ν, ConvexOn ℝ univ (Φ x))
     (c : ℝ≥0∞) :
     Convex ℝ {u : Lp F p μ | ∫⁻ x, ENNReal.ofReal (Φ x (u x)) ∂ν ≤ c} := by
-  intro u hu v hv a b ha hb hab
-  lift a to ℝ≥0 using ha
-  lift b to ℝ≥0 using hb
-  exact ((hν.convexOn_lintegral_apply_Lp (Ψ := fun x z ↦ ENNReal.ofReal (Φ x z))
-    (fun u ↦ hν.aemeasurable_ofReal_apply_Lp u hΦ_meas (hΦ_cont.mono fun _ h ↦ h.continuousAt))
-    (hΦ_conv.mono fun _ h ↦ h.ennreal_ofReal)).convex_le c ⟨mem_univ u, hu⟩ ⟨mem_univ v, hv⟩
-      zero_le zero_le (by exact_mod_cast hab)).2
+  simpa only [mem_univ, true_and] using NNReal.convex_iff.mp
+    ((hν.convexOn_lintegral_apply_Lp (Ψ := fun x z ↦ ENNReal.ofReal (Φ x z))
+      (fun u ↦ hν.aemeasurable_ofReal_apply_Lp u hΦ_meas (hΦ_cont.mono fun _ h ↦ h.continuousAt))
+      (hΦ_conv.mono fun _ h ↦ h.ennreal_ofReal)).convex_le c)
 
 /-- A convex Carathéodory integrand has weakly lower semicontinuous extended integral on `Lp`.
 The value `∞` is allowed, so no integrability or growth assumption is required. -/

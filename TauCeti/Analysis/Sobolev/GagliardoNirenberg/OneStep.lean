@@ -460,10 +460,10 @@ private theorem eLpNorm_fderiv_apply_rpow_le {U : E → F} (hU : ContDiff ℝ 2 
   rw [show q - 1 + (1 - q * b.toReal⁻¹) = q - q * b.toReal⁻¹ by ring,
     show q - 1 - (1 - q * b.toReal⁻¹) = q - q * a.toReal⁻¹ by linarith]
   gcongr
-  · exact lintegral_ofReal_rpow_norm_mul_enorm_le hw.continuous.aestronglyMeasurable
-      (hw.continuous_fderiv_apply_const one_ne_zero v).aestronglyMeasurable hq0 (by linarith)
-  · exact lintegral_ofReal_rpow_norm_mul_enorm_le hw.continuous.aestronglyMeasurable
-      hU.continuous.aestronglyMeasurable hq0 (by linarith)
+  · exact lintegral_ofReal_rpow_norm_mul_enorm_le hw.continuous.aestronglyMeasurable hq0
+      (by linarith)
+  · exact lintegral_ofReal_rpow_norm_mul_enorm_le hw.continuous.aestronglyMeasurable hq0
+      (by linarith)
 
 /-- **The one-step interpolation inequality along a direction.** Let `1 ≤ a, b ≤ ∞` and
 `1 ≤ q < ∞` with `1 / a + 1 / b = 2 / q`. For a `C²` function `U` with compact support and a

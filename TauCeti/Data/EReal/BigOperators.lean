@@ -15,6 +15,8 @@ import Mathlib.Data.EReal.BigOperators
 
 `EReal.sum_ne_bot`: a finite sum of extended reals different from `⊥` is different from `⊥`.
 `EReal.coe_ennreal_finsetSum`: the coercion `ℝ≥0∞ → EReal` commutes with finite sums.
+`EReal.coe_ennreal_finsetSum_ofReal_mul`: a finite combination of elements of `ℝ≥0∞` with
+nonnegative real coefficients has the same value in `ℝ≥0∞` and in `EReal`.
 
 `EReal.coe_div_le_sum` transfers a real lower bound `c ≤ ∑ i, w i * v i`, valid for every real
 vector `v` representing a family `a` of extended reals that are never `⊥`, to the normalized
@@ -33,6 +35,15 @@ namespace EReal
 theorem coe_ennreal_finsetSum {ι : Type*} (s : Finset ι) (f : ι → ℝ≥0∞) :
     ((∑ i ∈ s, f i : ℝ≥0∞) : EReal) = ∑ i ∈ s, (f i : EReal) :=
   map_sum (⟨⟨(↑), coe_ennreal_zero⟩, coe_ennreal_add⟩ : ℝ≥0∞ →+ EReal) f s
+
+/-- A finite combination of elements of `ℝ≥0∞` with nonnegative real coefficients has the same value
+in `ℝ≥0∞` and in `EReal`. -/
+theorem coe_ennreal_finsetSum_ofReal_mul {ι : Type*} {s : Finset ι} {c : ι → ℝ}
+    (hc : ∀ i ∈ s, 0 ≤ c i) (f : ι → ℝ≥0∞) :
+    ((∑ i ∈ s, ENNReal.ofReal (c i) * f i : ℝ≥0∞) : EReal) = ∑ i ∈ s, (c i : EReal) * f i := by
+  rw [coe_ennreal_finsetSum]
+  exact Finset.sum_congr rfl fun i hi ↦ by
+    rw [coe_ennreal_mul, coe_ennreal_ofReal, max_eq_left (hc i hi)]
 
 /-- A finite sum of extended reals that are all different from `⊥` is different from `⊥`. -/
 theorem sum_ne_bot {ι : Type*} {s : Finset ι} {f : ι → EReal} (h : ∀ i ∈ s, f i ≠ ⊥) :

@@ -16,7 +16,9 @@ For a finite exponent, multiplying a function by a measurable scalar coefficient
 is equivalent in Lᵖ seminorm to weighting the measure by the coefficient's extended norm
 to that exponent. This permits approximation in weighted spaces without dividing
 by a coefficient, including on its zero set. For a weight with values in `ℝ≥0∞`, the
-`p`-th power of the weighted seminorm is the integral of `‖f‖ₑ ^ p * w`.
+`p`-th power of the weighted seminorm is the integral of `‖f‖ₑ ^ p * w`. So a bound between two
+weighted seminorms, possibly on different spaces, is a bound between two such integrals
+(`MeasureTheory.eLpNorm_withDensity_le_mul_iff_lintegral_rpow`).
 
 For `p = 1`, the seminorm for the image by a map `g` of a measure with density `w` is the integral
 `∫⁻ x, w x * ‖f (g x)‖ₑ ∂μ` (`MeasureTheory.eLpNorm_one_map_withDensity`).
@@ -71,5 +73,19 @@ theorem lintegral_rpow_enorm_mul_eq_eLpNorm_withDensity_rpow {w : α → ℝ≥0
   rw [ENNReal.toReal_ofReal hr.le] at h
   rw [← h, lintegral_withDensity_eq_lintegral_mul₀' hw (hf.eNorm.pow_const r)]
   exact lintegral_congr fun x ↦ mul_comm _ _
+
+/-- For `0 < r < ∞`, a bound with constant `C` between the `Lʳ` seminorms of two functions for
+weighted measures is a bound with constant `C ^ r` between the integrals of the `r`-th powers of
+their extended norms against the weights. -/
+theorem eLpNorm_withDensity_le_mul_iff_lintegral_rpow {β ε' : Type*} [MeasurableSpace β]
+    [TopologicalSpace ε'] [ContinuousENorm ε'] {ν : Measure β} {v : α → ℝ≥0∞} {w : β → ℝ≥0∞}
+    {f : α → ε} {g : β → ε'} {r : ℝ} {C : ℝ≥0∞} (hv : AEMeasurable v μ) (hw : AEMeasurable w ν)
+    (hf : AEStronglyMeasurable f (μ.withDensity v)) (hg : AEStronglyMeasurable g (ν.withDensity w))
+    (hr : 0 < r) :
+    eLpNorm g (.ofReal r) (ν.withDensity w) ≤ C * eLpNorm f (.ofReal r) (μ.withDensity v) ↔
+      ∫⁻ y, ‖g y‖ₑ ^ r * w y ∂ν ≤ C ^ r * ∫⁻ x, ‖f x‖ₑ ^ r * v x ∂μ := by
+  rw [lintegral_rpow_enorm_mul_eq_eLpNorm_withDensity_rpow hw hg hr,
+    lintegral_rpow_enorm_mul_eq_eLpNorm_withDensity_rpow hv hf hr,
+    ← ENNReal.mul_rpow_of_nonneg _ _ hr.le, ENNReal.rpow_le_rpow_iff hr]
 
 end MeasureTheory

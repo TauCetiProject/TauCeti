@@ -479,7 +479,7 @@ theorem _root_.AEMeasurable.eLpNorm_le_of_forall_lintegral_mul_le [SigmaFinite �
   have : p'.HolderConjugate p := hpp.symm
   -- `U` is finite almost everywhere, so it has the norm of the real function `U.toReal`.
   have hfin := ae_lt_top_of_forall_lintegral_mul_le hU hK h
-  rw [← eLpNorm_toReal hU hfin]
+  rw [← eLpNorm_toReal hfin]
   refine hU.ennreal_toReal.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le
     (𝕜 := ℝ) (q' := p) fun w s hs hws hw ↦ ?_
   have hwp : eLpNorm w p μ ≠ ∞ :=

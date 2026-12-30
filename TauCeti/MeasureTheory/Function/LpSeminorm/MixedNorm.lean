@@ -27,6 +27,11 @@ Minkowski's integral inequality for a finite family,
 finite set, and is proved directly by Hölder's inequality, which needs no σ-finiteness of the
 measure `μ` (`TauCeti.sum_Lp_lintegral_le`).
 
+An estimate `‖(∑ⱼ gⱼ ^ t) ^ (1 / t)‖_q ≤ C ‖(∑ⱼ fⱼ ^ t) ^ (1 / t)‖ₚ` that holds for all finite
+tuples of pairs `(fⱼ, gⱼ)` from a family closed under nonnegative multiples, with repetitions
+allowed, also holds with nonnegative coefficients in the two sums, since
+`c f ^ t = (c ^ (1 / t) f) ^ t`.
+
 These inequalities transfer bounds between a Banach space `X` and the Bochner space `Lᵖ(X)` whose
 norm is computed fibrewise, for instance for martingale type and cotype.
 
@@ -36,6 +41,9 @@ norm is computed fibrewise, for instance for martingale type and cotype.
   `0 < t` and `t ≤ p`.
 * `TauCeti.rpow_sum_eLpNorm_rpow_le`: `(∑ᵢ ‖fᵢ‖ₚ ^ t) ^ (1 / t) ≤ ‖(∑ᵢ fᵢ ^ t) ^ (1 / t)‖ₚ` for
   `0 < t` and `p ≤ t`.
+* `TauCeti.eLpNorm_rpow_sum_mul_rpow_le_of_forall_fin`: an estimate between mixed norms for all
+  finite tuples from a family closed under nonnegative multiples gives the estimate for all finite
+  sums with nonnegative coefficients.
 
 ## References
 
@@ -46,7 +54,7 @@ norm is computed fibrewise, for instance for martingale type and cotype.
 public section
 
 open MeasureTheory Finset
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -131,5 +139,32 @@ theorem rpow_sum_eLpNorm_rpow_le (s : Finset ι) {f : ι → α → ℝ≥0∞}
           rw [← ENNReal.rpow_mul, mul_div_cancel₀ _ hR0]]
         congr 1
         field_simp
+
+/-- **From tuples to nonnegative coefficients.** Let `(f i, g i)` be a family of pairs of functions
+closed under nonnegative multiples, up to almost everywhere equality. If
+`‖(∑ⱼ g (σ j) ^ t) ^ (1 / t)‖_q ≤ C ‖(∑ⱼ f (σ j) ^ t) ^ (1 / t)‖_p` for all finite tuples `σ` of
+indices, then `‖(∑ᵢ cᵢ g i ^ t) ^ (1 / t)‖_q ≤ C ‖(∑ᵢ cᵢ f i ^ t) ^ (1 / t)‖_p` for all finite sums
+with coefficients `cᵢ ≥ 0`. -/
+theorem eLpNorm_rpow_sum_mul_rpow_le_of_forall_fin {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    {f : ι → α → ℝ≥0∞} {g : ι → β → ℝ≥0∞} {t : ℝ} (ht : 0 < t) {p q C : ℝ≥0∞}
+    (hsmul : ∀ i (c : ℝ≥0), ∃ j, (∀ᵐ x ∂μ, f j x = c * f i x) ∧ ∀ᵐ y ∂ν, g j y = c * g i y)
+    (H : ∀ (k : ℕ) (σ : Fin k → ι), eLpNorm (fun y ↦ (∑ j, g (σ j) y ^ t) ^ t⁻¹) q ν ≤
+      C * eLpNorm (fun x ↦ (∑ j, f (σ j) x ^ t) ^ t⁻¹) p μ) (s : Finset ι) (c : ι → ℝ≥0) :
+    eLpNorm (fun y ↦ (∑ i ∈ s, c i * g i y ^ t) ^ t⁻¹) q ν ≤
+      C * eLpNorm (fun x ↦ (∑ i ∈ s, c i * f i x ^ t) ^ t⁻¹) p μ := by
+  choose σ hσf hσg using fun i ↦ hsmul i (c i ^ t⁻¹)
+  let e := s.equivFin.symm
+  have hpow (i : ι) {z z' : ℝ≥0∞} (hz : z' = (c i ^ t⁻¹ : ℝ≥0) * z) : z' ^ t = c i * z ^ t := by
+    rw [hz, ENNReal.mul_rpow_of_nonneg _ _ ht.le, ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 ht.le),
+      ENNReal.rpow_inv_rpow ht.ne']
+  have h := H s.card fun j ↦ σ (e j)
+  rwa [eLpNorm_congr_ae (g := fun y ↦ (∑ i ∈ s, c i * g i y ^ t) ^ t⁻¹),
+    eLpNorm_congr_ae (g := fun x ↦ (∑ i ∈ s, c i * f i x ^ t) ^ t⁻¹)] at h
+  · filter_upwards [ae_all_iff.2 fun j ↦ hσf (e j)] with x hx
+    rw [← Finset.sum_coe_sort s, ← e.sum_comp]
+    exact congrArg (· ^ t⁻¹) (Finset.sum_congr rfl fun j _ ↦ hpow _ (hx j))
+  · filter_upwards [ae_all_iff.2 fun j ↦ hσg (e j)] with y hy
+    rw [← Finset.sum_coe_sort s, ← e.sum_comp]
+    exact congrArg (· ^ t⁻¹) (Finset.sum_congr rfl fun j _ ↦ hpow _ (hy j))
 
 end TauCeti

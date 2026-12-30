@@ -17,7 +17,8 @@ summands have the form `(g i x).toReal` for almost everywhere finite `ℝ≥0∞
 `g i`, this recovers `∑ i ∈ s, ENNReal.ofReal (c i) * ∫⁻ x, g i x ∂μ`.
 
 The weighted integral `∫⁻ x, w x * f x ∂μ` of `ℝ≥0∞`-valued functions is also additive in the
-almost everywhere measurable function `f`, for an arbitrary weight `w`.
+almost everywhere measurable function `f`, for an arbitrary weight `w`. So it is linear for finite
+combinations with finite coefficients.
 
 ## Main statements
 
@@ -34,6 +35,9 @@ almost everywhere measurable function `f`, for an arbitrary weight `w`.
 * `TauCeti.lintegral_mul_add`: `∫⁻ x, w x * (f x + g x) ∂μ` is the sum of `∫⁻ x, w x * f x ∂μ` and
   `∫⁻ x, w x * g x ∂μ` for almost everywhere measurable `f` and `g` and an arbitrary weight `w`,
   which need not be measurable.
+* `TauCeti.lintegral_finsetSum_mul_mul`: `∫⁻ x, (∑ i ∈ s, c i * f i x) * w x ∂μ` is
+  `∑ i ∈ s, c i * ∫⁻ x, f i x * w x ∂μ` for almost everywhere measurable `f i`, finite `c i : ℝ≥0∞`
+  and an arbitrary weight `w`.
 -/
 
 public section
@@ -146,5 +150,22 @@ theorem lintegral_mul_add {f g : α → ℝ≥0∞} (w : α → ℝ≥0∞) (hf 
             _ ≤ w x * f x := by rw [mul_assoc]; gcongr; exact hθ_f x
         · calc φ x * (1 - θ x) ≤ w x * (f x + g x) * (1 - θ x) := by gcongr; exact hφ_le x
             _ ≤ w x * g x := by rw [mul_assoc]; gcongr; exact hθ_g x
+
+/-- **Linearity of a weighted Lebesgue integral, without measurability of the weight.** A finite
+linear combination with finite coefficients of almost everywhere measurable functions may be taken
+out of the integral against an arbitrary function `w`. -/
+theorem lintegral_finsetSum_mul_mul {c : ι → ℝ≥0∞} {f : ι → α → ℝ≥0∞} (w : α → ℝ≥0∞)
+    (hc : ∀ i ∈ s, c i ≠ ∞) (hf : ∀ i ∈ s, AEMeasurable (f i) μ) :
+    ∫⁻ x, (∑ i ∈ s, c i * f i x) * w x ∂μ = ∑ i ∈ s, c i * ∫⁻ x, f i x * w x ∂μ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    simp only [Finset.mem_insert, forall_eq_or_imp] at hc hf
+    simp only [Finset.sum_insert hi, mul_comm _ (w _)] at ih ⊢
+    rw [lintegral_mul_add w (hf.1.const_mul _)
+      (Finset.aemeasurable_fun_sum s fun j hj ↦ (hf.2 j hj).const_mul _), ih hc.2 hf.2,
+      ← lintegral_const_mul' _ _ hc.1]
+    simp only [mul_left_comm (w _)]
 
 end TauCeti

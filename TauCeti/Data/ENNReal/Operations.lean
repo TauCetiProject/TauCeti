@@ -125,6 +125,7 @@ theorem le_mul_of_iInf_le {ι : Sort*} {f : ι → ℝ≥0∞} {a u v : ℝ≥0�
 
 /-- Every `a : ℝ≥0∞` is the infimum of the finite `r ≥ a`. For `a = ∞` there is no such `r`, and the
 infimum is `∞`. -/
+@[simp]
 theorem iInf_coe_of_le (a : ℝ≥0∞) : ⨅ (r : NNReal) (_ : a ≤ r), (r : ℝ≥0∞) = a := by
   refine le_antisymm ?_ (le_iInf₂ fun _ h ↦ h)
   cases a with
