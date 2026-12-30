@@ -7,8 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.RingTheory.Idempotents
-import Mathlib.Order.Disjointed
-import TauCeti.RingTheory.Idempotents.Comparable
+import TauCeti.AlgebraicGeometry.Scheme.LocallyConstant
+import TauCeti.RingTheory.Spectrum.Prime.Idempotent
 
 /-!
 # Single-affine covers on comparable rings
@@ -53,41 +53,24 @@ theorem exists_locallyOfFiniteType_forall_factors (X : Scheme) [CompactSpace X] 
     HasRingHomProperty.instIsZariskiLocalAtSource.sigmaDesc inferInstance
   refine ⟨_, inv (Scheme.toSpecΓ _) ≫ Sigma.desc 𝒰.f, locallyOfFiniteType_comp ..,
     fun O hcomp z ↦ ?_⟩
-  have h_local (x : Spec O) :
-      ∃ (C : TopologicalSpace.Clopens (Spec O)) (i : 𝒰.I₀),
-        x ∈ C ∧ ∀ y ∈ C, z y ∈ Set.range (𝒰.f i) := by
-    obtain ⟨m, hm, hxm⟩ := Ideal.exists_le_maximal x.asIdeal x.isPrime.ne_top
-    obtain ⟨j, hj⟩ : ∃ j : 𝒰.I₀, z ⟨m, hm.isPrime⟩ ∈ Set.range (𝒰.f j) := ⟨_, 𝒰.covers _⟩
-    obtain ⟨_, ⟨g, rfl⟩, hg, hg_sub⟩ := PrimeSpectrum.isTopologicalBasis_basic_opens.isOpen_iff.mp
-      (z ⁻¹ᵁ Scheme.Hom.opensRange (𝒰.f j)).isOpen ⟨m, hm.isPrime⟩ hj
-    obtain ⟨e, hem, he, hge⟩ := TauCeti.exists_dvd_idempotent_of_notMem hcomp hm hg
-    have hmem (p : PrimeSpectrum O) :
-        p ∈ PrimeSpectrum.isIdempotentElemEquivClopens ⟨e, he⟩ ↔ e ∉ p.asIdeal := by
-      rw [← SetLike.mem_coe, PrimeSpectrum.coe_isIdempotentElemEquivClopens_apply,
-        SetLike.mem_coe, PrimeSpectrum.mem_basicOpen]
-    have hgmem (p : PrimeSpectrum O) : p ∈ (PrimeSpectrum.basicOpen g : Set (PrimeSpectrum O)) ↔
-        g ∉ p.asIdeal := by
-      rw [SetLike.mem_coe, PrimeSpectrum.mem_basicOpen]
-    refine ⟨PrimeSpectrum.isIdempotentElemEquivClopens ⟨e, he⟩, j,
-      (hmem x).mpr fun hex ↦ hem (hxm hex), fun y hy ↦ hg_sub
-        ((hgmem y).mpr fun hgy ↦ (hmem y).mp hy (Ideal.mem_of_dvd _ hge hgy))⟩
-  choose C i mem_C hC using h_local
-  obtain ⟨t, ht⟩ := CompactSpace.elim_nhds_subcover (fun x ↦ (C x : Set (Spec O)))
-    (fun x ↦ (C x).isOpen.mem_nhds (mem_C x))
-  obtain ⟨D, hD_le, hD_sup, hD_disj⟩ := Fintype.exists_disjointed_le fun x : t ↦ C x
-  have hD_cover : ⨆ x : t, Scheme.Hom.opensRange (Scheme.Opens.ι (D x).toOpens) = ⊤ := by
-    simp_all [TopologicalSpace.Clopens.ext_iff, Set.iUnion_subtype]
-  obtain ⟨c⟩ : Nonempty (IsColimit (Cofan.mk (Spec O) fun x : t ↦ Scheme.Opens.ι (D x).toOpens)) :=
-    nonempty_isColimit_cofanMk_of _ hD_cover
-      (hD_disj.mono (by simp [← TopologicalSpace.Opens.coe_disjoint]))
-  let piece (x : t) : Scheme.Opens.toScheme (D x).toOpens ⟶ 𝒰.X (i x) :=
-    IsOpenImmersion.lift (𝒰.f (i x)) (Scheme.Opens.ι (D x).toOpens ≫ z)
-      (Set.range_subset_iff.mpr fun y ↦ hC x y.val (hD_le x y.property))
-  let glued : Spec O ⟶ ∐ 𝒰.X := Cofan.IsColimit.desc c fun x ↦ piece x ≫ Sigma.ι 𝒰.X (i x)
-  have h_glued : glued ≫ Sigma.desc 𝒰.f = z :=
-    Cofan.IsColimit.hom_ext c _ _ fun x ↦ by
-      rw [reassoc_of% (Cofan.IsColimit.fac c (fun x ↦ piece x ≫ Sigma.ι 𝒰.X (i x)) x)]
-      simp [piece]
+  let a := Sigma.desc 𝒰.f
+  have hlocal (x : Spec O) : ∃ (U : (Spec O).Opens) (s : U.toScheme ⟶ pullback a z),
+      x ∈ U ∧ s ≫ pullback.snd a z = U.ι := by
+    let i := 𝒰.idx (z x)
+    let U := z ⁻¹ᵁ (𝒰.f i).opensRange
+    let v : U.toScheme ⟶ 𝒰.X i := IsOpenImmersion.lift (𝒰.f i) (U.ι ≫ z)
+      (Set.range_subset_iff.mpr fun y ↦ by
+        rw [Scheme.Hom.comp_apply, Opens.ι_apply U y, ← Scheme.Hom.coe_opensRange]
+        exact (z.mem_preimage).mp y.property)
+    refine ⟨U, pullback.lift (v ≫ Sigma.ι 𝒰.X i) U.ι (by simp [a, v]), ?_, by simp⟩
+    exact (z.mem_preimage).mpr (𝒰.covers (z x))
+  obtain ⟨s, hs⟩ := (pullback.snd a z).exists_section_of_openCoversSplit
+    (PrimeSpectrum.openCoversSplit_of_idempotent_comparability hcomp) hlocal
+  let glued : Spec O ⟶ ∐ 𝒰.X := s ≫ pullback.fst a z
+  have h_glued : glued ≫ Sigma.desc 𝒰.f = z := by
+    calc
+      _ = s ≫ pullback.fst a z ≫ a := by simp only [glued, a, Category.assoc]
+      _ = z := by rw [pullback.condition, reassoc_of% hs]
   exact ⟨Spec.preimage (glued ≫ Scheme.toSpecΓ _), by simpa using h_glued⟩
 
 end AlgebraicGeometry.Scheme
