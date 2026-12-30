@@ -134,17 +134,19 @@ theorem evaluatedChain_def :
 /-- The evaluated chain of `x` has dimension the Morse index of `x`. -/
 theorem evaluatedChain_mem (x : criticalPointsIn 𝓘(ℝ, E) D.morseFunction W) :
     Γ.evaluatedChain x ∈ cubicalChainModuleGrading (MoorePathPullback D.eval y₀) Unit k
-      (-(manifoldMorseIndex 𝓘(ℝ, E) D.morseFunction (x : M) : ℤ)) :=
-  (D.isAdapted.regionCellChainSystem D.isMorse D.subset_closure_range_level D.isSublevelSaturated
-    D.level_ne Γ.cellChainSystem).evaluatedChain_mem x
+      (-(manifoldMorseIndex 𝓘(ℝ, E) D.morseFunction (x : M) : ℤ)) := by
+  rw [evaluatedChain_def]
+  exact (D.isAdapted.regionCellChainSystem D.isMorse D.subset_closure_range_level
+    D.isSublevelSaturated D.level_ne Γ.cellChainSystem).evaluatedChain_mem x
 
 /-- **The evaluated chains solve the cocycle equation** of the Barraud–Cornea cocycle `m` of the
 datum: `∑_y m x y · c y = ∂ c x`. -/
 theorem linearCombination_evaluatedChain (x : criticalPointsIn 𝓘(ℝ, E) D.morseFunction W) :
     Finsupp.linearCombination (loopChainAlgebra Y y₀ k) Γ.evaluatedChain
         (D.cocycle.toRowFinite.m x) =
-      cubicalChainModuleDifferential (MoorePathPullback D.eval y₀) Unit k (Γ.evaluatedChain x) :=
-  D.isAdapted.linearCombination_evaluatedChain_regionCellEvaluation D.isMorse
+      cubicalChainModuleDifferential (MoorePathPullback D.eval y₀) Unit k (Γ.evaluatedChain x) := by
+  rw [evaluatedChain_def, cocycle_def]
+  exact D.isAdapted.linearCombination_evaluatedChain_regionCellEvaluation D.isMorse
     D.subset_closure_range_level D.isSublevelSaturated D.level_ne D.isMorseSmale D.eval_eq Unit
     Γ.cellChainSystem x
 
@@ -172,6 +174,7 @@ theorem exists_differential_eq_and_linearCombination_add_eq {Y : Type} [Topologi
   refine exists_differential_eq_and_linearCombination_add_eq_of_coefficientPairing
     D.cocycle.toRowFinite (fun u w hu hw ↦ ?_) c w hc hw
   rw [evaluatedChain_def, ← D.isAdapted.regionFibrationComparison_def] at hw ⊢
+  rw [cocycle_def] at hu ⊢
   exact (D.isAdapted
     ).exists_coefficientDifferential_eq_and_regionFibrationComparison_add_eq_of_isRepresenting
     D.isMorse D.subset_closure_range_level D.isSublevelSaturated D.level_ne D.isMorseSmale D.eval_eq

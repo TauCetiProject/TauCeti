@@ -518,13 +518,10 @@ private theorem linearCombination_pathMap_evaluatedChain (x : criticalPointsIn �
         ((cubicalChainModuleLinearMap (G' := Unit) R ((MooreOverMap.ofHomotopy _ H).pathMap y₀) ∘
           (hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).evaluatedChain
             (hX₀.regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀) Unit) x) := by
-  simp only [Function.comp_def, CellChainSystem.cubicalChainModuleLinearMap_evaluatedChain]
-  exact (hX₀.regionCellChainSystem hf₀ hdense₀ hW₀ hc₀ Γ₀).linearCombination_evaluatedChain
-    (mooreLoopEvaluation_mul _ _ hθ₀
-      (hX₀.regionLevelPath_morseBrokenTrajectorySpaceComp hf₀ hdense₀ hW₀ hc₀))
-    (fun x y u v ↦ (congrArg ((MooreOverMap.ofHomotopy _ H).pathMap y₀)
-      (hX₀.regionCellEvaluation_morseLatourCellComp hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ x y u v)).trans
-        ((MooreOverMap.ofHomotopy _ H).pathMap_smul _ _)) x
+  rw [Function.comp_apply, cubicalChainModuleDifferential_linearMap,
+    ← hX₀.linearCombination_evaluatedChain_regionCellEvaluation hf₀ hdense₀ hW₀ hc₀ h₀ hθ₀ Unit
+      Γ₀ x,
+    cubicalChainModuleLinearMap_linearCombination _ (MooreOverMap.ofHomotopy _ H).pathMap_smul]
 
 include haug
 

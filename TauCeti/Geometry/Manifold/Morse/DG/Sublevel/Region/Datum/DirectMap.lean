@@ -24,9 +24,9 @@ a map from the homology of `W₀` with coefficients in `φ₀^* 𝓕` to that of
 map between the DG Morse complexes of two DG Morse data `D₀` and `D₁`
 (`TauCeti.DGMorseRegionDatum`). For the DG local system of a map `p : Z → Y`, the file
 `TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Fibration` shows that, under the
-fibration comparisons (`TauCeti.DGMorseRegionDatum.fibrationHomologyMap`), it corresponds to the map
-induced on the homology of the homotopy pullbacks of `p`. When the regions are unions of path
-components of strict sublevels of the Morse functions, the comparisons are isomorphisms.
+fibration comparisons (`TauCeti.DGMorseRegionDatum.CellChains.fibrationHomologyMap`), it corresponds
+to the map induced on the homology of the homotopy pullbacks of `p`. When the regions are unions of
+path components of strict sublevels of the Morse functions, the comparisons are isomorphisms.
 
 The map `g` need not be transverse to the stable manifolds of `D₁`. A **direct map datum**
 (`TauCeti.DGMorseRegionDatum.DirectMapDatum`) supplies
@@ -187,7 +187,7 @@ theorem cocycleHom_refl [DecidableEq (criticalPointsIn 𝓘(ℝ, E) D₀.morseFu
   exact ContinuationCocycle.continuationNatTrans_refl
 
 /-- A composite of continuation cocycles induces the composite. -/
-@[reassoc]
+@[simp, reassoc]
 theorem cocycleHom_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
     [FiniteDimensional ℝ E''] {M'' : Type} [TopologicalSpace M''] [ChartedSpace E'' M'']
     [IsManifold 𝓘(ℝ, E'') ∞ M''] [CompactSpace M''] [T2Space M''] {W₂ : Set M''}

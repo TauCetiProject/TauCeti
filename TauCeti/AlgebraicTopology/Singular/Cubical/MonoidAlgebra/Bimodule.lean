@@ -50,6 +50,8 @@ system.
 * `TauCeti.NormalizedCubicalChain.augment_leftAct`: the augmentation is multiplicative on the left
   action of `0`-chains.
 * `TauCeti.cubicalChainModule_isDGLeftModule`: the chains form a DG left module.
+* `TauCeti.cubicalChainModuleLinearMap_linearCombination`: pushing forward along an equivariant
+  map commutes with linear combinations over the chains of `G`.
 * `TauCeti.cubicalChainModuleToAlgebra_smul`: pushing forward along a map that commutes with the
   left actions is linear for the chains of `G` acting in front.
 * `TauCeti.cubicalChainModule_isDGBimodule`: with commuting actions, they form a DG bimodule,
@@ -524,6 +526,15 @@ theorem cubicalChainModuleLeftMap_comp {Y'' H'' : Type*} [TopologicalSpace Y''] 
     rw [cubicalChainModuleLeftMap_apply, LinearMap.comp_apply, cubicalChainModuleLeftMap_apply,
       cubicalChainModuleLeftMap_apply, cubicalChainModuleLinearMap_comp (G' := H'),
       LinearMap.comp_apply]
+
+/-- **Pushing forward along an equivariant map commutes with linear combinations** over the chains
+of `G`: the push-forward of a linear combination is the linear combination of the push-forwards. -/
+theorem cubicalChainModuleLinearMap_linearCombination [MulAction G Y'] [ContinuousSMul G Y']
+    {ι : Type*} (f : C(Y, Y')) (hf : ∀ (g : G) (y : Y), f (g • y) = g • f y)
+    (ε : ι → cubicalChainModule Y H R) (v : ι →₀ normalizedCubicalChainAlgebra G R) :
+    cubicalChainModuleLinearMap (G' := H') R f (Finsupp.linearCombination _ ε v) =
+      Finsupp.linearCombination _ (cubicalChainModuleLinearMap R f ∘ ε) v :=
+  Finsupp.apply_linearCombination _ (cubicalChainModuleLeftMap f hf) ε v
 
 variable (G Y H H' R) in
 /-- The change of phantom monoid `TauCeti.cubicalChainModulePhantomEquiv`, as an equivalence of

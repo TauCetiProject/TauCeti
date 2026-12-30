@@ -52,17 +52,27 @@ def homeomorphMoorePathPullback :
 
 variable {θ b}
 
+/-- The underlying pair of the image of a point under the homeomorphism: its point of `D`, with its
+Moore path read as a Moore path from `b`. -/
+private theorem val_homeomorphMoorePathPullback
+    (y : MooreReplacementPullback (ContinuousMap.subtypeVal ({b} : Set B)) θ) :
+    (homeomorphMoorePathPullback θ b y).val = (y.fst, homeomorphPathsFromSingleton b y.snd) :=
+  -- `Homeomorph.subtype` keeps the underlying pair, on which `Homeomorph.prodCongr` acts
+  -- componentwise, by the identity on `D` and by `homeomorphPathsFromSingleton b` on the path.
+  (rfl)
+
 @[simp]
 theorem point_homeomorphMoorePathPullback
     (y : MooreReplacementPullback (ContinuousMap.subtypeVal ({b} : Set B)) θ) :
-    (homeomorphMoorePathPullback θ b y).point = y.fst :=
-  MoorePathPullback.point_def _
+    (homeomorphMoorePathPullback θ b y).point = y.fst := by
+  rw [MoorePathPullback.point_def, val_homeomorphMoorePathPullback]
 
 @[simp]
 theorem path_homeomorphMoorePathPullback
     (y : MooreReplacementPullback (ContinuousMap.subtypeVal ({b} : Set B)) θ) :
     (homeomorphMoorePathPullback θ b y).path = y.snd.path := by
-  rw [← MoorePathPullback.toMoorePathFrom_toMoorePath, MoorePathPullback.toMoorePathFrom_apply]
+  rw [← MoorePathPullback.toMoorePathFrom_toMoorePath, MoorePathPullback.toMoorePathFrom_apply,
+    val_homeomorphMoorePathPullback]
   exact toMoorePath_homeomorphPathsFromSingleton _
 
 /-- The inverse of the homeomorphism keeps the point of `D`. -/

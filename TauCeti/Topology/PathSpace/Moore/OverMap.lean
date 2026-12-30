@@ -182,6 +182,22 @@ theorem toMap_ofComp (φ : C(D, D')) (θ₁ : C(D', X)) : (ofComp φ θ₁).toMa
 theorem path_ofComp (φ : C(D, D')) (θ₁ : C(D', X)) (d : D) :
     (ofComp φ θ₁).path d = MoorePath.refl (θ₁ (φ d)) := (rfl)
 
+/-- The identity of the parameter space is the identity map over `X`. -/
+@[simp]
+theorem ofComp_id (θ₀ : C(D, X)) : ofComp (.id D) θ₀ = .id θ₀ := by
+  ext1
+  · simp
+  · ext1 d
+    simp
+
+/-- A composite of maps of parameter spaces is the composite of the maps over `X`. -/
+theorem ofComp_comp (φ : C(D, D')) (ψ : C(D', D'')) (θ₂ : C(D'', X)) :
+    (ofComp ψ θ₂).comp (ofComp φ (θ₂.comp ψ)) = ofComp (ψ.comp φ) θ₂ := by
+  ext1
+  · simp
+  · ext1 d
+    simp
+
 /-- The map over `X` given by `φ` and a homotopy `H` from `θ₀` to `θ₁ ∘ φ` follows the tracks of `H`
 and then applies `φ`. -/
 theorem ofComp_comp_ofTrack (φ : C(D, D')) (H : θ₀.Homotopy (θ₁.comp φ)) :

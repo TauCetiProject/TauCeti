@@ -21,9 +21,11 @@ Let `mP` and `mQ` be row-finite twisting cocycles over a DG algebra `𝒜`, with
 commutes up to a homotopy: there are `k x` in `N`, of degree `-indP x - 1`, with
 `dN (k x) + ∑_y ± m x y · k y = ε x - ∑_y ν x y · ε' y`.
 
-If `ε'` is a quasi-isomorphism and the support of the rows of `mP` is well-founded, homotopy lifts
-exist (`TauCeti.exists_rowFiniteContinuationCocycle_homotopy`) and any two are related by a
-parametrized cocycle
+Suppose that the support of the rows of `mP` is well-founded, that `ε' y` has degree `-indQ y`,
+and that `ε'` is a quasi-isomorphism. If moreover `ε x` has degree `-indP x` and `ε` solves the
+cocycle equation `∑_y m x y · ε y = dN (ε x)` of `mP` (so that it defines a chain map), then
+homotopy lifts exist (`TauCeti.exists_rowFiniteContinuationCocycle_homotopy`). For every family
+`ε`, any two homotopy lifts are related by a parametrized cocycle
 (`TauCeti.RowFiniteContinuationCocycle.IsHomotopyLift.nonempty_rowFiniteParametrizedCocycle`).
 Homotopy lifts also compose, so a construction by lifting is functorial up to homotopy.
 

@@ -278,6 +278,9 @@ theorem DirectMapDatum.isDirectCocycle [Subsingleton kˣ] {g : C(M, M')} {hg : M
     Γ₀.IsDirectCocycle Γ₁ (.ofHomotopy _ T.evalHomotopy) T.cocycle := by
   rw [CellChains.isDirectCocycle_iff, CellChains.evaluatedChain_def,
     CellChains.evaluatedChain_def, cocycle_def]
+  -- The rows of `D₀.cocycle` are those of the region cocycle by
+  -- `TauCeti.DGMorseRegionDatum.cocycle_def`, proved by `rfl`. As `D₀.cocycle` also occurs in the
+  -- type of the continuation cocycle, it is not rewritten: the region result is given by `exact`.
   exact RowFiniteContinuationCocycle.isHomotopyLift_iff.2 <|
     D₀.isAdapted.exists_homotopy_pathMap_evaluatedChain_regionCellEvaluation D₁.isAdapted
     D₁.isMorse D₀.isSublevelSaturated D₁.isSublevelSaturated D₀.isMorseSmale D₁.isMorseSmale
@@ -311,10 +314,8 @@ theorem exists_isDirectCocycle (h₁ : D₁.IsSublevelRegion) : ∃ ν, Γ₀.Is
       cubicalChainModuleDifferential (MoorePathPullback D₁.eval y₀) Unit k
         ((cubicalChainModuleLinearMap k (f.pathMap y₀) ∘ Γ₀.evaluatedChain) x) := by
     rw [Function.comp_apply, cubicalChainModuleDifferential_linearMap,
-      ← Γ₀.linearCombination_evaluatedChain x]
-    simp_rw [← cubicalChainModuleLeftMap_apply (H' := Unit) (f.pathMap y₀) f.pathMap_smul]
-    rw [Finsupp.apply_linearCombination]
-    simp [Function.comp_def]
+      ← Γ₀.linearCombination_evaluatedChain x,
+      cubicalChainModuleLinearMap_linearCombination _ f.pathMap_smul]
   obtain ⟨ν, hν⟩ := exists_rowFiniteContinuationCocycle_homotopy
     D₀.cocycle.wellFounded_mem_support_toRowFinite
     (cubicalChainModule_isDGLeftModule (MooreLoopSpace Y y₀) (MoorePathPullback D₁.eval y₀) Unit k)

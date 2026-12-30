@@ -64,16 +64,24 @@ private def fiberVector : (P →₀ loopChainAlgebra B b R) ≃ₗ[R]
   mapRange.linearEquiv (DGRightModuleCat.forgetToModuleCat.mapIso
     (fibrationLocalSystemSubtypeValSelfIso R b).symm).toLinearEquiv
 
+/-- `TauCeti.fiberVector` applies the inverse of `TauCeti.fibrationLocalSystemSubtypeValSelfIso`
+to each coefficient. -/
+private theorem fiberVector_apply (c : P →₀ loopChainAlgebra B b R) :
+    fiberVector c = mapRange.linearMap
+      ((fibrationLocalSystemSubtypeValSelfIso R b).inv.toLinearMap.restrictScalars R) c :=
+  -- `fiberVector` is `mapRange.linearEquiv` of the inverse isomorphism, read through
+  -- `forgetToModuleCat.mapIso`, `Iso.symm` and `toLinearEquiv`, all of which unfold to the
+  -- `R`-linear map underlying the inverse.
+  (rfl)
+
 /-- `TauCeti.fiberVector` on an elementary vector. -/
 private theorem fiberVector_single (x : P) (a : loopChainAlgebra B b R) :
     fiberVector (single x a) = single x (cubicalChainModuleLinearMap R
       ((Fiber.homeomorphPathsBetween b b).symm.toContinuousMap.comp
         (MoorePathBetween.loopHomeomorph b).toContinuousMap)
       ((cubicalChainModuleEquiv (MooreLoopSpace B b) (MooreLoopSpace B b) R).symm a)) := by
-  -- `fiberVector` applies `mapRange` to the inverse of the isomorphism, whose value is computed by
-  -- `fibrationLocalSystemSubtypeValSelfIso_inv_apply`.
-  exact (mapRange_single (hf := map_zero _)).trans
-    (congrArg _ (fibrationLocalSystemSubtypeValSelfIso_inv_apply R b a))
+  rw [fiberVector_apply, mapRange.linearMap_apply, mapRange_single]
+  exact congrArg _ (fibrationLocalSystemSubtypeValSelfIso_inv_apply R b a)
 
 /-- The identification of the coefficients carries the twisted differential of the free left module
 to the differential on coefficient vectors. -/
@@ -87,7 +95,8 @@ private theorem coefficientDifferential_fiberVector
       fiberVector (rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
         (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
         (d := cubicalChainDifferential (MooreLoopSpace B b) R) m.m c) := by
-  rw [← m.coefficientDifferential_isDGRightModule (hA := loopChain_isDGAlgebra B b R)]
+  rw [← m.coefficientDifferential_isDGRightModule (hA := loopChain_isDGAlgebra B b R),
+    fiberVector_apply, fiberVector_apply]
   exact m.coefficientDifferential_mapRange _ _ (fibrationLocalSystemSubtypeValSelfIso R b).inv c
 
 /-- The identification of the coefficients carries linear combinations of the chains `g x` to the
