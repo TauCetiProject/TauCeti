@@ -40,6 +40,9 @@ operators extends to a representation on `ℋ_B`.
 ## Main results
 
 * `ContinuousLinearMap.inner_toHilbertCompletion`: `⟪j x, j y⟫ = B x y`.
+* `ContinuousLinearMap.starProjection_topologicalClosure_range_toHilbertCompletion_comp`: if
+  `P` is idempotent and symmetric for `B`, projection to the closure of `j (P X)` maps `j x`
+  to `j (P x)`.
 * `ContinuousLinearMap.denseRange_toHilbertCompletion`,
   `ContinuousLinearMap.toHilbertCompletion_injective`: `j` is injective with dense range.
 * `ContinuousLinearMap.ext_toHilbertCompletion`: bounded operators out of `ℋ_B` that agree on the
@@ -130,6 +133,20 @@ theorem inner_toHilbertCompletion (x y : X) :
   let := B.isPosDef_toLinearMap₁₂ hB hpos
   rw [toHilbertCompletion_apply, toHilbertCompletion_apply]
   exact (Completion.inner_coe _ _).trans (PairingSpace.inner_def _ x y)
+
+/-- If `P` is a linear idempotent symmetric for the positive definite Hermitian form `B`,
+orthogonal projection onto the closure of `j (P X)` in `ℋ_B` sends `j x` to `j (P x)`. -/
+theorem starProjection_topologicalClosure_range_toHilbertCompletion_comp (P : X →ₗ[𝕜] X)
+    (hP_idempotent : ∀ x, P (P x) = P x) (hP_symmetric : ∀ x y, B (P x) y = B x (P y))
+    (x : X) :
+    ((B.toHilbertCompletion hB hpos).toLinearMap.comp P).range.topologicalClosure.starProjection
+        (B.toHilbertCompletion hB hpos x) = B.toHilbertCompletion hB hpos (P x) := by
+  refine Submodule.eq_starProjection_of_mem_orthogonal ?_ ?_
+  · exact Submodule.le_topologicalClosure _ ⟨x, by simp only [LinearMap.comp_apply, coe_coe]⟩
+  · rw [Submodule.orthogonal_closure, Submodule.mem_orthogonal']
+    rintro y ⟨z, rfl⟩
+    simp only [LinearMap.comp_apply, coe_coe, inner_sub_left, inner_toHilbertCompletion,
+      hP_symmetric x, hP_idempotent, sub_self]
 
 /-- The norm of `ℋ_B` on `X` is `‖j x‖ = (re (B x x)) ^ (1 / 2)`. -/
 theorem norm_toHilbertCompletion (x : X) :
