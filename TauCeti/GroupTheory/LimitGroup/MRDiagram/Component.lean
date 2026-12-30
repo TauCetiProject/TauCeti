@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupAlgGeom.Zariski
 public import TauCeti.GroupTheory.LimitGroup.MRDiagram.Basic
-import TauCeti.Topology.NoetherianSpace.Decomposition
+import TauCeti.Topology.Irreducible
 
 /-!
 # Makanin–Razborov diagrams and irreducible components

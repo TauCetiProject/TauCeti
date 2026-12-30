@@ -12,7 +12,7 @@ import TauCeti.GroupTheory.GroupAlgGeom.Irreducible.FreeGroup
 import TauCeti.GroupTheory.GroupAlgGeom.FreeDiscrimination
 import TauCeti.GroupTheory.LimitGroup.CentralizerExtension.FreeProduct
 import TauCeti.GroupTheory.NoncommPiCoprod.Basic
-import TauCeti.Topology.NoetherianSpace.Decomposition
+import TauCeti.Topology.Irreducible
 
 /-!
 # Finite covers of solution sets by normalized towers

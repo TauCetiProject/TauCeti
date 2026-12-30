@@ -11,7 +11,7 @@ public import TauCeti.GroupTheory.LimitGroup.ResiduallyFree
 import TauCeti.GroupTheory.GroupAlgGeom.FreeDiscrimination
 import TauCeti.GroupTheory.GroupAlgGeom.FreeGGroup
 import TauCeti.GroupTheory.GroupAlgGeom.SolutionImage
-import TauCeti.Topology.NoetherianSpace.Decomposition
+import TauCeti.Topology.Irreducible
 
 /-!
 # The centralizer of a generator, commuting pairs, and the union of two centralizers

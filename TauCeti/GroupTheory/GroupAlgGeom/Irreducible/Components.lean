@@ -9,7 +9,8 @@ public import TauCeti.GroupTheory.GroupAlgGeom.CoordGroup
 public import TauCeti.GroupTheory.GroupAlgGeom.EquationallyNoetherian
 public import TauCeti.GroupTheory.GroupAlgGeom.Zariski
 public import Mathlib.Topology.NoetherianSpace
-import TauCeti.Topology.NoetherianSpace.Decomposition
+import TauCeti.Topology.Irreducible
+import TauCeti.Topology.NoetherianSpace.Basic
 
 /-!
 # Noetherian Zariski topologies and irreducible components
@@ -24,12 +25,12 @@ Every irreducible closed set is algebraic
 group, every closed set `Y ⊆ H^X` is an irredundant finite union `Y₁ ∪ ⋯ ∪ Yₘ` of irreducible
 algebraic sets. The `Yᵢ` are the maximal irreducible subsets of `Y`, so the
 decomposition is unique (`LocallyFinite.eq_setOf_maximal_isIrreducible_of_isAntichain`). Each `Yᵢ`
-is the solution set of a finite system, and two irredundant families of systems for `Y` have the
-same solution sets up to a unique bijection of the indices
-(`LocallyFinite.existsUnique_equiv_eq_of_iUnion_eq`, solution sets being closed). More generally,
-if the irreducible solution sets of finitely many systems cover `Y`, possibly with repetitions and
-with members contained in others, the components of `Y` are the inclusion-maximal members of the
-cover (`LocallyFinite.maximal_isIrreducible_subset_iUnion_iff`).
+is the solution set of a finite system, and any two finite families of systems whose solution sets
+form irredundant decompositions of `Y` into irreducible sets have the same solution sets up to a
+unique bijection of the indices (`LocallyFinite.existsUnique_equiv_eq_of_iUnion_eq`, solution sets
+being closed). More generally, if the irreducible solution sets of finitely many systems cover `Y`,
+possibly with repetitions and with members contained in others, the components of `Y` are the
+inclusion-maximal members of the cover (`LocallyFinite.maximal_isIrreducible_subset_iUnion_iff`).
 
 If the solution set of `S` is covered by those of systems `Tᵢ`, contained in it, the coordinate
 group `G_{R(S)}` embeds in `∏ᵢ G_{R(Tᵢ)}` compatibly with the coefficients, because

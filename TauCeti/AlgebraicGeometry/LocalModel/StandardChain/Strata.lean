@@ -11,7 +11,7 @@ import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
-import TauCeti.Topology.NoetherianSpace.Decomposition
+import TauCeti.Topology.Irreducible
 
 /-!
 # Strata of the standard chain incidence scheme at `π = 0`

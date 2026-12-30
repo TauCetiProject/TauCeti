@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Topology.Irreducible
-public import TauCeti.Topology.NoetherianSpace.Decomposition
+public import TauCeti.Topology.NoetherianSpace.Basic
 public import TauCeti.Topology.Sober
 
 import TauCeti.Topology.Connected.Basic
