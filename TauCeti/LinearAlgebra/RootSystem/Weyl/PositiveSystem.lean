@@ -141,7 +141,8 @@ theorem eq_one_of_forall_pos_apply_smul_root (f : Dual K M) (hf : ∀ i, f (P.ro
   -- Restrict to the span of the roots, where the roots form a root system with the same Weyl group
   -- acting in the same way on the roots.
   have key (i : ι) : f.domRestrict (.span K (range P.root))
-      (P.weylGroupRestrictScalars'Equiv K w • (P.restrictScalars' K).root i) = f (w • P.root i) := by
+      (P.weylGroupRestrictScalars'Equiv K w • (P.restrictScalars' K).root i) =
+        f (w • P.root i) := by
     rw [LinearMap.domRestrict_apply, coe_weylGroupRestrictScalars'Equiv_smul_root]
   have key1 (i : ι) : f.domRestrict (.span K (range P.root)) ((P.restrictScalars' K).root i) =
       f (P.root i) := by
