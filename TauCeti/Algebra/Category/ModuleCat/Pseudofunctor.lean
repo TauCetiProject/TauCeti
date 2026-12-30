@@ -280,6 +280,13 @@ lemma forgetCoefficients_smul_def (N : ModuleCat.{u} (R ⊗[k] Λ)) (l : Λ) (n 
     l • (show (forgetCoefficients Λ R).obj N from n) = ((1 : R) ⊗ₜ[k] l) • n :=
   ModuleCat.restrictScalars.smul_def' _ l n
 
+/-- A constant `t` of `k` acts on the underlying `Λ`-module as it acts through `R`. -/
+lemma forgetCoefficients_algebraMap_smul (N : ModuleCat.{u} (R ⊗[k] Λ)) (t : k) (n : N) :
+    algebraMap k Λ t • (show (forgetCoefficients Λ R).obj N from n) = algebraMap k R t • n := by
+  rw [forgetCoefficients_smul_def, ← algebraMap_smul (R ⊗[k] Λ) (algebraMap k R t) n,
+    Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
+    Algebra.TensorProduct.tmul_one_eq_one_tmul]
+
 /-- Multiplication by `r` in `R`, as a map of the underlying `Λ`-modules, sends `n` to `r • n`. -/
 lemma forgetCoefficients_map_smul_id_hom_apply (N : ModuleCat.{u} (R ⊗[k] Λ)) (r : R) (n : N) :
     ((forgetCoefficients Λ R).map (r • 𝟙 N)).hom n = r • n :=

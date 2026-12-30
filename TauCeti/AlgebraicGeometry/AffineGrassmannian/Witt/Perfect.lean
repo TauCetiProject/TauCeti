@@ -32,7 +32,8 @@ Scholze.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor p n k`: the same functor on perfect
   `k`-algebras with `p = 0`, for a commutative ring `k`.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor_map_apply`: maps of `k`-algebras act
-  by base change.
+  by base change, in particular structure maps
+  (`TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor_map_perfectStructureMap`).
 * `TauCeti.AffineGrassmannian.exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff`: on perfect
   `k`-algebras, equality of two lattices is a closed condition.
 * `TauCeti.AffineGrassmannian.determinantWittLatticeSubfunctor p n N`: the lattices of determinant
@@ -141,6 +142,19 @@ theorem perfectAlgebraWittLatticeFunctor_map_apply
     (perfectAlgebraWittLatticeFunctor p n k).map f Λ =
       Λ.awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj)) :=
   (rfl)
+
+/-- The structure map `S → T` of a perfect algebra `T` over a perfect `k`-algebra `S` acts on Witt
+vector lattices by base change along `W(S) → W(T)`. -/
+theorem perfectAlgebraWittLatticeFunctor_map_perfectStructureMap
+    {S : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory}
+    (T : (CommAlgCat.isPerfectFpAlgebra.{u} (R := S.obj) p).FullSubcategory)
+    (Λ : ProjectiveLattice (WittVector p S.obj) (Localization.Away (p : WittVector p S.obj))
+      (Fin n → Localization.Away (p : WittVector p S.obj))) :
+    (perfectAlgebraWittLatticeFunctor p n k).map (CommAlgCat.perfectStructureMap T) Λ =
+      Λ.awayNatCastBaseChange (WittVector.map (algebraMap S.obj T.obj)) :=
+  -- By definition, the restriction of scalars of `T` to `k` has the same underlying ring as `T`.
+  congrArg (fun f : S.obj →+* T.obj ↦ Λ.awayNatCastBaseChange (WittVector.map f))
+    (RingHom.ext (CommAlgCat.perfectStructureMap_hom_hom_apply T))
 
 /-- **The functor of Witt vector lattices has closed diagonal.** For two lattices over a perfect
 `k`-algebra `S` there is an ideal of `S` which a map `S ⟶ T` of perfect `k`-algebras kills exactly
