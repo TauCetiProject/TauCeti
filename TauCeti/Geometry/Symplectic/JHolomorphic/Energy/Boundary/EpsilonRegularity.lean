@@ -20,9 +20,9 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.MeanValue
 /-!
 # ε-regularity up to a curved totally real boundary
 
-Let `J` be a `C²` field of endomorphisms with `J² = -1` on an open subset `Ω` of a
-finite-dimensional real normed space, let `L` be a closed subset which is a maximal totally real
-submanifold near each of its points in a compact set `K ⊆ Ω`, in the sense that it has a flat chart
+Let `J` be a `C²` field of endomorphisms on an open subset `Ω` of a finite-dimensional real normed
+space, with `J² = -1` on a compact set `K ⊆ Ω`, let `L` be a closed subset which is a maximal
+totally real submanifold near each of its points in `K`, in the sense that it has a flat chart
 there (`TauCeti.IsTotallyRealFlatChart`), and let `u` be a solution of `∂ₜu = J(u) ∂ₛu` on the part
 of a disc `B_r(z)` in the closed upper half-plane, with values in `K` and with the real axis mapped
 into `L`. There are `δ, C > 0`, depending only on `J`, `L` and `K`, such that energy
@@ -32,8 +32,11 @@ into `L`. There are `δ, C > 0`, depending only on `J`, `L` and `K`, such that e
 
 (`TauCeti.exists_pos_exists_pos_forall_sq_mul_norm_fderivWithin_one_sq_le_mul_setIntegral`). The
 centre `z` is any point of the closed upper half-plane, so the estimate holds uniformly up to the
-real axis. When `L` is a linear subspace this is the flat mean-value inequality
-`exists_pos_forall_pi_mul_sq_mul_norm_fderivWithin_one_sq_le_sixteen_mul_setIntegral_inter_ball`.
+real axis. When `L` is a linear subspace of an inner product space and `J(p) L ⟂ L` for `p ∈ L`, the
+flat mean-value inequality
+`exists_pos_forall_pi_mul_sq_mul_norm_fderivWithin_one_sq_le_sixteen_mul_setIntegral_inter_ball`
+gives the estimate directly, with the explicit constant `16 / π`. No such orthogonality is assumed
+here, even for linear `L`.
 
 **Proof.** If `u` maps the half-disc into a small neighbourhood of a point of `L ∩ K`, the flat
 inequality applies in a flat chart. If it maps the half-disc into a small neighbourhood of a point
@@ -163,7 +166,7 @@ Then `v = e⁻¹ ∘ u` solves the Cauchy–Riemann equation for the pulled-back
 `∂ₛv` bound each other. -/
 private theorem IsTotallyRealFlatChart.symm_comp_halfDiscCurve
     {e : OpenPartialHomeomorph (WithLp 2 (V × V)) W} (he : IsTotallyRealFlatChart 2 J L e)
-    {Q : Set (WithLp 2 (V × V))} (hQs : Q ⊆ e.source) {a b : ℝ}
+    {Q : Set (WithLp 2 (V × V))} {a b : ℝ}
     (ha : ∀ y ∈ e '' Q, ‖fderiv ℝ e.symm y‖ ≤ a) (hb : ∀ q ∈ Q, ‖fderiv ℝ e q‖ ≤ b)
     {u : ℂ → W} {z : ℂ} {r : ℝ} (hu : HalfDiscCurve J L (e.target ∩ e.symm ⁻¹' Q) u z r) :
     ContDiffOn ℝ 3 (fun y ↦ e.symm (u y)) ({z | 0 ≤ z.im} ∩ ball z r) ∧
@@ -175,25 +178,16 @@ private theorem IsTotallyRealFlatChart.symm_comp_halfDiscCurve
           a ^ 2 * ‖fderivWithin ℝ u {z | 0 ≤ z.im} y 1‖ ^ 2 ∧
         ‖fderivWithin ℝ u {z | 0 ≤ z.im} y 1‖ ^ 2 ≤
           b ^ 2 * ‖fderivWithin ℝ (fun y ↦ e.symm (u y)) {z | 0 ≤ z.im} y 1‖ ^ 2 := by
-  refine ⟨(he.contDiffOn_symm.of_le (by norm_num)).comp hu.contDiffOn
-    fun y hy ↦ (hu.mapsTo hy).1, fun y hy ↦ ?_⟩
+  refine ⟨he.contDiffOn_symm_comp (by norm_num) hu.contDiffOn fun y hy ↦ (hu.mapsTo hy).1,
+    fun y hy ↦ ?_⟩
   obtain ⟨hut, huQ⟩ := hu.mapsTo hy
   have hus := uniqueDiffOn_setOfPred_le_im 0 y hy.1
-  have hDe := he.differentiableAt (hQs huQ)
-  have hDs := he.differentiableAt_symm hut
-  have hDv : fderivWithin ℝ (fun y ↦ e.symm (u y)) {z | 0 ≤ z.im} y =
-      (fderiv ℝ e.symm (u y)).comp (fderivWithin ℝ u {z | 0 ≤ z.im} y) :=
-    fderiv_comp_fderivWithin y hDs (hu.differentiableWithinAt hy) hus
-  refine ⟨e.fderivWithin_symm_comp_apply_eq_pullbackEnd hut (hu.differentiableWithinAt hy) hus hDe
-    hDs (hu.apply_I y hy), ?_, ?_⟩
-  · rw [hDv, ← mul_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) ((fderiv ℝ e.symm (u y)).le_of_opNorm_le
-      (ha _ ⟨_, huQ, e.right_inv hut⟩) _) 2
-  · rw [hDv, ContinuousLinearMap.comp_apply, ← mul_pow]
-    refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
-    simpa only [e.fderiv_apply_fderiv_symm_apply hut hDe hDs] using
-      (fderiv ℝ e (e.symm (u y))).le_of_opNorm_le (hb _ huQ)
-        (fderiv ℝ e.symm (u y) (fderivWithin ℝ u {z | 0 ≤ z.im} y 1))
+  have hDu := hu.differentiableWithinAt hy
+  rw [← mul_pow, ← mul_pow]
+  exact ⟨he.fderivWithin_symm_comp_apply_eq_pullbackEnd hus hDu hut (hu.apply_I y hy),
+    pow_le_pow_left₀ (norm_nonneg _) (he.norm_fderivWithin_symm_comp_apply_le hus hDu hut
+      (ha _ ⟨_, huQ, e.right_inv hut⟩)) 2,
+    pow_le_pow_left₀ (norm_nonneg _) (he.norm_fderivWithin_apply_le hus hDu hut (hb _ huQ)) 2⟩
 
 /-- A flat chart and its inverse have bounded derivatives on a compact neighbourhood. -/
 private theorem IsTotallyRealFlatChart.exists_compact_mem_nhds_bounds [FiniteDimensional ℝ V]
@@ -204,38 +198,35 @@ private theorem IsTotallyRealFlatChart.exists_compact_mem_nhds_bounds [FiniteDim
   obtain ⟨Q, hQp, hQs, hQ⟩ := local_compact_nhds (e.open_source.mem_nhds (e.map_target hp))
   obtain ⟨b, hb⟩ := hQ.exists_bound_of_continuousOn
     ((he.contDiffOn.continuousOn_fderiv_of_isOpen e.open_source (by norm_num)).mono hQs)
-  have hQ' := hQ.image_of_continuousOn (e.continuousOn.mono hQs)
-  obtain ⟨a, ha⟩ := hQ'.exists_bound_of_continuousOn
-    ((he.contDiffOn_symm.continuousOn_fderiv_of_isOpen e.open_target (by norm_num)).mono
-      (image_subset_iff.2 fun q hq ↦ e.map_source (hQs hq)))
+  obtain ⟨a, ha⟩ := he.exists_forall_norm_fderiv_symm_le hQ hQs
   exact ⟨Q, hQp, hQs, hQ, a, ha, b, hb⟩
 
-/-- Near a point of `L` the estimate follows from the flat mean-value inequality, applied in a flat
-chart. -/
+/-- Near a point of `L` the estimate, for curves with values in a closed set `K` on which `J² = -1`,
+follows from the flat mean-value inequality, applied in a flat chart. -/
 private theorem IsTotallyRealFlatChart.exists_mem_nhds_hasSmallEnergyBound
     [FiniteDimensional ℝ V] {e : OpenPartialHomeomorph (WithLp 2 (V × V)) W}
     (he : IsTotallyRealFlatChart 2 J L e) (hJ : ContDiffOn ℝ 2 J e.target)
-    (hsq : ∀ y ∈ e.target, ∀ w, J y (J y w) = -w) {p : W} (hp : p ∈ e.target) :
-    ∃ N ∈ 𝓝 p, HasSmallEnergyBound J L N := by
+    (hK : IsClosed K) (hsq : ∀ y ∈ K, ∀ w, J y (J y w) = -w) {p : W} (hp : p ∈ e.target) :
+    ∃ N ∈ 𝓝 p, HasSmallEnergyBound J L (N ∩ K) := by
   set H : Set ℂ := {z | 0 ≤ z.im}
   obtain ⟨Q, hQp, hQs, hQ, a, ha, b, hb⟩ := he.exists_compact_mem_nhds_bounds hp
   obtain ⟨δ, hδ, hflat⟩ :=
     exists_pos_forall_pi_mul_sq_mul_norm_fderivWithin_one_sq_le_sixteen_mul_setIntegral_inter_ball
       (L := zeroSectionL2 V) e.open_source
-      (e.contDiffOn_pullbackEnd he.contDiffOn he.contDiffOn_symm hJ (by norm_num)) hQ hQs
-      (fun q hq ↦ e.pullbackEnd_apply_pullbackEnd_apply (hQs hq) (he.differentiableAt (hQs hq))
-        (he.differentiableAt_symm (e.map_source (hQs hq))) (hsq _ (e.map_source (hQs hq))))
+      (he.contDiffOn_pullbackEnd hJ le_rfl)
+      (hQ.of_isClosed_subset ((e.continuousOn.mono hQs).preimage_isClosed_of_isClosed hQ.isClosed
+        hK) inter_subset_left) (inter_subset_left.trans hQs)
+      (fun q hq ↦ he.pullbackEnd_apply_pullbackEnd_apply (hQs hq.1) (hsq _ hq.2))
       (zeroSectionL2 V).isClosed_of_finiteDimensional
-      (fun q ⟨hq0, hq⟩ v hv w hw ↦
-        he.pullbackEnd_apply_of_snd_eq_zero q hq (mem_zeroSectionL2.1 hq0) w ▸
-          Submodule.inner_right_of_mem_orthogonal hv
-            (AlmostComplexStructure.productL2_mem_orthogonal_zeroSectionL2 hw))
+      (fun q ⟨hq0, hq⟩ v hv w hw ↦ Submodule.inner_right_of_mem_orthogonal hv
+        (he.pullbackEnd_mem_orthogonal_zeroSectionL2 hq hq0 hw))
   refine ⟨e.target ∩ e.symm ⁻¹' Q, inter_mem (e.open_target.mem_nhds hp)
     ((e.continuousAt_symm hp).preimage_mem_nhds hQp),
     hasSmallEnergyBound_of_forall_lt (δ := δ / (a ^ 2 + 1)) (C := 16 * a ^ 2 * b ^ 2 + 1)
       (by positivity) (by positivity) fun u z r r' hr' hrr' hu hE ↦ ?_⟩
   have hsub : ball z r' ⊆ ball z r := ball_subset_ball hrr'.le
-  obtain ⟨hv, hvD⟩ := he.symm_comp_halfDiscCurve hQs ha hb hu
+  obtain ⟨hv, hvD⟩ := he.symm_comp_halfDiscCurve ha hb
+    (hu.mono hu.im_nonneg subset_rfl fun y hy ↦ (hu.mapsTo hy).1)
   set v : ℂ → WithLp 2 (V × V) := fun y ↦ e.symm (u y)
   have hvu : ∫ y in H ∩ ball z r', ‖fderivWithin ℝ v H y 1‖ ^ 2 ≤
       a ^ 2 * halfDiscEnergy u z r' := by
@@ -252,19 +243,19 @@ private theorem IsTotallyRealFlatChart.exists_mem_nhds_hasSmallEnergyBound
         (inter_subset_inter_right _ (closedBall_subset_ball hrr')))
     (fun y hy ↦ (hvD y ⟨hy.1, hsub hy.2⟩).1)
     (fun y hy hy0 ↦ mem_zeroSectionL2.2 ((he.mem_iff
-      (hu.mapsTo ⟨hy0.ge, hsub hy⟩).1).1
+      (hu.mapsTo ⟨hy0.ge, hsub hy⟩).1.1).1
       (hu.mem_of_im_eq_zero y (hsub hy) hy0)))
-    (fun y hy ↦ (hu.mapsTo ⟨hy.1, hsub hy.2⟩).2) (hvu.trans_lt ?_)
-  · have hz := (hvD z hzr).2.2
-    have hE0 := halfDiscEnergy_nonneg u z r'
-    calc r' ^ 2 * ‖fderivWithin ℝ u H z 1‖ ^ 2
-        ≤ r' ^ 2 * (b ^ 2 * ‖fderivWithin ℝ v H z 1‖ ^ 2) := by gcongr
+    (fun y hy ↦ have hy' := hu.mapsTo ⟨hy.1, hsub hy.2⟩
+      ⟨hy'.1.2, mem_preimage.2 ((e.right_inv hy'.1.1).symm ▸ hy'.2)⟩) (hvu.trans_lt ?_)
+  · calc r' ^ 2 * ‖fderivWithin ℝ u H z 1‖ ^ 2
+        ≤ r' ^ 2 * (b ^ 2 * ‖fderivWithin ℝ v H z 1‖ ^ 2) := by gcongr; exact (hvD z hzr).2.2
       _ = b ^ 2 * (1 * r' ^ 2 * ‖fderivWithin ℝ v H z 1‖ ^ 2) := by ring
       _ ≤ b ^ 2 * (Real.pi * r' ^ 2 * ‖fderivWithin ℝ v H z 1‖ ^ 2) := by
         gcongr
         linarith [Real.pi_gt_three]
       _ ≤ b ^ 2 * (16 * (a ^ 2 * halfDiscEnergy u z r')) := by grw [hflat', hvu]
-      _ ≤ (16 * a ^ 2 * b ^ 2 + 1) * halfDiscEnergy u z r' := by linarith
+      _ ≤ (16 * a ^ 2 * b ^ 2 + 1) * halfDiscEnergy u z r' := by
+        linarith [halfDiscEnergy_nonneg u z r']
   · rw [lt_div_iff₀ (by positivity)] at hE
     linarith [halfDiscEnergy_nonneg u z r']
 
@@ -313,7 +304,7 @@ private theorem hasSmallEnergyBound_of_disjoint [FiniteDimensional ℝ W] (hΩ :
 constants. -/
 private theorem exists_hasSmallEnergyBound_of_mapsTo_ball [FiniteDimensional ℝ V]
     [FiniteDimensional ℝ W] (hΩ : IsOpen Ω) (hJ : ContDiffOn ℝ 2 J Ω) (hK : IsCompact K)
-    (hKΩ : K ⊆ Ω) (hsq : ∀ y ∈ Ω, ∀ w, J y (J y w) = -w) (hL : IsClosed L)
+    (hKΩ : K ⊆ Ω) (hsq : ∀ y ∈ K, ∀ w, J y (J y w) = -w) (hL : IsClosed L)
     (hchart : ∀ p ∈ L ∩ K, ∃ e : OpenPartialHomeomorph (WithLp 2 (V × V)) W,
       p ∈ e.target ∧ IsTotallyRealFlatChart 2 J L e) :
     ∃ η > 0, ∃ δ > 0, ∃ C > 0, ∀ ⦃u : ℂ → W⦄ ⦃z : ℂ⦄ ⦃r : ℝ⦄, 0 ≤ r →
@@ -324,14 +315,11 @@ private theorem exists_hasSmallEnergyBound_of_mapsTo_ball [FiniteDimensional ℝ
   have hloc (p : W) (hp : p ∈ K) : ∃ N ∈ 𝓝 p, HasSmallEnergyBound J L (N ∩ K) := by
     by_cases hpL : p ∈ L
     · obtain ⟨e, hpe, he⟩ := hchart p ⟨hpL, hp⟩
-      have he' := he.restrTarget hΩ rfl
-      obtain ⟨N, hN, h⟩ := he'.exists_mem_nhds_hasSmallEnergyBound
-        (hJ.mono fun y hy ↦ (show y ∈ e.target ∧ y ∈ Ω by simpa using hy).2)
-        (fun y hy ↦ hsq y (show y ∈ e.target ∧ y ∈ Ω by simpa using hy).2)
-        (p := p) (by simpa using ⟨hpe, hKΩ hp⟩)
-      exact ⟨N, hN, h.mono inter_subset_left⟩
+      exact (he.restrTarget hΩ rfl).exists_mem_nhds_hasSmallEnergyBound
+        (hJ.mono fun y hy ↦ (show y ∈ e.target ∧ y ∈ Ω by simpa using hy).2) hK.isClosed hsq
+        (by simpa using ⟨hpe, hKΩ hp⟩)
     · exact ⟨Lᶜ, hL.isOpen_compl.mem_nhds hpL, hasSmallEnergyBound_of_disjoint hΩ hJ hK hKΩ
-        (fun y hy ↦ hsq y (hKΩ hy)) (disjoint_compl_left.mono_left inter_subset_left)
+        hsq (disjoint_compl_left.mono_left inter_subset_left)
         inter_subset_right⟩
   refine hK.induction_on (p := fun S ↦ ∃ η > 0, ∃ δ > 0, ∃ C > 0, ∀ ⦃u : ℂ → W⦄ ⦃z : ℂ⦄ ⦃r : ℝ⦄,
     0 ≤ r → HalfDiscCurve J L K u z r → u z ∈ S →
@@ -407,15 +395,15 @@ private theorem HalfDiscCurve.exists_dominating_point {u : ℂ → W} {z : ℂ} 
     hdom y hy.1 (by rw [dist_comm]; exact (mem_ball.1 hy.2).le)⟩
 
 /-- **ε-regularity up to a curved totally real boundary.** Let `J` be a `C²` field of endomorphisms
-with `J² = -1` on an open subset `Ω` of a finite-dimensional real normed space, `K ⊆ Ω` compact, and
-`L` a closed set with a flat chart at each point of `L ∩ K`. There are an energy threshold `δ > 0`
-and a constant `C > 0` such that every `C³` solution `u` of `∂ₜu = J(u) ∂ₛu` on
+on an open subset `Ω` of a finite-dimensional real normed space, `K ⊆ Ω` compact with `J² = -1` on
+`K`, and `L` a closed set with a flat chart at each point of `L ∩ K`. There are an energy threshold
+`δ > 0` and a constant `C > 0` such that every `C³` solution `u` of `∂ₜu = J(u) ∂ₛu` on
 `{0 ≤ im y} ∩ B_r(z)`, with derivatives within the closed upper half-plane, mapping the real axis
 into `L` and the half-disc into `K`, and of energy `∫ ‖∂ₛu‖² < δ`, satisfies
 `r² ‖∂ₛu(z)‖² ≤ C ∫ ‖∂ₛu‖²`. The centre `z` is any point of the closed upper half-plane. -/
 theorem exists_pos_exists_pos_forall_sq_mul_norm_fderivWithin_one_sq_le_mul_setIntegral
     [FiniteDimensional ℝ V] [FiniteDimensional ℝ W] (hΩ : IsOpen Ω) (hJ : ContDiffOn ℝ 2 J Ω)
-    (hK : IsCompact K) (hKΩ : K ⊆ Ω) (hsq : ∀ y ∈ Ω, ∀ w, J y (J y w) = -w) (hL : IsClosed L)
+    (hK : IsCompact K) (hKΩ : K ⊆ Ω) (hsq : ∀ y ∈ K, ∀ w, J y (J y w) = -w) (hL : IsClosed L)
     (hchart : ∀ p ∈ L ∩ K, ∃ e : OpenPartialHomeomorph (WithLp 2 (V × V)) W,
       p ∈ e.target ∧ IsTotallyRealFlatChart 2 J L e) :
     ∃ δ > 0, ∃ C > 0, ∀ ⦃u : ℂ → W⦄ ⦃z : ℂ⦄ ⦃r : ℝ⦄, 0 ≤ z.im → 0 ≤ r →

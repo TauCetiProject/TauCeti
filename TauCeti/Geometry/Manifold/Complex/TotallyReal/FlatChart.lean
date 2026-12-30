@@ -34,6 +34,17 @@ manifold without boundary whose tangent spaces are maximal totally real
 * `TauCeti.IsTotallyRealFlatChart`: the definition.
 * `TauCeti.IsTotallyRealFlatChart.restrTarget`: restriction to an open set, along which `L` may be
   replaced by a set with the same points there.
+* `TauCeti.IsTotallyRealFlatChart.of_le`: lowering the regularity class.
+* `TauCeti.IsTotallyRealFlatChart.contDiffOn_pullbackEnd`,
+  `TauCeti.IsTotallyRealFlatChart.pullbackEnd_apply_pullbackEnd_apply`,
+  `TauCeti.IsTotallyRealFlatChart.pullbackEnd_mem_orthogonal_zeroSectionL2`,
+  `TauCeti.IsTotallyRealFlatChart.pullbackEnd_mem_zeroSectionL2`: the pulled-back structure is
+  `C^ℓ`, squares to `-1`, and exchanges the zero section and its orthogonal complement along the
+  zero section.
+* `TauCeti.IsTotallyRealFlatChart.contDiffOn_symm_comp`,
+  `TauCeti.IsTotallyRealFlatChart.fderivWithin_symm_comp_apply_eq_pullbackEnd`,
+  `TauCeti.IsTotallyRealFlatChart.norm_fderivWithin_symm_comp_apply_le`: a curve read in a flat
+  chart, its Cauchy–Riemann equation and the size of its derivative.
 * `TauCeti.exists_isTotallyRealFlatChart_image`: flat charts for a parametrized submanifold.
 * `TauCeti.exists_isTotallyRealFlatChart_range`: flat charts for an embedded submanifold.
 
@@ -90,6 +101,115 @@ theorem differentiableAt (h : IsTotallyRealFlatChart ℓ J L e) {p : WithLp 2 (V
 theorem differentiableAt_symm (h : IsTotallyRealFlatChart ℓ J L e) {y : W} (hy : y ∈ e.target) :
     DifferentiableAt ℝ e.symm y :=
   (h.contDiffOn_symm.differentiableOn (by simp)).differentiableAt (e.open_target.mem_nhds hy)
+
+/-- A flat chart of class `C^(ℓ+1)` is a flat chart of every lower class. -/
+theorem of_le {m : ℕ∞} (h : IsTotallyRealFlatChart ℓ J L e) (hm : m ≤ ℓ) :
+    IsTotallyRealFlatChart m J L e where
+  contDiffOn := h.contDiffOn.of_le (by gcongr)
+  contDiffOn_symm := h.contDiffOn_symm.of_le (by gcongr)
+  apply_mem_iff := h.apply_mem_iff
+  pullbackEnd_apply_of_snd_eq_zero := h.pullbackEnd_apply_of_snd_eq_zero
+
+/-- The structure pulled back by a flat chart of class `C^(ℓ+1)` is `C^m`, `m ≤ ℓ`, if `J` is. -/
+theorem contDiffOn_pullbackEnd {m : WithTop ℕ∞} (h : IsTotallyRealFlatChart ℓ J L e)
+    (hJ : ContDiffOn ℝ m J e.target) (hm : m ≤ ℓ) : ContDiffOn ℝ m (e.pullbackEnd J) e.source :=
+  e.contDiffOn_pullbackEnd h.contDiffOn h.contDiffOn_symm hJ (by gcongr)
+
+/-- The structure pulled back by a flat chart squares to `-1` where `J` does. -/
+theorem pullbackEnd_apply_pullbackEnd_apply (h : IsTotallyRealFlatChart ℓ J L e)
+    {p : WithLp 2 (V × V)} (hp : p ∈ e.source) (hsq : ∀ w, J (e p) (J (e p) w) = -w)
+    (a : WithLp 2 (V × V)) : e.pullbackEnd J p (e.pullbackEnd J p a) = -a :=
+  e.pullbackEnd_apply_pullbackEnd_apply hp (h.differentiableAt hp)
+    (h.differentiableAt_symm (e.map_source hp)) hsq a
+
+/-- Along the zero section, the pulled-back structure maps the zero section into its orthogonal
+complement. -/
+theorem pullbackEnd_mem_orthogonal_zeroSectionL2 (h : IsTotallyRealFlatChart ℓ J L e)
+    {p a : WithLp 2 (V × V)} (hp : p ∈ e.source) (hp0 : p ∈ zeroSectionL2 V)
+    (ha : a ∈ zeroSectionL2 V) : e.pullbackEnd J p a ∈ (zeroSectionL2 V)ᗮ :=
+  h.pullbackEnd_apply_of_snd_eq_zero p hp (mem_zeroSectionL2.1 hp0) a ▸
+    AlmostComplexStructure.productL2_mem_orthogonal_zeroSectionL2 ha
+
+/-- Along the zero section, the pulled-back structure maps the orthogonal complement of the zero
+section into the zero section. -/
+theorem pullbackEnd_mem_zeroSectionL2 (h : IsTotallyRealFlatChart ℓ J L e)
+    {p a : WithLp 2 (V × V)} (hp : p ∈ e.source) (hp0 : p ∈ zeroSectionL2 V)
+    (ha : a ∈ (zeroSectionL2 V)ᗮ) : e.pullbackEnd J p a ∈ zeroSectionL2 V :=
+  h.pullbackEnd_apply_of_snd_eq_zero p hp (mem_zeroSectionL2.1 hp0) a ▸
+    AlmostComplexStructure.productL2_mem_zeroSectionL2 ha
+
+/-- At the points of `L`, the derivative of the inverse of a flat chart intertwines `J` with the
+standard structure. -/
+theorem fderiv_symm_apply_apply (h : IsTotallyRealFlatChart ℓ J L e) {y : W} (hy : y ∈ e.target)
+    (hyL : y ∈ L) (v : W) :
+    fderiv ℝ e.symm y (J y v) = AlmostComplexStructure.productL2 V (fderiv ℝ e.symm y v) := by
+  rw [← h.pullbackEnd_apply_of_snd_eq_zero _ (e.map_target hy) ((h.mem_iff hy).1 hyL),
+    OpenPartialHomeomorph.pullbackEnd_apply, e.right_inv hy,
+    e.fderiv_apply_fderiv_symm_apply hy (h.differentiableAt (e.map_target hy))
+      (h.differentiableAt_symm hy)]
+
+/-- The derivative of the inverse of a flat chart is bounded on the image of a compact set. -/
+theorem exists_forall_norm_fderiv_symm_le (h : IsTotallyRealFlatChart ℓ J L e)
+    {K : Set (WithLp 2 (V × V))} (hK : IsCompact K) (hKs : K ⊆ e.source) :
+    ∃ C, ∀ y ∈ e '' K, ‖fderiv ℝ e.symm y‖ ≤ C :=
+  (hK.image_of_continuousOn (e.continuousOn.mono hKs)).exists_bound_of_continuousOn
+    ((h.contDiffOn_symm.continuousOn_fderiv_of_isOpen e.open_target le_add_self).mono
+      (image_subset_iff.2 fun _ hq ↦ e.map_source (hKs hq)))
+
+section Curve
+
+/-! ### Curves read in a flat chart
+
+Derivatives are taken within a set `s`, such as the closed upper half-plane for a curve on a
+half-disc, punctured or not. -/
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {s D : Set X} {u : X → W} {x a b : X}
+  {n : WithTop ℕ∞}
+
+/-- A `C^n` curve, `n ≤ ℓ + 1`, with values in the target of a flat chart is `C^n` in the chart. -/
+theorem contDiffOn_symm_comp (h : IsTotallyRealFlatChart ℓ J L e) (hn : n ≤ ℓ + 1)
+    (hu : ContDiffOn ℝ n u D) (hut : MapsTo u D e.target) :
+    ContDiffOn ℝ n (fun y ↦ e.symm (u y)) D :=
+  (h.contDiffOn_symm.of_le hn).comp hu hut
+
+/-- The derivative of a curve read in a flat chart. -/
+theorem fderivWithin_symm_comp (h : IsTotallyRealFlatChart ℓ J L e) (hs : UniqueDiffWithinAt ℝ s x)
+    (hu : DifferentiableWithinAt ℝ u s x) (hx : u x ∈ e.target) :
+    fderivWithin ℝ (fun y ↦ e.symm (u y)) s x =
+      (fderiv ℝ e.symm (u x)).comp (fderivWithin ℝ u s x) :=
+  fderiv_comp_fderivWithin x (h.differentiableAt_symm hx) hu hs
+
+/-- If a curve satisfies `Du a = J(u) (Du b)`, such as the Cauchy–Riemann equation, then read in a
+flat chart it satisfies the same equation for the pulled-back structure. -/
+theorem fderivWithin_symm_comp_apply_eq_pullbackEnd (h : IsTotallyRealFlatChart ℓ J L e)
+    (hs : UniqueDiffWithinAt ℝ s x) (hu : DifferentiableWithinAt ℝ u s x) (hx : u x ∈ e.target)
+    (hCR : fderivWithin ℝ u s x a = J (u x) (fderivWithin ℝ u s x b)) :
+    fderivWithin ℝ (fun y ↦ e.symm (u y)) s x a =
+      e.pullbackEnd J (e.symm (u x)) (fderivWithin ℝ (fun y ↦ e.symm (u y)) s x b) :=
+  e.fderivWithin_symm_comp_apply_eq_pullbackEnd hx hu hs (h.differentiableAt (e.map_target hx))
+    (h.differentiableAt_symm hx) hCR
+
+/-- A bound for the derivative of the inverse chart bounds the derivative of a curve read in a flat
+chart by that of the curve. -/
+theorem norm_fderivWithin_symm_comp_apply_le (h : IsTotallyRealFlatChart ℓ J L e)
+    (hs : UniqueDiffWithinAt ℝ s x) (hu : DifferentiableWithinAt ℝ u s x) (hx : u x ∈ e.target)
+    {C : ℝ} (hC : ‖fderiv ℝ e.symm (u x)‖ ≤ C) :
+    ‖fderivWithin ℝ (fun y ↦ e.symm (u y)) s x b‖ ≤ C * ‖fderivWithin ℝ u s x b‖ := by
+  rw [h.fderivWithin_symm_comp hs hu hx]
+  exact (fderiv ℝ e.symm (u x)).le_of_opNorm_le hC _
+
+/-- A bound for the derivative of a flat chart bounds the derivative of a curve by that of the curve
+read in the chart. -/
+theorem norm_fderivWithin_apply_le (h : IsTotallyRealFlatChart ℓ J L e)
+    (hs : UniqueDiffWithinAt ℝ s x) (hu : DifferentiableWithinAt ℝ u s x) (hx : u x ∈ e.target)
+    {C : ℝ} (hC : ‖fderiv ℝ e (e.symm (u x))‖ ≤ C) :
+    ‖fderivWithin ℝ u s x b‖ ≤ C * ‖fderivWithin ℝ (fun y ↦ e.symm (u y)) s x b‖ := by
+  rw [h.fderivWithin_symm_comp hs hu hx]
+  simpa only [ContinuousLinearMap.comp_apply, e.fderiv_apply_fderiv_symm_apply hx
+    (h.differentiableAt (e.map_target hx)) (h.differentiableAt_symm hx)] using
+    (fderiv ℝ e (e.symm (u x))).le_of_opNorm_le hC (fderiv ℝ e.symm (u x) (fderivWithin ℝ u s x b))
+
+end Curve
 
 /-- **Restricting a flat chart.** A flat chart for `L` restricts to a flat chart onto the part of
 its target in an open set `O`, for every set with the same points as `L` in `O`. -/

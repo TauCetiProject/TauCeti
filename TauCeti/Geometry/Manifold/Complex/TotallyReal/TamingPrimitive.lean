@@ -23,7 +23,8 @@ real submanifold near `S`. There is a one-form `β` on `W`, bounded by a multipl
 all `q` in a thickening of `S` (`TauCeti.exists_tamingPrimitive`). By Stokes' formula such a `β`
 bounds the energy of a `J`-holomorphic half-disc with boundary on `L`, near the submanifold, by the
 square of the length of its boundary arc. No symplectic form is given, and `L` is not assumed to be
-Lagrangian for one: `dβ` is a symplectic form near `S`, taming `J`, for which `L` is Lagrangian.
+Lagrangian for one. The form `β` is `C¹`, so `dβ` is a continuous exact two-form, nondegenerate near
+`S` because it tames `J`; it plays the role of a symplectic form for which `L` is Lagrangian.
 
 When `L` is orthogonal to its image `J T L` for an inner product on `W`, the tube primitive
 `TauCeti.tubePrimitive` has these properties. The form here needs no compatibility of `J` with a
@@ -123,19 +124,15 @@ private theorem IsTotallyRealFlatChart.tamingValue_smul_stdPrimitive
   have hzero : stdPrimitive V (e.symm y) = 0 := by
     ext b
     simp [stdPrimitive_apply, hsnd]
-  have hd := hχ.hasFDerivAt.smul (((stdPrimitive V).hasFDerivAt.comp y
-    (hcd.differentiableAt two_ne_zero).hasFDerivAt).clm_comp
-      ((hcd.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt)
+  have hstd : HasFDerivAt (fun q ↦ stdPrimitive V (e.symm q))
+      ((stdPrimitive V).comp (fderiv ℝ e.symm y)) y :=
+    (stdPrimitive V).hasFDerivAt.comp y (hcd.differentiableAt two_ne_zero).hasFDerivAt
+  have hd := hχ.hasFDerivAt.fun_smul (hstd.clm_comp
+    ((hcd.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt)
+  rw [tamingValue, hd.fderiv]
   -- The derivative of `e⁻¹` intertwines `J y` with the standard structure.
-  have hJ : fderiv ℝ e.symm y (J y v) =
-      AlmostComplexStructure.productL2 V (fderiv ℝ e.symm y v) := by
-    rw [← he.pullbackEnd_apply_of_snd_eq_zero _ (e.map_target hy) hsnd,
-      OpenPartialHomeomorph.pullbackEnd_apply, e.right_inv hy,
-      e.fderiv_apply_fderiv_symm_apply hy (he.differentiableAt (e.map_target hy))
-        (he.differentiableAt_symm hy)]
-  rw [tamingValue, show fderiv ℝ (fun q ↦ χ q •
-    (stdPrimitive V (e.symm q)).comp (fderiv ℝ e.symm q)) y = _ from hd.fderiv]
-  simp [hzero, hJ, stdPrimitive_apply, WithLp.prod_norm_sq_eq_of_L2, mul_add]
+  simp [hzero, he.fderiv_symm_apply_apply hy hyL, stdPrimitive_apply, WithLp.prod_norm_sq_eq_of_L2,
+    mul_add]
   ring
 
 variable [FiniteDimensional ℝ W]

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.CircleMap
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.RCLike.OperatorNorm
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Finite-energy `J`-holomorphic half-discs near a boundary puncture
@@ -63,7 +64,9 @@ the symplectic form vanishing on `L` turns the isoperimetric argument into decay
 The last steps use only the small-energy bound and the Cauchy–Riemann equation, and are stated for
 maps into a normed space, for use with other boundary conditions:
 `TauCeti.tendsto_norm_sub_mul_norm_fderivWithin_one_nhdsWithin_of_sq_le` and
-`TauCeti.tendsto_norm_sub_mul_norm_fderivWithin_nhdsWithin_of_apply_I_eq`.
+`TauCeti.tendsto_norm_sub_mul_norm_fderivWithin_nhdsWithin_of_apply_I_eq`. If moreover the energy of
+the half-disc of radius `s` decays like `s ^ (2α)`, then `‖du(z)‖ ≤ B |z - x₀| ^ (α - 1)`
+(`TauCeti.exists_pos_norm_fderivWithin_le_rpow_of_sq_le`).
 
 ## References
 
@@ -151,6 +154,47 @@ theorem tendsto_norm_sub_mul_norm_fderivWithin_nhdsWithin_of_apply_I_eq {J : F �
   calc ‖z - x₀‖ * ‖fderivWithin ℝ u {z | 0 ≤ z.im} z‖
       ≤ ‖z - x₀‖ * ((1 + M) * ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖) := by gcongr
     _ = (1 + M) * (‖z - x₀‖ * ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖) := by ring
+
+/-- **Pointwise decay from energy decay.** Let `u` solve `∂ₜu = J(u) ∂ₛu` on the punctured half-disc
+`{0 ≤ im z} ∩ B_R(x₀) \ {x₀}`, with `‖J(u)‖ ≤ M`. Suppose that at points `z` near `x₀`, at distance
+`d` from it, small energy on the half-disc of radius `2d` bounds `d² ‖∂ₛu(z)‖²` by `C` times that
+energy, and that the energy of the half-disc of radius `s` is at most `A (s / b) ^ (2α)`, with
+`α > 0`. Then `‖du(z)‖ ≤ B |z - x₀| ^ (α - 1)` near `x₀`. -/
+theorem exists_pos_norm_fderivWithin_le_rpow_of_sq_le {J : F → F →L[ℝ] F} {δ C A b α M : ℝ}
+    (hδ : 0 < δ) (hC : 0 ≤ C) (hb : 0 < b) (hα : 0 < α) (hM : 0 ≤ M) (hR : 0 < R)
+    (hCR : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}),
+      fderivWithin ℝ u {z | 0 ≤ z.im} z I = J (u z) (fderivWithin ℝ u {z | 0 ≤ z.im} z 1))
+    (hJ : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}), ‖J (u z)‖ ≤ M)
+    (hmean : ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ (R / 2) \ {x₀}),
+      (∫ y in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ (2 * ‖z - x₀‖),
+        ‖fderivWithin ℝ u {z | 0 ≤ z.im} y 1‖ ^ 2) < δ →
+      ‖z - x₀‖ ^ 2 * ‖fderivWithin ℝ u {z | 0 ≤ z.im} z 1‖ ^ 2 ≤
+        C * ∫ y in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ (2 * ‖z - x₀‖),
+          ‖fderivWithin ℝ u {z | 0 ≤ z.im} y 1‖ ^ 2)
+    (hpower : ∀ s ∈ Ioo 0 (R / 2),
+      (∫ y in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ s, ‖fderivWithin ℝ u {z | 0 ≤ z.im} y 1‖ ^ 2) ≤
+        A * (s / b) ^ (2 * α)) :
+    ∃ ε > 0, ε < R ∧ ∃ B > 0, ∀ z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ ε \ {x₀}),
+      ‖fderivWithin ℝ u {z | 0 ≤ z.im} z‖ ≤ B * ‖z - x₀‖ ^ (α - 1) := by
+  obtain ⟨ε, hε, hεR, B, hB⟩ := Real.exists_pos_le_sqrt_mul_rpow_sub_one_of_le_mul_rpow
+    (E := fun s ↦ ∫ y in {z : ℂ | 0 ≤ z.im} ∩ ball x₀ s, ‖fderivWithin ℝ u {z | 0 ≤ z.im} y 1‖ ^ 2)
+    (A := A / b ^ (2 * α)) hR hC hα hδ fun s hs ↦ (hpower s hs).trans_eq (by
+      rw [Real.div_rpow hs.1.le hb.le]
+      ring)
+  refine ⟨ε, hε, by linarith, (1 + M) * (√B + 1), by positivity, fun z hz ↦ ?_⟩
+  have hzε : ‖z - x₀‖ < ε := by simpa only [mem_ball, dist_eq_norm] using hz.2.1
+  obtain ⟨hE, hz1⟩ := hB _ ⟨norm_pos_iff.2 (sub_ne_zero.2 hz.2.2), hzε⟩
+  have hzR : z ∈ {z : ℂ | 0 ≤ z.im} ∩ (ball x₀ R \ {x₀}) :=
+    ⟨hz.1, ball_subset_ball (by linarith) hz.2.1, hz.2.2⟩
+  -- The small-energy bound controls `∂ₛu`, and the Cauchy--Riemann equation the full differential.
+  calc ‖fderivWithin ℝ u {z | 0 ≤ z.im} z‖
+      ≤ (1 + M) * (√B * ‖z - x₀‖ ^ (α - 1)) :=
+        (fderivWithin ℝ u {z | 0 ≤ z.im} z).norm_le_of_apply_I_eq (hCR z hzR) (hJ z hzR)
+          (hz1 _ (hmean z ⟨hz.1, ball_subset_ball hεR.le hz.2.1, hz.2.2⟩ hE))
+    _ ≤ (1 + M) * (√B + 1) * ‖z - x₀‖ ^ (α - 1) := by
+        rw [mul_assoc]
+        gcongr
+        exact le_add_of_nonneg_right zero_le_one
 
 end NormedSpace
 
