@@ -10,10 +10,8 @@ public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Period
 public import TauCeti.Combinatorics.SimpleGraph.CycleGraph.AdjSpectrum
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum.Sum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
-import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Complement
-import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
 # When adjacency eigenvalues fail to detect an odd cycle
@@ -46,27 +44,13 @@ private theorem not_isBipartite_triangle_sum {V : Type*} {G : SimpleGraph V} :
 
 /-- Without connectedness, period two at a vertex need not imply bipartiteness.
 Here `cycleGraph 2` is a single edge. -/
-theorem not_isBipartite_and_period_eq_two_triangle_sum_edge :
+theorem not_isBipartite_and_period_adjMatrix_eq_two_triangle_sum_edge :
     let G := cycleGraph 3 ⊕g cycleGraph 2
     ¬ G.IsBipartite ∧ ∀ v : Fin 2, (G.adjMatrix ℝ).period (.inr v) = 2 := by
   refine ⟨not_isBipartite_triangle_sum, fun v ↦ ?_⟩
-  have h : ((cycleGraph 3 ⊕g cycleGraph 2).adjMatrix ℝ).returnLengths (.inr v) =
-      ((cycleGraph 2).adjMatrix ℝ).returnLengths v := by
-    ext k
-    simp [adjMatrix_sum, fromBlocks_diagonal_pow]
-  rw [period_def, h, ← period_def]
+  rw [adjMatrix_sum, period_fromBlocks_zero_zero_inr]
   exact (connected_cycleGraph_add_one (n := 1)).period_adjMatrix_eq_two
     (isBipartite_cycleGraph_iff.mpr (.inl (by decide))) v
-
-/-- The triangle and square together are two-regular. -/
-theorem isRegularOfDegree_triangle_sum_square
-    {_ : (cycleGraph 3 ⊕g cycleGraph 4).LocallyFinite} :
-    (cycleGraph 3 ⊕g cycleGraph 4).IsRegularOfDegree 2 := by
-  rintro (v | v)
-  · rw [degree_sum_inl]
-    exact isRegularOfDegree_cycleGraph (by decide) v
-  · rw [degree_sum_inr]
-    exact isRegularOfDegree_cycleGraph (by decide) v
 
 /-- The all-ones vector is a positive eigenvector for `2`, yet `-2` also occurs despite
 the triangle. Thus connectedness matters in the criterion using the negative Perron root. -/
@@ -74,7 +58,10 @@ theorem not_isBipartite_and_neg_two_mem_spectrum_triangle_sum_square :
     let G := cycleGraph 3 ⊕g cycleGraph 4
     ¬ G.IsBipartite ∧ G.adjMatrix ℝ *ᵥ 1 = (2 : ℝ) • 1 ∧ -2 ∈ spectrum ℝ (G.adjMatrix ℝ) := by
   refine ⟨not_isBipartite_triangle_sum, ?_, ?_⟩
-  · simpa using isRegularOfDegree_triangle_sum_square.adjMatrix_mulVec_one (R := ℝ)
+  · -- Match the finite-vertex instance in `adjMatrix_mulVec_one`.
+    let : (cycleGraph 3 ⊕g cycleGraph 4).LocallyFinite := fun _ ↦ Subtype.fintype _
+    simpa using ((isRegularOfDegree_cycleGraph (n := 3) (by decide)).sum
+      (isRegularOfDegree_cycleGraph (n := 4) (by decide))).adjMatrix_mulVec_one (R := ℝ)
   · rw [← mem_adjSpectrum_iff, adjSpectrum_sum, Multiset.mem_add]
     right
     have hb : (cycleGraph 4).IsBipartite := isBipartite_cycleGraph_iff.mpr (.inl (by decide))
@@ -104,7 +91,7 @@ theorem adjSpectrum_triangle_sum_hexagon :
   norm_num [-Multiset.add_cons, Multiset.cons_add]
 
 /-- The factored characteristic polynomial displays the asymmetric multiplicities. -/
-theorem charpoly_triangle_sum_hexagon :
+theorem charpoly_adjMatrix_triangle_sum_hexagon :
     ((cycleGraph 3 ⊕g cycleGraph 6).adjMatrix ℝ).charpoly =
       (X - 2) ^ 2 * (X + 2) * (X - 1) ^ 2 * (X + 1) ^ 4 := by
   rw [charpoly_adjMatrix_eq_prod, adjSpectrum_triangle_sum_hexagon]
@@ -112,7 +99,7 @@ theorem charpoly_triangle_sum_hexagon :
   ring
 
 /-- The two extreme eigenvalues have different algebraic multiplicities. -/
-theorem rootMultiplicity_triangle_sum_hexagon :
+theorem rootMultiplicity_charpoly_adjMatrix_triangle_sum_hexagon :
     let p := ((cycleGraph 3 ⊕g cycleGraph 6).adjMatrix ℝ).charpoly
     p.rootMultiplicity 2 = 2 ∧ p.rootMultiplicity (-2) = 1 := by
   dsimp only
