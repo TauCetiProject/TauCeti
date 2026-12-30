@@ -16,7 +16,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
-import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.CategoryTheory.Comma.Over.LeftPullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
@@ -110,7 +109,7 @@ theorem epi : Epi p := by
 
 /-- Consecutive maps of a short exact sequence compose to zero. -/
 theorem hom_comp_hom_eq_zero : i.hom ≫ p.hom = 0 :=
-  Grp.comp_eq_zero_of_isPullback i.hom p.hom h.isPullback
+  Grp.comp_eq_zero_of_commSq_one i.hom p.hom h.isPullback.toCommSq
 
 /-- The first map of a short exact sequence is a kernel of the second in `Grp (Over S)`: the
 canonical homomorphism to the categorical kernel is an isomorphism. -/
@@ -171,13 +170,10 @@ theorem finrank_hom_hom_hom_left (y : Q.carrier) :
 `Q` lifts to a point of `G` after a finite locally free surjective base change. -/
 theorem exists_comp_right_eq_comp {Z : Over S} (x : Z ⟶ Q.toOver) :
     ∃ (Z' : Over S) (c : Z' ⟶ Z) (y : Z' ⟶ G.toOver), IsFinite c.left ∧ Flat c.left ∧
-      LocallyOfFinitePresentation c.left ∧ Surjective c.left ∧ y ≫ p.hom.hom.hom = c ≫ x :=
-  ⟨_, Over.leftPullbackFst x p.hom.hom.hom, Over.leftPullbackSnd _ _,
-    MorphismProperty.leftPullbackFst_left (P := @IsFinite) _ _ inferInstance,
-    MorphismProperty.leftPullbackFst_left (P := @Flat) _ _ h.flat,
-    MorphismProperty.leftPullbackFst_left (P := @LocallyOfFinitePresentation) _ _ inferInstance,
-    MorphismProperty.leftPullbackFst_left (P := @Surjective) _ _ h.surjective,
-    (Over.leftPullback_condition _ _).symm⟩
+      LocallyOfFinitePresentation c.left ∧ Surjective c.left ∧ y ≫ p.hom.hom.hom = c ≫ x := by
+  obtain ⟨Z', c, y, hy, hc⟩ := Over.exists_comp_eq_comp x p.hom.hom.hom
+  exact ⟨Z', c, y, hc @IsFinite inferInstance, hc @Flat h.flat,
+    hc @LocallyOfFinitePresentation inferInstance, hc @Surjective h.surjective, hy⟩
 
 /-- **The rank is multiplicative in short exact sequences.** -/
 theorem finrank_structureMap_eq_mul (s : S) :
@@ -273,15 +269,14 @@ theorem isShortExact_iff_finrank_structureMap_eq_mul {i : A ⟶ G} {p : G ⟶ Q}
   have : Mono i.hom.hom.hom := h.mono_fst_of_mono
   obtain ⟨H, q, hq⟩ := exists_isShortExact i
   obtain ⟨j, rfl, -⟩ :=
-    (hq.existsUnique_comp_eq_right_iff p).2 (Grp.comp_eq_zero_of_isPullback i.hom p.hom h)
+    (hq.existsUnique_comp_eq_right_iff p).2 (Grp.comp_eq_zero_of_commSq_one i.hom p.hom h.toCommSq)
   have := hq.flat
   have := hq.surjective
   -- `j : H ⟶ Q` is a closed immersion of finite flat schemes of the same rank.
   have : Mono j.hom.hom.hom := GroupScheme.mono_of_isPullback_comp q.hom.hom.hom j.hom.hom.hom
-    (hq.isPullback.w.trans Hom.one_def.symm) h
-  have : IsFinite H.toOver.hom := H.finite
-  have : IsFinite Q.toOver.hom := Q.finite
-  have := j.hom.hom.hom.isClosedImmersion_left
+    (hq.isPullback.w.trans Hom.one_def.symm) (by simpa only [comp_hom, Grp.comp_hom_hom] using h)
+  have : IsClosedImmersion j.hom.hom.hom.left :=
+    (IsClosedImmersion.iff_isFinite_and_mono _).mpr ⟨inferInstance, inferInstance⟩
   have hj : j.hom.hom.hom.left ≫ Q.structureMap = H.structureMap := Over.w j.hom.hom.hom
   have : Flat (j.hom.hom.hom.left ≫ Q.structureMap) := hj ▸ H.flat
   have : IsIso j.hom.hom.hom.left := by

@@ -40,14 +40,6 @@ theorem comp_eq_id_zpow_of_comp_eq_id_zpow {A B : C} [GrpObj A] [GrpObj B] {a : 
     [IsMonHom a] [Mono a] {n : ℤ} (h : b ≫ a = 𝟙 B ^ n) : a ≫ b = 𝟙 A ^ n := by
   simp [← cancel_mono a, h, GrpObj.comp_zpow, GrpObj.zpow_comp]
 
-/-- Inserting the `n`-th power map before a homomorphism `b` raises a composite `a ≫ b` to the
-`n`-th power. -/
-@[to_additive /-- Inserting multiplication by `n` before a homomorphism `b` multiplies a composite
-`a ≫ b` by `n`. -/]
-theorem comp_id_zpow_comp {X B Y : C} [GrpObj B] [GrpObj Y] (a : X ⟶ B) (n : ℤ) (b : B ⟶ Y)
-    [IsMonHom b] : a ≫ (𝟙 B ^ n) ≫ b = (a ≫ b) ^ n := by
-  simp [GrpObj.comp_zpow, GrpObj.zpow_comp]
-
 /-- Let `j : A ⟶ B` and `i : A' ⟶ B` be the fibres over the unit of the `m`-th and of the
 `n * m`-th power maps of a group object `B`, and let `α : A' ⟶ A` be induced by the `n`-th power
 map. Then `α` is the base change of the `n`-th power map of `B` along `j`. -/

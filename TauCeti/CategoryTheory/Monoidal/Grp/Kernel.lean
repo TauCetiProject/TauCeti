@@ -39,9 +39,10 @@ theorem comp_eq_zero_of_commSq
   simpa [Hom.one_def] using
     comp_eq_toUnit_comp_one_of_rightTranslationAlong_comp_eq i.hom.hom q.hom.hom h.w.symm
 
-/-- If `N` is the fibre of `q` over the unit, then the composite `N ⟶ G ⟶ Q` is zero. -/
-theorem comp_eq_zero_of_isPullback
-    (h : IsPullback i.hom.hom (toUnit N.X) q.hom.hom η[Q.X]) : i ≫ q = 0 := by
+/-- If `N ⟶ G ⟶ Q` factors through the unit of `Q`, for instance if `N` is the fibre of `q` over the
+unit, then this composite is zero. -/
+theorem comp_eq_zero_of_commSq_one
+    (h : CommSq i.hom.hom (toUnit N.X) q.hom.hom η[Q.X]) : i ≫ q = 0 := by
   apply Grp.hom_ext
   rw [Grp.comp_hom_hom, h.w, Grp.zero_hom, Mon.zero_hom]
 

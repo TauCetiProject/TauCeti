@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 import TauCeti.CategoryTheory.Monoidal.Grp.Cokernel
-import TauCeti.CategoryTheory.Comma.Over.LeftPullback
 import TauCeti.CategoryTheory.EffectiveEpi.Over
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 import Mathlib.AlgebraicGeometry.Sites.Fpqc
@@ -101,17 +100,15 @@ theorem mono_of_isPullback_comp {A G H Q : Over S} [GrpObj H] [MonObj Q] {i : A 
   rw [IsMonHom.mono_iff_forall_eq_one]
   intro Z x hx
   -- Over the flat cover `c` of `Z`, the point `x` of `H` lifts to a point `d` of `G`.
-  let c := Over.leftPullbackFst x q
-  let d := Over.leftPullbackSnd x q
-  have hcd : c ≫ x = d ≫ q := Over.leftPullback_condition x q
+  obtain ⟨Z', c, d, hcd, hc⟩ := Over.exists_comp_eq_comp x q
   have : Epi c := by
-    have : Flat c.left := MorphismProperty.leftPullbackFst_left (P := @Flat) x q ‹_›
-    have : Surjective c.left := MorphismProperty.leftPullbackFst_left (P := @Surjective) x q ‹_›
+    have : Flat c.left := hc @Flat ‹_›
+    have : Surjective c.left := hc @Surjective ‹_›
     have := Flat.epi_of_flat_of_surjective c.left
     exact Over.epi_of_epi_left _
   -- The lift is a point of the fibre `A`, so it is killed by `q`.
   obtain ⟨a, ha, -⟩ := h.exists_lift d (toUnit _)
-    (by rw [← reassoc_of% hcd, hx, MonObj.comp_one, Hom.one_def])
-  simp [← cancel_epi c, hcd, ← ha, hq]
+    (by rw [reassoc_of% hcd, hx, MonObj.comp_one, Hom.one_def])
+  simp [← cancel_epi c, ← hcd, ← ha, hq]
 
 end TauCeti.GroupScheme

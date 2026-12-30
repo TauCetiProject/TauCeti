@@ -36,8 +36,7 @@ points it sends to `1` are the trivial ones. -/
 monomorphism if and only if the only points it sends to `0` are the trivial ones. -/]
 theorem IsMonHom.mono_iff_forall_eq_one [GrpObj G] [MonObj H] (f : G ⟶ H) [IsMonHom f] :
     Mono f ↔ ∀ ⦃X : C⦄ (x : X ⟶ G), x ≫ f = 1 → x = 1 :=
-  ⟨fun _ X ↦ (injective_iff_map_eq_one (IsMonHom.monoidHom f X)).1 fun _ _ ↦ (cancel_mono f).1,
-    fun h ↦ ⟨fun {X} _ _ hxy ↦
-      (injective_iff_map_eq_one (IsMonHom.monoidHom f X)).2 (h (X := X)) hxy⟩⟩
+  (mono_iff_forall_injective f).trans <|
+    forall_congr' fun X ↦ injective_iff_map_eq_one (IsMonHom.monoidHom f X)
 
 end CategoryTheory
