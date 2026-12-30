@@ -404,6 +404,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.finite_cohomology_X₃ (hS : S.S
     [_root_.IsNoetherian R (Cohomology S.X₁ n₁)] :
     Module.Finite R (Cohomology S.X₃ n₀) := by
   subst h
+  have : Module.Finite R (cohomologyδBaseLinear R X hS n₀ (n₀ + 1) rfl).range :=
+    Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
   exact (exact_cohomologyMapBaseLinear_cohomologyδBaseLinear R X hS n₀).moduleFinite
 
 variable {X}
