@@ -26,6 +26,7 @@ public section
 namespace TauCeti
 
 /-- A point of the circle has order at most `n` if and only if `2 ≤ n`. -/
+@[simp]
 theorem _root_.Circle.hasMengerOrderLE_iff {z : Circle} {n : ℕ} :
     HasMengerOrderLE z n ↔ 2 ≤ n := by
   obtain ⟨t, rfl⟩ := Circle.exp_surjective z

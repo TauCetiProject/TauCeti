@@ -137,15 +137,15 @@ protected theorem mono (h : HasMengerOrderLE x m) (hmn : m ≤ n) : HasMengerOrd
 closure whose frontier has at most `n` points. -/
 theorem exists_isOpen_closure_subset [RegularSpace X] (h : HasMengerOrderLE x n) {w : Set X}
     (hw : w ∈ 𝓝 x) : ∃ v, IsOpen v ∧ x ∈ v ∧ closure v ⊆ w ∧ (frontier v).encard ≤ n := by
-  obtain ⟨t, ht, htc, htw⟩ := exists_mem_nhds_isClosed_subset hw
-  obtain ⟨v, hvt, hvo, hxv, hv⟩ := h t ht
-  exact ⟨v, hvo, hxv, (closure_minimal hvt htc).trans htw, hv⟩
+  obtain ⟨v, ⟨⟨hvo, hxv⟩, hv⟩, hvw⟩ :=
+    (hasMengerOrderLE_iff_hasBasis.1 h).nhds_closure.mem_iff.1 hw
+  exact ⟨v, hvo, hxv, hvw, hv⟩
 
 end HasMengerOrderLE
 
 /-! ### Subspaces and homeomorphisms -/
 
-/-- The order of a point does not increase under an embedding: `x` has order at most `n` if its
+/-- The order of a point does not decrease under an embedding: `x` has order at most `n` if its
 image has. -/
 theorem _root_.Topology.IsEmbedding.hasMengerOrderLE {f : X → Y} (hf : IsEmbedding f)
     (h : HasMengerOrderLE (f x) n) : HasMengerOrderLE x n := by
@@ -170,15 +170,14 @@ neighbourhood of `0` contained in `Kᶜ` contains all but finitely many points o
 theorem _root_.Topology.IsOpenEmbedding.hasMengerOrderLE_iff [RegularSpace Y] {f : X → Y}
     (hf : IsOpenEmbedding f) : HasMengerOrderLE (f x) n ↔ HasMengerOrderLE x n := by
   refine ⟨hf.isEmbedding.hasMengerOrderLE, fun h w hw ↦ ?_⟩
+  have hb := (hasMengerOrderLE_iff_hasBasis.1 h).map f
+  rw [hf.map_nhds_eq x] at hb
   -- A neighbourhood of `x` whose image has its closure in `w` and in the range of `f`.
-  obtain ⟨t, ht, htc, htw⟩ := exists_mem_nhds_isClosed_subset
+  obtain ⟨v, ⟨⟨hvo, hxv⟩, hv⟩, hvw⟩ := hb.nhds_closure.mem_iff.1
     (inter_mem hw (hf.isOpen_range.mem_nhds (mem_range_self x)))
-  obtain ⟨v, hvt, hvo, hxv, hv⟩ := h (f ⁻¹' t) (hf.continuous.continuousAt ht)
-  have hvt' : f '' v ⊆ t := image_subset_iff.2 hvt
-  refine ⟨f '' v, hvt'.trans (htw.trans inter_subset_left), hf.isOpenMap v hvo,
+  refine ⟨f '' v, subset_closure.trans (hvw.trans inter_subset_left), hf.isOpenMap v hvo,
     mem_image_of_mem f hxv, ?_⟩
-  rwa [hf.frontier_image ((closure_minimal hvt' htc).trans (htw.trans inter_subset_right)),
-    hf.injective.encard_image]
+  rwa [hf.frontier_image (s := v) (hvw.trans inter_subset_right), hf.injective.encard_image]
 
 /-- In a regular space, a point of an open subspace has the same order in the subspace as in the
 space. -/
@@ -250,6 +249,7 @@ theorem hasMengerOrderLE_zero_iff_subsingleton [PreconnectedSpace X] [T1Space X]
 
 A T₀ space is not enough: in the Sierpiński space, the only neighbourhood of the closed point is the
 whole space, so that this point has order at most `0`. -/
+@[simp]
 theorem not_hasMengerOrderLE_zero [PreconnectedSpace X] [T1Space X] [Nontrivial X] (x : X) :
     ¬ HasMengerOrderLE x 0 := by
   rw [hasMengerOrderLE_zero_iff_subsingleton, not_subsingleton_iff_nontrivial]
