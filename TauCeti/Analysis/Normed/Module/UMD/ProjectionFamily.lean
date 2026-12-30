@@ -44,8 +44,7 @@ private theorem CubeBound.norm_sum_range_conditionalDifference_le
     (a : ℕ → 𝕜) (ha : ∀ j, ‖a j‖ ≤ 1) (n : ℕ) :
     ‖∑ j ∈ Finset.range (n + 1), a j •
       (F.conditionalDifferenceProjectionFamily 𝕜 E p μ).component j f‖ ≤ C * ‖f‖ := by
-  obtain ⟨g, hg, -, heq⟩ := exists_martingaleOnCover_ae_eq_of_isRelativeCondExp
-    (fun n ↦ (Lp.memLp f).sigmaIntegrable (F.le n) Fact.out)
+  obtain ⟨g, hg, -, heq⟩ := (Lp.memLp f).exists_martingaleOnCover_ae_eq Fact.out
     fun n ↦ isRelativeCondExp_relativeCondExpLpCLM (𝕜 := 𝕜) (F.le n) f
   have ht := hC.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover hg Fact.out hp
     (fun j _ ↦ a j) (fun _ _ ↦ aestronglyMeasurable_const)
