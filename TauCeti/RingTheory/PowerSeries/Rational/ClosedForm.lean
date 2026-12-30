@@ -7,10 +7,8 @@ module
 
 public import TauCeti.RingTheory.PowerSeries.Rational.ExceptionalCorrection
 import TauCeti.Algebra.LinearRecurrence.ClosedForm
-import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
-import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.RingTheory.PowerSeries.LinearRecurrence
 import TauCeti.RingTheory.PowerSeries.Rational.LowestTerms
@@ -73,29 +71,6 @@ open scoped Polynomial
 
 namespace PowerSeries
 
-/-- The polynomials `∏ γ ∈ s, (X - γ) ^ m γ` and `Q = ∏ γ ∈ s, (1 - γ X) ^ m γ` are reflections of
-each other. So the first one, evaluated at the shift of sequences, annihilates `f` if and only if
-`∑ f(n) Xⁿ` is a proper fraction with denominator `Q`. -/
-private theorem aeval_prod_X_sub_C_pow_eq_zero_iff {R : Type*} [CommRing R] [IsDomain R]
-    {s : Finset R} {m : R → ℕ} {f : ℕ → R} {Q : R[X]} (hs : ∀ γ ∈ s, γ ≠ 0)
-    (hQ : Q = ∏ γ ∈ s, (1 - Polynomial.C γ * Polynomial.X) ^ m γ) :
-    Polynomial.aeval (LinearMap.funLeft R R Nat.succ)
-        (∏ γ ∈ s, (Polynomial.X - Polynomial.C γ) ^ m γ) f = 0 ↔
-      ∃ A : R[X], A.degree < Q.degree ∧ mk f * (Q : R⟦X⟧) = A := by
-  have hdeg : Q.degree = (∑ γ ∈ s, m γ : ℕ) := by
-    rw [hQ, Polynomial.degree_prod, Nat.cast_sum]
-    refine Finset.sum_congr rfl fun γ hγ ↦ ?_
-    have h := Polynomial.natDegree_one_sub_C_mul_X_pow (hs γ hγ) 1
-    rw [pow_one] at h
-    rw [Polynomial.degree_pow, Polynomial.degree_eq_natDegree
-      (Polynomial.one_sub_C_mul_X_ne_zero γ), h, Nat.cast_one, nsmul_one]
-  have hrefl : (∏ γ ∈ s, (Polynomial.X - Polynomial.C γ) ^ m γ).reflect (∑ γ ∈ s, m γ) = Q := by
-    rw [Polynomial.reflect_prod _ _ _ fun γ _ ↦ by simp, hQ]
-    simp only [Polynomial.reflect_X_sub_C_pow]
-  have h := aeval_funLeft_succ_tail_eq_zero_iff_exists_degree_lt
-    (Polynomial.natDegree_prod_X_sub_C_pow s (fun γ ↦ γ) m).le f 0
-  simpa only [add_zero, hrefl, hdeg, mul_comm] using h
-
 variable {K : Type*} [Field K] {s : Finset K} {m : K → ℕ} {f : ℕ → K} {P Q : K[X]} {p : K → K[X]}
 
 /-- **Closed form of the coefficients of a proper fraction**: over a field of characteristic zero,
@@ -107,17 +82,15 @@ theorem exists_degree_lt_iff_exists_eq_sum_eval_mul_pow [CharZero K]
     (∃ R : K[X], R.degree < Q.degree ∧ mk f * (Q : K⟦X⟧) = R) ↔
       ∃ p : K → K[X], (∀ γ ∈ s, (p γ).degree < m γ) ∧
         ∀ n, f n = ∑ γ ∈ s, (p γ).eval (n : K) * γ ^ n := by
-  rw [← aeval_prod_X_sub_C_pow_eq_zero_iff hs hQ,
+  have hdeg : Q.degree = (∑ γ ∈ s, m γ : ℕ) := by
+    rw [hQ, Polynomial.degree_prod, Nat.cast_sum]
+    refine Finset.sum_congr rfl fun γ hγ ↦ ?_
+    have h := Polynomial.natDegree_one_sub_C_mul_X_pow (hs γ hγ) 1
+    rw [pow_one] at h
+    rw [Polynomial.degree_pow, Polynomial.degree_eq_natDegree
+      (Polynomial.one_sub_C_mul_X_ne_zero γ), h, Nat.cast_one, nsmul_one]
+  rw [hdeg, hQ, ← aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt s (fun γ ↦ γ),
     TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff hs]
-
-/-- Subtracting from `f` the coefficients of the quotient `P / Q` leaves the coefficients of the
-proper fraction of `P % Q` by `Q`. -/
-private theorem mk_sub_coeff_div_mul_coe (hf : mk f * (Q : K⟦X⟧) = P) :
-    mk (fun n ↦ f n - (P / Q).coeff n) * (Q : K⟦X⟧) = (P % Q : K[X]) := by
-  rw [← add_coe_exceptionalCorrection_mul_coe hf]
-  congr 1
-  ext n
-  simp [sub_eq_add_neg]
 
 /-- Let `∑ f(n) Xⁿ` be the fraction of `P` by a nonzero polynomial `Q`, and let `s` consist of
 nonzero elements. The closed form `f(n) = ∑ γ ∈ s, p γ (n) * γ ^ n` holds for all large `n` if and
@@ -218,13 +191,14 @@ theorem degree_lt_of_eventually_eq_sum_eval_mul_pow (hs : ∀ γ ∈ s, γ ≠ 0
   let p' : FractionRing R → (FractionRing R)[X] := Function.extend φ (fun γ ↦ (p γ).map φ) 0
   have hm' (γ : R) : m' (φ γ) = m γ := hφ.extend_apply _ _ γ
   have hp' (γ : R) : p' (φ γ) = (p γ).map φ := hφ.extend_apply _ _ γ
+  have hmk : mk (fun n ↦ φ (f n)) = PowerSeries.map φ (mk f) := by
+    ext n
+    simp only [coeff_map, coeff_mk]
   obtain ⟨q, hq, h⟩ := exists_eventually_eq_sum_eval_mul_pow_iff (s := s.map ⟨φ, hφ⟩) (m := m')
     (f := fun n ↦ φ (f n)) (P := P.map φ) (Q := Q.map φ)
     (by simpa [map_eq_zero_iff φ hφ] using hs)
     (by simp [hQ, Polynomial.map_prod, hm'])
-    (by
-      have := congrArg (PowerSeries.map φ) hf
-      rwa [map_mul, ← Polynomial.polynomial_map_coe, ← Polynomial.polynomial_map_coe] at this)
+    (by rw [hmk, Polynomial.polynomial_map_coe, Polynomial.polynomial_map_coe, ← map_mul, hf])
   have hγ' : φ γ ∈ s.map ⟨φ, hφ⟩ := Finset.mem_map_of_mem ⟨φ, hφ⟩ hγ
   have hpq := (h p').1 (hp.mono fun n hn ↦ by simp [hn, hp']) _ hγ'
   rw [← Polynomial.degree_map_eq_of_injective hφ, ← hp', hpq, ← hm']
@@ -264,8 +238,8 @@ theorem one_sub_C_mul_X_pow_dvd_iff_degree_lt (hs : ∀ γ ∈ s, γ ≠ 0)
     -- The series of the closed form is a fraction with denominator `Q'`, and it differs from
     -- `∑ f(n) Xⁿ` by a polynomial `L`.
     let e (n : ℕ) : R := ∑ δ ∈ s, (p δ).eval (n : R) * δ ^ n
-    obtain ⟨A, -, hA⟩ := (aeval_prod_X_sub_C_pow_eq_zero_iff (f := e) hs rfl).1 <|
-      TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero hdeg fun δ hδ ↦
+    obtain ⟨A, -, hA⟩ := (aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_degree_lt
+      s (fun δ ↦ δ) m' e).1 <| TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero hdeg fun δ hδ ↦
         Finset.dvd_prod_of_mem (fun δ ↦ (Polynomial.X - Polynomial.C δ) ^ m' δ) hδ
     obtain ⟨N, hN⟩ := eventually_atTop.1 hp
     obtain ⟨L, hL⟩ := (exists_coe_eq_iff (φ := mk f - mk e)).2

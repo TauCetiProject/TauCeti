@@ -39,11 +39,13 @@ distinct roots are linearly independent (`TauCeti.linearIndependent_geometric`),
 The solutions of `E` are the sequences annihilated by its characteristic polynomial, evaluated at
 the forward shift (`LinearRecurrence.isSolution_iff_aeval_charPoly_apply`). The closed form with
 polynomial coefficients is therefore proved for the sequences annihilated by a product
-`∏ θ ∈ s, (X - θ) ^ m θ` with nonzero `θ`, by a dimension count. Each `n ↦ p.eval n * θ ^ n` with
-`deg p < m θ` is annihilated by the product. These sequences form a space of dimension `∑ θ, m θ`,
-mapped injectively into the space of annihilated sequences by the uniqueness theorem
-`TauCeti.eq_zero_of_sum_eval_mul_pow_eq_zero`. The latter space is the solution space of the
-recurrence with this characteristic polynomial, so it has the same dimension, and the map is onto.
+`∏ θ ∈ s, (X - θ) ^ m θ` with nonzero `θ`, by a dimension count. The families of polynomials `P θ`,
+for `θ ∈ s`, with `deg (P θ) < m θ` form the space `Π θ : s, degreeLT K (m θ)`, of dimension
+`∑ θ ∈ s, m θ`. The linear map that sends such a family to the sequence
+`n ↦ ∑ θ ∈ s, (P θ).eval n * θ ^ n` takes values in the space of annihilated sequences, and it is
+injective by the uniqueness theorem `TauCeti.eq_zero_of_sum_eval_mul_pow_eq_zero`. The space of
+annihilated sequences is the solution space of the recurrence with this characteristic polynomial,
+so it has the same dimension, and the map is onto.
 
 ## Main results
 
@@ -69,6 +71,11 @@ recurrence with this characteristic polynomial, so it has the same dimension, an
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), §8.4, Theorem 8.17.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, second edition, Theorem 4.1.1,
   pp. 535–536.
+* The statement of `TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff` is adapted from
+  AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: it is the equivalence of the recurrence and the closed
+  form in `tfae_mk_mul_eq_satisfiesRecurrence_expPolySum` in
+  `EnumerativeCombinatorics/RationalSeries/ExpPolySum.lean`.
 -/
 
 public section
