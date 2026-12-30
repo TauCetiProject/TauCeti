@@ -332,6 +332,10 @@ abbrev unmarkedLevelIsoSetoid [IsEmpty ι] (K : Subgroup (GL n 𝔸ᶠ[E])) :
   r a b := ∃ z, IsLevelIso K z a b
   iseqv := isLevelIso_equivalence fun ⟨i⟩ ↦ isEmptyElim i
 
+/-- The isomorphism classes at level `K` of moduli points without marked vectors. -/
+abbrev UnmarkedLevelIsoQuotient [IsEmpty ι] (K : Subgroup (GL n 𝔸ᶠ[E])) :=
+  Quotient (unmarkedLevelIsoSetoid (Φ := Φ) (φ₀ := φ₀) (ι := ι) K)
+
 /-- **Isomorphisms under the action**: an isomorphism `a ≅_K b` at level `K` is an isomorphism
 `a·(g, α) ≅ b·(g, α)` at level `g⁻¹ K g`, the subgroup of the `k` with `g k g⁻¹ ∈ K`. -/
 theorem IsLevelIso.act {z : GL n E} (h : IsLevelIso K z a b) (g : unitarySimilitudesPlus E n)

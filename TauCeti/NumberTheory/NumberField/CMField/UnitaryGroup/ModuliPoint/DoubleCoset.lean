@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint.LeftAction
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.PosDef
@@ -40,6 +39,10 @@ moduli points without marked vectors modulo isomorphism at level `K`.
 ## Main definitions
 
 * `TauCeti.ModuliPoint.ofFrame`: the moduli point `(x_β g, J)` with marked vectors `0`.
+* `TauCeti.ModuliPoint.FrameReflection`, `TauCeti.ModuliPoint.LevelCosets`: the factors of
+  `X_β × GU¹/K`.
+* `TauCeti.ModuliPoint.frameMulAction`, `TauCeti.ModuliPoint.FrameOrbitQuotient`: the action
+  of `U_β` on these factors and its orbit quotient.
 
 ## Main results
 
@@ -50,6 +53,7 @@ moduli points without marked vectors modulo isomorphism at level `K`.
 * `TauCeti.ModuliPoint.exists_mem_isLevelIso_ofFrame`,
   `TauCeti.ModuliPoint.exists_isLevelIso_ofFrame_iff_of_mem`: the comparison for a set `𝓑` of
   representatives.
+* `TauCeti.ModuliPoint.frameOrbitRel_mk_iff`: the frame orbit criterion on representatives.
 * `TauCeti.ModuliPoint.equivLevelIsoQuotOfFrame`: the induced bijection of quotient types.
 -/
 
@@ -226,6 +230,101 @@ theorem exists_isLevelIso_ofFrame_iff_of_mem {K : Subgroup (GL n 𝔸ᶠ[E])}
     exact ⟨u, (isLevelIso_ofFrame_iff hK _ _ _ _ g g' hJ hJ' hβJ hβJ').2
       ⟨by rw [← star_eq_conjTranspose]; exact mem_unitaryGroupOf_iff.1 hu, hJJ', hk⟩⟩
 
+/-- The space `X_β` of negative reflections `J` for which `φ(β) J` is positive definite. -/
+abbrev FrameReflection (φ : E →+* ℂ) (β : Matrix n n E) :=
+  {J : Matrix n n ℂ // J.IsNegReflection ∧ (β.map φ * J).PosDef}
+
+/-- The left cosets `gK` of the level restricted to `GU¹`. -/
+abbrev LevelCosets (K : Subgroup (GL n 𝔸ᶠ[E])) :=
+  unitarySimilitudesOne E n ⧸ K.subgroupOf (unitarySimilitudesOne E n)
+
+private def frameReflectionConj (φ : E →+* ℂ) (u : unitaryGroupOf β)
+    (J : FrameReflection φ β) : FrameReflection φ β :=
+  ⟨ConjAct.toConjAct (GeneralLinearGroup.map φ u.val) • J.val, by
+    rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
+    exact J.property.1.conj _, by
+    have h := map_conjTranspose_mul_mul_mul_eq (φ := φ) (y := u.val) (J := J.val) rfl β
+    simp only [← star_eq_conjTranspose, mem_unitaryGroupOf_iff.1 u.property] at h
+    apply (GeneralLinearGroup.map φ u.val).isUnit.posDef_star_left_conjugate_iff.1
+    rw [GeneralLinearGroup.val_map_apply, ← h]
+    exact J.property.2⟩
+
+/-- The action of `U(β)` on `X_β × GU¹/K`. It conjugates the reflection at `φ` and multiplies
+the coset on the left through the frame homomorphism associated to `hx`. -/
+@[instance_reducible]
+def frameMulAction (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E])) (hx : IsFrameFor E β x) :
+    MulAction (unitaryGroupOf β) (FrameReflection φ β × LevelCosets K) where
+  smul u p := (frameReflectionConj φ u p.1, hx.unitarySimilitudesOneHom u • p.2)
+  one_smul p := by
+    -- Reduce the in-progress action's projections to the two coordinate expressions.
+    refine Prod.ext (Subtype.ext ?_) ?_
+    · change (frameReflectionConj φ 1 p.1).val = p.1.val
+      simp [frameReflectionConj]
+    · change hx.unitarySimilitudesOneHom 1 • p.2 = p.2
+      simp
+  mul_smul u v p := by
+    -- Reduce the in-progress action's projections before using the two action laws.
+    refine Prod.ext (Subtype.ext ?_) ?_
+    · change (frameReflectionConj φ (u * v) p.1).val =
+        (frameReflectionConj φ u (frameReflectionConj φ v p.1)).val
+      simp [frameReflectionConj, mul_smul]
+    · change hx.unitarySimilitudesOneHom (u * v) • p.2 =
+        hx.unitarySimilitudesOneHom u • (hx.unitarySimilitudesOneHom v • p.2)
+      simp [mul_smul]
+
+/-- The first coordinate of the frame action is conjugation on the reflection. -/
+theorem frameMulAction_smul_fst (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E]))
+    (hx : IsFrameFor E β x) (u : unitaryGroupOf β) (p : FrameReflection φ β × LevelCosets K) :
+    (@SMul.smul _ _ (frameMulAction φ K hx).toSMul u p).1.val =
+      ConjAct.toConjAct (GeneralLinearGroup.map φ u.val) • p.1.val :=
+  (rfl)
+
+/-- The frame action multiplies the second coordinate on the left by the frame conjugate. -/
+theorem frameMulAction_smul_snd (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E]))
+    (hx : IsFrameFor E β x) (u : unitaryGroupOf β) (p : FrameReflection φ β × LevelCosets K) :
+    (@SMul.smul _ _ (frameMulAction φ K hx).toSMul u p).2 = hx.unitarySimilitudesOneHom u • p.2 :=
+  (rfl)
+
+/-- The orbit setoid of the frame action on `X_β × GU¹/K`. -/
+abbrev frameOrbitRel (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E])) (hx : IsFrameFor E β x) :=
+  @MulAction.orbitRel (unitaryGroupOf β) (FrameReflection φ β × LevelCosets K) _
+    (frameMulAction φ K hx)
+
+/-- The orbit quotient `U(β) ∖ (X_β × GU¹/K)` for the chosen frame of `β`. -/
+abbrev FrameOrbitQuotient (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E])) (hx : IsFrameFor E β x) :=
+  Quotient (frameOrbitRel φ K hx)
+
+/-- Two reflection and coset representatives are in the same frame orbit exactly when a
+rational unitary element conjugates their reflections and carries the first coset to the second. -/
+theorem frameOrbitRel_mk_iff (φ : E →+* ℂ) (K : Subgroup (GL n 𝔸ᶠ[E]))
+    (hx : IsFrameFor E β x) (J J' : FrameReflection φ β) (g g' : unitarySimilitudesOne E n) :
+    frameOrbitRel φ K hx (J, QuotientGroup.mk g) (J', QuotientGroup.mk g') ↔
+      ∃ u ∈ unitaryGroupOf β,
+        ConjAct.toConjAct (GeneralLinearGroup.map φ u) • J.val = J'.val ∧
+        g'.val⁻¹ * (x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) u * x) * g.val ∈ K := by
+  let : MulAction (unitaryGroupOf β) (FrameReflection φ β × LevelCosets K) :=
+    frameMulAction φ K hx
+  rw [MulAction.orbitRel_apply, MulAction.mem_orbit_symm, MulAction.mem_orbit_iff]
+  have coset_eq (v : unitarySimilitudesOne E n) :
+      v • (QuotientGroup.mk g : LevelCosets K) = QuotientGroup.mk g' ↔
+        g'.val⁻¹ * v.val * g.val ∈ K := by
+    rw [MulAction.Quotient.smul_mk, eq_comm, QuotientGroup.eq]
+    simp only [smul_eq_mul, Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc]
+  have smul_iff (u : unitaryGroupOf β) :
+      u • (J, (QuotientGroup.mk g : LevelCosets K)) = (J', QuotientGroup.mk g') ↔
+        ConjAct.toConjAct (GeneralLinearGroup.map φ u.val) • J.val = J'.val ∧
+        g'.val⁻¹ * (x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) u.val * x) * g.val ∈ K := by
+    have fst_eq : (u • (J, (QuotientGroup.mk g : LevelCosets K))).1.val =
+        ConjAct.toConjAct (GeneralLinearGroup.map φ u.val) • J.val :=
+      frameMulAction_smul_fst φ K hx u (J, QuotientGroup.mk g)
+    have snd_eq : (u • (J, (QuotientGroup.mk g : LevelCosets K))).2 =
+        hx.unitarySimilitudesOneHom u • (QuotientGroup.mk g : LevelCosets K) :=
+      frameMulAction_smul_snd φ K hx u (J, QuotientGroup.mk g)
+    rw [Prod.ext_iff, Subtype.ext_iff, fst_eq, snd_eq, coset_eq,
+      IsFrameFor.coe_unitarySimilitudesOneHom]
+  simp only [smul_iff]
+  exact ⟨fun ⟨u, h⟩ ↦ ⟨u.val, u.property, h⟩, fun ⟨u, hu, h⟩ ↦ ⟨⟨u, hu⟩, h⟩⟩
+
 section DoubleQuotient
 
 variable [IsEmpty ι] {K : Subgroup (GL n 𝔸ᶠ[E])}
@@ -239,43 +338,12 @@ variable [IsEmpty ι] {K : Subgroup (GL n 𝔸ᶠ[E])}
     star (z : Matrix n n E) * β' * (z : Matrix n n E) = β → β = β')
 
 local notation "GU₁" => unitarySimilitudesOne E n
-local notation "Cosets" => GU₁ ⧸ Subgroup.subgroupOf K (unitarySimilitudesOne E n)
-local notation "Reflections[" β "]" =>
-  {J : Matrix n n ℂ // Matrix.IsNegReflection J ∧
-    Matrix.PosDef (Matrix.map (β : Matrix n n E) (φ₀ : E →+* ℂ) * J)}
-local notation "FrameOrbit[" β "]" => fun p q : Reflections[β] × Cosets ↦
-  ∃ u ∈ unitaryGroupOf (β : Matrix n n E), ∃ v : GU₁,
-    Subtype.val v = (xf β)⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) u * xf β ∧
-    ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) u) •
-      Subtype.val (Prod.fst p) = Subtype.val (Prod.fst q) ∧ v • Prod.snd p = Prod.snd q
-local notation "LevelClasses" => Quotient (unmarkedLevelIsoSetoid (Φ := Φ) (φ₀ := φ₀) (ι := ι) K)
-include hx in
-private theorem frameOrbit_mk_iff (β : 𝓑) (J J' : Reflections[β]) (g g' : GU₁) :
-    FrameOrbit[β] (J, QuotientGroup.mk g) (J', QuotientGroup.mk g') ↔
-      ∃ u ∈ unitaryGroupOf (β : Matrix n n E),
-        ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) u) • J.val = J'.val ∧
-        g'.val⁻¹ * ((xf β)⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) u * xf β) * g.val ∈
-          K := by
-  have coset_eq (v : GU₁) : v • (QuotientGroup.mk g : Cosets) = QuotientGroup.mk g' ↔
-      g'.val⁻¹ * v.val * g.val ∈ K := by
-    rw [MulAction.Quotient.smul_mk, eq_comm, QuotientGroup.eq]
-    simp only [smul_eq_mul, Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc]
-  constructor
-  · rintro ⟨u, hu, v, hv, hJ, hcos⟩
-    exact ⟨u, hu, hJ, hv ▸ (coset_eq v).1 hcos⟩
-  · rintro ⟨u, hu, hJ, hcos⟩
-    have hxu := Eq.mpr
-      (congrArg (fun B ↦ IsFrameFor E B (xf β)) (mem_unitaryGroupOf_iff.1 hu))
-      (hx β β.property)
-    let v : GU₁ := ⟨(xf β)⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) u * xf β,
-      mem_unitarySimilitudesOne_iff.2 (by
-        simpa only [mul_assoc] using (hx β β.property).inv_mul_map_mul hxu)⟩
-    -- By definition the underlying element of `v` is the frame conjugate.
-    exact ⟨u, hu, v, rfl, hJ, (coset_eq v).2 hcos⟩
+local notation "LevelClasses" => UnmarkedLevelIsoQuotient (Φ := Φ) (φ₀ := φ₀) (ι := ι) K
 
 include hK in
-private theorem mk_ofFrame_eq_of_coset_eq (β : 𝓑) (J : Reflections[β]) {g g' : GU₁}
-    (hh : (QuotientGroup.mk g' : Cosets) = QuotientGroup.mk g) :
+private theorem mk_ofFrame_eq_of_coset_eq (β : 𝓑)
+    (J : FrameReflection (φ₀ : E →+* ℂ) β.val) {g g' : GU₁}
+    (hh : (QuotientGroup.mk g' : LevelCosets K) = QuotientGroup.mk g) :
     (Quotient.mk _ (ofFrame (hx β β.property) (hβ β β.property) g J.property.1 J.property.2) :
       LevelClasses) =
       Quotient.mk _ (ofFrame (hx β β.property) (hβ β β.property) g' J.property.1 J.property.2) := by
@@ -287,57 +355,90 @@ private theorem mk_ofFrame_eq_of_coset_eq (β : 𝓑) (J : Reflections[β]) {g g
     J.property.2 J.property.2).2 ?_⟩
   simp [hmem]
 
-/-- For `K ⊆ GU¹` and a set `𝓑` of representatives of congruence classes of signed-frame forms,
-with chosen frames and positivity at places other than `φ₀`, the disjoint union of the orbit
-quotients of `X_β × GU¹/K` is equivalent to unmarked level-isomorphism classes. The unitary group of
-`β` conjugates the reflection in `X_β` and acts on `GU¹/K` through conjugation by the frame. -/
-def equivLevelIsoQuotOfFrame :
-    (Σ β : 𝓑, Quot (FrameOrbit[β])) ≃ LevelClasses := by
-  let point (β : 𝓑) (p : Reflections[β] × Cosets) : ModuliPoint Φ φ₀ n ι :=
-    ofFrame (hx β β.property) (hβ β β.property) p.2.out p.1.property.1 p.1.property.2
-  have criterion (β β' : 𝓑) (p : Reflections[β] × Cosets) (q : Reflections[β'] × Cosets) :
-      (∃ z, IsLevelIso K z (point β p) (point β' q)) ↔
-        (β : Matrix n n E) = β' ∧ ∃ u ∈ unitaryGroupOf (β : Matrix n n E),
-          ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) u) • p.1.val = q.1.val ∧
-          q.2.out.val⁻¹ * ((xf β)⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) u * xf β) *
-            p.2.out.val ∈ K := by
-    simpa only [point] using
-      exists_isLevelIso_ofFrame_iff_of_mem (ι := ι) hK hx hβ hunique β.property β'.property
-        p.2.out q.2.out p.1.property.1 q.1.property.1 p.1.property.2 q.1.property.2
-  have orbit_iff (β : 𝓑) (p q : Reflections[β] × Cosets) :
-      FrameOrbit[β] p q ↔ ∃ z, IsLevelIso K z (point β p) (point β q) := by
-    rw [criterion, eq_self_iff_true, true_and]
-    simpa only [QuotientGroup.out_eq'] using
-      frameOrbit_mk_iff (K := K) hx β p.1 q.1 p.2.out q.2.out
-  let f (z : Σ β : 𝓑, Quot (FrameOrbit[β])) : LevelClasses :=
-    Quot.lift (fun p ↦ Quotient.mk _ (point z.1 p))
-      (fun p q h ↦ Quotient.sound ((orbit_iff z.1 p q).1 h)) z.2
-  -- Unfolding `f` on a representative computes the sigma projections and the `Quot.lift`.
-  refine Equiv.ofBijective f ⟨?_, ?_⟩
+private def ofFrameCoset (β : 𝓑)
+    (p : FrameReflection (φ₀ : E →+* ℂ) β.val × LevelCosets K) : ModuliPoint Φ φ₀ n ι :=
+  ofFrame (hx β β.property) (hβ β β.property) p.2.out p.1.property.1 p.1.property.2
+
+omit [IsEmpty ι] in
+include hK hunique in
+private theorem exists_isLevelIso_ofFrameCoset_iff (β β' : 𝓑)
+    (p : FrameReflection (φ₀ : E →+* ℂ) β.val × LevelCosets K)
+    (q : FrameReflection (φ₀ : E →+* ℂ) β'.val × LevelCosets K) :
+    (∃ z, IsLevelIso K z (ofFrameCoset hx hβ β p) (ofFrameCoset (ι := ι) hx hβ β' q)) ↔
+      β.val = β'.val ∧ ∃ u ∈ unitaryGroupOf β.val,
+        ConjAct.toConjAct (GeneralLinearGroup.map (φ₀ : E →+* ℂ) u) • p.1.val = q.1.val ∧
+        q.2.out.val⁻¹ * ((xf β)⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) u * xf β) *
+          p.2.out.val ∈ K := by
+  simpa only [ofFrameCoset] using
+    exists_isLevelIso_ofFrame_iff_of_mem (ι := ι) hK hx hβ hunique β.property β'.property
+      p.2.out q.2.out p.1.property.1 q.1.property.1 p.1.property.2 q.1.property.2
+
+omit [IsEmpty ι] in
+include hK hunique in
+private theorem frameOrbitRel_iff_exists_isLevelIso (β : 𝓑)
+    (p q : FrameReflection (φ₀ : E →+* ℂ) β.val × LevelCosets K) :
+    frameOrbitRel (φ₀ : E →+* ℂ) K (hx β β.property) p q ↔
+      ∃ z, IsLevelIso K z (ofFrameCoset hx hβ β p) (ofFrameCoset (ι := ι) hx hβ β q) := by
+  rw [exists_isLevelIso_ofFrameCoset_iff hK hx hβ hunique, eq_self_iff_true, true_and]
+  simpa only [QuotientGroup.out_eq'] using
+    frameOrbitRel_mk_iff (φ₀ : E →+* ℂ) K (hx β β.property) p.1 q.1 p.2.out q.2.out
+
+private def frameOrbitToLevelClass
+    (z : Σ β : 𝓑, FrameOrbitQuotient (φ₀ : E →+* ℂ) K (hx β β.property)) : LevelClasses :=
+  Quotient.lift (fun p ↦ Quotient.mk _ (ofFrameCoset hx hβ z.1 p))
+    (fun p q h ↦
+      Quotient.sound ((frameOrbitRel_iff_exists_isLevelIso hK hx hβ hunique z.1 p q).1 h))
+    z.2
+
+private theorem frameOrbitToLevelClass_mk (β : 𝓑)
+    (p : FrameReflection (φ₀ : E →+* ℂ) β.val × LevelCosets K) :
+    frameOrbitToLevelClass (ι := ι) hK hx hβ hunique ⟨β, Quotient.mk _ p⟩ =
+      Quotient.mk _ (ofFrameCoset hx hβ β p) :=
+  (rfl)
+
+include hcover in
+private theorem frameOrbitToLevelClass_bijective :
+    Function.Bijective (frameOrbitToLevelClass (ι := ι) hK hx hβ hunique) := by
+  constructor
   · rintro ⟨β, a⟩ ⟨β', b⟩ hab
-    obtain ⟨p, rfl⟩ := Quot.mk_surjective a
-    obtain ⟨q, rfl⟩ := Quot.mk_surjective b
-    simp only [f] at hab
-    have heq : β = β' := Subtype.ext ((criterion β β' p q).1 (Quotient.exact hab)).1
+    obtain ⟨p, rfl⟩ := Quotient.mk_surjective a
+    obtain ⟨q, rfl⟩ := Quotient.mk_surjective b
+    simp only [frameOrbitToLevelClass_mk] at hab
+    have heq : β = β' := Subtype.ext
+      ((exists_isLevelIso_ofFrameCoset_iff hK hx hβ hunique β β' p q).1 (Quotient.exact hab)).1
     subst β'
-    exact congrArg (Sigma.mk β) (Quot.sound ((orbit_iff β p q).2 (Quotient.exact hab)))
+    exact congrArg (Sigma.mk β)
+      (Quotient.sound ((frameOrbitRel_iff_exists_isLevelIso hK hx hβ hunique β p q).2
+        (Quotient.exact hab)))
   · intro a
     obtain ⟨A, rfl⟩ := Quotient.mk_surjective a
     obtain ⟨β, hm, g, J, hJ, hβJ, z, hz⟩ := exists_mem_isLevelIso_ofFrame K hx hβ hcover A
-    refine ⟨⟨⟨β, hm⟩, Quot.mk _ (⟨J, hJ, hβJ⟩, QuotientGroup.mk g)⟩, ?_⟩
-    simp only [f, point]
+    refine ⟨⟨⟨β, hm⟩, Quotient.mk _ (⟨J, hJ, hβJ⟩, QuotientGroup.mk g)⟩, ?_⟩
+    rw [frameOrbitToLevelClass_mk, ofFrameCoset]
     refine (mk_ofFrame_eq_of_coset_eq hK hx hβ ⟨β, hm⟩ ⟨J, hJ, hβJ⟩
       (QuotientGroup.out_eq' (QuotientGroup.mk g)).symm).trans ?_
     symm
     exact Quotient.sound ⟨z, hz⟩
 
+/-- For `K ⊆ GU¹` and a set `𝓑` of representatives of congruence classes of signed-frame forms,
+with chosen frames and positivity at places other than `φ₀`, the disjoint union of the orbit
+quotients of `X_β × GU¹/K` is equivalent to unmarked level-isomorphism classes. -/
+def equivLevelIsoQuotOfFrame :
+    (Σ β : 𝓑, FrameOrbitQuotient (φ₀ : E →+* ℂ) K (hx β β.property)) ≃
+      UnmarkedLevelIsoQuotient (Φ := Φ) (φ₀ := φ₀) (ι := ι) K :=
+  Equiv.ofBijective (frameOrbitToLevelClass hK hx hβ hunique)
+    (frameOrbitToLevelClass_bijective hK hx hβ hcover hunique)
+
 /-- The orbit of `(J, gK)` at `β` maps to the unmarked level class of `(x_β g, J)`. -/
 @[simp]
-theorem equivLevelIsoQuotOfFrame_apply_mk (β : 𝓑) (J : Reflections[β]) (g : GU₁) :
+theorem equivLevelIsoQuotOfFrame_apply_mk (β : 𝓑) (J : FrameReflection (φ₀ : E →+* ℂ) β.val)
+    (g : unitarySimilitudesOne E n) :
     equivLevelIsoQuotOfFrame (ι := ι) hK hx hβ hcover hunique
-      ⟨β, Quot.mk (FrameOrbit[β]) (J, QuotientGroup.mk g)⟩ =
-      Quotient.mk _ (ofFrame (hx β β.property) (hβ β β.property) g J.property.1 J.property.2) := by
-  -- The forward function chooses the representative `out` of the coset before applying `ofFrame`.
+      ⟨β, Quotient.mk (frameOrbitRel (φ₀ : E →+* ℂ) K (hx β β.property))
+        (J, QuotientGroup.mk g)⟩ =
+      Quotient.mk (unmarkedLevelIsoSetoid K)
+        (ofFrame (hx β β.property) (hβ β β.property) g J.property.1 J.property.2) := by
+  rw [equivLevelIsoQuotOfFrame, Equiv.ofBijective_apply, frameOrbitToLevelClass_mk, ofFrameCoset]
   exact mk_ofFrame_eq_of_coset_eq hK hx hβ β J (QuotientGroup.out_eq' (QuotientGroup.mk g)).symm
 
 end DoubleQuotient
