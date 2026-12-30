@@ -24,6 +24,9 @@ the third isomorphism theorem `CommHopfAlgCat.Hom.quotientIsoQuotientQuotient`.
 
 ## Main declarations
 
+* `TauCeti.HopfIdeal.isUnipotentRadicalCandidate_map_mkQuotient`: a connected smooth unipotent
+  closed subgroup of `G` that is a normal subgroup of a closed subgroup `H` is a connected normal
+  smooth unipotent subgroup of `H`.
 * `TauCeti.HopfIdeal.IsUnipotentRadicalCandidate.map_mkQuotient`: a connected normal smooth
   unipotent subgroup of `G` contained in a closed subgroup `H` is such a subgroup of `H`.
 * `TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_eq_augmentation_of_kernel`:
@@ -43,27 +46,42 @@ namespace TauCeti
 
 universe u
 
-namespace HopfIdeal.IsUnipotentRadicalCandidate
+namespace HopfIdeal
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I J : HopfIdeal k H}
+
+/-- A connected smooth unipotent closed subgroup of an affine group that is contained in a closed
+subgroup and normal in it is a connected normal smooth unipotent subgroup of that closed subgroup.
+It need not be normal in the whole group.
+
+The subgroups are cut out by Hopf ideals `I ≤ J`; the smaller subgroup is cut out in the quotient
+`H ⧸ I` by the image of `J`. -/
+theorem isUnipotentRadicalCandidate_map_mkQuotient (hIJ : I ≤ J)
+    (hN : (J.map (CommHopfAlgCat.mkQuotient H.obj I).hom).IsNormal)
+    (hc : geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J).obj)
+    (hu : smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J)) :
+    IsUnipotentRadicalCandidate (FiniteTypeCommHopfAlgCat.quotient H I)
+      (J.map (CommHopfAlgCat.mkQuotient H.obj I).hom) := by
+  -- By the third isomorphism theorem, the image of `J` cuts the subgroup `Spec (H ⧸ J)` out of
+  -- `Spec (H ⧸ I)`.
+  let e := (CommHopfAlgCat.mkQuotient H.obj I).quotientIsoQuotientQuotient rfl hIJ
+  exact .mk hN ((geometricallyConnectedCommHopfAlgProperty k).prop_of_iso e hc)
+    ((smoothUnipotentCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _ e) hu)
 
 /-- A connected normal smooth unipotent subgroup of an affine group, contained in a closed
 subgroup, is a connected normal smooth unipotent subgroup of that closed subgroup.
 
 The subgroups are cut out by Hopf ideals `I ≤ J`; the smaller subgroup is cut out in the quotient
 `H ⧸ I` by the image of `J`. -/
-theorem map_mkQuotient (hJ : IsUnipotentRadicalCandidate H J) (hIJ : I ≤ J) :
+theorem IsUnipotentRadicalCandidate.map_mkQuotient (hJ : IsUnipotentRadicalCandidate H J)
+    (hIJ : I ≤ J) :
     IsUnipotentRadicalCandidate (FiniteTypeCommHopfAlgCat.quotient H I)
-      (J.map (CommHopfAlgCat.mkQuotient H.obj I).hom) := by
-  -- By the third isomorphism theorem, the image of `J` cuts the subgroup `Spec (H ⧸ J)` out of
-  -- `Spec (H ⧸ I)`.
-  let e := (CommHopfAlgCat.mkQuotient H.obj I).quotientIsoQuotientQuotient rfl hIJ
-  exact .mk (isNormal_map_of_normalizer_le (hJ.isNormal.normalizer_eq_bot ▸ bot_le))
-    ((geometricallyConnectedCommHopfAlgProperty k).prop_of_iso e hJ.geometricallyConnected)
-    ((smoothUnipotentCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _ e)
-      hJ.smoothUnipotent)
+      (J.map (CommHopfAlgCat.mkQuotient H.obj I).hom) :=
+  isUnipotentRadicalCandidate_map_mkQuotient hIJ
+    (isNormal_map_of_normalizer_le (hJ.isNormal.normalizer_eq_bot ▸ bot_le))
+    hJ.geometricallyConnected hJ.smoothUnipotent
 
-end HopfIdeal.IsUnipotentRadicalCandidate
+end HopfIdeal
 
 namespace FiniteTypeCommHopfAlgCat
 

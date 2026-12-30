@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Extension
 
 /-!
 # Unipotent radicals of closed subgroups
@@ -171,14 +172,9 @@ because `R_u(C)` is a connected smooth unipotent normal subgroup of `B`. The inc
 on defining ideals. -/
 theorem unipotentRadical_le_unipotentRadical {B C : HopfIdeal k G} (hCB : C ≤ B)
     (hBC : B ≤ C.unipotentRadical) : B.unipotentRadical ≤ C.unipotentRadical := by
-  let e := (CommHopfAlgCat.mkQuotient G.obj B).quotientIsoQuotientQuotient rfl hBC
-  have h : IsUnipotentRadicalCandidate (FiniteTypeCommHopfAlgCat.quotient G B)
-      (C.unipotentRadical.map (CommHopfAlgCat.mkQuotient G.obj B).hom) :=
-    .mk (isNormal_map_of_normalizer_le (C.normalizer_unipotentRadical_le.trans hCB))
-      ((geometricallyConnectedCommHopfAlgProperty k).prop_of_iso e
-        C.geometricallyConnected_unipotentRadical)
-      ((smoothUnipotentCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _ e)
-        C.smoothUnipotent_unipotentRadical)
+  have h := isUnipotentRadicalCandidate_map_mkQuotient hBC
+    (isNormal_map_of_normalizer_le (C.normalizer_unipotentRadical_le.trans hCB))
+    C.geometricallyConnected_unipotentRadical C.smoothUnipotent_unipotentRadical
   rw [unipotentRadical_def, ← comapOfSurjective_map_mkBialgHom hBC]
   exact comapOfSurjective_mono _ _
     (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_le _ _ h)

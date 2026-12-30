@@ -245,8 +245,9 @@ theorem exists_isHaarMeasure_quotientMeasureEqMeasurePreimage
 /-- **Averaging over left translations.** Let `Γ \ G` have finite volume, let `φ : X → G` be
 measurable, and let `ρ` be a probability measure on `X` such that the mass of the `t` with
 `Γ φ(t) x` in a measurable set `s` is left `Γ`-invariant in `x`. Then `(t, x) ↦ Γ φ(t) x` carries
-the product of `ρ` and the invariant measure of `Γ \ G` to the invariant measure of `Γ \ G`. For
-fixed `t`, the function `x ↦ Γ φ(t) x` need not be left `Γ`-invariant. -/
+the product of `ρ` and the cutoff measure `Γ.cutoffMeasure μ` on `G`, which computes integrals over
+`Γ \ G`, to the invariant measure `Measure.count.quotientMeasure μ` of `Γ \ G`. For fixed `t`, the
+function `x ↦ Γ φ(t) x` need not be left `Γ`-invariant. -/
 theorem measurePreserving_quotientMk_mul [μ.IsHaarMeasure] [IsFiniteMeasure (Γ.cutoffMeasure μ)]
     {X : Type*} [MeasurableSpace X] {φ : X → G} (hφ : Measurable φ) (ρ : Measure X)
     [IsProbabilityMeasure ρ]

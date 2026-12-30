@@ -87,8 +87,6 @@ characteristic zero. -/
 theorem IsParabolic.geometricallyConnected (hP : IsParabolic k G.obj P)
     (hG : reductiveCommHopfAlgProperty k G) :
     geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G P).obj := by
-  have : CharZero (AlgebraicClosure k) :=
-    charZero_of_injective_algebraMap (algebraMap k _).injective
   exact .of_baseChange k (AlgebraicClosure k) _ <|
     (geometricallyConnectedCommHopfAlgProperty _).prop_of_iso
       (CommHopfAlgCat.quotientBaseChangeIso (K := AlgebraicClosure k) P)

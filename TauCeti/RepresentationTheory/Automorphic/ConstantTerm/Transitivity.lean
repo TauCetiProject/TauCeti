@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
-import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Discrete
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
-import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Transitivity of constant terms
@@ -36,11 +34,12 @@ convention, while `f_N = f`.
 ## The proof
 
 The integral of `f(m n g)` over `m` and `n` cannot be computed by Fubini's theorem on
-`(Γ ∩ N) \ N`, because `n ↦ f(m n g)` is not left `Γ ∩ N`-invariant for fixed `m`. Instead, let `κ`
-be the image on `(Γ ∩ N) \ N` of the product of the invariant probability measure of
-`(Γ ∩ M) \ M` and the invariant measure of `(Γ ∩ N) \ N` under `(m, n) ↦ m n`. The mean over `m` is
-`Γ ∩ N`-invariant, since conjugation by `Γ ∩ N` preserves `(Γ ∩ M) \ M`. So `κ` is invariant under
-right translation, and it is the invariant measure of `(Γ ∩ N) \ N` by uniqueness of the latter
+`(Γ ∩ N) \ N`, because `n ↦ f(m n g)` is not left `Γ ∩ N`-invariant for fixed `m`. Instead, take
+the orbit cutoff measures on `M` and `N`, which compute integrals over `(Γ ∩ M) \ M` and
+`(Γ ∩ N) \ N`, the first one normalised to mass one. Let `κ` be the image on `(Γ ∩ N) \ N` of their
+product under `(m, n) ↦ m n`. The mean over `m` is `Γ ∩ N`-invariant, since conjugation by `Γ ∩ N`
+preserves `(Γ ∩ M) \ M`. So `κ` is invariant under right translation, and it is the invariant
+measure of `(Γ ∩ N) \ N` by uniqueness of the latter
 (`Subgroup.measurePreserving_quotientMk_mul`).
 
 ## References
@@ -86,9 +85,13 @@ private theorem measure_quotientMk_mul_mem_eq (hM : Λ ≤ normalizer (M : Set G
     have : q (δ * x) = q x := Quotient.sound (mem_orbit x (⟨δ, hδ⟩ : Λ))
     exact indicator_const_eq_indicator_const (by simp only [mem_preimage, this])
   have hfρ (x : G) : Λ.constantTerm M f x = (ρ {m | q (m * x) ∈ s}).toReal := by
-    rw [constantTerm_def, average_eq', ← hρ]
-    exact integral_indicator_one (μ := ρ)
-      ((measurable_quotient_mk''.comp (by fun_prop : Measurable fun m : M ↦ (m : G) * x)) hs)
+    have hsx : MeasurableSet {m : M | q (m * x) ∈ s} :=
+      (measurable_quotient_mk''.comp (by fun_prop : Measurable fun m : M ↦ (m : G) * x)) hs
+    have h := integral_indicator_const (μ := ρ) (1 : ℝ) hsx
+    rw [smul_eq_mul, mul_one, measureReal_def] at h
+    rw [constantTerm_def, average_eq', ← hρ, ← h]
+    exact integral_congr_ae (.of_forall fun m ↦
+      indicator_const_eq_indicator_const (by simp only [mem_preimage, mem_ofPred_eq]))
   rw [← ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _), ← hfρ, ← hfρ]
   exact constantTerm_mul_left_of_mem_normalizer Λ M hγ (hM hγ) hf (hfγ γ hγ)
     (fun δ hδ ↦ hfγ δ hδ.1) x
