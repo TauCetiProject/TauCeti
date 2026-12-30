@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.RootSystem.Hom
 
-import Mathlib.LinearAlgebra.Matrix.Adjugate
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.FreeModule.Int
@@ -246,19 +246,10 @@ def smulId [Module.Free ℤ M] [Module.Finite ℤ M] [Module.Free ℤ N] [Module
     AddSubgroup.distribSMulToLinearMap_injective_of_isTorsionFree c.ne_zero
   coweightMap_injective :=
     AddSubgroup.distribSMulToLinearMap_injective_of_isTorsionFree c.ne_zero
-  weightMap_finiteIndex := by
-    rw [AddSubgroup.finiteIndex_iff]
-    -- The scalar linear map and `nsmulAddMonoidHom` have definitionally equal ranges; this
-    -- reshaping is needed to apply Mathlib's index formula for multiplication by `c`.
-    change (nsmulAddMonoidHom (α := M) c).range.index ≠ 0
-    rw [AddSubgroup.index_range_nsmul]
-    exact pow_ne_zero _ c.ne_zero
-  coweightMap_finiteIndex := by
-    rw [AddSubgroup.finiteIndex_iff]
-    -- As above, expose the additive range expected by `index_range_nsmul`.
-    change (nsmulAddMonoidHom (α := N) c).range.index ≠ 0
-    rw [AddSubgroup.index_range_nsmul]
-    exact pow_ne_zero _ c.ne_zero
+  weightMap_finiteIndex := LinearMap.finiteIndex_range_of_injective
+    (AddSubgroup.distribSMulToLinearMap_injective_of_isTorsionFree c.ne_zero) rfl
+  coweightMap_finiteIndex := LinearMap.finiteIndex_range_of_injective
+    (AddSubgroup.distribSMulToLinearMap_injective_of_isTorsionFree c.ne_zero) rfl
   weight_coweight_transpose x y := by
     simp
   root_weightMap i := by simp
@@ -343,27 +334,6 @@ open Matrix
 
 variable {n : ℕ}
 
-private lemma matrix_mulVecLin_finiteIndex_of_det_ne_zero
-    (A : Matrix (Fin n) (Fin n) ℤ) (hA : A.det ≠ 0) :
-    A.mulVecLin.range.toAddSubgroup.FiniteIndex := by
-  let d := A.det.natAbs
-  have hd : d ≠ 0 := Int.natAbs_ne_zero.mpr hA
-  have hdFinite : (nsmulAddMonoidHom (α := Fin n → ℤ) d).range.FiniteIndex := by
-    rw [AddSubgroup.finiteIndex_iff, AddSubgroup.index_range_nsmul]
-    exact pow_ne_zero _ hd
-  apply @AddSubgroup.finiteIndex_of_le (Fin n → ℤ) _ _ _ hdFinite
-  rintro _ ⟨x, rfl⟩
-  rcases le_total 0 A.det with hdet | hdet
-  · refine ⟨Matrix.cramer A x, ?_⟩
-    rw [Matrix.mulVecLin_apply, Matrix.mulVec_cramer]
-    exact congrArg (· • x) (Int.natAbs_of_nonneg hdet).symm
-  · refine ⟨-Matrix.cramer A x, ?_⟩
-    -- The range goal unfolds scalar multiplication by `d : ℕ` to `d`-fold addition, whereas
-    -- Cramer's rule is stated using the corresponding integer scalar action.
-    change A.mulVecLin (-Matrix.cramer A x) = d • x
-    rw [map_neg, Matrix.mulVecLin_apply, Matrix.mulVec_cramer, ← neg_smul]
-    exact congrArg (· • x) (Int.ofNat_natAbs_of_nonpos hdet).symm
-
 /-- An isogeny between root data on the coordinate lattices `Fin n → ℤ` with the
 dot-product pairing, presented by the integer matrix acting on the character lattice. The map on
 the cocharacter lattice is the transposed matrix, which is what the transpose condition forces.
@@ -384,8 +354,10 @@ def ofMatrix (P : RootDatum ι (Fin n → ℤ) (Fin n → ℤ))
   exponent_pos := hc
   weightMap_injective := Matrix.mulVec_injective_of_det_ne_zero hA
   coweightMap_injective := Matrix.mulVec_injective_of_det_ne_zero (by simpa using hA)
-  weightMap_finiteIndex := matrix_mulVecLin_finiteIndex_of_det_ne_zero A hA
-  coweightMap_finiteIndex := matrix_mulVecLin_finiteIndex_of_det_ne_zero Aᵀ (by simpa using hA)
+  weightMap_finiteIndex :=
+    LinearMap.finiteIndex_range_of_injective (Matrix.mulVec_injective_of_det_ne_zero hA) rfl
+  coweightMap_finiteIndex := LinearMap.finiteIndex_range_of_injective
+    (Matrix.mulVec_injective_of_det_ne_zero (by simpa using hA)) rfl
   weight_coweight_transpose x y := by
     rw [hQ, hP, Matrix.mulVecLin_apply, Matrix.mulVecLin_apply]
     exact (dotProduct_comm _ _).trans (dotProduct_transpose_mulVec A x y).symm

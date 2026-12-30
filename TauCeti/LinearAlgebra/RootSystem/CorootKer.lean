@@ -43,11 +43,8 @@ finitely generated. -/
 instance isReflexive_corootKer [IsDomain R] [Module.Finite R M] :
     Module.IsReflexive R P.corootKer := by
   have : Module.IsReflexive R M := .of_isPerfPair P.toLinearMap
-  have h : P.corootKer = (Submodule.span R (Set.range P.coroot')).dualCoannihilator :=
-    SetLike.coe_injective <| by
-      ext x
-      simp [mem_corootKer, Submodule.coe_dualCoannihilator_span]
-  exact h ▸ Submodule.isReflexive_dualCoannihilator _
+  rw [corootKer_def, iInf_ker_coroot'_eq]
+  exact Submodule.isReflexive_dualCoannihilator _
 
 /-- If membership in `S` depends only on the values of the coroots, then adding a weight killed by
 every coroot does not change it. -/

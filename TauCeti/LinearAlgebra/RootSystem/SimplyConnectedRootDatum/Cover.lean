@@ -85,14 +85,29 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι 
 irreducible components, by `RootPairing.Base.componentIndexEquiv`. -/
 noncomputable def sigmaComponentIndexEquiv :
     ι ≃ Σ C : P.Component, Fin (b.componentDynkinType C).numRoots :=
-  (Equiv.sigmaFiberEquiv P.componentOf).symm.trans <| Equiv.sigmaCongrRight fun C ↦
-    (Equiv.subtypeEquivRight fun i ↦ (C.mem_supp_iff i).symm).trans (b.componentIndexEquiv C)
+  P.nonorthogonalGraph.verticesEquivSigmaConnectedComponent.trans <|
+    Equiv.sigmaCongrRight fun C ↦ b.componentIndexEquiv C
+
+/-- The bijection sends a root of a component `C` to its index in the root datum of `C`. -/
+@[simp]
+theorem sigmaComponentIndexEquiv_coe (C : P.Component) (i : C.supp) :
+    b.sigmaComponentIndexEquiv i = ⟨C, b.componentIndexEquiv C i⟩ := by
+  obtain ⟨i, rfl⟩ := i
+  rfl
+
+/-- The inverse of the bijection is on each factor the inverse of
+`RootPairing.Base.componentIndexEquiv`. -/
+@[simp]
+theorem sigmaComponentIndexEquiv_symm_apply (C : P.Component)
+    (k : Fin (b.componentDynkinType C).numRoots) :
+    b.sigmaComponentIndexEquiv.symm ⟨C, k⟩ = ((b.componentIndexEquiv C).symm k : ι) := by
+  simp [Equiv.symm_apply_eq]
 
 theorem sigmaComponentIndexEquiv_apply (i : ι) :
     b.sigmaComponentIndexEquiv i =
       ⟨P.componentOf i, b.componentIndexEquiv (P.componentOf i)
         ⟨i, SimpleGraph.ConnectedComponent.connectedComponentMk_mem⟩⟩ :=
-  (rfl)
+  b.sigmaComponentIndexEquiv_coe _ ⟨i, _⟩
 
 /-- The bijection sends a root to a root of the factor of its component. -/
 @[simp]
@@ -181,10 +196,11 @@ noncomputable def simplyConnectedCoverBase : b.simplyConnectedCover.Base :=
 
 /-- The simple roots of the simply connected cover are the Bourbaki-numbered simple roots of the
 components. -/
-theorem mem_support_simplyConnectedCoverBase_iff
-    {i : Σ C : P.Component, Fin (b.componentDynkinType C).numRoots} :
-    i ∈ b.simplyConnectedCoverBase.support ↔ i.2 ∈ ((b.componentDynkinType i.1).simplyConnectedBase
-      (b.valid_componentDynkinType i.1)).support :=
+@[simp]
+theorem mk_mem_support_simplyConnectedCoverBase_iff {C : P.Component}
+    {k : Fin (b.componentDynkinType C).numRoots} :
+    ⟨C, k⟩ ∈ b.simplyConnectedCoverBase.support ↔ k ∈ ((b.componentDynkinType C).simplyConnectedBase
+      (b.valid_componentDynkinType C)).support :=
   mem_support_pi_iff _
 
 /-- The bijection between the roots of a based root datum and those of its simply connected cover
@@ -192,7 +208,8 @@ matches the simple roots. -/
 @[simp]
 theorem sigmaComponentIndexEquiv_mem_support_iff (i : ι) :
     b.sigmaComponentIndexEquiv i ∈ b.simplyConnectedCoverBase.support ↔ i ∈ b.support :=
-  b.mem_support_simplyConnectedCoverBase_iff.trans (b.componentIndexEquiv_mem_support_iff _ _)
+  b.sigmaComponentIndexEquiv_apply i ▸ b.mk_mem_support_simplyConnectedCoverBase_iff.trans
+    (b.componentIndexEquiv_mem_support_iff _ _)
 
 /-- The coordinates of a root in the simply connected cover are its pairings with the simple
 coroots. -/
@@ -285,18 +302,18 @@ theorem simplyConnectedCoverHom_coweightMap_injective :
   exact (b.simplyConnectedCoverHom_coweightMap_apply y).symm.trans hy
 
 /-- The image of the coweights of the simply connected cover is the coroot lattice. -/
+@[simp]
 theorem range_simplyConnectedCoverHom_coweightMap :
     LinearMap.range b.simplyConnectedCoverHom.coweightMap = P.corootSpan ℤ := by
   refine le_antisymm ?_ (Submodule.span_le.mpr ?_)
   · rintro _ ⟨y, rfl⟩
-    rw [simplyConnectedCoverHom_coweightMap_apply]
-    exact sum_mem fun C _ ↦ sum_mem fun k _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self _))
+    exact b.simplyConnectedCoverHom.coweightMap_mem_corootSpan (by simp)
   · rintro _ ⟨i, rfl⟩
     exact ⟨_, Hom.coroot_coweightMap_apply _ _ (b.sigmaComponentIndexEquiv i) _ |>.trans (by simp)⟩
 
 /-- A weight is killed by the map to the weights of the simply connected cover exactly when it is
 killed by every coroot. -/
+@[simp]
 theorem ker_simplyConnectedCoverHom_weightMap :
     LinearMap.ker b.simplyConnectedCoverHom.weightMap = P.corootKer := by
   rw [← b.simplyConnectedCoverHom.comap_corootKer, corootKer_simplyConnectedCover,

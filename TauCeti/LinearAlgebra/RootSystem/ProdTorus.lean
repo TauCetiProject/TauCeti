@@ -31,6 +31,7 @@ cocharacter lattices of a split torus `S`, this is the root datum of `G × S`.
 
 ## Main results
 
+* `RootPairing.Hom.eq_prodTorus`: every morphism to a product with a torus is of this form.
 * `RootPairing.mem_corootKer_prodTorus`: a weight of the product is killed by every coroot exactly
   when its first component is.
 * `RootPairing.isReduced_prodTorus` and `RootPairing.isValuedIn_prodTorus`: the product is reduced,
@@ -202,6 +203,16 @@ theorem prodTorus_indexEquiv : (f.prodTorus p g g' hg hroot).indexEquiv = f.inde
 @[simp]
 theorem prodTorusFst_comp_prodTorus :
     (Q.prodTorusFst p).comp (f.prodTorus p g g' hg hroot) = f := by
+  ext <;> simp
+
+/-- Every morphism to a product with a torus is given by its first component and its component in
+the torus. -/
+theorem eq_prodTorus (h : P.Hom (Q.prodTorus p)) :
+    h = ((Q.prodTorusFst p).comp h).prodTorus p (.snd R M₂ T ∘ₗ h.weightMap)
+      (h.coweightMap ∘ₗ .inr R N₂ T')
+      (fun x t ↦ by
+        simpa using LinearMap.congr_fun (h.weight_coweight_transpose_apply P _ (0, t)) x)
+      (fun i ↦ by simp [h.root_weightMap_apply]) := by
   ext <;> simp
 
 end Hom
