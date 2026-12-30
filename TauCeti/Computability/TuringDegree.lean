@@ -97,7 +97,7 @@ the degrees of sets faithfully.
 * `Set.oracle_inter_pairColumn_turingEquivalent`,
   `Set.toAntisymmetrization_oracle_inter_pairColumn`: the part of a set in a column is Turing
   equivalent to the corresponding section, and has the same degree.
-* `Set.oracle_turingEquivalent_of_finite_symmDiff`: sets with finite symmetric difference have
+* `Set.Finite.oracle_turingEquivalent_of_symmDiff`: sets with finite symmetric difference have
   Turing equivalent oracles.
 * `TauCeti.toAntisymmetrization_eq_bot_iff`: the least degree consists of the partial
   computable functions.
@@ -421,7 +421,7 @@ theorem toAntisymmetrization_oracle_inter_pairColumn (A : Set ℕ) (e : ℕ) :
 
 /-- **Finite-change invariance.** Two sets of naturals whose symmetric difference is finite
 have Turing equivalent oracles. -/
-theorem oracle_turingEquivalent_of_finite_symmDiff {A B : Set ℕ}
+theorem _root_.Set.Finite.oracle_turingEquivalent_of_symmDiff {A B : Set ℕ}
     (h : (symmDiff A B).Finite) : TuringEquivalent A.oracle B.oracle := by
   have hle : ∀ {S T : Set ℕ}, (symmDiff S T).Finite → T.oracle ≤ᵀ S.oracle := by
     intro S T hST

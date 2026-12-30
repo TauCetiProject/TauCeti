@@ -11,6 +11,7 @@ import Mathlib.Data.List.Enum
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Computability.SingleOracle.BitString
 import TauCeti.Computability.VeryIndependent
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Spector's exact pair theorem
@@ -105,7 +106,7 @@ private theorem computableIn_colBit {A : ℕ → Set ℕ} {O : ℕ →. ℕ} {n 
     (hA : ∀ j < n, (A j).oracle ≤ᵀ O) : ComputableIn {O} (colBit A n) := by
   classical
   exact ((joinOn A (Set.Iio n)).turingReducible_iff_computableIn_decide_mem O).1
-    (joinOn_turingReducible_of_finite (Set.finite_Iio n) hA)
+    ((Set.finite_Iio n).joinOn_turingReducible hA)
 
 /-- Extend `σ` by one bit that is compatible with the first `n` columns of `A`. -/
 private noncomputable def extendOne (A : ℕ → Set ℕ) (n : ℕ) (σ : List Bool) : List Bool :=
@@ -267,7 +268,7 @@ private theorem oracle_turingReducible_bitLimit {A : ℕ → Set ℕ} {σ : ℕ 
       have hmem := mem_bitLimit_iff_of_column hσ hpair
         (by simp : (Nat.pair x j).unpair.2 < j + 1)
       simp [S, Set.mem_symmDiff, hmem] at hx
-  exact (Set.oracle_turingEquivalent_of_finite_symmDiff hfin).2.trans <|
+  exact hfin.oracle_turingEquivalent_of_symmDiff.2.trans <|
     (bitLimit σ).oracle_preimage_turingReducible
       (Primrec₂.natPair.comp Primrec.id (Primrec.const j)).to_comp
 
@@ -411,19 +412,16 @@ theorem _root_.Directed.not_isLUB_range {a : ℕ → SetDegree} (ha : Directed (
 
 /-- No strictly increasing sequence of set degrees has a least upper bound. -/
 theorem _root_.StrictMono.not_isLUB_range {a : ℕ → SetDegree} (ha : StrictMono a) (u : SetDegree) :
-    ¬IsLUB (Set.range a) u := by
-  refine ha.monotone.directed_le.not_isLUB_range ?_ u
-  rintro _ ⟨⟨n, rfl⟩, hmax⟩
-  exact (ha n.lt_succ_self).not_ge (hmax ⟨n + 1, rfl⟩)
+    ¬IsLUB (Set.range a) u :=
+  ha.monotone.directed_le.not_isLUB_range
+    (fun _ h => ha.notMem_range_of_mem_upperBounds h.2 h.1) u
 
 /-- Some pair of set degrees (an exact pair for the iterated jumps of `⊥`) has no greatest lower
 bound in `SetDegree`. -/
 theorem exists_not_isGLB : ∃ b c : SetDegree, ∀ g : SetDegree, ¬IsGLB {b, c} g := by
   have hsm := strictMono_iterate_jump ⊥
   obtain ⟨b, c, hbc⟩ := hsm.monotone.exists_isExactPair
-  refine ⟨b, c, hbc.not_isGLB ?_⟩
-  rintro _ ⟨⟨n, rfl⟩, hmax⟩
-  exact (hsm n.lt_succ_self).not_ge (hmax ⟨n + 1, rfl⟩)
+  exact ⟨b, c, hbc.not_isGLB fun _ h => hsm.notMem_range_of_mem_upperBounds h.2 h.1⟩
 
 /-- **The set degrees are not a lattice**: no binary operation gives greatest lower bounds. -/
 theorem not_exists_inf :
