@@ -290,9 +290,9 @@ instance isTorsionFree_int_twist (P : EtaleLambdaPair.{u, u}) (n : ℕ+) :
 /-- The twists `R^(n)` of a nonzero algebra `R` are nonzero, as `ψ_n` is faithfully flat. -/
 instance nontrivial_twist (P : EtaleLambdaPair.{u, u}) [Nontrivial P.alg] (n : ℕ+) :
     Nontrivial (P.Twist n) :=
-  TensorAlong.nontrivial _ <| by
+  TensorAlong.nontrivial (by
     rw [ArithmeticLambdaRingCat.hom_adams, ArithmeticLambdaStructure.toRingHom_adamsHom]
-    exact P.isPerfectlyCovered.faithfullyFlat n
+    exact P.isPerfectlyCovered.faithfullyFlat n) _
 
 /-- The ring homomorphism `R^(n) → R'^(n)` induced by a morphism of pairs `(A, R) ⟶ (A', R')`: the
 map of étale algebras of `(TauCeti.EtaleLambdaPair.adamsTwist n).map φ`. -/
@@ -361,13 +361,22 @@ def twistOneEquiv (P : EtaleLambdaPair.{u, u}) : P.Twist 1 ≃ₐ[P.base] P.alg 
       (id_alg _)))) fun a ↦
         ((adamsTwistOne.hom.app P).alg_algebraMap a).trans (congrArg _ (by simp))
 
+/-- As a ring homomorphism, `twistOneEquiv P` is the map of algebras of `adamsTwistOne`. -/
+theorem coe_twistOneEquiv (P : EtaleLambdaPair.{u, u}) :
+    (twistOneEquiv P : P.Twist 1 →+* P.alg) = (adamsTwistOne.hom.app P).alg :=
+  (rfl)
+
+/-- As a ring homomorphism, the inverse of `twistOneEquiv P` is the map of algebras of the inverse
+of `adamsTwistOne`. -/
+theorem coe_twistOneEquiv_symm (P : EtaleLambdaPair.{u, u}) :
+    ((twistOneEquiv P).symm : P.alg →+* P.Twist 1) = (adamsTwistOne.inv.app P).alg :=
+  (rfl)
+
 @[simp]
 theorem twistOneEquiv_tmul (P : EtaleLambdaPair.{u, u}) (a : P.base) (r : P.alg) :
     twistOneEquiv P (TensorAlong.tmul a r) = a • r := by
-  -- `twistOneEquiv P` is given by the algebra component of `adamsTwistOne`.
-  simp only [twistOneEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.ofRingHom_apply,
-    adamsTwistOne_hom_app]
-  rw [baseChangeIdIso_hom, baseChangeDesc_alg_tmul, Algebra.smul_def]
+  refine (RingHom.congr_fun (coe_twistOneEquiv P) _).trans ?_
+  rw [adamsTwistOne_hom_app, baseChangeIdIso_hom, baseChangeDesc_alg_tmul, Algebra.smul_def]
   simp
 
 @[simp]

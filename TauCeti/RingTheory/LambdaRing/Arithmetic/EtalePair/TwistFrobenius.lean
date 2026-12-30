@@ -292,15 +292,18 @@ theorem twistFrobeniusEquiv_symm_twistCompletionInclude (h : (n : ℕ) = p ^ v *
       twistCompletionInclude P p n x := by
   rw [AlgEquiv.symm_apply_eq, twistFrobeniusEquiv_twistCompletionInclude]
 
-/-- On `r ∈ R` the iterated twist Frobenius is the `v`-th iterate of the Frobenius of `R^_p`,
-followed by the completed inclusion `R^_p → (R^(m))^_p`. -/
+/-- On `a ⊗ r` the iterated twist Frobenius is `a` times the image of `r` under the `v`-th iterate
+of the Frobenius of `R^_p`, followed by the completed inclusion `R^_p → (R^(m))^_p`. -/
 @[simp]
-theorem twistFrobeniusEquiv_one_tmul (h : (n : ℕ) = p ^ v * m) (r : P.alg) :
-    twistFrobeniusEquiv P p h (algebraMap (P.Twist n) _ (TensorAlong.tmul 1 r)) =
-      twistCompletionInclude P p m
+theorem twistFrobeniusEquiv_tmul (h : (n : ℕ) = p ^ v * m) (a : P.base) (r : P.alg) :
+    twistFrobeniusEquiv P p h (algebraMap (P.Twist n) _ (TensorAlong.tmul a r)) =
+      algebraMap P.base _ a * twistCompletionInclude P p m
         (((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg)^[v]
           (algebraMap P.alg _ r)) := by
-  rw [← twistCompletionInclude_algebraMap, twistFrobeniusEquiv_twistCompletionInclude]
+  have ha : (TensorAlong.tmul a r : P.Twist n) = algebraMap P.base _ a * TensorAlong.tmul 1 r := by
+    simp
+  rw [ha, map_mul, map_mul, ← IsScalarTower.algebraMap_apply, AlgEquiv.commutes,
+    ← twistCompletionInclude_algebraMap, twistFrobeniusEquiv_twistCompletionInclude]
 
 /-- For `n = p * m` the isomorphism of completions extends the twist Frobenius. -/
 theorem twistFrobeniusEquiv_algebraMap_eq_twistFrobenius (h : (n : ℕ) = p * m)
@@ -310,8 +313,8 @@ theorem twistFrobeniusEquiv_algebraMap_eq_twistFrobenius (h : (n : ℕ) = p * m)
   | tmul a r =>
     have ha : (TensorAlong.tmul a r : P.Twist n) =
         algebraMap P.base _ a * TensorAlong.tmul 1 r := by simp
-    simp only [ha, map_mul, AlgHom.commutes, AlgEquiv.commutes, twistFrobenius_one_tmul,
-      twistFrobeniusEquiv_one_tmul, Function.iterate_one, ← IsScalarTower.algebraMap_apply]
+    rw [twistFrobeniusEquiv_tmul, ha, map_mul, AlgHom.commutes, twistFrobenius_one_tmul,
+      Function.iterate_one]
     exact congrArg _ (RingHom.congr_fun (twistCompletionInclude_eq_completion_map P p m) _)
   | add x y hx hy => simp only [map_add, hx, hy]
 
@@ -365,8 +368,8 @@ theorem twistFrobeniusEquiv_twistCompletionMap {Q : EtaleLambdaPair.{u, u}} (φ 
           ((Q.isFrobeniusLift_adams_base p).completedEtaleFrobenius Q.alg) :=
         fun y ↦ completion_map_completedEtaleFrobenius p φ y
       simp only [RingHom.comp_apply, RingHom.coe_coe, TensorAlong.includeRightRingHom_apply,
-        twistCompletionMap_algebraMap, twistMap_tmul, map_one, twistFrobeniusEquiv_one_tmul,
-        twistCompletionMap_twistCompletionInclude]
+        twistCompletionMap_algebraMap, twistMap_tmul, map_one, twistFrobeniusEquiv_tmul,
+        one_mul, twistCompletionMap_twistCompletionInclude]
       exact congrArg _ (((hs.iterate_right v).eq _).trans
         (congrArg _ (completion_map_algebraMap p φ r))).symm
   exact RingHom.congr_fun key x

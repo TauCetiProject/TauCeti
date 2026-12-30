@@ -443,16 +443,16 @@ theorem quotientSpanQSubOneEquiv_quotientMap (x : P.taylorEqualizer ⧸ span {q 
   exact PowerSeries.quotientSpanEquivOfMapEqX_quotientMap _ _ _ _ _ _ _ _ (taylorOne_map φ) _ x
 
 /-- The isomorphism of the `(q - 1)`-adic completion of `H_{R/A}` with `R⟦X⟧` is natural in the
-pair. The hypothesis `h` holds by `span_q_sub_one_le_comap_toIntAlgHom'_map`. -/
+pair. -/
 @[simp]
-theorem completionQSubOneEquiv_mapₐ
-    (h : span {q P - 1} ≤ (span {q Q - 1}).comap (map φ).toIntAlgHom')
-    (x : AdicCompletion (span {q P - 1}) P.taylorEqualizer) :
-    completionQSubOneEquiv Q (AdicCompletion.mapₐ (map φ).toIntAlgHom' h x) =
+theorem completionQSubOneEquiv_mapₐ (x : AdicCompletion (span {q P - 1}) P.taylorEqualizer) :
+    completionQSubOneEquiv Q
+        (AdicCompletion.mapₐ (map φ).toIntAlgHom'
+          (span_q_sub_one_le_comap_toIntAlgHom'_map P φ) x) =
       PowerSeries.map φ.alg (completionQSubOneEquiv P x) := by
   rw [completionQSubOneEquiv, completionQSubOneEquiv]
   exact PowerSeries.completionEquivOfMapEqX_mapₐ _ _ _ _ _ _ _ _
-    (fun f ↦ by rw [RingHom.toIntAlgHom'_apply, taylorOne_map]) h x
+    (fun f ↦ by rw [RingHom.toIntAlgHom'_apply, taylorOne_map]) _ x
 
 /-! ### Comparison with the arithmetic Habiro ring -/
 
