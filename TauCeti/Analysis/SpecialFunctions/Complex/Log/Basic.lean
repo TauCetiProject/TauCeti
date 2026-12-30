@@ -74,6 +74,31 @@ open scoped Real
 
 namespace Complex
 
+/-- The principal logarithm of `iz` is `log z + πi/2` for `z ≠ 0` with `arg z ≤ π/2`. -/
+theorem log_I_mul {z : ℂ} (hz : z ≠ 0) (harg : arg z ≤ π / 2) :
+    log (I * z) = log z + π / 2 * I := by
+  rw [log_mul I_ne_zero hz ⟨by rw [arg_I]; linarith [neg_pi_lt_arg z], by rw [arg_I]; linarith⟩,
+    log_I, add_comm]
+
+/-- The principal logarithm of `−iz` is `log z − πi/2` for `z ≠ 0` with `−π/2 < arg z`. -/
+theorem log_neg_I_mul {z : ℂ} (hz : z ≠ 0) (harg : -(π / 2) < arg z) :
+    log (-I * z) = log z - π / 2 * I := by
+  rw [log_mul (neg_ne_zero.2 I_ne_zero) hz
+    ⟨by rw [arg_neg_I]; linarith, by rw [arg_neg_I]; linarith [arg_le_pi z, Real.pi_pos]⟩,
+    log_neg_I]
+  ring
+
+/-- `e^{log z + πi/2} = iz` for `z ≠ 0`. -/
+theorem exp_log_add_pi_div_two_mul_I {z : ℂ} (hz : z ≠ 0) :
+    exp (log z + π / 2 * I) = I * z := by
+  rw [exp_add, exp_log hz, exp_pi_div_two_mul_I, mul_comm]
+
+/-- `e^{log z − πi/2} = −iz` for `z ≠ 0`. -/
+theorem exp_log_sub_pi_div_two_mul_I {z : ℂ} (hz : z ≠ 0) :
+    exp (log z - π / 2 * I) = -I * z := by
+  rw [exp_sub, exp_log hz, exp_pi_div_two_mul_I, div_I]
+  ring
+
 /-- The principal logarithm is continuous exactly off the nonpositive real axis. -/
 theorem continuousAt_log_iff {z : ℂ} : ContinuousAt log z ↔ z ∈ slitPlane := by
   refine ⟨fun h ↦ mem_slitPlane_iff_arg.mpr ⟨?_, ?_⟩, continuousAt_clog⟩
