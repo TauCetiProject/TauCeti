@@ -91,8 +91,8 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
 * `TauCeti.SingularCube.squareReflect_mem_boundary`: so does the reflection `(s, t) ↦ (1 - s, t)`.
 * `TauCeti.squareBoundaryDegree_mul_two_pi_eq`: the degree read from continuous lifts of `Γ`
   along the four edges.
-* `TauCeti.squareBoundaryDegree_mul_two_pi_eq_of_edges`: a map constant on three edges and
-  equal to `g` on the fourth has the winding of `g` as its degree.
+* `TauCeti.squareBoundaryDegree_mul_two_pi_eq_of_edges`: a map constant on the bottom, top and left
+  edges and equal to `g` on the right edge, read upwards, has the winding of `g` as its degree.
 * `TauCeti.squareBoundaryDegree_eq_zero_of_periodic`: a map that agrees on opposite edges, so
   that it factors through the torus, has degree `0`.
 * `TauCeti.squareBoundaryDegree_mul_two_pi_eq_sweptAngle_sub`: a map that agrees on the top and
@@ -462,8 +462,9 @@ theorem squareBoundaryDegree_mul_two_pi_eq_sweptAngle (h : ContinuousOn Γ (Cube
   rw [squareBoundaryDegree_mul_two_pi_eq hθB hθR hθT hθL hθBΓ hθRΓ hθTΓ hθLΓ, hB, hR, hT, hL]
 
 /-- **Maps that agree on the top and bottom edges.** If `Γ` is continuous on the boundary of the
-square and `Γ (s, 1) = Γ (s, 0)`, so that it factors through the boundary of the cylinder obtained
-by identifying these edges, then `2π` times its degree around the boundary is the angle swept along
+square and `Γ (s, 1) = Γ (s, 0)`, so that its restriction to the boundary factors through the two
+end circles, joined by a seam, of the cylinder obtained by identifying these edges, then `2π` times
+its degree around the boundary is the angle swept along
 the right edge minus the angle swept along the left edge: the boundary loop runs along the seam
 once in each direction. -/
 theorem squareBoundaryDegree_mul_two_pi_eq_sweptAngle_sub
@@ -693,7 +694,8 @@ theorem squareOfOffset_zero :
   funext i
   fin_cases i <;> norm_num [squareOfOffset, Set.projIcc, Subtype.ext_iff]
 
-/-- The offset from the centre has the same norm at the two ends of a horizontal segment. -/
+/-- The offset from the centre has the same norm at the two ends `(0, t)` and `(1, t)` of a
+horizontal segment across the whole square. -/
 theorem norm_squareCenterOffset_right_eq_left (t : I) :
     ‖squareCenterOffset ![1, t]‖ = ‖squareCenterOffset ![0, t]‖ := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,
@@ -702,7 +704,8 @@ theorem norm_squareCenterOffset_right_eq_left (t : I) :
     Matrix.cons_val_one, Matrix.cons_val_fin_one, Icc.coe_one, Icc.coe_zero]
   ring
 
-/-- The offset from the centre has the same norm at the two ends of a vertical segment. -/
+/-- The offset from the centre has the same norm at the two ends `(s, 0)` and `(s, 1)` of a vertical
+segment across the whole square. -/
 theorem norm_squareCenterOffset_top_eq_bottom (s : I) :
     ‖squareCenterOffset ![s, 1]‖ = ‖squareCenterOffset ![s, 0]‖ := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm,

@@ -19,13 +19,14 @@ approximation over a fixed coefficient pair, even when `U.plus` is unbounded.
 
 * `Pair.Hom.finiteStage` is the quotient by the kernel of evaluation at the elements of a finite
   subset. Its map `Pair.Hom.finiteStageEval` into `U` is injective.
-* `Pair.Hom.finiteStageMap` gives the transition for an inclusion. The maps preserve evaluation,
-  identities and composition.
-* `Pair.Hom.iUnion_range_finiteStageEval_plus` identifies the union of the images of the stage
+* `Pair.Hom.finiteStageHom` is the coefficient morphism. The coordinate `Pair.Hom.finiteStageVar`
+  of an element of the indexing set evaluates to that element.
+* `Pair.Hom.finiteStageMap` gives the transition for an inclusion. The maps preserve coefficients,
+  coordinates, evaluation, identities and composition.
+* `Pair.Hom.iUnion_image_finiteStageEval_plus` identifies the union of the images of the stage
   plus rings with `U.plus`.
-
-* `Pair.Hom.isStronglyNoetherian_finiteStage` proves that every stage is strongly noetherian
-  over a strongly noetherian coefficient ring.
+* Over a strongly noetherian coefficient ring, the quotient by the kernel of evaluation at
+  any tuple in `U.plus` is strongly noetherian. This includes all the finite stages.
 
 ## References
 
@@ -43,6 +44,14 @@ variable {A C : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   [CompleteSpace C] [T0Space C] {U : Pair C}
 
 variable [IsHuberRing A] {S : Pair A} (z : Hom S U)
+
+/-- The quotient by the kernel of evaluation at a tuple of integral elements is strongly
+noetherian if the coefficient ring is strongly noetherian. -/
+instance [IsStronglyNoetherian A] {n : ℕ} (t : Fin n → U.plus) :
+    IsStronglyNoetherian (restrictedMvPowerSeriesCompletion n A ⧸
+      RingHom.ker (polydisc.evalHom z t).toRingHom) :=
+  IsStronglyNoetherian.quotient _
+    (RingHom.isClosed_ker (polydisc.evalHom z t).continuous_toRingHom)
 
 /-- The finite stage over `z` indexed by `F` is the quotient of the relative polydisc by the
 kernel of evaluation at the enumeration of `F` given by `Finset.equivFin`. -/
@@ -67,67 +76,126 @@ theorem finiteStageEval_comp_quotientHom (F : Finset U.plus) :
 /-- The finite stage evaluation is injective. -/
 theorem finiteStageEval_injective (F : Finset U.plus) :
     Function.Injective (z.finiteStageEval F) := by
-  rw [← coe_toRingHom, finiteStageEval, toRingHom_quotientLift]
-  exact RingHom.lift_injective_of_ker_le_ideal _ _ le_rfl
+  rw [finiteStageEval]
+  exact quotientLift_ker_injective _
+
+/-- The coefficient morphism into the finite stage indexed by `F`. -/
+noncomputable def finiteStageHom (F : Finset U.plus) : Hom S (z.finiteStage F) :=
+  ((S.polydisc F.card).quotientHom _).comp (S.weightedCompletionHom isWeightFamily_one_weight)
+
+/-- The coefficient map is the polydisc structure map followed by the quotient map. -/
+theorem finiteStageHom_def (F : Finset U.plus) :
+    z.finiteStageHom F = ((S.polydisc F.card).quotientHom
+      (RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom)).comp
+        (S.weightedCompletionHom isWeightFamily_one_weight) := (rfl)
+
+/-- Evaluation on coefficients recovers the given map `z`. -/
+@[simp]
+theorem finiteStageEval_comp_finiteStageHom (F : Finset U.plus) :
+    (z.finiteStageEval F).comp (z.finiteStageHom F) = z := by
+  rw [finiteStageHom_def, ← comp_assoc, finiteStageEval_comp_quotientHom,
+    polydisc.evalHom_comp_weightedCompletionHom]
+
+/-- Evaluation sends the class of variable `i` to the corresponding element of `F`. -/
+@[simp]
+theorem finiteStageEval_mk_polydiscVar (F : Finset U.plus) (i : Fin F.card) :
+    (z.finiteStageEval F).toRingHom (Ideal.Quotient.mk _ (polydiscVar F.card A i)) =
+      ((F.equivFin.symm i).val : C) := by
+  rw [finiteStageEval, toRingHom_quotientLift, Ideal.Quotient.lift_mk,
+    polydisc.toRingHom_evalHom_polydiscVar]
+
+/-- The coordinate of the stage indexed by `F` corresponding to `a ∈ F`. -/
+noncomputable def finiteStageVar (F : Finset U.plus) (a : F) :
+    restrictedMvPowerSeriesCompletion F.card A ⧸
+      RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom :=
+  Ideal.Quotient.mk _ (polydiscVar F.card A (F.equivFin a))
+
+/-- The coordinate labelled by `a` is the class of the variable at `F.equivFin a`. -/
+theorem finiteStageVar_def (F : Finset U.plus) (a : F) :
+    z.finiteStageVar F a = Ideal.Quotient.mk _ (polydiscVar F.card A (F.equivFin a)) := (rfl)
+
+/-- Each stage coordinate belongs to the plus ring of the stage. -/
+-- Simplify membership before `Pair.quotient_plus` expands the plus ring.
+@[simp↓]
+theorem finiteStageVar_mem_plus (F : Finset U.plus) (a : F) :
+    z.finiteStageVar F a ∈ (z.finiteStage F).plus := by
+  rw [finiteStageVar_def, ← toRingHom_quotientHom (S.polydisc F.card)]
+  exact map_mem_plus _ _ (polydiscVar_mem_polydiscPlus S _ _)
+
+/-- The coordinate labelled by `a` evaluates to its label in the target ring. -/
+@[simp]
+theorem finiteStageEval_finiteStageVar (F : Finset U.plus) (a : F) :
+    (z.finiteStageEval F).toRingHom (z.finiteStageVar F a) = (a.val : C) := by
+  rw [finiteStageVar_def, finiteStageEval_mk_polydiscVar, Equiv.symm_apply_apply]
 
 variable {F G H : Finset U.plus}
-
-/-- Rename the coordinates of the polydisc for `F` by their indices in `G`. -/
-private noncomputable def finiteStageRename (S : Pair A) (h : F ⊆ G) :
-    Hom (S.polydisc F.card) (S.polydisc G.card) :=
-  polydisc.evalHom (S.weightedCompletionHom isWeightFamily_one_weight) fun i ↦
-    ⟨polydiscVar G.card A (G.equivFin ⟨_, h (F.equivFin.symm i).property⟩),
-      polydiscVar_mem_polydiscPlus S _ _⟩
-
-/-- Renaming along an inclusion preserves evaluation at the indexed elements of the target. -/
-private theorem evalHom_comp_finiteStageRename (h : F ⊆ G) :
-    (polydisc.evalHom z fun i ↦ (G.equivFin.symm i).val).comp (finiteStageRename S h) =
-      polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val := by
-  apply polydisc.hom_ext
-  · rw [comp_assoc, finiteStageRename, polydisc.evalHom_comp_weightedCompletionHom,
-      polydisc.evalHom_comp_weightedCompletionHom, polydisc.evalHom_comp_weightedCompletionHom]
-  · intro i
-    simp only [toRingHom_comp, RingHom.comp_apply, finiteStageRename,
-      polydisc.toRingHom_evalHom_polydiscVar, Equiv.symm_apply_apply]
 
 /-- For `F ⊆ G`, send each coordinate of the stage for `F` to the coordinate of the stage for
 `G` indexed by the same element of `U.plus`. -/
 noncomputable def finiteStageMap (h : F ⊆ G) : Hom (z.finiteStage F) (z.finiteStage G) := by
-  refine (finiteStageRename S h).mapQuotient ?_
+  refine (polydisc.renameHom S fun i : Fin F.card ↦
+    G.equivFin ⟨_, h (F.equivFin.symm i).property⟩).mapQuotient ?_
   intro x hx
-  rw [Ideal.mem_comap, RingHom.mem_ker]
-  rw [← RingHom.comp_apply, ← toRingHom_comp, evalHom_comp_finiteStageRename]
-  exact RingHom.mem_ker.mp hx
+  rw [Ideal.mem_comap, RingHom.mem_ker, ← RingHom.comp_apply, ← toRingHom_comp,
+    polydisc.evalHom_comp_renameHom]
+  simpa only [Function.comp_def, Equiv.symm_apply_apply] using RingHom.mem_ker.mp hx
+
+/-- The transition for `F ⊆ G` descends from renaming the polydisc variables. -/
+@[simp]
+theorem finiteStageMap_comp_quotientHom (h : F ⊆ G) :
+    (z.finiteStageMap h).comp ((S.polydisc F.card).quotientHom
+      (RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom)) =
+    ((S.polydisc G.card).quotientHom
+      (RingHom.ker (polydisc.evalHom z fun i ↦ (G.equivFin.symm i).val).toRingHom)).comp
+      (polydisc.renameHom S fun i : Fin F.card ↦
+        G.equivFin ⟨_, h (F.equivFin.symm i).property⟩) := by
+  rw [finiteStageMap, mapQuotient_comp_quotientHom]
 
 /-- The transition for `F ⊆ G` preserves evaluation in `U`. -/
 @[simp]
 theorem finiteStageEval_comp_finiteStageMap (h : F ⊆ G) :
     (z.finiteStageEval G).comp (z.finiteStageMap h) = z.finiteStageEval F := by
   apply quotientLift_unique
-  rw [comp_assoc, finiteStageMap, mapQuotient_comp_quotientHom, ← comp_assoc,
-    finiteStageEval_comp_quotientHom, evalHom_comp_finiteStageRename]
+  rw [comp_assoc, finiteStageMap_comp_quotientHom, ← comp_assoc,
+    finiteStageEval_comp_quotientHom, polydisc.evalHom_comp_renameHom]
+  simp only [Function.comp_def, Equiv.symm_apply_apply]
+
+/-- The transition sends the class of variable `i` to its reindexed class in `G`. -/
+@[simp]
+theorem finiteStageMap_mk_polydiscVar (h : F ⊆ G) (i : Fin F.card) :
+    (z.finiteStageMap h).toRingHom (Ideal.Quotient.mk _ (polydiscVar F.card A i)) =
+      Ideal.Quotient.mk _ (polydiscVar G.card A
+        (G.equivFin ⟨_, h (F.equivFin.symm i).property⟩)) := by
+  rw [finiteStageMap, toRingHom_mapQuotient, Ideal.quotientMap_mk,
+    polydisc.toRingHom_renameHom_polydiscVar]
+
+/-- The transition preserves the label of each coordinate. -/
+@[simp]
+theorem finiteStageMap_finiteStageVar (h : F ⊆ G) (a : F) :
+    (z.finiteStageMap h).toRingHom (z.finiteStageVar F a) =
+      z.finiteStageVar G ⟨a.val, h a.property⟩ := by
+  simp only [finiteStageVar_def, finiteStageMap_mk_polydiscVar, Equiv.symm_apply_apply]
+
+/-- The transition for `F ⊆ G` commutes with the maps from the coefficient pair. -/
+@[simp]
+theorem finiteStageMap_comp_finiteStageHom (h : F ⊆ G) :
+    (z.finiteStageMap h).comp (z.finiteStageHom F) = z.finiteStageHom G := by
+  apply (cancel_left (z.finiteStageEval_injective G)).mp
+  rw [← comp_assoc, finiteStageEval_comp_finiteStageMap, finiteStageEval_comp_finiteStageHom,
+    finiteStageEval_comp_finiteStageHom]
 
 /-- The transition for a reflexive inclusion is the identity. -/
 @[simp]
-theorem finiteStageMap_refl (h : F ⊆ F) : z.finiteStageMap h = Hom.id (z.finiteStage F) := by
-  apply DFunLike.ext
-  intro x
-  apply z.finiteStageEval_injective F
-  simpa only [coe_comp, Function.comp_apply] using DFunLike.congr_fun
-    ((finiteStageEval_comp_finiteStageMap z h).trans (comp_id _).symm) x
+theorem finiteStageMap_self (h : F ⊆ F) : z.finiteStageMap h = Hom.id (z.finiteStage F) := by
+  apply (cancel_left (z.finiteStageEval_injective F)).mp
+  rw [finiteStageEval_comp_finiteStageMap, comp_id]
 
 /-- The transitions for two successive inclusions compose to the transition for their composite. -/
 @[simp]
-theorem finiteStageMap_comp (h : F ⊆ G) (k : G ⊆ H) :
+theorem finiteStageMap_comp_finiteStageMap (h : F ⊆ G) (k : G ⊆ H) :
     (z.finiteStageMap k).comp (z.finiteStageMap h) = z.finiteStageMap (h.trans k) := by
-  apply DFunLike.ext
-  intro x
-  apply z.finiteStageEval_injective H
-  have he : (z.finiteStageEval H).comp ((z.finiteStageMap k).comp (z.finiteStageMap h)) =
-      (z.finiteStageEval H).comp (z.finiteStageMap (h.trans k)) := by
-    rw [← comp_assoc, finiteStageEval_comp_finiteStageMap, finiteStageEval_comp_finiteStageMap,
-      finiteStageEval_comp_finiteStageMap]
-  simpa only [coe_comp, Function.comp_apply] using DFunLike.congr_fun he x
+  apply (cancel_left (z.finiteStageEval_injective H)).mp
+  simp only [← comp_assoc, finiteStageEval_comp_finiteStageMap]
 
 /-- Every transition for an inclusion is injective. -/
 theorem finiteStageMap_injective (h : F ⊆ G) : Function.Injective (z.finiteStageMap h) := by
@@ -136,18 +204,13 @@ theorem finiteStageMap_injective (h : F ⊆ G) : Function.Injective (z.finiteSta
   exact z.finiteStageEval_injective F
 
 /-- Every element of `F` is in the image of the plus ring of the stage for `F`. -/
-theorem mem_range_finiteStageEval_plus {a : U.plus} (ha : a ∈ F) :
+theorem mem_image_finiteStageEval_plus {a : U.plus} (ha : a ∈ F) :
     (a : C) ∈ (z.finiteStageEval F) '' (z.finiteStage F).plus := by
-  let i := F.equivFin ⟨a, ha⟩
-  let q := (S.polydisc F.card).quotientHom
-    (RingHom.ker (polydisc.evalHom z fun j ↦ (F.equivFin.symm j).val).toRingHom)
-  refine ⟨q (polydiscVar F.card A i), q.map_mem_plus _ (polydiscVar_mem_polydiscPlus S _ _), ?_⟩
-  rw [← Function.comp_apply (f := z.finiteStageEval F) (g := q), ← coe_comp]
-  rw [finiteStageEval_comp_quotientHom, ← coe_toRingHom, polydisc.toRingHom_evalHom_polydiscVar]
-  exact congrArg (fun b : F ↦ (b.val : C)) (F.equivFin.symm_apply_apply ⟨a, ha⟩)
+  refine ⟨z.finiteStageVar F ⟨a, ha⟩, z.finiteStageVar_mem_plus F _, ?_⟩
+  rw [← coe_toRingHom, finiteStageEval_finiteStageVar]
 
 /-- The images of the stage plus rings exhaust the target plus ring. -/
-theorem iUnion_range_finiteStageEval_plus :
+theorem iUnion_image_finiteStageEval_plus :
     (⋃ F : Finset U.plus, (z.finiteStageEval F) '' (z.finiteStage F).plus) = (U.plus : Set C) := by
   ext a
   rw [Set.mem_iUnion]
@@ -155,13 +218,6 @@ theorem iUnion_range_finiteStageEval_plus :
   · rintro ⟨F, x, hx, rfl⟩
     exact (z.finiteStageEval F).map_mem_plus x hx
   · intro ha
-    exact ⟨{⟨a, ha⟩}, z.mem_range_finiteStageEval_plus (Finset.mem_singleton_self _)⟩
-
-/-- Over a strongly noetherian coefficient ring every finite stage is strongly noetherian. -/
-theorem isStronglyNoetherian_finiteStage [IsStronglyNoetherian A] (F : Finset U.plus) :
-    IsStronglyNoetherian (restrictedMvPowerSeriesCompletion F.card A ⧸
-      RingHom.ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).toRingHom) :=
-  IsStronglyNoetherian.quotient _
-    (RingHom.isClosed_ker (polydisc.evalHom z fun i ↦ (F.equivFin.symm i).val).continuous_toRingHom)
+    exact ⟨{⟨a, ha⟩}, z.mem_image_finiteStageEval_plus (Finset.mem_singleton_self _)⟩
 
 end TauCeti.Huber.Pair.Hom

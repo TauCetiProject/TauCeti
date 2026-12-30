@@ -21,13 +21,16 @@ the past-inextendible causal curves ending at these points reach the initial sli
 
 For every cone field and every subset `S` of the initial slice, the domain of dependence `D⁺_D(S)`
 contains the causal pasts of its points, and its points still depend on `S` when the curves have to
-stay in it: `D⁺_{D⁺_D(S)}(S) = D⁺_D(S)`.
+stay in it: `D⁺_{D⁺_D(S)}(S) = D⁺_D(S)`. Moreover a point of `D` depends on `S` as soon as every
+past-inextendible causal curve ending at it passes through `D⁺_D(S)`.
 
 ## Main results
 
 * `TauCeti.CompressibleEuler.isHalfSpaceDomain_futureDomainOfDependence`: openness.
 * `TauCeti.CompressibleEuler.causalPast_subset_futureDomainOfDependence`: domains of dependence are
   past-closed.
+* `TauCeti.CompressibleEuler.mem_futureDomainOfDependence_of_forall_exists_mem`: dependence through
+  a domain of dependence.
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_futureDomainOfDependence`: idempotence in
   the ambient set, `D⁺_{D⁺_D(S)}(S) = D⁺_D(S)`.
 
@@ -113,6 +116,18 @@ theorem causalPast_subset_futureDomainOfDependence (hD : D ⊆ Ici t₀ ×ˢ uni
     (hS : S ⊆ {t₀} ×ˢ univ) (hp : p ∈ futureDomainOfDependence κ D S) :
     causalPast κ D p ⊆ futureDomainOfDependence κ D S := fun _ hq ↦
   mem_futureDomainOfDependence_of_mem_causalPast hS hp hq (hD (causalPast_subset hq)).1
+
+/-- **Dependence through a domain of dependence.** A point of `D` depends on `S` in `D` if every
+past-inextendible causal curve in `D` ending at it passes through a point that depends on `S`. -/
+theorem mem_futureDomainOfDependence_of_forall_exists_mem (hp : p ∈ D)
+    (h : ∀ (J : Set ℝ) (x : ℝ → E), IsPastCausalCurve κ D p J x → IsPastInextendible κ D p J x →
+      ∃ τ ∈ J, (τ, x τ) ∈ futureDomainOfDependence κ D S) :
+    p ∈ futureDomainOfDependence κ D S := by
+  refine mem_futureDomainOfDependence.2 ⟨hp, fun J x hx hinext ↦ ?_⟩
+  obtain ⟨τ, hτ, hτS⟩ := h J x hx hinext
+  obtain ⟨t, ht, htS⟩ := (mem_futureDomainOfDependence.1 hτS).2 _ x
+    (hx.toIsCausalCurve.isPastCausalCurve hτ) (hinext.inter_Iic hx hτ)
+  exact ⟨t, ht.1, htS⟩
 
 /-- **Idempotence in the ambient set.** Let `S` be a subset of the initial slice. Every point of
 `D⁺_D(S)` still depends on `S` when the curves have to stay in `D⁺_D(S)`:
