@@ -18,12 +18,15 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Multiplicity.Hom
 # Modules with the same character for two generic parameters
 
 Consider a Cartan datum of any symmetrizable type, with any set of simple roots, and two generic
-parameters `q ∈ K` and `q' ∈ K'`, where `K` and `K'` can be different fields. The character of the
-module `V(λ)` is the same for `q` and `q'`, and the character determines a semisimple module in
-`O_int`. So if two semisimple modules in `O_int`, one for `q` and one for `q'`, have the same finite
-weight multiplicities, then they are direct sums of modules `V(λ)` for the same family of weights
-`λ`. In any two decompositions of them into modules `V(λ)` with all `λ` dominant, each `V(ν)` occurs
-equally often. Dominance is needed here, because `V(λ) = 0` if `λ` is not dominant.
+parameters `q ∈ K` and `q' ∈ K'`, where `K` and `K'` can be different fields. All modules that are
+compared in this file have finite-dimensional weight spaces.
+
+The character of the module `V(λ)` is the same for `q` and `q'`, and the character determines a
+semisimple module in `O_int` with finite-dimensional weight spaces. So if two such modules, one for
+`q` and one for `q'`, have the same weight multiplicities, then they are direct sums of modules
+`V(λ)` for the same family of weights `λ`. In any two decompositions of them into modules `V(λ)`
+with all `λ` dominant, each `V(ν)` occurs equally often. Dominance is needed here, because
+`V(λ) = 0` if `λ` is not dominant.
 
 The number of times that `V(ν)` occurs in `M` is `dim Hom_U(V(ν), M)`. So the two modules have the
 same weight multiplicities if and only if these dimensions are the same for all `ν`.
@@ -33,7 +36,8 @@ If there are finitely many simple roots, every module in `O_int` is semisimple
 
 ## Main results
 
-All names are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
+All names are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`. In all three results
+the modules have finite-dimensional weight spaces.
 
 * `nonempty_linearEquiv_directSum_of_forall_finrank_weightSpace_eq`: if `M ≃ ⨁ₖ V(λₖ)` for `q`, and
   a semisimple `N` in `O_int` for `q'` has the character of `M`, then `N ≃ ⨁ₖ V(λₖ)` for `q'`.
@@ -64,14 +68,6 @@ variable {ι X Y K K' : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Fiel
   [IsScalarTower K' (QuantizedEnvelopingAlgebra D q') N]
   {κ κ' : Type*} {wt : κ → X} {wt' : κ' → X}
 
-private theorem isSemisimpleModule_directSum (hq : IsGenericQuantumParameter q) (wt : κ → X) :
-    IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) (⨁ k, IrreducibleIntegrable D q (wt k)) :=
-  have (k : κ) :
-      IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) (IrreducibleIntegrable D q (wt k)) :=
-    (isIntegrable_irreducibleIntegrable hq).isSemisimpleModule_of_isPositiveLocallyFinite hq
-      (IrreducibleIntegrable.isCategoryO D hq (wt k)).isPositiveLocallyFinite
-  inferInstanceAs (IsSemisimpleModule _ (Π₀ k, IrreducibleIntegrable D q (wt k)))
-
 /-- **Modules with the same character for two generic parameters have the same decomposition.** Let
 `M ≃ ⨁ₖ V(λₖ)` for the parameter `q ∈ K`, and let `N` be a semisimple module in `O_int` for
 `q' ∈ K'`. If `dim M_μ = dim N_μ < ∞` for all `μ`, then `N ≃ ⨁ₖ V(λₖ)` for `q'`. -/
@@ -94,7 +90,7 @@ theorem nonempty_linearEquiv_directSum_of_forall_finrank_weightSpace_eq
     refine (g.finite_setOf_weightSpace_ne_bot mu).subset fun k hk hbot => hk ?_
     rw [← Submodule.finrank_eq_zero, ← finrank_weightSpace_irreducibleIntegrable_eq_finrank hq hq',
       hbot, finrank_bot]
-  have := isSemisimpleModule_directSum (D := D) hq' wt
+  have := isSemisimpleModule_directSum_irreducibleIntegrable (D := D) hq' wt
   refine (hN.nonempty_linearEquiv_iff_forall_finrank_weightSpace_eq hO hq'
     (hfN := fun mu => finiteDimensional_weightSpace_directSum mu (hfin mu))).mpr fun mu => ?_
   exact (hch mu).symm.trans <| (g.finrank_weightSpace_eq mu).trans <|
@@ -118,7 +114,7 @@ theorem natCard_fiber_eq_natCard_fiber_of_forall_finrank_weightSpace_eq
   have hN : InOint D q' N :=
     (InOint.directSum fun k => inOint_irreducibleIntegrable hq').of_surjective
       g'.symm.toLinearMap g'.symm.surjective
-  have := isSemisimpleModule_directSum (D := D) hq' wt'
+  have := isSemisimpleModule_directSum_irreducibleIntegrable (D := D) hq' wt'
   have : IsSemisimpleModule (QuantizedEnvelopingAlgebra D q') N :=
     .congr (M := ⨁ k, IrreducibleIntegrable D q' (wt' k)) g'
   obtain ⟨h⟩ := nonempty_linearEquiv_directSum_of_forall_finrank_weightSpace_eq hq hq' g hN hch

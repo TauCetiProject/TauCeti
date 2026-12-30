@@ -52,6 +52,8 @@ particular `u_λ ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector_mem_weightSpace`, `e_smul_highestVector`,
   `f_pow_toNat_succ_smul_highestVector_eq_zero`, `f_pow_succ_smul_highestVector_eq_zero`: `u_λ`
   is a highest-weight vector of weight `λ` with `Fᵢ^(max(⟨λ, hᵢ⟩, 0) + 1) u_λ = 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.finiteDimensional_linearMap_irreducibleIntegrable`:
+  `Hom_U(V(ν), M)` is finite-dimensional if the weight space `M_ν` is, for every module `M`.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_list_prod_f_smul_highestVector_eq_top`: `V(λ)` is
   spanned by the `F`-words on `u_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_irreducibleIntegrable`: `V(λ)` is a
@@ -275,6 +277,19 @@ theorem hom_ext {S N : Type*} [Semiring S] {σ : QuantizedEnvelopingAlgebra D q 
   rw [LinearMap.map_smulₛₗ, LinearMap.map_smulₛₗ, h]
 
 end IrreducibleIntegrable
+
+variable (D q) in
+/-- If the weight space `M_ν` is finite-dimensional, then so is `Hom_U(V(ν), M)`: a homomorphism is
+determined by the image of the highest vector. The parameter `q` and the weight `ν` are arbitrary.
+-/
+theorem finiteDimensional_linearMap_irreducibleIntegrable (M : Type*) [AddCommGroup M] [Module K M]
+    [Module (QuantizedEnvelopingAlgebra D q) M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+    (nu : X) [FiniteDimensional K (weightSpace D q M nu)] :
+    FiniteDimensional K
+      (IrreducibleIntegrable D q nu →ₗ[QuantizedEnvelopingAlgebra D q] M) :=
+  .of_injective ((LinearMap.applyₗ' K (highestVector D q nu)).codRestrict (weightSpace D q M nu)
+    fun g => map_mem_weightSpace g highestVector_mem_weightSpace) fun _ _ h =>
+      IrreducibleIntegrable.hom_ext (congrArg Subtype.val h)
 
 /-! ### Spanning and weights -/
 
