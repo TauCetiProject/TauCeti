@@ -12,6 +12,7 @@ import Mathlib.Topology.Sheaves.AddCommGrpCat
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
+import TauCeti.CategoryTheory.Sites.ExactImageSieve
 import TauCeti.Topology.Sheaves.Stalks.Support
 
 /-!
@@ -22,9 +23,11 @@ every section over a neighbourhood of that point killed by the second map lifts 
 first map after restricting to a smaller neighbourhood
 (`CategoryTheory.ShortComplex.stalkFunctor_map_exact_of_locally_exact`).
 
-A sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups on a topological space is exact as soon as
-the sequences of sections `F₁(V) ⟶ F₂(V) ⟶ F₃(V)` are exact for the members `V` of a basis of the
-topology (`TopCat.Sheaf.exact_of_isBasis`). Exactness of sheaves is exactness on stalks
+A sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups on a topological space is exact if and
+only if every section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` near every point
+(`TopCat.Sheaf.exact_iff_locally_exact`), in particular as soon as the sequences of sections
+`F₁(V) ⟶ F₂(V) ⟶ F₃(V)` are exact for the members `V` of a basis of the topology
+(`TopCat.Sheaf.exact_of_isBasis`). Exactness of sheaves is exactness on stalks
 (`TopCat.Sheaf.exact_iff_stalkFunctor_map_exact`), and every stalk is a filtered colimit of
 sections over basic open neighbourhoods. The converse fails in general: exactness of sheaves only
 says that a section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` locally. It does hold when
@@ -117,25 +120,31 @@ variable {X : TopCat.{u}}
   {S : ShortComplex (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})}
   {B : Set (Opens X)}
 
+/-- A sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups is exact if and only if every section of
+`F₂` over an open `U` killed by `F₂ ⟶ F₃` restricts, on a neighbourhood of every point of `U`, to
+the image of a section of `F₁`. -/
+theorem exact_iff_locally_exact :
+    S.Exact ↔ ∀ (U : Opens X), ∀ x ∈ U, ∀ s : S.X₂.obj.obj (op U), S.g.hom.app (op U) s = 0 →
+      ∃ (V : Opens X) (i : V ⟶ U) (t : S.X₁.obj.obj (op V)), x ∈ V ∧
+        S.f.hom.app (op V) t = S.X₂.obj.map i.op s := by
+  refine S.exact_iff_imageSieve_mem.trans ⟨fun h U x hx s hs ↦ ?_, fun h U s hs x hx ↦ ?_⟩
+  · obtain ⟨V, i, ⟨t, ht⟩, hxV⟩ := h s hs x hx
+    exact ⟨V, i, t, hxV, ht⟩
+  · obtain ⟨V, i, t, hxV, ht⟩ := h U x hx s hs
+    exact ⟨V, i, ⟨t, ht⟩, hxV⟩
+
 /-- A sequence of sheaves of abelian groups is exact when the sequences of its sections over the
 members of a basis of the topology are exact: every section of `F₂` over a basic open killed by
 `F₂ ⟶ F₃` comes from a section of `F₁`. -/
 theorem exact_of_isBasis (hB : Opens.IsBasis B)
     (h : ∀ V ∈ B, ∀ s : S.X₂.obj.obj (op V), S.g.hom.app (op V) s = 0 →
       ∃ t : S.X₁.obj.obj (op V), S.f.hom.app (op V) t = s) :
-    S.Exact := by
-  refine (exact_iff_stalkFunctor_map_exact (C := AddCommGrpCat.{u}) (X := X) S).2 fun x ↦ ?_
-  rw [ShortComplex.map_comp]
-  apply ShortComplex.stalkFunctor_map_exact_of_locally_exact
-  intro U hxU s hs
-  simp only [ShortComplex.map_X₂, TopCat.Sheaf.forget, sheafToPresheaf, ObjectProperty.ι_obj] at s
-  -- The differential application still has the mapped presheaf objects as dependent types;
-  -- its projection lemma does not match under the transparency used by rewriting.
-  change S.g.hom.app (op U) s = 0 at hs
-  obtain ⟨V, hV, hxV, hVU⟩ := (Opens.isBasis_iff_nbhd.1 hB) hxU
-  obtain ⟨t, ht⟩ := h V hV (S.X₂.obj.map (homOfLE hVU).op s) <| by
-    rw [S.g.hom.naturality_apply, hs, map_zero]
-  exact ⟨V, hxV, homOfLE hVU, t, ht⟩
+    S.Exact :=
+  exact_iff_locally_exact.2 fun U x hxU s hs ↦ by
+    obtain ⟨V, hV, hxV, hVU⟩ := (Opens.isBasis_iff_nbhd.1 hB) hxU
+    obtain ⟨t, ht⟩ := h V hV (S.X₂.obj.map (homOfLE hVU).op s) <| by
+      rw [S.g.hom.naturality_apply, hs, map_zero]
+    exact ⟨V, homOfLE hVU, t, hxV, ht⟩
 
 /-- In an exact sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups whose first map is a
 monomorphism, the sections of `F₁` are the sections of `F₂` killed by `F₂ ⟶ F₃`: over every open

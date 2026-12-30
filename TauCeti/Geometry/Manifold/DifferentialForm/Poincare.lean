@@ -8,7 +8,8 @@ module
 import TauCeti.Analysis.Calculus.DifferentialForm.Poincare
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Vertical
 import Mathlib.Geometry.Manifold.BumpFunction
@@ -40,12 +41,16 @@ vanish at `x`, the centre of the homotopy. Smooth families of primitives of the 
 of a family of forms are what Moser's argument integrates.
 
 The cutoff is the only place where `[FiniteDimensional ℝ E]` and `[T2Space M]` are used: smooth
-bump functions need both. The coefficient space is complete because the flat primitive is an
-integral.
+bump functions need both. A primitive defined only on a neighbourhood of the point needs no cutoff,
+so the Poincaré lemma on open subsets
+(`TauCeti.SmoothForm.exists_mextDerivₗ_eq_mpullback_inclusion`) assumes neither. The coefficient
+space is complete because the flat primitive is an integral.
 
 ## Main declarations
 
 * `TauCeti.exists_mextDeriv_eq_nhds`: the manifold Poincaré lemma.
+* `TauCeti.SmoothForm.exists_mextDerivₗ_eq_mpullback_inclusion`: a closed smooth form on an open
+  subset `U` is exact on a smaller open neighbourhood of every point of `U`.
 * `TauCeti.exists_mextDeriv_eq_mpullback_prodMk_nhds`: the Poincaré lemma for smooth families of
   forms, with primitives depending smoothly on the parameter and vanishing at the point.
 
@@ -164,6 +169,51 @@ theorem exists_mextDeriv_eq_nhds [FiniteDimensional ℝ E] [T2Space M] [IsManifo
     (χ.contMDiff.of_le (by exact_mod_cast le_top)) hχu
   exact ⟨interior {y | χ y = 1}, interior_mem_nhds.mpr χ.eventuallyEq_one, _, hψ, fun y hy ↦
     mextDeriv_smul_mpullback_extChartAt_eq hdα hχu (hψ.of_le (by exact_mod_cast hr)) hy⟩
+
+/-- **The Poincaré lemma on open subsets.** A closed smooth form of positive degree on an open
+subset `U` restricts, on an open neighbourhood `V ≤ U` of any given point of `U`, to the exterior
+derivative of a smooth form on `V`. The model may be infinite-dimensional and `M` need not be
+Hausdorff. -/
+theorem SmoothForm.exists_mextDerivₗ_eq_mpullback_inclusion [IsManifold I ∞ M]
+    {U : TopologicalSpace.Opens M} {φ : SmoothForm I U F (k + 1)}
+    (hφ : mextDerivₗ I (k + 1) φ = 0) {x : M} (hx : x ∈ U) :
+    ∃ (V : TopologicalSpace.Opens M) (hVU : V ≤ U) (ψ : SmoothForm I V F k), x ∈ V ∧
+      mextDerivₗ I k ψ =
+        mpullback (TopologicalSpace.Opens.inclusion hVU) (contMDiff_inclusion hVU) φ := by
+  obtain ⟨ε, hε, hsub⟩ := exists_ball_inter_range_subset_extChartAt (I := I) (U.isOpen.mem_nhds hx)
+  -- `V` is the part of `U` which the chart at `x` maps into a ball about the chart point of `x`.
+  let V : TopologicalSpace.Opens M :=
+    ⟨(chartAt H x).source ∩ extChartAt I x ⁻¹' ball (extChartAt I x x) ε,
+      isOpen_extChartAt_preimage x isOpen_ball⟩ ⊓ U
+  have hVU : V ≤ U := inf_le_right
+  let x' : V := ⟨x, ⟨mem_chart_source H x, mem_ball_self hε⟩, hx⟩
+  let φ' : SmoothForm I V F (k + 1) :=
+    mpullback (TopologicalSpace.Opens.inclusion hVU) (contMDiff_inclusion hVU) φ
+  have hφ' : mextDeriv φ'.val = 0 := by
+    rw [← mextDerivₗ_apply, mextDerivₗ_mpullback, hφ, map_zero, ZeroMemClass.coe_zero]
+  -- The chart of `V` at `x` is defined on all of `V`, with values in the ball, so the constant `1`
+  -- takes the place of a bump function.
+  have hV : tsupport (fun _ : V ↦ (1 : ℝ)) ⊆ (chartAt H x').source ∩
+      extChartAt I x' ⁻¹' ball (extChartAt I x' x') ε := fun y _ ↦ by
+    rw [← extChartAt_source I, mem_inter_iff, mem_preimage,
+      TopologicalSpace.Opens.mem_extChartAt_source_iff,
+      TopologicalSpace.Opens.extChartAt_apply, TopologicalSpace.Opens.extChartAt_apply,
+      extChartAt_source]
+    exact y.property.1
+  obtain ⟨hα, hdα⟩ := poincareHomotopy_inChartAt (r := ⊤) (x := x') le_top φ'.isSmoothForm hε
+    fun z hz ↦ ⟨by
+      rw [TopologicalSpace.Opens.extChartAt_apply] at hz
+      obtain ⟨hzt, hzU⟩ := hsub hz
+      rw [TopologicalSpace.Opens.extChartAt_target_eq]
+      refine ⟨hzt, ⟨?_, ?_⟩, hzU⟩
+      · rw [← extChartAt_source I]
+        exact (extChartAt I x).map_target hzt
+      · rw [mem_preimage, (extChartAt I x).right_inv hzt]
+        exact hz.1, congrFun hφ' _⟩
+  have hψ := isSmoothForm_smul_mpullback_extChartAt isOpen_ball hα contMDiff_const hV
+  refine ⟨V, hVU, ⟨_, hψ.mem_smoothBundleForms⟩, x'.property, Subtype.ext (funext fun y ↦ ?_)⟩
+  rw [mextDerivₗ_apply]
+  exact mextDeriv_smul_mpullback_extChartAt_eq hdα hV (hψ.of_le (by simp)) (by simp)
 
 /-! ### Families of closed forms -/
 
