@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Cyclic
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.IsAlgClosed
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Coprimality
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
 
 /-!
@@ -65,9 +67,7 @@ private theorem exists_j_mul_eq_of_b₈_eq_zero (W : WeierstrassCurve F) [W.IsEl
     linear_combination (9 * W.b₄) * hrel
   have hΔ₀ : W.Δ ≠ 0 := W.isUnit_Δ.ne_zero
   have hb₆ : W.b₆ ≠ 0 := by
-    intro h₆
-    rw [h₆, mul_zero, eq_comm, pow_eq_zero_iff two_ne_zero] at hrel
-    exact hΔ₀ (by rw [hΔ, hrel, h₆]; ring)
+    simpa [Ψ₂Sq] using W.eval_Ψ₂Sq_ne_zero_of_eval_Ψ₃_eq_zero hΔ₀ (x := 0) (by simp [eval_Ψ₃, h])
   have hc : W.c₄ * W.b₆ ^ 2 = W.b₄ * (W.b₄ ^ 3 - 24 * W.b₆ ^ 2) := by
     rw [c₄]
     linear_combination (W.b₂ * W.b₆ + W.b₄ ^ 2) * hrel
@@ -87,11 +87,8 @@ theorem exists_j_mul_eq_of_eval_Ψ₃_eq_zero (W : WeierstrassCurve F) [W.IsElli
     (hx : W.Ψ₃.eval x = 0) : ∃ u : F, u ≠ 0 ∧ W.j * u = (u + 27) * (u + 3) ^ 3 := by
   let C : VariableChange F := ⟨1, x, 0, 0⟩
   have h : (C • W).b₈ = 0 := by
-    rw [variableChange_b₈, ← hx]
-    simp only [C, Ψ₃, inv_one, Units.val_one, one_pow, one_mul, Polynomial.eval_add,
-      Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_C, Polynomial.eval_X,
-      Polynomial.eval_ofNat]
-    ring
+    rw [variableChange_b₈_eq_eval_Ψ₃]
+    simp [C, hx]
   obtain ⟨u, hu, hj⟩ := exists_j_mul_eq_of_b₈_eq_zero (C • W) h
   exact ⟨u, hu, by rwa [variableChange_j] at hj⟩
 
@@ -142,19 +139,16 @@ theorem hasCyclicIsogeny_three_iff_exists_eval_Ψ₃_eq_zero :
     -- The image of the point has the same `x`-coordinate, so it is the point or its negative.
     rw [pointGaloisAction_apply, Affine.Point.map_some]
     generalize_proofs hns'
-    rcases Affine.Y_eq_of_X_eq hns'.1 hy (σ.commutes x₀) with h | h
-    · convert AddSubgroup.mem_zmultiples (Affine.Point.some _ _ hns) using 1
-      rw [Affine.Point.some.injEq]
-      exact ⟨σ.commutes x₀, h⟩
-    · convert neg_mem (AddSubgroup.mem_zmultiples (Affine.Point.some _ _ hns)) using 1
-      rw [Affine.Point.neg_some, Affine.Point.some.injEq]
-      exact ⟨σ.commutes x₀, h⟩
+    rcases (Affine.Point.X_eq_iff (h₁ := hns') (h₂ := hns)).mp (σ.commutes x₀) with h | h <;>
+      rw [h]
+    · exact AddSubgroup.mem_zmultiples _
+    · exact neg_mem (AddSubgroup.mem_zmultiples _)
 
 variable {E} in
 /-- **A rational cyclic `3`-isogeny gives a point of `X₀(3)`**, in characteristic zero: if `E` has
 a rational cyclic `3`-isogeny, then `j · u = (u + 27)(u + 3)³` for some nonzero `u ∈ F`. Here
 `(u + 27)(u + 3)³ / u` is the `j`-map of the genus-zero curve `X₀(3)` (Barrios, Theorem 2.3 and
-Table 1); no point of the kernel need be rational. -/
+Table 1); no nonzero point of the kernel need be rational. -/
 theorem exists_j_mul_eq_of_hasCyclicIsogeny_three (h : E.HasCyclicIsogeny 3) :
     ∃ u : F, u ≠ 0 ∧ E.j * u = (u + 27) * (u + 3) ^ 3 := by
   obtain ⟨x, hx⟩ := (hasCyclicIsogeny_three_iff_exists_eval_Ψ₃_eq_zero E).mp h
