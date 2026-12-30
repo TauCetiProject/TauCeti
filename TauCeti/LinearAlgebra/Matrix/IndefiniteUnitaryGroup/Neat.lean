@@ -56,6 +56,8 @@ All declarations are in the namespace `TauCeti.Matrix.ProjectiveIndefiniteUnitar
 
 public section
 
+open Matrix
+
 namespace TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
 
 variable {p q K : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
@@ -90,7 +92,7 @@ theorem isNeat_iff_forall_mk_mem :
     IsNeat Γ ↔ ∀ g : indefiniteUnitaryGroup p q K,
       (g : ProjectiveIndefiniteUnitaryGroup p q K) ∈ Γ → LinearMap.GeneralLinearGroup.IsNeat
         (LinearMap.GeneralLinearGroup.ofLinearEquiv
-          (Matrix.GeneralLinearGroup.innerAut (g : GL (p ⊕ q) K)).toLinearEquiv) := by
+          (GeneralLinearGroup.innerAut (g : GL (p ⊕ q) K)).toLinearEquiv) := by
   rw [isNeat_def, QuotientGroup.mk_surjective.forall]
   simp only [innerAut_mk]
 
