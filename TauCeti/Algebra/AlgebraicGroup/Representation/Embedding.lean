@@ -151,11 +151,11 @@ section Flat
 
 variable [CommRing k] [CommRing H] [HopfAlgebra k H] [Module.Flat k H] [Algebra.FiniteType k H]
 
-/-- Over a noetherian domain, the regular comodule of a flat commutative Hopf algebra of finite type
+/-- Over a noetherian ring, the regular comodule of a flat commutative Hopf algebra of finite type
 has a finitely generated subcomodule whose matrix coefficients generate the algebra. It is torsion
 free, being contained in the flat module `H`. -/
 private theorem exists_finite_isTorsionFree_subcomodule_matrixCoefficientSubalgebra_eq_top
-    [IsDomain k] [IsNoetherianRing k] :
+    [IsNoetherianRing k] :
     ∃ M : Subcomodule k H H, Module.Finite k M ∧ Module.IsTorsionFree k M ∧
       matrixCoefficientSubalgebra (R := k) (C := H) (M := M) = ⊤ := by
   obtain ⟨M, hMfinite, hMcoeff⟩ :=
