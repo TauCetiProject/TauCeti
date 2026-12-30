@@ -724,7 +724,8 @@ private theorem exists_coreLobe_eq (s : ℝ) {t : ℝ} (ht : t ∈ Icc 0 (1 / 2)
     ∃ r ∈ Icc (0 : ℝ) 1, pairOfPantsCoreChart (s, t) = coreLobe (1 / 4) (s, r) ∧
       pairOfPantsCoreChart (s, t + 1 / 2) = coreLobe (3 / 4) (s, r) := by
   refine ⟨smoothTransition (6 * t - 1),
-    ⟨smoothTransition.nonneg _, smoothTransition.le_one _⟩, loopwiseTrans_of_le _ _ ht.1 ht.2, ?_⟩
+    ⟨smoothTransition.nonneg _, smoothTransition.le_one _⟩,
+    by rw [pairOfPantsCoreChart]; exact loopwiseTrans_of_le _ _ ht.1 ht.2, ?_⟩
   rw [pairOfPantsCoreChart, loopwiseTrans_eq_right coreLobe_quarter_one coreLobe_three_quarters_one
     ⟨by linarith [ht.1], by linarith [ht.2]⟩]
   congr 3
@@ -814,9 +815,7 @@ theorem segment_const_sub_pairOfPantsCoreChart_subset (s t : ℝ) :
     rintro _ ⟨a, b, ha, hb, hab, rfl⟩
     rw [← const_sub_mem_thricePuncturedSphereReal_iff]
     refine segment_const_sub_coreLobe_subset s hr ⟨b, a, hb, ha, by rwa [add_comm], ?_⟩
-    have h : ((1, 0) : ℝ × ℝ) = a • (1, 0) + b • (1, 0) := by rw [← add_smul, hab, one_smul]
-    nth_rewrite 2 [h]
-    module
+    linear_combination (norm := module) hab • ((1, 0) : ℝ × ℝ)
 
 /-- **The output loop of the core chart.** For `s = 1` the core chart runs through the circle
 `‖w‖ = 2` of the output end at height `0`. -/

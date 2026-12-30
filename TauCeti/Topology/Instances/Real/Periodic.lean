@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Topology.Instances.AddCircle.Defs
+public import Mathlib.Topology.UnitInterval
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Analysis.Normed.Group.Pointwise
 import Mathlib.Analysis.Normed.MulAction
@@ -18,6 +19,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.LeftRightNhds
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Topology.Compactness.Compact
 
@@ -58,6 +60,9 @@ property of the points `(a, t)` which is `c`-periodic in `t` and holds eventuall
 `(t, f (a, t))` of `AddCircle c × X` lie in any given open set containing the graph of `L` over
 `[0, c]`, for all angles `t` at once
 (`TauCeti.eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc`).
+
+A `1`-periodic function on `ℝ`, such as a loop read as a periodic curve, is determined by its
+values on the unit interval `I` (`Function.Periodic.eq_of_forall_unitInterval`).
 -/
 
 public section
@@ -225,6 +230,11 @@ theorem not_isBounded_range_of_forall_add_eq_mul_add {A 𝕜 : Type*} [AddMonoid
   have h₂ := hC _ ⟨x₀, rfl⟩
   push_cast at hle
   linarith
+
+/-- Two `1`-periodic functions on `ℝ` which agree on `[0, 1]` are equal. -/
+theorem Periodic.eq_of_forall_unitInterval {X : Type*} {f g : ℝ → X} (hf : Periodic f 1)
+    (hg : Periodic g 1) (h : ∀ t : unitInterval, f t = g t) : f = g :=
+  hf.eq_of_eqOn_Ico hg one_pos 0 fun t ht ↦ h ⟨t, ht.1, by linarith [ht.2]⟩
 
 end Function
 

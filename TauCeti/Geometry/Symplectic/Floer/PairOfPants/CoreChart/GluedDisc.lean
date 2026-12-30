@@ -274,11 +274,16 @@ private theorem combo_circleMap_half_ne {ρ₁ ρ₂ θ δ a b : ℝ} (h₁ : 1 
     rw [← Real.cos_pi_div_three, ← Real.cos_abs (δ / 2), abs_div, abs_two]
     exact Real.cos_lt_cos_of_nonneg_of_le_pi (by positivity) (by linarith [Real.pi_pos])
       (by linarith [Real.pi_pos])
-  have hre := congrArg (fun z : ℂ ↦ (z.re - 1 / 2) * Real.cos φ + z.im * Real.sin φ) h
-  simp only [circleMap, Complex.add_re, Complex.add_im, Complex.real_smul, Complex.mul_re,
-    Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.exp_ofReal_mul_I_re,
-    Complex.exp_ofReal_mul_I_im] at hre
-  norm_num at hre
+  have hre : (a + b - 1) / 2 * Real.cos φ +
+      a * ρ₁ * (Real.cos θ * Real.cos φ + Real.sin θ * Real.sin φ) +
+      b * ρ₂ * (Real.cos (θ + δ) * Real.cos φ + Real.sin (θ + δ) * Real.sin φ) =
+      (w.re - 1 / 2) * Real.cos φ + w.im * Real.sin φ := by
+    have h' := congrArg (fun z : ℂ ↦ (z.re - 1 / 2) * Real.cos φ + z.im * Real.sin φ) h
+    simp only [circleMap, Complex.add_re, Complex.add_im, Complex.real_smul, Complex.mul_re,
+      Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.exp_ofReal_mul_I_re,
+      Complex.exp_ofReal_mul_I_im, Complex.div_ofNat_re, Complex.div_ofNat_im, Complex.one_re,
+      Complex.one_im] at h'
+    linear_combination h'
   have hc₁ : Real.cos θ * Real.cos φ + Real.sin θ * Real.sin φ = Real.cos (δ / 2) := by
     rw [← Real.cos_sub, show θ - φ = -(δ / 2) by simp only [φ]; ring, Real.cos_neg]
   have hc₂ : Real.cos (θ + δ) * Real.cos φ + Real.sin (θ + δ) * Real.sin φ =
@@ -286,11 +291,12 @@ private theorem combo_circleMap_half_ne {ρ₁ ρ₂ θ δ a b : ℝ} (h₁ : 1 
     rw [← Real.cos_sub, show θ + δ - φ = δ / 2 by simp only [φ]; ring]
   have hl : (a * ρ₁ + b * ρ₂) * Real.cos (δ / 2) =
       (w.re - 1 / 2) * Real.cos φ + w.im * Real.sin φ := by
-    rw [← hre]
-    linear_combination (-(a * ρ₁)) * hc₁ - b * ρ₂ * hc₂ - Real.cos φ / 2 * hab
+    linear_combination hre - a * ρ₁ * hc₁ - b * ρ₂ * hc₂ - Real.cos φ / 2 * hab
   have hρ : 1 ≤ a * ρ₁ + b * ρ₂ := by nlinarith
   have hφ := abs_le.1 (Real.abs_cos_le_one φ)
-  rcases hw with rfl | rfl <;> norm_num at hl <;> nlinarith
+  rcases hw with rfl | rfl <;>
+    simp only [Complex.zero_re, Complex.zero_im, Complex.one_re, Complex.one_im] at hl <;>
+    nlinarith
 
 /-- **The input exchange along the output cylinder.** The exchange `w ↦ 1 - w` carries the output
 cylinder to the output cylinder turned by half a period, up to a deformation in the pair of pants:

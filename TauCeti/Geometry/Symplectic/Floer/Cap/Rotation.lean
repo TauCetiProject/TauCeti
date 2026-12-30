@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Topology.Homotopy.LoopRotation
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Subpath
+import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
 # Rotating caps of loops
@@ -101,17 +102,19 @@ private theorem transportAlong_transportAlong_rotationHomotopy_aux {G : I → �
     (Path.id.prod (Path.refl 0)).trans ((Path.refl 1).prod Path.id)
   have : ContractibleSpace I := (convex_Icc (0 : ℝ) 1).contractibleSpace ⟨0, by simp⟩
   obtain ⟨H⟩ : p.Homotopic p' := SimplyConnectedSpace.paths_homotopic p p'
-  let Φ : I → HomotopyWith γ₀.toContinuousMap γ₁'.toContinuousMap fun g ↦ g 0 = g 1 := fun μ ↦
-    { toFun q := G (H (μ, q.1)).1 (q.2 + (H (μ, q.1)).2 * θ)
-      continuous_toFun := hG.comp (f := fun q : I × I ↦
-        ((H (μ, q.1)).1, (q.2 : ℝ) + (H (μ, q.1)).2 * θ)) (by fun_prop)
-      map_zero_left t := by simp [h₀]
-      map_one_left t := by simp [h₁']
-      prop' s := by simpa [add_comm] using (hp (H (μ, s)).1 ((H (μ, s)).2 * θ)).symm }
-  have hΦ (μ : I) (q : I × I) : Φ μ q = G (H (μ, q.1)).1 (q.2 + (H (μ, q.1)).2 * θ) := rfl
+  let Q (μ s : I) (t : ℝ) : X := G (H (μ, s)).1 (t + (H (μ, s)).2 * θ)
+  have hQ : Continuous fun q : I × I × ℝ ↦ Q q.1 q.2.1 q.2.2 :=
+    hG.comp (f := fun q : I × I × ℝ ↦ ((H (q.1, q.2.1)).1, q.2.2 + (H (q.1, q.2.1)).2 * θ))
+      (by fun_prop)
+  have hQp (μ s : I) : Periodic (Q μ s) 1 := (hp _).add_const _
+  have hQ₀ (μ t : I) : γ₀ t = Q μ 0 t := by simp [Q, h₀]
+  have hQ₁ (μ t : I) : γ₁' t = Q μ 1 t := by simp [Q, h₁']
+  let Φ (μ : I) := loopHomotopyOfPeriodic (P := Q μ) (hQ.comp (Continuous.prodMk_right μ))
+    (hQp μ) (hQ₀ μ) (hQ₁ μ)
+  have hΦ (μ : I) (q : I × I) : Φ μ q = G (H (μ, q.1)).1 (q.2 + (H (μ, q.1)).2 * θ) :=
+    loopHomotopyOfPeriodic_apply ..
   have hΦc : Continuous fun q : I × I × I ↦ Φ q.1 q.2 :=
-    hG.comp (f := fun q : I × I × I ↦
-      ((H (q.1, q.2.1)).1, (q.2.2 : ℝ) + (H (q.1, q.2.1)).2 * θ)) (by fun_prop)
+    continuous_loopHomotopyOfPeriodic hQ hQp hQ₀ hQ₁
   rw [← transportAlong_trans, ← transportAlong_trans]
   convert transportAlong_eq_of_continuous Φ hΦc D using 2
   · refine HomotopyWith.ext fun ⟨s, t⟩ ↦ ?_
@@ -328,21 +331,21 @@ theorem transportAlong_rotationHomotopy_transportAlong_rotationHomotopy {x' x'' 
   -- The angles of the two composites are paths in `ℝ` from `0` to `θ + θ'`, joined by the
   -- straight-line homotopy.
   let p : Path (0 : ℝ) (θ + θ') := (Path.segment 0 θ).trans (Path.segment θ (θ + θ'))
-  let Φ : I → HomotopyWith γ.toContinuousMap γ''.toContinuousMap fun g ↦ g 0 = g 1 := fun μ ↦
-    { toFun q := f (q.2 + AffineMap.lineMap (p q.1) (q.1 * (θ + θ')) (μ : ℝ))
-      continuous_toFun := hf.comp ((by fun_prop : Continuous fun q : I × I ↦ (q.2 : ℝ)).add
-        ((p.continuous.comp continuous_fst).lineMap (by fun_prop) continuous_const))
-      map_zero_left t := by simp [hγ]
-      map_one_left t := by simp [hγ'']
-      prop' s := by
-        simpa [add_comm] using
-          (hp (AffineMap.lineMap (p s) (s * (θ + θ')) (μ : ℝ))).symm }
-  have hΦ (μ : I) (q : I × I) :
-      Φ μ q = f (q.2 + AffineMap.lineMap (p q.1) (q.1 * (θ + θ')) (μ : ℝ)) := rfl
-  have hΦc : Continuous fun q : I × I × I ↦ Φ q.1 q.2 :=
-    hf.comp ((by fun_prop : Continuous fun q : I × I × I ↦ (q.2.2 : ℝ)).add
-      ((p.continuous.comp (by fun_prop : Continuous fun q : I × I × I ↦ q.2.1)).lineMap
+  let Q (μ s : I) (t : ℝ) : X := f (t + AffineMap.lineMap (p s) (s * (θ + θ')) (μ : ℝ))
+  have hQ : Continuous fun q : I × I × ℝ ↦ Q q.1 q.2.1 q.2.2 :=
+    hf.comp ((by fun_prop : Continuous fun q : I × I × ℝ ↦ q.2.2).add
+      ((p.continuous.comp (by fun_prop : Continuous fun q : I × I × ℝ ↦ q.2.1)).lineMap
         (by fun_prop) (by fun_prop)))
+  have hQp (μ s : I) : Periodic (Q μ s) 1 := hp.add_const _
+  have hQ₀ (μ t : I) : γ t = Q μ 0 t := by simp [Q, hγ]
+  have hQ₁ (μ t : I) : γ'' t = Q μ 1 t := by simp [Q, hγ'']
+  let Φ (μ : I) := loopHomotopyOfPeriodic (P := Q μ) (hQ.comp (Continuous.prodMk_right μ))
+    (hQp μ) (hQ₀ μ) (hQ₁ μ)
+  have hΦ (μ : I) (q : I × I) :
+      Φ μ q = f (q.2 + AffineMap.lineMap (p q.1) (q.1 * (θ + θ')) (μ : ℝ)) :=
+    loopHomotopyOfPeriodic_apply ..
+  have hΦc : Continuous fun q : I × I × I ↦ Φ q.1 q.2 :=
+    continuous_loopHomotopyOfPeriodic hQ hQp hQ₀ hQ₁
   rw [← RawCap.transportAlong_trans]
   convert RawCap.transportAlong_eq_of_continuous Φ hΦc D using 2
   · refine HomotopyWith.ext fun ⟨s, t⟩ ↦ ?_
