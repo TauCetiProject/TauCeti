@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.YonedaExt.BaerSum
+import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
 # Extensions in an extension-closed full subcategory
@@ -14,7 +15,8 @@ public import TauCeti.CategoryTheory.Exact.YonedaExt.BaerSum
 An extension between objects of the subcategory has its middle term there as well.
 Fullness then lets us compare representatives with fixed endpoints. This gives an
 additive equivalence of Yoneda extension groups for arbitrary exact structures.
-The comparison commutes with pullbacks and pushouts.
+The comparison commutes with pullbacks and pushouts. In a linear category it
+is linear over the same semiring.
 -/
 
 public section
@@ -35,6 +37,12 @@ noncomputable def Extension.ambient (e : (E.fullSubcategory P hP).Extension Z X)
     E.Extension Z.obj X.obj :=
   ⟨e.obj.obj, e.f.hom, e.g.hom, congrArg (fun f : X ⟶ Z ↦ f.hom) e.zero,
     (fullSubcategory_conflation_iff hP _).mp e.conflation⟩
+
+/-- Rewriting by this equation exposes both maps together with their common middle term. -/
+theorem Extension.ambient_def (e : (E.fullSubcategory P hP).Extension Z X) :
+    Extension.ambient hP e =
+      ⟨e.obj.obj, e.f.hom, e.g.hom, congrArg (fun f : X ⟶ Z ↦ f.hom) e.zero,
+        (fullSubcategory_conflation_iff hP _).mp e.conflation⟩ := (rfl)
 
 /-- Forgetting membership preserves the middle object of the extension. -/
 @[simp]
@@ -113,6 +121,18 @@ theorem ambient_pullback (ξ : (E.fullSubcategory P hP).Ext1 Z X) (u : Z' ⟶ Z)
     exact Extension.rel_pullback (e.pullbackFst u).hom
       (congrArg P.ι.map (e.pullback_f_pullbackFst u)) (congrArg P.ι.map (e.pullbackFst_g u))
 
+/-- On representatives, compare the two choices of pushout at the level of classes. -/
+@[simp]
+theorem mk_ambient_pushout (e : (E.fullSubcategory P hP).Extension Z X) (v : X ⟶ X') :
+    mk (Extension.ambient hP (e.pushout v)) = mk ((Extension.ambient hP e).pushout v.hom) := by
+  simpa only [pushout_mk, ambient_mk] using ambient_pushout hP (mk e) v
+
+/-- On representatives, compare the two choices of pullback at the level of classes. -/
+@[simp]
+theorem mk_ambient_pullback (e : (E.fullSubcategory P hP).Extension Z X) (u : Z' ⟶ Z) :
+    mk (Extension.ambient hP (e.pullback u)) = mk ((Extension.ambient hP e).pullback u.hom) := by
+  simpa only [pullback_mk, ambient_mk] using ambient_pullback hP (mk e) u
+
 /-- The comparison from internal to ambient Yoneda classes preserves Baer sums. -/
 @[simp]
 theorem ambient_add (ξ η : (E.fullSubcategory P hP).Ext1 Z X) :
@@ -168,6 +188,33 @@ theorem fullSubcategoryEquiv_symm_ambient (ξ : (E.fullSubcategory P hP).Ext1 Z 
 theorem ambient_fullSubcategoryEquiv_symm (ξ : E.Ext1 Z.obj X.obj) :
     ambient hP ((fullSubcategoryEquiv hP Z X).symm ξ) = ξ := by
   simpa only [fullSubcategoryEquiv_apply] using (fullSubcategoryEquiv hP Z X).apply_symm_apply ξ
+
+variable {R : Type*} [Semiring R] [Linear R C]
+
+/-- The scalar action is cobase change along a scalar multiple of the identity. -/
+@[simp]
+theorem ambient_smul (r : R) (ξ : (E.fullSubcategory P hP).Ext1 Z X) :
+    ambient hP (r • ξ) = r • ambient hP ξ := by
+  rw [smul_eq_pushout, ambient_pushout, smul_eq_pushout]
+  exact congrArg (ambient hP ξ).pushout (P.ι.map_smul r (𝟙 X))
+
+variable (R)
+
+/-- Inclusion identifies the internal and ambient Yoneda modules in degree one. -/
+noncomputable def fullSubcategoryLinearEquiv (Z X : P.FullSubcategory) :
+    (E.fullSubcategory P hP).Ext1 Z X ≃ₗ[R] E.Ext1 Z.obj X.obj :=
+  (fullSubcategoryEquiv hP Z X).toLinearEquiv (ambient_smul hP)
+
+/-- The linear comparison acts by inclusion on extension classes. -/
+@[simp]
+theorem fullSubcategoryLinearEquiv_apply (ξ : (E.fullSubcategory P hP).Ext1 Z X) :
+    fullSubcategoryLinearEquiv hP R Z X ξ = ambient hP ξ := (rfl)
+
+/-- The inverse comparison does not depend on the choice of scalars. -/
+@[simp]
+theorem fullSubcategoryLinearEquiv_symm_apply (ξ : E.Ext1 Z.obj X.obj) :
+    (fullSubcategoryLinearEquiv hP R Z X).symm ξ =
+      (fullSubcategoryEquiv hP Z X).symm ξ := (rfl)
 
 end Ext1
 
