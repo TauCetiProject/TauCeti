@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import Mathlib.CategoryTheory.MorphismProperty.Composition
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.CategoryTheory.Triangulated.FiveLemma
 
@@ -202,28 +203,13 @@ triangle `K ⟶ L ⟶ M ⟶ K[1]` of `D(C)` induces an epimorphism on `Hᵐ` and
 exactly when the third vertex `M` has no cohomology in degrees `≥ m`. -/
 lemma homologyEpiIsoAbove_mor₁_iff {T : Triangle (DerivedCategory C)} (hT : T ∈ distTriang _)
     (m : ℤ) : homologyEpiIsoAbove C m T.mor₁ ↔ T.obj₃.IsLE (m - 1) := by
-  rw [homologyEpiIsoAbove_iff, isLE_iff]
-  constructor
-  · -- `Hⁱ(M)` sits between the zero maps `Hⁱ(L) ⟶ Hⁱ(M)` and `Hⁱ(M) ⟶ Hⁱ⁺¹(K)`.
-    rintro ⟨h₁, h₂⟩ i hi
-    have hepi : Epi ((homologyFunctor C i).map T.mor₁) := by
-      obtain rfl | hi' := eq_or_lt_of_le (show m ≤ i by omega)
-      · exact h₁
-      · have := h₂ i hi'
-        infer_instance
-    have := h₂ (i + 1) (by omega)
-    exact (HomologySequence.exact₃ T hT i (i + 1)).isZero_of_both_zeros
-      ((HomologySequence.epi_homologyMap_mor₁_iff T hT i).1 hepi)
-      ((HomologySequence.mono_homologyMap_mor₁_iff T hT i (i + 1)).1 inferInstance)
-  · intro h
-    have hepi (i : ℤ) (hi : m ≤ i) : Epi ((homologyFunctor C i).map T.mor₁) :=
-      (HomologySequence.epi_homologyMap_mor₁_iff T hT i).2 ((h i (by omega)).eq_of_tgt _ _)
-    refine ⟨hepi m le_rfl, fun i hi ↦ ?_⟩
-    have := hepi i hi.le
-    have : Mono ((homologyFunctor C i).map T.mor₁) :=
-      (HomologySequence.mono_homologyMap_mor₁_iff T hT (i - 1) i).2
-        ((h (i - 1) (by omega)).eq_of_src _ _)
-    exact isIso_of_mono_of_epi _
+  -- Rotate to `M⟦-1⟧ ⟶ K ⟶ L`, whose second morphism is `T.mor₁`.
+  have hT' := inv_rot_of_distTriang _ hT
+  refine (homologyEpiIsoAbove_iff _).trans
+    (Iff.trans ?_ (TStructure.t.isLE_shift_iff T.obj₃ (m - 1) (-1) m (by lia)))
+  exact ⟨fun h ↦ isLE_obj₁_of_epi_of_isIso _ hT' h.1 h.2, fun h ↦
+    ⟨T.invRotate.epi_homologyFunctor_map_mor₂_of_isLE hT' h le_rfl,
+      fun _ hi ↦ T.invRotate.isIso_homologyFunctor_map_mor₂_of_isLE hT' h hi⟩⟩
 
 end DerivedCategory
 

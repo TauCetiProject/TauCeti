@@ -29,8 +29,9 @@ quasi-coherence of total direct images on affine opens of the target.
 
 Similarly, restricting the derived pullback `Lf^*` to `f ⁻¹ᵁ U` is the derived pullback along
 `f ∣_ U` of the restriction to `U`
-(`AlgebraicGeometry.Scheme.Hom.restrictDerivedPullbackIso`). This follows from the composition
-of derived pullbacks, as derived pullback along an open immersion is derived restriction.
+(`AlgebraicGeometry.Scheme.Hom.restrictDerivedPullbackIso`), compatibly with shifts. This follows
+from the composition of derived pullbacks, as derived pullback along an open immersion is derived
+restriction.
 
 `Scheme.Opens.restrictTotalDirectImageIsoInf` compares restriction of a total direct image from
 one open to another with the total direct image from their intersection. So the total direct image
@@ -159,6 +160,20 @@ lemma restrictDerivedPullbackIso_hom_app_fac (K : HomotopyCategory Y.Modules (.u
     ← derivedPullbackCompIso_hom_app_fac_assoc (f ⁻¹ᵁ U).ι f K, Iso.inv_hom_id_app_assoc,
     ← NatTrans.naturality_assoc, ← derivedPullbackIsoDerivedRestrict_hom_app_fac (f ⁻¹ᵁ U).ι,
     Category.assoc, Iso.inv_hom_id_app_assoc, Qh.map_comp]
+
+/-- The open base change isomorphism for the derived pullback commutes with shifts. -/
+instance restrictDerivedPullbackIso_hom_commShift :
+    NatTrans.CommShift (f.restrictDerivedPullbackIso U).hom ℤ := by
+  -- The derived pullbacks along equal morphisms are identified compatibly with shifts.
+  have hcongr {h₁ h₂ : (f ⁻¹ᵁ U).toScheme ⟶ Y} (e : h₁ = h₂)
+      (p : h₁.derivedPullback = h₂.derivedPullback) : NatTrans.CommShift (eqToHom p) ℤ := by
+    subst e
+    rw [eqToHom_refl]
+    infer_instance
+  have := hcongr (morphismRestrict_ι f U).symm (by rw [morphismRestrict_ι])
+  dsimp only [restrictDerivedPullbackIso, Iso.trans_hom, Iso.symm_hom, isoWhiskerLeft_hom,
+    isoWhiskerRight_hom, eqToIso.hom]
+  infer_instance
 
 end AlgebraicGeometry.Scheme.Hom
 

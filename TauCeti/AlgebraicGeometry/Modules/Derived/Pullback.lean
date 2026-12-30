@@ -69,7 +69,10 @@ such objects (`AlgebraicGeometry.Scheme.Hom.rightTExact_derivedPullback`), becau
 has a K-flat resolution vanishing in degrees `> n`. Along an open immersion `j`, the derived
 pullback is derived restriction (`AlgebraicGeometry.Scheme.Hom.derivedPullbackIsoDerivedRestrict`):
 restriction is exact, so derived restriction is also a left derived functor of `j^*`, with
-comparison the isomorphism `AlgebraicGeometry.Scheme.Hom.derivedRestrictFactorshPullback`.
+comparison the isomorphism `AlgebraicGeometry.Scheme.Hom.derivedRestrictFactorshPullback`. Both
+identifications commute with shifts
+(`AlgebraicGeometry.Scheme.Hom.derivedPullbackIsoDerivedRestrict_hom_commShift`,
+`AlgebraicGeometry.Scheme.Hom.derivedRestrictFactorshPullback_hom_commShift`).
 
 No hypothesis on `f` is needed, and the complexes are unbounded with arbitrary terms.
 
@@ -585,6 +588,16 @@ lemma derivedRestrictFactorshPullback_inv_app (K : HomotopyCategory Y.Modules (.
         (Modules.restrictFunctor j).mapDerivedCategoryFactorsh.inv.app K := by
   simp [derivedRestrictFactorshPullback]
 
+/-- The identification `K|_X ≅ j^* K` commutes with shifts. -/
+instance derivedRestrictFactorshPullback_hom_commShift :
+    NatTrans.CommShift (derivedRestrictFactorshPullback j).hom ℤ := by
+  have : NatTrans.CommShift
+      (NatIso.mapHomotopyCategory (restrictFunctorIsoPullback j) (.up ℤ)).hom ℤ :=
+    inferInstanceAs (NatTrans.CommShift
+      (NatTrans.mapHomotopyCategory (restrictFunctorIsoPullback j).hom (.up ℤ)) ℤ)
+  dsimp only [derivedRestrictFactorshPullback, Iso.trans_hom, Functor.isoWhiskerRight_hom]
+  infer_instance
+
 /-- Derived restriction along an open immersion `j` is a left derived functor of pullback along
 `j`, because restriction is exact. -/
 instance isLeftDerivedFunctor_derivedRestrict :
@@ -606,6 +619,19 @@ lemma derivedPullbackIsoDerivedRestrict_hom_app_fac (K : HomotopyCategory Y.Modu
     (derivedPullbackIsoDerivedRestrict j).hom.app (Qh.obj K) ≫
         (derivedRestrictFactorshPullback j).hom.app K = j.derivedPullbackCounit.app K := by
   simp [derivedPullbackIsoDerivedRestrict]
+
+/-- The identification `Lj^* ≅ (-)|_X` commutes with shifts. -/
+instance derivedPullbackIsoDerivedRestrict_hom_commShift :
+    NatTrans.CommShift (derivedPullbackIsoDerivedRestrict j).hom ℤ := by
+  -- On complexes, it is the comparison `Lj^* ⟶ j^*` followed by the inverse of `K|_X ≅ j^* K`,
+  -- and both commute with shifts.
+  have e : Functor.whiskerLeft Qh (derivedPullbackIsoDerivedRestrict j).hom =
+      j.derivedPullbackCounit ≫ (derivedRestrictFactorshPullback j).inv := by
+    ext K
+    simp [← derivedPullbackIsoDerivedRestrict_hom_app_fac]
+  have : NatTrans.CommShift (Functor.whiskerLeft Qh (derivedPullbackIsoDerivedRestrict j).hom) ℤ :=
+    by rw [e]; infer_instance
+  exact TauCeti.natTrans_commShift_of_whiskerLeft Qh
 
 end OpenImmersion
 
