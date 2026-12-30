@@ -122,8 +122,8 @@ theorem exists_chartedSpace_compactifiedModuliSpace_of_floerDegree_eq
   have h' : (floerDegree hH₂ z : ℝ) = floerDegree hH₂ x + 2 := by exact_mod_cast h
   have hfin := finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq hω hH hHper hJ hJper hK hJc hL
     hnd hreg₂ hx hz (by rwa [hdeg x, hdeg z] at h')
-  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω hH3 hHper hJ2 hJper hK
-    hJc hL hnd hreg₂
+  obtain ⟨μ, hμcz, hμ⟩ := exists_eq_orbitConleyZehnderIndex_and_add_one_le hω hH3 hHper hJ2 hJper
+    hK.isClosed hJc hL hnd hreg₂
   have hμd (y : ω.periodicOrbitsIn H K) : μ y = floerDegree hH₂ y :=
     (hμcz _ (periodicOrbitsIn.continuous y)).trans (hdeg y).symm
   have hne : x ≠ z := by
@@ -145,7 +145,7 @@ theorem exists_chartedSpace_compactifiedModuliSpace_of_floerDegree_eq
   have : Nonempty (ω.ConnectingModuliSpace H J K y' z) :=
     ⟨Quotient.mk _ ⟨⟨v, hv.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 hv⟩⟩
   have hd : floerDegree hH₂ y' = floerDegree hH₂ x + 1 := floerDegree_eq_add_one_of_nonempty hω
-    hHper hJper hK hJc hL hnd hreg₂ hH3 hJ2 hxy hyz h
+    hHper hJper hJc hL hnd hreg₂ hH3 hJ2 hxy hyz h
   obtain ⟨hsu, hku⟩ := hreg x y' hxy (by omega) u hu
   obtain ⟨hsv, hkv⟩ := hreg y' z hyz (by omega) v hv
   rintro w (rfl | rfl)
@@ -178,7 +178,7 @@ two, squares to zero. -/
 theorem floerMatrix_mul_self_eq_zero [Fintype (ω.periodicOrbitsIn H K)] :
     ω.floerMatrix J K hH₂ * ω.floerMatrix J K hH₂ = 0 := by
   classical
-  refine (floerMatrix_mul_self_eq_zero_iff hω hHper hJper hK hJc hL hnd hreg₂ (hH.of_le (by simp))
+  refine (floerMatrix_mul_self_eq_zero_iff hω hHper hJper hJc hL hnd hreg₂ (hH.of_le (by simp))
     (hJ.of_le (by simp))).2 fun x z h ↦ ?_
   have := (exists_chartedSpace_compactifiedModuliSpace_of_floerDegree_eq hq hqt hω hH hHper hJ hJper
     hK hJc hL hnd hreg₂ hK₀ hK₀K hconf hreg h).1

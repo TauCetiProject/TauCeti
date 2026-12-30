@@ -33,6 +33,9 @@ norm of the empty matrix is `0`.
 
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_mul_le`: the height is submultiplicative.
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_inv`: it is invariant under inversion.
+* `Matrix.GeneralLinearGroup.dualAugmentedHeight_mul_of_integral`: it is unchanged under right
+  multiplication by a matrix that is `1` at the infinite places and integral, with integral inverse,
+  at the finite places.
 * `Matrix.GeneralLinearGroup.dualAugmentedHeight_one`: the identity of `GL_ι` with `ι` nonempty has
   height `√(2 * card ι) ^ [K : ℚ]`.
 
@@ -101,6 +104,21 @@ theorem dualAugmentedHeight_mul_le (g h : GL ι 𝔸[K]) :
     exact euclideanLocalHeight_entriesAndInv_mul_le _ _
   · simp only [← entriesAndInv_map_proj, map_mul]
     exact supLocalHeight_entriesAndInv_mul_le _ _
+
+/-- **The dual-augmented height is right invariant under integral matrices**: it is unchanged under
+right multiplication by a matrix `u` that is `1` at every infinite place and such that `u` and `u⁻¹`
+have integral entries at every finite place. -/
+theorem dualAugmentedHeight_mul_of_integral (g : GL ι 𝔸[K]) {u : GL ι 𝔸[K]}
+    (hinf : ∀ w : InfinitePlace K,
+      map (AdeleRing.infiniteProj K w : 𝔸[K] →+* w.Completion) u = 1)
+    (hfin : ∀ (v : HeightOneSpectrum (𝓞 K)) s,
+      (u.entriesAndInv s).2 v ∈ v.adicCompletionIntegers K) :
+    dualAugmentedHeight (g * u) = dualAugmentedHeight g := by
+  rw [dualAugmentedHeight, dualAugmentedHeight, adelicTupleHeight_def, adelicTupleHeight_def]
+  simp only [← entriesAndInv_map_infiniteProj, ← entriesAndInv_map_proj, map_mul, hinf, mul_one]
+  refine congrArg _ (finprod_congr fun v ↦ supLocalHeight_entriesAndInv_mul_of_eq_one _ ?_)
+  rw [entriesAndInv_map_proj]
+  exact supLocalHeight_eq_one_iff_mem_adicCompletionIntegers.2 (hfin v)
 
 /-- The height of the empty matrix is `1`. -/
 @[simp]

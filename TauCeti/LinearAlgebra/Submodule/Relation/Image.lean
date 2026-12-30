@@ -39,6 +39,14 @@ theorem coe_relInv (C : Submodule R (M × N)) :
   ext ⟨x, y⟩
   rw [SetRel.mem_inv, SetLike.mem_coe, mem_relInv, Prod.swap_prod_mk, SetLike.mem_coe]
 
+/-- Inverting the graph of the identity leaves the diagonal relation unchanged. -/
+@[simp]
+theorem relInv_graph_id :
+    (LinearMap.id : M →ₗ[R] M).graph.relInv = LinearMap.id.graph := by
+  apply SetLike.coe_injective
+  rw [coe_relInv, LinearMap.coe_graph]
+  exact SetRel.inv_id
+
 /-- Inverting a relation twice recovers the original relation. -/
 @[simp]
 theorem relInv_relInv (C : Submodule R (M × N)) : C.relInv.relInv = C := by

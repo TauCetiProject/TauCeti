@@ -54,6 +54,8 @@ The fibre powers in the descent theorem are `TauCeti.CategoryTheory.Limits.fiber
 * `CategoryTheory.isExtContinuousUpTo_iff_of_iso` and
   `CategoryTheory.isCohomContinuousUpTo_iff_of_iso`: continuity is invariant under isomorphisms of
   cones.
+* `CategoryTheory.forall_isExtContinuousUpTo_iff`: continuity at every level says that
+  `Extⁿ(c.pt, F)` is the colimit of the `Extⁿ(D j, F)` for all `n`.
 * `CategoryTheory.isExtContinuousUpTo_X₃_of_shortExact`: the four lemma for continuity along a
   short exact sequence of coefficient systems.
 * `CategoryTheory.IsCohomContinuousUpTo.of_cech`: descent of continuity along covers.
@@ -185,6 +187,15 @@ theorem isCohomContinuousUpTo_iff {D : Jᵒᵖ ⥤ C ⥤ Type w} (c : Cone D) (r
       IsExtContinuousUpTo.{t} F (((Functor.whiskeringRight C _ _).obj AddCommGrpCat.free).mapCone c)
         r :=
   Iff.rfl
+
+/-- Continuity at every level says that the cocones with vertex `Extⁿ(c.pt, F)` over the systems
+`j ↦ Extⁿ(D j, F)` are colimit cocones: `Extⁿ(c.pt, F) = colim_j Extⁿ(D j, F)` for all `n`. -/
+theorem forall_isExtContinuousUpTo_iff {D : Jᵒᵖ ⥤ C ⥤ AddCommGrpCat.{w}} (c : Cone D) :
+    (∀ r, IsExtContinuousUpTo.{t} F c r) ↔ ∀ n, Nonempty (IsColimit (extCocone.{t} F c n)) := by
+  simp only [isExtContinuousUpTo_iff, ← forall_bijective_iff_forall_bijectiveUpTo,
+    (colimit.isColimit _).nonempty_isColimit_iff_isIso_desc]
+  -- by definition, `extColimitMap F c n` is the map from the colimit given by `extCocone F c n`
+  exact forall_congr' fun n ↦ (ConcreteCategory.isIso_iff_bijective (extColimitMap.{t} F c n)).symm
 
 /-- Continuity up to level `r` is antitone in `r`. -/
 theorem IsExtContinuousUpTo.mono {D : Jᵒᵖ ⥤ C ⥤ AddCommGrpCat.{w}} {c : Cone D} {r s : ℕ}

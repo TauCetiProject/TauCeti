@@ -45,6 +45,10 @@ type, then `M` is block diagonal along `b` and its characteristic polynomial is 
 those of its diagonal blocks (`Matrix.charpoly_eq_prod_toSquareBlock`); no order on the values of
 `b` enters.
 
+The characteristic polynomial of a block triangular matrix with finitely many block labels is the
+product, over all labels, of those of its diagonal blocks
+(`Matrix.BlockTriangular.charpoly_fintype`, the analogue of Mathlib's
+`Matrix.BlockTriangular.det_fintype`).
 For an injective ranking, the characteristic polynomial of a block triangular matrix is the
 product of the diagonal factors `X - C (M i i)` (`Matrix.BlockTriangular.charpoly_eq_prod_diag`).
 Block triangular matrices for injective rankings have coprime characteristic polynomials
@@ -191,6 +195,12 @@ section BlockTriangular
 open Polynomial
 
 variable {n α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α] {r : n → α}
+
+/-- The characteristic polynomial of a block triangular matrix is the product, over all block
+labels, of those of its diagonal blocks; a label without indices contributes the factor `1`. -/
+theorem BlockTriangular.charpoly_fintype [Fintype α] {M : Matrix n n R}
+    (hM : M.BlockTriangular r) : M.charpoly = ∏ a, (M.toSquareBlock r a).charpoly := by
+  simp only [charpoly, hM.charmatrix.det_fintype, charmatrix_toSquareBlock]
 
 /-- For an injective ranking, the characteristic polynomial of a block triangular matrix is
 the product of the linear factors given by its diagonal entries. -/

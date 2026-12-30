@@ -29,6 +29,10 @@ data `Φ x`, applied to `f` fixed by `K 0`, is then a plain sum over the tuples 
   `tensorChainLift_tprod_eq_kernelProduct`.
 * `Representation.CoindKernel.IsJointlyInvariant.sum_compUpTo_eq_finsum`,
   `Representation.CoindKernel.IsJointlyInvariant.sum_compUpTo_mem_nsmul`.
+* `Representation.CoindKernel.chainₗ`: the chain of the first `m` lifts, linear in the tensor of
+  the data, with steps `Representation.CoindKernel.chainStep` (`chainStep_of_lt`,
+  `chainStep_of_le`), `chainₗ_apply`, `chainₗ_tprod` and `chainₗ_tprod_nat`. It needs levels of
+  finite type only below stage `m`, and `ℚ`-module coefficients only from stage `1` on.
 
 The chain is `LinearMap.compUpTo (fun j ↦ (k j).lift (hK j) (Φ j)) m f`, that is
 `TauCeti.TensorChain.lift` of the lifts on the pure tensor of the data (`lift_tprod_nat`).
@@ -328,5 +332,68 @@ theorem IsJointlyInvariant.sum_compUpTo_mem_nsmul {X : Type*} {m : ℕ} {s : Fin
     exact kernelProduct_induction k P (h_step x hx) h_base q
 
 end Chain
+
+section ChainMap
+
+variable {R : Type*} [CommSemiring R] {H G W S : ℕ → Type*} [∀ j, Group (H j)] [∀ j, Group (G j)]
+  [∀ j, TopologicalSpace (G j)] [∀ j, SeparatelyContinuousMul (G j)] [∀ j, AddCommGroup (W j)]
+  [∀ j, Module R (W j)] [∀ j, Module ℚ (W (j + 1))] [∀ j, AddCommMonoid (S j)]
+  [∀ j, Module R (S j)] {φ : ∀ j, H j →* G j} {σ : ∀ j, Representation R (H j) (W j)}
+  (k : ∀ j, CoindKernel (φ j) (φ (j + 1)) (σ j) (σ (j + 1)) (S j)) {K : ∀ j, Subgroup (G j)}
+  {m : ℕ} (hK : ∀ j < m, HasFiniteType (φ j).range (K j))
+
+/-- Step `j` of the chain of the first `m` lifts: the lift `(k j).lift (hK j _)` for `j < m`
+(`chainStep_of_lt`), and `0` from stage `m` on, where no level of finite type is assumed
+(`chainStep_of_le`). -/
+def chainStep (j : ℕ) :
+    S j →ₗ[R] (coind (φ j) (σ j)).smoothVectors.toSubmodule →ₗ[R]
+      (coind (φ (j + 1)) (σ (j + 1))).smoothVectors.toSubmodule :=
+  if h : j < m then (k j).lift (hK j h) else 0
+
+/-- Below stage `m`, step `j` of the chain is the lift by `k j` at the level `K j`. -/
+theorem chainStep_of_lt {j : ℕ} (hj : j < m) :
+    chainStep k hK j = (k j).lift (hK j hj) :=
+  dite_eq_left hj
+
+/-- From stage `m` on, step `j` of the chain is `0`. -/
+theorem chainStep_of_le {j : ℕ} (hj : m ≤ j) : chainStep k hK j = 0 :=
+  dite_eq_right hj.not_gt
+
+/-- The **chain of the first `m` lifts**, linear in the tensor of the data: on `⨂ Φ` it is the
+composite of the steps `chainStep k hK j (Φ j)`, that is of the lifts by the `Φ j`
+(`chainₗ_tprod`, `chainStep_of_lt`). -/
+def chainₗ :
+    (⨂[R] i : Fin m, S i) →ₗ[R] (coind (φ 0) (σ 0)).smoothVectors.toSubmodule →ₗ[R]
+      (coind (φ m) (σ m)).smoothVectors.toSubmodule :=
+  (TensorChain.liftₗ (M := fun j ↦ (coind (φ j) (σ j)).smoothVectors.toSubmodule)
+    (chainStep k hK) m).flip
+
+/-- `chainₗ` at a tensor `z` and a vector `f` is the tensor-chain lift of the steps from `f`. -/
+theorem chainₗ_apply (z : ⨂[R] i : Fin m, S i)
+    (f : (coind (φ 0) (σ 0)).smoothVectors.toSubmodule) :
+    chainₗ k hK z f =
+      TensorChain.lift (M := fun j ↦ (coind (φ j) (σ j)).smoothVectors.toSubmodule)
+        (chainStep k hK) f m z := by
+  simp only [chainₗ, LinearMap.flip_apply, TensorChain.liftₗ_apply]
+
+/-- On the pure tensor of a family `Φ` indexed by `Fin m`, `chainₗ` is the multilinear composite
+of the steps by the `Φ i`. -/
+@[simp]
+theorem chainₗ_tprod (Φ : ∀ i : Fin m, S i) :
+    chainₗ k hK (PiTensorProduct.tprod R Φ) =
+      MultilinearMap.compUpTo (M := fun j ↦ (coind (φ j) (σ j)).smoothVectors.toSubmodule)
+        (chainStep k hK) m Φ := by
+  ext f
+  rw [chainₗ_apply, TensorChain.lift_tprod]
+
+/-- On the pure tensor of the first `m` terms of a sequence `Φ`, `chainₗ` is the composite of the
+steps by the `Φ j`. -/
+theorem chainₗ_tprod_nat (Φ : ∀ j, S j) :
+    chainₗ k hK (PiTensorProduct.tprod R fun i : Fin m ↦ Φ i) =
+      LinearMap.compUpTo (fun j ↦ chainStep k hK j (Φ j)) m := by
+  ext f
+  rw [chainₗ_apply, TensorChain.lift_tprod_nat]
+
+end ChainMap
 
 end Representation.CoindKernel

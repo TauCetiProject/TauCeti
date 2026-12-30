@@ -69,6 +69,8 @@ not belong to any particular application.
   integrand changes by at most `δ`.
 * `TauCeti.intervalIntegral.abs_integral_le_of_abs_le_const`: a real function bounded by `C` in
   absolute value on `uIoc a b` has integral over `a..b` bounded by `C * |b - a|` in absolute value.
+* `TauCeti.intervalIntegral.abs_integral_sq_sub_integral_sq_le`: for `|f|, |g| ≤ M` and
+  `|f - g| ≤ δ` on `uIoc a b`, `|∫_a^b f² - ∫_a^b g²| ≤ 2 M δ |b - a|`.
 * `TauCeti.intervalIntegral.integral_mul_le_mul_of_le_of_integral_le`: if `0 ≤ β` and `y ≤ Y` on
   `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`.
 * `TauCeti.intervalIntegral.norm_sub_smul_sub_integral_le`: bounding
@@ -508,6 +510,27 @@ theorem abs_integral_le_of_abs_le_const {f : ℝ → ℝ} {a b C : ℝ}
   simpa only [Real.norm_eq_abs] using
     _root_.intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦
       (Real.norm_eq_abs (f t)).trans_le (hf t ht)
+
+/-- For functions `f` and `g` that are bounded by `M` in absolute value on `uIoc a b` and
+`δ`-close there, `|∫_a^b f² - ∫_a^b g²| ≤ 2 M δ |b - a|`. -/
+theorem abs_integral_sq_sub_integral_sq_le {f g : ℝ → ℝ} {a b M δ : ℝ}
+    (hf : AEStronglyMeasurable f (volume.restrict (uIoc a b)))
+    (hg : AEStronglyMeasurable g (volume.restrict (uIoc a b)))
+    (hfM : ∀ x ∈ uIoc a b, |f x| ≤ M) (hgM : ∀ x ∈ uIoc a b, |g x| ≤ M)
+    (hfg : ∀ x ∈ uIoc a b, |f x - g x| ≤ δ) :
+    |(∫ x in a..b, f x ^ 2) - ∫ x in a..b, g x ^ 2| ≤ 2 * M * δ * |b - a| := by
+  have hint : ∀ h : ℝ → ℝ, AEStronglyMeasurable h (volume.restrict (uIoc a b)) →
+      (∀ x ∈ uIoc a b, |h x| ≤ M) → IntervalIntegrable (fun x ↦ h x ^ 2) volume a b :=
+    fun h hm hM ↦ intervalIntegrable_iff.2 <|
+      IntegrableOn.of_bound measure_Ioc_lt_top (hm.pow 2) (M ^ 2) <|
+        (ae_restrict_mem measurableSet_uIoc).mono fun x hx ↦ by
+          rw [Real.norm_eq_abs, abs_pow]
+          exact pow_le_pow_left₀ (abs_nonneg _) (hM x hx) 2
+  rw [← _root_.intervalIntegral.integral_sub (hint f hf hfM) (hint g hg hgM)]
+  refine abs_integral_le_of_abs_le_const fun x hx ↦ ?_
+  rw [sq_sub_sq, abs_mul]
+  exact mul_le_mul ((abs_add_le _ _).trans (by linarith [hfM x hx, hgM x hx])) (hfg x hx)
+    (abs_nonneg _) (by linarith [abs_nonneg (f x), hfM x hx])
 
 /-- If `0 ≤ β` and `y ≤ Y` on `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`. -/
 theorem integral_mul_le_mul_of_le_of_integral_le {y β : ℝ → ℝ} {μ : Measure ℝ} {a b B Y : ℝ}

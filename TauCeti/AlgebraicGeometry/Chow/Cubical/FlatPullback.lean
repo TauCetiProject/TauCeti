@@ -139,8 +139,6 @@ lemma coe_cubicalCyclesPullback_eq_coe_cubicalCyclesRestrict (f : Y ⟶ X) [IsOp
     [f.IsOver (Spec (.of k))] (α : cubicalCycles X j n) :
     (cubicalCyclesPullback k f 0 j n α : AlgebraicCycle _ ℤ) =
       (cubicalCyclesRestrict k f j n α).val := by
-  have : IsOpenImmersion (AffineSpace.map (ULift.{u} (Fin n)) f) :=
-    MorphismProperty.of_isPullback (isPullback_map f).flip inferInstance
   ext y
   rw [cubicalCyclesPullback_apply, cubicalCyclesRestrict_apply,
     AlgebraicCycle.pullbackMultiplicity_eq_one_of_isOpenImmersion, Nat.cast_one, mul_one]

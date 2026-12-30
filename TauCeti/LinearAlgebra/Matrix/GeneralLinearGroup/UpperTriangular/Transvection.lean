@@ -22,7 +22,9 @@ Over a commutative ring, `TauCeti.transvectionUnit_mem_upperUnitriangularCongrue
 characterizes membership of any transvection `x_{ij}(a)` (`i ≠ j`) in the upper-unitriangular
 congruence subgroup modulo an ideal `I` as `i < j ∨ a ∈ I`; this underlies the pro-`p` Iwahori
 transvection criterion in
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation`.
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation`. The same
+condition characterizes membership in the upper-triangular congruence subgroup
+(`TauCeti.transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff`).
 -/
 
 public section
@@ -73,5 +75,16 @@ theorem transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff [CommRing 
     · exact transvectionUnit_mem_upperUnitriangularGroup hlt _
     · rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha, transvectionUnit_zero]
       exact one_mem _
+
+/-- A transvection `x_{ij}(a)` (`i ≠ j`) over a commutative ring lies in the upper-triangular
+congruence subgroup modulo `I` iff `i < j` or `a ∈ I`. -/
+theorem transvectionUnit_mem_upperTriangularCongruenceSubgroup_iff [CommRing R]
+    {I : Ideal R} {i j : m} (hij : i ≠ j) (a : R) :
+    transvectionUnit hij a ∈ upperTriangularCongruenceSubgroup m I ↔ i < j ∨ a ∈ I := by
+  refine ⟨fun h ↦ hij.lt_or_gt.imp_right fun hgt ↦ ?_, fun h ↦
+    upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup
+      ((transvectionUnit_mem_upperUnitriangularCongruenceSubgroup_iff hij a).2 h)⟩
+  simpa [coe_transvectionUnit_apply_same] using
+    mem_upperTriangularCongruenceSubgroup_iff.1 h hgt
 
 end TauCeti
