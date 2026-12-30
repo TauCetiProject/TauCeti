@@ -33,8 +33,9 @@ lengths are the lengths of the rows `i < μ.colLen 0` (`YoungDiagram.coe_rowLens
 counts over them are sums and counts over rows (`YoungDiagram.sum_map_coe_rowLens`,
 `YoungDiagram.card_filter_coe_rowLens`).  Since
 the rows exhaust the cells, the row lengths also determine the diagram
-(`YoungDiagram.rowLen_injective`).  Read from the bottom row up, they weakly increase
-(`YoungDiagram.monotone_rowLen_rev`).  Cutting the same count column by column,
+(`YoungDiagram.rowLen_injective`), as do their partial sums
+(`YoungDiagram.eq_iff_forall_sum_range_rowLen_eq`).  Read from the bottom row up, they weakly
+increase (`YoungDiagram.monotone_rowLen_rev`).  Cutting the same count column by column,
 `YoungDiagram.card_filter_fst_lt_filter_snd_eq` counts the cells of the first `k` rows
 lying in a fixed column; summing that count over the columns gives the counting core
 `YoungDiagram.card_filter_le_sum_take_rowLens`, which bounds the elements of row less than `k` in
@@ -48,7 +49,10 @@ particular the row indices of the cells sum to `∑ᵢ i μᵢ` and their column
 `YoungDiagram.sum_cells_snd_eq_sum_range`); the former is also `∑ⱼ (μ'ⱼ choose 2)` over the
 columns (`YoungDiagram.sum_cells_fst_eq_sum_range_choose_colLen`).  Products and sums over the
 cells of the transposed diagram are products and sums over the cells of the diagram itself with
-the two coordinates exchanged (`YoungDiagram.prod_cells_transpose`).
+the two coordinates exchanged (`YoungDiagram.prod_cells_transpose`).  The first `k` columns together
+have `∑ᵢ min k μᵢ` cells (`YoungDiagram.sum_map_min_rowLens`), and the whole diagram has at most as
+many cells as the rectangle on its first column and first row
+(`YoungDiagram.card_le_colLen_zero_mul_rowLen_zero`).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
@@ -97,6 +101,15 @@ https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC, r
 The cells of `μ` are those of its first `q` rows and those of `μ.dropRows q`
 (`YoungDiagram.card_eq_sum_range_rowLen_add_card_dropRows`), and `μ` is determined by its first row
 and the diagram below it (`YoungDiagram.eq_of_rowLen_zero_eq_of_dropRows_one_eq`).
+
+The statements `YoungDiagram.eq_iff_forall_sum_range_rowLen_eq` and
+`YoungDiagram.eq_iff_forall_sum_range_colLen_eq` follow
+`EnumerativeCombinatorics.youngDiagram_eq_of_sum_rowLen` and
+`EnumerativeCombinatorics.youngDiagram_eq_of_sum_colLen` in
+`EnumerativeCombinatorics/YoungTableau/Knuth/GreeneInvariants.lean` of
+https://github.com/AxiomMath/EnumerativeCombinatorics (C. Defant), commit
+21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0; here they are equivalences, and the second
+follows from the first by transposition.
 -/
 
 public section
@@ -272,6 +285,30 @@ theorem card_filter_cells (μ : YoungDiagram) (p : ℕ × ℕ → Prop) [Decidab
     Finset.card_map]
   simp only [Function.comp_def, Function.Embedding.sectR_apply]
 
+/-- The first `k` column lengths of a Young diagram count its cells in the first `k` columns. -/
+theorem sum_range_colLen_eq_card_filter_snd (μ : YoungDiagram) (k : ℕ) :
+    ∑ j ∈ Finset.range k, μ.colLen j = (μ.cells.filter fun c => c.2 < k).card := by
+  simp only [← rowLen_transpose, sum_range_rowLen_eq_card_filter_fst]
+  exact Finset.card_equiv (Equiv.prodComm ℕ ℕ) (by simp)
+
+/-- The first `k` columns of a Young diagram have `∑ᵢ min k μᵢ` cells, for `μᵢ` the length of
+row `i`. -/
+theorem sum_map_min_rowLens (μ : YoungDiagram) (k : ℕ) :
+    (μ.rowLens.map (min k)).sum = ∑ j ∈ Finset.range k, μ.colLen j := by
+  rw [sum_range_colLen_eq_card_filter_snd, card_filter_cells μ _ le_rfl, ← Multiset.sum_coe,
+    ← Multiset.map_coe, sum_map_coe_rowLens]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.card_range (min k (μ.rowLen i))]
+  exact congrArg Finset.card (by ext; simp [and_comm])
+
+/-- A Young diagram has at most as many cells as the rectangle on its first column and its first
+row. -/
+theorem card_le_colLen_zero_mul_rowLen_zero (μ : YoungDiagram) :
+    μ.card ≤ μ.colLen 0 * μ.rowLen 0 := by
+  rw [μ.card_eq_sum_range_rowLen le_rfl]
+  simpa using Finset.sum_le_card_nsmul (Finset.range (μ.colLen 0)) μ.rowLen (μ.rowLen 0)
+    fun i _ => μ.rowLen_anti 0 i i.zero_le
+
 /-- **A product over the cells of a Young diagram, read row by row.**  The cells are fibred over
 their row index by `Prod.fst`, and the fibre of `i` is the row `YoungDiagram.row μ i`, which is
 `{i} ×ˢ Finset.range (μ.rowLen i)`.  The range of rows is any range containing all of them, as in
@@ -317,12 +354,11 @@ theorem sum_cells_fst_eq_sum_range_choose_colLen (μ : YoungDiagram) {N : ℕ}
     ∑ c ∈ μ.cells, c.1 = ∑ j ∈ Finset.range N, (μ.colLen j).choose 2 := by
   simpa using μ.transpose.sum_cells_snd_eq_sum_range (N := N) (by simpa using hN)
 
-/-- The first `k` entries of `YoungDiagram.rowLens` count the cells in the first `k` rows.  This
-is `YoungDiagram.sum_range_rowLen_eq_card_filter_fst` with the truncation taken on the
-list of row lengths, the form in which partial sums enter the dominance order on partitions. -/
-theorem sum_take_rowLens_eq_card_filter_fst (μ : YoungDiagram) (k : ℕ) :
-    (μ.rowLens.take k).sum = (μ.cells.filter fun c => c.1 < k).card := by
-  rw [← sum_range_rowLen_eq_card_filter_fst, rowLens, ← List.map_take, List.take_range]
+/-- The first `k` entries of `YoungDiagram.rowLens` sum to the total length of the first `k` rows,
+rows past the last one being empty. -/
+theorem sum_take_rowLens (μ : YoungDiagram) (k : ℕ) :
+    (μ.rowLens.take k).sum = ∑ i ∈ Finset.range k, μ.rowLen i := by
+  rw [rowLens, ← List.map_take, List.take_range]
   -- the rows past the last one are empty, so summing up to `k` or to `min k (μ.colLen 0)` agrees
   rw [← Finset.sum_subset (Finset.range_subset_range.mpr (min_le_left k _)) fun i hi hi' =>
     rowLen_eq_zero_iff.mpr
@@ -331,13 +367,32 @@ theorem sum_take_rowLens_eq_card_filter_fst (μ : YoungDiagram) (k : ℕ) :
   rw [Finset.sum_eq_multiset_sum, Finset.range_val, ← Multiset.coe_range, Multiset.map_coe,
     Multiset.sum_coe]
 
+/-- The first `k` entries of `YoungDiagram.rowLens` count the cells in the first `k` rows.  This
+is `YoungDiagram.sum_range_rowLen_eq_card_filter_fst` with the truncation taken on the
+list of row lengths, the form in which partial sums enter the dominance order on partitions. -/
+theorem sum_take_rowLens_eq_card_filter_fst (μ : YoungDiagram) (k : ℕ) :
+    (μ.rowLens.take k).sum = (μ.cells.filter fun c => c.1 < k).card := by
+  rw [sum_take_rowLens, sum_range_rowLen_eq_card_filter_fst]
+
 /-- The first `r + 1` row lengths sum to the first `r` plus the length of row `r`. Past the last
 row both sides are the size of the diagram, so no bound on `r` is needed. -/
 theorem sum_take_succ_rowLens (μ : YoungDiagram) (r : ℕ) :
     (μ.rowLens.take (r + 1)).sum = (μ.rowLens.take r).sum + μ.rowLen r := by
-  rw [sum_take_rowLens_eq_card_filter_fst, sum_take_rowLens_eq_card_filter_fst,
-    ← sum_range_rowLen_eq_card_filter_fst, ← sum_range_rowLen_eq_card_filter_fst,
-    Finset.sum_range_succ]
+  simp only [sum_take_rowLens, Finset.sum_range_succ]
+
+/-- Two Young diagrams are equal exactly when, for every `k`, their first `k` rows have the same
+total length. -/
+theorem eq_iff_forall_sum_range_rowLen_eq {μ ν : YoungDiagram} :
+    μ = ν ↔ ∀ k, ∑ i ∈ Finset.range k, μ.rowLen i = ∑ i ∈ Finset.range k, ν.rowLen i := by
+  refine ⟨fun h _ => h ▸ rfl, fun h => rowLen_injective (funext fun k => ?_)⟩
+  have hk := h (k + 1)
+  rwa [Finset.sum_range_succ, Finset.sum_range_succ, h k, Nat.add_left_cancel_iff] at hk
+
+/-- Two Young diagrams are equal exactly when, for every `k`, their first `k` columns have the same
+total length. -/
+theorem eq_iff_forall_sum_range_colLen_eq {μ ν : YoungDiagram} :
+    μ = ν ↔ ∀ k, ∑ j ∈ Finset.range k, μ.colLen j = ∑ j ∈ Finset.range k, ν.colLen j := by
+  simp only [← rowLen_transpose, ← eq_iff_forall_sum_range_rowLen_eq, transpose_eq_iff]
 
 /-- The cells of a Young diagram lying in a fixed column and in one of the first `k` rows are the
 top `min k (colLen j)` cells of that column. -/
