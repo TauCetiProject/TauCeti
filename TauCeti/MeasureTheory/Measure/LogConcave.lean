@@ -65,6 +65,7 @@ position, centred with the identity as covariance operator, which again has a lo
   products, marginals and surjective affine maps.
 * `TauCeti.LogConcave.exists_le_mul_exp_neg_mul_norm`: an integrable log-concave function with
   nonzero integral is bounded by `A * exp (-(b * ‖x‖))` everywhere.
+* `TauCeti.LogConcave.iSup_ne_top`: such a function is bounded.
 * `MeasureTheory.Measure.HasLogConcaveDensity.exists_integrable_exp_mul_norm`: a finite measure
   with a log-concave Haar density has an exponential moment.
 * `MeasureTheory.Measure.HasLogConcaveDensity.memLp_id`: such a measure has moments of every
@@ -364,6 +365,17 @@ theorem exists_le_mul_exp_neg_mul_norm (hf : LogConcave f) (h0 : ∫⁻ x, f x �
     gcongr
     · linarith
     · nlinarith
+
+/-- **Integrable log-concave functions are bounded.** A log-concave function on a
+finite-dimensional real normed space whose integral against an additive Haar measure is finite and
+nonzero has a finite supremum. Both integral hypotheses are needed, as for
+`TauCeti.LogConcave.exists_le_mul_exp_neg_mul_norm`. -/
+theorem iSup_ne_top (hf : LogConcave f) (h0 : ∫⁻ x, f x ∂μ ≠ 0) (htop : ∫⁻ x, f x ∂μ ≠ ∞) :
+    ⨆ x, f x ≠ ∞ := by
+  obtain ⟨A, b, hA, hb, hfb⟩ := hf.exists_le_mul_exp_neg_mul_norm h0 htop
+  refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := A))
+    (iSup_le fun x ↦ (hfb x).trans (ENNReal.ofReal_le_ofReal ?_))
+  exact mul_le_of_le_one_right hA.le (Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
 
 end LogConcave
 
