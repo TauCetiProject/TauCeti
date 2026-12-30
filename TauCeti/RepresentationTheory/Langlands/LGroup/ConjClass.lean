@@ -27,7 +27,10 @@ such a class can be tested on a lift to the Weil group. This is the case `φ = �
 The homomorphisms of L-groups given by equivariant homomorphisms of affine groups, by restriction
 along `W → W'`, by change of coefficients and by base change map `G(K)` to the points of the affine
 group of the target. So they induce maps on classes, by `SemidirectProduct.InlConjClasses.map`. This
-file shows that these maps preserve semisimple classes.
+file shows that these maps preserve semisimple classes if `K` is perfect and, for base change, also
+`k` is perfect and `G` is of finite type. For equivariant homomorphisms and restriction along
+`f : W → W'`, the automorphism by which `f w` acts on the target must have order nonzero in `K`,
+where `w` is the component of the class. This is automatic in characteristic zero.
 
 ## Main definitions
 
@@ -39,9 +42,9 @@ file shows that these maps preserve semisimple classes.
 * `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple.map`,
   `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple.mapValue` and
   `TauCeti.Langlands.LGroup.ConjClass.IsSemisimple.baseChange`: the induced maps preserve semisimple
-  classes.
-* `TauCeti.Langlands.LGroup.ConjClass.isSemisimple_map_iff_of_surjective`: closed immersions and
-  restriction along `W → W'` detect semisimple classes.
+  classes, under the conditions above.
+* `TauCeti.Langlands.LGroup.ConjClass.isSemisimple_map_iff_of_surjective`: under the same conditions
+  closed immersions and restriction along `W → W'` detect semisimple classes.
 
 ## References
 
@@ -88,9 +91,9 @@ variable [PerfectField K] {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group
   {σ' : W' →* Aut H'} [Finite σ'.range] {φ : H' ⟶ H} {f : W →* W'}
   (h : ∀ w, (σ' (f w)).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
 
-/-- **Homomorphisms of L-groups preserve semisimple classes.** The order of the automorphism by
-which `f w` acts on the target is assumed to be nonzero in `K`, where `w` is the component of the
-class. This is automatic in characteristic zero. -/
+/-- **Homomorphisms of L-groups preserve semisimple classes**, if `K` is perfect. The order of the
+automorphism by which `f w` acts on the target is assumed to be nonzero in `K`, where `w` is the
+component of the class. This is automatic in characteristic zero. -/
 theorem IsSemisimple.map {c : ConjClass σ K} (hc : c.IsSemisimple)
     (hσ' : (orderOf (σ' (f c.right)) : K) ≠ 0) :
     ConjClass.IsSemisimple (InlConjClasses.map (LGroup.map φ f h K) (fun _ ↦ by simp) c) := by
@@ -99,9 +102,10 @@ theorem IsSemisimple.map {c : ConjClass σ K} (hc : c.IsSemisimple)
   rw [InlConjClasses.map_mk, isSemisimple_mk]
   exact (isSemisimple_mk.mp hc).map h hσ'
 
-/-- **Closed immersions detect semisimple classes.** For the identity of `G` this says that a class
-is semisimple exactly when its image under restriction along `f : W → W'` is, for example under
-passage to a quotient of `W` through which the action factors. -/
+/-- **Closed immersions detect semisimple classes**, if `K` is perfect and the automorphism by which
+`f w` acts on the target has order nonzero in `K`, where `w` is the component of the class. For the
+identity of `G` this says that a class is semisimple exactly when its image under restriction along
+`f : W → W'` is, for example under passage to a quotient of `W` through which the action factors. -/
 theorem isSemisimple_map_iff_of_surjective (hφ : Function.Surjective φ.hom) {c : ConjClass σ K}
     (hσ' : (orderOf (σ' (f c.right)) : K) ≠ 0) :
     ConjClass.IsSemisimple (InlConjClasses.map (LGroup.map φ f h K) (fun _ ↦ by simp) c) ↔

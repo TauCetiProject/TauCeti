@@ -107,6 +107,12 @@ theorem lift_mk (f : N ⋊[φ] Q → α) (hf : ∀ n x, f (inl n * x * (inl n)�
     (x : N ⋊[φ] Q) : lift f hf (mk x) = f x :=
   (MulAction.orbitRelQuotientLift_mk _).trans (congrArg f (Equiv.symm_apply_apply ..))
 
+/-- A function on classes with the values of `f` on the classes of elements is the function to which
+`f` descends. -/
+theorem eq_lift (f : N ⋊[φ] Q → α) (hf : ∀ n x, f (inl n * x * (inl n)⁻¹) = f x)
+    {g : InlConjClasses φ → α} (hg : ∀ x, g (mk x) = f x) : g = lift f hf :=
+  mk_surjective.injective_comp_right <| funext fun x ↦ (hg x).trans (lift_mk f hf x).symm
+
 end Lift
 
 /-- The coordinate in `Q` of a class. -/

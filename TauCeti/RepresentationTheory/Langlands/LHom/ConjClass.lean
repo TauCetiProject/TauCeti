@@ -99,6 +99,7 @@ theorem mapConjClass_smul [SeparatelyContinuousMul (LGroup τ E)] (g : WithConv 
 
 /-- An equivariant homomorphism of affine groups induces the same map on conjugacy classes as an
 L-homomorphism and as a homomorphism of affine groups. -/
+@[simp]
 theorem mapConjClass_ofEquivariant (f : B ⟶ A)
     (hf : ∀ w, (τ w).asIso.hom ≫ f = f ≫ (σ w).asIso.hom) :
     (ofEquivariant f hf).mapConjClass =
@@ -109,6 +110,7 @@ theorem mapConjClass_ofEquivariant (f : B ⟶ A)
 
 /-- The L-homomorphism `(1, a)` of a crossed cocycle `a` maps every class over `w` to the class of
 `(a(w), w)`. -/
+@[simp]
 theorem mapConjClass_ofCocycle (a : CrossedCocycle (pointsAction τ E)) (ha : Continuous a)
     (c : LGroup.ConjClass σ E) :
     (ofCocycle σ a ha).mapConjClass c = .mk ⟨a c.right, c.right⟩ := by
@@ -118,6 +120,7 @@ theorem mapConjClass_ofCocycle (a : CrossedCocycle (pointsAction τ E)) (ha : Co
 /-- **Compatibility with pull-back.** The map on conjugacy classes of the pull-back of `φ` along
 `ι : W' → W` is compatible with that of `φ`. For a local Weil map this compares the local L-groups
 with the global ones. -/
+@[simp]
 theorem map_mapConjClass_comap {W' : Type*} [Group W'] [TopologicalSpace W'] (φ : LHom σ τ)
     (ι : W' →ₜ* W) (c : LGroup.ConjClass (σ.comp (ι : W' →* W)) E) :
     InlConjClasses.map (LGroup.map (σ' := τ) (𝟙 B) (ι : W' →* W) (fun _ ↦ by simp) E)
@@ -131,6 +134,7 @@ theorem map_mapConjClass_comap {W' : Type*} [Group W'] [TopologicalSpace W'] (φ
 
 /-- **Compatibility with base change.** The map on conjugacy classes of the base change of `φ`
 extends that of `φ`. -/
+@[simp]
 theorem mapConjClass_baseChange (E' : Type u) [CommRing E'] [TopologicalSpace E'] [Algebra E E']
     [ContinuousSMul E E'] [IsTopologicalSemiring E'] (φ : LHom σ τ) (c : LGroup.ConjClass σ E) :
     (φ.baseChange E').mapConjClass
