@@ -295,12 +295,14 @@ def ofRetract : MixedComplex C where
     simpa [Preadditive.comp_add, Preadditive.add_comp] using
       congr(r.i.f i ≫ $(M.d_B_add_B_d i) ≫ r.r.f i)
 
+-- In this section, the complex underlying `M.ofRetract r h` is identified with `K`.
+attribute [local implicit_reducible] ofRetract
+
 /-- The projection of `M` onto the mixed complex `M.ofRetract r h`. -/
 @[simps]
 def toOfRetract : M ⟶ M.ofRetract r h where
   hom := r.r
-  -- the operator `B` of `M.ofRetract r h` is `r.i ≫ B ≫ r.r` by definition (`ofRetract_B`)
-  comm_B := h
+  comm_B i j := by rw [ofRetract_B, h]
 
 instance : Epi (M.toOfRetract r h) where
   left_cancellation f g hfg := hom_ext <|
@@ -317,17 +319,13 @@ def ofRetractDesc (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) : M.ofRetra
   hom := r.i ≫ f.hom
   comm_B i j := by
     have hf' : r.r.f j ≫ r.i.f j ≫ f.hom.f j = f.hom.f j := by simpa using congr($(hf).f j)
-    have h' : (r.i.f i ≫ f.hom.f i) ≫ N.B i j =
-        (r.i.f i ≫ M.B i j ≫ r.r.f j) ≫ r.i.f j ≫ f.hom.f j := by simp [hf']
-    -- the operator `B` of `M.ofRetract r h` is the one on the right by definition (`ofRetract_B`)
-    exact h'
+    rw [ofRetract_B]
+    simp [hf']
 
 @[reassoc (attr := simp)]
 lemma toOfRetract_ofRetractDesc (f : M ⟶ N) (hf : r.r ≫ r.i ≫ f.hom = f.hom) :
     M.toOfRetract r h ≫ ofRetractDesc r h f hf = f :=
-  -- the chain maps underlying the two factors are `r.r` and `r.i ≫ f.hom` by definition
-  -- (`toOfRetract_hom`, `ofRetractDesc_hom`)
-  hom_ext hf
+  hom_ext (by simpa only [comp_hom, toOfRetract_hom, ofRetractDesc_hom] using hf)
 
 end OfRetract
 

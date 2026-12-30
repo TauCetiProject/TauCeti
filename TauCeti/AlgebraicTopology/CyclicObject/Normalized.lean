@@ -146,21 +146,21 @@ lemma normalizedRetract_r_f (n : ℕ) : X.normalizedRetract.r.f n =
   -- as above
   exact Category.id_comp _
 
--- The inclusion and the projection of the extended retract are the extensions of those of
--- `normalizedRetract` by definition.
 private lemma map_normalizedRetract_r_f (n : ℕ) :
     (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A)).r.f n =
       (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫
         X.normalizedRetract.r.f n ≫ (((normalizedMooreComplex A).obj X.toSimplicial).extendXIso e
-          (embeddingDownNatDownInt_f n)).inv :=
-  extendMap_f _ e _
+          (embeddingDownNatDownInt_f n)).inv := by
+  rw [Retract.map_r, ComplexShape.Embedding.extendFunctor_map]
+  exact extendMap_f _ e _
 
 private lemma map_normalizedRetract_i_f (n : ℕ) :
     (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A)).i.f n =
       (((normalizedMooreComplex A).obj X.toSimplicial).extendXIso e
         (embeddingDownNatDownInt_f n)).hom ≫ X.normalizedRetract.i.f n ≫
-          (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv :=
-  extendMap_f _ e _
+          (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv := by
+  rw [Retract.map_i, ComplexShape.Embedding.extendFunctor_map]
+  exact extendMap_f _ e _
 
 /-- A morphism out of a term of the mixed complex which vanishes on the degeneracies factors through
 the projection of the extended retract. -/
@@ -371,12 +371,12 @@ noncomputable def normalizedMixedComplexHomotopyEquiv :
 @[simp]
 lemma normalizedMixedComplexHomotopyEquiv_hom :
     X.normalizedMixedComplexHomotopyEquiv.hom = X.normalizedMixedComplexπ.hom := by
-  -- By definition, both maps are the extension of `hochschildComplexIso` followed by the projection
-  -- onto the normalized Moore complex.
-  exact (HomotopyEquiv.extend_hom ((HomotopyEquiv.ofIso X.hochschildComplexIso).trans
-    homotopyEquivNormalizedMooreComplexAlternatingFaceMapComplex.symm) e).trans <|
-      congrArg (fun f ↦ extendMap (X.hochschildComplexIso.hom ≫ f) e)
-        (normalizedMooreComplexRetract_r X.toSimplicial).symm
+  rw [normalizedMixedComplexHomotopyEquiv, normalizedMixedComplexπ, MixedComplex.toOfRetract_hom,
+    HomotopyEquiv.extend_hom, HomotopyEquiv.trans_hom, HomotopyEquiv.symm_hom,
+    homotopyEquivNormalizedMooreComplexAlternatingFaceMapComplex_inv, Retract.map_r,
+    ComplexShape.Embedding.extendFunctor_map, normalizedRetract, Retract.trans_r,
+    normalizedMooreComplexRetract_r]
+  simp only [HomotopyEquiv.ofIso, Retract.ofIso, Iso.symm_inv]
 
 /-- In natural degrees, the inverse of `normalizedMixedComplexHomotopyEquiv` is the inclusion of the
 normalized Moore complex. -/
@@ -385,17 +385,14 @@ lemma normalizedMixedComplexHomotopyEquiv_inv_f (n : ℕ) :
     X.normalizedMixedComplexHomotopyEquiv.inv.f n =
       (X.normalizedMixedComplexXIso n).hom ≫ X.normalizedRetract.i.f n ≫
         (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv := by
-  -- By definition, the inverse is the extension of the inclusion of the normalized Moore complex
-  -- followed by the inverse of `hochschildComplexIso`, and so is the inclusion of the extended
-  -- retract. The isomorphism `normalizedMixedComplexXIso` is by definition `extendXIso`.
   have h : X.normalizedMixedComplexHomotopyEquiv.inv =
-      (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A)).i :=
-    (HomotopyEquiv.extend_inv ((HomotopyEquiv.ofIso X.hochschildComplexIso).trans
-      homotopyEquivNormalizedMooreComplexAlternatingFaceMapComplex.symm) e).trans <|
-        congrArg (fun f ↦ extendMap (f ≫ X.hochschildComplexIso.inv) e)
-          (normalizedMooreComplexRetract_i X.toSimplicial).symm
-  rw [h]
-  exact X.map_normalizedRetract_i_f n
+      (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A)).i := by
+    rw [normalizedMixedComplexHomotopyEquiv, HomotopyEquiv.extend_inv, HomotopyEquiv.trans_inv,
+      HomotopyEquiv.symm_inv, homotopyEquivNormalizedMooreComplexAlternatingFaceMapComplex_hom,
+      Retract.map_i, ComplexShape.Embedding.extendFunctor_map, normalizedRetract, Retract.trans_i,
+      normalizedMooreComplexRetract_i]
+    simp only [HomotopyEquiv.ofIso, Retract.ofIso, Iso.symm_hom]
+  rw [h, map_normalizedRetract_i_f, normalizedMixedComplexXIso]
 
 /-- The inverse of `normalizedMixedComplexHomotopyEquiv` is a section of the projection. -/
 @[reassoc (attr := simp)]

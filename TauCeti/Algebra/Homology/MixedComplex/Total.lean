@@ -127,7 +127,6 @@ noncomputable def total : MixedComplex C where
     grind
 
 /-- The complex underlying the total mixed complex is the total complex of the bicomplex. -/
-@[simp]
 lemma total_complex :
     M.total.complex = HomologicalComplex₂.total M.complex (ComplexShape.down ℤ) := rfl
 
