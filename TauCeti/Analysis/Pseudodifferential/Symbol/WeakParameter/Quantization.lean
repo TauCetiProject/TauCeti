@@ -259,19 +259,19 @@ private theorem aestronglyMeasurable_quantizeSchwartzValue_integrand
         (hc.prodMk ((𝓕 u).continuous.comp continuous_snd).aestronglyMeasurable))
   exact h.integral_prod_right'.congr (.of_forall fun q ↦ by simp only [quantizeSchwartzValue_def])
 
-/-- **Quantization of a Balakrishnan integral, against a test function.** If `a` vanishes at the
-positions outside a compact set, then for a Schwartz function `u` and an integrable function `φ`,
+/-- **Quantization of a Balakrishnan integral, against a test function.** If `a` has compact spatial
+support, then for a Schwartz function `u` and an integrable function `φ`,
 
 `∫ φ(x) Op(B_σ(a)) u (x) dx = (sin (π σ) / π) ∫₀^∞ t ^ (-σ - 1) ∫ φ(x) Op(a(-t⁻¹)) u (x) dx dt`.
 
 For a Schwartz function `φ` both sides are pairings of tempered distributions. -/
 theorem integral_smul_quantizeSchwartzValue_balakrishnanIntegral (u : 𝓢(CoordinateSpace n, V))
-    {K : Set (CoordinateSpace n)} (hK : IsCompact K)
-    (haK : ∀ x ∉ K, ∀ ξ r, a.coefficient (x, ξ) r = 0) {φ : CoordinateSpace n → ℂ}
+    (hac : a.HasCompactSpatialSupport) {φ : CoordinateSpace n → ℂ}
     (hφ : Integrable φ) :
     ∫ x, φ x • quantizeSchwartzValue (balakrishnanIntegral hR hσ0 hσ1 ha).coefficient u x =
       (Real.sin (Real.pi * σ) / Real.pi) • ∫ t in Ioi (0 : ℝ),
         t ^ (-σ - 1) • ∫ x, φ x • quantizeSchwartzValue (a.eval (-(t : ℂ)⁻¹)).coefficient u x := by
+  obtain ⟨K, hK, haK⟩ := hasCompactSpatialSupport_iff.1 hac
   obtain ⟨G, hG, hGb⟩ :=
     exists_integrable_norm_quantizeSchwartzValue_integrand_le hσ0 hσ1 ha u hK haK
   have hH : Integrable (fun q : CoordinateSpace n × ℝ ↦
@@ -313,15 +313,17 @@ variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V W : Type*} [NormedAddComm
   (hR : ∀ t : ℝ, t < 0 → (t : ℂ) ∈ R) (hσ0 : 0 < σ) (hσ1 : σ < 1)
   {a : WeakParameterSymbol n R V W d m} (ha : a.HasParameterDecay)
 
-/-- If `c` vanishes at the positions outside a compact set `K`, the quantizations
+/-- If `c` has compact spatial support, the quantizations
 `Op(c(r)) : H^s → H^{s - m'}` of its values, viewed as symbols of an order `m' ≥ μ`, are bounded
 uniformly in the parameter `r`. -/
 private theorem exists_norm_quantizeSobolev_inclusion_eval_le {μ : ℝ}
-    (c : WeakParameterSymbol n R V W d μ) (h : μ ≤ m') (K : TopologicalSpace.Compacts
-    (CoordinateSpace n)) (hc : ∀ x ∉ K, ∀ ξ r, c.coefficient (x, ξ) r = 0) (s : ℝ) :
+    (c : WeakParameterSymbol n R V W d μ) (h : μ ≤ m')
+    (hcc : c.HasCompactSpatialSupport) (s : ℝ) :
     ∃ C : ℝ, ∀ r : ℂ,
       ‖(Symbol.inclusion h (c.eval r)).quantizeSobolev
-        ((c.hasCompactSpatialSupport_eval K.isCompact hc r).inclusion h) s‖ ≤ C := by
+        ((hcc.eval r).inclusion h) s‖ ≤ C := by
+  obtain ⟨K, hK, hc⟩ := hasCompactSpatialSupport_iff.1 hcc
+  lift K to TopologicalSpace.Compacts (CoordinateSpace n) using hK
   obtain ⟨T, C, hC, hop⟩ :=
     Symbol.exists_norm_quantizeSobolev_le_sum_seminorm (V := V) (W := W) (m := m') K s
   choose B hB0 hB using fun α : List (Fin n) ↦ c.exists_bound_eval K.isCompact α []
@@ -332,32 +334,31 @@ private theorem exists_norm_quantizeSobolev_inclusion_eval_le {μ : ℝ}
     (Symbol.seminorm_le_bound K α [] _ (hB0 α) fun x hx ξ ↦ hB α r x hx ξ)
 
 include hR hσ0 hσ1 ha in
-/-- **The quantized integrand is Bochner integrable.** If `a` vanishes at the positions outside a
-compact set `K`, `m < m'` and `m - d ≤ m'`, the operators
-`t ^ (-σ - 1) Op(a(-t⁻¹)) : H^s → H^{s - m'}` are integrable in operator norm on `(0, ∞)`. They
-depend continuously on `t`, and their norms are at most `C t ^ (-σ - 1)` and, by the decay in the
-parameter, at most `C' t ^ (-σ)`. -/
+/-- **The quantized integrand is Bochner integrable.** If `a` has compact spatial support, `m < m'`
+and `m - d ≤ m'`, the operators `t ^ (-σ - 1) Op(a(-t⁻¹)) : H^s → H^{s - m'}` are integrable in
+operator norm on `(0, ∞)`. They depend continuously on `t`, and their norms are at most
+`C t ^ (-σ - 1)` and, by the decay in the parameter, at most `C' t ^ (-σ)`. -/
 theorem integrableOn_smul_quantizeSobolev_eval (hm' : m < m') (hmd : m - d ≤ m')
-    (K : TopologicalSpace.Compacts (CoordinateSpace n))
-    (haK : ∀ x ∉ K, ∀ ξ r, a.coefficient (x, ξ) r = 0) (s : ℝ) :
+    (hac : a.HasCompactSpatialSupport) (s : ℝ) :
     IntegrableOn (fun t : ℝ ↦ t ^ (-σ - 1) •
       (Symbol.inclusion hm'.le (a.eval (-(t : ℂ)⁻¹))).quantizeSobolev
-        ((a.hasCompactSpatialSupport_eval K.isCompact haK _).inclusion hm'.le) s) (Ioi 0) := by
+        ((hac.eval _).inclusion hm'.le) s) (Ioi 0) := by
   obtain ⟨b, hb⟩ := hasParameterDecay_iff.1 ha
-  have hbK : ∀ x ∉ K, ∀ ξ r, b.coefficient (x, ξ) r = 0 := fun x hx ξ r ↦ by
-    rw [hb, haK x hx ξ r, smul_zero]
-  obtain ⟨C, hC⟩ := exists_norm_quantizeSobolev_inclusion_eval_le a hm'.le K haK s
-  obtain ⟨C', hC'⟩ := exists_norm_quantizeSobolev_inclusion_eval_le b hmd K hbK s
+  obtain ⟨K, hK, haK⟩ := hasCompactSpatialSupport_iff.1 hac
+  have hbc : b.HasCompactSpatialSupport := hasCompactSpatialSupport_iff.2
+    ⟨K, hK, fun x hx ξ r ↦ by rw [hb, haK x hx ξ r, smul_zero]⟩
+  obtain ⟨C, hC⟩ := exists_norm_quantizeSobolev_inclusion_eval_le a hm'.le hac s
+  obtain ⟨C', hC'⟩ := exists_norm_quantizeSobolev_inclusion_eval_le b hmd hbc s
   -- Continuity in the parameter, through the continuity of `r ↦ a(r)` in `S^{m'}`.
   have hcont : ContinuousOn (fun t : ℝ ↦
       (Symbol.inclusion hm'.le (a.eval (-(t : ℂ)⁻¹))).quantizeSobolev
-        ((a.hasCompactSpatialSupport_eval K.isCompact haK _).inclusion hm'.le) s) (Ioi 0) := by
+        ((hac.eval _).inclusion hm'.le) s) (Ioi 0) := by
     rw [continuousOn_iff_continuous_domRestrict]
     have hr : Continuous fun t : Ioi (0 : ℝ) ↦ -((t : ℝ) : ℂ)⁻¹ :=
       ((Complex.continuous_ofReal.comp continuous_subtypeVal).inv₀
         fun t ↦ Complex.ofReal_ne_zero.2 (ne_of_gt t.property)).neg
     exact Symbol.continuous_quantizeSobolev ((a.continuousOn_inclusion_eval hm').comp_continuous
-      hr fun t ↦ neg_inv_mem hR t.property) (K := K) (fun t x hx ξ ↦ by simp [haK x hx ξ]) s
+      hr fun t ↦ neg_inv_mem hR t.property) (K := ⟨K, hK⟩) (fun t x hx ξ ↦ by simp [haK x hx ξ]) s
   refine (integrableOn_splitWeight hσ0 hσ1 one_pos (C := C) (C' := C')).mono'
     (((continuous_id.continuousOn.rpow_const fun t ht ↦ Or.inl (ne_of_gt ht)).smul
       hcont).aestronglyMeasurable measurableSet_Ioi)
@@ -371,9 +372,9 @@ theorem integrableOn_smul_quantizeSobolev_eval (hm' : m < m') (hmd : m - d ≤ m
       simp only [Symbol.coefficient_inclusion, coefficient_eval, Symbol.coefficient_smul,
         Pi.smul_apply]
       exact coefficient_neg_inv_eq_neg_smul hb (ne_of_gt ht) p)
-  have hbs := (b.hasCompactSpatialSupport_eval K.isCompact hbK (-(t : ℂ)⁻¹)).inclusion hmd
+  have hbs := (hbc.eval (-(t : ℂ)⁻¹)).inclusion hmd
   calc ‖(Symbol.inclusion hm'.le (a.eval (-(t : ℂ)⁻¹))).quantizeSobolev
-        ((a.hasCompactSpatialSupport_eval K.isCompact haK _).inclusion hm'.le) s‖
+        ((hac.eval _).inclusion hm'.le) s‖
       = ‖((-(t : ℂ)) • Symbol.inclusion hmd (b.eval (-(t : ℂ)⁻¹))).quantizeSobolev
           (hbs.smul _) s‖ := by
         simp only [hsymb]
@@ -382,8 +383,8 @@ theorem integrableOn_smul_quantizeSobolev_eval (hm' : m < m') (hmd : m - d ≤ m
           Real.norm_of_nonneg (le_of_lt ht)]
     _ ≤ t * C' := mul_le_mul_of_nonneg_left (hC' _) (le_of_lt ht)
 
-/-- **Quantization of a Balakrishnan integral, on Sobolev spaces.** Let `a` vanish at the positions
-outside a compact set `K`, and let `m < m'` and `m - d ≤ m'`. As bounded operators
+/-- **Quantization of a Balakrishnan integral, on Sobolev spaces.** Let `a` have compact
+spatial support, and let `m < m'` and `m - d ≤ m'`. As bounded operators
 `H^s → H^{s - m'}`, the quantization of the Balakrishnan integral `B_σ(a)` of `a`, of order
 `m - d σ ≤ m'`, is
 
@@ -393,23 +394,22 @@ a Bochner integral of operators. For a parametrix `a` of the normalized resolven
 an operator `A`, this is Balakrishnan's formula for `A ^ (-σ)` with `t (A + t)⁻¹` replaced by the
 operators `Op(a(-t⁻¹))`. -/
 theorem quantizeSobolev_balakrishnanIntegral (hm' : m < m') (hmd : m - d ≤ m')
-    (K : TopologicalSpace.Compacts (CoordinateSpace n))
-    (haK : ∀ x ∉ K, ∀ ξ r, a.coefficient (x, ξ) r = 0) (s : ℝ) :
+    (hac : a.HasCompactSpatialSupport) (s : ℝ) :
     (Symbol.inclusion (m' := m') (by nlinarith)
         (balakrishnanIntegral hR hσ0 hσ1 ha)).quantizeSobolev
-        ((hasCompactSpatialSupport_balakrishnanIntegral hR hσ0 hσ1 ha K.isCompact haK).inclusion
+        ((hasCompactSpatialSupport_balakrishnanIntegral hR hσ0 hσ1 ha hac).inclusion
           (by nlinarith)) s =
       (Real.sin (Real.pi * σ) / Real.pi) • ∫ t in Ioi (0 : ℝ), t ^ (-σ - 1) •
         (Symbol.inclusion hm'.le (a.eval (-(t : ℂ)⁻¹))).quantizeSobolev
-          ((a.hasCompactSpatialSupport_eval K.isCompact haK _).inclusion hm'.le) s := by
+          ((hac.eval _).inclusion hm'.le) s := by
   rw [← integral_smul]
   refine BesselPotentialSpace.continuousLinearMap_eq_integral ENNReal.ofNat_ne_top
-    ((integrableOn_smul_quantizeSobolev_eval hR hσ0 hσ1 ha hm' hmd K haK s).smul
+    ((integrableOn_smul_quantizeSobolev_eval hR hσ0 hσ1 ha hm' hmd hac s).smul
       (Real.sin (Real.pi * σ) / Real.pi)) fun u φ ↦ ?_
   simp only [RCLike.real_smul_eq_coe_smul (K := ℂ), smul_apply, BesselPotentialSpace.toDistr_smul,
     Symbol.toDistr_quantizeSobolev_toBesselPotentialSpaceCLM_apply, Symbol.coefficient_inclusion,
     integral_smul]
-  exact integral_smul_quantizeSchwartzValue_balakrishnanIntegral hR hσ0 hσ1 ha u K.isCompact haK
+  exact integral_smul_quantizeSchwartzValue_balakrishnanIntegral hR hσ0 hσ1 ha u hac
     φ.integrable
 
 end Sobolev

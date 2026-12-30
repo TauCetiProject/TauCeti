@@ -52,12 +52,9 @@ library's visit count of the path shifted by one step. -/
 private theorem sum_Icc_indicator_eq_visitCount {S : Type*} (w : ℕ → S) (y : S) (n : ℕ) :
     ∑ k ∈ Finset.Icc 1 n, ({y} : Set S).indicator (fun _ => (1 : ℝ)) (w k) =
       visitCount (fun k => w (k + 1)) y n := by
-  classical
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_Icc_succ_top (Nat.le_add_left 1 n), ih, visitCount_succ]
-    by_cases hw : w (n + 1) = y <;> simp [hw]
+  rw [cast_visitCount_eq_sum_indicator, Finset.range_eq_Ico,
+    Finset.sum_Ico_add' (fun k => ({y} : Set S).indicator 1 (w k)) 0 n 1, zero_add,
+    Finset.Ico_add_one_right_eq_Icc, Pi.one_def]
 
 variable {S : Type*} [MeasurableSpace S] [MeasurableSingletonClass S]
   (κ : Kernel S S) [IsMarkovKernel κ]

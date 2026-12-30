@@ -39,8 +39,8 @@ namespace Module.Basis
 variable {K V ι : Type*} [AddCommMonoid V] [Fintype ι]
 
 -- Ordinary simp rewrites the coordinates to Finsupp.single before this formula can apply.
-/-- For a finite basis over a ring and an additive valuation `v`, only the coordinate
-at `i` can contribute a finite value to the weighted minimum on `a • b i`. -/
+/-- For a finite basis `b` over a ring, an additive valuation `v` and real weights `w`,
+the weighted minimum of the coordinate valuations on `a • b i` equals `v a + w i`. -/
 theorem inf_addValuation_smul_basis [Ring K] [Module K V] (b : Basis ι K V)
     (v : AddValuation K (WithTop ℝ)) (w : ι → ℝ) (i : ι) (a : K) :
     (Finset.univ.inf fun j ↦ v (b.repr (a • b i) j) + w j) = v a + w i := by
