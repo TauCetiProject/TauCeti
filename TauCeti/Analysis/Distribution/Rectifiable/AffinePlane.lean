@@ -7,18 +7,20 @@ module
 
 public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 public import TauCeti.Analysis.Distribution.Rectifiable.Restriction
+import Mathlib.Topology.Algebra.AffineSubspace
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
-import TauCeti.MeasureTheory.Constructions.BorelSpace.AffineSubspace
 
 /-!
 # The current of an oriented affine plane
 
-An orthonormal frame determines the orientation of its affine span, with multiplicity one.
-The mass measure is Euclidean Hausdorff measure restricted to the plane in the open domain.
+The current is carried by the plane through `a` with direction the span of the orthonormal
+frame `u`. This frame orients the plane with multiplicity one. The mass measure is Euclidean
+Hausdorff measure restricted to the plane in the open domain. The test form `planeCalibrationTest`
+pairs a cutoff times the exterior product of `u` with the exterior product of the test vectors.
+The plane attains equality in its own calibration (`affinePlaneCurrent_planeCalibrationTest`).
 -/
 
 public noncomputable section
@@ -43,7 +45,7 @@ theorem isIntegerRectifiable_affinePlaneCurrent {u : Fin k → E} (hu : Orthonor
     IsIntegerRectifiable (affinePlaneCurrent (n := n) Ω a u) := by
   let P := AffineSubspace.mk' a (Submodule.span ℝ (range u))
   let θ := (P : Set E).indicator (1 : E → ℤ)
-  have hP := P.measurableSet_of_finiteDimensional
+  have hP := P.isClosed_of_finiteDimensional.measurableSet
   have hθreal : (fun x ↦ (θ x : ℝ)) = (P : Set E).indicator 1 := by
     funext x
     by_cases hx : x ∈ P <;> simp [θ, hx]
@@ -69,7 +71,7 @@ theorem massMeasure_affinePlaneCurrent {u : Fin k → E} (hu : Orthonormal ℝ u
     measurable_const (fun _ _ ↦ hu)]
   congr 1
   let P := AffineSubspace.mk' a (Submodule.span ℝ (range u))
-  have hP := P.measurableSet_of_finiteDimensional
+  have hP := P.isClosed_of_finiteDimensional.measurableSet
   rw [← withDensity_indicator_one hP]
   apply congrArg (μHE[k] : Measure E).withDensity
   -- The local name P identifies the common carrier; no measure rewriting remains here.
@@ -95,7 +97,8 @@ theorem affinePlaneCurrent_apply (u : Fin k → E) (a : E) (ω : 𝓓^{n}(Ω, E 
         exact ⟨univ, Filter.univ_mem, (integrable_zero _ _ _).congr
           (ae_of_all _ fun y ↦ by simp [frameDensity_apply, h0])⟩
   rw [affinePlaneCurrent, frameCurrent_def, TestFunction.integralAgainstBilinCLM_eq_integral
-    (hd.locallyIntegrableOn _), ← integral_indicator P.measurableSet_of_finiteDimensional]
+    (hd.locallyIntegrableOn _),
+    ← integral_indicator P.isClosed_of_finiteDimensional.measurableSet]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   by_cases hx : x ∈ P <;> simp [P, hx]
 

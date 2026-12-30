@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Euclidean.Volume.UnitBall
 public import TauCeti.Geometry.MeasureTheory.Varifold.Current.Basic
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.ExteriorOverlap
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.MeasureTheory.Measure.Vague.AffineSubspace
@@ -44,7 +43,7 @@ variable [MeasurableSpace E] [BorelSpace E] {Ω : Opens E}
 local notation "G" => Euclidean.grassmannian ℝ E k
 local notation "C" => 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ
 
-private theorem integral_mul_sq_projection_sub_frameVarifold {μ : Measure Ω}
+private theorem integral_mul_norm_sub_starProjection_sq_frameVarifold {μ : Measure Ω}
     {τ : E → Fin k → E} (hτ : Measurable τ) (hτi : ∀ᵐ x : Ω ∂μ, LinearIndependent ℝ (τ x))
     (u : Fin k → E) (χ : 𝓓(Ω, ℝ)) :
     (∫ q : Ω × G, χ q.1 *
@@ -68,7 +67,7 @@ private theorem integral_mul_sq_projection_sub_frameVarifold {μ : Measure Ω}
 /-- A nonnegative smooth cutoff of the squared projection tilt of an integer-rectifiable current
 is bounded by twice the degree times its localized calibration deficit. Both terms in the deficit
 use the same cutoff. -/
-theorem IsIntegerRectifiable.integral_mul_sq_projection_sub_le {T : C}
+theorem IsIntegerRectifiable.integral_mul_norm_sub_starProjection_sq_le {T : C}
     (hT : IsIntegerRectifiable T) {u : Fin k → E} (hu : Orthonormal ℝ u)
     (χ : 𝓓(Ω, ℝ)) (hχ : ∀ x, 0 ≤ χ x) :
     (∫ q : Ω × G, χ q.1 *
@@ -80,7 +79,7 @@ theorem IsIntegerRectifiable.integral_mul_sq_projection_sub_le {T : C}
   have hn : ∀ᵐ x : Ω ∂massMeasure T, θ x ≠ 0 := by
     rw [hTf]
     exact ae_ne_zero_massMeasure_frameCurrent_intCast hθm hθ hτ hτo
-  have heq := integral_mul_sq_projection_sub_frameVarifold hτ
+  have heq := integral_mul_norm_sub_starProjection_sq_frameVarifold hτ
     (hn.mono fun x hx ↦ (hτo x hx).linearIndependent) u χ
   rw [hT.toVarifold_eq_frameVarifold hθm hτ hS hθ hτo hc hTf, heq]
   -- F abbreviates the projection gap under the integral; there is no equality to rewrite.
@@ -121,7 +120,8 @@ theorem IsIntegerRectifiable.integral_mul_sq_projection_sub_le {T : C}
           (mul_nonneg (hχ x) (Nat.cast_nonneg _))
       _ = _ := by ring
 
-private theorem integral_sq_projection_sub_le_weighted {T : C} (hT : IsIntegerRectifiable T)
+private theorem integral_norm_sub_starProjection_sq_le_weighted {T : C}
+    (hT : IsIntegerRectifiable T)
     (u : Fin k → E) {s : Set E} (χ : 𝓓(Ω, ℝ)) (hχ : ∀ x, 0 ≤ χ x) (hχs : ∀ x ∈ s, 1 ≤ χ x) :
     (∫ q : Ω × G in {q | (q.1 : E) ∈ s},
         ‖(q.2 : E →L[ℝ] E) - (Submodule.span ℝ (range u)).starProjection‖ ^ 2 ∂hT.toVarifold) ≤
@@ -154,7 +154,8 @@ private theorem integral_sq_projection_sub_le_weighted {T : C} (hT : IsIntegerRe
 /-- Weak convergence to a multiplicity-one affine plane, together with convergence of the mass
 integrals of smooth compactly supported functions, forces the squared projection tilt to vanish on
 every set, measurable or not, whose closure is a compact subset of the domain. -/
-theorem tendsto_setIntegral_sq_projection_sub_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
+theorem tendsto_setIntegral_norm_sub_starProjection_sq_of_affinePlaneCurrent
+    {ι : Type*} {l : Filter ι}
     {T : ι → C} (hT : ∀ i, IsIntegerRectifiable (T i)) {a : E} {u : Fin k → E}
     (hu : Orthonormal ℝ u) {s : Set E} (hs : IsCompact (closure s)) (hsΩ : closure s ⊆ Ω)
     (hcurrent : ∀ ω, Tendsto (fun i ↦ T i ω) l (𝓝 (affinePlaneCurrent Ω a u ω)))
@@ -171,8 +172,8 @@ theorem tendsto_setIntegral_sq_projection_sub_of_affinePlaneCurrent {ι : Type*}
   have hdef := ((hmass χ).sub (hcurrent (planeCalibrationTest u χ))).const_mul (2 * k : ℝ)
   rw [affinePlaneCurrent_planeCalibrationTest hu a χ, sub_self, mul_zero] at hdef
   exact squeeze_zero (fun i ↦ integral_nonneg fun q ↦ sq_nonneg _)
-    (fun i ↦ (integral_sq_projection_sub_le_weighted (hT i) u χ hχ0 hχs).trans
-      ((hT i).integral_mul_sq_projection_sub_le hu χ hχ0)) hdef
+    (fun i ↦ (integral_norm_sub_starProjection_sq_le_weighted (hT i) u χ hχ0 hχs).trans
+      ((hT i).integral_mul_norm_sub_starProjection_sq_le hu χ hχ0)) hdef
 
 /-- Weak convergence to a multiplicity-one affine plane, together with convergence of the mass
 integrals of smooth compactly supported functions, forces the normalized squared projection tilt to
@@ -187,13 +188,15 @@ theorem tendsto_tilt_of_affinePlaneCurrent {ι : Type*} {l : Filter ι}
       ∫ q : Ω × G in {q | (q.1 : E) ∈ ball x r},
         ‖(q.2 : E →L[ℝ] E) - (Submodule.span ℝ (range u)).starProjection‖ ^ 2
           ∂(hT i).toVarifold) l (𝓝 0) := by
-  simpa only [mul_zero] using (tendsto_setIntegral_sq_projection_sub_of_affinePlaneCurrent hT hu
+  simpa only [mul_zero] using (tendsto_setIntegral_norm_sub_starProjection_sq_of_affinePlaneCurrent
+    hT hu
     ((isCompact_closedBall x r).of_isClosed_subset isClosed_closure closure_ball_subset_closedBall)
     (closure_ball_subset_closedBall.trans hrΩ) hcurrent hmass).const_mul ((r ^ k)⁻¹)
 
 /-- Vague mass convergence to a multiplicity-one affine plane forces the normalized mass ratio
 on each positive-radius interior ball centered at a point of that plane to converge to one. -/
-theorem tendsto_massRatio_of_affinePlaneCurrent {ι : Type*} {l : Filter ι} {n m : ℕ∞}
+theorem tendsto_real_preimage_ball_div_sub_one_of_affinePlaneCurrent
+    {ι : Type*} {l : Filter ι} {n m : ℕ∞}
     {T : ι → (𝓓^{n}(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)} {a x : E} {u : Fin k → E}
     (hu : Orthonormal ℝ u) (hx : x ∈ AffineSubspace.mk' a (Submodule.span ℝ (range u)))
     {r : ℝ} (hr : 0 < r) (hrΩ : closedBall x r ⊆ Ω)

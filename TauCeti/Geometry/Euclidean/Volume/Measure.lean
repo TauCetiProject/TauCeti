@@ -8,11 +8,11 @@ module
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.Hausdorff
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 public import TauCeti.Geometry.Euclidean.Volume.UnitBall
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.LinearAlgebra.AffineSpace.AffineSubspace
-import TauCeti.MeasureTheory.Constructions.BorelSpace.AffineSubspace
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -620,7 +620,7 @@ theorem locallyIntegrable_indicator_mk' {k : ℕ} (hU : finrank ℝ U = k) :
   subst hU
   have : FiniteDimensional ℝ (AffineSubspace.mk' a U).direction := by
     rwa [AffineSubspace.direction_mk']
-  have hm := (AffineSubspace.mk' a U).measurableSet_of_finiteDimensional
+  have hm := (AffineSubspace.mk' a U).isClosed_of_finiteDimensional.measurableSet
   intro x
   obtain ⟨s, hs, h⟩ := locallyIntegrable_const (1 : ℝ)
     (μ := μHE[finrank ℝ U].restrict (AffineSubspace.mk' a U : Set E)) x
@@ -731,8 +731,7 @@ theorem euclideanHausdorffMeasure_restrict_apply_closedBall {T : Submodule ℝ E
     TauCeti.volume_closedBall_eq_of_finrank_eq finrank_euclideanSpace_fin.symm _ 0 r]
 
 /-- If `μHE[k]` restricts to the same measure on a subspace `T₁` with `finrank ℝ T₁ = k` and on a
-subspace `T₂`, then `T₁ ≤ T₂`. If `T₁` is finite-dimensional, a proper subspace of it is null. If it
-is not, then `k = 0` and `μHE[k]` is counting measure. -/
+subspace `T₂`, then `T₁ ≤ T₂`. The subspace `T₁` need not be finite-dimensional. -/
 theorem le_of_euclideanHausdorffMeasure_restrict_eq {T₁ T₂ : Submodule ℝ E} {k : ℕ}
     (h : μHE[k].restrict (T₁ : Set E) = μHE[k].restrict (T₂ : Set E)) (h₁ : finrank ℝ T₁ = k) :
     T₁ ≤ T₂ := by
@@ -801,14 +800,6 @@ namespace TauCeti
 open scoped RealInnerProductSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {ν : F}
-
-/-- The affine subspace through `x` with direction the orthogonal complement of the line spanned by
-`ν` is the hyperplane `{y | ⟪y, ν⟫ = ⟪x, ν⟫}`. -/
-theorem coe_mk'_orthogonal_span_singleton (x ν : F) :
-    (AffineSubspace.mk' x (ℝ ∙ ν)ᗮ : Set F) = {y | ⟪y, ν⟫ = ⟪x, ν⟫} := by
-  ext y
-  simp [AffineSubspace.mem_mk', Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_left,
-    sub_eq_zero]
 
 /-- Translating the orthogonal complement by `c • ν` parametrizes the hyperplane at signed
 distance `c` for a unit normal `ν`. -/
