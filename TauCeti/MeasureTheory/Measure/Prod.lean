@@ -124,6 +124,10 @@ Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f 
 `μ.prod μ` is symmetric (`MeasureTheory.Measure.map_neg_map_sub_prod_self`): swapping the two
 identical factors negates the difference.
 
+The symmetric difference of the cylinders over `s` in the first coordinate and over `t` in the
+second has `μ.prod ν`-mass `μ s * ν tᶜ + μ sᶜ * ν t`
+(`MeasureTheory.Measure.prod_symmDiff_preimage_fst_snd`).
+
 If the second factor has a negation-invariant law, negating the second coordinate exactly when
 the first satisfies a measurable predicate preserves the product measure
 (`MeasureTheory.Measure.measurePreserving_prod_skew_neg`). The reflection `(x, y) ↦ (-x, y)` of a
@@ -734,6 +738,26 @@ theorem measure_symmDiff_preimage_swap_of_preimage_swap_eq {X : Type*} [Measurab
     _ = (μ.prod μ) (u ∆ s) :=
       (measurePreserving_swap (μ := μ) (ν := μ)).measure_preimage_emb
         MeasurableEquiv.prodComm.measurableEmbedding _
+
+open scoped symmDiff in
+/-- For an s-finite measure `ν`, the `μ.prod ν`-mass of the symmetric difference of the cylinders
+over `s` in the first coordinate and over `t` in the second is `μ s * ν tᶜ + μ sᶜ * ν t`. Only `s`
+needs to be null measurable. -/
+theorem prod_symmDiff_preimage_fst_snd {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) (ν : Measure β) [SFinite ν] {s : Set α} (hs : NullMeasurableSet s μ)
+    (t : Set β) :
+    (μ.prod ν) ((Prod.fst ⁻¹' s) ∆ (Prod.snd ⁻¹' t)) = μ s * ν tᶜ + μ sᶜ * ν t := by
+  have hinter : (Prod.fst ⁻¹' s) ∆ (Prod.snd ⁻¹' t) ∩ Prod.fst ⁻¹' s = s ×ˢ tᶜ := by
+    ext p
+    simp only [Set.mem_symmDiff, Set.mem_inter_iff, Set.mem_preimage, Set.mem_prod,
+      Set.mem_compl_iff]
+    tauto
+  have hdiff : (Prod.fst ⁻¹' s) ∆ (Prod.snd ⁻¹' t) \ Prod.fst ⁻¹' s = sᶜ ×ˢ t := by
+    ext p
+    simp only [Set.mem_symmDiff, Set.mem_sdiff, Set.mem_preimage, Set.mem_prod, Set.mem_compl_iff]
+    tauto
+  rw [← measure_inter_add_sdiff₀ _ (hs.preimage quasiMeasurePreserving_fst), hinter, hdiff,
+    prod_prod, prod_prod]
 
 /-- If a randomization `f` realizes a nonzero finite law, its noise is a probability measure. -/
 theorem isProbabilityMeasure_of_map_prod_eq {Ω β δ ξ : Type*} [MeasurableSpace Ω]

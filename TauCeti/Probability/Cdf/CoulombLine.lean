@@ -12,6 +12,7 @@ public import TauCeti.Analysis.PositiveDefinite.Kernel.EnergyDistance.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Integral
 import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Cdf
 
 /-!
@@ -51,24 +52,8 @@ probability measures this says that the Coulomb energy of `μ - ν` for the one-
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped symmDiff
 
 namespace MeasureTheory.Measure
-
-/-- For an s-finite measure `β`, the `α.prod β`-mass of the symmetric difference of the half-planes
-`{p | p.1 ≤ t}` and `{p | p.2 ≤ t}` is `α(-∞, t] β(t, ∞) + α(t, ∞) β(-∞, t]`. -/
-theorem prod_symmDiff_setOf_le (α β : Measure ℝ) [SFinite β] (t : ℝ) :
-    (α.prod β) ({p : ℝ × ℝ | p.1 ≤ t} ∆ {p | p.2 ≤ t}) =
-      α (Set.Iic t) * β (Set.Ioi t) + α (Set.Ioi t) * β (Set.Iic t) := by
-  have hleft : {p : ℝ × ℝ | p.1 ≤ t} \ {p | p.2 ≤ t} = Set.Iic t ×ˢ Set.Ioi t := by
-    ext p
-    simp
-  have hright : {p : ℝ × ℝ | p.2 ≤ t} \ {p | p.1 ≤ t} = Set.Ioi t ×ˢ Set.Iic t := by
-    ext p
-    simp [and_comm]
-  rw [measure_symmDiff_eq (measurableSet_le measurable_fst measurable_const).nullMeasurableSet
-    (measurableSet_le measurable_snd measurable_const).nullMeasurableSet, hleft, hright,
-    prod_prod, prod_prod]
 
 /-- **Mean distance and distribution functions.** For s-finite measures `α` and `β` on `ℝ`,
 `∫⁻ |x - y| d(α ⊗ β) = ∫⁻ (α(-∞, t] β(t, ∞) + α(t, ∞) β(-∞, t]) dt`, with no moment assumption. -/
@@ -77,7 +62,9 @@ theorem lintegral_enorm_sub_eq_lintegral_Iic_mul_Ioi (α β : Measure ℝ) [SFin
       ∫⁻ t, (α (Set.Iic t) * β (Set.Ioi t) + α (Set.Ioi t) * β (Set.Iic t)) := by
   rw [TauCeti.lintegral_enorm_sub_eq_lintegral_measure_symmDiff (α.prod β)
     measurable_fst.aemeasurable measurable_snd.aemeasurable]
-  exact lintegral_congr fun t => prod_symmDiff_setOf_le α β t
+  refine lintegral_congr fun t => ?_
+  simpa only [Set.compl_Iic, Set.preimage, Set.mem_Iic] using
+    prod_symmDiff_preimage_fst_snd α β (nullMeasurableSet_Iic (a := t)) (Set.Iic t)
 
 private lemma Iic_mul_Ioi_add_eq_ofReal (α β : Measure ℝ) [IsFiniteMeasure α] [IsFiniteMeasure β]
     (t : ℝ) :
