@@ -19,18 +19,15 @@ is regarded as a model of set theory, such as the ground model of a forcing exte
 
 The universe of sets satisfies every axiom of ZFC (`ZFSet.model_zfc`); for the Axiom of Choice, a
 set of nonempty pairwise disjoint sets has a selector, a set meeting each of them in exactly one
-element (`ZFSet.exists_selector`), and a transitive set satisfying Choice contains such a selector
-for each of its elements (`ZFSet.IsTransitive.exists_selector_mem`). A set satisfies Foundation,
-since membership is well-founded, and a transitive set satisfies Extensionality; a transitive set
-satisfies the Empty Set Axiom exactly when the empty set belongs to it. The remaining axioms
-depend on closure properties of the set.
+element (`ZFSet.exists_selector`). A set satisfies Foundation, since membership is well-founded, and
+a transitive set satisfies Extensionality; a transitive set satisfies the Empty Set Axiom exactly
+when the empty set belongs to it. The remaining axioms depend on closure properties of the set,
+which `TauCeti.ModelTheory.SetTheory.Class.Axioms` describes for classes and sets.
 
 The same holds for substructures of the universe of sets, such as a generic extension: each
 satisfies Foundation, a nonempty one satisfies the Empty Set Axiom, and one that is transitive, in
-that the elements of its members are members, satisfies Extensionality. Infinity is upward
-absolute: a substructure containing a transitive set satisfying Infinity satisfies it too. A
-substructure whose members are the elements of a set is isomorphic to that set, so the two satisfy
-the same sentences.
+that the elements of its members are members, satisfies Extensionality. A substructure whose members
+are the elements of a set is isomorphic to that set, so the two satisfy the same sentences.
 
 A set embeds into the universe of sets as a structure. When the set is transitive, the universe is
 an end extension of it, so `Δ₀` formulas are absolute: such a formula holds in a transitive set
@@ -46,8 +43,6 @@ exactly when it holds in the universe at the same elements.
   `FirstOrder.Language.BoundedFormula.IsDeltaZero.formula_realize_val_comp`: `Δ₀` formulas are
   absolute between a transitive set and the universe of sets.
 * `ZFSet.exists_selector`: a set of nonempty pairwise disjoint sets has a selector.
-* `ZFSet.IsTransitive.exists_selector_mem`: in a transitive set satisfying Choice, the selector can
-  be taken in the set.
 * `ZFSet.model_zfc`: the universe of sets is a model of ZFC.
 * `ZFSet.realize_foundation_coe`: every set satisfies Foundation.
 * `ZFSet.IsTransitive.coe_eq_iff_forall_mem`, `ZFSet.IsTransitive.forall_mem_imp_iff_forall_mem`,
@@ -60,17 +55,11 @@ exactly when it holds in the universe at the same elements.
 * `ZFSet.IsTransitive.realize_extensionality`: a transitive set satisfies Extensionality.
 * `ZFSet.IsTransitive.realize_emptySet_iff`: a transitive set satisfies the Empty Set Axiom
   exactly when it contains the empty set.
-* `ZFSet.IsTransitive.sep_mem_of_realize_separation`: a transitive set satisfying an instance of
-  the Separation schema is closed under the corresponding separation.
 * `ZFSet.realize_foundation_substructure`, `ZFSet.realize_emptySet_substructure`,
   `ZFSet.realize_extensionality_substructure`: Foundation, Empty Set and Extensionality in
   substructures of the universe of sets.
 * `ZFSet.realize_sentence_substructure_iff`: a substructure of the universe of sets whose members
   form a set satisfies the same sentences as that set.
-* `ZFSet.IsTransitive.exists_mem_of_realize_infinity`: a transitive set satisfying Infinity has
-  an element containing `∅` and closed under `y ↦ y ∪ {y}`.
-* `ZFSet.IsTransitive.realize_infinity_substructure`: a substructure of the universe of sets
-  containing a transitive set that satisfies Infinity satisfies Infinity.
 
 ## References
 
@@ -236,23 +225,6 @@ theorem IsTransitive.realize_emptySet_iff {M : ZFSet.{u}} (hM : M.IsTransitive) 
   convert x.prop
   exact ((eq_empty x).2 fun z hz ↦ hx ⟨z, hM.mem_trans hz x.prop⟩ (by simpa using hz)).symm
 
-/-- A transitive set `M` satisfying the Separation instance for a formula `φ` is closed under
-separation by `φ`: for values `v` of the parameters in `M` and each element `z` of `M`, the
-elements of `z` satisfying `φ` in `M` form an element of `M`. -/
-theorem IsTransitive.sep_mem_of_realize_separation {M : ZFSet.{u}} (hM : M.IsTransitive)
-    {α : Type*} [Finite α] {φ : Language.set.Formula (α ⊕ Fin 1)} (h : M ⊨ set.separation φ)
-    (v : α → M) {z : ZFSet.{u}} (hz : z ∈ M) :
-    z.sep (fun x ↦ ∃ hx : x ∈ M, φ.Realize (Sum.elim v ![⟨x, hx⟩])) ∈ M := by
-  obtain ⟨y, hy⟩ := (set.realize_separation φ).1 h v ⟨z, hz⟩
-  suffices z.sep (fun x ↦ ∃ hx : x ∈ M, φ.Realize (Sum.elim v ![⟨x, hx⟩])) = y from
-    this ▸ y.prop
-  refine ext fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩
-  · obtain ⟨hwz, hwM, hφ⟩ := mem_sep.1 hw
-    exact (hy ⟨w, hwM⟩).2 ⟨hwz, hφ⟩
-  · have hwM := hM.mem_trans hw y.prop
-    obtain ⟨hwz, hφ⟩ := (hy ⟨w, hwM⟩).1 hw
-    exact mem_sep.2 ⟨hwz, hwM, hφ⟩
-
 /-! ### Substructures of the universe of sets -/
 
 section Substructure
@@ -295,56 +267,7 @@ theorem realize_sentence_substructure_iff {E : ZFSet.{u}} (h : ∀ x, x ∈ S �
          rintro _ ⟨⟩ x
          simp } : S ≃[Language.set] E) φ
 
-/-- A transitive set `M` satisfying Infinity has an element containing `∅` and closed under
-`y ↦ y ∪ {y}`. -/
-theorem IsTransitive.exists_mem_of_realize_infinity {M : ZFSet.{u}} (hM : M.IsTransitive)
-    (h : M ⊨ set.infinity) : ∃ I ∈ M, ∅ ∈ I ∧ ∀ y ∈ I, insert y y ∈ I := by
-  simp only [set.realize_infinity, relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one] at h
-  obtain ⟨x, ⟨e, hex, he⟩, hsucc⟩ := h
-  -- In the transitive set `M`, the empty set and the successor `y ∪ {y}` are recognised by their
-  -- elements in `M`.
-  have he' : (e : ZFSet.{u}) = ∅ :=
-    (eq_empty _).2 fun z hz ↦ he ⟨z, hM.mem_trans hz e.prop⟩ hz
-  refine ⟨x, x.prop, he' ▸ hex, fun y hy ↦ ?_⟩
-  have hyM : y ∈ M := hM.mem_trans hy x.prop
-  obtain ⟨s, hsx, hs⟩ := hsucc ⟨y, hyM⟩ hy
-  have hs' : (s : ZFSet.{u}) = insert y y := by
-    refine (hM.coe_eq_iff_forall_mem s fun z hz ↦ ?_).2 fun t ↦ ?_
-    · rcases mem_insert_iff.1 hz with rfl | hz
-      exacts [hyM, hM.mem_trans hz hyM]
-    · rw [hs t, mem_insert_iff, or_comm, Subtype.ext_iff]
-  exact hs' ▸ hsx
-
-/-- **Infinity is upward absolute.** If a transitive set `M` satisfies Infinity, so does every
-substructure of the universe of sets containing all elements of `M`. -/
-theorem IsTransitive.realize_infinity_substructure {M : ZFSet.{u}} (hM : M.IsTransitive)
-    (h : M ⊨ set.infinity) (hMS : ∀ x ∈ M, x ∈ S) : S ⊨ set.infinity := by
-  -- An element of `M` containing `∅` and closed under successors is a witness for `S`.
-  obtain ⟨I, hIM, h0, hs⟩ := hM.exists_mem_of_realize_infinity h
-  simp only [set.realize_infinity, relMap_mem_substructure, Matrix.cons_val_zero,
-    Matrix.cons_val_one]
-  refine ⟨⟨I, hMS _ hIM⟩, ⟨⟨∅, hMS _ (hM.mem_trans h0 hIM)⟩, h0, fun z ↦ notMem_empty _⟩,
-    fun y hy ↦ ⟨⟨insert (y : ZFSet.{u}) y, hMS _ (hM.mem_trans (hs _ hy) hIM)⟩, hs _ hy,
-      fun z ↦ ?_⟩⟩
-  rw [mem_insert_iff, or_comm, Subtype.ext_iff]
-
 end Substructure
-
-/-- **Choice in a transitive set.** A transitive set `M` satisfying the Axiom of Choice contains a
-selector for each of its elements `F` whose members are nonempty and pairwise disjoint: an element
-`S` of `M` meeting each member of `F` in exactly one element. This is `ZFSet.exists_selector`
-inside `M`. -/
-theorem IsTransitive.exists_selector_mem {M : ZFSet.{u}} (hM : M.IsTransitive)
-    (hC : M ⊨ set.choice) {F : ZFSet.{u}} (hF : F ∈ M) (hne : ∀ x ∈ F, x.Nonempty)
-    (hdisj : ∀ x ∈ F, ∀ x' ∈ F, (∃ z, z ∈ x ∧ z ∈ x') → x = x') :
-    ∃ S ∈ M, ∀ x ∈ F, ∃! z, z ∈ S ∧ z ∈ x := by
-  simp only [set.realize_choice, relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one] at hC
-  obtain ⟨S, hS⟩ := hC ⟨F, hF⟩
-    (fun x hx ↦ (hne x hx).elim fun y hy ↦ ⟨⟨y, hM.mem_trans hy x.prop⟩, hy⟩)
-    fun x x' hx hx' ⟨z, hzx, hzx'⟩ ↦ Subtype.ext (hdisj x hx x' hx' ⟨z, hzx, hzx'⟩)
-  refine ⟨S, S.prop, fun x hx ↦ ?_⟩
-  obtain ⟨z, hz, huniq⟩ := hS ⟨x, hM.mem_trans hx hF⟩ hx
-  exact ⟨z, hz, fun w hw ↦ congrArg Subtype.val (huniq ⟨w, hM.mem_trans hw.1 S.prop⟩ hw)⟩
 
 end ZFSet
 

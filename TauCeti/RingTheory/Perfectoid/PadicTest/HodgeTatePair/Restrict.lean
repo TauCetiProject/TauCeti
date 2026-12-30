@@ -36,6 +36,8 @@ value of the Hodge–Tate map on a class of degree `q` is the restriction of a c
 
 ## Main results
 
+* `TauCeti.PadicTest.HodgeTatePair.restrictToPairs_eq_totalExtComparison`: restriction to pairs is
+  the comparison map of total cohomology along the forgetful functor from pairs to tests.
 * `TauCeti.PadicTest.HodgeTatePair.PairRestrictBijective.restrictToPairs_injective`,
   `TauCeti.PadicTest.HodgeTatePair.PairRestrictBijective.exists_hodgeTateMap_eq`: injectivity of
   restriction, and the Hodge–Tate map factors through it.
@@ -158,6 +160,20 @@ theorem restrictToPairs_apply (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (n : 
     restrictToPairs.{t, w} hker hτ ρ N n x =
       DirectSum.of _ n (restrictComparison hker hτ ρ N n x) :=
   (rfl)
+
+/-- `restrictToPairs` is the comparison map of total cohomology along the forgetful functor
+`(S, M) ↦ S` and the projections `B_{S,M} → T`. -/
+theorem restrictToPairs_eq_totalExtComparison (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (n : ℕ)
+    (x : Ext.{t} (genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ) ⋙ N)
+      (PadicTest.genericAddCommGrp p R) n) :
+    restrictToPairs.{t, w} hker hτ ρ N n x =
+      Functor.totalExtComparison (F := PadicTest.genericAddCommGrp p R)
+        (F' := genericAddCommGrp p R)
+        (N := genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ) ⋙ N)
+        (forgetTest p R) (𝟙 _) (Functor.whiskerRight (pairAlgToGeneric hker hτ ρ) N)
+        (DirectSum.of _ n x) := by
+  rw [restrictToPairs_apply, restrictComparison_def]
+  exact (Functor.totalExtComparison_of _ _ _ x).symm
 
 /-- Restriction to pairs is bijective on the cohomology of `N` in every degree. -/
 def PairRestrictBijective (N : CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) : Prop :=

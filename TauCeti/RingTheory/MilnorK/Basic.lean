@@ -70,6 +70,7 @@ Permutation-sign rules and general repeated-entry torsion live in
   are additive in every entry.
 * `TauCeti.MilnorK.ringHom_ext`: ring homomorphisms out of `MilnorK R` agreeing on degree-one
   classes are equal.
+* `TauCeti.MilnorK.map_map_of_comp_eq_id`: a left inverse of `f` induces a left inverse of `map f`.
 * `TauCeti.MilnorK.map_injective_of_comp_eq_id`: a ring homomorphism with a left inverse is
   injective on Milnor K-rings.
 * `TauCeti.MilnorK.map_map_algebraMap`: homomorphisms of `R`-algebras fix the classes that come from
@@ -446,11 +447,16 @@ theorem map_map (g : S →+* T) (f : R →+* S) (x : MilnorK R) :
     map g (map f x) = map (g.comp f) x := by
   rw [map_comp, RingHom.comp_apply]
 
+/-- If a ring homomorphism `f` has a left inverse `g`, then the map induced by `g` is a left inverse
+of the map induced by `f`. -/
+theorem map_map_of_comp_eq_id {f : R →+* S} {g : S →+* R} (h : g.comp f = RingHom.id R)
+    (x : MilnorK R) : map g (map f x) = x := by
+  rw [map_map, h, map_id, RingHom.id_apply]
+
 /-- If a ring homomorphism `f` has a left inverse `g`, then `f` is injective on `K_*ᴹ`. -/
 theorem map_injective_of_comp_eq_id {f : R →+* S} {g : S →+* R} (h : g.comp f = RingHom.id R) :
     Function.Injective (map f) :=
-  Function.LeftInverse.injective (g := map g) fun x ↦ by
-    rw [map_map, h, map_id, RingHom.id_apply]
+  Function.LeftInverse.injective (map_map_of_comp_eq_id h)
 
 variable [Algebra R S] [Algebra R T]
 

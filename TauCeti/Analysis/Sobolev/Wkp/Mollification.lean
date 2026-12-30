@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Analysis.Sobolev.Mollification.Interior
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
 
 /-!
@@ -36,6 +37,9 @@ representative continuous on `closure Ω` converge to it uniformly away from the
 (`TauCeti.Wkp.eventually_dist_smoothField_le`).
 `TauCeti.Wkp.smoothField_eq_zero_of_notMem_add_closedBall` locates its support near the set off
 which the field vanishes.
+Mollification does not increase the norm of a field in `L^∞(Ω)`
+(`TauCeti.Wkp.norm_smoothField_top_le`), and a bound for all mollifications bounds that norm
+(`TauCeti.Wkp.norm_le_of_forall_norm_smoothField_le`).
 These are the inputs for passing estimates from smooth functions to strong `W^{2,p}` solutions.
 
 The classical argument is in L. C. Evans, *Partial Differential Equations*, §5.3.1.
@@ -232,6 +236,23 @@ theorem norm_smoothField_top_le {F : Type*} [NormedAddCommGroup F] [NormedSpace 
   simpa only [Real.norm_of_nonneg (phi.nonneg_normed _), phi.integral_normed,
     one_mul, Lp.norm_toLp, eLpNorm_indicator_eq_eLpNorm_restrict
       Omega.isOpen.measurableSet.nullMeasurableSet, ← Lp.norm_def] using h
+
+/-- **A bound for all mollifications of a field in `L^∞(Ω)` bounds its norm**, since along shrinking
+bumps the mollifications converge to the field almost everywhere. This is the converse of
+`TauCeti.Wkp.norm_smoothField_top_le`. -/
+theorem norm_le_of_forall_norm_smoothField_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] (f : Lp F ∞ (mu.restrict Omega)) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ (phi : ContDiffBump (0 : E)), ∀ x ∈ Omega, ‖smoothField phi f x‖ ≤ C) : ‖f‖ ≤ C := by
+  have hO := Omega.isOpen.measurableSet
+  have hf : LocallyIntegrable ((Omega : Set E).indicator (f : E → F)) mu :=
+    ((memLp_indicator_iff_restrict hO.nullMeasurableSet).2 (Lp.memLp f)).locallyIntegrable le_top
+  refine Lp.norm_le_of_ae_bound_top hC ((ae_restrict_iff' hO).2 ?_)
+  filter_upwards [ContDiffBump.ae_convolution_tendsto_right_of_locallyIntegrable
+    (ContDiffBump.tendsto_rOut_shrinking one_pos)
+    (.of_forall fun n ↦ (ContDiffBump.rOut_shrinking_eq_two_mul_rIn one_pos n).le) hf] with x hx hxO
+  rw [indicator_of_mem hxO] at hx
+  refine le_of_tendsto' hx.norm fun n ↦ ?_
+  simpa only [smoothField_def] using h (ContDiffBump.shrinking one_pos n) x hxO
 
 /-- The smooth convolution representative of a field in `Lᵖ(Ω)` is smooth on the whole space. -/
 theorem contDiff_smoothField {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.CoordTensor.FlexiblePrice
 public import TauCeti.LinearAlgebra.CoordTensor.Flattening.Basic
 public import TauCeti.NumberTheory.Height.Arakelov.Arch
+import TauCeti.Analysis.AbsoluteValue.LinearForms
 import TauCeti.NumberTheory.Height.House
 
 /-!
@@ -61,6 +62,7 @@ for every algebraic extension `K` of `ℚ`.
 
 * `TauCeti.CoordTensor.archNorm_coeff_mul`, `TauCeti.CoordTensor.archNorm_coeff_npowRec`: the
   Euclidean norm at an infinite place is multiplicative under the Kronecker product.
+* `TauCeti.CoordTensor.arch_coeff_npowRec`: the archimedean size of a Kronecker power.
 * `TauCeti.CoordTensor.archNorm_submatrix_flattening_le`: a submatrix of a flattening, selected
   by injective row and column maps, has at most the Euclidean norm of the tensor.
 * `TauCeti.hasArchObstruction_iff`: the obstruction holds exactly when some power has no
@@ -68,6 +70,12 @@ for every algebraic extension `K` of `ℚ`.
 * `TauCeti.HasArchObstruction.mono`: the obstruction at rates `(α, γ)` gives it at all larger rates.
 * `TauCeti.heightInequality_iff`: the height inequality, unfolded.
 * `TauCeti.HeightInequality.mono`: a height inequality with a bound `c` gives every smaller bound.
+* `TauCeti.HeightInequality.pad`: for `H` invariant under padding, the height inequality passes to
+  a tensor padded with sites of dimension `1`.
+* `TauCeti.IsFlexiblePrice.heightInequality_of_trivial_of_coeff_eq_kroneckerPi_mulVec`: for a
+  flexible price for the trivial absolute value of a number field, the height inequality passes
+  from a tensor `U` to a tensor `T` contracting to it by integral matrices, when `U` is no cheaper
+  than `T` and has at most the archimedean size of `T`.
 * `TauCeti.IsFlexiblePrice.not_exists_coeff_npowRec_eq_add_of_trivial_of_apply_eq_zero`: at an
   integral tensor of price `0`, no power `T^⊗k` with `k ≥ 1` is `E + Z` with `E` small at every
   infinite place and `Z` cheaper.
@@ -85,7 +93,8 @@ namespace TauCeti
 
 open CoordTensor NumberField Filter Real
 open IsDedekindDomain (HeightOneSpectrum)
-open GlobalNumberFields (normAbs normAbs_pos normAbs_inl_le_one_of_isIntegral)
+open GlobalNumberFields (normAbs normAbs_pos normAbs_inl_le_one_of_isIntegral normAbs_inl_le_iff)
+open scoped Matrix
 
 variable {K X : Type*} [Field K] [DecidableEq X]
 
@@ -115,6 +124,14 @@ theorem CoordTensor.archNorm_coeff_npowRec (w : InfinitePlace K) (t : CoordTenso
     sqrt_eq_iff_eq_sq (pow_nonneg (Finset.sum_nonneg fun _ _ => sq_nonneg _) _)
       (pow_nonneg (sqrt_nonneg _) _),
     pow_right_comm, sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _)]
+
+/-- The archimedean size of the coordinates of the Kronecker power `npowRec k t` is `k` times that
+of `t`. -/
+@[simp]
+theorem CoordTensor.arch_coeff_npowRec [NumberField K] (t : CoordTensor K ι) (k : ℕ) :
+    arch (npowRec k t).coeff = k * arch t.coeff := by
+  simp_rw [arch_def, archNorm_coeff_npowRec, logb_pow, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun w _ => by ring
 
 /-- The Euclidean norm at an infinite place `w` of the entries of a submatrix of a flattening of a
 tensor `U`, selected by injective maps of rows and columns, is at most that of the coordinates of
@@ -205,6 +222,26 @@ theorem HeightInequality.mono {H : (S : Finset X) → CoordTensor K S → WithBo
     HeightInequality H S T c' :=
   heightInequality_iff.mpr fun s β δ hδ hk => hc.trans (heightInequality_iff.mp h s β δ hδ hk)
 
+/-- **The height inequality passes to a padded tensor.** Let `S ⊆ S'`, and suppose that `H` is
+invariant under padding from `S` to `S'`, which is one of the laws of a flexible price
+(`TauCeti.IsFlexiblePrice.map_pad`). Then the height inequality with the bound `c` at a tensor `T`
+on `S` gives it at the padded tensor `pad h T` on `S'`. -/
+theorem HeightInequality.pad {H : (S : Finset X) → CoordTensor K S → WithBot ℝ}
+    {S S' : Finset X} (h : S ⊆ S')
+    (hpad : ∀ T : CoordTensor K S, H S' (CoordTensor.pad h T) = H S T)
+    {T : CoordTensor K S} {c : ℝ} (hT : HeightInequality H S T c) :
+    HeightInequality H S' (CoordTensor.pad h T) c := by
+  intro s β δ hδ hfreq
+  have hcoeff : (CoordTensor.pad h T).coeff = T.coeff ∘ padEquiv h T := funext fun _ => coeff_pad ..
+  rw [hcoeff, arch_comp_equiv]
+  refine hT s β δ hδ (hfreq.mono fun k hk v hv => ?_)
+  obtain ⟨Z, hZ, hZx⟩ := hk v hv
+  -- Read `Z` on the index tuples of `npowRec k T`; its padding is `Z`.
+  refine ⟨Z ∘ (npowRecPadEquiv h T k).symm, ?_, fun x => ?_⟩
+  · rwa [← hpad, ← hpad T, pad_mk_comp_npowRecPadEquiv_symm]
+  · simpa only [coeff_npowRec_pad, Equiv.apply_symm_apply, Function.comp_apply] using
+      hZx ((npowRecPadEquiv h T k).symm x)
+
 end Predicates
 
 namespace IsFlexiblePrice
@@ -268,6 +305,42 @@ end ArchObstruction
 section HeightInequality
 
 variable [NumberField K]
+
+/-- **The height inequality passes along a restriction by matrices with integral entries.** Let
+`H` be a flexible price for the trivial absolute value of a number field `K`, and let
+`U = (⊗_s A_s) · T` with matrices `A_s` over `K` whose entries are algebraic integers. Suppose that
+`U` is no cheaper than `T`, that is `H(T) ≤ H(U)`, and that the archimedean size of `U` is at most
+that of `T`. Then the height inequality with the bound `c` at `U` gives it at `T`. -/
+theorem heightInequality_of_trivial_of_coeff_eq_kroneckerPi_mulVec
+    (hH : IsFlexiblePrice (AbsoluteValue.trivial : AbsoluteValue K ℝ) H) {U : CoordTensor K S}
+    {A : ∀ p, Matrix (Fin (U.dim p)) (Fin (T.dim p)) K} (hA : ∀ p i j, IsIntegral ℤ (A p i j))
+    (hUT : U.coeff = Matrix.kroneckerPi A *ᵥ T.coeff) (hHUT : H S T ≤ H S U)
+    (harch : arch U.coeff ≤ arch T.coeff) {c : ℝ} (hU : HeightInequality H S U c) :
+    HeightInequality H S T c := by
+  intro s β δ hδ hfreq
+  refine (hU s β δ hδ (hfreq.mono fun k hk v hv => ?_)).trans (by linarith)
+  obtain ⟨Z, hZ, hZx⟩ := hk v hv
+  -- The `k`-th Kronecker power of the restriction, again with entries in the ring of integers.
+  obtain ⟨B, hB, hBUT⟩ := CoordTensor.exists_coeff_npowRec_eq_kroneckerPi_mulVec_of_mem
+    (O := integralClosure ℤ K) (fun p i j => (mem_integralClosure_iff ℤ K).2 (hA p i j)) hUT k
+  have hBi (x y) : IsIntegral ℤ (Matrix.kroneckerPi B x y) :=
+    (mem_integralClosure_iff ℤ K).1 (by
+      rw [Matrix.kroneckerPi_apply]
+      exact Subalgebra.prod_mem _ fun p _ => hB p _ _)
+  refine ⟨Matrix.kroneckerPi B *ᵥ Z, ?_, fun x => ?_⟩
+  · have hmono : H S ⟨(npowRec k U).dim, Matrix.kroneckerPi B *ᵥ Z⟩ ≤
+        H S ⟨(npowRec k T).dim, Z⟩ := hH.mono_of_trivial (restrictLE_iff.2 ⟨B, rfl⟩)
+    exact (add_le_add hmono le_rfl).trans (hZ.trans (nsmul_le_nsmul_right hHUT k))
+  · -- At `v` the entries of `B` have absolute value at most `1`, and `|·|_v` is nonarchimedean.
+    have hdiff : (npowRec k U).coeff x - (Matrix.kroneckerPi B *ᵥ Z) x =
+        (Matrix.kroneckerPi B).row x ⬝ᵥ ((npowRec k T).coeff - Z) := by
+      rw [hBUT, ← Pi.sub_apply, ← Matrix.mulVec_sub, Matrix.mulVec_apply]
+    rw [hdiff, normAbs_inl_le_iff v (by positivity), ← one_mul (_ ^ _)]
+    refine (HeightOneSpectrum.adicAbv K v).apply_dotProduct_le_mul_of_isNonarchimedean
+      (HeightOneSpectrum.isNonarchimedean_adicAbv K v) zero_le_one (by positivity) (fun j => ?_)
+      fun j => (normAbs_inl_le_iff v (by positivity)).1 (hZx j)
+    simpa only [Matrix.row_apply, one_pow] using
+      (normAbs_inl_le_iff v zero_le_one).1 (normAbs_inl_le_one_of_isIntegral v (hBi x j))
 
 /-- A flexible price `H` for the trivial absolute value of a number field satisfies the height
 inequality at every tensor `T` with entries in the ring of integers and `H(T) = 0`. -/

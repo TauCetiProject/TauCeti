@@ -80,21 +80,21 @@ private lemma exists_descentHom [M.IsQuasicoherent] [N.IsQuasicoherent] {ι : Ty
 
 /-- **Morphisms of quasi-coherent modules glue along fpqc covering families.** Let
 `gᵢ : Uᵢ ⟶ X` be a family generating an fpqc covering sieve and `M`, `N` quasi-coherent modules on
-`X`. Morphisms `φᵢ : gᵢ^* M ⟶ gᵢ^* N` whose pullbacks to every fibre product `Uᵢ ×_X Uⱼ` agree,
-through the comparison of the two composite pullbacks, are the pullbacks of a unique morphism
-`M ⟶ N`. -/
+`X`. Morphisms `φᵢ : gᵢ^* M ⟶ gᵢ^* N` whose pullbacks to a chosen fibre product `Uᵢ ×_X Uⱼ`
+agree for every pair through the comparison of the two composite pullbacks are the pullbacks
+of a unique morphism `M ⟶ N`. -/
 theorem existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology [M.IsQuasicoherent]
     [N.IsQuasicoherent] {ι : Type v}
     {U : ι → Scheme.{u}} (g : ∀ i, U i ⟶ X) (hg : Sieve.ofArrows U g ∈ Scheme.fpqcTopology X)
     (φ : ∀ i, (Scheme.Modules.pullback (g i)).obj M ⟶ (Scheme.Modules.pullback (g i)).obj N)
-    (hφ : ∀ i j, (Scheme.Modules.pullback (pullback.fst (g i) (g j))).map (φ i) ≫
-        (pullbackCompIsoOfCommSq ⟨pullback.condition⟩).hom.app N =
-      (pullbackCompIsoOfCommSq ⟨pullback.condition⟩).hom.app M ≫
-        (Scheme.Modules.pullback (pullback.snd (g i) (g j))).map (φ j)) :
+    {P : ι → ι → Scheme.{u}} {a : ∀ i j, P i j ⟶ U i} {b : ∀ i j, P i j ⟶ U j}
+    (h : ∀ i j, IsPullback (a i j) (b i j) (g i) (g j))
+    (hφ : ∀ i j, (Scheme.Modules.pullback (a i j)).map (φ i) ≫
+        (pullbackCompIsoOfCommSq (h i j).toCommSq).hom.app N =
+      (pullbackCompIsoOfCommSq (h i j).toCommSq).hom.app M ≫
+        (Scheme.Modules.pullback (b i j)).map (φ j)) :
     ∃! ψ : M ⟶ N, ∀ i, (Scheme.Modules.pullback (g i)).map ψ = φ i := by
-  -- Keeping the projections abstract until here avoids reducing the pullback family under
-  -- the composites in the compatibility condition.
-  obtain ⟨ψ, hψ⟩ := exists_descentHom g φ (fun i j ↦ IsPullback.of_hasPullback (g i) (g j)) hφ
+  obtain ⟨ψ, hψ⟩ := exists_descentHom g φ h hφ
   have hF := qcohPseudofunctor.fullyFaithfulToDescentData g hg
   have key (i : ι) : (Scheme.Modules.pullback (g i)).map (hF.preimage ψ).hom = φ i :=
     (qcohPseudofunctor_map_toFunctor_map_hom (g i).op.toLoc _).symm.trans
@@ -136,7 +136,8 @@ theorem existsUnique_pullback_map_eq_of_locallyDirected [M.IsQuasicoherent] [N.I
       modulesPullHom (φ j) (𝒰.trans h) (𝒰.f i) (𝒰.f i) (𝒰.trans_map h) (𝒰.trans_map h) = φ i :=
     (modulesPullHom_eq_iff _ _ _ _ _ _ _).mpr (hφ h)
   refine existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology 𝒰.f
-    (Scheme.zariskiTopology_le_fpqcTopology _ 𝒰.mem_grothendieckTopology) φ fun i j ↦ ?_
+    (Scheme.zariskiTopology_le_fpqcTopology _ 𝒰.mem_grothendieckTopology) φ
+    (fun i j ↦ IsPullback.of_hasPullback (𝒰.f i) (𝒰.f j)) fun i j ↦ ?_
   -- The restrictions of `φ i` and `φ j` to `𝒰.X i ×_X 𝒰.X j` agree on its cover by the `𝒰.X k`
   -- mapping to both, where both are `φ k`.
   have key : modulesPullHom (φ i) (pullback.fst (𝒰.f i) (𝒰.f j)) _ _ rfl rfl =

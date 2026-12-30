@@ -41,6 +41,8 @@ this is the coupling that bounds the distance of `W` from the normal and Poisson
 * `SimpleGraph.integral_isolatedCount`: the mean number of isolated vertices is
   `|V| (1 - p) ^ (|V| - 1)`;
 * `SimpleGraph.integral_isolatedCount_mul`: the size-bias identity;
+* `SimpleGraph.mul_binomialRandom_real_setOf_isolatedCount_deleteIncidenceSet_eq`: the identity for
+  point masses, `λ P(Wˢ = k) = k P(W = k)`;
 * `SimpleGraph.integral_abs_isolatedCount_add_one_sub`: the mean of `|W + 1 - Wˢ|`, the quantity
   that controls the Poisson approximation by size-bias couplings.
 
@@ -177,6 +179,24 @@ theorem integral_isolatedCount_mul (f : ℕ → ℝ) (v : V) :
   simp_rw [integral_indicator_setOf_isIsolated,
     integral_isolatedCount_deleteIncidenceSet_eq p f v]
   simp [mul_assoc]
+
+/-- **The size-bias identity for point masses.** The number `W` of isolated vertices of `G(V, p)`
+and the number `Wˢ` of isolated vertices of the graph with the edges at `v` erased satisfy
+`λ P(Wˢ = k) = k P(W = k)` with `λ = |V| (1 - p) ^ (|V| - 1)` the mean of `W`. -/
+theorem mul_binomialRandom_real_setOf_isolatedCount_deleteIncidenceSet_eq (v : V) (k : ℕ) :
+    Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1) *
+        G(V, p).real {G | (G.deleteIncidenceSet v).isolatedCount = k} =
+      k * G(V, p).real {G | G.isolatedCount = k} := by
+  have h := integral_isolatedCount_mul p (({k} : Set ℕ).indicator 1) v
+  have hW (G : SimpleGraph V) : (G.isolatedCount : ℝ) *
+      ({k} : Set ℕ).indicator (1 : ℕ → ℝ) G.isolatedCount =
+        k * {G : SimpleGraph V | G.isolatedCount = k}.indicator (1 : SimpleGraph V → ℝ) G := by
+    by_cases hG : G.isolatedCount = k <;> simp [hG]
+  simp only [hW, ← Set.indicator_comp_right
+    (fun G : SimpleGraph V ↦ (G.deleteIncidenceSet v).isolatedCount), Pi.one_comp] at h
+  rw [integral_const_mul, integral_indicator_one .of_discrete,
+    integral_indicator_one .of_discrete] at h
+  exact h.symm
 
 /-- **The difference of the size-bias coupling.** For the number `W` of isolated vertices of
 `G(V, p)` and the number `Wˢ` of isolated vertices of the graph with the edges at `v` erased,

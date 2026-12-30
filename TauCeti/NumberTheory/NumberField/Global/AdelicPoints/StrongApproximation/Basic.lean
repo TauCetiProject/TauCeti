@@ -178,9 +178,7 @@ theorem exists_finiteDiagonal_mul_eq (h : HasStrongApproximation R K H ∅)
 when `G` has strong approximation with respect to the infinite places. -/
 theorem subsingleton_doubleCosetQuotient (h : HasStrongApproximation R K H ∅)
     {U : Subgroup (FiniteAdelicPoints R K H)} (hU : IsOpen (U : Set (FiniteAdelicPoints R K H))) :
-    Subsingleton (DoubleCoset.Quotient
-      ((finiteDiagonal R K H).range : Set (FiniteAdelicPoints R K H))
-      (U : Set (FiniteAdelicPoints R K H))) := by
+    Subsingleton (ClassSet U) := by
   -- Every double coset is that of `1`.
   have key (x : FiniteAdelicPoints R K H) :
       DoubleCoset.mk (finiteDiagonal R K H).range U 1 = DoubleCoset.mk _ U x := by

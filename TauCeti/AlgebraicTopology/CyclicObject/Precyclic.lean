@@ -428,6 +428,13 @@ lemma Hom.comm_cyclicOperator :
     (X.cyclicOperator n).asHom ≫ f.app n = f.app n ≫ (Y.cyclicOperator n).asHom := by
   simp [cyclicOperator_asHom]
 
+/-- Morphisms of precyclic objects commute with `1 - T`. -/
+@[reassoc]
+lemma Hom.comm_one_sub_cyclicOperator :
+    (1 - X.cyclicOperator n).asHom ≫ f.app n = f.app n ≫ (1 - Y.cyclicOperator n).asHom := by
+  simp only [End.sub_asHom, End.one_asHom, Preadditive.sub_comp, Preadditive.comp_sub,
+    Category.id_comp, Category.comp_id, Hom.comm_cyclicOperator]
+
 /-- Morphisms of precyclic objects commute with the cyclic norms. -/
 @[reassoc (attr := simp)]
 lemma Hom.comm_cyclicNorm :
@@ -494,7 +501,9 @@ lemma barComplexMap_comp_oneSubCyclicOperatorHom :
     barComplexMap f ≫ Y.oneSubCyclicOperatorHom =
       X.oneSubCyclicOperatorHom ≫ hochschildComplexMap f := by
   ext n
-  simp [Preadditive.comp_sub, Preadditive.sub_comp]
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, barComplexMap_f,
+    oneSubCyclicOperatorHom_f, oneSubCyclicOperatorHom_f, hochschildComplexMap_f,
+    Hom.comm_one_sub_cyclicOperator]
 
 /-- The chain map `N` is natural. -/
 @[reassoc]

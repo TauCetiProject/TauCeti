@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Descent
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Metric
 
 /-!
 # The negative gradient flow of a metric
@@ -26,8 +27,12 @@ an instance, the flows of one function for several metrics can be compared.
 
 * `Bundle.ContMDiffRiemannianMetric.negGradientFlow`: the negative gradient flow of a function, for
   a given metric.
+* `Bundle.ContMDiffRiemannianMetric.negGradientFlow_eq_globalFlow_of_inner_eq`: a field `X` with
+  `g (X, ·) = -df` generates it.
 * `Bundle.ContMDiffRiemannianMetric.negGradientFlow_ofLE`: the flow does not depend on the
   regularity recorded with the metric.
+* `Bundle.ContMDiffRiemannianMetric.negGradientFlow_neg`: replacing the function by its negative
+  reverses time.
 * `Bundle.ContMDiffRiemannianMetric.forall_negGradientFlow_eq_self_iff`: its rest points are the
   critical points of the function.
 * `Bundle.ContMDiffRiemannianMetric.apply_negGradientFlow_lt`: the function decreases strictly along
@@ -76,6 +81,17 @@ theorem negGradientFlow_eq_globalFlow :
       g.negGradientFlow hn hf = globalFlow (-mgradient I f) hv hc :=
   fun _ _ ↦ (rfl)
 
+/-- A complete `C¹` field `X` with `g (X, ·) = -df` generates the negative gradient flow of `f`. -/
+theorem negGradientFlow_eq_globalFlow_of_inner_eq {X : (x : M) → TangentSpace I x}
+    (hX : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M)))
+    (hc : IsCompleteVectorField X) (hgX : ∀ y v, g.inner y (X y) v = -mvfderiv I f y v) :
+    g.negGradientFlow hn hf = globalFlow X hX hc := by
+  have : IsManifold I 1 M := .of_le (n := 2) one_le_two
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  obtain rfl : -mgradient I f = X :=
+    funext fun y ↦ g.neg_mgradient_eq_of_inner_eq_neg_mvfderiv (hgX y)
+  exact g.negGradientFlow_eq_globalFlow hn hf hX hc
+
 /-- Lowering the regularity of a metric does not change its negative gradient flow. -/
 @[simp]
 theorem negGradientFlow_ofLE (hm : 1 ≤ m) (hmn : m ≤ n) :
@@ -85,6 +101,21 @@ theorem negGradientFlow_ofLE (hm : 1 ≤ m) (hmn : m ≤ n) :
   exact congrArg (fun r : RiemannianMetric (fun x : M ↦ TangentSpace I x) ↦
     letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨r⟩
     maximalIntegralCurve (-mgradient I f) x t) (g.toRiemannianMetric_ofLE hmn)
+
+/-- The negative gradient flow of `-f` is that of `f` run backwards. -/
+theorem negGradientFlow_neg :
+    g.negGradientFlow hn (f := -f) hf.neg = (g.negGradientFlow hn hf).reverse := by
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  ext t y
+  have hc := isCompleteVectorField_of_compactSpace (g.contMDiff_neg_mgradient_one hn hf)
+  have hγ : IsMIntegralCurve (fun t ↦ g.negGradientFlow hn hf (-t) y) (-mgradient I (-f)) := by
+    have h := (isMIntegralCurve_globalFlow (g.contMDiff_neg_mgradient_one hn hf) hc y).comp_neg
+    rw [show mgradient I (-f) = -mgradient I f from funext fun _ ↦ mgradient_neg]
+    exact h
+  have h := globalFlow_eq_of_isMIntegralCurve (g.contMDiff_neg_mgradient_one hn hf.neg)
+    (isCompleteVectorField_of_compactSpace (g.contMDiff_neg_mgradient_one hn hf.neg)) hγ t
+  simp only [neg_zero, Flow.map_zero_apply] at h
+  exact h
 
 /-- The rest points of the negative gradient flow of `f` are the critical points of `f`. -/
 theorem forall_negGradientFlow_eq_self_iff (x : M) :

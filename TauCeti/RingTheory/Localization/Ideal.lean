@@ -59,8 +59,9 @@ power of `r` multiplies into the ideal, that is, the saturation of the ideal by 
 prime element `r` not dividing `g`, the saturation of `(r ^ a * g)` is `(g)`
 (`IsLocalization.Away.comap_span_singleton_pow_mul`).
 
-An element which is a nonzerodivisor modulo an ideal stays a nonzerodivisor modulo the extension of
-that ideal to any localization (`Ideal.mem_map_of_algebraMap_mul_mem`).
+An element which is a nonzerodivisor modulo an ideal, up to multiplying by elements of a submonoid,
+is a nonzerodivisor modulo the extension of that ideal to the localization at that submonoid
+(`Ideal.mem_map_of_algebraMap_mul_mem`).
 
 A maximal ideal of the localization `M⁻¹R` contracts to a prime of `R` maximal among those
 disjoint from `M`: every prime strictly containing the contraction meets `M`
@@ -128,17 +129,19 @@ theorem exists_mem_map_eq_span_singleton {B S : Type*} [CommSemiring B] [CommSem
     rw [map_mul, mul_assoc, mul_comm (algebraMap B S s), IsLocalization.mk'_spec]
   rw [hmul, span_singleton_mul_left_unit hu]
 
-/-- If `x` is a nonzerodivisor modulo `L`, that is, `x * a ∈ L` implies `a ∈ L`, then the image of
-`x` is a nonzerodivisor modulo the extension of `L` to a localization. -/
+/-- If `x` is a nonzerodivisor modulo `L` up to `M`, that is, every `a` with `x * a ∈ L` is
+multiplied into `L` by some element of `M` (for instance, if `x * a ∈ L` implies `a ∈ L`), then the
+image of `x` is a nonzerodivisor modulo the extension of `L` to the localization at `M`. -/
 theorem mem_map_of_algebraMap_mul_mem {B S : Type*} [CommSemiring B] [CommSemiring S]
     [Algebra B S] (M : Submonoid B) [IsLocalization M S] {L : Ideal B} {x : B}
-    (hL : ∀ a, x * a ∈ L → a ∈ L) {z : S} (hz : algebraMap B S x * z ∈ L.map (algebraMap B S)) :
-    z ∈ L.map (algebraMap B S) := by
+    (hL : ∀ a, x * a ∈ L → ∃ m ∈ M, m * a ∈ L) {z : S}
+    (hz : algebraMap B S x * z ∈ L.map (algebraMap B S)) : z ∈ L.map (algebraMap B S) := by
   obtain ⟨⟨a, s⟩, rfl⟩ := IsLocalization.mk'_surjective M z
   rw [IsLocalization.mul_mk'_eq_mk'_of_mul, IsLocalization.mk'_mem_map_algebraMap_iff] at hz
   obtain ⟨t, ht, hta⟩ := hz
-  refine (IsLocalization.mk'_mem_map_algebraMap_iff M S L a s).mpr ⟨t, ht, hL _ ?_⟩
-  rwa [mul_left_comm]
+  obtain ⟨m, hm, hma⟩ := hL (t * a) (by rwa [mul_left_comm])
+  exact (IsLocalization.mk'_mem_map_algebraMap_iff M S L a s).mpr
+    ⟨m * t, M.mul_mem hm ht, by rwa [mul_assoc]⟩
 
 variable {A : Type*} [CommRing A]
 

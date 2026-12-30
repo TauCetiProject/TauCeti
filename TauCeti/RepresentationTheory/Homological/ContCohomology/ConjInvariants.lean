@@ -47,6 +47,8 @@ pro-`p` group by a free pro-`p` group, the transgression is an isomorphism, and 
 * `TauCeti.ContCohomology.H1ConjInvariantsEquivOfSmulEqSelf`: for trivial `T1Space` coefficients
   killed by `p` and a normal subgroup `N`, `H¹(N, M)^G` is the group of continuous homomorphisms
   `N ⧸ Nᵖ[N, G] → M`.
+* `TauCeti.ContCohomology.subsingleton_H1ConjInvariants_of_le_pLowerCentralStep`: for such
+  coefficients, `H¹(N, M)^G` vanishes whenever `N ≤ Nᵖ[N, G]`.
 
 ## References
 
@@ -193,6 +195,22 @@ theorem H1ConjInvariantsEquivOfSmulEqSelf_symm_apply_coe
         (Additive.ofMul ((Additive.toMul ψ).comp (QuotientTopGroup.mk _))) := by
   rw [H1ConjInvariantsEquivOfSmulEqSelf]
   simp only [AddEquiv.symm_mk, AddEquiv.coe_mk, Equiv.coe_fn_symm_mk]
+
+variable {p} in
+/-- **Invariant degree-one classes vanish when `N ≤ Nᵖ[N, G]`.** For a normal subgroup `N` of a
+topological group `G` and a `T1Space` module `M` with trivial action and killed by `p`,
+`H¹(N, M)^G` is trivial as soon as `N ≤ Nᵖ[N, G]`. -/
+theorem subsingleton_H1ConjInvariants_of_le_pLowerCentralStep
+    (hle : N ≤ pLowerCentralStep p N) : Subsingleton (H1ConjInvariants G M N) := by
+  -- `H¹(N, M)^G` is the group of continuous homomorphisms `N ⧸ Nᵖ[N, G] → M`, and the quotient
+  -- is trivial.
+  let e := H1ConjInvariantsEquivOfSmulEqSelf (N := N) htriv p hpM
+  refine ⟨fun x y ↦ e.injective (Additive.toMul.injective (ContinuousMonoidHom.ext fun q ↦ ?_))⟩
+  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective q
+  have hn : (n : N ⧸ (pLowerCentralStep p N).subgroupOf N) = 1 := by
+    rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
+    exact hle n.property
+  rw [hn, map_one, map_one]
 
 end Quotient
 

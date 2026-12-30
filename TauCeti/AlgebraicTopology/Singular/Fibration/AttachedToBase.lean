@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Limits.Shapes.CombinedProducts
 public import TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
+import TauCeti.Topology.CWComplex.Classical.Image
+import TauCeti.Topology.Category.TopPair.Subspace
 
 /-!
 # Serre fibrations over relative CW complexes with all cells attached along the base
@@ -54,7 +56,9 @@ pullback `Pⱼ` over its cell (`TauCeti.TopCat.cellDiskPullbackPairPullbackFstIs
 single cell attached, the pair of `g^*E` and its part over `S` has the relative homology of
 `(Pⱼ, ∂Pⱼ)`, and the projections `g^*E ⟶ E` from such spaces, one for each cell, split the homology
 of `(p⁻¹(C), p⁻¹(D))` just as the discs do
-(`TauCeti.TopCat.nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap`).
+(`TauCeti.TopCat.nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap`). There `p`
+need only be a Serre fibration over a set `A` containing `C`: the complex is read in the subspace
+`A`, over which `E` restricts to `p⁻¹(A)`.
 
 ## Main definitions
 
@@ -474,14 +478,10 @@ private theorem exists_iso_comp_singularHomologyMap_eq [T2Space U] {A : Set B}
   exact Subtype.ext ((hφ _).trans
     (congrArg Prod.snd (cellDiskPullbackPullbackFstHomeomorph_apply_val g j' j h x)))
 
-/-- **The relative homology over a complex read on one-cell complexes over its cells.** Let `(C, D)`
-be a finite-dimensional relative CW complex in `B` with all cells attached along the base, and let
-`A` contain `C` with `H_*(p⁻¹(A), p⁻¹(C)) = 0`, for a Serre fibration `p`. For each cell `i` let
-`g i : U i ⟶ B` be a map with values in `A`, and `(U i, S i)` a complex with a single cell, attached
-along `S i`, such that `g i` carries `S i` into `D` and its characteristic map to that of the cell
-`i`. Then the projections `(g i)^*E ⟶ E` exhibit `H_*(p⁻¹(A), p⁻¹(D))` as the coproduct of the
-relative homology of the `(g i)^*E` modulo their parts over the `S i`. -/
-theorem nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap
+/-- The splitting for a fibration over the whole base, the case to which
+`TauCeti.TopCat.nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap` reduces by
+passing to the base `A`. -/
+private theorem nonempty_isColimit_cofan_of_mem_serreFibrations
     {A : Set B} [RelCWComplex.FiniteDimensional C]
     (hD : ∀ m (j : cell C m), cellFrontier m j ⊆ D) (hCA : C ⊆ A) (hp : serreFibrations p)
     (R : Type u) [Ring R]
@@ -527,6 +527,117 @@ theorem nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap
   -- `hα i` through that of `(p⁻¹(C), p⁻¹(D))`. These pairs agree only after unfolding
   -- `TopTriple.ofInclusions`, which `rw [Category.assoc]` does not see, so reassociate by a term.
   exact (Category.assoc _ _ _).trans (hα i)
+
+variable (p) in
+/-- The restriction `p⁻¹(A) → A` of `p`, as a morphism of spaces. -/
+private abbrev restrictOver (A : Set B) : _root_.TopCat.of (p ⁻¹' A) ⟶ _root_.TopCat.of A :=
+  _root_.TopCat.ofHom (p.hom.restrictPreimage A)
+
+/-- The corestriction to `A` of a map `g : U ⟶ B` with values in `A`. -/
+private abbrev corestrict {A : Set B} (hgA : ∀ y, g y ∈ A) : U ⟶ _root_.TopCat.of A :=
+  _root_.TopCat.ofHom (g.hom.codRestrict A hgA)
+
+omit [T2Space B] [RelCWComplex C D] in
+private lemma corestrict_mem {A : Set B} (hgA : ∀ y, g y ∈ A) {T : Set B} {y : U} (hy : g y ∈ T) :
+    corestrict g hgA y ∈ (Subtype.val ⁻¹' T : Set A) :=
+  mem_preimage.2 (mem_of_eq_of_mem (g.hom.coe_codRestrict_apply A hgA y) hy)
+
+omit [T2Space B] [RelCWComplex C D] in
+/-- The projection `g^*E ⟶ E` as a map of pairs factors through the restriction of `p` over `A`. -/
+private theorem pullbackFstPairIso_hom_comp_pullbackPreimagePairMap {A : Set B} (hDA : D ⊆ A)
+    (hgA : ∀ y, g y ∈ A) {S' : Set U} (hgS : MapsTo g S' D) :
+    (_root_.TopCat.Hom.pullbackFstPairIso p g hgA S').hom ≫
+        pullbackPreimagePairMap (restrictOver p A) (corestrict g hgA)
+          (preimage_mono (f := Subtype.val) hDA) (fun y ↦ corestrict_mem g hgA (hgA y))
+            (fun _ hy ↦ corestrict_mem g hgA (hgS hy)) ≫
+          (_root_.TopCat.Hom.restrictPreimagePairIso p hDA subset_rfl).hom =
+      pullbackPreimagePairMap p g hDA hgA hgS :=
+  TopPair.hom_ext_of_fst _ <| by
+    ext x
+    simp only [TopPair.Hom.fst_comp, ConcreteCategory.comp_apply]
+    -- The outer isomorphism is on a pair equal to the source of
+    -- `TopCat.Hom.restrictPreimagePairIso` only after unfolding, so it is computed by a term.
+    refine (_root_.TopCat.Hom.restrictPreimagePairIso_hom_fst_apply p hDA subset_rfl _).trans
+      (Subtype.ext (Eq.trans ?_ (coe_pullbackPreimagePairMap_fst_apply g hDA hgA hgS x).symm))
+    exact (congrArg Subtype.val (coe_pullbackPreimagePairMap_fst_apply (p := restrictOver p A)
+      (corestrict g hgA) (preimage_mono (f := Subtype.val) hDA)
+        (fun y ↦ corestrict_mem g hgA (hgA y)) (fun _ hy ↦ corestrict_mem g hgA (hgS hy)) _)).trans
+      (congrArg (fun z : {z : U × (p ⁻¹' A) // corestrict g hgA z.1 = restrictOver p A z.2} ↦
+        z.val.2.val) (_root_.TopCat.Hom.pullbackFstPairIso_hom_fst_apply p g hgA S' x))
+
+/-- **The relative homology over a complex read on one-cell complexes over its cells.** Let `(C, D)`
+be a finite-dimensional relative CW complex in `B` with all cells attached along the base, let `A`
+contain `C`, and let `p` be a map whose restriction `p⁻¹(A) → A` is a Serre fibration, with
+`H_*(p⁻¹(A), p⁻¹(C)) = 0`. Nothing is asked of `p` outside `A`. For each cell `i` let
+`g i : U i ⟶ B` be a map with values in `A`, and `(U i, S i)` a complex with a single cell, attached
+along `S i`, such that `g i` carries `S i` into `D` and its characteristic map to that of the cell
+`i`. Then the projections `(g i)^*E ⟶ E` exhibit `H_*(p⁻¹(A), p⁻¹(D))` as the coproduct of the
+relative homology of the `(g i)^*E` modulo their parts over the `S i`. -/
+theorem nonempty_isColimit_cofan_singularHomologyMap_pullbackPreimagePairMap
+    {A : Set B} [RelCWComplex.FiniteDimensional C]
+    (hD : ∀ m (j : cell C m), cellFrontier m j ⊆ D) (hCA : C ⊆ A)
+    (hp : serreFibrations (_root_.TopCat.ofHom (p.hom.restrictPreimage A)))
+    (R : Type u) [Ring R]
+    (hA : ∀ k, IsZero
+      ((TopPair.ofInclusion (X := E) (preimage_mono (f := p) hCA)).singularHomology
+        (ModuleCat.of R R) k))
+    {ι : Type*} (e : ι ≃ Σ m, cell C m) {U : ι → _root_.TopCat.{u}} [∀ i, T2Space (U i)]
+    (g : ∀ i, U i ⟶ B) {S : ∀ i, Set (U i)} (hgA : ∀ i y, g i y ∈ A)
+    (hgS : ∀ i, MapsTo (g i) (S i) D)
+    (hU : ∀ i, ∃ (_ : RelCWComplex (univ : Set (U i)) (S i))
+      (j : cell (univ : Set (U i)) (e i).fst), cellFrontier (e i).fst j ⊆ S i ∧
+        (∀ c : Σ m, cell (univ : Set (U i)) m, c = ⟨(e i).fst, j⟩) ∧
+        ∀ z ∈ closedBall (0 : Fin (e i).fst → ℝ) 1,
+          g i (map (e i).fst j z) = map (e i).fst (e i).snd z) (k : ℕ) :
+    Nonempty (IsColimit (Cofan.mk
+      ((TopPair.ofInclusion (X := E)
+        (preimage_mono (f := p) (base_subset_complex.trans hCA))).singularHomology
+          (ModuleCat.of R R) k)
+      fun i ↦ TopPair.singularHomologyMap (pullbackPreimagePairMap p (g i)
+        (base_subset_complex.trans hCA) (hgA i) (hgS i)) (ModuleCat.of R R) k)) := by
+  have hDA : D ⊆ A := base_subset_complex.trans hCA
+  rcases A.eq_empty_or_nonempty with rfl | hne
+  · -- Over the empty set there are no cells, and the relative homology vanishes.
+    have : IsEmpty ι := ⟨fun i ↦ hCA (openCell_subset_complex _ (e i).snd
+      (mem_image_of_mem _ (mem_ball_self one_pos)))⟩
+    have hzero := TopPair.isZero_singularHomology_of_surjective_map
+      (TopPair.ofInclusion (X := E) (preimage_mono (f := p) hDA)) (ModuleCat.of R R)
+      (fun x ↦ x.property.elim) k
+    exact ⟨Cofan.IsColimit.mk _ (fun _ ↦ 0) (fun _ i ↦ isEmptyElim i)
+      fun _ _ _ ↦ hzero.eq_of_src _ _⟩
+  -- Read the complex in the subspace `A`, over which `p` is a fibration.
+  obtain ⟨_, _, ε, hε⟩ := exists_relCWComplex_preimage_subtypeVal (C := C) (D := D) hCA hne
+  obtain ⟨hcofan⟩ := nonempty_isColimit_cofan_of_mem_serreFibrations (p := restrictOver p A)
+    (C := Subtype.val ⁻¹' C) (D := Subtype.val ⁻¹' D) (A := Subtype.val ⁻¹' A)
+    (fun m j ↦ by
+      rintro _ ⟨z, hz, rfl⟩
+      rw [mem_preimage, hε m j z (sphere_subset_closedBall hz)]
+      exact hD _ _ (mem_image_of_mem _ hz))
+    (preimage_mono hCA) hp R
+    (fun m ↦ (hA m).of_iso
+      (TopPair.singularHomologyMapIso _
+        (_root_.TopCat.Hom.restrictPreimagePairIso p hCA subset_rfl) m))
+    (e.trans (Equiv.sigmaCongrRight fun m ↦ (ε m).symm)) (fun i ↦ corestrict (g i) (hgA i))
+    (S := S) (fun i y ↦ corestrict_mem (g i) (hgA i) (hgA i y))
+    (fun i y hy ↦ corestrict_mem (g i) (hgA i) (hgS i hy)) (fun i ↦ by
+      obtain ⟨cw, j, hj, huniq, h⟩ := hU i
+      refine ⟨cw, j, hj, huniq, fun z hz ↦ Subtype.ext
+        (((g i).hom.coe_codRestrict_apply A (hgA i) _).trans ((h z hz).trans ?_))⟩
+      exact (hε _ ((ε _).symm (e i).snd) z hz).symm ▸ by rw [Equiv.apply_symm_apply]) k
+  have hcofan' := Cofan.isColimitOfEquiv _ hcofan (Equiv.refl ι) fun i ↦
+    TopPair.singularHomologyMapIso (ModuleCat.of R R)
+      (_root_.TopCat.Hom.pullbackFstPairIso p (g i) (hgA i) (S i)) k
+  refine ⟨hcofan'.ofIsoColimit (Cofan.ext
+    (TopPair.singularHomologyMapIso (ModuleCat.of R R)
+      (_root_.TopCat.Hom.restrictPreimagePairIso p hDA subset_rfl) k)
+      fun i ↦ ?_)⟩
+  -- The composites pass through pairs over `A` which agree only after unfolding, so they are pasted
+  -- as terms.
+  exact (Category.assoc _ _ _).trans <|
+    (whisker_eq _ (TopPair.singularHomologyMap_comp _ _ _ _).symm).trans <|
+      (TopPair.singularHomologyMap_comp _ _ _ _).symm.trans <|
+        congrArg (TopPair.singularHomologyMap · (ModuleCat.of R R) k)
+          (pullbackFstPairIso_hom_comp_pullbackPreimagePairMap (g i) hDA (hgA i) (hgS i))
 
 end BaseChange
 

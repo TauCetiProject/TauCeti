@@ -48,7 +48,7 @@ theorem exceptionalImages_addCircle_prod_eq_empty
     (J : SmoothAlmostComplexStructure I (AddCircle T × N)) (oN : HomologicalOrientation N F 3)
     (hN : Module.finrank ℝ F = 3) :
     exceptionalImages J ((HomologicalOrientation.prod (by simp)
-      ((-AddCircle.orientation T).toHomologicalOrientation (by simp : Module.finrank ℝ ℝ = 0 + 1))
+      ((AddCircle.orientation T).toHomologicalOrientation (by simp : Module.finrank ℝ ℝ = 0 + 1))
         oN).intersectionForm (by rw [Module.finrank_prod, hN]; simp) rfl) = ∅ :=
   exceptionalImages_eq_empty_of_even
     (HomologicalOrientation.even_intersectionForm_self_addCircle_prod oN hN)

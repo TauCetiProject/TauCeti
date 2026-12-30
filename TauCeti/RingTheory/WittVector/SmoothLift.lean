@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Lift
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
-public import Mathlib.RingTheory.Smooth.AdicCompletion
+public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.WittVector.Complete
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.AdicCompletion.Bijective
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
+import TauCeti.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.WittVector.Units
 
@@ -135,12 +135,10 @@ theorem exists_algHom_bijective_adicCompletion_of_formallySmooth {p : ℕ} [Fact
   have : IsAdicComplete (RingHom.ker (coeff₀ : WittVector p B →+* B)) (WittVector p B) := by
     rw [h_ker]
     infer_instance
-  let e : (WittVector p B ⧸ RingHom.ker (coeff₀ : WittVector p B →+* B)) ≃ₐ[W] B :=
-    Ideal.quotientKerAlgEquivOfSurjective (f := coeff₀) (WittVector.constantCoeff_surjective p)
-  obtain ⟨k, hk⟩ :=
-    Algebra.FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete (e.symm.toAlgHom.comp q)
-  have hk_coeff : ∀ t : T, WittVector.constantCoeff (k t) = q t := fun t ↦
-    e.eq_symm_apply.mp (AlgHom.congr_fun hk t)
+  obtain ⟨k, -, hk⟩ := Algebra.FormallySmooth.exists_algHom_lift_of_isAdicComplete
+    (π := coeff₀) (WittVector.constantCoeff_surjective p) (φ := Algebra.ofId W _) (g := q)
+    (Subsingleton.elim _ _)
+  have hk_coeff (t : T) : WittVector.constantCoeff (k t) = q t := congr($hk t)
   have h_comp : WittVector.constantCoeff.comp k.toRingHom = q.toRingHom :=
     RingHom.ext hk_coeff
   exact ⟨k, hk_coeff, k.bijective_adicCompletion_map_of_constantCoeff_comp

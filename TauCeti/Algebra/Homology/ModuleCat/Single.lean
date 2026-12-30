@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.Single
 public import Mathlib.Algebra.Homology.SingleHomology
+public import Mathlib.Algebra.Module.Projective
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 
 /-!
@@ -25,7 +27,9 @@ For a module `X`, the identification of `X` with the degree `0` cycles of the co
 `X[0]` sends an element `x` to the cycle `x` (`CochainComplex.iCycles_singleObjCyclesSelfIso_inv`).
 
 If multiplication by `f` is injective on `N`, then it is injective on every term of the single
-complex on `N` (`HomologicalComplex.isSMulRegular_single_obj_X`).
+complex on `N` (`HomologicalComplex.isSMulRegular_single_obj_X`). The terms are finitely generated
+or projective if `N` is (`HomologicalComplex.finite_single_obj_X`,
+`HomologicalComplex.projective_single_obj_X`).
 -/
 
 public section
@@ -80,6 +84,24 @@ lemma isSMulRegular_single_obj_X {ι : Type*} [DecidableEq ι] (c : ComplexShape
     exact ((singleObjXSelf c n N).toLinearEquiv.isSMulRegular_congr f).2 hN
   · have := ModuleCat.subsingleton_of_isZero (isZero_single_obj_X c i N n hn)
     exact Function.injective_of_subsingleton _
+
+/-- The terms of the single complex on a finitely generated module are finitely generated. -/
+instance finite_single_obj_X {ι : Type*} [DecidableEq ι] {c : ComplexShape ι} {N : ModuleCat R}
+    [Module.Finite R N] {i n : ι} :
+    Module.Finite R (((single (ModuleCat R) c i).obj N).X n) := by
+  by_cases hn : n = i
+  · exact .equiv (singleObjXIsoOfEq c i N n hn).symm.toLinearEquiv
+  · have := ModuleCat.subsingleton_of_isZero (isZero_single_obj_X c i N n hn)
+    infer_instance
+
+/-- The terms of the single complex on a projective module are projective. -/
+instance projective_single_obj_X {ι : Type*} [DecidableEq ι] {c : ComplexShape ι}
+    {N : ModuleCat R} [Module.Projective R N] {i n : ι} :
+    Module.Projective R (((single (ModuleCat R) c i).obj N).X n) := by
+  by_cases hn : n = i
+  · exact .of_equiv (singleObjXIsoOfEq c i N n hn).symm.toLinearEquiv
+  · have := ModuleCat.subsingleton_of_isZero (isZero_single_obj_X c i N n hn)
+    infer_instance
 
 end HomologicalComplex
 

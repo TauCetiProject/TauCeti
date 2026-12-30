@@ -99,6 +99,9 @@ The generic stalk morphism used below is defined in
   `AlgebraicGeometry.Scheme.Hom.appLE_germToFunctionField` and
   `AlgebraicGeometry.Scheme.Hom.functionFieldMap_comp_algebraMap_comp_germ` are its versions for
   pullback to a smaller nonempty open `V ≤ f⁻¹ U`.
+* `AlgebraicGeometry.Scheme.Hom.isDominant_iff_exists_germToFunctionField_comp_eq`: conversely, a
+  morphism of irreducible schemes is dominant exactly when some homomorphism of generic stalks is
+  compatible in this way with the pullback of sections.
 * `AlgebraicGeometry.Scheme.Hom.functionFieldMap_algebraMap_stalk`: `f^*` is compatible with the
   maps of stalks `𝒪_{Y,f x} ⟶ 𝒪_{X,x}`.
 * `AlgebraicGeometry.Scheme.Hom.appLE_injective_of_isDominant`: from an irreducible scheme to an
@@ -470,6 +473,30 @@ theorem germToFunctionField_functionFieldMap (f : X ⟶ Y) [IsDominant f] (U : Y
     Y.germToFunctionField U ≫ f.functionFieldMap = f.app U ≫ X.germToFunctionField (f ⁻¹ᵁ U) := by
   rw [Scheme.germToFunctionField, Scheme.germToFunctionField, functionFieldMap,
     TopCat.Presheaf.germ_stalkSpecializes_assoc, germ_stalkMap]
+
+/-- **The pullback of sections extends to generic stalks only for dominant morphisms.** A morphism
+`f : X ⟶ Y` of irreducible schemes is dominant exactly when some homomorphism `φ : K(Y) ⟶ K(X)` of
+generic stalks (function fields when `X` and `Y` are integral) sends the germ of every section `s`
+of `𝒪_Y` over an open `U` to the germ of its pullback `f^* s` over `f⁻¹ U`, whenever both opens
+are nonempty. For a dominant `f` the pullback of rational functions `f^*` is such a `φ`
+(`germToFunctionField_functionFieldMap`). Conversely, such a `φ` describes the action of `f` on
+the generic point, so `f` is dominant by `isDominant_of_SpecMap_fromSpecStalk`. -/
+theorem isDominant_iff_exists_germToFunctionField_comp_eq (f : X ⟶ Y) :
+    IsDominant f ↔ ∃ φ : Y.functionField ⟶ X.functionField,
+      ∀ (U : Y.Opens) [Nonempty U] [Nonempty (f ⁻¹ᵁ U)],
+        Y.germToFunctionField U ≫ φ = f.app U ≫ X.germToFunctionField (f ⁻¹ᵁ U) := by
+  refine ⟨fun _ ↦ ⟨f.functionFieldMap, fun U _ _ ↦ f.germToFunctionField_functionFieldMap U⟩,
+    fun ⟨φ, hφ⟩ ↦ f.isDominant_of_SpecMap_fromSpecStalk φ ?_⟩
+  -- `φ` is the stalk map at the generic point of `X`, after specializing to its image
+  have h : Y.presheaf.stalkSpecializes (genericPoint_specializes (f (genericPoint X))) ≫ φ =
+      f.stalkMap (genericPoint X) := by
+    refine TopCat.Presheaf.stalk_hom_ext _ fun U hU ↦ ?_
+    have : Nonempty U := ⟨⟨_, hU⟩⟩
+    have : Nonempty (f ⁻¹ᵁ U) := ⟨⟨genericPoint X, hU⟩⟩
+    rw [TopCat.Presheaf.germ_stalkSpecializes_assoc, germ_stalkMap]
+    exact hφ U
+  rw [← SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes (f (genericPoint X))),
+    ← Spec.map_comp_assoc, h, SpecMap_stalkMap_fromSpecStalk]
 
 /-- Pulling a section back to a smaller nonempty open and then taking its germ in the function
 field agrees with taking its germ first and pulling back along the dominant morphism. This is

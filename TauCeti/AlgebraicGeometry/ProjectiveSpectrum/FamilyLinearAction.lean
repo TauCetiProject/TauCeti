@@ -16,8 +16,9 @@ A linear automorphism of `S ⊗[R] M` induces an automorphism of
 `Proj(Sym_R M) ×_{Spec R} Spec S` fixing the second projection. Thus a matrix with
 coefficients in `S` defines a scheme-theoretic family of projective transformations,
 including over nonreduced parameter rings. Unit scalars give the identity family
-(`Proj.symmetricAlgebraFamilyAut_smulOfUnit`). No flatness assumption on `S`, or finiteness
-or projectivity assumption on `M`, is needed.
+(`Proj.symmetricAlgebraFamilyAut_smulOfUnit`), and the scalar extension of an automorphism over
+`R` gives its constant family (`Proj.symmetricAlgebraFamilyAut_baseChange_hom_fst`).
+No flatness assumption on `S`, or finiteness or projectivity assumption on `M`, is needed.
 
 We use the convention that `M` is the module of homogeneous linear coordinates.
 For projective lines in a finite projective module `V`, use `M = V∨` and the
@@ -78,6 +79,18 @@ theorem symmetricAlgebraFamilyAut_inv_snd (e : (S ⊗[R] M) ≃ₗ[S] (S ⊗[R] 
     (symmetricAlgebraFamilyAut R S M e).asIso.inv ≫ pullback.snd _ _ = pullback.snd _ _ := by
   exact (Iso.inv_comp_eq (symmetricAlgebraFamilyAut R S M e).asIso).mpr
     (symmetricAlgebraFamilyAut_hom_snd R S M e).symm
+
+/-- Extending a linear automorphism's coefficients gives the constant family of its
+projective scheme automorphism: projection to `Proj(Sym_R M)` intertwines the two maps. -/
+@[reassoc (attr := simp)]
+theorem symmetricAlgebraFamilyAut_baseChange_hom_fst (e : M ≃ₗ[R] M) :
+    (symmetricAlgebraFamilyAut R S M (e.baseChange R S)).asIso.hom ≫ pullback.fst _ _ =
+      pullback.fst _ _ ≫ (symmetricAlgebraAut R e).asIso.hom := by
+  apply (cancel_epi (symmetricAlgebraBaseChangeIso R S M).hom).mp
+  rw [symmetricAlgebraFamilyAut_apply, symmetricAlgebraAut_apply]
+  simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc]
+  rw [← LinearEquiv.baseChange_symm]
+  exact symmetricAlgebraMapIso_baseChange_projection R S M e.symm
 
 /-- Scalar matrices in a family act trivially on the entire base-changed projective
 scheme, for arbitrary coefficient algebras. -/

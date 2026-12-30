@@ -137,13 +137,13 @@ private theorem integral_mul_martingale_sub [IsFiniteMeasure μ] {N : ℝ≥0 �
   have hb (ω : Ω) : (σ ω : WithTop ℝ≥0) + u ≤ ((T + u : ℝ≥0) : WithTop ℝ≥0) := by
     exact_mod_cast add_le_add_left (hTσ ω) u
   have hhσ := hh.stronglyMeasurable_stoppedValue_of_countable_range hσ hc₀
-  have hzero := hN.integral_smul_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range hσu hσ
-    (fun _ ↦ le_self_add) hc hc₀ hb hhσ.aestronglyMeasurable
+  have hzero := hN.integral_bilin_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range
+    (ContinuousLinearMap.mul ℝ ℝ) hσu hσ (fun _ ↦ le_self_add) hc hc₀ hb hhσ.aestronglyMeasurable
   have hint := ((hN.integrable_stoppedValue_of_countable_range hσu hc hb).sub
     (hN.integrable_stoppedValue_of_countable_range hσ hc₀ fun ω ↦
       WithTop.coe_le_coe.2 (hTσ ω))).bdd_mul
     (hhσ.mono hσ.measurableSpace_le).aestronglyMeasurable (ae_of_all _ fun ω ↦ hB (σ ω) ω)
-  simp only [← WithTop.coe_add, stoppedValue_coe, smul_eq_mul] at hzero hint
+  simp only [← WithTop.coe_add, stoppedValue_coe, ContinuousLinearMap.mul_apply'] at hzero hint
   exact ⟨hint, hzero⟩
 
 /-- **The key estimate.** Let `Y` have martingale drift `Z`, let `h` be adapted and bounded by `B`,

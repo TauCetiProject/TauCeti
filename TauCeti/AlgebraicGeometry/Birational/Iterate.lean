@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Birational.Composition
+public import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Basic
+import TauCeti.AlgebraicGeometry.Birational.Composition
 
 /-!
 # Iterates of a dominant rational self-map
@@ -30,6 +32,10 @@ and in particular `f^{n+1} = f ∘ f^n`. An `S`-rational map has `S`-rational it
 * `AlgebraicGeometry.Scheme.RationalMap.iterate_succ'`: `f^{n+1} = f ∘ f^n`.
 * `AlgebraicGeometry.Scheme.RationalMap.isOver_iterate`: the iterates of an `S`-rational map are
   `S`-rational.
+* `AlgebraicGeometry.Scheme.RationalMap.iterate_id`: the iterates of the identity.
+* `AlgebraicGeometry.Scheme.RationalMap.topologicalDegree_iterate`: `e(f^n) = e(f)^n`.
+* `AlgebraicGeometry.Scheme.Hom.iterate_toRationalMap`: the iterates of the rational map of a
+  dominant morphism `φ : X ⟶ X` are the rational maps of the powers of `φ`.
 -/
 
 public section
@@ -86,4 +92,34 @@ instance isOver_iterate {S : Scheme.{u}} (sX : X ⟶ S) [f.IsOver sX sX] (n : �
     infer_instance
   | succ n ih => rw [iterate_succ]; exact isOver_comp f inferInstance _ ih
 
+/-- The iterates of the identity are the identity. -/
+@[simp]
+theorem iterate_id (n : ℕ) : (RationalMap.id X).iterate n = RationalMap.id X := by
+  induction n with
+  | zero => rw [iterate_zero]
+  | succ n ih => rw [iterate_succ, ih, id_comp]
+
+/-- **The topological degree of an iterate** of a dominant rational self-map of an integral scheme
+is `e(f^n) = e(f)^n`. -/
+@[simp]
+theorem topologicalDegree_iterate {X : Scheme.{u}} [IsIntegral X] (f : X ⤏ X) [f.IsDominant]
+    (n : ℕ) : (f.iterate n).topologicalDegree = f.topologicalDegree ^ n := by
+  induction n with
+  | zero => rw [topologicalDegree_congr f.iterate_zero, topologicalDegree_id, pow_zero]
+  | succ n ih =>
+    rw [topologicalDegree_congr (f.iterate_succ n), topologicalDegree_comp, ih, pow_succ']
+
 end AlgebraicGeometry.Scheme.RationalMap
+
+namespace AlgebraicGeometry.Scheme
+
+/-- **Iterates of a morphism.** The iterates of the rational map of a dominant morphism `φ : X ⟶ X`
+are the rational maps of the powers of `φ`. -/
+theorem Hom.iterate_toRationalMap {X : Scheme.{u}} [IrreducibleSpace X] (φ : X ⟶ X) [IsDominant φ]
+    (n : ℕ) : φ.toRationalMap.iterate n = Hom.toRationalMap (End.of φ ^ n).asHom := by
+  induction n with
+  | zero => rw [RationalMap.iterate_zero, pow_zero, End.one_asHom]
+  | succ n ih =>
+    rw [RationalMap.iterate_succ, ih, ← Hom.toRationalMap_comp, pow_succ, End.mul_asHom]
+
+end AlgebraicGeometry.Scheme
