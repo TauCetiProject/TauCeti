@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import TauCeti.MeasureTheory.Function.L2Space.HalfLineTranslate
 import Mathlib.Analysis.SpecialFunctions.PolynomialExp
-import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 
 /-!
 # Hermite functions on a half-line

@@ -56,5 +56,14 @@ theorem MeasureTheory.measurePreserving_pi_pair {ι κ : Type*} [Fintype ι] [Fi
     refine ⟨by fun_prop, ?_⟩
     rw [← Measure.map_pi_prod, Measure.map_map (by fun_prop) (by fun_prop)]
     simp only [Function.comp_def, Prod.mk.eta, Measure.map_id']
+  have hfun : (fun (x : ∀ k, A k) (i : ι) ↦ (x (e (.inl i)), x (e (.inr i)))) =
+      ((fun p i ↦ (p.1 i, p.2 i)) ∘ MeasurableEquiv.sumPiEquivProdPi fun j ↦ A (e j)) ∘
+        (MeasurableEquiv.piCongrLeft A e).symm := by
+    ext x i : 2
+    obtain ⟨y, rfl⟩ := (MeasurableEquiv.piCongrLeft A e).surjective x
+    simp only [Function.comp_apply, MeasurableEquiv.symm_apply_apply,
+      MeasurableEquiv.piCongrLeft_apply_apply, MeasurableEquiv.coe_sumPiEquivProdPi,
+      Equiv.sumPiEquivProdPi_apply]
+  rw [hfun]
   exact (h.comp (measurePreserving_sumPiEquivProdPi fun i ↦ μ (e i))).comp
     (measurePreserving_piCongrLeft μ e).symm
