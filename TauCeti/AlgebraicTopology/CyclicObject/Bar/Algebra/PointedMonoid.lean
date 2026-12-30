@@ -14,7 +14,6 @@ import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 import Mathlib.CategoryTheory.Adjunction.Evaluation
 import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.CategoryTheory.Adjunction.Whiskering
-import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.CategoryTheory.Category.Pointed.Limits
@@ -433,9 +432,6 @@ def reducedCyclicBar.isColimitHomologyWeightPart {W : Type w} [AddCommMonoid W] 
             ((ConnesCyclicObject.toSimplicial _).map (weightPartι w m)) ≫
           (reducedCyclicBarHomologyIso k P n).hom) :=
   have : HasColimitsOfShape (Discrete W) Pointed.{u} := hasCoproductsOfShape_of_small _ W
-  have : PreservesColimitsOfShape (Discrete W) (ConnesCyclicObject.toSimplicial Pointed.{u}) :=
-    -- `toSimplicial` is precomposition with `Δᵒᵖ ⥤ Λᵒᵖ` by definition.
-    inferInstanceAs (PreservesColimitsOfShape _ ((Functor.whiskeringLeft _ _ _).obj _))
   (isColimitCofanMkObjOfIsColimit
     (ConnesCyclicObject.toSimplicial _ ⋙ SimplicialObject.reducedHomology k n) _ _
       (isColimitWeightPart w)).ofIsoColimit

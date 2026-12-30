@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.AsymptoticSum
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearMap
 import TauCeti.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 
@@ -189,6 +190,19 @@ theorem adjointTerm_smul (c : ℂ) (a : Symbol n V W m) (k : ℕ) :
   | succ k ih =>
     rw [adjointTerm_succ, adjointTerm_succ, ← map_smul, smul_comm ((starRingEnd ℂ) c)]
     simp only [map_smul, ih, Finset.smul_sum]
+
+/-- The terms `((-i)^k / k!) ∑_{|w| = k} (∂_x^w ∂_ξ^w a)†` of the adjoint expansion of a uniform
+symbol are uniform. -/
+@[simp]
+theorem IsUniform.adjointTerm {a : Symbol n V W m} (ha : a.IsUniform) (k : ℕ) :
+    (a.adjointTerm k).IsUniform := by
+  induction k generalizing m with
+  | zero =>
+    rw [adjointTerm_zero]
+    exact (ha.map _).inclusion _
+  | succ k ih =>
+    rw [adjointTerm_succ]
+    exact ((IsUniform.sum fun j _ ↦ ih ((ha.frequencyDeriv j).spatialDeriv j)).smul _).inclusion _
 
 /-- Spatial derivatives commute with the terms of the adjoint expansion. -/
 @[simp]

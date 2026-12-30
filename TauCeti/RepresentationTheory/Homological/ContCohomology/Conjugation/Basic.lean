@@ -9,14 +9,16 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFu
 public import TauCeti.Topology.Algebra.Group.Basic
 
 /-!
-# Conjugation on explicit first continuous cohomology
+# Conjugation on explicit continuous cohomology in degrees one and two
 
-If `N` is a normal subgroup of a group `G` with separately continuous multiplication, conjugation
-by `g` on `N`, together with the action of `g` on coefficients, is a compatible pair. This file
+If `N` is a normal subgroup of a group `G` with separately continuous multiplication, conjugation by
+`g` on `N`, together with the action of `g` on coefficients, is a compatible pair. This file
 packages the resulting map on the explicit quotient `H¹(N, M)`. The theorem
 `explicitMap1_eq_of_conj` identifies the maps on `H¹` of compatible pairs differing by conjugation
-and the corresponding coefficient action. The subgroup map uses inverse conjugation
-`h ↦ g⁻¹ h g`, so that its coefficient component is the left action `m ↦ g • m`.
+and the corresponding coefficient action, up to a coefficient map in
+`explicitMap1_eq_explicitCoeff1_of_conj`, and `explicitMap2_eq_of_conj` does so on `H²`. The
+subgroup map uses inverse conjugation `h ↦ g⁻¹ h g`, so that its coefficient component is the left
+action `m ↦ g • m`.
 
 The construction is functorial in `g`, hence gives the expected `G`-action.  When `g` belongs to
 `N`, the induced map is the identity: the conjugate of a cocycle minus the original is the
@@ -47,7 +49,7 @@ variable (G : Type uG) [Group G] [TopologicalSpace G]
   [DistribMulAction G M] [ContinuousSMul G M]
   (H : Type uH) [Monoid H] [TopologicalSpace H]
   (N : Type uN) [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
-  [DistribMulAction H N] [ContinuousSMul H N]
+  [actN : DistribMulAction H N] [ContinuousSMul H N]
 
 /-- Conjugating the group map of a compatible pair and composing its coefficient map with the
 same group element's action leaves the map on explicit `H¹` unchanged. This is the
@@ -78,6 +80,25 @@ theorem explicitMap1_eq_of_conj
     rw [groupCohomology.smul_apply_inv_mul_mul_of_isCocycle₁ (mem_Z1_iff.1 c.property).2,
       map_add, map_sub, hφ]
     abel
+
+variable {G M H N} in
+/-- The form of `explicitMap1_eq_of_conj` with a coefficient map: if `ψ` is the conjugate of `φ` by
+`g`, and `q` is `m ↦ B (f (g • m))` for an equivariant map `B : N → N'`, then the map on `H¹` of
+`(ψ, q)` is that of `(φ, f)` followed by the coefficient map of `B`. -/
+theorem explicitMap1_eq_explicitCoeff1_of_conj {N' : Type*} [AddCommGroup N'] [TopologicalSpace N']
+    [IsTopologicalAddGroup N'] [actN' : DistribMulAction H N'] [ContinuousSMul H N']
+    {φ ψ : H →ₜ* G} {f : M →+ N} {q : M →+ N'} {hf : Continuous f} {hq : Continuous q}
+    {hφ : ∀ (h : H) (m : M), f (φ h • m) = h • f m}
+    {hψ : ∀ (h : H) (m : M), q (ψ h • m) = h • q m}
+    (g : G) (hconj : ∀ h, ψ h = g⁻¹ * φ h * g) (B : N →+[H] N') (hB : Continuous B)
+    (hqf : ∀ m, q m = B (f (g • m))) (x : H1 G M) :
+    explicitMap1 G M H N' ψ q hq hψ x =
+      explicitCoeff1 H N B hB (explicitMap1 G M H N φ f hf hφ x) := by
+  have h := explicitMap1_eq_of_conj G M H N' φ ψ ((B : N →+ N').comp f) q (hB.comp hf)
+    (fun h m ↦ by simp [hφ]) g hconj hqf
+  rw [h, explicitCoeff1_eq_explicitMap1, ← AddMonoidHom.comp_apply,
+    ← explicitMap1_comp G M H N φ f hf hφ H N' (.id H) (B : N →+ N') hB fun h n ↦ B.map_smul h n]
+  exact DFunLike.congr_fun (explicitMap1_congr_of_eq G M H N' _ _ _ _ (by ext; simp) rfl) x
 
 end Conjugation
 
@@ -174,6 +195,41 @@ theorem inverseConjugationCochainHomotopy2_of_isCocycle {K : Type uK} [Group K]
   rw [h₂', h₃']
   simp only [sub_eq_add_neg, add_assoc]
   abel
+
+section Conjugation
+
+variable (G : Type uG) [Group G] [TopologicalSpace G] [ContinuousMul G]
+  (M : Type uM) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+  [DistribMulAction G M] [ContinuousSMul G M]
+  (H : Type uH) [Monoid H] [TopologicalSpace H] [ContinuousMul H]
+  (N : Type uN) [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
+  [DistribMulAction H N] [ContinuousSMul H N]
+
+/-- Conjugating the group map of a compatible pair and composing its coefficient map with the
+same group element's action leaves the map on explicit `H²` unchanged: the degree-two counterpart
+of `explicitMap1_eq_of_conj`. On cocycles the two maps differ by the differential of the pullback of
+`inverseConjugationHomotopy2`. -/
+theorem explicitMap2_eq_of_conj
+    (φ ψ : H →ₜ* G) (f q : M →+ N) (hf : Continuous f) (hq : Continuous q)
+    (hφ : ∀ (h : H) (m : M), f (φ h • m) = h • f m)
+    (hψ : ∀ (h : H) (m : M), q (ψ h • m) = h • q m)
+    (g : G) (hconj : ∀ h, ψ h = g⁻¹ * φ h * g) (hqf : ∀ m, q m = f (g • m)) :
+    explicitMap2 G M H N ψ q hq hψ = explicitMap2 G M H N φ f hf hφ := by
+  refine AddMonoidHom.ext fun x ↦ ?_
+  induction x using QuotientAddGroup.induction_on with
+  | _ c =>
+    obtain ⟨hcont, hc⟩ := mem_Z2_iff.1 c.property
+    rw [explicitMap2_mk, explicitMap2_mk, H2pi_eq_iff]
+    refine mem_B2_iff.2 ⟨fun h ↦ f (inverseConjugationHomotopy2 g (c : G × G → M) (φ h)),
+      hf.comp ((continuous_inverseConjugationHomotopy2 g hcont).comp φ.continuous), ?_⟩
+    funext ⟨h, k⟩
+    have key := congrArg f
+      (congrFun (inverseConjugationCochainHomotopy2_of_isCocycle g (c : G × G → M) hc) (φ h, φ k))
+    simp only [Pi.sub_apply, cochainsMap2_apply, d1_apply, DistribSMul.toAddMonoidHom_apply,
+      MonoidHom.coe_ofClass, MulAut.conj_apply, inv_inv, map_sub, map_add, hφ] at key
+    simp only [Pi.sub_apply, cocyclesMap2_apply, d1_apply, hqf, hconj, map_mul, key]
+
+end Conjugation
 
 /-- Conjugation by `g`, with the coefficient action of `g`, on explicit `H¹`. -/
 noncomputable def explicitConj1 (N : Subgroup G) [N.Normal] (g : G) : H1 N M →+ H1 N M :=

@@ -61,6 +61,8 @@ for `T = Spec k`
   `Pic(X) → Pic_{X/S}(S)`;
 * `TauCeti.AlgebraicGeometry.picardSheafPoints.ofLineBundleClass_injective`: it is injective
   for an integral scheme universally closed and quasi-separated over a field;
+* `TauCeti.AlgebraicGeometry.picardSheafPoints.ofLineBundleClass_bijective_of_section`: it is
+  bijective when moreover the scheme has a rational point;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_injective`: more generally, at a
   field-valued point `Spec k ⟶ S` whose fibre is integral, universally closed and
   quasi-separated over `k`, the map `Pic(X_k) / Pic(Spec k) → Pic_{X/S}(Spec k)` is injective;
@@ -223,15 +225,9 @@ def relativePicardFppfSheafObjMulEquivOfSection :
       LineBundleClass (pullback g f) :=
   have : Subsingleton (LineBundleClass (op (Over.mk g)).unop.left) :=
     inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of k))))
-  -- The sheafification map at `g`, read on `Pic(X_k) / Pic(Spec k)` written additively, is
-  -- bijective; invert it and identify `Pic(X_k) / Pic(Spec k)` with `Pic(X_k)`.
-  let e : Additive ((relativePicardPresheaf f).obj (op (Over.mk g))) ≃+
-      (relativePicardFppfSheaf f).obj.obj (op (Over.mk g)) :=
-    ((eqToIso (relativePicardAddPresheaf_eq f).symm).app _).addCommGroupIsoToAddEquiv.trans
-      (AddEquiv.ofBijective ((relativePicardToFppfSheaf f).app (op (Over.mk g))).hom
-        (relativePicardToFppfSheaf_app_bijective_of_section f g σ hσ))
-  e.toMultiplicative.symm.trans ((MulEquiv.multiplicativeAdditive _).trans
-    (relativePicardPresheafObjMulEquiv f (op (Over.mk g))))
+  let e := lineBundleClassPicardFppfAddEquivOfBijective f (Over.mk g)
+    (relativePicardToFppfSheaf_app_bijective_of_section f g σ hσ)
+  e.toMultiplicative.symm.trans (MulEquiv.multiplicativeAdditive _)
 
 /-- The inverse of `relativePicardFppfSheafObjMulEquivOfSection` sends a line-bundle class on
 `X_k` to the image of the section it represents under the canonical map to the sheafification. -/
@@ -242,11 +238,10 @@ lemma relativePicardFppfSheafObjMulEquivOfSection_symm_apply (a : LineBundleClas
         (relativePicardAddPresheafMk f (op (Over.mk g)) a)) := by
   have : Subsingleton (LineBundleClass (op (Over.mk g)).unop.left) :=
     inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of k))))
-  rw [relativePicardAddPresheafMk_eq]
-  simp only [relativePicardFppfSheafObjMulEquivOfSection, MulEquiv.symm_trans_apply]
-  rw [relativePicardPresheafObjMulEquiv_symm_apply]
-  -- Both sides apply the same additive maps to the class of `a`.
-  rfl
+  rw [relativePicardFppfSheafObjMulEquivOfSection, MulEquiv.symm_trans_apply, MulEquiv.symm_symm]
+  -- The inverse type-tag comparison sends `a` to `Additive.ofMul a` with a multiplicative tag.
+  exact congrArg Multiplicative.ofAdd (lineBundleClassPicardFppfAddEquivOfBijective_apply f
+    (Over.mk g) (relativePicardToFppfSheaf_app_bijective_of_section f g σ hσ) (.ofMul a))
 
 /-- `relativePicardFppfSheafObjMulEquivOfSection` sends a section of the relative Picard sheaf
 over `g` to a line-bundle class on `X_k` whose image under the canonical map to the sheafification
@@ -400,6 +395,23 @@ theorem ofLineBundleClass_injective {k : Type u} [Field k] (f : X ⟶ Spec (.of 
   rw [ofMul_eq_zero]
   exact LineBundleClass.pullback_injective (IsPullback.of_hasPullback ψ f).flip
     (by rw [hψ, LineBundleClass.pullback_one])
+
+/-- **With a rational point, every `k`-point of the relative Picard sheaf is a line bundle.** For an
+integral scheme `X` universally closed and quasi-separated over a field `k` with a `k`-rational
+point `s`, the homomorphism `Pic(X) → Pic_{X/k}(k)` is bijective. -/
+theorem ofLineBundleClass_bijective_of_section {k : Type u} [Field k] (f : X ⟶ Spec (.of k))
+    [IsIntegral X] [UniversallyClosed f] [QuasiSeparated f] (s : Spec (.of k) ⟶ X)
+    (hs : s ≫ f = 𝟙 _) : Function.Bijective (ofLineBundleClass f) := by
+  refine ⟨ofLineBundleClass_injective f, fun y ↦ ?_⟩
+  have : IsIntegral (pullback (𝟙 (Spec (.of k))) f) :=
+    isIntegral_of_isOpenImmersion (pullback.snd (𝟙 (Spec (.of k))) f)
+  obtain ⟨c, hc⟩ := (relativePicardToFppfSheaf_app_bijective_of_section f (𝟙 _)
+    (pullback.lift (𝟙 _) s (by simp [hs])) (pullback.lift_fst _ _ _)).2 y
+  obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ c
+  -- Carry the class `a` on `Spec k ×_k X` to `X` along the isomorphism between them.
+  refine ⟨.ofMul (LineBundleClass.pullback (CategoryTheory.inv (pullback.snd (𝟙 _) f)) a), ?_⟩
+  rw [ofLineBundleClass_apply, ← hc, toMul_ofMul, LineBundleClass.pullback_comp,
+    IsIso.hom_inv_id, LineBundleClass.pullback_id]
 
 end picardSheafPoints
 

@@ -26,6 +26,8 @@ polynomial representations.
 
 * `TauCeti.detPowerRep_def` is its defining equation, as the one-dimensional representation of the
   linear character `det ^ m`.
+* `TauCeti.char_detPowerRep` computes its character over a commutative ring, taking the integral
+  power in the unit group before coercing to the ring.
 * `TauCeti.detPowerRep_comp_toGL`: every determinant power restricts to the trivial
   representation of the special linear subgroup, which is why **the determinant twist is invisible
   to `SL n k`** (`TauCeti.tprodDetPowerSLEquiv`).
@@ -67,6 +69,12 @@ abbrev detRep : Representation k (GL (Fin n) k) k := detPowerRep k n 1
 theorem detPowerRep_apply (m : ℤ) (g : GL (Fin n) k) (x : k) :
     detPowerRep k n m g x = (↑((Matrix.GeneralLinearGroup.det g) ^ m) : k) * x :=
   Representation.ofLinearCharacter_apply _ g x
+
+/-- The character of the determinant-power representation is the corresponding determinant power. -/
+@[simp]
+theorem char_detPowerRep (m : ℤ) (g : GL (Fin n) k) :
+    (detPowerRep k n m).character g = (↑((Matrix.GeneralLinearGroup.det g) ^ m) : k) :=
+  Representation.char_ofLinearCharacter _ g
 
 /-- The zero determinant power is the trivial representation. -/
 @[simp]
@@ -157,12 +165,6 @@ variable [Field k]
 theorem detPowerRep_neg_apply (m : ℤ) (g : GL (Fin n) k) (x : k) :
     detPowerRep k n (-m) g x = (↑((Matrix.GeneralLinearGroup.det g) ^ m) : k)⁻¹ * x := by
   simp only [detPowerRep_apply, zpow_neg, Units.val_inv_eq_inv_val]
-
-/-- The character of the determinant-power representation is the corresponding determinant power. -/
-@[simp]
-theorem char_detPowerRep (m : ℤ) (g : GL (Fin n) k) :
-    (detPowerRep k n m).character g = (↑((Matrix.GeneralLinearGroup.det g) ^ m) : k) := by
-  exact Representation.char_ofLinearCharacter _ g
 
 /-- The bundled determinant-power character is the corresponding determinant power.
 

@@ -62,6 +62,11 @@ theorem isBridgeTuple_succ_iff {x : Fin (k + 1) → ℤ} :
       -1 ≤ x 0 ∧ (∀ i : Fin k, x i.castSucc - 1 ≤ x i.succ) ∧ x (Fin.last k) = 0 := by
   simp [isBridgeTuple_def, Fin.forall_fin_succ, ← Fin.succ_last, and_assoc, neg_le_iff_add_nonneg]
 
+/-- A tuple of length `1` is a bridge tuple iff its entry is `0`. -/
+@[simp] theorem isBridgeTuple_fin_one {x : Fin 1 → ℤ} : IsBridgeTuple x ↔ x 0 = 0 := by
+  rw [isBridgeTuple_succ_iff]
+  simp +contextual
+
 /-- The differences `y 1 - a, …, y k - a`, for `k ≥ 1`, form a bridge tuple iff the numbers
 `a, y 1, …, y k` go down by at most `1` at each step and the last one is `a`. -/
 theorem isBridgeTuple_sub_iff (hk : 1 ≤ k) (a : ℤ) (y : ℕ → ℤ) :

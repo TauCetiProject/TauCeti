@@ -164,24 +164,18 @@ theorem IsCyclic.chartIndices_eq (hE : E.IsCyclic) :
       semiModuleJump m h E.A p.2 < semiModuleJump m h E.A p.1} := by
   have hE' := E.isCyclic_iff.mp hE
   ext ⟨a, b⟩
-  simp only [mem_chartIndices, Set.mem_ofPred_eq, mem_residueBasis]
+  simp only [Set.mem_ofPred_eq, mem_residueBasis]
   constructor
-  · rintro ⟨ha, hb, hab, hφ, hφ'⟩
-    -- If `a - h ∈ A`, then `φ (a - h) < φ b < φ (a - h) + 1`.
-    have hah : a - h ∉ E.A := fun hah => by
-      have hsucc := hE.φ_add_h hah
-      rw [sub_add_cancel] at hsucc
-      obtain ⟨k, hk⟩ := E.exists_φ_eq_coe hb
-      obtain ⟨k', hk'⟩ := E.exists_φ_eq_coe hah
-      rw [hsucc, hk', hk] at hφ
-      rw [hk', hk] at hφ'
-      norm_cast at hφ hφ'
-      omega
+  · intro hV
+    obtain ⟨ha, hb, hab, hφ, -⟩ := E.mem_chartIndices.mp hV
+    have hah : a - h ∉ E.A := fun hah =>
+      notMem_chartIndices_of_φ_le (by simpa using (hE.φ_add_h hah).le) b hV
     refine ⟨⟨ha, hah⟩, hb, hab, ?_⟩
     rw [hE' _ ha, hE' _ hb] at hφ
     exact_mod_cast hφ
   · rintro ⟨⟨ha, hah⟩, hb, hab, hjump⟩
-    refine ⟨ha, hb, hab, by rw [hE' _ ha, hE' _ hb]; exact_mod_cast hjump, ?_⟩
+    refine E.mem_chartIndices.mpr
+      ⟨ha, hb, hab, by rw [hE' _ ha, hE' _ hb]; exact_mod_cast hjump, ?_⟩
     rw [(E.φ_eq_bot_iff _).mpr hah]
     exact WithBot.bot_lt_iff_ne_bot.mpr (E.φ_ne_bot_iff.mpr hb)
 

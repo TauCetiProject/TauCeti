@@ -47,12 +47,16 @@ of sections.
 
 * `AlgebraicGeometry.Scheme.Modules.tmulRight`: the linear map `t ↦ t ⊗ e` on sections.
 * `AlgebraicGeometry.Scheme.Modules.tensorWithSection`: tensoring by a global section.
+* `AlgebraicGeometry.Scheme.Modules.Hom.sectionMul` gives a map `N ⟶ K` from a pairing
+  `φ : M ⊗ N ⟶ K` and a global section of `M`.
 * `AlgebraicGeometry.Scheme.Modules.tensorPowSection`: the tensor powers `eⁿ ∈ Γ(Lⁿ, U)`.
 * `AlgebraicGeometry.Scheme.Modules.tensorPowProdSection`, bundled as the multilinear map
   `AlgebraicGeometry.Scheme.Modules.tensorPowProdMultilinear`: the product
   `e 0 ⊗ (e 1 ⊗ (⋯ ⊗ 1))` of a family of `m` sections, a section of `Lᵐ`.
 * `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections`: the product `Γ(Lᵐ, U) × Γ(Lⁿ, U) →
   Γ(Lⁿ⁺ᵐ, U)` of sections of tensor powers, through the block decomposition `Lᵐ ⊗ Lⁿ ≅ Lⁿ⁺ᵐ`.
+* `AlgebraicGeometry.Scheme.Modules.tensorPowTransition`: the linear transition map
+  `Γ(F ⊗ Lᵐ, U) → Γ(F ⊗ Lⁿ⁺ᵐ, U)`, `t ↦ t ⊗ eⁿ`, for a section `e` of `L` over `U`.
 
 ## Main results
 
@@ -85,6 +89,12 @@ of sections.
 * `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections_smul_tensorPowSection`: in a frame `e`,
   the product of `a eᵐ` and `b eⁿ` is `(a b) eⁿ⁺ᵐ`; products commute with restriction
   (`AlgebraicGeometry.Scheme.Modules.map_mulTensorPowSections`).
+* `AlgebraicGeometry.Scheme.Modules.tensorPowTransition_tensorPowTransition` and
+  `AlgebraicGeometry.Scheme.Modules.map_tensorPowTransition`: the transition maps compose, up to
+  the transport along `(k + n) + m = k + (n + m)`, and commute with restriction.
+
+Multiplication by a global section under a pairing is adapted from Richard Eager's
+unpublished Lean formalization of Grassmannians.
 
 ## References
 
@@ -425,6 +435,76 @@ theorem tensorWithSection_comp_whiskerRight {P : X.Modules} (s : Γ(L, ⊤)) (f 
   let g : 𝟙_ X.Modules ⟶ L := L.unitHomEquivTop.symm s
   rw [tensorWithSection_def, tensorWithSection_def, Category.assoc,
     whisker_exchange f g, ← rightUnitor_inv_naturality_assoc]
+
+/-! ### Multiplication by a global section under a pairing -/
+
+namespace Hom
+
+variable {M M' N N' K K' : X.Modules}
+
+/-- Multiplication by a global section `s` of `M` under a pairing `φ : M ⊗ N ⟶ K`: the morphism
+`N ⟶ K` that sends `t` to `φ (s ⊗ t)`. -/
+def sectionMul (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) : N ⟶ K :=
+  tensorWithSection N s ≫ (β_ N M).hom ≫ φ
+
+/-- `sectionMul` in terms of tensoring with the section and swapping the factors. -/
+lemma sectionMul_def (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) :
+    sectionMul φ s = tensorWithSection N s ≫ (β_ N M).hom ≫ φ :=
+  (rfl)
+
+/-- Multiplication by `s`, followed by a morphism, is multiplication under the composite pairing. -/
+@[reassoc, simp]
+lemma sectionMul_comp (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) (k : K ⟶ K') :
+    sectionMul φ s ≫ k = sectionMul (φ ≫ k) s := by
+  simp [sectionMul_def]
+
+/-- Multiplication by `s` is natural in the second factor of the pairing. -/
+@[reassoc]
+lemma comp_sectionMul (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) (n : N' ⟶ N) :
+    n ≫ sectionMul φ s = sectionMul (M ◁ n ≫ φ) s := by
+  simp only [sectionMul_def, ← tensorWithSection_comp_whiskerRight_assoc,
+    BraidedCategory.braiding_naturality_left_assoc]
+
+/-- Multiplication by the image of `s` under `m` is multiplication by `s` under the pairing composed
+with `m`. -/
+lemma sectionMul_hom_app (φ : M ⊗ N ⟶ K) (m : M' ⟶ M) (s : Γ(M', ⊤)) :
+    sectionMul φ (m.app ⊤ s) = sectionMul (m ▷ N ≫ φ) s := by
+  rw [sectionMul_def, sectionMul_def, ← tensorWithSection_comp_whiskerLeft, Category.assoc,
+    BraidedCategory.braiding_naturality_right_assoc]
+
+/-- On `U`, pair the restriction of the global section `s` with `t`. -/
+@[simp]
+lemma sectionMul_app_apply (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) (U : X.Opens) (t : Γ(N, U)) :
+    (sectionMul φ s).app U t = φ.app U (tmulRight M t (M.presheaf.map U.leTop.op s)) := by
+  simp only [sectionMul_def, Hom.comp_app_apply, tensorWithSection_app_apply,
+    braiding_hom_app_tmulRight]
+
+/-- On global sections multiplication evaluates the pairing directly. -/
+@[simp↓]
+lemma sectionMul_app_top (φ : M ⊗ N ⟶ K) (s : Γ(M, ⊤)) (t : Γ(N, ⊤)) :
+    (sectionMul φ s).app ⊤ t = φ.app ⊤ (tmulRight M t s) := by
+  simp only [sectionMul_def, Hom.comp_app_apply, tensorWithSection_app_top,
+    braiding_hom_app_tmulRight]
+
+/-- Multiplication by a section is additive in the section. -/
+lemma sectionMul_add (φ : M ⊗ N ⟶ K) (s t : Γ(M, ⊤)) :
+    sectionMul φ (s + t) = sectionMul φ s + sectionMul φ t := by
+  simp only [sectionMul_def, tensorWithSection_add, Preadditive.add_comp]
+
+/-- Multiplication by the zero section vanishes. -/
+@[simp]
+lemma sectionMul_zero (φ : M ⊗ N ⟶ K) : sectionMul φ 0 = 0 := by
+  apply add_left_cancel (a := sectionMul φ 0)
+  rw [← sectionMul_add, add_zero, add_zero]
+
+/-- Multiplication by `r • s` is multiplication by `s` followed by multiplication by `r`. -/
+lemma sectionMul_smul (φ : M ⊗ N ⟶ K) (r : Γ(X, ⊤)) (s : Γ(M, ⊤)) :
+    sectionMul φ (r • s) = sectionMul φ s ≫ globalSectionsSmul K r := by
+  rw [sectionMul_def, sectionMul_def, tensorWithSection_smul, Category.assoc]
+  rw [globalSectionsSmul_naturality]
+  simp only [Category.assoc]
+
+end Hom
 
 /-! ### Bijectivity over a basis section -/
 
@@ -804,6 +884,105 @@ theorem map_mulTensorPowSections {V : X.Opens} (i : V ⟶ U) (s : Γ(tensorPow L
     ← (tensorPowAddIso L m n).hom.naturality_apply, map_tmulRight]
 
 end Mul
+
+/-! ### Transition maps between the sections of the twists -/
+
+/-- For a section `e` of `L` over `U`, the `Γ(X, U)`-linear transition map
+`Γ(F ⊗ Lᵐ, U) → Γ(F ⊗ Lⁿ⁺ᵐ, U)`, `t ↦ t ⊗ eⁿ`, where `(F ⊗ Lᵐ) ⊗ Lⁿ` is identified with
+`F ⊗ Lⁿ⁺ᵐ` by the associator and the block decomposition of tensor powers. -/
+def tensorPowTransition {U : X.Opens} (e : Γ(L, U)) (m n : ℕ) :
+    Γ(F ⊗ tensorPow L m, U) →ₗ[Γ(X, U)] Γ(F ⊗ tensorPow L (n + m), U) :=
+  ((α_ F (tensorPow L m) (tensorPow L n)).hom ≫ F ◁ (tensorPowAddIso L m n).hom).appₗ U ∘ₗ
+    tmulRight (F ⊗ tensorPow L m) (tensorPowSection e n)
+
+/-- The transition map sends `t` to the image of `t ⊗ eⁿ` under the identification
+`(F ⊗ Lᵐ) ⊗ Lⁿ ≅ F ⊗ Lⁿ⁺ᵐ`. -/
+theorem tensorPowTransition_apply {U : X.Opens} (e : Γ(L, U)) (m n : ℕ)
+    (t : Γ(F ⊗ tensorPow L m, U)) :
+    tensorPowTransition F e m n t =
+      ((α_ F (tensorPow L m) (tensorPow L n)).hom ≫ F ◁ (tensorPowAddIso L m n).hom).app U
+        (tmulRight (F ⊗ tensorPow L m) (tensorPowSection e n) t) := by
+  rw [tensorPowTransition, LinearMap.comp_apply, Hom.appₗ_apply]
+
+/-- The transition map sends `t ⊗ eᵐ` to `t ⊗ eⁿ⁺ᵐ`, for a section `t` of `F` over `U`. -/
+@[simp]
+theorem tensorPowTransition_tmulRight_tensorPowSection {U : X.Opens} (e : Γ(L, U)) (m n : ℕ)
+    (t : Γ(F, U)) :
+    tensorPowTransition F e m n (tmulRight F (tensorPowSection e m) t) =
+      tmulRight F (tensorPowSection e (n + m)) t := by
+  rw [tensorPowTransition_apply, ← tmulRight_tensorPowSection_add]
+
+/-- The transition map kills a section `t` of `F ⊗ Lᵐ` exactly when `t ⊗ eⁿ = 0` in
+`Γ((F ⊗ Lᵐ) ⊗ Lⁿ, U)`. -/
+theorem tensorPowTransition_eq_zero_iff {U : X.Opens} (e : Γ(L, U)) (m n : ℕ)
+    (t : Γ(F ⊗ tensorPow L m, U)) :
+    tensorPowTransition F e m n t = 0 ↔
+      tmulRight (F ⊗ tensorPow L m) (tensorPowSection e n) t = 0 := by
+  rw [tensorPowTransition_apply]
+  exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso (Hom.app
+    ((α_ F (tensorPow L m) (tensorPow L n)).hom ≫ F ◁ (tensorPowAddIso L m n).hom) U)).injective
+
+-- An equation of linear maps: `simp` does not find the lemma when it is stated at a section `t`.
+/-- The transition map out of `Γ(F ⊗ L⁰, U)`, where `L⁰ = 𝒪_X`, is the right unitor
+`F ⊗ 𝒪_X ≅ F` on sections followed by `t ↦ t ⊗ eⁿ`. -/
+@[simp]
+theorem tensorPowTransition_zero_left {U : X.Opens} (e : Γ(L, U)) (n : ℕ) :
+    tensorPowTransition F e 0 n =
+      tmulRight F (tensorPowSection e n) ∘ₗ (ρ_ F).hom.appₗ U := by
+  refine LinearMap.ext fun t ↦ ?_
+  rw [LinearMap.comp_apply, Hom.appₗ_apply, tensorPowTransition_apply, tensorPowAddIso_zero,
+    MonoidalCategory.triangle, whiskerRight_app_tmulRight]
+
+/-- The transition map for the exponent `n = 0` is the transport along `m = 0 + m`. -/
+theorem tensorPowTransition_zero_right {U : X.Opens} (e : Γ(L, U)) (m : ℕ)
+    (t : Γ(F ⊗ tensorPow L m, U)) :
+    tensorPowTransition F e m 0 t =
+      (eqToHom (congrArg (fun r ↦ F ⊗ tensorPow L r) (Nat.zero_add m).symm)).app U t := by
+  rw [tensorPowTransition_apply, tensorPowSection_zero, ← rightUnitor_inv_app_eq_tmulRight,
+    ← ConcreteCategory.comp_apply, ← Hom.comp_app]
+  -- Moving the transport to the left would separate the associator from its inverse.
+  simp [tensorPowAddIso_zero_right_hom, -eqToHom_iso_hom_naturality]
+
+/-- The transition maps compose: tensoring with `eⁿ` and then with `eᵏ` is tensoring with `eᵏ⁺ⁿ`,
+up to the transport along `(k + n) + m = k + (n + m)`. -/
+theorem tensorPowTransition_tensorPowTransition {U : X.Opens} (e : Γ(L, U)) (m n k : ℕ)
+    (t : Γ(F ⊗ tensorPow L m, U)) :
+    tensorPowTransition F e (n + m) k (tensorPowTransition F e m n t) =
+      (eqToHom (congrArg (fun r ↦ F ⊗ tensorPow L r) (Nat.add_assoc k n m))).app U
+        (tensorPowTransition F e m (k + n) t) := by
+  -- The associativity of the block decompositions, tensored with `F`.
+  have h := congrArg (F ◁ ·) (tensorPowAddIso_assoc L m n k)
+  simp only [MonoidalCategory.whiskerLeft_comp, MonoidalCategory.whiskerLeft_eqToHom] at h
+  -- The two identifications of `((F ⊗ Lᵐ) ⊗ Lⁿ) ⊗ Lᵏ` with `F ⊗ Lᵏ⁺⁽ⁿ⁺ᵐ⁾` agree.
+  have H : ((α_ F (tensorPow L m) (tensorPow L n)).hom ≫ F ◁ (tensorPowAddIso L m n).hom) ▷
+        tensorPow L k ≫ (α_ F (tensorPow L (n + m)) (tensorPow L k)).hom ≫
+          F ◁ (tensorPowAddIso L (n + m) k).hom =
+      (((α_ (F ⊗ tensorPow L m) (tensorPow L n) (tensorPow L k)).hom ≫
+          (F ⊗ tensorPow L m) ◁ (tensorPowAddIso L n k).hom) ≫
+        (α_ F (tensorPow L m) (tensorPow L (k + n))).hom ≫ F ◁ (tensorPowAddIso L m (k + n)).hom) ≫
+          eqToHom (congrArg (fun r ↦ F ⊗ tensorPow L r) (Nat.add_assoc k n m)) := by
+    calc _ = (α_ (F ⊗ tensorPow L m) (tensorPow L n) (tensorPow L k)).hom ≫
+          (α_ F (tensorPow L m) (tensorPow L n ⊗ tensorPow L k)).hom ≫
+          F ◁ (α_ (tensorPow L m) (tensorPow L n) (tensorPow L k)).inv ≫
+          F ◁ (tensorPowAddIso L m n).hom ▷ tensorPow L k ≫
+          F ◁ (tensorPowAddIso L (n + m) k).hom := by monoidal
+      _ = _ := by
+        rw [h]
+        monoidal
+  rw [tensorPowTransition_apply, tensorPowTransition_apply, tensorPowTransition_apply,
+    ← whiskerRight_app_tmulRight, tmulRight_tensorPowSection_add]
+  simp only [← ConcreteCategory.comp_apply, ← Hom.comp_app]
+  rw [H]
+
+/-- The transition maps commute with restriction: for `W ≤ U`, restricting `t ⊗ eⁿ` to `W` gives
+`t|_W ⊗ (e|_W)ⁿ`. -/
+theorem map_tensorPowTransition {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (m n : ℕ)
+    (t : Γ(F ⊗ tensorPow L m, U)) :
+    (F ⊗ tensorPow L (n + m)).presheaf.map i.op (tensorPowTransition F e m n t) =
+      tensorPowTransition F (L.presheaf.map i.op e) m n
+        ((F ⊗ tensorPow L m).presheaf.map i.op t) := by
+  rw [tensorPowTransition_apply, tensorPowTransition_apply, ← Hom.naturality_apply,
+    map_tmulRight_tensorPowSection]
 
 end
 

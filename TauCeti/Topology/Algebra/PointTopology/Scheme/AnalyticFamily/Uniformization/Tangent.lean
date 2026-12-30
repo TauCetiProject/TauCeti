@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Holomorphic
+public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Holomorphic.Basic
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+public import TauCeti.Geometry.Manifold.Algebra.Monoid
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Group
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.TopologicalGroup
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
+import TauCeti.Geometry.Lie.Exponential.HolomorphicHom
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Immersion
 
 /-!
@@ -26,8 +28,9 @@ the derivative of `e` at `0` is an isomorphism `V ≃ T₁ A(ℂ)`
 (`TauCeti.SchemePointTopology.IsUniformization.tangentEquiv`) and `e v = exp (de₀ v)`
 (`TauCeti.SchemePointTopology.IsUniformization.toMul_eq_mulInvariantExp`). In particular `V` has
 dimension `n`, the lattice `ker e` corresponds to the kernel of `exp`, and `exp` is itself a
-uniformisation. The linear lift of a homomorphism `g` of uniformised group schemes corresponds to
-the derivative of `g` at `1`.
+uniformisation. Every holomorphic homomorphism `γ : A(ℂ) → B(ℂ)` of uniformised groups of
+points lifts to a unique `ℂ`-linear map of the uniformising spaces, which corresponds to the
+derivative of `γ` at `1`; `γ` need not come from a homomorphism of group schemes.
 
 The exponential is that of the underlying real Lie group; it is holomorphic, because `A(ℂ)` is
 commutative (`TauCeti.contMDiff_mulInvariantExp_complex`).
@@ -39,6 +42,8 @@ identity, so `de₀ ∘ F = 1`; as `e` is an immersion, `de₀` is injective, he
 ## Main definitions
 
 * `TauCeti.SchemePointTopology.IsUniformization.tangentEquiv`: the isomorphism `V ≃ T₁ A(ℂ)`.
+* `TauCeti.SchemePointTopology.IsUniformization.analyticLift`: the linear lift of a holomorphic
+  homomorphism `A(ℂ) → B(ℂ)`.
 
 ## Main results
 
@@ -47,7 +52,8 @@ identity, so `de₀ ∘ F = 1`; as `e` is an immersion, `de₀` is injective, he
   exponential map.
 * `TauCeti.SchemePointTopology.IsUniformization.isUniformization_mulInvariantExpAddMonoidHom`: the
   exponential map of a uniformised group is a uniformisation.
-* `TauCeti.SchemePointTopology.IsUniformization.tangentEquiv_linearLift`: linear lifts are
+* `TauCeti.SchemePointTopology.IsUniformization.tangentEquiv_analyticLift`,
+  `TauCeti.SchemePointTopology.IsUniformization.tangentEquiv_linearLift`: linear lifts are
   derivatives.
 
 ## References
@@ -78,13 +84,12 @@ variable {A : Over (Spec (.of ℂ))} [GrpObj A] {n : ℕ} [SmoothOfRelativeDimen
 `A(ℂ)`. -/
 theorem contMDiff (h : IsUniformization e) :
     ContMDiff 𝓘(ℂ, V) 𝓘(ℂ, Fin n → ℂ) ω fun v ↦ (e v).toMul := fun v ↦
-  contMDiffAt_iff_isAnalyticFamilyAt.2
-    ((isUniformization_complex_iff.1 h).2.2.2.1 v).isAnalyticFamilyAt
+  contMDiffAt_iff_isAnalyticFamilyAt.2 (h.isAnalyticFamilyAt_toMul v)
 
 /-- The derivative of a uniformisation of the complex points is injective at every point. -/
 theorem injective_mfderiv (h : IsUniformization e) (v : V) :
     Function.Injective (mfderiv 𝓘(ℂ, V) 𝓘(ℂ, Fin n → ℂ) (fun v ↦ (e v).toMul) v) :=
-  have hv := (isUniformization_complex_iff.1 h).2.2.2.1 v
+  have hv := h.isAnalyticImmersionAt_toMul v
   (isAnalyticImmersionAt_iff_injective_mfderiv hv.isAnalyticFamilyAt).1 hv
 
 /-- The exponential of `A(ℂ)` factors through a uniformisation by a linear map `F`, which is a
@@ -145,6 +150,12 @@ theorem tangentEquiv_apply (h : IsUniformization e) (v : V) :
   (rfl)
 
 /-- A space that uniformises the complex points of a group scheme smooth of relative dimension `n`
+is finite-dimensional. -/
+theorem finiteDimensional (n : ℕ) [SmoothOfRelativeDimension n A.hom] (h : IsUniformization e) :
+    FiniteDimensional ℂ V :=
+  (h.tangentEquiv n).symm.toLinearEquiv.finiteDimensional
+
+/-- A space that uniformises the complex points of a group scheme smooth of relative dimension `n`
 has dimension `n`. -/
 theorem finrank_eq_of_smoothOfRelativeDimension (h : IsUniformization e) : finrank ℂ V = n :=
   -- The tangent space at `1` is the model space `ℂⁿ`.
@@ -194,34 +205,103 @@ variable {B : Over (Spec (.of ℂ))} [GrpObj B] {m : ℕ} [SmoothOfRelativeDimen
   {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
   {e' : V' →+ Additive (Points (R := ℂ) B.hom)}
 
-/-- **Linear lifts are derivatives.** For a homomorphism `g : A ⟶ B` of uniformised group schemes,
-the linear lift of `g` between the uniformising spaces corresponds to the derivative of `g` at `1`
-between the tangent spaces. -/
+/-- **The linear lift of a holomorphic homomorphism.** For uniformisations `e : V → A(ℂ)` and
+`e' : V' → B(ℂ)` and a holomorphic homomorphism `γ : A(ℂ) → B(ℂ)`, not assumed to come from a
+homomorphism of group schemes, the unique `ℂ`-linear map `F : V → V'` with `e' (F v) = γ (e v)`;
+see `apply_analyticLift` and `eq_analyticLift`. It is the derivative of `γ` at `1`, read through
+`IsUniformization.tangentEquiv`. -/
+noncomputable def analyticLift (h : IsUniformization e) (h' : IsUniformization e')
+    (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
+      (Points (R := ℂ) B.hom)) : V →ₗ[ℂ] V' :=
+  -- The tangent spaces of `B(ℂ)` at `γ 1` and at `1` are both the model space `ℂᵐ`.
+  let D : TangentSpace 𝓘(ℂ, Fin n → ℂ) (1 : Points (R := ℂ) A.hom) →ₗ[ℂ]
+      TangentSpace 𝓘(ℂ, Fin m → ℂ) (1 : Points (R := ℂ) B.hom) :=
+    (mfderiv 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) γ 1).toLinearMap
+  (h'.tangentEquiv m).symm.toLinearEquiv.toLinearMap ∘ₗ D ∘ₗ
+    (h.tangentEquiv n).toLinearEquiv.toLinearMap
+
+/-- **Linear lifts are derivatives.** For a holomorphic homomorphism `γ : A(ℂ) → B(ℂ)` of
+uniformised groups of points, the linear lift of `γ` between the uniformising spaces corresponds to
+the derivative of `γ` at `1` between the tangent spaces. -/
+theorem tangentEquiv_analyticLift (h : IsUniformization e) (h' : IsUniformization e')
+    (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
+      (Points (R := ℂ) B.hom)) (v : V) :
+    h'.tangentEquiv m (h.analyticLift h' γ v) =
+      mfderiv 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) γ 1 (h.tangentEquiv n v) :=
+  (h'.tangentEquiv m).apply_symm_apply _
+
+/-- The linear lift of `γ` covers `γ`. -/
+@[simp]
+theorem apply_analyticLift (h : IsUniformization e) (h' : IsUniformization e')
+    (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
+      (Points (R := ℂ) B.hom)) (v : V) :
+    e' (h.analyticLift h' γ v) = .ofMul (γ (e v).toMul) := by
+  have : LieGroup 𝓘(ℂ, Fin n → ℂ) ∞ (Points (R := ℂ) A.hom) := LieGroup.of_le (n := ω) le_top
+  have : LieGroup 𝓘(ℂ, Fin m → ℂ) ∞ (Points (R := ℂ) B.hom) := LieGroup.of_le (n := ω) le_top
+  apply Additive.toMul.injective
+  rw [toMul_ofMul, h'.toMul_eq_mulInvariantExp (n := m), tangentEquiv_analyticLift,
+    h.toMul_eq_mulInvariantExp (n := n)]
+  exact (γ.map_mulInvariantExp_complex (h.tangentEquiv n v)).symm
+
+/-- The linear lift of `γ` is the only `ℂ`-linear map that covers `γ`. -/
+theorem eq_analyticLift (h : IsUniformization e) (h' : IsUniformization e')
+    (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
+      (Points (R := ℂ) B.hom)) {F : V →ₗ[ℂ] V'} (hF : ∀ v, e' (F v) = .ofMul (γ (e v).toMul)) :
+    F = h.analyticLift h' γ :=
+  h'.linearMap_ext fun v ↦ by rw [hF, apply_analyticLift]
+
+/-- The linear lift of the identity, for one uniformisation, is the identity. -/
+@[simp]
+theorem analyticLift_id (h : IsUniformization e) :
+    h.analyticLift h (.id : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ω
+      (Points (R := ℂ) A.hom) (Points (R := ℂ) A.hom)) = LinearMap.id :=
+  (h.eq_analyticLift h _ fun v ↦ by simp).symm
+
+/-- The linear lift of the trivial homomorphism is zero. -/
+@[simp]
+theorem analyticLift_one (h : IsUniformization e) (h' : IsUniformization e') :
+    h.analyticLift h' (1 : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω
+      (Points (R := ℂ) A.hom) (Points (R := ℂ) B.hom)) = 0 :=
+  (h.eq_analyticLift h' _ fun v ↦ by simp).symm
+
+/-- The linear lift of a composite is the composite of the linear lifts. -/
+theorem analyticLift_comp {C : Over (Spec (.of ℂ))} [GrpObj C] {r : ℕ}
+    [SmoothOfRelativeDimension r C.hom] {V'' : Type*} [NormedAddCommGroup V'']
+    [NormedSpace ℂ V''] {e'' : V'' →+ Additive (Points (R := ℂ) C.hom)}
+    (h : IsUniformization e) (h' : IsUniformization e') (h'' : IsUniformization e'')
+    (δ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin m → ℂ) 𝓘(ℂ, Fin r → ℂ) ω (Points (R := ℂ) B.hom)
+      (Points (R := ℂ) C.hom))
+    (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
+      (Points (R := ℂ) B.hom)) :
+    h.analyticLift h'' (δ.comp γ) = h'.analyticLift h'' δ ∘ₗ h.analyticLift h' γ :=
+  (h.eq_analyticLift h'' _ fun v ↦ by simp).symm
+
+/-- The linear lift of a holomorphic homomorphism maps the kernel of the first uniformisation into
+the kernel of the second. -/
+theorem analyticLift_mem_ker (h : IsUniformization e) (h' : IsUniformization e')
+    (γ : ContMDiffMonoidMorphism 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) ω (Points (R := ℂ) A.hom)
+      (Points (R := ℂ) B.hom)) {v : V} (hv : v ∈ e.ker) : h.analyticLift h' γ v ∈ e'.ker := by
+  rw [AddMonoidHom.mem_ker] at hv ⊢
+  rw [apply_analyticLift, hv, toMul_zero, map_one, ofMul_one]
+
+variable (n m) in
+/-- For the action on points of a homomorphism `g : A ⟶ B` of group schemes, the linear lift is
+`IsUniformization.linearLift`. -/
+@[simp]
+theorem analyticLift_mapContMDiffMonoidMorphism (h : IsUniformization e)
+    (h' : IsUniformization e') (g : A ⟶ B) [IsMonHom g] :
+    h.analyticLift h' (mapContMDiffMonoidMorphism n m g) = h.linearLift h' g :=
+  h.eq_linearLift h' g fun v ↦ by rw [apply_analyticLift, mapContMDiffMonoidMorphism_apply]
+
+/-- For a homomorphism `g : A ⟶ B` of uniformised group schemes, the linear lift of `g` between the
+uniformising spaces corresponds to the derivative of `g` at `1` between the tangent spaces. -/
 theorem tangentEquiv_linearLift (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
     [IsMonHom g] (v : V) :
     h'.tangentEquiv m (h.linearLift h' g v) =
       mfderiv 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin m → ℂ) (map (R := ℂ) g.left (Over.w g)) 1
         (h.tangentEquiv n v) := by
-  have : FiniteDimensional ℂ V := (h.tangentEquiv n).symm.toLinearEquiv.finiteDimensional
-  have hF : HasMFDerivAt 𝓘(ℂ, V) 𝓘(ℂ, V') (h.linearLift h' g) 0
-      (h.linearLift h' g).toContinuousLinearMap :=
-    (h.linearLift h' g).toContinuousLinearMap.hasFDerivAt.hasMFDerivAt
-  -- `h.linearLift h' g` is its own derivative; the tangent spaces of `V` and `V'` are by definition
-  -- `V` and `V'`.
-  have hFv : mfderiv 𝓘(ℂ, V) 𝓘(ℂ, V') (h.linearLift h' g) 0 v = h.linearLift h' g v :=
-    DFunLike.congr_fun hF.mfderiv v
-  -- Both sides are the derivative at `0` of `e' ∘ linearLift g = g ∘ e`.
-  have hl := mfderiv_comp_apply_of_eq 0 ((h'.contMDiff (n := m) 0).mdifferentiableAt (by simp))
-    hF.mdifferentiableAt (map_zero (h.linearLift h' g)) v
-  have hr := mfderiv_comp_apply_of_eq 0 (y := (1 : Points (R := ℂ) A.hom))
-    ((contMDiff_map (n := n) (m := m) (K := ℂ) g.left (Over.w g) 1).mdifferentiableAt (by simp))
-    ((h.contMDiff (n := n) 0).mdifferentiableAt (by simp)) (by simp) v
-  have hfun : (fun v ↦ (e' v).toMul) ∘ h.linearLift h' g =
-      map (R := ℂ) g.left (Over.w g) ∘ fun v ↦ (e v).toMul :=
-    funext fun v ↦ by simp
-  rw [hFv, hfun] at hl
-  rw [tangentEquiv_apply, tangentEquiv_apply]
-  exact hl.symm.trans hr
+  rw [← analyticLift_mapContMDiffMonoidMorphism n m, tangentEquiv_analyticLift,
+    funext (mapContMDiffMonoidMorphism_apply (n := n) (m := m) g)]
 
 end Map
 

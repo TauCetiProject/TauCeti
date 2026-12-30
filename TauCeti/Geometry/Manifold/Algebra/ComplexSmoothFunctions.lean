@@ -53,12 +53,11 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-/-- Complex multiplication and addition are smooth over the real numbers. -/
-instance realComplexContMDiffRing {n : ℕ∞ω} : ContMDiffRing 𝓘(ℝ, ℂ) n ℂ where
-  toContMDiffAdd := instContMDiffAddSelf
-  contMDiff_mul := by
-    rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod]
-    exact contDiff_mul.contMDiff
+/-- Complex multiplication and addition are smooth over the real numbers. This is
+`TauCeti.realNormedAlgebraContMDiffRing` stated with the canonical instances of `ℂ`, which the
+algebra structures below are built on. -/
+instance realComplexContMDiffRing {n : ℕ∞ω} : ContMDiffRing 𝓘(ℝ, ℂ) n ℂ :=
+  realNormedAlgebraContMDiffRing
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -99,6 +98,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 theorem complex_smul_apply (z : ℂ) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) :
     (z • f) x = z * f x := by
   rfl
+
+@[simp]
+theorem coe_complex_smul (z : ℂ) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) : ⇑(z • f) = z • ⇑f :=
+  funext (complex_smul_apply z f)
 
 section Pullback
 
@@ -335,6 +338,11 @@ def conj : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ ≃ₐ[ℝ] C^n⟮I, M; 𝓘(ℝ, 
 @[simp]
 theorem conj_apply (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) : conj f x = star (f x) := by
   rfl
+
+/-- The conjugate of a smooth function as a composite with a real continuous linear map. -/
+theorem coe_conj_eq_conjCLE_comp (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ⇑(conj f) = Complex.conjCLE.toContinuousLinearMap ∘ f :=
+  funext fun x ↦ by simp
 
 @[simp]
 theorem conj_symm : (conj (I := I) (M := M) (n := n)).symm = conj := by

@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.Riesz.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Integral.Bochner.MeasurePreserving
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
@@ -104,6 +105,14 @@ private theorem analyticOnNhd_pairing_of_dominated [OpensMeasurableSpace E] {ν 
   obtain ⟨t, ht, g, hg, h⟩ := hdom α hα
   exact ⟨t, ht, g, hg, Eventually.of_forall h⟩
 
+/-- Reversing time moves the reflection `(t, x) ↦ (-t, x)` from the Riesz function to the test
+function: `∫ R(α)(-t, x) φ(t, x) = ∫ R(α)(t, x) φ(-t, x)` for the product of Lebesgue measure in
+`t` and any measure in `x`. -/
+theorem integral_rieszFunction_neg_fst_mul (α : ℂ) (φ : ℝ × E → ℂ) (μ : Measure E) :
+    ∫ p : ℝ × E, rieszFunction α (-p.1, p.2) * φ p ∂(volume.prod μ) =
+      ∫ p : ℝ × E, rieszFunction α p * φ (-p.1, p.2) ∂(volume.prod μ) := by
+  simpa using integral_comp_neg_fst volume μ fun p : ℝ × E ↦ rieszFunction α p * φ (-p.1, p.2)
+
 section HalfPlane
 
 variable [BorelSpace E] [FiniteDimensional ℝ E] [Nontrivial E] {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -149,15 +158,10 @@ theorem analyticOnNhd_integral_rieszFunction_neg_fst_mul (hφ : Continuous φ)
     AnalyticOnNhd ℂ (fun α ↦ ∫ p : ℝ × E, rieszFunction α (-p.1, p.2) * φ p ∂(volume.prod μ))
       {α | (finrank ℝ E : ℝ) - 1 < α.re} := by
   let e := LinearIsometryEquiv.negFst ℝ ℝ E
-  have he := LinearIsometryEquiv.measurePreserving_negFst (R := ℝ) (volume : Measure ℝ) μ
-  have heq (α : ℂ) :
-      (∫ p : ℝ × E, rieszFunction α (-p.1, p.2) * φ p ∂(volume.prod μ)) =
-        ∫ p, rieszFunction α p * (φ ∘ e) p ∂(volume.prod μ) := by
-    simpa [e, LinearIsometryEquiv.negFst_apply] using he.integral_comp
-      e.toHomeomorph.measurableEmbedding (fun p ↦ rieszFunction α p * (φ ∘ e) p)
-  simp_rw [heq]
-  exact analyticOnNhd_integral_rieszFunction_mul (hφ.comp e.continuous)
-    (hc.comp_homeomorph e.toHomeomorph)
+  simp_rw [integral_rieszFunction_neg_fst_mul _ φ μ]
+  simpa [e, Function.comp_def, LinearIsometryEquiv.negFst_apply] using
+    analyticOnNhd_integral_rieszFunction_mul (μ := μ) (hφ.comp e.continuous)
+      (hc.comp_homeomorph e.toHomeomorph)
 
 end HalfPlane
 
@@ -184,7 +188,7 @@ theorem differentiable_integral_rieszFunction_mul_of_disjoint (hφ : Continuous 
 
 /-- At every zero of the Riesz constant, any entire continuation of the future Riesz
 pairing annihilates test functions supported away from the future light cone. -/
-theorem rieszPairing_eq_zero_of_disjoint (hφ : Continuous φ) (hc : HasCompactSupport φ)
+theorem eq_zero_of_rieszConst_eq_zero_of_disjoint (hφ : Continuous φ) (hc : HasCompactSupport φ)
     (hcone : ∀ p : ℝ × E, ‖p.2‖ = p.1 → p ∉ tsupport φ)
     {F : ℂ → ℂ} (hF : Differentiable ℂ F)
     (heq : ∀ z : ℂ, (finrank ℝ E : ℝ) - 1 < z.re → F z = ∫ p, rieszFunction z p * φ p ∂ν)
@@ -209,13 +213,7 @@ theorem exists_entire_rieszPairing_two_eq_zero (hodd : Odd (finrank ℝ E))
       F 2 = 0 := by
   have hd := differentiable_integral_rieszFunction_mul_of_disjoint (ν := ν) hφ hc hcone
   refine ⟨_, hd, fun _ _ ↦ rfl, ?_⟩
-  have hzero : rieszConst (finrank ℝ E) 2 = 0 := by
-    obtain ⟨k, hk⟩ := hodd
-    refine (rieszConst_eq_zero_iff _ _).mpr (.inr ⟨k - 1, ?_⟩)
-    have he : finrank ℝ E = 3 + 2 * (k - 1) := by omega
-    rw [he]
-    push_cast
-    ring
-  exact rieszPairing_eq_zero_of_disjoint (ν := ν) hφ hc hcone hd (fun _ _ ↦ rfl) hzero
+  exact eq_zero_of_rieszConst_eq_zero_of_disjoint (ν := ν) hφ hc hcone hd (fun _ _ ↦ rfl)
+    (rieszConst_two hodd h3)
 
 end TauCeti.Minkowski
