@@ -126,11 +126,12 @@ variable {G A : Type*} [CommGroup G] [CommGroup A]
 
 /-- If raising to the power `[G : H]` is a bijection of the commutative group `A`, then
 restriction of homomorphisms `G →* A` to the subgroup `H` is a bijection. This is
-`MonoidHom.existsUnique_comp_subtype_eq` for a commutative group, on which conjugation is trivial. -/
+`MonoidHom.existsUnique_comp_subtype_eq` for a commutative group, where conjugation is trivial. -/
 theorem domRestrictHom_bijective_of_bijective_pow (H : Subgroup G)
     (hA : Function.Bijective (powMonoidHom (α := A) H.index)) :
     Function.Bijective (domRestrictHom H A) := by
-  rw [show ⇑(powMonoidHom (α := A) H.index) = (· ^ H.index) from funext (powMonoidHom_apply _)] at hA
+  have hpow : ⇑(powMonoidHom (α := A) H.index) = (· ^ H.index) := funext (powMonoidHom_apply _)
+  rw [hpow] at hA
   refine (Function.bijective_iff_existsUnique _).2 fun ϕ ↦ ?_
   simp only [domRestrictHom_apply, domRestrict_eq_comp_subtype]
   exact existsUnique_comp_subtype_eq hA ϕ fun g h ↦

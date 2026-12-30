@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Separation.Connected
-import TauCeti.Geometry.Lie.Exponential.OneParameter
 
 /-!
 # Complex powers of positive-valued characters
@@ -105,8 +104,15 @@ theorem _root_.MonoidHom.finite_range_cpowCharacter_iff (f : G →* ℝ≥0ˣ) (
     by_contra hr
     exact (isPreconnected_range (by fun_prop)).infinite_of_nontrivial
       ⟨_, ⟨r, rfl⟩, _, ⟨0, rfl⟩, by simpa using hr⟩ ((h.image _).subset hsub)
-  exact eq_of_forall_exp_smul_eq (y := (0 : ℂ)) fun r ↦ by
-    simpa [← Complex.exp_eq_exp_ℂ] using hone r
+  -- For `s ≠ 0` and `r = π / ‖s‖` the number `r * s` has norm `π`, so it is not in `2πi ℤ`.
+  by_contra hs
+  obtain ⟨n, hn⟩ := exp_eq_one_iff.1 (hone (Real.pi / ‖s‖))
+  have hnorm : Real.pi = |(n : ℝ)| * (2 * Real.pi) := by
+    simpa [hs, abs_of_pos Real.pi_pos] using congrArg norm hn
+  have htwo : (1 : ℝ) = |(n : ℝ)| * 2 :=
+    mul_right_cancel₀ Real.pi_ne_zero (by linear_combination hnorm)
+  norm_cast at htwo
+  lia
 
 section NormCpow
 
