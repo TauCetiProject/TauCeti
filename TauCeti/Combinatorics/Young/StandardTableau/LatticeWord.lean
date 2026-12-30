@@ -231,18 +231,15 @@ theorem image_rowWord_univ {w : List ℕ} (hw : ∀ i, w.count i = μ.rowLen i) 
 /-- **Sums over the descent sets of the standard tableaux of a shape**: if the word `w` contains
 each row index of `μ` as many times as that row has cells, then the sum of a function of the descent
 set over the standard tableaux of shape `μ` is its sum over the rearrangements of `w` that are
-lattice words, evaluated at the ascents of each of them. -/
+lattice words, evaluated at the ascents of each of them, the descents for the reversed order of the
+letters. -/
 theorem sum_descents_eq_sum_isLatticeWord {M : Type*} [AddCommMonoid M] {w : List ℕ}
     (hw : ∀ i, w.count i = μ.rowLen i) (f : Finset ℕ → M) :
     ∑ T : StandardYoungTableau μ, f T.descents =
       ∑ r ∈ w.permutations'.toFinset with r.IsLatticeWord,
-        f {i ∈ Finset.range (r.length - 1) | r.getD i 0 < r.getD (i + 1) 0} := by
+        f (descentSet (OrderDual.toDual ∘ r.get)) := by
   rw [← image_rowWord_univ hw, Finset.sum_image rowWord_injective.injOn]
   refine Finset.sum_congr rfl fun T _ => congrArg f (Finset.ext fun i => ?_)
-  rw [mem_descents_iff_getElem_rowWord, Finset.mem_filter, Finset.mem_range]
-  by_cases h : i + 1 < T.rowWord.length
-  · rw [getD_eq_getElem _ _ h, getD_eq_getElem _ _ (Nat.lt_of_succ_lt h)]
-    exact ⟨fun ⟨_, hlt⟩ => ⟨by omega, hlt⟩, fun ⟨_, hlt⟩ => ⟨h, hlt⟩⟩
-  · exact iff_of_false (fun hi => h hi.1) fun hi => h (by omega)
+  simp [List.get_eq_getElem]
 
 end TauCeti.StandardYoungTableau

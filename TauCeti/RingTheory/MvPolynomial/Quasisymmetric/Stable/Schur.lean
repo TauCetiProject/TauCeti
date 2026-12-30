@@ -34,8 +34,8 @@ composition `α`.
   quasisymmetric functions of degree `|μ|`.
 * `TauCeti.SymmetricFunction.toQuasisymmetricFunction_of_stableSchur_shapePartition`: Gessel's
   expansion in the ring of quasisymmetric functions, and
-  `TauCeti.SymmetricFunction.toQuasisymmetricFunction_of_stableSchur`, the same expansion for the
-  Schur function of a partition of `n`.
+  `Nat.Partition.toQuasisymmetricFunction_of_stableSchur`, the same expansion for the Schur function
+  of a partition of `n`.
 * `SymmetricFunction.fundamentalBasis_repr_toQuasisymmetricFunction_of_stableSchur_shapePartition`:
   the fundamental coordinates of `ι(s_μ)` count the standard Young tableaux by descent composition.
 
@@ -83,7 +83,7 @@ theorem toQuasisymmetricFunction_of_stableSchur_shapePartition (μ : YoungDiagra
 of the Schur function `s_ν` is the sum, over the standard Young tableaux `T` of the diagram of `ν`,
 of the fundamental quasisymmetric function `F_α` of the composition `α` of `n` whose descent
 positions are the descents of `T`. -/
-theorem toQuasisymmetricFunction_of_stableSchur {n : ℕ} (ν : n.Partition) :
+theorem _root_.Nat.Partition.toQuasisymmetricFunction_of_stableSchur {n : ℕ} (ν : n.Partition) :
     toQuasisymmetricFunction R (DirectSum.of _ n (stableSchur R ν)) =
       ∑ T : StandardYoungTableau (YoungDiagram.ofPartition ν), DirectSum.of _ n
         (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n T.descents)) := by

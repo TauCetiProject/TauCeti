@@ -30,8 +30,6 @@ The complement exchanges concatenation and near-concatenation:
 read off the value of a point (`Composition.mem_boundaries_append_iff_val`) and those of `α ⊙ β`
 for possibly empty `α` and `β` (`Composition.mem_boundaries_nearAppend`).
 
-A concrete descent composition is recognized by its interior boundaries
-(`Composition.ofDescentSet_eq_iff`): no descents give `(n)`, and all of them give `(1, …, 1)`.
 On descent compositions, the complement replaces the descent set by its complement in the
 positions `{0, …, n - 2}` (`Composition.complement_ofDescentSet`), and the reversal replaces each
 descent `i` by `n - 2 - i` (`Composition.reverse_ofDescentSet`). So reading a word backwards, with
@@ -347,33 +345,6 @@ theorem sum_neg_one_pow_length_common_refinement {R : Type*} [Ring R] (α γ : C
           mul_ite, mul_one, mul_zero]
 
 /-! ### Descent compositions -/
-
-/-- **Recognizing a descent composition**: `ofDescentSet n D` is `c` exactly when the interior
-boundaries `k = i + 1` of `c` are those with `i ∈ D`. For a concrete composition this is a finite
-check. -/
-theorem ofDescentSet_eq_iff {D : Finset ℕ} {c : Composition n} :
-    ofDescentSet n D = c ↔
-      ∀ i k : Fin n, (k : ℕ) = i + 1 → ((i : ℕ) ∈ D ↔ k.castSucc ∈ c.boundaries) := by
-  refine ⟨?_, fun h => eq_of_forall_castSucc_mem_boundaries_iff fun i k hik => ?_⟩
-  · rintro rfl i k hik
-    exact (castSucc_mem_boundaries_ofDescentSet hik).symm
-  · rw [castSucc_mem_boundaries_ofDescentSet hik, h i k hik]
-
-/-- The composition of a positive `n` with no descents is `(n)`. -/
-@[simp]
-theorem ofDescentSet_empty (h : 0 < n) : ofDescentSet n ∅ = single n h :=
-  ofDescentSet_eq_iff.mpr fun i k hik => by
-    have := k.isLt
-    simp only [boundaries_single, Finset.notMem_empty, Finset.mem_insert, Finset.mem_singleton,
-      Fin.ext_iff, Fin.val_castSucc, Fin.val_zero, Fin.val_last, false_iff]
-    omega
-
-/-- The composition of `n` with all the descents `0, …, n - 2` is `(1, …, 1)`. -/
-@[simp]
-theorem ofDescentSet_range (n : ℕ) : ofDescentSet n (Finset.range (n - 1)) = ones n :=
-  ofDescentSet_eq_iff.mpr fun i k hik => by
-    simp only [boundaries_ones, Finset.mem_range, Finset.mem_univ, iff_true]
-    omega
 
 /-- **The complement of a descent composition** is the descent composition of the complementary
 set of positions in `{0, …, n - 2}`. -/

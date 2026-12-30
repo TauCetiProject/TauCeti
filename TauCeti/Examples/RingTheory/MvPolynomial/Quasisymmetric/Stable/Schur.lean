@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Combinatorics.Young.StandardTableau.Descent
-public import TauCeti.Examples.RingTheory.MvPolynomial.Quasisymmetric.Stable.PPartition
+public import TauCeti.Examples.RingTheory.MvPolynomial.Quasisymmetric.Stable.LowDegree
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Schur
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.SkewSchur
 
@@ -23,8 +23,8 @@ are listed in `TauCeti.Examples.Combinatorics.Young.StandardTableau.Descent`.
 * `ι(s_(2,2)) = F_(2,2) + F_(1,2,1)`.
 * `ι(s_((2,1)/(1))) = F_(1,1) + F_(2) = ι(h₁²)`, so `s_((2,1)/(1)) = h₁²`.
 
-The expansions of the Schur functions hold over a commutative semiring, and those of the skew Schur
-function are taken over a commutative ring.
+The expansions of the Schur functions and of `h₁²` hold over a commutative semiring, and those of
+the skew Schur function are taken over a commutative ring.
 
 ## References
 
@@ -64,7 +64,7 @@ variable (R : Type*) [CommSemiring R]
 /-- **The column `(1, 1)`**: `ι(s_(1,1)) = F_(1,1)`. -/
 example : toQuasisymmetricFunction R (of _ 2 (stableSchur R (Nat.Partition.ones 2))) =
     of _ 2 (stableFundamentalQuasisymmetric R (Composition.ones 2)) := by
-  rw [toQuasisymmetricFunction_of_stableSchur, sum_descents_oneOne fun D =>
+  rw [Nat.Partition.toQuasisymmetricFunction_of_stableSchur, sum_descents_oneOne fun D =>
       (of _ 2 (stableFundamentalQuasisymmetric R (Composition.ofDescentSet 2 D)) :
         QuasisymmetricFunction R),
     ofDescentSet_two_zero]
@@ -75,7 +75,7 @@ theorem toQuasisymmetricFunction_of_stableSchur_twoOne :
         (of _ 3 (stableSchur R (Nat.Partition.singletonSecondRow 1))) =
       of _ 3 (stableFundamentalQuasisymmetric R compositionTwoOne) +
         of _ 3 (stableFundamentalQuasisymmetric R compositionOneTwo) := by
-  rw [toQuasisymmetricFunction_of_stableSchur, sum_descents_twoOne fun D =>
+  rw [Nat.Partition.toQuasisymmetricFunction_of_stableSchur, sum_descents_twoOne fun D =>
       (of _ 3 (stableFundamentalQuasisymmetric R (Composition.ofDescentSet 3 D)) :
         QuasisymmetricFunction R),
     ofDescentSet_three_one, ofDescentSet_three_zero]
@@ -84,7 +84,7 @@ theorem toQuasisymmetricFunction_of_stableSchur_twoOne :
 example : toQuasisymmetricFunction R (of _ 4 (stableSchur R partitionTwoTwo)) =
     of _ 4 (stableFundamentalQuasisymmetric R compositionTwoTwo) +
       of _ 4 (stableFundamentalQuasisymmetric R compositionOneTwoOne) := by
-  rw [toQuasisymmetricFunction_of_stableSchur, sum_descents_twoTwo fun D =>
+  rw [Nat.Partition.toQuasisymmetricFunction_of_stableSchur, sum_descents_twoTwo fun D =>
       (of _ 4 (stableFundamentalQuasisymmetric R (Composition.ofDescentSet 4 D)) :
         QuasisymmetricFunction R),
     ofDescentSet_four_one, ofDescentSet_four_zero_two]
@@ -125,6 +125,16 @@ example :
     stableQuasisymmetricProj_stableFundamentalQuasisymmetric, fundamentalQuasisymmetric_twoOne,
     fundamentalQuasisymmetric_oneTwo]
 
+/-- `ι(h₁²) = F_(1)² = F_(1,1) + F_(2)`. -/
+theorem toQuasisymmetricFunction_hsymm_one_sq :
+    toQuasisymmetricFunction R (of _ 1 (stableHsymm R 1) ^ 2) =
+      of _ 2 (stableFundamentalQuasisymmetric R (Composition.ones 2)) +
+        of _ 2 (stableFundamentalQuasisymmetric R (Composition.single 2 two_pos)) := by
+  have h : Composition.single 1 one_pos = Composition.ones 1 := by decide
+  rw [sq, map_mul, toQuasisymmetricFunction_of,
+    stableSymmetricToQuasisymmetric_stableHsymm one_pos, h,
+    of_stableFundamentalQuasisymmetric_ones_one_mul_self, add_comm]
+
 end CommSemiring
 
 section CommRing
@@ -144,16 +154,6 @@ theorem toQuasisymmetricFunction_skewSchur_twoOne_one :
         (Composition.ofDescentSet (diagramTwoOne.card - diagramOne.card) D)) :
         QuasisymmetricFunction R), hcard,
     ofDescentSet_two_zero, Composition.ofDescentSet_empty two_pos]
-
-/-- `ι(h₁²) = F_(1)² = F_(1,1) + F_(2)`. -/
-theorem toQuasisymmetricFunction_hsymm_one_sq :
-    toQuasisymmetricFunction R (of _ 1 (stableHsymm R 1) ^ 2) =
-      of _ 2 (stableFundamentalQuasisymmetric R (Composition.ones 2)) +
-        of _ 2 (stableFundamentalQuasisymmetric R (Composition.single 2 two_pos)) := by
-  have h : Composition.single 1 one_pos = Composition.ones 1 := by decide
-  rw [sq, map_mul, toQuasisymmetricFunction_of,
-    stableSymmetricToQuasisymmetric_stableHsymm one_pos, h,
-    of_stableFundamentalQuasisymmetric_ones_one_mul_self, add_comm]
 
 /-- `s_((2,1)/(1)) = h₁²`, since both have the same image under the injective map `ι`. -/
 example : skewSchur R diagramOne diagramTwoOne = of _ 1 (stableHsymm R 1) ^ 2 :=
