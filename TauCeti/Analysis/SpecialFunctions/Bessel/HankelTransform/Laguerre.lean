@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Gaussian
 
 /-!
@@ -112,18 +113,18 @@ theorem hankelTransform_cpow_mul_exp_mul_eval_laguerre {ν : ℂ} (hν : -1 < ν
         (lam : ℂ) (by norm_num) (hνj j)).const_mul _]
   simp only [integral_const_mul, hmom]
   -- The finite identity DLMF 18.18.12 at dilation two.
-  have h := sum_coeff_laguerre_mul_eval_laguerre ν ((lam : ℂ) ^ 2 / 2) k
-  rw [show 2 * ((lam : ℂ) ^ 2 / 2) = (lam : ℂ) ^ 2 by ring] at h
-  calc ∑ j ∈ Finset.range (k + 1), (laguerre ν k).coeff j *
-        (j ! * 2 ^ j * ((lam : ℂ) ^ ν * Real.exp (-lam ^ 2 / 2)) *
-          (laguerre ν j).eval ((lam : ℂ) ^ 2 / 2))
-      = (lam : ℂ) ^ ν * Real.exp (-lam ^ 2 / 2) * ∑ j ∈ Finset.range (k + 1),
-          (laguerre ν k).coeff j * (j ! * 2 ^ j) * (laguerre ν j).eval ((lam : ℂ) ^ 2 / 2) := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun j _ ↦ by ring
-    _ = _ := by
-        rw [h]
-        ring
+  have h := sum_coeff_laguerre_mul_eval_laguerre ν 2 ((lam : ℂ) ^ 2 / 2) k
+  rw [show 2 * ((lam : ℂ) ^ 2 / 2) = (lam : ℂ) ^ 2 by ring,
+    show (1 : ℂ) - 2 = -1 by norm_num] at h
+  rw [← h, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hs : (-1 : ℂ) ^ k * ((-1) ^ j * (-1) ^ (k - j)) = 1 := by
+    rw [← pow_add, Nat.add_sub_of_le (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)),
+      TauCeti.neg_one_pow_mul_neg_one_pow]
+  rw [neg_pow (2 : ℂ)]
+  apply Eq.trans (mul_one _).symm
+  conv_lhs => rhs; rw [← hs]
+  ring
 
 /-- **The Laguerre functions are eigenfunctions of the Hankel transform** (Vilenkin–Klimyk Vol. 2
 §10.2.6 (16), p. 188): for real `ν > −1`, `k ∈ ℕ` and real `λ ≥ 0`,
@@ -133,9 +134,8 @@ theorem hankelTransform_laguerre {ν : ℝ} (hν : -1 < ν) (k : ℕ) {lam : ℝ
         (fun x => ((x ^ ν * Real.exp (-x ^ 2 / 2) * (laguerre ν k).eval (x ^ 2) : ℝ) : ℂ)) lam =
       (((-1) ^ k * lam ^ ν * Real.exp (-lam ^ 2 / 2) * (laguerre ν k).eval (lam ^ 2) : ℝ) : ℂ) := by
   -- The complex Laguerre polynomial with the real parameter `ν` is real on the real axis.
-  have hL (y : ℝ) : (laguerre (ν : ℂ) k).eval (y : ℂ) = (((laguerre ν k).eval y : ℝ) : ℂ) := by
-    have h := eval_map_apply (p := laguerre ν k) (f := ofRealHom) y
-    rwa [map_laguerre, ofRealHom_eq_coe, ofRealHom_eq_coe, ofRealHom_eq_coe] at h
+  have hL (y : ℝ) : (laguerre (ν : ℂ) k).eval (y : ℂ) = (((laguerre ν k).eval y : ℝ) : ℂ) :=
+    eval_laguerre_map ofRealHom ν y k
   have hfun : (fun x : ℝ ↦ ((x ^ ν * Real.exp (-x ^ 2 / 2) * (laguerre ν k).eval (x ^ 2) : ℝ) : ℂ))
       =ᵐ[volume.restrict (Ioi 0)] fun x ↦
         (x : ℂ) ^ (ν : ℂ) * Real.exp (-x ^ 2 / 2) * (laguerre (ν : ℂ) k).eval ((x : ℂ) ^ 2) := by
