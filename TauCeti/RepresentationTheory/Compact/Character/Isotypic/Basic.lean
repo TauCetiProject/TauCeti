@@ -242,16 +242,24 @@ theorem isotypicProjector_eq_of_equiv {sigma : ContRepresentation k G W}
   ext v
   simp only [toContinuousLinearMap_isotypicProjector, isotypicKernel_eq_of_equiv hsigma htau e]
 
-/-- **The isotypic kernel of an irreducible acts as zero on every inequivalent irreducible.** -/
+omit [FiniteDimensional k V] in
+/-- **The isotypic kernel of an irreducible acts as zero on every inequivalent irreducible**, which
+is not assumed to be finite-dimensional. -/
 theorem integratedOperator_isotypicKernel_eq_zero
     (hirrRho : Representation.IsIrreducible rho.toRepresentation)
     (sigma : ContRepresentation k G W) (hsigma : Continuous sigma)
     (hirr : Representation.IsIrreducible sigma.toRepresentation)
     (hne : IsEmpty (_root_.ContRepresentation.Equiv rho sigma)) :
     integratedOperator rho hrho (isotypicKernel sigma hsigma) = 0 := by
+  have hzero (phi : ContIntertwiningMap rho sigma) : phi.toContinuousLinearMap = 0 := by
+    rcases Representation.IsIrreducible.bijective_or_eq_zero phi.toIntertwiningMap with h | h
+    · -- A bijective intertwiner makes `V` finite-dimensional, as `W` is.
+      have : FiniteDimensional k V := .of_injective phi.toContinuousLinearMap.toLinearMap h.1
+      simp [eq_zero_of_isEmpty_equiv hirrRho hirr hne phi]
+    · ext v
+      simpa using congr($h v)
   rw [isotypicKernel, integratedOperator_smul,
-    integratedOperator_star_character_eq_zero sigma hsigma rho hrho
-      fun phi ↦ by simp [eq_zero_of_isEmpty_equiv hirrRho hirr hne phi], smul_zero]
+    integratedOperator_star_character_eq_zero sigma hsigma rho hrho hzero, smul_zero]
 
 /-- **The isotypic projector is computed blockwise.** On an invariant subspace `tau` of `rho` the
 projector is the integrated action of the same kernel on the restricted representation, read back

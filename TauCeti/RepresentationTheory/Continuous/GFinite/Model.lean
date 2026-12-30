@@ -46,6 +46,9 @@ Euclidean space (`Representation.exists_equiv_contRepresentation_euclideanSpace_
   `Fin n → k`.
 * `Representation.exists_equiv_contRepresentation_euclideanSpace_of_continuous`: over `ℝ` or `ℂ` it
   has one on a Euclidean space.
+* `Subrepresentation.continuous_dual_apply_toRepresentation_of_finiteDimensional`: a
+  finite-dimensional subrepresentation of a representation with continuous orbit maps has continuous
+  matrix coefficients.
 -/
 
 public section
@@ -91,6 +94,19 @@ theorem exists_equiv_contRepresentation_euclideanSpace_of_continuous [RCLike k] 
 
 end Representation
 
+/-- **Matrix coefficients on a finite-dimensional subrepresentation are continuous**, against the
+algebraic dual, when the orbit maps `g ↦ ρ g v` into the ambient Hausdorff topological vector space
+are. -/
+theorem Subrepresentation.continuous_dual_apply_toRepresentation_of_finiteDimensional
+    {k G E : Type*} [NontriviallyNormedField k] [CompleteSpace k] [Monoid G] [TopologicalSpace G]
+    [AddCommGroup E] [Module k E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul k E] [T2Space E] {ρ : Representation k G E} (W : Subrepresentation ρ)
+    [FiniteDimensional k W.toSubmodule] (hρ : ∀ v, Continuous fun g ↦ ρ g v)
+    (f : Module.Dual k W.toSubmodule) (w : W.toSubmodule) :
+    Continuous fun g ↦ f (W.toRepresentation g w) :=
+  f.continuous_of_finiteDimensional.comp <| continuous_induced_rng.2 <| by
+    simpa only [Function.comp_def, coe_toRepresentation_apply] using hρ w
+
 namespace ContRepresentation
 
 variable {k G E : Type*} [NontriviallyNormedField k] [CompleteSpace k] [Monoid G]
@@ -106,11 +122,9 @@ theorem exists_model_of_isGFinite (π : ContRepresentation k G E)
     ∃ (n : ℕ) (ρ : ContRepresentation k G (Fin n → k)) (_ : Continuous ρ)
       (T : (Fin n → k) →L[k] E), (∀ g x, T (ρ g x) = π g (T x)) ∧ ∃ x, T x = v := by
   obtain ⟨W, _, hvW⟩ := (π.toRepresentation.isGFinite_iff_exists_subrepresentation v).1 hv
-  -- A functional on the finite-dimensional space `W` is continuous.
-  obtain ⟨e, ρ, hρ, he⟩ := W.toRepresentation.exists_equiv_contRepresentation_of_continuous
-    fun f w ↦ f.continuous_of_finiteDimensional.comp <| continuous_induced_rng.2 <| by
-      simpa only [Function.comp_def, Subrepresentation.coe_toRepresentation_apply,
-        toRepresentation_apply] using hπ w
+  obtain ⟨e, ρ, hρ, he⟩ := W.toRepresentation.exists_equiv_contRepresentation_of_continuous <|
+    W.continuous_dual_apply_toRepresentation_of_finiteDimensional <| by
+      simpa only [toRepresentation_apply] using hπ
   refine ⟨_, ρ, hρ, W.toSubmodule.subtypeL.comp
     (e.symm.toContinuousLinearEquiv : _ →L[k] W.toSubmodule), fun g x ↦ ?_, e ⟨v, hvW⟩, by simp⟩
   obtain ⟨w, rfl⟩ := e.surjective x

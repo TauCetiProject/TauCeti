@@ -180,7 +180,7 @@ theorem commute_of_forall_conj {a : CompactHeckeAlgebra 𝕜 G}
   have ha' (g h : G) : toContinuousMap 𝕜 G a (h * g * h⁻¹) = toContinuousMap 𝕜 G a g := by
     simpa only [coe_toContinuousMap] using ha g h
   refine toContinuousMap_injective ?_
-  rw [toContinuousMap_mul, toContinuousMap_mul, convolutionCLM_toLp_comm ha']
+  rw [toContinuousMap_mul, toContinuousMap_mul, convolutionCLM_toLp_comm_of_forall_conj ha']
 
 end CompactHeckeAlgebra
 

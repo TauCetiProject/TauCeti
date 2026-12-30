@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.RepresentationTheory.GFinite
-import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.GFinite.Model
 import TauCeti.RepresentationTheory.FDRep.Continuous
 
@@ -19,8 +18,9 @@ Let `G` be a monoid with a topology and `𝕜` a field with a topology. A repres
 a `𝕜`-vector space `V` with no topology is _continuous and locally finite_ when the orbit of every
 vector spans a finite-dimensional space and all matrix coefficients `g ↦ f (ρ g v)`, for `f` in the
 algebraic dual, are continuous. The underlying `K`-representation of a compatible `(𝔤, K)`-module is
-an example (`TauCeti.GKModule.IsCompatible.isContinuousGFinite`), as is every finite-dimensional
-continuous representation over a complete nontrivially normed field.
+an example (`TauCeti.GKModule.IsCompatible.isContinuousGFinite`). So is every locally finite
+representation with continuous orbit maps on a Hausdorff topological vector space over a complete
+nontrivially normed field, in particular every finite-dimensional one.
 
 When `𝕜` is `ℝ` or `ℂ`, every vector is the image of a vector of a continuous representation on a
 Euclidean space along an intertwiner, which reduces statements about `ρ` to finite-dimensional
@@ -34,6 +34,8 @@ normed representations. For a compact group `G` such a representation is then se
 
 ## Main statements
 
+* `Representation.IsContinuousGFinite.of_continuous_apply`: a locally finite representation on a
+  Hausdorff topological vector space with continuous orbit maps is continuous and locally finite.
 * `Representation.IsContinuousGFinite.subrepresentation`: a subrepresentation of a continuous
   locally finite representation is one.
 * `Representation.IsContinuousGFinite.exists_model`: every vector comes from a continuous
@@ -61,18 +63,23 @@ structure IsContinuousGFinite [Field 𝕜] [TopologicalSpace 𝕜] [Module 𝕜 
   /-- The matrix coefficients are continuous. -/
   continuous_dual_apply (f : Module.Dual 𝕜 V) (v : V) : Continuous fun g ↦ f (ρ g v)
 
-/-- A continuous representation on a finite-dimensional normed space over a complete nontrivially
-normed field is continuous and locally finite. -/
-theorem _root_.ContRepresentation.isContinuousGFinite [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
-    {π : ContRepresentation 𝕜 G E} (hπ : Continuous π) :
-    π.toRepresentation.IsContinuousGFinite where
-  isGFinite _ := .of_finiteDimensional _
-  continuous_dual_apply f _ := by
-    simpa only [ContRepresentation.toRepresentation_apply, Function.comp_def] using
-      f.continuous_of_finiteDimensional.comp (hπ.clm_apply continuous_const)
-
 namespace IsContinuousGFinite
+
+/-- **Locally finite representations with continuous orbit maps** on a Hausdorff topological vector
+space over a complete nontrivially normed field are continuous and locally finite: every functional
+in the algebraic dual is continuous on the finite-dimensional span of an orbit. On a
+finite-dimensional space `hfin` is `Representation.IsGFinite.of_finiteDimensional`. -/
+theorem of_continuous_apply [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [Module 𝕜 V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul 𝕜 V] [T2Space V]
+    {ρ : Representation 𝕜 G V} (hρ : ∀ v, Continuous fun g ↦ ρ g v)
+    (hfin : ∀ v, ρ.IsGFinite v) : ρ.IsContinuousGFinite where
+  isGFinite := hfin
+  continuous_dual_apply f v := by
+    obtain ⟨W, _, hvW⟩ := (ρ.isGFinite_iff_exists_subrepresentation v).1 (hfin v)
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply,
+      Subrepresentation.coe_toRepresentation_apply] using
+        W.continuous_dual_apply_toRepresentation_of_finiteDimensional hρ
+          (f ∘ₗ W.toSubmodule.subtype) ⟨v, hvW⟩
 
 /-- A subrepresentation of a continuous locally finite representation is one. -/
 theorem subrepresentation [Field 𝕜] [TopologicalSpace 𝕜] [Module 𝕜 V] {ρ : Representation 𝕜 G V}

@@ -54,8 +54,8 @@ presupposing that any exist.
 * `TauCeti.convolutionCLM_apply_eq_integral_inv_mul`: the translated formula
   `(k * f) x = ∫ z, k z * f (z⁻¹ * x)` for every `L²` function `f`.
 * `TauCeti.convolutionCLM_toLp_apply`: the same formula for a continuous representative.
-* `TauCeti.convolutionCLM_toLp_comm`: a class function commutes with every continuous function
-  under convolution.
+* `TauCeti.convolutionCLM_toLp_comm_of_forall_conj`: a class function commutes with every
+  continuous function under convolution.
 * `TauCeti.integral_convolutionCLM_toLp_smul`: integrating a vector-valued function against a
   convolution is a double integral.
 * `ContRepresentation.integratedOperator_convolutionCLM_toLp`: integrating a representation turns
@@ -257,8 +257,8 @@ theorem convolutionCLM_toLp_apply (k f : C(G, 𝕜)) (x : G) :
 
 /-- **A class function is central for convolution**: `k * f = f * k` for every continuous `f` when
 `k` is constant on conjugacy classes. -/
-theorem convolutionCLM_toLp_comm {k : C(G, 𝕜)} (hk : ∀ g h : G, k (h * g * h⁻¹) = k g)
-    (f : C(G, 𝕜)) :
+theorem convolutionCLM_toLp_comm_of_forall_conj {k : C(G, 𝕜)}
+    (hk : ∀ g h : G, k (h * g * h⁻¹) = k g) (f : C(G, 𝕜)) :
     convolutionCLM k (ContinuousMap.toLp 2 (haarProb G) 𝕜 f) =
       convolutionCLM f (ContinuousMap.toLp 2 (haarProb G) 𝕜 k) := by
   ext x

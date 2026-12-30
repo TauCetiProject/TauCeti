@@ -157,7 +157,7 @@ theorem integratedAction_convolutionCLM_toLp (hρ : ρ.IsContinuousGFinite) (a b
     integratedOperator_convolutionCLM_toLp, ContinuousLinearMap.comp_apply]
 
 /-- A class function acts by a `G`-equivariant operator. -/
-theorem integratedAction_apply_comm (hρ : ρ.IsContinuousGFinite) {a : C(G, 𝕜)}
+theorem integratedAction_apply_comm_of_forall_conj (hρ : ρ.IsContinuousGFinite) {a : C(G, 𝕜)}
     (ha : ∀ g h, a (h * g * h⁻¹) = a g) (g : G) (v : V) :
     hρ.integratedAction a (ρ g v) = ρ g (hρ.integratedAction a v) := by
   obtain ⟨n, π, hπ, T, hT, x, rfl⟩ := hρ.exists_model v
@@ -208,11 +208,11 @@ theorem map_heckeAction (hρ : ρ.IsContinuousGFinite) (hσ : σ.IsContinuousGFi
   simpa only [heckeAction_eq_integratedAction] using hρ.map_integratedAction hσ φ _ v
 
 /-- A class function in the Hecke algebra, such as `e_σ`, acts by a `G`-equivariant operator. -/
-theorem heckeAction_apply_comm (hρ : ρ.IsContinuousGFinite) {a : CompactHeckeAlgebra 𝕜 G}
-    (ha : ∀ g h, a (h * g * h⁻¹) = a g) (g : G) (v : V) :
+theorem heckeAction_apply_comm_of_forall_conj (hρ : ρ.IsContinuousGFinite)
+    {a : CompactHeckeAlgebra 𝕜 G} (ha : ∀ g h, a (h * g * h⁻¹) = a g) (g : G) (v : V) :
     hρ.heckeAction a (ρ g v) = ρ g (hρ.heckeAction a v) := by
   rw [heckeAction_eq_integratedAction]
-  exact hρ.integratedAction_apply_comm
+  exact hρ.integratedAction_apply_comm_of_forall_conj
     (by simpa only [CompactHeckeAlgebra.coe_toContinuousMap] using ha) g v
 
 /-- **Every vector is fixed by some `e_S`**: over an algebraically closed field, for a skeleton of
