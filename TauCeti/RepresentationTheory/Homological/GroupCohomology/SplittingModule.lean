@@ -336,21 +336,18 @@ include hψ in
 augmentation ideal. -/
 theorem span_range_splittingModuleIncl_union_eq_top :
     Submodule.span k (Set.range (splittingModuleIncl A u) ∪ Set.range ψ) = ⊤ := by
-  refine eq_top_iff.2 fun x _ ↦ ?_
   set N := Submodule.span k (Set.range (splittingModuleIncl A u) ∪ Set.range ψ)
-  -- The image of `N` in `I_G` contains the `[g] - [1]`, so some `y ∈ N` has the image of `x`.
+  -- `N` contains the kernel `A` of the projection to `I_G`, and its image contains the `[g] - [1]`.
+  have hker : LinearMap.ker (splittingModuleProj A u).hom.toLinearMap ≤ N := by
+    rw [ker_splittingModuleProj_eq_range]
+    rintro _ ⟨a, rfl⟩
+    exact Submodule.subset_span (Or.inl ⟨a, rfl⟩)
   have hmap : N.map (splittingModuleProj A u).hom.toLinearMap = ⊤ := by
     rw [eq_top_iff, ← TauCeti.AugmentationIdeal.span_range_singleSub_one_eq_top, Submodule.span_le]
     rintro _ ⟨g, rfl⟩
     exact ⟨ψ g, Submodule.subset_span (Or.inr ⟨g, rfl⟩),
       (Representation.IntertwiningMap.toLinearMap_apply _ _ _ _).trans (hψ g)⟩
-  obtain ⟨y, hy, hxy⟩ := hmap.ge (Submodule.mem_top (x := (splittingModuleProj A u).hom x))
-  have hker : x - y ∈ LinearMap.ker (splittingModuleProj A u).hom.toLinearMap := by
-    rw [LinearMap.mem_ker, map_sub, hxy, Representation.IntertwiningMap.toLinearMap_apply, sub_self]
-  rw [ker_splittingModuleProj_eq_range] at hker
-  obtain ⟨a, ha⟩ := hker
-  rw [← sub_add_cancel x y, ← ha]
-  exact N.add_mem (Submodule.subset_span (Or.inl ⟨a, rfl⟩)) hy
+  rw [← Submodule.comap_map_eq_self hker, hmap, Submodule.comap_top]
 
 include hψ in
 /-- **Linear maps out of the splitting module.** Given lifts `ψ g` of the elements `[g] - [1]` of
