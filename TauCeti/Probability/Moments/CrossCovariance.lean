@@ -356,12 +356,8 @@ of the squared norm of `U + V` is the sum of the integrals of their squared norm
 theorem integral_norm_add_sq [IsFiniteMeasure P] (h : HasCrossCov P U V 0)
     (hU : MemLp U 2 P) (hV : MemLp V 2 P) (hU0 : ∫ ω, U ω ∂P = 0) :
     ∫ ω, ‖U ω + V ω‖ ^ 2 ∂P = ∫ ω, ‖U ω‖ ^ 2 ∂P + ∫ ω, ‖V ω‖ ^ 2 ∂P := by
-  have hUU := (memLp_two_iff_integrable_sq_norm hU.aestronglyMeasurable).mp hU
-  have hVV := (memLp_two_iff_integrable_sq_norm hV.aestronglyMeasurable).mp hV
-  have hUV := (hU.integrable_inner (𝕜 := ℝ) hV).const_mul 2
-  simp_rw [norm_add_sq_real]
-  rw [integral_add (hUU.fun_add hUV) hVV, integral_add hUU hUV, integral_const_mul,
-    h.integral_inner_of_isFiniteMeasure hU hV, hU0]
+  apply hU.integral_norm_add_sq_of_integral_inner_eq_zero (𝕜 := ℝ) hV
+  rw [h.integral_inner_of_isFiniteMeasure hU hV, hU0]
   simp
 
 end HasCrossCov

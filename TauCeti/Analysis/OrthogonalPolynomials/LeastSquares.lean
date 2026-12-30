@@ -15,16 +15,19 @@ import TauCeti.RingTheory.Polynomial.DegreeLT
 /-!
 # Least-squares approximation by orthogonal polynomials
 
-Let `μ` be a measure on `ℝ` with finite moments, with pairing `⟨p, q⟩ = ∫ p q dμ` on the real
+Let `μ` be a measure on `ℝ` with pairing `⟨p, q⟩ = ∫ p q dμ` on the real
 polynomials. This file proves the two extremal properties of orthogonal polynomials in `L²(μ)`.
 
-* Among the monic polynomials of degree `n`, the monic orthogonal polynomial `monic μ n` has the
-  least squared norm `∫ q² dμ`, and it is the only minimizer when the support of `μ` has at least
-  `n` points.
-* For an orthogonal system `p` with squared norms `h_k` and a function `f ∈ L²(μ)` with
+* Assume all moments of `μ` are finite. Among the monic polynomials of degree `n`,
+  the monic orthogonal polynomial `monic μ n` has the least squared norm `∫ q² dμ`.
+  It is the only minimizer when the support of `μ` has at least `n` points.
+* Assume moments of `μ` are finite through order `2 * n`.
+  For an orthogonal system `p` with squared norms `h_k` and a function `f ∈ L²(μ)` with
   coefficients `λ_k = (∫ f p_k dμ) / h_k`, the partial sum `S_n f = ∑_{k ≤ n} λ_k p_k` is a best
   approximation of `f` in `L²(μ)` by polynomials of degree at most `n`, and every best
-  approximation equals it `μ`-almost everywhere.
+  approximation equals it `μ`-almost everywhere. For polynomial representation, residual
+  orthogonality and uniqueness of the polynomial with orthogonal residual, it suffices that
+  `f * t` be integrable for every polynomial `t` of degree at most `n`.
 
 Both follow from Pythagoras' theorem: the residual is orthogonal to the polynomials of lower
 degree, respectively of degree at most `n`. No support condition is needed for the least-squares
@@ -43,6 +46,8 @@ statements: where `h_k = 0` the polynomial `p_k` vanishes `μ`-almost everywhere
   `eq_of_integral_sub_mul_eval_eq_zero` gives uniqueness.
 * `TauCeti.OrthogonalPolynomials.integral_sub_partialSum_mul_eval_eq_zero`: the residual
   `f - S_n f` is orthogonal to every polynomial of degree at most `n`.
+* `integral_sub_mul_eval_eq_zero_iff_forall_integral_sq_sub_le` characterizes orthogonality of
+  the residual by minimal squared error for `f ∈ L²(μ)`.
 * `TauCeti.OrthogonalPolynomials.integral_sq_sub_eval_eq_add`: for `q` of degree at most `n`,
   `∫ (f - q)² dμ = ∫ (f - S_n f)² dμ + ∫ (S_n f - q)² dμ`.
 * `TauCeti.OrthogonalPolynomials.integral_sq_sub_partialSum_le`: the least-squares property
@@ -294,7 +299,7 @@ theorem integral_sub_partialSum_mul_eval_eq_zero
 /-- With finite moments through order `2 * n`, a polynomial of degree at most `n` minimizes
 the squared error for `f ∈ L²(μ)` exactly when its residual is orthogonal to every polynomial
 of degree at most `n`. -/
-theorem integral_sub_mul_eval_eq_zero_iff_minimizes {p : ℝ[X]}
+theorem integral_sub_mul_eval_eq_zero_iff_forall_integral_sq_sub_le {p : ℝ[X]}
     (hint : ∀ k ≤ 2 * n, Integrable (fun x : ℝ => x ^ k) μ)
     (hf : MemLp f 2 μ) (hp : p.natDegree ≤ n) :
     (∀ r : ℝ[X], r.natDegree ≤ n → ∫ x, (f x - p.eval x) * r.eval x ∂μ = 0) ↔

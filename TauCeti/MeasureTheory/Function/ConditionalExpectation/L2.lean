@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.Order.Filter.Extr
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpL2
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
@@ -84,24 +85,13 @@ theorem integral_norm_sub_sq_eq_add_condExp [IsFiniteMeasure μ] (hm : m ≤ mΩ
   have hc : MemLp (μ[g | m]) 2 μ := hg.condExp one_le_two
   have ha : MemLp (fun ω ↦ f ω - μ[g | m] ω) 2 μ := hf₂.sub hc
   have hb : MemLp (fun ω ↦ μ[g | m] ω - g ω) 2 μ := hc.sub hg
-  have hab : Integrable (fun ω ↦ inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω)) μ :=
-    memLp_one_iff_integrable.1 <| ha.of_bilin (fun u v ↦ inner ℝ u v) 1 hb continuous_inner
-      (.of_forall fun ω ↦ by simpa using nnNorm_inner_le_nnNorm _ _)
   -- The cross term vanishes because `f - μ[g | m]` is `m`-measurable.
   have hcross : ∫ ω, inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω) ∂μ = 0 := by
     have h := integral_inner_sub_condExp hm (f := fun ω ↦ f ω - μ[g | m] ω)
       (hf.sub stronglyMeasurable_condExp.aestronglyMeasurable) (hg.integrable one_le_two)
     simp_rw [← neg_sub (g _), inner_neg_right, integral_neg, h, neg_zero]
-  have hsplit (ω : Ω) : ‖f ω - g ω‖ ^ 2 = ‖f ω - μ[g | m] ω‖ ^ 2 +
-      2 * inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω) + ‖μ[g | m] ω - g ω‖ ^ 2 := by
-    rw [← norm_add_sq_real, sub_add_sub_cancel]
-  have h₁ := ha.integrable_norm_pow two_ne_zero
-  have h₂ := hab.const_mul 2
-  have h₁₂ : Integrable (fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2 +
-      2 * inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω)) μ := h₁.add h₂
-  simp_rw [hsplit]
-  rw [integral_add h₁₂ (hb.integrable_norm_pow two_ne_zero), integral_add h₁ h₂,
-    integral_const_mul, hcross, mul_zero, add_zero]
+  simpa only [sub_add_sub_cancel] using
+    ha.integral_norm_add_sq_of_integral_inner_eq_zero (𝕜 := ℝ) hb hcross
 
 /-- **Pythagoras for the conditional expectation, in `[0, ∞]`.** For a finite measure, an
 integrable `g` and an a.e. `m`-measurable `f`, with values in a complete real inner product space,

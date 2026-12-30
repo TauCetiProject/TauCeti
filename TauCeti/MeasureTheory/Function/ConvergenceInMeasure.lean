@@ -1013,10 +1013,8 @@ theorem tendsto_measure_lintegral_enorm_add_sq {α β ι E : Type*}
     (.of_forall fun _ ↦ zero_le) (hf.mono fun i hi ↦ (measure_mono fun y hy ↦ ?_).trans
       (measure_union_le _ _))
   have hbd : (∫⁻ x, ‖f i x y + g i x y‖ₑ ^ 2 ∂μ) ≤
-      2 * ((∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ) + ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ) := by
-    simpa only [Pi.zero_apply, sub_zero, sub_neg_eq_add, eNorm_neg] using
-      TauCeti.lintegral_enorm_sub_sq_le_two_mul (f := (f i · y)) (g := fun x ↦ -g i x y)
-        (h := 0) (by simpa only [Pi.zero_apply, sub_zero] using hi y)
+      2 * ((∫⁻ x, ‖f i x y‖ₑ ^ 2 ∂μ) + ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ) :=
+    TauCeti.lintegral_enorm_add_sq_le_two_mul (hi y)
   by_contra hnot
   simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le] at hnot
   have h4 : (2 : ℝ≥0∞) * (ε / 4 + ε / 4) ≤ ε := by

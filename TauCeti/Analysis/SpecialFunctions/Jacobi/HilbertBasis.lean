@@ -110,8 +110,8 @@ theorem exists_hilbertBasis_jacobiFunction (hα : -1 < α) (hβ : -1 < β) :
   exact ⟨hilbertBasisOfOrthogonalSystem _ _ _ hw hm hc horth hmem hcomplete,
     coeFn_hilbertBasisOfOrthogonalSystem _ _ _ hw hm hc horth hmem hcomplete⟩
 
-/-- Parseval's identity for square-integrable functions and unnormalized Jacobi polynomials
-with squared norms `jacobiNormSq α β n`. -/
+/-- For `-1 < α` and `-1 < β`, Parseval's identity for square-integrable functions and
+unnormalized Jacobi polynomials with squared norms `jacobiNormSq α β n`. -/
 theorem hasSum_norm_integral_mul_jacobi_sq {g : ℝ → 𝕜} (hα : -1 < α) (hβ : -1 < β)
     (hg : MemLp g 2 (jacobiMeasure α β)) :
     HasSum (fun n ↦ ‖∫ x, g x * algebraMap ℝ 𝕜 ((jacobi α β n).eval x)

@@ -89,7 +89,8 @@ theorem weightedNormSq_add_le [TopologicalSpace E] [ESeminormedAddMonoid E] {g :
     weightedNormSq α β (g + h) ≤ 2 * (weightedNormSq α β g + weightedNormSq α β h) :=
   lintegral_enorm_add_sq_le_two_mul (f := g) (g := h) (hg.pow_const 2)
 
-/-- The squared weighted norm agrees with the square of the standard `L²` seminorm. -/
+/-- For an almost everywhere strongly measurable function, the squared weighted norm
+agrees with the square of the standard `L²` seminorm. -/
 theorem weightedNormSq_eq_eLpNorm_sq [TopologicalSpace E] [ENorm E] {g : ℝ → E}
     (hg : AEStronglyMeasurable g (jacobiMeasure α β)) :
     weightedNormSq α β g = eLpNorm g 2 (jacobiMeasure α β) ^ 2 :=

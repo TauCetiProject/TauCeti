@@ -114,7 +114,8 @@ theorem IsWeightedProjection.smul (hp : IsWeightedProjection α β N u p) (c : �
   simp only [Pi.smul_apply, eval_smul, smul_eq_mul, ← mul_sub, mul_assoc]
   rw [integral_const_mul, hp.integral_eq_zero hr, mul_zero]
 
-/-- The sum of weighted projections projects the sum of integrable inputs. -/
+/-- For `-1 < α` and `-1 < β`, the sum of weighted projections
+projects the sum of integrable inputs. -/
 theorem IsWeightedProjection.add (hp : IsWeightedProjection α β N u p) {v : ℝ → ℝ} {q : ℝ[X]}
     (hq : IsWeightedProjection α β N v q) (hα : -1 < α) (hβ : -1 < β)
     (hu : Integrable u (jacobiMeasure α β)) (hv : Integrable v (jacobiMeasure α β)) :
@@ -128,7 +129,8 @@ theorem IsWeightedProjection.add (hp : IsWeightedProjection α β N u p) {v : �
     ((hv.sub (hm q)).mul_eval_jacobiMeasure r),
     hp.integral_eq_zero hr, hq.integral_eq_zero hr, zero_add]
 
-/-- The difference of weighted projections projects the difference of integrable inputs. -/
+/-- For `-1 < α` and `-1 < β`, the difference of weighted projections
+projects the difference of integrable inputs. -/
 theorem IsWeightedProjection.sub (hp : IsWeightedProjection α β N u p) {v : ℝ → ℝ} {q : ℝ[X]}
     (hq : IsWeightedProjection α β N v q) (hα : -1 < α) (hβ : -1 < β)
     (hu : Integrable u (jacobiMeasure α β)) (hv : Integrable v (jacobiMeasure α β)) :
@@ -136,7 +138,8 @@ theorem IsWeightedProjection.sub (hp : IsWeightedProjection α β N u p) {v : �
   simpa only [neg_one_smul, sub_eq_add_neg] using
     hp.add (hq.smul (-1)) hα hβ hu (hv.smul (-1 : ℝ))
 
-/-- An integrable function has at most one weighted projection for each degree bound `N`. -/
+/-- For `-1 < α` and `-1 < β`, an integrable function has at most one
+weighted projection for each degree bound `N`. -/
 theorem IsWeightedProjection.eq (hα : -1 < α) (hβ : -1 < β) (hu : Integrable u (jacobiMeasure α β))
     (hp : IsWeightedProjection α β N u p) {q : ℝ[X]} (hq : IsWeightedProjection α β N u q) :
     p = q :=
@@ -144,7 +147,8 @@ theorem IsWeightedProjection.eq (hα : -1 < α) (hβ : -1 < β) (hu : Integrable
   eq_of_integral_sub_mul_eval_eq_zero (fun k _ ↦ hμ.integrable_pow k) (by simp [hμ.encard_support])
     (fun t _ ↦ hu.mul_eval_jacobiMeasure t) hp.natDegree_le hq.natDegree_le hp.2 hq.2
 
-/-- An integrable function has exactly one weighted projection for each degree bound `N`. -/
+/-- For `-1 < α` and `-1 < β`, an integrable function has exactly one
+weighted projection for each degree bound `N`. -/
 theorem existsUnique_isWeightedProjection (hα : -1 < α) (hβ : -1 < β)
     (hu : Integrable u (jacobiMeasure α β)) (N : ℕ) : ∃! p, IsWeightedProjection α β N u p := by
   obtain ⟨p, hp, -, horth⟩ := exists_partialSum_eq_eval N
@@ -153,9 +157,10 @@ theorem existsUnique_isWeightedProjection (hα : -1 < α) (hβ : -1 < β)
     (fun t _ ↦ hu.mul_eval_jacobiMeasure t)
   exact existsUnique_of_exists_of_unique ⟨p, hp, horth⟩ fun _ _ h₁ h₂ ↦ h₁.eq hα hβ hu h₂
 
-/-- For square-integrable data the weighted projections are precisely the minimizers of
-squared weighted error among polynomials of degree at most `N`. -/
-theorem isWeightedProjection_iff_minimizes (hα : -1 < α) (hβ : -1 < β)
+/-- For `-1 < α` and `-1 < β` and square-integrable data, the weighted projections are
+precisely the minimizers of squared weighted error among polynomials of degree
+at most `N`. -/
+theorem isWeightedProjection_iff_forall_weightedNormSq_sub_le (hα : -1 < α) (hβ : -1 < β)
     (hu : MemLp u 2 (jacobiMeasure α β)) :
     IsWeightedProjection α β N u p ↔ p.natDegree ≤ N ∧ ∀ q : ℝ[X], q.natDegree ≤ N →
       weightedNormSq α β (fun x ↦ u x - p.eval x) ≤
@@ -165,13 +170,15 @@ theorem isWeightedProjection_iff_minimizes (hα : -1 < α) (hβ : -1 < β)
   have hμ := isOrthogonalityMeasure_jacobiMeasure hα hβ
   have hmem (r : ℝ[X]) : MemLp (fun x ↦ u x - r.eval x) 2 (jacobiMeasure α β) :=
     hu.sub (hμ.memLp_eval ENNReal.ofNat_ne_top r)
-  rw [integral_sub_mul_eval_eq_zero_iff_minimizes (fun k _ ↦ hμ.integrable_pow k) hu hp]
+  rw [integral_sub_mul_eval_eq_zero_iff_forall_integral_sq_sub_le
+    (fun k _ ↦ hμ.integrable_pow k) hu hp]
   refine forall_congr' fun q ↦ forall_congr' fun _ ↦ ?_
   rw [weightedNormSq_eq_ofReal_integral (hmem p), weightedNormSq_eq_ofReal_integral (hmem q),
     ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ sq_nonneg _)]
   simp only [Real.norm_eq_abs, sq_abs]
 
-/-- The weighted projection minimizes squared error among polynomials of degree at most `N`. -/
+/-- For `-1 < α` and `-1 < β` and almost everywhere strongly measurable `u`, the weighted
+projection minimizes squared error among polynomials of degree at most `N`. -/
 theorem IsWeightedProjection.weightedNormSq_sub_le (hp : IsWeightedProjection α β N u p)
     (hα : -1 < α) (hβ : -1 < β) (hu : AEStronglyMeasurable u (jacobiMeasure α β))
     {q : ℝ[X]} (hq : q.natDegree ≤ N) :
@@ -184,9 +191,10 @@ theorem IsWeightedProjection.weightedNormSq_sub_le (hp : IsWeightedProjection α
   have hu : MemLp u 2 (jacobiMeasure α β) := by
     have hsub := (weightedNormSq_lt_top_iff (hu.sub hqL.aestronglyMeasurable)).mp h
     exact (memLp_sub_iff_memLp_left' hqL).mp hsub
-  exact ((isWeightedProjection_iff_minimizes hα hβ hu).mp hp).2 q hq
+  exact ((isWeightedProjection_iff_forall_weightedNormSq_sub_le hα hβ hu).mp hp).2 q hq
 
-/-- **Error of the weighted projection, with explicit factors.** Let `u` be `C^m` on `(-1, 1)`
+/-- **Error of the weighted projection, with explicit factors.** Assume `-1 < α` and `-1 < β`.
+Let `u` be `C^m` on `(-1, 1)`
 and suppose `IsWeightedProjection α β N u p`. For `l ≤ m ≤ N + 1` the squared norm of the `l`-th
 derivative of `u - p`, times the product of `(N + 1 - j) (N + α + β + 2 + j)` over `l ≤ j < m`, is
 at most the squared norm of the `m`-th derivative of `u`. The `j`-th derivative is measured with
@@ -249,7 +257,8 @@ theorem IsWeightedProjection.prod_mul_weightedNormSq_iteratedDeriv_le (hα : -1 
     have := j.cast_nonneg (α := ℝ)
     exact mul_nonneg (by linarith) (by linarith)
 
-/-- **Error of the weighted projection.** Let `u` be `C^m` on `(-1, 1)` and suppose
+/-- **Error of the weighted projection.** Assume `-1 < α` and `-1 < β`.
+Let `u` be `C^m` on `(-1, 1)` and suppose
 `IsWeightedProjection α β N u p`. For `l ≤ m ≤ N + 1` `N ^ (2 (m - l))` times the
 squared norm of the `l`-th derivative of `u - p` is at most `m ^ (m - l)` times that of the `m`-th
 derivative of `u`, where the `j`-th derivative is measured with the parameters `α + j` and
@@ -284,8 +293,8 @@ theorem IsWeightedProjection.pow_mul_weightedNormSq_iteratedDeriv_le (hα : -1 <
       gcongr
       exact hp.prod_mul_weightedNormSq_iteratedDeriv_le hα hβ hu hlm hmN
 
-/-- **Error of the weighted projection, uniform form.** For fixed `α`, `β` and `m`, a constant
-`C` serves for every degree `N ≥ m - 1`, every `u` of class `C^m` on `(-1, 1)`, every `p`
+/-- **Error of the weighted projection, uniform form.** Fix `α > -1`, `β > -1` and `m`.
+A constant `C` serves for every degree `N ≥ m - 1`, every `u` of class `C^m` on `(-1, 1)`, every `p`
 satisfying `IsWeightedProjection α β N u p` and every order `l ≤ m` in
 `N ^ (2 (m - l)) ‖∂^l (u - p)‖² ≤ C ‖∂^m u‖²`. If the norm on the right is
 infinite, the inequality is trivial. The explicit estimate
