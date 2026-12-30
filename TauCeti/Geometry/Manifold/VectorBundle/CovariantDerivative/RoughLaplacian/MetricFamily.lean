@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SmoothFamily
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Family
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.SmoothFamily
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Hom
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram.Family
-import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
@@ -26,7 +26,12 @@ covariant derivative
 `∇²_p σ(X, Y) = ∇_X (∇_Y σ) - ∇_{∇ᵖ_X Y} σ`.
 
 This file shows that `(p, x) ↦ (∇*∇_p σ)(x)` is jointly smooth
-(`CovariantDerivative.contMDiff_uncurry_roughLaplacian_leviCivitaConnection`).
+(`CovariantDerivative.contMDiff_uncurry_roughLaplacian_leviCivitaConnection`). The connection on `V`
+and the section may vary too: the Levi-Civita connections `∇ᵖ` are a smooth family of connections
+(`TauCeti.Manifold.isSmoothConnectionFamily_leviCivitaConnection`), so for a smooth family `Dᵖ` of
+connections on `V`, of finite rank, and a jointly smooth family `σ_p` of sections,
+`(p, x) ↦ (Dᵖ*Dᵖ σ_p)(x)`, formed with `g_p`, is jointly smooth
+(`TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_roughLaplacian_leviCivitaConnection`).
 
 In the chart frame `Fᵢ` at a point, whose Gram matrix for `g_p` has inverse `(gⁱʲ_p)`,
 
@@ -38,7 +43,8 @@ smooth (`TauCeti.Manifold.contMDiffAt_chartInvGramMatrix_family`), and so are th
 (`Bundle.ContMDiffRiemannianMetric.contMDiffOn_uncurry_leviCivitaConnection`). So the second
 covariant derivatives along smooth vector fields are jointly smooth
 (`CovariantDerivative.contMDiffOn_uncurry_secondCovariantDerivative_leviCivitaConnection`), and the
-sum above gives the result.
+sum above gives the result
+(`TauCeti.Manifold.contMDiffAt_roughLaplacian_of_contMDiffAt_secondCovariantDerivative`).
 
 ## References
 
@@ -124,27 +130,51 @@ theorem contMDiff_uncurry_roughLaplacian_leviCivitaConnection
   · refine ((contMDiff_zeroSection ℝ V).comp contMDiff_snd).congr fun q ↦ ?_
     let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g q.1).toRiemannianMetric⟩
     exact congrArg (TotalSpace.mk' F q.2) (roughLaplacian_of_not_contMDiff cov _ hσ q.2)
-  rintro ⟨p, α⟩
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  let e := trivializationAt E (TangentSpace I) α
-  have hα : α ∈ e.baseSet := mem_baseSet_trivializationAt' α
-  have hnhds : univ ×ˢ e.baseSet ∈ 𝓝 (p, α) :=
-    (isOpen_univ.prod e.open_baseSet).mem_nhds ⟨mem_univ p, hα⟩
-  have hF := contMDiffOn_chartLocalFrame (I := I) (n := ∞) α
-  -- Near `α`, `∇*∇σ = -∑ᵢⱼ gⁱʲ_p ∇²σ(Fᵢ, Fⱼ)` in the chart frame at `α`.
-  have hsum := ContMDiffAt.sum_sectionAlong Finset.univ _ contMDiffAt_snd fun i _ ↦
-    ContMDiffAt.sum_sectionAlong Finset.univ _ contMDiffAt_snd fun j _ ↦
-      (contMDiffAt_chartInvGramMatrix_family (r := fun p ↦ (g p).toRiemannianMetric)
-        hα (hg (p, α)) i j).neg.smul_totalSpace
-      ((cov.contMDiffOn_uncurry_secondCovariantDerivative_leviCivitaConnection e.open_baseSet
-        hg.contMDiffOn hσ (hF i) (hF j)).contMDiffAt hnhds)
-  refine hsum.congr_of_eventuallyEq ?_
-  filter_upwards [hnhds] with q hq
-  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g q.1).toRiemannianMetric⟩
-  refine congrArg (TotalSpace.mk' F q.2) ?_
-  have hq' : q.2 ∈ (chartAt H α).source := by simpa [e] using hq.2
-  refine (roughLaplacian_def cov _ σ q.2).trans ?_
-  rw [metricTrace_eq_sum_chartInvGramMatrix α hq']
-  simp
+  -- Near each point, the rough Laplacian is a sum of second covariant derivatives along the chart
+  -- frame, which are jointly smooth.
+  exact fun q₀ ↦ contMDiffAt_roughLaplacian_of_contMDiffAt_secondCovariantDerivative
+    (g := fun p ↦ (g p).toRiemannianMetric) (cov := fun _ ↦ cov)
+    (covT := fun p ↦ (g p).leviCivitaConnection) (σ := fun _ ↦ σ) (hg q₀) fun X Y hX hY ↦
+      (cov.contMDiffOn_uncurry_secondCovariantDerivative_leviCivitaConnection isOpen_univ
+        hg.contMDiffOn hσ hX.contMDiffOn hY.contMDiffOn).contMDiffAt (by simp)
 
 end CovariantDerivative
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
+  {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
+  {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] [IsManifold IP 1 P]
+  {g : P → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+
+variable [T2Space M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {cov : P → CovariantDerivative I F V}
+  [∀ p, CovariantDerivative.ContMDiffCovariantDerivative (cov p) ∞]
+
+/-- **Joint smoothness of the rough Laplacian when the metric and the connection vary.** Let `g_p`
+be Riemannian metrics on `M` whose inner products are jointly smooth in the parameter `p` and the
+point, `∇ᵖ` a smooth family of connections on `V`, and `σ_p` a jointly smooth family of sections.
+Then the rough Laplacians `(∇ᵖ*∇ᵖ σ_p)(x)`, formed with `g_p` and its Levi-Civita connection, are
+jointly smooth in `(p, x)`. -/
+theorem IsSmoothConnectionFamily.contMDiff_roughLaplacian_leviCivitaConnection
+    (hcov : IsSmoothConnectionFamily IP cov)
+    (hg : ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+      (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+        q.2 ((g q.1).inner q.2)))
+    {σ : P → Π x : M, V x} (hσ : ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, F)) ∞
+      fun q : P × M ↦ TotalSpace.mk' F q.2 (σ q.1 q.2)) :
+    ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, F)) ∞ fun q : P × M ↦ TotalSpace.mk' F q.2
+      (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g q.1).toRiemannianMetric⟩
+      (cov q.1).roughLaplacian (g q.1).leviCivitaConnection (σ q.1) q.2) :=
+  hcov.contMDiff_roughLaplacian_of_contMDiff_metric
+    (isSmoothConnectionFamily_leviCivitaConnection hg) (g := fun p ↦ (g p).toRiemannianMetric) hg hσ
+
+end TauCeti.Manifold

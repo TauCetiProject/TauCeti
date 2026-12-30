@@ -47,8 +47,9 @@ applies the square root of the Riesz operator of `h` in each fibre.
 * `ContMDiffAt.metricChangeBetween`: the canonical transport between two `C^n` families of positive
   bilinear forms on a fixed finite-dimensional space, parametrized by a manifold, is `C^n`.
 * `ContMDiffAt.clm_bundle_metricChangeBetween`, `ContMDiff.clm_bundle_metricChangeBetween`: the
-  canonical transports between two `C^n` families of positive bilinear forms form a `C^n` section of
-  the endomorphism bundle.
+  canonical transports between two `C^n` families of positive bilinear forms on the fibres along a
+  map into the base form a `C^n` map into the endomorphism bundle. This covers sections over the
+  base and families of sections depending on a parameter.
 * `Bundle.ContMDiffRiemannianMetric.metricChangeBetweenDiffeomorph`: the canonical transport between
   two `C^n` Riemannian metrics, as a `C^n` diffeomorphism of the total space; its underlying
   homeomorphism is `Bundle.ContinuousRiemannianMetric.metricChangeBetweenHomeomorph`.
@@ -108,87 +109,102 @@ theorem ContMDiffAt.metricChangeBetween {EM : Type*} [NormedAddCommGroup EM] [No
     (hP.contDiffWithinAt hU.self_of_nhds) (hβ.prodMk_space hγ).contMDiffWithinAt
       fun _ hy ↦ hy).contMDiffAt hU
 
-/-- **The canonical transport between two smooth bundle metrics is smooth.** Let `β` and `γ` be
-families of bilinear forms on the fibres of `E` which are `C^n` at `x₀` as sections of the bundle
-of bilinear forms, with strictly positive Riesz operators near `x₀`. Then the canonical transports
-`(β b).metricChangeBetween (γ b)` form a section of the endomorphism bundle which is `C^n` at
-`x₀`. -/
-theorem ContMDiffAt.clm_bundle_metricChangeBetween {β γ : ∀ b, E b →L[ℝ] E b →L[ℝ] ℝ} {x₀ : B}
-    (hβ : ContMDiffAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) b
-        (β b)) x₀)
-    (hγ : ContMDiffAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) b
-        (γ b)) x₀)
-    (hβpos : ∀ᶠ b in 𝓝 x₀, IsStrictlyPositive (β b)♯)
-    (hγpos : ∀ᶠ b in 𝓝 x₀, IsStrictlyPositive (γ b)♯) :
-    ContMDiffAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
-      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ E b →L[ℝ] E b) b
-        ((β b).metricChangeBetween (γ b))) x₀ := by
+section Family
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
+  {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] {b : M → B}
+
+/-- **The canonical transport between two smooth bundle metrics is smooth.** Let `β m` and `γ m` be
+bilinear forms on the fibres `E (b m)` of `E` along a map `b : M → B`, which are `C^n` at `x₀` as
+maps into the bundle of bilinear forms, with strictly positive Riesz operators near `x₀`. Then the
+canonical transports `(β m).metricChangeBetween (γ m)` are `C^n` at `x₀` as a map into the
+endomorphism bundle. For `b = id` these are sections over `B`; for `b = Prod.snd : P × B → B` they
+are families of sections, jointly `C^n` in the parameter and the point. -/
+theorem ContMDiffAt.clm_bundle_metricChangeBetween {β γ : ∀ m, E (b m) →L[ℝ] E (b m) →L[ℝ] ℝ}
+    {x₀ : M}
+    (hβ : ContMDiffAt IM (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun m ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) (b m)
+        (β m)) x₀)
+    (hγ : ContMDiffAt IM (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun m ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) (b m)
+        (γ m)) x₀)
+    (hβpos : ∀ᶠ m in 𝓝 x₀, IsStrictlyPositive (β m)♯)
+    (hγpos : ∀ᶠ m in 𝓝 x₀, IsStrictlyPositive (γ m)♯) :
+    ContMDiffAt IM (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun m ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ E b →L[ℝ] E b) (b m)
+        ((β m).metricChangeBetween (γ m))) x₀ := by
+  have hb : ContMDiffAt IM IB n b x₀ := ((contMDiffAt_hom_bundle _).1 hβ).1
   rw [contMDiffAt_hom_bundle]
-  refine ⟨contMDiffAt_id, ?_⟩
-  have hx₀ := mem_baseSet_trivializationAt F E x₀
-  -- The fibre over `x₀` serves as a Hilbert model for the coordinates of the trivialization at
-  -- `x₀`, through `T`; read there through `K y : E x₀ ≃ E y`, both forms vary `C^n`.
-  let T : E x₀ ≃L[ℝ] F := (trivializationAt F E x₀).continuousLinearEquivAt ℝ x₀ hx₀
-  let K (y : B) (hy : y ∈ (trivializationAt F E x₀).baseSet) : E x₀ ≃L[ℝ] E y :=
-    T.trans ((trivializationAt F E x₀).continuousLinearEquivAt ℝ y hy).symm
-  let pull := (ContinuousLinearMap.compL ℝ (E x₀) F ℝ).flip (T : E x₀ →L[ℝ] F)
+  refine ⟨hb, ?_⟩
+  have hx₀ := mem_baseSet_trivializationAt F E (b x₀)
+  have hU : ∀ᶠ m in 𝓝 x₀, b m ∈ (trivializationAt F E (b x₀)).baseSet :=
+    hb.continuousAt.eventually ((trivializationAt F E (b x₀)).open_baseSet.mem_nhds hx₀)
+  -- The fibre over `b x₀` serves as a Hilbert model for the coordinates of the trivialization at
+  -- `b x₀`, through `T`; read there through `K m : E (b x₀) ≃ E (b m)`, both forms vary `C^n`.
+  let T : E (b x₀) ≃L[ℝ] F := (trivializationAt F E (b x₀)).continuousLinearEquivAt ℝ (b x₀) hx₀
+  let K (m : M) (hm : b m ∈ (trivializationAt F E (b x₀)).baseSet) : E (b x₀) ≃L[ℝ] E (b m) :=
+    T.trans ((trivializationAt F E (b x₀)).continuousLinearEquivAt ℝ (b m) hm).symm
+  let pull := (ContinuousLinearMap.compL ℝ (E (b x₀)) F ℝ).flip (T : E (b x₀) →L[ℝ] F)
   obtain ⟨βc, hβc, hβc_apply⟩ := TauCeti.Manifold.exists_contMDiffAt_apply_eq_apply_symm hβ
   obtain ⟨γc, hγc, hγc_apply⟩ := TauCeti.Manifold.exists_contMDiffAt_apply_eq_apply_symm hγ
-  let βr (y : B) : E x₀ →L[ℝ] E x₀ →L[ℝ] ℝ := pull.comp ((βc y).comp (T : E x₀ →L[ℝ] F))
-  let γr (y : B) : E x₀ →L[ℝ] E x₀ →L[ℝ] ℝ := pull.comp ((γc y).comp (T : E x₀ →L[ℝ] F))
-  have hβr_eq (y : B) (hy : y ∈ (trivializationAt F E x₀).baseSet) :
-      βr y = (β y).bilinearComp (K y hy : E x₀ →L[ℝ] E y)
-        (K y hy : E x₀ →L[ℝ] E y) := by
+  let βr (m : M) : E (b x₀) →L[ℝ] E (b x₀) →L[ℝ] ℝ :=
+    pull.comp ((βc m).comp (T : E (b x₀) →L[ℝ] F))
+  let γr (m : M) : E (b x₀) →L[ℝ] E (b x₀) →L[ℝ] ℝ :=
+    pull.comp ((γc m).comp (T : E (b x₀) →L[ℝ] F))
+  have hr {δ : ∀ m, E (b m) →L[ℝ] E (b m) →L[ℝ] ℝ} {δc : M → F →L[ℝ] F →L[ℝ] ℝ} {m : M}
+      (hm : b m ∈ (trivializationAt F E (b x₀)).baseSet)
+      (hδ : ∀ u v, δc m u v = δ m ((trivializationAt F E (b x₀)).symm (b m) u)
+        ((trivializationAt F E (b x₀)).symm (b m) v)) :
+      pull.comp ((δc m).comp (T : E (b x₀) →L[ℝ] F)) =
+        (δ m).bilinearComp (K m hm : E (b x₀) →L[ℝ] E (b m)) (K m hm : E (b x₀) →L[ℝ] E (b m)) := by
     ext u v
-    simp [βr, pull, K, hβc_apply y hy, Trivialization.continuousLinearEquivAt_symm_apply]
-  have hγr_eq (y : B) (hy : y ∈ (trivializationAt F E x₀).baseSet) :
-      γr y = (γ y).bilinearComp (K y hy : E x₀ →L[ℝ] E y)
-        (K y hy : E x₀ →L[ℝ] E y) := by
-    ext u v
-    simp [γr, pull, K, hγc_apply y hy, Trivialization.continuousLinearEquivAt_symm_apply]
-  have hC : ContMDiffAt IB 𝓘(ℝ, E x₀ →L[ℝ] E x₀) n
-      (fun y ↦ (βr y).metricChangeBetween (γr y)) x₀ := by
+    simp [pull, K, hδ, Trivialization.continuousLinearEquivAt_symm_apply]
+  have hβr_eq (m : M) (hm) : βr m = _ := hr hm (hβc_apply m hm)
+  have hγr_eq (m : M) (hm) : γr m = _ := hr hm (hγc_apply m hm)
+  have hC : ContMDiffAt IM 𝓘(ℝ, E (b x₀) →L[ℝ] E (b x₀)) n
+      (fun m ↦ (βr m).metricChangeBetween (γr m)) x₀ := by
     refine ContMDiffAt.metricChangeBetween (β := βr) (γ := γr)
       (contMDiffAt_const.clm_comp (hβc.clm_comp contMDiffAt_const))
       (contMDiffAt_const.clm_comp (hγc.clm_comp contMDiffAt_const)) ?_ ?_ <;>
-      filter_upwards [(trivializationAt F E x₀).open_baseSet.mem_nhds hx₀, hβpos, hγpos]
-        with y hy hβy hγy
-    · rw [hβr_eq y hy]
+      filter_upwards [hU, hβpos, hγpos] with m hm hβm hγm
+    · rw [hβr_eq m hm]
       exact ContinuousLinearMap.isStrictlyPositive_continuousLinearMapOfBilin_bilinearComp_equiv
-        _ _ hβy
-    · rw [hγr_eq y hy]
+        _ _ hβm
+    · rw [hγr_eq m hm]
       exact ContinuousLinearMap.isStrictlyPositive_continuousLinearMapOfBilin_bilinearComp_equiv
-        _ _ hγy
+        _ _ hγm
   -- In the coordinates of the trivialization, the transport is the transport of the forms read
-  -- on `E x₀`, by naturality of the transport under the linear change of coordinates `K y`.
-  refine ((contMDiffAt_const (c := (T : E x₀ →L[ℝ] F))).clm_comp
-    (hC.clm_comp (contMDiffAt_const (c := (T.symm : F →L[ℝ] E x₀))))).congr_of_eventuallyEq ?_
-  filter_upwards [(trivializationAt F E x₀).open_baseSet.mem_nhds hx₀, hβpos, hγpos]
-    with y hy hβy hγy
-  rw [ContinuousLinearMap.inCoordinates_eq hy hy]
+  -- on `E (b x₀)`, by naturality of the transport under the linear change of coordinates `K m`.
+  refine ((contMDiffAt_const (c := (T : E (b x₀) →L[ℝ] F))).clm_comp
+    (hC.clm_comp (contMDiffAt_const (c := (T.symm : F →L[ℝ] E (b x₀)))))).congr_of_eventuallyEq ?_
+  filter_upwards [hU, hβpos, hγpos] with m hm hβm hγm
+  rw [ContinuousLinearMap.inCoordinates_eq hm hm]
   ext f
-  have hnat := ContinuousLinearMap.metricChangeBetween_bilinearComp (β y) (γ y) (K y hy) hβy hγy
+  have hnat := ContinuousLinearMap.metricChangeBetween_bilinearComp (β m) (γ m) (K m hm) hβm hγm
     (T.symm f)
-  rw [← hβr_eq y hy, ← hγr_eq y hy] at hnat
+  rw [← hβr_eq m hm, ← hγr_eq m hm] at hnat
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hnat]
   simp [T, K, Trivialization.apply_mk_symm, hx₀]
 
-/-- **The canonical transport between two smooth bundle metrics is smooth.** If `β` and `γ` are
-`C^n` sections of the bundle of bilinear forms on the fibres of `E` with strictly positive Riesz
-operators, the canonical transports `(β b).metricChangeBetween (γ b)` form a `C^n` section of the
-endomorphism bundle. -/
-theorem ContMDiff.clm_bundle_metricChangeBetween {β γ : ∀ b, E b →L[ℝ] E b →L[ℝ] ℝ}
-    (hβ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) b (β b)))
-    (hγ : ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) b (γ b)))
-    (hβpos : ∀ b, IsStrictlyPositive (β b)♯) (hγpos : ∀ b, IsStrictlyPositive (γ b)♯) :
-    ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
-      (fun b ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ E b →L[ℝ] E b) b
-        ((β b).metricChangeBetween (γ b))) := fun x₀ ↦
+/-- **The canonical transport between two smooth bundle metrics is smooth.** If `β m` and `γ m` are
+bilinear forms on the fibres `E (b m)`, `C^n` as maps into the bundle of bilinear forms, with
+strictly positive Riesz operators, the canonical transports `(β m).metricChangeBetween (γ m)` are
+`C^n` as a map into the endomorphism bundle. -/
+theorem ContMDiff.clm_bundle_metricChangeBetween {β γ : ∀ m, E (b m) →L[ℝ] E (b m) →L[ℝ] ℝ}
+    (hβ : ContMDiff IM (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun m ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) (b m)
+        (β m)))
+    (hγ : ContMDiff IM (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
+      (fun m ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) (E := fun b ↦ E b →L[ℝ] E b →L[ℝ] ℝ) (b m)
+        (γ m)))
+    (hβpos : ∀ m, IsStrictlyPositive (β m)♯) (hγpos : ∀ m, IsStrictlyPositive (γ m)♯) :
+    ContMDiff IM (IB.prod 𝓘(ℝ, F →L[ℝ] F)) n
+      (fun m ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun b ↦ E b →L[ℝ] E b) (b m)
+        ((β m).metricChangeBetween (γ m))) := fun x₀ ↦
   (hβ x₀).clm_bundle_metricChangeBetween (hγ x₀) (.of_forall hβpos) (.of_forall hγpos)
+
+end Family
 
 namespace Bundle.ContMDiffRiemannianMetric
 
