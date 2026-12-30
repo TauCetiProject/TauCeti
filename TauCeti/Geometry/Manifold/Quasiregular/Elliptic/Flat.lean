@@ -107,10 +107,10 @@ theorem IsLocalRiemannianIsometry.isQuasiregularlyElliptic [J.Boundaryless] {f :
 /-- The orbit space `ℝⁿ ⧸ Γ` of a free, properly discontinuous action by isometries, with the
 descended Euclidean metric, is `K`-quasiregularly elliptic exactly when `1 ≤ K`, for each of its
 orientations. -/
-@[to_additive /-- The orbit space `ℝⁿ ⧸ Γ` of a free, properly discontinuous additive action by
-isometries, with the descended Euclidean metric, is `K`-quasiregularly elliptic exactly when `1 ≤
-K`, for each of its orientations. This applies to the quotient `Submodule.FlatQuotient` of `ℝⁿ` by
-the translations in a discrete subgroup. -/]
+@[to_additive (attr := simp) /-- The orbit space `ℝⁿ ⧸ Γ` of a free, properly discontinuous
+additive action by isometries, with the descended Euclidean metric, is `K`-quasiregularly elliptic
+exactly when `1 ≤ K`, for each of its orientations. This applies to the quotient
+`Submodule.FlatQuotient` of `ℝⁿ` by the translations in a discrete subgroup. -/]
 theorem EuclideanOrbitSpace.isKQuasiregularlyElliptic_iff {Γ : Type*} [Group Γ]
     [MulAction Γ (ℝ^n)] [IsIsometricSMul Γ (ℝ^n)] [ProperlyDiscontinuousSMul Γ (ℝ^n)]
     [IsCancelSMul Γ (ℝ^n)]
@@ -124,6 +124,7 @@ namespace FlatTorus
 
 /-- The flat torus `ℝⁿ / ℤⁿ` is `K`-quasiregularly elliptic exactly when `1 ≤ K`, for each of its
 orientations. -/
+@[simp]
 theorem isKQuasiregularlyElliptic_iff (o : Manifold.Orientation 𝓘(ℝ, ℝ^n) (FlatTorus n) (Fin n)) :
     IsKQuasiregularlyElliptic o K ↔ 1 ≤ K :=
   isLocalRiemannianIsometry_mk.isKQuasiregularlyElliptic_iff o
