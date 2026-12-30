@@ -490,29 +490,22 @@ section Pairs
 
 open ProbabilityTheory ProbabilityTheory.Kernel TauCeti
 
-variable {S : Type*} [TopologicalSpace S] [MeasurableSpace S]
+variable {S : Type*} [MeasurableSpace S]
 variable (ν : Measure S) [SigmaFinite ν]
 
-omit [TopologicalSpace S] in
-private theorem isIntegerValued_truncKernel {μ : Measure S} (hμ : μ.IsIntegerValued) :
-    (truncKernel ν μ).IsIntegerValued := by
-  by_cases h : μ ∈ windowFinite ν
-  · rwa [truncKernel_apply h]
-  · rw [truncKernel_apply_of_notMem h]
-    exact Measure.isIntegerValued_zero
-
-/-- The second factorial power of a point measure that is finite on the sets `spanningSets ν n`, and
-`0` for the other point measures. -/
-private noncomputable def truncPairs (ξ : PointMeasure S) : Measure (Fin 2 → S) :=
+/-- The second factorial power of an integer-valued measure truncated to the spanning sets of ν. -/
+private noncomputable def truncPairs (ξ : {μ : Measure S // μ.IsIntegerValued}) :
+    Measure (Fin 2 → S) :=
   (truncKernel ν ξ).factorialMeasure 2
 
-/-- The product of a truncated point measure with itself is the sum of its second factorial power
-and its image on the diagonal. -/
-private theorem truncPairs_add (ξ : PointMeasure S) {C : Set (Fin 2 → S)} (hC : MeasurableSet C) :
+/-- The product of a truncated integer-valued measure with itself is the sum of its second
+factorial power and its image on the diagonal. -/
+private theorem truncPairs_add (ξ : {μ : Measure S // μ.IsIntegerValued})
+    {C : Set (Fin 2 → S)} (hC : MeasurableSet C) :
     truncPairs ν ξ C + truncKernel ν ξ ((fun x _ ↦ x) ⁻¹' C) =
       (truncKernel ν ξ).prod (truncKernel ν ξ) (MeasurableEquiv.finTwoArrow.symm ⁻¹' C) := by
   rw [← Measure.map_apply (by fun_prop) hC, truncPairs, ← add_apply,
-    (isIntegerValued_truncKernel ν ξ.isIntegerValued).factorialMeasure_two_add_map,
+    (isIntegerValued_truncKernel (ν := ν) ξ.property).factorialMeasure_two_add_map,
     ← (measurePreserving_finTwoArrow _).symm.measure_preimage_equiv]
 
 /-- On a set of finite mass the second factorial power is a difference of measurable functions. -/
@@ -524,59 +517,63 @@ private theorem measurable_truncPairs : Measurable (truncPairs ν) := by
   have hBU : ⋃ n, C ∩ B n = C := by
     rw [← inter_iUnion, iUnion_univ_pi_of_monotone fun _ ↦ monotone_spanningSets ν,
       iUnion_spanningSets, Set.pi_univ, inter_univ]
-  have hsup (ξ : PointMeasure S) : truncPairs ν ξ C = ⨆ n, truncPairs ν ξ (C ∩ B n) := by
+  have hsup (ξ : {μ : Measure S // μ.IsIntegerValued}) :
+      truncPairs ν ξ C = ⨆ n, truncPairs ν ξ (C ∩ B n) := by
     rw [← Monotone.measure_iUnion fun _ _ h ↦ inter_subset_inter_right C (hBmono h), hBU]
   simp_rw [hsup]
   refine .iSup fun n ↦ ?_
   have hCn := hC.inter (hB n)
   have hdiag : MeasurableSet ((fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' (C ∩ B n)) :=
     measurableSet_preimage (by fun_prop) hCn
-  have hfin (ξ : PointMeasure S) : truncKernel ν ξ ((fun x _ ↦ x) ⁻¹' (C ∩ B n)) ≠ ∞ :=
+  have hfin (ξ : {μ : Measure S // μ.IsIntegerValued}) :
+      truncKernel ν ξ ((fun x _ ↦ x) ⁻¹' (C ∩ B n)) ≠ ∞ :=
     ((measure_mono (s := (fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' (C ∩ B n))
       fun x hx ↦ hx.2 0 trivial).trans_lt (truncKernel_apply_lt_top _ n)).ne
   simp_rw [fun ξ ↦ ENNReal.eq_sub_of_add_eq (hfin ξ) (truncPairs_add ν ξ hCn),
     ← Kernel.prod_apply]
   exact ((((truncKernel ν) ×ₖ (truncKernel ν)).measurable_coe
     (MeasurableEquiv.finTwoArrow.symm.measurable hCn)).sub
-      ((truncKernel ν).measurable_coe hdiag)).comp PointMeasure.measurable_toMeasure
+      ((truncKernel ν).measurable_coe hdiag)).comp measurable_subtypeVal
 
 variable {ν}
 
-variable {α : Type*} [MeasurableSpace α] {Q : Measure α} {Z : α → PointMeasure S}
+variable {α : Type*} [MeasurableSpace α] {Q : Measure α} {Z : α → Measure S}
 
-/-- A point process with σ-finite intensity has an almost everywhere measurable second
-factorial power, even without standard Borel assumptions on the state space. -/
+/-- An almost everywhere measurable random measure with integer values almost surely and
+σ-finite intensity has an almost everywhere measurable second factorial power. -/
 theorem aemeasurable_factorialMeasure_two (hZ : AEMeasurable Z Q)
-    (h : Q.intensity (fun a ↦ (Z a : Measure S)) = ν) :
-    AEMeasurable (fun a ↦ (Z a : Measure S).factorialMeasure 2) Q := by
-  have hZm : AEMeasurable (fun a ↦ (Z a : Measure S)) Q :=
-    PointMeasure.measurable_toMeasure.comp_aemeasurable hZ
-  have hw := ae_mem_windowFinite hZm
-    ((intensity_def _ _).symm.trans h)
-  exact ((measurable_truncPairs ν).comp_aemeasurable hZ).congr
-    (hw.mono fun a ha ↦ by simp only [Function.comp_apply, truncPairs, truncKernel_apply ha])
+    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (h : Q.intensity Z = ν) :
+    AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q := by
+  obtain ⟨Y, hY, hmem, hae⟩ := hZ.exists_ae_eq_range_subset
+    (t := {μ | μ.IsIntegerValued}) hi ⟨0, isIntegerValued_zero⟩
+  have hm : Measurable (fun a ↦
+      (⟨Y a, hmem (mem_range_self a)⟩ : {μ : Measure S // μ.IsIntegerValued})) :=
+    hY.subtype_mk
+  refine ((measurable_truncPairs ν).comp hm).aemeasurable.congr ?_
+  filter_upwards [ae_mem_windowFinite hZ ((intensity_def _ _).symm.trans h), hae] with a ha he
+  simp only [Function.comp_apply, truncPairs, ← he, truncKernel_apply ha]
 
-/-- The second moment measure of a family of point measures of intensity `ν` is the sum of the
-second factorial moment measure and the image of `ν` on the diagonal. -/
+/-- For an almost everywhere measurable random measure with integer values almost surely and
+σ-finite intensity ν, the second moment measure is the sum of the second factorial moment
+measure and the image of ν on the diagonal. -/
 theorem factorialMomentMeasure_two_add_intensity (hZ : AEMeasurable Z Q)
-    (h : Q.intensity (fun a ↦ (Z a : Measure S)) = ν)
+    (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (h : Q.intensity Z = ν)
     {C : Set (Fin 2 → S)} (hC : MeasurableSet C) :
-    Q.factorialMomentMeasure (fun a ↦ (Z a : Measure S)) 2 C + ν ((fun x _ ↦ x) ⁻¹' C) =
-      ∫⁻ a, (Z a : Measure S).prod (Z a)
+    Q.factorialMomentMeasure Z 2 C + ν ((fun x _ ↦ x) ⁻¹' C) =
+      ∫⁻ a, (Z a).prod (Z a)
         (MeasurableEquiv.finTwoArrow.symm ⁻¹' C) ∂Q := by
-  have hZm : AEMeasurable (fun a ↦ (Z a : Measure S)) Q :=
-    PointMeasure.measurable_toMeasure.comp_aemeasurable hZ
-  have hw := ae_mem_windowFinite hZm ((intensity_def _ _).symm.trans h)
-  have hp := aemeasurable_factorialMeasure_two hZ h
+  have hw := ae_mem_windowFinite hZ ((intensity_def _ _).symm.trans h)
+  have hp := aemeasurable_factorialMeasure_two hZ hi h
   have hdiag : MeasurableSet ((fun (x : S) (_ : Fin 2) ↦ x) ⁻¹' C) :=
     measurableSet_preimage (by fun_prop) hC
   rw [factorialMomentMeasure_def, Measure.bind_apply hC hp]
-  conv_lhs => rhs; rw [← h, intensity_def, Measure.bind_apply hdiag hZm]
-  have hpC : AEMeasurable (fun a ↦ (Z a : Measure S).factorialMeasure 2 C) Q :=
+  conv_lhs => rhs; rw [← h, intensity_def, Measure.bind_apply hdiag hZ]
+  have hpC : AEMeasurable (fun a ↦ (Z a).factorialMeasure 2 C) Q :=
     (Measure.measurable_coe hC).comp_aemeasurable hp
   rw [← lintegral_add_left' hpC]
-  exact lintegral_congr_ae (hw.mono fun a ha ↦ by
-    simpa only [truncPairs, truncKernel_apply ha] using truncPairs_add ν (Z a) hC)
+  refine lintegral_congr_ae ?_
+  filter_upwards [hw, hi] with a ha hai
+  simpa only [truncPairs, truncKernel_apply ha] using truncPairs_add ν ⟨Z a, hai⟩ hC
 
 end Pairs
 

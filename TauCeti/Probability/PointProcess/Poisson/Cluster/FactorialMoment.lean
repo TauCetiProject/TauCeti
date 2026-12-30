@@ -14,10 +14,10 @@ import TauCeti.Probability.PointProcess.Poisson.Intensity
 /-!
 # The second factorial moment measure of a Poisson cluster process
 
-Let `N = ∑_{(c, ξ) ∈ M} ξ` be a Poisson cluster process on `S` with base measure `Λ` and
-cluster kernel `K`, and suppose its intensity measure `ν` is σ-finite. The centre intensity is
-the first marginal of `Λ ⊗ₘ K`, equal to `Λ` when `K` is Markov. Its second factorial moment
-measure is
+Let `N = ∑_{(c, ξ) ∈ M} ξ` be a Poisson cluster process on `S` with s-finite base measure `Λ` and
+s-finite cluster kernel `K`. Suppose the intensity `ν` of `N` is σ-finite. The centre intensity is
+the first marginal of `Λ ⊗ₘ K`, equal to `Λ` when `K` is Markov. The second factorial moment
+measure of `N` is
 
 `α₂(N) = ∫ α₂(K(c, ·)) Λ(dc) + ν ⊗ ν`.
 
@@ -75,6 +75,16 @@ variable {Ω S T : Type*} [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableS
 
 variable {Λ : Measure T} {K : Kernel T (PointMeasure S)}
 
+/-- The intensity of a Poisson cluster process is the mixture of the cluster measures
+against the intensity of the marked centre process. -/
+theorem IsPoissonClusterProcess.intensity_eq (h : IsPoissonClusterProcess P N Λ K) :
+    Measure.intensity P (fun ω ↦ (N ω : Measure S)) =
+      (Λ ⊗ₘ K).bind (fun p ↦ (p.2 : Measure S)) := by
+  obtain ⟨M, hM, hN⟩ := isPoissonClusterProcess_iff.mp h
+  rw [Measure.intensity_def, funext hN, ← hM.intensity_eq, Measure.intensity_def]
+  exact (Measure.bind_bind hM.measurable.aemeasurable
+    (PointMeasure.measurable_toMeasure.comp measurable_snd).aemeasurable).symm
+
 /-- **Second factorial moment measure of a Poisson cluster process** whose intensity measure `ν` is
 σ-finite: `α₂(N) = ∫ α₂(K(c, ·)) Λ(dc) + ν ⊗ ν`. The pairs of distinct points of one cluster
 contribute the integral, and the pairs from two clusters the square of the intensity measure. The
@@ -88,11 +98,8 @@ theorem factorialMomentMeasure_two_of_isPoissonClusterProcess [SFinite Λ] [IsSF
   obtain ⟨M, hM, hN⟩ := isPoissonClusterProcess_iff.mp h
   have hZ : Measurable fun p : T × PointMeasure S ↦ (p.2 : Measure S) :=
     PointMeasure.measurable_toMeasure.comp measurable_snd
-  have hNν := (Measure.intensity_def P fun ω ↦ (N ω : Measure S)).symm
   set ν := Measure.intensity P fun ω ↦ (N ω : Measure S)
-  have hΘν : (Λ ⊗ₘ K).bind (fun p ↦ (p.2 : Measure S)) = ν := by
-    rw [← hNν, funext hN, ← hM.intensity_eq, Measure.intensity_def,
-      Measure.bind_bind hM.measurable.aemeasurable hZ.aemeasurable]
+  have hΘν := h.intensity_eq.symm
   have hcl : Λ.bind (fun c ↦ Measure.factorialMomentMeasure (K c) (fun ξ ↦ (ξ : Measure S)) 2) =
       (Λ ⊗ₘ K).factorialMomentMeasure (fun p ↦ (p.2 : Measure S)) 2 := by
     have hs : (Λ ⊗ₘ K).map Prod.snd = Λ.bind K := Measure.snd_compProd Λ K
@@ -100,8 +107,8 @@ theorem factorialMomentMeasure_two_of_isPoissonClusterProcess [SFinite Λ] [IsSF
       rw [Measure.intensity_def, ← hs, Measure.bind_map measurable_snd.aemeasurable
         PointMeasure.measurable_toMeasure.aemeasurable]
       exact hΘν
-    have ha := Measure.aemeasurable_factorialMeasure_two aemeasurable_id hi
-    simp only [id_eq] at ha
+    have ha := Measure.aemeasurable_factorialMeasure_two
+      PointMeasure.measurable_toMeasure.aemeasurable (.of_forall fun ξ ↦ ξ.isIntegerValued) hi
     simp only [Measure.factorialMomentMeasure_def]
     rw [← Measure.bind_bind K.aemeasurable ha, ← hs,
       Measure.bind_map measurable_snd.aemeasurable (hs.symm ▸ ha)]
@@ -111,9 +118,12 @@ theorem factorialMomentMeasure_two_of_isPoissonClusterProcess [SFinite Λ] [IsSF
   rw [← Measure.add_left_inj (ν.map fun x _ ↦ x)]
   ext C hC
   rw [add_apply, add_apply, add_apply, Measure.map_apply (by fun_prop) hC,
-    Measure.factorialMomentMeasure_two_add_intensity h.measurable.aemeasurable rfl hC,
+    Measure.factorialMomentMeasure_two_add_intensity (Z := fun ω ↦ (N ω : Measure S))
+      (PointMeasure.measurable_toMeasure.comp h.measurable).aemeasurable
+      (.of_forall fun ω ↦ (N ω).isIntegerValued) rfl hC,
     add_right_comm,
-    Measure.factorialMomentMeasure_two_add_intensity measurable_snd.aemeasurable
+    Measure.factorialMomentMeasure_two_add_intensity hZ.aemeasurable
+      (.of_forall fun p ↦ p.2.isIntegerValued)
       ((Measure.intensity_def _ _).trans hΘν) hC,
     ← (measurePreserving_finTwoArrow ν).symm.measure_preimage_equiv]
   simp_rw [hN]

@@ -119,37 +119,72 @@ theorem ae_sigmaFinite_of_bind (hN : AEMeasurable N P) [SigmaFinite (P.bind N)] 
       iUnion_spanningSets (P.bind N)⟩
   exact S.sigmaFinite
 
+section Truncation
+
+variable {S : Type*} [MeasurableSpace S] (ν : Measure S) [SigmaFinite ν]
+
+/-- The measures on `S` that are finite on each of the sets `spanningSets ν n`. -/
+def windowFinite : Set (Measure S) := {μ | ∀ n, μ (spanningSets ν n) < ∞}
+
+/-- Membership means finiteness on every spanning set. -/
+theorem mem_windowFinite_iff {μ : Measure S} :
+    μ ∈ windowFinite ν ↔ ∀ n, μ (spanningSets ν n) < ∞ := Iff.rfl
+
+/-- Finiteness on the spanning sets is a measurable condition. -/
+theorem measurableSet_windowFinite : MeasurableSet (windowFinite ν) := by
+  simp only [windowFinite, Set.ofPred_forall]
+  exact .iInter fun n ↦ measurableSet_lt
+    (Measure.measurable_coe (measurableSet_spanningSets ν n)) measurable_const
+
+open scoped Classical in
+/-- Keep measures finite on every spanning set of ν and replace the rest by zero. -/
+noncomputable def truncToWindows : Measure S → Measure S :=
+  (windowFinite ν).indicator id
+
+theorem measurable_truncToWindows : Measurable (truncToWindows ν) :=
+  measurable_id.indicator (measurableSet_windowFinite ν)
+
+variable {ν}
+
+@[simp] theorem truncToWindows_of_mem {μ : Measure S} (h : μ ∈ windowFinite ν) :
+    truncToWindows ν μ = μ :=
+  indicator_of_mem h id
+
+@[simp] theorem truncToWindows_of_notMem {μ : Measure S} (h : μ ∉ windowFinite ν) :
+    truncToWindows ν μ = 0 :=
+  indicator_of_notMem h id
+
+theorem truncToWindows_apply_lt_top (μ : Measure S) (n : ℕ) :
+    truncToWindows ν μ (spanningSets ν n) < ∞ := by
+  by_cases h : μ ∈ windowFinite ν
+  · rw [truncToWindows_of_mem h]
+    exact (mem_windowFinite_iff ν).mp h n
+  · simp [h]
+
+instance (μ : Measure S) : SigmaFinite (truncToWindows ν μ) :=
+  ⟨⟨⟨spanningSets ν, fun _ ↦ trivial, truncToWindows_apply_lt_top μ, iUnion_spanningSets ν⟩⟩⟩
+
+/-- A random measure whose intensity is finite on the sets `spanningSets ν n` is almost surely
+finite on them. -/
+theorem ae_mem_windowFinite {α : Type*} [MeasurableSpace α] {Q : Measure α}
+    {Z : α → Measure S} (hZ : AEMeasurable Z Q) (h : Q.bind Z = ν) :
+    ∀ᵐ a ∂Q, Z a ∈ windowFinite ν := by
+  simp only [mem_windowFinite_iff]
+  exact Measure.ae_forall_measure_lt_top_of_bind hZ (s := spanningSets ν)
+    (fun n ↦ by rw [h]; exact measure_spanningSets_lt_top ν n)
+
+end Truncation
+
 /-- An almost-everywhere measurable random measure with sigma-finite average admits a
 measurable version with sigma-finite values everywhere, without changing its law. -/
 theorem exists_measurable_ae_eq_sigmaFinite_of_bind (hN : AEMeasurable N P)
     [SigmaFinite (P.bind N)] :
     ∃ M : Ω → Measure X, Measurable M ∧ M =ᵐ[P] N ∧ ∀ ω, SigmaFinite (M ω) := by
-  classical
-  let N' := hN.mk N
-  have hm : Measurable N' := hN.measurable_mk
-  have hbind : P.bind N' = P.bind N := bind_congr_right hN.ae_eq_mk.symm
-  let s := spanningSets (P.bind N)
-  let good := {ω | ∀ n, N' ω (s n) < ∞}
-  have hs : ∀ n, MeasurableSet (s n) := measurableSet_spanningSets (P.bind N)
-  have hgood : MeasurableSet good := by
-    simp only [good, ofPred_forall]
-    exact MeasurableSet.iInter fun n => measurableSet_lt
-      ((Measure.measurable_coe (hs n)).comp hm) measurable_const
-  have hae : ∀ᵐ ω ∂P, ω ∈ good :=
-    ae_forall_measure_lt_top_of_bind hm.aemeasurable fun n => by
-      rw [hbind]
-      exact measure_spanningSets_lt_top (P.bind N) n
-  refine ⟨good.indicator N', hm.indicator hgood, ?_, ?_⟩
-  · filter_upwards [hae, hN.ae_eq_mk] with ω hω heq
-    exact (indicator_of_mem hω N').trans heq.symm
-  · intro ω
-    by_cases hω : ω ∈ good
-    · rw [indicator_of_mem hω]
-      let S : (N' ω).FiniteSpanningSetsIn {s | MeasurableSet s} :=
-        ⟨s, hs, hω, iUnion_spanningSets (P.bind N)⟩
-      exact S.sigmaFinite
-    · rw [indicator_of_notMem hω]
-      infer_instance
+  refine ⟨truncToWindows (P.bind N) ∘ hN.mk N,
+    (measurable_truncToWindows _).comp hN.measurable_mk, ?_, fun _ ↦ inferInstanceAs
+      (SigmaFinite (truncToWindows (P.bind N) _))⟩
+  filter_upwards [ae_mem_windowFinite hN rfl, hN.ae_eq_mk] with ω hω heq
+  rw [Function.comp_apply, ← heq, truncToWindows_of_mem hω]
 
 end RandomMeasures
 

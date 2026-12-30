@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Sub
 import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Configuration
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Pi
+import TauCeti.MeasureTheory.Constructions.Pi.Append
 import TauCeti.Data.Fintype.Card.Embedding
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
@@ -152,21 +153,13 @@ diagonal, with the subtraction `Measure.sub`. -/
 theorem factorialMeasure_two_eq_pi_sub_map [SigmaFinite μ] :
     μ.factorialMeasure 2 = (Measure.pi fun _ ↦ μ) - μ.map fun x _ ↦ x := by
   have hc : Measurable fun (x : X) (_ : Fin 1) ↦ x := by fun_prop
-  have hs : (fun p : X × X ↦ Fin.snoc (α := fun _ ↦ X) (fun _ : Fin 1 ↦ p.1) p.2) =
-      MeasurableEquiv.finTwoArrow.symm := by
-    ext p i
-    fin_cases i <;> rfl
-  have hd : (fun x : X ↦ Fin.snoc (α := fun _ ↦ X) (fun _ : Fin 1 ↦ x) x) = fun x _ ↦ x := by
-    ext x i
-    fin_cases i <;> rfl
-  have h1 : (μ.map fun x _ ↦ x).prod μ =
-      (μ.prod μ).map (Prod.map (fun (x : X) (_ : Fin 1) ↦ x) id) := by
-    rw [← map_prod_map _ _ hc measurable_id, map_id]
-  rw [factorialMeasure_succ, factorialMeasure_one, Fin.sum_univ_one, h1,
-    map_map (measurable_finSnoc _) (hc.prodMap measurable_id),
-    map_map (measurable_finSnoc_apply_self _) hc,
-    ← (measurePreserving_finTwoArrow μ).symm.map_eq]
-  exact congrArg₂ _ (congrArg (map · _) hs) (congrArg (map · _) hd)
+  have h1 : (μ.map fun x (_ : Fin 1) ↦ x) = Measure.pi fun _ ↦ μ :=
+    (measurePreserving_funUnique μ (Fin 1)).symm.map_eq
+  rw [factorialMeasure_succ, factorialMeasure_one, Fin.sum_univ_one,
+    map_map (measurable_finSnoc_apply_self _) hc, h1,
+    (measurePreserving_finSnoc (fun _ : Fin 2 ↦ μ)).map_eq]
+  exact congrArg (fun f ↦ (Measure.pi fun _ : Fin 2 ↦ μ) - μ.map f)
+    (funext fun x ↦ Fin.snoc_init_self (q := fun _ : Fin 2 ↦ x))
 
 /-- **Pairs of points of an integer-valued measure.** For a σ-finite integer-valued measure `μ`, the
 product `μ ⊗ μ`, which counts all pairs of points of `μ`, is the sum of the second factorial power,

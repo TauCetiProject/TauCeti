@@ -12,7 +12,7 @@ import all Mathlib.MeasureTheory.Constructions.Pi
 /-!
 # Diagonal domination for integer-valued measures
 
-On a box the mass of its diagonal is bounded by the mass of either side. Each nonzero
+On a box the mass of its diagonal is bounded by the mass of each side. Each nonzero
 side has mass at least one, so the product of the side masses also bounds the diagonal.
 -/
 
@@ -20,23 +20,25 @@ public section
 
 namespace MeasureTheory.Measure
 
-/-- The diagonal image of an integer-valued measure is dominated by its square. -/
+/-- The diagonal image of an integer-valued measure is dominated by any nonempty finite power. -/
 theorem IsIntegerValued.map_diag_le_pi {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    (hμ : μ.IsIntegerValued) :
-    μ.map (fun x (_ : Fin 2) ↦ x) ≤ Measure.pi fun _ ↦ μ := by
-  let d : X → Fin 2 → X := fun x _ ↦ x
+    {ι : Type*} [Fintype ι] [Nonempty ι] (hμ : μ.IsIntegerValued) :
+    μ.map (fun x (_ : ι) ↦ x) ≤ Measure.pi fun _ ↦ μ := by
+  let d : X → ι → X := fun x _ ↦ x
   have hd : OuterMeasure.map d μ.toOuterMeasure ≤
-      OuterMeasure.pi (fun _ : Fin 2 ↦ μ.toOuterMeasure) := by
+      OuterMeasure.pi (fun _ : ι ↦ μ.toOuterMeasure) := by
     refine OuterMeasure.le_pi.2 fun s _ ↦ ?_
-    rw [OuterMeasure.map_apply, Fin.prod_univ_two, coe_toOuterMeasure]
-    have hsub (i : Fin 2) : d ⁻¹' (Set.univ.pi s) ⊆ s i := fun _ hx ↦ hx i trivial
-    by_cases h : μ (s 1) = 0
-    · rw [measure_mono_null (hsub 1) h]
+    rw [OuterMeasure.map_apply, coe_toOuterMeasure]
+    have hsub (i : ι) : d ⁻¹' (Set.univ.pi s) ⊆ s i := fun _ hx ↦ hx i trivial
+    by_cases h : μ (d ⁻¹' (Set.univ.pi s)) = 0
+    · rw [h]
       exact zero_le
-    exact (measure_mono (hsub 0)).trans
-      (le_mul_of_one_le_right' (hμ.one_le_apply h))
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    exact (measure_mono (hsub i)).trans (Finset.single_le_prod
+      (fun j _ ↦ hμ.one_le_apply (fun hj ↦ h (measure_mono_null (hsub j) hj)))
+      (Finset.mem_univ i))
   refine Measure.le_iff.2 fun s hs ↦ ?_
   rw [map_apply (by fun_prop) hs, Measure.pi, toMeasure_apply _ _ hs]
-  exact hd s
+  simpa only [OuterMeasure.map_apply, coe_toOuterMeasure, d] using hd s
 
 end MeasureTheory.Measure

@@ -91,18 +91,7 @@ variable {Ω E S : Type*} [MeasurableSpace Ω] [MeasurableSpace E] [MeasurableSp
   {P : Measure Ω} {M : Ω → Measure E} {Θ : Measure E} {ν : Measure S} [SigmaFinite ν]
   {η : Kernel E S}
 
-open _root_.ProbabilityTheory.Kernel
-
-private theorem sigmaFinite_restrict_pos_windows (hν : Θ.bind η = ν) :
-    SigmaFinite (Θ.restrict (⋃ n, {p | 0 < η p (spanningSets ν n)})) := by
-  have hfin (n : ℕ) : SigmaFinite (Θ.restrict {p | 0 < η p (spanningSets ν n)}) := by
-    have hn := measurableSet_spanningSets ν n
-    refine sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top
-      (η.measurable_coe hn).aemeasurable one_pos ?_
-    simp_rw [ENNReal.rpow_one]
-    rw [← Measure.bind_apply hn η.aemeasurable, hν]
-    exact (measure_spanningSets_lt_top ν n).ne
-  exact Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite
+open _root_.ProbabilityTheory.Kernel Measure
 
 /-- The second moment measure of a superposition of clusters, for a σ-finite intensity `Θ` and an
 s-finite cluster kernel `η`. These two conditions are removed in `lintegral_prod_self`. -/
@@ -142,8 +131,9 @@ private theorem lintegral_prod_self_of_sigmaFinite [SigmaFinite Θ] [IsSFiniteKe
       have : SFinite ((M ω).bind η) := truncKernel_apply hω ▸ inferInstance
       have hadd : (M ω + Measure.dirac p).bind η = η p + (M ω).bind η := by
         rw [Measure.bind_add η.aemeasurable, Measure.dirac_bind η.measurable, add_comm]
-      rw [hκ p (hadd ▸ fun n ↦ ENNReal.add_lt_top.2 ⟨hp n, hω n⟩), hadd, Measure.prod_add,
-        add_apply, Measure.prod_apply_symm (ν := (M ω).bind η) hC]
+      rw [hκ p (hadd ▸ (mem_windowFinite_iff ν).mpr fun n ↦ ENNReal.add_lt_top.2
+        ⟨(mem_windowFinite_iff ν).mp hp n, (mem_windowFinite_iff ν).mp hω n⟩), hadd,
+        Measure.prod_add, add_apply, Measure.prod_apply_symm (ν := (M ω).bind η) hC]
     rw [lintegral_congr_ae h, lintegral_add_left measurable_const, MeasureTheory.lintegral_const,
       measure_univ,
       mul_one, Measure.prod_apply_symm (ν := ν) hC, ← hNν, Measure.lintegral_bind hNm.aemeasurable
@@ -171,21 +161,17 @@ theorem IsPoissonRandomMeasure.lintegral_prod_self (hM : IsPoissonRandomMeasure 
     rw [Kernel.comap_apply, truncKernel_apply hp]
   have hζν : Θ.bind ζ = ν := (Measure.bind_congr_right hζ).trans hν
   -- `Θ` is σ-finite on the set of points with a nonzero cluster
-  let G (n : ℕ) : Set E := {p | 0 < ζ p (spanningSets ν n)}
-  have hU : MeasurableSet (⋃ n, G n) := .iUnion fun n ↦
-    measurableSet_lt measurable_const (ζ.measurable_coe (measurableSet_spanningSets ν n))
-  have : SigmaFinite (Θ.restrict (⋃ n, G n)) := sigmaFinite_restrict_pos_windows hζν
-  have hζ0 {p : E} (hp : p ∉ ⋃ q, G q) : ζ p = 0 := by
-    rw [← Measure.measure_univ_eq_zero, ← iUnion_spanningSets ν]
-    refine measure_iUnion_null fun n ↦ by_contra fun h ↦ ?_
-    exact hp (mem_iUnion.2 ⟨n, pos_iff_ne_zero.mpr h⟩)
-  have hbind (μ : Measure E) : (μ.restrict (⋃ q, G q)).bind ζ = μ.bind ζ := by
+  have hU : MeasurableSet {p | ζ p ≠ 0} := by
+    simp_rw [Ne, ← Measure.measure_univ_eq_zero, ← ne_eq, ← pos_iff_ne_zero]
+    exact measurableSet_lt measurable_const (ζ.measurable_coe MeasurableSet.univ)
+  have := sigmaFinite_restrict_ne_zero_of_bind hζν
+  have hbind (μ : Measure E) : (μ.restrict {p | ζ p ≠ 0}).bind ζ = μ.bind ζ := by
     ext s hs
     rw [Measure.bind_apply hs ζ.aemeasurable, Measure.bind_apply hs ζ.aemeasurable,
-      setLIntegral_eq_of_support_subset fun p hp ↦ by_contra fun h ↦ hp (by simp [hζ0 h])]
+      setLIntegral_eq_of_support_subset fun p hp ↦ fun h ↦ hp (by simp [h])]
   have h := lintegral_prod_self_of_sigmaFinite (hM.restrict hU) ((hbind Θ).trans hζν) hC
   simp_rw [hbind] at h
-  rw [setLIntegral_eq_of_support_subset fun p hp ↦ by_contra fun h ↦ hp (by simp [hζ0 h])] at h
+  rw [setLIntegral_eq_of_support_subset fun p hp ↦ fun h ↦ hp (by simp [h])] at h
   have hη : ∫⁻ p, (ζ p).prod (ζ p) C ∂Θ = ∫⁻ p, (η p).prod (η p) C ∂Θ :=
     lintegral_congr_ae (hζ.mono fun p hp ↦ by simp only [hp])
   rw [← hη, ← h]

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.WithDensity
-import TauCeti.MeasureTheory.Measure.GiryMonad
+public import TauCeti.MeasureTheory.Measure.GiryMonad
+public import TauCeti.MeasureTheory.Measure.IntegerValued.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Pointwise finite kernels
@@ -99,57 +102,68 @@ section Truncation
 
 variable {S : Type*} [MeasurableSpace S] (ν : Measure S) [SigmaFinite ν]
 
-/-- The measures on `S` that are finite on each of the sets `spanningSets ν n`. -/
-@[expose] def windowFinite : Set (Measure S) := {μ | ∀ n, μ (spanningSets ν n) < ∞}
+open Measure
 
-/-- Finiteness on the spanning sets is a measurable condition. -/
-theorem measurableSet_windowFinite : MeasurableSet (windowFinite ν) := by
-  simp only [windowFinite, Set.ofPred_forall]
-  exact .iInter fun n ↦ measurableSet_lt
-    (Measure.measurable_coe (measurableSet_spanningSets ν n)) measurable_const
-
-open scoped Classical in
 /-- The identity kernel on the measures finite on each set `spanningSets ν n`, extended by zero to
 all measures. It is s-finite, which the identity kernel need not be. -/
 noncomputable def truncKernel : Kernel (Measure S) S :=
-  Kernel.piecewise (measurableSet_windowFinite ν) ⟨id, measurable_id⟩ 0
+  ⟨truncToWindows ν, measurable_truncToWindows ν⟩
 
 variable {ν}
 
 /-- Truncation preserves measures finite on every spanning set. -/
-theorem truncKernel_apply {μ : Measure S} (h : μ ∈ windowFinite ν) :
-    truncKernel ν μ = μ := by
-  classical
-  simp [truncKernel, Kernel.piecewise_apply, h]
+@[simp] theorem truncKernel_apply {μ : Measure S} (h : μ ∈ windowFinite ν) :
+    truncKernel ν μ = μ :=
+  truncToWindows_of_mem h
 
 /-- Truncation sends all other measures to zero. -/
-theorem truncKernel_apply_of_notMem {μ : Measure S} (h : μ ∉ windowFinite ν) :
-    truncKernel ν μ = 0 := by
-  classical
-  simp [truncKernel, Kernel.piecewise_apply, h]
+@[simp] theorem truncKernel_apply_of_notMem {μ : Measure S} (h : μ ∉ windowFinite ν) :
+    truncKernel ν μ = 0 :=
+  truncToWindows_of_notMem h
 
 /-- Each truncated measure is finite on every spanning set. -/
 theorem truncKernel_apply_lt_top (μ : Measure S) (n : ℕ) :
-    truncKernel ν μ (spanningSets ν n) < ∞ := by
+    truncKernel ν μ (spanningSets ν n) < ∞ :=
+  truncToWindows_apply_lt_top μ n
+
+/-- Truncation preserves integer-valued measures. -/
+theorem isIntegerValued_truncKernel {μ : Measure S} (hμ : μ.IsIntegerValued) :
+    (truncKernel ν μ).IsIntegerValued := by
   by_cases h : μ ∈ windowFinite ν
-  · rw [truncKernel_apply h]
-    exact h n
-  · simp [truncKernel_apply_of_notMem h]
+  · rwa [truncKernel_apply h]
+  · rw [truncKernel_apply_of_notMem h]
+    exact Measure.isIntegerValued_zero
 
 instance : IsSFiniteKernel (truncKernel ν) :=
   Kernel.isSFiniteKernel_of_iUnion_eq_univ _ (measurableSet_spanningSets ν)
     (iUnion_spanningSets ν) fun μ n ↦ (truncKernel_apply_lt_top μ n).ne
 
 instance (μ : Measure S) : SigmaFinite (truncKernel ν μ) :=
-  ⟨⟨⟨spanningSets ν, fun _ ↦ trivial, truncKernel_apply_lt_top μ, iUnion_spanningSets ν⟩⟩⟩
+  inferInstanceAs (SigmaFinite (truncToWindows ν μ))
 
-/-- A random measure whose intensity is finite on the sets `spanningSets ν n` is almost surely
-finite on them. -/
-theorem ae_mem_windowFinite {α : Type*} [MeasurableSpace α] {Q : Measure α}
-    {Z : α → Measure S} (hZ : AEMeasurable Z Q) (h : Q.bind Z = ν) :
-    ∀ᵐ a ∂Q, Z a ∈ windowFinite ν := by
-  exact Measure.ae_forall_measure_lt_top_of_bind hZ (s := spanningSets ν)
-    (fun n ↦ by rw [h]; exact measure_spanningSets_lt_top ν n)
+open Set in
+/-- If the mixture is σ-finite, the mixing measure is σ-finite where the kernel is nonzero. -/
+theorem sigmaFinite_restrict_ne_zero_of_bind {Θ : Measure α} {η : Kernel α S}
+    (hν : Θ.bind η = ν) : SigmaFinite (Θ.restrict {p | η p ≠ 0}) := by
+  have he : {p | η p ≠ 0} = ⋃ n, {p | 0 < η p (spanningSets ν n)} := by
+    ext p
+    simp only [mem_ofPred_eq, mem_iUnion, pos_iff_ne_zero]
+    constructor
+    · contrapose!
+      intro hp
+      rw [← Measure.measure_univ_eq_zero, ← iUnion_spanningSets ν]
+      exact measure_iUnion_null hp
+    · rintro ⟨n, hn⟩ h
+      simp [h] at hn
+  rw [he]
+  have hfin (n : ℕ) : SigmaFinite (Θ.restrict {p | 0 < η p (spanningSets ν n)}) := by
+    have hn := measurableSet_spanningSets ν n
+    refine TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top
+      (η.measurable_coe hn).aemeasurable one_pos ?_
+    simp_rw [ENNReal.rpow_one]
+    rw [← Measure.bind_apply hn η.aemeasurable, hν]
+    exact (measure_spanningSets_lt_top ν n).ne
+  exact Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite
 
 end Truncation
 
