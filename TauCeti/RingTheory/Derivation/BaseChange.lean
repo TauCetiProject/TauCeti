@@ -132,6 +132,13 @@ theorem baseChange_smul (a : A) (D : Derivation R A A) :
   intro b
   simp [Algebra.TensorProduct.tmul_mul_tmul, smul_eq_mul]
 
+/-- Scalar extension preserves finite sums of derivations. -/
+theorem baseChange_sum {ι : Type*} (t : Finset ι) (D : ι → Derivation R A A) :
+    (∑ i ∈ t, D i).baseChange S = ∑ i ∈ t, (D i).baseChange S := by
+  apply baseChange_ext
+  intro a
+  simp [tmul_sum]
+
 section Ring
 
 variable {R A S : Type*} [CommRing R] [CommRing A] [Algebra R A]
