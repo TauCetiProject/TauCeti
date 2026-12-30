@@ -19,12 +19,13 @@ of indices. Reading the coordinates in `A` of a point of `ℂ^ι` is a continuou
 `ℂ^ι → ℂ^A` (`TauCeti.coordRestrict`). In the other direction, let `r : ℂ^A → ℝ^ι` be a function.
 The *real extension* of `w ∈ ℂ^A` by `r` is the point of `ℂ^ι` whose coordinates in `A` are those of
 `w` and whose coordinates outside `A` are the real numbers `r_j(w)` (`TauCeti.realExtension`). For
-`r = 0` it is the extension by zero.
+`r = 0` it is the extension by zero, which is linear (`TauCeti.coordExtend`).
 
 ## Main definitions
 
 * `TauCeti.coordRestrict`: the coordinates in `A` of a point of `ℂ^ι`.
 * `TauCeti.realExtension`: the extension of `w ∈ ℂ^A` by real coordinates outside `A`.
+* `TauCeti.coordExtend`: the extension by zero, as a linear map.
 
 ## Main results
 
@@ -110,6 +111,20 @@ theorem eq_realExtension {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
   · simpa [hj] using (hr j hj).1
   · simpa [hj] using (hA ⟨j, hj⟩).2
   · simpa [hj] using (hr j hj).2
+
+variable (A) in
+/-- The extension by zero `ℂ^A → ℂ^ι`, as a linear map. -/
+def coordExtend :
+    (EuclideanSpace ℝ A × EuclideanSpace ℝ A) →ₗ[ℝ] EuclideanSpace ℝ ι × EuclideanSpace ℝ ι where
+  toFun := realExtension 0
+  map_add' z w := by ext j <;> by_cases hj : j ∈ A <;> simp [hj]
+  map_smul' c z := by ext j <;> by_cases hj : j ∈ A <;> simp [hj]
+
+/-- The extension by zero is the real extension by the function `0`. -/
+@[simp]
+theorem coordExtend_apply (z : EuclideanSpace ℝ A × EuclideanSpace ℝ A) :
+    coordExtend A z = realExtension 0 z :=
+  (rfl)
 
 /-- The real extension by a continuous function is continuous. -/
 theorem continuous_realExtension (hr : ∀ j ∉ A, Continuous (r · j)) :
