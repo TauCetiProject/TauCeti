@@ -114,6 +114,21 @@ theorem toSubmodule_coordinateAlgebra_eq_iSup_irreducibleIntegrable (hD : D.IsFi
     exact matrixCoefficientSubmodule_le U fun φ m =>
       matrixCoefficient_mem_coordinateAlgebra D q isTypeOneWeightModule_irreducibleIntegrable φ m
 
+omit [Fintype ι] [DecidableEq X] in
+/-- The modules `V(λ)`, `λ` dominant, are semisimple for `q` not a root of unity. -/
+private theorem isSemisimpleModule_irreducibleIntegrable (hq : IsGenericQuantumParameter q)
+    (lam : {lam : X // D.IsDominant lam}) : IsSemisimpleModule U (𝒱 lam) :=
+  have := isSimpleModule_irreducibleIntegrable hq lam.property
+  inferInstance
+
+omit [Fintype ι] [DecidableEq X] in
+/-- The modules `V(λ)`, `λ` dominant, are pairwise non-isomorphic for `q` not a root of unity. -/
+private theorem pairwise_isEmpty_linearEquiv_irreducibleIntegrable
+    (hq : IsGenericQuantumParameter q) :
+    Pairwise fun lam mu : {lam : X // D.IsDominant lam} => IsEmpty (𝒱 lam ≃ₗ[U] 𝒱 mu) :=
+  fun lam _ h => ⟨fun e => h (Subtype.ext
+    ((IrreducibleIntegrable.nonempty_linearEquiv_iff hq lam.property).mp ⟨e⟩))⟩
+
 /-- **The matrix coefficients of the `V(λ)` are linearly independent**: for `D` of finite type and
 `q` not a root of unity, the matrix coefficient map `⨁_{λ ∈ X⁺} V(λ)* ⊗ V(λ) → U*` is injective.
 The field `K` is arbitrary: the `V(λ)` are split simple modules. -/
@@ -122,31 +137,36 @@ theorem directSumMatrixCoefficientTensor_irreducibleIntegrable_injective (hD : D
     Function.Injective (directSumMatrixCoefficientTensor K U 𝒱) := by
   have (lam : {lam : X // D.IsDominant lam}) : Module.Finite K (𝒱 lam) :=
     finite_irreducibleIntegrable hD hq lam.val
-  have (lam : {lam : X // D.IsDominant lam}) : IsSemisimpleModule U (𝒱 lam) :=
-    have := isSimpleModule_irreducibleIntegrable hq lam.property
-    inferInstance
+  have := isSemisimpleModule_irreducibleIntegrable (D := D) hq
   exact directSumMatrixCoefficientTensor_injective_of_forall_end_eq_smul
-    (fun lam mu h => ⟨fun e => h (Subtype.ext
-      ((IrreducibleIntegrable.nonempty_linearEquiv_iff hq lam.property).mp ⟨e⟩))⟩)
+    (pairwise_isEmpty_linearEquiv_irreducibleIntegrable hq)
     fun _ => IrreducibleIntegrable.exists_eq_smul hq
 
 /-- **The Peter–Weyl decomposition of `O_q`**: for `D` of finite type and `q` not a root of unity,
 the matrix coefficient maps `φ ⊗ m ↦ c_{φ,m}` identify `⨁_{λ ∈ X⁺} V(λ)* ⊗ V(λ)` with the
-quantized coordinate algebra `O_q`. -/
+quantized coordinate algebra `O_q`. It is the isomorphism
+`TauCeti.ConvolutionDual.directSumMatrixCoefficientTensorEquiv` of the `V(λ)`, whose image is `O_q`
+by `toSubmodule_coordinateAlgebra_eq_iSup_irreducibleIntegrable`. -/
 noncomputable def peterWeylEquiv (hD : D.IsFiniteType) (hq : IsGenericQuantumParameter q) :
     (⨁ lam, 𝒲 lam) ≃ₗ[K] coordinateAlgebra D q :=
-  ((LinearEquiv.ofInjective _
-    (directSumMatrixCoefficientTensor_irreducibleIntegrable_injective hD hq)).trans
-    (LinearEquiv.ofEq _ _ ((range_directSumMatrixCoefficientTensor K U 𝒱).trans
-      (toSubmodule_coordinateAlgebra_eq_iSup_irreducibleIntegrable hD hq).symm))).trans
+  have (lam : {lam : X // D.IsDominant lam}) : Module.Finite K (𝒱 lam) :=
+    finite_irreducibleIntegrable hD hq lam.val
+  have := isSemisimpleModule_irreducibleIntegrable (D := D) hq
+  ((directSumMatrixCoefficientTensorEquiv (pairwise_isEmpty_linearEquiv_irreducibleIntegrable hq)
+    fun _ => Algebra.lsmul_surjective_of_forall_end_eq_smul
+      (IrreducibleIntegrable.exists_eq_smul hq)).trans
+    (LinearEquiv.ofEq _ _
+      (toSubmodule_coordinateAlgebra_eq_iSup_irreducibleIntegrable hD hq).symm)).trans
     (Subalgebra.toSubmoduleEquiv _)
 
 /-- The Peter–Weyl isomorphism is the assembled matrix coefficient map. -/
 @[simp]
 theorem coe_peterWeylEquiv_apply (hD : D.IsFiniteType) (hq : IsGenericQuantumParameter q)
     (x : ⨁ lam, 𝒲 lam) :
-    (peterWeylEquiv hD hq x : ConvolutionDual K U) = directSumMatrixCoefficientTensor K U 𝒱 x :=
-  (rfl)
+    (peterWeylEquiv hD hq x : ConvolutionDual K U) = directSumMatrixCoefficientTensor K U 𝒱 x := by
+  have (lam : {lam : X // D.IsDominant lam}) : Module.Finite K (𝒱 lam) :=
+    finite_irreducibleIntegrable hD hq lam.val
+  exact coe_directSumMatrixCoefficientTensorEquiv_apply _ _ x
 
 /-- The Peter–Weyl isomorphism sends `φ ⊗ m` in the summand of `V(λ)` to the matrix coefficient
 `c_{φ,m}`. -/
