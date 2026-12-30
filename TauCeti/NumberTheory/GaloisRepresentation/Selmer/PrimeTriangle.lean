@@ -233,15 +233,8 @@ theorem IsTameGeneratorFamily.hasTriangleCost_zero (hw : IsTameGeneratorFamily �
       fun Z₁ hZ₁ hτ₁ _ ↦ hb.trans' (add_le_add le_rfl ?_)⟩
   have hle : Z₁ ≤ oddCocycles ℓ hc O 0 ν := fun z hz ↦ by
     have hunr := hw.mem_cocycleSelmerModule_of_forall_apply_eq_zero hc (hZ (hZ₁ hz).1) (hτ₁ z hz)
-    obtain ⟨hlc, hcoc, hI, -⟩ := mem_cocycleSelmerModule_iff.1 hunr
-    refine (mem_oddCocycles_zero_iff hc).2 ⟨hlc, fun g h ↦ by
-      simpa only [tateTwistChar_apply, pow_zero, Units.val_one, map_one, one_smul] using
-        hcoc g h, fun g hg ↦ ?_⟩
-    rw [← Set.compl_union_self {v : HeightOneSpectrum (𝓞 E) | (ℓ : 𝓞 E) ∈ v.asIdeal},
-      inertiaAbove_union] at hg
-    rcases hg with hg | hg
-    · exact hI g hg
-    · exact (hZ₁ hz).2 g hg
+    simp only [oddCocycles_def, ↓reduceIte, mem_cocycleSelmerModule_union_iff]
+    exact ⟨hunr, fun g hg ↦ (hZ₁ hz).2 g hg⟩
   exact (Module.length_le_of_surjective (Submodule.mkQ _) (Submodule.mkQ_surjective _)).trans
     (Submodule.length_mono hle)
 
