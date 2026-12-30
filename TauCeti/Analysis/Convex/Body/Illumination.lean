@@ -284,10 +284,50 @@ end Directions
 
 end Set
 
+namespace IsCompact
+
+variable [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  {K : Set E}
+
+/-- Every compact set with nonempty interior admits a cover by smaller homothets
+of the least possible size. -/
+theorem isCoveredBySmallerHomothets_homothetyCoveringNumber (hK : IsCompact K)
+    (hi : (interior K).Nonempty) : K.IsCoveredBySmallerHomothets K.homothetyCoveringNumber := by
+  -- The half-size copy has nonempty interior because doubling is continuous.
+  have hd : Continuous (fun x : E ↦ (2 : ℝ) • x) := by
+    simp_rw [two_smul]
+    fun_prop
+  have hsub := preimage_interior_subset_interior_preimage (t := K) hd
+  simp only [preimage_smul₀ (two_ne_zero : (2 : ℝ) ≠ 0)] at hsub
+  obtain ⟨U, hU⟩ := compact_covered_by_add_left_translates hK (hi.smul_set.mono hsub)
+  have hcov : K ⊆ ⋃ i, -(U.equivFin.symm i : E) +ᵥ (2 : ℝ)⁻¹ • K := by
+    intro x hx
+    obtain ⟨u, hu, hxu⟩ := mem_iUnion₂.mp (hU hx)
+    refine mem_iUnion.mpr ⟨U.equivFin ⟨u, hu⟩, mem_vadd_set_iff_neg_vadd_mem.mpr ?_⟩
+    simpa [vadd_eq_add] using hxu
+  exact (IsCoveredBySmallerHomothets.of_subset_iUnion_vadd_smul
+    (by norm_num) hcov).isLeast_homothetyCoveringNumber.1
+
+/-- A compact set with nonempty interior admits a cover of size `m` exactly when
+its covering number is at most `m`. -/
+theorem homothetyCoveringNumber_le_iff (hK : IsCompact K) (hi : (interior K).Nonempty) {m : ℕ} :
+    K.homothetyCoveringNumber ≤ m ↔ K.IsCoveredBySmallerHomothets m :=
+  ⟨(hK.isCoveredBySmallerHomothets_homothetyCoveringNumber hi).mono,
+    fun h ↦ h.homothetyCoveringNumber_le⟩
+
+end IsCompact
+
 namespace ConvexBody
 
 variable [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   [IsTopologicalAddGroup E] (K : ConvexBody E)
+
+/-- The least size of a cover by smaller homothets is attained for every convex body
+with nonempty interior. -/
+theorem isCoveredBySmallerHomothets_homothetyCoveringNumber
+    (hi : (interior (K : Set E)).Nonempty) :
+    IsCoveredBySmallerHomothets (K : Set E) (homothetyCoveringNumber (K : Set E)) :=
+  K.isCompact.isCoveredBySmallerHomothets_homothetyCoveringNumber hi
 
 /-- If each point of the body is illuminated, one positive step size works simultaneously
 at every point, with the choice of direction allowed to depend on the point. -/
@@ -360,27 +400,6 @@ theorem isCoveredBySmallerHomothets_tfae (hi : (interior (K : Set E)).Nonempty)
     exact mem_iUnion.mpr ⟨i, mem_vadd_set_iff_neg_vadd_mem.mpr (by
       simpa [vadd_eq_add, add_comm] using hi)⟩
   tfae_finish
-
-/-- The least size of a cover by smaller homothets is attained for every convex body
-with nonempty interior. -/
-theorem isCoveredBySmallerHomothets_homothetyCoveringNumber
-    (hi : (interior (K : Set E)).Nonempty) :
-    IsCoveredBySmallerHomothets (K : Set E) (homothetyCoveringNumber (K : Set E)) := by
-  obtain ⟨U, hU⟩ := compact_covered_by_add_left_translates K.isCompact.closure
-    (V := interior (K : Set E)) (by rwa [interior_interior])
-  have h : IsIlluminatedBy (K : Set E) U := by
-    refine isIlluminatedBy_iff.mpr fun x hx ↦ ?_
-    obtain ⟨u, hu, hxu⟩ := mem_iUnion₂.mp (hU hx.1)
-    exact ⟨u, hu, 1, one_pos, by simpa [add_comm] using hxu⟩
-  have he := (K.isCoveredBySmallerHomothets_tfae hi (Nat.succ_pos U.card)).out 1 4
-  exact (he.mpr ⟨U, Nat.le_succ _, h⟩).isLeast_homothetyCoveringNumber.1
-
-/-- A convex body with nonempty interior admits a cover of size `m` exactly when
-its covering number is at most `m`. -/
-theorem homothetyCoveringNumber_le_iff (hi : (interior (K : Set E)).Nonempty) {m : ℕ} :
-    homothetyCoveringNumber (K : Set E) ≤ m ↔ IsCoveredBySmallerHomothets (K : Set E) m :=
-  ⟨(K.isCoveredBySmallerHomothets_homothetyCoveringNumber hi).mono,
-    fun h ↦ h.homothetyCoveringNumber_le⟩
 
 /-- For a smooth body with nonempty interior, a family illuminates the body exactly
 when every nonzero continuous linear functional is negative on some member. -/
@@ -456,7 +475,7 @@ theorem ConvexBody.homothetyCoveringNumber_eq_of_hasUniqueSupportAt (K : ConvexB
     homothetyCoveringNumber (K : Set E) = finrank ℝ E + 1 := by
   classical
   refine le_antisymm ?_ (K.finrank_add_one_le_homothetyCoveringNumber hi)
-  apply (K.homothetyCoveringNumber_le_iff hi).mpr
+  apply (K.isCompact.homothetyCoveringNumber_le_iff hi).mpr
   apply ((K.isCoveredBySmallerHomothets_tfae hi (Nat.succ_pos (finrank ℝ E))).out 1 4).mpr
   obtain ⟨p, hp⟩ := hi
   let : UniformSpace E := IsTopologicalAddGroup.rightUniformSpace E
