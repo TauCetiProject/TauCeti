@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Groupoid.AnchorRank
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
 # The vector bundle and the anchor of the Lie algebroid of a Lie groupoid
