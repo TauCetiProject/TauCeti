@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Appell.F1.Gauss
 import TauCeti.Algebra.Order.Group.Pointwise.Interval
+import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.SpecialFunctions.Appell.F1.Joint
 
@@ -57,8 +58,7 @@ identity theorem extends it to complex `x`, first near the origin and then to th
 
 public section
 
-open Filter MeasureTheory Set
-open scoped Topology
+open MeasureTheory Set
 
 namespace Complex
 
@@ -77,19 +77,15 @@ private theorem eulerIntegrand_substitution (a b b' c : ℂ) {p w : ℝ} (v : �
   have hp0 : (p : ℂ) ≠ 0 := ofReal_ne_zero.2 hp.ne'
   have hw0 : (w : ℂ) ≠ 0 := ofReal_ne_zero.2 hw.ne'
   have hinv {r : ℝ} (hr : 0 < r) (s : ℂ) : ((r⁻¹ : ℝ) : ℂ) ^ s = (r : ℂ) ^ (-s) := by
-    rw [ofReal_inv, inv_cpow _ _ (by rw [arg_ofReal_of_nonneg hr.le]; exact Real.pi_ne_zero.symm),
-      cpow_neg]
-  rw [ofReal_mul, ofReal_mul (v * p⁻¹), mul_ofReal_cpow _ (inv_pos.2 hw).le, ofReal_mul v,
-    mul_ofReal_cpow _ (inv_pos.2 hp).le, ofReal_mul (1 - v), mul_ofReal_cpow _ (inv_pos.2 hw).le,
-    ofReal_mul_cpow (inv_pos.2 hw).le]
-  simp only [hinv hp, hinv hw]
+    rw [ofReal_inv, inv_cpow_ofReal_nonneg hr.le, cpow_neg]
+  simp only [ofReal_mul, mul_ofReal_cpow _ (inv_pos.2 hw).le,
+    mul_ofReal_cpow _ (inv_pos.2 hp).le, ofReal_mul_cpow (inv_pos.2 hw).le, hinv hp, hinv hw]
   have hP : (p : ℂ) ^ (-a) = ((p⁻¹ : ℝ) : ℂ) * (p : ℂ) ^ (-(a - 1)) := by
     rw [← cpow_one ((p⁻¹ : ℝ) : ℂ), hinv hp, ← cpow_add _ _ hp0]
     ring_nf
   have hW : (w : ℂ) ^ (-(c - b - b')) = ((w⁻¹ ^ 2 : ℝ) : ℂ) * (w : ℂ) ^ (-(a - 1)) *
       (w : ℂ) ^ (-(c - a - 1)) * (w : ℂ) ^ (- -b) * (w : ℂ) ^ (- -b') := by
-    rw [ofReal_pow, ← cpow_ofNat, hinv hw, ← cpow_add _ _ hw0, ← cpow_add _ _ hw0,
-      ← cpow_add _ _ hw0, ← cpow_add _ _ hw0]
+    simp only [ofReal_pow, ← cpow_ofNat, hinv hw, ← cpow_add _ _ hw0]
     ring_nf
   rw [hP, hW]
   ring
@@ -149,21 +145,24 @@ theorem appellF1EulerIntegral_transform_16_16_8_snd (a b b' c : ℂ) {x : ℝ} (
       appellF1EulerIntegral a (c - b - b') b' c (x / (x - 1)) ((y - x) / (1 - x)) := by
   -- The substitution is `u = v / (1 - x + x v)`.
   have hbij := bijOn_div_one_sub_add_mul_Ioo hx
-  have hD {v : ℝ} (hv : v ∈ Ioo (0 : ℝ) 1) : 0 < 1 - x + x * v := by
-    linear_combination mul_pos (sub_pos.2 hx) (sub_pos.2 hv.2) + hv.1
+  have hD {v : ℝ} (hv : v ∈ Ioo (0 : ℝ) 1) : 0 < 1 - x + x * v :=
+    (div_pos_iff_of_pos_left hv.1).mp (hbij.mapsTo hv).1
   have hderiv : ∀ v ∈ Ioo (0 : ℝ) 1, HasDerivWithinAt (fun v ↦ v / (1 - x + x * v))
       ((1 - x) / (1 - x + x * v) ^ 2) (Ioo 0 1) v := by
     intro v hv
-    refine (((hasDerivAt_id v).div (((hasDerivAt_id v).const_mul x).const_add (1 - x))
-      (hD hv).ne').congr_deriv ?_).hasDerivWithinAt
-    simp only [id]
-    ring
-  rw [appellF1EulerIntegral_def, appellF1EulerIntegral_def, mul_left_comm]
+    have hd : x * v + (1 - x) ≠ 0 := by rw [add_comm]; exact (hD hv).ne'
+    simpa only [one_mul, add_zero, zero_mul, sub_zero, add_comm (1 - x)] using
+      (TauCeti.hasDerivAt_mul_add_div_mul_add (k := 1) (l := 0) hd).hasDerivWithinAt
+        (s := Ioo 0 1)
+  simp only [appellF1EulerIntegral_def]
+  rw [mul_left_comm]
   congr 1
-  rw [← intervalIntegral.integral_const_mul, intervalIntegral.integral_of_le zero_le_one,
-    intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo,
-    integral_Ioc_eq_integral_Ioo, ← hbij.image_eq,
-    integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo hderiv hbij.injOn, hbij.image_eq]
+  rw [← intervalIntegral.integral_const_mul]
+  simp only [intervalIntegral.integral_of_le zero_le_one,
+    integral_Ioc_eq_integral_Ioo]
+  conv_lhs =>
+    rw [← hbij.image_eq,
+      integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo hderiv hbij.injOn]
   exact setIntegral_congr_fun measurableSet_Ioo fun v hv ↦
     abs_deriv_smul_eulerIntegrand_eq a b b' c hx y (hD hv)
 
@@ -191,24 +190,15 @@ theorem regularizedAppellF1_transform_16_16_8_snd_ofReal (a b b' c : ℂ) {x : �
   have h' : ((x : ℂ) / (x - 1), (y - x) / (1 - x)) ∈ appellDomain1 :=
     mem_appellDomain1_sub_div_one_sub hx'
       (by simpa only [ofReal_sub, ofReal_one] using TauCeti.div_ofReal_mem_slitPlane hy hp)
-  -- Both sides are analytic in `(α, γ)`, as compositions of the jointly analytic `𝐅₁`.
-  have hF : AnalyticOnNhd ℂ (fun p : ℂ × ℂ ↦ regularizedAppellF1 p.1 b b' p.2 x y) univ :=
-    fun _ _ ↦ analyticAt_fst.regularizedAppellF1 analyticAt_const analyticAt_const analyticAt_snd
-      analyticAt_const analyticAt_const h
   have hG : AnalyticOnNhd ℂ (fun p : ℂ × ℂ ↦ ((1 : ℂ) - x) ^ (-p.1) *
       regularizedAppellF1 p.1 (p.2 - b - b') b' p.2 (x / (x - 1)) ((y - x) / (1 - x))) univ :=
     fun _ _ ↦ (analyticAt_const.cpow analyticAt_fst.neg hx').mul
       (analyticAt_fst.regularizedAppellF1 ((analyticAt_snd.sub analyticAt_const).sub
         analyticAt_const) analyticAt_const analyticAt_snd analyticAt_const analyticAt_const h')
-  -- Near `(α, γ) = (1, 2)`, both sides are Euler integrals.
-  have hpos : ∀ᶠ p : ℂ × ℂ in 𝓝 (1, 2), 0 < p.1.re ∧ p.1.re < p.2.re := by
-    apply ((isOpen_lt continuous_const (continuous_re.comp continuous_fst)).inter
-      (isOpen_lt (continuous_re.comp continuous_fst) (continuous_re.comp continuous_snd))).mem_nhds
-    norm_num
-  exact congrFun (hF.eq_of_eventuallyEq hG (hpos.mono fun p hp ↦ by
-    simp only [regularizedAppellF1_eq_eulerIntegral h hp.1 hp.2,
-      regularizedAppellF1_eq_eulerIntegral h' hp.1 hp.2]
-    exact appellF1EulerIntegral_transform_16_16_8_snd p.1 b b' p.2 hx y)) (a, c)
+  refine regularizedAppellF1_eq_of_eq_eulerIntegral a b b' c h hG ?_
+  intro p ha hac
+  simp only [regularizedAppellF1_eq_eulerIntegral h' ha hac]
+  exact appellF1EulerIntegral_transform_16_16_8_snd p.1 b b' p.2 hx y
 
 /-- The set of the `(x, y)` in `appellDomain1` with `(1 - y) / (1 - x)` in the slit plane is
 open. -/
