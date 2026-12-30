@@ -110,7 +110,7 @@ variable (IB IG y₀) in
 representation has centralizer the centre of `G`. -/
 def flatGoodLocus : Set (flatModuli G P IB IG hβ) :=
   flatModuliHolonomy IB IG hβ y₀ hy₀ ⁻¹'
-    range (Lie.homGoodModuliToConjugacyClass G (FundamentalGroup B b₀))
+    range (homGoodLocus G (FundamentalGroup B b₀)).toConjugacyClass
 
 /-- The class of a flat connection is in the good locus exactly when its holonomy representation is
 in the good locus of the representations. -/
@@ -119,7 +119,7 @@ theorem mk_mem_flatGoodLocus_iff_flatHolonomy_mem {A : flatConnectionForms G P I
     (Quotient.mk'' A : flatModuli G P IB IG hβ) ∈ flatGoodLocus IB IG hβ y₀ hy₀ ↔
       flatHolonomy hβ y₀ hy₀ A ∈ homGoodLocus G (FundamentalGroup B b₀) := by
   rw [flatGoodLocus, mem_preimage, flatModuliHolonomy_mk,
-    Lie.conjugacyClass_mem_range_homGoodModuliToConjugacyClass]
+    SubMulAction.conjugacyClass_mem_range_toConjugacyClass_iff]
 
 /-- **The good locus consists of the classes of the flat connections with the smallest possible
 stabilizer**, that is, fixed only by the gauge transformations which fix every connection. The
@@ -150,15 +150,15 @@ variable (IB IG y₀) in
 of good representations. -/
 def flatGoodLocusHolonomy (c : flatGoodLocus IB IG hβ y₀ hy₀) :
     Lie.homGoodModuli G (FundamentalGroup B b₀) :=
-  (Equiv.ofInjective _ (Lie.homGoodModuliToConjugacyClass_injective G _)).symm
+  (Equiv.ofInjective _ (homGoodLocus G _).toConjugacyClass_injective).symm
     ⟨flatModuliHolonomy IB IG hβ y₀ hy₀ c, c.property⟩
 
 @[simp]
-theorem homGoodModuliToConjugacyClass_flatGoodLocusHolonomy (c : flatGoodLocus IB IG hβ y₀ hy₀) :
-    Lie.homGoodModuliToConjugacyClass G _ (flatGoodLocusHolonomy IB IG hβ y₀ hy₀ c) =
+theorem toConjugacyClass_flatGoodLocusHolonomy (c : flatGoodLocus IB IG hβ y₀ hy₀) :
+    (homGoodLocus G _).toConjugacyClass (flatGoodLocusHolonomy IB IG hβ y₀ hy₀ c) =
       flatModuliHolonomy IB IG hβ y₀ hy₀ c :=
   congrArg Subtype.val ((Equiv.ofInjective _
-    (Lie.homGoodModuliToConjugacyClass_injective G _)).apply_symm_apply ⟨_, c.property⟩)
+    (homGoodLocus G _).toConjugacyClass_injective).apply_symm_apply ⟨_, c.property⟩)
 
 /-- The holonomy map sends the class of `A` to the class of the holonomy representation of `A`. -/
 @[simp]
@@ -166,9 +166,9 @@ theorem flatGoodLocusHolonomy_mk {A : flatConnectionForms G P IB IG hβ}
     (hA : (Quotient.mk'' A : flatModuli G P IB IG hβ) ∈ flatGoodLocus IB IG hβ y₀ hy₀) :
     flatGoodLocusHolonomy IB IG hβ y₀ hy₀ ⟨Quotient.mk'' A, hA⟩ = Quotient.mk _
       ⟨flatHolonomy hβ y₀ hy₀ A, (mk_mem_flatGoodLocus_iff_flatHolonomy_mem hβ hy₀).1 hA⟩ :=
-  Lie.homGoodModuliToConjugacyClass_injective G _ <| by
-    rw [homGoodModuliToConjugacyClass_flatGoodLocusHolonomy, flatModuliHolonomy_mk,
-      Lie.homGoodModuliToConjugacyClass_mk]
+  (homGoodLocus G _).toConjugacyClass_injective <| by
+    rw [toConjugacyClass_flatGoodLocusHolonomy, flatModuliHolonomy_mk,
+      SubMulAction.toConjugacyClass_mk]
 
 /-! ### The smooth structure over a surface -/
 
@@ -181,7 +181,7 @@ variable [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] [Path
 include hΦ hΦ' e in
 /-- **The good locus is open in the moduli space of flat connections** over a closed surface. -/
 theorem isOpen_flatGoodLocus : IsOpen (flatGoodLocus IB IG hβ y₀ hy₀) :=
-  (Lie.isOpenEmbedding_homGoodModuliToConjugacyClass hΦ hΦ' e).isOpen_range.preimage
+  (Lie.isOpenEmbedding_toConjugacyClass_homGoodLocus hΦ hΦ' e).isOpen_range.preimage
     (isOpenEmbedding_flatModuliHolonomy hβ hy₀).continuous
 
 include hΦ hΦ' e in
@@ -189,9 +189,9 @@ include hΦ hΦ' e in
 subset of the moduli space of good representations.** -/
 theorem isOpenEmbedding_flatGoodLocusHolonomy :
     IsOpenEmbedding (flatGoodLocusHolonomy IB IG hβ y₀ hy₀) := by
-  have h := Lie.isOpenEmbedding_homGoodModuliToConjugacyClass hΦ hΦ' e
+  have h := Lie.isOpenEmbedding_toConjugacyClass_homGoodLocus hΦ hΦ' e
   rw [← IsOpenEmbedding.of_comp_iff _ h,
-    funext (f := _ ∘ _) (homGoodModuliToConjugacyClass_flatGoodLocusHolonomy hβ hy₀)]
+    funext (f := _ ∘ _) (toConjugacyClass_flatGoodLocusHolonomy hβ hy₀)]
   exact (isOpenEmbedding_flatModuliHolonomy hβ hy₀).comp
     (isOpen_flatGoodLocus hβ hy₀ hΦ hΦ' e).isOpenEmbedding_subtypeVal
 

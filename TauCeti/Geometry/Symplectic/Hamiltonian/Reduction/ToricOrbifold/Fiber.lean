@@ -63,6 +63,13 @@ model along the Lie algebra of `A`
   are in the orbits of points `s w`, `w ∈ S`
   (`TauCeti.eventually_exists_smul_slice_eq_of_submodule`), and those in the fibre have `w = 0`.
 
+The same slice describes the isotropy algebra by the values of `μ`. The linear algebra also shows
+that the nonzero weights take independent values, so the `η` in the Lie algebra of `A` on which they
+are all negative form a nonempty open set. For such `η`, with image `τ ∈ 𝔱`, the component `⟨μ, τ⟩`
+has a local, hence global, minimum at `x`. So the image in `𝔱` of the isotropy algebra at `x` is
+spanned by the directions minimized at `x`, as for manifolds
+(`TauCeti.SmoothTwoForm.IsMomentMap.span_setOf_isMinOn_eq_isotropy`).
+
 ## Main definitions and results
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation`.
@@ -70,6 +77,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
 * `orbitRelQuotientHomeomorph`: the homeomorphism from `P / G` onto the image of `μ`, the moment
   polytope, sending the orbit of `x` to `μ x` (`coe_orbitRelQuotientHomeomorph_mk`).
 * `eq_zero_of_eventually_apply_eq`: no component of `μ` is locally constant.
+* `span_setOf_isMinOn_eq_map_isotropy`: the directions `τ` whose component `⟨μ, τ⟩` attains its
+  minimum at `x` span the image in `𝔱` of the isotropy algebra at `x`.
 * `eventually_exists_smul_eq`: the points of the fibre through `x` near `x` lie in its orbit.
 * `preimage_singleton_eq_orbit`: every fibre of `μ` is an orbit of `G`.
 * `apply_eq_apply_iff_exists_smul_eq`: `μ x = μ y` exactly when `g • x = y` for some `g`.
@@ -268,15 +277,15 @@ private theorem eventually_exists_smul_slice_mem_eq (h : σ.IsToricOrbifoldPrese
   rw [hadd, hκ, ← hξ, add_assoc]
   exact congrArg (u + ·) (map_add _ a w).symm
 
-/-- **Fibres near a point lie in its orbit, from a slice in weight coordinates.** Let `s` be a slice
-at `s 0`, defined on the open set `U ⊆ ℂⁿ`, `n = dim T`, transverse to the null directions of `σ`
-and pulling `σ` back to the standard form at `0`. Let `i : 𝔣 → 𝔱` be injective, with image that of
-the isotropy algebra of `s 0`. Suppose that along `i` the moment map is the model
+/-- **Independent weights and fibres near a point, from a slice in weight coordinates.** Let `s` be
+a slice at `s 0`, defined on the open set `U ⊆ ℂⁿ`, `n = dim T`, transverse to the null directions
+of `σ` and pulling `σ` back to the standard form at `0`. Let `i : 𝔣 → 𝔱` be injective, with image
+that of the isotropy algebra of `s 0`. Suppose that along `i` the moment map is the model
 `μ (s 0) + weightMomentMap β`, that `μ ∘ s` is invariant under the rotations with weights `β`, and
-that the weights `β` span `𝔣*`. Then every point `y` near `s 0` with `μ y = μ (s 0)` lies in the
-orbit of `s 0`. -/
-private theorem eventually_exists_smul_eq_of_slice (h : σ.IsToricOrbifoldPresentation I π μ)
-    (hn : finrank ℝ ET = n)
+that the weights `β` span `𝔣*`. Then the nonzero weights take independent values, and every point
+`y` near `s 0` with `μ y = μ (s 0)` lies in the orbit of `s 0`. -/
+private theorem surjective_pi_and_eventually_exists_smul_eq_of_slice
+    (h : σ.IsToricOrbifoldPresentation I π μ) (hn : finrank ℝ ET = n)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     {i : F →L[ℝ] ET} (hi : Injective i)
     (hrange : range i = π.groupLieAlgebraMap I IT ''
@@ -293,7 +302,8 @@ private theorem eventually_exists_smul_eq_of_slice (h : σ.IsToricOrbifoldPresen
     (hinv : ∀ z ∈ U, ∀ η, μ (s (weightRotation (fun k ↦ β k η) z)) = μ (s z))
     (hmodel : ∀ z ∈ U, ∀ η, μ (s z) (i η) = μ (s 0) (i η) + weightMomentMap β z η)
     (hweight : ∀ η, (∀ k, β k η = 0) → η = 0) :
-    ∀ᶠ y in 𝓝 (s 0), μ y = μ (s 0) → ∃ g : G, g • s 0 = y := by
+    Surjective (LinearMap.pi fun k : {k // β k ≠ 0} ↦ (β k : F →ₗ[ℝ] ℝ)) ∧
+      ∀ᶠ y in 𝓝 (s 0), μ y = μ (s 0) → ∃ g : G, g • s 0 = y := by
   have hs0 := (hs.contMDiffAt (hU.mem_nhds h0)).mdifferentiableAt (by simp)
   obtain ⟨A, hA, hdir, hωA⟩ := h.exists_orbitDirections hs0 hspan hform
   set f := (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ ET)) ∘ s
@@ -306,14 +316,16 @@ private theorem eventually_exists_smul_eq_of_slice (h : σ.IsToricOrbifoldPresen
       exact h.orbitDirections_eq_zero_iff hs0 hA hdir τ
     rw [LinearMap.mem_ker, hτ, mem_range, LinearMap.mem_range]
     simp only [ContinuousLinearMap.coe_coe]
+  have hdim : finrank ℝ (LinearMap.ker A) = finrank ℝ F := by
+    rw [hker, LinearMap.finrank_range_of_inj hi]
   have hAβ (τ : ET) (k : Fin n) (hk : β k ≠ 0) : (A τ).1 k = 0 ∧ (A τ).2 k = 0 :=
     coord_eq_zero_of_comp_weightRotation_eventuallyEq
       (fun η ↦ by filter_upwards [hU.mem_nhds h0] with z hz using hfμ.2 (hinv z hz η)) hA τ hk
   have hfd : ContDiffAt ℝ ∞ f 0 := contMDiffAt_iff_contDiffAt.1
     (h.contMDiff_toContinuousLinearMap.contMDiffAt.comp 0 (hs.contMDiffAt (hU.mem_nhds h0)))
+  refine ⟨(surjective_pi_and_orthogonal_eq hn hdim hweight hAβ hωA).1, ?_⟩
   -- The slice `S` meets the fibre near `0` only in `0`; sweep it by the action of `G`.
-  obtain ⟨S, hS, hSf⟩ := exists_submodule_eventually_eq_zero hn
-    (by rw [hker, LinearMap.finrank_range_of_inj hi]) hweight hAβ hωA
+  obtain ⟨S, hS, hSf⟩ := exists_submodule_eventually_eq_zero hn hdim hweight hAβ hωA
     (hfd.differentiableAt (by simp))
     (fun w hw τ ↦ by rw [hA, hw]; exact zero_apply _) (by
       filter_upwards [hU.mem_nhds h0] with z hz hfz
@@ -367,6 +379,22 @@ private theorem finrank_eq_of_linearEquiv (h : σ.IsToricOrbifoldPresentation I 
   simp only [finrank_prod, finrank_euclideanSpace_fin] at he
   omega
 
+omit [I.Boundaryless] [FiniteDimensional ℝ ET] in
+/-- If the points near `s 0` are the `k • s z`, `k ∈ K`, with `z` near `0`, and along a linear map
+`i : 𝔣 → 𝔱` the moment map is the model `μ (s 0) + weightMomentMap β` on the slice `s`, then near
+`s 0` the components of `μ` along `i` take values of the model. -/
+private theorem eventually_exists_apply_eq_add_weightMomentMap
+    (h : σ.IsToricOrbifoldPresentation I π μ) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {β : Fin n → StrongDual ℝ F} {i : F →ₗ[ℝ] GroupLieAlgebra IT T}
+    (hs : map (fun p : π.ker × (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ↦
+      p.1 • s p.2) (𝓝 (1, 0)) = 𝓝 (s 0))
+    {U : Set (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))} (hU : U ∈ 𝓝 0)
+    (hmodel : ∀ z ∈ U, ∀ η, μ (s z) (i η) = μ (s 0) (i η) + weightMomentMap β z η) (η : F) :
+    ∀ᶠ y in 𝓝 (s 0), ∃ z, μ y (i η) = μ (s 0) (i η) + weightMomentMap β z η := by
+  rw [← hs, eventually_map]
+  filter_upwards [(continuous_snd.tendsto ((1 : π.ker), _)).eventually hU] with ⟨k, z⟩ hz
+  exact ⟨z, congr($(h.apply_smul_eq (k : G) (s z)) (i η)).trans (hmodel z hz η)⟩
+
 end Slice
 
 /-! ### The fibres are orbits -/
@@ -386,12 +414,55 @@ theorem eq_zero_of_eventually_apply_eq (h : σ.IsToricOrbifoldPresentation I π 
     le_antisymm (by simpa using h2 (mem_univ y)) (h1 (mem_univ y))
   exact h.eq_zero_of_forall_apply_eq fun y z ↦ (hx y).trans (hx z).symm
 
-/-- **The fibres of the moment map of a toric orbifold are locally orbits.** Let `σ`, `π : G → T`
-and `μ` be a toric orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K`
-is the kernel of `π`, is compact and connected. Then every point `y` near `x` with `μ y = μ x` lies
-in the orbit of `x` under `G`. -/
-theorem eventually_exists_smul_eq (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
-    ∀ᶠ y in 𝓝 x, μ y = μ x → ∃ g : G, g • x = y := by
+/-- If near `x` the components of `μ` along an injective linear map `i : 𝔣 → 𝔱` take values of the
+model `μ x + weightMomentMap β`, then the weights `β` span `𝔣*`: if all weights vanish on `η`, the
+component of `μ` along `i η` is constant near `x`. -/
+private theorem eq_zero_of_forall_weight_apply_eq_zero (h : σ.IsToricOrbifoldPresentation I π μ)
+    {x : P} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ}
+    {β : Fin n → StrongDual ℝ F} {i : F →ₗ[ℝ] GroupLieAlgebra IT T} (hi : Injective i)
+    (hμ : ∀ η, ∀ᶠ y in 𝓝 x, ∃ z, μ y (i η) = μ x (i η) + weightMomentMap β z η) {η : F}
+    (hη : ∀ k, β k η = 0) : η = 0 := by
+  refine hi ((h.eq_zero_of_eventually_apply_eq (τ := i η) (x := x) ?_).trans (map_zero i).symm)
+  filter_upwards [hμ η] with y ⟨z, hz⟩
+  exact hz.trans (add_eq_left.2 (by simp [weightMomentMap_apply, hη]))
+
+/-- **Directions minimized at a point, from the weight model.** Let `i : 𝔣 → 𝔱` be a linear map such
+that near `x` the components of `μ` along `i` take values of the model `μ x + weightMomentMap β`,
+where the nonzero weights `β` take independent values. Then the image of `i` is spanned by
+directions `τ` for which the component `y ↦ ⟨μ y, τ⟩` attains its minimum at `x`: the `η` on which
+all nonzero weights are negative form a nonempty open set, and `i η` is such a direction. -/
+private theorem apply_mem_span_setOf_isMinOn (h : σ.IsToricOrbifoldPresentation I π μ) {x : P}
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ}
+    {β : Fin n → StrongDual ℝ F} {i : F →ₗ[ℝ] GroupLieAlgebra IT T}
+    (hβ : Surjective (LinearMap.pi fun k : {k // β k ≠ 0} ↦ (β k : F →ₗ[ℝ] ℝ)))
+    (hμ : ∀ η, ∀ᶠ y in 𝓝 x, ∃ z, μ y (i η) = μ x (i η) + weightMomentMap β z η) (η : F) :
+    i η ∈ Submodule.span ℝ {τ | IsMinOn (fun y ↦ μ y τ) univ x} := by
+  set S := (Submodule.span ℝ {τ | IsMinOn (fun y ↦ μ y τ) univ x}).comap i
+  suffices hS : S = ⊤ from hS.ge (Submodule.mem_top (x := η))
+  let O : Set F := {η | ∀ k, β k ≠ 0 → β k η < 0}
+  have hO : IsOpen O := by
+    simp only [O, ofPred_forall]
+    exact isOpen_iInter_of_finite fun k ↦ isOpen_iInter_of_finite fun _ ↦
+      isOpen_lt (β k).continuous continuous_const
+  have hOS : O ⊆ S := fun η hη ↦ Submodule.subset_span <| h.isMinOn_of_isLocalMin <| by
+    filter_upwards [hμ η] with y ⟨z, hz⟩
+    refine (le_add_of_nonneg_right ?_).trans_eq hz.symm
+    refine (weightMomentMap_nonneg_and_eq_zero_iff (mem_coordSubmodule.2 fun k hk ↦ ?_)).1
+    have hk : 0 < β k η := not_not.1 hk
+    exact absurd hk (hη k fun h0 ↦ by simp [h0] at hk).not_gt
+  obtain ⟨η₁, hη₁⟩ := hβ fun _ ↦ -1
+  refine S.eq_top_of_nonempty_interior' ⟨η₁, interior_maximal hOS hO fun k hk ↦ ?_⟩
+  exact (congrFun hη₁ ⟨k, hk⟩).trans_lt neg_one_lt_zero
+
+/-- **The moment map near a point of a toric orbifold.** Every point `y` near `x` with `μ y = μ x`
+lies in the orbit of `x`, and `dπ` maps the isotropy algebra of `x` into the span of the `τ` for
+which the component `y ↦ ⟨μ y, τ⟩` attains its minimum at `x`. Both are read off from a slice at `x`
+in weight coordinates. -/
+private theorem eventually_exists_smul_eq_and_mem_span (h : σ.IsToricOrbifoldPresentation I π μ)
+    (x : P) :
+    (∀ᶠ y in 𝓝 x, μ y = μ x → ∃ g : G, g • x = y) ∧
+      ∀ ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x,
+        π.groupLieAlgebraMap I IT ξ ∈ Submodule.span ℝ {τ | IsMinOn (fun y ↦ μ y τ) univ x} := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   -- The kernel `K` of `π`, a Lie group acting on `P`.
   let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) h.isClosed_ker
@@ -423,25 +494,49 @@ theorem eventually_exists_smul_eq (h : σ.IsToricOrbifoldPresentation I π μ) (
   have hsU := contMDiffOn_of_contMDiffOn_smul_slice hloc.contMDiffOn
   have hinvert := (hloc ⟨(1, 0), mem_univ _, h0⟩).isInvertible_mfderiv (by simp)
   have hs0 := (hsU.contMDiffAt (hU.mem_nhds h0)).mdifferentiableAt (by simp)
-  refine h.eventually_exists_smul_eq_of_slice
-    (h.finrank_eq_of_linearEquiv d hinvert.choose.toLinearEquiv) hi hrange hU h0 hsU
-    (h.exists_mem_ker_add_mfderiv_eq d hs0 hinvert.surjective)
-    (hs 0 h0).2.1 (β := β) (fun z hz η ↦ ?_) (fun z hz η ↦ (hs z hz).2.2 η) fun η hη ↦ ?_
-  · -- The rotation by the angles `βₖ(η)` is the action of `exp η`.
+  have hinv (z) (hz : z ∈ U) (η : FA) : μ (s (weightRotation (fun k ↦ β k η) z)) = μ (s z) := by
+    -- The rotation by the angles `βₖ(η)` is the action of `exp η`.
     have hrot := (hs z hz).1 (mulInvariantExp (I := 𝓘(ℝ, FA)) (G := A) η)
     have harg := (congrArg weightRotation (funext fun k ↦ congrArg (fun u : Circle ↦ Complex.arg u)
       (hχ k η))).trans (weightRotation_arg_circleExp fun k ↦ β k η)
     exact (congrArg μ (harg ▸ hrot)).trans (h.apply_smul_eq _ _)
-  · -- If all weights vanish on `η`, the component of `μ` along `i η` is constant near `s 0`.
-    refine hi ((h.eq_zero_of_eventually_apply_eq (τ := i η) (x := s 0) ?_).trans (map_zero i).symm)
-    have hnhds := hloc.isLocalHomeomorphOn.map_nhds_eq (x := (1, 0)) ⟨mem_univ _, h0⟩
-    rw [one_smul] at hnhds
-    rw [← hnhds, eventually_map]
-    filter_upwards [(continuous_snd.tendsto ((1 : π.ker), _)).eventually (hU.mem_nhds h0)]
-      with ⟨k, z⟩ hz
-    have hz0 : weightMomentMap β z η = 0 := by simp [weightMomentMap_apply, hη]
-    exact congr($(h.apply_smul_eq (k : G) (s z)) (i η)).trans
-      (((hs z hz).2.2 η).trans (add_eq_left.2 hz0))
+  have hμ := h.eventually_exists_apply_eq_add_weightMomentMap (i := i.toLinearMap)
+    ((hloc.isLocalHomeomorphOn.map_nhds_eq (x := (1, 0)) ⟨mem_univ _, h0⟩).trans
+      (congrArg 𝓝 (one_smul π.ker (s 0)))) (hU.mem_nhds h0) fun z hz η ↦ (hs z hz).2.2 η
+  obtain ⟨hsurj, hfib⟩ := h.surjective_pi_and_eventually_exists_smul_eq_of_slice
+    (h.finrank_eq_of_linearEquiv d hinvert.choose.toLinearEquiv) hi hrange hU h0 hsU
+    (h.exists_mem_ker_add_mfderiv_eq d hs0 hinvert.surjective)
+    (hs 0 h0).2.1 hinv (fun z hz η ↦ (hs z hz).2.2 η)
+    fun η hη ↦ h.eq_zero_of_forall_weight_apply_eq_zero (i := i.toLinearMap) hi hμ hη
+  refine ⟨hfib, fun ξ hξ ↦ ?_⟩
+  obtain ⟨η, hη⟩ := hrange.ge (mem_image_of_mem _ hξ)
+  exact hη ▸ h.apply_mem_span_setOf_isMinOn (i := i.toLinearMap) hsurj hμ η
+
+/-- **The fibres of the moment map of a toric orbifold are locally orbits.** Let `σ`, `π : G → T`
+and `μ` be a toric orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K`
+is the kernel of `π`, is compact and connected. Then every point `y` near `x` with `μ y = μ x` lies
+in the orbit of `x` under `G`. -/
+theorem eventually_exists_smul_eq (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
+    ∀ᶠ y in 𝓝 x, μ y = μ x → ∃ g : G, g • x = y :=
+  (h.eventually_exists_smul_eq_and_mem_span x).1
+
+/-- **The components minimized at a point span its isotropy algebra.** Let `σ`, `π : G → T` and `μ`
+be a toric orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K` is the
+kernel of `π`, is compact and connected. Then for every `x ∈ P` the `τ ∈ 𝔱` such that the component
+`y ↦ ⟨μ y, τ⟩` attains its minimum at `x` span the image under `dπ` of the isotropy algebra `𝔤_x`,
+which is the Lie algebra of the isotropy group in `T` of the class of `x`.
+
+For symplectic manifolds this is `TauCeti.SmoothTwoForm.IsMomentMap.span_setOf_isMinOn_eq_isotropy`.
+-/
+theorem span_setOf_isMinOn_eq_map_isotropy (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
+    Submodule.span ℝ {τ | IsMinOn (fun y ↦ μ y τ) univ x} =
+      ((InfinitesimalAction.fundamental I G IP P).isotropy x).toSubmodule.map
+        (π.groupLieAlgebraMap I IT).toLinearMap := by
+  refine le_antisymm (Submodule.span_le.2 fun τ hτ ↦ ?_)
+    (Submodule.map_le_iff_le_comap.2 (h.eventually_exists_smul_eq_and_mem_span x).2)
+  -- A minimum is a critical point.
+  exact h.mem_criticalPoints_iff.1 (IsLocalMin.mem_criticalPoints (hτ.isLocalMin univ_mem)
+    BoundarylessManifold.isInteriorPoint)
 
 /-- **The fibres of the moment map of a toric orbifold are orbits.** Let `σ`, `π : G → T` and `μ` be
 a toric orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K` is the
