@@ -30,6 +30,11 @@ along maps such as the underlying-measure map of point measures. In particular t
 topologically inducing maps between Borel spaces, such as the inclusion of a uniform space in its
 completion (`MeasureTheory.Measure.map_injective_of_isInducing`).
 
+If such a map is moreover injective and its range has full measure for `μ`, then pushing forward
+the pullback of `μ` recovers `μ` (`MeasureTheory.Measure.map_comap_of_ae_mem_range`). The range need
+not be measurable, so the map need not be a measurable embedding. This applies, for example, to the
+inclusion of a Tychonoff space in its Stone–Čech compactification.
+
 ## Main declarations
 
 * `MeasurableEmbedding.measurePreserving_comap` gives a measure on the source of a measurable
@@ -41,6 +46,8 @@ completion (`MeasureTheory.Measure.map_injective_of_isInducing`).
   map inducing the measurable space of its domain.
 * `MeasureTheory.Measure.map_injective_of_isInducing`: pushforward is injective on measures along
   a topologically inducing map between Borel spaces.
+* `MeasureTheory.Measure.map_comap_of_ae_mem_range`: `(μ.comap f).map f = μ` for an injective map
+  `f` inducing the measurable space of its domain, if `μ`-almost every point lies in its range.
 * `MeasureTheory.Measure.isFiniteMeasure_comap_subtypeVal`: the pullback of a measure finite on
   compact sets to a compact subspace is finite.
 -/
@@ -112,6 +119,25 @@ theorem map_injective_of_isInducing {α β : Type*} [TopologicalSpace α] [Measu
     (hf : Topology.IsInducing f) : Function.Injective (Measure.map f) := by
   refine map_injective_of_comap ?_
   rw [BorelSpace.measurable_eq (X := α), BorelSpace.measurable_eq (X := β), hf.comap_borel]
+
+/-- If an injective map `f` induces the measurable space of its domain and `μ`-almost every point
+lies in the range of `f`, then pushing forward the pullback of `μ` along `f` recovers `μ`. Unlike
+in `MeasurableEmbedding.measurePreserving_comap`, the range of `f` need not be measurable. -/
+theorem map_comap_of_ae_mem_range {α β : Type*} [mα : MeasurableSpace α]
+    [mβ : MeasurableSpace β] {f : α → β} (hf : mα = mβ.comap f) (hinj : Function.Injective f)
+    {μ : Measure β} (h : ∀ᵐ y ∂μ, y ∈ range f) : (μ.comap f).map f = μ := by
+  have hmeas : Measurable f := Measurable.of_comap_le hf.ge
+  -- A measurable set of `α` is the trace of a measurable set on the conull range of `f`.
+  have himage (s : Set α) (hs : MeasurableSet s) : NullMeasurableSet (f '' s) μ := by
+    rw [hf] at hs
+    obtain ⟨t, ht, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hs
+    rw [image_preimage_eq_inter_range]
+    exact ht.nullMeasurableSet.inter
+      (nullMeasurableSet_univ.congr (Filter.eventuallyEqSet_univ.2 h).symm)
+  ext t ht
+  rw [map_apply hmeas ht, comap_apply₀ _ _ hinj himage (hmeas ht).nullMeasurableSet,
+    image_preimage_eq_inter_range]
+  exact measure_inter_conull (mem_ae_iff.1 h)
 
 variable {α : Type*} [MeasurableSpace α] [TopologicalSpace α] {μ : Measure α}
   [IsFiniteMeasureOnCompacts μ]
