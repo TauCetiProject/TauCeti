@@ -15,6 +15,10 @@ import TauCeti.MeasureTheory.Measure.Subtype
 /-!
 # Normalized arc-length measure on a circle
 
+`MeasureTheory.circleMeasure c r` realizes `Real.circleAverage` as integration against a
+probability measure on `ℂ`, so we can study its logarithmic potential and energy. It is the
+image of `TauCeti.normalizedCircleArcLength` on the unit circle under `z ↦ c + r * z`.
+
 ## Main definitions
 
 * `MeasureTheory.circleMeasure c r`: the normalized arc-length measure on the circle of center
@@ -23,6 +27,7 @@ import TauCeti.MeasureTheory.Measure.Subtype
 
 ## Main statements
 
+* `MeasureTheory.circleMeasure_eq_map_normalizedCircleArcLength` gives this image formula.
 * `MeasureTheory.circleMeasure_compl_sphere` and `MeasureTheory.circleMeasure_singleton`: the
   measure is carried by the circle and, for `r ≠ 0`, has no atoms.
 * `TauCeti.measurableEmbedding_domRestrict_circleMap`: for `r ≠ 0`, `circleMap c r` restricted to
@@ -71,9 +76,12 @@ theorem circleMeasure_eq_map_normalizedCircleArcLength (c : ℂ) (r : ℝ) :
       TauCeti.normalizedCircleArcLength.map (fun z : Circle ↦ c + r * (z : ℂ)) := by
   have h := TauCeti.measurePreserving_circleExp_restrict_Ioc 0
   have hm : Measurable (fun z : Circle ↦ c + r * (z : ℂ)) := by fun_prop
-  rw [TauCeti.normalizedCircleArcLength_def, Measure.map_smul _ hm.aemeasurable,
-    ← h.map_eq, Measure.map_map hm h.measurable, zero_add]
-  rfl
+  have hcirc : (fun z : Circle ↦ c + r * (z : ℂ)) ∘ Circle.exp = circleMap c r := by
+    funext θ
+    simp [circleMap]
+  rw [circleMeasure_def, TauCeti.normalizedCircleArcLength_def,
+    Measure.map_smul _ hm.aemeasurable, ← h.map_eq, Measure.map_map hm h.measurable,
+    zero_add, hcirc]
 
 /-- `circleMeasure c r` is a probability measure for every `r`. -/
 instance isProbabilityMeasure_circleMeasure (c : ℂ) (r : ℝ) :
@@ -119,7 +127,7 @@ theorem aestronglyMeasurable_circleMeasure_iff {E : Type*} [TopologicalSpace E] 
     rw [← Measure.map_domRestrict_comap_subtypeVal volume hs
       (measurable_circleMap c r).aemeasurable,
       he.aestronglyMeasurable_map_iff, aestronglyMeasurable_restrict_iff_comap_subtypeVal hs]
-    rfl
+    simp only [Set.domRestrict_eq, Function.comp_def]
   rw [circleMeasure_def, ← hiff]
   exact ⟨fun h ↦ h.mono_ac (Measure.absolutelyContinuous_smul (by positivity)),
     fun h ↦ h.smul_measure _⟩
@@ -149,19 +157,19 @@ theorem integral_circleMeasure [NormedSpace ℝ E] :
       (integrable_circleMeasure_iff.mpr h).1]
 
 /-- The circle measure at radius `0` equals `Measure.dirac c`. -/
-@[simp] theorem circleMeasure_zero (c : ℂ) :
+@[simp] theorem circleMeasure_zero_radius (c : ℂ) :
     circleMeasure c 0 = Measure.dirac c := by
   refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun g ↦ ?_
   simp [integral_circleMeasure]
 
 /-- The circle measure at radius `(-r)` equals `circleMeasure c r`. -/
-@[simp] theorem circleMeasure_neg (c : ℂ) (r : ℝ) :
+@[simp] theorem circleMeasure_neg_radius (c : ℂ) (r : ℝ) :
     circleMeasure c (-r) = circleMeasure c r := by
   refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun g ↦ ?_
   simp [integral_circleMeasure]
 
 /-- The circle measure at radius `|r|` equals `circleMeasure c r`. -/
-@[simp] theorem circleMeasure_abs (c : ℂ) (r : ℝ) :
+@[simp] theorem circleMeasure_abs_radius (c : ℂ) (r : ℝ) :
     circleMeasure c |r| = circleMeasure c r := by
   refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun g ↦ ?_
   simp [integral_circleMeasure]

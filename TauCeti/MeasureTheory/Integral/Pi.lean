@@ -20,7 +20,7 @@ import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 This file collects integration results for finite product measures. In addition to the lower
 integral product formula, it gives a Fubini identity obtained by refreshing two coordinates with
-independent samples.
+independent samples. It also integrates sums of a kernel over pairs of coordinates.
 
 The `ℝ≥0∞`-valued companion of Mathlib's `MeasureTheory.integral_fintype_prod_eq_prod`: over
 `MeasureTheory.Measure.pi`, the lower integral of a product `∏ i, f i (x i)` of functions each
@@ -45,6 +45,9 @@ summing these bounds controls the difference of the product integrals.
 
 ## Main statements
 
+* `TauCeti.integrable_and_integral_sum_Ioi_eval_pair`: for a probability measure `μ` and a kernel
+  `f` integrable under `μ.prod μ`, the sum `∑_{i<j} f (x i, x j)` is integrable under the product
+  of copies of `μ`. Its integral is the number of pairs times the integral of `f`.
 * `TauCeti.lintegral_fintype_prod_eq_prod`: the product formula, for measurable factors.
 * `TauCeti.lintegral_fintype_prod_eq_prod₀`: the same for almost everywhere measurable factors.
 * `TauCeti.lintegral_pi_comp_equiv`: relabelling the coordinates along a bijection of the index

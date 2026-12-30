@@ -19,16 +19,21 @@ import TauCeti.Data.Fin.Basic
 
 An alternant is a determinant `det [f_j (v_i)]`. This file bounds the norms of the two alternants in
 the Harish-Chandra–Itzykson–Zuber formula, the Vandermonde determinant `det [v_i ^ j]` and the
-exponential determinant `det [exp (a_i b_j)]`. Both bounds are explicit and use the sup norm of the
-vector of nodes: the first is polynomial of degree `n (n - 1) / 2` and the second is exponential of
-order one. They follow from the factorial bound `Matrix.norm_det_le_factorial_prod`.
+exponential determinant `det [exp (a_i b_j)]`. These two bounds use the sup norm of the nodes.
+The first is polynomial of degree `n (n - 1) / 2` and the second is exponential of
+order one. Both follow from the factorial bound `Matrix.norm_det_le_factorial_prod`.
+
+For nodes in a closed ball with arbitrary center, we also bound the product of pairwise
+distances `∏_{i<j} ‖a j - a i‖` by applying Hadamard's inequality
+(`Matrix.norm_det_le_sqrt_card_mul_pow`) to a Vandermonde matrix.
 
 ## Main results
 
 * `Matrix.norm_det_vandermonde_le`: `‖det (vandermonde v)‖ ≤ n! * ‖v‖ ^ (n (n - 1) / 2)`.
 * `Matrix.norm_det_exp_mul_le`: `‖det [exp (a i * b j)]‖ ≤ n! * exp ((∑ i, ‖a i‖) * ‖b‖)`.
 * `Matrix.prod_prod_norm_sub_le_sqrt_pow` and `Matrix.prod_prod_norm_sub_le_pow_mul_sqrt_pow`
-  give Hadamard bounds for pairwise distance products in closed balls. Compare B. Braams,
+  bound this product by `√n ^ n` in the closed unit ball and by `R ^ N * √n ^ n` in a closed
+  ball of radius `R`, where `N` counts the pairs `i < j`. Compare B. Braams,
   lean-DLMF, `DLMF/Selberg/EquilibriumAndTrace.lean`, `norm_toLp_vandermonde_row` and
   `prod_unitCircle_dist_le`, which bound the squared product on the unit circle.
 -/
