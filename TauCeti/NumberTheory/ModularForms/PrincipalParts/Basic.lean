@@ -53,8 +53,9 @@ cutoff.
   a linear functional on weak forms.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugePrincipalMap`: the linear map `P_η`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.ker_gaugePrincipalMap`: `ker P_η = M^(η + 1)`.
-* `TauCeti.PrincipalPartsOfVectorValuedModularForms.eq_zero_of_gaugePrincipalMap_eq_zero`: a weak
-  form with `P_η F = 0` whose coefficients at all positive indices vanish is zero.
+* `eq_zero_of_gaugePrincipalMap_eq_zero_of_gaugeCoeff_eq_zero` (in
+  `TauCeti.PrincipalPartsOfVectorValuedModularForms`): a weak form with `P_η F = 0` whose
+  coefficients at all positive indices vanish is zero.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.cutoffCoordinates`: principal parts of pole
   order at most `N j` in each component `j` as a finite coordinate space.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.boundedWeakForms`: the space `W_N` of weak
@@ -614,7 +615,8 @@ theorem ker_gaugePrincipalMap {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : �
 
 /-- **Analytic separation.** A weak form with zero inclusive principal part `P_η F` whose
 coefficients in the gauge `η` vanish at every positive index is zero. -/
-theorem eq_zero_of_gaugePrincipalMap_eq_zero {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+theorem eq_zero_of_gaugePrincipalMap_eq_zero_of_gaugeCoeff_eq_zero {k : ℤ}
+    {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
     (hη : IsExponent ρ η) {F : vectorWeakForms k ρ} (hP : gaugePrincipalMap k ρ η hη F = 0)
     (hpos : ∀ j (n : ℕ), 0 < n → gaugeCoeff η F j n = 0) : F = 0 := by
   have hnonpos (j : ι) (m : ℕ) : gaugeCoeff η F j (-m) = 0 := by

@@ -136,7 +136,9 @@ theorem linearIndependent_of_positiveCoefficientKey_injective
     LinearMap.snd 𝕜 U _ ∘ₗ P.positiveCoefficientKey C L ∘ₗ (LinearMap.ker P).subtype
   -- On the kernel the principal coordinate vanishes, so `f` carries all of the key.
   have hf : Function.Injective f := fun G G' h ↦
-    Subtype.ext (hL (Prod.ext (G.property.trans G'.property.symm) h))
+    Subtype.ext <| hL <| Prod.ext
+      (by simp [LinearMap.mem_ker.mp G.property, LinearMap.mem_ker.mp G'.property])
+      (by simpa [f] using h)
   exact hv.map_injOn f hf.injOn
 
 /-- If the positive coefficient key at cutoff `L` is injective, the principal target is

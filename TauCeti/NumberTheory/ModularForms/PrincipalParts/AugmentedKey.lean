@@ -14,15 +14,16 @@ public import TauCeti.NumberTheory.ModularForms.PrincipalParts.BoundedCongruence
 Let `η` be an exponent for a representation `ρ` of `SL₂(ℤ)`, and let `P_η` be the inclusive
 principal-part map on weak forms of weight `k` for `ρ`. A weak form is determined by `P_η F`
 together with its coefficients `a_F(n)` in the gauge `η` at all positive indices `n`
-(`eq_zero_of_gaugePrincipalMap_eq_zero`). When the kernel `M^(η + 1)` of `P_η` is
-finite-dimensional, finitely many positive coefficients suffice. There is a single cutoff `L`
-such that `P_η F` and the coefficients `a_F(1), …, a_F(L)` in each component determine `F`.
+(`eq_zero_of_gaugePrincipalMap_eq_zero_of_gaugeCoeff_eq_zero`). When the kernel `M^(η + 1)` of
+`P_η` is finite-dimensional, finitely many positive coefficients suffice. There is a single
+cutoff `L` such that `P_η F` and the coefficients `a_F(1), …, a_F(L)` in each component
+determine `F`.
 
 * `exists_positiveCoefficientKey_gaugePrincipalMap_injective`: some cutoff `L` makes the
   augmented key `F ↦ (P_η F, (a_F(n))_(j, 0 < n ≤ L))` injective on all weak forms.
 * `exists_forall_eq_of_gaugeCoeff_eq`: the same cutoff works for every pole bound `N`. Two
   members of `W_N` whose coefficients agree at all indices `-N j ≤ n ≤ L` are equal, so finitely
-  many coefficients in the original gauge determine the members of `W_N`.
+  many coefficients in the gauge `η` determine the members of `W_N`.
 * `exists_forall_eq_of_gaugeCoeff_eq_of_congruence`: the finite kernel, and hence such a cutoff,
   exists when the principal congruence subgroup `Γ(n)`, `n ≠ 0`, acts trivially.
 
@@ -55,7 +56,8 @@ theorem exists_positiveCoefficientKey_gaugePrincipalMap_injective (hη : IsExpon
     ∃ L : ℕ, Injective ((gaugePrincipalMap k ρ η hη).positiveCoefficientKey
       (fun j n ↦ gaugeCoeffLinearMap k ρ η hη j n) L) :=
   LinearMap.exists_positiveCoefficientKey_injective _ _ fun _ hP hpos ↦
-    eq_zero_of_gaugePrincipalMap_eq_zero hη hP fun j n hn ↦ by simpa using hpos j n hn
+    eq_zero_of_gaugePrincipalMap_eq_zero_of_gaugeCoeff_eq_zero hη hP fun j n hn ↦ by
+      simpa using hpos j n hn
 
 /-- **A finite coefficient window determines bounded weak forms.** If the kernel of `P_η` is
 finite-dimensional, there is a cutoff `L` such that, for every pole bound `N`, two weak forms in
