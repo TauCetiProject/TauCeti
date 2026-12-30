@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Basic
-import TauCeti.Algebra.Lie.GeneralLinear.Basic
 
 /-!
 # Differential of the central isogeny `SLₙ → PGLₙ`
@@ -78,28 +77,22 @@ theorem derivationComp_conjugationMap_tangentLieEquivSl_symm
 a zero divisor in `B`: a scalar matrix of trace zero is then zero. -/
 theorem derivationComp_conjugationMap_injective (hn : (n : B) ∈ nonZeroDivisors B) :
     Function.Injective (derivationComp (B := B) (conjugationMap n R).hom) := by
-  refine (injective_iff_map_eq_zero _).mpr fun d hd ↦ ?_
-  rw [derivationComp_conjugationMap, ← map_zero (ProjectiveGeneralLinear.tangentOfMatrix n),
-    ProjectiveGeneralLinear.tangentOfMatrix_eq_iff] at hd
-  obtain ⟨c, hc⟩ := hd
-  rw [zero_add, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal] at hc
-  have htr := LieAlgebra.SpecialLinear.mem_sl_iff.mp (tangentLieEquivSl n d).property
-  rw [hc, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin, smul_eq_mul,
-    mul_right_mem_nonZeroDivisors_eq_zero_iff hn] at htr
-  apply (EmbeddingLike.map_eq_zero_iff (f := tangentLieEquivSl n)).mp
-  exact Subtype.ext (by rw [hc, htr, zero_smul, ZeroMemClass.coe_zero])
+  intro d d' h
+  have htr (X : LieAlgebra.SpecialLinear.sl (Fin n) B) : (X : Matrix (Fin n) (Fin n) B).trace = 0 :=
+    LieAlgebra.SpecialLinear.mem_sl_iff.mp X.property
+  rw [derivationComp_conjugationMap, derivationComp_conjugationMap,
+    ProjectiveGeneralLinear.tangentOfMatrix_eq_iff_of_trace_eq n
+      (isLeftRegular_iff_mem_nonZeroDivisorsLeft.mpr hn.1) ((htr _).trans (htr _).symm)] at h
+  exact (tangentLieEquivSl n).injective (Subtype.ext h)
 
 /-- **The differential of `SLₙ → PGLₙ` is bijective** on `B`-valued tangent vectors when `n` is
 invertible in `B`: every matrix differs by a unique scalar from a matrix of trace zero. -/
 theorem derivationComp_conjugationMap_bijective (hn : IsUnit (n : B)) :
     Function.Bijective (derivationComp (B := B) (conjugationMap n R).hom) := by
   refine ⟨derivationComp_conjugationMap_injective n hn.mem_nonZeroDivisors, fun d ↦ ?_⟩
-  obtain ⟨A, rfl⟩ := ProjectiveGeneralLinear.tangentOfMatrix_surjective n d
-  obtain ⟨X, c, rfl⟩ := exists_sl_add_smul_one_eq (fun _ ↦ by rwa [Fintype.card_fin]) A
-  refine ⟨(tangentLieEquivSl n).symm X, ?_⟩
-  rw [derivationComp_conjugationMap_tangentLieEquivSl_symm, eq_comm,
-    ProjectiveGeneralLinear.tangentOfMatrix_eq_iff]
-  exact ⟨c, by rw [Matrix.scalar_apply, Matrix.smul_one_eq_diagonal]⟩
+  obtain ⟨A, hA, rfl⟩ := ProjectiveGeneralLinear.exists_trace_eq_zero_tangentOfMatrix_eq n hn d
+  exact ⟨(tangentLieEquivSl n).symm ⟨A, LieAlgebra.SpecialLinear.mem_sl_iff.mpr hA⟩,
+    derivationComp_conjugationMap_tangentLieEquivSl_symm n _⟩
 
 end Matrix
 
