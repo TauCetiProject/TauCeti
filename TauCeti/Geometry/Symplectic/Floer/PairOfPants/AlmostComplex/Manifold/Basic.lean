@@ -28,8 +28,9 @@ trivializations. Thus no global trivialization or constant target two-form is as
 Neither closedness of the two-form nor compactness of the target is needed. The resulting
 family is jointly `C^n` in the domain and target variables as a section of the tangent
 endomorphism bundle along the target projection, provided the end families have period one and
-are jointly `C^n` on `ℝ × M`. This is extension of coefficient data, not
-regularity of a curve operator.
+are jointly `C^n` on `ℝ × M`; the end families may moreover depend on a parameter in a manifold
+(`TauCeti.SmoothTwoForm.Compatible.contMDiff_pairOfPantsAlmostComplex_family`). This is extension
+of coefficient data, not regularity of a curve operator.
 
 ## References
 
@@ -52,6 +53,33 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
   {I' : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
 
+/-- Let `J t τ` be smooth almost complex structures which depend on a parameter `t` in a manifold
+`T`, have period one in `τ`, and are jointly `C^n` on `ℝ × (T × M)`. Read at the angular coordinate
+of the end `q` along a `C^n` family of domain points avoiding the center of the end, they are `C^n`
+along every `C^n` family of parameters and target points. -/
+theorem contMDiffAt_toEndomorphism_comp_im_endCoord_family {ET HT T : Type*}
+    [NormedAddCommGroup ET] [NormedSpace ℝ ET] [TopologicalSpace HT] {IT : ModelWithCorners ℝ ET HT}
+    [TopologicalSpace T] [ChartedSpace HT T] (q : Puncture) {n : ℕ∞ω}
+    {J : T → ℝ → SmoothAlmostComplexStructure I M} (hJp : ∀ t, Function.Periodic (J t) 1)
+    (hJs : ContMDiff (𝓘(ℝ).prod (IT.prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × (T × M) => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2.2 ((J p.2.1 p.1).toEndomorphism p.2.2)))
+    {g : N → T} {f : N → ℂ} {b : N → M} {y₀ : N} (hg : ContMDiffAt I' IT n g y₀)
+    (hf : ContMDiffAt I' 𝓘(ℝ, ℂ) n f y₀) (hb : ContMDiffAt I' I n b y₀)
+    (hq : f y₀ ≠ q.endCenter) :
+    ContMDiffAt I' (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun y => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        (b y) ((J (g y) (q.endCoord (f y)).im).toEndomorphism (b y))) y₀ := by
+  have hp : Function.Periodic (fun τ (z : T × M) => TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+      z.2 ((J z.1 τ).toEndomorphism z.2)) 1 := fun τ => by
+    funext z
+    simp only [hJp z.1 τ]
+  exact (q.contMDiffAt_comp_im_endCoord hp hJs hq (g y₀, b y₀)).comp y₀
+    (hf.prodMk (hg.prodMk hb))
+
 /-- A period-one family `J t` of smooth almost complex structures which is jointly `C^n` on
 `ℝ × M`, read at the angular coordinate of the end `q` along a `C^n` family of domain points
 avoiding the center of the end, is `C^n` along every `C^n` family of target points. -/
@@ -66,11 +94,10 @@ theorem contMDiffAt_toEndomorphism_comp_im_endCoord (q : Puncture) {n : ℕ∞ω
     ContMDiffAt I' (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun y => TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
-        (b y) ((J (q.endCoord (f y)).im).toEndomorphism (b y))) y₀ := by
-  have hp : Function.Periodic (fun t (x : M) => TotalSpace.mk' (E →L[ℝ] E)
-      (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
-      x ((J t).toEndomorphism x)) 1 := fun t => by simp only [hJp t]
-  exact (q.contMDiffAt_comp_im_endCoord hp hJs hq (b y₀)).comp y₀ (hf.prodMk hb)
+        (b y) ((J (q.endCoord (f y)).im).toEndomorphism (b y))) y₀ :=
+  q.contMDiffAt_toEndomorphism_comp_im_endCoord_family (IT := 𝓘(ℝ)) (J := fun _ : ℝ => J)
+    (fun _ => hJp) (hJs.comp (contMDiff_fst.prodMk contMDiff_snd.snd)) (g := fun _ => 0)
+    contMDiffAt_const hf hb hq
 
 end TauCeti.ThricePuncturedSphere.Puncture
 
@@ -194,32 +221,34 @@ theorem cayley_endWeightedAlmostComplex (w : ℂ) (x : M) :
 
 end EndWeighted
 
-/-- **The end-weighted structures are jointly smooth.** Along families of weights, domain points
-`f` and target points `b`, the end-weighted structures are `C^n` at `y₀` as sections of the
-tangent endomorphism bundle along `b`, provided `b` and the weights read at `f` are `C^n` at `y₀`
-and so are the end structures read at the angular coordinates of `f` along `b`. -/
+/-- **The end-weighted structures are jointly smooth.** Along families of end structures, weights,
+domain points `f` and target points `b`, the end-weighted structures are `C^n` at `y₀` as sections
+of the tangent endomorphism bundle along `b`, provided the weights read at `f` are `C^n` at `y₀` and
+so are the end structures read at the angular coordinates of `f` along `b`. -/
 theorem contMDiffAt_endWeightedAlmostComplex
     {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
     {I' : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
-    {n : ℕ∞ω} [ENat.LEInfty n] {c : N → Puncture → ℂ → ℝ} {hc : ∀ y q w, c y q w ∈ Icc 0 1}
+    {n : ℕ∞ω} [ENat.LEInfty n] (J : N → Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ : ∀ y q t, σ.Tames (J y q t)) {c : N → Puncture → ℂ → ℝ} {hc : ∀ y q w, c y q w ∈ Icc 0 1}
     {hc₀ : ∀ y q w, c y q w ≠ 0 → 0 < q.endSign * (q.endCoord w).re}
-    {f : N → ℂ} {b : N → M} {y₀ : N} (hb : ContMDiffAt I' I n b y₀)
+    {f : N → ℂ} {b : N → M} {y₀ : N}
     (hcs : ∀ q, ContMDiffAt I' 𝓘(ℝ) n (fun y => c y q (f y)) y₀)
     (hJs : ∀ q, ContMDiffAt I' (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun y => TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
-        (b y) ((J q (q.endCoord (f y)).im).toEndomorphism (b y))) y₀) :
+        (b y) ((J y q (q.endCoord (f y)).im).toEndomorphism (b y))) y₀) :
     ContMDiffAt I' (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun y => TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
-        (b y) ((h₀.endWeightedAlmostComplex J hJ (c y) (hc y) (hc₀ y) (f y)).toEndomorphism
-          (b y))) y₀ := by
+        (b y) ((h₀.endWeightedAlmostComplex (J y) (hJ y) (c y) (hc y) (hc₀ y)
+          (f y)).toEndomorphism (b y))) y₀ := by
   simp only [endWeightedAlmostComplex_toEndomorphism]
   exact h₀.contMDiffAt_of_cayley_eq_sum
-    (K := fun y => endWeightedAt h₀ J hJ (c y) (hc y) (hc₀ y) (f y) (b y))
-    (L := fun q y => J q (q.endCoord (f y)).im) (a := fun q y => c y q (f y))
+    (K := fun y => endWeightedAt h₀ (J y) (hJ y) (c y) (hc y) (hc₀ y) (f y) (b y))
+    (L := fun q y => J y q (q.endCoord (f y)).im) (a := fun q y => c y q (f y))
     (fun y => Floer.tames_endWeightedAlmostComplex (h₀.compatibleAt (b y)) _ ())
-    (fun q _ => hJ q _) (fun y => cayley_endWeightedAt h₀ J hJ _ _ _ _ _) hb hcs hJs
+    (fun q y => hJ y q _) (fun y => cayley_endWeightedAt h₀ (J y) (hJ y) _ _ _ _ _)
+    ((contMDiff_proj _).contMDiffAt.comp y₀ (hJs Puncture.zero)) hcs hJs
 
 /-! ### The pair-of-pants structure -/
 
@@ -303,6 +332,35 @@ theorem pairOfPantsAlmostComplex_eq_base_of_forall_le_one (w : ThricePuncturedSp
   rw [cayley_pairOfPantsAlmostComplex, AlmostComplexStructure.cayley_self]
   simp only [hc, zero_smul, Finset.sum_const_zero]
 
+/-- **The pair-of-pants structures depend smoothly on parameters.** Let the end families `J t`
+depend on a parameter `t` in a manifold `T`, have period one, and be jointly `C^n` on
+`ℝ × (T × M)`. Then the domain-dependent structures are jointly `C^n` along any `C^n` family of
+parameters `g`, domain points `f` avoiding the two deleted points, and target points `b`. -/
+theorem contMDiff_pairOfPantsAlmostComplex_family
+    {ET HT T F G N : Type*} [NormedAddCommGroup ET] [NormedSpace ℝ ET] [TopologicalSpace HT]
+    {IT : ModelWithCorners ℝ ET HT} [TopologicalSpace T] [ChartedSpace HT T]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G]
+    {I' : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N]
+    {n : ℕ∞ω} [ENat.LEInfty n] {J : T → Puncture → ℝ → SmoothAlmostComplexStructure I M}
+    (hJ : ∀ t q τ, σ.Tames (J t q τ)) (hJp : ∀ t q, Function.Periodic (J t q) 1)
+    (hJs : ∀ q, ContMDiff (𝓘(ℝ).prod (IT.prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × (T × M) => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2.2 ((J p.2.1 q p.1).toEndomorphism p.2.2)))
+    {g : N → T} {f : N → ℂ} {b : N → M} (hg : ContMDiff I' IT n g)
+    (hf : ContMDiff I' 𝓘(ℝ, ℂ) n f) (hb : ContMDiff I' I n b) (hS : ∀ p, f p ≠ 0 ∧ f p ≠ 1) :
+    ContMDiff I' (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        (b p) ((h₀.pairOfPantsAlmostComplex (J (g p)) (hJ (g p)) ⟨f p, hS p⟩).toEndomorphism
+          (b p))) := by
+  intro y₀
+  have hq (q : Puncture) : f y₀ ≠ q.endCenter := ne_endCenter (hS y₀) q
+  exact h₀.contMDiffAt_endWeightedAlmostComplex (fun y => J (g y)) (fun y => hJ (g y))
+    (fun q => Floer.contMDiffAt_smoothTransition_endCoord_comp q (hf y₀) contMDiffAt_const (hq q))
+    fun q => q.contMDiffAt_toEndomorphism_comp_im_endCoord_family (fun t => hJp t q) (hJs q)
+      (hg y₀) (hf y₀) (hb y₀) (hq q)
+
 /-- The domain-dependent structures are jointly `C^n` along any `C^n` family of domain and
 target points, for period-one end families which are jointly `C^n` on `ℝ × M`. The domain family
 must avoid the two deleted points. This formulation also allows independent external manifold
@@ -321,11 +379,8 @@ theorem contMDiff_pairOfPantsAlmostComplex
       (fun p => TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
         (b p) ((h₀.pairOfPantsAlmostComplex J hJ ⟨f p, hS p⟩).toEndomorphism (b p))) := by
-  intro y₀
-  have hq (q : Puncture) : f y₀ ≠ q.endCenter := ne_endCenter (hS y₀) q
-  simp only [pairOfPantsAlmostComplex]
-  exact contMDiffAt_endWeightedAlmostComplex h₀ J hJ (hb y₀)
-    (fun q => Floer.contMDiffAt_smoothTransition_endCoord_comp q (hf y₀) contMDiffAt_const (hq q))
-    fun q => q.contMDiffAt_toEndomorphism_comp_im_endCoord (hJp q) (hJs q) (hf y₀) (hb y₀) (hq q)
+  exact h₀.contMDiff_pairOfPantsAlmostComplex_family (IT := 𝓘(ℝ)) (J := fun _ : ℝ => J)
+    (fun _ => hJ) (fun _ => hJp) (fun q => (hJs q).comp (contMDiff_fst.prodMk contMDiff_snd.snd))
+    (g := fun _ => 0) contMDiff_const hf hb hS
 
 end TauCeti.SmoothTwoForm.Compatible

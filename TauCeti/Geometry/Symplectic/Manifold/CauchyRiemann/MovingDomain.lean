@@ -284,6 +284,17 @@ theorem differentialZeroOneSectionsMap_comp_dbarSmoothL :
   ext y
   simp
 
+/-- **Holomorphic vector fields give solutions of `D_f ξ = 0`.** If `a` is a smooth vector field on
+the domain with `∂bar a = 0`, then `D_f (df · a) = 0`: the infinitesimal automorphisms of the domain
+lie in the kernel of the linearized operator. -/
+theorem differentialSection_clmApplyLinearMap_mem_ker_linearizedCauchyRiemannSmoothL
+    {a : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, TS⟯} (ha : a ∈ LinearMap.ker (dbarSmoothL ℂ TS)) :
+    (differentialSection G f J).clmApplyLinearMap.restrictScalars ℝ a ∈
+      LinearMap.ker (linearizedCauchyRiemannSmoothL G hf) := by
+  have h := LinearMap.congr_fun (differentialZeroOneSectionsMap_comp_dbarSmoothL G hf) a
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mem_ker.1 ha, map_zero] at h
+  exact h.symm
+
 /-- **The linearized operator with moving domain** of a pseudoholomorphic curve `f`: the map
 `(ξ, η) ↦ D_f ξ + df ∘ η` on pairs of a smooth section `ξ` of `f^*(TN, J)` and a smooth `TS`-valued
 `(0,1)`-form `η`. The form `η` stands for a variation of the complex structure of the domain: when

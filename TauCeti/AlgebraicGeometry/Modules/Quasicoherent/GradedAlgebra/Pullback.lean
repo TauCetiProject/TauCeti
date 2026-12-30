@@ -29,8 +29,7 @@ the algebraic side of base change for graded relative spectra, such as the linea
 The algebra laws of `f^* A` are those of `A`, stated for its unit and homogeneous
 multiplications as morphisms of quasicoherent sheaves (`GradedQuasicoherentAlgebra.one` and
 `GradedQuasicoherentAlgebra.mul`), transported along the strong symmetric monoidal pullback of
-quasicoherent sheaves to modules on `Y`
-(`AlgebraicGeometry.Scheme.Modules.pullbackToModulesBraided`), by the transport lemmas
+quasicoherent sheaves to modules on `Y`, by the transport lemmas
 `CategoryTheory.GradedObject.one_mul_of_laxMonoidal`, `mul_one_of_laxMonoidal`,
 `mul_assoc_of_laxMonoidal` and `mul_comm_of_laxBraided`.
 
@@ -62,7 +61,9 @@ to base change of relative spectra.
   of the two composite pullbacks around a commutative square, given in each degree by
   `Scheme.Modules.pullbackCompIsoOfCommSq`;
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackDegreeIso`: the degree-`n`
-  component of `f^* A` is the pullback of the degree-`n` component of `A`, naturally in `A`;
+  component of `f^* A` is the pullback of the degree-`n` component of `A`, naturally in `A`,
+  compatibly with composition of pullbacks
+  (`pullbackDegreeIso_inv_app_comp_degree_map_pullbackComp_inv_app`);
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso`: the
   isomorphism `f^* (⨁ₙ Aₙ) ≅ ⨁ₙ f^* Aₙ` of quasicoherent algebras, natural in `A`, whose inverse
   is the pullback of the inclusion of `Aₙ` on the summand `f^* Aₙ`
@@ -99,7 +100,7 @@ variable {X Y : Scheme.{u}} (f : Y ⟶ X)
 /-- Pullback of quasicoherent sheaves on `X` to modules on `Y`, a strong symmetric monoidal
 functor. -/
 private abbrev pullbackQ : QuasicoherentSheaf X ⥤ Y.Modules :=
-  (ObjectProperty.ι _ : QuasicoherentSheaf X ⥤ X.Modules) ⋙ Scheme.Modules.pullback f
+  QuasicoherentSheaf.toModules X ⋙ Scheme.Modules.pullback f
 
 variable (A : GradedQuasicoherentAlgebra X)
 
@@ -551,6 +552,40 @@ theorem pullbackComp_inv_app_hom_hom_hom (g : X ⟶ Z) (P : GradedQuasicoherentA
             (congrArg _ (pullback_obj_obj_X g P n))).symm :=
   pullbackCompApp_inv_hom_hom f g P n
 
+/-- The identification of homogeneous components of a pullback is compatible with composition:
+identifying the degree-`n` component of `(f ≫ g)^* P` with `(f ≫ g)^* Pₙ` and then with
+`f^* g^* Pₙ` agrees with first passing to `f^* g^* P` and identifying its components degree by
+degree. -/
+theorem pullbackDegreeIso_inv_app_comp_degree_map_pullbackComp_inv_app (g : X ⟶ Z)
+    (P : GradedQuasicoherentAlgebra Z) (n : ℕ) :
+    (pullbackDegreeIso (f ≫ g) n).inv.app P ≫ (degree n).map ((pullbackComp f g).inv.app P) =
+      (QuasicoherentSheaf.pullbackComp f g).inv.app _ ≫
+        (QuasicoherentSheaf.pullback f).map ((pullbackDegreeIso g n).inv.app P) ≫
+          (pullbackDegreeIso f n).inv.app _ := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackDegreeIso_inv_app_hom,
+    degree_map_hom, pullbackComp_inv_app_hom_hom_hom, QuasicoherentSheaf.pullbackComp_inv_app_hom,
+    QuasicoherentSheaf.pullback_map_hom]
+  -- Both sides are `Scheme.Modules.pullbackComp f g` between transports along equalities of
+  -- objects, stated partly in `Y.Modules` and partly in the unfolded sheaf category; they are
+  -- compared with the objects generalised.
+  have key {M M' : Z.Modules} (hM : M = M') {W₁ W₂ W₃ W₄ W₅ V₁ V₂ : Y.Modules}
+      {U₁ U₂ : X.Modules} (a : W₁ = W₂) (b : W₂ = W₃)
+      (c : W₃ = (Scheme.Modules.pullback (f ≫ g)).obj M)
+      (d : (Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj M) = W₄)
+      (e : W₄ = W₅) (o : W₁ = (Scheme.Modules.pullback (f ≫ g)).obj M')
+      (i : (Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj M') = V₁)
+      (j : V₁ = (Scheme.Modules.pullback f).obj U₁) (k : U₁ = U₂)
+      (l : (Scheme.Modules.pullback f).obj U₂ = V₂) (m : V₂ = W₅) :
+      eqToHom a ≫ eqToHom b ≫
+          (eqToHom c ≫ (Scheme.Modules.pullbackComp f g).inv.app M ≫ eqToHom d) ≫ eqToHom e =
+        (eqToHom o ≫ (Scheme.Modules.pullbackComp f g).inv.app M' ≫ eqToHom i) ≫
+          (eqToHom j ≫ (Scheme.Modules.pullback f).map (eqToHom k) ≫ eqToHom l) ≫
+            eqToHom m := by
+    subst hM k a b e m j l
+    simp
+  exact key (degree_obj_obj P n).symm _ _ _ _ _ _ _ _ _ _ _
+
 end IdComp
 
 section CommSq
@@ -579,6 +614,15 @@ comparison `Scheme.Modules.pullbackCompIsoOfCommSq` of module pullbacks
 def pullbackCompIsoOfCommSq (sq : CommSq t l r b) :
     pullback r ⋙ pullback t ≅ pullback b ⋙ pullback l :=
   pullbackComp t r ≪≫ eqToIso (congrArg pullback sq.w) ≪≫ (pullbackComp l b).symm
+
+/-- The components of the comparison `t^* r^* A ≅ l^* b^* A`: the composition comparison along
+`t ≫ r`, the transport along `t ≫ r = l ≫ b`, and the inverse composition comparison along
+`l ≫ b`. -/
+theorem pullbackCompIsoOfCommSq_hom_app (sq : CommSq t l r b) (A : GradedQuasicoherentAlgebra Z) :
+    (pullbackCompIsoOfCommSq sq).hom.app A =
+      (pullbackComp t r).hom.app A ≫ (eqToHom (congrArg pullback sq.w)).app A ≫
+        (pullbackComp l b).inv.app A :=
+  (rfl)
 
 /-- In degree `n`, the comparison `t^* r^* A ≅ l^* b^* A` is the comparison of module pullbacks
 of `Aₙ`, up to the identifications `pullback_obj_obj_X`. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.ConstructibleField.SquareRootTower
-public import TauCeti.Geometry.Euclidean.RulerAndCompass
+public import TauCeti.Geometry.Euclidean.RulerAndCompass.GaussWantzel
 import TauCeti.FieldTheory.GaloisGroups.Cubic
 
 /-!
@@ -17,6 +17,12 @@ import TauCeti.FieldTheory.GaloisGroups.Cubic
   not constructible, so the angle `2π/3` cannot be trisected (Stewart, Theorem 7.14).
 * The vertex `e^{2πi/17}` of the regular `17`-gon is constructible, since `φ(17) = 16`, and the
   vertices of the regular heptagon and nonagon are not, since `φ(7) = φ(9) = 6`.
+* The `n` in `[3, 40]` with `φ(n)` a power of two are `3, 4, 5, 6, 8, 10, 12, 15, 16, 17, 20, 24,
+  30, 32, 34, 40`, and for `n = 1, 2` the vertices `e^{2πi/n} = 1, -1` are constructible, with
+  `n = 2 ^ 0` and `n = 2 ^ 1`.
+* The regular `15`-gon is constructible, since `15 = 3 * 5` is a product of distinct Fermat primes.
+* `n = 0` has to be excluded from the theorem of Gauss and Wantzel: `e^{2πi/0} = 1` is
+  constructible, but `0` is not a power of two times a product of Fermat primes.
 
 ## References
 
@@ -95,5 +101,46 @@ theorem not_isRulerCompassConstructible_exp_seven :
 theorem not_isRulerCompassConstructible_exp_nine :
     ¬ IsRulerCompassConstructible (Complex.exp (2 * Real.pi * Complex.I / (9 : ℕ))) :=
   not_isRulerCompassConstructible_exp_of_totient_eq_six (by decide)
+
+/-- **Check.** The `n` in `[3, 40]` with `φ(n)` a power of two; by `Nat.totient_eq_two_pow_iff`
+they are exactly the `2ᵏ p₁ ⋯ p_r` in that range with distinct `pᵢ ∈ {3, 5, 17}`. -/
+theorem exists_totient_eq_two_pow_iff_of_mem_Icc :
+    ∀ n ∈ Finset.Icc 3 40, (∃ k, n.totient = 2 ^ k) ↔
+      n ∈ ({3, 4, 5, 6, 8, 10, 12, 15, 16, 17, 20, 24, 30, 32, 34, 40} : Finset ℕ) := by
+  -- Being a power of two is decidable as dividing `2 ^ m`, since `m < 2 ^ m`.
+  have h (m : ℕ) : (∃ k, m = 2 ^ k) ↔ m ∣ 2 ^ m := by
+    rw [Nat.dvd_prime_pow Nat.prime_two]
+    exact ⟨fun ⟨k, hk⟩ ↦ ⟨k, hk ▸ Nat.lt_two_pow_self.le, hk⟩, fun ⟨k, _, hk⟩ ↦ ⟨k, hk⟩⟩
+  simp only [h]
+  decide
+
+/-- **Check.** For `n = 1` and `n = 2` the vertices `e^{2πi/n}`, which are `1` and `-1`, are
+constructible, as `n = 2 ^ 0` and `n = 2 ^ 1`. -/
+theorem isRulerCompassConstructible_exp_one_and_two :
+    IsRulerCompassConstructible (Complex.exp (2 * Real.pi * Complex.I / (1 : ℕ))) ∧
+      IsRulerCompassConstructible (Complex.exp (2 * Real.pi * Complex.I / (2 : ℕ))) :=
+  ⟨(isRulerCompassConstructible_exp_iff one_ne_zero).2 ⟨0, ∅, by simp, rfl⟩,
+    (isRulerCompassConstructible_exp_iff two_ne_zero).2 ⟨1, ∅, by simp, rfl⟩⟩
+
+/-- **Check.** The regular `15`-gon is constructible with ruler and compass: `15 = 3 * 5` is a
+product of the distinct Fermat primes `3 = 2 ^ 2 ^ 0 + 1` and `5 = 2 ^ 2 ^ 1 + 1`. -/
+theorem isRulerCompassConstructible_exp_fifteen :
+    IsRulerCompassConstructible (Complex.exp (2 * Real.pi * Complex.I / (15 : ℕ))) := by
+  rw [isRulerCompassConstructible_exp_iff (by norm_num)]
+  refine ⟨0, {3, 5}, ?_, by decide⟩
+  simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]
+  exact ⟨⟨Nat.prime_three, 0, rfl⟩, Nat.prime_five, 1, rfl⟩
+
+/-- **Check.** The hypothesis `n ≠ 0` of the theorem of Gauss and Wantzel is needed: the point
+`e^{2πi/0} = 1` is constructible, but `0` is not a power of two times a product of Fermat
+primes. -/
+theorem isRulerCompassConstructible_exp_zero_and_not_exists_eq_two_pow_mul_prod :
+    IsRulerCompassConstructible (Complex.exp (2 * Real.pi * Complex.I / (0 : ℕ))) ∧
+      ¬ ∃ (k : ℕ) (s : Finset ℕ), (∀ p ∈ s, p.Prime ∧ ∃ m : ℕ, p = Nat.fermatNumber m) ∧
+        0 = 2 ^ k * ∏ p ∈ s, p := by
+  refine ⟨by simpa using IsRulerCompassConstructible.one, ?_⟩
+  rw [← Nat.totient_eq_two_pow_iff, Nat.totient_zero]
+  rintro ⟨k, hk⟩
+  exact pow_ne_zero k two_ne_zero hk.symm
 
 end TauCeti.Examples.ConstructibleField

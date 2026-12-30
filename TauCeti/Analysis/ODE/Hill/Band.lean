@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.ODE.Hill.Floquet
 import Mathlib.Analysis.Complex.CauchyIntegral
-import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.ODE.Hill.Discriminant
 import TauCeti.Analysis.ODE.Hill.Variation
 
@@ -30,6 +29,8 @@ not used.
   (`TauCeti.deriv_hillDiscriminant_ne_zero_of_norm_lt_two`).
 * `TauCeti.hillMonodromy_eq_smul_of_deriv_hillDiscriminant_eq_zero`: for real `λ` with
   `Δ(λ) = ±2` and `Δ′(λ) = 0`, the monodromy matrix is `±I`.
+* `TauCeti.deriv_hillDiscriminant_eq_zero_of_hillMonodromy_eq_smul`: conversely, where the
+  monodromy matrix is scalar, `Δ′(λ) = 0`.
 * `TauCeti.iteratedDeriv_two_hillDiscriminant_of_hillMonodromy_eq_smul`: where the monodromy
   matrix is `s I`, `Δ′′(λ) = -2s (∫₀^π w_I² ∫₀^π w_II² - (∫₀^π w_I w_II)²)`.
 * `TauCeti.iteratedDeriv_two_hillDiscriminant_re_neg`,
@@ -218,6 +219,20 @@ theorem hillMonodromy_eq_smul_of_deriv_hillDiscriminant_eq_zero (hQ : Continuous
   fin_cases i <;> fin_cases j <;>
     simp [hillMonodromy_def, hf, hg, hf', hg', hb', hc', had]
 
+/-- Where the monodromy matrix is scalar, `Δ′(λ) = 0`, for any complex `λ`. This is the converse
+of `TauCeti.hillMonodromy_eq_smul_of_deriv_hillDiscriminant_eq_zero`. -/
+theorem deriv_hillDiscriminant_eq_zero_of_hillMonodromy_eq_smul (hQ : Continuous Q) {lam s : ℂ}
+    (hM : hillMonodromy Q lam = s • (1 : Matrix (Fin 2) (Fin 2) ℂ)) :
+    deriv (hillDiscriminant Q) lam = 0 := by
+  have hM' i j := congrFun (congrFun hM i) j
+  simp only [hillMonodromy_def] at hM'
+  have e00 : hillWI Q lam π = s := by simpa using hM' 0 0
+  have e01 : hillWII Q lam π = 0 := by simpa using hM' 0 1
+  have e10 : deriv (hillWI Q lam) π = 0 := by simpa using hM' 1 0
+  have e11 : deriv (hillWII Q lam) π = s := by simpa using hM' 1 1
+  rw [(hasDerivAt_hillDiscriminant hQ lam).deriv, e00, e01, e10, e11]
+  ring
+
 /-- The calculus behind `Δ′′` where `M(λ) = s I`. Let `A, B, C, D` be entire functions with
 `AD - CB = 1` whose derivatives are `A′ = AK - BI`, `B′ = AJ - BK`, `C′ = CK - DI`,
 `D′ = CJ - DK` (the entries of the monodromy matrix and the integrals of `w_I², w_I w_II, w_II²`).
@@ -324,48 +339,13 @@ theorem iteratedDeriv_two_hillDiscriminant_re_pos (hQ : Continuous Q) {lam : ℝ
 /-- For continuous `Q`, `Δ(λ) → +∞` as `λ → -∞` through the reals. -/
 theorem tendsto_hillDiscriminant_re_atBot_atTop (hQ : Continuous Q) :
     Tendsto (fun lam : ℝ ↦ (hillDiscriminant Q lam).re) atBot atTop := by
-  obtain ⟨C, -, hC⟩ := norm_hillDiscriminant_sub_two_mul_cos_le hQ
   have hsqrt : Tendsto (fun lam : ℝ ↦ √(-lam)) atBot atTop :=
     Real.tendsto_sqrt_atTop.comp tendsto_neg_atBot_atTop
   refine tendsto_atTop_mono' atBot ?_ hsqrt
-  filter_upwards [hsqrt.eventually_ge_atTop (max 1 (2 * C))] with lam hlam
-  set t := √(-lam) with t_def
-  have ht : 1 ≤ t := le_of_max_le_left hlam
-  have htC : 2 * C ≤ t := le_of_max_le_right hlam
-  have hlam0 : lam ≤ 0 := by
-    have := Real.sqrt_pos.1 (lt_of_lt_of_le one_pos ht)
-    linarith
-  have hnorm : 1 ≤ ‖(lam : ℂ)‖ := by
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonpos hlam0, ← Real.sq_sqrt (by linarith :
-      0 ≤ -lam)]
-    nlinarith
-  have h := hC lam hnorm
-  have hcos : Complex.cos (π * Complex.sqrt lam) = (Real.cosh (π * t) : ℂ) := by
-    rw [Complex.sqrt_ofReal_of_nonpos hlam0, ← mul_assoc, Complex.cos_mul_I, Complex.ofReal_cosh]
-    push_cast
-    rw [t_def]
-  rw [hcos, Complex.sqrt_ofReal_of_nonpos hlam0] at h
-  simp only [Complex.mul_im, Complex.ofReal_re, Complex.I_im, mul_one, Complex.ofReal_im,
-    Complex.I_re, mul_zero, add_zero, norm_mul, Complex.norm_real, Complex.norm_I,
-    Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)] at h
-  -- `Re Δ ≥ 2 cosh(πt) - C e^{πt}/t ≥ e^{πt}/2 ≥ t`.
-  have hre : 2 * Real.cosh (π * t) - (hillDiscriminant Q lam).re ≤
-      C * Real.exp (π * t) / t := by
-    refine le_trans ?_ h
-    have := Complex.abs_re_le_norm (hillDiscriminant Q lam - 2 * (Real.cosh (π * t) : ℂ))
-    simp only [Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-      mul_zero, sub_zero, Complex.re_ofNat, Complex.im_ofNat] at this
-    linarith [neg_abs_le ((hillDiscriminant Q lam).re - 2 * Real.cosh (π * t))]
-  have hcosh : Real.exp (π * t) ≤ 2 * Real.cosh (π * t) := by
-    rw [Real.cosh_eq]
-    linarith [Real.exp_pos (-(π * t))]
-  have hCt : C * Real.exp (π * t) / t ≤ Real.exp (π * t) / 2 := by
-    rw [div_le_iff₀ (by linarith)]
-    nlinarith [Real.exp_pos (π * t)]
-  have hexp : 2 * t ≤ Real.exp (π * t) := by
-    nlinarith [Real.add_one_le_exp (π * t), mul_le_mul_of_nonneg_right Real.two_le_pi
-      (by linarith : (0 : ℝ) ≤ t)]
-  linarith
+  filter_upwards [eventually_exp_div_two_le_hillDiscriminant_re hQ] with lam hlam
+  refine le_trans ?_ hlam
+  linarith [Real.add_one_le_exp (π * √(-lam)),
+    mul_le_mul_of_nonneg_right Real.two_le_pi (Real.sqrt_nonneg (-lam))]
 
 /-- **Monotonicity of the discriminant on the bands** (Levitan–Sargsjan, §1.4): for continuous
 `Q` and real `λ`, `Δ′(λ) ≠ 0` where `|Δ(λ)| < 2`; `Δ′′(λ) < 0` where `Δ(λ) = 2` and `Δ′(λ) = 0`;

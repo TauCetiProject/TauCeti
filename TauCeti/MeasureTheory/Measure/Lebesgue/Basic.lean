@@ -48,6 +48,7 @@ rectangles of unbounded length have uniform constants. In the other direction, t
 `[a, b]` in the interval of radius `r` about `y` has length `min b (y + r) - max a (y - r)`
 (`TauCeti.volume_Icc_inter_ball`). Two closed intervals `[s, s + y]` and `[t, t + y]` of the same
 length overlap in an interval of length `(y - |s - t|)⁺` (`TauCeti.volume_Icc_max_min_add_add`).
+The closure of `(a, b)` has length `b - a`, and `0` if `b ≤ a` (`Real.volume_closure_Ioo`).
 For `a < b`, the half-strip `[b, ∞) × [c, d)` lies in the open half-band `(a, ∞) × (c, d)` up to a
 null set (`TauCeti.Ici_prod_Ico_ae_le_Ioi_prod_Ioo`).
 For `a ≤ b`, the open interval `(a, b)` and its translate `(a - t, b - t)` differ on a set of length
@@ -313,6 +314,14 @@ theorem volume_eq_top_of_mem_atBot {S : Set ℝ} (hS : S ∈ atBot) : volume S =
   exact measure_mono_top (fun s hs ↦ ha s hs) Real.volume_Iic
 
 end TauCeti
+
+/-- The closure of `(a, b)` has length `b - a` (and `0` when `b ≤ a`). -/
+@[simp]
+theorem Real.volume_closure_Ioo (a b : ℝ) :
+    volume (closure (Ioo a b)) = ENNReal.ofReal (b - a) := by
+  rcases eq_or_ne a b with rfl | hab
+  · simp
+  rw [closure_Ioo hab, Real.volume_Icc]
 
 /-- An order-connected subset of `ℝ` agrees almost everywhere with a nonempty bounded open interval
 if and only if its volume is positive and finite. -/

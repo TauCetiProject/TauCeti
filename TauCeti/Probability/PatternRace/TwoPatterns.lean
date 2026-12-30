@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PatternRace.LiSystem
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Conway's formulas for a race between two patterns
@@ -33,6 +34,10 @@ index `1`.
 * `TauCeti.Probability.PatternRace.correlation_add_correlation_lt`: `D` is positive.
 * `TauCeti.Probability.PatternRace.measureReal_firstWins_pair_zero` and
   `TauCeti.Probability.PatternRace.measureReal_firstWins_pair_one`: the winning probabilities.
+* `TauCeti.Probability.PatternRace.correlation_add_correlation_lt_of_length_eq` and
+  `TauCeti.Probability.PatternRace.measureReal_firstWins_pair_one_of_length_eq`: the positivity of
+  `D` and the probability that `B` comes first, for two different words of the same length under
+  the uniform law, from the empty history.
 * `TauCeti.Probability.PatternRace.toReal_lintegral_raceTime_pair`: the mean length of the race.
 * `TauCeti.Probability.PatternRace.measureReal_firstWins_pair_one_mul_eq`: Conway's formula for
   the odds from the empty history.
@@ -64,6 +69,21 @@ theorem correlation_add_correlation_lt [IsProbabilityMeasure μ] (hAB : ¬ A <:+
     correlation μ A B + correlation μ B A < correlation μ A A + correlation μ B B := by
   linarith [one_add_correlation_le_correlation_self hA hAB,
     one_add_correlation_le_correlation_self hB hBA]
+
+/-- For two different words of the same length over a finite alphabet with the uniform law, the sum
+of the two mixed correlations is less than the sum of the correlations of the words with
+themselves. -/
+theorem correlation_add_correlation_lt_of_length_eq [Finite α] (hlen : A.length = B.length)
+    (hne : A ≠ B) :
+    correlation (uniformOn Set.univ) A B + correlation (uniformOn Set.univ) B A <
+      correlation (uniformOn Set.univ) A A + correlation (uniformOn Set.univ) B B := by
+  have : Nonempty α := by
+    by_contra h
+    have := not_nonempty_iff.1 h
+    exact hne (Subsingleton.elim A B)
+  exact correlation_add_correlation_lt (fun h ↦ hne (h.eq_of_length hlen))
+    (fun h ↦ hne (h.eq_of_length hlen.symm).symm)
+    (fun a _ ↦ uniformOn_univ_real_singleton_pos a) (fun a _ ↦ uniformOn_univ_real_singleton_pos a)
 
 /-- Li's linear system for two patterns, and the positivity of the common denominator of its
 solutions. -/
@@ -108,6 +128,24 @@ theorem measureReal_firstWins_pair_one (hX : IsIIDLetters P X μ) (hAB : ¬ A <:
   obtain ⟨hD, hsum, h0, h1⟩ := li_race_system_pair hX hAB hBA hA hB hAh hBh
   rw [eq_div_iff hD.ne']
   linear_combination h0 - h1 + (correlation μ A A - correlation μ A B) * hsum
+
+/-- For letters with a uniform law and two different words of the same length, the probability that
+`B` comes before `A`, from the empty history. The alphabet is finite because the uniform law is a
+probability measure. -/
+theorem measureReal_firstWins_pair_one_of_length_eq (hX : IsIIDLetters P X (uniformOn Set.univ))
+    (hlen : A.length = B.length) (hne : A ≠ B) :
+    P.real (firstWins ![A, B] [] X 1) =
+      (correlation (uniformOn Set.univ) A A - correlation (uniformOn Set.univ) A B) /
+        (correlation (uniformOn Set.univ) A A + correlation (uniformOn Set.univ) B B -
+          correlation (uniformOn Set.univ) A B - correlation (uniformOn Set.univ) B A) := by
+  have := (hX.hasLaw 0).isProbabilityMeasure_iff.1 hX.isProbabilityMeasure
+  have := Set.finite_univ_iff.1
+    (finite_of_uniformOn_ne_zero (s := (Set.univ : Set α)) (t := Set.univ) (by simp))
+  have hAB : ¬ A <:+: B := fun h ↦ hne (h.eq_of_length hlen)
+  have hBA : ¬ B <:+: A := fun h ↦ hne (h.eq_of_length hlen.symm).symm
+  simpa using measureReal_firstWins_pair_one hX hAB hBA
+    (fun a _ ↦ uniformOn_univ_real_singleton_pos a) (fun a _ ↦ uniformOn_univ_real_singleton_pos a)
+    (fun h ↦ hAB (h.isInfix.trans List.nil_infix)) (fun h ↦ hBA (h.isInfix.trans List.nil_infix))
 
 /-- The mean length of the race between `A` and `B`, from a history `h`. -/
 theorem toReal_lintegral_raceTime_pair (hX : IsIIDLetters P X μ) (hAB : ¬ A <:+: B)

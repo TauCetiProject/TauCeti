@@ -44,6 +44,8 @@ discrete primitive vanishing at `0`. Likewise, the signed sums of `k - j`, `j ^ 
 `(k ^ 3 - k) / 6`. Grouping `i < n` into blocks of length `H`, the quotients `i / H` sum to
 `H (q choose 2) + ρ q` for `n = H q + ρ` with `ρ < H`.
 A sum over `Icc 0 N` of a sequence vanishing at `0` is its sum over `Icc 1 N`.
+A property of the tail sums `∑_{j ≤ i < L} fᵢ` follows by descending induction on `j`
+(`Finset.sum_Ico_decreasingInduction`).
 For a sequence `N` symmetric on `0, …, R` and `k ≤ R + 1`,
 `Finset.sum_range_center_eq_sum_Icc_of_symmetric` identifies the sum of the `k` consecutive terms
 starting at `(R + 1 - k) / 2` with `∑ j ∈ Icc 1 k, N ((R + 1 - j) / 2)`.
@@ -76,7 +78,8 @@ monoid.
 * `Finset.prod_Ioo_eq_prod_Ioc_of_forall_eq_one`, `Finset.sum_Ioo_eq_sum_Ioc_of_forall_eq_zero`: for
   `m < n`, the product (sum) over `(p, n)` is the one over `(p, m]` if the factors (terms) at
   `m < i < n` are trivial.
-* `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements.
+* `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements, as does its
+  shift `[2^k - 1, 2^{k+1} - 1)` (`Nat.card_Ico_two_pow_sub_one`).
 * `Finset.prod_Ioc_eq_prod_range`, `Finset.sum_Ioc_eq_sum_range`: a product or sum over a natural
   interval `(m, n]` as one over `range (n - m)` shifted by `m + 1`.
 
@@ -319,6 +322,23 @@ theorem sum_Ico_eq_sum_Ico_add {M : Type*} [AddCommMonoid M] {f β γ : ℕ → 
     rw [sum_Ico_add' γ, sum_Ico_succ_top (by omega : m + 1 ≤ n)]
   simp only [hf, sum_congr rfl hmid, sum_add_distrib, hβ, hγ, hfirst, hlast]
   abel
+
+/-- **Descending induction on tail sums.** A property `P j rⱼ` of the tail sums
+`rⱼ = ∑_{j ≤ i < L} fᵢ` holds for every `j` if it holds from `L` on, where `rⱼ = 0`, and passes
+from `j + 1` to `j` below `L`, where `rⱼ = fⱼ + rⱼ₊₁`. -/
+theorem sum_Ico_decreasingInduction {M : Type*} [AddCommMonoid M] {f : ℕ → M} {L : ℕ}
+    {P : ℕ → M → Prop} (hzero : ∀ j, L ≤ j → P j 0)
+    (hstep : ∀ j < L, ∀ r, P (j + 1) r → P j (f j + r)) (j : ℕ) :
+    P j (∑ i ∈ Ico j L, f i) := by
+  rcases le_or_gt L j with hj | hj
+  · rw [Ico_eq_empty_of_le hj, sum_empty]
+    exact hzero j hj
+  · refine Nat.decreasingInduction (motive := fun j _ ↦ P j (∑ i ∈ Ico j L, f i))
+      (fun k hk ih ↦ ?_) ?_ hj.le
+    · rw [sum_eq_sum_Ico_succ_bot hk]
+      exact hstep k hk _ ih
+    · rw [Ico_self, sum_empty]
+      exact hzero L le_rfl
 
 /-- A constant summed over the `n - 2` indices `1 ≤ k < n - 1` is `(n - 2)` times it. -/
 theorem sum_Ico_one_sub_one_const {R : Type*} [NonAssocRing R] {n : ℕ} (hn : 2 ≤ n) (c : R) :
@@ -884,6 +904,13 @@ theorem sum_Icc_one_two_mul_sub_one (z : ℕ) :
 /-- The dyadic block `[2^k, 2^{k+1})` has `2^k` elements. -/
 theorem card_Ico_two_pow (k : ℕ) : (Finset.Ico (2 ^ k) (2 ^ (k + 1))).card = 2 ^ k := by
   rw [Nat.card_Ico, pow_succ]
+  omega
+
+/-- The shifted dyadic block `[2^k - 1, 2^{k+1} - 1)` has `2^k` elements. -/
+theorem card_Ico_two_pow_sub_one (k : ℕ) :
+    (Finset.Ico (2 ^ k - 1) (2 ^ (k + 1) - 1)).card = 2 ^ k := by
+  rw [Nat.card_Ico, pow_succ]
+  have := Nat.one_le_two_pow (n := k)
   omega
 
 /-- The even numbers `2 k - 2` over `2 ≤ k ≤ m` sum to `m (m - 1)`. -/

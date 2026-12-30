@@ -46,6 +46,8 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
 * `TauCeti.BlockTriangularGroup.diagBlocks`: the homomorphism to the product of the general
   linear groups of the diagonal blocks, with `TauCeti.BlockTriangularGroup.diagBlocks_surjective`
   and `TauCeti.BlockTriangularGroup.mem_ker_diagBlocks_iff`.
+* `TauCeti.BlockTriangularGroup.reindex`: the isomorphism of block triangular groups given by a
+  relabelling of the indices.
 * `TauCeti.BlockTriangularGroup.det_diagBlock_inclusion`: for a monotone ranking, the determinants
   of the diagonal blocks of an invertible upper triangular matrix are products of diagonal entries.
 * `TauCeti.BlockTriangularGroup.reindexDiagBlock`: the diagonal block `a`, numbered by an
@@ -253,6 +255,42 @@ theorem mem_ker_diagBlocks_iff {g : blockTriangularGroup R b} :
     rw [diagBlocks_apply, coe_diagBlock, Pi.one_apply, Units.val_one, ← toSquareBlock_one b a]
     ext ⟨i, hi⟩ ⟨j, hj⟩
     exact hg i j (hi.trans hj.symm)
+
+section Reindex
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- A relabelling `e : m ≃ n` of the indices identifies the block upper triangular group of the
+ranking `b` of `m` with that of the ranking `b ∘ e.symm` of `n`. -/
+def reindex (e : m ≃ n) (b : m → α) :
+    blockTriangularGroup R b ≃* blockTriangularGroup R (b ∘ e.symm) :=
+  ((GeneralLinearGroup.reindex R e).subgroupMap _).trans <| MulEquiv.subgroupCongr <| by
+    ext g
+    rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap, mem_blockTriangularGroup_iff,
+      mem_blockTriangularGroup_iff, ← blockTriangular_reindex_iff]
+    simp
+
+/-- The relabelling isomorphism relabels the rows and columns. -/
+@[simp]
+theorem coe_reindex (e : m ≃ n) (p : blockTriangularGroup R b) :
+    (reindex e b p : GL n R) = GeneralLinearGroup.reindex R e p :=
+  (rfl)
+
+/-- The inverse of the relabelling isomorphism relabels the rows and columns by the inverse. -/
+@[simp]
+theorem coe_reindex_symm (e : m ≃ n) (p : blockTriangularGroup R (b ∘ e.symm)) :
+    ((reindex e b).symm p : GL m R) = GeneralLinearGroup.reindex R e.symm p := by
+  obtain ⟨q, rfl⟩ := (reindex e b).surjective p
+  rw [MulEquiv.symm_apply_apply, coe_reindex, ← GeneralLinearGroup.symm_reindex,
+    MulEquiv.symm_apply_apply]
+
+/-- Relabelling the indices preserves the unipotent radicals. -/
+theorem reindex_mem_ker_diagBlocks_iff (e : m ≃ n) (p : blockTriangularGroup R b) :
+    reindex e b p ∈ (diagBlocks R (b ∘ e.symm)).ker ↔ p ∈ (diagBlocks R b).ker := by
+  rw [mem_ker_diagBlocks_iff, mem_ker_diagBlocks_iff]
+  simp [e.forall_congr_left, Matrix.one_apply]
+
+end Reindex
 
 /-- The unit diagonal matrix with the entries `N` above the diagonal blocks, as an element of
 `GL m R`. -/

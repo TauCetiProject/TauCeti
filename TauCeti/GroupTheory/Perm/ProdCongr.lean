@@ -24,6 +24,12 @@ The file also computes the sign of the coordinate exchange `Equiv.prodComm α α
 is the determinant of the transposition of square matrices indexed by `α`; the regular
 discriminant of a matrix algebra uses it.
 
+## Main definitions
+
+* `Equiv.Perm.prodCongrLeftHom`, `Equiv.Perm.prodCongrRightHom`: `Equiv.prodCongrLeft` and
+  `Equiv.prodCongrRight` as monoid homomorphisms.
+* `Equiv.Perm.prodCongrReflHom`: `σ ↦ σ × id` as a monoid homomorphism.
+
 ## Main results
 
 * `Equiv.Perm.prodCongrLeft_zpow`, `Equiv.Perm.prodCongrRight_zpow`: powers are taken on the
@@ -48,26 +54,47 @@ namespace Equiv.Perm
 
 variable {α β : Type*}
 
+/-- `Equiv.prodCongrLeft` as a monoid homomorphism: a family of permutations of the first factor of
+a product, indexed by the second factor, acts on that factor. -/
+def prodCongrLeftHom (α β : Type*) : (β → Perm α) →* Perm (α × β) where
+  toFun := Equiv.prodCongrLeft
+  map_one' := Equiv.ext fun ⟨_, _⟩ => by simp [Equiv.prodCongrLeft_apply]
+  map_mul' _ _ := Equiv.ext fun ⟨_, _⟩ => by simp [Equiv.prodCongrLeft_apply]
+
+@[simp]
+theorem prodCongrLeftHom_apply (σ : β → Perm α) :
+    prodCongrLeftHom α β σ = Equiv.prodCongrLeft σ := (rfl)
+
+/-- `Equiv.prodCongrRight` as a monoid homomorphism: a family of permutations of the second factor
+of a product, indexed by the first factor, acts on that factor. -/
+def prodCongrRightHom (α β : Type*) : (α → Perm β) →* Perm (α × β) where
+  toFun := Equiv.prodCongrRight
+  map_one' := Equiv.ext fun ⟨_, _⟩ => by simp [Equiv.prodCongrRight_apply]
+  map_mul' _ _ := Equiv.ext fun ⟨_, _⟩ => by simp [Equiv.prodCongrRight_apply]
+
+@[simp]
+theorem prodCongrRightHom_apply (τ : α → Perm β) :
+    prodCongrRightHom α β τ = Equiv.prodCongrRight τ := (rfl)
+
+/-- The permutations of the first factor of a product, acting on the product with the second factor
+fixed, as a monoid homomorphism `σ ↦ σ × id`. -/
+def prodCongrReflHom (α β : Type*) : Perm α →* Perm (α × β) :=
+  (prodCongrLeftHom α β).comp (Pi.constMonoidHom β (Perm α))
+
+@[simp]
+theorem prodCongrReflHom_apply (σ : Perm α) :
+    prodCongrReflHom α β σ = σ.prodCongr (Equiv.refl β) := (rfl)
+
 /-- The powers of a family of permutations of the first factor of a product act on that factor. -/
 theorem prodCongrLeft_zpow (σ : β → Perm α) (k : ℤ) :
-    Equiv.prodCongrLeft σ ^ k = Equiv.prodCongrLeft fun b => σ b ^ k := by
-  let f : (β → Perm α) →* Perm (α × β) :=
-    { toFun := Equiv.prodCongrLeft
-      map_one' := Equiv.ext fun ⟨_, _⟩ => by simp [Equiv.prodCongrLeft_apply]
-      map_mul' := fun _ _ => Equiv.ext fun ⟨_, _⟩ => by simp [Equiv.prodCongrLeft_apply] }
-  rw [← Pi.pow_def]
-  exact (map_zpow f σ k).symm
+    Equiv.prodCongrLeft σ ^ k = Equiv.prodCongrLeft fun b => σ b ^ k :=
+  (map_zpow (prodCongrLeftHom α β) σ k).symm
 
 /-- The powers of a family of permutations of the second factor of a product act on that
 factor. -/
 theorem prodCongrRight_zpow (τ : α → Perm β) (k : ℤ) :
-    Equiv.prodCongrRight τ ^ k = Equiv.prodCongrRight fun a => τ a ^ k := by
-  let f : (α → Perm β) →* Perm (α × β) :=
-    { toFun := Equiv.prodCongrRight
-      map_one' := Equiv.ext fun ⟨_, _⟩ => by simp [Equiv.prodCongrRight_apply]
-      map_mul' := fun _ _ => Equiv.ext fun ⟨_, _⟩ => by simp [Equiv.prodCongrRight_apply] }
-  rw [← Pi.pow_def]
-  exact (map_zpow f τ k).symm
+    Equiv.prodCongrRight τ ^ k = Equiv.prodCongrRight fun a => τ a ^ k :=
+  (map_zpow (prodCongrRightHom α β) τ k).symm
 
 /-- Two points share a cycle of a family of permutations of the first factor exactly when their
 first coordinates share a cycle of the permutation over their second coordinate and their second

@@ -34,7 +34,7 @@ object in its image.
   `TauCeti.ExactStructure.IsFrobenius.karoubiStableFunctorFullyFaithful`: the induced functor on
   stable categories is faithful, and fully faithful.
 * `TauCeti.ExactStructure.IsFrobenius.karoubiStableFunctor_isTriangulated`: it is a triangle
-  functor for Happel's triangulations.
+  functor for the triangulations of the two stable categories.
 * `TauCeti.ExactStructure.IsFrobenius.nonempty_retract_karoubiStableFunctor_obj`: every object of
   the stable category of the idempotent completion is a retract of an object in the image.
 
@@ -96,7 +96,7 @@ because `toKaroubi` is full (`TauCeti.StableConflationExact.stableFunctor_full`)
 noncomputable def karoubiStableFunctorFullyFaithful : hE.karoubiStableFunctor.FullyFaithful :=
   .ofFullyFaithful _
 
-/-- **The stable comparison with the idempotent completion is a triangle functor** for Happel's
+/-- **The stable comparison with the idempotent completion is a triangle functor** for the
 triangulations of the two stable categories. -/
 theorem karoubiStableFunctor_isTriangulated :
     let := hE.stableHasShift

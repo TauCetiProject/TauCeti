@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.RingTheory.Jacobson.Radical
+public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
@@ -33,6 +34,18 @@ open CategoryTheory Limits AlgebraicGeometry
 universe u
 
 namespace TauCeti.AlgebraicGeometry
+
+open Scheme.IdealSheafData in
+/-- Under a closed map to an affine base, every point specializes into the inverse image of
+the vanishing locus of an ideal contained in the Jacobson radical. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_specializes_mem_support_comap_ofIdealSpec
+    {R : Type u} [CommRing R] {X : Scheme.{u}} (f : X ⟶ Spec (.of R))
+    (hf : IsClosedMap f) (J : Ideal R) (hJ : J ≤ Ring.jacobson R) (x : X) :
+    ∃ y ∈ ((ofIdealSpec J).comap f).support, x ⤳ y := by
+  obtain ⟨y, hxy, hy⟩ := hf.exists_specializes_le_asIdeal hJ x
+  refine ⟨y, ?_, hxy⟩
+  rw [support_comap]
+  exact (mem_support_ofIdealSpec_iff (R := .of R) J (f y)).mpr hy
 
 /-- **An open set containing the inverse image of `V(J)` is everything.** Let `f : X ⟶ Spec R` be
 a closed map, for instance a universally closed morphism, and `J` an ideal of `R` contained in the

@@ -41,7 +41,10 @@ This file defines these invariants and proves their basic properties:
   `k = β.count 0 - α.count 0 - 1`, so it preserves the weight and reverses the Hodge vector. Hence
   for a pair stable under negation, such as the pair of a cyclotomic datum, the Hodge numbers are
   symmetric, `h_p = h_{w-p}` for `p ≤ w`, and the Hodge vector is a palindrome. This is the
-  combinatorial form of the symmetry `h^{p,q} = h^{q,p}` of a Hodge structure.
+  combinatorial form of the symmetry `h^{p,q} = h^{q,p}` of a Hodge structure;
+* the swap `(α, β) ↦ (β, α)` reflects the recorded heights by `h ↦ -1 - h`, so it also preserves
+  the weight and reverses the Hodge vector. Swapping the two sides of a cyclotomic datum therefore
+  changes neither its weight nor its Hodge vector.
 
 For the pair of degree `0` nothing is recorded; then `m = w = 0` and the Hodge vector is `(0)`.
 
@@ -58,7 +61,7 @@ For the pair of degree `0` nothing is recorded; then `m = w = 0` and the Hodge v
 * `TauCeti.Hypergeometric.Parameters.weight_eq_sSup_sub_sInf`: the sorted-height formula
   `w = max Z - min Z - 1`, from `sSup_countingFunction` and `sInf_countingFunction`.
 * `TauCeti.Hypergeometric.Parameters.weight`, `hodgeNumber` and `hodgeVector`, with
-  `hodgeNumber_pos_iff`, `sum_range_hodgeNumber` and `sum_hodgeVector`.
+  `hodgeNumber_pos_iff`, `sum_range_hodgeNumber`, `sum_hodgeVector` and `weight_lt_degree`.
 * `TauCeti.Hypergeometric.Parameters.recordedHeights_vadd`, `weight_vadd` and
   `hodgeVector_vadd`: invariance under shifts.
 * `TauCeti.Hypergeometric.Parameters.recordedHeights_neg`, `weight_neg`, `hodgeNumber_neg` and
@@ -66,9 +69,11 @@ For the pair of degree `0` nothing is recorded; then `m = w = 0` and the Hodge v
 * `TauCeti.Hypergeometric.Parameters.hodgeNumber_symm` and `reverse_hodgeVector`: the symmetry of
   the Hodge numbers of a pair stable under negation, and `minHeight_add_maxHeight_of_neg_eq`, the
   centre of that symmetry.
+* `TauCeti.Hypergeometric.Parameters.recordedHeights_swap`, `weight_swap`, `hodgeNumber_swap` and
+  `hodgeVector_swap`: the behaviour under the swap.
 * `TauCeti.Hypergeometric.CyclotomicData.weight`, `hodgeVector`: the weight and the Hodge vector
   of a cyclotomic datum, those of its parameter pair, with `reverse_hodgeVector`: that vector is a
-  palindrome.
+  palindrome, and `weight_swap`, `hodgeVector_swap`: both are invariant under the swap.
 
 ## References
 
@@ -190,6 +195,15 @@ theorem mem_recordedHeights_iff_exists_height_succ : h ∈ P.recordedHeights ↔
     exact ⟨i, hi, rfl, hup⟩
   · rintro ⟨i, hi, rfl, hup⟩
     exact ⟨i, ⟨hi, hup⟩, rfl⟩
+
+/-- The multiplicity of a recorded height `g` is the number of up-steps of the walk from `g`. -/
+theorem count_recordedHeights (g : ℤ) : P.recordedHeights.count g =
+    ((Finset.range (2 * P.degree)).filter
+      fun i ↦ P.height i = g ∧ P.height (i + 1) = g + 1).card := by
+  rw [recordedHeights_eq_map_height, Multiset.count_map, Multiset.filter_filter,
+    ← Finset.range_val, ← Finset.filter_val, Finset.card_val]
+  congr 1
+  exact Finset.filter_congr fun i _ ↦ by grind
 
 /-- The recorded heights in walk form: they are the heights of the walk at the entries of the
 sorted list that come from `α`, the positions of its up-steps. -/
@@ -354,6 +368,15 @@ theorem minHeight_le_height (i : ℕ) : P.minHeight ≤ P.height i := by
   have := P.minHeight_le (P.mem_recordedHeights_iff_exists_height_succ.2 ⟨k, hk, rfl, hup⟩)
   linarith [hle i]
 
+/-- The least recorded height is at most `-α.count 0`: the class `0` has representative `1`, so its
+block in `α` ends the walk and starts at height `-α.count 0`. -/
+theorem minHeight_le_neg_count_zero : P.minHeight ≤ -P.α.count 0 := by
+  by_cases h0 : (0 : AddCircle (1 : ℚ)) ∈ P.α
+  · have h := P.minHeight_le_height (P.blockStart 0)
+    rwa [P.height_blockStart_of_mem_α h0, rep_zero, P.countingFunction_of_one_le le_rfl,
+      zero_sub] at h
+  · simpa [Multiset.count_eq_zero.2 h0] using P.minHeight_le_height 0
+
 /-- For positive degree the walk ranges exactly over `[m, m + w + 1]`, with `m = minHeight` and
 `m + w = maxHeight`. -/
 theorem range_height (hd : 0 < P.degree) :
@@ -487,6 +510,14 @@ theorem sum_range_hodgeNumber :
   simp only [Finset.mem_image, Finset.mem_range]
   exact ⟨(h - P.minHeight).toNat, by omega, by omega⟩
 
+/-- For positive degree the weight is less than the degree, since each of the `w + 1` Hodge numbers
+`h_0, …, h_w` is positive. -/
+theorem weight_lt_degree (hd : 0 < P.degree) : P.weight < P.degree := by
+  have h := Finset.card_nsmul_le_sum (Finset.range (P.weight + 1)) P.hodgeNumber 1 fun p hp ↦
+    (P.hodgeNumber_pos_iff hd).2 (Nat.lt_succ_iff.1 (Finset.mem_range.1 hp))
+  rw [sum_range_hodgeNumber, Finset.card_range, smul_eq_mul, mul_one] at h
+  omega
+
 /-- The Hodge vector `(h_0, …, h_w)`, the Hodge numbers up to the weight. -/
 noncomputable def hodgeVector : List ℕ := (List.range (P.weight + 1)).map P.hodgeNumber
 
@@ -564,6 +595,65 @@ theorem hodgeNumber_vadd (μ : AddCircle (1 : ℚ)) (p : ℕ) :
 theorem hodgeVector_vadd (μ : AddCircle (1 : ℚ)) : (μ +ᵥ P).hodgeVector = P.hodgeVector := by
   simp [hodgeVector_def]
 
+/-! ### Reflections of the recorded heights
+
+Negation and the swap both reflect the recorded heights by some `h ↦ k - h`. Such a reflection
+exchanges the extremes, preserves the weight and reverses the Hodge numbers. -/
+
+section Reflection
+
+variable {P} {Q : Parameters} {k : ℤ}
+
+private theorem degree_eq_of_reflect (hQ : Q.recordedHeights = P.recordedHeights.map (k - ·)) :
+    Q.degree = P.degree := by
+  rw [← card_recordedHeights, hQ, Multiset.card_map, card_recordedHeights]
+
+private theorem minHeight_of_reflect (hQ : Q.recordedHeights = P.recordedHeights.map (k - ·))
+    (hd : 0 < P.degree) : Q.minHeight = k - P.maxHeight := by
+  refine (Q.isLeast_minHeight (by rwa [degree_eq_of_reflect hQ])).unique ⟨?_, ?_⟩
+  · exact hQ ▸ Multiset.mem_map.2 ⟨_, P.maxHeight_mem hd, rfl⟩
+  · intro x hx
+    obtain ⟨h, hh, rfl⟩ := Multiset.mem_map.1 (hQ ▸ hx)
+    linarith [P.le_maxHeight hh]
+
+private theorem maxHeight_of_reflect (hQ : Q.recordedHeights = P.recordedHeights.map (k - ·))
+    (hd : 0 < P.degree) : Q.maxHeight = k - P.minHeight := by
+  refine (Q.isGreatest_maxHeight (by rwa [degree_eq_of_reflect hQ])).unique ⟨?_, ?_⟩
+  · exact hQ ▸ Multiset.mem_map.2 ⟨_, P.minHeight_mem hd, rfl⟩
+  · intro x hx
+    obtain ⟨h, hh, rfl⟩ := Multiset.mem_map.1 (hQ ▸ hx)
+    linarith [P.minHeight_le hh]
+
+private theorem weight_of_reflect (hQ : Q.recordedHeights = P.recordedHeights.map (k - ·)) :
+    Q.weight = P.weight := by
+  rcases Nat.eq_zero_or_pos P.degree with hd | hd
+  · rw [P.weight_of_degree_eq_zero hd,
+      Q.weight_of_degree_eq_zero (by rwa [degree_eq_of_reflect hQ])]
+  rw [weight_def, weight_def, minHeight_of_reflect hQ hd, maxHeight_of_reflect hQ hd]
+  congr 1
+  ring
+
+private theorem hodgeNumber_of_reflect (hQ : Q.recordedHeights = P.recordedHeights.map (k - ·))
+    (hp : p ≤ P.weight) : Q.hodgeNumber p = P.hodgeNumber (P.weight - p) := by
+  rcases Nat.eq_zero_or_pos P.degree with hd | hd
+  · rw [P.hodgeNumber_of_degree_eq_zero hd,
+      Q.hodgeNumber_of_degree_eq_zero (by rwa [degree_eq_of_reflect hQ])]
+  have hmax := P.minHeight_add_weight
+  rw [hodgeNumber_def, hodgeNumber_def, hQ, minHeight_of_reflect hQ hd,
+    show k - P.maxHeight + p = k - (P.minHeight + (P.weight - p : ℕ)) by
+      push_cast [Nat.cast_sub hp]
+      linarith,
+    Multiset.count_map_eq_count' _ _ sub_right_injective]
+
+private theorem hodgeVector_of_reflect (hQ : Q.recordedHeights = P.recordedHeights.map (k - ·)) :
+    Q.hodgeVector = P.hodgeVector.reverse := by
+  refine List.ext_getElem (by simp [weight_of_reflect hQ]) fun p h₁ h₂ ↦ ?_
+  simp only [length_hodgeVector, weight_of_reflect hQ] at h₁
+  rw [getElem_hodgeVector, List.getElem_reverse, getElem_hodgeVector, length_hodgeVector,
+    Nat.add_sub_cancel, hodgeNumber_of_reflect hQ (by omega)]
+
+end Reflection
+
 /-! ### Negation -/
 
 /-- Negation reflects the recorded heights: those of `-P` are the `k - h` for the recorded heights
@@ -600,57 +690,31 @@ theorem recordedHeights_neg :
 The hypothesis is needed: for the pair of degree `0` both extremes are `0`, while the right side
 is `-1`. -/
 theorem minHeight_neg (hd : 0 < P.degree) :
-    (-P).minHeight = P.β.count 0 - P.α.count 0 - 1 - P.maxHeight := by
-  refine ((-P).isLeast_minHeight (by rwa [degree_neg])).unique ⟨?_, ?_⟩
-  · exact P.recordedHeights_neg ▸ Multiset.mem_map.2 ⟨_, P.maxHeight_mem hd, rfl⟩
-  · intro x hx
-    obtain ⟨h, hh, rfl⟩ := Multiset.mem_map.1 (P.recordedHeights_neg ▸ hx)
-    linarith [P.le_maxHeight hh]
+    (-P).minHeight = P.β.count 0 - P.α.count 0 - 1 - P.maxHeight :=
+  minHeight_of_reflect P.recordedHeights_neg hd
 
 /-- Negation sends the greatest recorded height to `β.count 0 - α.count 0 - 1` minus the least one.
 The hypothesis is needed: for the pair of degree `0` both extremes are `0`, while the right side
 is `-1`. -/
 theorem maxHeight_neg (hd : 0 < P.degree) :
-    (-P).maxHeight = P.β.count 0 - P.α.count 0 - 1 - P.minHeight := by
-  refine ((-P).isGreatest_maxHeight (by rwa [degree_neg])).unique ⟨?_, ?_⟩
-  · exact P.recordedHeights_neg ▸ Multiset.mem_map.2 ⟨_, P.minHeight_mem hd, rfl⟩
-  · intro x hx
-    obtain ⟨h, hh, rfl⟩ := Multiset.mem_map.1 (P.recordedHeights_neg ▸ hx)
-    linarith [P.minHeight_le hh]
+    (-P).maxHeight = P.β.count 0 - P.α.count 0 - 1 - P.minHeight :=
+  maxHeight_of_reflect P.recordedHeights_neg hd
 
 /-- Negation preserves the weight. -/
 @[simp]
-theorem weight_neg : (-P).weight = P.weight := by
-  rcases Nat.eq_zero_or_pos P.degree with hd | hd
-  · rw [P.weight_of_degree_eq_zero hd, (-P).weight_of_degree_eq_zero (by rwa [degree_neg])]
-  rw [weight_def, weight_def, P.minHeight_neg hd, P.maxHeight_neg hd]
-  congr 1
-  ring
+theorem weight_neg : (-P).weight = P.weight :=
+  weight_of_reflect P.recordedHeights_neg
 
 /-- Negation reverses the Hodge numbers: `h_p(-P) = h_{w-p}(P)` for `p ≤ w`. The bound is needed,
 since `h_p(-P) = 0` for `p > w` while `h_{w-p}(P) = h_0(P)` is positive for positive degree. -/
 theorem hodgeNumber_neg (hp : p ≤ P.weight) :
-    (-P).hodgeNumber p = P.hodgeNumber (P.weight - p) := by
-  rcases Nat.eq_zero_or_pos P.degree with hd | hd
-  · rw [P.hodgeNumber_of_degree_eq_zero hd,
-      (-P).hodgeNumber_of_degree_eq_zero (by rwa [degree_neg])]
-  have hinj : Function.Injective fun h : ℤ ↦ P.β.count 0 - P.α.count 0 - 1 - h :=
-    fun _ _ h ↦ by simpa using h
-  have hmax := P.minHeight_add_weight
-  rw [hodgeNumber_def, hodgeNumber_def, recordedHeights_neg, P.minHeight_neg hd,
-    show (P.β.count 0 : ℤ) - P.α.count 0 - 1 - P.maxHeight + p =
-      P.β.count 0 - P.α.count 0 - 1 - (P.minHeight + (P.weight - p : ℕ)) by
-      push_cast [Nat.cast_sub hp]
-      linarith,
-    Multiset.count_map_eq_count' _ _ hinj]
+    (-P).hodgeNumber p = P.hodgeNumber (P.weight - p) :=
+  hodgeNumber_of_reflect P.recordedHeights_neg hp
 
 /-- Negation reverses the Hodge vector. -/
 @[simp]
-theorem hodgeVector_neg : (-P).hodgeVector = P.hodgeVector.reverse := by
-  refine List.ext_getElem (by simp) fun p h₁ h₂ ↦ ?_
-  simp only [length_hodgeVector, weight_neg] at h₁
-  rw [getElem_hodgeVector, List.getElem_reverse, getElem_hodgeVector, length_hodgeVector,
-    Nat.add_sub_cancel, P.hodgeNumber_neg (by omega)]
+theorem hodgeVector_neg : (-P).hodgeVector = P.hodgeVector.reverse :=
+  hodgeVector_of_reflect P.recordedHeights_neg
 
 /-- For a pair stable under negation, the recorded heights are symmetric about
 `(β.count 0 - α.count 0 - 1) / 2`: the extremes add up to `β.count 0 - α.count 0 - 1`. -/
@@ -673,6 +737,48 @@ theorem reverse_hodgeVector (hneg : -P = P) : P.hodgeVector.reverse = P.hodgeVec
   conv_rhs => rw [← hneg]
   exact P.hodgeVector_neg.symm
 
+/-! ### Swap -/
+
+/-- The swap reflects the recorded heights by `h ↦ -1 - h`: it turns the walk upside down, and the
+closed walk steps down to a height as often as it steps up from it. -/
+theorem recordedHeights_swap :
+    P.swap.recordedHeights = P.recordedHeights.map fun h : ℤ ↦ -1 - h := by
+  ext h
+  obtain ⟨g, rfl⟩ : ∃ g : ℤ, h = -1 - g := ⟨-1 - h, by ring⟩
+  rw [Multiset.count_map_eq_count' _ _ sub_right_injective, count_recordedHeights,
+    count_recordedHeights, degree_swap, P.card_filter_up_eq_card_filter_down g]
+  congr 1
+  exact Finset.filter_congr fun i _ ↦ by grind [height_swap]
+
+/-- The swap sends the least recorded height to `-1` minus the greatest one. The hypothesis is
+needed: for the pair of degree `0` both extremes are `0`. -/
+theorem minHeight_swap (hd : 0 < P.degree) : P.swap.minHeight = -1 - P.maxHeight :=
+  minHeight_of_reflect P.recordedHeights_swap hd
+
+/-- The swap sends the greatest recorded height to `-1` minus the least one. The hypothesis is
+needed: for the pair of degree `0` both extremes are `0`. -/
+theorem maxHeight_swap (hd : 0 < P.degree) : P.swap.maxHeight = -1 - P.minHeight :=
+  maxHeight_of_reflect P.recordedHeights_swap hd
+
+/-- The swap preserves the weight. -/
+@[simp]
+theorem weight_swap : P.swap.weight = P.weight :=
+  weight_of_reflect P.recordedHeights_swap
+
+/-- The swap reverses the Hodge numbers: `h_p(β, α) = h_{w-p}(α, β)` for `p ≤ w`. The bound is
+needed, since `h_p(β, α) = 0` for `p > w` while `h_{w-p}(α, β) = h_0(α, β)` is positive for positive
+degree. -/
+theorem hodgeNumber_swap (hp : p ≤ P.weight) :
+    P.swap.hodgeNumber p = P.hodgeNumber (P.weight - p) :=
+  hodgeNumber_of_reflect P.recordedHeights_swap hp
+
+/-- The swap reverses the Hodge vector. The reversal is visible for pairs not stable under
+negation: `α = (1/10, 1/5, 1/2)`, `β = (3/10, 3/5, 7/10)` has Hodge vector `(1, 2)`, and its swap
+has `(2, 1)`. -/
+@[simp]
+theorem hodgeVector_swap : P.swap.hodgeVector = P.hodgeVector.reverse :=
+  hodgeVector_of_reflect P.recordedHeights_swap
+
 end Parameters
 
 /-! ### Cyclotomic data -/
@@ -686,6 +792,13 @@ noncomputable def weight : ℕ := D.toParameters.weight
 
 theorem weight_def : D.weight = D.toParameters.weight := (rfl)
 
+theorem weight_of_degree_eq_zero (hd : D.degree = 0) : D.weight = 0 := by
+  rw [weight_def, D.toParameters.weight_of_degree_eq_zero (by simpa using hd)]
+
+/-- For positive degree the weight is less than the degree. -/
+theorem weight_lt_degree (hd : 0 < D.degree) : D.weight < D.degree := by
+  simpa [weight_def] using D.toParameters.weight_lt_degree (by simpa using hd)
+
 /-- The Hodge vector of a cyclotomic datum: the Hodge vector of its parameter pair. -/
 noncomputable def hodgeVector : List ℕ := D.toParameters.hodgeVector
 
@@ -696,6 +809,17 @@ under negation. -/
 @[simp]
 theorem reverse_hodgeVector : D.hodgeVector.reverse = D.hodgeVector :=
   D.toParameters.reverse_hodgeVector D.neg_toParameters
+
+/-- Swapping `A` and `B` preserves the weight. -/
+@[simp]
+theorem weight_swap : D.swap.weight = D.weight := by
+  simp [weight_def, toParameters_swap]
+
+/-- Swapping `A` and `B` preserves the Hodge vector: it reverses a palindrome. -/
+@[simp]
+theorem hodgeVector_swap : D.swap.hodgeVector = D.hodgeVector := by
+  rw [hodgeVector_def, toParameters_swap, Parameters.hodgeVector_swap, ← hodgeVector_def,
+    reverse_hodgeVector]
 
 end CyclotomicData
 
