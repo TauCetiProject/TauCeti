@@ -16,27 +16,31 @@ import TauCeti.Probability.Moments.SubGaussian.Basic
 /-!
 # The PAC-Bayesian change of measure inequality
 
-For an exponent that is jointly measurable in the hypothesis and the sample, an exponential moment
-bound for each fixed hypothesis gives one exceptional set of samples outside which an integral bound
-holds simultaneously for every posterior of finite relative entropy. The exceptional set is
-controlled by the exponential moment averaged over the prior. This allows the posterior to be chosen
-after observing the sample. The prior may be any finite measure.
+Let the exponent `f θ ω` be jointly measurable in the hypothesis and the sample, with exponential
+moment at most one for almost every hypothesis under the prior `π`, which may be any finite measure,
+and fix `δ > 0` before the sample is seen. Then, with probability at least `1 − δ`, every posterior
+`ρ`, that is, every probability measure of finite relative entropy to `π`, satisfies
+`∫ f θ ω dρ(θ) ≤ KL(ρ‖π) + log (1 / δ)`. The exceptional set of samples does not depend on `ρ`, so
+the posterior may be chosen after observing the sample. That set need not be measurable: "with
+probability at least `1 − δ`" means that its outer measure is at most `δ`.
 
 The argument combines Markov's inequality with the variational lower bound
 `TauCeti.ofReal_exp_integral_sub_klDiv_le_lintegral` for the relative entropy. See
 P. Alquier, *User-friendly introduction to PAC-Bayes bounds*, Lemma 2.2 and proof of Theorem 2.1,
 and O. Catoni, *PAC-Bayesian supervised classification*, Theorem 1.1.4.
 
-The integral of the exponent `f θ ω` over the posterior is a Bochner integral, which is `0` when
-the exponent is not integrable, so the inequality says nothing there.
+The integral of the exponent `f θ ω` over the posterior is a Bochner integral, which is `0` when the
+exponent is not integrable, so the inequality says nothing there.
 `MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le_of_ae_le` covers exponents
 unbounded above: the bound holds, outside one exceptional set, for the integral of every function
-`g ≤ f · ω` that is integrable for the posterior, and for every measure on the samples.
+`g` that is integrable and almost everywhere at most `f · ω` for the posterior, and for every
+measure on the samples.
 
-For a family of real random variables `X θ`, jointly measurable in the hypothesis and the sample,
-whose moment generating functions are sub-Gaussian with a common parameter `σ`, the inequality
-applied to the exponent `β X θ − σ β² / 2` gives a PAC-Bayesian bound: with probability at least
-`1 − δ`, every posterior of finite relative entropy has
+Let `X θ` be real random variables, jointly measurable in the hypothesis and the sample, whose
+moment generating functions are sub-Gaussian with a common parameter `σ` for almost every hypothesis
+under the prior, and fix `β > 0` and `δ > 0` before the sample is seen. The inequality applied to
+the exponent `β X θ − σ β² / 2` gives a PAC-Bayesian bound: with probability at least `1 − δ`, every
+posterior of finite relative entropy has
 `∫ X θ dρ(θ) ≤ σ β / 2 + (KL(ρ‖π) + log (1 / δ)) / β`
 (`MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le_of_hasSubgaussianMGF`).
 -/
@@ -118,12 +122,11 @@ theorem _root_.MeasureTheory.Measure.measure_exists_integral_gt_klDiv_add_log_le
   refine (measure_mono ?_).trans
     (μ.measure_exists_integral_gt_klDiv_add_log_le_of_ae_le π hf hmoment hδ)
   rintro ω ⟨ρ, hρ, hKL, hbad⟩
-  refine ⟨ρ, fun θ ↦ f θ ω, hρ, hKL, ?_, ae_of_all _ fun _ ↦ le_rfl, hbad⟩
-  -- a non-integrable exponent has integral `0`, which no nonnegative bound is below
-  by_contra hint
-  rw [integral_undef hint] at hbad
   have hlog := Real.log_nonneg (one_le_one_div hδ hsmall.le)
-  exact (add_nonneg ENNReal.toReal_nonneg hlog).not_gt hbad
+  -- the integral exceeds a nonnegative bound, so it is not the junk value `0`
+  have hint : Integrable (fun θ ↦ f θ ω) ρ :=
+    .of_integral_ne_zero (lt_of_le_of_lt (by positivity) hbad).ne'
+  exact ⟨ρ, fun θ ↦ f θ ω, hρ, hKL, hint, ae_of_all _ fun _ ↦ le_rfl, hbad⟩
 
 /-- **The PAC-Bayesian bound for sub-Gaussian families.** Let `X θ` be real random variables indexed
 by hypotheses, jointly measurable, and let `π` be a finite measure such that for `π`-almost every
@@ -154,17 +157,16 @@ theorem
     (f := fun θ ω ↦ β * X θ ω - c) ((hX.const_mul β).sub_const c) ?_ hδ)
   · rintro ω ⟨ρ, hρ, hKL, hbad⟩
     refine ⟨ρ, hρ, hKL, ?_⟩
-    by_cases hint : Integrable (fun θ ↦ X θ ω) ρ
-    · -- multiplying the violated bound by `β` gives the violated change of measure bound
-      have h := mul_lt_mul_of_pos_left hbad hβ
-      rw [mul_add, mul_div_cancel₀ _ hβ.ne'] at h
-      rw [integral_sub (hint.const_mul β) (integrable_const c), integral_const_mul]
-      simp only [integral_const, probReal_univ, one_smul]
-      linarith
-    · -- a non-integrable `X (·) ω` has integral `0`, which no nonnegative bound is below
-      rw [integral_undef hint] at hbad
-      have hlog := Real.log_nonneg (one_le_one_div hδ hsmall.le)
-      exact absurd hbad (not_lt.2 (by positivity))
+    have hlog := Real.log_nonneg (one_le_one_div hδ hsmall.le)
+    -- the integral exceeds a nonnegative bound, so it is not the junk value `0`
+    have hint : Integrable (fun θ ↦ X θ ω) ρ :=
+      .of_integral_ne_zero (lt_of_le_of_lt (by positivity) hbad).ne'
+    -- multiplying the violated bound by `β` gives the violated change of measure bound
+    have h := mul_lt_mul_of_pos_left hbad hβ
+    rw [mul_add, mul_div_cancel₀ _ hβ.ne'] at h
+    rw [integral_sub (hint.const_mul β) (integrable_const c), integral_const_mul]
+    simp only [integral_const, probReal_univ, one_smul]
+    linarith
   · filter_upwards [hσ] with θ h
     simp_rw [Real.exp_sub, ENNReal.ofReal_div_of_pos (Real.exp_pos c), div_eq_mul_inv]
     rw [lintegral_mul_const' _ _ (by simp [Real.exp_pos]),
