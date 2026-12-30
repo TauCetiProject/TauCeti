@@ -35,7 +35,9 @@ hypersurfaces of cotangent bundles. Let a hypersurface of `T^*Q` bound a relativ
 `π_U ∘ u` has nonzero degree. Their criterion asks for a class in the kernel of the constant loops
 of `Q` outside the kernel of the Umkehr map `π_{U!}`. Since `(π_U ∘ u)_! = u_! ∘ π_{U!}`, a class
 outside `ker (π_U ∘ u)_!` is outside `ker π_{U!}`. The results below give such a class for
-`φ = π_U ∘ u : S → Q`; they do not treat the domain `U` or its Umkehr map.
+`φ = π_U ∘ u : S → Q`; they do not treat the domain `U` or its Umkehr map. For a domain which is a
+sublevel of a closed manifold, this is done over `ℤ/2` in
+`TauCeti.Geometry.Manifold.Morse.DG.Datum.ConstantLoop`.
 
 **The proof** combines two facts.
 

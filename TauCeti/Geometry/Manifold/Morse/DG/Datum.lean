@@ -156,6 +156,11 @@ theorem evalMapHomotopy_apply (t : unitInterval) (x : M) :
     D.evalMapHomotopy (t, x) = D.evalHomotopy (t, ⟨x, mem_univ x⟩) :=
   (rfl)
 
+/-- The map `p` of a DG Morse datum sends the critical points into the path component of the base
+point. -/
+theorem joined_apply_base (x : criticalPoints 𝓘(ℝ, E) D.morseFunction) : Joined (p x) y₀ :=
+  ⟨(D.evalMapHomotopy.evalAt (x : M)).cast rfl (D.evalMap_eq x).symm⟩
+
 include D in
 /-- **The target of a weak homotopy equivalence with a DG Morse datum is path connected**: if a
 closed manifold `M` has a DG Morse datum for a weak homotopy equivalence `p : M → Y`, then `Y` is
