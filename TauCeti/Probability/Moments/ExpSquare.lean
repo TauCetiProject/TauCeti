@@ -41,6 +41,8 @@ all exponential square moments. This applies to convergent Rademacher and phase 
 
 ## Main results
 
+* `AEMeasurable.lintegral_ofReal_exp_mul_norm_sq_eq_tsum`: the exponential square moment is the
+  exponential series of the even moments, for any measure.
 * `AEMeasurable.lintegral_ofReal_exp_mul_norm_sq_mono`: exponential square moments are monotone in
   the sequence of even moments.
 * `AEMeasurable.lintegral_ofReal_exp_mul_norm_sq_le_of_lintegral_pow_le`: factorial growth of the
@@ -84,16 +86,18 @@ private theorem ofReal_exp_mul_norm_sq_eq_tsum {δ : ℝ} (hδ : 0 ≤ δ) (z : 
   congr 1
   ring
 
-/-- The exponential square moment is the exponential series of the even moments. -/
-private theorem lintegral_ofReal_exp_mul_norm_sq_eq_tsum
+namespace AEMeasurable
+
+/-- **The exponential square moment is the exponential series of the even moments.** For every
+measure `μ` and every `0 ≤ δ`, `𝔼 exp (δ ‖Z‖²) = ∑ k, δ ^ k / k! * 𝔼 ‖Z‖ ^ (2k)` in `ℝ≥0∞`, so
+both sides may be infinite. The term `k = 0` is the total mass of `μ`. -/
+theorem lintegral_ofReal_exp_mul_norm_sq_eq_tsum
     (hZ : AEMeasurable (fun ω ↦ ‖Z ω‖ₑ) μ) {δ : ℝ} (hδ : 0 ≤ δ) :
     ∫⁻ ω, ENNReal.ofReal (exp (δ * ‖Z ω‖ ^ 2)) ∂μ =
       ∑' k : ℕ, ENNReal.ofReal (δ ^ k / k !) * ∫⁻ ω, ‖Z ω‖ₑ ^ (2 * k) ∂μ := by
   simp_rw [ofReal_exp_mul_norm_sq_eq_tsum hδ]
   rw [lintegral_tsum fun k ↦ (hZ.pow_const _).const_mul _]
   exact tsum_congr fun k ↦ lintegral_const_mul'' _ (hZ.pow_const _)
-
-namespace AEMeasurable
 
 /-- **Exponential square moments are monotone in the even moments.** If each even moment of `Z` is
 at most the corresponding even moment of `W`, `𝔼 ‖Z‖ ^ (2k) ≤ 𝔼 ‖W‖ ^ (2k)` for every `k`
@@ -107,8 +111,8 @@ theorem lintegral_ofReal_exp_mul_norm_sq_mono {Ω' F : Type*} [MeasurableSpace �
     (hmom : ∀ k : ℕ, ∫⁻ ω, ‖Z ω‖ₑ ^ (2 * k) ∂μ ≤ ∫⁻ ω, ‖W ω‖ₑ ^ (2 * k) ∂ν) :
     ∫⁻ ω, ENNReal.ofReal (exp (δ * ‖Z ω‖ ^ 2)) ∂μ ≤
       ∫⁻ ω, ENNReal.ofReal (exp (δ * ‖W ω‖ ^ 2)) ∂ν := by
-  rw [lintegral_ofReal_exp_mul_norm_sq_eq_tsum hZ hδ,
-    lintegral_ofReal_exp_mul_norm_sq_eq_tsum hW hδ]
+  rw [hZ.lintegral_ofReal_exp_mul_norm_sq_eq_tsum hδ,
+    hW.lintegral_ofReal_exp_mul_norm_sq_eq_tsum hδ]
   refine tsum_le_tsum fun k ↦ ?_
   gcongr
   exact hmom k
@@ -124,7 +128,7 @@ theorem lintegral_ofReal_exp_mul_norm_sq_le_of_lintegral_pow_le
   have hgeom := summable_geometric_of_lt_one (mul_nonneg hδ hc) hδc
   calc ∫⁻ ω, ENNReal.ofReal (exp (δ * ‖Z ω‖ ^ 2)) ∂μ
       = ∑' k : ℕ, ENNReal.ofReal (δ ^ k / k !) * ∫⁻ ω, ‖Z ω‖ₑ ^ (2 * k) ∂μ :=
-        lintegral_ofReal_exp_mul_norm_sq_eq_tsum hZ hδ
+        hZ.lintegral_ofReal_exp_mul_norm_sq_eq_tsum hδ
     _ ≤ ∑' k : ℕ, ENNReal.ofReal ((δ * c) ^ k) := by
         refine tsum_le_tsum fun k ↦ ?_
         grw [hmom k, ← ENNReal.ofReal_mul (by positivity)]

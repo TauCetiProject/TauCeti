@@ -41,7 +41,7 @@ through `MeasureTheory.Measure.lawNorm`.
   `ProbabilityTheory.iIndepFun.integral_exp_mul_norm_sq_sum_smul_le_of_isStandardGaussianLaw`: the
   sharp exponential square bound.
 * `ProbabilityTheory.HasLaw.integral_exp_mul_norm_sq_smul_gaussianReal`: equality for one real
-  coefficient.
+  coefficient, centred Gaussian of any variance.
 
 ## References
 
@@ -53,20 +53,19 @@ public section
 
 open MeasureTheory ProbabilityTheory Real
 open TauCeti (synthesisSeminorm synthesisSeminorm_apply)
-open scoped ENNReal Nat
+open scoped ENNReal NNReal Nat
 
-/-- **The exponential square moment of one real Gaussian coefficient.** If `g` is a real standard
-Gaussian variable and `x` a vector of a real seminormed space, then
-`𝔼 exp (δ ‖g x‖²) = (1 - 2 δ ‖x‖²) ^ (-1/2)`, written with a square root. Hence the exponential
-square bound for Gaussian sums is an equality for one real coefficient. When `1 ≤ 2 δ ‖x‖²` the
+/-- **The exponential square moment of one real Gaussian coefficient.** Let `g` be a centred real
+Gaussian variable of variance `v`, and let `x` be an element of a type with a real scalar action
+and a homogeneous norm, for instance a vector of a real seminormed space. Then
+`𝔼 exp (δ ‖g x‖²) = (1 - 2 δ ‖x‖² v) ^ (-1/2)`, written with a square root. Hence the exponential
+square bound for Gaussian sums is an equality for one real coefficient. When `1 ≤ 2 δ ‖x‖² v` the
 integrand is not integrable and both sides are `0`. -/
 theorem ProbabilityTheory.HasLaw.integral_exp_mul_norm_sq_smul_gaussianReal {Ω E : Type*}
-    [MeasurableSpace Ω] [SeminormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure Ω} {g : Ω → ℝ}
-    (hg : HasLaw g (gaussianReal 0 1) μ) (x : E) (δ : ℝ) :
-    ∫ ω, exp (δ * ‖g ω • x‖ ^ 2) ∂μ = (√(1 - 2 * δ * ‖x‖ ^ 2))⁻¹ := by
-  have h := hg.integral_exp_mul_sq_gaussianReal (δ * ‖x‖ ^ 2)
-  rw [NNReal.coe_one, mul_one, ← mul_assoc] at h
-  rw [← h]
+    [MeasurableSpace Ω] [Norm E] [SMul ℝ E] [NormSMulClass ℝ E] {μ : Measure Ω} {g : Ω → ℝ}
+    {v : ℝ≥0} (hg : HasLaw g (gaussianReal 0 v) μ) (x : E) (δ : ℝ) :
+    ∫ ω, exp (δ * ‖g ω • x‖ ^ 2) ∂μ = (√(1 - 2 * δ * ‖x‖ ^ 2 * v))⁻¹ := by
+  rw [mul_assoc (2 : ℝ), ← hg.integral_exp_mul_sq_gaussianReal]
   refine integral_congr_ae (.of_forall fun ω ↦ ?_)
   simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
   ring_nf
