@@ -46,9 +46,7 @@ For `K = F` the square says that the transfer of a normal extension of prime deg
 on the generating list. If every finite extension of `F` has degree a power of `p`, then every
 finite extension of `F` other than `F` contains a normal extension of `F` of degree `p`, and it
 follows by induction on the degree that the transfer of every finite extension of `F` is independent
-of the generating list
-(`TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow`). This applies to the
-prime-to-`p` closures of a field in an algebraic closure
+of the generating list. This applies to the prime-to-`p` closures of a field in an algebraic closure
 (`TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_maximal_isPExtension`). By a theorem of Kato the
 transfer is independent of the generating list over every field; this is deduced from the case of
 the prime-to-`p` closures in `TauCeti.RingTheory.MilnorK.Transfer.Finite`.
@@ -56,10 +54,8 @@ the prime-to-`p` closures in `TauCeti.RingTheory.MilnorK.Transfer.Finite`.
 ## Main results
 
 * `TauCeti.MilnorK.towerTransfer_towerTransfer_of_finrank_prime`: the commuting square.
-* `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow`: independence of the
-  generating list over a field whose finite extensions have `p`-power degree.
-* `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_maximal_isPExtension`: the case of a
-  prime-to-`p` closure.
+* `TauCeti.MilnorK.towerTransfer_eq_towerTransfer_of_maximal_isPExtension`: independence of the
+  generating list over a prime-to-`p` closure.
 
 ## References
 
@@ -287,7 +283,7 @@ private theorem towerTransfer_cons_eq_towerTransfer_towerTransfer (F₁ : Interm
 /-- **Independence of the generating list over fields with extensions of `p`-power degree.** Suppose
 that every finite extension of `F` has degree a power of `p`. Then for every finite extension
 `E / F` the transfers `N_l, N_m : K_nᴹ(E) → K_nᴹ(F)` along any two generating lists agree. -/
-theorem towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow {p : ℕ}
+private theorem towerTransfer_eq_towerTransfer_of_forall_finrank_eq_pow {p : ℕ}
     (hF : ∀ (K : Type u) [Field K] [Algebra F K] [FiniteDimensional F K], ∃ k, finrank F K = p ^ k)
     (h : adjoin F {b | b ∈ l} = ⊤) (h' : adjoin F {b | b ∈ m} = ⊤) {n : ℕ} (x : degree E n) :
     towerTransfer h n x = towerTransfer h' n x := by

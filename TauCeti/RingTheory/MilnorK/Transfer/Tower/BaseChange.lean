@@ -18,7 +18,6 @@ import TauCeti.RingTheory.Artinian.Finite
 import TauCeti.RingTheory.Ideal.CountingOver
 import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Length
-import TauCeti.RingTheory.Polynomial.QuotientSpan
 import TauCeti.RingTheory.TensorProduct.BaseChange.ResidueDegree
 
 /-!
