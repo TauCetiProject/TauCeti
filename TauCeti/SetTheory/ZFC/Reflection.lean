@@ -11,7 +11,6 @@ public import TauCeti.ModelTheory.SetTheory.Class
 public import TauCeti.ModelTheory.Substructures.Reflection
 import Mathlib.Order.Interval.Set.InitialSeg
 import TauCeti.ModelTheory.ElementaryMaps
-import TauCeti.ModelTheory.SetTheory.VonNeumann
 import TauCeti.SetTheory.ZFC.VonNeumann
 
 /-!
@@ -26,10 +25,7 @@ hierarchies below any regular uncountable cardinal `κ` when every `W a` has car
 (`ZFSet.isClub_setOf_elementary_Iio`).
 
 Applied to the cumulative hierarchy `V_ β`, this shows that the levels `V_ β` elementarily
-embedded in the universe form a club class (`ZFSet.isClub_setOf_vonNeumann_elementary`), that
-every level `V_ β` elementarily equivalent to `ZFSet` (in particular every elementary level) has
-`β` a limit ordinal above `ω` and satisfies ZFC
-(`ZFSet.isSuccLimit_and_omega0_lt_and_model_zfc_of_vonNeumann_elementarilyEquivalent`), and that
+embedded in the universe form a club class (`ZFSet.isClub_setOf_vonNeumann_elementary`), and that
 for an inaccessible cardinal `κ`, the levels `V_ β` elementarily embedded in `V_ κ.ord` form a
 club subset of `Set.Iio κ.ord` (`ZFSet.isClub_setOf_vonNeumann_elementary_Iio`).
 
@@ -42,8 +38,6 @@ club subset of `Set.Iio κ.ord` (`ZFSet.isClub_setOf_vonNeumann_elementary_Iio`)
 * `ZFSet.isClub_setOf_elementary_Iio`: bounded reflection below a regular uncountable cardinal `κ`.
 * `ZFSet.isClub_setOf_vonNeumann_elementary`: the levels `V_ β` elementary in `ZFSet` form a
   club class.
-* `ZFSet.isSuccLimit_and_omega0_lt_and_model_zfc_of_vonNeumann_elementarilyEquivalent`: every level
-  `V_ β` elementarily equivalent to `ZFSet` has `β` a limit ordinal above `ω` and satisfies ZFC.
 * `ZFSet.isClub_setOf_vonNeumann_elementary_Iio`: for inaccessible `κ`, the levels `V_ β`
   elementary in `V_ κ.ord` form a club subset of `Set.Iio κ.ord`.
 
@@ -209,18 +203,6 @@ theorem isClub_setOf_vonNeumann_elementary :
       (vM := Subtype.val) (vN := Subtype.val) (vP := id)
       (fun x ↦ congrFun (Substructure.coe_topEquiv (L := Language.set) (M := ZFSet.{u})) x)
   rwa [hset] at hclub
-
-/-- Every level `V_ β` elementarily equivalent to the universe `ZFSet` (in particular every level
-admitting an elementary embedding into `ZFSet`) has `β` a limit ordinal above `ω` and satisfies
-ZFC. -/
-theorem isSuccLimit_and_omega0_lt_and_model_zfc_of_vonNeumann_elementarilyEquivalent
-    {β : Ordinal.{u}} (h : (V_ β) ≅[Language.set] ZFSet.{u}) :
-    IsSuccLimit β ∧ ω < β ∧ (V_ β) ⊨ Theory.zfc := by
-  have hzfc : (V_ β) ⊨ Theory.zfc := h.symm.theory_model
-  have hω : ω < β := omega0_lt_of_vonNeumann_realize_infinity
-    (Theory.realize_sentence_of_mem Theory.zf (by simp))
-  exact ⟨isSuccLimit_of_vonNeumann_realize_pairing (Ordinal.omega0_pos.trans hω).ne'
-    (Theory.realize_sentence_of_mem Theory.zf (by simp)), hω, hzfc⟩
 
 /-- For an inaccessible cardinal `κ`, the ordinals `β < κ.ord` such that the inclusion of `V_ β`
 into `V_ κ.ord` is an elementary embedding form a club subset of `Set.Iio κ.ord`. -/
