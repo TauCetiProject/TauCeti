@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
 
 /-!
 # The component of `V_𝔸` at a finite place
 
 Let `K` be a number field with adele ring `𝔸_K` and let `V` be a `K`-vector space. For a finite
 place `v` of `K`, the projection `𝔸_K → K_v`, `a ↦ a_v`, is a continuous `K`-algebra homomorphism
-(`NumberField.AdeleRing.proj`, in `TauCeti.NumberTheory.NumberField.Global.Adeles.Place`).
+(`NumberField.AdeleRing.proj`, in `TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic`).
 Tensoring it with `V` gives the component map
 `V_𝔸 = 𝔸_K ⊗[K] V → K_v ⊗[K] V`, `x ↦ x_v` (`TauCeti.GlobalNumberFields.adeleTensorProj`). It
 is compatible with the `𝔸_K`-action, `(a • x)_v = a_v • x_v`, and in the coordinates of a basis `b`
