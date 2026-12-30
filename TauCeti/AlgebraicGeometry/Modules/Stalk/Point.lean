@@ -7,9 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
-import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.Topology.Sheaves.SupportedCohomology
 
 /-!
 # Sheaves of modules supported at a point
@@ -17,7 +17,8 @@ import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 Let `M` be a sheaf of modules on a scheme `X` and `U` an open of `X` containing every point other
 than `x`. If `M` vanishes on `U`, then every section of `M` over an open `W` containing `x` glues
 with the zero section over `U` to a global section, since `W` and `U` cover `X` and `M` has no
-nonzero sections over `W ∩ U`. So `M` is zero as soon as it has no nonzero global section
+nonzero sections over `W ∩ U` (`CategoryTheory.Sheaf.existsUnique_mem_supportedSections_map_eq`).
+So `M` is zero as soon as it has no nonzero global section
 (`AlgebraicGeometry.Scheme.Modules.isZero_of_isZero_restrict_of_compl_subset_singleton`). For a
 higher direct image along a morphism which is an isomorphism over `U`, this reduces the vanishing
 of the sheaf to that of its global sections.
@@ -52,27 +53,16 @@ theorem isZero_of_isZero_restrict_of_compl_subset_singleton (M : X.Modules) {U :
   obtain rfl : y = x := hU hy
   refine subsingleton_of_forall_eq 0 fun t ↦ ?_
   obtain ⟨W, hyW, s, rfl⟩ := M.presheaf.exists_germ_eq t
-  -- Glue `s` on `W` with `0` on `U`; the glued global section vanishes, hence so does `s`.
-  let V : Bool → X.Opens := fun b ↦ cond b W U
-  have hV : iSup V = ⊤ := top_le_iff.mp fun z _ ↦ by
+  -- `s` vanishes off `y`, so it extends by zero to a global section, which vanishes.
+  let F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u} := ⟨M.presheaf, M.isSheaf⟩
+  let S : TopologicalSpace.Closeds X := ⟨(U : Set X)ᶜ, U.isOpen.isClosed_compl⟩
+  have hs : s ∈ F.supportedSections S W :=
+    F.mem_supportedSections_iff.2 (hsec (W ⊓ S.compl) (fun _ hz ↦ not_not.mp hz.2) _)
+  have hW : ⊤ ≤ W ⊔ S.compl := fun z _ ↦ by
     by_cases hz : z ∈ U
-    · exact TopologicalSpace.Opens.mem_iSup.mpr ⟨false, hz⟩
-    · exact TopologicalSpace.Opens.mem_iSup.mpr ⟨true, (hU hz : z = y) ▸ hyW⟩
-  let sf : (b : Bool) → Γ(M, V b) := fun b ↦ match b with
-    | true => s
-    | false => 0
-  have hcompat : TopCat.Presheaf.IsCompatible M.presheaf V sf := by
-    rintro (_ | _) (_ | _)
-    · exact (hsec _ inf_le_left _).trans (hsec _ inf_le_left _).symm
-    · exact (hsec _ inf_le_left _).trans (hsec _ inf_le_left _).symm
-    · exact (hsec _ inf_le_right _).trans (hsec _ inf_le_right _).symm
-    · rfl
-  obtain ⟨g, hg, -⟩ := TopCat.Sheaf.existsUnique_gluing ⟨M.presheaf, M.isSheaf⟩ V sf hcompat
-  have : Subsingleton Γ(M, iSup V) := by rw [hV]; infer_instance
-  have hs : s = 0 := by
-    have := hg true
-    rw [Subsingleton.elim g 0, map_zero] at this
-    exact this.symm
-  rw [hs, map_zero]
+    · exact Or.inr (not_not.mpr hz)
+    · exact Or.inl ((hU hz : z = y) ▸ hyW)
+  obtain ⟨g, -, hg⟩ := (F.existsUnique_mem_supportedSections_map_eq le_top hW hs).exists
+  rw [← hg, Subsingleton.elim g 0, map_zero, map_zero]
 
 end AlgebraicGeometry.Scheme.Modules

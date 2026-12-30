@@ -47,8 +47,9 @@ blowups exactly when its restrictions to the local rings at its centres are (Sta
 If `Y` and `S` are normal, so is `X`, whatever extension `q` is chosen
 (`CategoryTheory.IsPullback.isNormalScheme_of_fromSpecStalk`): over `U` it is isomorphic to `S`,
 and at a point over `s` its local ring is a local ring of `Y`. Indeed, the base change
-`Y ⟶ X` of `Spec 𝒪_{S,s} ⟶ S` is flat and a preimmersion, so it induces isomorphisms of local
-rings (`AlgebraicGeometry.Scheme.Hom.bijective_stalkMap_of_flat_of_isPreimmersion`).
+`Y ⟶ X` of `Spec 𝒪_{S,s} ⟶ S` is flat and a preimmersion, hence surjective on stalks, so it
+induces isomorphisms of local rings
+(`AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_flat_of_surjectiveOnStalks`).
 
 ## Proof
 
@@ -263,18 +264,6 @@ end AlgebraicGeometry
 
 namespace AlgebraicGeometry
 
-/-- **A flat preimmersion induces isomorphisms of local rings.** The stalk maps of a flat
-preimmersion are surjective, and injective since a flat local homomorphism of local rings is
-faithfully flat. -/
-theorem Scheme.Hom.bijective_stalkMap_of_flat_of_isPreimmersion {X Y : Scheme.{u}} (b : Y ⟶ X)
-    [Flat b] [IsPreimmersion b] (y : Y) : Function.Bijective (b.stalkMap y) := by
-  refine ⟨?_, b.stalkMap_surjective y⟩
-  algebraize [(b.stalkMap y).hom]
-  have : Module.FaithfullyFlat (X.presheaf.stalk (b y)) (Y.presheaf.stalk y) :=
-    @Module.FaithfullyFlat.of_flat_of_isLocalHom _ _ _ _ _ _ _
-      (Flat.stalkMap b y) (b.toLRSHom.prop y)
-  exact ‹RingHom.FaithfullyFlat _›.injective
-
 /-- **Extensions of morphisms between normal schemes are normal.** Let `U` be an open of `S`
 containing every point other than `s`, and `q : X ⟶ S` an isomorphism over `U` whose base change
 along `Spec 𝒪_{S,s} ⟶ S` is a morphism from a normal scheme `Y`. If `S` is normal, then so is `X`:
@@ -296,8 +285,8 @@ theorem _root_.CategoryTheory.IsPullback.isNormalScheme_of_fromSpecStalk {S X Y 
     exact ⟨IsLocalRing.closedPoint _, Scheme.fromSpecStalk_closedPoint.trans (hU hx).symm⟩
   have : IsPreimmersion b := MorphismProperty.of_isPullback H.flip inferInstance
   have : Flat b := MorphismProperty.of_isPullback H.flip inferInstance
-  let e := RingEquiv.ofBijective (b.stalkMap y).hom
-    (b.bijective_stalkMap_of_flat_of_isPreimmersion y)
+  have := b.isIso_stalkMap_of_flat_of_surjectiveOnStalks y
+  let e := (asIso (b.stalkMap y)).commRingCatIsoToRingEquiv
   exact ⟨e.toMulEquiv.isDomain _, .of_equiv e.symm⟩
 
 end AlgebraicGeometry
