@@ -123,6 +123,7 @@ one and so does not apply to an ungraded differential algebra.
 * `TauCeti.TypeDStructure.boxDifferential_mem_boxTensor`: `∂` preserves `M ⊗ N`.
 * `TauCeti.TypeDStructure.boxTensorDifferential_boxTensorProj`: the projection of the row vectors
   onto `M ⊗ N` is a chain map.
+* `TauCeti.TypeDStructure.boxTensorMap_boxTensorProj`: the projection is natural in the module `M`.
 * `TauCeti.TypeDStructure.boxTensorMap_comp_boxTensorDifferential`: `f ⊠ 1` is a chain map when
   `f` is.
 * `TauCeti.TypeDStructure.boxDifferential_smul`: `A ⊠ N` is a differential left module.
@@ -855,6 +856,13 @@ theorem coe_boxTensorMap_apply (f : M →ₗ[R] M') (hf : ∀ (a : A) m, f (op a
     (φ : N.boxTensor M) :
     (N.boxTensorMap f hf φ : X → M') = fun x => f ((φ : X → M) x) :=
   (rfl)
+
+/-- The projection onto the box tensor product is natural in the module: `f ⊠ 1` of the projection
+of a row vector `φ` is the projection of `f ∘ φ`. -/
+theorem boxTensorMap_boxTensorProj (hidem : ∀ s, IsIdempotentElem (ι s)) (f : M →ₗ[R] M')
+    (hf : ∀ (a : A) m, f (op a • m) = op a • f m) (φ : X → M) :
+    N.boxTensorMap f hf (N.boxTensorProj M hidem φ) = N.boxTensorProj M' hidem (f ∘ φ) :=
+  Subtype.ext <| funext fun x => hf (ι (N.idem x)) (φ x)
 
 variable (N) in
 /-- The identity of `M` induces the identity of `M ⊠ N`. -/

@@ -43,7 +43,7 @@ product `TauCeti.derivedTensorLocalizerMorphism` of the DG coefficient theory.
 
 ## Main results
 
-* `TauCeti.TypeDStructure.boxCochainComplexIso_inv_comp_boxTensorCochainComplexRetract_comp_hom`:
+* `TauCeti.TypeDStructure.boxTensorCochainComplexRetract_r_comp_i`:
   the idempotent of this direct summand is the continuation map of the identity morphism of `N`.
 * `TauCeti.TypeDStructure.quasiIso_boxTensorCochainFunctor_map`: a quasi-isomorphism of DG right
   modules induces a quasi-isomorphism of box tensor products.
@@ -86,15 +86,17 @@ variable {X : Type uX} [Fintype X] [DecidableEq X] {ind : X → ℤ} {N : TypeDS
 `M ⊠_R N` with the twisted complex `M ⊗_A K_N`, the projection onto `M ⊠ N` followed by the
 inclusion is the cochain map of any continuation cocycle whose matrix is the identity morphism of
 `N`, the diagonal matrix of the idempotents. -/
-theorem boxCochainComplexIso_inv_comp_boxTensorCochainComplexRetract_comp_hom
+@[reassoc]
+theorem boxTensorCochainComplexRetract_r_comp_i
     (hN : ∀ x y, N.coeff x y ∈ 𝒜 (ind y - ind x + 1)) (hι : ∀ k, d (ι k) = 0)
     (hidem : ∀ k, IsIdempotentElem (ι k)) (hι₀ : ∀ k, ι k ∈ 𝒜 0)
     (π : RowFiniteContinuationCocycle (N.toRowFiniteTwistingCocycle hN)
       (N.toRowFiniteTwistingCocycle hN)) (hπ : ∀ x y, π.ν x y = N.idMorphism x y) :
-    ((boxCochainComplexIsoCoefficientCochainComplex hM).inv ≫
-        (boxTensorCochainComplexRetract (hN := hN) (hι := hι) hidem hι₀).r) ≫
-      (boxTensorCochainComplexRetract hidem hι₀).i ≫
-        (boxCochainComplexIsoCoefficientCochainComplex hM).hom = π.continuationHom hM := by
+    (boxTensorCochainComplexRetract (hN := hN) (hι := hι) hidem hι₀).r ≫
+        (boxTensorCochainComplexRetract hidem hι₀).i =
+      (boxCochainComplexIsoCoefficientCochainComplex hM).hom ≫ π.continuationHom hM ≫
+        (boxCochainComplexIsoCoefficientCochainComplex hM).inv := by
+  rw [← Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv, Category.assoc]
   refine RowFiniteTwistingCocycle.coefficientCochainComplex_hom_ext hM fun n φ ↦
     (Finsupp.linearEquivFunOnFinite R M X).injective ?_
   rw [RowFiniteContinuationCocycle.continuationHom_f_apply,
@@ -123,7 +125,7 @@ noncomputable def boxTensorCochainFunctor :
   obj M := N.boxTensorCochainComplex M.grading ind hN hι M.isDGRightModule.isHomogeneous
     M.isDGRightModule.isUngradedDGRightModule
   map f := boxTensorCochainComplexMap (f.toLinearMap.restrictScalars R)
-    (fun a m ↦ f.toLinearMap.map_smul (op a) m)
+    (fun a m ↦ by simp only [LinearMap.restrictScalars_apply, map_smul])
     (LinearMap.isHomogeneous_def.mpr fun _ _ hm ↦ by
       simpa only [add_zero, LinearMap.restrictScalars_apply] using f.map_mem' hm)
     (LinearMap.ext fun m ↦ (f.map_d' m).symm)
@@ -146,17 +148,17 @@ theorem boxTensorCochainFunctor_obj (M : DGRightModuleCat.{uR, uA, uM} h) :
         M.isDGRightModule.isUngradedDGRightModule :=
   (rfl)
 
-/-- The functor `M ↦ M ⊠ N` sends a morphism `f` of DG right modules to the cochain map which
-applies `f` to every entry of a row vector. -/
-theorem boxTensorCochainComplexXEquiv_boxTensorCochainFunctor_map_f
-    {M M' : DGRightModuleCat.{uR, uA, uM} h} (f : M ⟶ M') (n : ℤ)
-    (φ : ((N.boxTensorCochainFunctor h hN hι).obj M).X n) :
-    ((boxTensorCochainComplexXEquiv n
-        ((((N.boxTensorCochainFunctor h hN hι).map f).f n).hom φ) : N.boxTensor M') : X → M') =
-      f ∘ ((boxTensorCochainComplexXEquiv n φ : N.boxTensor M) : X → M) :=
-  (congrArg Subtype.val
-    (boxTensorCochainComplexXEquiv_boxTensorCochainComplexMap_f _ _ _ _ n φ)).trans
-    (coe_boxTensorMap_apply _ _ _)
+/-- The functor `M ↦ M ⊠ N` sends a morphism `f` of DG right modules to `f ⊠ 1`, which applies `f`
+to every entry of a row vector. -/
+@[simp]
+theorem boxTensorCochainFunctor_map {M M' : DGRightModuleCat.{uR, uA, uM} h} (f : M ⟶ M') :
+    (N.boxTensorCochainFunctor h hN hι).map f =
+      boxTensorCochainComplexMap (f.toLinearMap.restrictScalars R)
+        (fun a m ↦ by simp only [LinearMap.restrictScalars_apply, map_smul])
+        (LinearMap.isHomogeneous_def.mpr fun _ _ hm ↦ by
+          simpa only [add_zero, LinearMap.restrictScalars_apply] using f.map_mem' hm)
+        (LinearMap.ext fun m ↦ (f.map_d' m).symm) :=
+  (rfl)
 
 variable (h) in
 /-- **`M ↦ M ⊠ N` is a direct summand of `M ↦ M ⊠_R N`.** When the `ι k` are idempotent cycles of
@@ -168,26 +170,22 @@ noncomputable def boxTensorCochainFunctorRetract (hidem : ∀ k, IsIdempotentEle
     Retract (N.boxTensorCochainFunctor.{uR, uA, uX, uM} h hN hι) (N.boxCochainFunctor h hN) where
   i :=
     { app M := (boxTensorCochainComplexRetract hidem hι₀).i
-      naturality M M' f := HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext <|
-        LinearMap.ext fun φ ↦ (boxCochainComplexXEquiv n).injective <| Subtype.ext <|
-          (boxCochainComplexXEquiv_boxTensorCochainComplexRetract_i_f _ _ n _).trans <|
-            (N.boxTensorCochainComplexXEquiv_boxTensorCochainFunctor_map_f hN hι f n φ).trans <|
-              .symm <| (boxCochainComplexXEquiv_boxCochainComplexMap_f f n _).trans <|
-                congrArg (f ∘ ·) <|
-                  boxCochainComplexXEquiv_boxTensorCochainComplexRetract_i_f _ _ n φ }
+      naturality M M' f := by
+        change boxTensorCochainComplexMap _ _ _ _ ≫ (boxTensorCochainComplexRetract _ _).i =
+          (boxTensorCochainComplexRetract _ _).i ≫ boxCochainComplexMap f
+        ext n φ
+        apply (boxCochainComplexXEquiv n).injective
+        apply Subtype.ext
+        simp [Function.comp_def] }
   r :=
     { app M := (boxTensorCochainComplexRetract hidem hι₀).r
-      naturality M M' f := HomologicalComplex.hom_ext _ _ fun n ↦ ModuleCat.hom_ext <|
-        LinearMap.ext fun φ ↦ (boxTensorCochainComplexXEquiv n).injective <| Subtype.ext <| by
-          refine (boxTensorCochainComplexXEquiv_boxTensorCochainComplexRetract_r_f _ _ n _).trans <|
-            Subtype.ext <| .trans ?_ <| .symm <|
-              (N.boxTensorCochainComplexXEquiv_boxTensorCochainFunctor_map_f hN hι f n _).trans <|
-                congrArg (fun ψ : N.boxTensor M ↦ f ∘ (ψ : X → M)) <|
-                  boxTensorCochainComplexXEquiv_boxTensorCochainComplexRetract_r_f _ _ n φ
-          rw [coe_boxTensorProj_apply, coe_boxTensorProj_apply]
-          refine funext fun x ↦ .trans ?_ (f.toLinearMap.map_smul _ _).symm
-          exact congrArg (op (ι (N.idem x)) • ·)
-            (congrFun (boxCochainComplexXEquiv_boxCochainComplexMap_f f n φ) x) }
+      naturality M M' f := by
+        change boxCochainComplexMap f ≫ (boxTensorCochainComplexRetract _ _).r =
+          (boxTensorCochainComplexRetract _ _).r ≫ boxTensorCochainComplexMap _ _ _ _
+        ext n φ
+        apply (boxTensorCochainComplexXEquiv n).injective
+        apply Subtype.ext
+        simp [boxTensorMap_boxTensorProj] }
   retract := by
     ext M : 2
     exact (boxTensorCochainComplexRetract hidem hι₀).retract
@@ -331,10 +329,7 @@ theorem nonempty_localizedFunctor_boxTensorLocalizerMorphism_iso_derivedTensor
     rw [← N.inducedModuleToFinsupp_inducedDifferential_generator (h := h) hN hι hidem, hεs]
   -- The idempotent `s ∘ ε` of the twisted module, as a continuation cocycle.
   let π : RowFiniteContinuationCocycle (N.toRowFiniteTwistingCocycle hN)
-      (N.toRowFiniteTwistingCocycle hN) := .ofTotalGrading (s ∘ ε)
-    (fun x ↦ by simpa only [add_zero, Function.comp_apply] using hs.map_mem (hε x)) fun x ↦ by
-      rw [Function.comp_apply, hsd, ← hεd, Finsupp.apply_linearCombination]
-  have hπ : π.ν = s ∘ ε := RowFiniteContinuationCocycle.ofTotalGrading_ν _ _ _
+      (N.toRowFiniteTwistingCocycle hN) := .ofLinearMap s hs hsd ε hε hεd
   let r := (N.boxTensorCochainFunctorRetract.{uR, uA, max uA uX, uM} h hN hι hidem hι₀).trans
     (.ofIso (N.boxCochainFunctorIso h hN))
   have hr : r.r ≫ r.i = π.continuationNatTrans h := by
@@ -342,15 +337,18 @@ theorem nonempty_localizedFunctor_boxTensorLocalizerMorphism_iso_derivedTensor
     simp only [r, Retract.trans, Retract.ofIso, NatTrans.comp_app, boxCochainFunctorIso_hom_app,
       boxCochainFunctorIso_inv_app, boxTensorCochainFunctorRetract_i_app,
       boxTensorCochainFunctorRetract_r_app, RowFiniteContinuationCocycle.continuationNatTrans_app]
-    exact boxCochainComplexIso_inv_comp_boxTensorCochainComplexRetract_comp_hom M.isDGRightModule
-      hN hι hidem hι₀ π fun x y ↦ by
-        rw [hπ, Function.comp_apply, inducedModuleToFinsupp_apply, coe_generator, Pi.single_apply,
-          idMorphism_apply]
-        simp only [eq_comm]
+    have hπ (x y) : π.ν x y = N.idMorphism x y := by
+      rw [RowFiniteContinuationCocycle.ofLinearMap_ν, Function.comp_apply,
+        inducedModuleToFinsupp_apply, coe_generator, Pi.single_apply, idMorphism_apply]
+      simp only [eq_comm]
+    have hri := boxTensorCochainComplexRetract_r_comp_i_assoc M.isDGRightModule hN hι hidem hι₀ π hπ
+      (boxCochainComplexIsoCoefficientCochainComplex M.isDGRightModule).hom
+    rw [Iso.inv_hom_id, Category.comp_id] at hri
+    exact (Category.assoc _ _ _).trans ((Iso.inv_comp_eq _).2 hri)
   exact nonempty_localizedFunctor_iso_derivedTensor_of_retract L₁ L₂
     (N.isDGLeftModule_inducedDifferential h hN hι)
     ((wellFounded_mem_support_toRowFiniteTwistingCocycle_iff N hN).2 hwf) hε hεd hs hsd hεs
-    (boxTensorLocalizerMorphism h N hN hι hidem hι₀ hwf) r (congrFun hπ) hr
+    (boxTensorLocalizerMorphism h N hN hι hidem hι₀ hwf) r hr
 
 end DerivedTensor
 
