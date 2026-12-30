@@ -27,6 +27,9 @@ kernel `ker σ • Q`. It is stated separately
 
 * `LinearMap.restrictScalarsTensorMap ψ A`: the map `A ⊗[R] Q → A ⊗[R'] M`.
 * `IsBaseChange.grassmannianFunctorIso`: the isomorphism of Grassmannian functors of a base change.
+* `IsBaseChange.grassmannianFunctorIso_hom_app_apply`,
+  `IsBaseChange.grassmannianFunctorIso_inv_app_apply`: on points it is the bijection
+  `IsBaseChange.grassmannianEquiv`.
 * `IsBaseChange.mem_grassmannianFunctorIso_hom_iff`,
   `IsBaseChange.mem_grassmannianFunctorIso_inv_iff`: its description by kernels.
 * `TauCeti.Grassmannian.restrictScalarsFunctorIso`: the isomorphism for a semilinear surjection.
@@ -79,6 +82,25 @@ noncomputable def _root_.IsBaseChange.grassmannianFunctorIso (hf : IsBaseChange 
       refine (Equiv.symm_apply_eq _).mpr (.trans ?_ (hf.grassmannianEquiv_map φ.hom _).symm)
       exact congrArg _ ((hf.grassmannianEquiv A).apply_symm_apply N).symm
 
+/-- On points over `A`, `IsBaseChange.grassmannianFunctorIso` is the inverse of the bijection
+`IsBaseChange.grassmannianEquiv`. -/
+theorem _root_.IsBaseChange.grassmannianFunctorIso_hom_app_apply (hf : IsBaseChange R' f) {k : ℕ}
+    {A : CommAlgCat.{w} R'}
+    (g : (CommAlgCat.restrictScalars.{w} (algebraMap R R') ⋙ functor (R := R) (M := Q) k).obj A) :
+    letI : Algebra R A := Algebra.compHom A (algebraMap R R')
+    haveI : IsScalarTower R R' A := .of_algebraMap_eq' rfl
+    (hf.grassmannianFunctorIso k).hom.app A g = (hf.grassmannianEquiv A).symm g :=
+  (rfl)
+
+/-- On points over `A`, the inverse of `IsBaseChange.grassmannianFunctorIso` is the bijection
+`IsBaseChange.grassmannianEquiv`. -/
+theorem _root_.IsBaseChange.grassmannianFunctorIso_inv_app_apply (hf : IsBaseChange R' f) {k : ℕ}
+    {A : CommAlgCat.{w} R'} (g : (functor (R := R') (M := M) k).obj A) :
+    letI : Algebra R A := Algebra.compHom A (algebraMap R R')
+    haveI : IsScalarTower R R' A := .of_algebraMap_eq' rfl
+    (hf.grassmannianFunctorIso k).inv.app A g = hf.grassmannianEquiv A g :=
+  (rfl)
+
 /-- The isomorphism `IsBaseChange.grassmannianFunctorIso` in terms of kernels: the kernel in
 `A ⊗[R] Q` of a point is the preimage of the kernel in `A ⊗[R'] M` of the corresponding point. -/
 theorem _root_.IsBaseChange.mem_grassmannianFunctorIso_hom_iff (hf : IsBaseChange R' f)
@@ -99,9 +121,9 @@ theorem _root_.IsBaseChange.mem_grassmannianFunctorIso_hom_iff (hf : IsBaseChang
       exact hf.cancelBaseChange_tmul A (P := A) a q
     | add x y hx hy => rw [map_add, map_add, hx, hy]
   obtain ⟨N, rfl⟩ := (hf.grassmannianEquiv A).surjective g
-  -- By definition the isomorphism on points over `A` is the inverse of `hf.grassmannianEquiv A`.
   have hN : (hf.grassmannianFunctorIso k).hom.app A (hf.grassmannianEquiv A N) = N :=
-    (hf.grassmannianEquiv A).symm_apply_apply N
+    (hf.grassmannianFunctorIso_hom_app_apply _).trans
+      ((hf.grassmannianEquiv A).symm_apply_apply N)
   rw [hN, hf.toSubmodule_grassmannianEquiv]
   nth_rw 2 [← hz]
   exact (hf.cancelBaseChange A A).injective.mem_set_image.symm

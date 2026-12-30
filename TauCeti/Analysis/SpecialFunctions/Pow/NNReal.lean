@@ -241,6 +241,10 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.tendsto_inv_rpow_nhdsGT_zero`: `ε⁻¹ ^ d → ∞` as `ε → 0⁺` in `ℝ≥0`, for `d > 0`.
 * `ENNReal.eventually_mul_inv_rpow_le`: `c * ε⁻¹ ^ d ≤ ε⁻¹ ^ d'` for small `ε > 0`, for finite `c`
   and `d < d'`.
+* `ENNReal.coe_mul_inv_rpow`: `((a * b : ℝ≥0) : ℝ≥0∞)⁻¹ ^ d = a⁻¹ ^ d * b⁻¹ ^ d` for `a b : ℝ≥0`
+  and any real exponent `d`.
+* `ENNReal.coe_inv_rpow_ne_top`: `(a : ℝ≥0∞)⁻¹ ^ d ≠ ∞` for nonzero `a : ℝ≥0` and any real
+  exponent `d`.
 * `ENNReal.ofReal_inv_sqrt_le_enorm_rpow`: `ofReal (√x)⁻¹ ≤ ‖x‖ₑ ^ (-2⁻¹)` for every real `x`.
 * `ENNReal.ofReal_inv_sqrt_le_of_pow_three_le`: `y³ ≤ 2 |d|` gives `1 / √d ≤ √2 y^(-3/2)`.
 * `ENNReal.exists_enorm_sub_rpow_neg_half_mul_le`: for three distinct points `eᵢ`, the product of
@@ -921,6 +925,20 @@ theorem eventually_mul_inv_rpow_le {c : ℝ≥0∞} (hc : c ≠ ∞) {d d' : ℝ
   have htop : (ε : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (coe_ne_zero.2 (ne_of_gt hε))
   calc c * (ε : ℝ≥0∞)⁻¹ ^ d ≤ (ε : ℝ≥0∞)⁻¹ ^ (d' - d) * (ε : ℝ≥0∞)⁻¹ ^ d := by gcongr
     _ = (ε : ℝ≥0∞)⁻¹ ^ d' := by rw [← rpow_add _ _ h0 htop, sub_add_cancel]
+
+/-- For `a, b : ℝ≥0` and any real exponent `d`, the inverse power of a product splits as the
+product of the inverse powers in `ℝ≥0∞`. -/
+theorem coe_mul_inv_rpow (a b : ℝ≥0) (d : ℝ) :
+    ((a * b : ℝ≥0) : ℝ≥0∞)⁻¹ ^ d = (a : ℝ≥0∞)⁻¹ ^ d * (b : ℝ≥0∞)⁻¹ ^ d := by
+  rw [coe_mul, ENNReal.mul_inv (.inr coe_ne_top) (.inl coe_ne_top),
+    ENNReal.mul_rpow_of_ne_zero (ENNReal.inv_ne_zero.2 coe_ne_top)
+      (ENNReal.inv_ne_zero.2 coe_ne_top)]
+
+/-- For a nonzero `a : ℝ≥0` and any real exponent `d`, `(a : ℝ≥0∞)⁻¹ ^ d` is finite. -/
+theorem coe_inv_rpow_ne_top {a : ℝ≥0} (ha : a ≠ 0) (d : ℝ) :
+    (a : ℝ≥0∞)⁻¹ ^ d ≠ ∞ :=
+  ENNReal.rpow_ne_top_of_ne_zero (ENNReal.inv_ne_zero.2 coe_ne_top)
+    (ENNReal.inv_ne_top.2 (coe_ne_zero.2 ha))
 
 /-- A quantity bounded below by `a * n ^ c` at every positive natural `n`, for some `a ≠ 0` and
 `c > 0`, is infinite. -/

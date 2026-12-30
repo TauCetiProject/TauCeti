@@ -47,7 +47,8 @@ theorem coe_mem_level {Φ : AdelicSchwartzFunction I H Gf} {C : Set Gf} {J : Sub
     ⇑Φ ∈ adelicSmoothFunctions.level I G J :=
   adelicSmoothFunctions.mem_level_iff.2 ⟨Φ.contMDiff_slice, fun g u hu ↦
     mem_rightTranslationStabilizer.2 fun h ↦ by
-      rw [← slices_apply_apply, ((mem_adelicSchwartzStage.1 hΦ).2 u hu h).2, slices_apply_apply]⟩
+      rw [← slices_apply_apply, (mem_biInvariantSupportedIn.1 hΦ).2.mul_right h hu,
+        slices_apply_apply]⟩
 
 variable (I H Gf) in
 /-- **The smooth function of finite level underlying an adelic Schwartz function**, a linear map. -/

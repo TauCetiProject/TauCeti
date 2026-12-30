@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Probability.Martingale.Difference.Finite
 public import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 import TauCeti.Analysis.Normed.Module.UMD.Martingale
-import TauCeti.MeasureTheory.Measure.Map.Atomless
 import TauCeti.Probability.Martingale.Difference.Localization
 import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
 
@@ -48,34 +47,16 @@ theorem cubeBound_iff_lpDifferences [NormedField 𝕜] [NormedSpace 𝕜 E]
         eLpNorm (fun ω ↦ ∑ i, c i • d i ω) p μ ≤ C * eLpNorm (fun ω ↦ ∑ i, d i ω) p μ := by
   refine ⟨fun h _ _ _ hd c hc ↦ h.eLpNorm_sum_smul_le_of_lpDifferences hd hp hptop c hc, ?_⟩
   intro h
-  obtain ⟨s, hs, -, hpos, hfin⟩ :=
-    μ.exists_subset_measure_lt_top MeasurableSet.univ (Measure.measure_univ_pos.mpr (NeZero.ne μ))
-  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.mpr hfin.ne
-  have : NoAtoms (μ.restrict s) := NoAtoms.restrict hs.nullMeasurableSet
   refine cubeBound_iff.mpr fun n v c hc ↦ ?_
-  let ν : Measure (Fin n → Bool) := uniformOn Set.univ
-  obtain ⟨r, hr⟩ := NoAtoms.exists_measurePreserving_of_finite (μ := μ.restrict s)
-    (ν := μ s • ν) (by simp [ν])
-  let D (i : Fin n) := paleyWalshIncrement (finiteWordBits n) v i
-  have hd := (((lpDifferences_paleyWalshIncrement_finiteWordBits n v p).smul_measure
-    hfin.ne).comap_of_measurePreserving hr).indicator_of_restrict hs
-  have ht := h _ n _ hd (fun i ↦ c i) (fun i ↦ hc i)
-  have hnorm (a : ℕ → 𝕜) :
-      eLpNorm (fun ω ↦ ∑ i : Fin n, a i • s.indicator (D i ∘ r) ω) p μ =
-        μ s ^ (1 / p).toReal * eLpNorm (paleyWalshCube 0 (fun k e ↦ a k • v k e) n) p ν := by
-    rw [paleyWalshCube_zero_smul_eq_sum]
-    have he : (fun ω ↦ ∑ i : Fin n, a i • s.indicator (D i ∘ r) ω) =
-        s.indicator ((fun z ↦ ∑ i : Fin n, a i • D i z) ∘ r) := by
-      funext ω
-      by_cases hw : ω ∈ s <;> simp [hw]
-    rw [he, eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet,
-      eLpNorm_comp_measurePreserving .of_discrete hr, eLpNorm_smul_measure_of_ne_zero hpos.ne',
-      smul_eq_mul]
-  have hplain := hnorm (fun _ ↦ 1)
-  simp only [one_smul] at hplain
-  rw [hnorm c, hplain, mul_left_comm] at ht
-  exact (ENNReal.mul_le_mul_iff_right (ENNReal.rpow_pos hpos hfin.ne).ne'
-    (ENNReal.rpow_ne_top_of_ne_zero hpos.ne' hfin.ne)).mp ht
+  obtain ⟨G, e, k, he, hk₀, hk, hnorm⟩ :=
+    (lpDifferences_paleyWalshIncrement_finiteWordBits n v p).exists_lpDifferences_of_noAtoms μ 𝕜
+  have ht := h G n e he (fun i ↦ c i) (fun i ↦ hc i)
+  have hplain := hnorm 1
+  simp only [Pi.one_apply, one_smul] at hplain
+  rw [hnorm (fun i ↦ c i), hplain, mul_left_comm] at ht
+  rw [paleyWalshCube_zero_smul_eq_sum, ← paleyWalshProcess_finiteWordBits,
+    paleyWalshProcess_zero_eq_sum]
+  exact (ENNReal.mul_le_mul_iff_right hk₀ hk).mp ht
 
 variable [RCLike 𝕜] [NormedSpace 𝕜 E]
 

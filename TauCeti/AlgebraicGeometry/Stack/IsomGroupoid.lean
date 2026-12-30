@@ -30,6 +30,9 @@ Lemma 94.16.1 (04T4)). It is the groupoid of the site-level construction
   arrows is an algebraic space if `U` is one and `x` is representable by algebraic spaces. This
   holds for every `x` if the diagonal of `X` is representable by algebraic spaces
   (`TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isAlgebraicSpace_isomGroupoid_R_of_diagonal`).
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.exists_etaleAtlas_isomGroupoid_R`: if `U` is a
+  scheme and `x` is representable by algebraic spaces, then `U ×_X U` has an étale atlas by a scheme
+  `R`, and its projections to `U` are morphisms of schemes.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isomGroupoidSpace`: the groupoid of isomorphisms
   of `x` as a groupoid in algebraic spaces, when `U` and `U ×_X U` are algebraic spaces.
 
@@ -87,6 +90,21 @@ theorem isAlgebraicSpace_isomGroupoid_R_of_diagonal (h : IsRepresentableBySpaces
     Spaces.IsAlgebraicSpace (isomGroupoid x).R :=
   isAlgebraicSpace_isomGroupoid_R
     (h.of_diagonal_of_isRepresentableBySpace ((isRepresentableBySpace_ofPresheaf_iff _).2 hU) x) hU
+
+/-- **Schemes over the relation of an atlas.** If `a : U ⟶ X` is a morphism from a scheme which is
+representable by algebraic spaces, for instance a smooth atlas, then `U ×_X U` has an étale atlas
+`w : R ⟶ U ×_X U`, which is locally surjective for the fppf topology by
+`Spaces.EtaleAtlas.isLocallySurjective`. The two projections to `U` are morphisms of schemes
+`s, t : R ⟶ U`. -/
+theorem exists_etaleAtlas_isomGroupoid_R {U : Scheme.{u}} {a : (ofScheme U).Hom X}
+    (ha : IsRepresentableBySpaces a) :
+    ∃ (R : Scheme.{u}) (s t : R ⟶ U) (w : yoneda.obj R ⟶ (isomGroupoid a).R),
+      Spaces.EtaleAtlas w ∧ w ≫ (isomGroupoid a).s = yoneda.map s ∧
+        w ≫ (isomGroupoid a).t = yoneda.map t := by
+  obtain ⟨R, w, hw⟩ := (isAlgebraicSpace_isomGroupoid_R ha (.yoneda_obj U)).exists_etaleAtlas
+  obtain ⟨s, hs⟩ := yoneda.map_surjective (w ≫ (isomGroupoid a).s)
+  obtain ⟨t, ht⟩ := yoneda.map_surjective (w ≫ (isomGroupoid a).t)
+  exact ⟨R, s, t, w, hw, hs.symm, ht.symm⟩
 
 /-- **The groupoid in algebraic spaces of isomorphisms** of a morphism `x : U ⟶ X` from an algebraic
 space to a stack in groupoids, when the space of arrows `U ×_X U` is an algebraic space, for

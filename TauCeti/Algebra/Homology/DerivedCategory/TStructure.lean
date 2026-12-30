@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Nondegenerate
 import TauCeti.Algebra.Homology.Embedding.StupidTrunc
+import TauCeti.CategoryTheory.Triangulated.TStructure.PostnikovTower
 
 /-!
 # Cohomology of the truncations of the canonical t-structure
@@ -593,6 +594,28 @@ theorem isIso_from_singleFunctor_obj_of_isZero_homology_of_isIso_homologyFunctor
   · subst i
     infer_instance
   · exact (isZero_homologyFunctor_obj_singleFunctor_obj A hi).isIso (hzero i hi) _
+
+/-- For `q + 1 = q'`, vanishing on the two adjacent shifts of the fibre makes the
+truncation transition from `q` to `q'` invertible after applying a shifted homological functor. -/
+lemma isIso_shift_map_natTransTruncGEOfLE_app_of_isZero
+    {B : Type*} [Category* B] [Abelian B] (E : DerivedCategory C) (F : DerivedCategory C ⥤ B)
+    [F.IsHomological] [F.ShiftSequence ℤ] (q q' k : ℤ) (hq : q + 1 = q')
+    (h₀ : IsZero ((F.shift k).obj ((singleFunctor C q).obj ((homologyFunctor C q).obj E))))
+    (h₁ : IsZero ((F.shift (k + 1)).obj
+      ((singleFunctor C q).obj ((homologyFunctor C q).obj E)))) :
+    IsIso ((F.shift k).map ((t.natTransTruncGEOfLE q q' (by omega)).app E)) := by
+  subst q'
+  have hT := t.triangleLTGE_distinguished (q + 1) ((t.truncGE q).obj E)
+  let e := (t.truncGELTIsoLTGE q (q + 1)).symm.app E ≪≫
+    truncGETruncLTIsoSingleFunctor E q
+  have hsecond : IsIso ((F.shift k).map ((t.truncGEπ (q + 1)).app
+      ((t.truncGE q).obj E))) :=
+    (F.homologySequenceComposableArrows₅_exact _ hT k (k + 1) rfl).isIso_map' 0 (by decide)
+      ((h₀.of_iso ((F.shift k).mapIso e)).eq_of_src _ _)
+      ((h₁.of_iso ((F.shift (k + 1)).mapIso e)).eq_of_tgt _ _)
+  rw [← t.π_descTruncGE ((t.natTransTruncGEOfLE q (q + 1) (by omega)).app E) (q + 1),
+    Functor.map_comp]
+  infer_instance
 
 end DerivedCategory
 

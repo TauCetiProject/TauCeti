@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.SingleOracle.Code
+public import TauCeti.Computability.SingleOracle.Evaln
 public import TauCeti.Computability.TypeTwo.Basic
+public import TauCeti.Data.List.Sections
 import Mathlib.Computability.Primrec.List
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Instances.Discrete
@@ -15,7 +16,6 @@ import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.Primrec
 import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Computability.TypeTwo.Interpreter
-import TauCeti.Data.List.Sections
 
 /-!
 # Cantor space: the uniform modulus and the characterization of continuity
@@ -50,6 +50,8 @@ the fixed interpreter to the extension, which agrees with the map on the points 
 
 ## Main results
 
+* `TauCeti.TypeTwo.exists_forall_mem_allBoolLists_isSome_evaln`: a compactness cover lemma for
+  bounded oracle runs over Cantor space.
 * `TauCeti.TypeTwo.CantorComputableIn.exists_modulus`: a map on Cantor space computable relative
   to `p` has a modulus recursive in `p`, uniform over all inputs.
 * `TauCeti.TypeTwo.CantorComputableIn.continuous`: a map on Cantor space computable relative to
@@ -142,39 +144,54 @@ private theorem eq_of_test {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ → Boo
   revert h
   cases F x n <;> cases F y n <;> simp
 
+/-- **Compactness cover for Cantor-space oracle runs.** If an oracle program `c` halts on input
+`n` against every stream oracle `O x` (`x : ℕ → Bool`), and finite-word answer tables `σ m w`
+agree with `O x` below `k` whenever `w` has length `m ≥ k` and matches `x` below `k`, then at
+some level `m` every binary word of length `m` makes `c` halt on `n` at fuel `m`. -/
+theorem exists_forall_mem_allBoolLists_isSome_evaln {O : (ℕ → Bool) → ℕ → ℕ}
+    {σ : ℕ → List Bool → ℕ → Option ℕ} {c : Code} {n : ℕ}
+    (hdom : ∀ x : ℕ → Bool, (Code.eval (O x : ℕ →. ℕ) c n).Dom)
+    (hagree : ∀ {m k : ℕ} {w : List Bool} {x : ℕ → Bool},
+      w.length = m → k ≤ m → (∀ i < k, w.getD i false = x i) →
+      ∀ z < k, σ m w z = some (O x z)) :
+    ∃ m, ∀ w ∈ List.allBoolLists m, (Code.evaln (σ m w) m c n).isSome = true := by
+  have hrun (x : ℕ → Bool) : ∃ k d, Code.evaln (fun z => some (O x z)) k c n = some d := by
+    obtain ⟨v, hv⟩ := Part.dom_iff_mem.1 (hdom x)
+    obtain ⟨k, d, hd, -⟩ := Code.exists_evaln_eq_some_of_mem_eval (n := n)
+      (O := (O x : ℕ →. ℕ)) (fun z u hu => by
+        rw [PFun.coe_val, Part.mem_some_iff] at hu
+        rw [hu]) hv
+    exact ⟨k, d, hd⟩
+  choose k d hd using hrun
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x => PiNat.cylinder x (k x))
+    (fun x => PiNat.isOpen_cylinder (fun _ => Bool) x (k x))
+    fun y _ => Set.mem_iUnion.2 ⟨y, PiNat.self_mem_cylinder y _⟩
+  refine ⟨t.sup k, fun w hw => ?_⟩
+  have hlen : w.length = t.sup k := List.mem_allBoolLists.1 hw
+  obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.1 (ht (Set.mem_univ fun i => w.getD i false))
+  have hkM : k x ≤ t.sup k := Finset.le_sup hxt
+  have hrun' := Code.evaln_eq_some_of_eqOn (τ := σ (t.sup k) w) (hd x) fun z hz => by
+    have hzk : z < k x := lt_of_lt_of_le hz (Code.evaln_use_le (hd x))
+    exact (hagree hlen hkM (fun i hi => PiNat.mem_cylinder_iff.1 hyx i hi) z hzk).symm
+  exact Option.isSome_iff_exists.2 ⟨_, Code.evaln_mono hkM hrun'⟩
+
 /-- **Termination of the search.** By compactness of Cantor space, some length passes the test. -/
 private theorem exists_test {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ → Bool} {e : Code}
     (he : ∀ x n, Code.eval (join p (toBaire x) : ℕ →. ℕ) e n = Part.some (F x n).toNat) (n : ℕ) :
     ∃ m, test e n m ((List.range m).map p) = true := by
-  -- for each input, a fuel at which the run against the full oracle succeeds
-  have hrun (x : ℕ → Bool) : ∃ k d, Code.evaln (fun z => some (join p (toBaire x) z)) k e n =
-      some d := by
-    obtain ⟨k, d, hd, -⟩ := Code.exists_evaln_eq_some_of_mem_eval (n := n)
-      (O := (join p (toBaire x) : ℕ →. ℕ)) (fun z v hv => by
-        rw [PFun.coe_val, Part.mem_some_iff] at hv
-        rw [hv]) (by rw [he]; exact Part.mem_some _)
-    exact ⟨k, d, hd⟩
-  choose k d hd using hrun
-  -- the cylinders of these fuels cover Cantor space; take a finite subcover
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x => PiNat.cylinder x (k x))
-    (fun x => PiNat.isOpen_cylinder (fun _ => Bool) x (k x))
-    fun y _ => Set.mem_iUnion.2 ⟨y, PiNat.self_mem_cylinder y _⟩
-  -- the largest of the finitely many fuels passes the test
-  refine ⟨t.sup k, List.all_eq_true.2 fun w _ => ?_⟩
-  obtain ⟨x, hxt, hyx⟩ := Set.mem_iUnion₂.1 (ht (Set.mem_univ fun i => w.getD i false))
-  have hkK : k x ≤ t.sup k := Finset.le_sup hxt
-  have hrun := Code.evaln_eq_some_of_eqOn (τ := fun z => (answers ((List.range (t.sup k)).map p)
-    w (t.sup k))[z]?) (hd x) fun z hz => by
-    have hzk : z < k x := lt_of_lt_of_le hz (Code.evaln_use_le (hd x))
-    -- the word extends to a stream agreeing with `x` below `k x`, so the joins agree there
-    have hjoin := PiNat.mem_cylinder_iff.1 (join_mem_cylinder (p := p) (m := k x)
-      (x := toBaire x) (y := toBaire fun i => w.getD i false)
-      (PiNat.mem_cylinder_iff.2 fun i hi => by
-        rw [toBaire_apply, toBaire_apply]
-        exact congrArg Bool.toNat (PiNat.mem_cylinder_iff.1 hyx i hi))) z (by omega)
-    dsimp only
-    rw [answers_getElem? (lt_of_lt_of_le hzk hkK) fun _ _ => rfl, hjoin]
-  exact Option.isSome_iff_exists.2 ⟨_, Code.evaln_mono hkK hrun⟩
+  obtain ⟨m, hm⟩ := exists_forall_mem_allBoolLists_isSome_evaln
+    (O := fun x => join p (toBaire x))
+    (σ := fun m w z => (answers ((List.range m).map p) w m)[z]?)
+    (c := e) (n := n)
+    (fun x => by simp [he x n])
+    (fun {_ k w x} _ hkm hx z hzk => by
+      rw [answers_getElem? (lt_of_lt_of_le hzk hkm) (fun _ _ => rfl), Option.some_inj]
+      exact PiNat.mem_cylinder_iff.1 (join_mem_cylinder (p := p) (m := k)
+        (x := toBaire x) (y := toBaire fun i => w.getD i false)
+        (PiNat.mem_cylinder_iff.2 fun i hi => by
+          rw [toBaire_apply, toBaire_apply]
+          exact congrArg Bool.toNat (hx i hi))) z (by omega))
+  exact ⟨m, List.all_eq_true.2 hm⟩
 
 /-! ### Primitive recursiveness of the search -/
 
