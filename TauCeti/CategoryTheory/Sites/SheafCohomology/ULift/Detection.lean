@@ -112,8 +112,7 @@ lemma corep_homEquiv_freeIso_hom_comp {X : C} {H : Sheaf J AddCommGrpCat.{max w 
     (k : (uliftFreeYonedaSheafFunctor.{w} J).obj X ⟶ H) :
     (corep J X).homEquiv ((freeIso J X).hom ≫ k) =
       uliftFreeYonedaSheafSectionsEquiv J _ H k := by
-  rw [(corep J X).homEquiv_comp, freeIso, Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom,
-    ← Functor.CorepresentableBy.homEquiv_comp, Category.id_comp,
+  rw [freeIso, Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom_comp,
     uliftFreeYonedaSheafCorepresentableBy_homEquiv]
 
 /-- `freeIso` is natural in `X`. -/

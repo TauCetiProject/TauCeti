@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 public import TauCeti.NumberTheory.BinaryQuadraticForm.OfMatrix
 public import TauCeti.NumberTheory.HurwitzClassNumber
 import TauCeti.Algebra.BigOperators.Finprod

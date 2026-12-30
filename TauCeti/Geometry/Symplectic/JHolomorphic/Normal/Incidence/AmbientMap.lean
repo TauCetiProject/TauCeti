@@ -18,7 +18,7 @@ image of `f`, whose differential is invertible along `f`, and suppose that `g = 
 embedding. The incidence signs of `f` and `g` through the same points of `S` agree
 (`TauCeti.SmoothEmbedding.normalIncidenceSign_of_comp_left_eq`). For the identity `v` of `X = X'`
 this says that the incidence sign of `f` depends only on the almost complex structure near its
-image.
+image (`TauCeti.SmoothEmbedding.normalIncidenceSign_congr`).
 
 The differential of `v` induces an isomorphism of the complex normal bundle of `f` with that of `g`
 over the identity of `S` (`TauCeti.SmoothEmbedding.normalEquivOfComp`), which carries the normal
@@ -129,5 +129,22 @@ theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I'
       ContinuousLinearMap.id_apply]
   exact hD.symm.trans ((congrArg (fun t ↦ g.normalCauchyRiemannOperator P' hn
     (ofComplexManifold ℂ S) K hdim' hK t y w) hs').trans (congrArg _ hφ.symm))
+
+omit [RiemannianBundle (fun y : X' ↦ TangentSpace I'' y)]
+  [IsContMDiffRiemannianBundle I'' ∞ V' (fun y : X' ↦ TangentSpace I'' y)] in
+/-- **The incidence sign of a curve depends only on the almost complex structure near it.** If `J'`
+agrees with `J` near the image of the pseudoholomorphic embedding `f`, then the incidence signs of
+`f` for `J'` and for `J` through the same points agree. -/
+theorem normalIncidenceSign_congr {J' : SmoothAlmostComplexStructure I' X}
+    (hJ' : ∀ x, MapsTo (J' (f x)) (f.isImmersion.tangentRange x hn)
+      (f.isImmersion.tangentRange x hn))
+    (h : ∀ᶠ y in 𝓝ˢ (range f), J'.toEndomorphism y = J.toEndomorphism y)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (hf' : IsPseudoholomorphic (ofComplexManifold ℂ S) J' f) {ι : Type*} [Finite ι] (x : ι → S) :
+    f.normalIncidenceSign P G J' hn hdim hJ' hf' x =
+      f.normalIncidenceSign P G J hn hdim hJ hf x :=
+  normalIncidenceSign_of_comp_left_eq hn hdim hdim hJ hJ' (Function.id_comp f) contMDiff_id
+    (fun x ↦ by rw [mfderiv_id]; exact ContinuousLinearMap.isInvertible_id)
+    (h.mono fun y hy ↦ (isPseudoholomorphicAt_id J y).congr_target hy.symm) hf hf' x
 
 end TauCeti.SmoothEmbedding
