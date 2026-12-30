@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Padic.ResidueField
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Plus.Stalk
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ResidueField
 public import TauCeti.Topology.Sheaves.QuotientNat
 
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Span.Comap
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Valued.ValuationSubringQuotient
 
@@ -29,19 +31,12 @@ of `𝒪_{X,x}` and completion does not alter `k(x)⁺ / ϖ`, giving an isomorph
 whenever the uncompleted residue-field map `k(f(x)) → k(x)` is continuous for the valuation
 topologies (`TauCeti.PreAdicSpace.Hom.plusStalkQuotientToCompletionEquiv_quotientMap`).
 
-When `f` is a homeomorphism of locally affinoid pre-adic spaces over `Spa(ℚ_p, ℤ_p)` that induces a
-surjective (hence bijective, valuation-subring-preserving) map of completed residue fields
-`K(f(x)) →+* K(x)` for every `x ∈ X`, continuity of the uncompleted residue-field map
-`k(f(x)) → k(x)` follows automatically from
-`TauCeti.PreAdicSpace.Hom.continuous_withValMap_residueFieldMap_of_hom_spaPadic`. Hence the stalk
-maps of `𝒪_Y⁺ / p^n ⟶ f_* (𝒪_X⁺ / p^n)` are isomorphisms, and since `f` is a homeomorphism, the
-sheaf morphism is an isomorphism
-(`TauCeti.PreAdicSpace.Hom.isIso_plusQuotientNatSheafMap_pow_of_hom_spaPadic`).
-
-A more general version (`TauCeti.PreAdicSpace.Hom.isIso_plusQuotientNatSheafMap`) works for any
-universe `u` and any `m : ℕ` invertible on the stalks of `Y`, given that each uncompleted
-residue-field map `k(f(x)) → k(x)` is continuous for the valuation topologies and its induced map
-`K(f(x)) →+* K(x)` on completions is surjective.
+When `f : X ⟶ Y` is a homeomorphism of locally affinoid pre-adic spaces, `m : ℕ` is invertible on
+the stalks of `Y`, each uncompleted residue-field map `k(f(x)) → k(x)` is continuous for the
+valuation topologies, and its induced map `K(f(x)) →+* K(x)` on completions is surjective, the
+stalk maps of `𝒪_Y⁺ / m ⟶ f_* (𝒪_X⁺ / m)` are isomorphisms, so the sheaf morphism is an isomorphism
+(`TauCeti.PreAdicSpace.Hom.isIso_plusQuotientNatSheafMap`). The specialization to spaces over
+`Spa(ℚ_p, ℤ_p)` and `m = p ^ n` lives in `TauCeti.AlgebraicGeometry.AdicSpace.Padic.Quotient`.
 
 ## Main definitions
 
@@ -64,10 +59,6 @@ residue-field map `k(f(x)) → k(x)` is continuous for the valuation topologies 
   isomorphism for a homeomorphism when `m` is invertible on the stalks of `Y`, each uncompleted
   residue-field map is continuous for the valuation topologies, and its induced map on completions
   is surjective.
-* `TauCeti.PreAdicSpace.Hom.isIso_plusQuotientNatSheafMap_pow_of_hom_spaPadic`: for a
-  homeomorphism `f : X ⟶ Y` of locally affinoid pre-adic spaces over `Spa(ℚ_p, ℤ_p)` inducing
-  isomorphisms of completed residue fields, `𝒪_Y⁺ / p^n ⟶ f_* (𝒪_X⁺ / p^n)` is an isomorphism for
-  every `n : ℕ`.
 
 ## References
 
@@ -214,20 +205,14 @@ theorem Hom.plusStalkQuotientToCompletionEquiv_quotientMap {X Y : PreAdicSpace.{
         (Ideal.quotientMap (Ideal.span {ϖX})
           ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫
             TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base X.plusPresheaf x).hom
-          (Ideal.span_singleton_le_iff_mem _ |>.mpr (by
-            rw [Ideal.mem_comap]
-            change ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map
-                f.plusPresheafMap ≫
-              TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base X.plusPresheaf x) ϖY ∈
-              Ideal.span {ϖX}
-            rw [hϖeq]
-            exact Ideal.subset_span (Set.mem_singleton _))) q) =
+          (by
+            exact Ideal.span_singleton_le_comap_span_singleton_iff.mpr (dvd_of_eq hϖeq.symm)) q) =
       Ideal.quotientMap (Ideal.span {X.plusStalkCompletedResidue x ϖX})
         (f.completedValuationSubringMap x hcont)
-        (Ideal.span_singleton_le_iff_mem _ |>.mpr (by
-          rw [Ideal.mem_comap,
-            ← f.plusStalkCompletedResidue_stalkPushforward_plusPresheafMap x hcont ϖY, hϖeq]
-          exact Ideal.subset_span (Set.mem_singleton _)))
+        (by
+          exact Ideal.span_singleton_le_comap_span_singleton_iff.mpr
+            (dvd_of_eq ((congrArg (X.plusStalkCompletedResidue x) hϖeq.symm).trans
+              (f.plusStalkCompletedResidue_stalkPushforward_plusPresheafMap x hcont ϖY))))
         (Y.plusStalkQuotientToCompletionEquiv hY (f.base x) ϖY hϖY q) := by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
   -- `(stalkFunctor _ _).obj` and `.stalk` agree definitionally, so `rw` at implicit
@@ -267,11 +252,7 @@ private theorem Hom.bijective_quotientMap_plusStalk {X Y : PreAdicSpace.{u}}
     (Ideal.span {Y.plusStalkCompletedResidue (f.base x) (m : _)})
     (Ideal.span {X.plusStalkCompletedResidue x (m : _)})
     (RingEquiv.ofBijective _ (f.completedValuationSubringMap_bijective_of_surjective x hcont hsurj))
-    (by
-      rw [Ideal.map_span, Set.image_singleton]
-      exact (congrArg (fun z ↦ Ideal.span {z})
-        ((f.plusStalkCompletedResidue_stalkPushforward_plusPresheafMap x hcont (m : _)).symm.trans
-          (congrArg (X.plusStalkCompletedResidue x) hmeq))).symm)
+    (by rw [map_natCast, map_natCast, Ideal.map_span_natCast])
   have hcomp : (eKX ∘ Ideal.quotientMap (Ideal.span {(m : X.plusPresheaf.stalk x)})
       ((TopCat.Presheaf.stalkFunctor CommRingCat.{u} (f.base x)).map f.plusPresheafMap ≫
         TopCat.Presheaf.stalkPushforward CommRingCat.{u} f.base X.plusPresheaf x).hom
@@ -304,32 +285,5 @@ theorem Hom.isIso_plusQuotientNatSheafMap {X Y : PreAdicSpace.{u}}
   TopCat.Presheaf.isIso_quotientNatSheafMap_of_isInducing_of_surjective hf.isInducing hf.surjective
     f.plusPresheafMap m
     fun x ↦ f.bijective_quotientMap_plusStalk hX hY m x (hm x) (hcont x) (hsurj x)
-
-/-- **Integral structure sheaves modulo `p^n` along a residue-preserving homeomorphism**
-(Scholze–Weinstein, Lemma 10.2.2). Let `f : X ⟶ Y` be a morphism of locally affinoid pre-adic
-spaces over `Spa(ℚ_p, ℤ_p)` that is a homeomorphism and induces, for every `x ∈ X`, a surjective
-(hence bijective, valuation-subring-preserving) map of completed residue fields
-`K(f(x)) →+* K(x)`. Then for every `n : ℕ`, the canonical map `𝒪_Y⁺ / p^n ⟶ f_* (𝒪_X⁺ / p^n)` is
-an isomorphism of sheaves. -/
-theorem Hom.isIso_plusQuotientNatSheafMap_pow_of_hom_spaPadic
-    {p : ℕ} [Fact p.Prime] {X Y : PreAdicSpace.{0}}
-    (hX : isLocallyAffinoid X) (hY : isLocallyAffinoid Y)
-    (f : X ⟶ Y) (gY : Y ⟶ spaPadic p) (hf : IsHomeomorph f.base)
-    (hsurj : ∀ x : X, Function.Surjective
-      (f.completedResidueFieldMap x
-        (f.continuous_withValMap_residueFieldMap_of_hom_spaPadic hX gY x)))
-    (n : ℕ) :
-    IsIso (f.plusQuotientNatSheafMap (p ^ n)) :=
-  f.isIso_plusQuotientNatSheafMap hX hY hf (p ^ n)
-    (fun x ↦ by
-      have hp : IsUnit (p : Y.toRingPresheafedSpace.presheaf.stalk (f.base x)) :=
-        map_natCast (Y.toRingPresheafedSpace.presheaf.germ ⊤ (f.base x)
-          (Opens.mem_top _)).hom p ▸
-          (isUnit_natCast_of_hom_spaPadic gY).map
-            (Y.toRingPresheafedSpace.presheaf.germ ⊤ (f.base x) (Opens.mem_top _)).hom
-      rw [Nat.cast_pow]
-      exact hp.pow n)
-    (f.continuous_withValMap_residueFieldMap_of_hom_spaPadic hX gY)
-    hsurj
 
 end TauCeti.PreAdicSpace

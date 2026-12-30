@@ -38,22 +38,6 @@ namespace TauCeti.PreAdicSpace
 
 universe u
 
-/-- Applying the global-sections germ map at `x` to `(m : 𝒪_X(X))` yields `(m : 𝒪_{X,x})`.
-The ring carrier of `(X.toPresheafedSpace.presheaf.obj (op ⊤)).obj` agrees definitionally with
-`X.toRingPresheafedSpace.presheaf.obj (op ⊤)` after unfolding the forgetful functor from
-`CompleteSeparatedTopCommRingCat` to `CommRingCat`. -/
-private theorem germ_top_natCast (X : PreAdicSpace.{u}) (x : X) (m : ℕ) :
-    X.toRingPresheafedSpace.presheaf.germ ⊤ x (Opens.mem_top x)
-      (m : (X.toPresheafedSpace.presheaf.obj (op ⊤)).obj) =
-      (m : X.toRingPresheafedSpace.presheaf.stalk x) :=
-  map_natCast (X.toRingPresheafedSpace.presheaf.germ ⊤ x (Opens.mem_top x)).hom m
-
-private theorem isUnit_natCast_stalk {X : PreAdicSpace.{u}} {m : ℕ}
-    (hm : IsUnit (m : (X.toPresheafedSpace.presheaf.obj (op ⊤)).obj)) (x : X) :
-    IsUnit (m : X.toRingPresheafedSpace.presheaf.stalk x) :=
-  germ_top_natCast X x m ▸
-    hm.map (X.toRingPresheafedSpace.presheaf.germ ⊤ x (Opens.mem_top x)).hom
-
 /-- For any morphism `f : X ⟶ Y` of pre-adic spaces over `Spa(ℚ_p, ℤ_p)` with `X` locally affinoid,
 the induced residue-field map `k(f(x)) → k(x)` is continuous for the valuation topologies. -/
 theorem Hom.continuous_withValMap_residueFieldMap_of_hom_spaPadic
@@ -63,7 +47,7 @@ theorem Hom.continuous_withValMap_residueFieldMap_of_hom_spaPadic
       (f.residueFieldMap x)) := by
   have hpY : IsUnit (p : IsLocalRing.ResidueField
       (Y.toRingPresheafedSpace.presheaf.stalk (f.base x))) := by
-    have h1 := isUnit_natCast_stalk (isUnit_natCast_of_hom_spaPadic gY) (f.base x)
+    have h1 := isUnit_natCast_stalk (isUnit_natCast_of_hom_spaPadic gY) (Opens.mem_top (f.base x))
     have heq := map_natCast (IsLocalRing.residue
       (Y.toRingPresheafedSpace.presheaf.stalk (f.base x))) p
     exact heq ▸ h1.map (IsLocalRing.residue _)
@@ -74,7 +58,8 @@ theorem Hom.continuous_withValMap_residueFieldMap_of_hom_spaPadic
         (p : (X.toPresheafedSpace.presheaf.obj (op ⊤)).obj)) =
       f.residueFieldMap x (p : IsLocalRing.ResidueField
         (Y.toRingPresheafedSpace.presheaf.stalk (f.base x))) := by
-    rw [germ_top_natCast X x p, map_natCast, map_natCast]
+    exact (congrArg (IsLocalRing.residue _) (X.germ_natCast x (Opens.mem_top x) p)).trans
+      ((map_natCast (IsLocalRing.residue _) p).trans (map_natCast (f.residueFieldMap x) p).symm)
   exact f.continuous_withValMap_residueFieldMap_of_isTopologicallyNilpotent x hpY.ne_zero
     (hresEq ▸ hnil)
 

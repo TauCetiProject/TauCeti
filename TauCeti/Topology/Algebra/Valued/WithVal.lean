@@ -234,11 +234,9 @@ theorem isUniformInducing_withValMap_of_isTopologicallyNilpotent
   refine isUniformInducing_withValMap v w ι h fun r hr ↦ ?_
   have hmem : {z : WithVal w | w z.ofVal < w r} ∈ 𝓝 0 :=
     (hasBasis_nhds_zero_withVal w).mem_of_mem ((WithVal.toVal_eq_zero w r).not.mpr hr)
-  obtain ⟨k, hk⟩ := Filter.tendsto_atTop'.mp hnil _ hmem
-  exact ⟨ϖ ^ k, pow_ne_zero k hϖ, by
-    have hk' := hk k le_rfl
-    rw [Set.mem_ofPred_eq, WithVal.ofVal_pow, WithVal.ofVal_toVal, ← map_pow] at hk'
-    exact hk'.le⟩
+  obtain ⟨k, hk⟩ := hnil.exists_pow_mem_of_mem_nhds hmem
+  rw [Set.mem_ofPred_eq, WithVal.ofVal_pow, WithVal.ofVal_toVal, ← map_pow] at hk
+  exact ⟨ϖ ^ k, pow_ne_zero k hϖ, hk.le⟩
 
 end Valuation
 

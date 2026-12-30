@@ -233,6 +233,70 @@ theorem presentationLimitAppTop_mem_plus
     (base_vle_one_iff_germ_presentationLimitAppTop P Aplus hAplus hP f x a).mp
       (((mem_spa_iff Aplus (f.base x : spa Aplus).val).mp (f.base x : spa Aplus).property).2 a ha)
 
+/-- Pull back a section over an open `U` along a morphism `f : Spa(A, A⁺) ⟶ X` landing in `U`,
+identifying the global sections of `Spa(A, A⁺)` with `A`. -/
+noncomputable def presentationLimitSectionPullback
+    (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
+    (hf : Set.range f.base ⊆ U) :
+    (X.toPresheafedSpace.presheaf.obj (Opposite.op U)).obj →+* A :=
+  let hU : (⊤ : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) ≤
+      (Opens.map f.base).obj U := fun z _ ↦ hf ⟨z, rfl⟩
+  (TopCommRingCat.isCompleteSeparated.ι.map
+      (f.toHom.c.app (Opposite.op U) ≫
+        (presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace.presheaf.map
+          (homOfLE hU).op) ≫
+    (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom).val
+
+/-- `presentationLimitSectionPullback` is continuous for the section and coefficient topologies. -/
+theorem continuous_presentationLimitSectionPullback
+    (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
+    (hf : Set.range f.base ⊆ U) :
+    Continuous (presentationLimitSectionPullback P Aplus hAplus hP f hf) :=
+  let hU : (⊤ : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) ≤
+      (Opens.map f.base).obj U := fun z _ ↦ hf ⟨z, rfl⟩
+  (TopCommRingCat.isCompleteSeparated.ι.map
+      (f.toHom.c.app (Opposite.op U) ≫
+        (presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace.presheaf.map
+          (homOfLE hU).op) ≫
+    (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom).property
+
+/-- At every point `z`, the germ of `presentationLimitSectionPullback f hf s` equals the image
+of the germ of `s` under the stalk map of `f`. -/
+theorem presentationLimitGlobalGerm_presentationLimitSectionPullback
+    (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
+    (hf : Set.range f.base ⊆ U)
+    (s : (X.toPresheafedSpace.presheaf.obj (Opposite.op U)).obj)
+    (z : presentationLimitPreAdicSpace P Aplus hAplus hP) :
+    presentationLimitGlobalGerm P Aplus z
+        (presentationLimitSectionPullback P Aplus hAplus hP f hf s) =
+      f.stalkMap z (X.toRingPresheafedSpace.presheaf.germ U (f.base z) (hf ⟨z, rfl⟩) s) := by
+  let Y' := presentationLimitPreAdicSpace P Aplus hAplus hP
+  have hU : (⊤ : Opens Y') ≤ (Opens.map f.base).obj U := fun w _ ↦ hf ⟨w, rfl⟩
+  let φTop := f.toHom.c.app (Opposite.op U) ≫ Y'.toPresheafedSpace.presheaf.map (homOfLE hU).op
+  let t : Y'.toRingPresheafedSpace.presheaf.obj (Opposite.op ⊤) :=
+    Y'.toRingPresheafedSpace.presheaf.map (homOfLE hU).op
+      ((PreAdicSpace.toRingPresheafedSpaceHom f.toHom).c.app (Opposite.op U) s)
+  have ht : (TopCommRingCat.isCompleteSeparated.ι.map φTop).val s = t := by
+    have hmap :
+        (TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ _root_.TopCommRingCat CommRingCat).map
+          φTop = (PreAdicSpace.toRingPresheafedSpaceHom f.toHom).c.app (Opposite.op U) ≫
+        Y'.toRingPresheafedSpace.presheaf.map (homOfLE hU).op := by
+      simp only [φTop, Functor.map_comp, PreAdicSpace.toRingPresheafedSpaceHom,
+        Functor.mapPresheaf_map_c, Functor.mapPresheaf_obj_presheaf, Functor.comp_map]
+      rfl
+    -- `(forget₂ TopCommRingCat CommRingCat).map` preserves the underlying ring homomorphism `.val`.
+    exact (show (TopCommRingCat.isCompleteSeparated.ι.map φTop).val s =
+      ((TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ _root_.TopCommRingCat CommRingCat).map
+        φTop) s from rfl).trans (ConcreteCategory.congr_hom hmap s)
+  refine (RingHom.congr_fun (topIso_inv_comp_germ P Aplus hAplus hP z).symm _).trans ?_
+  refine Eq.trans ?_ (f.stalkMap_germ_apply U z (hf ⟨z, rfl⟩) s).symm
+  refine Eq.trans ?_ (TopCat.Presheaf.germ_res_apply _ (homOfLE hU) z (Opens.mem_top z) _)
+  exact congrArg (CommRingCat.Hom.hom (Y'.toRingPresheafedSpace.presheaf.germ ⊤ z
+    (Opens.mem_top z)))
+    ((congrArg (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).inv.val
+      (congrArg (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom.val ht)).trans
+      (presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply P Aplus hAplus hP t))
+
 /-- The pullback of a section `s` of `𝒪_X` over an open `U` along a morphism `f : Spa(A, A⁺) ⟶ X`
 landing in `U` is given by an element `a` of `A`: at every point `z`, the germ of `a` is the image
 of the germ of `s` under the stalk map of `f`. -/
@@ -240,23 +304,9 @@ theorem exists_presentationLimitGlobalGerm_eq_stalkMap_germ
     (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
     (hf : Set.range f.base ⊆ U) (s : X.toRingPresheafedSpace.presheaf.obj (Opposite.op U)) :
     ∃ a : A, ∀ z, presentationLimitGlobalGerm P Aplus z a =
-      f.stalkMap z (X.toRingPresheafedSpace.presheaf.germ U (f.base z) (hf ⟨z, rfl⟩) s) := by
-  have hU : (⊤ : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) ≤
-      (Opens.map f.base).obj U := fun z _ ↦ hf ⟨z, rfl⟩
-  -- the pullback of `s`, restricted to the whole space, is a global section of `Spa(A, A⁺)`
-  let t := (presentationLimitPreAdicSpace P Aplus hAplus hP).toRingPresheafedSpace.presheaf.map
-    (homOfLE hU).op ((PreAdicSpace.toRingPresheafedSpaceHom f.toHom).c.app (Opposite.op U) s)
-  refine ⟨(presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom.val t, fun z ↦ ?_⟩
-  -- `z` is a point of the space, but the germ lemmas expect a point of `toRingPresheafedSpace`, and
-  -- the global sections of the ring presheaf are those of the presheaf of topological rings. Both
-  -- pairs of types agree only up to unfolding, so `rw`/`simp` cannot match these lemmas and their
-  -- equations are chained by elaboration
-  refine (RingHom.congr_fun (topIso_inv_comp_germ P Aplus hAplus hP z).symm _).trans ?_
-  refine Eq.trans ?_ (f.stalkMap_germ_apply U z (hf ⟨z, rfl⟩) s).symm
-  refine Eq.trans ?_ (TopCat.Presheaf.germ_res_apply _ (homOfLE hU) z (Opens.mem_top z) _)
-  exact congrArg (CommRingCat.Hom.hom ((presentationLimitPreAdicSpace P Aplus hAplus
-    hP).toRingPresheafedSpace.presheaf.germ ⊤ z (Opens.mem_top z)))
-    (presentationLimitPreAdicSpaceTopIso_hom_inv_id_apply P Aplus hAplus hP t)
+      f.stalkMap z (X.toRingPresheafedSpace.presheaf.germ U (f.base z) (hf ⟨z, rfl⟩) s) :=
+  ⟨presentationLimitSectionPullback P Aplus hAplus hP f hf s,
+    presentationLimitGlobalGerm_presentationLimitSectionPullback P Aplus hAplus hP f hf s⟩
 
 /-- Let `f : Spa(A, A⁺) ⟶ X` be a morphism and `z` a point of `Spa(A, A⁺)`. If the germs at `z` of
 `a, b ∈ A` are the images of the germs `p, q` at `f z` under the stalk map of `f`, then

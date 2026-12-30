@@ -229,6 +229,7 @@ private noncomputable def plusPresheafMapApp (V : (Opens Y)ᵒᵖ) :
     eqToHom (X.plusPresheaf_obj (op ((Opens.map f.base).obj V.unop))).symm
 
 /-- Compatibility of `Hom.plusPresheafMapApp` with the inclusions `𝒪⁺ ⟶ 𝒪`. -/
+@[reassoc]
 private theorem plusPresheafMapApp_comp_plusPresheafι (V : (Opens Y)ᵒᵖ) :
     f.plusPresheafMapApp V ≫ X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop)) =
       Y.plusPresheafι.app V ≫ (toRingPresheafedSpaceHom f.toHom).c.app V := by
@@ -246,14 +247,13 @@ noncomputable def plusPresheafMap :
   naturality U V i := by
     have : Mono (X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop))) :=
       ConcreteCategory.mono_of_injective _ (X.plusPresheafι_app_injective _)
-    rw [← cancel_mono (X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop)))]
-    rw [Category.assoc, f.plusPresheafMapApp_comp_plusPresheafι V, Category.assoc,
+    rw [← cancel_mono (X.plusPresheafι.app (op ((Opens.map f.base).obj V.unop))),
+      Category.assoc, f.plusPresheafMapApp_comp_plusPresheafι V, Category.assoc,
       TopCat.Presheaf.pushforward_obj_map,
       X.plusPresheafι.naturality ((Opens.map f.base).map i.unop).op,
-      ← Category.assoc, f.plusPresheafMapApp_comp_plusPresheafι U]
-    erw [← Category.assoc, Y.plusPresheafι.naturality i, Category.assoc, Category.assoc]
-    congr 1
-    exact (toRingPresheafedSpaceHom f.toHom).c.naturality i
+      f.plusPresheafMapApp_comp_plusPresheafι_assoc U]
+    exact ((Y.plusPresheafι ≫ (toRingPresheafedSpaceHom f.toHom).c).naturality i).trans
+      (Category.assoc _ _ _)
 
 /-- `plusPresheafMap` is compatible with the inclusions `𝒪⁺ ⟶ 𝒪`. -/
 theorem plusPresheafMap_comp_plusPresheafι :

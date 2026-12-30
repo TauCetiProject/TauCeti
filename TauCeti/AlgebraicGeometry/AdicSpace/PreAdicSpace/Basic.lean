@@ -117,6 +117,22 @@ theorem valuation_eq_of_comap_residue_eq (X : PreAdicSpace.{u}) (x : X)
   ValuationSpectrum.comap_injective IsLocalRing.residue_surjective
     (hw.trans (X.stalkValuation_def x))
 
+/-- Applying the germ map over an open `U` containing `x` to `(m : 𝒪_X(U))` yields
+`(m : 𝒪_{X,x})`. -/
+theorem germ_natCast (X : PreAdicSpace.{u}) {U : Opens X} (x : X) (hx : x ∈ U) (m : ℕ) :
+    X.toRingPresheafedSpace.presheaf.germ U x hx
+      (m : (X.toPresheafedSpace.presheaf.obj (Opposite.op U)).obj) =
+      (m : X.toRingPresheafedSpace.presheaf.stalk x) :=
+  map_natCast (X.toRingPresheafedSpace.presheaf.germ U x hx).hom m
+
+/-- If `(m : 𝒪_X(U))` is a unit over an open `U` containing `x`, then `(m : 𝒪_{X,x})` is a unit
+in the stalk at `x`. -/
+theorem isUnit_natCast_stalk {X : PreAdicSpace.{u}} {U : Opens X} {m : ℕ}
+    (hm : IsUnit (m : (X.toPresheafedSpace.presheaf.obj (Opposite.op U)).obj))
+    {x : X} (hx : x ∈ U) :
+    IsUnit (m : X.toRingPresheafedSpace.presheaf.stalk x) :=
+  X.germ_natCast x hx m ▸ hm.map (X.toRingPresheafedSpace.presheaf.germ U x hx).hom
+
 end PreAdicSpace
 
 end TauCeti
