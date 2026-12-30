@@ -78,10 +78,10 @@ open scoped ENNReal Topology
 
 namespace TauCeti
 
-/-- The sum over the times after `⊥` of `f` cut off outside `(u, v] × A`, with weights `a`, is the sum
-over `(u, v]`, cut off outside `A`. -/
-private theorem tsum_Ioi_indicator_Ioc_prod_mul {ι Ω : Type*} [LinearOrder ι]
-    [OrderBot ι] (u v : ι) (A : Set Ω) (f : ι × Ω → ℝ≥0∞) (a : ι → Ω → ℝ≥0∞) (ω : Ω) :
+/-- The sum over the times after `⊥` of `f` cut off outside `(u, v] × A`, with weights `a`, is the
+sum over `(u, v]`, cut off outside `A`. -/
+private theorem tsum_Ioi_indicator_Ioc_prod_mul {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] (u v : ι)
+    (A : Set Ω) (f : ι × Ω → ℝ≥0∞) (a : ι → Ω → ℝ≥0∞) (ω : Ω) :
     ∑' s : Ioi (⊥ : ι), (Ioc u v ×ˢ A).indicator f (s.val, ω) * a s ω =
       A.indicator (fun ω ↦ ∑' s : Ioc u v, f (s.val, ω) * a s ω) ω := by
   by_cases hω : ω ∈ A
