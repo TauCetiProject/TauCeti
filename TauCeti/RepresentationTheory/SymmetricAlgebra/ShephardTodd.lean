@@ -208,7 +208,8 @@ theorem pseudoreflectionSubgroup_eq_top_of_isRegularLocalRing (hρ : Function.In
       ((HomogeneousIdeal.irrelevant (homogeneousSubmodule K (Dual K V))).toIdeal.under
         ρ.dual.symmetricAlgebraInvariants))] :
     ρ.pseudoreflectionSubgroup = ⊤ := by
-  have := (Module.finite_dual_iff K).1 ρ.dual.finiteDimensional_of_isRegularLocalRing
+  have := (Module.finite_dual_iff K).1
+    ρ.dual.finiteDimensional_of_finiteRingKrullDim_atPrime_under_irrelevant
   let := ρ.dual.symmetricAlgebraMulSemiringAction
   have := ρ.dual.smulCommClass_symmetricAlgebraMulSemiringAction
   have : FaithfulSMul G (SymmetricAlgebra K (Dual K V)) :=
@@ -237,21 +238,16 @@ theorem pseudoreflectionSubgroup_eq_top_of_isRegularLocalRing (hρ : Function.In
   by_cases hA : IsField A
   · let := (isField_of_isIntegral_of_isField' (S := SymmetricAlgebra K (Dual K V)) hA).toField
     have hg := hQ g
-    rw [(Ideal.eq_bot_or_top Q).resolve_right Ideal.IsPrime.ne_top'] at hg
+    rw [Ideal.eq_bot_of_prime Q] at hg
     have h1 : g = 1 := by simpa using hg
     exact h1 ▸ one_mem _
   -- Purity of the branch locus.
   have : Algebra.Etale A B := by
     refine TauCeti.Algebra.etale_of_isUnramifiedAt_height_eq_one hA (fun 𝔮 _ ↦ ?_)
       (ρ.isUnramifiedAt_quotient_pseudoreflectionSubgroup_of_height_eq_one hρ)
-    have hB : B.toSubring = FixedPoints.subring (SymmetricAlgebra K (Dual K V)) H := by
-      ext x
-      change x ∈ FixedPoints.subalgebra A (SymmetricAlgebra K (Dual K V)) H ↔ _
-      rw [FixedPoints.mem_subalgebra, FixedPoints.mem_subring]
     have hn := TauCeti.FixedPoints.forall_isDomain_and_isIntegrallyClosed_subring
       (SymmetricAlgebra K (Dual K V)) H
-    rw [← hB] at hn
-    exact hn 𝔮
+    exact @hn 𝔮 (inferInstance : 𝔮.IsPrime)
   exact Ideal.inertia_le_of_isUnramifiedAt_under (R := A) (S := B) H Q
     inferInstance (hQ g)
 
