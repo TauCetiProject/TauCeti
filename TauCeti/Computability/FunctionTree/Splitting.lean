@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Computability.FunctionTree.Basic
 import TauCeti.Computability.Primrec.Basic
+import TauCeti.Computability.RecursiveIn
 import TauCeti.Computability.SingleOracle.Staged.Search
 import TauCeti.Computability.SingleOracle.Universal
 import TauCeti.Data.PFun.Basic
@@ -16,7 +17,8 @@ import TauCeti.Data.PFun.Basic
 
 For a binary oracle program `c` and a base oracle `C : Set ℕ`, two binary strings `ρ₀` and `ρ₁`
 `c`-*split* relative to `C` (`ESplits C c ρ₀ ρ₁`) when `c` halts on some common input `x` with
-distinct outputs against `C.joinBits ρ₀` and `C.joinBits ρ₁`. A binary function tree `S` is a
+distinct outputs against `oracleJoinBits C ρ₀` and `oracleJoinBits C ρ₁` (placing `C` on even
+indices and the binary string on odd indices, matching `C ⊕ G`). A binary function tree `S` is a
 *splitting tree* for `c` relative to `C` (`IsSplittingTree C c S`) when sibling extensions
 `σ ++ [false]` and `σ ++ [true]` converge together and their outputs `c`-split.
 
@@ -26,6 +28,8 @@ density of splitting and non-splitting subtrees among total `C`-recursive binary
 
 ## Main definitions
 
+* `TauCeti.FunctionTree.oracleJoinBits`: finite binary string interleaving `C` at even indices
+  with a binary string at odd indices.
 * `TauCeti.FunctionTree.ESplits`: `c`-splitting binary strings relative to `C`.
 * `TauCeti.FunctionTree.NoSplits`: no two outputs of a tree `c`-split.
 * `TauCeti.FunctionTree.HasSplitAbove`: a node admits two extending outputs that `c`-split.
@@ -59,23 +63,112 @@ open Encodable Denumerable TauCeti.Oracle.Single
 
 namespace TauCeti.FunctionTree
 
+/-! ### Finite oracle-path join strings -/
+
+/-- The finite binary string of length `2 * w.length` interleaving the characteristic bits of `C`
+at even indices with `w` at odd indices, matching the parity join `C.join G` when `G` extends
+`w`. -/
+noncomputable def oracleJoinBits (C : Set ℕ) (w : List Bool) : List Bool :=
+  (List.range (2 * w.length)).map fun z =>
+    if z % 2 = 0 then C.indicator 1 (z / 2) == 1 else w.getD (z / 2) false
+
+/-- The length of `oracleJoinBits C w` is `2 * w.length`. -/
+@[simp]
+theorem length_oracleJoinBits (C : Set ℕ) (w : List Bool) :
+    (oracleJoinBits C w).length = 2 * w.length := by
+  simp [oracleJoinBits]
+
+/-- Coordinatewise characterization of `oracleJoinBits`. -/
+theorem getElem_oracleJoinBits {C : Set ℕ} {w : List Bool} {z : ℕ}
+    (hz : z < (oracleJoinBits C w).length) :
+    (oracleJoinBits C w)[z] =
+      if z % 2 = 0 then C.indicator 1 (z / 2) == 1
+      else w[z / 2]'(by rw [length_oracleJoinBits] at hz; omega) := by
+  have hw : z / 2 < w.length := by rw [length_oracleJoinBits] at hz; omega
+  simp only [oracleJoinBits, List.getElem_map, List.getElem_range]
+  split_ifs
+  · rfl
+  · simp [List.getD, hw]
+
+/-- Even entries of `oracleJoinBits C w` record membership in `C`. -/
+@[simp]
+theorem getElem_oracleJoinBits_two_mul_eq_true_iff {C : Set ℕ} {w : List Bool} {i : ℕ}
+    (hi : 2 * i < (oracleJoinBits C w).length) :
+    (oracleJoinBits C w)[2 * i] = true ↔ i ∈ C := by
+  rw [getElem_oracleJoinBits hi]
+  by_cases hC : i ∈ C <;> simp [hC]
+
+/-- Odd entries of `oracleJoinBits C w` recover the bits of `w`. -/
+@[simp]
+theorem getElem_oracleJoinBits_two_mul_add_one {C : Set ℕ} {w : List Bool} {i : ℕ}
+    (hi : 2 * i + 1 < (oracleJoinBits C w).length) :
+    (oracleJoinBits C w)[2 * i + 1] = w[i]'(by rw [length_oracleJoinBits] at hi; omega) := by
+  rw [getElem_oracleJoinBits hi]
+  have hdiv : (2 * i + 1) / 2 = i := by omega
+  simp [hdiv]
+
+/-- If `G` extends `w`, then the parity join `C.join G` extends `oracleJoinBits C w`. -/
+theorem extendsBits_join_oracleJoinBits {C G : Set ℕ} {w : List Bool} (hG : G.ExtendsBits w) :
+    (C.join G).ExtendsBits (oracleJoinBits C w) := by
+  rw [Set.extendsBits_iff_getElem]
+  intro z hz
+  rw [getElem_oracleJoinBits hz, Set.mem_join]
+  split_ifs with h
+  · by_cases hC : z / 2 ∈ C <;> simp [h, hC]
+  · have hhalf : z / 2 < w.length := by rw [length_oracleJoinBits] at hz; omega
+    have hodd : z % 2 = 1 := by omega
+    simp [hodd, hG.mem_iff_getElem hhalf]
+
+/-- `oracleJoinBits` preserves prefixes. -/
+theorem oracleJoinBits_prefix_oracleJoinBits {C : Set ℕ} {u v : List Bool} (huv : u <+: v) :
+    oracleJoinBits C u <+: oracleJoinBits C v := by
+  have hv : {z : ℕ | v[z]? = some true}.ExtendsBits v :=
+    Set.extendsBits_setOf_getElem?_eq_some_true
+  exact (extendsBits_join_oracleJoinBits (hv.of_prefix huv)).prefix_of_length_le
+    (extendsBits_join_oracleJoinBits hv) (by simpa using huv.length_le)
+
+/-- `oracleJoinBits C` is computable relative to `{C.oracle}`. -/
+theorem computableIn_oracleJoinBits (C : Set ℕ) : ComputableIn {C.oracle} (oracleJoinBits C) := by
+  have heven : ComputableIn {C.oracle} fun p : List Bool × ℕ => C.indicator 1 (p.2 / 2) == 1 :=
+    (Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp
+      (C.computableIn_indicator.comp
+        ((Primrec.nat_div.comp Primrec.id (Primrec.const 2)).computableIn.comp ComputableIn.snd))
+  have hodd : ComputableIn {C.oracle} fun p : List Bool × ℕ => p.1.getD (p.2 / 2) false :=
+    (Primrec.list_getD false).computableIn.comp
+      (ComputableIn.fst.pair
+        ((Primrec.nat_div.comp Primrec.id (Primrec.const 2)).computableIn.comp ComputableIn.snd))
+  have hguard : ComputableIn {C.oracle} fun p : List Bool × ℕ => p.2 % 2 == 0 :=
+    (Primrec.beq.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 2))
+      (Primrec.const 0)).computableIn.comp ComputableIn.snd
+  have hbit : ComputableIn₂ {C.oracle} fun (w : List Bool) (z : ℕ) =>
+      if z % 2 = 0 then C.indicator 1 (z / 2) == 1 else w.getD (z / 2) false := by
+    refine RecursiveIn.of_eq
+      ((Primrec.cond Primrec.fst (Primrec.fst.comp Primrec.snd)
+        (Primrec.snd.comp Primrec.snd)).computableIn.comp (hguard.pair (heven.pair hodd))) ?_
+    intro p
+    simp only [Part.some_inj]
+    split_ifs with h <;> simp [h]
+  have hlen : ComputableIn {C.oracle} fun w : List Bool => 2 * w.length :=
+    (Primrec.nat_mul.comp (Primrec.const 2) Primrec.list_length).computableIn
+  exact hbit.list_range_map.comp (ComputableIn.id.pair hlen)
+
 /-! ### `c`-splitting strings and trees -/
 
 /-- Two binary strings `ρ₀` and `ρ₁` `c`-*split* relative to `C` when `c` halts on some common
-input `x` with different outputs against `C.joinBits ρ₀` and `C.joinBits ρ₁`
+input `x` with different outputs against `oracleJoinBits C ρ₀` and `oracleJoinBits C ρ₁`
 (Shore, Def. 5.2.10). -/
 def ESplits (C : Set ℕ) (c : Code) (ρ₀ ρ₁ : List Bool) : Prop :=
   ∃ x k₀ k₁ d₀ d₁,
-    Code.evaln (Code.bitAnswers (C.joinBits ρ₀)) k₀ c x = some d₀ ∧
-    Code.evaln (Code.bitAnswers (C.joinBits ρ₁)) k₁ c x = some d₁ ∧
+    Code.evaln (Code.bitAnswers (oracleJoinBits C ρ₀)) k₀ c x = some d₀ ∧
+    Code.evaln (Code.bitAnswers (oracleJoinBits C ρ₁)) k₁ c x = some d₁ ∧
     d₀.output ≠ d₁.output
 
 /-- Unfolding `ESplits`. -/
 theorem eSplits_def (C : Set ℕ) (c : Code) (ρ₀ ρ₁ : List Bool) :
     ESplits C c ρ₀ ρ₁ ↔
       ∃ x k₀ k₁ d₀ d₁,
-        Code.evaln (Code.bitAnswers (C.joinBits ρ₀)) k₀ c x = some d₀ ∧
-        Code.evaln (Code.bitAnswers (C.joinBits ρ₁)) k₁ c x = some d₁ ∧
+        Code.evaln (Code.bitAnswers (oracleJoinBits C ρ₀)) k₀ c x = some d₀ ∧
+        Code.evaln (Code.bitAnswers (oracleJoinBits C ρ₁)) k₁ c x = some d₁ ∧
         d₀.output ≠ d₁.output :=
   Iff.rfl
 
@@ -91,15 +184,15 @@ theorem ESplits.mono_prefix {C : Set ℕ} {c : Code} {ρ₀ ρ₁ τ₀ τ₁ : 
     ESplits C c τ₀ τ₁ := by
   obtain ⟨x, k₀, k₁, d₀, d₁, hd₀, hd₁, hne⟩ := h
   exact ⟨x, k₀, k₁, d₀, d₁,
-    Code.evaln_bitAnswers_of_prefix (Set.joinBits_prefix_joinBits h₀) hd₀,
-    Code.evaln_bitAnswers_of_prefix (Set.joinBits_prefix_joinBits h₁) hd₁, hne⟩
+    Code.evaln_bitAnswers_of_prefix (oracleJoinBits_prefix_oracleJoinBits h₀) hd₀,
+    Code.evaln_bitAnswers_of_prefix (oracleJoinBits_prefix_oracleJoinBits h₁) hd₁, hne⟩
 
 /-- A `c`-splitting witnesses a common fuel bound for both computations. -/
 theorem ESplits.exists_same_fuel {C : Set ℕ} {c : Code} {ρ₀ ρ₁ : List Bool}
     (h : ESplits C c ρ₀ ρ₁) :
     ∃ x k d₀ d₁,
-      Code.evaln (Code.bitAnswers (C.joinBits ρ₀)) k c x = some d₀ ∧
-      Code.evaln (Code.bitAnswers (C.joinBits ρ₁)) k c x = some d₁ ∧
+      Code.evaln (Code.bitAnswers (oracleJoinBits C ρ₀)) k c x = some d₀ ∧
+      Code.evaln (Code.bitAnswers (oracleJoinBits C ρ₁)) k c x = some d₁ ∧
       d₀.output ≠ d₁.output := by
   obtain ⟨x, k₀, k₁, d₀, d₁, hd₀, hd₁, hne⟩ := h
   exact ⟨x, max k₀ k₁, d₀, d₁,
@@ -111,10 +204,10 @@ theorem ESplits.incomparable {C : Set ℕ} {c : Code} {ρ₀ ρ₁ : List Bool}
     (h : ESplits C c ρ₀ ρ₁) : IncompRel (· <+: ·) ρ₀ ρ₁ := by
   obtain ⟨x, k₀, k₁, d₀, d₁, hd₀, hd₁, hne⟩ := h
   refine ⟨fun hp => ?_, fun hp => ?_⟩
-  · have hd₀' := Code.evaln_bitAnswers_of_prefix (Set.joinBits_prefix_joinBits hp) hd₀
+  · have hd₀' := Code.evaln_bitAnswers_of_prefix (oracleJoinBits_prefix_oracleJoinBits hp) hd₀
     have heq := Code.evaln_unique hd₀' hd₁
     exact hne (congrArg Code.Halt.output heq)
-  · have hd₁' := Code.evaln_bitAnswers_of_prefix (Set.joinBits_prefix_joinBits hp) hd₁
+  · have hd₁' := Code.evaln_bitAnswers_of_prefix (oracleJoinBits_prefix_oracleJoinBits hp) hd₁
     have heq := Code.evaln_unique hd₀ hd₁'
     exact hne (congrArg Code.Halt.output heq)
 
@@ -199,42 +292,42 @@ theorem IsSplittingTree.fullSubtree {C : Set ℕ} {c : Code} {S : List Bool →.
 
 /-! ### The `c`-splitting subtree `Sp(T, c)` (Shore, Prop. 9.2.18) -/
 
-/-- Pure list version of `Set.joinBits` reading oracle bits from `l : List ℕ`. -/
+/-- Pure list version of `oracleJoinBits` reading oracle bits from `l : List ℕ`. -/
 private def joinBitsList (l : List ℕ) (w : List Bool) : List Bool :=
   (List.range (2 * w.length)).map fun z =>
-    if z % 2 = 0 then w.getD (z / 2) false else l.getD (z / 2) 0 == 1
+    if z % 2 = 0 then l.getD (z / 2) 0 == 1 else w.getD (z / 2) false
 
 private theorem primrec₂_joinBitsList : Primrec₂ joinBitsList := by
   have hlen : Primrec fun p : List ℕ × List Bool => 2 * p.2.length :=
     Primrec.nat_mul.comp (Primrec.const 2) (Primrec.list_length.comp Primrec.snd)
   have hdiv : Primrec fun q : (List ℕ × List Bool) × ℕ => q.2 / 2 :=
     Primrec.nat_div.comp Primrec.snd (Primrec.const 2)
-  have heven : Primrec fun q : (List ℕ × List Bool) × ℕ => q.1.2.getD (q.2 / 2) false :=
-    (Primrec.list_getD false).comp (Primrec.snd.comp Primrec.fst) hdiv
-  have hodd : Primrec fun q : (List ℕ × List Bool) × ℕ => q.1.1.getD (q.2 / 2) 0 == 1 :=
+  have heven : Primrec fun q : (List ℕ × List Bool) × ℕ => q.1.1.getD (q.2 / 2) 0 == 1 :=
     Primrec.beq.comp ((Primrec.list_getD 0).comp (Primrec.fst.comp Primrec.fst) hdiv)
       (Primrec.const 1)
+  have hodd : Primrec fun q : (List ℕ × List Bool) × ℕ => q.1.2.getD (q.2 / 2) false :=
+    (Primrec.list_getD false).comp (Primrec.snd.comp Primrec.fst) hdiv
   have hguard : Primrec fun q : (List ℕ × List Bool) × ℕ => q.2 % 2 == 0 :=
     Primrec.beq.comp (Primrec.nat_mod.comp Primrec.snd (Primrec.const 2)) (Primrec.const 0)
   have hbit : Primrec₂ fun (p : List ℕ × List Bool) (z : ℕ) =>
-      if z % 2 = 0 then p.2.getD (z / 2) false else p.1.getD (z / 2) 0 == 1 :=
+      if z % 2 = 0 then p.1.getD (z / 2) 0 == 1 else p.2.getD (z / 2) false :=
     (Primrec.cond hguard heven hodd).to₂.of_eq fun p z => by
       split_ifs with h <;> simp [h]
   exact Primrec.list_map (Primrec.list_range.comp hlen) hbit
 
 private theorem joinBitsList_range_map_indicator {C : Set ℕ} {m : ℕ} {w : List Bool}
     (hw : w.length ≤ m) :
-    joinBitsList ((List.range m).map (C.indicator 1)) w = C.joinBits w := by
-  refine List.ext_getElem (by simp [joinBitsList, Set.length_joinBits]) fun z hz₁ hz₂ => ?_
-  rw [Set.getElem_joinBits hz₂]
+    joinBitsList ((List.range m).map (C.indicator 1)) w = oracleJoinBits C w := by
+  refine List.ext_getElem (by simp [joinBitsList, length_oracleJoinBits]) fun z hz₁ hz₂ => ?_
+  rw [getElem_oracleJoinBits hz₂]
   have hhalf : z / 2 < m := by
-    rw [Set.length_joinBits] at hz₂
+    rw [length_oracleJoinBits] at hz₂
     omega
   simp only [joinBitsList, List.getElem_map, List.getElem_range]
   split_ifs with h
-  · have hlt : z / 2 < w.length := by rw [Set.length_joinBits] at hz₂; omega
-    simp [List.getD, hlt]
   · simp [List.getD, hhalf]
+  · have hlt : z / 2 < w.length := by rw [length_oracleJoinBits] at hz₂; omega
+    simp [List.getD, hlt]
 
 /-- Evaluate `t` against oracle prefix `l` with fuel `step` on `α ++ δ` and decode the output
 as a binary string of length at most `step`. -/
@@ -437,10 +530,10 @@ theorem mem_findSplit_spec {C : Set ℕ} {t c : Code} {α α₀ α₁ : List Boo
     mem_evalTree_of_evaln (k := step) (by rwa [funext (Code.setAnswers_apply C)]) hd₁
   unfold checkSplitStep at hsp
   rw [joinBitsList_range_map_indicator hl₀, joinBitsList_range_map_indicator hl₁] at hsp
-  cases he₀ : Code.evaln (Code.bitAnswers (C.joinBits ρ₀')) step c x with
+  cases he₀ : Code.evaln (Code.bitAnswers (oracleJoinBits C ρ₀')) step c x with
   | none => simp [he₀] at hsp
   | some d₀ =>
-    cases he₁ : Code.evaln (Code.bitAnswers (C.joinBits ρ₁')) step c x with
+    cases he₁ : Code.evaln (Code.bitAnswers (oracleJoinBits C ρ₁')) step c x with
     | none => simp [he₀, he₁] at hsp
     | some d₁ =>
       simp only [he₀, he₁, decide_eq_true_eq] at hsp
@@ -1032,25 +1125,27 @@ theorem exists_total_subtree_noSplits_or_isSplittingTree {C : Set ℕ}
 /-! ### Sanity checks on the identity tree -/
 
 /-- The identity tree `Part.some` is `Code.oracle`-splitting relative to every oracle `C`: at
-input `2 * σ.length`, `Code.oracle` reads bit `σ.length` from `C.joinBits (σ ++ [b])`. -/
+input `2 * σ.length + 1`, `Code.oracle` reads bit `σ.length` from `oracleJoinBits C (σ ++ [b])`. -/
 theorem isSplittingTree_some_oracle (C : Set ℕ) :
     IsSplittingTree C Code.oracle (Part.some : List Bool →. List Bool) := by
   intro σ
   refine ⟨⟨fun _ => trivial, fun _ => trivial⟩, fun ρ₀ ρ₁ h₀ h₁ => ?_⟩
   simp only [Part.mem_some_iff] at h₀ h₁
   subst h₀ h₁
-  let x := 2 * σ.length
+  let x := 2 * σ.length + 1
   let k := x + 1
-  have hl₀ : x < (C.joinBits (σ ++ [false])).length := by
-    rw [Set.length_joinBits]; simp only [List.length_append, List.length_singleton]; omega
-  have hl₁ : x < (C.joinBits (σ ++ [true])).length := by
-    rw [Set.length_joinBits]; simp only [List.length_append, List.length_singleton]; omega
-  have hbit₀ : (C.joinBits (σ ++ [false]))[x] = false := by
-    have h := Set.getElem_joinBits_two_mul (X := C) (w := σ ++ [false]) (i := σ.length) hl₀
+  have hl₀ : x < (oracleJoinBits C (σ ++ [false])).length := by
+    rw [length_oracleJoinBits]; simp only [List.length_append, List.length_singleton]; omega
+  have hl₁ : x < (oracleJoinBits C (σ ++ [true])).length := by
+    rw [length_oracleJoinBits]; simp only [List.length_append, List.length_singleton]; omega
+  have hbit₀ : (oracleJoinBits C (σ ++ [false]))[x] = false := by
+    have h := getElem_oracleJoinBits_two_mul_add_one (C := C) (w := σ ++ [false])
+      (i := σ.length) hl₀
     rw [h]
     simp
-  have hbit₁ : (C.joinBits (σ ++ [true]))[x] = true := by
-    have h := Set.getElem_joinBits_two_mul (X := C) (w := σ ++ [true]) (i := σ.length) hl₁
+  have hbit₁ : (oracleJoinBits C (σ ++ [true]))[x] = true := by
+    have h := getElem_oracleJoinBits_two_mul_add_one (C := C) (w := σ ++ [true])
+      (i := σ.length) hl₁
     rw [h]
     simp
   refine ⟨x, k, k, ⟨0, k⟩, ⟨1, k⟩, ?_, ?_, Nat.zero_ne_one⟩
