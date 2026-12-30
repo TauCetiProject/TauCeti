@@ -328,7 +328,8 @@ theorem Smooth.exists_etale_surjective_pullback_map_comp_eq [IsClosedImmersion i
   rintro _ ⟨y, rfl⟩
   refine (Scheme.Hom.mem_fiberSubsetOpen _ _ _).1 (σ (pullback.fst _ i y)).property _ ?_
   rw [← Scheme.Hom.comp_apply, (Over.isPullback_pullback_map_left i s).w, Scheme.Hom.comp_apply]
-  rfl
+  simp only [s, Over.homMk_left, Scheme.Hom.comp_apply]
+  exact U.ι_apply _
 
 end ClosedImmersion
 

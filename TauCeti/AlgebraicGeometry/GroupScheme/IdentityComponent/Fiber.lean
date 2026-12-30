@@ -224,11 +224,8 @@ theorem identityComponentAtLiftOfRange_identityComponentAtι {T : Over S} (a : T
 `G.identityComponentAtOpens hs`. -/
 theorem exists_comp_identityComponentAtι_iff {T : Over S} (a : T ⟶ G.X) :
     (∃ b, b ≫ (G.identityComponentAtι hs).hom.hom = a) ↔
-      Set.range a.left ⊆ G.identityComponentAtOpens hs := by
-  refine ⟨?_, fun ha ↦ ⟨_, G.identityComponentAtLiftOfRange_identityComponentAtι hs a ha⟩⟩
-  rintro ⟨b, rfl⟩
-  rw [Over.comp_left, ← G.range_identityComponentAtι hs]
-  exact Scheme.Hom.range_comp_subset_range _ _
+      Set.range a.left ⊆ G.identityComponentAtOpens hs :=
+  G.exists_comp_openSubgroupι_iff _ a
 
 /-- A homomorphism to `G` factors through `G.identityComponentAt hs` when its image lies in
 `G.identityComponentAtOpens hs`. Uniqueness follows by cancelling the monomorphism

@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Fiber
 public import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent
-import Mathlib.RingTheory.Unramified.Finite
 import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.UniversalProperty
 import TauCeti.Algebra.AlgebraicGroup.Connected.GroupScheme
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
@@ -112,15 +111,16 @@ public section
 /-- The component group `π₀(G)` of an affine group scheme `G` of finite type over a field: the
 spectrum of the Hopf algebra of functions on `G` invariant under the identity component. -/
 def componentGroup : Grp (Over (Spec (.of k))) :=
-  (hopfSpec (.of k)).obj (op (invariants G.coordinateRing))
+  (hopfSpec (.of k)).obj (op (invariants G.coordinateHopfAlgebra))
 
 /-- The projection from `G` to its component group. -/
 def toComponentGroup : G ⟶ G.componentGroup :=
-  G.coordinateRingIso.inv ≫ (hopfSpec (.of k)).map (invariantsι G.coordinateRing).op
+  G.hopfSpecCoordinateHopfAlgebraIso.inv ≫
+    (hopfSpec (.of k)).map (invariantsι G.coordinateHopfAlgebra).op
 
-private instance : Algebra.Etale k (invariants G.coordinateRing) :=
+private instance : Algebra.Etale k (invariants G.coordinateHopfAlgebra) :=
   (FiniteTypeCommHopfAlgCat.isNormal_identityComponentHopfIdeal
-    G.coordinateRing).algebraEtale_coinvariants_iff_le_identityComponentHopfIdeal.2 le_rfl
+    G.coordinateHopfAlgebra).algebraEtale_coinvariants_iff_le_identityComponentHopfIdeal.2 le_rfl
 
 instance isAffine_componentGroup : IsAffine G.componentGroup.X.left := by
   rw [componentGroup, hopfSpec_obj_X_left]
@@ -130,28 +130,44 @@ instance etale_componentGroup : Etale G.componentGroup.X.hom :=
   (algebraEtale_iff_etale_hopfSpec k _).1 inferInstance
 
 instance isFinite_componentGroup : IsFinite G.componentGroup.X.hom :=
-  have : Module.Finite k (invariants G.coordinateRing) :=
-    Algebra.FormallyUnramified.finite_of_free k _
+  have : Module.Finite k (invariants G.coordinateHopfAlgebra) :=
+    FiniteTypeCommHopfAlgCat.moduleFinite_coinvariants_of_le_identityComponentHopfIdeal
+      G.coordinateHopfAlgebra _ le_rfl
   (moduleFinite_iff_isFinite_hopfSpec k _).1 inferInstance
 
-private instance : IsIso G.coordinateRingIso.inv.hom.hom.left :=
-  inferInstanceAs (IsIso ((Over.forget _).map ((Grp.forget _).map G.coordinateRingIso.inv)))
+private instance : IsIso G.hopfSpecCoordinateHopfAlgebraIso.inv.hom.hom.left :=
+  inferInstanceAs (IsIso ((Over.forget _).map ((Grp.forget _).map
+    G.hopfSpecCoordinateHopfAlgebraIso.inv)))
 
 private theorem flat_and_surjective_invariantsι :
     Flat (Spec.map (CommRingCat.ofHom
-        (invariantsι G.coordinateRing).hom.toAlgHom.toRingHom)) ∧
+        (invariantsι G.coordinateHopfAlgebra).hom.toAlgHom.toRingHom)) ∧
       Surjective (Spec.map (CommRingCat.ofHom
-        (invariantsι G.coordinateRing).hom.toAlgHom.toRingHom)) :=
+        (invariantsι G.coordinateHopfAlgebra).hom.toAlgHom.toRingHom)) :=
   (flat_and_surjective_SpecMap_iff _).2 (TauCeti.CommHopfAlgCat.faithfullyFlat_coinvariantsι
-    (FiniteTypeCommHopfAlgCat.isNormal_identityComponentHopfIdeal G.coordinateRing))
+    (FiniteTypeCommHopfAlgCat.isNormal_identityComponentHopfIdeal G.coordinateHopfAlgebra))
 
--- Up to the isomorphism `coordinateRingIso`, the projection is by definition the spectrum of the
--- inclusion of the invariant functions. The next two proofs use this.
-instance surjective_toComponentGroup : Surjective G.toComponentGroup.hom.hom.left :=
-  ⟨G.flat_and_surjective_invariantsι.2.surj.comp G.coordinateRingIso.inv.hom.hom.left.surjective⟩
+/-- On underlying schemes, the projection is the spectrum of the inclusion of the invariant
+functions, up to the isomorphism `hopfSpecCoordinateHopfAlgebraIso`. -/
+private theorem toComponentGroup_hom_hom_left :
+    G.toComponentGroup.hom.hom.left = G.hopfSpecCoordinateHopfAlgebraIso.inv.hom.hom.left ≫
+      Spec.map (CommRingCat.ofHom
+        (invariantsι G.coordinateHopfAlgebra).hom.toAlgHom.toRingHom) := by
+  -- This unfolds `toComponentGroup` together with its target `componentGroup`.
+  change (G.hopfSpecCoordinateHopfAlgebraIso.inv ≫
+    (hopfSpec (.of k)).map (invariantsι G.coordinateHopfAlgebra).op).hom.hom.left = _
+  rw [Grp.comp_hom_hom, Over.comp_left]
+  exact congrArg (_ ≫ ·) (hopfSpec_map_hom_hom_left _)
 
-instance flat_toComponentGroup : Flat G.toComponentGroup.hom.hom.left :=
-  MorphismProperty.comp_mem @Flat _ _ inferInstance G.flat_and_surjective_invariantsι.1
+-- In the next two proofs, instance search does not see that the underlying scheme of a Hopf spectrum
+-- is by definition the spectrum of the algebra, so the composition lemma is applied explicitly.
+instance surjective_toComponentGroup : Surjective G.toComponentGroup.hom.hom.left := by
+  rw [toComponentGroup_hom_hom_left]
+  exact ⟨G.flat_and_surjective_invariantsι.2.surj.comp (Scheme.Hom.surjective _)⟩
+
+instance flat_toComponentGroup : Flat G.toComponentGroup.hom.hom.left := by
+  rw [toComponentGroup_hom_hom_left]
+  exact MorphismProperty.comp_mem @Flat _ _ inferInstance G.flat_and_surjective_invariantsι.1
 
 instance epi_toComponentGroup : Epi G.toComponentGroup :=
   epi_of_isColimit_cofork (TauCeti.GroupScheme.isColimitKernelCofork G.toComponentGroup)
@@ -165,11 +181,14 @@ theorem identityComponentι_comp_toComponentGroup :
 /-- The kernel of the projection to the component group factors through the identity component. -/
 private theorem exists_comp_identityComponentι_eq_kernel_ι :
     ∃ j, j ≫ G.identityComponentι = kernel.ι G.toComponentGroup := by
-  let e := G.coordinateRingIso
-  let i := TauCeti.CommHopfAlgCat.kernelSpecι (invariantsι G.coordinateRing)
-  let l := (TauCeti.CommHopfAlgCat.isPullback_kernelSpec (invariantsι G.coordinateRing)).lift
+  let e := G.hopfSpecCoordinateHopfAlgebraIso
+  let i := TauCeti.CommHopfAlgCat.kernelSpecι (invariantsι G.coordinateHopfAlgebra)
+  let l := (TauCeti.CommHopfAlgCat.isPullback_kernelSpec (invariantsι G.coordinateHopfAlgebra)).lift
     (kernel.ι G.toComponentGroup ≫ e.inv) 0
-    (by rw [Category.assoc, zero_comp]; exact kernel.condition G.toComponentGroup)
+    (by
+      rw [Category.assoc, zero_comp]
+      -- The composite `e.inv ≫ (hopfSpec _).map _` is the definition of `G.toComponentGroup`.
+      exact kernel.condition G.toComponentGroup)
   have hl : l ≫ i = kernel.ι G.toComponentGroup ≫ e.inv := IsPullback.lift_fst ..
   exact ⟨l ≫ G.identityComponentLift (i ≫ e.hom), by simp [reassoc_of% hl]⟩
 
@@ -189,11 +208,11 @@ theorem comp_toComponentGroup_eq_one_iff {T : Over (Spec (.of k))} (x : T ⟶ G.
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · obtain ⟨y, rfl⟩ := (TauCeti.GroupScheme.exists_comp_kernel_ι_hom_iff x).2 hx
     obtain ⟨j, hj⟩ := G.exists_comp_identityComponentι_eq_kernel_ι
-    rw [← hj, Grp.comp_hom_hom, ← Category.assoc, Over.comp_left, ← G.range_identityComponentι]
-    exact Scheme.Hom.range_comp_subset_range _ _
-  · rw [← G.identityComponentLiftOfRange_identityComponentι x hx, Category.assoc,
-      ← Grp.comp_hom_hom, identityComponentι_comp_toComponentGroup, Grp.zero_hom, Mon.zero_hom,
-      ← Hom.one_def, MonObj.comp_one]
+    exact (G.exists_comp_identityComponentι_iff_range_subset _).1
+      ⟨y ≫ j.hom.hom, by rw [← hj, Grp.comp_hom_hom, Category.assoc]⟩
+  · obtain ⟨y, rfl⟩ := (G.exists_comp_identityComponentι_iff_range_subset x).2 hx
+    rw [Category.assoc, ← Grp.comp_hom_hom, identityComponentι_comp_toComponentGroup,
+      Grp.zero_hom, Mon.zero_hom, ← Hom.one_def, MonObj.comp_one]
 
 /-- The component group is the cokernel of the inclusion of the identity component. -/
 def isColimitToComponentGroup :

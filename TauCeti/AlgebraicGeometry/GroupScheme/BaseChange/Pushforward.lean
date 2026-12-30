@@ -85,6 +85,8 @@ theorem uliftYonedaGrpObjEquiv_toBigPushforward_hom_app (q : (Over.pullback i).m
     uliftYonedaGrpObjEquiv (J := J.over Z) P (op ((Over.pullback i).obj T.unop))
         ((G.toBigPushforward J i q).hom.app T x) =
       (Over.pullback i).map (uliftYonedaGrpObjEquiv G T x) ≫ q.hom.hom :=
+  -- By definition (`toBigPushforward_def`) the left side applies the two factors in turn, and the
+  -- section of `i_* h_P` over `T` given by the second is its section of `h_P` over `T ×_S Z`.
   (uliftYonedaGrpObjEquiv_map_hom_app (J := J.over Z) q _ _).trans
     (congrArg (· ≫ q.hom.hom) (uliftYonedaGrpObjEquiv_uliftYonedaGrpMap_hom_app
       (J.over S) (J.over Z) (Over.pullback i) G T x))
@@ -120,6 +122,8 @@ theorem isLocallySurjective_toBigPushforward [IsClosedImmersion i] [Smooth G.X.h
     (op ((Over.pullback i).obj T'))).injective ?_
   refine (G.uliftYonedaGrpObjEquiv_toBigPushforward_hom_app _ i q (op T') _).trans ?_
   rw [MulEquiv.apply_symm_apply]
+  -- Restriction along `g` in `i_* h_P` is by definition restriction along the base change of `g`
+  -- in `h_P`.
   exact h.trans (uliftYonedaGrpObjEquiv_map (J := Scheme.etaleTopology.over Z) P
     ((Over.pullback i).map g).op y).symm
 

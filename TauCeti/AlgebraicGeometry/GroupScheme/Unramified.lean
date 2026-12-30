@@ -68,7 +68,9 @@ theorem eq_zero_of_preconnectedSpace [PreconnectedSpace G.X.left] [IsSeparated H
   refine Grp.hom_ext _ _ (Over.OverMorphism.ext ?_)
   rcases isEmpty_or_nonempty G.X.left with _ | hG
   · exact (isInitialOfIsEmpty (X := G.X.left)).hom_ext _ _
-  have : Nonempty (𝟙_ (Over S)).left := hG.map G.X.hom
+  have : Nonempty (𝟙_ (Over S)).left := by
+    rw [Over.tensorUnit_left]
+    exact hG.map G.X.hom
   refine TauCeti.AlgebraicGeometry.ext_of_preconnectedSpace_of_formallyUnramified
     H.X.hom ((Over.w _).trans (Over.w _).symm) η[G.X].left ?_
   rw [← Over.comp_left, ← Over.comp_left, IsMonHom.one_hom, IsMonHom.one_hom]

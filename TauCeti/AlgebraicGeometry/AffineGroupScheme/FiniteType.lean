@@ -43,9 +43,10 @@ that the two predicates correspond.
   the corresponding object-level isomorphism with the bundled Hopf spectrum.
 * `TauCeti.FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso`: a finite-type
   affine group scheme is the Hopf spectrum of its finite-type coordinate Hopf algebra.
-* `CategoryTheory.Grp.coordinateRing` and `CategoryTheory.Grp.coordinateRingIso`: the coordinate
-  Hopf algebra of an affine group scheme `G` of finite type, given as a group object with
-  typeclass hypotheses, and the isomorphism from its Hopf spectrum to `G`.
+* `CategoryTheory.Grp.coordinateHopfAlgebra` and
+  `CategoryTheory.Grp.hopfSpecCoordinateHopfAlgebraIso`: the coordinate Hopf algebra of an affine
+  group scheme `G` of finite type, given as a group object with typeclass hypotheses, and the
+  isomorphism from its Hopf spectrum to `G`.
 * `TauCeti.finiteType_objectProperty_iff_coordinate`: transport of an isomorphism-invariant
   object property through the finite-type anti-equivalence.
 
@@ -289,14 +290,15 @@ variable {R : Type u} [CommRing R] (G : Grp (Over (Spec (.of R)))) [IsAffine G.X
   [LocallyOfFiniteType G.X.hom]
 
 /-- The coordinate Hopf algebra of an affine group scheme `G` of finite type over `R`. -/
-noncomputable def coordinateRing : FiniteTypeCommHopfAlgCat.{u, u} R :=
+noncomputable def coordinateHopfAlgebra : FiniteTypeCommHopfAlgCat.{u, u} R :=
   ((finiteTypeCommHopfAlgCatOpEquivFiniteTypeAffineGroupSchemeCat R).inverse.obj
     ⟨⟨G, (affineGroupSchemeProperty_iff _).2 inferInstance⟩,
       (finiteTypeAffineGroupSchemeProperty_iff _ _).2 inferInstance⟩).unop
 
 /-- An affine group scheme `G` of finite type is the Hopf spectrum of its coordinate Hopf
 algebra. -/
-noncomputable def coordinateRingIso : (hopfSpec (.of R)).obj (op G.coordinateRing.obj) ≅ G :=
+noncomputable def hopfSpecCoordinateHopfAlgebraIso :
+    (hopfSpec (.of R)).obj (op G.coordinateHopfAlgebra.obj) ≅ G :=
   FiniteTypeAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso R ⟨⟨G, _⟩, _⟩
 
 end CategoryTheory.Grp
