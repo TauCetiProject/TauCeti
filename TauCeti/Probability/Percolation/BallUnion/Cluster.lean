@@ -324,6 +324,15 @@ theorem zero_mem_originCluster_iff : 0 ∈ μ.originCluster ↔ 0 ∈ μ.ballUni
 theorem originCluster_subset_ballUnion (μ : Measure (E × ℝ)) : μ.originCluster ⊆ μ.ballUnion :=
   connectedComponentIn_subset _ _
 
+/-- If the balls `ball c r` with `‖c‖ + s < r` have positive mass, then the cluster of the origin
+contains `ball 0 s`, which lies in each of them. -/
+theorem ball_subset_originCluster [NormedSpace ℝ E] {s : ℝ} (h : μ {p | ‖p.1‖ + s < p.2} ≠ 0) :
+    ball 0 s ⊆ μ.originCluster := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [ball_eq_empty.2 hs]
+  · exact (convex_ball 0 s).isPreconnected.subset_connectedComponentIn (mem_ball_self hs)
+      (ball_subset_ballUnion (by simpa using h))
+
 @[simp]
 theorem originCluster_zero : (0 : Measure (E × ℝ)).originCluster = ∅ := by simp
 

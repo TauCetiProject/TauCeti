@@ -136,7 +136,6 @@ theorem exists_natCast_pow_mul_eq_mul_of_toBDeRham_eq_mul {α : PadicAlgCl p} {n
       (p : BMax p 𝓞_ℂ_[p]) ^ r * a = algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) _
         (WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype w) * b := by
   have hpE := c.isWeaklyRegular_natCast_E (IsRegular.of_ne_zero (NeZero.ne _)).left.isSMulRegular
-  have : IsDomain (BDeRham 𝓞_ℂ_[p] p) := (bDeRham_isField p ℂ_[p] 𝓞_ℂ_[p]).isDomain
   have hinj := algebraMap_bDeRhamPlus_injective 𝓞_ℂ_[p] p c.ker_fontaineTheta_eq_span_E
     (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p])
   exact TauCeti.WittVector.exists_natCast_pow_mul_eq_mul_of_coordinates c.f_ne_zero
