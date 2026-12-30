@@ -8,9 +8,9 @@ module
 -- Provides the `A ⧸ I`-module structure on `A' ⧸ I • ⊤`, which the flatness hypotheses need.
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 public import TauCeti.RingTheory.FilteredAlgebra.AdicClosure
 public import TauCeti.RingTheory.QHodge.NaiveFiltration
-import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.FilteredAlgebra.Localization
@@ -43,8 +43,7 @@ and `c'` have coefficientwise bounded denominators
 
 * the naive filtration of `Q'` is the completed base change of the naive filtration of `Q`;
 * if the naive filtration of `Q` is a `q`-deformation of `F`, that is maps onto `F`, then that of
-  `Q'` is a `q`-deformation of the completed base change of `F`, provided `D'` is `ϖ`-adically
-  separated;
+  `Q'` is a `q`-deformation of the completed base change of `F`;
 * the converse holds if `A' ⧸ ϖ A'` is faithfully flat over `A ⧸ (ϖ)`.
 
 So whether the naive filtration is a `q`-deformation can be decided after a base change that is
@@ -108,24 +107,6 @@ structure IsCompletedBaseChange (ϖ : A) (h : Q) (π : Q →ₐ[A] D) (c : Q →
   /-- The base change maps commute with the comparison maps. -/
   comparison_apply (x : Q) : c' (ι (1 ⊗ₜ x)) = PowerSeries.map κ (c x)
 
-/-- The extension of `I + (ϖ ^ m)` along `D → A' ⊗[A] D → D'`. -/
-private theorem map_includeRight_sup_span_pow (δ : A' ⊗[A] D →ₐ[A'] D') (I : Ideal D) (ϖ : A)
-    (m : ℕ) :
-    ((I ⊔ Ideal.span {algebraMap A D ϖ ^ m}).map
-      (includeRightRingHom : D →+* A' ⊗[A] D)).map (δ : A' ⊗[A] D →+* D') =
-    (I.map (includeRightRingHom : D →+* A' ⊗[A] D)).map (δ : A' ⊗[A] D →+* D') ⊔
-      Ideal.span {algebraMap A' D' (algebraMap A A' ϖ) ^ m} := by
-  simp only [Ideal.map_sup, Ideal.map_span, Set.image_singleton, ← map_pow,
-    includeRightRingHom_apply, ← Algebra.TensorProduct.algebraMap_apply',
-    IsScalarTower.algebraMap_apply A A' (A' ⊗[A] D), RingHom.coe_coe, AlgHom.commutes]
-
-/-- The comparison map of `A`-algebras sends the image of `a : A` to a constant, as the lemmas on
-coefficientwise bounded denominators require of `r = a`. -/
-private theorem apply_algebraMap_eq_C [IsScalarTower A D K] (π : Q →ₐ[A] D) (c : Q →ₐ[A] K⟦X⟧)
-    (a : A) : (c : Q →+* K⟦X⟧) (algebraMap A Q a) =
-      C (algebraMap D K ((π : Q →+* D) (algebraMap A Q a))) := by
-  simp [PowerSeries.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-
 /-- The `A`-submodule of those `x : Q` for which `ϖ ^ N` times the coefficient of `X ^ k` in `c x`
 is the image of an element of `W`. -/
 private noncomputable def coeffSubmodule [IsScalarTower A D K] (ϖ : A) (c : Q →ₐ[A] K⟦X⟧)
@@ -144,8 +125,8 @@ private theorem smul_top_le_coeffSubmodule [IsScalarTower A D K] {ϖ : A} {c : Q
     Ideal.span {ϖ} ^ M • ⊤ ≤ coeffSubmodule ϖ c N k W := by
   refine Submodule.smul_le.2 fun r hr x _ ↦ mem_coeffSubmodule.2 ?_
   obtain ⟨d, hd⟩ := hc x
-  refine ⟨r • d, W.mem_of_dvd ((Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd ϖ
-    M _).1 (Submodule.smul_mem_smul hr Submodule.mem_top)) hW, ?_⟩
+  refine ⟨r • d, Ideal.span_singleton_pow_smul_top_le_restrictScalars_iff.2 hW
+    (Submodule.smul_mem_smul hr Submodule.mem_top), ?_⟩
   rw [Algebra.smul_def, map_mul, hd, map_smul, Algebra.smul_def, PowerSeries.algebraMap_apply,
     coeff_C_mul, ← IsScalarTower.algebraMap_apply]
   ring
@@ -285,6 +266,25 @@ theorem isAdicComplete_span_singleton :
   rw [← ι.commutes, ← IsScalarTower.algebraMap_apply]
   exact Ideal.mem_map_of_mem (ι : A' ⊗[A] Q →+* Q') (Ideal.subset_span (Set.mem_insert _ _))
 
+/-- The quotient `D'` of `Q'` is derived complete for the powers of `ϖ`. It need not be
+separated. -/
+theorem isDerivedComplete_span_singleton
+    (H' : IsRationalComparison (ι (1 ⊗ₜ h)) (π' : Q' →+* D') (c' : Q' →+* K'⟦X⟧)) :
+    IsDerivedComplete (Ideal.span {algebraMap A A' ϖ}) D' := by
+  have hQ : IsDerivedComplete (Ideal.span {algebraMap A A' ϖ}) Q' := by
+    have := B.isAdicComplete_span_singleton
+    rw [← isDerivedComplete_map_iff (S := Q'), Ideal.map_span, Set.image_singleton]
+    exact .of_isAdicComplete
+  -- `D'` is the cokernel of multiplication by `h` on `Q'`.
+  have hker : LinearMap.range (LinearMap.mulLeft A' (ι (1 ⊗ₜ h))) = π'.toLinearMap.ker := by
+    ext x
+    have hx : π' x = 0 ↔ ι (1 ⊗ₜ h) ∣ x := by
+      rw [← Ideal.mem_span_singleton, ← H'.ker_eq, RingHom.mem_ker, RingHom.coe_coe]
+    simp [hx, dvd_iff_exists_eq_mul_right, eq_comm]
+  exact (hQ.quotient_range hQ (LinearMap.mulLeft A' (ι (1 ⊗ₜ h)))).of_linearEquiv
+    ((Submodule.quotEquivOfEq _ _ hker).trans
+      (π'.toLinearMap.quotKerEquivOfSurjective H'.surjective))
+
 /-- The naive filtration of `Q` maps to that of `Q'`. -/
 theorem apply_one_tmul_mem_naiveFiltration_ideal (F : AlgFiltration D) {n : ℕ} {x : Q}
     (hx : x ∈ (naiveFiltration F (c : Q →+* K⟦X⟧)).ideal n) :
@@ -345,7 +345,7 @@ theorem comap_map_completedBaseChange {F : AlgFiltration D} (hK : IsUnit (algebr
     Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)
   have hu : δ (ϖ ^ s • u) ∈ (W.map (includeRightRingHom : D →+* A' ⊗[A] D)).map
       (δ : A' ⊗[A] D →+* D') := by
-    rw [hW, map_includeRight_sup_span_pow]
+    rw [hW, Ideal.map_map_includeRightRingHom_sup_span_pow]
     have h1 := hs (s + m)
     refine (Submodule.add_mem_iff_left _ (Ideal.mem_sup_right (Ideal.mul_mem_right z _
       (Ideal.mem_span_singleton_self _)))).1 (b := _) ?_
@@ -357,9 +357,8 @@ theorem comap_map_completedBaseChange {F : AlgFiltration D} (hK : IsUnit (algebr
     Ideal.restrictScalars_map_includeRightRingHom_eq_baseChange] at hu
   have hu' : u ∈ ((W.restrictScalars A).comap
       (ϖ ^ s • LinearMap.id)).baseChange A' := by
-    rw [Submodule.baseChange_comap_of_smul_top_le (Ideal.span {ϖ} ^ (s + m)) _ fun d hd ↦
-      W.mem_of_dvd ((Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd ϖ _ d).1 hd) hWm,
-      Submodule.mem_comap]
+    rw [Submodule.baseChange_comap_of_smul_top_le _ _
+      (Ideal.span_singleton_pow_smul_top_le_restrictScalars_iff.2 hWm), Submodule.mem_comap]
     simpa using hu
   have hle : (W.restrictScalars A).comap (ϖ ^ s • LinearMap.id) ≤
       (F.ideal n ⊔ Ideal.span {algebraMap A D ϖ ^ m}).restrictScalars A := fun d hd ↦ by
@@ -372,7 +371,7 @@ theorem comap_map_completedBaseChange {F : AlgFiltration D} (hK : IsUnit (algebr
       ← AlgFiltration.mul_mem_ideal_sup_span_mul_iff_of_isUnit_algebraMap hF hs, ← pow_add]
   refine add_mem ?_
     (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)))
-  rw [← map_includeRight_sup_span_pow]
+  rw [← Ideal.map_map_includeRightRingHom_sup_span_pow]
   refine Ideal.mem_map_of_mem _ ?_
   rw [← Submodule.restrictScalars_mem A',
     Ideal.restrictScalars_map_includeRightRingHom_eq_baseChange]
@@ -412,14 +411,15 @@ private theorem mem_baseChange_coeffSubmodule {F : AlgFiltration D} (hK : IsUnit
     (g' := algebraMap A A' ϖ ^ N •
       ((coeff k).restrictScalars A' ∘ₗ c'.toLinearMap ∘ₗ ι.toLinearMap))
     (φ' := (IsScalarTower.toAlgHom A' D' K').toLinearMap ∘ₗ δ.toLinearMap) (κ := κ)
-    (fun x ↦ ?_) (fun x ↦ ?_) (fun x ↦ ?_) (fun d hd ↦ Ideal.mem_of_dvd _
-      ((Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd ϖ M d).1 hd) hWM) fun u hu ↦ ?_
+    (fun x ↦ ?_) (fun x ↦ ?_) (fun x ↦ ?_)
+    (Ideal.span_singleton_pow_smul_top_le_restrictScalars_iff.2 hWM) fun u hu ↦ ?_
   · simpa [Algebra.smul_def, ← IsScalarTower.algebraMap_apply] using hc x
   · simp [B.comparison_apply, Algebra.smul_def, B.apply_algebraMap]
   · simp [B.algebraMap_apply]
   · obtain ⟨t, ht⟩ := hc' z
     rw [← Ideal.restrictScalars_map_includeRightRingHom_eq_baseChange,
-      Submodule.restrictScalars_mem, ← B.apply_mem_map_iff H H' hWM, map_includeRight_sup_span_pow]
+      Submodule.restrictScalars_mem, ← B.apply_mem_map_iff H H' hWM,
+      Ideal.map_map_includeRightRingHom_sup_span_pow]
     refine (Submodule.add_mem_iff_left _ (Ideal.mem_sup_right (Ideal.mul_mem_right t _
       (Ideal.mem_span_singleton_self _)))).1 (AlgFiltration.mem_completedBaseChange_ideal.1 ?_ M)
     rw [← AlgFiltration.algebraMap_mem_map_ideal_iff
@@ -436,7 +436,7 @@ private theorem mem_baseChange_coeffSubmodule {F : AlgFiltration D} (hK : IsUnit
     simp only [map_mul, map_pow, hu', ht]
     ring
 
-/-- Modulo `(ϖ ^ m)` the naive filtration of `Q'` is extended from that of `Q`. -/
+/-- Modulo `(ϖ ^ m)` the naive filtration of `Q'` is contained in the extension of that of `Q`. -/
 theorem naiveFiltration_ideal_le_sup {F : AlgFiltration D} (hK : IsUnit (algebraMap A K ϖ))
     [IsLocalization.Away (algebraMap A' D' (algebraMap A A' ϖ)) K']
     (hF : (F.map (algebraMap D K)).comap (algebraMap D K) = F)
@@ -453,7 +453,7 @@ theorem naiveFiltration_ideal_le_sup {F : AlgFiltration D} (hK : IsUnit (algebra
   replace hN₂ := hN₂ (max N₁ N₂) (le_max_right _ _)
   generalize max N₁ N₂ = N at hN₁ hN₂
   have hπϖ : (π : Q →+* D) (algebraMap A Q ϖ) = algebraMap A D ϖ := π.commutes ϖ
-  obtain ⟨e, he⟩ := H.exists_forall_mem_naiveFiltration_sup (F := F) (r := algebraMap A Q ϖ)
+  obtain ⟨e, he⟩ := H.exists_forall_mem_naiveFiltration_ideal_sup (F := F) (r := algebraMap A Q ϖ)
     (apply_algebraMap_eq_C π c ϖ)
     (by rwa [hπϖ, ← IsScalarTower.algebraMap_apply])
     (by rwa [hπϖ]) n N
@@ -474,7 +474,7 @@ theorem naiveFiltration_ideal_le_sup {F : AlgFiltration D} (hK : IsUnit (algebra
       (Ideal.pow_mem_pow H.self_mem_naiveFiltration_ideal_one n)
   refine add_mem ?_ (add_mem (Ideal.mem_sup_right (Ideal.mul_mem_right _ _ ?_))
     (Ideal.mem_sup_left (Ideal.mul_mem_right _ _ ?_)))
-  · rw [← map_includeRight_sup_span_pow]
+  · rw [← Ideal.map_map_includeRightRingHom_sup_span_pow]
     exact Ideal.mem_map_of_mem (ι : A' ⊗[A] Q →+* Q') hy'
   · exact Ideal.mem_span_singleton.2 (pow_dvd_pow _ (by lia))
   · rw [← map_pow, Algebra.TensorProduct.tmul_pow, one_pow]
@@ -502,7 +502,6 @@ base change of `F`. -/
 theorem map_naiveFiltration_completedBaseChange {F : AlgFiltration D}
     (hK : IsUnit (algebraMap A K ϖ))
     [IsLocalization.Away (algebraMap A' D' (algebraMap A A' ϖ)) K']
-    [IsHausdorff (Ideal.span {algebraMap A' D' (algebraMap A A' ϖ)}) D']
     (hF : (F.map (algebraMap D K)).comap (algebraMap D K) = F)
     (hc' : HasCoeffwiseBoundedDenominators (algebraMap A' D' (algebraMap A A' ϖ)) c')
     (h : (naiveFiltration F (c : Q →+* K⟦X⟧)).map (π : Q →+* D) = F) :
@@ -516,22 +515,20 @@ theorem map_naiveFiltration_completedBaseChange {F : AlgFiltration D}
     exact H'.naiveFiltration_ideal_le_comap_proj hF' n
   rw [AlgFiltration.map_ideal]
   -- The `n`-th step is closed in a complete ring, so successive approximation converges in it.
-  have hcomplete : IsDerivedComplete (Ideal.span {algebraMap A' Q' (algebraMap A A' ϖ)})
-      ((naiveFiltration (F.completedBaseChange ϖ δ) (c' : Q' →+* K'⟦X⟧)).ideal n) :=
+  have hcomplete : IsDerivedComplete (Ideal.span {algebraMap A A' ϖ})
+      ((naiveFiltration (F.completedBaseChange ϖ δ) (c' : Q' →+* K'⟦X⟧)).ideal n) := by
     have := B.isAdicComplete_span_singleton
     have := AlgFiltration.isHausdorff_quotient_ideal
       congr($(B.adicClosure_naiveFiltration_completedBaseChange H H' hflat hK hF hc').ideal n)
-    IsDerivedComplete.of_isAdicComplete.of_isHausdorff_quotient _
-  have : IsHausdorff (Ideal.span {algebraMap A' D' (algebraMap A A' ϖ)})
-      ((F.completedBaseChange ϖ δ).ideal n) :=
-    .of_injective _ (Submodule.subtype _) (Submodule.subtype_injective _)
-  have hs (y : (F.completedBaseChange ϖ δ).ideal n) :
-      y ∈ Set.range (H'.naiveProjection hF' n).toAddMonoidHom := by
-    refine hcomplete.mem_range_of_approx (Ideal.mem_span_singleton_self _)
-      (f' := algebraMap A' D' (algebraMap A A' ϖ)) _ (fun x ↦ Subtype.ext (by simp)) id
-      (fun y ↦ ?_) y
+    rw [← isDerivedComplete_map_iff (S := Q'), Ideal.map_span, Set.image_singleton]
+    exact IsDerivedComplete.of_isAdicComplete.of_isHausdorff_quotient _
+  let u := π'.toLinearMap ∘ₗ ((naiveFiltration (F.completedBaseChange ϖ δ)
+    (c' : Q' →+* K'⟦X⟧)).ideal n).subtype.restrictScalars A'
+  have hu : ((F.completedBaseChange ϖ δ).ideal n : Set D') ⊆ LinearMap.range u := by
+    refine hcomplete.subset_range_of_subset_range_add_smul (B.isDerivedComplete_span_singleton H')
+      (Ideal.mem_span_singleton_self _) u fun y hy ↦ ?_
     obtain ⟨a, ha, b, hb, hab⟩ :=
-      Submodule.mem_sup.1 (AlgFiltration.mem_completedBaseChange_ideal.1 y.property 1)
+      Submodule.mem_sup.1 (AlgFiltration.mem_completedBaseChange_ideal.1 hy 1)
     obtain ⟨y₁, rfl⟩ := Ideal.mem_span_singleton.1 hb
     rw [← h, AlgFiltration.map_ideal, ← B.map_proj_map] at ha
     obtain ⟨x, hx, rfl⟩ := (Ideal.mem_map_iff_of_surjective _ H'.surjective).1 ha
@@ -539,11 +536,11 @@ theorem map_naiveFiltration_completedBaseChange {F : AlgFiltration D}
     rw [pow_one] at hab
     have hy₁ : algebraMap A' D' (algebraMap A A' ϖ) * y₁ ∈ (F.completedBaseChange ϖ δ).ideal n := by
       rw [eq_sub_of_add_eq' hab]
-      exact sub_mem y.property (H'.naiveFiltration_ideal_le_comap_proj hF' n hx)
-    exact ⟨⟨x, hx⟩, ⟨y₁, (AlgFiltration.mul_mem_ideal_iff_of_isUnit_algebraMap hF' hϖ').1 hy₁⟩,
-      Subtype.ext (by simpa [Algebra.smul_def] using hab.symm)⟩
-  obtain ⟨x, hx⟩ := hs ⟨y, hy⟩
-  rw [← show π' x = y by simpa using congrArg Subtype.val hx]
+      exact sub_mem hy (H'.naiveFiltration_ideal_le_comap_proj hF' n hx)
+    exact Set.mem_add.2 ⟨_, ⟨⟨x, hx⟩, rfl⟩, _, Set.smul_mem_smul_set
+      ((AlgFiltration.mul_mem_ideal_iff_of_isUnit_algebraMap hF' hϖ').1 hy₁),
+      by simpa [u, Algebra.smul_def] using hab⟩
+  obtain ⟨x, rfl⟩ := hu hy
   exact Ideal.mem_map_of_mem (π' : Q' →+* D') x.property
 
 /-- One step of the descent: if the naive filtration of `Q'` maps onto the completed base change of
@@ -573,12 +570,11 @@ private theorem exists_eq_add_mul_of_completedBaseChange
     rw [← h, AlgFiltration.map_ideal] at this
     have := Ideal.map_mono (f := (π' : Q' →+* D'))
       (B.naiveFiltration_ideal_le_sup H H' hflat hK hF hc hc' n 1) this
-    rw [map_includeRight_sup_span_pow]
+    rw [Ideal.map_map_includeRightRingHom_sup_span_pow]
     simpa only [Ideal.map_sup, B.map_proj_map, Ideal.map_span,
       Set.image_singleton, map_pow, RingHom.coe_coe, AlgHom.commutes] using this
-  have hWI : Ideal.span {ϖ} • ⊤ ≤ (W ⊔ Ideal.span {algebraMap A D ϖ ^ 1}).restrictScalars A :=
-    fun d hd ↦ Ideal.mem_of_dvd _ ((Ideal.mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd
-      ϖ 1 d).1 (by simpa using hd)) hWϖ
+  have hWI := Ideal.span_singleton_pow_smul_top_le_restrictScalars_iff.2 hWϖ
+  rw [pow_one] at hWI
   rw [B.apply_mem_map_iff H H' hWϖ, ← Submodule.restrictScalars_mem A',
     Ideal.restrictScalars_map_includeRightRingHom_eq_baseChange,
     Submodule.one_tmul_mem_baseChange_iff_of_smul_top_le (Ideal.span {ϖ}) hWI] at h1
@@ -632,7 +628,6 @@ theorem map_naiveFiltration_completedBaseChange_eq_iff
     [Module.FaithfullyFlat (A ⧸ Ideal.span {ϖ}) (A' ⧸ Ideal.span {ϖ} • (⊤ : Submodule A A'))]
     {F : AlgFiltration D} (hK : IsUnit (algebraMap A K ϖ))
     [IsLocalization.Away (algebraMap A' D' (algebraMap A A' ϖ)) K']
-    [IsHausdorff (Ideal.span {algebraMap A' D' (algebraMap A A' ϖ)}) D']
     (hF : (F.map (algebraMap D K)).comap (algebraMap D K) = F)
     (hc : HasCoeffwiseBoundedDenominators (algebraMap A D ϖ) c)
     (hc' : HasCoeffwiseBoundedDenominators (algebraMap A' D' (algebraMap A A' ϖ)) c') :

@@ -127,10 +127,15 @@ def completedBaseChange (F : AlgFiltration D) (ϖ : A) (δ : A' ⊗[A] D →ₐ[
 
 variable {F : AlgFiltration D} {ϖ : A} {δ : A' ⊗[A] D →ₐ[A'] D'} {n : ℕ}
 
+/-- The completed base change is the closure of the extension of `F` along `D → A' ⊗[A] D → D'`. -/
+theorem completedBaseChange_def : F.completedBaseChange ϖ δ =
+    (F.map ((δ : A' ⊗[A] D →+* D').comp includeRightRingHom)).adicClosure
+      (Ideal.span {algebraMap A' D' (algebraMap A A' ϖ)}) := (rfl)
+
 theorem mem_completedBaseChange_ideal {x : D'} : x ∈ (F.completedBaseChange ϖ δ).ideal n ↔
     ∀ m : ℕ, x ∈ ((F.ideal n).map (includeRightRingHom : D →+* A' ⊗[A] D)).map
       (δ : A' ⊗[A] D →+* D') ⊔ Ideal.span {algebraMap A' D' (algebraMap A A' ϖ) ^ m} := by
-  rw [completedBaseChange, mem_adicClosure_map_span_singleton_ideal, Ideal.map_map]
+  rw [completedBaseChange_def, mem_adicClosure_map_span_singleton_ideal, Ideal.map_map]
 
 /-- The base change map carries `Fⁿ` into the `n`-th ideal of the completed base change. -/
 theorem apply_one_tmul_mem_completedBaseChange_ideal {x : D} (hx : x ∈ F.ideal n) :
@@ -154,7 +159,7 @@ theorem completedBaseChange_ideal_le_iff {G : AlgFiltration D'}
     (F.completedBaseChange ϖ δ).ideal n ≤ G.ideal n ↔
       ((F.ideal n).map (includeRightRingHom : D →+* A' ⊗[A] D)).map (δ : A' ⊗[A] D →+* D') ≤
         G.ideal n := by
-  rw [completedBaseChange, adicClosure_ideal_le_iff hG, map_ideal, Ideal.map_map]
+  rw [completedBaseChange_def, adicClosure_ideal_le_iff hG, map_ideal, Ideal.map_map]
 
 end BaseChange
 

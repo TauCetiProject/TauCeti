@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.AdicCompletion.Finite
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import Mathlib.RingTheory.Regular.RegularSequence
+import TauCeti.LinearAlgebra.Quotient.Map
 import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.Regular.Pair
 
@@ -74,11 +75,9 @@ variable {R : Type*} [CommRing R] {I : Ideal R} {ξ : R}
 equal to its closure `⋂ₘ (N + Iᵐ M)`. -/
 theorem Submodule.isHausdorff_quotient_iff {M : Type*} [AddCommGroup M] [Module R M]
     (N : Submodule R M) : IsHausdorff I (M ⧸ N) ↔ ⨅ m : ℕ, N ⊔ I ^ m • ⊤ = N := by
-  have key (m : ℕ) (x : M) :
-      Quotient.mk x ∈ (I ^ m • ⊤ : Submodule R (M ⧸ N)) ↔ x ∈ N ⊔ I ^ m • ⊤ := by
-    rw [← mkQ_apply, ← N.range_mkQ, ← map_top, ← map_smul'', ← mem_comap, comap_map_mkQ]
   rw [isHausdorff_iff, N.mkQ_surjective.forall, ← (le_iInf fun _ ↦ le_sup_left).ge_iff_eq']
-  simp only [SModEq.zero, mkQ_apply, key, Quotient.mk_eq_zero, IsMemLE.le_iff_mem_imp_mem, mem_iInf]
+  simp only [SModEq.zero, mkQ_apply, Quotient.mk_mem_smul_top_iff, Quotient.mk_eq_zero,
+    IsMemLE.le_iff_mem_imp_mem, mem_iInf]
 
 /-- **Precompleteness passes to quotient rings.** If `R` is `I`-adically precomplete, then `R ⧸ J`
 is precomplete for the image of `I`, for every ideal `J`. -/

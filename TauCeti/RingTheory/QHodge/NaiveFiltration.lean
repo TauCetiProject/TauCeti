@@ -419,9 +419,17 @@ theorem hasCoeffwiseBoundedDenominators_map (r : D) :
 
 variable [CommRing Q] {h r : Q} {π : Q →+* D} {c : Q →+* K⟦X⟧} {F : AlgFiltration D}
 
+/-- For homomorphisms of `A`-algebras `π` and `c`, the image `r` in `Q` of an element of `A`
+satisfies the condition `c r = π r` of the results below. -/
+theorem apply_algebraMap_eq_C {A : Type*} [CommSemiring A] [Algebra A Q] [Algebra A D] [Algebra A K]
+    [IsScalarTower A D K] (π : Q →ₐ[A] D) (c : Q →ₐ[A] K⟦X⟧) (a : A) :
+    (c : Q →+* K⟦X⟧) (algebraMap A Q a) =
+      C (algebraMap D K ((π : Q →+* D) (algebraMap A Q a))) := by
+  simp [PowerSeries.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+
 /-- **The comparison map is open up to bounded denominators.** For every `n` there is an `e` such
-that for every power series `g` over `D` some `x : Q` has `π x = r ^ e g(0)` and
-`c x ≡ r ^ e g` modulo `X ^ n`. -/
+that for every power series `g` over `D` some `x : Q` has `π x = (π r) ^ e g(0)`
+and `c x ≡ (π r) ^ e g` modulo `X ^ n`. -/
 theorem IsRationalComparison.exists_forall_coeff_eq_pow_mul (H : IsRationalComparison h π c)
     (hr : c r = C (algebraMap D K (π r))) (hc : HasCoeffwiseBoundedDenominators (π r) c) (n : ℕ) :
     ∃ e : ℕ, ∀ g : D⟦X⟧, ∃ x : Q, π x = π r ^ e * constantCoeff g ∧
@@ -448,8 +456,8 @@ theorem IsRationalComparison.exists_forall_coeff_eq_pow_mul (H : IsRationalCompa
       simp only [coeff_mk, mul_sub, map_sub, map_mul, map_pow, hd k hk]
       ring
 
-/-- For every `n` there is an `e` such that every element of `Fⁿ`, multiplied by `r ^ e`, lifts to
-the `n`-th step of the naive filtration. -/
+/-- For every `n` there is an `e` such that every element of `Fⁿ`, multiplied by `(π r) ^ e`,
+lifts to the `n`-th step of the naive filtration. -/
 theorem IsRationalComparison.exists_forall_pow_mul_mem_map (H : IsRationalComparison h π c)
     (hr : c r = C (algebraMap D K (π r))) (hc : HasCoeffwiseBoundedDenominators (π r) c) (n : ℕ) :
     ∃ e : ℕ, ∀ d ∈ F.ideal n, π r ^ e * d ∈ ((naiveFiltration F c).ideal n).map π := by
@@ -466,9 +474,10 @@ theorem IsRationalComparison.exists_forall_pow_mul_mem_map (H : IsRationalCompar
   · simp
 
 /-- An approximate form of membership in the naive filtration: for every `n` and `N` there is an `e`
-such that `x` lies in `Nⁿ + r ^ m Q` as soon as `r ^ N cₖ(x)` lies in the image of
-`Fⁿ⁻ᵏ + r ^ (m + N + e) D` for all `k < n`. -/
-theorem IsRationalComparison.exists_forall_mem_naiveFiltration_sup
+such that `x` lies in the sum of the `n`-th step and `r ^ m Q` as soon as, for all `k < n`,
+`(π r) ^ N` times the coefficient of `X ^ k` in `c x` lies in the image of
+`Fⁿ⁻ᵏ + (π r) ^ (m + N + e) D`. -/
+theorem IsRationalComparison.exists_forall_mem_naiveFiltration_ideal_sup
     (H : IsRationalComparison h π c) (hr : c r = C (algebraMap D K (π r)))
     (hK : IsUnit (algebraMap D K (π r))) (hc : HasCoeffwiseBoundedDenominators (π r) c) (n N : ℕ) :
     ∃ e : ℕ, ∀ (m : ℕ) (x : Q), (∀ k < n, ∃ d ∈ F.ideal (n - k) ⊔ Ideal.span {π r ^ (m + N + e)},

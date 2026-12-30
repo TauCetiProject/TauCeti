@@ -96,8 +96,9 @@ for the tensor of the extended ideal inclusion.
 * `Ideal.subtype_rTensor_injective_of_pow_smul_top_le`: if moreover `Tor₁ᴿ(R ⧸ I, M) = 0`, then
   `N ⊗[R] M → L ⊗[R] M` is injective whenever `I ^ n` kills `L ⧸ N`;
   `Ideal.subtype_rTensor_injective_of_smul_top_le` is the case `n = 1`.
-* `Ideal.subsingleton_of_isTorsionBySet_of_tensorProduct`: if `M ⧸ I M` is faithfully flat over
-  `R ⧸ I`, a module killed by `I` vanishes once its tensor product with `M` does.
+* `Ideal.subsingleton_of_isTorsionBySet_of_tensorProduct`: if `(R ⧸ I) ⊗[R] M` is
+  faithfully flat over `R ⧸ I`, a module killed by `I` vanishes once its tensor product with
+  `M` does.
 * `Submodule.baseChange_comap_of_smul_top_le`: if the algebra `A` is flat modulo `I`, extension of
   scalars to `A` commutes with preimages of submodules containing `I P`;
   `Submodule.one_tmul_mem_baseChange_iff_of_smul_top_le`: such submodules are detected after
@@ -307,16 +308,14 @@ theorem rTensor_injective_of_isTorsionBySet (I : Ideal R)
   rw [key, key, eL.injective.eq_iff] at hxy
   rw [Module.Flat.rTensor_preserves_injective_linearMap g hf hxy]
 
-/-- **Faithfulness for modules killed by `I`.** If `M ⧸ I M` is faithfully flat over `R ⧸ I`, a
-module `N` killed by `I` vanishes as soon as `N ⊗[R] M` does. -/
+/-- **Faithfulness for modules killed by `I`.** If `(R ⧸ I) ⊗[R] M` is faithfully flat over `R ⧸ I`,
+a module `N` killed by `I` vanishes as soon as `N ⊗[R] M` does. -/
 theorem subsingleton_of_isTorsionBySet_of_tensorProduct (I : Ideal R)
-    [Module.FaithfullyFlat (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M))] {N : Type*} [AddCommGroup N]
+    [Module.FaithfullyFlat (R ⧸ I) ((R ⧸ I) ⊗[R] M)] {N : Type*} [AddCommGroup N]
     [Module R N] (hN : Module.IsTorsionBySet R N I) [Subsingleton (N ⊗[R] M)] :
     Subsingleton N := by
   let _ := hN.module
   have := hN.isScalarTower (S := R)
-  have : Module.FaithfullyFlat (R ⧸ I) ((R ⧸ I) ⊗[R] M) := .of_linearEquiv _ _
-    ((quotTensorEquivQuotSMul M I).extendScalarsOfSurjective Ideal.Quotient.mk_surjective)
   rw [← Module.FaithfullyFlat.subsingleton_tensorProduct_iff_left (R ⧸ I) N (N := (R ⧸ I) ⊗[R] M)]
   exact (AlgebraTensorModule.cancelBaseChange R (R ⧸ I) (R ⧸ I) N M).toEquiv.subsingleton
 
@@ -430,6 +429,9 @@ theorem one_tmul_mem_baseChange_iff_of_smul_top_le
     exact hW (smul_mem_smul hr mem_top)
   have := (baseChange_eq_top_iff_subsingleton A J).1 hJ
   have : Subsingleton ((R ⧸ J) ⊗[R] A) := (TensorProduct.comm R (R ⧸ J) A).toEquiv.subsingleton
+  have : Module.FaithfullyFlat (R ⧸ I) ((R ⧸ I) ⊗[R] A) := .of_linearEquiv _ _
+    ((TensorProduct.quotTensorEquivQuotSMul A I).extendScalarsOfSurjective
+      Ideal.Quotient.mk_surjective)
   have := Ideal.subsingleton_of_isTorsionBySet_of_tensorProduct (M := A) I
     ((Module.isTorsionBySet_quotient_iff _ _).2 fun x r hr ↦ hIJ (smul_mem_smul hr mem_top))
   have h1 : (1 : R) ∈ J := (Quotient.mk_eq_zero J).1 (Subsingleton.elim _ _)

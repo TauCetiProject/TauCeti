@@ -229,6 +229,19 @@ theorem restrictScalars_map_includeRightRingHom_eq_baseChange {R A : Type*} [Com
   rw [h, ← rightTensorIdeal_def, ← restrictScalars_rightTensorIdeal_eq_baseChange,
     Submodule.restrictScalars_restrictScalars]
 
+/-- The extension of `I + (r ^ m)` along `A → S ⊗[R] A → B`, for an `S`-algebra map
+`δ : S ⊗[R] A → B`. -/
+theorem map_map_includeRightRingHom_sup_span_pow {R S A B : Type*} [CommSemiring R]
+    [CommSemiring S] [Algebra R S] [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra S B]
+    (δ : S ⊗[R] A →ₐ[S] B) (I : Ideal A) (r : R) (m : ℕ) :
+    ((I ⊔ span {algebraMap R A r ^ m}).map
+      (Algebra.TensorProduct.includeRightRingHom : A →+* S ⊗[R] A)).map (δ : S ⊗[R] A →+* B) =
+    (I.map (Algebra.TensorProduct.includeRightRingHom : A →+* S ⊗[R] A)).map
+      (δ : S ⊗[R] A →+* B) ⊔ span {algebraMap S B (algebraMap R S r) ^ m} := by
+  simp only [map_sup, map_span, Set.image_singleton, ← _root_.map_pow,
+    Algebra.TensorProduct.includeRightRingHom_apply, ← Algebra.TensorProduct.algebraMap_apply',
+    IsScalarTower.algebraMap_apply R S (S ⊗[R] A), RingHom.coe_coe, AlgHom.commutes]
+
 /-- For a nilpotent ideal `I` of an `R`-algebra `A` and a commutative `R`-algebra `S`, every element
 of the base change `S ⊗[R] I` is nilpotent. -/
 theorem isNilpotent_of_mem_baseChange {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
