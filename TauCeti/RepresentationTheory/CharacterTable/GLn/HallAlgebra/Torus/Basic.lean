@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Cuspid
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.FieldTheory.Minpoly.AlgHom
 import TauCeti.LinearAlgebra.End.FiniteField
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
@@ -59,6 +60,8 @@ from the subgroup `Lˣ` of `GL_k(L)`.
 * `TauCeti.HallAlgebra.rankInner_greenCuspidal_greenCuspidal`: the inner product of two Green's
   cuspidal functions, `⟨C_η, C_η'⟩_m = 𝔼 z : Lˣ, conj (η (φ z)) · Σ_{i < m} η' (φ z ^ |k| ^ i)`.
   The sum runs over all `m` Frobenius iterates, with repetitions.
+* `TauCeti.HallAlgebra.rankInner_greenCuspidal_greenCuspidal_of_forall_minpoly_eq`: if `η'` is
+  constant on conjugates over `k`, then `⟨C_η, C_η'⟩_m = m 𝔼 z : Lˣ, conj (η (φ z)) · η' (φ z)`.
 * `TauCeti.HallAlgebra.rankInner_greenCuspidal_constOne`:
   `⟨C_η, 𝟙⟩_m = -𝔼 z : Lˣ, conj (η (φ z))`.
 
@@ -555,6 +558,24 @@ theorem rankInner_greenCuspidal_greenCuspidal (φ : L →ₐ[k] K) (η' : K → 
     LinearMap.ext fun v ↦ by simp
   rw [eigenvalueSum_ofEnd, h_lmul, φ.aroots_charpoly_mulLeft, Multiset.map_map,
     Finset.sum_eq_multiset_sum, Finset.range_val, Function.comp_def]
+
+variable [Fintype k] [DecidableEq k] in
+/-- Let `L` be a finite extension of the finite field `k` of degree `m` and `φ : L → K` a
+`k`-algebra map. If `η'` is constant on conjugates over `k`, then `⟨C_η, C_η'⟩_m` is `m` times the
+mean over `z ∈ Lˣ` of `conj (η (φ z)) η' (φ z)`. -/
+theorem rankInner_greenCuspidal_greenCuspidal_of_forall_minpoly_eq (φ : L →ₐ[k] K) {η' : K → ℂ}
+    (hη' : ∀ x y : K, minpoly k x = minpoly k y → η' x = η' y) :
+    rankInner (finrank k L) (greenCuspidal K η : HallAlgebra k) (greenCuspidal K η') =
+      finrank k L * 𝔼 z : Lˣ, conj (η (φ z)) * η' (φ z) := by
+  rw [rankInner_greenCuspidal_greenCuspidal η φ, Finset.mul_expect]
+  refine Finset.expect_congr rfl fun z _ ↦ ?_
+  have h (i : ℕ) : η' (φ z ^ Nat.card k ^ i) = η' (φ z) := by
+    rw [← apply_algHom_algEquiv_eq_of_forall_minpoly_eq hη' φ.injective
+        (FiniteField.frobeniusAlgEquivOfAlgebraic k L ^ i),
+      AlgEquiv.coe_pow, FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate, map_pow,
+      Nat.card_eq_fintype_card]
+  simp only [h, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  ring
 
 variable [Fintype k] [DecidableEq k] in
 /-- Let `L` be a finite extension of the finite field `k` of degree `m` and `φ : L → K` a

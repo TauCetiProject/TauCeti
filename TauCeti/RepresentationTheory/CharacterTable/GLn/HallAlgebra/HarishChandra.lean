@@ -44,11 +44,12 @@ Harish-Chandra convolution:
   similarity classes.
 * `TauCeti.HallAlgebra.blockAverage_toLin'_eq_harishChandraRes`,
   `TauCeti.HallAlgebra.IsCuspidal.harishChandraRes_eq_zero`,
-  `TauCeti.HallAlgebra.isCuspidal_extendByZero_iff`, and
+  `TauCeti.HallAlgebra.isCuspidal_extendByZero_iff`,
+  `TauCeti.HallAlgebra.IsCuspidal.extendByZero_toClassFunction`, and
   `TauCeti.HallAlgebra.mulAdjoint_toLin'_eq_expect_harishChandraRes`: on invertible classes, the
   Hall block average `δA` is Harish-Chandra restriction `harishChandraRes`, Hall cuspidality agrees
-  with cuspidality of class functions on `GL_n(k)`, and `∂_{d,f} A` pairs `f` with
-  `harishChandraRes`.
+  with cuspidality of class functions on `GL_n(k)`, so that it passes from `F` to the extension by
+  zero of `F|_{GL_n(k)}`, and `∂_{d,f} A` pairs `f` with `harishChandraRes`.
 * `TauCeti.HallAlgebra.expect_conj_harishChandraInd_mul`: Harish-Chandra adjunction between
   `harishChandraInd` and `harishChandraRes` on invertible class functions.
 
@@ -588,6 +589,18 @@ theorem isCuspidal_extendByZero_iff {n : ℕ} (Y : ClassFunction ℂ (GL (Fin n)
           hunit (isUnit_of_isUnit_rep_ofEnd_fromBlocks_zero₂₁ hu)
     · refine Finset.expect_eq_zero fun M _ ↦ extendByZero_eq_zero_of_dim_ne Y ?_
       simpa only [dim_ofEnd_toLin', Fintype.card_sum, Fintype.card_fin] using hdim
+
+/-- If `F : HallAlgebra k` is cuspidal, then so is the extension by zero of its restriction to
+`GL_n(k)`, which differs from the part of `F` of rank `n` in that it vanishes at the singular
+matrices. -/
+theorem IsCuspidal.extendByZero_toClassFunction {F : HallAlgebra k} (hF : F.IsCuspidal) (n : ℕ) :
+    (extendByZero (Fin n) (F.toClassFunction (Fin n))).IsCuspidal := by
+  refine (isCuspidal_extendByZero_iff _).2 fun m₁ m₂ h hm₁ hm₂ a b ↦ ?_
+  have : NeZero m₁ := ⟨hm₁⟩
+  have : NeZero m₂ := ⟨hm₂⟩
+  rw [← hF.harishChandraRes_eq_zero a b]
+  refine congrArg (harishChandraRes · a b) (Subtype.ext (funext fun g ↦ ?_))
+  rw [ClassFunction.comap_apply, MulEquiv.coe_toMonoidHom, ← toClassFunction_reindexGL]
 
 /-- On invertible classes, `mulAdjoint #n₂ f F` pairs `f` on `GL n₂ k` with the Harish-Chandra
 restriction `harishChandraRes (F.toClassFunction (n₁ ⊕ n₂))`. -/
