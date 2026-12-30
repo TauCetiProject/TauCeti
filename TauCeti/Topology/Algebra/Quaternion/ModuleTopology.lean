@@ -50,22 +50,6 @@ theorem isHomeomorph_equivTuple : IsHomeomorph (equivTuple a b c) := by
   simpa only [LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology, coe_linearEquivTuple]
     using (linearEquivTuple a b c).toContinuousLinearEquivOfIsModuleTopology.isHomeomorph
 
-/-- The scalar inclusion is a topological embedding for the module topology. -/
-@[fun_prop]
-theorem isEmbedding_algebraMap : IsEmbedding (algebraMap R ℍ[R,a,b,c]) := by
-  exact Function.LeftInverse.isEmbedding (g := algebraMap R ℍ[R,a,b,c])
-    (f := reₗ a b c) (fun r ↦ by simp [algebraMap_eq])
-    (IsModuleTopology.continuous_of_linearMap _) (continuous_algebraMap ..)
-
-/-- Over a Hausdorff base the scalar quaternions form a closed copy of the base ring. -/
-@[fun_prop]
-theorem isClosedEmbedding_algebraMap [T2Space R] :
-    IsClosedEmbedding (algebraMap R ℍ[R,a,b,c]) := by
-  have := TauCeti.ModuleTopology.t2Space (basisOneIJK a b c)
-  exact Function.LeftInverse.isClosedEmbedding (g := algebraMap R ℍ[R,a,b,c])
-    (f := reₗ a b c) (fun r ↦ by simp [algebraMap_eq])
-    (IsModuleTopology.continuous_of_linearMap _) (continuous_algebraMap ..)
-
 /-- A quaternion algebra with the module topology is a topological ring. -/
 instance isTopologicalRing : IsTopologicalRing ℍ[R,a,b,c] :=
   IsModuleTopology.isTopologicalRing R ℍ[R,a,b,c]
@@ -82,6 +66,21 @@ instance locallyCompactSpace [LocallyCompactSpace R] : LocallyCompactSpace ℍ[R
 instance secondCountableTopology [SecondCountableTopology R] :
     SecondCountableTopology ℍ[R,a,b,c] :=
   TauCeti.ModuleTopology.secondCountableTopology (basisOneIJK a b c)
+
+/-- The scalar inclusion is a topological embedding for the module topology. -/
+@[fun_prop]
+theorem isEmbedding_algebraMap : IsEmbedding (algebraMap R ℍ[R,a,b,c]) := by
+  exact Function.LeftInverse.isEmbedding (g := algebraMap R ℍ[R,a,b,c])
+    (f := reₗ a b c) (fun r ↦ by simp [algebraMap_eq])
+    (IsModuleTopology.continuous_of_linearMap _) (continuous_algebraMap ..)
+
+/-- Over a Hausdorff base the scalar quaternions form a closed copy of the base ring. -/
+@[fun_prop]
+theorem isClosedEmbedding_algebraMap [T2Space R] :
+    IsClosedEmbedding (algebraMap R ℍ[R,a,b,c]) :=
+  Function.LeftInverse.isClosedEmbedding (g := algebraMap R ℍ[R,a,b,c])
+    (f := reₗ a b c) (fun r ↦ by simp [algebraMap_eq])
+    (IsModuleTopology.continuous_of_linearMap _) (continuous_algebraMap ..)
 
 /-- The unit group of a quaternion algebra over a σ-compact Hausdorff ring is σ-compact. -/
 instance sigmaCompactSpace_units [T2Space R] [SigmaCompactSpace R] :

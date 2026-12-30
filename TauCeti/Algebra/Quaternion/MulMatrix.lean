@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.Quaternion.NormForm
+import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Algebra.Central.Quaternion
 
 /-!
@@ -194,10 +195,8 @@ theorem transpose_mul_toMatrix_mulRight (a : ℍ[R]) :
 is `‖a‖ ^ 4`. -/
 @[simp]
 theorem det_mulLeft (a : ℍ[R]) : LinearMap.det (LinearMap.mulLeft R a) = normSq a ^ 2 := by
-  have h : LinearMap.mulLeft R a = Algebra.lmul R ℍ[R] a := by
-    ext1 x
-    simp
-  rw [h, ← Algebra.norm_apply, normSq_eq_normForm, Algebra.norm_quaternionAlgebra_apply]
+  rw [← TauCeti.Algebra.lmul_eq_mulLeft, ← Algebra.norm_apply, normSq_eq_normForm,
+    Algebra.norm_quaternionAlgebra_apply]
 
 /-- The determinant of right multiplication by a quaternion `a` is `normSq a ^ 2`; over `ℝ` this
 is `‖a‖ ^ 4`. -/

@@ -76,8 +76,8 @@ theorem unitsMap_mapAlgHom :
         adelicUnitEmbedding a b :=
   MonoidHom.ext fun γ ↦ Units.ext (by simp)
 
+-- Not `@[simp]`: `mem_normOneUnits_iff` rewrites the left-hand side.
 /-- **The product formula.** The rational units `ℍ[F,a,b]ˣ` have norm one in `ℍ[𝔸_F,a,b]ˣ`. -/
-@[simp]
 theorem adelicUnitEmbedding_mem_normOneUnits (γ : ℍ[F,(a : F),(b : F)]ˣ) :
     adelicUnitEmbedding a b γ ∈
       normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] := by

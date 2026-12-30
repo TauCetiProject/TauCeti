@@ -19,7 +19,8 @@ Let `D` be a finite-dimensional division algebra over a number field `K`, with a
 (`TauCeti.GlobalNumberFields.normOneUnits`). Then the quotients `Dˣ \ D(𝔸)¹` and
 `Dˣ 𝔸ˣ \ D(𝔸)ˣ` are compact. For `D = K` the first is the compactness of the group of idele classes
 of norm one, which contains the finiteness of the class number and Dirichlet's unit theorem. For
-matrix algebras both fail: `D` must have no zero divisors.
+the matrix algebras `Mₙ(K)` with `n ≥ 2` both fail, so the hypothesis that `D` is a division algebra
+cannot simply be dropped.
 
 The proof applies Minkowski's first theorem over the adeles to left multiplication on `D(𝔸)`, a
 free `𝔸`-module of rank `n = [D : K]`. Fix an idele `t` of large norm. For `g ∈ D(𝔸)¹` the
