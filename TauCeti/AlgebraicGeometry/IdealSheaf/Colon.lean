@@ -6,7 +6,9 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.RingTheory.Localization.Colon
+import TauCeti.RingTheory.Ideal.Annihilator
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
@@ -23,15 +25,17 @@ The colon by `I` of the ideal sheaf of a closed subset `W` is the ideal sheaf of
 `W \ V(I)` (`TopologicalSpace.Closeds.vanishingIdeal_colon`).
 
 The colon `(0 : I)` is the ideal sheaf residual to `I`. On a reduced scheme it is the ideal sheaf of
-the closure of the complement of `V(I)` (`Scheme.IdealSheafData.bot_colon`), and it intersects `I`
-in zero (`Scheme.IdealSheafData.bot_colon_inf_self`). On a reduced scheme, the ideal sheaf residual
+the closure of the complement of `V(I)` (`Scheme.IdealSheafData.bot_colon`; on one affine open with
+a reduced ring of functions, `Scheme.IdealSheafData.annihilator_ideal`), and it intersects `I` in
+zero (`Scheme.IdealSheafData.bot_colon_inf_self`). On a reduced scheme, the ideal sheaf residual
 to that of a closed subset `Z` is the ideal sheaf of the closure of the complement of `Z`
-(`TopologicalSpace.Closeds.bot_colon_vanishingIdeal`), and the ideal sheaf residual to that of the
-closure of the complement of any subset `Z` is the ideal sheaf of the closure of the interior of `Z`
-(`Set.bot_colon_vanishingIdeal_closure_compl`). If `V(I) ⟶ X` is locally of finite presentation, the
-section ideals of `(0 : I)` on affine opens are the annihilators of those of `I`
-(`Scheme.IdealSheafData.ideal_bot_colon`), and the stalk ideals of `(D : I)` are the colons of those
-of `D` by those of `I` (`Scheme.IdealSheafData.stalkIdeal_colon`).
+(`TopologicalSpace.Closeds.bot_colon_vanishingIdeal`; on one affine open with a reduced ring of
+functions, `TopologicalSpace.Closeds.annihilator_ideal_vanishingIdeal`), and the ideal sheaf
+residual to that of the closure of the complement of any subset `Z` is the ideal sheaf of the
+closure of the interior of `Z` (`Set.bot_colon_vanishingIdeal_closure_compl`). If `V(I) ⟶ X` is
+locally of finite presentation, the section ideals of `(0 : I)` on affine opens are the annihilators
+of those of `I` (`Scheme.IdealSheafData.ideal_bot_colon`), and the stalk ideals of `(D : I)` are the
+colons of those of `D` by those of `I` (`Scheme.IdealSheafData.stalkIdeal_colon`).
 -/
 
 public section
@@ -263,6 +267,31 @@ theorem ideal_bot_colon (I : X.IdealSheafData) [LocallyOfFinitePresentation I.su
     (V : X.affineOpens) :
     ((⊥ : X.IdealSheafData).colon I).ideal V = (I.ideal V).annihilator := by
   rw [ideal_colon _ _ I.fg_ideal, ideal_bot, Pi.bot_apply, Submodule.bot_colon]
+
+open TopologicalSpace in
+/-- On an affine open `V` with reduced ring of functions, the annihilator of the ideal of an ideal
+sheaf `I` is the ideal of the closure of the complement of `V(I)`. -/
+theorem annihilator_ideal (I : X.IdealSheafData) (V : X.affineOpens) [_root_.IsReduced Γ(X, V)] :
+    (I.ideal V).annihilator = (vanishingIdeal (Closeds.closure (I.support : Set X)ᶜ)).ideal V := by
+  have hV : IsAffineOpen V.val := V.property
+  -- The chart `Spec Γ(X, V) ⟶ X`, as a map on the prime spectrum.
+  obtain ⟨e, he, hc, hI, h⟩ : ∃ e : PrimeSpectrum Γ(X, V) → X, IsOpenMap e ∧ Continuous e ∧
+      e ⁻¹' I.support = PrimeSpectrum.zeroLocus (I.ideal V : Set Γ(X, V)) ∧
+      ∀ W : Closeds X, (vanishingIdeal W).ideal V = PrimeSpectrum.vanishingIdeal (e ⁻¹' W) :=
+    ⟨hV.fromSpec, hV.fromSpec.isOpenMap, hV.fromSpec.continuous, I.fromSpec_preimage_support hV,
+      (vanishingIdeal_ideal · V)⟩
+  rw [h, Closeds.coe_closure, he.preimage_closure_eq_closure_preimage hc,
+    PrimeSpectrum.vanishingIdeal_closure]
+  simp [hI]
+
+open TopologicalSpace in
+/-- On an affine open `V` with reduced ring of functions, the annihilator of the ideal of a closed
+subset `Z` of a scheme is the ideal of the closure of the complement of `Z`. -/
+theorem _root_.TopologicalSpace.Closeds.annihilator_ideal_vanishingIdeal (Z : Closeds X)
+    (V : X.affineOpens) [_root_.IsReduced Γ(X, V)] :
+    ((vanishingIdeal Z).ideal V).annihilator =
+      (vanishingIdeal (Closeds.closure (Z : Set X)ᶜ)).ideal V := by
+  rw [annihilator_ideal, support_vanishingIdeal]
 
 /-- Let `D` and `I` be ideal sheaves on `X` such that the closed subscheme `V(I) ⟶ X` is locally of
 finite presentation, as it always is if `X` is locally Noetherian. Then the colon ideal sheaf
