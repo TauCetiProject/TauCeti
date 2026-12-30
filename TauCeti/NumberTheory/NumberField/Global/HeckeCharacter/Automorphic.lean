@@ -74,8 +74,8 @@ def toSmoothCharacter : HeckeCharacter K →*
     mem_smoothCharacters_iff_continuous.2 <|
       (χ.continuous.comp QuotientGroup.continuous_mk).comp
         (ideleEquivMixedUnitsProd K).symm.continuous⟩
-  map_one' := rfl
-  map_mul' _ _ := rfl
+  map_one' := Subtype.ext (MonoidHom.ext fun _ ↦ by simp)
+  map_mul' _ _ := Subtype.ext (MonoidHom.ext fun _ ↦ by simp)
 
 open scoped Classical in
 /-- The smooth character of `χ` takes the value of `χ` at the class of the corresponding idele. -/

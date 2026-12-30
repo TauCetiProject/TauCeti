@@ -90,10 +90,11 @@ theorem ideleEquivMixedUnitsProd_symm_apply
       IdeleGroup.ofInfiniteIdele (𝓞 K) K
           (Units.map ((InfiniteAdeleRing.ringEquiv_mixedSpace K).symm : _ →* _) p.1) *
         IdeleGroup.ofFiniteIdele (𝓞 K) K p.2 := by
-  refine (ideleEquivMixedUnitsProd K).symm_apply_eq.2 ?_
-  rw [map_mul, ideleEquivMixedUnitsProd_ofInfiniteIdele, ideleEquivMixedUnitsProd_ofFiniteIdele]
-  exact Prod.ext (Units.ext (by simp only [Prod.fst_mul, mul_one, Units.coe_map,
-    MonoidHom.coe_ofClass, RingEquiv.apply_symm_apply])) (one_mul _).symm
+  rw [ideleEquivMixedUnitsProd, ContinuousMulEquiv.symm_trans_apply,
+    IdeleGroup.prodUnits_symm_eq_ofInfiniteIdele_mul_ofFiniteIdele]
+  congr 2
+  · exact Units.ext (by simp)
+  · simp
 
 variable (K) in
 /-- The image of the principal ideles `Kˣ` in the units of the mixed space times the finite

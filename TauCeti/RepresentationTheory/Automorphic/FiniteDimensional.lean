@@ -80,7 +80,9 @@ theorem rightTranslate_mulInvariantExp_mem [CompleteSpace E] {X : GroupLieAlgebr
   have hexp (i) : rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) (b i).val =
       ∑ k, NormedSpace.exp Q i k • (b k).val := by
     refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-    -- The values along `x exp(s X)` solve the linear system with matrix `Q`.
+    -- The values along `x exp(s X)` solve the linear system with matrix `Q`. The uniqueness theorem
+    -- is stated for square matrices, so every column of `P` is the vector of these values, and any
+    -- column of the solution gives them back.
     have h := Matrix.eq_exp_smul_mul_of_hasDerivWithinAt (Q := Q)
       (P := fun s ↦ .of fun i _ ↦
         (b i).val.val (x * mulInvariantExp (I := I) (G := G) (s • X), t))

@@ -82,7 +82,7 @@ theorem existsUnique_pi_subtype_iff {ι : Sort*} {α : ι → Sort*} {p : ∀ i,
 /-- If only points in the range of an injective map `f` satisfy `p`, then a unique point satisfies
 `p` if and only if a unique point of the source satisfies `p ∘ f`. For a bijective map this is
 `Function.Bijective.existsUnique_iff`. -/
-theorem Injective.existsUnique_iff_of_forall_mem_range {α β : Type*} {f : α → β}
+theorem Injective.existsUnique_iff_of_forall_mem_range {α : Sort*} {β : Type*} {f : α → β}
     (hf : Injective f) {p : β → Prop} (hp : ∀ b, p b → b ∈ Set.range f) :
     (∃! b, p b) ↔ ∃! a, p (f a) := by
   refine ⟨fun ⟨b, hb, h⟩ ↦ ?_, fun ⟨a, ha, h⟩ ↦ ⟨f a, ha, fun b hb ↦ ?_⟩⟩
