@@ -27,7 +27,10 @@ reassociation `((y, z), x) ↦ (y, (z, x))`
 tensor product of type `DA` bimodules over the idempotents of `A`
 (`TauCeti.TypeDAStructure.boxTensorTypeDA`) and `⊠ N` the box tensor product with a type `DD`
 structure (`TauCeti.TypeDAStructure.boxTensorTypeDD`), which pairs the extension `P ⊗ [I_E]` of a
-bimodule by the identity bimodule of `E` with `N` over the idempotents of `A ⊗ E`.
+bimodule by the identity bimodule of `E` with `N` over the idempotents of `A ⊗ E`. Each pair of
+factors is asked for a one-sided boundedness condition only: `Q` is left bounded or the operations
+of `P` vanish from some arity on; `N` is bounded or the operations of `P` vanish from some arity on;
+and `N` is bounded or the operations of `Q` vanish from some arity on.
 
 The proof reduces to the associativity with type `D` structures,
 `(P ⊠_I Q) ⊠_I N = P ⊠_I (Q ⊠_I N)`
@@ -100,31 +103,32 @@ variable (hιo : ∀ u v, u ≠ v → ιE u * ιE v = 0)
 include hιo in
 /-- **The coefficients of `(P ⊠ Q) ⊗ [I_E]` are those of `(P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])` on
 generators with matching idempotents of `E`.** Let `^B P_A` and `^A Q_C` be type `DA` bimodules,
-where the operations of `P` vanish from some arity on, and let `E` be a differential algebra whose
-idempotents are orthogonal cycles summing to `1`. Then the coefficient of `(P ⊠ Q) ⊗ [I_E]` from
-`(y ⊗ z) ⊗ u` to `(y' ⊗ z') ⊗ u'` is that of `(P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])` from
-`(y ⊗ u) ⊗ (z ⊗ u)` to `(y' ⊗ u') ⊗ (z' ⊗ u')`, whose two factors carry the same idempotents
+with `Q` left bounded or the operations of `P` vanishing from some arity on, and let `E` be a
+differential algebra whose idempotents are orthogonal cycles summing to `1`. Then the coefficient of
+`(P ⊠ Q) ⊗ [I_E]` from `(y ⊗ z) ⊗ u` to `(y' ⊗ z') ⊗ u'` is that of `(P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])`
+from `(y ⊗ u) ⊗ (z ⊗ u)` to `(y' ⊗ u') ⊗ (z' ⊗ u')`, whose two factors carry the same idempotents
 `u` and `u'` of `E`. -/
 theorem rTensor_boxTypeDA_coeff_apply (hdB : IsUngradedDGAlgebra dB)
-    (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C ⊗[R] E) (y y' : Y) (z z' : Z)
-    (u u' : U) :
-    ((P.boxTypeDA Q hdB (.inr hK)).rTensor ιE hE hι hιι hsum).coeff n c ((y, z), u) ((y', z'), u') =
+    (hPQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C ⊗[R] E)
+    (y y' : Y) (z z' : Z) (u u' : U) :
+    ((P.boxTypeDA Q hdB hPQ).rTensor ιE hE hι hιι hsum).coeff n c ((y, z), u) ((y', z'), u') =
       (P.rTensor ιE hE hι hιι hsum).boxTypeDACoeff (Q.rTensor ιE hE hι hιι hsum)
         (hdB.tensorProduct hE) n c ((y, u), (z, u)) ((y', u'), (z', u')) := by
-  obtain ⟨K, hK'⟩ := hK
+  -- Both coefficients are sums over the cuts into fewer than `K` blocks, for a common large `K`.
+  obtain ⟨K₁, hK₁⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB hPQ n
+  obtain ⟨K₂, hK₂⟩ := (P.rTensor ιE hE hι hιι hsum).exists_forall_ge_boxTypeDACoeff_eq_sum
+    (Q.rTensor ιE hE hι hιι hsum) (hdB.tensorProduct hE)
+    (hPQ.imp (fun hQ => hQ.rTensor) P.exists_forall_ge_rTensor_coeff_eq_zero) n
   -- Both sides are multilinear in the inputs, so it suffices to compare them on pure tensors.
   have hext := MultilinearMap.map_apply_eq_map_apply_of_tmul
-    (f := ((P.boxTypeDA Q hdB (.inr ⟨K, hK'⟩)).rTensor ιE hE hι hιι hsum).coeff n)
+    (f := ((P.boxTypeDA Q hdB hPQ).rTensor ιE hE hι hιι hsum).coeff n)
     (g := (P.rTensor ιE hE hι hιι hsum).boxTypeDACoeff (Q.rTensor ιE hE hι hιι hsum)
       (hdB.tensorProduct hE) n)
     (Matrix.entryLinearMap R (B ⊗[R] E) ((y, z), u) ((y', z'), u'))
     (Matrix.entryLinearMap R (B ⊗[R] E) ((y, u), (z, u)) ((y', u'), (z', u')))
     (m := c) fun a e => by
     simp only [Matrix.entryLinearMap_apply, rTensor_coeff_tmul_apply, boxTypeDA_coeff,
-      P.boxTypeDACoeff_eq_sum Q hdB hK',
-      (P.rTensor ιE hE hι hιι hsum).boxTypeDACoeff_eq_sum (Q.rTensor ιE hE hι hιι hsum)
-        (hdB.tensorProduct hE) (fun k hk => P.rTensor_coeff_eq_zero (hK' k hk)),
-      TensorProduct.sum_tmul]
+      hK₁ (max K₁ K₂) (le_max_left _ _), hK₂ (max K₁ K₂) (le_max_right _ _), TensorProduct.sum_tmul]
     refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ => ?_
     simp only [blockMatrix_rTensor_tmul_apply, rTensor_coeff_tmul_apply]
     rw [← (Equiv.arrowProdEquivProdArrow _ _ _).symm.sum_comp, Fintype.sum_prod_type]
@@ -224,45 +228,49 @@ coefficient of `((P ⊠_I Q) ⊗ [I_E]) ⊠ N` from `((y ⊗ z) ⊗ u) ⊗ x` is
 `(P ⊗ [I_E]) ⊠ (Q ⊠ N)` from `(y ⊗ u) ⊗ (z ⊗ x)`, where `u` is the idempotent of `E` of `x`. -/
 private theorem boxCoeff_rTensor_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA)
     (hdB : IsUngradedDGAlgebra dB) (hP : P.IsRightIdemCompatible ιA idemA)
-    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
+    (hPQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hPN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hQ : Q.IsRightIdemCompatible ιC idemC) (hιC : ∀ s t, s ≠ t → ιC s * ιC t = 0)
     (hιo : ∀ u v, u ≠ v → ιE u * ιE v = 0) (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0)
     (p p' : {p : Y × Z // idemA p.1 = Q.idem p.2}) (x x' : X)
     (hx : idemC p.val.2 = (N.idem x).1) (hx' : idemC p'.val.2 = (N.idem x').1) :
-    ((P.boxTensorTypeDA Q hP hιA hdB (.inr hK)).rTensor ιE hE hι hιι hsum).boxCoeff N
+    ((P.boxTensorTypeDA Q hP hιA hdB hPQ).rTensor ιE hE hι hιι hsum).boxCoeff N
         ((p, (N.idem x).2), x) ((p', (N.idem x').2), x') =
       (P.rTensor ιE hE hι hιι hsum).boxCoeff (Q.boxTensorTypeDD N hQ hιC hdA hE hι hιι hsum hιo hQN)
         ((p.val.1, (N.idem x).2), ⟨(p.val.2, x), hx⟩)
         ((p'.val.1, (N.idem x').2), ⟨(p'.val.2, x'), hx'⟩) := by
-  have hK' : ∃ K, ∀ k, K ≤ k → (P.rTensor ιE hE hι hιι hsum).coeff k = 0 :=
-    hK.imp fun K hK => fun k hk => P.rTensor_coeff_eq_zero (hK k hk)
+  have hPQ' : (Q.rTensor ιE hE hι hιι hsum).IsLeftBounded ∨
+      ∃ K, ∀ k, K ≤ k → (P.rTensor ιE hE hι hιι hsum).coeff k = 0 :=
+    hPQ.imp (fun hQ => hQ.rTensor) P.exists_forall_ge_rTensor_coeff_eq_zero
   have hQN' : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → (Q.rTensor ιE hE hι hιι hsum).coeff l = 0 :=
-    hQN.imp_right fun ⟨L, hL⟩ => ⟨L, fun l hl => Q.rTensor_coeff_eq_zero (hL l hl)⟩
+    hQN.imp_right Q.exists_forall_ge_rTensor_coeff_eq_zero
   set u := (N.idem x).2
   set u' := (N.idem x').2
   calc _ = ((P.rTensor ιE hE hι hιι hsum).boxTypeDA (Q.rTensor ιE hE hι hιι hsum)
-          (hdB.tensorProduct hE) (.inr hK')).boxCoeff N (((p.val.1, u), (p.val.2, u)), x)
+          (hdB.tensorProduct hE) hPQ').boxCoeff N (((p.val.1, u), (p.val.2, u)), x)
           (((p'.val.1, u'), (p'.val.2, u')), x') := by
         -- `(P ⊠_I Q) ⊗ [I_E]` is `(P ⊗ [I_E]) ⊠ (Q ⊗ [I_E])` on these generators.
         rw [boxCoeff_eq_boxMatrix, boxCoeff_eq_boxMatrix]
         refine (boxMatrix_apply_congr ((P.rTensor ιE hE hι hιι hsum).boxTypeDA
-          (Q.rTensor ιE hE hι hιι hsum) (hdB.tensorProduct hE) (.inr hK')).coeff N
-          ((P.boxTensorTypeDA Q hP hιA hdB (.inr hK)).rTensor ιE hE hι hιι hsum).coeff
+          (Q.rTensor ιE hE hι hιι hsum) (hdB.tensorProduct hE) hPQ').coeff N
+          ((P.boxTensorTypeDA Q hP hιA hdB hPQ).rTensor ιE hE hι hιι hsum).coeff
           (fun q => ((q.1.val.1, q.2), (q.1.val.2, q.2)))
           (fun q => ((q.1.val.1, q.2), (q.1.val.2, q.2))) (fun k a i j => ?_) (p, u) (p', u') x
           x').symm
         have hcoeff : ∀ n a (i j : {p : Y × Z // idemA p.1 = Q.idem p.2}),
-            (P.boxTypeDA Q hdB (.inr hK)).coeff n a i.val j.val =
-              (P.boxTensorTypeDA Q hP hιA hdB (.inr hK)).coeff n a i j := fun n a i j => by
+            (P.boxTypeDA Q hdB hPQ).coeff n a i.val j.val =
+              (P.boxTensorTypeDA Q hP hιA hdB hPQ).coeff n a i j := fun n a i j => by
           rw [boxTensorTypeDA_coeff, boxTypeDA_coeff]
-        rw [boxTypeDA_coeff, ← rTensor_boxTypeDA_coeff_apply P Q hιo hdB hK]
-        exact rTensor_coeff_apply_congr (P.boxTypeDA Q hdB (.inr hK))
-          (P.boxTensorTypeDA Q hP hιA hdB (.inr hK))
+        rw [boxTypeDA_coeff, ← rTensor_boxTypeDA_coeff_apply P Q hιo hdB hPQ]
+        exact rTensor_coeff_apply_congr (P.boxTypeDA Q hdB hPQ)
+          (P.boxTensorTypeDA Q hP hιA hdB hPQ)
           Subtype.val hcoeff k a i.1 j.1 i.2 j.2
     _ = (P.rTensor ιE hE hι hιι hsum).boxCoeff
           ((Q.rTensor ιE hE hι hιι hsum).boxTypeD N (hdA.tensorProduct hE) hQN')
           ((p.val.1, u), ((p.val.2, u), x)) ((p'.val.1, u'), ((p'.val.2, u'), x')) :=
-        boxCoeff_boxTypeDA _ _ N (hdA.tensorProduct hE) (hdB.tensorProduct hE) hK' hQN' _ _ _ _ _ _
+        boxCoeff_boxTypeDA _ _ N (hdA.tensorProduct hE) (hdB.tensorProduct hE) hPQ'
+          (hPN.imp_right P.exists_forall_ge_rTensor_coeff_eq_zero) hQN' _ _ _ _ _ _
     _ = (P.rTensor ιE hE hι hιι hsum).boxCoeff
           ((Q.rTensor ιE hE hι hιι hsum).boxTensorTypeD N (hQ.rTensor hιo)
             (Algebra.TensorProduct.tmul_mul_tmul_eq_zero_of_ne hιC hιo) (hdA.tensorProduct hE)
@@ -282,30 +290,34 @@ private theorem boxCoeff_rTensor_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA)
 `(P ⊠_I Q) ⊠ N = P ⊠ (Q ⊠ N)`.** For type `DA` bimodules `^B P_A` and `^A Q_C` compatible with
 right idempotents `idemA` and `idemC`, over orthogonal idempotents of `A` and of `C`, and a type
 `DD` structure `N` over `C` and a differential algebra `E` whose idempotents are orthogonal cycles
-summing to `1`, the operations of `P` vanishing from some arity on and `N` bounded or the
-operations of `Q` vanishing from some arity on, the type `DD` structures `(P ⊠_I Q) ⊠ N` and
-`P ⊠ (Q ⊠ N)` over `B` and `E` agree once their generators are identified by the reassociation
-`((y, z), x) ↦ (y, (z, x))` (`TauCeti.TypeDAStructure.boxTensorTypeDDGeneratorsAssoc`). -/
+summing to `1`, suppose that each pair of factors satisfies a one-sided boundedness condition: `Q`
+is left bounded or the operations of `P` vanish from some arity on; `N` is bounded or the operations
+of `P` vanish from some arity on; and `N` is bounded or the operations of `Q` vanish from some arity
+on. Then the type `DD` structures `(P ⊠_I Q) ⊠ N` and `P ⊠ (Q ⊠ N)` over `B` and `E` agree once
+their generators are identified by the reassociation `((y, z), x) ↦ (y, (z, x))`
+(`TauCeti.TypeDAStructure.boxTensorTypeDDGeneratorsAssoc`). -/
 theorem reindex_boxTensorTypeDD_boxTensorTypeDA (hdA : IsUngradedDGAlgebra dA)
     (hdB : IsUngradedDGAlgebra dB) (hP : P.IsRightIdemCompatible ιA idemA)
-    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hK : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
+    (hPQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hPN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hQ : Q.IsRightIdemCompatible ιC idemC) (hιC : ∀ s t, s ≠ t → ιC s * ιC t = 0)
     (hE : IsUngradedDGAlgebra dE) (hι : ∀ u, dE (ιE u) = 0) (hιι : ∀ u, ιE u * ιE u = ιE u)
     (hsum : ∑ u, ιE u = 1) (hιo : ∀ u v, u ≠ v → ιE u * ιE v = 0)
     (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
-    ((P.boxTensorTypeDA Q hP hιA hdB (.inr hK)).boxTensorTypeDD N
+    ((P.boxTensorTypeDA Q hP hιA hdB hPQ).boxTensorTypeDD N
         (IsRightIdemCompatible.boxTensorTypeDA P hQ) hιC hdB hE hι hιι hsum hιo
-        (hQN.imp_right (P.exists_forall_ge_boxTensorTypeDA_coeff_eq_zero Q hK))).reindex
+        (P.or_exists_forall_ge_boxTensorTypeDA_coeff_eq_zero Q hPN hQN)).reindex
         (Q.boxTensorTypeDDGeneratorsAssoc N hQ hιC hdA hE hι hιι hsum hιo hQN) =
       P.boxTensorTypeDD (Q.boxTensorTypeDD N hQ hιC hdA hE hι hιι hsum hιo hQN) hP hιA hdB hE hι
-        hιι hsum hιo (Or.inr hK) := by
+        hιι hsum hιo (isBounded_boxTensorTypeDD_or hPQ hPN hQ hιC hdA hE hι hιι hsum hιo hQN) := by
   refine TypeDStructure.ext (funext fun r => ?_) (Matrix.ext fun r r' => ?_)
   · simp only [TypeDStructure.reindex_idem, boxTensorTypeDD_idem, boxTensorTypeDA_idem,
       coe_fst_boxTensorTypeDDGeneratorsAssoc_symm_apply,
       snd_boxTensorTypeDDGeneratorsAssoc_symm_apply]
   · rw [TypeDStructure.reindex_coeff, boxTensorTypeDD_coeff, boxTensorTypeDD_coeff]
     simp only [boxTensorTypeDD_idem]
-    exact boxCoeff_rTensor_boxTensorTypeDA P Q N hdA hdB hP hιA hK hQ hιC hιo hQN _ _ _ _
+    exact boxCoeff_rTensor_boxTensorTypeDA P Q N hdA hdB hP hιA hPQ hPN hQ hιC hιo hQN _ _ _ _
       r.val.2.property r'.val.2.property
 
 end Associativity

@@ -166,6 +166,30 @@ theorem intDualAverage_eq {n : ℕ} (hn : n ≠ 0) {l : Module.Dual ℤ (Additiv
   rw [intDualAverage, MonoidHom.newtonPoint_constVAddHom hn hl, TensorProduct.comm_tmul,
     AddMonoidHom.coe_ofClass]
 
+/-- At a positive period, the rational average of an integral dual vector vanishes precisely
+when the sum of its translates is zero. -/
+theorem intDualAverage_eq_zero_iff_sum_eq_zero {n : ℕ} (hn : n ≠ 0)
+    {l : Module.Dual ℤ (Additive X)} (hl : IsPeriodicPt s.intDualAddEquiv n l) :
+    s.intDualAverage l = 0 ↔ ∑ i ∈ Finset.range n, s.intDualAddEquiv^[i] l = 0 := by
+  have := HasUniqueDiv.of_isTorsionFree ℤ (Module.Dual ℤ (Additive X))
+  rw [intDualAverage, LinearEquiv.map_eq_zero_iff,
+    (MonoidHom.isNormTranslation_constVAddHom hn hl).newtonPoint_eq_zero_iff,
+    isOfFinAddOrder_iff_eq_zero, AddMonoidHom.coe_ofClass]
+
+/-- If every integral dual vector is periodic, its average vanishes exactly when its
+coinvariant class is torsion. -/
+theorem intDualAverage_eq_zero_iff_isOfFinAddOrder
+    (hp : ∀ m, m ∈ periodicPts s.intDualAddEquiv) (l : Module.Dual ℤ (Additive X)) :
+    s.intDualAverage l = 0 ↔
+      IsOfFinAddOrder (Coinvariants.mk s.intDualAddEquiv.zpowersRepresentation l) := by
+  rw [AddEquiv.isOfFinAddOrder_mk_zpowersRepresentation_iff _ hp]
+  constructor
+  · intro h
+    obtain ⟨n, hn, hl⟩ := hp l
+    exact ⟨n, hn.ne', hl, (s.intDualAverage_eq_zero_iff_sum_eq_zero hn.ne' hl).mp h⟩
+  · rintro ⟨n, hn, hl, h⟩
+    exact (s.intDualAverage_eq_zero_iff_sum_eq_zero hn hl).mpr h
+
 /-- The averages of `λ` and `m + λ - s m` agree if `m` is periodic under `s`. -/
 theorem intDualAverage_add_sub {m : Module.Dual ℤ (Additive X)}
     (hm : m ∈ periodicPts s.intDualAddEquiv) (l : Module.Dual ℤ (Additive X)) :

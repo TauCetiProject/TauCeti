@@ -18,6 +18,7 @@ import Mathlib.Analysis.Normed.Field.Ultra
 import Mathlib.Analysis.Normed.Unbundled.IsPowMulTrivial
 import Mathlib.RingTheory.Algebraic.Integral
 import TauCeti.Analysis.AbsoluteValue.Rpow
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -242,12 +243,8 @@ variable {R : Type*} [Semiring R] (v : AbsoluteValue R ℝ) (hv : IsNonarchimede
 absolute value. The strong triangle inequality is what makes it subadditive; for an archimedean
 `v` and `t > 1` it is in general not an absolute value. -/
 noncomputable def nonarchRpow : AbsoluteValue R ℝ :=
-  v.rpow ht fun x y ↦ by
-    have hmax : v (x + y) ^ t ≤ max (v x ^ t) (v y ^ t) := by
-      rw [← Real.rpow_max (v.nonneg x) (v.nonneg y) ht.le]
-      exact Real.rpow_le_rpow (v.nonneg _) (hv x y) ht.le
-    exact hmax.trans (max_le_add_of_nonneg (Real.rpow_nonneg (v.nonneg x) t)
-      (Real.rpow_nonneg (v.nonneg y) t))
+  v.rpow ht fun x y ↦ (hv.rpow v.nonneg ht.le x y).trans
+    (max_le_add_of_nonneg (Real.rpow_nonneg (v.nonneg x) t) (Real.rpow_nonneg (v.nonneg y) t))
 
 @[simp]
 theorem nonarchRpow_apply (x : R) : v.nonarchRpow hv ht x = v x ^ t :=
@@ -255,8 +252,7 @@ theorem nonarchRpow_apply (x : R) : v.nonarchRpow hv ht x = v x ^ t :=
 
 /-- A real power of a nonarchimedean absolute value is nonarchimedean. -/
 theorem isNonarchimedean_nonarchRpow : IsNonarchimedean (v.nonarchRpow hv ht) := fun x y ↦ by
-  simpa [Real.rpow_max (v.nonneg x) (v.nonneg y) ht.le] using
-    Real.rpow_le_rpow (v.nonneg _) (hv x y) ht.le
+  simpa using hv.rpow v.nonneg ht.le x y
 
 /-- A nonarchimedean absolute value is equivalent to each of its positive real powers. -/
 theorem isEquiv_nonarchRpow : v.IsEquiv (v.nonarchRpow hv ht) :=

@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
+public import TauCeti.RingTheory.MvPolynomial.Automorphism.Degree
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Tame
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Triangular
+import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.Algebra.MvPolynomial.Variables
@@ -49,6 +51,11 @@ representation `MvPolynomial.shearRep`.
   degree one.
   The degree of `c y + h(x)` is `max 1 (deg h)`, by
   `Polynomial.totalDegree_C_mul_X_add_toMvPolynomial`.
+* `AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup`: the degree of an
+  element of `J` is the degree of the image of `y`.
+* `AlgEquiv.totalDegree_shearAutHom`: the degree of the shear by `h` is `max 1 (deg h)`.
+* `AlgEquiv.totalDegree_inv_of_mem_triangularSubgroup`: an element of `J` and its inverse have the
+  same degree.
 * `MvPolynomial.mem_affineSubgroup_inf_triangularSubgroup_fin_two`: the explicit form of the
   elements of `B`.
 * `MvPolynomial.affineSubgroup_inf_triangularSubgroup_sup_range_shearAutHom`: `B` and the shears
@@ -71,18 +78,6 @@ open scoped Polynomial
 namespace MvPolynomial
 
 variable {R : Type*} [CommRing R]
-
-/-- The polynomials of total degree at most one in `R[x, y]` are the `p x + q y + r`. -/
-private theorem totalDegree_le_one_iff {f : MvPolynomial (Fin 2) R} :
-    f.totalDegree ≤ 1 ↔ ∃ p q r : R, f = C p * X 0 + C q * X 1 + C r := by
-  constructor
-  · intro hf
-    obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hf
-    exact ⟨_, _, _, by rw [AffineMap.toMvPolynomial_eq_sum, Fin.sum_univ_two]⟩
-  · rintro ⟨p, q, r, rfl⟩
-    exact (totalDegree_add _ _).trans <| max_le ((totalDegree_add _ _).trans <| max_le
-      (isHomogeneous_C_mul_X _ _).totalDegree_le (isHomogeneous_C_mul_X _ _).totalDegree_le)
-      (by simp)
 
 /-- A polynomial in `R[x, y]` not involving one of the variables is a polynomial in the other. -/
 private theorem exists_toMvPolynomial_eq {i j : Fin 2} (hij : i ≠ j) {p : MvPolynomial (Fin 2) R}
@@ -229,9 +224,9 @@ theorem affineProdUnitsAutHom_symm_apply_X_one (q : TauCeti.AffineGroup R × Rˣ
 theorem affineProdUnitsAutHom_mem_affineSubgroup (q : TauCeti.AffineGroup R × Rˣ) :
     affineProdUnitsAutHom q ∈ affineSubgroup (Fin 2) R :=
   mem_affineSubgroup.2 <| Fin.forall_fin_two.2
-    ⟨totalDegree_le_one_iff.2 ⟨((q.1.right⁻¹ : Rˣ) : R), 0,
+    ⟨totalDegree_le_one_iff_fin_two.2 ⟨((q.1.right⁻¹ : Rˣ) : R), 0,
       ((q.1.right⁻¹ : Rˣ) : R) * q.1.left.toAdd, by simp [mul_add]⟩,
-    totalDegree_le_one_iff.2 ⟨0, ((q.2⁻¹ : Rˣ) : R), 0, by simp⟩⟩
+    totalDegree_le_one_iff_fin_two.2 ⟨0, ((q.2⁻¹ : Rˣ) : R), 0, by simp⟩⟩
 
 theorem affineProdUnitsAutHom_mem_triangularSubgroup (q : TauCeti.AffineGroup R × Rˣ) :
     affineProdUnitsAutHom q ∈ triangularSubgroup (Fin 2) R :=
@@ -442,6 +437,41 @@ theorem mem_affineSubgroup_fin_two_iff_of_mem_triangularSubgroup [Nontrivial R]
     Polynomial.totalDegree_C_mul_X_add_toMvPolynomial Fin.zero_ne_one.symm c.ne_zero]
   omega
 
+/-- The degree of a triangular automorphism `x ↦ a x + b`, `y ↦ c y + h(x)` is the degree of the
+image of `y`. -/
+theorem _root_.AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup
+    {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
+    (hα : α ∈ triangularSubgroup (Fin 2) R) : α.totalDegree = (α (X 1)).totalDegree := by
+  cases subsingleton_or_nontrivial R
+  · rw [AlgEquiv.totalDegree_fin_two, Subsingleton.elim (α (X 0)) (α (X 1)), max_self]
+  rw [AlgEquiv.totalDegree_fin_two, totalDegree_apply_X_zero_of_mem_triangularSubgroup hα]
+  exact max_eq_right (α.totalDegree_apply_X_pos 1)
+
+/-- The degree of the shear `x ↦ x`, `y ↦ y + h(x)` is the larger of `1` and the degree of `h`. -/
+@[simp]
+theorem _root_.AlgEquiv.totalDegree_shearAutHom [Nontrivial R] (h : Multiplicative R[X]) :
+    (shearAutHom h).totalDegree = max 1 h.toAdd.natDegree := by
+  rw [AlgEquiv.totalDegree_eq_totalDegree_apply_X_one_of_mem_triangularSubgroup
+    (shearAutHom_mem_triangularSubgroup h), shearAutHom_apply_X_one]
+  simpa using Polynomial.totalDegree_C_mul_X_add_toMvPolynomial (R := R)
+    (Fin.zero_ne_one (n := 0)).symm one_ne_zero h.toAdd
+
+/-- A triangular automorphism of the plane and its inverse have the same degree. -/
+theorem _root_.AlgEquiv.totalDegree_inv_of_mem_triangularSubgroup
+    {α : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R}
+    (hα : α ∈ triangularSubgroup (Fin 2) R) : α⁻¹.totalDegree = α.totalDegree := by
+  cases subsingleton_or_nontrivial R
+  · rw [show α⁻¹ = α from AlgEquiv.ext fun _ ↦ Subsingleton.elim _ _]
+  obtain ⟨x, hx⟩ := (triangularSubgroupFinTwoEquiv R).surjective ⟨α, hα⟩
+  obtain rfl : _ = α := congrArg Subtype.val hx
+  have hq := affineProdUnitsAutHom_mem_affineSubgroup x.right
+  -- The inverse of the shear by `h` is the shear by `-h`, which has the same degree.
+  have hshear : (shearAutHom x.left)⁻¹.totalDegree = (shearAutHom x.left).totalDegree := by
+    simp [← map_inv]
+  rw [coe_triangularSubgroupFinTwoEquiv, mul_inv_rev,
+    AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_left (inv_mem hq),
+    AlgEquiv.totalDegree_mul_of_mem_affineSubgroup_right hq, hshear]
+
 /-! ### Affine triangular automorphisms, and generators -/
 
 /-- The affine triangular automorphisms of `R[x, y]` are the automorphisms `x ↦ a x + b`,
@@ -462,8 +492,8 @@ theorem mem_affineSubgroup_inf_triangularSubgroup_fin_two
     simp [add_assoc]
   · rintro ⟨a, b, c, d, e, h₀, h₁⟩
     exact ⟨mem_affineSubgroup.2 <| Fin.forall_fin_two.2
-        ⟨totalDegree_le_one_iff.2 ⟨a, 0, b, by simp [h₀]⟩,
-          totalDegree_le_one_iff.2 ⟨d, c, e, by rw [h₁, add_comm (C (c : R) * X 1)]⟩⟩,
+        ⟨totalDegree_le_one_iff_fin_two.2 ⟨a, 0, b, by simp [h₀]⟩,
+          totalDegree_le_one_iff_fin_two.2 ⟨d, c, e, by rw [h₁, add_comm (C (c : R) * X 1)]⟩⟩,
       mem_triangularSubgroup_fin_two.2
         ⟨a, b, c, Polynomial.C d * Polynomial.X + Polynomial.C e, h₀, by simp [h₁, add_assoc]⟩⟩
 
@@ -535,7 +565,7 @@ private theorem mem_sup_zpowers_swapAut {α : MvPolynomial (Fin 2) R ≃ₐ[R] M
     (h₁ : α (X 1) = C t * X 0 + C (s : R) * X 1 + C w) :
     α ∈ affineSubgroup (Fin 2) R ⊓ triangularSubgroup (Fin 2) R ⊔ Subgroup.zpowers (swapAut R) := by
   have hα : α ∈ affineSubgroup (Fin 2) R := mem_affineSubgroup.2 <| Fin.forall_fin_two.2
-    ⟨totalDegree_le_one_iff.2 ⟨_, _, _, h₀⟩, totalDegree_le_one_iff.2 ⟨_, _, _, h₁⟩⟩
+    ⟨totalDegree_le_one_iff_fin_two.2 ⟨_, _, _, h₀⟩, totalDegree_le_one_iff_fin_two.2 ⟨_, _, _, h₁⟩⟩
   -- Composing with `x ↦ x - q s⁻¹ y` removes `y` from the image of `x`.
   set l : R[X] := -(Polynomial.C (q * (s⁻¹ : Rˣ)) * Polynomial.X) with hl
   have hswap : swapAut R ∈ affineSubgroup (Fin 2) R ⊓ triangularSubgroup (Fin 2) R ⊔
@@ -570,8 +600,8 @@ theorem affineSubgroup_inf_triangularSubgroup_sup_zpowers_swapAut [IsLocalRing R
   refine le_antisymm (sup_le inf_le_left ?_) fun α hα ↦ ?_
   · rw [Subgroup.zpowers_le]
     exact swapAut_mem_affineSubgroup
-  obtain ⟨p, q, r, h₀⟩ := totalDegree_le_one_iff.1 (mem_affineSubgroup.1 hα 0)
-  obtain ⟨t, s, w, h₁⟩ := totalDegree_le_one_iff.1 (mem_affineSubgroup.1 hα 1)
+  obtain ⟨p, q, r, h₀⟩ := totalDegree_le_one_iff_fin_two.1 (mem_affineSubgroup.1 hα 0)
+  obtain ⟨t, s, w, h₁⟩ := totalDegree_le_one_iff_fin_two.1 (mem_affineSubgroup.1 hα 1)
   -- The Jacobian determinant `p s - q t` is a unit, so `s` or `q` is.
   have hu := (Matrix.isUnit_iff_isUnit_det _).1 (α.isUnit_jacobiMatrixAt 0)
   have hdet : (TauCeti.jacobiMatrixAt (fun i ↦ α (X i)) 0).det = p * s + -(q * t) := by

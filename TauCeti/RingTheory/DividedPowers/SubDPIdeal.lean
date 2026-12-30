@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 This file supplements `Mathlib.RingTheory.DividedPowers.SubDPIdeal` with stability of positive
 ordinary powers of a divided power ideal and a span-induction criterion for divided powers in
 multiplicative ideal families. It also shows how to factor divided power morphisms through
-sub-dp-ideals.
+sub-dp-ideals, and when a set generates `I` as a divided power ideal.
 
 ## Main results
 
@@ -24,6 +24,8 @@ sub-dp-ideals.
 * `DividedPowers.dpow_mem_of_mem_span_of_mul_le`: if `A : ℕ → Ideal R` satisfies `A 0 = ⊤` and
   `A i * A j ≤ A (i + j)`, and `hI.dpow k s ∈ A k` on a generating set `S ⊆ I`, then
   `hI.dpow k x ∈ A k` for all `x ∈ Ideal.span S`.
+* `DividedPowers.SubDPIdeal.span_eq_top_iff`: a set `S ⊆ I` generates `I` as a divided power ideal
+  if and only if the positive divided powers of its elements generate `I` as an ideal.
 -/
 
 public section
@@ -96,5 +98,27 @@ theorem dpow_mem_of_mem_span_of_mul_le {R : Type*} [CommSemiring R] {I : Ideal R
   · intro c a ha iha k
     rw [smul_eq_mul, hI.dpow_mul (hspanI ha)]
     exact (A k).mul_mem_left (c ^ k) (iha k)
+
+namespace SubDPIdeal
+
+variable {A : Type*} [CommSemiring A] {I : Ideal A} {hI : DividedPowers I} {S : Set A}
+
+/-- A set `S ⊆ I` generates `I` as a divided power ideal if and only if the elements `hI.dpow n x`
+with `n ≠ 0` and `x ∈ S` generate `I` as an ideal. -/
+theorem span_eq_top_iff (hS : S ⊆ I) :
+    SubDPIdeal.span hI S = ⊤ ↔
+      I = Ideal.span {y | ∃ (n : ℕ) (_ : n ≠ 0) (x : A) (_ : x ∈ S), y = hI.dpow n x} := by
+  rw [SubDPIdeal.ext_iff, span_carrier_eq_dpow_span hI hS]
+  -- The carrier of `⊤` is `I` by definition; Mathlib has no lemma for this.
+  exact eq_comm
+
+/-- A set that generates `I` as an ideal also generates it as a divided power ideal. -/
+theorem span_eq_top_of_eq_span (hS : I = Ideal.span S) : SubDPIdeal.span hI S = ⊤ := by
+  have hSI : S ⊆ I := hS ▸ Ideal.subset_span
+  refine (span_eq_top_iff hSI).2 (le_antisymm ?_ (hI.dpow_span_isSubideal hSI))
+  conv_lhs => rw [hS]
+  exact Ideal.span_mono fun s hs ↦ ⟨1, one_ne_zero, s, hs, (hI.dpow_one (hSI hs)).symm⟩
+
+end SubDPIdeal
 
 end DividedPowers

@@ -64,7 +64,7 @@ theorem exists_grpObj_isMonHom_comap (D : E.carrier.IdealSheafData)
         Over.mk ((D.comap g).subschemeι ≫ E'.structureMap) ⟶ Over.mk E'.structureMap) :=
   GroupScheme.exists_grpObj_isMonHom_comap (G := Over.mk E.structureMap)
     (G' := Over.mk E'.structureMap) hg.w
-    (by simpa only [mul_left, Over.mk_hom] using addition_comp_of_isPullback hg h0) D hD
+    (addition_comp_of_isPullback hg h0) D hD
 
 end EllipticCurveGeom
 

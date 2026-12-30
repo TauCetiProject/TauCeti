@@ -180,6 +180,6 @@ theorem IsRealCauchyRiemannOperator.contMDiff_and_apply_eq_zero_of_sectionPullba
   rw [A.image_tangentHom] at hz
   rw [A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD hz
     ((hs _).mdifferentiableAt (by simp)), (key i z hz).2]
-  exact (A.tangentHom.coord_zero i (by rwa [A.image_tangentHom])).symm
+  exact (A.tangentHom.coord_eq_zero (s := 0) (i := i) (by rwa [A.image_tangentHom]) rfl).symm
 
 end TauCeti

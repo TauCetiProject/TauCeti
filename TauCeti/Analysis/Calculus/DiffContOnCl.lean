@@ -12,7 +12,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Prod
 # Maps that are differentiable on a domain and continuous on its closure
 
 Precomposing with multiplication by a scalar `a` with `‖a‖ ≤ 1` preserves being differentiable on
-the ball `ball 0 R` and continuous on its closure (`DiffContOnCl.comp_const_mul`).
+the ball `ball 0 R` and continuous on its closure (`DiffContOnCl.comp_const_mul`). Precomposing with
+the affine map `z ↦ c + a * z` carries this property from `ball c (‖a‖ * R)` to `ball 0 R`
+(`DiffContOnCl.comp_const_add_mul`).
 
 A map `Φ : E → Π i, F' i` is differentiable on `s` and continuous on `closure s` exactly when each
 coordinate is (`TauCeti.diffContOnCl_pi`). The assembly lemma
@@ -70,3 +72,17 @@ theorem DiffContOnCl.comp_const_mul {𝕜 E : Type*} [NontriviallyNormedField �
     rw [mem_ball_zero_iff] at hz ⊢
     rw [norm_mul]
     exact (mul_le_of_le_one_left (norm_nonneg z) ha).trans_lt hz
+
+/-- If `f` is differentiable on the ball `ball c (‖a‖ * R)` and continuous on its closure, then
+`z ↦ f (c + a * z)` is differentiable on `ball 0 R` and continuous on its closure. For `a = 0` this
+is a constant function. -/
+theorem DiffContOnCl.comp_const_add_mul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {c a : 𝕜} {R : ℝ}
+    (hf : DiffContOnCl 𝕜 f (Metric.ball c (‖a‖ * R))) :
+    DiffContOnCl 𝕜 (fun z ↦ f (c + a * z)) (Metric.ball 0 R) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simpa using diffContOnCl_const
+  refine hf.comp (g := fun z ↦ c + a * z) (by fun_prop : Differentiable 𝕜 _).diffContOnCl
+    fun z hz ↦ ?_
+  rw [mem_ball_iff_norm, add_sub_cancel_left, norm_mul]
+  exact mul_lt_mul_of_pos_left (mem_ball_zero_iff.1 hz) (norm_pos_iff.2 ha)

@@ -20,6 +20,8 @@ Thus projective covers in a category are injective envelopes in the opposite cat
   only if its opposite is.
 * `TauCeti.isEssentialMono_unop_iff`, `TauCeti.isEssentialEpi_unop_iff`: the same for a morphism of
   the opposite category.
+* `TauCeti.hasProjectiveCover_op_iff`: existence of injective envelopes can be transported
+  by applying the projective cover API to the opposite category.
 -/
 
 public section
@@ -69,5 +71,16 @@ theorem isEssentialMono_unop_iff {X Y : Cᵒᵖ} {f : X ⟶ Y} :
 theorem isEssentialEpi_unop_iff {X Y : Cᵒᵖ} {f : X ⟶ Y} :
     IsEssentialEpi f.unop ↔ IsEssentialMono f :=
   isEssentialMono_op_iff.symm
+
+/-- An injective envelope of an object is precisely a projective cover of its opposite. -/
+theorem hasProjectiveCover_op_iff (X : C) :
+    HasProjectiveCover (Opposite.op X) ↔
+      ∃ (I : C) (i : X ⟶ I), Injective I ∧ IsEssentialMono i := by
+  rw [hasProjectiveCover_iff]
+  constructor
+  · rintro ⟨P, p, hP, hp⟩
+    exact ⟨P.unop, p.unop, inferInstance, isEssentialMono_unop_iff.mpr hp⟩
+  · rintro ⟨I, i, hI, hi⟩
+    exact ⟨Opposite.op I, i.op, inferInstance, isEssentialEpi_op_iff.mpr hi⟩
 
 end TauCeti
