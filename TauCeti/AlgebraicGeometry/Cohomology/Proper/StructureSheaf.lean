@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
@@ -41,8 +42,16 @@ zero
 `TauCeti.AlgebraicGeometry.projective_cohomology_zero_of_forall_surjective`), the base change map
 is then bijective along every ring map `R → R'`, and `Γ(X, 𝒪_X)` is a finite projective
 `R`-module whose rank at `p` is `dim_{κ(p)} H⁰(X_p, 𝒪) = 1`. A finite flat `R`-algebra of
-constant rank one is `R` itself (`Module.algebraMap_bijective_of_rankAtStalk`). The general case
-is glued from affine opens of `S` by `Scheme.Hom.isIso_app_of_isBasis`.
+constant rank one is `R` itself (`Module.algebraMap_bijective_of_rankAtStalk`).
+
+The same holds after every base change, with no hypothesis on the new base. For an `R`-algebra
+`R'`, Noetherian or not, and `Y = X ×_R R'`, cohomology and base change identifies `Γ(Y, 𝒪_Y)` with
+`R' ⊗_R Γ(X, 𝒪_X) = R'` as an `R'`-module, so the `R'`-algebra `Γ(Y, 𝒪_Y)` is `R'` itself
+(`baseRingToGlobalSections_bijective_of_isPullback`). Gluing over the affine opens of `T` that lie
+over affine opens of `S`, one finds that `r_* 𝒪 = 𝒪_T` for the base change `r : X ×_S T ⟶ T` of `f`
+along any morphism `T ⟶ S`
+(`CategoryTheory.IsPullback.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected`).
+The statement over `S` is the case `T = S`.
 
 Conversely, a proper flat morphism `f` with geometrically reduced fibres is geometrically connected
 exactly when `𝒪_{S'} ⟶ f'_* 𝒪_{X ×_S S'}` is an isomorphism for its base change `f'` along every
@@ -141,14 +150,20 @@ theorem
   exact CommSq.surjective_cohomologyBaseChange_zero_of_pullbackSections_ne_zero_of_finrank_eq_one
     _ _ hne (finrank_cohomology_zero_trivial_fiber R X p)
 
-/-- **Global functions on a proper flat family over a Noetherian ring.** Let `R` be a Noetherian
-ring and `X` a proper flat scheme over `R` with geometrically reduced and geometrically connected
-fibres. Then `R ⟶ Γ(X, 𝒪_X)` is bijective. -/
-theorem
-    baseRingToGlobalSections_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected
+/-- Cohomology and base change in degree zero for the structure sheaf of a proper flat family with
+geometrically reduced and geometrically connected fibres over a Noetherian ring: `H⁰(X, 𝒪_X)` is a
+finite projective `R`-module, and the base change map to `H⁰` of every base change of `X` is
+bijective. -/
+private lemma cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometricallyConnected
     [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))]
     [GeometricallyReduced (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))] :
-    Function.Bijective (baseRingToGlobalSections R X) := by
+    Module.Finite R (Cohomology (InvertibleSheaf.trivial X).obj 0) ∧
+      Module.Projective R (Cohomology (InvertibleSheaf.trivial X).obj 0) ∧
+      ∀ {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+        {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+          (Spec.map (CommRingCat.ofHom (algebraMap R R')))),
+        Function.Bijective
+          (cohomologyBaseChange H.toCommSq (InvertibleSheaf.trivial X).obj 0) := by
   let L := InvertibleSheaf.trivial X
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
   have : IsSeparated (terminal.from X) := by
@@ -159,30 +174,118 @@ theorem
   have hsurj (I : Ideal R) [I.IsMaximal] :=
     surjective_cohomologyBaseChange_zero_trivial_of_geometricallyReduced_of_geometricallyConnected
       R X ⟨I, inferInstance⟩
-  have := projective_cohomology_zero_of_forall_surjective L.obj hflat hfin hsurj
+  exact ⟨hfin 0, projective_cohomology_zero_of_forall_surjective L.obj hflat hfin hsurj,
+    fun H ↦ bijective_cohomologyBaseChange_zero_of_forall_surjective L.obj hflat hfin hsurj H⟩
+
+/-- **Global functions on a proper flat family over a Noetherian ring.** Let `R` be a Noetherian
+ring and `X` a proper flat scheme over `R` with geometrically reduced and geometrically connected
+fibres. Then `R ⟶ Γ(X, 𝒪_X)` is bijective. -/
+theorem
+    baseRingToGlobalSections_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected
+    [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))]
+    [GeometricallyReduced (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))] :
+    Function.Bijective (baseRingToGlobalSections R X) := by
+  obtain ⟨_, _, hbc⟩ :=
+    cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometricallyConnected R X
   -- Transport finiteness, flatness and the rank from `H⁰(X, 𝒪_X)` to the `R`-algebra `Γ(X, ⊤)`.
   let _ : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
   let e := trivialCohomologyZeroBaseLinearEquiv R X
-  have := hfin 0
   have : Module.Finite R Γ(X, ⊤) := Module.Finite.equiv e
   have : Module.Flat R Γ(X, ⊤) := Module.Flat.of_linearEquiv e.symm
   have hr : rankAtStalk (R := R) Γ(X, ⊤) = 1 := by
     ext p
-    let eₚ := LinearEquiv.ofBijective _ (bijective_cohomologyBaseChange_zero_of_forall_surjective
-      L.obj hflat hfin hsurj (R' := p.asIdeal.ResidueField)
-        (IsPullback.of_hasPullback (X ↘ Spec (.of R))
-          (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))))
+    let eₚ := LinearEquiv.ofBijective _ (hbc (R' := p.asIdeal.ResidueField)
+      (IsPullback.of_hasPullback (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))))
     rw [← rankAtStalk_eq_of_equiv e, rankAtStalk_eq, Pi.one_apply]
     exact eₚ.finrank_eq.trans (finrank_cohomology_zero_trivial_fiber R X p)
   have h := Module.algebraMap_bijective_of_rankAtStalk hr
   rwa [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
     CommRingCat.hom_ofHom] at h
 
+variable {X} in
+/-- **Global functions on every base change of a proper flat family.** Let `R` be a Noetherian ring
+and `X` a proper flat scheme over `R` with geometrically reduced and geometrically connected fibres.
+For every `R`-algebra `R'`, Noetherian or not, and every base change `Y = X ×_R R'`, the map
+`R' ⟶ Γ(Y, 𝒪_Y)` is bijective. -/
+theorem baseRingToGlobalSections_bijective_of_isPullback
+    [IsNoetherianRing R] [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))]
+    [GeometricallyReduced (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))]
+    {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+    {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
+    Function.Bijective (baseRingToGlobalSections R' Y) := by
+  let _ : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
+  let _ : Algebra R' Γ(Y, ⊤) := ((Y.baseRingToStructurePresheaf R').app (op ⊤)).hom.toAlgebra
+  obtain ⟨-, -, hbc⟩ :=
+    cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometricallyConnected R X
+  -- `Γ(X, 𝒪_X) = R`, and `H⁰` of the structure sheaf commutes with the base change to `R'`.
+  have hX : Function.Bijective (Algebra.linearMap R Γ(X, ⊤)) := by
+    rw [Algebra.coe_linearMap, RingHom.algebraMap_toAlgebra,
+      Scheme.baseRingToStructurePresheaf_app_top, CommRingCat.hom_ofHom]
+    exact
+      baseRingToGlobalSections_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected
+        R X
+  let eX : R ≃ₗ[R] Cohomology (InvertibleSheaf.trivial X).obj 0 :=
+    (LinearEquiv.ofBijective _ hX).trans (trivialCohomologyZeroBaseLinearEquiv R X).symm
+  let e : R' ≃ₗ[R'] Γ(Y, ⊤) :=
+    (TensorProduct.AlgebraTensorModule.rid R R' R').symm.trans <|
+      (LinearEquiv.baseChange R R' _ _ eX).trans <|
+        (LinearEquiv.ofBijective _ (hbc H)).trans <|
+          (cohomologyBaseLinearEquivOfIso R' (InvertibleSheaf.pullbackTrivialObjIso g) 0).trans
+            (trivialCohomologyZeroBaseLinearEquiv R' Y)
+  -- So the `R'`-algebra `Γ(Y, 𝒪_Y)` is free of rank one as a module.
+  have h := bijective_algebraMap_of_linearEquiv e
+  rwa [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
+    CommRingCat.hom_ofHom] at h
+
 end AlgebraicGeometry.Scheme
 
-namespace AlgebraicGeometry.Scheme.Hom
+namespace CategoryTheory.IsPullback
 
-open Modules
+open AlgebraicGeometry AlgebraicGeometry.Scheme.Modules
+
+/-- **`f_* 𝒪_X = 𝒪_S` universally.** Let `f : X ⟶ S` be a proper flat morphism with geometrically
+reduced and geometrically connected fibres over a locally Noetherian scheme, and let `r : Q ⟶ T` be
+its base change along a morphism `T ⟶ S` from any scheme `T`. Then
+`r.app V : Γ(T, V) ⟶ Γ(Q, r⁻¹ V)` is an isomorphism for every open `V` of `T`. -/
+theorem isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected
+    {X S T Q : Scheme.{u}} [IsLocallyNoetherian S] {f : X ⟶ S} {q : Q ⟶ X} {r : Q ⟶ T} {t : T ⟶ S}
+    (H : IsPullback q r f t) [IsProper f] [Flat f] [GeometricallyReduced f]
+    [GeometricallyConnected f] (V : T.Opens) : IsIso (r.app V) := by
+  -- The affine opens `U` of `T` lying over an affine open `W` of `S` form a basis of `T`.
+  let ι := {UW : T.affineOpens × S.affineOpens // (UW.1 : T.Opens) ≤ t ⁻¹ᵁ UW.2}
+  refine r.isIso_app_of_isBasis (B := fun i : ι ↦ i.val.1)
+    t.isBasis_range_affineOpens_le_preimage (fun ⟨⟨⟨U, hU⟩, ⟨W, hW⟩⟩, hUW⟩ ↦ ?_) V
+  let A := Γ(S, W)
+  let B := Γ(T, U)
+  let := f.preimageOverAffineOpen hW
+  let := r.preimageOverAffineOpen hU
+  have hP (P : MorphismProperty Scheme.{u}) [P.RespectsIso] (h : P (f ∣_ W)) :
+      P ((f ⁻¹ᵁ W).toScheme ↘ Spec (.of A)) := f.property_preimageOverAffineOpen hW P h
+  have : IsProper ((f ⁻¹ᵁ W).toScheme ↘ Spec (.of A)) := hP @IsProper inferInstance
+  have : Flat ((f ⁻¹ᵁ W).toScheme ↘ Spec (.of A)) := hP @Flat inferInstance
+  -- Instance search does not find `RespectsIso` from stability under base change for these two.
+  have : GeometricallyReduced ((f ⁻¹ᵁ W).toScheme ↘ Spec (.of A)) :=
+    have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyReduced)
+    hP _ inferInstance
+  have : GeometricallyConnected ((f ⁻¹ᵁ W).toScheme ↘ Spec (.of A)) :=
+    have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyConnected)
+    hP _ inferInstance
+  have : IsNoetherianRing A := IsLocallyNoetherian.component_noetherian ⟨W, hW⟩
+  -- `r⁻¹ U` is the base change of `f⁻¹ W` along `Spec B ⟶ Spec A`.
+  let _ : Algebra A B := (t.appLE W U hUW).hom.toAlgebra
+  have hb := Scheme.baseRingToGlobalSections_bijective_of_isPullback A (R' := B)
+    (H.isPullback_resLE_preimage hW hU hUW)
+  have he : baseRingToGlobalSections B (r ⁻¹ᵁ U).toScheme =
+      (r.app U ≫ (r ⁻¹ᵁ U).topIso.inv).hom := RingHom.ext (r.baseRingToGlobalSections_preimage hU)
+  rw [he, CommRingCat.hom_comp] at hb
+  have : IsIso (r.app U ≫ (r ⁻¹ᵁ U).topIso.inv) := (ConcreteCategory.isIso_iff_bijective _).mpr hb
+  exact IsIso.of_isIso_comp_right _ (r ⁻¹ᵁ U).topIso.inv
+
+end CategoryTheory.IsPullback
+
+namespace AlgebraicGeometry.Scheme.Hom
 
 /-- **`f_* 𝒪_X = 𝒪_S`.** Let `f : X ⟶ S` be a proper flat morphism with geometrically reduced
 and geometrically connected fibres over a locally Noetherian scheme. Then
@@ -190,33 +293,9 @@ and geometrically connected fibres over a locally Noetherian scheme. Then
 theorem isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected
     {X S : Scheme.{u}} [IsLocallyNoetherian S]
     (f : X ⟶ S) [IsProper f] [Flat f] [GeometricallyReduced f] [GeometricallyConnected f]
-    (V : S.Opens) : IsIso (f.app V) := by
-  refine f.isIso_app_of_isBasis (B := fun U : S.affineOpens ↦ (U : S.Opens))
-    (by simpa using S.isBasis_affineOpens) (fun ⟨U, hU⟩ ↦ ?_) V
-  -- Over the affine open `U ≅ Spec Γ(S, U)`, apply the affine case to `f⁻¹ U`.
-  let W := f ⁻¹ᵁ U
-  let A := Γ(S, U)
-  let := f.preimageOverAffineOpen hU
-  have hP (P : MorphismProperty Scheme.{u}) [P.RespectsIso] (h : P (f ∣_ U)) :
-      P (W.toScheme ↘ Spec (.of A)) := f.property_preimageOverAffineOpen hU P h
-  have : IsProper (W.toScheme ↘ Spec (.of A)) := hP @IsProper inferInstance
-  have : Flat (W.toScheme ↘ Spec (.of A)) := hP @Flat inferInstance
-  -- Instance search does not find `RespectsIso` from stability under base change for these two.
-  have : GeometricallyReduced (W.toScheme ↘ Spec (.of A)) :=
-    have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyReduced)
-    hP _ inferInstance
-  have : GeometricallyConnected (W.toScheme ↘ Spec (.of A)) :=
-    have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyConnected)
-    hP _ inferInstance
-  have : IsNoetherianRing A := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  have hb :=
-    baseRingToGlobalSections_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected
-      A W
-  have he : baseRingToGlobalSections A W = (f.app U ≫ W.topIso.inv).hom :=
-    RingHom.ext (f.baseRingToGlobalSections_preimage hU)
-  rw [he, CommRingCat.hom_comp] at hb
-  have : IsIso (f.app U ≫ W.topIso.inv) := (ConcreteCategory.isIso_iff_bijective _).mpr hb
-  exact IsIso.of_isIso_comp_right _ W.topIso.inv
+    (V : S.Opens) : IsIso (f.app V) :=
+  IsPullback.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected
+    (.of_id_fst (f := f)) V
 
 /-- **The structure-sheaf characterization of geometric connectedness.** A proper flat morphism
 `f : X ⟶ S` with geometrically reduced fibres is geometrically connected exactly when, for its

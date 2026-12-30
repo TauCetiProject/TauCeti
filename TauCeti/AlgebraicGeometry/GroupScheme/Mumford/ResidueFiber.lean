@@ -183,7 +183,6 @@ theorem mumfordClass_eq_one_of_forall_residueFiber {T : Over (Spec (.of K))}
   let sB := lift (toUnit G ≫ η[G]) (𝟙 G)
   let sX' := lift (𝟙 P) (toUnit P ≫ η[P])
   let sB' := lift (toUnit P ≫ η[P]) (𝟙 P)
-  have he : η[G].left ≫ G.hom = 𝟙 _ := η[G].w.trans Over.tensorUnit_hom
   have hX : sX'.left ≫ q = i ≫ sX.left := by
     apply pullback.hom_ext
     · simp [q, sX, sX', P, f, Over.lift_left]
@@ -199,12 +198,14 @@ theorem mumfordClass_eq_one_of_forall_residueFiber {T : Over (Spec (.of K))}
     have Hs := (h.flip.of_bot_of_comp_eq HQ (Over.w s) hs (Over.w s')).flip
     rw [← Hs.isoPullback_inv_fst, ← LineBundleClass.pullback_comp, hs',
       LineBundleClass.pullback_one]
-  refine LineBundleClass.eq_one_of_isPullback_of_slices_of_forall_fiber
-    (IsPullback.of_hasPullback G.hom G.hom) (sX := sX.left) (sB := sB.left) (by simp [sX])
-    (by simp [sX]) (by simp [sB]) (by simp [sB]) he he HQ (mumfordClass P c)
+  refine LineBundleClass.eq_one_of_isPullback_of_slices
+    (IsPullback.of_hasPullback G.hom G.hom) (sX := sX.left) (sB := sB.left) (b₀ := η[G].left)
+    (x₀ := η[G].left) (by simp [sX])
+    (by simp [sX]) (by simp [sB]) (by simp [sB]) HQ (mumfordClass P c)
     (hface hX (pullback_lift_id_unit_mumfordClass P c))
     (hface hB (pullback_lift_unit_id_mumfordClass P c)) ?_
-  exact fun t ↦ (mumfordClass_residueFiber_eq_one_iff (G := G) t c).mp (hc t)
+  exact fun t ↦ ⟨t, mem_connectedComponent,
+    (mumfordClass_residueFiber_eq_one_iff (G := G) t c).mp (hc t)⟩
 
 end Families
 

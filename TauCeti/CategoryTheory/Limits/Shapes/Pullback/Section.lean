@@ -42,6 +42,8 @@ When `s = a ≫ σ` for a section `σ` of `π`, `pullbackSection π a s hs` is t
   of the kernel pair, for arbitrary pullback squares.
 * `CategoryTheory.Limits.pullbackSection_comp_mapSnd`: `pullbackSection` is natural across
   `pullback.mapSnd`.
+* `CategoryTheory.IsPullback.section_comp_eq_id_of_slice`: if `X ⟶ S` is an epimorphism and
+  the slice `x ↦ (x, b₀)` is a section of `X ×_S B ⟶ X`, then `b₀` is a section of `B`.
 * `CategoryTheory.IsPullback.comp_slice_eq_comp_slice`: in a product `X ×_S B` with sections `x₀`
   and `b₀` of the factors, the slices through `b₀` and through `x₀` meet at `(x₀, b₀)`.
 
@@ -214,13 +216,21 @@ namespace CategoryTheory.IsPullback
 variable {C : Type*} [Category C] {X B P S : C} {pX : P ⟶ X} {π : P ⟶ B} {f : X ⟶ S}
   {b : B ⟶ S}
 
+/-- Let `P = X ×_S B` with `X ⟶ S` an epimorphism, for instance one with a section, and let
+`b₀ : S ⟶ B` be a morphism such that the slice `sX : x ↦ (x, b₀)` is a section of the projection
+`P ⟶ X`. Then `b₀` is a section of `B`. -/
+theorem section_comp_eq_id_of_slice [Epi f] (H : IsPullback pX π f b) {sX : X ⟶ P}
+    (hsX : sX ≫ pX = 𝟙 X) {b₀ : S ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) : b₀ ≫ b = 𝟙 _ := by
+  rw [← cancel_epi f, ← reassoc_of% hsXb, ← H.w, reassoc_of% hsX, Category.comp_id]
+
 /-- In a product `P = X ×_S B` with sections `x₀` of `X` and `b₀` of `B`, the slices
 `sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)` pass through the same base point `(x₀, b₀)`. -/
 theorem comp_slice_eq_comp_slice (H : IsPullback pX π f b) {sX : X ⟶ P} (hsX : sX ≫ pX = 𝟙 X)
     {b₀ : S ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} (hsB : sB ≫ π = 𝟙 B) {x₀ : S ⟶ X}
-    (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _) (hb₀ : b₀ ≫ b = 𝟙 _) :
-    x₀ ≫ sX = b₀ ≫ sB := H.hom_ext
-  (by rw [Category.assoc, Category.assoc, hsX, hsBx, reassoc_of% hb₀, Category.comp_id])
-  (by rw [Category.assoc, Category.assoc, hsXb, hsB, reassoc_of% hx₀, Category.comp_id])
+    (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _) :
+    x₀ ≫ sX = b₀ ≫ sB := by
+  have := epi_of_epi_fac hx₀
+  have hb₀ := H.section_comp_eq_id_of_slice hsX hsXb
+  exact H.hom_ext (by simp [hsX, hsBx, reassoc_of% hb₀]) (by simp [hsXb, hsB, reassoc_of% hx₀])
 
 end CategoryTheory.IsPullback

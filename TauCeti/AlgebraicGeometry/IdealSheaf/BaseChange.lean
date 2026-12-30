@@ -24,7 +24,8 @@ This file identifies the closed subscheme of an ideal sheaf pulled back along a 
 projection with the corresponding base change. It also records the resulting preservation of
 flatness and fibre rank for the closed subscheme, and the affine-local form of that flatness: over
 affine opens `W ⊆ S` and `U ⊆ f⁻¹ W`, the quotient `Γ(X, U) ⧸ I(U)` is flat over `Γ(S, W)`
-(`flat_appLE_comp_ofHom_quotient_mk`). Conversely, flatness of that quotient is exactly flatness of
+(`flat_appLE_comp_ofHom_quotient_mk`, and `flat_quotient_ideal` for the module structure given by
+`f.appLE W U`). Conversely, flatness of that quotient is exactly flatness of
 the restricted subscheme morphism (`TauCeti.flat_resLE_subschemeι_iff`).
 
 The ideal sheaf of a closed immersion pulled back along any pullback square is the inverse image
@@ -452,6 +453,16 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.flat_appLE_comp_ofHom_quotient_mk_if
   rw [← RingHom.flat_algebraMap_iff, IsScalarTower.algebraMap_eq Γ(S, W) Γ(X, U),
     Ideal.Quotient.algebraMap_eq, RingHom.algebraMap_toAlgebra,
     CommRingCat.hom_comp, CommRingCat.hom_ofHom]
+
+/-- If the closed subscheme of `I` is flat over `S`, then over an affine open `W` of `S`, the
+quotient `Γ(X, U) ⧸ I(U)` is a flat `Γ(S, W)`-module for every affine open `U ⊆ f⁻¹ W`. -/
+theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.flat_quotient_ideal (I : X.IdealSheafData)
+    (f : X ⟶ S) [Flat (I.subschemeι ≫ f)] {W : S.Opens} (hW : IsAffineOpen W) (U : X.affineOpens)
+    (hUW : U.val ≤ f ⁻¹ᵁ W) :
+    let _ : Algebra Γ(S, W) Γ(X, U) := (f.appLE W U hUW).hom.toAlgebra
+    Module.Flat Γ(S, W) (Γ(X, U) ⧸ I.ideal U) :=
+  (f.flat_appLE_comp_ofHom_quotient_mk_iff W U hUW _).mp
+    (I.flat_appLE_comp_ofHom_quotient_mk f hW U hUW)
 
 /-- Flatness of a closed subscheme can be checked on affine quotient neighbourhoods of its
 points over each affine base open. No neighbourhoods of points outside the subscheme are needed. -/
