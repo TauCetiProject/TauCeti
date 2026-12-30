@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
+public import TauCeti.Logic.Equiv.Set
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Fock
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.LevelModulus
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.CoefficientMap
@@ -134,38 +135,37 @@ theorem pairThetaKernel_theta (D : WeilData Φ) {ζ₄ ζ₇ : E} (h₄ : IsPrim
 
 /-! ### The block datum -/
 
-open Classical in
-/-- Row reindexing `r ⊕ (Set.range O.embedding)ᶜ ≃ Fin n` placing the image of `O.embedding`
-first. -/
-private def rowReindex : r ⊕ ↑(Set.range O.embedding)ᶜ ≃ Fin n :=
-  (O.embedding.toEquivRange.sumCongr (Equiv.refl _)).trans
-    (Equiv.Set.sumCompl (Set.range O.embedding))
-
-private theorem submatrix_rowReindex_eq_fromRows_iff {k : Type*} [Zero k] [One k]
+private theorem submatrix_ofInjectiveSumCompl_eq_fromRows_iff {k : Type*} [Zero k] [One k]
     (X : Matrix (Fin n) r k) :
-    X.submatrix O.rowReindex id = Matrix.fromRows 1 0 ↔
+    X.submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id =
+        Matrix.fromRows 1 0 ↔
       X = Matrix.of (fun a b ↦ if a = O.embedding b then 1 else 0) := by
   classical
   constructor
   · intro h
     ext a b
-    have := congrFun (congrFun h (O.rowReindex.symm a)) b
+    have := congrFun
+      (congrFun h ((Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective).symm a)) b
     simp only [submatrix_apply, Equiv.apply_symm_apply, id_eq] at this
     rw [this, Matrix.of_apply]
     by_cases ha : a ∈ Set.range O.embedding
     · obtain ⟨a', rfl⟩ := ha
-      have hsymm : O.rowReindex.symm (O.embedding a') = Sum.inl a' :=
-        O.rowReindex.symm_apply_eq.mpr rfl
-      simp only [hsymm, Matrix.fromRows_apply_inl, Matrix.one_apply, O.embedding.injective.eq_iff]
-    · have hsymm : O.rowReindex.symm a = Sum.inr ⟨a, ha⟩ :=
-        O.rowReindex.symm_apply_eq.mpr rfl
-      have hne : a ≠ O.embedding b := fun h' ↦ ha ⟨b, h'.symm⟩
-      rw [hsymm, Matrix.fromRows_apply_inr, Matrix.zero_apply, ite_eq_right hne]
+      simp only [Equiv.ofInjectiveSumCompl_symm_apply, Matrix.fromRows_apply_inl,
+        Matrix.one_apply, O.embedding.injective.eq_iff]
+    · have hne : a ≠ O.embedding b := fun h' ↦ ha ⟨b, h'.symm⟩
+      simp only [Equiv.ofInjectiveSumCompl_symm_apply_compl O.embedding.injective ⟨a, ha⟩,
+        Matrix.fromRows_apply_inr, Matrix.zero_apply, ite_eq_right hne]
   · rintro rfl
     ext (a | ⟨a, ha⟩) b
-    · simp [rowReindex, Matrix.one_apply, O.embedding.injective.eq_iff]
+    · simp [Matrix.one_apply, O.embedding.injective.eq_iff]
     · have hne : a ≠ O.embedding b := fun h' ↦ ha ⟨b, h'.symm⟩
-      simp [rowReindex, hne]
+      simp [hne]
+
+private theorem toRows₁_submatrix_ofInjectiveSumCompl {k : Type*} (X : Matrix (Fin n) r k) :
+    (X.submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id).toRows₁ =
+      X.submatrix O.embedding id := by
+  ext a b
+  simp [Matrix.toRows₁]
 
 /-- The **block datum `Ψ_bl` on residue matrices**: for a family `X` of `n × r` matrices over the
 residue fields at the level places, `Ψ_bl(X)` is `descentBlockDatum` after reindexing the rows by
@@ -177,8 +177,10 @@ def residueBlockDatum
     ℂ :=
   descentBlockDatum
     (fun w : O.twist ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))
-    (fun w : O.chosen ↦ (X (.inl w)).submatrix O.rowReindex id)
-    (fun w : O.twist ↦ (X (.inr w)).submatrix O.rowReindex id)
+    (fun w : O.chosen ↦
+      (X (.inl w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id)
+    (fun w : O.twist ↦
+      (X (.inr w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id)
 
 /-- The defining formula of `residueBlockDatum`. -/
 theorem residueBlockDatum_def
@@ -195,10 +197,15 @@ theorem residueBlockDatum_def
   classical
   refine (descentBlockDatum_def
     (fun w : O.twist ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))
-    (fun w : O.chosen ↦ (X (.inl w)).submatrix O.rowReindex id)
-    (fun w : O.twist ↦ (X (.inr w)).submatrix O.rowReindex id)).trans ?_
-  simp only [O.submatrix_rowReindex_eq_fromRows_iff]
-  rfl
+    (fun w : O.chosen ↦
+      (X (.inl w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id)
+    (fun w : O.twist ↦
+      (X (.inr w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id))
+    |>.trans ?_
+  simp only [O.submatrix_ofInjectiveSumCompl_eq_fromRows_iff]
+  refine ite_congr rfl (fun _ ↦ Finset.prod_congr rfl fun w _ ↦ ?_) (fun _ ↦ rfl)
+  exact congrArg (fun M ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)) M.det)
+    (O.toRows₁_submatrix_ofInjectiveSumCompl (X (.inr w) : Matrix (Fin n) r (𝔽 w.val)))
 
 /-- When every chosen-place matrix is the inclusion matrix of `O.embedding`, `residueBlockDatum`
 is the product over the twist places of `ψ_w` of the determinant of the rows indexed by `r`. -/
@@ -232,10 +239,15 @@ theorem residueBlockDatum_ne_zero_iff
       ∀ w : O.twist, IsUnit ((X (.inr w)).submatrix O.embedding id) := by
   refine (descentBlockDatum_ne_zero_iff
     (fun w : O.twist ↦ MulChar.ofUnitHom (Circle.toUnits.comp (O.twistTamePart w)))
-    (fun w : O.chosen ↦ (X (.inl w)).submatrix O.rowReindex id)
-    (fun w : O.twist ↦ (X (.inr w)).submatrix O.rowReindex id)).trans ?_
-  simp only [O.submatrix_rowReindex_eq_fromRows_iff]
-  rfl
+    (fun w : O.chosen ↦
+      (X (.inl w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id)
+    (fun w : O.twist ↦
+      (X (.inr w)).submatrix (Equiv.ofInjectiveSumCompl O.embedding O.embedding.injective) id))
+    |>.trans ?_
+  simp only [O.submatrix_ofInjectiveSumCompl_eq_fromRows_iff]
+  refine and_congr_right fun _ ↦ forall_congr' fun w ↦ iff_of_eq ?_
+  exact congrArg IsUnit
+    (O.toRows₁_submatrix_ofInjectiveSumCompl (X (.inr w) : Matrix (Fin n) r (𝔽 w.val)))
 
 /-- The block datum `Ψ_bl` as a function of matrices modulo `M^c Q` (`c ≠ 0`), obtained by reducing
 each entry at every level place and applying `residueBlockDatum`. -/
