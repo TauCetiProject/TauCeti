@@ -12,13 +12,14 @@ import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Spl
 import TauCeti.AlgebraicGeometry.Grassmannian.Relative.RankOne.ProjectiveLine
 
 /-!
-# The Demazure resolution of the quadratic cone is a projective bundle over the projective line
+# The Demazure resolution of `Gr_{≤(2,0)}` is a projective bundle over the projective line
 
-Let `p` be a prime, `k` a commutative ring with `p = 0`, and `μ` the type `(2, 0)`, up to order. The
-bounded piece `Gr_{≤(2,0)}` of the Witt vector affine Grassmannian of `GL₂` contains the quadratic
-cone `x ^ 2 = y z` as a chart, and `D_{(2,0)}` is its Demazure resolution. This file proves that on
-perfect `k`-algebras `D_{(2,0)}` is the projective bundle of quotient lines of `𝒪(1) ⊕ 𝒪(-1)` over
-the projective line.
+Let `p` be a prime, `k` a commutative ring, and `μ` the type `(2, 0)`, up to order. The Demazure
+resolution `D_{(2,0)}` is a resolution of the bounded piece `Gr_{≤(2,0)}` of the Witt vector affine
+Grassmannian of `GL₂`. The quadratic cone `x ^ 2 = y z` is a chart of `Gr_{≤(2,0)}`, over which
+`D_{(2,0)}` restricts to a resolution of the cone. This file proves that on perfect `k`-algebras the
+whole of `D_{(2,0)}` is the projective bundle of quotient lines of `𝒪(1) ⊕ 𝒪(-1)` over the
+projective line.
 
 The truncation `D_{(1,0)}` is the Grassmannian of rank-one quotients of `k²`, that is, the
 projective line, with universal quotient `𝒪(1)` and universal kernel `𝒪(-1)`
@@ -47,13 +48,12 @@ universe u
 
 namespace TauCeti.AffineGrassmannian
 
-/-- **The Demazure resolution of the quadratic cone.** Let `p = 0` in `k`, and let `μ` be `(2, 0)`
-or `(0, 2)`. On perfect `k`-algebras, `D_μ` is the projective bundle of `𝒪(1) ⊕ 𝒪(-1)` over the
-projective line. The projection of this bundle is the truncation `D_μ ⟶ D_{min(μ, 1)}`, where
-`D_{min(μ, 1)}` is the Grassmannian of rank-one quotients of `k²`, identified with the projective
-line by `v`. -/
-theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime] {k : Type u}
-    [CommRing k] {μ : Fin 2 → ℕ} (hk : (p : k) = 0) (hμ : ∀ j, μ j ≤ 2) (h₀ : #{j | 0 < μ j} = 1)
+/-- **The Demazure resolution of `Gr_{≤(2,0)}`.** Let `μ` be `(2, 0)` or `(0, 2)`. On
+perfect `k`-algebras, `D_μ` is the projective bundle of `𝒪(1) ⊕ 𝒪(-1)` over the projective line. The
+projection of this bundle is the truncation `D_μ ⟶ D_{min(μ, 1)}`, where `D_{min(μ, 1)}` is the
+Grassmannian of rank-one quotients of `k²`, identified with the projective line by `v`. -/
+theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime] (k : Type u)
+    [CommRing k] {μ : Fin 2 → ℕ} (hμ : ∀ j, μ j ≤ 2) (h₀ : #{j | 0 < μ j} = 1)
     (h₁ : #{j | 1 < μ j} = 1) :
     letI E := Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) 1 ⊞
       Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) (-1)
@@ -75,7 +75,7 @@ theorem exists_iso_projectiveBundle_twistingSheaf_biprod (p : ℕ) [Fact p.Prime
   let E : L.left.Modules :=
     Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) 1 ⊞
       Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule k (Fin 2 → k)) (-1)
-  have h := exists_iso_grassmannianOver_biprod p hk hμ h₀ rfl
+  have h := exists_iso_grassmannianOver_biprod p k hμ h₀ rfl
   rw [h₁] at h
   obtain ⟨e, he⟩ := h
   have := preservesBinaryBiproducts_of_preservesBinaryCoproducts

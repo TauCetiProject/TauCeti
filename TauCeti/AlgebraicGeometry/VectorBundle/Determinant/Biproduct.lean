@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.LocallyConstantRank
+import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Sum
 
 /-!
@@ -26,7 +27,9 @@ finite direct sums (`TauCeti.apply_biproduct_eq_sum`).
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_biproduct`: for a finite family `F` of finite
   locally free sheaves, `[det (⨁ F)] = ∏ j, [det (F j)]`;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_of_iso_biproduct`: the same for a finite
-  locally free sheaf whose underlying sheaf of modules is the direct sum of the `(F j).obj`.
+  locally free sheaf whose underlying sheaf of modules is the direct sum of the `(F j).obj`;
+* `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_free`: a finite free sheaf has trivial
+  determinant.
 
 ## References
 
@@ -81,5 +84,14 @@ theorem mk_det_of_iso_biproduct {J : Type*} [Fintype J] (F : J → FiniteLocally
   rw [← mk_det_biproduct, mk_eq_mk_iff]
   exact ⟨(SheafOfModules.isInvertible X).ι.mapIso (detCongr (ObjectProperty.isoMk _
     (e ≪≫ ((Scheme.Modules.isFiniteLocallyFree X).ι.mapBiproduct F).symm)))⟩
+
+/-- **A finite free sheaf has trivial determinant.** -/
+@[simp]
+theorem mk_det_free (I : Type u) [Finite I] : mk (det (free X I)) = 1 := by
+  have := Fintype.ofFinite I
+  rw [mk_det_of_iso_biproduct (fun _ : I ↦ (InvertibleSheaf.toFiniteLocallyFree X).obj
+    (InvertibleSheaf.trivial X)) (biproduct.uniqueUpToIso _ (isBilimitFreeBicone X I) ≪≫
+      biproduct.mapIso fun _ ↦ (InvertibleSheaf.trivialObjIsoUnit X).symm)]
+  simp only [mk_det_toFiniteLocallyFree, mk_trivial, Finset.prod_const_one]
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

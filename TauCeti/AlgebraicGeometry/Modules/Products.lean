@@ -23,8 +23,7 @@ assembled as products of modules supported on disjoint open sets: if every facto
 (`AlgebraicGeometry.Scheme.Modules.bijective_app_π_of_subsingleton`).
 
 For a finite biproduct the comparison is linear over `Γ(X, U)`, and its inverse is the sum of the
-inclusions (`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`, and
-`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivProd` for two summands).
+inclusions (`AlgebraicGeometry.Scheme.Modules.sectionsLinearEquivPi`).
 
 -/
 
@@ -107,31 +106,6 @@ theorem sectionsLinearEquivPi_apply (hb : b.IsBilimit) (U : X.Opens) (s : Γ(b.p
 @[simp]
 theorem sectionsLinearEquivPi_symm_apply (hb : b.IsBilimit) (U : X.Opens) (t : ∀ i, Γ(N i, U)) :
     (sectionsLinearEquivPi hb U).symm t = ∑ i, (b.ι i).app U (t i) :=
-  (rfl)
-
-variable {M M' : X.Modules} {c : BinaryBicone M M'}
-
-/-- The sections over `U` of a binary biproduct of `𝒪_X`-modules are the product of the sections of
-the summands, through the projections. -/
-noncomputable def sectionsLinearEquivProd (hc : c.IsBilimit) (U : X.Opens) :
-    Γ(c.pt, U) ≃ₗ[Γ(X, U)] Γ(M, U) × Γ(M', U) where
-  __ := (c.fst.appₗ U).prod (c.snd.appₗ U)
-  invFun t := c.inl.app U t.1 + c.inr.app U t.2
-  left_inv s := by
-    -- Evaluate the identity `fst ≫ inl + snd ≫ inr = 𝟙` at `s`.
-    simpa using congrArg (evalAtSectionAddHom c.pt U s (N := c.pt)) (IsBilimit.binary_total hc)
-  right_inv t := by
-    refine Prod.ext ?_ ?_ <;> simp [← ConcreteCategory.comp_apply, ← Hom.comp_app]
-
-@[simp]
-theorem sectionsLinearEquivProd_apply (hc : c.IsBilimit) (U : X.Opens) (s : Γ(c.pt, U)) :
-    sectionsLinearEquivProd hc U s = (c.fst.app U s, c.snd.app U s) :=
-  Prod.ext (Hom.appₗ_apply c.fst U s) (Hom.appₗ_apply c.snd U s)
-
-@[simp]
-theorem sectionsLinearEquivProd_symm_apply (hc : c.IsBilimit) (U : X.Opens)
-    (t : Γ(M, U) × Γ(M', U)) :
-    (sectionsLinearEquivProd hc U).symm t = c.inl.app U t.1 + c.inr.app U t.2 :=
   (rfl)
 
 end Biproduct

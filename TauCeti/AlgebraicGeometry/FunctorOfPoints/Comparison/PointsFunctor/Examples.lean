@@ -161,6 +161,7 @@ noncomputable def grassmannianFunctorIsoPointsFunctor :
 
 variable {R M d} in
 /-- The morphism `Spec A ⟶ G(d, M)` attached to a quotient of `A ⊗ M` is the one classifying it. -/
+@[simp]
 theorem grassmannianFunctorIsoPointsFunctor_hom_app_left {A : CommAlgCat.{u} R}
     (N : (Module.Grassmannian.functor (R := R) (M := M) d).obj A) :
     Over.Hom.left ((grassmannianFunctorIsoPointsFunctor R M d).hom.app A N) =
@@ -168,6 +169,16 @@ theorem grassmannianFunctorIsoPointsFunctor_hom_app_left {A : CommAlgCat.{u} R}
   have h := isoPointsFunctorOfEquiv_hom_app_left (Over.mk (Module.Grassmannian.toSpec R M d))
     (fun A ↦ Module.Grassmannian.schemeHomEquiv R M d A) (schemeHomEquiv_map R M d) N
   exact h.trans (Module.Grassmannian.coe_schemeHomEquiv_apply N)
+
+variable {R M d} in
+/-- The quotient of `A ⊗ M` attached to a morphism `Spec A ⟶ G(d, M)` over `Spec R` is the one
+which this morphism classifies. -/
+@[simp]
+theorem toSchemeHom_grassmannianFunctorIsoPointsFunctor_inv_app {A : CommAlgCat.{u} R}
+    (x : ((algebraPointsFunctor R).obj (Over.mk (Module.Grassmannian.toSpec R M d))).obj A) :
+    Module.Grassmannian.toSchemeHom ((grassmannianFunctorIsoPointsFunctor R M d).inv.app A x) =
+      Over.Hom.left x := by
+  rw [← grassmannianFunctorIsoPointsFunctor_hom_app_left, Iso.inv_hom_id_app_apply]
 
 end Grassmannian
 

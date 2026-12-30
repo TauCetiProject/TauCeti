@@ -33,8 +33,12 @@ quotient is a vector bundle on it.
 
 * `TauCeti.AffineGrassmannian.mem_wittDemazureResolutionIsoGrassmannian_hom_app_iff`: the point of
   the Grassmannian attached to a chain is the reduction of its lattice modulo `p`.
+* `TauCeti.AffineGrassmannian.mem_lattice_wittDemazureResolutionIsoGrassmannian_inv_app_iff`: the
+  lattice of the chain attached to a point of the Grassmannian is the preimage of this point.
 * `TauCeti.AffineGrassmannian.wittDemazureResolutionIsoGrassmannianPoints_hom_app_left`: the
   morphism of schemes attached to a chain is the one classifying this point.
+* `TauCeti.AffineGrassmannian.toSchemeHom_wittDemazureResolutionIsoGrassmannian_hom_app_inv_app`:
+  conversely, the chain attached to a morphism of schemes has the point which it classifies.
 
 ## References
 
@@ -90,15 +94,11 @@ private theorem isIso_perfectToCell : IsIso (perfectToCell p n k hν) := by
     isPerfectFpAlgebra_le_isReducedFpAlgebra).obj ((perfectForgetToRing p k).obj S)
   have : PerfectRing A.obj p := (CommAlgCat.isPerfectFpAlgebra_iff.mp S.property).1
   -- By definition the points of `D_ν` over `S` are the points over the reduced ring `A`.
-  refine ⟨fun (x y : (wittDemazureResolution p n ν).obj A) hxy ↦ ?_, fun ⟨Λ, hΛ⟩ ↦ ?_⟩
-  · have hx := coe_perfectToCell_app_apply p n k hν (S := S) x
-    exact eq_of_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor
-      (hx.symm.trans ((congrArg Subtype.val hxy).trans
-        (coe_perfectToCell_app_apply p n k hν (S := S) y)))
-      (hx ▸ ((perfectToCell p n k hν).app S x).property)
-  · obtain ⟨x, hx, -⟩ :=
-      existsUnique_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor (A := A) hΛ
-    exact ⟨x, Subtype.ext ((coe_perfectToCell_app_apply p n k hν (S := S) x).trans hx)⟩
+  refine (Function.bijective_iff_existsUnique _).2 fun Λ ↦
+    (existsUnique_congr fun x ↦ ?_).1
+      (existsUnique_lattice_eq_of_mem_schubertCellWittLatticeSubfunctor (A := A) Λ.property)
+  rw [Subtype.ext_iff]
+  exact iff_of_eq (congrArg (· = Λ.val) (coe_perfectToCell_app_apply p n k hν (S := S) x).symm)
 
 end Cell
 
@@ -128,6 +128,19 @@ theorem mem_wittDemazureResolutionIsoGrassmannian_hom_app_iff {S : PerfectFpAlgC
   exact (mem_schubertCellIsoGrassmannian_hom_app_iff k S hν hz).trans <|
     iff_of_eq (congrArg (_ ∈ ·) (coe_perfectToCell_app_apply p n k hν y))
 
+variable {p n} in
+/-- The lattice of the chain attached to a point `N` of the Grassmannian over `S` is the preimage of
+`N`: a vector of `W(S)ⁿ` lies in it exactly when its reduction modulo `p` lies in `N`. -/
+theorem mem_lattice_wittDemazureResolutionIsoGrassmannian_inv_app_iff {S : PerfectFpAlgCat.{u} p k}
+    {N : (Grassmannian.perfectFunctor p (Fin n → k) d).obj S}
+    {z : TensorProduct k S.obj (Fin n → k)} {w : Fin n → 𝕎 S.obj}
+    (hz : TensorProduct.piScalarRight k S.obj S.obj (Fin n) z = fun i ↦ (w i).coeff 0) :
+    (fun i ↦ algebraMap (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj)) (w i)) ∈
+        DemazureSublattice.lattice
+          ((wittDemazureResolutionIsoGrassmannian p n k hν hd).inv.app S N) ↔
+      z ∈ N.toSubmodule := by
+  rw [← mem_wittDemazureResolutionIsoGrassmannian_hom_app_iff k hν hd hz, Iso.inv_hom_id_app_apply]
+
 /-- **Minuscule Demazure resolutions as schemes.** If all entries of `ν` are at most one and `d` of
 them are nonzero, then the Grassmannian `G(d, kⁿ)` over `Spec k` has the same points over perfect
 `k`-algebras as `D_ν`. -/
@@ -144,6 +157,7 @@ noncomputable def wittDemazureResolutionIsoGrassmannianPoints :
 
 /-- The morphism `Spec S ⟶ G(d, kⁿ)` attached to a chain over `S` is the one classifying the point
 `TauCeti.AffineGrassmannian.wittDemazureResolutionIsoGrassmannian` attached to this chain. -/
+@[reassoc (attr := simp)]
 theorem wittDemazureResolutionIsoGrassmannianPoints_hom_app_left {S : PerfectFpAlgCat.{u} p k}
     (y : (perfectAlgebraWittDemazureResolution p n ν k).obj S) :
     Over.Hom.left ((wittDemazureResolutionIsoGrassmannianPoints p n k hν hd).hom.app S y) ≫
@@ -160,5 +174,20 @@ theorem wittDemazureResolutionIsoGrassmannianPoints_hom_app_left {S : PerfectFpA
       (congrArg (· ≫ i.inv) (grassmannianFunctorIsoPointsFunctor_hom_app_left N))
   rw [h]
   exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) i.inv_hom_id).trans (Category.comp_id _))
+
+/-- The chain attached to a morphism `x : Spec S ⟶ G(d, kⁿ)` corresponds, under
+`TauCeti.AffineGrassmannian.wittDemazureResolutionIsoGrassmannian`, to the point which `x`
+classifies. -/
+@[simp]
+theorem toSchemeHom_wittDemazureResolutionIsoGrassmannian_hom_app_inv_app
+    {S : PerfectFpAlgCat.{u} p k} (x : ((perfectPointsFunctor p k).obj (Over.mk
+      (Scheme.Modules.grassmannianToBase
+        (tilde (ModuleCat.of (CommRingCat.of k) (Fin n → k))) d))).obj S) :
+    Module.Grassmannian.toSchemeHom ((wittDemazureResolutionIsoGrassmannian p n k hν hd).hom.app S
+        ((wittDemazureResolutionIsoGrassmannianPoints p n k hν hd).inv.app S x)) =
+      Over.Hom.left x ≫
+        (Scheme.Modules.grassmannianTildeIso (ModuleCat.of (CommRingCat.of k) (Fin n → k)) d).hom :=
+    by
+  rw [← wittDemazureResolutionIsoGrassmannianPoints_hom_app_left, Iso.inv_hom_id_app_apply]
 
 end TauCeti.AffineGrassmannian

@@ -45,29 +45,7 @@ namespace TauCeti.AlgebraicGeometry
 
 open FiniteLocallyFreeSheaf
 
-/-- A basis of `M` over `R` gives a basis of the global sections of `M~` over the global functions
-on `Spec R`. -/
-private noncomputable def tildeSectionsBasis {R : CommRingCat.{u}} {M : ModuleCat.{u} R}
-    {ι : Type*} (b : Module.Basis ι R M) : Module.Basis ι Γ(Spec R, ⊤) Γ(tilde M, ⊤) :=
-  (isBaseChange_tildeToTop M).basis b
-
 variable (R : Type u) [CommRing R]
-
-/-- The pullback of the free sheaf `R²~` along any morphism has trivial determinant. -/
-private lemma mk_det_pullback_tilde_pi_two {X : Scheme.{u}} (π : X ⟶ Spec (.of R))
-    (h : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback π).obj
-      (tilde (ModuleCat.of (CommRingCat.of R) (Fin 2 → R))))) :
-    LineBundleClass.mk (det ⟨_, h⟩) = 1 := by
-  rw [LineBundleClass.mk_det_of_iso_biproduct
-    (fun _ : ULift.{u} (Fin 2) ↦ (InvertibleSheaf.toFiniteLocallyFree _).obj
-      (InvertibleSheaf.trivial X))
-    ((Scheme.Modules.pullback π).mapIso (tildePiIsoFree (.of R) 2) ≪≫
-      eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj π _).symm ≪≫
-      (Scheme.Modules.isFiniteLocallyFree _).ι.mapIso (pullbackFreeIso π (ULift.{u} (Fin 2))) ≪≫
-      biproduct.uniqueUpToIso _ (isBilimitFreeBicone X (ULift.{u} (Fin 2))) ≪≫
-      biproduct.mapIso fun _ ↦ (InvertibleSheaf.trivialObjIsoUnit _).symm)]
-  simp only [LineBundleClass.mk_det_toFiniteLocallyFree, LineBundleClass.mk_trivial,
-    Finset.prod_const_one]
 
 /-- If a morphism to the Grassmannian of rank-one quotients of `R²` pulls the universal quotient
 back to the line bundle `N`, then it pulls the universal kernel back to a line bundle inverse to
@@ -106,8 +84,15 @@ private lemma exists_pullback_universalKernel_iso {X : Scheme.{u}}
   have h := LineBundleClass.mk_det_of_shortExact (E := K)
     (F := ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback π E.property⟩)
     (π.shortExact_grassmannianClassifiedKernel v rfl)
-  rw [mk_det_pullback_tilde_pi_two, hK, hQ] at h
-  exact eq_inv_of_mul_eq_one_left h.symm
+  -- The determinant of the pullback of `R²~` is trivial, since `R²~` is free.
+  have hE : LineBundleClass.mk (det ⟨_, Scheme.Modules.isFiniteLocallyFree_pullback π E.property⟩) =
+      1 := by
+    rw [← LineBundleClass.mk_det_free (X := X) (ULift.{u} (Fin 2)), LineBundleClass.mk_eq_mk_iff]
+    exact ⟨(SheafOfModules.isInvertible _).ι.mapIso
+      (detCongr (ObjectProperty.isoMk _ (eqToIso (pullback_obj_obj π E).symm) ≪≫
+        (FiniteLocallyFreeSheaf.pullback π).mapIso e ≪≫ pullbackFreeIso π _))⟩
+  rw [hK, hQ] at h
+  exact eq_inv_of_mul_eq_one_left (h.symm.trans hE)
 
 /-- **The projective line is the Grassmannian of rank-one quotients of `R²`.** There is an
 isomorphism over `Spec R` under which the universal quotient becomes `𝒪(1)` and the universal
@@ -123,8 +108,10 @@ theorem projectiveLine.exists_iso_grassmannian :
           (Scheme.Modules.grassmannianUniversalKernel _ 1) ≅
         Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) (-1)) := by
   let G := tilde (ModuleCat.of (CommRingCat.of R) (Fin 2 → R))
-  obtain ⟨u, hu, htw⟩ := projectiveLine.exists_iso_projectiveBundle_of_basis G
-    (tildeSectionsBasis (R := .of R) (M := ModuleCat.of _ (Fin 2 → R)) (Pi.basisFun R (Fin 2)))
+  let b {A : CommRingCat.{u}} {M : ModuleCat.{u} A} (b : Module.Basis (Fin 2) A M) :
+      Module.Basis (Fin 2) Γ(Spec A, ⊤) Γ(tilde M, ⊤) := (isBaseChange_tildeToTop M).basis b
+  obtain ⟨u, hu, htw⟩ := G.exists_projectiveLine_iso_projectiveBundle_of_basis
+    (b (M := .of _ (Fin 2 → R)) (Pi.basisFun R (Fin 2)))
   let v := u ≪≫ (Scheme.Modules.grassmannianOneIso G).symm
   let O (n : ℤ) : InvertibleSheaf (projectiveLine R) :=
     ⟨Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) n, inferInstance⟩
