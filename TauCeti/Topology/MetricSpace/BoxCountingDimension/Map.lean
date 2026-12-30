@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Topology.MetricSpace.CoveringNumbers
 
 /-!
@@ -22,12 +20,9 @@ Lipschitz left inverse on `f '' A` (as well as isometric equivalences) preserve 
 
 ## Main results
 
-* `TauCeti.upperBoxDim_le_div_of_eventually_coveringNumber_le` and
-  `TauCeti.lowerBoxDim_le_div_of_eventually_coveringNumber_le`: general transfer bounds from a
-  covering-number inequality `N(C * ε ^ r, B) ≤ N(ε, A)` for small `ε > 0`.
-* `HolderOnWith.upperBoxDim_image_le` and `HolderOnWith.lowerBoxDim_image_le`: a map that is
-  Hölder of exponent `r > 0` on `A` divides both box-counting dimensions by at most `r`, together
-  with the global `HolderWith` forms for images and ranges.
+* `HolderOnWith.upperBoxDim_image_le` and `HolderOnWith.lowerBoxDim_image_le`: for a map that is
+  Hölder of exponent `r > 0` on `A`, each image dimension is at most the corresponding dimension of
+  `A` divided by `r`, together with the global `HolderWith` forms for images and ranges.
 * `LipschitzOnWith.upperBoxDim_image_le`, `LipschitzOnWith.lowerBoxDim_image_le` and their
   `LipschitzWith` forms: Lipschitz maps do not increase either dimension.
 * `AntilipschitzWith.le_upperBoxDim_image`, `AntilipschitzWith.le_lowerBoxDim_image`,
@@ -41,94 +36,21 @@ Lipschitz left inverse on `f '' A` (as well as isometric equivalences) preserve 
 ## References
 
 * C. J. Bishop and Y. Peres, *Fractals in Probability and Analysis*, Section 1.1.
+* The `HolderOnWith`, `HolderWith`, `LipschitzOnWith`, `LipschitzWith`, `AntilipschitzWith`, and
+  `IsometryEquiv` image, range, and preimage API is modeled on the corresponding `dimH` lemmas in
+  Yury Kudryashov's `Mathlib.Topology.MetricSpace.HausdorffDimension`.
 -/
 
 public section
 
-open Filter Metric Set Topology
-open scoped ENNReal NNReal
+open Filter Metric Set
+open scoped NNReal
 
 namespace TauCeti
 
 section PseudoEMetricSpace
 
-variable {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y] {A : Set X} {B : Set Y}
-
-/-- If `N(C * ε ^ r, B) ≤ N(ε, A)` for small `ε > 0`, with `0 < C` and `d₀ < r * d`,
-then `N(ε, A) ≤ ε ^ (-d₀)` eventually implies `N(C * ε ^ r, B) ≤ (C * ε ^ r) ^ (-d)`. -/
-private theorem eventually_coveringNumber_le_of_scale_rpow {C r d₀ d : ℝ≥0} (hC : 0 < C)
-    (hd : d₀ < r * d)
-    (h : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, coveringNumber (C * ε ^ (r : ℝ)) B ≤ coveringNumber ε A) :
-    ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-      (coveringNumber ε A : ℝ≥0∞) ≤ (ε : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) →
-        (coveringNumber (C * ε ^ (r : ℝ)) B : ℝ≥0∞) ≤
-          ((C * ε ^ (r : ℝ) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := by
-  have hc0 : (C : ℝ≥0∞) ^ (d : ℝ) ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hC.ne']
-  have hc : (C : ℝ≥0∞) ^ (d : ℝ) ≠ ∞ :=
-    ENNReal.rpow_ne_top_of_nonneg d.coe_nonneg ENNReal.coe_ne_top
-  filter_upwards [h, ENNReal.eventually_mul_inv_rpow_le hc (NNReal.coe_lt_coe.2 hd)] with
-    ε hN hpow hA
-  have hrhs : ((C * ε ^ (r : ℝ) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) =
-      ((C : ℝ≥0∞) ^ (d : ℝ))⁻¹ * (ε : ℝ≥0∞)⁻¹ ^ ((r * d : ℝ≥0) : ℝ) := by
-    rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ r.coe_nonneg,
-      ENNReal.mul_inv (.inl (ENNReal.coe_ne_zero.2 hC.ne')) (.inl ENNReal.coe_ne_top),
-      ENNReal.mul_rpow_of_nonneg _ _ d.coe_nonneg, ENNReal.inv_rpow, ENNReal.inv_rpow,
-      ← ENNReal.rpow_mul, ← NNReal.coe_mul, ENNReal.inv_rpow]
-  calc (coveringNumber (C * ε ^ (r : ℝ)) B : ℝ≥0∞)
-      ≤ coveringNumber ε A := ENat.toENNReal_le.2 hN
-    _ ≤ (ε : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ) := hA
-    _ = ((C : ℝ≥0∞) ^ (d : ℝ))⁻¹ * ((C : ℝ≥0∞) ^ (d : ℝ) * (ε : ℝ≥0∞)⁻¹ ^ (d₀ : ℝ)) := by
-      rw [← mul_assoc, ENNReal.inv_mul_cancel hc0 hc, one_mul]
-    _ ≤ ((C : ℝ≥0∞) ^ (d : ℝ))⁻¹ * (ε : ℝ≥0∞)⁻¹ ^ ((r * d : ℝ≥0) : ℝ) := by gcongr
-    _ = ((C * ε ^ (r : ℝ) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) := hrhs.symm
-
-/-- If `N(C * ε ^ r, B) ≤ N(ε, A)` for all sufficiently small `ε > 0`, with `0 < r`,
-then `upperBoxDim B ≤ upperBoxDim A / r`. -/
-theorem upperBoxDim_le_div_of_eventually_coveringNumber_le {C r : ℝ≥0} (hr : 0 < r)
-    (h : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, coveringNumber (C * ε ^ (r : ℝ)) B ≤ coveringNumber ε A) :
-    upperBoxDim B ≤ upperBoxDim A / r := by
-  have hC' : 0 < C + 1 := add_pos_of_nonneg_of_pos zero_le one_pos
-  have h' : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, coveringNumber ((C + 1) * ε ^ (r : ℝ)) B ≤ coveringNumber ε A :=
-    h.mono fun _ hε ↦ (coveringNumber_anti (by gcongr; exact le_self_add)).trans hε
-  refine upperBoxDim_le_iff.2 fun d hd ↦ ?_
-  have hAd : upperBoxDim A < (r * d : ℝ≥0) := by
-    rw [ENNReal.coe_mul, mul_comm]
-    exact (ENNReal.div_lt_iff (.inl (ENNReal.coe_ne_zero.2 hr.ne')) (.inl ENNReal.coe_ne_top)).1 hd
-  obtain ⟨d₀, hAd₀, hd₀⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hAd
-  -- Substitute `ε = (δ / (C + 1)) ^ (1 / r)` so that `(C + 1) * ε ^ r = δ`.
-  let ψ : ℝ≥0 → ℝ≥0 := fun δ ↦ (δ / (C + 1)) ^ (r : ℝ)⁻¹
-  have hψ : Tendsto ψ (𝓝[>] 0) (𝓝[>] 0) :=
-    (NNReal.tendsto_rpow_nhdsGT_zero (inv_pos.2 hr)).comp
-      ((tendsto_const_mul_nhdsGT_zero (inv_pos.2 hC')).congr fun δ ↦ inv_mul_eq_div (C + 1) δ)
-  have hψ_eq (δ : ℝ≥0) : (C + 1) * ψ δ ^ (r : ℝ) = δ := by
-    dsimp only [ψ]
-    rw [NNReal.rpow_inv_rpow (NNReal.coe_pos.2 hr).ne', mul_div_cancel₀ _ hC'.ne']
-  have hstep := hψ.eventually <| (eventually_coveringNumber_le_of_upperBoxDim_lt hAd₀).mp
-    (eventually_coveringNumber_le_of_scale_rpow hC' (ENNReal.coe_lt_coe.1 hd₀) h')
-  exact hstep.mono fun δ hδ ↦ by simpa only [hψ_eq] using hδ
-
-/-- If `N(C * ε ^ r, B) ≤ N(ε, A)` for all sufficiently small `ε > 0`, with `0 < r`,
-then `lowerBoxDim B ≤ lowerBoxDim A / r`. -/
-theorem lowerBoxDim_le_div_of_eventually_coveringNumber_le {C r : ℝ≥0} (hr : 0 < r)
-    (h : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, coveringNumber (C * ε ^ (r : ℝ)) B ≤ coveringNumber ε A) :
-    lowerBoxDim B ≤ lowerBoxDim A / r := by
-  have hC' : 0 < C + 1 := add_pos_of_nonneg_of_pos zero_le one_pos
-  have h' : ∀ᶠ ε : ℝ≥0 in 𝓝[>] 0, coveringNumber ((C + 1) * ε ^ (r : ℝ)) B ≤ coveringNumber ε A :=
-    h.mono fun _ hε ↦ (coveringNumber_anti (by gcongr; exact le_self_add)).trans hε
-  refine lowerBoxDim_le_iff.2 fun d hd ↦ ?_
-  have hAd : lowerBoxDim A < (r * d : ℝ≥0) := by
-    rw [ENNReal.coe_mul, mul_comm]
-    exact (ENNReal.div_lt_iff (.inl (ENNReal.coe_ne_zero.2 hr.ne')) (.inl ENNReal.coe_ne_top)).1 hd
-  obtain ⟨d₀, hAd₀, hd₀⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hAd
-  have hφ : Tendsto (fun ε : ℝ≥0 ↦ (C + 1) * ε ^ (r : ℝ)) (𝓝[>] 0) (𝓝[>] 0) :=
-    (tendsto_const_mul_nhdsGT_zero hC').comp (NNReal.tendsto_rpow_nhdsGT_zero hr)
-  have hfreq : ∃ᶠ ε : ℝ≥0 in 𝓝[>] 0,
-      (coveringNumber ((C + 1) * ε ^ (r : ℝ)) B : ℝ≥0∞) ≤
-        (((C + 1) * ε ^ (r : ℝ) : ℝ≥0) : ℝ≥0∞)⁻¹ ^ (d : ℝ) :=
-    (frequently_coveringNumber_le_of_lowerBoxDim_lt hAd₀).mp
-      (eventually_coveringNumber_le_of_scale_rpow hC' (ENNReal.coe_lt_coe.1 hd₀) h')
-  exact hφ.frequently (p := fun δ : ℝ≥0 ↦ (coveringNumber δ B : ℝ≥0∞) ≤ (δ : ℝ≥0∞)⁻¹ ^ (d : ℝ))
-    hfreq
+variable {X Y : Type*} [PseudoEMetricSpace X] [PseudoEMetricSpace Y] {A : Set X}
 
 /-- A map that is Hölder continuous of exponent `r > 0` on `A` satisfies
 `upperBoxDim (f '' A) ≤ upperBoxDim A / r`. -/

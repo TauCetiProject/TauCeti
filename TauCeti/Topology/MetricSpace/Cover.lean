@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Cover
+public import Mathlib.Topology.MetricSpace.Holder
 import TauCeti.Basic.Rel.Separated
 
 /-!
-# Existence of maximal separated covers
+# Covers and maximal separated nets
 
-This file proves two forms of the existence of maximal separated nets. The first,
+This file proves two forms of the existence of maximal separated nets, together with two basic
+properties of `Metric.IsCover`. The first net theorem,
 `exists_isSeparated_isCover`, says that every subset `s` of a pseudo-emetric space admits an
 `ε`-separated subset `N ⊆ s` which is also an `ε`-cover of `s`, in Mathlib's `IsSeparated` and
 `IsCover` convention. The second, `exists_separated_forall_exists_dist_lt`, has the complementary
@@ -29,6 +31,9 @@ Theorem 2.2).
 * `TauCeti.Metric.exists_separated_forall_exists_dist_lt`: for `r > 0`, every subset `s` of a
   pseudometric space has a subset `N ⊆ s` whose distinct points are at distance at least `r` and
   such that every point of `s` is at distance less than `r` from `N`.
+* `Metric.IsCover.closure_of_finite`: a finite `ε`-cover of `s` is an `ε`-cover of `closure s`.
+* `HolderOnWith.isCover_image`: a Hölder map on `A` sends an internal `ε`-cover of `A` to a
+  `(C * ε ^ r)`-cover of `f '' A`.
 
 ## References
 
@@ -78,3 +83,28 @@ theorem exists_separated_forall_exists_dist_lt [PseudoMetricSpace X] {r : ℝ}
     exact ⟨z, hz, (hU x z).1 hzx⟩
 
 end TauCeti.Metric
+
+namespace Metric
+
+open Set
+open scoped ENNReal NNReal
+
+/-- A finite `ε`-cover of `s` is also an `ε`-cover of `closure s`. -/
+theorem IsCover.closure_of_finite {X : Type*} [PseudoEMetricSpace X] {ε : ℝ≥0} {s N : Set X}
+    (hsN : IsCover ε s N) (hN : N.Finite) : IsCover ε (closure s) N := by
+  rw [isCover_iff_subset_iUnion_closedEBall] at hsN ⊢
+  exact closure_minimal hsN (hN.isClosed_biUnion fun _ _ ↦ isClosed_closedEBall)
+
+/-- A Hölder map on `A` sends an internal `ε`-cover of `A` to a `(C * ε ^ r)`-cover of
+`f '' A`. -/
+theorem _root_.HolderOnWith.isCover_image {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {C r : ℝ≥0} {f : X → Y} {A N : Set X} (hf : HolderOnWith C r f A)
+    (hNA : N ⊆ A) {ε : ℝ≥0} (hN : IsCover ε A N) :
+    IsCover (C * ε ^ (r : ℝ)) (f '' A) (f '' N) := by
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨x₀, hx₀, hxx₀⟩ := hN hx
+  refine ⟨f x₀, ⟨x₀, hx₀, rfl⟩, ?_⟩
+  rw [ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ r.coe_nonneg]
+  exact hf.edist_le_of_le hx (hNA hx₀) hxx₀
+
+end Metric
