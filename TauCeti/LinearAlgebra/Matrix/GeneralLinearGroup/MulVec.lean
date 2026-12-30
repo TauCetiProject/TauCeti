@@ -58,4 +58,23 @@ since multiplication by an invertible matrix is injective
 theorem vecMul_ne_zero (g : GL n R) {v : n → R} (hv : v ≠ 0) : v ᵥ* (g : Matrix n n R) ≠ 0 := by
   simpa only [zero_vecMul] using (vecMul_injective_of_isUnit g.isUnit).ne hv
 
+/-- A change of coordinates over the base ring preserves the span of the entries of a
+vector with coefficients in an algebra. -/
+theorem span_range_map_mulVec {K L : Type*} [CommRing K] [CommRing L] [Algebra K L]
+    (g : GL n K) (v : n → L) :
+    Submodule.span K (Set.range ((map (algebraMap K L) g).val *ᵥ v)) =
+      Submodule.span K (Set.range v) := by
+  have h (a : GL n K) (w : n → L) :
+      Submodule.span K (Set.range ((map (algebraMap K L) a).val *ᵥ w)) ≤
+        Submodule.span K (Set.range w) := by
+    rw [Submodule.span_le, Set.range_subset_iff]
+    intro i
+    rw [mulVec, dotProduct]
+    refine Submodule.sum_mem _ fun j _ => ?_
+    rw [GeneralLinearGroup.map_apply, ← Algebra.smul_def]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self j))
+  refine le_antisymm (h g v) ?_
+  simpa only [mulVec_mulVec, ← Units.val_mul, ← map_mul, inv_mul_cancel, map_one,
+    Units.val_one, one_mulVec] using h g⁻¹ ((map (algebraMap K L) g).val *ᵥ v)
+
 end Matrix.GeneralLinearGroup
