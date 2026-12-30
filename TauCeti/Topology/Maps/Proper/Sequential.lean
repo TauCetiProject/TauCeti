@@ -25,7 +25,7 @@ sequentially compact subset of a hereditarily Lindelöf space is compact.
 ## Main results
 
 * `IsProperMap.of_forall_exists_subseq_tendsto`: the criterion for properness.
-* `isProperMap_iff_forall_exists_subseq_tendsto`: the characterization of proper maps.
+* `TauCeti.isProperMap_iff_forall_exists_subseq_tendsto`: the characterization of proper maps.
 -/
 
 public section
@@ -55,6 +55,8 @@ theorem IsProperMap.of_forall_exists_subseq_tendsto [HereditarilyLindelofSpace X
       exact ⟨x, hx, φ, hφ, hux⟩
     exact IsLindelof.isCompact hseq.isCountablyCompact (HereditarilyLindelofSpace.isLindelof _)
 
+namespace TauCeti
+
 /-- **Proper maps in terms of sequences.** A map from a second-countable space to a Fréchet–Urysohn
 space is proper if and only if it is continuous and every sequence whose image converges to a point
 `y` has a subsequence converging to a point of the fibre over `y`. -/
@@ -64,3 +66,5 @@ theorem isProperMap_iff_forall_exists_subseq_tendsto [SecondCountableTopology X]
       ∃ (φ : ℕ → ℕ) (x : X), StrictMono φ ∧ f x = y ∧ Tendsto (u ∘ φ) atTop (𝓝 x) :=
   ⟨fun hf ↦ ⟨hf.continuous, fun _ _ hy ↦ hf.exists_subseq_tendsto hy⟩,
     fun h ↦ .of_forall_exists_subseq_tendsto h.1 h.2⟩
+
+end TauCeti

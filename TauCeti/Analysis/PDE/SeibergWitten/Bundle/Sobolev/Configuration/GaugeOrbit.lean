@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Reducible.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.Configuration.Topology
+public import Mathlib.Topology.Maps.OpenQuotient
 import Mathlib.Topology.Algebra.ConstMulAction
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding
 
@@ -38,9 +40,13 @@ Whether the space of gauge orbits is Hausdorff is not discussed here.
 
 ## Main results
 
+* `TauCeti.SpinCStructure.isOpenQuotientMap_gaugeOrbit`: the orbit map is an open quotient map for
+  the `H^r` topology.
 * `TauCeti.SpinCStructure.tendsto_gaugeOrbit`: a criterion for the convergence of gauge orbits.
 * `TauCeti.SpinCStructure.isClosed_reducibleOrbits`,
   `TauCeti.SpinCStructure.isClosed_spinorValueOrbits`: the first two subsets are closed.
+* `TauCeti.SpinCStructure.disjoint_solutionOrbits_reducibleOrbits`: off the wall there are no
+  reducible solutions.
 
 ## References
 
@@ -170,6 +176,15 @@ variable [MeasurableSpace E] [BorelSpace E] [T2Space X] [CompactSpace X]
 instance : SecondCountableTopology (GaugeOrbitSpace P₁ P₂ r) :=
   ContinuousConstSMul.secondCountableTopology
 
+/-- **The orbit map is an open quotient map** from the configurations with the `H^r` topology. So a
+gauge-invariant function is continuous on the gauge orbits exactly when it is continuous on the
+configurations, and the orbits of the configurations in an open set form an open set. -/
+theorem isOpenQuotientMap_gaugeOrbit :
+    IsOpenQuotientMap (gaugeOrbit P₁ P₂ r ∘ (withSobolevTopologyEquiv P₁ P₂ r).symm) := by
+  have h : gaugeOrbit P₁ P₂ r ∘ (withSobolevTopologyEquiv P₁ P₂ r).symm = Quotient.mk _ :=
+    funext fun c ↦ by rw [Function.comp_apply, gaugeOrbit, Equiv.apply_symm_apply]
+  exact h ▸ MulAction.isOpenQuotientMap_quotientMk
+
 /-- **Convergence of gauge orbits.** The orbits of configurations `c j` converge to the orbit of
 `c₀` as soon as the `c j` have connections `A₀ + π^* (i θ j)`, `A₀` the connection of `c₀`, with
 `θ j → 0` in `H^r`, and spinors converging in `H^r` to that of `c₀`. -/
@@ -177,12 +192,14 @@ theorem tendsto_gaugeOrbit {J : Type*} {l : Filter J}
     {c : J → s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)}
     {c₀ : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)}
     (hθ : Tendsto (fun j ↦ P₁.ofContMDiffSection r
-      (SmoothBundleForm.toContMDiffSection ((c j).relativeOneForm c₀.connection))) l (𝓝 0))
+      (SmoothBundleForm.toContMDiffSection
+        (relativeOneForm c₀.connection (c j).connection))) l (𝓝 0))
     (hψ : Tendsto (fun j ↦ P₂.ofContMDiffSection r (c j).spinor) l
       (𝓝 (P₂.ofContMDiffSection r c₀.spinor))) :
-    Tendsto (fun j ↦ gaugeOrbit P₁ P₂ r (c j)) l (𝓝 (gaugeOrbit P₁ P₂ r c₀)) :=
-  (continuous_quotient_mk'.tendsto _).comp
-    ((tendsto_withSobolevTopologyEquiv_iff P₁ P₂ r).2 ⟨hθ, hψ⟩)
+    Tendsto (fun j ↦ gaugeOrbit P₁ P₂ r (c j)) l (𝓝 (gaugeOrbit P₁ P₂ r c₀)) := by
+  simpa only [Function.comp_def, Equiv.symm_apply_apply] using
+    ((isOpenQuotientMap_gaugeOrbit P₁ P₂ r).continuous.tendsto _).comp
+      ((tendsto_withSobolevTopologyEquiv_iff P₁ P₂ r).2 ⟨hθ, hψ⟩)
 
 /-- The orbits of a gauge-invariant set of configurations which is closed in the `H^r` topology form
 a closed set. -/
@@ -190,12 +207,10 @@ theorem isClosed_image_gaugeOrbit {S : Set (s.MonopoleConfiguration o hQ b ρ h�
     (hS : ∀ (u : 𝒢), ∀ c ∈ S, u • c ∈ S)
     (hcl : IsClosed ((withSobolevTopologyEquiv P₁ P₂ r).symm ⁻¹' S)) :
     IsClosed (gaugeOrbit P₁ P₂ r '' S) := by
-  refine isQuotientMap_quotient_mk'.isClosed_preimage.1 ?_
+  refine (isOpenQuotientMap_gaugeOrbit P₁ P₂ r).isQuotientMap.isClosed_preimage.1 ?_
   convert hcl using 1
   ext c
-  rw [Set.mem_preimage, Set.mem_preimage, ← gaugeOrbit_mem_image_iff P₁ P₂ r hS, gaugeOrbit,
-    Equiv.apply_symm_apply]
-  rfl
+  exact gaugeOrbit_mem_image_iff P₁ P₂ r hS
 
 /-- The reducible orbits form a closed set, so the irreducible ones form an open set. -/
 theorem isClosed_reducibleOrbits : IsClosed (reducibleOrbits P₁ P₂ r) := by
@@ -262,6 +277,18 @@ theorem gaugeOrbit_mem_solutionOrbits {c : s.MonopoleConfiguration o hQ b ρ hρ
     gaugeOrbit P₁ P₂ r c ∈ solutionOrbits P₁ P₂ r hs hcov η ↔ c.IsSolution hs hcov η :=
   gaugeOrbit_mem_image_iff P₁ P₂ r fun u _ hc ↦
     (MonopoleConfiguration.isSolution_smul_iff u).2 hc
+
+/-- Off the wall there are no reducible solutions. -/
+theorem disjoint_solutionOrbits_reducibleOrbits
+    {om : Manifold.Orientation 𝓘(ℝ, E) X (Fin (2 + 2))}
+    (hom : ∀ x, OrthonormalFrameLift.fiberOrientation s
+      (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = om.orientationAt x)
+    (h : η ∉ s.reducibleWall om) :
+    Disjoint (solutionOrbits P₁ P₂ r hs hcov η) (reducibleOrbits P₁ P₂ r) := by
+  refine Set.disjoint_left.2 fun β hβ hβ' ↦ ?_
+  obtain ⟨c, rfl⟩ := surjective_gaugeOrbit P₁ P₂ r β
+  exact ((gaugeOrbit_mem_solutionOrbits P₁ P₂ r).1 hβ).spinor_ne_zero hom h
+    ((gaugeOrbit_mem_reducibleOrbits P₁ P₂ r).1 hβ')
 
 variable (hcov η) in
 /-- The solution quotient is the set of gauge orbits of solutions. -/

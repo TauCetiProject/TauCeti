@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Reducible.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.Configuration.GaugeOrbit
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Compactness
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Separable
 import TauCeti.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Maps.Proper.Family
 import TauCeti.Topology.Maps.Proper.Sequential
 
 /-!
@@ -35,9 +35,10 @@ projection from the irreducible solutions is proper as well.
 
 Properness gives upper semicontinuity of the solutions modulo gauge: an open set of orbits
 containing all solutions for `l₀` contains all solutions for `l` close to `l₀`. This stays true if
-the solutions are constrained by closed conditions, such as the vanishing of a component of the
-spinor at given points. In particular, if there are no constrained solutions for `l₀`, there are
-none for `l` close to `l₀`.
+the solutions are constrained by closed conditions. For `r > 2` the vanishing of a component of the
+spinor at given points is such a condition, by the Sobolev embedding `H^r ⊆ C⁰` in dimension four.
+In particular, if there are then no constrained solutions for `l₀`, there are none for `l` close to
+`l₀`.
 
 The perturbations and the solutions are smooth throughout, and the metric is fixed.
 
@@ -47,9 +48,9 @@ The perturbations and the solutions are smooth throughout, and the metric is fix
   gauge to the parameters is proper.
 * `TauCeti.SpinCStructure.isCompact_solutionOrbits`: the solutions modulo gauge for one perturbation
   form a compact set.
-* `TauCeti.SpinCStructure.isProperMap_fst_irreducible_solutionOrbits`,
-  `TauCeti.SpinCStructure.isCompact_irreducible_solutionOrbits`: the irreducible solutions modulo
-  gauge, off the wall and over compact sets of parameters off the wall.
+* `TauCeti.SpinCStructure.isProperMap_fst_solutionOrbits_sdiff_reducibleOrbits`,
+  `TauCeti.SpinCStructure.isCompact_setOf_mem_solutionOrbits_sdiff_reducibleOrbits`: the
+  irreducible solutions modulo gauge, off the wall and over compact sets of parameters off the wall.
 * `TauCeti.SpinCStructure.eventually_forall_solutionOrbits_mem`,
   `TauCeti.SpinCStructure.eventually_solutionOrbits_inter_spinorValueOrbits_subset`: upper
   semicontinuity of the solutions, and of the solutions with constrained spinor values.
@@ -106,7 +107,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   [ContMDiffFiberBundle ∞ SpinC s.P 𝓘(ℝ, CoordinateSpace n) IC]
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
-local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
 local notation "Λ⁺" => selfDual o hQ b
 
 -- Metric compatibility of a connection is stated for a `C¹` metric, which the smooth one is.
@@ -135,18 +135,6 @@ local notation "hLC" => isMetricCompatible_leviCivitaConnection (M := X) I₀
 
 variable {r : ℝ}
 
-omit [PathConnectedSpace X] in
-include hom in
-/-- Off the wall there are no reducible solutions. -/
-theorem disjoint_solutionOrbits_reducibleOrbits {η₀ : SmoothForm I₀ X ℝ 2}
-    (h : η₀ ∉ s.reducibleWall om) :
-    Disjoint (solutionOrbits P₁ P₂ r hs hLC η₀) (reducibleOrbits P₁ P₂ r) := by
-  refine Set.disjoint_left.2 fun β hβ hβ' ↦ ?_
-  obtain ⟨c, rfl⟩ := surjective_gaugeOrbit P₁ P₂ r β
-  exact h ((exists_isSolution_and_spinor_eq_zero_iff hom).1
-    ⟨c, (gaugeOrbit_mem_solutionOrbits P₁ P₂ r).1 hβ,
-      (gaugeOrbit_mem_reducibleOrbits P₁ P₂ r).1 hβ'⟩)
-
 variable {Λ : Type*} [TopologicalSpace Λ] {t : ℝ}
 
 include hom in
@@ -169,7 +157,7 @@ private theorem isProperMap_fst_solutionOrbits_of_secondCountable [SecondCountab
   -- The orbit of `c (φ j)` is that of `u j • c (φ j)`, which converges to `c₀` in `H^r`.
   refine (tendsto_gaugeOrbit P₁ P₂ r (c := fun j ↦ u j • c (φ j)) (hθ₀.congr fun j ↦ ?_) hψ).congr
     fun j ↦ (gaugeOrbit_smul P₁ P₂ r _ _).trans (hcp _)
-  rw [MonopoleConfiguration.relativeOneForm_eq_iff.2 (hθ j)]
+  rw [relativeOneForm_eq_iff.2 (hθ j)]
 
 include hom in
 /-- **The projection from the Seiberg–Witten solutions modulo gauge to the perturbations is
@@ -202,19 +190,11 @@ theorem isProperMap_fst_solutionOrbits
   have hg : Continuous g := hη.subtype_mk _
   have hgη (l : Λ) : solutionOrbits P₁ P₂ r hs hLC (ζ (g l)) =
       solutionOrbits P₁ P₂ r hs hLC (η l) := hf (hζ (g l))
-  let e : {p : Λ × GaugeOrbitSpace P₁ P₂ r // p.2 ∈ solutionOrbits P₁ P₂ r hs hLC (η p.1)} ≃ₜ
-      Function.Pullback (fun p : {p : Set.range f × GaugeOrbitSpace P₁ P₂ r //
-        p.2 ∈ solutionOrbits P₁ P₂ r hs hLC (ζ p.1)} ↦ p.val.1) g :=
-    { toFun := fun p ↦ ⟨(⟨(g p.val.1, p.val.2), (hgη _).symm ▸ p.property⟩, p.val.1), rfl⟩
-      invFun := fun q ↦ ⟨(q.val.2, q.val.1.val.2), by
-        have h : q.val.1.val.1 = g q.val.2 := q.property
-        rw [← hgη, ← h]
-        exact q.val.1.property⟩
-      left_inv := fun p ↦ rfl
-      right_inv := fun q ↦ Subtype.ext (Prod.ext (Subtype.ext (Prod.ext q.property.symm rfl)) rfl)
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
-  exact (huniv.pullback_snd hg).comp e.isProperMap
+  have hset : {p : Λ × GaugeOrbitSpace P₁ P₂ r | p.2 ∈ solutionOrbits P₁ P₂ r hs hLC (η p.1)} =
+      {p | p.2 ∈ solutionOrbits P₁ P₂ r hs hLC (ζ (g p.1))} := by
+    simp only [hgη]
+  exact (huniv.fst_mem_comp (S := fun w ↦ solutionOrbits P₁ P₂ r hs hLC (ζ w)) hg).comp
+    (Homeomorph.setCongr hset).isProperMap
 
 include hom in
 /-- **The orbits of solutions form a compact set**, in the `H^r` topology. -/
@@ -236,7 +216,7 @@ include hom in
 /-- **The projection from the irreducible solutions modulo gauge is proper off the wall**: in the
 situation of `TauCeti.SpinCStructure.isProperMap_fst_solutionOrbits`, if no `η l` admits a reducible
 solution, then `(l, β) ↦ l` is proper on the pairs with `β` an irreducible orbit of solutions. -/
-theorem isProperMap_fst_irreducible_solutionOrbits
+theorem isProperMap_fst_solutionOrbits_sdiff_reducibleOrbits
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (ht : 2 < t) (hr : r < t + 1)
     {η : Λ → SmoothForm I₀ X ℝ 2} (hη : Continuous fun l ↦ P₃.ofContMDiffSection t
       (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection (η l))))
@@ -248,14 +228,14 @@ theorem isProperMap_fst_irreducible_solutionOrbits
       {p | p.2 ∈ solutionOrbits P₁ P₂ r hs hLC (η p.1)} := by
     ext p
     exact and_iff_left_of_imp fun hp ↦
-      Set.disjoint_left.1 (disjoint_solutionOrbits_reducibleOrbits hom P₁ P₂ (hwall p.1)) hp
+      Set.disjoint_left.1 (disjoint_solutionOrbits_reducibleOrbits P₁ P₂ r hom (hwall p.1)) hp
   exact (isProperMap_fst_solutionOrbits hom P₁ P₂ P₃ h₂ ht hr hη).comp
     (Homeomorph.setCongr h).isProperMap
 
 include hom in
 /-- **The irreducible solutions modulo gauge over a compact set of parameters off the wall form a
 compact set.** The perturbations with parameter outside `K` may lie on the wall. -/
-theorem isCompact_irreducible_solutionOrbits
+theorem isCompact_setOf_mem_solutionOrbits_sdiff_reducibleOrbits
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (ht : 2 < t) (hr : r < t + 1)
     {η : Λ → SmoothForm I₀ X ℝ 2} (hη : Continuous fun l ↦ P₃.ofContMDiffSection t
       (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection (η l))))
@@ -269,7 +249,7 @@ theorem isCompact_irreducible_solutionOrbits
   · exact fun hp ↦ ⟨⟨p, hp.2.1⟩, hp.1, rfl⟩
   · rintro ⟨q, hq, rfl⟩
     exact ⟨hq, q.property, Set.disjoint_left.1
-      (disjoint_solutionOrbits_reducibleOrbits hom P₁ P₂ (hwall _ hq)) q.property⟩
+      (disjoint_solutionOrbits_reducibleOrbits P₁ P₂ r hom (hwall _ hq)) q.property⟩
 
 include hom in
 /-- **The solutions modulo gauge depend upper semicontinuously on the perturbation.** An open set of
@@ -289,8 +269,10 @@ theorem eventually_forall_solutionOrbits_mem
   exact (hU.preimage continuous_subtypeVal).mem_nhds (h β hβ)
 
 include hom in
-/-- **Persistence of the solutions with constrained spinor values.** Let `U` be an open set of gauge
-orbits containing all solutions `(A, ψ)` with perturbation `η l₀` and `ψ (x i) ∈ K i` for all `i`.
+/-- **Persistence of the solutions with constrained spinor values.** Give the gauge orbits the `H^r`
+topology with `2 < r < t + 1`, for `t` as in
+`TauCeti.SpinCStructure.isProperMap_fst_solutionOrbits`, and let `U` be an open set of gauge orbits
+containing all solutions `(A, ψ)` with perturbation `η l₀` and `ψ (x i) ∈ K i` for all `i`.
 Then `U` contains all such solutions with perturbation `η l`, for `l` close to `l₀`. With `U` empty:
 if there is no such solution at `l₀`, there is none for `l` close to `l₀`. -/
 theorem eventually_solutionOrbits_inter_spinorValueOrbits_subset

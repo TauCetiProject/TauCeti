@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Separable
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
@@ -18,9 +17,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Basic
 Let `s` be a smooth `Spinᶜ` structure of rank four over a compact manifold `X`. A smooth
 configuration `(A, ψ)` consists of a connection form `A` on the determinant circle bundle and a
 smooth positive spinor `ψ`. After a choice of a reference connection `A₀` there is a unique real
-one-form `θ` with `A = A₀ + π^* (i θ)`. This file gives the set of smooth configurations the
-topology induced by the classes of `θ` and `ψ` in the Sobolev spaces `H^r`. A different reference
-connection translates `θ`, so the topology does not depend on `A₀`.
+one-form `θ` with `A = A₀ + π^* (i θ)` (`TauCeti.PrincipalBundle.relativeOneForm`). This file gives
+the set of smooth configurations the topology induced by the classes of `θ` and `ψ` in the Sobolev
+spaces `H^r`. A different reference connection translates `θ`, so the topology does not depend on
+`A₀`.
 
 The gauge group `C^∞(X, U(1))` acts by `u • (A, ψ) = (A - 2 u⁻¹ du, u ψ)`. In the `H^r`
 coordinates this is multiplication of the spinor by `u`, a differential operator of order zero, and
@@ -31,10 +31,10 @@ positive spinors. The space is not complete: it consists of smooth configuration
 
 ## Main definitions
 
-* `TauCeti.SpinCStructure.MonopoleConfiguration.relativeOneForm`: the one-form `θ` of a
-  configuration relative to a reference connection.
 * `TauCeti.SpinCStructure.MonopoleConfiguration.WithSobolevTopology`: the smooth configurations with
   the `H^r` topology. It is second countable and the gauge group acts on it by homeomorphisms.
+* `TauCeti.SpinCStructure.MonopoleConfiguration.sobolevCoordinates`: the `H^r` classes of `θ`
+  and `ψ`.
 
 ## Main results
 
@@ -80,59 +80,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 
 local notation "𝒢" => C^∞⟮𝓘(ℝ, E), X; 𝓡 1, Circle⟯
 
-/-- The basic one-form `π^* (i θ)` on the determinant circle bundle. -/
-local notation "lift" => fun θ : SmoothForm 𝓘(ℝ, E) X ℝ 1 ↦
-  SmoothForm.mpullback _
-    (ManifoldTotalSpace.contMDiff_proj ∞ Circle (spinCDetCircleBundle 4 hpos s.P) 𝓘(ℝ, E) (𝓡 1))
-    (SmoothForm.mapCoeff realToCircleLieAlgebra θ)
-
 namespace MonopoleConfiguration
-
-/-! ### The connection as a one-form -/
-
-/-- The real one-form `θ` with `A = A₀ + π^* (i θ)`, for a configuration `(A, ψ)` and a reference
-connection `A₀` on the determinant circle bundle. -/
-def relativeOneForm (A₀ : s.DetConnection 𝓘(ℝ, E))
-    (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) : SmoothForm 𝓘(ℝ, E) X ℝ 1 :=
-  (A₀.isConnectionForm.existsUnique_eq_add_mpullback_proj_mapCoeff
-    c.connection.isConnectionForm).choose
-
-/-- The one-form of `A` relative to `A₀` is characterized by `A = A₀ + π^* (i θ)`. -/
-theorem relativeOneForm_eq_iff {A₀ : s.DetConnection 𝓘(ℝ, E)}
-    {c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)} {θ : SmoothForm 𝓘(ℝ, E) X ℝ 1} :
-    c.relativeOneForm A₀ = θ ↔ c.connection.val = A₀.val + lift θ := by
-  have h := A₀.isConnectionForm.existsUnique_eq_add_mpullback_proj_mapCoeff
-    c.connection.isConnectionForm
-  exact ⟨fun hθ ↦ hθ ▸ h.choose_spec.1, fun hθ ↦ (h.choose_spec.2 θ hθ).symm⟩
-
-/-- The connection of `c` is `A₀ + π^* (i θ)` for `θ` its one-form relative to `A₀`. -/
-theorem coe_connection_eq_add (A₀ : s.DetConnection 𝓘(ℝ, E))
-    (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
-    c.connection.val = A₀.val + lift (c.relativeOneForm A₀) :=
-  relativeOneForm_eq_iff.1 rfl
-
-/-- If the connections of `c` and `c'` differ by `π^* (i θ)`, their one-forms relative to any
-reference connection differ by `θ`. -/
-theorem relativeOneForm_eq_add {A₀ : s.DetConnection 𝓘(ℝ, E)}
-    {c c' : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)} {θ : SmoothForm 𝓘(ℝ, E) X ℝ 1}
-    (h : c'.connection.val = c.connection.val + lift θ) :
-    c'.relativeOneForm A₀ = c.relativeOneForm A₀ + θ := by
-  rw [relativeOneForm_eq_iff, h, coe_connection_eq_add A₀ c]
-  simp only [map_add, add_assoc]
-
-/-- Changing the reference connection translates the one-form of a configuration. -/
-theorem relativeOneForm_eq_add_relativeOneForm (A₀ : s.DetConnection 𝓘(ℝ, E))
-    (c c' : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
-    c'.relativeOneForm A₀ = c.relativeOneForm A₀ + c'.relativeOneForm c.connection :=
-  relativeOneForm_eq_add (coe_connection_eq_add c.connection c')
-
-/-- A gauge transformation `u` changes the one-form of a configuration by `-2 λ_u`, where
-`u⁻¹ du = i λ_u`. -/
-@[simp]
-theorem relativeOneForm_smul (A₀ : s.DetConnection 𝓘(ℝ, E)) (u : 𝒢)
-    (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
-    (u • c).relativeOneForm A₀ = c.relativeOneForm A₀ + (-2 : ℝ) • u.circleLogDeriv :=
-  relativeOneForm_eq_add (coe_connection_smul u c)
 
 /-! ### The Sobolev topology -/
 
@@ -169,6 +117,20 @@ def withSobolevTopologyEquiv :
   left_inv _ := rfl
   right_inv _ := rfl
 
+/-- The constructor of `WithSobolevTopology` is the bijection `withSobolevTopologyEquiv`. This is
+not a simp lemma: it would rewrite the left-hand sides of the lemmas generated for the constructor.
+-/
+theorem toWithSobolevTopology_eq (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
+    (.toWithSobolevTopology c : WithSobolevTopology P₁ P₂ r) = withSobolevTopologyEquiv P₁ P₂ r c :=
+  (rfl)
+
+variable {P₁ P₂ r} in
+/-- The projection of `WithSobolevTopology` is the inverse of `withSobolevTopologyEquiv`. -/
+@[simp]
+theorem ofWithSobolevTopology_eq (c : WithSobolevTopology P₁ P₂ r) :
+    c.ofWithSobolevTopology = (withSobolevTopologyEquiv P₁ P₂ r).symm c :=
+  (rfl)
+
 /-- The gauge action on configurations with the `H^r` topology. -/
 instance : MulAction 𝒢 (WithSobolevTopology P₁ P₂ r) :=
   (withSobolevTopologyEquiv P₁ P₂ r).symm.mulAction 𝒢
@@ -190,19 +152,33 @@ variable [MeasurableSpace E] [BorelSpace E] [T2Space X] [CompactSpace X]
 configuration `(A, ψ)`. -/
 def sobolevCoordinates (A₀ : s.DetConnection 𝓘(ℝ, E))
     (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) : P₁.sobolevSpace r × P₂.sobolevSpace r :=
-  (P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection (c.relativeOneForm A₀)),
+  (P₁.ofContMDiffSection r
+      (SmoothBundleForm.toContMDiffSection (relativeOneForm A₀ c.connection)),
     P₂.ofContMDiffSection r c.spinor)
 
+@[simp]
+theorem sobolevCoordinates_fst (A₀ : s.DetConnection 𝓘(ℝ, E))
+    (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
+    (sobolevCoordinates P₁ P₂ r A₀ c).1 = P₁.ofContMDiffSection r
+      (SmoothBundleForm.toContMDiffSection (relativeOneForm A₀ c.connection)) :=
+  (rfl)
+
+@[simp]
+theorem sobolevCoordinates_snd (A₀ : s.DetConnection 𝓘(ℝ, E))
+    (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
+    (sobolevCoordinates P₁ P₂ r A₀ c).2 = P₂.ofContMDiffSection r c.spinor :=
+  (rfl)
+
 /-- Changing the reference connection translates the `H^r` coordinates. -/
-theorem sobolevCoordinates_eq_add (A₀ : s.DetConnection 𝓘(ℝ, E))
-    (c c' : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
-    sobolevCoordinates P₁ P₂ r A₀ c' = sobolevCoordinates P₁ P₂ r c.connection c' +
+theorem sobolevCoordinates_eq_add (A₀ A₁ : s.DetConnection 𝓘(ℝ, E))
+    (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
+    sobolevCoordinates P₁ P₂ r A₀ c = sobolevCoordinates P₁ P₂ r A₁ c +
       (P₁.ofContMDiffSection r
-        (SmoothBundleForm.toContMDiffSection (c.relativeOneForm A₀)), 0) := by
-  refine Prod.ext ?_ (add_zero _).symm
-  simp only [sobolevCoordinates, Prod.fst_add]
-  rw [relativeOneForm_eq_add_relativeOneForm A₀ c c', add_comm (c.relativeOneForm A₀),
-    SmoothBundleForm.add_toContMDiffSection, map_add]
+        (SmoothBundleForm.toContMDiffSection (relativeOneForm A₀ A₁)), 0) := by
+  refine Prod.ext ?_ (by simp)
+  rw [Prod.fst_add, sobolevCoordinates_fst, sobolevCoordinates_fst,
+    ← relativeOneForm_add_relativeOneForm A₀ A₁ c.connection,
+    add_comm (relativeOneForm A₀ A₁), SmoothBundleForm.add_toContMDiffSection, map_add]
 
 /-- A gauge transformation acts on the `H^r` coordinates by a continuous affine map. -/
 private theorem exists_continuous_comp_sobolevCoordinates (A₀ : s.DetConnection 𝓘(ℝ, E)) (u : 𝒢) :
@@ -211,25 +187,21 @@ private theorem exists_continuous_comp_sobolevCoordinates (A₀ : s.DetConnectio
         sobolevCoordinates P₁ P₂ r A₀ (u • c) = T (sobolevCoordinates P₁ P₂ r A₀ c) := by
   -- Multiplication of spinors by `u`, a differential operator of order zero.
   let v : C^∞⟮𝓘(ℝ, E), X; 𝓘(ℝ, ℂ), ℂ⟯ := ⟨fun x ↦ u x, u.contMDiff_coe_circle⟩
-  let D : Cₛ^∞⟮𝓘(ℝ, E); o.HalfSpinModel hQ b ρ hρ 1, s.halfSpinorBundle o hQ b ρ hρ 1⟯ →ₗ[ℝ]
-      Cₛ^∞⟮𝓘(ℝ, E); o.HalfSpinModel hQ b ρ hρ 1, s.halfSpinorBundle o hQ b ρ hρ 1⟯ :=
-    { toFun := fun σ ↦ v • σ
-      map_add' := smul_add v
-      map_smul' := fun a σ ↦ ContMDiffSection.ext fun x ↦ smul_comm (v x) a (σ x) }
-  have hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), X; ℝ⟯ _ _ 0 :=
-    mem_differentialOperators_zero_iff.2 fun f σ ↦
-      ContMDiffSection.ext fun x ↦ by
-        change v x • (f • σ) x = (f • v • σ) x
-        rw [ContMDiffSection.coe_smul_contMDiffMap, ContMDiffSection.coe_smul_contMDiffMap]
-        exact smul_comm (v x) (f x) (σ x)
+  have hD := restrictScalars_mem_differentialOperators_of_complex
+    (Algebra.lsmul_mem_differentialOperators_zero (R := ℂ)
+      (M := Cₛ^∞⟮𝓘(ℝ, E); o.HalfSpinModel hQ b ρ hρ 1, s.halfSpinorBundle o hQ b ρ hρ 1⟯) v)
+  have hD_apply (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
+      (u • c).spinor = (Algebra.lsmul ℂ ℂ _ v).restrictScalars ℝ c.spinor :=
+    ContMDiffSection.ext fun x ↦ by
+      rw [spinor_smul_apply, LinearMap.restrictScalars_apply, Algebra.lsmul_coe,
+        ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.coeFn_mk]
   refine ⟨fun w ↦ (w.1 + P₁.ofContMDiffSection r
       (SmoothBundleForm.toContMDiffSection ((-2 : ℝ) • u.circleLogDeriv)),
     P₂.sobolevDifferentialOperatorCLM P₂ hD (by simp) w.2), by fun_prop, fun c ↦ Prod.ext ?_ ?_⟩
-  · simp only [sobolevCoordinates, relativeOneForm_smul, SmoothBundleForm.add_toContMDiffSection,
-      map_add]
-  · simp only [sobolevCoordinates,
+  · simp only [sobolevCoordinates_fst, relativeOneForm_connection_smul,
+      SmoothBundleForm.add_toContMDiffSection, map_add]
+  · simp only [sobolevCoordinates_snd, hD_apply,
       SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection]
-    exact congrArg _ (ContMDiffSection.ext fun x ↦ spinor_smul_apply u c x)
 
 instance : TopologicalSpace (WithSobolevTopology P₁ P₂ r) :=
   ⨅ A₀ : s.DetConnection 𝓘(ℝ, E),
@@ -242,13 +214,11 @@ theorem isInducing_sobolevCoordinates (A₀ : s.DetConnection 𝓘(ℝ, E)) :
       (sobolevCoordinates P₁ P₂ r A₀ ∘ (withSobolevTopologyEquiv P₁ P₂ r).symm) := by
   refine ⟨le_antisymm (iInf_le _ A₀) (le_iInf fun A₁ ↦ ?_)⟩
   -- The coordinates for `A₀` are a translate of those for `A₁`.
-  let c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E) := ⟨A₁, 0⟩
-  have h := funext (sobolevCoordinates_eq_add P₁ P₂ r A₀ c)
-  have h' : sobolevCoordinates P₁ P₂ r A₀ ∘ (withSobolevTopologyEquiv P₁ P₂ r).symm =
+  have h : sobolevCoordinates P₁ P₂ r A₀ ∘ (withSobolevTopologyEquiv P₁ P₂ r).symm =
       Homeomorph.addRight _ ∘
         sobolevCoordinates P₁ P₂ r A₁ ∘ (withSobolevTopologyEquiv P₁ P₂ r).symm :=
-    funext fun c' ↦ congrFun h _
-  rw [h', ← induced_compose, (Homeomorph.addRight _).isInducing.eq_induced.symm]
+    funext fun c ↦ sobolevCoordinates_eq_add P₁ P₂ r A₀ A₁ _
+  rw [h, ← induced_compose, (Homeomorph.addRight _).isInducing.eq_induced.symm]
 
 /-- Convergence in the `H^r` topology is convergence of the coordinates in `H^r`. -/
 theorem tendsto_withSobolevTopologyEquiv_iff {J : Type*} {l : Filter J}
@@ -257,22 +227,22 @@ theorem tendsto_withSobolevTopologyEquiv_iff {J : Type*} {l : Filter J}
     Tendsto (fun j ↦ withSobolevTopologyEquiv P₁ P₂ r (c j)) l
         (𝓝 (withSobolevTopologyEquiv P₁ P₂ r c₀)) ↔
       Tendsto (fun j ↦ P₁.ofContMDiffSection r
-        (SmoothBundleForm.toContMDiffSection ((c j).relativeOneForm c₀.connection))) l (𝓝 0) ∧
+        (SmoothBundleForm.toContMDiffSection
+          (relativeOneForm c₀.connection (c j).connection))) l (𝓝 0) ∧
       Tendsto (fun j ↦ P₂.ofContMDiffSection r (c j).spinor) l
         (𝓝 (P₂.ofContMDiffSection r c₀.spinor)) := by
-  have h₀ : c₀.relativeOneForm c₀.connection = 0 := relativeOneForm_eq_iff.2 (by simp)
-  have h₀' : P₁.ofContMDiffSection r
-      (SmoothBundleForm.toContMDiffSection (c₀.relativeOneForm c₀.connection)) = 0 := by
-    rw [h₀, SmoothBundleForm.zero_toContMDiffSection, map_zero]
   rw [(isInducing_sobolevCoordinates P₁ P₂ r c₀.connection).tendsto_nhds_iff, Prod.tendsto_iff]
-  simp only [Function.comp_def, Equiv.symm_apply_apply, sobolevCoordinates, h₀']
+  simp only [Function.comp_def, Equiv.symm_apply_apply, sobolevCoordinates_fst,
+    sobolevCoordinates_snd, relativeOneForm_self, SmoothBundleForm.zero_toContMDiffSection,
+    map_zero]
 
 /-- The spinor depends continuously, in `H^r`, on the configuration. -/
 theorem continuous_ofContMDiffSection_spinor :
     Continuous fun c : WithSobolevTopology P₁ P₂ r ↦
       P₂.ofContMDiffSection r ((withSobolevTopologyEquiv P₁ P₂ r).symm c).spinor :=
-  continuous_iff_continuousAt.2 fun c ↦ (continuous_snd.comp (isInducing_sobolevCoordinates P₁ P₂ r
-    ((withSobolevTopologyEquiv P₁ P₂ r).symm c).connection).continuous).continuousAt
+  continuous_iff_continuousAt.2 fun c ↦ ((continuous_snd.comp (isInducing_sobolevCoordinates P₁ P₂ r
+    ((withSobolevTopologyEquiv P₁ P₂ r).symm c).connection).continuous).congr fun _ ↦
+      sobolevCoordinates_snd P₁ P₂ r _ _).continuousAt
 
 /-- Gauge transformations are continuous in the `H^r` topology. -/
 instance : ContinuousConstSMul 𝒢 (WithSobolevTopology P₁ P₂ r) where
