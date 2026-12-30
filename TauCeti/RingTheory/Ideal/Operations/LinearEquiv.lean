@@ -28,7 +28,7 @@ public section
 
 namespace LinearEquiv
 
-variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N]
 
 /-- For a linear equivalence `e : M ≃ₗ[R] N`, an ideal `I` of `R` and a submodule `p` of `M`, an

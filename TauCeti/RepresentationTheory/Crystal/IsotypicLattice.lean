@@ -354,8 +354,8 @@ end Definitions
 elements of weight `μ` with `P_μ`. -/
 theorem _root_.iSupIndep.apply_mem_iff_mem_isotypicWeightSpace {Λ X K : Type*} [CommRing K]
     [DecidableEq Λ]
-    {V H : Λ → Type*} {ι : Λ → Type*} [∀ l, AddCommGroup (V l)] [∀ l, Module K (V l)]
-    [∀ l, AddCommGroup (H l)] [∀ l, Module K (H l)] {β : ∀ l, Basis (ι l) K (V l)}
+    {V H : Λ → Type*} {ι : Λ → Type*} [∀ l, AddCommMonoid (V l)] [∀ l, Module K (V l)]
+    [∀ l, AddCommMonoid (H l)] [∀ l, Module K (H l)] {β : ∀ l, Basis (ι l) K (V l)}
     {wt : ∀ l, ι l → X} {M : Type*} [AddCommGroup M] [Module K M] {P : X → Submodule K M}
     (hP : iSupIndep P) {e : (⨁ l, V l ⊗[K] H l) ≃ₗ[K] M}
     (he : ∀ l j h, e (isotypicIncl β l j h) ∈ P (wt l j)) {μ : X} {x : ⨁ l, V l ⊗[K] H l} :
