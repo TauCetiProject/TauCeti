@@ -267,13 +267,12 @@ theorem _root_.Matrix.torus3FundamentalGroupMulEquiv_mapOfEq_torus3Map
       fun i ↦ Multiplicative.ofAdd
         ((A *ᵥ fun j ↦ (torus3FundamentalGroupMulEquiv g j).toAdd) i) := by
   simp only [torus3FundamentalGroupMulEquiv_apply]
-  rw [← AddCircle.piFundamentalGroupMulEquivZero_mapOfEq_smulVecHom,
-    mapOfEq_comp, mapOfEq_comp]
+  rw [← AddCircle.piFundamentalGroupMulEquivZero_mapOfEq_smulVecHom]
   have h : torus3EquivPi.toHomeomorph.toContinuousMap.comp (torus3Map A).toContinuousMap =
       (ContinuousMap.ofClass (A.smulVecHom UnitAddCircle)).comp
         torus3EquivPi.toHomeomorph.toContinuousMap :=
     ContinuousMap.ext (torus3EquivPi_torus3Map A)
-  exact congrArg _ (mapOfEq_congr h _ _ g)
+  exact congrArg _ (mapOfEq_mapOfEq_eq_mapOfEq_mapOfEq h _ _ _ _ g)
 
 /-! ### The action on first homology -/
 
