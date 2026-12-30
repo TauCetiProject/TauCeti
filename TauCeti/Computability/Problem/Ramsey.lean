@@ -161,6 +161,32 @@ theorem isColoringSet_encodeColoring {n k : ℕ} {f : List ℕ → ℕ} (hn : 1 
   · obtain ⟨s, hs, hlen, rfl⟩ := mem_encodeColoring_iff.1 hx
     exact ⟨s, f s, hs, hlen, hf s hs hlen, rfl⟩
 
+/-- A set `C` is a coded `k`-coloring of `[ℕ]ⁿ` if and only if `1 ≤ n` and `C` is the encoded
+coloring of a function `f : List ℕ → ℕ` taking values below `k`. -/
+theorem isColoringSet_iff_exists_encodeColoring {n k : ℕ} {C : Set ℕ} :
+    IsColoringSet n k C ↔
+      1 ≤ n ∧ ∃ f : List ℕ → ℕ, (∀ s : List ℕ, f s < k) ∧ encodeColoring n f = C := by
+  constructor
+  · intro h
+    classical
+    refine ⟨h.1, fun s => if hs : s.SortedLT ∧ s.length = n then
+        (h.2.1 s hs.1 hs.2).exists.choose else 0,
+      fun s => by
+        by_cases hs : s.SortedLT ∧ s.length = n
+        · simpa [hs] using (h.2.1 s hs.1 hs.2).exists.choose_spec.1
+        · simpa [hs] using Nat.lt_of_lt_of_le Nat.zero_lt_one h.one_le_right,
+      Set.ext fun x => ?_⟩
+    constructor
+    · intro hx
+      obtain ⟨s, hs, hlen, rfl⟩ := mem_encodeColoring_iff.1 hx
+      simpa [hs, hlen] using (h.2.1 s hs hlen).exists.choose_spec.2
+    · intro hx
+      obtain ⟨s, c, hs, hlen, -, rfl⟩ := h.2.2 x hx
+      refine pair_encode_mem_encodeColoring_iff.2 ⟨hs, hlen, ?_⟩
+      simpa [hs, hlen] using h.unique_color (h.2.1 s hs hlen).exists.choose_spec.2 hx
+  · rintro ⟨hn, f, hf, rfl⟩
+    exact isColoringSet_encodeColoring hn fun s _ _ => hf s
+
 /-- A constant coded coloring of singletons is computable. -/
 theorem computablePred_mem_encodeColoring_one_const (c : ℕ) :
     ComputablePred (· ∈ encodeColoring 1 fun _ => c) := by
@@ -268,22 +294,15 @@ theorem instances_rt_zero_right (n : ℕ) : (rt n 0).instances = ∅ := by
 
 /-- Ramsey's theorem `RTⁿ_k` is total for all `n, k : ℕ`. -/
 theorem rt_isTotal (n k : ℕ) : (rt n k).IsTotal := by
-  classical
   refine isTotal_iff.2 fun C hC => ?_
   rw [mem_instances_rt] at hC
-  let χ : List ℕ → Fin k := fun s =>
-    if h : s.SortedLT ∧ s.length = n then
-      ⟨(hC.2.1 s h.1 h.2).exists.choose, (hC.2.1 s h.1 h.2).exists.choose_spec.1⟩
-    else ⟨0, hC.one_le_right⟩
-  obtain ⟨c, H, -, hH, hχ⟩ := Set.infinite_univ.exists_infinite_monochromatic_subset_list n χ
-  refine ⟨H, mem_solutions_rt.2 ⟨hC, hH, c.val, fun s hs hlen hsH => ?_⟩⟩
-  have hval : χ s = c := hχ s hs hlen hsH
-  have hmem : Nat.pair (Encodable.encode s) (hC.2.1 s hs hlen).exists.choose ∈ C :=
-    (hC.2.1 s hs hlen).exists.choose_spec.2
-  have heq : (hC.2.1 s hs hlen).exists.choose = c.val := by
-    have := congr_arg Fin.val hval
-    simpa [χ, hs, hlen] using this
-  rwa [← heq]
+  obtain ⟨-, f, hf, rfl⟩ := isColoringSet_iff_exists_encodeColoring.1 hC
+  obtain ⟨c, H, -, hH, hχ⟩ :=
+    Set.infinite_univ.exists_infinite_monochromatic_subset_list n
+      fun s => (⟨f s, hf s⟩ : Fin k)
+  exact ⟨H, mem_solutions_rt.2 ⟨hC, hH, c.val, fun s hs hlen hsH =>
+    pair_encode_mem_encodeColoring_iff.2
+      ⟨hs, hlen, congr_arg Fin.val (hχ s hs hlen hsH)⟩⟩⟩
 
 /-- **Stable Ramsey's theorem for pairs** `SRT²_k` as a problem: instances are stable coded
 `k`-colorings of `[ℕ]²`, and solutions are infinite homogeneous sets. When `k = 0`, the instance
