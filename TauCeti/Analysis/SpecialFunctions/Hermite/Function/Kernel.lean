@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.LadderSum
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.MemLp
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Schwartz.Basic
@@ -31,6 +31,8 @@ as at the soft edge of the Gaussian unitary ensemble.
 
 * `TauCeti.sum_hermiteFunction_mul_eq_integral_Ioi`:
   `∑_{k<n} ψₖ(x) ψₖ(y) = ∫₀^∞ √(n/2) (ψₙ₋₁(x + z) ψₙ(y + z) + ψₙ(x + z) ψₙ₋₁(y + z)) dz`.
+* `TauCeti.sum_dilatedHermiteFunction_mul_eq_integral_Ioi`: the same identity for the Hermite
+  functions dilated by `c > 0`, with the factor `c √(n/2)`.
 
 ## References
 
@@ -49,8 +51,8 @@ namespace TauCeti
 
 /-- **The Hermite kernel as an integral along the diagonal**:
 `∑_{k<n} ψₖ(x) ψₖ(y) = ∫₀^∞ √(n/2) (ψₙ₋₁(x + z) ψₙ(y + z) + ψₙ(x + z) ψₙ₋₁(y + z)) dz`.
-It integrates `TauCeti.hasDerivAt_sum_hermiteFunction_add_mul`, the Hermite functions vanishing
-at infinity. -/
+It is the ladder sum `ContinuousLinearMap.sum_apply_eq_smul_integral_Ioi_of_ladder`, the Hermite
+functions vanishing at infinity. -/
 theorem sum_hermiteFunction_mul_eq_integral_Ioi (n : ℕ) (x y : ℝ) :
     ∑ k ∈ Finset.range n, hermiteFunction k x * hermiteFunction k y =
       ∫ z in Ioi (0 : ℝ), Real.sqrt ((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) *
@@ -63,14 +65,28 @@ theorem sum_hermiteFunction_mul_eq_integral_Ioi (n : ℕ) (x y : ℝ) :
   have hlim : Tendsto (fun z => ∑ k ∈ Finset.range n,
       hermiteFunction k (x + z) * hermiteFunction k (y + z)) atTop (𝓝 0) := by
     simpa using tendsto_finsetSum (Finset.range n) fun k _ => (hdecay k x).mul (hdecay k y)
-  have hint : IntegrableOn (fun z => -(Real.sqrt ((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) *
-      hermiteFunction n (y + z) + hermiteFunction n (x + z) * hermiteFunction (n - 1) (y + z))))
-      (Ioi 0) :=
-    (((integrable_hermiteFunction_add_mul _ _ x y).add
-      (integrable_hermiteFunction_add_mul _ _ x y)).const_mul _).neg.integrableOn
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto' (a := 0)
-    (fun z _ => hasDerivAt_sum_hermiteFunction_add_mul n x y z) hint hlim
-  rw [integral_neg, zero_sub, neg_inj] at h
-  simpa only [add_zero] using h.symm
+  have hd (x : ℝ) (k : ℕ) (z : ℝ) := (hasDerivAt_hermiteFunction k (x + z)).comp_const_add x z
+  have h := (ContinuousLinearMap.mul ℝ ℝ).sum_apply_eq_smul_integral_Ioi_of_ladder (s := 0)
+    (r := fun k ↦ Real.sqrt ((k : ℝ) / 2)) (by simp) (fun k _ z _ ↦ by simpa using hd x k z)
+    (fun k _ z _ ↦ by simpa using hd y k z) ((integrable_hermiteFunction_add_mul _ _ x y).add
+      (integrable_hermiteFunction_add_mul _ _ x y)).integrableOn hlim
+  rw [integral_const_mul]
+  simpa only [add_zero, ContinuousLinearMap.mul_apply', smul_eq_mul] using h
+
+/-- **The kernel of the dilated Hermite functions as an integral along the diagonal**: for `0 < c`
+and the Hermite functions `φₖ` dilated by `c`,
+`∑_{k<n} φₖ(x) φₖ(y) = ∫₀^∞ c √(n/2) (φₙ₋₁(x + z) φₙ(y + z) + φₙ(x + z) φₙ₋₁(y + z)) dz`. -/
+theorem sum_dilatedHermiteFunction_mul_eq_integral_Ioi {c : ℝ} (hc : 0 < c) (n : ℕ) (x y : ℝ) :
+    ∑ k ∈ Finset.range n, dilatedHermiteFunction c k x * dilatedHermiteFunction c k y =
+      ∫ z in Ioi (0 : ℝ), c * √((n : ℝ) / 2) * (dilatedHermiteFunction c (n - 1) (x + z) *
+        dilatedHermiteFunction c n (y + z) +
+          dilatedHermiteFunction c n (x + z) * dilatedHermiteFunction c (n - 1) (y + z)) := by
+  simp only [dilatedHermiteFunction_def, mul_mul_mul_comm √c, Real.mul_self_sqrt hc.le,
+    ← Finset.mul_sum, sum_hermiteFunction_mul_eq_integral_Ioi, ← mul_add]
+  rw [← mul_zero c, ← integral_comp_mul_left_Ioi' _ _ hc, mul_zero, smul_eq_mul,
+    ← integral_const_mul, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp only [mul_add]
+  ring
 
 end TauCeti

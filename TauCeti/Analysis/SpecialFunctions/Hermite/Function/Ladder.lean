@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import TauCeti.Analysis.Calculus.LadderSum
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
@@ -250,18 +251,8 @@ theorem hasDerivAt_sum_hermiteFunction_add_mul (n : ℕ) (x y z : ℝ) :
       (fun z => ∑ k ∈ Finset.range n, hermiteFunction k (x + z) * hermiteFunction k (y + z))
       (-(Real.sqrt ((n : ℝ) / 2) * (hermiteFunction (n - 1) (x + z) * hermiteFunction n (y + z) +
         hermiteFunction n (x + z) * hermiteFunction (n - 1) (y + z)))) z := by
-  have hd (k : ℕ) := ((hasDerivAt_hermiteFunction k (x + z)).comp_const_add x z).mul
-    ((hasDerivAt_hermiteFunction k (y + z)).comp_const_add y z)
-  refine (HasDerivAt.fun_sum fun k _ => hd k).congr_deriv ?_
-  set T : ℕ → ℝ := fun k => Real.sqrt ((k : ℝ) / 2) * (hermiteFunction (k - 1) (x + z) *
-    hermiteFunction k (y + z) + hermiteFunction k (x + z) * hermiteFunction (k - 1) (y + z))
-  have hT (k : ℕ) : (Real.sqrt ((k : ℝ) / 2) * hermiteFunction (k - 1) (x + z) -
-      Real.sqrt (((k : ℝ) + 1) / 2) * hermiteFunction (k + 1) (x + z)) * hermiteFunction k (y + z) +
-      hermiteFunction k (x + z) * (Real.sqrt ((k : ℝ) / 2) * hermiteFunction (k - 1) (y + z) -
-      Real.sqrt (((k : ℝ) + 1) / 2) * hermiteFunction (k + 1) (y + z)) = T k - T (k + 1) := by
-    simp only [T, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
-    ring
-  rw [Finset.sum_congr rfl fun k _ => hT k, Finset.sum_range_sub']
-  simp [T]
+  have hd (x : ℝ) (k : ℕ) := (hasDerivAt_hermiteFunction k (x + z)).comp_const_add x z
+  exact (ContinuousLinearMap.mul ℝ ℝ).hasDerivAt_sum_apply_of_ladder (r := fun k ↦ Real.sqrt
+    ((k : ℝ) / 2)) (by simp) (fun k _ ↦ by simpa using hd x k) fun k _ ↦ by simpa using hd y k
 
 end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Instances.Sign
@@ -30,6 +31,8 @@ matrix theory.
 
 * `TauCeti.continuous_meanPrimitive`, `TauCeti.abs_meanPrimitive_le`: the mean primitive of an
   integrable function is continuous and bounded.
+* `MeasureTheory.Integrable.meanPrimitive_eq_setIntegral_Iic`: `ε f` is the primitive
+  `x ↦ ∫_{-∞}^x f` minus the constant `½ ∫ f`.
 * `TauCeti.meanPrimitive_eq_of_hasDerivAt`: the mean primitive inverts the derivative.
 * `TauCeti.integral_mul_meanPrimitive`: skew-adjointness.
 
@@ -108,6 +111,31 @@ theorem continuous_meanPrimitive (hf : Integrable f) : Continuous (meanPrimitive
         (f := fun t : ℝ ↦ t - y) (by fun_prop)
     exact (((continuous_of_discreteTopology (f := fun s : SignType ↦ (s : ℝ))).continuousAt.comp
       h).div_const 2).mul_const _
+
+/-- The half-sign kernel on a set `B`, for a function `f` integrable on `B` and a point `x` that is
+not an atom of the restriction of `μ` to `B`:
+`∫_B ½ sign(x - y) f(y) dμ(y) = ∫_{B ∩ (-∞, x]} f dμ - ½ ∫_B f dμ`. -/
+theorem _root_.MeasureTheory.IntegrableOn.setIntegral_sign_sub_div_two_mul {μ : Measure ℝ}
+    {B : Set ℝ} (hf : IntegrableOn f B μ) {x : ℝ} (hx : μ.restrict B {x} = 0) :
+    ∫ y in B, (SignType.sign (x - y) : ℝ) / 2 * f y ∂μ =
+      (∫ y in Iic x ∩ B, f y ∂μ) - (∫ y in B, f y ∂μ) / 2 := by
+  have h : ∀ᵐ y ∂μ.restrict B, (SignType.sign (x - y) : ℝ) / 2 * f y =
+      (Iic x).indicator f y - f y / 2 := by
+    filter_upwards [compl_mem_ae_iff.2 hx] with y hy
+    rcases lt_or_gt_of_ne (mt mem_singleton_iff.2 hy) with hyx | hyx
+    · rw [indicator_of_mem (mem_Iic.2 hyx.le), sign_pos (sub_pos.2 hyx), SignType.coe_one]
+      ring
+    · rw [indicator_of_notMem (notMem_Iic.2 hyx), sign_neg (sub_neg.2 hyx), SignType.coe_neg_one]
+      ring
+  rw [integral_congr_ae h, integral_sub (Integrable.indicator hf measurableSet_Iic)
+    (Integrable.div_const hf 2), integral_indicator measurableSet_Iic,
+    Measure.restrict_restrict measurableSet_Iic, integral_div]
+
+/-- For integrable `f`, `ε f` is the primitive that vanishes at `-∞`, minus half the integral. -/
+theorem _root_.MeasureTheory.Integrable.meanPrimitive_eq_setIntegral_Iic (hf : Integrable f)
+    (x : ℝ) : meanPrimitive f x = (∫ y in Iic x, f y) - (∫ y, f y) / 2 := by
+  rw [meanPrimitive_def]
+  simpa using hf.integrableOn.setIntegral_sign_sub_div_two_mul (B := univ) (measure_singleton x)
 
 /-- **The mean primitive inverts the derivative**: if `g' = f` and both functions are integrable,
 then the mean primitive of `f` is `g`. -/
