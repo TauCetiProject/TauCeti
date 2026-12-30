@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Localization
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
-import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
+import TauCeti.Algebra.Order.Ring.IsPowMul
 
 /-!
 # The Berkovich analytification of an affine scheme over a seminormed ring
@@ -608,7 +608,8 @@ theorem le_gaussPoint_iff {y : AffineAnalytification k k[X]} (hy : toSpectrum y 
   have hyC (c : k) : y (C c) ≤ x c := by
     simpa [Polynomial.algebraMap_eq] using Spectrum.le_def.1 hy c
   have hyna : IsNonarchimedean y :=
-    IsPowMul.isNonarchimedean_of_forall_natCast_le_one (IsPowMul.ofHom y) fun n => by
+    IsPowMul.isNonarchimedean_of_forall_natCast_le_one (IsPowMul.ofHom y) (map_add_le_add y)
+      (map_mul_le_mul y) fun n => by
       simpa using (hyC n).trans (hx.apply_natCast_le_one (by simp) (map_one x))
   -- Expand `f` in powers of `T - a`; one term of the expansion dominates.
   obtain ⟨n, -, hn⟩ := hyna.finset_image_add (fun i => C ((taylor a f).coeff i) * (X - C a) ^ i)

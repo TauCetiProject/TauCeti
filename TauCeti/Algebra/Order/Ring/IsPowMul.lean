@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Basic.Real.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
 # Power-multiplicative functions
@@ -30,6 +34,13 @@ A power-multiplicative function is at most `1` at every solution of `a ^ n = a` 
 (`IsPowMul.apply_le_one_of_pow_eq_self`), for instance on the image of a finite field. Its value at
 any element is at most the maximum of `1` and its value at a positive power of the element
 (`IsPowMul.apply_le_max_one_apply_pow`).
+
+A subadditive and submultiplicative power-multiplicative function on a semiring that is at most `1`
+on the natural numbers satisfies `f (x + y) ≤ max (f x) (f y)` for commuting `x` and `y`
+(`IsPowMul.map_add_le_max_of_commute`). On a commutative semiring it is therefore nonarchimedean
+(`IsPowMul.isNonarchimedean_of_forall_natCast_le_one`). This applies to ring seminorms and to
+absolute values. The values may lie in any Archimedean linearly ordered strictly ordered semiring
+with `ExistsAddOfLE`.
 -/
 
 public section
@@ -97,3 +108,66 @@ theorem IsPowMul.eq_zero_of_isNilpotent {R S : Type*} [MonoidWithZero R] [Monoid
   obtain ⟨n, hn⟩ := hx
   exact eq_zero_of_pow_eq_zero <| by
     rw [← hf x (Nat.le_add_left 1 n), pow_succ, hn, zero_mul, h0]
+
+section Nonarchimedean
+
+variable {S : Type*} [Semiring S] [LinearOrder S] [IsStrictOrderedRing S] [ExistsAddOfLE S]
+  [Archimedean S]
+
+/-- **The binomial argument for the ultrametric inequality.** Let `f` be a subadditive,
+submultiplicative and power-multiplicative function on a semiring that is at most `1` on the
+natural numbers. Then `f (x + y) ≤ max (f x) (f y)` for commuting `x` and `y`: the binomial
+expansion bounds `f (x + y) ^ n` by `(n + 1) * max (f x) (f y) ^ n`, and a linear factor does not
+affect the comparison of the bases.
+
+This is the argument of Mathlib's
+`IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one`, for multiplicative norms on
+division rings. -/
+theorem IsPowMul.map_add_le_max_of_commute {R : Type*} [Semiring R] {f : R → S}
+    (hf : IsPowMul f) (hadd : ∀ a b, f (a + b) ≤ f a + f b) (hmul : ∀ a b, f (a * b) ≤ f a * f b)
+    (hnat : ∀ n : ℕ, f n ≤ 1) {x y : R} (hxy : Commute x y) : f (x + y) ≤ max (f x) (f y) := by
+  -- Doubling an element with a negative value would increase the square of the value.
+  have h0 (a : R) : 0 ≤ f a := by
+    by_contra! ha
+    have h2 : f (a + a) < f a := (hadd a a).trans_lt (add_lt_of_neg_left _ ha)
+    have hsq : f (a + a) ^ 2 ≤ f a ^ 2 := calc
+      f (a + a) ^ 2 = f (((2 ^ 2 : ℕ) : R) * a ^ 2) := by
+        rw [← hf _ one_le_two, ← two_mul, ← Nat.cast_ofNat, (Nat.cast_commute 2 a).mul_pow,
+          Nat.cast_pow]
+      _ ≤ 1 * f a ^ 2 := (hmul _ _).trans <| by
+        rw [hf a one_le_two]; exact mul_le_mul_of_nonneg_right (hnat _) (sq_nonneg _)
+      _ = f a ^ 2 := one_mul _
+    rw [sq, sq] at hsq
+    exact ((mul_lt_mul_of_neg_right h2 ha).trans
+      (mul_lt_mul_of_neg_left h2 (h2.trans ha))).not_ge hsq
+  set M := max (f x) (f y)
+  have hM : 0 ≤ M := (h0 x).trans (le_max_left _ _)
+  have hpow {z : R} (hz : f z ≤ M) (k : ℕ) : f (z ^ k) ≤ M ^ k := by
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · simpa using hnat 1
+    · exact hf z hk ▸ pow_le_pow_left₀ (h0 z) hz k
+  refine TauCeti.le_of_forall_pow_le_succ_mul_pow fun n ↦ ?_
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  rw [← hf _ hn, hxy.add_pow]
+  refine (Finset.le_sum_nonempty_of_subadditive f hadd Finset.nonempty_range_add_one _).trans <|
+    (Finset.sum_le_card_nsmul _ _ (M ^ n) fun k hk ↦ ?_).trans_eq (by simp [nsmul_eq_mul])
+  calc f (x ^ k * y ^ (n - k) * n.choose k)
+      ≤ f (x ^ k * y ^ (n - k)) * 1 :=
+        (hmul _ _).trans (mul_le_mul_of_nonneg_left (hnat _) (h0 _))
+    _ ≤ M ^ k * M ^ (n - k) * 1 := by
+        rw [mul_one, mul_one]
+        exact (hmul _ _).trans (mul_le_mul (hpow (le_max_left _ _) k) (hpow (le_max_right _ _) _)
+          (h0 _) (pow_nonneg hM k))
+    _ = M ^ n := by
+        rw [mul_one, ← pow_add, Nat.add_sub_cancel' (Finset.mem_range_succ_iff.mp hk)]
+
+/-- A subadditive, submultiplicative and power-multiplicative function on a commutative semiring
+that is at most `1` on the natural numbers is nonarchimedean, for instance a power-multiplicative
+ring seminorm on a ring of positive characteristic. -/
+theorem IsPowMul.isNonarchimedean_of_forall_natCast_le_one {R : Type*} [CommSemiring R] {f : R → S}
+    (hf : IsPowMul f) (hadd : ∀ a b, f (a + b) ≤ f a + f b) (hmul : ∀ a b, f (a * b) ≤ f a * f b)
+    (hnat : ∀ n : ℕ, f n ≤ 1) : IsNonarchimedean f := fun x y ↦
+  hf.map_add_le_max_of_commute hadd hmul hnat (Commute.all x y)
+
+end Nonarchimedean

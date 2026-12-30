@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import TauCeti.RingTheory.Perfectoid.Basic
 
 import Mathlib.Algebra.CharP.Lemmas
+import TauCeti.Algebra.Order.Ring.IsPowMul
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.RingTheory.Huber.Normed
@@ -154,7 +155,7 @@ theorem isPerfectoidTateRing_of_isPowMul_of_forall_exists_pow_eq {A : Type*} [No
     mem_powerBoundedSubring.trans (hϖ.isPowerBounded_iff_norm_le_one hA)
   -- The natural numbers are power-bounded, so their norms are at most `1` and `A` is ultrametric.
   have := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm <|
-    (normRingSeminorm A).isNonarchimedean_of_isPowMul_of_forall_natCast_le_one hA fun n ↦
+    hA.isNonarchimedean_of_forall_natCast_le_one norm_add_le norm_mul_le fun n ↦
       (hO _).mp (natCast_mem _ n)
   -- `ϖ` divides a power of `p`, so some pseudouniformiser divides `p`; take `p`-th roots twice.
   have hϖ1 : ‖ϖ‖ < 1 :=

@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Archimedean.Basic
+public import Mathlib.Algebra.Regular.Defs
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Order.CompleteLattice.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Ring.Pow
+import Mathlib.Algebra.Regular.Basic
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.GCongr
@@ -53,6 +57,12 @@ of the strip `ℝ × Y` commuting with the translation by a period `ℓ`, it giv
 period exceeding any prescribed distance. This shows that such maps are onto along horizontal
 lines, and that the inverse of a positive twist lift twists negatively.
 
+Two power inequalities hold in Archimedean linearly ordered semirings that need not be commutative
+or embed in a field. A bound `a ^ n ≤ (n + 1) * M ^ n` for every `n` forces `a ≤ M`, which turns
+the binomial expansion into the ultrametric inequality for power-multiplicative functions. For
+`r > 1` right regular, some power `R` of `r` has every `R ^ d` greater than `∑ i < d, R ^ i`, which
+shows that an absolute value trivial on a base ring is `1` at every nonzero algebraic element.
+
 ## Main results
 
 * `Nat.exists_isLeast_dvd_and_lt_le_add`: the least multiple of `q` strictly above a nonnegative
@@ -93,8 +103,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
 * `TauCeti.le_of_forall_pow_le_succ_mul_pow`: in an Archimedean linearly ordered strictly ordered
   semiring with `ExistsAddOfLE`, if `a ^ n ≤ (n + 1) * M ^ n` for all `n : ℕ`, then `a ≤ M`.
 * `TauCeti.not_forall_exists_pow_le_sum_range`: in an Archimedean linearly ordered semiring with
-  `ExistsAddOfLE`, no element `r > 1` with a right inverse `s` has every power `r ^ m` satisfying
-  `(r ^ m) ^ d ≤ ∑ i < d, (r ^ m) ^ i`.
+  `ExistsAddOfLE`, there is no right regular `r > 1` such that every power `r ^ m` satisfies
+  `(r ^ m) ^ d ≤ ∑ i < d, (r ^ m) ^ i` for some `d`.
 -/
 
 public section
@@ -391,7 +401,13 @@ theorem _root_.Antitone.iSup_pos_eq_iSup_one_div {α : Type*} [CompleteLattice �
   exact le_iSup_of_le m (hf hm.le)
 
 /-- In an Archimedean linearly ordered strictly ordered semiring with `ExistsAddOfLE`, if
-`a ^ n ≤ (n + 1) * M ^ n` for all `n : ℕ`, then `a ≤ M`. -/
+`a ^ n ≤ (n + 1) * M ^ n` for all `n : ℕ`, then `a ≤ M`.
+
+This is the growth step in the binomial argument for
+`IsPowMul.isNonarchimedean_of_forall_natCast_le_one`. For `S = ℝ` it is part of the proof of
+Mathlib's `IsUltrametricDist.isUltrametricDist_of_forall_pow_norm_le_nsmul_pow_max_one_norm`: the
+powers of a ratio `a / M > 1` eventually exceed `n + 1`. Here the ratio is replaced by a fraction
+`(k + 1) / k > 1` with `(k + 1) • M ≤ k • a`. -/
 theorem le_of_forall_pow_le_succ_mul_pow {S : Type*} [Semiring S] [LinearOrder S]
     [IsStrictOrderedRing S] [ExistsAddOfLE S] [Archimedean S] {a M : S}
     (hpow : ∀ n : ℕ, a ^ n ≤ ((n + 1 : ℕ) : S) * M ^ n) : a ≤ M := by
@@ -421,11 +437,12 @@ theorem le_of_forall_pow_le_succ_mul_pow {S : Type*} [Semiring S] [LinearOrder S
   rw [div_pow, lt_div_iff₀ (pow_pos hk_real n), mul_comm] at hn
   exact hn.not_ge (by exact_mod_cast hnat_le n)
 
-/-- In an Archimedean linearly ordered semiring with `ExistsAddOfLE`, no element `r > 1` with a
-right inverse `s` can have every power `r ^ m` satisfy a polynomial-degree bound
-`(r ^ m) ^ d ≤ ∑ i < d, (r ^ m) ^ i`. -/
+/-- In an Archimedean linearly ordered semiring with `ExistsAddOfLE`, there is no right regular
+element `r > 1` such that every power `r ^ m` satisfies `(r ^ m) ^ d ≤ ∑ i < d, (r ^ m) ^ i` for
+some `d`. -/
 theorem not_forall_exists_pow_le_sum_range {S : Type*} [Semiring S] [LinearOrder S]
-    [IsOrderedRing S] [ExistsAddOfLE S] [Archimedean S] {r s : S} (hr : 1 < r) (hrs : r * s = 1) :
+    [IsOrderedRing S] [ExistsAddOfLE S] [Archimedean S] {r : S} (hr : 1 < r)
+    (hreg : IsRightRegular r) :
     ¬ ∀ m : ℕ, ∃ d : ℕ, (r ^ m) ^ d ≤ ∑ i ∈ Finset.range d, (r ^ m) ^ i := by
   intro hpoly
   have : Nontrivial S := ⟨⟨1, r, hr.ne⟩⟩
@@ -438,31 +455,30 @@ theorem not_forall_exists_pow_le_sum_range {S : Type*} [Semiring S] [LinearOrder
     obtain ⟨n, hn⟩ := Archimedean.arch r (zero_lt_one' S)
     exact hr.not_ge (hn.trans (hn1 n))
   obtain ⟨d, hd, rfl⟩ := exists_pos_add_of_lt' hr
-  have hbern (m : ℕ) : 1 + m • d ≤ (1 + d) ^ m := by
-    simpa only [nsmul_eq_mul] using
-      one_add_le_pow_of_two_add_nonneg (add_nonneg zero_le_two hd.le) m
   obtain ⟨m, hm⟩ := Archimedean.arch (2 : S) hd
-  set R := (1 + d) ^ m
-  have hR0 : 0 ≤ R := pow_nonneg (zero_le_one.trans hr.le) m
-  have hR3 : (3 : S) ≤ R :=
-    (show (3 : S) = 1 + 2 by norm_num).le.trans ((add_le_add_right hm 1).trans (hbern m))
-  have hgeom (n : ℕ) : 2 * ∑ i ∈ Finset.range n, R ^ i + 1 ≤ R ^ n := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Finset.sum_range_succ, mul_add, add_right_comm]
-      calc 2 * ∑ i ∈ Finset.range n, R ^ i + 1 + 2 * R ^ n
-          ≤ 3 * R ^ n := (add_le_add_left ih _).trans_eq (by rw [← one_add_mul]; norm_num)
-        _ ≤ R ^ (n + 1) := (pow_succ' R n).symm ▸
-            mul_le_mul_of_nonneg_right hR3 (pow_nonneg hR0 n)
+  -- By Bernoulli's inequality some power of `r` has the form `e + 1` with `2 ≤ e`.
+  obtain ⟨e, he, hR⟩ : ∃ e, 2 ≤ e ∧ (1 + d) ^ m = e + 1 := by
+    have hbern : 1 + m • d ≤ (1 + d) ^ m := by
+      simpa only [nsmul_eq_mul] using
+        one_add_le_pow_of_two_add_nonneg (add_nonneg zero_le_two hd.le) m
+    rcases hbern.eq_or_lt with hR | hlt
+    · exact ⟨m • d, hm, by rw [← hR, add_comm]⟩
+    · obtain ⟨c, hc, hR⟩ := exists_pos_add_of_lt' hlt
+      exact ⟨m • d + c, hm.trans (le_add_of_nonneg_right hc.le),
+        by rw [← hR, add_assoc, add_comm]⟩
+  have he0 (n : ℕ) : 0 ≤ (e + 1) ^ n :=
+    pow_nonneg (add_nonneg (zero_le_two.trans he) zero_le_one) n
   obtain ⟨k, hk⟩ := hpoly m
-  -- `R ^ k` absorbs its own double, and its right inverse turns this into `1 = 2`.
-  have hdouble : R ^ k = R ^ k + R ^ k :=
-    (le_add_of_nonneg_left (pow_nonneg hR0 k)).antisymm <| by
-      rw [← two_mul]
-      exact (mul_le_mul_of_nonneg_left hk zero_le_two).trans
-        ((le_add_of_nonneg_right zero_le_one).trans (hgeom k))
-  have hinv : R ^ k * (s ^ m) ^ k = 1 := pow_mul_pow_eq_one k (pow_mul_pow_eq_one m hrs)
-  exact h12 (by simpa only [add_mul, hinv] using congrArg (· * (s ^ m) ^ k) hdouble)
+  rw [hR] at hk
+  -- `(e + 1) ^ k` absorbs its own double, and cancelling it gives `1 = 2`.
+  have hdouble : (e + 1) ^ k = (e + 1) ^ k + (e + 1) ^ k :=
+    (le_add_of_nonneg_left (he0 k)).antisymm <| calc
+      (e + 1) ^ k + (e + 1) ^ k ≤ (∑ i ∈ Finset.range k, (e + 1) ^ i) * 2 := by
+        rw [mul_two]; exact add_le_add hk hk
+      _ ≤ (∑ i ∈ Finset.range k, (e + 1) ^ i) * e + 1 :=
+        (mul_le_mul_of_nonneg_left he (Finset.sum_nonneg fun i _ ↦ he0 i)).trans
+          (le_add_of_nonneg_right zero_le_one)
+      _ = (e + 1) ^ k := geom_sum_mul_add e k
+  exact h12 (((hreg.pow m).pow k) (by simpa only [hR, one_mul, add_mul] using hdouble))
 
 end TauCeti

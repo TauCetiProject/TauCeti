@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Defs
-public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Ring.Lemmas
 public import Mathlib.Analysis.Normed.Ring.WithAbs
-public import Mathlib.RingTheory.Algebraic.Defs
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.RingTheory.Algebraic.Basic
-import TauCeti.Algebra.Order.AbsoluteValue.Basic
 
 /-!
 # Metric and uniform properties of rings with an absolute value
@@ -31,46 +27,9 @@ In addition, a ring isomorphism `σ : R ≃+* T` that intertwines real absolute 
 `WithAbs v` also inherits `CharP` and `CharZero` from its base semiring, and equipping a ring
 without zero divisors with `AbsoluteValue.trivial` gives a complete ultrametric normed ring whose
 nonzero elements all have norm `1`.
-
-Restricting an absolute value to its own ring, `AbsoluteValue.under`, changes nothing
-(`AbsoluteValue.under_self`), an absolute value lying over a nontrivial one is nontrivial
-(`AbsoluteValue.isNontrivial_of_liesOver`), and when an absolute value into an Archimedean
-partially ordered semiring lies over a trivial base, every nonzero algebraic element has a
-multiplicative inverse in its image (`AbsoluteValue.exists_apply_mul_eq_one_of_not_isNontrivial`).
 -/
 
 public section
-
-/-- The restriction of an absolute value on `K` to `K` itself is that absolute value. -/
-@[simp]
-theorem AbsoluteValue.under_self {K S : Type*} [CommSemiring K] [Semiring S] [PartialOrder S]
-    (w : AbsoluteValue K S) : w.under K = w :=
-  AbsoluteValue.ext fun x ↦ by rw [under_apply, Algebra.algebraMap_self_apply]
-
-/-- An absolute value lying over a nontrivial absolute value is nontrivial. -/
-theorem AbsoluteValue.isNontrivial_of_liesOver {K L S : Type*} [CommSemiring K] [Semiring L]
-    [Algebra K L] [FaithfulSMul K L] [Semiring S] [PartialOrder S]
-    {w : AbsoluteValue L S} {u : AbsoluteValue K S} [w.LiesOver u] (hu : u.IsNontrivial) :
-    w.IsNontrivial := by
-  obtain ⟨k, hk, hk1⟩ := hu
-  refine ⟨algebraMap K L k, by rwa [map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective K L)], ?_⟩
-  rwa [← under_apply, LiesOver.under_eq w u]
-
-/-- If an absolute value `w` with values in an Archimedean partially ordered semiring lies over a
-trivial absolute value `u`, then for every nonzero algebraic element `y` there exists `z` with
-`w y * w z = 1`. -/
-theorem AbsoluteValue.exists_apply_mul_eq_one_of_not_isNontrivial {K L S : Type*} [CommRing K]
-    [Ring L] [Algebra K L] [FaithfulSMul K L] [Semiring S] [PartialOrder S] [IsOrderedRing S]
-    [Archimedean S] (w : AbsoluteValue L S) {u : AbsoluteValue K S} [w.LiesOver u]
-    (hu : ¬ u.IsNontrivial) {y : L} (hy : y ≠ 0) (hy_alg : IsAlgebraic K y) :
-    ∃ z : L, w y * w z = 1 := by
-  rcases subsingleton_or_nontrivial S with _ | _
-  · exact ⟨0, Subsingleton.elim _ _⟩
-  -- `L` has no zero divisors because `S` is Archimedean, so `y` divides a nonzero element of `K`.
-  have : NoZeroDivisors L := w.noZeroDivisors_of_archimedean
-  obtain ⟨r, hr, z, hz⟩ := hy_alg.exists_ne_zero_dvd (mem_nonZeroDivisors_of_ne_zero hy)
-  refine ⟨z, ?_⟩
-  rw [← map_mul, ← hz, ← under_apply, LiesOver.under_eq w u, not_isNontrivial_apply hu hr]
 
 namespace WithAbs
 

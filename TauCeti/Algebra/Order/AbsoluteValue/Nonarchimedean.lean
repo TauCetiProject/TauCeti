@@ -10,10 +10,10 @@ public import Mathlib.Algebra.Order.AbsoluteValue.Basic
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Order.Ring.IsNonarchimedean
 
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Data.Finset.Card
 import Mathlib.Data.Set.Finite.Lattice
-import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Algebra.CharZero.NatCast
+import TauCeti.Algebra.Group.Hom.Defs
+import TauCeti.Algebra.Order.Ring.IsPowMul
 
 /-!
 # Nonarchimedean absolute values on ordered semirings
@@ -25,9 +25,11 @@ numbers, completions, or field extensions.
 
 * `AbsoluteValue.bddAbove_range_natCast_of_isNonarchimedean`: a nonarchimedean absolute value into
   a linearly ordered semiring is bounded on `ℕ` by its value at `1`.
-* `AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast`: an absolute value on a commutative
+* `AbsoluteValue.isNonarchimedean_of_forall_natCast_le_one`: an absolute value on a commutative
   semiring with values in an Archimedean linearly ordered strictly ordered semiring with
-  `ExistsAddOfLE` is nonarchimedean if and only if it is bounded on `ℕ`.
+  `ExistsAddOfLE` is nonarchimedean if it is at most `1` on `ℕ`.
+* `AbsoluteValue.isNonarchimedean_iff_bddAbove_range_natCast`: such an absolute value is
+  nonarchimedean if and only if it is bounded on `ℕ`.
 * `AbsoluteValue.charZero_of_not_isNonarchimedean`: a commutative semiring carrying an archimedean
   absolute value into such a codomain has characteristic zero.
 * `AbsoluteValue.isNonarchimedean_of_charP`: every absolute value on a commutative semiring of
@@ -52,57 +54,36 @@ variable {F S : Type*} [CommSemiring F] [Semiring S] [LinearOrder S] [IsStrictOr
   [ExistsAddOfLE S] [Archimedean S] {v : AbsoluteValue F S}
 
 /-- An absolute value on a commutative semiring with values in an Archimedean linearly ordered
+strictly ordered semiring with `ExistsAddOfLE` is nonarchimedean if it is at most `1` on the natural
+numbers. This is the converse of `IsNonarchimedean.apply_natCast_le_one`. For real-valued absolute
+values on fields, both are contained in Mathlib's
+`AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one`. -/
+theorem isNonarchimedean_of_forall_natCast_le_one (hv : ∀ n : ℕ, v n ≤ 1) : IsNonarchimedean v :=
+  (MulHomClass.isPowMul v).isNonarchimedean_of_forall_natCast_le_one v.add_le
+    (fun x y ↦ (map_mul v x y).le) hv
+
+/-- An absolute value on a commutative semiring with values in an Archimedean linearly ordered
 strictly ordered semiring with `ExistsAddOfLE` is nonarchimedean if and only if it is bounded on
 the natural numbers.
 
-The reverse implication adapts the binomial-expansion argument of
-`RingSeminorm.isNonarchimedean_of_isPowMul_of_forall_natCast_le_one`, generalizing Mathlib's
-`AbsoluteValue.isNonarchimedean_iff_forall_natCast_le_one` from real-valued absolute values on
-fields. -/
+If `v n > 1` for some `n`, then `v` is unbounded on the powers of `n`. The binomial argument for
+the reverse implication is `IsPowMul.map_add_le_max_of_commute`. -/
 theorem isNonarchimedean_iff_bddAbove_range_natCast :
     IsNonarchimedean v ↔ BddAbove (Set.range fun n : ℕ ↦ v n) := by
-  refine ⟨bddAbove_range_natCast_of_isNonarchimedean, fun ⟨B, hB⟩ x y ↦ ?_⟩
-  rcases subsingleton_or_nontrivial F with _ | _
-  · simp [Subsingleton.elim (x + y) 0]
-  have hnat (n : ℕ) : v n ≤ 1 := by
-    by_contra! hn
-    obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt B hn
-    exact hk.not_ge <| by simpa using hB (Set.mem_range_self (n ^ k))
-  set M := max (v x) (v y)
-  have hM0 : 0 ≤ M := (v.nonneg x).trans (le_max_left _ _)
-  refine TauCeti.le_of_forall_pow_le_succ_mul_pow fun n ↦ ?_
-  rw [← map_pow, add_pow]
-  refine (v.sum_le _ _).trans <|
-    (Finset.sum_le_card_nsmul _ _ (M ^ n) fun i hi ↦ ?_).trans_eq (by simp [nsmul_eq_mul])
-  rw [map_mul, map_mul, map_pow, map_pow]
-  have h1 : v x ^ i * v y ^ (n - i) ≤ M ^ i * M ^ (n - i) :=
-    mul_le_mul (pow_le_pow_left₀ (v.nonneg _) (le_max_left _ _) _)
-      (pow_le_pow_left₀ (v.nonneg _) (le_max_right _ _) _)
-      (pow_nonneg (v.nonneg _) _) (pow_nonneg hM0 _)
-  rw [← pow_add, Nat.add_sub_cancel' (Finset.mem_range_succ_iff.mp hi)] at h1
-  exact (mul_le_mul_of_nonneg_left (hnat _) (mul_nonneg (pow_nonneg (v.nonneg _) _)
-    (pow_nonneg (v.nonneg _) _))).trans (by simpa using h1)
+  refine ⟨bddAbove_range_natCast_of_isNonarchimedean, fun ⟨B, hB⟩ ↦
+    isNonarchimedean_of_forall_natCast_le_one fun n ↦ ?_⟩
+  by_contra! hn
+  obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt B hn
+  refine (hk.trans_le (pow_le_pow_right₀ hn.le k.le_succ)).not_ge ?_
+  simpa only [Nat.cast_pow, TauCeti.map_pow_succ] using hB (Set.mem_range_self (n ^ (k + 1)))
 
 /-- A commutative semiring carrying an archimedean absolute value with values in an Archimedean
 linearly ordered strictly ordered semiring with `ExistsAddOfLE` has characteristic zero. -/
 theorem charZero_of_not_isNonarchimedean (hv : ¬ IsNonarchimedean v) : CharZero F := by
-  refine ⟨fun a b hab ↦ ?_⟩
-  by_contra hne
-  wlog hlt : a < b generalizing a b
-  · exact this b a hab.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hne))
-  have hred (n : ℕ) : ∃ m : Fin b, (n : F) = (m : ℕ) := by
-    induction n using Nat.strongRecOn with
-    | ind n ih =>
-      by_cases hn : n < b
-      · exact ⟨⟨n, hn⟩, rfl⟩
-      · obtain ⟨m, hm⟩ := ih (n - b + a) (by omega)
-        refine ⟨m, ?_⟩
-        rw [← hm, Nat.cast_add, hab, ← Nat.cast_add, Nat.sub_add_cancel (not_lt.mp hn)]
-  refine hv <| isNonarchimedean_iff_bddAbove_range_natCast.mpr <|
-    ((Set.finite_range fun m : Fin b ↦ v (m : ℕ)).bddAbove).mono ?_
-  rintro _ ⟨n, rfl⟩
-  obtain ⟨m, hm⟩ := hred n
-  exact ⟨m, by dsimp only; rw [hm]⟩
+  by_contra h
+  refine hv <| isNonarchimedean_iff_bddAbove_range_natCast.mpr ?_
+  simpa only [← Set.range_comp, Function.comp_def] using
+    ((TauCeti.finite_range_natCast_iff.mpr h).image v).bddAbove
 
 /-- Every absolute value on a commutative semiring of positive characteristic with values in an
 Archimedean linearly ordered strictly ordered semiring with `ExistsAddOfLE` is nonarchimedean. -/

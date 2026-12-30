@@ -9,20 +9,15 @@ public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.Analysis.Normed.Field.WithAbs
 public import Mathlib.Analysis.Normed.Group.Ultra
-public import Mathlib.Analysis.Normed.Ring.WithAbs
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import TauCeti.Analysis.AbsoluteValue.LiesOver
 
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Analysis.Normed.Unbundled.IsPowMulTrivial
-import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Order.AbsoluteValue.Nonarchimedean
-import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.AbsoluteValue.Rpow
 import TauCeti.Analysis.Normed.Group.Ultra
-import TauCeti.Analysis.Normed.Ring.WithAbs
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -56,20 +51,15 @@ value of a finite place of the extension.
   `R`; over `ℤ` the hypothesis on the base is automatic.
 * `AbsoluteValue.nonarchRpow`: for `t > 0`, the function `x ↦ v x ^ t` is again an absolute value
   (an `AbsoluteValue.rpow`) when `v` is nonarchimedean, equivalent to `v`, nonarchimedean, and
-  lying over the corresponding power of the restriction of `v`. For an archimedean absolute value
-  only `t ≤ 1` works in general; the example at the end of the file checks that `|·| ^ 2` on `ℚ`
-  is not an absolute value.
+  lying over the corresponding power of the restriction of `v`
+  (`AbsoluteValue.under_nonarchRpow`). For an archimedean absolute value only `t ≤ 1` works in
+  general; the example at the end of the file checks that `|·| ^ 2` on `ℚ` is not an absolute value.
 * `AbsoluteValue.isNonarchimedean_comp` and `AbsoluteValue.isNonarchimedean_comp_iff_of_surjective`:
   the restriction of a nonarchimedean absolute value along an injective ring homomorphism is
   nonarchimedean, and along a bijective ring homomorphism the pullback is nonarchimedean if and
   only if the original absolute value is.
 * `AbsoluteValue.isNonarchimedean_trivial`: the trivial absolute value on any semiring without zero
   divisors is nonarchimedean.
-* `AbsoluteValue.isNontrivial_iff_of_liesOver`: an absolute value on an algebraic algebra over a
-  commutative ring, with values in an Archimedean linearly ordered semiring (`IsOrderedRing`) with
-  `ExistsAddOfLE`, is nontrivial if and only if its restriction to the base is.
-* `AbsoluteValue.under_liesOver_of_liesOver`: in a tower `L / M / K`, the restriction to `M` of an
-  absolute value lying over `v` lies over `v`.
 * `NormedField.isNonarchimedean_toAbsoluteValue`: the norm of a nonarchimedean normed field is a
   nonarchimedean absolute value.
 
@@ -81,20 +71,6 @@ value of a finite place of the extension.
 public section
 
 namespace AbsoluteValue
-
-/-- An absolute value lying over `v` agrees with `v` on the base. -/
-theorem LiesOver.apply_algebraMap {K L S : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
-    [FaithfulSMul K L] [PartialOrder S] [Semiring S] {w : AbsoluteValue L S}
-    (v : AbsoluteValue K S) [w.LiesOver v] (x : K) : w (algebraMap K L x) = v x := by
-  rw [← under_apply, LiesOver.under_eq w v]
-
-/-- In a tower `L / M / K`, the restriction to `M` of an absolute value on `L` lying over `v` also
-lies over `v`. -/
-instance under_liesOver_of_liesOver {K M L S : Type*} [CommSemiring K] [CommSemiring M] [Semiring L]
-    [Algebra K M] [Algebra M L] [Algebra K L] [IsScalarTower K M L] [FaithfulSMul K M]
-    [FaithfulSMul M L] [FaithfulSMul K L] [PartialOrder S] [Semiring S] {w : AbsoluteValue L S}
-    {v : AbsoluteValue K S} [w.LiesOver v] : (w.under M).LiesOver v :=
-  (under_liesOver_iff M).mpr ‹_›
 
 /-- The restriction of a nonarchimedean absolute value along an injective ring homomorphism is
 nonarchimedean. -/
@@ -123,6 +99,7 @@ theorem isNonarchimedean_under_of_liesOver {K L S : Type*} [CommSemiring K] [Sem
   exact isNonarchimedean_comp hw _
 
 /-- The trivial absolute value is nonarchimedean. -/
+@[simp]
 theorem isNonarchimedean_trivial {R S : Type*} [Semiring R] [DecidablePred fun x : R ↦ x = 0]
     [NoZeroDivisors R] [Semiring S] [LinearOrder S] [IsOrderedRing S] [Nontrivial S] :
     IsNonarchimedean (AbsoluteValue.trivial : AbsoluteValue R S) :=
@@ -225,6 +202,7 @@ theorem nonarchRpow_apply (x : R) : v.nonarchRpow hv ht x = v x ^ t :=
   v.rpow_apply ht _ x
 
 /-- A real power of a nonarchimedean absolute value is nonarchimedean. -/
+@[simp]
 theorem isNonarchimedean_nonarchRpow : IsNonarchimedean (v.nonarchRpow hv ht) := fun x y ↦ by
   simpa using hv.rpow v.nonneg ht.le x y
 
@@ -246,64 +224,24 @@ theorem nonarchRpow_nonarchRpow {s : ℝ} (hs : 0 < s)
 
 end nonarchRpow
 
+/-- Restricting a real power of a nonarchimedean absolute value to the base of an algebra is the
+same as raising the restriction to that power. -/
+@[simp]
+theorem under_nonarchRpow {K L : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
+    [FaithfulSMul K L] {w : AbsoluteValue L ℝ} (hw : IsNonarchimedean w) {t : ℝ} (ht : 0 < t) :
+    (w.nonarchRpow hw ht).under K =
+      (w.under K).nonarchRpow (isNonarchimedean_under_of_liesOver _ hw) ht := by
+  ext x
+  simp only [under_apply, nonarchRpow_apply]
+
 /-- Real powers of nonarchimedean absolute values preserve lying over: if `w` lies over `u`, then
 `w ^ t` lies over `u ^ t`. -/
 theorem liesOver_nonarchRpow {K L : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
     [FaithfulSMul K L] {w : AbsoluteValue L ℝ} {u : AbsoluteValue K ℝ} [w.LiesOver u]
     (hw : IsNonarchimedean w) {t : ℝ} (ht : 0 < t) :
     (w.nonarchRpow hw ht).LiesOver
-      (u.nonarchRpow (isNonarchimedean_under_of_liesOver u hw) ht) := by
-  refine ⟨ext fun x ↦ ?_⟩
-  simp [under_def, LiesOver.apply_algebraMap u]
-
-/-- An absolute value on an algebraic algebra over a commutative ring, with values in an
-Archimedean linearly ordered semiring (`IsOrderedRing`) with `ExistsAddOfLE`, is nontrivial if and
-only if its restriction to the base is. -/
-theorem isNontrivial_iff_of_liesOver {K L S : Type*} [CommRing K] [Ring L] [Algebra K L]
-    [FaithfulSMul K L] [Algebra.IsAlgebraic K L] [Semiring S] [LinearOrder S] [IsOrderedRing S]
-    [ExistsAddOfLE S] [Archimedean S] (w : AbsoluteValue L S) (u : AbsoluteValue K S)
-    [w.LiesOver u] :
-    w.IsNontrivial ↔ u.IsNontrivial := by
-  refine ⟨fun ⟨x₀, hx₀, hx₀1⟩ ↦ ?_, isNontrivial_of_liesOver⟩
-  by_contra hu
-  have : PosMulReflectLT S := PosMulMono.toPosMulReflectLT
-  have hu_le (k : K) : u k ≤ 1 := by
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    · exact (not_isNontrivial_apply hu hk).le
-  have : Nontrivial S := ⟨⟨w x₀, 1, hx₀1⟩⟩
-  have : Nontrivial L := ⟨⟨x₀, 0, hx₀⟩⟩
-  have : Nontrivial K := (algebraMap K L).domain_nontrivial
-  have hw_pow (z : L) : ∀ m : ℕ, w (z ^ m) = w z ^ m
-    | 0 => by
-      rw [pow_zero, pow_zero, ← map_one (algebraMap K L), LiesOver.apply_algebraMap u,
-        not_isNontrivial_apply hu one_ne_zero]
-    | m + 1 => TauCeti.map_pow_succ w z m
-  have hneg (z : L) : w (-z) = w z := by
-    have : -z = algebraMap K L (-1) * z := by simp
-    rw [this, map_mul, LiesOver.apply_algebraMap u,
-      not_isNontrivial_apply hu (neg_ne_zero.mpr one_ne_zero), one_mul]
-  have hpoly (y : L) : ∃ d : ℕ, w y ^ d ≤ ∑ i ∈ Finset.range d, w y ^ i := by
-    obtain ⟨q, hq, hqe⟩ := Algebra.IsAlgebraic.isAlgebraic (R := K) y
-    refine ⟨q.natDegree, ?_⟩
-    rw [Polynomial.aeval_eq_sum_range, Finset.sum_range_succ, add_eq_zero_iff_eq_neg] at hqe
-    have h1 := congrArg w hqe.symm
-    simp only [hneg, Algebra.smul_def, map_mul, LiesOver.apply_algebraMap u, hw_pow] at h1
-    rw [Polynomial.coeff_natDegree,
-      not_isNontrivial_apply hu (Polynomial.leadingCoeff_ne_zero.mpr hq), one_mul] at h1
-    refine h1.le.trans ((w.sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_))
-    simp only [map_mul, LiesOver.apply_algebraMap u, hw_pow]
-    exact mul_le_of_le_one_left (pow_nonneg (w.nonneg y) i) (hu_le _)
-  obtain ⟨z₀, hz₀⟩ := w.exists_apply_mul_eq_one_of_not_isNontrivial hu hx₀
-    (Algebra.IsAlgebraic.isAlgebraic x₀)
-  rcases hx₀1.lt_or_gt with hlt | hgt
-  · have hz₀gt : 1 < w z₀ := one_lt_of_lt_mul_left₀ (w.nonneg x₀) (hlt.trans_eq hz₀.symm)
-    obtain ⟨z₁, hz₁⟩ := w.exists_apply_mul_eq_one_of_not_isNontrivial hu
-      (w.ne_zero_iff.mp (zero_lt_one.trans hz₀gt).ne') (Algebra.IsAlgebraic.isAlgebraic z₀)
-    exact TauCeti.not_forall_exists_pow_le_sum_range hz₀gt hz₁ fun m ↦ by
-      simpa [hw_pow] using hpoly (z₀ ^ m)
-  · exact TauCeti.not_forall_exists_pow_le_sum_range hgt hz₀ fun m ↦ by
-      simpa [hw_pow] using hpoly (x₀ ^ m)
+      (u.nonarchRpow (isNonarchimedean_under_of_liesOver u hw) ht) :=
+  ⟨by simp only [under_nonarchRpow, LiesOver.under_eq w u]⟩
 
 end AbsoluteValue
 

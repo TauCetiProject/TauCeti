@@ -12,11 +12,11 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.Topology.Algebra.Valued.NormedValued
+import TauCeti.Algebra.Order.Ring.IsPowMul
 import TauCeti.Analysis.Normed.Field.CompletedAlgClosure.Basic
 import TauCeti.Analysis.Normed.Field.IsAlgClosed
 import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum
 import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.ResidueField
-import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.RingTheory.Huber.TateGauge.MulRingSeminorm
 import TauCeti.RingTheory.Huber.TateGauge.TensorProduct
 import TauCeti.RingTheory.Valuation.Amalgamation
@@ -171,7 +171,8 @@ theorem exists_mulRingSeminorm_tensorProduct :
       apply_map_eq_norm (includeRight : M →ₐ[K] L ⊗[K] M) hπ h₂ p hp z
   refine ⟨p, ?_, hpL, hpM⟩
   have : IsUltrametricDist L := .of_normedAlgebra K
-  refine IsPowMul.isNonarchimedean_of_forall_natCast_le_one p.isPowMul fun n ↦ ?_
+  refine IsPowMul.isNonarchimedean_of_forall_natCast_le_one p.isPowMul (map_add_le_add p)
+    (map_mul_le_mul p) fun n ↦ ?_
   rw [← map_natCast (includeLeft : L →ₐ[K] L ⊗[K] M), includeLeft_apply, hpL]
   exact IsUltrametricDist.norm_natCast_le_one L n
 
