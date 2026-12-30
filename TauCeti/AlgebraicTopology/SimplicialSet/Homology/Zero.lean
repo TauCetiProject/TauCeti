@@ -32,34 +32,6 @@ universe w v u
 
 namespace SSet
 
-section ConstCochain
-
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] {R M : C}
-
-/-- Every closed zero-cochain of a preconnected simplicial set is constant. -/
-theorem exists_constCochain_eq_of_isPreconnected (S : SSet.{w}) [SSet.IsPreconnected S]
-    (φ : (S.chainComplex R).X 0 ⟶ M) (hφ : (S.chainComplex R).d 1 0 ≫ φ = 0) :
-    ∃ e : R ⟶ M, S.constCochain e = φ := by
-  by_cases h : Nonempty (S _⦋0⦌)
-  · let s := CokernelCofork.ofπ φ hφ
-    let g := (S.isColimitCokernelCoforkChainComplexDOneZero R).desc s
-    have hfac : π₀.fromChainComplexXZero S R ≫ g = φ :=
-      (S.isColimitCokernelCoforkChainComplexDOneZero R).fac s WalkingParallelPair.one
-    let x₀ : S _⦋0⦌ := Classical.choice h
-    refine ⟨S.ιChainComplex x₀ ≫ φ, ?_⟩
-    apply SSet.chainComplex_hom_ext
-    intro x
-    rw [ιChainComplex_constCochain, ← hfac, ← Category.assoc,
-      π₀.comp_fromChainComplexXZero, ← Category.assoc,
-      π₀.comp_fromChainComplexXZero]
-    exact congrArg (fun z ↦ Sigma.ι (fun _ : π₀ S ↦ R) z ≫ g) (Subsingleton.elim _ _)
-  · refine ⟨0, ?_⟩
-    apply SSet.chainComplex_hom_ext
-    intro x
-    exact (h ⟨x⟩).elim
-
-end ConstCochain
-
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
   [CategoryWithHomology C] {X Y : SSet.{w}} (R : C)
 
@@ -154,5 +126,33 @@ lemma homology₀ε_coefficient_naturality (X : SSet.{w}) :
       X.homology₀ε R ≫ φ := by
   ext x
   simp
+
+section ConstCochain
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] {R M : C}
+
+/-- Every closed zero-cochain of a preconnected simplicial set is constant. -/
+theorem exists_constCochain_eq_of_isPreconnected (S : SSet.{w}) [SSet.IsPreconnected S]
+    (φ : (S.chainComplex R).X 0 ⟶ M) (hφ : (S.chainComplex R).d 1 0 ≫ φ = 0) :
+    ∃ e : R ⟶ M, S.constCochain e = φ := by
+  by_cases h : Nonempty (S _⦋0⦌)
+  · let s := CokernelCofork.ofπ φ hφ
+    let g := (S.isColimitCokernelCoforkChainComplexDOneZero R).desc s
+    have hfac : π₀.fromChainComplexXZero S R ≫ g = φ :=
+      (S.isColimitCokernelCoforkChainComplexDOneZero R).fac s WalkingParallelPair.one
+    let x₀ : S _⦋0⦌ := Classical.choice h
+    refine ⟨S.ιChainComplex x₀ ≫ φ, ?_⟩
+    apply SSet.chainComplex_hom_ext
+    intro x
+    rw [ιChainComplex_constCochain, ← hfac, ← Category.assoc,
+      π₀.comp_fromChainComplexXZero, ← Category.assoc,
+      π₀.comp_fromChainComplexXZero]
+    exact congrArg (fun z ↦ Sigma.ι (fun _ : π₀ S ↦ R) z ≫ g) (Subsingleton.elim _ _)
+  · refine ⟨0, ?_⟩
+    apply SSet.chainComplex_hom_ext
+    intro x
+    exact (h ⟨x⟩).elim
+
+end ConstCochain
 
 end SSet

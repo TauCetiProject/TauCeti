@@ -89,7 +89,7 @@ public section
 
 open CategoryTheory Limits
 
-universe w w' v v' u u'
+universe w w' v v' u u' r
 
 noncomputable section
 
@@ -170,7 +170,11 @@ lemma mem_ker_sheafCompose_forget₂_map_iff {U V : C} (i : U ⟶ V)
 
 end
 
-variable {C : Type v} [Category.{v} C] {J : GrothendieckTopology C} {R : Type v} [Ring R]
+variable {C : Type v} [Category.{v} C] {J : GrothendieckTopology C} {R : Type r} [Ring R]
+
+attribute [local instance] ModuleCat.hasLimitsOfSize
+
+variable [HasSheafify J (ModuleCat.{v} R)] [J.WEqualsLocallyBijective (ModuleCat.{v} R)]
 
 /-- Forgetting the module structures of sheaves of `R`-modules sectionwise preserves
 epimorphisms: both epimorphisms of sheaves of modules and of abelian sheaves are the locally

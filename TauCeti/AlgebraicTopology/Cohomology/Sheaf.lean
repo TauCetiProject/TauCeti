@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
-public import Mathlib.Algebra.Homology.ShortComplex.Abelian
-public import Mathlib.CategoryTheory.Sites.Abelian
-public import TauCeti.CategoryTheory.Sites.Limits
 public import Mathlib.Topology.Sheaves.Flasque
 public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
@@ -20,6 +17,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import Mathlib.Topology.Sheaves.SheafOfFunctions
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
 import Mathlib.Algebra.Homology.Single
+import TauCeti.Algebra.Homology.Single.Kernel
 import TauCeti.Topology.Sheaves.Flasque.Locality
 import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.Algebra.Homology.Single.Kernel
@@ -50,9 +48,7 @@ presheaf is the sheaf of arbitrary functions on points with values in the coeffi
 so its sheafification is flasque on every space. Compatible raw cochains on a covering sieve have
 a global extension, and every first-plus cochain has a raw representative on the whole open set.
 Hence the first-plus presheaves are flasque. These constructions do not assert higher exactness or
-higher-degree flasqueness of the sheafification on arbitrary spaces. On locally path-connected
-spaces, the constant coefficient sheaf maps to the singular cochain sheaf complex by an
-isomorphism on degree-zero cohomology; the proof is in `Cohomology/Sheaf/Exact.lean`.
+higher-degree flasqueness of the sheafification on arbitrary spaces.
 
 ## References
 
@@ -248,6 +244,10 @@ theorem singularCochainSheafificationUnit_f (n : ℕ) :
     toSheafify _ ((X.singularCochainPresheafComplex R k M).X n) ≫ 𝟙 _
   erw [Category.comp_id]
 
+local instance : Limits.HasZeroObject (X.Sheaf (ModuleCat.{w} k)) :=
+  Functor.hasZeroObject_of_additive
+    (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{w} k))
+
 /-- The constant coefficient sheaf, concentrated in degree zero, augments the singular
 cochain sheaf complex. This map does not require local contractibility or exactness. -/
 def constantToSingularCochainSheafComplex :
@@ -392,6 +392,7 @@ theorem singularCochainPresheafComplex_d_app (U : Opens X) (i j : ℕ) :
 end Abelian
 
 end TopCat
+
 
 namespace TopCat
 

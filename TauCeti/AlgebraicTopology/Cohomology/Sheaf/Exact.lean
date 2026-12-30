@@ -19,7 +19,9 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import Mathlib.CategoryTheory.Sites.LocallyBijective
 import Mathlib.Topology.Homotopy.TopCat.ZerothHomotopy
-import TauCeti.Topology.Sheaves.Exact
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
+import TauCeti.CategoryTheory.Sites.ExactImageSieve
+import TauCeti.Topology.Sheaves.Stalks
 import TauCeti.Topology.Homotopy.LocallyContractible
 
 /-!
@@ -181,20 +183,27 @@ private noncomputable def augmentedSingularZeroCochains :
     ((X.singularCochainPresheafComplex R k M).d 0 1)
     (X.singularCochainPresheafAugmentation_comp_d R k M)
 
-private theorem augmentedSingularZeroCochains_stalk_exact [LocallyPathConnectedSpace X]
-    (x : X) :
-    ((augmentedSingularZeroCochains X R k M).map
-      (Presheaf.stalkFunctor (ModuleCat.{u} k) x)).Exact := by
-  apply ShortComplex.stalkFunctor_map_exact_of_locally_exact_moduleCat
-  intro U hxU φ hφ
-  exact X.exists_locally_singularCochainPresheafAugmentation_eq R k M x U hxU φ hφ
-
 private theorem augmentedSingularZeroCochains_sheaf_exact [LocallyPathConnectedSpace X] :
     ((augmentedSingularZeroCochains X R k M).map
       (presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} k))).Exact := by
-  exact (ShortComplex.presheafToSheaf_map_exact_iff_stalkFunctor_map_exact
-    (augmentedSingularZeroCochains X R k M)).2
-    (augmentedSingularZeroCochains_stalk_exact X R k M)
+  let J := Opens.grothendieckTopology X
+  let S := augmentedSingularZeroCochains X R k M
+  let G := forget₂ (ModuleCat.{u} k) AddCommGrpCat.{u}
+  let H := (Functor.whiskeringRight (Opens X)ᵒᵖ _ _).obj G
+  let L := sheafCompose J G
+  let := GrothendieckTopology.instPreservesSheafification J G
+  let e := sheafComposeNatIso J G (sheafificationAdjunction J _) (sheafificationAdjunction J _)
+  have h : ((S.map H).map (presheafToSheaf J AddCommGrpCat.{u})).Exact := by
+    apply (ShortComplex.exact_map_presheafToSheaf_iff (S.map H)).2
+    -- The image sieve covers because each point has a neighborhood on which the
+    -- closed cochain is in the image of the constant augmentation.
+    intro U φ hφ x hx
+    obtain ⟨V, hxV, i, a, ha⟩ :=
+      X.exists_locally_singularCochainPresheafAugmentation_eq R k M x U hx φ hφ
+    exact ⟨V, i, ⟨a, ha⟩, hxV⟩
+  have h' : ((S.map (presheafToSheaf J (ModuleCat.{u} k))).map L).Exact :=
+    ShortComplex.exact_of_iso (S.mapNatIso e) h
+  exact (ShortComplex.exact_map_iff_of_faithful _ L).1 h'
 
 private theorem singularCochainPresheafAugmentation_sheaf_mono :
     Mono ((presheafToSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} k)).map
