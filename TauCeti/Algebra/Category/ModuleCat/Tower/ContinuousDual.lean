@@ -5,21 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.SimpleModule.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Category.ModuleCat.Lcomp
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Topology
 public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
-
-import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
+public import TauCeti.Algebra.Module.Injective.SelfInjective
 
 /-!
 # The continuous dual of an inverse limit of modules
 
-For a tower of modules over a discrete semisimple ring, a continuous functional on the limit
-is the pullback of a functional at a finite stage. If the tower is Mittag-Leffler, a stage
-functional vanishing on the limit already vanishes after pullback to some later stage.
+For a tower of modules over a discrete ring that is injective as a left module over itself,
+a continuous functional on the limit is the pullback of a functional at a finite stage.
+If the tower is Mittag-Leffler, a stage functional vanishing on the limit already vanishes
+after pullback to some later stage.
 For a commutative scalar ring, these facts identify the filtered colimit of the stage duals
 with the continuous dual of the limit.
 This applies in particular to towers of finite-dimensional vector spaces.
@@ -65,9 +64,9 @@ theorem exists_dual_comp_transitionOfLE_eq_zero (hF : F.IsMittagLeffler) {n : �
       exact hf (homOfLE hnk).op ⟨x, rfl⟩
   simpa only [LinearMap.comp_apply, LinearMap.zero_apply, hy] using LinearMap.congr_fun hg y
 
-variable [Ring K] [IsSemisimpleRing K] (F : ModuleTower.{v} K)
+variable [Ring K] [Module.Injective K K] (F : ModuleTower.{v} K)
   [TopologicalSpace K] [DiscreteTopology K] in
-/-- Over a discrete semisimple ring, every continuous functional on the limit of a module
+/-- Over a discrete self-injective ring, every continuous functional on the limit of a module
 tower is the pullback of a functional on a stage. -/
 theorem exists_dual_comp_limπ (f : F.lim →L[K] K) :
     ∃ (n : ℕ) (g : Module.Dual K (F.obj (op n))), g ∘ₗ F.limπ n = f.toLinearMap := by
@@ -76,8 +75,7 @@ theorem exists_dual_comp_limπ (f : F.lim →L[K] K) :
   have hker : (LinearMap.ker f.toLinearMap : Set F.lim) ∈ 𝓝 0 :=
     f.continuous.continuousAt.preimage_mem_nhds hzero
   obtain ⟨n, -, hn⟩ := F.hasBasis_nhds_zero.mem_iff.1 hker
-  exact ⟨n, (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule
-    (F.limπ n) f.toLinearMap).2 hn⟩
+  exact ⟨n, (LinearMap.exists_comp_eq_iff_ker_le (F.limπ n) f.toLinearMap).2 hn⟩
 
 variable [CommRing K] (F : ModuleTower.{v} K) [TopologicalSpace K] [DiscreteTopology K]
 
@@ -106,7 +104,7 @@ private def continuousDualCocone : Cocone F.dualDiagram where
         exact congrArg (ModuleCat.lcompObjEquiv K K K (F.obj (op i)) g)
           ((F.map_apply_of_mem_lim x.property f.op).trans (F.limπ_apply i x).symm) }
 
-variable [IsSemisimpleRing K]
+variable [Module.Injective K K]
 
 private def isColimitContinuousDualCocone (hF : F.IsMittagLeffler) :
     IsColimit F.continuousDualCocone := by
@@ -130,9 +128,9 @@ private def isColimitContinuousDualCocone (hF : F.IsMittagLeffler) :
     simpa only [F.transitionOfLE_def, LinearMap.comp_apply, LinearMap.zero_apply] using
       LinearMap.congr_fun hm x
 
-/-- The colimit of the stage duals is canonically the continuous dual of the inverse limit
-of a Mittag-Leffler tower. In particular one can use this for towers of finite-dimensional
-spaces, via `isMittagLeffler_of_isArtinian`. -/
+/-- Over a discrete commutative self-injective ring, the colimit of the stage duals is canonically
+the continuous dual of the inverse limit of a Mittag-Leffler tower. In particular one can use this
+for towers of finite-dimensional spaces, via `isMittagLeffler_of_isArtinian`. -/
 def continuousDualEquiv (hF : F.IsMittagLeffler) :
     ↥(colimit F.dualDiagram) ≃ₗ[K] (F.lim →L[K] K) :=
   ((colimit.isColimit _).coconePointUniqueUpToIso
