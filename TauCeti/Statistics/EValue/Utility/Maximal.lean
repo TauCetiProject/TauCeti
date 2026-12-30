@@ -28,24 +28,24 @@ increase the maximal expected utility.
 
 ## Main definitions
 
-* `TauCeti.maxEVarUtility P S U`: the supremum of the expected utilities under `P` of the
-  e-variables for `S`.
-* `TauCeti.maxRandEVarUtility P S U`: the same for randomized e-variables.
+* `MeasureTheory.Measure.maxEVarUtility P S U`: the supremum of the expected utilities under
+  `P` of the e-variables for `S`.
+* `MeasureTheory.Measure.maxRandEVarUtility P S U`: the same for randomized e-variables.
 
 ## Main statements
 
-* `TauCeti.maxRandEVarUtility_eq_maxEVarUtility`: randomization does not increase the maximal
-  expected utility.
-* `TauCeti.maxEVarUtility_comp_le`, `TauCeti.maxEVarUtility_map_le`: data processing for Markov
-  kernels and for measurable maps.
+* `MeasureTheory.Measure.maxRandEVarUtility_eq_maxEVarUtility`: randomization does not
+  increase the maximal expected utility.
+* `MeasureTheory.Measure.maxEVarUtility_comp_le`, `MeasureTheory.Measure.maxEVarUtility_map_le`:
+  data processing for Markov kernels and for measurable maps.
 * `MeasurableEmbedding.maxEVarUtility_map`: equality for measurable embeddings.
 * `MeasurableEquiv.maxEVarUtility_map`, `Function.Involutive.maxEVarUtility_map`: a measurable
   equivalence can be moved from the alternative to the null.
-* `TauCeti.maxEVarUtility_anti`, `TauCeti.maxEVarUtility_empty`,
-  `TauCeti.maxEVarUtility_log_nonneg`: order properties.
-* `TauCeti.maxEVarUtility_bind_le`, `TauCeti.convexOn_maxEVarUtility`: the maximal expected utility
-  for a mixture of alternatives is at most the mean of the maximal expected utilities. In
-  particular it is a convex function of the alternative.
+* `MeasureTheory.Measure.maxEVarUtility_anti`, `MeasureTheory.Measure.maxEVarUtility_empty`,
+  `MeasureTheory.Measure.maxEVarUtility_log_nonneg`: order properties.
+* `MeasureTheory.Measure.maxEVarUtility_bind_le`, `MeasureTheory.Measure.convexOn_maxEVarUtility`:
+  the maximal expected utility for a mixture of alternatives is at most the mean of the maximal
+  expected utilities. In particular it is a convex function of the alternative.
 
 ## References
 
@@ -65,10 +65,10 @@ file `Statlib/EValues/DPI.lean` by Rémy Degenne and Gaëtan Serré, declaration
 
 public section
 
-open MeasureTheory ProbabilityTheory Set unitInterval
+open ProbabilityTheory Set TauCeti unitInterval
 open scoped ENNReal NNReal
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {𝓧 𝓨 : Type*} {m𝓧 : MeasurableSpace 𝓧} {m𝓨 : MeasurableSpace 𝓨}
   {X : 𝓧 → ℝ≥0∞} {κ : Kernel 𝓧 ℝ≥0∞} {S T : Set (Measure 𝓧)} {U : EVarUtility} {c : EReal}
@@ -80,8 +80,8 @@ noncomputable def maxEVarUtility (P : Measure 𝓧) (S : Set (Measure 𝓧)) (U 
 
 /-- The *maximal expected utility* under `P` of a randomized e-variable for `S`: the supremum of the
 extended integrals of `U` against the law `κ ∘ₘ P` of the e-value, over the randomized e-variables
-`κ` for `S`. It is equal to `TauCeti.maxEVarUtility P S U`, see
-`TauCeti.maxRandEVarUtility_eq_maxEVarUtility`. -/
+`κ` for `S`. It is equal to `MeasureTheory.Measure.maxEVarUtility P S U`, see
+`MeasureTheory.Measure.maxRandEVarUtility_eq_maxEVarUtility`. -/
 noncomputable def maxRandEVarUtility (P : Measure 𝓧) (S : Set (Measure 𝓧)) (U : EVarUtility) :
     EReal :=
   ⨆ (κ : Kernel 𝓧 ℝ≥0∞) (_ : IsRandEVar κ S), erealIntegral (κ ∘ₘ P) U
@@ -97,7 +97,7 @@ theorem maxRandEVarUtility_def (P : Measure 𝓧) (S : Set (Measure 𝓧)) (U : 
       ⨆ (κ : Kernel 𝓧 ℝ≥0∞) (_ : IsRandEVar κ S), erealIntegral (κ ∘ₘ P) U := (rfl)
 
 /-- The expected utility of an e-variable is at most the maximal expected utility. -/
-theorem IsEVar.erealIntegral_le_maxEVarUtility (hX : IsEVar X S) (P : Measure 𝓧)
+theorem _root_.TauCeti.IsEVar.erealIntegral_le_maxEVarUtility (hX : IsEVar X S) (P : Measure 𝓧)
     (U : EVarUtility) : erealIntegral P (fun ω ↦ U (X ω)) ≤ maxEVarUtility P S U :=
   le_iSup₂ (f := fun X (_ : IsEVar X S) ↦ erealIntegral P (fun ω ↦ U (X ω))) X hX
 
@@ -105,6 +105,18 @@ theorem IsEVar.erealIntegral_le_maxEVarUtility (hX : IsEVar X S) (P : Measure �
 all e-variables. -/
 theorem maxEVarUtility_le_iff {P : Measure 𝓧} :
     maxEVarUtility P S U ≤ c ↔ ∀ X, IsEVar X S → erealIntegral P (fun ω ↦ U (X ω)) ≤ c :=
+  iSup₂_le_iff
+
+/-- The expected utility of a randomized e-variable is at most the maximal expected utility for
+randomized e-variables. -/
+theorem _root_.TauCeti.IsRandEVar.erealIntegral_le_maxRandEVarUtility (hκ : IsRandEVar κ S)
+    (P : Measure 𝓧) (U : EVarUtility) : erealIntegral (κ ∘ₘ P) U ≤ maxRandEVarUtility P S U :=
+  le_iSup₂ (f := fun κ (_ : IsRandEVar κ S) ↦ erealIntegral (κ ∘ₘ P) U) κ hκ
+
+/-- An upper bound for the maximal expected utility for randomized e-variables is an upper bound for
+the expected utilities of all randomized e-variables. -/
+theorem maxRandEVarUtility_le_iff {P : Measure 𝓧} :
+    maxRandEVarUtility P S U ≤ c ↔ ∀ κ, IsRandEVar κ S → erealIntegral (κ ∘ₘ P) U ≤ c :=
   iSup₂_le_iff
 
 /-! ### Randomization -/
@@ -122,9 +134,9 @@ theorem maxRandEVarUtility_eq_maxEVarUtility (P : Measure 𝓧) (S : Set (Measur
 
 /-- The expected utility of a randomized e-variable is at most the maximal expected utility over
 the e-variables which are not randomized. -/
-theorem IsRandEVar.erealIntegral_le_maxEVarUtility (hκ : IsRandEVar κ S) (P : Measure 𝓧)
-    (U : EVarUtility) : erealIntegral (κ ∘ₘ P) U ≤ maxEVarUtility P S U :=
-  (le_iSup₂ (f := fun κ (_ : IsRandEVar κ S) ↦ erealIntegral (κ ∘ₘ P) U) κ hκ).trans_eq
+theorem _root_.TauCeti.IsRandEVar.erealIntegral_le_maxEVarUtility (hκ : IsRandEVar κ S)
+    (P : Measure 𝓧) (U : EVarUtility) : erealIntegral (κ ∘ₘ P) U ≤ maxEVarUtility P S U :=
+  (hκ.erealIntegral_le_maxRandEVarUtility P U).trans_eq
     (maxRandEVarUtility_eq_maxEVarUtility P S U)
 
 /-! ### Order properties -/
@@ -237,12 +249,9 @@ theorem convexOn_maxEVarUtility (S : Set (Measure 𝓧)) (U : EVarUtility) :
   let p : I := ⟨a, a.coe_nonneg, by linarith [b.coe_nonneg]⟩
   have hp : toNNReal p = a := by ext; simp [p]
   have hp' : toNNReal (σ p) = b := by ext; simp [p, ← hab']
-  have hbind : a • P + b • Q = Ber(true, false, p).bind fun i ↦ cond i P Q := by
-    ext s hs
-    rw [Measure.bind_apply hs Measurable.of_discrete.aemeasurable,
-      Probability.lintegral_bernoulliMeasure, hp, hp']
-    simp
-  refine (hbind ▸ maxEVarUtility_bind_le Measurable.of_discrete.aemeasurable S U).trans_eq ?_
+  have hbind : Kernel.boolKernel Q P ∘ₘ Ber(true, false, p) = a • P + b • Q := by
+    simp [boolKernel_comp_measure, bernoulliMeasure_def, hp, hp']
+  refine (hbind ▸ maxEVarUtility_bind_le (Kernel.boolKernel Q P).aemeasurable S U).trans_eq ?_
   simp [Probability.erealIntegral_bernoulliMeasure, EReal.nnreal_smul_def, p, ← hab']
 
-end TauCeti
+end MeasureTheory.Measure

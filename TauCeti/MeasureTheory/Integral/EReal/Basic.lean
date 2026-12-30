@@ -218,6 +218,7 @@ theorem erealIntegral_eq_integral_toReal (hf : AEMeasurable f μ) (hbot : erealI
     erealIntegral_coe (integrable_toReal_of_erealIntegral_ne_bot_of_ne_top hf hbot htop)]
 
 /-- The integral of a constant is the total mass, which may be infinite, times the constant. -/
+@[simp low]
 theorem erealIntegral_const_eq_measure_univ_mul (μ : Measure α) (c : EReal) :
     erealIntegral μ (fun _ ↦ c) = (μ univ : EReal) * c := by
   rw [erealIntegral_def, lintegral_const, lintegral_const, EReal.coe_ennreal_mul,
