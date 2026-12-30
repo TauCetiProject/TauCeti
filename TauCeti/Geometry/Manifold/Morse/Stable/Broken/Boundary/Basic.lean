@@ -143,16 +143,12 @@ private theorem exists_concatLevelRecords_eq_of_chain {k : ℕ} {x : Fin (k + 2 
   have hanti := hX.strictAnti_apply_of_chain hne hz
   have h₁ : f (x 1) < f p := hx0 ▸ hanti Fin.zero_lt_one
   have h₂ : f r < f (x 1) := hxk ▸ hanti Fin.one_lt_last
-  refine ⟨fun i ↦ w ⟨i, h₂.trans i.property.1, i.property.2⟩,
-    hX.mem_morseTrajectoryRecords_of_chain hx0 rfl hz (fun _ ↦ hw _) fun i ↦ i.property,
-    fun i ↦ w ⟨i, i.property.1, i.property.2.trans h₁⟩,
-    hX.mem_morseBrokenTrajectoryRecords_of_chain rfl hxk hxc hne hz (fun _ ↦ hw _)
-      fun i ↦ i.property.2,
-    funext fun i ↦ ?_⟩
   -- The two parts concatenate to the record, since no level is `f (x 1)`.
-  · rcases (hc i ⟨x 1, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hxc 1)⟩).lt_or_gt with h | h
-    · exact concatLevelRecords_of_gt _ _ _ h
-    · exact concatLevelRecords_of_lt _ _ _ h
+  exact ⟨_, hX.mem_morseTrajectoryRecords_of_chain hx0 rfl hz
+      (fun _ ↦ by rw [levelSplitHomeomorph_apply_fst]; exact hw _) fun i ↦ i.property,
+    _, hX.mem_morseBrokenTrajectoryRecords_of_chain rfl hxk hxc hne hz
+      (fun _ ↦ by rw [levelSplitHomeomorph_apply_snd]; exact hw _) fun i ↦ i.property.2,
+    concatLevelRecords_levelSplitHomeomorph h₂.le h₁.le _ w⟩
 
 /-- **The boundary consists of concatenations.** A broken trajectory from `x` to `y` that is not
 unbroken is the concatenation, at its first breaking point `z`, of a trajectory from `x` to `z` and
@@ -202,20 +198,10 @@ theorem injective_morseBrokenTrajectorySpaceConcat {x z y : M} (hz : ∀ i, c i 
   rintro ⟨a, b⟩ ⟨a', b'⟩ hab
   have hzy := value_lt_of_mem_morseBrokenTrajectorySpace b.property
   have hxz := value_lt_of_mem_morseBrokenTrajectorySpace a.property
-  have happ (i : c ⁻¹' Ioo (f y) (f x)) :
-      concatLevelRecords c hz a.val b.val i = concatLevelRecords c hz a'.val b'.val i := by
-    simpa only [coe_morseBrokenTrajectorySpaceConcat_apply] using
-      congrFun (congrArg Subtype.val hab) i
-  refine Prod.ext (Subtype.ext (funext fun ⟨i, hi₁, hi₂⟩ ↦ ?_))
-    (Subtype.ext (funext fun ⟨i, hi₁, hi₂⟩ ↦ ?_))
-  · have h := happ ⟨i, hzy.trans hi₁, hi₂⟩
-    rw [concatLevelRecords_of_lt (i := ⟨i, hzy.trans hi₁, hi₂⟩) _ _ _ hi₁,
-      concatLevelRecords_of_lt (i := ⟨i, hzy.trans hi₁, hi₂⟩) _ _ _ hi₁] at h
-    exact h
-  · have h := happ ⟨i, hi₁, hi₂.trans hxz⟩
-    rw [concatLevelRecords_of_gt (i := ⟨i, hi₁, hi₂.trans hxz⟩) _ _ _ hi₂,
-      concatLevelRecords_of_gt (i := ⟨i, hi₁, hi₂.trans hxz⟩) _ _ _ hi₂] at h
-    exact h
+  have h := congrArg (levelSplitHomeomorph hzy.le hxz.le hz) (congrArg Subtype.val hab)
+  simp only [coe_morseBrokenTrajectorySpaceConcat_apply, levelSplitHomeomorph_concatLevelRecords,
+    Prod.mk.injEq] at h
+  exact Prod.ext (Subtype.ext h.1) (Subtype.ext h.2)
 
 /-- **The composition maps are injective.** A concatenation at `z` is its first factor on the
 levels above `f z` and its second factor on the levels below. So the composition map carries the
