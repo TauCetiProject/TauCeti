@@ -275,18 +275,14 @@ private theorem mem_iUnion_image2_concatLevelRecords_of_chain {k : ℕ} {x : Fin
   have hfq : f q ∈ Ioo (f r) (f p) := by
     rw [← hx0, ← hxk]
     exact ⟨hanti Fin.one_lt_last, hanti Fin.zero_lt_one⟩
-  refine mem_iUnion₂.2 ⟨q, ⟨hxc 1, fun h ↦ hfq.2.ne (congrArg f h),
-    fun h ↦ hfq.1.ne' (congrArg f h)⟩,
-    fun i ↦ w ⟨i, hfq.1.trans i.property.1, i.property.2⟩,
-    hX.mem_morseTrajectoryRecords_of_chain hx0 rfl hz (fun _ ↦ hw _) fun i ↦ i.property,
-    fun i ↦ w ⟨i, i.property.1, i.property.2.trans hfq.2⟩,
-    hX.mem_morseBrokenTrajectoryRecords_of_chain rfl hxk hxc hne hz (fun _ ↦ hw _)
-      fun i ↦ i.property.2,
-    funext fun i ↦ ?_⟩
   -- The two parts concatenate to the record, since no level is `f q`.
-  · rcases lt_or_gt_of_ne (hc q (hxc 1) i) with h | h
-    · rw [concatLevelRecords_of_gt _ _ _ h]
-    · rw [concatLevelRecords_of_lt _ _ _ h]
+  exact mem_iUnion₂.2 ⟨q, ⟨hxc 1, fun h ↦ hfq.2.ne (congrArg f h),
+    fun h ↦ hfq.1.ne' (congrArg f h)⟩,
+    _, hX.mem_morseTrajectoryRecords_of_chain hx0 rfl hz
+      (fun _ ↦ by rw [levelSplitHomeomorph_apply_fst]; exact hw _) fun i ↦ i.property,
+    _, hX.mem_morseBrokenTrajectoryRecords_of_chain rfl hxk hxc hne hz
+      (fun _ ↦ by rw [levelSplitHomeomorph_apply_snd]; exact hw _) fun i ↦ i.property.2,
+    concatLevelRecords_levelSplitHomeomorph hfq.1.le hfq.2.le _ w⟩
 
 /-- **A broken trajectory is unbroken, or a concatenation at its first breaking point.** Let no
 level of `c` be a critical value of `f`. A broken trajectory from `p` to `r`, recorded on the

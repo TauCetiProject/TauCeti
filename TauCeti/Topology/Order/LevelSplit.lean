@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Interval.Set.Infinite
+public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Homeomorph.Defs
 
@@ -24,9 +24,6 @@ above `b` and `v` below `b`. Concatenation is continuous, commutes with maps of 
 strictly associative, with the families on no level as units. For `a ≤ b ≤ d` it is the inverse of
 the splitting, which is a homeomorphism (`TauCeti.levelSplitHomeomorph`).
 
-The file also proves that finitely many levels separate the points of a finite set
-(`Set.Finite.exists_finite_disjoint_inter_Ioo_nonempty`).
-
 ## Main definitions
 
 * `TauCeti.concatLevelRecords`: the concatenation of two families at a value `b`.
@@ -36,29 +33,12 @@ The file also proves that finitely many levels separate the points of a finite s
 
 * `TauCeti.concatLevelRecords_assoc`: concatenation is associative.
 * `TauCeti.continuous_concatLevelRecords`: concatenation is continuous.
-* `Set.Finite.exists_finite_disjoint_inter_Ioo_nonempty`: finitely many levels separate the points
-  of a finite set.
+* `TauCeti.isEmbedding_concatLevelRecords`: for `a ≤ b ≤ d`, concatenation is an embedding.
 -/
 
 public section
 
-open Set
-
-/-- **Separating finitely many points.** In a dense linear order, for every finite set `s` there is
-a finite set `C` disjoint from `s` that contains a point strictly between any two points of `s`. -/
-theorem Set.Finite.exists_finite_disjoint_inter_Ioo_nonempty {α : Type*} [LinearOrder α]
-    [DenselyOrdered α] {s : Set α} (hs : s.Finite) :
-    ∃ C : Set α, C.Finite ∧ Disjoint C s ∧ ∀ a ∈ s, ∀ b ∈ s, a < b → (C ∩ Ioo a b).Nonempty := by
-  rcases isEmpty_or_nonempty α with _ | _
-  · exact ⟨∅, finite_empty, empty_disjoint s, fun a ↦ isEmptyElim a⟩
-  have hex (p : α × α) (hp : p.1 < p.2) : ∃ x, x ∈ Ioo p.1 p.2 \ s :=
-    ((Ioo_infinite hp).sdiff hs).nonempty
-  choose! x hx using hex
-  refine ⟨x '' ((s ×ˢ s) ∩ {p | p.1 < p.2}), ((hs.prod hs).inter_of_left _).image x, ?_,
-    fun a ha b hb hab ↦ ⟨x (a, b), mem_image_of_mem x ⟨⟨ha, hb⟩, hab⟩, (hx (a, b) hab).1⟩⟩
-  rw [Set.disjoint_left]
-  rintro _ ⟨p, hp, rfl⟩
-  exact (hx p hp.2).2
+open Set Topology
 
 namespace TauCeti
 
@@ -191,5 +171,18 @@ theorem concatLevelRecords_levelSplitHomeomorph (w : c ⁻¹' Ioo a d → X) :
     concatLevelRecords c hb (levelSplitHomeomorph hab hbd hb w).1
       (levelSplitHomeomorph hab hbd hb w).2 = w :=
   (levelSplitHomeomorph hab hbd hb).symm_apply_apply w
+
+/-- Splitting a concatenation gives back the two records. -/
+@[simp]
+theorem levelSplitHomeomorph_concatLevelRecords (u : c ⁻¹' Ioo b d → X) (v : c ⁻¹' Ioo a b → X) :
+    levelSplitHomeomorph hab hbd hb (concatLevelRecords c hb u v) = (u, v) :=
+  (levelSplitHomeomorph hab hbd hb).apply_symm_apply (u, v)
+
+include hab hbd in
+/-- **Concatenation is an embedding**: splitting recovers the two records. -/
+theorem isEmbedding_concatLevelRecords :
+    IsEmbedding fun p : (c ⁻¹' Ioo b d → X) × (c ⁻¹' Ioo a b → X) ↦
+      concatLevelRecords c hb p.1 p.2 :=
+  (levelSplitHomeomorph hab hbd hb).symm.isEmbedding
 
 end TauCeti

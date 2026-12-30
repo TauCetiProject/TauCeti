@@ -8,8 +8,8 @@ module
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Order.Interval.Set.Infinite
 import TauCeti.Topology.Maps.Proper.LocallyCompact
-import TauCeti.Topology.Order.LevelSplit
 
 /-!
 # Exhaustion by regular Morse sublevels

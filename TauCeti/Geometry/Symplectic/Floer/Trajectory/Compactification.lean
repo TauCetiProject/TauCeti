@@ -12,6 +12,7 @@ import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Data.Fin.Basic
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Contractible
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.Order.Interval.Set.Infinite
 
 /-!
 # Compactified moduli spaces of Floer trajectories
@@ -271,12 +272,10 @@ theorem coe_floerBrokenTrajectorySpaceComp_apply
 theorem injective_floerBrokenTrajectorySpaceComp :
     Injective (floerBrokenTrajectorySpaceComp (x₀ := x₀) (x₁ := x₁) ω H J hq h) := by
   intro p p' hp
-  have := (levelSplitHomeomorph h.1.le h.2.le hq).symm.injective
-    (a₁ := (p.1.val, p.2.val)) (a₂ := (p'.1.val, p'.2.val))
-    (by
-      rw [levelSplitHomeomorph_symm_apply, levelSplitHomeomorph_symm_apply]
-      exact congrArg Subtype.val hp)
-  exact Prod.ext (Subtype.ext (congrArg Prod.fst this)) (Subtype.ext (congrArg Prod.snd this))
+  have := congrArg (levelSplitHomeomorph h.1.le h.2.le hq) (congrArg Subtype.val hp)
+  simp only [coe_floerBrokenTrajectorySpaceComp_apply, levelSplitHomeomorph_concatLevelRecords,
+    Prod.mk.injEq] at this
+  exact Prod.ext (Subtype.ext this.1) (Subtype.ext this.2)
 
 /-- **The composition maps are associative.** -/
 theorem floerBrokenTrajectorySpaceComp_assoc {q' : ℝ → M}
@@ -318,6 +317,26 @@ theorem IsBrokenFloerTrajectory.mem_contractiblePeriodicSolutions {k : ℕ}
   | succ j =>
     exact (h.isFloerTrajectory j).right_mem_contractiblePeriodicSolutions hω hH hHper hJ hJper hJt
 
+/-- If the compactified moduli space from `x₀` to `x₁` has a point, `x₀` is a contractible
+one-periodic orbit. -/
+theorem left_mem_contractiblePeriodicSolutions_of_mem_floerBrokenTrajectorySpace
+    {w : floerLevels ω H c x₀ x₁ → C(ℝ × ℝ, M)}
+    (hw : w ∈ floerBrokenTrajectorySpace ω H J c x₀ x₁) :
+    x₀ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
+  obtain ⟨hne, k, x, z, h, rfl, rfl, -⟩ := hw
+  exact h.mem_contractiblePeriodicSolutions hω hH hHper hJ hJper hJt
+    (by rintro rfl; exact hne rfl) _
+
+/-- If the compactified moduli space from `x₀` to `x₁` has a point, `x₁` is a contractible
+one-periodic orbit. -/
+theorem right_mem_contractiblePeriodicSolutions_of_mem_floerBrokenTrajectorySpace
+    {w : floerLevels ω H c x₀ x₁ → C(ℝ × ℝ, M)}
+    (hw : w ∈ floerBrokenTrajectorySpace ω H J c x₀ x₁) :
+    x₁ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
+  obtain ⟨hne, k, x, z, h, rfl, rfl, -⟩ := hw
+  exact h.mem_contractiblePeriodicSolutions hω hH hHper hJ hJper hJt
+    (by rintro rfl; exact hne rfl) _
+
 end Orbits
 
 variable
@@ -333,21 +352,15 @@ theorem IsBrokenFloerTrajectory.strictAnti_contractibleLoopAction {k : ℕ}
   Fin.strictAnti_iff_succ_lt.2 fun j ↦
     (h.isFloerTrajectory j).contractibleLoopAction_lt hω hωe hH hHper hJ hJper hJt hJ₀ (h.ne j)
 
-/-- The ends of a point of the compactified moduli space are contractible one-periodic orbits, and
-the action drops from `x₀` to `x₁`. -/
-theorem ends_of_mem_floerBrokenTrajectorySpace {w : floerLevels ω H c x₀ x₁ → C(ℝ × ℝ, M)}
+/-- The action drops from `x₀` to `x₁` if the compactified moduli space from `x₀` to `x₁` has a
+point. -/
+theorem contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace
+    {w : floerLevels ω H c x₀ x₁ → C(ℝ × ℝ, M)}
     (hw : w ∈ floerBrokenTrajectorySpace ω H J c x₀ x₁) :
-    x₀ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ∧
-      x₁ ∈ contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ∧
-      contractibleLoopAction ω.val H x₁ < contractibleLoopAction ω.val H x₀ := by
+    contractibleLoopAction ω.val H x₁ < contractibleLoopAction ω.val H x₀ := by
   obtain ⟨hne, k, x, z, h, rfl, rfl, -⟩ := hw
-  have hk : k ≠ 0 := by
-    rintro rfl
-    exact hne rfl
-  exact ⟨h.mem_contractiblePeriodicSolutions hω hH hHper hJ hJper hJt hk _,
-    h.mem_contractiblePeriodicSolutions hω hH hHper hJ hJper hJt hk _,
-    h.strictAnti_contractibleLoopAction hω hωe hH hHper hJ hJper hJt hJ₀
-      (Fin.pos_iff_ne_zero.2 (by simpa [Fin.ext_iff] using hk))⟩
+  exact h.strictAnti_contractibleLoopAction hω hωe hH hHper hJ hJper hJt hJ₀
+    (Fin.pos_iff_ne_zero.2 fun hk ↦ hne (congrArg x hk).symm)
 
 /-- The compactified moduli space from `x₀` to `x₁` is empty if the action of `x₀` is at most that
 of `x₁`. -/
@@ -355,17 +368,8 @@ theorem floerBrokenTrajectorySpace_eq_empty_of_le
     (h : contractibleLoopAction ω.val H x₀ ≤ contractibleLoopAction ω.val H x₁) :
     floerBrokenTrajectorySpace ω H J c x₀ x₁ = ∅ :=
   eq_empty_of_forall_notMem fun _ hw ↦
-    (ends_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀ hw).2.2.not_ge h
-
-/-- A translate of a Floer trajectory between different loops, on the level `a` of the action, has
-`a` strictly between the actions of the ends. -/
-private theorem IsFloerTrajectory.mem_Ioo_of_translationFlow_eq {u v : C(ℝ × ℝ, M)}
-    (hu : IsFloerTrajectory ω H J x₀ x₁ u) (hne : x₀ ≠ x₁) {a s : ℝ}
-    (hs : translationFlow ((1, 0) : ℝ × ℝ) s u = v)
-    (hv : contractibleLoopAction ω.val H (fun t ↦ v (0, t)) = a) :
-    a ∈ Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀) := by
-  rw [← hu.range_contractibleLoopAction hω hωe hH hHper hJ hJper hJt hJ₀ hne]
-  exact ⟨s, by simp [← hv, ← hs]⟩
+    (contractibleLoopAction_lt_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀
+      hw).not_ge h
 
 section Levels
 
@@ -419,12 +423,6 @@ theorem mem_floerTrajectoryRecords_or_exists_levelSplitHomeomorph_mem
       induction j using Fin.cases with
       | zero => exact absurd ((hcomp _ hs).1.trans i.property.2) (lt_irrefl _)
       | succ j => exact ⟨ha, j, s, hs⟩
-
-omit hω hωe hH hHper hJ hJper hJt hJ₀ [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- A map which is a Floer trajectory between two pairs of loops has one end at `+∞`. -/
-private theorem IsFloerTrajectory.right_unique {y₀ y₁ : ℝ → M} {u : ℝ × ℝ → M}
-    (hu : IsFloerTrajectory ω H J x₀ x₁ u) (hu' : IsFloerTrajectory ω H J y₀ y₁ u) : x₁ = y₁ :=
-  funext fun t ↦ tendsto_nhds_unique (hu.tendsto_apply_atTop t) (hu'.tendsto_apply_atTop t)
 
 /-- **Composites are broken.** If some level lies between the actions of `q` and `x₀`, no composite
 at `q` is unbroken. -/
@@ -506,8 +504,8 @@ theorem isSeqCompact_floerBrokenTrajectorySpace :
   -- Induct on the action of `x₀` over the finitely many orbits.
   suffices key : ∀ x ∈ P, IsSeqCompact (floerBrokenTrajectorySpace ω H J c x x₁) by
     intro w hw
-    exact key x₀
-      (ends_of_mem_floerBrokenTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀ (hw 0)).1 hw
+    exact key x₀ (left_mem_contractiblePeriodicSolutions_of_mem_floerBrokenTrajectorySpace hω hH
+      hHper hJ hJper hJt (hw 0)) hw
   intro x hx
   have hwf := hP.wellFoundedOn (r := InvImage (· < ·) (contractibleLoopAction ω.val H))
   refine hwf.induction (P := fun x ↦ IsSeqCompact (floerBrokenTrajectorySpace ω H J c x x₁)) hx
@@ -601,8 +599,9 @@ theorem floerBrokenTrajectorySpaceBoundary_eq_iUnion :
       ⟨⟨_, floerTrajectoryRecords_subset_floerBrokenTrajectorySpace h₁⟩, ⟨_, h₂⟩⟩,
       Subtype.ext (concatLevelRecords_levelSplitHomeomorph h.1.le h.2.le (hc q hq) w.val)⟩
   · exact floerBrokenTrajectorySpaceComp_mem_floerBrokenTrajectorySpaceBoundary hω hωe hH hHper hJ
-      hJper hJt hJ₀ _ h (hsep q q.property x₀ (ends_of_mem_floerBrokenTrajectorySpace hω hωe hH
-        hHper hJ hJper hJt hJ₀ p.1.property).1 h.2) p
+      hJper hJt hJ₀ _ h (hsep q q.property x₀
+        (left_mem_contractiblePeriodicSolutions_of_mem_floerBrokenTrajectorySpace hω hH hHper hJ
+          hJper hJt p.1.property) h.2) p
 
 /-- **The boundary is closed** in the compactified moduli space: the unbroken trajectories form an
 open subset. -/

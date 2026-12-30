@@ -175,6 +175,16 @@ theorem tendsto_apply_atTop (hu : IsFloerTrajectory ω H J x₀ x₁ u) (t : ℝ
     Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x₁ t)) :=
   (hu.tendsto_atTop t).comp (tendsto_id.prodMk tendsto_const_nhds)
 
+/-- A Floer trajectory determines the loop from which it starts. -/
+theorem left_unique [T2Space M] {y₀ y₁ : ℝ → M} (hu : IsFloerTrajectory ω H J x₀ x₁ u)
+    (hu' : IsFloerTrajectory ω H J y₀ y₁ u) : x₀ = y₀ :=
+  funext fun t ↦ tendsto_nhds_unique (hu.tendsto_apply_atBot t) (hu'.tendsto_apply_atBot t)
+
+/-- A Floer trajectory determines the loop at which it ends. -/
+theorem right_unique [T2Space M] {y₀ y₁ : ℝ → M} (hu : IsFloerTrajectory ω H J x₀ x₁ u)
+    (hu' : IsFloerTrajectory ω H J y₀ y₁ u) : x₁ = y₁ :=
+  funext fun t ↦ tendsto_nhds_unique (hu.tendsto_apply_atTop t) (hu'.tendsto_apply_atTop t)
+
 /-- The loops of a Floer trajectory converge to `x₀` uniformly as `s → -∞`, after any continuous
 map `e` to a uniform space. -/
 theorem tendstoUniformly_atBot (hu : IsFloerTrajectory ω H J x₀ x₁ u)
@@ -639,6 +649,16 @@ theorem range_contractibleLoopAction (hu : IsFloerTrajectory ω H J x₀ x₁ u)
     hu.apply_add_one hu.isComplexLinearMap hu.exists_isCap (hu.exists_apply_ne hne)
     (hu.tendsto_contractibleLoopAction_atBot hω hωe hH hHper hJ hJper hJt hJ₀)
     (hu.tendsto_contractibleLoopAction_atTop hω hωe hH hHper hJ hJper hJt hJ₀)
+
+/-- A translate of a Floer trajectory between different loops, on the level `a` of the action, has
+`a` strictly between the actions of the ends. -/
+theorem mem_Ioo_of_translationFlow_eq {u v : C(ℝ × ℝ, M)}
+    (hu : IsFloerTrajectory ω H J x₀ x₁ u) (hne : x₀ ≠ x₁) {a s : ℝ}
+    (hs : translationFlow ((1, 0) : ℝ × ℝ) s u = v)
+    (hv : contractibleLoopAction ω.val H (fun t ↦ v (0, t)) = a) :
+    a ∈ Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀) := by
+  rw [← hu.range_contractibleLoopAction hω hωe hH hHper hJ hJper hJt hJ₀ hne]
+  exact ⟨s, by simp [← hv, ← hs]⟩
 
 end IsFloerTrajectory
 
