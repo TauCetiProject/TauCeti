@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.ModelTheory.Scott.AshKnight
 public import TauCeti.ModelTheory.Scott.Height
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.ModelTheory.Scott.AtomicDiagram
 
 /-!
 # Scott height of structures in unary languages
@@ -22,12 +24,18 @@ Scott height is at most `ω`, whatever its cardinality.
 The bound `ω` cannot be lowered uniformly: pure sets, the structures of the empty language, of
 `m` elements have Scott height `m + 1` (`TauCeti.scottHeight_empty_eq_natCard_add_one`).
 
+If the language additionally has finitely many relation symbols, every automorphism orbit is
+defined without parameters by the finitary atomic diagram (`Σ^in_0`), so the parameterless Scott
+rank is `1`, again whatever the cardinality.
+
 ## Main results
 
 * `TauCeti.exists_equiv_comp_eq_of_sameAtomicType_of_unary`: tuples with the same atomic type lie
   in one automorphism orbit.
 * `TauCeti.selfStabilizesCompletely_zero_of_unary`: such a structure stabilizes internally at zero.
 * `TauCeti.scottHeight_le_omega0_of_unary`: its Scott height is at most `ω`.
+* `TauCeti.parameterlessScottRank_eq_one_of_unary`: when the language is also finite, its
+  parameterless Scott rank is `1`.
 -/
 
 public section
@@ -80,5 +88,23 @@ theorem scottHeight_le_omega0_of_unary : scottHeight (L := L) M ≤ ω :=
   scottHeight_le <| by
     simpa only [zero_add] using
       (selfStabilizesCompletely_zero_of_unary (L := L) M).stabilizesCompletely_add_omega0
+
+/-- **Parameterless Scott rank in a finite unary language.** Every structure, of any cardinality,
+in a finite relational language whose relation symbols all have arity at most one has
+parameterless Scott rank `1`. -/
+theorem parameterlessScottRank_eq_one_of_unary [Finite (Σ k, L.Relations k)] :
+    parameterlessScottRank (L := L) M = 1 := by
+  have h0 : OrbitsDefinableBySigmaInf (L := L) M (0 : Ordinal.{w}) :=
+    (orbitsDefinableBySigmaInf_def M _).mpr fun n a => by
+      refine ⟨(firstOrderAtomicDiagram (L := L) a).toOmega,
+        BoundedFormulaInf.isSigmaInf_zero.mpr (isQF_firstOrderAtomicDiagram a).isFinitaryQF_toInf,
+        fun b => ?_⟩
+      rw [BoundedFormula.realize_toInf, realize_firstOrderAtomicDiagram_iff_sameAtomicType]
+      exact ⟨exists_equiv_comp_eq_of_sameAtomicType_of_unary,
+        fun ⟨σ, hσ⟩ => hσ ▸ (σ.bfLe (0 : Ordinal.{0}) a).sameAtomicType⟩
+  have hpos : 0 < parameterlessScottRank (L := L) M :=
+    (parameterlessScottRank_pos_iff M).mpr ⟨0, h0⟩
+  exact le_antisymm (parameterlessScottRank_le zero_lt_one (h0.mono bot_le))
+    (Order.one_le_iff_pos.mpr hpos)
 
 end TauCeti

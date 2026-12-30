@@ -9,7 +9,7 @@ public import TauCeti.ModelTheory.Scott.AshKnight
 public import TauCeti.ModelTheory.Scott.Height
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.SetTheory.Cardinal.NatCard
-import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.ModelTheory.Scott.Unary
 import TauCeti.ModelTheory.BackAndForth.PureSet
 
 /-!
@@ -95,22 +95,7 @@ theorem parameterlessScottRank_empty :
   have : Finite (Σ k, Language.empty.Relations k) := by
     have : IsEmpty (Σ k, Language.empty.Relations k) := ⟨fun p => isEmptyElim p.2⟩
     infer_instance
-  have h0 : OrbitsDefinableBySigmaInf (L := Language.empty) M (0 : Ordinal.{w}) :=
-    (orbitsDefinableBySigmaInf_def M _).mpr fun n a => by
-      refine ⟨(firstOrderAtomicDiagram (L := Language.empty) a).toOmega,
-        Language.BoundedFormulaInf.isSigmaInf_zero.mpr
-          (Language.BoundedFormulaInf.isFinitaryQF_firstOrderAtomicDiagram a), fun b => ?_⟩
-      rw [Language.BoundedFormula.realize_toInf, realize_firstOrderAtomicDiagram_iff_sameAtomicType]
-      refine ⟨fun hab => ?_, fun ⟨σ, hσ⟩ => hσ ▸ (σ.bfLe (0 : Ordinal.{0}) a).sameAtomicType⟩
-      obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ : M => ())
-        hab.eq_iff fun _ => rfl
-      exact ⟨{ toEquiv := σ
-               map_fun' := fun f => isEmptyElim f
-               map_rel' := fun r => isEmptyElim r }, funext hσ⟩
-  have hpos : 0 < parameterlessScottRank (L := Language.empty) M :=
-    (parameterlessScottRank_pos_iff M).mpr ⟨0, h0⟩
-  exact le_antisymm (parameterlessScottRank_le zero_lt_one (h0.mono bot_le))
-    (Order.one_le_iff_pos.mpr hpos)
+  exact parameterlessScottRank_eq_one_of_unary M
 
 variable {M}
 

@@ -63,22 +63,90 @@ theorem _root_.FirstOrder.Language.BoundedFormula.IsQF.isFinitaryQF_toInf {n : �
     {ψ : L.BoundedFormula α n} (h : ψ.IsQF) : (ψ.toInf (ι := ι)).IsFinitaryQF :=
   BoundedFormulaInf.isFinitaryQF_toInf.mpr h
 
+/-- The false formula `falsum` is finitary quantifier-free. -/
+@[simp]
+theorem isFinitaryQF_falsum {n : ℕ} : (falsum : L.BoundedFormulaInf ι α n).IsFinitaryQF :=
+  ⟨.falsum, BoundedFormula.IsQF.falsum, BoundedFormula.toInf_falsum⟩
+
+/-- Every equality atom is finitary quantifier-free. -/
+@[simp]
+theorem isFinitaryQF_equal {n : ℕ} (t₁ t₂ : L.Term (α ⊕ Fin n)) :
+    (equal t₁ t₂ : L.BoundedFormulaInf ι α n).IsFinitaryQF :=
+  ⟨.equal t₁ t₂, (BoundedFormula.IsAtomic.equal t₁ t₂).isQF, BoundedFormula.toInf_equal t₁ t₂⟩
+
+/-- Every relational atom is finitary quantifier-free. -/
+@[simp]
+theorem isFinitaryQF_rel {n l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
+    (rel R ts : L.BoundedFormulaInf ι α n).IsFinitaryQF :=
+  ⟨.rel R ts, (BoundedFormula.IsAtomic.rel R ts).isQF, BoundedFormula.toInf_rel R ts⟩
+
+/-- An implication is finitary quantifier-free iff both operands are. -/
+@[simp]
+theorem isFinitaryQF_imp {n : ℕ} {φ ψ : L.BoundedFormulaInf ι α n} :
+    (φ.imp ψ).IsFinitaryQF ↔ φ.IsFinitaryQF ∧ ψ.IsFinitaryQF := by
+  constructor
+  · rintro ⟨θ, hθ, h⟩
+    cases θ with
+    | imp θ₁ θ₂ =>
+      simp only [BoundedFormula.toInf_imp, imp.injEq] at h
+      cases hθ with
+      | of_isAtomic hat => cases hat
+      | imp h₁ h₂ => exact ⟨⟨θ₁, h₁, h.1⟩, ⟨θ₂, h₂, h.2⟩⟩
+    | falsum | equal _ _ | rel _ _ | all _ => simp at h
+  · rintro ⟨⟨θ₁, h₁, rfl⟩, ⟨θ₂, h₂, rfl⟩⟩
+    exact ⟨θ₁.imp θ₂, h₁.imp h₂, BoundedFormula.toInf_imp θ₁ θ₂⟩
+
+/-- A negation is finitary quantifier-free iff its body is. -/
+@[simp]
+theorem isFinitaryQF_not {n : ℕ} {φ : L.BoundedFormulaInf ι α n} :
+    φ.not.IsFinitaryQF ↔ φ.IsFinitaryQF := by
+  simp [BoundedFormulaInf.not]
+
+/-- No universally quantified formula is finitary quantifier-free. -/
+@[simp]
+theorem not_isFinitaryQF_all {n : ℕ} (φ : L.BoundedFormulaInf ι α (n + 1)) :
+    ¬ φ.all.IsFinitaryQF := by
+  rintro ⟨θ, hθ, h⟩
+  cases θ with
+  | all θ' => exact BoundedFormula.not_all_isQF θ' hθ
+  | falsum | equal _ _ | rel _ _ | imp _ _ => simp at h
+
+/-- No existentially quantified formula is finitary quantifier-free. -/
+@[simp]
+theorem not_isFinitaryQF_ex {n : ℕ} (φ : L.BoundedFormulaInf ι α (n + 1)) :
+    ¬ φ.ex.IsFinitaryQF := by
+  simp [BoundedFormulaInf.ex]
+
+/-- No infinitary disjunction is finitary quantifier-free. -/
+@[simp]
+theorem not_isFinitaryQF_iSup {n : ℕ} (φs : ι → L.BoundedFormulaInf ι α n) :
+    ¬ (iSup φs).IsFinitaryQF := by
+  rintro ⟨θ, -, h⟩
+  cases θ <;> simp at h
+
+/-- No infinitary conjunction is finitary quantifier-free. -/
+@[simp]
+theorem not_isFinitaryQF_iInf {n : ℕ} (φs : ι → L.BoundedFormulaInf ι α n) :
+    ¬ (iInf φs).IsFinitaryQF := by
+  rintro ⟨θ, -, h⟩
+  cases θ <;> simp at h
+
 /-- `⊥` is finitary quantifier-free. -/
 @[simp]
-theorem isFinitaryQF_bot {n : ℕ} : (⊥ : L.BoundedFormulaInf ι α n).IsFinitaryQF :=
-  ⟨⊥, BoundedFormula.isQF_bot, BoundedFormula.toInf_falsum⟩
+theorem isFinitaryQF_bot {n : ℕ} : (⊥ : L.BoundedFormulaInf ι α n).IsFinitaryQF := by
+  rw [bot_def]
+  exact isFinitaryQF_falsum
 
 /-- `⊤` is finitary quantifier-free. -/
 @[simp]
-theorem isFinitaryQF_top {n : ℕ} : (⊤ : L.BoundedFormulaInf ι α n).IsFinitaryQF :=
-  ⟨BoundedFormula.falsum.not, BoundedFormula.isQF_bot.not, by
-    rw [BoundedFormula.toInf_not, BoundedFormula.toInf_falsum, top_def]⟩
+theorem isFinitaryQF_top {n : ℕ} : (⊤ : L.BoundedFormulaInf ι α n).IsFinitaryQF := by
+  rw [top_def, isFinitaryQF_not]
+  exact isFinitaryQF_falsum
 
 /-- `IsFinitaryQF` is closed under negation. -/
 theorem IsFinitaryQF.not {n : ℕ} {φ : L.BoundedFormulaInf ι α n} (h : φ.IsFinitaryQF) :
-    φ.not.IsFinitaryQF := by
-  obtain ⟨ψ, hψ, rfl⟩ := h
-  exact ⟨ψ.not, hψ.not, BoundedFormula.toInf_not ψ⟩
+    φ.not.IsFinitaryQF :=
+  isFinitaryQF_not.mpr h
 
 /-- Every finitary quantifier-free formula has quantifier rank `0`. -/
 theorem IsFinitaryQF.qrank_eq_zero {n : ℕ} {φ : L.BoundedFormulaInf ι α n}

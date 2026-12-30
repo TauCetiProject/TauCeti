@@ -162,6 +162,17 @@ theorem flip {α : Ordinal.{o}} (h : BFLe (L := L) (α + 1) n a b) :
   obtain ⟨x, hx⟩ := (add_one α a b).mp h 0 Fin.elim0
   simpa only [Function.comp_def, Fin.append_left] using hx.comp (Fin.castAdd 0)
 
+/-- At a limit ordinal, `BFLe` is symmetric. -/
+theorem symm_of_isSuccLimit {α : Ordinal.{o}} (hα : Order.IsSuccLimit α)
+    (h : BFLe (L := L) α n a b) : BFLe (L := L) α n b a :=
+  (limit hα b a).mpr fun β hβ => ((limit hα a b).mp h (β + 1) (hα.add_one_lt hβ)).flip
+
+/-- At a limit ordinal, swapping the two tuples does not change `BFLe`. -/
+theorem symm_iff_of_isSuccLimit {α : Ordinal.{o}} (hα : Order.IsSuccLimit α)
+    (a : Fin n → M) (b : Fin n → N) :
+    BFLe (L := L) α n a b ↔ BFLe (L := L) α n b a :=
+  ⟨symm_of_isSuccLimit hα, symm_of_isSuccLimit hα⟩
+
 private theorem of_add_one_pair (α : Ordinal.{o}) :
     (∀ {n : ℕ} {a : Fin n → M} {b : Fin n → N},
       BFLe (L := L) (α + 1) n a b → BFLe (L := L) α n a b) ∧
@@ -178,10 +189,7 @@ private theorem of_add_one_pair (α : Ordinal.{o}) :
     · obtain ⟨y, hy⟩ := (add_one (α + 1) _ _).mp h l x
       exact ⟨y, ih.1 hy⟩
   | limit α hα _ =>
-    refine ⟨fun h => (limit hα _ _).mpr fun β hβ =>
-        ((limit hα _ _).mp h.flip (β + 1) (hα.add_one_lt hβ)).flip,
-      fun h => (limit hα _ _).mpr fun β hβ =>
-        ((limit hα _ _).mp h.flip (β + 1) (hα.add_one_lt hβ)).flip⟩
+    exact ⟨fun h => symm_of_isSuccLimit hα h.flip, fun h => symm_of_isSuccLimit hα h.flip⟩
 
 /-- Dropping from a successor level `α + 1` to `α` preserves `BFLe`. -/
 theorem of_add_one {α : Ordinal.{o}} (h : BFLe (L := L) (α + 1) n a b) :
@@ -255,17 +263,6 @@ private theorem trans_pair (α : Ordinal.{o}) :
 theorem trans {α : Ordinal.{o}} (hab : BFLe (L := L) α n a b) (hbc : BFLe (L := L) α n b c) :
     BFLe (L := L) α n a c :=
   (trans_pair (M := M) (N := N) (P := P) α).1 hab hbc
-
-/-- At a limit ordinal, `BFLe` is symmetric. -/
-theorem symm_of_isSuccLimit {α : Ordinal.{o}} (hα : Order.IsSuccLimit α)
-    (h : BFLe (L := L) α n a b) : BFLe (L := L) α n b a :=
-  (limit hα b a).mpr fun β hβ => ((limit hα a b).mp h (β + 1) (hα.add_one_lt hβ)).flip
-
-/-- At a limit ordinal, swapping the two tuples does not change `BFLe`. -/
-theorem symm_iff_of_isSuccLimit {α : Ordinal.{o}} (hα : Order.IsSuccLimit α)
-    (a : Fin n → M) (b : Fin n → N) :
-    BFLe (L := L) α n a b ↔ BFLe (L := L) α n b a :=
-  ⟨symm_of_isSuccLimit hα, symm_of_isSuccLimit hα⟩
 
 private theorem lift_limit {α : Ordinal.{o}} (hα : Order.IsSuccLimit α)
     {U : Type u₁} {V : Type u₂} [L.Structure U] [L.Structure V]

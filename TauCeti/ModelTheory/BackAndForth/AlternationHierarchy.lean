@@ -7,7 +7,7 @@ module
 
 public import TauCeti.ModelTheory.BackAndForth.Asymmetric
 public import TauCeti.ModelTheory.Infinitary.AlternationHierarchy
-public import TauCeti.ModelTheory.Scott.AtomicDiagram
+import TauCeti.ModelTheory.Scott.AtomicDiagram
 import TauCeti.ModelTheory.BackAndForth.Karp
 
 /-!
@@ -23,8 +23,8 @@ back-and-forth relation `BFLe` (`TauCeti.ModelTheory.BackAndForth.Asymmetric`).
 * Separation (`exists_isPiInf_zero_separating`, `exists_isPiInf_one_separating`,
   `exists_isPiInf_separating`): whenever `¬ a ≤_α b`, a `Π^in_α` formula separates `a` from `b`.
   Level `0` requires no finiteness or countability, level `1` requires only a finite relational
-  language, and arbitrary levels hold for countable structures in a common universe over a finite
-  relational language (in `L_{ω₁ω}`).
+  language, and arbitrary levels hold for countable structures over a finite relational language
+  (in `L_{ω₁ω}`).
 * Cone definability (`exists_isPiInf_iff_bfLe`): in countable structures over a finite relational
   language, the `≤_α`-cone `{b : Fin n → N | a ≤_α b}` of every tuple `a` in `M` is defined by a
   `Π^in_α` formula of `L_{ω₁ω}`.
@@ -39,22 +39,7 @@ back-and-forth relation `BFLe` (`TauCeti.ModelTheory.BackAndForth.Asymmetric`).
 
 public section
 
-universe u v uι uα w w' o u₁ u₂
-
-namespace FirstOrder.Language.BoundedFormulaInf
-
-open TauCeti
-
-variable {L : Language.{u, v}} {ι : Type uι} {α : Type uα}
-
-/-- Over a finite relation language, the image of `firstOrderAtomicDiagram` is finitary
-quantifier-free. -/
-theorem isFinitaryQF_firstOrderAtomicDiagram [Finite (Σ k, L.Relations k)]
-    {M : Type w} [L.Structure M] {n : ℕ} (a : Fin n → M) :
-    ((TauCeti.firstOrderAtomicDiagram (L := L) a).toInf (ι := ι)).IsFinitaryQF :=
-  (TauCeti.isQF_firstOrderAtomicDiagram a).isFinitaryQF_toInf
-
-end FirstOrder.Language.BoundedFormulaInf
+universe u v uι w w' o u₁ u₂
 
 namespace TauCeti
 
@@ -198,9 +183,8 @@ theorem exists_isPiInf_one_separating [Finite (Σ k, L.Relations k)] {ι : Type 
     intro hb
     simpa [θ, BoundedFormula.realize_toInf] using hb y
 
-/-- In countable structures over a finite relational language, whenever `¬ a ≤_α b`, there is a
-`Π^in_α` formula realized by `a` and not by `b`. -/
-theorem exists_isPiInf_separating [Finite (Σ k, L.Relations k)]
+/-- Same-universe case of `exists_isPiInf_separating`, proved by transfinite induction on `α`. -/
+private theorem exists_isPiInf_separating_same_univ [Finite (Σ k, L.Relations k)]
     {M N : Type w} [L.Structure M] [L.Structure N] [Countable M] [Countable N]
     {α : Ordinal.{o}} {n : ℕ} {a : Fin n → M} {b : Fin n → N}
     (h : ¬ BFLe (L := L) α n a b) :
@@ -241,16 +225,36 @@ theorem exists_isPiInf_separating [Finite (Σ k, L.Relations k)]
           obtain ⟨x, hx⟩ := BoundedFormulaInf.realize_iSupAlong.mp (hb y)
           exact hψb x hx
 
+/-- In countable structures over a finite relational language, whenever `¬ a ≤_α b`, there is a
+`Π^in_α` formula realized by `a` and not by `b`. -/
+theorem exists_isPiInf_separating [Finite (Σ k, L.Relations k)]
+    {M : Type w} {N : Type w'} [L.Structure M] [L.Structure N] [Countable M] [Countable N]
+    {α : Ordinal.{o}} {n : ℕ} {a : Fin n → M} {b : Fin n → N}
+    (h : ¬ BFLe (L := L) α n a b) :
+    ∃ φ : L.BoundedFormulaω Empty n, φ.IsPiInf α ∧
+      φ.Realize Empty.elim a ∧ ¬ φ.Realize Empty.elim b := by
+  let e : N ≃ Shrink.{w} N := equivShrink.{w, w'} N
+  let _ : L.Structure (Shrink.{w} N) := e.inducedStructure
+  have : Countable (Shrink.{w} N) := Countable.of_equiv N e
+  let f : N ≃[L] Shrink.{w} N := e.inducedStructureEquiv
+  have hcomp : f.symm ∘ (f ∘ b) = b := funext fun i => f.symm_apply_apply (b i)
+  have hfb_le : BFLe (L := L) α n (f ∘ b) b := by
+    have htmp := f.symm.bfLe α (f ∘ b)
+    rwa [hcomp] at htmp
+  have h' : ¬ BFLe (L := L) α n a (f ∘ b) := fun hab => h (hab.trans hfb_le)
+  obtain ⟨φ, hφ, ha, hfb⟩ := exists_isPiInf_separating_same_univ h'
+  exact ⟨φ, hφ, ha, fun hb => hfb ((f.bfLe α b).realize_of_isPiInf hφ hb)⟩
+
 /-- In countable structures over a finite relational language, the `≤_α`-cone
 `{b : Fin n → N | a ≤_α b}` of every finite tuple `a` in `M` is defined by a `Π^in_α` formula. -/
 theorem exists_isPiInf_iff_bfLe [Finite (Σ k, L.Relations k)]
-    {M : Type w} (N : Type w) [L.Structure M] [L.Structure N] [Countable M] [Countable N]
+    {M : Type w} (N : Type w') [L.Structure M] [L.Structure N] [Countable M] [Countable N]
     (α : Ordinal.{o}) {n : ℕ} (a : Fin n → M) :
     ∃ φ : L.BoundedFormulaω Empty n, φ.IsPiInf α ∧
       ∀ b : Fin n → N, φ.Realize Empty.elim b ↔ BFLe (L := L) α n a b := by
   rcases eq_or_lt_of_le (bot_le : (0 : Ordinal.{o}) ≤ α) with rfl | hα
   · refine ⟨(firstOrderAtomicDiagram (L := L) a).toOmega,
-      isPiInf_zero.mpr (isFinitaryQF_firstOrderAtomicDiagram a), fun b => ?_⟩
+      isPiInf_zero.mpr (isQF_firstOrderAtomicDiagram a).isFinitaryQF_toInf, fun b => ?_⟩
     simp [BoundedFormula.realize_toInf]
   · let T := {b : Fin n → N // ¬ BFLe (L := L) α n a b}
     have hsep (t : T) : ∃ φ : L.BoundedFormulaω Empty n, φ.IsPiInf α ∧
