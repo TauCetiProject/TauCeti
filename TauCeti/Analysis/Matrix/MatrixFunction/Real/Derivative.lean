@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.FDeriv.Pow
 public import TauCeti.Analysis.Matrix.MatrixFunction.Real.Spectrum
 public import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap

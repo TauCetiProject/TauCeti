@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.DividedDifference.MeanValue
 import TauCeti.Analysis.Calculus.DividedDifference.Leibniz
 public import TauCeti.Analysis.Calculus.Deriv.Polynomial
 public import TauCeti.Analysis.Calculus.HermiteInterpolation
-import Mathlib.Data.Fin.Tuple.Take
+public import Mathlib.Data.Fin.Tuple.Take
 import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -56,6 +56,14 @@ private theorem det_prefixMatrix {x : Fin n → ℝ} (hx : Monotone x) :
 computed by solving the triangular system of prefix divided differences. -/
 noncomputable def hermiteCoeffs (f : ℝ → ℝ) (x : Fin n → ℝ) : Fin n → ℝ :=
   (prefixMatrix x)⁻¹ *ᵥ prefixDiff f x
+
+/-- The prefix divided differences give the right-hand side and, on monomials,
+the columns of the coefficient system. -/
+theorem hermiteCoeffs_def (f : ℝ → ℝ) (x : Fin n → ℝ) :
+    hermiteCoeffs f x =
+      (Matrix.of fun i j : Fin n ↦ dividedDifference (fun t ↦ t ^ j.val) i
+        (Fin.take (i.val + 1) i.isLt x))⁻¹ *ᵥ
+        (fun i : Fin n ↦ dividedDifference f i (Fin.take (i.val + 1) i.isLt x)) := (rfl)
 
 private theorem continuousOn_prefixDiff {U : Set ℝ} (hU : IsOpen U) {f : ℝ → ℝ}
     (hf : ContDiffOn ℝ (n - 1 : ℕ) f U) (i : Fin n) :

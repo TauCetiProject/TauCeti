@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.LinearAlgebra.Matrix.JordanBlock.Polynomial
-import TauCeti.Analysis.Polynomial.SymmetricPower
+public import TauCeti.Analysis.Polynomial.SymmetricPower
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.Topology.Instances.Matrix
-import TauCeti.Topology.Sym.Order
+public import TauCeti.Topology.Sym.Order
 
 /-!
 # Ordered real parts of the eigenvalues of a complex matrix
@@ -48,6 +48,13 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 /-- The real parts of the characteristic roots in increasing order with repetitions. -/
 def sortedEigenvalueRe (A : Matrix n n ℂ) : Fin (Fintype.card n) → ℝ :=
   orderedRe ((Sym.coeffHomeomorph ℂ (Fintype.card n)).symm (fun i => A.charpoly.coeff i))
+
+/-- Recover the unordered roots from the coefficients, take real parts and sort. -/
+theorem sortedEigenvalueRe_def (A : Matrix n n ℂ) :
+    A.sortedEigenvalueRe =
+      ((Sym.monotoneEquiv ℝ (Fintype.card n)).symm (Sym.map Complex.re
+        ((Sym.coeffHomeomorph ℂ (Fintype.card n)).symm
+          (fun i ↦ A.charpoly.coeff i)))).val := (rfl)
 
 /-- Ordering the real parts of the roots gives continuous real-valued coordinates. -/
 @[fun_prop]

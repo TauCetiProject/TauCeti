@@ -512,6 +512,19 @@ public theorem sum_fromBlocks (g : Matrix (n ⊕ o) (l ⊕ m) α → β) :
 
 end SumFromBlocks
 
+/-- Over any ring, units on the diagonal suffice for an upper block triangular
+matrix to be a unit. The upper-right inverse block is `-A⁻¹ B D⁻¹`. -/
+public theorem isUnit_fromBlocks_zero₂₁_of_isUnit {S m n : Type*} [Ring S]
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    {A : Matrix m m S} {D : Matrix n n S} (B : Matrix m n S)
+    (hA : IsUnit A) (hD : IsUnit D) : IsUnit (fromBlocks A B 0 D) := by
+  obtain ⟨U, rfl⟩ := hA
+  obtain ⟨V, rfl⟩ := hD
+  refine isUnit_iff_exists.mpr
+    ⟨fromBlocks U⁻¹.val (-(U⁻¹.val * B * V⁻¹.val)) 0 V⁻¹.val, ?_, ?_⟩
+  · simp [fromBlocks_multiply, ← Matrix.mul_assoc]
+  · simp [fromBlocks_multiply, Matrix.mul_assoc]
+
 /-- The power of an upper two-block matrix, with its off-diagonal block given by the finite
 convolution of the two diagonal-block powers. -/
 public theorem fromBlocks_zero₂₁_pow {R m n : Type*} [Semiring R]

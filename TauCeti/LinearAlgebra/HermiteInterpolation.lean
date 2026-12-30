@@ -955,28 +955,49 @@ theorem exists_eval_eq_and_derivative_eval_eq [CharZero K] {κ : Type*} [Finite 
 
 end Field
 
-/-- Hermite interpolation with arbitrary jet data on a finite family of nodes. Equal nodes
-contribute the sum of their multiplicities: for instance, two copies of weight two at `y`
-prescribe the four derivatives of orders zero through three at `y`. The factorial of
-each prescribed order must be invertible in the field. -/
-theorem _root_.TauCeti.exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_isUnit_factorial
-    {K ι : Type*} [Field K] [DecidableEq K] (s : Finset ι) (v : ι → K)
+/-- Weighted Hermite interpolation over a commutative ring. Equal nodes contribute the
+sum of their weights. Only distinct nodes of positive total weight need unit differences;
+the factorial of each prescribed derivative order must also be a unit. -/
+theorem _root_.TauCeti.exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_isUnit_sub
+    {K ι : Type*} [CommRing K] [DecidableEq K] (s : Finset ι) (v : ι → K)
     (m : ι → ℕ) (jet : ℕ → K → K)
+    (hv : ∀ y z : K, y ≠ z → 0 < ∑ i ∈ s with v i = y, m i →
+      0 < ∑ i ∈ s with v i = z, m i → IsUnit (y - z))
     (hm : ∀ y : K, ∀ k < ∑ i ∈ s with v i = y, m i, IsUnit (k.factorial : K)) :
     ∃ p : K[X], p.degree < ((∑ i ∈ s, m i : ℕ) : WithBot ℕ) ∧
       ∀ y : K, ∀ k < ∑ i ∈ s with v i = y, m i, (derivative^[k] p).eval y = jet k y := by
   classical
   let M (y : K) := ∑ i ∈ s with v i = y, m i
-  have hv : ∀ i ∈ s, v i ∈ s.image v := fun i hi ↦ mem_image_of_mem v hi
-  have hsum : ∑ y : s.image v, M y = ∑ i ∈ s, m i := by
-    rw [sum_coe_sort (s.image v) M, sum_fiberwise_of_maps_to hv]
-  obtain ⟨p, hp⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : s.image v → K))
-    Subtype.val_injective (fun y ↦ M y) (fun y ↦ hm y)).surjective fun y k ↦ jet k y
-  refine ⟨p, (mem_degreeLT.mp p.property).trans_eq (by rw [hsum]), fun y k hk ↦ ?_⟩
-  have hy : y ∈ s.image v := by
+  let t := (s.image v).filter fun y ↦ 0 < M y
+  have ht (y : K) (hy : 0 < M y) : y ∈ t := by
+    refine mem_filter.mpr ⟨?_, hy⟩
     rw [← Finset.fiber_nonempty_iff_mem_image]
-    exact Finset.nonempty_of_sum_ne_zero ((Nat.zero_le k).trans_lt hk).ne'
+    exact Finset.nonempty_of_sum_ne_zero hy.ne'
+  have hsum : ∑ y : t, M y = ∑ i ∈ s, m i := by
+    rw [sum_coe_sort t M]
+    refine (sum_subset (filter_subset _ _) ?_).trans ?_
+    · exact fun y _ h ↦ Nat.eq_zero_of_not_pos fun hp ↦ h (ht y hp)
+    · have hi : ∀ i ∈ s, v i ∈ s.image v := fun i hi ↦ mem_image_of_mem v hi
+      exact sum_fiberwise_of_maps_to hi m
+  have hu : Pairwise fun y z : t ↦ IsUnit ((y : K) - (z : K)) :=
+    fun y z h ↦ hv y z (Subtype.val_injective.ne h)
+      (mem_filter.mp y.property).2 (mem_filter.mp z.property).2
+  obtain ⟨p, hp⟩ := (ordinaryHermiteJet_bijective_of_pairwise_isUnit_sub
+    (a := ((↑) : t → K)) hu (fun y ↦ M y) (fun y ↦ hm y)).surjective fun y k ↦ jet k y
+  refine ⟨p, (mem_degreeLT.mp p.property).trans_eq (by rw [hsum]), fun y k hk ↦ ?_⟩
+  have hy := ht y ((Nat.zero_le k).trans_lt hk)
   simpa only [ordinaryHermiteJet_apply] using congr_fun (congr_fun hp ⟨y, hy⟩) ⟨k, hk⟩
+
+/-- Over a field the unit-difference condition is automatic on distinct nodes, so only
+the factorials below each total weight have to be units. -/
+theorem _root_.TauCeti.exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_isUnit_factorial
+    {K ι : Type*} [Field K] [DecidableEq K] (s : Finset ι) (v : ι → K)
+    (m : ι → ℕ) (jet : ℕ → K → K)
+    (hm : ∀ y : K, ∀ k < ∑ i ∈ s with v i = y, m i, IsUnit (k.factorial : K)) :
+    ∃ p : K[X], p.degree < ((∑ i ∈ s, m i : ℕ) : WithBot ℕ) ∧
+      ∀ y : K, ∀ k < ∑ i ∈ s with v i = y, m i, (derivative^[k] p).eval y = jet k y :=
+  TauCeti.exists_polynomial_degree_lt_eval_iterate_derivative_eq_of_isUnit_sub s v m jet
+    (fun _ _ h _ _ ↦ isUnit_iff_ne_zero.mpr (sub_ne_zero.mpr h)) hm
 
 /-- Over a field of characteristic zero, arbitrary ordinary derivatives can be prescribed
 at each node up to, but not including, the sum of the weights at that node. -/
