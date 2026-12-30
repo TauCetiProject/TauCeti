@@ -51,6 +51,9 @@ simple roots. An element `q` carries `M_J` to `M_{q J}`, so `M_J` is stable unde
   space of `T`.
 * `TauCeti.SplitMaximalTorus.RootModel.rootPoints_mem_quotientPointsSubgroup_standardLeviHopfIdeal_iff`:
   the root groups in `M_J`.
+* `TauCeti.SplitMaximalTorus.RootModel.quotientPointsSubgroup_standardLeviHopfIdeal_le_iff`:
+  `M_J(A) ⊆ M_J'(A)` if and only if `J ⊆ J'`, for a group with root groups and a nonzero
+  `k`-algebra `A`.
 * `TauCeti.SplitMaximalTorus.RootModel.quotientPointsSubgroup_standardLeviHopfIdeal_eq_range_sup_iSup_range`:
   generation of `M_J(k)` by `T(k)` and root groups, for algebraically closed `k`.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.map_standardLeviHopfIdeal` and
@@ -210,6 +213,22 @@ the torus is a proper subgroup if there is a root. -/
 @[simp]
 theorem standardLeviHopfIdeal_eq_bot_iff : M.standardLeviHopfIdeal J = ⊥ ↔ J = Set.univ := by
   rw [← M.standardLeviHopfIdeal_univ, M.standardLeviHopfIdeal_injective.eq_iff]
+
+include D in
+/-- **Inclusion of standard Levi subgroups on points.** If the group has root groups, then the points
+of standard Levi subgroups over any nonzero `k`-algebra detect inclusion of the sets of simple
+roots. -/
+-- Not `@[simp]`: the root groups `D` do not occur in the statement.
+theorem quotientPointsSubgroup_standardLeviHopfIdeal_le_iff
+    (hD : ∀ i, P'.root i = M.characterEquiv (P.root i))
+    {A : Type*} [CommRing A] [Nontrivial A] [Algebra k A] :
+    quotientPointsSubgroup H (M.standardLeviHopfIdeal J) (CommAlgCat.of k A) ≤
+        quotientPointsSubgroup H (M.standardLeviHopfIdeal J') (CommAlgCat.of k A) ↔ J ⊆ J' := by
+  refine ⟨fun h j hj ↦ ?_, fun h ↦
+    quotientPointsSubgroup_le_of_le H (M.standardLeviHopfIdeal_le_iff.mpr h) _⟩
+  have hmem (J : Set b.support) :=
+    M.rootPoints_mem_quotientPointsSubgroup_standardLeviHopfIdeal_iff (J := J) D hD j (1 : A)
+  simpa using (hmem J').mp (h ((hmem J).mpr (.inl (coe_mem_leviRoots hj))))
 
 /-- The standard Levi subgroup of the empty set is the centralizer of the torus. -/
 theorem standardLeviHopfIdeal_empty_eq_centralizerHopfIdeal :

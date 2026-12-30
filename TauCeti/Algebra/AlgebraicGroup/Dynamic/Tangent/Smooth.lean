@@ -62,6 +62,8 @@ so a split torus whose Lie algebra contains `𝔤_1` contains every central subg
   and only if `ψ` pairs nonnegatively with its adjoint weights.
 * `BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the dynamic
   parabolic subgroups of two cocharacters, in terms of the adjoint weights.
+* `BialgHom.leviDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff`: a connected closed subgroup
+  lies in the centralizer of a cocharacter `ψ` if and only if `ψ` kills its adjoint weights.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_le_iff`: the inclusion between the centralizers of two
   cocharacters, in terms of the adjoint weights that they kill.
 * `BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal`: for regular `ψ`, `Z(λ)` is
@@ -122,6 +124,25 @@ theorem leviDefiningHopfIdeal_cocharacter_eq_bot_iff {X : Type w} [CommGroup X]
     have hn : α.toAdd ≠ 0 := fun h0 ↦ hα₁ (by rw [← ofAdd_toAdd α, h0, ofAdd_zero])
     exact hα₂ ((π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hn).mpr
       fun χ hχ hpair ↦ hn (hpair ▸ h χ hχ))
+
+/-- **A connected subgroup centralizes a cocharacter exactly when the cocharacter kills its adjoint
+weights.** Let `N = Spec (H ⧸ I)` be a geometrically connected closed subgroup of an affine group
+`G = Spec H` of finite type over a field, and let `π` present a homomorphism `D(X) → N`. Then `N`
+lies in the centralizer in `G` of the cocharacter of `ψ` exactly when `⟨χ, ψ⟩ = 0` for every
+nontrivial weight `χ` of `D(X)` on the Lie algebra of `N`. -/
+theorem leviDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff {X : Type w} [CommGroup X]
+    (I : HopfIdeal k H)
+    (hI : geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient H.obj I))
+    (π : H ⧸ I.toIdeal →ₐc[k] MonoidAlgebra k X) (ψ : X →* Multiplicative ℤ) :
+    leviDefiningHopfIdeal
+        ((π.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal)).cocharacter ψ) ≤ I ↔
+      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ = 0 := by
+  have hsurj := Bialgebra.Quotient.mkBialgHom_surjective (R := k) I.toIdeal
+  rw [← leviDefiningHopfIdeal_cocharacter_eq_bot_iff
+    (H := FiniteTypeCommHopfAlgCat.quotient H I) hI π ψ,
+    leviDefiningHopfIdeal_eq_map_of_surjective _ hsurj, cocharacter_comp]
+  exact (HopfIdeal.map_eq_bot_iff_le_ker _ _ hsurj).trans
+    (by rw [HopfIdeal.kerOfSurjective_mkBialgHom]) |>.symm
 
 /-! ### The dynamic parabolic subgroup -/
 
@@ -235,19 +256,13 @@ theorem leviDefiningHopfIdeal_cocharacter_le_iff {X : Type u} [CommGroup X]
       (π.leviDefiningHopfIdeal_cocharacter_le_ker ψ)
     have hπ : πI.comp (Bialgebra.Quotient.mkBialgHom I.toIdeal) = π :=
       Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ _ _
-    have hsurj := Bialgebra.Quotient.mkBialgHom_surjective (R := k) I.toIdeal
-    have key (φ : X →* Multiplicative ℤ) : leviDefiningHopfIdeal (π.cocharacter φ) ≤ I ↔
-        ∀ χ ∈ Derivation.nontrivialAdjointWeights πI, DiagonalizableGroup.pairing χ φ = 0 := by
-      rw [← leviDefiningHopfIdeal_cocharacter_eq_bot_iff
-          (H := FiniteTypeCommHopfAlgCat.quotient (.of k H) I)
-          (geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _),
-        leviDefiningHopfIdeal_eq_map_of_surjective _ hsurj, cocharacter_comp, hπ]
-      exact ((HopfIdeal.map_eq_bot_iff_le_ker _ _ hsurj).trans
-        (by rw [HopfIdeal.kerOfSurjective_mkBialgHom])).symm
+    have key := leviDefiningHopfIdeal_cocharacter_comp_mkBialgHom_le_iff (H := .of k H) I
+      (geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _) πI
     have hsub := nontrivialAdjointWeights_subset_comp_of_injOn
       (Bialgebra.Quotient.mkBialgHom I.toIdeal) πI
-      fun _ _ ↦ (dualCotangentMap_injective_of_surjective _ hsurj).injOn
-    rw [hπ] at hsub
+      fun _ _ ↦ (dualCotangentMap_injective_of_surjective _
+        (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)).injOn
+    rw [hπ] at hsub key
     exact (key ψ').mpr fun χ hχ ↦ h χ (hsub hχ) ((key ψ).mp le_rfl χ hχ)
 
 /-- **The centralizer of a regular cocharacter is the centralizer of the diagonalizable group**, for
