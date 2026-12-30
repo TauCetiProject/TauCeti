@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.RatFunc.Automorphism
 import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.FieldTheory.Separable.SimpleRoot
@@ -442,6 +443,32 @@ theorem transcendental_of_aeval_eq
   (transcendental_aeval_iff.mp (hq ▸
     (transcendental_algebraMap_iff (algebraMap (RatFunc k) F).injective).mpr
       RatFunc.transcendental_X)).1
+
+/-- The copy of `k(t)` in `F` is generated over `k` by the image of `t`. -/
+theorem restrictScalars_bot_ratFunc :
+    (⊥ : IntermediateField (RatFunc k) F).restrictScalars k =
+      k⟮algebraMap (RatFunc k) F RatFunc.X⟯ := by
+  have h : (⊥ : IntermediateField (RatFunc k) F).restrictScalars k =
+      (IsScalarTower.toAlgHom k (RatFunc k) F).fieldRange :=
+    SetLike.coe_injective (IsScalarTower.toAlgHom_fieldRange k (RatFunc k) F).symm
+  rw [h, AlgHom.fieldRange_eq_map, ← RatFunc.adjoin_X,
+    IntermediateField.adjoin_simple_map_toAlgHom]
+
+/-- If `t = q(x)`, then adjoining `x` to `k(t)` gives exactly `k(x)`. -/
+theorem restrictScalars_adjoin_simple_of_aeval_eq
+    (hq : algebraMap (RatFunc k) F RatFunc.X = Polynomial.aeval x q) :
+    (RatFunc k)⟮x⟯.restrictScalars k = k⟮x⟯ := by
+  have hle : (⊥ : IntermediateField (RatFunc k) F).restrictScalars k ≤ k⟮x⟯ := by
+    rw [restrictScalars_bot_ratFunc, IntermediateField.adjoin_simple_le_iff, hq]
+    exact IntermediateField.algebra_adjoin_le_adjoin k _ (Polynomial.aeval_mem_adjoin_singleton k x)
+  apply le_antisymm
+  · rw [← SetLike.coe_subset_coe, IntermediateField.coe_restrictScalars]
+    rw [← SetLike.coe_subset_coe, IntermediateField.coe_restrictScalars,
+      IntermediateField.coe_bot] at hle
+    exact IntermediateField.adjoin_le_subfield (RatFunc k) {x} (K := k⟮x⟯.toSubfield) hle
+      (IntermediateField.subset_adjoin k {x})
+  · rw [IntermediateField.adjoin_simple_le_iff, IntermediateField.mem_restrictScalars]
+    exact IntermediateField.mem_adjoin_simple_self _ _
 
 /-- When `t = q(x)`, the element `x` is a root of the nonzero polynomial `q(X) - t` over
 `k(t)`. -/

@@ -9,12 +9,13 @@ public import Mathlib.FieldTheory.PolynomialGaloisGroup
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.Algebra.Polynomial.Indecomposable
-import Mathlib.FieldTheory.RatFunc.IntermediateField
 import TauCeti.FieldTheory.GaloisGroups.Blocks
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.FieldTheory.RatFunc.Polynomial.Luroth
 import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
+import TauCeti.FieldTheory.RatFunc.Transcendental
 
 /-!
 # The monodromy group of a polynomial
@@ -61,7 +62,9 @@ open scoped IntermediateField
 
 namespace Polynomial
 
-variable {L : Type*} [Field L]
+section Domain
+
+variable {L : Type*} [CommRing L] [IsDomain L]
 
 /-- The polynomial `f(Y) - t` over the field `L(t)` of rational functions. For `f' ≠ 0` its Galois
 group, acting on its roots, is the **monodromy group** of `f`. For constant `f` it is a nonzero
@@ -75,7 +78,8 @@ theorem monodromyPoly_def (f : L[X]) :
 
 @[simp]
 theorem natDegree_monodromyPoly (f : L[X]) : (monodromyPoly f).natDegree = f.natDegree := by
-  rw [monodromyPoly_def, natDegree_sub_C, natDegree_map]
+  rw [monodromyPoly_def, natDegree_sub_C, RatFunc.algebraMap_eq_C,
+    natDegree_map_eq_of_injective RatFunc.C_injective]
 
 @[simp]
 theorem derivative_monodromyPoly (f : L[X]) :
@@ -94,6 +98,26 @@ theorem aeval_monodromyPoly (f : L[X]) (y : A) :
   rw [monodromyPoly_def, map_sub, aeval_map_algebraMap, aeval_C]
 
 end Algebra
+
+/-- The polynomial `f(Y) - t` is nonzero even for constant `f`. -/
+@[simp]
+theorem monodromyPoly_ne_zero (f : L[X]) : monodromyPoly f ≠ 0 := by
+  intro h
+  have hc := congrArg (fun p : (RatFunc L)[X] ↦ p.coeff 0) h
+  simp only [monodromyPoly_def, coeff_sub, coeff_map, coeff_C_zero, coeff_zero,
+    RatFunc.algebraMap_eq_C, sub_eq_zero] at hc
+  exact TauCeti.RatFunc.X_sub_C_ne_zero _ (sub_eq_zero.mpr hc.symm)
+
+/-- The roots of `f(Y) - t` are exactly the solutions of `f(x) = t`. -/
+@[simp]
+theorem mem_rootSet_monodromyPoly {E : Type*} [CommRing E] [IsDomain E] [Algebra L E]
+    [Algebra (RatFunc L) E] [IsScalarTower L (RatFunc L) E] {f : L[X]} {x : E} :
+    x ∈ (monodromyPoly f).rootSet E ↔ aeval x f = algebraMap (RatFunc L) E RatFunc.X := by
+  rw [mem_rootSet_of_ne (monodromyPoly_ne_zero f), aeval_monodromyPoly, sub_eq_zero]
+
+end Domain
+
+variable {L : Type*} [Field L]
 
 /-- The polynomial `f(Y) - t` is irreducible over `L(t)` exactly when `f` is not constant. -/
 theorem irreducible_monodromyPoly_iff {f : L[X]} :
@@ -127,58 +151,31 @@ section Atom
 
 variable {E : Type*} [Field E] [Algebra L E] [Algebra (RatFunc L) E] [IsScalarTower L (RatFunc L) E]
 
-/-- If `f(x) = t` in an extension of `L(t)`, then `f(x)` is transcendental over `L`. -/
-private theorem transcendental_aeval_of_eq_X {f : L[X]} {x : E}
-    (hx : aeval x f = algebraMap (RatFunc L) E RatFunc.X) : Transcendental L (aeval x f) := by
-  rw [hx, transcendental_algebraMap_iff (algebraMap (RatFunc L) E).injective]
-  exact RatFunc.transcendental_X
-
 /-- Let `x` be an element of an extension `E` of `L(t)` with `f(x) = t`. An embedding `ψ` of `L(X)`
-in `E` with `ψ X = x` maps `L(f)` onto `L(t)` and `L(X)` onto `L(t, x)`. -/
+in `E` maps `L(f)` onto `L(t)` and `L(X)` onto `L(t, x)`. -/
 private theorem exists_algHom_map_eq {f : L[X]} {x : E}
     (hx : aeval x f = algebraMap (RatFunc L) E RatFunc.X) :
     ∃ ψ : RatFunc L →ₐ[L] E,
       L⟮algebraMap L[X] (RatFunc L) f⟯.map ψ =
           (⊥ : IntermediateField (RatFunc L) E).restrictScalars L ∧
         (⊤ : IntermediateField L (RatFunc L)).map ψ = (RatFunc L)⟮x⟯.restrictScalars L := by
-  have hx₀ : Transcendental L x :=
-    (transcendental_aeval_iff.1 (transcendental_aeval_of_eq_X hx)).1
+  have hx₀ := TauCeti.transcendental_of_aeval_eq hx.symm
   let ψ : RatFunc L →ₐ[L] E := L⟮x⟯.val.comp (RatFunc.algEquivOfTranscendental x hx₀).toAlgHom
   have hψX : ψ RatFunc.X = x := by simp [ψ]
   have hψf : ψ (algebraMap L[X] (RatFunc L) f) = algebraMap (RatFunc L) E RatFunc.X := by
     rw [← hx, ← RatFunc.aeval_X_left_eq_algebraMap, ← aeval_algHom_apply, hψX]
-  have hbot : (⊥ : IntermediateField (RatFunc L) E).restrictScalars L =
-      L⟮algebraMap (RatFunc L) E RatFunc.X⟯ := by
-    have h : (⊥ : IntermediateField (RatFunc L) E).restrictScalars L =
-        (IsScalarTower.toAlgHom L (RatFunc L) E).fieldRange := by
-      ext y
-      simp only [IntermediateField.mem_restrictScalars, IntermediateField.mem_bot, Set.mem_range,
-        AlgHom.mem_fieldRange, IsScalarTower.coe_toAlgHom']
-    rw [h, AlgHom.fieldRange_eq_map, ← RatFunc.adjoin_X, IntermediateField.adjoin_map,
-      Set.image_singleton, IsScalarTower.coe_toAlgHom']
-  refine ⟨ψ, by rw [hbot, IntermediateField.adjoin_map, Set.image_singleton, hψf], ?_⟩
-  rw [← RatFunc.adjoin_X, IntermediateField.adjoin_map, Set.image_singleton, hψX]
-  refine le_antisymm (IntermediateField.adjoin_simple_le_iff.2
-    (IntermediateField.mem_adjoin_simple_self (RatFunc L) x)) ?_
-  -- `L(x)` contains `t = f(x)`, so it is an extension of `L(t)`
-  have hle : (⊥ : IntermediateField (RatFunc L) E).restrictScalars L ≤ L⟮x⟯ := by
-    rw [hbot, IntermediateField.adjoin_simple_le_iff, ← hx]
-    exact IntermediateField.algebra_adjoin_le_adjoin L _ (aeval_mem_adjoin_singleton L x)
-  let M : IntermediateField (RatFunc L) E := L⟮x⟯.toSubfield.toIntermediateField
-    fun r ↦ hle (IntermediateField.algebraMap_mem ⊥ r)
-  have hM : (RatFunc L)⟮x⟯ ≤ M :=
-    IntermediateField.adjoin_simple_le_iff.2 (IntermediateField.mem_adjoin_simple_self L x)
-  exact fun y hy ↦ hM hy
+  refine ⟨ψ, ?_, ?_⟩
+  · rw [TauCeti.restrictScalars_bot_ratFunc, IntermediateField.adjoin_map,
+      Set.image_singleton, hψf]
+  · rw [TauCeti.restrictScalars_adjoin_simple_of_aeval_eq hx.symm, ← RatFunc.adjoin_X,
+      IntermediateField.adjoin_map, Set.image_singleton, hψX]
 
 /-- Let `x` be an element of an extension of `L(t)` with `f(x) = t`. Then `L(t, x)` is a minimal
 extension of `L(t)` exactly when `f` is indecomposable. -/
 theorem isAtom_adjoin_simple_iff_indecomposable {f : L[X]} {x : E}
     (hx : aeval x f = algebraMap (RatFunc L) E RatFunc.X) :
     IsAtom (RatFunc L)⟮x⟯ ↔ Indecomposable f := by
-  have hf : 0 < f.natDegree := by
-    refine Nat.pos_of_ne_zero fun hf ↦ transcendental_aeval_of_eq_X hx ?_
-    obtain ⟨c, rfl⟩ := natDegree_eq_zero.1 hf
-    exact aeval_C x c ▸ isAlgebraic_algebraMap c
+  have hf := TauCeti.natDegree_pos_of_aeval_eq hx.symm
   have hbot : (RatFunc L)⟮x⟯ = ⊥ ↔ f.natDegree = 1 := by
     rw [TauCeti.IntermediateField.adjoin_simple_eq_bot_iff_natDegree_eq_one
       (irreducible_monodromyPoly_iff.2 hf) (by rw [aeval_monodromyPoly, hx, sub_self]),
@@ -193,14 +190,14 @@ theorem isAtom_adjoin_simple_iff_indecomposable {f : L[X]} {x : E}
   · intro h K hK
     have hKbot : (⊥ : IntermediateField (RatFunc L) E).restrictScalars L ≤ K.map ψ :=
       hψbot ▸ IntermediateField.map_mono ψ hK
-    let M : IntermediateField (RatFunc L) E := (K.map ψ).toSubfield.toIntermediateField
-      fun r ↦ hKbot (IntermediateField.algebraMap_mem ⊥ r)
-    have hM : M.restrictScalars L = K.map ψ := SetLike.coe_injective rfl
+    let M : IntermediateField (RatFunc L) E := (IntermediateField.restrictScalarsOrderIso L).symm
+      ⟨K.map ψ, fun r ↦ hKbot ((IntermediateField.mem_restrictScalars L).2
+        (IntermediateField.algebraMap_mem ⊥ r))⟩
+    have hM : M.restrictScalars L = K.map ψ :=
+      IntermediateField.restrictScalars_restrictScalarsOrderIso_symm L _
     have hMx : M ≤ (RatFunc L)⟮x⟯ := by
-      have hle : M.restrictScalars L ≤ (RatFunc L)⟮x⟯.restrictScalars L := by
-        rw [hM, ← hψtop]
-        exact IntermediateField.map_mono ψ le_top
-      exact fun y hy ↦ hle hy
+      rw [← IntermediateField.restrictScalars_le_iff L, hM, ← hψtop]
+      exact IntermediateField.map_mono ψ le_top
     refine (h.le_iff.1 hMx).imp (fun h' ↦ ?_) fun h' ↦ ?_ <;>
       apply IntermediateField.map_injective ψ
     · rw [← hM, h', hψbot]
@@ -210,10 +207,10 @@ theorem isAtom_adjoin_simple_iff_indecomposable {f : L[X]} {x : E}
     have hmap : ((M.restrictScalars L).comap ψ).map ψ = M.restrictScalars L := by
       apply IntermediateField.map_comap_eq_self
       rw [AlgHom.fieldRange_eq_map, hψtop]
-      exact hM.le
+      exact (IntermediateField.restrictScalars_le_iff L).2 hM.le
     have hle : L⟮algebraMap L[X] (RatFunc L) f⟯ ≤ (M.restrictScalars L).comap ψ := by
       rw [← IntermediateField.map_le_iff_le_comap, hψbot]
-      exact (bot_le : ⊥ ≤ M)
+      exact (IntermediateField.restrictScalars_le_iff L).2 bot_le
     apply IntermediateField.restrictScalars_injective L
     rcases h _ hle with h' | h'
     · rw [← hmap, h', hψbot]
