@@ -178,12 +178,6 @@ theorem tendsto_blasiusProfile_fst_atTop_iff (hc : 0 < Uinf / ν) (hx : -x₀ < 
 
 /-! ### Derivatives of the similarity field -/
 
-/-- The product of the two square roots in `V` and in `∂_yU` is `U∞ / (x + x₀)`. -/
-private theorem sqrt_mul_sqrt_eq {s : ℝ} (hU : 0 ≤ Uinf) (hν : 0 < ν) (hs : 0 < s) :
-    √(ν * Uinf / s) * √(Uinf / (ν * s)) = Uinf / s := by
-  rw [mul_comm ν, mul_div_right_comm, mul_comm ν, ← div_div]
-  exact Real.sqrt_mul_mul_sqrt_div (div_nonneg hU hs.le) hν
-
 /-- Where the similarity variable vanishes, it vanishes on a whole horizontal segment ending at the
 point, since `U∞ / (ν (x + x₀))` changes sign at most at `x = -x₀`. -/
 private theorem exists_forall_mem_uIcc_blasiusVariable_eq_zero
@@ -244,8 +238,8 @@ theorem deriv_deriv_blasiusProfile_fst_snd (h : 0 ≤ Uinf / (ν * (x + x₀))) 
   rw [deriv_comp_mul_left, ← iteratedDeriv_succ, smul_eq_mul, ← mul_assoc (√_),
     Real.mul_self_sqrt h]
 
-/-- The identity `sqrt_mul_sqrt_eq` holds for every viscosity after multiplication by the similarity
-variable, which vanishes for `ν ≤ 0`. -/
+/-- The product of the two square roots in `V` and in `∂_yU` is `U∞ / (x + x₀)` for `ν > 0`. After
+multiplication by the similarity variable, which vanishes for `ν ≤ 0`, this holds for every `ν`. -/
 private theorem sqrt_mul_sqrt_mul_blasiusVariable (hU : 0 ≤ Uinf) (hx : -x₀ < x) :
     √(ν * Uinf / (x + x₀)) * √(Uinf / (ν * (x + x₀))) * blasiusVariable Uinf ν x₀ (x, y) =
       Uinf / (x + x₀) * blasiusVariable Uinf ν x₀ (x, y) := by
@@ -255,7 +249,8 @@ private theorem sqrt_mul_sqrt_mul_blasiusVariable (hU : 0 ≤ Uinf) (hx : -x₀ 
       rw [blasiusVariable_apply, Real.sqrt_eq_zero_of_nonpos
         (div_nonpos_of_nonneg_of_nonpos hU (mul_nonpos_of_nonpos_of_nonneg hν hs.le)), mul_zero]
     simp [h]
-  · rw [sqrt_mul_sqrt_eq hU hν hs]
+  · rw [mul_comm ν, mul_comm ν, mul_div_right_comm, ← div_div,
+      Real.sqrt_mul_mul_sqrt_div (div_nonneg hU hs.le) hν]
 
 /-- The derivative `∂_yV = U∞ z f′′(z) / (2 (x + x₀))` of the similarity field. -/
 theorem hasDerivAt_blasiusProfile_snd_snd (hU : 0 ≤ Uinf) (hx : -x₀ < x)
@@ -302,8 +297,10 @@ theorem blasiusProfile_momentum (hU : 0 ≤ Uinf) (hν : 0 < ν) {z : ℝ × ℝ
     blasiusProfile_fst, blasiusProfile_snd, div_mul_eq_div_div _ 2]
   set η := blasiusVariable Uinf ν x₀ z
   have hν' : ν * (Uinf / (ν * (z.1 + x₀))) = Uinf / (z.1 + x₀) := by field_simp
+  have hsq := Real.sqrt_mul_mul_sqrt_div (div_nonneg hU hs.le) hν
+  rw [div_mul_eq_mul_div, div_div, mul_comm Uinf, mul_comm _ ν] at hsq
   linear_combination (Uinf * iteratedDeriv 2 f η * (η * deriv f η - f η) / 2) *
-    sqrt_mul_sqrt_eq hU hν hs - Uinf * iteratedDeriv 3 f η * hν'
+    hsq - Uinf * iteratedDeriv 3 f η * hν'
 
 /-! ### The Prandtl equations -/
 

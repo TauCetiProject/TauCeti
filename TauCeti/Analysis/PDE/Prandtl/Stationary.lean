@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # The stationary Prandtl equations
@@ -171,10 +171,8 @@ theorem snd_eq_sub_intervalIntegral (h : IsStationaryPrandtlSolution ν dpE D w)
     have hV : DifferentiableAt ℝ (fun y ↦ (w (x, y)).2) y :=
       (hw.comp y ((differentiableAt_const x).prodMk differentiableAt_id)).snd
     exact hV.hasDerivAt.congr_deriv (eq_neg_of_add_eq_zero_right (h.divergence _ (hD y hy)))
-  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto hab
-    (fun y hy ↦ hd y (Ioo_subset_Ioc_self hy)) hint.neg hv
-    ((hd b (right_mem_Ioc.2 hab)).continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
-  rw [intervalIntegral.integral_neg] at hFTC
+  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto_nhdsGT hab hd hint.neg hv
+  rw [_root_.intervalIntegral.integral_neg] at hFTC
   linarith
 
 end IsStationaryPrandtlSolution

@@ -418,8 +418,8 @@ theorem sqrt_mul_mul_sqrt_mul {a t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t) (b : ℝ
 multiply to `a`: `√(a b) √(a / b) = a`. -/
 theorem sqrt_mul_mul_sqrt_div {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
     √(a * b) * √(a / b) = a := by
-  rw [sqrt_mul_eq_mul_sqrt_div a hb.le, mul_assoc, mul_self_sqrt (div_nonneg ha hb.le),
-    mul_div_cancel₀ _ hb.ne']
+  rw [sqrt_mul_eq_mul_sqrt_div a hb.le, mul_comm b,
+    sqrt_div_mul_mul_sqrt_div (div_nonneg ha hb.le) hb.ne']
 
 /-- Square roots of reciprocals multiply to `1`: if `0 ≤ a` and `a' * a = 1`, then
 `√a * √a' = 1`. -/
