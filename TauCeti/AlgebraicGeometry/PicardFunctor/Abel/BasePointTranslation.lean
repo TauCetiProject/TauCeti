@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.CurveDifference
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Trivialization
 import TauCeti.CategoryTheory.Sites.EpiMono
@@ -15,7 +16,8 @@ import TauCeti.CategoryTheory.Yoneda
 # Translating Picard components to degree zero by a base point
 
 Let `f : X ⟶ S` be a smooth proper geometrically connected family of curves with a section `x₀`.
-The class of `𝒪(d x₀)` is a section of `Picᵈ_{X/S}`, and translation by it
+The class of `𝒪(d x₀)` is a section of `Picᵈ_{X/S}`, namely `d` times the degree-one class of
+`𝒪(x₀)` (`picardComponentZSMul_abelMapToPicOneFppf_basePoint`). Translation by it
 (`picardComponentIsoOfSection`) identifies `Picᵈ_{X/S}` with any scheme `J` representing the
 degree-zero Picard sheaf, such as the Jacobian: `L ↦ L(-d x₀)`. This isomorphism carries the Abel
 morphism `D ↦ 𝒪(D)` to the normalized Abel–Jacobi morphism `D ↦ 𝒪(D - d x₀)`.
@@ -24,6 +26,8 @@ morphism `D ↦ 𝒪(D)` to the normalized Abel–Jacobi morphism `D ↦ 𝒪(D 
 
 * `TauCeti.AlgebraicGeometry.picardComponentBasePoint`: the section of `Picᵈ_{X/S}` given by the
   class of `𝒪(d x₀)`;
+* `TauCeti.AlgebraicGeometry.picardComponentZSMul_abelMapToPicOneFppf_basePoint`: this section is
+  `d` times the degree-one class of `𝒪(x₀)`;
 * `TauCeti.AlgebraicGeometry.abelMorphismOfDegree_comp_picardComponentIsoOfSection_hom`:
   translation by this section carries the Abel morphism to the normalized Abel–Jacobi morphism.
 
@@ -66,6 +70,29 @@ theorem picardComponentRepresentableBy_homEquiv_toUnit_comp_picardComponentBaseP
   rw [(picardComponentRepresentableBy f d).homEquiv_comp_val, picardComponentBasePoint,
     Equiv.apply_symm_apply]
   exact map_basePointClass_val f hx₀ d (toUnit T).op
+
+omit [HasPicardComponent f d] in
+/-- The class of `𝒪(d x₀)` is `d` times the class of `𝒪(x₀)`. -/
+theorem basePointClass_val_eq_nsmul (T : Over S) :
+    (basePointClass f hx₀ d (op T)).val =
+      d • (abelMapToPicFppf f).app (op T) ⟨basePoint hx₀ T⟩ := by
+  rw [basePointClass_val, abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul,
+    ← abelMapMonoidHom_apply, ← abelMapMonoidHom_apply, map_pow]
+  induction d with
+  | zero => rw [pow_zero, zero_smul]; exact relativePicardToFppfSheafOfMul_app_one f
+  | succ d ih =>
+    rw [pow_succ, succ_nsmul, ← ih]
+    exact relativePicardToFppfSheafOfMul_app_mul f _ _
+
+/-- The section `picardComponentBasePoint` is `d` times the degree-one class of `𝒪(x₀)`. -/
+theorem picardComponentZSMul_abelMapToPicOneFppf_basePoint :
+    picardComponentZSMul ((abelMapToPicOneFppf f).app (op (Over.mk (𝟙 S))) ⟨basePoint hx₀ _⟩) d
+      (mul_one _) = picardComponentBasePoint f hx₀ d := by
+  refine (picardComponentRepresentableBy f d).homEquiv.injective (Subtype.ext ?_)
+  rw [picardComponentRepresentableBy_homEquiv_picardComponentZSMul_val,
+    picardComponentBasePoint, Equiv.apply_symm_apply, abelMapToPicOneFppf_app_val,
+    natCast_zsmul]
+  exact (basePointClass_val_eq_nsmul f hx₀ d _).symm
 
 variable [HasPicardComponent f 0] {J : Over S}
   (hPic : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy J)
