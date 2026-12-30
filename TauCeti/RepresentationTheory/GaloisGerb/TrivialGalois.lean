@@ -50,7 +50,7 @@ theorem gradingSMul_apply_of_mem (a : E) {x : X} {m : M} (hm : m ∈ G.piece x) 
     (S.inlEquivOfSubsingleton.symm a (.ofAdd y) : K)) hm
 
 /-- The diagonal operators form a distributive action of the extension group. -/
-@[expose, instance_reducible] def gradingDistribMulAction : DistribMulAction E M :=
+@[instance_reducible] def gradingDistribMulAction : DistribMulAction E M :=
   DistribMulAction.compHom M (gradingSMul S G)
 
 /-- The bundled scalar action evaluates the diagonal operator. -/
@@ -86,7 +86,8 @@ theorem ofGrading_grading [Module.Finite K M] : (ofGrading S G rho).grading = G 
 /-- The constructed representation acts through the diagonal operator. -/
 @[simp]
 theorem ofGrading_smul [Module.Finite K M] (a : E) (m : (ofGrading S G rho).toEquivariant) :
-    a • m = gradingSMul S G a m := (rfl)
+    a • m = gradingSMul S G a m :=
+  gradingDistribMulAction_smul S G a m
 
 variable {S rho}
 
