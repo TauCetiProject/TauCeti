@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Algebra
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+import Mathlib.Order.Filter.IndicatorFunction
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -519,14 +520,11 @@ theorem tendsto_indicatorMultiplication {ι : Type*} {l : Filter ι} [l.IsCounta
     (hp : p ≠ ∞) {s : ι → Set α} {t : Set α} (hs : ∀ i, MeasurableSet (s i)) (ht : MeasurableSet t)
     (h : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ s i ↔ x ∈ t) (f : Lp E p μ) :
     Tendsto (fun i ↦ indicatorMultiplication 𝕜 p (hs i) f) l
-      (𝓝 (indicatorMultiplication 𝕜 p ht f)) := by
-  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-  refine (TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le hp
-    (.of_forall fun i ↦ (Lp.aestronglyMeasurable f).indicator (hs i)) (Lp.memLp f).eNorm
-    (.of_forall fun i ↦ .of_forall fun x ↦ eNorm_indicator_le_eNorm_self _ _)
-    (h.mono fun x hx ↦ tendsto_indicator_apply_of_eventually_mem_iff hx)).congr fun i ↦ ?_
-  exact eLpNorm_congr_ae
-    ((indicatorMultiplication_ae (hs i) f).sub (indicatorMultiplication_ae ht f)).symm
+      (𝓝 (indicatorMultiplication 𝕜 p ht f)) :=
+  TauCeti.tendsto_Lp_of_ae_tendsto_of_norm_le hp
+    (.of_forall fun i ↦ indicatorMultiplication_ae (hs i) f) (indicatorMultiplication_ae ht f)
+    (Lp.memLp f).norm (.of_forall fun _ ↦ .of_forall fun _ ↦ norm_indicator_le_norm_self _ _)
+    (h.mono fun _ hx ↦ tendsto_indicator_apply_of_eventually_mem_iff hx)
 
 open Filter Topology in
 /-- **Cut-offs to shrinking sets.** Cutting an `Lᵖ` class, `p < ∞`, off to the sets of a decreasing
@@ -537,10 +535,7 @@ theorem tendsto_norm_indicatorMultiplication {ι : Type*} [Preorder ι]
     (f : Lp E p μ) :
     Tendsto (fun i ↦ ‖indicatorMultiplication 𝕜 p (hs i) f‖) atTop (𝓝 0) := by
   have h (x : α) : ∀ᶠ i in atTop, x ∈ s i ↔ x ∈ (∅ : Set α) := by
-    obtain ⟨i₀, hi₀⟩ : ∃ i, x ∉ s i := by
-      simpa using (hempty ▸ Set.notMem_empty x : x ∉ ⋂ i, s i)
-    filter_upwards [eventually_ge_atTop i₀] with i hi
-    exact iff_of_false (fun hx ↦ hi₀ (hanti hi hx)) (Set.notMem_empty x)
+    simpa [EventuallyEq, hempty] using hanti.indicator_eventuallyEq_iInter s (1 : α → ℕ) x
   simpa using (tendsto_indicatorMultiplication (𝕜 := 𝕜) hp hs .empty (.of_forall h) f).norm
 
 open Filter Topology in

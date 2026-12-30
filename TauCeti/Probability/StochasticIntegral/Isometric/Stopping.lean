@@ -38,10 +38,10 @@ so that, for each time `t`, `t ∧ ρ n` tends to `t ∧ τ` from above.
 
 ## Main statements
 
-* `TauCeti.stoppedProcess_stochasticIntegralL2_indist_indicatorCLM`: stopping the integral is
-  multiplying the integrand by the indicator of `⟦⊥, τ⟧`.
-* `TauCeti.stochasticIntegralL2_indicatorCLM`: in `ℳ²(G)`, the integral of `1_{⟦⊥, τ⟧} V` is the
-  class of the stopped integral of `V`.
+* `TauCeti.stoppedProcess_stochasticIntegralL2_indist_predictableIndicatorCLM`: stopping the
+  integral is multiplying the integrand by the indicator of `⟦⊥, τ⟧`.
+* `TauCeti.stochasticIntegralL2_predictableIndicatorCLM`: in `ℳ²(G)`, the integral of
+  `1_{⟦⊥, τ⟧} V` is the class of the stopped integral of `V`.
 * `TauCeti.norm_stochasticIntegralL2_sub_stoppedProcess_le`: the distance in `ℳ²(G)` between the
   integral and the stopped integral.
 
@@ -80,11 +80,11 @@ include hν
 
 /-- **Stopping the integral is stopping the integrand**: `(∫ B(V, dM))^τ` is indistinguishable from
 `∫ B(1_{⟦⊥, τ⟧} V, dM)`. -/
-theorem stoppedProcess_stochasticIntegralL2_indist_indicatorCLM (hτ : IsStoppingTime 𝓕 τ)
+theorem stoppedProcess_stochasticIntegralL2_indist_predictableIndicatorCLM (hτ : IsStoppingTime 𝓕 τ)
     (V : L2Predictable E 𝓕 ν) :
     stoppedProcess (stochasticIntegralL2 B hM ν V) τ ≡ᵐ[P]
       stochasticIntegralL2 B hM ν
-        (L2Predictable.indicatorCLM hτ.measurableSet_predictable_ge V) := by
+        (hτ.measurableSet_predictable_ge.predictableIndicatorCLM V) := by
   obtain ⟨ρ, hρ, hfin, -, hle, hlim⟩ := hτ.exists_seq_antitone_finite_range_tendsto
   have hρτ (t : ι) (ω : Ω) : Tendsto (fun n ↦ min (t : WithTop ι) (ρ n ω)) atTop
       (𝓝[≥] min (t : WithTop ι) (τ ω)) :=
@@ -96,23 +96,24 @@ theorem stoppedProcess_stochasticIntegralL2_indist_indicatorCLM (hτ : IsStoppin
   obtain rfl : (fun n ↦ SimpleProcess.toL2Predictable E 𝓕 ν (U n)) = x := funext hU
   choose W hW hW_int using fun n ↦
     (hρ n).exists_simpleProcess_integral_eq_stoppedProcess (hfin n) B M (U n)
-  have h_lim : Tendsto (fun n ↦ L2Predictable.indicatorCLM (hρ n).measurableSet_predictable_ge
+  have h_lim : Tendsto (fun n ↦ (hρ n).measurableSet_predictable_ge.predictableIndicatorCLM
       (SimpleProcess.toL2Predictable E 𝓕 ν (U n))) atTop
-      (𝓝 (L2Predictable.indicatorCLM hτ.measurableSet_predictable_ge V)) :=
+      (𝓝 (hτ.measurableSet_predictable_ge.predictableIndicatorCLM V)) :=
     ContinuousLinearMap.tendsto_apply_of_eventually_norm_le
       (.of_forall fun n ↦ by
         let := 𝓕.predictable
         exact Lp.norm_indicatorMultiplication_le _)
-      (L2Predictable.tendsto_indicatorCLM (fun n ↦ (hρ n).measurableSet_predictable_ge)
+      (L2Predictable.tendsto_predictableIndicatorCLM (fun n ↦ (hρ n).measurableSet_predictable_ge)
         hτ.measurableSet_predictable_ge
         (.of_forall fun q ↦ (hρτ q.1 q.2).eventually_le_iff_le_of_min) V) hxV
   have hI := (stochasticIntegralL2 (E := E) B hM ν).continuous
   refine (((hI.tendsto _).comp h_lim).indist_stoppedProcess_of_tendsto
     ((hI.tendsto _).comp hxV) (.of_forall fun ω t ↦ hρτ t ω) fun n ↦ ?_).symm
-  have h_class : L2Predictable.indicatorCLM (hρ n).measurableSet_predictable_ge
+  have h_class : (hρ n).measurableSet_predictable_ge.predictableIndicatorCLM
       (SimpleProcess.toL2Predictable E 𝓕 ν (U n)) = SimpleProcess.toL2Predictable E 𝓕 ν (W n) := by
     rw [SimpleProcess.toL2Predictable_apply, SimpleProcess.toL2Predictable_apply]
-    exact L2Predictable.indicatorCLM_toL2Predictable _ _ _ _ _ (.of_eq (hW n))
+    exact (hρ n).measurableSet_predictable_ge.predictableIndicatorCLM_toL2Predictable _ _ _ _
+      (.of_eq (hW n))
   simp only [comp_apply, h_class, stochasticIntegralL2_toL2Predictable hM hν]
   refine (SimpleProcess.coeFn_integralL2ₗ hM (W n)).trans ?_
   rw [hW_int n]
@@ -120,12 +121,13 @@ theorem stoppedProcess_stochasticIntegralL2_indist_indicatorCLM (hτ : IsStoppin
 
 /-- **Stopping the integral is stopping the integrand**, as an equality in `ℳ²(G)`: the integral of
 `1_{⟦⊥, τ⟧} V` is the class of the stopped integral of `V`. -/
-theorem stochasticIntegralL2_indicatorCLM (hτ : IsStoppingTime 𝓕 τ) (V : L2Predictable E 𝓕 ν) :
-    stochasticIntegralL2 B hM ν (L2Predictable.indicatorCLM hτ.measurableSet_predictable_ge V) =
+theorem stochasticIntegralL2_predictableIndicatorCLM (hτ : IsStoppingTime 𝓕 τ)
+    (V : L2Predictable E 𝓕 ν) :
+    stochasticIntegralL2 B hM ν (hτ.measurableSet_predictable_ge.predictableIndicatorCLM V) =
       .mk (stoppedProcess (stochasticIntegralL2 B hM ν V) τ)
         ((SquareIntegrable.isSquareIntegrable _).stoppedProcess hτ).isAESquareIntegrable :=
   SquareIntegrable.ext <|
-    (stoppedProcess_stochasticIntegralL2_indist_indicatorCLM hM hν hτ V).symm.trans
+    (stoppedProcess_stochasticIntegralL2_indist_predictableIndicatorCLM hM hν hτ V).symm.trans
       (SquareIntegrable.coeFn_mk _ _).symm
 
 /-- **The distance between the integral and the stopped integral**: in `ℳ²(G)`, it is at most
@@ -134,12 +136,13 @@ theorem norm_stochasticIntegralL2_sub_stoppedProcess_le (hτ : IsStoppingTime �
     (V : L2Predictable E 𝓕 ν) :
     ‖stochasticIntegralL2 B hM ν V - .mk (stoppedProcess (stochasticIntegralL2 B hM ν V) τ)
         ((SquareIntegrable.isSquareIntegrable _).stoppedProcess hτ).isAESquareIntegrable‖ ≤
-      ‖B‖ * ‖L2Predictable.indicatorCLM hτ.measurableSet_predictable_lt V‖ := by
-  have h_add : L2Predictable.indicatorCLM hτ.measurableSet_predictable_lt V +
-      L2Predictable.indicatorCLM hτ.measurableSet_predictable_ge V = V := by
+      ‖B‖ * ‖hτ.measurableSet_predictable_lt.predictableIndicatorCLM V‖ := by
+  have h_add : hτ.measurableSet_predictable_lt.predictableIndicatorCLM V +
+      hτ.measurableSet_predictable_ge.predictableIndicatorCLM V = V := by
     simpa only [compl_ofPred, not_lt] using
-      L2Predictable.indicatorCLM_add_compl hτ.measurableSet_predictable_lt V
-  rw [← stochasticIntegralL2_indicatorCLM hM hν hτ V, ← map_sub, sub_eq_of_eq_add h_add.symm]
+      hτ.measurableSet_predictable_lt.predictableIndicatorCLM_add_compl V
+  rw [← stochasticIntegralL2_predictableIndicatorCLM hM hν hτ V, ← map_sub,
+    sub_eq_of_eq_add h_add.symm]
   exact (stochasticIntegralL2 B hM ν).le_of_opNorm_le (norm_stochasticIntegralL2_le hM hν) _
 
 end TauCeti
