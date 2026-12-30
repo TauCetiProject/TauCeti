@@ -28,8 +28,6 @@ elements of `s`. The empty set has a single partition, like a point.
   finite set `s` have `#s` elements.
 * `OrderIso.card_eq_of_finpartition`: nonempty finite sets with isomorphic partition lattices have
   the same number of elements.
-* `OrderIso.sum_card_sub_one_eq_of_pi_finpartition`: isomorphic finite products of the partition
-  lattices of finite sets `s i` and `t j` have equal ranks `∑ i, (#(s i) - 1) = ∑ j, (#(t j) - 1)`.
 * `OrderIso.nonempty_orderIso_Ici_of_ncard_eq`: in a poset whose maximal chains have `n` elements,
   if the elements above a minimal element form the partition lattice of a finite set, then they form
   that of `Fin n`.
@@ -62,20 +60,6 @@ theorem OrderIso.card_eq_of_finpartition (hs : s.Nonempty) (ht : t.Nonempty)
   obtain ⟨C, hC, -⟩ := (IsChain.empty (α := Finpartition s) (r := (· ≤ ·))).exists_maxChain
   rw [← hC.ncard_eq_card_of_finpartition hs, ← (hC.image e).ncard_eq_card_of_finpartition ht,
     Set.ncard_image_of_injective _ e.injective]
-
-/-- If the finite product of the partition lattices of finite sets `s i` is isomorphic to the finite
-product of the partition lattices of finite sets `t j`, then
-`∑ i, (#(s i) - 1) = ∑ j, (#(t j) - 1)`. The sets may be empty: the empty set has one partition, and
-its summand is `0`. -/
-theorem OrderIso.sum_card_sub_one_eq_of_pi_finpartition {ι κ : Type*} [Fintype ι] [Fintype κ]
-    {α : ι → Type*} {β : κ → Type*} [∀ i, DecidableEq (α i)] [∀ j, DecidableEq (β j)]
-    {s : ∀ i, Finset (α i)} {t : ∀ j, Finset (β j)}
-    (e : (∀ i, Finpartition (s i)) ≃o ∀ j, Finpartition (t j)) :
-    ∑ i, (#(s i) - 1) = ∑ j, (#(t j) - 1) := by
-  obtain ⟨C, hC, -⟩ := (IsChain.empty (α := ∀ i, Finpartition (s i)) (r := (· ≤ ·))).exists_maxChain
-  have h := (hC.image e).ncard_eq_of_pi_finpartition
-  rw [Set.ncard_image_of_injective _ e.injective, hC.ncard_eq_of_pi_finpartition] at h
-  exact Nat.succ_injective h
 
 /-- If all maximal chains of a poset `P` have `n` elements, and the elements above a minimal
 element `ρ` form the partition lattice of a finite set, then they form the lattice of partitions of

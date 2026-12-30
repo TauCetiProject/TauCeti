@@ -43,6 +43,16 @@ instance : Category (GerbRep.{f, k, x, e, v} S rho) where
 
 variable {V W U : GerbRep.{f, k, x, e, v} S rho}
 
+/-- A morphism preserves weights, so its underlying linear map has degree zero. -/
+theorem Hom.isHomogeneous (f : V ⟶ W) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    LinearMap.IsHomogeneous f.hom.hom V.grading.piece W.grading.piece 0 := by
+  let := MulSemiringAction.compHom K S.rightHom
+  apply LinearMap.isHomogeneous_def.2
+  intro i v hv
+  simp only [add_zero]
+  exact f.mapsTo i hv
+
 /-- The equivariant map determines the morphism. -/
 @[ext]
 theorem hom_ext {f g : V ⟶ W} (h : f.hom = g.hom) : f = g := by

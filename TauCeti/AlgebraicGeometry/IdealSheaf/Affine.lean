@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 
 import Mathlib.RingTheory.LocalProperties.Submodule
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 
@@ -26,7 +28,12 @@ the larger by a power of `g` (`exists_pow_mul_mem_of_comap_basicOpen_le`). The s
 along `Spec Γ(X, U) ⟶ X` is the zero locus of the ideal of sections on `U`
 (`fromSpec_preimage_support`). Hence a homomorphism `Γ(X, U) ⟶ L` to a field whose spectrum lands
 in the closed subscheme of an ideal sheaf kills its ideal of sections on `U`
-(`ideal_le_ker_of_SpecMap_comp_fromSpec_eq`). Dually, the basic open `D(a)` of a section `a` of
+(`ideal_le_ker_of_SpecMap_comp_fromSpec_eq`). The base
+change of the closed subscheme to `Spec T`, for a homomorphism `Γ(X, U) ⟶ T`, is the spectrum of the
+quotient of `T` by the extension of this ideal (`exists_isPullback_specMap_quotientMk`). If
+`Γ(X, U) ⟶ T` is étale, this spectrum is an étale neighbourhood of each point of the closed
+subscheme whose image in `X` lies in the image of `Spec T` (`exists_etale_subscheme`).
+Dually, the basic open `D(a)` of a section `a` of
 the ideal on `U` lies in the complement of the support (`basicOpen_le_support_compl`), with
 equality on `U` when `a` generates that ideal (`inf_support_compl_eq_basicOpen`). Hence, for a
 locally principal ideal sheaf, for instance an effective Cartier divisor, the inclusion of the
@@ -378,6 +385,39 @@ theorem comap_SpecMap_fromSpec_eq_ofIdealTop (I : X.IdealSheafData) {U : X.Opens
     I.comap (Spec.map ψ ≫ hU.fromSpec) =
       ofIdealTop (((I.ideal ⟨U, hU⟩).map ψ.hom).map (Scheme.ΓSpecIso S).inv.hom) := by
   rw [comap_comp, comap_fromSpec_eq_ofIdealTop I hU, comap_ofIdealSpec, ofIdealSpec]
+
+/-- Let `ψ : Γ(X, U) ⟶ T` be a ring homomorphism on an affine open `U`, and let `K` be the extension
+to `T` of the ideal of sections of `I` on `U`. Then the closed subscheme `Spec (T ⧸ K)` of `Spec T`
+is the base change of the closed subscheme `V(I)` of `X` along `Spec T ⟶ Spec Γ(X, U) ⟶ X`. -/
+theorem exists_isPullback_specMap_quotientMk (I : X.IdealSheafData) {U : X.Opens}
+    (hU : IsAffineOpen U) {T : CommRingCat.{u}} {ψ : Γ(X, U) ⟶ T} {K : Ideal T}
+    (hK : (I.ideal ⟨U, hU⟩).map ψ.hom = K) :
+    ∃ q : Spec (.of (T ⧸ K)) ⟶ I.subscheme,
+      IsPullback (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk K))) q
+        (Spec.map ψ ≫ hU.fromSpec) I.subschemeι := by
+  have h : I.comap (Spec.map ψ ≫ hU.fromSpec) = ofIdealSpec K := by
+    rw [comap_SpecMap_fromSpec_eq_ofIdealTop, hK]
+  obtain ⟨p, hp⟩ : ∃ p, IsPullback (ofIdealSpec K).subschemeι p (Spec.map ψ ≫ hU.fromSpec)
+      I.subschemeι := h ▸ ⟨_, I.isPullback_comap_subschemeι _⟩
+  exact ⟨(ofIdealSpecSubschemeIso K).inv ≫ p, hp.of_iso (ofIdealSpecSubschemeIso K) (Iso.refl _)
+    (Iso.refl _) (Iso.refl _) (by simp) (by simp) (by simp) (by simp)⟩
+
+/-- Let `φ : Γ(X, U) → T` be an étale ring homomorphism on an affine open `U`, and let `K` be the
+extension to `T` of the ideal of sections of `I` on `U`. Let `z` be a point of `V(I)` whose image in
+`X` is the image of a point `y` of `Spec T`. Then there is an étale morphism from `Spec (T ⧸ K)` to
+`V(I)`, compatible with the morphisms to `X`, whose image contains `z`. -/
+theorem exists_etale_subscheme (I : X.IdealSheafData) {U : X.Opens} (hU : IsAffineOpen U)
+    {T : Type u} [CommRing T] {φ : Γ(X, U) →+* T} (hφ : φ.Etale) {K : Ideal T}
+    (hK : (I.ideal ⟨U, hU⟩).map φ = K) {y : Spec (.of T)} {z : I.subscheme}
+    (hy : hU.fromSpec (Spec.map (CommRingCat.ofHom φ) y) = I.subschemeι z) :
+    ∃ q : Spec (.of (T ⧸ K)) ⟶ I.subscheme, Etale q ∧ z ∈ Set.range q ∧
+      q ≫ I.subschemeι = Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk K)) ≫
+        Spec.map (CommRingCat.ofHom φ) ≫ hU.fromSpec := by
+  obtain ⟨q, hq⟩ := I.exists_isPullback_specMap_quotientMk hU (ψ := CommRingCat.ofHom φ) hK
+  have : Etale (Spec.map (CommRingCat.ofHom φ)) := by
+    rwa [HasRingHomProperty.Spec_iff (P := @Etale)]
+  obtain ⟨w, -, hw⟩ := Scheme.exists_preimage_of_isPullback hq y z hy
+  exact ⟨q, MorphismProperty.of_isPullback (P := @Etale) hq inferInstance, ⟨w, hw⟩, hq.w.symm⟩
 
 /-- If the inverse image of an ideal sheaf along an affine chart is defined by `J`, its ideal
 of sections on the chart's image corresponds to `J` under the coordinate ring isomorphism. -/

@@ -416,6 +416,18 @@ theorem exists_neighborFacet_eq_some_of_mem {d : ℕ} (M : SimplicialMesh (d + 1
   obtain ⟨b, hb⟩ := exists_range_faceOpposite_points_eq_of_subset hsub
   exact ⟨b, M.neighborFacet_eq_some_iff.2 ⟨hij, hb⟩⟩
 
+/-- An interval mesh has connected stars, since distinct intervals meeting at a point
+share a facet. -/
+theorem hasConnectedStars_one (M : SimplicialMesh 1) : M.HasConnectedStars := by
+  rw [hasConnectedStars_iff]
+  intro x i j hi hj
+  by_cases hij : i = j
+  · subst j
+    exact .refl
+  obtain ⟨a, ha⟩ := M.exists_closedInterior_inter_subset_faceOpposite hij
+  obtain ⟨b, hb⟩ := M.exists_neighborFacet_eq_some_of_mem rfl (Ne.symm hij) (ha ⟨hi, hj⟩) hj
+  exact .single ⟨M.sharesFacet_iff_exists_neighborFacet_eq_some.mpr ⟨a, b, hb⟩, hi, hj⟩
+
 /-- The weight of the oriented facet `(i, a)`, the facet of the cell `i` opposite its vertex `a`:
 `1 / 2` on an interior facet, which is seen once from each of its two cells, and `1` on a
 boundary facet. -/

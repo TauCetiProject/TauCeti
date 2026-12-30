@@ -70,7 +70,8 @@ rest on the factorisation `|√x - √y| (√x + √y) = |x - y|` for nonnegativ
 The modular `√(1 + t²) - 1` is at most `|t|` and `t² / 2` and is locally Lipschitz,
 `t ↦ √(c + t²)` is `1`-Lipschitz for every `c ≥ 0`, and
 `|t / √(t² + p)| ≤ 1` for `p ≥ 0`. The map `y ↦ y / √(1 - y²)` inverts `t ↦ t / √(1 + t²)`, and
-`y ↦ √(1 - y²) / y` recovers `|t|` from `1 / √(1 + t²)`. For `d ≠ 0` and `0 ≤ c`, a square
+`y ↦ √(1 - y²) / y` recovers `|t|` from `1 / √(1 + t²)`, and `(√(1 + x²))⁻¹` is a strictly
+decreasing function of `|x|`. For `d ≠ 0` and `0 ≤ c`, a square
 factor cancels against its absolute value, `|d| (√(d² c p))⁻¹ = (√c)⁻¹ (√p)⁻¹`, as in changes of
 variables. For `p > 0` the substitution `t ↦ t + √(t² + p)` is positive and maps `ℝ` onto
 `(0, ∞)`, and for `c > 0` the map `y ↦ y (√(y² + c) − y)` is strictly increasing on `ℝ`. For
@@ -753,6 +754,18 @@ theorem lipschitzOnWith_sqrt_Ici {ε : ℝ} (hε : 0 < ε) :
 /-- For every real `t`, `1 ≤ √(1 + t²)`. -/
 theorem one_le_sqrt_one_add_sq (t : ℝ) : 1 ≤ √(1 + t ^ 2) :=
   one_le_sqrt.mpr (by nlinarith [sq_nonneg t])
+
+/-- The reciprocal `(√(1 + x²))⁻¹` decreases with `|x|`. -/
+theorem inv_sqrt_one_add_sq_le_iff {x y : ℝ} :
+    (√(1 + x ^ 2))⁻¹ ≤ (√(1 + y ^ 2))⁻¹ ↔ |y| ≤ |x| := by
+  rw [inv_le_inv₀ (by positivity) (by positivity), sqrt_le_sqrt_iff (by positivity),
+    add_le_add_iff_left, sq_le_sq]
+
+/-- The reciprocal `(√(1 + x²))⁻¹` strictly decreases with `|x|`. -/
+theorem inv_sqrt_one_add_sq_lt_iff {x y : ℝ} :
+    (√(1 + x ^ 2))⁻¹ < (√(1 + y ^ 2))⁻¹ ↔ |y| < |x| := by
+  rw [inv_lt_inv₀ (by positivity) (by positivity), sqrt_lt_sqrt_iff (by positivity),
+    add_lt_add_iff_left, sq_lt_sq]
 
 /-- Scaling both legs of a right triangle by the positive leg rescales its hypotenuse. -/
 theorem sqrt_one_add_div_sq {b : ℝ} (hb : 0 < b) (a : ℝ) :

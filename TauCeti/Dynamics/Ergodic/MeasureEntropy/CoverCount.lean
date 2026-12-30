@@ -92,12 +92,13 @@ theorem IsInlSeparated.iteratedPartitionLabel_eq {ζ : X → ι ⊕ Unit} {U : S
   · simp at hk
   · rfl
 
-/-- The itineraries of length `n` of the points of `X` take at most `card s * 2 ^ n` values for a
-dynamical cover `s` by an entourage separating the `Sum.inl` values of `ζ`. -/
+/-- The itineraries of length `n` of the points of a set `F` take at most `card s * 2 ^ n` values,
+for a dynamical cover `s` of `F` by an entourage separating the `Sum.inl` values of `ζ`. -/
 theorem IsInlSeparated.exists_finset_iteratedPartitionLabel {ζ : X → ι ⊕ Unit} {U : SetRel X X}
-    (h : IsInlSeparated ζ U) {T : X → X} {n : ℕ} {s : Finset X} (hs : IsDynCoverOf T univ U n s) :
+    (h : IsInlSeparated ζ U) {T : X → X} {F : Set X} {n : ℕ} {s : Finset X}
+    (hs : IsDynCoverOf T F U n s) :
     ∃ S : Finset (Fin n → ι ⊕ Unit), S.card ≤ s.card * 2 ^ n ∧
-      ∀ z, iteratedPartitionLabel T ζ n z ∈ S := by
+      ∀ z ∈ F, iteratedPartitionLabel T ζ n z ∈ S := by
   classical
   -- A point of the cover and a pattern of `Sum.inl` positions determine the itinerary.
   let G : X × (Fin n → Bool) → Fin n → ι ⊕ Unit := fun p ↦
@@ -105,10 +106,10 @@ theorem IsInlSeparated.exists_finset_iteratedPartitionLabel {ζ : X → ι ⊕ U
         (fun k ↦ (iteratedPartitionLabel T ζ n z k).isLeft) = p.2 then
       iteratedPartitionLabel T ζ n hp.choose
     else fun _ ↦ .inr ()
-  refine ⟨(s ×ˢ (Finset.univ : Finset (Fin n → Bool))).image G, ?_, fun z ↦ ?_⟩
+  refine ⟨(s ×ˢ (Finset.univ : Finset (Fin n → Bool))).image G, ?_, fun z hzF ↦ ?_⟩
   · refine Finset.card_image_le.trans ?_
     simp [Finset.card_univ, Fintype.card_bool]
-  · obtain ⟨y, hy, hzy⟩ := hs (mem_univ z)
+  · obtain ⟨y, hy, hzy⟩ := hs hzF
     have hp : ∃ z', (z', y) ∈ dynEntourage T U n ∧
         (fun k ↦ (iteratedPartitionLabel T ζ n z' k).isLeft) =
           fun k ↦ (iteratedPartitionLabel T ζ n z k).isLeft := ⟨z, hzy, rfl⟩
@@ -129,7 +130,7 @@ theorem countablePartitionEntropy_iteratedPartitionLabel_le_ofReal_log_card_mul_
       ENNReal.ofReal (Real.log (s.card * 2 ^ n)) := by
   obtain ⟨S, hS, hmem⟩ := h.exists_finset_iteratedPartitionLabel hs
   refine (countablePartitionEntropy_le_ofReal_log_card
-    (measurable_iteratedPartitionLabel hT hζ n) S hmem).trans ?_
+    (measurable_iteratedPartitionLabel hT hζ n) S fun z ↦ hmem z (mem_univ z)).trans ?_
   rcases S.eq_empty_or_nonempty with rfl | hne
   · simp
   refine ENNReal.ofReal_le_ofReal (Real.log_le_log (by exact_mod_cast hne.card_pos) ?_)

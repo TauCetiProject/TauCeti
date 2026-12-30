@@ -42,6 +42,8 @@ which is split by `TauCeti.QuaternionAlgebra.oneEquivMatrix`.
 
 * `TauCeti.exists_eq_sq_sub_mul_sq_of_not_anisotropic`: an isotropic ternary form `⟨1, -a, -b⟩`
   exhibits `b` in the form `x² - a y²`.
+* `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_of_eq_sq_sub_mul_sq`: over a commutative ring
+  in which `2` is invertible, `ℍ[R,a,b]` splits if `a` and `b = x² - a y²` are units.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_tfae`: the splitting criterion.
 * `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_iff_not_forall_isUnit` and
   `TauCeti.QuaternionAlgebra.forall_isUnit_or_nonempty_algEquiv_matrix`: `ℍ[K,a,b]` is split
@@ -92,6 +94,20 @@ end Field
 
 namespace QuaternionAlgebra
 
+/-- Over a commutative ring in which `2` is invertible, `ℍ[R,a,b]` is split for units `a` and
+`b = x² - a y²`: `b` is the norm of the unit `x + y √a` of `R[√a]`. -/
+theorem nonempty_algEquiv_matrix_of_eq_sq_sub_mul_sq {R : Type*} [CommRing R] [Invertible (2 : R)]
+    (a b : Rˣ) {x y : R} (h : (b : R) = x ^ 2 - a * y ^ 2) :
+    Nonempty (ℍ[R,(a : R),(b : R)] ≃ₐ[R] Matrix (Fin 2) (Fin 2) R) := by
+  have hz : (⟨x, y⟩ : QuadraticAlgebra R (a : R) 0).norm = b := by
+    rw [QuadraticAlgebra.norm_def, h]; ring
+  have hu : IsUnit (⟨x, y⟩ : QuadraticAlgebra R (a : R) 0) :=
+    QuadraticAlgebra.isUnit_iff_norm_isUnit.mpr (hz ▸ b.isUnit)
+  have hb : (b : R) = (hu.unit : QuadraticAlgebra R (a : R) 0).norm * (1 : Rˣ) := by simp [hz]
+  rw [hb]
+  exact ⟨((normMulEquiv _ _ _ hu.unit).trans
+    (_root_.QuaternionAlgebra.swapEquiv (a : R) ((1 : Rˣ) : R))).trans (oneEquivMatrix a)⟩
+
 variable {K : Type*} [Field K] [Invertible (2 : K)]
 
 /-- An isotropic norm form of `ℍ[K,a,b]` exhibits `b` in the form `x² - a y²`. -/
@@ -141,14 +157,9 @@ theorem nonempty_algEquiv_matrix_tfae :
   tfae_have 5 → 3 := exists_eq_sq_sub_mul_sq_of_not_anisotropic_normForm a.ne_zero
   tfae_have 3 → 2 := fun ⟨x, y, h⟩ => ⟨⟨x, y⟩, by
     rw [QuadraticAlgebra.norm_def, h]; ring⟩
-  tfae_have 2 → 1 := by
-    rintro ⟨z, hz⟩
-    have hu : IsUnit z := QuadraticAlgebra.isUnit_iff_norm_isUnit.mpr (hz ▸ b.isUnit)
-    have hb : (b : K) = (hu.unit : QuadraticAlgebra K (a : K) 0).norm * (1 : Kˣ) := by
-      simp [hz]
-    rw [hb]
-    exact ⟨((normMulEquiv _ _ _ hu.unit).trans
-      (_root_.QuaternionAlgebra.swapEquiv (a : K) ((1 : Kˣ) : K))).trans (oneEquivMatrix a)⟩
+  tfae_have 2 → 3 := fun ⟨z, hz⟩ => ⟨z.re, z.im, by
+    rw [← hz, QuadraticAlgebra.norm_def]; ring⟩
+  tfae_have 3 → 1 := fun ⟨_, _, h⟩ => nonempty_algEquiv_matrix_of_eq_sq_sub_mul_sq a b h
   tfae_have 3 → 4 := by
     rintro ⟨x, y, h⟩ hQ
     have := hQ ![x, y, 1] (by

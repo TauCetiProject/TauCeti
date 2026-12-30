@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Preorder.Chain
-public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.Order.Partition.Finpartition
 
-import TauCeti.Data.Fintype.Fiber.Basic
-import TauCeti.Order.Interval.Set.Basic
-import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.Order.Interval.Set.Pi
 import TauCeti.Order.Partition.Fin
 import TauCeti.Order.Partition.MaxChain
@@ -29,15 +26,10 @@ principal ideal of `Q_n` is a product `Q_{b_1} × ⋯ × Q_{b_m}` with `b_1 + �
 Exponential structures are the posets to which the exponential formula for set partitions extends,
 with `xⁿ / (n! M(n))` in place of `xⁿ / n!`.
 
-For an element `π` of `Q_n`, a choice of such numbers `b_1, …, b_m` is a partition of `n`, the
-*type* of `π`. It plays the role of the block sizes of a set partition: the exponential formula
-weights `π` by a product over the parts of its type.
-
 ## Main definitions
 
 * `TauCeti.IsExponentialStructure Q`: the sequence `Q` of posets is an exponential structure.
 * `TauCeti.ExponentialStructure.denom Q n`: the number `M(n)` of minimal elements of `Q n`.
-* `TauCeti.IsExponentialStructure.type`: the type of an element of `Q n`, a partition of `n`.
 
 ## Main results
 
@@ -49,38 +41,20 @@ weights `π` by a product over the parts of its type.
   ideals; the decomposition of the intervals `[ρ, π]` need not be assumed.
 * `TauCeti.isExponentialStructure_finpartition`: the partition lattices `Π_n` form an exponential
   structure, with denominators `1` (`TauCeti.ExponentialStructure.denom_finpartition`).
-* `TauCeti.IsExponentialStructure.nonempty_orderIso_Iic`,
-  `TauCeti.IsExponentialStructure.nonempty_orderIso_Icc`: the elements below `π`, and the interval
-  `[ρ, π]` for every minimal `ρ ≤ π`, decompose along the parts of the type of `π`.
-* `TauCeti.IsExponentialStructure.nonempty_orderIso_Ici`: the elements above `π` form the partition
-  lattice `Π_k`, where `k` is the number of parts of the type of `π`.
-* `TauCeti.IsExponentialStructure.type_eq_ones_iff`,
-  `TauCeti.IsExponentialStructure.type_eq_indiscrete_iff`: the minimal elements are those of type
-  `(1, …, 1)`, and the greatest element is the one of type `(n)`.
-* `TauCeti.IsExponentialStructure.natCard_isMin_and_le`: the number of minimal elements below `π` is
-  the product of the denominators `M(i)` over the parts `i` of the type of `π`.
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Definition 5.5.1, the discussion after
-  it, and, for `natCard_isMin_and_le`, the proof of Lemma 5.5.3.
+* R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Definition 5.5.1 and the discussion after
+  it.
 * R. P. Stanley, *Exponential structures*, Studies in Applied Mathematics 59 (1978), Section 2.
-* The definitions and most results are adapted from
+* The definitions are adapted from `IsExponentialStructure` and `denomSeq` in
+  `EnumerativeCombinatorics/Definitions.lean`, and `nonempty_orderIso_Ici_of_isMin` and
+  `isExponentialStructure_iff` from `IsExponentialStructure.nonempty_orderIso_Icc_of_isMin` in
+  `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructure.lean` and
+  `IsExponentialStructure.nonempty_orderIso_Icc_of_orderIso_Iic` in
+  `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructureType.lean`, of
   https://github.com/AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache-2.0), commit
-  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`:
-  * `IsExponentialStructure`, `ExponentialStructure.denom` and `IsExponentialStructure.type` from
-    `IsExponentialStructure`, `denomSeq` and `expType` in
-    `EnumerativeCombinatorics/Definitions.lean`;
-  * `nonempty_orderIso_Ici_of_isMin`, `nonempty_orderIso_Iic` and `nonempty_orderIso_Ici` from
-    `IsExponentialStructure.nonempty_orderIso_Icc_of_isMin`,
-    `IsExponentialStructure.exists_realization_expType` and
-    `IsExponentialStructure.nonempty_orderIso_Icc_expRank` in
-    `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructure.lean`;
-  * `isExponentialStructure_iff` and `nonempty_orderIso_Icc` from
-    `IsExponentialStructure.nonempty_orderIso_Icc_of_orderIso_Iic` in
-    `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructureType.lean`;
-  * `natCard_isMin_and_le` from `IsExponentialStructure.card_isMin_Iic_eq_prod_denomSeq` in
-    `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructureFormula.lean`.
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
 -/
 
 public section
@@ -214,125 +188,6 @@ theorem isExponentialStructure_finpartition :
       ⟨e.trans (.piCongrLeft' _ σ.parts.equivFin)⟩⟩
     rw [Equiv.sum_comp σ.parts.equivFin.symm fun B : σ.parts => #B.val,
       sum_coe_sort σ.parts card, σ.sum_card_parts, card_fin]
-
-namespace IsExponentialStructure
-
-/-! ### Types -/
-
-variable {n : ℕ} {π ρ : Q n}
-
-/-- There is a partition of `n` with parts `b j` such that the elements below `π` form the product
-of the `Q (b j)`. -/
-private theorem exists_partition (hQ : IsExponentialStructure Q) (π : Q n) :
-    ∃ (p : n.Partition) (m : ℕ) (b : Fin m → ℕ), univ.val.map b = p.parts ∧
-      Nonempty (Set.Iic π ≃o ((j : Fin m) → Q (b j))) := by
-  obtain ⟨-, -, -, -, -, hlower⟩ := isExponentialStructure_iff.1 hQ
-  obtain ⟨m, b, hb, hsum, he⟩ := hlower n π
-  exact ⟨⟨univ.val.map b, by simpa using hb, by simpa only [sum_map_val] using hsum⟩, m, b, rfl, he⟩
-
-/-- The *type* `λ(π)` of an element `π` of the member `Q n` of an exponential structure: the
-partition of `n` whose parts are numbers `b j` as in the definition of an exponential structure, for
-which the elements below `π` form the product of the `Q (b j)`
-(`TauCeti.IsExponentialStructure.nonempty_orderIso_Iic`). It is chosen among the partitions of `n`
-with this property. For every minimal `ρ ≤ π`, the interval `[ρ, π]` is then the product of the
-lattices of partitions of `Fin (b j)` (`TauCeti.IsExponentialStructure.nonempty_orderIso_Icc`). -/
-noncomputable def type (hQ : IsExponentialStructure Q) (π : Q n) : n.Partition :=
-  (hQ.exists_partition π).choose
-
-/-- If the numbers `b j` are the parts of the type of `π`, in any order, then the elements below `π`
-form the product of the `Q (b j)`. -/
-theorem nonempty_orderIso_Iic (hQ : IsExponentialStructure Q) {ι : Type*} [Fintype ι] {b : ι → ℕ}
-    (hb : univ.val.map b = (hQ.type π).parts) :
-    Nonempty (Set.Iic π ≃o ((j : ι) → Q (b j))) := by
-  obtain ⟨m, c, hc, ⟨f⟩⟩ := (hQ.exists_partition π).choose_spec
-  obtain ⟨σ, rfl⟩ := Function.exists_equiv_of_map_univ_eq (hb.trans hc.symm)
-  exact ⟨f.trans (.piCongrLeft' _ σ.symm)⟩
-
-/-- If the numbers `b j` are the parts of the type of `π`, in any order, and `ρ ≤ π` is minimal,
-then the interval `[ρ, π]` is the product of the lattices of partitions of `Fin (b j)`. -/
-theorem nonempty_orderIso_Icc (hQ : IsExponentialStructure Q) (hρ : IsMin ρ) (hρπ : ρ ≤ π)
-    {ι : Type*} [Fintype ι] {b : ι → ℕ} (hb : univ.val.map b = (hQ.type π).parts) :
-    Nonempty (Set.Icc ρ π ≃o ((j : ι) → Finpartition (univ : Finset (Fin (b j))))) := by
-  obtain ⟨f⟩ := hQ.nonempty_orderIso_Iic hb
-  exact f.nonempty_orderIso_Icc_pi_of_isMin hρ hρπ fun _ _ => hQ.nonempty_orderIso_Ici_of_isMin
-
-/-- The elements above `π` form the lattice of partitions of `Fin k`, where `k` is the number of
-parts of the type of `π`. -/
-theorem nonempty_orderIso_Ici (hQ : IsExponentialStructure Q) (π : Q n) :
-    Nonempty (Set.Ici π ≃o
-      Finpartition (univ : Finset (Fin (Multiset.card (hQ.type π).parts)))) := by
-  obtain ⟨ρ, hρ, hρπ⟩ := hQ.exists_isMin_le π
-  obtain ⟨e⟩ := hQ.nonempty_orderIso_Ici_of_isMin hρ
-  obtain ⟨i⟩ := e.nonempty_orderIso_Ici_fin hρπ
-  obtain ⟨f⟩ := e.nonempty_orderIso_Icc_fin hρπ
-  obtain ⟨g⟩ := hQ.nonempty_orderIso_Icc hρ hρπ (Multiset.map_univ_coe _)
-  generalize e ⟨π, hρπ⟩ = σ at i f
-  suffices h : #σ.parts = Multiset.card (hQ.type π).parts from h ▸ ⟨i⟩
-  -- compare the ranks of the two decompositions of the interval `[ρ, π]`
-  have hrank := (f.symm.trans g).sum_card_sub_one_eq_of_pi_finpartition
-  simp only [card_fin] at hrank
-  have hσ : ∑ B : σ.parts, (#B.val - 1) = n - #σ.parts := by
-    rw [sum_coe_sort σ.parts fun B => #B - 1, σ.sum_card_sub_one, card_fin]
-  have hπ : ∑ i : (hQ.type π).parts, ((i : ℕ) - 1) = n - Multiset.card (hQ.type π).parts := by
-    rw [sum_tsub_distrib _ fun i _ => (hQ.type π).parts_pos Multiset.coe_mem,
-      ← Multiset.sum_eq_sum_coe, (hQ.type π).parts_sum]
-    simp
-  have hσn : #σ.parts ≤ n := σ.card_parts_le_card.trans_eq (card_fin n)
-  have hπn := (hQ.type π).card_parts_le
-  omega
-
-/-- For `n ≠ 0`, if the elements above `π` in `Q n` form the lattice of partitions of `Fin k` with
-`k ≠ 0`, then the type of `π` has `k` parts. -/
-theorem card_parts_type_eq (hQ : IsExponentialStructure Q) (hn : n ≠ 0) {k : ℕ} (hk : k ≠ 0)
-    (e : Set.Ici π ≃o Finpartition (univ : Finset (Fin k))) :
-    Multiset.card (hQ.type π).parts = k := by
-  obtain ⟨f⟩ := hQ.nonempty_orderIso_Ici π
-  have : NeZero k := ⟨hk⟩
-  have : NeZero (Multiset.card (hQ.type π).parts) :=
-    ⟨fun h => (hQ.type π).parts_ne_zero hn (Multiset.card_eq_zero.1 h)⟩
-  simpa using OrderIso.card_eq_of_finpartition univ_nonempty univ_nonempty (f.symm.trans e)
-
-/-- The elements of type `(n)` are the greatest elements of `Q n`. -/
-@[simp]
-theorem type_eq_indiscrete_iff (hQ : IsExponentialStructure Q) :
-    hQ.type π = .indiscrete n ↔ IsTop π := by
-  obtain ⟨t, ht⟩ := hQ.exists_isTop n
-  obtain ⟨e⟩ := hQ.nonempty_orderIso_Ici π
-  rw [← Nat.Partition.card_parts_le_one_iff, ← isExponentialStructure_finpartition.subsingleton_iff,
-    ← e.toEquiv.subsingleton_congr, Set.subsingleton_coe, Set.subsingleton_Ici_iff]
-  exact ⟨fun h => ht.mono (h (ht π)), IsTop.isMax⟩
-
-/-- The elements of type `(1, …, 1)` are the minimal elements of `Q n`. -/
-@[simp]
-theorem type_eq_ones_iff (hQ : IsExponentialStructure Q) :
-    hQ.type π = Nat.Partition.ones n ↔ IsMin π := by
-  obtain ⟨f⟩ := hQ.nonempty_orderIso_Iic (π := π) (Multiset.map_univ_coe _)
-  rw [_root_.Nat.Partition.eq_ones_iff, ← Set.subsingleton_Iic_iff, ← Set.subsingleton_coe]
-  refine ⟨fun h => ?_, fun _ x hx => ?_⟩
-  · have (i : (hQ.type π).parts) : Subsingleton (Q i) :=
-      hQ.subsingleton_iff.2 (h i Multiset.coe_mem).le
-    exact f.injective.subsingleton
-  · rw [← Multiset.map_univ_coe (hQ.type π).parts] at hx
-    obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 hx
-    have (j : (hQ.type π).parts) : Nonempty (Q j) := ⟨(hQ.exists_isTop j).choose⟩
-    have := f.symm.injective.subsingleton
-    have := (Function.surjective_eval (β := fun j : (hQ.type π).parts => Q j) i).subsingleton
-    exact (hQ.subsingleton_iff.1 this).antisymm ((hQ.type π).parts_pos Multiset.coe_mem)
-
-/-- The number of minimal elements below `π` is the product of the denominators `M(i)` over the
-parts `i` of the type of `π`. -/
-theorem natCard_isMin_and_le (hQ : IsExponentialStructure Q) (π : Q n) :
-    Nat.card {ρ : Q n // IsMin ρ ∧ ρ ≤ π} =
-      ((hQ.type π).parts.map (ExponentialStructure.denom Q)).prod := by
-  obtain ⟨f⟩ := hQ.nonempty_orderIso_Iic (π := π) (Multiset.map_univ_coe _)
-  have e : {ρ : Q n // IsMin ρ ∧ ρ ≤ π} ≃ {x : (i : (hQ.type π).parts) → Q i // IsMin x} :=
-    ((Equiv.subtypeEquivRight fun _ => and_comm).trans
-      (Equiv.subtypeSubtypeEquivSubtypeInter (· ≤ π) IsMin).symm).trans
-      (f.toEquiv.subtypeEquiv fun _ => Set.Iic.isMin_coe.trans (OrderIso.isMin_apply f).symm)
-  rw [Nat.card_congr e, Pi.card_isMin, ← Multiset.map_univ, prod_map_val]
-  simp only [ExponentialStructure.denom_def]
-
-end IsExponentialStructure
 
 namespace ExponentialStructure
 
