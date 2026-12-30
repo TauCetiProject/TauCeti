@@ -109,7 +109,7 @@ theorem weightSpace_tensorProduct_eq_iSup (hM : ⨆ μ, weightSpace R M μ = ⊤
     (hN : ⨆ ν, weightSpace R N ν = ⊤) (χ : Dual K H) :
     weightSpace R (M ⊗[K] N) χ = ⨆ μ, Submodule.map₂ (TensorProduct.mk K M N)
       (weightSpace R M μ) (weightSpace R N (χ - μ)) :=
-  Submodule.eq_iSup_map₂_mk_of_iSupIndep hM hN (iSupIndep_weightSpace R _) map₂_mk_weightSpace_le χ
+  (iSupIndep_weightSpace R _).eq_iSup_map₂_mk hM hN map₂_mk_weightSpace_le χ
 
 /-- **Weight multiplicities of a tensor product.** For weight modules `M` and `N` with
 finite-dimensional weight spaces, `dim (M ⊗ N)_χ = ∑_μ dim M_μ · dim N_{χ - μ}`. If infinitely
@@ -121,8 +121,8 @@ theorem finrank_weightSpace_tensorProduct (hM : ⨆ μ, weightSpace R M μ = ⊤
       ∑ᶠ μ, finrank K (weightSpace R M μ) * finrank K (weightSpace R N (χ - μ)) := by
   classical
   rw [weightSpace_tensorProduct_eq_iSup hM hN]
-  exact Submodule.finrank_iSup_map₂_mk_eq_finsum
-    (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_weightSpace R M) hM)
+  exact (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+    (iSupIndep_weightSpace R M) hM).finrank_iSup_map₂_mk_eq_finsum
     (DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_weightSpace R N) hN) χ
 
 /-! ### Closure of category `O` under tensor products -/

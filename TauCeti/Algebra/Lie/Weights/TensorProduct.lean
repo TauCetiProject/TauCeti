@@ -26,7 +26,7 @@ over any commutative ring. The reverse inclusion is not a computation but a coun
 a field, in finite dimensions and with `M` and `N` triangularizable, the pure tensors of weight
 vectors already span `M ⊗ N`, so the coarse family indexed by `χ` refines the independent family of
 weight spaces of `M ⊗ N` and must agree with it termwise
-(`iSupIndep.le_iff_eq_of_iSup_eq_top`).
+(`iSupIndep.eq_iSup_map₂_mk`).
 
 ## Main results
 
@@ -213,8 +213,7 @@ theorem eigenspace_tensorProduct_eq_iSup_map₂_of_iSup_eq_top
       ⨆ a : ℤ, Submodule.map₂ (TensorProduct.mk K M N) ((toEnd K L M h).eigenspace (a : K))
         ((toEnd K L N h).eigenspace ((j - a : ℤ) : K)) :=
   -- The eigenspaces at the integers are independent, and eigenvalues add on pure tensors.
-  Submodule.eq_iSup_map₂_mk_of_iSupIndep hM hN
-    ((toEnd K L (M ⊗[K] N) h).eigenspaces_iSupIndep.comp Int.cast_injective)
+  ((toEnd K L (M ⊗[K] N) h).eigenspaces_iSupIndep.comp Int.cast_injective).eq_iSup_map₂_mk hM hN
     (fun a b ↦ (map₂_mk_eigenspace_le _ _).trans_eq (by rw [Function.comp_apply, Int.cast_add])) j
 
 end Eigenspace
@@ -265,29 +264,19 @@ variable {K L M N}
 `M ⊗ N` is the supremum, over the pairs of weights `(μ, ν)` with `μ + ν = χ`, of the submodules
 spanned by the pure tensors `m ⊗ₜ n` with `m` of weight `μ` and `n` of weight `ν`.
 
-One inclusion is `TauCeti.map₂_mk_genWeightSpace_le`. For the other, the family on the right has
-supremum `⊤`, and it lies inside the independent family of weight spaces of `M ⊗ N`, so
-`iSupIndep.le_iff_eq_of_iSup_eq_top` makes the two families agree term by term. -/
+This is `iSupIndep.eq_iSup_map₂_mk` for the independent family of weight spaces of `M ⊗ N`: those
+of `M` and of `N` have supremum `⊤`, and weights add by `TauCeti.map₂_mk_genWeightSpace_le`. -/
 theorem genWeightSpace_tensorProduct_eq_iSup (χ : L → K) :
     (genWeightSpace (M ⊗[K] N) χ).toSubmodule
       = ⨆ (μ : L → K) (ν : L → K) (_ : μ + ν = χ), Submodule.map₂ (TensorProduct.mk K M N)
           (genWeightSpace M μ).toSubmodule (genWeightSpace N ν).toSubmodule := by
-  let p : (L → K) → Submodule K (M ⊗[K] N) := fun ξ ↦
-    ⨆ (μ : L → K) (ν : L → K) (_ : μ + ν = ξ), Submodule.map₂ (TensorProduct.mk K M N)
-      (genWeightSpace M μ).toSubmodule (genWeightSpace N ν).toSubmodule
-  let q : (L → K) → Submodule K (M ⊗[K] N) := fun ξ ↦ (genWeightSpace (M ⊗[K] N) ξ).toSubmodule
-  have hle : p ≤ q := fun ξ ↦
-    iSup₂_le fun μ ν ↦ iSup_le fun hμν ↦ hμν ▸ map₂_mk_genWeightSpace_le M N μ ν
-  have hptop : ⨆ ξ, p ξ = ⊤ := by
-    rw [← iSup_map₂_mk_genWeightSpace_eq_top K L M N]
-    simp only [p]
-    rw [iSup_comm]
-    refine iSup_congr fun μ ↦ ?_
-    rw [iSup_comm]
-    exact iSup_congr fun ν ↦ iSup_iSup_eq_right
-  have hindep : iSupIndep q :=
-    LieSubmodule.iSupIndep_toSubmodule.mpr (iSupIndep_genWeightSpace K L (M ⊗[K] N))
-  exact (congr_fun ((hindep.le_iff_eq_of_iSup_eq_top hptop).mp hle) χ).symm
+  rw [(LieSubmodule.iSupIndep_toSubmodule.mpr
+    (iSupIndep_genWeightSpace K L (M ⊗[K] N))).eq_iSup_map₂_mk
+      (LieSubmodule.iSup_toSubmodule_eq_top.mpr (iSup_genWeightSpace_eq_top K L M))
+      (LieSubmodule.iSup_toSubmodule_eq_top.mpr (iSup_genWeightSpace_eq_top K L N))
+      (map₂_mk_genWeightSpace_le M N) χ]
+  -- For each `μ`, the only `ν` with `μ + ν = χ` is `χ - μ`.
+  simp only [← eq_sub_iff_add_eq', iSup_iSup_eq_left]
 
 /-- **The weight-space decomposition of a tensor product, indexed by weights.** The generalized
 `χ`-weight space of `M ⊗ N` is the supremum, over the pairs of a weight of `M` and a weight of `N`

@@ -212,7 +212,7 @@ theorem IsTypeOneWeightModule.finrank_weightSpace_tensor (hq : IsGenericQuantumP
         Module.finrank K (weightSpace D q N (nu - a)) := by
   classical
   rw [← (tensorEquiv K U M N).finrank_map_eq, hM.map_tensorEquiv_weightSpace hN]
-  exact Submodule.finrank_iSup_map₂_mk_eq_finsum (hM.isInternal_weightSpace hq)
+  exact (hM.isInternal_weightSpace hq).finrank_iSup_map₂_mk_eq_finsum
     (hN.isInternal_weightSpace hq) nu
 
 /-! ### Nilpotence -/
