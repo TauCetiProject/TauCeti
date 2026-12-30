@@ -11,7 +11,8 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Bas
 /-!
 # Similarity systems of maps `x ↦ a • x + b`
 
-In a normed space the map `x ↦ a • x + b` multiplies distances by `‖a‖`. So the maps
+Let `E` be a normed group with an action of a normed ring for which `‖a • x‖ = ‖a‖ * ‖x‖`, for
+example a normed space. The map `x ↦ a • x + b` of `E` multiplies distances by `‖a‖`. So the maps
 `x ↦ a i • x + b i` with `0 < ‖a i‖ < 1` form a similarity system, with the ratios `‖a i‖`. For a
 normed field acting on itself these are the maps `z ↦ a i * z + b i`.
 
@@ -25,11 +26,11 @@ public section
 
 namespace TauCeti
 
-variable {ι 𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  (a : ι → 𝕜) (b : ι → E) (ha₀ : ∀ i, a i ≠ 0) (ha₁ : ∀ i, ‖a i‖ < 1)
+variable {ι 𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
+  [NormSMulClass 𝕜 E] (a : ι → 𝕜) (b : ι → E) (ha₀ : ∀ i, a i ≠ 0) (ha₁ : ∀ i, ‖a i‖ < 1)
 
-/-- The iterated function system of the maps `x ↦ a i • x + b i` of a normed space, where
-`0 < ‖a i‖ < 1`. Its ratios are the norms `‖a i‖`. -/
+/-- The iterated function system of the maps `x ↦ a i • x + b i`, where `0 < ‖a i‖ < 1` and the
+action satisfies `‖a • x‖ = ‖a‖ * ‖x‖`, as in a normed space. Its ratios are the norms `‖a i‖`. -/
 def smulAddIFS : IFS ι E where
   toFun i x := a i • x + b i
   ratio i := ‖a i‖₊

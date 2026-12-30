@@ -14,6 +14,7 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMu
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.ExactOverlap
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Interior
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Schief
 
 /-!
@@ -107,8 +108,9 @@ theorem isAttractor_reflectionIFS : reflectionIFS.IsAttractor (Icc 0 1) where
 theorem strongOpenSetCondition_reflectionIFS :
     reflectionIFS.StrongOpenSetCondition (Icc 0 1) := by
   refine IFS.strongOpenSetCondition_iff.2 ⟨Ioo 0 1, isOpen_Ioo, ⟨1 / 2, by norm_num⟩,
-    fun i x ⟨hx₀, hx₁⟩ ↦ ?_, fun i j hij ↦ disjoint_left.2 ?_⟩
-  · fin_cases i <;> simp <;> constructor <;> linarith
+    fun i ↦ ?_, fun i j hij ↦ disjoint_left.2 ?_⟩
+  · simpa only [interior_Icc] using (isSimilarity_reflectionIFS.isOpenMap i).mapsTo_interior
+      (isAttractor_reflectionIFS.mapsTo i)
   · rintro _ ⟨x, ⟨-, hx₁⟩, rfl⟩ ⟨y, ⟨-, hy₁⟩, h⟩
     fin_cases i <;> fin_cases j <;> simp at hij h <;> linarith
 
@@ -178,11 +180,11 @@ theorem isAttractor_quarterTurnIFS : quarterTurnIFS.IsAttractor (Icc 0 1 ×ℂ I
 theorem strongOpenSetCondition_quarterTurnIFS :
     quarterTurnIFS.StrongOpenSetCondition (Icc 0 1 ×ℂ Icc 0 1) := by
   refine IFS.strongOpenSetCondition_iff.2 ⟨Ioo 0 1 ×ℂ Ioo 0 1, isOpen_Ioo.reProdIm isOpen_Ioo,
-    ⟨⟨1 / 2, 1 / 2⟩, by norm_num [Complex.mem_reProdIm]⟩, fun i z hz ↦ ?_,
+    ⟨⟨1 / 2, 1 / 2⟩, by norm_num [Complex.mem_reProdIm]⟩, fun i ↦ ?_,
     fun i j hij ↦ disjoint_left.2 ?_⟩
-  · simp only [Complex.mem_reProdIm, mem_Ioo] at hz
-    simp only [Complex.mem_reProdIm, mem_Ioo, quarterTurnIFS_re, quarterTurnIFS_im]
-    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> fin_cases i <;> simp <;> linarith
+  · simpa only [Complex.interior_reProdIm, interior_Icc] using
+      (isSimilarity_quarterTurnIFS.isOpenMap i).mapsTo_interior
+        (isAttractor_quarterTurnIFS.mapsTo i)
   · rintro _ ⟨z, hz, rfl⟩ ⟨w, hw, h⟩
     simp only [Complex.mem_reProdIm, mem_Ioo] at hz hw
     have hre := congrArg Complex.re h

@@ -91,6 +91,10 @@ theorem goldenMeanIFS_ratio : goldenMeanIFS.ratio = ![1 / 2, 1 / 4] := by
   ext i
   fin_cases i <;> simp [goldenMeanIFS]
 
+/-- The maps `x ↦ x/2`, `x ↦ x/4 + 1/2` form a similarity system. -/
+theorem isSimilarity_goldenMeanIFS : goldenMeanIFS.IsSimilarity :=
+  isSimilarity_smulAddIFS _ _ _ _
+
 /-- The golden-mean system is a similarity system. -/
 theorem isSimilarity_goldenMean : goldenMean.IsSimilarity where
   dist_image e x y := by

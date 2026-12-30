@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.OfDigits
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CodingMap
+public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Basic
 
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.SMulAdd
 
@@ -20,6 +21,7 @@ Mathlib's `Real.ofDigits`, is the coding map of this iterated function system.
 ## Main definitions and results
 
 * `TauCeti.digitIFS`: the system of the maps `x ↦ (x + d) / b`.
+* `TauCeti.isSimilarity_digitIFS`: it is a similarity system.
 * `TauCeti.isCodingMap_ofDigits`: `Real.ofDigits` is a coding map for it.
 * `TauCeti.isAttractor_digitIFS`: its attractor is `[0, 1]`.
 -/
@@ -48,6 +50,10 @@ theorem digitIFS_apply (hb : 1 < b) (d : Fin b) (x : ℝ) : digitIFS hb d x = (x
 @[simp]
 theorem digitIFS_ratio (hb : 1 < b) (d : Fin b) : (digitIFS hb).ratio d = (b : ℝ≥0)⁻¹ := by
   simp [digitIFS]
+
+/-- The maps `x ↦ (x + d) / b` form a similarity system. -/
+theorem isSimilarity_digitIFS (hb : 1 < b) : (digitIFS hb).IsSimilarity :=
+  isSimilarity_smulAddIFS _ _ _ _
 
 /-- The value of a base `b` expansion is a coding map for `TauCeti.digitIFS`. -/
 theorem isCodingMap_ofDigits (hb : 1 < b) : (digitIFS hb).IsCodingMap Real.ofDigits where

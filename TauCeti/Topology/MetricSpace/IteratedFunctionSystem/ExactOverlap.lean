@@ -31,8 +31,8 @@ same composite map, then neither word is a prefix of the other, so the dimension
 
 The reason is that the words that extend `v` are not needed to cover `K`: for every `n > 0`, the
 words of length `n` that do not extend `v` give a system (`TauCeti.IFS.wordSystem`) with the same
-attractor `K` (`TauCeti.IFS.IsAttractor.wordSystem_not_prefix`). For large `n`, the `s`-th powers of
-its ratios sum to less than `1`.
+attractor `K` (`TauCeti.IFS.IsAttractor.wordSystem_not_prefix`). If `n` is the length of `v`, the
+`s`-th powers of its ratios sum to less than `1`.
 
 ## References
 
@@ -90,28 +90,23 @@ theorem upperBoxDim_lt_of_wordMap_image_subset (hK : F.IsAttractor K)
     (hs : ∑ i, F.ratio i ^ s = 1) (hvw : ¬v <+: w) (hwv : ¬w <+: v)
     (h : F.wordMap v '' K ⊆ F.wordMap w '' K) : upperBoxDim K < ENNReal.ofReal s := by
   classical
-  -- The words of length `n` that do not extend `v` have the attractor `K`.
-  set n := max v.length w.length
-  have hv₀ : v ≠ [] := fun hv ↦ hvw (hv ▸ List.nil_prefix)
-  have hn₀ : 0 < n := lt_max_of_lt_left (List.length_pos_iff.2 hv₀)
+  -- The words of the length of `v` that do not extend `v`, that is, all but `v`, have the
+  -- attractor `K`.
+  have hn₀ : 0 < v.length := List.length_pos_iff.2 fun hv ↦ hvw (hv ▸ List.nil_prefix)
   have hG := hK.wordSystem_not_prefix hvw hwv h hn₀
-  set G := F.wordSystem (fun u : {u : Fin n → ι // ¬v <+: List.ofFn u} ↦ List.ofFn u.val)
+  set G := F.wordSystem (fun u : {u : Fin v.length → ι // ¬v <+: List.ofFn u} ↦ List.ofFn u.val)
     fun _ ↦ List.ofFn_eq_nil_iff.not.2 hn₀.ne'
-  have : Nonempty {u : Fin n → ι // ¬v <+: List.ofFn u} := hG.nonempty_index
+  have : Nonempty {u : Fin v.length → ι // ¬v <+: List.ofFn u} := hG.nonempty_index
   obtain ⟨t, ht, -⟩ := NNReal.existsUnique_sum_rpow_eq_one G.ratio_pos G.ratio_lt_one
-  -- A word of length `n` that extends `v` is missing in the sum over the ratios of `G`.
-  obtain ⟨i⟩ := hK.nonempty_index
-  obtain ⟨a, ha⟩ : ∃ a : Fin n → ι, List.ofFn a = v ++ List.replicate (n - v.length) i := by
-    have hl : (v ++ List.replicate (n - v.length) i).length = n := by simp [n]
-    exact ⟨_, (List.ofFn_congr hl _).symm.trans (List.ofFn_get _)⟩
+  -- The word `v` is missing in the sum over the ratios of `G`.
   have hlt : ∑ u, G.ratio u ^ s < 1 := by
     calc ∑ u, G.ratio u ^ s
-        = ∑ u : Fin n → ι with ¬v <+: List.ofFn u, F.wordRatio (List.ofFn u) ^ s :=
+        = ∑ u : Fin v.length → ι with ¬v <+: List.ofFn u, F.wordRatio (List.ofFn u) ^ s :=
           by simpa only [G, wordSystem_ratio] using (Finset.sum_subtype _ (by simp)
-            fun u : Fin n → ι ↦ F.wordRatio (List.ofFn u) ^ s).symm
-      _ < ∑ u : Fin n → ι, F.wordRatio (List.ofFn u) ^ s :=
-          Finset.sum_lt_sum_of_subset (Finset.filter_subset _ _) (Finset.mem_univ a)
-            (by simp [ha]) (NNReal.rpow_pos (F.wordRatio_pos _)) fun _ _ _ ↦ zero_le
+            fun u : Fin v.length → ι ↦ F.wordRatio (List.ofFn u) ^ s).symm
+      _ < ∑ u : Fin v.length → ι, F.wordRatio (List.ofFn u) ^ s :=
+          Finset.sum_lt_sum_of_subset (Finset.filter_subset _ _) (Finset.mem_univ v.get)
+            (by simp [List.ofFn_get]) (NNReal.rpow_pos (F.wordRatio_pos _)) fun _ _ _ ↦ zero_le
       _ = 1 := by rw [F.sum_wordRatio_ofFn_rpow, hs, one_pow]
   have hts : t < s :=
     (NNReal.strictAnti_sum_rpow G.ratio_pos G.ratio_lt_one).lt_iff_gt.1 (hlt.trans_eq ht.symm)
