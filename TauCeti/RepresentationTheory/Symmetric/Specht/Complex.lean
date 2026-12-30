@@ -5,16 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.BaseChange.Intertwiner
-public import TauCeti.RepresentationTheory.Symmetric.Specht.AbsoluteIrreducibility
+public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Character
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Completeness
-public import Mathlib.RepresentationTheory.FinGroupCharZero
--- Non-public: `Complex.isAlgClosed` is what puts `ℂ` in the scope of the orthogonality relations,
--- and `FDRep.nonempty_iso_of_character_eq_of_simple` consumes it; both are used only inside the
--- proofs below, and no statement here mentions algebraic closedness.
-import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
 import TauCeti.RepresentationTheory.CharacterTable.Independence
+import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
+import TauCeti.RepresentationTheory.Symmetric.Specht.AbsoluteIrreducibility
 
 /-!
 # The complex Specht modules classify the irreducible complex representations of `Sₙ`
@@ -26,17 +23,16 @@ nothing is lost and nothing is gained in the passage — the complex Specht modu
 partitions of `n` classify the irreducible complex representations of the symmetric group exactly as
 they classify the rational ones (`TauCeti.partitionEquivSimpleFDRepClasses`).
 
-Simplicity is where the rational theory could fail and does not, and the reason is **absolute
-irreducibility**: irreducibility over `ℚ` alone says nothing about `ℂ ⊗_ℚ S^μ`, but
-`TauCeti.spechtModuleIntertwiningEndAlgEquiv` says the intertwiner algebra of `S^μ` is `ℚ` itself,
-one-dimensional, and the intertwiner space is the kernel of a linear map, so its dimension is
-unchanged by the flat extension `ℚ → ℂ` (`Representation.finrank_intertwiningMap_baseChange`).
-So the complex endomorphism algebra is one-dimensional too, which over `ℂ` is simplicity
-(`FDRep.simple_iff_char_is_norm_one`). The same dimension count with two different partitions is
-`0` on the rational side by Schur's lemma, hence `0` on the complex side, which is distinctness; and
-the partitions of `n` are as many as the conjugacy classes of `Sₙ`, which bounds the number of
-isomorphism classes of simple objects over a field whose group algebra is semisimple, as
-`ℂ[Sₙ]` is, so distinctness already forces exhaustion.
+The rational Specht modules are irreducible (`TauCeti.isIrreducible_spechtModule`) and have only
+scalar equivariant endomorphisms (`TauCeti.algebraMap_intertwiningMap_spechtModule_bijective`).
+Together these give **absolute irreducibility**, which persists under extension of scalars
+(`Representation.isAbsolutelyIrreducible_baseChange_iff`).
+
+By Noether–Deuring (`Representation.nonempty_equiv_baseChange_iff`), two rational Specht modules
+become isomorphic over `ℂ` only if they were already isomorphic over `ℚ`. Thus distinct partitions
+still give non-isomorphic modules (`TauCeti.spechtModule_iso_iff`). Since `ℂ[Sₙ]` is semisimple,
+the number of conjugacy classes of `Sₙ` bounds the number of isomorphism classes of simple objects.
+There are exactly that many partitions of `n`, so the list is complete.
 
 Because the character of `S^μ` is integer-valued (`TauCeti.spechtChar`), the complex characters are
 the same integers read in `ℂ`, and the integer-valued character table of `Sₙ`
@@ -73,7 +69,8 @@ public section
 
 namespace TauCeti
 
-open CategoryTheory Module
+open CategoryTheory
+open _root_.Module (finrank)
 open scoped MonoidAlgebra
 
 variable {n : ℕ}
@@ -113,86 +110,27 @@ theorem finrank_spechtModuleℂ (μ : n.Partition) :
   rw [spechtModuleℂ_def]
   exact Module.finrank_baseChange
 
-/-- **The dimension of an intertwiner space is unchanged by complexification.** This is the whole
-mechanism of the file: the rational intertwiner dimensions, `1` on the diagonal and `0` off it,
-are inherited verbatim by the complex Specht modules. -/
-private theorem finrank_intertwiningMap_spechtModuleℂ (μ ν : n.Partition) :
-    finrank ℂ (Representation.IntertwiningMap (spechtModuleℂ μ).ρ (spechtModuleℂ ν).ρ)
-      = finrank ℚ (Representation.IntertwiningMap (spechtModule (R := ℚ) μ).ρ (spechtModule (R
-        := ℚ) ν).ρ) := by
-  rw [spechtModuleℂ_def, spechtModuleℂ_def, FDRep.of_ρ', FDRep.of_ρ']
-  exact Representation.finrank_intertwiningMap_baseChange _ _
-
 /-! ### Simplicity and distinctness -/
 
-/-- Specht modules of distinct shapes are inequivalent as rational representations. This is
-`TauCeti.spechtModule_iso_iff` read at the level of `Representation.Equiv`. -/
-private theorem isEmpty_equiv_spechtModule {μ ν : n.Partition} (h : μ ≠ ν) :
-    IsEmpty (Representation.Equiv (spechtModule (R := ℚ) μ).ρ (spechtModule (R := ℚ) ν).ρ) := by
-  rw [← not_nonempty_iff]
-  intro hne
-  exact h ((spechtModule_iso_iff μ ν).mp (nonempty_fdRepIso_iff.mpr hne))
-
-/-- Schur's lemma over `ℚ`: there are no nonzero intertwiners between Specht modules of distinct
-shapes. -/
-private theorem finrank_intertwiningMap_spechtModule_eq_zero {μ ν : n.Partition} (h : μ ≠ ν) :
-    finrank ℚ (Representation.IntertwiningMap (spechtModule (R := ℚ) μ).ρ (spechtModule (R := ℚ)
-      ν).ρ) = 0 := by
-  have _ : Representation.IsIrreducible (spechtModule (R := ℚ) μ).ρ := isIrreducible_spechtModule μ
-  have _ : Representation.IsIrreducible (spechtModule (R := ℚ) ν).ρ := isIrreducible_spechtModule ν
-  have _ := isEmpty_equiv_spechtModule h
-  have : Subsingleton (Representation.IntertwiningMap (spechtModule (R := ℚ) μ).ρ (spechtModule
-    (R := ℚ) ν).ρ) :=
-    inferInstance
-  exact Module.finrank_zero_of_subsingleton
-
-/-- **The character inner product of two complex Specht modules is the rational intertwiner
-dimension times `|Sₙ|`.** Unnormalized, because this is the shape both
-`FDRep.simple_iff_char_is_norm_one` and `FDRep.char_orthonormal` consume. -/
-private theorem sum_character_spechtModuleℂ_mul_character_spechtModuleℂ_inv_eq_finrank_mul_card
-    (μ ν : n.Partition) :
-    ∑ σ : Equiv.Perm (Fin n),
-        (spechtModuleℂ μ).character σ * (spechtModuleℂ ν).character σ⁻¹
-      = (finrank ℚ (Representation.IntertwiningMap (spechtModule (R := ℚ) ν).ρ (spechtModule (R
-        := ℚ) μ).ρ) : ℂ) *
-        (Nat.card (Equiv.Perm (Fin n)) : ℂ) := by
-  have h := Representation.card_inv_mul_sum_char_mul_char_eq_finrank
-    (spechtModuleℂ ν).ρ (spechtModuleℂ μ).ρ
-  rw [finrank_intertwiningMap_spechtModuleℂ] at h
-  have hN : ((Nat.card (Equiv.Perm (Fin n)) : ℂ)) ≠ 0 :=
-    Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  field_simp at h
-  rw [mul_comm]
-  exact h
-
-/-- **The complex Specht module is simple.** Its endomorphism algebra is one-dimensional, because
-that of the rational Specht module is (`TauCeti.spechtModuleIntertwiningEndAlgEquiv`) and the
-dimension survives complexification; over `ℂ` a one-dimensional endomorphism algebra is
-simplicity. -/
+/-- **The complex Specht module is simple.** The rational Specht module is absolutely irreducible,
+so it remains irreducible over `ℂ`. -/
 instance instSimpleSpechtModuleℂ (μ : n.Partition) : Simple (spechtModuleℂ μ) := by
-  have hend : finrank ℚ
-      (Representation.IntertwiningMap (spechtModule (R := ℚ) μ).ρ (spechtModule (R := ℚ) μ).ρ) =
-        1 := by
-    obtain ⟨t⟩ := YoungTableau.nonempty (YoungDiagram.ofPartition μ)
-    have h : spechtFormRadical (R := ℚ) μ ≠ ⊤ :=
-      spechtFormRadical_ne_top_of_natCard_colSubgroup_ne_zero t
-        (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-    rw [(spechtModuleIntertwiningEndAlgEquiv h).toLinearEquiv.finrank_eq]
-    exact Module.finrank_self ℚ
-  rw [FDRep.simple_iff_char_is_norm_one,
-    sum_character_spechtModuleℂ_mul_character_spechtModuleℂ_inv_eq_finrank_mul_card, hend]
-  simp
+  have hirr := isIrreducible_spechtModule (k := ℚ) μ
+  have hrad : spechtFormRadical (R := ℚ) μ ≠ ⊤ :=
+    (spechtFormRadical_eq_bot μ).trans_ne bot_ne_top
+  have habs := hirr.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective
+    (algebraMap_intertwiningMap_spechtModule_bijective hrad).surjective
+  rw [FDRep.simple_iff_isIrreducible, spechtModuleℂ_def, FDRep.of_ρ']
+  exact (Representation.isAbsolutelyIrreducible_baseChange_iff.mpr habs).isIrreducible
 
 /-- **Complex Specht modules of distinct shapes are non-isomorphic.** -/
 @[simp]
 theorem spechtModuleℂ_iso_iff (μ ν : n.Partition) :
     Nonempty (spechtModuleℂ μ ≅ spechtModuleℂ ν) ↔ μ = ν := by
-  refine ⟨fun hiso => ?_, by rintro rfl; exact ⟨Iso.refl _⟩⟩
-  by_contra hne
-  have h := FDRep.char_orthonormal (spechtModuleℂ μ) (spechtModuleℂ ν)
-  rw [sum_character_spechtModuleℂ_mul_character_spechtModuleℂ_inv_eq_finrank_mul_card,
-    finrank_intertwiningMap_spechtModule_eq_zero (Ne.symm hne)] at h
-  simp [hiso] at h
+  rw [← spechtModule_iso_iff μ ν]
+  simpa only [spechtModuleℂ_def, nonempty_fdRepIso_iff, FDRep.of_ρ'] using
+    Representation.nonempty_equiv_baseChange_iff (L := ℂ)
+      (spechtModule (R := ℚ) μ).ρ (spechtModule (R := ℚ) ν).ρ
 
 /-- **A complex Specht module is determined by its character.** A simple object of `FDRep ℂ Sₙ` is
 determined by its character (`FDRep.nonempty_iso_of_character_eq_of_simple`), and complex Specht

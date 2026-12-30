@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+public import TauCeti.Geometry.Manifold.ContMDiffMap.SubtypeVal
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
@@ -241,7 +242,7 @@ variable [∀ x, Nonempty (V x)]
 /-- Restriction of a section to an open subset, in the pullback bundle along its inclusion. -/
 def restrict (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
     Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯ :=
-  s.pullback (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)
+  s.pullback (ContMDiffMap.subtypeVal U : C^n⟮I, U; I, M⟯)
 
 /-- Restriction keeps the value at each point of the open subset. -/
 -- Normalize the bundled inclusion in the implicit pullback-fibre type for simplification.
@@ -251,7 +252,7 @@ theorem restrict_apply (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) (x : U) :
 
 /-- Restriction to an open subset is pullback along its inclusion. -/
 theorem restrict_eq_pullback (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
-    s.restrict U = s.pullback (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) :=
+    s.restrict U = s.pullback (ContMDiffMap.subtypeVal U : C^n⟮I, U; I, M⟯) :=
   (rfl)
 
 /-- An ambient section that agrees on an open neighbourhood with a section of the pullback
@@ -300,7 +301,7 @@ theorem restrict_add (s t : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
 @[simp]
 theorem restrict_sub (s t : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
     (s - t).restrict U = s.restrict U - t.restrict U :=
-  map_sub (pullbackLinearMap I F n V (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)) s t
+  map_sub (pullbackLinearMap I F n V (ContMDiffMap.subtypeVal U : C^n⟮I, U; I, M⟯)) s t
 
 @[simp]
 theorem restrict_smul (c : 𝕜) (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
@@ -311,7 +312,7 @@ theorem restrict_smul (c : 𝕜) (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
 @[simp]
 theorem restrict_smul_function (f : C^n⟮I, M; 𝕜⟯) (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
     (f • s).restrict U =
-      f.comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) • s.restrict U :=
+      f.comp (ContMDiffMap.subtypeVal U : C^n⟮I, U; I, M⟯) • s.restrict U :=
   pullback_smul_function f s _
 
 variable (I F n V) in
@@ -319,7 +320,7 @@ variable (I F n V) in
 def restrictLinearMap (U : Opens M) :
     Cₛ^n⟮I; F, V⟯ →ₗ[𝕜]
       Cₛ^n⟮I; F, (⟨Subtype.val, continuous_subtypeVal⟩ : C(U, M)) *ᵖ V⟯ :=
-  pullbackLinearMap I F n V (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯)
+  pullbackLinearMap I F n V (ContMDiffMap.subtypeVal U : C^n⟮I, U; I, M⟯)
 
 -- As for `restrict_apply`, normalize the inclusion in the implicit pullback-bundle type.
 @[simp]
@@ -428,7 +429,7 @@ theorem pullback_smul_function_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜
 theorem restrict_smul_function_of_normedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯)
     (s : Cₛ^n⟮I; F, V⟯) (U : Opens M) :
     (f • s).restrict U =
-      f.comp (⟨Subtype.val, contMDiff_subtypeVal⟩ : C^n⟮I, U; I, M⟯) • s.restrict U :=
+      f.comp (ContMDiffMap.subtypeVal U : C^n⟮I, U; I, M⟯) • s.restrict U :=
   pullback_smul_function_of_normedAlgebra f s _
 
 end Pullback

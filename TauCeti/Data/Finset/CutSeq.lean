@@ -26,8 +26,9 @@ obtained from such products by inclusion–exclusion.
 They also describe the cuts of `{0, …, n - 1}` into consecutive blocks, some of which may be empty.
 The index of the block containing `i` is the gap number `T.gapIndex (i + 1)`, which counts the cut
 points that are at most `i`; `Finset.gapIndex_eq_iff_cutSeq` describes the blocks, and
-`Finset.card_filter_gapIndex_add_one_eq` says that each has the size of the corresponding gap of the
-cut sequence.
+`Finset.card_filter_gapIndex_add_one_eq` says that, if no element of `T` exceeds `n`, each has the
+size of the corresponding gap of the cut sequence. In that case the gaps add up to `n`
+(`Finset.sum_cutSeq_succ_sub_castSucc`).
 
 ## References
 
@@ -40,7 +41,9 @@ cut sequence.
   `EnumerativeCombinatorics/Definitions.lean`; the insertion lemmas are the counterparts, for a new
   largest cut point, of `EnumerativeCombinatorics.shiftedSort_insert` and of the product recursion
   in `EnumerativeCombinatorics.hessDet_shiftedSort`, in
-  `EnumerativeCombinatorics/InclusionExclusion/Determinant.lean`.
+  `EnumerativeCombinatorics/InclusionExclusion/Determinant.lean`. The sum of the gaps is
+  `sum_gaps_of_forall_le` in `EnumerativeCombinatorics/IncidenceAlgebra/RankSelection.lean`, proved
+  here from the sizes of the blocks instead of by induction.
 -/
 
 public section
@@ -159,6 +162,14 @@ theorem card_filter_gapIndex_add_one_eq (hT : ∀ t ∈ T, t ≤ n) (l : Fin (#T
   have hle : T.cutSeq n l.succ ≤ n := by simpa using monotone_cutSeq_iff.2 hT (Fin.le_last l.succ)
   simp only [gapIndex_eq_iff_cutSeq (Nat.succ_pos _) (Nat.succ_le_of_lt (Fin.is_lt _)),
     Nat.lt_succ_iff, Nat.succ_le_iff, Fin.card_filter_le_val_lt, min_eq_right hle]
+
+/-- If no element of `T` exceeds `n`, then the gaps of the cut sequence of `T` ending at `n` add up
+to `n`: they are the sizes of the blocks into which `T` cuts `{0, …, n - 1}`. -/
+theorem sum_cutSeq_succ_sub_castSucc (hT : ∀ t ∈ T, t ≤ n) :
+    ∑ l : Fin (#T + 1), (T.cutSeq n l.succ - T.cutSeq n l.castSucc) = n := by
+  simpa only [card_filter_gapIndex_add_one_eq hT, card_univ, Fintype.card_fin] using
+    (card_eq_sum_card_fiberwise (s := (univ : Finset (Fin n))) (t := univ)
+      (f := fun i : Fin n ↦ T.gapIndex (i + 1)) (by simp)).symm
 
 /-- Inserting a new largest cut point `m` cuts the last gap of the cut sequence ending at `n`: the
 new sequence is the cut sequence of `T` ending at `m`, followed by `n`. -/

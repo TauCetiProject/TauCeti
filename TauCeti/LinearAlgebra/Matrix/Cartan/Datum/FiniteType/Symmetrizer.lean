@@ -85,9 +85,7 @@ theorem exists_linearCombination_root_simpleTorus (hd : hD.toRootPairing.IsSymme
         D.reflection_linearCombination_root, rootLatticeReflection_apply]
     · rw [hd.apply_reflectionPerm, RootPairing.coroot_reflectionPerm,
         toRootPairing_coreflection_baseIdx, ← map_nsmul, ← hc']
-      rw [coreflection_apply, pairing_root_linearCombination_eq_symmetrizer_mul,
-        pairing_linearCombination_root_coroot, mul_smul, smul_comm]
-      simp [rootLatticeReflection_apply, simpleTorus_def]
+      exact D.linearCombination_simpleTorus_rootLatticeReflection i c
 
 end IsFiniteType
 

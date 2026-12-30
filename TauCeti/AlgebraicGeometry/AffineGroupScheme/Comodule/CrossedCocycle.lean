@@ -7,11 +7,11 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
+public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.DeterminesStabilizer
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Coaction
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
-import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Stabilizer
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
@@ -54,12 +54,12 @@ representing schemes are of finite type: if the restriction of `c'` along `f` ha
 and if each gauge transformation that fixes the restriction also fixes `c'`, then `c'` has a closed
 orbit.
 
-Let `N` be the functor of points of `Spec H`, with `H` of finite type over a Noetherian ring. Then
-for each crossed cocycle `c` of a monoid `Γ` there is a tuple `δ` of elements of `Γ` such that a
-gauge transformation that fixes the values of `c` at `δ` fixes `c`
-(`TauCeti.CrossedCocycle.exists_fin_forall_smul_eq`). The condition remains true if the tuple
-becomes longer. So if each tuple of elements of a group is a part of a tuple with a closed orbit,
-then there is a tuple with a closed orbit that satisfies this condition.
+Let `N` be the functor of points of `Spec H`, with `H` Noetherian. Then for each crossed cocycle `c`
+of a monoid `Γ` there is a tuple `δ` of elements of `Γ` that determines the stabilizer of `c`
+(`TauCeti.crossedCocycleFunctor.exists_finset_determinesStabilizer`): a gauge transformation that
+fixes the values of `c` at `δ` fixes `c`. The condition remains true if the tuple becomes longer. So
+if each tuple of elements of a group is a part of a tuple with a closed orbit, then there is a tuple
+with a closed orbit that satisfies this condition.
 
 ## Main definitions
 
@@ -81,8 +81,9 @@ then there is a tuple with a closed orbit that satisfies this condition.
   the representing scheme.
 * `TauCeti.crossedCocycleFunctor.HasClosedGaugeOrbit.of_forall_smul_eq`: the criterion with the
   stabilizer.
-* `TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_forall_smul_eq`: the existence of a
-  tuple with the same stabilizer as the crossed cocycle and with a closed orbit.
+* `TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_determinesStabilizer`: the
+  existence of a tuple with a closed orbit that determines the stabilizer of the crossed cocycle, if
+  `H` is Noetherian and each tuple is a part of a tuple with a closed orbit.
 * `TauCeti.crossedCocycleFunctor.HasClosedGaugeOrbit.comapOfEq_lift`: the extensions of such a tuple
   have closed orbits.
 
@@ -479,16 +480,17 @@ local notation "𝐏[" k ", " H "]" => HopfAlgebra.pointsFunctor (R := k) (H := 
 
 section Noetherian
 
-variable {k H : Type u} [CommRing k] [IsNoetherianRing k] [CommRing H] [_root_.HopfAlgebra k H]
-  [Algebra.FiniteType k H] {Q : Type v} [Monoid Q]
+variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H]
+  [IsNoetherianRing H] {Q : Type v} [Monoid Q]
   {φ : ∀ R, Q →* MulAut (𝐏[k, H].obj R)}
   {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (n : 𝐏[k, H].obj R),
     𝐏[k, H].map f (φ R q n) = φ T q (𝐏[k, H].map f n)}
 
 /-- Let each tuple of elements of `Γ` be a part of a tuple `ε` such that `c ∘ ε` has a closed orbit.
-Then there is a tuple `δ` such that `c ∘ δ` has a closed orbit and each gauge transformation that
-fixes the values of `c` at `δ` fixes `c`. -/
-theorem exists_hasClosedGaugeOrbit_and_forall_smul_eq {Γ : Type w} [Group Γ] {q : Γ →* Q}
+Then there is a tuple `δ` such that `c ∘ δ` has a closed orbit and `δ` determines the stabilizer of
+`c`. By `DeterminesStabilizer.smul_eq`, each rational gauge transformation that fixes the values of
+`c` at `δ` then fixes `c`. -/
+theorem exists_hasClosedGaugeOrbit_and_determinesStabilizer {Γ : Type w} [Group Γ] {q : Γ →* Q}
     (c : CrossedCocycle ((φ (.of k k)).comp q))
     (hc : ∀ (n : ℕ) (δ : Fin n → Γ), ∃ (m : ℕ) (ε : Fin m → Γ) (t : Fin n → Fin m), ε ∘ t = δ ∧
       HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift ε))
@@ -496,10 +498,13 @@ theorem exists_hasClosedGaugeOrbit_and_forall_smul_eq {Γ : Type w} [Group Γ] {
     ∃ (n : ℕ) (δ : Fin n → Γ),
       HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))
         (c.comap (FreeGroup.lift δ)) ∧
-      ∀ g : 𝐏[k, H].obj (.of k k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
-  obtain ⟨n, δ, hδ⟩ := c.exists_fin_forall_smul_eq (hφ := hφ)
-  obtain ⟨m, ε, t, rfl, hε⟩ := hc n δ
-  exact ⟨m, ε, hε, fun g hg ↦ hδ g fun i ↦ hg (t i)⟩
+      DeterminesStabilizer 𝐏[k, H] (fun R ↦ (φ R).comp q) (fun _ _ f γ n ↦ hφ f (q γ) n) c
+        (Set.range δ) := by
+  obtain ⟨S, hS⟩ := exists_finset_determinesStabilizer
+    (φ := fun R ↦ (φ R).comp q) (hφ := fun _ _ f γ n ↦ hφ f (q γ) n) c
+  obtain ⟨m, ε, t, ht, hε⟩ := hc S.card fun i ↦ S.equivFin.symm i
+  exact ⟨m, ε, hε, hS.mono fun γ hγ ↦
+    ⟨t (S.equivFin ⟨γ, hγ⟩), by simpa using congrFun ht (S.equivFin ⟨γ, hγ⟩)⟩⟩
 
 end Noetherian
 

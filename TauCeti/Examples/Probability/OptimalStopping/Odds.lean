@@ -213,7 +213,7 @@ example (hR : ∀ i, Measurable (R i)) (h : IsRelativeRanks μ n R) :
     (fun i _ ↦ (measurableSet_eq_fun (hR i) measurable_const).nullMeasurableSet) h
     (Nat.le_add_left 1 _) (Nat.lt_iff_add_one_le.mp (oddsThreshold_lt hn))
   rw [thresholdWinProb_add_one_eq_oneSuccessProb, ← secretaryValue_eq_oneSuccessProb_oddsThreshold,
-    funext (thresholdRule_apply (n := n) (R := R)), Nat.add_sub_cancel] at hrule
+    thresholdRule, funext (rankRule_const_apply n _ {0} R), Nat.add_sub_cancel] at hrule
   exact hrule
 
 end Secretary

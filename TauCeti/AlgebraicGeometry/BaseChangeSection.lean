@@ -31,6 +31,8 @@ projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change al
 (`disjoint_range_graphSection_of_comp_eq`). A section `x₀` of `f` induces a section
 `baseChangeSection` on each base change `T ×_S X`: the graph of the `T`-point `T ⟶ S ⟶ X`
 (`basePoint`), so its projection formulas and naturality in `T` follow from those of graphs.
+A morphism over `S` carries the base point of a section to that of its image
+(`basePoint_comp_homMk`).
 Swapping the factors of a paired map yields the graph of its first component followed by base
 change along its second component (`lift_left_comp_pullbackSymmetry_hom`).
 Postcomposing a point with a monomorphism over the base also makes its graph a pullback
@@ -276,6 +278,16 @@ lemma basePoint_left (T : Over S) : (basePoint hx₀ T).left = T.hom ≫ x₀ :=
 lemma comp_basePoint {T' T : Over S} (φ : T' ⟶ T) : φ ≫ basePoint hx₀ T = basePoint hx₀ T' := by
   ext
   simp [Over.w_assoc φ]
+
+/-- A morphism `φ : X ⟶ Y` over `S` carries the base point of a section `x₀` of `X` to the base
+point of the section `x₀ ≫ φ` of `Y`. -/
+@[reassoc (attr := simp)]
+lemma basePoint_comp_homMk {Y : Scheme.{u}} {g : Y ⟶ S} (φ : X ⟶ Y) (hφ : φ ≫ g = f)
+    (T : Over S) :
+    basePoint hx₀ T ≫ Over.homMk (V := Over.mk g) φ hφ =
+      basePoint (x₀ := x₀ ≫ φ) (by rw [Category.assoc, hφ, hx₀]) T := by
+  ext
+  simp
 
 variable (f x₀)
 

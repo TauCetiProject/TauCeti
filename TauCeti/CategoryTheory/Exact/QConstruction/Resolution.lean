@@ -279,24 +279,6 @@ private theorem isThin_costructuredArrow [F.Faithful] (d : (objProp E F.essImage
 
 variable [F.Full] [F.Faithful]
 
-/-- If the essential image of `F` is closed under admissible subobjects, every Q-morphism
-`F W ⟶ Y` to an object `Y` in it is represented by a span `F W ↞ F M ↣ Y` whose deflation is the
-image of a deflation `M ↠ W`. -/
-private theorem exists_homMk_map (hF' : E'.ReflectsConflations E F)
-    (hsub : ∀ {S : ShortComplex C}, E.Conflation S → F.essImage S.X₂ → F.essImage S.X₁)
-    {W : B} {Y : C} (hY : F.essImage Y) (u : mk E (F.obj W) ⟶ mk E Y) :
-    ∃ (M : B) (p : M ⟶ W) (hp : E'.IsDeflation p) (i : F.obj M ⟶ Y) (hi : E.IsInflation i),
-      homMk (F.map p) (hF.map_isDeflation hp) i hi = u := by
-  obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective u
-  obtain ⟨Z, q, w, hS⟩ := (ConflationClass.isInflation_iff E.toConflationClass _).1 hi
-  obtain ⟨M', ⟨e⟩⟩ := hsub hS hY
-  have hp' : E.IsDeflation (F.map (F.preimage (e.hom ≫ p))) := by
-    rw [F.map_preimage]
-    exact E.isDeflation_comp _ _ (E.isDeflation_of_isIso _) hp
-  exact ⟨M', F.preimage (e.hom ≫ p),
-    hF'.isDeflation_of_isDeflation_map hp' fun _ hS ↦ hsub hS (F.obj_mem_essImage _), e.hom ≫ i,
-    E.isInflation_comp _ _ (E.isInflation_of_isIso _) hi, homMk_eq_homMk_iff.2 ⟨e, by simp, rfl⟩⟩
-
 /-- If the span `F W ↞ F M ↣ Y` factors through an inflation `j : F W' ↣ Y` by the image of a
 Q-morphism `W ⟶ W'`, its inflation factors through `j` by the image of an inflation `M ↣ W'`. -/
 private theorem exists_isInflation_map_comp_eq {W M W' : B} {Y : C} {p : M ⟶ W}
@@ -319,7 +301,7 @@ private theorem contractibleSpace_classifyingSpace_costructuredArrow_toEssImage
     ContractibleSpace (classifyingSpace (CostructuredArrow (toEssImage hF) ⟨mk E Y, hY⟩)) := by
   have := isThin_costructuredArrow hF ⟨mk E Y, hY⟩
   choose M p hp i hi h using fun A : CostructuredArrow (toEssImage hF) ⟨mk E Y, hY⟩ ↦
-    exists_homMk_map hF hF' hsub (W := A.left.obj) hY A.hom.hom
+    exists_homMk_map_eq hF hF' hsub (X := A.left.obj) hY A.hom.hom
   have h0 : E.IsInflation (0 : F.obj 0 ⟶ Y) :=
     comp_zero (f := F.mapZeroObject.hom) ▸ E.isInflation_comp F.mapZeroObject.hom 0
       (E.isInflation_of_isIso _) (E.isInflation_zero Y)

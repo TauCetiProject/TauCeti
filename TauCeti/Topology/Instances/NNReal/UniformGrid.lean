@@ -230,7 +230,8 @@ theorem exists_tendsto_grid_div {t : ℝ≥0} (ht0 : 0 < t) {N : ℕ} (htN : t �
     have h := TauCeti.tendsto_map_coe_Iio_atTop_of_mem_Ioc
       (J := Icc (0 : ℝ≥0) (N : ℝ≥0)) (r := 0) (u := u) (N := M)
       (show (0 : ℝ≥0) ∈ Icc (0 : ℝ≥0) (N : ℝ≥0) from ⟨le_rfl, zero_le⟩)
-      hu hfine ⟨⟨ht0.le, htN⟩, ht0⟩ hji
+      hu (fun _ hc _ _ hcd ↦ TauCeti.eventually_exists_mem_Ico hfine hc hcd)
+      ⟨⟨ht0.le, htN⟩, ht0⟩ hji
     rw [map_coe_Iio_atTop t] at h
     simpa only [u] using h
   have hright : Tendsto (fun n : ℕ ↦ ((i n : ℝ≥0) + 1) / (n : ℝ≥0)) atTop (𝓝[≥] t) := by

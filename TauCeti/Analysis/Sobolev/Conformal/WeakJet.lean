@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.Cutoff
 public import TauCeti.Analysis.Sobolev.Conformal.WeakDeriv
+import TauCeti.Analysis.Sobolev.Conformal.Decay
 import TauCeti.Analysis.Sobolev.Conformal.Exhaustion
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Mollification
@@ -41,7 +42,10 @@ exponent are proved. The existence of the exhaustion is a hypothesis here.
 
 ## Main results
 
+* `TauCeti.ConformalSobolev.IsWeakJet.ae_eq_orthonormalJet`: a weak jet whose value is a `C¹` map is
+  the orthonormal jet of that map.
 * `TauCeti.ConformalSobolev.IsWeakJet.ae_eq_zero`: a weak jet with vanishing value vanishes.
+* `TauCeti.ConformalSobolev.continuousValue_injective`: the Sobolev embedding is injective.
 * `TauCeti.ConformalSobolev.IsWeakJet.cutoffCoeff`: the Leibniz rule for a `C¹` function.
 * `TauCeti.ConformalSobolev.IsWeakJet.toLp_mem_W1p_of_isCompact`: weak jets in `Lᵖ` with compact
   support in `U` lie in `W^{1,p}_0`.
@@ -85,15 +89,40 @@ theorem IsWeakJet.congr_ae {hU : IsOpen U} (hf : IsWeakJet hU ρ f) {g : ℝ × 
   (HasWeakFDerivOn.congr_ae hf (h.mono fun z hz ↦ by simp only [hz])).congr_ae_deriv
     (h.mono fun z hz ↦ by simp only [jetForm_def, hz])
 
+/-- **The weak jet of a `C¹` map is its orthonormal jet.** A weak jet whose value agrees almost
+everywhere on `U` with a map `ξ` of class `C¹` on `U` agrees almost everywhere on `U` with the
+orthonormal jet of `ξ`. -/
+theorem IsWeakJet.ae_eq_orthonormalJet [CompleteSpace V] (hρ : IsWeight U ρ)
+    (hf : IsWeakJet hρ.isOpen ρ f) {ξ : ℝ × ℝ → V} (hξ : ContDiffOn ℝ 1 ξ U)
+    (h : ∀ᵐ z ∂volume.restrict U, (f z).1 = ξ z) :
+    f =ᵐ[volume.restrict U] orthonormalJet ρ ξ := by
+  have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
+    rw [Measure.volume_eq_prod]
+    infer_instance
+  have hD := (HasWeakFDerivOn.congr_ae hf h).ae_eq
+    (hξ.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⟨U, hρ.isOpen⟩))
+  filter_upwards [h, hD, ae_restrict_mem hρ.isOpen.measurableSet] with z h₁ h₂ hz
+  have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
+  rw [orthonormalJet_apply, ← h₂]
+  exact Prod.ext h₁ (Prod.ext (by simp [jetForm_apply, hs]) (by simp [jetForm_apply, hs]))
+
 /-- A weak jet with vanishing value vanishes. -/
 theorem IsWeakJet.ae_eq_zero [CompleteSpace V] (hρ : IsWeight U ρ) (hf : IsWeakJet hρ.isOpen ρ f)
-    (h : ∀ᵐ z ∂volume.restrict U, (f z).1 = 0) : f =ᵐ[volume.restrict U] 0 := by
-  have h₀ := (HasWeakFDerivOn.congr_ae hf h).ae_eq hasWeakFDerivOn_zero
-  filter_upwards [h, h₀, ae_restrict_mem hρ.isOpen.measurableSet] with z h₁ h₂ hz
-  have hs : √(ρ z) ≠ 0 := (Real.sqrt_pos.2 (hρ.pos z hz)).ne'
-  refine Prod.ext h₁ (Prod.ext ?_ ?_)
-  · simpa [jetForm_apply, hs] using congr($h₂ (1, 0))
-  · simpa [jetForm_apply, hs] using congr($h₂ (0, 1))
+    (h : ∀ᵐ z ∂volume.restrict U, (f z).1 = 0) : f =ᵐ[volume.restrict U] 0 :=
+  (hf.ae_eq_orthonormalJet hρ (ξ := 0) contDiffOn_const h).trans
+    (.of_forall fun z ↦ by simp [orthonormalJet_apply])
+
+section ContinuousValue
+
+variable [Fact (1 ≤ p)] [CompleteSpace V]
+
+/-- **The Sobolev embedding is injective.** For a weight of bounded geometry and `2 < p < ∞`, an
+element of `W^{1,p}_0(U, V)` is determined by its continuous representative. -/
+theorem continuousValue_injective (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞) :
+    Function.Injective (continuousValue (V := V) p hρ) :=
+  fun _ _ h ↦ eq_of_eqOn_continuousValue hρ hp hpt fun z _ ↦ by rw [h]
+
+end ContinuousValue
 
 /-- **The Leibniz rule for weak jets.** For a weak jet `f` of `ξ` and a function `χ` that is `C^n`
 on `U` with `n ≠ 0`, the coefficient field of `χ` applied to `f` is a weak jet of `χ ξ`. -/

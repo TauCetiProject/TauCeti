@@ -144,15 +144,6 @@ theorem hom_ext_of_isPullback {S S' : C} {f : S' ⟶ S} {G : Over S} {G' : Over 
   ext1
   exact hg.hom_ext h ((Over.w x).trans (Over.w y).symm)
 
-/-- If `ψ : Over.map f G' ⟶ G` is cartesian over `f : S' ⟶ S`, then composition with `ψ` is a
-bijection from morphisms `T ⟶ G'` over `S'` to morphisms `Over.map f T ⟶ G` over `S`. -/
-theorem bijective_map_comp_of_isPullback {S S' : C} {f : S' ⟶ S} {G : Over S} {G' : Over S'}
-    {ψ : (Over.map f).obj G' ⟶ G} (hψ : IsPullback ψ.left G'.hom G.hom f) (T : Over S') :
-    Function.Bijective fun x : T ⟶ G' ↦ (Over.map f).map x ≫ ψ :=
-  ⟨fun x y h ↦ hom_ext_of_isPullback hψ (by simpa using congrArg CommaMorphism.left h),
-    fun u ↦ ⟨Over.homMk (hψ.lift u.left T.hom (by simp)) (hψ.lift_snd _ _ _),
-      by ext; simp⟩⟩
-
 section PullbackCompMap
 
 variable [HasPullbacks C] {S X Y : C} {r : X ⟶ S} {s : Y ⟶ S}

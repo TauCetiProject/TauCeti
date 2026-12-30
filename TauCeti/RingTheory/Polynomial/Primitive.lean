@@ -34,6 +34,9 @@ field exactly when it has positive degree and is not a product of two polynomial
 over the domain (`Polynomial.irreducible_map_algebraMap_iff_natDegree`). Irreducibility over the
 fraction field does not change under an isomorphism of the coefficient domain
 (`Polynomial.irreducible_map_map_ringEquiv_iff`).
+
+A nonzero prime ideal of `R[X]` which meets the GCD domain `R` in zero contains a primitive
+polynomial (`Ideal.exists_isPrimitive_mem`).
 -/
 
 public section
@@ -41,6 +44,24 @@ public section
 open Polynomial
 
 namespace Polynomial
+
+/-- Every natural power of a primitive polynomial is primitive. -/
+theorem IsPrimitive.pow {R : Type*} [CommRing R] [NormalizedGCDMonoid R] {p : R[X]}
+    (hp : p.IsPrimitive) (n : ℕ) : (p ^ n).IsPrimitive := by
+  induction n with
+  | zero => simp
+  | succ n ih => simpa only [pow_succ] using ih.mul hp
+
+/-- A nonzero prime ideal of `R[X]` which meets the GCD domain `R` in zero contains a primitive
+polynomial. -/
+theorem _root_.Ideal.exists_isPrimitive_mem {R : Type*} [CommRing R] [NormalizedGCDMonoid R]
+    {P : Ideal R[X]} [hP : P.IsPrime] (h0 : P ≠ ⊥) (hR : P.comap C = ⊥) :
+    ∃ f ∈ P, f.IsPrimitive := by
+  obtain ⟨g, hg, hg0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h0
+  refine ⟨g.primPart, ?_, g.isPrimitive_primPart⟩
+  rw [g.eq_C_content_mul_primPart] at hg
+  refine (hP.mem_or_mem hg).resolve_left fun hc ↦ hg0 (content_eq_zero_iff.mp ?_)
+  rwa [← Ideal.mem_bot, ← hR, Ideal.mem_comap]
 
 /-- Reversal preserves primitivity, including for polynomials with zero constant term. -/
 @[simp]

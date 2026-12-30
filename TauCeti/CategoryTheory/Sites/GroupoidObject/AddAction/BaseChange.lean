@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Comma.Over.Pullback
+public import TauCeti.CategoryTheory.Comma.Over.IsPullback
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.AddAction
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.Constructions
 
@@ -111,8 +111,13 @@ lemma baseChangeHom_homR_app {T : (Over Y)ᵒᵖ} (r : unop T ⟶ E' ⊗ C') :
 include hC in
 /-- If `C' ⟶ C` is cartesian over `g`, then `baseChangeHom` is an isomorphism on objects. -/
 lemma isIso_baseChangeHom_homX : IsIso (baseChangeHom hadd hvadd).homX := by
+  have hbij (T : Over Y) : Function.Bijective fun x : T ⟶ C' ↦ (Over.map g).map x ≫ ψC := by
+    convert (Over.homEquivOfIsPullback hC T).bijective using 1
+    funext x
+    ext
+    simp
   have (T : (Over Y)ᵒᵖ) : IsIso ((baseChangeHom hadd hvadd).homX.app T) :=
-    (isIso_iff_bijective _).2 (Over.bijective_map_comp_of_isPullback hC (unop T))
+    (isIso_iff_bijective _).2 (hbij (unop T))
   exact NatIso.isIso_of_isIso_app _
 
 include hE hC in
@@ -123,10 +128,12 @@ lemma isIso_baseChangeHom_homR : IsIso (baseChangeHom hadd hvadd).homR := by
   have hbij (T : Over Y) : Function.Bijective fun r : T ⟶ E' ⊗ C' ↦
       (Over.map g).map r ≫ baseChangeArrows (ψE := ψE) (ψC := ψC) := by
     convert homEquivToProd.symm.bijective.comp
-      (((Over.bijective_map_comp_of_isPullback hE T).prodMap
-        (Over.bijective_map_comp_of_isPullback hC T)).comp homEquivToProd.bijective) using 1
+      (((Over.homEquivOfIsPullback hE T).bijective.prodMap
+        (Over.homEquivOfIsPullback hC T).bijective).comp homEquivToProd.bijective) using 1
     funext r
-    simp [homEquivToProd, comp_lift]
+    simp only [Function.comp_apply, Prod.map, homEquivToProd, Equiv.coe_fn_mk,
+      Equiv.coe_fn_symm_mk, baseChangeArrows, comp_lift]
+    congr 1 <;> ext <;> simp
   have (T : (Over Y)ᵒᵖ) : IsIso ((baseChangeHom hadd hvadd).homR.app T) :=
     (isIso_iff_bijective _).2 (hbij (unop T))
   exact NatIso.isIso_of_isIso_app _
