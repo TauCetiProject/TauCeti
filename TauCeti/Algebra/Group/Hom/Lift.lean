@@ -18,9 +18,9 @@ is `MonoidHom.codLift`. This gives
 coefficient descent whenever the coefficient map is injective and the values of a character
 already lie in its image.
 
-Dually, a homomorphism out of a group factors through a surjective group homomorphism if and only
-if it kills the kernel of that surjection, and the factorization is then unique. The target only
-needs to be a monoid: a homomorphism out of a group lands in the units.
+Dually, a homomorphism out of a group factors uniquely through a surjective homomorphism
+if and only if it kills the kernel of that surjection. Both targets need only a multiplication
+with a two-sided identity, or an addition with a two-sided zero in the additive case.
 
 The homomorphisms that lift `φ` through a fixed `π` form the subtype `MonoidHom.LiftThrough π φ`.
 -/
@@ -82,23 +82,27 @@ theorem existsUnique_comp_eq_iff_of_injective (χ : M →* P) (f : N →* P)
   exact ⟨χ.codLift f hf hχ, comp_codLift χ f hf hχ,
     fun ψ hψ ↦ eq_codLift χ f hf hχ ψ hψ⟩
 
-/-- A homomorphism out of a group factors uniquely through a surjective group homomorphism if and
-only if it kills the kernel of that surjection. The target may be any monoid. -/
+/-- A homomorphism out of a group factors uniquely through a surjective homomorphism if and
+only if it kills the kernel of that surjection. Neither target needs associative multiplication. -/
 @[to_additive /-- An additive homomorphism out of an additive group factors uniquely through a
-surjective additive group homomorphism if and only if it kills the kernel of that surjection. The
-target may be any additive monoid. -/]
-theorem existsUnique_comp_eq_iff_ker_le {G H M : Type*} [Group G] [Group H] [Monoid M]
+surjective additive homomorphism if and only if it kills the kernel of that surjection.
+Neither target needs associative addition. -/]
+theorem existsUnique_comp_eq_iff_ker_le {G H M : Type*} [Group G] [MulOneClass H] [MulOneClass M]
     (χ : G →* M) (f : G →* H) (hf : Function.Surjective f) :
     (∃! ψ : H →* M, ψ.comp f = χ) ↔ f.ker ≤ χ.ker := by
-  refine ⟨fun ⟨ψ, hψ, _⟩ g hg => by
-    rw [mem_ker, ← hψ, comp_apply, (mem_ker).mp hg, map_one], fun hχ => ?_⟩
-  -- `χ` lands in the units of `M`, where `f` lifts through any homomorphism killing its kernel.
-  have hker : f.ker ≤ χ.toHomUnits.ker := fun g hg => by
-    simpa [mem_ker, Units.ext_iff] using hχ hg
-  have hcomp : ((Units.coeHom M).comp (f.liftOfSurjective hf ⟨χ.toHomUnits, hker⟩)).comp f = χ := by
-    ext g
-    simp
-  exact ⟨_, hcomp, fun ψ hψ => (cancel_right hf).mp (hψ.trans hcomp.symm)⟩
+  refine ⟨fun ⟨ψ, hψ, _⟩ g hg ↦ by
+    rw [mem_ker, ← hψ, comp_apply, mem_ker.mp hg, map_one], fun hχ ↦ ?_⟩
+  have h : Function.FactorsThrough χ f :=
+    fun _ _ he ↦ χ.eq_iff.mpr (hχ (f.eq_iff.mp he))
+  let ψ : H → M := Function.extend f χ (fun _ ↦ 1)
+  have he (x : G) : ψ (f x) = χ x := h.extend_apply _ x
+  let φ : H →* M :=
+    { toFun := ψ
+      map_one' := by rw [← map_one f, he, map_one]
+      map_mul' := hf.forall.mpr fun x ↦ hf.forall.mpr fun y ↦ by
+        rw [← map_mul, he, he, he, map_mul] }
+  have hφ : φ.comp f = χ := MonoidHom.ext he
+  exact ⟨φ, hφ, fun τ hτ ↦ (cancel_right hf).mp (hτ.trans hφ.symm)⟩
 
 section LiftThrough
 

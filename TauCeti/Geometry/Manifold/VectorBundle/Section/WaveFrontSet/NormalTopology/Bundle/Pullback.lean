@@ -47,13 +47,20 @@ over the smooth functions and contracting `f^* T` with `f^* εʲ` is pulling bac
 
 `ρ ⟨f^* T, ε⟩ = ∑ⱼ ρ ε(f^* eⱼ) f^* ⟨T, εʲ⟩`.
 
-Each term is the composite of a contraction, continuous by definition of the normal topology on
-`𝓓'_Γ(Y; V)`, the scalar pullback, continuous by
-`TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`, and multiplication by a smooth
-function, continuous by `TauCeti.BundleDistribution.ScalarWaveFrontSpace.smulLeftCLM`.
+The first step uses nothing about `f^* T`: multiplication by a smooth function is continuous
+(`TauCeti.BundleDistribution.ScalarWaveFrontSpace.smulLeftCLM`), so a map into the distributional
+sections of `f*V` is continuous as soon as its contractions with the pullbacks of the smooth
+sections of `V*` are
+(`TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_of_forall_contractCLM_dual_comp`).
+For `f^* T`, these contractions are the composites of a contraction, continuous by definition of the
+normal topology on `𝓓'_Γ(Y; V)`, and of the scalar pullback, continuous by
+`TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`.
 
 ## Main declarations
 
+* `TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_of_forall_contractCLM_dual_comp`:
+  continuity into the distributional sections of a pullback bundle is tested by the contractions
+  with the pullbacks of the smooth sections of the dual bundle.
 * `TauCeti.BundleDistribution.BundleWaveFrontSpace.bundlePullbackCLM`: the pullback
   `𝓓'_Γ(Y; V) →L[𝕜] 𝓓'_{f^* Γ}(X; f*V)`, with
   `TauCeti.BundleDistribution.BundleWaveFrontSpace.toBundleDistribution_bundlePullbackCLM`.
@@ -141,6 +148,50 @@ private theorem smulLeftDualCLM_mapCLM_eq_sum {y : Y} {ψ : C^∞⟮J, Y; ℝ⟯
   exact (Finset.sum_congr rfl fun j _ ↦ congrArg (HSMul.hSMul _) (hpb j)).trans
     (hv.trans (one_smul ℝ _))
 
+namespace BundleWaveFrontSpace
+
+omit [J.Boundaryless] [LindelofSpace Y] [∀ y, IsTopologicalAddGroup (V y)]
+  [∀ y, ContinuousSMul ℝ (V y)] in
+/-- **Continuity into `𝓓'_Γ(X; f*V)`.** A map into the space of distributional sections of a
+pullback bundle `f*V` is continuous for the normal topology as soon as its contractions with the
+pullbacks of the smooth sections of `V*` are. -/
+theorem continuous_of_forall_contractCLM_dual_comp {Γ : Set (CotangentBundle I X)}
+    {Z : Type*} [TopologicalSpace Z]
+    {g : Z → BundleWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 Γ}
+    (h : ∀ (ε : ∀ y, V y →L[ℝ] Trivial Y ℝ y)
+      (hε : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
+        (E := fun y ↦ V y →L[ℝ] Trivial Y ℝ y) y (ε y))),
+      Continuous fun a ↦ contractCLM (V := (ContinuousMap.ofClass f) *ᵖ V)
+        (Pullback.contMDiff_dual_comp f hε) (g a)) :
+    Continuous g :=
+  continuous_iff.2 fun ε hε ↦
+    ScalarWaveFrontSpace.continuous_of_forall_continuous_smulLeftCLM fun x₀ ↦ by
+      -- A cut-off frame of `V` around `f x₀`, with cutoff `ψ`.
+      obtain ⟨ψ, hψ, hψ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one (I := J)
+        (n := ∞) ((trivializationAt F V (f x₀)).open_baseSet.mem_nhds
+          (mem_baseSet_trivializationAt F V (f x₀)))
+      -- A smooth function `ρ`, equal to `1` near `x₀`, supported where `ψ ∘ f = 1`.
+      obtain ⟨ρ, hρs, hρ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one (I := I)
+        (n := ∞) ((isOpen_interior.preimage f.contMDiff.continuous).mem_nhds
+          (mem_interior_iff_mem_nhds.2 hψ1) : f ⁻¹' interior {y | ψ y = 1} ∈ 𝓝 x₀)
+      have hρ : ∀ x, ρ x ≠ 0 → ψ (f x) = 1 := fun x hx ↦
+        interior_subset (hρs (subset_tsupport _ hx))
+      refine ⟨ρ, hρ1, ?_⟩
+      -- In the frame, `ρ ⟨g a, ε⟩` is a sum of smooth multiples of the given contractions.
+      refine (continuous_finsetSum Finset.univ fun j _ ↦
+        (ScalarWaveFrontSpace.smulLeftCLM (ρ * contractSection hε
+          (((trivializationAt F V (f x₀)).cutoffFrameSection ψ hψ
+            (Module.finBasis ℝ F j)).pullback f))).continuous.comp
+          (h _ ((trivializationAt F V (f x₀)).contMDiff_cutoffDualFrame hψ
+            (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))))).congr
+        fun a ↦ BundleTest.ChartWaveFrontSpace.ext ?_
+      simp only [Function.comp_apply, BundleTest.ChartWaveFrontSpace.toFunctional_sum,
+        ScalarWaveFrontSpace.toFunctional_smulLeftCLM, toFunctional_contractCLM]
+      rw [smulLeftDualCLM_mapCLM_eq_sum hψ hρ hε]
+      exact Finset.sum_congr rfl fun j _ ↦ congrArg _ (toFunctional_contractCLM _ _)
+
+end BundleWaveFrontSpace
+
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
 
 namespace BundleWaveFrontSpace
@@ -183,35 +234,13 @@ the normal set of `f`. Then the pullback `f^* T` of distributional sections of `
 def bundlePullbackCLM :
     BundleWaveFrontSpace F V 𝕜 Γ →L[𝕜]
       BundleWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 (f.covectorPullback Γ) :=
-  ⟨bundlePullbackₗ hN, continuous_iff.2 fun ε hε ↦
-    ScalarWaveFrontSpace.continuous_of_forall_continuous_smulLeftCLM fun x₀ ↦ by
-      -- A cut-off frame of `V` around `f x₀`, with cutoff `ψ`.
-      obtain ⟨ψ, hψ, hψ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one (I := J)
-        (n := ∞) ((trivializationAt F V (f x₀)).open_baseSet.mem_nhds
-          (mem_baseSet_trivializationAt F V (f x₀)))
-      -- A smooth function `ρ`, equal to `1` near `x₀`, supported where `ψ ∘ f = 1`.
-      obtain ⟨ρ, hρs, hρ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one (I := I)
-        (n := ∞) ((isOpen_interior.preimage f.contMDiff.continuous).mem_nhds
-          (mem_interior_iff_mem_nhds.2 hψ1) : f ⁻¹' interior {y | ψ y = 1} ∈ 𝓝 x₀)
-      have hρ : ∀ x, ρ x ≠ 0 → ψ (f x) = 1 := fun x hx ↦
-        interior_subset (hρs (subset_tsupport _ hx))
-      refine ⟨ρ, hρ1, ?_⟩
-      -- In the frame, `ρ ⟨f^* T, ε⟩` is a sum of smooth multiples of pullbacks of contractions.
-      refine (continuous_finsetSum Finset.univ fun j _ ↦
-        (ScalarWaveFrontSpace.smulLeftCLM (ρ * contractSection hε
-          (((trivializationAt F V (f x₀)).cutoffFrameSection ψ hψ
-            (Module.finBasis ℝ F j)).pullback f)) ∘L
-          ScalarWaveFrontSpace.pullbackCLM hΓ hcone hΓ0 hN ∘L
-          contractCLM ((trivializationAt F V (f x₀)).contMDiff_cutoffDualFrame hψ
-            (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j)))).continuous).congr
-        fun u ↦ BundleTest.ChartWaveFrontSpace.ext ?_
-      simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
-        BundleTest.ChartWaveFrontSpace.toFunctional_sum,
-        ScalarWaveFrontSpace.toFunctional_smulLeftCLM,
-        ScalarWaveFrontSpace.toFunctional_pullbackCLM, toFunctional_contractCLM]
-      rw [smulLeftDualCLM_mapCLM_eq_sum hψ hρ hε]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [LinearMap.toFun_eq_coe, toBundleDistribution_bundlePullbackₗ, mapCLM_bundlePullback]⟩
+  ⟨bundlePullbackₗ hN, continuous_of_forall_contractCLM_dual_comp fun ε hε ↦
+    (ScalarWaveFrontSpace.pullbackCLM hΓ hcone hΓ0 hN ∘L contractCLM hε).continuous.congr
+      fun u ↦ BundleTest.ChartWaveFrontSpace.ext <| by
+        simp only [ContinuousLinearMap.comp_apply, ScalarWaveFrontSpace.toFunctional_pullbackCLM,
+          toFunctional_contractCLM]
+        refine Eq.trans ?_ (toFunctional_contractCLM _ _).symm
+        rw [LinearMap.toFun_eq_coe, toBundleDistribution_bundlePullbackₗ, mapCLM_bundlePullback]⟩
 
 include hΓ hcone hΓ0 hN in
 -- Not `@[simp]`: simp rewrites the `ContinuousMap.ofClass` coercion inside the type of the

@@ -40,7 +40,8 @@ the scheme of crossed cocycles. The file defines it on coordinate rings.
   coefficients for the functor of points.
 * `cocycleTwist_smul` identifies gauge transformations with conjugation of the twist.
 * `cocycleFunctor` is the functor of crossed cocycles with values in the points of `G`. It is
-  corepresentable (`isCorepresentable_cocycleFunctor`).
+  corepresentable (`isCorepresentable_cocycleFunctor`). This holds for each action on the functor of
+  points of `G` (`isCorepresentable_crossedCocycleFunctor_pointsFunctor`).
 * `CategoryTheory.Functor.CorepresentableBy.universalCrossedCocycle` is the universal crossed
   cocycle of a corepresentable subfunctor.
 * `CategoryTheory.Functor.CorepresentableBy.coe_homEquiv_eq_map_universalCrossedCocycle`
@@ -178,16 +179,29 @@ noncomputable abbrev cocycleFunctor : CommAlgCat.{w'} R ⥤ Type (max v w w') :=
   crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := R) (H := H)) (fun S ↦ pointsAction ρ S)
     fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x
 
-/-- **The crossed cocycles with values in an affine group form an affine scheme**: the
-functor of crossed cocycles is corepresentable, for each monoid `Θ` that is small relative to the
-universe of `H`. -/
-instance isCorepresentable_cocycleFunctor [Small.{v} Θ] :
-    (cocycleFunctor.{u, v, w, v} ρ).IsCorepresentable :=
+/-- **The crossed cocycles with values in an affine group form an affine scheme**: the functor of
+crossed cocycles is corepresentable, for each monoid `Θ` that is small relative to the universe of
+the coordinate ring. Here `Θ` acts on the functor of points of the affine group. -/
+instance isCorepresentable_crossedCocycleFunctor_pointsFunctor [Small.{v} Θ] {H : Type v}
+    [CommRing H] [HopfAlgebra R H]
+    (φ : ∀ S, Θ →* MulAut ((HopfAlgebra.pointsFunctor (R := R) (H := H)).obj S))
+    (hφ : ∀ ⦃S T : CommAlgCat.{v} R⦄ (b : S ⟶ T) (θ : Θ)
+      (g : (HopfAlgebra.pointsFunctor (R := R) (H := H)).obj S),
+      (HopfAlgebra.pointsFunctor (R := R) (H := H)).map b (φ S θ g) =
+        φ T θ ((HopfAlgebra.pointsFunctor (R := R) (H := H)).map b g)) :
+    (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := R) (H := H)) φ hφ).IsCorepresentable :=
   have : Small.{v} R := small_of_injective (Bialgebra.algebraMap_injective (R := R) H)
   have := Limits.hasCoproductsOfShape_of_small.{v} (CommAlgCat.{v} R) Θ
   have := Limits.hasCoproductsOfShape_of_small.{v} (CommAlgCat.{v} R) (Θ × Θ)
   (crossedCocycleFunctor.corepresentableByCoequalizer _ _ _
     (HopfAlgebra.pointsCorepresentableBy (R := R) H)).isCorepresentable
+
+/-- The functor of crossed cocycles is corepresentable for the action on the points that an action
+on the coordinate ring induces. This is a case of the previous instance, which instance search does
+not find for `TauCeti.CommHopfAlgCat.cocycleFunctor`. -/
+instance isCorepresentable_cocycleFunctor [Small.{v} Θ] :
+    (cocycleFunctor.{u, v, w, v} ρ).IsCorepresentable :=
+  isCorepresentable_crossedCocycleFunctor_pointsFunctor _ _
 
 end CocycleFunctor
 

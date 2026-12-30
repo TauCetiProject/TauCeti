@@ -78,13 +78,16 @@ algebraic elements.
 * `TauCeti.topologicalIndependenceDegree_eq_zero_iff`: the degree vanishes if and only if the
   elements algebraic over `K` are dense, that is, if and only if the topological transcendence
   degree vanishes (`TauCeti.topologicalIndependenceDegree_eq_zero_iff_topologicalTrdeg_eq_zero`).
+* `TauCeti.IsTopAlgIndependent.image`, `TauCeti.topologicalIndependenceDegree_le_of_isInducing`:
+  a `K`-algebra map from an algebraically closed field that is a topological embedding preserves
+  topological algebraic independence, so the degree does not decrease along it.
 * `TauCeti.topologicalIndependenceDegree_of_discreteTopology`: for the discrete topology the
   degree is the transcendence degree.
 
 ## References
 
 * P. Scholze, *Étale cohomology of diamonds*, Definition 21.2.
-* M. Temkin, *Topological transcendence degree*, J. Algebra 568 (2021), §2.1.
+* M. Temkin, *Topological transcendence degree*, J. Algebra 568 (2021), §2.1 and Lemma 2.2.2.
 -/
 
 public section
@@ -471,6 +474,42 @@ theorem topologicalIndependenceDegree_eq_zero_of_isAlgebraic [Algebra.IsAlgebrai
 theorem topologicalIndependenceDegree_self (K : Type u) [Field K] [TopologicalSpace K] :
     topologicalIndependenceDegree K K = 0 :=
   topologicalIndependenceDegree_eq_zero_of_isAlgebraic
+
+/-- A `K`-algebra map from an algebraically closed field `L` that is a topological embedding onto
+its image (for instance an isometric embedding of normed fields) carries topologically
+algebraically independent sets to topologically algebraically independent sets. -/
+theorem IsTopAlgIndependent.image [IsAlgClosed L] {M : Type w} [Field M] [Algebra K M]
+    [TopologicalSpace M] (hs : IsTopAlgIndependent K s) (f : L →ₐ[K] M) (hf : IsInducing f) :
+    IsTopAlgIndependent K (f '' s) := by
+  rintro _ ⟨x, hx, rfl⟩ hcl
+  refine hs x hx ?_
+  rw [hf.closure_eq_preimage_closure_image]
+  refine closure_mono (fun z hz ↦ ?_) hcl
+  set E := IntermediateField.adjoin K (s \ {x})
+  have hfi : Function.Injective f := f.injective
+  have heq : f '' s \ {f x} = f '' (s \ {x}) := by
+    rw [Set.image_sdiff hfi, Set.image_singleton]
+  rw [Set.mem_ofPred_eq, heq, ← IntermediateField.adjoin_map] at hz
+  -- `z` is algebraic over `L`, acting on `M` through `f`, so it lies in the image of `f`. The
+  -- compatibility holds because `f` sends the preimage of `w` under `equivMap` back to `w`.
+  let : Algebra L M := f.toAlgebra
+  have hzL : IsAlgebraic L z := hz.ringHom_of_comp_eq
+    (E.val.toRingHom.comp (E.equivMap f).symm.toRingHom) (RingHom.id M)
+    (E.val.injective.comp (E.equivMap f).symm.injective) (RingHom.ext fun w ↦
+      congrArg Subtype.val ((E.equivMap f).apply_symm_apply w))
+  obtain ⟨y, rfl⟩ := IsAlgClosed.isIntegral_iff_mem_range.mp hzL.isIntegral
+  -- Transport algebraicity back along the isomorphism `K(s \ {x}) ≃ f(K(s \ {x}))`; both
+  -- composites send `e` to `f e`, which is how `equivMap` is defined (`coe_equivMap_apply`).
+  exact ⟨y, (isAlgebraic_ringHom_iff_of_comp_eq (E.equivMap f) f hfi rfl).mp hz, rfl⟩
+
+/-- The topological independence degree does not decrease along a `K`-algebra map from an
+algebraically closed field that is a topological embedding onto its image, for instance an
+isometric embedding of normed fields, also between fields in different universes. -/
+theorem topologicalIndependenceDegree_le_of_isInducing [IsAlgClosed L] {M : Type w} [Field M]
+    [Algebra K M] [TopologicalSpace M] (f : L →ₐ[K] M) (hf : IsInducing f) :
+    topologicalIndependenceDegree K L ≤ topologicalIndependenceDegree K M :=
+  topologicalIndependenceDegree_le_iff.mpr fun s hs ↦
+    f.toRingHom.injective.encard_image s ▸ (hs.image f hf).encard_le_topologicalIndependenceDegree
 
 /-- For the discrete topology the topological independence degree is the transcendence degree. -/
 @[simp]

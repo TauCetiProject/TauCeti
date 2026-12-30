@@ -11,7 +11,7 @@ public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.FieldTheory.KrullTopology
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 import TauCeti.Topology.Algebra.Group.DirectedIntersection
 
@@ -143,28 +143,12 @@ theorem _root_.MonoidHom.isOpen_ker_iff_exists_finiteGaloisIntermediateField [No
   constructor
   · intro h
     obtain ⟨M, hM⟩ := TauCeti.exists_ker_restrictNormalHom_subset (h.mem_nhds χ.ker.one_mem)
-    -- Multiplication is associative on the image, even if it is not associative on A.
-    let : Monoid (MonoidHom.mrange χ) :=
-      { (inferInstance : MulOneClass (MonoidHom.mrange χ)) with
-        mul_assoc :=
-          (χ.mrangeRestrict_surjective.semigroup _ (map_mul χ.mrangeRestrict)).mul_assoc }
-    let r : Gal(L/K) →* Gal(M/K) := AlgEquiv.restrictNormalHom M
-    have hr : Function.Surjective r := AlgEquiv.restrictNormalHom_surjective L
-    obtain ⟨ψ, hψ, _⟩ := (χ.mrangeRestrict.existsUnique_comp_eq_iff_ker_le r hr).mpr
-      (fun σ hσ ↦ Subtype.ext (show χ σ = 1 from hM hσ))
-    have he : ((MonoidHom.mrange χ).subtype.comp ψ).comp r = χ := by
-      rw [MonoidHom.comp_assoc, hψ]
-      rfl
-    exact ⟨M, _, he, fun _ h ↦ (MonoidHom.cancel_right hr).mp (h.trans he.symm)⟩
+    exact ⟨M, (χ.existsUnique_comp_eq_iff_ker_le (AlgEquiv.restrictNormalHom M)
+      (AlgEquiv.restrictNormalHom_surjective L)).mpr hM⟩
   · rintro ⟨M, ψ, rfl, _⟩
-    -- Pull back the additive kernel along the continuous change of type tags.
-    let r : Gal(L/K) →* Gal(M/K) := AlgEquiv.restrictNormalHom M
-    have hker : ((ψ.comp r).ker : Set Gal(L/K)) =
-        Additive.ofMul ⁻¹' ((ψ.toAdditive.comp r.toAdditive).ker : Set (Additive Gal(L/K))) :=
-      Set.ext fun σ ↦ by simp
-    rw [hker]
-    exact (M.toIntermediateField.isOpen_ker_comp_restrictNormalHom ψ.toAdditive).preimage
-      continuous_ofMul
+    refine MonoidHom.isOpen_ker_comp_left ?_ ψ
+    rw [M.toIntermediateField.restrictNormalHom_ker]
+    exact M.toIntermediateField.fixingSubgroup_isOpen
 
 omit H in
 /-- **The closure of a subgroup is detected at the finite Galois levels.** In a normal extension

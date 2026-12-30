@@ -14,7 +14,7 @@ import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Topology.Order.Cadlag.Jumps
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Topology.Order.LeftStep.Basic
 

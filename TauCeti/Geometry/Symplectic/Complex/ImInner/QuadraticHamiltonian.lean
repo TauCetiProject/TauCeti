@@ -30,7 +30,8 @@ quadratic Hamiltonian `H(z) = a ‖z‖²` has the linear Hamiltonian vector fie
 * **One-periodic orbits.** A point `z` is fixed by the time-one map exactly when `z = 0` or
   `a ∈ π ℤ` (`TauCeti.isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff`). For `a ∉ π ℤ` the
   only one-periodic orbit is the constant orbit at the origin
-  (`TauCeti.fixedPoints_timeDependentHamiltonianFlow_mul_norm_sq_eq_singleton`), while for
+  (`TauCeti.fixedPoints_timeDependentHamiltonianFlow_mul_norm_sq_eq_singleton`,
+  `TauCeti.periodicOrbitsIn_mul_norm_sq_subset_singleton`), while for
   `a ∈ π ℤ` every point lies on a one-periodic orbit
   (`TauCeti.fixedPoints_timeDependentHamiltonianFlow_mul_norm_sq_eq_univ`).
 * **Nondegeneracy.** The time-one map is the complex scalar `e^{-2 i a}`, so on a nonzero space the
@@ -272,6 +273,16 @@ theorem fixedPoints_timeDependentHamiltonianFlow_mul_norm_sq_eq_singleton {a : �
   rw [mem_fixedPoints, isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff,
     Set.mem_singleton_iff]
   exact or_iff_left fun ⟨k, hk⟩ ↦ h k hk
+
+/-- **The one-periodic orbits of `a ‖z‖²`.** If `a` is not a multiple of `π`, every one-periodic
+orbit of `a ‖z‖²` is the constant orbit at the origin. The set `B` need not contain the origin; if
+it does not, there are no orbits in `B`. -/
+theorem periodicOrbitsIn_mul_norm_sq_subset_singleton {a : ℝ} (ha : ∀ k : ℤ, a ≠ k * Real.pi)
+    {B : Set G} :
+    (imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B ⊆ {0} := fun _ hx ↦
+  SymplecticForm.eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
+    (imInnerSymplecticForm_apply_ofComplexModule_eq_inner (E := G)) ha
+    (SymplecticForm.mem_periodicOrbitsIn.1 hx).2.1 (SymplecticForm.mem_periodicOrbitsIn.1 hx).1
 
 /-- **At a slope in `π ℤ` every orbit is periodic.** If `a (t - s)` is a multiple of `π`, the
 evolution of `a ‖z‖²` from time `s` to time `t` is the identity, and fixes every point. -/
