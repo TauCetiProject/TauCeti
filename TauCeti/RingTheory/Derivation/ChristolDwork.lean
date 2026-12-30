@@ -90,35 +90,16 @@ namespace IsCyclicVector
 variable {F V : Type*} [NontriviallyNormedField F] [Differential F] [NormedAddCommGroup V]
   [NormedSpace F V] {D : NormedAddGroupHom V V} {n m : ℕ} {v : V}
 
-/-- The coordinates of `D x` in the basis `v, D v, …, Dᵐ v` of a cyclic vector of rank `m + 1`:
-writing `Dᵐ⁺¹ v = ∑ cᵢ Dⁱ v`, the `i`-th coordinate of `D x` is `xᵢ′ + xₘ cᵢ + xᵢ₋₁`, where the
-last term is absent for `i = 0`. -/
+/-- `TauCeti.IsCyclicVector.basis_repr_apply` for a bounded additive map: the `i`-th coordinate of
+`D x` in the basis `v, D v, …, Dᵐ v` is `xᵢ′ + xₘ cᵢ + xᵢ₋₁`, where `Dᵐ⁺¹ v = ∑ cᵢ Dⁱ v`. -/
 private theorem repr_apply (hD : IsDifferentialModuleMap F D.toAddMonoidHom)
     (hv : IsCyclicVector F D.toAddMonoidHom (m + 1) v) (x : V) (i : Fin (m + 1)) :
     hv.basis.repr (D x) i = (hv.basis.repr x i)′ +
       (hv.basis.repr x (Fin.last m) * hv.basis.repr ((⇑D)^[m + 1] v) i +
-        Fin.cases 0 (fun k : Fin m ↦ hv.basis.repr x k.castSucc) i) := by
+        Fin.cases 0 (fun k : Fin m ↦ hv.basis.repr x k.castSucc) i) :=
   -- The coercions of `D` to a function as an element of `AddMonoid.End V` and as a bounded
   -- additive map agree by definition.
-  have hb (j : Fin (m + 1)) : hv.basis j = (⇑D)^[j] v := congrFun hv.coe_basis_eq_iterate j
-  set b := hv.basis
-  set c := b.repr ((⇑D)^[m + 1] v)
-  have hDb (k : Fin m) : D (b k.castSucc) = b k.succ := by
-    rw [hb, hb, Fin.val_succ, Fin.val_castSucc, Function.iterate_succ_apply']
-  have hDl : D (b (Fin.last m)) = ∑ i, c i • b i := by
-    rw [b.sum_repr, hb, Fin.val_last, Function.iterate_succ_apply']
-  have hx : D x = ∑ i, ((b.repr x i)′ + (b.repr x (Fin.last m) * c i +
-      Fin.cases 0 (fun k : Fin m ↦ b.repr x k.castSucc) i)) • b i := by
-    conv_lhs => rw [← b.sum_repr x]
-    rw [map_sum]
-    simp_rw [← NormedAddGroupHom.coe_toAddMonoidHom, hD.leibniz,
-      NormedAddGroupHom.coe_toAddMonoidHom]
-    rw [sum_add_distrib, Fin.sum_univ_castSucc (f := fun i ↦ b.repr x i • D (b i))]
-    simp only [hDb, hDl, add_smul, sum_add_distrib, mul_smul, ← smul_sum,
-      Fin.sum_univ_succ (f := fun i ↦ (Fin.cases 0 (fun k : Fin m ↦ b.repr x k.castSucc) i :
-        F) • b i), Fin.cases_zero, Fin.cases_succ, zero_smul, zero_add]
-    abel
-  rw [hx, b.repr_sum_self]
+  hv.basis_repr_apply hD x i
 
 /-- The coefficients of the cyclic relation `P` below the rank are, up to sign, the coordinates of
 `Dⁿ v`. -/

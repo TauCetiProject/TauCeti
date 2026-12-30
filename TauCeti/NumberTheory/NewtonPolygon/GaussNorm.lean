@@ -410,7 +410,7 @@ private theorem exists_norm_coeff_mul_rpow_pow_eq_of_mem_newtonSlopes (hb : 1 < 
 /-- **The greatest finite slope from the coefficient norms.** Let the norm be `‖x‖ = b ^ (-v x)`
 for `x ≠ 0`, with `1 < b`. If `m` is the greatest finite slope of a polynomial `f` of degree `d`,
 then `b ^ m = max_{i < d} (‖aᵢ‖ / ‖a_d‖) ^ (1 / (d - i))`: the line of slope `m` through the
-leading point is the steepest one lying on or below every coefficient point. -/
+leading point is the one of smallest slope lying on or below every coefficient point. -/
 theorem rpow_eq_iSup_norm_coeff_div_rpow_of_mem_newtonSlopes (hb : 1 < b)
     (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) {f : K[X]} {m : ℝ} (hm : m ∈ f.newtonSlopes v)
     (hle : ∀ s ∈ f.newtonSlopes v, s ≤ m) :
