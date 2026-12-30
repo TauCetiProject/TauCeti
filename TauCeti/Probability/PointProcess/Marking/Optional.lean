@@ -102,13 +102,8 @@ tuple and superposing the results. Absent entries contribute no points. -/
 def optionalTupleMarking (ι : Type*) [Countable ι] :
     Kernel (ι → Option X) (Measure (X × E)) where
   toFun x := (Measure.infinitePi fun i => κ.optionalMark (x i)).map Measure.sum
-  measurable' := by
-    apply (Measure.measurable_map _ MeasureTheory.Measure.measurable_sum).comp
-    have hp : Measurable (fun x : ι → Option X => fun i =>
-        (⟨κ.optionalMark (x i), inferInstance⟩ : ProbabilityMeasure (Measure (X × E)))) :=
-      Measurable.of_eval fun i =>
-        (κ.optionalMark.measurable.comp (measurable_pi_apply i)).subtype_mk
-    exact TauCeti.MeasureTheory.measurable_infinitePi.comp hp
+  measurable' := (Measure.measurable_map _ MeasureTheory.Measure.measurable_sum).comp
+    (Measure.measurable_infinitePi_kernel_apply fun _ : ι => κ.optionalMark)
 
 /-- Product-measure evaluation of optional tuple marking. -/
 theorem optionalTupleMarking_apply {ι : Type*} [Countable ι] (x : ι → Option X) :
