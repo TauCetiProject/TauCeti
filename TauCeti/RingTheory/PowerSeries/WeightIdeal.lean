@@ -41,7 +41,7 @@ coefficient ring may depend on `m`, as it does for the Habiro ring of an algebra
   `TauCeti.PowerSeries.iInf_weightIdeal`: the filtration is principal, decreasing, starts at the
   whole product and meets in zero.
 * `TauCeti.PowerSeries.isCompleteFiltration_weightIdeal`: the filtration is complete and separated.
-* `TauCeti.PowerSeries.mk_eq_mk_iff_coeff_eq`: the class modulo `weightIdeal A N` records exactly
+* `TauCeti.PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq`: the class modulo `weightIdeal A N` records exactly
   the coefficients of weight less than `N`.
 * `TauCeti.PowerSeries.isOpen_weightIdeal`: for discrete `A_m`, the ideals are open in the product
   topology on the coefficients.
@@ -96,7 +96,7 @@ theorem weightIdeal_eq_span (N : ℕ) :
 
 /-- **The finite quotients.** Two families have the same class modulo `weightIdeal A N` exactly when
 their coefficients of weight `m (k + 1) < N` agree. -/
-theorem mk_eq_mk_iff_coeff_eq {N : ℕ} {x x' : ∀ m, PowerSeries (A m)} :
+theorem quotientMk_weightIdeal_eq_iff_coeff_eq {N : ℕ} {x x' : ∀ m, PowerSeries (A m)} :
     Ideal.Quotient.mk (weightIdeal A N) x = Ideal.Quotient.mk _ x' ↔
       ∀ (m : ℕ+) (k : ℕ), (m : ℕ) * (k + 1) < N → coeff k (x m) = coeff k (x' m) := by
   simp only [Ideal.Quotient.eq, mem_weightIdeal_iff_coeff_eq_zero, Pi.sub_apply, map_sub,

@@ -43,7 +43,7 @@ the reduced coordinates of weight less than `N`; it is surjective, and its kerne
 
 The product is the inverse limit of its finite Taylor quotients `TaylorProduct R ⧸ P_{R,N}`: two
 collections have the same class modulo `P_{R,N}` exactly when their coefficients of weight less
-than `N` agree (`TauCeti.PowerSeries.mk_eq_mk_iff_coeff_eq`), so the coefficient of weight
+than `N` agree (`TauCeti.PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq`), so the coefficient of weight
 `m (k + 1)` is retained from precision `m (k + 1) + 1` on. The filtration is therefore complete and
 separated: in a sequence whose consecutive terms agree modulo deeper and deeper `P_{R,N}`, each
 coefficient is eventually constant, and these eventual coefficients form the limit
@@ -119,6 +119,7 @@ finitely many coefficients have weight less than `N` (`TauCeti.PowerSeries.isOpe
   `TauCeti.TaylorProduct.isRegular_pi_X_add_C_root_pow_sub_one`: over torsion-free rings, which may
   depend on the order, `q ^ n - 1` is a nonzerodivisor for `n ≠ 0`, in each order and in the
   product.
+* `TauCeti.TaylorProduct.ite_dvd_ne_zero`: the idempotent of the orders divisible by `n` is nonzero.
 
 ## References
 
@@ -535,6 +536,18 @@ theorem isRegular_pi_X_add_C_root_pow_sub_one (B : ℕ+ → Type*) [∀ m, CommR
     (Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one (B m) m) hn
 
 end Regular
+
+/-- For coefficient rings `B m`, which may depend on the order `m`, let `e` be the family in the
+product `∏_m A_m(B m)⟦x⟧` which is `1` in the orders divisible by `n` and `0` in the others. If
+`B n ≠ 0`, then `e ≠ 0`, although for `n ≠ 1` its component of order `1` is zero. -/
+theorem ite_dvd_ne_zero (B : ℕ+ → Type*) [∀ m, CommRing (B m)] (n : ℕ+) [Nontrivial (B n)] :
+    (fun m : ℕ+ ↦ if (n : ℕ) ∣ m then
+      (1 : PowerSeries (AdjoinRoot (cyclotomic (m : ℕ) (B m)))) else 0) ≠ 0 := fun h ↦ by
+  have := (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic (n : ℕ) (B n))).2
+    (Polynomial.degree_cyclotomic_pos _ _ n.pos)
+  have h1 := congrFun h n
+  rw [ite_eq_left dvd_rfl, Pi.zero_apply] at h1
+  exact one_ne_zero h1
 
 end TaylorProduct
 

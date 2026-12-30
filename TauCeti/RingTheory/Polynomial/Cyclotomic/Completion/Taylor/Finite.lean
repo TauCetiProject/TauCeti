@@ -37,6 +37,8 @@ It commutes with the reductions from precision `N` to `M ≤ N` and with coeffic
   component of `ι(g)` is the polynomial `g(z_m (1 - u))`, as a power series.
 * `TauCeti.CycloCompletion.iota_mem_weightIdeal`,
   `TauCeti.CycloCompletion.factorialIdeal_le_comap_iota`: `ι(H_{R,N}) ⊆ P_{R,N}`.
+* `TauCeti.CycloCompletion.coeff_taylorAt_eq_zero_of_mem_factorialIdeal`: the same for the additive
+  Taylor expansions.
 * `TauCeti.CycloCompletion.finiteIota_mk`, `TauCeti.CycloCompletion.finiteIota_root`: the
   polynomial equation, and the value on `q`.
 * `TauCeti.CycloCompletion.finiteIota_quotientFactorialIdealAlgEquiv_mk`: compatibility with `ι` on
@@ -87,6 +89,15 @@ theorem iota_mem_weightIdeal {N : ℕ} {x : CycloCompletion R {n | 0 < n}}
   rw [iota_fromPoly_eq_polyTaylor]
   simpa using
     _root_.map_dvd coeToPowerSeries.ringHom (X_pow_div_dvd_polyTaylor_factorialPoly (N - 1))
+
+/-- The additive Taylor expansions at the `z_m` of an element of `H_{R,N}` have weight at least
+`N`. -/
+theorem coeff_taylorAt_eq_zero_of_mem_factorialIdeal {N : ℕ} {x : CycloCompletion R {n | 0 < n}}
+    (hx : x ∈ factorialIdeal R N) {m : ℕ+} {k : ℕ} (hk : (m : ℕ) * (k + 1) < N) :
+    PowerSeries.coeff k (taylorAt m.pos _ (aeval_root_cyclotomic R R m) x) = 0 := by
+  have h := (multiplicativeCoordinates_sub_iota_mem_weightIdeal_iff (f := 0) (x := x)).1
+    (by simpa using iota_mem_weightIdeal hx) m k hk
+  rw [← h, Pi.zero_apply, map_zero]
 
 /-- `H_{R,N} ⊆ ι⁻¹(P_{R,N})`, the form in which `ι` passes to the quotients. -/
 theorem factorialIdeal_le_comap_iota (N : ℕ) :

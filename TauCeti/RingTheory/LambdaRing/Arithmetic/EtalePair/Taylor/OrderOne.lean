@@ -208,14 +208,15 @@ theorem taylorOne_map (φ : P ⟶ Q) (f : P.taylorEqualizer) :
 theorem not_injective_taylorOne [Nontrivial P.alg] {ℓ : ℕ} [hℓ : Fact ℓ.Prime]
     (h : IsUnit (ℓ : P.alg)) : ¬Function.Injective (taylorOne P) := by
   -- The map kills the idempotent which is `1` in the orders divisible by `ℓ` and `0` in the others.
-  let e (n : ℕ+) : P.TaylorFactor n := if ℓ ∣ n then 1 else 0
+  lift ℓ to ℕ+ using hℓ.out.pos
+  let e (n : ℕ+) : P.TaylorFactor n := if (ℓ : ℕ) ∣ n then 1 else 0
   have he : e ∈ P.taylorEqualizer := mem_taylorEqualizer_iff.2 fun p hp m n hn ↦ by
-    obtain rfl | hne := eq_or_ne ℓ p
+    obtain rfl | hne := eq_or_ne (ℓ : ℕ) p
     · -- The equations at `ℓ` are empty, since `ℓ` is invertible in the twists of `R`.
       have := subsingleton_powerSeries_adjoinRoot_cyclotomic_adicCompletion
         (R := P.Twist m) (by simpa using h.map (TensorAlong.includeRightRingHom _ P.alg)) n
       exact Subsingleton.elim _ _
-    · have hdvd : ℓ ∣ (n : ℕ) ↔ ℓ ∣ (m : ℕ) := by
+    · have hdvd : (ℓ : ℕ) ∣ n ↔ (ℓ : ℕ) ∣ m := by
         rw [hn, ((Nat.coprime_primes hℓ.out hp.out).2 hne).dvd_mul_left]
       simp only [e, hdvd]
       split_ifs <;> simp
@@ -225,13 +226,7 @@ theorem not_injective_taylorOne [Nontrivial P.alg] {ℓ : ℕ} [hℓ : Fact ℓ.
       (taylor_apply _ _).trans (ite_eq_right (by simpa using hℓ.out.ne_one))
     ext k
     rw [coeff_taylorOne, h1, map_zero, map_zero, map_zero, map_zero]
-  obtain ⟨m, hm⟩ : ∃ m : ℕ+, (m : ℕ) = ℓ := ⟨⟨ℓ, hℓ.out.pos⟩, PNat.mk_coe _ _⟩
-  have := (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic (m : ℕ) (P.Twist m))).2
-    (degree_cyclotomic_pos _ _ m.pos)
-  have h1 : taylor m (⟨e, he⟩ : P.taylorEqualizer) = 1 :=
-    (taylor_apply _ _).trans (ite_eq_left hm.symm.dvd)
-  rw [h0, map_zero] at h1
-  exact zero_ne_one h1
+  exact TaylorProduct.ite_dvd_ne_zero P.Twist ℓ (congrArg Subtype.val h0)
 
 /-! ### Elements which vanish at `q = 1` -/
 

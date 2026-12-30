@@ -28,10 +28,10 @@ sets `S_i` are arbitrary.
 
 The proof is by successive approximation, in which the family and the elements of the completions
 are corrected together. An error of weight at least `N` becomes, after multiplication by the
-positive integer `δ_{N+1} = |det M_{N+1}|`, the Taylor family of an element of the factorial ideal of
-level `N`, up to weight `N + 1`. This integer depends neither on the place nor on the coefficients.
-So to go from precision `N` to `N + 1` it is enough to correct the error of the family modulo
-`δ_{N+1}`.
+positive integer `δ_{N+1} = |det M_{N+1}|`, the Taylor family of an element of the factorial ideal
+of level `N`, up to weight `N + 1`. This integer depends neither on the place nor on the
+coefficients. So to go from precision `N` to `N + 1` it is enough to correct the error of the family
+modulo `δ_{N+1}`.
 
 ## Main results
 
@@ -105,15 +105,18 @@ private theorem isCompleteFiltration_sourceFiltration :
   (PowerSeries.isCompleteFiltration_weightIdeal.restrictScalars ℤ).prod <|
     .pi fun i ↦ (isCompleteFiltration_factorialIdeal (B i)).restrictScalars ℤ
 
-/-- The Taylor expansions of an element of the factorial ideal of level `N` have weight at least
-`N`. -/
-private theorem coeff_taylorAt_eq_zero {R : Type*} [CommRing R] {N : ℕ}
-    {x : CycloCompletion R {n | 0 < n}} (hx : x ∈ factorialIdeal R N) {m : ℕ+} {k : ℕ}
-    (hk : (m : ℕ) * (k + 1) < N) :
-    PowerSeries.coeff k (taylorAt m.pos _ (aeval_root_cyclotomic R R m) x) = 0 := by
-  have h := iota_mem_weightIdeal hx
-  rw [iota_eq_multiplicativeCoordinates, multiplicativeCoordinates_mem_weightIdeal_iff] at h
-  exact PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 h m k hk
+/-- For a family `f` of weight at least `N`, the coefficients of `δ_{N+1} f` of weight at most `N`
+are those of the Taylor expansions of an element of the factorial ideal of level `N`. -/
+private theorem exists_mem_factorialIdeal_forall_coeff_eq {R : Type*} [CommRing R] {N : ℕ}
+    {f : TaylorProduct R} (hf : f ∈ weightIdeal R N) :
+    ∃ x ∈ factorialIdeal R N, ∀ (m : ℕ+) (k : ℕ), (m : ℕ) * (k + 1) < N + 1 →
+      taylorAbsDet (N + 1) * PowerSeries.coeff k (f m) =
+        PowerSeries.coeff k (taylorAt m.pos _ (aeval_root_cyclotomic R R m) x) := by
+  obtain ⟨x, hx, h⟩ := exists_mem_factorialIdeal_taylorAbsDet_mul_sub_iota_mem_weightIdeal
+    (multiplicativeCoordinates_mem_weightIdeal_iff.2 hf)
+  rw [← map_natCast (multiplicativeCoordinates R), ← map_mul,
+    multiplicativeCoordinates_sub_iota_mem_weightIdeal_iff] at h
+  exact ⟨x, hx, fun m k hk ↦ by simpa [← nsmul_eq_mul] using h m k hk⟩
 
 private theorem gluingError_mem_errorFiltration {N : ℕ}
     {p : (∀ m, PowerSeries (A m)) × ∀ i, CycloCompletion (B i) {n | 0 < n}}
@@ -122,7 +125,7 @@ private theorem gluingError_mem_errorFiltration {N : ℕ}
   refine mem_errorFiltration.2 fun i m k hk ↦ ?_
   rw [gluingError_apply, map_sub, PowerSeries.coeff_map,
     PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 h1 m k hk, map_zero,
-    coeff_taylorAt_eq_zero (h2 i) hk, sub_zero]
+    coeff_taylorAt_eq_zero_of_mem_factorialIdeal (h2 i) hk, sub_zero]
 
 /-- **The approximation step.** An error of weight at least `N` is, up to weight `N + 1`, the error
 of a family of weight at least `N` and of elements of the factorial ideals of level `N`. -/
@@ -142,29 +145,19 @@ private theorem exists_mem_sourceFiltration_sub_mem
     if h : m ∈ S i ∧ ¬(m : ℕ) * (k + 1) < N then t m k i h.1 else 0
   have hT (i : ι) : T i ∈ weightIdeal (B i) N :=
     PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ by simp [T, hk]
-  choose y hyN hy using fun i ↦
-    exists_mem_factorialIdeal_taylorAbsDet_mul_sub_iota_mem_weightIdeal
-      ((multiplicativeCoordinates_mem_weightIdeal_iff (x := T i)).2 (hT i))
+  choose y hyN hy using fun i ↦ exists_mem_factorialIdeal_forall_coeff_eq (hT i)
   refine ⟨(fun m ↦ .mk fun k ↦ if (m : ℕ) * (k + 1) < N then 0 else a m k, -y),
     mem_sourceFiltration.2 ⟨PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.2
       fun m k hk ↦ by simp [hk], fun i ↦ neg_mem (hyN i)⟩,
     mem_errorFiltration.2 fun i m k hk ↦ ?_⟩
-  have h := hy i
-  rw [iota_eq_multiplicativeCoordinates, ← map_natCast (multiplicativeCoordinates (B i)),
-    ← map_mul, ← map_sub, multiplicativeCoordinates_mem_weightIdeal_iff] at h
-  have h := PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1 h m k hk
-  rw [Pi.sub_apply, Pi.mul_apply, Pi.natCast_apply, map_sub, ← nsmul_eq_mul, map_nsmul,
-    nsmul_eq_mul, PowerSeries.coeff_mk] at h
-  rw [Pi.sub_apply, Pi.sub_apply, gluingError_apply, map_sub, map_sub, PowerSeries.coeff_map,
-    PowerSeries.coeff_mk]
-  dsimp only
-  rw [Pi.neg_apply, map_neg, map_neg, sub_neg_eq_add, ← sub_sub]
-  refine Eq.trans (congrArg (· - _) ?_) h
-  split_ifs with hkN h' h'
-  · exact absurd hkN h'.2
-  · simp [mem_errorFiltration.1 hz i m k hkN]
-  · simpa [m.property] using ht m k i m.property
-  · exact absurd ⟨m.property, hkN⟩ h'
+  simp only [Pi.sub_apply, gluingError_apply, map_sub, PowerSeries.coeff_map,
+    PowerSeries.coeff_mk, Pi.neg_apply, map_neg, ← hy i m k hk, T]
+  by_cases hkN : (m : ℕ) * (k + 1) < N
+  · simp [hkN, mem_errorFiltration.1 hz i m k hkN]
+  · have h := ht m k i m.property
+    simp only [m.property, dite_true] at h
+    simp only [m.property, hkN, not_false_eq_true, and_self, dite_true, ite_false]
+    linear_combination h
 
 /-- **The approximation theorem.** For every order `m` let `A m` be a ring, and let the place `i`
 see the orders in `S i`, through ring homomorphisms `u i m : A m →+* (B i)[X]/(Φ_m)`. Assume that

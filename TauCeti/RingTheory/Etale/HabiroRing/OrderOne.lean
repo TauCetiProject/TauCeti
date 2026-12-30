@@ -175,12 +175,13 @@ injective. -/
 theorem not_injective_taylorOne [Nontrivial R] {ℓ : ℕ} [hℓ : Fact ℓ.Prime] (h : IsUnit (ℓ : R)) :
     ¬Function.Injective (taylorOne R) := by
   -- The map kills the idempotent which is `1` in the orders divisible by `ℓ` and `0` in the others.
-  let e : TaylorProduct R := fun m ↦ if ℓ ∣ m then 1 else 0
-  have he_apply (m : ℕ+) : e m = if ℓ ∣ m then 1 else 0 := rfl
+  lift ℓ to ℕ+ using hℓ.out.pos
+  let e : TaylorProduct R := fun m ↦ if (ℓ : ℕ) ∣ m then 1 else 0
+  have he_apply (m : ℕ+) : e m = if (ℓ : ℕ) ∣ m then 1 else 0 := rfl
   have he : e ∈ arithmeticHabiroRing R := by
     refine mem_arithmeticHabiroRing_iff_forall_prime_not_isUnit.2 fun p hp m n hn hu ↦ ?_
     -- An edge at `p ≠ ℓ` does not change whether `ℓ` divides the order.
-    have hdvd : ℓ ∣ (n : ℕ) ↔ ℓ ∣ (m : ℕ) := by
+    have hdvd : (ℓ : ℕ) ∣ n ↔ (ℓ : ℕ) ∣ m := by
       rw [hn, hℓ.out.dvd_mul, Nat.prime_dvd_prime_iff_eq hℓ.out hp.out, or_iff_right]
       rintro rfl
       exact hu h
@@ -190,12 +191,7 @@ theorem not_injective_taylorOne [Nontrivial R] {ℓ : ℕ} [hℓ : Fact ℓ.Prim
   have h0 : (⟨e, he⟩ : arithmeticHabiroRing R) = 0 := hinj <| by
     rw [map_zero, taylorOne_eq_zero_iff_coe_apply_one_eq_zero]
     exact (he_apply 1).trans (ite_eq_right (by simpa using hℓ.out.ne_one))
-  obtain ⟨m, hm⟩ : ∃ m : ℕ+, (m : ℕ) = ℓ := ⟨⟨ℓ, hℓ.out.pos⟩, PNat.mk_coe _ _⟩
-  have := (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic (m : ℕ) R)).2
-    (degree_cyclotomic_pos _ R m.pos)
-  have h1 : e = 0 := congrArg Subtype.val h0
-  have h2 : (0 : TaylorProduct R) m = 1 := by rw [← h1, he_apply, ite_eq_left hm.symm.dvd]
-  exact zero_ne_one h2
+  exact TaylorProduct.ite_dvd_ne_zero (fun _ ↦ R) ℓ (congrArg Subtype.val h0)
 
 /-- If `R` is torsion-free, `q ^ n - 1` is a nonzerodivisor of the arithmetic Habiro ring for every
 `n ≠ 0`. -/

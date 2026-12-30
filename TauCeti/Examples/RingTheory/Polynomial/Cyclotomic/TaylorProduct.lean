@@ -178,7 +178,7 @@ example : ∃! x : TaylorProduct ℤ, ∀ N, Ideal.Quotient.mk (weightIdeal ℤ 
     Ideal.Quotient.mk _ (∑ k ∈ Finset.range N, (fun _ ↦ PowerSeries.X : TaylorProduct ℤ) ^ k) := by
   have h (N : ℕ) : Ideal.Quotient.mk (weightIdeal ℤ N) (fun _ ↦ PowerSeries.mk 1) =
       Ideal.Quotient.mk _ (∑ k ∈ Finset.range N, (fun _ ↦ PowerSeries.X : TaylorProduct ℤ) ^ k) :=
-    PowerSeries.mk_eq_mk_iff_coeff_eq.2 fun m k hk ↦ by
+    PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq.2 fun m k hk ↦ by
       have : k < N := by have := (le_weight m k).2; omega
       simp [Finset.sum_apply, PowerSeries.coeff_X_pow, this]
   -- Uniqueness: the filtration is separated.
@@ -192,7 +192,7 @@ example : ¬ ∃ x : TaylorProduct ℤ, ∀ N : ℕ, Ideal.Quotient.mk (weightId
     Ideal.Quotient.mk _ (algebraMap ℤ _ N) := by
   rintro ⟨x, hx⟩
   have h (N : ℕ) (hN : 1 < N) : coord 1 0 0 x = N := by
-    rw [coord_apply, PowerSeries.mk_eq_mk_iff_coeff_eq.1 (hx N) 1 0 (by simpa using hN),
+    rw [coord_apply, PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq.1 (hx N) 1 0 (by simpa using hN),
       ← coord_apply]
     simpa using coord_algebraMap (R := ℤ) 1 0 0 N
   have := (h 2 (by norm_num)).symm.trans (h 3 (by norm_num))
