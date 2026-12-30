@@ -305,3 +305,13 @@ theorem exists_strip_bound_of_isBigO_exp {E : Type*} [SeminormedAddGroup E] {f :
       _ ≤ N * Real.exp (max B 0 * τ.im) := le_mul_of_one_le_right hN hExp
 
 end TauCeti.UpperHalfPlane
+
+/-- A uniform cusp bound implies an exponential cusp bound. -/
+theorem _root_.UpperHalfPlane.IsBoundedAtImInfty.exists_exponential_cusp_bound
+    {α : Type*} [Norm α] {F : ℍ → α} (hF : IsBoundedAtImInfty F) :
+    ∃ A C Y : ℝ, 0 ≤ C ∧
+      ∀ τ : ℍ, Y ≤ τ.im → ‖F τ‖ ≤ C * Real.exp (A * τ.im) := by
+  obtain ⟨M, Y, hM⟩ := UpperHalfPlane.isBoundedAtImInfty_iff.mp hF
+  refine ⟨0, max M 0, Y, le_max_right M 0, fun τ hτ ↦ ?_⟩
+  simpa using (hM τ hτ).trans (le_max_left M 0)
+
