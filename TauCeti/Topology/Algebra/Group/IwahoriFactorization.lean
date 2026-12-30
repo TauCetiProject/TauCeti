@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.Subgroup.IwahoriFactorization
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
-import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Strictly positive elements and the modulus
@@ -32,6 +31,8 @@ Then the index `[K : K ∩ a K a⁻¹]` is the inverse of the modulus of conjuga
 
 ## Main results
 
+* `Subgroup.IsStrictlyPositive.mul_left`, `Subgroup.IsStrictlyPositive.pow`: products with commuting
+  positive elements, and powers.
 * `Subgroup.HasIwahoriFactorization.conjModulus_mul_relIndex`,
   `Subgroup.HasIwahoriFactorization.modulusChar_mul_relIndex`: for `K ∩ N` compact open in
   `N`, the index of a positive element that normalizes `N` is the inverse of its modulus.
@@ -62,13 +63,40 @@ structure IsStrictlyPositive : Prop where
   exists_inv_pow_mul_mul_mem :
     ∀ U ∈ 𝓝 (1 : G), ∃ k : ℕ, ∀ n ∈ K ⊓ N', (φ a ^ k)⁻¹ * n * φ a ^ k ∈ U
 
+/-- The product of a strictly positive element and a positive element commuting with it is strictly
+positive. -/
+theorem IsStrictlyPositive.mul_left {b : M} (ha : K.IsStrictlyPositive N N' φ a)
+    (hb : b ∈ K.positiveSubmonoid N N' φ) (hab : Commute a b) :
+    K.IsStrictlyPositive N N' φ (b * a) where
+  mem_positiveSubmonoid := mul_mem hb ha.mem_positiveSubmonoid
+  exists_pow_mul_mul_inv_mem n hn := by
+    obtain ⟨k, hk⟩ := ha.exists_pow_mul_mul_inv_mem n hn
+    refine ⟨k, ?_⟩
+    have h := (mem_positiveSubmonoid_iff.1 (pow_mem hb k)).1 _ hk
+    rw [← map_pow, hab.symm.mul_pow]
+    simpa [mul_assoc] using h
+  exists_inv_pow_mul_mul_mem U hU := by
+    obtain ⟨k, hk⟩ := ha.exists_inv_pow_mul_mul_mem U hU
+    refine ⟨k, fun n hn ↦ ?_⟩
+    have h := hk _ ((mem_positiveSubmonoid_iff.1 (pow_mem hb k)).2 n hn)
+    rw [← map_pow, hab.symm.mul_pow]
+    simpa [mul_assoc] using h
+
+/-- The positive powers of a strictly positive element are strictly positive. -/
+theorem IsStrictlyPositive.pow (ha : K.IsStrictlyPositive N N' φ a) {n : ℕ} (hn : n ≠ 0) :
+    K.IsStrictlyPositive N N' φ (a ^ n) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rw [Nat.succ_eq_add_one, pow_succ]
+  exact ha.mul_left (pow_mem ha.mem_positiveSubmonoid n) (Commute.self_pow a n)
+
 section Modulus
 
 variable [SeparatelyContinuousMul G] [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
 
 /-- **The index of a positive element is the inverse of its modulus**: if `K` has an Iwahori
-factorization and `K ∩ N` is compact and open in `N`, and `a` is a positive element that normalizes
-`N` and satisfies `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`, then `mod_N(a) [K : K ∩ a K a⁻¹] = 1`. -/
+factorization, `N` is nonarchimedean, `K ∩ N` is compact and open in `N`, and `a` is a positive
+element that normalizes `N` and satisfies `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`, then
+`mod_N(a) [K : K ∩ a K a⁻¹] = 1`. -/
 theorem HasIwahoriFactorization.conjModulus_mul_relIndex (h : K.HasIwahoriFactorization N N' φ)
     (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N)) (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G))
     (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
@@ -77,12 +105,12 @@ theorem HasIwahoriFactorization.conjModulus_mul_relIndex (h : K.HasIwahoriFactor
   rw [mul_eq_one_iff_inv_eq₀ (N.conjModulus_apply_pos ⟨φ a, haN⟩).ne',
     conjModulus_apply_eq_indexRatio ⟨φ a, haN⟩ inf_le_right hKo hKc, ← conjAct_smul_eq_map,
     inv_indexRatio, indexRatio_eq_relIndex_of_le (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha),
-    h.relIndex_conjAct_smul ha haK haN]
+    h.relIndex_conjAct_smul ha haK fun n hn ↦ (mem_normalizer_iff''.1 haN n).1 hn]
 
-/-- The coefficient form of `Subgroup.HasIwahoriFactorization.conjModulus_mul_relIndex`: if the
-modulus of conjugation on `N` takes values in the powers of `q` on a subgroup `P`, and `u` is a unit
-of `A` equal to `q`, then `δ(a) [K : K ∩ a K a⁻¹] = 1` in `A` for the modulus character `δ` of `P`
-with coefficients in `A`. -/
+/-- The coefficient form of `Subgroup.HasIwahoriFactorization.conjModulus_mul_relIndex`, under the
+same hypotheses on `K`, `N` and `a`: if the modulus of conjugation on `N` takes values in the powers
+of `q` on a subgroup `P`, and `u` is a unit of `A` equal to `q`, then `δ(a) [K : K ∩ a K a⁻¹] = 1`
+in `A` for the modulus character `δ` of `P` with coefficients in `A`. -/
 theorem HasIwahoriFactorization.modulusChar_mul_relIndex (h : K.HasIwahoriFactorization N N' φ)
     (hKo : IsOpen ((K ⊓ N).subgroupOf N : Set N)) (hKc : IsCompact ((K ⊓ N : Subgroup G) : Set G))
     (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)

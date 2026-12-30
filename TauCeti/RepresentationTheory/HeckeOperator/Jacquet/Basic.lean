@@ -95,18 +95,4 @@ theorem map_invariantsDoubleCosetOperator
   exact map_doubleCosetOperator_apply pr.toLinearMap.toAddMonoidHom hK
     (by simpa only [weightSpace_one] using v.property)
 
-/-- The form of `Representation.IntertwiningMap.map_invariantsDoubleCosetOperator` for the map
-`V^K → W^{φ⁻¹(K)}` induced by `pr`, if `b` normalizes `φ⁻¹(K)`. -/
-theorem invariantsComap_invariantsDoubleCosetOperator
-    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
-    (hf : K.HasIwahoriFactorization N N' φ) (hb : b ∈ K.positiveSubmonoid N N' φ)
-    (hbK : b ∈ Subgroup.normalizer (K.comap φ : Set M)) (v : invariants (ρ.comp K.subtype)) :
-    pr.invariantsComap K (ρ.invariantsDoubleCosetOperator K (φ b) v) =
-      ((ConjAct.toConjAct (φ b) • K).relIndex K : A) •
-        J.invariantsNormalizer hbK (pr.invariantsComap K v) :=
-  Subtype.ext <| by
-    simpa only [coe_invariantsComap_apply, SetLike.val_smul, coe_invariantsNormalizer_apply] using
-      pr.map_invariantsDoubleCosetOperator hN hf hb
-        (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 hbK m).1 hm) v
-
 end Representation.IntertwiningMap

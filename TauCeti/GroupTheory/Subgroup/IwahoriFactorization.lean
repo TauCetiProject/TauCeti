@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Pointwise
-public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.Index
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.GroupTheory.Coset.Card
@@ -22,7 +20,7 @@ subgroup `M`. A subgroup `K` of `G` has an *Iwahori factorization* if
 `(K ∩ N) × K_M × (K ∩ N') → K` is bijective.
 
 An element `a` of `M` is *positive* if conjugation by `a` maps `K ∩ N` into itself and conjugation
-by `a⁻¹` maps `K ∩ N'` into itself. For a positive `a` which normalizes `N` and satisfies
+by `a⁻¹` maps `K ∩ N'` into itself. For a positive `a` with `a⁻¹ N a ⊆ N` and
 `a⁻¹ K_M a ⊆ K_M`, the index `[K : K ∩ a K a⁻¹]`, which is the number of left cosets of `K` in
 `K a K`, is `[K ∩ N : a (K ∩ N) a⁻¹]`, and it is multiplicative in `a`.
 
@@ -37,6 +35,7 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 ## Main results
 
 * `Subgroup.hasIwahoriFactorization_iff_of_disjoint`: a criterion for the factors to be unique.
+* `Subgroup.inv_mem_positiveSubmonoid_iff`: passing to inverses exchanges `N` and `N'`.
 * `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul`: `K ⊆ (K ∩ N) (a K a⁻¹)` for positive
   `a` with `a⁻¹ K_M a ⊆ K_M`.
 * `Subgroup.HasIwahoriFactorization.relIndex_conjAct_smul`: the index of `K ∩ a K a⁻¹` in `K` can be
@@ -81,7 +80,8 @@ theorem hasIwahoriFactorization_iff : K.HasIwahoriFactorization N N' φ ↔
     (∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n') ∧
       Set.InjOn (fun x : G × M × G ↦ x.1 * φ x.2.1 * x.2.2)
         ((K ⊓ N : Subgroup G) ×ˢ (K.comap φ : Set M) ×ˢ (K ⊓ N' : Subgroup G)) := by
-  refine ⟨fun h ↦ ⟨fun c hc ↦ ?_, h.injOn⟩, fun h ↦ ⟨?_, h.2, fun c hc ↦ ?_⟩⟩
+  refine hasIwahoriFactorization_def.trans
+    ⟨fun h ↦ ⟨fun c hc ↦ ?_, h.injOn⟩, fun h ↦ ⟨?_, h.2, fun c hc ↦ ?_⟩⟩
   · obtain ⟨⟨n, m, n'⟩, ⟨hn, hm, hn'⟩, hx⟩ := h.surjOn hc
     exact ⟨n, hn, m, hm, n', hn', hx.symm⟩
   · rintro ⟨n, m, n'⟩ ⟨hn, hm, hn'⟩
@@ -116,8 +116,8 @@ theorem HasIwahoriFactorization.mul_mul_inj (h : K.HasIwahoriFactorization N N' 
     {n₁ n₂ n₁' n₂' : G} {m₁ m₂ : M} (hn₁ : n₁ ∈ K ⊓ N) (hm₁ : m₁ ∈ K.comap φ) (hn₁' : n₁' ∈ K ⊓ N')
     (hn₂ : n₂ ∈ K ⊓ N) (hm₂ : m₂ ∈ K.comap φ) (hn₂' : n₂' ∈ K ⊓ N') :
     n₁ * φ m₁ * n₁' = n₂ * φ m₂ * n₂' ↔ n₁ = n₂ ∧ m₁ = m₂ ∧ n₁' = n₂' := by
-  simpa using h.injOn.eq_iff (x := (n₁, m₁, n₁')) (y := (n₂, m₂, n₂')) ⟨hn₁, hm₁, hn₁'⟩
-    ⟨hn₂, hm₂, hn₂'⟩
+  simpa using (hasIwahoriFactorization_def.1 h).injOn.eq_iff (x := (n₁, m₁, n₁'))
+    (y := (n₂, m₂, n₂')) ⟨hn₁, hm₁, hn₁'⟩ ⟨hn₂, hm₂, hn₂'⟩
 
 /-- The factors of an Iwahori factorization can be taken in the opposite order. -/
 theorem HasIwahoriFactorization.symm (h : K.HasIwahoriFactorization N N' φ) :
@@ -147,18 +147,27 @@ theorem mem_positiveSubmonoid_iff : a ∈ K.positiveSubmonoid N N' φ ↔
     (∀ n ∈ K ⊓ N, φ a * n * (φ a)⁻¹ ∈ K ⊓ N) ∧ ∀ n ∈ K ⊓ N', (φ a)⁻¹ * n * φ a ∈ K ⊓ N' :=
   Iff.rfl
 
+/-- The positive elements for `N'` and `N` are the inverses of the positive elements for `N` and
+`N'`. -/
+theorem inv_mem_positiveSubmonoid_iff :
+    a⁻¹ ∈ K.positiveSubmonoid N' N φ ↔ a ∈ K.positiveSubmonoid N N' φ := by
+  simp only [mem_positiveSubmonoid_iff, map_inv, inv_inv]
+  exact and_comm
+
 /-- An element `a` of `φ⁻¹(K)` for which `φ a` normalizes `N` and `N'` is positive. -/
 theorem mem_positiveSubmonoid_of_mem_comap (ha : a ∈ K.comap φ)
     (hN : φ a ∈ normalizer (N : Set G)) (hN' : φ a ∈ normalizer (N' : Set G)) :
     a ∈ K.positiveSubmonoid N N' φ :=
-  ⟨fun n hn ↦ ⟨K.mul_mem (K.mul_mem ha hn.1) (K.inv_mem ha), (mem_normalizer_iff.1 hN n).1 hn.2⟩,
+  mem_positiveSubmonoid_iff.2
+    ⟨fun n hn ↦ ⟨K.mul_mem (K.mul_mem ha hn.1) (K.inv_mem ha),
+      (mem_normalizer_iff.1 hN n).1 hn.2⟩,
     fun n hn ↦ ⟨K.mul_mem (K.mul_mem (K.inv_mem ha) hn.1) ha,
       (mem_normalizer_iff''.1 hN' n).1 hn.2⟩⟩
 
 /-- Conjugation by a positive element maps `K ∩ N` into itself. -/
 theorem conjAct_smul_inf_le_of_mem_positiveSubmonoid (ha : a ∈ K.positiveSubmonoid N N' φ) :
     ConjAct.toConjAct (φ a) • (K ⊓ N) ≤ K ⊓ N := fun x hx ↦ by
-  simpa [mul_assoc] using ha.1 _ (mem_conjAct_smul_iff.1 hx)
+  simpa [mul_assoc] using (mem_positiveSubmonoid_iff.1 ha).1 _ (mem_conjAct_smul_iff.1 hx)
 
 /-! ### Splitting `K` along a positive element -/
 
@@ -186,7 +195,7 @@ theorem HasIwahoriFactorization.exists_eq_mul_forall_inv_pow_mul_mul_mem
     (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) {c : G} (hc : c ∈ K) :
     ∃ n ∈ K ⊓ N, ∃ y : G, c = n * y ∧ ∀ k : ℕ, (φ a ^ k)⁻¹ * y * φ a ^ k ∈ K :=
   Subgroup.exists_eq_mul_forall_inv_pow_mul_mul_mem h.exists_eq_mul (fun _ hl ↦ hl.1)
-    haK ha.2 hc
+    haK (mem_positiveSubmonoid_iff.1 ha).2 hc
 
 /-- If `K` has an Iwahori factorization, then `K ⊆ (K ∩ N) (a K a⁻¹)` for every positive element `a`
 such that conjugation by `a⁻¹` maps `φ⁻¹(K)` into itself. -/
@@ -204,36 +213,37 @@ theorem HasIwahoriFactorization.exists_eq_mul_of_mem_positiveSubmonoid
     (hb : b ∈ K.positiveSubmonoid N N' φ) (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) {c : G}
     (hc : c ∈ K) : ∃ x y : G, c = x * y ∧ φ a * x * (φ a)⁻¹ ∈ K ∧ (φ b)⁻¹ * y * φ b ∈ K := by
   obtain ⟨n, hn, y, hy, hc⟩ := h.subset_mul_conjAct_smul hb hbK hc
-  exact ⟨n, y, hc.symm, (ha.1 n hn).1, mem_conjAct_smul_iff.1 hy⟩
+  exact ⟨n, y, hc.symm, ((mem_positiveSubmonoid_iff.1 ha).1 n hn).1, mem_conjAct_smul_iff.1 hy⟩
 
 /-! ### The index of `K ∩ a K a⁻¹` -/
 
 /-- **The index of a positive element can be computed in `N`.** If `K` has an Iwahori factorization
-and `a` is a positive element that normalizes `N`, with `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`, then
+and `a` is a positive element with `a⁻¹ N a ⊆ N` and `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)`, then
 `[K : K ∩ a K a⁻¹] = [K ∩ N : a (K ∩ N) a⁻¹]`. -/
 theorem HasIwahoriFactorization.relIndex_conjAct_smul (h : K.HasIwahoriFactorization N N' φ)
     (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
-    (haN : φ a ∈ normalizer (N : Set G)) :
+    (haN : ∀ n ∈ N, (φ a)⁻¹ * n * φ a ∈ N) :
     (ConjAct.toConjAct (φ a) • K).relIndex K =
       (ConjAct.toConjAct (φ a) • (K ⊓ N)).relIndex (K ⊓ N) := by
   rw [relIndex_eq_relIndex_of_subset_mul inf_le_left (h.subset_mul_conjAct_smul ha haK),
     ← inf_relIndex_right]
   congr 1
-  rw [← inf_of_le_left (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha), smul_inf,
-    conjAct_pointwise_smul_eq_self haN, inf_assoc, inf_of_le_right (inf_le_right : K ⊓ N ≤ N)]
+  refine le_antisymm (fun x hx ↦ ?_) (le_inf (pointwise_smul_le_pointwise_smul_iff.2 inf_le_left)
+    (conjAct_smul_inf_le_of_mem_positiveSubmonoid ha))
+  exact mem_conjAct_smul_iff.2 (mem_inf.2 ⟨mem_conjAct_smul_iff.1 (mem_inf.1 hx).1,
+    haN x (mem_inf.1 (mem_inf.1 hx).2).2⟩)
 
 /-- **The index is multiplicative on positive elements.** If `K` has an Iwahori factorization, then
-`[K : K ∩ ab K (ab)⁻¹] = [K : K ∩ a K a⁻¹] [K : K ∩ b K b⁻¹]` for positive elements `a` and `b` that
-normalize `N` and satisfy `a⁻¹ φ⁻¹(K) a ⊆ φ⁻¹(K)` and `b⁻¹ φ⁻¹(K) b ⊆ φ⁻¹(K)`. -/
+`[K : K ∩ ab K (ab)⁻¹] = [K : K ∩ a K a⁻¹] [K : K ∩ b K b⁻¹]` for positive elements `a` and `b`
+whose inverses conjugate `N` and `φ⁻¹(K)` into themselves. -/
 theorem HasIwahoriFactorization.relIndex_conjAct_mul_smul (h : K.HasIwahoriFactorization N N' φ)
     (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
-    (haN : φ a ∈ normalizer (N : Set G)) (hb : b ∈ K.positiveSubmonoid N N' φ)
-    (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) (hbN : φ b ∈ normalizer (N : Set G)) :
+    (haN : ∀ n ∈ N, (φ a)⁻¹ * n * φ a ∈ N) (hb : b ∈ K.positiveSubmonoid N N' φ)
+    (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) (hbN : ∀ n ∈ N, (φ b)⁻¹ * n * φ b ∈ N) :
     (ConjAct.toConjAct (φ (a * b)) • K).relIndex K =
       (ConjAct.toConjAct (φ a) • K).relIndex K * (ConjAct.toConjAct (φ b) • K).relIndex K := by
-  have habN : φ (a * b) ∈ normalizer (N : Set G) := by
-    rw [map_mul]
-    exact mul_mem haN hbN
+  have habN (n : G) (hn : n ∈ N) : (φ (a * b))⁻¹ * n * φ (a * b) ∈ N := by
+    simpa only [map_mul, mul_inv_rev, mul_assoc] using hbN _ (haN n hn)
   have habK (m : M) (hm : m ∈ K.comap φ) : (a * b)⁻¹ * m * (a * b) ∈ K.comap φ := by
     simpa only [mul_inv_rev, mul_assoc] using hbK _ (haK m hm)
   have hsmul : ConjAct.toConjAct (φ (a * b)) • (K ⊓ N) =

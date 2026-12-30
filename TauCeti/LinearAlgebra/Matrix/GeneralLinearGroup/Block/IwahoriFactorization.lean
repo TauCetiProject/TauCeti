@@ -83,9 +83,9 @@ theorem hasIwahoriFactorization_map_ker_map_quotientMk (hJ : J ≤ Ring.jacobson
     have hU := (mem_unitriangularSubgroup _).1 hu
     have hN := (mem_unitriangularSubgroup _).1 hn.1
     -- Modulo `J` the product is `1`, so each factor is `1` by uniqueness.
-    obtain ⟨hu₁, hd₁, hn₁⟩ := eq_of_unitriangular_mul_levi_mul_unitriangular_eq (lev := b)
+    obtain ⟨hu₁, hd₁, hn₁⟩ := eq_of_unitriangular_mul_levi_mul_unitriangular_eq (τ := b)
       (u := GeneralLinearGroup.map (Ideal.Quotient.mk J) u)
-      (n := GeneralLinearGroup.map (Ideal.Quotient.mk J) n)
+      (l := GeneralLinearGroup.map (Ideal.Quotient.mk J) n)
       ((mem_unitriangularSubgroup _).2 (hU.map (Ideal.Quotient.mk J)))
       (map_mem_leviSubgroup (Ideal.Quotient.mk J) hd)
       ((mem_unitriangularSubgroup _).2 (hN.map (Ideal.Quotient.mk J)))

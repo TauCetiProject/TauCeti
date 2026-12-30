@@ -15,7 +15,7 @@ Let `ρ` be a representation of `G` on `V`, let `φ : M → G` be a homomorphism
 subgroup of `G` with an Iwahori factorization `K = (K ∩ N) φ(K_M) (K ∩ N')`, where `K_M = φ⁻¹(K)`
 (`Subgroup.HasIwahoriFactorization`). Consider the positive elements `a` of `M` with
 `a⁻¹ K_M a ⊆ K_M`. The double coset operators `[K φ(a) K]` on `V^K` of commuting such elements
-commute, and they are multiplicative on those `a` for which `φ a` normalizes `N`. There is no
+commute, and they are multiplicative on those `a` with `φ(a)⁻¹ N φ(a) ⊆ N`. There is no
 condition on the coefficients, and no index has to be finite.
 
 ## Main results
@@ -41,13 +41,13 @@ variable {A G M V : Type*} [CommRing A] [Group G] [Group M] [AddCommGroup V] [Mo
   {φ : M →* G} {N N' K : Subgroup G} {a b : M} (ρ : Representation A G V)
 
 /-- If `K` has an Iwahori factorization, then `[K a K] [K b K] = [K ab K]` on `V^K` for positive
-elements `a` and `b` that normalize `N` and whose inverses conjugate `φ⁻¹(K)` into itself. -/
+elements `a` and `b` whose inverses conjugate `N` and `φ⁻¹(K)` into themselves. -/
 theorem invariantsDoubleCosetOperator_mul_of_mem_positiveSubmonoid
     (hf : K.HasIwahoriFactorization N N' φ) (ha : a ∈ K.positiveSubmonoid N N' φ)
     (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
-    (haN : φ a ∈ Subgroup.normalizer (N : Set G)) (hb : b ∈ K.positiveSubmonoid N N' φ)
+    (haN : ∀ n ∈ N, (φ a)⁻¹ * n * φ a ∈ N) (hb : b ∈ K.positiveSubmonoid N N' φ)
     (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ)
-    (hbN : φ b ∈ Subgroup.normalizer (N : Set G)) :
+    (hbN : ∀ n ∈ N, (φ b)⁻¹ * n * φ b ∈ N) :
     ρ.invariantsDoubleCosetOperator K (φ a) * ρ.invariantsDoubleCosetOperator K (φ b) =
       ρ.invariantsDoubleCosetOperator K (φ (a * b)) := by
   have hdeg := hf.relIndex_conjAct_mul_smul ha haK haN hb hbK hbN

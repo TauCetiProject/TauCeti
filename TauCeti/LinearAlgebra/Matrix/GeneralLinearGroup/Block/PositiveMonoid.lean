@@ -71,9 +71,11 @@ submonoid; see the examples file for `diag(1, ϖ)`.
   block `i` of a block-diagonal matrix by `ϖ ^ a i`.
 * `TauCeti.blockCocharacter_mul_mul_inv_apply`: conjugation by `ν_a(ϖ)` multiplies the entry
   `(i, j)` by `ϖ ^ (a (b i) - a (b j))`.
-* `TauCeti.blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup`,
-  `TauCeti.blockCocharacter_mul_mul_inv_mem_map_ker`: conjugation by `ν_a(ϖ)` preserves the block
-  unitriangular matrices, and contracts those in the image of a principal congruence subgroup.
+* `TauCeti.blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup`: conjugation by `ν_a(ϖ)`
+  preserves the block unitriangular matrices.
+* `TauCeti.blockCocharacter_mul_mul_inv_mem_map_ker`: if `ϖ` is the image of `π ∈ O` and `a` drops
+  by at least `k` between any two blocks, then conjugation by `ν_a(ϖ)` maps the block unitriangular
+  matrices of level `J` to matrices of level `π ^ k J`.
 * `TauCeti.blockCocharacter_mul_map_mul_inv_mem`, `TauCeti.inv_blockCocharacter_mul_map_mul_mem`:
   positivity, `ν_a(ϖ) N₀ ν_a(ϖ)⁻¹ ⊆ N₀` and `ν_a(ϖ)⁻¹ (N⁻ ∩ 𝒬) ν_a(ϖ) ⊆ N⁻ ∩ 𝒬` for antitone `a`,
   where `N⁻` is the block lower unitriangular group.

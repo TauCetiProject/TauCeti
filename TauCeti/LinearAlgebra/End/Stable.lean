@@ -52,8 +52,10 @@ class of `x` to the stable-range component of `x`
 * `Module.End.IsStable.isCompl_iSup_ker_pow_iInf_range_pow`,
   `Module.End.IsStable.bijOn_iInf_range_pow`: a stable endomorphism splits the module into its
   stable kernel and its stable range, and is a bijection of the latter.
-* `Module.End.IsStable.iInf_range_pow_eq_of_commute`: commuting stable endomorphisms with the same
-  stable kernel have the same stable range.
+* `Module.End.IsStable.iInf_range_pow_le_of_commute`,
+  `Module.End.IsStable.iInf_range_pow_eq_of_commute`: for commuting stable endomorphisms, an
+  inclusion of the stable kernels reverses to the stable ranges; in particular endomorphisms with
+  the same stable kernel have the same stable range.
 * `Module.End.isStable_zero`, `Module.End.isStable_of_isUnit`,
   `Module.End.isStable_of_isNilpotent`, `Module.End.isStable_of_isArtinian_of_isNoetherian`:
   examples of stable endomorphisms.
@@ -223,8 +225,9 @@ theorem disjoint_iInf_range_pow_ker (h : T.IsStable) :
   rw [iInf_range_pow_eq_of_isCompl hc h]
   exact disjoint_range_pow_ker_of_isCompl hc h
 
-/-- The case of an inclusion in `Module.End.IsStable.iInf_range_pow_eq_of_commute`. -/
-private theorem iInf_range_pow_le_of_commute {T' : Module.End R M} (h : T.IsStable)
+/-- For commuting stable endomorphisms `T` and `T'`, an inclusion of the stable kernel of `T` in
+that of `T'` gives the reverse inclusion of the stable ranges. -/
+theorem iInf_range_pow_le_of_commute {T' : Module.End R M} (h : T.IsStable)
     (h' : T'.IsStable) (hTT' : Commute T T') (hker : ⨆ n, ker (T ^ n) ≤ ⨆ n, ker (T' ^ n)) :
     ⨅ n, range (T' ^ n) ≤ ⨅ n, range (T ^ n) := by
   obtain ⟨c, -, hc, -⟩ := h'.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf

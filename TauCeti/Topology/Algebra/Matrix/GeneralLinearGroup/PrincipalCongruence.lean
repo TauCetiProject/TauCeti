@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.IwahoriFactorization
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.Order.Preorder.Finite
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
@@ -31,6 +32,8 @@ that is strictly positive for all of them.
 * `TauCeti.hasBasis_nhds_one_map_ker_map_quotientMk`: the neighbourhood basis.
 * `TauCeti.isOpen_map_ker_map_quotientMk`, `TauCeti.isCompact_map_ker_map_quotientMk`: these
   subgroups are open, and compact over a nonarchimedean local field.
+* `Irreducible.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker`: conjugation by multiples of a
+  strictly antitone cocharacter contracts block unitriangular matrices.
 * `Irreducible.isStrictlyPositive_blockCocharacter`: strictly positive cocharacters.
 * `TauCeti.exists_mem_center_leviSubgroup_forall_isStrictlyPositive`: a strictly positive element in
   the centre of the Levi subgroup, for every ranking of the indices.
@@ -61,15 +64,18 @@ theorem hasBasis_nhds_one_map_ker_map_quotientMk :
     (𝓝 (1 : GL I F)).HasBasis (fun r : ℕ ↦ r ≠ 0) fun r ↦
       ((GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
         (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) : Set (GL I F)) := by
-  have he : IsOpenEmbedding (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)) :=
-    (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal.generalLinearGroup_map
+  have he : IsOpenEmbedding (GeneralLinearGroup.map (n := I) (algebraMap 𝒪[F] F)) := by
+    refine IsOpenEmbedding.generalLinearGroup_map ?_
+    rw [Algebra.coe_algebraMap_ofSubsemiring]
+    exact (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal
   have h₀ := (isAdic_maximalIdeal F).hasBasis_nhds_zero
   have h := (GeneralLinear.hasBasis_nhds_one_ker_map_quotientMk I h₀).map
     (GeneralLinearGroup.map (algebraMap 𝒪[F] F))
   rw [he.map_nhds_eq, map_one] at h
+  simp only [← Subgroup.coe_map] at h
   exact h.to_hasBasis
-    (fun r _ ↦ ⟨r + 1, r.succ_ne_zero, Subgroup.map_mono
-      (GeneralLinearGroup.ker_map_quotientMk_mono (Ideal.pow_le_pow_right r.le_succ))⟩)
+    (fun r _ ↦ ⟨r + 1, r.succ_ne_zero, SetLike.coe_subset_coe.2 <| Subgroup.map_mono <|
+      GeneralLinearGroup.ker_map_quotientMk_mono (Ideal.pow_le_pow_right r.le_succ)⟩)
     fun r _ ↦ ⟨r, trivial, subset_rfl⟩
 
 /-- The principal congruence subgroups of `GL_m(F)` are open. -/
@@ -78,8 +84,46 @@ theorem isOpen_map_ker_map_quotientMk (r : ℕ) :
       (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) : Set (GL I F)) :=
   Subgroup.isOpen_of_mem_nhds _ <| mem_of_superset
     ((hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_of_mem r.succ_ne_zero)
-    (Subgroup.map_mono
-      (GeneralLinearGroup.ker_map_quotientMk_mono (Ideal.pow_le_pow_right r.le_succ)))
+    (SetLike.coe_subset_coe.2 <| Subgroup.map_mono <|
+      GeneralLinearGroup.ker_map_quotientMk_mono (Ideal.pow_le_pow_right r.le_succ))
+
+/-- Let `ϖ` be a uniformizer of `F` and let `a` be strictly antitone on the values of `b`. Then
+conjugation by `ν_{n a}(ϖ)`, for some `n`, carries a given block unitriangular matrix into the
+principal congruence subgroup of level `𝓂[F] ^ r`. -/
+theorem _root_.Irreducible.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker {b : I → β}
+    {π : 𝒪[F]} (hπ : Irreducible π) {ϖ : Fˣ} (hϖ : (π : F) = ϖ) {a : β → ℤ}
+    (ha : StrictAntiOn a (Set.range b)) (r : ℕ) {u : GL I F}
+    (hu : u ∈ unitriangularSubgroup b F) :
+    ∃ n : ℕ, blockCocharacter b ϖ (n • a) * u * (blockCocharacter b ϖ (n • a))⁻¹ ∈
+      (GeneralLinearGroup.map (n := I) (Ideal.Quotient.mk (𝓂[F] ^ r))).ker.map
+        (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) := by
+  -- For large `n` all the products `ϖ ^ n * u i j` lie in the image of `𝓂[F] ^ r`.
+  have hJ : algebraMap 𝒪[F] F '' ((𝓂[F] ^ r : Ideal 𝒪[F]) : Set 𝒪[F]) ∈ 𝓝 (0 : F) := by
+    rw [Algebra.coe_algebraMap_ofSubsemiring]
+    exact (hasBasis_nhds_zero_maximalIdeal_pow F).mem_of_mem trivial
+  have hev (x : F) : ∀ᶠ k : ℕ in atTop, (ϖ : F) ^ k * x ∈
+      algebraMap 𝒪[F] F '' ((𝓂[F] ^ r : Ideal 𝒪[F]) : Set 𝒪[F]) := by
+    have h : Tendsto (fun k : ℕ ↦ (π : F) ^ k * x) atTop (𝓝 0) := by
+      simpa using hπ.isTopologicallyNilpotent_coe.mul_const x
+    rw [← hϖ]
+    exact h hJ
+  obtain ⟨n, hn⟩ := eventually_atTop.1 <|
+    eventually_all.2 fun i : I ↦ eventually_all.2 fun j : I ↦ hev (u i j)
+  refine ⟨n, (mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup
+    (blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ _ hu)).2 fun i j hij ↦ ?_⟩
+  -- Conjugation multiplies the entry `u i j` by `ϖ ^ (n * k)` for some `k ≥ 1`.
+  have hd : 1 ≤ a (b i) - a (b j) := by
+    have := ha ⟨i, rfl⟩ ⟨j, rfl⟩ hij
+    omega
+  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (zero_le_one.trans hd)
+  have hnk : n ≤ n * k := Nat.le_mul_of_pos_right n (by omega)
+  have he : (n • a) (b i) - (n • a) (b j) = ((n * k : ℕ) : ℤ) :=
+    calc (n • a) (b i) - (n • a) (b j) = n • (a (b i) - a (b j)) := by
+          simp only [Pi.smul_apply, smul_sub]
+      _ = ((n * k : ℕ) : ℤ) := by rw [hk, nsmul_eq_mul, Nat.cast_mul]
+  rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply, he, zpow_natCast,
+    Units.val_pow_eq_pow_val]
+  exact hn _ hnk i j
 
 /-- **Strictly positive elements of `GL_m(F)`.** Let `ϖ` be a uniformizer of `F` and let `a` be
 strictly antitone on the values of `b`. Then the block-central cocharacter `ν_a(ϖ)` is strictly
@@ -91,43 +135,22 @@ theorem _root_.Irreducible.isStrictlyPositive_blockCocharacter {b : I → β} {�
       (GeneralLinearGroup.map (algebraMap 𝒪[F] F))).IsStrictlyPositive (unitriangularSubgroup b F)
         (unitriangularSubgroup (toDual ∘ b) F) (leviSubgroup b F).subtype
         ⟨blockCocharacter b ϖ a, blockCocharacter_mem_leviSubgroup ϖ a⟩ where
-  mem_positiveSubmonoid := blockCocharacter_mem_positiveSubmonoid hϖ ha.antitoneOn
+  mem_positiveSubmonoid := blockCocharacter_mem_positiveSubmonoid
+    ((Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ) ha.antitoneOn
   exists_pow_mul_mul_inv_mem u hu := by
-    have hJ : algebraMap 𝒪[F] F '' ((𝓂[F] ^ r : Ideal 𝒪[F]) : Set 𝒪[F]) ∈ 𝓝 (0 : F) :=
-      (hasBasis_nhds_zero_maximalIdeal_pow F).mem_of_mem trivial
-    have hev (x : F) : ∀ᶠ k : ℕ in atTop, (ϖ : F) ^ k * x ∈
-        algebraMap 𝒪[F] F '' ((𝓂[F] ^ r : Ideal 𝒪[F]) : Set 𝒪[F]) := by
-      have h : Tendsto (fun k : ℕ ↦ (π : F) ^ k * x) atTop (𝓝 0) := by
-        simpa using hπ.isTopologicallyNilpotent_coe.mul_const x
-      rw [← hϖ]
-      exact h hJ
-    obtain ⟨n, hn⟩ := eventually_atTop.1 <|
-      eventually_all.2 fun i : I ↦ eventually_all.2 fun j : I ↦ hev (u i j)
-    have hmem : blockCocharacter b ϖ (n • a) * u * (blockCocharacter b ϖ (n • a))⁻¹ ∈
-        unitriangularSubgroup b F := blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ _ hu
+    obtain ⟨n, hn⟩ := hπ.exists_blockCocharacter_nsmul_mul_mul_inv_mem_map_ker hϖ ha r hu
     refine ⟨n, ?_⟩
     rw [Subgroup.subtype_apply, ← blockCocharacter_nsmul]
-    refine ⟨(mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup hmem).2 fun i j hij ↦ ?_,
-      hmem⟩
-    have hd : 1 ≤ a (b i) - a (b j) := by
-      have := ha ⟨i, rfl⟩ ⟨j, rfl⟩ hij
-      omega
-    obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (zero_le_one.trans hd)
-    have hnk : n ≤ n * k := Nat.le_mul_of_pos_right n (by omega)
-    rw [Units.val_mul, Units.val_mul, blockCocharacter_mul_mul_inv_apply]
-    have he : (n • a) (b i) - (n • a) (b j) = ((n * k : ℕ) : ℤ) :=
-      calc (n • a) (b i) - (n • a) (b j) = n • (a (b i) - a (b j)) := by
-            simp only [Pi.smul_apply, smul_sub]
-        _ = ((n * k : ℕ) : ℤ) := by rw [hk, nsmul_eq_mul, Nat.cast_mul]
-    rw [he, zpow_natCast, Units.val_pow_eq_pow_val]
-    exact hn _ hnk i j
+    exact ⟨hn, blockCocharacter_mul_mul_inv_mem_unitriangularSubgroup ϖ _ hu⟩
   exists_inv_pow_mul_mul_mem V hV := by
     obtain ⟨n, -, hn⟩ := (hasBasis_nhds_one_map_ker_map_quotientMk I F).mem_iff.1 hV
     refine ⟨n, fun u hu ↦ hn ?_⟩
+    -- The inverse of `ν_{n a}(ϖ)` raises the level of block lower unitriangular matrices by `n`.
     have hle : Ideal.span {π ^ n} * 𝓂[F] ^ r ≤ 𝓂[F] ^ n := by
-      rw [← Ideal.span_singleton_pow, ← hπ.maximalIdeal_eq]
+      rw [hπ.span_pow_eq_maximalIdeal_pow]
       exact Ideal.mul_le_left
-    have h := blockCocharacter_mul_mul_inv_mem_map_ker (b := b) (a := -(n • a)) (k := n) hϖ
+    have h := blockCocharacter_mul_mul_inv_mem_map_ker (b := b) (a := -(n • a)) (k := n)
+      ((Algebra.algebraMap_ofSubsemiring_apply 𝒪[F] π).trans hϖ)
       (fun i j hij ↦ by
         have hd := ha ⟨j, rfl⟩ ⟨i, rfl⟩ (toDual_lt_toDual.1 hij)
         have he : (-(n • a)) (b i) - (-(n • a)) (b j) = n * (a (b j) - a (b i)) := by
@@ -172,6 +195,6 @@ theorem isCompact_map_ker_map_quotientMk [IsNonarchimedeanLocalField F] (r : ℕ
       (GeneralLinearGroup.map (algebraMap 𝒪[F] F)) : Set (GL I F)) :=
   have h := isCompact_iff_compactSpace.2 (HeckeRing.GLn.compactSpace_integralGL_integer F I)
   h.of_isClosed_subset (Subgroup.isClosed_of_isOpen _ (isOpen_map_ker_map_quotientMk r))
-    (Subgroup.map_le_range _ _)
+    (SetLike.coe_subset_coe.2 (Subgroup.map_le_range _ _))
 
 end TauCeti

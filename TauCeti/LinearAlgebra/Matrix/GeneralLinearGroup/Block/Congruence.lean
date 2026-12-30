@@ -60,8 +60,6 @@ diamond quotient `P(0, c) ⧸ P(b, c) ≃ GL_n(O ⧸ ϖ^b) × GL_n(O ⧸ ϖ^b)` 
   unitriangular factors, the last one congruent to the identity modulo `K`.
 * `TauCeti.BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular`: the same
   decomposition in `GL_m(R)`, with factors in the block unitriangular and Levi subgroups.
-* `TauCeti.eq_of_unitriangular_mul_levi_mul_unitriangular_eq`: the factors of such a decomposition
-  are unique.
 * `TauCeti.mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup`: the block unitriangular
   elements of the image of a principal congruence subgroup, in terms of their entries.
 * `TauCeti.BlockCongruenceSubgroup.diagBlocks`: the diagonal blocks modulo `J`, with kernel
@@ -398,26 +396,6 @@ theorem mem_map_ker_map_quotientMk_iff_of_mem_unitriangularSubgroup {S : Type*}
         obtain rfl | hij := eq_or_ne i j
         · simp [g]
         · simp [g, hij, h]
-
-/-- **Uniqueness of the Iwahori decomposition.** An invertible matrix is in at most one way a
-product of a block upper unitriangular, a block diagonal and a block lower unitriangular matrix. -/
-theorem eq_of_unitriangular_mul_levi_mul_unitriangular_eq {u u' d d' n n' : GL m R}
-    (hu : u ∈ unitriangularSubgroup lev R) (hd : d ∈ leviSubgroup lev R)
-    (hn : n ∈ unitriangularSubgroup (OrderDual.toDual ∘ lev) R)
-    (hu' : u' ∈ unitriangularSubgroup lev R) (hd' : d' ∈ leviSubgroup lev R)
-    (hn' : n' ∈ unitriangularSubgroup (OrderDual.toDual ∘ lev) R)
-    (h : u * d * n = u' * d' * n') : u = u' ∧ d = d' ∧ n = n' := by
-  -- The inverses of the two products are block `LDU` factorizations.
-  have hD {g : GL m R} (hg : g ∈ leviSubgroup lev R) :
-      (g : Matrix m m R).BlockTriangular (OrderDual.toDual ∘ lev) :=
-    blockTriangular_val_of_mem_leviSubgroup (by rwa [leviSubgroup_toDual])
-  obtain ⟨h₁, h₂, h₃⟩ := eq_of_blockLDU_eq ((mem_unitriangularSubgroup _).1 (inv_mem hn))
-    (blockTriangular_val_of_mem_leviSubgroup (inv_mem hd)) (hD (inv_mem hd))
-    ((mem_unitriangularSubgroup _).1 (inv_mem hu)) ((mem_unitriangularSubgroup _).1 (inv_mem hn'))
-    (blockTriangular_val_of_mem_leviSubgroup (inv_mem hd')) (hD (inv_mem hd'))
-    ((mem_unitriangularSubgroup _).1 (inv_mem hu')) (isUnits_det_units d⁻¹)
-    (by simpa only [_root_.mul_inv_rev, mul_assoc, Units.val_mul] using congrArg (Units.val ·⁻¹) h)
-  exact ⟨inv_injective (Units.ext h₃), inv_injective (Units.ext h₂), inv_injective (Units.ext h₁)⟩
 
 end Ranking
 

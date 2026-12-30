@@ -45,8 +45,9 @@ variable (ρ : Representation A G V) [IsSmooth ρ] [CompactSpace K]
   (ha : a ∈ K.positiveSubmonoid N N' φ) (hb : b ∈ K.positiveSubmonoid N N' φ)
 
 include hf ha hb in
-/-- If `K` has an Iwahori factorization, then `U_a U_b = U_{ab}` on `V^K` for positive elements `a`
-and `b`, where `b⁻¹` conjugates `φ⁻¹(K)` into itself. -/
+/-- Let `ρ` be smooth and `K` compact, of pro-order invertible in `A`. If `K` has an Iwahori
+factorization, then `U_a U_b = U_{ab}` on `V^K` for positive elements `a` and `b`, where `b⁻¹`
+conjugates `φ⁻¹(K)` into itself. -/
 theorem invariantsUOperator_mul_of_mem_positiveSubmonoid
     (hbK : ∀ m ∈ K.comap φ, b⁻¹ * m * b ∈ K.comap φ) :
     ρ.invariantsUOperator K hK (φ a) * ρ.invariantsUOperator K hK (φ b) =
@@ -57,8 +58,9 @@ theorem invariantsUOperator_mul_of_mem_positiveSubmonoid
     (fun c hc ↦ hf.exists_eq_mul_of_mem_positiveSubmonoid ha hb hbK hc) v.property
 
 include hf ha in
-/-- If `K` has an Iwahori factorization, then `U_a ^ n = U_{a ^ n}` on `V^K` for a positive element
-`a` such that `a⁻¹` conjugates `φ⁻¹(K)` into itself. -/
+/-- Let `ρ` be smooth and `K` compact, of pro-order invertible in `A`. If `K` has an Iwahori
+factorization, then `U_a ^ n = U_{a ^ n}` on `V^K` for a positive element `a` such that `a⁻¹`
+conjugates `φ⁻¹(K)` into itself. -/
 theorem invariantsUOperator_pow_of_mem_positiveSubmonoid
     (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ) (n : ℕ) :
     ρ.invariantsUOperator K hK (φ a) ^ n = ρ.invariantsUOperator K hK (φ (a ^ n)) := by

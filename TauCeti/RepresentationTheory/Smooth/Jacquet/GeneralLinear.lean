@@ -25,8 +25,11 @@ compact open subgroups are invertible, for instance a field of characteristic ze
 
 ## Main results
 
-* `Representation.IsAdmissible.of_surjective_of_coinvariantsKer_unitriangularSubgroup_le`: the
-  Jacquet module of an admissible representation of `GL_m(F)` is admissible.
+* `Representation.IsAdmissible.of_surjective_of_coinvariantsKer_unitriangularSubgroup_le`: every
+  `M`-equivariant quotient of an admissible representation `V` of `GL_m(F)` on which `V(N)` vanishes
+  is admissible.
+* `Representation.IsAdmissible.toCoinvariants_unitriangularSubgroup`: the Jacquet module `V_N` is
+  admissible.
 
 ## References
 
@@ -45,9 +48,10 @@ variable {A F I β V W : Type*} [CommRing A] [IsArtinianRing A] [Field F] [Valua
   [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W] {ρ : Representation A (GL I F) V}
 
 /-- **The Jacquet module of an admissible representation of `GL_m(F)` is admissible**, for every
-standard parabolic subgroup `P = M N` with Levi subgroup `M`: if `pr : V → W` is a surjective
-`M`-equivariant map that kills `V(N)`, then `W` is an admissible representation of `M`. For the
-quotient `V_N` one takes `pr` to be `Representation.jacquetMk`. -/
+standard parabolic subgroup `P = M N` with Levi subgroup `M`, over an artinian ring `A` in which the
+pro-orders of small compact open subgroups are invertible: if `pr : V → W` is a surjective
+`M`-equivariant map that kills `V(N)`, then `W` is an admissible representation of `M`. The case of
+the quotient `V_N` is `Representation.IsAdmissible.toCoinvariants_unitriangularSubgroup`. -/
 theorem IsAdmissible.of_surjective_of_coinvariantsKer_unitriangularSubgroup_le
     [IsAdmissible ρ] (hA : HasCofinalUnitProOrder A (GL I F)) {b : I → β}
     {J : Representation A (leviSubgroup b F) W}
@@ -68,7 +72,23 @@ theorem IsAdmissible.of_surjective_of_coinvariantsKer_unitriangularSubgroup_le
   exact ⟨_, unitriangularSubgroup (toDual ∘ b) F, a, isCompact_map_ker_map_quotientMk r, hKo,
     HasUnitProOrder.mono_openSubgroup (H := ⟨_, hKo⟩) hK₀ hK₀c hrK,
     hasIwahoriFactorization_map_ker_map_quotientMk hJ, (ha r).mem_positiveSubmonoid,
-    (ha r).exists_inv_pow_mul_mul_mem, Subgroup.center_le_normalizer _ haM,
+    (ha r).exists_inv_pow_mul_mul_mem,
+    fun m ↦ (Subgroup.mem_normalizer_iff''.1 (Subgroup.center_le_normalizer _ haM) m).1,
     fun x hx ↦ hsU (hK₀s (hrK hx))⟩
+
+/-- **The Jacquet module `V_N` of an admissible representation `V` of `GL_m(F)` is admissible** as a
+representation of the block diagonal Levi subgroup `M`, for every standard parabolic subgroup
+`P = M N` and every artinian ring `A` in which the pro-orders of small compact open subgroups are
+invertible. -/
+theorem IsAdmissible.toCoinvariants_unitriangularSubgroup [IsAdmissible ρ]
+    (hA : HasCofinalUnitProOrder A (GL I F)) (b : I → β) :
+    IsAdmissible ((toCoinvariants (ρ.comp (blockTriangularGroup F b).subtype)
+      ((unitriangularSubgroup b F).subgroupOf (blockTriangularGroup F b))).comp
+        (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup)) := by
+  refine IsAdmissible.of_surjective_of_coinvariantsKer_unitriangularSubgroup_le hA
+    (ρ.jacquetMk _ (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup))
+    (ρ.jacquetMk_surjective _ _) ?_
+  rw [ker_jacquetMk, Subgroup.subgroupOf_map_subtype,
+    inf_of_le_left (unitriangularSubgroup_le_blockTriangularGroup b)]
 
 end Representation
