@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
+import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Algebra.Module.Submodule.DegreeShift
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Torus
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.DividedPower
 
 /-!
 # Divided powers on the weight spaces of type-1 modules
@@ -20,15 +22,26 @@ satisfying the type-1 weight laws. For `x ∈ M_μ`, `n = ⟨μ, hᵢ⟩` and `q
 The coefficients are signed Gaussian binomials specialized at `qᵢ`, so the formulas hold at roots of
 unity of every order and in every characteristic.
 
-They follow from Lusztig's commutation formula in `U_k`
-(`specializedDividedE_mul_specializedDividedF`), whose toral factor `[Kᵢ; c choose t]` is the image
-of an element of the torus of `U_A` and so acts on `M_μ` by a scalar
-(`SatisfiesWeightLaws.toralBinomial_pow_smul`).
+They are the case of a field of the formulas on weight vectors over a commutative ring
+(`specializedDividedE_smul_specializedDividedF_smul` and
+`specializedDividedF_smul_specializedDividedE_smul`), since the vectors of `M_μ` have weight `μ`
+(`SatisfiesWeightLaws.le_toralWeightSpace`).
+
+If only finitely many of the `M_μ` are nonzero, then `Eᵢ^(r)` and `Fᵢ^(r)` act locally nilpotently
+on the sum of the `M_μ`, since they shift the weights by `±rαᵢ` and the multiples of the simple root
+`αᵢ` are distinct.
 
 ## Main results
 
 * `SatisfiesWeightLaws.dividedE_smul_dividedF_smul`,
   `SatisfiesWeightLaws.dividedF_smul_dividedE_smul`: the two commutation formulas on `M_μ`.
+* `SatisfiesWeightLaws.dividedE_smul_dividedF_smul_comm`: `Eᵢ^(a)` and `Fᵢ^(b)` commute on `M_μ`
+  when `⟨μ, hᵢ⟩ = b - a`.
+* `SatisfiesWeightLaws.exists_forall_dividedE_smul_eq_zero`,
+  `SatisfiesWeightLaws.exists_forall_dividedF_smul_eq_zero`: with finitely many weights, the
+  divided powers act locally nilpotently on the sum of the weight spaces.
+* `SatisfiesWeightLaws.exists_forall_divided_smul_eq_zero_of_finite`: with finitely many weights,
+  the divided powers of all `Eᵢ` and `Fᵢ` act locally nilpotently on a type-1 module.
 
 ## References
 
@@ -59,15 +72,8 @@ theorem SatisfiesWeightLaws.dividedE_smul_dividedF_smul (h : SatisfiesWeightLaws
       ∑ t ∈ range (min a b + 1), laurentEval (R := ℤ) (laurentParameterUnit k ^ D.symmetrizer i)
         (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i) + a - b) t) •
           specializedDividedF D k i (b - t) • specializedDividedE D k i (a - t) • x := by
-  rw [← mul_smul, specializedDividedE_mul_specializedDividedF, sum_smul]
-  refine sum_congr rfl fun t ht => ?_
-  have hta : t ≤ a := by rw [mem_range] at ht; omega
-  have harg : D.pairing (μ + (a - t) • D.root i) (D.coroot i) + (2 * t - a - b) =
-      D.pairing μ (D.coroot i) + a - b := by
-    rw [D.pairing_add_nsmul_root_coroot_self, Nat.cast_sub hta]
-    ring
-  rw [mul_smul, mul_smul, h.toralBinomial_pow_smul (h.dividedE_smul_mem hx i _)
-    (D.symmetrizer_pos i), smul_algebra_smul_comm, harg]
+  simpa only [algebraMap_laurentEval_genericUnit_pow] using
+    specializedDividedE_smul_specializedDividedF_smul (h.le_toralWeightSpace μ hx) i a b
 
 /-- **Commutation of divided powers on a weight space**, in the other order. For `x` of weight `μ`
 in a type-1 module and `n = ⟨μ, hᵢ⟩`,
@@ -78,15 +84,57 @@ theorem SatisfiesWeightLaws.dividedF_smul_dividedE_smul (h : SatisfiesWeightLaws
       ∑ t ∈ range (min a b + 1), laurentEval (R := ℤ) (laurentParameterUnit k ^ D.symmetrizer i)
         (signedLaurentQuantumBinomial (-D.pairing μ (D.coroot i) + a - b) t) •
           specializedDividedE D k i (b - t) • specializedDividedF D k i (a - t) • x := by
-  rw [← mul_smul, specializedDividedF_mul_specializedDividedE, sum_smul]
-  refine sum_congr rfl fun t ht => ?_
-  have hta : t ≤ a := by rw [mem_range] at ht; omega
-  have harg : D.pairing (μ - (a - t) • D.root i) (-D.coroot i) + (2 * t - a - b) =
-      -D.pairing μ (D.coroot i) + a - b := by
-    rw [map_neg, D.pairing_sub_nsmul_root_coroot_self, Nat.cast_sub hta]
-    ring
-  rw [mul_smul, mul_smul, h.toralBinomial_pow_smul (h.dividedF_smul_mem hx i _)
-    (D.symmetrizer_pos i), smul_algebra_smul_comm, harg]
+  simpa only [algebraMap_laurentEval_genericUnit_pow] using
+    specializedDividedF_smul_specializedDividedE_smul (h.le_toralWeightSpace μ hx) i a b
+
+/-- In a type-1 module, `Eᵢ^(a)` and `Fᵢ^(b)` commute on vectors of weight `μ` with
+`⟨μ, hᵢ⟩ = b - a`. -/
+theorem SatisfiesWeightLaws.dividedE_smul_dividedF_smul_comm (h : SatisfiesWeightLaws D M w)
+    {i : ι} {μ : X} {x : M} (hx : x ∈ w μ) {a b : ℕ}
+    (hab : D.pairing μ (D.coroot i) = b - a) :
+    specializedDividedE D k i a • specializedDividedF D k i b • x =
+      specializedDividedF D k i b • specializedDividedE D k i a • x := by
+  rw [h.dividedE_smul_dividedF_smul hx, hab, sum_range_succ',
+    show (b : ℤ) - a + a - b = ((0 : ℕ) : ℤ) by push_cast; ring, sum_eq_zero fun t _ => by
+      rw [signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_zero_succ, map_zero,
+        zero_smul]]
+  rw [signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_zero_right]
+  simp
+
+/-- If a family of weight spaces has only finitely many weights, then the divided powers of `Eᵢ`
+act locally nilpotently on the sum of the weight spaces. -/
+theorem SatisfiesWeightLaws.exists_forall_dividedE_smul_eq_zero (h : SatisfiesWeightLaws D M w)
+    (hfin : {μ | w μ ≠ ⊥}.Finite) (i : ι) {x : M} (hx : x ∈ ⨆ μ, w μ) :
+    ∃ B, ∀ r, B ≤ r → specializedDividedE D k i r • x = 0 := by
+  have hs := Submodule.hasFiniteSupport_smul_of_mem_iSup hfin (e := specializedDividedE D k i)
+    (f := fun μ r => μ + r • D.root i) (fun μ r s hrs =>
+      (D.linearIndependent_root.restrict_scalars' ℕ).smul_left_injective i (add_left_cancel hrs))
+    (fun μ x hx r => h.dividedE_smul_mem hx i r) hx
+  simpa only [Nat.cofinite_eq_atTop, Filter.eventually_atTop] using
+    hasFiniteSupport_iff_eventually_eq_zero.mp hs
+
+/-- If a family of weight spaces has only finitely many weights, then the divided powers of `Fᵢ`
+act locally nilpotently on the sum of the weight spaces. -/
+theorem SatisfiesWeightLaws.exists_forall_dividedF_smul_eq_zero (h : SatisfiesWeightLaws D M w)
+    (hfin : {μ | w μ ≠ ⊥}.Finite) (i : ι) {x : M} (hx : x ∈ ⨆ μ, w μ) :
+    ∃ B, ∀ r, B ≤ r → specializedDividedF D k i r • x = 0 := by
+  have hs := Submodule.hasFiniteSupport_smul_of_mem_iSup hfin (e := specializedDividedF D k i)
+    (f := fun μ r => μ - r • D.root i) (fun μ r s hrs =>
+      (D.linearIndependent_root.restrict_scalars' ℕ).smul_left_injective i (sub_right_inj.mp hrs))
+    (fun μ x hx r => h.dividedF_smul_mem hx i r) hx
+  simpa only [Nat.cofinite_eq_atTop, Filter.eventually_atTop] using
+    hasFiniteSupport_iff_eventually_eq_zero.mp hs
+
+/-- On a type-1 module with only finitely many weights, the divided powers of all `Eᵢ` and `Fᵢ` act
+locally nilpotently. -/
+theorem SatisfiesWeightLaws.exists_forall_divided_smul_eq_zero_of_finite [DecidableEq X]
+    {G : InternalGrading k M X} (h : SatisfiesWeightLaws D M G.piece)
+    (hfin : {μ | G.piece μ ≠ ⊥}.Finite) :
+    (∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedE D k i r • x = 0) ∧
+      ∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedF D k i r • x = 0 := by
+  have hx (x : M) : x ∈ ⨆ μ, G.piece μ := G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top
+  exact ⟨fun i x => h.exists_forall_dividedE_smul_eq_zero hfin i (hx x),
+    fun i x => h.exists_forall_dividedF_smul_eq_zero hfin i (hx x)⟩
 
 end QuantizedEnvelopingAlgebra
 

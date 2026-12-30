@@ -209,14 +209,7 @@ colours with the permutation of the word. -/
 theorem e_mul_psi_prod_wordProd (ω : List (Fin (n - 1))) (j : Fin n → I) :
     e (P := P) j * (ω.map psi).prod =
       (ω.map psi).prod * e (j ∘ ⇑((permCoxeterSystem n).wordProd ω)) := by
-  have hswap : (ω.map fun r : Fin (n - 1) =>
-      Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod =
-      (permCoxeterSystem n).wordProd ω := by
-    simp only [permCoxeterSystem_wordProd, BraidGroup.mk_eq_strand,
-      BraidGroup.mk_eq_strandSucc]
-    exact congrArg List.prod
-      (List.map_congr_left fun r _ => (BraidGroup.transposition_eq_swap r).symm)
-  rw [e_mul_psi_prod, hswap]
+  rw [e_mul_psi_prod, prod_map_adjacent_swap]
 
 variable {P} in
 /-- Left multiplication by a sequence idempotent selects the target colours of a crossing

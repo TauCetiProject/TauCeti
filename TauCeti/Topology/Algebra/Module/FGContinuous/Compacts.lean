@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
+import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
@@ -37,9 +38,15 @@ As for `TauCeti.FGContinuous`, the closure properties are `fun_prop` lemmas.
   a cover by open and closed sets.
 * `TauCeti.fgContinuousOnCompacts_iff_openSubgroup`: on a topological group, it can be tested on
   the left cosets of an open subgroup.
+* `IsOpenQuotientMap.fgContinuousOnCompacts_iff`: it can be tested after an open quotient map from a
+  weakly locally compact space.
+* `LinearMap.fgContinuousOnCompacts_comp_iff_of_injective`: over a noetherian profinite ring, it
+  can be tested after an injective linear map.
 * `TauCeti.fgContinuousOnCompacts_iff_isLocallyConstant_of_isOpen_torsionOf`: on a weakly locally
   compact space, the functions to a module whose elements have open annihilators that satisfy the
   condition are the locally constant functions.
+* `TauCeti.FGContinuousOnCompacts.isClosed_eq`: over a noetherian compact Hausdorff ring, two
+  functions on a weakly locally compact space that satisfy the condition agree on a closed set.
 
 ## References
 
@@ -192,6 +199,23 @@ theorem fgContinuousOnCompacts_iff_fgContinuous [CompactSpace X] :
     FGContinuousOnCompacts R f ↔ FGContinuous R f :=
   ⟨fun hf ↦ hf.fgContinuous_comp continuous_id, FGContinuous.fgContinuousOnCompacts⟩
 
+/-- FG-continuity on compact subsets can be tested after composition with an open quotient map from
+a weakly locally compact space. -/
+theorem _root_.IsOpenQuotientMap.fgContinuousOnCompacts_iff [WeaklyLocallyCompactSpace X]
+    {π : X → Y} (hπ : IsOpenQuotientMap π) {f : Y → M} :
+    FGContinuousOnCompacts R f ↔ FGContinuousOnCompacts R fun x ↦ f (π x) := by
+  refine ⟨fun hf ↦ hf.comp hπ.continuous, fun hf K hK ↦ ?_⟩
+  obtain ⟨L, hL, hKL⟩ := hπ.isOpenMap.exists_isCompact_subset_image hK
+    (hπ.surjective.range_eq ▸ K.subset_univ)
+  obtain ⟨C, hC, hLC⟩ := exists_compact_superset hL
+  -- On the image of `interior C` the function is FG-continuous, because it is so on `C`.
+  have hq : IsQuotientMap (Set.imageFactorization π (interior C)) :=
+    (((hπ.isOpenMap.domRestrict isOpen_interior).subtype_mk _).isQuotientMap
+      ((hπ.continuous.comp continuous_subtypeVal).subtype_mk _) Set.imageFactorization_surjective)
+  have hx : FGContinuous R fun y : π '' interior C ↦ f y :=
+    hq.fgContinuous_iff.2 ((hf C hC).comp (continuous_inclusion interior_subset))
+  exact hx.comp (continuous_inclusion (hKL.trans (Set.image_mono hLC)))
+
 /-- On a Hausdorff space, FG-continuity on compact subsets can be tested by composition with the
 continuous maps from compact Hausdorff spaces in the same universe. -/
 theorem fgContinuousOnCompacts_iff_forall_comp {X : Type u} [TopologicalSpace X] [T2Space X]
@@ -232,6 +256,29 @@ theorem fgContinuousOnCompacts_iff_isLocallyConstant_of_isOpen_torsionOf [Ring R
   have := (IsLocallyConstant.iff_eventually_eq _).1 hloc ⟨x, mem_of_mem_nhds hx⟩
   rw [nhds_subtype_eq_comap, Filter.eventually_comap] at this
   filter_upwards [this, hx] with y hy hyK using hy ⟨y, hyK⟩ rfl
+
+/-- Over a noetherian profinite ring, FG-continuity on compact subsets can be tested after an
+injective linear map. -/
+theorem _root_.LinearMap.fgContinuousOnCompacts_comp_iff_of_injective [Ring R] [IsTopologicalRing R]
+    [CompactSpace R] [T2Space R] [IsNoetherianRing R] {M M' : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid M'] [Module R M'] {f : X → M} (φ : M →ₗ[R] M') (hφ : Function.Injective φ) :
+    FGContinuousOnCompacts R (fun x ↦ φ (f x)) ↔ FGContinuousOnCompacts R f :=
+  -- A module over a ring is an additive group.
+  let _ : AddCommGroup M' := Module.addCommMonoidToAddCommGroup R
+  forall₂_congr fun _ _ ↦ fgContinuous_comp_iff_of_injective φ hφ
+
+/-- Let `R` be a noetherian compact Hausdorff ring. On a weakly locally compact space, two functions
+that are FG-continuous on compact subsets agree on a closed set. -/
+protected theorem FGContinuousOnCompacts.isClosed_eq [Ring R] [IsTopologicalRing R] [CompactSpace R]
+    [T2Space R] [IsNoetherianRing R] [WeaklyLocallyCompactSpace X] {M : Type*} [AddCommGroup M]
+    [Module R M] {f g : X → M} (hf : FGContinuousOnCompacts R f)
+    (hg : FGContinuousOnCompacts R g) : IsClosed {x | f x = g x} := by
+  refine isClosed_iff_frequently.2 fun x hx ↦ ?_
+  obtain ⟨K, hK, hxK⟩ := exists_compact_mem_nhds x
+  have hcl := (hf K hK).isClosed_eq (hg K hK)
+  refine isClosed_iff_frequently.1 hcl ⟨x, mem_of_mem_nhds hxK⟩ ?_
+  rw [nhds_subtype_eq_comap, Filter.frequently_comap]
+  exact (hx.and_eventually hxK).mono fun y hy ↦ ⟨⟨y, hy.2⟩, rfl, hy.1⟩
 
 end Ring
 

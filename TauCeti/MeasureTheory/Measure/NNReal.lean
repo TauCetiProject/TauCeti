@@ -22,9 +22,12 @@ without installing a global `MeasureSpace ℝ≥0` instance. More generally, pul
 `ℝ` restricted to a nonnegative half-open interval `(a, b]` back to `ℝ≥0` commutes with
 restriction (`MeasureTheory.Measure.comap_coe_nnreal_restrict_Ioc`). The product of `nnvolume`
 with an s-finite measure `Q` gives a rectangle `(s, t] × A` the mass `(t - s) Q(A)`
-(`MeasureTheory.Measure.nnvolume_prod_Ioc`), so integrating a function of the second coordinate
-over that rectangle gives `t - s` times its integral over `A`
-(`MeasureTheory.Measure.setIntegral_nnvolume_prod_Ioc_fun_snd`).
+(`MeasureTheory.Measure.nnvolume_prod_Ioc`, and for real masses
+`MeasureTheory.Measure.measureReal_nnvolume_prod_Ioc`), so integrating a function of the second
+coordinate over that rectangle gives `t - s` times its integral over `A`
+(`MeasureTheory.Measure.setIntegral_nnvolume_prod_Ioc_fun_snd`). Restricting that product to times
+`u ≥ s` and shifting them by `-s` gives it back
+(`MeasureTheory.Measure.map_prodMap_sub_restrict_Ici_nnvolume_prod`).
 
 Translations preserve the measure of every set (`TauCeti.nnvolume_image_const_add`).
 Translation by `s` maps `TauCeti.nnvolume` to its restriction to `[s, ∞)`
@@ -98,12 +101,17 @@ theorem nnvolume_Iic (t : ℝ≥0) : nnvolume (Iic t) = (t : ℝ≥0∞) := by
   rw [nnvolume_apply, NNReal.image_coe_Iic, Real.volume_Icc]
   simp
 
+/-- The half-line has infinite length. -/
+@[simp]
+theorem nnvolume_univ : nnvolume univ = ∞ := by
+  simp [nnvolume_apply, NNReal.range_coe]
+
 /-- The length of an initial interval with an extended endpoint, including infinity. -/
 @[simp]
 theorem nnvolume_setOf_coe_le (t : ℝ≥0∞) :
     nnvolume {u : ℝ≥0 | (u : ℝ≥0∞) ≤ t} = t := by
   induction t using ENNReal.recTopCoe with
-  | top => simp [nnvolume_apply, NNReal.range_coe]
+  | top => simp
   | coe t => simpa only [ENNReal.coe_le_coe, Iic_def] using nnvolume_Iic t
 
 /-- A half-open interval has its usual length; the formula is zero for reversed endpoints. -/
@@ -187,6 +195,14 @@ theorem nnvolume_prod_Ioc {E : Type*} [MeasurableSpace E] (Q : Measure E) [SFini
     (TauCeti.nnvolume.prod Q) (Ioc s t ×ˢ A) = ((t - s : ℝ≥0) : ℝ≥0∞) * Q A := by
   rw [Measure.prod_prod, TauCeti.nnvolume_Ioc]
 
+/-- The product of half-line Lebesgue measure with an s-finite measure `Q` gives the rectangle
+`(s, t] × A` the real mass `(t - s) Q(A)`, with truncated subtraction, so the mass is `0` for
+`t ≤ s`. -/
+theorem measureReal_nnvolume_prod_Ioc {E : Type*} [MeasurableSpace E] (Q : Measure E) [SFinite Q]
+    (s t : ℝ≥0) (A : Set E) :
+    (TauCeti.nnvolume.prod Q).real (Ioc s t ×ˢ A) = (t - s : ℝ≥0) * Q.real A := by
+  rw [measureReal_def, measureReal_def, nnvolume_prod_Ioc, ENNReal.toReal_mul, ENNReal.coe_toReal]
+
 /-- Over a rectangle `(s, t] × A`, integrating a function of the second coordinate against the
 product of half-line Lebesgue measure with an s-finite measure `Q` gives `t - s` times its
 integral over `A` against `Q`. -/
@@ -196,5 +212,19 @@ theorem setIntegral_nnvolume_prod_Ioc_fun_snd {X E : Type*} [MeasurableSpace X] 
       ((t - s : ℝ≥0) : ℝ) • ∫ x in A, g x ∂Q := by
   rw [← Measure.prod_restrict, integral_fun_snd, measureReal_def, Measure.restrict_apply_univ,
     TauCeti.nnvolume_Ioc, ENNReal.coe_toReal]
+
+/-- Restricting the product of half-line Lebesgue measure with an s-finite measure `Q` to times
+`u ≥ s` and shifting those times by `-s` gives back the product. -/
+theorem map_prodMap_sub_restrict_Ici_nnvolume_prod {E : Type*} [MeasurableSpace E] (Q : Measure E)
+    [SFinite Q] (s : ℝ≥0) :
+    ((TauCeti.nnvolume.prod Q).restrict (Ici s ×ˢ univ)).map (Prod.map (· - s) id) =
+      TauCeti.nnvolume.prod Q := by
+  have hsub : Measurable fun u : ℝ≥0 ↦ u - s := by fun_prop
+  rw [← Measure.prod_restrict, Measure.restrict_univ, ← TauCeti.map_const_add_nnvolume,
+    ← Measure.map_id (μ := Q), Measure.map_prod_map _ _ (measurable_const_add s) measurable_id,
+    Measure.map_map (hsub.prodMap measurable_id) ((measurable_const_add s).prodMap measurable_id)]
+  have hid : (Prod.map (· - s) id ∘ Prod.map (s + ·) id : ℝ≥0 × E → ℝ≥0 × E) = id := by
+    ext p <;> simp
+  rw [hid, Measure.map_id, Measure.map_id]
 
 end MeasureTheory.Measure

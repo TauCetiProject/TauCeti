@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Fourier.Multiplier.Density
-import TauCeti.Analysis.Fourier.Multiplier.Extension
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 
 /-!
 # Real Schwartz tests for scalar Fourier multipliers
@@ -240,9 +240,7 @@ theorem enorm_eq_fourierMultiplierNorm_of_real_schwartz
   refine le_antisymm (le_fourierMultiplierNorm_iff.mpr fun C hC ↦ ?_)
     (by simpa only [eNorm_eq_nnNorm] using
       (A.fourierMultiplierBound_of_real_schwartz hm hA).norm_le)
-  obtain ⟨T, hnorm, hT, _⟩ := exists_fourierMultiplier_extension (Fact.out : p ≠ ∞)
-    (fun _ ha _ ↦ hC.isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ (hC.memLp_and_eLpNorm_le ha hap).2)
+  obtain ⟨T, hnorm, hT, _⟩ := hC.exists_continuousLinearMap (Fact.out : p ≠ ∞)
   let i := (gaussianReal (p := p) (X := X)).compLpₗᵢ p (volume : Measure V)
   have heq : i.toContinuousLinearMap.comp A =
       (T.restrictScalars ℝ).comp i.toContinuousLinearMap := by

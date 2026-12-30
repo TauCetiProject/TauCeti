@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Regularity
+public import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.FiberDeriv
 public import TauCeti.Geometry.Manifold.VectorBundle.ZeroSection
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
@@ -21,8 +22,10 @@ to the inverse function theorem, without asserting injectivity away from the zer
 The differential formula is an instance of a general computation for a vector bundle `V → B`:
 along the zero section, the differential of `p ↦ exp_{b p.proj} (L p.proj p.2)`, for a map
 `b : B → N` and fibrewise linear maps `L x : V x → T_{b x} N`, sends `(u, v)` to `db u + L v`
-(`TauCeti.Bundle.mfderiv_riemannianExp_fiberwise_zeroSection_apply`). Invertibility also uses
-that the normal representatives complement the image of `df`.
+(`TauCeti.Bundle.mfderiv_riemannianExp_fiberwise_zeroSection_apply`). Its vertical part says that
+the derivative of this map along the fibre at the zero vector over `x` is `L x`
+(`TauCeti.Bundle.fiberDeriv_riemannianExp_fiberwise_zero`). Invertibility also uses that the normal
+representatives complement the image of `df`.
 
 A map of the normal bundle that agrees with the normal exponential of a reparametrized normal line
 `t ↦ s(t) v` has differential at the zero vector sending the vertical vector `v` to a vector of
@@ -58,8 +61,9 @@ variable {E F W H G B N : Type*}
   [RiemannianBundle (fun y : N ↦ TangentSpace K y)]
   [IsContMDiffRiemannianBundle K ∞ W (fun y : N ↦ TangentSpace K y)]
 
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace B]
+omit [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace B] [K.Boundaryless]
   [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V] in
+omit [T2Space N] in
 /-- The exponential of a fibrewise linear image of a vector bundle sends the zero section to the
 base map. -/
 theorem riemannianExp_fiberwise_zeroSection {b : B → N}
@@ -112,6 +116,34 @@ theorem mfderiv_riemannianExp_fiberwise_zeroSection_apply {b : B → N}
     exact h.symm.trans (hc.trans (ContinuousLinearMap.toSpanSingleton_apply_one ℝ (L x v)))
 
 end Fiberwise
+
+section FiberDeriv
+
+variable {F W G B N : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+  [TopologicalSpace G] {K : ModelWithCorners ℝ W G} {V : B → Type*} [∀ x, NormedAddCommGroup (V x)]
+  [∀ x, NormedSpace ℝ (V x)]
+  [TopologicalSpace N] [ChartedSpace G N] [IsManifold K ∞ N] [K.Boundaryless] [T2Space N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace K y)]
+  [IsContMDiffRiemannianBundle K ∞ W (fun y : N ↦ TangentSpace K y)]
+
+/-- Along the fibre over `x`, at the zero vector, the derivative of `v ↦ exp_{b x} (L x v)` is
+`L x`. The two sides lie in the tangent spaces at `exp_{b x} (L x 0)` and at `b x`, which are
+both the model space `W`. -/
+theorem fiberDeriv_riemannianExp_fiberwise_zero {b : B → N}
+    (L : ∀ x, V x →L[ℝ] TangentSpace K (b x)) (x : B) (v : V x) :
+    fiberDeriv K (fun p : TotalSpace F V ↦ Manifold.riemannianExp K N (b p.proj) (L p.proj p.snd))
+      x 0 v = (L x v : W) := by
+  -- The derivative of `exp` at `0 = L x 0` is the wrapper `fromTangentSpace`, which identifies
+  -- the tangent space of the tangent space at `b x` with that tangent space.
+  have hexp := Manifold.hasMFDerivAt_riemannianExp_zero (I := K) (b x)
+  rw [← map_zero (L x)] at hexp
+  have hd := hexp.comp (0 : V x) (L x).hasMFDerivAt
+  -- `fromTangentSpace` unfolds, by definition, to `fun v ↦ v`, so composing with it is `L x`.
+  have hid : ((NormedSpace.fromTangentSpace (L x 0)).toContinuousLinearMap ∘L L x) v = L x v :=
+    rfl
+  exact (DFunLike.congr_fun hd.fiberDeriv_eq v).trans hid
+
+end FiberDeriv
 
 end TauCeti.Bundle
 

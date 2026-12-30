@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
 public import TauCeti.Algebra.Homology.Embedding.Extend
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # Brutal truncations of cochain complexes
@@ -61,7 +62,11 @@ double complex is filtered by its columns. The inclusion `σ^{≥ n} K ⟶ K` is
 isomorphism in every degree `≥ n` (`CochainComplex.isIso_ιStupidTrunc_embeddingUpIntGE_f`), so
 over any category with homology the inclusion `σ^{≥ n + 1} K ⟶ K` is an epimorphism on cohomology
 in degrees `> n` (`CochainComplex.epi_homologyMap_ιStupidTruncGE`) and an isomorphism in degrees
-`> n + 1` (`CochainComplex.isIso_homologyMap_ιStupidTruncGE`).
+`> n + 1` (`CochainComplex.isIso_homologyMap_ιStupidTruncGE`). Dually the projection
+`K ⟶ σ^{≤ n} K` is a quasi-isomorphism in degrees `< n`
+(`CochainComplex.quasiIsoAt_πStupidTruncLE`), so the truncation `σ^{≤ n} K` has no
+cohomology in degrees `< n` if `K` has none
+(`CochainComplex.isGE_stupidTrunc_embeddingUpIntLE`).
 For a diagram `G` of cochain complexes, these short complexes form a short complex of diagrams
 `CategoryTheory.Functor.stupidTruncShortComplex G n`, whose maps are Mathlib's natural
 transformations `ComplexShape.Embedding.ιStupidTruncNatTrans` and
@@ -544,6 +549,35 @@ lemma isIso_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n + 1 < i) :
     (by dsimp; infer_instance)
 
 end Homology
+
+section
+
+variable [HasZeroMorphisms C] [HasZeroObject C] (K : CochainComplex C ℤ) (n : ℤ)
+
+/-- The projection `K ⟶ σ^{≤ n} K` onto the brutal truncation in degrees `≤ n` is a
+quasi-isomorphism in every degree `< n`: it is an isomorphism in degrees `≤ n`. -/
+lemma quasiIsoAt_πStupidTruncLE (i : ℤ) (hi : i < n) [K.HasHomology i]
+    [(K.stupidTrunc (ComplexShape.embeddingUpIntLE n)).HasHomology i] :
+    QuasiIsoAt (K.πStupidTrunc (ComplexShape.embeddingUpIntLE n)) i :=
+  quasiIsoAt_of_isIso_f _ i fun j _ hj ↦
+    K.isIso_πStupidTrunc_f _ (i := (n - j).toNat) (by simp; lia)
+
+/-- If `K` has no cohomology in degrees `< n`, then neither has its brutal truncation in degrees
+`≤ n`. -/
+instance isGE_stupidTrunc_embeddingUpIntLE [K.IsGE n] :
+    CochainComplex.IsGE (K.stupidTrunc (ComplexShape.embeddingUpIntLE n)) n := by
+  refine (CochainComplex.isGE_iff _ _).2 fun i hi ↦ ?_
+  let φ := K.πStupidTrunc (ComplexShape.embeddingUpIntLE n)
+  have h (j : ℤ) (hj : j ≤ n) : IsIso (φ.f j) :=
+    K.isIso_πStupidTrunc_f _ (i := (n - j).toNat) (by simp; lia)
+  have := h (i - 1) (by lia)
+  have := h i hi.le
+  have := h (i + 1) (by lia)
+  exact (HomologicalComplex.exactAt_iff_of_isIso_f φ (i - 1) i (i + 1)
+    (by rw [CochainComplex.prev]) (by rw [CochainComplex.next])).mp
+    ((K.isGE_iff n).1 inferInstance i hi)
+
+end
 
 end CochainComplex
 

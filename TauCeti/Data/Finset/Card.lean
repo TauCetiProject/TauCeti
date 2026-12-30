@@ -73,11 +73,19 @@ import Mathlib.Data.Rat.Cast.Order
   (`k ∈ s`) strictly increases its cardinality.
 * `Finset.card_filter_ne_eq_card_filter_lt_add_card_filter_lt`: the number of elements at which
   `f` differs from `x` is the number above `x` plus the number below `x`.
+* `Finset.card_filter_lt_add_card_filter_eq_add_card_filter_lt`: the elements at which `f` lies
+  below, at and above `x` partition `s`.
+* `Finset.card_filter_lt_le_sum_sub` and `Finset.card_filter_gt_le_sum_sub`: for integer values,
+  the number of elements below (above) `x` is at most their total deficit from (excess over) `x`.
+* `Finset.eq_sub_one_of_sum_sub_le_card` and `Finset.eq_add_one_of_sum_sub_le_card`: when that
+  bound is an equality, every such element has value `x - 1` (respectively `x + 1`).
 * `Finset.card_filter_le_card_filter_of_subset_union`: trading elements of `s` for elements of a
   set `u` lying below all of `s` leaves at least as many elements in every lower set.
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
   (translation) by an element under which a finset is invariant preserves the number of its
   elements satisfying a predicate.
+* `Finset.eq_pair_of_card_eq_two_of_mem`: a two-element finset containing two distinct points is
+  the pair of them.
 * `Finset.even_card_of_subset_pair`: a subset of a pair `{a, b}` containing `a` exactly when it
   contains `b` has even size.
 * `Finset.even_card_filter_image_erase_eq` and `Finset.odd_card_filter_image_erase_eq_iff`:
@@ -167,6 +175,56 @@ theorem card_filter_ne_eq_card_filter_lt_add_card_filter_lt {α β : Type*} [Lin
   classical
   rw [← card_union_of_disjoint (disjoint_filter.2 fun _ _ h ↦ (lt_asymm h).elim), ← filter_or]
   exact congrArg card (filter_congr fun _ _ ↦ ne_iff_gt_or_lt)
+
+/-- The elements of `s` at which `f` lies below, at and above `x` partition `s`. -/
+theorem card_filter_lt_add_card_filter_eq_add_card_filter_lt {α β : Type*} [LinearOrder β]
+    (s : Finset α) (f : α → β) (x : β) :
+    #{i ∈ s | f i < x} + #{i ∈ s | f i = x} + #{i ∈ s | x < f i} = #s := by
+  have hne := card_filter_ne_eq_card_filter_lt_add_card_filter_lt s f x
+  have hsplit := card_filter_add_card_filter_not (s := s) fun i ↦ f i = x
+  simp only [← ne_eq] at hsplit
+  omega
+
+/-- The number of elements of `s` at which the integer-valued `f` lies below `x` is at most their
+total deficit from `x`. -/
+theorem card_filter_lt_le_sum_sub {α : Type*} (s : Finset α) (f : α → ℤ) (x : ℤ) :
+    (#{i ∈ s | f i < x} : ℤ) ≤ ∑ i ∈ s with f i < x, (x - f i) := by
+  simpa using card_nsmul_le_sum _ (fun i ↦ x - f i) 1 fun i hi ↦ by
+    simp only [mem_filter] at hi
+    omega
+
+/-- The number of elements of `s` at which the integer-valued `f` lies above `x` is at most their
+total excess over `x`. -/
+theorem card_filter_gt_le_sum_sub {α : Type*} (s : Finset α) (f : α → ℤ) (x : ℤ) :
+    (#{i ∈ s | x < f i} : ℤ) ≤ ∑ i ∈ s with x < f i, (f i - x) := by
+  simpa only [neg_lt_neg_iff, sub_neg_eq_add, neg_add_eq_sub] using
+    card_filter_lt_le_sum_sub s (fun i ↦ -f i) (-x)
+
+/-- If the total deficit from `x` of the elements of `s` at which the integer-valued `f` lies
+below `x` is at most their number, `f` takes the value `x - 1` at each of them. -/
+theorem eq_sub_one_of_sum_sub_le_card {α : Type*} {s : Finset α} {f : α → ℤ} {x : ℤ}
+    (h : ∑ i ∈ s with f i < x, (x - f i) ≤ #{i ∈ s | f i < x}) {i : α} (hi : i ∈ s)
+    (hlt : f i < x) : f i = x - 1 := by
+  -- Every element below `x` contributes at least one to the deficit, so each contributes
+  -- exactly one.
+  have hle : ∀ j ∈ s.filter (f · < x), (1 : ℤ) ≤ x - f j := fun j hj ↦ by
+    simp only [mem_filter] at hj
+    omega
+  have hsum : ∑ j ∈ s with f j < x, (1 : ℤ) = ∑ j ∈ s with f j < x, (x - f j) := by
+    rw [sum_const, nsmul_eq_mul, mul_one]
+    exact le_antisymm (card_filter_lt_le_sum_sub s f x) h
+  have := (sum_eq_sum_iff_of_le hle).1 hsum i (mem_filter.2 ⟨hi, hlt⟩)
+  omega
+
+/-- If the total excess over `x` of the elements of `s` at which the integer-valued `f` lies
+above `x` is at most their number, `f` takes the value `x + 1` at each of them. -/
+theorem eq_add_one_of_sum_sub_le_card {α : Type*} {s : Finset α} {f : α → ℤ} {x : ℤ}
+    (h : ∑ i ∈ s with x < f i, (f i - x) ≤ #{i ∈ s | x < f i}) {i : α} (hi : i ∈ s)
+    (hlt : x < f i) : f i = x + 1 := by
+  have := eq_sub_one_of_sum_sub_le_card (f := fun i ↦ -f i) (x := -x)
+    (by simpa only [neg_lt_neg_iff, sub_neg_eq_add, neg_add_eq_sub] using h) hi
+    (neg_lt_neg hlt)
+  omega
 
 /-- A finset with at least two more elements than `s` has two distinct elements outside `s`.
 Mathlib's `Finset.exists_mem_notMem_of_card_lt_card` gives one such element when `#s < #t`. -/
@@ -348,6 +406,12 @@ theorem card_filter_mul_right_eq {G : Type*} [Group G] {B : Finset G} {g : G}
   · rw [mem_coe, mem_filter] at hy ⊢
     rw [inv_mul_cancel_right]
     exact ⟨(hB _).mp (by rw [inv_mul_cancel_right]; exact hy.1), hy.2⟩
+
+/-- A two-element finset containing two distinct points is the pair of them. -/
+theorem eq_pair_of_card_eq_two_of_mem {α : Type*} [DecidableEq α] {s : Finset α} {x y : α}
+    (hs : #s = 2) (hxy : x ≠ y) (hx : x ∈ s) (hy : y ∈ s) : s = {x, y} :=
+  (eq_of_subset_of_card_le (insert_subset hx (singleton_subset_iff.mpr hy))
+    (by rw [hs, card_pair hxy])).symm
 
 /-- A subset of a pair `{a, b}` of distinct elements that contains `a` exactly when it contains `b`
 has even size: it is empty or the whole pair. -/

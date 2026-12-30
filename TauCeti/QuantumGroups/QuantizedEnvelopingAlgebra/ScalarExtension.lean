@@ -50,9 +50,8 @@ private theorem lift_one_tmul_eq_zero {A : Type*} [Semiring A] [Algebra K A]
     (hg : ∀ x ∈ halfRadical (cartanBraiding D q), FreeAlgebra.lift K g x = 0)
     {x : FreeAlgebra L ι} (hx : x ∈ halfRadical (cartanBraiding D q')) :
     FreeAlgebra.lift L (fun i ↦ (1 : L) ⊗ₜ[K] g i) x = 0 := by
-  have hχ : (fun i j => algebraMap K L (cartanBraiding D q i j)) = cartanBraiding D q' := by
-    ext i j
-    simp [← hq]
+  have hχ : (fun i j => algebraMap K L (cartanBraiding D q i j)) = cartanBraiding D q' :=
+    funext₂ fun i j => by rw [map_cartanBraiding, hq]
   exact lift_one_tmul_eq_zero_of_mem_halfRadical L _ hg (hχ ▸ hx)
 
 /-- The generators of `U_L` in `L ⊗[K] U_K`. -/

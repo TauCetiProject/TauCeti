@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Bialgebra.TensorProduct
 
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.RingTheory.TensorProduct.Comm
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -35,6 +36,9 @@ The identity for `Δ ⊗ id` lives in `(H ⊗[k] H) ⊗[k] H` and uses these leg
 * `TauCeti.RMatrix k H`: the R-matrices of the bialgebra `H`.
 * `TauCeti.RMatrix.map`: the image `(f ⊗ f) R` of an R-matrix under a surjective bialgebra
   morphism `f`, in particular under a bialgebra equivalence.
+* `TauCeti.RMatrix.monodromy`: the unit `R₂₁ R` of `H ⊗[k] H`.
+* `TauCeti.RMatrix.IsTriangular`: the R-matrix is triangular, `R₂₁ R = 1`.
+* `TauCeti.RMatrix.reverse`: the reverse R-matrix `R₂₁⁻¹`.
 * `TauCeti.RMatrix.ofIsCocomm`: the R-matrix `1` of a cocommutative bialgebra.
 
 ## Main statements
@@ -45,7 +49,12 @@ The identity for `Δ ⊗ id` lives in `(H ⊗[k] H) ⊗[k] H` and uses these leg
   `(ε ⊗ id) R = 1` and `(id ⊗ ε) R = 1`. The same identities hold for `R⁻¹`.
 * `TauCeti.RMatrix.comul_left_inv`: `(Δ ⊗ id) R⁻¹ = R₂₃⁻¹ R₁₃⁻¹`.
 * `TauCeti.RMatrix.comul_right_inv`: `(id ⊗ Δ) R⁻¹ = R₁₂⁻¹ R₁₃⁻¹`.
+* `TauCeti.RMatrix.map_comul_comul_R`: `(Δ ⊗ Δ) R = R₁₄ R₁₃ R₂₄ R₂₃`.
 * `TauCeti.RMatrix.yang_baxter`: the Yang-Baxter equation `R₁₂ R₁₃ R₂₃ = R₂₃ R₁₃ R₁₂`.
+* `TauCeti.RMatrix.yang_baxter_comm_inv`: its form `R₂₁⁻¹ R₁₃ R₂₃ = R₂₃ R₁₃ R₂₁⁻¹`.
+* `TauCeti.RMatrix.monodromy_mul_comul`: `R₂₁ R` commutes with every `Δ(h)`.
+* `TauCeti.RMatrix.monodromy_reverse`: the monodromy of `R₂₁⁻¹` is the inverse of that of `R`.
+* `TauCeti.RMatrix.reverse_eq_self_iff`: `R₂₁⁻¹ = R` if and only if `R` is triangular.
 
 ## References
 
@@ -181,6 +190,25 @@ theorem comul_right_inv (r : RMatrix k H) :
         map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) (↑r.R⁻¹ : H ⊗[k] H) :=
   Units.map_inv_eq_mul_of_map_eq_mul _ _ _ r.R r.comul_right
 
+/-- `(Δ ⊗ Δ) R = R₁₄ R₁₃ R₂₄ R₂₃` in `(H ⊗[k] H) ⊗[k] (H ⊗[k] H)`. -/
+theorem map_comul_comul_R (r : RMatrix k H) :
+    map (Bialgebra.comulAlgHom k H) (Bialgebra.comulAlgHom k H) (r.R : H ⊗[k] H) =
+      map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k (H ⊗[k] H))
+          (map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) (r.R : H ⊗[k] H) *
+            map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H) (r.R : H ⊗[k] H)) *
+        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k (H ⊗[k] H))
+          (map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) (r.R : H ⊗[k] H) *
+            map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H) (r.R : H ⊗[k] H)) := by
+  have h (f : H →ₐ[k] H ⊗[k] H) (z : H ⊗[k] H) :
+      map (AlgHom.id k (H ⊗[k] H)) (Bialgebra.comulAlgHom k H) (map f (AlgHom.id k H) z) =
+        map f (Bialgebra.comulAlgHom k H) z := by
+    rw [← AlgHom.comp_apply, ← map_comp, AlgHom.id_comp, AlgHom.comp_id]
+  have h' (f : H →ₐ[k] H ⊗[k] H) (z : H ⊗[k] H) :
+      map f (AlgHom.id k (H ⊗[k] H)) (map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) z) =
+        map f (Bialgebra.comulAlgHom k H) z := by
+    rw [← AlgHom.comp_apply, ← map_comp, AlgHom.id_comp, AlgHom.comp_id]
+  rw [← h, r.comul_left, map_mul, h, h, ← h', ← h', r.comul_right]
+
 /-- Conjugation by `R₁₂` turns `Δ ⊗ id` into `Δᵒᵖ ⊗ id` on `H ⊗[k] H`. -/
 theorem includeLeft_mul_map_comul (r : RMatrix k H) (y : H ⊗[k] H) :
     (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) r.R *
@@ -206,6 +234,157 @@ theorem yang_baxter (r : RMatrix k H) :
   exact congrArg₂ (· * ·) (congrArg₂ (· * ·) (AlgHom.congr_fun map_comm_comp_map_includeLeft _)
     (AlgHom.congr_fun map_comm_comp_map_includeRight _)) rfl
 
+/-- The Yang-Baxter equation with its first two legs exchanged, solved for `R₂₁⁻¹`:
+`R₂₁⁻¹ R₁₃ R₂₃ = R₂₃ R₁₃ R₂₁⁻¹` in `(H ⊗[k] H) ⊗[k] H`. -/
+theorem yang_baxter_comm_inv (r : RMatrix k H) :
+    (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H)
+          (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) *
+        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
+        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) =
+      map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
+        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
+        (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H)
+          (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) := by
+  let C := map (Algebra.TensorProduct.comm k H H).toAlgHom (AlgHom.id k H)
+  have h₁₂ (z : H ⊗[k] H) : C ((includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) z) =
+      (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) (Algebra.TensorProduct.comm k H H z) := by
+    simp [C]
+  have h₁₃ (z : H ⊗[k] H) :
+      C (map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) =
+        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z :=
+    AlgHom.congr_fun map_comm_comp_map_includeLeft z
+  have h₂₃ (z : H ⊗[k] H) :
+      C (map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) =
+        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z :=
+    AlgHom.congr_fun map_comm_comp_map_includeRight z
+  have h := congrArg C r.yang_baxter
+  simp only [map_mul, h₁₂, h₁₃, h₂₃] at h
+  let U : ((H ⊗[k] H) ⊗[k] H)ˣ := Units.map
+    (((includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H).comp
+      (Algebra.TensorProduct.comm k H H).toAlgHom : H ⊗[k] H →* (H ⊗[k] H) ⊗[k] H)) r.R
+  have hUv : (U : (H ⊗[k] H) ⊗[k] H) = (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H)
+      (Algebra.TensorProduct.comm k H H r.R) := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  have hUi : (↑U⁻¹ : (H ⊗[k] H) ⊗[k] H) = (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H)
+      (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) := by
+    rw [Units.coe_map_inv, MonoidHom.coe_ofClass, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+  -- The equation `h` says that `U = R₂₁` semiconjugates `R₂₃ R₁₃` to `R₁₃ R₂₃`; invert `U`.
+  rw [← hUv, mul_assoc, ← SemiconjBy] at h
+  rw [← hUi, mul_assoc]
+  exact h.units_inv_symm_left
+
+/-- The monodromy `R₂₁ R` of an R-matrix, where `R₂₁` is `R` with its two legs exchanged. It is `1`
+exactly when `R` is triangular, and its action on a tensor product of modules is the double
+braiding. -/
+def monodromy (r : RMatrix k H) : (H ⊗[k] H)ˣ :=
+  Units.map (Algebra.TensorProduct.comm k H H : H ⊗[k] H →* H ⊗[k] H) r.R * r.R
+
+/-- The monodromy is the product `R₂₁ R` in `H ⊗[k] H`. -/
+theorem coe_monodromy (r : RMatrix k H) :
+    (r.monodromy : H ⊗[k] H) = Algebra.TensorProduct.comm k H H r.R * r.R :=
+  (rfl)
+
+/-- The inverse of the monodromy is `R⁻¹ R₂₁⁻¹`. -/
+theorem coe_monodromy_inv (r : RMatrix k H) :
+    (↑r.monodromy⁻¹ : H ⊗[k] H) = ↑r.R⁻¹ * Algebra.TensorProduct.comm k H H ↑r.R⁻¹ := by
+  rw [monodromy, mul_inv_rev, Units.val_mul, Units.coe_map_inv,
+    MonoidHom.coe_ofClass]
+
+/-- The monodromy `R₂₁ R` commutes with the image of the comultiplication. -/
+theorem monodromy_mul_comul (r : RMatrix k H) (h : H) :
+    (r.monodromy : H ⊗[k] H) * Bialgebra.comulAlgHom k H h =
+      Bialgebra.comulAlgHom k H h * r.monodromy := by
+  have hc := congrArg (Algebra.TensorProduct.comm k H H).symm (r.comm_comul_mul h)
+  rw [map_mul, map_mul, AlgEquiv.symm_apply_apply, Algebra.TensorProduct.comm_symm] at hc
+  rw [coe_monodromy, mul_assoc, ← r.comm_comul_mul, ← mul_assoc, ← hc, mul_assoc]
+
+/-- An R-matrix is triangular if `R₂₁ R = 1`, that is, if its monodromy is trivial. Its braiding
+is then symmetric. -/
+def IsTriangular (r : RMatrix k H) : Prop :=
+  r.monodromy = 1
+
+/-- An R-matrix is triangular if and only if its monodromy `R₂₁ R` is `1`. -/
+theorem isTriangular_iff_monodromy_eq_one (r : RMatrix k H) :
+    r.IsTriangular ↔ r.monodromy = 1 :=
+  Iff.rfl
+
+/-- An R-matrix is triangular if and only if `R₂₁ R = 1` in `H ⊗[k] H`. -/
+theorem isTriangular_iff (r : RMatrix k H) :
+    r.IsTriangular ↔ Algebra.TensorProduct.comm k H H r.R * r.R = 1 := by
+  rw [isTriangular_iff_monodromy_eq_one, Units.ext_iff, coe_monodromy, Units.val_one]
+
+/-- `R₂₁⁻¹` conjugates the comultiplication into the opposite comultiplication. -/
+private theorem comm_comul_mul_reverse (r : RMatrix k H) (h : H) :
+    Algebra.TensorProduct.comm k H H (Bialgebra.comulAlgHom k H h) *
+        Algebra.TensorProduct.comm k H H ↑r.R⁻¹ =
+      Algebra.TensorProduct.comm k H H ↑r.R⁻¹ * Bialgebra.comulAlgHom k H h := by
+  have h₁ : Bialgebra.comulAlgHom k H h * ↑r.R⁻¹ =
+      ↑r.R⁻¹ * Algebra.TensorProduct.comm k H H (Bialgebra.comulAlgHom k H h) :=
+    (SemiconjBy.units_inv_symm_left (a := r.R) (r.comm_comul_mul h).symm).eq.symm
+  rw [← map_mul, h₁, map_mul, comm_comm]
+
+/-- `(Δ ⊗ id) R₂₁⁻¹ = (R₂₁⁻¹)₁₃ (R₂₁⁻¹)₂₃`, the flip of `(id ⊗ Δ) R⁻¹ = R₁₂⁻¹ R₁₃⁻¹`. -/
+private theorem comul_left_reverse (r : RMatrix k H) :
+    map (Bialgebra.comulAlgHom k H) (AlgHom.id k H) (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) =
+      map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H)
+          (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) *
+        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H)
+          (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) := by
+  rw [← comm_comp_map_apply, r.comul_right_inv, map_mul, comm_comp_map_apply,
+    comm_comp_map_apply]
+
+/-- `(id ⊗ Δ) R₂₁⁻¹ = (R₂₁⁻¹)₁₃ (R₂₁⁻¹)₁₂`, the flip of `(Δ ⊗ id) R⁻¹ = R₂₃⁻¹ R₁₃⁻¹`. -/
+private theorem comul_right_reverse (r : RMatrix k H) :
+    map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) =
+      map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H)
+          (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) *
+        map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H)
+          (Algebra.TensorProduct.comm k H H ↑r.R⁻¹) := by
+  rw [← comm_comp_map_apply, r.comul_left_inv, map_mul, comm_comp_map_apply,
+    comm_comp_map_apply]
+
+/-- The reverse `R₂₁⁻¹` of an R-matrix `R`, where `R₂₁` is `R` with its two legs exchanged. Its
+braiding `c'_{M,N}` is the inverse of the braiding `c_{N,M}` of `R`. -/
+def reverse (r : RMatrix k H) : RMatrix k H where
+  R := Units.map (Algebra.TensorProduct.comm k H H : H ⊗[k] H →* H ⊗[k] H) r.R⁻¹
+  comm_comul_mul := comm_comul_mul_reverse r
+  comul_left := comul_left_reverse r
+  comul_right := comul_right_reverse r
+
+/-- The reverse of `R` is `R₂₁⁻¹`. -/
+@[simp]
+theorem coe_reverse_R (r : RMatrix k H) :
+    (r.reverse.R : H ⊗[k] H) = Algebra.TensorProduct.comm k H H ↑r.R⁻¹ :=
+  (rfl)
+
+/-- The inverse of the reverse of `R` is `R₂₁`. -/
+@[simp]
+theorem coe_reverse_R_inv (r : RMatrix k H) :
+    (↑r.reverse.R⁻¹ : H ⊗[k] H) = Algebra.TensorProduct.comm k H H r.R := by
+  rw [reverse, Units.coe_map_inv, inv_inv, MonoidHom.coe_ofClass]
+
+/-- Reversing an R-matrix twice gives it back. -/
+@[simp]
+theorem reverse_reverse (r : RMatrix k H) : r.reverse.reverse = r := by
+  ext1
+  rw [Units.ext_iff, coe_reverse_R, coe_reverse_R_inv, comm_comm]
+
+/-- The monodromy of the reverse of `R` is the inverse of the monodromy of `R`. -/
+@[simp]
+theorem monodromy_reverse (r : RMatrix k H) : r.reverse.monodromy = r.monodromy⁻¹ := by
+  rw [Units.ext_iff, coe_monodromy, coe_monodromy_inv, coe_reverse_R, comm_comm]
+
+/-- The reverse of `R` is triangular if and only if `R` is. -/
+@[simp]
+theorem isTriangular_reverse_iff (r : RMatrix k H) : r.reverse.IsTriangular ↔ r.IsTriangular := by
+  rw [isTriangular_iff_monodromy_eq_one, isTriangular_iff_monodromy_eq_one, monodromy_reverse,
+    inv_eq_one]
+
+/-- An R-matrix is its own reverse, `R₂₁⁻¹ = R`, if and only if it is triangular. -/
+theorem reverse_eq_self_iff (r : RMatrix k H) : r.reverse = r ↔ r.IsTriangular := by
+  rw [RMatrix.ext_iff, ← inv_inj, Units.ext_iff, coe_reverse_R_inv, isTriangular_iff,
+    Units.mul_eq_one_iff_eq_inv]
+
 variable (k H) in
 /-- For a cocommutative bialgebra, `1` is an R-matrix. -/
 def ofIsCocomm [Coalgebra.IsCocomm k H] : RMatrix k H where
@@ -220,6 +399,21 @@ def ofIsCocomm [Coalgebra.IsCocomm k H] : RMatrix k H where
 @[simp]
 theorem ofIsCocomm_R [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).R = 1 :=
   (rfl)
+
+/-- The R-matrix `1` of a cocommutative bialgebra has monodromy `1`. -/
+@[simp]
+theorem monodromy_ofIsCocomm [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).monodromy = 1 := by
+  simp [monodromy]
+
+/-- The R-matrix `1` of a cocommutative bialgebra is triangular. -/
+@[simp]
+theorem isTriangular_ofIsCocomm [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).IsTriangular :=
+  (isTriangular_iff_monodromy_eq_one _).2 monodromy_ofIsCocomm
+
+/-- The R-matrix `1` of a cocommutative bialgebra is its own reverse. -/
+@[simp]
+theorem reverse_ofIsCocomm [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).reverse = ofIsCocomm k H :=
+  (reverse_eq_self_iff _).2 isTriangular_ofIsCocomm
 
 section Map
 
@@ -270,6 +464,34 @@ theorem coe_map_R_inv (hf : Function.Surjective f) :
     (↑(r.map f hf).R⁻¹ : H' ⊗[k] H') =
       Algebra.TensorProduct.map (f : H →ₐ[k] H') (f : H →ₐ[k] H') ↑r.R⁻¹ :=
   (rfl)
+
+/-- A surjective bialgebra morphism `f` sends the monodromy of `R` to that of `(f ⊗ f) R`. -/
+@[simp]
+theorem coe_map_monodromy (hf : Function.Surjective f) :
+    ((r.map f hf).monodromy : H' ⊗[k] H') =
+      Algebra.TensorProduct.map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.monodromy := by
+  rw [coe_monodromy, coe_monodromy, coe_map_R, map_mul, comm_comp_map_apply]
+
+/-- A surjective bialgebra morphism `f` sends the inverse of the monodromy of `R` to that of
+`(f ⊗ f) R`. -/
+@[simp]
+theorem coe_map_monodromy_inv (hf : Function.Surjective f) :
+    (↑(r.map f hf).monodromy⁻¹ : H' ⊗[k] H') =
+      Algebra.TensorProduct.map (f : H →ₐ[k] H') (f : H →ₐ[k] H') ↑r.monodromy⁻¹ := by
+  rw [coe_monodromy_inv, coe_monodromy_inv, coe_map_R_inv, map_mul, comm_comp_map_apply]
+
+/-- The image of a triangular R-matrix under a surjective bialgebra morphism is triangular. -/
+theorem IsTriangular.map {r : RMatrix k H} (hr : r.IsTriangular) (hf : Function.Surjective f) :
+    (r.map f hf).IsTriangular := by
+  rw [isTriangular_iff_monodromy_eq_one, Units.ext_iff, coe_map_monodromy,
+    r.isTriangular_iff_monodromy_eq_one.1 hr, Units.val_one, map_one, Units.val_one]
+
+/-- The image of the reverse of `R` under a surjective bialgebra morphism is the reverse of the
+image of `R`. -/
+@[simp]
+theorem reverse_map (hf : Function.Surjective f) : (r.map f hf).reverse = r.reverse.map f hf := by
+  ext1
+  rw [Units.ext_iff, coe_reverse_R, coe_map_R_inv, coe_map_R, coe_reverse_R, comm_comp_map_apply]
 
 end Map
 

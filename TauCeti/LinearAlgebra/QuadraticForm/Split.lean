@@ -30,10 +30,19 @@ coefficients are integers, so base change carries `q_l` over `R` to `q_l` over e
 * `TauCeti.QuadraticForm.splitForm_two_mul_add_one_apply`,
   `TauCeti.QuadraticForm.splitFormTwoMulAddOneIsometryEquivProdSq`: `q_{2n+1}` is the orthogonal
   sum of `q_{2n}` in the outer coordinates and the square of the middle coordinate.
+* `TauCeti.QuadraticForm.polar_splitForm_single`,
+  `TauCeti.QuadraticForm.polarBilin_splitForm_single`: the polar form of `q_l` on coordinate
+  vectors.
+* `TauCeti.QuadraticForm.splitForm_add_two_apply`: `q_{l+2}(x) = x₀ x_{l+1} + q_l(x₁, …, x_l)`.
+* `TauCeti.QuadraticForm.map_splitForm`, `TauCeti.QuadraticForm.map_polar_splitForm`: `q_l` and its
+  polar form commute with ring homomorphisms.
+* `TauCeti.QuadraticForm.mul_rev_eq_one_of_splitForm_diagonal_mulVec`: a diagonal matrix preserving
+  `q_l` has mutually inverse entries in mirror-image positions.
 -/
 
 public section
 
+open Matrix
 open QuadraticForm (baseChangeForm)
 
 namespace TauCeti.QuadraticForm
@@ -162,6 +171,16 @@ theorem polar_splitForm_single (x : Fin l → R) (j : Fin l) (b : R) :
     · rw [ite_eq_left (by omega), ite_eq_right (by omega), add_zero]
     · rw [ite_eq_right (by omega), ite_eq_left (by omega), zero_add]
 
+/-- The polar form of `q_l` at the coordinate vector `e_i` is the coordinate form of index `i'`, and
+twice the `i`-th coordinate form for the middle index `i = i'`. -/
+theorem polarBilin_splitForm_single (i : Fin l) :
+    (splitForm R l).polarBilin (Pi.single i 1) =
+      if i = i.rev then (2 : R) • (Pi.basisFun R (Fin l)).coord i
+      else (Pi.basisFun R (Fin l)).coord i.rev := by
+  refine LinearMap.ext fun v ↦ ?_
+  rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm, polar_splitForm_single]
+  split_ifs <;> simp
+
 /-- The value of `q_l` at `b e_j` is `b²` for the middle index `j = j'`, and `0` otherwise. -/
 theorem splitForm_single (j : Fin l) (b : R) :
     splitForm R l (Pi.single j b) = if j = j.rev then b * b else 0 := by
@@ -175,6 +194,65 @@ theorem splitForm_single (j : Fin l) (b : R) :
     simp [hij]
   · simp
 
+/-- **A diagonal matrix preserving `q_l` has mutually inverse entries in mirror-image positions**
+`i` and `i.rev`. For the middle index `i = i.rev` this says that the square of the entry is one. -/
+theorem mul_rev_eq_one_of_splitForm_diagonal_mulVec {d : Fin l → R}
+    (hd : ∀ x, splitForm R l (diagonal d *ᵥ x) = splitForm R l x) (i : Fin l) :
+    d i * d i.rev = 1 := by
+  by_cases hi : i = i.rev
+  · have h := hd (Pi.single i 1)
+    rw [← hi]
+    simpa [diagonal_mulVec_single, splitForm_single, ite_eq_left hi] using h
+  · have hpol : QuadraticMap.polar (splitForm R l) (diagonal d *ᵥ Pi.single i.rev 1)
+        (diagonal d *ᵥ Pi.single i 1) =
+        QuadraticMap.polar (splitForm R l) (Pi.single i.rev 1) (Pi.single i 1) := by
+      simp only [QuadraticMap.polar, ← mulVec_add, hd]
+    rw [diagonal_mulVec_single, diagonal_mulVec_single, polar_splitForm_single,
+      polar_splitForm_single, ite_eq_right hi, ite_eq_right hi] at hpol
+    rw [mul_comm]
+    simpa using hpol
+
 end Single
+
+/-! ### Rank `l + 2`, and ring homomorphisms -/
+
+section Map
+
+variable {A : Type*} [CommRing A] {l : ℕ}
+
+/-- **The split form of rank `l + 2`** is `x₀ x_{l+1} + q_l(x₁, …, x_l)`. -/
+theorem splitForm_add_two_apply (x : Fin (l + 2) → A) :
+    splitForm A (l + 2) x =
+      x 0 * x (Fin.last (l + 1)) + splitForm A l fun i ↦ x i.castSucc.succ := by
+  rw [splitForm_apply, splitForm_apply, Fin.sum_univ_succ, Fin.sum_univ_castSucc]
+  have hlast : ¬ 2 * (((Fin.last l).succ : Fin (l + 2)) : ℕ) < l + 2 := by
+    simp only [Fin.val_succ, Fin.val_last]
+    omega
+  rw [ite_eq_right hlast, add_zero, ite_eq_left (by simp), Fin.rev_zero]
+  refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_)
+  have hrev : (i.castSucc.succ : Fin (l + 2)).rev = i.rev.castSucc.succ := by
+    ext
+    simp only [Fin.val_rev, Fin.val_succ, Fin.val_castSucc]
+    omega
+  rw [hrev]
+  refine if_congr ?_ rfl rfl
+  simp only [Fin.val_succ, Fin.val_castSucc]
+  omega
+
+/-- The split form commutes with ring homomorphisms. -/
+theorem map_splitForm {B : Type*} [CommRing B] (f : A →+* B) (x : Fin l → A) :
+    f (splitForm A l x) = splitForm B l (f ∘ x) := by
+  simp only [splitForm_apply, map_sum, Function.comp_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  split_ifs <;> simp
+
+/-- The polar form of the split form commutes with ring homomorphisms. -/
+theorem map_polar_splitForm {B : Type*} [CommRing B] (f : A →+* B) (x y : Fin l → A) :
+    f (QuadraticMap.polar (splitForm A l) x y) =
+      QuadraticMap.polar (splitForm B l) (f ∘ x) (f ∘ y) := by
+  have hadd : f ∘ (x + y) = f ∘ x + f ∘ y := funext fun i ↦ map_add f _ _
+  simp only [QuadraticMap.polar, map_sub, map_splitForm, hadd]
+
+end Map
 
 end TauCeti.QuadraticForm

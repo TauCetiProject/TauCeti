@@ -115,22 +115,18 @@ theorem cochainsMap2_res_sub_eq_d1_of_conj (κ : V →* U)
     d1_apply, Subgroup.smul_def] using h
 
 variable [ContinuousMul G] [ContinuousMul U] [ContinuousMul V] in
-/-- Conjugation carries restriction to `U` to restriction to `V` in degree two.
-The cochain correction is the differential of a continuous restricted bar homotopy. -/
+/-- Conjugation carries restriction to `U` to restriction to `V` in degree two. -/
 theorem explicitMap2_explicitRes2_of_conj (x : H2 G M) :
     explicitMap2 U M V M κ f (by exact continuous_of_eq_smul g hf)
       (inverseConjugation_smul_of_eq G M U V g κ hκ f hf)
       (explicitRes2 G M U x) = explicitRes2 G M V x := by
-  induction x using QuotientAddGroup.induction_on with
-  | _ c =>
-    rw [explicitRes2_mk, explicitMap2_mk, explicitRes2_mk, H2pi_eq_iff]
-    refine mem_B2_iff.2 ⟨fun v : V => inverseConjugationHomotopy2 g c v,
-      (continuous_inverseConjugationHomotopy2 g (mem_Z2_iff.1 c.property).1).comp
-        continuous_subtypeVal, ?_⟩
-    funext ⟨v, w⟩
-    simpa [cocyclesMap2_apply, cochainsMap2_apply] using
-      congrFun (cochainsMap2_res_sub_eq_d1_of_conj G M U V g f hf (κ : V →* U) hκ c).symm
-        (v, w)
+  rw [explicitRes2_eq_explicitMap2, explicitRes2_eq_explicitMap2, ← AddMonoidHom.comp_apply,
+    ← explicitMap2_comp G M U M _ _ _ _ V M _ _ _ _]
+  exact congrArg (fun F => F x)
+    (explicitMap2_eq_of_conj G M V M (ContinuousMonoidHom.subgroupSubtype V)
+      ((ContinuousMonoidHom.subgroupSubtype U).comp κ) (AddMonoidHom.id M)
+      (f.comp (AddMonoidHom.id M)) continuous_id _ _ _ g
+      (fun v => by simpa using hκ v) (fun m => by simpa using hf m))
 
 end PositiveDegrees
 

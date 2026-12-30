@@ -30,7 +30,9 @@ Lemma 7.31 spends that exponent at a pseudouniformiser `ϖ`. The set `ϖᵐ · I
 neighbourhood of zero — multiplication by the unit `ϖᵐ` is an open map, and the image of an ideal
 of definition is an open neighbourhood of zero — and every `a = ϖᵐ y` in it satisfies
 `v a = v ϖᵐ · v y < v ϖᵐ ≤ v f`, strictly because `y` is topologically nilpotent. Corollary 7.32
-then reads off a unit inside that neighbourhood, which is what the Tate hypothesis is for.
+then reads off a unit inside that neighbourhood, which is what the Tate hypothesis is for in
+Wedhorn. He states Lemma 7.31 for every affinoid ring; the argument here uses a pseudouniformiser,
+so the lemma is proved here for Tate rings only.
 
 ## The hypothesis is continuity, not the plus ring
 
@@ -41,13 +43,16 @@ over `TauCeti.ValuationSpectrum.cont A`. They apply verbatim in Wedhorn's settin
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.IsContinuous.valuation_pos_and_lt_one_of_isTopologicallyNilpotent`: at
+  a continuous point, a topologically nilpotent element outside the support has valuation strictly
+  between `0` and `1`.
 * `TauCeti.ValuationSpectrum.IsContinuous.exists_pow_vlt_of_isTopologicallyNilpotent`: the
   pointwise step — at a continuous point some power of a topologically nilpotent element is
   strictly dominated by any element outside the support.
 * `TauCeti.ValuationSpectrum.exists_subset_basicOpen_pow`: the collapsed cover — some power of a
   topologically nilpotent element is dominated by `f` throughout `X`.
-* `TauCeti.ValuationSpectrum.exists_mem_nhds_zero_forall_vlt`: **Lemma 7.31** — a neighbourhood of
-  zero all of whose elements are strictly dominated by `f` throughout `X`.
+* `TauCeti.ValuationSpectrum.exists_mem_nhds_zero_forall_vlt`: **Lemma 7.31** for Tate rings — a
+  neighbourhood of zero all of whose elements are strictly dominated by `f` throughout `X`.
 * `TauCeti.ValuationSpectrum.exists_unit_forall_vlt`: **Corollary 7.32** — a unit strictly
   dominated by `f` throughout `X`.
 
@@ -81,6 +86,14 @@ public section
 open Topology TauCeti.Huber
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A]
+
+/-- At a continuous point, a topologically nilpotent element outside the support has valuation
+strictly between `0` and `1`. -/
+theorem IsContinuous.valuation_pos_and_lt_one_of_isTopologicallyNilpotent {v : Spv A}
+    (hv : v.IsContinuous) {t : A} (ht : IsTopologicallyNilpotent t) (hsupp : t ∉ v.supp) :
+    0 < v.valuation t ∧ v.valuation t < 1 :=
+  ⟨pos_iff_ne_zero.mpr ((mem_supp_iff_valuation_eq_zero v t).not.mp hsupp),
+    ((isContinuous_def v).mp hv).lt_one_of_isTopologicallyNilpotent ht⟩
 
 /-- **Topologically nilpotent elements are eventually dominated at a continuous point.** If `v`
 is continuous, `t` is topologically nilpotent and `v f ≠ 0`, then `v (tⁿ) < v f` for some `n`. -/
@@ -135,8 +148,9 @@ theorem exists_subset_basicOpen_pow {X : Set (Spv A)} (hXcont : X ⊆ cont A) (h
 
 variable [IsTopologicalRing A] [IsTateRing A]
 
-/-- **Wedhorn Lemma 7.31.** For `X` a quasi-compact set of continuous points of a Tate ring at
-which `f` does not vanish, some neighbourhood of zero is strictly dominated by `f` throughout `X`.
+/-- **Wedhorn Lemma 7.31, for Tate rings.** For `X` a quasi-compact set of continuous points of a
+Tate ring at which `f` does not vanish, some neighbourhood of zero is strictly dominated by `f`
+throughout `X`.
 
 The neighbourhood is `ϖᵐ · I` for a pseudouniformiser `ϖ`, the exponent `m` supplied by
 `exists_subset_basicOpen_pow`, and `I` the image of an ideal of definition. Its elements

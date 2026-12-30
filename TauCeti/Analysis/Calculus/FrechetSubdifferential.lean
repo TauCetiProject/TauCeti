@@ -18,20 +18,22 @@ import Mathlib.Analysis.Normed.Module.Convex
 /-!
 # Fréchet superdifferentials and subdifferentials
 
-For a real function `u` on a real normed space `V` and a point `x`, the *Fréchet
-superdifferential* `D⁺u(x)` is the set of continuous linear functionals `p` with
+For a real function `u` on a real seminormed space `V` and a point `x`, the *Fréchet
+superdifferential* `D⁺u(x)` is the set of continuous linear functionals `p` such that for
+every `ε > 0`, eventually near `x`,
 
-`u y ≤ u x + p (y - x) + o(‖y - x‖)` as `y → x`,
+`u y ≤ u x + p (y - x) + ε * ‖y - x‖`.
 
-that is, `limsup_{y → x, y ≠ x} (u y - u x - p (y - x)) / ‖y - x‖ ≤ 0`, and the *Fréchet
-subdifferential* `D⁻u(x)` is defined by the reverse inequality. Both are pointwise notions that
+The *Fréchet subdifferential* `D⁻u(x)` uses the reverse inequality with `-ε * ‖y - x‖` in
+place of `+ε * ‖y - x‖`. Both are pointwise notions that
 assume nothing about `u`. They are the one-sided derivatives in which the viscosity inequalities
 for first-order equations `F(x, u, Du) = 0` are written, and in which semiconcave functions are
 differentiated: by Crandall–Evans–Lions, `u` is a viscosity subsolution exactly when
 `F(x, u(x), p) ≤ 0` for every `p ∈ D⁺u(x)`.
 
-The defining condition is stated in the `ε`-form: for every `ε > 0`, eventually near `x`,
-`u y ≤ u x + p (y - x) + ε * ‖y - x‖`.
+When `V` is normed, the superdifferential condition is equivalent to
+`limsup_{y → x, y ≠ x} (u y - u x - p (y - x)) / ‖y - x‖ ≤ 0`.
+For the subdifferential the corresponding lower limit is nonnegative.
 
 ## Main definitions
 
@@ -69,14 +71,15 @@ The defining condition is stated in the `ε`-form: for every `ε > 0`, eventuall
   space, `innerSL ℝ p ∈ D⁻u(x)` exactly when `p` lies in `TauCeti.subdifferential` for the inner
   product pairing;
 * `ContinuousOn.subset_closure_setOf_nonempty_frechetSuperdifferential` — for `u` continuous on
-  an open subset `Ω` of a finite-dimensional space, the points of `Ω` where `D⁺u` is nonempty are
-  dense in `Ω`, and likewise for `D⁻u`;
+  an open subset `Ω` of a finite-dimensional normed space, the points of `Ω` where `D⁺u` is
+  nonempty are dense in `Ω`, and likewise for `D⁻u`;
 * `TauCeti.frechetSubdifferential_norm_zero` and `TauCeti.frechetSuperdifferential_norm_zero` —
-  for the norm at `0`, `D⁻` is the closed unit ball of the dual space and, on a nontrivial
+  for the seminorm at `0`, `D⁻` is the closed unit ball of the dual space. In a nontrivial normed
   space, `D⁺` is empty.
 
-The characterization by test functions that are `C¹` on all of a finite-dimensional space, with a
-strict maximum and `φ x = u x`, is `TauCeti.mem_frechetSuperdifferential_iff_exists_contDiff` in
+The characterization by test functions that are `C¹` on all of a finite-dimensional normed space,
+with `φ x = u x` and a strict local maximum of `u - φ` at `x`, is given by
+`TauCeti.mem_frechetSuperdifferential_iff_exists_contDiff` in
 `TauCeti.Analysis.Calculus.FrechetSubdifferential.ContDiff`.
 
 ## References
@@ -96,7 +99,9 @@ open scoped Topology InnerProductSpace Pointwise
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+section Seminormed
+
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
   {u v φ : V → ℝ} {x : V} {p q : V →L[ℝ] ℝ}
 
 /-- The **Fréchet superdifferential** `D⁺u(x)` of `u : V → ℝ` at `x`: the continuous linear
@@ -120,7 +125,7 @@ theorem mem_frechetSuperdifferential_iff :
 /-- A Fréchet supergradient gives a one-sided first-order bound in any continuously linearly
 equivalent coordinates. -/
 theorem eventually_le_add_mul_norm_map_of_mem_frechetSuperdifferential
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
     (hp : p ∈ frechetSuperdifferential u x) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ y in 𝓝 x, u y ≤ u x + p (y - x) + ε * ‖e (y - x)‖ := by
   let C := ‖(e.symm : W →L[ℝ] V)‖ + 1
@@ -161,7 +166,7 @@ theorem frechetSubdifferential_neg (u : V → ℝ) (x : V) :
 /-- A Fréchet subgradient gives a lower first-order bound in any continuously linearly
 equivalent coordinates. -/
 theorem eventually_add_mul_norm_map_le_of_mem_frechetSubdifferential
-    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
     (hp : p ∈ frechetSubdifferential u x) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ y in 𝓝 x, u x + p (y - x) - ε * ‖e (y - x)‖ ≤ u y := by
   have hp' : -p ∈ frechetSuperdifferential (fun y ↦ -u y) x := by simpa using hp
@@ -306,7 +311,7 @@ in the convex subdifferential `TauCeti.subdifferential` for the inner product pa
 describes the functionals of the form `⟪p, ·⟫`; on an incomplete space `D⁻u(x)` may contain
 others. -/
 theorem _root_.ConvexOn.innerSL_mem_frechetSubdifferential_iff {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {u : E → ℝ} {x p : E}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {u : E → ℝ} {x p : E}
     (hu : ConvexOn ℝ univ u) :
     innerSL ℝ p ∈ frechetSubdifferential u x ↔
       p ∈ subdifferential (innerₗ E) (fun y ↦ (u y : EReal)) x := by
@@ -470,6 +475,29 @@ theorem mem_frechetSubdifferential_iff_exists_isLocalMin :
   · dsimp only at hy ⊢
     linarith
 
+/-! ### The subdifferential of the seminorm at the origin -/
+
+/-- The subdifferential of the norm at the origin is the closed unit ball of the dual space. -/
+@[simp]
+theorem frechetSubdifferential_norm_zero :
+    frechetSubdifferential (fun y : V ↦ ‖y‖) 0 = Metric.closedBall 0 1 := by
+  ext p
+  rw [convexOn_univ_norm.mem_frechetSubdifferential_iff univ_mem, mem_closedBall_zero_iff]
+  simp only [norm_zero, sub_zero, zero_add, mem_univ, true_implies]
+  refine ⟨fun h ↦ p.opNorm_le_bound zero_le_one fun y ↦ ?_, fun h y ↦ ?_⟩
+  · have hy := h (-y)
+    rw [map_neg, norm_neg] at hy
+    rw [Real.norm_eq_abs, abs_le, one_mul]
+    constructor <;> linarith [h y]
+  · exact (le_abs_self _).trans <| (Real.norm_eq_abs (p y) ▸ p.le_opNorm y).trans <|
+      mul_le_of_le_one_left (norm_nonneg y) h
+
+end Seminormed
+
+section Normed
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {u : V → ℝ}
+
 /-! ### Density -/
 
 /-- For `u` continuous on an open subset `Ω` of a finite-dimensional space, the points of `Ω` at
@@ -522,21 +550,6 @@ theorem _root_.ContinuousOn.subset_closure_setOf_nonempty_frechetSubdifferential
 
 /-! ### The norm at the origin -/
 
-/-- The subdifferential of the norm at the origin is the closed unit ball of the dual space. -/
-@[simp]
-theorem frechetSubdifferential_norm_zero :
-    frechetSubdifferential (fun y : V ↦ ‖y‖) 0 = Metric.closedBall 0 1 := by
-  ext p
-  rw [convexOn_univ_norm.mem_frechetSubdifferential_iff univ_mem, mem_closedBall_zero_iff]
-  simp only [norm_zero, sub_zero, zero_add, mem_univ, true_implies]
-  refine ⟨fun h ↦ p.opNorm_le_bound zero_le_one fun y ↦ ?_, fun h y ↦ ?_⟩
-  · have hy := h (-y)
-    rw [map_neg, norm_neg] at hy
-    rw [Real.norm_eq_abs, abs_le, one_mul]
-    constructor <;> linarith [h y]
-  · exact (le_abs_self _).trans <| (Real.norm_eq_abs (p y) ▸ p.le_opNorm y).trans <|
-      mul_le_of_le_one_left (norm_nonneg y) h
-
 /-- On a nontrivial space the superdifferential of the norm at the origin is empty. -/
 @[simp]
 theorem frechetSuperdifferential_norm_zero [Nontrivial V] :
@@ -544,5 +557,7 @@ theorem frechetSuperdifferential_norm_zero [Nontrivial V] :
   eq_empty_of_forall_notMem fun p hp ↦ not_differentiableAt_norm_zero V <|
     differentiableAt_iff_nonempty_frechetSuperdifferential_and_nonempty_frechetSubdifferential.2
       ⟨⟨p, hp⟩, ⟨0, by simp⟩⟩
+
+end Normed
 
 end TauCeti

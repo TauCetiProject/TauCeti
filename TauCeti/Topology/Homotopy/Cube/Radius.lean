@@ -26,7 +26,7 @@ metric *is* the `sup` metric, so
 is continuous for free, takes values in `[0, 1]`, vanishes at the centre, and equals `1`
 exactly on the boundary (`TauCeti.cubeRadius_eq_one_iff`). Radial rescaling by a factor `s` is
 `TauCeti.cubeScale`, defined with `Set.projIcc` so that it is total and jointly continuous, and
-it multiplies the radius by `s` as long as the result still fits in the cube
+for `s ≥ 0` it multiplies the radius by `s` as long as the result still fits in the cube
 (`TauCeti.cubeRadius_cubeScale`). In particular a point of radius `r > 0` is scaled by `1 / r`
 onto the boundary, which is what makes the collar constructions glue continuously. Pushing up
 and then rescaling also contracts the open box `{1} × I^N ∪ I × ∂I^N` of `I × I^N` onto the
@@ -48,8 +48,9 @@ splitting off the first coordinate identifies the closed unit ball with the cube
 * `TauCeti.cubeRadius_le_one` and `TauCeti.cubeRadius_eq_one_iff`: the radius is at most one,
   with equality exactly on `Cube.boundary N`; off the boundary `1 - r²` is positive
   (`TauCeti.one_sub_cubeRadius_sq_pos`).
-* `TauCeti.cubeScale`: radial rescaling of a cube point, and `TauCeti.cubeRadius_cubeScale`: it
-  scales the radius, so rescaling a boundary point by `s ∈ [0, 1]` gives radius `s`
+* `TauCeti.cubeScale`: radial rescaling of a cube point, and `TauCeti.cubeRadius_cubeScale`: a
+  factor `s ≥ 0` multiplies the radius by `s` while the result fits in the cube, so rescaling a
+  boundary point by `s ∈ [0, 1]` gives radius `s`
   (`TauCeti.cubeRadius_cubeScale_of_mem_boundary`). Rescaling by `s ≥ 1` maps the points of
   radius at most `1 / s` bijectively onto the cube (`TauCeti.cubeScale_injOn`,
   `TauCeti.exists_cubeScale_eq`).
@@ -302,8 +303,8 @@ theorem one_sub_cubeRadius_sq_pos {z : I^N} (hz : z ∉ Cube.boundary N) :
   have h := (cubeRadius_le_one z).lt_of_ne (mt (cubeRadius_eq_one_iff z).1 hz)
   nlinarith [cubeRadius_nonneg z]
 
-/-- Radial rescaling is honest, that is, the clamping in `TauCeti.cubeScale` is inactive, as
-soon as the rescaled radius still fits inside the cube. -/
+/-- Radial rescaling by a factor `s ≥ 0` is honest, that is, the clamping in `TauCeti.cubeScale` is
+inactive, as soon as the rescaled radius `s * cubeRadius z` is at most one. -/
 theorem cubeScale_apply_coe {s : ℝ} (hs : 0 ≤ s) {z : I^N} (h : s * cubeRadius z ≤ 1) (i : N) :
     ((cubeScale s z i : I) : ℝ) = 1 / 2 + ((z i : ℝ) - 1 / 2) * s := by
   have hb := abs_sub_half_le_cubeRadius z i
@@ -333,7 +334,7 @@ theorem cubeScale_notMem_boundary {s : ℝ} (hs₀ : 0 ≤ s) (hs₁ : s < 1) (z
     nlinarith [mul_nonneg (unitInterval.nonneg (z i)) hs₀,
       mul_nonneg (sub_nonneg.2 (unitInterval.le_one (z i))) hs₀]
 
-/-- Rescaling radially by `s` multiplies the radius by `s`, provided the rescaled point still
+/-- Rescaling radially by `s ≥ 0` multiplies the radius by `s`, provided the rescaled point still
 fits in the cube. -/
 theorem cubeRadius_cubeScale {s : ℝ} (hs : 0 ≤ s) {z : I^N} (h : s * cubeRadius z ≤ 1) :
     cubeRadius (cubeScale s z) = s * cubeRadius z := by

@@ -172,6 +172,31 @@ theorem delBar_wedgeWithType (μ : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (p q r s 
     delBar_wedgeWith _ (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp)]
   simp only [map_add, map_smul, LinearEquiv.cast_cast]
 
+omit hμ₁ hμ₂ in
+/-- **The Leibniz rule for `∂bar` and a function.** If the complex-valued smooth form `ψ` is the
+product `f φ` of a complex-valued smooth function `f` and a `k`-form `φ`, then
+`∂bar ψ = ∂bar f ∧ φ + f ∂bar φ`, evaluated on tangent vectors: the degree `1 + k` of the wedge is
+identified with `k + 1`. No integrability assumption is needed. -/
+theorem delBar_apply_of_eq_smul (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) {φ ψ : SmoothForm I M ℂ k}
+    (h : ∀ x, ψ.val x = f x • φ.val x) (x : M) (v : Fin (k + 1) → TangentSpace I x) :
+    (J.delBar ψ).val x v =
+      ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℂ)
+          (ContinuousLinearMap.mul ℝ ℂ).continuous₂ ((J.delBar (SmoothForm.ofFunction f)).val x)
+          (φ.val x) (v ∘ Fin.cast (Nat.add_comm 1 k)) +
+        f x * (J.delBar φ).val x v := by
+  have hψ : ψ = LinearEquiv.cast (R := ℝ) (M := fun n ↦ SmoothForm I M ℂ n) (Nat.zero_add k)
+      (SmoothForm.wedgeWith (ContinuousLinearMap.mul ℝ ℂ) (SmoothForm.ofFunction f) φ) := by
+    refine Subtype.ext <| funext fun y ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
+    rw [SmoothForm.cast_apply, h, SmoothForm.coe_wedgeWith, RoughForm.wedgeWith_apply',
+      ContinuousAlternatingMap.pairedWedge_apply_zero_left]
+    simp [Function.comp_def]
+  rw [hψ, delBar_cast, delBar_wedgeWith _ (fun c a b ↦ by simp [mul_assoc])
+    (fun c a b ↦ by simp [mul_left_comm])]
+  simp only [pow_zero, one_smul, map_add, Submodule.coe_add, Pi.add_apply, _root_.add_apply,
+    SmoothForm.cast_apply, SmoothForm.coe_wedgeWith, RoughForm.wedgeWith_apply']
+  rw [ContinuousAlternatingMap.pairedWedge_apply_zero_left]
+  simp [Function.comp_def]
+
 end SmoothAlmostComplexStructure
 
 end TauCeti

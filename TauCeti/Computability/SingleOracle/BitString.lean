@@ -10,6 +10,7 @@ public import TauCeti.Computability.SingleOracle.Agreement
 public import TauCeti.Computability.SingleOracle.Primrec
 import TauCeti.Computability.Partrec.Search
 import TauCeti.Computability.Primrec.Basic
+import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
 import TauCeti.Data.List.Infix
 
@@ -62,6 +63,7 @@ This file develops the three components of that finite-extension machinery:
   which `c` halts at `x`.
 * `TauCeti.Oracle.Single.Code.findConvergentExt`: partial recursive search returning a convergent
   extension `δ` together with its `Halt` record.
+* `List.evenBits`: even-index projection of complete pairs from a bit string.
 * `TauCeti.bitLimit`: the limit set `{x | ∃ s, (σs s)[x]? = some true}` of a chain of bit strings.
 * `TauCeti.bitChainOracle`: the partial oracle `fun x => Nat.rfindOpt fun s => bitAnswers (σs s) x`
   formed by taking the first stage defining coordinate `x`.
@@ -91,7 +93,15 @@ This file develops the three components of that finite-extension machinery:
 * `TauCeti.Oracle.Single.Code.exists_prefix_mem_eval_or_forall_eval_eq_none`: the
   **extension-or-permanent-divergence alternative**.
 * `TauCeti.Oracle.Single.Code.partrec_findConvergentExt`,
-  `TauCeti.Oracle.Single.Code.rePred_hasConvergentExt`: effectivity of convergent-extension search.
+  `TauCeti.Oracle.Single.Code.rePred_hasConvergentExt`,
+  `TauCeti.Oracle.Single.Code.rePred_exists_isSome_evaln_bitAnswers`: effectivity of
+  convergent-extension search and of halting against a fixed string.
+* `TauCeti.Oracle.Single.Code.evaln_prefixJoinAnswers_of_prefix`,
+  `TauCeti.Oracle.Single.Code.evaln_setAnswers_join_of_evaln_prefixJoinAnswers`,
+  `TauCeti.Oracle.Single.Code.evaln_prefixJoinAnswers_of_evaln_setAnswers_join`: bounded-run
+  persistence and transfer between `prefixJoinAnswers` and `setAnswers (A.join X)`.
+* `List.length_evenBits`, `List.getElem_evenBits`, `List.evenBits_prefix_of_prefix`,
+  `List.primrec_evenBits`, `Set.evenBits_joinBits`: laws for `List.evenBits`.
 * `TauCeti.dom_bitChainOracle_iff`, `TauCeti.dom_bitChainOracle_eq_univ_iff`,
   `TauCeti.bitChainOracle_eq_oracle_bitLimit`, `TauCeti.forall_extendsBits_iff_eq_bitLimit`,
   `TauCeti.recursiveIn_bitChainOracle`, `TauCeti.turingReducible_bitLimit_of_computableIn`:
@@ -494,6 +504,48 @@ theorem evaln_setAnswers_of_evaln_bitAnswers {A : Set ℕ} {σ : List Bool} (hA 
     (setAnswers_eq_bitAnswers_of_extendsBits hA
       ((Set.mem_Iio.1 hz).trans_le (evaln_bitAnswers_use_le_length h))).symm
 
+/-- **Persistence along binary extensions for parity joins.** A successful bounded run against
+`prefixJoinAnswers X σ` succeeds with the same output and use against `prefixJoinAnswers X τ`
+whenever `σ <+: τ`. -/
+theorem evaln_prefixJoinAnswers_of_prefix {X : Set ℕ} {σ τ : List Bool} (hστ : σ <+: τ)
+    {k : ℕ} {c : Code} {n : ℕ} {d : Halt}
+    (h : evaln (prefixJoinAnswers X σ) k c n = some d) :
+    evaln (prefixJoinAnswers X τ) k c n = some d := by
+  refine evaln_eq_some_of_forall_eq_some h fun z _ y hy => ?_
+  rw [prefixJoinAnswers_def] at hy ⊢
+  by_cases heven : z % 2 = 0
+  · rw [ite_eq_left heven] at hy ⊢
+    obtain ⟨b, hb, rfl⟩ := bitAnswers_eq_some_iff.1 hy
+    exact (bitAnswers_of_prefix hστ (List.getElem?_eq_some_iff.1 hb).1).trans hy
+  · rw [ite_eq_right heven] at hy ⊢
+    exact hy
+
+/-- A successful bounded run against `prefixJoinAnswers X σ` succeeds with the same output and use
+against `setAnswers (A.join X)` for every set `A` extending `σ`. -/
+theorem evaln_setAnswers_join_of_evaln_prefixJoinAnswers {A X : Set ℕ} {σ : List Bool}
+    (hA : A.ExtendsBits σ) {k : ℕ} {c : Code} {n : ℕ} {d : Halt}
+    (h : evaln (prefixJoinAnswers X σ) k c n = some d) :
+    evaln (setAnswers (A.join X)) k c n = some d := by
+  classical
+  let m := max σ.length d.use
+  refine evaln_eq_some_of_eqOn
+    (evaln_prefixJoinAnswers_of_prefix (hA.prefix_map_range (le_max_left σ.length d.use)) h)
+    fun z hz => (setAnswers_join_eq_prefixJoinAnswers_of_extendsBits
+      (A.extendsBits_map_range m) ?_).symm
+  have hz' : z < d.use := Set.mem_Iio.1 hz
+  have hm : d.use ≤ m := le_max_right _ _
+  simp only [List.length_map, List.length_range]
+  omega
+
+/-- A successful bounded run against `setAnswers (A.join X)` with use at most `2 * σ.length`
+succeeds with the same output and use against `prefixJoinAnswers X σ` whenever `A` extends `σ`. -/
+theorem evaln_prefixJoinAnswers_of_evaln_setAnswers_join {A X : Set ℕ} {σ : List Bool}
+    (hA : A.ExtendsBits σ) {k : ℕ} {c : Code} {n : ℕ} {d : Halt}
+    (h : evaln (setAnswers (A.join X)) k c n = some d) (huse : d.use ≤ 2 * σ.length) :
+    evaln (prefixJoinAnswers X σ) k c n = some d :=
+  evaln_eq_some_of_eqOn h fun _ hz =>
+    setAnswers_join_eq_prefixJoinAnswers_of_extendsBits hA ((Set.mem_Iio.1 hz).trans_le huse)
+
 /-- **Soundness on all set extensions.** If `evaln (bitAnswers σ) k c n = some d`, then `d.output`
 belongs to `eval A.oracle c n` for every set `A` extending `σ`. -/
 theorem mem_eval_oracle_of_evaln_bitAnswers {A : Set ℕ} {σ : List Bool} (hA : A.ExtendsBits σ)
@@ -659,6 +711,17 @@ theorem rePred_hasConvergentExt :
     REPred fun q : Code × ℕ × List Bool => HasConvergentExt q.1 q.2.1 q.2.2 :=
   partrec_findConvergentExt.dom_re.of_eq fun _ => dom_findConvergentExt_iff
 
+/-- Halting of `c` on `x` against the string `σ` itself, at some fuel, is a c.e. predicate uniformly
+in `(c, x, σ)`. -/
+theorem rePred_exists_isSome_evaln_bitAnswers :
+    REPred fun q : Code × ℕ × List Bool =>
+      ∃ k, (evaln (bitAnswers q.2.2) k q.1 q.2.1).isSome :=
+  ComputablePred.rePred_exists (p := fun (q : Code × ℕ × List Bool) k =>
+      (evaln (bitAnswers q.2.2) k q.1 q.2.1).isSome) <|
+    (option_isSome.comp <| primrec_evaln_bitAnswers.comp <|
+      (snd.comp (snd.comp fst)).pair <| snd.pair <|
+        (fst.comp fst).pair (fst.comp (snd.comp fst))).to_comp.computablePred
+
 /-- `w ∈ findConvergentExt c x β` iff `w` comes from the least code `n` decoding to `(w.1, k)` for
 which `evaln (bitAnswers (β ++ w.1)) k c x = some w.2`. -/
 theorem mem_findConvergentExt_iff {c : Code} {x : ℕ} {β : List Bool} {w : List Bool × Halt} :
@@ -696,6 +759,61 @@ theorem mem_eval_oracle_of_mem_findConvergentExt {c : Code} {x : ℕ} {β : List
   exact mem_eval_oracle_of_evaln_bitAnswers hY hk
 
 end TauCeti.Oracle.Single.Code
+
+/-! ### Even-index projection -/
+
+namespace List
+
+/-- Extract the even-indexed entries of complete pairs `(2 * i, 2 * i + 1)` from a binary string
+`w`, retaining indices `i < w.length / 2` and dropping any trailing unpaired even bit when
+`w.length` is odd. -/
+def evenBits (w : List Bool) : List Bool :=
+  (List.range (w.length / 2)).map fun i => w.getD (2 * i) false
+
+/-- The length of `w.evenBits` is `w.length / 2`. -/
+@[simp]
+theorem length_evenBits (w : List Bool) : w.evenBits.length = w.length / 2 := by
+  simp [evenBits]
+
+/-- Indexing into `w.evenBits` reads the bit at index `2 * i` in `w`. -/
+@[simp]
+theorem getElem_evenBits {w : List Bool} {i : ℕ} (hi : i < w.evenBits.length) :
+    w.evenBits[i] = w[2 * i]'(by rw [length_evenBits] at hi; omega) := by
+  have h2i : 2 * i < w.length := by rw [length_evenBits] at hi; omega
+  simp [evenBits, List.getD_eq_getElem?_getD, h2i]
+
+/-- `List.evenBits` preserves prefixes. -/
+theorem evenBits_prefix_of_prefix {u v : List Bool} (huv : u <+: v) :
+    u.evenBits <+: v.evenBits := by
+  refine List.prefix_iff_getElem?.2 fun i hi => ?_
+  have hi' : i < u.length / 2 := by simpa [length_evenBits] using hi
+  have hiv : i < v.length / 2 := hi'.trans_le (Nat.div_le_div_right huv.length_le)
+  have h2i : 2 * i < u.length := by omega
+  rw [List.getElem?_eq_getElem (by simpa [length_evenBits] using hiv),
+    getElem_evenBits (by simpa [length_evenBits] using hiv),
+    getElem_evenBits hi]
+  exact congrArg some (huv.getElem h2i).symm
+
+/-- `List.evenBits` is primitive recursive. -/
+theorem primrec_evenBits : Primrec List.evenBits :=
+  Primrec.list_map
+    (Primrec.list_range.comp (Primrec.nat_div.comp Primrec.list_length (Primrec.const 2)))
+    (((Primrec.list_getD false).comp Primrec.fst
+      (Primrec.nat_mul.comp (Primrec.const 2) Primrec.snd)).to₂)
+
+end List
+
+namespace Set
+
+/-- `List.evenBits` recovers `w` from `X.joinBits w`. -/
+@[simp]
+theorem evenBits_joinBits (X : Set ℕ) (w : List Bool) : (X.joinBits w).evenBits = w := by
+  apply List.ext_getElem
+  · simp
+  · intro i hi₁ hi₂
+    simp
+
+end Set
 
 /-! ### Coherent growing chains of binary strings -/
 

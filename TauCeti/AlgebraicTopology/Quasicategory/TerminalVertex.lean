@@ -131,15 +131,8 @@ two edges from a vertex to a terminal vertex are homotopic. -/
 lemma nonempty_compStruct (hx : X.IsTerminalVertex x) {x₀ x₁ : X _⦋0⦌} (e₀₁ : X.Edge x₀ x₁)
     (e₁₂ : X.Edge x₁ x) (e₀₂ : X.Edge x₀ x) : Nonempty (Edge.CompStruct e₀₁ e₁₂ e₀₂) := by
   let v : Fin 3 → X _⦋1⦌ := ![e₁₂.edge, e₀₂.edge, e₀₁.edge]
-  have hf : boundary.IsCompatible (fun j ↦ yonedaEquiv.symm (v j)) := by
-    rw [boundary.isCompatible_iff]
-    intro j k hjk
-    apply yonedaEquiv.injective
-    simp only [stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply]
-    fin_cases j <;> fin_cases k <;> simp at hjk
-    · exact e₁₂.tgt_eq.trans e₀₂.tgt_eq.symm
-    · exact e₁₂.src_eq.trans e₀₁.tgt_eq.symm
-    · exact e₀₂.src_eq.trans e₀₁.src_eq.symm
+  have hf : boundary.IsCompatible (fun j ↦ yonedaEquiv.symm (v j)) :=
+    boundary.isCompatible_edges e₀₁ e₁₂ e₀₂
   obtain ⟨σ, hσ⟩ := hx hf.desc (by
     rw [hf.ι_desc, Equiv.apply_symm_apply, show (Fin.last 1 : Fin 2) = 1 by simp,
       ← SimplexCategory.δ_zero_eq_const]
