@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Tor
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Augmentation
 public import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Singer.Graded
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.SteenrodAlgebra.OddPrime.Singer.Tor
 
 /-!
@@ -31,6 +32,9 @@ module, for example `𝔽_p`, is graded by placing it in degree zero, by
   on the bigraded `Tor_s^A(K, -)` for all `s`.
 * `TauCeti.SingerModule.OddPrime.isIso_toGradedObjectFunctor_map_gradedTor_map_gradedAugmentation`:
   `ε` induces an isomorphism on `Tor_{s,t}^A(K, -)` for all `s` and `t`.
+* `isIso_toGradedObjectFunctor_map_gradedTor_map_gradedAugmentation_restrictScalars_counit`:
+  the case of a vector space `K` over `𝔽_p` on which `A` acts through its augmentation, placed in
+  degree zero, such as `𝔽_p` itself.
 
 ## The proof
 
@@ -100,5 +104,22 @@ theorem isIso_toGradedObjectFunctor_map_gradedTor_map_gradedAugmentation
       ((GradedModuleCat.gradedTor K G s).map ((gradedAugmentation p).app M))) t) :=
   (GradedModuleCat.forall_isIso_toGradedObjectFunctor_map_gradedTor_map_iff _ _ _ s).2
     (isIso_balancedTor_map_gradedAugmentation hK M s) t
+
+omit hK in
+/-- **The Singer augmentation is a `Tor_{s,t}(V, -)`-equivalence.** Let `V` be a vector space over
+`𝔽_p`, for example `𝔽_p` itself, regarded as a right module over the mod `p` Steenrod algebra `A`
+through the augmentation `A → 𝔽_p` and placed in degree zero. Then, for every graded `A`-module `M`,
+the augmentation `R₊(M) ⟶ M` of the Singer construction induces an isomorphism from
+`Tor_{s,t}^A(V, R₊(M))` to `Tor_{s,t}^A(V, M)` for all `s` and `t`. -/
+theorem isIso_toGradedObjectFunctor_map_gradedTor_map_gradedAugmentation_restrictScalars_counit
+    (V : ModuleCat.{v} (ZMod p)ᵐᵒᵖ)
+    (M : GradedModuleCat.{v} (OddPrimeSteenrodAlgebra.grading p)) (s : ℕ) (t : ℤ) :
+    IsIso ((GradedModuleCat.toGradedObjectFunctor.map
+      ((GradedModuleCat.gradedTor ((ModuleCat.restrictScalars counit.toRingHom.op).obj V)
+        (InternalGrading.ofDecomposition (trivialGrading (ZMod p) _)) s).map
+          ((gradedAugmentation p).app M))) t) :=
+  isIso_toGradedObjectFunctor_map_gradedTor_map_gradedAugmentation
+    (fun _ ha ↦ ModuleCat.restrictScalars.smul_eq_zero_of_map_eq_zero
+      (by simp [mem_augmentationIdeal_iff.1 ha])) _ M s t
 
 end TauCeti.SingerModule.OddPrime
