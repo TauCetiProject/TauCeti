@@ -35,6 +35,10 @@ A natural transformation between lax monoidal functors that is an epimorphism at
 and compatible with the tensorators is already monoidal: compatibility with the unit comparisons
 follows (`CategoryTheory.NatTrans.IsMonoidal.of_tensor`).
 
+A natural transformation `L ⋙ W ⟶ G` of lax monoidal functors is monoidal if the unit and tensor
+comparisons of `W`, followed by the images under `W` of those of `L`, are compatible with those of
+`G` (`CategoryTheory.NatTrans.IsMonoidal.of_functor_comp`).
+
 For strong monoidal functors, compatibility with the oplax comparisons suffices
 (`CategoryTheory.NatTrans.IsMonoidal.of_oplax`), and conversely a monoidal natural transformation
 between strong monoidal functors commutes with them
@@ -147,6 +151,18 @@ instance {F G H : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] [H.LaxMonoidal] (u : 
 instance {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (u : F ≅ G) [NatTrans.IsMonoidal u.hom] :
     NatTrans.IsMonoidal u.symm.hom :=
   inferInstanceAs (NatTrans.IsMonoidal u.inv)
+
+/-- A natural transformation `τ : L ⋙ W ⟶ G`, where `L`, `W` and `G` are lax monoidal functors, is
+monoidal if it is compatible with the unit and tensor comparisons. Those of `L ⋙ W` are written in
+terms of the comparisons of `L` and `W`. -/
+theorem of_functor_comp {E : Type u₃} [Category.{v₃} E] [MonoidalCategory E] {L : C ⥤ D}
+    {W : D ⥤ E} {G : C ⥤ E} [L.LaxMonoidal] [W.LaxMonoidal] [G.LaxMonoidal] (τ : L ⋙ W ⟶ G)
+    (hε : ε W ≫ W.map (ε L) ≫ τ.app (𝟙_ C) = ε G)
+    (hμ : ∀ X Y, μ W (L.obj X) (L.obj Y) ≫ W.map (μ L X Y) ≫ τ.app (X ⊗ Y) =
+      (τ.app X ⊗ₘ τ.app Y) ≫ μ G X Y) :
+    τ.IsMonoidal where
+  unit := by rw [comp_ε, Category.assoc, hε]
+  tensor X Y := by rw [comp_μ, Category.assoc, hμ]
 
 open Functor.OplaxMonoidal in
 /-- A natural transformation between strong monoidal functors is monoidal if it commutes

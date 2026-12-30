@@ -48,6 +48,10 @@ the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
 (`List.ofFn_eq_iff_prefix_ofFn`). In particular the words of the first `m` and of the first `n ≥ m`
 terms of `ω` are comparable (`List.ofFn_prefix_ofFn`).
 
+Every list of length `n` is the list of a tuple on `Fin n` (`List.exists_ofFn_eq`). Pairing a list
+`w` with the list of a tuple `s` on `Fin w.length` lists the pairs `(w.get k, s k)`
+(`List.zip_ofFn_eq_map_finRange`).
+
 A predicate holds of some list of length `m` exactly when it holds of `List.ofFn y` for some tuple
 `y : Fin m → α` (`List.exists_length_eq_iff_exists_ofFn`).
 -/
@@ -81,6 +85,22 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
       simp [hj]
 
 variable {α : Type*} {l m n : ℕ}
+
+/-- Every list of length `n` is the list of the values of a tuple on `Fin n`. -/
+theorem exists_ofFn_eq {w : List α} (hw : w.length = n) : ∃ f : Fin n → α, ofFn f = w :=
+  hw ▸ ⟨w.get, ofFn_get w⟩
+
+/-- Pairing a list `w` with the values of a tuple of the same length lists the pairs
+`(w.get k, s k)` for the positions `k` of `w`. -/
+theorem zip_ofFn_eq_map_finRange {β : Type*} (w : List α) (s : Fin w.length → β) :
+    w.zip (ofFn s) = (finRange w.length).map fun k ↦ (w.get k, s k) :=
+  ext_getElem (by simp) fun i h₁ h₂ ↦ by simp
+
+/-- If all values of a tuple `s` satisfy `P`, then so do the second entries of all pairs in the
+pairing of a list with the values of `s`. -/
+theorem forall_mem_zip_ofFn {β : Type*} {P : β → Prop} (w : List α) {s : Fin n → β}
+    (hs : ∀ i, P (s i)) : ∀ p ∈ w.zip (ofFn s), P p.2 :=
+  fun _ hp ↦ forall_mem_ofFn_iff.2 hs _ (of_mem_zip hp).2
 
 /-- The prefix of `List.ofFn f` through position `i` ends in `f i`. -/
 theorem take_succ_ofFn (f : Fin n → α) (i : Fin n) :
@@ -279,9 +299,8 @@ theorem eraseIdx_ofFn {α : Type*} {n : ℕ} (f : Fin (n + 1) → α) (i : Fin (
 /-- A predicate holds of some list of length `m` if and only if it holds of `List.ofFn y` for
 some tuple `y : Fin m → α`. -/
 theorem exists_length_eq_iff_exists_ofFn {P : List α → Prop} :
-    (∃ l : List α, l.length = m ∧ P l) ↔ ∃ y : Fin m → α, P (ofFn y) := by
-  rw [List.exists_iff_exists_tuple]
-  simp only [List.length_ofFn]
-  exact ⟨fun ⟨_, y, rfl, hy⟩ => ⟨y, hy⟩, fun ⟨y, hy⟩ => ⟨m, y, rfl, hy⟩⟩
+    (∃ l : List α, l.length = m ∧ P l) ↔ ∃ y : Fin m → α, P (ofFn y) :=
+  ⟨fun ⟨_, hl, hP⟩ => let ⟨y, hy⟩ := exists_ofFn_eq hl; ⟨y, hy.symm ▸ hP⟩,
+   fun ⟨y, hy⟩ => ⟨ofFn y, length_ofFn, hy⟩⟩
 
 end List

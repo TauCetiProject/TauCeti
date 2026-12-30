@@ -23,7 +23,7 @@ bounded in `L²`, the vacuum defect `1 - |χ|²` has `L²` norm `O(r^(-1/2))` an
 norm `O(√r)`, the sizes these quantities have when a defect of order one and curvature of order `r`
 concentrate in a tube of radius `r^(-1/2)` about a surface.
 This file proves these bounds for the solutions of
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`: a Clifford module bundle with a
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Bounds`: a Clifford module bundle with a
 reference connection `∇`, twisted by a real one-form `θ` to `∇' = ∇ + θ ⊗ J`, whose curvature
 two-form `dθ` is read in the frames `τ` as `G : M → ⋀² U`, and a field `Ω` of self-dual two-vectors
 of norm `√2` read from a coclosed two-form `ω₀` of `M`. The derivatives are measured in the

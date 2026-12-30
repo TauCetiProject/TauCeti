@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.MapGL
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Adelic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -166,13 +167,8 @@ theorem mapGL_mem_componentGroup_iff {U : Subgroup (GL (Fin 2) (FiniteAdeleRing 
     SpecialLinearGroup.mapGL ℚ γ ∈ componentGroup U g ↔
       GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) γ.toGL ∈
         U.map (MulAut.conj g).toMonoidHom := by
-  have himage : GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))
-      (SpecialLinearGroup.mapGL ℚ γ) =
-        GeneralLinearGroup.map (algebraMap ℤ (FiniteAdeleRing ℤ ℚ)) γ.toGL := by
-    ext i j
-    simp [SpecialLinearGroup.mapGL_coe_matrix]
   rw [componentGroup, Subgroup.mem_inf, mem_glpos, SpecialLinearGroup.det_mapGL, Units.val_one,
-    Subgroup.mem_comap, himage]
+    Subgroup.mem_comap, SpecialLinearGroup.map_mapGL, SpecialLinearGroup.mapGL_eq_map_toGL]
   exact and_iff_right zero_lt_one
 
 /-- For `U ≤ GL₂(Ô)`, the component group of `1` is the image in `GL₂(ℚ)` of the subgroup `Γ` of

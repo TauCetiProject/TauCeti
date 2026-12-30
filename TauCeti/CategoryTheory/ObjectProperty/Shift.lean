@@ -31,6 +31,10 @@ that an adjoint of the functor commutes with shifts by an additive group.
 * `CategoryTheory.Adjunction.essImage_leftAdjoint_isStableUnderShift`,
   `CategoryTheory.Adjunction.essImage_rightAdjoint_isStableUnderShift`: the essential image of an
   adjoint of such a functor is stable under shifts.
+* `CategoryTheory.Adjunction.bijective_map_comp_shift_map_counit`: for an adjunction whose left
+  adjoint is the restriction of a functor `Φ` commuting with shifts to full subcategories, the
+  source one stable under shifts, `Φ` followed by the shifted counit is a bijection on morphisms
+  into shifts.
 -/
 
 public section
@@ -94,5 +98,58 @@ theorem essImage_rightAdjoint_isStableUnderShift [F.CommShift A] :
     G.essImage.IsStableUnderShift A :=
   let _ := adj.rightAdjointCommShift A
   inferInstance
+
+end CategoryTheory.Adjunction
+
+namespace CategoryTheory.Adjunction
+
+variable {C D : Type*} [Category* C] [Category* D] {A : Type*} [AddGroup A] [HasShift C A]
+  [HasShift D A] {Φ : C ⥤ D} [Φ.CommShift A] {P : ObjectProperty C} {P' : ObjectProperty D}
+  [P.IsStableUnderShift A]
+  {hΦ : ∀ X : P.FullSubcategory, P' (Φ.obj X.obj)} {G : P'.FullSubcategory ⥤ P.FullSubcategory}
+
+/-- Let `Φ` be a functor commuting with the shifts that restricts to a functor between full
+subcategories `P` and `P'`, with `P` stable under the shifts, and let `G` be a right adjoint of the
+restriction. Then composing `Φ g` for `g : L ⟶ (G K)⟦n⟧` with the counit at `K`, shifted by `n`,
+is a bijection `(L ⟶ (G K)⟦n⟧) ≃ (Φ L ⟶ K⟦n⟧)` of morphisms in the ambient categories. -/
+theorem bijective_map_comp_shift_map_counit (adj : P'.lift (P.ι ⋙ Φ) hΦ ⊣ G)
+    (L : P.FullSubcategory) (K : P'.FullSubcategory) (n : A) :
+    Function.Bijective fun g : L.obj ⟶ (G.obj K).obj⟦n⟧ ↦
+      Φ.map g ≫ (Φ.commShiftIso n).hom.app _ ≫ (P'.ι.map (adj.counit.app K))⟦n⟧' := by
+  -- Desuspend: `L ⟶ (G K)⟦n⟧` is `L⟦-n⟧ ⟶ G K`, where the adjunction applies since `P` is stable
+  -- under the shifts.
+  let L' : P.FullSubcategory := ⟨L.obj⟦-n⟧, P.le_shift (-n) _ L.property⟩
+  have h₁ : Function.Bijective fun g : L.obj ⟶ (G.obj K).obj⟦n⟧ ↦
+      g⟦-n⟧' ≫ (shiftFunctorCompIsoId C n (-n) (add_neg_cancel n)).hom.app (G.obj K).obj :=
+    ((shiftFunctorCompIsoId C n (-n) (add_neg_cancel n)).app _).homToEquiv.bijective.comp
+      ((Functor.FullyFaithful.ofFullyFaithful (shiftFunctor C (-n))).map_bijective _ _)
+  have h₂ : Function.Bijective fun u : L.obj⟦-n⟧ ⟶ (G.obj K).obj ↦
+      Φ.map u ≫ P'.ι.map (adj.counit.app K) := by
+    refine (Function.Bijective.of_comp_iff _ (P.fullyFaithfulι.map_bijective L' (G.obj K))).1 ?_
+    refine (congrArg Function.Bijective (funext fun v ↦ ?_)).mpr
+      ((P'.fullyFaithfulι.map_bijective _ _).comp (adj.homEquiv L' K).symm.bijective)
+    simp only [Function.comp_apply, homEquiv_counit, Functor.map_comp,
+      ObjectProperty.ι_obj_lift_map, Functor.comp_map]
+  -- Shift back: `Φ (L⟦-n⟧) ⟶ K` is `(Φ L)⟦-n⟧ ⟶ K`, which is `Φ L ⟶ K⟦n⟧`.
+  have h₃ : Function.Bijective fun u : Φ.obj (L.obj⟦-n⟧) ⟶ K.obj ↦
+      (shiftFunctorCompIsoId D (-n) n (neg_add_cancel n)).inv.app (Φ.obj L.obj) ≫
+        ((Φ.commShiftIso (-n)).inv.app L.obj ≫ u)⟦n⟧' :=
+    ((shiftFunctorCompIsoId D (-n) n (neg_add_cancel n)).app
+      (Φ.obj L.obj)).homFromEquiv.bijective.comp
+      (((Functor.FullyFaithful.ofFullyFaithful (shiftFunctor D n)).map_bijective _ _).comp
+        ((Φ.commShiftIso (-n)).app L.obj).homFromEquiv.bijective)
+  -- The composite of the three bijections is the given map, by the compatibility of `Φ` with the
+  -- isomorphisms `X⟦n⟧⟦-n⟧ ≅ X`.
+  refine (congrArg Function.Bijective (funext fun g ↦ ?_)).mpr (h₃.comp (h₂.comp h₁))
+  simp only [Function.comp_apply, Functor.map_comp, Category.assoc,
+    Functor.map_shiftFunctorCompIsoId_hom_app]
+  rw [← Functor.map_comp_assoc (shiftFunctor D n) (Φ.map (g⟦-n⟧')),
+    Functor.commShiftIso_hom_naturality, Functor.map_comp_assoc,
+    ← Functor.map_comp_assoc (shiftFunctor D n), Iso.inv_hom_id_app]
+  have hs := (shiftFunctorCompIsoId D (-n) n (neg_add_cancel n)).hom.naturality
+  simp only [Functor.comp_map, Functor.id_map] at hs
+  dsimp only [Functor.comp_obj]
+  simp only [Functor.map_id, Category.id_comp, shift_shiftFunctorCompIsoId_add_neg_cancel_hom_app,
+    reassoc_of% hs, Iso.inv_hom_id_app_assoc]
 
 end CategoryTheory.Adjunction

@@ -31,6 +31,7 @@ expansion of this `cd`-word are those of the descent sets of the permutations in
 * `Equiv.Perm.minMaxShifts σ S`: the permutation obtained from `σ` by applying the operators `ψ_i`
   for all positions `i` in the finite set `S`.
 * `Equiv.Perm.MinMaxEquiv σ τ`: the permutations `σ` and `τ` are M-equivalent.
+* `Equiv.Perm.minMaxSetoid n`: M-equivalence as a setoid.
 
 ## Main results
 
@@ -242,6 +243,13 @@ theorem map_const_minMaxTree_ofFn_eq (h : σ.MinMaxEquiv τ) {β : Type*} (b : �
   exact (map_const_minMaxTree_ofFn_minMaxShifts σ S b).symm
 
 end MinMaxEquiv
+
+variable (n) in
+/-- M-equivalence as a setoid on the permutations of `Fin n`. -/
+def minMaxSetoid : Setoid (Perm (Fin n)) := ⟨MinMaxEquiv, MinMaxEquiv.equivalence⟩
+
+@[simp]
+theorem minMaxSetoid_apply : minMaxSetoid n σ τ ↔ σ.MinMaxEquiv τ := Iff.rfl
 
 /-- **M-equivalence through sequences of operators**: two permutations are M-equivalent exactly when
 a finite sequence of operators `ψ_i` leads from one to the other. -/

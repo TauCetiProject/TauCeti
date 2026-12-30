@@ -554,6 +554,20 @@ theorem qExpansion_natCast_discriminant_order : (qExpansion N discriminant).orde
   PowerSeries.order_eq_nat.mpr
     ⟨by simp, fun _ hi ↦ qExpansion_natCast_discriminant_coeff_of_lt hi⟩
 
+/-- The coefficients of the normalized period-one discriminant are `τ(n + 1)`. -/
+theorem coeff_divXPowOrder_qExpansion_discriminant (n : ℕ) :
+    PowerSeries.coeff n (qExpansion 1 discriminant).divXPowOrder =
+      (qExpansion 1 discriminant).coeff (n + 1) := by
+  rw [PowerSeries.coeff_divXPowOrder, ModularForm.discriminant_qExpansion_order,
+    ENat.toNat_one]
+
+/-- The normalized period-one discriminant has constant coefficient `1`. -/
+@[simp]
+theorem constantCoeff_divXPowOrder_qExpansion_discriminant :
+    PowerSeries.constantCoeff (qExpansion 1 discriminant).divXPowOrder = 1 := by
+  rw [PowerSeries.constantCoeff_divXPowOrder, ModularForm.discriminant_qExpansion_order]
+  simpa using ModularForm.discriminant_qExpansion_coeff_one
+
 omit [NeZero N] in
 /-- At every natural period `N`, every natural power of the discriminant is meromorphic at the
 cusp. At period zero the cusp function is locally constant. -/

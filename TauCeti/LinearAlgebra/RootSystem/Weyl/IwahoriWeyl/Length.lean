@@ -150,6 +150,34 @@ theorem iwahoriWeylLength_eq_sum (f : P.extendedAffineWeylGroup) :
   simp only [iwahoriWeylLength_mulEquiv, extendedAffineWeylGroupComponentHom_mulEquiv,
     extendedAffineLength_mulEquiv, componentAffineWeylCoxeterSystem_length]
 
+/-- The image of the simple reflection at a node of a component `C` in the extended affine Weyl
+group of `C` is the affine simple reflection at that node. -/
+@[simp]
+theorem extendedAffineWeylGroupComponentHom_inclusion_simple_self
+    (C : P.rationalRootSystem.Component)
+    (k : Option (b.rationalBase.componentBase C).support) :
+    P.extendedAffineWeylGroupComponentHom C
+        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple ⟨C, k⟩)) =
+      (b.rationalBase.componentBase C).extendedAffineSimple k := by
+  refine Subtype.ext ?_
+  rw [← coe_affineWeylGroupComponentEquiv_apply,
+    affineWeylGroupComponentEquiv_componentAffineWeylCoxeterSystem_simple, Pi.mulSingle_eq_same,
+    extendedAffineSimple_def, Subgroup.coe_inclusion]
+
+/-- The image of the simple reflection at a node of a component in the extended affine Weyl group of
+another component is trivial. -/
+@[simp]
+theorem extendedAffineWeylGroupComponentHom_inclusion_simple_of_ne
+    {C : P.rationalRootSystem.Component} {s : b.AffineDynkinNode} (hs : C ≠ s.1) :
+    P.extendedAffineWeylGroupComponentHom C
+        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+          (b.componentAffineWeylCoxeterSystem.simple s)) = 1 := by
+  refine Subtype.ext ?_
+  rw [← coe_affineWeylGroupComponentEquiv_apply,
+    affineWeylGroupComponentEquiv_componentAffineWeylCoxeterSystem_simple,
+    Pi.mulSingle_eq_of_ne hs, Subgroup.coe_one, Subgroup.coe_one]
+
 /-- **The elements of length zero are those of `Ω`.** -/
 @[simp]
 theorem iwahoriWeylLength_eq_zero_iff (f : P.extendedAffineWeylGroup) :
