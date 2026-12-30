@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EqToHom
-public import Mathlib.CategoryTheory.SingleObj
+public import TauCeti.CategoryTheory.SingleObj
 
 /-!
 # Functors to a commutative group
@@ -20,8 +19,6 @@ of `F` is the map `a ↦ a * a`, which is multiplicative on a group only if the 
 
 ## Main declarations
 
-* `CategoryTheory.SingleObj.functor_ext`: functors to `SingleObj A` with the same values on
-  morphisms are equal;
 * `CategoryTheory.SingleObj.instCommMonoidFunctor` and
   `CategoryTheory.SingleObj.instCommGroupFunctor`: the pointwise structures, with values given by
   `CategoryTheory.SingleObj.one_map`, `CategoryTheory.SingleObj.mul_map` and
@@ -35,25 +32,6 @@ universe v u w
 namespace CategoryTheory.SingleObj
 
 variable {D : Type u} [Category.{v} D] {A : Type w}
-
-/-- The morphism of a one-object category defined by an equality of objects is `1`. -/
-theorem eqToHom_eq_one [Monoid A] {x y : SingleObj A} (h : x = y) :
-    eqToHom h = (1 : A) := by
-  subst h
-  exact id_as_one A x
-
-/-- In a one-object category, composition with morphisms defined by equalities of objects does not
-change a morphism, as an element of the monoid. -/
-theorem eqToHom_comp_comp_eqToHom [Monoid A] {w x y z : SingleObj A} (h : w = x) (f : x ⟶ y)
-    (h' : y = z) : eqToHom h ≫ f ≫ eqToHom h' = (f : A) := by
-  subst h h'
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-
-/-- Two functors to a one-object category are equal if they have the same values on morphisms. -/
-theorem functor_ext [Monoid A] {F G : D ⥤ SingleObj A}
-    (h : ∀ {x y : D} (f : x ⟶ y), (F.map f : A) = G.map f) : F = G := by
-  exact CategoryTheory.Functor.ext (fun _ ↦ Subsingleton.elim (α := Unit) _ _) fun x y f ↦
-    (h f).trans (eqToHom_comp_comp_eqToHom _ (G.map f) _).symm
 
 section CommMonoid
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.CategoryTheory.EqToHom
 public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.CategoryTheory.EssentiallySmall
 public import Mathlib.CategoryTheory.SingleObj
@@ -40,6 +41,10 @@ and its essential image consists of the objects isomorphic to `X`.
 ## Main results
 
 * The instance `EssentiallySmall.{w} (SingleObj M)` for a `w`-small monoid `M`.
+* `CategoryTheory.SingleObj.functor_ext`: functors to `SingleObj M` with the same values on
+  morphisms are equal. The morphisms `eqToHom` between objects of `SingleObj M` are `1`
+  (`CategoryTheory.SingleObj.eqToHom_eq_one`), and composing with them does not change an element of
+  `M` (`CategoryTheory.SingleObj.eqToHom_comp_comp_eqToHom`).
 * `CategoryTheory.SingleObj.faithful_functor_iff`, `CategoryTheory.SingleObj.full_functor_iff` and
   `CategoryTheory.SingleObj.essImage_functor`: faithfulness, fullness and the essential image of the
   functor `SingleObj.functor f`.
@@ -152,6 +157,31 @@ instance [Small.{w} M] : EssentiallySmall.{w} (SingleObj M) :=
   have : Small.{w} (SingleObj M) := inferInstanceAs (Small.{w} Unit)
   have : LocallySmall.{w} (SingleObj M) := ⟨fun _ _ ↦ inferInstanceAs (Small.{w} M)⟩
   essentiallySmall_of_small_of_locallySmall _
+
+section EqToHom
+
+variable {D : Type*} [Category* D]
+
+/-- The morphism of a one-object category defined by an equality of objects is `1`. -/
+theorem eqToHom_eq_one {x y : SingleObj M} (h : x = y) :
+    eqToHom h = (1 : M) := by
+  subst h
+  exact id_as_one M x
+
+/-- In a one-object category, composition with morphisms defined by equalities of objects does not
+change a morphism, as an element of the monoid. -/
+theorem eqToHom_comp_comp_eqToHom {w x y z : SingleObj M} (h : w = x) (f : x ⟶ y)
+    (h' : y = z) : eqToHom h ≫ f ≫ eqToHom h' = (f : M) := by
+  subst h h'
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+
+/-- Two functors to a one-object category are equal if they have the same values on morphisms. -/
+theorem functor_ext {F G : D ⥤ SingleObj M}
+    (h : ∀ {x y : D} (f : x ⟶ y), (F.map f : M) = G.map f) : F = G :=
+  CategoryTheory.Functor.ext (fun _ ↦ Subsingleton.elim _ _) fun _ _ f ↦
+    (h f).trans (eqToHom_comp_comp_eqToHom _ (G.map f) _).symm
+
+end EqToHom
 
 section Functor
 

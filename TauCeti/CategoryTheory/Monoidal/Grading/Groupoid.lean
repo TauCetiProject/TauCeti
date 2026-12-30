@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.CategoryTheory.Groupoid.FreeGroupoid
 public import TauCeti.CategoryTheory.Monoidal.Grading.Universal
 public import TauCeti.CategoryTheory.Semisimple.Monoidal.Unit
-import TauCeti.CategoryTheory.SingleObj.FunctorGroup
+import TauCeti.CategoryTheory.SingleObj
 
 /-!
 # The universal grading groupoid

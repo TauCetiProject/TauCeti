@@ -87,7 +87,7 @@ def functorEquiv (h1 : IsSemisimpleObject (𝟙_ C)) :
   toFun := toCharacter h1
   invFun := ofCharacter
   left_inv F := by
-    refine functor_ext (fun _ ↦ Subsingleton.elim (α := Unit) _ _) fun S ↦ ?_
+    refine functor_ext (fun _ ↦ Subsingleton.elim _ _) fun S ↦ ?_
     rw [ofCharacter_map_of_map, toCharacter_degree]
     exact (SingleObj.eqToHom_comp_comp_eqToHom _ (F.map _) _).symm
   right_inv χ := universalGradingGroup.hom_ext fun S ↦ by
