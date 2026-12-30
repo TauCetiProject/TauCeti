@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
+public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Pushforward
 public import TauCeti.RepresentationTheory.Smooth.Basic
 
 /-!
@@ -62,6 +63,8 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
   of `f · v` in the `U`-invariants `V^U`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_compactOpenIndicator`:
   `(1_K • a) · v = μ(K) • a • v` for `K` compact open and `v` fixed by `K`.
+* `TauCeti.HaarMeasureWithValues.integratedActionHom_pushforward_congr`: the integrated action is
+  transported along an isomorphism of topological groups.
 
 ## References
 
@@ -275,6 +278,22 @@ noncomputable def integratedActionHom : HeckeAlgebra μ →ₙₐ[A] Module.End 
 theorem integratedActionHom_apply (f : HeckeAlgebra μ) (v : V) :
     integratedActionHom μ ρ f v = integratedAction μ ρ f.toCompactlySupported v :=
   (rfl)
+
+/-- **Transport of the integrated action** along an isomorphism `e : G ≃ₜ* H` of topological groups:
+a function `f` in the Hecke algebra of `G` acts on the restriction of a smooth representation `ρ` of
+`H` along `e` as `f ∘ e⁻¹` acts on `ρ`. -/
+theorem integratedActionHom_pushforward_congr {H : Type*} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] [T2Space H] (e : G ≃ₜ* H) (μ : HaarMeasureWithValues A G)
+    (ρ : Representation A H V) [ρ.IsSmooth]
+    [IsSmooth (ρ.comp e.toMulEquiv.toMonoidHom)] (f : HeckeAlgebra μ) :
+    integratedActionHom (μ.pushforward e) ρ (HeckeAlgebra.congr e μ f) =
+      integratedActionHom μ (ρ.comp e.toMulEquiv.toMonoidHom) f := by
+  ext v
+  rw [integratedActionHom_apply, integratedActionHom_apply, integratedAction_apply,
+    integratedAction_apply, integral_pushforward]
+  congr 1
+  ext x
+  simp
 
 end HaarMeasureWithValues
 
