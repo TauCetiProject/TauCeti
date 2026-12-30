@@ -11,7 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Unipotent
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Points
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Dense
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 
 /-!
 # Root elements of Chevalley groups act by exponentials in the adjoint action
@@ -91,20 +92,9 @@ theorem adjointExpSubgroup_eq_top [Field B] [Algebra K B]
     (hD : D.weightLattice = ⊤) :
     adjointExpSubgroup K (K ⊗[ℤ] D.coordinateHopfAlgebra) B = ⊤ := by
   refine (Subgroup.eq_top_iff' _).2 fun q ↦ ?_
-  -- Unless the Lie algebra over `B` vanishes, `B` has characteristic zero.
-  obtain _ | _ := subsingleton_or_nontrivial (B ⊗[K] Module.Dual K
-    (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)))
-  · exact mem_adjointExpSubgroup_of_eq_exp_ad (x := 0) fun _ ↦ Subsingleton.elim _ _
-  have : CharZero B := by
-    obtain ⟨x, hx⟩ := exists_ne (0 : B ⊗[K] Module.Dual K
-      (Bialgebra.CotangentSpace K (K ⊗[ℤ] D.coordinateHopfAlgebra)))
-    refine charZero_of_inj_zero fun n hn ↦ ?_
-    have h : (n : ℚ) • x = 0 := by
-      rw [Nat.cast_smul_eq_nsmul, ← Nat.cast_smul_eq_nsmul B, hn, zero_smul]
-    exact_mod_cast (smul_eq_zero.1 h).resolve_right hx
   obtain ⟨g, rfl⟩ := (D.baseChangePointsMulEquiv K B).surjective q
   exact D.elementarySubgroup_le_comap_adjointExpSubgroup
-    (D.elementarySubgroup_eq_top_of_weightLattice_eq_top hD B ▸ Subgroup.mem_top g)
+    (D.elementarySubgroup_eq_top_of_weightLattice_eq_top B hD ▸ Subgroup.mem_top g)
 
 end Module
 

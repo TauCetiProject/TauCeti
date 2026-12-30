@@ -145,7 +145,7 @@ theorem map_weylFrobenius {B : Type v'} [CommRing B] [ExpChar B p] (f : A →+* 
     (D.pointsPresentation A).map (D.pointsPresentation B) f (D.weylFrobenius i p k A g) =
       D.weylFrobenius i p k B ((D.pointsPresentation A).map (D.pointsPresentation B) f g) := by
   rw [weylFrobenius_apply, weylFrobenius_apply, map_mul, map_mul, map_inv, D.map_frobenius,
-    D.map_weylElement_one]
+    D.pointsPresentation_map_weylElement, map_one]
 
 /-- On `D.torusPoints A`, `D.weylFrobenius` raises parameters to `p ^ k` and applies `s_i`. -/
 @[simp] theorem weylFrobenius_torusPoints (s : Fin t.rank → Aˣ) :

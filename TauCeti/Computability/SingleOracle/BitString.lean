@@ -94,8 +94,10 @@ This file develops the three components of that finite-extension machinery:
   **extension-or-permanent-divergence alternative**.
 * `TauCeti.Oracle.Single.Code.partrec_findConvergentExt`,
   `TauCeti.Oracle.Single.Code.rePred_hasConvergentExt`,
-  `TauCeti.Oracle.Single.Code.rePred_exists_isSome_evaln_bitAnswers`: effectivity of
-  convergent-extension search and of halting against a fixed string.
+  `TauCeti.Oracle.Single.Code.rePred_exists_isSome_evaln_bitAnswers`,
+  `ComputableIn.cond_evaln_bitAnswers_output`: effectivity of
+  convergent-extension search, halting against a fixed string, and filtered bounded evaluation of
+  one encoded candidate extension.
 * `TauCeti.Oracle.Single.Code.evaln_prefixJoinAnswers_of_prefix`,
   `TauCeti.Oracle.Single.Code.evaln_setAnswers_join_of_evaln_prefixJoinAnswers`,
   `TauCeti.Oracle.Single.Code.evaln_prefixJoinAnswers_of_evaln_setAnswers_join`: bounded-run
@@ -757,6 +759,35 @@ theorem mem_eval_oracle_of_mem_findConvergentExt {c : Code} {x : ℕ} {β : List
     (hY : Y.ExtendsBits (β ++ w.1)) : w.2.output ∈ eval Y.oracle c x := by
   obtain ⟨k, hk⟩ := exists_evaln_of_mem_findConvergentExt hw
   exact mem_eval_oracle_of_evaln_bitAnswers hY hk
+
+/-- Given an oracle-computable Boolean test `f` on finite binary suffixes, decoding a single
+candidate `(τ, k)` from `m`, testing `f τ`, and running bounded evaluation `evaln` of `c` at `x`
+against `bitAnswers (σ ++ τ)` with fuel `k` to return its optional output is binary computable
+in the same oracle set `O`. -/
+theorem _root_.ComputableIn.cond_evaln_bitAnswers_output {O : Set (ℕ →. ℕ)} {f : List Bool → Bool}
+    (hf : ComputableIn O f) (σ : List Bool) (c : Code) :
+    ComputableIn₂ O fun (x m : ℕ) =>
+      (decode (α := List Bool × ℕ) m).bind fun p =>
+        _root_.cond (f p.1) ((evaln (bitAnswers (σ ++ p.1)) p.2 c x).map Halt.output) none := by
+  have hdec : ComputableIn O fun q : ℕ × ℕ => decode (α := List Bool × ℕ) q.2 :=
+    (Primrec.decode.comp Primrec.snd).computableIn
+  have hchk : ComputableIn O fun r : (ℕ × ℕ) × (List Bool × ℕ) => f r.2.1 :=
+    hf.comp (Primrec.fst.comp Primrec.snd).computableIn
+  have hev_prim : Primrec fun r : (ℕ × ℕ) × (List Bool × ℕ) =>
+      (evaln (bitAnswers (σ ++ r.2.1)) r.2.2 c r.1.1).map Halt.output :=
+    Primrec.option_map
+      (primrec_evaln_bitAnswers.comp <|
+        (Primrec.list_append.comp (Primrec.const σ) (Primrec.fst.comp Primrec.snd)).pair <|
+          (Primrec.snd.comp Primrec.snd).pair <|
+            (Primrec.const c).pair (Primrec.fst.comp Primrec.fst))
+      (Halt.primrec_output.comp Primrec.snd).to₂
+  have hcond_prim : Primrec fun p : Bool × Option ℕ => _root_.cond p.1 p.2 none :=
+    Primrec.cond Primrec.fst Primrec.snd (Primrec.const none)
+  have hcond_body : ComputableIn O fun r : (ℕ × ℕ) × (List Bool × ℕ) =>
+      _root_.cond (f r.2.1)
+        ((evaln (bitAnswers (σ ++ r.2.1)) r.2.2 c r.1.1).map Halt.output) none :=
+    hcond_prim.computableIn.comp (hchk.pair hev_prim.computableIn)
+  exact hdec.option_bind hcond_body
 
 end TauCeti.Oracle.Single.Code
 
