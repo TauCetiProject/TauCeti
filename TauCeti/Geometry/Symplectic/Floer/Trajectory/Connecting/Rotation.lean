@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 
 /-!
 # Rotating the time origin of the Floer complex
@@ -47,31 +48,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
   {K : Set V} {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V}
 
-/-- The translation by `(0, b)` pulls the strip `ℝ × [b, b + 1]` back to `ℝ × [0, 1]`. -/
-private theorem preimage_add_right_univ_prod_Icc (b : ℝ) :
-    (· + ((0, b) : ℝ × ℝ)) ⁻¹' ((univ : Set ℝ) ×ˢ Icc b (b + 1)) = univ ×ˢ Icc 0 1 := by
-  ext ⟨s, t⟩
-  simp [add_comm b 1]
-
-/-- A connecting trajectory has the same energy over all strips `ℝ × [n, n + 1]` with `n` an
-integer, since `u` and `H` have period one. No regularity of `H` is needed, as the strips are
-translates of each other. -/
-private theorem IsConnectingTrajectory.setLIntegral_floerEnergyDensity_Icc_intCast
-    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hHper : Periodic H 1) (n : ℤ) :
-    ∫⁻ z in univ ×ˢ Icc (n : ℝ) (n + 1),
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ∫⁻ z in univ ×ˢ Icc 0 1,
-        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) := by
-  have hE := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right (fun _ _ ↦ 0)
-    (fun w ↦ H w.2) u (0, (n : ℝ)) (univ ×ˢ Icc (n : ℝ) (n + 1))
-  have hu : (fun w : ℝ × ℝ ↦ u (w + (0, (n : ℝ)))) = u := funext fun w ↦ by
-    simpa only [Prod.add_def, add_zero, mul_one] using (h.periodic w.1).int_mul n w.2
-  have hH : (fun w : ℝ × ℝ ↦ H (w.2 + n)) = fun w ↦ H w.2 := funext fun w ↦ by
-    simpa only [mul_one] using hHper.int_mul n w.2
-  simp only [floerEnergyDensity_constSmooth, preimage_add_right_univ_prod_Icc, Prod.snd_add, hu,
-    hH] at hE
-  exact hE.symm
-
 /-- **The rotation of a connecting trajectory.** If `u` is a connecting trajectory of the
 Hamiltonian `H` of period one from `x₀` to `x₁`, then `(s, t) ↦ u (s, t + a)` is a connecting
 trajectory of the rotated data `(H_{t + a}, J_{t + a})` between the rotated loops. No regularity of
@@ -90,22 +66,22 @@ theorem IsConnectingTrajectory.rotate (h : ω.IsConnectingTrajectory H J K x₀ 
   lintegral_floerEnergyDensity_ne_top := by
     have hE := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right (fun _ _ ↦ 0)
       (fun w ↦ H w.2) u (0, a) (univ ×ˢ Icc a (a + 1))
-    simp only [floerEnergyDensity_constSmooth, preimage_add_right_univ_prod_Icc, Prod.snd_add] at hE
-    -- The strip `[a, a + 1]` is covered by the strips of width one from `⌊a⌋` and from `⌊a⌋ + 1`.
-    have hcover : (univ : Set ℝ) ×ˢ Icc a (a + 1) ⊆
-        univ ×ˢ Icc (⌊a⌋ : ℝ) (⌊a⌋ + 1) ∪ univ ×ˢ Icc ((⌊a⌋ + 1 : ℤ) : ℝ) ((⌊a⌋ + 1 : ℤ) + 1) := by
-      rw [← prod_union]
-      refine prod_mono_right fun t ht ↦ ?_
-      push_cast
-      obtain h' | h' := le_total t (⌊a⌋ + 1)
-      · exact .inl ⟨(Int.floor_le a).trans ht.1, h'⟩
-      · exact .inr ⟨h', by linarith [ht.2, Int.lt_floor_add_one a]⟩
+    have hpre : (· + ((0, a) : ℝ × ℝ)) ⁻¹' ((univ : Set ℝ) ×ˢ Icc a (a + 1)) = univ ×ˢ Icc 0 1 := by
+      ext ⟨s, t⟩
+      simp [add_comm a 1]
+    simp only [floerEnergyDensity_constSmooth, hpre, Prod.snd_add] at hE
+    have hper : Periodic (fun z ↦ ENNReal.ofReal
+        (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z)) ((0 : ℝ), (1 : ℝ)) :=
+      (ω.periodic_floerEnergyDensity (fun _ ↦ rfl) (fun z ↦ hHper z.2) fun z ↦ by
+        simpa only [Prod.add_def, add_zero] using h.periodic z.1 z.2).comp ENNReal.ofReal
     rw [hE]
-    refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨?_, ?_⟩)
-      ((lintegral_mono_set hcover).trans (lintegral_union_le _ _ _))
-    all_goals
-      rw [h.setLIntegral_floerEnergyDensity_Icc_intCast hHper]
-      exact h.lintegral_floerEnergyDensity_ne_top
+    -- The strip `[a, a + 1]` lies in the two periods starting at `⌊a⌋`.
+    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top 2)
+      h.lintegral_floerEnergyDensity_ne_top)
+      (hper.setLIntegral_prod_le_natCast_mul_of_subset_Ico MeasurableSet.univ (n := ⌊a⌋)
+        fun t ht ↦ ⟨(Int.floor_le a).trans ht.1, ?_⟩)
+    push_cast
+    linarith [ht.2, Int.lt_floor_add_one a]
   tendstoUniformly_atBot := by
     simpa only [Prod.mk_add_mk, add_zero, comp_def] using h.tendstoUniformly_atBot.comp (· + a)
   tendstoUniformly_atTop := by

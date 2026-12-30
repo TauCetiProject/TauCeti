@@ -152,10 +152,12 @@ theorem mem_floerPairsOfPantsWithEnds {x : ∀ r, ω.periodicOrbitsIn (H r) B} {
       fun r ↦ (huend r).1⟩⟩, fun r ↦ (huend r).2⟩
 
 /-- The solutions with prescribed ends only depend on the perturbation and the almost complex
-structures on `S = ℂ ∖ {0, 1}`, not on their values at the two punctures. -/
+structures on `S = ℂ ∖ {0, 1}`, not on their values at the two punctures, and on the almost complex
+structures only at the points of the target set `B`. -/
 theorem floerPairsOfPantsWithEnds_congr {K' : ℂ → V → ℂ →L[ℝ] ℝ}
     {J' : ℝ × ℝ → V → AlmostComplexStructure V} (hK : ∀ w, w ≠ 0 → w ≠ 1 → K w = K' w)
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, J z = J' z) (x : ∀ r, ω.periodicOrbitsIn (H r) B) :
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, EqOn (J z) (J' z) B)
+    (x : ∀ r, ω.periodicOrbitsIn (H r) B) :
     ω.floerPairsOfPantsWithEnds K J c x = ω.floerPairsOfPantsWithEnds K' J' c x := by
   simp only [floerPairsOfPantsWithEnds, floerPairsOfPantsInCharts_congr hK hJ]
 

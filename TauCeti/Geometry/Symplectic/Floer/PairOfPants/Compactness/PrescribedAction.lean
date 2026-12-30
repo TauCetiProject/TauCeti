@@ -147,10 +147,12 @@ theorem mem_floerPairsOfPantsInCharts {φ : Puncture → ℝ × ℝ → ℝ × �
   Iff.rfl
 
 /-- The set of Floer pairs of pants with prescribed actions only depends on the perturbation and the
-almost complex structures on `S = ℂ ∖ {0, 1}`, not on their values at the two punctures. -/
+almost complex structures on `S = ℂ ∖ {0, 1}`, not on their values at the two punctures, and on the
+almost complex structures only at the points of the target set `B`. -/
 theorem floerPairsOfPantsInCharts_congr {φ : Puncture → ℝ × ℝ → ℝ × ℝ} {E : ℝ} {a : Puncture → ℝ}
     {K' : ℂ → V → ℂ →L[ℝ] ℝ} {J' : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hK : ∀ w, w ≠ 0 → w ≠ 1 → K w = K' w) (hJ : ∀ z ∈ thricePuncturedSphereReal, J z = J' z) :
+    (hK : ∀ w, w ≠ 0 → w ≠ 1 → K w = K' w)
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, EqOn (J z) (J' z) B) :
     ω.floerPairsOfPantsInCharts φ K J H B E a = ω.floerPairsOfPantsInCharts φ K' J' H B E a := by
   have hKv {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (v : ℂ) :
       (fun x ↦ K (Complex.equivRealProdCLM.symm z) x v) =
@@ -163,8 +165,9 @@ theorem floerPairsOfPantsInCharts_congr {φ : Puncture → ℝ × ℝ → ℝ ×
         (Ks' := fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
         (Kt' := fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I)
         (hKv hz 1) (hKv hz Complex.I))]
-  refine and_congr_right' (and_congr_right' (and_congr_left' (forall₂_congr fun z hz ↦ ?_)))
-  rw [hJ z hz, ω.perturbedFDeriv_congr u
+  refine and_congr_right' (and_congr_right fun huB ↦ and_congr_left'
+    (forall₂_congr fun z hz ↦ ?_))
+  rw [hJ z hz (huB hz), ω.perturbedFDeriv_congr u
     (Ks' := fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x 1)
     (Kt' := fun z x ↦ K' (Complex.equivRealProdCLM.symm z) x Complex.I)
     (hKv hz 1) (hKv hz Complex.I)]

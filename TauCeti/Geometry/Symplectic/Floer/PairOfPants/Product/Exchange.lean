@@ -35,12 +35,13 @@ ends of the family:
 
 The exchange `σ(w) = 1 - w` of the two input punctures is a holomorphic automorphism of `S`. Let
 data `(K, J)` and `(K', J')` satisfy `K(w) = -K'(1 - w)` and `J(w) = J'(1 - w)` for `w ∈ S`, so that
-each is the pullback of the other along `σ`. The values of the data at the two punctures do not
-matter. Then `u ↦ u ∘ σ` exchanges the solutions of their Floer equations. It carries the end at `0`
-to the end at `1` and conversely, and the output end recentred at `c` to the output end recentred at
-`1 - c`, rotated by half a period (`TauCeti.Floer.const_sub_exchangeEndChart_inf`). So if `u`
-converges to the orbits `x`, `y` and `z` of `H_0`, `H_1` and `H_∞`, then `u ∘ σ` converges to the
-orbits `y`, `x` and `z(· + 1/2)` of the exchanged end data `TauCeti.Floer.exchangeEndData H`
+each is the pullback of the other along `σ`. The values of the data at the two punctures, and those
+of `J` and `J'` outside the target set `B`, do not matter. Then `u ↦ u ∘ σ` exchanges the solutions
+of their Floer equations. It carries the end at `0` to the end at `1` and conversely, and the output
+end recentred at `c` to the output end recentred at `1 - c`, rotated by half a period
+(`TauCeti.Floer.const_sub_exchangeEndChart_inf`). So if `u` converges to the orbits `x`, `y` and `z`
+of `H_0`, `H_1` and `H_∞`, then `u ∘ σ` converges to the orbits `y`, `x` and `z(· + 1/2)` of the
+exchanged end data `TauCeti.Floer.exchangeEndData H`
 (`TauCeti.SymplecticForm.comp_const_sub_mem_floerPairsOfPantsWithEnds_iff`). The rotated orbit has
 the degree of `z`, so `m_c` for `(K, J)` is `m_{1 - c}` for `(K', J')` with exchanged inputs
 (`TauCeti.SymplecticForm.pairOfPantsProduct_exchange`). No regularity or compactness is needed: the
@@ -118,7 +119,7 @@ statement, so it also applies to the inverse. -/
 private theorem comp_const_sub_mem_floerPairsOfPantsWithEnds {c c' : ℝ} (hc : c + c' = 1)
     (h₀ : H' zero = H one) (h₁ : H' one = H zero) (hinf : ∀ t, H' inf t = H inf (t + 1 / 2))
     (hH : Periodic (H inf) 1) (hK : ∀ w, w ≠ 0 → w ≠ 1 → ∀ y, K' w y = -K (1 - w) y)
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, J' z = J ((1, 0) - z))
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, EqOn (J' z) (J ((1, 0) - z)) B)
     {x : ∀ r, ω.periodicOrbitsIn (H r) B} {x' : ∀ r, ω.periodicOrbitsIn (H' r) B}
     (hx₀ : (x' zero).val = (x one).val)
     (hx₁ : (x' one).val = (x zero).val) (hxinf : ∀ t, (x' inf).val t = (x inf).val (t + 1 / 2))
@@ -141,7 +142,7 @@ private theorem comp_const_sub_mem_floerPairsOfPantsWithEnds {c c' : ℝ} (hc : 
   · have h := ω.setLIntegral_floerEnergyDensity_comp_const_sub u (1, 0) thricePuncturedSphereReal
       (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-      (fun w y ↦ congrFun₂ (hKv 1) w y) (fun w y ↦ congrFun₂ (hKv Complex.I) w y)
+      (.of_forall (congrFun (hKv 1))) (.of_forall (congrFun (hKv Complex.I)))
     rw [show (fun w : ℝ × ℝ ↦ (1, 0) - w) ⁻¹' thricePuncturedSphereReal =
       thricePuncturedSphereReal from Set.ext fun _ ↦ hS] at h
     exact h.trans_ne huE
@@ -250,7 +251,7 @@ theorem floerMatrix_exchangeOrbitZero {hH : ContDiff ℝ 2 (uncurry (H zero))}
     (x x' : ω.periodicOrbitsIn (H zero) B) :
     ω.floerMatrix (exchangeEndData Je one) B hH' (exchangeOrbitZero x)
       (exchangeOrbitZero x') = ω.floerMatrix (Je zero) B hH x x' :=
-  floerMatrix_congr _ (exchangeEndData_one H) (exchangeEndData_one Je)
+  floerMatrix_congr _ (exchangeEndData_one H) (fun t _ _ ↦ congrFun₂ (exchangeEndData_one Je) t _)
     (coe_exchangeOrbitZero x) (coe_exchangeOrbitZero x')
 
 /-- The mod-two Floer differential of the exchanged end data at the end `0` is that of the end data
@@ -260,7 +261,7 @@ theorem floerMatrix_exchangeOrbitOne {hH : ContDiff ℝ 2 (uncurry (H one))}
     (y y' : ω.periodicOrbitsIn (H one) B) :
     ω.floerMatrix (exchangeEndData Je zero) B hH' (exchangeOrbitOne y)
       (exchangeOrbitOne y') = ω.floerMatrix (Je one) B hH y y' :=
-  floerMatrix_congr _ (exchangeEndData_zero H) (exchangeEndData_zero Je)
+  floerMatrix_congr _ (exchangeEndData_zero H) (fun t _ _ ↦ congrFun₂ (exchangeEndData_zero Je) t _)
     (coe_exchangeOrbitOne y) (coe_exchangeOrbitOne y')
 
 /-- The rotation by half a period identifies the mod-two Floer differential of the exchanged output
@@ -270,7 +271,8 @@ theorem floerMatrix_exchangeOrbitInf {hH : ContDiff ℝ 2 (uncurry (H inf))}
     (z z' : ω.periodicOrbitsIn (H inf) B) :
     ω.floerMatrix (exchangeEndData Je inf) B hH' (exchangeOrbitInf z)
       (exchangeOrbitInf z') = ω.floerMatrix (Je inf) B hH z z' :=
-  (floerMatrix_congr _ (exchangeEndData_inf H) (exchangeEndData_inf Je)
+  (floerMatrix_congr (J' := fun t ↦ Je inf (t + 1 / 2)) _ (exchangeEndData_inf H)
+    (fun t _ _ ↦ congrFun₂ (exchangeEndData_inf Je) t _)
     ((coe_exchangeOrbitInf z).trans (periodicOrbitsIn.coe_rotate (1 / 2) z).symm)
     ((coe_exchangeOrbitInf z').trans (periodicOrbitsIn.coe_rotate (1 / 2) z').symm)).trans
     (floerMatrix_rotate hH hper (1 / 2) z z')
@@ -288,10 +290,11 @@ variable {H : Puncture → ℝ → V → ℝ}
 /-- **The exchange of the inputs is a bijection on solutions.** Let `H_∞` have period one, and let
 `K(w) = -K'(1 - w)` and `J(w) = J'(1 - w)`. Then `u` is a solution for `(K, J)` with inputs `x` and
 `y`, output `z` and output end recentred at `c` exactly when `w ↦ u(1 - w)` is a solution for
-`(K', J')` with inputs `y` and `x`, output `z(· + 1/2)` and output end recentred at `1 - c`. -/
+`(K', J')` with inputs `y` and `x`, output `z(· + 1/2)` and output end recentred at `1 - c`. The
+identities are only needed on `S`, and the one for `J` only at the points of `B`. -/
 theorem comp_const_sub_mem_floerPairsOfPantsWithEnds_iff (hH : Periodic (H inf) 1)
     (hK : ∀ w, w ≠ 0 → w ≠ 1 → ∀ y, K w y = -K' (1 - w) y)
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, J z = J' ((1, 0) - z)) {u : ℝ × ℝ → V} :
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, EqOn (J z) (J' ((1, 0) - z)) B) {u : ℝ × ℝ → V} :
     (fun p ↦ u ((1, 0) - p)) ∈ ω.floerPairsOfPantsWithEnds K' J' (1 - c)
         (Puncture.rec (exchangeOrbitOne y) (exchangeOrbitZero x) (exchangeOrbitInf z) :
           ∀ r, ω.periodicOrbitsIn (exchangeEndData H r) B) ↔
@@ -299,8 +302,9 @@ theorem comp_const_sub_mem_floerPairsOfPantsWithEnds_iff (hH : Periodic (H inf) 
         (Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B) := by
   have hK' (w : ℂ) (h₀ : w ≠ 0) (h₁ : w ≠ 1) (y : V) : K' w y = -K (1 - w) y := by
     rw [hK _ (sub_ne_zero.2 h₁.symm) (by simpa using h₀), sub_sub_cancel, neg_neg]
-  have hJ' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : J' z = J ((1, 0) - z) := by
-    rw [hJ _ ((const_sub_mem_thricePuncturedSphereReal_iff z).2 hz), sub_sub_cancel]
+  have hJ' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
+      EqOn (J' z) (J ((1, 0) - z)) B := fun y hy ↦ by
+    rw [hJ _ ((const_sub_mem_thricePuncturedSphereReal_iff z).2 hz) hy, sub_sub_cancel]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have h' := comp_const_sub_mem_floerPairsOfPantsWithEnds (sub_add_cancel 1 c)
       (exchangeEndData_one H).symm (exchangeEndData_zero H).symm (H' := H)
@@ -324,7 +328,7 @@ number of solutions for `(K', J')` with exchanged inputs, rotated output and out
 `1 - c`. -/
 theorem pairOfPantsCount_exchange (hH : Periodic (H inf) 1)
     (hK : ∀ w, w ≠ 0 → w ≠ 1 → ∀ y, K w y = -K' (1 - w) y)
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, J z = J' ((1, 0) - z)) :
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, EqOn (J z) (J' ((1, 0) - z)) B) :
     ω.pairOfPantsCount K' J' (1 - c) (exchangeOrbitOne y) (exchangeOrbitZero x)
       (exchangeOrbitInf z) = ω.pairOfPantsCount K J c x y z := by
   -- The exchange as an involution of `S`.
@@ -351,7 +355,7 @@ entry at `(z, (x, y))` for `(K, J)` and `c` is the entry at `(z(· + 1/2), (y, x
 and `1 - c`. -/
 theorem pairOfPantsMatrix_exchange (hper : Periodic (H inf) 1)
     (hK : ∀ w, w ≠ 0 → w ≠ 1 → ∀ y, K w y = -K' (1 - w) y)
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, J z = J' ((1, 0) - z)) :
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, EqOn (J z) (J' ((1, 0) - z)) B) :
     ω.pairOfPantsMatrix K' J' (1 - c) hH' (exchangeOrbitInf z)
         (exchangeOrbitOne y, exchangeOrbitZero x) =
       ω.pairOfPantsMatrix K J c hH z (x, y) := by
@@ -371,7 +375,7 @@ orbits of the exchanged end data by the bijections `TauCeti.SymplecticForm.excha
 `TauCeti.SymplecticForm.exchangeOrbitOne` and `TauCeti.SymplecticForm.exchangeOrbitInf`. -/
 theorem pairOfPantsProduct_exchange (hper : Periodic (H inf) 1)
     (hK : ∀ w, w ≠ 0 → w ≠ 1 → ∀ y, K w y = -K' (1 - w) y)
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, J z = J' ((1, 0) - z)) :
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, EqOn (J z) (J' ((1, 0) - z)) B) :
     ω.pairOfPantsProduct K' J' (1 - c) B hH' (b ∘ exchangeOrbitOne.symm)
         (a ∘ exchangeOrbitZero.symm) =
       ω.pairOfPantsProduct K J c B hH a b ∘ exchangeOrbitInf.symm := by
@@ -386,7 +390,7 @@ theorem pairOfPantsProduct_exchange (hper : Periodic (H inf) 1)
 the pair-of-pants product `m'(b, a)` for `(K', J')`, with its output rotated by half a period. -/
 theorem pairOfPantsProduct_one (hper : Periodic (H inf) 1)
     (hK : ∀ w, w ≠ 0 → w ≠ 1 → ∀ y, K w y = -K' (1 - w) y)
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, J z = J' ((1, 0) - z)) :
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, EqOn (J z) (J' ((1, 0) - z)) B) :
     ω.pairOfPantsProduct K J 1 B hH a b =
       ω.pairOfPantsProduct K' J' 0 B hH' (b ∘ exchangeOrbitOne.symm) (a ∘ exchangeOrbitZero.symm) ∘
         exchangeOrbitInf := by
@@ -404,7 +408,7 @@ variable {Je : Puncture → ℝ → V → AlmostComplexStructure V}
 `(H_r, J_r)`, exactly when `m_{1 - c}` for `(K', J')` does, for those of the exchanged end data. -/
 theorem forall_floerMatrix_mulVec_pairOfPantsProduct_exchange_iff (hper : Periodic (H inf) 1)
     (hK : ∀ w, w ≠ 0 → w ≠ 1 → ∀ y, K w y = -K' (1 - w) y)
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, J z = J' ((1, 0) - z)) :
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, EqOn (J z) (J' ((1, 0) - z)) B) :
     (∀ a b, ω.floerMatrix (Je inf) B (hH inf) *ᵥ ω.pairOfPantsProduct K J c B hH a b =
       ω.pairOfPantsProduct K J c B hH (ω.floerMatrix (Je zero) B (hH zero) *ᵥ a) b +
         ω.pairOfPantsProduct K J c B hH a (ω.floerMatrix (Je one) B (hH one) *ᵥ b)) ↔
@@ -464,10 +468,9 @@ theorem pairOfPantsProduct_exchangePerturbation_one
         (fun z ↦ pairOfPantsAlmostComplex h₀ (exchangeEndData Je) hJe'
           (Complex.equivRealProdCLM.symm z)) 0 B hH' (b ∘ exchangeOrbitOne.symm)
           (a ∘ exchangeOrbitZero.symm) ∘ exchangeOrbitInf :=
-  pairOfPantsProduct_one hper (fun w _ _ ↦ exchangePerturbation_one hper w) fun z _ ↦
-    funext fun x ↦ by
-      rw [exchangeAlmostComplex_one h₀ hJper hJe', Complex.equivRealProdCLM_symm_prodMk_zero_sub,
-        Complex.ofReal_one]
+  pairOfPantsProduct_one hper (fun w _ _ ↦ exchangePerturbation_one hper w) fun z _ x _ ↦ by
+    rw [exchangeAlmostComplex_one h₀ hJper hJe', Complex.equivRealProdCLM_symm_prodMk_zero_sub,
+      Complex.ofReal_one]
 
 end Family
 

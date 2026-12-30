@@ -430,21 +430,21 @@ theorem comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf {α : Type*}
 /-- **The offset of an end** when the output end is recentred at `c`: the translation `(c, 0)` on
 the output end, and `0` on the two input ends. -/
 noncomputable def endOffset (c : ℝ) (r : Puncture) : ℝ × ℝ :=
-  if r = inf then (c, 0) else 0
+  (Pi.single inf (c, 0) : Puncture → ℝ × ℝ) r
 
 /-- The offset of the output end is `(c, 0)`. -/
 @[simp]
 theorem endOffset_inf (c : ℝ) : endOffset c inf = (c, 0) :=
-  ite_eq_left rfl
+  Pi.single_eq_same _ _
 
 /-- The input ends are not moved. -/
 theorem endOffset_of_ne {c : ℝ} {r : Puncture} (hr : r ≠ inf) : endOffset c r = 0 :=
-  ite_eq_right hr
+  Pi.single_eq_of_ne hr _
 
 /-- Recentring at `0` moves no end. -/
 @[simp]
 theorem endOffset_zero (r : Puncture) : endOffset 0 r = 0 := by
-  rw [endOffset, Prod.mk_zero_zero, ite_self]
+  rw [endOffset, Prod.mk_zero_zero, Pi.single_zero, Pi.zero_apply]
 
 /-- **The positive end charts with output end recentred at `c`.** On the input ends this is the
 positive end chart `φ'_r` (`TauCeti.Floer.positiveEndChart`), and on the output end it is

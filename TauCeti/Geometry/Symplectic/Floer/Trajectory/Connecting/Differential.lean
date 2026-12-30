@@ -148,14 +148,21 @@ theorem exists_isConnectingTrajectory_of_floerMatrix_ne_zero (h : ω.floerMatrix
   obtain ⟨⟨u⟩⟩ := (Nat.card_ne_zero.1 fun h0 ↦ h (by rw [h0, Nat.cast_zero])).1
   exact ⟨u.val, isConnectingTrajectory_val u⟩
 
-/-- The entries of the Floer matrix depend only on the Hamiltonian, the almost complex structures
-and the loops of the two orbits: equal data and equal loops give equal entries. -/
+/-- The entries of the Floer matrix depend only on the Hamiltonian, the almost complex structures at
+the points of `K`, and the loops of the two orbits. -/
 theorem floerMatrix_congr {H' : ℝ → V → ℝ} {J' : ℝ → V → AlmostComplexStructure V}
-    (hH' : ContDiff ℝ 2 (uncurry H')) (h : H = H') (hJ : J = J') {x' y' : ω.periodicOrbitsIn H' K}
-    (hx : x.val = x'.val) (hy : y.val = y'.val) :
+    (hH' : ContDiff ℝ 2 (uncurry H')) (h : H = H') (hJ : ∀ t, EqOn (J t) (J' t) K)
+    {x' y' : ω.periodicOrbitsIn H' K} (hx : x.val = x'.val) (hy : y.val = y'.val) :
     ω.floerMatrix J K hH x y = ω.floerMatrix J' K hH' x' y' := by
-  subst h hJ
-  rw [Subtype.ext hx, Subtype.ext hy]
+  subst h
+  obtain rfl := Subtype.ext hx
+  obtain rfl := Subtype.ext hy
+  have hS : ω.connectingTrajectorySpace H J K x y = ω.connectingTrajectorySpace H J' K x y := by
+    ext u
+    simp only [mem_connectingTrajectorySpace]
+    exact ⟨fun hu ↦ { hu with isComplexLinearMap z := hJ z.2 (hu.mem z) ▸ hu.isComplexLinearMap z },
+      fun hu ↦ { hu with isComplexLinearMap z := hJ z.2 (hu.mem z) ▸ hu.isComplexLinearMap z }⟩
+  rw [floerMatrix_apply, floerMatrix_apply, ConnectingModuliSpace, ConnectingModuliSpace, hS]
 
 /-- Once-broken trajectories in a closed set `K` between orbits in `K`, sorted by their intermediate
 orbit, which is a one-periodic orbit in `K`. -/
