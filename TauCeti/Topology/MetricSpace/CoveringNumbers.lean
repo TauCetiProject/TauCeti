@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.CoveringNumbers
 import Mathlib.Algebra.Order.Floor.Extended
 import TauCeti.Algebra.Order.Floor.Abs
 import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.Data.Int.Interval
 import TauCeti.Data.Set.Card
 
 /-!
@@ -491,6 +492,7 @@ theorem diamCoverNumber_two_mul_le_externalCoveringNumber (ε : ℝ≥0) (A : Se
   · rw [Set.biUnion_image]
     exact Metric.isCover_iff_subset_iUnion_closedEBall.1 hC
   · rintro _ ⟨c, -, rfl⟩
+    rw [ENNReal.coe_mul, ENNReal.coe_ofNat]
     exact ediam_closedEBall_le
 
 /-- A totally bounded set has finite diameter covering number at every nonzero diameter. -/
@@ -592,7 +594,8 @@ theorem gridCubeCount_le_three_pow_mul_externalCoveringNumber [Fintype ι] (ε :
   rw [externalCoveringNumber]
   simp_rw [ENat.mul_iInf_of_ne h3₀]
   refine le_iInf₂ fun C hC => ?_
-  let shift : (ι → ℝ) × (ι → Fin 3) → (ι → ℤ) := fun p i => idx p.1 i + (p.2 i : ℤ) - 1
+  let e := Int.finSuccEquivIccSub 1 2
+  let shift : (ι → ℝ) × (ι → Fin 3) → (ι → ℤ) := fun p i => idx p.1 i + (e (p.2 i) : ℤ)
   have hsub : idx '' A ⊆ shift '' (C ×ˢ (Set.univ : Set (ι → Fin 3))) := by
     rintro _ ⟨x, hx, rfl⟩
     obtain ⟨c, hc, hdist⟩ := hC hx
@@ -606,13 +609,11 @@ theorem gridCubeCount_le_three_pow_mul_externalCoveringNumber [Fintype ι] (ε :
       · have hεr : (0 : ℝ) < ε := NNReal.coe_pos.2 hε'
         rw [← sub_div, abs_div, abs_of_pos hεr]
         exact (div_le_one hεr).2 hdi
-    have hmem (i : ι) : ∃ j : Fin 3, idx x i = idx c i + (j : ℤ) - 1 := by
-      have hi := abs_le.1 (hcoord i)
-      refine ⟨⟨(idx x i - idx c i + 1).toNat, by omega⟩, ?_⟩
-      simp only
-      omega
-    choose j hj using hmem
-    exact ⟨(c, j), ⟨hc, Set.mem_univ j⟩, funext fun i => (hj i).symm⟩
+    let j : ι → Fin 3 := fun i => e.symm ⟨idx x i - idx c i, Set.mem_Icc.mpr <| by
+      have hi := abs_le.mp (hcoord i)
+      exact ⟨by omega, hi.2⟩⟩
+    refine ⟨(c, j), ⟨hc, Set.mem_univ j⟩, funext fun i => ?_⟩
+    simp only [shift, j, e.apply_symm_apply, add_sub_cancel]
   calc gridCubeCount ε A
       ≤ (shift '' (C ×ˢ (Set.univ : Set (ι → Fin 3)))).encard := Set.encard_le_encard hsub
     _ ≤ (C ×ˢ (Set.univ : Set (ι → Fin 3))).encard := Set.encard_image_le shift _
