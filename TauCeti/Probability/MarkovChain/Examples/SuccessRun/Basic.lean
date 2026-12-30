@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Distributions.Geometric
-public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Irreducible
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Process.Markov.Chain
+import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.Kernel.Reachability
 import TauCeti.Probability.MarkovChain.GeometricEntrance
+import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
 # The success-run chain
@@ -32,7 +33,8 @@ law are explicit.
   probability it is `geometricMeasure (σ p)`, where `σ p = 1 - p`.
 * Every state moves to `0` with the same probability `1 - p`, so for `p ≠ 1` and from every initial
   probability the first positive time at `0` is one more than a geometric variable with that same
-  law `geometricMeasure (σ p)` (`hasLaw_hittingAfter_one_successRunChain`).
+  law `geometricMeasure (σ p)`
+  (`MeasureTheory.Measure.hasLaw_hittingAfter_one_successRunChain`).
 
 ## References
 
@@ -64,17 +66,16 @@ instance (p : I) : IsMarkovKernel (successRunChain p) :=
 @[simp]
 theorem successRunChain_apply_zero (p : I) (j : ℕ) :
     successRunChain p j {0} = ENNReal.ofReal (1 - (p : ℝ)) := by
-  rw [successRunChain_apply, bernoulliMeasure_apply_of_notMem_of_mem p
-    (measurableSet_singleton _) (by simp) (by simp), ← unitInterval.coe_symm_eq p,
-    ← unitInterval.coe_toNNReal (σ p), ENNReal.ofReal_coe_nnreal]
+  rw [successRunChain_apply, bernoulliMeasure_apply_singleton_right p (by simp),
+    unitInterval.coe_toNNReal_symm]
 
 /-- The success-run chain reaches a positive state `k + 1` only from `k`, with probability `p`. -/
 theorem successRunChain_apply_succ (p : I) (j k : ℕ) :
     successRunChain p j {k + 1} = if j = k then ENNReal.ofReal p else 0 := by
   rw [successRunChain_apply]
   split_ifs with h
-  · rw [bernoulliMeasure_apply_of_mem_of_notMem p (measurableSet_singleton _) (by simp [h])
-      (by simp), ← unitInterval.coe_toNNReal p, ENNReal.ofReal_coe_nnreal]
+  · rw [h, bernoulliMeasure_apply_singleton_left p (by simp), ← unitInterval.coe_toNNReal p,
+      ENNReal.ofReal_coe_nnreal]
   · exact bernoulliMeasure_apply_of_notMem_of_notMem p (measurableSet_singleton _)
       (by simpa using h) (by simp)
 
@@ -92,16 +93,15 @@ theorem successRunChain_invariant_geometricMeasure (hp : p ≠ 1) :
   have hσ : σ p ≠ 0 := by simpa using hp
   rw [Kernel.invariant_iff_singleton]
   rintro (_ | k)
-  · have hsum : ∑' j, geometricMeasure (σ p) {j} = 1 := by
-      simpa using Measure.tsum_indicator_apply_singleton (geometricMeasure (σ p)) Set.univ .univ
-    simp_rw [successRunChain_apply_zero]
-    rw [ENNReal.tsum_mul_right, hsum]
+  · simp_rw [successRunChain_apply_zero]
+    rw [ENNReal.tsum_mul_right, Measure.tsum_apply_singleton, measure_univ]
     simp [geometricMeasure_singleton hσ]
   · simp_rw [successRunChain_apply_succ]
     rw [tsum_eq_single k fun j hj => by simp [hj], ite_eq_left rfl,
       geometricMeasure_singleton_succ hσ, unitInterval.coe_symm_eq, sub_sub_cancel, mul_comm]
 
 /-- The success-run chain is irreducible exactly when `0 < p < 1`. -/
+@[simp]
 theorem successRunChain_isIrreducible_iff :
     Kernel.IsIrreducible Measure.count (successRunChain p) ↔ p ≠ 0 ∧ p ≠ 1 := by
   refine ⟨fun h => ⟨?_, ?_⟩, fun ⟨h0, h1⟩ => ?_⟩
@@ -132,7 +132,7 @@ variable (ν : Measure ℕ) [IsProbabilityMeasure ν]
 /-- **The return time to `0`.** For `p ≠ 1`, from every initial probability, the first positive time
 at which the success-run chain is at `0` is one more than a geometric variable: it is `n + 1` with
 probability `(1 - p) p ^ n`. -/
-theorem hasLaw_hittingAfter_one_successRunChain (hp : p ≠ 1) :
+theorem _root_.MeasureTheory.Measure.hasLaw_hittingAfter_one_successRunChain (hp : p ≠ 1) :
     HasLaw (fun w => Function.hittingAfter w {0} 1)
       ((geometricMeasure (σ p)).map fun n : ℕ => ((n + 1 : ℕ) : WithTop ℕ))
       (markovChainLaw ν (successRunChain p)) :=

@@ -8,12 +8,12 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.MarkovChain.Examples.SuccessRun.Basic
-public import TauCeti.Probability.MarkovChain.PoissonEquation.FirstEntrance
 public import TauCeti.Probability.MarkovChain.RegenerativeVariance
 import TauCeti.Probability.CentralLimitTheorem.Regenerative
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.MarkovChain.GeometricEntrance
 import TauCeti.Probability.MarkovChain.RatioLimit
+import TauCeti.Probability.WithTop
 
 /-!
 # Limit theorems for the success-run chain
@@ -98,13 +98,6 @@ theorem ae_tendsto_inv_mul_sum_range_two_pow_successRunChain (hp : (p : ℝ) = 1
 
 /-! ### The cycle sum of the centred indicator of `0` -/
 
-/-- The invariant mean of the indicator of `0`. -/
-private theorem integral_indicator_geometricMeasure_symm (h1 : p ≠ 1) :
-    ∫ j, ({0} : Set ℕ).indicator (1 : ℕ → ℝ) j ∂geometricMeasure (σ p) = 1 - p := by
-  rw [integral_indicator_one (measurableSet_singleton 0),
-    geometricMeasure_real_singleton (by simpa using h1)]
-  simp
-
 /-- The cycle sum at `0` of the indicator of `0` minus a constant `c`, for the chain started at
 `y`: it is `1_{y = 0} - c T`, where `T` is the return time. -/
 private theorem cycleSum_indicator_sub_const_ae_eq (h1 : p ≠ 1) (y : ℕ) (c : ℝ) :
@@ -113,10 +106,11 @@ private theorem cycleSum_indicator_sub_const_ae_eq (h1 : p ≠ 1) (y : ℕ) (c :
         ({0} : Set ℕ).indicator 1 y - c * ((Function.hittingAfter w {0} 1).untopD 0 : ℕ) := by
   have hT : ∀ᵐ w ∂markovChainLaw (Measure.dirac y) (successRunChain p),
       Function.hittingAfter w {0} 1 ≠ ⊤ := by
-    refine ((hasLaw_hittingAfter_one_successRunChain (.dirac y) h1).ae_iff
-      (p := (· ≠ ⊤)) (measurable_of_countable _)).2 ?_
-    exact (ae_map_iff (by fun_prop) (Set.to_countable _).measurableSet).2
-      (.of_forall fun n => by simp)
+    have hlaw := Measure.hasLaw_hittingAfter_one_successRunChain (.dirac y) h1
+    refine ae_ne_top_of_map_eq_map_coe (ρ := (geometricMeasure (σ p)).map (· + 1))
+      hlaw.aemeasurable ?_
+    rw [hlaw.map_eq, Measure.map_map WithTop.measurable_coe (by fun_prop)]
+    simp only [Function.comp_def, Nat.cast_withTop]
   filter_upwards [hT, markovChainLaw_dirac_ae_apply_zero (successRunChain p) y] with w hw hw0
   have h := cycleSum_sub 0 (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) (fun _ => c) w
   rw [cycleSum_indicator_singleton hw, cycleSum_const, hw0, nsmul_eq_mul, mul_comm] at h
@@ -135,10 +129,10 @@ private theorem integral_comp_untopD_successRunChain (h1 : p ≠ 1) (y : ℕ) (F
 
 /-- For the success-run chain with `p ≠ 1` started at `0`, the cycle sum at `0` of a bounded
 function has moments of all orders. -/
-theorem memLp_cycleSum_successRunChain (h1 : p ≠ 1) {f : ℕ → ℝ} {C : ℝ} (hf : ∀ j, ‖f j‖ ≤ C)
-    (q : NNReal) :
+theorem memLp_cycleSum_successRunChain (h1 : p ≠ 1) {E : Type*} [NormedAddCommGroup E]
+    {f : ℕ → E} {C : ℝ} (hf : ∀ j, ‖f j‖ ≤ C) (q : NNReal) :
     MemLp (cycleSum 0 f) q (markovChainLaw (Measure.dirac 0) (successRunChain p)) :=
-  Kernel.memLp_cycleSum_of_norm_le Measurable.of_discrete.aestronglyMeasurable hf
+  Kernel.memLp_cycleSum_of_norm_le .of_discrete (.of_forall hf)
     (Measure.memLp_untopD_hittingAfter_one _ (measurableSet_singleton 0) (p := σ p)
       (by simpa using h1) (by simp) q)
 
@@ -152,9 +146,11 @@ theorem poissonSolution_successRunChain (h1 : p ≠ 1) (y : ℕ) :
       (({0} : Set ℕ).indicator (1 : ℕ → ℝ)) 0 y = if y = 0 then 0 else -1 := by
   split_ifs with hy
   · rw [hy, Kernel.poissonSolution_self]
+  have hσ : σ p ≠ 0 := by simpa using h1
   have hc : 1 - (p : ℝ) ≠ 0 := sub_ne_zero.2 fun h => h1 (Subtype.ext h.symm)
   rw [Kernel.poissonSolution_def, integral_congr_ae (Kernel.entranceSum_ae_eq_cycleSum _ hy _),
-    integral_indicator_geometricMeasure_symm h1,
+    integral_indicator_one (measurableSet_singleton 0), geometricMeasure_real_singleton hσ,
+    pow_zero, one_mul, unitInterval.coe_symm_eq,
     integral_congr_ae (cycleSum_indicator_sub_const_ae_eq h1 y _),
     Set.indicator_of_notMem (by simpa using hy)]
   simp only [zero_sub]
@@ -186,18 +182,18 @@ theorem regenerativeVariance_successRunChain (h1 : p ≠ 1) :
       variance_const_mul, variance_natCast_geometricMeasure, unitInterval.coe_symm_eq]
     field_simp
     ring
-  rw [Kernel.regenerativeVariance_def, integral_indicator_geometricMeasure_symm h1,
+  rw [Kernel.regenerativeVariance_def, integral_indicator_one (measurableSet_singleton 0),
+    geometricMeasure_real_singleton hσ, pow_zero, one_mul, unitInterval.coe_symm_eq,
     integral_congr_ae ((cycleSum_indicator_sub_const_ae_eq h1 0 _).mono
       fun w hw => congrArg (fun t : ℝ => t ^ 2) hw),
     integral_comp_untopD_successRunChain h1 0
-      fun n => (({0} : Set ℕ).indicator (1 : ℕ → ℝ) 0 - (1 - p) * n) ^ 2,
-    geometricMeasure_real_singleton hσ]
+      fun n => (({0} : Set ℕ).indicator (1 : ℕ → ℝ) 0 - (1 - p) * n) ^ 2]
   have hN (n : ℕ) : (({0} : Set ℕ).indicator (1 : ℕ → ℝ) 0 - (1 - p) * ((n + 1 : ℕ) : ℝ)) ^ 2 =
       ((p : ℝ) - (1 - p) * n) ^ 2 := by
     rw [Set.indicator_of_mem (Set.mem_singleton 0), Pi.one_apply]
     push_cast
     ring
-  simp only [hN, hvar, pow_zero, one_mul, unitInterval.coe_symm_eq]
+  simp only [hN, hvar]
   ring
 
 /-! ### The central limit theorem -/
@@ -215,15 +211,19 @@ theorem tendstoInDistribution_successRunChain (h0 : p ≠ 0) (h1 : p ≠ 1) (ν 
         (√n)⁻¹ * ∑ k ∈ range n, (({0} : Set ℕ).indicator (1 : ℕ → ℝ) (w k) - (1 - p)))
       atTop Z (fun _ => markovChainLaw ν (successRunChain p)) P' := by
   have := successRunChain_isIrreducible_iff.2 ⟨h0, h1⟩
+  have hmean : ∫ j, ({0} : Set ℕ).indicator (1 : ℕ → ℝ) j ∂geometricMeasure (σ p) = 1 - p := by
+    rw [integral_indicator_one (measurableSet_singleton 0),
+      geometricMeasure_real_singleton (by simpa using h1), pow_zero, one_mul,
+      unitInterval.coe_symm_eq]
   have h := (successRunChain_invariant_geometricMeasure h1)
     |>.tendstoInDistribution_markovChainLaw_of_memLp_cycleSum
       (f := ({0} : Set ℕ).indicator (1 : ℕ → ℝ)) (x := 0) ?_ ν
       (hZ := by rwa [regenerativeVariance_successRunChain h1])
-  · simpa only [integral_indicator_geometricMeasure_symm h1] using h
+  · simpa only [hmean] using h
   · refine memLp_cycleSum_successRunChain h1 (C := 1) (fun j => ?_) 2
     have hp0 := p.property.1
     have hp1 := p.property.2
-    rw [integral_indicator_geometricMeasure_symm h1, Real.norm_eq_abs, abs_abs, abs_le]
+    rw [hmean, Real.norm_eq_abs, abs_abs, abs_le]
     by_cases hj : j ∈ ({0} : Set ℕ)
     · rw [Set.indicator_of_mem hj, Pi.one_apply]
       constructor <;> linarith

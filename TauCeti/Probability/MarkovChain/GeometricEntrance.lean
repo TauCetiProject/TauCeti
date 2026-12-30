@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Geometric
-public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Probability.Distributions.Geometric.Basic
 import TauCeti.Probability.MarkovChain.MarkovProperty
+import TauCeti.Probability.WithTop
 
 /-!
 # Geometric entrance times
@@ -58,14 +58,11 @@ theorem markovChainLaw_setOf_natCast_lt_hittingAfter_one (hA : MeasurableSet A) 
     have huniv : {w : ℕ → α | ((0 : ℕ) : WithTop ℕ) < Function.hittingAfter w A 1} = Set.univ :=
       Set.eq_univ_of_forall fun w =>
         (WithTop.coe_lt_coe.2 zero_lt_one).trans_le (Function.start_le_hittingAfter w A 1)
-    rw [huniv, pow_zero, mul_one, ← Set.preimage_univ (f := fun w : ℕ → α => w 0),
-      ← Measure.map_apply (measurable_pi_apply 0) .univ, markovChainLaw_map_eval_zero]
+    rw [huniv, pow_zero, mul_one, markovChainLaw_eq_comp, comp_apply_univ]
   | succ n ih =>
     have hB : MeasurableSet[Filtration.piLE n]
-        {w : ℕ → α | (n : WithTop ℕ) < Function.hittingAfter w A 1} := by
-      have hle := (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) hA n).compl
-      simp only [Set.compl_ofPred, not_le] at hle
-      exact hle
+        {w : ℕ → α | (n : WithTop ℕ) < Function.hittingAfter w A 1} :=
+      (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 1) hA).measurableSet_gt n
     have hset : {w : ℕ → α | ((n + 1 : ℕ) : WithTop ℕ) < Function.hittingAfter w A 1} =
         {w | (n : WithTop ℕ) < Function.hittingAfter w A 1} ∩ (fun w => w (n + 1)) ⁻¹' Aᶜ := by
       ext w
@@ -101,9 +98,7 @@ theorem hasLaw_hittingAfter_one_geometricMeasure (hA : MeasurableSet A) (hp : p 
       simp only [Set.mem_preimage, Set.mem_Ioi, Nat.cast_withTop, WithTop.coe_lt_coe,
         Nat.lt_succ_iff, Set.mem_ofPred_eq]
     rw [measure_univ, one_mul, Measure.map_apply (by fun_prop) measurableSet_Ioi, hpre,
-      ← ofReal_measureReal, geometricMeasure_real_Ici hp,
-      ENNReal.ofReal_pow (sub_nonneg.2 p.property.2), ENNReal.ofReal_sub _ p.property.1,
-      ENNReal.ofReal_one]
+      geometricMeasure_Ici hp]
 
 /-- If the chain enters `A` with probability `p ≠ 0` from every state, then from every initial
 probability its first positive time in `A`, read as a natural number, is one more than a geometric
@@ -112,10 +107,10 @@ theorem hasLaw_untopD_hittingAfter_one_geometricMeasure (hA : MeasurableSet A) (
     (h : ∀ y, κ y A = ENNReal.ofReal p) :
     HasLaw (fun w => (Function.hittingAfter w A 1).untopD 0) ((geometricMeasure p).map (· + 1))
       (markovChainLaw ν κ) := by
-  refine HasLaw.fun_comp (Y := WithTop.untopD 0) ⟨by fun_prop, ?_⟩
-    (hasLaw_hittingAfter_one_geometricMeasure ν hA hp h)
-  rw [Measure.map_map (measurable_of_countable _) (by fun_prop)]
-  rfl
+  have hT := hasLaw_hittingAfter_one_geometricMeasure ν hA hp h
+  refine hasLaw_untopD_of_map_eq_map_coe hT.aemeasurable ?_ 0
+  rw [hT.map_eq, Measure.map_map WithTop.measurable_coe (by fun_prop)]
+  simp only [Function.comp_def, Nat.cast_withTop]
 
 /-- If the chain enters `A` with probability `p ≠ 0` from every state, then from every initial
 probability its first positive time in `A` has moments of all orders. -/

@@ -48,7 +48,7 @@ specializations of the negative-binomial ones.
 * `charFun_map_cast_geometricMeasure` computes its characteristic function.
 * `geometricMeasure_real_Iic`, `geometricMeasure_real_Iio` and `geometricMeasure_memoryless` give
   the cumulative masses up to and strictly below a count, and the division-free memoryless
-  identity, on the native carrier.
+  identity, on the native carrier. `geometricMeasure_Ici` is the upper tail in `ℝ≥0∞`.
 * `geometricMeasure_half_singleton` gives the masses `2^(-k-1)` of the law with parameter `½`.
 
 ## References
@@ -315,6 +315,13 @@ theorem geometricMeasure_real_Ici (hp : p ≠ 0) (n : ℕ) :
   rw [hcompl, probReal_compl_eq_one_sub .of_discrete, geometricMeasure_real_Iio hp]
   ring
 
+/-- The upper-tail mass in `ℝ≥0∞` of a nonzero-parameter geometric law on its native carrier. -/
+theorem geometricMeasure_Ici (hp : p ≠ 0) (n : ℕ) :
+    geometricMeasure p {k | n ≤ k} = (1 - ENNReal.ofReal p) ^ n := by
+  rw [← ofReal_measureReal, geometricMeasure_real_Ici hp,
+    ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2),
+    ENNReal.ofReal_sub 1 p.property.1, ENNReal.ofReal_one]
+
 /-- For nonzero success probability, the number of trials up to and including the first
 success exceeds `k` exactly when the first `k` trials fail. -/
 theorem geometricMeasure_map_cast_succ_Ioi (hp : p ≠ 0) (k : ℕ) :
@@ -323,10 +330,7 @@ theorem geometricMeasure_map_cast_succ_Ioi (hp : p ≠ 0) (k : ℕ) :
   have hpre : (fun n : ℕ => ((n + 1 : ℕ) : ℕ∞)) ⁻¹' Ioi (k : ℕ∞) = {n | k ≤ n} := by
     ext
     simp only [mem_preimage, mem_Ioi, Nat.cast_lt, Nat.lt_succ_iff, mem_ofPred_eq]
-  rw [Measure.map_apply (measurable_of_countable _) .of_discrete, hpre,
-    ← ofReal_measureReal, geometricMeasure_real_Ici hp,
-    ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2),
-    ENNReal.ofReal_sub 1 p.property.1, ENNReal.ofReal_one]
+  rw [Measure.map_apply (measurable_of_countable _) .of_discrete, hpre, geometricMeasure_Ici hp]
 
 /-- The geometric law is memoryless for every parameter: the mass of the tail beyond `n + m`
 is the product of the masses of the tails beyond `n` and beyond `m`. -/
