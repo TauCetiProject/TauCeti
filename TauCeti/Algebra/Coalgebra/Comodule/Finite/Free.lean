@@ -28,7 +28,9 @@ splits.
 
 * `TauCeti.FGComoduleCat.free`: the free comodule on a finite module, as a finite comodule.
 * `TauCeti.FGComoduleCat.freeOne`: the free comodule of rank one.
-* `TauCeti.FGComoduleCat.freeHomEquiv`: the universal property of the free comodule.
+* `TauCeti.FGComoduleCat.freeHomEquiv`: the universal property of the free comodule. The morphism
+  which extends a linear map is computed by `LinearMap.freeHomEquiv_symm_tmul` and
+  `LinearMap.freeHomEquiv_symm_one_tmul`.
 * `TauCeti.FGComoduleCat.freeMap`: functoriality in the module.
 * `TauCeti.FGComoduleCat.freeIsoOfLinearEquiv`: linearly equivalent modules have isomorphic free
   comodules.
