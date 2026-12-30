@@ -301,6 +301,13 @@ theorem multHaar_Ioo_zero {r : ℝ} (hr : 0 < r) : multHaar (Ioo 0 r) = ⊤ := b
     simp [Real.exp_pos, Real.lt_log_iff_exp_lt hr]
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioo, hpre, Real.volume_Iio]
 
+/-- Every right half-line has infinite mass for `dt / t`. -/
+@[simp] theorem multHaar_Ioi (r : ℝ) : multHaar (Ioi r) = ⊤ := by
+  rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioi]
+  exact measure_mono_top (fun x hx ↦ lt_trans (mem_Ioi.mp hx)
+    ((lt_add_one x).trans_le (Real.add_one_le_exp x)))
+    (Real.volume_Ioi (a := r))
+
 /-- `dt / t` gives the interval `[1, e]` mass one. -/
 @[simp]
 theorem multHaar_Icc_one_exp_one : multHaar (Icc 1 (Real.exp 1)) = 1 := by

@@ -8,11 +8,13 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -58,6 +60,11 @@ where this derivative always exists, for the canonical one.
   `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
   `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop` are its limits for a curve tending to
   `0` at the left end of `(c, x]` or at `∞`.
+* `TauCeti.integral_Ioi_eq_zero_of_ae_hasDerivAt_of_integrableOn_inv_smul`:
+  if `g` is absolutely continuous on every
+  compact subinterval of `(0, ∞)`, with derivative `g' x` at almost every `x > 0`, and `x⁻¹ • g x`
+  is integrable on `(0, ∞)`, then `∫ x in Ioi 0, g' x = 0` (by convention if `g'` is not
+  integrable on `(0, ∞)`).
 * `AbsolutelyContinuousOnInterval.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt`:
   integration by parts with supplied almost-everywhere derivatives.
 * `TauCeti.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt_of_integrable`: global integration by
@@ -310,6 +317,61 @@ theorem eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop {x : ℝ}
   filter_upwards [eventually_ge_atTop x] with b hb
   exact (hγ b hb).eNorm_sub_le_lintegral_deriv.trans
     (lintegral_mono_set ((uIcc_of_le hb).trans_subset Icc_subset_Ici_self))
+
+end TauCeti
+
+namespace TauCeti
+
+open Filter Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- If `g` is absolutely continuous on the compact subintervals of `(0, ∞)`, with derivative `g' x`
+at almost every `x > 0`, and `x⁻¹ • g x` is integrable on `(0, ∞)`, then the integral of `g'` over
+`(0, ∞)` is `0` (by convention if `g'` is not integrable). -/
+theorem integral_Ioi_eq_zero_of_ae_hasDerivAt_of_integrableOn_inv_smul {g g' : ℝ → E}
+    (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval g a b)
+    (hd : ∀ᵐ x, 0 < x → HasDerivAt g (g' x) x)
+    (hg : IntegrableOn (fun x ↦ x⁻¹ • g x) (Ioi 0)) :
+    ∫ x in Ioi 0, g' x = 0 := by
+  by_cases hE : CompleteSpace E
+  swap
+  · exact integral_of_not_completeSpace hE
+  by_cases hg' : IntegrableOn g' (Ioi 0)
+  swap
+  · exact integral_undef hg'
+  have hftc {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) : ∫ x in a..b, g' x = g b - g a := by
+    apply (hac a b ha hab).integral_eq_sub_of_ae_hasDerivAt
+    filter_upwards [hd] with x hx hmem
+    rw [uIoc_of_le hab] at hmem
+    exact hx (ha.trans hmem.1)
+  -- `g` has limits at `∞` and at `0⁺`, which vanish since `x⁻¹` is not integrable there
+  have h₁ : IntegrableOn g' (Ioi 1) := hg'.mono_set (Ioi_subset_Ioi zero_le_one)
+  have htop : Tendsto g atTop (𝓝 (g 1 + ∫ x in Ioi 1, g' x)) := by
+    refine ((intervalIntegral_tendsto_integral_Ioi 1 h₁ tendsto_id).const_add (g 1)).congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with x hx
+    rw [id, hftc one_pos hx, add_sub_cancel]
+  have hbot : Tendsto g (𝓝[>] 0) (𝓝 (g 1 - ∫ x in (0 : ℝ)..1, g' x)) := by
+    have hc := intervalIntegral.continuousOn_primitive_interval_left (f := g') (μ := volume)
+      (a := 0) (b := 1) (by
+        rw [uIcc_of_le zero_le_one, integrableOn_Icc_iff_integrableOn_Ioc]
+        exact hg'.mono_set fun x hx ↦ hx.1)
+    have hc₀ := (hc 0 left_mem_uIcc).tendsto.mono_left (nhdsWithin_mono 0
+      (uIcc_of_le (zero_le_one (α := ℝ)) ▸ Ioc_subset_Icc_self))
+    rw [nhdsWithin_Ioc_eq_nhdsGT one_pos] at hc₀
+    refine (hc₀.const_sub (g 1)).congr' ?_
+    filter_upwards [Ioc_mem_nhdsGT one_pos] with x hx
+    rw [hftc hx.1 hx.2, sub_sub_cancel]
+  have hi : Integrable g multHaar := integrable_multHaar_iff.2 hg
+  have h0 := (hi.integrableAtFilter _).eq_zero_of_tendsto (by
+    intro s hs
+    obtain ⟨r, hr, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hs
+    exact measure_mono_top hsub (multHaar_Ioo_zero hr)) hbot
+  have hinf := (hi.integrableAtFilter _).eq_zero_of_tendsto (by
+    intro s hs
+    obtain ⟨r, hr⟩ := mem_atTop_sets.1 hs
+    exact measure_mono_top (fun _ hx ↦ hr _ (le_of_lt hx)) (multHaar_Ioi r)) htop
+  rw [← intervalIntegral.integral_interval_add_Ioi hg' h₁, ← sub_eq_zero.1 h0, hinf]
 
 end TauCeti
 
