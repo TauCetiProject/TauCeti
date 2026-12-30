@@ -166,9 +166,8 @@ noncomputable def conjEquiv (n : D.weylNormalizer) (i : ι) :
 -- Not `@[simp]`: `simp` rewrites the index in the type of the left-hand side.
 theorem coe_conjEquiv_apply (n : D.weylNormalizer) (i : ι) (u : D.U i) :
     (D.conjEquiv n i u : G) = n * u * (n : G)⁻¹ := by
-  -- `Subgroup.equivSMul` is by definition the restriction of the action to the subgroup.
-  rw [conjEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, Subgroup.equivSMul]
-  exact (MulEquiv.coe_subgroupMap_apply _ _ u).trans (ConjAct.toConjAct_smul (n : G) (u : G))
+  rw [conjEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply, Subgroup.equivSMul_apply_coe,
+    ConjAct.toConjAct_smul]
 
 -- Not `@[simp]`, for the same reason.
 theorem coe_conjEquiv_symm_apply (n : D.weylNormalizer) (i : ι)

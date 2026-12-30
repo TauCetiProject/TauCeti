@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.BruhatTits.Valuation.Action
+import TauCeti.Algebra.Order.Monoid.Unbundled.WithTop
 import TauCeti.GroupTheory.BruhatTits.Valuation.PositiveSystem
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.RootSystem.Positive
@@ -135,7 +136,8 @@ theorem reflectionSet_two_mul_subset {j : ι} (h : P.root j = (2 : R) • P.root
     ⟨u, D.le_of_root_eq_two_smul i j h u.property⟩, ⟨u', hle u'.property⟩,
     ⟨u'', hle u''.property⟩, rfl, ?_⟩
   rw [φ.apply_eq_two_smul i j h, two_mul, ← two_nsmul] at hu
-  exact (WithTop.nsmul_eq_coe_nsmul_iff two_ne_zero).mp hu
+  rw [WithTop.coe_nsmul] at hu
+  exact (nsmul_right_inj two_ne_zero).mp hu
 
 /-- Conjugation by `n ∈ N` carries the set `M (a, k)` of `φ` onto the set `M (ν(n) a, k)` of
 `n • φ`. -/
@@ -150,7 +152,9 @@ theorem conjAct_smul_reflectionSet [Finite ι] [P.IsCrystallographic] (n : D.wey
     rintro _ ⟨_, ⟨hm, u, u', u'', rfl, hu⟩, rfl⟩
     refine ⟨D.conj_smul_reflectionCoset_weylGroupHom n i ▸ smul_mem_smul_set hm,
       D.conjEquiv n i u, ⟨_, D.mul_mul_inv_mem_U_neg_weylGroupHom n u'.property⟩,
-      ⟨_, D.mul_mul_inv_mem_U_neg_weylGroupHom n u''.property⟩, ?_, by rw [smul_apply_conjEquiv, hu]⟩
+      ⟨_, D.mul_mul_inv_mem_U_neg_weylGroupHom n u''.property⟩, ?_, ?_⟩
+    swap
+    · rw [smul_apply_conjEquiv, hu]
     simp only [ConjAct.toConjAct_smul, D.coe_conjEquiv_apply]
     group
   refine (hle n φ i).antisymm (subset_smul_set_iff.mpr ?_)
@@ -220,7 +224,8 @@ private theorem conjAct_smul_filtration_le (hm : m ∈ φ.reflectionSet i k)
   have hfsj : 0 < f (P.root (P.reflectionPerm i j)) := by
     rw [hsj, hfi, hfj]
     norm_num
-  rw [← hsj, ← φ.iSup_filtration_inf_U_eq_filtration f θ hfsj]
+  rw [← hsj, ← φ.iSup_filtration_inf_U_eq_filtration f (θ := fun c ↦ θ (P.root c))
+    (fun _ _ _ _ _ _ _ _ _ h ↦ by simp [h]) (fun _ _ _ h ↦ by simp [h]) hfsj]
   refine le_inf ?_ ?_
   · rw [Subgroup.pointwise_smul_subset_iff]
     refine (le_iSup₂ (f := fun c (_ : 0 < f (P.root c)) ↦ φ.filtration c (θ (P.root c))) j
