@@ -171,7 +171,7 @@ theorem mapDomain_toDiagonalizable_mk (x : WithConv (H →ₐ[R] A) × (Y →* A
       (pointsMulEquiv (R := R)).symm (x.2.comp j) := by
   rw [MulEquiv.eq_symm_apply]
   ext z
-  simp [BialgHom.mapDomain_apply, toDiagonalizable_single]
+  simp [BialgHom.mapDomain_apply]
 
 /-- If `Z → Y → X` is exact, a point of `(G × D(Y)) / D(X)` that is trivial in `D(Z)` is a point of
 `G`. -/

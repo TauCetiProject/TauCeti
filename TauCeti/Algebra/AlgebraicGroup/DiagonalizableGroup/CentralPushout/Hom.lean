@@ -124,6 +124,28 @@ theorem mapDomainBialgHom_comp_inr :
   bialgHom_ext hε hp fun y h ↦ by
     simpa using (map_eq_counit_smul_single_of_mem_weightSpace ε.toCoalgHom h.property).symm
 
+/-! ### Restriction of homomorphisms out of the quotient -/
+
+section Lift
+
+variable {B : Type*} [Semiring B] [Bialgebra R B] (f : B →ₐc[R] H ⊗[R] MonoidAlgebra R Y)
+  (hf : (antidiagonal ε p).comp f =
+    (Bialgebra.unitBialgHom R (MonoidAlgebra R X)).comp (Bialgebra.counitBialgHom R B))
+
+/-- The homomorphism out of `(G × D(Y)) / D(X)` given by a homomorphism out of `G × D(Y)` has the
+same restriction to `G`. -/
+@[simp]
+theorem inl_comp_lift : (inl hε hp).comp (lift hε hp f hf) = projectLeft.comp f := by
+  rw [inl_def, BialgHom.comp_assoc, ι_comp_lift]
+
+/-- The homomorphism out of `(G × D(Y)) / D(X)` given by a homomorphism out of `G × D(Y)` has the
+same restriction to `D(Y)`. -/
+@[simp]
+theorem inr_comp_lift : (inr hε hp).comp (lift hε hp f hf) = projectRight.comp f := by
+  rw [inr_def, BialgHom.comp_assoc, ι_comp_lift]
+
+end Lift
+
 /-! ### The homomorphism to `D(Z)` -/
 
 section ToDiagonalizable
@@ -143,7 +165,10 @@ theorem ι_toDiagonalizable (a : MonoidAlgebra R Z) :
     ι hε hp (toDiagonalizable hε hp hj a) = 1 ⊗ₜ MonoidAlgebra.mapDomainBialgHom R j a := by
   simp [toDiagonalizable]
 
+-- The functions `h ⊗ y` are the simp normal form: products of them combine by
+-- `ofWeight_mul_ofWeight`, and `ι_ofWeight` turns them into tensors, where simp can rewrite `j z`.
 /-- The pullback of the character `z` of `D(Z)` is the function `1 ⊗ j z`. -/
+@[simp]
 theorem toDiagonalizable_single (z : Z) :
     toDiagonalizable hε hp hj (MonoidAlgebra.single z 1) =
       ofWeight hε hp (j z) ⟨1, by
@@ -155,13 +180,15 @@ theorem toDiagonalizable_single (z : Z) :
 @[simp]
 theorem inl_comp_toDiagonalizable : (inl hε hp).comp (toDiagonalizable hε hp hj) =
     (Bialgebra.unitBialgHom R H).comp (Bialgebra.counitBialgHom R (MonoidAlgebra R Z)) := by
-  ext; simp [toDiagonalizable_single]
+  rw [toDiagonalizable, inl_comp_lift, ← BialgHom.comp_assoc, projectLeft_comp_includeRight,
+    BialgHom.unitBialgHom_comp_counitBialgHom_comp]
 
 /-- The homomorphism to `D(Z)` is `D(j)` on `D(Y)`. -/
 @[simp]
 theorem inr_comp_toDiagonalizable :
     (inr hε hp).comp (toDiagonalizable hε hp hj) = MonoidAlgebra.mapDomainBialgHom R j := by
-  ext; simp [toDiagonalizable_single]
+  rw [toDiagonalizable, inr_comp_lift, ← BialgHom.comp_assoc, projectRight_comp_includeRight,
+    BialgHom.id_comp]
 
 end ToDiagonalizable
 

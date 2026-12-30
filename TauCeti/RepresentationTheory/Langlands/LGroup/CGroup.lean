@@ -147,15 +147,7 @@ theorem mk_eq_one_iff {g : WithConv (H →ₐ[k] K)} {z : Kˣ} :
   rw [mk_apply, map_eq_one_iff _ inl_injective, CentralPushout.mk_eq_one_iff,
     (characterMulEquivRootsOfUnity (A := K) 2).surjective.exists]
   refine exists_congr fun ξ ↦ ?_
-  have hξ : (characterMulEquivRootsOfUnity 2 ξ : Kˣ) = ξ (generator 2) :=
-    Units.ext (characterMulEquivRootsOfUnity_apply 2 ξ)
-  have hξ' : (RootsOfUnityGroup.pointsMulEquiv (R := k) (A := K) 2).symm
-      (characterMulEquivRootsOfUnity 2 ξ) =
-        (DiagonalizableGroup.pointsMulEquiv (R := k) (A := K)).symm ξ := by
-    rw [MulEquiv.symm_apply_eq]
-    ext
-    simp
-  rw [hξ, hξ']
+  rw [coe_characterMulEquivRootsOfUnity, pointsMulEquiv_symm_characterMulEquivRootsOfUnity]
   refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ MonoidHom.ext_mint ?_⟩
   · simpa using DFunLike.congr_fun h (Multiplicative.ofAdd 1)
   · simp [h]
@@ -276,12 +268,17 @@ theorem continuous_ofLGroup [TopologicalSpace K] [TopologicalSpace W] :
     Continuous (ofLGroup hε σ hσ K) :=
   LGroup.continuous_map _ _ _ K continuous_id
 
+/-- The homomorphism `d` is trivial on the image of the L-group. -/
+@[simp]
+theorem d_ofLGroup (x : LGroup σ K) : d hε σ hσ K (ofLGroup hε σ hσ K x) = 1 := by
+  rw [← inl_left_mul_inr_right x, map_mul, map_mul, ofLGroup_inl, ofLGroup_inr, d_mk, d_inr,
+    one_pow, one_mul]
+
 /-- **The L-group is the kernel of the homomorphism `d`** from the C-group to `Kˣ`. -/
 theorem range_ofLGroup : (ofLGroup hε σ hσ K).range = (d hε σ hσ K).ker := by
   refine le_antisymm ?_ fun x hx ↦ ?_
   · rintro _ ⟨y, rfl⟩
-    rw [← inl_left_mul_inr_right y, MonoidHom.mem_ker, map_mul, map_mul, ofLGroup_inl,
-      ofLGroup_inr, d_mk, d_inr, one_pow, one_mul]
+    exact MonoidHom.mem_ker.mpr (d_ofLGroup ..)
   · obtain ⟨g, hg⟩ := CentralPushout.exists_mapDomain_inl_eq (q := x.left) hε
       (toMultiplicativeZMod_surjective 2) (toMultiplicativeZMod_comp_powMonoidHom 2)
       (ker_toMultiplicativeZMod_eq_range 2).le <| by
