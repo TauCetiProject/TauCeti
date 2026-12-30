@@ -21,6 +21,9 @@ itself is not σ-finite. For instance, a Haar measure on a locally compact group
 theorem applies there. No separation or measurability assumptions on the space are needed:
 compact sets are replaced by their measurable envelopes.
 
+An exhaustion by finite-measure sets with compact closure supplies test windows for proving
+uniqueness in law of determinantal point processes.
+
 The file also reduces almost-everywhere statements for an s-finite measure to its finite summands
 `sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`, and
 shows that s-finiteness, unlike σ-finiteness, passes to the trim of a measure to a sub-σ-algebra.
@@ -31,6 +34,9 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
 
 ## Main results
 
+* `Measure.exists_monotone_isCompact_closure_measure_ne_top`: on a σ-compact R₁ space with
+  measurable open sets, every σ-finite measure admits an increasing measurable exhaustion
+  by sets of finite measure with compact closure.
 * `MeasureTheory.Measure.exists_ae_subset_biUnion_countable_of_nullMeasurableSet` gives a countable
   subfamily that covers each null measurable set in the family almost everywhere.
 
