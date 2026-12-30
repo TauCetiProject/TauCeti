@@ -29,7 +29,7 @@ new `α`-circles act by exterior multiplication.
   domain pairs with the curve in the same way for both bigons, so only the pairings
   `ζ (Sum.inr 0)` of `B₁` and `ζ (Sum.inr 1)` of `B₂` survive modulo two
   (`TauCeti.HeegaardRegionSystem.hatCurveCoefficient_sumCircleTimesSphere_zero_one`). In a nice
-  weakly admissible diagram the zero domain is the only old domain of Maslov index zero, so under
+  diagram the zero domain is the only old domain of Maslov index zero, so under
   the identification `CF̂(Y) ⊗ W ≅ CF̂(Y # (S¹ × S²))` the action is
   `A_{ζ|Y} ⊗ 1 + (ζ (Sum.inr 0) + ζ (Sum.inr 1)) • (1 ⊗ σ)`, where `σ` sends `p` to `q` and `q` to
   zero
@@ -39,8 +39,8 @@ new `α`-circles act by exterior multiplication.
 * **`k` connected sums.** For `v : Fin k → ZMod 2`, let `γ_v` cross the `α`-arc from `p` of the
   `i`-th new `α`-circle `v i` times and no other `α`-arc
   (`TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphereDualWeight`): the sum of `v i` copies
-  of a curve dual to the `i`-th new `α`-circle. In the `k`-fold connected sum of a nice weakly
-  admissible diagram, `γ_v` sends the generator `(x, ε)` to the sum, over the `i` at which `ε`
+  of a curve dual to the `i`-th new `α`-circle. In the `k`-fold connected sum of a nice
+  diagram, `γ_v` sends the generator `(x, ε)` to the sum, over the `i` at which `ε`
   chooses `p`, of `v i` times the generator obtained by moving to `q` on the `i`-th new curve
   (`TauCeti.HeegaardRegionSystem.IsNice.hatCurveAction_iterateSumCircleTimesSphere_single`).
 * **Exterior multiplication on `HF̂(#ᵏ (S¹ × S²))`.** For the diagram of `#ᵏ (S¹ × S²)`
@@ -160,9 +160,11 @@ connected sum with `S¹ × S²` in a region containing a basepoint counts, modul
 nonnegative domains of Maslov index zero avoiding the basepoints, each with the weight
 `ζ (Sum.inr 0) + ζ (Sum.inr 1)` of the curve on the new `α`-circle: with the bigon `B₁` such a
 domain pairs with the curve to `a + ζ (Sum.inr 0)`, and with `B₂` to `a - ζ (Sum.inr 1)`, where
-`a` is the pairing of the old domain. -/
+`a` is the pairing of the old domain. Weak admissibility at `y` makes the old domains finite in
+number. -/
 theorem hatCurveCoefficient_sumCircleTimesSphere_zero_one (hr₀ : r₀ ∈ Set.range H.basepoint)
-    (hW : H.WeaklyAdmissible) (ζ : Point ⊕ Fin 2 → ZMod 2) (x y : H.Generator) :
+    (ζ : Point ⊕ Fin 2 → ZMod 2) (x : H.Generator) {y : H.Generator}
+    (hW : H.WeaklyAdmissibleAt χ y) :
     (H.sumCircleTimesSphere r₀).hatCurveCoefficient (sumCircleTimesSphereEuler χ r₀) ζ
         (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ y 1) =
       (ζ (Sum.inr 0) + ζ (Sum.inr 1)) *
@@ -170,8 +172,7 @@ theorem hatCurveCoefficient_sumCircleTimesSphere_zero_one (hr₀ : r₀ ∈ Set.
           H.maslovIndex χ x y E = 0}.ncard := by
   set Z := {E | H.IsDomainBetween x y E ∧ (∀ z, E (H.basepoint z) = 0) ∧ 0 ≤ E ∧
     H.maslovIndex χ x y E = 0}
-  have hZ : Z.Finite :=
-    (hW.weaklyAdmissibleAt χ y).finite_setOf_isDomainBetween_basepoint_eq_nonneg_index x 0 0
+  have hZ : Z.Finite := hW.finite_setOf_isDomainBetween_basepoint_eq_nonneg_index x 0 0
   have hinj : Injective fun c : (Region → ℤ) × Fin 2 =>
       (Sum.elim c.1 (Pi.single c.2 1) : Region ⊕ Fin 2 → ℤ) := by
     rintro ⟨E, k⟩ ⟨E', k'⟩ h
@@ -213,32 +214,32 @@ theorem hatCurveCoefficient_sumCircleTimesSphere_one_zero (hr₀ : r₀ ∈ Set.
     (H.hatDomains_sumCircleTimesSphere_one_zero r₀ hr₀ x y)
 
 variable {H} in
-/-- In a nice weakly admissible diagram, the action of a curve on the connected sum with `S¹ × S²`
-in a region containing a basepoint has coefficient from `(x, p)` to `(x, q)` the weight
+/-- In a nice diagram, the action of a curve on the connected sum with `S¹ × S²` in a region
+containing a basepoint has coefficient from `(x, p)` to `(x, q)` the weight
 `ζ (Sum.inr 0) + ζ (Sum.inr 1)` of the curve on the new `α`-circle: the counted domains are the
 two bigons. -/
 theorem IsNice.hatCurveCoefficient_sumCircleTimesSphere_zero_one_self (hN : H.IsNice χ)
-    (hW : H.WeaklyAdmissible) (hr₀ : r₀ ∈ Set.range H.basepoint) (ζ : Point ⊕ Fin 2 → ZMod 2)
-    (x : H.Generator) :
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (ζ : Point ⊕ Fin 2 → ZMod 2) (x : H.Generator) :
     (H.sumCircleTimesSphere r₀).hatCurveCoefficient (sumCircleTimesSphereEuler χ r₀) ζ
         (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ x 1) =
       ζ (Sum.inr 0) + ζ (Sum.inr 1) := by
-  rw [H.hatCurveCoefficient_sumCircleTimesSphere_zero_one r₀ hr₀ hW,
-    hN.setOf_maslovIndex_eq_zero_self hW, Set.ncard_singleton, Nat.cast_one, mul_one]
+  have hW := hN.weaklyAdmissibleAt x
+  rw [H.hatCurveCoefficient_sumCircleTimesSphere_zero_one r₀ hr₀ ζ x hW,
+    hW.setOf_maslovIndex_eq_zero_self, Set.ncard_singleton, Nat.cast_one, mul_one]
 
 variable {H} in
-/-- In a nice weakly admissible diagram, the action of a curve on the connected sum with `S¹ × S²`
-in a region containing a basepoint does not run from `(x, p)` to `(y, q)` for `x ≠ y`. -/
+/-- In a nice diagram, the action of a curve on the connected sum with `S¹ × S²` in a region
+containing a basepoint does not run from `(x, p)` to `(y, q)` for `x ≠ y`. -/
 theorem IsNice.hatCurveCoefficient_sumCircleTimesSphere_zero_one_of_ne (hN : H.IsNice χ)
-    (hW : H.WeaklyAdmissible) (hr₀ : r₀ ∈ Set.range H.basepoint) (ζ : Point ⊕ Fin 2 → ZMod 2)
-    {x y : H.Generator} (hxy : x ≠ y) :
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (ζ : Point ⊕ Fin 2 → ZMod 2) {x y : H.Generator}
+    (hxy : x ≠ y) :
     (H.sumCircleTimesSphere r₀).hatCurveCoefficient (sumCircleTimesSphereEuler χ r₀) ζ
         (H.addBasepointGenerator r₀ x 0) (H.addBasepointGenerator r₀ y 1) = 0 := by
-  rw [H.hatCurveCoefficient_sumCircleTimesSphere_zero_one r₀ hr₀ hW,
+  rw [H.hatCurveCoefficient_sumCircleTimesSphere_zero_one r₀ hr₀ ζ x (hN.weaklyAdmissibleAt y),
     hN.setOf_maslovIndex_eq_zero_of_ne hxy, Set.ncard_empty, Nat.cast_zero, mul_zero]
 
 variable {H} in
-/-- **The action of a curve on the hat complex of `Y # (S¹ × S²)`.** In a nice weakly admissible
+/-- **The action of a curve on the hat complex of `Y # (S¹ × S²)`.** In a nice
 diagram, the action of a curve on the hat complex of the connected sum with `S¹ × S²` in a region
 containing a basepoint is `A ⊗ 1 + c • (1 ⊗ σ)` on `CF̂(Y) ⊗ W`, under the identification
 `TauCeti.HeegaardRegionSystem.addBasepointChainEquiv` sending `x ⊗ k` to the generator `(x, k)`.
@@ -246,7 +247,7 @@ Here `A` is the action of the restriction of the curve to the old `α`-arcs, `c`
 `ζ (Sum.inr 0) + ζ (Sum.inr 1)` on the new `α`-circle, and `σ` sends the new point `p = 0` to
 `q = 1` and `q` to zero. -/
 theorem IsNice.hatCurveAction_sumCircleTimesSphere_comp_addBasepointChainEquiv (hN : H.IsNice χ)
-    (hW : H.WeaklyAdmissible) (hr₀ : r₀ ∈ Set.range H.basepoint) (ζ : Point ⊕ Fin 2 → ZMod 2) :
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (ζ : Point ⊕ Fin 2 → ZMod 2) :
     (H.sumCircleTimesSphere r₀).hatCurveAction (sumCircleTimesSphereEuler χ r₀) ζ ∘ₗ
         (H.addBasepointChainEquiv r₀).toLinearMap =
       (H.addBasepointChainEquiv r₀).toLinearMap ∘ₗ
@@ -260,12 +261,12 @@ theorem IsNice.hatCurveAction_sumCircleTimesSphere_comp_addBasepointChainEquiv (
   · subst hxy
     fin_cases k <;> fin_cases m <;>
       simp [H.hatCurveCoefficient_sumCircleTimesSphere_self r₀ hr₀,
-        hN.hatCurveCoefficient_sumCircleTimesSphere_zero_one_self r₀ hW hr₀,
+        hN.hatCurveCoefficient_sumCircleTimesSphere_zero_one_self r₀ hr₀,
         H.hatCurveCoefficient_sumCircleTimesSphere_one_zero r₀ hr₀,
         finsuppTensorFinsupp'_apply_apply]
   · fin_cases k <;> fin_cases m <;>
       simp [H.hatCurveCoefficient_sumCircleTimesSphere_self r₀ hr₀,
-        hN.hatCurveCoefficient_sumCircleTimesSphere_zero_one_of_ne r₀ hW hr₀ _ hxy,
+        hN.hatCurveCoefficient_sumCircleTimesSphere_zero_one_of_ne r₀ hr₀ _ hxy,
         H.hatCurveCoefficient_sumCircleTimesSphere_one_zero r₀ hr₀,
         finsuppTensorFinsupp'_apply_apply, hxy]
 
@@ -369,12 +370,12 @@ variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → 
 
 variable {H} in
 /-- **The dual curves on the `k`-fold connected sum with `S¹ × S²`.** In the `k`-fold connected
-sum of a nice weakly admissible diagram with `S¹ × S²`, each sum taken in a region containing a
+sum of a nice diagram with `S¹ × S²`, each sum taken in a region containing a
 basepoint, the curve `γ_v` sends the generator `(x, ε)` to the sum, over the new `α`-circles `i`
 on which `ε` chooses the point `p = 0`, of `v i` times the generator choosing `q = 1` there
 instead. -/
 theorem IsNice.hatCurveAction_iterateSumCircleTimesSphere_single (hN : H.IsNice χ)
-    (hW : H.WeaklyAdmissible) (hr₀ : r₀ ∈ Set.range H.basepoint) (x : H.Generator) :
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (x : H.Generator) :
     ∀ (k : ℕ) (v : Fin k → ZMod 2) (ε : Fin k → Fin 2),
       (H.iterateSumCircleTimesSphere r₀ k).hatCurveAction (iterateSumCircleTimesSphereEuler χ r₀ k)
           (iterateSumCircleTimesSphereDualWeight k v)
@@ -388,10 +389,9 @@ theorem IsNice.hatCurveAction_iterateSumCircleTimesSphere_single (hN : H.IsNice 
   | k + 1, v, ε => by
     -- Split off the last connected sum, and use the action on one connected sum.
     have hN' := (isNice_iterateSumCircleTimesSphere_iff hr₀ k).mpr hN
-    have hW' := (weaklyAdmissible_iterateSumCircleTimesSphere_iff H r₀ k).mpr hW
     have hr₀' := H.inl_mem_range_basepoint_iterateSumCircleTimesSphere hr₀ k
     have hsum := LinearMap.congr_fun
-      (hN'.hatCurveAction_sumCircleTimesSphere_comp_addBasepointChainEquiv _ hW' hr₀'
+      (hN'.hatCurveAction_sumCircleTimesSphere_comp_addBasepointChainEquiv _ hr₀'
         (Sum.elim (iterateSumCircleTimesSphereDualWeight k (Fin.init v)) ![v (Fin.last k), 0]))
       (Finsupp.single (H.iterateSumCircleTimesSphereGenerator r₀ x k (Fin.init ε)) 1 ⊗ₜ
         Finsupp.single (ε (Fin.last k)) 1)
@@ -403,7 +403,7 @@ theorem IsNice.hatCurveAction_iterateSumCircleTimesSphere_single (hN : H.IsNice 
     refine hsum.trans ?_
     simp only [LinearMap.add_apply, LinearMap.smul_apply, TensorProduct.map_tmul,
       LinearMap.id_apply]
-    rw [IsNice.hatCurveAction_iterateSumCircleTimesSphere_single hN hW hr₀ x k,
+    rw [IsNice.hatCurveAction_iterateSumCircleTimesSphere_single hN hr₀ x k,
       Fin.sum_univ_castSucc]
     simp only [TensorProduct.sum_tmul, map_add, map_sum, map_smul]
     congr 1
@@ -446,7 +446,7 @@ theorem hatCurveAction_iterateSumCircleTimesSphereLensSpaceGenerator (v : Fin k 
       ∑ i, if i ∈ s then 0 else
         Finsupp.single (iterateSumCircleTimesSphereLensSpaceGenerator k (insert i s)) (v i) := by
   rw [iterateSumCircleTimesSphereLensSpaceGenerator_def,
-    isNice_lensSpace.hatCurveAction_iterateSumCircleTimesSphere_single weaklyAdmissible_lensSpace
+    isNice_lensSpace.hatCurveAction_iterateSumCircleTimesSphere_single
       ⟨(), lensSpace_basepoint ()⟩]
   refine Finset.sum_congr rfl fun i _ => ?_
   by_cases hi : i ∈ s
