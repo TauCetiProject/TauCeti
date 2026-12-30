@@ -11,8 +11,8 @@ public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.Analysis.RCLike.Basic
 
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
-import TauCeti.Analysis.Normed.Algebra.Logarithm.Remainder
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 
 /-!
@@ -31,7 +31,7 @@ Banach-algebra estimates for the logarithm series apply directly.
 
 * `TauCeti.norm_trace_log_one_add_sub_le`: `‖tr (log (1 + M)) - (tr M - tr (M^2) / 2)‖ ≤ 2 ‖M‖ ^ 3`
   for `‖M‖ ≤ 1 / 2`.
-* `TauCeti.norm_trace_mul_log_one_add_sub_self_le`: `‖tr (D * (log (1 + M) - M))‖ ≤ ‖D‖ * ‖M‖²`
+* `Matrix.norm_trace_mul_log_one_add_sub_self_le`: `‖tr (D * (log (1 + M) - M))‖ ≤ ‖D‖ * ‖M‖²`
   for `‖M‖ ≤ 1 / 2`.
 * `TauCeti.det_one_add_eq_exp_trace_log`: `det (1 + M) = exp (tr (log (1 + M)))` for `‖M‖ < 1`.
 
@@ -72,12 +72,16 @@ theorem norm_trace_log_one_add_sub_le {M : Matrix n n 𝕜} (hM : ‖M‖ ≤ 2�
 
 /-- If `‖M‖ ≤ 1 / 2`, the scalar norm of `tr (D * (log (1 + M) - M))` is at most `‖D‖ * ‖M‖²`,
 where the norms of `D` and `M` are Frobenius norms. -/
-theorem norm_trace_mul_log_one_add_sub_self_le (D : Matrix n n 𝕜) {M : Matrix n n 𝕜}
-    (hM : ‖M‖ ≤ 2⁻¹) : ‖(D * (NormedSpace.log (1 + M) - M)).trace‖ ≤ ‖D‖ * ‖M‖ ^ 2 := by
+theorem _root_.Matrix.norm_trace_mul_log_one_add_sub_self_le (D : Matrix n n 𝕜)
+    {M : Matrix n n 𝕜} (hM : ‖M‖ ≤ 2⁻¹) :
+    ‖(D * (NormedSpace.log (1 + M) - M)).trace‖ ≤ ‖D‖ * ‖M‖ ^ 2 := by
   let : NormedAlgebra ℚ (Matrix n n 𝕜) := .restrictScalars ℚ 𝕜 _
   -- The Frobenius topology used in the normed algebra estimate is definitionally entrywise.
-  have hnorm : ‖NormedSpace.log (1 + M) - M‖ ≤ ‖M‖ ^ 2 :=
-    NormedSpace.norm_log_one_add_sub_self_le hM
+  have hlog : ‖NormedSpace.log (1 + M) - M‖ ≤ ‖M‖ ^ 2 * (1 - ‖M‖)⁻¹ / 2 :=
+    NormedSpace.norm_log_one_add_sub_self_le (by linarith)
+  have hinv : (1 - ‖M‖)⁻¹ ≤ 2 := inv_le_of_inv_le₀ two_pos (by linarith)
+  have hnorm : ‖NormedSpace.log (1 + M) - M‖ ≤ ‖M‖ ^ 2 := by
+    nlinarith [mul_le_mul_of_nonneg_left hinv (sq_nonneg ‖M‖)]
   exact (norm_trace_mul_le_frobenius_norm _ _).trans
     (mul_le_mul_of_nonneg_left hnorm (norm_nonneg D))
 

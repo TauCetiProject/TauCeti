@@ -93,9 +93,12 @@ end phaseDiff
 variable [DecidableEq n] [DecidableEq m] {ε : n → ℤˣ} {η : m → ℤˣ}
 
 open scoped Matrix.Norms.Frobenius in
-/-- For matrices within Frobenius distance `1 / 2` of the identity, the logarithmic phase difference
-and the phase difference at the shifted matrices differ by a weighted quadratic error. The latter
-phase is the phase of the datum by `IsLaplaceDatum.phase_eq` below. -/
+/-- If `g` and `g'` are within Frobenius distance `1 / 2` of the identity, the phase differences at
+`(log g, log g')` and `(g - 1, g' - 1)` differ in norm by at most
+`‖D‖ * ‖g - 1‖ ^ 2 + ‖D'‖ * ‖g' - 1‖ ^ 2`, where `D` and `D'` are the diagonal matrices of the
+lowest `K`-types of `l` and `k`, and all matrix norms are Frobenius norms. When `g` and `g'` are the
+components of `j s` for a Laplace datum with phase `φ`, the second phase difference is `φ s` by
+`IsLaplaceDatum.phase_eq`. -/
 theorem norm_phaseDiff_log_sub_le {l : n → ℤ} {k : m → ℤ}
     {g : Matrix n n ℂ} {g' : Matrix m m ℂ} (hg : ‖g - 1‖ ≤ 2⁻¹) (hg' : ‖g' - 1‖ ≤ 2⁻¹) :
     let D := diagonal (fun i ↦ (lowestKType ε l i : ℂ))
