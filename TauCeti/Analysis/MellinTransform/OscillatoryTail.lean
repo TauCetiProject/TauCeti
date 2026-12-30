@@ -160,7 +160,7 @@ theorem oscTail_spec {κ : ℝ} (hκ : κ ≠ 0) :
   have he := cpow_one_sub_mul_expIntegralE (1 - w) hc
   rw [sub_sub_cancel, ← oscTail_eq_expIntegralE] at he
   have ht := (tendsto_const_nhds (x := upperIncompleteGamma w (-(κ * I)))).sub
-    (tendsto_upperIncompleteGamma_mul_ofReal_atTop (c := -(κ * I)) hw (by simp [hκ]) (by simp))
+    (tendsto_upperIncompleteGamma_mul_ofReal_atTop hw hc (by simp))
   rw [sub_zero] at ht
   have hn : (-(κ * I)) ^ w ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hc)
   have hd := ht.div_const ((-(κ * I)) ^ w)
