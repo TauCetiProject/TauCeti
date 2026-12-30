@@ -67,8 +67,8 @@ In the namespace `MeasureTheory.Measure`:
   in the scale, index class, measure and exponent.
 * `bracketingEntropyIntegral_of_nonpos`, `bracketingEntropyIntegral_mono`,
   `bracketingEntropyIntegral_comp_le`, `bracketingEntropyIntegral_mono_measure`,
-  `bracketingEntropyIntegral_of_isEmpty`, `bracketingEntropyIntegral_of_subsingleton`,
-  `bracketingEntropyIntegral_smul_measure_le`: basic properties of the bracketing entropy integral.
+  `bracketingEntropyIntegral_of_subsingleton`, `bracketingEntropyIntegral_smul_measure_le`: basic
+  properties of the bracketing entropy integral.
 * `bracketingNumber_lt_top_of_bracketingEntropyIntegral_lt_top`,
   `tendsto_bracketingEntropyIntegral_zero`: finite bracketing entropy over `(0, δ]` (`δ > 0`)
   implies finite `L²(P)` bracketing numbers at every positive scale and convergence of the
@@ -283,7 +283,8 @@ theorem bracketingEntropyIntegral_mono_measure {Q : Measure X} (hPQ : P ≤ Q) (
     P.bracketingEntropyIntegral f δ ≤ Q.bracketingEntropyIntegral f δ :=
   lintegral_mono fun _ ↦ ENat.sqrtLog_monotone (bracketingNumber_mono_measure hPQ)
 
-/-- A subsingleton class of measurable functions has bracketing entropy integral `0`. -/
+/-- A subsingleton class of measurable functions, in particular an empty class, has bracketing
+entropy integral `0`. -/
 @[simp]
 theorem bracketingEntropyIntegral_of_subsingleton [Subsingleton T] (hf : ∀ t, Measurable (f t))
     (δ : ℝ) : P.bracketingEntropyIntegral f δ = 0 := by
@@ -291,11 +292,6 @@ theorem bracketingEntropyIntegral_of_subsingleton [Subsingleton T] (hf : ∀ t, 
   have hzero : (fun ε : ℝ ↦ (P.bracketingNumber 2 f (ENNReal.ofReal ε)).sqrtLog) = fun _ ↦ 0 :=
     funext fun _ ↦ ENat.sqrtLog_eq_zero_iff.2 (bracketingNumber_le_one_of_subsingleton hf)
   rw [hzero, lintegral_zero]
-
-/-- An empty class has bracketing entropy integral `0`. -/
-theorem bracketingEntropyIntegral_of_isEmpty [IsEmpty T] (P : Measure X) (f : T → X → ℝ)
-    (δ : ℝ) : P.bracketingEntropyIntegral f δ = 0 :=
-  bracketingEntropyIntegral_of_subsingleton (fun t ↦ isEmptyElim t) δ
 
 /-- Scaling the measure by a positive finite constant `c` satisfies
 `J_[](δ, f, L²(c • P)) ≤ √c · J_[](δ / √c, f, L²(P))`. -/
