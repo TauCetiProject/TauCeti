@@ -62,6 +62,7 @@ lemma ext {d d' : Factorisation (subsetMap φ s)} (hmid : d.mid = d'.mid)
       simp only [heq_eq_eq] at hι hπ
       subst ei
       subst ep
+      -- The factorization triangle fields are proof irrelevance after these equalities.
       rfl
 
 /-- Restrict a canonical factorization along a functor, in particular a monotone inclusion. -/

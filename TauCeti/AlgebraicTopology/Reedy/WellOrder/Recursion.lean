@@ -128,6 +128,7 @@ private lemma restrict_extend {j : J}
   change (extend (sq := sq) d hlift).l.app ⟨k, hk.trans h.le⟩ =
     d.l.app (iicToIio h ⟨k, hk⟩)
   rw [extend_l_app_of_lt (sq := sq) d hlift k (lt_of_le_of_lt hk h)]
+  -- The strict interval inclusion has the same underlying index.
   rfl
 
 /-- Restricting glued lifts to a closed interval recovers the corresponding section. -/
@@ -179,6 +180,7 @@ private noncomputable def inductionData [SuccOrder J] :
       (iicIioSuccEquiv hj).symm.equivalence.functor) d
     exact extend (sq := sq) d' (hasLiftingProperty_relativeLatchingMap hφ hlift hπ _)
   map_succ j hj d := by
+    -- Use the same restriction operation for the successor and limit equations.
     let d' := restrict ((Functor.whiskeringLeft (Set.Iio (Order.succ j)) (Set.Iic j) C).obj
       (iicIioSuccEquiv hj).symm.equivalence.functor) d
     change restrict ((Functor.whiskeringLeft (Set.Iic j) (Set.Iic (Order.succ j)) C).obj

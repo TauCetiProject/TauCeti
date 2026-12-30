@@ -40,6 +40,7 @@ private lemma restrict_extend_mid (d : Factorisation (subsetMap φ (Set.Iio j)))
       (FactorizationOn.extend d hf)).mid = (restrict (iicToIio hi).monotone.functor d).mid := by
   apply Arrow.functor_ext
   intro a b f
+  -- Rewrite the restricted appended functor on arrows using its cocone presentation.
   change arrowMap (ofCocone (newCocone d hf)) a.val b.val (leOfHom f)
       (b.property.trans hi.le) =
     Arrow.mk (d.mid.map (homOfLE (leOfHom f) :
