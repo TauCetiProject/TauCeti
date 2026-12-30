@@ -6,6 +6,7 @@ Authors: Leonardo Rastelli, Fedor K. Popov, Jin-Cheng Guu
 module
 
 public import TauCeti.Algebra.Module.GradedModule.HomogeneousPart
+public import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Diagonal extraction for arbitrary internal decompositions
@@ -40,7 +41,7 @@ theorem diagonal_apply_of_mem (f : M →ₗ[R] M) {k : ι} {x : M} (hx : x ∈ G
     G.diagonal f x = (DirectSum.decompose G.piece (f x) k : M) := by
   simp only [diagonal, LinearMap.coe_comp, Function.comp_apply,
     LinearEquiv.coe_toLinearMap, DirectSum.decomposeLinearEquiv_apply]
-  rw [DirectSum.decompose_of_mem G.piece hx, ← DirectSum.lof_eq_of, DirectSum.toModule_lof]
+  rw [DirectSum.decompose_of_mem G.piece hx, ← DirectSum.lof_eq_of (R := R), DirectSum.toModule_lof]
   simp only [LinearMap.comp_apply, Submodule.subtype_apply,
     LinearEquiv.coe_toLinearMap, DirectSum.decomposeLinearEquiv_apply,
     ← DirectSum.apply_eq_component]
@@ -76,7 +77,6 @@ theorem diagonal_eq_self_of_mem (f : M →ₗ[R] M) {P : Submodule R M}
     {x : M} (hx : x ∈ P) : G.diagonal f x = x := by
   apply (DirectSum.decompose G.piece).injective
   ext k
-  apply Subtype.ext
   rw [← G.diagonal_map_decompose, G.diagonal_apply,
     hf _ (hP k hx), DirectSum.decompose_of_mem_same G.piece
       (DirectSum.decompose G.piece x k).property]
