@@ -73,22 +73,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-! ### Growth of slices -/
-
-omit [CompleteSpace E] [LieGroup I ∞ G] in
-/-- A bound for a function by a power of the height restricts to a bound for each of its slices by
-the same power of the height on `G`. The exponent can be negative. -/
-theorem isBigO_slice {K : GroupHeight (G × D)} {f : adelicSmoothFunctions I G D}
-    (hf : f.val =O[⊤] fun p ↦ K p ^ N) (d : D) :
-    slice I G d f =O[⊤] fun x ↦ K.restrictFst x ^ N := by
-  have hK : (fun x ↦ K (x, d) ^ N) =O[⊤] fun x ↦ K.restrictFst x ^ N := by
-    have h := (K.isBigO_rpow_comp_mul_right N (1, d)).comp_tendsto
-      (tendsto_top (f := fun x : G ↦ (x, (1 : D))) (l := ⊤))
-    simpa only [Function.comp_def, Prod.mk_mul_mk, mul_one, one_mul,
-      GroupHeight.restrictFst_apply] using h
-  exact ((hf.comp_tendsto (k := fun x : G ↦ (x, d)) tendsto_top).trans hK).congr_left
-    fun x ↦ (slice_apply d f x).symm
-
 /-! ### A common exponent for all derivatives -/
 
 variable (I) in

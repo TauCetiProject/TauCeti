@@ -235,9 +235,10 @@ private theorem classicalComponents_surjective (hJ : IsOpen (J : Set D))
 
 variable (I Γ J t) in
 /-- **The classical components of smooth functions on an adelic quotient.** Let `t` represent the
-double cosets of the finite group by `Γ` and by the open level `J`. Then `f ↦ (x ↦ f (x, t i))_i`
-identifies the left `Γ`-invariant smooth functions of level `J` with the families of smooth
-functions on the quotients of `G` by the arithmetic groups of the representatives. -/
+double cosets of `D` by the projection of `Γ` and by the open level `J`. Then
+`f ↦ (x ↦ f (x, t i))_i` identifies the left `Γ`-invariant smooth functions of level `J` with the
+families of smooth functions on the quotients of `G` by the arithmetic groups of the
+representatives. -/
 def classicalEquiv (hJ : IsOpen (J : Set D)) (ht : IsComponentSystem Γ J t) :
     leftInvariantLevel I Γ J ≃ₗ[ℂ]
       ((i : ι) → Lie.smoothLeftInvariant I (componentSubgroup Γ J (t i))) :=

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Arithmetic
 public import TauCeti.NumberTheory.ModularForms.Adelization.Group
 public import TauCeti.RepresentationTheory.Automorphic.ClassicalComponents.Basic
 public import TauCeti.RepresentationTheory.Automorphic.ClassicalComponents.Growth
+public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 
 /-!
@@ -108,16 +109,13 @@ theorem slice_classicalEquivLevel0_symm {N : Ideal ℤ} (hN : N ≠ ⊥)
 
 /-- The height `1 + max |x| |n|` on `ℝ × ℤ`. -/
 def heightRealInt : GroupHeight (Multiplicative ℝ × Multiplicative ℤ) :=
-  (GroupHeight.oneAddNorm (ℝ × ℤ)).comp (MulEquiv.prodMultiplicative ℝ ℤ).symm.toMonoidHom <| by
-    have h : ⇑(MulEquiv.prodMultiplicative ℝ ℤ).symm.toMonoidHom =
-        fun p ↦ .ofAdd (p.1.toAdd, p.2.toAdd) := rfl
-    rw [h]
-    fun_prop
+  (GroupHeight.oneAddNorm (ℝ × ℤ)).comp
+    (ContinuousMulEquiv.prodMultiplicative ℝ ℤ).symm.toMulEquiv.toMonoidHom
+    (ContinuousMulEquiv.prodMultiplicative ℝ ℤ).symm.continuous
 
 theorem heightRealInt_ofAdd (x : ℝ) (n : ℤ) :
     heightRealInt (.ofAdd x, .ofAdd n) = 1 + max |x| |(n : ℝ)| := by
-  rw [heightRealInt, GroupHeight.comp_apply]
-  exact GroupHeight.oneAddNorm_ofAdd (ℝ × ℤ) (x, n)
+  simp [heightRealInt, GroupHeight.oneAddNorm_ofAdd, Prod.norm_mk, Int.norm_eq_abs]
 
 /-- For `ℤ` on the diagonal in `ℝ × ℤ`, and the trivial level, translation by `-n` moves `(x, n)`
 over `0` and at most doubles the height. -/

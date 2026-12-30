@@ -11,9 +11,9 @@ public import TauCeti.RepresentationTheory.Automorphic.UniformGrowth.Basic
 # Growth of the classical components of an adelic function
 
 Let `f` be a left `Γ`-invariant smooth function of level `J` on `G × D`, and let `t` represent the
-double cosets of `D` by `Γ` and `J`. Let `K` be a height on `G × D`. This file compares the growth
-of `f`, measured by `K`, with the growth of its classical components `x ↦ f (x, t i)`, measured by
-the height `x ↦ K (x, 1)` on `G`.
+double cosets of `D` by the projection of `Γ` and by `J`. Let `K` be a height on `G × D`. This file
+compares the growth of `f`, measured by `K`, with the growth of its classical components
+`x ↦ f (x, t i)`, measured by the height `x ↦ K (x, 1)` on `G`.
 
 A bound for `f` restricts to a bound for each component with the same exponent, see
 `TauCeti.adelicSmoothFunctions.isBigO_slice`. For the converse, a point `p` has to be moved by `Γ`
@@ -37,6 +37,7 @@ invariant, and its component at `0` is `x`. But `f (1, -n) = 2 ^ n` is not bound
 
 ## Main results
 
+* `TauCeti.adelicSmoothFunctions.isBigO_slice`: a bound for the function restricts to its slices.
 * `TauCeti.HasPolynomialReduction.of_height_le`: it is enough to bound the height of the element
   of `Γ`.
 * `TauCeti.adelicSmoothFunctions.exists_forall_isBigO_of_forall_slice`: bounds for the components
@@ -103,6 +104,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {D : Type*} [Group D] [TopologicalSpace D] {ι : Type*}
   {K : GroupHeight (G × D)} {Γ : Subgroup (G × D)} {J : Subgroup D} {t : ι → D}
+
+/-- A bound for a function by a power of the height restricts to a bound for each of its slices by
+the same power of the height on `G`. The exponent can be negative. -/
+theorem isBigO_slice {f : adelicSmoothFunctions I G D} {N : ℝ}
+    (hf : f.val =O[⊤] fun p ↦ K p ^ N) (d : D) :
+    slice I G d f =O[⊤] fun x ↦ K.restrictFst x ^ N := by
+  have hK : (fun x ↦ K (x, d) ^ N) =O[⊤] fun x ↦ K.restrictFst x ^ N := by
+    have h := (K.isBigO_rpow_comp_mul_right N (1, d)).comp_tendsto
+      (Filter.tendsto_top (f := fun x : G ↦ (x, (1 : D))) (l := ⊤))
+    simpa only [Function.comp_def, Prod.mk_mul_mk, mul_one, one_mul,
+      GroupHeight.restrictFst_apply] using h
+  exact ((hf.comp_tendsto (k := fun x : G ↦ (x, d)) Filter.tendsto_top).trans hK).congr_left
+    fun x ↦ (slice_apply d f x).symm
 
 /-- **Bounds for the components give a bound for the function.** Let the level be compact, with
 finitely many representatives and polynomial reduction. Then there is `M ≥ 0`, independent of the

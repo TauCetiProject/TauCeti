@@ -15,9 +15,9 @@ import TauCeti.RepresentationTheory.Pi.GFinite
 # Classical components and the archimedean action
 
 Let `f` be a left `Γ`-invariant smooth function of level `J` on `G × D`, and let `t` represent the
-double cosets of `D` by `Γ` and `J`. The classical components of `f` are the functions
-`x ↦ f (x, t i)` on `G`, see `TauCeti.adelicSmoothFunctions.classicalEquiv`. This file compares the
-actions of the archimedean group and its Lie algebra on `f` and on the components.
+double cosets of `D` by the projection of `Γ` and by `J`. The classical components of `f` are the
+functions `x ↦ f (x, t i)` on `G`, see `TauCeti.adelicSmoothFunctions.classicalEquiv`. This file
+compares the actions of the archimedean group and its Lie algebra on `f` and on the components.
 
 Restriction to a slice commutes with right translation by `G` and with the enveloping algebra, see
 `TauCeti.adelicSmoothFunctions.slice_rightTranslate` and

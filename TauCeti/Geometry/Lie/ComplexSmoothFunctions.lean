@@ -18,8 +18,8 @@ Let `G` be a real Lie group. The group acts on the complex-valued smooth functio
 translation, `(g • f) x = f (g⁻¹ * x)`, and by right translation, `(g • f) x = f (x * g)`. The
 complexified Lie algebra acts by left-invariant vector fields, that is, by differentiating right
 translation. This is a Lie module structure, so the enveloping algebra acts through
-`TauCeti.UniversalEnvelopingAlgebra.representation`. All these operators commute with left
-translation.
+`TauCeti.UniversalEnvelopingAlgebra.representation`. Right translation and the operators of the
+enveloping algebra commute with left translation.
 
 For a subgroup `Δ` of `G`, the functions with `f (δ * x) = f x` for `δ ∈ Δ` are the smooth
 functions on `Δ \ G`. They are stable under right translation and under the Lie algebra.
