@@ -19,6 +19,16 @@ are the higher hypercohomology groups. On degree-zero objects they recover ordin
 cohomology `Sheaf.functorH`. Along an exact left adjoint with a specified isomorphism between
 the constant integral sheaf and its image, they commute with the total right derived functor of
 the right adjoint.
+
+For a derived morphism from a sheaf in degree zero, the comparison
+`sheafCohomologyToHypercohomology` and its naturality theorem map ordinary cohomology to
+hypercohomology. They apply in particular to the map of constants into the de Rham complex.
+
+## References
+
+The HodgeConjecture contributors' [PR #184](https://github.com/Paul-Lez/HodgeConjecture/pull/184)
+motivates the constant-to-de Rham map, as in
+[Filtration.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/Filtration.lean).
 -/
 
 public section
@@ -68,6 +78,66 @@ lemma singleFunctorCompHypercohomologyShiftIso_inv_app_apply (p : ℕ)
   exact congrArg (((hypercohomology (J := J)).isoShift (p : ℤ)).hom.app _)
     ((congrArg _ (extFunctorObjIsoFunctorH_inv_app_apply p x)).trans
       (Abelian.extFunctorObjIsoPreadditiveCoyoneda_hom_app_apply _ _ x))
+
+section Comparison
+
+/-- A derived morphism `f : F[0] ⟶ K` induces the map `Hⁿ(F) ⟶ ℍⁿ(K)` from ordinary
+sheaf cohomology to hypercohomology. The inclusion of constants into the
+holomorphic de Rham complex gives the ordinary comparison map. -/
+noncomputable def sheafCohomologyToHypercohomology
+    {F : Sheaf J AddCommGrpCat.{v}} {K : DerivedCategory (Sheaf J AddCommGrpCat.{v})}
+    (f : (singleFunctor _ 0).obj F ⟶ K) (n : ℕ) :
+    (Sheaf.functorH J n).obj F ⟶
+      (((hypercohomology (J := J)).shift (n : ℤ)).obj K) :=
+  (singleFunctorCompHypercohomologyShiftIso n).inv.app F ≫
+    ((hypercohomology (J := J)).shift (n : ℤ)).map f
+
+/-- The comparison is the inverse single-object identification followed by the
+hypercohomology map. -/
+lemma sheafCohomologyToHypercohomology_def
+    {F : Sheaf J AddCommGrpCat.{v}} {K : DerivedCategory (Sheaf J AddCommGrpCat.{v})}
+    (f : (singleFunctor _ 0).obj F ⟶ K) (n : ℕ) :
+    sheafCohomologyToHypercohomology f n =
+      (singleFunctorCompHypercohomologyShiftIso n).inv.app F ≫
+        ((hypercohomology (J := J)).shift (n : ℤ)).map f := by
+  rw [sheafCohomologyToHypercohomology]
+
+/-- The comparison on the degree-zero complex is the inverse single-object identification. -/
+@[simp]
+lemma sheafCohomologyToHypercohomology_id
+    (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ) :
+    sheafCohomologyToHypercohomology (𝟙 ((singleFunctor _ 0).obj F)) n =
+      (singleFunctorCompHypercohomologyShiftIso n).inv.app F := by
+  rw [sheafCohomologyToHypercohomology_def, CategoryTheory.Functor.map_id]
+  exact Category.comp_id _
+
+/-- An isomorphism from a degree-zero object induces an isomorphism on cohomology. -/
+instance isIso_sheafCohomologyToHypercohomology
+    {F : Sheaf J AddCommGrpCat.{v}} {K : DerivedCategory (Sheaf J AddCommGrpCat.{v})}
+    (f : (singleFunctor _ 0).obj F ⟶ K) [IsIso f] (n : ℕ) :
+    IsIso (sheafCohomologyToHypercohomology f n) := by
+  rw [sheafCohomologyToHypercohomology_def]
+  infer_instance
+
+/-- For a sheaf map `a : F ⟶ G` and a derived morphism `b : K ⟶ L` with
+`a[0] ≫ g = f ≫ b`, the maps from ordinary cohomology to hypercohomology commute
+with the maps induced by `a` and `b`. -/
+theorem sheafCohomologyToHypercohomology_naturality
+    {F G : Sheaf J AddCommGrpCat.{v}} {K L : DerivedCategory (Sheaf J AddCommGrpCat.{v})}
+    (a : F ⟶ G) (b : K ⟶ L)
+    (f : (singleFunctor _ 0).obj F ⟶ K)
+    (g : (singleFunctor _ 0).obj G ⟶ L)
+    (h : (singleFunctor _ 0).map a ≫ g = f ≫ b) (n : ℕ) :
+    (Sheaf.functorH J n).map a ≫ sheafCohomologyToHypercohomology g n =
+      sheafCohomologyToHypercohomology f n ≫
+        ((hypercohomology (J := J)).shift (n : ℤ)).map b := by
+  have ha := (singleFunctorCompHypercohomologyShiftIso (J := J) n).inv.naturality a
+  simp only [Functor.comp_map] at ha
+  unfold sheafCohomologyToHypercohomology
+  rw [← Category.assoc, ha, Category.assoc, ← Functor.map_comp, h]
+  simp only [Functor.map_comp, Category.assoc]
+
+end Comparison
 
 end TauCeti.CategoryTheory
 
