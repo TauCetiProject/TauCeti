@@ -11,7 +11,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Polynomial.InverseInequality
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -200,13 +200,8 @@ theorem sq_eval_one_le_of_dgHeatForm_self_eq {z x : ℝ} (hz : 0 ≤ z) (W : ℝ
     {d : ℝ → ℝ} (hd : MemLp d 2 (volume.restrict (Ioc (0 : ℝ) 1)))
     (hW : dgHeatForm z W W = x * W.eval 0 + z * ∫ t in (0 : ℝ)..1, d t * W.eval t) :
     W.eval 1 ^ 2 ≤ x ^ 2 + z * ∫ t in (0 : ℝ)..1, d t ^ 2 := by
-  have hWlp := W.continuous.memLp_restrict_Ioc (μ := volume) (a := 0) (b := 1) (p := 2)
-  have hYoung := integral_mul_inner_le (ν := volume.restrict (Ioc (0 : ℝ) 1))
-    (w := fun _ ↦ (1 : ℝ)) (G := W.eval) (η := d) (fun _ ↦ zero_le_one)
-    (by simpa only [one_mul] using MemLp.integrable_norm_pow' (p := 2) hd)
-    (by simpa only [one_mul] using MemLp.integrable_norm_pow' (p := 2) hWlp) one_pos
-  simp only [one_mul, Real.norm_eq_abs, sq_abs, Real.inner_apply, mul_comm (W.eval _),
-    ← intervalIntegral.integral_of_le zero_le_one] at hYoung
+  have hYoung := integral_mul_le_integral_sq_add_integral_sq zero_le_one one_pos hd
+    (W.continuous.memLp_restrict_Ioc 2)
   rw [dgHeatForm_self] at hW
   have hmass := intervalIntegral.integral_nonneg (μ := volume) zero_le_one
     (f := fun t ↦ W.eval t ^ 2) (fun _ _ ↦ sq_nonneg _)
@@ -296,21 +291,6 @@ theorem integral_sq_eval_le_of_forall_dgHeatForm_eq {q : ℕ} {s z : ℝ}
           intervalIntegral.integral_const_mul]
   linarith
 
-/-- Young's inequality `∫₀¹ d W ≤ ∫₀¹ d² + (1/4) ∫₀¹ W²` for an `L²(0,1)` function `d` and a
-polynomial `W`. -/
-private theorem integral_mul_eval_le_integral_sq_add {d : ℝ → ℝ}
-    (hd : MemLp d 2 (volume.restrict (Ioc (0 : ℝ) 1))) (W : ℝ[X]) :
-    ∫ t in (0 : ℝ)..1, d t * W.eval t ≤
-      (∫ t in (0 : ℝ)..1, d t ^ 2) + 1 / 4 * ∫ t in (0 : ℝ)..1, W.eval t ^ 2 := by
-  have hWlp := W.continuous.memLp_restrict_Ioc (μ := volume) (a := 0) (b := 1) (p := 2)
-  have hYoung := integral_mul_inner_le (ν := volume.restrict (Ioc (0 : ℝ) 1))
-    (w := fun _ ↦ (1 : ℝ)) (G := W.eval) (η := d) (fun _ ↦ zero_le_one)
-    (by simpa only [one_mul] using MemLp.integrable_norm_pow' (p := 2) hd)
-    (by simpa only [one_mul] using MemLp.integrable_norm_pow' (p := 2) hWlp) two_pos
-  simp only [one_mul, Real.norm_eq_abs, sq_abs, Real.inner_apply, mul_comm (W.eval _),
-    ← intervalIntegral.integral_of_le zero_le_one] at hYoung
-  convert hYoung using 2 <;> norm_num
-
 /-- **`L²` stability of the dG step with a load.** For `z ≥ 0`, an `L²(0,1)` function `d` and
 `W` of degree at most `m` with `B(W, p) = x p(0) + z ∫₀¹ d p` for every `p` of degree at most
 `m`, the squared integral norm of `W` is at most `6 x² + 4 ∫₀¹ d²`, uniformly in `z`. -/
@@ -322,9 +302,8 @@ theorem integral_sq_eval_le_of_forall_dgHeatForm_eq_load {m : ℕ} {z x : ℝ} (
     ∫ t in (0 : ℝ)..1, W.eval t ^ 2 ≤ 6 * x ^ 2 + 4 * ∫ t in (0 : ℝ)..1, d t ^ 2 := by
   -- Subtracting the constant `x` leaves the load `z (d - x)` and no incoming value.
   set V := W - C x
-  have hC : C x ∈ degreeLT ℝ (m + 1) :=
-    mem_degreeLT.2 ((degree_C_le).trans_lt (by exact_mod_cast Nat.succ_pos m))
-  have hV : V ∈ degreeLT ℝ (m + 1) := Submodule.sub_mem _ hW hC
+  have hV : V ∈ degreeLT ℝ (m + 1) := Submodule.sub_mem _ hW
+    (mem_degreeLT.2 ((degree_C_le).trans_lt (by exact_mod_cast Nat.succ_pos m)))
   have hVform (p : ℝ[X]) (hp : p ∈ degreeLT ℝ (m + 1)) : dgHeatForm z V p =
       z * ((∫ t in (0 : ℝ)..1, d t * p.eval t) - x * ∫ t in (0 : ℝ)..1, p.eval t) := by
     rw [map_sub, LinearMap.sub_apply, h p hp, dgHeatForm_apply]
@@ -345,9 +324,10 @@ theorem integral_sq_eval_le_of_forall_dgHeatForm_eq_load {m : ℕ} {z x : ℝ} (
     · -- For `z > 0` the energy identity and Young's inequality bound `∫₀¹ V²`.
       have hself := hVform V hV
       rw [dgHeatForm_self] at hself
-      have hdV := integral_mul_eval_le_integral_sq_add hd V
-      have hxV := integral_mul_eval_le_integral_sq_add (memLp_const (μ := volume.restrict
-        (Ioc (0 : ℝ) 1)) (p := 2) (-x)) V
+      have hVlp := V.continuous.memLp_restrict_Ioc (μ := volume) (a := 0) (b := 1) 2
+      have hdV := integral_mul_le_integral_sq_add_integral_sq zero_le_one two_pos hd hVlp
+      have hxV := integral_mul_le_integral_sq_add_integral_sq zero_le_one two_pos
+        (memLp_const (μ := volume.restrict (Ioc (0 : ℝ) 1)) (p := 2) (-x)) hVlp
       simp only [intervalIntegral.integral_const_mul, intervalIntegral.integral_const, sub_zero,
         smul_eq_mul, one_mul, neg_sq] at hxV
       have hmass : z * (∫ t in (0 : ℝ)..1, V.eval t ^ 2) ≤
@@ -380,13 +360,14 @@ theorem exists_sq_eval_le_of_forall_dgHeatForm_eq_load (m : ℕ) :
       (∀ p ∈ degreeLT ℝ (m + 1),
         dgHeatForm z W p = x * p.eval 0 + z * ∫ t in (0 : ℝ)..1, d t * p.eval t) →
       ∀ t ∈ Icc (0 : ℝ) 1, W.eval t ^ 2 ≤ C * (x ^ 2 + ∫ s in (0 : ℝ)..1, d s ^ 2) := by
-  obtain ⟨K, hK, hinv⟩ := exists_sq_eval_le_mul_integral_sq (m + 1) zero_lt_one
+  obtain ⟨K, hK, hinv⟩ := exists_sq_eval_le_mul_integral_sq (m + 1)
   refine ⟨6 * K, by positivity, ?_⟩
   intro z x hz W hW d hd h t ht
   have hd2 : 0 ≤ ∫ s in (0 : ℝ)..1, d s ^ 2 :=
     intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ sq_nonneg _
   calc
-    W.eval t ^ 2 ≤ K * ∫ s in (0 : ℝ)..1, W.eval s ^ 2 := hinv W hW t ht
+    W.eval t ^ 2 ≤ K * ∫ s in (0 : ℝ)..1, W.eval s ^ 2 := by
+      simpa only [sub_zero, div_one] using hinv zero_lt_one W hW t ht
     _ ≤ K * (6 * x ^ 2 + 4 * ∫ s in (0 : ℝ)..1, d s ^ 2) :=
       mul_le_mul_of_nonneg_left (integral_sq_eval_le_of_forall_dgHeatForm_eq_load hz hW hd h) hK
     _ ≤ _ := by nlinarith only [hK, hd2, sq_nonneg x]

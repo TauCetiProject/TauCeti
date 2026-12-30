@@ -7,21 +7,26 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Topology.ContinuousMap.Compact
-import Mathlib.Topology.ContinuousMap.Polynomial
-import TauCeti.Analysis.Normed.Module.FiniteDimension.EquivalentNorms
-import TauCeti.Analysis.Polynomial.Integral
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
+import Mathlib.Algebra.Polynomial.Eval.SMul
+import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Tactic.ComputeDegree
+import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The inverse inequality between the uniform and `L²` norms of polynomials
 
 On a nondegenerate compact interval `[a, b]`, the values of a real polynomial of degree less
-than `n` are bounded by its `L²` norm: there is a constant `C`, depending only on `n`, `a` and
-`b`, with `p(t)² ≤ C ∫ₐᵇ p²` for every `t ∈ [a, b]`
-(`Polynomial.exists_sq_eval_le_mul_integral_sq`). Both sides are norms on the
-finite-dimensional space of such polynomials, so they are equivalent; the content is that
-`∫ₐᵇ p²` vanishes only for `p = 0`.
+than `n` are bounded by its `L²` norm: there is a constant `C`, depending only on `n`, with
+`p(t)² ≤ C / (b - a) ∫ₐᵇ p²` for every `t ∈ [a, b]`
+(`Polynomial.exists_sq_eval_le_mul_integral_sq`). On the unit interval this is the case
+`m = l = 0` of the inverse estimate on finite-dimensional spaces of analytic functions
+(`TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv`), comparing the `L^∞` and
+`L²` norms; the affine change of variables `s ↦ a + (b - a) s` gives the factor `(b - a)⁻¹`.
 
 Such inverse inequalities turn `L²` estimates for polynomial approximations, for instance
 energy estimates for discontinuous Galerkin time steps, into pointwise estimates.
@@ -30,85 +35,77 @@ energy estimates for discontinuous Galerkin time steps, into pointwise estimates
 public section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace Polynomial
 
-/-- The moment `∫ₐᵇ sⁱ p(s)` of a real polynomial is at most `max |a| |b| ^ i √(b - a)` times
-the `L²` norm of `p` on `[a, b]`. -/
-private theorem abs_integral_pow_mul_eval_le (i : ℕ) {a b : ℝ} (hab : a ≤ b) (p : ℝ[X]) :
-    |∫ s in a..b, s ^ i * p.eval s| ≤
-      max |a| |b| ^ i * (√(b - a) * √(∫ s in a..b, p.eval s ^ 2)) := by
-  have hL1 : ∫ s in a..b, |p.eval s| ≤ √(b - a) * √(∫ s in a..b, p.eval s ^ 2) := by
-    simpa only [sq_abs] using TauCeti.integral_le_sqrt_mul_sqrt_integral_sq
-      (g := fun s ↦ |p.eval s|) hab ((p.continuous.abs.pow 2).intervalIntegrable a b)
-  calc
-    |∫ s in a..b, s ^ i * p.eval s| ≤ ∫ s in a..b, |s ^ i * p.eval s| :=
-      intervalIntegral.abs_integral_le_integral_abs hab
-    _ ≤ ∫ s in a..b, max |a| |b| ^ i * |p.eval s| := by
-      refine intervalIntegral.integral_mono_on hab
-        (Continuous.intervalIntegrable (by fun_prop) _ _)
-        (Continuous.intervalIntegrable (by fun_prop) _ _) fun s hs ↦ ?_
-      rw [abs_mul, abs_pow]
-      exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg s)
-        (abs_le_max_abs_abs hs.1 hs.2) _) (abs_nonneg _)
-    _ = max |a| |b| ^ i * ∫ s in a..b, |p.eval s| := intervalIntegral.integral_const_mul _ _
-    _ ≤ _ := mul_le_mul_of_nonneg_left hL1 (pow_nonneg ((abs_nonneg a).trans (le_max_left _ _)) i)
-
-/-- **Inverse inequality.** On a compact interval `[a, b]` with `a < b`, the squared values of
-a real polynomial of degree less than `n` are bounded by a constant, depending only on `n`, `a`
-and `b`, times the integral of its square over the interval. -/
-theorem exists_sq_eval_le_mul_integral_sq (n : ℕ) {a b : ℝ} (hab : a < b) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ p ∈ degreeLT ℝ n, ∀ t ∈ Icc a b,
-      p.eval t ^ 2 ≤ C * ∫ s in a..b, p.eval s ^ 2 := by
-  -- The values on `[a, b]` are controlled by the moments `∫ₐᵇ sⁱ p`, `i < n`, which vanish
-  -- only for `p = 0` on polynomials of degree less than `n`.
-  let D : ℝ[X] →ₗ[ℝ] (Fin n → ℝ) := LinearMap.pi fun i : Fin n ↦
-    intervalIntegralMulEval ((continuous_pow (i : ℕ)).intervalIntegrable (μ := volume) a b)
-  let L : ℝ[X] →ₗ[ℝ] C(Icc a b, ℝ) := (toContinuousMapOnAlgHom (Icc a b)).toLinearMap
-  have hker : degreeLT ℝ n ⊓ LinearMap.ker D ≤ LinearMap.ker L := by
-    rintro p ⟨hp, hD⟩
-    have hmom : ∀ i < n, ∫ s in a..b, p.eval s * s ^ i = 0 := fun i hi ↦ by
-      have h := congrFun (LinearMap.mem_ker.1 hD) ⟨i, hi⟩
-      simpa only [D, LinearMap.pi_apply, intervalIntegralMulEval_apply, mul_comm (p.eval _),
-        Pi.zero_apply] using h
-    have hsq := integral_mul_eval_eq_zero_of_moments (p.continuous.intervalIntegrable a b)
-      hmom hp
-    have hp0 : p = 0 := by
-      by_contra hne
-      exact (integral_eval_mul_self_pos hne hab).ne' hsq
-    simp [hp0]
-  obtain ⟨C₀, hC₀⟩ := LinearMap.exists_norm_le_mul_norm_of_inf_ker_le L hker
-  -- Each moment is bounded by `K √(∫ₐᵇ p²)`.
-  set R := max |a| |b|
-  set K := (∑ i ∈ Finset.range n, R ^ i) * √(b - a)
-  have hD (p : ℝ[X]) : ‖D p‖ ≤ K * √(∫ s in a..b, p.eval s ^ 2) := by
-    refine pi_norm_le_iff_of_nonneg (by positivity) |>.2 fun i ↦ ?_
-    simp only [D, LinearMap.pi_apply, intervalIntegralMulEval_apply, Real.norm_eq_abs]
-    have hRi : R ^ (i : ℕ) ≤ ∑ j ∈ Finset.range n, R ^ j :=
-      Finset.single_le_sum (f := fun j ↦ R ^ j)
-        (fun j _ ↦ pow_nonneg ((abs_nonneg a).trans (le_max_left _ _)) j)
-        (Finset.mem_range.2 i.isLt)
-    refine (abs_integral_pow_mul_eval_le i hab.le p).trans ?_
-    rw [← mul_assoc]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hRi (Real.sqrt_nonneg _))
-      (Real.sqrt_nonneg _)
-  refine ⟨(|C₀| * K) ^ 2, sq_nonneg _, fun p hp t ht ↦ ?_⟩
-  have hI : 0 ≤ ∫ s in a..b, p.eval s ^ 2 :=
-    intervalIntegral.integral_nonneg hab.le fun _ _ ↦ sq_nonneg _
-  have hval : |p.eval t| ≤ |C₀| * K * √(∫ s in a..b, p.eval s ^ 2) :=
-    calc
-      |p.eval t| = ‖L p ⟨t, ht⟩‖ := by simp [L, Real.norm_eq_abs]
-      _ ≤ ‖L p‖ := ContinuousMap.norm_coe_le_norm _ _
-      _ ≤ C₀ * ‖D p‖ := hC₀ p hp
-      _ ≤ |C₀| * ‖D p‖ := mul_le_mul_of_nonneg_right (le_abs_self _) (norm_nonneg _)
-      _ ≤ |C₀| * (K * √(∫ s in a..b, p.eval s ^ 2)) :=
-        mul_le_mul_of_nonneg_left (hD p) (abs_nonneg _)
-      _ = _ := by ring
+/-- The inverse inequality on the unit interval: the squared values of a real polynomial of
+degree less than `n` on `[0, 1]` are bounded by a constant, depending only on `n`, times the
+integral of its square. -/
+private theorem exists_sq_eval_le_mul_integral_sq_unitInterval (n : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ p ∈ degreeLT ℝ n, ∀ t ∈ Icc (0 : ℝ) 1,
+      p.eval t ^ 2 ≤ C * ∫ s in (0 : ℝ)..1, p.eval s ^ 2 := by
+  -- The functions `s ↦ p(s)` with `p` of degree less than `n` form a finite-dimensional space
+  -- of analytic functions, on which the `L^∞` norm is bounded by the `L²` norm.
+  have : FiniteDimensional ℝ (degreeLT ℝ n) := (degreeLTEquiv ℝ n).symm.finiteDimensional
+  let V : Submodule ℝ (ℝ → ℝ) := (degreeLT ℝ n).map (LinearMap.pi fun s : ℝ ↦ leval s)
+  have hcoe (p : ℝ[X]) : (LinearMap.pi fun s : ℝ ↦ leval s) p = p.eval := rfl
+  have hV : ∀ v ∈ V, AnalyticOnNhd ℝ v univ := by
+    rintro _ ⟨p, -, rfl⟩
+    simpa only [hcoe, ← coe_aeval_eq_eval] using analyticOnNhd_id.aeval_polynomial (𝕜 := ℝ) p
+  obtain ⟨C, hC⟩ := TauCeti.exists_eLpNorm_iteratedFDeriv_le_mul_eLpNorm_iteratedFDeriv hV
+    (m := 0) (l := 0) le_rfl (p := 2) (q := ∞) one_le_two le_top (μ := volume)
+    (S := Ioc (0 : ℝ) 1) (by simp)
+    (ν := volume) (T := Ioc (0 : ℝ) 1) (Metric.isBounded_Ioc 0 1) (by simp)
+  refine ⟨(C : ℝ) ^ 2, sq_nonneg _, fun p hp t ht ↦ ?_⟩
+  set μ := volume.restrict (Ioc (0 : ℝ) 1)
+  have hnorm : eLpNorm p.eval ∞ μ ≤ C * eLpNorm p.eval 2 μ := by
+    simpa only [TauCeti.eLpNorm_iteratedFDeriv_zero, hcoe] using hC _ ⟨p, hp, rfl⟩
+  have ht' : t ∈ closure (interior (Ioc (0 : ℝ) 1)) := by
+    rwa [interior_Ioc, closure_Ioo zero_ne_one]
+  have hpoint : ‖p.eval t‖ₑ ≤ eLpNorm p.eval ∞ μ :=
+    p.continuous.continuousWithinAt.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior ht'
+  have hmem : MemLp p.eval 2 μ := p.continuous.memLp_restrict_Ioc 2
+  have hval : |p.eval t| ≤ C * (eLpNorm p.eval 2 μ).toReal := by
+    simpa only [toReal_eNorm, ENNReal.toReal_mul, ENNReal.coe_toReal, Real.norm_eq_abs] using
+      ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hmem.eLpNorm_ne_top)
+        (hpoint.trans hnorm)
   calc
     p.eval t ^ 2 = |p.eval t| ^ 2 := (sq_abs _).symm
-    _ ≤ (|C₀| * K * √(∫ s in a..b, p.eval s ^ 2)) ^ 2 :=
-      pow_le_pow_left₀ (abs_nonneg _) hval 2
-    _ = (|C₀| * K) ^ 2 * ∫ s in a..b, p.eval s ^ 2 := by
-      rw [mul_pow, Real.sq_sqrt hI]
+    _ ≤ (C * (eLpNorm p.eval 2 μ).toReal) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hval 2
+    _ = _ := by
+      rw [mul_pow, ← integral_norm_sq_eq_toReal_eLpNorm_sq hmem.aestronglyMeasurable,
+        intervalIntegral.integral_of_le zero_le_one]
+      simp only [Real.norm_eq_abs, sq_abs, μ]
+
+/-- **Inverse inequality.** There is a constant `C`, depending only on `n`, such that on every
+compact interval `[a, b]` with `a < b` the squared values of a real polynomial of degree less
+than `n` are bounded by `C / (b - a)` times the integral of its square over the interval. -/
+theorem exists_sq_eval_le_mul_integral_sq (n : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {a b : ℝ}, a < b → ∀ p ∈ degreeLT ℝ n, ∀ t ∈ Icc a b,
+      p.eval t ^ 2 ≤ C / (b - a) * ∫ s in a..b, p.eval s ^ 2 := by
+  obtain ⟨K, hK, hunit⟩ := exists_sq_eval_le_mul_integral_sq_unitInterval n
+  refine ⟨K, hK, fun {a b} hab p hp t ht ↦ ?_⟩
+  have hba : 0 < b - a := sub_pos.2 hab
+  -- Pull `p` back to the unit interval along `s ↦ a + (b - a) s`.
+  set q := p.comp (C a + C (b - a) * X)
+  have hqe (s : ℝ) : q.eval s = p.eval (a + (b - a) * s) := by simp [q]
+  have hq : q ∈ degreeLT ℝ n := by
+    rcases eq_or_ne p 0 with rfl | hp0
+    · simp [q]
+    have hpn : p.natDegree < n := (natDegree_lt_iff_degree_lt hp0).2 (mem_degreeLT.1 hp)
+    have hlin : (C a + C (b - a) * X).natDegree ≤ 1 := by compute_degree
+    refine mem_degreeLT.2 (degree_le_natDegree.trans_lt ?_)
+    exact_mod_cast (natDegree_comp_le.trans (Nat.mul_le_mul le_rfl hlin)).trans_lt
+      (by simpa using hpn)
+  have hs : (t - a) / (b - a) ∈ Icc (0 : ℝ) 1 :=
+    ⟨div_nonneg (sub_nonneg.2 ht.1) hba.le, (div_le_one hba).2 (by linarith [ht.2])⟩
+  have hint : ∫ s in (0 : ℝ)..1, q.eval s ^ 2 = (b - a)⁻¹ * ∫ s in a..b, p.eval s ^ 2 := by
+    simp only [hqe]
+    rw [intervalIntegral.integral_comp_add_mul (fun s ↦ p.eval s ^ 2) hba.ne' a]
+    simp
+  have h := hunit q hq _ hs
+  rw [hqe, hint, show a + (b - a) * ((t - a) / (b - a)) = t by field_simp; ring] at h
+  rwa [div_eq_mul_inv, mul_assoc]
 
 end Polynomial

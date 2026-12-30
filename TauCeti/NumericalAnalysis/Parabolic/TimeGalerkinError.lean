@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedDeriv.Integral
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Error of discontinuous Galerkin time stepping
@@ -29,17 +30,20 @@ Between the nodes, the difference of the DG step and the right Radau projection 
 DG step whose load is the incoming nodal error and the scaled projection defect. Its values
 are bounded, uniformly in the scaled eigenvalue, by those data
 (`TauCeti.exists_sq_eval_le_of_forall_dgHeatForm_eq_load`), so on each step the error is
-bounded by the incoming nodal error plus `C k^q` times the size of the `q`th derivative of
-the exact solution there (`TauCeti.exists_norm_dgPoly_sub_le`).
+bounded by `C` times the sum of the incoming nodal error and `k^q` times a bound for the `q`th
+derivative of the exact solution there (`TauCeti.exists_norm_dgPoly_sub_le`).
 
 ## Main results
 
-* `TauCeti.exists_dg_error_sq_le`: the global nodal estimate of order `k^(2q)`.
-* `TauCeti.exists_dg_nodal_superconvergence`: the nodal estimate of order `k^(4q-2)`.
+* `TauCeti.exists_dg_error_sq_le`: the squared nodal error is of order `k^(2q)`.
+* `TauCeti.exists_dg_nodal_superconvergence`: the squared nodal error is of order `k^(4q-2)`,
+  for `q ≥ 2`.
 * `TauCeti.exists_norm_dgPoly_sub_sq_le`: the squared error at every point of one step, in
   terms of the incoming error and the integral of the squared `q`th derivative.
-* `TauCeti.exists_norm_dgPoly_sub_le`: the error between the nodes of a DG solution, in terms
-  of the incoming nodal error and a bound for the `q`th derivative on the step.
+* `TauCeti.exists_norm_dgPoly_sub_le`: the error at every point of one step,
+  `C (‖x - u(a)‖ + k^q M)`, where `M` bounds the `q`th derivative on the step.
+* `TauCeti.exists_norm_dgPoly_sub_le_of_isDGSolution`: the error between the nodes of a DG
+  solution, `C (‖U^n - u(nk)‖ + k^q M)` on the `n`th step.
 
 ## References
 
@@ -152,10 +156,42 @@ private theorem isDGReferenceErrorBound_zero (m : ℕ) : IsDGReferenceErrorBound
   intro z x hz u hu P h
   simpa only [zero_add, pow_one, one_mul] using sq_eval_one_sub_le_of_dgHeatForm hz hu P h
 
+/-- Rescaling a step `[a, a + k]` to the unit interval: if `u' + λ u = g` on `[a, a + k]`, then
+`v(t) = u(a + k t)` solves `v' + kλ v = k g(a + k t)` on `[0, 1]`. -/
+private theorem deriv_comp_add_mul_add_mul_eq {u g : ℝ → ℝ} (hu : Differentiable ℝ u)
+    {a k lam : ℝ} (hk : 0 < k) (heq : ∀ t ∈ Icc a (a + k), deriv u t + lam * u t = g t) :
+    ∀ t ∈ Icc (0 : ℝ) 1, deriv (fun s ↦ u (a + k * s)) t + (k * lam) * u (a + k * t) =
+      k * g (a + k * t) := by
+  intro t ht
+  have hda : HasDerivAt (fun s : ℝ ↦ a + k * s) k t := by
+    simpa using ((hasDerivAt_id t).const_mul k).const_add a
+  have hd := ((hu (a + k * t)).hasDerivAt.comp t hda).deriv
+  simp only [Function.comp_def] at hd
+  have hmem : a + k * t ∈ Icc a (a + k) := ⟨by nlinarith [ht.1], by nlinarith [ht.2]⟩
+  rw [hd, ← heq _ hmem]
+  ring
+
 section ModeError
 
 variable {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℝ S]
   {A : S →L[ℝ] S} {k lam : ℝ} {ψ x : S} {g : ℝ → S} {m : ℕ} {c : Fin (m + 1) → S}
+
+/-- In a left eigenmode, the coordinates of a dG step solve the scalar dG equation whose exact
+profile `u` solves the rescaled equation `u' + kλ u = k ⟪ψ, g⟫` on `[0, 1]`, with incoming value
+`⟪ψ, x⟫`. -/
+private theorem IsDGStep.dgHeatForm_inner_eq (hc : IsDGStep A k g x c)
+    (hmode : ∀ y, ⟪ψ, A y⟫_ℝ = lam * ⟪ψ, y⟫_ℝ) {u : ℝ → ℝ}
+    (heq : ∀ t ∈ Icc (0 : ℝ) 1, deriv u t + (k * lam) * u t = k * ⟪ψ, g t⟫_ℝ)
+    {p : ℝ[X]} (hp : p ∈ degreeLT ℝ (m + 1)) :
+    dgHeatForm (k * lam) ((degreeLTEquiv ℝ (m + 1)).symm (fun i ↦ ⟪ψ, c i⟫_ℝ) : ℝ[X]) p =
+      (∫ t in (0 : ℝ)..1, (deriv u t + (k * lam) * u t) * p.eval t) + ⟪ψ, x⟫_ℝ * p.eval 0 := by
+  rw [hc.dgHeatForm_inner hmode hp, ← intervalIntegral.integral_const_mul]
+  congr 1
+  apply intervalIntegral.integral_congr
+  intro t ht
+  rw [uIcc_of_le zero_le_one] at ht
+  simp only [heq t ht]
+  ring
 
 private theorem IsDGStep.sq_inner_sub_le_of_reference {r : ℕ} {B : ℝ}
     (hc : IsDGStep A k g x c) (hbound : IsDGReferenceErrorBound m r B)
@@ -165,16 +201,8 @@ private theorem IsDGStep.sq_inner_sub_le_of_reference {r : ℕ} {B : ℝ}
     (⟪ψ, dgPoly c 1⟫_ℝ - u 1) ^ 2 ≤ (⟪ψ, x⟫_ℝ - u 0) ^ 2 +
       B * (k * lam) ^ (r + 1) *
         ∫ t in (0 : ℝ)..1, (u t - (rightRadauProjection m u : ℝ[X]).eval t) ^ 2 := by
-  have h := hbound hz hu
-    ((degreeLTEquiv ℝ (m + 1)).symm (fun i ↦ ⟪ψ, c i⟫_ℝ))
-    (fun p hp ↦ by
-      rw [hc.dgHeatForm_inner hmode hp, ← intervalIntegral.integral_const_mul]
-      congr 1
-      apply intervalIntegral.integral_congr
-      intro t ht
-      rw [uIcc_of_le zero_le_one] at ht
-      simp only [heq t ht]
-      ring)
+  have h := hbound hz hu ((degreeLTEquiv ℝ (m + 1)).symm (fun i ↦ ⟪ψ, c i⟫_ℝ))
+    (fun p hp ↦ hc.dgHeatForm_inner_eq hmode heq hp)
   rw [eval_eq_sum_degreeLTEquiv (Subtype.prop _), LinearEquiv.apply_symm_apply] at h
   simpa only [one_pow, mul_one, dgPoly_apply_one, inner_sum] using h
 
@@ -190,6 +218,39 @@ theorem IsDGStep.sq_inner_sub_le (hc : IsDGStep A k g x c)
       (k * lam) * ∫ t in (0 : ℝ)..1, (u t - (rightRadauProjection m u : ℝ[X]).eval t) ^ 2 := by
   simpa only [zero_add, pow_one, one_mul] using
     hc.sq_inner_sub_le_of_reference (isDGReferenceErrorBound_zero m) hmode hz hu heq
+
+/-- The iterated derivatives of a coordinate `⟪ψ, u⟫` of a `C^n` curve `u` are the coordinates
+of its iterated derivatives, up to order `n`. -/
+private theorem iteratedDeriv_inner_left {n : ℕ} {u : ℝ → S} (hu : ContDiff ℝ n u) (ψ : S)
+    {j : ℕ} (hj : j ≤ n) (t : ℝ) :
+    iteratedDeriv j (fun s ↦ ⟪ψ, u s⟫_ℝ) t = ⟪ψ, iteratedDeriv j u t⟫_ℝ := by
+  simpa only [Function.comp_def, innerSL_apply_apply] using
+    (innerSL ℝ ψ).iteratedDeriv_comp_left hu.contDiffAt (i := j) (by exact_mod_cast hj)
+
+/-- In a left eigenmode `ψ` of `A` with eigenvalue `λ`, the coordinate `⟪ψ, u⟫` of a `C^n`
+curve, `n ≥ 1`, with `u' + A u = f` at `t` satisfies `w' + λ w = ⟪ψ, f⟫` at `t`. -/
+private theorem deriv_inner_add_mul_eq {n : ℕ} {u f : ℝ → S} (hu : ContDiff ℝ n u)
+    (hn : 1 ≤ n) (hmode : ∀ y, ⟪ψ, A y⟫_ℝ = lam * ⟪ψ, y⟫_ℝ) {t : ℝ}
+    (h : deriv u t + A (u t) = f t) :
+    deriv (fun s ↦ ⟪ψ, u s⟫_ℝ) t + lam * ⟪ψ, u t⟫_ℝ = ⟪ψ, f t⟫_ℝ := by
+  have hd := iteratedDeriv_inner_left hu ψ hn t
+  simp only [iteratedDeriv_one] at hd
+  rw [hd, ← hmode, ← inner_add_right, h]
+
+/-- The vectors of the orthonormal eigenbasis of a symmetric operator are left eigenmodes:
+`⟪bᵢ, A y⟫ = λᵢ ⟪bᵢ, y⟫`. -/
+private theorem inner_eigenvectorBasis_apply [FiniteDimensional ℝ S]
+    (hA : (A : S →ₗ[ℝ] S).IsSymmetric) (i : Fin (Module.finrank ℝ S)) (y : S) :
+    ⟪hA.eigenvectorBasis rfl i, A y⟫_ℝ =
+      hA.eigenvalues rfl i * ⟪hA.eigenvectorBasis rfl i, y⟫_ℝ := by
+  simpa only [OrthonormalBasis.repr_apply_apply, ContinuousLinearMap.coe_coe,
+    RCLike.ofReal_real_eq_id, id] using
+    hA.eigenvectorBasis_apply_self_apply rfl y i
+
+/-- The eigenvalues of a symmetric positive semidefinite operator are nonnegative. -/
+private theorem eigenvalues_nonneg [FiniteDimensional ℝ S] (hA : (A : S →ₗ[ℝ] S).IsSymmetric)
+    (hpos : ∀ x, 0 ≤ ⟪A x, x⟫_ℝ) (i : Fin (Module.finrank ℝ S)) : 0 ≤ hA.eigenvalues rfl i :=
+  LinearMap.IsPositive.nonneg_eigenvalues ⟨hA, fun x ↦ by simpa using hpos x⟩ rfl i
 
 end ModeError
 
@@ -211,18 +272,8 @@ private theorem exists_dgStep_sq_inner_error_le_of_reference (m r : ℕ) {B : �
   have hv : ContDiff ℝ (m + 1 : ℕ) v := hu.comp (by fun_prop)
   have hv' : ContDiff ℝ 1 v := hv.of_le (by exact_mod_cast Nat.succ_pos m)
   have heq' : ∀ t ∈ Icc (0 : ℝ) 1, deriv v t + (k * lam) * v t =
-      k * ⟪ψ, f (a + k * t)⟫_ℝ := by
-    intro t ht
-    have hda : HasDerivAt (fun s : ℝ ↦ a + k * s) k t := by
-      simpa using ((hasDerivAt_id t).const_mul k).const_add a
-    have hud := ((hu.differentiable (by exact_mod_cast Nat.succ_ne_zero m)) (a + k * t)).hasDerivAt
-    have hd := (hud.comp t hda).deriv
-    simp only [Function.comp_def] at hd
-    have hmem : a + k * t ∈ Icc a (a + k) := by
-      exact ⟨by nlinarith [ht.1], by nlinarith [ht.2]⟩
-    dsimp only [v]
-    rw [hd, ← heq _ hmem]
-    ring
+      k * ⟪ψ, f (a + k * t)⟫_ℝ :=
+    deriv_comp_add_mul_add_mul_eq (hu.differentiable (by exact_mod_cast Nat.succ_ne_zero m)) hk heq
   have h := hc.sq_inner_sub_le_of_reference hbound hmode (mul_nonneg hk.le hlam) hv' heq'
   have hp := mul_le_mul_of_nonneg_left (hproj v hv)
     (mul_nonneg hB (pow_nonneg (mul_nonneg hk.le hlam) (r + 1)))
@@ -278,19 +329,9 @@ private theorem exists_dgNodal_sq_inner_error_le_of_reference (m r : ℕ) {B : �
   obtain ⟨C, hC, hstep⟩ := exists_dgStep_sq_inner_error_le_of_reference m r hB hbound
   refine ⟨C, hC, fun S _ _ A ψ lam hlam hmode k hk f u hu heq x c hc N ↦ ?_⟩
   let w := fun t : ℝ ↦ ⟪ψ, u t⟫_ℝ
-  have hw : ContDiff ℝ (m + 1 : ℕ) w := by
-    simpa only [w, Function.comp_def, innerSL_apply_apply] using (innerSL ℝ ψ).contDiff.comp hu
-  have hder (j : ℕ) (hj : j ≤ m + 1) (t : ℝ) :
-      iteratedDeriv j w t = ⟪ψ, iteratedDeriv j u t⟫_ℝ := by
-    simpa only [w, Function.comp_def, innerSL_apply_apply] using
-      (innerSL ℝ ψ).iteratedDeriv_comp_left hu.contDiffAt (i := j) (by exact_mod_cast hj)
-  have heq' : ∀ t, 0 ≤ t → deriv w t + lam * w t = ⟪ψ, f t⟫_ℝ := by
-    intro t ht
-    have hd := hder 1 (Nat.succ_pos m) t
-    simp only [iteratedDeriv_one] at hd
-    rw [hd]
-    simp only [w]
-    rw [← hmode, ← inner_add_right, heq t ht]
+  have hw : ContDiff ℝ (m + 1 : ℕ) w := ContDiff.inner ℝ contDiff_const hu
+  have heq' : ∀ t, 0 ≤ t → deriv w t + lam * w t = ⟪ψ, f t⟫_ℝ := fun t ht ↦
+    deriv_inner_add_mul_eq hu (Nat.le_add_left 1 m) hmode (heq t ht)
   have hbound (n : ℕ) :
       (⟪ψ, dgNodal x c n⟫_ℝ - w (n * k)) ^ 2 ≤ (⟪ψ, x⟫_ℝ - w 0) ^ 2 +
         C * k ^ (2 * (m + 1) + r) * lam ^ (r + 1) * ∫ t in (0 : ℝ)..(n * k),
@@ -315,7 +356,7 @@ private theorem exists_dgNodal_sq_inner_error_le_of_reference (m r : ℕ) {B : �
             C * k ^ (2 * (m + 1) + r) * lam ^ (r + 1) * (∫ t in (n * k)..(n * k + k),
               (iteratedDeriv (m + 1) w t) ^ 2) := add_le_add ih le_rfl
         _ = _ := by rw [add_assoc, ← mul_add, hI]
-  simpa only [hder (m + 1) le_rfl, w, inner_sub_right] using hbound N
+  simpa only [iteratedDeriv_inner_left hu ψ le_rfl, w, inner_sub_right] using hbound N
 
 /-- For DG degree bound `m + 1`, positive step length and a nonnegative left
 eigenvalue, the squared nodal error in that eigenmode is bounded by the squared
@@ -349,19 +390,12 @@ private theorem exists_dg_error_sq_le_of_reference (m r : ℕ) {B : ℝ}
   refine ⟨C, hC, fun S _ _ _ A hA hpos k hk f u hu heq c hc N ↦ ?_⟩
   let b := hA.eigenvectorBasis (n := Module.finrank ℝ S) rfl
   let lam := hA.eigenvalues (n := Module.finrank ℝ S) rfl
-  have hmode (i : Fin (Module.finrank ℝ S)) (y : S) :
-      ⟪b i, A y⟫_ℝ = lam i * ⟪b i, y⟫_ℝ := by
-    rw [← hA.apply_clm]
-    have he := hA.apply_eigenvectorBasis (n := Module.finrank ℝ S) rfl i
-    simp [b, lam, ← ContinuousLinearMap.coe_coe A, he, real_inner_smul_left]
-  have hlam (i : Fin (Module.finrank ℝ S)) : 0 ≤ lam i :=
-    eigenvalue_nonneg_of_nonneg (hA.hasEigenvalue_eigenvalues rfl i) (fun x ↦ by
-      simpa [real_inner_comm x] using hpos x)
   have hmodeBound (i : Fin (Module.finrank ℝ S)) :
       ⟪b i, dgNodal (u 0) c N - u (N * k)⟫_ℝ ^ 2 ≤
         C * k ^ (2 * (m + 1) + r) * lam i ^ (r + 1) * ∫ t in (0 : ℝ)..(N * k),
           ⟪b i, iteratedDeriv (m + 1) u t⟫_ℝ ^ 2 := by
-    simpa using hnodal S A (b i) (lam i) (hlam i) (hmode i) k hk f u hu heq (u 0) c hc N
+    simpa using hnodal S A (b i) (lam i) (eigenvalues_nonneg hA hpos i)
+      (inner_eigenvectorBasis_apply hA i) k hk f u hu heq (u 0) c hc N
   have hp (i : Fin (Module.finrank ℝ S)) : (A ^ (r + 1) : S →L[ℝ] S) (b i) =
       (lam i ^ (r + 1)) • b i := by
     rw [← ContinuousLinearMap.coe_coe, ContinuousLinearMap.toLinearMap_pow]
@@ -429,9 +463,10 @@ theorem exists_dg_nodal_superconvergence (q : ℕ) (hq : 2 ≤ q) :
 /-! ### The error between the nodes -/
 
 /-- For a scalar profile of class `C^(m+1)` and a nonnegative scaled reaction coefficient `z`,
-the error of a dG step of degree at most `m` is bounded at every point of the unit interval by
-a constant times the squared incoming error plus the squared integral norm of the `(m+1)`st
-derivative of the profile. The constant depends only on `m`. -/
+the squared error of a dG step of degree at most `m` is bounded at every point of the unit
+interval by `C ((x - u(0))² + ∫₀¹ (u^(m+1))²)`, a constant times the sum of the squared incoming
+error and the squared integral norm of the `(m+1)`st derivative of the profile. The constant `C`
+depends only on `m`. -/
 theorem exists_sq_eval_sub_le_of_dgHeatForm_eq (m : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {z x : ℝ}, 0 ≤ z → ∀ {u : ℝ → ℝ}, ContDiff ℝ (m + 1 : ℕ) u →
       ∀ P : degreeLT ℝ (m + 1),
@@ -470,8 +505,8 @@ theorem exists_sq_eval_sub_le_of_dgHeatForm_eq (m : ℕ) :
 
 /-- For DG degree bound `m + 1`, a positive step length `k` and a nonnegative left eigenvalue
 `λ`, the squared error in that eigenmode at every point of one physical-time step is bounded by
-a constant times the incoming squared error plus `k^(2m+1)` times the integral over the step of
-the squared `(m + 1)`st derivative of the exact scalar profile of class `C^(m + 1)`. The
+a constant times the sum of the incoming squared error and `k^(2m+1)` times the integral over the
+step of the squared `(m + 1)`st derivative of the exact scalar profile of class `C^(m + 1)`. The
 constant depends only on `m`, not on `λ`. -/
 theorem exists_sq_inner_dgPoly_sub_le (m : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (S : Type*) [NormedAddCommGroup S] [InnerProductSpace ℝ S]
@@ -489,26 +524,11 @@ theorem exists_sq_inner_dgPoly_sub_le (m : ℕ) :
   let v := fun t : ℝ ↦ u (a + k * t)
   have hv : ContDiff ℝ (m + 1 : ℕ) v := hu.comp (by fun_prop)
   have heq' : ∀ t ∈ Icc (0 : ℝ) 1, deriv v t + (k * lam) * v t =
-      k * ⟪ψ, f (a + k * t)⟫_ℝ := by
-    intro t ht
-    have hda : HasDerivAt (fun s : ℝ ↦ a + k * s) k t := by
-      simpa using ((hasDerivAt_id t).const_mul k).const_add a
-    have hud := ((hu.differentiable (by exact_mod_cast Nat.succ_ne_zero m)) (a + k * t)).hasDerivAt
-    have hd := (hud.comp t hda).deriv
-    simp only [Function.comp_def] at hd
-    have hmem : a + k * t ∈ Icc a (a + k) := ⟨by nlinarith [ht.1], by nlinarith [ht.2]⟩
-    dsimp only [v]
-    rw [hd, ← heq _ hmem]
-    ring
+      k * ⟪ψ, f (a + k * t)⟫_ℝ :=
+    deriv_comp_add_mul_add_mul_eq (hu.differentiable (by exact_mod_cast Nat.succ_ne_zero m)) hk heq
   let P : degreeLT ℝ (m + 1) := (degreeLTEquiv ℝ (m + 1)).symm (fun i ↦ ⟪ψ, c i⟫_ℝ)
-  have h := hscalar (mul_nonneg hk.le hlam) hv P (fun p hp ↦ by
-      rw [hc.dgHeatForm_inner hmode hp, ← intervalIntegral.integral_const_mul]
-      congr 1
-      apply intervalIntegral.integral_congr
-      intro t ht
-      rw [uIcc_of_le zero_le_one] at ht
-      simp only [heq' t ht]
-      ring) τ hτ
+  have h := hscalar (mul_nonneg hk.le hlam) hv P
+    (fun p hp ↦ hc.dgHeatForm_inner_eq hmode heq' hp) τ hτ
   have hP : (P : ℝ[X]).eval τ = ⟪ψ, dgPoly c τ⟫_ℝ := by
     rw [real_inner_comm, dgPoly_inner_eq_eval]
     simp only [P, real_inner_comm ψ]
@@ -525,10 +545,11 @@ theorem exists_sq_inner_dgPoly_sub_le (m : ℕ) :
 /-- **The error of discontinuous Galerkin time stepping between the nodes.** For DG degree
 bound `q`, a positive step length `k`, a symmetric positive semidefinite operator `A` on a
 finite-dimensional real inner product space and a `C^q` solution of `u' + A u = f` on the step
-`[a, a + k]`, the squared error of the DG step at every point of the step is bounded by a
-constant times the squared incoming nodal error plus `k^(2q-1)` times the integral over the
-step of the squared norm of the `q`th derivative of `u`. The constant depends only on `q`, not
-on the operator or the dimension. -/
+`[a, a + k]`, the squared error of the DG step at every point of the step is bounded by
+`C (‖x - u(a)‖² + k^(2q-1) ∫ₐ^{a+k} ‖u^(q)‖²)`, a constant times the sum of the squared incoming
+nodal error and `k^(2q-1)` times the integral over the step of the squared norm of the `q`th
+derivative of `u`. The constant `C` depends only on `q`, not on the operator or the
+dimension. -/
 theorem exists_norm_dgPoly_sub_sq_le (q : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (S : Type*) [NormedAddCommGroup S] [InnerProductSpace ℝ S]
       [FiniteDimensional ℝ S] (A : S →L[ℝ] S), (A : S →ₗ[ℝ] S).IsSymmetric →
@@ -545,30 +566,14 @@ theorem exists_norm_dgPoly_sub_sq_le (q : ℕ) :
   refine ⟨C, hC, fun S _ _ _ A hA hpos a k hk f u hu heq x c hc τ hτ ↦ ?_⟩
   -- Decompose the error in an orthonormal eigenbasis of `A` and bound each mode.
   let b := hA.eigenvectorBasis (n := Module.finrank ℝ S) rfl
-  let lam := hA.eigenvalues (n := Module.finrank ℝ S) rfl
-  have hmode (i : Fin (Module.finrank ℝ S)) (y : S) :
-      ⟪b i, A y⟫_ℝ = lam i * ⟪b i, y⟫_ℝ := by
-    rw [← hA.apply_clm]
-    have he := hA.apply_eigenvectorBasis (n := Module.finrank ℝ S) rfl i
-    simp [b, lam, ← ContinuousLinearMap.coe_coe A, he, real_inner_smul_left]
-  have hlam (i : Fin (Module.finrank ℝ S)) : 0 ≤ lam i :=
-    eigenvalue_nonneg_of_nonneg (hA.hasEigenvalue_eigenvalues rfl i) (fun x ↦ by
-      simpa [real_inner_comm x] using hpos x)
-  have hcomp (i : Fin (Module.finrank ℝ S)) (j : ℕ) (hj : j ≤ m + 1) (t : ℝ) :
-      iteratedDeriv j (fun s ↦ ⟪b i, u s⟫_ℝ) t = ⟪b i, iteratedDeriv j u t⟫_ℝ := by
-    simpa only [Function.comp_def, innerSL_apply_apply] using
-      (innerSL ℝ (b i)).iteratedDeriv_comp_left hu.contDiffAt (i := j) (by exact_mod_cast hj)
   have hmodeErr (i : Fin (Module.finrank ℝ S)) :
       ⟪b i, dgPoly c τ - u (a + k * τ)⟫_ℝ ^ 2 ≤ C * (⟪b i, x - u a⟫_ℝ ^ 2 +
         k ^ (2 * m + 1) * ∫ t in a..(a + k), ⟪b i, iteratedDeriv (m + 1) u t⟫_ℝ ^ 2) := by
-    have hw : ContDiff ℝ (m + 1 : ℕ) (fun s ↦ ⟪b i, u s⟫_ℝ) := by
-      simpa only [Function.comp_def, innerSL_apply_apply] using
-        (innerSL ℝ (b i)).contDiff.comp hu
-    have h := hmodeBound S A (b i) (lam i) (hlam i) (hmode i) a k hk f _ hw (fun t ht ↦ by
-      have hd := hcomp i 1 (Nat.succ_pos m) t
-      simp only [iteratedDeriv_one] at hd
-      rw [hd, ← hmode, ← inner_add_right, heq t ht]) x c hc τ hτ
-    simpa only [hcomp i (m + 1) le_rfl, inner_sub_right] using h
+    have h := hmodeBound S A (b i) _ (eigenvalues_nonneg hA hpos i)
+      (inner_eigenvectorBasis_apply hA i) a k hk f _ (ContDiff.inner ℝ contDiff_const hu)
+      (fun t ht ↦ deriv_inner_add_mul_eq hu (Nat.le_add_left 1 m)
+        (inner_eigenvectorBasis_apply hA i) (heq t ht)) x c hc τ hτ
+    simpa only [iteratedDeriv_inner_left hu _ le_rfl, inner_sub_right] using h
   have hsum (y : S) : ‖y‖ ^ 2 = ∑ i, ⟪b i, y⟫_ℝ ^ 2 := (b.sum_sq_inner_right y).symm
   rw [hsum]
   calc
@@ -583,44 +588,38 @@ theorem exists_norm_dgPoly_sub_sq_le (q : ℕ) :
           fun_prop)]
       simp only [← hsum, show 2 * (m + 1) - 1 = 2 * m + 1 by omega]
 
-/-- **Thomée's estimate between the nodes.** For DG degree bound `q`, a positive uniform step
-length `k`, a symmetric positive semidefinite operator `A` on a finite-dimensional real inner
-product space and a `C^q` function `u` solving `u' + A u = f` on the `n`th step
-`[nk, (n + 1)k]`, the error of a DG solution on that step is bounded at every point by a
-constant times the incoming nodal error at `nk` plus `k^q M`, where `M` bounds the norm of the
-`q`th derivative of `u` on that step. The constant depends only on `q`, not on the operator,
-the dimension, the initial value or the step. -/
+/-- **Thomée's estimate between the nodes, for one step.** For DG degree bound `q`, a positive
+step length `k`, a symmetric positive semidefinite operator `A` on a finite-dimensional real inner
+product space and a `C^q` function `u` solving `u' + A u = f` on the step `[a, a + k]`, the error
+of a DG step from `x` is bounded at every point of the step by `C (‖x - u(a)‖ + k^q M)`, where `M`
+bounds the norm of the `q`th derivative of `u` on the step. The constant `C` depends only on `q`,
+not on the operator, the dimension, the incoming value or the step. -/
 theorem exists_norm_dgPoly_sub_le (q : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (S : Type*) [NormedAddCommGroup S] [InnerProductSpace ℝ S]
       [FiniteDimensional ℝ S] (A : S →L[ℝ] S), (A : S →ₗ[ℝ] S).IsSymmetric →
-      (∀ x, 0 ≤ ⟪A x, x⟫_ℝ) → ∀ k : ℝ, 0 < k → ∀ f u : ℝ → S, ContDiff ℝ q u →
-      ∀ (v : S) (c : ℕ → Fin q → S), IsDGSolution A k f v c → ∀ (n : ℕ) (M : ℝ),
-      (∀ t ∈ Icc (n * k) ((n + 1) * k), deriv u t + A (u t) = f t) →
-      (∀ t ∈ Icc (n * k) ((n + 1) * k), ‖iteratedDeriv q u t‖ ≤ M) → ∀ τ ∈ Icc (0 : ℝ) 1,
-        ‖dgPoly (c n) τ - u ((n + τ) * k)‖ ≤ C * (‖dgNodal v c n - u (n * k)‖ + k ^ q * M) := by
+      (∀ x, 0 ≤ ⟪A x, x⟫_ℝ) → ∀ a k : ℝ, 0 < k → ∀ f u : ℝ → S, ContDiff ℝ q u →
+      (∀ t ∈ Icc a (a + k), deriv u t + A (u t) = f t) → ∀ (x : S) (c : Fin q → S),
+      IsDGStep A k (fun t ↦ f (a + k * t)) x c → ∀ M : ℝ,
+      (∀ t ∈ Icc a (a + k), ‖iteratedDeriv q u t‖ ≤ M) → ∀ τ ∈ Icc (0 : ℝ) 1,
+        ‖dgPoly c τ - u (a + k * τ)‖ ≤ C * (‖x - u a‖ + k ^ q * M) := by
   obtain ⟨C, hC, hstep⟩ := exists_norm_dgPoly_sub_sq_le q
-  refine ⟨√C, Real.sqrt_nonneg _, fun S _ _ _ A hA hpos k hk f u hu v c hc n M heq hM τ hτ ↦ ?_⟩
-  have hc' : IsDGStep A k (fun t ↦ f (n * k + k * t)) (dgNodal v c n) (c n) := by
-    simpa [add_mul, mul_comm k] using (isDGSolution_iff.1 hc) n
-  have hIcc : Icc (n * k) (n * k + k) = Icc (n * k) ((n + 1) * k) := by rw [add_mul, one_mul]
-  have h := hstep S A hA hpos (n * k) k hk f u hu
-    (fun t ht ↦ heq t (hIcc ▸ ht)) (dgNodal v c n) (c n) hc' τ hτ
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM (n * k) ⟨le_rfl, by nlinarith⟩)
+  refine ⟨√C, Real.sqrt_nonneg _, fun S _ _ _ A hA hpos a k hk f u hu heq x c hc M hM τ hτ ↦ ?_⟩
+  have h := hstep S A hA hpos a k hk f u hu heq x c hc τ hτ
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM a ⟨le_rfl, by linarith⟩)
   -- The integral over the step is at most `k M²`.
-  have hint : ∫ t in (n * k)..(n * k + k), ‖iteratedDeriv q u t‖ ^ 2 ≤ k * M ^ 2 := by
+  have hint : ∫ t in a..(a + k), ‖iteratedDeriv q u t‖ ^ 2 ≤ k * M ^ 2 := by
     calc
-      _ ≤ ∫ _ in (n * k)..(n * k + k), M ^ 2 :=
+      _ ≤ ∫ _ in a..(a + k), M ^ 2 :=
         intervalIntegral.integral_mono_on (by linarith)
           (((hu.continuous_iteratedDeriv' q).norm.pow 2).intervalIntegrable _ _)
-          intervalIntegrable_const fun t ht ↦
-            pow_le_pow_left₀ (norm_nonneg _) (hM t (hIcc ▸ ht)) 2
+          intervalIntegrable_const fun t ht ↦ pow_le_pow_left₀ (norm_nonneg _) (hM t ht) 2
       _ = k * M ^ 2 := by simp
-  set E := ‖dgNodal v c n - u (n * k)‖
-  have hq : 0 < q := (isDGStep_iff.1 hc').1
+  set E := ‖x - u a‖
+  have hq : 0 < q := (isDGStep_iff.1 hc).1
   have hpow : k ^ (2 * q - 1) * (k * M ^ 2) = (k ^ q * M) ^ 2 := by
     rw [mul_pow, ← pow_mul, ← mul_assoc, ← pow_succ, show 2 * q - 1 + 1 = q * 2 by omega]
-  have hsq : ‖dgPoly (c n) τ - u ((n + τ) * k)‖ ^ 2 ≤ (√C * (E + k ^ q * M)) ^ 2 := by
-    rw [show ((n : ℝ) + τ) * k = n * k + k * τ by ring, mul_pow, Real.sq_sqrt hC]
+  have hsq : ‖dgPoly c τ - u (a + k * τ)‖ ^ 2 ≤ (√C * (E + k ^ q * M)) ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt hC]
     calc
       _ ≤ C * (E ^ 2 + k ^ (2 * q - 1) * (k * M ^ 2)) :=
         h.trans (mul_le_mul_of_nonneg_left (add_le_add le_rfl
@@ -631,5 +630,29 @@ theorem exists_norm_dgPoly_sub_le (q : ℕ) :
         rw [hpow]
         exact mul_le_mul_of_nonneg_left (by nlinarith only [hE, hkM]) hC
   exact le_of_pow_le_pow_left₀ two_ne_zero (by positivity) hsq
+
+/-- **Thomée's estimate between the nodes.** For DG degree bound `q`, a positive uniform step
+length `k`, a symmetric positive semidefinite operator `A` on a finite-dimensional real inner
+product space and a `C^q` function `u` solving `u' + A u = f` on the `n`th step
+`[nk, (n + 1)k]`, the error of a DG solution on that step is bounded at every point by
+`C (‖U^n - u(nk)‖ + k^q M)`, where `U^n` is the incoming nodal value and `M` bounds the norm of
+the `q`th derivative of `u` on that step. The constant `C` depends only on `q`, not on the
+operator, the dimension, the initial value or the step. -/
+theorem exists_norm_dgPoly_sub_le_of_isDGSolution (q : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (S : Type*) [NormedAddCommGroup S] [InnerProductSpace ℝ S]
+      [FiniteDimensional ℝ S] (A : S →L[ℝ] S), (A : S →ₗ[ℝ] S).IsSymmetric →
+      (∀ x, 0 ≤ ⟪A x, x⟫_ℝ) → ∀ k : ℝ, 0 < k → ∀ f u : ℝ → S, ContDiff ℝ q u →
+      ∀ (v : S) (c : ℕ → Fin q → S), IsDGSolution A k f v c → ∀ (n : ℕ) (M : ℝ),
+      (∀ t ∈ Icc (n * k) ((n + 1) * k), deriv u t + A (u t) = f t) →
+      (∀ t ∈ Icc (n * k) ((n + 1) * k), ‖iteratedDeriv q u t‖ ≤ M) → ∀ τ ∈ Icc (0 : ℝ) 1,
+        ‖dgPoly (c n) τ - u ((n + τ) * k)‖ ≤ C * (‖dgNodal v c n - u (n * k)‖ + k ^ q * M) := by
+  obtain ⟨C, hC, hstep⟩ := exists_norm_dgPoly_sub_le q
+  refine ⟨C, hC, fun S _ _ _ A hA hpos k hk f u hu v c hc n M heq hM τ hτ ↦ ?_⟩
+  have hc' : IsDGStep A k (fun t ↦ f (n * k + k * t)) (dgNodal v c n) (c n) := by
+    simpa [add_mul, mul_comm k] using (isDGSolution_iff.1 hc) n
+  have hIcc : Icc (n * k) (n * k + k) = Icc (n * k) ((n + 1) * k) := by rw [add_mul, one_mul]
+  rw [show ((n : ℝ) + τ) * k = n * k + k * τ by ring]
+  exact hstep S A hA hpos (n * k) k hk f u hu (fun t ht ↦ heq t (hIcc ▸ ht)) (dgNodal v c n)
+    (c n) hc' M (fun t ht ↦ hM t (hIcc ▸ ht)) τ hτ
 
 end TauCeti

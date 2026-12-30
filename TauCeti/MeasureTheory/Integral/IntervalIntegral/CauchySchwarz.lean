@@ -21,6 +21,10 @@ estimate that turns an `L²` bound on a derivative into a uniform Hölder modulu
 `|f(t₂) - f(t₁)| ≤ √(t₂ - t₁) ‖f'‖_{L²}`, as in the Sobolev embedding `W^{1,2} ⊆ C^{1/2}` in one
 dimension.
 
+Young's inequality `∫ₐᵇ f g ≤ δ / 2 ∫ₐᵇ f² + 1 / (2δ) ∫ₐᵇ g²` for `δ > 0` and square integrable
+`f`, `g` (`TauCeti.integral_mul_le_integral_sq_add_integral_sq`) is the form used in energy
+estimates.
+
 It is the set-integral Cauchy–Schwarz inequality
 `TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq` on `(a, b]`, restated for interval
 integrals and with square roots taken.
@@ -72,6 +76,20 @@ theorem integral_le_sqrt_mul_sqrt_integral_sq {g : ℝ → ℝ} {a b : ℝ} (hab
     ← intervalIntegral.integral_of_le hab] at h
   rw [← Real.sqrt_mul (sub_nonneg.2 hab)]
   exact Real.le_sqrt_of_sq_le h
+
+/-- **Young's inequality on an interval.** For `a ≤ b`, `0 < δ` and functions `f`, `g` that are
+square integrable on `(a, b]`, `∫ₐᵇ f g ≤ δ / 2 ∫ₐᵇ f² + 1 / (2δ) ∫ₐᵇ g²`. -/
+theorem integral_mul_le_integral_sq_add_integral_sq {f g : ℝ → ℝ} {a b δ : ℝ} (hab : a ≤ b)
+    (hδ : 0 < δ) (hf : MemLp f 2 (volume.restrict (Ioc a b)))
+    (hg : MemLp g 2 (volume.restrict (Ioc a b))) :
+    ∫ t in a..b, f t * g t ≤
+      δ / 2 * (∫ t in a..b, f t ^ 2) + 1 / (2 * δ) * ∫ t in a..b, g t ^ 2 := by
+  have h := integral_mul_inner_le (ν := volume.restrict (Ioc a b)) (w := fun _ ↦ (1 : ℝ))
+    (G := g) (η := f) (fun _ ↦ zero_le_one)
+    (by simpa only [one_mul] using hf.integrable_norm_pow' (p := 2))
+    (by simpa only [one_mul] using hg.integrable_norm_pow' (p := 2)) hδ
+  simpa only [one_mul, Real.norm_eq_abs, sq_abs, Real.inner_apply, mul_comm (g _),
+    ← intervalIntegral.integral_of_le hab] using h
 
 /-- **Hölder's inequality on an interval.** For `a ≤ b`, `1 ≤ α` and `‖u‖ ^ α` integrable on
 `[a, b]`, `∫ₐᵇ ‖u‖ ≤ (b - a) ^ (1 - 1 / α) (∫ₐᵇ ‖u‖ ^ α) ^ (1 / α)`. For `α = 2` this is

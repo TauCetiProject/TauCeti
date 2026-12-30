@@ -22,7 +22,7 @@ at the right endpoint and the first `m` integral moments. These conditions deter
 a polynomial of degree at most `m` uniquely. Its uniform error is bounded, up to a
 constant depending only on `m`, by the uniform error of any polynomial of that degree.
 For a function of class `C^(m+1)` its error is therefore bounded, pointwise and in `L²`,
-by the `L²` norm of the `(m+1)`st derivative.
+by a constant depending only on `m` times the `L²` norm of the `(m+1)`st derivative.
 
 ## References
 
