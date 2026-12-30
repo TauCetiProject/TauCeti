@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors, Paulo Duarte
 -/
 module
 
-import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import TauCeti.LinearAlgebra.Complex.Finrank
