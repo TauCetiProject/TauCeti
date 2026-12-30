@@ -331,13 +331,13 @@ theorem exists_finset_dist_lt (hf : IsCadlag f)
 /-- Before any horizon `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`, the jump
 at `t` being measured from the left value `f' t`, the limit of the path along the times strictly
 before `t`. Unlike `IsCadlag.finite_setOf_dist_leftLim_gt`, this version counts the jumps from the
-predecessor of `t` when there is one. The hypothesis is void at `⊥`, where `f'` is arbitrary. -/
+predecessor of `t` when there is one. The left values are only constrained on `(⊥, T]`. -/
 theorem finite_setOf_dist_gt_of_tendsto_coe_Iio {X E : Type*}
     [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X] [OrderTopology X]
-    [PseudoMetricSpace E] {f f' : X → E} (hf : IsCadlag f)
-    (hf' : ∀ t, Tendsto (fun s : Iio t ↦ f s) atTop (𝓝 (f' t))) {ε : ℝ} (hε : 0 < ε) (T : X) :
+    [PseudoMetricSpace E] {f f' : X → E} (hf : IsCadlag f) {T : X}
+    (hf' : ∀ t ∈ Ioc ⊥ T, Tendsto (fun s : Iio t ↦ f s) atTop (𝓝 (f' t))) {ε : ℝ} (hε : 0 < ε) :
     ({t | ε < dist (f' t) (f t)} ∩ Iic T).Finite := by
-  obtain ⟨F, hF, -⟩ := hf.exists_finset_dist_lt (a := ⊥) (b := T) (fun s _ ↦ hf' s) hε
+  obtain ⟨F, hF, -⟩ := hf.exists_finset_dist_lt hf' hε
   refine ((F.finite_toSet.image Subtype.val).insert ⊥).subset fun t ⟨ht, htT⟩ ↦ ?_
   refine (eq_or_ne t ⊥).imp_right fun ht₀ ↦ ⟨⟨t, bot_lt_iff_ne_bot.2 ht₀, htT⟩, ?_, rfl⟩
   by_contra h

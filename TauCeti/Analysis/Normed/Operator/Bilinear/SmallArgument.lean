@@ -10,11 +10,11 @@ public import Mathlib.Analysis.Normed.Operator.Bilinear
 /-!
 # Continuous bilinear maps at small arguments
 
-A continuous map `B` of two variables, semilinear in each, satisfies `‖B u v‖ ≤ ε * ‖v‖` for all
-`v`, uniformly for `u` in a suitable ball about `0`
-(`ContinuousLinearMap.exists_forall_norm_apply_apply_le`). For instance, if the increments of a
-path `f` are small, then the increments of `f` and `g` paired by `B` are small compared to those of
-`g`.
+Let `B` be a continuous map of two variables, semilinear in each with respect to isometric scalar
+homomorphisms. For every `ε > 0`, it satisfies `‖B u v‖ ≤ ε * ‖v‖` for all `v`, uniformly for `u` in
+a suitable ball about `0` (`ContinuousLinearMap.exists_forall_norm_apply_apply_le`). For instance,
+if the increments of a path `f` are small, then the increments of `f` and `g` paired by `B` are
+small compared to those of `g`.
 -/
 
 public section
