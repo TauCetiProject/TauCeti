@@ -238,6 +238,10 @@ compactly supported weight `ψ`
 
 ## Attribution
 
+The half-line equivalences `locallyIntegrableOn_Ici_comp_mul_left_iff` and
+`locallyIntegrableOn_Ici_comp_add_right_iff` adapt B. Braams’s local integrability lemmas
+in `lean-SFIT`, `SFIT/Laplace/Substitution.lean`.
+
 The characterization uses Mathlib's `exists_open_between_and_isCompact_closure`
 to find relatively compact open neighborhoods of individual points.
 Compact localization adapts Mathlib's `LocallyIntegrable.integrableOn_nhds_isCompact` to
@@ -392,6 +396,32 @@ theorem LocallyIntegrableOn.integrable_smul_comp_add_smul {G : Type*} [NormedAdd
     mul_le_mul_of_nonneg_left hzR hε.le)]
 
 end MeasureTheory
+
+/-- For an additive Haar measure and `c > 0`, the dilated function `x ↦ f (c * x)` is locally
+integrable on `[a, ∞)` if and only if `f` is locally integrable on `[c * a, ∞)`. -/
+theorem MeasureTheory.locallyIntegrableOn_Ici_comp_mul_left_iff {E : Type*} [TopologicalSpace E]
+    [ESeminormedAddMonoid E] {μ : Measure ℝ} [μ.IsAddHaarMeasure] {f : ℝ → E}
+    {a c : ℝ} (hc : 0 < c) :
+    LocallyIntegrableOn (fun x ↦ f (c * x)) (Ici a) μ ↔
+      LocallyIntegrableOn f (Ici (c * a)) μ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_smul_of_mapsTo hc.ne' fun x hx ↦
+    mul_le_mul_of_nonneg_left (mem_Ici.1 hx) hc.le⟩
+  have := h.comp_smul_of_mapsTo (inv_ne_zero hc.ne') (V := Ici (c * a)) fun x hx ↦
+    (le_inv_mul_iff₀ hc).2 hx
+  simpa only [smul_eq_mul, mul_inv_cancel_left₀ hc.ne'] using this
+
+/-- For a right-translation-invariant measure, the translated
+function `x ↦ f (x + c)` is locally integrable on `[a, ∞)` if and only if `f`
+is locally integrable on `[a + c, ∞)`. -/
+theorem MeasureTheory.locallyIntegrableOn_Ici_comp_add_right_iff {E : Type*} [TopologicalSpace E]
+    [ContinuousENorm E] {μ : Measure ℝ} [μ.IsAddRightInvariant] {f : ℝ → E} {a c : ℝ} :
+    LocallyIntegrableOn (fun x ↦ f (x + c)) (Ici a) μ ↔
+      LocallyIntegrableOn f (Ici (a + c)) μ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_add_right_of_mapsTo fun x hx ↦
+    add_le_add_left (mem_Ici.1 hx) c⟩
+  have := h.comp_add_right_of_mapsTo (h := -c) (V := Ici (a + c)) fun x hx ↦
+    le_add_neg_iff_add_le.2 hx
+  simpa only [neg_add_cancel_right] using this
 
 namespace MeasureTheory
 

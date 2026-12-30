@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Topology.Algebra.Field
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 
 /-!
@@ -29,12 +28,6 @@ used to relate beta integrals and Jacobi weights.
 `x ≤ a + c` to `c` times an integral over the fixed interval `[0, 1]`, in which `x` appears only
 through a cut-off. This is the form in which iterated coordinate integrals over a box are
 parametrized by the unit cube.
-
-Local integrability on a half-line `[a, ∞)` is carried by dilations and translations to local
-integrability on the image half-line (`MeasureTheory.locallyIntegrableOn_Ici_comp_mul_left_iff`,
-`MeasureTheory.locallyIntegrableOn_Ici_comp_add_right_iff`), and it does not depend on the endpoint
-as long as the function is integrable between the two endpoints
-(`IntervalIntegrable.locallyIntegrableOn_Ici_iff`).
 -/
 
 public section
@@ -80,44 +73,6 @@ theorem IntervalIntegrable.comp_two_mul_sub_one_iff {E : Type*} [NormedAddCommGr
     (b := 1 + 1) two_ne_zero).trans
     (IntervalIntegrable.comp_sub_right_iff (f := f) (a := -1) (b := 1) (c := 1))
   rwa [show (-1 + 1 : ℝ) / 2 = 0 by norm_num, show (1 + 1 : ℝ) / 2 = 1 by norm_num] at h
-
-/-- For `c > 0`, the dilated function `x ↦ f (c * x)` is locally integrable on `[a, ∞)` if and
-only if `f` is locally integrable on `[c * a, ∞)`. -/
-theorem MeasureTheory.locallyIntegrableOn_Ici_comp_mul_left_iff {E : Type*} [TopologicalSpace E]
-    [ESeminormedAddMonoid E] {f : ℝ → E} {a c : ℝ} (hc : 0 < c) :
-    LocallyIntegrableOn (fun x ↦ f (c * x)) (Ici a) ↔ LocallyIntegrableOn f (Ici (c * a)) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_smul_of_mapsTo hc.ne' fun x hx ↦
-    mul_le_mul_of_nonneg_left (mem_Ici.1 hx) hc.le⟩
-  have := h.comp_smul_of_mapsTo (inv_ne_zero hc.ne') (V := Ici (c * a)) fun x hx ↦
-    (le_inv_mul_iff₀ hc).2 hx
-  simpa only [smul_eq_mul, mul_inv_cancel_left₀ hc.ne'] using this
-
-/-- The translated function `x ↦ f (x + c)` is locally integrable on `[a, ∞)` if and only if `f`
-is locally integrable on `[a + c, ∞)`. -/
-theorem MeasureTheory.locallyIntegrableOn_Ici_comp_add_right_iff {E : Type*} [TopologicalSpace E]
-    [ContinuousENorm E] {f : ℝ → E} {a c : ℝ} :
-    LocallyIntegrableOn (fun x ↦ f (x + c)) (Ici a) ↔ LocallyIntegrableOn f (Ici (a + c)) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_add_right_of_mapsTo fun x hx ↦
-    add_le_add_left (mem_Ici.1 hx) c⟩
-  have := h.comp_add_right_of_mapsTo (h := -c) (V := Ici (a + c)) fun x hx ↦
-    le_add_neg_iff_add_le.2 hx
-  simpa only [neg_add_cancel_right] using this
-
-/-- If `f` is integrable between `a` and `b`, in either order, then `f` is locally integrable on
-`[a, ∞)` if and only if it is locally integrable on `[b, ∞)`. -/
-theorem IntervalIntegrable.locallyIntegrableOn_Ici_iff {E : Type*} [TopologicalSpace E]
-    [ENormedAddMonoid E] [TopologicalSpace.PseudoMetrizableSpace E] {f : ℝ → E} {μ : Measure ℝ}
-    [NullSingletonClass μ] {a b : ℝ} (hf : IntervalIntegrable f μ a b) :
-    LocallyIntegrableOn f (Ici a) μ ↔ LocallyIntegrableOn f (Ici b) μ := by
-  have key {a b : ℝ} (hf : IntervalIntegrable f μ a b) (hb : LocallyIntegrableOn f (Ici b) μ) :
-      LocallyIntegrableOn f (Ici a) μ := by
-    refine locallyIntegrableOn_Ici_of_integrableOn_Icc fun T hT ↦
-      (integrableOn_congr_set_ae Ioc_ae_eq_Icc).1
-        ((intervalIntegrable_iff_integrableOn_Ioc_of_le hT).1 ?_)
-    rcases le_total T b with hTb | hbT
-    · exact hf.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le hT hTb))
-    · exact hf.trans (hb.integrableOn_uIcc_of_Ici hbT).intervalIntegrable
-  exact ⟨key hf.symm, key hf⟩
 
 namespace intervalIntegral
 

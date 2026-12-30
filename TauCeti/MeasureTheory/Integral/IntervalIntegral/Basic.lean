@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment.Basic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.Path.Extend.Basic
 
@@ -152,12 +153,31 @@ not belong to any particular application.
   `∫ t in a..b, f t`.
 * `Path.intervalIntegral_extend_fract`: over `[0, 1]`, a loop read at the fractional part of the
   time has the same integrals as the loop itself.
+* `IntervalIntegrable.locallyIntegrableOn_Ici_iff`: changing the endpoint of a half-line preserves
+  local integrability if the function is integrable between the endpoints. This adapts a lemma
+  from B. Braams’s `lean-SFIT`, `SFIT/Laplace/Substitution.lean`.
 -/
 
 public section
 
 open MeasureTheory Set
 open scoped ComplexConjugate
+
+/-- If `f` is integrable between `a` and `b`, in either order, then `f` is locally integrable on
+`[a, ∞)` if and only if it is locally integrable on `[b, ∞)`. -/
+theorem IntervalIntegrable.locallyIntegrableOn_Ici_iff {E : Type*} [TopologicalSpace E]
+    [ENormedAddMonoid E] [TopologicalSpace.PseudoMetrizableSpace E] {f : ℝ → E} {μ : Measure ℝ}
+    [NullSingletonClass μ] {a b : ℝ} (hf : IntervalIntegrable f μ a b) :
+    LocallyIntegrableOn f (Ici a) μ ↔ LocallyIntegrableOn f (Ici b) μ := by
+  have key {a b : ℝ} (hf : IntervalIntegrable f μ a b) (hb : LocallyIntegrableOn f (Ici b) μ) :
+      LocallyIntegrableOn f (Ici a) μ := by
+    refine locallyIntegrableOn_Ici_of_integrableOn_Icc fun T hT ↦
+      (integrableOn_congr_set_ae Ioc_ae_eq_Icc).1
+        ((intervalIntegrable_iff_integrableOn_Ioc_of_le hT).1 ?_)
+    rcases le_total T b with hTb | hbT
+    · exact hf.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le hT hTb))
+    · exact hf.trans (hb.integrableOn_uIcc_of_Ici hbT).intervalIntegrable
+  exact ⟨key hf.symm, key hf⟩
 
 /-- A nondecreasing integrand gives a supporting line for its primitive at either endpoint,
 even if the integrand has a jump there. -/

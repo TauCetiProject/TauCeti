@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Improper.Basic
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Complex
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Linear substitutions in the improper Laplace transform
@@ -28,12 +29,13 @@ have a convergent Laplace integral while `f` is not locally integrable on `[0, �
 ## Main results
 
 * `TauCeti.hasImproperLaplace_comp_mul_left_iff`, `TauCeti.hasImproperLaplace_cexp_mul_smul_iff`,
-  `TauCeti.hasImproperLaplace_indicator_comp_sub_iff`, `TauCeti.hasImproperLaplace_comp_add_iff`:
+  `TauCeti.hasImproperLaplace_indicator_comp_sub_iff`,
+  `IntervalIntegrable.hasImproperLaplace_comp_add_iff`:
   the four rules for a given value of the transform.
 * `TauCeti.improperLaplaceConvergent_comp_mul_left_iff`,
   `TauCeti.improperLaplaceConvergent_cexp_mul_smul_iff`,
   `TauCeti.improperLaplaceConvergent_indicator_comp_sub_iff`,
-  `TauCeti.improperLaplaceConvergent_comp_add_iff`: the equivalences of convergence.
+  `IntervalIntegrable.improperLaplaceConvergent_comp_add_iff`: the equivalences of convergence.
 * `TauCeti.improperLaplace_comp_mul_left`, `TauCeti.improperLaplace_cexp_mul_smul`,
   `TauCeti.improperLaplace_indicator_comp_sub`: the first three rules for the function
   `TauCeti.improperLaplace`, also where the integrals diverge and both sides are `0`.
@@ -160,7 +162,8 @@ theorem improperLaplace_cexp_mul_smul :
 /-- **Advance rule.** If `f` is integrable between `0` and `b`, the improper Laplace integral of
 `t ↦ f(t + b)` converges at `s` to `e^{sb} (F - ∫₀^b e^{-st} f(t) dt)` if and only if that of `f`
 converges at `s` to `F`. The shift `b` may be negative. -/
-theorem hasImproperLaplace_comp_add_iff (hf : IntervalIntegrable f volume 0 b) :
+theorem _root_.IntervalIntegrable.hasImproperLaplace_comp_add_iff
+    (hf : IntervalIntegrable f volume 0 b) :
     HasImproperLaplace (fun t : ℝ ↦ f (t + b)) s
         (cexp (s * b) • (F - ∫ t in (0 : ℝ)..b, cexp (-s * t) • f t)) ↔
       HasImproperLaplace f s F := by
@@ -192,12 +195,13 @@ theorem hasImproperLaplace_comp_add_iff (hf : IntervalIntegrable f volume 0 b) :
 
 /-- If `f` is integrable between `0` and `b`, the improper Laplace integral of `t ↦ f(t + b)`
 converges at `s` if and only if that of `f` does. -/
-theorem improperLaplaceConvergent_comp_add_iff (hf : IntervalIntegrable f volume 0 b) :
+theorem _root_.IntervalIntegrable.improperLaplaceConvergent_comp_add_iff
+    (hf : IntervalIntegrable f volume 0 b) :
     ImproperLaplaceConvergent (fun t : ℝ ↦ f (t + b)) s ↔ ImproperLaplaceConvergent f s :=
   improperLaplaceConvergent_iff_of_forall_iff
     ((MulAction.surjective₀ (Complex.exp_ne_zero (s * b))).comp
       (Equiv.subRight (∫ t in (0 : ℝ)..b, cexp (-s * t) • f t)).surjective) fun _ ↦
-    hasImproperLaplace_comp_add_iff hf
+    hf.hasImproperLaplace_comp_add_iff
 
 /-- If `f` is integrable between `0` and `b` and its improper Laplace integral converges at `s`,
 the improper Laplace transform of `t ↦ f(t + b)` at `s` is
@@ -206,7 +210,7 @@ theorem ImproperLaplaceConvergent.improperLaplace_comp_add (h : ImproperLaplaceC
     (hf : IntervalIntegrable f volume 0 b) :
     improperLaplace (fun t : ℝ ↦ f (t + b)) s =
       cexp (s * b) • (improperLaplace f s - ∫ t in (0 : ℝ)..b, cexp (-s * t) • f t) :=
-  ((hasImproperLaplace_comp_add_iff hf).2 h.hasImproperLaplace).improperLaplace_eq
+  (hf.hasImproperLaplace_comp_add_iff.2 h.hasImproperLaplace).improperLaplace_eq
 
 /-! ### Delay -/
 
@@ -231,8 +235,8 @@ theorem hasImproperLaplace_indicator_comp_sub_iff (hb : 0 ≤ b) :
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
     rw [hg, indicator_of_mem (mem_Ici.2 (le_add_of_nonneg_left (mem_Ioi.1 ht).le)),
       add_sub_cancel_right]
-  rw [← hasImproperLaplace_comp_add_iff hgi, hgI, sub_zero, smul_smul, ← Complex.exp_add, neg_mul,
-    add_neg_cancel, Complex.exp_zero, one_smul]
+  rw [← hgi.hasImproperLaplace_comp_add_iff, hgI, sub_zero]
+  simp only [neg_mul, Complex.exp_neg, smul_inv_smul₀ (Complex.exp_ne_zero _)]
   exact ⟨fun h ↦ h.congr_ae hgf, fun h ↦ h.congr_ae hgf.symm⟩
 
 /-- For `b ≥ 0`, the improper Laplace integral of the delayed function
