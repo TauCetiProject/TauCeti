@@ -13,10 +13,10 @@ import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
 
 The character of an infinite-dimensional smooth representation `ρ` of a group `G` is a
 distribution, `f ↦ tr (∫ f(h) ρ(h) dμ(h))`. For the group of points of a reductive group over a
-nonarchimedean local field of characteristic zero and an admissible complex representation `ρ`,
-Harish-Chandra proved that on the regular semisimple elements this distribution is given by a
-locally constant function `Θ_ρ`. This file defines the value of `Θ_ρ` at one element, for general
-coefficients and without assuming that theorem: `ρ` **has character value `c` at `g`** when
+nonarchimedean local field of characteristic zero and an admissible complex representation `ρ` of
+finite length, Harish-Chandra proved that on the regular semisimple elements this distribution is
+given by a locally constant function `Θ_ρ`. This file defines the value of `Θ_ρ` at one element, for
+general coefficients and without assuming that theorem: `ρ` **has character value `c` at `g`** when
 
 `tr.dist(ρ)(f, μ) = c · ∫ f dμ`
 
