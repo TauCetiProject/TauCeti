@@ -147,10 +147,10 @@ theorem levelLatticeDualShift_inv (S : Finset (HeightOneSpectrum (𝓞 E))) (l :
   rw [levelLatticeDualShift_def, finiteAdelicUnitaryGroup.diagonalModification_inv, inv_inv]
 
 open Classical in
-/-- On a set of places containing no conjugate pair, multiplying the mirror shift by the
-uniform diagonal modification by `N` gives the direct shift. -/
+/-- Multiplying the mirror shift by the uniform diagonal modification by `N` gives the direct
+shift. -/
 theorem levelLatticeDualShift_mul_diagonalModification_eq_levelLatticeShift
-    {S : Finset (HeightOneSpectrum (𝓞 E))} (hS : ∀ w ∈ S, w.conjPlace ∉ S) (l : ι) :
+    (S : Finset (HeightOneSpectrum (𝓞 E))) (l : ι) :
     D.levelLatticeDualShift S l *
       finiteAdelicUnitaryGroup.diagonalModification S
         (Units.mk0 (D.N : ℚ) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero)) l =
@@ -168,12 +168,9 @@ theorem levelLatticeDualShift_mul_diagonalModification_eq_levelLatticeShift
     by_cases ha : a = l
     · subst ha
       simp only [ite_true]
-      by_cases hw : w ∈ S
-      · have hwc : w.conjPlace ∉ S := hS w hw
-        by_cases hπ : w ∈ D.levelPrimePlaces <;> simp [hw, hwc, hπ, hN_ne w]
-      · by_cases hwc : w.conjPlace ∈ S
-        · by_cases hπ : w.conjPlace ∈ D.levelPrimePlaces <;> simp [hw, hwc, hπ, hN_ne w]
-        · simp [hw, hwc]
+      by_cases hw : w ∈ S <;> by_cases hwc : w.conjPlace ∈ S <;>
+        by_cases hπ : w ∈ D.levelPrimePlaces <;> by_cases hπc : w.conjPlace ∈ D.levelPrimePlaces <;>
+        simp [hw, hwc, hπ, hπc, hN_ne w]
     · simp [ha]
   · simp [hab]
 

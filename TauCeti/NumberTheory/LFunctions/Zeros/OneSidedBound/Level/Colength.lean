@@ -109,15 +109,23 @@ theorem sumSourceDegree_def (a : Fin n₀) :
           ∑ τ : InfinitePlace E, (T τ).weight a :=
   (rfl)
 
+/-- Helper: multiplying the sum of row-`a` weights over all source-weight tableau tuples by the
+source rank equals the number of tableau tuples times the total diagram size. -/
+private theorem sourceRank_mul_sum_weight (a : Fin n₀) :
+    n₀ * ∑ T : ∀ τ : InfinitePlace E, BoundedSSYT n₀ (D.sourceWeightDiagram τ),
+        ∑ τ : InfinitePlace E, (T τ).weight a =
+      Fintype.card (∀ τ : InfinitePlace E, BoundedSSYT n₀ (D.sourceWeightDiagram τ)) *
+        ∑ τ : InfinitePlace E, (D.sourceWeightDiagram τ).card := by
+  simpa only [Fintype.card_prod, Fintype.card_unique, one_mul, Fintype.sum_prod_type,
+    Finset.univ_unique, Finset.sum_singleton] using
+    BoundedSSYT.card_mul_sum_prod_sum_weight_apply (C := Unit) D.sourceWeightDiagram a
+
 /-- The total degree `sumSourceDegree a` is independent of the row `a`. -/
 theorem sumSourceDegree_eq (a b : Fin n₀) : D.sumSourceDegree a = D.sumSourceDegree b := by
   have hpos : 0 < n₀ := Nat.zero_lt_of_lt D.one_lt_sourceRank
-  have ha := BoundedSSYT.card_mul_sum_prod_sum_weight_apply (C := Unit) D.sourceWeightDiagram a
-  have hb := BoundedSSYT.card_mul_sum_prod_sum_weight_apply (C := Unit) D.sourceWeightDiagram b
-  simp only [Fintype.card_prod, Fintype.card_unique, one_mul, Fintype.sum_prod_type,
-    Finset.univ_unique, Finset.sum_singleton] at ha hb
-  exact Nat.eq_of_mul_eq_mul_left hpos (by rw [sumSourceDegree_def, sumSourceDegree_def,
-    mul_left_comm, mul_left_comm n₀, ha, hb])
+  exact Nat.eq_of_mul_eq_mul_left hpos (by
+    rw [sumSourceDegree_def, sumSourceDegree_def, mul_left_comm, mul_left_comm n₀,
+      D.sourceRank_mul_sum_weight a, D.sourceRank_mul_sum_weight b])
 
 variable [∀ τ : InfinitePlace (P.hostField (22 * D.e)),
     DecidableEq (BoundedSSYT ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e) (D.sourceWeightDiagram τ))]
@@ -127,10 +135,8 @@ times the total number of boxes in the source weight diagrams. -/
 theorem mul_sumSourceDegree_eq (a : Fin n₀) :
     n₀ * D.sumSourceDegree a =
       finrank ℂ D.sourceForms * ∑ τ : InfinitePlace E, (D.sourceWeightDiagram τ).card := by
-  have htab := BoundedSSYT.card_mul_sum_prod_sum_weight_apply (C := Unit) D.sourceWeightDiagram a
-  simp only [Fintype.card_prod, Fintype.card_unique, one_mul, Fintype.sum_prod_type,
-    Finset.univ_unique, Finset.sum_singleton] at htab
-  rw [sumSourceDegree_def, mul_left_comm, htab, ← mul_assoc, D.finrank_sourceForms]
+  rw [sumSourceDegree_def, mul_left_comm, D.sourceRank_mul_sum_weight a, ← mul_assoc,
+    D.finrank_sourceForms]
 
 /-- **Mean-degree bound.** The source rank times `sumSourceDegree a` is at most
 `finrank ℂ D.sourceForms * (f * (x * D.b))`. -/
@@ -313,7 +319,8 @@ private theorem weylGauge_at_levelLatticeShift_eq_of_rep
           (φ.val.val r).coords := by
         rw [← mul_inv_cancel_left d (r * (k.val * δ₀)),
           weylGauge_padicComponents_mul D.N σ d
-            (integralOn_antitone (D.range_padicPrime_subset_conjInducedLevelPlaces j) hpt)]
+            (integralOn_antitone (Set.range_subset_iff.2 (D.padicPrime_conj_embedding_mem j))
+              hpt)]
 
 /-- Helper: the gauge at the uniform `N`-diagonal modification on `Σ_N` is at most `1` whenever
 the `N⁻¹`-scaled marked-row coordinates lie in `𝒪`. -/
@@ -349,18 +356,7 @@ private theorem weylGauge_diagonalModification_le_one_of_markedRowScale
     pi_norm_le_iff_of_nonneg zero_le_one]
   intro T
   have hT := RingHom.mem_integralScalarSubring.mp (hv T)
-  rw [repr_markedRowScale] at hT
-  have hrepr : (Basis.piTensorProduct fun τ ↦
-      Pi.basisFun ℂ (BoundedSSYT n₀ (D.sourceWeightDiagram τ))).repr
-      (prodSchurRepEquivPiExternalTensor (R := ℂ) (N := fun _ ↦ n₀)
-        D.sourceWeightDiagram 0 v) T = v T := by
-    change ((Basis.piTensorProduct fun τ ↦
-      Pi.basisFun ℂ (BoundedSSYT n₀ (D.sourceWeightDiagram τ))).equivFun _) T = _
-    rw [← prodSchurRepEquivPiExternalTensor_symm_apply (N := fun _ ↦ n₀)
-      (μ := D.sourceWeightDiagram) (e := (0 : InfinitePlace E → ℤ))]
-    exact congrFun ((prodSchurRepEquivPiExternalTensor (R := ℂ) (N := fun _ ↦ n₀)
-      D.sourceWeightDiagram 0).symm_apply_apply v) T
-  rw [hrepr, map_mul, map_prod] at hT
+  rw [repr_markedRowScale, repr_prodSchurRepEquivPiExternalTensor_apply, map_mul, map_prod] at hT
   rw [Matrix.mulVec_diagonal, Function.comp_apply]
   convert hT using 3
   refine Finset.prod_congr rfl fun τ _ ↦ ?_
@@ -369,6 +365,66 @@ private theorem weylGauge_diagonalModification_le_one_of_markedRowScale
   · intro a _ ha; simp [ha]
   · intro h; exact (h (Finset.mem_univ _)).elim
 
+omit [∀ τ : InfinitePlace (P.hostField (22 * D.e)),
+    DecidableEq (BoundedSSYT ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e) (D.sourceWeightDiagram τ))]
+  [NormedField F] [IsUltrametricDist F] [Fact D.N.Prime] [NormedAlgebra ℚ_[D.N] F] in
+/-- Helper: summing row-`a` weights over the product of double-coset classes and basis tableau
+tuples yields `D.sumSourceDegree a`. -/
+private theorem sum_prod_weight_eq_sumSourceDegree
+    [Fintype (DoubleCoset.Quotient
+      ((X₀).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n₀)))
+      (D.sourceLevel : Set (finiteAdelicUnitaryGroup E (Fin n₀))))] (a : Fin n₀) :
+    ∑ p : DoubleCoset.Quotient
+        ((X₀).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n₀)))
+        (D.sourceLevel : Set (finiteAdelicUnitaryGroup E (Fin n₀))) ×
+        (∀ τ : InfinitePlace E, BoundedSSYT n₀ (D.sourceWeightDiagram τ)),
+      ∑ τ : InfinitePlace E, (p.2 τ).weight a = D.sumSourceDegree a := by
+  rw [sumSourceDegree_def, Fintype.sum_prod_type]
+  simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Nat.card_eq_fintype_card]
+
+/-- Helper: if a source form has `𝒪`-integral `N⁻¹`-scaled marked-row coordinates at adapted
+class representatives `r c`, then it lies in `D.integralSourceFormsAt D.N j δ₀`. -/
+private theorem mem_integralSourceFormsAt_levelLatticeShift_of_markedRowIntegralVectors
+    (γ : DoubleCoset.Quotient
+      ((X₀).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n₀)))
+      (D.sourceLevel : Set (finiteAdelicUnitaryGroup E (Fin n₀))) →
+      finiteAdelicUnitaryGroup E (Fin n₀))
+    (hγ : ∀ c, γ c ∈ (X₀).finiteRationalPoints)
+    (h_diag : ∀ c,
+      (diagonalModification Σ_N
+        (Units.mk0 (D.N : ℚ) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero)) D.sourceRow)⁻¹ *
+        (γ c * (c.out * δ₀ᵛ)) *
+        (diagonalModification Σ_N
+          (Units.mk0 (D.N : ℚ) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero)) D.sourceRow)⁻¹⁻¹ ∈
+        integralOn E (Fin n₀) (Σ_N : Set _))
+    (e : DoubleCoset.Quotient
+      ((X₀).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n₀)))
+      (D.sourceLevel : Set (finiteAdelicUnitaryGroup E (Fin n₀))) →
+      D.sourceForms →ₗ[ℂ]
+        ⨂[ℂ] τ : InfinitePlace E, (BoundedSSYT n₀ (D.sourceWeightDiagram τ) → ℂ))
+    (he : ∀ c φ, e c φ = prodSchurRepEquivPiExternalTensor (R := ℂ) (N := fun _ ↦ n₀)
+      D.sourceWeightDiagram 0 (φ.val.val (γ c * c.out)).coords)
+    {φ : D.sourceForms}
+    (hφ : φ ∈ markedRowIntegralVectors D.sourceWeightDiagram (fun _ ↦ D.sourceRow) 𝒪 e
+      (fun _ ↦ (D.N : ℂ)⁻¹)) :
+    φ ∈ D.integralSourceFormsAt D.N j δ₀ := by
+  classical
+  rw [D.mem_integralSourceFormsAt]
+  intro g
+  let c := DoubleCoset.mk (X₀).finiteRationalPoints D.sourceLevel g
+  obtain ⟨γ₀, hγ₀⟩ := (X₀).mem_finiteRationalPoints_iff.mp (hγ c)
+  have hratio : δ₀ᵛ * diagonalModification Σ_N
+      (Units.mk0 (D.N : ℚ) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero)) D.sourceRow = δ₀ :=
+    D.levelLatticeDualShift_mul_diagonalModification_eq_levelLatticeShift Σ_N D.sourceRow
+  rw [D.weylGauge_at_levelLatticeShift_eq_of_rep j φ (r := γ c * c.out) (γ₀ := γ₀)
+    (by simp only [c, show (X₀).finiteRationalEmbedding γ₀ = γ c from
+      Subtype.ext (by rw [FramedHermitianSpace.coe_finiteRationalEmbedding, hγ₀])])
+    ((X₀).finiteRationalEmbedding_classRationalPart_mul_rep_mul D.sourceLevel
+      (c := Quotient.out) (fun q ↦ q.out_eq') g)
+    (by simpa only [← hratio, inv_inv, mul_assoc] using h_diag c)]
+  exact D.weylGauge_diagonalModification_le_one_of_markedRowScale j _
+    (by simpa only [he c φ] using (mem_markedRowIntegralVectors_iff ..).mp hφ c)
+
 /-- **Colength of directly shifted integral source forms inside mirror-shifted integral source
 forms.** Over `𝒪`, the colength of `𝒜^L` in `𝒜^∨` divides `N ^ D.sumSourceDegree D.sourceRow`. -/
 theorem colengthDvd_integralSourceFormsAt_levelLatticeShift :
@@ -376,6 +432,7 @@ theorem colengthDvd_integralSourceFormsAt_levelLatticeShift :
       (D.integralSourceFormsAt D.N j δ₀)
       ((D.N : 𝒪) ^ D.sumSourceDegree D.sourceRow) := by
   classical
+  -- Choose class representatives `r c = γ c * c.out` simultaneously adapted to `δ₀ᵛ` and `δ₀`.
   let Classes := DoubleCoset.Quotient
     ((X₀).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n₀)))
     (D.sourceLevel : Set (finiteAdelicUnitaryGroup E (Fin n₀)))
@@ -393,48 +450,27 @@ theorem colengthDvd_integralSourceFormsAt_levelLatticeShift :
          map_add' := fun _ _ ↦ funext fun _ ↦ by simp [WeylCoord.coords_add]
          map_smul' := fun a φ ↦ funext fun _ ↦ by simp [WeylCoord.coords_smul] } :
         D.sourceForms →ₗ[ℂ] _)
+  -- Apply the marked-row colength theorem with scalar `p = N` and scaling `N⁻¹`.
   let p : ℂˣ := Units.mk0 (D.N : ℂ) (Nat.cast_ne_zero.mpr D.prime_N.ne_zero)
   have hp : (p : ℂ) ∈ 𝒪 := RingHom.mem_integralScalarSubring.mpr
     (by simpa [p] using IsUltrametricDist.norm_natCast_le_one F D.N)
   have hcol := colengthDvd_markedRowIntegralVectors D.sourceWeightDiagram
     (fun _ ↦ D.sourceRow) 𝒪 e p hp (fun _ ↦ (D.N : ℂ)⁻¹)
-  rw [show ∑ a : Classes × (∀ τ : InfinitePlace E, BoundedSSYT n₀ (D.sourceWeightDiagram τ)),
-      ∑ τ : InfinitePlace E, (a.2 τ).weight D.sourceRow = D.sumSourceDegree D.sourceRow by
-      rw [sumSourceDegree_def, Fintype.sum_prod_type]
-      simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Nat.card_eq_fintype_card]
-      congr 1,
-    show (⟨(p : ℂ), hp⟩ : 𝒪) = (D.N : 𝒪) from Subtype.ext rfl] at hcol
+  rw [D.sum_prod_weight_eq_sumSourceDegree D.sourceRow,
+    show (⟨(p : ℂ), hp⟩ : 𝒪) = (D.N : 𝒪) from Subtype.ext (by simp [p])] at hcol
+  -- Sandwich `𝒜^∨` and `𝒜^L` between the unscaled and `N⁻¹`-scaled marked-row lattices.
   refine hcol.mono (fun φ hφ ↦ (mem_markedRowIntegralVectors_iff ..).mpr fun c T ↦ ?_)
-    (fun φ hφ ↦ (D.mem_integralSourceFormsAt D.N j).mpr fun g ↦ ?_)
-  · have hpu : (fun _ : InfinitePlace E ↦ (p : ℂ) * (D.N : ℂ)⁻¹) = 1 :=
-      funext fun _ ↦ by simp [p, Nat.cast_ne_zero.mpr D.prime_N.ne_zero]
-    rw [hpu, markedRowScale_one, LinearMap.id_apply,
-      show (Basis.piTensorProduct fun τ ↦
-        Pi.basisFun ℂ (BoundedSSYT n₀ (D.sourceWeightDiagram τ))).repr (e c φ) T =
-        (φ.val.val (r c)).coords T by
-        change ((Basis.piTensorProduct fun τ ↦
-          Pi.basisFun ℂ (BoundedSSYT n₀ (D.sourceWeightDiagram τ))).equivFun (e c φ)) T = _
-        rw [← prodSchurRepEquivPiExternalTensor_symm_apply (N := fun _ ↦ n₀)
-          (μ := D.sourceWeightDiagram) (e := (0 : InfinitePlace E → ℤ))]
-        exact congrFun ((prodSchurRepEquivPiExternalTensor (R := ℂ) (N := fun _ ↦ n₀)
-          D.sourceWeightDiagram 0).symm_apply_apply (φ.val.val (r c)).coords) T]
-    exact RingHom.mem_integralScalarSubring.mpr <| (weylGauge_padicComponents_le_one_iff D.N _
-      (integralOn_antitone (D.range_padicPrime_subset_conjInducedLevelPlaces j)
-        (by simpa only [r, mul_assoc] using h_dual c))
-      (φ.val.val (r c)).coords).mp ((D.mem_integralSourceFormsAt D.N j).mp hφ (r c)) T
-  · let c : Classes := DoubleCoset.mk (X₀).finiteRationalPoints D.sourceLevel g
-    obtain ⟨γ₀, hγ₀⟩ := (X₀).mem_finiteRationalPoints_iff.mp (hγ c)
-    have hratio : δ₀ᵛ * d = δ₀ :=
-      D.levelLatticeDualShift_mul_diagonalModification_eq_levelLatticeShift
-        (fun _ ↦ D.conjPlace_notMem_conjInducedLevelPlaces) D.sourceRow
-    rw [D.weylGauge_at_levelLatticeShift_eq_of_rep j φ (r := r c) (γ₀ := γ₀)
-      (by simp only [r, c, show (X₀).finiteRationalEmbedding γ₀ = γ c from
-        Subtype.ext (by rw [FramedHermitianSpace.coe_finiteRationalEmbedding, hγ₀])])
-      ((X₀).finiteRationalEmbedding_classRationalPart_mul_rep_mul D.sourceLevel
-        (c := Quotient.out) (fun q ↦ q.out_eq') g)
-      (by simpa only [r, ← hratio, inv_inv, mul_assoc] using h_diag c)]
-    exact D.weylGauge_diagonalModification_le_one_of_markedRowScale j _
-      ((mem_markedRowIntegralVectors_iff ..).mp hφ c)
+    (fun _ hφ ↦ D.mem_integralSourceFormsAt_levelLatticeShift_of_markedRowIntegralVectors j
+      γ hγ h_diag e (fun _ _ ↦ rfl) hφ)
+  have hpu : (fun _ : InfinitePlace E ↦ (p : ℂ) * (D.N : ℂ)⁻¹) = 1 :=
+    funext fun _ ↦ by simp [p, Nat.cast_ne_zero.mpr D.prime_N.ne_zero]
+  rw [hpu, markedRowScale_one, LinearMap.id_apply]
+  simp only [e, LinearMap.comp_apply, Representation.Equiv.coe_toLinearMap, LinearMap.coe_mk,
+    AddHom.coe_mk, repr_prodSchurRepEquivPiExternalTensor_apply]
+  exact RingHom.mem_integralScalarSubring.mpr <| (weylGauge_padicComponents_le_one_iff D.N _
+    (integralOn_antitone (Set.range_subset_iff.2 (D.padicPrime_conj_embedding_mem j))
+      (by simpa only [r, mul_assoc] using h_dual c))
+    (φ.val.val (r c)).coords).mp ((D.mem_integralSourceFormsAt D.N j).mp hφ (r c)) T
 
 /-- **Iterated colength for an operator mapping `𝒜^L` to `𝒜^∨`.** For any complex endomorphism
 `T` of `D.sourceForms` carrying `𝒜^L` into `𝒜^∨`, the preimage of `𝒜^L` under `T ^ i` has

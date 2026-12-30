@@ -143,6 +143,15 @@ theorem prodSchurRepEquivPiExternalTensor_symm_apply
       (Basis.piTensorProduct fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ))).equivFun x :=
   Representation.Equiv.ofBasisAction_apply _ _ _ _ _ _ _ x
 
+/-- The tensor-basis coordinates of `prodSchurRepEquivPiExternalTensor μ e v` recover `v`. -/
+@[simp]
+theorem repr_prodSchurRepEquivPiExternalTensor_apply
+    (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) (T : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
+    (Basis.piTensorProduct fun τ ↦ Pi.basisFun R (BoundedSSYT (N τ) (μ τ))).repr
+      (prodSchurRepEquivPiExternalTensor (R := R) (N := N) μ e v) T = v T := by
+  rw [← Module.Basis.equivFun_apply, ← prodSchurRepEquivPiExternalTensor_symm_apply]
+  exact congrFun ((prodSchurRepEquivPiExternalTensor (R := R) (N := N) μ e).symm_apply_apply v) T
+
 /-- The inverse of `prodSchurRepEquivPiExternalTensor` sends a pure tensor `⨂ₜ[R] τ, v τ`
 to the coordinatewise product `fun p ↦ ∏ τ, v τ (p τ)`. -/
 @[simp]
