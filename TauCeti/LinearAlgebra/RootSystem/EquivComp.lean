@@ -39,6 +39,7 @@ permutations of products and powers of automorphisms is recorded.
 
 ## Main results
 
+* `RootPairing.Equiv.weightEquiv_symm_root`: the inverse of the weight-space equivalence on roots.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
 * `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
@@ -87,6 +88,13 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
+
+/-- The inverse of the weight-space equivalence sends the root with the image index to the original
+root. -/
+@[simp]
+theorem weightEquiv_symm_root (e : P.Equiv Q) (i : ι) :
+    e.weightEquiv.symm (Q.root (e.indexEquiv i)) = P.root i := by
+  rw [← Hom.root_weightMap_apply P Q i e.toHom, weightEquiv_symm_weightMap]
 
 /-- An equivalence of root pairings composed with its inverse is the identity of the target. -/
 @[simp]
