@@ -192,6 +192,7 @@ theorem baireEnvelope_residualEq_compl_meagreOpen (s : Set X) :
     EventuallyEqSet.rfl.union (eventuallyEqSet_empty.2 s.isMeagre_inter_meagreOpen)
 
 /-- In any topological space, the Baire envelope of any set has the Baire property. -/
+@[simp]
 theorem baireMeasurableSet_baireEnvelope (s : Set X) :
     BaireMeasurableSet s.baireEnvelope :=
   s.isOpen_meagreOpen.baireMeasurableSet.compl.congr
