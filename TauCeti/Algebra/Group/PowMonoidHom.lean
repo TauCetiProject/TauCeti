@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Even
+public import Mathlib.Algebra.Group.Torsion
 public import Mathlib.GroupTheory.Schreier
 import Mathlib.GroupTheory.Perm.Cycle.Type
 import Mathlib.Tactic.NormNum
+import TauCeti.Algebra.Group.Torsion
 import TauCeti.Data.Nat.Factorization.Basic
 
 /-!
@@ -70,6 +72,13 @@ of `G`.
   `ordProj[p] #G` has kernel `G^{ordProj[p] #G}`.
 * `TauCeti.index_powMonoidHom_range_le_of_closure_eq_top`: `[G : Gⁿ] ≤ n ^ S.card` for `n ≠ 0`.
 * `TauCeti.index_square_le_of_closure_eq_top`: `[G : G²] ≤ 2 ^ S.card`.
+* `TauCeti.exists_eq_mul_pow_iff_of_exists_pow_eq_iff` and its additive form: homomorphisms agreeing
+  on `L`-th power membership of `g⁻¹ * u` also agree on membership in the coset `g * Gᴸ`.
+* `TauCeti.exists_pow_eq_mul_pow_iff_of_dvd`,
+  `TauCeti.exists_pow_eq_mul_zpow_iff_of_zpow_eq_mul_pow`,
+  `TauCeti.exists_pow_eq_mul_zpow_iff_of_exists_pow_eq_iff`, and their additive forms: absorbing
+  divisible power factors and normalizing/transferring `∃ y, y ^ m = p g * b ^ k` along a coset
+  description of `b ^ K`.
 
 ## Provenance
 
@@ -303,5 +312,68 @@ theorem index_square_le_of_closure_eq_top {G : Type*} [CommGroup G]
     (Subgroup.square G).index ≤ 2 ^ S.card := by
   rw [square_eq_range_powMonoidHom]
   exact index_powMonoidHom_range_le_of_closure_eq_top (by norm_num) hS
+
+/-- Two group homomorphisms that agree on whether `g⁻¹ * u` is an `L`-th power also agree on
+whether `u` lies in the left coset `g * Gᴸ` of `L`-th powers. -/
+@[to_additive /-- Two additive group homomorphisms that agree on whether `-g + u` is an `L`-th
+multiple also agree on whether `u` lies in the coset `g + L • G` of `L`-th multiples. -/]
+theorem exists_eq_mul_pow_iff_of_exists_pow_eq_iff {G M N : Type*} [Group G]
+    [Group M] [Group N] {p : G →* M} {q : G →* N} {L : ℕ} {u g : G}
+    (hpow : (∃ y : M, y ^ L = p (g⁻¹ * u)) ↔ ∃ y : N, y ^ L = q (g⁻¹ * u)) :
+    (∃ δ : M, p u = p g * δ ^ L) ↔ ∃ η : N, q u = q g * η ^ L := by
+  refine (exists_congr fun δ => ?_).trans (hpow.trans (exists_congr fun η => ?_))
+  · rw [map_mul, map_inv, eq_inv_mul_iff_mul_eq, eq_comm]
+  · rw [map_mul, map_inv, eq_inv_mul_iff_mul_eq, eq_comm]
+
+/-- In a commutative group, if `d ∣ L`, multiplying by an `L`-th power does not change whether an
+element is a `d`-th power. -/
+@[to_additive /-- In an additive commutative group, if `d ∣ L`, adding an `L`-th multiple does not
+change whether an element is a `d`-th multiple. -/]
+theorem exists_pow_eq_mul_pow_iff_of_dvd {G : Type*} [CommGroup G] {d L : ℕ} (hd : d ∣ L)
+    (u ζ : G) : (∃ y : G, y ^ d = u * ζ ^ L) ↔ ∃ y : G, y ^ d = u := by
+  have hmem (z : G) : (∃ y : G, y ^ d = z) ↔ z ∈ (powMonoidHom d : G →* G).range := by
+    simp only [MonoidHom.mem_range, powMonoidHom_apply]
+  rw [hmem, hmem]
+  exact (powMonoidHom d : G →* G).range.mul_mem_cancel_right
+    (range_powMonoidHom_le_of_dvd hd ⟨ζ, powMonoidHom_apply L ζ⟩)
+
+/-- In a commutative group with unique roots, if `a ^ K = b * ζ ^ L` with `K ≠ 0`, `k ∣ K`, and
+`m * |K / k| ∣ L`, then `x * a ^ k` is an `m`-th power exactly when `x ^ (K / k) * b` is an
+`(m * |K / k|)`-th power. -/
+@[to_additive /-- In an additive commutative group with unique division, if `K • a = b + L • ζ`
+with `K ≠ 0`, `k ∣ K`, and `m * |K / k| ∣ L`, then `x + k • a` is an `m`-th multiple exactly when
+`(K / k) • x + b` is an `(m * |K / k|)`-th multiple. -/]
+theorem exists_pow_eq_mul_zpow_iff_of_zpow_eq_mul_pow {G : Type*} [CommGroup G]
+    [HasUniqueRoots G] {K k : ℤ} {L m : ℕ} {x a b ζ : G}
+    (hK : K ≠ 0) (hk : k ∣ K) (ha : a ^ K = b * ζ ^ L)
+    (hd : m * (K / k).natAbs ∣ L) :
+    (∃ y : G, y ^ m = x * a ^ k) ↔
+      ∃ y : G, y ^ (m * (K / k).natAbs) = x ^ (K / k) * b := by
+  have hK' : k * (K / k) = K := Int.mul_ediv_cancel' hk
+  have hr : K / k ≠ 0 := right_ne_zero_of_mul (hK'.symm ▸ hK)
+  have haK : (a ^ k) ^ (K / k) = a ^ K := by rw [← zpow_mul, hK']
+  rw [exists_pow_eq_iff_exists_pow_mul_natAbs_eq_zpow (x * a ^ k) m hr, mul_zpow, haK, ha,
+    ← mul_assoc]
+  exact exists_pow_eq_mul_pow_iff_of_dvd hd _ ζ
+
+/-- Two homomorphisms into commutative groups with unique roots agree on whether `p g * b ^ k` is
+an `m`-th power whenever `b ^ K = p h * δ ^ L` and `c ^ K = q h * η ^ L` with `K ≠ 0`, `k ∣ K`,
+`m * |K / k| ∣ L`, and agreement on `(m * |K / k|)`-th power membership of `g ^ (K / k) * h`. -/
+@[to_additive /-- Two additive homomorphisms into additive commutative groups with unique division
+agree on whether `p g + k • b` is an `m`-th multiple whenever `K • b = p h + L • δ` and
+`K • c = q h + L • η` with `K ≠ 0`, `k ∣ K`, `m * |K / k| ∣ L`, and agreement on
+`(m * |K / k|)`-th multiple membership of `(K / k) • g + h`. -/]
+theorem exists_pow_eq_mul_zpow_iff_of_exists_pow_eq_iff {G M N : Type*} [Group G]
+    [CommGroup M] [HasUniqueRoots M] [CommGroup N] [HasUniqueRoots N]
+    {p : G →* M} {q : G →* N} {K k : ℤ} {L m : ℕ} {g h : G} {b δ : M} {c η : N}
+    (hpow : (∃ y : M, y ^ (m * (K / k).natAbs) = p (g ^ (K / k) * h)) ↔
+      ∃ y : N, y ^ (m * (K / k).natAbs) = q (g ^ (K / k) * h))
+    (hK : K ≠ 0) (hk : k ∣ K) (hb : b ^ K = p h * δ ^ L) (hc : c ^ K = q h * η ^ L)
+    (hd : m * (K / k).natAbs ∣ L) :
+    (∃ y : M, y ^ m = p g * b ^ k) ↔ ∃ y : N, y ^ m = q g * c ^ k := by
+  rw [exists_pow_eq_mul_zpow_iff_of_zpow_eq_mul_pow hK hk hb hd,
+    exists_pow_eq_mul_zpow_iff_of_zpow_eq_mul_pow hK hk hc hd, ← map_zpow, ← map_mul,
+    ← map_zpow, ← map_mul]
+  exact hpow
 
 end TauCeti

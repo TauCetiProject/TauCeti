@@ -150,7 +150,9 @@ attribute [local instance] Group.structureOfGroup orderedGroupStructure
 def orderedGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [PartialOrder Γ] [IsOrderedMonoid Γ]
     {ϖ : Γ} (hϖ : 1 < ϖ) : Multiplicative ℤ ↪[orderedGroup] Γ where
   toFun := zpowersHom Γ ϖ
-  inj' _ _ h := Multiplicative.toAdd.injective ((zpow_right_strictMono hϖ).injective h)
+  inj' _ _ h := by
+    rw [zpowersHom_apply, zpowersHom_apply] at h
+    exact Multiplicative.toAdd.injective ((zpow_right_strictMono hϖ).injective h)
   map_fun' {n} f xs := by
     rcases f with f | f
     · rw [orderedGroupStructure_funMap, orderedGroupStructure_funMap]
@@ -161,9 +163,10 @@ def orderedGroupIntEmbedding (Γ : Type*) [CommGroup Γ] [PartialOrder Γ] [IsOr
     rcases r with r | r
     · exact isEmptyElim r
     · cases r
-      exact (relMap_leSymb (L := orderedGroup) (M := Γ) _).trans <|
-        (zpow_le_zpow_iff_right hϖ).trans
-          (relMap_leSymb (L := orderedGroup) (M := Multiplicative ℤ) _).symm
+      exact (relMap_leSymb (L := orderedGroup) (M := Γ) _).trans <| by
+        simp only [Function.comp_apply, zpowersHom_apply, zpow_le_zpow_iff_right hϖ,
+          Multiplicative.toAdd_le]
+        exact (relMap_leSymb (L := orderedGroup) (M := Multiplicative ℤ) _).symm
 
 /-- The embedding `orderedGroupIntEmbedding` sends `x` to `ϖ ^ x.toAdd`. -/
 @[simp]

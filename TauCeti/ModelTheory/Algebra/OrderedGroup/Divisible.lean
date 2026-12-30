@@ -81,12 +81,7 @@ private theorem exists_finset_realize_iff {φ : orderedGroup.Formula (α ⊕ Fin
     | equal t t' =>
       obtain ⟨s, hs⟩ := (relabel t).exists_realize_le_iff.{u} (relabel t')
       obtain ⟨s', hs'⟩ := (relabel t').exists_realize_le_iff.{u} (relabel t)
-      have hrel (Γ : Type u) [One Γ] [Inv Γ] [Mul Γ] [LE Γ] (v : α → Γ) (c : Γ)
-          (u : orderedGroup.Term ((α ⊕ Fin 1) ⊕ Fin 0)) :
-          (relabel u).realize (Option.elim' c v) =
-            u.realize (Sum.elim (Sum.elim v (Fin.snoc default c)) default) :=
-        (Term.realize_relabel_option u v c default default).symm
-      simp only [hrel] at hs hs'
+      simp only [relabel, ← Term.realize_relabel_option (xs := default) (ys := default)] at hs hs'
       refine ⟨{s, s'}, fun x b y c h => ?_⟩
       simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq] at h
       simp only [Formula.Realize, realize_bdEqual, le_antisymm_iff, hs, hs', h.1, h.2]
