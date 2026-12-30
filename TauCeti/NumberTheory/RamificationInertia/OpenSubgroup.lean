@@ -22,11 +22,6 @@ Let `L/K` be a possibly infinite Galois extension of a number field and `H` an o
 
 Restriction to the normal closure of `L ^ H` reduces both formulas to the finite case.
 
-If `H` contains `D(Q)`, the residue degree below `Q` in `L ^ H` is one. This holds over any base
-field `K` and for every such subgroup, open or not, and in particular for the decomposition field
-`L ^ D(Q)`: an integer of `L ^ H` is fixed by `D(Q)`, which maps onto the Galois group of the
-residue extension, so its residue class comes from `𝓞 K`.
-
 ## Main results
 
 * `Ideal.ramificationIdx_mul_inertiaDeg_under_fixedField_eq_relIndex_of_isOpen` gives the
@@ -35,8 +30,6 @@ residue extension, so its residue class comes from `𝓞 K`.
   formula.
 * `Ideal.ramificationIdx_under_fixedField_eq_one_iff_of_isOpen` characterizes ramification index
   one by containment of inertia.
-* `Ideal.inertiaDeg_under_fixedField_eq_one_of_stabilizer_le` gives residue degree one below the
-  fixed field of any subgroup containing the decomposition group, over any base field.
 
 See J. Neukirch, *Algebraic Number Theory*, Chapter I, §9.
 -/
@@ -110,31 +103,5 @@ theorem ramificationIdx_under_fixedField_eq_one_iff_of_isOpen
     (Q.under (𝓞 ↥(fixedField H))).ramificationIdx (𝓞 K) = 1 ↔
       Q.inertia (L ≃ₐ[K] L) ≤ H := by
   rw [Q.ramificationIdx_under_fixedField_eq_relIndex_of_isOpen H hH, Subgroup.relIndex_eq_one]
-
-omit [NumberField K] in
-/-- **Above the decomposition group the residue degree is one.** If a subgroup `H` contains the
-decomposition group at `Q`, then the prime below `Q` in `L ^ H` has residue degree one over `𝓞 K`.
-Here `K` is any field, the Galois extension `L/K` may be infinite and `H` need not be open, so `H`
-may be the decomposition group itself. -/
-theorem inertiaDeg_under_fixedField_eq_one_of_stabilizer_le (Q : Ideal (𝓞 L)) [Q.IsPrime]
-    {H : Subgroup (L ≃ₐ[K] L)} (hD : stabilizer (L ≃ₐ[K] L) Q ≤ H) :
-    (Q.under (𝓞 ↥(fixedField H))).inertiaDeg (𝓞 K) = 1 := by
-  -- Every residue class below `Q` in `L ^ H` is represented in `𝓞 K`, because the decomposition
-  -- group fixes the integers of `L ^ H`.
-  have hsurj : Function.Surjective ((Quotient.mk (Q.under (𝓞 ↥(fixedField H)))).comp
-      (algebraMap (𝓞 K) (𝓞 ↥(fixedField H)))) := by
-    refine Quotient.mk_surjective.forall.2 fun x ↦ ?_
-    have hfix : ∀ σ ∈ stabilizer (L ≃ₐ[K] L) Q,
-        σ • algebraMap (𝓞 ↥(fixedField H)) (𝓞 L) x = algebraMap _ (𝓞 L) x := fun σ hσ ↦
-      RingOfIntegers.ext <| (RingOfIntegers.coe_smul' _ _).trans <|
-        (mem_fixedField_iff H _).1 (x : fixedField H).property σ (hD hσ)
-    obtain ⟨a, ha⟩ := Q.exists_algebraMap_sub_mem_of_stabilizer_smul_sub_mem
-      (fun σ hσ ↦ by
-        rw [hfix σ hσ, sub_self]
-        exact Q.zero_mem)
-    refine ⟨a, ?_⟩
-    rwa [RingHom.comp_apply, Quotient.eq, mem_under, map_sub,
-      ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 ↥(fixedField H)) (𝓞 L)]
-  simpa only [mk_ker] using inertiaDeg_ker_eq_one_of_surjective_comp hsurj
 
 end Ideal
