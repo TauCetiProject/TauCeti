@@ -35,6 +35,8 @@ Cohen–Lenstra measure, and their surjection moments are sums over this carrier
 
 ## Main results
 
+* `TauCeti.FinAbPGroupClass.nonempty_toGroup_addEquiv_of_sort_eq`: the representative as an
+  explicit product of cyclic groups, for a given list of the parts in decreasing order.
 * `TauCeti.FinAbPGroupClass.card_toGroup`: the representative of `(n, λ)` has order `p ^ n`.
 * `TauCeti.FinAbPGroupClass.invariantFactors_toGroup`: its invariant factors are the powers
   `p ^ λᵢ`, in increasing order.
@@ -87,6 +89,15 @@ product of the cyclic groups `ZMod (p ^ λᵢ)` over the parts of `λ` listed in
 order. -/
 abbrev toGroup (p : ℕ) (A : FinAbPGroupClass) :=
   (i : Fin (A.2.parts.sort (· ≥ ·)).length) → ZMod (p ^ (A.2.parts.sort (· ≥ ·))[i])
+
+/-- If `l` is the list of the parts of a class in decreasing order, then the representative of the
+class is isomorphic to the product of the cyclic groups `ZMod (p ^ e)` over the entries `e` of `l`.
+For a concrete class this turns the representative into an explicit product. -/
+theorem nonempty_toGroup_addEquiv_of_sort_eq (p : ℕ) {A : FinAbPGroupClass} {l : List ℕ}
+    (h : A.2.parts.sort (· ≥ ·) = l) :
+    Nonempty (toGroup p A ≃+ ((i : Fin l.length) → ZMod (p ^ l[i]))) := by
+  subst h
+  exact ⟨.refl _⟩
 
 /-- The class `(0, ∅)` of the trivial group. -/
 instance : Zero FinAbPGroupClass := ⟨⟨0, default⟩⟩

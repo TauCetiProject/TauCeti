@@ -34,6 +34,7 @@ are specialisations of one family of polynomials.
 * `TauCeti.hallPolynomial_columnClass_eq_prod`, `TauCeti.hallPolynomial_columnClass_ne_zero_iff`:
   `g^λ_{μ(1^n)}` is an explicit product of powers of `X` and Gaussian binomial coefficients if
   `λ / μ` is a vertical strip of `n` cells, and `0` otherwise.
+* `TauCeti.hallPolynomial_columnClass_add`: `g^{(1^{s+r})}_{(1^s)(1^r)} = [s + r, r]_X`.
 
 ## Proof
 
@@ -329,5 +330,14 @@ theorem hallPolynomial_columnClass_eq_prod {lam mu : FinAbPGroupClass} {n N : �
         gaussianBinomial X ((ofPartition lam.2).colLen j - (ofPartition lam.2).colLen (j + 1))
           ((ofPartition lam.2).colLen j - (ofPartition mu.2).colLen j) :=
   hallPolynomial_eq_iff.2 fun _ hp ↦ hallCoeff_columnClass_eq_eval hp h hn hN
+
+/-- `g^{(1^{s+r})}_{(1^s)(1^r)} = [s + r, r]_X`: the Gaussian polynomial that counts the
+`r`-dimensional subspaces of a space of dimension `s + r`. -/
+theorem hallPolynomial_columnClass_add (s r : ℕ) :
+    hallPolynomial (columnClass (s + r)) (columnClass s) (columnClass r) =
+      gaussianBinomial X (s + r) r :=
+  hallPolynomial_eq_iff.2 fun p hp ↦ by
+    rw [hallCoeff_columnClass_add hp, ← coe_evalRingHom, map_gaussianBinomial, coe_evalRingHom,
+      eval_X, ← Nat.coe_castRingHom, map_gaussianBinomial, Nat.coe_castRingHom]
 
 end TauCeti
