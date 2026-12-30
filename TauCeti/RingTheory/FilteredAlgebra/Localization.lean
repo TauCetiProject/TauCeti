@@ -7,8 +7,6 @@ module
 
 public import Mathlib.RingTheory.Localization.Ideal
 public import TauCeti.RingTheory.FilteredAlgebra.Basic
-import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.Ideal.Colon
 
 /-!
 # Filtrations and localization
@@ -19,70 +17,19 @@ when the denominators act injectively on the quotients `Fⁿ / Fⁿ⁺¹`
 (`TauCeti.AlgFiltration.comap_map_algebraMap_eq_self_iff`).
 
 A filtration of `A` is *saturated* if it is the preimage of its extension to an `A`-algebra `B`.
-Membership in its terms can be tested in `B` (`TauCeti.AlgFiltration.algebraMap_mem_map_ideal_iff`),
-and elements of `A` that become units in `B` can be cancelled
-(`TauCeti.AlgFiltration.mul_mem_ideal_iff_of_isUnit_algebraMap`,
-`TauCeti.AlgFiltration.mul_mem_ideal_sup_span_mul_iff_of_isUnit_algebraMap`,
-`TauCeti.AlgFiltration.ideal_inf_sup_span_singleton_of_isUnit_algebraMap`).
+Membership in its terms can be tested in `B` (`TauCeti.AlgFiltration.algebraMap_mem_map_ideal_iff`).
 -/
 
 public section
 
 namespace TauCeti.AlgFiltration
 
-section Saturated
-
-variable {A B : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B] {F : AlgFiltration A}
-  (hF : (F.map (algebraMap A B)).comap (algebraMap A B) = F) {n : ℕ}
-include hF
-
 /-- Membership in a term of a saturated filtration can be tested after extension to `B`. -/
-theorem algebraMap_mem_map_ideal_iff {a : A} :
-    algebraMap A B a ∈ (F.ideal n).map (algebraMap A B) ↔ a ∈ F.ideal n := by
+theorem algebraMap_mem_map_ideal_iff {A B : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+    {F : AlgFiltration A} (hF : (F.map (algebraMap A B)).comap (algebraMap A B) = F) {n : ℕ}
+    {a : A} : algebraMap A B a ∈ (F.ideal n).map (algebraMap A B) ↔ a ∈ F.ideal n := by
   conv_rhs => rw [← hF]
   rw [comap_ideal, map_ideal, Ideal.mem_comap]
-
-/-- An element that becomes a unit in `B` can be cancelled from membership in a term of a saturated
-filtration. -/
-theorem mul_mem_ideal_iff_of_isUnit_algebraMap {s a : A} (hs : IsUnit (algebraMap A B s)) :
-    s * a ∈ F.ideal n ↔ a ∈ F.ideal n := by
-  rw [← algebraMap_mem_map_ideal_iff hF, map_mul, Ideal.unit_mul_mem_iff_mem _ hs,
-    algebraMap_mem_map_ideal_iff hF]
-
-omit hF in
-/-- An element `s` that becomes a unit in `B` can be cancelled from membership in a term of a
-saturated filtration modulo a multiple of `s`. -/
-theorem mul_mem_ideal_sup_span_mul_iff_of_isUnit_algebraMap {A B : Type*} [CommRing A]
-    [CommSemiring B] [Algebra A B] {F : AlgFiltration A}
-    (hF : (F.map (algebraMap A B)).comap (algebraMap A B) = F) {s a b : A}
-    (hs : IsUnit (algebraMap A B s)) :
-    s * a ∈ F.ideal n ⊔ Ideal.span {s * b} ↔ a ∈ F.ideal n ⊔ Ideal.span {b} := by
-  simp only [Submodule.mem_sup, Ideal.mem_span_singleton]
-  constructor
-  · rintro ⟨x, hx, _, ⟨t, rfl⟩, h⟩
-    refine ⟨a - b * t, (mul_mem_ideal_iff_of_isUnit_algebraMap hF hs).1 ?_, b * t, ⟨t, rfl⟩,
-      by ring⟩
-    convert hx using 1
-    linear_combination -h
-  · rintro ⟨x, hx, _, ⟨t, rfl⟩, rfl⟩
-    exact ⟨s * x, Ideal.mul_mem_left _ _ hx, s * b * t, ⟨t, rfl⟩, by ring⟩
-
-omit hF in
-/-- Let `s` become a unit in `B` and let `W` be an ideal contained in the `n`-th term `Fⁿ` of a
-saturated filtration. The elements of `Fⁿ` that lie in `W` modulo `s` lie in `W` modulo `s Fⁿ`. -/
-theorem ideal_inf_sup_span_singleton_of_isUnit_algebraMap {A B : Type*} [CommRing A]
-    [CommSemiring B] [Algebra A B] {F : AlgFiltration A}
-    (hF : (F.map (algebraMap A B)).comap (algebraMap A B) = F) {s : A}
-    (hs : IsUnit (algebraMap A B s)) {W : Ideal A} (hW : W ≤ F.ideal n) :
-    F.ideal n ⊓ (W ⊔ Ideal.span {s}) = W ⊔ Ideal.span {s} * F.ideal n := by
-  have hcolon : (F.ideal n).colon {s} = F.ideal n := by
-    ext a
-    rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm,
-      mul_mem_ideal_iff_of_isUnit_algebraMap hF hs]
-  rw [inf_comm, sup_inf_assoc_of_le _ hW, inf_comm,
-    Ideal.inf_span_singleton_eq_span_singleton_mul_colon, hcolon]
-
-end Saturated
 
 /-- A filtration of a commutative semiring `A` is the preimage of its extension to the localization
 of `A` at `M` if and only if the elements of `M` act injectively on the quotients `Fⁿ / Fⁿ⁺¹`. -/
