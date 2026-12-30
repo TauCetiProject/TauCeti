@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.DerivedHom
+public import TauCeti.Algebra.Homology.DerivedCategory.DerivedHom.Biduality
 public import TauCeti.Algebra.Homology.DerivedCategory.FiniteInjectiveDimension
 public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 public import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Basic
@@ -52,9 +53,19 @@ is injective as a module over itself is a dualizing complex for itself
 (`TauCeti.dualizingComplex_singleFunctor_obj_self`). In particular a field `k` placed in degree
 `0` is a dualizing complex for `k`.
 
+The homothety map is the image in `D(A)` of the chain-level homothety `A[0] ⟶ Hom(I, I)` into the
+Hom complex of the K-injective replacement `I` of `ω`
+(`TauCeti.isIso_derivedHomothety_iff_quasiIso_linearHomComplexUnit`). Under `RHom_A(A, ω) ≅ ω` it
+is the biduality map `A ⟶ RHom_A(RHom_A(A, ω), ω)` of `TauCeti.derivedBidual`, so the homothety
+condition is biduality at `A` (`TauCeti.isIso_derivedBidual_app_singleFunctor_iff`), and the
+biduality map of `A` is an isomorphism for a dualizing complex
+(`TauCeti.DualizingComplex.isIso_derivedBidual_app_singleFunctor`).
+
 ## References
 
 * [Stacks Project, Definition 47.15.1 (0A7B)](https://stacks.math.columbia.edu/tag/0A7B).
+* [Stacks Project, Lemma 47.15.3 (0A7D)](https://stacks.math.columbia.edu/tag/0A7D), for
+  biduality.
 * [Stacks Project, Definition 15.69.1 (0A5Q)](https://stacks.math.columbia.edu/tag/0A5Q), for
   finite injective dimension.
 -/
@@ -268,5 +279,96 @@ theorem dualizingComplex_singleFunctor_obj_self [Module.Injective A A] :
   have : Injective (ModuleCat.of A A) := Module.injective_object_of_injective_module A A
   (dualizingComplex_singleFunctor_obj_self_iff A).2
     (hasFiniteInjectiveDimension_singleFunctor_obj _ 0)
+
+section Biduality
+
+open CochainComplex.HomComplex MonoidalCategory
+
+/-- In the derived category, the chain-level homothety `A[0] ⟶ Hom(I, I)` sends `1` to the class
+of the identity of `I` on cohomology in degree `0`. -/
+private theorem homologyLinearEquiv_homologyFunctor_map_linearHomComplexUnit
+    (I : CochainComplex (ModuleCat.{u} A) ℤ) :
+    ((homologyQhIso (ModuleCat.{u} A) 0).hom.app (CochainComplex.linearHomComplex A I I)).hom
+        (((homologyFunctor (ModuleCat.{u} A) 0).map
+          ((quotientCompQhIso (ModuleCat.{u} A)).inv.app
+              ((CochainComplex.singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A)) ≫
+            Qh.map ((HomotopyCategory.quotient _ _).map (linearHomComplexUnit A I)))).hom
+          (((homologyFunctor (ModuleCat.{u} A) 0).map
+            ((singleFunctorIsoCompQ (ModuleCat.{u} A) 0).hom.app (ModuleCat.of A A))).hom
+            (((singleFunctorCompHomologyFunctorIso (ModuleCat.{u} A) 0).inv.app
+              (ModuleCat.of A A)).hom (1 : A)))) =
+      (homologyLinearEquiv A I I 0).symm (CohomologyClass.mk (Cocycle.ofHom (𝟙 I))) := by
+  rw [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
+    homologyQhIso_hom_naturality_apply]
+  have h := congrArg (fun φ ↦ ModuleCat.Hom.hom φ (1 : A))
+    (singleFunctorCompHomologyFunctorIso_inv_app_comp_homologyQhIso_hom_app
+      (C := ModuleCat.{u} A) 0 (ModuleCat.of A A))
+  simp only [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply] at h
+  rw [h, LinearEquiv.eq_symm_apply]
+  exact homologyLinearEquiv_homologyMap_linearHomComplexUnit I
+
+/-- The homothety map `A ⟶ RHom_A(ω, ω)` is an isomorphism exactly when the chain-level homothety
+`A[0] ⟶ Hom(I, I)` is a quasi-isomorphism, for `I` the K-injective replacement of `ω`: the
+homothety map is the image of the chain-level homothety in the derived category. -/
+theorem isIso_derivedHomothety_iff_quasiIso_linearHomComplexUnit
+    (ω : DerivedCategory (ModuleCat.{u} A)) :
+    IsIso (derivedHomothety A ω) ↔
+      QuasiIso (linearHomComplexUnit A ((kInjectiveReplacement (ModuleCat.{u} A)).obj ω).as) := by
+  let I := ((kInjectiveReplacement (ModuleCat.{u} A)).obj ω).as
+  let f : (singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A) ⟶
+      ((derivedHom A (ModuleCat.{u} A)).obj (op ω)).obj ω :=
+    (singleFunctorIsoCompQ (ModuleCat.{u} A) 0).hom.app (ModuleCat.of A A) ≫
+        (quotientCompQhIso (ModuleCat.{u} A)).inv.app _ ≫
+        Qh.map ((HomotopyCategory.quotient _ _).map (linearHomComplexUnit A I))
+  have key : derivedHomothety A ω = f := by
+    apply (homFromProjectiveSingleAddEquiv (ModuleCat.of A A) _ 0).injective
+    refine (homFromProjectiveSingleAddEquiv_apply _ _ _ _).trans
+      (Eq.trans ?_ (homFromProjectiveSingleAddEquiv_apply _ _ _ _).symm)
+    refine ModuleCat.hom_ext (LinearMap.ext_ring ?_)
+    apply (derivedHomHomologyLinearEquiv A ω ω 0).injective
+    have h1 := derivedHomHomologyLinearEquiv_derivedHomothety ω 1
+    rw [one_smul] at h1
+    rw [h1, derivedHomHomologyLinearEquiv_apply]
+    simp only [f, Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply]
+    -- The goal mentions the K-injective replacement of `ω` itself rather than the local
+    -- definition `I`, which `rw` does not unfold.
+    erw [homologyLinearEquiv_homologyFunctor_map_linearHomComplexUnit I]
+    rw [linearHomComplexHomologyLinearEquiv_symm_mk, Cocycle.equivHomShift_symm_ofHom,
+      Category.id_comp, shiftKInjectiveReplacementIso_hom, Functor.commShiftIso_zero,
+      Functor.commShiftIso_zero]
+    simp only [Functor.CommShift.isoZero_hom_app, Iso.app_inv, asIso_inv, Category.assoc,
+      NatIso.isIso_inv_app, Functor.map_comp]
+    rw [← Functor.map_comp_assoc Qh, ← Functor.map_comp, Iso.inv_hom_id_app]
+    -- The two shift isomorphisms cancel only after unfolding the homotopy category.
+    erw [CategoryTheory.Functor.map_id, Category.id_comp, ← Functor.map_comp_assoc Qh,
+      Iso.inv_hom_id_app, CategoryTheory.Functor.map_id, Category.id_comp]
+    rw [← NatTrans.naturality, Functor.id_map, IsIso.inv_hom_id_assoc]
+    rfl
+  rw [key, isIso_comp_left_iff]
+  exact (isIso_comp_left_iff _ _).trans (isIso_Qh_map_quotient_map_iff_quasiIso _)
+
+/-- The biduality map `A ⟶ RHom(RHom(A, ω), ω)` of `A` placed in degree `0` is an isomorphism
+exactly when the homothety map `A ⟶ RHom_A(ω, ω)` is: under `RHom(A, ω) ≅ ω` the biduality map
+of `A` is the homothety map. -/
+theorem isIso_derivedBidual_app_singleFunctor_iff (ω : DerivedCategory (ModuleCat.{u} A)) :
+    IsIso ((derivedBidual A ω).app ((singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A))) ↔
+      IsIso (derivedHomothety A ω) := by
+  let e : (singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A) ≅
+      Qh.obj ((HomotopyCategory.quotient _ _).obj (𝟙_ (CochainComplex (ModuleCat.{u} A) ℤ))) :=
+    (singleFunctorIsoCompQ (ModuleCat.{u} A) 0).app (ModuleCat.of A A) ≪≫
+      (quotientCompQhIso (ModuleCat.{u} A)).symm.app _
+  rw [NatTrans.isIso_app_iff_of_iso _ e, isIso_derivedBidual_app_Qh_iff,
+    ← quasiIso_iff_comp_right _ (linearHomComplexPrecomp A
+      (linearHomComplexFromTensorUnitIso A ((kInjectiveReplacement _).obj ω).as).inv _),
+    linearHomComplexEval_tensorUnit_comp, isIso_derivedHomothety_iff_quasiIso_linearHomComplexUnit]
+
+/-- For a dualizing complex `ω`, the biduality map `A ⟶ RHom(RHom(A, ω), ω)` of `A` placed in
+degree `0` is an isomorphism. -/
+theorem DualizingComplex.isIso_derivedBidual_app_singleFunctor
+    {ω : DerivedCategory (ModuleCat.{u} A)} (h : DualizingComplex A ω) :
+    IsIso ((derivedBidual A ω).app ((singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A))) :=
+  (isIso_derivedBidual_app_singleFunctor_iff ω).2 h.isIso_derivedHomothety
+
+end Biduality
 
 end TauCeti

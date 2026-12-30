@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 
 /-!
@@ -15,7 +16,10 @@ derived category represented by a cochain complex `K` with the cohomology of `K`
 (`DerivedCategory.homologyFunctorFactors`). This file gives the same identification for the object
 `Qh(K)`, the image of the class of `K` in the homotopy category
 (`DerivedCategory.homologyQhIso`), naturally in `K`
-(`DerivedCategory.homologyQhIso_hom_naturality`).
+(`DerivedCategory.homologyQhIso_hom_naturality`). For a single complex `X[n]`, the
+identification of `Hⁿ(X[n])` with `X` through `Qh` is Mathlib's identification of the cohomology
+of a single complex
+(`DerivedCategory.singleFunctorCompHomologyFunctorIso_inv_app_comp_homologyQhIso_hom_app`).
 -/
 
 public section
@@ -59,5 +63,33 @@ theorem homologyQhIso_hom_naturality {K L : CochainComplex C ℤ} (f : K ⟶ L) 
         (homologyQhIso C n).hom.app L =
       (homologyQhIso C n).hom.app K ≫ HomologicalComplex.homologyMap f n :=
   (homologyQhIso C n).hom.naturality f
+
+/-- For the single complex `X[n]`, Mathlib's identification of `X` with the cohomology in degree `n`
+of `X[n]` in the derived category, followed by the identification `homologyQhIso` with the
+cohomology of the complex `X[n]`, is the identification of `X` with the cohomology of the single
+complex. -/
+theorem singleFunctorCompHomologyFunctorIso_inv_app_comp_homologyQhIso_hom_app (n : ℤ) (X : C) :
+    (singleFunctorCompHomologyFunctorIso C n).inv.app X ≫
+        (homologyFunctor C n).map ((singleFunctorIsoCompQ C n).hom.app X ≫
+          (quotientCompQhIso C).inv.app ((CochainComplex.singleFunctor C n).obj X)) ≫
+        (homologyQhIso C n).hom.app ((CochainComplex.singleFunctor C n).obj X) =
+      (HomologicalComplex.singleObjHomologySelfIso (ComplexShape.up ℤ) n X).inv := by
+  simp only [Functor.id_obj, HomologicalComplex.homologyFunctor_obj, Functor.comp_obj,
+    singleFunctorCompHomologyFunctorIso, SingleFunctors.evaluation_obj,
+    SingleFunctors.postcomp_functor, HomologicalComplex.homologyFunctorSingleIso, Iso.trans_inv,
+    Functor.isoWhiskerLeft_inv, Category.assoc, Functor.isoWhiskerRight_inv, Functor.mapIso_inv,
+    SingleFunctors.evaluation_map, singleFunctorsPostcompQIso_inv_hom, NatTrans.comp_app,
+    NatIso.ofComponents_inv_app, Q_obj_single_obj, Functor.whiskerLeft_app,
+    Functor.associator_inv_app, Functor.whiskerRight_app, NatTrans.id_app,
+    CategoryTheory.Functor.map_id, Category.comp_id,
+    HomotopyCategory.quotient_obj_singleFunctors_obj, singleFunctorIsoCompQ_hom_app,
+    homologyQhIso_hom_app]
+  -- The object `(singleFunctor C n).obj X` is `Q.obj ((CochainComplex.singleFunctor C n).obj X)`,
+  -- and the complex `(CochainComplex.singleFunctor C n).obj X` is `(single C _ n).obj X`, but both
+  -- only by unfolding, so the remaining cancellations are `erw` steps.
+  erw [Category.id_comp, ← Functor.map_comp_assoc, Iso.inv_hom_id_app,
+    CategoryTheory.Functor.map_id, Category.id_comp]
+  exact congrArg (_ ≫ ·) (Iso.inv_hom_id_app (homologyFunctorFactors C n) _)
+    |>.trans (Category.comp_id _)
 
 end DerivedCategory
