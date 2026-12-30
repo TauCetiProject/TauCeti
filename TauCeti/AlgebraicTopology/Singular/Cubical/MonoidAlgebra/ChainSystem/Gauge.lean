@@ -24,6 +24,12 @@ A chain system representing classes `μ x y` is carried to one representing the 
 space `M x y` is multiplied by `ε x * ε y`, as is expected when the orientation of the unstable
 manifold of each critical point `x` of a Morse function is multiplied by `ε x`, then the relative
 fundamental classes are multiplied by `ε x * ε y`. That geometric input is not formalized here.
+What is proved concerns represented classes only: if two chain systems extend to cell chain systems
+representing fundamental classes of compact cells with collared boundaries and connected manifold
+interiors of the expected dimensions, along face maps injective on the interiors of the faces,
+which miss one another and the images of the boundaries of the products, then the classes they
+represent differ by such a gauge on the pairs with `0 ≤ ind y < ind x`
+(`TauCeti.CellChainSystem.IsRepresenting.exists_units_smul_eq`, which lists the hypotheses).
 The orientation relation (5.11) of Barraud, Damian, Humilière and Oancea, which compares the
 boundary orientation of a face `M x z × M z y` with its product orientation through the sign
 `(-1) ^ (ind x - ind z)`, is compatible with such a change, since the factor `ε z` appears twice.
