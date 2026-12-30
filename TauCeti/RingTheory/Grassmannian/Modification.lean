@@ -157,26 +157,19 @@ theorem modification_eq_iff (h : Function.Surjective (algebraMap B A))
     ext x
     rw [mem_modification_iff, e, hm]
 
-/-- Transport to a quotient presentation of the divisor identifies the modified lattice
-with the inverse image under the module quotient map. -/
-theorem modification_eq_comapMkQ {I : Ideal B} (e : (B ⧸ I) ≃ₐ[R] A)
-    (he : e.symm.toAlgHom.comp (IsScalarTower.toAlgHom R B A) = Ideal.Quotient.mkₐ R I) :
-    N.modification B = ((reductionEquiv I).symm (map e.symm.toAlgHom N)).comapMkQ := by
-  ext x
-  rw [mem_modification_iff, ← rTensor_mem_reductionEquiv, Equiv.apply_symm_apply,
-    ← he, AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply]
-  exact (rTensor_mem_map_iff_of_injective e.symm.injective).symm
+end Quotient
 
 private theorem exists_modification_eq_comapMkQ (h : Function.Surjective (algebraMap B A)) :
     ∃ x : G(k, (B ⊗[R] M) ⧸ RingHom.ker (algebraMap B A) • (⊤ : Submodule B (B ⊗[R] M));
       B ⧸ RingHom.ker (algebraMap B A)), N.modification B = x.comapMkQ := by
-  let e : (B ⧸ RingHom.ker (algebraMap B A)) ≃ₐ[R] A :=
-    Ideal.quotientKerAlgEquivOfSurjective (f := IsScalarTower.toAlgHom R B A) h
-  have he : e.symm.toAlgHom.comp (IsScalarTower.toAlgHom R B A) =
-      Ideal.Quotient.mkₐ R (RingHom.ker (algebraMap B A)) :=
-    AlgHom.ext fun b ↦ Ideal.quotientKerAlgEquivOfSurjective_symm_apply
-      (f := IsScalarTower.toAlgHom R B A) h b
-  exact ⟨_, modification_eq_comapMkQ N e he⟩
+  let f := IsScalarTower.toAlgHom R B A
+  -- The semilinear map has the same underlying function as reduction by rTensor.
+  let ψ : B ⊗[R] M →ₛₗ[algebraMap B A] A ⊗[R] M :=
+    { (f.toLinearMap.rTensor M).toAddMonoidHom with
+      map_smul' := f.rTensor_toLinearMap_apply_smul }
+  have hψ : Function.Surjective ψ := LinearMap.rTensor_surjective M (g := f.toLinearMap) h
+  obtain ⟨x, hx⟩ := exists_mem_comapMkQ_iff_apply_mem h rfl hψ N
+  exact ⟨x, Submodule.ext fun v ↦ N.mem_modification_iff.trans (hx v).symm⟩
 
 /-- A modification is finite when the ambient module and the kernel ideal are finite. -/
 theorem finite_modification (h : Function.Surjective (algebraMap B A))
@@ -193,8 +186,6 @@ theorem projective_modification (h : Function.Surjective (algebraMap B A))
   obtain ⟨x, hx⟩ := N.exists_modification_eq_comapMkQ h
   rw [hx]
   exact x.projective_comapMkQ
-
-end Quotient
 
 variable {M' : Type*} [AddCommGroup M'] [Module R M'] (P : G(l, A ⊗[R] M'; A))
   (ω : M →ₗ[R] M' →ₗ[R] R)
