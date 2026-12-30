@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.LatticeIndex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Coefficient
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar.Membership
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CosetSum.RankOne
 
 /-!
