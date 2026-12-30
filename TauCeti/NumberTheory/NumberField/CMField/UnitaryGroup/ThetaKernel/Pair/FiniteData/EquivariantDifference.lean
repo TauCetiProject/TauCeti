@@ -1,0 +1,613 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.EquivariantLift
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.FiniteData.LargeTranslate
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.FiniteData.SmallTranslate
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.Basic
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SplitTame
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
+import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.SameSection
+import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Topology
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.Splitting
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.SplitSet
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TameModulus
+import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.TamePart
+import TauCeti.RepresentationTheory.Smooth.CompactSupport.MatrixReading
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers.MaximalSpectrum
+
+/-!
+# The equivariant difference of the large and small theta integrals
+
+Let `X` be a framed hermitian space of rank `#n`, `S` a nonempty finite set of finite places of the
+CM field `E` disjoint from its conjugate, `σ : b ⊕ a ≃ n` a splitting of the frame, and `ν` a split
+tame character whose tame part is defined on `S`. The large theta integral `I_large(v, ·)` of a
+pair `(X, V)` takes functions `f` of the `a × n` matrices over `E_S = ∏_{w ∈ S} E_w`, and the small
+theta integral `I_small(y, ·)` of a pair `(X, U)` with `U` of rank `#b` takes functions `f'` of the
+`n × b` matrices. Through `σ` these read as functions `Φ` of the `a × (b ⊕ a)` matrices and `Ψ`
+of the `(b ⊕ a) × b` matrices, and `f` and `f'` are *matched* when `Φ` and `Ψ` are matched functions
+for the semilocal integer character of `ν` (`Subring.AreMatrixPartners`).
+
+This file shows that, for every `c ∈ ℂ`, the difference `f' ↦ I_large(v, f) - c · I_small(y, f')`
+extends to an equivariant lift (`TauCeti.FramedHermitianSpace.IsEquivariantLift`) for the character
+`(υ |·|^{1/2})^{#b}`, on a translation-stable space of functions containing every matched `f'`.
+Throughout, the Fock vectors `v` and `y` have finite moments, and the measures on `[U(V)]` and
+`[U(U)]` are finite.
+
+The large integral is a linear function of `f'` there for the following reason. Matched functions
+form a same-section pair (`TauCeti.sameSectionPairs`) for a character `χ` of `E_S` that extends the
+semilocal integer character of `ν`. Since `χ(det g) · I_large(v, f(g ·)) = I_large(v, f)` for every
+`g ∈ GL_a(E_S)`, the large integral of the first member of a same-section pair is a linear function
+of the second.
+
+## Main results
+
+* `TauCeti.WeilData.exists_isEquivariantLift_eq_thetaSmall`: the small theta integral agrees with an
+  equivariant lift on every translation-stable space of functions supported on the left invertible
+  matrices.
+* `TauCeti.WeilData.exists_isEquivariantLift_eq_thetaLarge_sub_smul`: the difference of the theta
+  integrals on matched functions is an equivariant lift.
+
+## Attribution
+
+Ported from `New.Exchange.exists_isEquivariantLift_eq_thetaLarge_sub_smul` in
+`src/New/Determinant/Exchange/EquivariantDifference.lean` of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
+Apache 2.0, Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean).
+-/
+
+public section
+noncomputable section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix Matrix.GeneralLinearGroup NumberField MeasureTheory
+open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
+open scoped NumberField.AdeleRing ComplexConjugate Kronecker
+
+namespace TauCeti
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+
+open ReproducingModel
+
+namespace WeilData
+
+variable {Φ : CMType E} (W : WeilData Φ) (S : Finset (HeightOneSpectrum (𝓞 E)))
+
+/-- The correction `t ↦ υ(t_S)^{2k} · conj χ_𝔸(t_S)^m` on the units `t` of `E_S`, where `t_S` is
+the finite idele with components `t` at `S` and `1` elsewhere. -/
+private def correction (k m : ℕ) :
+    (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)ˣ →* ℂˣ :=
+  (W.υ.finitePart.toMonoidHom.comp (extendByOneUnits S.finite_toSet)) ^ (2 * k) *
+    ((Units.map (starRingEnd ℂ).toMonoidHom).comp
+      (W.adelicChar.finitePart.toMonoidHom.comp (extendByOneUnits S.finite_toSet))) ^ m
+
+/-- The character `χ_S(t) · (υ(t_S)^{2k} · conj χ_𝔸(t_S)^m)⁻¹` of `E_S`, for the semilocal
+character `χ_S` of `ν`. -/
+private def rowCharacter (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (k m : ℕ) :
+    MulChar (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ :=
+  MulChar.ofUnitHom ((semilocalCharacter S.finite_toSet ν).toUnitHom * (W.correction S k m)⁻¹)
+
+variable {S}
+
+private theorem rowCharacter_apply_units (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle)
+    (k m : ℕ) (t : (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)ˣ) :
+    W.rowCharacter S ν k m t =
+      semilocalCharacter S.finite_toSet ν t * ((W.correction S k m t)⁻¹ : ℂˣ) := by
+  rw [rowCharacter, MulChar.ofUnitHom_coe, _root_.mul_apply, Units.val_mul,
+    MulChar.coe_toUnitHom, inv_apply]
+
+/-- On `∏_{v ∈ S} 𝒪_v` the row character is the integral character of `ν`: the correction is
+trivial on units of `Ô`. -/
+private theorem domRestrict_rowCharacter
+    (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (k m : ℕ) :
+    (W.rowCharacter S ν k m).domRestrict (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))) =
+      semilocalIntegerCharacter S.finite_toSet ν := by
+  refine MulChar.ext fun u ↦ ?_
+  have hu := extendByOneUnits_map_mem_integralUnits (R := 𝓞 E) S.finite_toSet u
+  have hc : W.correction S k m
+      (Units.map (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).subtype.toMonoidHom u) = 1 := by
+    have hυ : W.υ.finitePart (extendByOneUnits S.finite_toSet
+        (Units.map (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).subtype.toMonoidHom u)) =
+          1 := by
+      rw [finitePart_apply, W.isSplitting.apply_ofFiniteIdele hu]
+    simp only [correction, _root_.mul_apply, _root_.pow_apply, MonoidHom.comp_apply,
+      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, hυ,
+      W.finitePart_adelicChar_eq_one_of_mem_integralUnits hu, map_one, one_pow, mul_one]
+  rw [semilocalIntegerCharacter_def, MulChar.domRestrict_apply, MulChar.domRestrict_apply]
+  have := W.rowCharacter_apply_units ν k m
+    (Units.map (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).subtype.toMonoidHom u)
+  rw [hc, inv_one, Units.val_one, mul_one] at this
+  simpa using this
+
+/-- **The character of the pair on determinants.** For `g ∈ G_f` integral outside `S ∪ conj S`,
+the character `ν⁻¹ υ₁^k` at `det g`, times `conj χ_𝔸(det g_S)^m`, is the inverse of the row
+character at `det g_S`. -/
+private theorem apply_det_mul_conj_eq_inv_rowCharacter {e : InfinitePlace E → ℤ}
+    {ψ : (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ ν)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ)
+    (k m : ℕ) {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E ι
+      ((S : Set (HeightOneSpectrum (𝓞 E))) ∪ conjPlace ⁻¹' S)ᶜ) :
+    ((((circleNormOneAutomorphicCharacter ν hν)⁻¹ * normOneAutomorphicRestriction W.υ ^ k).val
+        (adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s g)) : ℂ) *
+      conj (W.adelicChar.finitePart (GeneralLinearGroup.det
+        ((isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E)))).cutGL
+          (g : GL ι 𝔸ᶠ[E])) ^ m) : ℂ)) =
+      (W.rowCharacter S ν k m (GeneralLinearGroup.det
+        (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL ι 𝔸ᶠ[E]))))⁻¹ := by
+  have hdet : adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s g) =
+      finiteAdelicUnitaryGroup.detNormOne E ι g :=
+    Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite g)
+  have hν' : (ν (finiteAdelicUnitaryGroup.detNormOne E ι g) : ℂ) =
+      semilocalCharacter S.finite_toSet ν (GeneralLinearGroup.det
+        (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL ι 𝔸ᶠ[E]))) := by
+    rw [h.apply_detNormOne_eq_semilocalCharacter_of_mem_integralOn hS hg,
+      GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_map_apply]
+  have hυ : (normOneAutomorphicRestriction W.υ).val (finiteAdelicUnitaryGroup.detNormOne E ι g) =
+      W.υ.finitePart (extendByOneUnits S.finite_toSet (GeneralLinearGroup.det
+        (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL ι 𝔸ᶠ[E])))) ^ 2 := by
+    rw [normOneAutomorphicRestriction_apply, finiteAdelicUnitaryGroup.coe_detNormOne,
+      ← finitePart_apply, W.isSplitting.finitePart_det_eq_sq
+        (indicatorOne_mul_star_eq_zero_iff.2 hS) hg, det_cutGL_indicatorOne S.finite_toSet]
+  rw [W.rowCharacter_apply_units, det_cutGL_indicatorOne S.finite_toSet]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_pow, _root_.mul_apply, inv_apply,
+    _root_.pow_apply, Units.val_mul, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val,
+    circleNormOneAutomorphicCharacter_apply, hdet, Circle.toUnits_apply, Units.val_mk0, hν', hυ,
+    correction, MonoidHom.comp_apply, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+    Units.coe_map, RingHom.coe_toMonoidHom, map_pow, mul_inv, inv_inv]
+  ring
+
+/-- If `c u = 1` and `A c ^ (p + q) = R⁻¹`, then `A⁻¹ (c ^ q)⁻¹ u ^ p = R`. -/
+private theorem inv_mul_inv_pow_mul_pow_eq {K : Type*} [Field K] {A c u R : K} {n p q : ℕ}
+    (hn : n = p + q) (hcu : c * u = 1) (h : A * c ^ n = R⁻¹) :
+    A⁻¹ * (c ^ q)⁻¹ * u ^ p = R := by
+  have hc : c ≠ 0 := left_ne_zero_of_mul_eq_one hcu
+  rw [(eq_mul_inv_iff_mul_eq₀ (pow_ne_zero n hc)).2 h, eq_inv_of_mul_eq_one_right hcu, hn, pow_add,
+    inv_pow]
+  field_simp
+
+variable {e : InfinitePlace E → ℤ}
+  {ψ : (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+  {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+  {n a b : Type*} [Fintype n] [DecidableEq n] [Fintype a] [DecidableEq a] [Fintype b]
+  {s : n → ℤˣ} {t : a → ℤˣ}
+
+/-- **The scalar of the translation on the side of `V`.** For `g ∈ GL_a(E_S)`, the scalar by which
+`ι_S(g⁻¹) ∈ U(V)(𝔸_f)` acts on the large theta integral is the row character at `det g`. -/
+private theorem pairCharacter_ofSplitSet_inv (h : Φ.HasWeightTamePart e ψ ν)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S)
+    (g : GL a (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) :
+    (pairCharacter s t ((circleNormOneAutomorphicCharacter ν hν)⁻¹ *
+          normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
+        ((circleNormOneAutomorphicCharacter ν hν)⁻¹ *
+          normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
+        (1, adelicUnitaryGroup.ofFinite E t
+          (finiteAdelicUnitaryGroup.ofSplitSet E a S.finite_toSet hS g⁻¹)) : ℂ) *
+      conj (W.adelicChar.finitePart (GeneralLinearGroup.det
+        ((isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E)))).cutGL
+          (finiteAdelicUnitaryGroup.ofSplitSet E a S.finite_toSet hS g⁻¹ : GL a 𝔸ᶠ[E])) ^
+          Fintype.card n) : ℂ) =
+      W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n) (GeneralLinearGroup.det g) := by
+  simp only [pairCharacter_apply, map_one, inv_one, mul_one]
+  rw [W.apply_det_mul_conj_eq_inv_rowCharacter h hν hS t _ _
+    (finiteAdelicUnitaryGroup.ofSplitSet_mem_integralOn_compl _ hS _),
+    finiteAdelicUnitaryGroup.map_restrictAt_ofSplitSet]
+  simp only [← MulChar.coe_toUnitHom, map_inv]
+  rw [Units.val_inv_eq_inv_val, inv_inv]
+
+/-- **The scalar of the translation on the side of `X`.** For `g ∈ U(X)(𝔸_f)` integral outside
+`S ∪ conj S`, with `n ≃ b ⊕ a`, the scalar of `I_large(v, f)(x g) = c · I_large(v, f(· g_S))(x)`
+times `(υ |·|^{1/2})(det g_S)^{#b}` is the row character at `det g_S`. -/
+private theorem pairCharacter_mul_finitePart (h : Φ.HasWeightTamePart e ψ ν)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) (σ : b ⊕ a ≃ n) {g : finiteAdelicUnitaryGroup E n}
+    (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E n
+      ((S : Set (HeightOneSpectrum (𝓞 E))) ∪ conjPlace ⁻¹' S)ᶜ) :
+    (pairCharacter s t ((circleNormOneAutomorphicCharacter ν hν)⁻¹ *
+          normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
+        ((circleNormOneAutomorphicCharacter ν hν)⁻¹ *
+          normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
+        (adelicUnitaryGroup.ofFinite E s g, 1) : ℂ) *
+      conj (W.adelicChar.finitePart (GeneralLinearGroup.det
+        ((isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E)))).cutGL
+          (g : GL n 𝔸ᶠ[E])) ^ Fintype.card a)⁻¹ : ℂ) *
+      (((W.υ * normPow E 2⁻¹) ^ Fintype.card b).finitePart (GeneralLinearGroup.det
+        ((isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E)))).cutGL
+          (g : GL n 𝔸ᶠ[E]))) : ℂ) =
+      W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)
+        (GeneralLinearGroup.det
+          (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]))) := by
+  set d := GeneralLinearGroup.det
+    ((isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E)))).cutGL (g : GL n 𝔸ᶠ[E]))
+  have hK := W.apply_det_mul_conj_eq_inv_rowCharacter h hν hS s (Fintype.card n / 2)
+    (Fintype.card n) hg
+  have hcard : Fintype.card n = Fintype.card b + Fintype.card a := by
+    rw [← Fintype.card_congr σ, Fintype.card_sum]
+  rw [pairCharacter_apply, map_one, map_one, one_mul, Units.val_inv_eq_inv_val]
+  simp only [map_inv, map_pow, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val, map_inv₀,
+    _root_.pow_apply] at hK ⊢
+  exact inv_mul_inv_pow_mul_pow_eq hcard (W.conj_finitePart_adelicChar_mul_finitePart d) hK
+
+section Translate
+
+variable [DecidableEq (InfinitePlace E)] {X : FramedHermitianSpace E s}
+  {V : FramedHermitianSpace E t} {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+  [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
+  [MeasurableMul₂ (adelicUnitaryGroup E t)] {μ : Measure (adelicUnitaryGroup E t)}
+  [SFinite μ] [μ.IsMulRightInvariant]
+  [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E t) μ]
+  [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E t)]
+  {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ} (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
+  (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)))
+
+/-- **Translating the datum on the side of `V` by `GL_a(E_S)`.** For `g ∈ GL_a(E_S)`,
+`I_large(v, f) = χ(det g) · I_large(v, f(g ·))`, with `χ` the row character. -/
+private theorem thetaLarge_eq_rowCharacter_smul (h : Φ.HasWeightTamePart e ψ ν)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S)
+    (f : LocallyConstant.compactlySupported ℂ
+      (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ)
+    (g : GL a (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) :
+    W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
+        (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f =
+      W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n) (GeneralLinearGroup.det g) •
+        W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
+          (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v
+          (compactlySupportedRep ℂ
+            (GL (a × n) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) _ ℂ
+            (kroneckerHom (g⁻¹, 1)) f) := by
+  have := W.thetaLarge_eq_smul_compactlySupportedRep h₄ h₇ (circleNormOneAutomorphicCharacter ν hν)
+    S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 hS) (μ := μ) hθ v f
+    (finiteAdelicUnitaryGroup.ofSplitSet_mem_integralOn_compl S.finite_toSet hS g⁻¹)
+  rwa [finiteAdelicUnitaryGroup.map_restrictAt_ofSplitSet,
+    W.pairCharacter_ofSplitSet_inv h hν hS g] at this
+
+/-- **Translating the large theta integral on the side of `X`.** For `g ∈ U(X)(𝔸_f)` integral
+outside `S ∪ conj S` and `n ≃ b ⊕ a`, `χ(det g_S) · I_large(v, f(· g_S))(x) =
+(υ |·|^{1/2})(det g_S)^{#b} · I_large(v, f)(x g)`, with `χ` the row character. -/
+private theorem rowCharacter_mul_thetaLarge (h : Φ.HasWeightTamePart e ψ ν)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) (σ : b ⊕ a ≃ n)
+    (f : LocallyConstant.compactlySupported ℂ
+      (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ)
+    {g : finiteAdelicUnitaryGroup E n}
+    (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E n
+      ((S : Set (HeightOneSpectrum (𝓞 E))) ∪ conjPlace ⁻¹' S)ᶜ)
+    (x : adelicUnitaryGroup E s) :
+    W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n) (GeneralLinearGroup.det
+        (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]))) *
+      W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
+        (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v
+        (compactlySupportedRep ℂ
+          (GL (a × n) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) _ ℂ
+          (kroneckerHom (1, inverseTranspose
+            (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])))) f) x =
+      (((W.υ * normPow E 2⁻¹) ^ Fintype.card b).finitePart (GeneralLinearGroup.det
+        ((isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E)))).cutGL
+          (g : GL n 𝔸ᶠ[E]))) : ℂ) *
+        W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
+          (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f
+          (x * adelicUnitaryGroup.ofFinite E s g) := by
+  rw [W.thetaLarge_mul_ofFinite h₄ h₇ _ _ _ (μ := μ) hθ v f hg x,
+    ← W.pairCharacter_mul_finitePart h hν hS σ hg]
+  ring
+
+/-- **The large theta integral as a linear map of row data.** For `S` nonempty, `v` of finite
+moments and a finite measure on `[U(V)]`, some linear map `Λ` of functions on `a × (b ⊕ a)` matrices
+over `E_S` takes `x ↦ f(x)`, read along `σ`, to `I_large(v, f)` when it vanishes unless `xᵀ` has a
+left inverse, and satisfies `χ(det g) · Λ(x ↦ Φ(g x)) = Λ(Φ)` for `g ∈ GL_a(E_S)`, the row
+character `χ` and every such locally constant `Φ` with compact support. -/
+private theorem exists_linearMap_rowCharacter_smul (h : Φ.HasWeightTamePart e ψ ν)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) (hne : S.Nonempty) (σ : b ⊕ a ≃ n)
+    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)] (hv : Fock.HasFiniteMoments v) :
+    ∃ Λ : (Matrix a (b ⊕ a) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) →
+        ℂ) →ₗ[ℂ] adelicUnitaryGroup E s → ℂ,
+      (∀ (g : GL a (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E))
+        (Φ : Matrix a (b ⊕ a) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) →
+          ℂ), IsLocallyConstant Φ → HasCompactSupport Φ →
+        (∀ x, Φ x ≠ 0 → xᵀ ∈ unimodularFrames _ (b ⊕ a) a) →
+        W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n) g.val.det •
+          Λ (fun x : Matrix a (b ⊕ a)
+            (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ↦
+              Φ (HMul.hMul g.val x)) =
+          Λ Φ) ∧
+      ∀ f : LocallyConstant.compactlySupported ℂ
+          (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ,
+        (∀ x, matrixReading ℂ ℂ (.refl a) σ f x ≠ 0 →
+          xᵀ ∈ unimodularFrames _ (b ⊕ a) a) →
+        Λ (matrixReading ℂ ℂ (.refl a) σ f) =
+          W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
+            (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f := by
+  obtain ⟨ΛL, hΛL⟩ := W.exists_linearMap_eq_thetaLarge h₄ h₇
+    (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 hS)
+    hθ μ hne hv
+  obtain ⟨L, hL⟩ := LinearMap.exists_leftInverse_of_injective (matrixReading
+    (A := ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ ℂ (.refl a) σ)
+    (LinearMap.ker_eq_bot.mpr (matrixReading_injective (.refl a) σ))
+  -- On row data supported on transposed frames, the left inverse recovers the theta integral.
+  have hΛ (f : LocallyConstant.compactlySupported ℂ
+      (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ)
+      (hf : ∀ x, matrixReading ℂ ℂ (.refl a) σ f x ≠ 0 →
+        xᵀ ∈ unimodularFrames _ (b ⊕ a) a) :
+      (ΛL ∘ₗ L) (matrixReading ℂ ℂ (.refl a) σ f) =
+        W.thetaLarge h₄ h₇
+        (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
+        (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f := by
+    have hLf : L (matrixReading ℂ ℂ (.refl a) σ f) = f := by
+      rw [← LinearMap.comp_apply, hL, LinearMap.id_apply]
+    rw [LinearMap.comp_apply, hLf]
+    exact hΛL _ fun x hx ↦ mem_unimodularFrames_iff.mp
+      (transpose_mem_unimodularFrames_of_matrixReading (.refl a) σ hf hx)
+  refine ⟨ΛL ∘ₗ L, fun g Φ hl hc hs ↦ ?_, hΛ⟩
+  obtain ⟨f, rfl⟩ := exists_eq_matrixReading ℂ (.refl a) σ hl hc
+  -- `x ↦ f(g x)` is the reading of the translate of `f` by `(g⁻¹, 1)`, which vanishes unless `xᵀ`
+  -- has a left inverse.
+  have htr : (fun x : Matrix a (b ⊕ a)
+      (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ↦
+        matrixReading ℂ ℂ (.refl a) σ f (HMul.hMul g.val x)) =
+      matrixReading ℂ ℂ (.refl a) σ (compactlySupportedRep ℂ
+        (GL (a × n) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) _ ℂ
+        (kroneckerHom (g⁻¹, 1)) f) := by
+    simp only [matrixReading_compactlySupportedRep_left, Equiv.refl_symm,
+      GeneralLinearGroup.reindex_refl, MulEquiv.refl_apply, inv_inv]
+  have hsg (x) (hx : matrixReading ℂ ℂ (.refl a) σ (compactlySupportedRep ℂ
+      (GL (a × n) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) _ ℂ
+        (kroneckerHom (g⁻¹, 1)) f) x ≠ 0) : xᵀ ∈ unimodularFrames _ (b ⊕ a) a := by
+    replace hx : matrixReading ℂ ℂ (.refl a) σ f (HMul.hMul g.val x) ≠ 0 := by rwa [← htr] at hx
+    have := mul_units_mem_unimodularFrames (hs _ hx) (inverseTranspose g)
+    rwa [coe_inverseTranspose, ← transpose_mul, ← Matrix.mul_assoc, ← Units.val_mul,
+      inv_mul_cancel, Units.val_one, Matrix.one_mul] at this
+  rw [htr, hΛ _ hsg, hΛ f hs,
+    W.thetaLarge_eq_rowCharacter_smul h₄ h₇ hθ v h hν hS f g, GeneralLinearGroup.val_det_apply]
+
+/-- **Translating same-section pairs on the side of `X`.** Let `T Ψ = Λ Φ` on the same-section
+pairs `(Φ, Ψ)` of the row character, where `Λ` is `I_large(v, ·)` on row data read along `σ`. If
+the reading of `f` and the reading of `Ψ` form such a pair, then for `g ∈ U(X)(𝔸_f)` integral
+outside `S ∪ conj S`, `T(Ψ(g_S⁻¹ ·))(x) = (υ |·|^{1/2})(det g_S)^{#b} · T(Ψ)(x g)`, for the readings
+along `σ`. -/
+private theorem apply_matrixReading_compactlySupportedRep [DecidableEq b]
+    (h : Φ.HasWeightTamePart e ψ ν)
+    (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) (σ : b ⊕ a ≃ n)
+    {H : Subgroup (GL a (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E))}
+    {K : Subgroup (GL b (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E))}
+    {r : _ ⧸ H → _} {r' : _ ⧸ K → _}
+    {Λ : (Matrix a (b ⊕ a) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) →
+      ℂ) →ₗ[ℂ] adelicUnitaryGroup E s → ℂ}
+    {T : (Matrix (b ⊕ a) b (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) →
+      ℂ) →ₗ[ℂ] adelicUnitaryGroup E s → ℂ}
+    (hT : ∀ Φ Ψ, (Φ, Ψ) ∈ sameSectionPairs
+      (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r' → T Ψ = Λ Φ)
+    (hΛ : ∀ f : LocallyConstant.compactlySupported ℂ
+        (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ,
+      (∀ x, matrixReading ℂ ℂ (.refl a) σ f x ≠ 0 →
+        xᵀ ∈ unimodularFrames _ (b ⊕ a) a) →
+      Λ (matrixReading ℂ ℂ (.refl a) σ f) = W.thetaLarge h₄ h₇
+        (circleNormOneAutomorphicCharacter ν hν) S.finite_toSet
+        (indicatorOne_mul_star_eq_zero_iff.2 hS) hθ μ v f)
+    {f : LocallyConstant.compactlySupported ℂ
+      (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ}
+    {Ψ : LocallyConstant.compactlySupported ℂ
+      (n × b → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ}
+    (hp : (matrixReading ℂ ℂ (.refl a) σ f, matrixReading ℂ ℂ σ (.refl b) Ψ) ∈
+      sameSectionPairs
+      (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r')
+    {g : finiteAdelicUnitaryGroup E n}
+    (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E n
+      ((S : Set (HeightOneSpectrum (𝓞 E))) ∪ conjPlace ⁻¹' S)ᶜ)
+    (x : adelicUnitaryGroup E s) :
+    T (matrixReading ℂ ℂ σ (.refl b) (compactlySupportedRep ℂ
+        (GL (n × b) (∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E)) _ ℂ
+        (kroneckerHom (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]), 1))
+        Ψ)) x =
+      (((W.υ * normPow E 2⁻¹) ^ Fintype.card b).finitePart (GeneralLinearGroup.det
+        ((isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum (𝓞 E)))).cutGL
+          (g : GL n 𝔸ᶠ[E]))) : ℂ) *
+        T (matrixReading ℂ ℂ σ (.refl b) Ψ) (x * adelicUnitaryGroup.ofFinite E s g) := by
+  obtain ⟨-, -, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
+  have hp' := sameSectionPairs.translate_mem hp (GeneralLinearGroup.reindex _ σ.symm
+    (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])))
+  rw [← matrixReading_compactlySupportedRep_right] at hp'
+  have hdet : (GeneralLinearGroup.reindex _ σ.symm (GeneralLinearGroup.map
+      (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E]))).val.det = GeneralLinearGroup.det
+        (GeneralLinearGroup.map (restrictAt E (S : Set _)) (g : GL n 𝔸ᶠ[E])) := by
+    simp [GeneralLinearGroup.val_det_apply]
+  rw [matrixReading_compactlySupportedRep_left, hT _ _ hp', map_smul, Pi.smul_apply, smul_eq_mul,
+    hΛ, hdet,
+    W.rowCharacter_mul_thetaLarge h₄ h₇ hθ v h hν hS σ f hg x, hT _ _ hp, hΛ f hs]
+  -- the translate vanishes unless `xᵀ` has a left inverse, since it is in a same-section pair
+  obtain ⟨-, -, hs', -⟩ := mem_sameSectionPairs_iff.mp hp'
+  refine fun y hy ↦ hs' y ?_
+  rw [Pi.smul_apply]
+  exact smul_ne_zero (MulChar.apply_ne_zero_iff.mpr (Matrix.isUnits_det_units _)) hy
+
+/-- **The large theta integral as an equivariant lift.** For a split tame character `ν` on `S`,
+`v` of finite moments and a finite measure on `[U(V)]`, there are a space `M` of functions of the
+`n × b` matrices over `E_S` and an equivariant lift `𝒟` on `M` for `(υ |·|^{1/2})^{#b}` such that
+every `f'` matched with a function `f`, both read along `σ : b ⊕ a ≃ n`, lies in `M` and has
+`𝒟 f' = I_large(v, f)`. -/
+private theorem exists_isEquivariantLift_eq_thetaLarge [DecidableEq b] (h : Φ.IsSplitTame e ψ ν)
+    (σ : b ⊕ a ≃ n) [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
+    (hv : Fock.HasFiniteMoments v) :
+    ∃ (M : Submodule ℂ (LocallyConstant.compactlySupported ℂ
+        (n × b → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ))
+      (𝒟 : LocallyConstant.compactlySupported ℂ
+        (n × b → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ →ₗ[ℂ]
+          adelicUnitaryGroup E s → ℂ),
+      X.IsEquivariantLift (S : Set (HeightOneSpectrum (𝓞 E)))
+          ((W.υ * normPow E 2⁻¹) ^ Fintype.card b) M 𝒟 ∧
+        ∀ (f : LocallyConstant.compactlySupported ℂ
+            (a × n → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ) f',
+          (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).AreMatrixPartners
+            (semilocalIntegerCharacter S.finite_toSet ν)
+            (matrixReading ℂ ℂ (.refl a) σ f)
+            (matrixReading ℂ ℂ σ (.refl b) f') →
+          f' ∈ M ∧ 𝒟 f' = W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
+            S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθ μ v f := by
+  have hR := isValuationPair_piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))
+  obtain ⟨Λ, hΛg, hΛf⟩ := W.exists_linearMap_rowCharacter_smul h₄ h₇ (μ := μ) hθ v
+    h.hasWeightTamePart h.apply_principal h.conjPlace_notMem h.nonempty σ hv
+  obtain ⟨r, hr, -, hr_inv⟩ := hR.exists_isSymm_cosetRep_bijective_inv (n := a)
+  obtain ⟨r', hr', -, -⟩ := hR.exists_isSymm_cosetRep_bijective_inv (n := b)
+  obtain ⟨T, hT⟩ := sameSectionPairs.exists_linear_factor hR
+    (readsAt_restrictAt S.finite_toSet).isOpen (readsAt_restrictAt S.finite_toSet).isCompact
+    (isOpen_setOf_isUnit_piIntegers S.finite_toSet) _ hr_inv r' Λ hΛg
+  -- `M` is the space of the column data whose reading along `σ` is in a same-section pair.
+  let M := (Submodule.map (LinearMap.snd ℂ _ _) (sameSectionPairs
+    (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r')).comap
+      (matrixReading ℂ ℂ σ (.refl b))
+  have hM {Ψ} : Ψ ∈ M ↔ ∃ Φ, (Φ, matrixReading ℂ ℂ σ (.refl b) Ψ) ∈ sameSectionPairs
+      (W.rowCharacter S ν (Fintype.card n / 2) (Fintype.card n)) r r' := by
+    simp [M]
+  refine ⟨M, T ∘ₗ matrixReading ℂ ℂ σ (.refl b), ⟨fun hΨ y hy ↦ ?_, fun hΨ ↦ ?_, fun hΨ _ _ ↦ ?_,
+    fun hΨ g hg x ↦ ?_⟩, fun f f' hm ↦ ?_⟩
+  · obtain ⟨Φ, hp⟩ := hM.1 hΨ
+    obtain ⟨-, -, -, -, -, hs', -⟩ := mem_sameSectionPairs_iff.mp hp
+    exact mem_unimodularFrames_of_matrixReading σ (.refl b) hs' hy
+  · obtain ⟨Φ, hp⟩ := hM.1 hΨ
+    obtain ⟨hl, hc, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
+    obtain ⟨f, rfl⟩ := exists_eq_matrixReading ℂ (.refl a) σ hl hc
+    rw [LinearMap.comp_apply, hT _ _ hp, hΛf f hs]
+    exact W.isAutomorphicFunction_thetaLarge h₄ h₇ _ _ _ hθ μ h.nonempty hv fun x hx ↦
+      mem_unimodularFrames_iff.mp <|
+        transpose_mem_unimodularFrames_of_matrixReading (.refl a) σ hs hx
+  · obtain ⟨Φ, hp⟩ := hM.1 hΨ
+    rw [hM, matrixReading_compactlySupportedRep_left]
+    exact ⟨_, sameSectionPairs.translate_mem hp _⟩
+  · obtain ⟨Φ, hp⟩ := hM.1 hΨ
+    obtain ⟨hl, hc, -⟩ := mem_sameSectionPairs_iff.mp hp
+    obtain ⟨f, rfl⟩ := exists_eq_matrixReading ℂ (.refl a) σ hl hc
+    rw [LinearMap.comp_apply, LinearMap.comp_apply]
+    exact W.apply_matrixReading_compactlySupportedRep h₄ h₇ hθ v h.hasWeightTamePart
+      h.apply_principal h.conjPlace_notMem σ hT hΛf hp hg x
+  · have hχ := h.hasWeightTamePart.isLocallyConstant_semilocalIntegerCharacter h.conjPlace_notMem
+    rw [← W.domRestrict_rowCharacter ν (Fintype.card n / 2) (Fintype.card n)] at hm hχ
+    have hp := hm.mem_sameSectionPairs (readsAt_restrictAt S.finite_toSet).isOpen
+      (readsAt_restrictAt S.finite_toSet).isCompact hχ
+      (isLocallyConstant_matrixReading σ (.refl b) f') hr hr'
+    obtain ⟨-, -, hs, -⟩ := mem_sameSectionPairs_iff.mp hp
+    exact ⟨hM.2 ⟨_, hp⟩, by rw [LinearMap.comp_apply, hT _ _ hp, hΛf f hs]⟩
+
+end Translate
+
+/-- **The small theta integral is an equivariant lift.** Let `M` be a space of functions of the
+`n × b` matrices over `E_S` that vanish off the left invertible matrices, stable under translation
+by `g_S` for the finite points `g` of `U(X)` integral outside `S ∪ conj S`. For `S` nonempty, a Fock
+vector `y` of finite moments and a finite measure on `[U(U)]`, some linear map that agrees with
+`I_small(y, ·)` on `M` is an equivariant lift on `M` for `(υ |·|^{1/2})^{#b}`. -/
+theorem exists_isEquivariantLift_eq_thetaSmall [DecidableEq (InfinitePlace E)] [DecidableEq b]
+    {u : b → ℤˣ}
+    {X : FramedHermitianSpace E s} {U : FramedHermitianSpace E u} {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) (ν : normOneAutomorphicCharacters E)
+    {S : Set (HeightOneSpectrum (𝓞 E))} (hSf : S.Finite)
+    (hS : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0) (hne : S.Nonempty)
+    {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom U).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E u)] [OpensMeasurableSpace (adelicUnitaryGroup E u)]
+    [MeasurableMul₂ (adelicUnitaryGroup E u)] (μ : Measure (adelicUnitaryGroup E u))
+    [SFinite μ] [μ.IsMulRightInvariant]
+    [SMulInvariantMeasure U.rationalPoints (adelicUnitaryGroup E u) μ]
+    [HasOrbitCutoff (Measure.count : Measure U.rationalPoints) (adelicUnitaryGroup E u)]
+    [IsFiniteMeasure (U.rationalPoints.cutoffMeasure μ)]
+    {y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns u s))}
+    (hy : Fock.HasFiniteMoments y)
+    {M : Submodule ℂ
+      (LocallyConstant.compactlySupported ℂ (n × b → ∀ w : S, w.val.adicCompletion E) ℂ)}
+    (hM : ∀ Ψ ∈ M, ∀ z, Ψ.val z ≠ 0 → Matrix.of (Function.curry z) ∈ unimodularFrames _ n b)
+    (hMt : ∀ Ψ ∈ M, ∀ g ∈ finiteAdelicUnitaryGroup.integralOn E n (S ∪ conjPlace ⁻¹' S)ᶜ,
+      compactlySupportedRep ℂ (GL (n × b) (∀ w : S, w.val.adicCompletion E)) _ ℂ
+        (kroneckerHom (GeneralLinearGroup.map (restrictAt E S) (g : GL n 𝔸ᶠ[E]), 1)) Ψ ∈ M) :
+    ∃ Λ : LocallyConstant.compactlySupported ℂ (n × b → ∀ w : S, w.val.adicCompletion E) ℂ →ₗ[ℂ]
+        adelicUnitaryGroup E s → ℂ,
+      X.IsEquivariantLift S ((W.υ * normPow E 2⁻¹) ^ Fintype.card b) M Λ ∧
+        ∀ Ψ ∈ M, Λ Ψ = W.thetaSmall h₄ h₇ ν hSf hS hθ μ y Ψ := by
+  obtain ⟨Λ, hΛ⟩ := W.exists_linearMap_eq_thetaSmall h₄ h₇ ν hSf hS hθ μ hne hy
+  have hsupp {Ψ} (hΨ : Ψ ∈ M) (z) (hz : Ψ.val z ≠ 0) :
+      ∃ L : Matrix b n (∀ w : S, w.val.adicCompletion E), L * Matrix.of (Function.curry z) = 1 :=
+    mem_unimodularFrames_iff.mp (hM Ψ hΨ z hz)
+  refine ⟨Λ, ⟨fun hΨ z hz ↦ hM _ hΨ z hz, fun hΨ ↦ ?_, fun hΨ g hg ↦ hMt _ hΨ g hg,
+    fun hΨ g hg x ↦ ?_⟩, fun Ψ hΨ ↦ hΛ Ψ (hsupp hΨ)⟩
+  · rw [hΛ _ (hsupp hΨ)]
+    exact W.isAutomorphicFunction_thetaSmall h₄ h₇ ν hSf hS hθ μ hne hy (hsupp hΨ)
+  · rw [hΛ _ (hsupp (hMt _ hΨ g hg)), hΛ _ (hsupp hΨ)]
+    exact W.thetaSmall_compactlySupportedRep h₄ h₇ ν hSf hS hθ y _ hg x
+
+/-- **The difference of the theta integrals is an equivariant lift.** Let `ν` be a split tame
+character with tame part on `S`, `σ : b ⊕ a ≃ n`, `v` and `y` Fock vectors of finite moments for
+`(X, V)` and `(X, U)`, the measures on `[U(V)]` and `[U(U)]` finite, and `c ∈ ℂ`. There are a
+translation-stable space `M` of functions of the `n × b` matrices over `E_S` and an equivariant lift
+`𝒟` on `M` for `(υ |·|^{1/2})^{#b}` such that every `f'` matched with a function `f`, both read
+along `σ`, lies in `M` and has `𝒟 f' = I_large(v, f) - c · I_small(y, f')`. -/
+theorem exists_isEquivariantLift_eq_thetaLarge_sub_smul [DecidableEq (InfinitePlace E)]
+    [DecidableEq b] {u : b → ℤˣ} {X : FramedHermitianSpace E s} {V : FramedHermitianSpace E t}
+    {U : FramedHermitianSpace E u} {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+    (h₇ : IsPrimitiveRoot ζ₇ 7) (h : Φ.IsSplitTame e ψ ν) (σ : b ⊕ a ≃ n)
+    {θV : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+    (hθV : IsLatticeInvariant (X.hom V).rationalVectors θV)
+    [MeasurableSpace (adelicUnitaryGroup E t)] [OpensMeasurableSpace (adelicUnitaryGroup E t)]
+    [MeasurableMul₂ (adelicUnitaryGroup E t)] (μV : Measure (adelicUnitaryGroup E t))
+    [SFinite μV] [μV.IsMulRightInvariant]
+    [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E t) μV]
+    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E t)]
+    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μV)]
+    {θU : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
+    (hθU : IsLatticeInvariant (X.hom U).rationalVectors θU)
+    [MeasurableSpace (adelicUnitaryGroup E u)] [OpensMeasurableSpace (adelicUnitaryGroup E u)]
+    [MeasurableMul₂ (adelicUnitaryGroup E u)] (μU : Measure (adelicUnitaryGroup E u))
+    [SFinite μU] [μU.IsMulRightInvariant]
+    [SMulInvariantMeasure U.rationalPoints (adelicUnitaryGroup E u) μU]
+    [HasOrbitCutoff (Measure.count : Measure U.rationalPoints) (adelicUnitaryGroup E u)]
+    [IsFiniteMeasure (U.rationalPoints.cutoffMeasure μU)]
+    {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))}
+    (hv : Fock.HasFiniteMoments v)
+    {y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns u s))}
+    (hy : Fock.HasFiniteMoments y) (c : ℂ) :
+    ∃ (M : Submodule ℂ (LocallyConstant.compactlySupported ℂ
+        (n × b → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ))
+      (𝒟 : LocallyConstant.compactlySupported ℂ
+        (n × b → ∀ w : (S : Set (HeightOneSpectrum (𝓞 E))), w.val.adicCompletion E) ℂ →ₗ[ℂ]
+          adelicUnitaryGroup E s → ℂ),
+      X.IsEquivariantLift (S : Set (HeightOneSpectrum (𝓞 E)))
+          ((W.υ * normPow E 2⁻¹) ^ Fintype.card b) M 𝒟 ∧
+        ∀ f f', (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).AreMatrixPartners
+            (semilocalIntegerCharacter S.finite_toSet ν)
+            (fun x ↦ f.val fun p ↦ x p.1 (σ.symm p.2)) (fun y ↦ f'.val fun p ↦ y (σ.symm p.1) p.2) →
+          f' ∈ M ∧ 𝒟 f' =
+            W.thetaLarge h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
+                S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθV μV v f -
+              c • W.thetaSmall h₄ h₇ (circleNormOneAutomorphicCharacter ν h.apply_principal)
+                S.finite_toSet (indicatorOne_mul_star_eq_zero_iff.2 h.conjPlace_notMem) hθU μU y
+                f' := by
+  obtain ⟨M, 𝒟, h𝒟, hm⟩ := W.exists_isEquivariantLift_eq_thetaLarge h₄ h₇ (μ := μV) hθV v h σ hv
+  obtain ⟨Λ, hΛ, hΛM⟩ := W.exists_isEquivariantLift_eq_thetaSmall h₄ h₇ _ S.finite_toSet _
+    (Finset.coe_nonempty.2 h.nonempty) hθU μU hy
+    (fun _ hΨ _ ↦ h𝒟.mem_unimodularFrames hΨ) (fun _ hΨ _ ↦ h𝒟.translate_mem hΨ)
+  refine ⟨M, 𝒟 - c • Λ, h𝒟.sub (hΛ.smul c), fun f f' hff' ↦ ?_⟩
+  obtain ⟨hf', heq⟩ := hm f f' (by
+    simpa only [funext (matrixReading_apply (.refl a) σ f),
+      funext (matrixReading_apply σ (.refl b) f'), Equiv.refl_symm, Equiv.refl_apply] using hff')
+  exact ⟨hf', by rw [LinearMap.sub_apply, LinearMap.smul_apply, heq, hΛM f' hf']⟩
+
+end WeilData
+
+end TauCeti
