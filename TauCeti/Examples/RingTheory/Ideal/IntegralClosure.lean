@@ -72,6 +72,14 @@ theorem integralClosure_span_sq_pow (n : ℕ) :
     integralClosure_span_range_pow_pow_eq_pow
       (maximalIdeal_eq_span_range_X (σ := Fin 2) (k := k)).symm two_ne_zero n
 
+/-- The ideals `(x², y²)` and `𝔪²` of `k⟦x, y⟧` have the same integral closure. -/
+theorem integralClosure_span_sq_eq :
+    (span {X 0 ^ 2, X 1 ^ 2} : Ideal (MvPowerSeries (Fin 2) k)).integralClosure =
+      (maximalIdeal (MvPowerSeries (Fin 2) k) ^ 2).integralClosure := by
+  have h := integralClosure_span_sq_pow k 1
+  rw [pow_one, mul_one] at h
+  rw [← h, Ideal.integralClosure_idem]
+
 /-- For `I = (x², y²)` in `k⟦x, y⟧`, `(Iⁿ⁺¹)‾ = Iⁿ I‾` for every `n`. -/
 theorem integralClosure_span_sq_pow_add_one (n : ℕ) :
     ((span {X 0 ^ 2, X 1 ^ 2} : Ideal (MvPowerSeries (Fin 2) k)) ^ (n + 1)).integralClosure =

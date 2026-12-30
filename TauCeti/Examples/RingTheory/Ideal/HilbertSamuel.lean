@@ -14,10 +14,9 @@ import TauCeti.RingTheory.Ideal.HilbertSamuel.Pow
 import TauCeti.RingTheory.Ideal.HilbertSamuel.RegularSequence
 import TauCeti.RingTheory.KrullDimension.PowerSeries
 import TauCeti.RingTheory.Length
-import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.MvPowerSeries.RegularSequence
+import TauCeti.RingTheory.Regular.Monomial
 import TauCeti.RingTheory.Regular.RegularSequence
-import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
-import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
 
 /-!
 # Hilbert–Samuel polynomials of `(x², y²)` and of its integral closure
@@ -49,29 +48,18 @@ namespace TauCeti.HilbertSamuelSquares
 
 variable (k : Type*) [Field k]
 
-/-- The ideals `(x², y²)` and `𝔪²` of `k⟦x, y⟧` have the same integral closure. -/
-theorem integralClosure_span_sq_eq :
-    (span {X 0 ^ 2, X 1 ^ 2} : Ideal (MvPowerSeries (Fin 2) k)).integralClosure =
-      (maximalIdeal (MvPowerSeries (Fin 2) k) ^ 2).integralClosure := by
-  have h := IntegralClosureSquares.MvPowerSeries.integralClosure_span_sq_pow k 1
-  rw [pow_one, mul_one] at h
-  rw [← h, Ideal.integralClosure_idem]
-
 /-- The variables generate the maximal ideal of `k⟦x, y⟧`. -/
 private theorem ofList_X : ofList [X 0, X 1] = maximalIdeal (MvPowerSeries (Fin 2) k) := by
   rw [Ideal.ofList_pair, maximalIdeal_eq_span_range_X, Fin.range_fin_two]
 
 private theorem isWeaklyRegular_X :
     IsWeaklyRegular (MvPowerSeries (Fin 2) k) [(X 0 : MvPowerSeries (Fin 2) k), X 1] :=
-  (IsRegularLocalRing.isRegular_of_ofList_eq_maximalIdeal (ofList_X k)
-    (by simp [MvPowerSeries.spanFinrank_maximalIdeal])).toIsWeaklyRegular
+  MvPowerSeries.isWeaklyRegular_map_X [0, 1] (by decide)
 
 private theorem isWeaklyRegular_X_sq :
     IsWeaklyRegular (MvPowerSeries (Fin 2) k)
-      [(X 0 ^ 2 : MvPowerSeries (Fin 2) k), X 1 ^ 2] := by
-  have h := isWeaklyRegular_X k
-  rw [isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
-  exact ⟨((isWeaklyRegular_cons_iff _ _ _).mp h).1.pow 2, h.isSMulRegular_quotSMulTop_pow 2 2⟩
+      [(X 0 ^ 2 : MvPowerSeries (Fin 2) k), X 1 ^ 2] :=
+  (isWeaklyRegular_X k).zipWith_pow [2, 2]
 
 private theorem supportDim_eq_two :
     Module.supportDim (MvPowerSeries (Fin 2) k) (MvPowerSeries (Fin 2) k) = (2 : ℕ) := by
@@ -95,9 +83,9 @@ theorem hilbertSamuelMultiplicity_maximalIdeal_sq_two :
   have h : (maximalIdeal (MvPowerSeries (Fin 2) k)).hilbertSamuelMultiplicity
       (MvPowerSeries (Fin 2) k) 2 = _ :=
     (isWeaklyRegular_X k).hilbertSamuelMultiplicity_eq_toNat_length_quotient (ofList_X k)
-  rw [hilbertSamuelMultiplicity_pow (IsNoetherian.noetherian _) hM two_ne_zero
+  rw [hilbertSamuelMultiplicity_pow (IsNoetherian.noetherian _) two_ne_zero
     (natDegree_hilbertSamuelPoly_le_of_supportDim_le hM (supportDim_eq_two k).le), h,
-    Ideal.length_quotient_eq_one]
+    smul_eq_mul, mul_top, Ideal.length_quotient_eq_one]
   simp
 
 /-- The multiplicity of `(x², y²)` in `k⟦x, y⟧` in dimension `2` is `4`, that of its integral
@@ -107,7 +95,8 @@ theorem hilbertSamuelMultiplicity_span_sq_two :
       (MvPowerSeries (Fin 2) k) 2 = 4 := by
   rw [← hilbertSamuelMultiplicity_maximalIdeal_sq_two k]
   exact (hilbertSamuelMultiplicity_eq_of_integralClosure_eq
-    (isFiniteLength_quotient_maximalIdeal_pow k 2) (integralClosure_span_sq_eq k).symm
+    (isFiniteLength_quotient_maximalIdeal_pow k 2)
+    (IntegralClosureSquares.MvPowerSeries.integralClosure_span_sq_eq k).symm
     (supportDim_eq_two k).le).symm
 
 /-- The colength of `(x², y²)` in `k⟦x, y⟧` is `4`. -/
@@ -119,7 +108,7 @@ theorem length_quotient_span_sq :
       (MvPowerSeries (Fin 2) k) 2 = _ :=
     (isWeaklyRegular_X_sq k).hilbertSamuelMultiplicity_eq_toNat_length_quotient
       (Ideal.ofList_pair _ _)
-  rw [hilbertSamuelMultiplicity_span_sq_two] at h
+  rw [hilbertSamuelMultiplicity_span_sq_two, smul_eq_mul, mul_top] at h
   exact ((ENat.toNat_eq_iff four_ne_zero).mp h.symm)
 
 /-- For `I = (x², y²)` in `k⟦x, y⟧`, the length of `k⟦x, y⟧ / I ^ (n + 1)` is
@@ -130,6 +119,7 @@ theorem length_quotient_span_sq_pow_succ (n : ℕ) :
         (span {X 0 ^ 2, X 1 ^ 2} : Ideal (MvPowerSeries (Fin 2) k)) ^ (n + 1)) =
       (2 * (n + 1) * (n + 2) : ℕ) := by
   have h := (isWeaklyRegular_X_sq k).length_quotient_pow_succ (Ideal.ofList_pair _ _) n
+  rw [smul_eq_mul, mul_top, smul_eq_mul, mul_top] at h
   rw [h, length_quotient_span_sq, ← Nat.cast_four, ← Nat.cast_mul]
   -- `(n + 2) (n + 1) = 2 C(n + 2, 2)`
   have hc := Nat.add_one_mul_choose_eq (n + 1) 1
@@ -144,6 +134,7 @@ theorem length_quotient_maximalIdeal_sq_pow_succ (n : ℕ) :
       (MvPowerSeries (Fin 2) k ⧸ (maximalIdeal (MvPowerSeries (Fin 2) k) ^ 2) ^ (n + 1)) =
       ((n + 1) * (2 * n + 3) : ℕ) := by
   have h := (isWeaklyRegular_X k).length_quotient_pow_succ (ofList_X k) (2 * n + 1)
+  rw [smul_eq_mul, mul_top, smul_eq_mul, mul_top] at h
   rw [Ideal.length_quotient_eq_one (maximalIdeal (MvPowerSeries (Fin 2) k)), mul_one] at h
   rw [← pow_mul, show 2 * (n + 1) = 2 * n + 1 + 1 by ring, h]
   -- `(2 n + 3) (2 n + 2) = 2 C(2 n + 3, 2)`

@@ -94,6 +94,8 @@ polynomial of `N`, which share their coefficient of `X ^ d`.
 * `Ideal.degree_hilbertSamuelPoly_le` and `Ideal.exists_int_eval_hilbertSamuelPoly`: it has degree
   at most the number of generators of `I` and takes integer values at integers.
 * `Ideal.hilbertSamuelPoly_eq_zero_iff`: it vanishes exactly when `IM = M`.
+* `Ideal.hilbertSamuelPoly_eq_zero_of_not_isFiniteLength`: it is zero, for every ideal, when
+  `M / IM` has infinite length.
 * `Ideal.eventually_exists_eval_hilbertSamuelPoly_eq_natCast`,
   `Ideal.eventually_nonneg_eval_hilbertSamuelPoly` and
   `Ideal.leadingCoeff_hilbertSamuelPoly_nonneg`: with no hypotheses, it takes natural-number
@@ -441,6 +443,16 @@ theorem exists_int_eval_hilbertSamuelPoly (hI : I.FG)
 @[simp]
 theorem hilbertSamuelPoly_of_subsingleton [Subsingleton M] : I.hilbertSamuelPoly M = 0 :=
   (eq_hilbertSamuelPoly_of_eventually_eval_eq I (.of_forall fun n ↦ by simp)).symm
+
+/-- If `M / IM` has infinite length, the Hilbert–Samuel polynomial is zero. -/
+theorem hilbertSamuelPoly_eq_zero_of_not_isFiniteLength
+    (hM : ¬IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) : I.hilbertSamuelPoly M = 0 := by
+  refine (eq_hilbertSamuelPoly_of_eventually_eval_eq I (.of_forall fun n ↦ ?_)).symm
+  have h : Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M))) = ⊤ := by
+    rw [← Module.length_ne_top_iff, not_not] at hM
+    exact top_le_iff.1 (hM.ge.trans (TauCeti.length_quotient_anti
+      (Submodule.smul_mono_left (Ideal.pow_le_self n.succ_ne_zero))))
+  simp [h]
 
 /-- Linearly equivalent modules have the same Hilbert–Samuel polynomial, for every ideal. -/
 theorem hilbertSamuelPoly_congr {M' : Type*} [AddCommGroup M'] [Module R M'] (e : M ≃ₗ[R] M') :
