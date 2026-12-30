@@ -66,6 +66,8 @@ conditions hold.
   gauge if `Q` is discrete.
 * `TauCeti.LParameter.exists_comp_ι_eq_weilParameterSchemePointsIso_hom_app_iff`: the point of an
   L-parameter `ψ` lies in the finite-wild piece of `N` exactly when `ψ` is trivial on `N`.
+* `exists_comp_pullback_map_ι_eq_weilPullbackParameterSchemePointsIso_hom_app_iff`, in
+  `TauCeti.LParameter`: the same statement for the base change of the pieces over `k`.
 * `weilParameterSchemePointsIso_hom_app_comp_parameterSchemeIsoOfGenerators_hom` and
   `parameterSchemeIsoOfGenerators_trans`, in `TauCeti.LParameter`: the isomorphisms for the choices
   of generators fix every L-parameter and are compatible with each other.
@@ -252,6 +254,18 @@ theorem weilParameterSchemePointsIso_hom_app_comp_parameterSchemeIsoOfGenerators
         hτ' hΔ').hom.app A ψ :=
   Iso.hom_app_comp_isoOfPointsIso_hom _ _ ψ
 
+/-- The inverse of `parameterSchemeIsoOfGenerators` sends the point of an L-parameter `ψ` to the
+point of `ψ`. -/
+@[simp]
+theorem weilParameterSchemePointsIso_hom_app_comp_parameterSchemeIsoOfGenerators_inv
+    {A : CommAlgCat.{u} R} (ψ : (functor ρ η).obj A) :
+    dsimp% (weilParameterSchemePointsIso hσ hf hp hη hφ'
+        (isOfFinOrder_apply_of_isArithFrobeniusLift_of_isOfFinOrder hη hφ hηφ φ')
+        hτ' hΔ').hom.app A ψ ≫
+        (parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hσ hφ' hτ' hΔ').inv =
+      (weilParameterSchemePointsIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ :=
+  Iso.hom_app_comp_isoOfPointsIso_inv _ _ ψ
+
 @[simp]
 theorem parameterSchemeIsoOfGenerators_refl :
     parameterSchemeIsoOfGenerators hρ hf hp hη hφ hηφ hτ hΔ hρ hφ hτ hΔ = Iso.refl _ :=
@@ -389,6 +403,22 @@ theorem weilPullbackParameterSchemePointsIso_hom_app_apply {A : CommAlgCat.{u} R
         (isOpen_ker_of_eq_comp_continuousToWeil hρ hη)).hom.app A
           ((weilFunctorBaseChangeIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ) :=
   (rfl)
+
+/-- **The base change of the finite-wild pieces in terms of L-parameters.** The point of the base
+change of the parameter scheme given by an L-parameter `ψ` lies in the base change of the piece of
+`N` exactly when `ψ` is trivial on `N`. -/
+theorem exists_comp_pullback_map_ι_eq_weilPullbackParameterSchemePointsIso_hom_app_iff
+    {A : CommAlgCat.{u} R} (ψ : LParameter (baseChangeAction R ρ) η A)
+    (N : ((wildKer ρ').relOpenNormal)ᵒᵈ) :
+    (∃ g, g ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k R)))).map
+        ((parameterFiltration ρ' hp).ι N) =
+          (weilPullbackParameterSchemePointsIso hρ hf hp hη hφ hηφ hτ hΔ).hom.app A ψ) ↔
+      ∀ x ∈ (N.ofDual : Subgroup (WeilDiscretization Δ)), ψ (toWeil Δ x) = 1 := by
+  rw [weilPullbackParameterSchemePointsIso_hom_app_apply]
+  refine (exists_comp_pullback_map_ι_eq_pullbackParameterSchemePointsIso_hom_app_iff R hp
+    (isOpen_ker_of_eq_comp_continuousToWeil hρ hη) _ N).trans ?_
+  exact forall₂_congr fun x _ ↦ CrossedCocycle.mem_ker.trans <|
+    (weilFunctorBaseChangeIso_hom_app_apply hρ hf hp hη hφ hηφ hτ hΔ ψ x).congr_left
 
 end BaseChange
 

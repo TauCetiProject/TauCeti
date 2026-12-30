@@ -25,6 +25,8 @@ points functor of `Y_k` over `k`.
 
 ## Main results
 
+* `TauCeti.CommAlgCat.exists_comp_pullback_map_eq_iff`: the points of the base change that factor
+  through the base change of a morphism.
 * `CategoryTheory.Over.Hom.isIso_pullback_map_of_bijective`: a morphism over `Spec R` that is
   bijective on points with values in `k`-algebras becomes an isomorphism after base change to `k`.
 -/
@@ -105,6 +107,30 @@ theorem algebraPointsFunctorBaseChangeIso_hom_app_left {Y : Over (Spec (CommRing
   -- The first factor is the identity of `Spec A`, written as a morphism between two objects that
   -- agree by definition but not syntactically, so `simp` does not remove it.
   exact Category.id_comp _
+
+/-- `algebraPointsFunctorBaseChangeIso` is natural in the scheme. -/
+theorem algebraPointsFunctorBaseChangeIso_hom_app_comp {Y Z : Over (Spec (CommRingCat.of R))}
+    (f : Y ⟶ Z) {A : CommAlgCat.{u} k} (y : (algSpec (.of k)).obj (op A) ⟶
+        ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Y)) :
+    (algebraPointsFunctorBaseChangeIso k Z).hom.app A
+        (y ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).map f) =
+      (algebraPointsFunctorBaseChangeIso k Y).hom.app A y ≫ f := by
+  -- By definition, the component at `A` is that of the inverse of `algPointsFunctorIso` at
+  -- `op (op A)`, and the functors of points act on morphisms by composition.
+  have h := ConcreteCategory.congr_hom
+    (NatTrans.congr_app ((algPointsFunctorIso R k).inv.naturality f) (op (op A))) y
+  exact h
+
+/-- A point of the base change of `Z` factors through the base change of a morphism `f : Y ⟶ Z`
+exactly when the corresponding point of `Z` factors through `f`. -/
+theorem exists_comp_pullback_map_eq_iff {Y Z : Over (Spec (CommRingCat.of R))} (f : Y ⟶ Z)
+    {A : CommAlgCat.{u} k} (z : (algSpec (.of k)).obj (op A) ⟶
+        ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).obj Z)) :
+    (∃ g, g ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R k)))).map f = z) ↔
+      ∃ g, g ≫ f = (algebraPointsFunctorBaseChangeIso k Z).hom.app A z := by
+  refine (((algebraPointsFunctorBaseChangeIso k Y).app A).toEquiv.exists_congr fun g ↦ ?_)
+  refine Iff.trans ?_ (Eq.congr_left (algebraPointsFunctorBaseChangeIso_hom_app_comp f g))
+  exact ((algebraPointsFunctorBaseChangeIso k Z).app A).toEquiv.apply_eq_iff_eq.symm
 
 end TauCeti.CommAlgCat
 

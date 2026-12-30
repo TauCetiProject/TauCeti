@@ -29,6 +29,12 @@ over all `ℤ_ℓ` with `ℓ ≠ p` are its base changes.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.pullbackParameterSchemeIso`: the base change of the
   parameter scheme is the parameter scheme of the base change.
 
+## Main results
+
+* `exists_comp_pullback_map_ι_eq_pullbackParameterSchemePointsIso_hom_app_iff`, in
+  `TauCeti.ClassFieldTheory.WeilDiscretization`: the points of the base change of the finite-wild
+  pieces.
+
 ## References
 
 * J.-F. Dat, D. Helm, R. Kurinczuk, G. Moss, *Moduli of Langlands parameters*, §1.2 and §2.1.
@@ -81,6 +87,28 @@ theorem algebraPointsFunctorBaseChangeIso_hom_app_pullbackParameterSchemePointsI
   ConcreteCategory.congr_hom
     ((algebraPointsFunctorBaseChangeIso R (parameterScheme ρ hp)).inv_hom_id_app A) _
 
+/-- **The points of the base change of the finite-wild pieces.** The point of the base change of the
+parameter scheme given by a crossed cocycle `c` factors through the base change of the piece of `N`
+exactly when `c` is trivial on `N`. -/
+theorem exists_comp_pullback_map_ι_eq_pullbackParameterSchemePointsIso_hom_app_iff
+    {A : CommAlgCat.{u} R}
+    (c : (locallyConstantCocycles (baseChangeAction R ρ)).toFunctor.obj A)
+    (N : ((wildKer ρ).relOpenNormal)ᵒᵈ) :
+    (∃ g, g ≫ (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k R)))).map
+        ((parameterFiltration ρ hp).ι N) =
+          (pullbackParameterSchemePointsIso R hp hρ).hom.app A c) ↔
+      (N.ofDual : Subgroup (WeilDiscretization Δ)) ≤
+        CrossedCocycle.ker (α := pointsAction (baseChangeAction R ρ) A) c.val := by
+  refine (exists_comp_pullback_map_eq_iff _ _).trans ?_
+  rw [algebraPointsFunctorBaseChangeIso_hom_app_pullbackParameterSchemePointsIso_hom_app]
+  refine (exists_comp_ι_eq_parameterSchemePointsIso_hom_app_iff hp hρ _ N).trans ?_
+  refine forall₂_congr fun x _ ↦ CrossedCocycle.mem_ker.trans <| .trans ?_
+    CrossedCocycle.mem_ker.symm
+  -- The values of the two crossed cocycles correspond under an isomorphism of groups.
+  rw [coe_locallyConstantCocyclesBaseChangeIso_hom_app_apply]
+  exact (cocycleFunctorBaseChangeIso_hom_app_apply R ρ c.val x).congr_left.trans
+    (EmbeddingLike.map_eq_one_iff (f := baseChangePointsMulEquiv A H))
+
 /-- **Base change of the parameter scheme.** The base change of the parameter scheme to a
 `k`-algebra `R` is the parameter scheme of the base change of the affine group to `R`. -/
 noncomputable def pullbackParameterSchemeIso :
@@ -99,5 +127,17 @@ theorem pullbackParameterSchemePointsIso_hom_app_comp_pullbackParameterSchemeIso
         (pullbackParameterSchemeIso R hp hρ).hom =
       (parameterSchemePointsIso _ (isOpen_ker_baseChangeAction R hρ)).hom.app A c :=
   Iso.hom_app_comp_isoOfPointsIso_hom _ _ c
+
+/-- The inverse of the comparison `pullbackParameterSchemeIso` sends the point given by a crossed
+cocycle to the point given by the same crossed cocycle. -/
+@[simp]
+theorem parameterSchemePointsIso_hom_app_comp_pullbackParameterSchemeIso_inv
+    {A : CommAlgCat.{u} R}
+    (c : (locallyConstantCocycles (baseChangeAction R ρ)).toFunctor.obj A) :
+    dsimp% (parameterSchemePointsIso (by simpa using hp.map (algebraMap k R))
+          (isOpen_ker_baseChangeAction R hρ)).hom.app A c ≫
+        (pullbackParameterSchemeIso R hp hρ).inv =
+      (pullbackParameterSchemePointsIso R hp hρ).hom.app A c :=
+  Iso.hom_app_comp_isoOfPointsIso_inv _ _ c
 
 end TauCeti.ClassFieldTheory.WeilDiscretization

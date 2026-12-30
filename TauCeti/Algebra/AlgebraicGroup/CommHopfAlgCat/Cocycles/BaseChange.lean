@@ -25,6 +25,11 @@ represents, after base change to `K`, those with values in the base change of `S
 * `TauCeti.CommHopfAlgCat.cocycleFunctorBaseChangeIso`: the comparison for all crossed cocycles.
 * `TauCeti.CommHopfAlgCat.locallyConstantCocyclesBaseChangeIso`: the comparison for the locally
   constant crossed cocycles.
+
+## Main results
+
+* `TauCeti.CommHopfAlgCat.cocycleFunctorBaseChangeIso_hom_app_smul`: the comparison is equivariant
+  for gauge.
 -/
 
 public section
@@ -100,6 +105,24 @@ theorem cocycleFunctorBaseChangeIso_inv_app_apply {A : CommAlgCat.{w'} K}
   exact congrArg (fun c ↦ DFunLike.coe (F := CrossedCocycle
       (pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj (algebraMap k K) A))) c γ)
     (ConcreteCategory.congr_hom ((cocycleFunctorBaseChangeIso K ρ).inv_hom_id_app A) c)
+
+/-- The comparison is equivariant for gauge: if `c` corresponds to `c'`, then `g • c` corresponds to
+the gauge transform of `c'` by the point of `Spec H` given by `g`. -/
+theorem cocycleFunctorBaseChangeIso_hom_app_smul {A : CommAlgCat.{w'} K}
+    (g : WithConv (baseChange (K := K) H →ₐ[K] A))
+    {c : CrossedCocycle (pointsAction (baseChangeAction K ρ) A)}
+    {c' : CrossedCocycle
+      (pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj (algebraMap k K) A))}
+    (hc : (cocycleFunctorBaseChangeIso K ρ).hom.app A c = c') :
+    (cocycleFunctorBaseChangeIso K ρ).hom.app A (g • c) =
+      baseChangePointsMulEquiv A H g • c' := by
+  have hc' (γ) : c' γ = baseChangePointsMulEquiv A H (c γ) :=
+    hc ▸ cocycleFunctorBaseChangeIso_hom_app_apply K ρ c γ
+  refine CrossedCocycle.ext (α := pointsAction ρ (_root_.CommAlgCat.restrictScalarsObj
+    (algebraMap k K) A)) fun γ ↦ (cocycleFunctorBaseChangeIso_hom_app_apply K ρ (g • c) γ).trans ?_
+  rw [CrossedCocycle.smul_apply, CrossedCocycle.smul_apply, hc', map_mul, map_mul, map_inv,
+    pointsAction_apply, pointsAction_apply, ← baseChangePointsMulEquiv_mapDomain]
+  simp
 
 variable [TopologicalSpace Γ]
 

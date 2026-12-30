@@ -308,4 +308,13 @@ theorem isoOfPointsIso_symm (e : F ≅ (algebraPointsFunctor R).obj X)
   Iso.ext <| Iso.inv_ext <|
     congrArg Iso.hom ((isoOfPointsIso_trans e e' e).trans (isoOfPointsIso_refl e))
 
+/-- The inverse of `isoOfPointsIso e e'` sends the point of `Y` given by an element of `F` to the
+point of `X` given by the same element. -/
+@[simp]
+theorem hom_app_comp_isoOfPointsIso_inv (e : F ≅ (algebraPointsFunctor R).obj X)
+    (e' : F ≅ (algebraPointsFunctor R).obj Y) {A : CommAlgCat.{u} R} (x : F.obj A) :
+    dsimp% e'.hom.app A x ≫ (isoOfPointsIso e e').inv = e.hom.app A x := by
+  rw [← Iso.symm_hom, isoOfPointsIso_symm]
+  exact hom_app_comp_isoOfPointsIso_hom e' e x
+
 end CategoryTheory.Iso
