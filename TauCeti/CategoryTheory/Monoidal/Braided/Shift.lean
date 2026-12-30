@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Shift.CommShiftTwo
 public import TauCeti.CategoryTheory.Monoidal.Shift
-import TauCeti.CategoryTheory.Monoidal.Braided.SelfBraiding
 import TauCeti.CategoryTheory.Monoidal.Scalar.Shift
 
 /-!
@@ -18,9 +17,11 @@ Let `C` be a braided monoidal category with shifts by `A`, whose tensor product 
 shifts in each variable. So there are isomorphisms `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)⟦a⟧` and
 `X ⊗ Y⟦a⟧ ≅ (X ⊗ Y)⟦a⟧`. This file says what it means that they are compatible with the associator,
 the unitors and the braiding: a shift of any factor can be moved out of a tensor product before or
-after rearranging the factors. It is enough to ask this for the shift of the first factor and the
-associator, and for the shift of the second factor and the braiding
-(`CategoryTheory.BraidedCategory.IsCompatibleWithShift`). The other laws follow.
+after rearranging the factors. The class `CategoryTheory.BraidedCategory.IsCompatibleWithShift` asks
+this for the shift of the first factor and the associator, and for the shift of the second factor
+and the braiding. The other laws follow if the isomorphisms `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)⟦a⟧` are also
+natural in `Y`, that is, if the transformations `- ◁ f` commute with the shifts. This is part of
+Mathlib's `Functor.CommShift₂`.
 
 No sign appears in these laws. In a tensor triangulated category the sign is in the comparison of
 the two orders of moving out a shift from both factors, which is Mathlib's `Functor.CommShift₂Int`.
@@ -62,7 +63,9 @@ variable (C A : Type*) [Category* C] [MonoidalCategory C] [BraidedCategory C] [A
 
 /-- A braided monoidal category `C` is compatible with the shifts if the isomorphisms
 `X⟦a⟧ ⊗ Y ≅ (X ⊗ Y)⟦a⟧` and `X ⊗ Y⟦a⟧ ≅ (X ⊗ Y)⟦a⟧` are compatible with the associator and the
-braiding. Two laws are enough; the laws for the other factors and for the unitors are
+braiding. If the first isomorphism is also natural in `Y`, which is the hypothesis
+`NatTrans.CommShift ((curriedTensor C).flip.map f) A` and holds under Mathlib's
+`Functor.CommShift₂`, then these two laws imply the laws for the other factors and for the unitors:
 `CategoryTheory.BraidedCategory.commShiftIso_tensorLeft_whiskerRight_associator`,
 `CategoryTheory.BraidedCategory.commShiftIso_tensorLeft_associator`,
 `CategoryTheory.BraidedCategory.commShiftIso_tensorRight_rightUnitor` and
@@ -221,39 +224,37 @@ theorem braiding_shift_shift (X Y : C) (m n : ℤ) :
   rw [← h'', ← Functor.map_comp, ← h', Functor.map_comp, ← Category.assoc, h]
   simp
 
-/-- The self-braiding of `(𝟙_ C)⟦n⟧` is `(-1) ^ n`. -/
+/-- The self-braiding of `(𝟙_ C)⟦n⟧` is `(-1) ^ n`. This is the case `X = 𝟙_ C` of
+`CategoryTheory.SymmetricCategory.selfBraidingScalar_shift`, whose proof reduces to it. -/
 theorem selfBraidingScalar_shift_tensorUnit (n : ℤ) :
     selfBraidingScalar ((𝟙_ C)⟦n⟧) = n.negOnePow • 𝟙 _ := by
   symm
   rw [eq_selfBraidingScalar_iff, ← scalarRightHom_apply_asHom _ (.of (n.negOnePow • 𝟙 (𝟙_ C)))]
   -- The isomorphism `(𝟙_ C)⟦n⟧ ⊗ (𝟙_ C)⟦n⟧ ≅ (𝟙_ C)⟦n⟧⟦n⟧` carries the self-braiding to the sign.
-  let c : (𝟙_ C)⟦n⟧ ⊗ (𝟙_ C)⟦n⟧ ≅ (𝟙_ C)⟦n⟧⟦n⟧ :=
-    ((tensorRight ((𝟙_ C)⟦n⟧)).commShiftIso n).app (𝟙_ C) ≪≫
-      (shiftFunctor C n).mapIso (((tensorLeft (𝟙_ C)).commShiftIso n).app (𝟙_ C) ≪≫
-        (shiftFunctor C n).mapIso (λ_ (𝟙_ C)))
+  let c : (𝟙_ C)⟦n⟧ ⊗ (𝟙_ C)⟦n⟧ ≅ (𝟙_ C)⟦n⟧⟦n⟧ := shiftTensorUnitTensorIso n ((𝟙_ C)⟦n⟧)
   have h : (β_ ((𝟙_ C)⟦n⟧) ((𝟙_ C)⟦n⟧)).hom ≫ c.hom = n.negOnePow • c.hom := by
     have h := braiding_shift_shift (𝟙_ C) (𝟙_ C) n n =≫ (λ_ (𝟙_ C)).hom⟦n⟧'⟦n⟧'
     have hβ : (β_ (𝟙_ C) (𝟙_ C)).hom = 𝟙 _ := by
       rw [braiding_tensorUnit_left, unitors_equal, Iso.hom_inv_id]
     rw [Int.negOnePow_mul_self, hβ] at h
-    simpa [c, shiftComm, shiftFunctorComm_eq_refl] using h
+    simpa [c, shiftComm, shiftFunctorComm_eq_refl,
+      ← BraidedCategory.commShiftIso_tensorLeft_leftUnitor] using h
   rw [← cancel_mono c.hom, h, End.scalarRightHom_naturality, End.scalarRightHom_shift,
     End.scalarRightHom_shift]
   simp [scalarRightHom_tensorUnit]
+
+/-- For an invertible object `X`, the self-braiding of `X⟦n⟧` is `(-1) ^ n` times that of `X`, as
+scalars. -/
+@[simp]
+theorem selfBraidingScalar_shift (X : C) [IsInvertible X] (n : ℤ) :
+    selfBraidingScalar (X⟦n⟧) = n.negOnePow • selfBraidingScalar X := by
+  rw [← selfBraidingScalar_eq_of_iso (shiftTensorUnitTensorIso n X), selfBraidingScalar_tensorObj,
+    selfBraidingScalar_shift_tensorUnit, Linear.units_smul_comp, Category.id_comp]
 
 /-- **The self-braiding of `(𝟙_ C)⟦1⟧` is `-1`** in every symmetric monoidal category whose tensor
 product is compatible with the shifts, with the signed interchange law. -/
 theorem selfBraidingScalar_shift_one_tensorUnit :
     selfBraidingScalar ((𝟙_ C)⟦(1 : ℤ)⟧) = -𝟙 _ := by
-  simp [selfBraidingScalar_shift_tensorUnit]
-
-/-- For an invertible object `X`, the self-braiding of `X⟦n⟧` is `(-1) ^ n` times that of `X`, as
-scalars. -/
-theorem selfBraidingScalar_shift (X : C) [IsInvertible X] (n : ℤ) :
-    selfBraidingScalar (X⟦n⟧) = n.negOnePow • selfBraidingScalar X := by
-  let e : (𝟙_ C)⟦n⟧ ⊗ X ≅ X⟦n⟧ :=
-    ((tensorRight X).commShiftIso n).app (𝟙_ C) ≪≫ (shiftFunctor C n).mapIso (λ_ X)
-  rw [← selfBraidingScalar_eq_of_iso e, selfBraidingScalar_tensorObj,
-    selfBraidingScalar_shift_tensorUnit, Linear.units_smul_comp, Category.id_comp]
+  simp
 
 end CategoryTheory.SymmetricCategory

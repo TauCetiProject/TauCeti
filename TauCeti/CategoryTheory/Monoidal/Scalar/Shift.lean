@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Shift.CommShiftTwo
+public import Mathlib.CategoryTheory.Shift.CommShift
 public import TauCeti.CategoryTheory.Center.Basic
 public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
 import TauCeti.CategoryTheory.Monoidal.Shift
@@ -13,13 +13,14 @@ import TauCeti.CategoryTheory.Monoidal.Shift
 /-!
 # The action of the central ring commutes with the shifts
 
-Let `C` be a preadditive monoidal category with a shift by `ℤ`, whose tensor product commutes with
-the shifts in both variables (`Functor.CommShift₂Int`). Then the right action
-`TauCeti.scalarRightRingHom` of a scalar `r : End (𝟙_ C)` commutes with the shifts.
+Let `C` be a monoidal category with shifts by an additive monoid, whose tensor product commutes with
+the shifts in the first variable, naturally in the second. Then the right action
+`TauCeti.scalarRightHom` of a scalar `r : End (𝟙_ C)` commutes with the shifts. If `C` is
+preadditive and the tensor product is additive in the second variable, then this action is the
+central element `TauCeti.scalarRightRingHom C r`, which therefore commutes with the shifts.
 
 The action on `X⟦a⟧` is conjugate to the shift of the action on `X`, and a scalar commutes with
-every automorphism, so the unitors need no compatibility with the shifts. This argument needs no
-additive structure, and only the shifts of the first variable.
+every automorphism, so the unitors need no compatibility with the shifts.
 
 ## Main results
 
@@ -54,10 +55,14 @@ theorem scalarRightHom_shift {C A : Type*} [Category* C] [MonoidalCategory C] [A
   -- The action commutes with every automorphism, so the conjugation is trivial.
   rw [← cancel_epi w.hom, ← scalarRightHom_naturality, key]
   simp
-/-- The right action of a scalar commutes with the shifts when the tensor product does. -/
-theorem scalarRightRingHom_app_shift {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C]
-    [(tensoringRight C).Additive] [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
-    [(curriedTensor C).CommShift₂Int] (r : End (𝟙_ C)) (X : C) (a : ℤ) :
+
+/-- The right action of a scalar, as a central element, commutes with the shifts if the tensor
+product commutes with the shifts in the first variable. -/
+theorem scalarRightRingHom_app_shift {C A : Type*} [Category* C] [MonoidalCategory C]
+    [Preadditive C] [(tensoringRight C).Additive] [AddMonoid A] [HasShift C A]
+    [∀ Y : C, (tensorRight Y).CommShift A]
+    [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) A]
+    (r : End (𝟙_ C)) (X : C) (a : A) :
     (scalarRightRingHom C r).app (X⟦a⟧) = ((scalarRightRingHom C r).app X)⟦a⟧' := by
   simp only [scalarRightRingHom_app_eq_scalarRightHom, scalarRightHom_shift]
 
@@ -65,13 +70,14 @@ end CategoryTheory.End
 
 namespace TauCeti
 
-variable {C : Type*} [Category* C] [MonoidalCategory C] [Preadditive C]
-  [(tensoringRight C).Additive] [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive]
-  [(curriedTensor C).CommShift₂Int]
+variable {C A : Type*} [Category* C] [MonoidalCategory C] [Preadditive C]
+  [(tensoringRight C).Additive] [AddMonoid A] [HasShift C A]
+  [∀ Y : C, (tensorRight Y).CommShift A]
+  [∀ {Y Z : C} (f : Y ⟶ Z), NatTrans.CommShift ((curriedTensor C).flip.map f) A]
 
 /-- The right action of a scalar is a central element commuting with the shifts. -/
 instance commShift_scalarRightRingHom (r : End (𝟙_ C)) :
-    NatTrans.CommShift (scalarRightRingHom C r).asHom ℤ :=
+    NatTrans.CommShift (scalarRightRingHom C r).asHom A :=
   ⟨fun a ↦ by
     ext X
     simpa using (End.scalarRightRingHom_app_shift r X a).symm⟩
