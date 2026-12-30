@@ -20,7 +20,7 @@ import TauCeti.Topology.Algebra.Group.Units
 Let `F` be a number field, let `a, b ∈ Fˣ`, and let `D = ℍ[F,a,b]`, with adelic points
 `D(𝔸) = ℍ[𝔸_F,a,b]`. Let `D(𝔸)¹` be the group of units of `D(𝔸)` whose reduced norm has idele norm
 `1`. If `D` is a division algebra, the quotient `Dˣ \ D(𝔸)¹` is compact
-(`TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_rationalUnitsSubgroupOf`). So
+(`TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_rationalUnitsSubgroupOfNormOne`). So
 `L²(Dˣ \ D(𝔸)¹)`, with `D(𝔸)¹` acting by right translation, is a Hilbert direct sum of closed
 irreducible subrepresentations, each isomorphism class occurring with finite multiplicity. The same
 holds for the subspace on which a central subgroup acts through a given character.
@@ -36,7 +36,7 @@ part.
 
 The `L²` space is formed with any finite right invariant measure on `Dˣ \ D(𝔸)¹`. A nonzero one is
 given by `Subgroup.exists_smulInvariantMeasure_isFiniteMeasure_ne_zero`, applied to
-`TauCeti.QuaternionAlgebra.rationalUnitsSubgroupOf`.
+`TauCeti.QuaternionAlgebra.rationalUnitsSubgroupOfNormOne`.
 
 ## Main results
 
@@ -64,7 +64,7 @@ variable {F : Type*} [Field F] [NumberField F] (a b : Fˣ)
   [MeasurableSpace (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])]
   [BorelSpace (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])]
 
-variable (ν : Measure (orbitRel.Quotient (rationalUnitsSubgroupOf a b)
+variable (ν : Measure (orbitRel.Quotient (rationalUnitsSubgroupOfNormOne a b)
     (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])))
   [SMulInvariantMeasure (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])ᵐᵒᵖ _ ν]
   [IsFiniteMeasure ν]
@@ -80,7 +80,7 @@ theorem isDiscretelyDecomposable_centralWeightSubrepresentation (hZ : Z ≤ Subg
       ℂ ℂ 2 ν).centralWeightSubrepresentation hZ c).IsDiscretelyDecomposable := by
   rw [ContRepresentation.centralWeightSubrepresentation_eq_subrepresentation]
   exact isUnitary_lpRightTranslation.isDiscretelyDecomposable_subrepresentation
-    (rationalUnitsSubgroupOf a b).isDiscretelyDecomposable_lpRightTranslation _
+    (rationalUnitsSubgroupOfNormOne a b).isDiscretelyDecomposable_lpRightTranslation _
 
 /-- **The spectrum of a quaternion division algebra has finite multiplicities.** Let `D = ℍ[F,a,b]`
 be a division algebra and `ν` a finite right invariant measure on `Dˣ \ D(𝔸)¹`. For a character `c`
@@ -94,8 +94,9 @@ theorem finiteDimensional_contIntertwiningMap_centralWeightSubrepresentation
     FiniteDimensional ℂ (σ →ⁱL (lpRightTranslation
       (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) ℂ ℂ 2
         ν).centralWeightSubrepresentation hZ c) := by
-  have := (rationalUnitsSubgroupOf a b).finiteDimensional_contIntertwiningMap_lpRightTranslation
-    (ν := ν) hσ hirr
+  have :=
+    (rationalUnitsSubgroupOfNormOne a b).finiteDimensional_contIntertwiningMap_lpRightTranslation
+      (ν := ν) hσ hirr
   rw [ContRepresentation.centralWeightSubrepresentation_eq_subrepresentation]
   exact ContRepresentation.finite_contIntertwiningMap_subrepresentation _
 

@@ -95,7 +95,7 @@ instance normal_normOneUnits : (normOneUnits K A).Normal :=
   MonoidHom.normal_ker _
 
 /-- The units of norm one form a closed subgroup, for the module topology. -/
-theorem isClosed_normOneUnits [TopologicalSpace A] [IsModuleTopology 𝔸[K] A] :
+instance isClosed_normOneUnits [TopologicalSpace A] [IsModuleTopology 𝔸[K] A] :
     IsClosed (normOneUnits K A : Set Aˣ) := by
   have h : Continuous (Algebra.normUnits 𝔸[K] : Aˣ → 𝔸[K]ˣ) := by
     rw [← Algebra.unitsMap_norm_eq_normUnits]
@@ -136,7 +136,7 @@ theorem range_unitsMap_algebraMap_sup_normOneUnits_eq_top :
     exact Units.ext (NNReal.rpow_inv_natCast_pow _ hs)
   rw [← mul_inv_cancel_left (Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A) z) g]
   refine Subgroup.mul_mem_sup ⟨z, rfl⟩ (mem_normOneUnits_iff.2 ?_)
-  rw [map_mul, map_mul, map_inv, map_inv, hz', ← hc, inv_mul_cancel]
+  simp only [map_mul, map_inv, hz', ← hc, inv_mul_cancel]
 
 variable {K A} in
 /-- **Units in a compact set with norm bounded below form a compact set.** Let `A` be an algebra
@@ -177,7 +177,7 @@ theorem unitsMap_mem_normOneUnits (hf : IsBaseChange 𝔸[K] f.toLinearMap) (ξ 
   rw [mem_normOneUnits_iff, ← ideleNorm_unitEmbedding (Algebra.normUnits K ξ)]
   let b := finBasis K D
   refine congrArg ideleNorm (Units.ext ?_)
-  rw [IdeleGroup.unitEmbedding, Units.coe_map, Algebra.coe_normUnits, Algebra.coe_normUnits]
+  rw [IdeleGroup.val_unitEmbedding_apply, Algebra.coe_normUnits, Algebra.coe_normUnits]
   exact (b.map_norm_eq_norm (hf.basis b) (algebraMap K 𝔸[K]) f.toRingHom
     (fun r ↦ (f.commutes r).trans (IsScalarTower.algebraMap_apply K 𝔸[K] A r))
     (hf.basis_apply b) (ξ : D)).symm

@@ -88,8 +88,7 @@ theorem exists_isCompact_forall_exists_unitsMap_mul_mem (hf : IsBaseChange 𝔸[
     fun g hg ↦ ?_⟩
   let y : Aˣ := g * Units.map (algebraMap 𝔸[K] A : 𝔸[K] →* A) t
   have hy : ideleNorm (Algebra.normUnits 𝔸[K] y) = ideleNorm t ^ finrank K D := by
-    rw [map_mul, map_mul, mem_normOneUnits_iff.1 hg, one_mul,
-      Algebra.normUnits_unitsMap_algebraMap, finrank_eq_card_basis b, Fintype.card_fin, map_pow]
+    simp [y, mem_normOneUnits_iff.1 hg, finrank_eq_card_basis b]
   obtain ⟨x, hx0, hx⟩ := GeneralLinearGroup.exists_ne_zero_inv_mulVec_mem (unitsLeftMulMatrix b y)
     (by
       rw [det_unitsLeftMulMatrix, hy, Fintype.card_fin, Units.val_pow_eq_pow_val]

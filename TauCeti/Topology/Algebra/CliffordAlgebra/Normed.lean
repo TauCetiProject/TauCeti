@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.Basic
+public import TauCeti.Topology.Algebra.Algebra.LeftMulMatrix
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Basic
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeftMulMatrix
 public import Mathlib.Analysis.Matrix.Normed
 
 /-!

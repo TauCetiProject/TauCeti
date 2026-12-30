@@ -33,10 +33,10 @@ example {F : Type*} [Field F] [NumberField F] (a b : Fˣ) [IsDomain ℍ[F,(a : F
     [IsModuleTopology 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]]
     [MeasurableSpace (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])]
     [BorelSpace (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])] :
-    ∃ ν : Measure (orbitRel.Quotient (rationalUnitsSubgroupOf a b)
+    ∃ ν : Measure (orbitRel.Quotient (rationalUnitsSubgroupOfNormOne a b)
         (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])),
       SMulInvariantMeasure (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])ᵐᵒᵖ
         _ ν ∧ IsFiniteMeasure ν ∧ ν ≠ 0 :=
-  (rationalUnitsSubgroupOf a b).exists_smulInvariantMeasure_isFiniteMeasure_ne_zero
+  (rationalUnitsSubgroupOfNormOne a b).exists_smulInvariantMeasure_isFiniteMeasure_ne_zero
 
 end TauCeti.Examples.AdelicSpectrum

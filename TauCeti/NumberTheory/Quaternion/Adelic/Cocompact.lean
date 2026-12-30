@@ -27,15 +27,18 @@ totally definite `D` (`TauCeti.QuaternionAlgebra.isDomain_of_isTotallyDefinite`)
 
 ## Main definitions
 
-* `TauCeti.QuaternionAlgebra.rationalUnitsSubgroupOf`: the group `Dˣ` as a subgroup of `D(𝔸)¹`.
+* `TauCeti.QuaternionAlgebra.rationalUnitsSubgroupOfNormOne`: the group `Dˣ` as a subgroup of
+  `D(𝔸)¹`.
 
 ## Main results
 
 * `TauCeti.QuaternionAlgebra.mem_normOneUnits_iff_ideleNorm_normForm`: `D(𝔸)¹` in terms of the
   reduced norm.
+* `TauCeti.QuaternionAlgebra.adelicUnitEmbedding_mem_normOneUnits`: the product formula,
+  `Dˣ ≤ D(𝔸)¹`.
 * `TauCeti.QuaternionAlgebra.discreteTopology_range_adelicUnitEmbedding`: `Dˣ` is discrete in
   `D(𝔸)ˣ`, for every `D`.
-* `TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_rationalUnitsSubgroupOf`,
+* `TauCeti.QuaternionAlgebra.compactSpace_orbitRelQuotient_rationalUnitsSubgroupOfNormOne`,
   `compactSpace_orbitRelQuotient_range_adelicUnitEmbedding_sup_range_algebraMap`:
   `Dˣ \ D(𝔸)¹` and `Dˣ 𝔸ˣ \ D(𝔸)ˣ` are compact if `D` is a division algebra.
 
@@ -61,8 +64,7 @@ theorem mem_normOneUnits_iff_ideleNorm_normForm {c₁ c₂ c₃ : 𝔸[F]} {g : 
       ideleNorm (Units.map (normFormMonoidHom c₁ c₂ c₃) g) = 1 := by
   have h : Algebra.normUnits 𝔸[F] g = Units.map (normFormMonoidHom c₁ c₂ c₃) g ^ 2 :=
     Units.ext (by simp [Algebra.norm_quaternionAlgebra_apply])
-  rw [mem_normOneUnits_iff, h, map_pow, ← Units.val_inj, ← Units.val_inj, Units.val_pow_eq_pow_val,
-    Units.val_one, pow_eq_one_iff_of_nonneg zero_le two_ne_zero]
+  rw [mem_normOneUnits_iff, h, map_pow, sq_eq_one]
 
 variable (a b : Fˣ)
 
@@ -74,12 +76,18 @@ theorem unitsMap_mapAlgHom :
         adelicUnitEmbedding a b :=
   MonoidHom.ext fun γ ↦ Units.ext (by simp)
 
+/-- **The product formula.** The rational units `ℍ[F,a,b]ˣ` have norm one in `ℍ[𝔸_F,a,b]ˣ`. -/
+@[simp]
+theorem adelicUnitEmbedding_mem_normOneUnits (γ : ℍ[F,(a : F),(b : F)]ˣ) :
+    adelicUnitEmbedding a b γ ∈
+      normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] := by
+  rw [← unitsMap_mapAlgHom]
+  exact unitsMap_mem_normOneUnits
+    (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl) γ
+
 /-- The rational units `ℍ[F,a,b]ˣ` as a subgroup of the units of `ℍ[𝔸_F,a,b]` of norm one. No
-rational unit is lost: the image of each has norm one by the product formula, which is
-`TauCeti.GlobalNumberFields.unitsMap_mem_normOneUnits` for the base change
-`TauCeti.QuaternionAlgebra.isBaseChange_mapAlgHom`, rewritten with
-`TauCeti.QuaternionAlgebra.unitsMap_mapAlgHom`. -/
-noncomputable abbrev rationalUnitsSubgroupOf :
+rational unit is lost, by `TauCeti.QuaternionAlgebra.adelicUnitEmbedding_mem_normOneUnits`. -/
+noncomputable abbrev rationalUnitsSubgroupOfNormOne :
     Subgroup (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]) :=
   (adelicUnitEmbedding a b).range.subgroupOf _
 
@@ -98,15 +106,15 @@ section Division
 variable [IsDomain ℍ[F,(a : F),(b : F)]]
 
 /-- **`Dˣ \ D(𝔸)¹` is compact** for a quaternion division algebra `D = ℍ[F,a,b]`. -/
-instance compactSpace_orbitRelQuotient_rationalUnitsSubgroupOf :
-    CompactSpace (orbitRel.Quotient (rationalUnitsSubgroupOf a b)
+instance compactSpace_orbitRelQuotient_rationalUnitsSubgroupOfNormOne :
+    CompactSpace (orbitRel.Quotient (rationalUnitsSubgroupOfNormOne a b)
       (normOneUnits F ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])) := by
   have h := compactSpace_orbitRelQuotient_normOneUnits
     (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
   rwa [unitsMap_mapAlgHom] at h
 
 /-- **`Dˣ 𝔸ˣ \ D(𝔸)ˣ` is compact** for a quaternion division algebra `D = ℍ[F,a,b]`. -/
-theorem compactSpace_orbitRelQuotient_range_adelicUnitEmbedding_sup_range_algebraMap :
+instance compactSpace_orbitRelQuotient_range_adelicUnitEmbedding_sup_range_algebraMap :
     CompactSpace (orbitRel.Quotient ((adelicUnitEmbedding a b).range ⊔ (Units.map
       (algebraMap 𝔸[F] ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] : 𝔸[F] →*
         ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b])).range : Subgroup _)
