@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Valuation.Dominates.RationalRank
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.KrullDimension.DimensionInequality
+import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
 /-!
 # Algebraically independent residues and the Abhyankar inequality for real valuations
@@ -24,9 +25,10 @@ Elements of `V` whose residues are algebraically independent over `κ_R` lower t
 `x₁, …, x_n ∈ V` have algebraically independent residues, the localization `S = R[x₁, …, x_n]_Q` of
 the subring `R[x₁, …, x_n]` of `K` at the centre `Q` of `V` on it is again a Noetherian local domain
 with fraction field `K` dominated by `V`, and `dim S + n ≤ dim R`. This is Cohen's dimension
-inequality for `R ⊆ R[x₁, …, x_n]` (`Ideal.height_add_trdeg_residueField_le`): the subring is
-algebraic over `R`, so `ht Q + trdeg(κ(Q) / κ_R) ≤ dim R`, and the residues of the `xᵢ` in `κ(Q)`
-are algebraically independent because their images in `κ_V` are.
+inequality for `R ⊆ R[x₁, …, x_n]`, in the form
+`Ideal.height_add_trdeg_residueField_le_height_of_isAlgebraic`: the subring is algebraic over `R`,
+so `ht Q + trdeg(κ(Q) / κ_R) ≤ dim R`, and the residues of the `xᵢ` in `κ(Q)` are algebraically
+independent because their images in `κ_V` are.
 
 This reduces the Abhyankar inequality `rr(Γ_V) + trdeg(κ_V / κ_R) ≤ dim R` to the case of an
 algebraic residue extension. For a valuation with archimedean value group (height at most one) the
@@ -39,8 +41,8 @@ residue transcendence-degree term.
 ## Main results
 
 * `ValuationSubring.IsCenteredAt.height_add_card_le_ringKrullDim`: if `V` is centred at `Q` on a
-  domain `B` of finite type over `R` inside `K`, and `y₁, …, y_n ∈ B` have algebraically independent
-  residues in `κ_V`, then `ht Q + n ≤ dim R`.
+  domain `B` of finite type over `R` inside `K`, and the elements `yᵢ ∈ B`, `i ∈ ι`, have
+  algebraically independent residues in `κ_V`, then `ht Q + #ι ≤ dim R`.
 * `ValuationSubring.exists_localSubring_ringKrullDim_add_card_le`: elements `x₁, …, x_n` of `V` with
   algebraically independent residues lie in a Noetherian local subring `S` of `K` containing `R`,
   with fraction field `K` and dominated by `V`, such that `dim S + n ≤ dim R`.
@@ -68,14 +70,15 @@ variable {K : Type*} [Field K] {V : ValuationSubring K}
 
 /-- **The dimension inequality at the centre of a dominating valuation.** Let `V` dominate the
 Noetherian local domain `R` with fraction field `K`, and let `B` be a domain of finite type over
-`R` embedded in `K`, on which `V` is centred at `Q`. If the residues in `κ_V` of
-`y₁, …, y_n ∈ B` are algebraically independent over `κ_R`, then `ht Q + n ≤ dim R`. -/
+`R` embedded in `K`, on which `V` is centred at `Q`. If the residues in `κ_V` of a family
+`(yᵢ)_{i ∈ ι}` in `B` are algebraically independent over `κ_R`, then `ht Q + #ι ≤ dim R`, where
+`#ι` is `⊤` for infinite `ι`. -/
 theorem IsCenteredAt.height_add_card_le_ringKrullDim {B : Type*} [CommRing B] [Algebra R B]
     [Algebra B K] [IsScalarTower R B K] [FaithfulSMul B K] [Algebra.FiniteType R B] {Q : Ideal B}
     (hQ : V.IsCenteredAt Q) {ι : Type*} (y : ι → B)
     (hy : AlgebraicIndependent (ResidueField R) fun i ↦
       residue V ⟨algebraMap B K (y i), hQ.algebraMap_mem (y i)⟩) :
-    (Q.height + Nat.card ι : ℕ∞) ≤ ringKrullDim R := by
+    (Q.height + ENat.card ι : ℕ∞) ≤ ringKrullDim R := by
   have : IsDomain B := IsDomain.of_faithfulSMul B K
   have : FaithfulSMul R B := .tower_bot R B K
   have : Algebra.IsAlgebraic R K := IsLocalization.isAlgebraic K (nonZeroDivisors R)
@@ -85,38 +88,33 @@ theorem IsCenteredAt.height_add_card_le_ringKrullDim {B : Type*} [CommRing B] [A
   -- `V` dominates `R`, so `Q` lies over the maximal ideal of `R`.
   have hQR : Q.under R = maximalIdeal R :=
     hQ.under.unique (dominates_iff_isLocalHom.mpr inferInstance).isCenteredAt
-  -- The dimension inequality for `R ⊆ B`, where `trdeg_R B = 0`.
-  let : Algebra (Q.under R).ResidueField Q.ResidueField :=
-    (Ideal.ResidueField.map (Q.under R) Q (algebraMap R B) rfl).toAlgebra
-  have : IsScalarTower R (Q.under R).ResidueField Q.ResidueField :=
-    .of_algebraMap_eq fun r ↦ by
-      rw [RingHom.algebraMap_toAlgebra, Ideal.ResidueField.map_algebraMap,
-        ← IsScalarTower.algebraMap_apply]
-  have hdim := Ideal.height_add_trdeg_residueField_le (Q.under R) Q
-  rw [trdeg_eq_zero (R := R) (A := B), map_zero, add_zero] at hdim
-  -- The residues of the `y i` in `κ(Q)` are algebraically independent over `κ(Q ∩ R) = κ_R`,
-  -- since their images in `κ_V` are.
-  have hunit : (Q.under R).primeCompl ≤ (IsUnit.submonoid (ResidueField R)).comap (residue R) :=
-    fun r hr ↦ by
-      rw [Ideal.mem_primeCompl_iff, hQR] at hr
-      exact (notMem_maximalIdeal.mp hr).map _
-  let f : (Q.under R).ResidueField →+* ResidueField R :=
-    Ideal.ResidueField.lift (Q.under R) (residue R) (by rw [hQR, ker_residue]) hunit
-  have hz : AlgebraicIndependent (Q.under R).ResidueField (algebraMap B Q.ResidueField ∘ y) := by
-    refine AlgebraicIndependent.of_ringHom_of_comp_eq f hQ.residueFieldMap ?_ f.injective ?_
+  have : Q.LiesOver (maximalIdeal R) := ⟨hQR.symm⟩
+  let : Algebra (maximalIdeal R).ResidueField Q.ResidueField :=
+    (Ideal.ResidueField.map (maximalIdeal R) Q (algebraMap R B) hQR.symm).toAlgebra
+  have : IsScalarTower R (maximalIdeal R).ResidueField Q.ResidueField :=
+    .of_algebraMap_eq fun r ↦ (Ideal.ResidueField.map_algebraMap _ _ _ _ r).symm
+  -- The residues of the `y i` in `κ(Q)` are algebraically independent over `κ(𝔪_R) = κ_R`, since
+  -- their images in `κ_V` are.
+  let e := TauCeti.IsLocalRing.maximalIdealResidueFieldAlgEquiv R
+  have hz : AlgebraicIndependent (maximalIdeal R).ResidueField
+      (algebraMap B Q.ResidueField ∘ y) := by
+    refine AlgebraicIndependent.of_ringHom_of_comp_eq (e : _ →+* ResidueField R)
+      hQ.residueFieldMap ?_ e.injective ?_
     · simpa only [Function.comp_def, IsCenteredAt.residueFieldMap_algebraMap] using hy
     · ext r
-      simp only [RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply,
-        Ideal.ResidueField.lift_algebraMap, ResidueField.algebraMap_residue,
-        RingHom.algebraMap_toAlgebra, Ideal.ResidueField.map_algebraMap,
-        IsCenteredAt.residueFieldMap_algebraMap, f]
+      simp only [RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply, e,
+        TauCeti.IsLocalRing.maximalIdealResidueFieldAlgEquiv_algebraMap,
+        ResidueField.algebraMap_residue, RingHom.algebraMap_toAlgebra,
+        Ideal.ResidueField.map_algebraMap, IsCenteredAt.residueFieldMap_algebraMap]
       exact congrArg _ (Subtype.ext ((IsScalarTower.algebraMap_apply R V K r).symm.trans
         (IsScalarTower.algebraMap_apply R B K r)))
   have hcard := OrderHomClass.mono Cardinal.toENat hz.lift_cardinalMk_le_trdeg
   rw [Cardinal.toENat_lift, Cardinal.toENat_lift, Cardinal.toENat_mk] at hcard
-  rw [← maximalIdeal_height_eq_ringKrullDim, ← hQR, ← ENat.toNat_card]
-  exact_mod_cast (add_le_add le_rfl (ENat.natCast_toNat_le_self _ |>.trans hcard)).trans hdim
+  rw [← maximalIdeal_height_eq_ringKrullDim]
+  exact WithBot.coe_le_coe.mpr ((add_le_add le_rfl hcard).trans
+    (Ideal.height_add_trdeg_residueField_le_height_of_isAlgebraic (maximalIdeal R) Q))
 
+variable (V) in
 /-- **Algebraically independent residues lower the dimension.** Let `V` dominate the Noetherian
 local domain `R` with fraction field `K`. If `x₁, …, x_n ∈ V` have residues algebraically
 independent over `κ_R`, there is a Noetherian local subring `S` of `K`, containing `R` and the
@@ -156,8 +154,11 @@ theorem exists_localSubring_ringKrullDim_add_card_le {ι : Type*} [Finite ι] (x
     IsLocalization.isNoetherianRing Q.primeCompl _ inferInstance,
     IsFractionRing.isFractionRing_of_isDomain_of_isLocalization Q.primeCompl _ K, ?_⟩
   rw [IsLocalization.AtPrime.ringKrullDim_eq_height Q S.toSubring]
-  exact_mod_cast hQ.height_add_card_le_ringKrullDim (fun i ↦ ⟨x i, hxA i⟩) hx
+  have h := hQ.height_add_card_le_ringKrullDim (fun i ↦ ⟨x i, hxA i⟩) hx
+  rw [ENat.card_eq_coe_natCard] at h
+  exact_mod_cast h
 
+variable (V) in
 /-- **The Abhyankar inequality for real valuations.** Let `V` be a valuation subring of `K` with
 archimedean value group, dominating the Noetherian local domain `R` with fraction field `K`. Then
 the rational rank of the value group of `V` plus the transcendence degree of the residue field of
@@ -173,7 +174,7 @@ theorem rank_valueGroup_add_trdeg_le_ringKrullDim [MulArchimedean V.ValueGroupˣ
     choose y hy using fun i : t ↦ residue_surjective (R := V) i.val.val
     have hind : AlgebraicIndependent (ResidueField R) fun i ↦ residue V (y i) := by
       simpa only [Function.comp_def, hy] using hs.1.comp _ Subtype.val_injective
-    obtain ⟨S, -, -, hSV, hS, hSK, hdim⟩ := exists_localSubring_ringKrullDim_add_card_le y hind
+    obtain ⟨S, -, -, hSV, hS, hSK, hdim⟩ := V.exists_localSubring_ringKrullDim_add_card_le y hind
     have h := ((dominates_iff_le_toLocalSubring S).mpr hSV).rank_valueGroup_le_ringKrullDim
     rw [Nat.card_eq_fintype_card, Fintype.card_coe] at hdim
     push_cast
