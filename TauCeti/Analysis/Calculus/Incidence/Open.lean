@@ -80,6 +80,5 @@ theorem IsCompact.exists_pos_forall_range_fderiv_sup_range_fderiv_eq_top {Q : Se
   obtain ⟨h1, h2, h3, h4⟩ := h p hp
   refine hδO (mem_thickening_iff.2 ⟨_, mem_image_of_mem _ hp, ?_⟩ :
     ((a' p.1, fderiv 𝕜 a' p.1), (b' p.2, fderiv 𝕜 b' p.2)) ∈ thickening δ (j '' Q))
-  simp only [j, dist_eq_norm]
-  rw [Prod.norm_def]
+  simp only [j, dist_eq_norm, Prod.mk_sub_mk, Prod.norm_mk]
   exact max_lt (max_lt h1 h2) (max_lt h3 h4)

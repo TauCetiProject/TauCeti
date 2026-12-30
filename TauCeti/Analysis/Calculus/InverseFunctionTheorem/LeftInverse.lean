@@ -15,10 +15,11 @@ import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 /-!
 # `C^n` left inverses of immersions
 
-A `C^n` map `a : A → V` whose derivative is injective has a `C^n` left inverse near each point,
-defined on an open subset of `V`. Indeed, for a continuous left inverse `π` of `Da(x₀)` the map
-`π ∘ a` has derivative close to the identity near `x₀`, so the inverse function theorem inverts
-it, and `(π ∘ a)⁻¹ ∘ π` is a left inverse of `a`.
+Let `a : A → V` be a `C^n` map, `n ≥ 1`, with `A` complete, whose derivative `Da(x₀)` at a point
+`x₀` has a continuous left inverse `π`. If `V` is finite-dimensional, it is enough that `Da(x₀)` is
+injective. Then `a` has a `C^n` left inverse near `x₀`, defined on an open subset of `V`. Indeed,
+the map `π ∘ a` has derivative close to the identity near `x₀`, so the inverse function theorem
+inverts it, and `(π ∘ a)⁻¹ ∘ π` is a left inverse of `a`.
 
 * `ContDiffOn.exists_contDiffOn_leftInvOn`: on an open convex set `s` on which
   `‖π ∘ Da - id‖ ≤ c < 1`, the map `a` has a `C^n` left inverse on an open set containing `a '' s`.
