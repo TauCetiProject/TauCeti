@@ -48,7 +48,7 @@ example : absFun 0 = 1 := by
   simp [absFun, DivFunction.ofReal_apply_zero_of_continuousWithinAt h]
 
 example : absFun (ENNReal.ofReal (1 / 2)) = ENNReal.ofReal (1 / 2) := by
-  rw [absFun, DivFunction.ofReal_apply_ofReal (by norm_num)]
+  rw [absFun, DivFunction.ofReal_apply_ennrealOfReal (by norm_num)]
   norm_num [abs_of_pos]
 
 example : absFun ∞ = ∞ := by
@@ -85,7 +85,7 @@ example {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) :
         (ENNReal.ofReal x) = 0 ∧
       klExampleFun (ENNReal.ofReal x) ≠ 0 := by
   constructor
-  · rw [DivFunction.ofReal_apply_ofReal hx0, ENNReal.ofReal_eq_zero]
+  · rw [DivFunction.ofReal_apply_ennrealOfReal hx0, ENNReal.ofReal_eq_zero]
     exact mul_nonpos_of_nonneg_of_nonpos hx0.le (Real.log_nonpos hx0.le hx1.le)
   · rw [Ne, klExampleFun_eq_zero_iff, ENNReal.ofReal_eq_one]
     exact hx1.ne

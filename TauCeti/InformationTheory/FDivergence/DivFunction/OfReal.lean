@@ -32,8 +32,8 @@ if and only if `∫⁻ ofReal φ ∘ g dν` is finite.
 
 ## Main results
 
-* `TauCeti.DivFunction.tendsto_ofReal_nhdsGT_zero`, `TauCeti.DivFunction.tendsto_ofReal_atTop`: the
-  values at `0` and `∞` are limits.
+* `TauCeti.DivFunction.tendsto_ennrealOfReal_nhdsGT_zero`,
+  `TauCeti.DivFunction.tendsto_ennrealOfReal_atTop`: the values at `0` and `∞` are limits.
 * `TauCeti.DivFunction.xmin_ofReal`, `TauCeti.DivFunction.xmax_ofReal`: the effective domain of
   `ofReal φ` has end points `0` and `∞`.
 * `TauCeti.DivFunction.realFun_ofReal`: the real function of `ofReal φ` is `φ` at the points of
@@ -42,7 +42,8 @@ if and only if `∫⁻ ofReal φ ∘ g dν` is finite.
 * `TauCeti.DivFunction.ofReal_realFun_eq_self`: a divergence function which is finite on `(0, ∞)`
   comes from its real function.
 * `TauCeti.DivFunction.lintegral_ofReal_ne_top_iff_integrable`,
-  `TauCeti.DivFunction.lintegral_ofReal_eq_ofReal_integral`: comparison with the Bochner integral.
+  `TauCeti.DivFunction.lintegral_ofReal_eq_ennrealOfReal_integral`: comparison with the Bochner
+  integral.
 
 ## Provenance
 
@@ -81,7 +82,7 @@ theorem ofReal_apply {x : ℝ≥0∞} (hx0 : x ≠ 0) (hx : x ≠ ∞) :
     ⟨pos_iff_ne_zero.2 hx0, hx.lt_top⟩
 
 @[simp]
-theorem ofReal_apply_ofReal {x : ℝ} (hx : 0 < x) :
+theorem ofReal_apply_ennrealOfReal {x : ℝ} (hx : 0 < x) :
     ofReal φ hφ h1 (ENNReal.ofReal x) = ENNReal.ofReal (φ x) := by
   rw [ofReal_apply (by simpa using hx) ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal hx.le]
 
@@ -94,38 +95,38 @@ theorem xmax_ofReal : (ofReal φ hφ h1).xmax = ∞ :=
   xmax_eq_top_iff.2 fun x hx ↦ by simp [ofReal_apply (one_pos.trans hx.1).ne' hx.2.ne]
 
 /-- The value at `0` of the divergence function of `φ` is the limit of the positive part of `φ`. -/
-theorem tendsto_ofReal_nhdsGT_zero :
+theorem tendsto_ennrealOfReal_nhdsGT_zero :
     Tendsto (fun x ↦ ENNReal.ofReal (φ x)) (𝓝[>] 0) (𝓝 (ofReal φ hφ h1 0)) := by
   have h : Tendsto (fun x : ℝ ↦ ofReal φ hφ h1 (ENNReal.ofReal x)) (𝓝[>] 0)
       (𝓝 (ofReal φ hφ h1 0)) :=
     (((ofReal φ hφ h1).continuous.comp ENNReal.continuous_ofReal).tendsto' _ _
       (by simp)).mono_left nhdsWithin_le_nhds
   refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with x hx using ofReal_apply_ofReal hx
+  filter_upwards [self_mem_nhdsWithin] with x hx using ofReal_apply_ennrealOfReal hx
 
 /-- The value at `∞` of the divergence function of `φ` is the limit of the positive part of `φ`. -/
-theorem tendsto_ofReal_atTop :
+theorem tendsto_ennrealOfReal_atTop :
     Tendsto (fun x ↦ ENNReal.ofReal (φ x)) atTop (𝓝 (ofReal φ hφ h1 ∞)) := by
   refine (((ofReal φ hφ h1).continuous.tendsto ∞).comp ENNReal.tendsto_ofReal_atTop).congr' ?_
-  filter_upwards [eventually_gt_atTop 0] with x hx using ofReal_apply_ofReal hx
+  filter_upwards [eventually_gt_atTop 0] with x hx using ofReal_apply_ennrealOfReal hx
 
 theorem ofReal_apply_zero_of_continuousWithinAt (hc : ContinuousWithinAt φ (Ioi 0) 0) :
     ofReal φ hφ h1 0 = ENNReal.ofReal (φ 0) :=
-  tendsto_nhds_unique tendsto_ofReal_nhdsGT_zero (ENNReal.tendsto_ofReal hc)
+  tendsto_nhds_unique tendsto_ennrealOfReal_nhdsGT_zero (ENNReal.tendsto_ofReal hc)
 
 theorem ofReal_apply_zero_of_tendsto_atTop (h : Tendsto φ (𝓝[>] 0) atTop) :
     ofReal φ hφ h1 0 = ∞ :=
-  tendsto_nhds_unique tendsto_ofReal_nhdsGT_zero (ENNReal.tendsto_ofReal_atTop.comp h)
+  tendsto_nhds_unique tendsto_ennrealOfReal_nhdsGT_zero (ENNReal.tendsto_ofReal_atTop.comp h)
 
 theorem ofReal_apply_top_of_tendsto_atTop (h : Tendsto φ atTop atTop) :
     ofReal φ hφ h1 ∞ = ∞ :=
-  tendsto_nhds_unique tendsto_ofReal_atTop (ENNReal.tendsto_ofReal_atTop.comp h)
+  tendsto_nhds_unique tendsto_ennrealOfReal_atTop (ENNReal.tendsto_ofReal_atTop.comp h)
 
 /-- The real function of the divergence function of `φ` is `φ` at the points of `(0, ∞)` where `φ`
 is nonnegative. -/
 theorem realFun_ofReal {x : ℝ} (hx : 0 < x) (h0 : 0 ≤ φ x) :
     (ofReal φ hφ h1).realFun x = φ x := by
-  rw [realFun_def, ofReal_apply_ofReal hx, ENNReal.toReal_ofReal h0]
+  rw [realFun_def, ofReal_apply_ennrealOfReal hx, ENNReal.toReal_ofReal h0]
 
 /-- The right derivative of the divergence function of `φ` is that of `φ` at the points `x` of
 `(0, ∞)` such that `φ` is nonnegative at `x` and just to the right of `x`. -/
@@ -177,7 +178,7 @@ theorem lintegral_ofReal_ne_top_iff_integrable (h0 : ∀ᵐ x ∂ν, 0 ≤ φ (g
 /-- Let `g` be finite a.e., with `φ ∘ g` nonnegative a.e. and integrable. If `φ` is continuous at
 `0` on the right, or if `g` is positive a.e., then `∫⁻ ofReal φ ∘ g dν` is the Bochner integral of
 `φ ∘ g`. -/
-theorem lintegral_ofReal_eq_ofReal_integral (h0 : ∀ᵐ x ∂ν, 0 ≤ φ (g x).toReal)
+theorem lintegral_ofReal_eq_ennrealOfReal_integral (h0 : ∀ᵐ x ∂ν, 0 ≤ φ (g x).toReal)
     (hg_top : ∀ᵐ x ∂ν, g x ≠ ∞) (hg0 : ∀ᵐ x ∂ν, g x = 0 → ContinuousWithinAt φ (Ioi 0) 0)
     (h_int : Integrable (fun x ↦ φ (g x).toReal) ν) :
     ∫⁻ x, ofReal φ hφ h1 (g x) ∂ν = ENNReal.ofReal (∫ x, φ (g x).toReal ∂ν) := by

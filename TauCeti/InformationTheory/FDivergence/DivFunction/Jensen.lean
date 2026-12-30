@@ -78,7 +78,7 @@ theorem map_lintegral_le [IsProbabilityMeasure μ] {g : X → ℝ≥0∞} (hg : 
     _ ≤ ∫⁻ x, f (g x) ∂μ := by
         refine lintegral_mono_ae ?_
         filter_upwards [hg_top] with x hx
-        exact ofReal_realFun_add_rightDeriv_mul_sub_le hq hx.ne
+        exact ennrealOfReal_realFun_add_rightDeriv_mul_sub_le hq hx.ne
 
 /-- **Jensen's inequality** for a divergence function and the average with respect to a finite
 nonzero measure. The measure must be nonzero: averages for the zero measure are `0`, and `f 0` can
