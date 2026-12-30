@@ -7,9 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Sites.LocallyInjective
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Kernel
+public import TauCeti.CategoryTheory.Sites.CommRingCat.Quotient
 
 /-!
 # The quotient of a sheaf of rings by an ideal sheaf
@@ -64,42 +64,32 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
 
 /-- The presheaf of quotient rings `U ↦ R(U) ⧸ N(U)`, with the restriction maps induced by those
 of `R`. Its sheafification is the quotient sheaf `N.quotient`. -/
-@[expose] noncomputable def quotientPresheaf : Cᵒᵖ ⥤ CommRingCat.{u} where
-  obj U := CommRingCat.of (R.obj.obj U ⧸ N.sections U)
-  map {U V} f := CommRingCat.ofHom
-    (Ideal.quotientMap (N.sections V) (R.obj.map f).hom
-      (Ideal.map_le_iff_le_comap.mp (N.map_sections_le f)))
-  map_id U := by
-    ext x
-    simp
-  map_comp f g := by
-    ext x
-    simp
+noncomputable abbrev quotientPresheaf : Cᵒᵖ ⥤ CommRingCat.{u} :=
+  TauCeti.CategoryTheory.Presheaf.quotientPresheaf R.obj (fun U ↦ N.sections U)
+    (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f))
 
 /-- The projection of `R` onto the presheaf of quotient rings `U ↦ R(U) ⧸ N(U)`. -/
-noncomputable def toQuotientPresheaf : R.obj ⟶ N.quotientPresheaf where
-  app U := CommRingCat.ofHom (Ideal.Quotient.mk (N.sections U))
-  naturality U V f := by
-    ext x
-    -- both composites send `x` to the class of its restriction
-    rfl
+noncomputable def toQuotientPresheaf : R.obj ⟶ N.quotientPresheaf :=
+  TauCeti.CategoryTheory.Presheaf.toQuotientPresheaf R.obj (fun U ↦ N.sections U)
+    (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f))
 
 /-- The projection onto the quotient presheaf is the quotient map on every ring of sections. -/
 @[simp]
 theorem toQuotientPresheaf_app_apply {U : Cᵒᵖ} (s : R.obj.obj U) :
     N.toQuotientPresheaf.app U s = Ideal.Quotient.mk (N.sections U) s :=
-  (rfl)
+  TauCeti.CategoryTheory.Presheaf.toQuotientPresheaf_app_apply R.obj (fun U ↦ N.sections U)
+    (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f)) U s
 
 /-- The projection onto the quotient presheaf is surjective on every ring of sections. -/
 theorem toQuotientPresheaf_app_surjective (U : Cᵒᵖ) :
     Function.Surjective (N.toQuotientPresheaf.app U) :=
-  Ideal.Quotient.mk_surjective
+  TauCeti.CategoryTheory.Presheaf.toQuotientPresheaf_app_surjective R.obj (fun U ↦ N.sections U)
+    (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f)) U
 
 /-- The projection onto the quotient presheaf is an epimorphism of presheaves. -/
 instance : Epi N.toQuotientPresheaf :=
-  have : ∀ U, Epi (N.toQuotientPresheaf.app U) := fun U ↦
-    ConcreteCategory.epi_of_surjective _ (N.toQuotientPresheaf_app_surjective U)
-  NatTrans.epi_of_epi_app _
+  TauCeti.CategoryTheory.Presheaf.epi_toQuotientPresheaf R.obj (fun U ↦ N.sections U)
+    (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f))
 
 /-! ### The quotient sheaf -/
 
@@ -108,64 +98,53 @@ variable [HasWeakSheafify J CommRingCat.{u}]
 /-- The quotient `R ⧸ N` of a sheaf of commutative rings `R` by an ideal sheaf `N`: the
 sheafification of the presheaf of quotient rings `U ↦ R(U) ⧸ N(U)`. -/
 noncomputable abbrev quotient : Sheaf J CommRingCat.{u} :=
-  (presheafToSheaf J CommRingCat.{u}).obj N.quotientPresheaf
+  TauCeti.CategoryTheory.Presheaf.quotientSheaf R.obj (fun U ↦ N.sections U)
+    (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f)) J
 
 /-- The projection `R ⟶ R ⧸ N` onto the quotient sheaf. -/
 noncomputable def toQuotient : R ⟶ N.quotient :=
-  ⟨N.toQuotientPresheaf ≫ toSheafify J N.quotientPresheaf⟩
+  ⟨TauCeti.CategoryTheory.Presheaf.toQuotientSheaf R.obj (fun U ↦ N.sections U)
+    (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f)) J⟩
 
 /-- The projection onto the quotient sheaf is the projection onto the quotient presheaf followed by
 the sheafification map. -/
 theorem toQuotient_hom :
     N.toQuotient.hom = N.toQuotientPresheaf ≫ toSheafify J N.quotientPresheaf :=
-  (rfl)
+  TauCeti.CategoryTheory.Presheaf.toQuotientSheaf_def R.obj (fun U ↦ N.sections U)
+    (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f)) J
 
 /-- The projection onto the quotient sheaf sends a section to the sheafified class of the section
 modulo `N`. -/
 theorem toQuotient_hom_app_apply {U : Cᵒᵖ} (s : R.obj.obj U) :
     N.toQuotient.hom.app U s =
-      (toSheafify J N.quotientPresheaf).app U (N.toQuotientPresheaf.app U s) :=
-  (rfl)
+      (toSheafify J N.quotientPresheaf).app U (N.toQuotientPresheaf.app U s) := by
+  rw [toQuotient_hom]
+  rfl
 
 /-! ### The universal property -/
 
 variable {S : Sheaf J CommRingCat.{u}} (φ : R ⟶ S) (hφ : N ≤ Sheaf.idealKernel φ)
 
-/-- The morphism from the quotient presheaf induced by a morphism killing `N`. -/
-private noncomputable def quotientPresheafLift : N.quotientPresheaf ⟶ S.obj where
-  app U := CommRingCat.ofHom (Ideal.Quotient.lift (N.sections U) (φ.hom.app U).hom
-    fun _ hs ↦ (Sheaf.le_idealKernel_iff φ N).mp hφ U _ (mem_sections.mp hs))
-  naturality U V f := by
-    ext x
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    -- both sides are the images of `x` under the two composites of the naturality square of `φ`
-    exact φ.hom.naturality_apply f x
-
-omit [HasWeakSheafify J CommRingCat.{u}] in
-private theorem toQuotientPresheaf_quotientPresheafLift :
-    N.toQuotientPresheaf ≫ N.quotientPresheafLift φ hφ = φ.hom := by
-  ext U x
-  -- the lift sends the class of `x` to `φ x`
-  rfl
-
 /-- **The universal property of the quotient sheaf.** A morphism `φ : R ⟶ S` of sheaves of
 commutative rings whose ideal kernel contains `N` factors through `R ⧸ N`
 (`toQuotient_quotientLift`), and uniquely so (`quotient_hom_ext`). -/
 noncomputable def quotientLift : N.quotient ⟶ S :=
-  ⟨sheafifyLift J (N.quotientPresheafLift φ hφ) S.property⟩
+  TauCeti.CategoryTheory.Presheaf.quotientSheafLift R.obj (fun U ↦ N.sections U)
+    (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f)) J φ.hom
+    (fun U _ hs ↦ (Sheaf.le_idealKernel_iff φ N).mp hφ U _ (mem_sections.mp hs))
 
 @[reassoc (attr := simp)]
 theorem toQuotient_quotientLift : N.toQuotient ≫ N.quotientLift φ hφ = φ := by
   ext1
-  simp [toQuotient_hom, quotientLift, toQuotientPresheaf_quotientPresheafLift]
+  exact TauCeti.CategoryTheory.Presheaf.toQuotientSheaf_comp_quotientSheafLift_hom R.obj
+    (fun U ↦ N.sections U) (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f)) J φ.hom
+    (fun U _ hs ↦ (Sheaf.le_idealKernel_iff φ N).mp hφ U _ (mem_sections.mp hs))
 
 /-- Morphisms out of the quotient sheaf agree when they agree after the projection. -/
 theorem quotient_hom_ext {ψ₁ ψ₂ : N.quotient ⟶ S} (h : N.toQuotient ≫ ψ₁ = N.toQuotient ≫ ψ₂) :
-    ψ₁ = ψ₂ := by
-  ext1
-  refine sheafify_hom_ext J _ _ S.property ((cancel_epi N.toQuotientPresheaf).mp ?_)
-  simpa only [ObjectProperty.FullSubcategory.comp_hom, toQuotient_hom, Category.assoc] using
-    congrArg (·.hom) h
+    ψ₁ = ψ₂ :=
+  TauCeti.CategoryTheory.Presheaf.quotientSheaf_hom_ext R.obj (fun U ↦ N.sections U)
+    (fun f ↦ Ideal.map_le_iff_le_comap.mp (N.map_sections_le f)) J (congrArg (·.hom) h)
 
 /-- The projection onto the quotient sheaf is an epimorphism of sheaves. -/
 instance : Epi N.toQuotient :=
@@ -177,7 +156,9 @@ instance : Epi N.toQuotient :=
 theorem le_idealKernel_toQuotient : N ≤ Sheaf.idealKernel N.toQuotient := by
   refine (Sheaf.le_idealKernel_iff _ _).mpr fun U s hs ↦ ?_
   have key (t : R.obj.obj U) (ht : t ∈ N.sections U) : N.toQuotient.hom.app U t = 0 := by
-    have h0 : N.toQuotientPresheaf.app U t = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr ht
+    have h0 : N.toQuotientPresheaf.app U t = 0 := by
+      rw [toQuotientPresheaf_app_apply]
+      exact Ideal.Quotient.eq_zero_iff_mem.mpr ht
     rw [toQuotient_hom_app_apply, h0, map_zero]
   exact key s (mem_sections.mpr hs)
 

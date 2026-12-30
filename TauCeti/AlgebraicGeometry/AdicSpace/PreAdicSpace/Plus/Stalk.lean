@@ -241,13 +241,8 @@ private theorem isOpen_isCompact_setOf_vle_germ {V U : Opens X} (hV : V ∈ X.af
         (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s)} ∧
       IsCompact {y : X | ∃ hy : y ∈ V, (X.stalkValuation y).toValuativeRel.vle 1
         (X.toRingPresheafedSpace.presheaf.germ U y (hVU hy) s)} := by
-  obtain ⟨A, _, _, _, _, _, _, _, S, P, hP, ⟨e⟩⟩ :=
-    (isAffinoid_iff_exists_complete _).mp ((mem_propOpens_iff isAffinoid).mp hV)
-  let g := e.inv ≫ X.ofRestrict V.isOpenEmbedding
-  have hgV : Set.range g.base = V := by
-    rw [comp_base, TopCat.coe_comp,
-      (isHomeomorph_base_of_isIso e.inv).surjective.range_comp, ofRestrict_base]
-    exact Opens.set_range_inclusion' V
+  obtain ⟨A, _, _, _, _, _, _, _, S, P, hP, g, _, hgV⟩ :=
+    exists_complete_openImmersion_of_mem_affinoidOpens hV
   obtain ⟨a, ha⟩ := exists_presentationLimitGlobalGerm_eq_stalkMap_germ P S.plus _ hP g
     (hgV.le.trans hVU) s
   have h1 : ∀ z, presentationLimitGlobalGerm P S.plus z 1 = g.stalkMap z 1 := fun z ↦

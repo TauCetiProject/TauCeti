@@ -237,29 +237,10 @@ theorem isTopologicallyNilpotent_residue_germ {X : PreAdicSpace.{u}} (hX : isLoc
     IsTopologicallyNilpotent (WithVal.toVal (X.valuation x).valuation
       (IsLocalRing.residue _ (X.toRingPresheafedSpace.presheaf.germ U x hx a))) := by
   obtain ⟨V, hV, hxV, hVU⟩ := Opens.isBasis_iff_nbhd.mp (isBasis_affinoidOpens hX) hx
-  obtain ⟨A, _, _, _, _, _, _, _, S, P, hP, ⟨e⟩⟩ :=
-    (isAffinoid_iff_exists_complete _).mp ((mem_propOpens_iff isAffinoid).mp hV)
-  have hAplus : ∀ ⦃b⦄, b ∈ S.plus → Huber.IsPowerBounded b :=
-    fun _ hb ↦ S.isRingOfIntegralElements.isPowerBounded_of_mem hb
-  let g : ValuationSpectrum.presentationLimitPreAdicSpace P S.plus hAplus hP ⟶ X :=
-    e.inv ≫ X.ofRestrict V.isOpenEmbedding
-  let z : ValuationSpectrum.presentationLimitPreAdicSpace P S.plus hAplus hP :=
-    e.hom.base ⟨x, hxV⟩
-  have hz : g.base z = x := by
-    have he : e.inv.base (e.hom.base ⟨x, hxV⟩) = ⟨x, hxV⟩ :=
-      ConcreteCategory.congr_hom (congrArg (fun k ↦ k.base) e.hom_inv_id) ⟨x, hxV⟩
-    rw [comp_base_apply, he, ofRestrict_base]
-    rfl
-  have hf : Set.range g.base ⊆ U := by
-    rintro _ ⟨w, rfl⟩
-    exact hVU (by rw [comp_base_apply, ofRestrict_base]; exact (e.inv.base w).property)
-  have hres := isTopologicallyNilpotent_residue_germ_of_chart S P hP hAplus g hf z ha
-  have hgoal : ∀ (y : X) (hy : y ∈ U), g.base z = y →
-      IsTopologicallyNilpotent (WithVal.toVal (X.valuation y).valuation
-        (IsLocalRing.residue _ (X.toRingPresheafedSpace.presheaf.germ U y hy a))) := by
-    rintro _ _ rfl
-    exact hres
-  exact hgoal x hx hz
+  obtain ⟨A, _, _, _, _, _, _, _, S, P, hP, g, _, hgV⟩ :=
+    exists_complete_openImmersion_of_mem_affinoidOpens hV
+  obtain ⟨z, rfl⟩ := hgV.ge hxV
+  exact isTopologicallyNilpotent_residue_germ_of_chart S P hP _ g (hgV.le.trans hVU) z ha
 
 /-- **Continuity of a residue-field map from a topologically nilpotent element.** If a nonzero
 element `ϖ` of `k(f(x))` maps to a topologically nilpotent element of `k(x)`, then

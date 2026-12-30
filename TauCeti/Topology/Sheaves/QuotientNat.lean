@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.Ring.FilteredColimits
 public import Mathlib.Algebra.Category.Ring.Limits
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Topology.Sheaves.Functors
 public import Mathlib.Topology.Sheaves.Stalks
+public import TauCeti.CategoryTheory.Sites.CommRingCat.Quotient
 public import TauCeti.RingTheory.Ideal.Maps
 
 import Mathlib.Topology.Sheaves.LocallySurjective
@@ -69,36 +69,24 @@ variable {X Y : TopCat.{u}}
 
 /-- The presheaf of quotient rings `U ↦ F(U) ⧸ (m)`. Exposed so consumers can work directly with
 the quotient ring carrier, matching `SheafOfModules.Submodule.quotientPresheaf`. -/
-@[expose] noncomputable def quotientNatPresheaf (F : X.Presheaf CommRingCat.{u}) (m : ℕ) :
-    X.Presheaf CommRingCat.{u} where
-  obj U := CommRingCat.of (F.obj U ⧸ Ideal.span {(m : F.obj U)})
-  map i := CommRingCat.ofHom
-    (Ideal.quotientMap (Ideal.span {(m : F.obj _)}) (F.map i).hom Ideal.span_natCast_le_comap)
-  map_id U := by
-    apply CommRingCat.hom_ext
-    apply Ideal.Quotient.ringHom_ext
-    ext x
-    simp
-  map_comp i j := by
-    apply CommRingCat.hom_ext
-    apply Ideal.Quotient.ringHom_ext
-    ext x
-    simp
+noncomputable abbrev quotientNatPresheaf (F : X.Presheaf CommRingCat.{u}) (m : ℕ) :
+    X.Presheaf CommRingCat.{u} :=
+  TauCeti.CategoryTheory.Presheaf.quotientPresheaf F (fun U ↦ Ideal.span {(m : F.obj U)})
+    (fun _ ↦ Ideal.span_natCast_le_comap)
 
 /-- The projection `F ⟶ quotientNatPresheaf F m`, given sectionwise by the quotient map. -/
 noncomputable def toQuotientNatPresheaf (F : X.Presheaf CommRingCat.{u}) (m : ℕ) :
-    F ⟶ quotientNatPresheaf F m where
-  app U := CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {(m : F.obj U)}))
-  naturality _ _ _ := by
-    ext x
-    rfl
+    F ⟶ quotientNatPresheaf F m :=
+  TauCeti.CategoryTheory.Presheaf.toQuotientPresheaf F (fun U ↦ Ideal.span {(m : F.obj U)})
+    (fun _ ↦ Ideal.span_natCast_le_comap)
 
 /-- On each open, `toQuotientNatPresheaf` is the quotient map modulo `(m)`. -/
 @[simp]
 theorem toQuotientNatPresheaf_app_apply (F : X.Presheaf CommRingCat.{u}) (m : ℕ)
     (U : (Opens X)ᵒᵖ) (s : F.obj U) :
     (toQuotientNatPresheaf F m).app U s = Ideal.Quotient.mk (Ideal.span {(m : F.obj U)}) s :=
-  (rfl)
+  TauCeti.CategoryTheory.Presheaf.toQuotientPresheaf_app_apply F
+    (fun U ↦ Ideal.span {(m : F.obj U)}) (fun _ ↦ Ideal.span_natCast_le_comap) U s
 
 /-- The projection `F ⟶ quotientNatPresheaf F m` is surjective on every stalk. -/
 theorem stalkFunctor_map_toQuotientNatPresheaf_surjective
@@ -106,7 +94,8 @@ theorem stalkFunctor_map_toQuotientNatPresheaf_surjective
     Function.Surjective ((stalkFunctor CommRingCat.{u} x).map (toQuotientNatPresheaf F m)) :=
   (TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks _).mp
     (CategoryTheory.Presheaf.isLocallySurjective_of_surjective _ _
-      (fun _ ↦ Ideal.Quotient.mk_surjective)) x
+      (TauCeti.CategoryTheory.Presheaf.toQuotientPresheaf_app_surjective F
+        (fun U ↦ Ideal.span {(m : F.obj U)}) (fun _ ↦ Ideal.span_natCast_le_comap))) x
 
 /-- The kernel on the stalk at `x` of `F ⟶ quotientNatPresheaf F m` is the principal ideal `(m)`. -/
 theorem ker_stalkFunctor_map_toQuotientNatPresheaf
@@ -131,8 +120,7 @@ theorem ker_stalkFunctor_map_toQuotientNatPresheaf
     -- Match the `RingHom` coercion in `h` with the `CommRingCat` stalk map application.
     change ((stalkFunctor CommRingCat.{u} x).map (toQuotientNatPresheaf F m))
         (F.germ ⊤ x (Opens.mem_top x) (m : F.obj (op ⊤))) = 0
-    rw [h, toQuotientNatPresheaf_app_apply,
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))]
+    rw [h, toQuotientNatPresheaf_app_apply, Ideal.Quotient.mk_singleton_self]
     exact map_zero _
 
 /-- The canonical isomorphism `F_x ⧸ (m) ≃+* (quotientNatPresheaf F m)_x` on stalks. -/
@@ -158,24 +146,20 @@ factors through `toQuotientNatPresheaf F m`. -/
 noncomputable def quotientNatPresheafLift
     {F G : X.Presheaf CommRingCat.{u}} {m : ℕ} (ψ : F ⟶ G)
     (hψ : ∀ U, ψ.app U (m : F.obj U) = 0) :
-    quotientNatPresheaf F m ⟶ G where
-  app U := CommRingCat.ofHom
-    (Ideal.Quotient.lift (Ideal.span {(m : F.obj U)}) (ψ.app U).hom
-      ((Ideal.span_singleton_le_iff_mem (RingHom.ker (ψ.app U).hom)).mpr (hψ U)))
-  naturality _ _ i := by
-    apply CommRingCat.hom_ext
-    apply Ideal.Quotient.ringHom_ext
-    ext x
-    exact ψ.naturality_apply i x
+    quotientNatPresheaf F m ⟶ G :=
+  TauCeti.CategoryTheory.Presheaf.quotientPresheafLift F (fun U ↦ Ideal.span {(m : F.obj U)})
+    (fun _ ↦ Ideal.span_natCast_le_comap) ψ
+    (fun U ↦ (Ideal.span_singleton_le_iff_mem (RingHom.ker (ψ.app U).hom)).mpr (hψ U))
 
 /-- `quotientNatPresheafLift` factors the given morphism through `toQuotientNatPresheaf`. -/
 @[reassoc (attr := simp)]
 theorem toQuotientNatPresheaf_comp_quotientNatPresheafLift
     {F G : X.Presheaf CommRingCat.{u}} {m : ℕ} (ψ : F ⟶ G)
     (hψ : ∀ U, ψ.app U (m : F.obj U) = 0) :
-    toQuotientNatPresheaf F m ≫ quotientNatPresheafLift ψ hψ = ψ := by
-  ext U x
-  rfl
+    toQuotientNatPresheaf F m ≫ quotientNatPresheafLift ψ hψ = ψ :=
+  TauCeti.CategoryTheory.Presheaf.toQuotientPresheaf_comp_quotientPresheafLift F
+    (fun U ↦ Ideal.span {(m : F.obj U)}) (fun _ ↦ Ideal.span_natCast_le_comap) ψ
+    (fun U ↦ (Ideal.span_singleton_le_iff_mem (RingHom.ker (ψ.app U).hom)).mpr (hψ U))
 
 /-- Morphisms out of `quotientNatPresheaf F m` are determined by precomposition with
 `toQuotientNatPresheaf F m`. -/
@@ -183,28 +167,30 @@ theorem quotientNatPresheaf_hom_ext
     {F G : X.Presheaf CommRingCat.{u}} {m : ℕ}
     {α β : quotientNatPresheaf F m ⟶ G}
     (h : toQuotientNatPresheaf F m ≫ α = toQuotientNatPresheaf F m ≫ β) :
-    α = β := by
-  refine NatTrans.ext (funext fun U ↦
-    CommRingCat.hom_ext (Ideal.Quotient.ringHom_ext (RingHom.ext fun x ↦ ?_)))
-  exact ConcreteCategory.congr_hom (NatTrans.congr_app h U) x
+    α = β :=
+  TauCeti.CategoryTheory.Presheaf.quotientPresheaf_hom_ext F
+    (fun U ↦ Ideal.span {(m : F.obj U)}) (fun _ ↦ Ideal.span_natCast_le_comap) h
 
 /-- The quotient sheaf `F ⧸ m`, defined as the sheafification of `U ↦ F(U) ⧸ (m)`. -/
 noncomputable abbrev quotientNatSheaf (F : X.Presheaf CommRingCat.{u}) (m : ℕ) :
     TopCat.Sheaf CommRingCat.{u} X :=
-  (presheafToSheaf (Opens.grothendieckTopology X) CommRingCat.{u}).obj (quotientNatPresheaf F m)
+  TauCeti.CategoryTheory.Presheaf.quotientSheaf F (fun U ↦ Ideal.span {(m : F.obj U)})
+    (fun _ ↦ Ideal.span_natCast_le_comap) (Opens.grothendieckTopology X)
 
 /-- The canonical morphism `F ⟶ (quotientNatSheaf F m).obj`. -/
 noncomputable def toQuotientNatSheaf (F : X.Presheaf CommRingCat.{u}) (m : ℕ) :
     F ⟶ (quotientNatSheaf F m).obj :=
-  toQuotientNatPresheaf F m ≫
-    CategoryTheory.toSheafify (Opens.grothendieckTopology X) (quotientNatPresheaf F m)
+  TauCeti.CategoryTheory.Presheaf.toQuotientSheaf F (fun U ↦ Ideal.span {(m : F.obj U)})
+    (fun _ ↦ Ideal.span_natCast_le_comap) (Opens.grothendieckTopology X)
 
 /-- `toQuotientNatSheaf` factors through the quotient presheaf and sheafification. -/
 theorem toQuotientNatSheaf_def (F : X.Presheaf CommRingCat.{u}) (m : ℕ) :
     toQuotientNatSheaf F m =
       toQuotientNatPresheaf F m ≫
         CategoryTheory.toSheafify (Opens.grothendieckTopology X) (quotientNatPresheaf F m) :=
-  (rfl)
+  TauCeti.CategoryTheory.Presheaf.toQuotientSheaf_def F
+    (fun U ↦ Ideal.span {(m : F.obj U)}) (fun _ ↦ Ideal.span_natCast_le_comap)
+    (Opens.grothendieckTopology X)
 
 /-- Universal property of `quotientNatSheaf`: a morphism `ψ : F ⟶ H.obj` into a sheaf killing `m`
 on every open factors through `toQuotientNatSheaf F m`. -/
@@ -212,17 +198,20 @@ noncomputable def quotientNatSheafLift
     {F : X.Presheaf CommRingCat.{u}} {H : TopCat.Sheaf CommRingCat.{u} X} {m : ℕ}
     (ψ : F ⟶ H.obj) (hψ : ∀ U, ψ.app U (m : F.obj U) = 0) :
     quotientNatSheaf F m ⟶ H :=
-  ⟨CategoryTheory.sheafifyLift (Opens.grothendieckTopology X)
-    (quotientNatPresheafLift ψ hψ) H.property⟩
+  TauCeti.CategoryTheory.Presheaf.quotientSheafLift F (fun U ↦ Ideal.span {(m : F.obj U)})
+    (fun _ ↦ Ideal.span_natCast_le_comap) (Opens.grothendieckTopology X) ψ
+    (fun U ↦ (Ideal.span_singleton_le_iff_mem (RingHom.ker (ψ.app U).hom)).mpr (hψ U))
 
 /-- `quotientNatSheafLift` factors the given morphism through `toQuotientNatSheaf`. -/
 @[reassoc (attr := simp)]
 theorem toQuotientNatSheaf_comp_quotientNatSheafLift_hom
     {F : X.Presheaf CommRingCat.{u}} {H : TopCat.Sheaf CommRingCat.{u} X} {m : ℕ}
     (ψ : F ⟶ H.obj) (hψ : ∀ U, ψ.app U (m : F.obj U) = 0) :
-    toQuotientNatSheaf F m ≫ (quotientNatSheafLift ψ hψ).hom = ψ := by
-  rw [toQuotientNatSheaf_def, Category.assoc, quotientNatSheafLift,
-    CategoryTheory.toSheafify_sheafifyLift, toQuotientNatPresheaf_comp_quotientNatPresheafLift]
+    toQuotientNatSheaf F m ≫ (quotientNatSheafLift ψ hψ).hom = ψ :=
+  TauCeti.CategoryTheory.Presheaf.toQuotientSheaf_comp_quotientSheafLift_hom F
+    (fun U ↦ Ideal.span {(m : F.obj U)}) (fun _ ↦ Ideal.span_natCast_le_comap)
+    (Opens.grothendieckTopology X) ψ
+    (fun U ↦ (Ideal.span_singleton_le_iff_mem (RingHom.ker (ψ.app U).hom)).mpr (hψ U))
 
 /-- Morphisms out of `quotientNatSheaf F m` into a sheaf are determined by precomposition with
 `toQuotientNatSheaf F m`. -/
@@ -230,24 +219,21 @@ theorem quotientNatSheaf_hom_ext
     {F : X.Presheaf CommRingCat.{u}} {H : TopCat.Sheaf CommRingCat.{u} X} {m : ℕ}
     {α β : quotientNatSheaf F m ⟶ H}
     (h : toQuotientNatSheaf F m ≫ α.hom = toQuotientNatSheaf F m ≫ β.hom) :
-    α = β := by
-  refine ObjectProperty.hom_ext _ (CategoryTheory.sheafify_hom_ext _ α.hom β.hom H.property ?_)
-  refine quotientNatPresheaf_hom_ext ?_
-  simpa only [toQuotientNatSheaf_def, Category.assoc] using h
+    α = β :=
+  TauCeti.CategoryTheory.Presheaf.quotientSheaf_hom_ext F (fun U ↦ Ideal.span {(m : F.obj U)})
+    (fun _ ↦ Ideal.span_natCast_le_comap) (Opens.grothendieckTopology X) h
 
 /-- The morphism of quotient presheaves induced by `φ : F ⟶ f_* G`. -/
 noncomputable def quotientNatPresheafMap {F : Y.Presheaf CommRingCat.{u}}
     {G : X.Presheaf CommRingCat.{u}} (f : X ⟶ Y)
     (φ : F ⟶ (pushforward CommRingCat.{u} f).obj G) (m : ℕ) :
-    quotientNatPresheaf F m ⟶ (pushforward CommRingCat.{u} f).obj (quotientNatPresheaf G m) where
-  app U := CommRingCat.ofHom
-    (Ideal.quotientMap (Ideal.span {(m : G.obj (op ((Opens.map f).obj U.unop)))}) (φ.app U).hom
-      Ideal.span_natCast_le_comap)
-  naturality _ _ i := by
-    apply CommRingCat.hom_ext
-    apply Ideal.Quotient.ringHom_ext
-    ext x
-    exact congrArg (Ideal.Quotient.mk _) (φ.naturality_apply i x)
+    quotientNatPresheaf F m ⟶ (pushforward CommRingCat.{u} f).obj (quotientNatPresheaf G m) :=
+  quotientNatPresheafLift (φ ≫ (pushforward CommRingCat.{u} f).map (toQuotientNatPresheaf G m))
+    fun U ↦ by
+      rw [NatTrans.comp_app, CommRingCat.comp_apply, map_natCast (φ.app U).hom]
+      change (toQuotientNatPresheaf G m).app (op ((Opens.map f).obj U.unop)) _ = 0
+      rw [toQuotientNatPresheaf_app_apply, Ideal.Quotient.mk_singleton_self]
+      rfl
 
 /-- `quotientNatPresheafMap` commutes with the quotient projections. -/
 @[reassoc (attr := simp)]
@@ -255,9 +241,8 @@ theorem toQuotientNatPresheaf_comp_quotientNatPresheafMap
     {F : Y.Presheaf CommRingCat.{u}} {G : X.Presheaf CommRingCat.{u}} (f : X ⟶ Y)
     (φ : F ⟶ (pushforward CommRingCat.{u} f).obj G) (m : ℕ) :
     toQuotientNatPresheaf F m ≫ quotientNatPresheafMap f φ m =
-      φ ≫ (pushforward CommRingCat.{u} f).map (toQuotientNatPresheaf G m) := by
-  ext U x
-  rfl
+      φ ≫ (pushforward CommRingCat.{u} f).map (toQuotientNatPresheaf G m) :=
+  toQuotientNatPresheaf_comp_quotientNatPresheafLift _ _
 
 /-- The morphism of quotient sheaves `F ⧸ m ⟶ f_* (G ⧸ m)` induced by `φ : F ⟶ f_* G`. -/
 noncomputable def quotientNatSheafMap {F : Y.Presheaf CommRingCat.{u}}

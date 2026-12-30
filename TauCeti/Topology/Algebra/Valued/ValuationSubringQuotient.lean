@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.Valued.ValuedField
 
-import Mathlib.Topology.Algebra.Valued.ValuativeRel
 import TauCeti.Topology.Algebra.ValuativeRel.Completion
 import TauCeti.Topology.Algebra.Valued.Integer
 
@@ -91,26 +90,46 @@ theorem coe_valuationSubringToCompletion (x : (Valued.v : Valuation K Γ₀).val
       UniformSpace.Completion K) = (x : K) :=
   (rfl)
 
-/-- **The valuation subring modulo a nonzero element is unchanged by completion**: for any valued
-field `K` and nonzero `ϖ ∈ O_K`, the canonical map `O_K →+* O_{K̂}` induces a ring isomorphism
-`O_K ⧸ (ϖ) ≃+* O_{K̂} ⧸ (ϖ)`. -/
-noncomputable def valuationSubringQuotientCompletionEquiv
+/-- Identification `O_K ≃+* 𝒪[K]` for a compatible `ValuativeRel` structure on a valued field. -/
+private noncomputable def valuationSubringEquivInteger [ValuativeRel K]
+    [(Valued.v : Valuation K Γ₀).Compatible] :
+    (Valued.v : Valuation K Γ₀).valuationSubring ≃+* (ValuativeRel.valuation K).integer :=
+  RingEquiv.subringCongr <| by
+    ext x
+    exact (ValuativeRel.isEquiv (Valued.v : Valuation K Γ₀)
+      (ValuativeRel.valuation K)).le_one_iff_le_one
+
+/-- Identification `𝒪[K̂] ≃+* O_{K̂}` for a compatible `ValuativeRel` structure on a valued
+field. -/
+private noncomputable def integerCompletionEquivValuationSubring [ValuativeRel K]
+    [IsValuativeTopology K] [(Valued.v : Valuation K Γ₀).Compatible] :
+    (ValuativeRel.valuation (UniformSpace.Completion K)).integer ≃+*
+      (Valued.v : Valuation (UniformSpace.Completion K) Γ₀).valuationSubring :=
+  RingEquiv.subringCongr (integer_completion_eq_valuationSubring (K := K) (Γ₀ := Γ₀))
+
+/-- Compatibility of the transported integer algebra map with `valuationSubringToCompletion`. -/
+private theorem integerCompletionEquivValuationSubring_algebraMap [ValuativeRel K]
+    [IsValuativeTopology K] [(Valued.v : Valuation K Γ₀).Compatible]
+    (x : (Valued.v : Valuation K Γ₀).valuationSubring) :
+    integerCompletionEquivValuationSubring
+        (algebraMap (ValuativeRel.valuation K).integer
+          (ValuativeRel.valuation (UniformSpace.Completion K)).integer
+          (valuationSubringEquivInteger x)) =
+      valuationSubringToCompletion x :=
+  Subtype.ext <|
+    (UniformSpace.Completion.coe_algebraMap_integer (K := K)
+      (valuationSubringEquivInteger x)).trans (coe_valuationSubringToCompletion x).symm
+
+/-- Construct `valuationSubringQuotientCompletionEquiv` given a compatible `ValuativeRel`
+structure on `K`. -/
+private noncomputable def valuationSubringQuotientCompletionEquivAux [ValuativeRel K]
+    [IsValuativeTopology K] [(Valued.v : Valuation K Γ₀).Compatible]
     {ϖ : (Valued.v : Valuation K Γ₀).valuationSubring} (hϖ : (ϖ : K) ≠ 0) :
     (Valued.v : Valuation K Γ₀).valuationSubring ⧸ Ideal.span {ϖ} ≃+*
       (Valued.v : Valuation (UniformSpace.Completion K) Γ₀).valuationSubring ⧸
         Ideal.span {valuationSubringToCompletion ϖ} :=
-  letI : ValuativeRel K := ValuativeRel.ofValuation (Valued.v : Valuation K Γ₀)
-  haveI : (Valued.v : Valuation K Γ₀).Compatible := .ofValuation _
-  haveI : IsValuativeTopology K :=
-    IsValuativeTopology.of_mem_nhds_iff_vle (Valued.v : Valuation K Γ₀)
-      (fun {_ _} ↦ Valued.mem_nhds)
-  let hK : (Valued.v : Valuation K Γ₀).valuationSubring.toSubring =
-      (ValuativeRel.valuation K).integer := by
-    ext x
-    exact (ValuativeRel.isEquiv (Valued.v : Valuation K Γ₀)
-      (ValuativeRel.valuation K)).le_one_iff_le_one
-  let eK := RingEquiv.subringCongr hK
-  let eKhat := RingEquiv.subringCongr (integer_completion_eq_valuationSubring (K := K) (Γ₀ := Γ₀))
+  let eK := valuationSubringEquivInteger (K := K) (Γ₀ := Γ₀)
+  let eKhat := integerCompletionEquivValuationSubring (K := K) (Γ₀ := Γ₀)
   let e1 := Ideal.quotientEquiv (Ideal.span {ϖ}) (Ideal.span {eK ϖ}) eK (by
     rw [Ideal.map_span, Set.image_singleton]; rfl)
   let e2 := UniformSpace.Completion.integerQuotientRingEquiv (Ideal.span {eK ϖ})
@@ -121,10 +140,54 @@ noncomputable def valuationSubringQuotientCompletionEquiv
         (ValuativeRel.valuation (UniformSpace.Completion K)).integer))
     (Ideal.span {valuationSubringToCompletion ϖ}) eKhat (by
       rw [Ideal.map_span, Set.image_singleton, Ideal.map_span, Set.image_singleton]
-      refine congrArg (fun z ↦ Ideal.span {z}) (Subtype.ext ?_)
-      have h1 := UniformSpace.Completion.coe_algebraMap_integer (K := K) (eK ϖ)
-      exact h1.trans (coe_valuationSubringToCompletion ϖ).symm)
+      exact congrArg (fun z ↦ Ideal.span {z})
+        (integerCompletionEquivValuationSubring_algebraMap ϖ))
   (e1.trans e2).trans e3
+
+/-- Evaluation of `valuationSubringQuotientCompletionEquivAux` on quotient classes. -/
+private theorem valuationSubringQuotientCompletionEquivAux_mk [ValuativeRel K]
+    [IsValuativeTopology K] [(Valued.v : Valuation K Γ₀).Compatible]
+    {ϖ : (Valued.v : Valuation K Γ₀).valuationSubring} (hϖ : (ϖ : K) ≠ 0)
+    (x : (Valued.v : Valuation K Γ₀).valuationSubring) :
+    valuationSubringQuotientCompletionEquivAux hϖ (Ideal.Quotient.mk _ x) =
+      Ideal.Quotient.mk _ (valuationSubringToCompletion x) := by
+  unfold valuationSubringQuotientCompletionEquivAux
+  refine (congrArg _ (UniformSpace.Completion.integerQuotientRingEquiv_mk _ _)).trans ?_
+  exact congrArg (Ideal.Quotient.mk _) (integerCompletionEquivValuationSubring_algebraMap x)
+
+/-- Equip `K` with the `ValuativeRel` structure induced by `Valued.v` for a single definition or
+proof, avoiding a polymorphic `local instance` diamond on `UniformSpace.Completion K`. -/
+private noncomputable def withValuativeRel {α : Sort*}
+    (f : [ValuativeRel K] → [IsValuativeTopology K] → [(Valued.v : Valuation K Γ₀).Compatible] →
+      α) : α :=
+  letI : ValuativeRel K := ValuativeRel.ofValuation (Valued.v : Valuation K Γ₀)
+  haveI : (Valued.v : Valuation K Γ₀).Compatible := .ofValuation _
+  haveI : IsValuativeTopology K :=
+    IsValuativeTopology.of_mem_nhds_iff_vle (Valued.v : Valuation K Γ₀)
+      (fun {_ _} ↦ Valued.mem_nhds)
+  f
+
+/-- Package `valuationSubringQuotientCompletionEquiv` together with its evaluation rule so the
+`ValuativeRel` instances are constructed once. -/
+private noncomputable def valuationSubringQuotientCompletionEquivPair
+    {ϖ : (Valued.v : Valuation K Γ₀).valuationSubring} (hϖ : (ϖ : K) ≠ 0) :
+    { e : (Valued.v : Valuation K Γ₀).valuationSubring ⧸ Ideal.span {ϖ} ≃+*
+        (Valued.v : Valuation (UniformSpace.Completion K) Γ₀).valuationSubring ⧸
+          Ideal.span {valuationSubringToCompletion ϖ} //
+      ∀ x, e (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (valuationSubringToCompletion x) } :=
+  withValuativeRel (K := K) (Γ₀ := Γ₀)
+    ⟨valuationSubringQuotientCompletionEquivAux hϖ,
+      valuationSubringQuotientCompletionEquivAux_mk hϖ⟩
+
+/-- **The valuation subring modulo a nonzero element is unchanged by completion**: for any valued
+field `K` and nonzero `ϖ ∈ O_K`, the canonical map `O_K →+* O_{K̂}` induces a ring isomorphism
+`O_K ⧸ (ϖ) ≃+* O_{K̂} ⧸ (ϖ)`. -/
+noncomputable def valuationSubringQuotientCompletionEquiv
+    {ϖ : (Valued.v : Valuation K Γ₀).valuationSubring} (hϖ : (ϖ : K) ≠ 0) :
+    (Valued.v : Valuation K Γ₀).valuationSubring ⧸ Ideal.span {ϖ} ≃+*
+      (Valued.v : Valuation (UniformSpace.Completion K) Γ₀).valuationSubring ⧸
+        Ideal.span {valuationSubringToCompletion ϖ} :=
+  (valuationSubringQuotientCompletionEquivPair hϖ).val
 
 /-- `valuationSubringQuotientCompletionEquiv` sends the class of `x` to the class of its image in
 `O_{K̂}`. -/
@@ -133,20 +196,7 @@ theorem valuationSubringQuotientCompletionEquiv_mk
     {ϖ : (Valued.v : Valuation K Γ₀).valuationSubring} (hϖ : (ϖ : K) ≠ 0)
     (x : (Valued.v : Valuation K Γ₀).valuationSubring) :
     valuationSubringQuotientCompletionEquiv hϖ (Ideal.Quotient.mk _ x) =
-      Ideal.Quotient.mk _ (valuationSubringToCompletion x) := by
-  let : ValuativeRel K := ValuativeRel.ofValuation (Valued.v : Valuation K Γ₀)
-  have : (Valued.v : Valuation K Γ₀).Compatible := .ofValuation _
-  have : IsValuativeTopology K :=
-    IsValuativeTopology.of_mem_nhds_iff_vle (Valued.v : Valuation K Γ₀)
-      (fun {_ _} ↦ Valued.mem_nhds)
-  unfold valuationSubringQuotientCompletionEquiv
-  refine (congrArg _ (UniformSpace.Completion.integerQuotientRingEquiv_mk _ _)).trans ?_
-  refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
-  have h1 := UniformSpace.Completion.coe_algebraMap_integer (K := K)
-    ((RingEquiv.subringCongr (by
-      ext a
-      exact (ValuativeRel.isEquiv (Valued.v : Valuation K Γ₀)
-        (ValuativeRel.valuation K)).le_one_iff_le_one)) x)
-  exact h1.trans (coe_valuationSubringToCompletion x).symm
+      Ideal.Quotient.mk _ (valuationSubringToCompletion x) :=
+  (valuationSubringQuotientCompletionEquivPair hϖ).property x
 
 end Valued

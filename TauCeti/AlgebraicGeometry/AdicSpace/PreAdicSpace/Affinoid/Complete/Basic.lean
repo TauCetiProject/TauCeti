@@ -106,6 +106,25 @@ theorem isAffinoid_iff_exists_complete (X : PreAdicSpace.{u}) : isAffinoid X ↔
     exact (isAffinoid_iff X).mpr
       ⟨A, inferInstance, inferInstance, inferInstance, inferInstance, S, P, hP, ⟨e⟩⟩
 
+/-- Every open affinoid subspace `V` of a pre-adic space `X` admits an open immersion chart
+`g : Spa(A, A⁺) ⟶ X` from a complete Hausdorff Huber pair with image `V`. -/
+theorem exists_complete_openImmersion_of_mem_affinoidOpens {X : PreAdicSpace.{u}}
+    {V : Opens X} (hV : V ∈ X.affinoidOpens) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : UniformSpace A) (_ : IsUniformAddGroup A)
+      (_ : IsTopologicalRing A) (_ : CompleteSpace A) (_ : T2Space A) (_ : IsHuberRing A)
+      (S : Pair A) (P : PairOfDefinition A) (hP : P.ringOfDefinition ≤ S.plus)
+      (g : presentationLimitPreAdicSpace P S.plus
+        S.isRingOfIntegralElements.isPowerBounded_of_mem hP ⟶ X)
+      (_ : IsOpenImmersion g), Set.range g.base = V := by
+  obtain ⟨A, _, _, _, _, _, _, _, S, P, hP, ⟨e⟩⟩ :=
+    (isAffinoid_iff_exists_complete _).mp ((mem_propOpens_iff isAffinoid).mp hV)
+  refine ⟨A, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, inferInstance, S, P, hP, e.inv ≫ X.ofRestrict V.isOpenEmbedding,
+    inferInstance, ?_⟩
+  rw [comp_base, TopCat.coe_comp,
+    (isHomeomorph_base_of_isIso e.inv).surjective.range_comp, ofRestrict_base]
+  exact Opens.set_range_inclusion' V
+
 /-- Every sheafy affinoid pre-adic space admits a presentation by a complete Hausdorff Huber pair
 whose presentation-limit structure presheaf is a sheaf. -/
 theorem isAffinoid.exists_complete_isSheaf {X : PreAdicSpace.{u}}

@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Plus.Stalk
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ResidueField
 public import TauCeti.Topology.Sheaves.QuotientNat
 
-import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Span.Comap
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Valued.ValuationSubringQuotient

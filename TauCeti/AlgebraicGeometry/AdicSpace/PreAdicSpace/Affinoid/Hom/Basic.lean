@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.Gl
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Integral
 public import Mathlib.CategoryTheory.HomCongr
 
+import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
+
 /-!
 # Recovering Huber-pair maps from affinoid morphisms
 
@@ -233,32 +235,32 @@ theorem presentationLimitAppTop_mem_plus
     (base_vle_one_iff_germ_presentationLimitAppTop P Aplus hAplus hP f x a).mp
       (((mem_spa_iff Aplus (f.base x : spa Aplus).val).mp (f.base x : spa Aplus).property).2 a ha)
 
+/-- Continuous ring homomorphism pulling back a section over `U` along `f : Spa(A, A⁺) ⟶ X`
+landing in `U` and identifying the global sections of `Spa(A, A⁺)` with `A`. -/
+private noncomputable def presentationLimitSectionPullbackHom
+    (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
+    (hf : Set.range f.base ⊆ U) :
+    TopCommRingCat.isCompleteSeparated.ι.obj
+        (X.toPresheafedSpace.presheaf.obj (Opposite.op U)) ⟶
+      TopCommRingCat.of A :=
+  TopCommRingCat.isCompleteSeparated.ι.map
+      (f.toHom.appLE U ⊤ (fun z _ ↦ hf ⟨z, rfl⟩)) ≫
+    (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom
+
 /-- Pull back a section over an open `U` along a morphism `f : Spa(A, A⁺) ⟶ X` landing in `U`,
 identifying the global sections of `Spa(A, A⁺)` with `A`. -/
 noncomputable def presentationLimitSectionPullback
     (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
     (hf : Set.range f.base ⊆ U) :
     (X.toPresheafedSpace.presheaf.obj (Opposite.op U)).obj →+* A :=
-  let hU : (⊤ : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) ≤
-      (Opens.map f.base).obj U := fun z _ ↦ hf ⟨z, rfl⟩
-  (TopCommRingCat.isCompleteSeparated.ι.map
-      (f.toHom.c.app (Opposite.op U) ≫
-        (presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace.presheaf.map
-          (homOfLE hU).op) ≫
-    (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom).val
+  (presentationLimitSectionPullbackHom P Aplus hAplus hP f hf).val
 
 /-- `presentationLimitSectionPullback` is continuous for the section and coefficient topologies. -/
 theorem continuous_presentationLimitSectionPullback
     (f : presentationLimitPreAdicSpace P Aplus hAplus hP ⟶ X) {U : Opens X}
     (hf : Set.range f.base ⊆ U) :
     Continuous (presentationLimitSectionPullback P Aplus hAplus hP f hf) :=
-  let hU : (⊤ : Opens (presentationLimitPreAdicSpace P Aplus hAplus hP)) ≤
-      (Opens.map f.base).obj U := fun z _ ↦ hf ⟨z, rfl⟩
-  (TopCommRingCat.isCompleteSeparated.ι.map
-      (f.toHom.c.app (Opposite.op U) ≫
-        (presentationLimitPreAdicSpace P Aplus hAplus hP).toPresheafedSpace.presheaf.map
-          (homOfLE hU).op) ≫
-    (presentationLimitPreAdicSpaceTopIso P Aplus hAplus hP).hom).property
+  (presentationLimitSectionPullbackHom P Aplus hAplus hP f hf).property
 
 /-- At every point `z`, the germ of `presentationLimitSectionPullback f hf s` equals the image
 of the germ of `s` under the stalk map of `f`. -/
@@ -272,7 +274,7 @@ theorem presentationLimitGlobalGerm_presentationLimitSectionPullback
       f.stalkMap z (X.toRingPresheafedSpace.presheaf.germ U (f.base z) (hf ⟨z, rfl⟩) s) := by
   let Y' := presentationLimitPreAdicSpace P Aplus hAplus hP
   have hU : (⊤ : Opens Y') ≤ (Opens.map f.base).obj U := fun w _ ↦ hf ⟨w, rfl⟩
-  let φTop := f.toHom.c.app (Opposite.op U) ≫ Y'.toPresheafedSpace.presheaf.map (homOfLE hU).op
+  let φTop := f.toHom.appLE U ⊤ hU
   let t : Y'.toRingPresheafedSpace.presheaf.obj (Opposite.op ⊤) :=
     Y'.toRingPresheafedSpace.presheaf.map (homOfLE hU).op
       ((PreAdicSpace.toRingPresheafedSpaceHom f.toHom).c.app (Opposite.op U) s)
@@ -281,8 +283,9 @@ theorem presentationLimitGlobalGerm_presentationLimitSectionPullback
         (TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ _root_.TopCommRingCat CommRingCat).map
           φTop = (PreAdicSpace.toRingPresheafedSpaceHom f.toHom).c.app (Opposite.op U) ≫
         Y'.toRingPresheafedSpace.presheaf.map (homOfLE hU).op := by
-      simp only [φTop, Functor.map_comp, PreAdicSpace.toRingPresheafedSpaceHom,
-        Functor.mapPresheaf_map_c, Functor.mapPresheaf_obj_presheaf, Functor.comp_map]
+      simp only [φTop, PresheafedSpace.Hom.appLE_def, Functor.map_comp,
+        PreAdicSpace.toRingPresheafedSpaceHom, Functor.mapPresheaf_map_c,
+        Functor.mapPresheaf_obj_presheaf, Functor.comp_map]
       rfl
     -- `(forget₂ TopCommRingCat CommRingCat).map` preserves the underlying ring homomorphism `.val`.
     exact (show (TopCommRingCat.isCompleteSeparated.ι.map φTop).val s =
