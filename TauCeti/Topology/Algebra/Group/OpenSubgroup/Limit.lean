@@ -24,16 +24,16 @@ assuming that `G` is compact.
   `G`.
 * Together, the group is homeomorphic to the subspace of compatible families.
 
-The second statement holds for any family `H i` of closed subgroups indexed by a codirected order,
-one of them compact. If the `H i` are moreover open, the family is monotone and a neighbourhood
-basis of `1`, and `G` is T₀, then compatible continuous maps `S → G ⧸ H i` are the same as a
-continuous map `S → G`.
+For a monotone family `H i` of open subgroups indexed by a codirected order, one of them compact,
+if the family is a neighbourhood basis of `1` and `G` is T₀, then compatible continuous maps
+`S → G ⧸ H i` are the same as a continuous map `S → G`.
 
 The coset space `G ⧸ K` is the orbit space of the right translation action of `K` on `G`, so the
 description of the topology of `G` is the case `X = G` of `TauCeti.MulAction.isInducing_pi_mk`, for
 a group acting on a space `X`. The existence of an element above a compatible family is a case of
-`QuotientGroup.exists_forall_mk_eq_of_directed`. The statement on continuous maps follows from these
-two, since open subgroups are closed.
+`TauCeti.exists_forall_quotientGroupMk_eq`, the representative-based formulation of
+`QuotientGroup.exists_forall_mk_eq_of_directed` for families of closed subgroups. The statement on
+continuous maps follows from these two facts because open subgroups are closed.
 
 ## Main results
 
@@ -41,8 +41,6 @@ two, since open subgroups are closed.
   a family of subgroups, if every neighbourhood of `1` contains one of them.
 * `TauCeti.isEmbedding_pi_mk_openSubgroup`: the map `G → ∀ K, G ⧸ K` is a topological
   embedding.
-* `TauCeti.exists_forall_quotientGroupMk_eq`: a compatible family of cosets of closed subgroups, for
-  a codirected index set, comes from an element of `G`, if one of the subgroups is compact.
 * `TauCeti.existsUnique_continuousMap_forall_quotientGroupMk_eq`: a compatible family of continuous
   maps to the coset spaces comes from a unique continuous map to `G`.
 * `TauCeti.exists_forall_mk_eq_openSubgroup`: a compatible family of cosets comes from an
@@ -90,28 +88,6 @@ theorem isEmbedding_pi_mk_openSubgroup [NonarchimedeanGroup G] [T0Space G] :
 section Family
 
 variable {ι : Type*} [Preorder ι] [IsCodirectedOrder ι] {H : ι → Subgroup G}
-
-/-- **Compatible cosets come from a group element.** Let the multiplication of `G` be
-separately continuous, and let `H` be a family of closed subgroups of `G` indexed by a codirected
-order, at least one of them compact. Then a family of cosets `x i ∈ G ⧸ H i`, such that a
-representative of `x i` represents `x j` whenever `i ≤ j`, is realized by an element of `G`. Such a
-family of cosets exists only if `H` is monotone. Neither compactness of `G` nor normality of the
-subgroups is assumed. -/
-theorem exists_forall_quotientGroupMk_eq [SeparatelyContinuousMul G]
-    (hclosed : ∀ i, IsClosed (H i : Set G)) {i₀ : ι} (hcomp : IsCompact (H i₀ : Set G))
-    (x : ∀ i, G ⧸ H i)
-    (hx : ∀ ⦃i j⦄, i ≤ j → ∀ g : G, (g : G ⧸ H i) = x i → (g : G ⧸ H j) = x j) :
-    ∃ g : G, ∀ i, (g : G ⧸ H i) = x i := by
-  -- For a representative `g` of `x i` and `h ∈ H i`, both `g` and `g * h` represent `x j`.
-  have hmono : Monotone H := fun i j hij h hh ↦ by
-    obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (x i)
-    have hgh : ((g * h : G) : G ⧸ H i) = x i := (QuotientGroup.mk_mul_of_mem g hh).trans hg
-    simpa using QuotientGroup.eq.1 ((hx hij g hg).trans (hx hij _ hgh).symm)
-  refine QuotientGroup.exists_forall_mk_eq_of_directed hmono.directed_ge hclosed hcomp x
-    fun i j h ↦ ?_
-  obtain ⟨k, hki, hkj⟩ := exists_le_le i j
-  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (x k)
-  rw [← hx hki g hg, ← hx hkj g hg, Subgroup.quotientMapOfLE_apply_mk]
 
 /-- **The universal property of the tower of coset spaces.** Let `H` be a monotone codirected
 family of open subgroups of a T0 group `G` with separately continuous multiplication, at least one

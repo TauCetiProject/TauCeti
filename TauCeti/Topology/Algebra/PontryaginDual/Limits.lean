@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.PontryaginDual
 import TauCeti.Analysis.Complex.Circle.Basic
-import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Directed
 import TauCeti.Topology.Algebra.Group.Quotient.Limit
 
 /-!

@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Compactness.Compact.Directed
 
 /-!
 # A group as the projective limit of its quotients by compact subgroups
@@ -33,6 +34,10 @@ statements concern coset spaces.
   intersection.
 * `QuotientGroup.exists_forall_mk_eq_of_directed`, `QuotientGroup.range_pi_mk_of_directed`: its
   range is the set of compatible families if the `K i` are directed downwards.
+* `TauCeti.exists_forall_quotientGroupMk_eq`: compatibility can also be stated in terms of coset
+  representatives over a codirected index order.
+* `QuotientGroup.exists_subset_of_mem_nhds_one_of_directed`: every neighbourhood of `1` contains
+  some `K i` if the family is directed downwards and has trivial intersection.
 * `QuotientGroup.isClosedEmbedding_pi_mk_of_directed`: the two statements for a directed family of
   compact subgroups of a Hausdorff group.
 
@@ -101,6 +106,20 @@ theorem range_pi_mk_of_directed [SeparatelyContinuousMul G] (hdir : Directed (·
   · obtain ⟨g, hg⟩ := exists_forall_mk_eq_of_directed hdir hclosed hcomp y hy
     exact ⟨g, funext hg⟩
 
+/-- Every neighbourhood of `1` contains a member of a downward directed family of closed subgroups
+with trivial intersection if at least one member is compact. -/
+@[to_additive /-- Every neighbourhood of `0` contains a member of a downward directed family of
+closed additive subgroups with trivial intersection if at least one member is compact. -/]
+theorem exists_subset_of_mem_nhds_one_of_directed (hdir : Directed (· ≥ ·) K)
+    (hclosed : ∀ i, IsClosed (K i : Set G)) (hcomp : IsCompact (K i₀ : Set G))
+    (hinf : ⨅ i, K i = ⊥) {U : Set G} (hU : U ∈ 𝓝 (1 : G)) :
+    ∃ i, (K i : Set G) ⊆ U := by
+  have hdirSet : Directed (· ⊇ ·) (fun i ↦ (K i : Set G)) := fun i j ↦ by
+    obtain ⟨k, hki, hkj⟩ := hdir i j
+    exact ⟨k, SetLike.coe_subset_coe.mpr hki, SetLike.coe_subset_coe.mpr hkj⟩
+  refine hcomp.exists_subset_of_directed (V := fun i ↦ (K i : Set G)) hclosed hdirSet ?_
+  rwa [← Subgroup.coe_iInf, hinf, Subgroup.coe_bot, nhdsSet_singleton]
+
 variable [IsTopologicalGroup G]
 
 /-- The map from a topological group to the product of its coset spaces by a family of closed
@@ -154,3 +173,32 @@ theorem isClosedEmbedding_pi_mk_of_directed [T2Space G] (hdir : Directed (· ≥
       range_pi_mk_of_directed hdir hclosed (hcomp i₀)⟩
 
 end QuotientGroup
+
+namespace TauCeti
+
+variable {ι G : Type*} [Group G] [TopologicalSpace G] [Preorder ι] [IsCodirectedOrder ι]
+  {H : ι → Subgroup G}
+
+/-- **Compatible cosets come from a group element.** Let the multiplication of `G` be
+separately continuous, and let `H` be a family of closed subgroups of `G` indexed by a codirected
+order, at least one of them compact. Then a family of cosets `x i ∈ G ⧸ H i`, such that a
+representative of `x i` represents `x j` whenever `i ≤ j`, is realized by an element of `G`. Such a
+family of cosets exists only if `H` is monotone. Neither compactness of `G` nor normality of the
+subgroups is assumed. -/
+theorem exists_forall_quotientGroupMk_eq [SeparatelyContinuousMul G]
+    (hclosed : ∀ i, IsClosed (H i : Set G)) {i₀ : ι} (hcomp : IsCompact (H i₀ : Set G))
+    (x : ∀ i, G ⧸ H i)
+    (hx : ∀ ⦃i j⦄, i ≤ j → ∀ g : G, (g : G ⧸ H i) = x i → (g : G ⧸ H j) = x j) :
+    ∃ g : G, ∀ i, (g : G ⧸ H i) = x i := by
+  -- For a representative `g` of `x i` and `h ∈ H i`, both `g` and `g * h` represent `x j`.
+  have hmono : Monotone H := fun i j hij h hh ↦ by
+    obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (x i)
+    have hgh : ((g * h : G) : G ⧸ H i) = x i := (QuotientGroup.mk_mul_of_mem g hh).trans hg
+    simpa using QuotientGroup.eq.1 ((hx hij g hg).trans (hx hij _ hgh).symm)
+  refine QuotientGroup.exists_forall_mk_eq_of_directed hmono.directed_ge hclosed hcomp x
+    fun i j h ↦ ?_
+  obtain ⟨k, hki, hkj⟩ := exists_le_le i j
+  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (x k)
+  rw [← hx hki g hg, ← hx hkj g hg, Subgroup.quotientMapOfLE_apply_mk]
+
+end TauCeti

@@ -126,9 +126,14 @@ infimum of a downward directed family of closed subgroups lies in an open subgro
 already one member of the family does. -/
 theorem _root_.Subgroup.exists_le_of_iInf_le_of_directed {ι : Type*} [Nonempty ι]
     {U : ι → Subgroup G} (hU : ∀ i, IsClosed (U i : Set G)) (hdir : Directed (· ≥ ·) U)
-    {M : Subgroup G} (hM : IsOpen (M : Set G)) (h : ⨅ i, U i ≤ M) : ∃ i, U i ≤ M :=
-  exists_subset_nhds_of_compactSpace hdir hU
-    (hM.mem_nhdsSet.2 (by rwa [← Subgroup.coe_iInf, SetLike.coe_subset_coe]))
+    {M : Subgroup G} (hM : IsOpen (M : Set G)) (h : ⨅ i, U i ≤ M) : ∃ i, U i ≤ M := by
+  have hc : IsCompact ((M : Set G)ᶜ) := hM.isClosed_compl.isCompact
+  obtain ⟨i, hi⟩ := hc.elim_directed_family_closed (fun i ↦ (U i : Set G)) hU
+    (Set.disjoint_compl_left_iff_subset.mpr fun x hx ↦
+      h (Subgroup.mem_iInf.mpr (Set.mem_iInter.mp hx)))
+    (fun i j ↦ (hdir i j).imp fun k hk ↦
+      ⟨SetLike.coe_subset_coe.mpr hk.1, SetLike.coe_subset_coe.mpr hk.2⟩)
+  exact ⟨i, fun x hx ↦ by_contra fun hxM ↦ hi.notMem_of_mem_left hxM hx⟩
 
 /-- **An open neighbourhood of a closed subgroup contains an open subgroup containing it.** In a
 profinite group, every open set containing a closed subgroup `H` contains an open subgroup
