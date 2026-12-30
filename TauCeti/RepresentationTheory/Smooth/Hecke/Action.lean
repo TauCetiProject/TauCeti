@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
+public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.RCLike
 public import TauCeti.RepresentationTheory.Smooth.Basic
 
 /-!
@@ -44,6 +44,9 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
 
 ## Main results
 
+* `TauCeti.HaarMeasureWithValues.integratedAction_ofMeasureRCLike_apply`: on a smooth
+  real or complex Banach representation of a Hausdorff topological group, the integrated action
+  for a left-invariant Borel measure finite on compact sets is given by the Bochner integral.
 * `TauCeti.HaarMeasureWithValues.integratedAction_trivial`: on a trivial representation,
   `f · v = (∫ f dμ) • v`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_convolution`:
@@ -195,6 +198,19 @@ theorem integratedAction_compactOpenIndicator (K : CompactOpens G) (a : A) {v : 
   · simp [Set.indicator_of_notMem (mt SetLike.mem_coe.1 hg)]
 
 end Action
+
+open MeasureTheory in
+/-- For a smooth real or complex Banach representation of a Hausdorff topological group,
+the integrated action of a test function for a left-invariant Borel measure finite on compact
+sets is the Bochner integral of the test function times the orbit of the vector. -/
+theorem integratedAction_ofMeasureRCLike_apply {𝕜 E : Type*} [RCLike 𝕜]
+    [IsTopologicalGroup G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    (m : Measure G) [m.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts m]
+    (ρ : Representation 𝕜 G E) [ρ.IsSmooth] (f : compactlySupported 𝕜 G 𝕜) (v : E) :
+    (ofMeasureRCLike 𝕜 m).integratedAction ρ f v =
+      ∫ g, (f : LocallyConstant G 𝕜) g • ρ g v ∂m := by
+  simp only [integratedAction_apply, integral_ofMeasureRCLike, Representation.orbitIntegrand_apply]
 
 variable [IsTopologicalGroup G] [T2Space G] (μ : HaarMeasureWithValues A G)
   (ρ : Representation A G V) [ρ.IsSmooth]

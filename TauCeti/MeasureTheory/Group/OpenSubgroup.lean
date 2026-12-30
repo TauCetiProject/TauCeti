@@ -72,6 +72,9 @@ This file develops five families of results for `(H, μ.comap ((↑) : H → G))
   `OpenSubgroup.restrict_op_smul_eq_smul_map_comap`,
   `OpenSubgroup.setIntegral_op_smul_eq_integral_comap`: left- and right-coset measure and integral
   identities.
+* `OpenSubgroup.integrable_of_mul_right_invariant_of_finite_coset_support`: for a left-invariant
+  measure with measurable open sets and left translations, a right-invariant function supported
+  on finitely many left cosets of an open subgroup of finite measure is integrable.
 * `OpenSubgroup.integral_eq_measureReal_smul_sum`, `OpenSubgroup.sum_eq_zero_of_integral_eq_zero`:
   an integrable function invariant under right translation by `H` and supported on finitely many
   cosets integrates to `μ.real H` times the sum of its values at the coset representatives; against
@@ -262,17 +265,43 @@ theorem setIntegral_smul_eq_integral_comap {E : Type*} [NormedAddCommGroup E] [N
 
 end LeftCoset
 
+private theorem eqOn_const_leftCoset {G E : Type*} [Group G] {K : Subgroup G} {f : G → E}
+    (hfK : ∀ a, ∀ u ∈ K, f (a * u) = f a) (a : G) :
+    Set.EqOn (fun _ ↦ f a) f (a • (K : Set G)) := by
+  intro g hg
+  rw [← hfK a _ ((mem_leftCoset_iff a).mp hg), mul_inv_cancel_left]
+
 section CosetSum
 
 variable {G E : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G] [OpensMeasurableSpace G]
   [MeasurableMul G] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (μ : Measure G)
   (H : OpenSubgroup G) {f : G → E} {T : Finset (G ⧸ H.toSubgroup)}
 
-/-- **Integral of a function invariant under an open subgroup.** If an integrable `f` is invariant
-under right translation by an open subgroup `H` and vanishes off the cosets in a finite set `T`, its
-integral against a left invariant measure `μ` is `μ.real H` times the sum of the values of `f` at
-the representatives of these cosets. -/
-theorem integral_eq_measureReal_smul_sum [μ.IsMulLeftInvariant] (hf : Integrable f μ)
+omit [MeasurableMul G] [NormedSpace ℝ E] [CompleteSpace E] in
+/-- A right-`H`-invariant function supported on finitely many left cosets of an open subgroup
+`H` of finite measure is integrable against the left-invariant measure, when open sets and left
+translations are measurable. -/
+theorem integrable_of_mul_right_invariant_of_finite_coset_support [MeasurableConstSMul G G]
+    [μ.IsMulLeftInvariant] (hfin : μ H ≠ ⊤) (hfH : ∀ a, ∀ u ∈ H, f (a * u) = f a)
+    (hT : ∀ a, f a ≠ 0 → (a : G ⧸ H.toSubgroup) ∈ T) : Integrable f μ := by
+  have hsub : Function.support f ⊆ ⋃ q ∈ T, q.out • (H : Set G) := by
+    intro a ha
+    have haT := hT a (Function.mem_support.mp ha)
+    refine Set.mem_iUnion₂.2 ⟨_, haT, (mem_leftCoset_iff _).2 ?_⟩
+    exact QuotientGroup.eq.mp (QuotientGroup.out_eq' (a : G ⧸ H.toSubgroup))
+  rw [← integrableOn_iff_integrable_of_support_subset hsub, integrableOn_finset_iUnion]
+  intro q _
+  have hq : μ (q.out • (H : Set G)) ≠ ⊤ := by rwa [measure_smul]
+  exact (integrableOn_const (C := f q.out) hq).congr_fun
+    (eqOn_const_leftCoset hfH q.out) (H.isOpen.measurableSet.const_smul q.out)
+
+omit [MeasurableMul G] in
+/-- **Integral of a function invariant under an open subgroup.** Suppose left translations are
+measurable and `μ` is left invariant. If an integrable `f` is invariant under right translation by
+an open subgroup `H` and vanishes off the cosets in a finite set `T`, its integral is `μ.real H`
+times the sum of the values of `f` at the representatives of these cosets. -/
+theorem integral_eq_measureReal_smul_sum [MeasurableConstSMul G G] [μ.IsMulLeftInvariant]
+    (hf : Integrable f μ)
     (hfH : ∀ a, ∀ u ∈ H, f (a * u) = f a) (hT : ∀ a, f a ≠ 0 → (a : G ⧸ H.toSubgroup) ∈ T) :
     ∫ a, f a ∂μ = μ.real H • ∑ q ∈ T, f q.out := by
   classical
@@ -290,11 +319,9 @@ theorem integral_eq_measureReal_smul_sum [μ.IsMulLeftInvariant] (hf : Integrabl
         integral_finsetSum _ fun q _ => hf.indicator (hs q)
     _ = ∑ q ∈ T, μ.real H • f q.out := by
         refine Finset.sum_congr rfl fun q _ => ?_
-        -- The integral over the coset `q.out • H` is an integral over `H`, where `f` is constant.
-        have hc (y : H) : f (q.out * (y : G)) = f q.out := hfH q.out _ y.property
-        rw [integral_indicator (hs q), H.setIntegral_smul_eq_integral_comap, funext hc,
-          integral_const, measureReal_def, measureReal_def,
-          H.measurableEmbedding_coe.comap_apply, image_univ, Subtype.range_coe]
+        have hc := eqOn_const_leftCoset hfH q.out
+        rw [integral_indicator (hs q), setIntegral_congr_fun (hs q) hc.symm, setIntegral_const]
+        simp only [measureReal_def, measure_smul]
     _ = μ.real H • ∑ q ∈ T, f q.out := (Finset.smul_sum ..).symm
 
 /-- **Vanishing coset sums.** If a compactly supported `f` is invariant under right translation by

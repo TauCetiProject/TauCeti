@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
+import TauCeti.MeasureTheory.Group.OpenSubgroup
 
 /-!
 # Convolution and the integrated action at a compact open level
@@ -41,7 +42,15 @@ on `G ⧸ U` sends it to a locally constant function with compact support. The m
 as an `A`-linear map; it is injective, and sends `1` to the indicator of `U`; it respects the Hecke
 structure compatibly: convolution against `μ` of two test functions is `μ(U)` times the
 test function of their Hecke product, and the integrated action is `μ(U)` times the Hecke
-operator, with the plain convolution and integrated action at volume one. The adjoint form
+operator, with the plain convolution and integrated action at volume one.
+`Representation.integral_smul_apply_eq_measureReal_smul_heckeOp` computes the Bochner integral
+on a fixed vector in a representation on a real Banach space for an open subgroup of finite
+volume, a finitely supported right-invariant coset function, and a left-invariant measure with
+measurable open sets and left translations. For an open subgroup
+of volume one, measurable open sets and measurable left translations, the Hecke operator on a
+fixed vector in a representation on a real Banach space is the Bochner integral of the orbit
+weighted by the Hecke function against the left-invariant measure
+(`Subgroup.HeckeFunctionAlgebra.integral_smul_apply_eq_heckeOp_of_volume_one`). The adjoint form
 of the integrated action, for an invariant sesquilinear pairing and an automorphism
 sending every `g⁻¹` into the double coset of `g`, is
 `Subgroup.IsHeckeFunction.integratedAction_adjoint_of_doubleCoset`.
@@ -345,6 +354,59 @@ theorem integratedAction_toCompactlySupported_of_volume_one
     μ.integratedAction ρ (toCompactlySupported U hU f) v =
       ρ.heckeOp (U : Subgroup G) f v := by
   rw [integratedAction_toCompactlySupported U hU μ ρ f hv, hμ, one_smul]
+
+open MeasureTheory in
+omit [IsTopologicalGroup G] [T2Space G] [ContinuousConstSMul G G] in
+/-- For an open subgroup of finite measure and a right-invariant function supported on
+finitely many left cosets, the Bochner integral of the weighted orbit of a fixed vector equals
+the subgroup's volume times the Hecke operator. The representation space is real Banach and
+the measure is left invariant with measurable open sets and left translations. -/
+theorem _root_.Representation.integral_smul_apply_eq_measureReal_smul_heckeOp {E : Type*}
+    [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableConstSMul G G]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [Module A E] (ρ : Representation A G E) (m : Measure G)
+    [m.IsMulLeftInvariant] (hfin : m (U : Set G) ≠ ⊤)
+    {f : G → A} (hf : ∀ g u, u ∈ U → f (g * u) = f g)
+    (hfFin : (Function.support fun q : G ⧸ U.toSubgroup ↦ f q.out).Finite)
+    {v : E} (hv : ∀ u ∈ U, ρ u v = v) :
+    ∫ g, f g • ρ g v ∂m = m.real U • ρ.heckeOp (U : Subgroup G) f v := by
+  classical
+  let integrand (g : G) : E := f g • ρ g v
+  let T := hfFin.toFinset
+  have hmem (q : G ⧸ U.toSubgroup) : q ∈ T ↔ f q.out ≠ 0 := by
+    simp only [T, Set.Finite.mem_toFinset, Function.mem_support]
+  have hT (g : G) (hg : integrand g ≠ 0) : (g : G ⧸ U.toSubgroup) ∈ T := by
+    rw [hmem, QuotientGroup.apply_out_mk hf]
+    exact left_ne_zero_of_smul (by simpa only [integrand] using hg)
+  have hmul (g u : G) (hu : u ∈ U) : integrand (g * u) = integrand g := by
+    simp only [integrand, hf g u hu, map_mul, mul_apply_eq_comp, hv u hu]
+  have hs : Function.support (fun q : G ⧸ U.toSubgroup ↦ f q.out • ρ q.out v) ⊆ ↑T := by
+    intro q hq
+    exact Finset.mem_coe.mpr ((hmem q).mpr (left_ne_zero_of_smul (Function.mem_support.mp hq)))
+  rw [Representation.heckeOp_def, finsum_eq_sum_of_support_subset _ hs]
+  have hint :=
+    OpenSubgroup.integrable_of_mul_right_invariant_of_finite_coset_support m U hfin hmul hT
+  simpa only [integrand] using OpenSubgroup.integral_eq_measureReal_smul_sum m U hint hmul hT
+
+open MeasureTheory in
+omit [IsTopologicalGroup G] [T2Space G] [ContinuousConstSMul G G] in
+/-- Suppose open sets and left translations are measurable, and a left-invariant measure gives
+the open subgroup `U` volume one. The Hecke operator of a Hecke function on a `U`-fixed vector
+in a representation on a real Banach space is the Bochner integral of the orbit weighted by
+that function. -/
+theorem integral_smul_apply_eq_heckeOp_of_volume_one {E : Type*}
+    [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableConstSMul G G]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Module A E]
+    (m : Measure G) [m.IsMulLeftInvariant] (hm : m (U : Set G) = 1)
+    (ρ : Representation A G E) (f : (U : Subgroup G).HeckeFunctionAlgebra A)
+    {v : E} (hv : ∀ u ∈ U, ρ u v = v) :
+    ∫ g, f g • ρ g v ∂m = ρ.heckeOp (U : Subgroup G) f v := by
+  have hfin : m (U : Set G) ≠ ⊤ := by
+    rw [hm]
+    exact ENNReal.one_ne_top
+  simpa only [Measure.real_def, hm, ENNReal.toReal_one, one_smul] using
+    ρ.integral_smul_apply_eq_measureReal_smul_heckeOp (U := U) m hfin
+      (fun g _ hu ↦ f.isHeckeFunction.mul_right g hu) f.isHeckeFunction.finite_support hv
 
 end Subgroup.HeckeFunctionAlgebra
 
