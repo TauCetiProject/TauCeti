@@ -94,8 +94,8 @@ such that `(x, v) ↦ T x v` is continuous for `x` in a compact set `K`. For eve
 `v`: the supremum of the seminorms `v ↦ p (T x v)` over `x ∈ K`. -/
 theorem exists_continuous_forall_comp_le {𝕜 𝕜₂ E F X : Type*} [NontriviallyNormedField 𝕜]
     [NontriviallyNormedField 𝕜₂] {σ₁₂ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ₁₂] [AddCommGroup E]
-    [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
-    [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F] [TopologicalSpace X] {K : Set X}
+    [Module 𝕜 E] [TopologicalSpace E] [AddCommGroup F] [Module 𝕜₂ F] [TopologicalSpace F]
+    [TopologicalSpace X] {K : Set X}
     (hK : IsCompact K) {T : X → E →ₛₗ[σ₁₂] F}
     (hT : ContinuousOn (fun z : X × E ↦ T z.1 z.2) (K ×ˢ Set.univ)) {p : Seminorm 𝕜₂ F}
     (hp : Continuous p) :
@@ -106,20 +106,13 @@ theorem exists_continuous_forall_comp_le {𝕜 𝕜₂ E F X : Type*} [Nontrivia
       have := (hK.image_of_continuousOn (f := fun x ↦ p (T x v))
         (hc.comp (Continuous.prodMk_left v).continuousOn fun x hx ↦ ⟨hx, trivial⟩)).bddAbove
       rwa [Set.image_eq_range] at this
-  refine ⟨⨆ x : K, p.comp (T x), Seminorm.continuous (r := 1) ?_, fun x hx v ↦ ?_⟩
-  · -- By compactness of `K`, all `T x` map one neighbourhood of `0` into the ball of
-    -- radius `1 / 2`.
-    have h0 : ∀ᶠ v in 𝓝 (0 : E), ∀ x ∈ K, p (T x v) < 1 / 2 := by
-      have h := hK.eventually_forall_of_forall_eventually (x₀ := (0 : E))
-        (P := fun v x ↦ x ∈ K → p (T x v) < 1 / 2) fun x hx ↦ ?_
-      · exact h.mono fun v hv x hx ↦ hv x hx hx
-      have h := (hc (x, 0) ⟨hx, trivial⟩).eventually_lt_const (u := 1 / 2) (by simp)
-      rw [eventually_nhdsWithin_iff] at h
-      exact (continuous_swap.tendsto ((0 : E), x)).eventually h |>.mono
-        fun z hz hzK ↦ hz ⟨hzK, trivial⟩
-    filter_upwards [h0] with v hv
-    rw [Seminorm.mem_ball_zero, Seminorm.iSup_apply hb]
-    exact (Real.iSup_le (fun x : K ↦ (hv x x.property).le) (by norm_num)).trans_lt (by norm_num)
+  refine ⟨⨆ x : K, p.comp (T x), ?_, fun x hx v ↦ ?_⟩
+  · -- The supremum over the compact space `K` of a jointly continuous function is continuous.
+    have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+    refine (isCompact_univ.continuous_sSup (f := fun v (x : K) ↦ p (T x v))
+      (hc.comp_continuous (f := fun z : E × K ↦ ((z.2 : X), z.1)) (by fun_prop)
+        fun z ↦ ⟨z.2.property, trivial⟩)).congr fun v ↦ ?_
+    simp only [Set.image_univ, sSup_range, Seminorm.iSup_apply hb, Seminorm.comp_apply]
   · rw [Seminorm.iSup_apply hb]
     exact le_ciSup (f := fun x : K ↦ p.comp (T x) v) (Seminorm.bddAbove_range_iff.1 hb v) ⟨x, hx⟩
 
